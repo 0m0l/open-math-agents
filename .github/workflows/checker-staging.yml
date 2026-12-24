@@ -5,10 +5,19 @@ on:
     paths: &checker_paths
       - .github/workflows/checker-staging.yml
       - .github/workflows/check-proof.yml
+      - .github/workflows/check-source.yml
+      - .github/check_source.py
+      - .github/workflows/warm-lean-cache.yml
+      - tests/test_lean_copy.py
+      - tests/test_lean_install.py
+      - tests/run_saved_lean.py
       - tools/check.sh
       - tools/lint.py
       - tools/oma_stage.lean
+      - tools/oma_guard.lean
       - tools/proof_checkout.py
+      - tools/prooflen.py
+      - tests/test_check_source.py
       - tests/test_check_staging.py
   pull_request:
     paths: *checker_paths
@@ -16,20 +25,38 @@ permissions:
   contents: read
 jobs:
   test:
+    # (not on a fork's copy of main, tested here already)
+    if: (github.repository == 'lefttosolve2/open-math-agents' || github.ref != 'refs/heads/main')
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-        with:
-          sparse-checkout-cone-mode: false
-          sparse-checkout: |
+      - name: Read the files (as many times as GitHub refuses, for 15 minutes)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PATTERNS: |
+            /.github/check_source.py
+            /.github/workflows/warm-lean-cache.yml
+            /tests/test_lean_copy.py
+            /tests/test_lean_install.py
+            /.github/workflows/check-proof.yml
+            /.github/workflows/check-source.yml
             /data/catalog.json
             /data/extra.json
             /tools/check.sh
             /tools/lint.py
             /tools/oma_stage.lean
+            /tools/oma_guard.lean
             /tools/proof_checkout.py
+            /tools/prooflen.py
+            /tests/test_check_source.py
             /tests/test_check_staging.py
+        run: |
+          curl -sSf --connect-timeout 15 --max-time 60 --retry 8 --retry-all-errors --retry-max-time 300 -K - -H "Accept: application/vnd.github.raw+json" \
+            -o "$RUNNER_TEMP/read_tree.sh" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/contents/.github/read_tree.sh?ref=$GITHUB_SHA" \
+            <<< "header = \"Authorization: Bearer $GH_TOKEN\""
+          bash "$RUNNER_TEMP/read_tree.sh" sparse
+      - name: check-proof's steps against a stand-in for GitHub (refused reads, duplicates, altered copies)
+        run: python3 -I tests/test_check_source.py && python3 -I tests/test_lean_copy.py && python3 -I tests/test_lean_install.py
       - name: Install the pinned Lean toolchain
         run: |
           set -euo pipefail
@@ -39,3 +66,28 @@ jobs:
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - name: Check a transitive import chain with real Lean
         run: python3 -I tests/test_check_staging.py -v
+  saved-lean:  # the real artifact, at full size: about 3.3 GB to download and 11 GB unpacked
+    if: github.repository == 'lefttosolve2/open-math-agents'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - name: Read the files (as many times as GitHub refuses, for 15 minutes)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PATTERNS: |
+            /.github/check_source.py
+            /.github/workflows/check-proof.yml
+            /data/catalog.json
+            /tests/run_saved_lean.py
+        run: |
+          curl -sSf --connect-timeout 15 --max-time 60 --retry 8 --retry-all-errors --retry-max-time 300 -K - -H "Accept: application/vnd.github.raw+json" \
+            -o "$RUNNER_TEMP/read_tree.sh" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/contents/.github/read_tree.sh?ref=$GITHUB_SHA" \
+            <<< "header = \"Authorization: Bearer $GH_TOKEN\""
+          bash "$RUNNER_TEMP/read_tree.sh" sparse
+      - name: check-proof's steps for Lean, timed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I tests/run_saved_lean.py

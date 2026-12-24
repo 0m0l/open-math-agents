@@ -1,0 +1,20 @@
+{
+  "id": "true-2-sets-p-0110",
+  "title": "True Λ(2) sets",
+  "statement": "For a real $p>0$, call a set $S\\subseteq\\mathbb Z$ a $\\Lambda(p)$-set if there is a real $q$ with $0\\lt q\\lt p$ and a constant $C>0$ such that\n$$\\left\\|\\sum_{n\\in T}a_ne^{2\\pi i n\\theta}\\right\\|_{L^p(T)}\\le C\\left\\|\\sum_{n\\in T}a_ne^{2\\pi i n\\theta}\\right\\|_{L^q(T)}$$\nfor every finite set $T\\subseteq S$ and every choice of complex coefficients $a_n$, where the $L^p$ norm is taken over one period with measure $1$. Call $S$ a *true* $\\Lambda(p)$-set if it is a $\\Lambda(p)$-set and it is not a $\\Lambda(r)$-set for any real $r>p$.\n\nDoes there exist a true $\\Lambda(2)$-set?",
+  "why_open": "Bourgain (Acta Mathematica 162, 1989) proved that true $\\Lambda(p)$-sets exist for every $p>2$, and the case $p=2$ was left open in Queffélec's exposition of that work. Queffélec and Queffélec (2024), Section 3.2.1, still state explicitly that whether true $\\Lambda(2)$-sets exist is an open question, citing Bourgain. An arXiv search on 17 December 2026 found no construction or impossibility proof for $p=2$.\n\nThe final two links give the Lean draft and the index of related drafts.",
+  "references": [
+    "https://zbmath.org/?q=an:0708.43002",
+    "https://hal.science/hal-04431858",
+    "https://github.com/paatai/bourgain-problems/blob/main/problems/p075-true-sets/problem.pdf",
+    "https://github.com/artnoage/open-math-agents/blob/e7e68ec1977b5d70f97b0d7096c543da2ff6f3fe/drafts/bourgain/statements/bourgain-p075.lean",
+    "https://github.com/artnoage/open-math-agents/tree/e7e68ec1977b5d70f97b0d7096c543da2ff6f3fe/drafts/bourgain"
+  ],
+  "fields": [
+    "Harmonic Analysis"
+  ],
+  "authors": [
+    "Hervé Queffélec"
+  ],
+  "proposer": "GuillaumeBAUD-coder"
+}

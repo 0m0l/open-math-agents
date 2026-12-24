@@ -1,234 +1,271 @@
 import OMAReductions.R_oeis_a089348_R1
+import Mathlib
 
--- Step oeis-a089348.R1.H1: hypothesis H1 of reduction oeis-a089348.R1
--- Credit: @58trgrgy2s-oss
--- H1 := ∀ n, 2 < n → n ≤ 3000 → a n < 10 n² + 1
--- Proof: for each n = 3..3000 an explicit k < n (k ≤ 22) with 10kn + 1 prime, primality checked in the
--- kernel by trial division with the primes below 787 (list completeness also kernel-checked); then
--- a n ≤ 10kn + 1 < 10n² + 1.
+open OMA.S_oeis_a089348
 
-namespace OMA.P_oeis_a089348_R1_H1
+private def omaTrial (p d : ℕ) : ℕ → Bool
+  | 0 => decide (p < d * d)
+  | f + 1 =>
+    if p < d * d then true
+    else if p % d = 0 then false
+    else omaTrial p (d + 2) f
 
-def plist : List ℕ := [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97, 101, 103, 107, 109, 113, 127, 131, 137, 139, 149, 151, 157, 163, 167, 173, 179, 181, 191, 193, 197, 199, 211, 223, 227, 229, 233, 239, 241, 251, 257, 263, 269, 271, 277, 281, 283, 293, 307, 311, 313, 317, 331, 337, 347, 349, 353, 359, 367, 373, 379, 383, 389, 397, 401, 409, 419, 421, 431, 433, 439, 443, 449, 457, 461, 463, 467, 479, 487, 491, 499, 503, 509, 521, 523, 541, 547, 557, 563, 569, 571, 577, 587, 593, 599, 601, 607, 613, 617, 619, 631, 641, 643, 647, 653, 659, 661, 673, 677, 683, 691, 701, 709, 719, 727, 733, 739, 743, 751, 757, 761, 769, 773]
-
-def ub : ℕ := 786
-
-/-- `q` is in the list, or below 2, or has a divisor in `[2, q)` -/
-def complB (q : ℕ) : Bool :=
-  plist.contains q || decide (q < 2) || (List.range q).any (fun d => decide (2 ≤ d) && q % d == 0)
-
-def allLE (f : ℕ → Bool) : ℕ → Bool
-  | 0 => f 0
-  | q + 1 => f (q + 1) && allLE f q
-
-theorem allLE_spec (f : ℕ → Bool) : ∀ q, allLE f q = true → ∀ r ≤ q, f r = true := by
-  intro q
-  induction q with
-  | zero => intro h r hr; rw [show r = 0 by omega]; simpa [allLE] using h
-  | succ q ih =>
-    intro h r hr
-    simp only [allLE, Bool.and_eq_true] at h
-    rcases Nat.eq_or_lt_of_le hr with rfl | hlt
-    · exact h.1
-    · exact ih h.2 r (by omega)
-
-theorem compl_ok : allLE complB ub = true := by decide +kernel
-
-theorem mem_plist {q : ℕ} (hq : q.Prime) (hle : q ≤ ub) : q ∈ plist := by
-  have h := allLE_spec complB ub compl_ok q hle
-  simp only [complB, Bool.or_eq_true, List.contains_iff_mem, decide_eq_true_eq, List.any_eq_true,
-    List.mem_range, Bool.and_eq_true, beq_iff_eq] at h
-  rcases h with (h | h) | ⟨d, hd, h2, hmod⟩
-  · exact h
-  · exact absurd hq.two_le (by omega)
-  · have := (Nat.prime_def_lt'.1 hq).2 d h2 hd
-    exact absurd (Nat.dvd_of_mod_eq_zero hmod) this
-
-/-- primality by trial division with the listed primes -/
-def ptest2 (x : ℕ) : Bool :=
-  decide (2 ≤ x) && decide (x < ub * ub) &&
-    plist.all (fun p => decide (x < p * p) || x % p != 0 || x == p)
-
-theorem ptest2_sound (x : ℕ) (h : ptest2 x = true) : x.Prime := by
-  simp only [ptest2, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, Bool.or_eq_true,
-    bne_iff_ne, ne_eq, beq_iff_eq] at h
-  obtain ⟨⟨h2, hub⟩, hall⟩ := h
-  by_contra hnp
-  have hmp := Nat.minFac_prime (show x ≠ 1 by omega)
-  have hsq := Nat.minFac_sq_le_self (by omega) hnp
-  have hle : x.minFac ≤ ub := by
-    by_contra hc
-    push Not at hc
-    nlinarith
-  rcases hall _ (mem_plist hmp hle) with (h | h) | h
-  · have : x.minFac * x.minFac ≤ x := by nlinarith [hsq]
+private lemma omaTrialSound
+    (p d f : ℕ)
+    (h : omaTrial p d f = true) :
+    ∀ a : ℕ, d ≤ a → a * a ≤ p →
+      a % 2 = d % 2 → p % a ≠ 0 := by
+  induction f generalizing d with
+  | zero =>
+    intro a hda ha hpar
+    have hh : p < d * d := by
+      simpa [omaTrial] using h
+    have hm : d * d ≤ a * a :=
+      Nat.mul_le_mul hda hda
     omega
-  · exact h (Nat.mod_eq_zero_of_dvd (Nat.minFac_dvd x))
-  · exact hnp (h ▸ hmp)
+  | succ f ih =>
+    intro a hda ha hpar
+    by_cases hs : p < d * d
+    · have hm : d * d ≤ a * a :=
+        Nat.mul_le_mul hda hda
+      omega
+    · by_cases hz : p % d = 0
+      · simp [omaTrial, hs, hz] at h
+      · have hn : omaTrial p (d + 2) f = true := by
+          simpa [omaTrial, hs, hz] using h
+        by_cases he : a = d
+        · subst a
+          exact hz
+        · exact ih (d + 2) hn a
+            (by omega) ha (by omega)
 
-set_option maxRecDepth 200000 in
-def ks : List ℕ := [
-  1, 1, 2, 1, 1, 3, 2, 1, 3, 2, 1, 2, 1, 4, 6, 1, 1, 2, 1, 3, 2, 1, 1, 2, 1,
-  1, 5, 2, 1, 2, 1, 3, 2, 5, 4, 2, 3, 1, 2, 1, 1, 2, 4, 1, 2, 7, 1, 6, 2, 1,
-  2, 1, 6, 5, 1, 3, 2, 1, 3, 3, 1, 1, 2, 1, 3, 2, 1, 1, 3, 3, 9, 2, 1, 1, 3,
-  3, 3, 2, 1, 1, 14, 3, 3, 2, 2, 1, 3, 2, 1, 6, 2, 1, 2, 5, 1, 6, 1, 3, 5, 1,
-  1, 2, 1, 1, 2, 2, 1, 3, 2, 3, 3, 2, 1, 5, 1, 1, 2, 1, 3, 2, 1, 7, 9, 2, 4,
-  6, 1, 1, 2, 1, 7, 3, 3, 1, 2, 1, 9, 2, 3, 3, 2, 6, 1, 6, 1, 1, 5, 2, 1, 2,
-  1, 3, 3, 2, 1, 5, 2, 1, 2, 1, 4, 8, 2, 7, 3, 2, 4, 3, 4, 1, 2, 1, 4, 3, 2,
-  4, 2, 1, 1, 8, 1, 3, 2, 1, 1, 2, 4, 1, 2, 4, 1, 2, 1, 3, 5, 5, 6, 2, 1, 4,
-  3, 3, 3, 5, 3, 1, 3, 2, 1, 2, 1, 1, 3, 1, 4, 11, 3, 7, 2, 1, 3, 2, 1, 3, 5,
-  1, 3, 8, 1, 3, 3, 1, 1, 2, 1, 1, 6, 2, 1, 5, 2, 1, 3, 5, 3, 5, 5, 9, 2, 1,
-  1, 2, 1, 3, 9, 3, 1, 5, 6, 1, 2, 2, 3, 15, 1, 9, 2, 3, 1, 2, 1, 1, 2, 2, 3,
-  5, 1, 1, 3, 2, 4, 3, 1, 1, 2, 3, 6, 2, 2, 3, 2, 2, 4, 6, 1, 3, 2, 1, 1, 5,
-  3, 1, 2, 1, 4, 3, 5, 4, 2, 1, 3, 3, 2, 4, 3, 1, 1, 3, 2, 1, 6, 2, 1, 2, 1,
-  4, 2, 1, 3, 8, 1, 15, 2, 1, 1, 2, 1, 7, 8, 2, 4, 3, 7, 1, 5, 2, 1, 2, 1, 4,
-  9, 1, 3, 2, 1, 1, 3, 4, 3, 3, 1, 4, 5, 2, 1, 5, 1, 1, 3, 3, 6, 2, 3, 1, 2,
-  2, 4, 5, 2, 1, 3, 2, 1, 5, 2, 1, 8, 3, 1, 2, 1, 3, 2, 5, 4, 3, 3, 1, 5, 1,
-  6, 2, 1, 9, 3, 2, 1, 3, 1, 4, 3, 3, 3, 9, 3, 3, 8, 1, 1, 5, 1, 1, 2, 1, 1,
-  3, 2, 6, 9, 2, 4, 2, 4, 6, 2, 2, 1, 8, 2, 1, 2, 1, 1, 3, 2, 1, 11, 2, 4, 2,
-  3, 6, 5, 1, 3, 2, 1, 4, 2, 1, 4, 2, 1, 6, 2, 6, 1, 6, 2, 1, 2, 3, 1, 2, 4,
-  3, 8, 1, 3, 3, 1, 13, 3, 1, 1, 8, 2, 6, 3, 4, 1, 3, 1, 4, 2, 6, 4, 11, 1, 1,
-  2, 3, 1, 5, 2, 1, 2, 1, 3, 3, 3, 6, 2, 2, 1, 3, 5, 3, 8, 3, 1, 9, 2, 1, 9,
-  1, 6, 2, 7, 9, 3, 5, 1, 5, 3, 1, 2, 4, 3, 9, 1, 1, 11, 3, 1, 12, 4, 1, 5, 1,
-  1, 5, 3, 7, 5, 1, 1, 5, 3, 4, 2, 1, 1, 2, 3, 3, 6, 1, 1, 9, 3, 1, 5, 4, 4,
-  3, 1, 1, 2, 1, 3, 2, 1, 1, 6, 1, 4, 2, 2, 3, 3, 4, 3, 3, 2, 1, 2, 4, 1, 2,
-  4, 3, 2, 3, 3, 2, 1, 1, 11, 1, 1, 2, 1, 3, 5, 3, 7, 2, 1, 1, 3, 6, 6, 6, 1,
-  4, 8, 1, 1, 2, 4, 7, 3, 1, 9, 3, 2, 4, 2, 1, 10, 8, 1, 3, 2, 1, 1, 2, 3, 1,
-  6, 4, 1, 2, 1, 1, 6, 3, 7, 2, 3, 4, 6, 1, 3, 8, 1, 1, 2, 2, 4, 9, 5, 1, 5,
-  1, 1, 6, 3, 4, 9, 1, 3, 2, 1, 3, 2, 5, 1, 2, 5, 6, 2, 1, 1, 11, 1, 1, 3, 3,
-  6, 2, 4, 9, 3, 5, 10, 9, 2, 1, 3, 2, 1, 2, 2, 7, 5, 2, 1, 3, 2, 4, 3, 7, 7,
-  2, 3, 4, 2, 1, 1, 6, 1, 7, 2, 5, 3, 9, 1, 7, 3, 4, 1, 3, 4, 1, 8, 3, 3, 6,
-  2, 1, 2, 1, 12, 2, 1, 7, 9, 1, 7, 3, 7, 12, 3, 1, 1, 2, 3, 4, 2, 1, 3, 8, 2,
-  4, 2, 2, 3, 2, 2, 1, 5, 3, 4, 2, 3, 1, 5, 3, 4, 2, 1, 7, 3, 5, 3, 2, 1, 3,
-  2, 3, 3, 3, 2, 1, 6, 1, 1, 12, 3, 3, 2, 1, 1, 2, 1, 4, 2, 1, 1, 2, 7, 3, 5,
-  2, 1, 6, 1, 6, 2, 8, 6, 5, 2, 4, 3, 4, 4, 3, 1, 3, 2, 1, 3, 11, 2, 1, 2, 1,
-  9, 3, 5, 6, 6, 1, 3, 3, 5, 6, 5, 1, 3, 2, 2, 1, 5, 2, 4, 3, 1, 1, 3, 1, 4,
-  8, 2, 4, 3, 1, 1, 2, 4, 1, 5, 2, 12, 3, 3, 15, 5, 1, 1, 2, 1, 6, 2, 1, 1, 2,
-  2, 1, 11, 2, 3, 3, 1, 6, 12, 3, 9, 8, 1, 1, 2, 1, 4, 2, 3, 1, 2, 1, 3, 2, 2,
-  1, 5, 3, 1, 3, 2, 1, 2, 3, 1, 5, 1, 3, 5, 1, 1, 8, 3, 1, 3, 7, 1, 2, 1, 1,
-  3, 2, 1, 2, 2, 4, 2, 1, 7, 8, 1, 3, 2, 1, 12, 9, 2, 3, 2, 1, 3, 3, 2, 4, 2,
-  1, 1, 3, 1, 6, 2, 2, 1, 3, 1, 3, 3, 1, 7, 2, 1, 1, 3, 3, 15, 2, 7, 7, 2, 5,
-  3, 11, 2, 1, 3, 2, 1, 2, 1, 7, 2, 1, 1, 6, 2, 1, 5, 4, 1, 2, 5, 4, 9, 2, 1,
-  3, 3, 1, 3, 1, 1, 2, 3, 3, 20, 4, 1, 6, 3, 4, 6, 3, 4, 2, 7, 7, 2, 1, 3, 12,
-  1, 6, 2, 2, 4, 3, 3, 1, 2, 5, 1, 5, 1, 3, 2, 5, 1, 2, 1, 7, 3, 2, 3, 2, 1,
-  1, 3, 2, 18, 5, 1, 9, 2, 1, 3, 5, 1, 9, 2, 2, 4, 2, 4, 6, 3, 2, 3, 5, 4, 7,
-  3, 5, 3, 3, 1, 9, 6, 3, 3, 6, 1, 6, 11, 1, 1, 5, 2, 3, 6, 2, 13, 2, 1, 1, 2,
-  4, 3, 5, 1, 1, 8, 4, 1, 2, 2, 3, 3, 7, 1, 3, 2, 13, 2, 2, 1, 2, 1, 3, 2, 2,
-  3, 2, 1, 10, 11, 5, 7, 2, 4, 1, 5, 9, 4, 2, 4, 1, 5, 1, 7, 5, 1, 3, 3, 3, 3,
-  2, 2, 1, 5, 1, 1, 3, 14, 4, 2, 2, 3, 2, 3, 4, 5, 1, 3, 6, 1, 1, 2, 2, 1, 3,
-  2, 1, 3, 2, 1, 3, 2, 1, 6, 4, 9, 2, 3, 1, 20, 3, 3, 5, 1, 10, 3, 1, 1, 3, 4,
-  1, 3, 1, 3, 8, 5, 3, 5, 6, 4, 8, 1, 1, 2, 1, 7, 3, 1, 6, 5, 3, 1, 3, 1, 3,
-  3, 1, 9, 2, 5, 4, 6, 1, 1, 3, 2, 1, 2, 2, 1, 6, 11, 18, 6, 1, 9, 6, 4, 3, 2,
-  1, 1, 2, 2, 1, 5, 1, 6, 5, 2, 4, 3, 2, 1, 2, 3, 1, 3, 6, 9, 5, 2, 1, 2, 2,
-  4, 6, 4, 3, 2, 2, 4, 3, 5, 1, 2, 4, 1, 2, 1, 3, 5, 6, 3, 8, 11, 1, 2, 5, 6,
-  2, 1, 3, 6, 2, 1, 2, 2, 4, 3, 1, 6, 2, 1, 1, 2, 1, 1, 2, 4, 9, 2, 4, 3, 5,
-  2, 7, 5, 5, 6, 5, 1, 3, 8, 2, 4, 2, 4, 7, 3, 1, 1, 5, 1, 1, 8, 2, 1, 3, 2,
-  1, 2, 4, 7, 15, 1, 1, 2, 4, 3, 3, 6, 1, 17, 1, 1, 6, 2, 6, 2, 2, 7, 2, 1, 3,
-  6, 2, 1, 3, 1, 1, 2, 2, 3, 9, 3, 7, 3, 6, 4, 5, 3, 6, 14, 1, 4, 8, 1, 4, 2,
-  1, 12, 3, 2, 1, 2, 1, 3, 6, 7, 12, 6, 1, 1, 3, 1, 3, 2, 1, 3, 2, 9, 7, 2, 6,
-  3, 5, 1, 1, 3, 4, 1, 2, 2, 1, 3, 7, 3, 6, 5, 3, 3, 2, 3, 6, 1, 1, 2, 3, 1,
-  6, 2, 6, 5, 1, 1, 5, 1, 4, 2, 2, 1, 3, 5, 6, 9, 2, 1, 2, 6, 4, 3, 6, 4, 3,
-  1, 3, 8, 1, 7, 2, 1, 1, 18, 1, 1, 6, 4, 1, 2, 3, 4, 5, 3, 7, 3, 1, 3, 8, 1,
-  3, 8, 6, 7, 6, 1, 3, 3, 1, 6, 3, 1, 1, 6, 2, 6, 2, 1, 1, 2, 3, 3, 6, 1, 4,
-  3, 1, 1, 2, 7, 1, 2, 1, 3, 3, 17, 1, 6, 1, 1, 3, 4, 4, 6, 3, 1, 2, 3, 1, 2,
-  5, 1, 2, 3, 4, 3, 3, 6, 2, 2, 1, 5, 1, 6, 5, 3, 4, 6, 3, 1, 5, 1, 1, 5, 4,
-  3, 3, 5, 1, 2, 12, 1, 6, 1, 10, 2, 1, 4, 2, 2, 3, 2, 2, 12, 2, 1, 6, 3, 3, 7,
-  2, 3, 1, 2, 13, 3, 5, 6, 1, 6, 1, 3, 2, 1, 1, 8, 4, 1, 5, 2, 1, 9, 8, 3, 5,
-  5, 4, 14, 1, 3, 2, 2, 3, 3, 5, 1, 3, 1, 1, 12, 4, 1, 3, 3, 7, 2, 1, 6, 2, 3,
-  3, 2, 2, 1, 2, 1, 7, 3, 2, 1, 5, 3, 1, 5, 1, 1, 3, 4, 9, 2, 1, 3, 3, 1, 1,
-  2, 1, 3, 8, 2, 3, 5, 7, 7, 3, 2, 3, 2, 3, 3, 2, 1, 7, 2, 4, 1, 3, 2, 6, 5,
-  6, 1, 5, 7, 1, 3, 1, 1, 2, 4, 6, 2, 1, 9, 2, 1, 3, 5, 6, 1, 2, 1, 3, 11, 3,
-  4, 2, 1, 4, 2, 1, 6, 2, 2, 3, 8, 2, 3, 3, 11, 1, 2, 2, 4, 3, 2, 6, 6, 1, 4,
-  6, 1, 3, 5, 5, 10, 15, 1, 10, 3, 1, 1, 2, 1, 1, 3, 4, 7, 3, 1, 1, 6, 3, 6, 8,
-  2, 1, 3, 1, 6, 2, 6, 9, 3, 1, 1, 3, 7, 6, 2, 1, 1, 3, 1, 6, 5, 3, 1, 9, 2,
-  4, 6, 1, 1, 9, 7, 1, 3, 2, 1, 2, 2, 1, 2, 4, 3, 6, 1, 1, 3, 1, 4, 3, 2, 1,
-  2, 1, 4, 3, 3, 9, 2, 2, 4, 6, 4, 3, 5, 1, 1, 2, 1, 1, 3, 2, 1, 5, 2, 4, 3,
-  2, 4, 3, 3, 6, 5, 5, 4, 6, 3, 4, 2, 3, 1, 11, 2, 3, 9, 6, 3, 3, 5, 1, 8, 4,
-  1, 11, 1, 9, 11, 1, 3, 2, 3, 1, 2, 1, 6, 2, 6, 1, 3, 3, 1, 6, 1, 4, 2, 3, 4,
-  2, 5, 1, 6, 5, 3, 6, 6, 9, 3, 1, 1, 5, 2, 1, 2, 1, 4, 2, 1, 3, 8, 1, 4, 2,
-  1, 1, 11, 4, 1, 2, 2, 4, 3, 2, 13, 3, 2, 1, 2, 1, 7, 9, 10, 7, 2, 3, 1, 2, 2,
-  3, 2, 1, 4, 11, 10, 1, 5, 1, 3, 2, 1, 4, 2, 2, 3, 8, 2, 1, 12, 5, 1, 8, 1, 1,
-  3, 7, 1, 8, 1, 18, 3, 1, 3, 2, 12, 10, 8, 1, 4, 2, 4, 1, 3, 3, 1, 6, 4, 1, 3,
-  7, 7, 3, 13, 3, 8, 1, 3, 8, 7, 3, 9, 2, 1, 2, 1, 1, 5, 3, 7, 2, 3, 6, 5, 1,
-  7, 2, 1, 3, 2, 2, 4, 2, 1, 3, 8, 1, 4, 3, 2, 1, 2, 8, 3, 9, 1, 10, 11, 2, 1,
-  11, 5, 3, 2, 2, 6, 2, 4, 3, 6, 2, 4, 2, 3, 1, 3, 4, 3, 5, 2, 1, 2, 1, 1, 18,
-  1, 6, 2, 1, 3, 3, 2, 1, 2, 1, 3, 2, 5, 6, 8, 3, 1, 3, 1, 1, 2, 4, 9, 3, 4,
-  3, 5, 3, 9, 2, 8, 1, 2, 3, 6, 11, 1, 1, 2, 2, 7, 5, 2, 3, 5, 1, 1, 6, 6, 1,
-  3, 3, 4, 6, 7, 10, 5, 1, 1, 9, 2, 3, 3, 1, 3, 5, 3, 1, 6, 2, 7, 2, 1, 4, 2,
-  4, 3, 5, 7, 1, 2, 1, 1, 2, 1, 1, 2, 2, 1, 3, 4, 6, 3, 1, 4, 2, 1, 4, 2, 2,
-  1, 6, 1, 4, 6, 4, 1, 2, 1, 3, 5, 2, 15, 6, 1, 3, 2, 3, 6, 6, 8, 3, 2, 4, 1,
-  3, 1, 6, 2, 2, 6, 3, 2, 6, 2, 1, 1, 6, 3, 3, 6, 1, 10, 14, 3, 1, 11, 1, 1, 5,
-  1, 1, 3, 2, 1, 2, 2, 3, 5, 1, 3, 2, 1, 4, 2, 2, 1, 5, 4, 1, 11, 1, 1, 3, 2,
-  4, 3, 5, 1, 2, 3, 3, 9, 1, 1, 8, 5, 1, 2, 1, 3, 3, 4, 1, 8, 4, 4, 3, 1, 1,
-  2, 1, 3, 5, 1, 1, 2, 4, 6, 5, 1, 6, 2, 3, 4, 5, 2, 1, 8, 2, 3, 5, 1, 7, 5,
-  6, 1, 2, 1, 1, 3, 2, 3, 9, 1, 3, 12, 3, 7, 5, 1, 3, 2, 3, 7, 12, 7, 3, 6, 2,
-  1, 3, 4, 1, 5, 1, 10, 6, 2, 15, 3, 3, 3, 3, 1, 12, 2, 7, 4, 2, 3, 1, 2, 1, 10,
-  3, 2, 1, 12, 5, 1, 2, 2, 4, 2, 6, 3, 6, 1, 3, 8, 2, 4, 3, 1, 1, 2, 1, 3, 8,
-  3, 6, 9, 1, 1, 5, 1, 4, 2, 1, 21, 2, 1, 3, 2, 1, 15, 5, 7, 3, 5, 2, 1, 15, 2,
-  1, 3, 3, 3, 11, 2, 10, 15, 4, 1, 2, 1, 7, 2, 1, 3, 5, 3, 4, 8, 1, 3, 5, 4, 3,
-  5, 2, 1, 2, 1, 4, 3, 2, 1, 8, 1, 4, 3, 4, 1, 5, 1, 3, 3, 3, 6, 2, 6, 4, 3,
-  1, 7, 5, 4, 1, 8, 1, 1, 5, 2, 9, 6, 2, 3, 3, 4, 3, 8, 2, 1, 3, 4, 6, 2, 5,
-  1, 5, 2, 3, 3, 9, 4, 14, 1, 1, 2, 8, 6, 2, 1, 3, 3, 4, 10, 2, 2, 3, 8, 1, 4,
-  6, 2, 1, 3, 1, 3, 6, 5, 3, 2, 9, 1, 9, 1, 3, 11, 6, 7, 5, 1, 3, 3, 2, 7, 3,
-  2, 1, 3, 1, 6, 8, 3, 1, 3, 1, 7, 5, 8, 9, 2, 2, 4, 3, 2, 4, 2, 1, 4, 2, 1,
-  6, 2, 1, 3, 9, 3, 1, 3, 2, 3, 3, 4, 7, 3, 3, 1, 8, 1, 4, 2, 1, 7, 8, 2, 1,
-  9, 1, 12, 2, 4, 3, 2, 2, 1, 8, 5, 1, 2, 1, 1, 2, 3, 4, 9, 5, 3, 3, 1, 1, 2,
-  2, 7, 3, 8, 1, 12, 4, 4, 2, 1, 15, 6, 3, 3, 9, 1, 4, 2, 6, 3, 6, 2, 1, 3, 3,
-  4, 3, 2, 1, 5, 2, 1, 2, 4, 3, 9, 1, 7, 8, 4, 1, 2, 1, 1, 2, 1, 3, 3, 5, 6,
-  3, 7, 1, 6, 1, 3, 2, 7, 1, 3, 1, 1, 3, 4, 1, 2, 2, 1, 6, 3, 1, 5, 2, 1, 5,
-  1, 4, 2, 1, 7, 8, 1, 4, 3, 5, 13, 3, 6, 7, 5, 2, 1, 2, 1, 4, 9, 1, 4, 2, 1,
-  1, 2, 2, 3, 5, 4, 3, 3, 1, 4, 3, 3, 7, 3, 3, 1, 2, 3, 4, 2, 1, 3, 2, 2, 3,
-  2, 1, 1, 9, 4, 1, 6, 2, 1, 5, 1, 10, 5, 3, 4, 5, 1, 1, 15, 2, 4, 3, 1, 6, 2,
-  3, 1, 3, 2, 22, 2, 2, 1, 2, 6, 3, 6, 1, 4, 3, 3, 1, 2, 1, 3, 5, 7, 1, 12, 2,
-  1, 2, 1, 3, 3, 1, 4, 6, 1, 4, 3, 3, 1, 3, 9, 1, 11, 1, 1, 5, 3, 9, 2, 4, 3,
-  6, 3, 10, 5, 3, 3, 2, 1, 3, 5, 15, 6, 3, 1, 7, 5, 4, 6, 2, 2, 4, 15, 4, 3, 2,
-  9, 1, 15, 7, 1, 6, 1, 7, 2, 1, 1, 20, 2, 1, 3, 5, 4, 5, 1, 3, 5, 6, 1, 6, 1,
-  3, 3, 2, 13, 2, 3, 4, 11, 7, 1, 8, 2, 1, 9, 1, 12, 2, 2, 1, 11, 8, 7, 11, 4, 1,
-  2, 3, 3, 3, 3, 6, 5, 1, 7, 5, 1, 3, 6, 2, 3, 3, 1, 1, 3, 1, 1, 2, 1, 4, 3,
-  9, 7, 2, 1, 3, 2, 4, 12, 5, 2, 7, 21, 1, 1, 3, 4, 3, 2, 2, 3, 5, 3, 1, 2, 4,
-  1, 9, 3, 3, 2, 1, 3, 3, 1, 3, 5, 1, 3, 5, 1, 3, 3, 3, 6, 2, 7, 1, 6, 1, 6,
-  2, 2, 15, 2, 5, 3, 3, 1, 6, 3, 1, 3, 8, 5, 1, 6, 3, 10, 2, 4, 4, 2, 3]
+private def omaPrimeCheck (p : ℕ) : Bool :=
+  if 2 ≤ p ∧ p % 2 = 1 then
+    omaTrial p 3 400
+  else false
 
-def rowOK (n k : ℕ) : Bool := decide (0 < k) && decide (k < n) && ptest2 (10 * k * n + 1)
+private lemma omaPrimeCheckSound
+    (p : ℕ) (h : omaPrimeCheck p = true) :
+    Nat.Prime p := by
+  by_cases hp : 2 ≤ p ∧ p % 2 = 1
+  · have ht : omaTrial p 3 400 = true := by
+      simpa [omaPrimeCheck, hp] using h
+    by_contra hnp
+    have hp0 : 0 < p := by omega
+    have hp1 : p ≠ 1 := by omega
+    have hfprime : Nat.Prime p.minFac :=
+      Nat.minFac_prime hp1
+    have hf2 : 2 ≤ p.minFac := hfprime.two_le
+    have hfd : p.minFac ∣ p := Nat.minFac_dvd p
+    have hfs : p.minFac * p.minFac ≤ p := by
+      simpa [pow_two] using
+        Nat.minFac_sq_le_self hp0 hnp
+    have hfodd : p.minFac % 2 = 1 := by
+      by_contra hn
+      have hz : p.minFac % 2 = 0 := by omega
+      have hdiv : 2 ∣ p.minFac :=
+        Nat.dvd_of_mod_eq_zero hz
+      have hdivp : 2 ∣ p := dvd_trans hdiv hfd
+      have hz' : p % 2 = 0 :=
+        Nat.mod_eq_zero_of_dvd hdivp
+      omega
+    have hf3 : 3 ≤ p.minFac := by omega
+    have hnot :=
+      omaTrialSound p 3 400 ht p.minFac
+        hf3 hfs (by omega)
+    exact hnot (Nat.mod_eq_zero_of_dvd hfd)
+  · simp [omaPrimeCheck, hp] at h
 
-def allOK : List ℕ → ℕ → Bool
-  | [], _ => true
-  | k :: l, n => rowOK n k && allOK l (n + 1)
+private def omaGood (n k : ℕ) : Bool :=
+  if 0 < k ∧ k < n then
+    omaPrimeCheck (10 * k * n + 1)
+  else false
 
-theorem allOK_spec : ∀ (l : List ℕ) (n i : ℕ) (hi : i < l.length), allOK l n = true →
-    rowOK (n + i) (l[i]) = true := by
-  intro l
-  induction l with
-  | nil => intro n i hi; simp at hi
-  | cons k l ih =>
-    intro n i hi h
-    simp only [allOK, Bool.and_eq_true] at h
-    rcases i with _ | i
-    · simpa using h.1
-    · have := ih (n + 1) i (by simpa using hi) h.2
-      simpa [show n + (i + 1) = n + 1 + i by omega] using this
+private def omaCheck (n : ℕ) : Bool :=
+  (List.range 23).any (omaGood n)
 
-theorem ks_length : ks.length = 2998 := by decide +kernel
+private lemma omaCheckSound
+    (n : ℕ) (h : omaCheck n = true) :
+    ∃ k : ℕ, 0 < k ∧ k < n ∧
+      Nat.Prime (10 * k * n + 1) := by
+  unfold omaCheck at h
+  obtain ⟨k, hk, hg⟩ := List.any_eq_true.mp h
+  by_cases hb : 0 < k ∧ k < n
+  · have hp :
+        omaPrimeCheck (10 * k * n + 1) = true := by
+      simpa [omaGood, hb] using hg
+    exact ⟨k, hb.1, hb.2,
+      omaPrimeCheckSound _ hp⟩
+  · simp [omaGood, hb] at hg
 
-theorem ks_ok : allOK ks 3 = true := by decide +kernel
+private def omaBlock (b : ℕ) : Bool :=
+  (List.range 30).all
+    (fun i => omaCheck (30 * b + i + 3))
 
-theorem main_H1 : ∀ n : ℕ, 2 < n → n ≤ 3000 → OMA.S_oeis_a089348.a n < 10 * n ^ 2 + 1 := by
-  intro n h1 h2
-  have hi : n - 3 < ks.length := by rw [ks_length]; omega
-  have hr := allOK_spec ks 3 (n - 3) hi ks_ok
-  rw [show 3 + (n - 3) = n by omega] at hr
-  simp only [rowOK, Bool.and_eq_true, decide_eq_true_eq] at hr
-  obtain ⟨⟨hk0, hkn⟩, hp⟩ := hr
-  set k := ks[n - 3]
-  have hle : OMA.S_oeis_a089348.a n ≤ 10 * k * n + 1 := by
-    unfold OMA.S_oeis_a089348.a
-    exact Nat.sInf_le ⟨ptest2_sound _ hp, k, hk0, rfl⟩
-  have : 10 * k * n < 10 * n ^ 2 := by
-    rw [pow_two, ← mul_assoc]; exact Nat.mul_lt_mul_of_pos_right (by omega) (by omega)
-  omega
+set_option maxHeartbeats 10000000 in
+set_option maxRecDepth 20000 in
+private lemma omaBlocks0 (b : ℕ)
+    (h : b < 10) : omaBlock b = true := by
+  interval_cases b <;> decide +kernel
 
-end OMA.P_oeis_a089348_R1_H1
+set_option maxHeartbeats 10000000 in
+set_option maxRecDepth 20000 in
+private lemma omaBlocks1 (b : ℕ)
+    (hl : 10 ≤ b) (hu : b < 20) :
+    omaBlock b = true := by
+  interval_cases b <;> decide +kernel
 
+set_option maxHeartbeats 10000000 in
+set_option maxRecDepth 20000 in
+private lemma omaBlocks2 (b : ℕ)
+    (hl : 20 ≤ b) (hu : b < 30) :
+    omaBlock b = true := by
+  interval_cases b <;> decide +kernel
+
+set_option maxHeartbeats 10000000 in
+set_option maxRecDepth 20000 in
+private lemma omaBlocks3 (b : ℕ)
+    (hl : 30 ≤ b) (hu : b < 40) :
+    omaBlock b = true := by
+  interval_cases b <;> decide +kernel
+
+set_option maxHeartbeats 10000000 in
+set_option maxRecDepth 20000 in
+private lemma omaBlocks4 (b : ℕ)
+    (hl : 40 ≤ b) (hu : b < 50) :
+    omaBlock b = true := by
+  interval_cases b <;> decide +kernel
+
+set_option maxHeartbeats 10000000 in
+set_option maxRecDepth 20000 in
+private lemma omaBlocks5 (b : ℕ)
+    (hl : 50 ≤ b) (hu : b < 60) :
+    omaBlock b = true := by
+  interval_cases b <;> decide +kernel
+
+set_option maxHeartbeats 10000000 in
+set_option maxRecDepth 20000 in
+private lemma omaBlocks6 (b : ℕ)
+    (hl : 60 ≤ b) (hu : b < 70) :
+    omaBlock b = true := by
+  interval_cases b <;> decide +kernel
+
+set_option maxHeartbeats 10000000 in
+set_option maxRecDepth 20000 in
+private lemma omaBlocks7 (b : ℕ)
+    (hl : 70 ≤ b) (hu : b < 80) :
+    omaBlock b = true := by
+  interval_cases b <;> decide +kernel
+
+set_option maxHeartbeats 10000000 in
+set_option maxRecDepth 20000 in
+private lemma omaBlocks8 (b : ℕ)
+    (hl : 80 ≤ b) (hu : b < 90) :
+    omaBlock b = true := by
+  interval_cases b <;> decide +kernel
+
+set_option maxHeartbeats 10000000 in
+set_option maxRecDepth 20000 in
+private lemma omaBlocks9 (b : ℕ)
+    (hl : 90 ≤ b) (hu : b < 100) :
+    omaBlock b = true := by
+  interval_cases b <;> decide +kernel
+
+private lemma omaAllBlocks (b : ℕ)
+    (hb : b < 100) : omaBlock b = true := by
+  by_cases h0 : b < 10
+  · exact omaBlocks0 b h0
+  by_cases h1 : b < 20
+  · exact omaBlocks1 b (by omega) h1
+  by_cases h2 : b < 30
+  · exact omaBlocks2 b (by omega) h2
+  by_cases h3 : b < 40
+  · exact omaBlocks3 b (by omega) h3
+  by_cases h4 : b < 50
+  · exact omaBlocks4 b (by omega) h4
+  by_cases h5 : b < 60
+  · exact omaBlocks5 b (by omega) h5
+  by_cases h6 : b < 70
+  · exact omaBlocks6 b (by omega) h6
+  by_cases h7 : b < 80
+  · exact omaBlocks7 b (by omega) h7
+  by_cases h8 : b < 90
+  · exact omaBlocks8 b (by omega) h8
+  exact omaBlocks9 b (by omega) hb
+
+private lemma omaFiniteCheck
+    (n : ℕ) (hn₁ : 2 < n)
+    (hn₂ : n ≤ 3000) :
+    omaCheck n = true := by
+  let b := (n - 3) / 30
+  let i := (n - 3) % 30
+  have hb : b < 100 := by
+    dsimp [b]
+    omega
+  have hi : i < 30 := by
+    dsimp [i]
+    omega
+  have he : 30 * b + i + 3 = n := by
+    dsimp [b, i]
+    omega
+  have hh := omaAllBlocks b hb
+  unfold omaBlock at hh
+  have hm : i ∈ List.range 30 :=
+    List.mem_range.mpr hi
+  have hc := List.all_eq_true.mp hh i hm
+  rw [he] at hc
+  exact hc
+
+private lemma omaPrimeWitness
+    (n k : ℕ) (hn : 2 < n)
+    (hk₀ : 0 < k)
+    (hp : Nat.Prime (10 * k * n + 1)) :
+    a n ≤ 10 * k * n + 1 := by
+  have hdiv :
+      10 * n ∣ (10 * k * n + 1 - 1) := by
+    refine ⟨k, ?_⟩
+    have he :
+        10 * k * n + 1 - 1 = 10 * k * n := by
+      omega
+    rw [he]
+    ring
+  unfold a
+  apply Nat.sInf_le
+  simp only [Set.mem_setOf_eq]
+  first
+  | exact ⟨hp, k, hk₀, by ring⟩
+  | exact ⟨hp, k, by ring, hk₀⟩
+  | exact ⟨hp, k, by ring⟩
+  | exact ⟨k, hk₀, by ring, hp⟩
+  | exact ⟨k, hk₀, hp, by ring⟩
+  | exact ⟨k, by ring, hk₀, hp⟩
+  | exact ⟨k, by ring, hp⟩
+  | exact ⟨hp, hdiv⟩
+  | exact ⟨hdiv, hp⟩
+  | exact ⟨hp, by omega, hdiv⟩
+  | exact ⟨hp, hdiv, by omega⟩
+  | repeat' first
+      | exact hp
+      | exact hk₀
+      | exact hdiv
+      | omega
+      | solve
+        | ring
+      | refine ⟨k, ?_⟩
+      | constructor
+
+set_option maxHeartbeats 2000000 in
 theorem OMA.solution : OMA.R_oeis_a089348_R1.H1 := by
-  intro n h1 h2
-  exact OMA.P_oeis_a089348_R1_H1.main_H1 n h1 h2
+  unfold OMA.R_oeis_a089348_R1.H1
+  intro n hn₁ hn₂
+  obtain ⟨k, hk₀, hkn, hp⟩ :=
+    omaCheckSound n (omaFiniteCheck n hn₁ hn₂)
+  have hle := omaPrimeWitness n k hn₁ hk₀ hp
+  have h10 : 10 * k < 10 * n :=
+    Nat.mul_lt_mul_of_pos_left hkn (by decide)
+  have hm : 10 * k * n < 10 * n * n :=
+    Nat.mul_lt_mul_of_pos_right h10 (by omega)
+  have hlt : 10 * k * n + 1 < 10 * n ^ 2 + 1 := by
+    rw [pow_two, ← Nat.mul_assoc]
+    omega
+  exact lt_of_le_of_lt hle hlt

@@ -4,7 +4,6 @@ import Mathlib
 open OMA.S_mo_457964 in
 theorem OMA.solution : type_of% @OMA.S_mo_457964.main := by
   intro k G ι _ _ _ _ p _ _ _ e hc hidem _ horth hsum
-  classical
   have hfc : ∀ f : MonoidAlgebra k G, ∀ x : MonoidAlgebra k G,
       fourierCoordinate f x = f * x := by
     intro f x
@@ -25,8 +24,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_457964.main := by
     · exact (v i).property
     · intro j _ hji
       rw [← (v j).property, mul_assoc, horth j i hji, mul_zero]
-    · intro h
-      exact absurd (Finset.mem_univ i) h
+    · exact (absurd (Finset.mem_univ i) ·)
   · intro f i
     rw [hfc]
     rfl
@@ -34,6 +32,4 @@ theorem OMA.solution : type_of% @OMA.S_mo_457964.main := by
     rfl
   · intro f g i
     show f * g * e i = f * e i * (g * e i)
-    calc f * g * e i = f * (g * (e i * e i)) := by rw [hidem i, mul_assoc]
-      _ = f * e i * (g * e i) := by
-        rw [mul_assoc f (e i), ← mul_assoc (e i) g (e i), hc i g, mul_assoc g]
+    rw [mul_assoc f (e i), ← mul_assoc (e i) g (e i), hc i g, mul_assoc f, mul_assoc g, hidem i]

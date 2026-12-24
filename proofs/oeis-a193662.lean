@@ -95,30 +95,15 @@ open Polynomial OMA.S_oeis_a193662 OMAA193662Helpers
 theorem OMA.solution : type_of% @OMA.S_oeis_a193662.main := by
   intro n hn
   obtain ⟨k, rfl⟩ : ∃ k, n = k + 4 := ⟨n - 4, by omega⟩
-  rw [show k + 4 - 1 = (k + 2) + 1 by omega, show k + 4 - 2 = (k + 1) + 1 by omega,
-    show k + 4 - 3 = k + 1 by omega, show k + 4 = (k + 3) + 1 by omega]
+  rw [show k + 4 - 1 = k + 3 by omega, show k + 4 - 2 = k + 2 by omega,
+    show k + 4 - 3 = k + 1 by omega]
   have h4 := key (k + 3)
   have h3 := key (k + 2)
   have h2 := key (k + 1)
-  have h1 := key k
-  have t4 := L_top (k + 2)
-  have t3 := L_top (k + 1)
-  have t2 := L_top k
-  have r4 := ev_rec (k + 2)
-  have r3 := ev_rec (k + 1)
-  have q : (2 : ℚ) * ((a (k + 3 + 1) : ℚ) - (2 * a (k + 2 + 1) + 3 * a (k + 1 + 1) - 4 * a (k + 1))) = 0 := by
-    rw [mul_sub, mul_sub, mul_add, h4]
-    have t4' : ((L (k + 3 + 1)).coeff (k + 3 + 1) : ℚ) = (L (k + 1)).coeff (k + 1) := by
-      rw [t4, t3, t2]
-    have t3' : ((L (k + 2 + 1)).coeff (k + 2 + 1) : ℚ) = (L (k + 1)).coeff (k + 1) := by
-      rw [t3, t2]
-    have t2' : ((L (k + 1 + 1)).coeff (k + 1 + 1) : ℚ) = (L (k + 1)).coeff (k + 1) := by
-      rw [t2]
-    linear_combination t4' - 2 * h3 - 3 * h2 + 4 * h1 + 2 ^ (k + 4) * r4 - 2 ^ (k + 3) * r3 -
-      2 * t3' - 3 * t2'
-  have q' : ((a (k + 3 + 1) : ℚ) - (2 * a (k + 2 + 1) + 3 * a (k + 1 + 1) - 4 * a (k + 1))) = 0 := by
-    linarith
-  have : ((a (k + 3 + 1) - (2 * a (k + 2 + 1) + 3 * a (k + 1 + 1) - 4 * a (k + 1)) : ℤ) : ℚ) = 0 := by
-    push_cast; linarith
-  have := Int.cast_eq_zero.mp this
-  linarith
+  rw [L_top (k + 2), L_top (k + 1), L_top k] at h4
+  rw [L_top (k + 1), L_top k] at h3
+  rw [L_top k] at h2
+  have h : (a (k + 4) : ℚ) = 2 * a (k + 3) + 3 * a (k + 2) - 4 * a (k + 1) := by
+    linear_combination (h4 - 2 * h3 - 3 * h2 + 4 * key k +
+      2 ^ (k + 4) * ev_rec (k + 2) - 2 ^ (k + 3) * ev_rec (k + 1)) / 2
+  exact_mod_cast h

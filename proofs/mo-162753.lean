@@ -1,33 +1,25 @@
 import OMAStatements.S_mo_162753
-import Mathlib
+
+open OMA.S_mo_162753
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_162753.main) := by
-  intro hmain
-  let h : OMA.S_mo_162753.Tensor := fun i j p =>
-    if i = 0 ∧ j = 0 then Real.cos (2 * Real.pi * p.2) else 0
-  have hc : ContDiff ℝ (⊤ : WithTop ℕ∞) (fun p : ℝ × ℝ => Real.cos (2 * Real.pi * p.2)) :=
-    Real.contDiff_cos.comp (contDiff_const.mul contDiff_snd)
-  have hint : (∫ y in (0:ℝ)..1, Real.cos (2 * Real.pi * y)) = 0 := by
-    rw [intervalIntegral.integral_comp_mul_left (fun y => Real.cos y) (by positivity : (2 * Real.pi) ≠ 0)]
-    simp [integral_cos]
-  have H : OMA.S_mo_162753.FlatUnitVolumeTangent h := by
+  intro preserves
+  -- The only nonzero component is cos(2πx) in the dy ⊗ dy slot.
+  let h : Tensor := fun i j p => if i = 1 ∧ j = 1 then Real.cos (2 * Real.pi * p.1) else 0
+  have hperiod (x : ℝ) : Real.cos (2 * Real.pi * (x + 1)) = Real.cos (2 * Real.pi * x) := by
+    rw [mul_add, mul_one, Real.cos_add_two_pi]
+  have ht : FlatUnitVolumeTangent h := by
     refine ⟨?_, ?_, ?_, ?_, ?_⟩
     · intro i j
-      by_cases hij : i = 0 ∧ j = 0
-      · simp only [h, hij, and_self, if_true]; exact hc
-      · simp only [h, hij, if_false]; exact contDiff_const
+      fin_cases i <;> fin_cases j <;> simp [h] <;> fun_prop
     · intro i j x y
-      by_cases hij : i = 0 ∧ j = 0
-      · simp only [h, hij, and_self, if_true]
-        refine ⟨trivial, ?_⟩
-        rw [show 2 * Real.pi * (y + 1) = 2 * Real.pi * y + 2 * Real.pi by ring, Real.cos_add_two_pi]
-      · simp only [h, hij, if_false]; exact ⟨trivial, trivial⟩
+      fin_cases i <;> fin_cases j <;> simp [h, hperiod]
     · intro i j p
-      simp only [h]
-      fin_cases i <;> fin_cases j <;> simp
+      fin_cases i <;> fin_cases j <;> simp [h]
     · intro j x y
       fin_cases j <;> simp [h]
-    · simp only [h]
-      simp [hint]
-  have h2 := (hmain h H).2.2.1 0 1 (0, 0)
-  simp [OMA.S_mo_162753.starFirst, h] at h2
+    · have hfreq : (2 * Real.pi : ℝ) ≠ 0 := by positivity
+      simp [h, intervalIntegral.integral_const,
+        intervalIntegral.integral_comp_mul_left Real.cos hfreq]
+  have hsymm := (preserves h ht).2.2.1 0 1 (0, 0)
+  norm_num [starFirst, h] at hsymm

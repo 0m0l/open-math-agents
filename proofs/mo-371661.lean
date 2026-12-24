@@ -1,87 +1,75 @@
 import OMAStatements.S_mo_371661
 import Mathlib
 
-open Filter Topology OMA.S_mo_371661 in
+open Filter Topology
+
+theorem G6_exists_max {ι : Type*} (g : ι → ℝ) (hg : Tendsto g cofinite (𝓝 0)) (i0 : ι)
+    (h0 : 0 < g i0) : ∃ m, ∀ t, g t ≤ g m := by
+  have hfin : {t | g i0 ≤ g t}.Finite := by
+    have h1 := hg.eventually (gt_mem_nhds h0)
+    rw [Filter.eventually_cofinite] at h1
+    exact h1.subset (fun t ht => not_lt.mpr ht)
+  obtain ⟨m, hm, hmax⟩ := Set.exists_max_image _ g hfin ⟨i0, by show g i0 ≤ g i0; exact le_refl _⟩
+  refine ⟨m, fun t => ?_⟩
+  by_cases ht : g i0 ≤ g t
+  · exact hmax t ht
+  · exact (lt_of_not_ge ht).le.trans hm
+
+open OMA.S_mo_371661 in
 theorem OMA.solution : type_of% @OMA.S_mo_371661.main := by
   intro K _ _ n hn a x ⟨i0, hi0⟩ hx hsum
-  set f : Index n → K := fun i => a i * ∏ j, x j ^ i j with hf
-  have hfnz : ∀ i, a i ≠ 0 → f i ≠ 0 := by
-    intro i hi
-    exact mul_ne_zero hi (Finset.prod_ne_zero_iff.2 fun j _ => pow_ne_zero _ (hx j))
-  have hnorm_pos : ∀ i, a i ≠ 0 → 0 < ‖f i‖ := fun i hi => norm_pos_iff.2 (hfnz i hi)
-  have htend : Tendsto (fun i => ‖f i‖) cofinite (𝓝 0) := by
-    have := hsum.summable.tendsto_cofinite_zero
-    simpa using this.norm
-  have hfin : ∀ ε > 0, {i | ε ≤ ‖f i‖}.Finite := by
-    intro ε hε
-    have := htend.eventually (gt_mem_nhds hε)
-    rw [Filter.eventually_cofinite] at this
-    simpa [not_lt] using this
-  -- a maximizer of the norm
-  set δ := ‖f i0‖ with hδ
-  have hδpos : 0 < δ := hnorm_pos i0 hi0
-  obtain ⟨imax, himS, himax⟩ := (hfin δ hδpos).toFinset.exists_max_image (fun i => ‖f i‖)
-    ⟨i0, by simp [hδ]⟩
-  rw [Set.Finite.mem_toFinset] at himS
-  have hmax : ∀ k, ‖f k‖ ≤ ‖f imax‖ := by
-    intro k
-    by_cases hk : δ ≤ ‖f k‖
-    · exact himax k (by simp [hk])
-    · push_neg at hk; exact hk.le.trans himS
-  set M := ‖f imax‖ with hM
-  have hMpos : 0 < M := lt_of_lt_of_le hδpos himS
-  have haimax : a imax ≠ 0 := by
-    intro h0; rw [hM, hf] at hMpos; simp [h0] at hMpos
-  -- the maximum is attained twice
-  have htwice : ∃ k, k ≠ imax ∧ ‖f k‖ = M := by
-    by_contra hcon
-    push_neg at hcon
-    have hlt : ∀ k, k ≠ imax → ‖f k‖ < M := fun k hk => lt_of_le_of_ne (hmax k) (hcon k hk)
-    have hC : ∃ C, C < M ∧ 0 ≤ C ∧ ∀ k, k ≠ imax → ‖f k‖ ≤ C := by
-      set F := (hfin (M / 2) (by linarith)).toFinset.erase imax
-      by_cases hF : F.Nonempty
-      · obtain ⟨km, hkmF, hkm⟩ := F.exists_max_image (fun i => ‖f i‖) hF
-        refine ⟨max (M / 2) ‖f km‖, max_lt (by linarith) (hlt km (Finset.ne_of_mem_erase hkmF)),
-          le_max_of_le_left (by linarith), fun k hk => ?_⟩
-        by_cases hk2 : M / 2 ≤ ‖f k‖
-        · exact le_max_of_le_right (hkm k (Finset.mem_erase.2 ⟨hk, by simp [hk2]⟩))
-        · push_neg at hk2; exact le_max_of_le_left hk2.le
-      · refine ⟨M / 2, by linarith, by linarith, fun k hk => ?_⟩
-        by_contra hk2
-        push_neg at hk2
-        exact hF ⟨k, Finset.mem_erase.2 ⟨hk, by simp [hk2.le]⟩⟩
-    obtain ⟨C, hCM, hC0, hCb⟩ := hC
-    have hupd := hsum.update imax 0
-    have heq : ∑' k, Function.update f imax 0 k = 0 - f imax + 0 := hupd.tsum_eq
-    have hbound : ‖∑' k, Function.update f imax 0 k‖ ≤ C := by
-      apply IsUltrametricDist.norm_tsum_le_of_forall_le_of_nonneg hC0
-      intro k
-      by_cases hk : k = imax
-      · subst hk; simp [hC0]
-      · rw [Function.update_of_ne hk]; exact hCb k hk
-    rw [heq, zero_sub, add_zero, norm_neg] at hbound
+  set u : Index n → K := fun i => a i * ∏ j, x j ^ i j with hu
+  have hprod : ∀ t : Index n, (∏ j, x j ^ t j) ≠ 0 := fun t =>
+    Finset.prod_ne_zero_iff.2 fun j _ => pow_ne_zero _ (hx j)
+  have hune : ∀ t, a t ≠ 0 → u t ≠ 0 := fun t ht => mul_ne_zero ht (hprod t)
+  have hua : ∀ t, u t ≠ 0 → a t ≠ 0 := fun t ht h => ht (by simp [hu, h])
+  have htend : Tendsto (fun t => ‖u t‖) cofinite (𝓝 0) :=
+    tendsto_zero_iff_norm_tendsto_zero.mp hsum.summable.tendsto_cofinite_zero
+  obtain ⟨m, hm⟩ := G6_exists_max (fun t => ‖u t‖) htend i0 (norm_pos_iff.2 (hune i0 hi0))
+  have hmpos : 0 < ‖u m‖ := lt_of_lt_of_le (norm_pos_iff.2 (hune i0 hi0)) (hm i0)
+  have hk : ∃ k, k ≠ m ∧ ‖u k‖ = ‖u m‖ := by
+    by_contra hk
+    push_neg at hk
+    have hlt : ∀ k, k ≠ m → ‖u k‖ < ‖u m‖ := fun k hkm => lt_of_le_of_ne (hm k) (hk k hkm)
+    set v : Index n → K := Function.update u m 0 with hv
+    have hvsum : HasSum v (-u m) := by simpa using hsum.update m 0
+    have hC : ∃ C : ℝ, 0 ≤ C ∧ C < ‖u m‖ ∧ ∀ t, ‖v t‖ ≤ C := by
+      by_cases hz : ∀ t, v t = 0
+      · exact ⟨0, le_refl _, hmpos, fun t => by simp [hz t]⟩
+      · push_neg at hz
+        obtain ⟨t0, ht0⟩ := hz
+        have htv : Tendsto (fun t => ‖v t‖) cofinite (𝓝 0) :=
+          tendsto_zero_iff_norm_tendsto_zero.mp hvsum.summable.tendsto_cofinite_zero
+        obtain ⟨m2, hm2⟩ := G6_exists_max (fun t => ‖v t‖) htv t0 (norm_pos_iff.2 ht0)
+        have hm2pos : 0 < ‖v m2‖ := lt_of_lt_of_le (norm_pos_iff.2 ht0) (hm2 t0)
+        have hne : m2 ≠ m := by
+          rintro rfl
+          simp [hv] at hm2pos
+        refine ⟨‖v m2‖, norm_nonneg _, ?_, hm2⟩
+        rw [hv, Function.update_of_ne hne]
+        exact hlt m2 hne
+    obtain ⟨C, hC0, hCm, hCv⟩ := hC
+    have h1 : ‖∑' t, v t‖ ≤ C := IsUltrametricDist.norm_tsum_le_of_forall_le_of_nonneg hC0 hCv
+    rw [hvsum.tsum_eq, norm_neg] at h1
     linarith
-  obtain ⟨k, hk, hkM⟩ := htwice
-  have hak : a k ≠ 0 := by
-    intro h0
-    have : f k = 0 := by simp [hf, h0]
-    rw [this, norm_zero] at hkM; linarith
-  -- levels in terms of norms
-  have hlevel : ∀ t, a t ≠ 0 → level (height ∘ x) (liftPt a t) = -Real.log ‖f t‖ := by
+  obtain ⟨k, hkm, hkeq⟩ := hk
+  have hlev : ∀ t, a t ≠ 0 → level (height ∘ x) (liftPt a t) = -Real.log ‖u t‖ := by
     intro t ht
-    simp only [level, liftPt, height, Function.comp]
-    rw [hf, norm_mul, norm_prod, Real.log_mul (norm_ne_zero_iff.2 ht)
-      (Finset.prod_ne_zero_iff.2 fun j _ => by
-        rw [norm_pow]; exact pow_ne_zero _ (norm_ne_zero_iff.2 (hx j))),
-      Real.log_prod (fun j _ => by
-        rw [norm_pow]; exact pow_ne_zero _ (norm_ne_zero_iff.2 (hx j)))]
-    simp only [norm_pow, Real.log_pow]
+    have h1 : ‖u t‖ = ‖a t‖ * ∏ j, ‖x j‖ ^ t j := by
+      simp [hu, norm_mul, norm_prod, norm_pow]
+    have h2 : (∏ j, ‖x j‖ ^ t j) ≠ 0 :=
+      Finset.prod_ne_zero_iff.2 fun j _ => pow_ne_zero _ (norm_ne_zero_iff.2 (hx j))
+    rw [h1, Real.log_mul (norm_ne_zero_iff.2 ht) h2,
+      Real.log_prod (fun j _ => pow_ne_zero _ (norm_ne_zero_iff.2 (hx j)))]
+    simp only [level, liftPt, height, Function.comp, Real.log_pow]
     rw [neg_add, ← Finset.sum_neg_distrib]
     congr 1
-    refine Finset.sum_congr rfl fun j _ => ?_
-    ring
-  refine ⟨imax, k, hk.symm, haimax, hak, ?_, ?_⟩
-  · rw [hlevel imax haimax, hlevel k hak, hkM]
+    exact Finset.sum_congr rfl (fun j _ => by ring)
+  have hak : a k ≠ 0 := hua k (norm_pos_iff.1 (hkeq ▸ hmpos))
+  have ham : a m ≠ 0 := hua m (norm_pos_iff.1 hmpos)
+  refine ⟨m, k, hkm.symm, ham, hak, ?_, ?_⟩
+  · rw [hlev m ham, hlev k hak, hkeq]
   · intro t ht
-    rw [hlevel imax haimax, hlevel t ht, ge_iff_le, neg_le_neg_iff]
-    exact Real.log_le_log (hnorm_pos t ht) (hmax t)
+    rw [hlev m ham, hlev t ht]
+    have := Real.log_le_log (norm_pos_iff.2 (hune t ht)) (hm t)
+    linarith

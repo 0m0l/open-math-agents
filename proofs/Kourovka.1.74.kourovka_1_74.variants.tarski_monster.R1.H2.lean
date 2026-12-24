@@ -25,8 +25,7 @@ theorem OMA.solution : OMA.R_Kourovka_1_74_kourovka_1_74_variants_tarski_monster
   letI := B.topology
   have hNhds : nhds (1 : G) = 𝓕 := by
     rw [B.nhds_one_eq]
-    apply Filter.ext
-    intro U
+    ext U
     rw [FilterBasis.mem_filter_iff]
     exact ⟨fun ⟨V, hV, hVU⟩ => mem_of_superset hV hVU, fun hU => ⟨U, hU, Subset.rfl⟩⟩
   refine ⟨B.topology, B.isTopologicalGroup, ?_, ?_⟩
@@ -34,9 +33,5 @@ theorem OMA.solution : OMA.R_Kourovka_1_74_kourovka_1_74_variants_tarski_monster
     letI := h
     exact hNondiscrete (hNhds.symm.trans (congrFun (nhds_discrete G) 1))
   · obtain ⟨U, hU, hUne⟩ := hProper
-    have hOneInterior : (1 : G) ∈ interior U :=
-      mem_interior_iff_mem_nhds.mpr (hNhds.symm ▸ hU)
-    refine ⟨interior U, isOpen_interior, ⟨1, hOneInterior⟩, ?_⟩
-    intro hall
-    apply hUne
-    exact eq_univ_of_univ_subset (hall ▸ interior_subset)
+    exact ⟨interior U, isOpen_interior, ⟨1, mem_interior_iff_mem_nhds.2 (hNhds.symm ▸ hU)⟩,
+      fun hall => hUne (eq_univ_of_univ_subset (hall ▸ interior_subset))⟩

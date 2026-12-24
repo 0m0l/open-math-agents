@@ -168,6 +168,34 @@ private def DiamondGood (A B : ℕ) : Finset ((Fin A → Bool) × (Fin B → Boo
     ∀ (k : Fin A) (m : Fin B),
       p.1 k = true → distCenter A k ≤ m.val → m.val + distCenter A k < B → p.2 m = false
 
+private lemma card_filter_lt_val (B t : ℕ) (ht : t ≤ B) :
+    (univ.filter (fun k : Fin B => k.val < t)).card = t := by
+  have h : (univ.filter (fun k : Fin B => k.val < t)).card = (Finset.range t).card := by
+    refine Finset.card_bij (fun k _ => k.val) ?_ ?_ ?_
+    · intro k hk; simp at hk; simp [hk]
+    · intro k1 _ k2 _ h; exact Fin.ext h
+    · intro x hx; simp at hx
+      exact ⟨⟨x, by omega⟩, by simp [hx], rfl⟩
+  rw [h, Finset.card_range]
+
+private lemma card_filter_gt_val (B c : ℕ) :
+    (univ.filter (fun k : Fin B => c < k.val)).card = B - 1 - c := by
+  rcases Nat.eq_zero_or_pos B with rfl | hB
+  · simp
+  by_cases hc : B ≤ c + 1
+  · have h : (univ.filter (fun k : Fin B => c < k.val)) = ∅ := by
+      rw [Finset.eq_empty_iff_forall_notMem]; intro k hk
+      simp at hk; omega
+    rw [h, Finset.card_empty]; omega
+  · rw [← Finset.card_range (B - 1 - c)]
+    refine Finset.card_bij (fun k _ => k.val - (c + 1)) ?_ ?_ ?_
+    · intro k hk; simp at hk; simp; omega
+    · intro k1 hk1 k2 hk2 h
+      simp at hk1 hk2
+      exact Fin.ext (by omega)
+    · intro x hx; simp at hx
+      exact ⟨⟨c + 1 + x, by omega⟩, by simp; omega, by dsimp only; omega⟩
+
 private lemma card_fin_bool_subset {N : ℕ} (P : Fin N → Prop) [DecidablePred P] :
     (univ.filter (fun f : Fin N → Bool => ∀ i, P i → f i = false)).card =
       2 ^ (univ.filter (fun i : Fin N => ¬ P i)).card := by
@@ -178,14 +206,14 @@ private lemma card_fin_bool_subset {N : ℕ} (P : Fin N → Prop) [DecidablePred
     refine Finset.card_bij (fun f _ => fun i => f i.1) ?_ ?_ ?_
     · intro _ _; exact mem_univ _
     · intro f1 hf1 f2 hf2 heq
-      simp only [mem_filter, mem_univ, true_and] at hf1 hf2
+      simp at hf1 hf2
       funext i
       by_cases hi : P i
       · rw [hf1 i hi, hf2 i hi]
       · exact congrFun heq ⟨i, by simp [S, hi]⟩
     · intro g _
       refine ⟨fun i => if hi : P i then false else g ⟨i, by simp [S, hi]⟩, ?_, ?_⟩
-      · simp only [mem_filter, mem_univ, true_and]
+      · simp
         intro i hi; simp [hi]
       · funext ⟨i, hi⟩
         have hnp : ¬ P i := (mem_filter.mp hi).2
@@ -196,31 +224,14 @@ private lemma card_interval_complement (B t : ℕ) (ht : 2 * t ≤ B) :
     (univ.filter (fun m : Fin B => ¬ (t ≤ m.val ∧ m.val + t < B))).card = 2 * t := by
   have heq : univ.filter (fun m : Fin B => ¬ (t ≤ m.val ∧ m.val + t < B)) =
       (univ.filter (fun m : Fin B => m.val < t)) ∪
-      (univ.filter (fun m : Fin B => B ≤ m.val + t)) := by
+      (univ.filter (fun m : Fin B => B - t - 1 < m.val)) := by
     ext m; simp only [mem_filter, mem_union, mem_univ, true_and]; omega
   rw [heq, Finset.card_union_of_disjoint]
-  · have hc1 : (univ.filter (fun m : Fin B => m.val < t)).card = t := by
-      have : (univ.filter (fun m : Fin B => m.val < t)).card = (Finset.range t).card := by
-        refine Finset.card_bij (fun m _ => m.val) ?_ ?_ ?_
-        · intro m hm; simp only [mem_filter, mem_univ, true_and] at hm; simp [hm]
-        · intro m1 _ m2 _ h; exact Fin.ext h
-        · intro x hx; simp only [mem_range] at hx
-          exact ⟨⟨x, by omega⟩, by simp [hx], rfl⟩
-      rw [this, Finset.card_range]
-    have hc2 : (univ.filter (fun m : Fin B => B ≤ m.val + t)).card = t := by
-      have : (univ.filter (fun m : Fin B => B ≤ m.val + t)).card = (Finset.range t).card := by
-        refine Finset.card_bij (fun m _ => m.val + t - B) ?_ ?_ ?_
-        · intro m hm; simp only [mem_filter, mem_univ, true_and] at hm; simp; omega
-        · intro m1 hm1 m2 hm2 h
-          simp only [mem_filter, mem_univ, true_and] at hm1 hm2
-          exact Fin.ext (by omega)
-        · intro x hx; simp only [mem_range] at hx
-          exact ⟨⟨B - t + x, by omega⟩, by simp; omega, by dsimp only; omega⟩
-      rw [this, Finset.card_range]
-    rw [hc1, hc2]; omega
+  · rw [card_filter_lt_val B t (by omega), card_filter_gt_val B (B - t - 1)]
+    omega
   · rw [Finset.disjoint_left]
     intro m h1 h2
-    simp only [mem_filter, mem_univ, true_and] at h1 h2
+    simp at h1 h2
     omega
 
 private lemma card_u_min_dist {A : ℕ} (t : ℕ) :
@@ -269,10 +280,10 @@ private lemma card_u_min_dist {A : ℕ} (t : ℕ) :
       ext k; simp only [mem_filter, mem_union, mem_univ, true_and]; omega
     rw [hunion, Finset.card_union_of_disjoint]
     rw [Finset.disjoint_left]; intro k h1 h2
-    simp only [mem_filter, mem_univ, true_and] at h1 h2; omega
+    simp at h1 h2; omega
   have hgt : univ.filter (fun k : Fin A => ¬ distCenter A k ≤ t) =
       univ.filter (fun k : Fin A => t < distCenter A k) := by
-    ext k; simp only [mem_filter, mem_univ, true_and]; omega
+    ext k; simp
   rw [hsplit, hgt, pow_add, Nat.sub_mul, one_mul]
 
 private lemma card_diamondGood_general (A B R : ℕ)
@@ -302,7 +313,7 @@ private lemma card_diamondGood_general (A B R : ℕ)
         let t := T.min' hTne
         have htmem : t ∈ T := Finset.min'_mem T hTne
         obtain ⟨k0, hk0, hdk0⟩ := mem_image.mp htmem
-        simp only [mem_filter, mem_univ, true_and] at hk0
+        simp at hk0
         refine ⟨t, hdk0 ▸ hR k0, hp, ?_, k0, hdk0, hk0⟩
         intro k hdk
         by_contra hne
@@ -328,7 +339,7 @@ private lemma card_diamondGood_general (A B R : ℕ)
     congr 1
     apply Finset.sum_congr rfl
     intro t ht
-    simp only [mem_range] at ht
+    simp at ht
     let U := univ.filter (fun u : Fin A → Bool =>
       (∀ k, distCenter A k < t → u k = false) ∧ (∃ k, distCenter A k = t ∧ u k = true))
     let V := univ.filter (fun v : Fin B → Bool =>
@@ -393,7 +404,7 @@ private lemma card_diamondGood_even (r B : ℕ) (hB : 2 * r ≤ B + 2) :
           2 ^ ((univ.filter (fun k : Fin (2 * r) => t < distCenter (2 * r) k)).card + 2 * t) =
           3 * 2 ^ (2 * r - 2) := by
       intro t ht
-      simp only [mem_range] at ht
+      simp at ht
       have heq2 : (univ.filter (fun k : Fin (2 * r) => distCenter (2 * r) k = t)).card = 2 := by
         have hset : univ.filter (fun k : Fin (2 * r) => distCenter (2 * r) k = t) =
             {⟨r - 1 - t, by omega⟩, ⟨r + t, by omega⟩} := by
@@ -413,29 +424,11 @@ private lemma card_diamondGood_even (r B : ℕ) (hB : 2 * r ≤ B + 2) :
             distCenter, Nat.mul_mod_right, ↓reduceIte, show 2 * r / 2 = r by omega]
           split_ifs <;> omega
         rw [hset, Finset.card_union_of_disjoint]
-        · have hc1 : (univ.filter (fun k : Fin (2 * r) => k.val < r - 1 - t)).card = r - 1 - t := by
-            have : (univ.filter (fun k : Fin (2 * r) => k.val < r - 1 - t)).card =
-                (Finset.range (r - 1 - t)).card := by
-              refine Finset.card_bij (fun k _ => k.val) ?_ ?_ ?_
-              · intro k hk; simp only [mem_filter, mem_univ, true_and] at hk; simp [hk]
-              · intro k1 _ k2 _ h; exact Fin.ext h
-              · intro x hx; simp only [mem_range] at hx
-                exact ⟨⟨x, by omega⟩, by simp [hx], rfl⟩
-            rw [this, Finset.card_range]
-          have hc2 : (univ.filter (fun k : Fin (2 * r) => r + t < k.val)).card = r - 1 - t := by
-            have : (univ.filter (fun k : Fin (2 * r) => r + t < k.val)).card =
-                (Finset.range (r - 1 - t)).card := by
-              refine Finset.card_bij (fun k _ => k.val - (r + t + 1)) ?_ ?_ ?_
-              · intro k hk; simp only [mem_filter, mem_univ, true_and] at hk; simp; omega
-              · intro k1 hk1 k2 hk2 h
-                simp only [mem_filter, mem_univ, true_and] at hk1 hk2
-                exact Fin.ext (by omega)
-              · intro x hx; simp only [mem_range] at hx
-                exact ⟨⟨r + t + 1 + x, by omega⟩, by simp; omega, by dsimp only; omega⟩
-            rw [this, Finset.card_range]
-          rw [hc1, hc2]; omega
+        · rw [card_filter_lt_val (2 * r) (r - 1 - t) (by omega),
+            card_filter_gt_val (2 * r) (r + t)]
+          omega
         · rw [Finset.disjoint_left]; intro k h1 h2
-          simp only [mem_filter, mem_univ, true_and] at h1 h2; omega
+          simp at h1 h2; omega
       rw [heq2, hgt]
       have hexp : 2 * (r - 1 - t) + 2 * t = 2 * r - 2 := by omega
       rw [hexp]
@@ -488,7 +481,7 @@ private lemma card_diamondGood_odd (r B : ℕ) (hB : 2 * r ≤ B) :
         2 ^ ((univ.filter (fun k : Fin (2 * r + 1) => t + 1 < distCenter (2 * r + 1) k)).card + 2 * (t + 1)) =
         3 * 2 ^ (2 * r) := by
     intro t ht
-    simp only [mem_range] at ht
+    simp at ht
     have heq2 : (univ.filter (fun k : Fin (2 * r + 1) => distCenter (2 * r + 1) k = t + 1)).card = 2 := by
       have hset : univ.filter (fun k : Fin (2 * r + 1) => distCenter (2 * r + 1) k = t + 1) =
           {⟨r - (t + 1), by omega⟩, ⟨r + (t + 1), by omega⟩} := by
@@ -510,29 +503,11 @@ private lemma card_diamondGood_odd (r B : ℕ) (hB : 2 * r ≤ B) :
           show (2 * r + 1) / 2 = r by omega]
         split_ifs <;> omega
       rw [hset, Finset.card_union_of_disjoint]
-      · have hc1 : (univ.filter (fun k : Fin (2 * r + 1) => k.val < r - 1 - t)).card = r - 1 - t := by
-          have : (univ.filter (fun k : Fin (2 * r + 1) => k.val < r - 1 - t)).card =
-              (Finset.range (r - 1 - t)).card := by
-            refine Finset.card_bij (fun k _ => k.val) ?_ ?_ ?_
-            · intro k hk; simp only [mem_filter, mem_univ, true_and] at hk; simp [hk]
-            · intro k1 _ k2 _ h; exact Fin.ext h
-            · intro x hx; simp only [mem_range] at hx
-              exact ⟨⟨x, by omega⟩, by simp [hx], rfl⟩
-          rw [this, Finset.card_range]
-        have hc2 : (univ.filter (fun k : Fin (2 * r + 1) => r + t + 1 < k.val)).card = r - 1 - t := by
-          have : (univ.filter (fun k : Fin (2 * r + 1) => r + t + 1 < k.val)).card =
-              (Finset.range (r - 1 - t)).card := by
-            refine Finset.card_bij (fun k _ => k.val - (r + t + 2)) ?_ ?_ ?_
-            · intro k hk; simp only [mem_filter, mem_univ, true_and] at hk; simp; omega
-            · intro k1 hk1 k2 hk2 h
-              simp only [mem_filter, mem_univ, true_and] at hk1 hk2
-              exact Fin.ext (by omega)
-            · intro x hx; simp only [mem_range] at hx
-              exact ⟨⟨r + t + 2 + x, by omega⟩, by simp; omega, by dsimp only; omega⟩
-          rw [this, Finset.card_range]
-        rw [hc1, hc2]; omega
+      · rw [card_filter_lt_val (2 * r + 1) (r - 1 - t) (by omega),
+          card_filter_gt_val (2 * r + 1) (r + t + 1)]
+        omega
       · rw [Finset.disjoint_left]; intro k h1 h2
-        simp only [mem_filter, mem_univ, true_and] at h1 h2; omega
+        simp at h1 h2; omega
     rw [heq2, hgt]
     have hexp : 2 * (r - 1 - t) + 2 * (t + 1) = 2 * r := by omega
     rw [hexp]
@@ -732,7 +707,7 @@ private lemma card_isP (q n : ℕ) (hq : q = 0 ∨ q = 1) (hn : 1 ≤ n) :
   · -- Maps into IsP q n M
     intro x hx
     simp only [T, mem_product, mem_univ, true_and, DiamondGood, mem_filter] at hx
-    simp only [mem_filter, mem_univ, true_and]
+    simp
     intro i j hi hj
     rw [cw_eq_cw4 _ hi hj]
     by_cases hpar : (i + j) % 2 = q % 2
@@ -841,7 +816,7 @@ private lemma card_isP (q n : ℕ) (hq : q = 0 ∨ q = 1) (hn : 1 ≤ n) :
     ext <;> simp [ha0, hb0, hu, hv]
   · -- Surjectivity of buildM onto IsP q n M
     intro M hM
-    simp only [mem_filter, mem_univ, true_and] at hM
+    simp at hM
     have hdiag := isP_const_diag M hM
     -- Define fa on Fin (numD q n) and fb on Fin (numS q n) from boundary representatives
     let fa : Fin (numD q n) → Fin 2 := fun k =>
@@ -1001,7 +976,7 @@ private lemma a_eq_even (r : ℕ) (hr : 1 ≤ r) :
         _ = (3 * r + 2) * 2 ^ (2 * r) := by rw [h3]
     rw [hpow1, hpow2]; ring
   · rw [Finset.disjoint_left]; intro M h0 h1
-    simp only [mem_filter, mem_univ, true_and] at h0 h1
+    simp at h0 h1
     exact isP_disjoint hn M ⟨h0, h1⟩
 
 open Classical in
@@ -1043,7 +1018,7 @@ private lemma a_eq_odd (r : ℕ) :
           _ = (3 * r + 4) * 2 ^ (2 * r) := by ring
       rw [hpow1, hpow2]; ring
   · rw [Finset.disjoint_left]; intro M h0 h1
-    simp only [mem_filter, mem_univ, true_and] at h0 h1
+    simp at h0 h1
     exact isP_disjoint hn M ⟨h0, h1⟩
 
 private lemma a_rec (n : ℕ) (hn : 5 ≤ n) :

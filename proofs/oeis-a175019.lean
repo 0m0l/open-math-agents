@@ -63,6 +63,8 @@ private lemma Hblk_step_aux {m r : ℕ} (hm : 5 ≤ m) (hr : r ≤ 2 * m) :
   rcases hm_par with hmev | hmod
   · -- m even: m ≥ 6!
     have hm6 : 6 ≤ m := by omega
+    have hmod1 : (m - 1) % 2 = 1 := by omega
+    have h1 : (m - 1) % 2 = 1 := by omega
     by_cases hr2 : r < 2
     · -- r = 0 or r = 1
       interval_cases r
@@ -73,7 +75,6 @@ private lemma Hblk_step_aux {m r : ℕ} (hm : 5 ≤ m) (hr : r ≤ 2 * m) :
         rw [hif]
         have hp : Hblk (m - 1) (2 * m - 3) = m - 1 := by
           unfold Hblk
-          have h1 : (m - 1) % 2 = 1 := by omega
           simp [h1, show 2 * m - 3 ≠ 2 * (m - 1) - 3 by omega,
             show ¬ 2 * m - 3 < 2 * (m - 1) - 3 by omega]
           omega
@@ -84,7 +85,6 @@ private lemma Hblk_step_aux {m r : ℕ} (hm : 5 ≤ m) (hr : r ≤ 2 * m) :
         simp only [hlt, le_refl, ↓reduceIte, Nat.sub_self]
         refine ⟨by omega, trivial, by omega, ?_⟩
         unfold Hblk
-        have h1 : (m - 1) % 2 = 1 := by omega
         simp [hmev, h1, show (0 : ℕ) ≠ 2 * (m - 1) - 3 by omega,
           show 0 < 2 * (m - 1) - 3 by omega, show (0 : ℕ) ≠ 2 * m - 3 by omega,
           show 0 < 2 * m - 3 by omega]
@@ -96,7 +96,6 @@ private lemma Hblk_step_aux {m r : ℕ} (hm : 5 ≤ m) (hr : r ≤ 2 * m) :
         rw [hif]
         have hp : Hblk (m - 1) (2 * m - 3 + 1) = m := by
           unfold Hblk
-          have h1 : (m - 1) % 2 = 1 := by omega
           simp [h1, show 2 * m - 3 + 1 ≠ 2 * (m - 1) - 3 by omega,
             show ¬ 2 * m - 3 + 1 < 2 * (m - 1) - 3 by omega]
           omega
@@ -104,9 +103,7 @@ private lemma Hblk_step_aux {m r : ℕ} (hm : 5 ≤ m) (hr : r ≤ 2 * m) :
         have hj : m * m + 1 - (2 * m + 1) = (m - 1) * (m - 1) - 1 := by omega
         have hj2 : m * m + 1 - (2 * m + 1) = (m - 2) * (m - 2) + (2 * m - 4) := by omega
         rw [hj2]
-        have h1 : ¬ m * m ≤ (m - 2) * (m - 2) + (2 * m - 4) := by omega
-        have h2 : ¬ (m - 1) * (m - 1) ≤ (m - 2) * (m - 2) + (2 * m - 4) := by omega
-        simp only [h1, h2, ↓reduceIte, Nat.add_sub_cancel_left]
+        rw [if_neg (by omega), if_neg (by omega), Nat.add_sub_cancel_left]
         refine ⟨by omega, by first | trivial | omega, by omega, ?_⟩
         unfold Hblk
         have hev2 : (m - 2) % 2 = 0 := by omega
@@ -133,12 +130,9 @@ private lemma Hblk_step_aux {m r : ℕ} (hm : 5 ≤ m) (hr : r ≤ 2 * m) :
           have hr4 : 4 ≤ r := by omega
           have hj : m * m + r - (2 * (m + 1 - 0) + 1) = (m - 1) * (m - 1) + (r - 4) := by omega
           rw [h4, hj]
-          have h1 : ¬ m * m ≤ (m - 1) * (m - 1) + (r - 4) := by omega
-          have h2 : (m - 1) * (m - 1) ≤ (m - 1) * (m - 1) + (r - 4) := by omega
-          simp only [h1, h2, ↓reduceIte, Nat.add_sub_cancel_left]
+          rw [if_neg (by omega), if_pos (by omega), Nat.add_sub_cancel_left]
           refine ⟨by omega, by first | trivial | omega, by omega, ?_⟩
           unfold Hblk
-          have hmod1 : (m - 1) % 2 = 1 := by omega
           simp [hmev, hmod1, show r - 4 ≠ 2 * (m - 1) - 3 by omega,
             show r - 4 < 2 * (m - 1) - 3 by omega, show r ≠ 2 * m - 3 by omega, hr_mid,
             show (r - 4 + 1) % 4 = 1 by omega, show (r + 2) % 4 = 2 by omega]
@@ -147,12 +141,9 @@ private lemma Hblk_step_aux {m r : ℕ} (hm : 5 ≤ m) (hr : r ≤ 2 * m) :
           have hr5 : 5 ≤ r := by omega
           have hj : m * m + r - (2 * (m + 1 - 1) + 1) = (m - 1) * (m - 1) + (r - 2) := by omega
           rw [h4, hj]
-          have h1 : ¬ m * m ≤ (m - 1) * (m - 1) + (r - 2) := by omega
-          have h2 : (m - 1) * (m - 1) ≤ (m - 1) * (m - 1) + (r - 2) := by omega
-          simp only [h1, h2, ↓reduceIte, Nat.add_sub_cancel_left]
+          rw [if_neg (by omega), if_pos (by omega), Nat.add_sub_cancel_left]
           refine ⟨by omega, by first | trivial | omega, by omega, ?_⟩
           unfold Hblk
-          have hmod1 : (m - 1) % 2 = 1 := by omega
           have hne : r - 2 ≠ 2 * (m - 1) - 3 := by omega
           have hlt : r - 2 < 2 * (m - 1) - 3 := by omega
           simp [hmev, hmod1, hne, hlt, show r ≠ 2 * m - 3 by omega, hr_mid,
@@ -161,12 +152,9 @@ private lemma Hblk_step_aux {m r : ℕ} (hm : 5 ≤ m) (hr : r ≤ 2 * m) :
         · -- r % 4 = 2: prev = m - 1, j = (m-1)^2 + r
           have hj : m * m + r - (2 * (m + 1 - 2) + 1) = (m - 1) * (m - 1) + r := by omega
           rw [h4, hj]
-          have h1 : ¬ m * m ≤ (m - 1) * (m - 1) + r := by omega
-          have h2 : (m - 1) * (m - 1) ≤ (m - 1) * (m - 1) + r := by omega
-          simp only [h1, h2, ↓reduceIte, Nat.add_sub_cancel_left]
+          rw [if_neg (by omega), if_pos (by omega), Nat.add_sub_cancel_left]
           refine ⟨by omega, by first | trivial | omega, by omega, ?_⟩
           unfold Hblk
-          have hmod1 : (m - 1) % 2 = 1 := by omega
           -- Notice r < 2m - 3 and r % 4 = 2 and m even => 2m - 3 % 4 = 1 (if m%4=2) or 3 (if m%4=0)
           -- What if r = 2m - 4? No, 2m-4 is even! Wait: could r = 2(m-1) - 3 = 2m - 5? No, r even, 2m-5 odd!
           -- Could r > 2m - 5? Only if r = 2m - 4!
@@ -186,12 +174,9 @@ private lemma Hblk_step_aux {m r : ℕ} (hm : 5 ≤ m) (hr : r ≤ 2 * m) :
           have hrle : r ≤ 2 * m - 5 := by omega
           have hj : m * m + r - (2 * (m + 1 - 3) + 1) = (m - 1) * (m - 1) + (r + 2) := by omega
           rw [h4, hj]
-          have h1 : ¬ m * m ≤ (m - 1) * (m - 1) + (r + 2) := by omega
-          have h2 : (m - 1) * (m - 1) ≤ (m - 1) * (m - 1) + (r + 2) := by omega
-          simp only [h1, h2, ↓reduceIte, Nat.add_sub_cancel_left]
+          rw [if_neg (by omega), if_pos (by omega), Nat.add_sub_cancel_left]
           refine ⟨by omega, by first | trivial | omega, by omega, ?_⟩
           unfold Hblk
-          have hmod1 : (m - 1) % 2 = 1 := by omega
           by_cases htop : r + 2 < 2 * (m - 1) - 3
           · simp [hmev, hmod1, show r + 2 ≠ 2 * (m - 1) - 3 by omega, htop,
               show r ≠ 2 * m - 3 by omega, hr_mid,
@@ -225,9 +210,7 @@ private lemma Hblk_step_aux {m r : ℕ} (hm : 5 ≤ m) (hr : r ≤ 2 * m) :
           rw [hmod]
           have hj : m * m + (2 * m - 3) - (2 * (m + 1 - 1) + 1) = (m - 1) * (m - 1) + (2 * m - 5) := by omega
           rw [hj]
-          have h1 : ¬ m * m ≤ (m - 1) * (m - 1) + (2 * m - 5) := by omega
-          have h2 : (m - 1) * (m - 1) ≤ (m - 1) * (m - 1) + (2 * m - 5) := by omega
-          simp only [h1, h2, ↓reduceIte, Nat.add_sub_cancel_left]
+          rw [if_neg (by omega), if_pos (by omega), Nat.add_sub_cancel_left]
           refine ⟨by omega, by first | trivial | omega, by omega, ?_⟩
           unfold Hblk
           simp [show 2 * m - 5 = 2 * (m - 1) - 3 by omega]
@@ -246,12 +229,9 @@ private lemma Hblk_step_aux {m r : ℕ} (hm : 5 ≤ m) (hr : r ≤ 2 * m) :
           rw [hp]
           have hj : m * m + (2 * m - 2) - (2 * (m - 1) + 1) = (m - 1) * (m - 1) + (2 * m - 2) := by omega
           rw [hj]
-          have h1 : ¬ m * m ≤ (m - 1) * (m - 1) + (2 * m - 2) := by omega
-          have h2 : (m - 1) * (m - 1) ≤ (m - 1) * (m - 1) + (2 * m - 2) := by omega
-          simp only [h1, h2, ↓reduceIte, Nat.add_sub_cancel_left]
+          rw [if_neg (by omega), if_pos (by omega), Nat.add_sub_cancel_left]
           refine ⟨by omega, by first | trivial | omega, by omega, ?_⟩
           unfold Hblk
-          have hmod1 : (m - 1) % 2 = 1 := by omega
           simp [hmev, hmod1, show 2 * m - 2 ≠ 2 * (m - 1) - 3 by omega,
             show ¬ 2 * m - 2 < 2 * (m - 1) - 3 by omega,
             show 2 * m - 2 ≠ 2 * m - 3 by omega, show ¬ 2 * m - 2 < 2 * m - 3 by omega]
@@ -284,17 +264,16 @@ private lemma Hblk_step_aux {m r : ℕ} (hm : 5 ≤ m) (hr : r ≤ 2 * m) :
           rw [hp]
           have hj : m * m + 2 * m - (2 * (m + 1) + 1) = (m - 1) * (m - 1) + (2 * m - 4) := by omega
           rw [hj]
-          have h1 : ¬ m * m ≤ (m - 1) * (m - 1) + (2 * m - 4) := by omega
-          have h2 : (m - 1) * (m - 1) ≤ (m - 1) * (m - 1) + (2 * m - 4) := by omega
-          simp only [h1, h2, ↓reduceIte, Nat.add_sub_cancel_left]
+          rw [if_neg (by omega), if_pos (by omega), Nat.add_sub_cancel_left]
           refine ⟨by omega, by first | trivial | omega, by omega, ?_⟩
           unfold Hblk
-          have hmod1 : (m - 1) % 2 = 1 := by omega
           simp [hmev, hmod1, show 2 * m - 4 ≠ 2 * (m - 1) - 3 by omega,
             show ¬ 2 * m - 4 < 2 * (m - 1) - 3 by omega,
             show 2 * m ≠ 2 * m - 3 by omega, show ¬ 2 * m < 2 * m - 3 by omega]
           omega
   · -- m odd: m ≥ 5!
+    have hev1 : (m - 1) % 2 = 0 := by omega
+    have h1 : (m - 1) % 2 = 0 := by omega
     by_cases hr2 : r < 2
     · interval_cases r
       · -- r = 0: prev = Hblk (m-1) (2m-3) = m - 1 (even m-1, r'=2m-3 = 2(m-1)-1 -> m-1)
@@ -304,7 +283,6 @@ private lemma Hblk_step_aux {m r : ℕ} (hm : 5 ≤ m) (hr : r ≤ 2 * m) :
         rw [hif]
         have hp : Hblk (m - 1) (2 * m - 3) = m - 1 := by
           unfold Hblk
-          have h1 : (m - 1) % 2 = 0 := by omega
           simp [h1, show 2 * m - 3 ≠ 2 * (m - 1) - 3 by omega,
             show ¬ 2 * m - 3 < 2 * (m - 1) - 3 by omega]
           omega
@@ -315,7 +293,6 @@ private lemma Hblk_step_aux {m r : ℕ} (hm : 5 ≤ m) (hr : r ≤ 2 * m) :
         simp only [hlt, le_refl, ↓reduceIte, Nat.sub_self]
         refine ⟨by omega, trivial, by omega, ?_⟩
         unfold Hblk
-        have h1 : (m - 1) % 2 = 0 := by omega
         simp [hmod, h1, show (0 : ℕ) ≠ 2 * (m - 1) - 3 by omega,
           show 0 < 2 * (m - 1) - 3 by omega, show (0 : ℕ) ≠ 2 * m - 3 by omega,
           show 0 < 2 * m - 3 by omega]
@@ -327,19 +304,15 @@ private lemma Hblk_step_aux {m r : ℕ} (hm : 5 ≤ m) (hr : r ≤ 2 * m) :
         rw [hif]
         have hp : Hblk (m - 1) (2 * m - 3 + 1) = m - 2 := by
           unfold Hblk
-          have h1 : (m - 1) % 2 = 0 := by omega
           simp [h1, show 2 * m - 3 + 1 ≠ 2 * (m - 1) - 3 by omega,
             show ¬ 2 * m - 3 + 1 < 2 * (m - 1) - 3 by omega]
           omega
         rw [hp]
         have hj : m * m + 1 - (2 * (m - 2) + 1) = (m - 1) * (m - 1) + 3 := by omega
         rw [hj]
-        have h1 : ¬ m * m ≤ (m - 1) * (m - 1) + 3 := by omega
-        have h2 : (m - 1) * (m - 1) ≤ (m - 1) * (m - 1) + 3 := by omega
-        simp only [h1, h2, ↓reduceIte, Nat.add_sub_cancel_left]
+        rw [if_neg (by omega), if_pos (by omega), Nat.add_sub_cancel_left]
         refine ⟨by omega, by first | trivial | omega, by omega, ?_⟩
         unfold Hblk
-        have h1 : (m - 1) % 2 = 0 := by omega
         simp [hmod, h1, show (3 : ℕ) ≠ 2 * (m - 1) - 3 by omega,
           show 3 < 2 * (m - 1) - 3 by omega, show (1 : ℕ) ≠ 2 * m - 3 by omega,
           show 1 < 2 * m - 3 by omega]
@@ -363,12 +336,9 @@ private lemma Hblk_step_aux {m r : ℕ} (hm : 5 ≤ m) (hr : r ≤ 2 * m) :
           have hj : m * m + r - (2 * (m - 2 + 3) + 1) = (m - 1) * (m - 1) + (r - 4) := by
             rw [← hsq1]; omega
           rw [h3, hj]
-          have h1 : ¬ m * m ≤ (m - 1) * (m - 1) + (r - 4) := by omega
-          have h2 : (m - 1) * (m - 1) ≤ (m - 1) * (m - 1) + (r - 4) := by omega
-          simp only [h1, h2, ↓reduceIte, Nat.add_sub_cancel_left]
+          rw [if_neg (by omega), if_pos (by omega), Nat.add_sub_cancel_left]
           refine ⟨by omega, by first | trivial | omega, by omega, ?_⟩
           unfold Hblk
-          have hev1 : (m - 1) % 2 = 0 := by omega
           simp [hmod, hev1, show r - 4 ≠ 2 * (m - 1) - 3 by omega,
             show r - 4 < 2 * (m - 1) - 3 by omega, show r ≠ 2 * m - 3 by omega, hr_mid,
             show (r - 4 + 2) % 4 = 2 by omega, show (r + 1) % 4 = 1 by omega]
@@ -379,12 +349,9 @@ private lemma Hblk_step_aux {m r : ℕ} (hm : 5 ≤ m) (hr : r ≤ 2 * m) :
           have hj : m * m + r - (2 * (m - 2 + 0) + 1) = (m - 1) * (m - 1) + (r + 2) := by
             rw [← hsq1]; omega
           rw [h3, hj]
-          have h1 : ¬ m * m ≤ (m - 1) * (m - 1) + (r + 2) := by omega
-          have h2 : (m - 1) * (m - 1) ≤ (m - 1) * (m - 1) + (r + 2) := by omega
-          simp only [h1, h2, ↓reduceIte, Nat.add_sub_cancel_left]
+          rw [if_neg (by omega), if_pos (by omega), Nat.add_sub_cancel_left]
           refine ⟨by omega, by first | trivial | omega, by omega, ?_⟩
           unfold Hblk
-          have hev1 : (m - 1) % 2 = 0 := by omega
           by_cases htop : r + 2 < 2 * (m - 1) - 3
           · simp [hmod, hev1, show r + 2 ≠ 2 * (m - 1) - 3 by omega, htop,
               show r ≠ 2 * m - 3 by omega, hr_mid,
@@ -406,12 +373,9 @@ private lemma Hblk_step_aux {m r : ℕ} (hm : 5 ≤ m) (hr : r ≤ 2 * m) :
           have hj : m * m + r - (2 * (m - 2 + 1) + 1) = (m - 1) * (m - 1) + r := by
             rw [← hsq1]; omega
           rw [h3, hj]
-          have h1 : ¬ m * m ≤ (m - 1) * (m - 1) + r := by omega
-          have h2 : (m - 1) * (m - 1) ≤ (m - 1) * (m - 1) + r := by omega
-          simp only [h1, h2, ↓reduceIte, Nat.add_sub_cancel_left]
+          rw [if_neg (by omega), if_pos (by omega), Nat.add_sub_cancel_left]
           refine ⟨by omega, by first | trivial | omega, by omega, ?_⟩
           unfold Hblk
-          have hev1 : (m - 1) % 2 = 0 := by omega
           by_cases htop : r < 2 * (m - 1) - 3
           · simp [hmod, hev1, show r ≠ 2 * (m - 1) - 3 by omega, htop,
               show r ≠ 2 * m - 3 by omega, hr_mid,
@@ -428,12 +392,9 @@ private lemma Hblk_step_aux {m r : ℕ} (hm : 5 ≤ m) (hr : r ≤ 2 * m) :
           have hj : m * m + r - (2 * (m - 2 + 2) + 1) = (m - 1) * (m - 1) + (r - 2) := by
             rw [← hsq1]; omega
           rw [h3, hj]
-          have h1 : ¬ m * m ≤ (m - 1) * (m - 1) + (r - 2) := by omega
-          have h2 : (m - 1) * (m - 1) ≤ (m - 1) * (m - 1) + (r - 2) := by omega
-          simp only [h1, h2, ↓reduceIte, Nat.add_sub_cancel_left]
+          rw [if_neg (by omega), if_pos (by omega), Nat.add_sub_cancel_left]
           refine ⟨by omega, by first | trivial | omega, by omega, ?_⟩
           unfold Hblk
-          have hev1 : (m - 1) % 2 = 0 := by omega
           simp [hmod, hev1, show r - 2 ≠ 2 * (m - 1) - 3 by omega,
             show r - 2 < 2 * (m - 1) - 3 by omega, show r ≠ 2 * m - 3 by omega, hr_mid,
             show (r - 2 + 2) % 4 = 3 by omega, show (r + 1) % 4 = 0 by omega]
@@ -456,9 +417,7 @@ private lemma Hblk_step_aux {m r : ℕ} (hm : 5 ≤ m) (hr : r ≤ 2 * m) :
           have hj : m * m + (2 * m - 3) - (2 * m + 1) = (m - 1) * (m - 1) + (2 * m - 5) := by
             rw [← hsq1]; omega
           rw [hj]
-          have h1 : ¬ m * m ≤ (m - 1) * (m - 1) + (2 * m - 5) := by omega
-          have h2 : (m - 1) * (m - 1) ≤ (m - 1) * (m - 1) + (2 * m - 5) := by omega
-          simp only [h1, h2, ↓reduceIte, Nat.add_sub_cancel_left]
+          rw [if_neg (by omega), if_pos (by omega), Nat.add_sub_cancel_left]
           refine ⟨by omega, by first | trivial | omega, by omega, ?_⟩
           unfold Hblk
           simp [show 2 * m - 5 = 2 * (m - 1) - 3 by omega]
@@ -478,12 +437,9 @@ private lemma Hblk_step_aux {m r : ℕ} (hm : 5 ≤ m) (hr : r ≤ 2 * m) :
           have hj : m * m + (2 * m - 2) - (2 * (m + 1) + 1) = (m - 1) * (m - 1) + (2 * m - 6) := by
             rw [← hsq1]; omega
           rw [hj]
-          have h1 : ¬ m * m ≤ (m - 1) * (m - 1) + (2 * m - 6) := by omega
-          have h2 : (m - 1) * (m - 1) ≤ (m - 1) * (m - 1) + (2 * m - 6) := by omega
-          simp only [h1, h2, ↓reduceIte, Nat.add_sub_cancel_left]
+          rw [if_neg (by omega), if_pos (by omega), Nat.add_sub_cancel_left]
           refine ⟨by omega, by first | trivial | omega, by omega, ?_⟩
           unfold Hblk
-          have hev1 : (m - 1) % 2 = 0 := by omega
           simp [hmod, hev1, show 2 * m - 6 ≠ 2 * (m - 1) - 3 by omega,
             show 2 * m - 6 < 2 * (m - 1) - 3 by omega,
             show 2 * m - 2 ≠ 2 * m - 3 by omega, show ¬ 2 * m - 2 < 2 * m - 3 by omega,

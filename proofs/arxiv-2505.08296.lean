@@ -1,7 +1,5 @@
 import OMAStatements.S_arxiv_2505_08296
-import Mathlib
-
-open OMA.S_arxiv_2505_08296 in
+open OMA.S_arxiv_2505_08296
 theorem OMA.spec_single (P : (ℤ × ℤ) →₀ ℤ) (q : ℤ × ℤ) (hq : P q = 1)
     (huniq : ∀ p ∈ P.support, weight p = weight q → p = q) :
     (specializeCoeff P (weight q)).natAbs = 1 := by
@@ -18,14 +16,12 @@ theorem OMA.spec_single (P : (ℤ × ℤ) →₀ ℤ) (q : ℤ × ℤ) (hq : P q
     rw [Finset.mem_filter]
     exact ⟨by rw [Finsupp.mem_support_iff, hq]; norm_num, rfl⟩
 
-open OMA.S_arxiv_2505_08296 in
 theorem OMA.weight_even (q : ℤ × ℤ) (h : Even (q.1 + q.2)) : ∃ a : ℤ, weight q = 2 * a := by
   obtain ⟨r, hr⟩ := h
   refine ⟨r - q.2, ?_⟩
   unfold weight
   omega
 
-open OMA.S_arxiv_2505_08296 in
 theorem OMA.solution : type_of% @OMA.S_arxiv_2505_08296.main := by
   intro P A hspec ⟨lo, hi, hlo, hhi, hloe, hhie, hbd⟩
   obtain ⟨a, ha⟩ := OMA.weight_even lo hloe

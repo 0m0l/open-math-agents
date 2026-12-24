@@ -154,66 +154,18 @@ lemma claim0 : ∀ n : ℕ, 5 < n → (a n : ℚ) = (-9 * (-1 : ℚ) ^ n + 10999
   · have val0 : (a (k * 2 + 7) : ℚ) = (-1 / 99 : ℚ) + (1099999990 / 99 : ℚ) * ((10 : ℚ) ^ k) ^ 2 := by
       rw [show k * 2 + 7 = (2 * k + 7) by omega]
       exact (total_phases k).1
-    have powers0 (j : ℕ) : (-1 : ℚ) ^ (j * 2 + 7) = (-1) := by
-      induction j with
-      | zero => norm_num
-      | succ j ih =>
-        rw [show (j + 1) * 2 + 7 = (j * 2 + 7) + 2 by omega, pow_add, ih]
-        simp only [pow_succ] <;> norm_num <;> ring
-    have exp0 : (-1 : ℚ) ^ ((k * 2 + 7) : ℕ) = (-1) := by
-      rw [show ((k * 2 + 7) : ℕ) = (k * 2 + 7) by omega]
-      exact powers0 k
-    have powers1 (j : ℕ) : (5 : ℚ) ^ (j * 2 + 1) = 5 * ((5 : ℚ) ^ j) ^ 2 := by
-      induction j with
-      | zero => norm_num
-      | succ j ih =>
-        rw [show (j + 1) * 2 + 1 = (j * 2 + 1) + 2 by omega, pow_add, ih]
-        simp only [pow_succ] <;> norm_num <;> ring
-    have exp1 : (5 : ℚ) ^ (((k * 2 + 7) : ℕ) - 6) = 5 * ((5 : ℚ) ^ k) ^ 2 := by
-      rw [show (((k * 2 + 7) : ℕ) - 6) = (k * 2 + 1) by omega]
-      exact powers1 k
-    have powers2 (j : ℕ) : (2 : ℚ) ^ (j * 2 + 2) = 4 * ((2 : ℚ) ^ j) ^ 2 := by
-      induction j with
-      | zero => norm_num
-      | succ j ih =>
-        rw [show (j + 1) * 2 + 2 = (j * 2 + 2) + 2 by omega, pow_add, ih]
-        simp only [pow_succ] <;> norm_num <;> ring
-    have exp2 : (2 : ℚ) ^ (((k * 2 + 7) : ℕ) - 5) = 4 * ((2 : ℚ) ^ k) ^ 2 := by
-      rw [show (((k * 2 + 7) : ℕ) - 5) = (k * 2 + 2) by omega]
-      exact powers2 k
+    have exp0 : (-1 : ℚ) ^ (k * 2 + 7) = -1 := Odd.neg_one_pow ⟨k + 3, by ring⟩
+    have exp1 : (5 : ℚ) ^ (k * 2 + 7 - 6) = 5 * ((5 : ℚ) ^ k) ^ 2 := by rw [show k * 2 + 7 - 6 = 2 * k + 1 by omega]; ring
+    have exp2 : (2 : ℚ) ^ (k * 2 + 7 - 5) = 4 * ((2 : ℚ) ^ k) ^ 2 := by rw [show k * 2 + 7 - 5 = 2 * k + 2 by omega]; ring
     simp only [val0, exp0, exp1, exp2]
     <;> push_cast
     <;> norm_num [pow_add, show (10 : ℚ) ^ k = (2 : ℚ) ^ k * (5 : ℚ) ^ k by rw [← mul_pow]; norm_num, pow_mul] <;> ring
   · have val0 : (a (k * 2 + 8) : ℚ) = (-10 / 99 : ℚ) + (10999999900 / 99 : ℚ) * ((10 : ℚ) ^ k) ^ 2 := by
       rw [show k * 2 + 8 = (2 * k + 8) by omega]
       exact (total_phases k).2
-    have powers0 (j : ℕ) : (-1 : ℚ) ^ (j * 2 + 8) = 1 := by
-      induction j with
-      | zero => norm_num
-      | succ j ih =>
-        rw [show (j + 1) * 2 + 8 = (j * 2 + 8) + 2 by omega, pow_add, ih]
-        simp only [pow_succ] <;> norm_num <;> ring
-    have exp0 : (-1 : ℚ) ^ ((k * 2 + 8) : ℕ) = 1 := by
-      rw [show ((k * 2 + 8) : ℕ) = (k * 2 + 8) by omega]
-      exact powers0 k
-    have powers1 (j : ℕ) : (5 : ℚ) ^ (j * 2 + 2) = 25 * ((5 : ℚ) ^ j) ^ 2 := by
-      induction j with
-      | zero => norm_num
-      | succ j ih =>
-        rw [show (j + 1) * 2 + 2 = (j * 2 + 2) + 2 by omega, pow_add, ih]
-        simp only [pow_succ] <;> norm_num <;> ring
-    have exp1 : (5 : ℚ) ^ (((k * 2 + 8) : ℕ) - 6) = 25 * ((5 : ℚ) ^ k) ^ 2 := by
-      rw [show (((k * 2 + 8) : ℕ) - 6) = (k * 2 + 2) by omega]
-      exact powers1 k
-    have powers2 (j : ℕ) : (2 : ℚ) ^ (j * 2 + 3) = 8 * ((2 : ℚ) ^ j) ^ 2 := by
-      induction j with
-      | zero => norm_num
-      | succ j ih =>
-        rw [show (j + 1) * 2 + 3 = (j * 2 + 3) + 2 by omega, pow_add, ih]
-        simp only [pow_succ] <;> norm_num <;> ring
-    have exp2 : (2 : ℚ) ^ (((k * 2 + 8) : ℕ) - 5) = 8 * ((2 : ℚ) ^ k) ^ 2 := by
-      rw [show (((k * 2 + 8) : ℕ) - 5) = (k * 2 + 3) by omega]
-      exact powers2 k
+    have exp0 : (-1 : ℚ) ^ (k * 2 + 8) = 1 := Even.neg_one_pow ⟨k + 4, by ring⟩
+    have exp1 : (5 : ℚ) ^ (k * 2 + 8 - 6) = 25 * ((5 : ℚ) ^ k) ^ 2 := by rw [show k * 2 + 8 - 6 = 2 * k + 2 by omega]; ring
+    have exp2 : (2 : ℚ) ^ (k * 2 + 8 - 5) = 8 * ((2 : ℚ) ^ k) ^ 2 := by rw [show k * 2 + 8 - 5 = 2 * k + 3 by omega]; ring
     simp only [val0, exp0, exp1, exp2]
     <;> push_cast
     <;> norm_num [pow_add, show (10 : ℚ) ^ k = (2 : ℚ) ^ k * (5 : ℚ) ^ k by rw [← mul_pow]; norm_num, pow_mul] <;> ring

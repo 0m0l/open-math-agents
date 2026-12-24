@@ -20,35 +20,27 @@ private theorem outside (t : ℕ) (x y : ℤ) (h : t < x.natAbs + y.natAbs) :
       ih _ _ (by omega), ih _ _ (by omega)]
     cases t <;> simp only [Nat.zero_lt_succ, decide_true] <;> rfl
 
-private def pattern (x y : ℤ) : Bool := decide (x ≠ 0 ∨ y ≠ 0)
+private def pattern (x y : ℤ) : Bool := if x = 0 ∧ y = 0 then false else true
 
 private theorem fourth (x y : ℤ) : state 4 x y = pattern x y := by
   by_cases h : 4 < x.natAbs + y.natAbs
-  · rw [outside _ _ _ h, pattern]
-    exact (decide_eq_true (p := x ≠ 0 ∨ y ≠ 0) (by omega)).symm
+  · rw [outside _ _ _ h, pattern, if_neg (by omega)]
+    rfl
   have hx : -4 ≤ x ∧ x ≤ 4 := by omega
   have hy : -4 ≤ y ∧ y ≤ 4 := by omega
   obtain ⟨_, _⟩ := hx
   obtain ⟨_, _⟩ := hy
   interval_cases x <;> interval_cases y <;> rfl
 
+/-- At the origin, the four neighbors are on. Away from the origin, at most one neighbor is off. -/
 private theorem stable (t : ℕ) (x y : ℤ) : state (t + 4) x y = pattern x y := by
   induction t generalizing x y with
   | zero => exact fourth x y
   | succ t ih =>
     change state ((t+4)+1) x y = _
     rw [state, ih, ih, ih, ih, ih]
-    by_cases h : 1 < x.natAbs + y.natAbs
-    · have on (u v : ℤ) (hu : 0 < u.natAbs + v.natAbs) : pattern u v = true :=
-        decide_eq_true (by omega)
-      rw [on x y (by omega), on _ _ (by omega), on _ _ (by omega),
-        on _ _ (by omega), on _ _ (by omega)]
-      rfl
-    have hx : -1 ≤ x ∧ x ≤ 1 := by omega
-    have hy : -1 ≤ y ∧ y ≤ 1 := by omega
-    obtain ⟨_, _⟩ := hx
-    obtain ⟨_, _⟩ := hy
-    interval_cases x <;> interval_cases y <;> rfl
+    unfold pattern
+    split_ifs <;> first | rfl | omega
 
 private theorem geom (n : ℕ) : (∑ k ∈ Finset.range n, (10 : ℚ) ^ (k + 1)) =
     10 * (10 ^ n - 1) / 9 := by
@@ -59,7 +51,7 @@ private theorem geom (n : ℕ) : (∑ k ∈ Finset.range n, (10 : ℚ) ^ (k + 1)
 theorem result (n : ℕ) (hn : 4 ≤ n) : (a n : ℚ) = 10 * (10 ^ n - 1) / 9 := by
   have diag (k : ℕ) : state n (k : ℤ) (k : ℤ) = decide (k ≠ 0) := by
     rw [show n = (n - 4) + 4 by omega, stable]
-    simp [pattern]
+    by_cases hk : k = 0 <;> simp [pattern, hk]
   rw [← geom, a, Finset.sum_range_succ']
   simp_rw [diag]
   simp

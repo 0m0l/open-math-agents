@@ -1,0 +1,15 @@
+{
+  "id": "green-20-axis-aligned-squares-over-finite-fields",
+  "title": "Iterated-logarithm density bounds for axis-aligned squares over finite fields",
+  "statement": "Fix an odd prime $p$ and put $G_n=\\mathbb F_p^n$ and $N_n=|G_n|^2=p^{2n}$. Write $\\log^{(m)}$ for the natural logarithm applied $m$ times. Do there exist an integer $m\\geq 1$ and a constant $C>0$, both allowed to depend on $p$, such that for all sufficiently large $n$, every $A\\subseteq G_n\\times G_n$ with $|A|>CN_n/\\log^{(m)}N_n$ contains $(x,y)$, $(x+h,y)$, $(x,y+h)$ and $(x+h,y+h)$ for some $x,y,h\\in G_n$ with $h\\ne 0$?\n\nBen Green singles out this square configuration in Problem 20 of his *100 Open Problems*. This formulation uses the fixed odd-characteristic case of his iterated-logarithm bound.",
+  "why_open": "Green identifies the square density bound as open. Peluse proves an iterated-logarithm bound for four-point L-shapes, which use a different fourth point. Jaber, Liu, Lovett, Ostuni and Sawhney obtain a quasipolynomial bound for three-point corners. Martin-Pizarro, Palacín and Wolf give a qualitative square theorem under a stability assumption. The proposed bound concerns all subsets of the finite vector-space product.",
+  "references": [
+    "https://people.maths.ox.ac.uk/greenbj/papers/open-problems.pdf#page=12",
+    "https://doi.org/10.1112/S0010437X2300756X",
+    "https://arxiv.org/abs/2504.07006",
+    "https://doi.org/10.4153/S0008414X25101971"
+  ],
+  "fields": ["Combinatorics"],
+  "authors": ["Ben Green"],
+  "proposer": "rpinho"
+}

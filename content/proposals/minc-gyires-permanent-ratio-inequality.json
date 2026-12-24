@@ -1,0 +1,21 @@
+{
+  "id": "minc-gyires-permanent-ratio-inequality",
+  "title": "Gyires's permanent ratio inequality for doubly stochastic matrices",
+  "statement": "For an integer $n \\ge 1$, let $\\Omega_n$ denote the Birkhoff polytope of all $n \\times n$ real matrices with nonnegative entries whose every row sum and every column sum equals $1$, and let $J_n \\in \\Omega_n$ be the uniform matrix with $(J_n)_{i,j} = 1/n$ for all $1 \\le i, j \\le n$. For any $n \\times n$ matrix $M$, write $\\operatorname{per}(M) = \\sum_{\\sigma \\in S_n} \\prod_{i=1}^n M_{i, \\sigma(i)}$, where $S_n$ is the symmetric group of all permutations of $\\{1, \\dots, n\\}$.\n\nFor every integer $n \\ge 1$ and every matrix $A \\in \\Omega_n$, does\n\n$$4 \\operatorname{per}(A)^2 \\ge \\frac{n!}{n^n} \\left( \\operatorname{per}(A A^{\\mathsf{T}}) + \\operatorname{per}(A^{\\mathsf{T}} A) + 2 \\operatorname{per}(A^2) \\right)$$\n\nhold, with equality if and only if $A = J_n$?\n\nSource attribution: Posed by Béla Gyires (1978, Keszthely combinatorics colloquium proceedings); catalogued as Conjecture 20 in Henryk Minc's *Permanents* (1978) and 1983/1987 surveys, reviewed by Gi-Sang Cheon and Ian M. Wanless (2005), and tracked by Yair Lavi on *Minc's list* (2026).",
+  "why_open": "Listed as open Conjecture 20 in Gi-Sang Cheon and Ian M. Wanless (Linear Algebra and its Applications 403, 2005, 314-342) and on Yair Lavi's Minc's list tracker (2026). Derek K. Chang (1990) proved the non-strict inequality (without the equality clause) for $n \\le 3$ and for matrices with all entries at least $(n - 2)/(n - 1)^2$; in 2026, Lean-verified computer-assisted proofs settled $n = 4$ with equality only at $J_4$ (Chris Ozols, October 2026; Jon McBee, November 2026, Zenodo 10.5281/zenodo.24633503), and Lavi (2026) proved an explicit Frobenius ball around $J_n$ for all $n \\ge 5$. Every order $n \\ge 5$ remains open globally on $\\Omega_n$.",
+  "references": [
+    "https://yair-lavi.com/mincs-list/conjecture-20/",
+    "https://doi.org/10.1080/03081089008817977",
+    "https://doi.org/10.1016/j.laa.2005.02.030",
+    "https://doi.org/10.5281/zenodo.24633503"
+  ],
+  "fields": [
+    "Linear Algebra",
+    "Combinatorics"
+  ],
+  "authors": [
+    "Béla Gyires"
+  ],
+  "year": 1978,
+  "proposer": "rpinho"
+}

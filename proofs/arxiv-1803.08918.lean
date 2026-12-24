@@ -1,92 +1,66 @@
 import OMAStatements.S_arxiv_1803_08918
 import Mathlib
 
-namespace A1803
-
 open MvPolynomial OMA.S_arxiv_1803_08918
 
-variable {n : ℕ} (l : Bool → MvPolynomial (Fin n) ℂ)
-
-theorem small_le : smallIdeal l ≤ RingHom.ker
-    ((Ideal.Quotient.mkₐ ℂ (largeIdeal l)).comp (rename Sum.inl : _ →ₐ[ℂ] MvPolynomial (Fin n ⊕ Bool) ℂ)).toRingHom := by
-  unfold smallIdeal
-  rw [Ideal.span_le]
-  rintro p (⟨i, rfl⟩ | ⟨b, rfl⟩)
-  · simp only [SetLike.mem_coe, RingHom.mem_ker, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
-      AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk, map_pow, rename_X]
-    rw [← map_pow, Ideal.Quotient.eq_zero_iff_mem]
-    exact Ideal.subset_span (Or.inl ⟨Sum.inl i, rfl⟩)
-  · simp only [SetLike.mem_coe, RingHom.mem_ker, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
-      AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk]
-    rw [Ideal.Quotient.eq_zero_iff_mem, map_pow]
-    have h1 : rename Sum.inl (l b) - X (Sum.inr b) ∈ largeIdeal l :=
-      Ideal.subset_span (Or.inr ⟨b, rfl⟩)
-    have h2 : (X (Sum.inr b) : MvPolynomial (Fin n ⊕ Bool) ℂ) ^ 2 ∈ largeIdeal l :=
-      Ideal.subset_span (Or.inl ⟨Sum.inr b, rfl⟩)
-    have : (rename Sum.inl (l b)) ^ 2 = (rename Sum.inl (l b) - X (Sum.inr b)) *
-        (rename Sum.inl (l b) + X (Sum.inr b)) + X (Sum.inr b) ^ 2 := by ring
-    rw [this]
-    exact Ideal.add_mem _ (Ideal.mul_mem_right _ _ h1) h2
-
-theorem large_le : largeIdeal l ≤ RingHom.ker
-    ((Ideal.Quotient.mkₐ ℂ (smallIdeal l)).comp
-      (aeval (Sum.elim X l) : MvPolynomial (Fin n ⊕ Bool) ℂ →ₐ[ℂ] MvPolynomial (Fin n) ℂ)).toRingHom := by
-  unfold largeIdeal
-  rw [Ideal.span_le]
-  rintro p (⟨i, rfl⟩ | ⟨b, rfl⟩)
-  · simp only [SetLike.mem_coe, RingHom.mem_ker, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
-      AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk]
-    rw [Ideal.Quotient.eq_zero_iff_mem, map_pow, aeval_X]
-    rcases i with i | b
-    · exact Ideal.subset_span (Or.inl ⟨i, rfl⟩)
-    · exact Ideal.subset_span (Or.inr ⟨b, rfl⟩)
-  · simp only [SetLike.mem_coe, RingHom.mem_ker, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
-      AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk]
-    rw [Ideal.Quotient.eq_zero_iff_mem, map_sub, aeval_X, aeval_rename]
-    have : (aeval (Sum.elim X l ∘ Sum.inl) : MvPolynomial (Fin n) ℂ →ₐ[ℂ] MvPolynomial (Fin n) ℂ) (l b) = l b := by
-      have he : (Sum.elim X l ∘ Sum.inl : Fin n → MvPolynomial (Fin n) ℂ) = X := by
-        funext i; rfl
-      rw [he, aeval_X_left_apply]
-    rw [this]
-    simp
-
-noncomputable def fwd : (MvPolynomial (Fin n) ℂ ⧸ smallIdeal l) →ₐ[ℂ]
-    (MvPolynomial (Fin n ⊕ Bool) ℂ ⧸ largeIdeal l) :=
-  Ideal.Quotient.liftₐ (smallIdeal l) _ (fun a ha => RingHom.mem_ker.mp (small_le l ha))
-
-noncomputable def bwd : (MvPolynomial (Fin n ⊕ Bool) ℂ ⧸ largeIdeal l) →ₐ[ℂ]
-    (MvPolynomial (Fin n) ℂ ⧸ smallIdeal l) :=
-  Ideal.Quotient.liftₐ (largeIdeal l) _ (fun a ha => RingHom.mem_ker.mp (large_le l ha))
-
-theorem fwd_mk (p : MvPolynomial (Fin n) ℂ) :
-    fwd l (Ideal.Quotient.mk _ p) = Ideal.Quotient.mk _ (rename Sum.inl p) := rfl
-
-theorem bwd_mk (p : MvPolynomial (Fin n ⊕ Bool) ℂ) :
-    bwd l (Ideal.Quotient.mk _ p) = Ideal.Quotient.mk _ (aeval (Sum.elim X l) p) := rfl
-
-theorem bwd_fwd : (bwd l).comp (fwd l) = AlgHom.id ℂ _ := by
-  apply Ideal.Quotient.algHom_ext
-  apply MvPolynomial.algHom_ext
-  intro i
-  show bwd l (fwd l (Ideal.Quotient.mk _ (X i))) = Ideal.Quotient.mk _ (X i)
-  rw [fwd_mk, rename_X, bwd_mk, aeval_X]
-  rfl
-
-theorem fwd_bwd : (fwd l).comp (bwd l) = AlgHom.id ℂ _ := by
-  apply Ideal.Quotient.algHom_ext
-  apply MvPolynomial.algHom_ext
-  intro i
-  show fwd l (bwd l (Ideal.Quotient.mk _ (X i))) = Ideal.Quotient.mk _ (X i)
-  rw [bwd_mk, aeval_X]
-  rcases i with i | b
-  · show fwd l (Ideal.Quotient.mk _ (X i)) = _
-    rw [fwd_mk, rename_X]
-  · show fwd l (Ideal.Quotient.mk _ (l b)) = _
-    rw [fwd_mk, Ideal.Quotient.eq]
-    exact Ideal.subset_span (Or.inr ⟨b, rfl⟩)
-
-end A1803
-
 theorem OMA.solution : type_of% @OMA.S_arxiv_1803_08918.main := by
-  intro n l forms
-  exact ⟨AlgEquiv.ofAlgHom (A1803.fwd forms) (A1803.bwd forms) (A1803.fwd_bwd forms) (A1803.bwd_fwd forms)⟩
+  intro n l
+  let p : Bool → MvPolynomial (Fin n) ℂ := fun b ↦ ∑ i, C (l b i) * X i
+  let I := smallIdeal p
+  let J := largeIdeal p
+  let q := Ideal.Quotient.mkₐ ℂ I
+  let r := Ideal.Quotient.mkₐ ℂ J
+  let inc : MvPolynomial (Fin n) ℂ →ₐ[ℂ] MvPolynomial (Fin n ⊕ Bool) ℂ := rename Sum.inl
+  let sub : MvPolynomial (Fin n ⊕ Bool) ℂ →ₐ[ℂ] MvPolynomial (Fin n) ℂ := aeval (Sum.elim X p)
+  have sid : sub.comp inc = AlgHom.id ℂ _ := by
+    apply MvPolynomial.algHom_ext
+    intro i
+    simp [sub, inc]
+  have hs (a) : sub (inc a) = a := DFunLike.congr_fun sid a
+  have rel (b) : r (inc (p b)) = r (X (Sum.inr b)) := by
+    apply Ideal.Quotient.eq.mpr
+    exact Ideal.subset_span (Or.inr ⟨b,rfl⟩)
+  have sq (i : Fin n ⊕ Bool) : r (X i ^ 2) = 0 := by
+    apply Ideal.Quotient.eq_zero_iff_mem.mpr
+    exact Ideal.subset_span (Or.inl ⟨i,rfl⟩)
+  have hf : I ≤ RingHom.ker (r.comp inc).toRingHom := by
+    apply Ideal.span_le.mpr
+    rintro a (⟨i,rfl⟩ | ⟨b,rfl⟩)
+    · change r (inc (X i ^ 2)) = 0
+      simpa [inc] using sq (Sum.inl i)
+    · change r (inc (p b ^ 2)) = 0
+      rw [map_pow, map_pow, rel, ← map_pow, sq]
+  have hg : J ≤ RingHom.ker (q.comp sub).toRingHom := by
+    apply Ideal.span_le.mpr
+    rintro a (⟨i,rfl⟩ | ⟨b,rfl⟩)
+    · cases i with
+      | inl i =>
+        change q (sub (X _ ^ 2)) = 0
+        simp only [map_pow, sub, aeval_X, Sum.elim_inl]
+        rw [← map_pow]
+        apply Ideal.Quotient.eq_zero_iff_mem.mpr
+        exact Ideal.subset_span (Or.inl ⟨i,rfl⟩)
+      | inr b =>
+        change q (sub (X _ ^ 2)) = 0
+        simp only [map_pow, sub, aeval_X, Sum.elim_inr]
+        rw [← map_pow]
+        apply Ideal.Quotient.eq_zero_iff_mem.mpr
+        exact Ideal.subset_span (Or.inr ⟨b,rfl⟩)
+    · change q (sub (inc (p b) - X (Sum.inr b))) = 0
+      simp [map_sub, hs, sub]
+      norm_num [p, I, J, q, r, inc, sub, smallIdeal, largeIdeal] at *
+  let f := Ideal.Quotient.liftₐ I (r.comp inc) (fun _ h => hf h)
+  let g := Ideal.Quotient.liftₐ J (q.comp sub) (fun _ h => hg h)
+  refine ⟨AlgEquiv.ofAlgHom f g ?_ ?_⟩
+  · apply Ideal.Quotient.algHom_ext ℂ
+    apply MvPolynomial.algHom_ext
+    intro i
+    change r (inc (sub (X i))) = r (X i)
+    cases i with
+    | inl i => simp [inc, sub]
+    | inr b => simpa [sub] using rel b
+  · apply Ideal.Quotient.algHom_ext ℂ
+    apply MvPolynomial.algHom_ext
+    intro i
+    change q (sub (inc (X i))) = q (X i)
+    rw [hs]

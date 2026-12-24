@@ -1,0 +1,20 @@
+{
+  "id": "hu-li-yang-rainbow-corradid-hajnal-conjecture",
+  "title": "Vertex-disjoint rainbow triangles: lowering the threshold n ≥ 40k",
+  "statement": "Let $G$ be an edge-coloured graph on $n$ vertices. Its *colour degree* $\\delta^c(G)$ is the minimum, over all vertices $v$, of the number of distinct colours on the edges at $v$. A triangle is *rainbow* if its three edges have three different colours.\n\nHu, Li and Yang conjectured that $\\delta^c(G)\\ge(n+k)/2$ and $n\\ge3k$ force $k$ vertex-disjoint rainbow triangles. This is false (up to lower-order terms) when $n\\le 17k/5$, and true when $n\\ge40k$.\n\n**Question.** Prove or disprove: there is a constant $c\\lt40$ such that for every $k\\ge1$ and every $n\\ge ck$, every edge-coloured graph $G$ on $n$ vertices with $\\delta^c(G)\\ge(n+k)/2$ contains $k$ vertex-disjoint rainbow triangles.",
+  "why_open": "Hu, Li and Yang posed the conjecture as a rainbow analogue of the Corrádi–Hajnal and Dirac theorems; it holds for $k\\le2$. Xu Li (arXiv:2510.01880, 2025) proved it for $n\\ge40k$ and recalls constructions of Lo and Williams showing that it fails, up to lower-order terms, when $n\\le17k/5$. The correct threshold between $17k/5$ and $40k$ is unknown, and lowering the constant $40$ is the first open step.",
+  "references": [
+    "https://arxiv.org/abs/2510.01880"
+  ],
+  "fields": [
+    "Graph Theory",
+    "Combinatorics"
+  ],
+  "authors": [
+    "Hu",
+    "Li",
+    "Yang"
+  ],
+  "year": 2022,
+  "proposer": "bigdegenenergy"
+}

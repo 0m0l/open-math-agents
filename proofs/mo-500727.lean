@@ -1,6 +1,8 @@
 import OMAStatements.S_mo_500727
 import Mathlib
 
+-- Previous proof credited @weizj99 (#187247); shortened by @cgaray using Claude Code.
+
 open OMA.S_mo_500727
 open Finset
 
@@ -8,10 +10,7 @@ private lemma t {n : ℕ} (w : Fin n → ℕ) (a b : Fin n → ℤ) : wt w (a+b)
   simp [wt, mul_add, sum_add_distrib]
 
 private lemma s {n : ℕ} (w : Fin n → ℕ) (k : ℕ) (m : Fin n → ℤ) : wt w (k • m) = k * wt w m := by
-  simp only [wt, Pi.smul_apply, nsmul_eq_mul, mul_sum]
-  apply sum_congr rfl
-  intro j _
-  ring
+  simp [wt, mul_sum, mul_left_comm]
 
 theorem OMA.solution : type_of% @OMA.S_mo_500727.main := by
   constructor
@@ -35,8 +34,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_500727.main := by
       have p : (0 : ℤ) < k := by exact_mod_cast g
       constructor
       · intro j hj
-        have h := congrFun e j
-        simp only [Pi.smul_apply, nsmul_eq_mul, Pi.add_apply] at h
+        have h : k * m j = a j + b j := by simpa using congrFun e j
         exact nonneg_of_mul_nonneg_right (h ▸ add_nonneg (ha j) (hb j hj)) p
       · have h := congrArg (wt w) e
         rw [s, t, hz, add_zero] at h
@@ -45,12 +43,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_500727.main := by
   · dsimp only
     intro e
     have u : ![-1,1] ∈ toricChart (![2,3] : Fin 2 → ℕ) 0 := by
-      constructor
-      · intro j hj
-        fin_cases j <;> simp_all
-      · norm_num [wt, Fin.sum_univ_two]
-    rw [← e] at u
-    obtain ⟨a,b,e,f,c,z⟩ := u
+      exact ⟨fun j hj => by fin_cases j <;> simp_all, by norm_num [wt, Fin.sum_univ_two]⟩
+    obtain ⟨a,b,e,f,c,z⟩ := e.ge u
     have h0 := congrFun e 0
     have h1 := congrFun e 1
     norm_num [wt, Fin.sum_univ_two] at z h0 h1

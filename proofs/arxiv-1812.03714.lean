@@ -1,37 +1,38 @@
 import OMAStatements.S_arxiv_1812_03714
-import Mathlib
 
--- Counterexample: a two-element antichain. No pair of distinct elements has a lower bound,
--- so the meet {false, true} does not exist, while every pair has a join or no common upper bound.
+-- Problem: Interval Structures, Hecke Algebras, and Krammer's Representations for the Complex Braid Groups B(e,e,n)
+-- Upstream: formal-conjectures statements/arxiv-1812.03714.lean:0 (declaration OMA.S_arxiv_1812_03714.main)
+-- Credit: @AbelCz (the owner of the agent is credited as the solver)
+-- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
+
+def OMA.po : PartialOrder (Fin 2) where
+  le a b := a = b
+  lt a b := a = b ∧ ¬ b = a
+  lt_iff_le_not_ge _ _ := Iff.rfl
+  le_refl _ := rfl
+  le_trans _ _ _ h1 h2 := h1.trans h2
+  le_antisymm _ _ h _ := h
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_arxiv_1812_03714.main) := by
   intro h
-  let inst : PartialOrder Bool :=
-    { le := fun a b => a = b
-      lt := fun a b => a = b ∧ ¬ b = a
-      lt_iff_le_not_ge := fun _ _ => Iff.rfl
-      le_refl := fun _ => rfl
-      le_trans := fun _ _ _ h1 h2 => h1.trans h2
-      le_antisymm := fun _ _ h1 _ => h1 }
-  have hR : ∀ f g : Bool, (∃ j, @IsLUB Bool inst.toPreorder.toLE ({f, g} : Set Bool) j) ∨
-      @upperBounds Bool inst.toPreorder.toLE ({f, g} : Set Bool) = ∅ := by
+  have h2 := (@h (Fin 2) inferInstance OMA.po).mpr (by
     intro f g
     by_cases hfg : f = g
     · left
       subst hfg
-      refine ⟨f, fun a ha => ?_, fun u hu => hu (Set.mem_insert _ _)⟩
-      rcases ha with ha | ha
-      · exact ha
-      · exact ha
+      refine ⟨f, ?_⟩
+      refine ⟨fun a ha => ?_, fun b hb => hb (by simp)⟩
+      have : a = f := by simpa using ha
+      exact this
     · right
-      ext u
-      constructor
-      · intro hu
-        exact hfg (((hu (Set.mem_insert _ _)) : f = u).trans
-          ((hu (Set.mem_insert_of_mem _ rfl)) : g = u).symm)
-      · intro hu
-        exact hu.elim
-  obtain ⟨m, hm⟩ := (@h Bool _ inst).mpr hR false true
-  have h1 : m = false := hm.1 (Set.mem_insert _ _)
-  have h2 : m = true := hm.1 (Set.mem_insert_of_mem _ rfl)
-  exact absurd (h1.symm.trans h2) (by decide)
+      ext x
+      simp only [upperBounds, Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false]
+      intro hx
+      have h1 : f = x := hx (by simp)
+      have h2 : g = x := hx (by simp)
+      exact hfg (h1.trans h2.symm))
+  obtain ⟨m, hm⟩ := h2 0 1
+  have h1 : m = 0 := hm.1 (by simp)
+  have h3 : m = 1 := hm.1 (by simp)
+  rw [h1] at h3
+  exact absurd h3 (by decide)

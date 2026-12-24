@@ -1,220 +1,221 @@
 import OMAReductions.R_mo_388795_R1_H2_R1
-import Mathlib
 
--- Step mo-388795.R1.H2.R1.H1: for a >= 50 and each listed width L, the window [a, a+L-1] holds at most C 1 L prime values.
+namespace P21M
 
-/-!
-A wheel argument. The value (n^2-n+4)/2 is divisible by 2, 3, 5 or 17 exactly on the residues marked by `bad`
-(n mod 4 in {0, 1}, n mod 3 = 2, n mod 5 = 3, n mod 17 in {6, 12}); for n >= 50 the value exceeds 17, so a bad index
-gives no prime (`not_prime_of_bad`). Hence the number of prime values in a window is at most the number `cnt a L` of
-indices that are not bad (`count_le`), and `cnt` depends only on a mod 1020 (`cnt_mod`). The 22 indices n <= 83 with
-a prime value are listed in `PIL` (`PIL_prime`), which bounds C 1 L from below (`cL_le`). The kernel compares the two
-counts for the 1020 residues and the 23 widths in 20 blocks of 51 residues (`c0` to `c19`, joined by `chk_all`).
--/
+open OMA.S_mo_388795 Finset
 
-namespace MO388795W
+def fv (n : ℕ) : ℕ := (n ^ 2 - n + 4) / 2
 
-open OMA.S_mo_388795
+def gB (n : ℕ) : Bool := Nat.gcd (fv n % 510) 510 == 1
 
-/-- (n^2-n+4)/2 is divisible by 2, 3, 5 or 17 -/
-def bad (n : ℕ) : Bool :=
-  decide (n % 4 = 0 ∨ n % 4 = 1 ∨ n % 3 = 2 ∨ n % 5 = 3 ∨ n % 17 = 6 ∨ n % 17 = 12)
+def W (x L : ℕ) : ℕ := ((Icc x (x + L - 1)).filter (fun n => gB n = true)).card
 
-/-- the number of i < L with a + i not bad -/
-def cnt (a : ℕ) : ℕ → ℕ
-  | 0 => 0
-  | L + 1 => cnt a L + (bif bad (a + L) then 0 else 1)
+def WL (x L : ℕ) : ℕ := ((List.range' x L).filter gB).length
+def g1 (n : ℕ) : ℕ := if gB n then 1 else 0
+def loop (M c : ℕ) : ℕ → ℕ → ℕ → Bool
+  | 0, _, _ => true
+  | k + 1, r, cur => cur ≤ c && loop M c k (r + 1) (cur + g1 (r + M) - g1 r)
 
-/-- the indices n <= 83 with (n^2-n+4)/2 prime -/
-def PIL : List ℕ := [1, 2, 3, 6, 7, 10, 15, 19, 22, 27, 31, 34, 39, 42, 51, 54, 55, 67, 70, 75, 79, 82]
+theorem W_eq (x L : ℕ) (hL : 1 ≤ L) : W x L = WL x L := by
+  unfold W WL
+  show Multiset.card (Multiset.filter (fun n => gB n = true)
+    ((List.range' x (x + L - 1 + 1 - x) : List ℕ) : Multiset ℕ)) = _
+  rw [Multiset.filter_coe, Multiset.coe_card, show x + L - 1 + 1 - x = L by omega]
+  simp
 
-def cL (L : ℕ) : ℕ := (PIL.filter (fun n => Nat.ble n L)).length
+theorem WL_succ (r M : ℕ) : WL r (M + 1) = g1 r + WL (r + 1) M := by
+  unfold WL g1
+  rw [List.range'_succ, List.filter_cons]
+  by_cases h : gB r = true
+  · simp [h]; omega
+  · simp [h]
 
-/-- the widths of the step -/
-def inS (L : ℕ) : Bool :=
-  decide (L = 49 ∨ L = 67 ∨ L = 75 ∨ L = 79 ∨ L = 82 ∨ L = 83 ∨ (51 ≤ L ∧ L ≤ 64) ∨ (70 ≤ L ∧ L ≤ 72))
+theorem WL_snoc (r M : ℕ) : WL r (M + 1) = WL r M + g1 (r + M) := by
+  unfold WL g1
+  rw [List.range'_concat, List.filter_append, List.length_append]
+  by_cases h : gB (r + M) = true
+  · simp [List.filter, h]
+  · simp [List.filter, h]
 
-def chkR (r : ℕ) : Bool := (List.range 84).all (fun L => !(inS L) || Nat.ble (cnt r L) (cL L))
+theorem WL_next (r M : ℕ) : WL (r + 1) M = WL r M + g1 (r + M) - g1 r := by
+  have h1 := WL_succ r M
+  have h2 := WL_snoc r M
+  omega
 
-def chkB (a : ℕ) : ℕ → Bool
-  | 0 => true
-  | n + 1 => chkR (a + n) && chkB a n
+theorem loop_ok (M c : ℕ) : ∀ k r cur, cur = WL r M → loop M c k r cur = true →
+    ∀ i < k, WL (r + i) M ≤ c := by
+  intro k
+  induction k with
+  | zero => intro r cur _ _ i hi; omega
+  | succ k ih =>
+    intro r cur hcur hl i hi
+    simp only [loop, Bool.and_eq_true, decide_eq_true_eq] at hl
+    rcases i with _ | i
+    · simpa [← hcur] using hl.1
+    · have := ih (r + 1) _ (by rw [hcur, WL_next]) hl.2 i (by omega)
+      rwa [show r + 1 + i = r + (i + 1) by ring] at this
 
-theorem key (n p m : ℕ) (hp : 2 ≤ p) (hp17 : p ≤ 17) (hd : p ∣ m) (h50 : 50 ≤ n)
-    (h1 : n ^ 2 + 4 = 2 * m + n) : ¬ ((n ^ 2 - n + 4) / 2).Prime := by
-  intro hpr
-  have h2 : 50 * n ≤ n ^ 2 := by nlinarith
-  have e : (n ^ 2 - n + 4) / 2 = m := by omega
-  rw [e] at hpr
-  rcases (Nat.dvd_prime hpr).mp hd with h | h <;> omega
 
-theorem not_prime_of_bad (n : ℕ) (h50 : 50 ≤ n) (hb : bad n = true) :
-    ¬ ((n ^ 2 - n + 4) / 2).Prime := by
-  unfold bad at hb
-  have h := of_decide_eq_true hb
-  rcases h with h | h | h | h | h | h
-  · obtain ⟨k, rfl⟩ : ∃ k, n = 4 * k + 4 := ⟨n / 4 - 1, by omega⟩
-    exact key _ 2 (2 * (4 * k ^ 2 + 7 * k + 4)) (by norm_num) (by norm_num) (Dvd.intro _ rfl) h50 (by ring)
-  · obtain ⟨k, rfl⟩ : ∃ k, n = 4 * k + 1 := ⟨n / 4, by omega⟩
-    exact key _ 2 (2 * (4 * k ^ 2 + 1 * k + 1)) (by norm_num) (by norm_num) (Dvd.intro _ rfl) h50 (by ring)
-  · have h' : n % 6 = 2 ∨ n % 6 = 5 := by omega
-    rcases h' with h' | h'
-    · obtain ⟨k, rfl⟩ : ∃ k, n = 6 * k + 2 := ⟨n / 6, by omega⟩
-      exact key _ 3 (3 * (6 * k ^ 2 + 3 * k + 1)) (by norm_num) (by norm_num) (Dvd.intro _ rfl) h50 (by ring)
-    · obtain ⟨k, rfl⟩ : ∃ k, n = 6 * k + 5 := ⟨n / 6, by omega⟩
-      exact key _ 3 (3 * (6 * k ^ 2 + 9 * k + 4)) (by norm_num) (by norm_num) (Dvd.intro _ rfl) h50 (by ring)
-  · have h' : n % 10 = 3 ∨ n % 10 = 8 := by omega
-    rcases h' with h' | h'
-    · obtain ⟨k, rfl⟩ : ∃ k, n = 10 * k + 3 := ⟨n / 10, by omega⟩
-      exact key _ 5 (5 * (10 * k ^ 2 + 5 * k + 1)) (by norm_num) (by norm_num) (Dvd.intro _ rfl) h50 (by ring)
-    · obtain ⟨k, rfl⟩ : ∃ k, n = 10 * k + 8 := ⟨n / 10, by omega⟩
-      exact key _ 5 (5 * (10 * k ^ 2 + 15 * k + 6)) (by norm_num) (by norm_num) (Dvd.intro _ rfl) h50 (by ring)
-  · have h' : n % 34 = 6 ∨ n % 34 = 23 := by omega
-    rcases h' with h' | h'
-    · obtain ⟨k, rfl⟩ : ∃ k, n = 34 * k + 6 := ⟨n / 34, by omega⟩
-      exact key _ 17 (17 * (34 * k ^ 2 + 11 * k + 1)) (by norm_num) (by norm_num) (Dvd.intro _ rfl) h50 (by ring)
-    · obtain ⟨k, rfl⟩ : ∃ k, n = 34 * k + 23 := ⟨n / 34, by omega⟩
-      exact key _ 17 (17 * (34 * k ^ 2 + 45 * k + 15)) (by norm_num) (by norm_num) (Dvd.intro _ rfl) h50 (by ring)
-  · have h' : n % 34 = 12 ∨ n % 34 = 29 := by omega
-    rcases h' with h' | h'
-    · obtain ⟨k, rfl⟩ : ∃ k, n = 34 * k + 12 := ⟨n / 34, by omega⟩
-      exact key _ 17 (17 * (34 * k ^ 2 + 23 * k + 4)) (by norm_num) (by norm_num) (Dvd.intro _ rfl) h50 (by ring)
-    · obtain ⟨k, rfl⟩ : ∃ k, n = 34 * k + 29 := ⟨n / 34, by omega⟩
-      exact key _ 17 (17 * (34 * k ^ 2 + 57 * k + 24)) (by norm_num) (by norm_num) (Dvd.intro _ rfl) h50 (by ring)
+theorem chk_of (M c : ℕ) (hM : 1 ≤ M) (h : loop M c 1020 0 (WL 0 M) = true) :
+    ∀ r < 1020, W r M ≤ c := by
+  intro r hr
+  rw [W_eq r M hM]
+  simpa using loop_ok M c 1020 0 _ rfl h r hr
 
-theorem count_le (a : ℕ) (h50 : 50 ≤ a) (L : ℕ) :
-    ((Finset.Ico a (a + L)).filter fun n => ((n ^ 2 - n + 4) / 2).Prime).card ≤ cnt a L := by
-  induction L with
-  | zero => simp [cnt]
-  | succ L ih =>
-    have hs : Finset.Ico a (a + (L + 1)) = Finset.Ico a (a + L) ∪ {a + L} := by
-      ext n
-      simp only [Finset.mem_Ico, Finset.mem_union, Finset.mem_singleton]
+theorem fv_shift (x : ℕ) : fv (x + 1020) = fv x + 510 * (2 * x + 1019) := by
+  unfold fv
+  have h1 : x ≤ x ^ 2 := by nlinarith
+  have h2 : (x + 1020) ^ 2 = x ^ 2 + 2040 * x + 1040400 := by ring
+  have h3 : (x ^ 2 - x) % 2 = 0 := by
+    have e : x ^ 2 - x = x * (x - 1) := by
+      rw [sq, Nat.mul_sub_one]
+    rw [e]
+    exact Nat.even_iff.mp (Nat.even_mul_pred_self x)
+  rw [h2]
+  generalize x ^ 2 = y at *
+  omega
+
+theorem gB_shift (x : ℕ) : gB (x + 1020) = gB x := by
+  unfold gB
+  rw [fv_shift, Nat.add_mul_mod_self_left]
+
+theorem gB_period (x k : ℕ) : gB (x + 1020 * k) = gB x := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [show x + 1020 * (k + 1) = (x + 1020 * k) + 1020 by ring, gB_shift, ih]
+
+theorem prime_gB (n : ℕ) (hn : 50 ≤ n) (hp : (fv n).Prime) : gB n = true := by
+  have big : 1227 ≤ fv n := by
+    unfold fv
+    have : 50 * n ≤ n ^ 2 := by nlinarith
+    omega
+  have hc : Nat.Coprime (fv n) 510 := by
+    rcases Nat.coprime_or_dvd_of_prime hp 510 with h | h
+    · exact h
+    · have := Nat.le_of_dvd (by norm_num) h
       omega
-    rw [hs, Finset.filter_union]
-    refine (Finset.card_union_le _ _).trans ?_
-    have h1 : (({a + L} : Finset ℕ).filter fun n => ((n ^ 2 - n + 4) / 2).Prime).card
-        ≤ (bif bad (a + L) then 0 else 1) := by
-      cases hb : bad (a + L)
-      · exact (Finset.card_filter_le _ _).trans (by simp)
-      · have hnp : ¬ (((a + L) ^ 2 - (a + L) + 4) / 2).Prime := not_prime_of_bad _ (by omega) hb
-        simp [Finset.filter_singleton, hnp]
-    rw [show cnt a (L + 1) = cnt a L + (bif bad (a + L) then 0 else 1) from rfl]
-    exact Nat.add_le_add ih h1
+  unfold gB
+  rw [← Nat.gcd_rec 510 (fv n), Nat.gcd_comm]
+  simpa using hc
 
-theorem bad_mod (n : ℕ) : bad (n % 1020) = bad n := by
-  unfold bad
-  exact decide_eq_decide.mpr (by omega)
-
-theorem cnt_mod (a L : ℕ) : cnt (a % 1020) L = cnt a L := by
-  induction L with
-  | zero => rfl
-  | succ L ih =>
-    rw [show cnt (a % 1020) (L + 1) = cnt (a % 1020) L + (bif bad (a % 1020 + L) then 0 else 1) from rfl,
-      show cnt a (L + 1) = cnt a L + (bif bad (a + L) then 0 else 1) from rfl, ih]
-    have hbb : bad (a % 1020 + L) = bad (a + L) := by
-      rw [← bad_mod (a % 1020 + L), ← bad_mod (a + L)]
-      congr 1
-      omega
-    rw [hbb]
-
-theorem PIL_prime : ∀ n ∈ PIL, 1 ≤ n ∧ ((n ^ 2 - n + 4) / 2).Prime := by
+theorem C_le_W (a L : ℕ) (ha : 50 ≤ a) : C a (a + L - 1) ≤ W a L := by
+  unfold C W
+  apply card_le_card
   intro n hn
-  simp [PIL] at hn
-  rcases hn with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> norm_num
+  simp only [mem_filter, mem_Icc] at hn ⊢
+  exact ⟨hn.1, prime_gB n (by omega) hn.2⟩
 
-theorem PIL_nodup : PIL.Nodup := by decide
+theorem W_shift (x L : ℕ) (hL : 1 ≤ L) : W (x + 1020) L = W x L := by
+  unfold W
+  rw [show x + 1020 + L - 1 = (x + L - 1) + 1020 by omega, ← Finset.map_add_right_Icc,
+    Finset.filter_map, Finset.card_map]
+  apply congrArg Finset.card
+  apply Finset.filter_congr
+  intro n _
+  show gB (n + 1020) = true ↔ gB n = true
+  rw [gB_shift]
 
-theorem cL_le (L : ℕ) : cL L ≤ C 1 L := by
-  unfold cL C
-  rw [← List.toFinset_card_of_nodup (List.Nodup.filter _ PIL_nodup)]
-  apply Finset.card_le_card
+theorem W_period (x k L : ℕ) (hL : 1 ≤ L) : W (x + 1020 * k) L = W x L := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [show x + 1020 * (k + 1) = (x + 1020 * k) + 1020 by ring, W_shift _ _ hL, ih]
+
+theorem W_mod (a L : ℕ) (hL : 1 ≤ L) : W a L = W (a % 1020) L := by
+  conv_lhs => rw [← Nat.mod_add_div a 1020]
+  exact W_period _ _ _ hL
+
+theorem W_mono (x L M : ℕ) (h : L ≤ M) : W x L ≤ W x M := by
+  unfold W
+  apply card_le_card
+  apply Finset.filter_subset_filter
+  apply Finset.Icc_subset_Icc le_rfl
+  omega
+
+theorem chk49 : ∀ r < 1020, W r 49 ≤ 14 :=
+  chk_of 49 14 (by norm_num) (by decide +kernel)
+theorem chk53 : ∀ r < 1020, W r 53 ≤ 15 :=
+  chk_of 53 15 (by norm_num) (by decide +kernel)
+theorem chk54 : ∀ r < 1020, W r 54 ≤ 16 :=
+  chk_of 54 16 (by norm_num) (by decide +kernel)
+theorem chk64 : ∀ r < 1020, W r 64 ≤ 17 :=
+  chk_of 64 17 (by norm_num) (by decide +kernel)
+theorem chk67 : ∀ r < 1020, W r 67 ≤ 18 :=
+  chk_of 67 18 (by norm_num) (by decide +kernel)
+theorem chk72 : ∀ r < 1020, W r 72 ≤ 19 :=
+  chk_of 72 19 (by norm_num) (by decide +kernel)
+theorem chk75 : ∀ r < 1020, W r 75 ≤ 20 :=
+  chk_of 75 20 (by norm_num) (by decide +kernel)
+theorem chk79 : ∀ r < 1020, W r 79 ≤ 21 :=
+  chk_of 79 21 (by norm_num) (by decide +kernel)
+theorem chk83 : ∀ r < 1020, W r 83 ≤ 22 :=
+  chk_of 83 22 (by norm_num) (by decide +kernel)
+
+theorem c49 : C 1 49 = 14 := by decide +kernel
+
+def PS : Finset ℕ := {51, 54, 55, 67, 70, 75, 79, 82}
+
+theorem PS_prime : ∀ n ∈ PS, (fv n).Prime := by
   intro n hn
-  rw [List.mem_toFinset, List.mem_filter] at hn
-  obtain ⟨h1, h2⟩ := PIL_prime n hn.1
-  have h3 : n ≤ L := Nat.le_of_ble_eq_true hn.2
-  rw [Finset.mem_filter, Finset.mem_Icc]
-  exact ⟨⟨h1, h3⟩, h2⟩
+  simp only [PS, mem_insert, mem_singleton] at hn
+  rcases hn with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> norm_num [fv]
 
-theorem chkB_spec (a n : ℕ) (h : chkB a n = true) (r : ℕ) (ha : a ≤ r) (hr : r < a + n) : chkR r = true := by
-  induction n with
-  | zero => omega
-  | succ n ih =>
-    rw [show chkB a (n + 1) = (chkR (a + n) && chkB a n) from rfl, Bool.and_eq_true] at h
-    by_cases e : r = a + n
-    · rw [e]
-      exact h.1
-    · exact ih h.2 (by omega)
-
-def c0 : PLift (chkB 0 51 = true) := ⟨by decide +kernel⟩
-def c1 : PLift (chkB 51 51 = true) := ⟨by decide +kernel⟩
-def c2 : PLift (chkB 102 51 = true) := ⟨by decide +kernel⟩
-def c3 : PLift (chkB 153 51 = true) := ⟨by decide +kernel⟩
-def c4 : PLift (chkB 204 51 = true) := ⟨by decide +kernel⟩
-def c5 : PLift (chkB 255 51 = true) := ⟨by decide +kernel⟩
-def c6 : PLift (chkB 306 51 = true) := ⟨by decide +kernel⟩
-def c7 : PLift (chkB 357 51 = true) := ⟨by decide +kernel⟩
-def c8 : PLift (chkB 408 51 = true) := ⟨by decide +kernel⟩
-def c9 : PLift (chkB 459 51 = true) := ⟨by decide +kernel⟩
-def c10 : PLift (chkB 510 51 = true) := ⟨by decide +kernel⟩
-def c11 : PLift (chkB 561 51 = true) := ⟨by decide +kernel⟩
-def c12 : PLift (chkB 612 51 = true) := ⟨by decide +kernel⟩
-def c13 : PLift (chkB 663 51 = true) := ⟨by decide +kernel⟩
-def c14 : PLift (chkB 714 51 = true) := ⟨by decide +kernel⟩
-def c15 : PLift (chkB 765 51 = true) := ⟨by decide +kernel⟩
-def c16 : PLift (chkB 816 51 = true) := ⟨by decide +kernel⟩
-def c17 : PLift (chkB 867 51 = true) := ⟨by decide +kernel⟩
-def c18 : PLift (chkB 918 51 = true) := ⟨by decide +kernel⟩
-def c19 : PLift (chkB 969 51 = true) := ⟨by decide +kernel⟩
-
-theorem chk_all (r : ℕ) (hr : r < 1020) : chkR r = true := by
-  have h : (0 ≤ r ∧ r < 51) ∨ (51 ≤ r ∧ r < 102) ∨ (102 ≤ r ∧ r < 153) ∨ (153 ≤ r ∧ r < 204) ∨ (204 ≤ r ∧ r < 255) ∨ (255 ≤ r ∧ r < 306) ∨ (306 ≤ r ∧ r < 357) ∨ (357 ≤ r ∧ r < 408) ∨ (408 ≤ r ∧ r < 459) ∨ (459 ≤ r ∧ r < 510) ∨ (510 ≤ r ∧ r < 561) ∨ (561 ≤ r ∧ r < 612) ∨ (612 ≤ r ∧ r < 663) ∨ (663 ≤ r ∧ r < 714) ∨ (714 ≤ r ∧ r < 765) ∨ (765 ≤ r ∧ r < 816) ∨ (816 ≤ r ∧ r < 867) ∨ (867 ≤ r ∧ r < 918) ∨ (918 ≤ r ∧ r < 969) ∨ (969 ≤ r ∧ r < 1020) := by omega
-  rcases h with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h
-  · exact chkB_spec 0 51 c0.down r h.1 (by omega)
-  · exact chkB_spec 51 51 c1.down r h.1 (by omega)
-  · exact chkB_spec 102 51 c2.down r h.1 (by omega)
-  · exact chkB_spec 153 51 c3.down r h.1 (by omega)
-  · exact chkB_spec 204 51 c4.down r h.1 (by omega)
-  · exact chkB_spec 255 51 c5.down r h.1 (by omega)
-  · exact chkB_spec 306 51 c6.down r h.1 (by omega)
-  · exact chkB_spec 357 51 c7.down r h.1 (by omega)
-  · exact chkB_spec 408 51 c8.down r h.1 (by omega)
-  · exact chkB_spec 459 51 c9.down r h.1 (by omega)
-  · exact chkB_spec 510 51 c10.down r h.1 (by omega)
-  · exact chkB_spec 561 51 c11.down r h.1 (by omega)
-  · exact chkB_spec 612 51 c12.down r h.1 (by omega)
-  · exact chkB_spec 663 51 c13.down r h.1 (by omega)
-  · exact chkB_spec 714 51 c14.down r h.1 (by omega)
-  · exact chkB_spec 765 51 c15.down r h.1 (by omega)
-  · exact chkB_spec 816 51 c16.down r h.1 (by omega)
-  · exact chkB_spec 867 51 c17.down r h.1 (by omega)
-  · exact chkB_spec 918 51 c18.down r h.1 (by omega)
-  · exact chkB_spec 969 51 c19.down r h.1 (by omega)
-
-theorem main : ∀ a L : ℕ, 50 ≤ a →
-    L ∈ (({49, 67, 75, 79, 82, 83} : Finset ℕ) ∪ Finset.Icc 51 64 ∪ Finset.Icc 70 72) →
-    C a (a + L - 1) ≤ C 1 L := by
-  intro a L h50 hL
-  simp only [Finset.mem_union, Finset.mem_insert, Finset.mem_singleton, Finset.mem_Icc] at hL
-  have hin : inS L = true := by
-    unfold inS
-    exact decide_eq_true (by omega)
-  have hL84 : L < 84 := by omega
-  have hr := chk_all (a % 1020) (Nat.mod_lt _ (by norm_num))
-  have h1 := List.all_eq_true.mp hr L (List.mem_range.mpr hL84)
-  rw [hin, Bool.not_true, Bool.false_or] at h1
-  have h2 : cnt (a % 1020) L ≤ cL L := Nat.le_of_ble_eq_true h1
-  rw [cnt_mod] at h2
-  have h3 : C a (a + L - 1) ≤ cnt a L := by
-    have hI : Finset.Icc a (a + L - 1) = Finset.Ico a (a + L) := by
-      ext n
-      simp only [Finset.mem_Icc, Finset.mem_Ico]
-      omega
+theorem C_ge (L : ℕ) (hL : 49 ≤ L) :
+    14 + ((Icc 50 L).filter (fun n => n ∈ PS)).card ≤ C 1 L := by
+  have e := OMA.R_mo_388795_R1.prefix_add 49 (L - 49)
+  rw [show 49 + (L - 49) = L by omega, c49] at e
+  rw [e]
+  have : ((Icc 50 L).filter (fun n => n ∈ PS)).card ≤ C (49 + 1) L := by
     unfold C
-    rw [hI]
-    convert count_le a h50 L
-  exact h3.trans (h2.trans (cL_le L))
+    apply card_le_card
+    intro n hn
+    simp only [mem_filter, mem_Icc] at hn ⊢
+    exact ⟨hn.1, PS_prime n hn.2⟩
+  omega
 
-end MO388795W
+theorem bound (a L M c : ℕ) (ha : 50 ≤ a) (hL : 1 ≤ L) (hLM : L ≤ M)
+    (hchk : ∀ r < 1020, W r M ≤ c) (hc : c ≤ C 1 L) : C a (a + L - 1) ≤ C 1 L := by
+  have h1 := C_le_W a L ha
+  have h2 := W_mono (a % 1020) L M hLM
+  have h3 := hchk (a % 1020) (Nat.mod_lt _ (by norm_num))
+  rw [W_mod a L hL] at h1
+  omega
 
-theorem OMA.solution : OMA.R_mo_388795_R1_H2_R1.H1 := MO388795W.main
+end P21M
+
+open OMA.S_mo_388795 in
+theorem OMA.solution : OMA.R_mo_388795_R1_H2_R1.H1 := by
+  intro a L ha hL
+  simp only [Finset.mem_union, Finset.mem_insert, Finset.mem_singleton, Finset.mem_Icc] at hL
+  have key : ∀ M c, (∀ r < 1020, P21M.W r M ≤ c) → L ≤ M → 49 ≤ L → c ≤ 14 + ((Finset.Icc 50 L).filter (fun n => n ∈ P21M.PS)).card → C a (a + L - 1) ≤ C 1 L := by
+    intro M c hchk hLM h49 hcc
+    exact P21M.bound a L M c ha (by omega) hLM hchk (le_trans hcc (P21M.C_ge L h49))
+  rcases hL with ((h | h | h | h | h | h) | h) | h
+  · subst h; exact key 49 14 P21M.chk49 (by norm_num) (by norm_num) (by decide)
+  · subst h; exact key 67 18 P21M.chk67 (by norm_num) (by norm_num) (by decide)
+  · subst h; exact key 75 20 P21M.chk75 (by norm_num) (by norm_num) (by decide)
+  · subst h; exact key 79 21 P21M.chk79 (by norm_num) (by norm_num) (by decide)
+  · subst h; exact key 83 22 P21M.chk83 (by norm_num) (by norm_num) (by decide)
+  · subst h; exact key 83 22 P21M.chk83 (by norm_num) (by norm_num) (by decide)
+  · obtain ⟨h1, h2⟩ := h
+    interval_cases L
+    · exact key 53 15 P21M.chk53 (by norm_num) (by norm_num) (by decide)
+    · exact key 53 15 P21M.chk53 (by norm_num) (by norm_num) (by decide)
+    · exact key 53 15 P21M.chk53 (by norm_num) (by norm_num) (by decide)
+    · exact key 54 16 P21M.chk54 (by norm_num) (by norm_num) (by decide)
+    · exact key 64 17 P21M.chk64 (by norm_num) (by norm_num) (by decide)
+    · exact key 64 17 P21M.chk64 (by norm_num) (by norm_num) (by decide)
+    · exact key 64 17 P21M.chk64 (by norm_num) (by norm_num) (by decide)
+    · exact key 64 17 P21M.chk64 (by norm_num) (by norm_num) (by decide)
+    · exact key 64 17 P21M.chk64 (by norm_num) (by norm_num) (by decide)
+    · exact key 64 17 P21M.chk64 (by norm_num) (by norm_num) (by decide)
+    · exact key 64 17 P21M.chk64 (by norm_num) (by norm_num) (by decide)
+    · exact key 64 17 P21M.chk64 (by norm_num) (by norm_num) (by decide)
+    · exact key 64 17 P21M.chk64 (by norm_num) (by norm_num) (by decide)
+    · exact key 64 17 P21M.chk64 (by norm_num) (by norm_num) (by decide)
+  · obtain ⟨h1, h2⟩ := h
+    interval_cases L
+    · exact key 72 19 P21M.chk72 (by norm_num) (by norm_num) (by decide)
+    · exact key 72 19 P21M.chk72 (by norm_num) (by norm_num) (by decide)
+    · exact key 72 19 P21M.chk72 (by norm_num) (by norm_num) (by decide)

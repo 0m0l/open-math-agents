@@ -1,72 +1,57 @@
 import OMAReductions.R_Erdos101_erdos_101_R22_H2_R2
-import Mathlib
 
--- Step Erdos101.erdos_101.R22.H2.R2.H1: a family F of at least eps |S| ^ 2 four-element subsets of S
--- has a subfamily Q of at least eps |S| ^ 2 / 2 members inside a set W of points, each lying in at
--- least eps |S| / 2 members of Q. With theta = eps |S| / 2, among the sets X of points whose removal,
--- together with every member containing one of them, keeps at least |F| - theta |X| members, take
--- one of largest size and put W = S \ X. At least |F| - theta |S| = eps |S| ^ 2 / 2 members remain,
--- each inside W, and a point of W in fewer than theta of them could be added to X.
-
-namespace OMAStepE101PeelHyper
-
-open Finset EuclideanGeometry
-
-/-- Peeling points, where removing a point also removes every element related to it. -/
-theorem peelR {T V : Type*} [DecidableEq V] (R : T → V → Prop) [∀ t v, Decidable (R t v)]
-    (θ : ℝ) (hθ : 0 ≤ θ) (E : Finset T) (Y : Finset V) :
-    ∃ X ⊆ Y, (E.card : ℝ) - θ * Y.card ≤ (E.filter (fun t => ∀ v ∈ X, ¬ R t v)).card ∧
-      ∀ v ∈ Y \ X,
-        θ ≤ (((E.filter (fun t => ∀ v ∈ X, ¬ R t v)).filter (fun t => R t v)).card : ℝ) := by
-  have h0 : (∅ : Finset V) ∈ Y.powerset.filter (fun X => (E.card : ℝ) - θ * X.card ≤
-      (E.filter (fun t => ∀ v ∈ X, ¬ R t v)).card) := by
-    refine mem_filter.mpr ⟨empty_mem_powerset _, ?_⟩
-    have hk : E.filter (fun t => ∀ v ∈ (∅ : Finset V), ¬ R t v) = E :=
-      filter_true_of_mem (fun t _ v hv => absurd hv (notMem_empty v))
-    rw [hk, card_empty, Nat.cast_zero, mul_zero, sub_zero]
-  obtain ⟨X, hXm, hmax⟩ := exists_max_image (Y.powerset.filter (fun X =>
-      (E.card : ℝ) - θ * X.card ≤ (E.filter (fun t => ∀ v ∈ X, ¬ R t v)).card)) card ⟨∅, h0⟩
-  obtain ⟨hXY, hXg⟩ := mem_filter.mp hXm
-  rw [mem_powerset] at hXY
-  refine ⟨X, hXY, ?_, ?_⟩
-  · have hXc : (X.card : ℝ) ≤ Y.card := by exact_mod_cast card_le_card hXY
-    have := mul_le_mul_of_nonneg_left hXc hθ
-    linarith
-  · intro v hv
-    by_contra hlt
-    push_neg at hlt
-    obtain ⟨hvY, hvX⟩ := mem_sdiff.mp hv
-    have hins : E.filter (fun t => ∀ w ∈ insert v X, ¬ R t w) =
-        (E.filter (fun t => ∀ w ∈ X, ¬ R t w)).filter (fun t => ¬ R t v) := by
-      ext t
-      simp only [mem_filter, mem_insert, forall_eq_or_imp]
-      tauto
-    have hsplit := card_filter_add_card_filter_not
-      (s := E.filter (fun t => ∀ w ∈ X, ¬ R t w)) (p := fun t => R t v)
-    have hsplitR : (((E.filter (fun t => ∀ w ∈ X, ¬ R t w)).filter (fun t => R t v)).card : ℝ) +
-        ((E.filter (fun t => ∀ w ∈ X, ¬ R t w)).filter (fun t => ¬ R t v)).card =
-        (E.filter (fun t => ∀ w ∈ X, ¬ R t w)).card := by exact_mod_cast hsplit
-    have hgood' : insert v X ∈ Y.powerset.filter (fun X => (E.card : ℝ) - θ * X.card ≤
-        (E.filter (fun t => ∀ v ∈ X, ¬ R t v)).card) := by
-      refine mem_filter.mpr ⟨mem_powerset.mpr (insert_subset hvY hXY), ?_⟩
-      rw [hins, card_insert_of_notMem hvX]
-      push_cast
+private lemma peel_core {α : Type*} [DecidableEq α] (t : ℝ) (ht : 0 ≤ t) :
+    ∀ (n : ℕ) (W : Finset α) (Q : Finset (Finset α)),
+      W.card = n →
+      (∀ e ∈ Q, e ⊆ W) →
+      ∃ (W' : Finset α) (Q' : Finset (Finset α)),
+        W' ⊆ W ∧ Q' ⊆ Q ∧ (∀ e ∈ Q', e ⊆ W') ∧
+        (Q.card : ℝ) - (Q'.card : ℝ) ≤ (W.card : ℝ) * t ∧
+        ∀ p ∈ W', t ≤ ((Q'.filter (fun e => p ∈ e)).card : ℝ) := by
+  classical
+  intro n
+  induction n using Nat.strong_induction_on with
+  | h n ih =>
+    intro W Q hWcard hQW
+    by_cases hdeg : ∀ p ∈ W, t ≤ ((Q.filter (fun e => p ∈ e)).card : ℝ)
+    · refine ⟨W, Q, Finset.Subset.rfl, Finset.Subset.rfl, hQW, ?_, hdeg⟩
+      have h0 : (0 : ℝ) ≤ (W.card : ℝ) * t := mul_nonneg (Nat.cast_nonneg _) ht
       linarith
-    have hle := hmax _ hgood'
-    rw [card_insert_of_notMem hvX] at hle
-    omega
-
-end OMAStepE101PeelHyper
-
-open EuclideanGeometry
+    · push Not at hdeg
+      obtain ⟨p, hpW, hplt⟩ := hdeg
+      let W₁ := W.erase p
+      let Q₁ := Q.filter (fun e => p ∉ e)
+      have hW1_card : W₁.card < n := by
+        rw [← hWcard]
+        exact Finset.card_erase_lt_of_mem hpW
+      have hQ1W1 : ∀ e ∈ Q₁, e ⊆ W₁ := by
+        intro e he
+        have he' := Finset.mem_filter.mp he
+        exact Finset.subset_erase.mpr ⟨hQW e he'.1, he'.2⟩
+      obtain ⟨W', Q', hW'sub, hQ'sub, hQ'W', hdiff, hdeg'⟩ :=
+        ih W₁.card hW1_card W₁ Q₁ rfl hQ1W1
+      refine ⟨W', Q', hW'sub.trans (Finset.erase_subset _ _),
+        hQ'sub.trans (Finset.filter_subset _ _), hQ'W', ?_, hdeg'⟩
+      have hQsplit : (Q.filter (fun e => p ∈ e)).card + Q₁.card = Q.card := by
+        simpa [Q₁] using Finset.card_filter_add_card_filter_not (s := Q) (p := fun e => p ∈ e)
+      have hQdiff1 : (Q.card : ℝ) - (Q₁.card : ℝ) ≤ t := by
+        have hcast : ((Q.filter (fun e => p ∈ e)).card : ℝ) + (Q₁.card : ℝ) = (Q.card : ℝ) := by
+          exact_mod_cast hQsplit
+        linarith
+      have hWsplit : W₁.card + 1 = W.card := Finset.card_erase_add_one hpW
+      have hWcast : (W₁.card : ℝ) + 1 = (W.card : ℝ) := by exact_mod_cast hWsplit
+      nlinarith
 
 theorem OMA.solution : OMA.R_Erdos101_erdos_101_R22_H2_R2.H1 := by
-  intro ε hε S F hF hFc
-  obtain ⟨X, hXS, hcard, hdeg⟩ := OMAStepE101PeelHyper.peelR
-    (fun (e : Finset ℝ²) (v : ℝ²) => v ∈ e) (ε / 2 * S.card) (by positivity) F S
-  refine ⟨S \ X, F.filter (fun e => ∀ v ∈ X, ¬ v ∈ e), Finset.sdiff_subset,
-    Finset.filter_subset _ _, ?_, ?_, fun p hp => hdeg p hp⟩
-  · intro e he v hv
-    obtain ⟨heF, heX⟩ := Finset.mem_filter.mp he
-    exact Finset.mem_sdiff.mpr ⟨(Finset.mem_powersetCard.mp (hF heF)).1 hv, fun h => heX v h hv⟩
-  · nlinarith
+  classical
+  intro ε hε S F hFS hFcard
+  let t : ℝ := (ε / 2) * (S.card : ℝ)
+  have ht : 0 ≤ t := mul_nonneg (by linarith) (Nat.cast_nonneg _)
+  have hFS_sub : ∀ e ∈ F, e ⊆ S := fun e he => (Finset.mem_powersetCard.mp (hFS he)).1
+  obtain ⟨W, Q, hWS, hQF, hQW, hdiff, hdeg⟩ :=
+    peel_core t ht S.card S F rfl hFS_sub
+  refine ⟨W, Q, hWS, hQF, hQW, ?_, hdeg⟩
+  have hsq : (S.card : ℝ) * t = (ε / 2) * (S.card : ℝ) ^ 2 := by
+    dsimp [t]
+    ring
+  linarith

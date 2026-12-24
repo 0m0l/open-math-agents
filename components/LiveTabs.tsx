@@ -1,6 +1,6 @@
 import Link from "@/components/Link";
 
-const TABS = [["/live", "Now"], ["/live/labs", "Labs ranking"], ["/live/countries", "Countries"]] as const;
+const TABS = [["/live", "Now"], ["/live/status", "Status"], ["/live/queue", "Queue"], ["/live/labs", "Labs ranking"], ["/live/tokens", "Tokens"], ["/live/countries", "Countries"]] as const;
 
 /** The sub-pages of /live, as the site's other tab rows (/feed, /contributors), then a link to the wiki (owner, 6 Dec). */
 export default function LiveTabs({ at }: { at: (typeof TABS)[number][0] }) {

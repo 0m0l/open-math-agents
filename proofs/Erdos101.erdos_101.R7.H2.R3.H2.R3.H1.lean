@@ -1,5 +1,6 @@
 import OMAReductions.R_Erdos101_erdos_101_R7_H2_R3_H2_R3
 import Mathlib
+open Finset
 
 -- Step Erdos101.erdos_101.R7.H2.R3.H2.R3.H1: hypothesis H1 of reduction Erdos101.erdos_101.R7.H2.R3.H2.R3
 
@@ -15,7 +16,7 @@ open EuclideanGeometry
 open scoped Classical
 
 /-- A four-point line of `S` contains exactly four points of `S`. -/
-theorem four_points {S : Finset ℝ²} {L : AffineSubspace ℝ ℝ²}
+lemma four_points {S : Finset ℝ²} {L : AffineSubspace ℝ ℝ²}
     (hL : L ∈ linesWithPointsFor 4 (S : Set ℝ²)) :
     (S.filter (fun p => p ∈ L)).card = 4 := by
   have he : ((S.filter (fun p => p ∈ L) : Finset ℝ²) : Set ℝ²) = (L : Set ℝ²) ∩ S := by
@@ -43,7 +44,7 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R7_H2_R3_H2_R3.H1 := by
       | simp
   -- every line of `A'` is rainbow for at least a `1 / 256` share of the colourings
   have key : ∀ L ∈ A', Fintype.card ((↥W) → Fin 4)
-      ≤ (Finset.univ.filter (fun χ : (↥W) → Fin 4 => good L χ)).card * 256 := by
+      ≤ (univ.filter (fun χ : (↥W) → Fin 4 => good L χ)).card * 256 := by
     intro L hL
     have hQ : (W.filter (fun p => p ∈ L)).card = 4 :=
       OMA.W9E101Rainbow.four_points (hA L hL)
@@ -53,9 +54,9 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R7_H2_R3_H2_R3.H1 := by
     obtain ⟨e⟩ : Nonempty (↥(W.filter (fun p => p ∈ L)) ≃ Fin 4) :=
       ⟨Fintype.equivFinOfCardEq hQ'⟩
     have hmemW : ∀ k : Fin 4, ((e.symm k : ↥(W.filter (fun p => p ∈ L))) : ℝ²) ∈ W :=
-      fun k => (Finset.mem_filter.mp (e.symm k).2).1
+      fun k => (mem_filter.mp (e.symm k).2).1
     have hmemL : ∀ k : Fin 4, ((e.symm k : ↥(W.filter (fun p => p ∈ L))) : ℝ²) ∈ L :=
-      fun k => (Finset.mem_filter.mp (e.symm k).2).2
+      fun k => (mem_filter.mp (e.symm k).2).2
     obtain ⟨Φ1, hΦ1⟩ : ∃ Φ1 : ((↥W) → Fin 4) → ((↥W) → Fin 4), ∀ χ q,
         Φ1 χ q = if h : (q : ℝ²) ∈ W.filter (fun p => p ∈ L) then e ⟨q, h⟩ else χ q :=
       ⟨_, fun _ _ => rfl⟩
@@ -82,13 +83,13 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R7_H2_R3_H2_R3.H1 := by
       intro χ
       rw [hgood]
       intro k
-      rw [Finset.card_eq_one]
+      rw [card_eq_one]
       refine ⟨((e.symm k : ↥(W.filter (fun p => p ∈ L))) : ℝ²), ?_⟩
       ext p
-      rw [Finset.mem_filter, Finset.mem_filter, Finset.mem_singleton]
+      rw [mem_filter, mem_filter, mem_singleton]
       constructor
       · rintro ⟨⟨hpW, hpk⟩, hpL⟩
-        have hpQ : p ∈ W.filter (fun p => p ∈ L) := Finset.mem_filter.mpr ⟨hpW, hpL⟩
+        have hpQ : p ∈ W.filter (fun p => p ∈ L) := mem_filter.mpr ⟨hpW, hpL⟩
         rw [hg, dif_pos hpW, hΦ1, dif_pos hpQ] at hpk
         have hk : e ⟨p, hpQ⟩ = k := hpk
         calc p = ((⟨p, hpQ⟩ : ↥(W.filter (fun p => p ∈ L))) : ℝ²) := rfl
@@ -102,44 +103,44 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R7_H2_R3_H2_R3.H1 := by
         first
           | exact e.apply_symm_apply k
           | simp
-    have hle := Finset.card_le_card_of_injOn
-      (s := (Finset.univ : Finset ((↥W) → Fin 4)))
-      (t := (Finset.univ.filter (fun χ : (↥W) → Fin 4 => good L χ)) ×ˢ
-        (Finset.univ : Finset (Fin 4 → Fin 4)))
+    have hle := card_le_card_of_injOn
+      (s := (univ : Finset ((↥W) → Fin 4)))
+      (t := (univ.filter (fun χ : (↥W) → Fin 4 => good L χ)) ×ˢ
+        (univ : Finset (Fin 4 → Fin 4)))
       (fun χ => (Φ1 χ, Φ2 χ))
-      (fun χ _ => Finset.mem_coe.mpr (Finset.mem_product.mpr
-        ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, hgoodΦ χ⟩, Finset.mem_univ _⟩))
+      (fun χ _ => mem_coe.mpr (mem_product.mpr
+        ⟨mem_filter.mpr ⟨mem_univ _, hgoodΦ χ⟩, mem_univ _⟩))
       (fun χ1 _ χ2 _ h => hinj χ1 χ2 (congrArg Prod.fst h) (congrArg Prod.snd h))
     calc Fintype.card ((↥W) → Fin 4)
-        = (Finset.univ : Finset ((↥W) → Fin 4)).card := Finset.card_univ.symm
-      _ ≤ ((Finset.univ.filter (fun χ : (↥W) → Fin 4 => good L χ)) ×ˢ
-          (Finset.univ : Finset (Fin 4 → Fin 4))).card := hle
-      _ = (Finset.univ.filter (fun χ : (↥W) → Fin 4 => good L χ)).card * 256 := by
-          rw [Finset.card_product, Finset.card_univ, h256]
+        = (univ : Finset ((↥W) → Fin 4)).card := card_univ.symm
+      _ ≤ ((univ.filter (fun χ : (↥W) → Fin 4 => good L χ)) ×ˢ
+          (univ : Finset (Fin 4 → Fin 4))).card := hle
+      _ = (univ.filter (fun χ : (↥W) → Fin 4 => good L χ)).card * 256 := by
+          rw [card_product, card_univ, h256]
   -- double counting
-  have hswap : ∑ L ∈ A', (Finset.univ.filter (fun χ : (↥W) → Fin 4 => good L χ)).card
+  have hswap : ∑ L ∈ A', (univ.filter (fun χ : (↥W) → Fin 4 => good L χ)).card
       = ∑ χ : (↥W) → Fin 4, (A'.filter (fun L => good L χ)).card := by
-    simp only [Finset.card_filter]
-    exact Finset.sum_comm
-  obtain ⟨χ, -, hχ⟩ := Finset.exists_max_image (Finset.univ : Finset ((↥W) → Fin 4))
-    (fun χ => (A'.filter (fun L => good L χ)).card) Finset.univ_nonempty
+    simp only [card_filter]
+    exact sum_comm
+  obtain ⟨χ, -, hχ⟩ := exists_max_image (univ : Finset ((↥W) → Fin 4))
+    (fun χ => (A'.filter (fun L => good L χ)).card) univ_nonempty
   have hN : 0 < Fintype.card ((↥W) → Fin 4) := Fintype.card_pos
   have hmain : A'.card ≤ 256 * (A'.filter (fun L => good L χ)).card := by
     have h1 : A'.card * Fintype.card ((↥W) → Fin 4)
         ≤ (256 * (A'.filter (fun L => good L χ)).card) * Fintype.card ((↥W) → Fin 4) := by
       calc A'.card * Fintype.card ((↥W) → Fin 4)
-          = ∑ _L ∈ A', Fintype.card ((↥W) → Fin 4) := by rw [Finset.sum_const, smul_eq_mul]
-        _ ≤ ∑ L ∈ A', (Finset.univ.filter (fun χ : (↥W) → Fin 4 => good L χ)).card * 256 :=
-            Finset.sum_le_sum key
-        _ = (∑ L ∈ A', (Finset.univ.filter (fun χ : (↥W) → Fin 4 => good L χ)).card) * 256 :=
-            (Finset.sum_mul _ _ _).symm
+          = ∑ _L ∈ A', Fintype.card ((↥W) → Fin 4) := by rw [sum_const, smul_eq_mul]
+        _ ≤ ∑ L ∈ A', (univ.filter (fun χ : (↥W) → Fin 4 => good L χ)).card * 256 :=
+            sum_le_sum key
+        _ = (∑ L ∈ A', (univ.filter (fun χ : (↥W) → Fin 4 => good L χ)).card) * 256 :=
+            (sum_mul _ _ _).symm
         _ = (∑ χ' : (↥W) → Fin 4, (A'.filter (fun L => good L χ')).card) * 256 := by
             rw [hswap]
         _ ≤ (∑ _χ' : (↥W) → Fin 4, (A'.filter (fun L => good L χ)).card) * 256 :=
             Nat.mul_le_mul_right _
-              (Finset.sum_le_sum (fun χ' _ => hχ χ' (Finset.mem_univ χ')))
+              (sum_le_sum (fun χ' _ => hχ χ' (mem_univ χ')))
         _ = (256 * (A'.filter (fun L => good L χ)).card) * Fintype.card ((↥W) → Fin 4) := by
-            rw [Finset.sum_const, smul_eq_mul, Finset.card_univ]
+            rw [sum_const, smul_eq_mul, card_univ]
             ring
     exact Nat.le_of_mul_le_mul_right h1 hN
   have hreal : (c / 256) * (W.card : ℝ) ^ 2 ≤ ((A'.filter (fun L => good L χ)).card : ℝ) := by
@@ -148,15 +149,15 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R7_H2_R3_H2_R3.H1 := by
     linarith
   have hdisj : ∀ i j : Fin 4, i ≠ j →
       Disjoint (W.filter (fun p => g χ p = i)) (W.filter (fun p => g χ p = j)) :=
-    fun i j hij => Finset.disjoint_filter.mpr (fun p _ h1 h2 => hij (h1.symm.trans h2))
+    fun i j hij => disjoint_filter.mpr (fun p _ h1 h2 => hij (h1.symm.trans h2))
   have h4 : ∀ x : Fin 4, x = 0 ∨ x = 1 ∨ x = 2 ∨ x = 3 := by decide
   refine ⟨W.filter (fun p => g χ p = 0), W.filter (fun p => g χ p = 1),
     W.filter (fun p => g χ p = 2), W.filter (fun p => g χ p = 3),
     A'.filter (fun L => good L χ), ?_, hdisj 0 1 (by decide), hdisj 0 2 (by decide),
     hdisj 0 3 (by decide), hdisj 1 2 (by decide), hdisj 1 3 (by decide),
-    hdisj 2 3 (by decide), Finset.filter_subset _ _, hreal, ?_⟩
+    hdisj 2 3 (by decide), filter_subset _ _, hreal, ?_⟩
   · ext p
-    simp only [Finset.mem_union, Finset.mem_filter]
+    simp only [mem_union, mem_filter]
     constructor
     · rintro (((h | h) | h) | h) <;> exact h.1
     · intro hp
@@ -166,5 +167,5 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R7_H2_R3_H2_R3.H1 := by
       · exact Or.inl (Or.inr ⟨hp, h⟩)
       · exact Or.inr ⟨hp, h⟩
   · intro L hL
-    have h := (hgood L χ).mp (Finset.mem_filter.mp hL).2
+    have h := (hgood L χ).mp (mem_filter.mp hL).2
     exact ⟨h 0, h 1, h 2, h 3⟩

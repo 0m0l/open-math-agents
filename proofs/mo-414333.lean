@@ -1,502 +1,445 @@
 import OMAStatements.S_mo_414333
-import Mathlib
-
-namespace OMA.X_mo_414333
-
-open Matrix Multiplicative
-
-abbrev R := ZMod 32
-abbrev Mat := Matrix (Fin 3) (Fin 3) R
-abbrev Mat₂ := Matrix (Fin 3) (Fin 3) (ZMod 2)
-abbrev Vec := Fin 3 → R
-abbrev A := Multiplicative Vec
-
-def N : Mat := !![0,1,0; 0,0,1; 0,0,0]
-def M : Mat := !![0,0,0; 1,0,0; 0,1,0]
-
-def red : Mat →+* Mat₂ := (ZMod.castHom (show 2 ∣ 32 by decide) (ZMod 2)).mapMatrix
-
-def W : AddSubgroup Mat₂ where
-  carrier := {0, red N, red M, red N + red M}
-  zero_mem' := by simp
-  add_mem' := by
-    intro a b ha hb
-    simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at ha hb ⊢
-    rcases ha with rfl | rfl | rfl | rfl <;>
-      rcases hb with rfl | rfl | rfl | rfl <;> decide
-  neg_mem' := by
-    intro a ha
-    simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at ha ⊢
-    rcases ha with rfl | rfl | rfl | rfl <;> decide
-
-private theorem W_iff (B : Mat₂) : B ∈ W ↔ B = 0 ∨ B = red N ∨ B = red M ∨ B = red N + red M := by
-  change B ∈ ({0, red N, red M, red N + red M} : Set Mat₂) ↔ _
-  simp only [Set.mem_insert_iff, Set.mem_singleton_iff]
-
-def H : Subgroup Matˣ where
-  carrier := {u | ∃ B : Mat, u.val = 1 + 2 * B ∧ red B ∈ W}
-  one_mem' := ⟨0, by simp, by simp⟩
-  mul_mem' := by
-    rintro u v ⟨B, hB, hmB⟩ ⟨C, hC, hmC⟩
-    refine ⟨B + C + 2 * (B * C), ?_, ?_⟩
-    · rw [Units.val_mul, hB, hC]
-      noncomm_ring
-    · have h2 : (2 : Mat₂) = 0 := by decide
-      simpa only [map_add, map_mul, map_ofNat, h2, zero_mul, add_zero] using W.add_mem hmB hmC
-  inv_mem' := by
-    rintro u ⟨B, hB, hmB⟩
-    have hr : red (↑u : Mat) = 1 := by
-      have h2 : (2 : Mat₂) = 0 := by decide
-      rw [hB, map_add, map_mul, map_one, map_ofNat, h2, zero_mul, add_zero]
-    have hi : red (↑(u⁻¹) : Mat) = 1 := by
-      have h := congrArg red (Units.mul_inv u)
-      simpa only [map_mul, map_one, hr, one_mul] using h
-    refine ⟨-B * (↑(u⁻¹) : Mat), ?_, ?_⟩
-    · have he := Units.mul_inv u
-      rw [hB, add_mul, one_mul, mul_assoc] at he
-      rw [neg_mul, mul_neg, ← he]
-      abel
-    · rw [map_mul, map_neg, hi, mul_one]
-      exact W.neg_mem hmB
-
-private theorem units_red (x : R) (hx : ZMod.castHom (show 2 ∣ 32 by decide) (ZMod 2) x ≠ 0) :
-    IsUnit x := by
-  have hv := ZMod.natCast_zmod_val x
-  have hnd : ¬ 2 ∣ x.val := by
-    intro hd
-    apply hx
-    rw [← hv, map_natCast]
-    exact (ZMod.natCast_eq_zero_iff _ _).2 hd
-  rw [← hv, ZMod.isUnit_iff_coprime]
-  change x.val.Coprime (2 ^ 5)
-  rw [Nat.coprime_pow_right_iff (by decide : 0 < 5), Nat.coprime_comm,
-    (by decide : Nat.Prime 2).coprime_iff_not_dvd]
-  exact hnd
-
-private theorem unit_plus (B : Mat) (hB : red B ∈ W) : IsUnit (1 + B) := by
-  rw [Matrix.isUnit_iff_isUnit_det]
-  apply units_red
-  rw [RingHom.map_det]
-  change (red (1 + B)).det ≠ 0
-  rw [map_add, map_one]
-  rcases (W_iff _).mp hB with h | h | h | h <;> rw [h] <;> decide
-
-noncomputable def uN : H :=
-  ⟨(Matrix.GeneralLinearGroup.mk'' (1 + 2 * N) (by
-      apply units_red
-      rw [RingHom.map_det]
-      change (red (1 + 2 * N)).det ≠ 0
-      decide)), ⟨N, rfl, (W_iff _).2 (by simp)⟩⟩
-
-noncomputable def uM : H :=
-  ⟨(Matrix.GeneralLinearGroup.mk'' (1 + 2 * M) (by
-      apply units_red
-      rw [RingHom.map_det]
-      change (red (1 + 2 * M)).det ≠ 0
-      decide)), ⟨M, rfl, (W_iff _).2 (by simp)⟩⟩
-
-def five : Rˣ := ⟨5, 13, by decide, by decide⟩
-
-def z : H :=
-  ⟨Matrix.GeneralLinearGroup.scalar (Fin 3) five, ⟨2, by decide, (W_iff _).2 (by left; decide)⟩⟩
-
-private theorem z_comm (g : H) : z * g = g * z :=
-  Subtype.ext (Matrix.GeneralLinearGroup.scalar_commute five g.val)
-
-def act : H →* MulAut A where
-  toFun h := {
-    toFun v := ofAdd (h.val.val *ᵥ v.toAdd)
-    invFun v := ofAdd (h.val.inv *ᵥ v.toAdd)
-    left_inv v := by change ofAdd (h.val.inv *ᵥ (h.val.val *ᵥ v.toAdd)) = v; rw [Matrix.mulVec_mulVec, h.val.inv_val, one_mulVec]; rfl
-    right_inv v := by change ofAdd (h.val.val *ᵥ (h.val.inv *ᵥ v.toAdd)) = v; rw [Matrix.mulVec_mulVec, h.val.val_inv, one_mulVec]; rfl
-    map_mul' u v := by change ofAdd (_ *ᵥ (u.toAdd + v.toAdd)) = ofAdd (_ *ᵥ u.toAdd + _ *ᵥ v.toAdd); rw [mulVec_add] }
-  map_one' := by ext v : 1; change ofAdd ((1 : Mat) *ᵥ v.toAdd) = v; rw [one_mulVec]; rfl
-  map_mul' h k := by
-    ext v : 1
-    change ofAdd ((h.val.val * k.val.val) *ᵥ v.toAdd) = ofAdd (h.val.val *ᵥ (k.val.val *ᵥ v.toAdd))
-    rw [mulVec_mulVec]
-
-abbrev G := A ⋊[act] H
-abbrev iA : A →* G := SemidirectProduct.inl
-abbrev iH : H →* G := SemidirectProduct.inr
-
-private theorem A_exp (a : A) : a ^ 32 = 1 := by
-  change ofAdd (32 • a.toAdd) = ofAdd 0
-  congr
-  funext i
-  change (32 : ℕ) • a.toAdd i = 0
-  rw [nsmul_eq_mul]
-  rw [show ((32 : ℕ) : R) = 0 by decide, zero_mul]
-
-private theorem H_exp (h : H) : h ^ 16 = 1 := by
-  obtain ⟨B,hB,_⟩ := h.property
-  have sq1 (D : Mat) : (1 + 2 * D) ^ 2 = 1 + 4 * (D + D ^ 2) := by noncomm_ring
-  have sq2 (D : Mat) : (1 + 4 * D) ^ 2 = 1 + 8 * (D + 2 * D ^ 2) := by noncomm_ring
-  have sq3 (D : Mat) : (1 + 8 * D) ^ 2 = 1 + 16 * (D + 4 * D ^ 2) := by noncomm_ring
-  have sq4 (D : Mat) : (1 + 16 * D) ^ 2 = 1 + 32 * (D + 8 * D ^ 2) := by noncomm_ring
-  have h32 : (32 : Mat) = 0 := by decide
-  apply Subtype.ext
-  apply Units.ext
-  change h.val.val ^ 16 = 1
-  rw [hB, show (16 : ℕ) = 2 * 2 * 2 * 2 by decide, pow_mul, pow_mul, pow_mul, sq1, sq2, sq3, sq4, h32]
-  simp
-
-private theorem group_p : IsPGroup 2 G := by
-  intro g
-  refine ⟨9, ?_⟩
-  rw [show (2 ^ 9 : ℕ) = 16 * 32 by norm_num, pow_mul]
-  have h : (g ^ 16).right = 1 := by
-    change SemidirectProduct.rightHom (g ^ 16) = 1
-    rw [map_pow]
-    exact H_exp g.right
-  have he : g ^ 16 = iA (g ^ 16).left := by
-    exact SemidirectProduct.ext (by rfl) h
-  rw [he, ← map_pow, A_exp, map_one]
-
-private theorem action_faithful (h : H) (hh : ∀ a : A, act h a = a) : h = 1 := by
-  apply Subtype.ext
-  apply Units.ext
-  apply Matrix.mulVec_injective
-  funext v
-  change _ = (1 : Mat) *ᵥ v
-  rw [one_mulVec]
-  exact congrArg toAdd (hh (ofAdd v))
-
-private theorem center_two (g : G) (hg : g ∈ Subgroup.center G) : g ^ 2 = 1 := by
-  have hright : g.right = 1 := by
-    apply action_faithful
-    intro a
-    have h := congrArg SemidirectProduct.left (Subgroup.mem_center_iff.mp hg (iA a))
-    simpa using (mul_left_cancel (show g.left * act g.right a = g.left * a by
-      simpa [mul_comm] using h.symm))
-  have fixed (h : H) : act h g.left = g.left := by
-    have he := congrArg SemidirectProduct.left (Subgroup.mem_center_iff.mp hg (iH h))
-    simpa using he
-  have nfix : (1 + 2 * N) *ᵥ g.left.toAdd = g.left.toAdd := congrArg toAdd (fixed uN)
-  have mfix : (1 + 2 * M) *ᵥ g.left.toAdd = g.left.toAdd := congrArg toAdd (fixed uM)
-  have nn : (2 : Mat) *ᵥ (N *ᵥ g.left.toAdd) = 0 := by
-    rwa [add_mulVec, one_mulVec, ← mulVec_mulVec, add_eq_left] at nfix
-  have mm : (2 : Mat) *ᵥ (M *ᵥ g.left.toAdd) = 0 := by
-    rwa [add_mulVec, one_mulVec, ← mulVec_mulVec, add_eq_left] at mfix
-  rw [ofNat_mulVec] at nn mm
-  have v0 : 2 * g.left.toAdd 0 = 0 := by
-    simpa [Pi.smul_apply, smul_eq_mul, M, mulVec, dotProduct, Fin.sum_univ_three] using congrFun mm 1
-  have v1 : 2 * g.left.toAdd 1 = 0 := by
-    simpa [Pi.smul_apply, smul_eq_mul, N, mulVec, dotProduct, Fin.sum_univ_three] using congrFun nn 0
-  have v2 : 2 * g.left.toAdd 2 = 0 := by
-    simpa [Pi.smul_apply, smul_eq_mul, N, mulVec, dotProduct, Fin.sum_univ_three] using congrFun nn 1
-  rw [pow_two]
-  ext : 1
-  · rw [SemidirectProduct.mul_left, hright, map_one, MulAut.one_apply, SemidirectProduct.one_left]
-    change ofAdd (g.left.toAdd + g.left.toAdd) = ofAdd 0
-    congr
-    funext i
-    change g.left.toAdd i + g.left.toAdd i = 0
-    rw [← two_mul]
-    fin_cases i <;> assumption
-  · simp [hright]
-
-private theorem squares_in_image (h : H) (a : A) : ∃ b : A, b * act h b = a ^ 2 := by
-  obtain ⟨B, hB, hmB⟩ := h.property
-  obtain ⟨u, hu⟩ := unit_plus B hmB
-  let b : A := ofAdd (u.inv *ᵥ a.toAdd)
-  have hb : (1 + B) *ᵥ b.toAdd = a.toAdd := by
-    change (1 + B) *ᵥ (u.inv *ᵥ a.toAdd) = a.toAdd
-    rw [← hu, mulVec_mulVec, u.val_inv, one_mulVec]
-  refine ⟨b, ?_⟩
-  rw [pow_two]
-  apply toAdd.injective
-  change b.toAdd + h.val.val *ᵥ b.toAdd = a.toAdd + a.toAdd
-  rw [hB, ← hb, add_mulVec, add_mulVec, one_mulVec, ← mulVec_mulVec, ofNat_mulVec, two_smul]
-  abel
-
-private theorem z_vec (a : A) : act z a = a ^ 5 := by
-  apply toAdd.injective
-  change (Matrix.scalar (Fin 3) (5 : R)) *ᵥ a.toAdd = (5 : ℕ) • a.toAdd
-  rw [show Matrix.scalar (Fin 3) (5 : R) = (5 : Mat) by decide, ofNat_mulVec]
-  exact Nat.cast_smul_eq_nsmul R 5 _
-
-private theorem z8 : z ^ 8 = 1 := by
-  apply Subtype.ext
-  apply Units.ext
-  decide
-
-private theorem noncommutes : iA (ofAdd ![(1 : R), 0, 0] ^ 2) * iH (z ^ 2) ≠
-    iH (z ^ 2) * iA (ofAdd ![(1 : R), 0, 0] ^ 2) := by
-  intro h
-  have hv := congrArg (fun g : G => g.left.toAdd 0) h
-  exact (by decide : (2 : R) ≠ 18) hv
-
-
 open CategoryTheory
 
-private theorem orbit_span (V : FDRep ℂ G) [Simple V] (w : V) (hw : w ≠ 0) :
-    Submodule.span ℂ (Set.range fun g : G => V.ρ g w) = ⊤ := by
-  let P := Submodule.span ℂ (Set.range fun g : G => V.ρ g w)
-  have hwP : w ∈ P := Submodule.subset_span ⟨1, by simp⟩
-  have hP (g : G) : P ≤ P.comap (V.ρ g) := by
-    apply Submodule.span_le.mpr
-    rintro _ ⟨h, rfl⟩
-    change V.ρ g (V.ρ h w) ∈ P
-    rw [← Module.End.mul_apply, ← map_mul]
-    exact Submodule.subset_span ⟨g * h, rfl⟩
-  let σ : Representation ℂ G P :=
-    (⟨P, fun g _ hv => hP g hv⟩ : Subrepresentation V.ρ).toRepresentation
-  let f : FDRep.of σ ⟶ V :=
-    ⟨InducedCategory.homMk (ModuleCat.ofHom P.subtype), fun g => by rfl⟩
-  have : Mono f := ConcreteCategory.mono_of_injective f Subtype.val_injective
-  have hf : f ≠ 0 := by
-    intro he
-    have hz := congrArg (fun q : FDRep.of σ ⟶ V => q.hom.hom.hom ⟨w, hwP⟩) he
-    exact hw hz
-  have := isIso_of_mono_of_nonzero hf
-  let e := FDRep.isoToLinearEquiv (asIso f)
-  apply top_unique
-  intro v _
-  obtain ⟨u, rfl⟩ := e.surjective v
-  exact u.property
+namespace Counter
 
-private theorem transport (a : A) (g : G) :
-    iA a * g = g * iA (act g.right⁻¹ a) := by
-  ext : 1
-  · simp only [SemidirectProduct.mul_left, SemidirectProduct.left_inl, SemidirectProduct.right_inl,
-      map_one, MulAut.one_apply]
-    rw [← MulAut.mul_apply, ← map_mul, mul_inv_cancel, map_one, MulAut.one_apply, mul_comm]
-  · simp
+lemma nt {G : Type} [Group G] (V : FDRep ℂ G) [Simple V] : Nontrivial V := by
+  by_contra! h
+  apply CategoryTheory.id_nonzero V
+  apply Action.Hom.ext
+  apply InducedCategory.hom_ext
+  ext w
+  exact Subsingleton.elim _ _
 
-private theorem weight_exists (V : FDRep ℂ G) [Nontrivial V] :
-    ∃ (χ : A →* ℂ) (w : V), w ≠ 0 ∧ ∀ a : A, V.ρ (iA a) w = χ a • w := by
+lemma form {G : Type} [Group G] [Fintype G] (V : FDRep ℂ G) [Simple V]
+    (hV : ∀ g, (V.character g).im = 0) :
+    ∃ F : V →ₗ[ℂ] Module.Dual ℂ V, F ≠ 0 ∧
+      ∀ g v w, F (V.ρ g v) (V.ρ g w) = F v w := by
   classical
-  let f : A → Module.End ℂ V := fun a => V.ρ (iA a)
-  have hcomm : Pairwise fun a b => Commute (f a) (f b) := by
-    intro a b _
-    change f a * f b = f b * f a
-    simp only [f, ← map_mul, mul_comm a b]
-  have hsem (a : A) : (f a).IsSemisimple := by
-    have hp : (f a) ^ 32 = 1 := by simp [f, ← map_pow, A_exp]
-    apply Module.End.isSemisimple_of_squarefree_aeval_eq_zero
-      (Polynomial.separable_X_pow_sub_C (1 : ℂ) (by norm_num : (32 : ℂ) ≠ 0) one_ne_zero).squarefree
-    simp [hp]
-  have htop := Module.End.iSup_iInf_maxGenEigenspace_eq_top_of_iSup_maxGenEigenspace_eq_top_of_commute
-    f hcomm (fun a => Module.End.iSup_maxGenEigenspace_eq_top (f a))
-  have htop' : (⨆ μ : A → ℂ, ⨅ a, (f a).eigenspace (μ a)) = ⊤ := by
-    simpa only [(hsem _).isFinitelySemisimple.maxGenEigenspace_eq_eigenspace] using htop
-  have hne : ∃ μ : A → ℂ, (⨅ a, (f a).eigenspace (μ a)) ≠ ⊥ := by
-    by_contra! hn
-    simp [hn, bot_ne_top] at htop'
-  obtain ⟨μ, hμ⟩ := hne
-  obtain ⟨w, hw, hw0⟩ := (Submodule.ne_bot_iff _).mp hμ
-  have he (a : A) : f a w = μ a • w :=
-    Module.End.mem_eigenspace_iff.mp (((Submodule.mem_iInf _).mp hw) a)
-  let χ : A →* ℂ :=
-    { toFun := μ
-      map_one' := by
-        apply smul_left_injective ℂ hw0
-        change μ 1 • w = (1 : ℂ) • w
-        rw [← he 1]
-        simp [f]
-      map_mul' a b := by
-        apply smul_left_injective ℂ hw0
-        change μ (a * b) • w = (μ a * μ b) • w
-        have hm : f (a * b) = f a * f b := by simp [f]
-        rw [← he (a * b), hm, Module.End.mul_apply, he b, map_smul, he a, smul_smul, mul_comm (μ b)] }
-  exact ⟨χ, w, hw0, he⟩
-
-private def inverseWeight (χ : A →* ℂ) : A →* ℂ where
-  toFun a := χ a⁻¹
-  map_one' := by simp
-  map_mul' a b := by simp [mul_comm]
-
-private theorem conj_weight (χ : A →* ℂ) (a : A) :
-    starRingEnd ℂ (χ a) = χ a⁻¹ := by
-  have hp : χ a ^ 32 = 1 := by rw [← map_pow, A_exp, map_one]
-  have hn := Complex.norm_eq_one_of_pow_eq_one hp (by decide)
-  have hi : χ a⁻¹ = (χ a)⁻¹ := by
-    apply eq_inv_of_mul_eq_one_left
-    rw [← map_mul, inv_mul_cancel, map_one]
-  rw [hi, Complex.inv_def, Complex.normSq_eq_norm_sq, hn]
-  simp
-
-section Weights
-
-variable [Fintype A]
-
-private noncomputable def weightProj (V : FDRep ℂ G) (χ : A →* ℂ) : Module.End ℂ V :=
-  (Fintype.card A : ℂ)⁻¹ • ∑ b : A, χ b⁻¹ • V.ρ (iA b)
-
-private theorem weightProj_eigen (V : FDRep ℂ G) (χ : A →* ℂ) (w : V) (a : A) :
-    V.ρ (iA a) (weightProj V χ w) = χ a • weightProj V χ w := by
-  classical
-  simp only [weightProj, LinearMap.smul_apply, LinearMap.sum_apply, map_smul, map_sum]
-  rw [smul_comm (χ a)]
-  congr 1
-  rw [Finset.smul_sum]
-  apply Fintype.sum_equiv (Equiv.mulLeft a)
-  intro b
-  change χ b⁻¹ • V.ρ (iA a) (V.ρ (iA b) w) =
-    χ a • (χ (a * b)⁻¹ • V.ρ (iA (a * b)) w)
-  rw [← Module.End.mul_apply, ← map_mul, ← map_mul, smul_smul, ← map_mul]
-  rw [show a * (a * b)⁻¹ = b⁻¹ by
-    rw [_root_.mul_inv_rev, mul_left_comm a, mul_inv_cancel, mul_one]]
-
-private theorem weightProj_fix (V : FDRep ℂ G) (χ : A →* ℂ) (w : V)
-    (hw : ∀ a : A, V.ρ (iA a) w = χ a • w) : weightProj V χ w = w := by
-  classical
-  simp only [weightProj, LinearMap.smul_apply, LinearMap.sum_apply, hw, smul_smul, ← map_mul,
-    inv_mul_cancel, map_one, one_smul, Finset.sum_const, Finset.card_univ]
-  have hc : (Fintype.card A : ℂ) ≠ 0 := by exact_mod_cast Fintype.card_ne_zero
-  rw [← Nat.cast_smul_eq_nsmul ℂ, smul_smul, inv_mul_cancel₀ hc, one_smul]
-
-private theorem weightProj_idem (V : FDRep ℂ G) (χ : A →* ℂ) :
-    IsIdempotentElem (weightProj V χ) := by
-  apply LinearMap.ext
-  intro w
-  exact weightProj_fix V χ _ (weightProj_eigen V χ w)
-
-private theorem trace_conj_weightProj (V : FDRep ℂ G) (χ : A →* ℂ)
-    (hreal : ∀ g : G, (V.character g).im = 0) :
-    starRingEnd ℂ (LinearMap.trace ℂ V (weightProj V χ)) =
-      LinearMap.trace ℂ V (weightProj V (inverseWeight χ)) := by
-  classical
-  simp only [weightProj, map_smul, map_sum, smul_eq_mul, map_mul, map_inv₀, map_natCast,
-    conj_weight, inverseWeight, MonoidHom.coe_mk, OneHom.coe_mk]
-  congr 1
-  apply Finset.sum_congr rfl
-  intro b _
-  change χ b⁻¹⁻¹ * starRingEnd ℂ (V.character (iA b)) = χ b⁻¹⁻¹ * V.character (iA b)
-  rw [Complex.conj_eq_iff_im.mpr (hreal (iA b))]
-
-private theorem weightProj_commutes (V : FDRep ℂ G) (χ : A →* ℂ) (w : V) (a : A) :
-    V.ρ (iA a) (weightProj V χ w) = weightProj V χ (V.ρ (iA a) w) := by
-  classical
-  simp only [weightProj, LinearMap.smul_apply, LinearMap.sum_apply, map_smul, map_sum,
-    ← Module.End.mul_apply, ← map_mul, mul_comm a]
-
-private theorem kernel_on_squares (V : FDRep ℂ G) [Simple V]
-    (hreal : ∀ g : G, (V.character g).im = 0) (a : A) : V.ρ (iA (a ^ 2)) = 1 := by
-  classical
-  rcases subsingleton_or_nontrivial V with hsub | hnon
-  · exact LinearMap.ext fun _ => Subsingleton.elim _ _
-  obtain ⟨χ, w, hw, he⟩ := weight_exists V
-  have hp : weightProj V χ ≠ 0 := by
+  letI := nt V
+  let W := FDRep.of (Representation.dual V.ρ)
+  have hcard : (Nat.card G : ℂ) ≠ 0 := by exact_mod_cast (Nat.card_pos (α := G)).ne'
+  letI : Invertible (Nat.card G : ℂ) := invertibleOfNonzero hcard
+  have hf := FDRep.scalar_product_char_eq_finrank_equivariant V W
+  change (Nat.card G : ℂ)⁻¹ * ∑ g : G, (FDRep.of (Representation.dual V.ρ)).character g * V.character g⁻¹ = _ at hf
+  simp_rw [FDRep.char_dual] at hf
+  have hs : (∑ g : G, V.character g⁻¹ * V.character g⁻¹) ≠ 0 := by
     intro hh
-    have heq := weightProj_fix V χ w he
-    rw [hh, LinearMap.zero_apply] at heq
-    exact hw heq.symm
-  have ht : LinearMap.trace ℂ V (weightProj V χ) ≠ 0 :=
-    (LinearMap.IsIdempotentElem.trace_eq_zero_iff (weightProj_idem V χ)).not.mpr hp
-  let P := weightProj V (inverseWeight χ)
-  have hP : P ≠ 0 := by
-    intro hz
-    have hh := trace_conj_weightProj V χ hreal
-    change _ = LinearMap.trace ℂ V P at hh
-    rw [hz, map_zero] at hh
-    exact ht ((starRingEnd ℂ).injective (by simpa using hh))
-  obtain ⟨g, hg⟩ : ∃ g : G, P (V.ρ g w) ≠ 0 := by
-    by_contra! hnone
-    have hspan : Submodule.span ℂ (Set.range fun g : G => V.ρ g w) ≤ LinearMap.ker P := by
-      apply Submodule.span_le.mpr
-      rintro _ ⟨g, rfl⟩
-      exact LinearMap.mem_ker.mpr (hnone g)
-    rw [orbit_span V w hw, top_le_iff, LinearMap.ker_eq_top] at hspan
-    exact hP hspan
-  have he' (g' : G) (b : A) :
-      V.ρ (iA b) (V.ρ g' w) = χ (act g'.right⁻¹ b) • V.ρ g' w := by
-    rw [← Module.End.mul_apply, ← map_mul, transport, map_mul, Module.End.mul_apply, he, map_smul]
-  have hi (b : A) : χ (act g.right⁻¹ b) = χ b⁻¹ := by
-    apply smul_left_injective ℂ hg
-    change χ (act g.right⁻¹ b) • P (V.ρ g w) = χ b⁻¹ • P (V.ρ g w)
-    rw [← map_smul, ← he']
-    change weightProj V (inverseWeight χ) (V.ρ (iA b) (V.ρ g w)) = _
-    rw [← weightProj_commutes]
-    exact weightProj_eigen V (inverseWeight χ) (V.ρ g w) b
-  have hs (b : A) : χ (b ^ 2) = 1 := by
-    obtain ⟨c, hc⟩ := squares_in_image g.right⁻¹ b
-    rw [← hc, map_mul, hi, ← map_mul, mul_inv_cancel, map_one]
-  apply LinearMap.ext
-  intro v
-  have hspan : Submodule.span ℂ (Set.range fun g : G => V.ρ g w) ≤
-      LinearMap.ker (V.ρ (iA (a ^ 2)) - 1) := by
-    apply Submodule.span_le.mpr
-    rintro _ ⟨h, rfl⟩
-    apply LinearMap.mem_ker.mpr
-    change V.ρ (iA (a ^ 2)) (V.ρ h w) - V.ρ h w = 0
-    rw [he', map_pow, hs, one_smul, sub_self]
-  rw [orbit_span V w hw, top_le_iff, LinearMap.ker_eq_top, sub_eq_zero] at hspan
-  exact DFunLike.congr_fun hspan v
+    have e := congrArg Complex.re hh
+    change (Complex.reCLM (∑ g : G, V.character g⁻¹ * V.character g⁻¹)) = 0 at e
+    rw [map_sum] at e
+    have e2 (g : G) : Complex.reCLM (V.character g⁻¹ * V.character g⁻¹) = (V.character g⁻¹).re ^ 2 := by
+      change (_ * _ : ℂ).re = _
+      rw [Complex.mul_re, hV, mul_zero, sub_zero, pow_two]
+    simp_rw [e2] at e
+    have hp : 0 < (∑ g : G, (V.character g⁻¹).re ^ 2) := by
+      apply Finset.sum_pos' (fun g _ => sq_nonneg _)
+      refine ⟨1, Finset.mem_univ _, ?_⟩
+      simp only [inv_one, FDRep.char_one, Complex.natCast_re]
+      exact pow_pos (by exact_mod_cast (Module.finrank_pos (R := ℂ) (M := V))) _
+    exact hp.ne' e
+  have hn : Module.finrank ℂ (V ⟶ W) ≠ 0 := by
+    intro e
+    rw [e, Nat.cast_zero] at hf
+    exact (mul_ne_zero (inv_ne_zero hcard) hs) hf
+  letI : Nontrivial (V ⟶ W) := Module.finrank_pos_iff.mp (Nat.pos_of_ne_zero hn)
+  obtain ⟨f, hfn⟩ := exists_ne (0 : V ⟶ W)
+  refine ⟨f.hom.hom.hom, ?_, ?_⟩
+  · intro e
+    apply hfn
+    apply Action.Hom.ext
+    apply InducedCategory.hom_ext
+    ext v w
+    exact congrArg (fun k : V →ₗ[ℂ] Module.Dual ℂ V => k v w) e
+  · intro g v w
+    have e := congrArg (fun k : V.V ⟶ W.V => k.hom.hom v) (f.comm g)
+    change f.hom.hom.hom (V.ρ g v) = Representation.dual V.ρ g (f.hom.hom.hom v) at e
+    rw [e, Representation.dual_apply]
+    change f.hom.hom.hom v ((V.ρ g⁻¹ * V.ρ g) w) = _
+    rw [← map_mul, inv_mul_cancel, map_one]
+    rfl
 
-end Weights
+lemma rho_mul {G : Type} [Group G] (V : FDRep ℂ G) (g h : G) (w : V) :
+    V.ρ (g*h) w = V.ρ g (V.ρ h w) := by rw [map_mul]; rfl
 
-private theorem scalar_in_kernel (V : FDRep ℂ G) [Simple V]
-    (hreal : ∀ g : G, (V.character g).im = 0) : V.ρ (iH (z ^ 2)) = 1 := by
+lemma commonEig {G : Type} [Group G] [Fintype G] (V : FDRep ℂ G) [Simple V]
+    (A : Subgroup G) (hcomm : ∀ a ∈ A, ∀ b ∈ A, a*b = b*a) :
+    ∃ v : V, v ≠ 0 ∧ ∀ a ∈ A, ∃ c : ℂ, V.ρ a v = c • v := by
   classical
-  rcases subsingleton_or_nontrivial V with hv | hv
-  · exact LinearMap.ext fun _ => Subsingleton.elim _ _
-  have hA (a : A) : Commute (V.ρ (iH z)) (V.ρ (iA a)) := by
-    have hzt : iH z * iA a = iA (act z a) * iH z := by
-      ext : 1 <;> simp
-    change V.ρ (iH z) * V.ρ (iA a) = V.ρ (iA a) * V.ρ (iH z)
-    rw [← map_mul V.ρ, hzt, z_vec, map_mul V.ρ]
-    have ha : a ^ 5 = (a ^ 2) ^ 2 * a := by rw [← pow_mul, ← pow_succ]
-    rw [ha, map_mul iA, map_mul V.ρ, kernel_on_squares V hreal, one_mul]
-  have hH (h : H) : Commute (V.ρ (iH z)) (V.ρ (iH h)) := by
-    change V.ρ (iH z) * V.ρ (iH h) = V.ρ (iH h) * V.ρ (iH z)
-    simp only [← map_mul, z_comm]
-  have hG (g : G) : Commute (V.ρ (iH z)) (V.ρ g) := by
-    rw [← SemidirectProduct.inl_left_mul_inr_right g]
-    change Commute _ (V.ρ (iA g.left * iH g.right))
-    rw [map_mul]
-    exact (hA g.left).mul_right (hH g.right)
-  obtain ⟨c, hc⟩ := Module.End.exists_eigenvalue (V.ρ (iH z))
-  obtain ⟨w, hvec, hw⟩ := hc.exists_hasEigenvector
-  have he : V.ρ (iH z) w = c • w := Module.End.mem_eigenspace_iff.mp hvec
-  have hscalar : V.ρ (iH z) = c • (1 : Module.End ℂ V) := by
-    have hspan : Submodule.span ℂ (Set.range fun g : G => V.ρ g w) ≤
-        LinearMap.ker (V.ρ (iH z) - c • 1) := by
-      apply Submodule.span_le.mpr
-      rintro _ ⟨g, rfl⟩
-      apply LinearMap.mem_ker.mpr
-      rw [LinearMap.sub_apply, ← Module.End.mul_apply, (hG g).eq,
-        Module.End.mul_apply, he, map_smul, LinearMap.smul_apply, Module.End.one_apply, sub_self]
-    rwa [orbit_span V w hw, top_le_iff, LinearMap.ker_eq_top, sub_eq_zero] at hspan
-  have him : c.im = 0 := by
-    have h := hreal (iH z)
-    rw [FDRep.character, hscalar, map_smul, LinearMap.trace_one, smul_eq_mul,
-      Complex.mul_im, Complex.natCast_im, mul_zero, zero_add] at h
-    have hd : 0 < Module.finrank ℂ V := Module.finrank_pos
-    have hn : (Module.finrank ℂ V : ℝ) ≠ 0 := by exact_mod_cast hd.ne'
-    exact (mul_eq_zero.mp h).resolve_right hn
-  have hpow : (V.ρ (iH z)) ^ 8 = 1 := by
-    rw [← map_pow, ← map_pow, z8, map_one, map_one]
-  rw [hscalar, smul_pow, one_pow] at hpow
-  have hn : c ^ 8 = 1 := by
-    apply smul_left_injective ℂ hw
-    simpa using DFunLike.congr_fun hpow w
-  have hc : starRingEnd ℂ c = c := Complex.conj_eq_iff_im.mpr him
-  have hs : c ^ 2 = 1 := by
+  letI := nt V
+  letI : Fintype A := Fintype.ofFinite A
+  have base (s : Finset A) : ∃ S : Submodule ℂ V, S ≠ ⊥ ∧
+      (∀ g ∈ A, ∀ w ∈ S, V.ρ g w ∈ S) ∧
+      ∀ a ∈ s, ∃ c : ℂ, ∀ w ∈ S, V.ρ (a : G) w = c • w := by
+    induction s using Finset.induction_on with
+    | empty => exact ⟨⊤, top_ne_bot, by simp, by simp⟩
+    | @insert a s ha ih =>
+      obtain ⟨S,hS,st,he⟩ := ih
+      letI : Nontrivial S := Submodule.nontrivial_iff_ne_bot.mpr hS
+      let L : Module.End ℂ S := (V.ρ (a : G)).restrict (st a a.property)
+      obtain ⟨c,hc⟩ := L.exists_eigenvalue
+      let D := Module.End.eigenspace (V.ρ (a : G)) c ⊓ S
+      refine ⟨D, ?_, ?_, ?_⟩
+      · obtain ⟨w,hw,hwn⟩ := (Submodule.ne_bot_iff _).mp (Module.End.hasEigenvalue_iff.mp hc)
+        apply (Submodule.ne_bot_iff _).mpr
+        refine ⟨(w : V), ⟨?_,w.property⟩, ?_⟩
+        · exact Module.End.mem_eigenspace_iff.mpr (congrArg Subtype.val (Module.End.mem_eigenspace_iff.mp hw))
+        · intro hh
+          exact hwn (Subtype.ext hh)
+      · intro g hg w hw
+        have hh := Module.End.mem_eigenspace_iff.mp hw.1
+        refine ⟨Module.End.mem_eigenspace_iff.mpr ?_, st g hg w hw.2⟩
+        rw [← rho_mul, hcomm _ a.property _ hg, rho_mul, hh, map_smul]
+      · intro b hb
+        rcases Finset.mem_insert.mp hb with rfl | hb
+        · exact ⟨c, fun w hw => Module.End.mem_eigenspace_iff.mp hw.1⟩
+        · obtain ⟨d,hd⟩ := he b hb
+          exact ⟨d, fun w hw => hd w hw.2⟩
+  obtain ⟨S,hS,_,h⟩ := base Finset.univ
+  obtain ⟨v,hv,hvn⟩ := (Submodule.ne_bot_iff _).mp hS
+  exact ⟨v,hvn,fun a ha => by obtain ⟨c,hc⟩ := h ⟨a,ha⟩ (Finset.mem_univ _); exact ⟨c,hc v hv⟩⟩
+
+lemma orbit_span {G : Type} [Group G] (V : FDRep ℂ G) [Simple V] (v : V) (hv : v ≠ 0) :
+    Submodule.span ℂ (Set.range fun g : G => V.ρ g v) = ⊤ := by
+  let S := Submodule.span ℂ (Set.range fun g : G => V.ρ g v)
+  have stable (g : G) (w : V) (hw : w ∈ S) : V.ρ g w ∈ S := by
+    induction hw using Submodule.span_induction with
+    | mem w hw =>
+      obtain ⟨k,rfl⟩ := hw
+      apply Submodule.subset_span
+      exact ⟨g*k, rho_mul V g k v⟩
+    | zero => simp
+    | add x y _ _ hx hy => simpa only [map_add] using S.add_mem hx hy
+    | smul c x _ hx => simpa only [map_smul] using S.smul_mem c hx
+  let r : Representation ℂ G S := {
+    toFun := fun g => (V.ρ g).restrict (stable g)
+    map_one' := by ext w; change V.ρ 1 (w : V) = _; rw [map_one]; rfl
+    map_mul' := by intro a b; ext w; exact rho_mul V a b w }
+  let f : FDRep.of r ⟶ V := ⟨⟨ModuleCat.ofHom S.subtype⟩, by intro g; ext w; rfl⟩
+  have hm : Mono f := by
+    constructor
+    intro Z a b h
+    apply Action.Hom.ext
+    apply InducedCategory.hom_ext
+    ext w
+    exact congrArg (fun k : Z ⟶ V => k.hom.hom.hom w) h
+  have hne : f ≠ 0 := by
+    intro h
+    have hvS : v ∈ S := Submodule.subset_span ⟨1, by simp⟩
+    apply hv
+    exact congrArg (fun k : FDRep.of r ⟶ V => k.hom.hom.hom ⟨v,hvS⟩) h
+  letI : IsIso f := (Simple.mono_isIso_iff_nonzero f).mpr hne
+  apply top_unique
+  intro w _
+  have e := congrArg (fun k : V ⟶ V => k.hom.hom.hom w) (IsIso.inv_hom_id f)
+  change ((inv f).hom.hom.hom w : S).val = w at e
+  rw [← e]
+  exact ((inv f).hom.hom.hom w : S).property
+
+lemma orbit_zero {G : Type} [Group G] (V : FDRep ℂ G) [Simple V] {v : V} (hv : v ≠ 0)
+    {W : Type} [AddCommGroup W] [Module ℂ W] (L : V →ₗ[ℂ] W)
+    (h : ∀ g, L (V.ρ g v) = 0) : L = 0 := by
+  have hsub : Submodule.span ℂ (Set.range fun g : G => V.ρ g v) ≤ L.ker :=
+    Submodule.span_le.mpr (by rintro _ ⟨g,rfl⟩; exact LinearMap.mem_ker.mpr (h g))
+  rw [orbit_span V v hv] at hsub
+  ext w
+  exact LinearMap.mem_ker.mp (hsub (Submodule.mem_top : w ∈ (⊤ : Submodule ℂ V)))
+
+lemma criterion {G : Type} [Group G] [Fintype G] (A : Subgroup G) (x : G)
+    (hcomm : ∀ a ∈ A, ∀ b ∈ A, a*b = b*a)
+    (hnorm : ∀ g a, a ∈ A → ∃ b ∈ A, g*a = b*g)
+    (hsol : ∀ g : G, ∃ b ∈ A, ∃ c ∈ A, g*b = c*g ∧ c*b = x) :
+    x ∈ OMA.S_mo_414333.realKernel G := by
+  intro V hV hrV
+  obtain ⟨F,hF,hFi⟩ := form V hrV
+  have fix (v : V) (hv : v ≠ 0) (he : ∀ a ∈ A, ∃ c : ℂ, V.ρ a v = c • v) : V.ρ x v = v := by
+    have hFv : F v ≠ 0 := by
+      intro hz
+      apply hF
+      apply orbit_zero V hv F
+      intro g
+      ext w
+      have e := hFi g v (V.ρ g⁻¹ w)
+      rw [← rho_mul, mul_inv_cancel, map_one, hz] at e
+      exact e
+    obtain ⟨g,hg⟩ : ∃ g, F v (V.ρ g v) ≠ 0 := by
+      by_contra! hn
+      exact hFv (orbit_zero V hv (F v) hn)
+    obtain ⟨b,hb,c,hc,e,hx⟩ := hsol g
+    obtain ⟨r,hr⟩ := he b hb
+    obtain ⟨s,hs⟩ := he c hc
+    have he' : V.ρ c (V.ρ g v) = r • V.ρ g v := by
+      rw [← rho_mul, ← e, rho_mul, hr, map_smul]
+    have ef := hFi c v (V.ρ g v)
+    rw [hs, he'] at ef
+    simp only [map_smul, LinearMap.smul_apply, smul_eq_mul] at ef
+    have hsr : s*r = 1 := mul_right_cancel₀ hg (by simpa only [mul_assoc, mul_left_comm, mul_comm, one_mul] using ef)
+    rw [← hx, rho_mul, hr, map_smul, hs, smul_smul, mul_comm r s, hsr, one_smul]
+  obtain ⟨v,hv,hev⟩ := commonEig V A hcomm
+  have hz : V.ρ x - 1 = 0 := by
+    apply orbit_zero V hv
+    intro g
+    change V.ρ x (V.ρ g v) - V.ρ g v = 0
+    apply sub_eq_zero.mpr
+    apply fix
+    · intro h
+      have h' := congrArg (V.ρ g⁻¹) h
+      rw [← rho_mul, inv_mul_cancel, map_one, map_zero] at h'
+      exact hv h'
+    · intro a ha
+      obtain ⟨b,hb,e⟩ := hnorm g⁻¹ a ha
+      obtain ⟨r,hr⟩ := hev b hb
+      have ee : a*g = g*b := by
+        calc
+          a*g = g*((g⁻¹*a)*g) := by group
+          _ = g*b := by rw [e]; group
+      exact ⟨r, by rw [← rho_mul, ee, rho_mul, hr, map_smul]⟩
+  exact sub_eq_zero.mp hz
+
+abbrev R := ZMod 512
+abbrev T := ZMod 128
+
+def s (i : T) : R := 3 ^ i.val
+
+set_option maxRecDepth 4096 in
+lemma spow : (3 : R) ^ 128 = 1 := by decide
+
+set_option maxRecDepth 4096 in
+lemma spow_ne : (3 : R) ^ 64 ≠ 1 := by decide
+
+@[simp] lemma s0 : s 0 = 1 := by simp [s]
+
+lemma sadd (i j : T) : s (i+j) = s i * s j := by
+  simp only [s, ZMod.val_add, ← pow_add]
+  have hh := Nat.mod_add_div (i.val + j.val) 128
+  conv_rhs => rw [← hh, pow_add, pow_mul, spow, one_pow, mul_one]
+
+lemma s_eq_one (i : T) (hi : s i = 1) : i = 0 := by
+  have h : orderOf (3 : R) = 128 := by
+    obtain ⟨k,hk,he⟩ := (Nat.dvd_prime_pow Nat.prime_two).mp (orderOf_dvd_of_pow_eq_one spow : orderOf (3 : R) ∣ 2^7)
+    by_cases hk' : k = 7
+    · subst k; exact he
+    · exfalso
+      apply spow_ne
+      apply orderOf_dvd_iff_pow_eq_one.mp
+      rw [he]
+      exact pow_dvd_pow _ (show k ≤ 6 by omega)
+  have hd := orderOf_dvd_of_pow_eq_one hi
+  rw [h] at hd
+  have hval := ZMod.val_lt i
+  have hz : i.val = 0 := by omega
+  simpa using congrArg (fun n : ℕ => (n : T)) hz
+
+lemma solve4 (n : ℕ) : ∃ v : R, (1 + (3 : R)^n) * v = 4 := by
+  let c := ZMod.castHom (show 8 ∣ 512 by decide) (ZMod 8)
+  have h (k : ℕ) : (3 : ZMod 8)^k = 1 ∨ (3 : ZMod 8)^k = 3 := by
+    induction k with
+    | zero => simp
+    | succ k ih =>
+      rw [pow_succ]
+      rcases ih with e | e <;> rw [e]
+      · right; simp
+      · left; decide
+  let b := 1 + (3 : R)^n
+  have hb : b.val % 8 = 2 ∨ b.val % 8 = 4 := by
+    have hcast : c b = (2 : ZMod 8) ∨ c b = 4 := by
+      dsimp only [b]
+      simp only [map_add, map_one, map_pow, map_ofNat]
+      rcases h n with e | e <;> rw [e]
+      · left; decide
+      · right; decide
+    have eq : (c b).val = b.val % 8 := by
+      change ((b.cast : ZMod 8)).val = _
+      rw [ZMod.cast_eq_val, ZMod.val_natCast]
+    rw [← eq]
+    rcases hcast with e | e <;> rw [e] <;> decide
+  have aux (a : ℕ) (ha : ¬ 2 ∣ a) : (a : R) * (a : R)⁻¹ = 1 := by
+    have hcop := ((Nat.prime_two.coprime_iff_not_dvd.mpr ha).symm.pow_right 9 : a.Coprime 512)
+    rw [ZMod.coe_mul_inv_eq_one _ hcop]
+  rcases hb with h2 | h4
+  · have ha : b.val = 2 * (b.val / 2) := by omega
+    have hb' : b = 2 * (↑(b.val / 2) : R) := by
+      simpa using congrArg (fun k : ℕ => (k : R)) ha
+    use (↑(b.val / 2) : R)⁻¹ * 2
+    change b * _ = _
+    nth_rw 1 [hb']
     calc
-      c ^ 2 = c * starRingEnd ℂ c := by rw [hc, pow_two]
-      _ = 1 := by
-        rw [Complex.mul_conj, Complex.normSq_eq_norm_sq,
-          Complex.norm_eq_one_of_pow_eq_one hn (by decide)]
-        norm_num
-  rw [map_pow, map_pow, hscalar, smul_pow, one_pow, hs, one_smul]
+      _ = 4 * ((↑(b.val / 2) : R) * (↑(b.val / 2) : R)⁻¹) := by ring
+      _ = 4 := by rw [aux _ (by omega), mul_one]
+  · have ha : b.val = 4 * (b.val / 4) := by omega
+    have hb' : b = 4 * (↑(b.val / 4) : R) := by
+      simpa using congrArg (fun k : ℕ => (k : R)) ha
+    use (↑(b.val / 4) : R)⁻¹
+    change b * _ = _
+    nth_rw 1 [hb']
+    rw [mul_assoc, aux _ (by omega), mul_one]
 
-private noncomputable abbrev finiteG : Fintype G := by
-  letI : Fintype H := Fintype.ofFinite H
-  exact Fintype.ofEquiv (A × H) SemidirectProduct.equivProd.symm
+structure G where
+  x : R
+  y : R
+  z : R
+  t : T
 
-end OMA.X_mo_414333
+def prodEquiv : G ≃ R × R × R × T where
+  toFun a := (a.x,a.y,a.z,a.t)
+  invFun a := ⟨a.1,a.2.1,a.2.2.1,a.2.2.2⟩
+  left_inv := by intro a; cases a; rfl
+  right_inv := by rintro ⟨a,b,c,d⟩; rfl
 
-open OMA.X_mo_414333
-open Multiplicative
+instance : Fintype G := Fintype.ofEquiv _ prodEquiv.symm
 
-theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_414333.main) := by
+lemma extG {a b : G} (hx : a.x = b.x) (hy : a.y = b.y) (hz : a.z = b.z) (ht : a.t = b.t) : a = b := by
+  cases a; cases b; simp_all
+
+def mulG (a b : G) : G := ⟨a.x + s a.t * b.x, a.y + s a.t ^ 2 * b.y,
+    a.z + s a.t ^ 3 * b.z + a.x * (s a.t ^ 2 * b.y), a.t+b.t⟩
+
+instance : Group G where
+  mul := mulG
+  one := ⟨0,0,0,0⟩
+  inv a := ⟨-(s (-a.t) * a.x), -(s (-a.t)^2 * a.y),
+    s (-a.t)^3 * (a.x*a.y-a.z), -a.t⟩
+  mul_assoc a b c := by
+    show mulG (mulG a b) c = mulG a (mulG b c)
+    apply extG <;> simp only [mulG, sadd]
+    · ring
+    · ring
+    · ring
+    · exact add_assoc _ _ _
+  one_mul a := by
+    show mulG ⟨0,0,0,0⟩ a = a
+    apply extG <;> simp [mulG]
+  mul_one a := by
+    show mulG a ⟨0,0,0,0⟩ = a
+    apply extG <;> simp [mulG]
+  inv_mul_cancel a := by
+    apply extG
+    · change -(s (-a.t) * a.x) + s (-a.t) * a.x = 0; ring
+    · change -(s (-a.t)^2 * a.y) + s (-a.t)^2 * a.y = 0; ring
+    · change s (-a.t)^3 * (a.x*a.y-a.z) + s (-a.t)^3 * a.z + -(s (-a.t)*a.x) * (s (-a.t)^2*a.y) = 0; ring
+    · exact neg_add_cancel _
+
+lemma cardG : Fintype.card G = 2^34 := by
+  rw [Fintype.card_congr prodEquiv]
+  simp [R,T,Fintype.card_prod,ZMod.card]
+
+lemma pg : IsPGroup 2 G := by
+  apply IsPGroup.of_card (n := 34)
+  simpa [Nat.card_eq_fintype_card] using cardG
+
+lemma mul_eq (a b : G) : a*b = mulG a b := rfl
+
+lemma s1 : s 1 = 3 := by decide
+
+lemma center_sq (a : G) (ha : a ∈ Subgroup.center G) : a^2 = 1 := by
+  have hc (b : G) : a*b = b*a := (Subgroup.mem_center_iff.mp ha b).symm
+  have hx := congrArg G.x (hc ⟨1,0,0,0⟩)
+  simp [mul_eq, mulG, add_comm (1 : R)] at hx
+  have ht : a.t = 0 := s_eq_one _ hx
+  have hz := congrArg G.z (hc ⟨1,0,0,0⟩)
+  have hz' := congrArg G.z (hc ⟨0,1,0,0⟩)
+  have ay : a.y = 0 := by simpa [mul_eq, mulG, ht] using hz.symm
+  have ax : a.x = 0 := by simpa [mul_eq, mulG, ht] using hz'
+  have hw := congrArg G.z (hc ⟨0,0,0,1⟩)
+  have ww : a.z = 27 * a.z := by simpa [mul_eq, mulG, ht, ax, ay, s1, show (3 : R)^3 = 27 by decide] using hw
+  have h26 : (26 : R) * a.z = 0 := by
+    calc
+      _ = 27 * a.z - a.z := by ring
+      _ = 0 := sub_eq_zero.mpr ww.symm
+  have h2 : a.z + a.z = 0 := by
+    calc
+      _ = (197 : R) * (26 * a.z) := by rw [← mul_assoc, show (197 : R) * 26 = 2 by decide]; ring
+      _ = 0 := by rw [h26, mul_zero]
+  rw [pow_two, mul_eq]
+  change mulG a a = ⟨0,0,0,0⟩
+  exact extG (by simp [mulG, ht, ax]) (by simp [mulG, ht, ay]) (by simpa [mulG, ht, ax, ay] using h2) (by simp [mulG, ht])
+
+def A : Subgroup G where
+  carrier := {a | a.y = 0 ∧ a.t = 0}
+  one_mem' := ⟨rfl,rfl⟩
+  mul_mem' := by rintro a b ⟨ha,hat⟩ ⟨hb,hbt⟩; exact ⟨by simp [mul_eq, mulG, ha,hb], by simp [mul_eq,mulG,hat,hbt]⟩
+  inv_mem' := by
+    rintro a ⟨ha,ht⟩
+    change -(s (-a.t)^2 * a.y) = 0 ∧ -a.t = 0
+    simp [ha,ht]
+
+def B : Subgroup G where
+  carrier := {a | a.x = 0 ∧ a.t = 0}
+  one_mem' := ⟨rfl,rfl⟩
+  mul_mem' := by rintro a b ⟨ha,hat⟩ ⟨hb,hbt⟩; exact ⟨by simp [mul_eq, mulG, ha,hb], by simp [mul_eq,mulG,hat,hbt]⟩
+  inv_mem' := by
+    rintro a ⟨ha,ht⟩
+    change -(s (-a.t) * a.x) = 0 ∧ -a.t = 0
+    simp [ha,ht]
+
+lemma Acomm : ∀ a ∈ A, ∀ b ∈ A, a*b = b*a := by
+  rintro a ⟨ha,hat⟩ b ⟨hb,hbt⟩
+  apply extG <;> simp [mul_eq, mulG, ha,hat,hb,hbt,add_comm]
+
+lemma Bcomm : ∀ a ∈ B, ∀ b ∈ B, a*b = b*a := by
+  rintro a ⟨ha,hat⟩ b ⟨hb,hbt⟩
+  apply extG <;> simp [mul_eq, mulG, ha,hat,hb,hbt,add_comm]
+
+def conjA (g a : G) : G := ⟨s g.t * a.x, 0, s g.t^3 * a.z - (s g.t * a.x) * g.y, 0⟩
+def conjB (g a : G) : G := ⟨0, s g.t^2 * a.y, s g.t^3 * a.z + g.x * (s g.t^2 * a.y), 0⟩
+
+lemma conjAe (g a : G) (ha : a ∈ A) : g*a = conjA g a*g := by
+  obtain ⟨hay,hat⟩ := ha
+  apply extG <;> simp [conjA, mul_eq, mulG, hay,hat] <;> ring
+
+lemma conjBe (g a : G) (ha : a ∈ B) : g*a = conjB g a*g := by
+  obtain ⟨hax,hat⟩ := ha
+  apply extG <;> simp [conjB, mul_eq, mulG, hax,hat] <;> ring
+
+def X : G := ⟨16,0,0,0⟩
+def Y : G := ⟨0,16,0,0⟩
+
+lemma Aexists (g : G) : ∃ b ∈ A, ∃ c ∈ A, g*b = c*g ∧ c*b = X := by
+  obtain ⟨i,hi⟩ := solve4 g.t.val
+  change (1 + s g.t) * i = 4 at hi
+  obtain ⟨j,hj⟩ := solve4 (g.t.val*3)
+  rw [pow_mul] at hj
+  change (1 + s g.t ^ 3) * j = 4 at hj
+  let b : G := ⟨4*i,0,j*(s g.t * i) * g.y,0⟩
+  have hb : b ∈ A := ⟨rfl,rfl⟩
+  refine ⟨b,hb,conjA g b,⟨rfl,rfl⟩,conjAe g b hb,?_⟩
+  apply extG <;> simp [mul_eq,mulG,b,conjA,X]
+  · calc
+      _ = 4 * ((1 + s g.t) * i) := by ring
+      _ = 16 := by rw [hi]; decide
+  · calc
+      _ = ((1 + s g.t^3)*j - 4) * (s g.t * i) * g.y := by ring
+      _ = 0 := by rw [hj,sub_self,zero_mul,zero_mul]
+
+lemma Bexists (g : G) : ∃ b ∈ B, ∃ c ∈ B, g*b = c*g ∧ c*b = Y := by
+  obtain ⟨i,hi⟩ := solve4 (g.t.val*2)
+  rw [pow_mul] at hi
+  change (1 + s g.t ^ 2) * i = 4 at hi
+  obtain ⟨j,hj⟩ := solve4 (g.t.val*3)
+  rw [pow_mul] at hj
+  change (1 + s g.t ^ 3) * j = 4 at hj
+  let b : G := ⟨0,4*i,-(j*g.x*(s g.t^2*i)),0⟩
+  have hb : b ∈ B := ⟨rfl,rfl⟩
+  refine ⟨b,hb,conjB g b,⟨rfl,rfl⟩,conjBe g b hb,?_⟩
+  apply extG <;> simp [mul_eq,mulG,b,conjB,Y]
+  · calc
+      _ = 4 * ((1 + s g.t^2) * i) := by ring
+      _ = 16 := by rw [hi]; decide
+  · calc
+      _ = (4 - (1+s g.t^3)*j) * g.x * (s g.t^2*i) := by ring
+      _ = 0 := by rw [hj,sub_self,zero_mul,zero_mul]
+
+lemma XYne : X*Y ≠ Y*X := by
   intro h
-  let : Fintype G := finiteG
-  have hx : iA (ofAdd ![(1 : R), 0, 0] ^ 2) ∈ OMA.S_mo_414333.realKernel G :=
-    fun V s hreal => kernel_on_squares V hreal _
-  have hy : iH (z ^ 2) ∈ OMA.S_mo_414333.realKernel G :=
-    fun V s hreal => scalar_in_kernel V hreal
-  exact noncommutes (h G group_p center_two _ hx _ hy)
+  have e := congrArg G.z h
+  simp [mul_eq,mulG,X,Y,show (16 : R)*16 = 256 by decide] at e
+  exact (show (256 : R) ≠ 0 by decide) e
 
+end Counter
+
+open Counter in
+ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_414333.main) := by
+  intro h
+  have hx := criterion A X Acomm (fun g a ha => ⟨conjA g a, ⟨rfl,rfl⟩, conjAe g a ha⟩) Aexists
+  have hy := criterion B Y Bcomm (fun g a ha => ⟨conjB g a, ⟨rfl,rfl⟩, conjBe g a ha⟩) Bexists
+  exact XYne (h G pg center_sq X hx Y hy)

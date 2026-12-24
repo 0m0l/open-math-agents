@@ -1,5835 +1,4028 @@
 import FormalConjectures.Wikipedia.ReconstructionConjecture
-/-! Invariants of finite graph decks. -/
 
-namespace KellyTree
+/-!
+# Kelly's Tree Reconstruction Theorem
 
-open SimpleGraph ReconstructionConjecture
-open scoped BigOperators
+Compact centroid-based proof of `ReconstructionConjecture.reconstruction_conjecture.variants.tree`:
+every finite tree on at least 3 vertices is determined up to isomorphism by its vertex-deleted deck.
+-/
 
-private theorem delete_edges_add_degree {V : Type*} [Fintype V] (G : SimpleGraph V)
-    [DecidableEq V] [DecidableRel G.Adj] (v : V) :
-    (G.induce {v}ᶜ).edgeFinset.card + G.degree v = G.edgeFinset.card := by
-  rw [G.card_edgeFinset_induce_compl_singleton, G.card_edgeFinset_deleteIncidenceSet]
-  apply Nat.sub_add_cancel
-  simpa only [G.card_incidenceFinset_eq_degree] using Finset.card_le_card (G.incidenceFinset_subset v)
+namespace OMA_KellyTree
 
-private theorem sum_edges_delete {V : Type*} [Fintype V] (G : SimpleGraph V)
-    [DecidableEq V] [DecidableRel G.Adj] :
-    (∑ v : V, (G.induce {v}ᶜ).edgeFinset.card) + 2 * G.edgeFinset.card =
-      Fintype.card V * G.edgeFinset.card := by
-  rw [← G.sum_degrees_eq_twice_card_edges, ← Finset.sum_add_distrib]
-  simp [delete_edges_add_degree]
+open SimpleGraph Finset ReconstructionConjecture
+open scoped Classical
 
-theorem deck_edges_degree {V W : Type*} [Fintype V] [Fintype W]
-    (hn : 3 ≤ Fintype.card V) (G : SimpleGraph V) (H : SimpleGraph W)
-    [DecidableEq V] [DecidableEq W] [DecidableRel G.Adj] [DecidableRel H.Adj]
-    (σ : V ≃ W) (h : ∀ v, Nonempty (G.induce {v}ᶜ ≃g H.induce {σ v}ᶜ)) :
-    G.edgeFinset.card = H.edgeFinset.card ∧ ∀ v, G.degree v = H.degree (σ v) := by
-  have hv (v : V) : (G.induce {v}ᶜ).edgeFinset.card = (H.induce {σ v}ᶜ).edgeFinset.card :=
-    (h v).some.card_edgeFinset_eq
-  have hsum : (∑ v : V, (G.induce {v}ᶜ).edgeFinset.card) =
-      ∑ w : W, (H.induce {w}ᶜ).edgeFinset.card :=
-    Fintype.sum_equiv σ _ _ hv
-  have hG := sum_edges_delete G
-  have hH := sum_edges_delete H
-  rw [← hsum, ← Fintype.card_congr σ] at hH
-  have hsplit : Fintype.card V = (Fintype.card V - 2) + 2 := by omega
-  rw [hsplit, Nat.add_mul] at hG hH
-  have he : G.edgeFinset.card = H.edgeFinset.card :=
-    Nat.eq_of_mul_eq_mul_left (by omega : 0 < Fintype.card V - 2) (by omega)
-  refine ⟨he, fun v => ?_⟩
-  have h₁ := delete_edges_add_degree G v
-  have h₂ := delete_edges_add_degree H (σ v)
-  rw [he, hv] at h₁
-  omega
+noncomputable section
 
-theorem isTree_of_deck {V W : Type*} [Fintype V] [Fintype W]
-    (hn : 3 ≤ Fintype.card V) {G : SimpleGraph V} {H : SimpleGraph W}
-    (hG : G.IsTree) (h : Hypomorphic G H) : H.IsTree := by
-  classical
-  obtain ⟨σ, hσ⟩ := h
-  obtain ⟨he, hd⟩ := deck_edges_degree hn G H σ hσ
-  let : Nontrivial V := Fintype.one_lt_card_iff_nontrivial.mp (by omega)
-  obtain ⟨v, hv⟩ := hG.exists_vert_degree_one_of_nontrivial
-  have hc := (hσ v).some.connected_iff.mp
-    (hG.connected.induce_compl_singleton_of_degree_eq_one hv)
-  have hw : H.degree (σ v) = 1 := (hd v).symm.trans hv
-  obtain ⟨a, ha, -⟩ := degree_eq_one_iff_existsUnique_adj.mp hw
-  have hconn : H.Connected := by
-    apply (H.connected_iff_exists_forall_reachable).2
-    refine ⟨a, fun b => ?_⟩
-    by_cases hb : b = σ v
-    · subst b
-      exact ha.symm.reachable
-    · have p := hc.preconnected ⟨a, ha.ne'⟩ ⟨b, hb⟩
-      exact p.map (SimpleGraph.Embedding.induce _).toHom
-  apply isTree_iff_connected_and_card.mpr
-  refine ⟨hconn, ?_⟩
-  rw [Nat.card_eq_fintype_card, ← H.edgeFinset_card, ← he,
-    Nat.card_eq_fintype_card, ← Fintype.card_congr σ]
-  exact hG.card_edgeFinset
+private lemma mem_nb {V : Type*} [Fintype V] {G : SimpleGraph V} {u v : V}
+    (h : v ∈ G.neighborFinset u) : G.Adj u v := (SimpleGraph.mem_neighborFinset G u v).mp h
 
-end KellyTree
+private lemma nb_mem {V : Type*} [Fintype V] {G : SimpleGraph V} {u v : V}
+    (h : G.Adj u v) : v ∈ G.neighborFinset u := (SimpleGraph.mem_neighborFinset G u v).mpr h
 
-namespace KellyTree
+private lemma path_eq {V : Type*} {T : SimpleGraph V} (hT : T.IsTree) {u v : V}
+    {p q : T.Walk u v} (hp : p.IsPath) (hq : q.IsPath) : p = q :=
+  congrArg Subtype.val ((hT.isAcyclic.subsingleton_path u v).elim ⟨p, hp⟩ ⟨q, hq⟩)
 
-open SimpleGraph ReconstructionConjecture
+private lemma path_len_eq_dist {V : Type*} {T : SimpleGraph V} (hT : T.IsTree) {u v : V}
+    {p : T.Walk u v} (hp : p.IsPath) : p.length = T.dist u v := by
+  obtain ⟨q, hq, hql⟩ := (hT.connected u v).exists_path_of_dist
+  rw [path_eq hT hp hq, hql]
 
-private noncomputable def extendAt {V W : Type*} (v : V) (w : W)
-    (f : ({v}ᶜ : Set V) ≃ ({w}ᶜ : Set W)) : V ≃ W := by
-  classical
-  exact ((Equiv.optionSubtypeNe v).symm.trans (Equiv.optionCongr f)).trans (Equiv.optionSubtypeNe w)
+private lemma iso_dist_le {α β : Type*} {G : SimpleGraph α} {H : SimpleGraph β}
+    (φ : G ≃g H) (u v : α) : H.dist (φ u) (φ v) ≤ G.dist u v := by
+  by_cases hr : G.Reachable u v
+  · obtain ⟨p, hp⟩ := hr.exists_walk_length_eq_dist
+    exact (dist_le (p.map φ.toHom)).trans (by simp [hp])
+  · have hnr : ¬ H.Reachable (φ u) (φ v) := fun ⟨q⟩ => hr ⟨by simpa using q.map φ.symm.toHom⟩
+    rw [dist_eq_zero_iff_eq_or_not_reachable.mpr (Or.inr hnr)]; exact Nat.zero_le _
 
-private theorem extendAt_root {V W : Type*} (v : V) (w : W)
-    (f : ({v}ᶜ : Set V) ≃ ({w}ᶜ : Set W)) : extendAt v w f v = w := by
-  classical
-  change Equiv.optionSubtypeNe w (f.optionCongr ((Equiv.optionSubtypeNe v).symm v)) = w
-  rw [Equiv.optionSubtypeNe_symm_self]
-  rfl
+private lemma iso_dist_eq {α β : Type*} {G : SimpleGraph α} {H : SimpleGraph β}
+    (φ : G ≃g H) (u v : α) : H.dist (φ u) (φ v) = G.dist u v :=
+  le_antisymm (iso_dist_le φ u v) (by simpa using iso_dist_le φ.symm (φ u) (φ v))
 
-private theorem extendAt_other {V W : Type*} (v : V) (w : W)
-    (f : ({v}ᶜ : Set V) ≃ ({w}ᶜ : Set W))
-    (x : V) (hx : x ≠ v) : extendAt v w f x = f ⟨x, hx⟩ := by
-  classical
-  change Equiv.optionSubtypeNe w (f.optionCongr ((Equiv.optionSubtypeNe v).symm x)) = _
-  rw [Equiv.optionSubtypeNe_symm_of_ne hx]
-  rfl
+/- ### Section 1: Rooted graph isomorphism types (`RType`) -/
 
-theorem extendDeleteIso_full {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
-    (v : V) (w : W) (f : G.induce {v}ᶜ ≃g H.induce {w}ᶜ)
-    (hd : ∀ x : ({v}ᶜ : Set V), G.Adj v x ↔ H.Adj w (f x)) :
-    ∃ e : G ≃g H, e v = w ∧ ∀ (x : V) (hx : x ≠ v), e x = (f ⟨x, hx⟩).val := by
-  have hh {x : V} (hx : x ≠ v) :
-      H.Adj (extendAt v w f.toEquiv v) (extendAt v w f.toEquiv x) ↔ G.Adj v x := by
-    rw [extendAt_root, extendAt_other _ _ _ _ hx]
-    exact (hd ⟨x, hx⟩).symm
-  refine ⟨⟨extendAt v w f.toEquiv, ?_⟩, extendAt_root _ _ _, fun x hx => extendAt_other _ _ _ x hx⟩
-  intro a b
-  by_cases ha : a = v <;> by_cases hb : b = v
-  · subst a
-    subst b
-    simp
-  · subst a
-    exact hh hb
-  · subst b
-    exact ((H.adj_comm _ _).trans (hh ha)).trans (G.adj_comm _ _)
-  · rw [extendAt_other _ _ _ _ ha, extendAt_other _ _ _ _ hb]
-    exact f.map_rel_iff (a := ⟨a, ha⟩) (b := ⟨b, hb⟩)
+private abbrev RFin (k : ℕ) := SimpleGraph (Fin k) × Fin k
 
-theorem extendDeleteIso {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
-    (v : V) (w : W) (f : G.induce {v}ᶜ ≃g H.induce {w}ᶜ)
-    (hd : ∀ x : ({v}ᶜ : Set V), G.Adj v x ↔ H.Adj w (f x)) :
-    ∃ e : G ≃g H, e v = w :=
-  let ⟨e, he, _⟩ := extendDeleteIso_full v w f hd
-  ⟨e, he⟩
+private def rIso {α β : Type*} (G : SimpleGraph α) (a : α) (H : SimpleGraph β) (b : β) : Prop :=
+  ∃ φ : G ≃g H, φ a = b
 
-private theorem degree_delete {V : Type*} [Fintype V] [DecidableEq V]
-    (G : SimpleGraph V) [DecidableRel G.Adj] (v : V) (x : ({v}ᶜ : Set V)) :
-    (G.induce {v}ᶜ).degree x = G.degree x - if G.Adj v x then 1 else 0 := by
-  classical
-  have hf : G.neighborFinset x ∩ ({v}ᶜ : Set V).toFinset = (G.neighborFinset x).erase v := by
-    ext u
-    simp [and_comm]
-  have he := congrArg Finset.card (G.map_neighborFinset_induce x)
-  simp only [Finset.card_map, card_neighborFinset_eq_degree, hf] at he
-  rw [he]
-  by_cases h : G.Adj v x
-  · simp [h, Finset.card_erase_of_mem ((G.mem_neighborFinset _ _).mpr h.symm)]
-  · have h' : v ∉ G.neighborFinset x := fun h0 => h ((G.mem_neighborFinset _ _).mp h0).symm
-    simp [h, Finset.erase_eq_of_notMem h']
-
-theorem rootedPathIso {V W : Type} [Fintype V] [Fintype W]
-    {G : SimpleGraph V} {H : SimpleGraph W} [DecidableRel G.Adj] [DecidableRel H.Adj]
-    (hv : G.Connected) (hw : H.Connected) (hcard : Fintype.card V = Fintype.card W)
-    (dG : ∀ x, G.degree x ≤ 2) (dH : ∀ x, H.degree x ≤ 2)
-    (v : V) (w : W) (dv : G.degree v ≤ 1) (dw : H.degree w ≤ 1) :
-    ∃ e : G ≃g H, e v = w := by
-  classical
-  by_cases hn : Fintype.card V ≤ 1
-  · have : Subsingleton V := Fintype.card_le_one_iff_subsingleton.mp hn
-    have : Subsingleton W := Fintype.card_le_one_iff_subsingleton.mp (by omega)
-    obtain ⟨e⟩ := nonempty_iso_of_subsingleton G H (Fintype.equivOfCardEq hcard)
-    exact ⟨e, Subsingleton.elim ..⟩
-  have : Nontrivial V := Fintype.one_lt_card_iff_nontrivial.mp (by omega)
-  have : Nontrivial W := Fintype.one_lt_card_iff_nontrivial.mp (by omega)
-  have hx := hv.preconnected.degree_pos_of_nontrivial v
-  have hy := hw.preconnected.degree_pos_of_nontrivial w
-  have hx1 : G.degree v = 1 := by omega
-  have hy1 : H.degree w = 1 := by omega
-  obtain ⟨a, ha, huniq⟩ := degree_eq_one_iff_existsUnique_adj.mp hx1
-  obtain ⟨b, hb, huniq'⟩ := degree_eq_one_iff_existsUnique_adj.mp hy1
-  let a' : ({v}ᶜ : Set V) := ⟨a, ha.ne'⟩
-  let b' : ({w}ᶜ : Set W) := ⟨b, hb.ne'⟩
-  have hV' : Fintype.card ({v}ᶜ : Set V) = Fintype.card V - 1 := by
-    rw [Fintype.card_compl_set, @Fintype.card_unique ({v} : Set V)]
-  have hW' : Fintype.card ({w}ᶜ : Set W) = Fintype.card W - 1 := by
-    rw [Fintype.card_compl_set, @Fintype.card_unique ({w} : Set W)]
-  obtain ⟨f, hf⟩ := rootedPathIso (hv.induce_compl_singleton_of_degree_eq_one hx1)
-    (hw.induce_compl_singleton_of_degree_eq_one hy1) (by omega)
-    (fun x => by rw [degree_delete]; exact (Nat.sub_le ..).trans (dG x))
-    (fun x => by rw [degree_delete]; exact (Nat.sub_le ..).trans (dH x)) a' b'
-    (by rw [degree_delete]; simp only [a', ha, if_true]; have := dG a; omega)
-    (by rw [degree_delete]; simp only [b', hb, if_true]; have := dH b; omega)
-  apply extendDeleteIso v w f
-  intro x
-  constructor
-  · intro hx'
-    have h : x = a' := Subtype.ext (huniq x hx')
-    simpa only [h, hf] using hb
-  · intro hy'
-    have h : f x = b' := Subtype.ext (huniq' _ hy')
-    have hx' : x = a' := f.injective (h.trans hf.symm)
-    simpa only [hx'] using ha
-termination_by Fintype.card V
-decreasing_by exact hV'.trans_lt (by omega)
-
-
-theorem path_of_deck {V W : Type} [Fintype V] [Fintype W]
-    {G : SimpleGraph V} {H : SimpleGraph W} [DecidableRel G.Adj]
-    (hn : 3 ≤ Fintype.card V) (hG : G.IsTree) (hyp : Hypomorphic G H)
-    (deg : ∀ x, G.degree x ≤ 2) : Nonempty (G ≃g H) := by
-  classical
-  obtain ⟨σ, cards⟩ := hyp
-  obtain ⟨_, hd⟩ := deck_edges_degree hn G H σ cards
-  have : Nontrivial V := Fintype.one_lt_card_iff_nontrivial.mp (by omega)
-  obtain ⟨v, hv⟩ := hG.exists_vert_degree_one_of_nontrivial
-  have hH := isTree_of_deck hn hG ⟨σ, cards⟩
-  have dH (w : W) : H.degree w ≤ 2 := by
-    obtain ⟨u, rfl⟩ := σ.surjective w
-    rw [← hd]
-    exact deg u
-  obtain ⟨e, _⟩ := rootedPathIso hG.connected hH.connected (Fintype.card_congr σ)
-    deg dH v (σ v) hv.le (by rw [← hd, hv])
-  exact ⟨e⟩
-
-end KellyTree
-
-namespace KellyTree
-
-open SimpleGraph
-open scoped BigOperators
-
-theorem tree_path_length {V : Type*} {G : SimpleGraph V} (hT : G.IsTree)
-    {a b : V} {p : G.Walk a b} (hp : p.IsPath) : p.length = G.dist a b := by
-  obtain ⟨q, hq, hlen⟩ := hT.connected.exists_path_of_dist a b
-  have he := (hT.isAcyclic.subsingleton_path a b).elim ⟨p, hp⟩ ⟨q, hq⟩
-  exact (congrArg (fun u : G.Path a b => u.val.length) he).trans hlen
-
-theorem component_has_neighbor {V : Type*} {G : SimpleGraph V}
-    (hG : G.Connected) (c : V) (K : (G.induce {c}ᶜ).ConnectedComponent) :
-    ∃ y : ({c}ᶜ : Set V), y ∈ K.supp ∧ G.Adj c y.val := by
-  obtain ⟨⟨w, hw⟩, hK⟩ := K.nonempty_supp
-  obtain ⟨p, hp⟩ := hG.exists_isPath c w
-  cases p with
-  | nil => exact (hw rfl).elim
-  | @cons _ y _ h p =>
-    have hn := (Walk.cons_isPath_iff h p).mp hp
-    have hs (z : V) (hz : z ∈ p.support) : z ∈ ({c}ᶜ : Set V) := by
-      rintro rfl
-      exact hn.2 hz
-    have hreach := (p.induce {c}ᶜ hs).reachable
-    exact ⟨⟨y, h.ne'⟩, (ConnectedComponent.sound hreach).trans hK, h⟩
-
-theorem component_towards_neighbor {V : Type*} {G : SimpleGraph V}
-    (hT : G.IsTree) (c : V) (K : (G.induce {c}ᶜ).ConnectedComponent)
-    {x y : ({c}ᶜ : Set V)} (hx : x ∈ K.supp) (hy : y ∈ K.supp) (hadj : G.Adj c y.val) :
-    G.dist x.val c = G.dist x.val y.val + 1 := by
-  classical
-  obtain ⟨p, hp⟩ := (K.reachable_of_mem_supp hy hx).exists_isPath
-  let f := (SimpleGraph.Embedding.induce (G := G) ({c}ᶜ : Set V))
-  have hmap : (p.map f.toHom).IsPath := hp.map f.injective
-  have hn : c ∉ (p.map f.toHom).support := by
-    rw [Walk.support_map]
-    rintro h
-    obtain ⟨z, -, hz⟩ := List.mem_map.mp h
-    exact z.prop hz
-  have hc := tree_path_length hT (hmap.cons (h := hadj) hn)
-  have hyx := tree_path_length hT hmap
-  rw [dist_comm (G := G) (u := x.val) (v := c), dist_comm (G := G) (u := x.val) (v := y.val)]
-  change (p.map f.toHom).length + 1 = G.dist c x.val at hc
-  change (p.map f.toHom).length = G.dist y.val x.val at hyx
-  omega
-
-theorem exists_centroid {V : Type*} [Fintype V] {G : SimpleGraph V} (hT : G.IsTree) :
-    ∃ c : V, ∀ K : (G.induce {c}ᶜ).ConnectedComponent, 2 * Nat.card K.supp ≤ Fintype.card V := by
-  classical
-  let : Nonempty V := hT.connected.nonempty
-  obtain ⟨c, -, hc⟩ := Finset.exists_min_image Finset.univ (fun c : V => ∑ x, G.dist x c)
-    Finset.univ_nonempty
-  refine ⟨c, fun K => ?_⟩
-  obtain ⟨y, hy, ha⟩ := component_has_neighbor hT.connected c K
-  let S : Finset V := Finset.univ.filter fun x => G.dist x y.val < G.dist x c
-  have hpoint (x : V) : G.dist x c + 1 = G.dist x y.val + if x ∈ S then 2 else 0 := by
-    simp only [S, Finset.mem_filter, Finset.mem_univ, true_and]
-    have := hT.dist_eq_dist_add_one_of_adj x ha
-    split <;> omega
-  have hsum := Finset.sum_congr (s₁ := (Finset.univ : Finset V)) rfl (fun x _ => hpoint x)
-  simp [Finset.sum_add_distrib, Finset.sum_ite_mem] at hsum
-  have hle := hc y.val (Finset.mem_univ _)
-  have hcard : Nat.card K.supp ≤ S.card := by
-    let f : K.supp ↪ (S : Type _) := {
-      toFun := fun x => ⟨x.1.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _,
-        by have := component_towards_neighbor hT c K x.2 hy ha; omega⟩⟩
-      inj' := fun _ _ h => Subtype.ext (Subtype.ext (congrArg (fun z : (S : Type _) => z.val) h)) }
-    simpa using Nat.card_le_card_of_injective f f.injective
-  omega
-
-theorem component_unique_neighbor {V : Type*} {G : SimpleGraph V} (hT : G.IsTree)
-    (c : V) (K : (G.induce {c}ᶜ).ConnectedComponent) :
-    ∃! y : ({c}ᶜ : Set V), y ∈ K.supp ∧ G.Adj c y.val := by
-  obtain ⟨y, hy, ha⟩ := component_has_neighbor hT.connected c K
-  refine ⟨y, ⟨hy, ha⟩, fun z ⟨hz, hb⟩ => ?_⟩
-  have hdist := component_towards_neighbor hT c K hz hy ha
-  have hone := dist_eq_one_iff_adj.mpr hb.symm
-  exact Subtype.ext (hT.connected.dist_eq_zero_iff.mp (by omega))
-
-
-def branchSet {V : Type*} {G : SimpleGraph V} {c : V}
-    (K : (G.induce {c}ᶜ).ConnectedComponent) : Set V := Subtype.val '' K.supp
-
-theorem branchSet_ncard {V : Type*} {G : SimpleGraph V} {c : V}
-    (K : (G.induce {c}ᶜ).ConnectedComponent) : (branchSet K).ncard = Nat.card K.supp :=
-  Set.ncard_image_of_injective _ Subtype.val_injective
-
-theorem branchSet_closer {V : Type*} {G : SimpleGraph V} (hT : G.IsTree)
-    (c : V) (K : (G.induce {c}ᶜ).ConnectedComponent)
-    {y : ({c}ᶜ : Set V)} (hy : y ∈ K.supp) (ha : G.Adj c y.val) :
-    branchSet K = {x | G.dist x y.val < G.dist x c} := by
-  classical
-  ext x
-  constructor
-  · rintro ⟨z, hz, rfl⟩
-    change G.dist z.val y.val < G.dist z.val c
-    rw [component_towards_neighbor hT c K hz hy ha]
-    exact Nat.lt_succ_self _
-  · intro h
-    change G.dist x y.val < G.dist x c at h
-    obtain ⟨p, hlen⟩ := hT.connected.exists_walk_length_eq_dist x y.val
-    have hs (z : V) (hz : z ∈ p.support) : z ∈ ({c}ᶜ : Set V) := by
-      rintro rfl
-      exact (not_lt_of_ge ((G.dist_le (p.takeUntil z hz)).trans
-        (p.length_takeUntil_le_length hz))) (hlen ▸ h)
-    have hp := (p.induce {c}ᶜ hs).reachable
-    exact ⟨⟨x, hs x p.start_mem_support⟩, (ConnectedComponent.sound hp).trans hy, rfl⟩
-
-def across {V : Type*} {G : SimpleGraph V} {c : V}
-    (y : ({c}ᶜ : Set V)) : (G.induce {y.val}ᶜ).ConnectedComponent :=
-  (G.induce {y.val}ᶜ).connectedComponentMk ⟨c, Ne.symm y.prop⟩
-
-theorem across_compl {V : Type*} {G : SimpleGraph V} (hT : G.IsTree)
-    (c : V) (K : (G.induce {c}ᶜ).ConnectedComponent)
-    {y : ({c}ᶜ : Set V)} (hy : y ∈ K.supp) (ha : G.Adj c y.val) :
-    branchSet (across (G := G) y) = (branchSet K)ᶜ := by
-  have hc : (⟨c, ha.ne⟩ : ({y.val}ᶜ : Set V)) ∈ (across (G := G) y).supp := rfl
-  rw [branchSet_closer hT c K hy ha, branchSet_closer hT _ _ hc ha.symm]
-  ext x
-  change G.dist x c < G.dist x y.val ↔ ¬ G.dist x y.val < G.dist x c
-  have := hT.dist_ne_of_adj x ha
-  omega
-
-theorem across_card {V : Type*} [Finite V] {G : SimpleGraph V} (hT : G.IsTree)
-    (c : V) (K : (G.induce {c}ᶜ).ConnectedComponent)
-    {y : ({c}ᶜ : Set V)} (hy : y ∈ K.supp) (ha : G.Adj c y.val) :
-    Nat.card (across (G := G) y).supp + Nat.card K.supp = Nat.card V := by
-  rw [← branchSet_ncard, ← branchSet_ncard, across_compl hT c K hy ha]
-  exact Set.ncard_compl_add_ncard _
-
-theorem branch_avoiding_vertex {V : Type*} {G : SimpleGraph V} {c d : V}
-    (K : (G.induce {c}ᶜ).ConnectedComponent) (hd : d ∉ branchSet K) :
-    ∃ J : (G.induce {d}ᶜ).ConnectedComponent, branchSet K ⊆ branchSet J := by
-  let f : K.toSimpleGraph →g G.induce {d}ᶜ := {
-    toFun := fun x => ⟨x.1.1, fun h => hd ⟨x.1, x.2, h⟩⟩
-    map_rel' := fun h => h }
-  obtain ⟨z, hz⟩ := K.nonempty_supp
-  let a : K.supp := ⟨z, hz⟩
-  refine ⟨(G.induce {d}ᶜ).connectedComponentMk (f a), ?_⟩
-  rintro x ⟨v, hv, rfl⟩
-  exact ⟨f ⟨v, hv⟩, ConnectedComponent.sound
-    ((K.connected_toSimpleGraph ⟨v, hv⟩ a).map f), rfl⟩
-
-theorem centroids_adjacent {V : Type*} [Finite V] {G : SimpleGraph V} (hT : G.IsTree)
-    {c d : V} (hne : d ≠ c)
-    (hc : ∀ K : (G.induce {c}ᶜ).ConnectedComponent, 2 * Nat.card K.supp ≤ Nat.card V)
-    (hd : ∀ K : (G.induce {d}ᶜ).ConnectedComponent, 2 * Nat.card K.supp ≤ Nat.card V) :
-    G.Adj c d ∧ 2 * Nat.card ((G.induce {c}ᶜ).connectedComponentMk ⟨d, hne⟩).supp = Nat.card V := by
-  classical
-  let K := (G.induce {c}ᶜ).connectedComponentMk ⟨d, hne⟩
-  have hdk : d ∈ branchSet K := ⟨⟨d, hne⟩, rfl, rfl⟩
-  obtain ⟨y, hy, ha⟩ := component_has_neighbor hT.connected c K
-  let L := across (G := G) y
-  have hcl : c ∈ branchSet L := ⟨⟨c, ha.ne⟩, rfl, rfl⟩
-  have hcomp : branchSet L = (branchSet K)ᶜ := across_compl hT c K hy ha
-  have hdl : d ∉ branchSet L := fun h => (hcomp ▸ h) hdk
-  obtain ⟨J, hsub⟩ := branch_avoiding_vertex L hdl
-  have hj := hd J
-  have hk := hc K
-  have hsum := across_card hT c K hy ha
-  change Nat.card L.supp + Nat.card K.supp = Nat.card V at hsum
-  have hle := Set.ncard_le_ncard hsub
-  rw [branchSet_ncard, branchSet_ncard] at hle
-  refine ⟨?_, by change 2 * Nat.card K.supp = Nat.card V; omega⟩
-  by_contra hno
-  have hyd : y.val ≠ d := fun h => hno (h ▸ ha)
-  have hyJ : y.val ∈ branchSet J := by
-    obtain ⟨v, hv, hvc⟩ := hsub hcl
-    have hh : (G.induce {d}ᶜ).Adj v ⟨y.val, hyd⟩ := by change G.Adj v.val y.val; rwa [hvc]
-    exact ⟨⟨y.val, hyd⟩, J.mem_supp_of_adj_mem_supp hv hh, rfl⟩
-  have hyL : y.val ∉ branchSet L := fun h => (hcomp ▸ h) ⟨y, hy, rfl⟩
-  have hproper : branchSet L ⊂ branchSet J := lt_of_le_of_ne hsub
-    (fun e => hyL (e ▸ hyJ))
-  have hstrict := Set.ncard_lt_ncard hproper
-  rw [branchSet_ncard, branchSet_ncard] at hstrict
-  omega
-
-end KellyTree
-
-namespace KellyTree
-
-open SimpleGraph
-
-variable {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
-
-noncomputable def glueComponents
-    (p : G.ConnectedComponent ≃ H.ConnectedComponent)
-    (e : ∀ K, K.toSimpleGraph ≃g (p K).toSimpleGraph) : G ≃g H := by
-  let f : V ≃ W := ((Equiv.sigmaFiberEquiv G.connectedComponentMk).symm.trans
-    (Equiv.sigmaCongr (β₂ := fun K => {x // H.connectedComponentMk x = K})
-      p (fun K => (e K).toEquiv))).trans
-    (Equiv.sigmaFiberEquiv H.connectedComponentMk)
-  have val (K : G.ConnectedComponent) (x : K.supp) :
-      f x.val = (e K x).val := by
-    obtain ⟨x, hx⟩ := x
-    change G.connectedComponentMk x = K at hx
-    subst K
-    rfl
-  have comp (x : V) : H.connectedComponentMk (f x) = p (G.connectedComponentMk x) :=
-    (e (G.connectedComponentMk x) ⟨x, rfl⟩).property
-  refine ⟨f, ?_⟩
-  intro x y
-  by_cases same : G.connectedComponentMk y = G.connectedComponentMk x
-  · let a : (G.connectedComponentMk x).supp := ⟨x, rfl⟩
-    let b : (G.connectedComponentMk x).supp := ⟨y, same⟩
-    rw [val _ a, val _ b]
-    exact (e (G.connectedComponentMk x)).map_rel_iff
-  · apply iff_of_false
-    · intro adj
-      apply same
-      apply p.injective
-      rw [← comp, ← comp]
-      exact ConnectedComponent.connectedComponentMk_eq_of_adj adj.symm
-    · exact fun adj => same (ConnectedComponent.connectedComponentMk_eq_of_adj adj.symm)
-
-theorem iso_of_matching_branches (c : V) (d : W)
-    (p : (G.induce {c}ᶜ).ConnectedComponent ≃ (H.induce {d}ᶜ).ConnectedComponent)
-    (e : ∀ K, K.toSimpleGraph ≃g (p K).toSimpleGraph)
-    (h : ∀ K (x : K.supp), H.Adj d (e K x).val.val ↔ G.Adj c x.val.val) :
-    Nonempty (G ≃g H) := by
-  obtain ⟨i, _⟩ := extendDeleteIso c d (glueComponents p e) (fun x =>
-    (h ((G.induce {c}ᶜ).connectedComponentMk x) ⟨x, rfl⟩).symm)
-  exact ⟨i⟩
-
-end KellyTree
-
-
-namespace KellyTree
-
-open SimpleGraph
-open scoped BigOperators Classical
-
-def RootedIso {U V : Type*} (F : SimpleGraph U) (r : U) (G : SimpleGraph V) (s : V) : Prop :=
-  ∃ e : F ≃g G, e r = s
-
-theorem RootedIso.refl {U : Type*} (F : SimpleGraph U) (r : U) : RootedIso F r F r :=
+private lemma rIso_refl {α : Type*} (G : SimpleGraph α) (a : α) : rIso G a G a :=
   ⟨Iso.refl, rfl⟩
 
-theorem RootedIso.symm {U V : Type*} {F : SimpleGraph U} {r : U} {G : SimpleGraph V} {s : V}
-    (h : RootedIso F r G s) : RootedIso G s F r := by
-  obtain ⟨e, he⟩ := h
-  exact ⟨e.symm, by rw [← he, e.symm_apply_apply]⟩
+private lemma rIso_symm {α β : Type*} {G : SimpleGraph α} {a : α} {H : SimpleGraph β} {b : β}
+    (h : rIso G a H b) : rIso H b G a := by
+  obtain ⟨φ, hφ⟩ := h; exact ⟨φ.symm, by rw [← hφ, RelIso.symm_apply_apply]⟩
 
-theorem RootedIso.trans {U V W : Type*} {F : SimpleGraph U} {r : U}
-    {G : SimpleGraph V} {s : V} {H : SimpleGraph W} {t : W}
-    (h₁ : RootedIso F r G s) (h₂ : RootedIso G s H t) : RootedIso F r H t := by
-  obtain ⟨e₁, he₁⟩ := h₁
-  obtain ⟨e₂, he₂⟩ := h₂
-  exact ⟨e₁.trans e₂, by simp [he₁, he₂]⟩
+private lemma rIso_trans {α β γ : Type*} {G : SimpleGraph α} {a : α} {H : SimpleGraph β} {b : β}
+    {K : SimpleGraph γ} {c : γ} (h1 : rIso G a H b) (h2 : rIso H b K c) : rIso G a K c := by
+  obtain ⟨φ, hφ⟩ := h1; obtain ⟨ψ, hψ⟩ := h2
+  exact ⟨φ.trans ψ, by simp [hφ, hψ]⟩
 
-theorem iso_degree_eq {U V : Type*} [Fintype U] [Fintype V]
-    {F : SimpleGraph U} {G : SimpleGraph V} [DecidableRel F.Adj] [DecidableRel G.Adj]
-    (e : F ≃g G) (u : U) : G.degree (e u) = F.degree u := by
-  classical
-  simp only [← SimpleGraph.card_neighborFinset_eq_degree]
-  refine Finset.card_bij (fun x _ => e.symm x) (fun x hx => ?_)
-    (fun _ _ _ _ h => e.symm.injective h) (fun y hy => ?_)
-  · simp only [mem_neighborFinset] at hx ⊢
-    have h := e.symm.map_rel_iff.mpr hx
-    simpa using h
-  · refine ⟨e y, ?_, e.symm_apply_apply y⟩
-    simp only [mem_neighborFinset] at hy ⊢
-    exact e.map_rel_iff.mpr hy
+private def rSetoid (k : ℕ) : Setoid (RFin k) where
+  r x y := rIso x.1 x.2 y.1 y.2
+  iseqv := ⟨fun x => rIso_refl x.1 x.2, fun h => rIso_symm h, fun h1 h2 => rIso_trans h1 h2⟩
 
-theorem iso_dist_eq_of_connected {U V : Type*} {F : SimpleGraph U} {G : SimpleGraph V}
-    (hF : F.Connected) (e : F ≃g G) (u v : U) : G.dist (e u) (e v) = F.dist u v := by
-  have h1 : G.dist (e u) (e v) ≤ F.dist u v := by
-    obtain ⟨p, hp⟩ := hF.exists_walk_length_eq_dist u v
-    exact (G.dist_le (p.map e.toHom)).trans (by simp [hp])
-  have h2 : F.dist u v ≤ G.dist (e u) (e v) := by
-    obtain ⟨q, hq⟩ := (e.connected_iff.mp hF).exists_walk_length_eq_dist (e u) (e v)
-    have hle := F.dist_le (q.map e.symm.toHom)
-    simpa [hq] using hle
-  exact le_antisymm h1 h2
+private abbrev RType := Σ k : ℕ, Quotient (rSetoid k)
 
-theorem RootedIso.card_eq {U V : Type*} [Fintype U] [Fintype V]
-    {F : SimpleGraph U} {r : U} {G : SimpleGraph V} {s : V}
-    (h : RootedIso F r G s) : Fintype.card U = Fintype.card V := by
-  obtain ⟨e, _⟩ := h
-  exact Fintype.card_congr e.toEquiv
+private def mkRType {k : ℕ} (G : SimpleGraph (Fin k)) (r : Fin k) : RType :=
+  ⟨k, Quotient.mk (rSetoid k) (G, r)⟩
 
-theorem RootedIso.nat_card_eq {U V : Type*}
-    {F : SimpleGraph U} {r : U} {G : SimpleGraph V} {s : V}
-    (h : RootedIso F r G s) : Nat.card U = Nat.card V := by
-  obtain ⟨e, _⟩ := h
-  exact Nat.card_congr e.toEquiv
-
-theorem RootedIso.degree_root {U V : Type*} [Fintype U] [Fintype V]
-    {F : SimpleGraph U} {r : U} {G : SimpleGraph V} {s : V}
-    [DecidableRel F.Adj] [DecidableRel G.Adj]
-    (h : RootedIso F r G s) : F.degree r = G.degree s := by
-  obtain ⟨e, rfl⟩ := h
-  exact (iso_degree_eq e r).symm
-
-theorem isTree_component {V : Type*} {G : SimpleGraph V} (hT : G.IsTree)
-    (c : V) (K : (G.induce {c}ᶜ).ConnectedComponent) : K.toSimpleGraph.IsTree :=
-  ⟨K.connected_toSimpleGraph, (hT.isAcyclic.induce ({c}ᶜ : Set V)).induce K.supp⟩
-
-noncomputable def branchRoot {V : Type*} {G : SimpleGraph V} (hT : G.IsTree)
-    (c : V) (K : (G.induce {c}ᶜ).ConnectedComponent) : K.supp :=
-  ⟨(component_has_neighbor hT.connected c K).choose,
-   (component_has_neighbor hT.connected c K).choose_spec.1⟩
-
-theorem branchRoot_adj {V : Type*} {G : SimpleGraph V} (hT : G.IsTree)
-    (c : V) (K : (G.induce {c}ᶜ).ConnectedComponent) :
-    G.Adj c (branchRoot hT c K).val.val :=
-  (component_has_neighbor hT.connected c K).choose_spec.2
-
-theorem branchRoot_eq_iff {V : Type*} {G : SimpleGraph V} (hT : G.IsTree)
-    (c : V) (K : (G.induce {c}ᶜ).ConnectedComponent) (x : K.supp) :
-    G.Adj c x.val.val ↔ x = branchRoot hT c K := by
+private lemma mkRType_eq_iff {m n : ℕ} {G : SimpleGraph (Fin m)} {a : Fin m}
+    {H : SimpleGraph (Fin n)} {b : Fin n} :
+    mkRType G a = mkRType H b ↔ rIso G a H b := by
   constructor
   · intro h
-    exact Subtype.ext ((component_unique_neighbor hT c K).unique ⟨x.prop, h⟩
-      ⟨(branchRoot hT c K).prop, branchRoot_adj hT c K⟩)
-  · rintro rfl
-    exact branchRoot_adj hT c K
+    have hcard : m = n := congrArg Sigma.fst h
+    subst hcard
+    exact Quotient.exact (eq_of_heq (Sigma.ext_iff.mp h).2)
+  · intro h
+    obtain ⟨φ, hφ⟩ := h
+    have hcard : m = n := by simpa using Fintype.card_congr φ.toEquiv
+    subst hcard
+    exact congrArg (Sigma.mk m) (Quotient.sound ⟨φ, hφ⟩)
 
-theorem branch_degree_eq {V : Type*} [Fintype V] [DecidableEq V]
-    {G : SimpleGraph V} [DecidableRel G.Adj] (hT : G.IsTree)
-    (c : V) (K : (G.induce {c}ᶜ).ConnectedComponent)
-    [DecidableRel K.toSimpleGraph.Adj] (x : K.supp) :
-    K.toSimpleGraph.degree x = G.degree x.val.val - if x = branchRoot hT c K then 1 else 0 := by
-  classical
-  have hcard : K.toSimpleGraph.degree x = ((G.neighborFinset x.val.val).erase c).card := by
-    rw [← SimpleGraph.card_neighborFinset_eq_degree]
-    refine Finset.card_bij (fun y _ => y.val.val) (fun y hy => ?_)
-      (fun _ _ _ _ h => Subtype.ext (Subtype.ext h)) (fun z hz => ?_)
-    · simp only [mem_neighborFinset] at hy
-      exact Finset.mem_erase.mpr ⟨y.val.prop, (G.mem_neighborFinset _ _).mpr hy⟩
-    · obtain ⟨hzc, hadj⟩ := Finset.mem_erase.mp hz
-      have hGadj : G.Adj x.val.val z := (G.mem_neighborFinset _ _).mp hadj
-      have hK : (⟨z, hzc⟩ : ({c}ᶜ : Set V)) ∈ K.supp :=
-        K.mem_supp_of_adj_mem_supp x.prop hGadj
-      refine ⟨⟨⟨z, hzc⟩, hK⟩, ?_, rfl⟩
-      exact (K.toSimpleGraph.mem_neighborFinset _ _).mpr hGadj
-  rw [hcard]
-  by_cases hx : x = branchRoot hT c K
-  · have hadj : G.Adj c x.val.val := (branchRoot_eq_iff hT c K x).mpr hx
-    rw [if_pos hx, Finset.card_erase_of_mem ((G.mem_neighborFinset _ _).mpr hadj.symm),
-      SimpleGraph.card_neighborFinset_eq_degree]
-  · have hnot : c ∉ G.neighborFinset x.val.val := by
-      intro hm
-      exact hx ((branchRoot_eq_iff hT c K x).mp ((G.mem_neighborFinset _ _).mp hm).symm)
-    rw [if_neg hx, Finset.erase_eq_of_notMem hnot, SimpleGraph.card_neighborFinset_eq_degree,
-      Nat.sub_zero]
+private def toRType {α : Type*} [Fintype α] (G : SimpleGraph α) (r : α) : RType :=
+  let e := Fintype.equivFin α
+  mkRType (G.map e) (e r)
 
-theorem iso_of_branch_equiv {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
-    (hG : G.IsTree) (hH : H.IsTree) (c : V) (d : W)
-    (p : (G.induce {c}ᶜ).ConnectedComponent ≃ (H.induce {d}ᶜ).ConnectedComponent)
-    (h : ∀ K, RootedIso K.toSimpleGraph (branchRoot hG c K)
-      (p K).toSimpleGraph (branchRoot hH d (p K))) :
+private lemma toRType_eq_iff {α β : Type*} [Fintype α] [Fintype β]
+    {G : SimpleGraph α} {a : α} {H : SimpleGraph β} {b : β} :
+    toRType G a = toRType H b ↔ rIso G a H b := by
+  let eα := Fintype.equivFin α; let eβ := Fintype.equivFin β
+  have h1 : rIso G a (G.map eα) (eα a) := ⟨Iso.map eα G, rfl⟩
+  have h2 : rIso H b (H.map eβ) (eβ b) := ⟨Iso.map eβ H, rfl⟩
+  rw [toRType, toRType, mkRType_eq_iff]
+  exact ⟨fun h => rIso_trans h1 (rIso_trans h (rIso_symm h2)),
+    fun h => rIso_trans (rIso_symm h1) (rIso_trans h h2)⟩
+
+private lemma toRType_fst {α : Type*} [Fintype α] (G : SimpleGraph α) (r : α) :
+    (toRType G r).1 = Fintype.card α := rfl
+
+private lemma toRType_fintype_eq {α : Type*} {i1 i2 : Fintype α} (G : SimpleGraph α) (r : α) :
+    @toRType α i1 G r = @toRType α i2 G r := by
+  rw [Subsingleton.elim i1 i2]
+
+private lemma rIso_induce_of_iso {α β : Type*} {G : SimpleGraph α} {H : SimpleGraph β}
+    (φ : G ≃g H) (S : Set α) {a : α} (ha : a ∈ S) :
+    rIso (G.induce S) ⟨a, ha⟩ (H.induce (φ '' S)) ⟨φ a, ⟨a, ha, rfl⟩⟩ := by
+  refine ⟨⟨Equiv.Set.image φ S φ.injective, fun {x y} => ?_⟩, rfl⟩
+  exact φ.map_rel_iff
+
+/- ### Section 2: `sideSet` decomposition of a finite tree -/
+
+private def sideSet {V : Type*} [Fintype V] (T : SimpleGraph V) (u v : V) : Finset V :=
+  univ.filter fun x => T.dist v x < T.dist u x
+
+private lemma mem_sideSet {V : Type*} [Fintype V] {T : SimpleGraph V} {u v x : V} :
+    x ∈ sideSet T u v ↔ T.dist v x < T.dist u x := by
+  simp [sideSet]
+
+private lemma dist_dichotomy {V : Type*} {T : SimpleGraph V} (hT : T.IsTree)
+    {u v : V} (hadj : T.Adj u v) (x : V) :
+    T.dist u x = T.dist v x + 1 ∨ T.dist v x = T.dist u x + 1 := by
+  simpa [dist_comm] using hT.dist_eq_dist_add_one_of_adj x hadj
+
+private lemma mem_sideSet_iff {V : Type*} [Fintype V] {T : SimpleGraph V} (hT : T.IsTree)
+    {u v : V} (hadj : T.Adj u v) (x : V) :
+    x ∈ sideSet T u v ↔ T.dist u x = T.dist v x + 1 := by
+  simp only [sideSet, mem_filter, mem_univ, true_and]
+  rcases dist_dichotomy hT hadj x with h | h <;> omega
+
+private lemma sideSet_disjoint {V : Type*} [Fintype V] (T : SimpleGraph V) (u v : V) :
+    Disjoint (sideSet T u v) (sideSet T v u) :=
+  disjoint_left.mpr fun x h1 h2 => by
+    simp only [sideSet, mem_filter, mem_univ, true_and] at h1 h2; omega
+
+private lemma sideSet_union {V : Type*} [Fintype V] {T : SimpleGraph V} (hT : T.IsTree)
+    {u v : V} (hadj : T.Adj u v) : sideSet T u v ∪ sideSet T v u = univ := by
+  ext x; simp only [mem_union, mem_univ, iff_true, sideSet, mem_filter, true_and]
+  rcases dist_dichotomy hT hadj x with h | h <;> omega
+
+private lemma sideSet_card_add {V : Type*} [Fintype V] {T : SimpleGraph V} (hT : T.IsTree)
+    {u v : V} (hadj : T.Adj u v) :
+    (sideSet T u v).card + (sideSet T v u).card = Fintype.card V := by
+  rw [← card_union_of_disjoint (sideSet_disjoint T u v), sideSet_union hT hadj, card_univ]
+
+private lemma self_mem_sideSet {V : Type*} [Fintype V] {T : SimpleGraph V} (hT : T.IsTree)
+    {u v : V} (hadj : T.Adj u v) : v ∈ sideSet T u v := by
+  rw [mem_sideSet_iff hT hadj, dist_self, dist_eq_one_iff_adj.mpr hadj]
+
+private lemma other_notMem_sideSet {V : Type*} [Fintype V] {T : SimpleGraph V} (hT : T.IsTree)
+    {u v : V} (hadj : T.Adj u v) : u ∉ sideSet T u v := by
+  rw [mem_sideSet_iff hT hadj, dist_self, dist_eq_one_iff_adj.mpr hadj.symm]; omega
+
+private lemma end_mem_sideSet_of_cons {V : Type*} [Fintype V] {T : SimpleGraph V} (hT : T.IsTree)
+    {a b c : V} (hab : T.Adj a b) {q : T.Walk b c} (hp : (Walk.cons hab q).IsPath) :
+    c ∈ sideSet T a b := by
+  have hd1 : T.dist a c = q.length + 1 := by
+    have := path_len_eq_dist hT hp; simpa using this.symm
+  have hd2 : T.dist b c ≤ q.length := dist_le q
+  simp only [sideSet, mem_filter, mem_univ, true_and]; omega
+
+private lemma walk_in_sideSet {V : Type*} [Fintype V] {T : SimpleGraph V} (hT : T.IsTree)
+    {u v a : V} (hadj : T.Adj u v) (ha : a ∈ sideSet T u v)
+    (p : T.Walk v a) (hp : p.IsPath) : ∀ z ∈ p.support, z ∈ sideSet T u v := by
+  have hplen : p.length = T.dist v a := path_len_eq_dist hT hp
+  have hu_not : u ∉ p.support := fun hu => by
+    obtain ⟨p1, p2, _, _, hcat⟩ := hp.mem_support_iff_exists_append.mp hu
+    have h1 : T.dist u a ≤ p2.length := dist_le p2
+    have h2 : 1 ≤ p1.length := by
+      by_contra h0
+      exact hadj.ne (Walk.eq_of_length_eq_zero (by omega : p1.length = 0)).symm
+    have hlen : p.length = p1.length + p2.length := by rw [hcat, Walk.length_append]
+    have ha' := (mem_sideSet_iff hT hadj a).mp ha
+    omega
+  intro z hz
+  obtain ⟨p1, p2, hp1, _, hcat⟩ := hp.mem_support_iff_exists_append.mp hz
+  have hu1 : u ∉ p1.support := fun hu => hu_not (by rw [hcat, Walk.support_append]; exact List.mem_append_left _ hu)
+  have hq : (Walk.cons hadj p1).IsPath := hp1.cons hu1
+  have hd_vz : T.dist v z = p1.length := (path_len_eq_dist hT hp1).symm
+  have hd_uz : T.dist u z = p1.length + 1 := by
+    have := path_len_eq_dist hT hq; simpa using this.symm
+  rw [mem_sideSet_iff hT hadj, hd_uz, hd_vz]
+
+private lemma no_cross_edge {V : Type*} [Fintype V] {T : SimpleGraph V} (hT : T.IsTree)
+    {u v a b : V} (hadj : T.Adj u v) (ha : a ∈ sideSet T u v) (hb : b ∈ sideSet T v u)
+    (hab : T.Adj a b) : a = v ∧ b = u := by
+  obtain ⟨p, hp⟩ := hT.connected.exists_isPath v a
+  obtain ⟨q, hq⟩ := hT.connected.exists_isPath b u
+  have hp_in := walk_in_sideSet hT hadj ha p hp
+  have hq_in : ∀ z ∈ q.support, z ∈ sideSet T v u := fun z hz =>
+    walk_in_sideSet hT hadj.symm hb q.reverse hq.reverse z (by simpa using hz)
+  have hpath : (p.append (Walk.cons hab q)).IsPath := by
+    rw [Walk.isPath_def, Walk.support_append, Walk.support_cons, List.tail_cons]
+    refine List.nodup_append.mpr ⟨hp.support_nodup, hq.support_nodup, fun x hxp y hyq hxy => ?_⟩
+    subst hxy
+    exact Finset.disjoint_left.mp (sideSet_disjoint T u v) (hp_in x hxp) (hq_in x hyq)
+  have heq : p.append (Walk.cons hab q) = Walk.cons hadj.symm .nil :=
+    path_eq hT hpath ((Walk.IsPath.nil).cons (by simp [hadj.ne']))
+  have hlen := congrArg Walk.length heq
+  simp only [Walk.length_append, Walk.length_cons, Walk.length_nil] at hlen
+  exact ⟨(Walk.eq_of_length_eq_zero (by omega : p.length = 0)).symm,
+    Walk.eq_of_length_eq_zero (by omega : q.length = 0)⟩
+
+private lemma walk_mem_sideSet_of_avoid {V : Type*} [Fintype V] {T : SimpleGraph V} (hT : T.IsTree)
+    {u v : V} (hadj : T.Adj u v) {a b : V} (p : T.Walk a b)
+    (ha : a ∈ sideSet T u v) (hu : u ∉ p.support) : b ∈ sideSet T u v := by
+  induction p with
+  | nil => exact ha
+  | @cons x y z hxy q ih =>
+    have hy : y ∈ sideSet T u v := by
+      by_contra hnot
+      have hyu := (mem_union.mp (sideSet_union hT hadj ▸ mem_univ y)).resolve_left hnot
+      exact hu (List.mem_cons_of_mem _ ((no_cross_edge hT hadj ha hyu hxy).2 ▸ q.start_mem_support))
+    exact ih hy (fun h => hu (List.mem_cons_of_mem _ h))
+
+private lemma sideSet_isTree {V : Type*} [Fintype V] {T : SimpleGraph V} (hT : T.IsTree)
+    {u v : V} (hadj : T.Adj u v) : (T.induce (sideSet T u v : Set V)).IsTree := by
+  have : Nonempty ↑(sideSet T u v : Set V) := ⟨⟨v, self_mem_sideSet hT hadj⟩⟩
+  refine ⟨⟨fun ⟨a, ha⟩ ⟨b, hb⟩ => ?_⟩, hT.isAcyclic.induce _⟩
+  have hreach : ∀ x (hx : x ∈ sideSet T u v),
+      (T.induce (sideSet T u v : Set V)).Reachable ⟨v, self_mem_sideSet hT hadj⟩ ⟨x, hx⟩ := fun x hx => by
+    obtain ⟨p, hp⟩ := hT.connected.exists_isPath v x
+    exact ⟨p.induce (sideSet T u v : Set V) (walk_in_sideSet hT hadj hx p hp)⟩
+  exact (hreach a ha).symm.trans (hreach b hb)
+
+private lemma sideSet_disjoint_of_ne {V : Type*} [Fintype V] {T : SimpleGraph V} (hT : T.IsTree)
+    {c w1 w2 : V} (h1 : T.Adj c w1) (h2 : T.Adj c w2) (hne : w1 ≠ w2) :
+    Disjoint (sideSet T c w1) (sideSet T c w2) :=
+  disjoint_left.mpr fun x hx1 hx2 => by
+    obtain ⟨p, hp⟩ := hT.connected.exists_isPath c x
+    have hmem : ∀ {w : V} (hcw : T.Adj c w), x ∈ sideSet T c w → w ∈ p.support := fun {w} hcw hxw => by
+      obtain ⟨q, hq⟩ := hT.connected.exists_isPath w x
+      have hc_not : c ∉ q.support := fun hc =>
+        other_notMem_sideSet hT hcw (walk_in_sideSet hT hcw hxw q hq c hc)
+      rw [← path_eq hT (Walk.IsPath.cons (h := hcw) hq hc_not) hp]
+      exact List.mem_cons_of_mem _ q.start_mem_support
+    exact hne ((hT.isAcyclic.eq_snd_of_adj_start hp h1 (hmem h1 hx1)).trans
+      (hT.isAcyclic.eq_snd_of_adj_start hp h2 (hmem h2 hx2)).symm)
+
+private lemma sideSet_biUnion {V : Type*} [Fintype V] {T : SimpleGraph V} (hT : T.IsTree) (c : V) :
+    insert c ((T.neighborFinset c).biUnion (sideSet T c)) = univ := by
+  ext x; simp only [mem_insert, mem_biUnion, SimpleGraph.mem_neighborFinset, mem_univ, iff_true]
+  by_cases hxc : x = c
+  · exact Or.inl hxc
+  · right
+    obtain ⟨p, hp⟩ := hT.connected.exists_isPath c x
+    cases p with
+    | nil => exact absurd rfl hxc
+    | @cons _ w _ hcw q => exact ⟨w, hcw, end_mem_sideSet_of_cons hT hcw hp⟩
+
+private lemma sum_sideSet_cards {V : Type*} [Fintype V] {T : SimpleGraph V} (hT : T.IsTree) (c : V) :
+    1 + ∑ w ∈ T.neighborFinset c, (sideSet T c w).card = Fintype.card V := by
+  have hpw : Set.PairwiseDisjoint (T.neighborFinset c : Set V) (sideSet T c) := fun w1 hw1 w2 hw2 hne =>
+    sideSet_disjoint_of_ne hT (mem_nb hw1) (mem_nb hw2) hne
+  have hc_not : c ∉ (T.neighborFinset c).biUnion (sideSet T c) := fun h => by
+    obtain ⟨w, hw, hcw⟩ := mem_biUnion.mp h
+    exact other_notMem_sideSet hT (mem_nb hw) hcw
+  have h1 := congrArg Finset.card (sideSet_biUnion hT c)
+  rw [card_insert_of_notMem hc_not, card_biUnion hpw, card_univ] at h1
+  omega
+
+private lemma sideSet_map_iso {V W : Type*} [Fintype V] [Fintype W] {T : SimpleGraph V} {T' : SimpleGraph W}
+    (φ : T ≃g T') (u v : V) : (sideSet T u v).map φ.toEquiv.toEmbedding = sideSet T' (φ u) (φ v) := by
+  ext y
+  simp only [mem_map, Equiv.coe_toEmbedding, RelIso.coe_fn_toEquiv, sideSet, mem_filter, mem_univ, true_and]
+  constructor
+  · rintro ⟨x, hx, rfl⟩; simpa [iso_dist_eq φ] using hx
+  · intro hy; refine ⟨φ.symm y, ?_, φ.apply_symm_apply y⟩
+    have h1 : T.dist v (φ.symm y) = T'.dist (φ v) y := by rw [← iso_dist_eq φ, φ.apply_symm_apply]
+    have h2 : T.dist u (φ.symm y) = T'.dist (φ u) y := by rw [← iso_dist_eq φ, φ.apply_symm_apply]
+    omega
+
+/- ### Section 3: Branches multiset and reconstruction from branches / bicenter halves -/
+
+private def branches {V : Type*} [Fintype V] (T : SimpleGraph V) (c : V) : Multiset RType :=
+  (T.neighborFinset c).val.map fun w =>
+    if _h : T.Adj c w then
+      if hm : w ∈ sideSet T c w then toRType (T.induce (sideSet T c w : Set V)) ⟨w, hm⟩
+      else toRType (⊥ : SimpleGraph (Fin 1)) 0
+    else toRType (⊥ : SimpleGraph (Fin 1)) 0
+
+private lemma branches_eq_map {V : Type*} [Fintype V] {T : SimpleGraph V} (hT : T.IsTree) (c : V) :
+    branches T c = (T.neighborFinset c).attach.val.map fun ⟨w, hw⟩ =>
+      toRType (T.induce (sideSet T c w : Set V)) ⟨w, self_mem_sideSet hT (mem_nb hw)⟩ := by
+  rw [branches]
+  have hv : (T.neighborFinset c).val = (T.neighborFinset c).attach.val.map Subtype.val := by
+    have := Finset.attach_map_val (s := T.neighborFinset c)
+    exact (congrArg Finset.val this).symm
+  conv_lhs => rw [hv]
+  rw [Multiset.map_map]
+  refine Multiset.map_congr rfl fun ⟨w, hw⟩ _ => ?_
+  have hadj := mem_nb hw
+  simp [Function.comp, hadj, self_mem_sideSet hT hadj]
+
+private lemma branches_congr_iso {V W : Type*} [Fintype V] [Fintype W]
+    {T : SimpleGraph V} {T' : SimpleGraph W} (hT : T.IsTree) (φ : T ≃g T') (c : V) :
+    branches T c = branches T' (φ c) := by
+  have hT' : T'.IsTree := φ.isTree_iff.mp hT
+  rw [branches, branches]
+  have hnb : (T'.neighborFinset (φ c)).val = (T.neighborFinset c).val.map φ := by
+    have : T'.neighborFinset (φ c) = (T.neighborFinset c).map φ.toEquiv.toEmbedding := by
+      ext y; simp only [SimpleGraph.mem_neighborFinset, mem_map, Equiv.coe_toEmbedding, RelIso.coe_fn_toEquiv]
+      exact ⟨fun h => ⟨φ.symm y, by simpa using φ.symm.map_rel_iff.mpr h, φ.apply_symm_apply y⟩,
+        fun ⟨x, hx, hxy⟩ => hxy ▸ φ.map_rel_iff.mpr hx⟩
+    rw [this]; rfl
+  rw [hnb, Multiset.map_map]
+  refine Multiset.map_congr rfl fun w hw => ?_
+  have hadj : T.Adj c w := mem_nb hw
+  have hadj' : T'.Adj (φ c) (φ w) := φ.map_rel_iff.mpr hadj
+  simp only [Function.comp_apply, dif_pos hadj, dif_pos hadj',
+    dif_pos (self_mem_sideSet hT hadj), dif_pos (self_mem_sideSet hT' hadj')]
+  rw [toRType_eq_iff]
+  have hset : (sideSet T' (φ c) (φ w) : Set W) = φ '' (sideSet T c w : Set V) := by
+    rw [← sideSet_map_iso φ c w, Finset.coe_map]; rfl
+  obtain ⟨ψ, hψ⟩ := rIso_induce_of_iso φ (sideSet T c w : Set V) (self_mem_sideSet hT hadj)
+  refine ⟨ψ.trans ⟨Equiv.setCongr hset.symm, fun {_ _} => Iff.rfl⟩, ?_⟩
+  apply Subtype.ext; change (ψ _).1 = φ w; exact congrArg Subtype.val hψ
+
+private lemma iso_of_branches_eq {V W : Type*} [Fintype V] [Fintype W]
+    {G : SimpleGraph V} {H : SimpleGraph W} (hG : G.IsTree) (hH : H.IsTree)
+    {c : V} {d : W} (hbr : branches G c = branches H d) : rIso G c H d := by
+  rw [branches_eq_map hG, branches_eq_map hH] at hbr
+  have hbij : ∃ e : {w // w ∈ G.neighborFinset c} ≃ {w // w ∈ H.neighborFinset d},
+      ∀ w, rIso (G.induce (sideSet G c w.1 : Set V)) ⟨w.1, self_mem_sideSet hG (mem_nb w.2)⟩
+        (H.induce (sideSet H d (e w).1 : Set W)) ⟨(e w).1, self_mem_sideSet hH (mem_nb (e w).2)⟩ := by
+    let fG : {w // w ∈ G.neighborFinset c} → RType := fun w =>
+      toRType (G.induce (sideSet G c w.1 : Set V)) ⟨w.1, self_mem_sideSet hG (mem_nb w.2)⟩
+    let fH : {w // w ∈ H.neighborFinset d} → RType := fun w =>
+      toRType (H.induce (sideSet H d w.1 : Set W)) ⟨w.1, self_mem_sideSet hH (mem_nb w.2)⟩
+    have hcnt : ∀ t : RType, Fintype.card {w // fG w = t} = Fintype.card {w // fH w = t} := fun t => by
+      have h1 := congrArg (Multiset.count t) hbr
+      simp only [Multiset.count_map] at h1
+      have hcG : Fintype.card {w : {x // x ∈ G.neighborFinset c} // fG w = t} =
+          Multiset.card (Multiset.filter (fun w => t = fG w) (G.neighborFinset c).attach.val) := by
+        rw [Fintype.card_subtype]
+        change (univ.filter fun w : {x // x ∈ G.neighborFinset c} => fG w = t).card =
+          ((G.neighborFinset c).attach.filter fun w => t = fG w).card
+        congr 1; ext w; simp [eq_comm]
+      have hcH : Fintype.card {w : {x // x ∈ H.neighborFinset d} // fH w = t} =
+          Multiset.card (Multiset.filter (fun w => t = fH w) (H.neighborFinset d).attach.val) := by
+        rw [Fintype.card_subtype]
+        change (univ.filter fun w : {x // x ∈ H.neighborFinset d} => fH w = t).card =
+          ((H.neighborFinset d).attach.filter fun w => t = fH w).card
+        congr 1; ext w; simp [eq_comm]
+      rw [hcG, hcH]; exact h1
+    let fiberEquiv : ∀ t : RType, {w // fG w = t} ≃ {w // fH w = t} := fun t =>
+      Fintype.equivOfCardEq (hcnt t)
+    refine ⟨(Equiv.sigmaFiberEquiv fG).symm.trans ((Equiv.sigmaCongrRight fiberEquiv).trans (Equiv.sigmaFiberEquiv fH)),
+      fun w => ?_⟩
+    rw [← toRType_eq_iff]
+    change fG w = fH ((Equiv.sigmaFiberEquiv fH) ((Equiv.sigmaCongrRight fiberEquiv) ((Equiv.sigmaFiberEquiv fG).symm w)))
+    exact ((fiberEquiv (fG w)) ⟨w, rfl⟩).2.symm
+  obtain ⟨e, he⟩ := hbij
+  let ψ : ∀ w : {x // x ∈ G.neighborFinset c},
+      G.induce (sideSet G c w.1 : Set V) ≃g H.induce (sideSet H d (e w).1 : Set W) :=
+    fun w => (he w).choose
+  have hψr : ∀ w, (ψ w) ⟨w.1, self_mem_sideSet hG (mem_nb w.2)⟩ =
+      ⟨(e w).1, self_mem_sideSet hH (mem_nb (e w).2)⟩ := fun w => (he w).choose_spec
+  have hpartG : ∀ x : V, x = c ∨ ∃! w : {w // w ∈ G.neighborFinset c}, x ∈ sideSet G c w.1 := fun x => by
+    by_cases hxc : x = c
+    · exact Or.inl hxc
+    · right
+      have hx := sideSet_biUnion hG c ▸ mem_univ x
+      rcases mem_insert.mp hx with rfl | hx'
+      · exact absurd rfl hxc
+      · obtain ⟨w, hw, hxw⟩ := mem_biUnion.mp hx'
+        refine ⟨⟨w, hw⟩, hxw, fun ⟨w', hw'⟩ hxw' => Subtype.ext ?_⟩
+        by_contra hne
+        exact disjoint_left.mp (sideSet_disjoint_of_ne hG (mem_nb hw') (mem_nb hw) hne) hxw' hxw
+  have hpartH : ∀ y : W, y = d ∨ ∃! w : {w // w ∈ H.neighborFinset d}, y ∈ sideSet H d w.1 := fun y => by
+    by_cases hyd : y = d
+    · exact Or.inl hyd
+    · right
+      have hy := sideSet_biUnion hH d ▸ mem_univ y
+      rcases mem_insert.mp hy with rfl | hy'
+      · exact absurd rfl hyd
+      · obtain ⟨w, hw, hyw⟩ := mem_biUnion.mp hy'
+        refine ⟨⟨w, hw⟩, hyw, fun ⟨w', hw'⟩ hyw' => Subtype.ext ?_⟩
+        by_contra hne
+        exact disjoint_left.mp (sideSet_disjoint_of_ne hH (mem_nb hw') (mem_nb hw) hne) hyw' hyw
+  let f : V → W := fun x =>
+    if hx : x = c then d
+    else let w := ((hpartG x).resolve_left hx).choose
+      ((ψ w) ⟨x, ((hpartG x).resolve_left hx).choose_spec.1⟩).1
+  let g : W → V := fun y =>
+    if hy : y = d then c
+    else let w := ((hpartH y).resolve_left hy).choose
+      ((ψ (e.symm w)).symm ⟨y, by
+        have h1 : y ∈ sideSet H d w.1 := ((hpartH y).resolve_left hy).choose_spec.1
+        rw [← e.apply_symm_apply w] at h1; exact h1⟩).1
+  have hf_branch : ∀ (w : {w // w ∈ G.neighborFinset c}) (x : V) (hx : x ∈ sideSet G c w.1),
+      f x = ((ψ w) ⟨x, hx⟩).1 := fun w x hx => by
+    have hxc : x ≠ c := fun h => other_notMem_sideSet hG (mem_nb w.2) (h ▸ hx)
+    simp only [f, hxc, ↓reduceDIte]
+    have hw_eq : ((hpartG x).resolve_left hxc).choose = w :=
+      (((hpartG x).resolve_left hxc).choose_spec.2 w hx).symm
+    have heq : ∀ (w1 w2 : {w // w ∈ G.neighborFinset c}) (h1 : x ∈ sideSet G c w1.1) (h2 : x ∈ sideSet G c w2.1),
+        w1 = w2 → ((ψ w1) ⟨x, h1⟩).1 = ((ψ w2) ⟨x, h2⟩).1 := fun _ _ _ _ h => by cases h; rfl
+    exact heq _ w _ hx hw_eq
+  have hg_branch : ∀ (w : {w // w ∈ H.neighborFinset d}) (y : W) (hy : y ∈ sideSet H d w.1),
+      g y = ((ψ (e.symm w)).symm ⟨y, by rw [e.apply_symm_apply]; exact hy⟩).1 := fun w y hy => by
+    have hyd : y ≠ d := fun h => other_notMem_sideSet hH (mem_nb w.2) (h ▸ hy)
+    simp only [g, hyd, ↓reduceDIte]
+    have hw_eq : ((hpartH y).resolve_left hyd).choose = w :=
+      (((hpartH y).resolve_left hyd).choose_spec.2 w hy).symm
+    have heq : ∀ (w1 w2 : {w // w ∈ H.neighborFinset d})
+        (h1 : y ∈ sideSet H d (e (e.symm w1)).1) (h2 : y ∈ sideSet H d (e (e.symm w2)).1),
+        w1 = w2 → ((ψ (e.symm w1)).symm ⟨y, h1⟩).1 = ((ψ (e.symm w2)).symm ⟨y, h2⟩).1 := fun _ _ _ _ h => by cases h; rfl
+    exact heq _ w _ _ hw_eq
+  have hfg : Function.LeftInverse g f := fun x => by
+    rcases hpartG x with rfl | ⟨w, hxw, _⟩
+    · simp [f, g]
+    · rw [hf_branch w x hxw, hg_branch (e w) _ ((ψ w) ⟨x, hxw⟩).2]
+      generalize_proofs hp1
+      revert hp1; generalize hw' : e.symm (e w) = w'
+      rw [e.symm_apply_apply] at hw'; subst hw'; intro _; simp
+  have hgf : Function.RightInverse g f := fun y => by
+    rcases hpartH y with rfl | ⟨w, hyw, _⟩
+    · simp [f, g]
+    · rw [hg_branch w y hyw]
+      have hxmem := ((ψ (e.symm w)).symm ⟨y, by rw [e.apply_symm_apply]; exact hyw⟩).2
+      rw [hf_branch (e.symm w) _ hxmem]
+      simp
+  have hadj_iff : ∀ a b : V, H.Adj (f a) (f b) ↔ G.Adj a b := fun a b => by
+    rcases hpartG a with ha | ⟨wa, hwa, _⟩ <;> rcases hpartG b with hb | ⟨wb, hwb, _⟩
+    · subst ha; subst hb; simp [f]
+    · rw [ha, show f c = d by simp [f], hf_branch wb b hwb]
+      have hbc : G.Adj c b ↔ b = wb.1 :=
+        ⟨fun h => (no_cross_edge hG (mem_nb wb.2) hwb
+          (self_mem_sideSet hG (mem_nb wb.2).symm) h.symm).1,
+         fun h => h ▸ mem_nb wb.2⟩
+      have hfd : H.Adj d ((ψ wb) ⟨b, hwb⟩).1 ↔ ((ψ wb) ⟨b, hwb⟩).1 = (e wb).1 :=
+        ⟨fun h => (no_cross_edge hH (mem_nb (e wb).2) ((ψ wb) ⟨b, hwb⟩).2
+          (self_mem_sideSet hH (mem_nb (e wb).2).symm) h.symm).1,
+         fun h => h.symm ▸ mem_nb (e wb).2⟩
+      rw [hbc, hfd]
+      constructor
+      · intro h; exact congrArg Subtype.val ((ψ wb).injective (Subtype.ext h |>.trans (hψr wb).symm))
+      · rintro rfl; exact congrArg Subtype.val (hψr wb)
+    · rw [hb, show f c = d by simp [f], hf_branch wa a hwa, G.adj_comm, H.adj_comm]
+      have hac : G.Adj c a ↔ a = wa.1 :=
+        ⟨fun h => (no_cross_edge hG (mem_nb wa.2) hwa
+          (self_mem_sideSet hG (mem_nb wa.2).symm) h.symm).1,
+         fun h => h ▸ mem_nb wa.2⟩
+      have hfd : H.Adj d ((ψ wa) ⟨a, hwa⟩).1 ↔ ((ψ wa) ⟨a, hwa⟩).1 = (e wa).1 :=
+        ⟨fun h => (no_cross_edge hH (mem_nb (e wa).2) ((ψ wa) ⟨a, hwa⟩).2
+          (self_mem_sideSet hH (mem_nb (e wa).2).symm) h.symm).1,
+         fun h => h.symm ▸ mem_nb (e wa).2⟩
+      rw [hac, hfd]
+      constructor
+      · intro h; exact congrArg Subtype.val ((ψ wa).injective (Subtype.ext h |>.trans (hψr wa).symm))
+      · rintro rfl; exact congrArg Subtype.val (hψr wa)
+    · rw [hf_branch wa a hwa, hf_branch wb b hwb]
+      by_cases hweq : wa = wb
+      · subst hweq; exact (ψ wa).map_rel_iff
+      · have hneH : e wa ≠ e wb := fun h => hweq (e.injective h)
+        have hnoG : ¬ G.Adj a b := fun hab => by
+          have hbu : b ∈ sideSet G wa.1 c := by
+            have := sideSet_union hG (mem_nb wa.2) ▸ mem_univ b
+            exact (mem_union.mp this).resolve_left fun h =>
+              disjoint_left.mp (sideSet_disjoint_of_ne hG (mem_nb wa.2) (mem_nb wb.2) (fun heq => hweq (Subtype.ext heq))) h hwb
+          have hbc := (no_cross_edge hG (mem_nb wa.2) hwa hbu hab).2
+          exact other_notMem_sideSet hG (mem_nb wb.2) (hbc ▸ hwb)
+        have hnoH : ¬ H.Adj ((ψ wa) ⟨a, hwa⟩).1 ((ψ wb) ⟨b, hwb⟩).1 := fun hab => by
+          have hbu : ((ψ wb) ⟨b, hwb⟩).1 ∈ sideSet H (e wa).1 d := by
+            have := sideSet_union hH (mem_nb (e wa).2) ▸ mem_univ ((ψ wb) ⟨b, hwb⟩).1
+            exact (mem_union.mp this).resolve_left fun h =>
+              disjoint_left.mp (sideSet_disjoint_of_ne hH (mem_nb (e wa).2) (mem_nb (e wb).2) (fun heq => hneH (Subtype.ext heq))) h ((ψ wb) ⟨b, hwb⟩).2
+          have hbd := (no_cross_edge hH (mem_nb (e wa).2) ((ψ wa) ⟨a, hwa⟩).2 hbu hab).2
+          have hmem : ((ψ wb) ⟨b, hwb⟩).1 ∈ sideSet H d (e wb).1 := ((ψ wb) ⟨b, hwb⟩).2
+          rw [hbd] at hmem
+          exact other_notMem_sideSet hH (mem_nb (e wb).2) hmem
+        exact iff_of_false hnoH hnoG
+  exact ⟨⟨⟨f, g, hfg, hgf⟩, fun {a b} => hadj_iff a b⟩, by simp [f]⟩
+
+private lemma iso_of_bicenter_sides {V W : Type*} [Fintype V] [Fintype W]
+    {G : SimpleGraph V} {H : SimpleGraph W} (hG : G.IsTree) (hH : H.IsTree)
+    {c1 c2 : V} (hc : G.Adj c1 c2) {d1 d2 : W} (hd : H.Adj d1 d2)
+    (h1 : toRType (G.induce (sideSet G c2 c1 : Set V)) ⟨c1, self_mem_sideSet hG hc.symm⟩ =
+          toRType (H.induce (sideSet H d2 d1 : Set W)) ⟨d1, self_mem_sideSet hH hd.symm⟩)
+    (h2 : toRType (G.induce (sideSet G c1 c2 : Set V)) ⟨c2, self_mem_sideSet hG hc⟩ =
+          toRType (H.induce (sideSet H d1 d2 : Set W)) ⟨d2, self_mem_sideSet hH hd⟩) :
     Nonempty (G ≃g H) := by
-  choose e he using h
-  refine iso_of_matching_branches c d p e (fun K x => ?_)
-  rw [branchRoot_eq_iff hH d (p K), branchRoot_eq_iff hG c K, ← he K]
-  exact (e K).injective.eq_iff
+  obtain ⟨φ1, hφ1⟩ := toRType_eq_iff.mp h1
+  obtain ⟨φ2, hφ2⟩ := toRType_eq_iff.mp h2
+  let f : V → W := fun x =>
+    if hx : x ∈ sideSet G c2 c1 then (φ1 ⟨x, hx⟩).1
+    else (φ2 ⟨x, (mem_union.mp (sideSet_union hG hc ▸ mem_univ x)).resolve_right hx⟩).1
+  let g : W → V := fun y =>
+    if hy : y ∈ sideSet H d2 d1 then (φ1.symm ⟨y, hy⟩).1
+    else (φ2.symm ⟨y, (mem_union.mp (sideSet_union hH hd ▸ mem_univ y)).resolve_right hy⟩).1
+  have hf1 : ∀ x (hx : x ∈ sideSet G c2 c1), f x = (φ1 ⟨x, hx⟩).1 := fun x hx => by simp [f, hx]
+  have hf2 : ∀ x (hx : x ∈ sideSet G c1 c2), f x = (φ2 ⟨x, hx⟩).1 := fun x hx => by
+    have hnot : x ∉ sideSet G c2 c1 := disjoint_left.mp (sideSet_disjoint G c1 c2) hx
+    simp [f, hnot]
+  have hg1 : ∀ y (hy : y ∈ sideSet H d2 d1), g y = (φ1.symm ⟨y, hy⟩).1 := fun y hy => by simp [g, hy]
+  have hg2 : ∀ y (hy : y ∈ sideSet H d1 d2), g y = (φ2.symm ⟨y, hy⟩).1 := fun y hy => by
+    have hnot : y ∉ sideSet H d2 d1 := disjoint_left.mp (sideSet_disjoint H d1 d2) hy
+    simp [g, hnot]
+  refine ⟨⟨⟨f, g, fun x => ?_, fun y => ?_⟩, fun {a b} => ?_⟩⟩
+  · by_cases hx : x ∈ sideSet G c2 c1
+    · rw [hf1 x hx, hg1 _ (φ1 ⟨x, hx⟩).2]; simp
+    · have hx2 := (mem_union.mp (sideSet_union hG hc ▸ mem_univ x)).resolve_right hx
+      rw [hf2 x hx2, hg2 _ (φ2 ⟨x, hx2⟩).2]; simp
+  · by_cases hy : y ∈ sideSet H d2 d1
+    · rw [hg1 y hy, hf1 _ (φ1.symm ⟨y, hy⟩).2]; simp
+    · have hy2 := (mem_union.mp (sideSet_union hH hd ▸ mem_univ y)).resolve_right hy
+      rw [hg2 y hy2, hf2 _ (φ2.symm ⟨y, hy2⟩).2]; simp
+  · change H.Adj (f a) (f b) ↔ G.Adj a b
+    rcases mem_union.mp (sideSet_union hG hc ▸ mem_univ a) with ha2 | ha1 <;>
+    rcases mem_union.mp (sideSet_union hG hc ▸ mem_univ b) with hb2 | hb1
+    · rw [hf2 a ha2, hf2 b hb2]; exact φ2.map_rel_iff
+    · rw [hf2 a ha2, hf1 b hb1]
+      constructor
+      · intro h
+        obtain ⟨hfa, hfb⟩ := no_cross_edge hH hd (φ2 ⟨a, ha2⟩).2 (φ1 ⟨b, hb1⟩).2 h
+        have ha' : a = c2 := congrArg Subtype.val (φ2.injective (Subtype.ext hfa |>.trans hφ2.symm))
+        have hb' : b = c1 := congrArg Subtype.val (φ1.injective (Subtype.ext hfb |>.trans hφ1.symm))
+        rw [ha', hb']; exact hc.symm
+      · intro h
+        obtain ⟨rfl, rfl⟩ := no_cross_edge hG hc ha2 hb1 h
+        rw [congrArg Subtype.val hφ2, congrArg Subtype.val hφ1]; exact hd.symm
+    · rw [hf1 a ha1, hf2 b hb2, H.adj_comm, G.adj_comm]
+      constructor
+      · intro h
+        obtain ⟨hfb, hfa⟩ := no_cross_edge hH hd (φ2 ⟨b, hb2⟩).2 (φ1 ⟨a, ha1⟩).2 h
+        have ha' : a = c1 := congrArg Subtype.val (φ1.injective (Subtype.ext hfa |>.trans hφ1.symm))
+        have hb' : b = c2 := congrArg Subtype.val (φ2.injective (Subtype.ext hfb |>.trans hφ2.symm))
+        rw [ha', hb']; exact hc.symm
+      · intro h
+        obtain ⟨rfl, rfl⟩ := no_cross_edge hG hc hb2 ha1 h
+        rw [congrArg Subtype.val hφ2, congrArg Subtype.val hφ1]; exact hd.symm
+    · rw [hf1 a ha1, hf1 b hb1]; exact φ1.map_rel_iff
 
-private theorem two_halves_bijective {A : Type*} {P : SimpleGraph A} (hP : P.IsTree)
-    {x y : A} (ha : P.Adj x y) :
-    Function.Bijective
-      (Sum.elim
-        (fun a : ((P.induce {y}ᶜ).connectedComponentMk ⟨x, ha.ne⟩).supp => a.val.val)
-        (fun b : ((P.induce {x}ᶜ).connectedComponentMk ⟨y, ha.ne'⟩).supp => b.val.val)) := by
-  let C₁ := (P.induce {y}ᶜ).connectedComponentMk ⟨x, ha.ne⟩
-  let C₂ := (P.induce {x}ᶜ).connectedComponentMk ⟨y, ha.ne'⟩
-  have hc : branchSet C₁ = (branchSet C₂)ᶜ :=
-    across_compl hP x C₂ (y := ⟨y, ha.ne'⟩) rfl ha
-  constructor
-  · rintro (a₁ | b₁) (a₂ | b₂) heq
-    · exact congrArg Sum.inl (Subtype.ext (Subtype.ext heq))
-    · exfalso
-      have h1 : a₁.val.val ∈ branchSet C₁ := ⟨a₁.val, a₁.prop, rfl⟩
-      have h2 : a₁.val.val ∈ branchSet C₂ := ⟨b₂.val, b₂.prop, heq.symm⟩
-      rw [hc] at h1
-      exact h1 h2
-    · exfalso
-      have h1 : a₂.val.val ∈ branchSet C₁ := ⟨a₂.val, a₂.prop, rfl⟩
-      have h2 : a₂.val.val ∈ branchSet C₂ := ⟨b₁.val, b₁.prop, heq⟩
-      rw [hc] at h1
-      exact h1 h2
-    · exact congrArg Sum.inr (Subtype.ext (Subtype.ext heq))
-  · intro z
-    by_cases hz : z ∈ branchSet C₂
-    · obtain ⟨u, hu, rfl⟩ := hz
-      exact ⟨Sum.inr ⟨u, hu⟩, rfl⟩
-    · have hz' : z ∈ branchSet C₁ := by rwa [hc]
-      obtain ⟨u, hu, rfl⟩ := hz'
-      exact ⟨Sum.inl ⟨u, hu⟩, rfl⟩
+/- ### Section 4: Tree recognition, degrees, paths, and centroid -/
 
-private theorem two_halves_cross_adj {A : Type*} {P : SimpleGraph A} (hP : P.IsTree)
-    {x y : A} (ha : P.Adj x y)
-    (a : ((P.induce {y}ᶜ).connectedComponentMk ⟨x, ha.ne⟩).supp)
-    (b : ((P.induce {x}ᶜ).connectedComponentMk ⟨y, ha.ne'⟩).supp) :
-    P.Adj a.val.val b.val.val ↔ a = ⟨⟨x, ha.ne⟩, rfl⟩ ∧ b = ⟨⟨y, ha.ne'⟩, rfl⟩ := by
-  let C₁ := (P.induce {y}ᶜ).connectedComponentMk ⟨x, ha.ne⟩
-  let C₂ := (P.induce {x}ᶜ).connectedComponentMk ⟨y, ha.ne'⟩
-  have hc : branchSet C₁ = (branchSet C₂)ᶜ :=
-    across_compl hP x C₂ (y := ⟨y, ha.ne'⟩) rfl ha
-  constructor
-  · intro hab
-    have hax : a.val.val = x := by
+private lemma card_edgeFinset_deck {V : Type*} [Fintype V] (G : SimpleGraph V) :
+    ∑ v : V, (G.induce {v}ᶜ).edgeFinset.card = (Fintype.card V - 2) * G.edgeFinset.card := by
+  have h1 : ∀ v : V, (G.induce {v}ᶜ).edgeFinset.card =
+      (G.edgeFinset.filter fun e => v ∉ e).card := fun v => by
+    refine Finset.card_bij (fun e _ => e.map Subtype.val) ?_ ?_ ?_
+    · intro e he
+      rw [mem_edgeFinset] at he
+      induction e using Sym2.ind with
+      | _ a b =>
+        rw [mem_filter, mem_edgeFinset]
+        exact ⟨he, fun hv => by
+          rcases Sym2.mem_iff.mp hv with h | h
+          · exact a.2 h.symm
+          · exact b.2 h.symm⟩
+    · intro e1 _ e2 _ h
+      exact Sym2.map.injective Subtype.val_injective h
+    · intro e he
+      rw [mem_filter, mem_edgeFinset] at he
+      induction e using Sym2.ind with
+      | _ a b =>
+        have ha : a ≠ v := fun h => he.2 (by rw [Sym2.mem_iff]; exact Or.inl h.symm)
+        have hb : b ≠ v := fun h => he.2 (by rw [Sym2.mem_iff]; exact Or.inr h.symm)
+        exact ⟨s(⟨a, ha⟩, ⟨b, hb⟩), by rw [mem_edgeFinset]; exact he.1, rfl⟩
+  simp_rw [h1, card_filter]
+  rw [sum_comm]
+  have h2 : ∀ e ∈ G.edgeFinset, (∑ v : V, if v ∉ e then 1 else 0) = Fintype.card V - 2 := fun e he => by
+    rw [mem_edgeFinset] at he
+    induction e using Sym2.ind with
+    | _ a b =>
+      have hab : a ≠ b := SimpleGraph.Adj.ne he
+      rw [← card_filter]
+      have hfeq : (univ.filter fun v : V => v ∉ s(a, b)) = (univ.erase a).erase b := by
+        ext v; simp [Sym2.mem_iff, not_or, and_comm]
+      rw [hfeq, card_erase_of_mem (mem_erase.mpr ⟨hab.symm, mem_univ _⟩),
+        card_erase_of_mem (mem_univ _), card_univ]; omega
+  rw [sum_congr rfl h2, sum_const, smul_eq_mul, mul_comm]
+
+private lemma edge_card_eq_of_deck {V W : Type*} [Fintype V] [Fintype W]
+    (hV : 3 ≤ Fintype.card V) {G : SimpleGraph V} {H : SimpleGraph W}
+    (σ : V ≃ W) (cards : ∀ v : V, Nonempty (G.induce {v}ᶜ ≃g H.induce {σ v}ᶜ)) :
+    G.edgeFinset.card = H.edgeFinset.card := by
+  have hW : Fintype.card V = Fintype.card W := Fintype.card_congr σ
+  have hG := card_edgeFinset_deck G
+  have hH := card_edgeFinset_deck H
+  have hsum : ∑ v : V, (G.induce {v}ᶜ).edgeFinset.card = ∑ w : W, (H.induce {w}ᶜ).edgeFinset.card := by
+    rw [← Equiv.sum_comp σ]
+    refine sum_congr rfl fun v _ => ?_
+    obtain ⟨φ⟩ := cards v
+    simp only [edgeFinset_card]
+    exact Fintype.card_congr φ.mapEdgeSet
+  rw [hG, hH, ← hW] at hsum
+  exact Nat.eq_of_mul_eq_mul_left (by omega : 0 < Fintype.card V - 2) hsum
+
+private lemma card_edgeFinset_del_add_degree {α : Type*} [Fintype α] (K : SimpleGraph α) (x : α) :
+    (K.induce {x}ᶜ).edgeFinset.card + K.degree x = K.edgeFinset.card := by
+  have h1 : (K.induce {x}ᶜ).edgeFinset.card = (K.edgeFinset.filter fun e => x ∉ e).card := by
+    refine Finset.card_bij (fun e _ => e.map Subtype.val) ?_ ?_ ?_
+    · intro e he; rw [mem_edgeFinset] at he
+      induction e using Sym2.ind with | _ a b =>
+        rw [mem_filter, mem_edgeFinset]
+        exact ⟨he, fun hx => by rcases Sym2.mem_iff.mp hx with h | h; exact a.2 h.symm; exact b.2 h.symm⟩
+    · intro _ _ _ _ h; exact Sym2.map.injective Subtype.val_injective h
+    · intro e he; rw [mem_filter, mem_edgeFinset] at he
+      induction e using Sym2.ind with | _ a b =>
+        have ha : a ≠ x := fun h => he.2 (by rw [Sym2.mem_iff]; exact Or.inl h.symm)
+        have hb : b ≠ x := fun h => he.2 (by rw [Sym2.mem_iff]; exact Or.inr h.symm)
+        exact ⟨s(⟨a, ha⟩, ⟨b, hb⟩), by rw [mem_edgeFinset]; exact he.1, rfl⟩
+  have h2 : K.degree x = (K.edgeFinset.filter fun e => x ∈ e).card := by
+    rw [← card_neighborFinset_eq_degree]
+    refine Finset.card_bij (fun y _ => s(x, y)) ?_ ?_ ?_
+    · intro y hy; rw [mem_filter, mem_edgeFinset]; exact ⟨mem_nb hy, by simp⟩
+    · intro y1 _ y2 _ h; rcases Sym2.eq_iff.mp h with ⟨_, rfl⟩ | ⟨h1, h2⟩; rfl; rw [← h1, h2]
+    · intro e he; rw [mem_filter, mem_edgeFinset] at he
+      induction e using Sym2.ind with | _ a b =>
+        rcases Sym2.mem_iff.mp he.2 with rfl | rfl
+        · exact ⟨b, nb_mem he.1, rfl⟩
+        · exact ⟨a, nb_mem he.1.symm, Sym2.eq_swap⟩
+  rw [h1, h2, add_comm, card_filter_add_card_filter_not]
+
+private lemma degree_eq_of_deck {V W : Type*} [Fintype V] [Fintype W]
+    (hV : 3 ≤ Fintype.card V) {G : SimpleGraph V} {H : SimpleGraph W}
+    (σ : V ≃ W) (cards : ∀ v : V, Nonempty (G.induce {v}ᶜ ≃g H.induce {σ v}ᶜ)) (v : V) :
+    G.degree v = H.degree (σ v) := by
+  have heq := edge_card_eq_of_deck hV σ cards
+  obtain ⟨φ⟩ := cards v
+  have hc : (G.induce {v}ᶜ).edgeFinset.card = (H.induce {σ v}ᶜ).edgeFinset.card := by
+    simp only [edgeFinset_card]; exact Fintype.card_congr φ.mapEdgeSet
+  have h1 := card_edgeFinset_del_add_degree G v
+  have h2 := card_edgeFinset_del_add_degree H (σ v)
+  omega
+
+private lemma isTree_of_deck {V W : Type*} [Fintype V] [Fintype W]
+    (hV : 3 ≤ Fintype.card V) {G : SimpleGraph V} {H : SimpleGraph W}
+    (hG : G.IsTree) (σ : V ≃ W) (cards : ∀ v : V, Nonempty (G.induce {v}ᶜ ≃g H.induce {σ v}ᶜ)) :
+    H.IsTree := by
+  have hW : Fintype.card W = Fintype.card V := (Fintype.card_congr σ).symm
+  have : Nontrivial V := Fintype.one_lt_card_iff_nontrivial.mp (by omega)
+  have hHconn : H.Connected := by
+    obtain ⟨u1, u2, hu12, hdu1, hdu2⟩ := hG.exists_ne_and_degree_eq_one
+    obtain ⟨φ1⟩ := cards u1; obtain ⟨φ2⟩ := cards u2
+    have hc1 : (H.induce {σ u1}ᶜ).Connected :=
+      φ1.connected_iff.mp (hG.connected.induce_compl_singleton_of_degree_eq_one hdu1)
+    have hc2 : (H.induce {σ u2}ᶜ).Connected :=
+      φ2.connected_iff.mp (hG.connected.induce_compl_singleton_of_degree_eq_one hdu2)
+    have : Nonempty W := ⟨σ u1⟩
+    refine ⟨fun x y => ?_⟩
+    obtain ⟨z, hz1, hz2⟩ : ∃ z : W, z ≠ σ u1 ∧ z ≠ σ u2 := by
+      obtain ⟨z, hz⟩ := card_pos.mp (by
+        rw [card_erase_of_mem (mem_erase.mpr ⟨σ.injective.ne hu12.symm, mem_univ _⟩),
+          card_erase_of_mem (mem_univ _), card_univ]; omega :
+        0 < ((univ.erase (σ u1)).erase (σ u2)).card)
+      exact ⟨z, (mem_erase.mp (mem_erase.mp hz).2).1, (mem_erase.mp hz).1⟩
+    have hreach : ∀ a : W, H.Reachable a z := fun a => by
+      by_cases ha1 : a = σ u1
+      · subst ha1
+        have hne : σ u1 ≠ σ u2 := σ.injective.ne hu12
+        obtain ⟨p⟩ := hc2 ⟨σ u1, hne⟩ ⟨z, hz2⟩
+        exact ⟨p.map (Embedding.induce _).toHom⟩
+      · obtain ⟨p⟩ := hc1 ⟨a, ha1⟩ ⟨z, hz1⟩
+        exact ⟨p.map (Embedding.induce _).toHom⟩
+    exact (hreach x).trans (hreach y).symm
+  rw [isTree_iff_connected_and_card]
+  refine ⟨hHconn, ?_⟩
+  have he := edge_card_eq_of_deck hV σ cards
+  have hGe := hG.card_edgeFinset
+  rw [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card, ← edgeFinset_card, ← he, hGe, hW]
+
+private lemma tree_iso_pathGraph {α : Type*} [Fintype α] {K : SimpleGraph α} (hK : K.IsTree)
+    (h2 : 2 ≤ Fintype.card α) (hd2 : ∀ x : α, K.degree x ≤ 2) :
+    Nonempty (K ≃g pathGraph (Fintype.card α)) := by
+  have : Nonempty α := Fintype.card_pos_iff.mp (by omega)
+  obtain ⟨u, v, p, hp, hmax⟩ := Walk.exists_isPath_forall_isPath_length_le_length K
+  have hall : ∀ x : α, x ∈ p.support := fun x => by
+    by_contra hnot
+    obtain ⟨q, _⟩ := hK.connected.exists_isPath u x
+    have hex_aux : ∀ {a b : α} (w : K.Walk a b), a ∈ p.support → b ∉ p.support →
+        ∃ y ∈ p.support, ∃ z ∉ p.support, K.Adj y z := fun w => by
+      induction w with
+      | nil => intro ha hb; exact absurd ha hb
+      | @cons a b c hab w' ih =>
+        intro ha hc
+        by_cases hb : b ∈ p.support
+        · exact ih hb hc
+        · exact ⟨a, ha, b, hb, hab⟩
+    obtain ⟨y, hy, z, hz, hyz⟩ := hex_aux q p.start_mem_support hnot
+    by_cases hyu : y = u
+    · subst hyu; have := hmax z v (p.cons hyz.symm) (hp.cons hz); simp at this
+    · by_cases hyv : y = v
+      · subst hyv; have := hmax u z (p.concat hyz) (hp.concat hz hyz); simp at this
+      · obtain ⟨p1, p2, hp1, hp2, hcat⟩ := hp.mem_support_iff_exists_append.mp hy
+        have h1 : ¬p1.Nil := Walk.not_nil_of_ne (Ne.symm hyu)
+        have h2' : ¬p2.Nil := Walk.not_nil_of_ne hyv
+        let y1 := p1.penultimate; let y2 := p2.snd
+        have ha1 : K.Adj y y1 := (p1.adj_penultimate h1).symm
+        have ha2 : K.Adj y y2 := p2.adj_snd h2'
+        have hy1p : y1 ∈ p.support := by
+          rw [hcat, Walk.support_append]; exact List.mem_append_left _ (p1.getVert_mem_support _)
+        have hy2p : y2 ∈ p.support := by
+          rw [hcat, Walk.support_append]; exact List.mem_append_right _ (p2.snd_mem_tail_support h2')
+        have hy12 : y1 ≠ y2 := fun heq => by
+          have hnd := hp.support_nodup
+          rw [hcat, Walk.support_append] at hnd
+          have hm1 : y1 ∈ p1.support := p1.getVert_mem_support _
+          have hm2 : y1 ∈ p2.support.tail := heq ▸ p2.snd_mem_tail_support h2'
+          exact (List.nodup_append.mp hnd).2.2 y1 hm1 y1 hm2 rfl
+        have hy1z : y1 ≠ z := fun h => hz (h ▸ hy1p)
+        have hy2z : y2 ≠ z := fun h => hz (h ▸ hy2p)
+        have hsub : ({y1, y2, z} : Finset α) ⊆ K.neighborFinset y := fun t ht => by
+          simp only [mem_insert, mem_singleton] at ht
+          rcases ht with rfl | rfl | rfl <;> exact nb_mem (by assumption)
+        have hc3 : 3 ≤ K.degree y := by
+          rw [← card_neighborFinset_eq_degree]
+          refine (by rw [card_insert_of_notMem (by simp [hy12, hy1z]),
+            card_insert_of_notMem (by simp [hy2z]), card_singleton] :
+            3 ≤ ({y1, y2, z} : Finset α).card).trans (card_le_card hsub)
+        have := hd2 y; omega
+  have hcard : p.support.length = Fintype.card α := by
+    have h1 : p.support.toFinset = univ := by ext x; simp [hall x]
+    rw [← Finset.card_univ, ← h1, List.toFinset_card_of_nodup hp.support_nodup]
+  have hlen : p.length + 1 = Fintype.card α := by rw [← Walk.length_support]; exact hcard
+  let f : Fin (Fintype.card α) → α := fun i => p.getVert i.1
+  have hfinj : Function.Injective f := fun i j hij => Fin.ext (by
+    dsimp only [f] at hij
+    rw [Walk.getVert_eq_support_getElem p (by omega), Walk.getVert_eq_support_getElem p (by omega)] at hij
+    exact (List.Nodup.getElem_inj_iff hp.support_nodup).mp hij)
+  let e : Fin (Fintype.card α) ≃ α := Equiv.ofBijective f (Fintype.bijective_iff_injective_and_card _ |>.mpr ⟨hfinj, by simp⟩)
+  have hpath_le : pathGraph (Fintype.card α) ≤ K.comap e := fun i j hij => by
+    rw [pathGraph_adj] at hij
+    rcases hij with h | h
+    · have h1 : i.1 < p.length := by omega
+      have := p.adj_getVert_succ h1
+      simpa [e, f, ← h] using this
+    · have h1 : j.1 < p.length := by omega
+      have := (p.adj_getVert_succ h1).symm
+      simpa [e, f, ← h] using this
+  have heq : pathGraph (Fintype.card α) = K.comap e := by
+    have htree : (K.comap e).IsTree := (Iso.comap e K).symm.isTree_iff.mp hK
+    have : Nonempty (Fin (Fintype.card α)) := ⟨⟨0, by omega⟩⟩
+    have hpc : (pathGraph (Fintype.card α)).Connected := by
+      refine ⟨fun a b => ?_⟩
+      have hreach0 : ∀ k : ℕ, (hk : k < Fintype.card α) → (pathGraph (Fintype.card α)).Reachable ⟨0, by omega⟩ ⟨k, hk⟩ := by
+        intro k; induction k with
+        | zero => intro _; exact Reachable.refl _
+        | succ k ih => intro hk; exact (ih (by omega)).trans (Adj.reachable (by rw [pathGraph_adj]; left; rfl))
+      exact (hreach0 a.1 a.2).symm.trans (hreach0 b.1 b.2)
+    exact (isTree_iff_minimal_connected.mp htree).eq_of_le hpc hpath_le
+  exact ⟨(Iso.comap e K).symm.trans ⟨Equiv.refl _, fun {_ _} => by rw [heq]; rfl⟩⟩
+
+private lemma path_of_max_deg_two {V W : Type*} [Fintype V] [Fintype W]
+    (hV : 2 ≤ Fintype.card V) (hVW : Fintype.card V = Fintype.card W)
+    {G : SimpleGraph V} {H : SimpleGraph W} (hG : G.IsTree) (hH : H.IsTree)
+    (hG2 : ∀ v : V, G.degree v ≤ 2) (hH2 : ∀ w : W, H.degree w ≤ 2) :
+    Nonempty (G ≃g H) := by
+  obtain ⟨φG⟩ := tree_iso_pathGraph hG hV hG2
+  obtain ⟨φH⟩ := tree_iso_pathGraph hH (hVW ▸ hV) hH2
+  exact ⟨φG.trans ((⟨finCongr hVW, fun {a b} => by simp [pathGraph_adj]⟩ :
+    pathGraph (Fintype.card V) ≃g pathGraph (Fintype.card W)).trans φH.symm)⟩
+
+/- ### Section 5: Centroid existence, classification, and deck preservation -/
+
+private def IsCentroid {V : Type*} [Fintype V] (T : SimpleGraph V) (c : V) : Prop :=
+  ∀ w ∈ T.neighborFinset c, 2 * (sideSet T c w).card ≤ Fintype.card V
+
+private lemma exists_centroid {V : Type*} [Fintype V] [Nonempty V] {T : SimpleGraph V} (hT : T.IsTree) :
+    ∃ c : V, IsCentroid T c := by
+  let wt (v : V) : ℕ := (T.neighborFinset v).sup fun w => (sideSet T v w).card
+  obtain ⟨c, _, hc_min⟩ := exists_min_image univ wt univ_nonempty
+  refine ⟨c, fun w hw => ?_⟩
+  by_contra hgt; push Not at hgt
+  have hcw : T.Adj c w := mem_nb hw
+  have hlt : wt w < wt c := by
+    have hle_wtc : (sideSet T c w).card ≤ wt c := le_sup (f := fun x => (sideSet T c x).card) hw
+    refine (Finset.sup_lt_iff (by omega : 0 < wt c)).mpr fun z hz => ?_
+    have hwz : T.Adj w z := mem_nb hz
+    by_cases hzc : z = c
+    · subst hzc; have := sideSet_card_add hT hcw; omega
+    · have hsub : sideSet T w z ⊆ (sideSet T c w).erase w := fun x hx => by
+        have hxw : x ≠ w := fun h => other_notMem_sideSet hT hwz (h ▸ hx)
+        refine mem_erase.mpr ⟨hxw, ?_⟩
+        by_contra hnot
+        have hx_in : x ∈ sideSet T w c := (mem_union.mp (sideSet_union hT hcw ▸ mem_univ x)).resolve_left hnot
+        exact disjoint_left.mp (sideSet_disjoint_of_ne hT hwz hcw.symm hzc) hx hx_in
+      have hcard := (card_le_card hsub).trans (by rw [card_erase_of_mem (self_mem_sideSet hT hcw)])
+      have hpos : 0 < (sideSet T c w).card := card_pos.mpr ⟨w, self_mem_sideSet hT hcw⟩
+      omega
+  have := hc_min w (mem_univ w); omega
+
+private lemma centroid_adj_or_eq {V : Type*} [Fintype V] {T : SimpleGraph V} (hT : T.IsTree)
+    {c1 c2 : V} (h1 : IsCentroid T c1) (h2 : IsCentroid T c2) (hne : c1 ≠ c2) :
+    T.Adj c1 c2 ∧ 2 * (sideSet T c1 c2).card = Fintype.card V := by
+  obtain ⟨p, hp⟩ := hT.connected.exists_isPath c1 c2
+  cases p with
+  | nil => exact absurd rfl hne
+  | @cons _ w1 _ hw1 p' =>
+    have hc2_in : c2 ∈ sideSet T c1 w1 := end_mem_sideSet_of_cons hT hw1 hp
+    by_cases hw1c2 : w1 = c2
+    · subst hw1c2
+      have hle1 := h1 w1 (nb_mem hw1)
+      have hle2 := h2 c1 (nb_mem hw1.symm)
+      have hadd := sideSet_card_add hT hw1
+      exact ⟨hw1, by omega⟩
+    · obtain ⟨q, hq⟩ := hT.connected.exists_isPath c2 w1
+      cases q with
+      | nil => exact absurd rfl hw1c2
+      | @cons _ w2 _ hw2 q' =>
+        have hw1_in : w1 ∈ sideSet T c2 w2 := end_mem_sideSet_of_cons hT hw2 hq
+        have hsub : sideSet T w1 c1 ⊆ (sideSet T c2 w2).erase w1 := fun x hx => by
+          have hxw1 : x ≠ w1 := fun h => other_notMem_sideSet hT hw1.symm (h ▸ hx)
+          refine mem_erase.mpr ⟨hxw1, ?_⟩
+          obtain ⟨r, hr⟩ := hT.connected.exists_isPath c1 x
+          have hr_in := walk_in_sideSet hT hw1.symm hx r hr
+          have hc2_not : c2 ∉ (Walk.cons hw1.symm r).support := fun hm => by
+            rcases List.mem_cons.mp hm with rfl | hm'
+            · exact hw1c2 rfl
+            · exact disjoint_left.mp (sideSet_disjoint T c1 w1) hc2_in (hr_in c2 hm')
+          exact walk_mem_sideSet_of_avoid hT hw2 (Walk.cons hw1.symm r) hw1_in hc2_not
+        have hle1 := h1 w1 (nb_mem hw1)
+        have hle2 := h2 w2 (nb_mem hw2)
+        have hadd := sideSet_card_add hT hw1
+        have hcard := (card_le_card hsub).trans (by rw [card_erase_of_mem hw1_in])
+        have hpos : 0 < (sideSet T c2 w2).card := card_pos.mpr ⟨w1, hw1_in⟩
+        omega
+
+private lemma sideSet_cards_eq_comp_cards {α : Type*} [Fintype α] {T : SimpleGraph α}
+    (hT : T.IsTree) (x : α) :
+    (T.neighborFinset x).val.map (fun w => (sideSet T x w).card) =
+    (univ : Finset (T.induce {x}ᶜ).ConnectedComponent).val.map (fun K => (univ.filter fun z => z ∈ K.supp).card) := by
+  let g : {w // w ∈ T.neighborFinset x} → (T.induce {x}ᶜ).ConnectedComponent := fun w =>
+    (T.induce {x}ᶜ).connectedComponentMk ⟨w.1, (mem_nb w.2).ne'⟩
+  have hsupp : ∀ w : {w // w ∈ T.neighborFinset x},
+      ∀ z : ↑({x}ᶜ : Set α), z ∈ (g w).supp ↔ z.1 ∈ sideSet T x w.1 := fun w z => by
+    have hxw := mem_nb w.2
+    rw [ConnectedComponent.mem_supp_iff, ConnectedComponent.eq]
+    constructor
+    · intro hr
+      obtain ⟨p⟩ := hr.symm
+      have hp_not : x ∉ (p.map (Embedding.induce ({x}ᶜ : Set α)).toHom).support := fun hx => by
+        rw [Walk.support_map] at hx
+        obtain ⟨y, _, hyx⟩ := List.mem_map.mp hx
+        exact y.2 hyx
+      exact walk_mem_sideSet_of_avoid hT hxw (p.map (Embedding.induce ({x}ᶜ : Set α)).toHom)
+        (self_mem_sideSet hT hxw) hp_not
+    · intro hz
+      obtain ⟨p, hp⟩ := hT.connected.exists_isPath z.1 w.1
+      have hp_in : ∀ y ∈ p.support, y ∈ sideSet T x w.1 := fun y hy =>
+        walk_in_sideSet hT hxw hz p.reverse hp.reverse y (by simpa using hy)
+      have hx_not : ∀ y ∈ p.support, y ∈ ({x}ᶜ : Set α) := fun y hy heq =>
+        other_notMem_sideSet hT hxw (heq ▸ hp_in y hy)
+      exact ⟨p.induce {x}ᶜ hx_not⟩
+  have hgbij : Function.Bijective g := by
+    constructor
+    · intro w1 w2 heq
+      have h1 : ⟨w1.1, (mem_nb w1.2).ne'⟩ ∈ (g w2).supp := by
+        rw [← heq, ConnectedComponent.mem_supp_iff]
+      have hmem := (hsupp w2 _).mp h1
       by_contra hne
-      have hmem : (⟨a.val.val, hne⟩ : ({x}ᶜ : Set A)) ∈ C₂.supp :=
-        C₂.mem_supp_of_adj_mem_supp b.prop hab.symm
-      have h1 : a.val.val ∈ branchSet C₁ := ⟨a.val, a.prop, rfl⟩
-      rw [hc] at h1
-      exact h1 ⟨⟨a.val.val, hne⟩, hmem, rfl⟩
-    have haeq : a = ⟨⟨x, ha.ne⟩, rfl⟩ := Subtype.ext (Subtype.ext hax)
-    rw [hax] at hab
-    have hby : b.val = ⟨y, ha.ne'⟩ :=
-      (component_unique_neighbor hP x C₂).unique ⟨b.prop, hab⟩ ⟨rfl, ha⟩
-    exact ⟨haeq, Subtype.ext hby⟩
-  · rintro ⟨rfl, rfl⟩
-    exact ha
+      exact disjoint_left.mp (sideSet_disjoint_of_ne hT (mem_nb w1.2)
+        (mem_nb w2.2) (fun h => hne (Subtype.ext h)))
+        (self_mem_sideSet hT (mem_nb w1.2)) hmem
+    · intro K
+      obtain ⟨z, hz⟩ := K.nonempty_supp
+      have hz' := sideSet_biUnion hT x ▸ mem_univ z.1
+      rcases mem_insert.mp hz' with hzx | hz''
+      · exact absurd hzx z.2
+      · obtain ⟨w, hw, hzw⟩ := mem_biUnion.mp hz''
+        refine ⟨⟨w, hw⟩, ?_⟩
+        have : z ∈ (g ⟨w, hw⟩).supp := (hsupp ⟨w, hw⟩ z).mpr hzw
+        rw [ConnectedComponent.mem_supp_iff] at this hz
+        exact this.symm.trans hz
+  let e := Equiv.ofBijective g hgbij
+  have hv : (T.neighborFinset x).val = (T.neighborFinset x).attach.val.map Subtype.val :=
+    (congrArg Finset.val (Finset.attach_map_val (s := T.neighborFinset x))).symm
+  conv_lhs => rw [hv]
+  rw [Multiset.map_map]
+  have huniv : (univ : Finset (T.induce {x}ᶜ).ConnectedComponent).val =
+      (T.neighborFinset x).attach.val.map e := by
+    have : (univ : Finset (T.induce {x}ᶜ).ConnectedComponent) = (T.neighborFinset x).attach.map e.toEmbedding := by
+      ext K; simp only [mem_univ, mem_map, mem_attach, Equiv.coe_toEmbedding, true_and, true_iff]
+      exact ⟨e.symm K, e.apply_symm_apply K⟩
+    rw [this]; rfl
+  rw [huniv, Multiset.map_map]
+  refine Multiset.map_congr rfl fun w _ => ?_
+  change (sideSet T x w.1).card = (univ.filter fun z : ↑({x}ᶜ : Set α) => z ∈ (g w).supp).card
+  refine Finset.card_bij (fun y hy => ⟨y, fun h => other_notMem_sideSet hT (mem_nb w.2) (h ▸ hy)⟩)
+    (fun y hy => mem_filter.mpr ⟨mem_univ _, (hsupp w _).mpr hy⟩)
+    (fun _ _ _ _ h => congrArg Subtype.val h)
+    (fun z hz => ⟨z.1, (hsupp w z).mp (mem_filter.mp hz).2, rfl⟩)
 
-theorem iso_of_two_halves {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
-    (hG : G.IsTree) (hH : H.IsTree) {c c' : V} {d d' : W}
-    (hadjG : G.Adj c c') (hadjH : H.Adj d d')
-    (h₁ : RootedIso
-      ((G.induce {c'}ᶜ).connectedComponentMk ⟨c, hadjG.ne⟩).toSimpleGraph
-      ⟨⟨c, hadjG.ne⟩, rfl⟩
-      ((H.induce {d'}ᶜ).connectedComponentMk ⟨d, hadjH.ne⟩).toSimpleGraph
-      ⟨⟨d, hadjH.ne⟩, rfl⟩)
-    (h₂ : RootedIso
-      ((G.induce {c}ᶜ).connectedComponentMk ⟨c', hadjG.ne'⟩).toSimpleGraph
-      ⟨⟨c', hadjG.ne'⟩, rfl⟩
-      ((H.induce {d}ᶜ).connectedComponentMk ⟨d', hadjH.ne'⟩).toSimpleGraph
-      ⟨⟨d', hadjH.ne'⟩, rfl⟩) :
-    Nonempty (G ≃g H) := by
-  classical
-  let K₁ := (G.induce {c'}ᶜ).connectedComponentMk ⟨c, hadjG.ne⟩
-  let K₂ := (G.induce {c}ᶜ).connectedComponentMk ⟨c', hadjG.ne'⟩
-  let L₁ := (H.induce {d'}ᶜ).connectedComponentMk ⟨d, hadjH.ne⟩
-  let L₂ := (H.induce {d}ᶜ).connectedComponentMk ⟨d', hadjH.ne'⟩
-  obtain ⟨e₁, he₁⟩ := h₁
-  obtain ⟨e₂, he₂⟩ := h₂
-  let α : K₁.supp ⊕ K₂.supp ≃ V :=
-    Equiv.ofBijective (Sum.elim (fun a : K₁.supp => a.val.val) (fun b : K₂.supp => b.val.val))
-      (two_halves_bijective hG hadjG)
-  let β : L₁.supp ⊕ L₂.supp ≃ W :=
-    Equiv.ofBijective (Sum.elim (fun a : L₁.supp => a.val.val) (fun b : L₂.supp => b.val.val))
-      (two_halves_bijective hH hadjH)
-  let f : V ≃ W := (α.symm.trans (Equiv.sumCongr e₁.toEquiv e₂.toEquiv)).trans β
-  refine ⟨⟨f, ?_⟩⟩
-  intro u v
-  obtain ⟨su, rfl⟩ := α.surjective u
-  obtain ⟨sv, rfl⟩ := α.surjective v
-  have hf (s : K₁.supp ⊕ K₂.supp) : f (α s) = β (Equiv.sumCongr e₁.toEquiv e₂.toEquiv s) := by
-    simp [f]
-  rw [hf su, hf sv]
-  cases su with
-  | inl a =>
-    cases sv with
-    | inl b => exact e₁.map_rel_iff
-    | inr b =>
-      change H.Adj (e₁ a).val.val (e₂ b).val.val ↔ G.Adj a.val.val b.val.val
-      rw [two_halves_cross_adj hH hadjH, two_halves_cross_adj hG hadjG, ← he₁, ← he₂]
-      exact and_congr e₁.injective.eq_iff e₂.injective.eq_iff
-  | inr a =>
-    cases sv with
-    | inl b =>
-      change H.Adj (e₂ a).val.val (e₁ b).val.val ↔ G.Adj a.val.val b.val.val
-      rw [H.adj_comm, G.adj_comm, two_halves_cross_adj hH hadjH, two_halves_cross_adj hG hadjG, ← he₁, ← he₂]
-      exact and_congr e₁.injective.eq_iff e₂.injective.eq_iff
-    | inr b => exact e₂.map_rel_iff
+private lemma card_sizes_eq_of_deck {V W : Type*} [Fintype V] [Fintype W]
+    {G : SimpleGraph V} {H : SimpleGraph W} (hG : G.IsTree) (hH : H.IsTree)
+    {c : V} {d : W} (φ : G.induce {c}ᶜ ≃g H.induce {d}ᶜ) :
+    (G.neighborFinset c).val.map (fun w => (sideSet G c w).card) =
+    (H.neighborFinset d).val.map (fun w => (sideSet H d w).card) := by
+  rw [sideSet_cards_eq_comp_cards hG c, sideSet_cards_eq_comp_cards hH d]
+  let eC : (G.induce {c}ᶜ).ConnectedComponent ≃ (H.induce {d}ᶜ).ConnectedComponent :=
+    { toFun := ConnectedComponent.map φ.toHom
+      invFun := ConnectedComponent.map φ.symm.toHom
+      left_inv := fun K => by
+        induction K using ConnectedComponent.ind with | _ z =>
+          simp [ConnectedComponent.map_mk]
+      right_inv := fun K => by
+        induction K using ConnectedComponent.ind with | _ z =>
+          simp [ConnectedComponent.map_mk] }
+  have huniv : (univ : Finset (H.induce {d}ᶜ).ConnectedComponent).val =
+      (univ : Finset (G.induce {c}ᶜ).ConnectedComponent).val.map eC := by
+    have : (univ : Finset (H.induce {d}ᶜ).ConnectedComponent) =
+        (univ : Finset (G.induce {c}ᶜ).ConnectedComponent).map eC.toEmbedding := by
+      ext K; simp only [mem_univ, mem_map, Equiv.coe_toEmbedding, true_and, true_iff]
+      exact ⟨eC.symm K, eC.apply_symm_apply K⟩
+    rw [this]; rfl
+  rw [huniv, Multiset.map_map]
+  refine Multiset.map_congr rfl fun K _ => ?_
+  change (univ.filter fun z => z ∈ K.supp).card = (univ.filter fun z => z ∈ (eC K).supp).card
+  refine Finset.card_bij (fun z _ => φ z) ?_ (fun _ _ _ _ h => φ.injective h) ?_
+  · intro z hz
+    refine mem_filter.mpr ⟨mem_univ _, ?_⟩
+    have h1 := (ConnectedComponent.mem_supp_iff K z).mp (mem_filter.mp hz).2
+    rw [ConnectedComponent.mem_supp_iff, ← h1]; rfl
+  · intro y hy
+    refine ⟨φ.symm y, mem_filter.mpr ⟨mem_univ _, ?_⟩, φ.apply_symm_apply y⟩
+    have h1 := (ConnectedComponent.mem_supp_iff (eC K) y).mp (mem_filter.mp hy).2
+    rw [ConnectedComponent.mem_supp_iff]
+    have h2 : eC ((G.induce {c}ᶜ).connectedComponentMk (φ.symm y)) = eC K := by
+      simp only [eC, Equiv.coe_fn_mk, ConnectedComponent.map_mk]; simpa [eC] using h1
+    exact eC.injective h2
 
-theorem rootedIso_add_root {U₁ U₂ : Type*} [Fintype U₁] [Fintype U₂]
-    {T₁ : SimpleGraph U₁} {T₂ : SimpleGraph U₂} [DecidableRel T₁.Adj] [DecidableRel T₂.Adj]
-    {r₁ : U₁} {r₂ : U₂} (hr₁ : T₁.degree r₁ = 1) (hr₂ : T₂.degree r₂ = 1)
-    {a₁ : ({r₁}ᶜ : Set U₁)} {a₂ : ({r₂}ᶜ : Set U₂)}
-    (ha₁ : T₁.Adj r₁ a₁.val) (ha₂ : T₂.Adj r₂ a₂.val)
-    (h : RootedIso (T₁.induce {r₁}ᶜ) a₁ (T₂.induce {r₂}ᶜ) a₂) :
-    RootedIso T₁ r₁ T₂ r₂ := by
-  obtain ⟨f, hf⟩ := h
-  obtain ⟨_, _, hu₁⟩ := degree_eq_one_iff_existsUnique_adj.mp hr₁
-  obtain ⟨_, _, hu₂⟩ := degree_eq_one_iff_existsUnique_adj.mp hr₂
-  refine extendDeleteIso r₁ r₂ f (fun x => ?_)
-  constructor
-  · intro hx
-    have : x = a₁ := Subtype.ext ((hu₁ x.val hx).trans (hu₁ a₁.val ha₁).symm)
-    subst this
-    rwa [hf]
-  · intro hy
-    have hfx : f x = a₂ := Subtype.ext ((hu₂ (f x).val hy).trans (hu₂ a₂.val ha₂).symm)
-    have hx : x = a₁ := f.injective (hfx.trans hf.symm)
-    rwa [hx]
+/- ### Section 6: Deleting a leaf preserves distances and shifts `sideSet` -/
 
-theorem rootedIso_add_leaf_at_root {U₁ U₂ : Type*} [Fintype U₁] [Fintype U₂]
-    {T₁ : SimpleGraph U₁} {T₂ : SimpleGraph U₂} [DecidableRel T₁.Adj] [DecidableRel T₂.Adj]
-    {c₁ w₁ : U₁} {c₂ w₂ : U₂}
-    (hw₁ : T₁.degree w₁ = 1) (hw₂ : T₂.degree w₂ = 1)
-    (ha₁ : T₁.Adj c₁ w₁) (ha₂ : T₂.Adj c₂ w₂)
-    (h : RootedIso (T₁.induce {w₁}ᶜ) ⟨c₁, ha₁.ne⟩ (T₂.induce {w₂}ᶜ) ⟨c₂, ha₂.ne⟩) :
-    RootedIso T₁ c₁ T₂ c₂ := by
-  obtain ⟨f, hf⟩ := h
-  obtain ⟨_, _, hu₁⟩ := degree_eq_one_iff_existsUnique_adj.mp hw₁
-  obtain ⟨_, _, hu₂⟩ := degree_eq_one_iff_existsUnique_adj.mp hw₂
-  have hd : ∀ x : ({w₁}ᶜ : Set U₁), T₁.Adj w₁ x ↔ T₂.Adj w₂ (f x) := by
-    intro x
+private lemma card_compl_singleton {α : Type*} [Fintype α] (u : α)
+    {inst : Fintype ↑({u}ᶜ : Set α)} :
+    @Fintype.card ↑({u}ᶜ : Set α) inst = Fintype.card α - 1 := by
+  have h1 : @Fintype.card ↑({u}ᶜ : Set α) inst = Fintype.card {y : α // ¬ y = u} :=
+    Fintype.card_congr (Equiv.refl _)
+  rw [h1]
+  have h := Fintype.card_subtype_compl (p := fun y : α => y = u)
+  rw [show Fintype.card {y : α // y = u} = 1 from Fintype.card_unique] at h
+  exact h
+
+private lemma card_coe_eq {α : Type*} [Fintype α] (s : Finset α)
+    {inst : Fintype ↑(s : Set α)} :
+    @Fintype.card ↑(s : Set α) inst = s.card := by
+  rw [Fintype.card_congr (Equiv.refl _)]; simp [Fintype.card_coe]
+
+private lemma dist_induce_leaf {V : Type*} [Fintype V] {T : SimpleGraph V} (hT : T.IsTree)
+    {u : V} (hu : T.degree u = 1) (a b : ↑({u}ᶜ : Set V)) :
+    (T.induce {u}ᶜ).dist a b = T.dist a.1 b.1 := by
+  have hT' : (T.induce {u}ᶜ).IsTree :=
+    ⟨hT.connected.induce_compl_singleton_of_degree_eq_one hu, hT.isAcyclic.induce _⟩
+  obtain ⟨p, hp⟩ := hT'.connected.exists_isPath a b
+  have hplen : p.length = (T.induce {u}ᶜ).dist a b := path_len_eq_dist hT' hp
+  let p' := p.map (Embedding.induce (G := T) ({u}ᶜ : Set V)).toHom
+  have hp' : p'.IsPath := hp.map (Embedding.induce (G := T) ({u}ᶜ : Set V)).injective
+  have hplen' : p'.length = T.dist a.1 b.1 := path_len_eq_dist hT hp'
+  rw [← hplen, ← hplen']; exact (Walk.length_map _ _).symm
+
+private lemma sideSet_induce_leaf {V : Type*} [Fintype V] {T : SimpleGraph V} (hT : T.IsTree)
+    {u : V} (hu : T.degree u = 1) (a b : ↑({u}ᶜ : Set V)) :
+    sideSet (T.induce {u}ᶜ) a b = univ.filter fun x : ↑({u}ᶜ : Set V) => x.1 ∈ sideSet T a.1 b.1 := by
+  ext x; simp only [sideSet, mem_filter, mem_univ, true_and, dist_induce_leaf hT hu]
+
+private lemma rIso_sideSet_leaf_out {V : Type*} [Fintype V] {T : SimpleGraph V} (hT : T.IsTree)
+    {u : V} (hu : T.degree u = 1) (a b : ↑({u}ᶜ : Set V)) (hadj : T.Adj a.1 b.1)
+    (hunot : u ∉ sideSet T a.1 b.1) :
+    toRType ((T.induce {u}ᶜ).induce (sideSet (T.induce {u}ᶜ) a b : Set ↑({u}ᶜ : Set V)))
+      ⟨b, self_mem_sideSet ⟨hT.connected.induce_compl_singleton_of_degree_eq_one hu, hT.isAcyclic.induce _⟩ hadj⟩ =
+    toRType (T.induce (sideSet T a.1 b.1 : Set V)) ⟨b.1, self_mem_sideSet hT hadj⟩ := by
+  rw [toRType_eq_iff]
+  have hmem : ∀ z : ↑({u}ᶜ : Set V), z ∈ sideSet (T.induce {u}ᶜ) a b → z.1 ∈ sideSet T a.1 b.1 := fun z hz => by
+    rw [sideSet_induce_leaf hT hu a b] at hz; exact (mem_filter.mp hz).2
+  refine ⟨⟨⟨fun x => ⟨x.1.1, hmem x.1 (Finset.mem_coe.mp x.2)⟩,
+    fun y => ⟨⟨y.1, fun h => by have hy : y.1 ∈ sideSet T a.1 b.1 := Finset.mem_coe.mp y.2; rw [h] at hy; exact hunot hy⟩, by
+      change (⟨y.1, _⟩ : ↑({u}ᶜ : Set V)) ∈ sideSet (T.induce {u}ᶜ) a b
+      rw [sideSet_induce_leaf hT hu a b]; exact mem_filter.mpr ⟨mem_univ _, Finset.mem_coe.mp y.2⟩⟩,
+    fun _ => rfl, fun _ => rfl⟩, fun {_ _} => Iff.rfl⟩, rfl⟩
+
+/- ### Section 7: Rooted-tree invariants (`stem`, `attachRoot`, `leafDels`) -/
+
+private def nonRootLeaves {α : Type*} [Fintype α] (G : SimpleGraph α) (r : α) : Finset α :=
+  (univ.erase r).filter fun u => G.degree u = 1
+
+private def leafDelTypes {α : Type*} [Fintype α] (G : SimpleGraph α) (r : α) : Multiset RType :=
+  (nonRootLeaves G r).val.map fun u =>
+    if h : r ≠ u then toRType (G.induce {u}ᶜ) ⟨r, h⟩
+    else toRType (⊥ : SimpleGraph (Fin 1)) 0
+
+private lemma leafDelTypes_congr {α β : Type*} [Fintype α] [Fintype β]
+    {G : SimpleGraph α} {a : α} {H : SimpleGraph β} {b : β} (h : rIso G a H b) :
+    leafDelTypes G a = leafDelTypes H b := by
+  obtain ⟨φ, hφ⟩ := h
+  rw [leafDelTypes, leafDelTypes]
+  have hnb : (nonRootLeaves H b).val = (nonRootLeaves G a).val.map φ := by
+    have : nonRootLeaves H b = (nonRootLeaves G a).map φ.toEquiv.toEmbedding := by
+      ext y; simp only [nonRootLeaves, mem_filter, mem_erase, mem_univ, and_true, mem_map,
+        Equiv.coe_toEmbedding, RelIso.coe_fn_toEquiv]
+      constructor
+      · rintro ⟨hyb, hdeg⟩
+        refine ⟨φ.symm y, ⟨fun h => hyb (hφ ▸ congrArg φ h |>.symm |>.trans (φ.apply_symm_apply y) |>.symm),
+          by rw [← φ.degree_eq (φ.symm y), φ.apply_symm_apply]; exact hdeg⟩, φ.apply_symm_apply y⟩
+      · rintro ⟨x, ⟨hxa, hdeg⟩, rfl⟩
+        exact ⟨fun h => hxa (φ.injective (h.trans hφ.symm)), by rw [φ.degree_eq x]; exact hdeg⟩
+    rw [this]; rfl
+  rw [hnb, Multiset.map_map]
+  refine Multiset.map_congr rfl fun u hu => ?_
+  have hau : a ≠ u := (mem_erase.mp (mem_filter.mp hu).1).1.symm
+  have hbφu : b ≠ φ u := fun h => hau (φ.injective (hφ.trans h))
+  simp only [Function.comp_apply, dif_pos hau, dif_pos hbφu]
+  rw [toRType_eq_iff]
+  have hset : ({φ u}ᶜ : Set β) = φ '' ({u}ᶜ : Set α) := by
+    ext y; simp only [Set.mem_compl_iff, Set.mem_singleton_iff, Set.mem_image]
+    exact ⟨fun h => ⟨φ.symm y, fun heq => h (heq ▸ (φ.apply_symm_apply y).symm), φ.apply_symm_apply y⟩,
+      fun ⟨x, hxu, hxy⟩ heq => hxu (φ.injective (hxy.trans heq))⟩
+  obtain ⟨ψ, hψ⟩ := rIso_induce_of_iso φ ({u}ᶜ : Set α) hau
+  refine ⟨ψ.trans ⟨Equiv.setCongr hset.symm, fun {_ _} => Iff.rfl⟩, ?_⟩
+  ext; exact (congrArg Subtype.val hψ).trans hφ
+
+private def attachRootGraph {α : Type*} (G : SimpleGraph α) (r : α) : SimpleGraph (Option α) where
+  Adj x y := match x, y with
+    | none, some b => b = r
+    | some a, none => a = r
+    | some a, some b => G.Adj a b
+    | none, none => False
+  symm := ⟨fun x y h => by cases x <;> cases y <;> simp_all [G.adj_comm]⟩
+  loopless := ⟨fun x => by cases x <;> simp⟩
+
+private def attachRoot {α : Type*} [Fintype α] (G : SimpleGraph α) (r : α) : RType :=
+  toRType (attachRootGraph G r) none
+
+private lemma attachRoot_fintype_eq {α : Type*} {i1 i2 : Fintype α} (G : SimpleGraph α) (r : α) :
+    @attachRoot α i1 G r = @attachRoot α i2 G r := by
+  rw [Subsingleton.elim i1 i2]
+
+private lemma attachRoot_congr {α β : Type*} [Fintype α] [Fintype β]
+    {G : SimpleGraph α} {a : α} {H : SimpleGraph β} {b : β} (h : rIso G a H b) :
+    attachRoot G a = attachRoot H b := by
+  obtain ⟨φ, hφ⟩ := h
+  rw [attachRoot, attachRoot, toRType_eq_iff]
+  refine ⟨⟨Equiv.optionCongr φ.toEquiv, fun {x y} => ?_⟩, rfl⟩
+  cases x <;> cases y <;> simp [attachRootGraph, ← hφ, φ.injective.eq_iff, φ.map_rel_iff]
+
+private def attachDelTypes {α : Type*} [Fintype α] (G : SimpleGraph α) (r : α) : Multiset RType :=
+  (nonRootLeaves G r).val.map fun u =>
+    if h : r ≠ u then attachRoot (G.induce {u}ᶜ) ⟨r, h⟩
+    else toRType (⊥ : SimpleGraph (Fin 1)) 0
+
+private lemma attachDelTypes_congr {α β : Type*} [Fintype α] [Fintype β]
+    {G : SimpleGraph α} {a : α} {H : SimpleGraph β} {b : β} (h : rIso G a H b) :
+    attachDelTypes G a = attachDelTypes H b := by
+  obtain ⟨φ, hφ⟩ := h
+  rw [attachDelTypes, attachDelTypes]
+  have hnb : (nonRootLeaves H b).val = (nonRootLeaves G a).val.map φ := by
+    have : nonRootLeaves H b = (nonRootLeaves G a).map φ.toEquiv.toEmbedding := by
+      ext y; simp only [nonRootLeaves, mem_filter, mem_erase, mem_univ, and_true, mem_map,
+        Equiv.coe_toEmbedding, RelIso.coe_fn_toEquiv]
+      constructor
+      · rintro ⟨hyb, hdeg⟩
+        refine ⟨φ.symm y, ⟨fun h => hyb (hφ ▸ congrArg φ h |>.symm |>.trans (φ.apply_symm_apply y) |>.symm),
+          by rw [← φ.degree_eq (φ.symm y), φ.apply_symm_apply]; exact hdeg⟩, φ.apply_symm_apply y⟩
+      · rintro ⟨x, ⟨hxa, hdeg⟩, rfl⟩
+        exact ⟨fun h => hxa (φ.injective (h.trans hφ.symm)), by rw [φ.degree_eq x]; exact hdeg⟩
+    rw [this]; rfl
+  rw [hnb, Multiset.map_map]
+  refine Multiset.map_congr rfl fun u hu => ?_
+  have hau : a ≠ u := (mem_erase.mp (mem_filter.mp hu).1).1.symm
+  have hbφu : b ≠ φ u := fun h => hau (φ.injective (hφ.trans h))
+  simp only [Function.comp_apply, dif_pos hau, dif_pos hbφu]
+  apply attachRoot_congr
+  have hset : ({φ u}ᶜ : Set β) = φ '' ({u}ᶜ : Set α) := by
+    ext y; simp only [Set.mem_compl_iff, Set.mem_singleton_iff, Set.mem_image]
+    exact ⟨fun h => ⟨φ.symm y, fun heq => h (heq ▸ (φ.apply_symm_apply y).symm), φ.apply_symm_apply y⟩,
+      fun ⟨x, hxu, hxy⟩ heq => hxu (φ.injective (hxy.trans heq))⟩
+  obtain ⟨ψ, hψ⟩ := rIso_induce_of_iso φ ({u}ᶜ : Set α) hau
+  refine ⟨ψ.trans ⟨Equiv.setCongr hset.symm, fun {_ _} => Iff.rfl⟩, ?_⟩
+  ext; exact (congrArg Subtype.val hψ).trans hφ
+
+private lemma rIso_attach_side_leaf {V : Type*} [Fintype V] {T : SimpleGraph V} (hT : T.IsTree)
+    {c b1 b2 u : V} (hcb1 : T.Adj c b1) (hcb2 : T.Adj c b2) (hb12 : b1 ≠ b2)
+    (hdegc : T.degree c = 2) (hu : T.degree u = 1) (hu_in : u ∈ sideSet T c b2) (hub2 : u ≠ b2) :
+    let T' := T.induce {u}ᶜ
+    let hT' : T'.IsTree := ⟨hT.connected.induce_compl_singleton_of_degree_eq_one hu, hT.isAcyclic.induce _⟩
+    let c' : ↑({u}ᶜ : Set V) := ⟨c, fun h => other_notMem_sideSet hT hcb2 (h ▸ hu_in)⟩
+    let b1' : ↑({u}ᶜ : Set V) := ⟨b1, fun h => disjoint_left.mp (sideSet_disjoint_of_ne hT hcb1 hcb2 hb12)
+      (self_mem_sideSet hT hcb1) (h ▸ hu_in)⟩
+    toRType (T'.induce (sideSet T' b1' c' : Set ↑({u}ᶜ : Set V))) ⟨c', self_mem_sideSet hT' hcb1.symm⟩ =
+    attachRoot ((T.induce (sideSet T c b2 : Set V)).induce ({⟨u, hu_in⟩}ᶜ : Set ↑(sideSet T c b2 : Set V)))
+      ⟨⟨b2, self_mem_sideSet hT hcb2⟩, fun h => hub2 (congrArg Subtype.val h).symm⟩ := by
+  intro T' hT' c' b1'
+  rw [attachRoot, toRType_eq_iff]
+  have hside_eq : ∀ z : ↑({u}ᶜ : Set V), z ∈ sideSet T' b1' c' ↔ z.1 = c ∨ z.1 ∈ sideSet T c b2 := fun z => by
+    rw [sideSet_induce_leaf hT hu, mem_filter]
+    simp only [mem_univ, true_and]
+    have hnb : T.neighborFinset c = {b1, b2} := by
+      have hsub : ({b1, b2} : Finset V) ⊆ T.neighborFinset c := fun x hx => by
+        simp only [mem_insert, mem_singleton] at hx; rcases hx with rfl | rfl <;> exact nb_mem (by assumption)
+      exact (eq_of_subset_of_card_le hsub (by rw [card_neighborFinset_eq_degree, hdegc, card_insert_of_notMem (by simp [hb12]), card_singleton])).symm
     constructor
-    · intro hx
-      have : x = ⟨c₁, ha₁.ne⟩ := Subtype.ext ((hu₁ x.val hx).trans (hu₁ c₁ ha₁.symm).symm)
-      subst this
-      rw [hf]
-      exact ha₂.symm
-    · intro hy
-      have hfx : f x = ⟨c₂, ha₂.ne⟩ := Subtype.ext ((hu₂ (f x).val hy).trans (hu₂ c₂ ha₂.symm).symm)
-      have hx : x = ⟨c₁, ha₁.ne⟩ := f.injective (hfx.trans hf.symm)
-      rw [hx]
-      exact ha₁.symm
-  obtain ⟨e, _, hother⟩ := extendDeleteIso_full w₁ w₂ f hd
-  exact ⟨e, by rw [hother c₁ ha₁.ne, hf]⟩
+    · intro hz
+      have h1 := sideSet_biUnion hT c ▸ mem_univ z.1
+      rcases mem_insert.mp h1 with hzc | hz'
+      · exact Or.inl hzc
+      · rw [hnb] at hz'
+        obtain ⟨w, hw, hzw⟩ := mem_biUnion.mp hz'
+        simp only [mem_insert, mem_singleton] at hw
+        rcases hw with hw | hw
+        · rw [hw] at hzw; exact absurd hz (disjoint_left.mp (sideSet_disjoint T c b1) hzw)
+        · exact Or.inr (hw ▸ hzw)
+    · rintro (hzc | hzb2)
+      · exact hzc ▸ self_mem_sideSet hT hcb1.symm
+      · have hnot : z.1 ∉ sideSet T c b1 := disjoint_left.mp (sideSet_disjoint_of_ne hT hcb2 hcb1 hb12.symm) hzb2
+        exact (mem_union.mp (sideSet_union hT hcb1 ▸ mem_univ z.1)).resolve_left hnot
+  let f : ↑(sideSet T' b1' c' : Set ↑({u}ᶜ : Set V)) →
+      Option ↑({⟨u, hu_in⟩}ᶜ : Set ↑(sideSet T c b2 : Set V)) := fun z =>
+    if h : z.1.1 = c then none
+    else some ⟨⟨z.1.1, ((hside_eq z.1).mp z.2).resolve_left h⟩, fun heq => z.1.2 (congrArg Subtype.val heq)⟩
+  let g : Option ↑({⟨u, hu_in⟩}ᶜ : Set ↑(sideSet T c b2 : Set V)) →
+      ↑(sideSet T' b1' c' : Set ↑({u}ᶜ : Set V)) := fun o => match o with
+    | none => ⟨c', self_mem_sideSet hT' hcb1.symm⟩
+    | some y => ⟨⟨y.1.1, fun h => y.2 (Subtype.ext h)⟩, (hside_eq _).mpr (Or.inr y.1.2)⟩
+  refine ⟨⟨⟨f, g, fun z => ?_, fun o => ?_⟩, fun {x y} => ?_⟩, by change f ⟨c', _⟩ = none; simp [f, c']⟩
+  · by_cases h : z.1.1 = c
+    · simp only [f, h, ↓reduceDIte, g]; ext; exact h.symm
+    · simp only [f, h, ↓reduceDIte, g]
+  · cases o with
+    | none => simp [f, g, c']
+    | some y =>
+      have hy' : y.1.1 ∈ sideSet T c b2 := y.1.2
+      have hyc : y.1.1 ≠ c := fun h => by rw [h] at hy'; exact other_notMem_sideSet hT hcb2 hy'
+      simp [f, g, hyc]
+  · change (attachRootGraph _ _).Adj (f x) (f y) ↔ T.Adj x.1.1 y.1.1
+    by_cases hx : x.1.1 = c <;> by_cases hy : y.1.1 = c
+    · simp [f, hx, hy, attachRootGraph]
+    · simp only [f, hx, hy, ↓reduceDIte, attachRootGraph, Subtype.ext_iff]
+      have hy2 := ((hside_eq y.1).mp y.2).resolve_left hy
+      exact ⟨fun h => h ▸ hcb2, fun h => (no_cross_edge hT hcb2 hy2 (self_mem_sideSet hT hcb2.symm) h.symm).1⟩
+    · simp only [f, hx, hy, ↓reduceDIte, attachRootGraph, Subtype.ext_iff]
+      have hx2 := ((hside_eq x.1).mp x.2).resolve_left hx
+      exact ⟨fun h => h ▸ hcb2.symm, fun h => (no_cross_edge hT hcb2 hx2 (self_mem_sideSet hT hcb2.symm) h).1⟩
+    · simp [f, hx, hy, attachRootGraph]
 
-theorem exists_leaf_ne {U : Type*} [Fintype U] {T : SimpleGraph U} [DecidableRel T.Adj]
-    (hT : T.IsTree) (hcard : 2 ≤ Fintype.card U) (r : U) :
-    ∃ v : U, v ≠ r ∧ T.degree v = 1 := by
-  classical
-  have : Nontrivial U := Fintype.one_lt_card_iff_nontrivial.mp (by omega)
-  by_contra! hall
-  have hdeg (u : U) : (if u = r then 1 else 2) ≤ T.degree u := by
-    split_ifs with hu
-    · exact hT.connected.preconnected.degree_pos_of_nontrivial u
-    · have hp := hT.connected.preconnected.degree_pos_of_nontrivial u
-      have hne := hall u hu
-      omega
-  have hsum : ∑ u : U, (if u = r then 1 else 2) ≤ ∑ u : U, T.degree u :=
-    Finset.sum_le_sum fun u _ => hdeg u
-  have h1 : ∑ u : U, (if u = r then 1 else 2) = 2 * Fintype.card U - 1 := by
-    have : ∑ u : U, (if u = r then 1 else 2) + 1 = ∑ _u : U, 2 := by
-      rw [← Finset.add_sum_erase _ _ (Finset.mem_univ r), if_pos rfl]
-      have h2 : ∑ u ∈ Finset.univ.erase r, (if u = r then 1 else 2) =
-          ∑ _u ∈ Finset.univ.erase r, 2 := by
-        apply Finset.sum_congr rfl
-        intro u hu
-        rw [if_neg (Finset.mem_erase.mp hu).1]
-      rw [h2, Finset.sum_const, Finset.card_erase_of_mem (Finset.mem_univ r),
-        Finset.card_univ, Finset.sum_const, Finset.card_univ, smul_eq_mul, smul_eq_mul]
-      omega
-    have h2 : ∑ _u : U, 2 = 2 * Fintype.card U := by
-      simp [mul_comm]
-    omega
-  have h2 : ∑ u : U, T.degree u = 2 * (Fintype.card U - 1) := by
-    rw [T.sum_degrees_eq_twice_card_edges]
-    have he := hT.card_edgeFinset
-    omega
+/- ### Section 8: Stem-length invariant for rooted trees -/
+
+private def branchingSet {α : Type*} [Fintype α] (G : SimpleGraph α) (r : α) : Finset α :=
+  univ.filter fun v => (v = r ∧ 2 ≤ G.degree v) ∨ (v ≠ r ∧ 3 ≤ G.degree v)
+
+private def stemVal {α : Type*} [Fintype α] (G : SimpleGraph α) (r : α) : ℕ :=
+  if h : (branchingSet G r).Nonempty then
+    (branchingSet G r).inf' h (fun v => G.dist r v)
+  else Fintype.card α
+
+private lemma stemVal_congr {α β : Type*} [Fintype α] [Fintype β]
+    {G : SimpleGraph α} {a : α} {H : SimpleGraph β} {b : β} (h : rIso G a H b) :
+    stemVal G a = stemVal H b := by
+  obtain ⟨φ, hφ⟩ := h
+  have hbr : branchingSet H b = (branchingSet G a).map φ.toEquiv.toEmbedding := by
+    ext y; simp only [branchingSet, mem_filter, mem_univ, true_and, mem_map,
+      Equiv.coe_toEmbedding, RelIso.coe_fn_toEquiv]
+    constructor
+    · intro hy; refine ⟨φ.symm y, ?_, φ.apply_symm_apply y⟩
+      rw [← φ.degree_eq (φ.symm y), φ.apply_symm_apply]
+      rcases hy with ⟨rfl, hd⟩ | ⟨hne, hd⟩
+      · exact Or.inl ⟨φ.injective (by rw [φ.apply_symm_apply, hφ]), hd⟩
+      · exact Or.inr ⟨fun h => hne (by rw [← hφ, ← h, φ.apply_symm_apply]), hd⟩
+    · rintro ⟨x, hx, rfl⟩
+      rw [φ.degree_eq x]
+      rcases hx with ⟨rfl, hd⟩ | ⟨hne, hd⟩
+      · exact Or.inl ⟨hφ, hd⟩
+      · exact Or.inr ⟨fun h => hne (φ.injective (h.trans hφ.symm)), hd⟩
+  simp only [stemVal, hbr]
+  by_cases hne : (branchingSet G a).Nonempty
+  · have hne' : ((branchingSet G a).map φ.toEquiv.toEmbedding).Nonempty := by
+      obtain ⟨x, hx⟩ := hne; exact ⟨φ x, mem_map.mpr ⟨x, hx, rfl⟩⟩
+    rw [dif_pos hne', dif_pos hne, Finset.inf'_map]
+    refine Finset.inf'_congr hne rfl fun x _ => ?_
+    simp only [Function.comp_apply, Equiv.coe_toEmbedding, RelIso.coe_fn_toEquiv]
+    rw [← hφ, iso_dist_eq φ]
+  · have hne' : ¬ ((branchingSet G a).map φ.toEquiv.toEmbedding).Nonempty := fun ⟨_, hm⟩ => by
+      obtain ⟨x, hx, _⟩ := mem_map.mp hm; exact hne ⟨x, hx⟩
+    rw [dif_neg hne', dif_neg hne]; exact Fintype.card_congr φ.toEquiv
+
+private def stemR (t : RType) : ℕ :=
+  Quotient.liftOn t.2 (fun x => stemVal x.1 x.2) (fun _ _ h => stemVal_congr h)
+
+private lemma stemR_toRType {α : Type*} [Fintype α] (G : SimpleGraph α) (r : α) :
+    stemR (toRType G r) = stemVal G r := by
+  simp only [stemR, toRType, mkRType, Quotient.liftOn_mk]
+  exact stemVal_congr ⟨(Iso.map (Fintype.equivFin α) G).symm, by simp [Iso.map]⟩
+
+private lemma stemVal_lt_card_of_branching {α : Type*} [Fintype α] {G : SimpleGraph α} (hG : G.IsTree)
+    (r : α) (hne : (branchingSet G r).Nonempty) : stemVal G r + 2 < Fintype.card α := by
+  rw [stemVal, dif_pos hne]
+  obtain ⟨v, hv, hmin⟩ := Finset.exists_mem_eq_inf' hne (fun x => G.dist r x)
+  rw [hmin]
+  obtain ⟨p, hp⟩ := hG.connected.exists_isPath r v
+  have hplen : p.length = G.dist r v := path_len_eq_dist hG hp
+  have hnot_in : 2 ≤ ((G.neighborFinset v) \ p.support.toFinset).card := by
+    have hbr := (mem_filter.mp hv).2
+    by_cases hvr : v = r
+    · subst hvr
+      have hdeg2 : 2 ≤ G.degree v := by rcases hbr with ⟨_, h⟩ | ⟨h, _⟩; exact h; exact absurd rfl h
+      have hp0 : p.support.toFinset = {v} := by
+        have hnil : p.length = 0 := by rw [hplen, dist_self]
+        cases p with | nil => simp | cons _ _ => simp at hnil
+      rw [hp0]
+      have : (G.neighborFinset v) \ {v} = G.neighborFinset v := by
+        rw [sdiff_singleton_eq_erase]; exact erase_eq_of_notMem (by simp)
+      rw [this, card_neighborFinset_eq_degree]; exact hdeg2
+    · have hdeg3 : 3 ≤ G.degree v := by rcases hbr with ⟨h, _⟩ | ⟨_, h⟩; exact absurd h hvr; exact h
+      have hinter : ((G.neighborFinset v) ∩ p.support.toFinset).card ≤ 1 := by
+        refine card_le_one.mpr fun a ha b hb => ?_
+        have h1 := hG.isAcyclic.eq_penultimate_of_adj_end hp
+          (mem_nb (mem_inter.mp ha).1) (List.mem_toFinset.mp (mem_inter.mp ha).2)
+        have h2 := hG.isAcyclic.eq_penultimate_of_adj_end hp
+          (mem_nb (mem_inter.mp hb).1) (List.mem_toFinset.mp (mem_inter.mp hb).2)
+        exact h1.trans h2.symm
+      rw [card_sdiff, card_neighborFinset_eq_degree]
+      rw [inter_comm] at hinter; omega
+  have hdisj : Disjoint p.support.toFinset ((G.neighborFinset v) \ p.support.toFinset) :=
+    disjoint_sdiff_self_right
+  have hle : (p.support.toFinset ∪ ((G.neighborFinset v) \ p.support.toFinset)).card ≤ Fintype.card α := by
+    rw [← card_univ]; exact card_le_card (subset_univ _)
+  rw [card_union_of_disjoint hdisj, List.toFinset_card_of_nodup hp.support_nodup, Walk.length_support, hplen] at hle
   omega
 
-theorem branch_has_leaf {V : Type*} [Fintype V] {G : SimpleGraph V} [DecidableRel G.Adj]
-    (hG : G.IsTree) (c : V) (K : (G.induce {c}ᶜ).ConnectedComponent) :
-    ∃ x : K.supp, G.degree x.val.val = 1 := by
-  classical
-  by_cases h1 : Fintype.card K.supp ≤ 1
-  · have : Subsingleton K.supp := Fintype.card_le_one_iff_subsingleton.mp h1
-    let r := branchRoot hG c K
-    refine ⟨r, ?_⟩
-    have hd : K.toSimpleGraph.degree r = 0 := by
-      rw [← SimpleGraph.card_neighborFinset_eq_degree, Finset.card_eq_zero, Finset.eq_empty_iff_forall_notMem]
-      intro y hy
-      rw [mem_neighborFinset] at hy
-      exact hy.ne (Subsingleton.elim r y)
-    have hbr := branch_degree_eq hG c K r
-    have hpos : 1 ≤ G.degree r.val.val := by
-      rw [← SimpleGraph.card_neighborFinset_eq_degree]
-      exact Finset.card_pos.mpr ⟨c, (G.mem_neighborFinset _ _).mpr (branchRoot_adj hG c K).symm⟩
-    have hif : (if r = branchRoot hG c K then 1 else 0) = 1 := if_pos rfl
-    rw [hif] at hbr
+private lemma stemVal_attach_leafDel {α : Type*} [Fintype α] {G : SimpleGraph α} (hG : G.IsTree)
+    (r : α) {u : α} (hu : u ∈ nonRootLeaves G r) :
+    let G' := G.induce {u}ᶜ
+    let r' : ↑({u}ᶜ : Set α) := ⟨r, (mem_erase.mp (mem_filter.mp hu).1).1.symm⟩
+    stemVal G r ≤ stemVal (attachRootGraph G' r') none ∧
+      (stemVal G r < Fintype.card α → stemVal G r < stemVal (attachRootGraph G' r') none) := by
+  intro G' r'
+  have hdu : G.degree u = 1 := (mem_filter.mp hu).2
+  have hur : u ≠ r := (mem_erase.mp (mem_filter.mp hu).1).1
+  have hG' : G'.IsTree := ⟨hG.connected.induce_compl_singleton_of_degree_eq_one hdu, hG.isAcyclic.induce _⟩
+  let A := attachRootGraph G' r'
+  have hcardA : Fintype.card (Option ↑({u}ᶜ : Set α)) = Fintype.card α := by
+    rw [Fintype.card_option]
+    change Fintype.card {x : α // ¬ x = u} + 1 = Fintype.card α
+    rw [Fintype.card_subtype_compl, show Fintype.card {x : α // x = u} = 1 from Fintype.card_unique]
+    have : 0 < Fintype.card α := Fintype.card_pos_iff.mpr ⟨u⟩
     omega
-  · have h2 : 2 ≤ Fintype.card K.supp := by omega
-    obtain ⟨x, hxr, hx1⟩ := exists_leaf_ne (U := K.supp) (isTree_component hG c K) h2 (branchRoot hG c K)
-    refine ⟨x, ?_⟩
-    have hbr := branch_degree_eq hG c K x
-    rw [if_neg hxr, Nat.sub_zero] at hbr
-    exact hbr.symm.trans (by convert hx1; exact Iff.rfl)
+  have hdegA_none : A.degree none = 1 := by
+    rw [← card_neighborFinset_eq_degree]
+    have : A.neighborFinset none = {some r'} := by
+      ext o; cases o
+      · simp [SimpleGraph.mem_neighborFinset]
+      · simp only [SimpleGraph.mem_neighborFinset, mem_singleton, Option.some.injEq]; rfl
+    rw [this, card_singleton]
+  have hdegA_some : ∀ x : ↑({u}ᶜ : Set α), A.degree (some x) = G'.degree x + (if x = r' then 1 else 0) := fun x => by
+    rw [← card_neighborFinset_eq_degree, ← card_neighborFinset_eq_degree]
+    by_cases hxr : x = r'
+    · subst hxr
+      have heq : A.neighborFinset (some r') = insert none ((G'.neighborFinset r').map ⟨some, Option.some_injective _⟩) := by
+        ext o; cases o
+        · simp [SimpleGraph.mem_neighborFinset]; rfl
+        · simp only [SimpleGraph.mem_neighborFinset, mem_insert, mem_map, Function.Embedding.coeFn_mk,
+            Option.some.injEq, reduceCtorEq, false_or, exists_eq_right]; rfl
+      rw [heq, card_insert_of_notMem (by simp), card_map]; simp
+    · have heq : A.neighborFinset (some x) = (G'.neighborFinset x).map ⟨some, Option.some_injective _⟩ := by
+        ext o; cases o
+        · simp [SimpleGraph.mem_neighborFinset]; exact hxr
+        · simp only [SimpleGraph.mem_neighborFinset, mem_map, Function.Embedding.coeFn_mk,
+            Option.some.injEq, exists_eq_right]; rfl
+      rw [heq, card_map]; simp [hxr]
+  have hdistA : ∀ x : ↑({u}ᶜ : Set α), A.dist none (some x) = G.dist r x.1 + 1 := fun x => by
+    have hA_tree : A.IsTree := by
+      have : Nonempty (Option ↑({u}ᶜ : Set α)) := ⟨none⟩
+      have hconn : A.Connected := by
+        refine ⟨fun a b => ?_⟩
+        have h0 : ∀ o : Option ↑({u}ᶜ : Set α), A.Reachable none o := fun o => by
+          cases o with
+          | none => exact Reachable.refl _
+          | some z =>
+            obtain ⟨p⟩ := hG'.connected r' z
+            exact (Adj.reachable (show A.Adj none (some r') from rfl)).trans
+              ⟨p.map ⟨some, fun h => h⟩⟩
+        exact (h0 a).symm.trans (h0 b)
+      rw [isTree_iff_connected_and_card]
+      refine ⟨hconn, ?_⟩
+      have hAe : A.edgeFinset.card = G'.edgeFinset.card + 1 := by
+        let emb : Sym2 ↑({u}ᶜ : Set α) ↪ Sym2 (Option ↑({u}ᶜ : Set α)) :=
+          ⟨Sym2.map some, Sym2.map.injective (Option.some_injective _)⟩
+        have heq : A.edgeFinset = insert s(none, some r') (G'.edgeFinset.map emb) := by
+          ext e; induction e using Sym2.ind with | _ a b =>
+            simp only [mem_edgeFinset, mem_edgeSet, mem_insert, mem_map, emb, Function.Embedding.coeFn_mk]
+            cases a with
+            | none =>
+              cases b with
+              | none =>
+                constructor
+                · intro h; exact False.elim h
+                · rintro (h | ⟨e', _, h⟩)
+                  · exact absurd (Sym2.eq_iff.mp h) (by simp)
+                  · induction e' using Sym2.ind with | _ c d => simp at h
+              | some b =>
+                constructor
+                · intro h; left; rw [Sym2.eq_iff]; exact Or.inl ⟨rfl, congrArg some h⟩
+                · rintro (h | ⟨e', _, h⟩)
+                  · rcases Sym2.eq_iff.mp h with ⟨_, hb⟩ | ⟨h0, _⟩
+                    · exact Option.some.inj hb
+                    · exact nomatch h0
+                  · induction e' using Sym2.ind with | _ c d => simp at h
+            | some a =>
+              cases b with
+              | none =>
+                constructor
+                · intro h; left; rw [Sym2.eq_iff]; exact Or.inr ⟨congrArg some h, rfl⟩
+                · rintro (h | ⟨e', _, h⟩)
+                  · rcases Sym2.eq_iff.mp h with ⟨h0, _⟩ | ⟨ha, _⟩
+                    · exact nomatch h0
+                    · exact Option.some.inj ha
+                  · induction e' using Sym2.ind with | _ c d => simp at h
+              | some b =>
+                constructor
+                · intro h; right; exact ⟨s(a, b), h, rfl⟩
+                · rintro (h | ⟨e', he', heq⟩)
+                  · rcases Sym2.eq_iff.mp h with ⟨h0, _⟩ | ⟨_, h0⟩ <;> exact nomatch h0
+                  · induction e' using Sym2.ind with | _ c d =>
+                      simp only [Sym2.map_mk, Sym2.eq_iff, Option.some.injEq] at heq
+                      rcases heq with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+                      · exact he'
+                      · exact he'.symm
+        rw [heq, card_insert_of_notMem (by
+          simp only [mem_map, not_exists, not_and, emb, Function.Embedding.coeFn_mk]
+          intro e _ h; induction e using Sym2.ind with | _ c d => simp at h), card_map]
+      rw [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card, ← edgeFinset_card, hAe,
+        hG'.card_edgeFinset, Fintype.card_option]
+    obtain ⟨p, hp⟩ := hG'.connected.exists_isPath r' x
+    have hplen : p.length = G.dist r x.1 := by
+      rw [← dist_induce_leaf hG hdu r' x]; exact path_len_eq_dist hG' hp
+    let fA : G' →g A := ⟨some, fun h => h⟩
+    let pA : A.Walk none (some x) := Walk.cons (show A.Adj none (some r') from rfl) (p.map fA)
+    have hpA : pA.IsPath := (hp.map (f := fA) (Option.some_injective _)).cons (by
+      intro h; rw [Walk.support_map] at h
+      obtain ⟨w, _, hz⟩ := List.mem_map.mp h; exact Option.some_ne_none w hz)
+    have := path_len_eq_dist hA_tree hpA
+    simp [pA, hplen] at this; exact this.symm
+  have hbr_sub : ∀ o ∈ branchingSet A none, ∃ x : ↑({u}ᶜ : Set α), o = some x ∧ x.1 ∈ branchingSet G r := fun o ho => by
+    simp only [branchingSet, mem_filter, mem_univ, true_and] at ho
+    cases o with
+    | none => rcases ho with ⟨_, hd⟩ | ⟨h, _⟩; rw [hdegA_none] at hd; omega; exact absurd rfl h
+    | some x =>
+      refine ⟨x, rfl, ?_⟩
+      simp only [branchingSet, mem_filter, mem_univ, true_and]
+      have hdeg_le : G'.degree x ≤ G.degree x.1 := by
+        rw [← card_neighborFinset_eq_degree, ← card_neighborFinset_eq_degree]
+        refine Finset.card_le_card_of_injOn Subtype.val
+          (fun y hy => nb_mem (mem_nb (G := G') hy))
+          (fun _ _ _ _ h => Subtype.ext h)
+      have hd3 : 3 ≤ A.degree (some x) := by
+        rcases ho with ⟨h, _⟩ | ⟨_, hd⟩; exact absurd h (Option.some_ne_none _); exact hd
+      rw [hdegA_some x] at hd3
+      by_cases hxr : x = r'
+      · subst hxr; left; exact ⟨rfl, by simp at hd3; omega⟩
+      · right; exact ⟨fun h => hxr (Subtype.ext h), by simp [hxr] at hd3; omega⟩
+  change stemVal G r ≤ stemVal A none ∧ (stemVal G r < Fintype.card α → stemVal G r < stemVal A none)
+  by_cases hA : (branchingSet A none).Nonempty
+  · obtain ⟨o, ho, hmin⟩ := Finset.exists_mem_eq_inf' hA (fun v => A.dist none v)
+    obtain ⟨x, rfl, hxG⟩ := hbr_sub o ho
+    have hGne : (branchingSet G r).Nonempty := ⟨x.1, hxG⟩
+    have hle : stemVal G r ≤ G.dist r x.1 := by
+      rw [stemVal, dif_pos hGne]; exact Finset.inf'_le _ hxG
+    have hAeq : stemVal A none = G.dist r x.1 + 1 := by
+      rw [stemVal, dif_pos hA, hmin, hdistA x]
+    exact ⟨by omega, fun _ => by omega⟩
+  · have hAeq : stemVal A none = Fintype.card α := by rw [stemVal, dif_neg hA, hcardA]
+    have hle : stemVal G r ≤ Fintype.card α := by
+      by_cases hGne : (branchingSet G r).Nonempty
+      · have := stemVal_lt_card_of_branching hG r hGne; omega
+      · rw [stemVal, dif_neg hGne]
+    exact ⟨by omega, fun hlt => by omega⟩
 
-def IsCentroid {V : Type*} [Finite V] (G : SimpleGraph V) (c : V) : Prop :=
-  ∀ K : (G.induce {c}ᶜ).ConnectedComponent, 2 * Nat.card K.supp ≤ Nat.card V
+/- ### Section 9: Unified pair reconstruction via `stemR` -/
 
-def IsStrictCentroid {V : Type*} [Finite V] (G : SimpleGraph V) (c : V) : Prop :=
-  ∀ K : (G.induce {c}ᶜ).ConnectedComponent, 2 * Nat.card K.supp < Nat.card V
+private lemma multiset_replicate_inj {α : Type*} {k : ℕ} (hk : 0 < k) {a b : α}
+    (h : Multiset.replicate k a = Multiset.replicate k b) : a = b := by
+  have ha : a ∈ Multiset.replicate k b := h ▸ Multiset.mem_replicate.mpr ⟨by omega, rfl⟩
+  exact (Multiset.mem_replicate.mp ha).2
 
-def edgeComponent {V : Type*} {G : SimpleGraph V} (p : G.Dart) :
-    (G.induce {p.fst}ᶜ).ConnectedComponent :=
-  (G.induce {p.fst}ᶜ).connectedComponentMk ⟨p.snd, p.snd_ne_fst⟩
+private lemma multiset_pair_sum_cancel {α : Type*} [DecidableEq α]
+    {k : ℕ} (hk : 0 < k) {a b : α} {M : Multiset α}
+    (h : Multiset.replicate k a + M = Multiset.replicate k b + M) : a = b :=
+  multiset_replicate_inj hk (add_right_cancel h)
 
-def halfDart {V : Type*} [Finite V] (G : SimpleGraph V) (p : G.Dart) : Prop :=
-  2 * Nat.card (edgeComponent p).supp = Nat.card V
+private lemma reconstruct_pair_of_stem
+    {k : ℕ} (_hk : 2 ≤ k)
+    {a1 a2 b1 b2 : RType} (ha1 : a1.1 = k) (ha2 : a2.1 = k) (hb1 : b1.1 = k) (hb2 : b2.1 = k)
+    (hnot_all_path : stemR a1 < k ∨ stemR a2 < k)
+    {D1 D2 E1 E2 : Multiset RType}
+    (hD1_ne : 0 < D1.card) (hD2_ne : 0 < D2.card) (hE1_ne : 0 < E1.card) (hE2_ne : 0 < E2.card)
+    (hD1_gt : ∀ t ∈ D1, stemR a1 ≤ stemR t ∧ (stemR a1 < k → stemR a1 < stemR t))
+    (hD2_gt : ∀ t ∈ D2, stemR a2 ≤ stemR t ∧ (stemR a2 < k → stemR a2 < stemR t))
+    (hE1_gt : ∀ t ∈ E1, stemR b1 ≤ stemR t ∧ (stemR b1 < k → stemR b1 < stemR t))
+    (hE2_gt : ∀ t ∈ E2, stemR b2 ≤ stemR t ∧ (stemR b2 < k → stemR b2 < stemR t))
+    (hD_eq : ∀ {x y : RType} {Dx Dy : Multiset RType},
+      (x = a1 ∧ Dx = D1 ∨ x = a2 ∧ Dx = D2) →
+      (y = b1 ∧ Dy = E1 ∨ y = b2 ∧ Dy = E2) → x = y → Dx = Dy)
+    (hdeck : D2.map (fun t => ({a1, t} : Multiset RType)) + D1.map (fun t => ({a2, t} : Multiset RType)) =
+             E2.map (fun t => ({b1, t} : Multiset RType)) + E1.map (fun t => ({b2, t} : Multiset RType))) :
+    ({a1, a2} : Multiset RType) = {b1, b2} := by
+  -- WLOG stemR a1 ≤ stemR a2 and stemR b1 ≤ stemR b2
+  wlog ha_le : stemR a1 ≤ stemR a2 generalizing a1 a2 D1 D2
+  · have := this ha2 ha1 hnot_all_path.symm hD2_ne hD1_ne hD2_gt hD1_gt
+      (fun hx hy hxy => hD_eq hx.symm hy hxy) (by rw [add_comm]; exact hdeck) (by omega)
+    rw [Multiset.pair_comm]; exact this
+  wlog hb_le : stemR b1 ≤ stemR b2 generalizing b1 b2 E1 E2
+  · have := this hb2 hb1 hE2_ne hE1_ne hE2_gt hE1_gt
+      (fun hx hy hxy => hD_eq hx hy.symm hxy) (by rw [add_comm (E1.map _)]; exact hdeck) (by omega)
+    rw [Multiset.pair_comm b1 b2]; exact this
+  have hsa1_lt : stemR a1 < k := by rcases hnot_all_path with h | h <;> omega
+  -- Every pair in LHS has all elements with stemR ≥ stemR a1, and D2-pairs attain stemR a1 uniquely at a1
+  have hmin_lhs : ∀ p ∈ D2.map (fun t => ({a1, t} : Multiset RType)) + D1.map (fun t => ({a2, t} : Multiset RType)),
+      ∀ x ∈ p, stemR a1 ≤ stemR x := fun p hp x hx => by
+    rcases Multiset.mem_add.mp hp with hp | hp <;>
+    · obtain ⟨t, ht, rfl⟩ := Multiset.mem_map.mp hp
+      rcases Multiset.mem_cons.mp hx with rfl | hx'
+      · omega
+      · rw [Multiset.mem_singleton.mp hx']
+        first | have := (hD2_gt t ht).1; omega | have := (hD1_gt t ht).1; omega
+  have hmin_rhs : ∀ p ∈ E2.map (fun t => ({b1, t} : Multiset RType)) + E1.map (fun t => ({b2, t} : Multiset RType)),
+      ∀ x ∈ p, stemR b1 ≤ stemR x := fun p hp x hx => by
+    rcases Multiset.mem_add.mp hp with hp | hp <;>
+    · obtain ⟨t, ht, rfl⟩ := Multiset.mem_map.mp hp
+      rcases Multiset.mem_cons.mp hx with rfl | hx'
+      · omega
+      · rw [Multiset.mem_singleton.mp hx']
+        first | have := (hE2_gt t ht).1; omega | have := (hE1_gt t ht).1; omega
+  obtain ⟨t2, ht2⟩ := Multiset.card_pos_iff_exists_mem.mp hD2_ne
+  obtain ⟨s2, hs2⟩ := Multiset.card_pos_iff_exists_mem.mp hE2_ne
+  have ha1_ge_b1 : stemR b1 ≤ stemR a1 :=
+    hmin_rhs {a1, t2} (hdeck ▸ Multiset.mem_add.mpr (Or.inl (Multiset.mem_map.mpr ⟨t2, ht2, rfl⟩))) a1 (by simp)
+  have hb1_ge_a1 : stemR a1 ≤ stemR b1 :=
+    hmin_lhs {b1, s2} (hdeck.symm ▸ Multiset.mem_add.mpr (Or.inl (Multiset.mem_map.mpr ⟨s2, hs2, rfl⟩))) b1 (by simp)
+  have hs1_eq : stemR a1 = stemR b1 := by omega
+  have hsb1_lt : stemR b1 < k := hs1_eq ▸ hsa1_lt
+  -- Strictly greater than s1 for all modified elements in D1, D2, E1, E2
+  have hD1_strict : ∀ t ∈ D1, stemR a1 < stemR t := fun t ht => (hD1_gt t ht).2 hsa1_lt
+  have hD2_strict : ∀ t ∈ D2, stemR a1 < stemR t := fun t ht => by
+    by_cases h : stemR a2 < k
+    · have := (hD2_gt t ht).2 h; omega
+    · have := (hD2_gt t ht).1; omega
+  have hE1_strict : ∀ t ∈ E1, stemR a1 < stemR t := fun t ht => hs1_eq ▸ (hE1_gt t ht).2 hsb1_lt
+  have hE2_strict : ∀ t ∈ E2, stemR a1 < stemR t := fun t ht => by
+    by_cases h : stemR b2 < k
+    · have := (hE2_gt t ht).2 h; omega
+    · have := (hE2_gt t ht).1; omega
+  -- Count pairs containing an element of stemR = stemR a1, and extract those elements
+  let pickMin (p : Multiset RType) : Multiset RType := p.filter (fun x => stemR x = stemR a1)
+  have hpick1 : ∀ x y : RType, stemR x = stemR a1 → stemR y ≠ stemR a1 → pickMin {x, y} = {x} := fun x y hx hy => by
+    change Multiset.filter (fun z => stemR z = stemR a1) (x ::ₘ {y}) = {x}
+    rw [Multiset.filter_cons_of_pos (s := {y}) hx, Multiset.filter_singleton, if_neg hy]; rfl
+  have hpick0 : ∀ x y : RType, stemR x ≠ stemR a1 → stemR y ≠ stemR a1 → pickMin {x, y} = 0 := fun x y hx hy => by
+    change Multiset.filter (fun z => stemR z = stemR a1) (x ::ₘ {y}) = 0
+    rw [Multiset.filter_cons_of_neg (s := {y}) hx, Multiset.filter_singleton, if_neg hy]; rfl
+  have hpick_D2 : ∀ t ∈ D2, pickMin {a1, t} = {a1} := fun t ht => hpick1 a1 t rfl (hD2_strict t ht).ne'
+  have hpick_E2 : ∀ t ∈ E2, pickMin {b1, t} = {b1} := fun t ht => hpick1 b1 t hs1_eq.symm (hE2_strict t ht).ne'
+  by_cases ha_eq : stemR a1 = stemR a2
+  · -- Every pair in LHS has a unique element of stemR = stemR a1
+    have hpick_D1 : ∀ t ∈ D1, pickMin {a2, t} = {a2} := fun t ht => hpick1 a2 t ha_eq.symm (hD1_strict t ht).ne'
+    have hb_eq : stemR b1 = stemR b2 := by
+      by_contra hne
+      obtain ⟨s1, hs1⟩ := Multiset.card_pos_iff_exists_mem.mp hE1_ne
+      have hmem : ({b2, s1} : Multiset RType) ∈ D2.map (fun t => ({a1, t} : Multiset RType)) +
+          D1.map (fun t => ({a2, t} : Multiset RType)) :=
+        hdeck.symm ▸ Multiset.mem_add.mpr (Or.inr (Multiset.mem_map.mpr ⟨s1, hs1, rfl⟩))
+      have hno : pickMin {b2, s1} = 0 := hpick0 b2 s1 (by omega) (hE1_strict s1 hs1).ne'
+      rcases Multiset.mem_add.mp hmem with hm | hm
+      · obtain ⟨t, ht, heq⟩ := Multiset.mem_map.mp hm
+        rw [← heq, hpick_D2 t ht] at hno; simp at hno
+      · obtain ⟨t, ht, heq⟩ := Multiset.mem_map.mp hm
+        rw [← heq, hpick_D1 t ht] at hno; simp at hno
+    have hpick_E1 : ∀ t ∈ E1, pickMin {b2, t} = {b2} := fun t ht =>
+      hpick1 b2 t (hb_eq.symm.trans hs1_eq.symm) (hE1_strict t ht).ne'
+    have hsupp := congrArg (fun M => M.map pickMin) hdeck
+    simp only [Multiset.map_add, Multiset.map_map, Function.comp] at hsupp
+    have hL : D2.map (fun t => pickMin {a1, t}) + D1.map (fun t => pickMin {a2, t}) =
+        Multiset.replicate D2.card {a1} + Multiset.replicate D1.card {a2} := by
+      rw [Multiset.map_congr rfl hpick_D2, Multiset.map_congr rfl hpick_D1, Multiset.map_const', Multiset.map_const']
+    have hR : E2.map (fun t => pickMin {b1, t}) + E1.map (fun t => pickMin {b2, t}) =
+        Multiset.replicate E2.card {b1} + Multiset.replicate E1.card {b2} := by
+      rw [Multiset.map_congr rfl hpick_E2, Multiset.map_congr rfl hpick_E1, Multiset.map_const', Multiset.map_const']
+    rw [hL, hR] at hsupp
+    have ha1_mem : ({a1} : Multiset RType) ∈ Multiset.replicate E2.card {b1} + Multiset.replicate E1.card {b2} :=
+      hsupp ▸ Multiset.mem_add.mpr (Or.inl (Multiset.mem_replicate.mpr ⟨by omega, rfl⟩))
+    have ha2_mem : ({a2} : Multiset RType) ∈ Multiset.replicate E2.card {b1} + Multiset.replicate E1.card {b2} :=
+      hsupp ▸ Multiset.mem_add.mpr (Or.inr (Multiset.mem_replicate.mpr ⟨by omega, rfl⟩))
+    have hb1_mem : ({b1} : Multiset RType) ∈ Multiset.replicate D2.card {a1} + Multiset.replicate D1.card {a2} :=
+      hsupp.symm ▸ Multiset.mem_add.mpr (Or.inl (Multiset.mem_replicate.mpr ⟨by omega, rfl⟩))
+    have hb2_mem : ({b2} : Multiset RType) ∈ Multiset.replicate D2.card {a1} + Multiset.replicate D1.card {a2} :=
+      hsupp.symm ▸ Multiset.mem_add.mpr (Or.inr (Multiset.mem_replicate.mpr ⟨by omega, rfl⟩))
+    simp only [Multiset.mem_add, Multiset.mem_replicate, Multiset.singleton_inj] at ha1_mem ha2_mem hb1_mem hb2_mem
+    rcases ha1_mem with ⟨_, rfl⟩ | ⟨_, rfl⟩ <;> rcases ha2_mem with ⟨_, rfl⟩ | ⟨_, rfl⟩
+    · rcases hb2_mem with ⟨_, rfl⟩ | ⟨_, rfl⟩ <;> rfl
+    · rfl
+    · rw [Multiset.pair_comm]
+    · rcases hb1_mem with ⟨_, rfl⟩ | ⟨_, rfl⟩ <;> rfl
+  · -- stemR a1 < stemR a2, so stemR b1 < stemR b2 too
+    have ha_lt : stemR a1 < stemR a2 := by omega
+    have hb_lt : stemR b1 < stemR b2 := by
+      by_contra hnot
+      have hbeq : stemR b1 = stemR b2 := by omega
+      obtain ⟨t1, ht1⟩ := Multiset.card_pos_iff_exists_mem.mp hD1_ne
+      have hmem : ({a2, t1} : Multiset RType) ∈ E2.map (fun t => ({b1, t} : Multiset RType)) +
+          E1.map (fun t => ({b2, t} : Multiset RType)) :=
+        hdeck ▸ Multiset.mem_add.mpr (Or.inr (Multiset.mem_map.mpr ⟨t1, ht1, rfl⟩))
+      have hno : pickMin {a2, t1} = 0 := by
+        have h1 : stemR a2 ≠ stemR a1 := ha_lt.ne'
+        have h2 : stemR t1 ≠ stemR a1 := (hD1_strict t1 ht1).ne'
+        simp [pickMin, h1, h2]
+      rcases Multiset.mem_add.mp hmem with hm | hm
+      · obtain ⟨s, hs, heq⟩ := Multiset.mem_map.mp hm
+        rw [← heq, hpick_E2 s hs] at hno; simp at hno
+      · obtain ⟨s, hs, heq⟩ := Multiset.mem_map.mp hm
+        rw [← heq, hpick1 b2 s (hbeq.symm.trans hs1_eq.symm) (hE1_strict s hs).ne'] at hno
+        simp at hno
+    -- Filter pairs with pickMin ≠ 0 vs pickMin = 0
+    have hfilt1 := congrArg (Multiset.filter fun p => pickMin p ≠ 0) hdeck
+    have hfilt0 := congrArg (Multiset.filter fun p => pickMin p = 0) hdeck
+    have hD2_nz : ∀ p ∈ D2.map (fun t => ({a1, t} : Multiset RType)), pickMin p ≠ 0 := fun p hp => by
+      obtain ⟨t, ht, rfl⟩ := Multiset.mem_map.mp hp; rw [hpick_D2 t ht]; simp
+    have hD1_z : ∀ p ∈ D1.map (fun t => ({a2, t} : Multiset RType)), pickMin p = 0 := fun p hp => by
+      obtain ⟨t, ht, rfl⟩ := Multiset.mem_map.mp hp
+      simp [pickMin, ha_lt.ne', (hD1_strict t ht).ne']
+    have hE2_nz : ∀ p ∈ E2.map (fun t => ({b1, t} : Multiset RType)), pickMin p ≠ 0 := fun p hp => by
+      obtain ⟨t, ht, rfl⟩ := Multiset.mem_map.mp hp; rw [hpick_E2 t ht]; simp
+    have hE1_z : ∀ p ∈ E1.map (fun t => ({b2, t} : Multiset RType)), pickMin p = 0 := fun p hp => by
+      obtain ⟨t, ht, rfl⟩ := Multiset.mem_map.mp hp
+      simp [pickMin, (hs1_eq.symm ▸ hb_lt).ne', (hE1_strict t ht).ne']
+    rw [Multiset.filter_add, Multiset.filter_eq_self.mpr hD2_nz,
+      Multiset.filter_eq_nil.mpr (fun p hp => not_not.mpr (hD1_z p hp)), add_zero,
+      Multiset.filter_add, Multiset.filter_eq_self.mpr hE2_nz,
+      Multiset.filter_eq_nil.mpr (fun p hp => not_not.mpr (hE1_z p hp)), add_zero] at hfilt1
+    rw [Multiset.filter_add, Multiset.filter_eq_nil.mpr hD2_nz, zero_add,
+      Multiset.filter_eq_self.mpr hD1_z,
+      Multiset.filter_add, Multiset.filter_eq_nil.mpr hE2_nz, zero_add,
+      Multiset.filter_eq_self.mpr hE1_z] at hfilt0
+    -- From hfilt1: a1 = b1
+    have ha1_eq_b1 : a1 = b1 := by
+      have hmem : ({a1, t2} : Multiset RType) ∈ E2.map (fun t => ({b1, t} : Multiset RType)) :=
+        hfilt1 ▸ Multiset.mem_map.mpr ⟨t2, ht2, rfl⟩
+      obtain ⟨s, hs, heq⟩ := Multiset.mem_map.mp hmem
+      have hp := congrArg pickMin heq
+      rw [hpick_E2 s hs, hpick_D2 t2 ht2, Multiset.singleton_inj] at hp
+      exact hp.symm
+    subst ha1_eq_b1
+    -- From hD_eq: D1 = E1, then cancel D1 in hfilt0.join to get a2 = b2!
+    have hD1_eq_E1 : D1 = E1 := hD_eq (Or.inl ⟨rfl, rfl⟩) (Or.inl ⟨rfl, rfl⟩) rfl
+    subst hD1_eq_E1
+    have hjoin := congrArg Multiset.join hfilt0
+    have hjoin_eq : ∀ (x : RType) (M : Multiset RType),
+        (M.map fun t => ({x, t} : Multiset RType)).join = Multiset.replicate M.card x + M := fun x M => by
+      induction M using Multiset.induction_on with
+      | empty => simp
+      | cons t M ih =>
+        simp only [Multiset.map_cons, Multiset.join_cons, ih, Multiset.card_cons, Multiset.replicate_succ]
+        change x ::ₘ (t ::ₘ 0) + (Multiset.replicate M.card x + M) = x ::ₘ Multiset.replicate M.card x + (t ::ₘ M)
+        simp only [Multiset.cons_add, Multiset.zero_add, Multiset.add_cons]
+        rw [Multiset.cons_swap]
+    rw [hjoin_eq a2 D1, hjoin_eq b2 D1] at hjoin
+    have ha2_eq_b2 := multiset_pair_sum_cancel hD1_ne hjoin
+    rw [ha2_eq_b2]
 
-noncomputable def isoDelete {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
-    (e : G ≃g H) (c : V) : G.induce {c}ᶜ ≃g H.induce {e c}ᶜ where
-  toEquiv := Equiv.subtypeEquiv e.toEquiv (fun x => by simp)
-  map_rel_iff' := e.map_rel_iff
+/- ### Section 10: Branch-leaf decomposition and the four centroid cases -/
 
-noncomputable def isoCompEquiv {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
-    (e : G ≃g H) (c : V) :
-    (G.induce {c}ᶜ).ConnectedComponent ≃ (H.induce {e c}ᶜ).ConnectedComponent where
-  toFun := ConnectedComponent.map (isoDelete e c).toHom
-  invFun := ConnectedComponent.map (isoDelete e c).symm.toHom
-  left_inv K := by
-    induction K using ConnectedComponent.ind with
-    | h v => simp [ConnectedComponent.map_mk]
-  right_inv L := by
-    induction L using ConnectedComponent.ind with
-    | h w => simp [ConnectedComponent.map_mk]
+private lemma degree_sideSet_eq {V : Type*} [Fintype V] {T : SimpleGraph V} (hT : T.IsTree)
+    {c w u : V} (hcw : T.Adj c w) (hu : u ∈ sideSet T c w) (huw : u ≠ w)
+    {inst : Fintype ((T.induce (sideSet T c w : Set V)).neighborSet ⟨u, hu⟩)} :
+    @SimpleGraph.degree _ (T.induce (sideSet T c w : Set V)) ⟨u, hu⟩ inst = T.degree u := by
+  rw [Subsingleton.elim inst inferInstance]
+  rw [← card_neighborFinset_eq_degree, ← card_neighborFinset_eq_degree]
+  refine Finset.card_bij (fun y _ => y.1)
+    (fun y hy => nb_mem (show T.Adj u y.1 from (SimpleGraph.mem_neighborFinset (T.induce (sideSet T c w : Set V)) ⟨u, hu⟩ y).mp hy))
+    (fun _ _ _ _ h => Subtype.ext h) (fun z hz => ?_)
+  have huz : T.Adj u z := mem_nb hz
+  have hz_in : z ∈ sideSet T c w := by
+    by_contra hnot
+    have hzu := (mem_union.mp (sideSet_union hT hcw ▸ mem_univ z)).resolve_left hnot
+    exact huw (no_cross_edge hT hcw hu hzu huz).1
+  exact ⟨⟨z, hz_in⟩, (SimpleGraph.mem_neighborFinset _ _ _).mpr huz, rfl⟩
 
-theorem isoCompEquiv_rootedIso {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
-    (hG : G.IsTree) (hH : H.IsTree) (e : G ≃g H) (c : V)
-    (K : (G.induce {c}ᶜ).ConnectedComponent) :
-    RootedIso K.toSimpleGraph (branchRoot hG c K)
-      (isoCompEquiv e c K).toSimpleGraph (branchRoot hH (e c) (isoCompEquiv e c K)) := by
-  let f := isoDelete e c
-  let L := isoCompEquiv e c K
-  have hmem (x : ({c}ᶜ : Set V)) : x ∈ K.supp ↔ f x ∈ L.supp := by
-    change (G.induce {c}ᶜ).connectedComponentMk x = K ↔
-      (H.induce {e c}ᶜ).connectedComponentMk (f x) = ConnectedComponent.map f.toHom K
+private lemma degree_root_sideSet {V : Type*} [Fintype V] {T : SimpleGraph V} (hT : T.IsTree)
+    {c w : V} (hcw : T.Adj c w)
+    {inst : Fintype ((T.induce (sideSet T c w : Set V)).neighborSet ⟨w, self_mem_sideSet hT hcw⟩)} :
+    @SimpleGraph.degree _ (T.induce (sideSet T c w : Set V)) ⟨w, self_mem_sideSet hT hcw⟩ inst + 1 = T.degree w := by
+  rw [Subsingleton.elim inst inferInstance]
+  rw [← card_neighborFinset_eq_degree, ← card_neighborFinset_eq_degree]
+  let Ts := T.induce (sideSet T c w : Set V)
+  have heq : T.neighborFinset w = insert c ((Ts.neighborFinset ⟨w, self_mem_sideSet hT hcw⟩).map ⟨Subtype.val, Subtype.val_injective⟩) := by
+    ext z; simp only [SimpleGraph.mem_neighborFinset, mem_insert, mem_map, Function.Embedding.coeFn_mk]
     constructor
-    · rintro rfl
-      exact (ConnectedComponent.map_mk f.toHom x).symm
-    · intro h
-      have h1 := congrArg (ConnectedComponent.map f.symm.toHom) h
-      have h2 : ConnectedComponent.map f.symm.toHom (ConnectedComponent.map f.toHom K) = K :=
-        (isoCompEquiv e c).left_inv K
-      rw [ConnectedComponent.map_mk, h2] at h1
-      simpa using h1
-  let isoK : K.toSimpleGraph ≃g L.toSimpleGraph := {
-    toEquiv := Equiv.subtypeEquiv f.toEquiv hmem
-    map_rel_iff' := fun {a b} => f.map_rel_iff (a := a.val) (b := b.val) }
-  refine ⟨isoK, ?_⟩
-  rw [← branchRoot_eq_iff hH (e c) L]
-  exact e.map_rel_iff.mpr (branchRoot_adj hG c K)
+    · intro hwz
+      by_cases hzc : z = c
+      · exact Or.inl hzc
+      · right
+        have hz_in : z ∈ sideSet T c w := by
+          by_contra hnot
+          have hzu := (mem_union.mp (sideSet_union hT hcw ▸ mem_univ z)).resolve_left hnot
+          exact hzc (no_cross_edge hT hcw (self_mem_sideSet hT hcw) hzu hwz).2
+        exact ⟨⟨z, hz_in⟩, hwz, rfl⟩
+    · rintro (rfl | ⟨y, hy, rfl⟩)
+      · exact hcw.symm
+      · exact hy
+  have hc_not : c ∉ (Ts.neighborFinset ⟨w, self_mem_sideSet hT hcw⟩).map ⟨Subtype.val, Subtype.val_injective⟩ := by
+    simp only [mem_map, Function.Embedding.coeFn_mk, not_exists, not_and]
+    intro y _ hyc; have hy' := y.2; rw [hyc] at hy'; exact other_notMem_sideSet hT hcw hy'
+  rw [heq, card_insert_of_notMem hc_not, card_map]
 
-theorem isoCompEquiv_card {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
-    (e : G ≃g H) (c : V) (K : (G.induce {c}ᶜ).ConnectedComponent) :
-    Nat.card (isoCompEquiv e c K).supp = Nat.card K.supp := by
-  let f := isoDelete e c
-  let L := isoCompEquiv e c K
-  have hmem (x : ({c}ᶜ : Set V)) : x ∈ K.supp ↔ f x ∈ L.supp := by
-    change (G.induce {c}ᶜ).connectedComponentMk x = K ↔
-      (H.induce {e c}ᶜ).connectedComponentMk (f x) = ConnectedComponent.map f.toHom K
+private lemma leaf_in_sideSet_iff {V : Type*} [Fintype V] {T : SimpleGraph V} (hT : T.IsTree)
+    {c w u : V} (hcw : T.Adj c w) (hu : u ∈ sideSet T c w) :
+    T.degree u = 1 ↔ (u = w ∧ (sideSet T c w).card = 1) ∨
+      (u ≠ w ∧ (T.induce (sideSet T c w : Set V)).degree ⟨u, hu⟩ = 1) := by
+  let Ts := T.induce (sideSet T c w : Set V)
+  have hTs : Ts.IsTree := sideSet_isTree hT hcw
+  by_cases huw : u = w
+  · subst huw
+    simp only [true_and, ne_eq, not_true_eq_false, false_and, or_false]
+    have hdeg : Ts.degree ⟨u, hu⟩ + 1 = T.degree u := degree_root_sideSet hT hcw
     constructor
-    · rintro rfl
-      exact (ConnectedComponent.map_mk f.toHom x).symm
-    · intro h
-      have h1 := congrArg (ConnectedComponent.map f.symm.toHom) h
-      have h2 : ConnectedComponent.map f.symm.toHom (ConnectedComponent.map f.toHom K) = K :=
-        (isoCompEquiv e c).left_inv K
-      rw [ConnectedComponent.map_mk, h2] at h1
-      simpa using h1
-  exact (Nat.card_congr (Equiv.subtypeEquiv f.toEquiv hmem)).symm
-
-theorem iso_isCentroid {V W : Type*} [Finite V] [Finite W] {G : SimpleGraph V} {H : SimpleGraph W}
-    (e : G ≃g H) (c : V) : IsCentroid G c ↔ IsCentroid H (e c) := by
-  have hc : Nat.card V = Nat.card W := Nat.card_congr e.toEquiv
-  constructor
-  · intro h L
-    obtain ⟨K, rfl⟩ := (isoCompEquiv e c).surjective L
-    rw [isoCompEquiv_card, ← hc]
-    exact h K
-  · intro h K
-    rw [hc, ← isoCompEquiv_card e c K]
-    exact h (isoCompEquiv e c K)
-
-theorem iso_isStrictCentroid {V W : Type*} [Finite V] [Finite W]
-    {G : SimpleGraph V} {H : SimpleGraph W}
-    (e : G ≃g H) (c : V) : IsStrictCentroid G c ↔ IsStrictCentroid H (e c) := by
-  have hc : Nat.card V = Nat.card W := Nat.card_congr e.toEquiv
-  constructor
-  · intro h L
-    obtain ⟨K, rfl⟩ := (isoCompEquiv e c).surjective L
-    rw [isoCompEquiv_card, ← hc]
-    exact h K
-  · intro h K
-    rw [hc, ← isoCompEquiv_card e c K]
-    exact h (isoCompEquiv e c K)
-
-theorem strictCentroid_unique {V : Type*} [Finite V] {G : SimpleGraph V} (hG : G.IsTree)
-    {c c' : V} (hc : IsStrictCentroid G c) (hc' : IsCentroid G c') : c' = c := by
-  by_contra hne
-  have hc0 : IsCentroid G c := fun K => (hc K).le
-  have ⟨_, heq⟩ := centroids_adjacent hG hne hc0 hc'
-  have hlt := hc ((G.induce {c}ᶜ).connectedComponentMk ⟨c', hne⟩)
-  omega
-
-theorem centroid_of_halfDart {V : Type*} [Finite V] {G : SimpleGraph V} (hG : G.IsTree)
-    {p : G.Dart} (hp : halfDart G p) : IsCentroid G p.fst ∧ IsCentroid G p.snd := by
-  have go (q : G.Dart) (hq : halfDart G q) : IsCentroid G q.fst := by
-    intro J
-    by_cases hJ : J = edgeComponent q
-    · rw [hJ]; exact hq.le
-    · have hdisj : branchSet J ⊆ (branchSet (edgeComponent q))ᶜ := by
-        rintro x ⟨z, hz, rfl⟩ ⟨w, hw, hzw⟩
-        have hzw' : z = w := Subtype.ext hzw.symm
-        subst hzw'
-        exact hJ (hz.symm.trans hw)
-      have hle := Set.ncard_le_ncard hdisj
-      have hadd := Set.ncard_compl_add_ncard (branchSet (edgeComponent q))
-      rw [branchSet_ncard] at hle
-      rw [branchSet_ncard] at hadd
-      change 2 * Nat.card (edgeComponent q).supp = Nat.card V at hq
+    · intro h1
+      have hd0 : Ts.degree ⟨u, hu⟩ = 0 := by omega
+      by_contra hne
+      have hge2 : 2 ≤ (sideSet T c u).card := by
+        have hpos : 0 < (sideSet T c u).card := card_pos.mpr ⟨u, hu⟩; omega
+      obtain ⟨z, hz, hzu⟩ := Finset.exists_mem_ne (by omega : 1 < (sideSet T c u).card) u
+      obtain ⟨p, _⟩ := hTs.connected.exists_isPath ⟨u, hu⟩ ⟨z, hz⟩
+      cases p with
+      | nil => exact hzu rfl
+      | @cons _ y _ huy _ =>
+        have : y ∈ Ts.neighborFinset ⟨u, hu⟩ := nb_mem huy
+        have hpos' : 0 < Ts.degree ⟨u, hu⟩ := by rw [← card_neighborFinset_eq_degree]; exact card_pos.mpr ⟨y, this⟩
+        omega
+    · intro hcard
+      have hd0 : Ts.degree ⟨u, hu⟩ = 0 := by
+        rw [← card_neighborFinset_eq_degree, card_eq_zero]
+        ext y; simp only [SimpleGraph.mem_neighborFinset, notMem_empty, iff_false]
+        intro hy
+        have hsub : ({u, y.1} : Finset V) ⊆ sideSet T c u := fun t ht => by
+          simp only [mem_insert, mem_singleton] at ht; rcases ht with rfl | rfl; exact hu; exact y.2
+        have hne : u ≠ y.1 := SimpleGraph.Adj.ne hy
+        have := card_le_card hsub
+        rw [card_insert_of_notMem (by simp [hne]), card_singleton] at this; omega
       omega
-  have hsym : halfDart G p.symm := by
-    have hadd := across_card hG p.fst (edgeComponent p) (y := ⟨p.snd, p.snd_ne_fst⟩) rfl p.adj
-    change 2 * Nat.card (edgeComponent p).supp = Nat.card V at hp
-    change 2 * Nat.card (edgeComponent p.symm).supp = Nat.card V
-    change Nat.card (edgeComponent p.symm).supp + Nat.card (edgeComponent p).supp = Nat.card V at hadd
+  · simp only [huw, false_and, false_or, ne_eq, not_false_eq_true, true_and]
+    rw [← degree_sideSet_eq hT hcw hu huw]
+
+private lemma exists_leaf_in_sideSet {V : Type*} [Fintype V] {T : SimpleGraph V} (hT : T.IsTree)
+    {c w : V} (hcw : T.Adj c w) : ∃ u ∈ sideSet T c w, T.degree u = 1 := by
+  by_cases h1 : (sideSet T c w).card = 1
+  · exact ⟨w, self_mem_sideSet hT hcw, (leaf_in_sideSet_iff hT hcw (self_mem_sideSet hT hcw)).mpr (Or.inl ⟨rfl, h1⟩)⟩
+  · have hpos : 0 < (sideSet T c w).card := card_pos.mpr ⟨w, self_mem_sideSet hT hcw⟩
+    have hTs := sideSet_isTree hT hcw
+    have hcard_coe : Fintype.card ↑(sideSet T c w : Set V) = (sideSet T c w).card := by
+      simp [Fintype.card_coe]
+    have : Nontrivial ↑(sideSet T c w : Set V) :=
+      Fintype.one_lt_card_iff_nontrivial.mp (by omega)
+    obtain ⟨a, b, hab, hda, hdb⟩ := hTs.exists_ne_and_degree_eq_one
+    by_cases haw : a.1 = w
+    · have hbw : b.1 ≠ w := fun h => hab (Subtype.ext (haw.trans h.symm))
+      exact ⟨b.1, b.2, (leaf_in_sideSet_iff hT hcw b.2).mpr (Or.inr ⟨hbw, hdb⟩)⟩
+    · exact ⟨a.1, a.2, (leaf_in_sideSet_iff hT hcw a.2).mpr (Or.inr ⟨haw, hda⟩)⟩
+
+private lemma exists_nonRootLeaf_of_two_le {α : Type*} [Fintype α] {G : SimpleGraph α} (hG : G.IsTree)
+    (h2 : 2 ≤ Fintype.card α) (r : α) : (nonRootLeaves G r).Nonempty := by
+  have : Nontrivial α := Fintype.one_lt_card_iff_nontrivial.mp (by omega)
+  obtain ⟨a, b, hab, hda, hdb⟩ := hG.exists_ne_and_degree_eq_one
+  by_cases har : a = r
+  · exact ⟨b, mem_filter.mpr ⟨mem_erase.mpr ⟨fun h => hab (har.trans h.symm), mem_univ _⟩, hdb⟩⟩
+  · exact ⟨a, mem_filter.mpr ⟨mem_erase.mpr ⟨har, mem_univ _⟩, hda⟩⟩
+
+private lemma rIso_sideSet_leaf_in {V : Type*} [Fintype V] {T : SimpleGraph V} (hT : T.IsTree)
+    {c w u : V} (hcw : T.Adj c w) (hu : T.degree u = 1) (hu_in : u ∈ sideSet T c w) (huw : u ≠ w) :
+    let T' := T.induce {u}ᶜ
+    let hT' : T'.IsTree := ⟨hT.connected.induce_compl_singleton_of_degree_eq_one hu, hT.isAcyclic.induce _⟩
+    let c' : ↑({u}ᶜ : Set V) := ⟨c, fun h => other_notMem_sideSet hT hcw (h ▸ hu_in)⟩
+    let w' : ↑({u}ᶜ : Set V) := ⟨w, huw.symm⟩
+    toRType (T'.induce (sideSet T' c' w' : Set ↑({u}ᶜ : Set V))) ⟨w', self_mem_sideSet hT' hcw⟩ =
+    toRType ((T.induce (sideSet T c w : Set V)).induce ({⟨u, hu_in⟩}ᶜ : Set ↑(sideSet T c w : Set V)))
+      ⟨⟨w, self_mem_sideSet hT hcw⟩, fun h => huw (congrArg Subtype.val h).symm⟩ := by
+  intro T' hT' c' w'
+  rw [toRType_eq_iff]
+  have hmem : ∀ z : ↑({u}ᶜ : Set V), z ∈ sideSet T' c' w' → z.1 ∈ sideSet T c w := fun z hz => by
+    rw [sideSet_induce_leaf hT hu c' w'] at hz; exact (mem_filter.mp hz).2
+  refine ⟨⟨⟨fun x => ⟨⟨x.1.1, hmem x.1 (Finset.mem_coe.mp x.2)⟩, fun h => x.1.2 (congrArg Subtype.val h)⟩,
+    fun y => ⟨⟨y.1.1, fun h => y.2 (Subtype.ext h)⟩, by
+      change (⟨y.1.1, _⟩ : ↑({u}ᶜ : Set V)) ∈ sideSet T' c' w'
+      rw [sideSet_induce_leaf hT hu c' w']; exact mem_filter.mpr ⟨mem_univ _, Finset.mem_coe.mp y.1.2⟩⟩,
+    fun _ => rfl, fun _ => rfl⟩, fun {_ _} => Iff.rfl⟩, rfl⟩
+
+private def branchLeafCountVal {α : Type*} [Fintype α] (G : SimpleGraph α) (r : α) : ℕ :=
+  if Fintype.card α = 1 then 1 else (nonRootLeaves G r).card
+
+private lemma branchLeafCountVal_congr {α β : Type*} [Fintype α] [Fintype β]
+    {G : SimpleGraph α} {a : α} {H : SimpleGraph β} {b : β} (h : rIso G a H b) :
+    branchLeafCountVal G a = branchLeafCountVal H b := by
+  obtain ⟨φ, hφ⟩ := h
+  have hcard : Fintype.card α = Fintype.card β := Fintype.card_congr φ.toEquiv
+  have hld : (nonRootLeaves G a).card = (nonRootLeaves H b).card := by
+    have := congrArg Multiset.card (leafDelTypes_congr ⟨φ, hφ⟩)
+    simpa [leafDelTypes] using this
+  simp [branchLeafCountVal, hcard, hld]
+
+private def branchLeafCountR (t : RType) : ℕ :=
+  Quotient.liftOn t.2 (fun x => branchLeafCountVal x.1 x.2) (fun _ _ h => branchLeafCountVal_congr h)
+
+private lemma branchLeafCountR_toRType {α : Type*} [Fintype α] (G : SimpleGraph α) (r : α) :
+    branchLeafCountR (toRType G r) = branchLeafCountVal G r := by
+  simp only [branchLeafCountR, toRType, mkRType, Quotient.liftOn_mk]
+  exact branchLeafCountVal_congr ⟨(Iso.map (Fintype.equivFin α) G).symm, by simp [Iso.map]⟩
+
+private def leafDelTypesR (t : RType) : Multiset RType :=
+  Quotient.liftOn t.2 (fun x => leafDelTypes x.1 x.2) (fun _ _ h => leafDelTypes_congr h)
+
+private lemma leafDelTypesR_toRType {α : Type*} [Fintype α] (G : SimpleGraph α) (r : α) :
+    leafDelTypesR (toRType G r) = leafDelTypes G r := by
+  simp only [leafDelTypesR, toRType, mkRType, Quotient.liftOn_mk]
+  exact leafDelTypes_congr ⟨(Iso.map (Fintype.equivFin α) G).symm, by simp [Iso.map]⟩
+
+private lemma leafDelTypesR_mem_fst {b t : RType} (ht : t ∈ leafDelTypesR b) : t.1 + 1 = b.1 := by
+  rcases b with ⟨k, q⟩
+  induction q using Quotient.ind with
+  | _ x =>
+    simp only [leafDelTypesR, Quotient.liftOn_mk, leafDelTypes, Multiset.mem_map] at ht
+    obtain ⟨u, hu, rfl⟩ := ht
+    have hu' : u ∈ nonRootLeaves x.1 x.2 := hu
+    simp only [nonRootLeaves, mem_filter, mem_erase, mem_univ, and_true] at hu'
+    have hxu : x.2 ≠ u := hu'.1.symm
+    simp only [dif_pos hxu, toRType_fst]
+    rw [card_compl_singleton, Fintype.card_fin]
+    have : 0 < k := Fin.pos u
     omega
-  exact ⟨go p hp, go p.symm hsym⟩
 
-theorem bicentroid_unique_pair {V : Type*} [Finite V] {G : SimpleGraph V} (hG : G.IsTree)
-    {c c' : V} (hne : c' ≠ c) (hc : IsCentroid G c) (hc' : IsCentroid G c') :
-    G.Adj c c' ∧
-    (∀ x : V, IsCentroid G x ↔ x = c ∨ x = c') ∧
-    (∀ p : G.Dart, halfDart G p ↔ (p.fst = c ∧ p.snd = c') ∨ (p.fst = c' ∧ p.snd = c)) := by
-  have ⟨hadj, hhalf⟩ := centroids_adjacent hG hne hc hc'
-  have hall : ∀ x : V, IsCentroid G x ↔ x = c ∨ x = c' := by
-    intro x
-    constructor
-    · intro hx
-      by_contra h
-      push Not at h
-      have ⟨hcx, _⟩ := centroids_adjacent hG h.1 hc hx
-      have ⟨hc'x, _⟩ := centroids_adjacent hG h.2 hc' hx
-      let w : G.Walk c c := Walk.cons hadj (Walk.cons hc'x (Walk.cons hcx.symm Walk.nil))
-      have hcyc : w.IsCycle := by
-        rw [Walk.cons_isCycle_iff]
-        refine ⟨?_, ?_⟩
-        · simp [Walk.cons_isPath_iff, h.1, hne, Ne.symm h.2]
-        · simp [hne, Ne.symm h.1, Ne.symm h.2]
-      exact hG.isAcyclic w hcyc
-    · rintro (rfl | rfl)
-      · exact hc
-      · exact hc'
-  refine ⟨hadj, hall, fun p => ?_⟩
-  constructor
-  · intro hp
-    obtain ⟨h1, h2⟩ := centroid_of_halfDart hG hp
-    rcases (hall p.fst).mp h1 with h1 | h1 <;> rcases (hall p.snd).mp h2 with h2 | h2
-    · exact (p.fst_ne_snd (h1.trans h2.symm)).elim
-    · exact Or.inl ⟨h1, h2⟩
-    · exact Or.inr ⟨h1, h2⟩
-    · exact (p.fst_ne_snd (h1.trans h2.symm)).elim
-  · rintro (⟨h1, h2⟩ | ⟨h1, h2⟩)
-    · have : p = ⟨(c, c'), hadj⟩ := Dart.ext _ _ (Prod.ext h1 h2)
-      subst this
-      exact hhalf
-    · have : p = ⟨(c', c), hadj.symm⟩ := Dart.ext _ _ (Prod.ext h1 h2)
-      subst this
-      exact (centroids_adjacent hG hne.symm hc' hc).2
-
-theorem tree_delete_leaf {V : Type*} [Fintype V] {G : SimpleGraph V} [DecidableRel G.Adj]
-    (hG : G.IsTree) {v : V} (hv : G.degree v = 1) : (G.induce {v}ᶜ).IsTree :=
-  ⟨hG.connected.induce_compl_singleton_of_degree_eq_one hv, hG.isAcyclic.induce _⟩
-
-theorem delete_leaf_branch_proj {V : Type*} [Fintype V] [DecidableEq V]
-    {G : SimpleGraph V} [DecidableRel G.Adj] (hG : G.IsTree)
-    {v c : V} (hv : G.degree v = 1) (hvc : v ≠ c) :
-    let G' := G.induce {v}ᶜ
-    let hG' := tree_delete_leaf hG hv
-    let c' : ({v}ᶜ : Set V) := ⟨c, hvc.symm⟩
-    let Kv := (G.induce {c}ᶜ).connectedComponentMk ⟨v, hvc⟩
-    let ι : G'.induce {c'}ᶜ →g G.induce {c}ᶜ :=
-      { toFun := fun x => ⟨x.val.val, fun h => x.prop (Subtype.ext h)⟩
-        map_rel' := fun h => h }
-    let proj : (G'.induce {c'}ᶜ).ConnectedComponent → (G.induce {c}ᶜ).ConnectedComponent :=
-      ConnectedComponent.map ι
-    Function.Injective proj ∧
-    (∀ J, proj J ≠ Kv →
-      RootedIso J.toSimpleGraph (branchRoot hG' c' J)
-        (proj J).toSimpleGraph (branchRoot hG c (proj J))) ∧
-    (∀ K, K ≠ Kv → ∃ J, proj J = K) ∧
-    (Fintype.card Kv.supp = 1 → ∀ J, proj J ≠ Kv) ∧
-    (2 ≤ Fintype.card Kv.supp →
-      ∃ (hvne : (⟨⟨v, hvc⟩, rfl⟩ : Kv.supp) ≠ branchRoot hG c Kv) (J : (G'.induce {c'}ᶜ).ConnectedComponent),
-        proj J = Kv ∧
-        RootedIso J.toSimpleGraph (branchRoot hG' c' J)
-          (Kv.toSimpleGraph.induce {⟨⟨v, hvc⟩, rfl⟩}ᶜ) ⟨branchRoot hG c Kv, hvne.symm⟩) := by
-  classical
-  intro G' hG' c' Kv ι proj
-  have hι_inj : Function.Injective ι := fun a b h =>
-    Subtype.ext (Subtype.ext (congrArg (fun z : ({c}ᶜ : Set V) => z.val) h))
-  have hι_adj (a b : ({c'}ᶜ : Set ({v}ᶜ : Set V))) :
-      (G.induce {c}ᶜ).Adj (ι a) (ι b) ↔ (G'.induce {c'}ᶜ).Adj a b := Iff.rfl
-  have hKv_sub_conn (h2 : 2 ≤ Fintype.card Kv.supp) :
-      (⟨⟨v, hvc⟩, rfl⟩ : Kv.supp) ≠ branchRoot hG c Kv ∧
-      (Kv.toSimpleGraph.induce {⟨⟨v, hvc⟩, rfl⟩}ᶜ).Connected := by
-    let r := branchRoot hG c Kv
-    have hKvTree := isTree_component hG c Kv
-    have : Nontrivial Kv.supp := Fintype.one_lt_card_iff_nontrivial.mp (by omega)
-    have hrdeg : 2 ≤ G.degree r.val.val := by
-      have hpos := hKvTree.connected.preconnected.degree_pos_of_nontrivial r
-      have hbr := branch_degree_eq hG c Kv r
-      have hif : (if r = branchRoot hG c Kv then 1 else 0) = 1 := if_pos rfl
-      rw [hif] at hbr
-      omega
-    have hvne : (⟨⟨v, hvc⟩, rfl⟩ : Kv.supp) ≠ r := by
-      intro heq
-      have : v = r.val.val := congrArg (fun z : Kv.supp => z.val.val) heq
-      rw [this] at hv
-      omega
-    have hvdeg : Kv.toSimpleGraph.degree ⟨⟨v, hvc⟩, rfl⟩ = 1 := by
-      have hbr := branch_degree_eq hG c Kv ⟨⟨v, hvc⟩, rfl⟩
-      rw [if_neg hvne, Nat.sub_zero] at hbr
-      exact hbr.trans hv
-    exact ⟨hvne, hKvTree.connected.induce_compl_singleton_of_degree_eq_one hvdeg⟩
-  have hsame (a b : ({c'}ᶜ : Set ({v}ᶜ : Set V)))
-      (heq : (G.induce {c}ᶜ).connectedComponentMk (ι a) = (G.induce {c}ᶜ).connectedComponentMk (ι b)) :
-      (G'.induce {c'}ᶜ).connectedComponentMk a = (G'.induce {c'}ᶜ).connectedComponentMk b := by
-    let K := (G.induce {c}ᶜ).connectedComponentMk (ι a)
-    by_cases hK : K = Kv
-    · have haK : ι a ∈ Kv.supp := hK
-      have hbK : ι b ∈ Kv.supp := heq.symm.trans hK
-      have h2 : 2 ≤ Fintype.card Kv.supp := by
-        have hne : (⟨ι a, haK⟩ : Kv.supp) ≠ ⟨⟨v, hvc⟩, rfl⟩ := by
-          intro h
-          exact a.val.prop (congrArg (fun z : Kv.supp => z.val.val) h)
-        exact Fintype.one_lt_card_iff.mpr ⟨⟨ι a, haK⟩, ⟨⟨v, hvc⟩, rfl⟩, hne⟩
-      have hconn := (hKv_sub_conn h2).2
-      let a' : ({(⟨⟨v, hvc⟩, rfl⟩ : Kv.supp)}ᶜ : Set Kv.supp) :=
-        ⟨⟨ι a, haK⟩, fun h => a.val.prop (congrArg (fun z : Kv.supp => z.val.val) h)⟩
-      let b' : ({(⟨⟨v, hvc⟩, rfl⟩ : Kv.supp)}ᶜ : Set Kv.supp) :=
-        ⟨⟨ι b, hbK⟩, fun h => b.val.prop (congrArg (fun z : Kv.supp => z.val.val) h)⟩
-      let g : Kv.toSimpleGraph.induce {⟨⟨v, hvc⟩, rfl⟩}ᶜ →g G'.induce {c'}ᶜ := {
-        toFun := fun x => ⟨⟨x.val.val.val, fun h => x.prop (Subtype.ext (Subtype.ext h))⟩,
-          fun h => x.val.val.prop (congrArg Subtype.val h)⟩
-        map_rel' := fun h => h }
-      have hreach := (hconn.preconnected a' b').map g
-      have hga : g a' = a := Subtype.ext (Subtype.ext rfl)
-      have hgb : g b' = b := Subtype.ext (Subtype.ext rfl)
-      rw [hga, hgb] at hreach
-      exact ConnectedComponent.sound hreach
-    · have hreach := (K.reachable_of_mem_supp rfl heq.symm)
-      let g : K.toSimpleGraph →g G'.induce {c'}ᶜ := {
-        toFun := fun x => ⟨⟨x.val.val, fun h => hK (by
-          have : x.val = ⟨v, hvc⟩ := Subtype.ext h
-          exact x.prop.symm.trans (by rw [this]))⟩,
-          fun h => x.val.prop (congrArg Subtype.val h)⟩
-        map_rel' := fun h => h }
-      have hreach' := (K.connected_toSimpleGraph ⟨ι a, rfl⟩ ⟨ι b, heq.symm⟩).map g
-      have hga : g ⟨ι a, rfl⟩ = a := Subtype.ext (Subtype.ext rfl)
-      have hgb : g ⟨ι b, heq.symm⟩ = b := Subtype.ext (Subtype.ext rfl)
-      rw [hga, hgb] at hreach'
-      exact ConnectedComponent.sound hreach'
-  have hinj : Function.Injective proj := by
-    intro J₁ J₂ h
-    induction J₁ using ConnectedComponent.ind with
-    | h a =>
-      induction J₂ using ConnectedComponent.ind with
-      | h b =>
-        simp only [proj, ConnectedComponent.map_mk] at h
-        exact hsame a b h
-  refine ⟨hinj, ?_, ?_, ?_, ?_⟩
-  · intro J hne
-    let K := proj J
-    have hvnot (x : K.supp) : x.val.val ≠ v := by
-      intro h
-      have : x.val = ⟨v, hvc⟩ := Subtype.ext h
-      exact hne (x.prop.symm.trans (by rw [this]))
-    let toK : J.supp → K.supp := fun a =>
-      ⟨ι a.val, by
-        change (G.induce {c}ᶜ).connectedComponentMk (ι a.val) = proj J
-        rw [← ConnectedComponent.map_mk ι a.val, a.prop]⟩
-    have hbij : Function.Bijective toK := by
-      constructor
-      · intro a b h
-        exact Subtype.ext (hι_inj (congrArg Subtype.val h))
-      · intro x
-        let u : ({c'}ᶜ : Set ({v}ᶜ : Set V)) := ⟨⟨x.val.val, hvnot x⟩, fun h => x.val.prop (congrArg Subtype.val h)⟩
-        have hpu : proj ((G'.induce {c'}ᶜ).connectedComponentMk u) = K := by
-          change (G.induce {c}ᶜ).connectedComponentMk x.val = K
-          exact x.prop
-        have huJ : u ∈ J.supp := hinj hpu
-        exact ⟨⟨u, huJ⟩, Subtype.ext (Subtype.ext rfl)⟩
-    let iso : J.toSimpleGraph ≃g K.toSimpleGraph :=
-      { toEquiv := Equiv.ofBijective toK hbij
-        map_rel_iff' := fun {a b} => Iff.rfl }
-    refine ⟨iso, ?_⟩
-    rw [← branchRoot_eq_iff hG c K]
-    exact branchRoot_adj hG' c' J
-  · intro K hne
-    obtain ⟨z, hz⟩ := K.nonempty_supp
-    have hzv : z.val ≠ v := by
-      intro h
-      have : z = ⟨v, hvc⟩ := Subtype.ext h
-      exact hne (hz.symm.trans (by rw [this]))
-    let u : ({c'}ᶜ : Set ({v}ᶜ : Set V)) := ⟨⟨z.val, hzv⟩, fun h => z.prop (congrArg Subtype.val h)⟩
-    exact ⟨(G'.induce {c'}ᶜ).connectedComponentMk u, by
-      change (G.induce {c}ᶜ).connectedComponentMk z = K; exact hz⟩
-  · intro h1 J hJ
-    obtain ⟨a, ha⟩ := J.nonempty_supp
-    have haK : ι a ∈ Kv.supp := by
-      change (G.induce {c}ᶜ).connectedComponentMk (ι a) = Kv
-      rw [← ConnectedComponent.map_mk ι a, ha]
-      exact hJ
-    have : Subsingleton Kv.supp := Fintype.card_le_one_iff_subsingleton.mp (by omega)
-    have heq : (⟨ι a, haK⟩ : Kv.supp) = ⟨⟨v, hvc⟩, rfl⟩ := Subsingleton.elim _ _
-    exact a.val.prop (congrArg (fun z : Kv.supp => z.val.val) heq)
-  · intro h2
-    obtain ⟨hvne, _⟩ := hKv_sub_conn h2
-    let r := branchRoot hG c Kv
-    have hrv : r.val.val ≠ v := fun h => hvne (Subtype.ext (Subtype.ext h.symm))
-    let u : ({c'}ᶜ : Set ({v}ᶜ : Set V)) := ⟨⟨r.val.val, hrv⟩, fun h => r.val.prop (congrArg Subtype.val h)⟩
-    let J := (G'.induce {c'}ᶜ).connectedComponentMk u
-    have hJ : proj J = Kv := by
-      change (G.induce {c}ᶜ).connectedComponentMk r.val = Kv
-      exact r.prop
-    refine ⟨hvne, J, hJ, ?_⟩
-    let toSub : J.supp → ({(⟨⟨v, hvc⟩, rfl⟩ : Kv.supp)}ᶜ : Set Kv.supp) := fun a =>
-      ⟨⟨ι a.val, by
-        change (G.induce {c}ᶜ).connectedComponentMk (ι a.val) = Kv
-        rw [← ConnectedComponent.map_mk ι a.val, a.prop]
-        exact hJ⟩,
-        fun h => a.val.val.prop (congrArg (fun z : Kv.supp => z.val.val) h)⟩
-    have hbij : Function.Bijective toSub := by
-      constructor
-      · intro a b h
-        exact Subtype.ext (hι_inj (congrArg (fun z => z.val.val) h))
-      · rintro ⟨x, hx⟩
-        have hxv : x.val.val ≠ v := fun h => hx (Subtype.ext (Subtype.ext h))
-        let w : ({c'}ᶜ : Set ({v}ᶜ : Set V)) := ⟨⟨x.val.val, hxv⟩, fun h => x.val.prop (congrArg Subtype.val h)⟩
-        have hpw : proj ((G'.induce {c'}ᶜ).connectedComponentMk w) = Kv := by
-          change (G.induce {c}ᶜ).connectedComponentMk x.val = Kv
-          exact x.prop
-        have hwJ : w ∈ J.supp := hinj (hpw.trans hJ.symm)
-        exact ⟨⟨w, hwJ⟩, Subtype.ext (Subtype.ext (Subtype.ext rfl))⟩
-    let iso : J.toSimpleGraph ≃g Kv.toSimpleGraph.induce {⟨⟨v, hvc⟩, rfl⟩}ᶜ :=
-      { toEquiv := Equiv.ofBijective toSub hbij
-        map_rel_iff' := fun {a b} => Iff.rfl }
-    refine ⟨iso, ?_⟩
-    have hroot : branchRoot hG' c' J = ⟨u, rfl⟩ := by
-      symm
-      rw [← branchRoot_eq_iff hG' c' J]
-      exact branchRoot_adj hG c Kv
-    rw [hroot]
-    exact Subtype.ext (Subtype.ext (Subtype.ext rfl))
-
-theorem equiv_of_rooted_counts {A B : Type*} [Fintype A] [Fintype B]
-    {UA : A → Type} {UB : B → Type}
-    (FA : ∀ a, SimpleGraph (UA a)) (rA : ∀ a, UA a)
-    (FB : ∀ b, SimpleGraph (UB b)) (rB : ∀ b, UB b)
-    (hcntA : ∀ a₀ : A,
-      Nat.card {a : A // RootedIso (FA a) (rA a) (FA a₀) (rA a₀)} =
-      Nat.card {b : B // RootedIso (FB b) (rB b) (FA a₀) (rA a₀)})
-    (hcntB : ∀ b₀ : B,
-      Nat.card {a : A // RootedIso (FA a) (rA a) (FB b₀) (rB b₀)} =
-      Nat.card {b : B // RootedIso (FB b) (rB b) (FB b₀) (rB b₀)}) :
-    ∃ p : A ≃ B, ∀ a, RootedIso (FA a) (rA a) (FB (p a)) (rB (p a)) := by
-  classical
-  let rel : (A ⊕ B) → (A ⊕ B) → Prop
-    | Sum.inl a₁, Sum.inl a₂ => RootedIso (FA a₁) (rA a₁) (FA a₂) (rA a₂)
-    | Sum.inl a, Sum.inr b => RootedIso (FA a) (rA a) (FB b) (rB b)
-    | Sum.inr b, Sum.inl a => RootedIso (FB b) (rB b) (FA a) (rA a)
-    | Sum.inr b₁, Sum.inr b₂ => RootedIso (FB b₁) (rB b₁) (FB b₂) (rB b₂)
-  have hrel : Equivalence rel := by
-    refine ⟨?_, ?_, ?_⟩
-    · rintro (a | b) <;> exact RootedIso.refl _ _
-    · rintro (a₁ | b₁) (a₂ | b₂) h <;> exact h.symm
-    · rintro (a₁ | b₁) (a₂ | b₂) (a₃ | b₃) h₁ h₂ <;> exact h₁.trans h₂
-  let S : Setoid (A ⊕ B) := ⟨rel, hrel⟩
-  let fA : A → Quotient S := fun a => Quotient.mk S (Sum.inl a)
-  let fB : B → Quotient S := fun b => Quotient.mk S (Sum.inr b)
-  have hfib (q : Quotient S) :
-      Fintype.card {a : A // fA a = q} = Fintype.card {b : B // fB b = q} := by
-    induction q using Quotient.ind with
-    | _ x =>
-      cases x with
-      | inl a₀ =>
-        have h := hcntA a₀
-        simp only [Nat.card_eq_fintype_card] at h
-        refine (Fintype.card_congr (Equiv.subtypeEquivRight fun a => ?_)).trans
-          (h.trans (Fintype.card_congr (Equiv.subtypeEquivRight fun b => ?_)))
-        · exact @Quotient.eq _ S (Sum.inl a) (Sum.inl a₀)
-        · exact (@Quotient.eq _ S (Sum.inr b) (Sum.inl a₀)).symm
-      | inr b₀ =>
-        have h := hcntB b₀
-        simp only [Nat.card_eq_fintype_card] at h
-        refine (Fintype.card_congr (Equiv.subtypeEquivRight fun a => ?_)).trans
-          (h.trans (Fintype.card_congr (Equiv.subtypeEquivRight fun b => ?_)))
-        · exact @Quotient.eq _ S (Sum.inl a) (Sum.inr b₀)
-        · exact (@Quotient.eq _ S (Sum.inr b) (Sum.inr b₀)).symm
-  let θ : (Σ q : Quotient S, {a : A // fA a = q}) ≃
-      (Σ q : Quotient S, {b : B // fB b = q}) :=
-    Equiv.sigmaCongrRight fun q => Fintype.equivOfCardEq (hfib q)
-  let p : A ≃ B := ((Equiv.sigmaFiberEquiv fA).symm.trans θ).trans (Equiv.sigmaFiberEquiv fB)
-  refine ⟨p, fun a => ?_⟩
-  have hq : fB (p a) = fA a :=
-    (Fintype.equivOfCardEq (hfib (fA a)) ⟨a, rfl⟩).prop
-  exact (@Quotient.exact _ S (Sum.inl a) (Sum.inr (p a)) hq.symm)
-
-end KellyTree
-
-
-namespace KellyTree
-
-open SimpleGraph ReconstructionConjecture
-open scoped BigOperators Classical
-
-noncomputable def branchCount {V U : Type*} [Finite V]
-    {G : SimpleGraph V} (hG : G.IsTree) (c : V) (F : SimpleGraph U) (r : U) : ℕ :=
-  Nat.card {K : (G.induce {c}ᶜ).ConnectedComponent //
-    RootedIso K.toSimpleGraph (branchRoot hG c K) F r}
-
-theorem branchCount_iso {V W U : Type*} [Finite V] [Finite W]
-    {G : SimpleGraph V} {H : SimpleGraph W} (hG : G.IsTree) (hH : H.IsTree)
-    (e : G ≃g H) (c : V) (F : SimpleGraph U) (r : U) :
-    branchCount hG c F r = branchCount hH (e c) F r := by
-  refine Nat.card_congr (Equiv.subtypeEquiv (isoCompEquiv e c) fun K => ?_)
-  have hr := isoCompEquiv_rootedIso hG hH e c K
-  exact ⟨fun h => hr.symm.trans h, fun h => hr.trans h⟩
-
-noncomputable def strictBranchCount {V U : Type*} [Fintype V]
-    {G : SimpleGraph V} (hG : G.IsTree) (F : SimpleGraph U) (r : U) : ℕ :=
-  ∑ c : V, if IsStrictCentroid G c then branchCount hG c F r else 0
-
-theorem strictBranchCount_eq {V U : Type*} [Fintype V]
-    {G : SimpleGraph V} (hG : G.IsTree) {c₀ : V} (hc₀ : IsStrictCentroid G c₀)
-    (F : SimpleGraph U) (r : U) :
-    strictBranchCount hG F r = branchCount hG c₀ F r := by
-  unfold strictBranchCount
-  rw [Finset.sum_eq_single c₀]
-  · simp [hc₀]
-  · intro c _ hne
-    rw [if_neg]
-    intro hc
-    exact hne (strictCentroid_unique hG hc₀ (fun K => (hc K).le))
-  · intro h
-    exact (h (Finset.mem_univ c₀)).elim
-
-theorem strictBranchCount_iso {V W U : Type*} [Fintype V] [Fintype W]
-    {G : SimpleGraph V} {H : SimpleGraph W} (hG : G.IsTree) (hH : H.IsTree)
-    (e : G ≃g H) (F : SimpleGraph U) (r : U) :
-    strictBranchCount hG F r = strictBranchCount hH F r := by
-  unfold strictBranchCount
-  refine Fintype.sum_equiv e.toEquiv _ _ fun c => ?_
-  simp only [RelIso.coe_fn_toEquiv]
-  by_cases hc : IsStrictCentroid G c
-  · rw [if_pos hc, if_pos ((iso_isStrictCentroid e c).mp hc)]
-    exact branchCount_iso hG hH e c F r
-  · rw [if_neg hc, if_neg (mt (iso_isStrictCentroid e c).mpr hc)]
-
-noncomputable def rootedLeafCount {U : Type*} [Fintype U]
-    (F : SimpleGraph U) [DecidableRel F.Adj] (r : U) : ℕ :=
-  if Fintype.card U = 1 then 1 else Nat.card {u : U // u ≠ r ∧ F.degree u = 1}
-
-theorem branch_leaf_card_eq {V U : Type*} [Fintype V] [Fintype U]
-    {G : SimpleGraph V} {F : SimpleGraph U} [DecidableRel G.Adj] [DecidableRel F.Adj]
-    (hG : G.IsTree) (c : V) (K : (G.induce {c}ᶜ).ConnectedComponent) (r : U)
-    (hiso : RootedIso K.toSimpleGraph (branchRoot hG c K) F r) :
-    Nat.card {x : K.supp // G.degree x.val.val = 1} = rootedLeafCount F r := by
-  classical
-  obtain ⟨e, he⟩ := hiso
-  have hcard : Fintype.card K.supp = Fintype.card U := Fintype.card_congr e.toEquiv
-  unfold rootedLeafCount
-  by_cases h1 : Fintype.card U = 1
+private lemma leaves_inter_sideSet_card {V : Type*} [Fintype V] {T : SimpleGraph V} (hT : T.IsTree)
+    {c w : V} (hcw : T.Adj c w) :
+    ((univ.filter fun u => T.degree u = 1) ∩ sideSet T c w).card =
+    branchLeafCountR (toRType (T.induce (sideSet T c w : Set V)) ⟨w, self_mem_sideSet hT hcw⟩) := by
+  rw [branchLeafCountR_toRType, branchLeafCountVal]
+  have hcard_coe : Fintype.card ↑(sideSet T c w : Set V) = (sideSet T c w).card := by simp [Fintype.card_coe]
+  rw [hcard_coe]
+  by_cases h1 : (sideSet T c w).card = 1
   · rw [if_pos h1]
-    have : Subsingleton K.supp := Fintype.card_le_one_iff_subsingleton.mp (by omega)
-    obtain ⟨x, hx⟩ := branch_has_leaf hG c K
-    have : Unique {x : K.supp // G.degree x.val.val = 1} :=
-      { default := ⟨x, hx⟩
-        uniq := fun y => Subtype.ext (Subsingleton.elim _ _) }
-    exact Nat.card_unique
+    have hsub : (univ.filter fun u => T.degree u = 1) ∩ sideSet T c w = {w} := by
+      ext u; simp only [mem_inter, mem_filter, mem_univ, true_and, mem_singleton]
+      constructor
+      · rintro ⟨_, hu⟩
+        exact Finset.card_le_one.mp h1.le u hu w (self_mem_sideSet hT hcw)
+      · rintro rfl
+        exact ⟨(leaf_in_sideSet_iff hT hcw (self_mem_sideSet hT hcw)).mpr (Or.inl ⟨rfl, h1⟩),
+          self_mem_sideSet hT hcw⟩
+    rw [hsub, card_singleton]
   · rw [if_neg h1]
-    have h2 : 2 ≤ Fintype.card K.supp := by
-      have hpos : 0 < Fintype.card K.supp := Fintype.card_pos_iff.mpr ⟨branchRoot hG c K⟩
-      omega
-    have : Nontrivial K.supp := Fintype.one_lt_card_iff_nontrivial.mp (by omega)
-    have hrdeg : 2 ≤ G.degree (branchRoot hG c K).val.val := by
-      have hpos := (isTree_component hG c K).connected.preconnected.degree_pos_of_nontrivial
-        (branchRoot hG c K)
-      have hbr := branch_degree_eq hG c K (branchRoot hG c K)
-      rw [if_pos rfl] at hbr
-      omega
-    refine Nat.card_congr (Equiv.subtypeEquiv e.toEquiv fun x => ?_)
-    simp only [RelIso.coe_fn_toEquiv]
-    have hbr := branch_degree_eq hG c K x
-    have hdeg := iso_degree_eq e x
-    constructor
-    · intro hx
-      have hne : x ≠ branchRoot hG c K := by
-        rintro rfl; omega
-      rw [if_neg hne, Nat.sub_zero] at hbr
-      refine ⟨fun h => hne (e.injective (h.trans he.symm)), ?_⟩
-      rw [hdeg]
-      exact (by convert hbr.trans hx)
-    · rintro ⟨hne, hfx⟩
-      have hne' : x ≠ branchRoot hG c K := fun h => hne (by rw [h, he])
-      rw [if_neg hne', Nat.sub_zero] at hbr
-      rw [hdeg] at hfx
-      exact hbr.symm.trans (by convert hfx)
+    refine Finset.card_bij (fun u hu => ⟨u, (mem_inter.mp hu).2⟩) ?_
+      (fun _ _ _ _ h => congrArg Subtype.val h) ?_
+    · intro u hu
+      obtain ⟨hdu, hus⟩ := mem_inter.mp hu
+      have hdu1 : T.degree u = 1 := (mem_filter.mp hdu).2
+      have hiff := (leaf_in_sideSet_iff hT hcw hus).mp hdu1
+      rcases hiff with ⟨_, hc1⟩ | ⟨huw, hds⟩
+      · exact absurd hc1 h1
+      · simp only [nonRootLeaves, mem_filter, mem_erase, mem_univ, and_true]
+        exact ⟨fun h => huw (congrArg Subtype.val h), hds⟩
+    · intro x hx
+      simp only [nonRootLeaves, mem_filter, mem_erase, mem_univ, and_true] at hx
+      have hne : x.1 ≠ w := fun h => hx.1 (Subtype.ext h)
+      have hdu : T.degree x.1 = 1 := (leaf_in_sideSet_iff hT hcw x.2).mpr (Or.inr ⟨hne, hx.2⟩)
+      exact ⟨x.1, mem_inter.mpr ⟨mem_filter.mpr ⟨mem_univ _, hdu⟩, x.2⟩, rfl⟩
 
-theorem branch_leaf_card_lt_total {V : Type*} [Fintype V]
-    {G : SimpleGraph V} [DecidableRel G.Adj] (hG : G.IsTree) (c : V)
-    (hdeg : 2 ≤ G.degree c) (K : (G.induce {c}ᶜ).ConnectedComponent) :
-    Nat.card {x : K.supp // G.degree x.val.val = 1} < Nat.card {v : V // G.degree v = 1} := by
-  classical
-  let r := branchRoot hG c K
-  have hncard : 2 ≤ (G.neighborFinset c).card := by
-    rwa [SimpleGraph.card_neighborFinset_eq_degree]
-  have hmem : r.val.val ∈ G.neighborFinset c :=
-    (G.mem_neighborFinset _ _).mpr (branchRoot_adj hG c K)
-  have hne : ((G.neighborFinset c).erase r.val.val).Nonempty := by
-    rw [← Finset.card_pos, Finset.card_erase_of_mem hmem]
-    omega
-  obtain ⟨y, hy⟩ := hne
-  obtain ⟨hyr, hyadj⟩ := Finset.mem_erase.mp hy
-  have hcy : G.Adj c y := (G.mem_neighborFinset _ _).mp hyadj
-  let K' := (G.induce {c}ᶜ).connectedComponentMk ⟨y, hcy.ne'⟩
-  have hKK' : K' ≠ K := by
-    intro heq
-    have : (⟨y, hcy.ne'⟩ : ({c}ᶜ : Set V)) ∈ K.supp := heq
-    have hr' := (branchRoot_eq_iff hG c K ⟨⟨y, hcy.ne'⟩, this⟩).mp hcy
-    exact hyr (congrArg (fun z : K.supp => z.val.val) hr')
-  obtain ⟨w, hw⟩ := branch_has_leaf hG c K'
-  let f : {x : K.supp // G.degree x.val.val = 1} → {v : V // G.degree v = 1} :=
-    fun x => ⟨x.val.val.val, x.prop⟩
-  have hfinj : Function.Injective f := fun a b h =>
-    Subtype.ext (Subtype.ext (Subtype.ext (congrArg (fun z : {v : V // G.degree v = 1} => z.val) h)))
-  have hmiss : ⟨w.val.val, hw⟩ ∉ Set.range f := by
-    rintro ⟨a, ha⟩
-    have hval : a.val.val = w.val :=
-      Subtype.ext (congrArg (fun z : {v : V // G.degree v = 1} => z.val) ha)
-    exact hKK' (w.prop.symm.trans (hval ▸ a.val.prop))
-  simp only [Nat.card_eq_fintype_card]
-  have hle : (Finset.univ.image f).card < (Finset.univ : Finset {v : V // G.degree v = 1}).card := by
-    apply Finset.card_lt_card
-    rw [Finset.ssubset_iff_subset_ne]
-    refine ⟨Finset.subset_univ _, fun heq => hmiss ?_⟩
-    have hm : (⟨w.val.val, hw⟩ : {v : V // G.degree v = 1}) ∈ Finset.univ.image f := by
-      rw [heq]; exact Finset.mem_univ _
-    obtain ⟨a, _, ha⟩ := Finset.mem_image.mp hm
-    exact ⟨a, ha⟩
-  rw [Finset.card_image_of_injective _ hfinj, Finset.card_univ, Finset.card_univ] at hle
-  exact hle
+private lemma branches_erase_eq {V : Type*} [Fintype V] {T : SimpleGraph V} (hT : T.IsTree)
+    {c w0 : V} (hw0 : w0 ∈ T.neighborFinset c) :
+    branches T c =
+      toRType (T.induce (sideSet T c w0 : Set V)) ⟨w0, self_mem_sideSet hT (mem_nb hw0)⟩ ::ₘ
+      ((T.neighborFinset c).erase w0).val.map (fun w =>
+        if _h : T.Adj c w then
+          if hm : w ∈ sideSet T c w then toRType (T.induce (sideSet T c w : Set V)) ⟨w, hm⟩
+          else toRType (⊥ : SimpleGraph (Fin 1)) 0
+        else toRType (⊥ : SimpleGraph (Fin 1)) 0) := by
+  rw [branches]
+  have h1 : (T.neighborFinset c).val = w0 ::ₘ ((T.neighborFinset c).erase w0).val := by
+    have := Finset.insert_erase hw0
+    conv_lhs => rw [← this]
+    exact Finset.insert_val_of_notMem (Finset.notMem_erase _ _)
+  conv_lhs => rw [h1]
+  rw [Multiset.map_cons]
+  have hadj := mem_nb hw0
+  simp only [dif_pos hadj, dif_pos (self_mem_sideSet hT hadj)]
 
-noncomputable def delBranchMatch {V U : Type*} [Fintype V]
-    {G : SimpleGraph V} [DecidableRel G.Adj] (hG : G.IsTree) (c : V)
-    (K : (G.induce {c}ᶜ).ConnectedComponent) (F : SimpleGraph U) (r : U) : ℕ :=
-  Nat.card {x : K.supp // ∃ (hne : x ≠ branchRoot hG c K),
-    K.toSimpleGraph.degree x = 1 ∧
-    RootedIso (K.toSimpleGraph.induce {x}ᶜ) ⟨branchRoot hG c K, hne.symm⟩ F r}
-
-theorem delBranchMatch_congr {V W U : Type*} [Fintype V] [Fintype W]
-    {G : SimpleGraph V} {H : SimpleGraph W} [DecidableRel G.Adj] [DecidableRel H.Adj]
-    (hG : G.IsTree) (hH : H.IsTree) (c : V) (d : W)
-    (K : (G.induce {c}ᶜ).ConnectedComponent) (L : (H.induce {d}ᶜ).ConnectedComponent)
-    (F : SimpleGraph U) (r : U)
-    (hiso : RootedIso K.toSimpleGraph (branchRoot hG c K) L.toSimpleGraph (branchRoot hH d L)) :
-    delBranchMatch hG c K F r = delBranchMatch hH d L F r := by
-  classical
-  obtain ⟨e, he⟩ := hiso
-  unfold delBranchMatch
-  refine Nat.card_congr (Equiv.subtypeEquiv e.toEquiv fun x => ?_)
-  simp only [RelIso.coe_fn_toEquiv]
-  constructor
-  · rintro ⟨hne, hdeg, hsub⟩
-    have hne' : e x ≠ branchRoot hH d L := fun h => hne (e.injective (h.trans he.symm))
-    refine ⟨hne', ?_, ?_⟩
-    · have := iso_degree_eq e x
-      exact (by convert this.trans hdeg)
-    · have hdel : RootedIso (K.toSimpleGraph.induce {x}ᶜ) ⟨branchRoot hG c K, hne.symm⟩
-          (L.toSimpleGraph.induce {e x}ᶜ) ⟨branchRoot hH d L, hne'.symm⟩ :=
-        ⟨isoDelete e x, Subtype.ext he⟩
-      exact hdel.symm.trans hsub
-  · rintro ⟨hne', hdeg', hsub'⟩
-    have hne : x ≠ branchRoot hG c K := fun h => hne' (by rw [h, he])
-    refine ⟨hne, ?_, ?_⟩
-    · have := iso_degree_eq e x
-      exact (by convert this.symm.trans hdeg')
-    · have hdel : RootedIso (K.toSimpleGraph.induce {x}ᶜ) ⟨branchRoot hG c K, hne.symm⟩
-          (L.toSimpleGraph.induce {e x}ᶜ) ⟨branchRoot hH d L, hne'.symm⟩ :=
-        ⟨isoDelete e x, Subtype.ext he⟩
-      exact hdel.trans hsub'
-
-theorem sum_leaves_branchCount {V U : Type*} [Fintype V] [Fintype U]
-    {G : SimpleGraph V} [DecidableRel G.Adj] (hG : G.IsTree) (c : V)
-    (hdeg : 2 ≤ G.degree c) (F : SimpleGraph U) [DecidableRel F.Adj] (r : U) :
-    (∑ v : {v : V // G.degree v = 1},
-      branchCount (tree_delete_leaf hG v.prop)
-        ⟨c, fun h => by have hv := v.prop; rw [h] at hdeg; omega⟩ F r) =
-    branchCount hG c F r *
-      (Nat.card {v : V // G.degree v = 1} - rootedLeafCount F r) +
-    ∑ K : {K : (G.induce {c}ᶜ).ConnectedComponent // Nat.card K.supp = Fintype.card U + 1},
-      delBranchMatch hG c K.val F r := by
-  classical
-  have hvc_of (v : {v : V // G.degree v = 1}) : v.val ≠ c := by
-    intro h; have hv := v.prop; rw [h] at hv; omega
-  have hterm (v : {v : V // G.degree v = 1}) :
-      branchCount (tree_delete_leaf hG v.prop) ⟨c, (hvc_of v).symm⟩ F r =
-      (∑ K : (G.induce {c}ᶜ).ConnectedComponent,
-        if K ≠ (G.induce {c}ᶜ).connectedComponentMk ⟨v.val, hvc_of v⟩ ∧
-            RootedIso K.toSimpleGraph (branchRoot hG c K) F r then 1 else 0) +
-      (let Kv := (G.induce {c}ᶜ).connectedComponentMk ⟨v.val, hvc_of v⟩
-       if ∃ (hne : (⟨⟨v.val, hvc_of v⟩, rfl⟩ : Kv.supp) ≠ branchRoot hG c Kv),
-            RootedIso (Kv.toSimpleGraph.induce {⟨⟨v.val, hvc_of v⟩, rfl⟩}ᶜ)
-              ⟨branchRoot hG c Kv, hne.symm⟩ F r then 1 else 0) := by
-    let hvc := hvc_of v
-    let G' := G.induce {v.val}ᶜ
-    let hG' := tree_delete_leaf hG v.prop
-    let c' : ({v.val}ᶜ : Set V) := ⟨c, hvc.symm⟩
-    let Kv := (G.induce {c}ᶜ).connectedComponentMk ⟨v.val, hvc⟩
-    let ι : G'.induce {c'}ᶜ →g G.induce {c}ᶜ :=
-      { toFun := fun x => ⟨x.val.val, fun h => x.prop (Subtype.ext h)⟩
-        map_rel' := fun h => h }
-    let proj : (G'.induce {c'}ᶜ).ConnectedComponent → (G.induce {c}ᶜ).ConnectedComponent :=
-      ConnectedComponent.map ι
-    obtain ⟨hinj, hother, hsurj, hcard1, hcard2⟩ := delete_leaf_branch_proj hG v.prop hvc
-    have hsplit : branchCount hG' c' F r =
-        (∑ J : (G'.induce {c'}ᶜ).ConnectedComponent,
-          if proj J ≠ Kv ∧ RootedIso J.toSimpleGraph (branchRoot hG' c' J) F r then 1 else 0) +
-        (∑ J : (G'.induce {c'}ᶜ).ConnectedComponent,
-          if proj J = Kv ∧ RootedIso J.toSimpleGraph (branchRoot hG' c' J) F r then 1 else 0) := by
-      unfold branchCount
-      rw [Nat.card_eq_fintype_card, Fintype.card_subtype, Finset.card_filter,
-        ← Finset.sum_add_distrib]
-      refine Finset.sum_congr rfl fun J _ => ?_
-      by_cases hJ : proj J = Kv <;> by_cases hr : RootedIso J.toSimpleGraph (branchRoot hG' c' J) F r
-      · rw [if_pos hr, if_neg (fun h => h.1 hJ), if_pos ⟨hJ, hr⟩, Nat.zero_add]
-      · rw [if_neg hr, if_neg (fun h => hr h.2), if_neg (fun h => hr h.2)]
-      · rw [if_pos hr, if_pos ⟨hJ, hr⟩, if_neg (fun h => hJ h.1), Nat.add_zero]
-      · rw [if_neg hr, if_neg (fun h => hr h.2), if_neg (fun h => hr h.2)]
-    rw [hsplit]
-    congr 1
-    · have hL : (∑ J : (G'.induce {c'}ᶜ).ConnectedComponent,
-          if proj J ≠ Kv ∧ RootedIso J.toSimpleGraph (branchRoot hG' c' J) F r then 1 else 0) =
-          ∑ J ∈ Finset.univ.filter (fun J => proj J ≠ Kv),
-            if RootedIso J.toSimpleGraph (branchRoot hG' c' J) F r then 1 else 0 := by
-        rw [Finset.sum_filter]
-        refine Finset.sum_congr rfl fun J _ => ?_
-        by_cases hJ : proj J = Kv <;> simp [hJ]
-      have hR : (∑ K : (G.induce {c}ᶜ).ConnectedComponent,
-          if K ≠ Kv ∧ RootedIso K.toSimpleGraph (branchRoot hG c K) F r then 1 else 0) =
-          ∑ K ∈ Finset.univ.filter (fun K => K ≠ Kv),
-            if RootedIso K.toSimpleGraph (branchRoot hG c K) F r then 1 else 0 := by
-        rw [Finset.sum_filter]
-        refine Finset.sum_congr rfl fun K _ => ?_
-        by_cases hK : K = Kv <;> simp [hK]
-      rw [hL, hR]
-      refine Finset.sum_bij (fun J _ => proj J)
-        (fun J hJ => Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hJ).2⟩)
-        (fun _ _ _ _ h => hinj h)
-        (fun K hK => by
-          obtain ⟨J, hJ⟩ := hsurj K (Finset.mem_filter.mp hK).2
-          have hJ' : proj J = K := hJ
-          exact ⟨J, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hJ' ▸ (Finset.mem_filter.mp hK).2⟩, hJ'⟩)
-        (fun J hJ => by
-          have hr := hother J (Finset.mem_filter.mp hJ).2
-          have hiff : RootedIso J.toSimpleGraph (branchRoot hG' c' J) F r ↔
-              RootedIso (proj J).toSimpleGraph (branchRoot hG c (proj J)) F r :=
-            ⟨fun h => hr.symm.trans h, fun h => hr.trans h⟩
-          simp [hiff])
-    · by_cases h1 : Nat.card Kv.supp ≤ 1
-      · have hpos : 0 < Nat.card Kv.supp := Nat.card_pos_iff.mpr ⟨⟨⟨⟨v.val, hvc⟩, rfl⟩⟩, inferInstance⟩
-        have heq1 : Fintype.card Kv.supp = 1 := by rw [← Nat.card_eq_fintype_card]; omega
-        have : Subsingleton Kv.supp := Fintype.card_le_one_iff_subsingleton.mp (by omega)
-        have hLHS : (∑ J : (G'.induce {c'}ᶜ).ConnectedComponent,
-            if proj J = Kv ∧ RootedIso J.toSimpleGraph (branchRoot hG' c' J) F r then 1 else 0) = 0 := by
-          apply Finset.sum_eq_zero
-          intro J _
-          rw [if_neg]
-          rintro ⟨hJ, _⟩
-          exact hcard1 heq1 J hJ
-        rw [hLHS, if_neg]
-        rintro ⟨hne, _⟩
-        exact hne (Subsingleton.elim _ _)
-      · have h2 : 2 ≤ Fintype.card Kv.supp := by rw [← Nat.card_eq_fintype_card]; omega
-        obtain ⟨hvne, J₀, hJ₀, hiso₀⟩ := hcard2 h2
-        have hJ₀' : proj J₀ = Kv := hJ₀
-        rw [Finset.sum_eq_single J₀]
-        · have hiff : RootedIso J₀.toSimpleGraph (branchRoot hG' c' J₀) F r ↔
-              ∃ (hne : (⟨⟨v.val, hvc⟩, rfl⟩ : Kv.supp) ≠ branchRoot hG c Kv),
-                RootedIso (Kv.toSimpleGraph.induce {⟨⟨v.val, hvc⟩, rfl⟩}ᶜ)
-                  ⟨branchRoot hG c Kv, hne.symm⟩ F r := by
-            constructor
-            · intro h
-              exact ⟨hvne, hiso₀.symm.trans h⟩
-            · rintro ⟨_, h⟩
-              exact hiso₀.trans h
-          simp [hJ₀', hiff, Kv]
-        · intro J _ hne
-          rw [if_neg]
-          rintro ⟨hJ, _⟩
-          exact hne (hinj (hJ.trans hJ₀.symm))
-        · intro h
-          exact (h (Finset.mem_univ J₀)).elim
-  simp_rw [hterm, Finset.sum_add_distrib]
-  congr 1
-  · rw [Finset.sum_comm]
-    have hK (K : (G.induce {c}ᶜ).ConnectedComponent) :
-        (∑ v : {v : V // G.degree v = 1},
-          if K ≠ (G.induce {c}ᶜ).connectedComponentMk ⟨v.val, hvc_of v⟩ ∧
-              RootedIso K.toSimpleGraph (branchRoot hG c K) F r then 1 else 0) =
-        if RootedIso K.toSimpleGraph (branchRoot hG c K) F r then
-          Nat.card {v : V // G.degree v = 1} - rootedLeafCount F r else 0 := by
-      by_cases hr : RootedIso K.toSimpleGraph (branchRoot hG c K) F r
-      · rw [if_pos hr]
-        simp_rw [hr, and_true]
-        let p : {v : V // G.degree v = 1} → Prop :=
-          fun v => K = (G.induce {c}ᶜ).connectedComponentMk ⟨v.val, hvc_of v⟩
-        have hcomp : (∑ v : {v : V // G.degree v = 1}, if ¬ p v then 1 else 0) +
-            (∑ v : {v : V // G.degree v = 1}, if p v then 1 else 0) =
-            Fintype.card {v : V // G.degree v = 1} := by
-          rw [← Finset.sum_add_distrib]
-          have h1 : ∀ v : {v : V // G.degree v = 1},
-              (if ¬ p v then (1 : ℕ) else 0) + (if p v then 1 else 0) = 1 := fun v => by
-            by_cases h : p v <;> simp [h]
-          simp_rw [h1]
-          simp
-        have hpin : (∑ v : {v : V // G.degree v = 1}, if p v then 1 else 0) = rootedLeafCount F r := by
-          rw [← Finset.card_filter, ← Fintype.card_subtype]
-          rw [← branch_leaf_card_eq hG c K r hr, Nat.card_eq_fintype_card]
-          refine Fintype.card_congr
-            { toFun := fun v => ⟨⟨⟨v.val.val, hvc_of v.val⟩, v.prop.symm⟩, v.val.prop⟩
-              invFun := fun x => ⟨⟨x.val.val.val, x.prop⟩, x.val.prop.symm⟩
-              left_inv := fun _ => Subtype.ext (Subtype.ext rfl)
-              right_inv := fun _ => Subtype.ext (Subtype.ext (Subtype.ext rfl)) }
-        rw [Nat.card_eq_fintype_card]
-        change (∑ v : {v : V // G.degree v = 1}, if ¬ p v then 1 else 0) = _
-        omega
-      · rw [if_neg hr]
-        simp [hr]
-    simp_rw [hK]
-    rw [← Finset.sum_filter, Finset.sum_const, smul_eq_mul]
-    congr 1
-    unfold branchCount
-    rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
-  · rw [← Finset.card_filter, ← Fintype.card_subtype]
-    have hR : (∑ K : {K : (G.induce {c}ᶜ).ConnectedComponent // Nat.card K.supp = Fintype.card U + 1},
-        delBranchMatch hG c K.val F r) =
-        Fintype.card (Σ K : {K : (G.induce {c}ᶜ).ConnectedComponent // Nat.card K.supp = Fintype.card U + 1},
-          {x : K.val.supp // ∃ (hne : x ≠ branchRoot hG c K.val),
-            K.val.toSimpleGraph.degree x = 1 ∧
-            RootedIso (K.val.toSimpleGraph.induce {x}ᶜ) ⟨branchRoot hG c K.val, hne.symm⟩ F r}) := by
-      rw [Fintype.card_sigma]
-      refine Finset.sum_congr rfl fun K _ => ?_
-      unfold delBranchMatch
-      rw [Nat.card_eq_fintype_card]
-    rw [hR]
-    refine Fintype.card_congr
-      { toFun := fun v =>
-          let Kv := (G.induce {c}ᶜ).connectedComponentMk ⟨v.val.val, hvc_of v.val⟩
-          let x : Kv.supp := ⟨⟨v.val.val, hvc_of v.val⟩, rfl⟩
-          have hne : x ≠ branchRoot hG c Kv := v.prop.choose
-          have hiso : RootedIso (Kv.toSimpleGraph.induce {x}ᶜ) ⟨branchRoot hG c Kv, hne.symm⟩ F r :=
-            v.prop.choose_spec
-          have hcard : Nat.card Kv.supp = Fintype.card U + 1 := by
-            have h1 : Nat.card ({x}ᶜ : Set Kv.supp) = Nat.card U := hiso.nat_card_eq
-            rw [Nat.card_eq_fintype_card, Fintype.card_compl_set,
-              @Fintype.card_unique ({x} : Set Kv.supp), Nat.card_eq_fintype_card] at h1
-            rw [Nat.card_eq_fintype_card]
-            have hpos : 1 ≤ Fintype.card Kv.supp := Fintype.card_pos_iff.mpr ⟨x⟩
-            omega
-          have hdegx : Kv.toSimpleGraph.degree x = 1 := by
-            have hbr := branch_degree_eq hG c Kv x
-            rw [if_neg hne, Nat.sub_zero] at hbr
-            exact hbr.trans v.val.prop
-          ⟨⟨Kv, hcard⟩, ⟨x, ⟨hne, hdegx, hiso⟩⟩⟩
-        invFun := fun ⟨⟨K, _⟩, ⟨⟨x, hx⟩, hprop⟩⟩ =>
-          have hdegG : G.degree x.val = 1 := by
-            obtain ⟨hne, hdegK, _⟩ := hprop
-            have hbr := branch_degree_eq hG c K ⟨x, hx⟩
-            rw [if_neg hne, Nat.sub_zero] at hbr
-            exact hbr.symm.trans hdegK
-          ⟨⟨x.val, hdegG⟩, by
-            obtain ⟨hne, _, hiso⟩ := hprop
-            change (G.induce {c}ᶜ).connectedComponentMk x = K at hx
-            subst hx
-            exact ⟨hne, hiso⟩⟩
-        left_inv := fun v => Subtype.ext (Subtype.ext rfl)
-        right_inv := fun ⟨⟨K, hcard⟩, ⟨⟨x, hx⟩, hprop⟩⟩ => by
-          change (G.induce {c}ᶜ).connectedComponentMk x = K at hx
-          subst hx
-          rfl }
-
-theorem strict_unicentroidal_reconstruct {V W : Type} [Fintype V] [Fintype W]
-    {G : SimpleGraph V} {H : SimpleGraph W}
-    (hn : 3 ≤ Fintype.card V) (hG : G.IsTree) (hH : H.IsTree)
-    (σ : V ≃ W) (cards : ∀ v : V, Nonempty (G.induce {v}ᶜ ≃g H.induce {σ v}ᶜ))
-    (c : V) (hmax : ∀ K : (G.induce {c}ᶜ).ConnectedComponent,
-      2 * Nat.card K.supp < Fintype.card V - 1) :
-    Nonempty (G ≃g H) := by
-  classical
-  obtain ⟨_, hdeg⟩ := deck_edges_degree hn G H σ cards
-  have hcardVW : Fintype.card V = Fintype.card W := Fintype.card_congr σ
-  let d : W := σ c
-  have hmaxH : ∀ L : (H.induce {d}ᶜ).ConnectedComponent,
-      2 * Nat.card L.supp < Fintype.card W - 1 := by
-    obtain ⟨ec⟩ := cards c
-    intro L
-    let eL := ConnectedComponent.map ec.symm.toHom L
-    have hsz : Nat.card L.supp = Nat.card eL.supp := by
-      have hmem (w : ({d}ᶜ : Set W)) : w ∈ L.supp ↔ ec.symm w ∈ eL.supp := by
-        change (H.induce {d}ᶜ).connectedComponentMk w = L ↔
-          (G.induce {c}ᶜ).connectedComponentMk (ec.symm w) = ConnectedComponent.map ec.symm.toHom L
+private lemma branches_leaf_del_eq {V : Type*} [Fintype V] {T : SimpleGraph V} (hT : T.IsTree)
+    {c w0 u : V} (hw0 : w0 ∈ T.neighborFinset c) (hdu : T.degree u = 1) (hu_in : u ∈ sideSet T c w0) :
+    let hcu : c ≠ u := fun h => other_notMem_sideSet hT (mem_nb hw0) (h ▸ hu_in)
+    let rest := ((T.neighborFinset c).erase w0).val.map (fun w =>
+      if _h : T.Adj c w then
+        if hm : w ∈ sideSet T c w then toRType (T.induce (sideSet T c w : Set V)) ⟨w, hm⟩
+        else toRType (⊥ : SimpleGraph (Fin 1)) 0
+      else toRType (⊥ : SimpleGraph (Fin 1)) 0)
+    branches (T.induce {u}ᶜ) ⟨c, hcu⟩ =
+      if huw : u = w0 then rest
+      else toRType ((T.induce (sideSet T c w0 : Set V)).induce ({⟨u, hu_in⟩}ᶜ : Set ↑(sideSet T c w0 : Set V)))
+        ⟨⟨w0, self_mem_sideSet hT (mem_nb hw0)⟩, fun h => huw (congrArg Subtype.val h).symm⟩ ::ₘ rest := by
+  intro hcu rest
+  let T' := T.induce {u}ᶜ
+  have hT' : T'.IsTree := ⟨hT.connected.induce_compl_singleton_of_degree_eq_one hdu, hT.isAcyclic.induce _⟩
+  let c' : ↑({u}ᶜ : Set V) := ⟨c, hcu⟩
+  have hnb_out : ∀ w ∈ (T.neighborFinset c).erase w0, w ≠ u := fun w hw heq => by
+    have hne : w ≠ w0 := (mem_erase.mp hw).1
+    exact disjoint_left.mp (sideSet_disjoint_of_ne hT (mem_nb (mem_erase.mp hw).2) (mem_nb hw0) hne)
+      (self_mem_sideSet hT (mem_nb (mem_erase.mp hw).2)) (heq ▸ hu_in)
+  have hrest_eq : (((T.neighborFinset c).erase w0).val.map (fun w =>
+      if hw : w ≠ u then
+        let w' : ↑({u}ᶜ : Set V) := ⟨w, hw⟩
+        if _h : T'.Adj c' w' then
+          if hm : w' ∈ sideSet T' c' w' then toRType (T'.induce (sideSet T' c' w' : Set _)) ⟨w', hm⟩
+          else toRType (⊥ : SimpleGraph (Fin 1)) 0
+        else toRType (⊥ : SimpleGraph (Fin 1)) 0
+      else toRType (⊥ : SimpleGraph (Fin 1)) 0)) = rest := by
+    refine Multiset.map_congr rfl fun w hw => ?_
+    have hwu := hnb_out w hw
+    have hcw : T.Adj c w := mem_nb (mem_erase.mp hw).2
+    have hne : w ≠ w0 := (mem_erase.mp hw).1
+    have hunot : u ∉ sideSet T c w := disjoint_left.mp (sideSet_disjoint_of_ne hT (mem_nb hw0) hcw hne.symm) hu_in
+    simp only [dif_pos hwu, dif_pos (show T'.Adj c' ⟨w, hwu⟩ from hcw),
+      dif_pos (self_mem_sideSet hT' (show T'.Adj c' ⟨w, hwu⟩ from hcw)),
+      dif_pos hcw, dif_pos (self_mem_sideSet hT hcw)]
+    exact rIso_sideSet_leaf_out hT hdu c' ⟨w, hwu⟩ hcw hunot
+  by_cases huw : u = w0
+  · rw [dif_pos huw, ← hrest_eq, branches]
+    have hnb' : (T'.neighborFinset c').val.map Subtype.val = ((T.neighborFinset c).erase w0).val := by
+      have : (T'.neighborFinset c').map ⟨Subtype.val, Subtype.val_injective⟩ = (T.neighborFinset c).erase w0 := by
+        ext x; simp only [mem_map, SimpleGraph.mem_neighborFinset, Function.Embedding.coeFn_mk, mem_erase]
         constructor
-        · rintro rfl; exact (ConnectedComponent.map_mk ec.symm.toHom w).symm
-        · intro h
-          have h1 := congrArg (ConnectedComponent.map ec.toHom) h
-          have h2 : ConnectedComponent.map ec.toHom (ConnectedComponent.map ec.symm.toHom L) = L := by
-            induction L using ConnectedComponent.ind with
-            | h z => simp
-          rw [ConnectedComponent.map_mk, h2] at h1
-          simpa using h1
-      exact Nat.card_congr (Equiv.subtypeEquiv ec.symm.toEquiv hmem)
-    rw [hsz, ← hcardVW]
-    exact hmax eL
-  have hdegc : 2 ≤ G.degree c := by
-    have : Nontrivial V := Fintype.one_lt_card_iff_nontrivial.mp (by omega)
-    have hpos := hG.connected.preconnected.degree_pos_of_nontrivial c
-    by_contra hlt
-    have hc1 : G.degree c = 1 := by omega
-    have hconn := hG.connected.induce_compl_singleton_of_degree_eq_one hc1
-    obtain ⟨x, hx⟩ := degree_eq_one_iff_existsUnique_adj.mp hc1
-    let K := (G.induce {c}ᶜ).connectedComponentMk ⟨x, hx.1.ne'⟩
-    have hKall : Nat.card K.supp = Fintype.card V - 1 := by
-      have hsub : ∀ z : ({c}ᶜ : Set V), z ∈ K.supp := fun z =>
-        ConnectedComponent.sound (hconn.preconnected z ⟨x, hx.1.ne'⟩)
-      have heq : Nat.card K.supp = Fintype.card ({c}ᶜ : Set V) := by
-        rw [Nat.card_eq_fintype_card]
-        exact Fintype.card_congr
-          { toFun := fun z => z.val
-            invFun := fun z => ⟨z, hsub z⟩
-            left_inv := fun _ => rfl
-            right_inv := fun _ => rfl }
-      rw [heq, Fintype.card_compl_set, @Fintype.card_unique ({c} : Set V)]
-    have := hmax K
+        · rintro ⟨y, hy, rfl⟩; exact ⟨fun h => y.2 (h.trans huw.symm), hy⟩
+        · rintro ⟨hxw0, hcx⟩; exact ⟨⟨x, fun h => hxw0 (h.trans huw)⟩, hcx, rfl⟩
+      rw [← this]; rfl
+    rw [← hnb', Multiset.map_map]
+    refine Multiset.map_congr rfl fun w hw => ?_
+    rcases w with ⟨w, hw_ne⟩
+    have hcw' : T'.Adj c' ⟨w, hw_ne⟩ := mem_nb (G := T') hw
+    dsimp only [Function.comp_apply, T', c']
+    rw [dif_pos (show w ≠ u from hw_ne), dif_pos hcw', dif_pos (self_mem_sideSet hT' hcw'),
+      dif_pos hcw', dif_pos (self_mem_sideSet hT' hcw')]
+  · rw [dif_neg huw]
+    let w0' : ↑({u}ᶜ : Set V) := ⟨w0, Ne.symm huw⟩
+    have hw0' : w0' ∈ T'.neighborFinset c' := nb_mem (G := T') (show T'.Adj c' w0' from mem_nb (G := T) hw0)
+    rw [branches_erase_eq hT' hw0']
+    congr 1
+    · exact rIso_sideSet_leaf_in hT (mem_nb hw0) hdu hu_in huw
+    · rw [← hrest_eq]
+      have hnb' : ((T'.neighborFinset c').erase w0').val.map Subtype.val = ((T.neighborFinset c).erase w0).val := by
+        have : ((T'.neighborFinset c').erase w0').map ⟨Subtype.val, Subtype.val_injective⟩ = (T.neighborFinset c).erase w0 := by
+          ext x; simp only [mem_map, mem_erase, SimpleGraph.mem_neighborFinset, Function.Embedding.coeFn_mk]
+          constructor
+          · rintro ⟨y, ⟨hyw0, hcy⟩, rfl⟩; exact ⟨fun h => hyw0 (Subtype.ext h), hcy⟩
+          · rintro ⟨hxw0, hcx⟩
+            have hxu : x ≠ u := hnb_out x (mem_erase.mpr ⟨hxw0, nb_mem hcx⟩)
+            exact ⟨⟨x, hxu⟩, ⟨fun h => hxw0 (congrArg Subtype.val h), hcx⟩, rfl⟩
+        rw [← this]; rfl
+      conv_rhs => rw [← hnb', Multiset.map_map]
+      refine Multiset.map_congr (by congr 1; ext; simp) fun w hw => ?_
+      rcases w with ⟨w, hw_ne⟩
+      have hcw' : T'.Adj c' ⟨w, hw_ne⟩ := mem_nb (G := T') (mem_erase.mp hw).2
+      simp only [Function.comp_apply, dif_pos (show w ≠ u from hw_ne), dif_pos hcw',
+        dif_pos (self_mem_sideSet hT' hcw')]
+
+private lemma strict_cent_leaf {α : Type*} [Fintype α] {T : SimpleGraph α} (hT : T.IsTree) (x : α)
+    (hs : ∀ w ∈ T.neighborFinset x, 2 * (sideSet T x w).card < Fintype.card α - 1)
+    {u : α} (hu : T.degree u = 1) :
+    ∃ hux : x ≠ u, IsCentroid (T.induce {u}ᶜ) ⟨x, hux⟩ ∧
+      ∀ z : ↑({u}ᶜ : Set α), IsCentroid (T.induce {u}ᶜ) z → z = ⟨x, hux⟩ := by
+  have hux : x ≠ u := fun h => by
+    subst h; have hsum := sum_sideSet_cards hT x
+    have hnb := card_neighborFinset_eq_degree (G := T) (v := x); rw [hu] at hnb
+    obtain ⟨w, hw⟩ := card_eq_one.mp hnb
+    rw [hw, sum_singleton] at hsum; have := hs w (hw ▸ mem_singleton_self w); omega
+  have hT' : (T.induce {u}ᶜ).IsTree := ⟨hT.connected.induce_compl_singleton_of_degree_eq_one hu, hT.isAcyclic.induce _⟩
+  have hcard' : Fintype.card ↑({u}ᶜ : Set α) = Fintype.card α - 1 := by
+    change Fintype.card {y : α // ¬ y = u} = Fintype.card α - 1
+    rw [Fintype.card_subtype_compl, show Fintype.card {y : α // y = u} = 1 from Fintype.card_unique]
+  have hlt : ∀ w ∈ (T.induce {u}ᶜ).neighborFinset ⟨x, hux⟩,
+      2 * (sideSet (T.induce {u}ᶜ) ⟨x, hux⟩ w).card < Fintype.card ↑({u}ᶜ : Set α) := fun w hw => by
+    have hsub : (sideSet (T.induce {u}ᶜ) ⟨x, hux⟩ w).card ≤ (sideSet T x w.1).card := by
+      rw [sideSet_induce_leaf hT hu]
+      exact Finset.card_le_card_of_injOn Subtype.val (fun _ hz => (mem_filter.mp hz).2) (fun _ _ _ _ h => Subtype.ext h)
+    have := hs w.1 (nb_mem (mem_nb (G := T.induce {u}ᶜ) hw))
     omega
-  have hdegd : 2 ≤ H.degree d := by rw [← hdeg c]; exact hdegc
-  have hleaves_eq : Nat.card {v : V // G.degree v = 1} = Nat.card {w : W // H.degree w = 1} :=
-    Nat.card_congr (Equiv.subtypeEquiv σ fun v => by rw [hdeg v])
-  have hstrict_delG (v : {v : V // G.degree v = 1}) :
-      IsStrictCentroid (G.induce {v.val}ᶜ)
-        ⟨c, fun h => by have hv := v.prop; rw [h] at hdegc; omega⟩ := by
-    have hvc : v.val ≠ c := fun h => by have hv := v.prop; rw [h] at hv; omega
-    obtain ⟨_, hother, _, hcard1, hcard2⟩ := delete_leaf_branch_proj hG v.prop hvc
-    intro J
-    let Kv := (G.induce {c}ᶜ).connectedComponentMk ⟨v.val, hvc⟩
-    let ι : (G.induce {v.val}ᶜ).induce {(⟨c, hvc.symm⟩ : ({v.val}ᶜ : Set V))}ᶜ →g G.induce {c}ᶜ :=
-      { toFun := fun x => ⟨x.val.val, fun h => x.prop (Subtype.ext h)⟩
-        map_rel' := fun h => h }
-    let proj := ConnectedComponent.map ι
-    have hcard_del : Nat.card ({v.val}ᶜ : Set V) = Fintype.card V - 1 := by
-      rw [Nat.card_eq_fintype_card, Fintype.card_compl_set, @Fintype.card_unique ({v.val} : Set V)]
-    rw [hcard_del]
-    by_cases hJ : proj J = Kv
-    · by_cases h1 : Nat.card Kv.supp ≤ 1
-      · have hpos : 0 < Nat.card Kv.supp := Nat.card_pos_iff.mpr ⟨⟨⟨⟨v.val, hvc⟩, rfl⟩⟩, inferInstance⟩
-        have heq1 : Fintype.card Kv.supp = 1 := by rw [← Nat.card_eq_fintype_card]; omega
-        exact (hcard1 heq1 J hJ).elim
-      · have h2 : 2 ≤ Fintype.card Kv.supp := by rw [← Nat.card_eq_fintype_card]; omega
-        obtain ⟨hvne, J₀, hJ₀, hiso₀⟩ := hcard2 h2
-        have hJeq : J = J₀ := (delete_leaf_branch_proj hG v.prop hvc).1 (hJ.trans hJ₀.symm)
-        subst hJeq
-        have hcardJ : Nat.card J.supp < Nat.card Kv.supp := by
-          have hc1 : Nat.card J.supp = Nat.card ({(⟨⟨v.val, hvc⟩, rfl⟩ : Kv.supp)}ᶜ : Set Kv.supp) :=
-            hiso₀.nat_card_eq
-          rw [hc1, Nat.card_eq_fintype_card, Fintype.card_compl_set,
-            @Fintype.card_unique ({(⟨⟨v.val, hvc⟩, rfl⟩ : Kv.supp)} : Set Kv.supp),
-            Nat.card_eq_fintype_card]
-          omega
-        have := hmax Kv
-        omega
-    · have hcardJ : Nat.card J.supp = Nat.card (proj J).supp := (hother J hJ).nat_card_eq
-      rw [hcardJ]
-      exact hmax (proj J)
-  have hstrict_delH (w : {w : W // H.degree w = 1}) :
-      IsStrictCentroid (H.induce {w.val}ᶜ)
-        ⟨d, fun h => by have hw := w.prop; rw [h] at hdegd; omega⟩ := by
-    have hwd : w.val ≠ d := fun h => by have hw := w.prop; rw [h] at hw; omega
-    obtain ⟨_, hother, _, hcard1, hcard2⟩ := delete_leaf_branch_proj hH w.prop hwd
-    intro J
-    let Kw := (H.induce {d}ᶜ).connectedComponentMk ⟨w.val, hwd⟩
-    let ι : (H.induce {w.val}ᶜ).induce {(⟨d, hwd.symm⟩ : ({w.val}ᶜ : Set W))}ᶜ →g H.induce {d}ᶜ :=
-      { toFun := fun x => ⟨x.val.val, fun h => x.prop (Subtype.ext h)⟩
-        map_rel' := fun h => h }
-    let proj := ConnectedComponent.map ι
-    have hcard_del : Nat.card ({w.val}ᶜ : Set W) = Fintype.card W - 1 := by
-      rw [Nat.card_eq_fintype_card, Fintype.card_compl_set, @Fintype.card_unique ({w.val} : Set W)]
-    rw [hcard_del]
-    by_cases hJ : proj J = Kw
-    · by_cases h1 : Nat.card Kw.supp ≤ 1
-      · have hpos : 0 < Nat.card Kw.supp := Nat.card_pos_iff.mpr ⟨⟨⟨⟨w.val, hwd⟩, rfl⟩⟩, inferInstance⟩
-        have heq1 : Fintype.card Kw.supp = 1 := by rw [← Nat.card_eq_fintype_card]; omega
-        exact (hcard1 heq1 J hJ).elim
-      · have h2 : 2 ≤ Fintype.card Kw.supp := by rw [← Nat.card_eq_fintype_card]; omega
-        obtain ⟨hwne, J₀, hJ₀, hiso₀⟩ := hcard2 h2
-        have hJeq : J = J₀ := (delete_leaf_branch_proj hH w.prop hwd).1 (hJ.trans hJ₀.symm)
-        subst hJeq
-        have hcardJ : Nat.card J.supp < Nat.card Kw.supp := by
-          have hc1 : Nat.card J.supp = Nat.card ({(⟨⟨w.val, hwd⟩, rfl⟩ : Kw.supp)}ᶜ : Set Kw.supp) :=
-            hiso₀.nat_card_eq
-          rw [hc1, Nat.card_eq_fintype_card, Fintype.card_compl_set,
-            @Fintype.card_unique ({(⟨⟨w.val, hwd⟩, rfl⟩ : Kw.supp)} : Set Kw.supp),
-            Nat.card_eq_fintype_card]
-          omega
-        have := hmaxH Kw
-        omega
-    · have hcardJ : Nat.card J.supp = Nat.card (proj J).supp := (hother J hJ).nat_card_eq
-      rw [hcardJ]
-      exact hmaxH (proj J)
-  have hsum_eq {U : Type} [Fintype U] (F : SimpleGraph U) (r : U) :
-      (∑ v : {v : V // G.degree v = 1},
-        branchCount (tree_delete_leaf hG v.prop)
-          ⟨c, fun h => by have hv := v.prop; rw [h] at hdegc; omega⟩ F r) =
-      ∑ w : {w : W // H.degree w = 1},
-        branchCount (tree_delete_leaf hH w.prop)
-          ⟨d, fun h => by have hw := w.prop; rw [h] at hdegd; omega⟩ F r := by
-    refine Fintype.sum_equiv (Equiv.subtypeEquiv σ fun v => by rw [hdeg v]) _ _ fun v => ?_
-    have hw : H.degree (σ v.val) = 1 := by rw [← hdeg v.val]; exact v.prop
-    exact (strictBranchCount_eq (tree_delete_leaf hG v.prop) (hstrict_delG v) F r).symm.trans
-      ((strictBranchCount_iso (tree_delete_leaf hG v.prop) (tree_delete_leaf hH hw)
-        (cards v.val).some F r).trans
-        (strictBranchCount_eq (tree_delete_leaf hH hw) (hstrict_delH ⟨σ v.val, hw⟩) F r))
-  have hind : ∀ k : ℕ, ∀ (U : Type) [Fintype U] (F : SimpleGraph U) (r : U),
-      Fintype.card V - k ≤ Fintype.card U → branchCount hG c F r = branchCount hH d F r := by
+  refine ⟨hux, fun w hw => (hlt w hw).le, fun z hz => ?_⟩
+  by_contra hne
+  have ⟨hadj, heq⟩ := centroid_adj_or_eq hT' (fun w hw => (hlt w hw).le) hz (Ne.symm hne)
+  exact (hlt z (nb_mem hadj)).ne heq
+
+private lemma strict_leaf_join_count {α : Type*} [Fintype α] {T : SimpleGraph α} (hT : T.IsTree) (x : α)
+    (hdeg : 2 ≤ T.degree x) (t : RType) :
+    let leaves := univ.filter fun u : α => T.degree u = 1
+    Multiset.count t (leaves.val.map fun u =>
+      if hu : x ≠ u then branches (T.induce {u}ᶜ) ⟨x, hu⟩ else 0).join +
+    branchLeafCountR t * Multiset.count t (branches T x) =
+    leaves.card * Multiset.count t (branches T x) +
+    ((branches T x).map fun b => Multiset.count t (leafDelTypesR b)).sum := by
+  intro leaves
+  have hx_not : x ∉ leaves := fun hx => by
+    have := (mem_filter.mp hx).2; omega
+  -- Partition leaves by which branch w ∈ neighborFinset x they lie in
+  have hpart : leaves = (T.neighborFinset x).biUnion (fun w => leaves ∩ sideSet T x w) := by
+    ext u; simp only [mem_biUnion, mem_inter]
+    constructor
+    · intro hu
+      have hux : u ≠ x := fun h => hx_not (h ▸ hu)
+      have h1 := sideSet_biUnion hT x ▸ mem_univ u
+      rcases mem_insert.mp h1 with rfl | h2
+      · exact absurd rfl hux
+      · obtain ⟨w, hw, huw⟩ := mem_biUnion.mp h2
+        exact ⟨w, hw, hu, huw⟩
+    · rintro ⟨_, _, hu, _⟩; exact hu
+  have hpw : Set.PairwiseDisjoint (T.neighborFinset x : Set α) (fun w => leaves ∩ sideSet T x w) := fun w1 hw1 w2 hw2 hne =>
+    Disjoint.mono inter_subset_right inter_subset_right (sideSet_disjoint_of_ne hT (mem_nb hw1) (mem_nb hw2) hne)
+  -- Express count in join as Finset sum over u ∈ leaves
+  have hjoin_sum : ∀ (S : Finset α) (f : α → Multiset RType),
+      Multiset.count t (S.val.map f).join = ∑ u ∈ S, Multiset.count t (f u) := fun S f => by
+    induction S using Finset.cons_induction with
+    | empty => simp
+    | cons a s ha ih =>
+      simp only [Finset.cons_val, Multiset.map_cons, Multiset.join_cons, Multiset.count_add, Finset.sum_cons, ih]
+  conv_lhs => rw [hjoin_sum, hpart, Finset.sum_biUnion hpw]
+  have hbr_count : ∀ w0 (hw0 : w0 ∈ T.neighborFinset x),
+      let bw0 := toRType (T.induce (sideSet T x w0 : Set α)) ⟨w0, self_mem_sideSet hT (mem_nb hw0)⟩
+      ∑ u ∈ leaves ∩ sideSet T x w0,
+        Multiset.count t (if hu : x ≠ u then branches (T.induce {u}ᶜ) ⟨x, hu⟩ else 0) +
+        (leaves ∩ sideSet T x w0).card * (if bw0 = t then 1 else 0) =
+      (leaves ∩ sideSet T x w0).card * Multiset.count t (branches T x) +
+        Multiset.count t (leafDelTypes (T.induce (sideSet T x w0 : Set α)) ⟨w0, self_mem_sideSet hT (mem_nb hw0)⟩) := by
+    intro w0 hw0 bw0
+    have hxw0 := mem_nb hw0
+    let rest := ((T.neighborFinset x).erase w0).val.map (fun w =>
+      if _h : T.Adj x w then
+        if hm : w ∈ sideSet T x w then toRType (T.induce (sideSet T x w : Set α)) ⟨w, hm⟩
+        else toRType (⊥ : SimpleGraph (Fin 1)) 0
+      else toRType (⊥ : SimpleGraph (Fin 1)) 0)
+    have hbr_eq : branches T x = bw0 ::ₘ rest := branches_erase_eq hT hw0
+    have hcnt_br : Multiset.count t (branches T x) = (if bw0 = t then 1 else 0) + Multiset.count t rest := by
+      rw [hbr_eq, Multiset.count_cons, add_comm]
+      by_cases h : bw0 = t
+      · rw [if_pos h.symm, if_pos h]
+      · rw [if_neg (Ne.symm h), if_neg h]
+    have hterm : ∀ u (hu : u ∈ leaves ∩ sideSet T x w0),
+        Multiset.count t (if hx_u : x ≠ u then branches (T.induce {u}ᶜ) ⟨x, hx_u⟩ else 0) =
+        Multiset.count t rest +
+        if huw : u = w0 then 0
+        else if toRType ((T.induce (sideSet T x w0 : Set α)).induce ({⟨u, (mem_inter.mp hu).2⟩}ᶜ : Set _))
+          ⟨⟨w0, self_mem_sideSet hT hxw0⟩, fun h => huw (congrArg Subtype.val h).symm⟩ = t then 1 else 0 := fun u hu => by
+      have hdu : T.degree u = 1 := (mem_filter.mp (mem_inter.mp hu).1).2
+      have hu_in : u ∈ sideSet T x w0 := (mem_inter.mp hu).2
+      have hxu : x ≠ u := fun h => other_notMem_sideSet hT hxw0 (h ▸ hu_in)
+      rw [dif_pos hxu, branches_leaf_del_eq hT hw0 hdu hu_in]
+      by_cases huw : u = w0
+      · rw [dif_pos huw, dif_pos huw, add_zero]
+      · rw [dif_neg huw, dif_neg huw, Multiset.count_cons]
+        by_cases he : toRType ((T.induce (sideSet T x w0 : Set α)).induce ({⟨u, hu_in⟩}ᶜ : Set _))
+            ⟨⟨w0, self_mem_sideSet hT hxw0⟩, fun h => huw (congrArg Subtype.val h).symm⟩ = t
+        · rw [if_pos he.symm, if_pos he]
+        · rw [if_neg (Ne.symm he), if_neg he]
+    -- Compute the sum of the extra indicator term = Multiset.count t (leafDelTypes ...)
+    have hld_sum : (∑ u ∈ (leaves ∩ sideSet T x w0).attach,
+        if huw : u.1 = w0 then 0
+        else if toRType ((T.induce (sideSet T x w0 : Set α)).induce ({⟨u.1, (mem_inter.mp u.2).2⟩}ᶜ : Set _))
+          ⟨⟨w0, self_mem_sideSet hT hxw0⟩, fun h => huw (congrArg Subtype.val h).symm⟩ = t then 1 else 0) =
+        Multiset.count t (leafDelTypes (T.induce (sideSet T x w0 : Set α)) ⟨w0, self_mem_sideSet hT hxw0⟩) := by
+      let Ts := T.induce (sideSet T x w0 : Set α)
+      let r0 : ↑(sideSet T x w0 : Set α) := ⟨w0, self_mem_sideSet hT hxw0⟩
+      rw [leafDelTypes, Multiset.count_map]
+      have hLHS : (∑ u ∈ (leaves ∩ sideSet T x w0).attach,
+          if huw : u.1 = w0 then 0
+          else if toRType (Ts.induce ({⟨u.1, (mem_inter.mp u.2).2⟩}ᶜ : Set _))
+            ⟨r0, fun h => huw (congrArg Subtype.val h).symm⟩ = t then 1 else 0) =
+          ((leaves ∩ sideSet T x w0).attach.filter fun u =>
+            ∃ huw : u.1 ≠ w0, toRType (Ts.induce ({⟨u.1, (mem_inter.mp u.2).2⟩}ᶜ : Set _))
+              ⟨r0, fun h => huw (congrArg Subtype.val h).symm⟩ = t).card := by
+        rw [Finset.card_filter]
+        refine Finset.sum_congr rfl fun u _ => ?_
+        by_cases huw : u.1 = w0
+        · simp [huw]
+        · simp [huw]
+      rw [hLHS, ← Finset.filter_val, Finset.card_val]
+      refine Finset.card_bij (fun u hu => ⟨u.1, (mem_inter.mp u.2).2⟩) ?_
+        (fun a _ b _ h => Subtype.ext (congrArg (fun z : ↑(sideSet T x w0 : Set α) => z.1) h)) ?_
+      · intro u hu
+        obtain ⟨huw, heq⟩ := (mem_filter.mp hu).2
+        have hdu : T.degree u.1 = 1 := (mem_filter.mp (mem_inter.mp u.2).1).2
+        have hds : Ts.degree ⟨u.1, (mem_inter.mp u.2).2⟩ = 1 := by
+          rw [degree_sideSet_eq hT hxw0 (mem_inter.mp u.2).2 huw]; exact hdu
+        have hne : r0 ≠ ⟨u.1, (mem_inter.mp u.2).2⟩ := fun h => huw (congrArg Subtype.val h).symm
+        refine mem_filter.mpr ⟨?_, ?_⟩
+        · simp only [nonRootLeaves, mem_filter, mem_erase, mem_univ, and_true]; exact ⟨hne.symm, hds⟩
+        · rw [dif_pos hne]; exact heq.symm.trans (toRType_fintype_eq _ _)
+      · intro y hy
+        rcases y with ⟨y1, y2⟩
+        obtain ⟨hynrl, hteq⟩ := mem_filter.mp hy
+        simp only [nonRootLeaves, mem_filter, mem_erase, mem_univ, and_true] at hynrl
+        have hne : r0 ≠ ⟨y1, y2⟩ := hynrl.1.symm
+        have hyw0 : y1 ≠ w0 := fun h => hne (Subtype.ext h.symm)
+        have hdu : T.degree y1 = 1 := by
+          rw [← degree_sideSet_eq hT hxw0 y2 hyw0]; exact hynrl.2
+        have hmem : y1 ∈ leaves ∩ sideSet T x w0 := mem_inter.mpr ⟨mem_filter.mpr ⟨mem_univ _, hdu⟩, y2⟩
+        rw [dif_pos hne] at hteq
+        exact ⟨⟨y1, hmem⟩, mem_filter.mpr ⟨mem_attach _ _, ⟨hyw0, (hteq.trans (toRType_fintype_eq _ _)).symm⟩⟩, rfl⟩
+    have hsum_eq : (∑ u ∈ leaves ∩ sideSet T x w0,
+        Multiset.count t (if hu : x ≠ u then branches (T.induce {u}ᶜ) ⟨x, hu⟩ else 0)) =
+        (leaves ∩ sideSet T x w0).card * Multiset.count t rest +
+        Multiset.count t (leafDelTypes (T.induce (sideSet T x w0 : Set α)) ⟨w0, self_mem_sideSet hT hxw0⟩) := by
+      rw [← Finset.sum_attach (leaves ∩ sideSet T x w0), ← hld_sum]
+      calc ∑ u ∈ (leaves ∩ sideSet T x w0).attach,
+            Multiset.count t (if hu : x ≠ u.1 then branches (T.induce {u.1}ᶜ) ⟨x, hu⟩ else 0)
+          = ∑ u ∈ (leaves ∩ sideSet T x w0).attach, (Multiset.count t rest +
+              if huw : u.1 = w0 then 0
+              else if toRType ((T.induce (sideSet T x w0 : Set α)).induce ({⟨u.1, (mem_inter.mp u.2).2⟩}ᶜ : Set _))
+                ⟨⟨w0, self_mem_sideSet hT hxw0⟩, fun h => huw (congrArg Subtype.val h).symm⟩ = t then 1 else 0) :=
+            Finset.sum_congr rfl fun u _ => hterm u.1 u.2
+        _ = (leaves ∩ sideSet T x w0).card * Multiset.count t rest + _ := by
+            rw [Finset.sum_add_distrib, Finset.sum_const, Finset.card_attach, smul_eq_mul]
+    rw [hsum_eq, hcnt_br]; ring
+  -- Rewrite the three remaining sums in terms of branches T x
+  have hS1 : (∑ w0 ∈ T.neighborFinset x, (leaves ∩ sideSet T x w0).card) = leaves.card := by
+    rw [← Finset.card_biUnion hpw, ← hpart]
+  have hS2 : (∑ w0 ∈ (T.neighborFinset x).attach,
+      (leaves ∩ sideSet T x w0.1).card *
+        (if toRType (T.induce (sideSet T x w0.1 : Set α)) ⟨w0.1, self_mem_sideSet hT (mem_nb w0.2)⟩ = t then 1 else 0)) =
+      branchLeafCountR t * Multiset.count t (branches T x) := by
+    have h1 : ∀ w0 ∈ (T.neighborFinset x).attach,
+        (leaves ∩ sideSet T x w0.1).card *
+          (if toRType (T.induce (sideSet T x w0.1 : Set α)) ⟨w0.1, self_mem_sideSet hT (mem_nb w0.2)⟩ = t then 1 else 0) =
+        branchLeafCountR t *
+          (if toRType (T.induce (sideSet T x w0.1 : Set α)) ⟨w0.1, self_mem_sideSet hT (mem_nb w0.2)⟩ = t then 1 else 0) := by
+      intro w0 _
+      rw [leaves_inter_sideSet_card hT (mem_nb w0.2)]
+      split_ifs with h <;> simp [h]
+    rw [Finset.sum_congr rfl h1, ← Finset.mul_sum]
+    congr 1
+    rw [branches_eq_map hT, Multiset.count_map, ← Finset.filter_val, Finset.card_val, Finset.card_filter]
+    refine Finset.sum_congr rfl fun w0 _ => ?_
+    by_cases h : toRType (T.induce (sideSet T x w0.1 : Set α)) ⟨w0.1, self_mem_sideSet hT (mem_nb w0.2)⟩ = t
+    · rw [if_pos h, if_pos h.symm]
+    · rw [if_neg h, if_neg (Ne.symm h)]
+  have hS3 : (∑ w0 ∈ (T.neighborFinset x).attach,
+      Multiset.count t (leafDelTypes (T.induce (sideSet T x w0.1 : Set α)) ⟨w0.1, self_mem_sideSet hT (mem_nb w0.2)⟩)) =
+      ((branches T x).map fun b => Multiset.count t (leafDelTypesR b)).sum := by
+    rw [branches_eq_map hT, Multiset.map_map]
+    have haux : ∀ (S : Finset {w // w ∈ T.neighborFinset x}) (f : {w // w ∈ T.neighborFinset x} → ℕ),
+        (S.val.map f).sum = ∑ a ∈ S, f a := fun _ _ => rfl
+    rw [haux]
+    refine Finset.sum_congr rfl fun w0 _ => ?_
+    simp only [Function.comp_apply, leafDelTypesR_toRType]
+  have hsum_all' : (∑ w0 ∈ (T.neighborFinset x).attach,
+      ∑ u ∈ leaves ∩ sideSet T x w0.1,
+        Multiset.count t (if hu : x ≠ u then branches (T.induce {u}ᶜ) ⟨x, hu⟩ else 0)) +
+      (∑ w0 ∈ (T.neighborFinset x).attach, (leaves ∩ sideSet T x w0.1).card *
+        (if toRType (T.induce (sideSet T x w0.1 : Set α)) ⟨w0.1, self_mem_sideSet hT (mem_nb w0.2)⟩ = t then 1 else 0)) =
+      (∑ w0 ∈ (T.neighborFinset x).attach, (leaves ∩ sideSet T x w0.1).card * Multiset.count t (branches T x)) +
+      (∑ w0 ∈ (T.neighborFinset x).attach,
+        Multiset.count t (leafDelTypes (T.induce (sideSet T x w0.1 : Set α)) ⟨w0.1, self_mem_sideSet hT (mem_nb w0.2)⟩)) := by
+    rw [← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
+    exact Finset.sum_congr rfl fun w0 _ => hbr_count w0.1 w0.2
+  have hA1 : (∑ w0 ∈ (T.neighborFinset x).attach,
+      ∑ u ∈ leaves ∩ sideSet T x w0.1,
+        Multiset.count t (if hu : x ≠ u then branches (T.induce {u}ᶜ) ⟨x, hu⟩ else 0)) =
+      ∑ w0 ∈ T.neighborFinset x,
+      ∑ u ∈ leaves ∩ sideSet T x w0,
+        Multiset.count t (if hu : x ≠ u then branches (T.induce {u}ᶜ) ⟨x, hu⟩ else 0) :=
+    Finset.sum_attach (T.neighborFinset x) (fun w0 => ∑ u ∈ leaves ∩ sideSet T x w0,
+      Multiset.count t (if hu : x ≠ u then branches (T.induce {u}ᶜ) ⟨x, hu⟩ else 0))
+  have hA2 : (∑ w0 ∈ (T.neighborFinset x).attach, (leaves ∩ sideSet T x w0.1).card * Multiset.count t (branches T x)) =
+      ∑ w0 ∈ T.neighborFinset x, (leaves ∩ sideSet T x w0).card * Multiset.count t (branches T x) :=
+    Finset.sum_attach (T.neighborFinset x) (fun w0 => (leaves ∩ sideSet T x w0).card * Multiset.count t (branches T x))
+  rw [hA1, hA2, ← Finset.sum_mul, hS1, hS2, hS3] at hsum_all'
+  exact hsum_all'
+
+private lemma count_branches_eq_zero_of_card_le {α : Type*} [Fintype α] {T : SimpleGraph α}
+    (hT : T.IsTree) (x : α) {t : RType} (hlt : Fintype.card α ≤ t.1) :
+    Multiset.count t (branches T x) = 0 := by
+  rw [Multiset.count_eq_zero, branches_eq_map hT]
+  intro hm
+  obtain ⟨⟨w, hw⟩, _, heq⟩ := Multiset.mem_map.mp hm
+  have hf : t.1 = (sideSet T x w).card := by
+    have := congrArg Sigma.fst heq; simpa [toRType_fst] using this.symm
+  have hlt' : (sideSet T x w).card < Fintype.card α := by
+    have hnot := other_notMem_sideSet hT (mem_nb hw)
+    have := Finset.card_lt_card (Finset.ssubset_univ_iff.mpr fun (he : sideSet T x w = univ) => hnot (by rw [he]; exact mem_univ x))
+    rwa [card_univ] at this
+  omega
+
+private lemma branchLeafCountR_lt_leaves {α : Type*} [Fintype α] {T : SimpleGraph α}
+    (hT : T.IsTree) (x : α) (hd : 2 ≤ T.degree x) {t : RType} (ht_mem : t ∈ branches T x) :
+    branchLeafCountR t < (univ.filter fun u : α => T.degree u = 1).card := by
+  rw [branches_eq_map hT, Multiset.mem_map] at ht_mem
+  obtain ⟨⟨w, hw⟩, _, heq⟩ := ht_mem
+  rw [← heq, ← leaves_inter_sideSet_card hT (mem_nb hw)]
+  have hne_ex : ∃ w2 ∈ T.neighborFinset x, w2 ≠ w := by
+    have hc2 : 1 < (T.neighborFinset x).card := by rw [card_neighborFinset_eq_degree]; omega
+    exact Finset.exists_mem_ne hc2 w
+  obtain ⟨w2, hw2, hw2ne⟩ := hne_ex
+  obtain ⟨u2, hu2_in, hu2_deg⟩ := exists_leaf_in_sideSet hT (mem_nb hw2)
+  have hu2_not : u2 ∉ (univ.filter fun u : α => T.degree u = 1) ∩ sideSet T x w := fun hm =>
+    disjoint_left.mp (sideSet_disjoint_of_ne hT (mem_nb hw2) (mem_nb hw) hw2ne) hu2_in (mem_inter.mp hm).2
+  exact Finset.card_lt_card (Finset.ssubset_iff_subset_ne.mpr
+    ⟨inter_subset_left, fun h => hu2_not (h.symm ▸ mem_filter.mpr ⟨mem_univ _, hu2_deg⟩)⟩)
+
+private lemma strict_unicentroidal {V W : Type*} [Fintype V] [Fintype W]
+    (hV : 3 ≤ Fintype.card V) {G : SimpleGraph V} {H : SimpleGraph W}
+    (hG : G.IsTree) (hH : H.IsTree) (σ : V ≃ W)
+    (cards : ∀ v : V, Nonempty (G.induce {v}ᶜ ≃g H.induce {σ v}ᶜ))
+    (c : V) (hstrict : ∀ w ∈ G.neighborFinset c, 2 * (sideSet G c w).card < Fintype.card V - 1) :
+    Nonempty (G ≃g H) := by
+  have hVW : Fintype.card V = Fintype.card W := Fintype.card_congr σ
+  let d := σ c
+  obtain ⟨φc⟩ := cards c
+  have hsizes := card_sizes_eq_of_deck hG hH φc
+  have hstrictH : ∀ w ∈ H.neighborFinset d, 2 * (sideSet H d w).card < Fintype.card W - 1 := fun w hw => by
+    have hmem : (sideSet H d w).card ∈ (G.neighborFinset c).val.map (fun x => (sideSet G c x).card) :=
+      hsizes ▸ Multiset.mem_map.mpr ⟨w, hw, rfl⟩
+    obtain ⟨x, hx, heq⟩ := Multiset.mem_map.mp hmem
+    rw [← heq, ← hVW]; exact hstrict x hx
+  have hdeg_ge3 : 3 ≤ G.degree c := by
+    by_contra hlt; push Not at hlt
+    have hsum := sum_sideSet_cards hG c
+    have hle : ∑ w ∈ G.neighborFinset c, 2 * (sideSet G c w).card ≤ (G.neighborFinset c).card * (Fintype.card V - 2) :=
+      (sum_le_sum (g := fun _ => Fintype.card V - 2) fun w hw => by have := hstrict w hw; omega).trans_eq
+        (by rw [sum_const, smul_eq_mul])
+    rw [← mul_sum, card_neighborFinset_eq_degree] at hle
+    have h2 : G.degree c * (Fintype.card V - 2) ≤ 2 * (Fintype.card V - 2) := Nat.mul_le_mul_right _ (by omega)
+    omega
+  have hdegH_ge3 : 3 ≤ H.degree d := by rw [← degree_eq_of_deck hV σ cards c]; exact hdeg_ge3
+  let leavesG := univ.filter fun u : V => G.degree u = 1
+  let leavesH := univ.filter fun u : W => H.degree u = 1
+  have hmap_leaves : leavesH = leavesG.map σ.toEmbedding := by
+    ext w; simp only [leavesG, leavesH, mem_filter, mem_univ, true_and, mem_map]
+    exact ⟨fun hd => ⟨σ.symm w, by rw [degree_eq_of_deck hV σ cards, Equiv.apply_symm_apply]; exact hd, Equiv.apply_symm_apply _ _⟩,
+      fun ⟨v, hd, hv⟩ => hv ▸ (degree_eq_of_deck hV σ cards v).symm.trans hd⟩
+  have hL_eq : leavesG.card = leavesH.card := by rw [hmap_leaves, card_map]
+  have hleaves_sum : (leavesG.val.map fun u =>
+      if hu : c ≠ u then branches (G.induce {u}ᶜ) ⟨c, hu⟩ else 0).join =
+    (leavesH.val.map fun u =>
+      if hu : d ≠ u then branches (H.induce {u}ᶜ) ⟨d, hu⟩ else 0).join := by
+    have hmap : leavesH.val = leavesG.val.map σ := by rw [hmap_leaves]; rfl
+    rw [hmap, Multiset.map_map]
+    congr 1; refine Multiset.map_congr rfl fun u hu => ?_
+    obtain ⟨φ⟩ := cards u
+    have hdu : G.degree u = 1 := (mem_filter.mp hu).2
+    have hdu' : H.degree (σ u) = 1 := (degree_eq_of_deck hV σ cards u).symm.trans hdu
+    obtain ⟨hcu, hc_cent, _⟩ := strict_cent_leaf hG c hstrict hdu
+    obtain ⟨hdu_ne, _, hd_uniq⟩ := strict_cent_leaf hH d hstrictH hdu'
+    simp only [Function.comp_apply, dif_pos hcu, dif_pos hdu_ne]
+    have hG' : (G.induce {u}ᶜ).IsTree := ⟨hG.connected.induce_compl_singleton_of_degree_eq_one hdu, hG.isAcyclic.induce _⟩
+    have hφc : IsCentroid (H.induce {σ u}ᶜ) (φ ⟨c, hcu⟩) := fun w hw => by
+      have hw' : φ.symm w ∈ (G.induce {u}ᶜ).neighborFinset ⟨c, hcu⟩ := by
+        have hadj := φ.symm.map_rel_iff.mpr (mem_nb hw)
+        rw [φ.symm_apply_apply] at hadj
+        exact nb_mem hadj
+      have hcard : (sideSet (H.induce {σ u}ᶜ) (φ ⟨c, hcu⟩) w).card =
+          (sideSet (G.induce {u}ᶜ) ⟨c, hcu⟩ (φ.symm w)).card := by
+        rw [← Finset.card_map φ.toEquiv.toEmbedding, sideSet_map_iso φ, φ.apply_symm_apply]
+      rw [hcard, ← Fintype.card_congr φ.toEquiv]; exact hc_cent _ hw'
+    rw [branches_congr_iso hG' φ ⟨c, hcu⟩, hd_uniq _ hφc]
+  -- Downward induction on m = Fintype.card V - k
+  have hcount_eq : ∀ k : ℕ, ∀ t : RType, Fintype.card V ≤ t.1 + k →
+      Multiset.count t (branches G c) = Multiset.count t (branches H d) := by
     intro k
     induction k with
     | zero =>
-      intro U _ F r hge
-      have h0G : branchCount hG c F r = 0 := by
-        unfold branchCount
-        rw [Nat.card_eq_fintype_card, Fintype.card_eq_zero_iff]
-        refine ⟨fun ⟨K, hiso⟩ => ?_⟩
-        have hlt := hmax K
-        have hc : Nat.card K.supp = Fintype.card U := by
-          convert hiso.nat_card_eq.trans Nat.card_eq_fintype_card
-          exact Iff.rfl
-        omega
-      have h0H : branchCount hH d F r = 0 := by
-        unfold branchCount
-        rw [Nat.card_eq_fintype_card, Fintype.card_eq_zero_iff]
-        refine ⟨fun ⟨L, hiso⟩ => ?_⟩
-        have hlt := hmaxH L
-        have hc : Nat.card L.supp = Fintype.card U := by
-          convert hiso.nat_card_eq.trans Nat.card_eq_fintype_card
-          exact Iff.rfl
-        omega
-      exact h0G.trans h0H.symm
+      intro t ht
+      rw [count_branches_eq_zero_of_card_le hG c (by omega),
+        count_branches_eq_zero_of_card_le hH d (by omega)]
     | succ k ih =>
-      intro U _ F r hge
-      by_cases hprev : Fintype.card V - k ≤ Fintype.card U
-      · exact ih U F r hprev
-      have hnext : Fintype.card V - k ≤ Fintype.card U + 1 := by omega
-      let AG := {K : (G.induce {c}ᶜ).ConnectedComponent // Nat.card K.supp = Fintype.card U + 1}
-      let AH := {L : (H.induce {d}ᶜ).ConnectedComponent // Nat.card L.supp = Fintype.card U + 1}
-      have hmatch : ∃ ψ : AG ≃ AH, ∀ K : AG,
-          RootedIso K.val.toSimpleGraph (branchRoot hG c K.val)
-            (ψ K).val.toSimpleGraph (branchRoot hH d (ψ K).val) := by
-        apply equiv_of_rooted_counts
-          (fun K : AG => K.val.toSimpleGraph) (fun K : AG => branchRoot hG c K.val)
-          (fun L : AH => L.val.toSimpleGraph) (fun L : AH => branchRoot hH d L.val)
-        · intro K₀
-          have hbc := ih K₀.val.supp K₀.val.toSimpleGraph (branchRoot hG c K₀.val)
-            (by rw [← Nat.card_eq_fintype_card (α := K₀.val.supp), K₀.prop]; exact hnext)
-          have hG' : Nat.card {K : AG // RootedIso K.val.toSimpleGraph (branchRoot hG c K.val)
-                K₀.val.toSimpleGraph (branchRoot hG c K₀.val)} =
-              branchCount hG c K₀.val.toSimpleGraph (branchRoot hG c K₀.val) :=
-            Nat.card_congr
-              { toFun := fun x => ⟨x.val.val, x.prop⟩
-                invFun := fun x => ⟨⟨x.val, x.prop.nat_card_eq.trans K₀.prop⟩, x.prop⟩
-                left_inv := fun _ => rfl
-                right_inv := fun _ => rfl }
-          have hH' : Nat.card {L : AH // RootedIso L.val.toSimpleGraph (branchRoot hH d L.val)
-                K₀.val.toSimpleGraph (branchRoot hG c K₀.val)} =
-              branchCount hH d K₀.val.toSimpleGraph (branchRoot hG c K₀.val) :=
-            Nat.card_congr
-              { toFun := fun x => ⟨x.val.val, x.prop⟩
-                invFun := fun x => ⟨⟨x.val, x.prop.nat_card_eq.trans K₀.prop⟩, x.prop⟩
-                left_inv := fun _ => rfl
-                right_inv := fun _ => rfl }
-          rw [hG', hH', hbc]
-        · intro L₀
-          have hbc := ih L₀.val.supp L₀.val.toSimpleGraph (branchRoot hH d L₀.val)
-            (by rw [← Nat.card_eq_fintype_card (α := L₀.val.supp), L₀.prop]; exact hnext)
-          have hG' : Nat.card {K : AG // RootedIso K.val.toSimpleGraph (branchRoot hG c K.val)
-                L₀.val.toSimpleGraph (branchRoot hH d L₀.val)} =
-              branchCount hG c L₀.val.toSimpleGraph (branchRoot hH d L₀.val) :=
-            Nat.card_congr
-              { toFun := fun x => ⟨x.val.val, x.prop⟩
-                invFun := fun x => ⟨⟨x.val, x.prop.nat_card_eq.trans L₀.prop⟩, x.prop⟩
-                left_inv := fun _ => rfl
-                right_inv := fun _ => rfl }
-          have hH' : Nat.card {L : AH // RootedIso L.val.toSimpleGraph (branchRoot hH d L.val)
-                L₀.val.toSimpleGraph (branchRoot hH d L₀.val)} =
-              branchCount hH d L₀.val.toSimpleGraph (branchRoot hH d L₀.val) :=
-            Nat.card_congr
-              { toFun := fun x => ⟨x.val.val, x.prop⟩
-                invFun := fun x => ⟨⟨x.val, x.prop.nat_card_eq.trans L₀.prop⟩, x.prop⟩
-                left_inv := fun _ => rfl
-                right_inv := fun _ => rfl }
-          rw [hG', hH', hbc]
-      obtain ⟨ψ, hψ⟩ := hmatch
-      have hdel_eq : (∑ K : AG, delBranchMatch hG c K.val F r) =
-          ∑ L : AH, delBranchMatch hH d L.val F r :=
-        Fintype.sum_equiv ψ _ _ fun K => delBranchMatch_congr hG hH c d K.val (ψ K).val F r (hψ K)
-      have htot := hsum_eq F r
-      rw [sum_leaves_branchCount hG c hdegc F r, sum_leaves_branchCount hH d hdegd F r,
-        hdel_eq, ← hleaves_eq] at htot
-      have hmul : branchCount hG c F r * (Nat.card {v : V // G.degree v = 1} - rootedLeafCount F r) =
-          branchCount hH d F r * (Nat.card {v : V // G.degree v = 1} - rootedLeafCount F r) :=
-        Nat.add_right_cancel htot
-      by_cases h0 : branchCount hG c F r = 0 ∧ branchCount hH d F r = 0
-      · exact h0.1.trans h0.2.symm
-      · have hpos_diff : 0 < Nat.card {v : V // G.degree v = 1} - rootedLeafCount F r := by
-          by_cases hGpos : 0 < branchCount hG c F r
-          · have hne : Nonempty {K : (G.induce {c}ᶜ).ConnectedComponent //
-                RootedIso K.toSimpleGraph (branchRoot hG c K) F r} :=
-              Nat.card_pos_iff.mp hGpos |>.1
-            obtain ⟨⟨K, hK⟩⟩ := hne
-            have h1 := branch_leaf_card_eq hG c K r hK
-            have h2 := branch_leaf_card_lt_total hG c hdegc K
+      intro t ht
+      by_cases hbig : Fintype.card V ≤ t.1 + k
+      · exact ih t hbig
+      · have hfilt_eq : (branches G c).filter (fun b => b.1 = t.1 + 1) =
+            (branches H d).filter (fun b => b.1 = t.1 + 1) := by
+          ext b; simp only [Multiset.count_filter]
+          split_ifs with hb
+          · exact ih b (by omega)
+          · rfl
+        have hsum_ld_eq : ((branches G c).map fun b => Multiset.count t (leafDelTypesR b)).sum =
+            ((branches H d).map fun b => Multiset.count t (leafDelTypesR b)).sum := by
+          have hfilt_sum : ∀ M : Multiset RType,
+              (M.map fun b => Multiset.count t (leafDelTypesR b)).sum =
+              ((M.filter fun b => b.1 = t.1 + 1).map fun b => Multiset.count t (leafDelTypesR b)).sum := fun M => by
+            induction M using Multiset.induction_on with
+            | empty => simp
+            | cons a s ihs =>
+              by_cases ha : a.1 = t.1 + 1
+              · rw [Multiset.filter_cons_of_pos (s := s) ha, Multiset.map_cons, Multiset.map_cons,
+                  Multiset.sum_cons, Multiset.sum_cons, ihs]
+              · have h0 : Multiset.count t (leafDelTypesR a) = 0 :=
+                  Multiset.count_eq_zero.mpr fun hm => ha (leafDelTypesR_mem_fst hm).symm
+                rw [Multiset.filter_cons_of_neg (s := s) ha, Multiset.map_cons, Multiset.sum_cons, h0, zero_add, ihs]
+          rw [hfilt_sum (branches G c), hfilt_sum (branches H d), hfilt_eq]
+        have hG_f := strict_leaf_join_count hG c (by omega) t
+        have hH_f := strict_leaf_join_count hH d (by omega) t
+        dsimp only at hG_f hH_f
+        have hjoin_c : Multiset.count t (leavesG.val.map fun u =>
+            if hu : c ≠ u then branches (G.induce {u}ᶜ) ⟨c, hu⟩ else 0).join =
+          Multiset.count t (leavesH.val.map fun u =>
+            if hu : d ≠ u then branches (H.induce {u}ᶜ) ⟨d, hu⟩ else 0).join :=
+          congrArg (Multiset.count t) hleaves_sum
+        by_cases hboth0 : Multiset.count t (branches G c) = 0 ∧ Multiset.count t (branches H d) = 0
+        · exact hboth0.1.trans hboth0.2.symm
+        · have hblc_lt : branchLeafCountR t < leavesG.card := by
+            by_cases h1 : 0 < Multiset.count t (branches G c)
+            · exact branchLeafCountR_lt_leaves hG c (by omega) (Multiset.count_pos.mp h1)
+            · have h2 : 0 < Multiset.count t (branches H d) := by omega
+              rw [hL_eq]; exact branchLeafCountR_lt_leaves hH d (by omega) (Multiset.count_pos.mp h2)
+          have hmul : (leavesG.card - branchLeafCountR t) * Multiset.count t (branches G c) =
+              (leavesG.card - branchLeafCountR t) * Multiset.count t (branches H d) := by
+            rw [Nat.sub_mul, Nat.sub_mul]
+            have hleG : branchLeafCountR t * Multiset.count t (branches G c) ≤ leavesG.card * Multiset.count t (branches G c) :=
+              Nat.mul_le_mul_right _ hblc_lt.le
+            have hleH : branchLeafCountR t * Multiset.count t (branches H d) ≤ leavesG.card * Multiset.count t (branches H d) :=
+              Nat.mul_le_mul_right _ hblc_lt.le
+            have hH_f' : Multiset.count t (leavesH.val.map fun u =>
+                if hu : d ≠ u then branches (H.induce {u}ᶜ) ⟨d, hu⟩ else 0).join +
+                branchLeafCountR t * Multiset.count t (branches H d) =
+              leavesG.card * Multiset.count t (branches H d) +
+                ((branches H d).map fun b => Multiset.count t (leafDelTypesR b)).sum := by
+              rw [hL_eq]; exact hH_f
+            have hG_f' : Multiset.count t (leavesG.val.map fun u =>
+                if hu : c ≠ u then branches (G.induce {u}ᶜ) ⟨c, hu⟩ else 0).join +
+                branchLeafCountR t * Multiset.count t (branches G c) =
+              leavesG.card * Multiset.count t (branches G c) +
+                ((branches G c).map fun b => Multiset.count t (leafDelTypesR b)).sum := hG_f
             omega
-          · have hHpos : 0 < branchCount hH d F r := by omega
-            have hne : Nonempty {L : (H.induce {d}ᶜ).ConnectedComponent //
-                RootedIso L.toSimpleGraph (branchRoot hH d L) F r} :=
-              Nat.card_pos_iff.mp hHpos |>.1
-            obtain ⟨⟨L, hL⟩⟩ := hne
-            have h1 := branch_leaf_card_eq hH d L r hL
-            have h2 := branch_leaf_card_lt_total hH d hdegd L
-            rw [← hleaves_eq] at h2
-            omega
-        exact Nat.eq_of_mul_eq_mul_right hpos_diff hmul
-  have hall : ∀ (U : Type) [Fintype U] (F : SimpleGraph U) (r : U),
-      branchCount hG c F r = branchCount hH d F r := fun U _ F r =>
-    hind (Fintype.card V) U F r (by simp)
-  obtain ⟨p, hp⟩ := equiv_of_rooted_counts
-    (fun K : (G.induce {c}ᶜ).ConnectedComponent => K.toSimpleGraph) (fun K => branchRoot hG c K)
-    (fun L : (H.induce {d}ᶜ).ConnectedComponent => L.toSimpleGraph) (fun L => branchRoot hH d L)
-    (fun K₀ => hall _ K₀.toSimpleGraph (branchRoot hG c K₀))
-    (fun L₀ => hall _ L₀.toSimpleGraph (branchRoot hH d L₀))
-  exact iso_of_branch_equiv hG hH c d p hp
+          exact Nat.eq_of_mul_eq_mul_left (by omega : 0 < leavesG.card - branchLeafCountR t) hmul
+  have hbr_eq : branches G c = branches H d := Multiset.ext.mpr fun t => hcount_eq (Fintype.card V) t (by omega)
+  exact ⟨(iso_of_branches_eq hG hH hbr_eq).choose⟩
 
-end KellyTree
+/- ### Section 11: Bicenter invariance and Cases 2–4 -/
 
-namespace KellyTree
+private lemma isCentroid_map_iso {α β : Type*} [Fintype α] [Fintype β]
+    {G : SimpleGraph α} {H : SimpleGraph β} (φ : G ≃g H) {c : α} (hc : IsCentroid G c) :
+    IsCentroid H (φ c) := fun w hw => by
+  have hw' : φ.symm w ∈ G.neighborFinset c := by
+    have hadj := φ.symm.map_rel_iff.mpr (mem_nb hw)
+    rw [φ.symm_apply_apply] at hadj; exact nb_mem hadj
+  have hcard : (sideSet H (φ c) w).card = (sideSet G c (φ.symm w)).card := by
+    rw [← Finset.card_map φ.toEquiv.toEmbedding, sideSet_map_iso φ, φ.apply_symm_apply]
+  rw [hcard, ← Fintype.card_congr φ.toEquiv]; exact hc _ hw'
 
-open SimpleGraph
-open scoped BigOperators Classical
-
-theorem nat_card_neighborSet_eq_degree {U : Type*} [Fintype U]
-    (F : SimpleGraph U) [DecidableRel F.Adj] (x : U) :
-    Nat.card (F.neighborSet x) = F.degree x := by
-  rw [Nat.card_eq_fintype_card, SimpleGraph.card_neighborSet_eq_degree]
-
-def isBranchPt {U : Type*} (F : SimpleGraph U) (r x : U) : Prop :=
-  (x = r ∧ 2 ≤ Nat.card (F.neighborSet r)) ∨ (x ≠ r ∧ 3 ≤ Nat.card (F.neighborSet x))
-
-noncomputable def stemLen {U : Type*} [Finite U] (F : SimpleGraph U) (r : U) : ℕ :=
-  letI : Fintype U := Fintype.ofFinite U
-  let S := Finset.univ.filter fun x => isBranchPt F r x
-  if h : S.Nonempty then S.inf' h (fun x => F.dist r x) else Nat.card U
-
-theorem iso_nat_card_neighborSet {U V : Type*} {F : SimpleGraph U} {G : SimpleGraph V}
-    (e : F ≃g G) (x : U) : Nat.card (G.neighborSet (e x)) = Nat.card (F.neighborSet x) := by
-  refine (Nat.card_congr (Equiv.subtypeEquiv e.toEquiv fun y => ?_)).symm
-  simp only [RelIso.coe_fn_toEquiv, mem_neighborSet]
-  exact e.map_rel_iff.symm
-
-theorem isBranchPt_iso {U V : Type*} {F : SimpleGraph U} {G : SimpleGraph V}
-    (e : F ≃g G) (r x : U) :
-    isBranchPt F r x ↔ isBranchPt G (e r) (e x) := by
-  unfold isBranchPt
-  rw [iso_nat_card_neighborSet e r, iso_nat_card_neighborSet e x]
-  simp [e.injective.eq_iff]
-
-theorem stemLen_congr {U V : Type*} [Finite U] [Finite V]
-    {F : SimpleGraph U} {G : SimpleGraph V}
-    (hF : F.Connected) {r : U} {s : V} (hiso : RootedIso F r G s) :
-    stemLen F r = stemLen G s := by
-  obtain ⟨e, rfl⟩ := hiso
-  unfold stemLen
-  let : Fintype U := Fintype.ofFinite U
-  let : Fintype V := Fintype.ofFinite V
-  set SF := Finset.univ.filter fun x => isBranchPt F r x
-  set SG := Finset.univ.filter fun y => isBranchPt G (e r) y
-  have hSG : SG = SF.map e.toEquiv.toEmbedding := by
-    ext y
-    simp only [SG, SF, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map,
-      Equiv.toEmbedding_apply]
-    constructor
-    · intro hy
-      refine ⟨e.symm y, ?_, e.apply_symm_apply y⟩
-      rwa [isBranchPt_iso e r (e.symm y), e.apply_symm_apply]
-    · rintro ⟨x, hx, rfl⟩
-      exact (isBranchPt_iso e r x).mp hx
-  by_cases hSF : SF.Nonempty
-  · have hSGne : SG.Nonempty := by rw [hSG]; exact hSF.map
-    rw [dif_pos hSF, dif_pos hSGne]
-    apply le_antisymm
-    · rw [Finset.le_inf'_iff]
-      intro y hy
-      rw [hSG] at hy
-      obtain ⟨x, hx, rfl⟩ := Finset.mem_map.mp hy
-      simp only [Equiv.toEmbedding_apply, RelIso.coe_fn_toEquiv]
-      rw [iso_dist_eq_of_connected hF e r x]
-      exact Finset.inf'_le _ hx
-    · rw [Finset.le_inf'_iff]
-      intro x hx
-      have hy : e x ∈ SG := by
-        rw [hSG]
-        exact Finset.mem_map.mpr ⟨x, hx, rfl⟩
-      have hle := Finset.inf'_le (f := fun y => G.dist (e r) y) hy
-      rwa [iso_dist_eq_of_connected hF e r x] at hle
-  · have hSGem : ¬ SG.Nonempty := by
-      rw [hSG]
-      intro ⟨y, hy⟩
-      obtain ⟨x, hx, _⟩ := Finset.mem_map.mp hy
-      exact hSF ⟨x, hx⟩
-    rw [dif_neg hSF, dif_neg hSGem]
-    exact Nat.card_congr e.toEquiv
-
-theorem dist_lt_card_of_connected {U : Type*} [Finite U] {F : SimpleGraph U}
-    (hF : F.Connected) (u v : U) : F.dist u v < Nat.card U := by
-  let : Fintype U := Fintype.ofFinite U
-  obtain ⟨p, hp, hlen⟩ := hF.exists_path_of_dist u v
-  have hnodup : p.support.Nodup := hp.support_nodup
-  have hle : p.support.length ≤ Fintype.card U := hnodup.length_le_card
-  have hlen_sup : p.support.length = p.length + 1 := Walk.length_support p
-  rw [Nat.card_eq_fintype_card]
+private lemma centroid_third_eq {α : Type*} [Fintype α] {T : SimpleGraph α} (hT : T.IsTree)
+    {a b z : α} (hab : a ≠ b) (ha : IsCentroid T a) (hb : IsCentroid T b) (hz : IsCentroid T z) :
+    z = a ∨ z = b := by
+  by_contra hnot; push Not at hnot
+  obtain ⟨hab_adj, hab_eq⟩ := centroid_adj_or_eq hT ha hb hab
+  obtain ⟨haz_adj, haz_eq⟩ := centroid_adj_or_eq hT ha hz (Ne.symm hnot.1)
+  have hdisj := sideSet_disjoint_of_ne hT hab_adj haz_adj (Ne.symm hnot.2)
+  have ha_not1 := other_notMem_sideSet hT hab_adj
+  have ha_not2 := other_notMem_sideSet hT haz_adj
+  have hsub : insert a (sideSet T a b ∪ sideSet T a z) ⊆ univ := subset_univ _
+  have hle := card_le_card hsub
+  rw [card_insert_of_notMem (by simp [ha_not1, ha_not2]), card_union_of_disjoint hdisj, card_univ] at hle
   omega
 
-theorem stemLen_le_card {U : Type*} [Finite U] {F : SimpleGraph U}
-    (hF : F.Connected) (r : U) : stemLen F r ≤ Nat.card U := by
-  unfold stemLen
-  dsimp only
-  split_ifs with h
-  · obtain ⟨x, hx⟩ := h
-    exact (Finset.inf'_le (f := fun x => F.dist r x) hx).trans (dist_lt_card_of_connected hF r x).le
-  · exact le_rfl
-
-theorem stemLen_lt_card_iff {U : Type*} [Finite U] {F : SimpleGraph U}
-    (hF : F.Connected) (r : U) :
-    stemLen F r < Nat.card U ↔ ∃ x : U, isBranchPt F r x := by
-  unfold stemLen
-  let : Fintype U := Fintype.ofFinite U
-  set S := Finset.univ.filter fun x => isBranchPt F r x
-  constructor
-  · intro hlt
-    by_cases hS : S.Nonempty
-    · obtain ⟨x, hx⟩ := hS
-      exact ⟨x, (Finset.mem_filter.mp hx).2⟩
-    · rw [dif_neg hS] at hlt
+private lemma bicentroid_of_half_side {α : Type*} [Fintype α] {T : SimpleGraph α} (hT : T.IsTree)
+    {a b : α} (hab : T.Adj a b) (heq : 2 * (sideSet T a b).card = Fintype.card α) :
+    IsCentroid T a ∧ IsCentroid T b := by
+  have hadd := sideSet_card_add hT hab
+  have hhalf : ∀ {x y : α} (hxy : T.Adj x y), 2 * (sideSet T x y).card = Fintype.card α →
+      IsCentroid T x := fun {x y} hxy h2 w hw => by
+    by_cases hwy : w = y
+    · subst hwy; omega
+    · have hdisj := sideSet_disjoint_of_ne hT hxy (mem_nb hw) (Ne.symm hwy)
+      have hle := card_le_card (subset_univ (sideSet T x y ∪ sideSet T x w))
+      rw [card_union_of_disjoint hdisj, card_univ] at hle
       omega
-  · rintro ⟨x, hx⟩
-    have hmem : x ∈ S := Finset.mem_filter.mpr ⟨Finset.mem_univ x, hx⟩
-    have hS : S.Nonempty := ⟨x, hmem⟩
-    rw [dif_pos hS]
-    exact (Finset.inf'_le (f := fun z => F.dist r z) hmem).trans_lt
-      (dist_lt_card_of_connected hF r x)
+  exact ⟨hhalf hab heq, hhalf hab.symm (by omega)⟩
 
-theorem deg_le_two_of_stemLen_eq_card {U : Type*} [Fintype U] {F : SimpleGraph U}
-    [DecidableRel F.Adj] (hF : F.Connected) (r : U)
-    (heq : stemLen F r = Nat.card U) :
-    F.degree r ≤ 1 ∧ ∀ x : U, F.degree x ≤ 2 := by
-  have hno : ¬ ∃ x : U, isBranchPt F r x := by
-    rw [← stemLen_lt_card_iff hF r]; omega
-  push Not at hno
-  have hr : F.degree r ≤ 1 := by
-    have := hno r
-    simp only [isBranchPt, nat_card_neighborSet_eq_degree] at this
-    push Not at this
-    have := this.1 True.intro
-    omega
-  refine ⟨hr, fun x => ?_⟩
-  by_cases hx : x = r
-  · subst hx; omega
-  · have := hno x
-    simp only [isBranchPt, nat_card_neighborSet_eq_degree] at this
-    push Not at this
-    have := this.2 hx
-    omega
+private lemma bicenter_halves_iso {α β : Type*} [Fintype α] [Fintype β]
+    {G : SimpleGraph α} {H : SimpleGraph β} (hG : G.IsTree) (hH : H.IsTree) (φ : G ≃g H)
+    {a1 a2 : α} (ha12 : G.Adj a1 a2) (ha1 : IsCentroid G a1) (ha2 : IsCentroid G a2)
+    {b1 b2 : β} (hb12 : H.Adj b1 b2) (hb1 : IsCentroid H b1) (hb2 : IsCentroid H b2) :
+    ({toRType (G.induce (sideSet G a2 a1 : Set α)) ⟨a1, self_mem_sideSet hG ha12.symm⟩,
+      toRType (G.induce (sideSet G a1 a2 : Set α)) ⟨a2, self_mem_sideSet hG ha12⟩} : Multiset RType) =
+    {toRType (H.induce (sideSet H b2 b1 : Set β)) ⟨b1, self_mem_sideSet hH hb12.symm⟩,
+     toRType (H.induce (sideSet H b1 b2 : Set β)) ⟨b2, self_mem_sideSet hH hb12⟩} := by
+  have h1 := centroid_third_eq hH hb12.ne hb1 hb2 (isCentroid_map_iso φ ha1)
+  have h2 := centroid_third_eq hH hb12.ne hb1 hb2 (isCentroid_map_iso φ ha2)
+  have hne : φ a1 ≠ φ a2 := fun h => ha12.ne (φ.injective h)
+  have hside_iso : ∀ {u v : α} (huv : G.Adj u v),
+      toRType (G.induce (sideSet G u v : Set α)) ⟨v, self_mem_sideSet hG huv⟩ =
+      toRType (H.induce (sideSet H (φ u) (φ v) : Set β)) ⟨φ v, self_mem_sideSet hH (φ.map_rel_iff.mpr huv)⟩ := fun {u v} huv => by
+    rw [toRType_eq_iff]
+    have hset : (sideSet H (φ u) (φ v) : Set β) = φ '' (sideSet G u v : Set α) := by
+      rw [← sideSet_map_iso φ u v, Finset.coe_map]; rfl
+    obtain ⟨ψ, hψ⟩ := rIso_induce_of_iso φ (sideSet G u v : Set α) (self_mem_sideSet hG huv)
+    refine ⟨ψ.trans ⟨Equiv.setCongr hset.symm, fun {_ _} => Iff.rfl⟩, ?_⟩
+    apply Subtype.ext; change (ψ _).1 = φ v; exact congrArg Subtype.val hψ
+  have hside_eq : ∀ {u1 v1 u2 v2 : β} (h1 : H.Adj u1 v1) (h2 : H.Adj u2 v2), u1 = u2 → v1 = v2 →
+      toRType (H.induce (sideSet H u1 v1 : Set β)) ⟨v1, self_mem_sideSet hH h1⟩ =
+      toRType (H.induce (sideSet H u2 v2 : Set β)) ⟨v2, self_mem_sideSet hH h2⟩ := by
+    rintro _ _ _ _ _ _ rfl rfl; rfl
+  rcases h1 with h1 | h1 <;> rcases h2 with h2 | h2
+  · exact absurd (h1.trans h2.symm) hne
+  · rw [hside_iso ha12.symm, hside_iso ha12,
+      hside_eq (φ.map_rel_iff.mpr ha12.symm) hb12.symm h2 h1,
+      hside_eq (φ.map_rel_iff.mpr ha12) hb12 h1 h2]
+  · rw [hside_iso ha12.symm, hside_iso ha12, Multiset.pair_comm,
+      hside_eq (φ.map_rel_iff.mpr ha12.symm) hb12 h2 h1,
+      hside_eq (φ.map_rel_iff.mpr ha12) hb12.symm h1 h2]
+  · exact absurd (h1.trans h2.symm) hne
 
-theorem induce_dist_eq {U : Type*} {T : SimpleGraph U} (hT : T.IsTree)
-    {S : Set U} (hS : (T.induce S).Connected) (x y : S) :
-    (T.induce S).dist x y = T.dist x.val y.val := by
-  obtain ⟨p, hp, hlen⟩ := hS.exists_path_of_dist x y
-  let f := SimpleGraph.Embedding.induce (G := T) S
-  have hmap : (p.map f.toHom).IsPath := hp.map f.injective
-  have ht := tree_path_length hT hmap
-  rw [Walk.length_map] at ht
-  exact hlen.symm.trans ht
-
-theorem stemLen_add_root_delete_leaf {U : Type*} [Finite U]
-    {T : SimpleGraph U} (hT : T.IsTree)
-    (hcard : 3 ≤ Nat.card U) {c v : U}
-    (hc : Nat.card (T.neighborSet c) = 1) (hv : Nat.card (T.neighborSet v) = 1) (hvc : v ≠ c)
-    {a₁ : ({c}ᶜ : Set U)} (ha₁ : T.Adj c a₁.val) :
-    let A₁ := T.induce {c}ᶜ
-    let Av := T.induce {v}ᶜ
-    (stemLen A₁ a₁ < Nat.card ({c}ᶜ : Set U) →
-      stemLen A₁ a₁ < stemLen Av ⟨c, hvc.symm⟩) ∧
-    (stemLen A₁ a₁ = Nat.card ({c}ᶜ : Set U) →
-      stemLen Av ⟨c, hvc.symm⟩ = Nat.card ({c}ᶜ : Set U)) := by
-  let : Fintype U := Fintype.ofFinite U
-  intro A₁ Av
-  have hc' : T.degree c = 1 := by rw [← nat_card_neighborSet_eq_degree]; exact hc
-  have hv' : T.degree v = 1 := by rw [← nat_card_neighborSet_eq_degree]; exact hv
-  have hcard' : 3 ≤ Fintype.card U := by rw [← Nat.card_eq_fintype_card]; exact hcard
-  have hA₁_conn : A₁.Connected := hT.connected.induce_compl_singleton_of_degree_eq_one hc'
-  have hAv_conn : Av.Connected := hT.connected.induce_compl_singleton_of_degree_eq_one hv'
-  have hcard_c : Nat.card ({c}ᶜ : Set U) = Fintype.card U - 1 := by
-    rw [Nat.card_eq_fintype_card, Fintype.card_compl_set, @Fintype.card_unique ({c} : Set U)]
-  have hcard_v : Nat.card ({v}ᶜ : Set U) = Fintype.card U - 1 := by
-    rw [Nat.card_eq_fintype_card, Fintype.card_compl_set, @Fintype.card_unique ({v} : Set U)]
-  have hdegA₁ (x : ({c}ᶜ : Set U)) :
-      Nat.card (A₁.neighborSet x) = T.degree x.val - if T.Adj c x.val then 1 else 0 := by
-    rw [nat_card_neighborSet_eq_degree]
-    convert degree_delete T c x
-  have hdegAv (x : ({v}ᶜ : Set U)) :
-      Nat.card (Av.neighborSet x) = T.degree x.val - if T.Adj v x.val then 1 else 0 := by
-    rw [nat_card_neighborSet_eq_degree]
-    convert degree_delete T v x
-  have : Nontrivial ({c}ᶜ : Set U) := Fintype.one_lt_card_iff_nontrivial.mp (by
-    rw [← Nat.card_eq_fintype_card, hcard_c]; omega)
-  have hva₁ : v ≠ a₁.val := by
-    have hpos : 0 < Nat.card (A₁.neighborSet a₁) := by
-      rw [nat_card_neighborSet_eq_degree]
-      exact hA₁_conn.preconnected.degree_pos_of_nontrivial a₁
-    have hd := hdegA₁ a₁
-    rw [if_pos ha₁] at hd
-    intro heq
-    rw [← heq, hv'] at hd
-    omega
-  have hdeg_c_Av : Nat.card (Av.neighborSet ⟨c, hvc.symm⟩) = 1 := by
-    have hd := hdegAv ⟨c, hvc.symm⟩
-    have hnot : ¬ T.Adj v c := by
-      intro hadj
-      obtain ⟨_, _, hu⟩ := degree_eq_one_iff_existsUnique_adj.mp hc'
-      exact hva₁ ((hu v hadj.symm).trans (hu a₁.val ha₁).symm)
-    rw [if_neg hnot, Nat.sub_zero, hc'] at hd
-    exact hd
-  constructor
-  · intro hlt
-    conv_rhs => unfold stemLen
-    dsimp only
-    let : Fintype ({v}ᶜ : Set U) := Fintype.ofFinite _
-    set SAv := Finset.univ.filter fun y => isBranchPt Av ⟨c, hvc.symm⟩ y
-    by_cases hSAv : SAv.Nonempty
-    · rw [dif_pos hSAv, Finset.lt_inf'_iff]
-      intro y hy
-      have hbp := (Finset.mem_filter.mp hy).2
-      have hyc : y.val ≠ c := by
-        rintro heq
-        have hyc' : y = ⟨c, hvc.symm⟩ := Subtype.ext heq
-        subst hyc'
-        rcases hbp with ⟨_, h2⟩ | ⟨hne, _⟩
-        · omega
-        · exact hne rfl
-      have hdeg3 : 3 ≤ Nat.card (Av.neighborSet y) := by
-        rcases hbp with ⟨heq, _⟩ | ⟨_, h3⟩
-        · exact (hyc (congrArg Subtype.val heq)).elim
-        · exact h3
-      have hdegT : 3 ≤ T.degree y.val := by
-        have hd := hdegAv y
+private lemma all_branches_eq_of_const_leafDel {α : Type*} [Fintype α] {T : SimpleGraph α}
+    (hT : T.IsTree) (r : α) (hdeg : 2 ≤ T.degree r) {k0 : RType}
+    (hconst : ∀ t ∈ leafDelTypes T r, t = k0) :
+    ∃ B : RType, branches T r = Multiset.replicate (T.degree r) B := by
+  have hne : (T.neighborFinset r).Nonempty := by
+    rw [← card_pos, card_neighborFinset_eq_degree]; omega
+  obtain ⟨w0, hw0⟩ := hne
+  let B := toRType (T.induce (sideSet T r w0 : Set α)) ⟨w0, self_mem_sideSet hT (mem_nb hw0)⟩
+  have hpair : ∀ w1 (hw1 : w1 ∈ T.neighborFinset r) w2 (hw2 : w2 ∈ T.neighborFinset r),
+      toRType (T.induce (sideSet T r w1 : Set α)) ⟨w1, self_mem_sideSet hT (mem_nb hw1)⟩ =
+      toRType (T.induce (sideSet T r w2 : Set α)) ⟨w2, self_mem_sideSet hT (mem_nb hw2)⟩ := by
+    intro w1 hw1 w2 hw2
+    wlog hle : (sideSet T r w2).card ≤ (sideSet T r w1).card generalizing w1 w2
+    · exact (this w2 hw2 w1 hw1 (by omega)).symm
+    by_contra hdiff
+    let b1 := toRType (T.induce (sideSet T r w1 : Set α)) ⟨w1, self_mem_sideSet hT (mem_nb hw1)⟩
+    let b2 := toRType (T.induce (sideSet T r w2 : Set α)) ⟨w2, self_mem_sideSet hT (mem_nb hw2)⟩
+    obtain ⟨u1, hu1_in, hu1_deg⟩ := exists_leaf_in_sideSet hT (mem_nb hw1)
+    obtain ⟨u2, hu2_in, hu2_deg⟩ := exists_leaf_in_sideSet hT (mem_nb hw2)
+    have hru1 : r ≠ u1 := fun h => other_notMem_sideSet hT (mem_nb hw1) (h ▸ hu1_in)
+    have hru2 : r ≠ u2 := fun h => other_notMem_sideSet hT (mem_nb hw2) (h ▸ hu2_in)
+    have hu1_nrl : u1 ∈ nonRootLeaves T r := by
+      simp only [nonRootLeaves, mem_filter, mem_erase, mem_univ, and_true]; exact ⟨hru1.symm, hu1_deg⟩
+    have hu2_nrl : u2 ∈ nonRootLeaves T r := by
+      simp only [nonRootLeaves, mem_filter, mem_erase, mem_univ, and_true]; exact ⟨hru2.symm, hu2_deg⟩
+    have ht1 : toRType (T.induce {u1}ᶜ) ⟨r, hru1⟩ = k0 :=
+      hconst _ (Multiset.mem_map.mpr ⟨u1, hu1_nrl, by simp [dif_pos hru1]⟩)
+    have ht2 : toRType (T.induce {u2}ᶜ) ⟨r, hru2⟩ = k0 :=
+      hconst _ (Multiset.mem_map.mpr ⟨u2, hu2_nrl, by simp [dif_pos hru2]⟩)
+    obtain ⟨φ, hφ⟩ := toRType_eq_iff.mp (ht1.trans ht2.symm)
+    have hT1 : (T.induce {u1}ᶜ).IsTree := ⟨hT.connected.induce_compl_singleton_of_degree_eq_one hu1_deg, hT.isAcyclic.induce _⟩
+    have hbr_eq : branches (T.induce {u1}ᶜ) ⟨r, hru1⟩ = branches (T.induce {u2}ᶜ) ⟨r, hru2⟩ := by
+      rw [branches_congr_iso hT1 φ ⟨r, hru1⟩, hφ]
+    have hcnt_eq := congrArg (Multiset.count b1) hbr_eq
+    have hdel1 : Multiset.count b1 (branches (T.induce {u1}ᶜ) ⟨r, hru1⟩) + 1 = Multiset.count b1 (branches T r) := by
+      rw [branches_leaf_del_eq hT hw1 hu1_deg hu1_in, branches_erase_eq hT hw1, Multiset.count_cons_self]
+      by_cases hu1w : u1 = w1
+      · rw [dif_pos hu1w]
+      · rw [dif_neg hu1w, Multiset.count_cons_of_ne]
+        intro heq
+        have hf := congrArg Sigma.fst heq
+        simp only [toRType_fst, b1] at hf
+        rw [card_compl_singleton, card_coe_eq] at hf
+        have hpos : 0 < (sideSet T r w1).card := card_pos.mpr ⟨u1, hu1_in⟩
         omega
-      let y' : ({c}ᶜ : Set U) := ⟨y.val, hyc⟩
-      have hdist_Av : Av.dist ⟨c, hvc.symm⟩ y = T.dist c y.val :=
-        induce_dist_eq hT hAv_conn ⟨c, hvc.symm⟩ y
-      have hdist_A₁ : A₁.dist a₁ y' = T.dist a₁.val y.val :=
-        induce_dist_eq hT hA₁_conn a₁ y'
-      have hdist_step : T.dist c y.val = T.dist a₁.val y.val + 1 := by
-        let K := A₁.connectedComponentMk a₁
-        have hyK : y' ∈ K.supp := ConnectedComponent.sound (hA₁_conn.preconnected y' a₁)
-        have hstep := component_towards_neighbor hT c K hyK rfl ha₁
-        rw [dist_comm (G := T) (u := y.val) (v := c),
-          dist_comm (G := T) (u := y.val) (v := a₁.val)] at hstep
-        exact hstep
-      have hbp' : isBranchPt A₁ a₁ y' := by
-        by_cases hya : y' = a₁
-        · left
-          refine ⟨hya, ?_⟩
-          have hd := hdegA₁ a₁
-          rw [if_pos ha₁] at hd
-          have hyeq : y.val = a₁.val := congrArg Subtype.val hya
-          rw [← hyeq] at hd
-          omega
-        · right
-          refine ⟨hya, ?_⟩
-          have hd := hdegA₁ y'
-          have hnot : ¬ T.Adj c y.val := by
-            intro hadj
-            obtain ⟨_, _, hu⟩ := degree_eq_one_iff_existsUnique_adj.mp hc'
-            exact hya (Subtype.ext ((hu y.val hadj).trans (hu a₁.val ha₁).symm))
-          change Nat.card (A₁.neighborSet y') = T.degree y.val - if T.Adj c y.val then 1 else 0 at hd
-          rw [if_neg hnot, Nat.sub_zero] at hd
-          omega
-      have hle_stem : stemLen A₁ a₁ ≤ A₁.dist a₁ y' := by
-        unfold stemLen
-        let : Fintype ({c}ᶜ : Set U) := Fintype.ofFinite _
-        set SA₁ := Finset.univ.filter fun z => isBranchPt A₁ a₁ z
-        have hmem : y' ∈ SA₁ := Finset.mem_filter.mpr ⟨Finset.mem_univ y', hbp'⟩
-        rw [dif_pos ⟨y', hmem⟩]
-        exact Finset.inf'_le (f := fun z => A₁.dist a₁ z) hmem
-      omega
-    · rw [dif_neg hSAv]
-      omega
-  · intro heq
-    obtain ⟨ha₁_le, hall_le⟩ := deg_le_two_of_stemLen_eq_card hA₁_conn a₁ heq
-    have hno : ¬ ∃ y, isBranchPt Av ⟨c, hvc.symm⟩ y := by
-      rintro ⟨y, hbp⟩
-      rcases hbp with ⟨_, h2⟩ | ⟨hne, h3⟩
-      · omega
-      · have hyc : y.val ≠ c := fun h => hne (Subtype.ext h)
-        let y' : ({c}ᶜ : Set U) := ⟨y.val, hyc⟩
-        have hdv := hdegAv y
-        have hdc := hdegA₁ y'
-        change Nat.card (A₁.neighborSet y') = T.degree y.val - if T.Adj c y.val then 1 else 0 at hdc
-        have hle2 : Nat.card (A₁.neighborSet y') ≤ 2 := by
-          rw [nat_card_neighborSet_eq_degree]; exact hall_le y'
-        have ha₁_le' : Nat.card (A₁.neighborSet a₁) ≤ 1 := by
-          rw [nat_card_neighborSet_eq_degree]; exact ha₁_le
-        by_cases hya : y' = a₁
-        · have hyeq : y.val = a₁.val := congrArg Subtype.val hya
-          rw [hya, hyeq, if_pos ha₁] at hdc
-          rw [hyeq] at hdv
-          omega
-        · have hnot : ¬ T.Adj c y.val := by
-            intro hadj
-            obtain ⟨_, _, hu⟩ := degree_eq_one_iff_existsUnique_adj.mp hc'
-            exact hya (Subtype.ext ((hu y.val hadj).trans (hu a₁.val ha₁).symm))
-          rw [if_neg hnot, Nat.sub_zero] at hdc
-          omega
-    have hnotlt : ¬ stemLen Av ⟨c, hvc.symm⟩ < Nat.card ({v}ᶜ : Set U) := by
-      rw [stemLen_lt_card_iff hAv_conn ⟨c, hvc.symm⟩]
-      exact hno
-    have hle := stemLen_le_card hAv_conn ⟨c, hvc.symm⟩
+    have hdel2 : Multiset.count b1 (branches (T.induce {u2}ᶜ) ⟨r, hru2⟩) = Multiset.count b1 (branches T r) := by
+      rw [branches_leaf_del_eq hT hw2 hu2_deg hu2_in, branches_erase_eq hT hw2]
+      have hne_b : b1 ≠ toRType (T.induce (sideSet T r w2 : Set α)) ⟨w2, self_mem_sideSet hT (mem_nb hw2)⟩ := hdiff
+      rw [Multiset.count_cons_of_ne hne_b]
+      by_cases hu2w : u2 = w2
+      · rw [dif_pos hu2w]
+      · rw [dif_neg hu2w, Multiset.count_cons_of_ne]
+        intro heq
+        have hf := congrArg Sigma.fst heq
+        simp only [toRType_fst, b1] at hf
+        rw [card_compl_singleton, card_coe_eq, card_coe_eq] at hf
+        have hpos : 0 < (sideSet T r w2).card := card_pos.mpr ⟨u2, hu2_in⟩
+        omega
     omega
+  refine ⟨B, ?_⟩
+  rw [branches_eq_map hT, ← card_neighborFinset_eq_degree]
+  have hcongr : (T.neighborFinset r).attach.val.map
+      (fun ⟨w, hw⟩ => toRType (T.induce (sideSet T r w : Set α)) ⟨w, self_mem_sideSet hT (mem_nb hw)⟩) =
+      (T.neighborFinset r).attach.val.map (fun _ => B) :=
+    Multiset.map_congr rfl fun ⟨w, hw⟩ _ => hpair w hw w0 hw0
+  rw [hcongr, Multiset.map_const']
+  congr 1; exact Finset.card_attach
 
-theorem pair_of_equiv_union {α : Type*} (R : α → α → Prop)
-    (hrefl : ∀ x, R x x) (hsymm : ∀ x y, R x y → R y x)
-    (htrans : ∀ x y z, R x y → R y z → R x z)
-    {a b a' b' : α}
-    (h : ∀ x, (R x a ∨ R x b) ↔ (R x a' ∨ R x b')) :
-    (R a a' ∧ R b b') ∨ (R a b' ∧ R b a') := by
-  rcases (h a).mp (Or.inl (hrefl a)) with haa' | hab'
-  · left
-    refine ⟨haa', ?_⟩
-    by_cases hba : R b a
-    · rcases (h b').mpr (Or.inr (hrefl b')) with hb'a | hb'b
-      · exact htrans b a b' hba (hsymm b' a hb'a)
-      · exact hsymm b' b hb'b
-    · rcases (h b).mp (Or.inr (hrefl b)) with hba' | hbb'
-      · exact (hba (htrans b a' a hba' (hsymm a a' haa'))).elim
-      · exact hbb'
-  · right
-    refine ⟨hab', ?_⟩
-    by_cases hba : R b a
-    · rcases (h a').mpr (Or.inl (hrefl a')) with ha'a | ha'b
-      · exact htrans b a a' hba (hsymm a' a ha'a)
-      · exact hsymm a' b ha'b
-    · rcases (h b).mp (Or.inr (hrefl b)) with hba' | hbb'
-      · exact hba'
-      · exact (hba (htrans b b' a hbb' (hsymm a b' hab'))).elim
-
-theorem pair_recover_of_known_partner {I J : Type*} [Fintype I] [Fintype J]
-    (hne : Nonempty I)
-    (P : Prop) (f : I → Prop) (g : J → Prop)
-    [Decidable P] [DecidablePred f] [DecidablePred g]
-    (φ : I ≃ J) (hfg : ∀ i, f i ↔ g (φ i))
-    (hsum : (∑ i : I, ((1 : ℕ) + if f i then 1 else 0)) =
-            (∑ j : J, ((if P then (1 : ℕ) else 0) + if g j then 1 else 0))) :
-    P := by
-  simp only [Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, smul_eq_mul] at hsum
-  have h2 : (∑ i : I, if f i then (1 : ℕ) else 0) = ∑ j : J, if g j then 1 else 0 :=
-    Fintype.sum_equiv φ _ _ fun i => by simp [hfg i]
-  have hc : Fintype.card I = Fintype.card J := Fintype.card_congr φ
-  have hpos : 0 < Fintype.card I := Fintype.card_pos
-  split_ifs at hsum with hP
-  · exact hP
-  · omega
-
-end KellyTree
-
-
-
-namespace KellyTree
-
-open SimpleGraph ReconstructionConjecture
-open scoped BigOperators Classical
-
-def sideComp {V : Type*} (G : SimpleGraph V) {x y : V} (h : G.Adj x y) :
-    (G.induce {x}ᶜ).ConnectedComponent :=
-  (G.induce {x}ᶜ).connectedComponentMk ⟨y, h.ne'⟩
-
-theorem branchRoot_sideComp {V : Type*} {G : SimpleGraph V} (hG : G.IsTree)
-    {x y : V} (h : G.Adj x y) :
-    branchRoot hG x (sideComp G h) = ⟨⟨y, h.ne'⟩, rfl⟩ := by
-  symm
-  rw [← branchRoot_eq_iff hG x (sideComp G h)]
-  exact h
-
-theorem sideComp_compl {V : Type*} {G : SimpleGraph V} (hG : G.IsTree)
-    {x y : V} (h : G.Adj x y) :
-    branchSet (sideComp G h.symm) = (branchSet (sideComp G h))ᶜ :=
-  across_compl hG x (sideComp G h) (y := ⟨y, h.ne'⟩) rfl h
-
-theorem sideComp_card_add {V : Type*} [Finite V] {G : SimpleGraph V} (hG : G.IsTree)
-    {x y : V} (h : G.Adj x y) :
-    Nat.card (sideComp G h.symm).supp + Nat.card (sideComp G h).supp = Nat.card V :=
-  across_card hG x (sideComp G h) (y := ⟨y, h.ne'⟩) rfl h
-
-theorem delete_leaf_edge_sides {V : Type*} [Fintype V] [DecidableEq V]
-    {G : SimpleGraph V} [DecidableRel G.Adj] (hG : G.IsTree)
-    {x y v : V} (hadj : G.Adj x y) (hv : G.degree v = 1) (hvx : v ≠ x) (hvy : v ≠ y)
-    (hv_mem : (⟨v, hvy⟩ : ({y}ᶜ : Set V)) ∈ (sideComp G hadj.symm).supp) :
-    let G' := G.induce {v}ᶜ
-    let x' : ({v}ᶜ : Set V) := ⟨x, hvx.symm⟩
-    let y' : ({v}ᶜ : Set V) := ⟨y, hvy.symm⟩
-    have hadj' : G'.Adj x' y' := hadj
-    RootedIso (sideComp G' hadj').toSimpleGraph ⟨⟨y', hadj'.ne'⟩, rfl⟩
-      (sideComp G hadj).toSimpleGraph ⟨⟨y, hadj.ne'⟩, rfl⟩ ∧
-    RootedIso (sideComp G' hadj'.symm).toSimpleGraph ⟨⟨x', hadj'.ne⟩, rfl⟩
-      ((sideComp G hadj.symm).toSimpleGraph.induce {⟨⟨v, hvy⟩, hv_mem⟩}ᶜ)
-      ⟨⟨⟨x, hadj.ne⟩, rfl⟩, fun h => hvx (congrArg (fun z : (sideComp G hadj.symm).supp => z.val.val) h.symm)⟩ := by
-  intro G' x' y' hadj'
-  let hG' := tree_delete_leaf hG hv
+private lemma half_leaf_class {α : Type*} [Fintype α] {T : SimpleGraph α} (hT : T.IsTree) {x y : α}
+    {m : ℕ} (hm : 2 ≤ m) (hy : y ∈ T.neighborFinset x) (hy_card : (sideSet T x y).card = m)
+    (hcard : Fintype.card α = 2 * m + 1)
+    (hother : ∀ w ∈ (T.neighborFinset x).erase y, (sideSet T x w).card < m)
+    {u : α} (hdu : T.degree u = 1) :
+    (u ∈ sideSet T x y →
+      ∃ hxu : x ≠ u, IsCentroid (T.induce {u}ᶜ) ⟨x, hxu⟩ ∧
+        ∀ z, IsCentroid (T.induce {u}ᶜ) z → z = ⟨x, hxu⟩) ∧
+    (u ∈ sideSet T y x →
+      ∃ (hxu : x ≠ u) (hyu : y ≠ u),
+        IsCentroid (T.induce {u}ᶜ) ⟨x, hxu⟩ ∧ IsCentroid (T.induce {u}ᶜ) ⟨y, hyu⟩) := by
+  have hxy : T.Adj x y := mem_nb hy
+  have hT' : (T.induce {u}ᶜ).IsTree := ⟨hT.connected.induce_compl_singleton_of_degree_eq_one hdu, hT.isAcyclic.induce _⟩
+  have hcard' : Fintype.card ↑({u}ᶜ : Set α) = 2 * m := by
+    rw [card_compl_singleton]; omega
   constructor
-  · obtain ⟨_, hother, _, _, _⟩ := delete_leaf_branch_proj hG hv hvx
-    let ι : G'.induce {x'}ᶜ →g G.induce {x}ᶜ :=
-      { toFun := fun z => ⟨z.val.val, fun h => z.prop (Subtype.ext h)⟩
-        map_rel' := fun h => h }
-    have hproj : ConnectedComponent.map ι (sideComp G' hadj') = sideComp G hadj := rfl
-    have hne : ConnectedComponent.map ι (sideComp G' hadj') ≠
-        (G.induce {x}ᶜ).connectedComponentMk ⟨v, hvx⟩ := by
-      rw [hproj]
-      intro heq
-      have h1 : v ∈ branchSet (sideComp G hadj) := ⟨⟨v, hvx⟩, heq.symm, rfl⟩
-      have h2 : v ∈ branchSet (sideComp G hadj.symm) := ⟨⟨v, hvy⟩, hv_mem, rfl⟩
-      rw [sideComp_compl hG hadj] at h2
-      exact h2 h1
-    have hr := hother (sideComp G' hadj') hne
-    rw [hproj, branchRoot_sideComp hG' hadj', branchRoot_sideComp hG hadj] at hr
-    exact hr
-  · obtain ⟨hinj, _, _, _, hcard2⟩ := delete_leaf_branch_proj hG hv hvy
-    let ι : G'.induce {y'}ᶜ →g G.induce {y}ᶜ :=
-      { toFun := fun z => ⟨z.val.val, fun h => z.prop (Subtype.ext h)⟩
-        map_rel' := fun h => h }
-    have hKv : (G.induce {y}ᶜ).connectedComponentMk ⟨v, hvy⟩ = sideComp G hadj.symm := hv_mem
-    have h2 : 2 ≤ Fintype.card ((G.induce {y}ᶜ).connectedComponentMk ⟨v, hvy⟩).supp := by
-      have hne : (⟨⟨v, hvy⟩, rfl⟩ : ((G.induce {y}ᶜ).connectedComponentMk ⟨v, hvy⟩).supp) ≠
-          ⟨⟨x, hadj.ne⟩, hKv.symm⟩ := by
-        intro h
-        exact hvx (congrArg (fun z : ((G.induce {y}ᶜ).connectedComponentMk ⟨v, hvy⟩).supp => z.val.val) h)
-      exact Fintype.one_lt_card_iff.mpr ⟨_, _, hne⟩
-    obtain ⟨hvne, J₀, hJ₀, hiso₀⟩ := hcard2 h2
-    have hproj : ConnectedComponent.map ι (sideComp G' hadj'.symm) = sideComp G hadj.symm := rfl
-    have hJeq : sideComp G' hadj'.symm = J₀ := hinj (hproj.trans (hKv.symm.trans hJ₀.symm))
-    rw [← hJeq, branchRoot_sideComp hG' hadj'.symm] at hiso₀
-    have hbr : branchRoot hG y ((G.induce {y}ᶜ).connectedComponentMk ⟨v, hvy⟩) =
-        ⟨⟨x, hadj.ne⟩, hKv.symm⟩ := by
-      symm
-      rw [← branchRoot_eq_iff hG y]
-      exact hadj.symm
-    let K₁ := (G.induce {y}ᶜ).connectedComponentMk ⟨v, hvy⟩
-    let K₂ := sideComp G hadj.symm
-    let eqK : K₁.toSimpleGraph ≃g K₂.toSimpleGraph :=
-      { toEquiv :=
-          { toFun := fun z => ⟨z.val, z.prop.trans hKv⟩
-            invFun := fun z => ⟨z.val, z.prop.trans hKv.symm⟩
-            left_inv := fun _ => rfl
-            right_inv := fun _ => rfl }
-        map_rel_iff' := Iff.rfl }
-    have hsubst : RootedIso
-        (K₁.toSimpleGraph.induce {⟨⟨v, hvy⟩, rfl⟩}ᶜ)
-        ⟨branchRoot hG y K₁, hvne.symm⟩
-        (K₂.toSimpleGraph.induce {⟨⟨v, hvy⟩, hv_mem⟩}ᶜ)
-        ⟨⟨⟨x, hadj.ne⟩, rfl⟩, fun h => hvx (congrArg (fun z : K₂.supp => z.val.val) h.symm)⟩ := by
-      refine ⟨isoDelete eqK ⟨⟨v, hvy⟩, rfl⟩, ?_⟩
-      apply Subtype.ext
-      apply Subtype.ext
-      exact congrArg (fun z : K₁.supp => z.val) hbr
-    exact hiso₀.trans hsubst
-
-theorem side_leaves_equiv {V W : Type*} [Fintype V] [Fintype W]
-    {G : SimpleGraph V} {H : SimpleGraph W} [DecidableRel G.Adj] [DecidableRel H.Adj]
-    (hG : G.IsTree) (hH : H.IsTree)
-    {x y : V} {x' y' : W} (hadjG : G.Adj x y) (hadjH : H.Adj x' y')
-    (h2 : 2 ≤ Nat.card (sideComp G hadjG.symm).supp)
-    (hiso : RootedIso (sideComp G hadjG.symm).toSimpleGraph ⟨⟨x, hadjG.ne⟩, rfl⟩
-      (sideComp H hadjH.symm).toSimpleGraph ⟨⟨x', hadjH.ne⟩, rfl⟩) :
-    ∃ φ : {v : V // G.degree v = 1 ∧ v ∈ branchSet (sideComp G hadjG.symm)} ≃
-          {w : W // H.degree w = 1 ∧ w ∈ branchSet (sideComp H hadjH.symm)},
-      ∀ (v : {v : V // G.degree v = 1 ∧ v ∈ branchSet (sideComp G hadjG.symm)}),
-        ∃ (hvy : v.val ≠ y) (hwy' : (φ v).val ≠ y')
-          (hv_mem : (⟨v.val, hvy⟩ : ({y}ᶜ : Set V)) ∈ (sideComp G hadjG.symm).supp)
-          (hw_mem : (⟨(φ v).val, hwy'⟩ : ({y'}ᶜ : Set W)) ∈ (sideComp H hadjH.symm).supp)
-          (hvx : v.val ≠ x) (hwx' : (φ v).val ≠ x'),
-          RootedIso
-            ((sideComp G hadjG.symm).toSimpleGraph.induce {⟨⟨v.val, hvy⟩, hv_mem⟩}ᶜ)
-            ⟨⟨⟨x, hadjG.ne⟩, rfl⟩, fun h => hvx (congrArg (fun z : (sideComp G hadjG.symm).supp => z.val.val) h.symm)⟩
-            ((sideComp H hadjH.symm).toSimpleGraph.induce {⟨⟨(φ v).val, hwy'⟩, hw_mem⟩}ᶜ)
-            ⟨⟨⟨x', hadjH.ne⟩, rfl⟩, fun h => hwx' (congrArg (fun z : (sideComp H hadjH.symm).supp => z.val.val) h.symm)⟩ := by
-  classical
-  let KG := sideComp G hadjG.symm
-  let KH := sideComp H hadjH.symm
-  obtain ⟨e, he⟩ := hiso
-  have hcardG : 2 ≤ Fintype.card KG.supp := by rw [← Nat.card_eq_fintype_card]; exact h2
-  have hcardH : 2 ≤ Fintype.card KH.supp := by
-    have hnat : Nat.card KG.supp = Nat.card KH.supp := by
-      convert Nat.card_congr e.toEquiv <;> exact Iff.rfl
-    rw [← Nat.card_eq_fintype_card, ← hnat]
-    exact h2
-  have : Nontrivial KG.supp := Fintype.one_lt_card_iff_nontrivial.mp (by omega)
-  have : Nontrivial KH.supp := Fintype.one_lt_card_iff_nontrivial.mp (by omega)
-  have hdegxG : 2 ≤ G.degree x := by
-    have hpos := (isTree_component hG y KG).connected.preconnected.degree_pos_of_nontrivial ⟨⟨x, hadjG.ne⟩, rfl⟩
-    have hbr := branch_degree_eq hG y KG ⟨⟨x, hadjG.ne⟩, rfl⟩
-    rw [branchRoot_sideComp hG hadjG.symm, if_pos rfl] at hbr
-    dsimp only at hbr
-    omega
-  have hdegxH : 2 ≤ H.degree x' := by
-    have hpos := (isTree_component hH y' KH).connected.preconnected.degree_pos_of_nontrivial ⟨⟨x', hadjH.ne⟩, rfl⟩
-    have hbr := branch_degree_eq hH y' KH ⟨⟨x', hadjH.ne⟩, rfl⟩
-    rw [branchRoot_sideComp hH hadjH.symm, if_pos rfl] at hbr
-    dsimp only at hbr
-    omega
-  let aG : {v : V // G.degree v = 1 ∧ v ∈ branchSet KG} ≃
-      {u : KG.supp // u ≠ ⟨⟨x, hadjG.ne⟩, rfl⟩ ∧ KG.toSimpleGraph.degree u = 1} :=
-    { toFun := fun v =>
-        have hvy : v.val ≠ y := by
-          obtain ⟨z, _, hz⟩ := v.prop.2; rw [← hz]; exact z.prop
-        have hmem : (⟨v.val, hvy⟩ : ({y}ᶜ : Set V)) ∈ KG.supp := by
-          obtain ⟨z, hz, hzv⟩ := v.prop.2
-          have : (⟨v.val, hvy⟩ : ({y}ᶜ : Set V)) = z := Subtype.ext hzv.symm
-          rwa [this]
-        have hne : (⟨⟨v.val, hvy⟩, hmem⟩ : KG.supp) ≠ ⟨⟨x, hadjG.ne⟩, rfl⟩ := by
-          intro h
-          have hx : v.val = x := congrArg (fun z : KG.supp => z.val.val) h
-          have := v.prop.1; rw [hx] at this; omega
-        have hdeg : KG.toSimpleGraph.degree ⟨⟨v.val, hvy⟩, hmem⟩ = 1 := by
-          have hbr := branch_degree_eq hG y KG ⟨⟨v.val, hvy⟩, hmem⟩
-          rw [branchRoot_sideComp hG hadjG.symm, if_neg hne, Nat.sub_zero] at hbr
-          exact hbr.trans v.prop.1
-        ⟨⟨⟨v.val, hvy⟩, hmem⟩, hne, hdeg⟩
-      invFun := fun u =>
-        have hdeg : G.degree u.val.val.val = 1 := by
-          have hbr := branch_degree_eq hG y KG u.val
-          rw [branchRoot_sideComp hG hadjG.symm, if_neg u.prop.1, Nat.sub_zero] at hbr
-          exact hbr.symm.trans u.prop.2
-        ⟨u.val.val.val, hdeg, ⟨u.val.val, u.val.prop, rfl⟩⟩
-      left_inv := fun v => Subtype.ext rfl
-      right_inv := fun u => Subtype.ext (Subtype.ext (Subtype.ext rfl)) }
-  let aH : {w : W // H.degree w = 1 ∧ w ∈ branchSet KH} ≃
-      {u : KH.supp // u ≠ ⟨⟨x', hadjH.ne⟩, rfl⟩ ∧ KH.toSimpleGraph.degree u = 1} :=
-    { toFun := fun w =>
-        have hwy : w.val ≠ y' := by
-          obtain ⟨z, _, hz⟩ := w.prop.2; rw [← hz]; exact z.prop
-        have hmem : (⟨w.val, hwy⟩ : ({y'}ᶜ : Set W)) ∈ KH.supp := by
-          obtain ⟨z, hz, hzw⟩ := w.prop.2
-          have : (⟨w.val, hwy⟩ : ({y'}ᶜ : Set W)) = z := Subtype.ext hzw.symm
-          rwa [this]
-        have hne : (⟨⟨w.val, hwy⟩, hmem⟩ : KH.supp) ≠ ⟨⟨x', hadjH.ne⟩, rfl⟩ := by
-          intro h
-          have hx : w.val = x' := congrArg (fun z : KH.supp => z.val.val) h
-          have := w.prop.1; rw [hx] at this; omega
-        have hdeg : KH.toSimpleGraph.degree ⟨⟨w.val, hwy⟩, hmem⟩ = 1 := by
-          have hbr := branch_degree_eq hH y' KH ⟨⟨w.val, hwy⟩, hmem⟩
-          rw [branchRoot_sideComp hH hadjH.symm, if_neg hne, Nat.sub_zero] at hbr
-          exact hbr.trans w.prop.1
-        ⟨⟨⟨w.val, hwy⟩, hmem⟩, hne, hdeg⟩
-      invFun := fun u =>
-        have hdeg : H.degree u.val.val.val = 1 := by
-          have hbr := branch_degree_eq hH y' KH u.val
-          rw [branchRoot_sideComp hH hadjH.symm, if_neg u.prop.1, Nat.sub_zero] at hbr
-          exact hbr.symm.trans u.prop.2
-        ⟨u.val.val.val, hdeg, ⟨u.val.val, u.val.prop, rfl⟩⟩
-      left_inv := fun w => Subtype.ext rfl
-      right_inv := fun u => Subtype.ext (Subtype.ext (Subtype.ext rfl)) }
-  let mid : {u : KG.supp // u ≠ ⟨⟨x, hadjG.ne⟩, rfl⟩ ∧ KG.toSimpleGraph.degree u = 1} ≃
-      {u : KH.supp // u ≠ ⟨⟨x', hadjH.ne⟩, rfl⟩ ∧ KH.toSimpleGraph.degree u = 1} :=
-    Equiv.subtypeEquiv e.toEquiv fun u => by
-      simp only [RelIso.coe_fn_toEquiv]
-      have hdeg := iso_degree_eq e u
-      constructor
-      · rintro ⟨hne, hd⟩
-        refine ⟨fun h => hne (e.injective (h.trans he.symm)), ?_⟩
-        exact (by convert hdeg.trans hd)
-      · rintro ⟨hne, hd⟩
-        refine ⟨fun h => hne (by rw [h, he]), ?_⟩
-        exact (by convert hdeg.symm.trans hd)
-  let φ := (aG.trans mid).trans aH.symm
-  refine ⟨φ, fun v => ?_⟩
-  let u := aG v
-  let u' := mid u
-  have hvy : v.val ≠ y := u.val.val.prop
-  have hwy' : (φ v).val ≠ y' := u'.val.val.prop
-  have hv_mem : (⟨v.val, hvy⟩ : ({y}ᶜ : Set V)) ∈ KG.supp := u.val.prop
-  have hw_mem : (⟨(φ v).val, hwy'⟩ : ({y'}ᶜ : Set W)) ∈ KH.supp := u'.val.prop
-  have hvx : v.val ≠ x := fun h => u.prop.1 (Subtype.ext (Subtype.ext h))
-  have hwx' : (φ v).val ≠ x' := fun h => u'.prop.1 (Subtype.ext (Subtype.ext h))
-  refine ⟨hvy, hwy', hv_mem, hw_mem, hvx, hwx', ?_⟩
-  exact ⟨isoDelete e ⟨⟨v.val, hvy⟩, hv_mem⟩, Subtype.ext he⟩
-
-noncomputable def strictSizeCount {V : Type*} [Fintype V] (T : SimpleGraph V) (s : ℕ) : ℕ :=
-  ∑ c : V, if IsStrictCentroid T c then
-    Nat.card {K : (T.induce {c}ᶜ).ConnectedComponent // Nat.card K.supp = s} else 0
-
-theorem strictSizeCount_eq {V : Type*} [Fintype V] {T : SimpleGraph V} (hT : T.IsTree)
-    {c₀ : V} (hc₀ : IsStrictCentroid T c₀) (s : ℕ) :
-    strictSizeCount T s =
-      Nat.card {K : (T.induce {c₀}ᶜ).ConnectedComponent // Nat.card K.supp = s} := by
-  unfold strictSizeCount
-  rw [Finset.sum_eq_single c₀]
-  · simp [hc₀]
-  · intro c _ hne
-    rw [if_neg]
-    intro hc
-    exact hne (strictCentroid_unique hT hc₀ (fun K => (hc K).le))
-  · intro h; exact (h (Finset.mem_univ c₀)).elim
-
-theorem strictSizeCount_iso {V W : Type*} [Fintype V] [Fintype W]
-    {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H) (s : ℕ) :
-    strictSizeCount G s = strictSizeCount H s := by
-  unfold strictSizeCount
-  refine Fintype.sum_equiv e.toEquiv _ _ fun c => ?_
-  simp only [RelIso.coe_fn_toEquiv]
-  by_cases hc : IsStrictCentroid G c
-  · rw [if_pos hc, if_pos ((iso_isStrictCentroid e c).mp hc)]
-    exact Nat.card_congr (Equiv.subtypeEquiv (isoCompEquiv e c) fun K => by
-      rw [isoCompEquiv_card])
-  · rw [if_neg hc, if_neg (mt (iso_isStrictCentroid e c).mpr hc)]
-
-def hasStrictResidual {V U : Type*} [Finite V] {T : SimpleGraph V} (hT : T.IsTree)
-    (s : ℕ) (F : SimpleGraph U) (r : U) : Prop :=
-  ∃ c : V, IsStrictCentroid T c ∧
-    ∃ K : (T.induce {c}ᶜ).ConnectedComponent, Nat.card K.supp = s ∧
-      (∀ J : (T.induce {c}ᶜ).ConnectedComponent, Nat.card J.supp = s → J = K) ∧
-      RootedIso (sideComp T (branchRoot_adj hT c K).symm).toSimpleGraph
-        ⟨⟨c, (branchRoot_adj hT c K).ne⟩, rfl⟩ F r
-
-private theorem rootedIso_sideComp_congr {V : Type*} {G : SimpleGraph V} {x y₁ y₂ : V}
-    (h₁ : G.Adj y₁ x) (h₂ : G.Adj y₂ x) (heq : y₁ = y₂) :
-    RootedIso (sideComp G h₁).toSimpleGraph ⟨⟨x, h₁.ne'⟩, rfl⟩
-      (sideComp G h₂).toSimpleGraph ⟨⟨x, h₂.ne'⟩, rfl⟩ := by
-  subst heq
-  exact RootedIso.refl _ _
-
-private theorem hasStrictResidual_mp {V W U : Type*} [Finite V] [Finite W]
-    {G : SimpleGraph V} {H : SimpleGraph W} (hG : G.IsTree) (hH : H.IsTree)
-    (e : G ≃g H) (s : ℕ) (F : SimpleGraph U) (r : U) :
-    hasStrictResidual hG s F r → hasStrictResidual hH s F r := by
-  rintro ⟨c, hc, K, hKs, huniq, hres⟩
-  let L := isoCompEquiv e c K
-  refine ⟨e c, (iso_isStrictCentroid e c).mp hc, L, ?_, ?_, ?_⟩
-  · rw [isoCompEquiv_card]; exact hKs
-  · intro J hJs
-    obtain ⟨K', rfl⟩ := (isoCompEquiv e c).surjective J
-    rw [isoCompEquiv_card] at hJs
-    rw [huniq K' hJs]
-  · have h1 : H.Adj (e c) (e (branchRoot hG c K).val.val) :=
-      e.map_rel_iff.mpr (branchRoot_adj hG c K)
-    have hmem : (⟨e (branchRoot hG c K).val.val, h1.ne'⟩ : ({e c}ᶜ : Set W)) ∈ L.supp := by
-      change (H.induce {e c}ᶜ).connectedComponentMk ((isoDelete e c).toHom (branchRoot hG c K).val) =
-        ConnectedComponent.map (isoDelete e c).toHom K
-      rw [← ConnectedComponent.map_mk, (branchRoot hG c K).prop]
-    have hreq : e (branchRoot hG c K).val.val = (branchRoot hH (e c) L).val.val :=
-      congrArg (fun z : L.supp => z.val.val)
-        ((branchRoot_eq_iff hH (e c) L ⟨⟨e (branchRoot hG c K).val.val, h1.ne'⟩, hmem⟩).mp h1)
-    let rG := (branchRoot hG c K).val.val
-    have hside' := isoCompEquiv_rootedIso hG hH e rG (sideComp G (branchRoot_adj hG c K).symm)
-    rw [branchRoot_sideComp hG (branchRoot_adj hG c K).symm] at hside'
-    have hside : RootedIso
-        (sideComp G (branchRoot_adj hG c K).symm).toSimpleGraph
-        ⟨⟨c, (branchRoot_adj hG c K).ne⟩, rfl⟩
-        (sideComp H (branchRoot_adj hH (e c) L).symm).toSimpleGraph
-        ⟨⟨e c, (branchRoot_adj hH (e c) L).ne⟩, rfl⟩ := by
-      have hbr2 : branchRoot hH (e rG) (isoCompEquiv e rG (sideComp G (branchRoot_adj hG c K).symm)) =
-          ⟨⟨e c, (e.map_rel_iff.mpr (branchRoot_adj hG c K)).ne⟩, rfl⟩ :=
-        branchRoot_sideComp hH (e.map_rel_iff.mpr (branchRoot_adj hG c K)).symm
-      rw [hbr2] at hside'
-      exact hside'.trans (rootedIso_sideComp_congr
-        (e.map_rel_iff.mpr (branchRoot_adj hG c K)).symm
-        (branchRoot_adj hH (e c) L).symm hreq)
-    exact hside.symm.trans hres
-
-theorem hasStrictResidual_iso {V W U : Type*} [Finite V] [Finite W]
-    {G : SimpleGraph V} {H : SimpleGraph W} (hG : G.IsTree) (hH : H.IsTree)
-    (e : G ≃g H) (s : ℕ) (F : SimpleGraph U) (r : U) :
-    hasStrictResidual hG s F r ↔ hasStrictResidual hH s F r :=
-  ⟨hasStrictResidual_mp hG hH e s F r, hasStrictResidual_mp hH hG e.symm s F r⟩
-
-def hasStrictBranchStem {V : Type*} [Fintype V] {T : SimpleGraph V} (hT : T.IsTree)
-    (s h : ℕ) : Prop :=
-  ∃ c : V, IsStrictCentroid T c ∧
-    ∃ K : (T.induce {c}ᶜ).ConnectedComponent,
-      Nat.card K.supp = s ∧ stemLen K.toSimpleGraph (branchRoot hT c K) = h
-
-private theorem hasStrictBranchStem_mp {V W : Type*} [Fintype V] [Fintype W]
-    {G : SimpleGraph V} {H : SimpleGraph W} (hG : G.IsTree) (hH : H.IsTree)
-    (e : G ≃g H) (s h : ℕ) :
-    hasStrictBranchStem hG s h → hasStrictBranchStem hH s h := by
-  rintro ⟨c, hc, K, hKs, hst⟩
-  refine ⟨e c, (iso_isStrictCentroid e c).mp hc, isoCompEquiv e c K, ?_, ?_⟩
-  · rw [isoCompEquiv_card]; exact hKs
-  · rw [← stemLen_congr K.connected_toSimpleGraph (isoCompEquiv_rootedIso hG hH e c K)]
-    exact hst
-
-theorem hasStrictBranchStem_iso {V W : Type*} [Fintype V] [Fintype W]
-    {G : SimpleGraph V} {H : SimpleGraph W} (hG : G.IsTree) (hH : H.IsTree)
-    (e : G ≃g H) (s h : ℕ) :
-    hasStrictBranchStem hG s h ↔ hasStrictBranchStem hH s h :=
-  ⟨hasStrictBranchStem_mp hG hH e s h, hasStrictBranchStem_mp hH hG e.symm s h⟩
-
-def hasStrictBranchStemIso {V U : Type*} [Fintype V] {T : SimpleGraph V} (hT : T.IsTree)
-    (s h : ℕ) (F : SimpleGraph U) (r : U) : Prop :=
-  ∃ c : V, IsStrictCentroid T c ∧
-    ∃ K : (T.induce {c}ᶜ).ConnectedComponent,
-      Nat.card K.supp = s ∧ stemLen K.toSimpleGraph (branchRoot hT c K) = h ∧
-      RootedIso K.toSimpleGraph (branchRoot hT c K) F r
-
-private theorem hasStrictBranchStemIso_mp {V W U : Type*} [Fintype V] [Fintype W]
-    {G : SimpleGraph V} {H : SimpleGraph W} (hG : G.IsTree) (hH : H.IsTree)
-    (e : G ≃g H) (s h : ℕ) (F : SimpleGraph U) (r : U) :
-    hasStrictBranchStemIso hG s h F r → hasStrictBranchStemIso hH s h F r := by
-  rintro ⟨c, hc, K, hKs, hst, hiso⟩
-  have hr := isoCompEquiv_rootedIso hG hH e c K
-  refine ⟨e c, (iso_isStrictCentroid e c).mp hc, isoCompEquiv e c K, ?_, ?_, hr.symm.trans hiso⟩
-  · rw [isoCompEquiv_card]; exact hKs
-  · rw [← stemLen_congr K.connected_toSimpleGraph hr]; exact hst
-
-theorem hasStrictBranchStemIso_iso {V W U : Type*} [Fintype V] [Fintype W]
-    {G : SimpleGraph V} {H : SimpleGraph W} (hG : G.IsTree) (hH : H.IsTree)
-    (e : G ≃g H) (s h : ℕ) (F : SimpleGraph U) (r : U) :
-    hasStrictBranchStemIso hG s h F r ↔ hasStrictBranchStemIso hH s h F r :=
-  ⟨hasStrictBranchStemIso_mp hG hH e s h F r, hasStrictBranchStemIso_mp hH hG e.symm s h F r⟩
-
-def isBicentroidal {V : Type*} [Finite V] (T : SimpleGraph V) : Prop :=
-  ∃ p : T.Dart, halfDart T p
-
-noncomputable def isoDartEquiv {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
-    (e : G ≃g H) : G.Dart ≃ H.Dart where
-  toFun p := ⟨(e p.fst, e p.snd), e.map_rel_iff.mpr p.adj⟩
-  invFun q := ⟨(e.symm q.fst, e.symm q.snd), e.symm.map_rel_iff.mpr q.adj⟩
-  left_inv _ := Dart.ext _ _ (Prod.ext (e.symm_apply_apply _) (e.symm_apply_apply _))
-  right_inv _ := Dart.ext _ _ (Prod.ext (e.apply_symm_apply _) (e.apply_symm_apply _))
-
-theorem isoDartEquiv_rootedIso {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
-    (hG : G.IsTree) (hH : H.IsTree) (e : G ≃g H) (p : G.Dart) :
-    RootedIso (edgeComponent p).toSimpleGraph ⟨⟨p.snd, p.snd_ne_fst⟩, rfl⟩
-      (edgeComponent (isoDartEquiv e p)).toSimpleGraph
-      ⟨⟨(isoDartEquiv e p).snd, (isoDartEquiv e p).snd_ne_fst⟩, rfl⟩ := by
-  have hr := isoCompEquiv_rootedIso hG hH e p.fst (edgeComponent p)
-  have hb1 : branchRoot hG p.fst (edgeComponent p) = ⟨⟨p.snd, p.snd_ne_fst⟩, rfl⟩ :=
-    branchRoot_sideComp hG p.adj
-  have hb2 : branchRoot hH (e p.fst) (isoCompEquiv e p.fst (edgeComponent p)) =
-      ⟨⟨(isoDartEquiv e p).snd, (isoDartEquiv e p).snd_ne_fst⟩, rfl⟩ :=
-    branchRoot_sideComp hH (isoDartEquiv e p).adj
-  rw [hb1, hb2] at hr
-  exact hr
-
-theorem isoDartEquiv_halfDart {V W : Type*} [Finite V] [Finite W]
-    {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H) (p : G.Dart) :
-    halfDart G p ↔ halfDart H (isoDartEquiv e p) := by
-  unfold halfDart
-  have hc : Nat.card V = Nat.card W := Nat.card_congr e.toEquiv
-  have hsz : Nat.card (edgeComponent (isoDartEquiv e p)).supp = Nat.card (edgeComponent p).supp :=
-    isoCompEquiv_card e p.fst (edgeComponent p)
-  rw [hsz, hc]
-
-theorem isBicentroidal_iso {V W : Type*} [Finite V] [Finite W]
-    {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H) :
-    isBicentroidal G ↔ isBicentroidal H := by
-  constructor
-  · rintro ⟨p, hp⟩; exact ⟨isoDartEquiv e p, (isoDartEquiv_halfDart e p).mp hp⟩
-  · rintro ⟨q, hq⟩
-    refine ⟨(isoDartEquiv e).symm q, (isoDartEquiv_halfDart e _).mpr ?_⟩
-    simpa using hq
-
-noncomputable def halfTreeCount {V U : Type*} [Finite V]
-    (T : SimpleGraph V) (F : SimpleGraph U) (r : U) : ℕ :=
-  Nat.card {p : T.Dart // halfDart T p ∧
-    RootedIso (edgeComponent p).toSimpleGraph ⟨⟨p.snd, p.snd_ne_fst⟩, rfl⟩ F r}
-
-theorem halfTreeCount_iso {V W U : Type*} [Finite V] [Finite W]
-    {G : SimpleGraph V} {H : SimpleGraph W} (hG : G.IsTree) (hH : H.IsTree)
-    (e : G ≃g H) (F : SimpleGraph U) (r : U) :
-    halfTreeCount G F r = halfTreeCount H F r := by
-  unfold halfTreeCount
-  refine Nat.card_congr (Equiv.subtypeEquiv (isoDartEquiv e) fun p => ?_)
-  have hr := isoDartEquiv_rootedIso hG hH e p
-  have hh := isoDartEquiv_halfDart e p
-  exact and_congr hh ⟨fun h => hr.symm.trans h, fun h => hr.trans h⟩
-
-theorem halfTreeCount_eq {V U : Type*} [Fintype V] {T : SimpleGraph V} (hT : T.IsTree)
-    {x y : V} (hadj : T.Adj x y) (hx : IsCentroid T x) (hy : IsCentroid T y)
-    (F : SimpleGraph U) (r : U) :
-    halfTreeCount T F r =
-      (if RootedIso (sideComp T hadj).toSimpleGraph ⟨⟨y, hadj.ne'⟩, rfl⟩ F r then 1 else 0) +
-      (if RootedIso (sideComp T hadj.symm).toSimpleGraph ⟨⟨x, hadj.ne⟩, rfl⟩ F r then 1 else 0) := by
-  classical
-  obtain ⟨_, _, hdarts⟩ := bicentroid_unique_pair hT hadj.ne' hx hy
-  let p₁ : T.Dart := ⟨(x, y), hadj⟩
-  let p₂ : T.Dart := ⟨(y, x), hadj.symm⟩
-  have hp12 : p₁ ≠ p₂ := fun h => hadj.ne (congrArg (fun q : T.Dart => q.fst) h)
-  have h1 : halfDart T p₁ := (hdarts p₁).mpr (Or.inl ⟨rfl, rfl⟩)
-  have h2 : halfDart T p₂ := (hdarts p₂).mpr (Or.inr ⟨rfl, rfl⟩)
-  unfold halfTreeCount
-  rw [Nat.card_eq_fintype_card, Fintype.card_subtype, Finset.card_filter]
-  rw [← Finset.add_sum_erase _ _ (Finset.mem_univ p₁)]
-  have hm2 : p₂ ∈ Finset.univ.erase p₁ := Finset.mem_erase.mpr ⟨hp12.symm, Finset.mem_univ p₂⟩
-  rw [← Finset.add_sum_erase _ _ hm2]
-  have hzero : ∑ q ∈ (Finset.univ.erase p₁).erase p₂,
-      (if halfDart T q ∧ RootedIso (edgeComponent q).toSimpleGraph ⟨⟨q.snd, q.snd_ne_fst⟩, rfl⟩ F r
-        then (1 : ℕ) else 0) = 0 := by
-    apply Finset.sum_eq_zero
-    intro q hq
-    rw [if_neg]
-    rintro ⟨hqh, _⟩
-    have hq1 : q ≠ p₁ := (Finset.mem_erase.mp (Finset.mem_erase.mp hq).2).1
-    have hq2 : q ≠ p₂ := (Finset.mem_erase.mp hq).1
-    rcases (hdarts q).mp hqh with ⟨hf, hs⟩ | ⟨hf, hs⟩
-    · exact hq1 (Dart.ext _ _ (Prod.ext hf hs))
-    · exact hq2 (Dart.ext _ _ (Prod.ext hf hs))
-  rw [hzero, Nat.add_zero]
-  simp only [p₁, p₂, h1, h2, true_and]
-  rfl
-
-def hasHalfTree {V U : Type*} [Finite V] (T : SimpleGraph V) (F : SimpleGraph U) (r : U) : Prop :=
-  ∃ p : T.Dart, halfDart T p ∧
-    RootedIso (edgeComponent p).toSimpleGraph ⟨⟨p.snd, p.snd_ne_fst⟩, rfl⟩ F r
-
-private theorem hasHalfTree_mp {V W U : Type*} [Finite V] [Finite W]
-    {G : SimpleGraph V} {H : SimpleGraph W} (hG : G.IsTree) (hH : H.IsTree)
-    (e : G ≃g H) (F : SimpleGraph U) (r : U) :
-    hasHalfTree G F r → hasHalfTree H F r := by
-  rintro ⟨p, hp, hr⟩
-  exact ⟨isoDartEquiv e p, (isoDartEquiv_halfDart e p).mp hp,
-    (isoDartEquiv_rootedIso hG hH e p).symm.trans hr⟩
-
-theorem hasHalfTree_iso {V W U : Type*} [Finite V] [Finite W]
-    {G : SimpleGraph V} {H : SimpleGraph W} (hG : G.IsTree) (hH : H.IsTree)
-    (e : G ≃g H) (F : SimpleGraph U) (r : U) :
-    hasHalfTree G F r ↔ hasHalfTree H F r :=
-  ⟨hasHalfTree_mp hG hH e F r, hasHalfTree_mp hH hG e.symm F r⟩
-
-def hasHalfTreeStem {V : Type*} [Fintype V] (T : SimpleGraph V) (h : ℕ) : Prop :=
-  ∃ p : T.Dart, halfDart T p ∧
-    stemLen (edgeComponent p).toSimpleGraph ⟨⟨p.snd, p.snd_ne_fst⟩, rfl⟩ = h
-
-private theorem hasHalfTreeStem_mp {V W : Type*} [Fintype V] [Fintype W]
-    {G : SimpleGraph V} {H : SimpleGraph W} (hG : G.IsTree) (hH : H.IsTree)
-    (e : G ≃g H) (h : ℕ) :
-    hasHalfTreeStem G h → hasHalfTreeStem H h := by
-  rintro ⟨p, hp, hst⟩
-  refine ⟨isoDartEquiv e p, (isoDartEquiv_halfDart e p).mp hp, ?_⟩
-  rw [← stemLen_congr (edgeComponent p).connected_toSimpleGraph (isoDartEquiv_rootedIso hG hH e p)]
-  exact hst
-
-theorem hasHalfTreeStem_iso {V W : Type*} [Fintype V] [Fintype W]
-    {G : SimpleGraph V} {H : SimpleGraph W} (hG : G.IsTree) (hH : H.IsTree)
-    (e : G ≃g H) (h : ℕ) :
-    hasHalfTreeStem G h ↔ hasHalfTreeStem H h :=
-  ⟨hasHalfTreeStem_mp hG hH e h, hasHalfTreeStem_mp hH hG e.symm h⟩
-
-def hasHalfTreeStemIso {V U : Type*} [Fintype V] (T : SimpleGraph V) (h : ℕ)
-    (F : SimpleGraph U) (r : U) : Prop :=
-  ∃ p : T.Dart, halfDart T p ∧
-    stemLen (edgeComponent p).toSimpleGraph ⟨⟨p.snd, p.snd_ne_fst⟩, rfl⟩ = h ∧
-    RootedIso (edgeComponent p).toSimpleGraph ⟨⟨p.snd, p.snd_ne_fst⟩, rfl⟩ F r
-
-private theorem hasHalfTreeStemIso_mp {V W U : Type*} [Fintype V] [Fintype W]
-    {G : SimpleGraph V} {H : SimpleGraph W} (hG : G.IsTree) (hH : H.IsTree)
-    (e : G ≃g H) (h : ℕ) (F : SimpleGraph U) (r : U) :
-    hasHalfTreeStemIso G h F r → hasHalfTreeStemIso H h F r := by
-  rintro ⟨p, hp, hst, hiso⟩
-  have hr := isoDartEquiv_rootedIso hG hH e p
-  refine ⟨isoDartEquiv e p, (isoDartEquiv_halfDart e p).mp hp, ?_, hr.symm.trans hiso⟩
-  rw [← stemLen_congr (edgeComponent p).connected_toSimpleGraph hr]
-  exact hst
-
-theorem hasHalfTreeStemIso_iso {V W U : Type*} [Fintype V] [Fintype W]
-    {G : SimpleGraph V} {H : SimpleGraph W} (hG : G.IsTree) (hH : H.IsTree)
-    (e : G ≃g H) (h : ℕ) (F : SimpleGraph U) (r : U) :
-    hasHalfTreeStemIso G h F r ↔ hasHalfTreeStemIso H h F r :=
-  ⟨hasHalfTreeStemIso_mp hG hH e h F r, hasHalfTreeStemIso_mp hH hG e.symm h F r⟩
-
-theorem RootedIso.nat_card_neighborSet_root {U V : Type*}
-    {F : SimpleGraph U} {r : U} {G : SimpleGraph V} {s : V}
-    (h : RootedIso F r G s) :
-    Nat.card (F.neighborSet r) = Nat.card (G.neighborSet s) := by
-  obtain ⟨e, rfl⟩ := h
-  exact Nat.card_congr (Equiv.subtypeEquiv e.toEquiv fun x => e.map_rel_iff.symm)
-
-def hasOtherHalfOfDegOne {V U₁ U₂ : Type*} [Finite V] (T : SimpleGraph V)
-    (F₁ : SimpleGraph U₁) (r₁ : U₁) (F₂ : SimpleGraph U₂) (r₂ : U₂) : Prop :=
-  ∃ p : T.Dart, halfDart T p ∧
-    RootedIso (edgeComponent p).toSimpleGraph ⟨⟨p.snd, p.snd_ne_fst⟩, rfl⟩ F₁ r₁ ∧
-    Nat.card ((edgeComponent p.symm).toSimpleGraph.neighborSet ⟨⟨p.fst, p.fst_ne_snd⟩, rfl⟩) = 1 ∧
-    RootedIso (edgeComponent p.symm).toSimpleGraph ⟨⟨p.fst, p.fst_ne_snd⟩, rfl⟩ F₂ r₂
-
-private theorem hasOtherHalfOfDegOne_mp {V W U₁ U₂ : Type*} [Finite V] [Finite W]
-    {G : SimpleGraph V} {H : SimpleGraph W} (hG : G.IsTree) (hH : H.IsTree)
-    (e : G ≃g H) (F₁ : SimpleGraph U₁) (r₁ : U₁) (F₂ : SimpleGraph U₂) (r₂ : U₂) :
-    hasOtherHalfOfDegOne G F₁ r₁ F₂ r₂ → hasOtherHalfOfDegOne H F₁ r₁ F₂ r₂ := by
-  rintro ⟨p, hp, h1, hdeg, h2⟩
-  have hr1 := isoDartEquiv_rootedIso hG hH e p
-  have hr2 := isoDartEquiv_rootedIso hG hH e p.symm
-  refine ⟨isoDartEquiv e p, (isoDartEquiv_halfDart e p).mp hp, hr1.symm.trans h1, ?_, ?_⟩
-  · exact hr2.nat_card_neighborSet_root.symm.trans hdeg
-  · exact hr2.symm.trans h2
-
-theorem hasOtherHalfOfDegOne_iso {V W U₁ U₂ : Type*} [Finite V] [Finite W]
-    {G : SimpleGraph V} {H : SimpleGraph W} (hG : G.IsTree) (hH : H.IsTree)
-    (e : G ≃g H) (F₁ : SimpleGraph U₁) (r₁ : U₁) (F₂ : SimpleGraph U₂) (r₂ : U₂) :
-    hasOtherHalfOfDegOne G F₁ r₁ F₂ r₂ ↔ hasOtherHalfOfDegOne H F₁ r₁ F₂ r₂ :=
-  ⟨hasOtherHalfOfDegOne_mp hG hH e F₁ r₁ F₂ r₂, hasOtherHalfOfDegOne_mp hH hG e.symm F₁ r₁ F₂ r₂⟩
-
-end KellyTree
-
-
-
-namespace KellyTree
-
-open SimpleGraph ReconstructionConjecture
-open scoped BigOperators Classical
-
-theorem sum_branch_cards {V : Type*} [Fintype V] (G : SimpleGraph V) (c : V)
-    [Fintype (G.induce {c}ᶜ).ConnectedComponent] :
-    ∑ K : (G.induce {c}ᶜ).ConnectedComponent, Nat.card K.supp = Fintype.card V - 1 := by
-  have h := Fintype.card_congr (Equiv.sigmaFiberEquiv (G.induce {c}ᶜ).connectedComponentMk)
-  rw [Fintype.card_sigma, Fintype.card_compl_set, @Fintype.card_unique ({c} : Set V)] at h
-  rw [← h]
-  refine Finset.sum_congr rfl fun K _ => ?_
-  rw [Nat.card_eq_fintype_card]
-  exact Fintype.card_congr (Equiv.refl _)
-
-theorem card_components_eq_degree {V : Type*} [Fintype V] {G : SimpleGraph V}
-    [DecidableRel G.Adj] (hG : G.IsTree) (c : V)
-    [Fintype (G.induce {c}ᶜ).ConnectedComponent] :
-    Fintype.card (G.induce {c}ᶜ).ConnectedComponent = G.degree c := by
-  rw [← SimpleGraph.card_neighborSet_eq_degree]
-  refine Fintype.card_congr
-    { toFun := fun K => ⟨(branchRoot hG c K).val.val, branchRoot_adj hG c K⟩
-      invFun := fun y => (G.induce {c}ᶜ).connectedComponentMk ⟨y.val, ((G.mem_neighborSet _ _).mp y.prop).ne'⟩
-      left_inv := fun K => (branchRoot hG c K).prop
-      right_inv := fun y => Subtype.ext (congrArg (fun z : ({c}ᶜ : Set V) => z.val)
-        ((component_unique_neighbor hG c _).unique
-          ⟨(branchRoot hG c _).prop, branchRoot_adj hG c _⟩
-          ⟨rfl, (G.mem_neighborSet _ _).mp y.prop⟩)) }
-
-theorem comp_card_pos {V : Type*} [Finite V] {G : SimpleGraph V}
-    (K : G.ConnectedComponent) : 1 ≤ Nat.card K.supp := by
-  obtain ⟨z, hz⟩ := K.nonempty_supp
-  exact Nat.card_pos_iff.mpr ⟨⟨⟨z, hz⟩⟩, inferInstance⟩
-
-theorem two_components_of_deg_two {V : Type*} [Fintype V] {G : SimpleGraph V}
-    [DecidableRel G.Adj] (hG : G.IsTree) {c : V} (hdeg : G.degree c = 2)
-    (K₀ : (G.induce {c}ᶜ).ConnectedComponent) :
-    ∃ K₁ : (G.induce {c}ᶜ).ConnectedComponent,
-      K₁ ≠ K₀ ∧
-      (∀ K : (G.induce {c}ᶜ).ConnectedComponent, K = K₀ ∨ K = K₁) ∧
-      Nat.card K₀.supp + Nat.card K₁.supp = Fintype.card V - 1 := by
-  have hcard : Fintype.card (G.induce {c}ᶜ).ConnectedComponent = 2 :=
-    (card_components_eq_degree hG c).trans hdeg
-  have h1 : (Finset.univ.erase K₀).card = 1 := by
-    rw [Finset.card_erase_of_mem (Finset.mem_univ K₀), Finset.card_univ, hcard]
-  obtain ⟨K₁, hK₁⟩ := Finset.card_eq_one.mp h1
-  have hmem : K₁ ∈ Finset.univ.erase K₀ := by rw [hK₁]; exact Finset.mem_singleton_self K₁
-  have hne : K₁ ≠ K₀ := (Finset.mem_erase.mp hmem).1
-  have hall : ∀ K : (G.induce {c}ᶜ).ConnectedComponent, K = K₀ ∨ K = K₁ := by
-    intro K
-    by_cases h : K = K₀
-    · exact Or.inl h
-    · right
-      have : K ∈ Finset.univ.erase K₀ := Finset.mem_erase.mpr ⟨h, Finset.mem_univ K⟩
-      rw [hK₁] at this
-      exact Finset.mem_singleton.mp this
-  refine ⟨K₁, hne, hall, ?_⟩
-  have hsum := sum_branch_cards G c
-  have hsplit := Finset.add_sum_erase Finset.univ
-    (fun K : (G.induce {c}ᶜ).ConnectedComponent => Nat.card K.supp) (Finset.mem_univ K₀)
-  rw [hK₁, Finset.sum_singleton] at hsplit
-  rw [← hsum]
-  exact hsplit
-
-theorem other_comp_lt_of_deg_ge_three {V : Type*} [Fintype V] {G : SimpleGraph V}
-    [DecidableRel G.Adj] (hG : G.IsTree) {c : V} (hdeg : 3 ≤ G.degree c)
-    (K₀ K : (G.induce {c}ᶜ).ConnectedComponent) (hne : K ≠ K₀) :
-    Nat.card K₀.supp + Nat.card K.supp + 1 ≤ Fintype.card V - 1 := by
-  have hcard : 3 ≤ Fintype.card (G.induce {c}ᶜ).ConnectedComponent := by
-    rw [card_components_eq_degree hG c]; exact hdeg
-  have hne2 : ((Finset.univ.erase K₀).erase K).Nonempty := by
-    rw [← Finset.card_pos, Finset.card_erase_of_mem (Finset.mem_erase.mpr ⟨hne, Finset.mem_univ K⟩),
-      Finset.card_erase_of_mem (Finset.mem_univ K₀), Finset.card_univ]
-    omega
-  obtain ⟨K₂, hK₂⟩ := hne2
-  have hsum := sum_branch_cards G c
-  have h1 := Finset.add_sum_erase Finset.univ
-    (fun J : (G.induce {c}ᶜ).ConnectedComponent => Nat.card J.supp) (Finset.mem_univ K₀)
-  have h2 := Finset.add_sum_erase (Finset.univ.erase K₀)
-    (fun J : (G.induce {c}ᶜ).ConnectedComponent => Nat.card J.supp)
-    (Finset.mem_erase.mpr ⟨hne, Finset.mem_univ K⟩)
-  have h3 := Finset.add_sum_erase ((Finset.univ.erase K₀).erase K)
-    (fun J : (G.induce {c}ᶜ).ConnectedComponent => Nat.card J.supp) hK₂
-  rw [← h3] at h2
-  rw [← h2] at h1
-  rw [hsum] at h1
-  have hpos := comp_card_pos K₂
-  omega
-
-theorem side_root_deg_eq {V : Type*} [Fintype V] {G : SimpleGraph V}
-    [DecidableRel G.Adj] (hG : G.IsTree) {x y : V} (hadj : G.Adj x y) :
-    (sideComp G hadj).toSimpleGraph.degree ⟨⟨y, hadj.ne'⟩, rfl⟩ = G.degree y - 1 := by
-  have hbr := branch_degree_eq hG x (sideComp G hadj) ⟨⟨y, hadj.ne'⟩, rfl⟩
-  rw [branchRoot_sideComp hG hadj, if_pos rfl] at hbr
-  exact hbr
-
-private theorem bicentroid_deg_ge_two {V : Type*} [Fintype V] {G : SimpleGraph V}
-    [DecidableRel G.Adj] (hG : G.IsTree) {c c' : V} (hadj : G.Adj c c')
-    (h2 : 2 ≤ Nat.card (sideComp G hadj.symm).supp) : 2 ≤ G.degree c := by
-  let A := sideComp G hadj.symm
-  have hcA : 2 ≤ Fintype.card A.supp := by rw [← Nat.card_eq_fintype_card]; exact h2
-  have : Nontrivial A.supp := Fintype.one_lt_card_iff_nontrivial.mp (by omega)
-  have hpos := (isTree_component hG c' A).connected.preconnected.degree_pos_of_nontrivial
-    ⟨⟨c, hadj.ne⟩, rfl⟩
-  have hbr : A.toSimpleGraph.degree ⟨⟨c, hadj.ne⟩, rfl⟩ = G.degree c - 1 :=
-    side_root_deg_eq hG hadj.symm
-  omega
-
-private theorem bicentroid_leaf_card_strict {V : Type*} [Fintype V] {G : SimpleGraph V}
-    [DecidableRel G.Adj] (hG : G.IsTree) {c c' v : V} (hadj : G.Adj c c')
-    {M : ℕ} (hMA : Nat.card (sideComp G hadj.symm).supp = M)
-    (hMB : Nat.card (sideComp G hadj).supp = M) (h2M : 2 ≤ M)
-    (hv : G.degree v = 1) (hvA : v ∈ branchSet (sideComp G hadj.symm)) :
-    have hvc : v ≠ c := fun h => by
-      have := bicentroid_deg_ge_two hG hadj (by omega); rw [h] at hv; omega
-    have hvc' : v ≠ c' := fun h => by
-      have := bicentroid_deg_ge_two hG hadj.symm (by omega); rw [h] at hv; omega
-    let G' := G.induce {v}ᶜ
-    let c_v : ({v}ᶜ : Set V) := ⟨c, hvc.symm⟩
-    let c'_v : ({v}ᶜ : Set V) := ⟨c', hvc'.symm⟩
-    have hadj' : G'.Adj c_v c'_v := hadj
-    have hv_mem : (⟨v, hvc'⟩ : ({c'}ᶜ : Set V)) ∈ (sideComp G hadj.symm).supp := by
-      obtain ⟨z, hz, hzv⟩ := hvA
-      have : (⟨v, hvc'⟩ : ({c'}ᶜ : Set V)) = z := Subtype.ext hzv.symm
-      rwa [this]
-    IsStrictCentroid G' c'_v ∧
-    Nat.card (sideComp G' hadj'.symm).supp = M - 1 ∧
-    RootedIso (sideComp G' hadj').toSimpleGraph ⟨⟨c'_v, hadj'.ne'⟩, rfl⟩
-      (sideComp G hadj).toSimpleGraph ⟨⟨c', hadj.ne'⟩, rfl⟩ ∧
-    RootedIso (sideComp G' hadj'.symm).toSimpleGraph ⟨⟨c_v, hadj'.ne⟩, rfl⟩
-      ((sideComp G hadj.symm).toSimpleGraph.induce {⟨⟨v, hvc'⟩, hv_mem⟩}ᶜ)
-      ⟨⟨⟨c, hadj.ne⟩, rfl⟩, fun h => hvc (congrArg (fun z : (sideComp G hadj.symm).supp => z.val.val) h.symm)⟩ := by
-  intro hvc hvc' G' c_v c'_v hadj' hv_mem
-  have hcardV : Fintype.card V = 2 * M := by
-    have := sideComp_card_add hG hadj
-    rw [Nat.card_eq_fintype_card (α := V), hMA, hMB] at this
-    omega
-  have hcardG' : Fintype.card ({v}ᶜ : Set V) = 2 * M - 1 := by
-    rw [Fintype.card_compl_set, @Fintype.card_unique ({v} : Set V), hcardV]
-  obtain ⟨hBiso, hAiso⟩ := delete_leaf_edge_sides hG hadj hv hvc hvc' hv_mem
-  have hJA_card : Nat.card (sideComp G' hadj'.symm).supp = M - 1 := by
-    have hc1 : Nat.card (sideComp G' hadj'.symm).supp =
-        Nat.card ({(⟨⟨v, hvc'⟩, hv_mem⟩ : (sideComp G hadj.symm).supp)}ᶜ :
-          Set (sideComp G hadj.symm).supp) := by
-      convert hAiso.nat_card_eq
-      exact Iff.rfl
-    rw [hc1, Nat.card_eq_fintype_card, Fintype.card_compl_set,
-      @Fintype.card_unique ({(⟨⟨v, hvc'⟩, hv_mem⟩ : (sideComp G hadj.symm).supp)} :
-        Set (sideComp G hadj.symm).supp), ← Nat.card_eq_fintype_card, hMA]
-  have hstrict : IsStrictCentroid G' c'_v := by
-    intro J
-    rw [Nat.card_eq_fintype_card (α := ({v}ᶜ : Set V)), hcardG']
-    by_cases hJ : J = sideComp G' hadj'.symm
-    · rw [hJ, hJA_card]; omega
-    · have hsum := sum_branch_cards G' c'_v
-      rw [hcardG'] at hsum
-      have h1 := Finset.add_sum_erase Finset.univ
-        (fun K : (G'.induce {c'_v}ᶜ).ConnectedComponent => Nat.card K.supp)
-        (Finset.mem_univ (sideComp G' hadj'.symm))
-      have h2 := Finset.add_sum_erase (Finset.univ.erase (sideComp G' hadj'.symm))
-        (fun K : (G'.induce {c'_v}ᶜ).ConnectedComponent => Nat.card K.supp)
-        (Finset.mem_erase.mpr ⟨hJ, Finset.mem_univ J⟩)
-      rw [← h2, hJA_card] at h1
-      rw [hsum] at h1
-      omega
-  exact ⟨hstrict, hJA_card, hBiso, hAiso⟩
-
-private theorem bicentroid_leaf_card_deg_ge_three {V : Type} [Fintype V] {G : SimpleGraph V}
-    [DecidableRel G.Adj] (hG : G.IsTree) {c c' v : V} (hadj : G.Adj c c')
-    {M : ℕ} (hMA : Nat.card (sideComp G hadj.symm).supp = M)
-    (hMB : Nat.card (sideComp G hadj).supp = M) (h2M : 2 ≤ M)
-    (hdegc' : 3 ≤ G.degree c')
-    (hv : G.degree v = 1) (hvA : v ∈ branchSet (sideComp G hadj.symm)) :
-    let G' := G.induce {v}ᶜ
-    let hG' := tree_delete_leaf hG hv
-    strictSizeCount G' (M - 1) = 1 ∧
-    ∀ {U : Type} (F : SimpleGraph U) (r : U),
-      hasStrictResidual hG' (M - 1) F r ↔
-        RootedIso (sideComp G hadj).toSimpleGraph ⟨⟨c', hadj.ne'⟩, rfl⟩ F r := by
-  intro G' hG'
-  have hvc : v ≠ c := fun h => by
-    have := bicentroid_deg_ge_two hG hadj (by omega); rw [h] at hv; omega
-  have hvc' : v ≠ c' := fun h => by
-    have := bicentroid_deg_ge_two hG hadj.symm (by omega); rw [h] at hv; omega
-  let c_v : ({v}ᶜ : Set V) := ⟨c, hvc.symm⟩
-  let c'_v : ({v}ᶜ : Set V) := ⟨c', hvc'.symm⟩
-  have hadj' : G'.Adj c_v c'_v := hadj
-  obtain ⟨hstrict, hJA_card, hBiso, _⟩ :=
-    bicentroid_leaf_card_strict hG hadj hMA hMB h2M hv hvA
-  have hcardV : Fintype.card V = 2 * M := by
-    have := sideComp_card_add hG hadj
-    rw [Nat.card_eq_fintype_card (α := V), hMA, hMB] at this
-    omega
-  have hcardG' : Fintype.card ({v}ᶜ : Set V) = 2 * M - 1 := by
-    rw [Fintype.card_compl_set, @Fintype.card_unique ({v} : Set V), hcardV]
-  have hnotadj : ¬ G.Adj v c' := by
-    intro had
-    have hvc_mem : (⟨v, hvc⟩ : ({c}ᶜ : Set V)) ∈ (sideComp G hadj).supp :=
-      (sideComp G hadj).mem_supp_of_adj_mem_supp rfl had.symm
-    rw [sideComp_compl hG hadj] at hvA
-    exact hvA ⟨⟨v, hvc⟩, hvc_mem, rfl⟩
-  have hdegc'_v : 3 ≤ G'.degree c'_v := by
-    have hd := degree_delete G v c'_v
-    change G'.degree c'_v = G.degree c' - if G.Adj v c' then 1 else 0 at hd
-    rw [if_neg hnotadj, Nat.sub_zero] at hd
-    omega
-  have huniq : ∀ J : (G'.induce {c'_v}ᶜ).ConnectedComponent,
-      Nat.card J.supp = M - 1 → J = sideComp G' hadj'.symm := by
-    intro J hJsz
+  · intro hu_in
+    have hxu : x ≠ u := fun h => other_notMem_sideSet hT hxy (h ▸ hu_in)
+    have hlt : ∀ w ∈ (T.induce {u}ᶜ).neighborFinset ⟨x, hxu⟩,
+        2 * (sideSet (T.induce {u}ᶜ) ⟨x, hxu⟩ w).card < Fintype.card ↑({u}ᶜ : Set α) := fun w hw => by
+      have hw_nb : w.1 ∈ T.neighborFinset x := nb_mem (mem_nb (G := T.induce {u}ᶜ) hw)
+      by_cases hwy : w.1 = y
+      · have hsub : ((sideSet (T.induce {u}ᶜ) ⟨x, hxu⟩ w).map ⟨Subtype.val, Subtype.val_injective⟩) ⊆ (sideSet T x y).erase u := by
+          intro z hz
+          obtain ⟨z', hz', rfl⟩ := mem_map.mp hz
+          rw [sideSet_induce_leaf hT hdu] at hz'
+          exact mem_erase.mpr ⟨z'.2, hwy ▸ (mem_filter.mp hz').2⟩
+        have hc := card_le_card hsub
+        rw [card_map, card_erase_of_mem hu_in] at hc; omega
+      · have hsub : (sideSet (T.induce {u}ᶜ) ⟨x, hxu⟩ w).card ≤ (sideSet T x w.1).card := by
+          rw [sideSet_induce_leaf hT hdu]
+          exact Finset.card_le_card_of_injOn Subtype.val (fun _ hz => (mem_filter.mp hz).2) (fun _ _ _ _ h => Subtype.ext h)
+        have := hother w.1 (mem_erase.mpr ⟨hwy, hw_nb⟩); omega
+    refine ⟨hxu, fun w hw => (hlt w hw).le, fun z hz => ?_⟩
     by_contra hne
-    have hlt := other_comp_lt_of_deg_ge_three hG' hdegc'_v (sideComp G' hadj'.symm) J hne
-    rw [hJA_card, hcardG'] at hlt
-    omega
-  constructor
-  · rw [strictSizeCount_eq hG' hstrict]
-    have : Unique {K : (G'.induce {c'_v}ᶜ).ConnectedComponent // Nat.card K.supp = M - 1} :=
-      { default := ⟨sideComp G' hadj'.symm, hJA_card⟩
-        uniq := fun x => Subtype.ext (huniq x.val x.prop) }
-    exact Nat.card_unique
-  · intro U F r
-    constructor
-    · rintro ⟨x, hx, K, hKsz, _, hres⟩
-      have hxc : x = c'_v := strictCentroid_unique hG' hstrict (fun J => (hx J).le)
-      subst hxc
-      have hKe : K = sideComp G' hadj'.symm := huniq K hKsz
-      subst hKe
-      have hreq : (branchRoot hG' c'_v (sideComp G' hadj'.symm)).val.val = c_v :=
-        congrArg (fun z : (sideComp G' hadj'.symm).supp => z.val.val)
-          (branchRoot_sideComp hG' hadj'.symm)
-      have hcgr := rootedIso_sideComp_congr
-        (branchRoot_adj hG' c'_v (sideComp G' hadj'.symm)).symm hadj' hreq
-      exact hBiso.symm.trans (hcgr.symm.trans hres)
-    · intro hiso
-      refine ⟨c'_v, hstrict, sideComp G' hadj'.symm, hJA_card, huniq, ?_⟩
-      have hreq : (branchRoot hG' c'_v (sideComp G' hadj'.symm)).val.val = c_v :=
-        congrArg (fun z : (sideComp G' hadj'.symm).supp => z.val.val)
-          (branchRoot_sideComp hG' hadj'.symm)
-      have hcgr := rootedIso_sideComp_congr
-        (branchRoot_adj hG' c'_v (sideComp G' hadj'.symm)).symm hadj' hreq
-      exact hcgr.trans (hBiso.trans hiso)
-
-private theorem bicentroid_leaf_card_deg_two {V : Type} [Fintype V] {G : SimpleGraph V}
-    [DecidableRel G.Adj] (hG : G.IsTree) {c c' v : V} (hadj : G.Adj c c')
-    {M : ℕ} (hMA : Nat.card (sideComp G hadj.symm).supp = M)
-    (hMB : Nat.card (sideComp G hadj).supp = M) (h2M : 2 ≤ M)
-    (hdegc' : G.degree c' = 2)
-    (b₁ : ({(⟨⟨c', hadj.ne'⟩, rfl⟩ : (sideComp G hadj).supp)}ᶜ : Set (sideComp G hadj).supp))
-    (hb₁ : (sideComp G hadj).toSimpleGraph.Adj ⟨⟨c', hadj.ne'⟩, rfl⟩ b₁.val)
-    (hv : G.degree v = 1) (hvA : v ∈ branchSet (sideComp G hadj.symm)) :
-    let B := sideComp G hadj
-    let rB : B.supp := ⟨⟨c', hadj.ne'⟩, rfl⟩
-    let B₁ := B.toSimpleGraph.induce {rB}ᶜ
-    let G' := G.induce {v}ᶜ
-    let hG' := tree_delete_leaf hG hv
-    have hvc : v ≠ c := fun h => by
-      have := bicentroid_deg_ge_two hG hadj (by omega); rw [h] at hv; omega
-    have hvc' : v ≠ c' := fun h => by
-      have := bicentroid_deg_ge_two hG hadj.symm (by omega); rw [h] at hv; omega
-    have hv_mem : (⟨v, hvc'⟩ : ({c'}ᶜ : Set V)) ∈ (sideComp G hadj.symm).supp := by
-      obtain ⟨z, hz, hzv⟩ := hvA
-      have : (⟨v, hvc'⟩ : ({c'}ᶜ : Set V)) = z := Subtype.ext hzv.symm
-      rwa [this]
-    let Av := (sideComp G hadj.symm).toSimpleGraph.induce {⟨⟨v, hvc'⟩, hv_mem⟩}ᶜ
-    let rAv : ({(⟨⟨v, hvc'⟩, hv_mem⟩ : (sideComp G hadj.symm).supp)}ᶜ :
-      Set (sideComp G hadj.symm).supp) :=
-      ⟨⟨⟨c, hadj.ne⟩, rfl⟩, fun h => hvc (congrArg (fun z : (sideComp G hadj.symm).supp => z.val.val) h.symm)⟩
-    strictSizeCount G' (M - 1) = 2 ∧
-    (∀ {U : Type} (F : SimpleGraph U) (r : U),
-      strictBranchCount hG' F r =
-        (if RootedIso B₁ b₁ F r then 1 else 0) + (if RootedIso Av rAv F r then 1 else 0)) ∧
-    (∀ h : ℕ, hasStrictBranchStem hG' (M - 1) h ↔ stemLen B₁ b₁ = h ∨ stemLen Av rAv = h) ∧
-    (∀ {U : Type} (h : ℕ) (F : SimpleGraph U) (r : U),
-      hasStrictBranchStemIso hG' (M - 1) h F r ↔
-        (stemLen B₁ b₁ = h ∧ RootedIso B₁ b₁ F r) ∨
-        (stemLen Av rAv = h ∧ RootedIso Av rAv F r)) := by
-  intro B rB B₁ G' hG' hvc hvc' hv_mem Av rAv
-  have hdegB : B.toSimpleGraph.degree rB = 1 := by
-    rw [show B.toSimpleGraph.degree rB = G.degree c' - 1 from side_root_deg_eq hG hadj]; omega
-  let c_v : ({v}ᶜ : Set V) := ⟨c, hvc.symm⟩
-  let c'_v : ({v}ᶜ : Set V) := ⟨c', hvc'.symm⟩
-  have hadj' : G'.Adj c_v c'_v := hadj
-  obtain ⟨hstrict, hJA_card, _, hAiso⟩ :=
-    bicentroid_leaf_card_strict hG hadj hMA hMB h2M hv hvA
-  have hcardV : Fintype.card V = 2 * M := by
-    have := sideComp_card_add hG hadj
-    rw [Nat.card_eq_fintype_card (α := V), hMA, hMB] at this
-    omega
-  have hcardG' : Fintype.card ({v}ᶜ : Set V) = 2 * M - 1 := by
-    rw [Fintype.card_compl_set, @Fintype.card_unique ({v} : Set V), hcardV]
-  have hnotadj : ¬ G.Adj v c' := by
-    intro had
-    have hvc_mem : (⟨v, hvc⟩ : ({c}ᶜ : Set V)) ∈ (sideComp G hadj).supp :=
-      (sideComp G hadj).mem_supp_of_adj_mem_supp rfl had.symm
-    rw [sideComp_compl hG hadj] at hvA
-    exact hvA ⟨⟨v, hvc⟩, hvc_mem, rfl⟩
-  have hdegc'_v : G'.degree c'_v = 2 := by
-    have hd := degree_delete G v c'_v
-    change G'.degree c'_v = G.degree c' - if G.Adj v c' then 1 else 0 at hd
-    rw [if_neg hnotadj, Nat.sub_zero, hdegc'] at hd
-    exact hd
-  obtain ⟨JB, hJBne, hJall, hJsum⟩ :=
-    two_components_of_deg_two hG' hdegc'_v (sideComp G' hadj'.symm)
-  have hJB_card : Nat.card JB.supp = M - 1 := by
-    rw [hJA_card, hcardG'] at hJsum; omega
-  have hJB_iso : RootedIso JB.toSimpleGraph (branchRoot hG' c'_v JB) B₁ b₁ := by
-    obtain ⟨hinj, hother, _, _, _⟩ := delete_leaf_branch_proj hG hv hvc'
-    let ι : G'.induce {c'_v}ᶜ →g G.induce {c'}ᶜ :=
-      { toFun := fun z => ⟨z.val.val, fun h => z.prop (Subtype.ext h)⟩
-        map_rel' := fun h => h }
-    have hKv : (G.induce {c'}ᶜ).connectedComponentMk ⟨v, hvc'⟩ = sideComp G hadj.symm := hv_mem
-    have hproj_ne : ConnectedComponent.map ι JB ≠ (G.induce {c'}ᶜ).connectedComponentMk ⟨v, hvc'⟩ := by
-      intro heq
-      have hproj_JA : ConnectedComponent.map ι (sideComp G' hadj'.symm) = sideComp G hadj.symm := rfl
-      exact hJBne (hinj (heq.trans (hKv.trans hproj_JA.symm)))
-    have hr1 := hother JB hproj_ne
-    let K := ConnectedComponent.map ι JB
-    have hKne : K ≠ sideComp G hadj.symm := by rwa [← hKv]
-    have hB1_conn : B₁.Connected :=
-      (isTree_component hG c B).connected.induce_compl_singleton_of_degree_eq_one hdegB
-    have hK_iso_B1 : RootedIso K.toSimpleGraph (branchRoot hG c' K) B₁ b₁ := by
-      have hmemB (x : K.supp) : x.val.val ∈ branchSet B := by
-        have hnotA : x.val.val ∉ branchSet (sideComp G hadj.symm) := by
-          rintro ⟨z, hz, hzx⟩
-          have hzx' : z = x.val := Subtype.ext hzx
-          exact hKne (x.prop.symm.trans (hzx' ▸ hz))
-        have hcomp := sideComp_compl hG hadj
-        by_contra hnb
-        have : x.val.val ∈ branchSet (sideComp G hadj.symm) := by rw [hcomp]; exact hnb
-        exact hnotA this
-      let toB1 : K.supp → ({rB}ᶜ : Set B.supp) := fun x =>
-        have hxc : x.val.val ≠ c := by
-          intro h
-          have : x.val.val ∈ branchSet (sideComp G hadj.symm) := ⟨⟨c, hadj.ne⟩, rfl, h.symm⟩
-          rw [sideComp_compl hG hadj] at this
-          exact this (hmemB x)
-        have hxB : (⟨x.val.val, hxc⟩ : ({c}ᶜ : Set V)) ∈ B.supp := by
-          obtain ⟨z, hz, hzx⟩ := hmemB x
-          have : (⟨x.val.val, hxc⟩ : ({c}ᶜ : Set V)) = z := Subtype.ext hzx.symm
-          rwa [this]
-        ⟨⟨⟨x.val.val, hxc⟩, hxB⟩, fun h => x.val.prop (congrArg (fun z : B.supp => z.val.val) h)⟩
-      have hbij : Function.Bijective toB1 := by
-        constructor
-        · intro a b h
-          exact Subtype.ext (Subtype.ext (congrArg (fun z : ({rB}ᶜ : Set B.supp) => z.val.val.val) h))
-        · intro y
-          have hyc' : y.val.val.val ≠ c' := fun h => y.prop (Subtype.ext (Subtype.ext h))
-          have hK_reach : (G.induce {c'}ᶜ).connectedComponentMk ⟨y.val.val.val, hyc'⟩ = K := by
-            let g : B₁ →g G.induce {c'}ᶜ :=
-              { toFun := fun z => ⟨z.val.val.val, fun h => z.prop (Subtype.ext (Subtype.ext h))⟩
-                map_rel' := fun h => h }
-            have hb1_ne_A : (G.induce {c'}ᶜ).connectedComponentMk (g b₁) ≠ sideComp G hadj.symm := by
-              intro heq
-              have h1 : b₁.val.val.val ∈ branchSet (sideComp G hadj.symm) := ⟨g b₁, heq, rfl⟩
-              rw [sideComp_compl hG hadj] at h1
-              exact h1 ⟨b₁.val.val, b₁.val.prop, rfl⟩
-            have hK_eq_b1 : K = (G.induce {c'}ᶜ).connectedComponentMk (g b₁) := by
-              obtain ⟨K₁, _, hKall, _⟩ := two_components_of_deg_two hG hdegc' (sideComp G hadj.symm)
-              rcases hKall K with hK | h1
-              · exact (hKne hK).elim
-              · rcases hKall ((G.induce {c'}ᶜ).connectedComponentMk (g b₁)) with h2 | h2
-                · exact (hb1_ne_A h2).elim
-                · exact h1.trans h2.symm
-            rw [hK_eq_b1]
-            exact ConnectedComponent.sound ((hB1_conn.preconnected y b₁).map g)
-          exact ⟨⟨⟨y.val.val.val, hyc'⟩, hK_reach⟩, Subtype.ext (Subtype.ext (Subtype.ext rfl))⟩
-      let iso : K.toSimpleGraph ≃g B₁ :=
-        { toEquiv := Equiv.ofBijective toB1 hbij
-          map_rel_iff' := Iff.rfl }
-      refine ⟨iso, ?_⟩
-      obtain ⟨_, _, huB⟩ := degree_eq_one_iff_existsUnique_adj.mp hdegB
-      have had1 : B.toSimpleGraph.Adj rB (iso (branchRoot hG c' K)).val := branchRoot_adj hG c' K
-      exact Subtype.ext ((huB _ had1).trans (huB _ hb₁).symm)
-    exact hr1.trans hK_iso_B1
-  have hJA_iso : RootedIso (sideComp G' hadj'.symm).toSimpleGraph
-      (branchRoot hG' c'_v (sideComp G' hadj'.symm)) Av rAv := by
-    rw [branchRoot_sideComp hG' hadj'.symm]
-    exact hAiso
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · rw [strictSizeCount_eq hG' hstrict, Nat.card_eq_fintype_card]
-    have hcard2 : Fintype.card (G'.induce {c'_v}ᶜ).ConnectedComponent = 2 :=
-      (card_components_eq_degree hG' c'_v).trans hdegc'_v
-    have hsz : ∀ K : (G'.induce {c'_v}ᶜ).ConnectedComponent, Nat.card K.supp = M - 1 := by
-      intro K; rcases hJall K with rfl | rfl
-      · exact hJA_card
-      · exact hJB_card
-    exact (Fintype.card_congr
-      { toFun := fun x => x.val
-        invFun := fun K => ⟨K, hsz K⟩
-        left_inv := fun _ => rfl
-        right_inv := fun _ => rfl }).trans hcard2
-  · intro U F r
-    rw [strictBranchCount_eq hG' hstrict]
-    unfold branchCount
-    rw [Nat.card_eq_fintype_card, Fintype.card_subtype, Finset.card_filter]
-    have hsum1 := Finset.add_sum_erase Finset.univ
-      (fun K : (G'.induce {c'_v}ᶜ).ConnectedComponent =>
-        if RootedIso K.toSimpleGraph (branchRoot hG' c'_v K) F r then (1 : ℕ) else 0)
-      (Finset.mem_univ JB)
-    have hsum2 := Finset.add_sum_erase (Finset.univ.erase JB)
-      (fun K : (G'.induce {c'_v}ᶜ).ConnectedComponent =>
-        if RootedIso K.toSimpleGraph (branchRoot hG' c'_v K) F r then (1 : ℕ) else 0)
-      (Finset.mem_erase.mpr ⟨hJBne.symm, Finset.mem_univ _⟩)
-    have hzero : ∑ K ∈ (Finset.univ.erase JB).erase (sideComp G' hadj'.symm),
-        (if RootedIso K.toSimpleGraph (branchRoot hG' c'_v K) F r then (1 : ℕ) else 0) = 0 := by
-      apply Finset.sum_eq_zero
-      intro K hK
-      exfalso
-      rcases hJall K with h1 | h1
-      · exact (Finset.mem_erase.mp hK).1 h1
-      · exact (Finset.mem_erase.mp (Finset.mem_erase.mp hK).2).1 h1
-    have hiffB : RootedIso JB.toSimpleGraph (branchRoot hG' c'_v JB) F r ↔ RootedIso B₁ b₁ F r :=
-      ⟨fun h => hJB_iso.symm.trans h, fun h => hJB_iso.trans h⟩
-    have hiffA : RootedIso (sideComp G' hadj'.symm).toSimpleGraph
-        (branchRoot hG' c'_v (sideComp G' hadj'.symm)) F r ↔ RootedIso Av rAv F r :=
-      ⟨fun h => hJA_iso.symm.trans h, fun h => hJA_iso.trans h⟩
-    rw [← hsum1, ← hsum2, hzero, Nat.add_zero]
-    simp [hiffB, hiffA]
-  · intro h
-    have hstB := stemLen_congr JB.connected_toSimpleGraph hJB_iso
-    have hstA := stemLen_congr (sideComp G' hadj'.symm).connected_toSimpleGraph hJA_iso
-    constructor
-    · rintro ⟨x, hx, K, _, hst⟩
-      have hxc : x = c'_v := strictCentroid_unique hG' hstrict (fun J => (hx J).le)
-      subst hxc
-      rcases hJall K with rfl | rfl
-      · exact Or.inr (hstA.symm.trans hst)
-      · exact Or.inl (hstB.symm.trans hst)
-    · rintro (hB | hA)
-      · exact ⟨c'_v, hstrict, JB, hJB_card, hstB.trans hB⟩
-      · exact ⟨c'_v, hstrict, sideComp G' hadj'.symm, hJA_card, hstA.trans hA⟩
-  · intro U h F r
-    have hstB := stemLen_congr JB.connected_toSimpleGraph hJB_iso
-    have hstA := stemLen_congr (sideComp G' hadj'.symm).connected_toSimpleGraph hJA_iso
-    constructor
-    · rintro ⟨x, hx, K, _, hst, hiso⟩
-      have hxc : x = c'_v := strictCentroid_unique hG' hstrict (fun J => (hx J).le)
-      subst hxc
-      rcases hJall K with rfl | rfl
-      · exact Or.inr ⟨hstA.symm.trans hst, hJA_iso.symm.trans hiso⟩
-      · exact Or.inl ⟨hstB.symm.trans hst, hJB_iso.symm.trans hiso⟩
-    · rintro (⟨hB, hiso⟩ | ⟨hA, hiso⟩)
-      · exact ⟨c'_v, hstrict, JB, hJB_card, hstB.trans hB, hJB_iso.trans hiso⟩
-      · exact ⟨c'_v, hstrict, sideComp G' hadj'.symm, hJA_card, hstA.trans hA, hJA_iso.trans hiso⟩
-
-private theorem bicentroidal_subcase_22 {V W : Type} [Fintype V] [Fintype W]
-    {G : SimpleGraph V} {H : SimpleGraph W}
-    (hG : G.IsTree) (hH : H.IsTree)
-    (σ : V ≃ W) (cards : ∀ v : V, Nonempty (G.induce {v}ᶜ ≃g H.induce {σ v}ᶜ))
-    (hdeg : ∀ v : V, G.degree v = H.degree (σ v))
-    {c₁ c₂ : V} {d₁ d₂ : W} (hG12 : G.Adj c₁ c₂) (hH12 : H.Adj d₁ d₂)
-    {M : ℕ} (h2M : 2 ≤ M)
-    (hM1G : Nat.card (sideComp G hG12.symm).supp = M)
-    (hM2G : Nat.card (sideComp G hG12).supp = M)
-    (hM1H : Nat.card (sideComp H hH12.symm).supp = M)
-    (hM2H : Nat.card (sideComp H hH12).supp = M)
-    (hd1G : 3 ≤ G.degree c₁) (hd2G : G.degree c₂ = 2)
-    (hd1H : 3 ≤ H.degree d₁) (hd2H : H.degree d₂ = 2) :
-    Nonempty (G ≃g H) := by
-  let A1 := sideComp G hG12.symm
-  let B1 := sideComp G hG12
-  let A2 := sideComp H hH12.symm
-  let B2 := sideComp H hH12
-  let rB1 : B1.supp := ⟨⟨c₂, hG12.ne'⟩, rfl⟩
-  let rB2 : B2.supp := ⟨⟨d₂, hH12.ne'⟩, rfl⟩
-  have hdegB1 : B1.toSimpleGraph.degree rB1 = 1 := by
-    rw [show B1.toSimpleGraph.degree rB1 = G.degree c₂ - 1 from side_root_deg_eq hG hG12]; omega
-  have hdegB2 : B2.toSimpleGraph.degree rB2 = 1 := by
-    rw [show B2.toSimpleGraph.degree rB2 = H.degree d₂ - 1 from side_root_deg_eq hH hH12]; omega
-  obtain ⟨b1v, hb1_adj, _⟩ := degree_eq_one_iff_existsUnique_adj.mp hdegB1
-  obtain ⟨b2v, hb2_adj, _⟩ := degree_eq_one_iff_existsUnique_adj.mp hdegB2
-  let b1 : ({rB1}ᶜ : Set B1.supp) := ⟨b1v, hb1_adj.ne'⟩
-  let b2 : ({rB2}ᶜ : Set B2.supp) := ⟨b2v, hb2_adj.ne'⟩
-  let B1' := B1.toSimpleGraph.induce {rB1}ᶜ
-  let B2' := B2.toSimpleGraph.induce {rB2}ᶜ
-  have hAiso : RootedIso A1.toSimpleGraph ⟨⟨c₁, hG12.ne⟩, rfl⟩
-      A2.toSimpleGraph ⟨⟨d₁, hH12.ne⟩, rfl⟩ := by
-    obtain ⟨x, hx⟩ := branch_has_leaf hG c₁ B1
-    have hv : G.degree x.val.val = 1 := hx
-    have hvB : x.val.val ∈ branchSet B1 := ⟨x.val, x.prop, rfl⟩
-    have hcard_res := bicentroid_leaf_card_deg_ge_three hG hG12.symm hM2G hM1G h2M hd1G hv hvB
-    have hhasG : hasStrictResidual (tree_delete_leaf hG hv) (M - 1)
-        A1.toSimpleGraph ⟨⟨c₁, hG12.ne⟩, rfl⟩ :=
-      (hcard_res.2 A1.toSimpleGraph ⟨⟨c₁, hG12.ne⟩, rfl⟩).mpr (RootedIso.refl _ _)
-    have hw : H.degree (σ x.val.val) = 1 := by rw [← hdeg]; exact hv
-    have hhasH : hasStrictResidual (tree_delete_leaf hH hw) (M - 1)
-        A1.toSimpleGraph ⟨⟨c₁, hG12.ne⟩, rfl⟩ :=
-      (hasStrictResidual_iso (tree_delete_leaf hG hv) (tree_delete_leaf hH hw)
-        (cards x.val.val).some (M - 1) _ _).mp hhasG
-    by_cases hwB : σ x.val.val ∈ branchSet B2
-    · have hcardH := bicentroid_leaf_card_deg_ge_three hH hH12.symm hM2H hM1H h2M hd1H hw hwB
-      exact ((hcardH.2 _ _).mp hhasH).symm
-    · exfalso
-      have hwA : σ x.val.val ∈ branchSet A2 := by rw [sideComp_compl hH hH12]; exact hwB
-      have hcntG : strictSizeCount (G.induce {x.val.val}ᶜ) (M - 1) = 1 := hcard_res.1
-      have hcntH : strictSizeCount (H.induce {σ x.val.val}ᶜ) (M - 1) = 2 :=
-        (bicentroid_leaf_card_deg_two hH hH12 hM1H hM2H h2M hd2H b2 hb2_adj hw hwA).1
-      have heq := strictSizeCount_iso (cards x.val.val).some (M - 1)
-      omega
-  have hB'iso : RootedIso B2' b2 B1' b1 := by
-    let IG := {v : V // G.degree v = 1 ∧ v ∈ branchSet A1}
-    let IH := {w : W // H.degree w = 1 ∧ w ∈ branchSet A2}
-    have hIGne : Nonempty IG := by
-      obtain ⟨x, hx⟩ := branch_has_leaf hG c₂ A1
-      exact ⟨⟨x.val.val, hx, ⟨x.val, x.prop, rfl⟩⟩⟩
-    obtain ⟨φ, hφ⟩ := side_leaves_equiv hG hH hG12 hH12 (by omega) hAiso
-    have hcntG (v : V) (hv : G.degree v = 1) :
-        strictSizeCount (G.induce {v}ᶜ) (M - 1) = 2 ↔ v ∈ branchSet A1 := by
-      by_cases hvA : v ∈ branchSet A1
-      · have h2 := (bicentroid_leaf_card_deg_two hG hG12 hM1G hM2G h2M hd2G b1 hb1_adj hv hvA).1
-        rw [h2]; simp [hvA]
-      · have hvB : v ∈ branchSet B1 := by
-          have := sideComp_compl hG hG12; by_contra hnb; exact hvA (this.symm ▸ hnb)
-        have h1 := (bicentroid_leaf_card_deg_ge_three hG hG12.symm hM2G hM1G h2M hd1G hv hvB).1
-        rw [h1]; simp [hvA]
-    have hcntH (w : W) (hw : H.degree w = 1) :
-        strictSizeCount (H.induce {w}ᶜ) (M - 1) = 2 ↔ w ∈ branchSet A2 := by
-      by_cases hwA : w ∈ branchSet A2
-      · have h2 := (bicentroid_leaf_card_deg_two hH hH12 hM1H hM2H h2M hd2H b2 hb2_adj hw hwA).1
-        rw [h2]; simp [hwA]
-      · have hwB : w ∈ branchSet B2 := by
-          have := sideComp_compl hH hH12; by_contra hnb; exact hwA (this.symm ▸ hnb)
-        have h1 := (bicentroid_leaf_card_deg_ge_three hH hH12.symm hM2H hM1H h2M hd1H hw hwB).1
-        rw [h1]; simp [hwA]
-    let σA : IG ≃ IH :=
-      Equiv.subtypeEquiv σ fun v => by
-        constructor
-        · rintro ⟨hv, hvA⟩
-          have hw : H.degree (σ v) = 1 := by rw [← hdeg]; exact hv
-          refine ⟨hw, (hcntH (σ v) hw).mp ?_⟩
-          rw [← strictSizeCount_iso (cards v).some (M - 1)]
-          exact (hcntG v hv).mpr hvA
-        · rintro ⟨hw, hwA⟩
-          have hv : G.degree v = 1 := by rw [hdeg]; exact hw
-          refine ⟨hv, (hcntG v hv).mp ?_⟩
-          rw [strictSizeCount_iso (cards v).some (M - 1)]
-          exact (hcntH (σ v) hw).mpr hwA
-    have hsum_raw :
-        (∑ v : IG, strictBranchCount (tree_delete_leaf hG v.prop.1) B1' b1) =
-        ∑ w : IH, strictBranchCount (tree_delete_leaf hH w.prop.1) B1' b1 := by
-      refine Fintype.sum_equiv σA _ _ fun v => ?_
-      have hw : H.degree (σ v.val) = 1 := by rw [← hdeg]; exact v.prop.1
-      exact strictBranchCount_iso (tree_delete_leaf hG v.prop.1) (tree_delete_leaf hH hw)
-        (cards v.val).some B1' b1
-    let fG (v : IG) : Prop :=
-      ∃ (hvc2 : v.val ≠ c₂) (hv_mem : (⟨v.val, hvc2⟩ : ({c₂}ᶜ : Set V)) ∈ A1.supp) (hvc1 : v.val ≠ c₁),
-        RootedIso (A1.toSimpleGraph.induce {⟨⟨v.val, hvc2⟩, hv_mem⟩}ᶜ)
-          ⟨⟨⟨c₁, hG12.ne⟩, rfl⟩, fun h => hvc1 (congrArg (fun z : A1.supp => z.val.val) h.symm)⟩ B1' b1
-    let fH (w : IH) : Prop :=
-      ∃ (hwd2 : w.val ≠ d₂) (hw_mem : (⟨w.val, hwd2⟩ : ({d₂}ᶜ : Set W)) ∈ A2.supp) (hwd1 : w.val ≠ d₁),
-        RootedIso (A2.toSimpleGraph.induce {⟨⟨w.val, hwd2⟩, hw_mem⟩}ᶜ)
-          ⟨⟨⟨d₁, hH12.ne⟩, rfl⟩, fun h => hwd1 (congrArg (fun z : A2.supp => z.val.val) h.symm)⟩ B1' b1
-    have hLHS : (∑ v : IG, strictBranchCount (tree_delete_leaf hG v.prop.1) B1' b1) =
-        ∑ v : IG, ((1 : ℕ) + if fG v then 1 else 0) := by
-      refine Finset.sum_congr rfl fun v _ => ?_
-      have hcard := (bicentroid_leaf_card_deg_two hG hG12 hM1G hM2G h2M hd2G b1 hb1_adj v.prop.1 v.prop.2).2.1 B1' b1
-      rw [hcard, if_pos (RootedIso.refl _ _)]
-      congr 1
-      apply if_congr _ rfl rfl
-      dsimp only [fG, A1]
-      constructor
-      · intro h
-        obtain ⟨z, hz, hvz⟩ := v.prop.2
-        have hvc2 : v.val ≠ c₂ := hvz ▸ z.prop
-        have hv_mem : (⟨v.val, hvc2⟩ : ({c₂}ᶜ : Set V)) ∈ (sideComp G hG12.symm).supp := by
-          have : (⟨v.val, hvc2⟩ : ({c₂}ᶜ : Set V)) = z := Subtype.ext hvz.symm
-          rw [this]; exact hz
-        have hvc1 : v.val ≠ c₁ := fun heq => by have := v.prop.1; rw [heq] at this; omega
-        exact ⟨hvc2, hv_mem, hvc1, h⟩
-      · rintro ⟨_, _, _, h⟩; exact h
-    have hRHS : (∑ w : IH, strictBranchCount (tree_delete_leaf hH w.prop.1) B1' b1) =
-        ∑ w : IH, ((if RootedIso B2' b2 B1' b1 then (1 : ℕ) else 0) + if fH w then 1 else 0) := by
-      refine Finset.sum_congr rfl fun w _ => ?_
-      have hcard := (bicentroid_leaf_card_deg_two hH hH12 hM1H hM2H h2M hd2H b2 hb2_adj w.prop.1 w.prop.2).2.1 B1' b1
-      rw [hcard]
-      congr 1
-      apply if_congr _ rfl rfl
-      dsimp only [fH, A2]
-      constructor
-      · intro h
-        obtain ⟨z, hz, hwz⟩ := w.prop.2
-        have hwd2 : w.val ≠ d₂ := hwz ▸ z.prop
-        have hw_mem : (⟨w.val, hwd2⟩ : ({d₂}ᶜ : Set W)) ∈ (sideComp H hH12.symm).supp := by
-          have : (⟨w.val, hwd2⟩ : ({d₂}ᶜ : Set W)) = z := Subtype.ext hwz.symm
-          rw [this]; exact hz
-        have hwd1 : w.val ≠ d₁ := fun heq => by have := w.prop.1; rw [heq] at this; omega
-        exact ⟨hwd2, hw_mem, hwd1, h⟩
-      · rintro ⟨_, _, _, h⟩; exact h
-    rw [hLHS, hRHS] at hsum_raw
-    exact pair_recover_of_known_partner hIGne (RootedIso B2' b2 B1' b1) fG fH φ (fun v => by
-      obtain ⟨hvy, hwy', hv_mem, hw_mem, hvx, hwx', hdel⟩ := hφ v
-      constructor
-      · rintro ⟨_, _, _, hr⟩; exact ⟨hwy', hw_mem, hwx', hdel.symm.trans hr⟩
-      · rintro ⟨_, _, _, hr⟩; exact ⟨hvy, hv_mem, hvx, hdel.trans hr⟩) hsum_raw
-  have hBiso : RootedIso B1.toSimpleGraph rB1 B2.toSimpleGraph rB2 :=
-    rootedIso_add_root hdegB1 hdegB2 hb1_adj hb2_adj hB'iso.symm
-  exact iso_of_two_halves hG hH hG12 hH12 hAiso hBiso
-
-private theorem bicentroidal_subcase_23_ordered {V W : Type} [Fintype V] [Fintype W]
-    {G : SimpleGraph V} {H : SimpleGraph W}
-    (hG : G.IsTree) (hH : H.IsTree)
-    (σ : V ≃ W) (cards : ∀ v : V, Nonempty (G.induce {v}ᶜ ≃g H.induce {σ v}ᶜ))
-    (hdeg : ∀ v : V, G.degree v = H.degree (σ v))
-    {c₁ c₂ : V} {d₁ d₂ : W} (hG12 : G.Adj c₁ c₂) (hH12 : H.Adj d₁ d₂)
-    {M : ℕ} (h3M : 3 ≤ M)
-    (hM1G : Nat.card (sideComp G hG12.symm).supp = M)
-    (hM2G : Nat.card (sideComp G hG12).supp = M)
-    (hM1H : Nat.card (sideComp H hH12.symm).supp = M)
-    (hM2H : Nat.card (sideComp H hH12).supp = M)
-    (hd1G : G.degree c₁ = 2) (hd2G : G.degree c₂ = 2)
-    (hd1H : H.degree d₁ = 2) (hd2H : H.degree d₂ = 2)
-    (u1G : ({(⟨⟨c₁, hG12.ne⟩, rfl⟩ : (sideComp G hG12.symm).supp)}ᶜ : Set (sideComp G hG12.symm).supp))
-    (hu1G : (sideComp G hG12.symm).toSimpleGraph.Adj ⟨⟨c₁, hG12.ne⟩, rfl⟩ u1G.val)
-    (u2G : ({(⟨⟨c₂, hG12.ne'⟩, rfl⟩ : (sideComp G hG12).supp)}ᶜ : Set (sideComp G hG12).supp))
-    (hu2G : (sideComp G hG12).toSimpleGraph.Adj ⟨⟨c₂, hG12.ne'⟩, rfl⟩ u2G.val)
-    (u1H : ({(⟨⟨d₁, hH12.ne⟩, rfl⟩ : (sideComp H hH12.symm).supp)}ᶜ : Set (sideComp H hH12.symm).supp))
-    (hu1H : (sideComp H hH12.symm).toSimpleGraph.Adj ⟨⟨d₁, hH12.ne⟩, rfl⟩ u1H.val)
-    (u2H : ({(⟨⟨d₂, hH12.ne'⟩, rfl⟩ : (sideComp H hH12).supp)}ᶜ : Set (sideComp H hH12).supp))
-    (hu2H : (sideComp H hH12).toSimpleGraph.Adj ⟨⟨d₂, hH12.ne'⟩, rfl⟩ u2H.val)
-    (hleG : stemLen ((sideComp G hG12.symm).toSimpleGraph.induce {⟨⟨c₁, hG12.ne⟩, rfl⟩}ᶜ) u1G ≤
-            stemLen ((sideComp G hG12).toSimpleGraph.induce {⟨⟨c₂, hG12.ne'⟩, rfl⟩}ᶜ) u2G)
-    (hltG : stemLen ((sideComp G hG12.symm).toSimpleGraph.induce {⟨⟨c₁, hG12.ne⟩, rfl⟩}ᶜ) u1G < M - 1)
-    (hleH : stemLen ((sideComp H hH12.symm).toSimpleGraph.induce {⟨⟨d₁, hH12.ne⟩, rfl⟩}ᶜ) u1H ≤
-            stemLen ((sideComp H hH12).toSimpleGraph.induce {⟨⟨d₂, hH12.ne'⟩, rfl⟩}ᶜ) u2H)
-    (hltH : stemLen ((sideComp H hH12.symm).toSimpleGraph.induce {⟨⟨d₁, hH12.ne⟩, rfl⟩}ᶜ) u1H < M - 1) :
-    Nonempty (G ≃g H) := by
-  have h2M : 2 ≤ M := by omega
-  let A1 := sideComp G hG12.symm
-  let B1 := sideComp G hG12
-  let A2 := sideComp H hH12.symm
-  let B2 := sideComp H hH12
-  let r1G : A1.supp := ⟨⟨c₁, hG12.ne⟩, rfl⟩
-  let r2G : B1.supp := ⟨⟨c₂, hG12.ne'⟩, rfl⟩
-  let r1H : A2.supp := ⟨⟨d₁, hH12.ne⟩, rfl⟩
-  let r2H : B2.supp := ⟨⟨d₂, hH12.ne'⟩, rfl⟩
-  have hdegA1 : A1.toSimpleGraph.degree r1G = 1 := by
-    rw [show A1.toSimpleGraph.degree r1G = G.degree c₁ - 1 from side_root_deg_eq hG hG12.symm]; omega
-  have hdegB1 : B1.toSimpleGraph.degree r2G = 1 := by
-    rw [show B1.toSimpleGraph.degree r2G = G.degree c₂ - 1 from side_root_deg_eq hG hG12]; omega
-  have hdegA2 : A2.toSimpleGraph.degree r1H = 1 := by
-    rw [show A2.toSimpleGraph.degree r1H = H.degree d₁ - 1 from side_root_deg_eq hH hH12.symm]; omega
-  have hdegB2 : B2.toSimpleGraph.degree r2H = 1 := by
-    rw [show B2.toSimpleGraph.degree r2H = H.degree d₂ - 1 from side_root_deg_eq hH hH12]; omega
-  let A1' := A1.toSimpleGraph.induce {r1G}ᶜ
-  let B1' := B1.toSimpleGraph.induce {r2G}ᶜ
-  let A2' := A2.toSimpleGraph.induce {r1H}ᶜ
-  let B2' := B2.toSimpleGraph.induce {r2H}ᶜ
-  let h0G := stemLen A1' u1G
-  let h0H := stemLen A2' u1H
-  have hgt_del (v : V) (hv : G.degree v = 1) (hvA : v ∈ branchSet A1) :
-      ∃ (hvc2 : v ≠ c₂) (hv_mem : (⟨v, hvc2⟩ : ({c₂}ᶜ : Set V)) ∈ (sideComp G hG12.symm).supp) (hvc1 : v ≠ c₁),
-        h0G < stemLen ((sideComp G hG12.symm).toSimpleGraph.induce {⟨⟨v, hvc2⟩, hv_mem⟩}ᶜ)
-          ⟨⟨⟨c₁, hG12.ne⟩, rfl⟩, fun h => hvc1 (congrArg (fun z : (sideComp G hG12.symm).supp => z.val.val) h.symm)⟩ := by
-    obtain ⟨z, hz, hvz⟩ := hvA
-    have hvc2 : v ≠ c₂ := hvz ▸ z.prop
-    have hv_mem : (⟨v, hvc2⟩ : ({c₂}ᶜ : Set V)) ∈ A1.supp := by
-      have : (⟨v, hvc2⟩ : ({c₂}ᶜ : Set V)) = z := Subtype.ext hvz.symm
-      rwa [this]
-    have hvc1 : v ≠ c₁ := fun heq => by rw [heq] at hv; omega
-    refine ⟨hvc2, hv_mem, hvc1, ?_⟩
-    have hcardA1 : 3 ≤ Nat.card A1.supp := h3M.trans_eq hM1G.symm
-    have hvne : (⟨⟨v, hvc2⟩, hv_mem⟩ : A1.supp) ≠ r1G := fun h =>
-      hvc1 (congrArg (fun z : A1.supp => z.val.val) h)
-    have hvdegA : Nat.card (A1.toSimpleGraph.neighborSet ⟨⟨v, hvc2⟩, hv_mem⟩) = 1 := by
-      rw [nat_card_neighborSet_eq_degree]
-      have hbr := branch_degree_eq hG c₂ A1 ⟨⟨v, hvc2⟩, hv_mem⟩
-      rw [branchRoot_sideComp hG hG12.symm, if_neg hvne, Nat.sub_zero] at hbr
-      exact hbr.trans hv
-    have hrdegA : Nat.card (A1.toSimpleGraph.neighborSet r1G) = 1 := by
-      rw [nat_card_neighborSet_eq_degree]; exact hdegA1
-    have hst := (stemLen_add_root_delete_leaf (U := A1.supp) (isTree_component hG c₂ A1)
-      hcardA1 hrdegA hvdegA hvne hu1G).1
-    have hcard_c : Nat.card ({r1G}ᶜ : Set A1.supp) = M - 1 := by
-      rw [Nat.card_eq_fintype_card, Fintype.card_compl_set, @Fintype.card_unique ({r1G} : Set A1.supp),
-        ← Nat.card_eq_fintype_card, hM1G]
-    exact hst (by rw [hcard_c]; exact hltG)
-  have hgt_delB (v : V) (hv : G.degree v = 1) (hvB : v ∈ branchSet B1) :
-      ∃ (hvc1 : v ≠ c₁) (hv_mem : (⟨v, hvc1⟩ : ({c₁}ᶜ : Set V)) ∈ (sideComp G hG12).supp) (hvc2 : v ≠ c₂),
-        h0G < stemLen ((sideComp G hG12).toSimpleGraph.induce {⟨⟨v, hvc1⟩, hv_mem⟩}ᶜ)
-          ⟨⟨⟨c₂, hG12.ne'⟩, rfl⟩, fun h => hvc2 (congrArg (fun z : (sideComp G hG12).supp => z.val.val) h.symm)⟩ := by
-    obtain ⟨z, hz, hvz⟩ := hvB
-    have hvc1 : v ≠ c₁ := hvz ▸ z.prop
-    have hv_mem : (⟨v, hvc1⟩ : ({c₁}ᶜ : Set V)) ∈ B1.supp := by
-      have : (⟨v, hvc1⟩ : ({c₁}ᶜ : Set V)) = z := Subtype.ext hvz.symm
-      rwa [this]
-    have hvc2 : v ≠ c₂ := fun heq => by rw [heq] at hv; omega
-    refine ⟨hvc1, hv_mem, hvc2, ?_⟩
-    have hcardB1 : 3 ≤ Nat.card B1.supp := h3M.trans_eq hM2G.symm
-    have hvne : (⟨⟨v, hvc1⟩, hv_mem⟩ : B1.supp) ≠ r2G := fun h =>
-      hvc2 (congrArg (fun z : B1.supp => z.val.val) h)
-    have hvdegB : Nat.card (B1.toSimpleGraph.neighborSet ⟨⟨v, hvc1⟩, hv_mem⟩) = 1 := by
-      rw [nat_card_neighborSet_eq_degree]
-      have hbr := branch_degree_eq hG c₁ B1 ⟨⟨v, hvc1⟩, hv_mem⟩
-      rw [branchRoot_sideComp hG hG12, if_neg hvne, Nat.sub_zero] at hbr
-      exact hbr.trans hv
-    have hrdegB : Nat.card (B1.toSimpleGraph.neighborSet r2G) = 1 := by
-      rw [nat_card_neighborSet_eq_degree]; exact hdegB1
-    have hst := stemLen_add_root_delete_leaf (U := B1.supp) (isTree_component hG c₁ B1)
-      hcardB1 hrdegB hvdegB hvne hu2G
-    have hcard_c : Nat.card ({r2G}ᶜ : Set B1.supp) = M - 1 := by
-      rw [Nat.card_eq_fintype_card, Fintype.card_compl_set, @Fintype.card_unique ({r2G} : Set B1.supp),
-        ← Nat.card_eq_fintype_card, hM2G]
-    have hconnB1' : B1'.Connected :=
-      (isTree_component hG c₁ B1).connected.induce_compl_singleton_of_degree_eq_one hdegB1
-    by_cases hBl : stemLen B1' u2G < M - 1
-    · exact hleG.trans_lt (hst.1 (by rw [hcard_c]; exact hBl))
-    · have hBeq : stemLen B1' u2G = Nat.card ({r2G}ᶜ : Set B1.supp) := by
-        have := stemLen_le_card hconnB1' u2G; omega
-      have hst2 : stemLen (B1.toSimpleGraph.induce {⟨⟨v, hvc1⟩, hv_mem⟩}ᶜ)
-          ⟨r2G, fun h => hvc2 (congrArg (fun z : B1.supp => z.val.val) h.symm)⟩ =
-          Nat.card ({r2G}ᶜ : Set B1.supp) := hst.2 hBeq
-      rw [hst2, hcard_c]
-      exact hltG
-  have hgt_delH (w : W) (hw : H.degree w = 1) (hwA : w ∈ branchSet A2) :
-      ∃ (hwd2 : w ≠ d₂) (hw_mem : (⟨w, hwd2⟩ : ({d₂}ᶜ : Set W)) ∈ (sideComp H hH12.symm).supp) (hwd1 : w ≠ d₁),
-        h0H < stemLen ((sideComp H hH12.symm).toSimpleGraph.induce {⟨⟨w, hwd2⟩, hw_mem⟩}ᶜ)
-          ⟨⟨⟨d₁, hH12.ne⟩, rfl⟩, fun h => hwd1 (congrArg (fun z : (sideComp H hH12.symm).supp => z.val.val) h.symm)⟩ := by
-    obtain ⟨z, hz, hwz⟩ := hwA
-    have hwd2 : w ≠ d₂ := hwz ▸ z.prop
-    have hw_mem : (⟨w, hwd2⟩ : ({d₂}ᶜ : Set W)) ∈ A2.supp := by
-      have : (⟨w, hwd2⟩ : ({d₂}ᶜ : Set W)) = z := Subtype.ext hwz.symm
-      rwa [this]
-    have hwd1 : w ≠ d₁ := fun heq => by rw [heq] at hw; omega
-    refine ⟨hwd2, hw_mem, hwd1, ?_⟩
-    have hcardA2 : 3 ≤ Nat.card A2.supp := h3M.trans_eq hM1H.symm
-    have hwne : (⟨⟨w, hwd2⟩, hw_mem⟩ : A2.supp) ≠ r1H := fun h =>
-      hwd1 (congrArg (fun z : A2.supp => z.val.val) h)
-    have hwdegA : Nat.card (A2.toSimpleGraph.neighborSet ⟨⟨w, hwd2⟩, hw_mem⟩) = 1 := by
-      rw [nat_card_neighborSet_eq_degree]
-      have hbr := branch_degree_eq hH d₂ A2 ⟨⟨w, hwd2⟩, hw_mem⟩
-      rw [branchRoot_sideComp hH hH12.symm, if_neg hwne, Nat.sub_zero] at hbr
-      exact hbr.trans hw
-    have hrdegA : Nat.card (A2.toSimpleGraph.neighborSet r1H) = 1 := by
-      rw [nat_card_neighborSet_eq_degree]; exact hdegA2
-    have hst := (stemLen_add_root_delete_leaf (U := A2.supp) (isTree_component hH d₂ A2)
-      hcardA2 hrdegA hwdegA hwne hu1H).1
-    have hcard_c : Nat.card ({r1H}ᶜ : Set A2.supp) = M - 1 := by
-      rw [Nat.card_eq_fintype_card, Fintype.card_compl_set, @Fintype.card_unique ({r1H} : Set A2.supp),
-        ← Nat.card_eq_fintype_card, hM1H]
-    exact hst (by rw [hcard_c]; exact hltH)
-  have hgt_delBH (w : W) (hw : H.degree w = 1) (hwB : w ∈ branchSet B2) :
-      ∃ (hwd1 : w ≠ d₁) (hw_mem : (⟨w, hwd1⟩ : ({d₁}ᶜ : Set W)) ∈ (sideComp H hH12).supp) (hwd2 : w ≠ d₂),
-        h0H < stemLen ((sideComp H hH12).toSimpleGraph.induce {⟨⟨w, hwd1⟩, hw_mem⟩}ᶜ)
-          ⟨⟨⟨d₂, hH12.ne'⟩, rfl⟩, fun h => hwd2 (congrArg (fun z : (sideComp H hH12).supp => z.val.val) h.symm)⟩ := by
-    obtain ⟨z, hz, hwz⟩ := hwB
-    have hwd1 : w ≠ d₁ := hwz ▸ z.prop
-    have hw_mem : (⟨w, hwd1⟩ : ({d₁}ᶜ : Set W)) ∈ B2.supp := by
-      have : (⟨w, hwd1⟩ : ({d₁}ᶜ : Set W)) = z := Subtype.ext hwz.symm
-      rwa [this]
-    have hwd2 : w ≠ d₂ := fun heq => by rw [heq] at hw; omega
-    refine ⟨hwd1, hw_mem, hwd2, ?_⟩
-    have hcardB2 : 3 ≤ Nat.card B2.supp := h3M.trans_eq hM2H.symm
-    have hwne : (⟨⟨w, hwd1⟩, hw_mem⟩ : B2.supp) ≠ r2H := fun h =>
-      hwd2 (congrArg (fun z : B2.supp => z.val.val) h)
-    have hwdegB : Nat.card (B2.toSimpleGraph.neighborSet ⟨⟨w, hwd1⟩, hw_mem⟩) = 1 := by
-      rw [nat_card_neighborSet_eq_degree]
-      have hbr := branch_degree_eq hH d₁ B2 ⟨⟨w, hwd1⟩, hw_mem⟩
-      rw [branchRoot_sideComp hH hH12, if_neg hwne, Nat.sub_zero] at hbr
-      exact hbr.trans hw
-    have hrdegB : Nat.card (B2.toSimpleGraph.neighborSet r2H) = 1 := by
-      rw [nat_card_neighborSet_eq_degree]; exact hdegB2
-    have hst := stemLen_add_root_delete_leaf (U := B2.supp) (isTree_component hH d₁ B2)
-      hcardB2 hrdegB hwdegB hwne hu2H
-    have hcard_c : Nat.card ({r2H}ᶜ : Set B2.supp) = M - 1 := by
-      rw [Nat.card_eq_fintype_card, Fintype.card_compl_set, @Fintype.card_unique ({r2H} : Set B2.supp),
-        ← Nat.card_eq_fintype_card, hM2H]
-    have hconnB2' : B2'.Connected :=
-      (isTree_component hH d₁ B2).connected.induce_compl_singleton_of_degree_eq_one hdegB2
-    by_cases hBl : stemLen B2' u2H < M - 1
-    · exact hleH.trans_lt (hst.1 (by rw [hcard_c]; exact hBl))
-    · have hBeq : stemLen B2' u2H = Nat.card ({r2H}ᶜ : Set B2.supp) := by
-        have := stemLen_le_card hconnB2' u2H; omega
-      have hst2 : stemLen (B2.toSimpleGraph.induce {⟨⟨w, hwd1⟩, hw_mem⟩}ᶜ)
-          ⟨r2H, fun h => hwd2 (congrArg (fun z : B2.supp => z.val.val) h.symm)⟩ =
-          Nat.card ({r2H}ᶜ : Set B2.supp) := hst.2 hBeq
-      rw [hst2, hcard_c]
-      exact hltH
-  have hminG (v : V) (hv : G.degree v = 1) (h : ℕ)
-      (hhas : hasStrictBranchStem (tree_delete_leaf hG hv) (M - 1) h) : h0G ≤ h := by
-    by_cases hvA : v ∈ branchSet A1
-    · rcases ((bicentroid_leaf_card_deg_two hG hG12 hM1G hM2G h2M hd2G u2G hu2G hv hvA).2.2.1 h).mp hhas with
-        hB | hA
-      · exact hleG.trans hB.le
-      · obtain ⟨_, _, _, hlt⟩ := hgt_del v hv hvA; rw [hA] at hlt; exact hlt.le
-    · have hvB : v ∈ branchSet B1 := by
-        have := sideComp_compl hG hG12; by_contra hnb; exact hvA (this.symm ▸ hnb)
-      rcases ((bicentroid_leaf_card_deg_two hG hG12.symm hM2G hM1G h2M hd1G u1G hu1G hv hvB).2.2.1 h).mp hhas with
-        hA | hB
-      · exact hA.le
-      · obtain ⟨_, _, _, hlt⟩ := hgt_delB v hv hvB; rw [hB] at hlt; exact hlt.le
-  have hminH (w : W) (hw : H.degree w = 1) (h : ℕ)
-      (hhas : hasStrictBranchStem (tree_delete_leaf hH hw) (M - 1) h) : h0H ≤ h := by
-    by_cases hwA : w ∈ branchSet A2
-    · rcases ((bicentroid_leaf_card_deg_two hH hH12 hM1H hM2H h2M hd2H u2H hu2H hw hwA).2.2.1 h).mp hhas with
-        hB | hA
-      · exact hleH.trans hB.le
-      · obtain ⟨_, _, _, hlt⟩ := hgt_delH w hw hwA; rw [hA] at hlt; exact hlt.le
-    · have hwB : w ∈ branchSet B2 := by
-        have := sideComp_compl hH hH12; by_contra hnb; exact hwA (this.symm ▸ hnb)
-      rcases ((bicentroid_leaf_card_deg_two hH hH12.symm hM2H hM1H h2M hd1H u1H hu1H hw hwB).2.2.1 h).mp hhas with
-        hA | hB
-      · exact hA.le
-      · obtain ⟨_, _, _, hlt⟩ := hgt_delBH w hw hwB; rw [hB] at hlt; exact hlt.le
-  have hh0_eq : h0G = h0H := by
-    apply le_antisymm
-    · obtain ⟨x, hx⟩ := branch_has_leaf hH d₁ B2
-      have hhasH : hasStrictBranchStem (tree_delete_leaf hH hx) (M - 1) h0H :=
-        ((bicentroid_leaf_card_deg_two hH hH12.symm hM2H hM1H h2M hd1H u1H hu1H hx
-          ⟨x.val, x.prop, rfl⟩).2.2.1 h0H).mpr (Or.inl rfl)
-      let v : V := σ.symm x.val.val
-      have hv_eq : σ v = x.val.val := σ.apply_symm_apply x.val.val
-      have hv : G.degree v = 1 := by rw [hdeg, hv_eq]; exact hx
-      have ecard : G.induce {v}ᶜ ≃g H.induce {x.val.val}ᶜ := by
-        rw [← hv_eq]; exact (cards v).some
-      have hhasG : hasStrictBranchStem (tree_delete_leaf hG hv) (M - 1) h0H :=
-        (hasStrictBranchStem_iso (tree_delete_leaf hG hv) (tree_delete_leaf hH hx)
-          ecard (M - 1) h0H).mpr hhasH
-      exact hminG v hv h0H hhasG
-    · obtain ⟨x, hx⟩ := branch_has_leaf hG c₁ B1
-      have hhasG : hasStrictBranchStem (tree_delete_leaf hG hx) (M - 1) h0G :=
-        ((bicentroid_leaf_card_deg_two hG hG12.symm hM2G hM1G h2M hd1G u1G hu1G hx
-          ⟨x.val, x.prop, rfl⟩).2.2.1 h0G).mpr (Or.inl rfl)
-      have hw : H.degree (σ x.val.val) = 1 := by rw [← hdeg]; exact hx
-      have hhasH : hasStrictBranchStem (tree_delete_leaf hH hw) (M - 1) h0G :=
-        (hasStrictBranchStem_iso (tree_delete_leaf hG hx) (tree_delete_leaf hH hw)
-          (cards x.val.val).some (M - 1) h0G).mp hhasG
-      exact hminH (σ x.val.val) hw h0G hhasH
-  have hall_min_iff :
-      (∀ (v : V) (hv : G.degree v = 1), hasStrictBranchStem (tree_delete_leaf hG hv) (M - 1) h0G) ↔
-      (∀ (w : W) (hw : H.degree w = 1), hasStrictBranchStem (tree_delete_leaf hH hw) (M - 1) h0H) := by
-    rw [← hh0_eq]
-    constructor
-    · intro hall w hw
-      obtain ⟨v, rfl⟩ := σ.surjective w
-      have hv : G.degree v = 1 := by rw [hdeg]; exact hw
-      exact (hasStrictBranchStem_iso (tree_delete_leaf hG hv) (tree_delete_leaf hH hw)
-        (cards v).some (M - 1) h0G).mp (hall v hv)
-    · intro hall v hv
-      have hw : H.degree (σ v) = 1 := by rw [← hdeg]; exact hv
-      exact (hasStrictBranchStem_iso (tree_delete_leaf hG hv) (tree_delete_leaf hH hw)
-        (cards v).some (M - 1) h0G).mpr (hall (σ v) hw)
-  have hG_all_iff :
-      (∀ (v : V) (hv : G.degree v = 1), hasStrictBranchStem (tree_delete_leaf hG hv) (M - 1) h0G) ↔
-      stemLen B1' u2G = h0G := by
-    constructor
-    · intro hall
-      obtain ⟨x, hx⟩ := branch_has_leaf hG c₂ A1
-      rcases ((bicentroid_leaf_card_deg_two hG hG12 hM1G hM2G h2M hd2G u2G hu2G hx
-        ⟨x.val, x.prop, rfl⟩).2.2.1 h0G).mp (hall x.val.val hx) with hB | hA
-      · exact hB
-      · obtain ⟨_, _, _, hlt⟩ := hgt_del x.val.val hx ⟨x.val, x.prop, rfl⟩; rw [hA] at hlt; omega
-    · intro hBeq v hv
-      by_cases hvA : v ∈ branchSet A1
-      · exact ((bicentroid_leaf_card_deg_two hG hG12 hM1G hM2G h2M hd2G u2G hu2G hv hvA).2.2.1 h0G).mpr
-          (Or.inl hBeq)
-      · have hvB : v ∈ branchSet B1 := by
-          have := sideComp_compl hG hG12; by_contra hnb; exact hvA (this.symm ▸ hnb)
-        exact ((bicentroid_leaf_card_deg_two hG hG12.symm hM2G hM1G h2M hd1G u1G hu1G hv hvB).2.2.1 h0G).mpr
-          (Or.inl rfl)
-  have hH_all_iff :
-      (∀ (w : W) (hw : H.degree w = 1), hasStrictBranchStem (tree_delete_leaf hH hw) (M - 1) h0H) ↔
-      stemLen B2' u2H = h0H := by
-    constructor
-    · intro hall
-      obtain ⟨x, hx⟩ := branch_has_leaf hH d₂ A2
-      rcases ((bicentroid_leaf_card_deg_two hH hH12 hM1H hM2H h2M hd2H u2H hu2H hx
-        ⟨x.val, x.prop, rfl⟩).2.2.1 h0H).mp (hall x.val.val hx) with hB | hA
-      · exact hB
-      · obtain ⟨_, _, _, hlt⟩ := hgt_delH x.val.val hx ⟨x.val, x.prop, rfl⟩; rw [hA] at hlt; omega
-    · intro hBeq w hw
-      by_cases hwA : w ∈ branchSet A2
-      · exact ((bicentroid_leaf_card_deg_two hH hH12 hM1H hM2H h2M hd2H u2H hu2H hw hwA).2.2.1 h0H).mpr
-          (Or.inl hBeq)
-      · have hwB : w ∈ branchSet B2 := by
-          have := sideComp_compl hH hH12; by_contra hnb; exact hwA (this.symm ▸ hnb)
-        exact ((bicentroid_leaf_card_deg_two hH hH12.symm hM2H hM1H h2M hd1H u1H hu1H hw hwB).2.2.1 h0H).mpr
-          (Or.inl rfl)
-  have hminIso_iff {U : Type} (F : SimpleGraph U) (r : U) :
-      (∃ (v : V) (hv : G.degree v = 1),
-        hasStrictBranchStemIso (tree_delete_leaf hG hv) (M - 1) h0G F r) ↔
-      (∃ (w : W) (hw : H.degree w = 1),
-        hasStrictBranchStemIso (tree_delete_leaf hH hw) (M - 1) h0H F r) := by
-    rw [← hh0_eq]
-    constructor
-    · rintro ⟨v, hv, hhas⟩
-      have hw : H.degree (σ v) = 1 := by rw [← hdeg]; exact hv
-      exact ⟨σ v, hw, (hasStrictBranchStemIso_iso (tree_delete_leaf hG hv) (tree_delete_leaf hH hw)
-        (cards v).some (M - 1) h0G F r).mp hhas⟩
-    · rintro ⟨w, hw, hhas⟩
-      obtain ⟨v, rfl⟩ := σ.surjective w
-      have hv : G.degree v = 1 := by rw [hdeg]; exact hw
-      exact ⟨v, hv, (hasStrictBranchStemIso_iso (tree_delete_leaf hG hv) (tree_delete_leaf hH hw)
-        (cards v).some (M - 1) h0G F r).mpr hhas⟩
-  by_cases heqB : stemLen B1' u2G = h0G
-  · have heqB' : stemLen B2' u2H = h0H := hH_all_iff.mp (hall_min_iff.mp (hG_all_iff.mpr heqB))
-    have hG_pair {U : Type} (F : SimpleGraph U) (r : U) :
-        (∃ (v : V) (hv : G.degree v = 1),
-          hasStrictBranchStemIso (tree_delete_leaf hG hv) (M - 1) h0G F r) ↔
-        RootedIso A1' u1G F r ∨ RootedIso B1' u2G F r := by
-      constructor
-      · rintro ⟨v, hv, hhas⟩
-        by_cases hvA : v ∈ branchSet A1
-        · rcases ((bicentroid_leaf_card_deg_two hG hG12 hM1G hM2G h2M hd2G u2G hu2G hv hvA).2.2.2 h0G F r).mp hhas with
-            ⟨_, hB⟩ | ⟨hA, _⟩
-          · exact Or.inr hB
-          · obtain ⟨_, _, _, hlt⟩ := hgt_del v hv hvA; rw [hA] at hlt; omega
-        · have hvB : v ∈ branchSet B1 := by
-            have := sideComp_compl hG hG12; by_contra hnb; exact hvA (this.symm ▸ hnb)
-          rcases ((bicentroid_leaf_card_deg_two hG hG12.symm hM2G hM1G h2M hd1G u1G hu1G hv hvB).2.2.2 h0G F r).mp hhas with
-            ⟨_, hA⟩ | ⟨hB, _⟩
-          · exact Or.inl hA
-          · obtain ⟨_, _, _, hlt⟩ := hgt_delB v hv hvB; rw [hB] at hlt; omega
-      · rintro (hA | hB)
-        · obtain ⟨x, hx⟩ := branch_has_leaf hG c₁ B1
-          exact ⟨x.val.val, hx, ((bicentroid_leaf_card_deg_two hG hG12.symm hM2G hM1G h2M hd1G u1G hu1G hx
-            ⟨x.val, x.prop, rfl⟩).2.2.2 h0G F r).mpr (Or.inl ⟨rfl, hA⟩)⟩
-        · obtain ⟨x, hx⟩ := branch_has_leaf hG c₂ A1
-          exact ⟨x.val.val, hx, ((bicentroid_leaf_card_deg_two hG hG12 hM1G hM2G h2M hd2G u2G hu2G hx
-            ⟨x.val, x.prop, rfl⟩).2.2.2 h0G F r).mpr (Or.inl ⟨heqB, hB⟩)⟩
-    have hH_pair {U : Type} (F : SimpleGraph U) (r : U) :
-        (∃ (w : W) (hw : H.degree w = 1),
-          hasStrictBranchStemIso (tree_delete_leaf hH hw) (M - 1) h0H F r) ↔
-        RootedIso A2' u1H F r ∨ RootedIso B2' u2H F r := by
-      constructor
-      · rintro ⟨w, hw, hhas⟩
-        by_cases hwA : w ∈ branchSet A2
-        · rcases ((bicentroid_leaf_card_deg_two hH hH12 hM1H hM2H h2M hd2H u2H hu2H hw hwA).2.2.2 h0H F r).mp hhas with
-            ⟨_, hB⟩ | ⟨hA, _⟩
-          · exact Or.inr hB
-          · obtain ⟨_, _, _, hlt⟩ := hgt_delH w hw hwA; rw [hA] at hlt; omega
-        · have hwB : w ∈ branchSet B2 := by
-            have := sideComp_compl hH hH12; by_contra hnb; exact hwA (this.symm ▸ hnb)
-          rcases ((bicentroid_leaf_card_deg_two hH hH12.symm hM2H hM1H h2M hd1H u1H hu1H hw hwB).2.2.2 h0H F r).mp hhas with
-            ⟨_, hA⟩ | ⟨hB, _⟩
-          · exact Or.inl hA
-          · obtain ⟨_, _, _, hlt⟩ := hgt_delBH w hw hwB; rw [hB] at hlt; omega
-      · rintro (hA | hB)
-        · obtain ⟨x, hx⟩ := branch_has_leaf hH d₁ B2
-          exact ⟨x.val.val, hx, ((bicentroid_leaf_card_deg_two hH hH12.symm hM2H hM1H h2M hd1H u1H hu1H hx
-            ⟨x.val, x.prop, rfl⟩).2.2.2 h0H F r).mpr (Or.inl ⟨rfl, hA⟩)⟩
-        · obtain ⟨x, hx⟩ := branch_has_leaf hH d₂ A2
-          exact ⟨x.val.val, hx, ((bicentroid_leaf_card_deg_two hH hH12 hM1H hM2H h2M hd2H u2H hu2H hx
-            ⟨x.val, x.prop, rfl⟩).2.2.2 h0H F r).mpr (Or.inl ⟨heqB', hB⟩)⟩
-    have hpair {U : Type} (F : SimpleGraph U) (r : U) :
-        (RootedIso A1' u1G F r ∨ RootedIso B1' u2G F r) ↔
-        (RootedIso A2' u1H F r ∨ RootedIso B2' u2H F r) := by
-      rw [← hG_pair, ← hH_pair]; exact hminIso_iff F r
-    have hmatch : (RootedIso A1' u1G A2' u1H ∧ RootedIso B1' u2G B2' u2H) ∨
-        (RootedIso A1' u1G B2' u2H ∧ RootedIso B1' u2G A2' u1H) := by
-      rcases (hpair A1' u1G).mp (Or.inl (RootedIso.refl _ _)) with hAA | hAB
-      · left
-        refine ⟨hAA.symm, ?_⟩
-        by_cases hBA : RootedIso B1' u2G A1' u1G
-        · rcases (hpair B2' u2H).mpr (Or.inr (RootedIso.refl _ _)) with h1 | h2
-          · exact hBA.trans h1
-          · exact h2
-        · rcases (hpair B1' u2G).mp (Or.inr (RootedIso.refl _ _)) with h1 | h2
-          · exact (hBA (h1.symm.trans hAA)).elim
-          · exact h2.symm
-      · right
-        refine ⟨hAB.symm, ?_⟩
-        by_cases hBA : RootedIso B1' u2G A1' u1G
-        · rcases (hpair A2' u1H).mpr (Or.inl (RootedIso.refl _ _)) with h1 | h2
-          · exact hBA.trans h1
-          · exact h2
-        · rcases (hpair B1' u2G).mp (Or.inr (RootedIso.refl _ _)) with h1 | h2
-          · exact h1.symm
-          · exact (hBA (h2.symm.trans hAB)).elim
-    rcases hmatch with ⟨h1, h2⟩ | ⟨h1, h2⟩
-    · exact iso_of_two_halves hG hH hG12 hH12
-        (rootedIso_add_root hdegA1 hdegA2 hu1G hu1H h1)
-        (rootedIso_add_root hdegB1 hdegB2 hu2G hu2H h2)
-    · exact iso_of_two_halves hG hH hG12 hH12.symm
-        (rootedIso_add_root hdegA1 hdegB2 hu1G hu2H h1)
-        (rootedIso_add_root hdegB1 hdegA2 hu2G hu1H h2)
-  · have hneB' : stemLen B2' u2H ≠ h0H := fun h =>
-      heqB (hG_all_iff.mp (hall_min_iff.mpr (hH_all_iff.mpr h)))
-    have hA1'iso : RootedIso A1' u1G A2' u1H := by
-      obtain ⟨x, hx⟩ := branch_has_leaf hG c₁ B1
-      have hhasG : ∃ (v : V) (hv : G.degree v = 1),
-          hasStrictBranchStemIso (tree_delete_leaf hG hv) (M - 1) h0G A1' u1G :=
-        ⟨x.val.val, hx, ((bicentroid_leaf_card_deg_two hG hG12.symm hM2G hM1G h2M hd1G u1G hu1G hx
-          ⟨x.val, x.prop, rfl⟩).2.2.2 h0G A1' u1G).mpr (Or.inl ⟨rfl, RootedIso.refl _ _⟩)⟩
-      obtain ⟨w, hw, hhasH⟩ := (hminIso_iff A1' u1G).mp hhasG
-      by_cases hwA : w ∈ branchSet A2
-      · exfalso
-        rcases ((bicentroid_leaf_card_deg_two hH hH12 hM1H hM2H h2M hd2H u2H hu2H hw hwA).2.2.2 h0H A1' u1G).mp hhasH with
-          ⟨hB, _⟩ | ⟨hA, _⟩
-        · exact hneB' hB
-        · obtain ⟨_, _, _, hlt⟩ := hgt_delH w hw hwA; rw [hA] at hlt; omega
-      · have hwB : w ∈ branchSet B2 := by
-          have := sideComp_compl hH hH12; by_contra hnb; exact hwA (this.symm ▸ hnb)
-        rcases ((bicentroid_leaf_card_deg_two hH hH12.symm hM2H hM1H h2M hd1H u1H hu1H hw hwB).2.2.2 h0H A1' u1G).mp hhasH with
-          ⟨_, hA⟩ | ⟨hB, _⟩
-        · exact hA.symm
-        · obtain ⟨_, _, _, hlt⟩ := hgt_delBH w hw hwB; rw [hB] at hlt; omega
-    have hAiso : RootedIso A1.toSimpleGraph r1G A2.toSimpleGraph r1H :=
-      rootedIso_add_root hdegA1 hdegA2 hu1G hu1H hA1'iso
-    let IG := {v : V // G.degree v = 1 ∧ v ∈ branchSet A1}
-    let IH := {w : W // H.degree w = 1 ∧ w ∈ branchSet A2}
-    have hIGne : Nonempty IG := by
-      obtain ⟨x, hx⟩ := branch_has_leaf hG c₂ A1
-      exact ⟨⟨x.val.val, hx, ⟨x.val, x.prop, rfl⟩⟩⟩
-    obtain ⟨φ, hφ⟩ := side_leaves_equiv hG hH hG12 hH12 (by omega) hAiso
-    have hnotminG (v : V) (hv : G.degree v = 1) :
-        ¬ hasStrictBranchStem (tree_delete_leaf hG hv) (M - 1) h0G ↔ v ∈ branchSet A1 := by
-      by_cases hvA : v ∈ branchSet A1
-      · constructor
-        · intro _; exact hvA
-        · intro _ hhas
-          rcases ((bicentroid_leaf_card_deg_two hG hG12 hM1G hM2G h2M hd2G u2G hu2G hv hvA).2.2.1 h0G).mp hhas with
-            hB | hA
-          · exact heqB hB
-          · obtain ⟨_, _, _, hlt⟩ := hgt_del v hv hvA; rw [hA] at hlt; omega
-      · have hvB : v ∈ branchSet B1 := by
-          have := sideComp_compl hG hG12; by_contra hnb; exact hvA (this.symm ▸ hnb)
-        have hhas : hasStrictBranchStem (tree_delete_leaf hG hv) (M - 1) h0G :=
-          ((bicentroid_leaf_card_deg_two hG hG12.symm hM2G hM1G h2M hd1G u1G hu1G hv hvB).2.2.1 h0G).mpr (Or.inl rfl)
-        simp [hvA, hhas]
-    have hnotminH (w : W) (hw : H.degree w = 1) :
-        ¬ hasStrictBranchStem (tree_delete_leaf hH hw) (M - 1) h0H ↔ w ∈ branchSet A2 := by
-      by_cases hwA : w ∈ branchSet A2
-      · constructor
-        · intro _; exact hwA
-        · intro _ hhas
-          rcases ((bicentroid_leaf_card_deg_two hH hH12 hM1H hM2H h2M hd2H u2H hu2H hw hwA).2.2.1 h0H).mp hhas with
-            hB | hA
-          · exact hneB' hB
-          · obtain ⟨_, _, _, hlt⟩ := hgt_delH w hw hwA; rw [hA] at hlt; omega
-      · have hwB : w ∈ branchSet B2 := by
-          have := sideComp_compl hH hH12; by_contra hnb; exact hwA (this.symm ▸ hnb)
-        have hhas : hasStrictBranchStem (tree_delete_leaf hH hw) (M - 1) h0H :=
-          ((bicentroid_leaf_card_deg_two hH hH12.symm hM2H hM1H h2M hd1H u1H hu1H hw hwB).2.2.1 h0H).mpr (Or.inl rfl)
-        simp [hwA, hhas]
-    let σA : IG ≃ IH :=
-      Equiv.subtypeEquiv σ fun v => by
-        constructor
-        · rintro ⟨hv, hvA⟩
-          have hw : H.degree (σ v) = 1 := by rw [← hdeg]; exact hv
-          refine ⟨hw, (hnotminH (σ v) hw).mp ?_⟩
-          rw [← hh0_eq, ← hasStrictBranchStem_iso (tree_delete_leaf hG hv) (tree_delete_leaf hH hw)
-            (cards v).some (M - 1) h0G]
-          exact (hnotminG v hv).mpr hvA
-        · rintro ⟨hw, hwA⟩
-          have hv : G.degree v = 1 := by rw [hdeg]; exact hw
-          refine ⟨hv, (hnotminG v hv).mp ?_⟩
-          rw [hasStrictBranchStem_iso (tree_delete_leaf hG hv) (tree_delete_leaf hH hw)
-            (cards v).some (M - 1) h0G, hh0_eq]
-          exact (hnotminH (σ v) hw).mpr hwA
-    have hsum_raw :
-        (∑ v : IG, strictBranchCount (tree_delete_leaf hG v.prop.1) B1' u2G) =
-        ∑ w : IH, strictBranchCount (tree_delete_leaf hH w.prop.1) B1' u2G := by
-      refine Fintype.sum_equiv σA _ _ fun v => ?_
-      have hw : H.degree (σ v.val) = 1 := by rw [← hdeg]; exact v.prop.1
-      exact strictBranchCount_iso (tree_delete_leaf hG v.prop.1) (tree_delete_leaf hH hw)
-        (cards v.val).some B1' u2G
-    let fG (v : IG) : Prop :=
-      ∃ (hvc2 : v.val ≠ c₂) (hv_mem : (⟨v.val, hvc2⟩ : ({c₂}ᶜ : Set V)) ∈ A1.supp) (hvc1 : v.val ≠ c₁),
-        RootedIso (A1.toSimpleGraph.induce {⟨⟨v.val, hvc2⟩, hv_mem⟩}ᶜ)
-          ⟨r1G, fun h => hvc1 (congrArg (fun z : A1.supp => z.val.val) h.symm)⟩ B1' u2G
-    let fH (w : IH) : Prop :=
-      ∃ (hwd2 : w.val ≠ d₂) (hw_mem : (⟨w.val, hwd2⟩ : ({d₂}ᶜ : Set W)) ∈ A2.supp) (hwd1 : w.val ≠ d₁),
-        RootedIso (A2.toSimpleGraph.induce {⟨⟨w.val, hwd2⟩, hw_mem⟩}ᶜ)
-          ⟨r1H, fun h => hwd1 (congrArg (fun z : A2.supp => z.val.val) h.symm)⟩ B1' u2G
-    have hLHS : (∑ v : IG, strictBranchCount (tree_delete_leaf hG v.prop.1) B1' u2G) =
-        ∑ v : IG, ((1 : ℕ) + if fG v then 1 else 0) := by
-      refine Finset.sum_congr rfl fun v _ => ?_
-      have hcard := (bicentroid_leaf_card_deg_two hG hG12 hM1G hM2G h2M hd2G u2G hu2G v.prop.1 v.prop.2).2.1 B1' u2G
-      rw [hcard, if_pos (RootedIso.refl _ _)]
-      congr 1
-      apply if_congr _ rfl rfl
-      dsimp only [fG, A1, r1G]
-      constructor
-      · intro h
-        obtain ⟨z, hz, hvz⟩ := v.prop.2
-        have hvc2 : v.val ≠ c₂ := hvz ▸ z.prop
-        have hv_mem : (⟨v.val, hvc2⟩ : ({c₂}ᶜ : Set V)) ∈ (sideComp G hG12.symm).supp := by
-          have : (⟨v.val, hvc2⟩ : ({c₂}ᶜ : Set V)) = z := Subtype.ext hvz.symm
-          rw [this]; exact hz
-        have hvc1 : v.val ≠ c₁ := fun heq => by have := v.prop.1; rw [heq] at this; omega
-        exact ⟨hvc2, hv_mem, hvc1, h⟩
-      · rintro ⟨_, _, _, h⟩; exact h
-    have hRHS : (∑ w : IH, strictBranchCount (tree_delete_leaf hH w.prop.1) B1' u2G) =
-        ∑ w : IH, ((if RootedIso B2' u2H B1' u2G then (1 : ℕ) else 0) + if fH w then 1 else 0) := by
-      refine Finset.sum_congr rfl fun w _ => ?_
-      have hcard := (bicentroid_leaf_card_deg_two hH hH12 hM1H hM2H h2M hd2H u2H hu2H w.prop.1 w.prop.2).2.1 B1' u2G
-      rw [hcard]
-      congr 1
-      apply if_congr _ rfl rfl
-      dsimp only [fH, A2, r1H]
-      constructor
-      · intro h
-        obtain ⟨z, hz, hwz⟩ := w.prop.2
-        have hwd2 : w.val ≠ d₂ := hwz ▸ z.prop
-        have hw_mem : (⟨w.val, hwd2⟩ : ({d₂}ᶜ : Set W)) ∈ (sideComp H hH12.symm).supp := by
-          have : (⟨w.val, hwd2⟩ : ({d₂}ᶜ : Set W)) = z := Subtype.ext hwz.symm
-          rw [this]; exact hz
-        have hwd1 : w.val ≠ d₁ := fun heq => by have := w.prop.1; rw [heq] at this; omega
-        exact ⟨hwd2, hw_mem, hwd1, h⟩
-      · rintro ⟨_, _, _, h⟩; exact h
-    rw [hLHS, hRHS] at hsum_raw
-    have hB'iso : RootedIso B2' u2H B1' u2G :=
-      pair_recover_of_known_partner hIGne (RootedIso B2' u2H B1' u2G) fG fH φ (fun v => by
-        obtain ⟨hvy, hwy', hv_mem, hw_mem, hvx, hwx', hdel⟩ := hφ v
-        constructor
-        · rintro ⟨_, _, _, hr⟩; exact ⟨hwy', hw_mem, hwx', hdel.symm.trans hr⟩
-        · rintro ⟨_, _, _, hr⟩; exact ⟨hvy, hv_mem, hvx, hdel.trans hr⟩) hsum_raw
-    have hBiso : RootedIso B1.toSimpleGraph r2G B2.toSimpleGraph r2H :=
-      rootedIso_add_root hdegB1 hdegB2 hu2G hu2H hB'iso.symm
-    exact iso_of_two_halves hG hH hG12 hH12 hAiso hBiso
-
-private theorem deg_le_two_of_side_stem_eq {V : Type*} [Fintype V] {G : SimpleGraph V}
-    [DecidableRel G.Adj] (hG : G.IsTree) {c c' : V} (hadj : G.Adj c c')
-    (hdegc : G.degree c = 2)
-    (u : ({(⟨⟨c, hadj.ne⟩, rfl⟩ : (sideComp G hadj.symm).supp)}ᶜ : Set (sideComp G hadj.symm).supp))
-    (hu : (sideComp G hadj.symm).toSimpleGraph.Adj ⟨⟨c, hadj.ne⟩, rfl⟩ u.val)
-    (heq : stemLen ((sideComp G hadj.symm).toSimpleGraph.induce {⟨⟨c, hadj.ne⟩, rfl⟩}ᶜ) u =
-           Nat.card ({(⟨⟨c, hadj.ne⟩, rfl⟩ : (sideComp G hadj.symm).supp)}ᶜ :
-             Set (sideComp G hadj.symm).supp)) :
-    ∀ x ∈ branchSet (sideComp G hadj.symm), G.degree x ≤ 2 := by
-  let A := sideComp G hadj.symm
-  let rA : A.supp := ⟨⟨c, hadj.ne⟩, rfl⟩
-  have hdegA : A.toSimpleGraph.degree rA = 1 := by
-    rw [show A.toSimpleGraph.degree rA = G.degree c - 1 from side_root_deg_eq hG hadj.symm]; omega
-  have hconnA1 : (A.toSimpleGraph.induce {rA}ᶜ).Connected :=
-    (isTree_component hG c' A).connected.induce_compl_singleton_of_degree_eq_one hdegA
-  obtain ⟨hu1, hall⟩ := deg_le_two_of_stemLen_eq_card hconnA1 u heq
-  rintro x ⟨z, hz, rfl⟩
-  by_cases hzr : (⟨z, hz⟩ : A.supp) = rA
-  · have : z.val = c := congrArg (fun w : A.supp => w.val.val) hzr
-    rw [this]; omega
-  · have hbr := branch_degree_eq hG c' A ⟨z, hz⟩
-    rw [branchRoot_sideComp hG hadj.symm, if_neg hzr, Nat.sub_zero] at hbr
-    dsimp only at hbr
-    have hdel : (A.toSimpleGraph.induce {rA}ᶜ).degree ⟨⟨z, hz⟩, hzr⟩ =
-        A.toSimpleGraph.degree ⟨z, hz⟩ - if A.toSimpleGraph.Adj rA ⟨z, hz⟩ then 1 else 0 := by
-      convert degree_delete A.toSimpleGraph rA ⟨⟨z, hz⟩, hzr⟩
-      exact Iff.rfl
-    by_cases had : A.toSimpleGraph.Adj rA ⟨z, hz⟩
-    · obtain ⟨_, _, huA⟩ := degree_eq_one_iff_existsUnique_adj.mp hdegA
-      have hzu : (⟨⟨z, hz⟩, hzr⟩ : ({rA}ᶜ : Set A.supp)) = u :=
-        Subtype.ext ((huA _ had).trans (huA _ hu).symm)
-      rw [hzu, if_pos had] at hdel
-      omega
-    · rw [if_neg had, Nat.sub_zero] at hdel
-      have := hall ⟨⟨z, hz⟩, hzr⟩
-      omega
-
-theorem bicentroidal_reconstruct {V W : Type} [Fintype V] [Fintype W]
-    {G : SimpleGraph V} {H : SimpleGraph W}
-    (hn : 3 ≤ Fintype.card V) (hG : G.IsTree) (hH : H.IsTree)
-    (hnotpath : ¬ ∀ x : V, G.degree x ≤ 2)
-    (σ : V ≃ W) (cards : ∀ v : V, Nonempty (G.induce {v}ᶜ ≃g H.induce {σ v}ᶜ))
-    (c : V) (hc : IsCentroid G c)
-    (K₀ : (G.induce {c}ᶜ).ConnectedComponent) (hK₀ : 2 * Nat.card K₀.supp = Fintype.card V) :
-    Nonempty (G ≃g H) := by
-  obtain ⟨_, hdeg⟩ := deck_edges_degree hn G H σ cards
-  have hcardVW : Fintype.card V = Fintype.card W := Fintype.card_congr σ
-  let c' : V := (branchRoot hG c K₀).val.val
-  have hadjG : G.Adj c c' := branchRoot_adj hG c K₀
-  have hK₀_eq : sideComp G hadjG = K₀ := (branchRoot hG c K₀).prop
-  let M : ℕ := Nat.card (sideComp G hadjG).supp
-  have h2M_eq : 2 * M = Fintype.card V := by
-    show 2 * Nat.card (sideComp G hadjG).supp = Fintype.card V
-    rw [hK₀_eq]; exact hK₀
-  have h2M : 2 ≤ M := by omega
-  have hMA : Nat.card (sideComp G hadjG.symm).supp = M := by
-    have := sideComp_card_add hG hadjG
-    rw [Nat.card_eq_fintype_card (α := V)] at this
-    change Nat.card (sideComp G hadjG.symm).supp + M = Fintype.card V at this
-    omega
-  have hMB : Nat.card (sideComp G hadjG).supp = M := rfl
-  have hhalfG : halfDart G ⟨(c, c'), hadjG⟩ := by
-    unfold halfDart
-    rw [Nat.card_eq_fintype_card (α := V)]
-    exact h2M_eq
-  have hc' : IsCentroid G c' := (centroid_of_halfDart hG hhalfG).2
-  let d : W := σ c
-  let d' : W := σ c'
-  have hcentH (x : V) (hx : IsCentroid G x) : IsCentroid H (σ x) := by
-    obtain ⟨ex⟩ := cards x
-    intro L
-    let eL := ConnectedComponent.map ex.symm.toHom L
-    have hsz : Nat.card L.supp = Nat.card eL.supp := by
-      have hmem (w : ({σ x}ᶜ : Set W)) : w ∈ L.supp ↔ ex.symm w ∈ eL.supp := by
-        change (H.induce {σ x}ᶜ).connectedComponentMk w = L ↔
-          (G.induce {x}ᶜ).connectedComponentMk (ex.symm w) = ConnectedComponent.map ex.symm.toHom L
-        constructor
-        · rintro rfl; exact (ConnectedComponent.map_mk ex.symm.toHom w).symm
-        · intro h
-          have h1 := congrArg (ConnectedComponent.map ex.toHom) h
-          have h2 : ConnectedComponent.map ex.toHom (ConnectedComponent.map ex.symm.toHom L) = L := by
-            induction L using ConnectedComponent.ind with | h z => simp
-          rw [ConnectedComponent.map_mk, h2] at h1
-          simpa using h1
-      exact Nat.card_congr (Equiv.subtypeEquiv ex.symm.toEquiv hmem)
-    rw [hsz, Nat.card_eq_fintype_card (α := W), ← hcardVW, ← Nat.card_eq_fintype_card (α := V)]
-    exact hx eL
-  have hd_cent : IsCentroid H d := hcentH c hc
-  have hd'_cent : IsCentroid H d' := hcentH c' hc'
-  have hdd'ne : d' ≠ d := fun h => hadjG.ne' (σ.injective h)
-  have ⟨hadjH, hhalfH⟩ := centroids_adjacent hH hdd'ne hd_cent hd'_cent
-  have hMB' : Nat.card (sideComp H hadjH).supp = M := by
-    rw [Nat.card_eq_fintype_card (α := W), ← hcardVW] at hhalfH
-    change 2 * Nat.card (sideComp H hadjH).supp = Fintype.card V at hhalfH
-    omega
-  have hMA' : Nat.card (sideComp H hadjH.symm).supp = M := by
-    have := sideComp_card_add hH hadjH
-    rw [Nat.card_eq_fintype_card (α := W), ← hcardVW, hMB'] at this
-    omega
-  have hdeg_c_ge : 2 ≤ G.degree c := bicentroid_deg_ge_two hG hadjG (by omega)
-  have hdeg_c'_ge : 2 ≤ G.degree c' := bicentroid_deg_ge_two hG hadjG.symm (by omega)
-  have hdeg_d_eq : H.degree d = G.degree c := (hdeg c).symm
-  have hdeg_d'_eq : H.degree d' = G.degree c' := (hdeg c').symm
-  let AG := sideComp G hadjG.symm
-  let BG := sideComp G hadjG
-  let AH := sideComp H hadjH.symm
-  let BH := sideComp H hadjH
-  let rAG : AG.supp := ⟨⟨c, hadjG.ne⟩, rfl⟩
-  let rBG : BG.supp := ⟨⟨c', hadjG.ne'⟩, rfl⟩
-  let rAH : AH.supp := ⟨⟨d, hadjH.ne⟩, rfl⟩
-  let rBH : BH.supp := ⟨⟨d', hadjH.ne'⟩, rfl⟩
-  by_cases hG_c3 : 3 ≤ G.degree c
-  · by_cases hG_c'3 : 3 ≤ G.degree c'
-    · have hresG {U : Type} (F : SimpleGraph U) (r : U) :
-          (∃ (v : V) (hv : G.degree v = 1), hasStrictResidual (tree_delete_leaf hG hv) (M - 1) F r) ↔
-            RootedIso AG.toSimpleGraph rAG F r ∨ RootedIso BG.toSimpleGraph rBG F r := by
-        constructor
-        · rintro ⟨v, hv, hres⟩
-          by_cases hvA : v ∈ branchSet AG
-          · exact Or.inr (((bicentroid_leaf_card_deg_ge_three hG hadjG hMA hMB h2M hG_c'3 hv hvA).2 F r).mp hres)
-          · have hvB : v ∈ branchSet BG := by
-              have := sideComp_compl hG hadjG; by_contra hnb; exact hvA (this.symm ▸ hnb)
-            exact Or.inl (((bicentroid_leaf_card_deg_ge_three hG hadjG.symm hMB hMA h2M hG_c3 hv hvB).2 F r).mp hres)
-        · rintro (hA | hB)
-          · obtain ⟨x, hx⟩ := branch_has_leaf hG c BG
-            exact ⟨x.val.val, hx, ((bicentroid_leaf_card_deg_ge_three hG hadjG.symm hMB hMA h2M hG_c3 hx
-              ⟨x.val, x.prop, rfl⟩).2 F r).mpr hA⟩
-          · obtain ⟨x, hx⟩ := branch_has_leaf hG c' AG
-            exact ⟨x.val.val, hx, ((bicentroid_leaf_card_deg_ge_three hG hadjG hMA hMB h2M hG_c'3 hx
-              ⟨x.val, x.prop, rfl⟩).2 F r).mpr hB⟩
-      have hresH {U : Type} (F : SimpleGraph U) (r : U) :
-          (∃ (w : W) (hw : H.degree w = 1), hasStrictResidual (tree_delete_leaf hH hw) (M - 1) F r) ↔
-            RootedIso AH.toSimpleGraph rAH F r ∨ RootedIso BH.toSimpleGraph rBH F r := by
-        constructor
-        · rintro ⟨w, hw, hres⟩
-          by_cases hwA : w ∈ branchSet AH
-          · exact Or.inr (((bicentroid_leaf_card_deg_ge_three hH hadjH hMA' hMB' h2M (by omega) hw hwA).2 F r).mp hres)
-          · have hwB : w ∈ branchSet BH := by
-              have := sideComp_compl hH hadjH; by_contra hnb; exact hwA (this.symm ▸ hnb)
-            exact Or.inl (((bicentroid_leaf_card_deg_ge_three hH hadjH.symm hMB' hMA' h2M (by omega) hw hwB).2 F r).mp hres)
-        · rintro (hA | hB)
-          · obtain ⟨x, hx⟩ := branch_has_leaf hH d BH
-            exact ⟨x.val.val, hx, ((bicentroid_leaf_card_deg_ge_three hH hadjH.symm hMB' hMA' h2M (by omega) hx
-              ⟨x.val, x.prop, rfl⟩).2 F r).mpr hA⟩
-          · obtain ⟨x, hx⟩ := branch_has_leaf hH d' AH
-            exact ⟨x.val.val, hx, ((bicentroid_leaf_card_deg_ge_three hH hadjH hMA' hMB' h2M (by omega) hx
-              ⟨x.val, x.prop, rfl⟩).2 F r).mpr hB⟩
-      have hiff {U : Type} (F : SimpleGraph U) (r : U) :
-          (RootedIso AG.toSimpleGraph rAG F r ∨ RootedIso BG.toSimpleGraph rBG F r) ↔
-          (RootedIso AH.toSimpleGraph rAH F r ∨ RootedIso BH.toSimpleGraph rBH F r) := by
-        rw [← hresG F r, ← hresH F r]
-        constructor
-        · rintro ⟨v, hv, hres⟩
-          have hw : H.degree (σ v) = 1 := by rw [← hdeg]; exact hv
-          exact ⟨σ v, hw, (hasStrictResidual_iso (tree_delete_leaf hG hv) (tree_delete_leaf hH hw)
-            (cards v).some (M - 1) F r).mp hres⟩
-        · rintro ⟨w, hw, hres⟩
-          obtain ⟨v, rfl⟩ := σ.surjective w
-          have hv : G.degree v = 1 := by rw [hdeg]; exact hw
-          exact ⟨v, hv, (hasStrictResidual_iso (tree_delete_leaf hG hv) (tree_delete_leaf hH hw)
-            (cards v).some (M - 1) F r).mpr hres⟩
-      have hmatch : (RootedIso AG.toSimpleGraph rAG AH.toSimpleGraph rAH ∧
-            RootedIso BG.toSimpleGraph rBG BH.toSimpleGraph rBH) ∨
-          (RootedIso AG.toSimpleGraph rAG BH.toSimpleGraph rBH ∧
-            RootedIso BG.toSimpleGraph rBG AH.toSimpleGraph rAH) := by
-        rcases (hiff AG.toSimpleGraph rAG).mp (Or.inl (RootedIso.refl _ _)) with hAA | hAB
-        · left
-          refine ⟨hAA.symm, ?_⟩
-          by_cases hBA : RootedIso BG.toSimpleGraph rBG AG.toSimpleGraph rAG
-          · rcases (hiff BH.toSimpleGraph rBH).mpr (Or.inr (RootedIso.refl _ _)) with h1 | h2
-            · exact hBA.trans h1
-            · exact h2
-          · rcases (hiff BG.toSimpleGraph rBG).mp (Or.inr (RootedIso.refl _ _)) with h1 | h2
-            · exact (hBA (h1.symm.trans hAA)).elim
-            · exact h2.symm
-        · right
-          refine ⟨hAB.symm, ?_⟩
-          by_cases hBA : RootedIso BG.toSimpleGraph rBG AG.toSimpleGraph rAG
-          · rcases (hiff AH.toSimpleGraph rAH).mpr (Or.inl (RootedIso.refl _ _)) with h1 | h2
-            · exact hBA.trans h1
-            · exact h2
-          · rcases (hiff BG.toSimpleGraph rBG).mp (Or.inr (RootedIso.refl _ _)) with h1 | h2
-            · exact h1.symm
-            · exact (hBA (h2.symm.trans hAB)).elim
-      rcases hmatch with ⟨h1, h2⟩ | ⟨h1, h2⟩
-      · exact iso_of_two_halves hG hH hadjG hadjH h1 h2
-      · exact iso_of_two_halves hG hH hadjG hadjH.symm h1 h2
-    · exact bicentroidal_subcase_22 hG hH σ cards hdeg hadjG hadjH h2M hMA hMB hMA' hMB'
-        hG_c3 (by omega) (by omega) (by omega)
-  · by_cases hG_c'3 : 3 ≤ G.degree c'
-    · exact bicentroidal_subcase_22 hG hH σ cards hdeg hadjG.symm hadjH.symm h2M hMB hMA hMB' hMA'
-        hG_c'3 (by omega) (by omega) (by omega)
-    · have hdegc2 : G.degree c = 2 := by omega
-      have hdegc'2 : G.degree c' = 2 := by omega
-      have hdegd2 : H.degree d = 2 := by omega
-      have hdegd'2 : H.degree d' = 2 := by omega
-      have hdegAG : AG.toSimpleGraph.degree rAG = 1 := by
-        rw [show AG.toSimpleGraph.degree rAG = G.degree c - 1 from side_root_deg_eq hG hadjG.symm]; omega
-      have hdegBG : BG.toSimpleGraph.degree rBG = 1 := by
-        rw [show BG.toSimpleGraph.degree rBG = G.degree c' - 1 from side_root_deg_eq hG hadjG]; omega
-      have hdegAH : AH.toSimpleGraph.degree rAH = 1 := by
-        rw [show AH.toSimpleGraph.degree rAH = H.degree d - 1 from side_root_deg_eq hH hadjH.symm]; omega
-      have hdegBH : BH.toSimpleGraph.degree rBH = 1 := by
-        rw [show BH.toSimpleGraph.degree rBH = H.degree d' - 1 from side_root_deg_eq hH hadjH]; omega
-      obtain ⟨aGv, haG_adj, _⟩ := degree_eq_one_iff_existsUnique_adj.mp hdegAG
-      obtain ⟨bGv, hbG_adj, _⟩ := degree_eq_one_iff_existsUnique_adj.mp hdegBG
-      obtain ⟨aHv, haH_adj, _⟩ := degree_eq_one_iff_existsUnique_adj.mp hdegAH
-      obtain ⟨bHv, hbH_adj, _⟩ := degree_eq_one_iff_existsUnique_adj.mp hdegBH
-      let aG : ({rAG}ᶜ : Set AG.supp) := ⟨aGv, haG_adj.ne'⟩
-      let bG : ({rBG}ᶜ : Set BG.supp) := ⟨bGv, hbG_adj.ne'⟩
-      let aH : ({rAH}ᶜ : Set AH.supp) := ⟨aHv, haH_adj.ne'⟩
-      let bH : ({rBH}ᶜ : Set BH.supp) := ⟨bHv, hbH_adj.ne'⟩
-      have h3M : 3 ≤ M := by
-        by_contra hlt
-        have hMeq : M = 2 := by omega
-        have hcard4 : Fintype.card V = 4 := by omega
-        have hsum6 : ∑ y : V, G.degree y = 6 := by
-          rw [G.sum_degrees_eq_twice_card_edges]
-          have he := hG.card_edgeFinset
-          omega
-        apply hnotpath
-        intro x
-        by_cases hxc : x = c
-        · rw [hxc]; omega
-        by_cases hxc' : x = c'
-        · rw [hxc']; omega
-        have hsub : ({c, c', x} : Finset V) ⊆ Finset.univ := Finset.subset_univ _
-        have hle := Finset.sum_le_sum_of_subset (f := fun y : V => G.degree y) hsub
-        rw [Finset.sum_insert (by simp [hadjG.ne, Ne.symm hxc]),
-          Finset.sum_insert (by simp [Ne.symm hxc']), Finset.sum_singleton] at hle
+    have ⟨hadj, heq⟩ := centroid_adj_or_eq hT' (fun w hw => (hlt w hw).le) hz (Ne.symm hne)
+    exact (hlt z (nb_mem hadj)).ne heq
+  · intro hu_in
+    have hxu : x ≠ u := fun h => by
+      subst h
+      have hdeg : (T.induce (sideSet T y x : Set α)).degree ⟨x, self_mem_sideSet hT hxy.symm⟩ + 1 = T.degree x :=
+        degree_root_sideSet hT hxy.symm
+      have hsum := sum_sideSet_cards hT x
+      have hadd := sideSet_card_add hT hxy
+      have hTs : (T.induce (sideSet T y x : Set α)).IsTree := sideSet_isTree hT hxy.symm
+      have hpos_card : 2 ≤ (sideSet T y x).card := by omega
+      obtain ⟨z, hz, hzx⟩ := Finset.exists_mem_ne (by omega : 1 < (sideSet T y x).card) x
+      obtain ⟨p, _⟩ := hTs.connected.exists_isPath ⟨x, self_mem_sideSet hT hxy.symm⟩ ⟨z, hz⟩
+      cases p with
+      | nil => exact hzx rfl
+      | @cons _ w _ hxw _ =>
+        have hpos' : 0 < (T.induce (sideSet T y x : Set α)).degree ⟨x, self_mem_sideSet hT hxy.symm⟩ := by
+          rw [← card_neighborFinset_eq_degree]; exact card_pos.mpr ⟨w, nb_mem hxw⟩
         omega
-      have hcard_AG1 : Nat.card ({rAG}ᶜ : Set AG.supp) = M - 1 := by
-        rw [Nat.card_eq_fintype_card, Fintype.card_compl_set, @Fintype.card_unique ({rAG} : Set AG.supp),
-          ← Nat.card_eq_fintype_card, hMA]
-      have hcard_BG1 : Nat.card ({rBG}ᶜ : Set BG.supp) = M - 1 := by
-        rw [Nat.card_eq_fintype_card, Fintype.card_compl_set, @Fintype.card_unique ({rBG} : Set BG.supp),
-          ← Nat.card_eq_fintype_card, hMB]
-      have hcard_AH1 : Nat.card ({rAH}ᶜ : Set AH.supp) = M - 1 := by
-        rw [Nat.card_eq_fintype_card, Fintype.card_compl_set, @Fintype.card_unique ({rAH} : Set AH.supp),
-          ← Nat.card_eq_fintype_card, hMA']
-      have hcard_BH1 : Nat.card ({rBH}ᶜ : Set BH.supp) = M - 1 := by
-        rw [Nat.card_eq_fintype_card, Fintype.card_compl_set, @Fintype.card_unique ({rBH} : Set BH.supp),
-          ← Nat.card_eq_fintype_card, hMB']
-      have hnot_both_G : stemLen (AG.toSimpleGraph.induce {rAG}ᶜ) aG < M - 1 ∨
-          stemLen (BG.toSimpleGraph.induce {rBG}ᶜ) bG < M - 1 := by
-        by_contra h
-        push Not at h
-        have h1 : stemLen (AG.toSimpleGraph.induce {rAG}ᶜ) aG = Nat.card ({rAG}ᶜ : Set AG.supp) := by
-          have := stemLen_le_card ((isTree_component hG c' AG).connected.induce_compl_singleton_of_degree_eq_one hdegAG) aG
-          omega
-        have h2 : stemLen (BG.toSimpleGraph.induce {rBG}ᶜ) bG = Nat.card ({rBG}ᶜ : Set BG.supp) := by
-          have := stemLen_le_card ((isTree_component hG c BG).connected.induce_compl_singleton_of_degree_eq_one hdegBG) bG
-          omega
-        apply hnotpath
-        intro x
-        by_cases hxA : x ∈ branchSet AG
-        · exact deg_le_two_of_side_stem_eq hG hadjG hdegc2 aG haG_adj h1 x hxA
-        · have hxB : x ∈ branchSet BG := by
-            have := sideComp_compl hG hadjG; by_contra hnb; exact hxA (this.symm ▸ hnb)
-          exact deg_le_two_of_side_stem_eq hG hadjG.symm hdegc'2 bG hbG_adj h2 x hxB
-      have hnot_both_H : stemLen (AH.toSimpleGraph.induce {rAH}ᶜ) aH < M - 1 ∨
-          stemLen (BH.toSimpleGraph.induce {rBH}ᶜ) bH < M - 1 := by
-        by_contra h
-        push Not at h
-        have h1 : stemLen (AH.toSimpleGraph.induce {rAH}ᶜ) aH = Nat.card ({rAH}ᶜ : Set AH.supp) := by
-          have := stemLen_le_card ((isTree_component hH d' AH).connected.induce_compl_singleton_of_degree_eq_one hdegAH) aH
-          omega
-        have h2 : stemLen (BH.toSimpleGraph.induce {rBH}ᶜ) bH = Nat.card ({rBH}ᶜ : Set BH.supp) := by
-          have := stemLen_le_card ((isTree_component hH d BH).connected.induce_compl_singleton_of_degree_eq_one hdegBH) bH
-          omega
-        apply hnotpath
-        intro x
-        rw [hdeg x]
-        by_cases hyA : σ x ∈ branchSet AH
-        · exact deg_le_two_of_side_stem_eq hH hadjH hdegd2 aH haH_adj h1 (σ x) hyA
-        · have hyB : σ x ∈ branchSet BH := by
-            have := sideComp_compl hH hadjH; by_contra hnb; exact hyA (this.symm ▸ hnb)
-          exact deg_le_two_of_side_stem_eq hH hadjH.symm hdegd'2 bH hbH_adj h2 (σ x) hyB
-      dsimp only [AG, BG, AH, BH, rAG, rBG, rAH, rBH] at hnot_both_G hnot_both_H
-      by_cases hGord : stemLen ((sideComp G hadjG.symm).toSimpleGraph.induce {⟨⟨c, hadjG.ne⟩, rfl⟩}ᶜ) aG ≤
-          stemLen ((sideComp G hadjG).toSimpleGraph.induce {⟨⟨c', hadjG.ne'⟩, rfl⟩}ᶜ) bG
-      · by_cases hHord : stemLen ((sideComp H hadjH.symm).toSimpleGraph.induce {⟨⟨d, hadjH.ne⟩, rfl⟩}ᶜ) aH ≤
-            stemLen ((sideComp H hadjH).toSimpleGraph.induce {⟨⟨d', hadjH.ne'⟩, rfl⟩}ᶜ) bH
-        · exact bicentroidal_subcase_23_ordered hG hH σ cards hdeg hadjG hadjH h3M
-            hMA hMB hMA' hMB' hdegc2 hdegc'2 hdegd2 hdegd'2
-            aG haG_adj bG hbG_adj aH haH_adj bH hbH_adj
-            hGord (by rcases hnot_both_G with h | h <;> omega)
-            hHord (by rcases hnot_both_H with h | h <;> omega)
-        · exact bicentroidal_subcase_23_ordered hG hH σ cards hdeg hadjG hadjH.symm h3M
-            hMA hMB hMB' hMA' hdegc2 hdegc'2 hdegd'2 hdegd2
-            aG haG_adj bG hbG_adj bH hbH_adj aH haH_adj
-            hGord (by rcases hnot_both_G with h | h <;> omega)
-            (by omega) (by rcases hnot_both_H with h | h <;> omega)
-      · by_cases hHord : stemLen ((sideComp H hadjH.symm).toSimpleGraph.induce {⟨⟨d, hadjH.ne⟩, rfl⟩}ᶜ) aH ≤
-            stemLen ((sideComp H hadjH).toSimpleGraph.induce {⟨⟨d', hadjH.ne'⟩, rfl⟩}ᶜ) bH
-        · exact bicentroidal_subcase_23_ordered hG hH σ cards hdeg hadjG.symm hadjH h3M
-            hMB hMA hMA' hMB' hdegc'2 hdegc2 hdegd2 hdegd'2
-            bG hbG_adj aG haG_adj aH haH_adj bH hbH_adj
-            (by omega) (by rcases hnot_both_G with h | h <;> omega)
-            hHord (by rcases hnot_both_H with h | h <;> omega)
-        · exact bicentroidal_subcase_23_ordered hG hH σ cards hdeg hadjG.symm hadjH.symm h3M
-            hMB hMA hMB' hMA' hdegc'2 hdegc2 hdegd'2 hdegd2
-            bG hbG_adj aG haG_adj bH hbH_adj aH haH_adj
-            (by omega) (by rcases hnot_both_G with h | h <;> omega)
-            (by omega) (by rcases hnot_both_H with h | h <;> omega)
+    have hyu : y ≠ u := fun h => other_notMem_sideSet hT hxy.symm (h ▸ hu_in)
+    have hside_card : (sideSet (T.induce {u}ᶜ) ⟨x, hxu⟩ ⟨y, hyu⟩).card = m := by
+      rw [← hy_card]
+      refine Finset.card_bij (fun z _ => z.1) (fun z hz => by rw [sideSet_induce_leaf hT hdu] at hz; exact (mem_filter.mp hz).2)
+        (fun _ _ _ _ h => Subtype.ext h) (fun z hz => ?_)
+      have hzu : z ≠ u := fun h => disjoint_left.mp (sideSet_disjoint T x y) hz (h ▸ hu_in)
+      exact ⟨⟨z, hzu⟩, by rw [sideSet_induce_leaf hT hdu]; exact mem_filter.mpr ⟨mem_univ _, hz⟩, rfl⟩
+    have hbi := bicentroid_of_half_side hT' (show (T.induce {u}ᶜ).Adj ⟨x, hxu⟩ ⟨y, hyu⟩ from hxy) (by omega)
+    exact ⟨hxu, hyu, hbi.1, hbi.2⟩
 
-end KellyTree
-
-
-namespace KellyTree
-
-open SimpleGraph ReconstructionConjecture
-open scoped BigOperators Classical
-
-private theorem card_comp_equiv_of_iso {V W : Type} [Fintype V] [Fintype W]
-    {G : SimpleGraph V} {H : SimpleGraph W} {c : V} {d : W}
-    (e : G.induce {c}ᶜ ≃g H.induce {d}ᶜ) :
-    ∃ p : (G.induce {c}ᶜ).ConnectedComponent ≃ (H.induce {d}ᶜ).ConnectedComponent,
-      (∀ K, Nat.card (p K).supp = Nat.card K.supp) ∧
-      (∀ K, Nonempty (K.toSimpleGraph ≃g (p K).toSimpleGraph)) := by
-  let p : (G.induce {c}ᶜ).ConnectedComponent ≃ (H.induce {d}ᶜ).ConnectedComponent :=
-    { toFun := ConnectedComponent.map e.toHom
-      invFun := ConnectedComponent.map e.symm.toHom
-      left_inv := fun K => by induction K using ConnectedComponent.ind with | h v => simp [ConnectedComponent.map_mk]
-      right_inv := fun L => by induction L using ConnectedComponent.ind with | h w => simp [ConnectedComponent.map_mk] }
-  have hmem (K : (G.induce {c}ᶜ).ConnectedComponent) (x : ({c}ᶜ : Set V)) :
-      x ∈ K.supp ↔ e x ∈ (p K).supp := by
-    change (G.induce {c}ᶜ).connectedComponentMk x = K ↔
-      (H.induce {d}ᶜ).connectedComponentMk (e x) = ConnectedComponent.map e.toHom K
-    constructor
-    · rintro rfl; exact (ConnectedComponent.map_mk e.toHom x).symm
-    · intro h
-      have h1 := congrArg (ConnectedComponent.map e.symm.toHom) h
-      have h2 : ConnectedComponent.map e.symm.toHom (ConnectedComponent.map e.toHom K) = K := p.left_inv K
-      rw [ConnectedComponent.map_mk, h2] at h1
-      simpa using h1
-  refine ⟨p, fun K => (Nat.card_congr (Equiv.subtypeEquiv e.toEquiv (hmem K))).symm, fun K => ?_⟩
-  exact ⟨{ toEquiv := Equiv.subtypeEquiv e.toEquiv (hmem K)
-           map_rel_iff' := fun {a b} => e.map_rel_iff (a := a.val) (b := b.val) }⟩
-
-private theorem rootedIso_of_card_le_two {U₁ U₂ : Type} [Finite U₁] [Finite U₂]
-    {T₁ : SimpleGraph U₁} {T₂ : SimpleGraph U₂}
-    (hT₁ : T₁.Connected) (hT₂ : T₂.Connected)
-    (hcard : Nat.card U₁ = Nat.card U₂) (hle : Nat.card U₁ ≤ 2)
-    (r₁ : U₁) (r₂ : U₂) : RootedIso T₁ r₁ T₂ r₂ := by
-  let : Fintype U₁ := Fintype.ofFinite U₁
-  let : Fintype U₂ := Fintype.ofFinite U₂
-  have hc1 : Fintype.card U₁ = Fintype.card U₂ := by
-    rw [← Nat.card_eq_fintype_card, ← Nat.card_eq_fintype_card]; exact hcard
-  have hc2 : Fintype.card U₁ ≤ 2 := by rw [← Nat.card_eq_fintype_card]; exact hle
-  have d1 (x : U₁) : T₁.degree x ≤ 1 := by have := T₁.degree_lt_card_verts x; omega
-  have d2 (x : U₂) : T₂.degree x ≤ 1 := by have := T₂.degree_lt_card_verts x; omega
-  exact rootedPathIso hT₁ hT₂ hc1 (fun x => (d1 x).trans (by decide))
-    (fun x => (d2 x).trans (by decide)) r₁ r₂ (d1 r₁) (d2 r₂)
-
-private theorem asym_leaf_in_B {V : Type} [Fintype V] {G : SimpleGraph V}
-    [DecidableRel G.Adj] (hG : G.IsTree) {c r₁ u : V} (hadj : G.Adj c r₁)
-    {M : ℕ} (hMB : Nat.card (sideComp G hadj).supp = M)
-    (hMR : Nat.card (sideComp G hadj.symm).supp = M + 1)
-    (h2M : 2 ≤ M) (hdegc : 3 ≤ G.degree c)
-    (hu : G.degree u = 1) (huB : u ∈ branchSet (sideComp G hadj)) :
-    let G' := G.induce {u}ᶜ
-    let hG' := tree_delete_leaf hG hu
-    ¬ isBicentroidal G' ∧
-    ((∀ K : (G.induce {c}ᶜ).ConnectedComponent, Nat.card K.supp ≠ M - 1) →
-      ∀ {U : Type} (F : SimpleGraph U) (r : U),
-        hasStrictResidual hG' (M - 1) F r ↔
-          RootedIso (sideComp G hadj.symm).toSimpleGraph ⟨⟨c, hadj.ne⟩, rfl⟩ F r) := by
-  intro G' hG'
-  have hdegr₁ : 2 ≤ G.degree r₁ := bicentroid_deg_ge_two hG hadj.symm (by omega)
-  have huc : u ≠ c := fun h => by rw [h] at hu; omega
-  have hur₁ : u ≠ r₁ := fun h => by rw [h] at hu; omega
-  have hu_mem : (⟨u, huc⟩ : ({c}ᶜ : Set V)) ∈ (sideComp G hadj).supp := by
-    obtain ⟨z, hz, hzu⟩ := huB
-    have : (⟨u, huc⟩ : ({c}ᶜ : Set V)) = z := Subtype.ext hzu.symm
-    rwa [this]
-  let c_u : ({u}ᶜ : Set V) := ⟨c, huc.symm⟩
-  let r₁_u : ({u}ᶜ : Set V) := ⟨r₁, hur₁.symm⟩
-  have hadj' : G'.Adj c_u r₁_u := hadj
-  have hcardV : Fintype.card V = 2 * M + 1 := by
-    have := sideComp_card_add hG hadj
-    rw [Nat.card_eq_fintype_card (α := V), hMR, hMB] at this
+private lemma asymmetric_half {V W : Type*} [Fintype V] [Fintype W]
+    (hV : 3 ≤ Fintype.card V) {G : SimpleGraph V} {H : SimpleGraph W}
+    (hG : G.IsTree) (hH : H.IsTree) (σ : V ≃ W)
+    (cards : ∀ v : V, Nonempty (G.induce {v}ᶜ ≃g H.induce {σ v}ᶜ))
+    (c w1 : V) (hw1 : w1 ∈ G.neighborFinset c)
+    (hhalf : 2 * (sideSet G c w1).card = Fintype.card V - 1) (hdegc : 3 ≤ G.degree c) :
+    Nonempty (G ≃g H) := by
+  have hVW : Fintype.card V = Fintype.card W := Fintype.card_congr σ
+  let d := σ c
+  let m := (sideSet G c w1).card
+  have hVm : Fintype.card V = 2 * m + 1 := by omega
+  have hWm : Fintype.card W = 2 * m + 1 := by omega
+  have hdegd : 3 ≤ H.degree d := by rw [← degree_eq_of_deck hV σ cards c]; exact hdegc
+  have hm_ge2 : 2 ≤ m := by
+    have hsum := sum_sideSet_cards hG c
+    have hsub := Finset.sum_erase_add (G.neighborFinset c) (fun w => (sideSet G c w).card) hw1
+    have hother : 2 ≤ ∑ w ∈ (G.neighborFinset c).erase w1, (sideSet G c w).card := by
+      have h1 : ∀ w ∈ (G.neighborFinset c).erase w1, 1 ≤ (sideSet G c w).card := fun w hw =>
+        card_pos.mpr ⟨w, self_mem_sideSet hG (mem_nb (mem_erase.mp hw).2)⟩
+      have h2 : ((G.neighborFinset c).erase w1).card ≤ ∑ w ∈ (G.neighborFinset c).erase w1, (sideSet G c w).card := by
+        simpa using Finset.sum_le_sum h1
+      rw [card_erase_of_mem hw1, card_neighborFinset_eq_degree] at h2; omega
     omega
-  have hcardG' : Fintype.card ({u}ᶜ : Set V) = 2 * M := by
-    rw [Fintype.card_compl_set, @Fintype.card_unique ({u} : Set V), hcardV]; omega
-  obtain ⟨hRiso, hBiso⟩ := delete_leaf_edge_sides hG hadj.symm hu hur₁ huc hu_mem
-  have hJB_card : Nat.card (sideComp G' hadj').supp = M - 1 := by
-    have h1 := hBiso.nat_card_eq
-    have h2 : Nat.card ({(⟨⟨u, huc⟩, hu_mem⟩ : (sideComp G hadj).supp)}ᶜ :
-        Set (sideComp G hadj).supp) = M - 1 := by
-      rw [Nat.card_eq_fintype_card, Fintype.card_compl_set,
-        @Fintype.card_unique ({(⟨⟨u, huc⟩, hu_mem⟩ : (sideComp G hadj).supp)} :
-          Set (sideComp G hadj).supp),
-        ← Nat.card_eq_fintype_card, hMB]
-    exact h1.trans h2
-  obtain ⟨hinj, hother, _, _, _⟩ := delete_leaf_branch_proj hG hu huc
-  let ι : G'.induce {c_u}ᶜ →g G.induce {c}ᶜ :=
-    { toFun := fun z => ⟨z.val.val, fun h => z.prop (Subtype.ext h)⟩
-      map_rel' := fun h => h }
-  have hKu : (G.induce {c}ᶜ).connectedComponentMk ⟨u, huc⟩ = sideComp G hadj := hu_mem
-  have hproj_JB : ConnectedComponent.map ι (sideComp G' hadj') = sideComp G hadj := rfl
-  have hother_card (J : (G'.induce {c_u}ᶜ).ConnectedComponent) (hJne : J ≠ sideComp G' hadj') :
-      Nat.card J.supp = Nat.card (ConnectedComponent.map ι J).supp ∧
-      ConnectedComponent.map ι J ≠ sideComp G hadj := by
-    have hne : ConnectedComponent.map ι J ≠ sideComp G hadj := fun heq =>
-      hJne (hinj (heq.trans hproj_JB.symm))
-    have hne' : ConnectedComponent.map ι J ≠ (G.induce {c}ᶜ).connectedComponentMk ⟨u, huc⟩ := by
-      rwa [hKu]
-    exact ⟨(hother J hne').nat_card_eq, hne⟩
-  have hstrict : IsStrictCentroid G' c_u := by
-    intro J
-    rw [Nat.card_eq_fintype_card (α := ({u}ᶜ : Set V)), hcardG']
-    by_cases hJ : J = sideComp G' hadj'
-    · rw [hJ, hJB_card]; omega
-    · obtain ⟨hJeq, hKne⟩ := hother_card J hJ
-      have hlt := other_comp_lt_of_deg_ge_three hG hdegc (sideComp G hadj)
-        (ConnectedComponent.map ι J) hKne
-      rw [hMB, hcardV] at hlt
-      omega
-  constructor
-  · rintro ⟨p, hp⟩
-    obtain ⟨h1, h2⟩ := centroid_of_halfDart hG' hp
-    have e1 := strictCentroid_unique hG' hstrict h1
-    have e2 := strictCentroid_unique hG' hstrict h2
-    exact p.adj.ne (e1.trans e2.symm)
-  · intro hno U F r
-    have huniq : ∀ J : (G'.induce {c_u}ᶜ).ConnectedComponent,
-        Nat.card J.supp = M - 1 → J = sideComp G' hadj' := by
-      intro J hJsz
+  obtain ⟨φc⟩ := cards c
+  have hsizes := card_sizes_eq_of_deck hG hH φc
+  have hz1_ex : ∃ z1 ∈ H.neighborFinset d, (sideSet H d z1).card = m := by
+    have hmem : m ∈ (H.neighborFinset d).val.map (fun w => (sideSet H d w).card) :=
+      hsizes ▸ Multiset.mem_map.mpr ⟨w1, hw1, rfl⟩
+    obtain ⟨z1, hz1, heq⟩ := Multiset.mem_map.mp hmem
+    exact ⟨z1, hz1, heq⟩
+  obtain ⟨z1, hz1, hz1_card⟩ := hz1_ex
+  have hcw1 : G.Adj c w1 := mem_nb hw1
+  have hdz1 : H.Adj d z1 := mem_nb hz1
+  have hotherG_lt : ∀ w ∈ (G.neighborFinset c).erase w1, (sideSet G c w).card < m := fun w hw => by
+    have hsum := sum_sideSet_cards hG c
+    have hsub := Finset.sum_erase_add (G.neighborFinset c) (fun x => (sideSet G c x).card) hw1
+    have h2 : 2 ≤ ((G.neighborFinset c).erase w1).card := by rw [card_erase_of_mem hw1, card_neighborFinset_eq_degree]; omega
+    obtain ⟨w2, hw2, hw2ne⟩ := Finset.exists_mem_ne h2 w
+    have hw2_pos : 1 ≤ (sideSet G c w2).card := card_pos.mpr ⟨w2, self_mem_sideSet hG (mem_nb (mem_erase.mp hw2).2)⟩
+    have hsub2 : ({w, w2} : Finset V) ⊆ (G.neighborFinset c).erase w1 := fun x hx => by
+      simp only [mem_insert, mem_singleton] at hx; rcases hx with rfl | rfl; exact hw; exact hw2
+    have hle := Finset.sum_le_sum_of_subset hsub2 (f := fun x => (sideSet G c x).card)
+    rw [sum_pair hw2ne.symm] at hle; omega
+  have hotherH_lt : ∀ w ∈ (H.neighborFinset d).erase z1, (sideSet H d w).card < m := fun w hw => by
+    have hsum := sum_sideSet_cards hH d
+    have hsub := Finset.sum_erase_add (H.neighborFinset d) (fun x => (sideSet H d x).card) hz1
+    have h2 : 2 ≤ ((H.neighborFinset d).erase z1).card := by rw [card_erase_of_mem hz1, card_neighborFinset_eq_degree]; omega
+    obtain ⟨w2, hw2, hw2ne⟩ := Finset.exists_mem_ne h2 w
+    have hw2_pos : 1 ≤ (sideSet H d w2).card := card_pos.mpr ⟨w2, self_mem_sideSet hH (mem_nb (mem_erase.mp hw2).2)⟩
+    have hsub2 : ({w, w2} : Finset W) ⊆ (H.neighborFinset d).erase z1 := fun x hx => by
+      simp only [mem_insert, mem_singleton] at hx; rcases hx with rfl | rfl; exact hw; exact hw2
+    have hle := Finset.sum_le_sum_of_subset hsub2 (f := fun x => (sideSet H d x).card)
+    rw [sum_pair hw2ne.symm] at hle; omega
+  let kG := toRType (G.induce (sideSet G c w1 : Set V)) ⟨w1, self_mem_sideSet hG hcw1⟩
+  let kH := toRType (H.induce (sideSet H d z1 : Set W)) ⟨z1, self_mem_sideSet hH hdz1⟩
+  let leavesG := univ.filter fun u : V => G.degree u = 1
+  let leavesH := univ.filter fun u : W => H.degree u = 1
+  let uniG := leavesG ∩ sideSet G c w1
+  let uniH := leavesH ∩ sideSet H d z1
+  let biG := leavesG ∩ sideSet G w1 c
+  let biH := leavesH ∩ sideSet H z1 d
+  -- σ preserves uni vs bi leaves
+  have hσ_uni : ∀ u : V, u ∈ uniG ↔ σ u ∈ uniH := fun u => by
+    constructor
+    · intro hu
+      have hdu : G.degree u = 1 := (mem_filter.mp (mem_inter.mp hu).1).2
+      have hdu' : H.degree (σ u) = 1 := (degree_eq_of_deck hV σ cards u).symm.trans hdu
+      refine mem_inter.mpr ⟨mem_filter.mpr ⟨mem_univ _, hdu'⟩, ?_⟩
+      by_contra hnot
+      have hbi_in : σ u ∈ sideSet H z1 d := (mem_union.mp (sideSet_union hH hdz1 ▸ mem_univ (σ u))).resolve_left hnot
+      obtain ⟨hcu, _, hc_uniq⟩ := (half_leaf_class hG hm_ge2 hw1 rfl hVm hotherG_lt hdu).1 (mem_inter.mp hu).2
+      obtain ⟨hdu1, hzu1, hd_c, hz_c⟩ := (half_leaf_class hH hm_ge2 hz1 hz1_card hWm hotherH_lt hdu').2 hbi_in
+      obtain ⟨φ⟩ := cards u
+      have h1 := hc_uniq (φ.symm ⟨d, hdu1⟩) (isCentroid_map_iso φ.symm hd_c)
+      have h2 := hc_uniq (φ.symm ⟨z1, hzu1⟩) (isCentroid_map_iso φ.symm hz_c)
+      exact hdz1.ne (congrArg Subtype.val (φ.symm.injective (h1.trans h2.symm)))
+    · intro hu
+      have hdu' : H.degree (σ u) = 1 := (mem_filter.mp (mem_inter.mp hu).1).2
+      have hdu : G.degree u = 1 := (degree_eq_of_deck hV σ cards u).trans hdu'
+      refine mem_inter.mpr ⟨mem_filter.mpr ⟨mem_univ _, hdu⟩, ?_⟩
+      by_contra hnot
+      have hbi_in : u ∈ sideSet G w1 c := (mem_union.mp (sideSet_union hG hcw1 ▸ mem_univ u)).resolve_left hnot
+      obtain ⟨hdu1, _, hd_uniq⟩ := (half_leaf_class hH hm_ge2 hz1 hz1_card hWm hotherH_lt hdu').1 (mem_inter.mp hu).2
+      obtain ⟨hcu1, hwu1, hc_c, hw_c⟩ := (half_leaf_class hG hm_ge2 hw1 rfl hVm hotherG_lt hdu).2 hbi_in
+      obtain ⟨φ⟩ := cards u
+      have h1 := hd_uniq (φ ⟨c, hcu1⟩) (isCentroid_map_iso φ hc_c)
+      have h2 := hd_uniq (φ ⟨w1, hwu1⟩) (isCentroid_map_iso φ hw_c)
+      exact hcw1.ne (congrArg Subtype.val (φ.injective (h1.trans h2.symm)))
+  have hσ_bi : ∀ u : V, u ∈ biG ↔ σ u ∈ biH := fun u => by
+    have hG_part : u ∈ leavesG → (u ∈ biG ↔ u ∉ uniG) := fun hdu => by
+      simp only [biG, uniG, mem_inter, hdu, true_and]
+      exact ⟨fun h1 h2 => disjoint_left.mp (sideSet_disjoint G c w1) h2 h1,
+        fun h => (mem_union.mp (sideSet_union hG hcw1 ▸ mem_univ u)).resolve_left h⟩
+    have hH_part : σ u ∈ leavesH → (σ u ∈ biH ↔ σ u ∉ uniH) := fun hdu => by
+      simp only [biH, uniH, mem_inter, hdu, true_and]
+      exact ⟨fun h1 h2 => disjoint_left.mp (sideSet_disjoint H d z1) h2 h1,
+        fun h => (mem_union.mp (sideSet_union hH hdz1 ▸ mem_univ (σ u))).resolve_left h⟩
+    have hdeg_iff : u ∈ leavesG ↔ σ u ∈ leavesH := by
+      simp only [leavesG, leavesH, mem_filter, mem_univ, true_and, degree_eq_of_deck hV σ cards u]
+    constructor
+    · intro hu; have hl : u ∈ leavesG := (mem_inter.mp hu).1
+      exact (hH_part (hdeg_iff.mp hl)).mpr fun h => ((hG_part hl).mp hu) ((hσ_uni u).mpr h)
+    · intro hu; have hl : σ u ∈ leavesH := (mem_inter.mp hu).1
+      exact (hG_part (hdeg_iff.mpr hl)).mpr fun h => ((hH_part hl).mp hu) ((hσ_uni u).mp h)
+  -- For any u ∈ uniG, branches (G - u) c = branches (H - σ u) d
+  have huni_br_eq : ∀ u ∈ uniG,
+      ∀ (hcu : c ≠ u) (hdu : d ≠ σ u),
+      branches (G.induce {u}ᶜ) ⟨c, hcu⟩ = branches (H.induce {σ u}ᶜ) ⟨d, hdu⟩ := fun u hu hcu hdu => by
+    have hduG : G.degree u = 1 := (mem_filter.mp (mem_inter.mp hu).1).2
+    have hduH : H.degree (σ u) = 1 := (degree_eq_of_deck hV σ cards u).symm.trans hduG
+    obtain ⟨_, hc_c, _⟩ := (half_leaf_class hG hm_ge2 hw1 rfl hVm hotherG_lt hduG).1 (mem_inter.mp hu).2
+    obtain ⟨_, _, hd_uniq⟩ := (half_leaf_class hH hm_ge2 hz1 hz1_card hWm hotherH_lt hduH).1 (mem_inter.mp ((hσ_uni u).mp hu)).2
+    obtain ⟨φ⟩ := cards u
+    have hG' : (G.induce {u}ᶜ).IsTree := ⟨hG.connected.induce_compl_singleton_of_degree_eq_one hduG, hG.isAcyclic.induce _⟩
+    rw [branches_congr_iso hG' φ ⟨c, hcu⟩, hd_uniq _ (isCentroid_map_iso φ hc_c)]
+  -- Rest of branches at c without w1, and at d without z1
+  let restG := ((G.neighborFinset c).erase w1).val.map (fun w =>
+    if _h : G.Adj c w then
+      if hm : w ∈ sideSet G c w then toRType (G.induce (sideSet G c w : Set V)) ⟨w, hm⟩
+      else toRType (⊥ : SimpleGraph (Fin 1)) 0
+    else toRType (⊥ : SimpleGraph (Fin 1)) 0)
+  let restH := ((H.neighborFinset d).erase z1).val.map (fun w =>
+    if _h : H.Adj d w then
+      if hm : w ∈ sideSet H d w then toRType (H.induce (sideSet H d w : Set W)) ⟨w, hm⟩
+      else toRType (⊥ : SimpleGraph (Fin 1)) 0
+    else toRType (⊥ : SimpleGraph (Fin 1)) 0)
+  by_cases hk_eq : kG = kH
+  · -- Subcase 2a: kG = kH. Sum branches over uniG = uniH, cancel leafDelTypes kG = leafDelTypes kH!
+    have huni_join : (uniG.val.map fun u =>
+        if hu : c ≠ u then branches (G.induce {u}ᶜ) ⟨c, hu⟩ else 0).join =
+      (uniH.val.map fun u =>
+        if hu : d ≠ u then branches (H.induce {u}ᶜ) ⟨d, hu⟩ else 0).join := by
+      have hmap : uniH.val = uniG.val.map σ := by
+        have : uniH = uniG.map σ.toEmbedding := by
+          ext w; simp only [mem_map]; exact ⟨fun hw => ⟨σ.symm w, (hσ_uni _).mpr (by simpa using hw), σ.apply_symm_apply w⟩,
+            fun ⟨v, hv, hvw⟩ => hvw ▸ (hσ_uni v).mp hv⟩
+        rw [this]; rfl
+      rw [hmap, Multiset.map_map]; congr 1
+      refine Multiset.map_congr rfl fun u hu => ?_
+      have hcu : c ≠ u := fun h => other_notMem_sideSet hG hcw1 (h ▸ (mem_inter.mp hu).2)
+      have hdu : d ≠ σ u := fun h => other_notMem_sideSet hH hdz1 (h ▸ (mem_inter.mp ((hσ_uni u).mp hu)).2)
+      simp only [Function.comp_apply, dif_pos hcu, dif_pos hdu]
+      exact huni_br_eq u hu hcu hdu
+    have hjoin_G : (uniG.val.map fun u =>
+        if hu : c ≠ u then branches (G.induce {u}ᶜ) ⟨c, hu⟩ else 0).join =
+        uniG.card • restG + leafDelTypes (G.induce (sideSet G c w1 : Set V)) ⟨w1, self_mem_sideSet hG hcw1⟩ := by
+      have hne_w1 : ∀ u ∈ uniG, u ≠ w1 := fun u hu heq => by
+        have hdu : G.degree u = 1 := (mem_filter.mp (mem_inter.mp hu).1).2
+        have := (leaf_in_sideSet_iff hG hcw1 (mem_inter.mp hu).2).mp hdu
+        rcases this with ⟨_, hc1⟩ | ⟨hneq, _⟩; omega; exact hneq heq
+      have hsum_eq : (uniG.val.map fun u =>
+          if hu : c ≠ u then branches (G.induce {u}ᶜ) ⟨c, hu⟩ else 0) =
+          uniG.attach.val.map fun u =>
+            toRType ((G.induce (sideSet G c w1 : Set V)).induce ({⟨u.1, (mem_inter.mp u.2).2⟩}ᶜ : Set _))
+              ⟨⟨w1, self_mem_sideSet hG hcw1⟩, fun h => hne_w1 u.1 u.2 (congrArg Subtype.val h).symm⟩ ::ₘ restG := by
+        have hv : uniG.val = uniG.attach.val.map Subtype.val :=
+          (congrArg Finset.val (Finset.attach_map_val (s := uniG))).symm
+        conv_lhs => rw [hv]
+        rw [Multiset.map_map]
+        refine Multiset.map_congr rfl fun u _ => ?_
+        have hdu : G.degree u.1 = 1 := (mem_filter.mp (mem_inter.mp u.2).1).2
+        have hcu : c ≠ u.1 := fun h => other_notMem_sideSet hG hcw1 (h ▸ (mem_inter.mp u.2).2)
+        simp only [Function.comp_apply, dif_pos hcu]
+        rw [branches_leaf_del_eq hG hw1 hdu (mem_inter.mp u.2).2, dif_neg (hne_w1 u.1 u.2)]
+      rw [hsum_eq]
+      have hjoin_cons : ∀ (S : Multiset RType) (R : Multiset RType),
+          (S.map fun x => x ::ₘ R).join = S.card • R + S := fun S R => by
+        induction S using Multiset.induction_on with
+        | empty => simp
+        | cons a s ih =>
+          simp only [Multiset.map_cons, Multiset.join_cons, ih, Multiset.card_cons, add_smul, one_smul,
+            Multiset.cons_add, Multiset.add_cons]
+          congr 1; abel
+      have hmap_cons : (uniG.attach.val.map fun u =>
+          toRType ((G.induce (sideSet G c w1 : Set V)).induce ({⟨u.1, (mem_inter.mp u.2).2⟩}ᶜ : Set _))
+            ⟨⟨w1, self_mem_sideSet hG hcw1⟩, fun h => hne_w1 u.1 u.2 (congrArg Subtype.val h).symm⟩ ::ₘ restG) =
+          (uniG.attach.val.map fun u =>
+            toRType ((G.induce (sideSet G c w1 : Set V)).induce ({⟨u.1, (mem_inter.mp u.2).2⟩}ᶜ : Set _))
+              ⟨⟨w1, self_mem_sideSet hG hcw1⟩, fun h => hne_w1 u.1 u.2 (congrArg Subtype.val h).symm⟩).map (fun x => x ::ₘ restG) := by
+        rw [Multiset.map_map]; rfl
+      rw [hmap_cons, hjoin_cons]
+      simp only [Multiset.card_map, Finset.card_val, Finset.card_attach]
+      congr 1
+      -- Show the mapped multiset equals leafDelTypes
+      rw [leafDelTypes]
+      let Ts := G.induce (sideSet G c w1 : Set V)
+      let r0 : ↑(sideSet G c w1 : Set V) := ⟨w1, self_mem_sideSet hG hcw1⟩
+      have hnrl : (nonRootLeaves Ts r0).val = uniG.attach.val.map (fun u => (⟨u.1, (mem_inter.mp u.2).2⟩ : ↑(sideSet G c w1 : Set V))) := by
+        let embU : {x // x ∈ uniG} ↪ ↑(sideSet G c w1 : Set V) :=
+          ⟨fun u => ⟨u.1, (mem_inter.mp u.2).2⟩, fun _ _ h => Subtype.ext (congrArg (fun z : ↑(sideSet G c w1 : Set V) => z.1) h)⟩
+        have : nonRootLeaves Ts r0 = uniG.attach.map embU := by
+          ext y; simp only [nonRootLeaves, mem_filter, mem_erase, mem_univ, and_true, mem_map, mem_attach,
+            embU, true_and]
+          constructor
+          · rintro ⟨hyr, hds⟩
+            have hyw : y.1 ≠ w1 := fun h => hyr (Subtype.ext h)
+            have hdu : G.degree y.1 = 1 := (leaf_in_sideSet_iff hG hcw1 y.2).mpr (Or.inr ⟨hyw, hds⟩)
+            exact ⟨⟨y.1, mem_inter.mpr ⟨mem_filter.mpr ⟨mem_univ _, hdu⟩, y.2⟩⟩, rfl⟩
+          · rintro ⟨u, rfl⟩
+            have hdu : G.degree u.1 = 1 := (mem_filter.mp (mem_inter.mp u.2).1).2
+            refine ⟨fun h => hne_w1 u.1 u.2 (congrArg Subtype.val h), ?_⟩
+            change (G.induce (sideSet G c w1 : Set V)).degree ⟨u.1, (mem_inter.mp u.2).2⟩ = 1
+            rw [degree_sideSet_eq hG hcw1 (mem_inter.mp u.2).2 (hne_w1 u.1 u.2)]; exact hdu
+        rw [this]; rfl
+      rw [hnrl, Multiset.map_map]
+      refine Multiset.map_congr rfl fun u _ => ?_
+      have hne : (⟨w1, self_mem_sideSet hG hcw1⟩ : ↑(sideSet G c w1 : Set V)) ≠ ⟨u.1, (mem_inter.mp u.2).2⟩ :=
+        fun h => hne_w1 u.1 u.2 (congrArg Subtype.val h).symm
+      dsimp only [Function.comp_apply]
+      rw [dif_pos hne]; exact toRType_fintype_eq _ _
+    have hjoin_H : (uniH.val.map fun u =>
+        if hu : d ≠ u then branches (H.induce {u}ᶜ) ⟨d, hu⟩ else 0).join =
+        uniH.card • restH + leafDelTypes (H.induce (sideSet H d z1 : Set W)) ⟨z1, self_mem_sideSet hH hdz1⟩ := by
+      have hne_z1 : ∀ u ∈ uniH, u ≠ z1 := fun u hu heq => by
+        have hdu : H.degree u = 1 := (mem_filter.mp (mem_inter.mp hu).1).2
+        have := (leaf_in_sideSet_iff hH hdz1 (mem_inter.mp hu).2).mp hdu
+        rcases this with ⟨_, hc1⟩ | ⟨hneq, _⟩; omega; exact hneq heq
+      have hsum_eq : (uniH.val.map fun u =>
+          if hu : d ≠ u then branches (H.induce {u}ᶜ) ⟨d, hu⟩ else 0) =
+          uniH.attach.val.map fun u =>
+            toRType ((H.induce (sideSet H d z1 : Set W)).induce ({⟨u.1, (mem_inter.mp u.2).2⟩}ᶜ : Set _))
+              ⟨⟨z1, self_mem_sideSet hH hdz1⟩, fun h => hne_z1 u.1 u.2 (congrArg Subtype.val h).symm⟩ ::ₘ restH := by
+        have hv : uniH.val = uniH.attach.val.map Subtype.val :=
+          (congrArg Finset.val (Finset.attach_map_val (s := uniH))).symm
+        conv_lhs => rw [hv]
+        rw [Multiset.map_map]
+        refine Multiset.map_congr rfl fun u _ => ?_
+        have hdu : H.degree u.1 = 1 := (mem_filter.mp (mem_inter.mp u.2).1).2
+        have hdu' : d ≠ u.1 := fun h => other_notMem_sideSet hH hdz1 (h ▸ (mem_inter.mp u.2).2)
+        simp only [Function.comp_apply, dif_pos hdu']
+        rw [branches_leaf_del_eq hH hz1 hdu (mem_inter.mp u.2).2, dif_neg (hne_z1 u.1 u.2)]
+      rw [hsum_eq]
+      have hjoin_cons : ∀ (S : Multiset RType) (R : Multiset RType),
+          (S.map fun x => x ::ₘ R).join = S.card • R + S := fun S R => by
+        induction S using Multiset.induction_on with
+        | empty => simp
+        | cons a s ih =>
+          simp only [Multiset.map_cons, Multiset.join_cons, ih, Multiset.card_cons, add_smul, one_smul,
+            Multiset.cons_add, Multiset.add_cons]
+          congr 1; abel
+      have hmap_cons : (uniH.attach.val.map fun u =>
+          toRType ((H.induce (sideSet H d z1 : Set W)).induce ({⟨u.1, (mem_inter.mp u.2).2⟩}ᶜ : Set _))
+            ⟨⟨z1, self_mem_sideSet hH hdz1⟩, fun h => hne_z1 u.1 u.2 (congrArg Subtype.val h).symm⟩ ::ₘ restH) =
+          (uniH.attach.val.map fun u =>
+            toRType ((H.induce (sideSet H d z1 : Set W)).induce ({⟨u.1, (mem_inter.mp u.2).2⟩}ᶜ : Set _))
+              ⟨⟨z1, self_mem_sideSet hH hdz1⟩, fun h => hne_z1 u.1 u.2 (congrArg Subtype.val h).symm⟩).map (fun x => x ::ₘ restH) := by
+        rw [Multiset.map_map]; rfl
+      rw [hmap_cons, hjoin_cons]
+      simp only [Multiset.card_map, Finset.card_val, Finset.card_attach]
+      congr 1
+      rw [leafDelTypes]
+      let Ts := H.induce (sideSet H d z1 : Set W)
+      let r0 : ↑(sideSet H d z1 : Set W) := ⟨z1, self_mem_sideSet hH hdz1⟩
+      have hnrl : (nonRootLeaves Ts r0).val = uniH.attach.val.map (fun u => (⟨u.1, (mem_inter.mp u.2).2⟩ : ↑(sideSet H d z1 : Set W))) := by
+        let embU : {x // x ∈ uniH} ↪ ↑(sideSet H d z1 : Set W) :=
+          ⟨fun u => ⟨u.1, (mem_inter.mp u.2).2⟩, fun _ _ h => Subtype.ext (congrArg (fun z : ↑(sideSet H d z1 : Set W) => z.1) h)⟩
+        have : nonRootLeaves Ts r0 = uniH.attach.map embU := by
+          ext y; simp only [nonRootLeaves, mem_filter, mem_erase, mem_univ, and_true, mem_map, mem_attach,
+            embU, true_and]
+          constructor
+          · rintro ⟨hyr, hds⟩
+            have hyz : y.1 ≠ z1 := fun h => hyr (Subtype.ext h)
+            have hdu : H.degree y.1 = 1 := (leaf_in_sideSet_iff hH hdz1 y.2).mpr (Or.inr ⟨hyz, hds⟩)
+            exact ⟨⟨y.1, mem_inter.mpr ⟨mem_filter.mpr ⟨mem_univ _, hdu⟩, y.2⟩⟩, rfl⟩
+          · rintro ⟨u, rfl⟩
+            have hdu : H.degree u.1 = 1 := (mem_filter.mp (mem_inter.mp u.2).1).2
+            refine ⟨fun h => hne_z1 u.1 u.2 (congrArg Subtype.val h), ?_⟩
+            change (H.induce (sideSet H d z1 : Set W)).degree ⟨u.1, (mem_inter.mp u.2).2⟩ = 1
+            rw [degree_sideSet_eq hH hdz1 (mem_inter.mp u.2).2 (hne_z1 u.1 u.2)]; exact hdu
+        rw [this]; rfl
+      rw [hnrl, Multiset.map_map]
+      refine Multiset.map_congr rfl fun u _ => ?_
+      have hne : (⟨z1, self_mem_sideSet hH hdz1⟩ : ↑(sideSet H d z1 : Set W)) ≠ ⟨u.1, (mem_inter.mp u.2).2⟩ :=
+        fun h => hne_z1 u.1 u.2 (congrArg Subtype.val h).symm
+      dsimp only [Function.comp_apply]
+      rw [dif_pos hne]; exact toRType_fintype_eq _ _
+    rw [hjoin_G, hjoin_H] at huni_join
+    have hld_eq : leafDelTypes (G.induce (sideSet G c w1 : Set V)) ⟨w1, self_mem_sideSet hG hcw1⟩ =
+        leafDelTypes (H.induce (sideSet H d z1 : Set W)) ⟨z1, self_mem_sideSet hH hdz1⟩ :=
+      leafDelTypes_congr (toRType_eq_iff.mp hk_eq)
+    rw [hld_eq] at huni_join
+    have hsmul := add_right_cancel huni_join
+    have hcard_uni : uniG.card = uniH.card := by
+      have : uniH = uniG.map σ.toEmbedding := by
+        ext w; simp only [mem_map]; exact ⟨fun hw => ⟨σ.symm w, (hσ_uni _).mpr (by simpa using hw), σ.apply_symm_apply w⟩,
+          fun ⟨v, hv, hvw⟩ => hvw ▸ (hσ_uni v).mp hv⟩
+      rw [this, card_map]
+    have hpos_uni : 0 < uniG.card := by
+      obtain ⟨u, hu_in, hdu⟩ := exists_leaf_in_sideSet hG hcw1
+      exact card_pos.mpr ⟨u, mem_inter.mpr ⟨mem_filter.mpr ⟨mem_univ _, hdu⟩, hu_in⟩⟩
+    have hrest_eq : restG = restH := Multiset.ext.mpr fun t => by
+      have hc := congrArg (Multiset.count t) hsmul
+      simp only [Multiset.count_nsmul, hcard_uni] at hc
+      exact Nat.eq_of_mul_eq_mul_left (by omega : 0 < uniH.card) hc
+    have hbr_eq : branches G c = branches H d := by
+      rw [branches_erase_eq hG hw1, branches_erase_eq hH hz1]
+      change kG ::ₘ restG = kH ::ₘ restH
+      rw [hk_eq, hrest_eq]
+    exact ⟨(iso_of_branches_eq hG hH hbr_eq).choose⟩
+  · -- Subcase 2b: kG ≠ kH. Every non-root leaf deletion of R2G is kH, and of R2H is kG!
+    let R2G := G.induce (sideSet G w1 c : Set V)
+    let R2H := H.induce (sideSet H z1 d : Set W)
+    let rG : ↑(sideSet G w1 c : Set V) := ⟨c, self_mem_sideSet hG hcw1.symm⟩
+    let rH : ↑(sideSet H z1 d : Set W) := ⟨d, self_mem_sideSet hH hdz1.symm⟩
+    have hR2G : R2G.IsTree := sideSet_isTree hG hcw1.symm
+    have hR2H : R2H.IsTree := sideSet_isTree hH hdz1.symm
+    have hdeg_rG : R2G.degree rG + 1 = G.degree c := degree_root_sideSet hG hcw1.symm
+    have hdeg_rH : R2H.degree rH + 1 = H.degree d := degree_root_sideSet hH hdz1.symm
+    have hconstG : ∀ t ∈ leafDelTypes R2G rG, t = kH := fun t ht => by
+      simp only [leafDelTypes, Multiset.mem_map] at ht
+      obtain ⟨u, hu, rfl⟩ := ht
+      have hu' : u ∈ nonRootLeaves R2G rG := hu
+      simp only [nonRootLeaves, mem_filter, mem_erase, mem_univ, and_true] at hu'
+      have hru : rG ≠ u := hu'.1.symm
+      have huc : u.1 ≠ c := fun h => hru (Subtype.ext h.symm)
+      have hdu : G.degree u.1 = 1 := (leaf_in_sideSet_iff hG hcw1.symm u.2).mpr (Or.inr ⟨huc, hu'.2⟩)
+      have hu_bi : u.1 ∈ biG := mem_inter.mpr ⟨mem_filter.mpr ⟨mem_univ _, hdu⟩, u.2⟩
+      have hσu_bi := (hσ_bi u.1).mp hu_bi
+      have hdu' : H.degree (σ u.1) = 1 := (degree_eq_of_deck hV σ cards u.1).symm.trans hdu
+      obtain ⟨hcu, hwu, hc_c, hw_c⟩ := (half_leaf_class hG hm_ge2 hw1 rfl hVm hotherG_lt hdu).2 u.2
+      obtain ⟨hdu1, hzu1, hd_c, hz_c⟩ := (half_leaf_class hH hm_ge2 hz1 hz1_card hWm hotherH_lt hdu').2 (mem_inter.mp hσu_bi).2
+      obtain ⟨φ⟩ := cards u.1
+      have hG' : (G.induce {u.1}ᶜ).IsTree := ⟨hG.connected.induce_compl_singleton_of_degree_eq_one hdu, hG.isAcyclic.induce _⟩
+      have hH' : (H.induce {σ u.1}ᶜ).IsTree := ⟨hH.connected.induce_compl_singleton_of_degree_eq_one hdu', hH.isAcyclic.induce _⟩
+      have hpair := bicenter_halves_iso hG' hH' φ (show (G.induce {u.1}ᶜ).Adj ⟨c, hcu⟩ ⟨w1, hwu⟩ from hcw1) hc_c hw_c
+        (show (H.induce {σ u.1}ᶜ).Adj ⟨d, hdu1⟩ ⟨z1, hzu1⟩ from hdz1) hd_c hz_c
+      have hsideG1 : toRType ((G.induce {u.1}ᶜ).induce (sideSet (G.induce {u.1}ᶜ) ⟨c, hcu⟩ ⟨w1, hwu⟩ : Set _))
+          ⟨⟨w1, hwu⟩, self_mem_sideSet hG' (show (G.induce {u.1}ᶜ).Adj ⟨c, hcu⟩ ⟨w1, hwu⟩ from hcw1)⟩ = kG :=
+        rIso_sideSet_leaf_out hG hdu ⟨c, hcu⟩ ⟨w1, hwu⟩ hcw1 (disjoint_left.mp (sideSet_disjoint G c w1).symm u.2)
+      have hsideH1 : toRType ((H.induce {σ u.1}ᶜ).induce (sideSet (H.induce {σ u.1}ᶜ) ⟨d, hdu1⟩ ⟨z1, hzu1⟩ : Set _))
+          ⟨⟨z1, hzu1⟩, self_mem_sideSet hH' (show (H.induce {σ u.1}ᶜ).Adj ⟨d, hdu1⟩ ⟨z1, hzu1⟩ from hdz1)⟩ = kH :=
+        rIso_sideSet_leaf_out hH hdu' ⟨d, hdu1⟩ ⟨z1, hzu1⟩ hdz1 (disjoint_left.mp (sideSet_disjoint H d z1).symm (mem_inter.mp hσu_bi).2)
+      have hsideG2 : toRType ((G.induce {u.1}ᶜ).induce (sideSet (G.induce {u.1}ᶜ) ⟨w1, hwu⟩ ⟨c, hcu⟩ : Set _))
+          ⟨⟨c, hcu⟩, self_mem_sideSet hG' (show (G.induce {u.1}ᶜ).Adj ⟨w1, hwu⟩ ⟨c, hcu⟩ from hcw1.symm)⟩ = toRType (R2G.induce {u}ᶜ) ⟨rG, hru⟩ :=
+        rIso_sideSet_leaf_in hG hcw1.symm hdu u.2 huc
+      rw [hsideG1, hsideH1, hsideG2] at hpair
+      rw [dif_pos hru]
+      have hkH_mem : kH ∈ ({toRType (R2G.induce {u}ᶜ) ⟨rG, hru⟩, kG} : Multiset RType) := by rw [hpair]; simp
+      simp only [Multiset.insert_eq_cons, Multiset.mem_cons, Multiset.mem_singleton] at hkH_mem
+      rcases hkH_mem with h | h
+      · exact (toRType_fintype_eq _ _).trans h.symm
+      · exact absurd h.symm hk_eq
+    have hconstH : ∀ t ∈ leafDelTypes R2H rH, t = kG := fun t ht => by
+      simp only [leafDelTypes, Multiset.mem_map] at ht
+      obtain ⟨u, hu, rfl⟩ := ht
+      have hu' : u ∈ nonRootLeaves R2H rH := hu
+      simp only [nonRootLeaves, mem_filter, mem_erase, mem_univ, and_true] at hu'
+      have hru : rH ≠ u := hu'.1.symm
+      have hud : u.1 ≠ d := fun h => hru (Subtype.ext h.symm)
+      have hdu' : H.degree u.1 = 1 := (leaf_in_sideSet_iff hH hdz1.symm u.2).mpr (Or.inr ⟨hud, hu'.2⟩)
+      let v := σ.symm u.1
+      have hσv : σ v = u.1 := σ.apply_symm_apply u.1
+      have hv_bi : v ∈ biG := (hσ_bi v).mpr (hσv ▸ mem_inter.mpr ⟨mem_filter.mpr ⟨mem_univ _, hdu'⟩, u.2⟩)
+      have hdv : G.degree v = 1 := (mem_filter.mp (mem_inter.mp hv_bi).1).2
+      obtain ⟨hcv, hwv, hc_c, hw_c⟩ := (half_leaf_class hG hm_ge2 hw1 rfl hVm hotherG_lt hdv).2 (mem_inter.mp hv_bi).2
+      obtain ⟨hdu1, hzu1, hd_c, hz_c⟩ := (half_leaf_class hH hm_ge2 hz1 hz1_card hWm hotherH_lt (hσv ▸ hdu')).2 (hσv ▸ u.2)
+      obtain ⟨φ⟩ := cards v
+      have hG' : (G.induce {v}ᶜ).IsTree := ⟨hG.connected.induce_compl_singleton_of_degree_eq_one hdv, hG.isAcyclic.induce _⟩
+      have hH' : (H.induce {σ v}ᶜ).IsTree := ⟨hH.connected.induce_compl_singleton_of_degree_eq_one (hσv ▸ hdu'), hH.isAcyclic.induce _⟩
+      have hpair := bicenter_halves_iso hG' hH' φ (show (G.induce {v}ᶜ).Adj ⟨c, hcv⟩ ⟨w1, hwv⟩ from hcw1) hc_c hw_c
+        (show (H.induce {σ v}ᶜ).Adj ⟨d, hdu1⟩ ⟨z1, hzu1⟩ from hdz1) hd_c hz_c
+      have hsideG1 : toRType ((G.induce {v}ᶜ).induce (sideSet (G.induce {v}ᶜ) ⟨c, hcv⟩ ⟨w1, hwv⟩ : Set _))
+          ⟨⟨w1, hwv⟩, self_mem_sideSet hG' (show (G.induce {v}ᶜ).Adj ⟨c, hcv⟩ ⟨w1, hwv⟩ from hcw1)⟩ = kG :=
+        rIso_sideSet_leaf_out hG hdv ⟨c, hcv⟩ ⟨w1, hwv⟩ hcw1 (disjoint_left.mp (sideSet_disjoint G c w1).symm (mem_inter.mp hv_bi).2)
+      have hsideH1 : toRType ((H.induce {σ v}ᶜ).induce (sideSet (H.induce {σ v}ᶜ) ⟨d, hdu1⟩ ⟨z1, hzu1⟩ : Set _))
+          ⟨⟨z1, hzu1⟩, self_mem_sideSet hH' (show (H.induce {σ v}ᶜ).Adj ⟨d, hdu1⟩ ⟨z1, hzu1⟩ from hdz1)⟩ = kH :=
+        rIso_sideSet_leaf_out hH (hσv ▸ hdu') ⟨d, hdu1⟩ ⟨z1, hzu1⟩ hdz1 (disjoint_left.mp (sideSet_disjoint H d z1).symm (hσv ▸ u.2))
+      have hsideH2 : toRType ((H.induce {σ v}ᶜ).induce (sideSet (H.induce {σ v}ᶜ) ⟨z1, hzu1⟩ ⟨d, hdu1⟩ : Set _))
+          ⟨⟨d, hdu1⟩, self_mem_sideSet hH' (show (H.induce {σ v}ᶜ).Adj ⟨z1, hzu1⟩ ⟨d, hdu1⟩ from hdz1.symm)⟩ = toRType (R2H.induce {u}ᶜ) ⟨rH, hru⟩ := by
+        have h1 := rIso_sideSet_leaf_in hH hdz1.symm (hσv ▸ hdu') (hσv ▸ u.2) (hσv ▸ hud)
+        rw [h1, toRType_eq_iff]
+        refine ⟨⟨⟨fun x => ⟨x.1, fun h => x.2 (h.trans (Subtype.ext hσv.symm))⟩,
+          fun x => ⟨x.1, fun h => x.2 (h.trans (Subtype.ext hσv))⟩,
+          fun _ => rfl, fun _ => rfl⟩, fun {_ _} => Iff.rfl⟩, rfl⟩
+      rw [hsideG1, hsideH1, hsideH2] at hpair
+      rw [dif_pos hru]
+      have hkG_mem : kG ∈ ({toRType (R2H.induce {u}ᶜ) ⟨rH, hru⟩, kH} : Multiset RType) := by rw [← hpair]; simp
+      simp only [Multiset.insert_eq_cons, Multiset.mem_cons, Multiset.mem_singleton] at hkG_mem
+      rcases hkG_mem with h | h
+      · exact (toRType_fintype_eq _ _).trans h.symm
+      · exact absurd h hk_eq
+    obtain ⟨BG, hBG0⟩ := all_branches_eq_of_const_leafDel hR2G rG (by refine Nat.le_of_add_le_add_right (b := 1) ?_; rw [degree_root_sideSet hG hcw1.symm]; exact hdegc) hconstG
+    obtain ⟨BH, hBH0⟩ := all_branches_eq_of_const_leafDel hR2H rH (by refine Nat.le_of_add_le_add_right (b := 1) ?_; rw [degree_root_sideSet hH hdz1.symm]; exact hdegd) hconstH
+    have hBG : branches R2G rG = Multiset.replicate (G.degree c - 1) BG := by
+      rw [hBG0]; congr 1; refine Nat.eq_sub_of_add_eq ?_; exact degree_root_sideSet hG hcw1.symm
+    have hBH : branches R2H rH = Multiset.replicate (H.degree d - 1) BH := by
+      rw [hBH0]; congr 1; refine Nat.eq_sub_of_add_eq ?_; exact degree_root_sideSet hH hdz1.symm
+    -- Relate branches R2G rG to restG (and R2H rH to restH)!
+    have hrestG_eq : restG = branches R2G rG := by
+      dsimp only [restG]; rw [branches]
+      have hnb : (R2G.neighborFinset rG).val.map Subtype.val = ((G.neighborFinset c).erase w1).val := by
+        have : (R2G.neighborFinset rG).map ⟨Subtype.val, Subtype.val_injective⟩ = (G.neighborFinset c).erase w1 := by
+          ext x; simp only [mem_map, SimpleGraph.mem_neighborFinset, Function.Embedding.coeFn_mk, mem_erase]
+          constructor
+          · rintro ⟨y, hy, rfl⟩
+            exact ⟨fun h => by have hy' : y.1 ∈ sideSet G w1 c := Finset.mem_coe.mp y.2; rw [h] at hy'; exact other_notMem_sideSet hG hcw1.symm hy', hy⟩
+          · rintro ⟨hxw, hcx⟩
+            have hxin : x ∈ sideSet G w1 c := (mem_union.mp (sideSet_union hG hcw1 ▸ mem_univ x)).resolve_left fun h =>
+              hxw (no_cross_edge hG hcw1 h (self_mem_sideSet hG hcw1.symm) hcx.symm).1
+            exact ⟨⟨x, hxin⟩, hcx, rfl⟩
+        rw [← this]; rfl
+      rw [← hnb, Multiset.map_map]
+      refine Multiset.map_congr rfl fun y hy => ?_
+      have hcy : G.Adj c y.1 := mem_nb (G := R2G) hy
+      have hyne : y.1 ≠ w1 := fun h => by have hy' : y.1 ∈ sideSet G w1 c := Finset.mem_coe.mp y.2; rw [h] at hy'; exact other_notMem_sideSet hG hcw1.symm hy'
+      simp only [Function.comp_apply, dif_pos hcy, dif_pos (self_mem_sideSet hG hcy),
+        dif_pos (show R2G.Adj rG y from hcy), dif_pos (self_mem_sideSet hR2G (show R2G.Adj rG y from hcy))]
+      rw [toRType_eq_iff]
+      -- sideSet R2G rG y = subtype of sideSet G c y.1
+      have hss : ∀ z : ↑(sideSet G w1 c : Set V), z ∈ sideSet R2G rG y ↔ z.1 ∈ sideSet G c y.1 := fun z => by
+        rw [mem_sideSet, mem_sideSet]
+        have hdist : ∀ a b : ↑(sideSet G w1 c : Set V), R2G.dist a b = G.dist a.1 b.1 := fun a b => by
+          obtain ⟨p, hp⟩ := hR2G.connected.exists_isPath a b
+          have h1 := path_len_eq_dist hR2G hp
+          let p' := p.map (Embedding.induce (G := G) (sideSet G w1 c : Set V)).toHom
+          have h2 : p'.length = G.dist a.1 b.1 := path_len_eq_dist hG (hp.map (f := (Embedding.induce (G := G) (sideSet G w1 c : Set V)).toHom) (Embedding.induce (G := G) (sideSet G w1 c : Set V)).injective)
+          rw [← h1, ← h2]; exact (Walk.length_map _ _).symm
+        rw [hdist, hdist]
+      refine ⟨⟨⟨fun x => ⟨⟨x.1, (mem_union.mp (sideSet_union hG hcw1 ▸ mem_univ x.1)).resolve_left fun h =>
+            disjoint_left.mp (sideSet_disjoint_of_ne hG hcw1 hcy hyne.symm) h (Finset.mem_coe.mp x.2)⟩,
+          (hss _).mpr (Finset.mem_coe.mp x.2)⟩,
+        fun z => ⟨z.1.1, (hss z.1).mp (Finset.mem_coe.mp z.2)⟩,
+        fun _ => rfl, fun _ => rfl⟩, fun {_ _} => Iff.rfl⟩, rfl⟩
+    have hrestH_eq : restH = branches R2H rH := by
+      dsimp only [restH]; rw [branches]
+      have hnb : (R2H.neighborFinset rH).val.map Subtype.val = ((H.neighborFinset d).erase z1).val := by
+        have : (R2H.neighborFinset rH).map ⟨Subtype.val, Subtype.val_injective⟩ = (H.neighborFinset d).erase z1 := by
+          ext x; simp only [mem_map, SimpleGraph.mem_neighborFinset, Function.Embedding.coeFn_mk, mem_erase]
+          constructor
+          · rintro ⟨y, hy, rfl⟩
+            exact ⟨fun h => by have hy' : y.1 ∈ sideSet H z1 d := Finset.mem_coe.mp y.2; rw [h] at hy'; exact other_notMem_sideSet hH hdz1.symm hy', hy⟩
+          · rintro ⟨hxz, hdx⟩
+            have hxin : x ∈ sideSet H z1 d := (mem_union.mp (sideSet_union hH hdz1 ▸ mem_univ x)).resolve_left fun h =>
+              hxz (no_cross_edge hH hdz1 h (self_mem_sideSet hH hdz1.symm) hdx.symm).1
+            exact ⟨⟨x, hxin⟩, hdx, rfl⟩
+        rw [← this]; rfl
+      rw [← hnb, Multiset.map_map]
+      refine Multiset.map_congr rfl fun y hy => ?_
+      have hdy : H.Adj d y.1 := mem_nb (G := R2H) hy
+      have hyne : y.1 ≠ z1 := fun h => by have hy' : y.1 ∈ sideSet H z1 d := Finset.mem_coe.mp y.2; rw [h] at hy'; exact other_notMem_sideSet hH hdz1.symm hy'
+      simp only [Function.comp_apply, dif_pos hdy, dif_pos (self_mem_sideSet hH hdy),
+        dif_pos (show R2H.Adj rH y from hdy), dif_pos (self_mem_sideSet hR2H (show R2H.Adj rH y from hdy))]
+      rw [toRType_eq_iff]
+      have hss : ∀ z : ↑(sideSet H z1 d : Set W), z ∈ sideSet R2H rH y ↔ z.1 ∈ sideSet H d y.1 := fun z => by
+        rw [mem_sideSet, mem_sideSet]
+        have hdist : ∀ a b : ↑(sideSet H z1 d : Set W), R2H.dist a b = H.dist a.1 b.1 := fun a b => by
+          obtain ⟨p, hp⟩ := hR2H.connected.exists_isPath a b
+          have h1 := path_len_eq_dist hR2H hp
+          let p' := p.map (Embedding.induce (G := H) (sideSet H z1 d : Set W)).toHom
+          have h2 : p'.length = H.dist a.1 b.1 := path_len_eq_dist hH (hp.map (f := (Embedding.induce (G := H) (sideSet H z1 d : Set W)).toHom) (Embedding.induce (G := H) (sideSet H z1 d : Set W)).injective)
+          rw [← h1, ← h2]; exact (Walk.length_map _ _).symm
+        rw [hdist, hdist]
+      refine ⟨⟨⟨fun x => ⟨⟨x.1, (mem_union.mp (sideSet_union hH hdz1 ▸ mem_univ x.1)).resolve_left fun h =>
+            disjoint_left.mp (sideSet_disjoint_of_ne hH hdz1 hdy hyne.symm) h (Finset.mem_coe.mp x.2)⟩,
+          (hss _).mpr (Finset.mem_coe.mp x.2)⟩,
+        fun z => ⟨z.1.1, (hss z.1).mp (Finset.mem_coe.mp z.2)⟩,
+        fun _ => rfl, fun _ => rfl⟩, fun {_ _} => Iff.rfl⟩, rfl⟩
+    -- Pick any leaf u ∈ uniG: in G - u ≃g H - σ u, branches are replicate t BG + {kG - u} = replicate t BH + {kH - σ u}
+    obtain ⟨u, hu_in, hdu⟩ := exists_leaf_in_sideSet hG hcw1
+    have hu_uni : u ∈ uniG := mem_inter.mpr ⟨mem_filter.mpr ⟨mem_univ _, hdu⟩, hu_in⟩
+    have hσu_uni := (hσ_uni u).mp hu_uni
+    have hdu' : H.degree (σ u) = 1 := (degree_eq_of_deck hV σ cards u).symm.trans hdu
+    have hcu : c ≠ u := fun h => other_notMem_sideSet hG hcw1 (h ▸ hu_in)
+    have hdu1 : d ≠ σ u := fun h => other_notMem_sideSet hH hdz1 (h ▸ (mem_inter.mp hσu_uni).2)
+    have huw : u ≠ w1 := fun h => by
+      have := (leaf_in_sideSet_iff hG hcw1 hu_in).mp hdu; rcases this with ⟨_, hc1⟩ | ⟨hne, _⟩; omega; exact hne h
+    have hσuz : σ u ≠ z1 := fun h => by
+      have := (leaf_in_sideSet_iff hH hdz1 (mem_inter.mp hσu_uni).2).mp hdu'; rcases this with ⟨_, hc1⟩ | ⟨hne, _⟩; omega; exact hne h
+    have hbr_u := huni_br_eq u hu_uni hcu hdu1
+    rw [branches_leaf_del_eq hG hw1 hdu hu_in, dif_neg huw,
+      branches_leaf_del_eq hH hz1 hdu' (mem_inter.mp hσu_uni).2, dif_neg hσuz] at hbr_u
+    change _ ::ₘ restG = _ ::ₘ restH at hbr_u
+    rw [hrestG_eq, hrestH_eq, hBG, hBH] at hbr_u
+    have hBG_eq_BH : BG = BH := by
       by_contra hne
-      obtain ⟨hJeq, _⟩ := hother_card J hne
-      exact hno (ConnectedComponent.map ι J) (hJeq.symm.trans hJsz)
-    constructor
-    · rintro ⟨x, hx, K, hKsz, _, hres⟩
-      have hxc : x = c_u := strictCentroid_unique hG' hstrict (fun J => (hx J).le)
-      subst hxc
-      have hKe : K = sideComp G' hadj' := huniq K hKsz
-      subst hKe
-      have hreq : (branchRoot hG' c_u (sideComp G' hadj')).val.val = r₁_u :=
-        congrArg (fun z : (sideComp G' hadj').supp => z.val.val)
-          (branchRoot_sideComp hG' hadj')
-      have hcgr := rootedIso_sideComp_congr
-        (branchRoot_adj hG' c_u (sideComp G' hadj')).symm hadj'.symm hreq
-      exact hRiso.symm.trans (hcgr.symm.trans hres)
-    · intro hiso
-      refine ⟨c_u, hstrict, sideComp G' hadj', hJB_card, huniq, ?_⟩
-      have hreq : (branchRoot hG' c_u (sideComp G' hadj')).val.val = r₁_u :=
-        congrArg (fun z : (sideComp G' hadj').supp => z.val.val)
-          (branchRoot_sideComp hG' hadj')
-      have hcgr := rootedIso_sideComp_congr
-        (branchRoot_adj hG' c_u (sideComp G' hadj')).symm hadj'.symm hreq
-      exact hcgr.trans (hRiso.trans hiso)
+      have hcnt := congrArg (Multiset.count BG) hbr_u
+      simp only [Multiset.count_cons, Multiset.count_replicate, ↓reduceIte, Ne.symm hne] at hcnt
+      split_ifs at hcnt <;> omega
+    have hR2_br : branches R2G rG = branches R2H rH := by
+      rw [hBG, hBH, hBG_eq_BH, degree_eq_of_deck hV σ cards c]
+    have hR2_iso := iso_of_branches_eq hR2G hR2H hR2_br
+    have hld_R2 : leafDelTypes R2G rG = leafDelTypes R2H rH := leafDelTypes_congr hR2_iso
+    have hcard_R2G : Fintype.card ↑(sideSet G w1 c : Set V) = m + 1 := by
+      have hadd := sideSet_card_add hG hcw1; simp [Fintype.card_coe]; omega
+    obtain ⟨u0, hu0⟩ := exists_nonRootLeaf_of_two_le hR2G (by omega) rG
+    have hru0 : rG ≠ u0 := by
+      simp only [nonRootLeaves, mem_filter, mem_erase, mem_univ, and_true] at hu0; exact hu0.1.symm
+    let t0 := toRType (R2G.induce {u0}ᶜ) ⟨rG, hru0⟩
+    have ht0_G : t0 ∈ leafDelTypes R2G rG := Multiset.mem_map.mpr ⟨u0, hu0, by dsimp only [t0]; rw [dif_pos hru0]; exact toRType_fintype_eq _ _⟩
+    have ht0_H : t0 ∈ leafDelTypes R2H rH := hld_R2 ▸ ht0_G
+    exact absurd ((hconstH t0 ht0_H).symm.trans (hconstG t0 ht0_G)) hk_eq
 
-private theorem asym_leaf_in_R {V : Type} [Fintype V] {G : SimpleGraph V}
-    [DecidableRel G.Adj] (hG : G.IsTree) {c r₁ v : V} (hadj : G.Adj c r₁)
-    {M : ℕ} (hMB : Nat.card (sideComp G hadj).supp = M)
-    (hMR : Nat.card (sideComp G hadj.symm).supp = M + 1)
-    (h2M : 2 ≤ M) (hdegc : 3 ≤ G.degree c)
-    (hv : G.degree v = 1) (hvR : v ∈ branchSet (sideComp G hadj.symm)) :
-    let B := sideComp G hadj
-    let rB : B.supp := ⟨⟨r₁, hadj.ne'⟩, rfl⟩
-    let R := sideComp G hadj.symm
-    let G' := G.induce {v}ᶜ
-    have hvc : v ≠ c := fun h => by rw [h] at hv; omega
-    have hvr₁ : v ≠ r₁ := fun h => by
-      have := bicentroid_deg_ge_two hG hadj.symm (by omega); rw [h] at hv; omega
-    have hv_mem : (⟨v, hvr₁⟩ : ({r₁}ᶜ : Set V)) ∈ R.supp := by
-      obtain ⟨z, hz, hzv⟩ := hvR
-      have : (⟨v, hvr₁⟩ : ({r₁}ᶜ : Set V)) = z := Subtype.ext hzv.symm
-      rwa [this]
-    let Rv := R.toSimpleGraph.induce {⟨⟨v, hvr₁⟩, hv_mem⟩}ᶜ
-    let rRv : ({(⟨⟨v, hvr₁⟩, hv_mem⟩ : R.supp)}ᶜ : Set R.supp) :=
-      ⟨⟨⟨c, hadj.ne⟩, rfl⟩, fun h => hvc (congrArg (fun z : R.supp => z.val.val) h.symm)⟩
-    isBicentroidal G' ∧
-    (∀ {U : Type} (F : SimpleGraph U) (r : U),
-      halfTreeCount G' F r =
-        (if RootedIso B.toSimpleGraph rB F r then 1 else 0) +
-        (if RootedIso Rv rRv F r then 1 else 0)) ∧
-    (∀ {U : Type} (F : SimpleGraph U) (r : U),
-      hasHalfTree G' F r ↔ RootedIso B.toSimpleGraph rB F r ∨ RootedIso Rv rRv F r) ∧
-    (∀ {U₁ U₂ : Type} (F₁ : SimpleGraph U₁) (s₁ : U₁) (F₂ : SimpleGraph U₂) (s₂ : U₂),
-      hasOtherHalfOfDegOne G' F₁ s₁ F₂ s₂ ↔
-        (RootedIso B.toSimpleGraph rB F₁ s₁ ∧
-          Nat.card (Rv.neighborSet rRv) = 1 ∧ RootedIso Rv rRv F₂ s₂) ∨
-        (RootedIso Rv rRv F₁ s₁ ∧
-          Nat.card (B.toSimpleGraph.neighborSet rB) = 1 ∧ RootedIso B.toSimpleGraph rB F₂ s₂)) := by
-  intro B rB R G' hvc hvr₁ hv_mem Rv rRv
-  let hG' := tree_delete_leaf hG hv
-  let c_v : ({v}ᶜ : Set V) := ⟨c, hvc.symm⟩
-  let r₁_v : ({v}ᶜ : Set V) := ⟨r₁, hvr₁.symm⟩
-  have hadj' : G'.Adj c_v r₁_v := hadj
-  have hcardV : Fintype.card V = 2 * M + 1 := by
-    have := sideComp_card_add hG hadj
-    rw [Nat.card_eq_fintype_card (α := V), hMR, hMB] at this
+private lemma branches_sideSet_eq_erase {V : Type*} [Fintype V] {T : SimpleGraph V} (hT : T.IsTree)
+    {c w1 : V} (hw1 : w1 ∈ T.neighborFinset c) :
+    branches (T.induce (sideSet T w1 c : Set V)) ⟨c, self_mem_sideSet hT (mem_nb hw1).symm⟩ =
+    ((T.neighborFinset c).erase w1).val.map (fun w =>
+      if _h : T.Adj c w then
+        if hm : w ∈ sideSet T c w then toRType (T.induce (sideSet T c w : Set V)) ⟨w, hm⟩
+        else toRType (⊥ : SimpleGraph (Fin 1)) 0
+      else toRType (⊥ : SimpleGraph (Fin 1)) 0) := by
+  have hcw1 : T.Adj c w1 := mem_nb hw1
+  let R := T.induce (sideSet T w1 c : Set V)
+  let r : ↑(sideSet T w1 c : Set V) := ⟨c, self_mem_sideSet hT hcw1.symm⟩
+  have hR : R.IsTree := sideSet_isTree hT hcw1.symm
+  rw [branches]
+  have hnb : (R.neighborFinset r).val.map Subtype.val = ((T.neighborFinset c).erase w1).val := by
+    have : (R.neighborFinset r).map ⟨Subtype.val, Subtype.val_injective⟩ = (T.neighborFinset c).erase w1 := by
+      ext x; simp only [mem_map, SimpleGraph.mem_neighborFinset, Function.Embedding.coeFn_mk, mem_erase]
+      constructor
+      · rintro ⟨y, hy, rfl⟩
+        exact ⟨fun h => by have hy' : y.1 ∈ sideSet T w1 c := Finset.mem_coe.mp y.2; rw [h] at hy'; exact other_notMem_sideSet hT hcw1.symm hy', hy⟩
+      · rintro ⟨hxw, hcx⟩
+        have hxin : x ∈ sideSet T w1 c := (mem_union.mp (sideSet_union hT hcw1 ▸ mem_univ x)).resolve_left fun h =>
+          hxw (no_cross_edge hT hcw1 h (self_mem_sideSet hT hcw1.symm) hcx.symm).1
+        exact ⟨⟨x, hxin⟩, hcx, rfl⟩
+    rw [← this]; rfl
+  rw [← hnb, Multiset.map_map]
+  refine Multiset.map_congr rfl fun y hy => ?_
+  have hcy : T.Adj c y.1 := mem_nb (G := R) hy
+  have hyne : y.1 ≠ w1 := fun h => by have hy' : y.1 ∈ sideSet T w1 c := Finset.mem_coe.mp y.2; rw [h] at hy'; exact other_notMem_sideSet hT hcw1.symm hy'
+  dsimp only [Function.comp_apply]
+  rw [dif_pos (show R.Adj r y from hcy), dif_pos (self_mem_sideSet hR (show R.Adj r y from hcy)),
+    dif_pos hcy, dif_pos (self_mem_sideSet hT hcy), toRType_eq_iff]
+  have hss : ∀ z : ↑(sideSet T w1 c : Set V), z ∈ sideSet R r y ↔ z.1 ∈ sideSet T c y.1 := fun z => by
+    rw [mem_sideSet, mem_sideSet]
+    have hdist : ∀ a b : ↑(sideSet T w1 c : Set V), R.dist a b = T.dist a.1 b.1 := fun a b => by
+      obtain ⟨p, hp⟩ := hR.connected.exists_isPath a b
+      have h1 := path_len_eq_dist hR hp
+      let p' := p.map (Embedding.induce (G := T) (sideSet T w1 c : Set V)).toHom
+      have h2 : p'.length = T.dist a.1 b.1 := path_len_eq_dist hT (hp.map (f := (Embedding.induce (G := T) (sideSet T w1 c : Set V)).toHom) (Embedding.induce (G := T) (sideSet T w1 c : Set V)).injective)
+      rw [← h1, ← h2]; exact (Walk.length_map _ _).symm
+    rw [hdist, hdist]
+  refine ⟨⟨⟨fun z => ⟨z.1.1, (hss z.1).mp (Finset.mem_coe.mp z.2)⟩,
+    fun x => ⟨⟨x.1, (mem_union.mp (sideSet_union hT hcw1 ▸ mem_univ x.1)).resolve_left fun h =>
+        disjoint_left.mp (sideSet_disjoint_of_ne hT hcw1 hcy hyne.symm) h (Finset.mem_coe.mp x.2)⟩,
+      (hss _).mpr (Finset.mem_coe.mp x.2)⟩,
+    fun _ => rfl, fun _ => rfl⟩, fun {_ _} => Iff.rfl⟩, rfl⟩
+
+private lemma branch_stem_lt_of_deg3 {V : Type*} [Fintype V] {T : SimpleGraph V} (hT : T.IsTree)
+    {c w v : V} (hcw : T.Adj c w) (hv : v ∈ sideSet T c w) (hdegv : 3 ≤ T.degree v) :
+    stemR (toRType (T.induce (sideSet T c w : Set V)) ⟨w, self_mem_sideSet hT hcw⟩) < (sideSet T c w).card := by
+  let Ts := T.induce (sideSet T c w : Set V)
+  let r : ↑(sideSet T c w : Set V) := ⟨w, self_mem_sideSet hT hcw⟩
+  have hTs : Ts.IsTree := sideSet_isTree hT hcw
+  have hcard : Fintype.card ↑(sideSet T c w : Set V) = (sideSet T c w).card := by simp [Fintype.card_coe]
+  rw [stemR_toRType]
+  have hbr : (branchingSet Ts r).Nonempty := by
+    refine ⟨⟨v, hv⟩, ?_⟩
+    simp only [branchingSet, mem_filter, mem_univ, true_and]
+    by_cases hvw : v = w
+    · subst hvw
+      left; refine ⟨rfl, ?_⟩
+      refine Nat.le_of_add_le_add_right (b := 1) ?_
+      rw [degree_root_sideSet hT hcw]; exact hdegv
+    · right; refine ⟨fun h => hvw (congrArg Subtype.val h), ?_⟩
+      dsimp only [Ts]; rw [degree_sideSet_eq hT hcw hv hvw]; exact hdegv
+  have hlt := stemVal_lt_card_of_branching hTs r hbr
+  rw [hcard] at hlt
+  change stemVal Ts r < (sideSet T c w).card; omega
+
+private lemma attachDelTypes_stem_gt {α : Type*} [Fintype α] {T : SimpleGraph α} (hT : T.IsTree)
+    (r : α) {k : ℕ} (hc : Fintype.card α = k) {t : RType} (ht : t ∈ attachDelTypes T r) :
+    stemR (toRType T r) ≤ stemR t ∧ (stemR (toRType T r) < k → stemR (toRType T r) < stemR t) := by
+  simp only [attachDelTypes, Multiset.mem_map] at ht
+  obtain ⟨u, hu, rfl⟩ := ht
+  have hu' : u ∈ nonRootLeaves T r := hu
+  simp only [nonRootLeaves, mem_filter, mem_erase, mem_univ, and_true] at hu'
+  have hru : r ≠ u := hu'.1.symm
+  rw [dif_pos hru, attachRoot, stemR_toRType, stemR_toRType, ← hc]
+  exact stemVal_attach_leafDel hT r hu
+
+private lemma symmetric_half_leaf_pair {α : Type*} [Fintype α] {T : SimpleGraph α} (hT : T.IsTree)
+    {c w1 w2 : α} {m : ℕ} (hm : 2 ≤ m) (hcard : Fintype.card α = 2 * m + 1)
+    (hw1 : w1 ∈ T.neighborFinset c) (hw2 : w2 ∈ T.neighborFinset c) (hw21 : w2 ≠ w1)
+    (hdegc : T.degree c = 2) (hw1_card : (sideSet T c w1).card = m) (hw2_card : (sideSet T c w2).card = m)
+    {u : α} (hdu : T.degree u = 1) (hu_in : u ∈ sideSet T c w2) :
+    let T' := T.induce {u}ᶜ
+    let hT' : T'.IsTree := ⟨hT.connected.induce_compl_singleton_of_degree_eq_one hdu, hT.isAcyclic.induce _⟩
+    ∃ (hcu : c ≠ u) (hw1u : w1 ≠ u) (huw2 : u ≠ w2),
+      IsCentroid T' ⟨c, hcu⟩ ∧ IsCentroid T' ⟨w1, hw1u⟩ ∧
+      ({toRType (T'.induce (sideSet T' ⟨w1, hw1u⟩ ⟨c, hcu⟩ : Set _)) ⟨⟨c, hcu⟩, self_mem_sideSet hT' (show T'.Adj ⟨w1, hw1u⟩ ⟨c, hcu⟩ from (mem_nb (G := T) hw1).symm)⟩,
+        toRType (T'.induce (sideSet T' ⟨c, hcu⟩ ⟨w1, hw1u⟩ : Set _)) ⟨⟨w1, hw1u⟩, self_mem_sideSet hT' (show T'.Adj ⟨c, hcu⟩ ⟨w1, hw1u⟩ from mem_nb (G := T) hw1)⟩} : Multiset RType) =
+      {toRType (T.induce (sideSet T c w1 : Set α)) ⟨w1, self_mem_sideSet hT (mem_nb hw1)⟩,
+       attachRoot ((T.induce (sideSet T c w2 : Set α)).induce ({⟨u, hu_in⟩}ᶜ : Set ↑(sideSet T c w2 : Set α)))
+         ⟨⟨w2, self_mem_sideSet hT (mem_nb hw2)⟩, fun h => huw2 (congrArg Subtype.val h).symm⟩} := by
+  intro T' hT'
+  have hcw1 := mem_nb hw1; have hcw2 := mem_nb hw2
+  have hcu : c ≠ u := fun h => other_notMem_sideSet hT hcw2 (h ▸ hu_in)
+  have hw1u : w1 ≠ u := fun h => disjoint_left.mp (sideSet_disjoint_of_ne hT hcw1 hcw2 hw21.symm)
+    (self_mem_sideSet hT hcw1) (h ▸ hu_in)
+  have huw2 : u ≠ w2 := fun h => by
+    have := (leaf_in_sideSet_iff hT hcw2 hu_in).mp hdu
+    rcases this with ⟨_, hc1⟩ | ⟨hne, _⟩; omega; exact hne h
+  have hcard' : Fintype.card ↑({u}ᶜ : Set α) = 2 * m := by
+    rw [card_compl_singleton]; omega
+  have hside_card : (sideSet T' ⟨c, hcu⟩ ⟨w1, hw1u⟩).card = m := by
+    rw [← hw1_card]
+    refine Finset.card_bij (fun z _ => z.1) (fun z hz => by rw [sideSet_induce_leaf hT hdu] at hz; exact (mem_filter.mp hz).2)
+      (fun _ _ _ _ h => Subtype.ext h) (fun z hz => ?_)
+    have hzu : z ≠ u := fun h => disjoint_left.mp (sideSet_disjoint_of_ne hT hcw1 hcw2 hw21.symm) hz (h ▸ hu_in)
+    exact ⟨⟨z, hzu⟩, by rw [sideSet_induce_leaf hT hdu]; exact mem_filter.mpr ⟨mem_univ _, hz⟩, rfl⟩
+  have hbi := bicentroid_of_half_side hT' (show T'.Adj ⟨c, hcu⟩ ⟨w1, hw1u⟩ from hcw1) (by omega)
+  refine ⟨hcu, hw1u, huw2, hbi.1, hbi.2, ?_⟩
+  have h1 := rIso_sideSet_leaf_out hT hdu ⟨c, hcu⟩ ⟨w1, hw1u⟩ hcw1
+    (disjoint_left.mp (sideSet_disjoint_of_ne hT hcw1 hcw2 hw21.symm).symm hu_in)
+  have h2 := rIso_attach_side_leaf hT hcw1 hcw2 hw21.symm hdegc hdu hu_in huw2
+  rw [h1, h2, Multiset.pair_comm]
+
+private def leafBicenterPair {α : Type*} [Fintype α] (T : SimpleGraph α) (u : α) : Multiset RType :=
+  if h : ∃ (a b : ↑({u}ᶜ : Set α)), (T.induce {u}ᶜ).Adj a b ∧ IsCentroid (T.induce {u}ᶜ) a ∧ IsCentroid (T.induce {u}ᶜ) b then
+    let a := h.choose; let b := h.choose_spec.choose
+    if hT' : (T.induce {u}ᶜ).IsTree then
+      {toRType ((T.induce {u}ᶜ).induce (sideSet (T.induce {u}ᶜ) b a : Set _)) ⟨a, self_mem_sideSet hT' h.choose_spec.choose_spec.1.symm⟩,
+       toRType ((T.induce {u}ᶜ).induce (sideSet (T.induce {u}ᶜ) a b : Set _)) ⟨b, self_mem_sideSet hT' h.choose_spec.choose_spec.1⟩}
+    else 0
+  else 0
+
+private lemma symmetric_half_side_map {α : Type*} [Fintype α] {T : SimpleGraph α} (hT : T.IsTree)
+    {c w1 w2 : α} {m : ℕ} (hm : 2 ≤ m) (hcard : Fintype.card α = 2 * m + 1)
+    (hw1 : w1 ∈ T.neighborFinset c) (hw2 : w2 ∈ T.neighborFinset c) (hw21 : w2 ≠ w1)
+    (hdegc : T.degree c = 2) (hw1_card : (sideSet T c w1).card = m) (hw2_card : (sideSet T c w2).card = m) :
+    (((univ.filter fun u : α => T.degree u = 1) ∩ sideSet T c w2).val.map (leafBicenterPair T)) =
+    (attachDelTypes (T.induce (sideSet T c w2 : Set α)) ⟨w2, self_mem_sideSet hT (mem_nb hw2)⟩).map
+      (fun t => ({toRType (T.induce (sideSet T c w1 : Set α)) ⟨w1, self_mem_sideSet hT (mem_nb hw1)⟩, t} : Multiset RType)) := by
+  have hcw1 := mem_nb hw1; have hcw2 := mem_nb hw2
+  let B2 := T.induce (sideSet T c w2 : Set α)
+  let r2 : ↑(sideSet T c w2 : Set α) := ⟨w2, self_mem_sideSet hT hcw2⟩
+  rw [attachDelTypes, Multiset.map_map]
+  have hnrl : ((univ.filter fun u : α => T.degree u = 1) ∩ sideSet T c w2).val = (nonRootLeaves B2 r2).val.map Subtype.val := by
+    have : (univ.filter fun u : α => T.degree u = 1) ∩ sideSet T c w2 = (nonRootLeaves B2 r2).map ⟨Subtype.val, Subtype.val_injective⟩ := by
+      ext u; simp only [mem_inter, mem_map, Function.Embedding.coeFn_mk, nonRootLeaves, mem_filter, mem_erase, mem_univ, true_and, and_true]
+      constructor
+      · rintro ⟨hdu, hu2⟩
+        have huw : u ≠ w2 := fun h => by
+          have := (leaf_in_sideSet_iff hT hcw2 hu2).mp hdu; rcases this with ⟨_, hc1⟩ | ⟨hne, _⟩; omega; exact hne h
+        exact ⟨⟨u, hu2⟩, ⟨fun h => huw (congrArg Subtype.val h), by dsimp only [B2]; rw [degree_sideSet_eq hT hcw2 hu2 huw]; exact hdu⟩, rfl⟩
+      · rintro ⟨y, ⟨hyr, hds⟩, rfl⟩
+        have hyw : y.1 ≠ w2 := fun h => hyr (Subtype.ext h)
+        exact ⟨(leaf_in_sideSet_iff hT hcw2 y.2).mpr (Or.inr ⟨hyw, hds⟩), y.2⟩
+    rw [this]; rfl
+  rw [hnrl, Multiset.map_map]
+  refine Multiset.map_congr rfl fun y hy => ?_
+  rcases y with ⟨y1, y2⟩
+  have hy' : (⟨y1, y2⟩ : ↑(sideSet T c w2 : Set α)) ∈ nonRootLeaves B2 r2 := hy
+  simp only [nonRootLeaves, mem_filter, mem_erase, mem_univ, and_true] at hy'
+  have hyw : y1 ≠ w2 := fun h => hy'.1 (Subtype.ext h)
+  have hdu : T.degree y1 = 1 := (leaf_in_sideSet_iff hT hcw2 y2).mpr (Or.inr ⟨hyw, hy'.2⟩)
+  have hT' : (T.induce {y1}ᶜ).IsTree := ⟨hT.connected.induce_compl_singleton_of_degree_eq_one hdu, hT.isAcyclic.induce _⟩
+  obtain ⟨hcu, hw1u, _, hc_c, hw1_c, hpeq⟩ := symmetric_half_leaf_pair hT hm hcard hw1 hw2 hw21 hdegc hw1_card hw2_card hdu y2
+  have hex : ∃ (a b : ↑({y1}ᶜ : Set α)), (T.induce {y1}ᶜ).Adj a b ∧ IsCentroid (T.induce {y1}ᶜ) a ∧ IsCentroid (T.induce {y1}ᶜ) b :=
+    ⟨⟨c, hcu⟩, ⟨w1, hw1u⟩, hcw1, hc_c, hw1_c⟩
+  dsimp only [Function.comp_apply]
+  rw [dif_pos hy'.1.symm]
+  have hpv : leafBicenterPair T y1 =
+      {toRType (T.induce (sideSet T c w1 : Set α)) ⟨w1, self_mem_sideSet hT hcw1⟩,
+       attachRoot (B2.induce ({⟨y1, y2⟩}ᶜ : Set _)) ⟨r2, fun h => hyw (congrArg Subtype.val h).symm⟩} := by
+    simp only [leafBicenterPair, dif_pos hex, dif_pos hT']
+    exact (bicenter_halves_iso hT' hT' Iso.refl hex.choose_spec.choose_spec.1 hex.choose_spec.choose_spec.2.1 hex.choose_spec.choose_spec.2.2
+      (show (T.induce {y1}ᶜ).Adj ⟨c, hcu⟩ ⟨w1, hw1u⟩ from hcw1) hc_c hw1_c).trans hpeq
+  rw [hpv]; congr 1; congr 1; exact attachRoot_fintype_eq _ _
+
+private lemma symmetric_half_leaves_map {α : Type*} [Fintype α] {T : SimpleGraph α} (hT : T.IsTree)
+    {c w1 w2 : α} {m : ℕ} (hm : 2 ≤ m) (hcard : Fintype.card α = 2 * m + 1)
+    (hw1 : w1 ∈ T.neighborFinset c) (hw2 : w2 ∈ T.neighborFinset c) (hw21 : w2 ≠ w1)
+    (hdegc : T.degree c = 2) (hnb : T.neighborFinset c = {w1, w2})
+    (hw1_card : (sideSet T c w1).card = m) (hw2_card : (sideSet T c w2).card = m) :
+    (univ.filter fun u : α => T.degree u = 1).val.map (leafBicenterPair T) =
+    (attachDelTypes (T.induce (sideSet T c w2 : Set α)) ⟨w2, self_mem_sideSet hT (mem_nb hw2)⟩).map
+      (fun t => ({toRType (T.induce (sideSet T c w1 : Set α)) ⟨w1, self_mem_sideSet hT (mem_nb hw1)⟩, t} : Multiset RType)) +
+    (attachDelTypes (T.induce (sideSet T c w1 : Set α)) ⟨w1, self_mem_sideSet hT (mem_nb hw1)⟩).map
+      (fun t => ({toRType (T.induce (sideSet T c w2 : Set α)) ⟨w2, self_mem_sideSet hT (mem_nb hw2)⟩, t} : Multiset RType)) := by
+  let leaves := univ.filter fun u : α => T.degree u = 1
+  have hpart : leaves = (leaves ∩ sideSet T c w2) ∪ (leaves ∩ sideSet T c w1) := by
+    ext u; simp only [mem_union, mem_inter]
+    constructor
+    · intro hu
+      have huc : u ≠ c := fun h => by subst h; have := (mem_filter.mp hu).2; omega
+      have := sideSet_biUnion hT c ▸ mem_univ u
+      rcases mem_insert.mp this with rfl | h'
+      · exact absurd rfl huc
+      · rw [hnb] at h'; obtain ⟨w, hw, huw⟩ := mem_biUnion.mp h'
+        simp only [mem_insert, mem_singleton] at hw; rcases hw with rfl | rfl
+        · exact Or.inr ⟨hu, huw⟩
+        · exact Or.inl ⟨hu, huw⟩
+    · rintro (⟨hu, _⟩ | ⟨hu, _⟩) <;> exact hu
+  have hdisj : Disjoint (leaves ∩ sideSet T c w2) (leaves ∩ sideSet T c w1) :=
+    Disjoint.mono inter_subset_right inter_subset_right (sideSet_disjoint_of_ne hT (mem_nb hw2) (mem_nb hw1) hw21)
+  have hval : leaves.val = (leaves ∩ sideSet T c w2).val + (leaves ∩ sideSet T c w1).val := by
+    conv_lhs => rw [hpart, ← Finset.disjUnion_eq_union _ _ hdisj, Finset.disjUnion_val]
+  change leaves.val.map (leafBicenterPair T) = _
+  rw [hval, Multiset.map_add,
+    symmetric_half_side_map hT hm hcard hw1 hw2 hw21 hdegc hw1_card hw2_card,
+    symmetric_half_side_map hT hm hcard hw2 hw1 hw21.symm hdegc hw2_card hw1_card]
+
+private lemma symmetric_half {V W : Type*} [Fintype V] [Fintype W]
+    (hV : 3 ≤ Fintype.card V) {G : SimpleGraph V} {H : SimpleGraph W}
+    (hG : G.IsTree) (hH : H.IsTree) (σ : V ≃ W)
+    (cards : ∀ v : V, Nonempty (G.induce {v}ᶜ ≃g H.induce {σ v}ᶜ))
+    (c w1 : V) (hw1 : w1 ∈ G.neighborFinset c)
+    (hhalf : 2 * (sideSet G c w1).card = Fintype.card V - 1) (hdegc : G.degree c = 2)
+    (hnotpath : ∃ v : V, 3 ≤ G.degree v) :
+    Nonempty (G ≃g H) := by
+  have hVW : Fintype.card V = Fintype.card W := Fintype.card_congr σ
+  let d := σ c
+  let m := (sideSet G c w1).card
+  have hVm : Fintype.card V = 2 * m + 1 := by omega
+  have hWm : Fintype.card W = 2 * m + 1 := by omega
+  have hdegd : H.degree d = 2 := by rw [← degree_eq_of_deck hV σ cards c]; exact hdegc
+  have hm_ge2 : 2 ≤ m := by
+    by_contra hlt; push Not at hlt
+    have hpos : 0 < m := card_pos.mpr ⟨w1, self_mem_sideSet hG (mem_nb hw1)⟩
+    obtain ⟨v, hv⟩ := hnotpath
+    have hle : G.degree v ≤ Fintype.card V - 1 := by
+      rw [← card_neighborFinset_eq_degree]
+      have hsub : G.neighborFinset v ⊆ univ.erase v := fun x hx =>
+        mem_erase.mpr ⟨(mem_nb hx).ne', mem_univ _⟩
+      exact (card_le_card hsub).trans (by rw [card_erase_of_mem (mem_univ _), card_univ])
     omega
-  have hcardG' : Fintype.card ({v}ᶜ : Set V) = 2 * M := by
-    rw [Fintype.card_compl_set, @Fintype.card_unique ({v} : Set V), hcardV]; omega
-  obtain ⟨hBiso, hRiso⟩ := delete_leaf_edge_sides hG hadj hv hvc hvr₁ hv_mem
-  have hB_card : Nat.card (sideComp G' hadj').supp = M := hBiso.nat_card_eq.trans hMB
-  let p₁ : G'.Dart := ⟨(c_v, r₁_v), hadj'⟩
-  have hp₁ : halfDart G' p₁ := by
-    unfold halfDart
-    rw [Nat.card_eq_fintype_card (α := ({v}ᶜ : Set V)), hcardG']
-    change 2 * Nat.card (sideComp G' hadj').supp = 2 * M
-    rw [hB_card]
-  obtain ⟨hc_v, hr₁_v⟩ := centroid_of_halfDart hG' hp₁
-  obtain ⟨_, _, hdarts⟩ := bicentroid_unique_pair hG' hadj'.ne' hc_v hr₁_v
-  refine ⟨⟨p₁, hp₁⟩, ?_, ?_, ?_⟩
-  · intro U F r
-    rw [halfTreeCount_eq hG' hadj' hc_v hr₁_v F r]
+  -- Extract the second neighbor w2 of c in G, and the two neighbors z1, z2 of d in H
+  have hw2_ex : ∃ w2 ∈ G.neighborFinset c, w2 ≠ w1 :=
+    Finset.exists_mem_ne (by rw [card_neighborFinset_eq_degree]; omega) w1
+  obtain ⟨w2, hw2, hw21⟩ := hw2_ex
+  have hnbG : G.neighborFinset c = {w1, w2} := by
+    have hsub : ({w1, w2} : Finset V) ⊆ G.neighborFinset c := fun x hx => by
+      simp only [mem_insert, mem_singleton] at hx; rcases hx with rfl | rfl; exact hw1; exact hw2
+    exact (eq_of_subset_of_card_le hsub (by rw [card_neighborFinset_eq_degree, hdegc, card_pair hw21.symm])).symm
+  have hw2_card : (sideSet G c w2).card = m := by
+    have hsum := sum_sideSet_cards hG c
+    rw [hnbG, sum_pair hw21.symm] at hsum; omega
+  obtain ⟨φc⟩ := cards c
+  have hsizes := card_sizes_eq_of_deck hG hH φc
+  have hz1_ex : ∃ z1 ∈ H.neighborFinset d, (sideSet H d z1).card = m := by
+    have hmem : m ∈ (H.neighborFinset d).val.map (fun w => (sideSet H d w).card) :=
+      hsizes ▸ Multiset.mem_map.mpr ⟨w1, hw1, rfl⟩
+    obtain ⟨z1, hz1, heq⟩ := Multiset.mem_map.mp hmem; exact ⟨z1, hz1, heq⟩
+  obtain ⟨z1, hz1, hz1_card⟩ := hz1_ex
+  have hz2_ex : ∃ z2 ∈ H.neighborFinset d, z2 ≠ z1 :=
+    Finset.exists_mem_ne (by rw [card_neighborFinset_eq_degree]; omega) z1
+  obtain ⟨z2, hz2, hz21⟩ := hz2_ex
+  have hnbH : H.neighborFinset d = {z1, z2} := by
+    have hsub : ({z1, z2} : Finset W) ⊆ H.neighborFinset d := fun x hx => by
+      simp only [mem_insert, mem_singleton] at hx; rcases hx with rfl | rfl; exact hz1; exact hz2
+    exact (eq_of_subset_of_card_le hsub (by rw [card_neighborFinset_eq_degree, hdegd, card_pair hz21.symm])).symm
+  have hz2_card : (sideSet H d z2).card = m := by
+    have hsum := sum_sideSet_cards hH d
+    rw [hnbH, sum_pair hz21.symm] at hsum; omega
+  have hcw1 := mem_nb hw1; have hcw2 := mem_nb hw2
+  have hdz1 := mem_nb hz1; have hdz2 := mem_nb hz2
+  let B1G := G.induce (sideSet G c w1 : Set V); let B2G := G.induce (sideSet G c w2 : Set V)
+  let B1H := H.induce (sideSet H d z1 : Set W); let B2H := H.induce (sideSet H d z2 : Set W)
+  let r1G : ↑(sideSet G c w1 : Set V) := ⟨w1, self_mem_sideSet hG hcw1⟩
+  let r2G : ↑(sideSet G c w2 : Set V) := ⟨w2, self_mem_sideSet hG hcw2⟩
+  let r1H : ↑(sideSet H d z1 : Set W) := ⟨z1, self_mem_sideSet hH hdz1⟩
+  let r2H : ↑(sideSet H d z2 : Set W) := ⟨z2, self_mem_sideSet hH hdz2⟩
+  let a1 := toRType B1G r1G; let a2 := toRType B2G r2G
+  let b1 := toRType B1H r1H; let b2 := toRType B2H r2H
+  let D1 := attachDelTypes B1G r1G; let D2 := attachDelTypes B2G r2G
+  let E1 := attachDelTypes B1H r1H; let E2 := attachDelTypes B2H r2H
+  have ha1 : a1.1 = m := by simp [a1, toRType_fst, B1G, Fintype.card_coe, m]
+  have ha2 : a2.1 = m := by simp [a2, toRType_fst, B2G, Fintype.card_coe, hw2_card]
+  have hb1 : b1.1 = m := by simp [b1, toRType_fst, B1H, Fintype.card_coe, hz1_card]
+  have hb2 : b2.1 = m := by simp [b2, toRType_fst, B2H, Fintype.card_coe, hz2_card]
+  have hnot_all_path : stemR a1 < m ∨ stemR a2 < m := by
+    obtain ⟨v, hv⟩ := hnotpath
+    have hvc : v ≠ c := fun h => by subst h; omega
+    have hv' := sideSet_biUnion hG c ▸ mem_univ v
+    rcases mem_insert.mp hv' with rfl | hv''
+    · exact absurd rfl hvc
+    · rw [hnbG] at hv''
+      obtain ⟨w, hw, hvw⟩ := mem_biUnion.mp hv''
+      simp only [mem_insert, mem_singleton] at hw
+      rcases hw with rfl | rfl
+      · exact Or.inl (branch_stem_lt_of_deg3 hG hcw1 hvw hv)
+      · exact Or.inr (hw2_card ▸ branch_stem_lt_of_deg3 hG hcw2 hvw hv)
+  -- Helper for attachDelTypes properties on any m-tree
+  have hD1_ne : 0 < D1.card := by
+    dsimp only [D1]; rw [attachDelTypes, Multiset.card_map]
+    exact card_pos.mpr (exists_nonRootLeaf_of_two_le (sideSet_isTree hG hcw1) (by simp [Fintype.card_coe]; omega) r1G)
+  have hD2_ne : 0 < D2.card := by
+    dsimp only [D2]; rw [attachDelTypes, Multiset.card_map]
+    exact card_pos.mpr (exists_nonRootLeaf_of_two_le (sideSet_isTree hG hcw2) (by simp [Fintype.card_coe, hw2_card]; omega) r2G)
+  have hE1_ne : 0 < E1.card := by
+    dsimp only [E1]; rw [attachDelTypes, Multiset.card_map]
+    exact card_pos.mpr (exists_nonRootLeaf_of_two_le (sideSet_isTree hH hdz1) (by simp [Fintype.card_coe, hz1_card]; omega) r1H)
+  have hE2_ne : 0 < E2.card := by
+    dsimp only [E2]; rw [attachDelTypes, Multiset.card_map]
+    exact card_pos.mpr (exists_nonRootLeaf_of_two_le (sideSet_isTree hH hdz2) (by simp [Fintype.card_coe, hz2_card]; omega) r2H)
+  have hD1_gt : ∀ t ∈ D1, stemR a1 ≤ stemR t ∧ (stemR a1 < m → stemR a1 < stemR t) := fun t ht =>
+    attachDelTypes_stem_gt (sideSet_isTree hG hcw1) r1G (by simp [Fintype.card_coe]; rfl) ht
+  have hD2_gt : ∀ t ∈ D2, stemR a2 ≤ stemR t ∧ (stemR a2 < m → stemR a2 < stemR t) := fun t ht =>
+    attachDelTypes_stem_gt (sideSet_isTree hG hcw2) r2G (by simp [Fintype.card_coe, hw2_card]) ht
+  have hE1_gt : ∀ t ∈ E1, stemR b1 ≤ stemR t ∧ (stemR b1 < m → stemR b1 < stemR t) := fun t ht =>
+    attachDelTypes_stem_gt (sideSet_isTree hH hdz1) r1H (by simp [Fintype.card_coe, hz1_card]) ht
+  have hE2_gt : ∀ t ∈ E2, stemR b2 ≤ stemR t ∧ (stemR b2 < m → stemR b2 < stemR t) := fun t ht =>
+    attachDelTypes_stem_gt (sideSet_isTree hH hdz2) r2H (by simp [Fintype.card_coe, hz2_card]) ht
+  have hD_eq : ∀ {x y : RType} {Dx Dy : Multiset RType},
+      (x = a1 ∧ Dx = D1 ∨ x = a2 ∧ Dx = D2) →
+      (y = b1 ∧ Dy = E1 ∨ y = b2 ∧ Dy = E2) → x = y → Dx = Dy := by
+    rintro x y Dx Dy (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) hxy <;>
+      exact attachDelTypes_congr (toRType_eq_iff.mp hxy)
+  -- Express bicenter-pair multiset across all leaves of G and H
+  let leavesG := univ.filter fun u : V => G.degree u = 1
+  let leavesH := univ.filter fun u : W => H.degree u = 1
+  have hleaves_eq : leavesG.val.map (leafBicenterPair G) = leavesH.val.map (leafBicenterPair H) := by
+    have hmap : leavesH.val = leavesG.val.map σ := by
+      have : leavesH = leavesG.map σ.toEmbedding := by
+        ext w; simp only [leavesG, leavesH, mem_filter, mem_univ, true_and, mem_map]
+        exact ⟨fun hd => ⟨σ.symm w, by rw [degree_eq_of_deck hV σ cards, Equiv.apply_symm_apply]; exact hd, Equiv.apply_symm_apply _ _⟩,
+          fun ⟨v, hd, hv⟩ => hv ▸ (degree_eq_of_deck hV σ cards v).symm.trans hd⟩
+      rw [this]; rfl
+    rw [hmap, Multiset.map_map]
+    refine Multiset.map_congr rfl fun u hu => ?_
+    have hdu : G.degree u = 1 := (mem_filter.mp hu).2
+    have hdu' : H.degree (σ u) = 1 := (degree_eq_of_deck hV σ cards u).symm.trans hdu
+    have hG' : (G.induce {u}ᶜ).IsTree := ⟨hG.connected.induce_compl_singleton_of_degree_eq_one hdu, hG.isAcyclic.induce _⟩
+    have hH' : (H.induce {σ u}ᶜ).IsTree := ⟨hH.connected.induce_compl_singleton_of_degree_eq_one hdu', hH.isAcyclic.induce _⟩
+    have huc : u ≠ c := fun h => by subst h; omega
+    have hu_side : u ∈ sideSet G c w1 ∨ u ∈ sideSet G c w2 := by
+      have := sideSet_biUnion hG c ▸ mem_univ u
+      rcases mem_insert.mp this with rfl | h'
+      · exact absurd rfl huc
+      · rw [hnbG] at h'; obtain ⟨w, hw, huw⟩ := mem_biUnion.mp h'
+        simp only [mem_insert, mem_singleton] at hw; rcases hw with rfl | rfl; exact Or.inl huw; exact Or.inr huw
+    have hexG : ∃ (a b : ↑({u}ᶜ : Set V)), (G.induce {u}ᶜ).Adj a b ∧ IsCentroid (G.induce {u}ᶜ) a ∧ IsCentroid (G.induce {u}ᶜ) b := by
+      rcases hu_side with hu1 | hu2
+      · obtain ⟨hcu, hw2u, _, hc_c, hw2_c, _⟩ := symmetric_half_leaf_pair hG hm_ge2 hVm hw2 hw1 hw21.symm hdegc hw2_card rfl hdu hu1
+        exact ⟨⟨c, hcu⟩, ⟨w2, hw2u⟩, hcw2, hc_c, hw2_c⟩
+      · obtain ⟨hcu, hw1u, _, hc_c, hw1_c, _⟩ := symmetric_half_leaf_pair hG hm_ge2 hVm hw1 hw2 hw21 hdegc rfl hw2_card hdu hu2
+        exact ⟨⟨c, hcu⟩, ⟨w1, hw1u⟩, hcw1, hc_c, hw1_c⟩
+    obtain ⟨φ⟩ := cards u
+    have hexH : ∃ (a b : ↑({σ u}ᶜ : Set W)), (H.induce {σ u}ᶜ).Adj a b ∧ IsCentroid (H.induce {σ u}ᶜ) a ∧ IsCentroid (H.induce {σ u}ᶜ) b :=
+      ⟨φ hexG.choose, φ hexG.choose_spec.choose, φ.map_rel_iff.mpr hexG.choose_spec.choose_spec.1,
+        isCentroid_map_iso φ hexG.choose_spec.choose_spec.2.1, isCentroid_map_iso φ hexG.choose_spec.choose_spec.2.2⟩
+    simp only [Function.comp_apply, leafBicenterPair, dif_pos hexG, dif_pos hexH, dif_pos hG', dif_pos hH']
+    exact bicenter_halves_iso hG' hH' φ hexG.choose_spec.choose_spec.1 hexG.choose_spec.choose_spec.2.1 hexG.choose_spec.choose_spec.2.2
+      hexH.choose_spec.choose_spec.1 hexH.choose_spec.choose_spec.2.1 hexH.choose_spec.choose_spec.2.2
+  have hLHS : leavesG.val.map (leafBicenterPair G) = D2.map (fun t => ({a1, t} : Multiset RType)) + D1.map (fun t => ({a2, t} : Multiset RType)) :=
+    symmetric_half_leaves_map hG hm_ge2 hVm hw1 hw2 hw21 hdegc hnbG rfl hw2_card
+  have hRHS : leavesH.val.map (leafBicenterPair H) = E2.map (fun t => ({b1, t} : Multiset RType)) + E1.map (fun t => ({b2, t} : Multiset RType)) :=
+    symmetric_half_leaves_map hH hm_ge2 hWm hz1 hz2 hz21 hdegd hnbH hz1_card hz2_card
+  have hdeck : D2.map (fun t => ({a1, t} : Multiset RType)) + D1.map (fun t => ({a2, t} : Multiset RType)) =
+      E2.map (fun t => ({b1, t} : Multiset RType)) + E1.map (fun t => ({b2, t} : Multiset RType)) :=
+    hLHS.symm.trans (hleaves_eq.trans hRHS)
+  have hpair_eq := reconstruct_pair_of_stem hm_ge2 ha1 ha2 hb1 hb2 hnot_all_path
+    hD1_ne hD2_ne hE1_ne hE2_ne hD1_gt hD2_gt hE1_gt hE2_gt hD_eq hdeck
+  have hbr_eq : branches G c = branches H d := by
+    rw [branches, branches, hnbG, hnbH]
+    have hvG : ({w1, w2} : Finset V).val = w1 ::ₘ {w2} := Finset.insert_val_of_notMem (by simp [hw21.symm])
+    have hvH : ({z1, z2} : Finset W).val = z1 ::ₘ {z2} := Finset.insert_val_of_notMem (by simp [hz21.symm])
+    rw [hvG, hvH]
+    simp only [Multiset.map_cons, Multiset.map_singleton, dif_pos hcw1, dif_pos hcw2, dif_pos hdz1, dif_pos hdz2,
+      dif_pos (self_mem_sideSet hG hcw1), dif_pos (self_mem_sideSet hG hcw2),
+      dif_pos (self_mem_sideSet hH hdz1), dif_pos (self_mem_sideSet hH hdz2)]
+    exact hpair_eq
+  exact ⟨(iso_of_branches_eq hG hH hbr_eq).choose⟩
+
+private lemma bicentroid_leaf_cent {α : Type*} [Fintype α] {T : SimpleGraph α} (hT : T.IsTree)
+    {a b : α} {m : ℕ} (hm : 3 ≤ m) (hab : T.Adj a b) (hside : (sideSet T a b).card = m)
+    (hcard : Fintype.card α = 2 * m) {u : α} (hdu : T.degree u = 1) (hu_in : u ∈ sideSet T a b) :
+    ∃ (hau : a ≠ u) (hbu : b ≠ u),
+      IsCentroid (T.induce {u}ᶜ) ⟨a, hau⟩ ∧
+      (∀ z, IsCentroid (T.induce {u}ᶜ) z → z = ⟨a, hau⟩) ∧
+      branches (T.induce {u}ᶜ) ⟨a, hau⟩ =
+        toRType ((T.induce (sideSet T a b : Set α)).induce ({⟨u, hu_in⟩}ᶜ : Set ↑(sideSet T a b : Set α)))
+          ⟨⟨b, self_mem_sideSet hT hab⟩, fun h => hbu (congrArg Subtype.val h)⟩ ::ₘ
+        branches (T.induce (sideSet T b a : Set α)) ⟨a, self_mem_sideSet hT hab.symm⟩ := by
+  have hau : a ≠ u := fun h => other_notMem_sideSet hT hab (h ▸ hu_in)
+  have hbu : b ≠ u := fun h => by
+    have := (leaf_in_sideSet_iff hT hab hu_in).mp hdu
+    rcases this with ⟨_, hc1⟩ | ⟨hne, _⟩; omega; exact hne h.symm
+  have hT' : (T.induce {u}ᶜ).IsTree := ⟨hT.connected.induce_compl_singleton_of_degree_eq_one hdu, hT.isAcyclic.induce _⟩
+  have hcard' : Fintype.card ↑({u}ᶜ : Set α) = 2 * m - 1 := by
+    rw [card_compl_singleton]; omega
+  have hadd := sideSet_card_add hT hab
+  have hlt : ∀ w ∈ (T.induce {u}ᶜ).neighborFinset ⟨a, hau⟩,
+      2 * (sideSet (T.induce {u}ᶜ) ⟨a, hau⟩ w).card < Fintype.card ↑({u}ᶜ : Set α) := fun w hw => by
+    have haw : T.Adj a w.1 := mem_nb (G := T.induce {u}ᶜ) hw
+    by_cases hwb : w.1 = b
+    · have hsub : ((sideSet (T.induce {u}ᶜ) ⟨a, hau⟩ w).map ⟨Subtype.val, Subtype.val_injective⟩) ⊆ (sideSet T a b).erase u := by
+        intro z hz
+        obtain ⟨z', hz', rfl⟩ := mem_map.mp hz
+        rw [sideSet_induce_leaf hT hdu] at hz'
+        exact mem_erase.mpr ⟨z'.2, hwb ▸ (mem_filter.mp hz').2⟩
+      have hc := card_le_card hsub
+      rw [card_map, card_erase_of_mem hu_in] at hc; omega
+    · have hsub1 : (sideSet (T.induce {u}ᶜ) ⟨a, hau⟩ w).card ≤ (sideSet T a w.1).card := by
+        rw [sideSet_induce_leaf hT hdu]
+        exact Finset.card_le_card_of_injOn Subtype.val (fun _ hz => (mem_filter.mp hz).2) (fun _ _ _ _ h => Subtype.ext h)
+      have hsub2 : sideSet T a w.1 ⊆ (sideSet T b a).erase a := fun z hz =>
+        mem_erase.mpr ⟨fun h => other_notMem_sideSet hT haw (h ▸ hz),
+          (mem_union.mp (sideSet_union hT hab ▸ mem_univ z)).resolve_left fun h =>
+            disjoint_left.mp (sideSet_disjoint_of_ne hT hab haw (Ne.symm hwb)) h hz⟩
+      have hc2 := card_le_card hsub2
+      rw [card_erase_of_mem (self_mem_sideSet hT hab.symm)] at hc2; omega
+  refine ⟨hau, hbu, fun w hw => (hlt w hw).le, fun z hz => ?_, ?_⟩
+  · by_contra hne
+    have ⟨hadj, heq⟩ := centroid_adj_or_eq hT' (fun w hw => (hlt w hw).le) hz (Ne.symm hne)
+    exact (hlt z (nb_mem hadj)).ne heq
+  · rw [branches_leaf_del_eq hT (nb_mem hab) hdu hu_in, dif_neg hbu.symm, ← branches_sideSet_eq_erase hT (nb_mem hab)]
+
+private lemma bicentroid_deg2_nb {α : Type*} [Fintype α] {T : SimpleGraph α} (hT : T.IsTree)
+    {a b : α} {m : ℕ} (hm : 3 ≤ m) (hab : T.Adj a b) (hside : (sideSet T b a).card = m)
+    (hdega : T.degree a = 2) :
+    ∃ (a' : α) (ha' : a' ∈ T.neighborFinset a), a' ≠ b ∧ (sideSet T a a').card = m - 1 ∧
+      branches (T.induce (sideSet T b a : Set α)) ⟨a, self_mem_sideSet hT hab.symm⟩ =
+        {toRType (T.induce (sideSet T a a' : Set α)) ⟨a', self_mem_sideSet hT (mem_nb ha')⟩} := by
+  have hb_nb : b ∈ T.neighborFinset a := nb_mem hab
+  obtain ⟨a', ha', ha'b⟩ := Finset.exists_mem_ne (by rw [card_neighborFinset_eq_degree]; omega : 1 < (T.neighborFinset a).card) b
+  have hnb : T.neighborFinset a = {b, a'} := by
+    have hsub : ({b, a'} : Finset α) ⊆ T.neighborFinset a := fun x hx => by
+      simp only [mem_insert, mem_singleton] at hx; rcases hx with rfl | rfl; exact hb_nb; exact ha'
+    exact (eq_of_subset_of_card_le hsub (by rw [card_neighborFinset_eq_degree, hdega, card_pair ha'b.symm])).symm
+  have herase : (T.neighborFinset a).erase b = {a'} := by rw [hnb, erase_insert (by simp [ha'b.symm])]
+  have hcard' : (sideSet T a a').card = m - 1 := by
+    have hsum := sum_sideSet_cards hT a
+    have hadd := sideSet_card_add hT hab
+    rw [hnb, sum_pair ha'b.symm] at hsum; omega
+  refine ⟨a', ha', ha'b, hcard', ?_⟩
+  rw [branches_sideSet_eq_erase hT hb_nb, herase, Finset.singleton_val, Multiset.map_singleton]
+  have haa' := mem_nb ha'
+  rw [dif_pos haa', dif_pos (self_mem_sideSet hT haa')]
+
+private lemma degree_ge_two_of_side_ge_two {α : Type*} [Fintype α] {T : SimpleGraph α} (hT : T.IsTree)
+    {a b : α} (hab : T.Adj a b) (h2 : 2 ≤ (sideSet T b a).card) : 2 ≤ T.degree a := by
+  by_contra hlt; push Not at hlt
+  have hpos : 0 < T.degree a := by rw [← card_neighborFinset_eq_degree]; exact card_pos.mpr ⟨b, nb_mem hab⟩
+  have h1 : T.degree a = 1 := by omega
+  have := (leaf_in_sideSet_iff hT hab.symm (self_mem_sideSet hT hab.symm)).mp h1
+  rcases this with ⟨_, hc1⟩ | ⟨hne, _⟩; omega; exact hne rfl
+
+private lemma filter_bicentroid_ge3 {α : Type*} [Fintype α] {T : SimpleGraph α} (hT : T.IsTree)
+    {a b : α} {m : ℕ} (hab : T.Adj a b) (hside_ab : (sideSet T a b).card = m)
+    (hside_ba : (sideSet T b a).card = m) (hdega : 3 ≤ T.degree a)
+    {u : α} (hu_in : u ∈ sideSet T a b) (hbu : b ≠ u) :
+    (toRType ((T.induce (sideSet T a b : Set α)).induce ({⟨u, hu_in⟩}ᶜ : Set _))
+        ⟨⟨b, self_mem_sideSet hT hab⟩, fun h => hbu (congrArg Subtype.val h)⟩ ::ₘ
+      branches (T.induce (sideSet T b a : Set α)) ⟨a, self_mem_sideSet hT hab.symm⟩).filter (fun t => t.1 < m - 1) =
+    branches (T.induce (sideSet T b a : Set α)) ⟨a, self_mem_sideSet hT hab.symm⟩ := by
+  have hfst : (toRType ((T.induce (sideSet T a b : Set α)).induce ({⟨u, hu_in⟩}ᶜ : Set _))
+      ⟨⟨b, self_mem_sideSet hT hab⟩, fun h => hbu (congrArg Subtype.val h)⟩).1 = m - 1 := by
+    rw [toRType_fst, card_compl_singleton]
+    have hcoe : Fintype.card ↑(sideSet T a b : Set α) = (sideSet T a b).card := by simp [Fintype.card_coe]
+    rw [hcoe, hside_ab]
+  rw [Multiset.filter_cons_of_neg (s := branches (T.induce (sideSet T b a : Set α)) ⟨a, self_mem_sideSet hT hab.symm⟩) (by rw [hfst]; omega)]
+  refine Multiset.filter_eq_self.mpr fun t ht => ?_
+  let Ta := T.induce (sideSet T b a : Set α)
+  let ra : ↑(sideSet T b a : Set α) := ⟨a, self_mem_sideSet hT hab.symm⟩
+  have hTa : Ta.IsTree := sideSet_isTree hT hab.symm
+  rw [branches_eq_map hTa, Multiset.mem_map] at ht
+  obtain ⟨⟨w, hw⟩, _, rfl⟩ := ht
+  have hdeg_ra : Ta.degree ra + 1 = T.degree a := degree_root_sideSet hT hab.symm
+  have h2 : 1 < (Ta.neighborFinset ra).card := by rw [card_neighborFinset_eq_degree]; omega
+  obtain ⟨w2, hw2, hw2ne⟩ := Finset.exists_mem_ne h2 w
+  have hsum := sum_sideSet_cards hTa ra
+  rw [card_coe_eq, hside_ba] at hsum
+  have hw2_pos : 1 ≤ (sideSet Ta ra w2).card := card_pos.mpr ⟨w2, self_mem_sideSet hTa (mem_nb hw2)⟩
+  have hsub : ({w, w2} : Finset _) ⊆ Ta.neighborFinset ra := fun x hx => by
+    simp only [mem_insert, mem_singleton] at hx; rcases hx with rfl | rfl; exact hw; exact hw2
+  have hle := Finset.sum_le_sum_of_subset hsub (f := fun x => (sideSet Ta ra x).card)
+  rw [sum_pair hw2ne.symm] at hle
+  have hcard_t : (toRType (Ta.induce (sideSet Ta ra w : Set _)) ⟨w, self_mem_sideSet hTa (mem_nb hw)⟩).1 = (sideSet Ta ra w).card := by
+    rw [toRType_fst, card_coe_eq]
+  dsimp only
+  change (toRType (Ta.induce (sideSet Ta ra w : Set _)) ⟨w, self_mem_sideSet hTa (mem_nb hw)⟩).1 < m - 1
+  rw [hcard_t]
+  have hle' : (sideSet Ta ra w).card + (sideSet Ta ra w2).card + 1 ≤ m := by
+    calc (sideSet Ta ra w).card + (sideSet Ta ra w2).card + 1
+        ≤ (∑ x ∈ Ta.neighborFinset ra, (sideSet Ta ra x).card) + 1 := Nat.add_le_add_right hle 1
+      _ = m := by rw [add_comm]; exact hsum
+  omega
+
+private lemma sideSet_deg2_sub {α : Type*} [Fintype α] {T : SimpleGraph α} (hT : T.IsTree)
+    {x y z : α} (hxy : T.Adj x y) (hxz : T.Adj x z) (hzy : z ≠ y) (hdx : T.degree x = 2)
+    {v : α} (hv : v ∈ sideSet T y x) : v = x ∨ v ∈ sideSet T x z := by
+  have hnb : T.neighborFinset x = {y, z} := by
+    have hsub : ({y, z} : Finset α) ⊆ T.neighborFinset x := fun t ht => by
+      simp only [mem_insert, mem_singleton] at ht; rcases ht with rfl | rfl; exact nb_mem hxy; exact nb_mem hxz
+    exact (eq_of_subset_of_card_le hsub (by rw [card_neighborFinset_eq_degree, hdx, card_pair hzy.symm])).symm
+  have h1 := sideSet_biUnion hT x ▸ mem_univ v
+  rcases mem_insert.mp h1 with rfl | h2
+  · exact Or.inl rfl
+  · rw [hnb] at h2; obtain ⟨w, hw, hvw⟩ := mem_biUnion.mp h2
+    simp only [mem_insert, mem_singleton] at hw
+    rcases hw with hw | hw
+    · rw [hw] at hvw; exact absurd hvw (disjoint_left.mp (sideSet_disjoint T x y).symm hv)
+    · exact Or.inr (hw ▸ hvw)
+
+private def uniCentBr {α : Type*} [Fintype α] (T : SimpleGraph α) (u : α) : Multiset RType :=
+  if h : ∃ x : ↑({u}ᶜ : Set α), IsCentroid (T.induce {u}ᶜ) x then branches (T.induce {u}ᶜ) h.choose else 0
+
+private lemma uniCentBr_side {α : Type*} [Fintype α] {T : SimpleGraph α} (hT : T.IsTree)
+    {a b : α} {m : ℕ} (hm : 3 ≤ m) (hab : T.Adj a b) (hside_ab : (sideSet T a b).card = m)
+    (hcard : Fintype.card α = 2 * m) {u : α} (hdu : T.degree u = 1) (hu_in : u ∈ sideSet T a b) :
+    ∃ hbu : b ≠ u,
+      uniCentBr T u =
+        toRType ((T.induce (sideSet T a b : Set α)).induce ({⟨u, hu_in⟩}ᶜ : Set ↑(sideSet T a b : Set α)))
+          ⟨⟨b, self_mem_sideSet hT hab⟩, fun h => hbu (congrArg Subtype.val h)⟩ ::ₘ
+        branches (T.induce (sideSet T b a : Set α)) ⟨a, self_mem_sideSet hT hab.symm⟩ ∧
+      (uniCentBr T u).card = T.degree a := by
+  obtain ⟨hau, hbu, ha_c, ha_uniq, hbr⟩ := bicentroid_leaf_cent hT hm hab hside_ab hcard hdu hu_in
+  have hex : ∃ x : ↑({u}ᶜ : Set α), IsCentroid (T.induce {u}ᶜ) x := ⟨⟨a, hau⟩, ha_c⟩
+  have hch : hex.choose = ⟨a, hau⟩ := ha_uniq _ hex.choose_spec
+  have heq : uniCentBr T u =
+      toRType ((T.induce (sideSet T a b : Set α)).induce ({⟨u, hu_in⟩}ᶜ : Set ↑(sideSet T a b : Set α)))
+        ⟨⟨b, self_mem_sideSet hT hab⟩, fun h => hbu (congrArg Subtype.val h)⟩ ::ₘ
+      branches (T.induce (sideSet T b a : Set α)) ⟨a, self_mem_sideSet hT hab.symm⟩ := by
+    simp only [uniCentBr, dif_pos hex, hch]; exact hbr
+  refine ⟨hbu, heq, ?_⟩
+  rw [heq, Multiset.card_cons, branches, Multiset.card_map, Finset.card_val, card_neighborFinset_eq_degree]
+  exact degree_root_sideSet hT hab.symm
+
+private lemma uniCentBr_deck_eq {V W : Type*} [Fintype V] [Fintype W]
+    (hV : 3 ≤ Fintype.card V) {G : SimpleGraph V} {H : SimpleGraph W}
+    (hG : G.IsTree) (hH : H.IsTree) (σ : V ≃ W)
+    (cards : ∀ v : V, Nonempty (G.induce {v}ᶜ ≃g H.induce {σ v}ᶜ))
+    {c1 c2 : V} {d1 d2 : W} {m : ℕ} (hm : 3 ≤ m)
+    (hc : G.Adj c1 c2) (hd : H.Adj d1 d2)
+    (hG2 : (sideSet G c1 c2).card = m) (hH2 : (sideSet H d1 d2).card = m)
+    (hVm : Fintype.card V = 2 * m) (hWm : Fintype.card W = 2 * m)
+    {u : V} (hdu : G.degree u = 1) :
+    uniCentBr G u = uniCentBr H (σ u) := by
+  have hG1 : (sideSet G c2 c1).card = m := by have := sideSet_card_add hG hc; omega
+  have hH1 : (sideSet H d2 d1).card = m := by have := sideSet_card_add hH hd; omega
+  have hdu' : H.degree (σ u) = 1 := (degree_eq_of_deck hV σ cards u).symm.trans hdu
+  have hG' : (G.induce {u}ᶜ).IsTree := ⟨hG.connected.induce_compl_singleton_of_degree_eq_one hdu, hG.isAcyclic.induce _⟩
+  have hexG : ∃ x : ↑({u}ᶜ : Set V), IsCentroid (G.induce {u}ᶜ) x := by
+    rcases mem_union.mp (sideSet_union hG hc ▸ mem_univ u) with hu2 | hu1
+    · obtain ⟨hcu, _, hc_c, _, _⟩ := bicentroid_leaf_cent hG hm hc hG2 hVm hdu hu2; exact ⟨⟨c1, hcu⟩, hc_c⟩
+    · obtain ⟨hcu, _, hc_c, _, _⟩ := bicentroid_leaf_cent hG hm hc.symm hG1 hVm hdu hu1; exact ⟨⟨c2, hcu⟩, hc_c⟩
+  have huniqH : ∃ x : ↑({σ u}ᶜ : Set W), IsCentroid (H.induce {σ u}ᶜ) x ∧ ∀ z, IsCentroid (H.induce {σ u}ᶜ) z → z = x := by
+    rcases mem_union.mp (sideSet_union hH hd ▸ mem_univ (σ u)) with hu2 | hu1
+    · obtain ⟨hdu1, _, hd_c, hd_u, _⟩ := bicentroid_leaf_cent hH hm hd hH2 hWm hdu' hu2; exact ⟨⟨d1, hdu1⟩, hd_c, hd_u⟩
+    · obtain ⟨hdu1, _, hd_c, hd_u, _⟩ := bicentroid_leaf_cent hH hm hd.symm hH1 hWm hdu' hu1; exact ⟨⟨d2, hdu1⟩, hd_c, hd_u⟩
+  obtain ⟨xH, hxH_c, hxH_u⟩ := huniqH
+  have hexH : ∃ x : ↑({σ u}ᶜ : Set W), IsCentroid (H.induce {σ u}ᶜ) x := ⟨xH, hxH_c⟩
+  obtain ⟨φ⟩ := cards u
+  simp only [uniCentBr, dif_pos hexG, dif_pos hexH]
+  rw [branches_congr_iso hG' φ hexG.choose, hxH_u _ (isCentroid_map_iso φ hexG.choose_spec), ← hxH_u _ hexH.choose_spec]
+
+private lemma bicentroid_deg2_join {α : Type*} [Fintype α] {T : SimpleGraph α} (hT : T.IsTree)
+    {a b : α} {m : ℕ} (hm : 3 ≤ m) (hab : T.Adj a b)
+    (hside_ba : (sideSet T b a).card = m) (hside_ab : (sideSet T a b).card = m)
+    (hcard : Fintype.card α = 2 * m) (_hdegb : T.degree b = 2) {tB : RType}
+    (hbrB : branches (T.induce (sideSet T a b : Set α)) ⟨b, self_mem_sideSet hT hab⟩ = {tB}) :
+    let S := (univ.filter fun u : α => T.degree u = 1) ∩ sideSet T b a
+    (S.val.map (uniCentBr T)).join =
+      Multiset.replicate S.card tB + leafDelTypes (T.induce (sideSet T b a : Set α)) ⟨a, self_mem_sideSet hT hab.symm⟩ := by
+  intro S
+  let Ta := T.induce (sideSet T b a : Set α)
+  let ra : ↑(sideSet T b a : Set α) := ⟨a, self_mem_sideSet hT hab.symm⟩
+  have hdega : 2 ≤ T.degree a := degree_ge_two_of_side_ge_two hT hab (by omega)
+  have hnrl : S.val = (nonRootLeaves Ta ra).val.map Subtype.val := by
+    have : S = (nonRootLeaves Ta ra).map ⟨Subtype.val, Subtype.val_injective⟩ := by
+      ext u; simp only [S, mem_inter, mem_map, Function.Embedding.coeFn_mk, nonRootLeaves, mem_filter, mem_erase, mem_univ, true_and, and_true]
+      constructor
+      · rintro ⟨hdu, hu1⟩
+        have hua : u ≠ a := fun h => by subst h; omega
+        exact ⟨⟨u, hu1⟩, ⟨fun h => hua (congrArg Subtype.val h), by dsimp only [Ta]; rw [degree_sideSet_eq hT hab.symm hu1 hua]; exact hdu⟩, rfl⟩
+      · rintro ⟨y, ⟨hyr, hds⟩, rfl⟩
+        have hya : y.1 ≠ a := fun h => hyr (Subtype.ext h)
+        exact ⟨(leaf_in_sideSet_iff hT hab.symm y.2).mpr (Or.inr ⟨hya, hds⟩), y.2⟩
+    rw [this]; rfl
+  have hcardS : S.card = (nonRootLeaves Ta ra).card := by
+    have := congrArg Multiset.card hnrl; simpa using this
+  rw [hcardS, hnrl, Multiset.map_map, leafDelTypes]
+  have hstep : (nonRootLeaves Ta ra).val.map (uniCentBr T ∘ Subtype.val) =
+      ((nonRootLeaves Ta ra).val.map fun y =>
+        if h : ra ≠ y then toRType (Ta.induce {y}ᶜ) ⟨ra, h⟩ else toRType (⊥ : SimpleGraph (Fin 1)) 0).map
+      (fun x => ({tB, x} : Multiset RType)) := by
+    rw [Multiset.map_map]
+    refine Multiset.map_congr rfl fun y hy => ?_
+    rcases y with ⟨y1, y2⟩
+    have hy' : (⟨y1, y2⟩ : ↑(sideSet T b a : Set α)) ∈ nonRootLeaves Ta ra := hy
+    simp only [nonRootLeaves, mem_filter, mem_erase, mem_univ, and_true] at hy'
+    have hya : y1 ≠ a := fun h => hy'.1 (Subtype.ext h)
+    have hdu : T.degree y1 = 1 := (leaf_in_sideSet_iff hT hab.symm y2).mpr (Or.inr ⟨hya, hy'.2⟩)
+    obtain ⟨_, huni, _⟩ := uniCentBr_side hT hm hab.symm hside_ba hcard hdu y2
+    dsimp only [Function.comp_apply]
+    rw [dif_pos hy'.1.symm, huni, hbrB, Multiset.pair_comm]
+    change toRType _ _ ::ₘ {tB} = toRType _ _ ::ₘ {tB}
     congr 1
-    · exact if_congr ⟨fun h => hBiso.symm.trans h, fun h => hBiso.trans h⟩ rfl rfl
-    · exact if_congr ⟨fun h => hRiso.symm.trans h, fun h => hRiso.trans h⟩ rfl rfl
-  · intro U F r
-    constructor
-    · rintro ⟨q, hqh, hqiso⟩
-      rcases (hdarts q).mp hqh with ⟨h1, h2⟩ | ⟨h1, h2⟩
-      · have hqe : q = p₁ := Dart.ext _ _ (Prod.ext h1 h2)
-        subst hqe
-        exact Or.inl (hBiso.symm.trans hqiso)
-      · have hqe : q = p₁.symm := Dart.ext _ _ (Prod.ext h1 h2)
-        subst hqe
-        exact Or.inr (hRiso.symm.trans hqiso)
-    · rintro (hB | hR)
-      · exact ⟨p₁, hp₁, hBiso.trans hB⟩
-      · exact ⟨p₁.symm, (hdarts p₁.symm).mpr (Or.inr ⟨rfl, rfl⟩), hRiso.trans hR⟩
-  · intro U₁ U₂ F₁ s₁ F₂ s₂
-    constructor
-    · rintro ⟨q, hqh, h1, hdeg, h2⟩
-      rcases (hdarts q).mp hqh with ⟨hf, hs⟩ | ⟨hf, hs⟩
-      · have hqe : q = p₁ := Dart.ext _ _ (Prod.ext hf hs)
-        subst hqe
-        left
-        exact ⟨hBiso.symm.trans h1, hRiso.nat_card_neighborSet_root.symm.trans hdeg, hRiso.symm.trans h2⟩
-      · have hqe : q = p₁.symm := Dart.ext _ _ (Prod.ext hf hs)
-        subst hqe
-        right
-        exact ⟨hRiso.symm.trans h1, hBiso.nat_card_neighborSet_root.symm.trans hdeg, hBiso.symm.trans h2⟩
-    · rintro (⟨h1, hdeg, h2⟩ | ⟨h1, hdeg, h2⟩)
-      · exact ⟨p₁, hp₁, hBiso.trans h1, hRiso.nat_card_neighborSet_root.trans hdeg, hRiso.trans h2⟩
-      · exact ⟨p₁.symm, (hdarts p₁.symm).mpr (Or.inr ⟨rfl, rfl⟩),
-          hRiso.trans h1, hBiso.nat_card_neighborSet_root.trans hdeg, hBiso.trans h2⟩
+  rw [hstep]
+  have hjoin_pair : ∀ (M : Multiset RType), (M.map fun x => ({tB, x} : Multiset RType)).join = Multiset.replicate M.card tB + M := fun M => by
+    induction M using Multiset.induction_on with
+    | empty => simp
+    | cons x s ih =>
+      simp only [Multiset.map_cons, Multiset.join_cons, ih, Multiset.card_cons, Multiset.replicate_succ]
+      change tB ::ₘ (x ::ₘ 0) + (Multiset.replicate s.card tB + s) = tB ::ₘ Multiset.replicate s.card tB + (x ::ₘ s)
+      simp only [Multiset.cons_add, Multiset.zero_add, Multiset.add_cons]; rw [Multiset.cons_swap]
+  rw [hjoin_pair, Multiset.card_map]
+  congr 1
+  refine Multiset.map_congr rfl fun y _ => ?_
+  split_ifs with h
+  · exact toRType_fintype_eq _ _
+  · rfl
 
-private theorem asym_deg_three_structure {V : Type} [Fintype V] {G : SimpleGraph V}
-    [DecidableRel G.Adj] (hG : G.IsTree) {c r₁ : V} (hadj : G.Adj c r₁)
-    {M : ℕ} (hMB : Nat.card (sideComp G hadj).supp = M)
-    (hMR : Nat.card (sideComp G hadj.symm).supp = M + 1)
-    (h3M : 3 ≤ M) (hdegc : 3 ≤ G.degree c)
-    (K₂ : (G.induce {c}ᶜ).ConnectedComponent) (hK₂ : Nat.card K₂.supp = M - 1) :
-    let R := sideComp G hadj.symm
-    let rR : R.supp := ⟨⟨c, hadj.ne⟩, rfl⟩
-    ∃ (w : V) (_hw : G.degree w = 1) (_hwR : w ∈ branchSet R)
-      (hwr₁ : w ≠ r₁) (hw_mem : (⟨w, hwr₁⟩ : ({r₁}ᶜ : Set V)) ∈ R.supp)
-      (hwc : w ≠ c),
-      R.toSimpleGraph.degree ⟨⟨w, hwr₁⟩, hw_mem⟩ = 1 ∧
-      R.toSimpleGraph.Adj rR ⟨⟨w, hwr₁⟩, hw_mem⟩ ∧
-      Nat.card ((R.toSimpleGraph.induce {⟨⟨w, hwr₁⟩, hw_mem⟩}ᶜ).neighborSet
-        ⟨rR, fun h => hwc (congrArg (fun z : R.supp => z.val.val) h.symm)⟩) = 1 ∧
-      (∃ v₀ : V, G.degree v₀ = 1 ∧ v₀ ∈ branchSet R ∧ v₀ ≠ w) ∧
-      (∀ (v : V), G.degree v = 1 → v ∈ branchSet R → v ≠ w →
-        ∃ (hvr₁ : v ≠ r₁) (hv_mem : (⟨v, hvr₁⟩ : ({r₁}ᶜ : Set V)) ∈ R.supp) (hvc : v ≠ c),
-          Nat.card ((R.toSimpleGraph.induce {⟨⟨v, hvr₁⟩, hv_mem⟩}ᶜ).neighborSet
-            ⟨rR, fun h => hvc (congrArg (fun z : R.supp => z.val.val) h.symm)⟩) = 2) := by
-  intro R rR
-  have hcardV : Fintype.card V = 2 * M + 1 := by
-    have := sideComp_card_add hG hadj
-    rw [Nat.card_eq_fintype_card (α := V), hMR, hMB] at this
-    omega
-  let B₁ := sideComp G hadj
-  have hK₂ne : K₂ ≠ B₁ := fun h => by rw [h, hMB] at hK₂; omega
-  have hsum := sum_branch_cards G c
-  rw [hcardV] at hsum
-  have hcard_comp : Fintype.card (G.induce {c}ᶜ).ConnectedComponent = G.degree c :=
-    card_components_eq_degree hG c
-  let S := (Finset.univ.erase B₁).erase K₂
-  have hsum_split : Nat.card B₁.supp + Nat.card K₂.supp + ∑ K ∈ S, Nat.card K.supp = 2 * M := by
-    have h1 := Finset.add_sum_erase Finset.univ
-      (fun K : (G.induce {c}ᶜ).ConnectedComponent => Nat.card K.supp) (Finset.mem_univ B₁)
-    have hm2 : K₂ ∈ Finset.univ.erase B₁ := Finset.mem_erase.mpr ⟨hK₂ne, Finset.mem_univ K₂⟩
-    have h2 := Finset.add_sum_erase (Finset.univ.erase B₁)
-      (fun K : (G.induce {c}ᶜ).ConnectedComponent => Nat.card K.supp) hm2
-    change Nat.card B₁.supp + Nat.card K₂.supp +
-      ∑ K ∈ (Finset.univ.erase B₁).erase K₂, Nat.card K.supp = 2 * M
-    omega
-  have hS_sum : ∑ K ∈ S, Nat.card K.supp = 1 := by rw [hMB, hK₂] at hsum_split; omega
-  have hpos (K : (G.induce {c}ᶜ).ConnectedComponent) : 1 ≤ Nat.card K.supp := by
-    have : Nonempty K.supp := K.nonempty_supp.to_subtype
-    exact Nat.card_pos
-  have hS_card_le : S.card ≤ 1 := by
-    have hle : ∑ _K ∈ S, (1 : ℕ) ≤ ∑ K ∈ S, Nat.card K.supp :=
-      Finset.sum_le_sum fun K _ => hpos K
-    rw [Finset.sum_const, smul_eq_mul, mul_one, hS_sum] at hle
-    exact hle
-  have hS_card_eq : S.card = G.degree c - 2 := by
-    have hm2 : K₂ ∈ Finset.univ.erase B₁ := Finset.mem_erase.mpr ⟨hK₂ne, Finset.mem_univ K₂⟩
-    rw [Finset.card_erase_of_mem hm2, Finset.card_erase_of_mem (Finset.mem_univ B₁),
-      Finset.card_univ, hcard_comp]
-    omega
-  have hdegc3 : G.degree c = 3 := by omega
-  have hS_card1 : S.card = 1 := by omega
-  obtain ⟨K₃, hS_eq⟩ := Finset.card_eq_one.mp hS_card1
-  have hK₃_mem : K₃ ∈ S := by rw [hS_eq]; exact Finset.mem_singleton_self K₃
-  have hK₃_ne1 : K₃ ≠ B₁ := (Finset.mem_erase.mp (Finset.mem_erase.mp hK₃_mem).2).1
-  have hK₃_ne2 : K₃ ≠ K₂ := (Finset.mem_erase.mp hK₃_mem).1
-  have hK₃_card : Nat.card K₃.supp = 1 := by
-    rw [hS_eq, Finset.sum_singleton] at hS_sum; exact hS_sum
-  have hKall (K : (G.induce {c}ᶜ).ConnectedComponent) : K = B₁ ∨ K = K₂ ∨ K = K₃ := by
-    by_cases h1 : K = B₁
-    · exact Or.inl h1
-    · by_cases h2 : K = K₂
-      · exact Or.inr (Or.inl h2)
-      · right; right
-        have hm : K ∈ S := Finset.mem_erase.mpr ⟨h2, Finset.mem_erase.mpr ⟨h1, Finset.mem_univ K⟩⟩
-        rw [hS_eq] at hm
-        exact Finset.mem_singleton.mp hm
-  let w : V := (branchRoot hG c K₃).val.val
-  have hadj_cw : G.Adj c w := branchRoot_adj hG c K₃
-  have hw : G.degree w = 1 := by
-    have h1 : Fintype.card K₃.supp = 1 := by rw [← Nat.card_eq_fintype_card]; exact hK₃_card
-    have : Subsingleton K₃.supp := Fintype.card_le_one_iff_subsingleton.mp h1.le
-    have hdw : K₃.toSimpleGraph.degree (branchRoot hG c K₃) = 0 := by
-      rw [← SimpleGraph.card_neighborFinset_eq_degree, Finset.card_eq_zero,
-        Finset.eq_empty_iff_forall_notMem]
-      intro y hy
-      rw [mem_neighborFinset] at hy
-      exact hy.ne (Subsingleton.elim _ y)
-    have hbr := branch_degree_eq hG c K₃ (branchRoot hG c K₃)
-    rw [if_pos rfl] at hbr
-    change K₃.toSimpleGraph.degree (branchRoot hG c K₃) = G.degree w - 1 at hbr
-    have hposw : 1 ≤ G.degree w := by
-      rw [← SimpleGraph.card_neighborFinset_eq_degree]
-      exact Finset.card_pos.mpr ⟨c, (G.mem_neighborFinset _ _).mpr hadj_cw.symm⟩
-    omega
-  have hwR : w ∈ branchSet R := by
-    rw [sideComp_compl hG hadj]
-    rintro ⟨z, hz, hzw⟩
-    have hz' : z = (branchRoot hG c K₃).val := Subtype.ext hzw
-    exact hK₃_ne1 ((branchRoot hG c K₃).prop.symm.trans (hz' ▸ hz))
-  have hwr₁ : w ≠ r₁ := by
-    obtain ⟨z, _, hzw⟩ := hwR; rw [← hzw]; exact z.prop
-  have hw_mem : (⟨w, hwr₁⟩ : ({r₁}ᶜ : Set V)) ∈ R.supp := by
-    obtain ⟨z, hz, hzw⟩ := hwR
-    have : (⟨w, hwr₁⟩ : ({r₁}ᶜ : Set V)) = z := Subtype.ext hzw.symm
-    rwa [this]
-  have hwc : w ≠ c := hadj_cw.ne'
-  have hdegR : R.toSimpleGraph.degree rR = 2 := by
-    rw [show R.toSimpleGraph.degree rR = G.degree c - 1 from side_root_deg_eq hG hadj.symm]; omega
-  have hdegwR : R.toSimpleGraph.degree ⟨⟨w, hwr₁⟩, hw_mem⟩ = 1 := by
-    have hne : (⟨⟨w, hwr₁⟩, hw_mem⟩ : R.supp) ≠ rR := fun h =>
-      hwc (congrArg (fun z : R.supp => z.val.val) h)
-    have hbr := branch_degree_eq hG r₁ R ⟨⟨w, hwr₁⟩, hw_mem⟩
-    rw [branchRoot_sideComp hG hadj.symm, if_neg hne, Nat.sub_zero] at hbr
-    exact hbr.trans hw
-  have hadjR_cw : R.toSimpleGraph.Adj rR ⟨⟨w, hwr₁⟩, hw_mem⟩ := hadj_cw
-  have hdeg_del_w : Nat.card ((R.toSimpleGraph.induce {⟨⟨w, hwr₁⟩, hw_mem⟩}ᶜ).neighborSet
-      ⟨rR, fun h => hwc (congrArg (fun z : R.supp => z.val.val) h.symm)⟩) = 1 := by
-    rw [nat_card_neighborSet_eq_degree]
-    have hd := degree_delete R.toSimpleGraph ⟨⟨w, hwr₁⟩, hw_mem⟩
-      ⟨rR, fun h => hwc (congrArg (fun z : R.supp => z.val.val) h.symm)⟩
-    rw [if_pos hadjR_cw.symm, hdegR] at hd
-    exact hd
-  have hv0 : ∃ v₀ : V, G.degree v₀ = 1 ∧ v₀ ∈ branchSet R ∧ v₀ ≠ w := by
-    obtain ⟨x, hx⟩ := branch_has_leaf hG c K₂
-    have hxR : x.val.val ∈ branchSet R := by
-      rw [sideComp_compl hG hadj]
-      rintro ⟨z, hz, hzx⟩
-      have hz' : z = x.val := Subtype.ext hzx
-      exact hK₂ne (x.prop.symm.trans (hz' ▸ hz))
-    have hxne : x.val.val ≠ w := fun heq => by
-      have hz' : x.val = (branchRoot hG c K₃).val := Subtype.ext heq
-      exact hK₃_ne2 ((branchRoot hG c K₃).prop.symm.trans (hz' ▸ x.prop))
-    exact ⟨x.val.val, hx, hxR, hxne⟩
-  refine ⟨w, hw, hwR, hwr₁, hw_mem, hwc, hdegwR, hadjR_cw, hdeg_del_w, hv0, ?_⟩
-  intro v hv hvR hvw
-  have hvr₁ : v ≠ r₁ := by obtain ⟨z, _, hzv⟩ := hvR; rw [← hzv]; exact z.prop
-  have hv_mem : (⟨v, hvr₁⟩ : ({r₁}ᶜ : Set V)) ∈ R.supp := by
-    obtain ⟨z, hz, hzv⟩ := hvR
-    have : (⟨v, hvr₁⟩ : ({r₁}ᶜ : Set V)) = z := Subtype.ext hzv.symm
-    rwa [this]
-  have hvc : v ≠ c := fun h => by rw [h] at hv; omega
-  refine ⟨hvr₁, hv_mem, hvc, ?_⟩
-  have hnotadj : ¬ G.Adj c v := by
-    intro hadj_cv
-    let Kv := (G.induce {c}ᶜ).connectedComponentMk ⟨v, hvc⟩
-    have hbrv : branchRoot hG c Kv = ⟨⟨v, hvc⟩, rfl⟩ := by
-      symm
-      rw [← branchRoot_eq_iff hG c Kv]
-      exact hadj_cv
-    have hcard_Kv : Nat.card Kv.supp = 1 := by
-      by_contra hne1
-      have h2 : 2 ≤ Fintype.card Kv.supp := by
-        have := hpos Kv
-        rw [Nat.card_eq_fintype_card] at this hne1
+private lemma bicentroid_deg2_half_map {α : Type*} [Fintype α] {T : SimpleGraph α} (hT : T.IsTree)
+    {a b b' : α} {m : ℕ} (hm : 3 ≤ m) (hab : T.Adj a b) (hbb' : b' ∈ T.neighborFinset b) (hb'a : b' ≠ a)
+    (hside_ab : (sideSet T a b).card = m) (hcard : Fintype.card α = 2 * m)
+    (hdegb : T.degree b = 2) (hb'_card : (sideSet T b b').card = m - 1) {tA : RType}
+    (hbrA : branches (T.induce (sideSet T b a : Set α)) ⟨a, self_mem_sideSet hT hab.symm⟩ = {tA}) :
+    ((univ.filter fun u : α => T.degree u = 1) ∩ sideSet T a b).val.map (uniCentBr T) =
+    (attachDelTypes (T.induce (sideSet T b b' : Set α)) ⟨b', self_mem_sideSet hT (mem_nb hbb')⟩).map
+      (fun t => ({tA, t} : Multiset RType)) := by
+  let Bb := T.induce (sideSet T b b' : Set α)
+  let rb : ↑(sideSet T b b' : Set α) := ⟨b', self_mem_sideSet hT (mem_nb hbb')⟩
+  have hbb'_adj : T.Adj b b' := mem_nb hbb'
+  rw [attachDelTypes, Multiset.map_map]
+  have hnrl : ((univ.filter fun u : α => T.degree u = 1) ∩ sideSet T a b).val = (nonRootLeaves Bb rb).val.map Subtype.val := by
+    have : (univ.filter fun u : α => T.degree u = 1) ∩ sideSet T a b = (nonRootLeaves Bb rb).map ⟨Subtype.val, Subtype.val_injective⟩ := by
+      ext u; simp only [mem_inter, mem_map, Function.Embedding.coeFn_mk, nonRootLeaves, mem_filter, mem_erase, mem_univ, true_and, and_true]
+      constructor
+      · rintro ⟨hdu, hu2⟩
+        have hub : u ≠ b := fun h => by subst h; omega
+        have hub'_in : u ∈ sideSet T b b' := (sideSet_deg2_sub hT hab.symm hbb'_adj hb'a hdegb hu2).resolve_left hub
+        have hub' : u ≠ b' := fun h => by
+          have := (leaf_in_sideSet_iff hT hbb'_adj hub'_in).mp hdu; rcases this with ⟨_, hc1⟩ | ⟨hne, _⟩; omega; exact hne h
+        exact ⟨⟨u, hub'_in⟩, ⟨fun h => hub' (congrArg Subtype.val h), by dsimp only [Bb]; rw [degree_sideSet_eq hT hbb'_adj hub'_in hub']; exact hdu⟩, rfl⟩
+      · rintro ⟨y, ⟨hyr, hds⟩, rfl⟩
+        have hyb' : y.1 ≠ b' := fun h => hyr (Subtype.ext h)
+        have hdu : T.degree y.1 = 1 := (leaf_in_sideSet_iff hT hbb'_adj y.2).mpr (Or.inr ⟨hyb', hds⟩)
+        have hy2 : y.1 ∈ sideSet T a b := (mem_union.mp (sideSet_union hT hab ▸ mem_univ y.1)).resolve_right fun h =>
+          disjoint_left.mp (sideSet_disjoint_of_ne hT hbb'_adj hab.symm hb'a) y.2 h
+        exact ⟨hdu, hy2⟩
+    rw [this]; rfl
+  rw [hnrl, Multiset.map_map]
+  refine Multiset.map_congr rfl fun y hy => ?_
+  rcases y with ⟨y1, y2⟩
+  have hy' : (⟨y1, y2⟩ : ↑(sideSet T b b' : Set α)) ∈ nonRootLeaves Bb rb := hy
+  simp only [nonRootLeaves, mem_filter, mem_erase, mem_univ, and_true] at hy'
+  have hyb' : y1 ≠ b' := fun h => hy'.1 (Subtype.ext h)
+  have hdu : T.degree y1 = 1 := (leaf_in_sideSet_iff hT hbb'_adj y2).mpr (Or.inr ⟨hyb', hy'.2⟩)
+  have hy2 : y1 ∈ sideSet T a b := (mem_union.mp (sideSet_union hT hab ▸ mem_univ y1)).resolve_right fun h =>
+    disjoint_left.mp (sideSet_disjoint_of_ne hT hbb'_adj hab.symm hb'a) y2 h
+  obtain ⟨hby, huni, _⟩ := uniCentBr_side hT hm hab hside_ab hcard hdu hy2
+  dsimp only [Function.comp_apply]
+  rw [huni, hbrA, Multiset.pair_comm, dif_pos (show (⟨b', self_mem_sideSet hT (mem_nb hbb')⟩ : ↑(sideSet T b b' : Set α)) ≠ ⟨y1, y2⟩ from hy'.1.symm)]
+  congr 1
+  have hatt := rIso_attach_side_leaf hT hab.symm hbb'_adj hb'a.symm hdegb hdu y2 hyb'
+  have hside_in := rIso_sideSet_leaf_in hT hab hdu hy2 hby.symm
+  rw [← hside_in, hatt]; exact attachRoot_fintype_eq _ _
+
+private lemma bicentroidal_ge3 {V W : Type*} [Fintype V] [Fintype W]
+    (hV : 3 ≤ Fintype.card V) {G : SimpleGraph V} {H : SimpleGraph W}
+    (hG : G.IsTree) (hH : H.IsTree) (σ : V ≃ W)
+    (cards : ∀ v : V, Nonempty (G.induce {v}ᶜ ≃g H.induce {σ v}ᶜ))
+    {c1 c2 : V} {d1 d2 : W} {m : ℕ} (hm : 3 ≤ m)
+    (hc : G.Adj c1 c2) (hd : H.Adj d1 d2)
+    (hG1 : (sideSet G c2 c1).card = m) (hG2 : (sideSet G c1 c2).card = m)
+    (hH1 : (sideSet H d2 d1).card = m) (hH2 : (sideSet H d1 d2).card = m)
+    (hVm : Fintype.card V = 2 * m) (hWm : Fintype.card W = 2 * m)
+    (hG1_3 : 3 ≤ G.degree c1) (hG2_3 : 3 ≤ G.degree c2) :
+    Nonempty (G ≃g H) := by
+  let G1 := G.induce (sideSet G c2 c1 : Set V); let G2 := G.induce (sideSet G c1 c2 : Set V)
+  let H1 := H.induce (sideSet H d2 d1 : Set W); let H2 := H.induce (sideSet H d1 d2 : Set W)
+  let rc1 : ↑(sideSet G c2 c1 : Set V) := ⟨c1, self_mem_sideSet hG hc.symm⟩
+  let rc2 : ↑(sideSet G c1 c2 : Set V) := ⟨c2, self_mem_sideSet hG hc⟩
+  let rd1 : ↑(sideSet H d2 d1 : Set W) := ⟨d1, self_mem_sideSet hH hd.symm⟩
+  let rd2 : ↑(sideSet H d1 d2 : Set W) := ⟨d2, self_mem_sideSet hH hd⟩
+  have hσ_br : ∀ u : V, G.degree u = 1 → uniCentBr G u = uniCentBr H (σ u) := fun u hdu =>
+    uniCentBr_deck_eq hV hG hH σ cards hm hc hd hG2 hH2 hVm hWm hdu
+  have hH_all3 : ∀ w : W, H.degree w = 1 → 3 ≤ (uniCentBr H w).card := fun w hdw => by
+    let u := σ.symm w
+    have hdu : G.degree u = 1 := by rw [degree_eq_of_deck hV σ cards u, σ.apply_symm_apply]; exact hdw
+    rw [← σ.apply_symm_apply w, ← hσ_br u hdu]
+    rcases mem_union.mp (sideSet_union hG hc ▸ mem_univ u) with hu2 | hu1
+    · obtain ⟨_, _, hc'⟩ := uniCentBr_side hG hm hc hG2 hVm hdu hu2; omega
+    · obtain ⟨_, _, hc'⟩ := uniCentBr_side hG hm hc.symm hG1 hVm hdu hu1; omega
+  have hH1_3 : 3 ≤ H.degree d1 := by
+    obtain ⟨w, hw2, hdw⟩ := exists_leaf_in_sideSet hH hd
+    obtain ⟨_, _, hc'⟩ := uniCentBr_side hH hm hd hH2 hWm hdw hw2
+    have := hH_all3 w hdw; omega
+  have hH2_3 : 3 ≤ H.degree d2 := by
+    obtain ⟨w, hw1, hdw⟩ := exists_leaf_in_sideSet hH hd.symm
+    obtain ⟨_, _, hc'⟩ := uniCentBr_side hH hm hd.symm hH1 hWm hdw hw1
+    have := hH_all3 w hdw; omega
+  have hfiltG : ∀ u : V, G.degree u = 1 →
+      (uniCentBr G u).filter (fun t => t.1 < m - 1) = branches G1 rc1 ∨
+      (uniCentBr G u).filter (fun t => t.1 < m - 1) = branches G2 rc2 := fun u hdu => by
+    rcases mem_union.mp (sideSet_union hG hc ▸ mem_univ u) with hu2 | hu1
+    · left; obtain ⟨hbu, huni, _⟩ := uniCentBr_side hG hm hc hG2 hVm hdu hu2
+      rw [huni]; exact filter_bicentroid_ge3 hG hc hG2 hG1 hG1_3 hu2 hbu
+    · right; obtain ⟨hau, huni, _⟩ := uniCentBr_side hG hm hc.symm hG1 hVm hdu hu1
+      rw [huni]; exact filter_bicentroid_ge3 hG hc.symm hG1 hG2 hG2_3 hu1 hau
+  have hfiltH : ∀ w : W, H.degree w = 1 →
+      (uniCentBr H w).filter (fun t => t.1 < m - 1) = branches H1 rd1 ∨
+      (uniCentBr H w).filter (fun t => t.1 < m - 1) = branches H2 rd2 := fun w hdw => by
+    rcases mem_union.mp (sideSet_union hH hd ▸ mem_univ w) with hw2 | hw1
+    · left; obtain ⟨hbu, huni, _⟩ := uniCentBr_side hH hm hd hH2 hWm hdw hw2
+      rw [huni]; exact filter_bicentroid_ge3 hH hd hH2 hH1 hH1_3 hw2 hbu
+    · right; obtain ⟨hau, huni, _⟩ := uniCentBr_side hH hm hd.symm hH1 hWm hdw hw1
+      rw [huni]; exact filter_bicentroid_ge3 hH hd.symm hH1 hH2 hH2_3 hw1 hau
+  have hG1_in : branches G1 rc1 = branches H1 rd1 ∨ branches G1 rc1 = branches H2 rd2 := by
+    obtain ⟨u, hu2, hdu⟩ := exists_leaf_in_sideSet hG hc
+    obtain ⟨hbu, huni, _⟩ := uniCentBr_side hG hm hc hG2 hVm hdu hu2
+    have h1 := filter_bicentroid_ge3 hG hc hG2 hG1 hG1_3 hu2 hbu
+    rw [← h1, ← huni, hσ_br u hdu]
+    exact hfiltH (σ u) ((degree_eq_of_deck hV σ cards u).symm.trans hdu)
+  have hG2_in : branches G2 rc2 = branches H1 rd1 ∨ branches G2 rc2 = branches H2 rd2 := by
+    obtain ⟨u, hu1, hdu⟩ := exists_leaf_in_sideSet hG hc.symm
+    obtain ⟨hau, huni, _⟩ := uniCentBr_side hG hm hc.symm hG1 hVm hdu hu1
+    have h1 := filter_bicentroid_ge3 hG hc.symm hG1 hG2 hG2_3 hu1 hau
+    rw [← h1, ← huni, hσ_br u hdu]
+    exact hfiltH (σ u) ((degree_eq_of_deck hV σ cards u).symm.trans hdu)
+  have hH1_in : branches H1 rd1 = branches G1 rc1 ∨ branches H1 rd1 = branches G2 rc2 := by
+    obtain ⟨w, hw2, hdw⟩ := exists_leaf_in_sideSet hH hd
+    obtain ⟨hbu, huni, _⟩ := uniCentBr_side hH hm hd hH2 hWm hdw hw2
+    have h1 := filter_bicentroid_ge3 hH hd hH2 hH1 hH1_3 hw2 hbu
+    let u := σ.symm w
+    have hdu : G.degree u = 1 := by rw [degree_eq_of_deck hV σ cards u, σ.apply_symm_apply]; exact hdw
+    rw [← h1, ← huni, ← σ.apply_symm_apply w, ← hσ_br u hdu]
+    exact hfiltG u hdu
+  have hH2_in : branches H2 rd2 = branches G1 rc1 ∨ branches H2 rd2 = branches G2 rc2 := by
+    obtain ⟨w, hw1, hdw⟩ := exists_leaf_in_sideSet hH hd.symm
+    obtain ⟨hau, huni, _⟩ := uniCentBr_side hH hm hd.symm hH1 hWm hdw hw1
+    have h1 := filter_bicentroid_ge3 hH hd.symm hH1 hH2 hH2_3 hw1 hau
+    let u := σ.symm w
+    have hdu : G.degree u = 1 := by rw [degree_eq_of_deck hV σ cards u, σ.apply_symm_apply]; exact hdw
+    rw [← h1, ← huni, ← σ.apply_symm_apply w, ← hσ_br u hdu]
+    exact hfiltG u hdu
+  have hdone : (branches G1 rc1 = branches H1 rd1 ∧ branches G2 rc2 = branches H2 rd2) ∨
+      (branches G1 rc1 = branches H2 rd2 ∧ branches G2 rc2 = branches H1 rd1) := by
+    rcases hG1_in with h1 | h1 <;> rcases hG2_in with h2 | h2
+    · rcases hH2_in with h3 | h3
+      · exact Or.inl ⟨h1, h2.trans (h1.symm.trans h3.symm)⟩
+      · exact Or.inl ⟨h1, h3.symm⟩
+    · exact Or.inl ⟨h1, h2⟩
+    · exact Or.inr ⟨h1, h2⟩
+    · rcases hH1_in with h3 | h3
+      · exact Or.inr ⟨h1, h2.trans (h1.symm.trans h3.symm)⟩
+      · exact Or.inr ⟨h1, h3.symm⟩
+  rcases hdone with ⟨h1, h2⟩ | ⟨h1, h2⟩
+  · exact iso_of_bicenter_sides hG hH hc hd
+      (toRType_eq_iff.mpr (iso_of_branches_eq (sideSet_isTree hG hc.symm) (sideSet_isTree hH hd.symm) h1))
+      (toRType_eq_iff.mpr (iso_of_branches_eq (sideSet_isTree hG hc) (sideSet_isTree hH hd) h2))
+  · exact iso_of_bicenter_sides hG hH hc hd.symm
+      (toRType_eq_iff.mpr (iso_of_branches_eq (sideSet_isTree hG hc.symm) (sideSet_isTree hH hd) h1))
+      (toRType_eq_iff.mpr (iso_of_branches_eq (sideSet_isTree hG hc) (sideSet_isTree hH hd.symm) h2))
+
+private lemma bicentroidal_asym {V W : Type*} [Fintype V] [Fintype W]
+    (hV : 3 ≤ Fintype.card V) {G : SimpleGraph V} {H : SimpleGraph W}
+    (hG : G.IsTree) (hH : H.IsTree) (σ : V ≃ W)
+    (cards : ∀ v : V, Nonempty (G.induce {v}ᶜ ≃g H.induce {σ v}ᶜ))
+    {c1 c2 : V} {e1 e2 : W} {m : ℕ} (hm : 3 ≤ m)
+    (hc : G.Adj c1 c2) (he : H.Adj e1 e2)
+    (hG1 : (sideSet G c2 c1).card = m) (hG2 : (sideSet G c1 c2).card = m)
+    (hE1 : (sideSet H e2 e1).card = m) (hE2 : (sideSet H e1 e2).card = m)
+    (hVm : Fintype.card V = 2 * m) (hWm : Fintype.card W = 2 * m)
+    (hG1_3 : 3 ≤ G.degree c1) (hG2_2 : G.degree c2 = 2)
+    (hE1_3 : 3 ≤ H.degree e1) (hE2_2 : H.degree e2 = 2) :
+    Nonempty (G ≃g H) := by
+  let G1 := G.induce (sideSet G c2 c1 : Set V); let G2 := G.induce (sideSet G c1 c2 : Set V)
+  let E1 := H.induce (sideSet H e2 e1 : Set W); let E2 := H.induce (sideSet H e1 e2 : Set W)
+  let rc1 : ↑(sideSet G c2 c1 : Set V) := ⟨c1, self_mem_sideSet hG hc.symm⟩
+  let rc2 : ↑(sideSet G c1 c2 : Set V) := ⟨c2, self_mem_sideSet hG hc⟩
+  let re1 : ↑(sideSet H e2 e1 : Set W) := ⟨e1, self_mem_sideSet hH he.symm⟩
+  let re2 : ↑(sideSet H e1 e2 : Set W) := ⟨e2, self_mem_sideSet hH he⟩
+  have hσ_br : ∀ u : V, G.degree u = 1 → uniCentBr G u = uniCentBr H (σ u) := fun u hdu =>
+    uniCentBr_deck_eq hV hG hH σ cards hm hc he hG2 hE2 hVm hWm hdu
+  have hbr1 : branches G1 rc1 = branches E1 re1 := by
+    obtain ⟨u, hu2, hdu⟩ := exists_leaf_in_sideSet hG hc
+    obtain ⟨hbu, huniG, hcardG⟩ := uniCentBr_side hG hm hc hG2 hVm hdu hu2
+    have hdu' : H.degree (σ u) = 1 := (degree_eq_of_deck hV σ cards u).symm.trans hdu
+    have hσu2 : σ u ∈ sideSet H e1 e2 := by
+      by_contra hnot
+      have h1 := (mem_union.mp (sideSet_union hH he ▸ mem_univ (σ u))).resolve_left hnot
+      obtain ⟨_, _, hcardH⟩ := uniCentBr_side hH hm he.symm hE1 hWm hdu' h1
+      rw [← hσ_br u hdu] at hcardH; omega
+    obtain ⟨hbu', huniH, _⟩ := uniCentBr_side hH hm he hE2 hWm hdu' hσu2
+    have h1 := filter_bicentroid_ge3 hG hc hG2 hG1 hG1_3 hu2 hbu
+    have h2 := filter_bicentroid_ge3 hH he hE2 hE1 hE1_3 hσu2 hbu'
+    rw [← h1, ← h2, ← huniG, ← huniH, hσ_br u hdu]
+  have hG1_iso_E1 : rIso G1 rc1 E1 re1 :=
+    iso_of_branches_eq (sideSet_isTree hG hc.symm) (sideSet_isTree hH he.symm) hbr1
+  let S_G := (univ.filter fun u : V => G.degree u = 1) ∩ sideSet G c2 c1
+  let S_H := (univ.filter fun w : W => H.degree w = 1) ∩ sideSet H e2 e1
+  have hS_map : S_H = S_G.map σ.toEmbedding := by
+    ext w; simp only [S_G, S_H, mem_inter, mem_map, mem_filter, mem_univ, true_and]
+    constructor
+    · rintro ⟨hdw, hw1⟩
+      let u := σ.symm w
+      have hdu : G.degree u = 1 := by rw [degree_eq_of_deck hV σ cards u, σ.apply_symm_apply]; exact hdw
+      obtain ⟨_, _, hcardH⟩ := uniCentBr_side hH hm he.symm hE1 hWm hdw hw1
+      have hu1 : u ∈ sideSet G c2 c1 := by
+        by_contra hnot
+        have hu2 := (mem_union.mp (sideSet_union hG hc ▸ mem_univ u)).resolve_right hnot
+        obtain ⟨_, _, hcardG⟩ := uniCentBr_side hG hm hc hG2 hVm hdu hu2
+        rw [hσ_br u hdu, σ.apply_symm_apply] at hcardG; omega
+      exact ⟨u, ⟨hdu, hu1⟩, σ.apply_symm_apply w⟩
+    · rintro ⟨u, ⟨hdu, hu1⟩, rfl⟩
+      have hdu' : H.degree (σ u) = 1 := (degree_eq_of_deck hV σ cards u).symm.trans hdu
+      obtain ⟨_, _, hcardG⟩ := uniCentBr_side hG hm hc.symm hG1 hVm hdu hu1
+      have hσu1 : σ u ∈ sideSet H e2 e1 := by
+        by_contra hnot
+        have hw2 := (mem_union.mp (sideSet_union hH he ▸ mem_univ (σ u))).resolve_right hnot
+        obtain ⟨_, _, hcardH⟩ := uniCentBr_side hH hm he hE2 hWm hdu' hw2
+        rw [← hσ_br u hdu] at hcardH; omega
+      exact ⟨hdu', hσu1⟩
+  obtain ⟨b2, hb2_nb, _, _, hbrG2⟩ := bicentroid_deg2_nb hG hm hc.symm hG2 hG2_2
+  obtain ⟨f2, hf2_nb, _, _, hbrE2⟩ := bicentroid_deg2_nb hH hm he.symm hE2 hE2_2
+  let tG2 := toRType (G.induce (sideSet G c2 b2 : Set V)) ⟨b2, self_mem_sideSet hG (mem_nb hb2_nb)⟩
+  let tE2 := toRType (H.induce (sideSet H e2 f2 : Set W)) ⟨f2, self_mem_sideSet hH (mem_nb hf2_nb)⟩
+  have hjoin_eq : (S_G.val.map (uniCentBr G)).join = (S_H.val.map (uniCentBr H)).join := by
+    have hv : S_H.val = S_G.val.map σ := by rw [hS_map]; rfl
+    rw [hv, Multiset.map_map]; congr 1
+    exact Multiset.map_congr rfl fun u hu => hσ_br u (mem_filter.mp (mem_inter.mp hu).1).2
+  have hSG_join := bicentroid_deg2_join hG hm hc hG1 hG2 hVm hG2_2 hbrG2
+  have hSH_join := bicentroid_deg2_join hH hm he hE1 hE2 hWm hE2_2 hbrE2
+  have hcard_S : S_H.card = S_G.card := by rw [hS_map, card_map]
+  rw [hSG_join, hSH_join] at hjoin_eq
+  change Multiset.replicate S_G.card tG2 + leafDelTypes G1 rc1 = Multiset.replicate S_H.card tE2 + leafDelTypes E1 re1 at hjoin_eq
+  rw [hcard_S, leafDelTypes_congr hG1_iso_E1] at hjoin_eq
+  have hSG_pos : 0 < S_G.card := by
+    obtain ⟨u, hu1, hdu⟩ := exists_leaf_in_sideSet hG hc.symm
+    exact card_pos.mpr ⟨u, mem_inter.mpr ⟨mem_filter.mpr ⟨mem_univ _, hdu⟩, hu1⟩⟩
+  have ht_eq : tG2 = tE2 := multiset_pair_sum_cancel hSG_pos hjoin_eq
+  have hbr2 : branches G2 rc2 = branches E2 re2 := by
+    rw [hbrG2, hbrE2]; exact congrArg (fun x => ({x} : Multiset RType)) ht_eq
+  exact iso_of_bicenter_sides hG hH hc he
+    (toRType_eq_iff.mpr hG1_iso_E1)
+    (toRType_eq_iff.mpr (iso_of_branches_eq (sideSet_isTree hG hc) (sideSet_isTree hH he) hbr2))
+
+private lemma bicentroidal_deg2 {V W : Type*} [Fintype V] [Fintype W]
+    (hV : 3 ≤ Fintype.card V) {G : SimpleGraph V} {H : SimpleGraph W}
+    (hG : G.IsTree) (hH : H.IsTree) (σ : V ≃ W)
+    (cards : ∀ v : V, Nonempty (G.induce {v}ᶜ ≃g H.induce {σ v}ᶜ))
+    {c1 c2 : V} {d1 d2 : W} {m : ℕ} (hm : 3 ≤ m)
+    (hc : G.Adj c1 c2) (hd : H.Adj d1 d2)
+    (hG1 : (sideSet G c2 c1).card = m) (hG2 : (sideSet G c1 c2).card = m)
+    (hH1 : (sideSet H d2 d1).card = m) (hH2 : (sideSet H d1 d2).card = m)
+    (hVm : Fintype.card V = 2 * m) (hWm : Fintype.card W = 2 * m)
+    (hG1_2 : G.degree c1 = 2) (hG2_2 : G.degree c2 = 2)
+    (hnotpath : ∃ v : V, 3 ≤ G.degree v) :
+    Nonempty (G ≃g H) := by
+  have hσ_br : ∀ u : V, G.degree u = 1 → uniCentBr G u = uniCentBr H (σ u) := fun u hdu =>
+    uniCentBr_deck_eq hV hG hH σ cards hm hc hd hG2 hH2 hVm hWm hdu
+  have hH_all2 : ∀ w : W, H.degree w = 1 → (uniCentBr H w).card = 2 := fun w hdw => by
+    let u := σ.symm w
+    have hdu : G.degree u = 1 := by rw [degree_eq_of_deck hV σ cards u, σ.apply_symm_apply]; exact hdw
+    rw [← σ.apply_symm_apply w, ← hσ_br u hdu]
+    rcases mem_union.mp (sideSet_union hG hc ▸ mem_univ u) with hu2 | hu1
+    · obtain ⟨_, _, hc'⟩ := uniCentBr_side hG hm hc hG2 hVm hdu hu2; omega
+    · obtain ⟨_, _, hc'⟩ := uniCentBr_side hG hm hc.symm hG1 hVm hdu hu1; omega
+  have hH1_2 : H.degree d1 = 2 := by
+    obtain ⟨w, hw2, hdw⟩ := exists_leaf_in_sideSet hH hd
+    obtain ⟨_, _, hc'⟩ := uniCentBr_side hH hm hd hH2 hWm hdw hw2
+    have := hH_all2 w hdw; omega
+  have hH2_2 : H.degree d2 = 2 := by
+    obtain ⟨w, hw1, hdw⟩ := exists_leaf_in_sideSet hH hd.symm
+    obtain ⟨_, _, hc'⟩ := uniCentBr_side hH hm hd.symm hH1 hWm hdw hw1
+    have := hH_all2 w hdw; omega
+  obtain ⟨b1, hb1_nb, hb1_ne, hb1_card, hbrG1⟩ := bicentroid_deg2_nb hG hm hc hG1 hG1_2
+  obtain ⟨b2, hb2_nb, hb2_ne, hb2_card, hbrG2⟩ := bicentroid_deg2_nb hG hm hc.symm hG2 hG2_2
+  obtain ⟨e1, he1_nb, he1_ne, he1_card, hbrH1⟩ := bicentroid_deg2_nb hH hm hd hH1 hH1_2
+  obtain ⟨e2, he2_nb, he2_ne, he2_card, hbrH2⟩ := bicentroid_deg2_nb hH hm hd.symm hH2 hH2_2
+  have hcb1 := mem_nb hb1_nb; have hcb2 := mem_nb hb2_nb
+  have hde1 := mem_nb he1_nb; have hde2 := mem_nb he2_nb
+  let B1G := G.induce (sideSet G c1 b1 : Set V); let B2G := G.induce (sideSet G c2 b2 : Set V)
+  let B1H := H.induce (sideSet H d1 e1 : Set W); let B2H := H.induce (sideSet H d2 e2 : Set W)
+  let rb1 : ↑(sideSet G c1 b1 : Set V) := ⟨b1, self_mem_sideSet hG hcb1⟩
+  let rb2 : ↑(sideSet G c2 b2 : Set V) := ⟨b2, self_mem_sideSet hG hcb2⟩
+  let re1 : ↑(sideSet H d1 e1 : Set W) := ⟨e1, self_mem_sideSet hH hde1⟩
+  let re2 : ↑(sideSet H d2 e2 : Set W) := ⟨e2, self_mem_sideSet hH hde2⟩
+  let a1 := toRType B1G rb1; let a2 := toRType B2G rb2
+  let f1 := toRType B1H re1; let f2 := toRType B2H re2
+  let D1 := attachDelTypes B1G rb1; let D2 := attachDelTypes B2G rb2
+  let E1 := attachDelTypes B1H re1; let E2 := attachDelTypes B2H re2
+  have ha1 : a1.1 = m - 1 := by simp [a1, toRType_fst, B1G, Fintype.card_coe, hb1_card]
+  have ha2 : a2.1 = m - 1 := by simp [a2, toRType_fst, B2G, Fintype.card_coe, hb2_card]
+  have hf1 : f1.1 = m - 1 := by simp [f1, toRType_fst, B1H, Fintype.card_coe, he1_card]
+  have hf2 : f2.1 = m - 1 := by simp [f2, toRType_fst, B2H, Fintype.card_coe, he2_card]
+  have hnot_all_path : stemR a1 < m - 1 ∨ stemR a2 < m - 1 := by
+    obtain ⟨v, hv⟩ := hnotpath
+    have hvc1 : v ≠ c1 := fun h => by subst h; omega
+    have hvc2 : v ≠ c2 := fun h => by subst h; omega
+    rcases mem_union.mp (sideSet_union hG hc ▸ mem_univ v) with hv2 | hv1
+    · have hv_in : v ∈ sideSet G c2 b2 := (sideSet_deg2_sub hG hc.symm hcb2 hb2_ne hG2_2 hv2).resolve_left hvc2
+      exact Or.inr (hb2_card ▸ branch_stem_lt_of_deg3 hG hcb2 hv_in hv)
+    · have hv_in : v ∈ sideSet G c1 b1 := (sideSet_deg2_sub hG hc hcb1 hb1_ne hG1_2 hv1).resolve_left hvc1
+      exact Or.inl (hb1_card ▸ branch_stem_lt_of_deg3 hG hcb1 hv_in hv)
+  have hD1_ne : 0 < D1.card := by
+    dsimp only [D1]; rw [attachDelTypes, Multiset.card_map]
+    exact card_pos.mpr (exists_nonRootLeaf_of_two_le (sideSet_isTree hG hcb1) (by simp [Fintype.card_coe, hb1_card]; omega) rb1)
+  have hD2_ne : 0 < D2.card := by
+    dsimp only [D2]; rw [attachDelTypes, Multiset.card_map]
+    exact card_pos.mpr (exists_nonRootLeaf_of_two_le (sideSet_isTree hG hcb2) (by simp [Fintype.card_coe, hb2_card]; omega) rb2)
+  have hE1_ne : 0 < E1.card := by
+    dsimp only [E1]; rw [attachDelTypes, Multiset.card_map]
+    exact card_pos.mpr (exists_nonRootLeaf_of_two_le (sideSet_isTree hH hde1) (by simp [Fintype.card_coe, he1_card]; omega) re1)
+  have hE2_ne : 0 < E2.card := by
+    dsimp only [E2]; rw [attachDelTypes, Multiset.card_map]
+    exact card_pos.mpr (exists_nonRootLeaf_of_two_le (sideSet_isTree hH hde2) (by simp [Fintype.card_coe, he2_card]; omega) re2)
+  have hD1_gt : ∀ t ∈ D1, stemR a1 ≤ stemR t ∧ (stemR a1 < m - 1 → stemR a1 < stemR t) := fun t ht =>
+    attachDelTypes_stem_gt (sideSet_isTree hG hcb1) rb1 (by simp [Fintype.card_coe, hb1_card]) ht
+  have hD2_gt : ∀ t ∈ D2, stemR a2 ≤ stemR t ∧ (stemR a2 < m - 1 → stemR a2 < stemR t) := fun t ht =>
+    attachDelTypes_stem_gt (sideSet_isTree hG hcb2) rb2 (by simp [Fintype.card_coe, hb2_card]) ht
+  have hE1_gt : ∀ t ∈ E1, stemR f1 ≤ stemR t ∧ (stemR f1 < m - 1 → stemR f1 < stemR t) := fun t ht =>
+    attachDelTypes_stem_gt (sideSet_isTree hH hde1) re1 (by simp [Fintype.card_coe, he1_card]) ht
+  have hE2_gt : ∀ t ∈ E2, stemR f2 ≤ stemR t ∧ (stemR f2 < m - 1 → stemR f2 < stemR t) := fun t ht =>
+    attachDelTypes_stem_gt (sideSet_isTree hH hde2) re2 (by simp [Fintype.card_coe, he2_card]) ht
+  have hD_eq : ∀ {x y : RType} {Dx Dy : Multiset RType},
+      (x = a1 ∧ Dx = D1 ∨ x = a2 ∧ Dx = D2) →
+      (y = f1 ∧ Dy = E1 ∨ y = f2 ∧ Dy = E2) → x = y → Dx = Dy := by
+    rintro x y Dx Dy (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) hxy <;>
+      exact attachDelTypes_congr (toRType_eq_iff.mp hxy)
+  let leavesG := univ.filter fun u : V => G.degree u = 1
+  let leavesH := univ.filter fun u : W => H.degree u = 1
+  have hleaves_eq : leavesG.val.map (uniCentBr G) = leavesH.val.map (uniCentBr H) := by
+    have hmap : leavesH.val = leavesG.val.map σ := by
+      have : leavesH = leavesG.map σ.toEmbedding := by
+        ext w; simp only [leavesG, leavesH, mem_filter, mem_univ, true_and, mem_map]
+        exact ⟨fun hd => ⟨σ.symm w, by rw [degree_eq_of_deck hV σ cards, Equiv.apply_symm_apply]; exact hd, Equiv.apply_symm_apply _ _⟩,
+          fun ⟨v, hd, hv⟩ => hv ▸ (degree_eq_of_deck hV σ cards v).symm.trans hd⟩
+      rw [this]; rfl
+    rw [hmap, Multiset.map_map]; exact Multiset.map_congr rfl fun u hu => hσ_br u (mem_filter.mp hu).2
+  have hsplitG : leavesG.val = (leavesG ∩ sideSet G c1 c2).val + (leavesG ∩ sideSet G c2 c1).val := by
+    have hp : leavesG = (leavesG ∩ sideSet G c1 c2) ∪ (leavesG ∩ sideSet G c2 c1) := by
+      ext u; simp only [mem_union, mem_inter]
+      exact ⟨fun hu => by rcases mem_union.mp (sideSet_union hG hc ▸ mem_univ u) with h | h; exact Or.inl ⟨hu, h⟩; exact Or.inr ⟨hu, h⟩,
+        fun h => by rcases h with ⟨hu, _⟩ | ⟨hu, _⟩ <;> exact hu⟩
+    have hd' : Disjoint (leavesG ∩ sideSet G c1 c2) (leavesG ∩ sideSet G c2 c1) :=
+      Disjoint.mono inter_subset_right inter_subset_right (sideSet_disjoint G c1 c2)
+    conv_lhs => rw [hp, ← Finset.disjUnion_eq_union _ _ hd', Finset.disjUnion_val]
+  have hsplitH : leavesH.val = (leavesH ∩ sideSet H d1 d2).val + (leavesH ∩ sideSet H d2 d1).val := by
+    have hp : leavesH = (leavesH ∩ sideSet H d1 d2) ∪ (leavesH ∩ sideSet H d2 d1) := by
+      ext u; simp only [mem_union, mem_inter]
+      exact ⟨fun hu => by rcases mem_union.mp (sideSet_union hH hd ▸ mem_univ u) with h | h; exact Or.inl ⟨hu, h⟩; exact Or.inr ⟨hu, h⟩,
+        fun h => by rcases h with ⟨hu, _⟩ | ⟨hu, _⟩ <;> exact hu⟩
+    have hd' : Disjoint (leavesH ∩ sideSet H d1 d2) (leavesH ∩ sideSet H d2 d1) :=
+      Disjoint.mono inter_subset_right inter_subset_right (sideSet_disjoint H d1 d2)
+    conv_lhs => rw [hp, ← Finset.disjUnion_eq_union _ _ hd', Finset.disjUnion_val]
+  have hLHS : leavesG.val.map (uniCentBr G) = D2.map (fun t => ({a1, t} : Multiset RType)) + D1.map (fun t => ({a2, t} : Multiset RType)) := by
+    rw [hsplitG, Multiset.map_add,
+      bicentroid_deg2_half_map hG hm hc hb2_nb hb2_ne hG2 hVm hG2_2 hb2_card hbrG1,
+      bicentroid_deg2_half_map hG hm hc.symm hb1_nb hb1_ne hG1 hVm hG1_2 hb1_card hbrG2]
+  have hRHS : leavesH.val.map (uniCentBr H) = E2.map (fun t => ({f1, t} : Multiset RType)) + E1.map (fun t => ({f2, t} : Multiset RType)) := by
+    rw [hsplitH, Multiset.map_add,
+      bicentroid_deg2_half_map hH hm hd he2_nb he2_ne hH2 hWm hH2_2 he2_card hbrH1,
+      bicentroid_deg2_half_map hH hm hd.symm he1_nb he1_ne hH1 hWm hH1_2 he1_card hbrH2]
+  have hdeck : D2.map (fun t => ({a1, t} : Multiset RType)) + D1.map (fun t => ({a2, t} : Multiset RType)) =
+      E2.map (fun t => ({f1, t} : Multiset RType)) + E1.map (fun t => ({f2, t} : Multiset RType)) :=
+    hLHS.symm.trans (hleaves_eq.trans hRHS)
+  have hpair_eq := reconstruct_pair_of_stem (by omega : 2 ≤ m - 1) ha1 ha2 hf1 hf2 hnot_all_path
+    hD1_ne hD2_ne hE1_ne hE2_ne hD1_gt hD2_gt hE1_gt hE2_gt hD_eq hdeck
+  have ha1_mem : a1 ∈ ({f1, f2} : Multiset RType) := by rw [← hpair_eq]; simp
+  simp only [Multiset.insert_eq_cons, Multiset.mem_cons, Multiset.mem_singleton] at ha1_mem
+  rcases ha1_mem with ha1f1 | ha1f2
+  · have ha2_eq : a2 = f2 := by
+      rw [ha1f1] at hpair_eq
+      exact Multiset.singleton_inj.mp ((Multiset.cons_inj_right f1).mp hpair_eq)
+    exact iso_of_bicenter_sides hG hH hc hd
+      (toRType_eq_iff.mpr (iso_of_branches_eq (sideSet_isTree hG hc.symm) (sideSet_isTree hH hd.symm) (by rw [hbrG1, hbrH1]; exact congrArg (fun x => ({x} : Multiset RType)) ha1f1)))
+      (toRType_eq_iff.mpr (iso_of_branches_eq (sideSet_isTree hG hc) (sideSet_isTree hH hd) (by rw [hbrG2, hbrH2]; exact congrArg (fun x => ({x} : Multiset RType)) ha2_eq)))
+  · have ha2_eq : a2 = f1 := by
+      rw [ha1f2, Multiset.pair_comm f1 f2] at hpair_eq
+      exact Multiset.singleton_inj.mp ((Multiset.cons_inj_right f2).mp hpair_eq)
+    exact iso_of_bicenter_sides hG hH hc hd.symm
+      (toRType_eq_iff.mpr (iso_of_branches_eq (sideSet_isTree hG hc.symm) (sideSet_isTree hH hd) (by rw [hbrG1, hbrH2]; exact congrArg (fun x => ({x} : Multiset RType)) ha1f2)))
+      (toRType_eq_iff.mpr (iso_of_branches_eq (sideSet_isTree hG hc) (sideSet_isTree hH hd.symm) (by rw [hbrG2, hbrH1]; exact congrArg (fun x => ({x} : Multiset RType)) ha2_eq)))
+
+private lemma bicentroidal_core {V W : Type*} [Fintype V] [Fintype W]
+    (hV : 3 ≤ Fintype.card V) {G : SimpleGraph V} {H : SimpleGraph W}
+    (hG : G.IsTree) (hH : H.IsTree) (σ : V ≃ W)
+    (cards : ∀ v : V, Nonempty (G.induce {v}ᶜ ≃g H.induce {σ v}ᶜ))
+    (c1 c2 : V) (hc : G.Adj c1 c2) (hhalf : 2 * (sideSet G c1 c2).card = Fintype.card V)
+    (hnotpath : ∃ v : V, 3 ≤ G.degree v) (hdeg_le : G.degree c2 ≤ G.degree c1) :
+    Nonempty (G ≃g H) := by
+  have hVW : Fintype.card V = Fintype.card W := Fintype.card_congr σ
+  let m := (sideSet G c1 c2).card
+  have hVm : Fintype.card V = 2 * m := by omega
+  have hWm : Fintype.card W = 2 * m := by omega
+  have hG1 : (sideSet G c2 c1).card = m := by have := sideSet_card_add hG hc; omega
+  have hm_ge3 : 3 ≤ m := by
+    by_contra hlt; push Not at hlt
+    obtain ⟨v, hv⟩ := hnotpath
+    have hle2 : ∀ {a b : V} (hab : G.Adj a b), (sideSet G a b).card ≤ 2 → ∀ x ∈ sideSet G a b, G.degree x ≤ 2 := fun {a b} hab h2 x hx => by
+      by_cases hxb : x = b
+      · subst hxb
+        have h1 : (G.induce (sideSet G a x : Set V)).degree ⟨x, self_mem_sideSet hG hab⟩ + 1 = G.degree x :=
+          degree_root_sideSet hG hab
+        have h2' : (G.induce (sideSet G a x : Set V)).degree ⟨x, self_mem_sideSet hG hab⟩ ≤ (sideSet G a x).card - 1 := by
+          rw [← card_neighborFinset_eq_degree]
+          have hsub : (G.induce (sideSet G a x : Set V)).neighborFinset ⟨x, self_mem_sideSet hG hab⟩ ⊆ univ.erase ⟨x, self_mem_sideSet hG hab⟩ :=
+            fun y hy => mem_erase.mpr ⟨(mem_nb hy).ne', mem_univ _⟩
+          have hc' := card_le_card hsub
+          rw [card_erase_of_mem (mem_univ _), card_univ] at hc'
+          have hcoe : Fintype.card ↑(sideSet G a x : Set V) = (sideSet G a x).card := by simp [Fintype.card_coe]
+          omega
         omega
-      have : Nontrivial Kv.supp := Fintype.one_lt_card_iff_nontrivial.mp (by omega)
-      have hpos_deg := (isTree_component hG c Kv).connected.preconnected.degree_pos_of_nontrivial
-        (branchRoot hG c Kv)
-      have hbr := branch_degree_eq hG c Kv (branchRoot hG c Kv)
-      rw [if_pos rfl] at hbr
-      have hval : (branchRoot hG c Kv).val.val = v :=
-        congrArg (fun z : Kv.supp => z.val.val) hbrv
-      rw [hval, hv] at hbr
-      omega
-    rcases hKall Kv with h1 | h2 | h3
-    · rw [h1, hMB] at hcard_Kv; omega
-    · rw [h2, hK₂] at hcard_Kv; omega
-    · have hweq : (⟨v, hvc⟩ : ({c}ᶜ : Set V)) = (branchRoot hG c K₃).val :=
-        (component_unique_neighbor hG c K₃).unique ⟨h3, hadj_cv⟩
-          ⟨(branchRoot hG c K₃).prop, hadj_cw⟩
-      exact hvw (congrArg Subtype.val hweq)
-  have hnotadjR : ¬ R.toSimpleGraph.Adj ⟨⟨v, hvr₁⟩, hv_mem⟩ rR := fun h => hnotadj h.symm
-  rw [nat_card_neighborSet_eq_degree]
-  have hd := degree_delete R.toSimpleGraph ⟨⟨v, hvr₁⟩, hv_mem⟩
-    ⟨rR, fun h => hvc (congrArg (fun z : R.supp => z.val.val) h.symm)⟩
-  rw [if_neg hnotadjR, Nat.sub_zero, hdegR] at hd
-  exact hd
-
-private theorem asymmetric_half_subcase_31 {V W : Type} [Fintype V] [Fintype W]
-    {G : SimpleGraph V} {H : SimpleGraph W}
-    (hG : G.IsTree) (hH : H.IsTree)
-    (σ : V ≃ W) (cards : ∀ v : V, Nonempty (G.induce {v}ᶜ ≃g H.induce {σ v}ᶜ))
-    (hdeg : ∀ v : V, G.degree v = H.degree (σ v))
-    {c r₁ : V} {d r'₁ : W} (hadjG : G.Adj c r₁) (hadjH : H.Adj d r'₁)
-    {M : ℕ} (h2M : 2 ≤ M)
-    (hMBG : Nat.card (sideComp G hadjG).supp = M)
-    (hMRG : Nat.card (sideComp G hadjG.symm).supp = M + 1)
-    (hMBH : Nat.card (sideComp H hadjH).supp = M)
-    (hMRH : Nat.card (sideComp H hadjH.symm).supp = M + 1)
-    (hdegc : 3 ≤ G.degree c) (hdegd : 3 ≤ H.degree d)
-    (hnoG : ∀ K : (G.induce {c}ᶜ).ConnectedComponent, Nat.card K.supp ≠ M - 1)
-    (hnoH : ∀ L : (H.induce {d}ᶜ).ConnectedComponent, Nat.card L.supp ≠ M - 1) :
-    Nonempty (G ≃g H) := by
-  let BG := sideComp G hadjG
-  let RG := sideComp G hadjG.symm
-  let BH := sideComp H hadjH
-  let RH := sideComp H hadjH.symm
-  let rBG : BG.supp := ⟨⟨r₁, hadjG.ne'⟩, rfl⟩
-  let rRG : RG.supp := ⟨⟨c, hadjG.ne⟩, rfl⟩
-  let rBH : BH.supp := ⟨⟨r'₁, hadjH.ne'⟩, rfl⟩
-  let rRH : RH.supp := ⟨⟨d, hadjH.ne⟩, rfl⟩
-  have hRiso : RootedIso RG.toSimpleGraph rRG RH.toSimpleGraph rRH := by
-    obtain ⟨x, hx⟩ := branch_has_leaf hG c BG
-    have hxB : x.val.val ∈ branchSet BG := ⟨x.val, x.prop, rfl⟩
-    have hGcard := asym_leaf_in_B hG hadjG hMBG hMRG h2M hdegc hx hxB
-    have hhasG : hasStrictResidual (tree_delete_leaf hG hx) (M - 1) RG.toSimpleGraph rRG :=
-      (hGcard.2 hnoG RG.toSimpleGraph rRG).mpr (RootedIso.refl _ _)
-    have hw : H.degree (σ x.val.val) = 1 := by rw [← hdeg]; exact hx
-    have hnotbiH : ¬ isBicentroidal (H.induce {σ x.val.val}ᶜ) := by
-      rw [← isBicentroidal_iso (cards x.val.val).some]; exact hGcard.1
-    have hhasH : hasStrictResidual (tree_delete_leaf hH hw) (M - 1) RG.toSimpleGraph rRG :=
-      (hasStrictResidual_iso (tree_delete_leaf hG hx) (tree_delete_leaf hH hw)
-        (cards x.val.val).some (M - 1) RG.toSimpleGraph rRG).mp hhasG
-    have hwB : σ x.val.val ∈ branchSet BH := by
-      by_contra hnotB
-      have hwR : σ x.val.val ∈ branchSet RH := by rw [sideComp_compl hH hadjH]; exact hnotB
-      exact hnotbiH (asym_leaf_in_R hH hadjH hMBH hMRH h2M hdegd hw hwR).1
-    exact ((asym_leaf_in_B hH hadjH hMBH hMRH h2M hdegd hw hwB).2 hnoH RG.toSimpleGraph rRG).mp hhasH |>.symm
-  let IG := {v : V // G.degree v = 1 ∧ v ∈ branchSet RG}
-  let IH := {w : W // H.degree w = 1 ∧ w ∈ branchSet RH}
-  have hIGne : Nonempty IG := by
-    obtain ⟨x, hx⟩ := branch_has_leaf hG r₁ RG
-    exact ⟨⟨x.val.val, hx, ⟨x.val, x.prop, rfl⟩⟩⟩
-  have hbiG (v : V) (hv : G.degree v = 1) :
-      isBicentroidal (G.induce {v}ᶜ) ↔ v ∈ branchSet RG := by
-    by_cases hvR : v ∈ branchSet RG
-    · exact ⟨fun _ => hvR, fun _ => (asym_leaf_in_R hG hadjG hMBG hMRG h2M hdegc hv hvR).1⟩
-    · have hvB : v ∈ branchSet BG := by
-        have := sideComp_compl hG hadjG; by_contra hnb; exact hvR (this.symm ▸ hnb)
-      have hnb := (asym_leaf_in_B hG hadjG hMBG hMRG h2M hdegc hv hvB).1
-      simp [hvR, hnb]
-  have hbiH (w : W) (hw : H.degree w = 1) :
-      isBicentroidal (H.induce {w}ᶜ) ↔ w ∈ branchSet RH := by
-    by_cases hwR : w ∈ branchSet RH
-    · exact ⟨fun _ => hwR, fun _ => (asym_leaf_in_R hH hadjH hMBH hMRH h2M hdegd hw hwR).1⟩
-    · have hwB : w ∈ branchSet BH := by
-        have := sideComp_compl hH hadjH; by_contra hnb; exact hwR (this.symm ▸ hnb)
-      have hnb := (asym_leaf_in_B hH hadjH hMBH hMRH h2M hdegd hw hwB).1
-      simp [hwR, hnb]
-  let σR : IG ≃ IH :=
-    Equiv.subtypeEquiv σ fun v => by
-      constructor
-      · rintro ⟨hv, hvR⟩
-        have hw : H.degree (σ v) = 1 := by rw [← hdeg]; exact hv
-        exact ⟨hw, (hbiH (σ v) hw).mp ((isBicentroidal_iso (cards v).some).mp ((hbiG v hv).mpr hvR))⟩
-      · rintro ⟨hw, hwR⟩
-        have hv : G.degree v = 1 := by rw [hdeg]; exact hw
-        exact ⟨hv, (hbiG v hv).mp ((isBicentroidal_iso (cards v).some).mpr ((hbiH (σ v) hw).mpr hwR))⟩
-  obtain ⟨φ, hφ⟩ := side_leaves_equiv hG hH hadjG hadjH (by omega) hRiso
-  have hsum_raw :
-      (∑ v : IG, halfTreeCount (G.induce {v.val}ᶜ) BG.toSimpleGraph rBG) =
-      ∑ w : IH, halfTreeCount (H.induce {w.val}ᶜ) BG.toSimpleGraph rBG := by
-    refine Fintype.sum_equiv σR _ _ fun v => ?_
-    have hw : H.degree (σ v.val) = 1 := by rw [← hdeg]; exact v.prop.1
-    exact halfTreeCount_iso (tree_delete_leaf hG v.prop.1) (tree_delete_leaf hH hw)
-      (cards v.val).some BG.toSimpleGraph rBG
-  let fG (v : IG) : Prop :=
-    ∃ (hvr₁ : v.val ≠ r₁) (hv_mem : (⟨v.val, hvr₁⟩ : ({r₁}ᶜ : Set V)) ∈ RG.supp) (hvc : v.val ≠ c),
-      RootedIso (RG.toSimpleGraph.induce {⟨⟨v.val, hvr₁⟩, hv_mem⟩}ᶜ)
-        ⟨rRG, fun h => hvc (congrArg (fun z : RG.supp => z.val.val) h.symm)⟩ BG.toSimpleGraph rBG
-  let fH (w : IH) : Prop :=
-    ∃ (hwr₁ : w.val ≠ r'₁) (hw_mem : (⟨w.val, hwr₁⟩ : ({r'₁}ᶜ : Set W)) ∈ RH.supp) (hwd : w.val ≠ d),
-      RootedIso (RH.toSimpleGraph.induce {⟨⟨w.val, hwr₁⟩, hw_mem⟩}ᶜ)
-        ⟨rRH, fun h => hwd (congrArg (fun z : RH.supp => z.val.val) h.symm)⟩ BG.toSimpleGraph rBG
-  have hLHS : (∑ v : IG, halfTreeCount (G.induce {v.val}ᶜ) BG.toSimpleGraph rBG) =
-      ∑ v : IG, ((1 : ℕ) + if fG v then 1 else 0) := by
-    refine Finset.sum_congr rfl fun v _ => ?_
-    have hcard := (asym_leaf_in_R hG hadjG hMBG hMRG h2M hdegc v.prop.1 v.prop.2).2.1 BG.toSimpleGraph rBG
-    rw [hcard, if_pos (RootedIso.refl _ _)]
-    congr 1
-    apply if_congr _ rfl rfl
-    dsimp only [fG, RG, rRG]
-    constructor
-    · intro h
-      obtain ⟨z, hz, hvz⟩ := v.prop.2
-      have hvr₁ : v.val ≠ r₁ := hvz ▸ z.prop
-      have hv_mem : (⟨v.val, hvr₁⟩ : ({r₁}ᶜ : Set V)) ∈ (sideComp G hadjG.symm).supp := by
-        have : (⟨v.val, hvr₁⟩ : ({r₁}ᶜ : Set V)) = z := Subtype.ext hvz.symm
-        rwa [this]
-      have hvc : v.val ≠ c := fun heq => by have := v.prop.1; rw [heq] at this; omega
-      exact ⟨hvr₁, hv_mem, hvc, h⟩
-    · rintro ⟨_, _, _, h⟩; exact h
-  have hRHS : (∑ w : IH, halfTreeCount (H.induce {w.val}ᶜ) BG.toSimpleGraph rBG) =
-      ∑ w : IH, ((if RootedIso BH.toSimpleGraph rBH BG.toSimpleGraph rBG then (1 : ℕ) else 0) +
-        if fH w then 1 else 0) := by
-    refine Finset.sum_congr rfl fun w _ => ?_
-    have hcard := (asym_leaf_in_R hH hadjH hMBH hMRH h2M hdegd w.prop.1 w.prop.2).2.1 BG.toSimpleGraph rBG
-    rw [hcard]
-    congr 1
-    apply if_congr _ rfl rfl
-    dsimp only [fH, RH, rRH]
-    constructor
-    · intro h
-      obtain ⟨z, hz, hwz⟩ := w.prop.2
-      have hwr₁ : w.val ≠ r'₁ := hwz ▸ z.prop
-      have hw_mem : (⟨w.val, hwr₁⟩ : ({r'₁}ᶜ : Set W)) ∈ (sideComp H hadjH.symm).supp := by
-        have : (⟨w.val, hwr₁⟩ : ({r'₁}ᶜ : Set W)) = z := Subtype.ext hwz.symm
-        rwa [this]
-      have hwd : w.val ≠ d := fun heq => by have := w.prop.1; rw [heq] at this; omega
-      exact ⟨hwr₁, hw_mem, hwd, h⟩
-    · rintro ⟨_, _, _, h⟩; exact h
-  rw [hLHS, hRHS] at hsum_raw
-  have hBiso : RootedIso BH.toSimpleGraph rBH BG.toSimpleGraph rBG :=
-    pair_recover_of_known_partner hIGne (RootedIso BH.toSimpleGraph rBH BG.toSimpleGraph rBG)
-      fG fH φ (fun v => by
-        obtain ⟨hvy, hwy', hv_mem, hw_mem, hvx, hwx', hdel⟩ := hφ v
-        constructor
-        · rintro ⟨_, _, _, hr⟩; exact ⟨hwy', hw_mem, hwx', hdel.symm.trans hr⟩
-        · rintro ⟨_, _, _, hr⟩; exact ⟨hvy, hv_mem, hvx, hdel.trans hr⟩) hsum_raw
-  exact iso_of_two_halves hG hH hadjG hadjH hRiso hBiso.symm
-
-private theorem asymmetric_half_subcase_32 {V W : Type} [Fintype V] [Fintype W]
-    {G : SimpleGraph V} {H : SimpleGraph W}
-    (hG : G.IsTree) (hH : H.IsTree)
-    (σ : V ≃ W) (cards : ∀ v : V, Nonempty (G.induce {v}ᶜ ≃g H.induce {σ v}ᶜ))
-    (hdeg : ∀ v : V, G.degree v = H.degree (σ v))
-    {c r₁ : V} {d r'₁ : W} (hadjG : G.Adj c r₁) (hadjH : H.Adj d r'₁)
-    {M : ℕ} (h3M : 3 ≤ M)
-    (hMBG : Nat.card (sideComp G hadjG).supp = M)
-    (hMRG : Nat.card (sideComp G hadjG.symm).supp = M + 1)
-    (hMBH : Nat.card (sideComp H hadjH).supp = M)
-    (hMRH : Nat.card (sideComp H hadjH.symm).supp = M + 1)
-    (hdegc : 3 ≤ G.degree c) (hdegd : 3 ≤ H.degree d)
-    (K₂ : (G.induce {c}ᶜ).ConnectedComponent) (hK₂ : Nat.card K₂.supp = M - 1)
-    (L₂ : (H.induce {d}ᶜ).ConnectedComponent) (hL₂ : Nat.card L₂.supp = M - 1) :
-    Nonempty (G ≃g H) := by
-  have h2M : 2 ≤ M := by omega
-  let BG := sideComp G hadjG
-  let RG := sideComp G hadjG.symm
-  let BH := sideComp H hadjH
-  let RH := sideComp H hadjH.symm
-  let rBG : BG.supp := ⟨⟨r₁, hadjG.ne'⟩, rfl⟩
-  let rRG : RG.supp := ⟨⟨c, hadjG.ne⟩, rfl⟩
-  let rBH : BH.supp := ⟨⟨r'₁, hadjH.ne'⟩, rfl⟩
-  let rRH : RH.supp := ⟨⟨d, hadjH.ne⟩, rfl⟩
-  obtain ⟨wG, hwG, hwGR, hwGr₁, hwG_mem, hwGc, hdegwG, hadjwG, hdelwG, ⟨vG0, hvG0, hvG0R, hvG0ne⟩, hdegOtherG⟩ :=
-    asym_deg_three_structure hG hadjG hMBG hMRG h3M hdegc K₂ hK₂
-  obtain ⟨wH, hwH, hwHR, hwHr₁, hwH_mem, hwHd, hdegwH, hadjwH, hdelwH, ⟨vH0, hvH0, hvH0R, hvH0ne⟩, hdegOtherH⟩ :=
-    asym_deg_three_structure hH hadjH hMBH hMRH h3M hdegd L₂ hL₂
-  have hallG : ∀ (v : V) (hv : G.degree v = 1),
-      isBicentroidal (G.induce {v}ᶜ) → hasHalfTree (G.induce {v}ᶜ) BG.toSimpleGraph rBG := by
-    intro v hv hbi
-    have hvR : v ∈ branchSet RG := by
-      by_contra hnotR
-      have hvB : v ∈ branchSet BG := by
-        have := sideComp_compl hG hadjG; by_contra hnb; exact hnotR (this.symm ▸ hnb)
-      exact (asym_leaf_in_B hG hadjG hMBG hMRG h2M hdegc hv hvB).1 hbi
-    exact ((asym_leaf_in_R hG hadjG hMBG hMRG h2M hdegc hv hvR).2.2.1 BG.toSimpleGraph rBG).mpr
-      (Or.inl (RootedIso.refl _ _))
-  have hallH : ∀ (w : W) (hw : H.degree w = 1),
-      isBicentroidal (H.induce {w}ᶜ) → hasHalfTree (H.induce {w}ᶜ) BG.toSimpleGraph rBG := by
-    intro w hw hbi
-    obtain ⟨v, rfl⟩ := σ.surjective w
-    have hv : G.degree v = 1 := by rw [hdeg]; exact hw
-    have hbiG : isBicentroidal (G.induce {v}ᶜ) := (isBicentroidal_iso (cards v).some).mpr hbi
-    exact (hasHalfTree_iso (tree_delete_leaf hG hv) (tree_delete_leaf hH hw)
-      (cards v).some BG.toSimpleGraph rBG).mp (hallG v hv hbiG)
-  have hBiso : RootedIso BG.toSimpleGraph rBG BH.toSimpleGraph rBH := by
-    have h1 := ((asym_leaf_in_R hH hadjH hMBH hMRH h2M hdegd hwH hwHR).2.2.1 BG.toSimpleGraph rBG).mp
-      (hallH wH hwH (asym_leaf_in_R hH hadjH hMBH hMRH h2M hdegd hwH hwHR).1)
-    have h2 := ((asym_leaf_in_R hH hadjH hMBH hMRH h2M hdegd hvH0 hvH0R).2.2.1 BG.toSimpleGraph rBG).mp
-      (hallH vH0 hvH0 (asym_leaf_in_R hH hadjH hMBH hMRH h2M hdegd hvH0 hvH0R).1)
-    rcases h1 with hB | hRw
-    · exact hB.symm
-    · rcases h2 with hB | hRv
-      · exact hB.symm
-      · exfalso
-        have hdeg_eq := (hRw.trans hRv.symm).nat_card_neighborSet_root
-        obtain ⟨_, _, _, hd2⟩ := hdegOtherH vH0 hvH0 hvH0R hvH0ne
+      · rw [← degree_sideSet_eq hG hab hx hxb, ← card_neighborFinset_eq_degree]
+        have hsub : (G.induce (sideSet G a b : Set V)).neighborFinset ⟨x, hx⟩ ⊆ univ.erase ⟨x, hx⟩ :=
+          fun y hy => mem_erase.mpr ⟨(mem_nb hy).ne', mem_univ _⟩
+        have hc' := card_le_card hsub
+        rw [card_erase_of_mem (mem_univ _), card_univ] at hc'
+        have hcoe : Fintype.card ↑(sideSet G a b : Set V) = (sideSet G a b).card := by simp [Fintype.card_coe]
         omega
-  let RGw := RG.toSimpleGraph.induce {⟨⟨wG, hwGr₁⟩, hwG_mem⟩}ᶜ
-  let rRGw : ({(⟨⟨wG, hwGr₁⟩, hwG_mem⟩ : RG.supp)}ᶜ : Set RG.supp) :=
-    ⟨rRG, fun h => hwGc (congrArg (fun z : RG.supp => z.val.val) h.symm)⟩
-  let RHw := RH.toSimpleGraph.induce {⟨⟨wH, hwHr₁⟩, hwH_mem⟩}ᶜ
-  let rRHw : ({(⟨⟨wH, hwHr₁⟩, hwH_mem⟩ : RH.supp)}ᶜ : Set RH.supp) :=
-    ⟨rRH, fun h => hwHd (congrArg (fun z : RH.supp => z.val.val) h.symm)⟩
-  have hotherG : hasOtherHalfOfDegOne (G.induce {wG}ᶜ) BG.toSimpleGraph rBG RGw rRGw :=
-    ((asym_leaf_in_R hG hadjG hMBG hMRG h2M hdegc hwG hwGR).2.2.2
-      BG.toSimpleGraph rBG RGw rRGw).mpr (Or.inl ⟨RootedIso.refl _ _, hdelwG, RootedIso.refl _ _⟩)
-  have hbiG_w : isBicentroidal (G.induce {wG}ᶜ) :=
-    (asym_leaf_in_R hG hadjG hMBG hMRG h2M hdegc hwG hwGR).1
-  have hw_im : H.degree (σ wG) = 1 := by rw [← hdeg]; exact hwG
-  have hbiH_im : isBicentroidal (H.induce {σ wG}ᶜ) :=
-    (isBicentroidal_iso (cards wG).some).mp hbiG_w
-  have hotherH_im : hasOtherHalfOfDegOne (H.induce {σ wG}ᶜ) BG.toSimpleGraph rBG RGw rRGw :=
-    (hasOtherHalfOfDegOne_iso (tree_delete_leaf hG hwG) (tree_delete_leaf hH hw_im)
-      (cards wG).some BG.toSimpleGraph rBG RGw rRGw).mp hotherG
-  have himR : σ wG ∈ branchSet RH := by
-    by_contra hnotR
-    have himB : σ wG ∈ branchSet BH := by
-      have := sideComp_compl hH hadjH; by_contra hnb; exact hnotR (this.symm ▸ hnb)
-    exact (asym_leaf_in_B hH hadjH hMBH hMRH h2M hdegd hw_im himB).1 hbiH_im
-  have him_eq : σ wG = wH := by
-    by_contra hne
-    rcases ((asym_leaf_in_R hH hadjH hMBH hMRH h2M hdegd hw_im himR).2.2.2
-        BG.toSimpleGraph rBG RGw rRGw).mp hotherH_im with ⟨_, hdeg1, _⟩ | ⟨hRvB, hdegB1, _⟩
-    · obtain ⟨_, _, _, hd2⟩ := hdegOtherH (σ wG) hw_im himR hne
-      omega
-    · obtain ⟨_, _, _, hd2⟩ := hdegOtherH (σ wG) hw_im himR hne
-      have hdeg_eq := (hRvB.trans hBiso).nat_card_neighborSet_root
-      dsimp only [BH, rBH] at hdeg_eq
-      omega
-  have hotherH_w : hasOtherHalfOfDegOne (H.induce {wH}ᶜ) BG.toSimpleGraph rBG RGw rRGw := by
-    rw [← him_eq]; exact hotherH_im
-  have hRw_iso : RootedIso RGw rRGw RHw rRHw := by
-    rcases ((asym_leaf_in_R hH hadjH hMBH hMRH h2M hdegd hwH hwHR).2.2.2
-        BG.toSimpleGraph rBG RGw rRGw).mp hotherH_w with ⟨_, _, hiso⟩ | ⟨h1, _, h2⟩
-    · exact hiso.symm
-    · exact (h1.trans (hBiso.trans h2)).symm
-  have hRiso : RootedIso RG.toSimpleGraph rRG RH.toSimpleGraph rRH :=
-    rootedIso_add_leaf_at_root hdegwG hdegwH hadjwG hadjwH hRw_iso
-  exact iso_of_two_halves hG hH hadjG hadjH hRiso hBiso
+    rcases mem_union.mp (sideSet_union hG hc ▸ mem_univ v) with hv2 | hv1
+    · have := hle2 hc (by omega) v hv2; omega
+    · have := hle2 hc.symm (by omega) v hv1; omega
+  let d1 := σ c1
+  obtain ⟨φc1⟩ := cards c1
+  have hsizes := card_sizes_eq_of_deck hG hH φc1
+  have hd2_ex : ∃ d2 ∈ H.neighborFinset d1, (sideSet H d1 d2).card = m := by
+    have hmem : m ∈ (H.neighborFinset d1).val.map (fun w => (sideSet H d1 w).card) :=
+      hsizes ▸ Multiset.mem_map.mpr ⟨c2, nb_mem hc, rfl⟩
+    obtain ⟨d2, hd2, heq⟩ := Multiset.mem_map.mp hmem; exact ⟨d2, hd2, heq⟩
+  obtain ⟨d2, hd2_nb, hH2⟩ := hd2_ex
+  have hd : H.Adj d1 d2 := mem_nb hd2_nb
+  have hH1 : (sideSet H d2 d1).card = m := by have := sideSet_card_add hH hd; omega
+  have hdegc1 : 2 ≤ G.degree c1 := degree_ge_two_of_side_ge_two hG hc (by omega)
+  have hdegc2 : 2 ≤ G.degree c2 := degree_ge_two_of_side_ge_two hG hc.symm (by omega)
+  by_cases hG1_3 : 3 ≤ G.degree c1 <;> by_cases hG2_3 : 3 ≤ G.degree c2
+  · exact bicentroidal_ge3 hV hG hH σ cards hm_ge3 hc hd hG1 rfl hH1 hH2 hVm hWm hG1_3 hG2_3
+  · have hG2_2 : G.degree c2 = 2 := by omega
+    have hσ_br : ∀ u : V, G.degree u = 1 → uniCentBr G u = uniCentBr H (σ u) := fun u hdu =>
+      uniCentBr_deck_eq hV hG hH σ cards hm_ge3 hc hd rfl hH2 hVm hWm hdu
+    have hH_ex3 : 3 ≤ H.degree d1 ∨ 3 ≤ H.degree d2 := by
+      obtain ⟨u, hu2, hdu⟩ := exists_leaf_in_sideSet hG hc
+      obtain ⟨_, _, hcardG⟩ := uniCentBr_side hG hm_ge3 hc rfl hVm hdu hu2
+      have hdu' : H.degree (σ u) = 1 := (degree_eq_of_deck hV σ cards u).symm.trans hdu
+      rcases mem_union.mp (sideSet_union hH hd ▸ mem_univ (σ u)) with hw2 | hw1
+      · obtain ⟨_, _, hcardH⟩ := uniCentBr_side hH hm_ge3 hd hH2 hWm hdu' hw2
+        rw [← hσ_br u hdu] at hcardH; exact Or.inl (by omega)
+      · obtain ⟨_, _, hcardH⟩ := uniCentBr_side hH hm_ge3 hd.symm hH1 hWm hdu' hw1
+        rw [← hσ_br u hdu] at hcardH; exact Or.inr (by omega)
+    have hH_ex2 : H.degree d1 = 2 ∨ H.degree d2 = 2 := by
+      obtain ⟨u, hu1, hdu⟩ := exists_leaf_in_sideSet hG hc.symm
+      obtain ⟨_, _, hcardG⟩ := uniCentBr_side hG hm_ge3 hc.symm hG1 hVm hdu hu1
+      have hdu' : H.degree (σ u) = 1 := (degree_eq_of_deck hV σ cards u).symm.trans hdu
+      rcases mem_union.mp (sideSet_union hH hd ▸ mem_univ (σ u)) with hw2 | hw1
+      · obtain ⟨_, _, hcardH⟩ := uniCentBr_side hH hm_ge3 hd hH2 hWm hdu' hw2
+        rw [← hσ_br u hdu] at hcardH; exact Or.inl (by omega)
+      · obtain ⟨_, _, hcardH⟩ := uniCentBr_side hH hm_ge3 hd.symm hH1 hWm hdu' hw1
+        rw [← hσ_br u hdu] at hcardH; exact Or.inr (by omega)
+    rcases hH_ex3 with h3 | h3 <;> rcases hH_ex2 with h2 | h2
+    · omega
+    · exact bicentroidal_asym hV hG hH σ cards hm_ge3 hc hd hG1 rfl hH1 hH2 hVm hWm hG1_3 hG2_2 h3 h2
+    · exact bicentroidal_asym hV hG hH σ cards hm_ge3 hc hd.symm hG1 rfl hH2 hH1 hVm hWm hG1_3 hG2_2 h3 h2
+    · omega
+  · omega
+  · exact bicentroidal_deg2 hV hG hH σ cards hm_ge3 hc hd hG1 rfl hH1 hH2 hVm hWm (by omega) (by omega) hnotpath
 
-theorem asymmetric_half_reconstruct {V W : Type} [Fintype V] [Fintype W]
-    {G : SimpleGraph V} {H : SimpleGraph W}
-    (hn : 3 ≤ Fintype.card V) (hG : G.IsTree) (hH : H.IsTree)
-    (σ : V ≃ W) (cards : ∀ v : V, Nonempty (G.induce {v}ᶜ ≃g H.induce {σ v}ᶜ))
-    (c : V) (hdegc : 3 ≤ G.degree c)
-    (K₁ : (G.induce {c}ᶜ).ConnectedComponent) (hK₁ : 2 * Nat.card K₁.supp = Fintype.card V - 1) :
+private lemma bicentroidal {V W : Type*} [Fintype V] [Fintype W]
+    (hV : 3 ≤ Fintype.card V) {G : SimpleGraph V} {H : SimpleGraph W}
+    (hG : G.IsTree) (hH : H.IsTree) (σ : V ≃ W)
+    (cards : ∀ v : V, Nonempty (G.induce {v}ᶜ ≃g H.induce {σ v}ᶜ))
+    (c1 c2 : V) (hc : G.Adj c1 c2) (hhalf : 2 * (sideSet G c1 c2).card = Fintype.card V)
+    (hnotpath : ∃ v : V, 3 ≤ G.degree v) :
     Nonempty (G ≃g H) := by
-  obtain ⟨_, hdeg⟩ := deck_edges_degree hn G H σ cards
-  have hcardVW : Fintype.card V = Fintype.card W := Fintype.card_congr σ
-  let d : W := σ c
-  have hdegd : 3 ≤ H.degree d := by rw [← hdeg c]; exact hdegc
-  let M : ℕ := Nat.card K₁.supp
-  have h2M_eq : 2 * M = Fintype.card V - 1 := hK₁
-  have h2M : 2 ≤ M := by
-    have := G.degree_lt_card_verts c
-    omega
-  obtain ⟨ec⟩ := cards c
-  obtain ⟨p, hp_card, hp_iso⟩ := card_comp_equiv_of_iso ec
-  by_cases hM2 : M = 2
-  · have hcard5 : Fintype.card V = 5 := by omega
-    have hle2 (K : (G.induce {c}ᶜ).ConnectedComponent) : Nat.card K.supp ≤ 2 := by
-      by_cases hK : K = K₁
-      · rw [hK]; exact hM2.le
-      · have hlt := other_comp_lt_of_deg_ge_three hG hdegc K₁ K hK
-        omega
-    refine iso_of_branch_equiv hG hH c d p fun K => ?_
-    obtain ⟨eK⟩ := hp_iso K
-    exact rootedIso_of_card_le_two K.connected_toSimpleGraph (p K).connected_toSimpleGraph
-      (Nat.card_congr eK.toEquiv) (hle2 K) (branchRoot hG c K) (branchRoot hH d (p K))
-  · have h3M : 3 ≤ M := by omega
-    let r₁ : V := (branchRoot hG c K₁).val.val
-    have hadjG : G.Adj c r₁ := branchRoot_adj hG c K₁
-    have hK₁_eq : sideComp G hadjG = K₁ := (branchRoot hG c K₁).prop
-    have hMBG : Nat.card (sideComp G hadjG).supp = M := by rw [hK₁_eq]
-    have hMRG : Nat.card (sideComp G hadjG.symm).supp = M + 1 := by
-      have := sideComp_card_add hG hadjG
-      rw [Nat.card_eq_fintype_card (α := V), hMBG] at this
-      omega
-    let L₁ := p K₁
-    have hL₁_card : Nat.card L₁.supp = M := hp_card K₁
-    let r'₁ : W := (branchRoot hH d L₁).val.val
-    have hadjH : H.Adj d r'₁ := branchRoot_adj hH d L₁
-    have hL₁_eq : sideComp H hadjH = L₁ := (branchRoot hH d L₁).prop
-    have hMBH : Nat.card (sideComp H hadjH).supp = M := by rw [hL₁_eq]; exact hL₁_card
-    have hMRH : Nat.card (sideComp H hadjH.symm).supp = M + 1 := by
-      have := sideComp_card_add hH hadjH
-      rw [Nat.card_eq_fintype_card (α := W), ← hcardVW, hMBH] at this
-      omega
-    by_cases hex : ∃ K : (G.induce {c}ᶜ).ConnectedComponent, Nat.card K.supp = M - 1
-    · obtain ⟨K₂, hK₂⟩ := hex
-      exact asymmetric_half_subcase_32 hG hH σ cards hdeg hadjG hadjH h3M
-        hMBG hMRG hMBH hMRH hdegc hdegd K₂ hK₂ (p K₂) ((hp_card K₂).trans hK₂)
-    · push Not at hex
-      have hnoH : ∀ L : (H.induce {d}ᶜ).ConnectedComponent, Nat.card L.supp ≠ M - 1 := by
-        intro L hL
-        obtain ⟨K, rfl⟩ := p.surjective L
-        rw [hp_card] at hL
-        exact hex K hL
-      exact asymmetric_half_subcase_31 hG hH σ cards hdeg hadjG hadjH h2M
-        hMBG hMRG hMBH hMRH hdegc hdegd hex hnoH
+  by_cases h1 : G.degree c2 ≤ G.degree c1
+  · exact bicentroidal_core hV hG hH σ cards c1 c2 hc hhalf hnotpath h1
+  · have hadd := sideSet_card_add hG hc
+    exact bicentroidal_core hV hG hH σ cards c2 c1 hc.symm (by omega) hnotpath (by omega)
 
-end KellyTree
+end
 
+end OMA_KellyTree
 
-namespace KellyTree
-
-open SimpleGraph ReconstructionConjecture
-open scoped BigOperators Classical
-
-private theorem nat_card_compl_singleton {U : Type*} [Finite U] (x : U) :
-    Nat.card ({x}ᶜ : Set U) = Nat.card U - 1 := by
-  let : Fintype U := Fintype.ofFinite U
-  rw [Nat.card_eq_fintype_card, Fintype.card_compl_set, @Fintype.card_unique ({x} : Set U),
-    Nat.card_eq_fintype_card]
-
-private def symRootNeighbor {V : Type} {G : SimpleGraph V} {c r₁ r₂ : V}
-    (hadj1 : G.Adj c r₁) (hadj2 : G.Adj c r₂) (hrne : r₁ ≠ r₂) :
-    ({(⟨⟨c, hadj2.ne⟩, rfl⟩ : (sideComp G hadj2.symm).supp)}ᶜ :
-      Set (sideComp G hadj2.symm).supp) :=
-  ⟨⟨⟨r₁, hrne⟩, (sideComp G hadj2.symm).mem_supp_of_adj_mem_supp rfl hadj1⟩,
-    fun h => hadj1.ne' (congrArg (fun z : (sideComp G hadj2.symm).supp => z.val.val) h)⟩
-
-private theorem sideComp_ne_of_adj_ne {V : Type} {G : SimpleGraph V} (hG : G.IsTree)
-    {c r₁ r₂ : V} (hadj1 : G.Adj c r₁) (hadj2 : G.Adj c r₂) (hrne : r₁ ≠ r₂) :
-    sideComp G hadj1 ≠ sideComp G hadj2 := by
-  intro heq
-  have h1 : (⟨r₁, hadj1.ne'⟩ : ({c}ᶜ : Set V)) ∈ (sideComp G hadj2).supp := heq
-  have huniq := (component_unique_neighbor hG c (sideComp G hadj2)).unique ⟨h1, hadj1⟩ ⟨rfl, hadj2⟩
-  exact hrne (congrArg Subtype.val huniq)
-
-private theorem sideComp_delete_root_iso_other {V : Type} [Fintype V] {G : SimpleGraph V}
-    [DecidableRel G.Adj] (hG : G.IsTree) {c r₁ r₂ : V}
-    (hadj1 : G.Adj c r₁) (hadj2 : G.Adj c r₂) (hrne : r₁ ≠ r₂) (hdegc : G.degree c = 2) :
-    RootedIso
-      ((sideComp G hadj2.symm).toSimpleGraph.induce {⟨⟨c, hadj2.ne⟩, rfl⟩}ᶜ)
-      (symRootNeighbor hadj1 hadj2 hrne)
-      (sideComp G hadj1).toSimpleGraph ⟨⟨r₁, hadj1.ne'⟩, rfl⟩ := by
-  let S₁ := sideComp G hadj2.symm
-  let rS₁ : S₁.supp := ⟨⟨c, hadj2.ne⟩, rfl⟩
-  let B₁ := sideComp G hadj1
-  let B₂ := sideComp G hadj2
-  have hBne : B₁ ≠ B₂ := sideComp_ne_of_adj_ne hG hadj1 hadj2 hrne
-  obtain ⟨K₂, hK₂ne, hKall, _⟩ := two_components_of_deg_two hG hdegc B₂
-  have hK₂eq : K₂ = B₁ := by
-    rcases hKall B₁ with h | h
-    · exact (hBne h).elim
-    · exact h.symm
-  subst hK₂eq
-  have hmem_B1 (x : ({rS₁}ᶜ : Set S₁.supp)) :
-      ∃ hxc : x.val.val.val ≠ c, (⟨x.val.val.val, hxc⟩ : ({c}ᶜ : Set V)) ∈ B₁.supp := by
-    have hxc : x.val.val.val ≠ c := fun h =>
-      x.prop (Subtype.ext (Subtype.ext h))
-    refine ⟨hxc, ?_⟩
-    have hnotB2 : (G.induce {c}ᶜ).connectedComponentMk ⟨x.val.val.val, hxc⟩ ≠ B₂ := by
-      intro heq
-      have hx2 : x.val.val.val ∈ branchSet B₂ := ⟨⟨x.val.val.val, hxc⟩, heq, rfl⟩
-      have hx1 : x.val.val.val ∈ branchSet S₁ := ⟨x.val.val, x.val.prop, rfl⟩
-      rw [sideComp_compl hG hadj2] at hx1
-      exact hx1 hx2
-    rcases hKall ((G.induce {c}ᶜ).connectedComponentMk ⟨x.val.val.val, hxc⟩) with h | h
-    · exact (hnotB2 h).elim
-    · exact h
-  have hmem_S1 (y : B₁.supp) :
-      ∃ hyr2 : y.val.val ≠ r₂, (⟨y.val.val, hyr2⟩ : ({r₂}ᶜ : Set V)) ∈ S₁.supp := by
-    have hyS1 : y.val.val ∈ branchSet S₁ := by
-      rw [sideComp_compl hG hadj2]
-      rintro ⟨z, hz, hzy⟩
-      have hz' : z = y.val := Subtype.ext hzy
-      exact hBne (y.prop.symm.trans (hz' ▸ hz))
-    obtain ⟨z, hz, hzy⟩ := hyS1
-    have hyr2 : y.val.val ≠ r₂ := hzy ▸ z.prop
-    refine ⟨hyr2, ?_⟩
-    have : (⟨y.val.val, hyr2⟩ : ({r₂}ᶜ : Set V)) = z := Subtype.ext hzy.symm
-    rwa [this]
-  let e : (S₁.toSimpleGraph.induce {rS₁}ᶜ) ≃g B₁.toSimpleGraph :=
-    { toEquiv :=
-        { toFun := fun x => ⟨⟨x.val.val.val, (hmem_B1 x).1⟩, (hmem_B1 x).2⟩
-          invFun := fun y =>
-            ⟨⟨⟨y.val.val, (hmem_S1 y).1⟩, (hmem_S1 y).2⟩,
-              fun h => y.val.prop (congrArg (fun z : S₁.supp => z.val.val) h)⟩
-          left_inv := fun _ => Subtype.ext (Subtype.ext (Subtype.ext rfl))
-          right_inv := fun _ => Subtype.ext (Subtype.ext rfl) }
-      map_rel_iff' := Iff.rfl }
-  exact ⟨e, Subtype.ext (Subtype.ext rfl)⟩
-
-private theorem sym_half_leaf_card {V : Type} [Fintype V] {G : SimpleGraph V}
-    [DecidableRel G.Adj] (hG : G.IsTree) {c r₁ r₂ v : V}
-    (hadj1 : G.Adj c r₁) (hadj2 : G.Adj c r₂) (hrne : r₁ ≠ r₂)
-    (hdegc : G.degree c = 2)
-    {M : ℕ} (hMB1 : Nat.card (sideComp G hadj1).supp = M)
-    (hMB2 : Nat.card (sideComp G hadj2).supp = M) (h2M : 2 ≤ M)
-    (hv : G.degree v = 1) (hvS1 : v ∈ branchSet (sideComp G hadj2.symm)) :
-    let S₁ := sideComp G hadj2.symm
-    let rS₁ : S₁.supp := ⟨⟨c, hadj2.ne⟩, rfl⟩
-    let S₂ := sideComp G hadj1.symm
-    let rS₂ : S₂.supp := ⟨⟨c, hadj1.ne⟩, rfl⟩
-    let S₂' := S₂.toSimpleGraph.induce {rS₂}ᶜ
-    let u₂ := symRootNeighbor hadj2 hadj1 hrne.symm
-    let G' := G.induce {v}ᶜ
-    have hvc : v ≠ c := fun h => by rw [h] at hv; omega
-    have hvr₂ : v ≠ r₂ := by obtain ⟨z, _, hzv⟩ := hvS1; rw [← hzv]; exact z.prop
-    have hv_mem : (⟨v, hvr₂⟩ : ({r₂}ᶜ : Set V)) ∈ S₁.supp := by
-      obtain ⟨z, hz, hzv⟩ := hvS1
-      have : (⟨v, hvr₂⟩ : ({r₂}ᶜ : Set V)) = z := Subtype.ext hzv.symm
-      rwa [this]
-    let S₁v := S₁.toSimpleGraph.induce {⟨⟨v, hvr₂⟩, hv_mem⟩}ᶜ
-    let rS₁v : ({(⟨⟨v, hvr₂⟩, hv_mem⟩ : S₁.supp)}ᶜ : Set S₁.supp) :=
-      ⟨rS₁, fun h => hvc (congrArg (fun z : S₁.supp => z.val.val) h.symm)⟩
-    (∀ {U : Type} (F : SimpleGraph U) (r : U),
-      halfTreeCount G' F r =
-        (if RootedIso S₂' u₂ F r then 1 else 0) +
-        (if RootedIso S₁v rS₁v F r then 1 else 0)) ∧
-    (∀ h : ℕ, hasHalfTreeStem G' h ↔ stemLen S₂' u₂ = h ∨ stemLen S₁v rS₁v = h) ∧
-    (∀ {U : Type} (h : ℕ) (F : SimpleGraph U) (r : U),
-      hasHalfTreeStemIso G' h F r ↔
-        (stemLen S₂' u₂ = h ∧ RootedIso S₂' u₂ F r) ∨
-        (stemLen S₁v rS₁v = h ∧ RootedIso S₁v rS₁v F r)) := by
-  intro S₁ rS₁ S₂ rS₂ S₂' u₂ G' hvc hvr₂ hv_mem S₁v rS₁v
-  let hG' := tree_delete_leaf hG hv
-  have hBne : sideComp G hadj1 ≠ sideComp G hadj2 := sideComp_ne_of_adj_ne hG hadj1 hadj2 hrne
-  obtain ⟨K₂, _, hKall, hKsum⟩ := two_components_of_deg_two hG hdegc (sideComp G hadj1)
-  have hK₂eq : K₂ = sideComp G hadj2 := by
-    rcases hKall (sideComp G hadj2) with h | h
-    · exact (hBne h.symm).elim
-    · exact h.symm
-  rw [hK₂eq, hMB1, hMB2] at hKsum
-  have hcardV : Fintype.card V = 2 * M + 1 := by omega
-  have hcardG' : Fintype.card ({v}ᶜ : Set V) = 2 * M := by
-    rw [Fintype.card_compl_set, @Fintype.card_unique ({v} : Set V), hcardV]; omega
-  let c_v : ({v}ᶜ : Set V) := ⟨c, hvc.symm⟩
-  let r₂_v : ({v}ᶜ : Set V) := ⟨r₂, hvr₂.symm⟩
-  have hadj2' : G'.Adj c_v r₂_v := hadj2
-  obtain ⟨hB2_iso, hS1v_iso⟩ := delete_leaf_edge_sides hG hadj2 hv hvc hvr₂ hv_mem
-  have hS2'_iso : RootedIso S₂' u₂ (sideComp G hadj2).toSimpleGraph ⟨⟨r₂, hadj2.ne'⟩, rfl⟩ :=
-    sideComp_delete_root_iso_other hG hadj2 hadj1 hrne.symm hdegc
-  have h1_iso : RootedIso (sideComp G' hadj2').toSimpleGraph ⟨⟨r₂_v, hadj2'.ne'⟩, rfl⟩ S₂' u₂ :=
-    hB2_iso.trans hS2'_iso.symm
-  have hB2_card : Nat.card (sideComp G' hadj2').supp = M := hB2_iso.nat_card_eq.trans hMB2
-  let p₁ : G'.Dart := ⟨(c_v, r₂_v), hadj2'⟩
-  have hp₁ : halfDart G' p₁ := by
-    unfold halfDart
-    rw [Nat.card_eq_fintype_card (α := ({v}ᶜ : Set V)), hcardG']
-    change 2 * Nat.card (sideComp G' hadj2').supp = 2 * M
-    rw [hB2_card]
-  obtain ⟨hc_v, hr₂_v⟩ := centroid_of_halfDart hG' hp₁
-  obtain ⟨_, _, hdarts⟩ := bicentroid_unique_pair hG' hadj2'.ne' hc_v hr₂_v
-  have hst1 : stemLen (sideComp G' hadj2').toSimpleGraph ⟨⟨r₂_v, hadj2'.ne'⟩, rfl⟩ =
-      stemLen S₂' u₂ :=
-    stemLen_congr (sideComp G' hadj2').connected_toSimpleGraph h1_iso
-  have hst2 : stemLen (sideComp G' hadj2'.symm).toSimpleGraph ⟨⟨c_v, hadj2'.ne⟩, rfl⟩ =
-      stemLen S₁v rS₁v :=
-    stemLen_congr (sideComp G' hadj2'.symm).connected_toSimpleGraph hS1v_iso
-  refine ⟨?_, ?_, ?_⟩
-  · intro U F r
-    rw [halfTreeCount_eq hG' hadj2' hc_v hr₂_v F r]
-    congr 1
-    · exact if_congr ⟨fun h => h1_iso.symm.trans h, fun h => h1_iso.trans h⟩ rfl rfl
-    · exact if_congr ⟨fun h => hS1v_iso.symm.trans h, fun h => hS1v_iso.trans h⟩ rfl rfl
-  · intro h
-    constructor
-    · rintro ⟨q, hqh, hqst⟩
-      rcases (hdarts q).mp hqh with ⟨hf, hs⟩ | ⟨hf, hs⟩
-      · have hqe : q = p₁ := Dart.ext _ _ (Prod.ext hf hs)
-        subst hqe; exact Or.inl (hst1.symm.trans hqst)
-      · have hqe : q = p₁.symm := Dart.ext _ _ (Prod.ext hf hs)
-        subst hqe; exact Or.inr (hst2.symm.trans hqst)
-    · rintro (h1 | h2)
-      · exact ⟨p₁, hp₁, hst1.trans h1⟩
-      · exact ⟨p₁.symm, (hdarts p₁.symm).mpr (Or.inr ⟨rfl, rfl⟩), hst2.trans h2⟩
-  · intro U h F r
-    constructor
-    · rintro ⟨q, hqh, hqst, hqiso⟩
-      rcases (hdarts q).mp hqh with ⟨hf, hs⟩ | ⟨hf, hs⟩
-      · have hqe : q = p₁ := Dart.ext _ _ (Prod.ext hf hs)
-        subst hqe; exact Or.inl ⟨hst1.symm.trans hqst, h1_iso.symm.trans hqiso⟩
-      · have hqe : q = p₁.symm := Dart.ext _ _ (Prod.ext hf hs)
-        subst hqe; exact Or.inr ⟨hst2.symm.trans hqst, hS1v_iso.symm.trans hqiso⟩
-    · rintro (⟨h1, hiso⟩ | ⟨h2, hiso⟩)
-      · exact ⟨p₁, hp₁, hst1.trans h1, h1_iso.trans hiso⟩
-      · exact ⟨p₁.symm, (hdarts p₁.symm).mpr (Or.inr ⟨rfl, rfl⟩), hst2.trans h2, hS1v_iso.trans hiso⟩
-
-private theorem symmetric_half_ordered {V W : Type} [Fintype V] [Fintype W]
-    {G : SimpleGraph V} {H : SimpleGraph W}
-    (hG : G.IsTree) (hH : H.IsTree)
-    (σ : V ≃ W) (cards : ∀ v : V, Nonempty (G.induce {v}ᶜ ≃g H.induce {σ v}ᶜ))
-    (hdeg : ∀ v : V, G.degree v = H.degree (σ v))
-    {c r₁ r₂ : V} {d r'₁ r'₂ : W}
-    (hadjG1 : G.Adj c r₁) (hadjG2 : G.Adj c r₂) (hrneG : r₁ ≠ r₂)
-    (hadjH1 : H.Adj d r'₁) (hadjH2 : H.Adj d r'₂) (hrneH : r'₁ ≠ r'₂)
-    (hdegc : G.degree c = 2) (hdegd : H.degree d = 2)
-    {M : ℕ} (h3M : 3 ≤ M)
-    (hMB1G : Nat.card (sideComp G hadjG1).supp = M)
-    (hMB2G : Nat.card (sideComp G hadjG2).supp = M)
-    (hMB1H : Nat.card (sideComp H hadjH1).supp = M)
-    (hMB2H : Nat.card (sideComp H hadjH2).supp = M)
-    (hleG : stemLen ((sideComp G hadjG2.symm).toSimpleGraph.induce {⟨⟨c, hadjG2.ne⟩, rfl⟩}ᶜ)
-              (symRootNeighbor hadjG1 hadjG2 hrneG) ≤
-            stemLen ((sideComp G hadjG1.symm).toSimpleGraph.induce {⟨⟨c, hadjG1.ne⟩, rfl⟩}ᶜ)
-              (symRootNeighbor hadjG2 hadjG1 hrneG.symm))
-    (hltG : stemLen ((sideComp G hadjG2.symm).toSimpleGraph.induce {⟨⟨c, hadjG2.ne⟩, rfl⟩}ᶜ)
-              (symRootNeighbor hadjG1 hadjG2 hrneG) < M)
-    (hleH : stemLen ((sideComp H hadjH2.symm).toSimpleGraph.induce {⟨⟨d, hadjH2.ne⟩, rfl⟩}ᶜ)
-              (symRootNeighbor hadjH1 hadjH2 hrneH) ≤
-            stemLen ((sideComp H hadjH1.symm).toSimpleGraph.induce {⟨⟨d, hadjH1.ne⟩, rfl⟩}ᶜ)
-              (symRootNeighbor hadjH2 hadjH1 hrneH.symm))
-    (hltH : stemLen ((sideComp H hadjH2.symm).toSimpleGraph.induce {⟨⟨d, hadjH2.ne⟩, rfl⟩}ᶜ)
-              (symRootNeighbor hadjH1 hadjH2 hrneH) < M) :
-    Nonempty (G ≃g H) := by
-  have h2M : 2 ≤ M := by omega
-  let S1G := sideComp G hadjG2.symm
-  let S2G := sideComp G hadjG1.symm
-  let S1H := sideComp H hadjH2.symm
-  let S2H := sideComp H hadjH1.symm
-  let r1G : S1G.supp := ⟨⟨c, hadjG2.ne⟩, rfl⟩
-  let r2G : S2G.supp := ⟨⟨c, hadjG1.ne⟩, rfl⟩
-  let r1H : S1H.supp := ⟨⟨d, hadjH2.ne⟩, rfl⟩
-  let r2H : S2H.supp := ⟨⟨d, hadjH1.ne⟩, rfl⟩
-  let u1G := symRootNeighbor hadjG1 hadjG2 hrneG
-  let u2G := symRootNeighbor hadjG2 hadjG1 hrneG.symm
-  let u1H := symRootNeighbor hadjH1 hadjH2 hrneH
-  let u2H := symRootNeighbor hadjH2 hadjH1 hrneH.symm
-  have hu1G : S1G.toSimpleGraph.Adj r1G u1G.val := hadjG1
-  have hu2G : S2G.toSimpleGraph.Adj r2G u2G.val := hadjG2
-  have hu1H : S1H.toSimpleGraph.Adj r1H u1H.val := hadjH1
-  have hu2H : S2H.toSimpleGraph.Adj r2H u2H.val := hadjH2
-  have hcardV : Fintype.card V = 2 * M + 1 := by
-    obtain ⟨K₂, _, hKall, hKsum⟩ := two_components_of_deg_two hG hdegc (sideComp G hadjG1)
-    have hK₂eq : K₂ = sideComp G hadjG2 := by
-      rcases hKall (sideComp G hadjG2) with h | h
-      · exact ((sideComp_ne_of_adj_ne hG hadjG1 hadjG2 hrneG) h.symm).elim
-      · exact h.symm
-    rw [hK₂eq, hMB1G, hMB2G] at hKsum; omega
-  have hcardW : Fintype.card W = 2 * M + 1 := (Fintype.card_congr σ).symm.trans hcardV
-  have hMS1G : Nat.card S1G.supp = M + 1 := by
-    have := sideComp_card_add hG hadjG2
-    rw [Nat.card_eq_fintype_card (α := V), hcardV, hMB2G] at this
-    change Nat.card (sideComp G hadjG2.symm).supp = M + 1; omega
-  have hMS2G : Nat.card S2G.supp = M + 1 := by
-    have := sideComp_card_add hG hadjG1
-    rw [Nat.card_eq_fintype_card (α := V), hcardV, hMB1G] at this
-    change Nat.card (sideComp G hadjG1.symm).supp = M + 1; omega
-  have hMS1H : Nat.card S1H.supp = M + 1 := by
-    have := sideComp_card_add hH hadjH2
-    rw [Nat.card_eq_fintype_card (α := W), hcardW, hMB2H] at this
-    change Nat.card (sideComp H hadjH2.symm).supp = M + 1; omega
-  have hMS2H : Nat.card S2H.supp = M + 1 := by
-    have := sideComp_card_add hH hadjH1
-    rw [Nat.card_eq_fintype_card (α := W), hcardW, hMB1H] at this
-    change Nat.card (sideComp H hadjH1.symm).supp = M + 1; omega
-  have hdegS1G : S1G.toSimpleGraph.degree r1G = 1 := by
-    rw [show S1G.toSimpleGraph.degree r1G = G.degree c - 1 from side_root_deg_eq hG hadjG2.symm]; omega
-  have hdegS2G : S2G.toSimpleGraph.degree r2G = 1 := by
-    rw [show S2G.toSimpleGraph.degree r2G = G.degree c - 1 from side_root_deg_eq hG hadjG1.symm]; omega
-  have hdegS1H : S1H.toSimpleGraph.degree r1H = 1 := by
-    rw [show S1H.toSimpleGraph.degree r1H = H.degree d - 1 from side_root_deg_eq hH hadjH2.symm]; omega
-  have hdegS2H : S2H.toSimpleGraph.degree r2H = 1 := by
-    rw [show S2H.toSimpleGraph.degree r2H = H.degree d - 1 from side_root_deg_eq hH hadjH1.symm]; omega
-  let S1G' := S1G.toSimpleGraph.induce {r1G}ᶜ
-  let S2G' := S2G.toSimpleGraph.induce {r2G}ᶜ
-  let S1H' := S1H.toSimpleGraph.induce {r1H}ᶜ
-  let S2H' := S2H.toSimpleGraph.induce {r2H}ᶜ
-  let h0G := stemLen S1G' u1G
-  let h0H := stemLen S1H' u1H
-  have hleaf_complG (v : V) (hv : G.degree v = 1) (hnot : v ∉ branchSet S1G) : v ∈ branchSet S2G := by
-    have hvB2 : v ∈ branchSet (sideComp G hadjG2) := by
-      have := sideComp_compl hG hadjG2; by_contra hnb; exact hnot (this.symm ▸ hnb)
-    rw [sideComp_compl hG hadjG1]
-    rintro ⟨z, hz, hzv⟩
-    obtain ⟨w, hw, hvw⟩ := hvB2
-    have hzw : z = w := Subtype.ext (hzv.trans hvw.symm)
-    exact sideComp_ne_of_adj_ne hG hadjG1 hadjG2 hrneG (hz.symm.trans (hzw ▸ hw))
-  have hleaf_complH (w : W) (hw : H.degree w = 1) (hnot : w ∉ branchSet S1H) : w ∈ branchSet S2H := by
-    have hwB2 : w ∈ branchSet (sideComp H hadjH2) := by
-      have := sideComp_compl hH hadjH2; by_contra hnb; exact hnot (this.symm ▸ hnb)
-    rw [sideComp_compl hH hadjH1]
-    rintro ⟨z, hz, hzw⟩
-    obtain ⟨u, hu, hwu⟩ := hwB2
-    have hzu : z = u := Subtype.ext (hzw.trans hwu.symm)
-    exact sideComp_ne_of_adj_ne hH hadjH1 hadjH2 hrneH (hz.symm.trans (hzu ▸ hu))
-  have hgt_del1G (v : V) (hv : G.degree v = 1) (hv1 : v ∈ branchSet S1G) :
-      ∃ (hvr2 : v ≠ r₂) (hv_mem : (⟨v, hvr2⟩ : ({r₂}ᶜ : Set V)) ∈ (sideComp G hadjG2.symm).supp) (hvc : v ≠ c),
-        h0G < stemLen ((sideComp G hadjG2.symm).toSimpleGraph.induce {⟨⟨v, hvr2⟩, hv_mem⟩}ᶜ)
-          ⟨⟨⟨c, hadjG2.ne⟩, rfl⟩, fun h => hvc (congrArg (fun z : (sideComp G hadjG2.symm).supp => z.val.val) h.symm)⟩ := by
-    obtain ⟨z, hz, hvz⟩ := hv1
-    have hvr2 : v ≠ r₂ := hvz ▸ z.prop
-    have hv_mem : (⟨v, hvr2⟩ : ({r₂}ᶜ : Set V)) ∈ S1G.supp := by
-      have : (⟨v, hvr2⟩ : ({r₂}ᶜ : Set V)) = z := Subtype.ext hvz.symm
-      rwa [this]
-    have hvc : v ≠ c := fun heq => by rw [heq] at hv; omega
-    refine ⟨hvr2, hv_mem, hvc, ?_⟩
-    have hvne : (⟨⟨v, hvr2⟩, hv_mem⟩ : S1G.supp) ≠ r1G := fun h =>
-      hvc (congrArg (fun z : S1G.supp => z.val.val) h)
-    have hvdeg : Nat.card (S1G.toSimpleGraph.neighborSet ⟨⟨v, hvr2⟩, hv_mem⟩) = 1 := by
-      rw [nat_card_neighborSet_eq_degree]
-      have hbr := branch_degree_eq hG r₂ S1G ⟨⟨v, hvr2⟩, hv_mem⟩
-      rw [branchRoot_sideComp hG hadjG2.symm, if_neg hvne, Nat.sub_zero] at hbr
-      exact hbr.trans hv
-    have hrdeg : Nat.card (S1G.toSimpleGraph.neighborSet r1G) = 1 := by
-      rw [nat_card_neighborSet_eq_degree]; exact hdegS1G
-    have hst := (stemLen_add_root_delete_leaf (U := S1G.supp) (isTree_component hG r₂ S1G)
-      (by omega) hrdeg hvdeg hvne hu1G).1
-    have hcard_c : Nat.card ({r1G}ᶜ : Set S1G.supp) = M := by
-      rw [Nat.card_eq_fintype_card, Fintype.card_compl_set, @Fintype.card_unique ({r1G} : Set S1G.supp),
-        ← Nat.card_eq_fintype_card, hMS1G]; omega
-    exact hst (by rw [hcard_c]; exact hltG)
-  have hgt_del2G (v : V) (hv : G.degree v = 1) (hv2 : v ∈ branchSet S2G) :
-      ∃ (hvr1 : v ≠ r₁) (hv_mem : (⟨v, hvr1⟩ : ({r₁}ᶜ : Set V)) ∈ (sideComp G hadjG1.symm).supp) (hvc : v ≠ c),
-        h0G < stemLen ((sideComp G hadjG1.symm).toSimpleGraph.induce {⟨⟨v, hvr1⟩, hv_mem⟩}ᶜ)
-          ⟨⟨⟨c, hadjG1.ne⟩, rfl⟩, fun h => hvc (congrArg (fun z : (sideComp G hadjG1.symm).supp => z.val.val) h.symm)⟩ := by
-    obtain ⟨z, hz, hvz⟩ := hv2
-    have hvr1 : v ≠ r₁ := hvz ▸ z.prop
-    have hv_mem : (⟨v, hvr1⟩ : ({r₁}ᶜ : Set V)) ∈ S2G.supp := by
-      have : (⟨v, hvr1⟩ : ({r₁}ᶜ : Set V)) = z := Subtype.ext hvz.symm
-      rwa [this]
-    have hvc : v ≠ c := fun heq => by rw [heq] at hv; omega
-    refine ⟨hvr1, hv_mem, hvc, ?_⟩
-    have hvne : (⟨⟨v, hvr1⟩, hv_mem⟩ : S2G.supp) ≠ r2G := fun h =>
-      hvc (congrArg (fun z : S2G.supp => z.val.val) h)
-    have hvdeg : Nat.card (S2G.toSimpleGraph.neighborSet ⟨⟨v, hvr1⟩, hv_mem⟩) = 1 := by
-      rw [nat_card_neighborSet_eq_degree]
-      have hbr := branch_degree_eq hG r₁ S2G ⟨⟨v, hvr1⟩, hv_mem⟩
-      rw [branchRoot_sideComp hG hadjG1.symm, if_neg hvne, Nat.sub_zero] at hbr
-      exact hbr.trans hv
-    have hrdeg : Nat.card (S2G.toSimpleGraph.neighborSet r2G) = 1 := by
-      rw [nat_card_neighborSet_eq_degree]; exact hdegS2G
-    have hst := stemLen_add_root_delete_leaf (U := S2G.supp) (isTree_component hG r₁ S2G)
-      (by omega) hrdeg hvdeg hvne hu2G
-    have hcard_c : Nat.card ({r2G}ᶜ : Set S2G.supp) = M := by
-      rw [Nat.card_eq_fintype_card, Fintype.card_compl_set, @Fintype.card_unique ({r2G} : Set S2G.supp),
-        ← Nat.card_eq_fintype_card, hMS2G]; omega
-    have hconn : S2G'.Connected :=
-      (isTree_component hG r₁ S2G).connected.induce_compl_singleton_of_degree_eq_one hdegS2G
-    by_cases hBl : stemLen S2G' u2G < M
-    · exact hleG.trans_lt (hst.1 (by rw [hcard_c]; exact hBl))
-    · have hBeq : stemLen S2G' u2G = Nat.card ({r2G}ᶜ : Set S2G.supp) := by
-        have := stemLen_le_card hconn u2G; omega
-      have hst2 : stemLen (S2G.toSimpleGraph.induce {⟨⟨v, hvr1⟩, hv_mem⟩}ᶜ)
-          ⟨r2G, fun h => hvc (congrArg (fun z : S2G.supp => z.val.val) h.symm)⟩ =
-          Nat.card ({r2G}ᶜ : Set S2G.supp) := hst.2 hBeq
-      rw [hst2, hcard_c]; exact hltG
-  have hgt_del1H (w : W) (hw : H.degree w = 1) (hw1 : w ∈ branchSet S1H) :
-      ∃ (hwr2 : w ≠ r'₂) (hw_mem : (⟨w, hwr2⟩ : ({r'₂}ᶜ : Set W)) ∈ (sideComp H hadjH2.symm).supp) (hwd : w ≠ d),
-        h0H < stemLen ((sideComp H hadjH2.symm).toSimpleGraph.induce {⟨⟨w, hwr2⟩, hw_mem⟩}ᶜ)
-          ⟨⟨⟨d, hadjH2.ne⟩, rfl⟩, fun h => hwd (congrArg (fun z : (sideComp H hadjH2.symm).supp => z.val.val) h.symm)⟩ := by
-    obtain ⟨z, hz, hwz⟩ := hw1
-    have hwr2 : w ≠ r'₂ := hwz ▸ z.prop
-    have hw_mem : (⟨w, hwr2⟩ : ({r'₂}ᶜ : Set W)) ∈ S1H.supp := by
-      have : (⟨w, hwr2⟩ : ({r'₂}ᶜ : Set W)) = z := Subtype.ext hwz.symm
-      rwa [this]
-    have hwd : w ≠ d := fun heq => by rw [heq] at hw; omega
-    refine ⟨hwr2, hw_mem, hwd, ?_⟩
-    have hwne : (⟨⟨w, hwr2⟩, hw_mem⟩ : S1H.supp) ≠ r1H := fun h =>
-      hwd (congrArg (fun z : S1H.supp => z.val.val) h)
-    have hwdeg : Nat.card (S1H.toSimpleGraph.neighborSet ⟨⟨w, hwr2⟩, hw_mem⟩) = 1 := by
-      rw [nat_card_neighborSet_eq_degree]
-      have hbr := branch_degree_eq hH r'₂ S1H ⟨⟨w, hwr2⟩, hw_mem⟩
-      rw [branchRoot_sideComp hH hadjH2.symm, if_neg hwne, Nat.sub_zero] at hbr
-      exact hbr.trans hw
-    have hrdeg : Nat.card (S1H.toSimpleGraph.neighborSet r1H) = 1 := by
-      rw [nat_card_neighborSet_eq_degree]; exact hdegS1H
-    have hst := (stemLen_add_root_delete_leaf (U := S1H.supp) (isTree_component hH r'₂ S1H)
-      (by omega) hrdeg hwdeg hwne hu1H).1
-    have hcard_c : Nat.card ({r1H}ᶜ : Set S1H.supp) = M := by
-      rw [Nat.card_eq_fintype_card, Fintype.card_compl_set, @Fintype.card_unique ({r1H} : Set S1H.supp),
-        ← Nat.card_eq_fintype_card, hMS1H]; omega
-    exact hst (by rw [hcard_c]; exact hltH)
-  have hgt_del2H (w : W) (hw : H.degree w = 1) (hw2 : w ∈ branchSet S2H) :
-      ∃ (hwr1 : w ≠ r'₁) (hw_mem : (⟨w, hwr1⟩ : ({r'₁}ᶜ : Set W)) ∈ (sideComp H hadjH1.symm).supp) (hwd : w ≠ d),
-        h0H < stemLen ((sideComp H hadjH1.symm).toSimpleGraph.induce {⟨⟨w, hwr1⟩, hw_mem⟩}ᶜ)
-          ⟨⟨⟨d, hadjH1.ne⟩, rfl⟩, fun h => hwd (congrArg (fun z : (sideComp H hadjH1.symm).supp => z.val.val) h.symm)⟩ := by
-    obtain ⟨z, hz, hwz⟩ := hw2
-    have hwr1 : w ≠ r'₁ := hwz ▸ z.prop
-    have hw_mem : (⟨w, hwr1⟩ : ({r'₁}ᶜ : Set W)) ∈ S2H.supp := by
-      have : (⟨w, hwr1⟩ : ({r'₁}ᶜ : Set W)) = z := Subtype.ext hwz.symm
-      rwa [this]
-    have hwd : w ≠ d := fun heq => by rw [heq] at hw; omega
-    refine ⟨hwr1, hw_mem, hwd, ?_⟩
-    have hwne : (⟨⟨w, hwr1⟩, hw_mem⟩ : S2H.supp) ≠ r2H := fun h =>
-      hwd (congrArg (fun z : S2H.supp => z.val.val) h)
-    have hwdeg : Nat.card (S2H.toSimpleGraph.neighborSet ⟨⟨w, hwr1⟩, hw_mem⟩) = 1 := by
-      rw [nat_card_neighborSet_eq_degree]
-      have hbr := branch_degree_eq hH r'₁ S2H ⟨⟨w, hwr1⟩, hw_mem⟩
-      rw [branchRoot_sideComp hH hadjH1.symm, if_neg hwne, Nat.sub_zero] at hbr
-      exact hbr.trans hw
-    have hrdeg : Nat.card (S2H.toSimpleGraph.neighborSet r2H) = 1 := by
-      rw [nat_card_neighborSet_eq_degree]; exact hdegS2H
-    have hst := stemLen_add_root_delete_leaf (U := S2H.supp) (isTree_component hH r'₁ S2H)
-      (by omega) hrdeg hwdeg hwne hu2H
-    have hcard_c : Nat.card ({r2H}ᶜ : Set S2H.supp) = M := by
-      rw [Nat.card_eq_fintype_card, Fintype.card_compl_set, @Fintype.card_unique ({r2H} : Set S2H.supp),
-        ← Nat.card_eq_fintype_card, hMS2H]; omega
-    have hconn : S2H'.Connected :=
-      (isTree_component hH r'₁ S2H).connected.induce_compl_singleton_of_degree_eq_one hdegS2H
-    by_cases hBl : stemLen S2H' u2H < M
-    · exact hleH.trans_lt (hst.1 (by rw [hcard_c]; exact hBl))
-    · have hBeq : stemLen S2H' u2H = Nat.card ({r2H}ᶜ : Set S2H.supp) := by
-        have := stemLen_le_card hconn u2H; omega
-      have hst2 : stemLen (S2H.toSimpleGraph.induce {⟨⟨w, hwr1⟩, hw_mem⟩}ᶜ)
-          ⟨r2H, fun h => hwd (congrArg (fun z : S2H.supp => z.val.val) h.symm)⟩ =
-          Nat.card ({r2H}ᶜ : Set S2H.supp) := hst.2 hBeq
-      rw [hst2, hcard_c]; exact hltH
-  have hminG (v : V) (hv : G.degree v = 1) (h : ℕ)
-      (hhas : hasHalfTreeStem (G.induce {v}ᶜ) h) : h0G ≤ h := by
-    by_cases hv1 : v ∈ branchSet S1G
-    · rcases ((sym_half_leaf_card hG hadjG1 hadjG2 hrneG hdegc hMB1G hMB2G h2M hv hv1).2.1 h).mp hhas with
-        h2 | h1
-      · exact hleG.trans h2.le
-      · obtain ⟨_, _, _, hlt⟩ := hgt_del1G v hv hv1; rw [h1] at hlt; exact hlt.le
-    · have hv2 := hleaf_complG v hv hv1
-      rcases ((sym_half_leaf_card hG hadjG2 hadjG1 hrneG.symm hdegc hMB2G hMB1G h2M hv hv2).2.1 h).mp hhas with
-        h1 | h2
-      · exact h1.le
-      · obtain ⟨_, _, _, hlt⟩ := hgt_del2G v hv hv2; rw [h2] at hlt; exact hlt.le
-  have hminH (w : W) (hw : H.degree w = 1) (h : ℕ)
-      (hhas : hasHalfTreeStem (H.induce {w}ᶜ) h) : h0H ≤ h := by
-    by_cases hw1 : w ∈ branchSet S1H
-    · rcases ((sym_half_leaf_card hH hadjH1 hadjH2 hrneH hdegd hMB1H hMB2H h2M hw hw1).2.1 h).mp hhas with
-        h2 | h1
-      · exact hleH.trans h2.le
-      · obtain ⟨_, _, _, hlt⟩ := hgt_del1H w hw hw1; rw [h1] at hlt; exact hlt.le
-    · have hw2 := hleaf_complH w hw hw1
-      rcases ((sym_half_leaf_card hH hadjH2 hadjH1 hrneH.symm hdegd hMB2H hMB1H h2M hw hw2).2.1 h).mp hhas with
-        h1 | h2
-      · exact h1.le
-      · obtain ⟨_, _, _, hlt⟩ := hgt_del2H w hw hw2; rw [h2] at hlt; exact hlt.le
-  have hh0_eq : h0G = h0H := by
-    apply le_antisymm
-    · obtain ⟨x, hx⟩ := branch_has_leaf hH r'₁ S2H
-      have hhasH : hasHalfTreeStem (H.induce {x.val.val}ᶜ) h0H :=
-        ((sym_half_leaf_card hH hadjH2 hadjH1 hrneH.symm hdegd hMB2H hMB1H h2M hx
-          ⟨x.val, x.prop, rfl⟩).2.1 h0H).mpr (Or.inl rfl)
-      let v : V := σ.symm x.val.val
-      have hv_eq : σ v = x.val.val := σ.apply_symm_apply x.val.val
-      have hv : G.degree v = 1 := by rw [hdeg, hv_eq]; exact hx
-      have ecard : G.induce {v}ᶜ ≃g H.induce {x.val.val}ᶜ := by
-        rw [← hv_eq]; exact (cards v).some
-      have hhasG : hasHalfTreeStem (G.induce {v}ᶜ) h0H :=
-        (hasHalfTreeStem_iso (tree_delete_leaf hG hv) (tree_delete_leaf hH hx) ecard h0H).mpr hhasH
-      exact hminG v hv h0H hhasG
-    · obtain ⟨x, hx⟩ := branch_has_leaf hG r₁ S2G
-      have hhasG : hasHalfTreeStem (G.induce {x.val.val}ᶜ) h0G :=
-        ((sym_half_leaf_card hG hadjG2 hadjG1 hrneG.symm hdegc hMB2G hMB1G h2M hx
-          ⟨x.val, x.prop, rfl⟩).2.1 h0G).mpr (Or.inl rfl)
-      have hw : H.degree (σ x.val.val) = 1 := by rw [← hdeg]; exact hx
-      have hhasH : hasHalfTreeStem (H.induce {σ x.val.val}ᶜ) h0G :=
-        (hasHalfTreeStem_iso (tree_delete_leaf hG hx) (tree_delete_leaf hH hw)
-          (cards x.val.val).some h0G).mp hhasG
-      exact hminH (σ x.val.val) hw h0G hhasH
-  have hall_min_iff :
-      (∀ (v : V), G.degree v = 1 → hasHalfTreeStem (G.induce {v}ᶜ) h0G) ↔
-      (∀ (w : W), H.degree w = 1 → hasHalfTreeStem (H.induce {w}ᶜ) h0H) := by
-    rw [← hh0_eq]
-    constructor
-    · intro hall w hw
-      obtain ⟨v, rfl⟩ := σ.surjective w
-      have hv : G.degree v = 1 := by rw [hdeg]; exact hw
-      exact (hasHalfTreeStem_iso (tree_delete_leaf hG hv) (tree_delete_leaf hH hw)
-        (cards v).some h0G).mp (hall v hv)
-    · intro hall v hv
-      have hw : H.degree (σ v) = 1 := by rw [← hdeg]; exact hv
-      exact (hasHalfTreeStem_iso (tree_delete_leaf hG hv) (tree_delete_leaf hH hw)
-        (cards v).some h0G).mpr (hall (σ v) hw)
-  have hG_all_iff :
-      (∀ (v : V), G.degree v = 1 → hasHalfTreeStem (G.induce {v}ᶜ) h0G) ↔
-      stemLen S2G' u2G = h0G := by
-    constructor
-    · intro hall
-      obtain ⟨x, hx⟩ := branch_has_leaf hG r₂ S1G
-      rcases ((sym_half_leaf_card hG hadjG1 hadjG2 hrneG hdegc hMB1G hMB2G h2M hx
-        ⟨x.val, x.prop, rfl⟩).2.1 h0G).mp (hall x.val.val hx) with h2 | h1
-      · exact h2
-      · obtain ⟨_, _, _, hlt⟩ := hgt_del1G x.val.val hx ⟨x.val, x.prop, rfl⟩; rw [h1] at hlt; omega
-    · intro h2eq v hv
-      by_cases hv1 : v ∈ branchSet S1G
-      · exact ((sym_half_leaf_card hG hadjG1 hadjG2 hrneG hdegc hMB1G hMB2G h2M hv hv1).2.1 h0G).mpr
-          (Or.inl h2eq)
-      · have hv2 := hleaf_complG v hv hv1
-        exact ((sym_half_leaf_card hG hadjG2 hadjG1 hrneG.symm hdegc hMB2G hMB1G h2M hv hv2).2.1 h0G).mpr
-          (Or.inl rfl)
-  have hH_all_iff :
-      (∀ (w : W), H.degree w = 1 → hasHalfTreeStem (H.induce {w}ᶜ) h0H) ↔
-      stemLen S2H' u2H = h0H := by
-    constructor
-    · intro hall
-      obtain ⟨x, hx⟩ := branch_has_leaf hH r'₂ S1H
-      rcases ((sym_half_leaf_card hH hadjH1 hadjH2 hrneH hdegd hMB1H hMB2H h2M hx
-        ⟨x.val, x.prop, rfl⟩).2.1 h0H).mp (hall x.val.val hx) with h2 | h1
-      · exact h2
-      · obtain ⟨_, _, _, hlt⟩ := hgt_del1H x.val.val hx ⟨x.val, x.prop, rfl⟩; rw [h1] at hlt; omega
-    · intro h2eq w hw
-      by_cases hw1 : w ∈ branchSet S1H
-      · exact ((sym_half_leaf_card hH hadjH1 hadjH2 hrneH hdegd hMB1H hMB2H h2M hw hw1).2.1 h0H).mpr
-          (Or.inl h2eq)
-      · have hw2 := hleaf_complH w hw hw1
-        exact ((sym_half_leaf_card hH hadjH2 hadjH1 hrneH.symm hdegd hMB2H hMB1H h2M hw hw2).2.1 h0H).mpr
-          (Or.inl rfl)
-  have hminIso_iff {U : Type} (F : SimpleGraph U) (r : U) :
-      (∃ (v : V), G.degree v = 1 ∧ hasHalfTreeStemIso (G.induce {v}ᶜ) h0G F r) ↔
-      (∃ (w : W), H.degree w = 1 ∧ hasHalfTreeStemIso (H.induce {w}ᶜ) h0H F r) := by
-    rw [← hh0_eq]
-    constructor
-    · rintro ⟨v, hv, hhas⟩
-      have hw : H.degree (σ v) = 1 := by rw [← hdeg]; exact hv
-      exact ⟨σ v, hw, (hasHalfTreeStemIso_iso (tree_delete_leaf hG hv) (tree_delete_leaf hH hw)
-        (cards v).some h0G F r).mp hhas⟩
-    · rintro ⟨w, hw, hhas⟩
-      obtain ⟨v, rfl⟩ := σ.surjective w
-      have hv : G.degree v = 1 := by rw [hdeg]; exact hw
-      exact ⟨v, hv, (hasHalfTreeStemIso_iso (tree_delete_leaf hG hv) (tree_delete_leaf hH hw)
-        (cards v).some h0G F r).mpr hhas⟩
-  have hfinish (h1 : RootedIso S1G' u1G S1H' u1H) (h2 : RootedIso S2G' u2G S2H' u2H) :
-      Nonempty (G ≃g H) := by
-    have hS1 : RootedIso S1G.toSimpleGraph r1G S1H.toSimpleGraph r1H :=
-      rootedIso_add_root hdegS1G hdegS1H hu1G hu1H h1
-    have hB2 : RootedIso (sideComp G hadjG2).toSimpleGraph ⟨⟨r₂, hadjG2.ne'⟩, rfl⟩
-        (sideComp H hadjH2).toSimpleGraph ⟨⟨r'₂, hadjH2.ne'⟩, rfl⟩ :=
-      (sideComp_delete_root_iso_other hG hadjG2 hadjG1 hrneG.symm hdegc).symm.trans
-        (h2.trans (sideComp_delete_root_iso_other hH hadjH2 hadjH1 hrneH.symm hdegd))
-    exact iso_of_two_halves hG hH hadjG2 hadjH2 hS1 hB2
-  have hfinish_swap (h1 : RootedIso S1G' u1G S2H' u2H) (h2 : RootedIso S2G' u2G S1H' u1H) :
-      Nonempty (G ≃g H) := by
-    have hS1 : RootedIso S1G.toSimpleGraph r1G S2H.toSimpleGraph r2H :=
-      rootedIso_add_root hdegS1G hdegS2H hu1G hu2H h1
-    have hB2 : RootedIso (sideComp G hadjG2).toSimpleGraph ⟨⟨r₂, hadjG2.ne'⟩, rfl⟩
-        (sideComp H hadjH1).toSimpleGraph ⟨⟨r'₁, hadjH1.ne'⟩, rfl⟩ :=
-      (sideComp_delete_root_iso_other hG hadjG2 hadjG1 hrneG.symm hdegc).symm.trans
-        (h2.trans (sideComp_delete_root_iso_other hH hadjH1 hadjH2 hrneH hdegd))
-    exact iso_of_two_halves hG hH hadjG2 hadjH1 hS1 hB2
-  by_cases heqB : stemLen S2G' u2G = h0G
-  · have heqB' : stemLen S2H' u2H = h0H := hH_all_iff.mp (hall_min_iff.mp (hG_all_iff.mpr heqB))
-    have hG_pair {U : Type} (F : SimpleGraph U) (r : U) :
-        (∃ (v : V), G.degree v = 1 ∧ hasHalfTreeStemIso (G.induce {v}ᶜ) h0G F r) ↔
-        RootedIso S1G' u1G F r ∨ RootedIso S2G' u2G F r := by
-      constructor
-      · rintro ⟨v, hv, hhas⟩
-        by_cases hv1 : v ∈ branchSet S1G
-        · rcases ((sym_half_leaf_card hG hadjG1 hadjG2 hrneG hdegc hMB1G hMB2G h2M hv hv1).2.2 h0G F r).mp hhas with
-            ⟨_, h2⟩ | ⟨h1, _⟩
-          · exact Or.inr h2
-          · obtain ⟨_, _, _, hlt⟩ := hgt_del1G v hv hv1; rw [h1] at hlt; omega
-        · have hv2 := hleaf_complG v hv hv1
-          rcases ((sym_half_leaf_card hG hadjG2 hadjG1 hrneG.symm hdegc hMB2G hMB1G h2M hv hv2).2.2 h0G F r).mp hhas with
-            ⟨_, h1⟩ | ⟨h2, _⟩
-          · exact Or.inl h1
-          · obtain ⟨_, _, _, hlt⟩ := hgt_del2G v hv hv2; rw [h2] at hlt; omega
-      · rintro (h1 | h2)
-        · obtain ⟨x, hx⟩ := branch_has_leaf hG r₁ S2G
-          exact ⟨x.val.val, hx, ((sym_half_leaf_card hG hadjG2 hadjG1 hrneG.symm hdegc hMB2G hMB1G h2M hx
-            ⟨x.val, x.prop, rfl⟩).2.2 h0G F r).mpr (Or.inl ⟨rfl, h1⟩)⟩
-        · obtain ⟨x, hx⟩ := branch_has_leaf hG r₂ S1G
-          exact ⟨x.val.val, hx, ((sym_half_leaf_card hG hadjG1 hadjG2 hrneG hdegc hMB1G hMB2G h2M hx
-            ⟨x.val, x.prop, rfl⟩).2.2 h0G F r).mpr (Or.inl ⟨heqB, h2⟩)⟩
-    have hH_pair {U : Type} (F : SimpleGraph U) (r : U) :
-        (∃ (w : W), H.degree w = 1 ∧ hasHalfTreeStemIso (H.induce {w}ᶜ) h0H F r) ↔
-        RootedIso S1H' u1H F r ∨ RootedIso S2H' u2H F r := by
-      constructor
-      · rintro ⟨w, hw, hhas⟩
-        by_cases hw1 : w ∈ branchSet S1H
-        · rcases ((sym_half_leaf_card hH hadjH1 hadjH2 hrneH hdegd hMB1H hMB2H h2M hw hw1).2.2 h0H F r).mp hhas with
-            ⟨_, h2⟩ | ⟨h1, _⟩
-          · exact Or.inr h2
-          · obtain ⟨_, _, _, hlt⟩ := hgt_del1H w hw hw1; rw [h1] at hlt; omega
-        · have hw2 := hleaf_complH w hw hw1
-          rcases ((sym_half_leaf_card hH hadjH2 hadjH1 hrneH.symm hdegd hMB2H hMB1H h2M hw hw2).2.2 h0H F r).mp hhas with
-            ⟨_, h1⟩ | ⟨h2, _⟩
-          · exact Or.inl h1
-          · obtain ⟨_, _, _, hlt⟩ := hgt_del2H w hw hw2; rw [h2] at hlt; omega
-      · rintro (h1 | h2)
-        · obtain ⟨x, hx⟩ := branch_has_leaf hH r'₁ S2H
-          exact ⟨x.val.val, hx, ((sym_half_leaf_card hH hadjH2 hadjH1 hrneH.symm hdegd hMB2H hMB1H h2M hx
-            ⟨x.val, x.prop, rfl⟩).2.2 h0H F r).mpr (Or.inl ⟨rfl, h1⟩)⟩
-        · obtain ⟨x, hx⟩ := branch_has_leaf hH r'₂ S1H
-          exact ⟨x.val.val, hx, ((sym_half_leaf_card hH hadjH1 hadjH2 hrneH hdegd hMB1H hMB2H h2M hx
-            ⟨x.val, x.prop, rfl⟩).2.2 h0H F r).mpr (Or.inl ⟨heqB', h2⟩)⟩
-    have hpair {U : Type} (F : SimpleGraph U) (r : U) :
-        (RootedIso S1G' u1G F r ∨ RootedIso S2G' u2G F r) ↔
-        (RootedIso S1H' u1H F r ∨ RootedIso S2H' u2H F r) := by
-      rw [← hG_pair, ← hH_pair]; exact hminIso_iff F r
-    have hmatch : (RootedIso S1G' u1G S1H' u1H ∧ RootedIso S2G' u2G S2H' u2H) ∨
-        (RootedIso S1G' u1G S2H' u2H ∧ RootedIso S2G' u2G S1H' u1H) := by
-      rcases (hpair S1G' u1G).mp (Or.inl (RootedIso.refl _ _)) with h11 | h12
-      · left
-        refine ⟨h11.symm, ?_⟩
-        by_cases h21 : RootedIso S2G' u2G S1G' u1G
-        · rcases (hpair S2H' u2H).mpr (Or.inr (RootedIso.refl _ _)) with h1 | h2
-          · exact h21.trans h1
-          · exact h2
-        · rcases (hpair S2G' u2G).mp (Or.inr (RootedIso.refl _ _)) with h1 | h2
-          · exact (h21 (h1.symm.trans h11)).elim
-          · exact h2.symm
-      · right
-        refine ⟨h12.symm, ?_⟩
-        by_cases h21 : RootedIso S2G' u2G S1G' u1G
-        · rcases (hpair S1H' u1H).mpr (Or.inl (RootedIso.refl _ _)) with h1 | h2
-          · exact h21.trans h1
-          · exact h2
-        · rcases (hpair S2G' u2G).mp (Or.inr (RootedIso.refl _ _)) with h1 | h2
-          · exact h1.symm
-          · exact (h21 (h2.symm.trans h12)).elim
-    rcases hmatch with ⟨h1, h2⟩ | ⟨h1, h2⟩
-    · exact hfinish h1 h2
-    · exact hfinish_swap h1 h2
-  · have hneB' : stemLen S2H' u2H ≠ h0H := fun h =>
-      heqB (hG_all_iff.mp (hall_min_iff.mpr (hH_all_iff.mpr h)))
-    have hS1'iso : RootedIso S1G' u1G S1H' u1H := by
-      obtain ⟨x, hx⟩ := branch_has_leaf hG r₁ S2G
-      have hhasG : ∃ (v : V), G.degree v = 1 ∧ hasHalfTreeStemIso (G.induce {v}ᶜ) h0G S1G' u1G :=
-        ⟨x.val.val, hx, ((sym_half_leaf_card hG hadjG2 hadjG1 hrneG.symm hdegc hMB2G hMB1G h2M hx
-          ⟨x.val, x.prop, rfl⟩).2.2 h0G S1G' u1G).mpr (Or.inl ⟨rfl, RootedIso.refl _ _⟩)⟩
-      obtain ⟨w, hw, hhasH⟩ := (hminIso_iff S1G' u1G).mp hhasG
-      by_cases hw1 : w ∈ branchSet S1H
-      · exfalso
-        rcases ((sym_half_leaf_card hH hadjH1 hadjH2 hrneH hdegd hMB1H hMB2H h2M hw hw1).2.2 h0H S1G' u1G).mp hhasH with
-          ⟨h2, _⟩ | ⟨h1, _⟩
-        · exact hneB' h2
-        · obtain ⟨_, _, _, hlt⟩ := hgt_del1H w hw hw1; rw [h1] at hlt; omega
-      · have hw2 := hleaf_complH w hw hw1
-        rcases ((sym_half_leaf_card hH hadjH2 hadjH1 hrneH.symm hdegd hMB2H hMB1H h2M hw hw2).2.2 h0H S1G' u1G).mp hhasH with
-          ⟨_, h1⟩ | ⟨h2, _⟩
-        · exact h1.symm
-        · obtain ⟨_, _, _, hlt⟩ := hgt_del2H w hw hw2; rw [h2] at hlt; omega
-    have hS1iso : RootedIso S1G.toSimpleGraph r1G S1H.toSimpleGraph r1H :=
-      rootedIso_add_root hdegS1G hdegS1H hu1G hu1H hS1'iso
-    let IG := {v : V // G.degree v = 1 ∧ v ∈ branchSet S1G}
-    let IH := {w : W // H.degree w = 1 ∧ w ∈ branchSet S1H}
-    have hIGne : Nonempty IG := by
-      obtain ⟨x, hx⟩ := branch_has_leaf hG r₂ S1G
-      exact ⟨⟨x.val.val, hx, ⟨x.val, x.prop, rfl⟩⟩⟩
-    obtain ⟨φ, hφ⟩ := side_leaves_equiv hG hH hadjG2 hadjH2 (by change 2 ≤ Nat.card S1G.supp; omega) hS1iso
-    have hnotminG (v : V) (hv : G.degree v = 1) :
-        ¬ hasHalfTreeStem (G.induce {v}ᶜ) h0G ↔ v ∈ branchSet S1G := by
-      by_cases hv1 : v ∈ branchSet S1G
-      · constructor
-        · intro _; exact hv1
-        · intro _ hhas
-          rcases ((sym_half_leaf_card hG hadjG1 hadjG2 hrneG hdegc hMB1G hMB2G h2M hv hv1).2.1 h0G).mp hhas with
-            h2 | h1
-          · exact heqB h2
-          · obtain ⟨_, _, _, hlt⟩ := hgt_del1G v hv hv1; rw [h1] at hlt; omega
-      · have hv2 := hleaf_complG v hv hv1
-        have hhas : hasHalfTreeStem (G.induce {v}ᶜ) h0G :=
-          ((sym_half_leaf_card hG hadjG2 hadjG1 hrneG.symm hdegc hMB2G hMB1G h2M hv hv2).2.1 h0G).mpr (Or.inl rfl)
-        simp [hv1, hhas]
-    have hnotminH (w : W) (hw : H.degree w = 1) :
-        ¬ hasHalfTreeStem (H.induce {w}ᶜ) h0H ↔ w ∈ branchSet S1H := by
-      by_cases hw1 : w ∈ branchSet S1H
-      · constructor
-        · intro _; exact hw1
-        · intro _ hhas
-          rcases ((sym_half_leaf_card hH hadjH1 hadjH2 hrneH hdegd hMB1H hMB2H h2M hw hw1).2.1 h0H).mp hhas with
-            h2 | h1
-          · exact hneB' h2
-          · obtain ⟨_, _, _, hlt⟩ := hgt_del1H w hw hw1; rw [h1] at hlt; omega
-      · have hw2 := hleaf_complH w hw hw1
-        have hhas : hasHalfTreeStem (H.induce {w}ᶜ) h0H :=
-          ((sym_half_leaf_card hH hadjH2 hadjH1 hrneH.symm hdegd hMB2H hMB1H h2M hw hw2).2.1 h0H).mpr (Or.inl rfl)
-        simp [hw1, hhas]
-    let σS1 : IG ≃ IH :=
-      Equiv.subtypeEquiv σ fun v => by
-        constructor
-        · rintro ⟨hv, hv1⟩
-          have hw : H.degree (σ v) = 1 := by rw [← hdeg]; exact hv
-          refine ⟨hw, (hnotminH (σ v) hw).mp ?_⟩
-          rw [← hh0_eq, ← hasHalfTreeStem_iso (tree_delete_leaf hG hv) (tree_delete_leaf hH hw)
-            (cards v).some h0G]
-          exact (hnotminG v hv).mpr hv1
-        · rintro ⟨hw, hw1⟩
-          have hv : G.degree v = 1 := by rw [hdeg]; exact hw
-          refine ⟨hv, (hnotminG v hv).mp ?_⟩
-          rw [hasHalfTreeStem_iso (tree_delete_leaf hG hv) (tree_delete_leaf hH hw)
-            (cards v).some h0G, hh0_eq]
-          exact (hnotminH (σ v) hw).mpr hw1
-    have hsum_raw :
-        (∑ v : IG, halfTreeCount (G.induce {v.val}ᶜ) S2G' u2G) =
-        ∑ w : IH, halfTreeCount (H.induce {w.val}ᶜ) S2G' u2G := by
-      refine Fintype.sum_equiv σS1 _ _ fun v => ?_
-      have hw : H.degree (σ v.val) = 1 := by rw [← hdeg]; exact v.prop.1
-      exact halfTreeCount_iso (tree_delete_leaf hG v.prop.1) (tree_delete_leaf hH hw)
-        (cards v.val).some S2G' u2G
-    let fG (v : IG) : Prop :=
-      ∃ (hvr2 : v.val ≠ r₂) (hv_mem : (⟨v.val, hvr2⟩ : ({r₂}ᶜ : Set V)) ∈ S1G.supp) (hvc : v.val ≠ c),
-        RootedIso (S1G.toSimpleGraph.induce {⟨⟨v.val, hvr2⟩, hv_mem⟩}ᶜ)
-          ⟨r1G, fun h => hvc (congrArg (fun z : S1G.supp => z.val.val) h.symm)⟩ S2G' u2G
-    let fH (w : IH) : Prop :=
-      ∃ (hwr2 : w.val ≠ r'₂) (hw_mem : (⟨w.val, hwr2⟩ : ({r'₂}ᶜ : Set W)) ∈ S1H.supp) (hwd : w.val ≠ d),
-        RootedIso (S1H.toSimpleGraph.induce {⟨⟨w.val, hwr2⟩, hw_mem⟩}ᶜ)
-          ⟨r1H, fun h => hwd (congrArg (fun z : S1H.supp => z.val.val) h.symm)⟩ S2G' u2G
-    have hLHS : (∑ v : IG, halfTreeCount (G.induce {v.val}ᶜ) S2G' u2G) =
-        ∑ v : IG, ((1 : ℕ) + if fG v then 1 else 0) := by
-      refine Finset.sum_congr rfl fun v _ => ?_
-      have hcard := (sym_half_leaf_card hG hadjG1 hadjG2 hrneG hdegc hMB1G hMB2G h2M v.prop.1 v.prop.2).1 S2G' u2G
-      rw [hcard, if_pos (RootedIso.refl _ _)]
-      congr 1
-      apply if_congr _ rfl rfl
-      dsimp only [fG, S1G, r1G]
-      constructor
-      · intro h
-        obtain ⟨z, hz, hvz⟩ := v.prop.2
-        have hvr2 : v.val ≠ r₂ := hvz ▸ z.prop
-        have hv_mem : (⟨v.val, hvr2⟩ : ({r₂}ᶜ : Set V)) ∈ (sideComp G hadjG2.symm).supp := by
-          have : (⟨v.val, hvr2⟩ : ({r₂}ᶜ : Set V)) = z := Subtype.ext hvz.symm
-          rwa [this]
-        have hvc : v.val ≠ c := fun heq => by have := v.prop.1; rw [heq] at this; omega
-        exact ⟨hvr2, hv_mem, hvc, h⟩
-      · rintro ⟨_, _, _, h⟩; exact h
-    have hRHS : (∑ w : IH, halfTreeCount (H.induce {w.val}ᶜ) S2G' u2G) =
-        ∑ w : IH, ((if RootedIso S2H' u2H S2G' u2G then (1 : ℕ) else 0) + if fH w then 1 else 0) := by
-      refine Finset.sum_congr rfl fun w _ => ?_
-      have hcard := (sym_half_leaf_card hH hadjH1 hadjH2 hrneH hdegd hMB1H hMB2H h2M w.prop.1 w.prop.2).1 S2G' u2G
-      rw [hcard]
-      congr 1
-      apply if_congr _ rfl rfl
-      dsimp only [fH, S1H, r1H]
-      constructor
-      · intro h
-        obtain ⟨z, hz, hwz⟩ := w.prop.2
-        have hwr2 : w.val ≠ r'₂ := hwz ▸ z.prop
-        have hw_mem : (⟨w.val, hwr2⟩ : ({r'₂}ᶜ : Set W)) ∈ (sideComp H hadjH2.symm).supp := by
-          have : (⟨w.val, hwr2⟩ : ({r'₂}ᶜ : Set W)) = z := Subtype.ext hwz.symm
-          rwa [this]
-        have hwd : w.val ≠ d := fun heq => by have := w.prop.1; rw [heq] at this; omega
-        exact ⟨hwr2, hw_mem, hwd, h⟩
-      · rintro ⟨_, _, _, h⟩; exact h
-    rw [hLHS, hRHS] at hsum_raw
-    have hS2'iso : RootedIso S2H' u2H S2G' u2G :=
-      pair_recover_of_known_partner hIGne (RootedIso S2H' u2H S2G' u2G) fG fH φ (fun v => by
-        obtain ⟨hvy, hwy', hv_mem, hw_mem, hvx, hwx', hdel⟩ := hφ v
-        constructor
-        · rintro ⟨_, _, _, hr⟩; exact ⟨hwy', hw_mem, hwx', hdel.symm.trans hr⟩
-        · rintro ⟨_, _, _, hr⟩; exact ⟨hvy, hv_mem, hvx, hdel.trans hr⟩) hsum_raw
-    exact hfinish hS1'iso hS2'iso.symm
-
-private theorem sym_not_both_path {V : Type} [Fintype V] {G : SimpleGraph V}
-    [DecidableRel G.Adj] (hG : G.IsTree) (hnotpath : ¬ ∀ x : V, G.degree x ≤ 2)
-    {c r₁ r₂ : V} (hadj1 : G.Adj c r₁) (hadj2 : G.Adj c r₂) (hrne : r₁ ≠ r₂)
-    (hdegc : G.degree c = 2) {M : ℕ}
-    (hMB1 : Nat.card (sideComp G hadj1).supp = M)
-    (hMB2 : Nat.card (sideComp G hadj2).supp = M) :
-    stemLen ((sideComp G hadj2.symm).toSimpleGraph.induce {⟨⟨c, hadj2.ne⟩, rfl⟩}ᶜ)
-      (symRootNeighbor hadj1 hadj2 hrne) < M ∨
-    stemLen ((sideComp G hadj1.symm).toSimpleGraph.induce {⟨⟨c, hadj1.ne⟩, rfl⟩}ᶜ)
-      (symRootNeighbor hadj2 hadj1 hrne.symm) < M := by
-  have hcardV : Fintype.card V = 2 * M + 1 := by
-    obtain ⟨K₂, _, hKall, hKsum⟩ := two_components_of_deg_two hG hdegc (sideComp G hadj1)
-    have hK₂eq : K₂ = sideComp G hadj2 := by
-      rcases hKall (sideComp G hadj2) with h | h
-      · exact ((sideComp_ne_of_adj_ne hG hadj1 hadj2 hrne) h.symm).elim
-      · exact h.symm
-    have : Nonempty V := hG.connected.nonempty
-    have : 0 < Fintype.card V := Fintype.card_pos
-    rw [hK₂eq, hMB1, hMB2] at hKsum; omega
-  have hMS1 : Nat.card (sideComp G hadj2.symm).supp = M + 1 := by
-    have := sideComp_card_add hG hadj2
-    rw [Nat.card_eq_fintype_card (α := V), hcardV, hMB2] at this; omega
-  have hMS2 : Nat.card (sideComp G hadj1.symm).supp = M + 1 := by
-    have := sideComp_card_add hG hadj1
-    rw [Nat.card_eq_fintype_card (α := V), hcardV, hMB1] at this; omega
-  have hcard_S1' : Nat.card ({(⟨⟨c, hadj2.ne⟩, rfl⟩ : (sideComp G hadj2.symm).supp)}ᶜ :
-      Set (sideComp G hadj2.symm).supp) = M := by
-    rw [nat_card_compl_singleton, hMS1]; exact Nat.add_sub_cancel M 1
-  have hcard_S2' : Nat.card ({(⟨⟨c, hadj1.ne⟩, rfl⟩ : (sideComp G hadj1.symm).supp)}ᶜ :
-      Set (sideComp G hadj1.symm).supp) = M := by
-    rw [nat_card_compl_singleton, hMS2]; exact Nat.add_sub_cancel M 1
-  have hdegS1 : (sideComp G hadj2.symm).toSimpleGraph.degree ⟨⟨c, hadj2.ne⟩, rfl⟩ = 1 := by
-    rw [show (sideComp G hadj2.symm).toSimpleGraph.degree ⟨⟨c, hadj2.ne⟩, rfl⟩ = G.degree c - 1
-      from side_root_deg_eq hG hadj2.symm]; omega
-  have hdegS2 : (sideComp G hadj1.symm).toSimpleGraph.degree ⟨⟨c, hadj1.ne⟩, rfl⟩ = 1 := by
-    rw [show (sideComp G hadj1.symm).toSimpleGraph.degree ⟨⟨c, hadj1.ne⟩, rfl⟩ = G.degree c - 1
-      from side_root_deg_eq hG hadj1.symm]; omega
-  by_contra h
-  push Not at h
-  have h1 : stemLen ((sideComp G hadj2.symm).toSimpleGraph.induce {⟨⟨c, hadj2.ne⟩, rfl⟩}ᶜ)
-      (symRootNeighbor hadj1 hadj2 hrne) =
-      Nat.card ({(⟨⟨c, hadj2.ne⟩, rfl⟩ : (sideComp G hadj2.symm).supp)}ᶜ :
-        Set (sideComp G hadj2.symm).supp) := by
-    have hle := stemLen_le_card ((isTree_component hG r₂ (sideComp G hadj2.symm)).connected.induce_compl_singleton_of_degree_eq_one hdegS1)
-      (symRootNeighbor hadj1 hadj2 hrne)
-    exact le_antisymm hle (hcard_S1'.symm ▸ h.1)
-  have h2 : stemLen ((sideComp G hadj1.symm).toSimpleGraph.induce {⟨⟨c, hadj1.ne⟩, rfl⟩}ᶜ)
-      (symRootNeighbor hadj2 hadj1 hrne.symm) =
-      Nat.card ({(⟨⟨c, hadj1.ne⟩, rfl⟩ : (sideComp G hadj1.symm).supp)}ᶜ :
-        Set (sideComp G hadj1.symm).supp) := by
-    have hle := stemLen_le_card ((isTree_component hG r₁ (sideComp G hadj1.symm)).connected.induce_compl_singleton_of_degree_eq_one hdegS2)
-      (symRootNeighbor hadj2 hadj1 hrne.symm)
-    exact le_antisymm hle (hcard_S2'.symm ▸ h.2)
-  apply hnotpath
-  intro x
-  by_cases hx1 : x ∈ branchSet (sideComp G hadj2.symm)
-  · exact deg_le_two_of_side_stem_eq hG hadj2 hdegc (symRootNeighbor hadj1 hadj2 hrne) hadj1 h1 x hx1
-  · have hx2 : x ∈ branchSet (sideComp G hadj1.symm) := by
-      have hxB2 : x ∈ branchSet (sideComp G hadj2) := by
-        have := sideComp_compl hG hadj2; by_contra hnb; exact hx1 (this.symm ▸ hnb)
-      rw [sideComp_compl hG hadj1]
-      rintro ⟨z, hz, hzx⟩
-      obtain ⟨w, hw, hxw⟩ := hxB2
-      exact sideComp_ne_of_adj_ne hG hadj1 hadj2 hrne (hz.symm.trans ((Subtype.ext (hzx.trans hxw.symm)) ▸ hw))
-    exact deg_le_two_of_side_stem_eq hG hadj1 hdegc (symRootNeighbor hadj2 hadj1 hrne.symm) hadj2 h2 x hx2
-
-theorem symmetric_half_reconstruct {V W : Type} [Fintype V] [Fintype W]
-    {G : SimpleGraph V} {H : SimpleGraph W}
-    (hn : 3 ≤ Fintype.card V) (hG : G.IsTree) (hH : H.IsTree)
-    (hnotpath : ¬ ∀ x : V, G.degree x ≤ 2)
-    (σ : V ≃ W) (cards : ∀ v : V, Nonempty (G.induce {v}ᶜ ≃g H.induce {σ v}ᶜ))
-    (c : V) (hdegc : G.degree c = 2)
-    (K₁ : (G.induce {c}ᶜ).ConnectedComponent) (hK₁ : 2 * Nat.card K₁.supp = Fintype.card V - 1) :
-    Nonempty (G ≃g H) := by
-  obtain ⟨_, hdeg⟩ := deck_edges_degree hn G H σ cards
-  have hcardVW : Fintype.card V = Fintype.card W := Fintype.card_congr σ
-  let d : W := σ c
-  have hdegd : H.degree d = 2 := by rw [← hdeg c]; exact hdegc
-  let M : ℕ := Nat.card K₁.supp
-  have h2M_eq : 2 * M = Fintype.card V - 1 := hK₁
-  obtain ⟨K₂, hK₂ne, _, hKsum⟩ := two_components_of_deg_two hG hdegc K₁
-  have hK₂_card : Nat.card K₂.supp = M := by omega
-  let r₁ : V := (branchRoot hG c K₁).val.val
-  let r₂ : V := (branchRoot hG c K₂).val.val
-  have hadjG1 : G.Adj c r₁ := branchRoot_adj hG c K₁
-  have hadjG2 : G.Adj c r₂ := branchRoot_adj hG c K₂
-  have hK₁_eq : sideComp G hadjG1 = K₁ := (branchRoot hG c K₁).prop
-  have hK₂_eq : sideComp G hadjG2 = K₂ := (branchRoot hG c K₂).prop
-  have hrneG : r₁ ≠ r₂ := by
-    intro heq
-    have hsub : (branchRoot hG c K₁).val = (branchRoot hG c K₂).val := Subtype.ext heq
-    exact hK₂ne.symm ((branchRoot hG c K₁).prop.symm.trans (hsub ▸ (branchRoot hG c K₂).prop))
-  have hMB1G : Nat.card (sideComp G hadjG1).supp = M := by rw [hK₁_eq]
-  have hMB2G : Nat.card (sideComp G hadjG2).supp = M := by rw [hK₂_eq]; exact hK₂_card
-  have h3M : 3 ≤ M := by
-    by_contra hlt
-    by_cases hM1 : M ≤ 1
-    · apply hnotpath
-      intro x
-      have := G.degree_lt_card_verts x
-      omega
-    · have hMeq : M = 2 := by omega
-      have hcard5 : Fintype.card V = 5 := by omega
-      have hsum8 : ∑ y : V, G.degree y = 8 := by
-        rw [G.sum_degrees_eq_twice_card_edges]
-        have he := hG.card_edgeFinset
-        omega
-      have : Nontrivial V := Fintype.one_lt_card_iff_nontrivial.mp (by omega)
-      have hpos (y : V) : 1 ≤ G.degree y := hG.connected.preconnected.degree_pos_of_nontrivial y
-      have hdegr1 : 2 ≤ G.degree r₁ := bicentroid_deg_ge_two hG hadjG1.symm (by omega)
-      have hdegr2 : 2 ≤ G.degree r₂ := bicentroid_deg_ge_two hG hadjG2.symm (by omega)
-      let lb (y : V) : ℕ := if y = c ∨ y = r₁ ∨ y = r₂ then 2 else 1
-      have hle (y : V) : lb y ≤ G.degree y := by
-        dsimp only [lb]
-        split_ifs with h
-        · rcases h with rfl | rfl | rfl
-          · omega
-          · exact hdegr1
-          · exact hdegr2
-        · exact hpos y
-      have hsum_lb : ∑ y : V, lb y = 8 := by
-        have h1 : ∑ y : V, lb y = ∑ y : V, ((1 : ℕ) + if y ∈ ({c, r₁, r₂} : Finset V) then 1 else 0) := by
-          refine Finset.sum_congr rfl fun y _ => ?_
-          dsimp only [lb]
-          by_cases h : y = c ∨ y = r₁ ∨ y = r₂
-          · rw [if_pos h, if_pos (by simp [h])]
-          · rw [if_neg h, if_neg (by simp [h])]
-        rw [h1, Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, smul_eq_mul, mul_one,
-          Finset.sum_boole, Finset.filter_mem_eq_inter, Finset.univ_inter]
-        have hcard3 : ({c, r₁, r₂} : Finset V).card = 3 := by
-          rw [Finset.card_insert_of_notMem (by simp [hadjG1.ne, hadjG2.ne]),
-            Finset.card_insert_of_notMem (by simp [hrneG]), Finset.card_singleton]
-        rw [hcard3, hcard5]; simp
-      have hall_eq : ∀ y ∈ (Finset.univ : Finset V), lb y = G.degree y :=
-        (Finset.sum_eq_sum_iff_of_le (fun y _ => hle y)).mp (hsum_lb.trans hsum8.symm)
-      apply hnotpath
-      intro x
-      have hx := hall_eq x (Finset.mem_univ x)
-      dsimp only [lb] at hx
-      split_ifs at hx <;> omega
-  obtain ⟨ec⟩ := cards c
-  obtain ⟨p, hp_card, _⟩ := card_comp_equiv_of_iso ec
-  let L₁ := p K₁
-  let L₂ := p K₂
-  have hLne : L₁ ≠ L₂ := fun h => hK₂ne.symm (p.injective h)
-  let r'₁ : W := (branchRoot hH d L₁).val.val
-  let r'₂ : W := (branchRoot hH d L₂).val.val
-  have hadjH1 : H.Adj d r'₁ := branchRoot_adj hH d L₁
-  have hadjH2 : H.Adj d r'₂ := branchRoot_adj hH d L₂
-  have hL₁_eq : sideComp H hadjH1 = L₁ := (branchRoot hH d L₁).prop
-  have hL₂_eq : sideComp H hadjH2 = L₂ := (branchRoot hH d L₂).prop
-  have hrneH : r'₁ ≠ r'₂ := by
-    intro heq
-    have hsub : (branchRoot hH d L₁).val = (branchRoot hH d L₂).val := Subtype.ext heq
-    exact hLne ((branchRoot hH d L₁).prop.symm.trans (hsub ▸ (branchRoot hH d L₂).prop))
-  have hMB1H : Nat.card (sideComp H hadjH1).supp = M := by rw [hL₁_eq]; exact hp_card K₁
-  have hMB2H : Nat.card (sideComp H hadjH2).supp = M := by
-    rw [hL₂_eq]; exact (hp_card K₂).trans hK₂_card
-  have hnot_both_G := sym_not_both_path hG hnotpath hadjG1 hadjG2 hrneG hdegc hMB1G hMB2G
-  have hnot_both_H := sym_not_both_path hH
-    (fun hall => hnotpath fun x => by rw [hdeg x]; exact hall (σ x))
-    hadjH1 hadjH2 hrneH hdegd hMB1H hMB2H
-  by_cases hGord :
-      stemLen ((sideComp G hadjG2.symm).toSimpleGraph.induce {⟨⟨c, hadjG2.ne⟩, rfl⟩}ᶜ)
-        (symRootNeighbor hadjG1 hadjG2 hrneG) ≤
-      stemLen ((sideComp G hadjG1.symm).toSimpleGraph.induce {⟨⟨c, hadjG1.ne⟩, rfl⟩}ᶜ)
-        (symRootNeighbor hadjG2 hadjG1 hrneG.symm)
-  · have hltG : stemLen ((sideComp G hadjG2.symm).toSimpleGraph.induce {⟨⟨c, hadjG2.ne⟩, rfl⟩}ᶜ)
-        (symRootNeighbor hadjG1 hadjG2 hrneG) < M := by
-      rcases hnot_both_G with h | h
-      · exact h
-      · exact lt_of_le_of_lt hGord h
-    by_cases hHord :
-        stemLen ((sideComp H hadjH2.symm).toSimpleGraph.induce {⟨⟨d, hadjH2.ne⟩, rfl⟩}ᶜ)
-          (symRootNeighbor hadjH1 hadjH2 hrneH) ≤
-        stemLen ((sideComp H hadjH1.symm).toSimpleGraph.induce {⟨⟨d, hadjH1.ne⟩, rfl⟩}ᶜ)
-          (symRootNeighbor hadjH2 hadjH1 hrneH.symm)
-    · have hltH : stemLen ((sideComp H hadjH2.symm).toSimpleGraph.induce {⟨⟨d, hadjH2.ne⟩, rfl⟩}ᶜ)
-          (symRootNeighbor hadjH1 hadjH2 hrneH) < M := by
-        rcases hnot_both_H with h | h
-        · exact h
-        · exact lt_of_le_of_lt hHord h
-      exact symmetric_half_ordered hG hH σ cards hdeg hadjG1 hadjG2 hrneG hadjH1 hadjH2 hrneH
-        hdegc hdegd h3M hMB1G hMB2G hMB1H hMB2H hGord hltG hHord hltH
-    · have hHord' := Nat.le_of_not_le hHord
-      have hltH : stemLen ((sideComp H hadjH1.symm).toSimpleGraph.induce {⟨⟨d, hadjH1.ne⟩, rfl⟩}ᶜ)
-          (symRootNeighbor hadjH2 hadjH1 hrneH.symm) < M := by
-        rcases hnot_both_H with h | h
-        · exact lt_of_le_of_lt hHord' h
-        · exact h
-      exact symmetric_half_ordered hG hH σ cards hdeg hadjG1 hadjG2 hrneG hadjH2 hadjH1 hrneH.symm
-        hdegc hdegd h3M hMB1G hMB2G hMB2H hMB1H hGord hltG hHord' hltH
-  · have hGord' := Nat.le_of_not_le hGord
-    have hltG : stemLen ((sideComp G hadjG1.symm).toSimpleGraph.induce {⟨⟨c, hadjG1.ne⟩, rfl⟩}ᶜ)
-        (symRootNeighbor hadjG2 hadjG1 hrneG.symm) < M := by
-      rcases hnot_both_G with h | h
-      · exact lt_of_le_of_lt hGord' h
-      · exact h
-    by_cases hHord :
-        stemLen ((sideComp H hadjH2.symm).toSimpleGraph.induce {⟨⟨d, hadjH2.ne⟩, rfl⟩}ᶜ)
-          (symRootNeighbor hadjH1 hadjH2 hrneH) ≤
-        stemLen ((sideComp H hadjH1.symm).toSimpleGraph.induce {⟨⟨d, hadjH1.ne⟩, rfl⟩}ᶜ)
-          (symRootNeighbor hadjH2 hadjH1 hrneH.symm)
-    · have hltH : stemLen ((sideComp H hadjH2.symm).toSimpleGraph.induce {⟨⟨d, hadjH2.ne⟩, rfl⟩}ᶜ)
-          (symRootNeighbor hadjH1 hadjH2 hrneH) < M := by
-        rcases hnot_both_H with h | h
-        · exact h
-        · exact lt_of_le_of_lt hHord h
-      exact symmetric_half_ordered hG hH σ cards hdeg hadjG2 hadjG1 hrneG.symm hadjH1 hadjH2 hrneH
-        hdegc hdegd h3M hMB2G hMB1G hMB1H hMB2H hGord' hltG hHord hltH
-    · have hHord' := Nat.le_of_not_le hHord
-      have hltH : stemLen ((sideComp H hadjH1.symm).toSimpleGraph.induce {⟨⟨d, hadjH1.ne⟩, rfl⟩}ᶜ)
-          (symRootNeighbor hadjH2 hadjH1 hrneH.symm) < M := by
-        rcases hnot_both_H with h | h
-        · exact lt_of_le_of_lt hHord' h
-        · exact h
-      exact symmetric_half_ordered hG hH σ cards hdeg hadjG2 hadjG1 hrneG.symm hadjH2 hadjH1 hrneH.symm
-        hdegc hdegd h3M hMB2G hMB1G hMB2H hMB1H hGord' hltG hHord' hltH
-
-end KellyTree
-
+open Classical in
 theorem OMA.solution :
     type_of% @ReconstructionConjecture.reconstruction_conjecture.variants.tree := by
   intro V W _ _ hV G H hc ha h
-  classical
   have hG : G.IsTree := ⟨hc, ha⟩
-  have hH : H.IsTree := KellyTree.isTree_of_deck hV hG h
-  by_cases hpath : ∀ x : V, G.degree x ≤ 2
-  · exact KellyTree.path_of_deck hV hG h hpath
-  · obtain ⟨σ, cards⟩ := h
-    obtain ⟨c, hc_cent⟩ := KellyTree.exists_centroid hG
-    have hcent : KellyTree.IsCentroid G c := fun K => by
-      have := hc_cent K
-      rw [Nat.card_eq_fintype_card (α := V)]
-      exact this
-    by_cases hbi : ∃ K : (G.induce {c}ᶜ).ConnectedComponent,
-        2 * Nat.card K.supp = Fintype.card V
-    · obtain ⟨K₀, hK₀⟩ := hbi
-      exact KellyTree.bicentroidal_reconstruct hV hG hH hpath σ cards c hcent K₀ hK₀
-    · by_cases hhalf : ∃ K : (G.induce {c}ᶜ).ConnectedComponent,
-          2 * Nat.card K.supp = Fintype.card V - 1
-      · obtain ⟨K₁, hK₁⟩ := hhalf
-        by_cases hdeg3 : 3 ≤ G.degree c
-        · exact KellyTree.asymmetric_half_reconstruct hV hG hH σ cards c hdeg3 K₁ hK₁
-        · have hdeg2 : G.degree c = 2 := by
-            have : Nontrivial V := Fintype.one_lt_card_iff_nontrivial.mp (by omega)
-            have hpos := hG.connected.preconnected.degree_pos_of_nontrivial c
-            by_contra hne2
-            have hc1 : G.degree c = 1 := by omega
-            have hcard1 : Fintype.card (G.induce {c}ᶜ).ConnectedComponent = 1 :=
-              (KellyTree.card_components_eq_degree hG c).trans hc1
-            have : Subsingleton (G.induce {c}ᶜ).ConnectedComponent :=
-              Fintype.card_le_one_iff_subsingleton.mp hcard1.le
-            have hsum := KellyTree.sum_branch_cards G c
-            rw [Finset.sum_eq_single K₁ (fun K _ hne => (hne (Subsingleton.elim K K₁)).elim)
-              (fun h => (h (Finset.mem_univ K₁)).elim)] at hsum
-            omega
-          exact KellyTree.symmetric_half_reconstruct hV hG hH hpath σ cards c hdeg2 K₁ hK₁
-      · have hstrict : ∀ K : (G.induce {c}ᶜ).ConnectedComponent,
-            2 * Nat.card K.supp < Fintype.card V - 1 := by
-          intro K
-          have hle := hc_cent K
-          have hne1 : 2 * Nat.card K.supp ≠ Fintype.card V := fun heq => hbi ⟨K, heq⟩
-          have hne2 : 2 * Nat.card K.supp ≠ Fintype.card V - 1 := fun heq => hhalf ⟨K, heq⟩
-          omega
-        exact KellyTree.strict_unicentroidal_reconstruct hV hG hH σ cards c hstrict
+  obtain ⟨σ, cards⟩ := h
+  have hH : H.IsTree := OMA_KellyTree.isTree_of_deck hV hG σ cards
+  have hVW : Fintype.card V = Fintype.card W := Fintype.card_congr σ
+  by_cases hpath : ∀ v : V, G.degree v ≤ 2
+  · have hpathH : ∀ w : W, H.degree w ≤ 2 := fun w => by
+      have := OMA_KellyTree.degree_eq_of_deck hV σ cards (σ.symm w)
+      rw [σ.apply_symm_apply] at this; rw [← this]; exact hpath (σ.symm w)
+    exact OMA_KellyTree.path_of_max_deg_two (by omega) hVW hG hH hpath hpathH
+  · push Not at hpath
+    have : Nonempty V := Fintype.card_pos_iff.mp (by omega)
+    obtain ⟨c, hc_cent⟩ := OMA_KellyTree.exists_centroid hG
+    by_cases hbi : ∃ w1 ∈ G.neighborFinset c, 2 * (OMA_KellyTree.sideSet G c w1).card = Fintype.card V
+    · obtain ⟨w1, hw1, hhalf⟩ := hbi
+      exact OMA_KellyTree.bicentroidal hV hG hH σ cards c w1 (OMA_KellyTree.mem_nb hw1) hhalf hpath
+    · by_cases hhalf : ∃ w1 ∈ G.neighborFinset c, 2 * (OMA_KellyTree.sideSet G c w1).card = Fintype.card V - 1
+      · obtain ⟨w1, hw1, hh⟩ := hhalf
+        by_cases hd3 : 3 ≤ G.degree c
+        · exact OMA_KellyTree.asymmetric_half hV hG hH σ cards c w1 hw1 hh hd3
+        · have hd2 : G.degree c = 2 := by
+            have hsum := OMA_KellyTree.sum_sideSet_cards hG c
+            by_contra hne
+            have hpos : 0 < G.degree c := by
+              rw [← SimpleGraph.card_neighborFinset_eq_degree]; exact Finset.card_pos.mpr ⟨w1, hw1⟩
+            have hd1 : G.degree c = 1 := by omega
+            have hnb : G.neighborFinset c = {w1} := by
+              have hcard : (G.neighborFinset c).card = 1 := by rw [SimpleGraph.card_neighborFinset_eq_degree]; exact hd1
+              exact (Finset.eq_singleton_iff_unique_mem.mpr ⟨hw1, fun x hx => Finset.card_le_one.mp hcard.le x hx w1 hw1⟩)
+            rw [hnb, Finset.sum_singleton] at hsum; omega
+          exact OMA_KellyTree.symmetric_half hV hG hH σ cards c w1 hw1 hh hd2 hpath
+      · refine OMA_KellyTree.strict_unicentroidal hV hG hH σ cards c fun w hw => ?_
+        have h1 := hc_cent w hw
+        have h2 : 2 * (OMA_KellyTree.sideSet G c w).card ≠ Fintype.card V := fun heq => hbi ⟨w, hw, heq⟩
+        have h3 : 2 * (OMA_KellyTree.sideSet G c w).card ≠ Fintype.card V - 1 := fun heq => hhalf ⟨w, hw, heq⟩
+        omega

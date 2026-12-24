@@ -1,8 +1,6 @@
 import OMAStatements.S_oeis_a396946
 import Mathlib
 
-namespace OMA.P_oeis_a396946
-
 /-- Modular exponentiation by repeated squaring, with fuel; the fuel-free fallback is exact. -/
 def pmf : ℕ → ℕ → ℕ → ℕ → ℕ
   | 0, a, e, m => a ^ e % m
@@ -56,11 +54,7 @@ private lemma prime_5736805801 : Nat.Prime 5736805801 :=
       simp only [List.mem_cons, List.not_mem_nil, or_false]
       rintro _ (rfl | rfl | rfl | rfl | rfl | rfl) <;> norm_num)
 
-lemma disprove_a396946 :
-    ¬ (∀ p : ℕ, Nat.Prime p →
-        (∃ x y : ℤ, x ≠ 0 ∧ y ≠ 0 ∧ y ^ 2 = x ^ 3 + (p : ℤ) ^ 2) →
-        (∃ x y : ℤ, x ≠ 0 ∧ y ≠ 0 ∧ y ^ 2 = x ^ 3 - (p : ℤ) ^ 2) →
-        (∃ m : ℤ, (p : ℤ) = 4 * m ^ 2 + 1 ∨ (p : ℤ) = 12 * m ^ 2 - 1)) := by
+theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a396946.main) := by
   intro h
   have hplus : ∃ x y : ℤ, x ≠ 0 ∧ y ≠ 0 ∧ y ^ 2 = x ^ 3 + (5736805801 : ℤ) ^ 2 :=
     ⟨9415620, 29455769801, by norm_num, by norm_num, by norm_num⟩
@@ -80,7 +74,3 @@ lemma disprove_a396946 :
         nlinarith
   · norm_num at hm; omega
 
-end OMA.P_oeis_a396946
-
-theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a396946.main) :=
-  OMA.P_oeis_a396946.disprove_a396946

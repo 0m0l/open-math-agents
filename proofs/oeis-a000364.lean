@@ -1,46 +1,27 @@
 import OMAStatements.S_oeis_a000364
 
--- Credit the published modulus-27 counterexample and prior formalization
--- in incumbent blob 6e170e15f4cf41db0003841cbcfda417aa1bc0ab.
-open OMA.S_oeis_a000364 Finset
+-- Source: https://oeis.org/A000364
+-- Credit: the modulus-27 counterexample in the published trureturing refutation
+-- and the prior Left to Solve formalizations (incumbent blob 6e170e15f4cf).
+open OMA.S_oeis_a000364
 
-private def residue (n : ℕ) : ZMod 27 :=
-  (([1,1,5,7,8,4,11,1,14,25,17,22,20,19,23,16,26,13,2,10] : List ℕ)[n]?.getD 0 : ℕ)
-
--- The table is checked against the recurrence in the finite ring, not trusted.
+-- Compute both residues directly from the defining recurrence in the kernel.
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 2000000 in
-private theorem step (n : ℕ) (hn : n < 19) :
-    residue (n+1) = ∑ j : Fin (n+1),
-      (-1 : ZMod 27) ^ (j.val+2) * ((2*(n+1)).choose (2*(j.val+1)) : ZMod 27) * residue (n-j.val) := by
-  interval_cases n <;> decide +kernel
-
-private theorem correct (n : ℕ) (hn : n ≤ 19) : (secantNumber n : ZMod 27) = residue n := by
-  induction n using Nat.strong_induction_on with
-  | h n ih =>
-    cases n with
-    | zero => rw [secantNumber]; decide
-    | succ n =>
-      rw [secantNumber, step n (by omega), Int.cast_sum]
-      simp only [Int.cast_mul, Int.cast_pow, Int.cast_neg, Int.cast_one, Int.cast_natCast]
-      apply sum_congr rfl
-      intro j hj
-      rw [ih _ (by omega) (by omega)]
+private theorem distinctResidues :
+    ¬ Int.ModEq 27 (secantNumber 19) (secantNumber 1) := by
+  cbv
+  decide
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a000364.main) := by
   intro h
-  obtain ⟨p,hp,hd,hper⟩ := h 27 (by decide)
-  have ht : Nat.totient 27 = 18 := by decide
-  rw [ht] at hd
-  obtain ⟨m,hm⟩ := hd
-  have multiple (k : ℕ) : Int.ModEq 27 (secantNumber (1+p*k)) (secantNumber 1) := by
-    induction k with
-    | zero => simp
-    | succ k ih =>
-      rw [Nat.mul_succ, ← Nat.add_assoc]
-      exact (hper (1+p*k) (by omega)).trans ih
-  have bad := multiple m
-  rw [← hm] at bad
-  have e := (ZMod.intCast_eq_intCast_iff _ _ 27).2 bad
-  rw [correct _ (by decide), correct _ (by decide)] at e
-  exact (by decide : residue 19 ≠ residue 1) e
+  obtain ⟨p, _, hd, hper⟩ := h 27 (by decide)
+  obtain ⟨m, hm⟩ : p ∣ 18 := hd
+  -- Start the periodic function at index 1, as in Bala's conjecture.
+  have periodic : Function.Periodic (fun n : ℕ => secantNumber (n + 1) % 27) p := by
+    intro n
+    simpa [Int.ModEq, Nat.add_right_comm n p 1] using hper (n + 1) (by omega)
+  have e := periodic.nat_mul_eq m
+  change Int.ModEq 27 (secantNumber (m * p + 1)) (secantNumber 1) at e
+  rw [mul_comm m p, ← hm] at e
+  exact distinctResidues e

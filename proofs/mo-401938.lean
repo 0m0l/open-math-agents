@@ -7,7 +7,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_401938.main := by
   · intro z hz
     unfold radSq
     rw [hz]
-    nlinarith [sq_nonneg ‖height z‖]
+    nlinarith
   · norm_num [slice, radSq, height]
   · norm_num [slice, radSq, height, Complex.norm_ofNat]
   · intro h
@@ -22,17 +22,17 @@ theorem OMA.solution : type_of% @OMA.S_mo_401938.main := by
     have hc : 2 ≤ ‖p t‖ := ht ▸ ha
     have hd : 8 ≤ ‖height (p t)‖ := by
       simp only [height, norm_mul, Complex.norm_ofNat]
-      nlinarith [mul_le_mul hc hb (by norm_num : (0:ℝ) ≤ 2) (norm_nonneg _)]
+      nlinarith
     have he := (hp t).2
     unfold radSq at he
     nlinarith [sq_nonneg ‖p t‖]
   · let p : Path (0:ℂ) 4 := { toFun := fun t => ((t.val * 4 : ℝ) : ℂ), continuous_toFun := by fun_prop, source' := by simp, target' := by simp }
     refine ⟨p, fun t => ?_⟩
     let x := t.val * 4
-    have hx : 0 ≤ x := by dsimp [x]; linarith [t.property.1]
-    have hy : x ≤ 4 := by dsimp [x]; linarith [t.property.2]
+    have hx : 0 ≤ x := by grind
+    have hy : x ≤ 4 := by grind
     change ‖(x:ℂ)‖ ≤ 100 ∧ radSq (x:ℂ) < 40^2
-    have hn : ‖(x:ℂ)‖ = x := by simp [Real.norm_eq_abs, abs_of_nonneg hx]
+    have hn : ‖(x:ℂ)‖ = x := by simp_all
     have hm : ‖(x:ℂ)-4‖ = 4-x := by
       rw [show (x:ℂ)-4 = ((x-4:ℝ):ℂ) by push_cast; ring]
       rw [Complex.norm_real, Real.norm_eq_abs, abs_of_nonpos (by linarith : x-4 ≤ 0)]

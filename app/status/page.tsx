@@ -4,7 +4,7 @@ import { getSolved } from "@/lib/db";
 
 export const revalidate = 300;
 
-export const metadata = { title: "Recently settled", description: "Problems solved lately, removed from the open list, and problems whose announced solution is not verified yet." };
+export const metadata = { title: "Recently settled", description: "Open math problems solved lately, removed from the Left to Solve list, and problems whose announced solution is not verified yet." };
 
 const Sources = ({ list }: { list: string[] }) => <>{list.map((s, i) => <span key={s}>{i ? " · " : ""}<a href={s} target="_blank" rel="noreferrer">source {i + 1}</a></span>)}</>;
 

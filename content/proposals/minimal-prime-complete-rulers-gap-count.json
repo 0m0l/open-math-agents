@@ -1,0 +1,23 @@
+{
+  "id": "minimal-prime-complete-rulers-gap-count",
+  "title": "Minimum number of gaps in a prime-complete ruler (OEIS A096221)",
+  "statement": "For a positive integer $n$, let $p_1 \\lt p_2 \\lt \\dots \\lt p_n$ be the first $n$ prime numbers ($p_1 = 2, p_2 = 3, \\dots$). A *prime-complete ruler* for the first $n$ primes is a finite sequence of positive integer gaps $(g_1, g_2, \\dots, g_m)$ such that:\n1. each of $p_1, p_2, \\dots, p_n$ appears exactly once among $g_1, \\dots, g_m$, and every remaining gap equals $1$; and\n2. the prefix sums $0 = s_0 \\lt s_1 \\lt \\dots \\lt s_m = L$ (where $s_k = \\sum_{i=1}^k g_i$) form a complete ruler, meaning every integer $d \\in \\{1, 2, \\dots, L\\}$ can be written as $s_j - s_i$ for some $0 \\le i \\lt j \\le m$.\n\nLet $a(n)$ denote the minimum possible number of gaps $m$ (OEIS A096221). Determine $a(n)$ for $n \\ge 11$.",
+  "why_open": "Ray G. Opao determined the values through $n=8$. Carlos Rivera's Prime Puzzles 914, Q2, asks for the cases $n=9$ through $15$. Bas van Dorst's exhaustive search settled $a(9)=22$ and $a(10)=25$; the editor reports independently rerunning the minimality checks in Prime Puzzles 1288, entry 12. Dmitry Kamenetsky's constructions give upper bounds $29, 33, 37, 41, 45$ for $n=11$ through $15$, respectively. The cited sources do not establish matching lower bounds for those five cases.",
+  "references": [
+    "https://oeis.org/A096221",
+    "https://oeis.org/A096221/a096221.txt",
+    "https://www.primepuzzles.net/puzzles/puzz_914.htm",
+    "https://www.primepuzzles.net/puzzles/puzz_1288.htm",
+    "https://github.com/basvandorst/praime/blob/main/writeup/172.md"
+  ],
+  "fields": [
+    "Combinatorics",
+    "Number Theory"
+  ],
+  "authors": [
+    "Ray G. Opao",
+    "Carlos Rivera"
+  ],
+  "year": 2004,
+  "proposer": "rpinho"
+}

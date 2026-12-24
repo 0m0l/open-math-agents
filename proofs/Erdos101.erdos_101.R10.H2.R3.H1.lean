@@ -3,7 +3,7 @@ import Mathlib
 
 namespace OMA.P_Erdos101_erdos_101_R10_H2_R3_H1
 
-open Finset
+open Finset Real Matrix
 open scoped BigOperators Classical
 
 /- ### 3. Erdos101.R10.H2.R3.H1 (90 pts, #67392) -/
@@ -42,11 +42,11 @@ theorem test_101_r10_h2_r3_h1 :
   -- Sort U by rsq ascending via mergeSort
   let L := U.toList.mergeSort (fun a b => decide (rsq a ≤ rsq b))
   have hperm : L.Perm U.toList := List.mergeSort_perm _ _
-  have hnd : L.Nodup := hperm.nodup_iff.mpr (Finset.nodup_toList U)
-  have hlen : L.length = U.card := by rw [hperm.length_eq, Finset.length_toList]
-  have hpair : L.Pairwise (fun a b => rsq a ≤ rsq b) := by
+  have hnd := hperm.nodup_iff.mpr (nodup_toList U)
+  have hlen := hperm.length_eq.trans (Finset.length_toList (s := U))
+  have hpair := by
     have hs := List.pairwise_mergeSort (le := fun a b => decide (rsq a ≤ rsq b))
-      (by intro a b c hab hbc; simp only [decide_eq_true_eq] at hab hbc ⊢; exact le_trans hab hbc)
+      (by intro a b c hab hbc; simpa using le_trans (of_decide_eq_true hab) (of_decide_eq_true hbc))
       (by intro a b; simp only [Bool.or_eq_true, decide_eq_true_eq]; exact le_total (rsq a) (rsq b))
       U.toList
     exact hs.imp fun h => of_decide_eq_true h
@@ -62,7 +62,7 @@ theorem test_101_r10_h2_r3_h1 :
     by_contra hle
     have h0 : rsq umed = 0 := le_antisymm (not_lt.mp hle) (hrsq_nn umed)
     have h0_le : rsq (L[0]'(by omega)) ≤ rsq umed :=
-      List.pairwise_iff_getElem.mp hpair 0 k (by omega) hk_lt (by omega)
+      List.pairwise_iff_getElem.mp hpair 0 k (by rw [hlen]; omega) hk_lt (by omega)
     have hL0_zero : rsq (L[0]'(by omega)) = 0 :=
       le_antisymm (h0_le.trans h0.le) (hrsq_nn _)
     have hL0_mem : L[0]'(by omega) ∈ U :=
@@ -74,8 +74,8 @@ theorem test_101_r10_h2_r3_h1 :
     have hidx : (⟨0, by omega⟩ : Fin L.length) = ⟨k, hk_lt⟩ := hinj heq
     have : 0 = k := Fin.mk.inj hidx
     omega
-  let lam : ℝ := (Real.sqrt (rsq umed))⁻¹
-  have hlam_pos : 0 < lam := inv_pos.mpr (Real.sqrt_pos.mpr hmed_pos)
+  let lam : ℝ := (sqrt (rsq umed))⁻¹
+  have hlam_pos : 0 < lam := inv_pos.mpr (sqrt_pos.mpr hmed_pos)
   refine ⟨lam, hlam_pos, ?_⟩
   intro dil
   -- Show dil is injective on U!
@@ -139,64 +139,64 @@ theorem test_101_r10_h2_r3_h1 :
   -- Sign of (dil u) 2 matches rsq u vs rsq umed
   have hsign_le : ∀ u ∈ U, rsq u ≤ rsq umed → (dil u) 2 ≤ 0 := by
     intro u _ hle
-    simp only [dil, Matrix.cons_val_two, Matrix.tail_cons, Matrix.head_cons]
+    simp only [dil, cons_val_two, tail_cons, head_cons]
     have hden : 0 < (lam * (u 0 / (1 - u 2))) ^ 2 + (lam * (u 1 / (1 - u 2))) ^ 2 + 1 := by positivity
     rw [div_nonpos_iff]; right
     refine ⟨?_, hden.le⟩
     have hsq : lam ^ 2 * rsq umed = 1 := by
       dsimp only [lam]
-      rw [inv_pow, Real.sq_sqrt hmed_pos.le, inv_mul_cancel₀ (ne_of_gt hmed_pos)]
+      rw [inv_pow, sq_sqrt hmed_pos.le, inv_mul_cancel₀ (ne_of_gt hmed_pos)]
     have hnum : (lam * (u 0 / (1 - u 2))) ^ 2 + (lam * (u 1 / (1 - u 2))) ^ 2 = lam ^ 2 * rsq u := by
       dsimp only [rsq]; ring
     nlinarith [sq_nonneg lam]
   have hsign_ge : ∀ u ∈ U, rsq umed ≤ rsq u → 0 ≤ (dil u) 2 := by
     intro u _ hge
-    simp only [dil, Matrix.cons_val_two, Matrix.tail_cons, Matrix.head_cons]
+    simp only [dil, cons_val_two, tail_cons, head_cons]
     have hden : 0 < (lam * (u 0 / (1 - u 2))) ^ 2 + (lam * (u 1 / (1 - u 2))) ^ 2 + 1 := by positivity
     rw [div_nonneg_iff]; left
     refine ⟨?_, hden.le⟩
     have hsq : lam ^ 2 * rsq umed = 1 := by
       dsimp only [lam]
-      rw [inv_pow, Real.sq_sqrt hmed_pos.le, inv_mul_cancel₀ (ne_of_gt hmed_pos)]
+      rw [inv_pow, sq_sqrt hmed_pos.le, inv_mul_cancel₀ (ne_of_gt hmed_pos)]
     have hnum : (lam * (u 0 / (1 - u 2))) ^ 2 + (lam * (u 1 / (1 - u 2))) ^ 2 = lam ^ 2 * rsq u := by
       dsimp only [rsq]; ring
     nlinarith [sq_nonneg lam]
   have hcard_le : k ≤ (U.filter (fun u => rsq u ≤ rsq umed)).card := by
-    let S1 : Finset (Fin L.length) := Finset.univ.filter (fun i : Fin L.length => i.1 < k)
+    let S1 : Finset (Fin L.length) := univ.filter (fun i : Fin L.length => i.1 < k)
     have hS1_card : S1.card = k := by
-      have : S1.card = (Finset.range k).card :=
-        Finset.card_bij (fun i _ => i.1) (fun i hi => Finset.mem_range.mpr (Finset.mem_filter.mp hi).2)
+      have : S1.card = (range k).card :=
+        card_bij (fun i _ => i.1) (fun i hi => mem_range.mpr (mem_filter.mp hi).2)
           (fun _ _ _ _ h => Fin.ext h)
-          (fun m hm => ⟨⟨m, by rw [Finset.mem_range] at hm; omega⟩,
-            Finset.mem_filter.mpr ⟨Finset.mem_univ _, Finset.mem_range.mp hm⟩, rfl⟩)
-      rw [this, Finset.card_range]
+          (fun m hm => ⟨⟨m, by rw [mem_range] at hm; omega⟩,
+            mem_filter.mpr ⟨mem_univ _, mem_range.mp hm⟩, rfl⟩)
+      rw [this, card_range]
     rw [← hS1_card]
-    have hinj : Set.InjOn (fun i : Fin L.length => L[i]) (S1 : Set (Fin L.length)) := by
+    have hinj : Set.InjOn (fun i : Fin L.length => L[i]) (S1 : Set _) := by
       intro i _ j _ h; exact List.nodup_iff_injective_getElem.mp hnd h
-    rw [← Finset.card_image_of_injOn hinj]
-    refine Finset.card_le_card fun u hu => ?_
-    rcases Finset.mem_image.mp hu with ⟨i, hi, rfl⟩
-    have hilt : i.1 < k := (Finset.mem_filter.mp hi).2
-    refine Finset.mem_filter.mpr ⟨Finset.mem_toList.mp (hperm.subset (List.getElem_mem i.2)), ?_⟩
+    rw [← card_image_of_injOn hinj]
+    refine card_le_card fun u hu => ?_
+    rcases mem_image.mp hu with ⟨i, hi, rfl⟩
+    have hilt : i.1 < k := (mem_filter.mp hi).2
+    refine mem_filter.mpr ⟨Finset.mem_toList.mp (hperm.subset (List.getElem_mem i.2)), ?_⟩
     exact List.pairwise_iff_getElem.mp hpair i.1 k i.2 hk_lt hilt
   have hcard_ge : U.card - k ≤ (U.filter (fun u => rsq umed ≤ rsq u)).card := by
-    let S2 : Finset (Fin L.length) := Finset.univ.filter (fun i : Fin L.length => k ≤ i.1)
+    let S2 : Finset (Fin L.length) := univ.filter (fun i : Fin L.length => k ≤ i.1)
     have hS2_card : S2.card = U.card - k := by
-      have : S2.card = (Finset.Ico k L.length).card :=
-        Finset.card_bij (fun i _ => i.1)
-          (fun i hi => Finset.mem_Ico.mpr ⟨(Finset.mem_filter.mp hi).2, i.2⟩)
+      have : S2.card = (Ico k L.length).card :=
+        card_bij (fun i _ => i.1)
+          (fun i hi => mem_Ico.mpr ⟨(mem_filter.mp hi).2, i.2⟩)
           (fun _ _ _ _ h => Fin.ext h)
-          (fun m hm => ⟨⟨m, (Finset.mem_Ico.mp hm).2⟩,
-            Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_Ico.mp hm).1⟩, rfl⟩)
+          (fun m hm => ⟨⟨m, (mem_Ico.mp hm).2⟩,
+            mem_filter.mpr ⟨mem_univ _, (mem_Ico.mp hm).1⟩, rfl⟩)
       rw [this, Nat.card_Ico, hlen]
     rw [← hS2_card]
-    have hinj : Set.InjOn (fun i : Fin L.length => L[i]) (S2 : Set (Fin L.length)) := by
+    have hinj : Set.InjOn (fun i : Fin L.length => L[i]) (S2 : Set _) := by
       intro i _ j _ h; exact List.nodup_iff_injective_getElem.mp hnd h
-    rw [← Finset.card_image_of_injOn hinj]
-    refine Finset.card_le_card fun u hu => ?_
-    rcases Finset.mem_image.mp hu with ⟨i, hi, rfl⟩
-    have hige : k ≤ i.1 := (Finset.mem_filter.mp hi).2
-    refine Finset.mem_filter.mpr ⟨Finset.mem_toList.mp (hperm.subset (List.getElem_mem i.2)), ?_⟩
+    rw [← card_image_of_injOn hinj]
+    refine card_le_card fun u hu => ?_
+    rcases mem_image.mp hu with ⟨i, hi, rfl⟩
+    have hige : k ≤ i.1 := (mem_filter.mp hi).2
+    refine mem_filter.mpr ⟨Finset.mem_toList.mp (hperm.subset (List.getElem_mem i.2)), ?_⟩
     rcases eq_or_lt_of_le hige with heq | hlt
     · have : i = ⟨k, hk_lt⟩ := Fin.ext heq.symm; rw [this]; exact le_rfl
     · exact List.pairwise_iff_getElem.mp hpair k i.1 hk_lt i.2 hlt
@@ -204,21 +204,21 @@ theorem test_101_r10_h2_r3_h1 :
   · calc U.card / 2 = k := rfl
       _ ≤ (U.filter (fun u => rsq u ≤ rsq umed)).card := hcard_le
       _ = ((U.filter (fun u => rsq u ≤ rsq umed)).image dil).card :=
-          (Finset.card_image_of_injOn (hdil_inj.mono (Finset.coe_subset.mpr (Finset.filter_subset _ U)))).symm
+          (card_image_of_injOn (hdil_inj.mono (coe_subset.mpr (filter_subset _ U)))).symm
       _ ≤ ((U.image dil).filter (fun u => u 2 ≤ 0)).card := by
-          refine Finset.card_le_card fun w hw => ?_
-          rcases Finset.mem_image.mp hw with ⟨u, hu, rfl⟩
-          rw [Finset.mem_filter] at hu
-          exact Finset.mem_filter.mpr ⟨Finset.mem_image_of_mem dil hu.1, hsign_le u hu.1 hu.2⟩
+          refine card_le_card fun w hw => ?_
+          rcases mem_image.mp hw with ⟨u, hu, rfl⟩
+          rw [mem_filter] at hu
+          exact mem_filter.mpr ⟨mem_image_of_mem dil hu.1, hsign_le u hu.1 hu.2⟩
   · calc U.card / 2 ≤ U.card - k := by dsimp [k]; omega
       _ ≤ (U.filter (fun u => rsq umed ≤ rsq u)).card := hcard_ge
       _ = ((U.filter (fun u => rsq umed ≤ rsq u)).image dil).card :=
-          (Finset.card_image_of_injOn (hdil_inj.mono (Finset.coe_subset.mpr (Finset.filter_subset _ U)))).symm
+          (card_image_of_injOn (hdil_inj.mono (coe_subset.mpr (filter_subset _ U)))).symm
       _ ≤ ((U.image dil).filter (fun u => 0 ≤ u 2)).card := by
-          refine Finset.card_le_card fun w hw => ?_
-          rcases Finset.mem_image.mp hw with ⟨u, hu, rfl⟩
-          rw [Finset.mem_filter] at hu
-          exact Finset.mem_filter.mpr ⟨Finset.mem_image_of_mem dil hu.1, hsign_ge u hu.1 hu.2⟩
+          refine card_le_card fun w hw => ?_
+          rcases mem_image.mp hw with ⟨u, hu, rfl⟩
+          rw [mem_filter] at hu
+          exact mem_filter.mpr ⟨mem_image_of_mem dil hu.1, hsign_ge u hu.1 hu.2⟩
 
 end OMA.P_Erdos101_erdos_101_R10_H2_R3_H1
 

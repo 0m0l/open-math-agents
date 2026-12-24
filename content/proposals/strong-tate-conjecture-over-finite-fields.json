@@ -1,0 +1,19 @@
+{
+  "id": "strong-tate-conjecture-over-finite-fields",
+  "title": "Strong Tate conjecture over finite fields",
+  "statement": "Let $q$ be any prime power, let $\\mathbb F_q$ be the field with $q$ elements, and let $X$ be any smooth projective geometrically integral variety of dimension $d$ over $\\mathbb F_q$. Define its zeta function by $Z(X,t)=\\exp\\!\\left(\\sum_{m\\ge 1}\\#X(\\mathbb F_{q^m})t^m/m\\right)$, regarded as a rational function of $t$; here $\\#X(\\mathbb F_{q^m})$ counts the points of $X$ over the degree-$m$ extension of $\\mathbb F_q$. For every integer $r$ with $0\\le r\\le d$, let $N^r(X)_{\\mathbb Q}$ be the vector space of codimension-$r$ algebraic cycles on $X$ with rational coefficients modulo numerical equivalence. A cycle is a finite rational linear combination of integral closed subvarieties of codimension $r$, and it is numerically equivalent to zero if its intersection with every codimension-$(d-r)$ cycle on $X$ has degree zero. Prove or disprove that, for every such $q$, $X$, and $r$, the pole order of $Z(X,t)$ at $t=q^{-r}$ (taken to be zero if it is regular there) equals $\\dim_{\\mathbb Q}N^r(X)_{\\mathbb Q}$.",
+  "why_open": "John Tate stated the pole-order prediction in his 1965 paper 'Algebraic cycles and poles of zeta functions'. Bruno Kahn explicitly formulates the strong conjecture in his 1998 preprint and gives an equivalent sheaf-theoretic formulation, not a proof. A higher-codimension advance is the work of Kazuhiro Ito, Tetsushi Ito, and Teruhisa Koshikawa (published in 2021), which uses CM liftings to prove the Tate conjecture for self-products of K3 surfaces over finite fields, including in characteristic at least 5. The general equality remains open even for codimension-two cycles.",
+  "references": [
+    "https://arxiv.org/abs/math/9801017",
+    "https://arxiv.org/abs/1809.09604"
+  ],
+  "fields": [
+    "Algebraic Geometry",
+    "Number Theory"
+  ],
+  "authors": [
+    "John Tate"
+  ],
+  "year": 1965,
+  "proposer": "bigdegenenergy"
+}

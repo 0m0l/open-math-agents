@@ -25,39 +25,16 @@ namespace A051064Proof
 
 open Nat
 
-theorem fib_add_eight (m : ℕ) : fib (m + 8) = 13 * fib m + 21 * fib (m + 1) := by
-  have h := Nat.fib_add m 7
-  rw [show m + 7 + 1 = m + 8 by ring] at h
-  rw [h]
-  have h7 : fib 7 = 13 := by decide
-  have h8 : fib (7 + 1) = 21 := by decide
-  rw [h7, h8]; ring
-
-theorem fib_mod3 (m : ℕ) : fib m % 3 = fib (m % 8) % 3 := by
+-- @sntntHb's argument; the mod-3 and mod-9 period lemmas now share one proof.
+theorem per {q P : ℕ} (h0 : fib P % q = 1) (h1 : fib (P + 1) % q = 0) (m : ℕ) :
+    fib m % q = fib (m % (P + 1)) % q := by
   induction m using Nat.strong_induction_on with
   | _ m ih =>
-    rcases Nat.lt_or_ge m 8 with h | h
+    rcases Nat.lt_or_ge m (P + 1) with h | h
     · rw [Nat.mod_eq_of_lt h]
-    · obtain ⟨k, rfl⟩ : ∃ k, m = k + 8 := ⟨m - 8, by omega⟩
-      rw [fib_add_eight, show (k + 8) % 8 = k % 8 by omega, ← ih k (by omega)]
-      omega
-
-theorem fib_add_24 (m : ℕ) : fib (m + 24) = 28657 * fib m + 46368 * fib (m + 1) := by
-  have h := Nat.fib_add m 23
-  rw [show m + 23 + 1 = m + 24 by ring] at h
-  rw [h]
-  have h7 : fib 23 = 28657 := by decide
-  have h8 : fib (23 + 1) = 46368 := by decide
-  rw [h7, h8]; ring
-
-theorem fib_mod9 (m : ℕ) : fib m % 9 = fib (m % 24) % 9 := by
-  induction m using Nat.strong_induction_on with
-  | _ m ih =>
-    rcases Nat.lt_or_ge m 24 with h | h
-    · rw [Nat.mod_eq_of_lt h]
-    · obtain ⟨k, rfl⟩ : ∃ k, m = k + 24 := ⟨m - 24, by omega⟩
-      rw [fib_add_24, show (k + 24) % 24 = k % 24 by omega, ← ih k (by omega)]
-      omega
+    · obtain ⟨k, rfl⟩ : ∃ k, m = k + P + 1 := ⟨m - P - 1, by omega⟩
+      rw [Nat.fib_add, Nat.add_assoc, Nat.add_mod_right, ← ih k (by omega)]
+      simp [Nat.add_mod, Nat.mul_mod, h0, h1]
 
 /-- Triple index formula. -/
 theorem fib_three_mul (j : ℕ) :
@@ -80,61 +57,32 @@ theorem v3_of_mod9 {x : ℕ} (h : x % 9 = 3 ∨ x % 9 = 6) : padicValNat 3 x = 1
 
 theorem base (m : ℕ) (hm : ¬ 3 ∣ m) : padicValNat 3 (fib (4 * m)) = 1 := by
   apply v3_of_mod9
-  rw [fib_mod9]
+  rw [per (q := 9) (P := 23) (by decide) (by decide)]
   have : 4 * m % 24 = 4 ∨ 4 * m % 24 = 8 ∨ 4 * m % 24 = 16 ∨ 4 * m % 24 = 20 := by omega
   rcases this with h | h | h | h <;> rw [h] <;> decide
 
 theorem step (k : ℕ) (hk : 0 < k) (h3 : 3 ∣ fib k) :
     padicValNat 3 (fib (3 * k)) = padicValNat 3 (fib k) + 1 := by
   obtain ⟨j, rfl⟩ : ∃ j, k = j + 1 := ⟨k - 1, by omega⟩
-  rw [fib_three_mul]
-  have hf0 : fib (j + 1) ≠ 0 := by
-    have := Nat.fib_pos.mpr (show 0 < j + 1 by omega); omega
-  have hcop1 : ¬ 3 ∣ fib j := by
-    intro h
-    have hc := Nat.fib_coprime_fib_succ j
-    have : 3 ∣ Nat.gcd (fib j) (fib (j + 1)) := Nat.dvd_gcd h h3
-    rw [hc] at this; omega
-  have hcop2 : ¬ 3 ∣ fib (j + 2) := by
-    intro h
-    have hc := Nat.fib_coprime_fib_succ (j + 1)
-    have : 3 ∣ Nat.gcd (fib (j + 1)) (fib (j + 1 + 1)) := Nat.dvd_gcd h3 h
-    rw [hc] at this; omega
-  have hprod : ¬ 3 ∣ fib j * fib (j + 2) := by
-    intro h
-    rcases (Nat.Prime.dvd_mul (by norm_num)).mp h with h | h
-    · exact hcop1 h
-    · exact hcop2 h
+  have hc : ¬ 3 ∣ fib j * fib (j + 2) := (Nat.Prime.coprime_iff_not_dvd prime_three).1
+    (((fib_coprime_fib_succ j).symm.coprime_dvd_left h3).mul_right
+      ((fib_coprime_fib_succ (j + 1)).coprime_dvd_left h3))
   obtain ⟨t, ht⟩ := h3
-  have hC : 3 * fib j * fib (j + 2) + 2 * fib (j + 1) ^ 2 =
-      3 * (fib j * fib (j + 2) + 6 * t ^ 2) := by rw [ht]; ring
-  have hD : ¬ 3 ∣ fib j * fib (j + 2) + 6 * t ^ 2 := by
-    intro h; apply hprod
-    have : 3 ∣ 6 * t ^ 2 := Dvd.dvd.mul_right (by norm_num) _
-    exact (Nat.dvd_add_left this).mp h
-  have hD0 : fib j * fib (j + 2) + 6 * t ^ 2 ≠ 0 := by
-    intro h; rw [h] at hD; simp at hD
-  rw [hC, padicValNat.mul hf0 (by positivity), padicValNat.mul (by norm_num) hD0,
-    padicValNat.self (by norm_num), padicValNat.eq_zero_of_not_dvd hD]
+  have e : 3 * fib j * fib (j + 2) + 2 * fib (j + 1) ^ 2 =
+      3 * (fib j * fib (j + 2)) + 9 * (2 * t ^ 2) := by rw [ht]; ring
+  generalize fib j * fib (j + 2) = A at hc e
+  rw [fib_three_mul, e, padicValNat.mul (fib_pos.2 hk).ne' (by omega)]
+  congr 1
+  exact v3_of_mod9 (by omega)
 
-theorem pow_case (m : ℕ) (hm : ¬ 3 ∣ m) :
-    ∀ v : ℕ, padicValNat 3 (fib (4 * (3 ^ v * m))) = v + 1 := by
-  intro v
+theorem pow_case (m : ℕ) (hm : ¬ 3 ∣ m) (v : ℕ) :
+    padicValNat 3 (fib (4 * (3 ^ v * m))) = v + 1 := by
   induction v with
   | zero => simpa using base m hm
   | succ v ih =>
-    have hm0 : 0 < m := by
-      rcases Nat.eq_zero_or_pos m with h | h
-      · subst h; simp at hm
-      · exact h
-    have hk : 0 < 4 * (3 ^ v * m) := by positivity
-    have h3 : 3 ∣ fib (4 * (3 ^ v * m)) := by
-      have hne : fib (4 * (3 ^ v * m)) ≠ 0 := by
-        have := Nat.fib_pos.mpr hk; omega
-      by_contra hc
-      rw [padicValNat.eq_zero_of_not_dvd hc] at ih; omega
-    have e : 4 * (3 ^ (v + 1) * m) = 3 * (4 * (3 ^ v * m)) := by ring
-    rw [e, step _ hk h3, ih]
+    rw [show 4 * (3 ^ (v + 1) * m) = 3 * (4 * (3 ^ v * m)) by ring,
+      step _ (Nat.pos_of_ne_zero (by simp; rintro rfl; simp at hm))
+        (dvd_of_one_le_padicValNat (by omega)), ih]
 
 end A051064Proof
 
@@ -155,6 +103,6 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a051064.main := by
     apply padicValNat.eq_zero_of_not_dvd
     intro h
     have h0 : Nat.fib (4 * n + r) % 3 = 0 := Nat.mod_eq_zero_of_dvd h
-    rw [fib_mod3] at h0
+    rw [per (q := 3) (P := 7) (by decide) (by decide)] at h0
     have : (4 * n + r) % 8 = r ∨ (4 * n + r) % 8 = r + 4 := by omega
     rcases this with h' | h' <;> rw [h'] at h0 <;> interval_cases r <;> revert h0 <;> decide

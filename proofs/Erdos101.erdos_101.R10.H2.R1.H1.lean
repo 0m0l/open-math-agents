@@ -31,10 +31,9 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R10_H2_R1.H1 := by
       card_erase_of_mem hu] at hc
     exact hc
   refine ⟨?_, h2, h3, ?_⟩
-  · calc 12 * C.card = ∑ u ∈ U, 3 * (C.filter (fun n => d u n = 0)).card := by rw [← mul_sum, h3]; ring
-      _ ≤ ∑ _u ∈ U, (U.card - 1) := sum_le_sum h2
-      _ = U.card * (U.card - 1) := by rw [sum_const, smul_eq_mul]
+  · have hs := sum_le_sum h2
+    rw [← mul_sum, h3, sum_const, smul_eq_mul] at hs
+    linarith
   · have hcs := sq_sum_le_card_mul_sum_sq (s := U) (f := fun u => (C.filter (fun n => d u n = 0)).card)
     rw [h3] at hcs
-    calc 16 * C.card ^ 2 = (4 * C.card) ^ 2 := by ring
-      _ ≤ _ := hcs
+    linarith

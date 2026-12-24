@@ -1,227 +1,124 @@
 import OMAStatements.S_arxiv_1908_02259
 import Mathlib
 
-namespace OMA.P_arxiv_1908_02259
-
+namespace OMA.S_arxiv_1908_02259
 open OMA.S_arxiv_1908_02259
 
-/-- step relation of a path -/
-def PR : ℕ → ℕ → Prop := fun a b => b = a + 1 ∨ a = b + 1
+private abbrev walk (a : ℕ) (t : List ℕ) := (a::t).getLast? = some 0 ∧ (a::t).IsChain (fun x y => y = x+1 ∨ x = y+1)
 
-/-- relation of a height sequence -/
-def HR : ℕ → ℕ → Prop := fun a b => b ≤ a + 1
+private abbrev good (a : ℕ) (h : List ℕ) := (a::h).IsChain (fun x y => y ≤ x+1) ∧ ∀ x ∈ h, 0 < x
 
-/-- the list c-1, c-2, ..., m -/
-def downTo : ℕ → ℕ → List ℕ
-  | 0, _ => []
-  | c + 1, m => if m ≤ c then c :: downTo c m else []
+private lemma splitHead (s : List ℕ) (e : s.head? = some 0) : ∃ t, s=0::t := by
+  cases s <;> simp_all
 
-/-- contour process rebuilt from up-heights, starting at height c -/
-def contour : ℕ → List ℕ → List ℕ
-  | c, [] => downTo c 0
-  | c, h :: U => downTo c (h - 1) ++ h :: contour h U
+private lemma info (a : ℕ) (t : List ℕ) (w : walk a t) : good a (upHeights (a::t)) ∧ t.length = a + 2*(upHeights (a::t)).length := by
+  induction t generalizing a with
+  | nil => simpa [walk, good, upHeights] using (show 0=a from (by simpa [walk] using w : a=0).symm)
+  | cons b t ih =>
+    obtain ⟨e,c⟩ := w
+    obtain ⟨s,c⟩ := List.isChain_cons_cons.mp c
+    obtain ⟨⟨g,p⟩,l⟩ := ih b ⟨by simpa using e,c⟩
+    rcases s with rfl | rfl
+    · simp only [upHeights,if_true,List.length_cons]
+      refine ⟨⟨List.isChain_cons_cons.mpr ⟨le_rfl,g⟩,?_⟩,by omega⟩
+      intro x hx
+      rcases List.mem_cons.mp hx with rfl | hx
+      · omega
+      · exact p x hx
+    · have ne : b ≠ b+1+1 := by omega
+      simp only [upHeights, if_neg ne,List.length_cons]
+      refine ⟨⟨?_,p⟩,by omega⟩
+      generalize upHeights (b::t) = h at g ⊢
+      cases h with
+      | nil => simp
+      | cons x xs => simp only [List.isChain_cons_cons] at g ⊢; exact ⟨by omega,g.2⟩
 
-theorem upH_nil : upHeights [] = [] := by simp [upHeights]
-
-theorem upH_single (c : ℕ) : upHeights [c] = [] := by simp [upHeights]
-
-theorem upH_cc (a b : ℕ) (t : List ℕ) :
-    upHeights (a :: b :: t) = if b = a + 1 then b :: upHeights (b :: t) else upHeights (b :: t) := by
-  simp [upHeights]
-
-theorem downTo_self (c : ℕ) : downTo c c = [] := by
-  cases c with
-  | zero => simp [downTo]
-  | succ c => simp [downTo]
-
-theorem downTo_succ (c m : ℕ) (h : m ≤ c) : downTo (c + 1) m = c :: downTo c m := by
-  simp [downTo, h]
-
-theorem downTo_length (c m : ℕ) : (downTo c m).length = c - m := by
-  induction c with
-  | zero => simp [downTo]
-  | succ c ih =>
-    by_cases h : m ≤ c
-    · rw [downTo_succ c m h]; simp [ih]; omega
-    · simp [downTo, h]; omega
-
-theorem downTo_props (L : List ℕ) (m : ℕ) : ∀ c, m ≤ c →
-    (List.IsChain PR (m :: L) → List.IsChain PR (c :: (downTo c m ++ L))) ∧
-    upHeights (c :: (downTo c m ++ L)) = upHeights (m :: L) ∧
-    (c :: (downTo c m ++ L)).getLast? = (m :: L).getLast? := by
-  intro c
-  induction c with
-  | zero =>
-    intro h
-    have : m = 0 := by omega
-    subst this
-    simp [downTo]
-  | succ c ih =>
-    intro h
-    by_cases hm : m ≤ c
-    · obtain ⟨h1, h2, h3⟩ := ih hm
-      rw [downTo_succ c m hm]
-      refine ⟨?_, ?_, ?_⟩
-      · intro hc
-        simp only [List.cons_append]
-        rw [List.isChain_cons_cons]
-        exact ⟨Or.inr rfl, h1 hc⟩
-      · simp only [List.cons_append]
-        rw [upH_cc]
-        have : ¬ c = c + 1 + 1 := by omega
-        rw [if_neg this]
-        simpa using h2
-      · simp only [List.cons_append, List.getLast?_cons_cons]
-        simpa using h3
-    · have : m = c + 1 := by omega
-      subst this
-      simp [downTo_self]
-
-theorem chain_mono (b c : ℕ) (U : List ℕ) (hbc : b ≤ c) (h : List.IsChain HR (b :: U)) :
-    List.IsChain HR (c :: U) := by
-  cases U with
-  | nil => exact List.isChain_singleton _
-  | cons x U =>
-    rw [List.isChain_cons_cons] at h ⊢
-    refine ⟨?_, h.2⟩
-    have := h.1
-    simp only [HR] at this ⊢
-    omega
-
-/-- Lemma C: up-heights form a height sequence from c -/
-theorem upH_chain : ∀ (r : List ℕ) (c : ℕ), List.IsChain PR (c :: r) →
-    List.IsChain HR (c :: upHeights (c :: r)) ∧ ∀ x ∈ upHeights (c :: r), 0 < x := by
-  intro r
-  induction r with
-  | nil => intro c _; simp [upH_single]
-  | cons b r ih =>
-    intro c hc
-    rw [List.isChain_cons_cons] at hc
-    obtain ⟨h1, h2⟩ := ih b hc.2
-    rw [upH_cc]
-    rcases hc.1 with hb | hb
-    · rw [if_pos hb]
-      refine ⟨?_, ?_⟩
-      · rw [List.isChain_cons_cons]
-        exact ⟨by simp [HR]; omega, h1⟩
-      · intro x hx
-        simp only [List.mem_cons] at hx
-        rcases hx with hx | hx
-        · omega
-        · exact h2 x hx
-    · rw [if_neg (by omega)]
-      exact ⟨chain_mono b c _ (by omega) h1, h2⟩
-
-theorem contour_succ (b : ℕ) (U : List ℕ) (h : List.IsChain HR (b :: U)) :
-    contour (b + 1) U = b :: contour b U := by
-  cases U with
-  | nil => simp [contour, downTo_succ]
-  | cons x U =>
-    rw [List.isChain_cons_cons] at h
-    have hx : x - 1 ≤ b := by have := h.1; simp only [HR] at this; omega
-    simp only [contour]
-    rw [downTo_succ b (x - 1) hx]
-    simp
-
-/-- Lemma A: a path to 0 is the contour of its up-heights -/
-theorem path_eq_contour : ∀ (r : List ℕ) (c : ℕ), List.IsChain PR (c :: r) →
-    (c :: r).getLast? = some 0 → r = contour c (upHeights (c :: r)) := by
-  intro r
-  induction r with
+private lemma existsWalk (a : ℕ) (h : List ℕ) (g : good a h) : ∃ t, walk a t ∧ upHeights (a::t)=h := by
+  cases h with
   | nil =>
-    intro c _ hl
-    simp at hl
-    subst hl
-    simp [upH_single, contour, downTo]
-  | cons b r ih =>
-    intro c hc hl
-    rw [List.isChain_cons_cons] at hc
-    rw [List.getLast?_cons_cons] at hl
-    have IH := ih b hc.2 hl
-    rw [upH_cc]
-    rcases hc.1 with hb | hb
-    · rw [if_pos hb]
-      subst hb
-      simp only [contour]
-      rw [← IH, Nat.add_sub_cancel, downTo_self, List.nil_append]
-    · rw [if_neg (by omega)]
-      subst hb
-      rw [contour_succ b _ (upH_chain r b hc.2).1, ← IH]
+    cases a with
+    | zero => exact ⟨[],by simp [walk],rfl⟩
+    | succ a =>
+      obtain ⟨t,w,e⟩ := existsWalk a [] (by simp [good])
+      exact ⟨a::t,⟨by simpa using w.1, List.isChain_cons_cons.mpr ⟨Or.inr rfl,w.2⟩⟩,by simpa only [upHeights,if_neg (show a ≠ a+1+1 by omega)] using e⟩
+  | cons b h =>
+    obtain ⟨c,p⟩ := g
+    obtain ⟨le,cc⟩ := List.isChain_cons_cons.mp c
+    by_cases eqn : b=a+1
+    · obtain ⟨t,w,e⟩ := existsWalk b h ⟨cc,fun x hx => p x (by simp [hx])⟩
+      exact ⟨b::t,⟨by simpa using w.1,List.isChain_cons_cons.mpr ⟨Or.inl eqn,w.2⟩⟩,by simp only [upHeights,if_pos eqn,e]⟩
+    · have pos := p b (by simp)
+      cases a with
+      | zero => omega
+      | succ a =>
+        obtain ⟨t,w,e⟩ := existsWalk a (b::h) ⟨List.isChain_cons_cons.mpr ⟨by omega,cc⟩,p⟩
+        exact ⟨a::t,⟨by simpa using w.1,List.isChain_cons_cons.mpr ⟨Or.inr rfl,w.2⟩⟩,by simpa only [upHeights,if_neg (show a ≠ a+1+1 by omega)] using e⟩
+termination_by (h.length,a)
+decreasing_by all_goals subst_vars <;> simp_wf <;> decreasing_tactic
 
-/-- Lemma B: contour of a height sequence is a path with these up-heights -/
-theorem contour_props : ∀ (U : List ℕ) (c : ℕ), List.IsChain HR (c :: U) → (∀ x ∈ U, 0 < x) →
-    List.IsChain PR (c :: contour c U) ∧ upHeights (c :: contour c U) = U ∧
-    (c :: contour c U).getLast? = some 0 ∧ (contour c U).length = 2 * U.length + c := by
-  intro U
-  induction U with
-  | nil =>
-    intro c _ _
-    obtain ⟨h1, h2, h3⟩ := downTo_props [] 0 c (Nat.zero_le c)
-    simp only [List.append_nil] at h1 h2 h3
-    refine ⟨?_, ?_, ?_, ?_⟩
-    · simp only [contour]; exact h1 (List.isChain_singleton _)
-    · simp only [contour]; rw [h2, upH_single]
-    · simp only [contour]; rw [h3]; simp
-    · simp [contour, downTo_length]
-  | cons h U ih =>
-    intro c hc hpos
-    rw [List.isChain_cons_cons] at hc
-    have hh : h ≤ c + 1 := by have := hc.1; simp only [HR] at this; omega
-    have hp : 0 < h := hpos h (by simp)
-    obtain ⟨i1, i2, i3, i4⟩ := ih h hc.2 (fun x hx => hpos x (by simp [hx]))
-    obtain ⟨h1, h2, h3⟩ := downTo_props (h :: contour h U) (h - 1) c (by omega)
-    simp only [contour]
-    refine ⟨?_, ?_, ?_, ?_⟩
-    · apply h1
-      rw [List.isChain_cons_cons]
-      exact ⟨Or.inl (by omega), i1⟩
-    · rw [h2, upH_cc, if_pos (by omega), i2]
-    · rw [h3, List.getLast?_cons_cons, i3]
-    · simp [downTo_length, i4]; omega
+private lemma uniq (a : ℕ) (s t : List ℕ) (w : walk a s) (v : walk a t) (e : upHeights (a::s) = upHeights (a::t)) : s=t := by
+  induction s generalizing a t with
+  | nil => have k := (info a [] w).2; have l := (info a t v).2; rw [e] at k; exact (List.length_eq_zero_iff.mp (l.trans k.symm)).symm
+  | cons b s ih =>
+    cases t with
+    | nil => have l := (info a (b::s) w).2; have k := (info a [] v).2; rw [e] at l; simp at k l; omega
+    | cons c t =>
+      obtain ⟨ws,cs⟩ := w
+      obtain ⟨wt,ct⟩ := v
+      obtain ⟨ds,cs⟩ := List.isChain_cons_cons.mp cs
+      obtain ⟨dt,ct⟩ := List.isChain_cons_cons.mp ct
+      have W : walk b s := ⟨by simpa using ws,cs⟩
+      have V : walk c t := ⟨by simpa using wt,ct⟩
+      have bound (x : ℕ) (u : List ℕ) (h : walk x u) (y : ℕ) (ys : List ℕ) (eqn : upHeights (x::u)=y::ys) : y ≤ x+1 := by
+        have z := (info x u h).1.1
+        rw [eqn] at z
+        exact (List.isChain_cons_cons.mp z).1
+      rcases ds with ds|ds <;> rcases dt with dt|dt
+      · have : c=b := by omega
+        subst c
+        simp only [upHeights,if_pos ds,List.cons.injEq,true_and] at e
+        rw [this]
+        grind
+      · have ne : c ≠ a+1 := by omega
+        simp only [upHeights,if_pos ds,if_neg ne] at e
+        have := bound _ _ V _ _ e.symm
+        omega
+      · have ne : b ≠ a+1 := by omega
+        simp only [upHeights,if_neg ne,if_pos dt] at e
+        have := bound _ _ W _ _ e
+        omega
+      · have : c=b := by omega
+        subst c
+        have ne : b ≠ a+1 := by omega
+        simp only [upHeights,if_neg ne] at e
+        exact congrArg (List.cons b) (ih b t W V e)
 
-theorem solution_main : type_of% @OMA.S_arxiv_1908_02259.main := by
+end OMA.S_arxiv_1908_02259
+open OMA.S_arxiv_1908_02259
+
+theorem OMA.solution : type_of% @OMA.S_arxiv_1908_02259.main := by
   intro n
   refine ⟨?_, ?_, ?_⟩
-  · rintro S ⟨hlen, hhead, hlast, hch⟩
-    cases S with
-    | nil => simp at hhead
-    | cons a r =>
-      simp at hhead
-      subst hhead
-      have hch' : List.IsChain PR (0 :: r) := hch
-      have hA := path_eq_contour r 0 hch' hlast
-      obtain ⟨c1, c2⟩ := upH_chain r 0 hch'
-      obtain ⟨_, _, _, b4⟩ := contour_props _ 0 c1 c2
-      rw [← hA] at b4
-      refine ⟨?_, by simp, c1, ?_⟩
-      · simp at hlen ⊢; omega
-      · simpa using c2
-  · rintro S1 ⟨_, hh1, hl1, hc1⟩ S2 ⟨_, hh2, hl2, hc2⟩ heq
-    simp only [List.cons.injEq, true_and] at heq
-    cases S1 with
-    | nil => simp at hh1
-    | cons a r1 =>
-      cases S2 with
-      | nil => simp at hh2
-      | cons b r2 =>
-        simp at hh1 hh2
-        subst hh1; subst hh2
-        have e1 := path_eq_contour r1 0 hc1 hl1
-        have e2 := path_eq_contour r2 0 hc2 hl2
-        rw [e1, e2, heq]
-  · rintro H ⟨hlen, hhead, hch, hpos⟩
-    cases H with
-    | nil => simp at hhead
-    | cons a U =>
-      simp at hhead
-      subst hhead
-      have hch' : List.IsChain HR (0 :: U) := hch
-      obtain ⟨b1, b2, b3, b4⟩ := contour_props U 0 hch' (by simpa using hpos)
-      refine ⟨0 :: contour 0 U, ⟨?_, by simp, b3, b1⟩, ?_⟩
-      · simp at hlen ⊢; omega
-      · simp only [b2]
-
-end OMA.P_arxiv_1908_02259
-
-theorem OMA.solution : type_of% @OMA.S_arxiv_1908_02259.main :=
-  OMA.P_arxiv_1908_02259.solution_main
+  · rintro s ⟨ls, hs, ws⟩
+    obtain ⟨t, rfl⟩ := splitHead s hs
+    obtain ⟨g, kl⟩ := info 0 t ws
+    refine ⟨?_, rfl, g.1, g.2⟩
+    simp only [List.length_cons] at ls
+    change (0 :: upHeights (0 :: t)).length = n + 1
+    simp only [List.length_cons]
+    omega
+  · intro s hs t ht hst
+    obtain ⟨u, rfl⟩ := splitHead s hs.2.1
+    obtain ⟨v, rfl⟩ := splitHead t ht.2.1
+    apply congrArg (List.cons 0)
+    apply uniq 0 u v hs.2.2 ht.2.2
+    exact List.cons.inj hst |>.2
+  · rintro h ⟨lh, hh, ch, ph⟩
+    obtain ⟨u, rfl⟩ := splitHead h hh
+    obtain ⟨t, wt, z⟩ := existsWalk 0 u ⟨ch, ph⟩
+    have kl := (info 0 t wt).2
+    rw [z] at kl
+    refine ⟨0 :: t, ?_, congrArg (List.cons 0) z⟩
+    refine ⟨?_, rfl, wt⟩
+    simp only [List.length_cons] at lh kl ⊢
+    omega

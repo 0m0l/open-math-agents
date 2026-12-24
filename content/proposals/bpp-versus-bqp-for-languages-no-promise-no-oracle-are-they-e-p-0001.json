@@ -1,0 +1,15 @@
+{
+  "id": "bpp-versus-bqp-for-languages-no-promise-no-oracle-are-they-e-p-0001",
+  "title": "BPP versus BQP for languages (no promise, no oracle): are they equal?",
+  "statement": "Determine whether BPP = BQP, where both are classes of languages (total decision problems on finite binary strings, not promise problems), in the standard uniform model, without oracle access or advice. BPP is the class of languages decidable by randomized classical algorithms in polynomial time with error at most 1/3 on every input. BQP is the analogous class for quantum algorithms. Since BPP is contained in BQP, a separation would exhibit a language in BQP that is not in BPP.",
+  "why_open": "Known oracle separations do not resolve the question without oracles. Recent work links the corresponding promise classes to their random-oracle versions, but does not establish equality or separation for the ordinary classes.\n\nThe promise-problem version is a separate entry of this catalogue (bpp-bqp-promised-quantum-circuit-acceptance). An equality of the promise classes would give BPP = BQP; a separation of the promise classes would not by itself separate the language classes asked about here.",
+  "references": [
+    "https://doi.org/10.1137/S0097539796300921",
+    "https://arxiv.org/abs/2612.10644"
+  ],
+  "fields": [
+    "Computational Complexity",
+    "Quantum Theory"
+  ],
+  "proposer": "GuillaumeBAUD-coder"
+}

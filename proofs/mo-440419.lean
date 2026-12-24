@@ -1,184 +1,196 @@
 import OMAStatements.S_mo_440419
 import Mathlib
 
-open MeasureTheory Filter Topology
+open MeasureTheory Filter Topology in
+/-- exponential decay beats polynomial decay, with explicit constant -/
+lemma OMA.aux_exp_le (t : ℝ) (ht : 0 < t) (n : ℕ) (hn : 0 < n) (r : ℝ) (hr : 0 ≤ r) :
+    Real.exp (-t * r) ≤ (max 1 ((n : ℝ) / t)) ^ n * (1 + r) ^ (-(n : ℝ)) := by
+  set c : ℝ := max 1 ((n : ℝ) / t) with hc
+  have hn' : (0 : ℝ) < n := by exact_mod_cast hn
+  have hc1 : 1 ≤ c := le_max_left _ _
+  have hc2 : (n : ℝ) / t ≤ c := le_max_right _ _
+  have h1 : 1 + r ≤ c * Real.exp (t * r / n) := by
+    have h2 : t * r / n + 1 ≤ Real.exp (t * r / n) := Real.add_one_le_exp _
+    have h3 : 1 + r ≤ c * (t * r / n + 1) := by
+      have h4 : r ≤ c * (t * r / n) := by
+        have : r = (n / t) * (t * r / n) := by field_simp
+        calc r = (n / t) * (t * r / n) := this
+          _ ≤ c * (t * r / n) := by
+            apply mul_le_mul_of_nonneg_right hc2
+            positivity
+      nlinarith
+    calc 1 + r ≤ c * (t * r / n + 1) := h3
+      _ ≤ c * Real.exp (t * r / n) := by
+        apply mul_le_mul_of_nonneg_left h2 (by linarith)
+  have h5 : (1 + r) ^ n ≤ c ^ n * Real.exp (t * r) := by
+    have h6 : (1 + r) ^ n ≤ (c * Real.exp (t * r / n)) ^ n :=
+      pow_le_pow_left₀ (by linarith) h1 n
+    have h7 : Real.exp (t * r / n) ^ n = Real.exp (t * r) := by
+      rw [← Real.exp_nat_mul]
+      congr 1
+      field_simp
+    rw [mul_pow, h7] at h6
+    exact h6
+  have hpos : (0 : ℝ) < (1 + r) ^ n := by positivity
+  rw [Real.rpow_neg (by linarith), Real.rpow_natCast, neg_mul, Real.exp_neg]
+  rw [← div_eq_mul_inv, le_div_iff₀ hpos, inv_mul_le_iff₀ (Real.exp_pos _)]
+  linarith
 
-/-- A uniform integrable bound for the stretched exponentials. -/
-private lemma bl440419_bound (d : ℕ) {t : ℝ} (ht : 0 < t) :
-    ∃ C : ℝ, 0 < C ∧ ∀ s ∈ Set.Icc (1 / 2 : ℝ) 1, ∀ u : ℝ, 0 ≤ u →
-      Real.exp (-t * u ^ (2 * s)) ≤ C * (1 + u) ^ (-((d : ℝ) + 1)) := by
-  refine ⟨Real.exp (2 * t) * ((d + 1).factorial : ℝ) / t ^ (d + 1), by positivity, ?_⟩
-  intro s hs u hu
-  have h2s : 1 ≤ 2 * s := by linarith [hs.1]
-  have hge : u - 1 ≤ u ^ (2 * s) := by
-    rcases le_or_gt 1 u with h1 | h1
-    · have : u ^ (1 : ℝ) ≤ u ^ (2 * s) := Real.rpow_le_rpow_of_exponent_le h1 h2s
-      rw [Real.rpow_one] at this
+lemma OMA.aux_symbol_le (t : ℝ) (ht : 0 < t) (s : ℝ) (hs : 1 / 2 ≤ s) (r : ℝ) (hr : 0 ≤ r) :
+    Real.exp (-t * r ^ (2 * s)) ≤ Real.exp t * Real.exp (-t * r) := by
+  rw [← Real.exp_add]
+  apply Real.exp_le_exp.mpr
+  have h : r ≤ 1 + r ^ (2 * s) := by
+    rcases le_total r 1 with h1 | h1
+    · have := Real.rpow_nonneg hr (2 * s)
       linarith
-    · have : 0 ≤ u ^ (2 * s) := Real.rpow_nonneg hu _
+    · have h2 : r ^ (1 : ℝ) ≤ r ^ (2 * s) :=
+        Real.rpow_le_rpow_of_exponent_le h1 (by linarith)
+      rw [Real.rpow_one] at h2
       linarith
-  have hpos : 0 < t * (1 + u) := by positivity
-  have hfac := Real.pow_div_factorial_le_exp (t * (1 + u)) hpos.le (d + 1)
-  have hexp : Real.exp (-t * u ^ (2 * s)) ≤ Real.exp (2 * t) * Real.exp (-(t * (1 + u))) := by
-    rw [← Real.exp_add]
-    apply Real.exp_le_exp.mpr
-    nlinarith
-  have hinv : Real.exp (-(t * (1 + u))) ≤ ((d + 1).factorial : ℝ) / (t * (1 + u)) ^ (d + 1) := by
-    rw [Real.exp_neg]
-    have hp : 0 < (t * (1 + u)) ^ (d + 1) := by positivity
-    have hf : (0 : ℝ) < ((d + 1).factorial : ℝ) := by positivity
-    rw [inv_le_comm₀ (Real.exp_pos _) (by positivity), inv_div]
-    exact hfac
-  have hr : (1 + u) ^ (-((d : ℝ) + 1)) = ((1 + u) ^ (d + 1))⁻¹ := by
-    rw [Real.rpow_neg (by positivity)]
-    congr 1
-    exact_mod_cast Real.rpow_natCast (1 + u) (d + 1)
-  calc Real.exp (-t * u ^ (2 * s)) ≤ Real.exp (2 * t) * Real.exp (-(t * (1 + u))) := hexp
-    _ ≤ Real.exp (2 * t) * (((d + 1).factorial : ℝ) / (t * (1 + u)) ^ (d + 1)) :=
-        mul_le_mul_of_nonneg_left hinv (Real.exp_pos _).le
-    _ = Real.exp (2 * t) * ((d + 1).factorial : ℝ) / t ^ (d + 1) * (1 + u) ^ (-((d : ℝ) + 1)) := by
-        rw [hr, mul_pow]
-        field_simp
+  nlinarith
 
-private lemma bl440419_cont (s : ℝ) (hs : 0 < s) (t : ℝ) (d : ℕ) :
-    Continuous (fun ξ : EuclideanSpace ℝ (Fin d) => Real.exp (-t * ‖ξ‖ ^ (2 * s))) := by
-  have : Continuous (fun ξ : EuclideanSpace ℝ (Fin d) => ‖ξ‖ ^ (2 * s)) :=
-    continuous_norm.rpow_const (fun _ => Or.inr (by linarith))
-  fun_prop
-
-private lemma bl440419_integrable (d : ℕ) {t : ℝ} (_ht : 0 < t) (C : ℝ)
-    (hC : ∀ s ∈ Set.Icc (1 / 2 : ℝ) 1, ∀ u : ℝ, 0 ≤ u →
-      Real.exp (-t * u ^ (2 * s)) ≤ C * (1 + u) ^ (-((d : ℝ) + 1)))
-    (s : ℝ) (hs : s ∈ Set.Icc (1 / 2 : ℝ) 1) :
-    Integrable (fun ξ : EuclideanSpace ℝ (Fin d) => Real.exp (-t * ‖ξ‖ ^ (2 * s))) := by
-  have hI : Integrable (fun ξ : EuclideanSpace ℝ (Fin d) => (1 + ‖ξ‖) ^ (-((d : ℝ) + 1))) :=
-    integrable_one_add_norm (by rw [finrank_euclideanSpace_fin]; linarith)
-  refine (hI.const_mul C).mono' ?_ (Eventually.of_forall fun ξ => ?_)
-  · exact (bl440419_cont s (by linarith [hs.1]) t d).aestronglyMeasurable
-  · rw [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)]
-    exact hC s hs ‖ξ‖ (norm_nonneg _)
-
-private lemma bl440419_heat (d : ℕ) {t : ℝ} (ht : 0 < t) (x : EuclideanSpace ℝ (Fin d)) :
+open MeasureTheory Filter Topology in
+lemma OMA.aux_P_one (d : ℕ) (t : ℝ) (ht : 0 < t) (x : EuclideanSpace ℝ (Fin d)) :
     OMA.S_mo_440419.P d 1 t x = ((OMA.S_mo_440419.heat d t x : ℝ) : ℂ) := by
   unfold OMA.S_mo_440419.P OMA.S_mo_440419.heat
-  have hint : ∀ ξ : EuclideanSpace ℝ (Fin d),
+  have h1 : ∀ ξ : EuclideanSpace ℝ (Fin d),
       Complex.exp (Complex.I * ((inner ℝ x ξ : ℝ) : ℂ)) *
-        ((Real.exp (-t * ‖ξ‖ ^ (2 * (1 : ℝ))) : ℝ) : ℂ) =
+        ((Real.exp (-t * ‖ξ‖ ^ ((2 : ℝ) * 1)) : ℝ) : ℂ) =
       Complex.exp (-(t : ℂ) * (‖ξ‖ : ℂ) ^ 2 + Complex.I * ((inner ℝ x ξ : ℝ) : ℂ)) := by
     intro ξ
     rw [mul_one, Real.rpow_two, Complex.ofReal_exp, ← Complex.exp_add]
     congr 1
     push_cast
     ring
-  simp_rw [hint]
-  rw [GaussianFourier.integral_cexp_neg_mul_sq_norm_add (by simpa using ht) Complex.I x,
-    finrank_euclideanSpace_fin]
-  have hπt : (0 : ℝ) ≤ Real.pi / t := by positivity
-  have hc : ((Real.pi : ℂ) / (t : ℂ)) ^ ((d : ℂ) / 2) = (((Real.pi / t) ^ ((d : ℝ) / 2) : ℝ) : ℂ) := by
-    rw [Complex.ofReal_cpow hπt]
+  simp_rw [h1]
+  have hb : 0 < (t : ℂ).re := by simpa using ht
+  rw [GaussianFourier.integral_cexp_neg_mul_sq_norm_add hb Complex.I x]
+  rw [finrank_euclideanSpace_fin]
+  have hpt : (0 : ℝ) ≤ Real.pi / t := by positivity
+  have h2 : ((Real.pi : ℂ) / (t : ℂ)) ^ ((d : ℂ) / 2) =
+      (((Real.pi / t) ^ ((d : ℝ) / 2) : ℝ) : ℂ) := by
+    rw [Complex.ofReal_cpow hpt]
     push_cast
-    ring_nf
-  have he : Complex.exp (Complex.I ^ 2 * (‖x‖ : ℂ) ^ 2 / (4 * (t : ℂ))) =
+    rfl
+  have h3 : Complex.exp (Complex.I ^ 2 * (‖x‖ : ℂ) ^ 2 / (4 * (t : ℂ))) =
       ((Real.exp (-‖x‖ ^ 2 / (4 * t)) : ℝ) : ℂ) := by
-    rw [Complex.ofReal_exp]
+    rw [Complex.ofReal_exp, Complex.I_sq]
     congr 1
     push_cast
-    rw [Complex.I_sq]
     ring
-  rw [hc, he]
-  have hreal : ((2 * Real.pi)⁻¹) ^ d * (Real.pi / t) ^ ((d : ℝ) / 2) =
+  rw [h2, h3]
+  have h4 : ((2 * Real.pi)⁻¹) ^ d * (Real.pi / t) ^ ((d : ℝ) / 2) =
       (4 * Real.pi * t) ^ (-(d : ℝ) / 2) := by
-    have h1 : ((2 * Real.pi)⁻¹) ^ d = ((2 * Real.pi) ^ 2) ^ (-(d : ℝ) / 2) := by
-      rw [← Real.rpow_natCast, ← Real.rpow_two, ← Real.rpow_mul (by positivity),
-        Real.inv_rpow (by positivity), ← Real.rpow_neg (by positivity)]
-      congr 1
-      ring
-    have h2 : (Real.pi / t) ^ ((d : ℝ) / 2) = (t / Real.pi) ^ (-(d : ℝ) / 2) := by
-      rw [neg_div, Real.rpow_neg (by positivity), ← Real.inv_rpow (by positivity), inv_div]
-    rw [h1, h2, ← Real.mul_rpow (by positivity) (by positivity)]
+    have hpi := Real.pi_pos
+    have e1 : ((2 * Real.pi)⁻¹) ^ d = ((2 * Real.pi) ^ (2 : ℝ)) ^ (-(d : ℝ) / 2) := by
+      rw [← Real.rpow_mul (by positivity)]
+      have : (2 : ℝ) * (-(d : ℝ) / 2) = -(d : ℝ) := by ring
+      rw [this, Real.rpow_neg (by positivity), Real.rpow_natCast, inv_pow]
+    have e2 : (Real.pi / t) ^ ((d : ℝ) / 2) = (t / Real.pi) ^ (-(d : ℝ) / 2) := by
+      have : -(d : ℝ) / 2 = -((d : ℝ) / 2) := by ring
+      rw [this, Real.rpow_neg (by positivity), ← Real.inv_rpow (by positivity), inv_div]
+    rw [e1, e2, ← Real.mul_rpow (by positivity) (by positivity)]
     congr 1
+    rw [Real.rpow_two]
     field_simp
     ring
-  rw [← hreal]
+  rw [← h4]
   push_cast
   ring
 
+open MeasureTheory Filter Topology in
 theorem OMA.solution : type_of% @OMA.S_mo_440419.main := by
   intro d t ht ε hε
-  obtain ⟨C, hCpos, hC⟩ := bl440419_bound d ht
-  set E := EuclideanSpace ℝ (Fin d)
-  have hI : Integrable (fun ξ : E => (1 + ‖ξ‖) ^ (-((d : ℝ) + 1))) :=
-    integrable_one_add_norm (by rw [finrank_euclideanSpace_fin]; linarith)
-  have h1 : (1 : ℝ) ∈ Set.Icc (1 / 2 : ℝ) 1 := ⟨by norm_num, le_rfl⟩
-  have hIoo : Set.Ioo (1 / 2 : ℝ) 1 ∈ 𝓝[<] (1 : ℝ) := Ioo_mem_nhdsLT (by norm_num)
-  -- dominated convergence for the difference of the stretched exponentials
-  have hlim : Tendsto (fun s : ℝ => ∫ ξ : E,
-      |Real.exp (-t * ‖ξ‖ ^ (2 * s)) - Real.exp (-t * ‖ξ‖ ^ (2 * (1 : ℝ)))|)
-      (𝓝[<] (1 : ℝ)) (𝓝 0) := by
-    have key := tendsto_integral_filter_of_dominated_convergence
-      (μ := (volume : Measure E)) (l := 𝓝[<] (1 : ℝ))
-      (F := fun s ξ => |Real.exp (-t * ‖ξ‖ ^ (2 * s)) - Real.exp (-t * ‖ξ‖ ^ (2 * (1 : ℝ)))|)
-      (f := fun _ => 0)
-      (fun ξ => 2 * (C * (1 + ‖ξ‖) ^ (-((d : ℝ) + 1))))
-      ?_ ?_ ((hI.const_mul C).const_mul 2) ?_
-    · simpa using key
-    · filter_upwards [hIoo] with s hs
-      exact (((bl440419_cont s (by linarith [hs.1]) t d).sub
-        (bl440419_cont 1 one_pos t d)).abs).aestronglyMeasurable
-    · filter_upwards [hIoo] with s hs
+  let E := EuclideanSpace ℝ (Fin d)
+  let a : ℝ → E → ℝ := fun s ξ => Real.exp (-t * ‖ξ‖ ^ (2 * s))
+  let n : ℕ := d + 1
+  let c : ℝ := max 1 ((n : ℝ) / t)
+  let g : E → ℝ := fun ξ => Real.exp t * (c ^ n * (1 + ‖ξ‖) ^ (-(n : ℝ)))
+  have hg : Integrable g := by
+    have h0 : Integrable (fun ξ : E => (1 + ‖ξ‖) ^ (-(n : ℝ))) := by
+      apply integrable_one_add_norm
+      rw [finrank_euclideanSpace_fin]
+      simp [n]
+    exact (h0.const_mul _).const_mul _
+  have hbound : ∀ s : ℝ, 1 / 2 ≤ s → ∀ ξ : E, a s ξ ≤ g ξ := by
+    intro s hs ξ
+    have h1 := OMA.aux_symbol_le t ht s hs ‖ξ‖ (norm_nonneg _)
+    have h2 := OMA.aux_exp_le t ht n (Nat.succ_pos d) ‖ξ‖ (norm_nonneg _)
+    calc a s ξ ≤ Real.exp t * Real.exp (-t * ‖ξ‖) := h1
+      _ ≤ g ξ := mul_le_mul_of_nonneg_left h2 (Real.exp_pos t).le
+  have hapos : ∀ s ξ, 0 < a s ξ := fun s ξ => Real.exp_pos _
+  have hmeas : ∀ s : ℝ, Measurable (a s) := by
+    intro s
+    show Measurable fun ξ : E => Real.exp (-t * ‖ξ‖ ^ (2 * s))
+    fun_prop
+  have hint : ∀ s : ℝ, 1 / 2 ≤ s → Integrable (a s) := by
+    intro s hs
+    refine hg.mono' (hmeas s).aestronglyMeasurable (Eventually.of_forall fun ξ => ?_)
+    rw [Real.norm_of_nonneg (hapos s ξ).le]
+    exact hbound s hs ξ
+  have hhalf : ∀ᶠ s in 𝓝[<] (1 : ℝ), (1 : ℝ) / 2 ≤ s :=
+    eventually_nhdsWithin_of_eventually_nhds (eventually_ge_nhds (by norm_num))
+  have hlim : Tendsto (fun s => ∫ ξ : E, |a s ξ - a 1 ξ|) (𝓝[<] (1 : ℝ))
+      (𝓝 (∫ _ξ : E, (0 : ℝ))) := by
+    apply tendsto_integral_filter_of_dominated_convergence (fun ξ => 2 * g ξ)
+    · exact Eventually.of_forall fun s =>
+        (((hmeas s).sub (hmeas 1)).abs).aestronglyMeasurable
+    · filter_upwards [hhalf] with s hs
       refine Eventually.of_forall fun ξ => ?_
-      have hsI : s ∈ Set.Icc (1 / 2 : ℝ) 1 := ⟨hs.1.le, hs.2.le⟩
-      have a1 := hC s hsI ‖ξ‖ (norm_nonneg _)
-      have a2 := hC 1 h1 ‖ξ‖ (norm_nonneg _)
-      have p1 := Real.exp_pos (-t * ‖ξ‖ ^ (2 * s))
-      have p2 := Real.exp_pos (-t * ‖ξ‖ ^ (2 * (1 : ℝ)))
-      rw [Real.norm_eq_abs, abs_abs, abs_le]
+      rw [Real.norm_eq_abs, abs_abs]
+      have h1 := hbound s hs ξ
+      have h2 := hbound 1 (by norm_num) ξ
+      have h3 := hapos s ξ
+      have h4 := hapos 1 ξ
+      rw [abs_le]
       constructor <;> linarith
+    · exact hg.const_mul 2
     · refine Eventually.of_forall fun ξ => ?_
-      have hc : ContinuousAt (fun s : ℝ => Real.exp (-t * ‖ξ‖ ^ (2 * s))) 1 := by
-        have : ContinuousAt (fun s : ℝ => ‖ξ‖ ^ (2 * s)) 1 :=
-          (Real.continuousAt_const_rpow' (by norm_num : (2 : ℝ) * 1 ≠ 0)).comp
+      have hc : ContinuousAt (fun s : ℝ => |a s ξ - a 1 ξ|) 1 := by
+        have h1 : ContinuousAt (fun s : ℝ => ‖ξ‖ ^ (2 * s)) 1 := by
+          have h2 : ContinuousAt (fun u : ℝ => ‖ξ‖ ^ u) (2 * 1) :=
+            Real.continuousAt_const_rpow' (by norm_num)
+          exact ContinuousAt.comp (f := fun s : ℝ => 2 * s) h2
             (continuous_const.mul continuous_id).continuousAt
-        exact Real.continuous_exp.continuousAt.comp (continuousAt_const.mul this)
-      have := (hc.tendsto.sub
-        (tendsto_const_nhds (x := Real.exp (-t * ‖ξ‖ ^ (2 * (1 : ℝ)))))).abs
+        have h3 : ContinuousAt (fun s : ℝ => a s ξ) 1 :=
+          Real.continuous_exp.continuousAt.comp (continuousAt_const.mul h1)
+        exact (h3.sub continuousAt_const).abs
+      have := hc.tendsto
       simp only [sub_self, abs_zero] at this
-      exact tendsto_nhdsWithin_of_tendsto_nhds this
-  have hpos : 0 < ε * (2 * Real.pi) ^ d := by positivity
-  filter_upwards [hIoo, hlim.eventually (gt_mem_nhds hpos)] with s hs hsl x
-  have hsI : s ∈ Set.Icc (1 / 2 : ℝ) 1 := ⟨hs.1.le, hs.2.le⟩
-  rw [← bl440419_heat d ht x]
+      exact this.mono_left nhdsWithin_le_nhds
+  rw [integral_zero] at hlim
+  have hev : ∀ᶠ s in 𝓝[<] (1 : ℝ), (∫ ξ : E, |a s ξ - a 1 ξ|) < ε :=
+    hlim.eventually (gt_mem_nhds hε)
+  filter_upwards [hhalf, hev] with s hs hsε x
+  rw [← OMA.aux_P_one d t ht x]
   unfold OMA.S_mo_440419.P
-  set A : ℝ → E → ℂ := fun r ξ => Complex.exp (Complex.I * ((inner ℝ x ξ : ℝ) : ℂ)) *
-      ((Real.exp (-t * ‖ξ‖ ^ (2 * r)) : ℝ) : ℂ) with hA
-  have hnorm : ∀ ξ : E, ‖Complex.exp (Complex.I * ((inner ℝ x ξ : ℝ) : ℂ))‖ = 1 := by
-    intro ξ
-    rw [mul_comm, Complex.norm_exp_ofReal_mul_I]
-  have hAint : ∀ r ∈ Set.Icc (1 / 2 : ℝ) 1, Integrable (A r) := by
-    intro r hr
-    have hF := bl440419_integrable d ht C hC r hr
-    refine hF.mono' ?_ (Eventually.of_forall fun ξ => ?_)
-    · have hcr := bl440419_cont r (by linarith [hr.1]) t d
-      exact (by fun_prop : Continuous (fun ξ : E =>
-        Complex.exp (Complex.I * ((inner ℝ x ξ : ℝ) : ℂ)) *
-          ((Real.exp (-t * ‖ξ‖ ^ (2 * r)) : ℝ) : ℂ))).aestronglyMeasurable
-    · rw [hA]
-      simp only
-      rw [norm_mul, hnorm ξ, one_mul, Complex.norm_real, Real.norm_eq_abs,
-        abs_of_pos (Real.exp_pos _)]
-  rw [← mul_sub, ← integral_sub (hAint s hsI) (hAint 1 h1), norm_mul, norm_pow, norm_inv,
-    Complex.norm_real, Real.norm_eq_abs, abs_of_pos (by positivity : (0 : ℝ) < 2 * Real.pi)]
-  calc ((2 * Real.pi)⁻¹) ^ d * ‖∫ ξ, (A s ξ - A 1 ξ)‖
-      ≤ ((2 * Real.pi)⁻¹) ^ d * ∫ ξ : E,
-          |Real.exp (-t * ‖ξ‖ ^ (2 * s)) - Real.exp (-t * ‖ξ‖ ^ (2 * (1 : ℝ)))| := by
-        apply mul_le_mul_of_nonneg_left _ (by positivity)
-        refine (norm_integral_le_integral_norm _).trans (le_of_eq ?_)
-        refine integral_congr_ae (Eventually.of_forall fun ξ => ?_)
-        simp only [hA]
-        rw [← mul_sub, norm_mul, hnorm ξ, one_mul, ← Complex.ofReal_sub, Complex.norm_real,
-          Real.norm_eq_abs]
-    _ < ((2 * Real.pi)⁻¹) ^ d * (ε * (2 * Real.pi) ^ d) :=
-        mul_lt_mul_of_pos_left hsl (by positivity)
-    _ = ε := by
-        rw [inv_pow]
-        field_simp
+  rw [← mul_sub, norm_mul]
+  have hk : ‖(((2 * Real.pi : ℝ) : ℂ)⁻¹) ^ d‖ ≤ 1 := by
+    rw [norm_pow, norm_inv, Complex.norm_real, Real.norm_of_nonneg (by positivity)]
+    apply pow_le_one₀ (by positivity)
+    apply inv_le_one_of_one_le₀
+    have := Real.pi_gt_three
+    linarith
+  have hI : ∀ s : ℝ, 1 / 2 ≤ s → Integrable (fun ξ : E =>
+      Complex.exp (Complex.I * ((inner ℝ x ξ : ℝ) : ℂ)) * ((a s ξ : ℝ) : ℂ)) := by
+    intro s hs
+    refine (hint s hs).mono' ?_ (Eventually.of_forall fun ξ => ?_)
+    · apply Measurable.aestronglyMeasurable
+      have := hmeas s
+      fun_prop
+    · rw [norm_mul, mul_comm Complex.I, Complex.norm_exp_ofReal_mul_I, one_mul,
+        Complex.norm_real]
+      exact le_of_eq (Real.norm_of_nonneg (hapos s ξ).le)
+  have hsub : ‖(∫ ξ : E, Complex.exp (Complex.I * ((inner ℝ x ξ : ℝ) : ℂ)) * ((a s ξ : ℝ) : ℂ)) -
+      ∫ ξ : E, Complex.exp (Complex.I * ((inner ℝ x ξ : ℝ) : ℂ)) * ((a 1 ξ : ℝ) : ℂ)‖
+      ≤ ∫ ξ : E, |a s ξ - a 1 ξ| := by
+    rw [← integral_sub (hI s hs) (hI 1 (by norm_num))]
+    refine (norm_integral_le_integral_norm _).trans (le_of_eq ?_)
+    congr 1
+    funext ξ
+    rw [← mul_sub, norm_mul, mul_comm Complex.I, Complex.norm_exp_ofReal_mul_I, one_mul,
+      ← Complex.ofReal_sub, Complex.norm_real, Real.norm_eq_abs]
+  calc ‖(((2 * Real.pi : ℝ) : ℂ)⁻¹) ^ d‖ * _ ≤ 1 * (∫ ξ : E, |a s ξ - a 1 ξ|) :=
+        mul_le_mul hk hsub (norm_nonneg _) zero_le_one
+    _ < ε := by rw [one_mul]; exact hsε

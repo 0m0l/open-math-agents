@@ -1,39 +1,33 @@
 import OMAStatements.S_mo_168559
 import Mathlib
 
-open OMA.S_mo_168559 in
-theorem key : ∀ j k : ℕ, j ≠ k → (ab ^ j)⁻¹ * ab ^ k ∉ α.range := by
-  intro j k hjk hmem
-  let φ : FreeGroup (Fin 2) →* DihedralGroup 0 :=
-    FreeGroup.lift (fun i : Fin 2 => DihedralGroup.sr (i.val : ZMod 0))
-  have hφα : ∀ x, φ (α x) = 1 := by
-    intro x
-    induction x using FreeGroup.induction_on with
-    | C1 => simp
-    | of i =>
-      simp only [α, FreeGroup.lift_apply_of, map_pow, φ]
-      rw [sq, DihedralGroup.sr_mul_self]
-    | inv_of i =>
-      simp only [α, map_inv, FreeGroup.lift_apply_of, map_pow, φ]
-      rw [sq, DihedralGroup.sr_mul_self]; simp
-    | mul x y hx hy => rw [map_mul, map_mul, hx, hy, one_mul]
-  have hab : φ ab = DihedralGroup.r 1 := by
-    simp [ab, φ, DihedralGroup.sr_mul_sr]
-  obtain ⟨x, hx⟩ := hmem
-  have h1 := hφα x
-  rw [hx] at h1
-  rw [map_mul, map_inv, map_pow, map_pow, hab, DihedralGroup.r_one_pow, DihedralGroup.r_one_pow] at h1
-  simp only [DihedralGroup.inv_r, DihedralGroup.r_mul_r] at h1
-  rw [← DihedralGroup.r_zero, DihedralGroup.r.injEq] at h1
-  have h3 : (-(j : ZMod 0) + (k : ZMod 0)) = 0 := by simpa using h1
-  have h4 : (-(j : ℤ) + (k : ℤ)) = 0 := by exact_mod_cast h3
-  omega
+-- Credit: @Oceanswave
 
-open OMA.S_mo_168559 in
+open OMA.S_mo_168559
+
 theorem OMA.solution : type_of% @OMA.S_mo_168559.main := by
-  refine ⟨key, ?_⟩
-  rw [Subgroup.index_eq_zero_iff_infinite]
-  refine Infinite.of_injective (fun j : ℕ => (QuotientGroup.mk (ab ^ j) : FreeGroup (Fin 2) ⧸ α.range)) ?_
+  let ψ : FreeGroup (Fin 2) →* DihedralGroup 0 :=
+    FreeGroup.lift fun i => DihedralGroup.sr (if i = 0 then 0 else 1)
+  have hcomp : ψ.comp α = 1 :=
+    FreeGroup.lift.symm.injective <| funext fun i => by
+      change ψ (α (FreeGroup.of i)) = 1
+      dsimp only [ψ]
+      rw [α, FreeGroup.lift_apply_of, map_pow, FreeGroup.lift_apply_of, sq,
+        DihedralGroup.sr_mul_self]
+  have hψab : ψ ab = DihedralGroup.r 1 := by
+    dsimp only [ψ]
+    rw [ab, map_mul, FreeGroup.lift_apply_of, FreeGroup.lift_apply_of,
+      if_pos rfl, if_neg (by decide), DihedralGroup.sr_mul_sr, sub_zero]
+  have hcoset : ∀ j k : ℕ, j ≠ k → (ab ^ j)⁻¹ * ab ^ k ∉ α.range := by
+    rintro j k hjk ⟨w, hw⟩
+    have h1 : (ψ.comp α) w = ψ ((ab ^ j)⁻¹ * ab ^ k) := congrArg ψ hw
+    rw [hcomp, MonoidHom.one_apply, map_mul, map_inv, map_pow, map_pow,
+      hψab, DihedralGroup.r_one_pow, DihedralGroup.r_one_pow, DihedralGroup.inv_r,
+      DihedralGroup.r_mul_r, DihedralGroup.one_def] at h1
+    have h2 : (0 : ℤ) = -(j : ℤ) + (k : ℤ) := DihedralGroup.r.inj h1
+    omega
+  refine ⟨hcoset, Subgroup.index_eq_zero_iff_infinite.mpr ?_⟩
+  refine Infinite.of_injective (fun k : ℕ => (QuotientGroup.mk (s := α.range) (ab ^ k))) ?_
   intro j k h
   by_contra hjk
-  exact key j k hjk (QuotientGroup.eq.1 h)
+  exact hcoset j k hjk (QuotientGroup.eq.mp h)

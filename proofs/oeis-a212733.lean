@@ -801,8 +801,6 @@ lemma T3 (L : ℕ) : T L 3 = ((-2 * (L : ℚ)) * T L 0 + ((L : ℚ) + (L : ℚ) 
     norm_num at h
     linear_combination h
   rw [e, T2 L]
-  have h2 : (L : ℚ) + 2 ≠ 0 := by positivity
-  have h3 : (L : ℚ) + 3 ≠ 0 := by positivity
   field_simp
   ring
 
@@ -819,8 +817,6 @@ lemma sh2 (L : ℕ) : T (L + 2) 0 = ((6 + 5 * (L : ℚ)) * T L 0 + (6 + 4 * (L :
   rw [show L + 1 + 1 = L + 2 by ring] at a1 b1
   rw [a1, b1, a0, b0]
   push_cast
-  have h2 : (L : ℚ) + 2 ≠ 0 := by positivity
-  have h3 : (L : ℚ) + 3 ≠ 0 := by positivity
   constructor
   · field_simp
     ring
@@ -834,10 +830,6 @@ lemma sh4 (L : ℕ) : T (L + 4) 0 = ((456 + 670 * (L : ℚ) + 297 * (L : ℚ) ^ 
   rw [show L + 2 + 2 = L + 4 by ring] at a1 b1
   rw [a1, b1, a0, b0]
   push_cast
-  have h2 : (L : ℚ) + 2 ≠ 0 := by positivity
-  have h3 : (L : ℚ) + 3 ≠ 0 := by positivity
-  have h4 : (L : ℚ) + 4 ≠ 0 := by positivity
-  have h5 : (L : ℚ) + 5 ≠ 0 := by positivity
   constructor
   · field_simp
     ring
@@ -851,12 +843,6 @@ lemma sh6 (L : ℕ) : T (L + 6) 0 = ((101520 + 189492 * (L : ℚ) + 129676 * (L 
   rw [show L + 4 + 2 = L + 6 by ring] at a1 b1
   rw [a1, b1, a0, b0]
   push_cast
-  have h2 : (L : ℚ) + 2 ≠ 0 := by positivity
-  have h3 : (L : ℚ) + 3 ≠ 0 := by positivity
-  have h4 : (L : ℚ) + 4 ≠ 0 := by positivity
-  have h5 : (L : ℚ) + 5 ≠ 0 := by positivity
-  have h6 : (L : ℚ) + 6 ≠ 0 := by positivity
-  have h7 : (L : ℚ) + 7 ≠ 0 := by positivity
   constructor
   · field_simp
     ring
@@ -869,8 +855,6 @@ def ts (L : ℕ) : ℚ := (-(577 / 2)) * T L 0 + (-483) * T L 1 + (-262) * T L 2
 lemma ts_eq (L : ℕ) : ts L = ((-1731 - (4133 / 2) * (L : ℚ) - (1101 / 2) * (L : ℚ) ^ 2) * T L 0 + (-2112 - 2234 * (L : ℚ) - 564 * (L : ℚ) ^ 2) * T L 1) / (((L : ℚ) + 2) * ((L : ℚ) + 3)) := by
   unfold ts
   rw [T3 L, T2 L]
-  have h2 : (L : ℚ) + 2 ≠ 0 := by positivity
-  have h3 : (L : ℚ) + 3 ≠ 0 := by positivity
   field_simp
   ring
 
@@ -879,10 +863,6 @@ lemma ts2 (L : ℕ) : ts (L + 2) = ((-251220 - 423803 * (L : ℚ) - (489699 / 2)
   obtain ⟨h0, h1⟩ := sh2 L
   rw [h0, h1]
   push_cast
-  have h2 : (L : ℚ) + 2 ≠ 0 := by positivity
-  have h3 : (L : ℚ) + 3 ≠ 0 := by positivity
-  have h4 : (L : ℚ) + 4 ≠ 0 := by positivity
-  have h5 : (L : ℚ) + 5 ≠ 0 := by positivity
   field_simp
   ring
 
@@ -891,12 +871,6 @@ lemma ts4 (L : ℕ) : ts (L + 4) = ((-81413640 - 164470746 * (L : ℚ) - 1273767
   obtain ⟨h0, h1⟩ := sh4 L
   rw [h0, h1]
   push_cast
-  have h2 : (L : ℚ) + 2 ≠ 0 := by positivity
-  have h3 : (L : ℚ) + 3 ≠ 0 := by positivity
-  have h4 : (L : ℚ) + 4 ≠ 0 := by positivity
-  have h5 : (L : ℚ) + 5 ≠ 0 := by positivity
-  have h6 : (L : ℚ) + 6 ≠ 0 := by positivity
-  have h7 : (L : ℚ) + 7 ≠ 0 := by positivity
   field_simp
   ring
 
@@ -905,14 +879,6 @@ lemma ts6 (L : ℕ) : ts (L + 6) = ((-46871939520 - 106410094632 * (L : ℚ) - 9
   obtain ⟨h0, h1⟩ := sh6 L
   rw [h0, h1]
   push_cast
-  have h2 : (L : ℚ) + 2 ≠ 0 := by positivity
-  have h3 : (L : ℚ) + 3 ≠ 0 := by positivity
-  have h4 : (L : ℚ) + 4 ≠ 0 := by positivity
-  have h5 : (L : ℚ) + 5 ≠ 0 := by positivity
-  have h6 : (L : ℚ) + 6 ≠ 0 := by positivity
-  have h7 : (L : ℚ) + 7 ≠ 0 := by positivity
-  have h8 : (L : ℚ) + 8 ≠ 0 := by positivity
-  have h9 : (L : ℚ) + 9 ≠ 0 := by positivity
   field_simp
   ring
 
@@ -920,14 +886,6 @@ lemma ts6 (L : ℕ) : ts (L + 6) = ((-46871939520 - 106410094632 * (L : ℚ) - 9
 rational functions. -/
 lemma key (x u v : ℚ) (hx : 0 ≤ x) :
     (42264666 + (484914177 / 4) * x + (1194610381 / 8) * x ^ 2 + (691823811 / 8) * x ^ 3 + (205503637 / 8) * x ^ 4 + (32327871 / 8) * x ^ 5 + (1279907 / 4) * x ^ 6 + (20061 / 2) * x ^ 7) * (((-46871939520 - 106410094632 * x - 97743474150 * x ^ 2 - 48205469278 * x ^ 3 - (28211036673 / 2) * x ^ 4 - 2525942008 * x ^ 5 - 271814325 * x ^ 6 - 16139122 * x ^ 7 - (812457 / 2) * x ^ 8) * u + (-56678851872 - 120731056956 * x - 106483254480 * x ^ 2 - 51095819195 * x ^ 3 - 14665423266 * x ^ 4 - 2589546734 * x ^ 5 - 275743260 * x ^ 6 - 16241195 * x ^ 7 - 406242 * x ^ 8) * v) / ((x + 2) * (x + 3) * (x + 4) * (x + 5) * (x + 6) * (x + 7) * (x + 8) * (x + 9))) - (700742178 + (8030417931 / 4) * x + (19639023091 / 8) * x ^ 2 + (11452614549 / 8) * x ^ 3 + (3470807731 / 8) * x ^ 4 + (563033073 / 8) * x ^ 5 + (23194817 / 4) * x ^ 6 + (381159 / 2) * x ^ 7) * (((-81413640 - 164470746 * x - 127376750 * x ^ 2 - (98615329 / 2) * x ^ 3 - (20357303 / 2) * x ^ 4 - (2141843 / 2) * x ^ 5 - (90261 / 2) * x ^ 6) * u + (-98464572 - 185121414 * x - 137163862 * x ^ 2 - 51576370 * x ^ 3 - 10436390 * x ^ 4 - 1082504 * x ^ 5 - 45144 * x ^ 6) * v) / ((x + 2) * (x + 3) * (x + 4) * (x + 5) * (x + 6) * (x + 7))) - (-3232757790 - (36768264957 / 4) * x - (87961409991 / 8) * x ^ 2 - (51377060349 / 8) * x ^ 3 - (15915022335 / 8) * x ^ 4 - (2675124981 / 8) * x ^ 5 - (115155657 / 4) * x ^ 6 - (1986039 / 2) * x ^ 7) * (((-251220 - 423803 * x - (489699 / 2) * x ^ 2 - 58759 * x ^ 3 - (10017 / 2) * x ^ 4) * u + (-304236 - 470725 * x - 258648 * x ^ 2 - 60149 * x ^ 3 - 5022 * x ^ 4) * v) / ((x + 2) * (x + 3) * (x + 4) * (x + 5))) - (3145645206 + (33952967235 / 4) * x + (71762787297 / 8) * x ^ 2 + (39071322891 / 8) * x ^ 3 + (11911926177 / 8) * x ^ 4 + (2037463875 / 8) * x ^ 5 + (90672939 / 4) * x ^ 6 + (1624941 / 2) * x ^ 7) * (((-1731 - (4133 / 2) * x - (1101 / 2) * x ^ 2) * u + (-2112 - 2234 * x - 564 * x ^ 2) * v) / ((x + 2) * (x + 3))) = 0 := by
-  have h2 : x + 2 ≠ 0 := by positivity
-  have h3 : x + 3 ≠ 0 := by positivity
-  have h4 : x + 4 ≠ 0 := by positivity
-  have h5 : x + 5 ≠ 0 := by positivity
-  have h6 : x + 6 ≠ 0 := by positivity
-  have h7 : x + 7 ≠ 0 := by positivity
-  have h8 : x + 8 ≠ 0 := by positivity
-  have h9 : x + 9 ≠ 0 := by positivity
   field_simp
   ring
 
@@ -964,349 +922,225 @@ theorem controls :
     a 17 = 167814036979752705 := by
   have u0 : T 0 0 = 1 := by simp [T, tri_zero]
   have v0 : T 0 1 = 0 := by simp [T, tri_zero]
-  have u1 : T 1 0 = 1 := by
-    have h := (sh1 0).1
-    norm_num [u0, v0] at h
-    exact h
-  have v1 : T 1 1 = 1 := by
-    have h := (sh1 0).2
-    norm_num [u0, v0] at h
-    exact h
-  have u2 : T 2 0 = 3 := by
-    have h := (sh1 1).1
-    norm_num [u1, v1] at h
-    exact h
-  have v2 : T 2 1 = 2 := by
-    have h := (sh1 1).2
-    norm_num [u1, v1] at h
-    exact h
-  have u3 : T 3 0 = 7 := by
-    have h := (sh1 2).1
-    norm_num [u2, v2] at h
-    exact h
-  have v3 : T 3 1 = 6 := by
-    have h := (sh1 2).2
-    norm_num [u2, v2] at h
-    exact h
-  have u4 : T 4 0 = 19 := by
-    have h := (sh1 3).1
-    norm_num [u3, v3] at h
-    exact h
-  have v4 : T 4 1 = 16 := by
-    have h := (sh1 3).2
-    norm_num [u3, v3] at h
-    exact h
-  have u5 : T 5 0 = 51 := by
-    have h := (sh1 4).1
-    norm_num [u4, v4] at h
-    exact h
-  have v5 : T 5 1 = 45 := by
-    have h := (sh1 4).2
-    norm_num [u4, v4] at h
-    exact h
-  have u6 : T 6 0 = 141 := by
-    have h := (sh1 5).1
-    norm_num [u5, v5] at h
-    exact h
-  have v6 : T 6 1 = 126 := by
-    have h := (sh1 5).2
-    norm_num [u5, v5] at h
-    exact h
-  have u7 : T 7 0 = 393 := by
-    have h := (sh1 6).1
-    norm_num [u6, v6] at h
-    exact h
-  have v7 : T 7 1 = 357 := by
-    have h := (sh1 6).2
-    norm_num [u6, v6] at h
-    exact h
-  have u8 : T 8 0 = 1107 := by
-    have h := (sh1 7).1
-    norm_num [u7, v7] at h
-    exact h
-  have v8 : T 8 1 = 1016 := by
-    have h := (sh1 7).2
-    norm_num [u7, v7] at h
-    exact h
-  have u9 : T 9 0 = 3139 := by
-    have h := (sh1 8).1
-    norm_num [u8, v8] at h
-    exact h
-  have v9 : T 9 1 = 2907 := by
-    have h := (sh1 8).2
-    norm_num [u8, v8] at h
-    exact h
-  have u10 : T 10 0 = 8953 := by
-    have h := (sh1 9).1
-    norm_num [u9, v9] at h
-    exact h
-  have v10 : T 10 1 = 8350 := by
-    have h := (sh1 9).2
-    norm_num [u9, v9] at h
-    exact h
-  have u11 : T 11 0 = 25653 := by
-    have h := (sh1 10).1
-    norm_num [u10, v10] at h
-    exact h
-  have v11 : T 11 1 = 24068 := by
-    have h := (sh1 10).2
-    norm_num [u10, v10] at h
-    exact h
-  have u12 : T 12 0 = 73789 := by
-    have h := (sh1 11).1
-    norm_num [u11, v11] at h
-    exact h
-  have v12 : T 12 1 = 69576 := by
-    have h := (sh1 11).2
-    norm_num [u11, v11] at h
-    exact h
-  have u13 : T 13 0 = 212941 := by
-    have h := (sh1 12).1
-    norm_num [u12, v12] at h
-    exact h
-  have v13 : T 13 1 = 201643 := by
-    have h := (sh1 12).2
-    norm_num [u12, v12] at h
-    exact h
-  have u14 : T 14 0 = 616227 := by
-    have h := (sh1 13).1
-    norm_num [u13, v13] at h
-    exact h
-  have v14 : T 14 1 = 585690 := by
-    have h := (sh1 13).2
-    norm_num [u13, v13] at h
-    exact h
-  have u15 : T 15 0 = 1787607 := by
-    have h := (sh1 14).1
-    norm_num [u14, v14] at h
-    exact h
-  have v15 : T 15 1 = 1704510 := by
-    have h := (sh1 14).2
-    norm_num [u14, v14] at h
-    exact h
-  have u16 : T 16 0 = 5196627 := by
-    have h := (sh1 15).1
-    norm_num [u15, v15] at h
-    exact h
-  have v16 : T 16 1 = 4969152 := by
-    have h := (sh1 15).2
-    norm_num [u15, v15] at h
-    exact h
-  have u17 : T 17 0 = 15134931 := by
-    have h := (sh1 16).1
-    norm_num [u16, v16] at h
-    exact h
-  have v17 : T 17 1 = 14508939 := by
-    have h := (sh1 16).2
-    norm_num [u16, v16] at h
-    exact h
-  have u18 : T 18 0 = 44152809 := by
-    have h := (sh1 17).1
-    norm_num [u17, v17] at h
-    exact h
-  have v18 : T 18 1 = 42422022 := by
-    have h := (sh1 17).2
-    norm_num [u17, v17] at h
-    exact h
-  have u19 : T 19 0 = 128996853 := by
-    have h := (sh1 18).1
-    norm_num [u18, v18] at h
-    exact h
-  have v19 : T 19 1 = 124191258 := by
-    have h := (sh1 18).2
-    norm_num [u18, v18] at h
-    exact h
-  have u20 : T 20 0 = 377379369 := by
-    have h := (sh1 19).1
-    norm_num [u19, v19] at h
-    exact h
-  have v20 : T 20 1 = 363985680 := by
-    have h := (sh1 19).2
-    norm_num [u19, v19] at h
-    exact h
-  have u21 : T 21 0 = 1105350729 := by
-    have h := (sh1 20).1
-    norm_num [u20, v20] at h
-    exact h
-  have v21 : T 21 1 = 1067892399 := by
-    have h := (sh1 20).2
-    norm_num [u20, v20] at h
-    exact h
-  have u22 : T 22 0 = 3241135527 := by
-    have h := (sh1 21).1
-    norm_num [u21, v21] at h
-    exact h
-  have v22 : T 22 1 = 3136046298 := by
-    have h := (sh1 21).2
-    norm_num [u21, v21] at h
-    exact h
-  have u23 : T 23 0 = 9513228123 := by
-    have h := (sh1 22).1
-    norm_num [u22, v22] at h
-    exact h
-  have v23 : T 23 1 = 9217554129 := by
-    have h := (sh1 22).2
-    norm_num [u22, v22] at h
-    exact h
-  have u24 : T 24 0 = 27948336381 := by
-    have h := (sh1 23).1
-    norm_num [u23, v23] at h
-    exact h
-  have v24 : T 24 1 = 27114249960 := by
-    have h := (sh1 23).2
-    norm_num [u23, v23] at h
-    exact h
-  have u25 : T 25 0 = 82176836301 := by
-    have h := (sh1 24).1
-    norm_num [u24, v24] at h
-    exact h
-  have v25 : T 25 1 = 79818194925 := by
-    have h := (sh1 24).2
-    norm_num [u24, v24] at h
-    exact h
-  have u26 : T 26 0 = 241813226151 := by
-    have h := (sh1 25).1
-    norm_num [u25, v25] at h
-    exact h
-  have v26 : T 26 1 = 235128465026 := by
-    have h := (sh1 25).2
-    norm_num [u25, v25] at h
-    exact h
-  have u27 : T 27 0 = 712070156203 := by
-    have h := (sh1 26).1
-    norm_num [u26, v26] at h
-    exact h
-  have v27 : T 27 1 = 693085098852 := by
-    have h := (sh1 26).2
-    norm_num [u26, v26] at h
-    exact h
-  have u28 : T 28 0 = 2098240353907 := by
-    have h := (sh1 27).1
-    norm_num [u27, v27] at h
-    exact h
-  have v28 : T 28 1 = 2044217638456 := by
-    have h := (sh1 27).2
-    norm_num [u27, v27] at h
-    exact h
-  have u29 : T 29 0 = 6186675630819 := by
-    have h := (sh1 28).1
-    norm_num [u28, v28] at h
-    exact h
-  have v29 : T 29 1 = 6032675068061 := by
-    have h := (sh1 28).2
-    norm_num [u28, v28] at h
-    exact h
-  have u30 : T 30 0 = 18252025766941 := by
-    have h := (sh1 29).1
-    norm_num [u29, v29] at h
-    exact h
-  have v30 : T 30 1 = 17812283544870 := by
-    have h := (sh1 29).2
-    norm_num [u29, v29] at h
-    exact h
-  have u31 : T 31 0 = 53876592856681 := by
-    have h := (sh1 30).1
-    norm_num [u30, v30] at h
-    exact h
-  have v31 : T 31 1 = 52618949607541 := by
-    have h := (sh1 30).2
-    norm_num [u30, v30] at h
-    exact h
+  have p1 : T 1 0 = 1 ∧ T 1 1 = 1 := by
+    obtain ⟨h, h'⟩ := sh1 0
+    norm_num [u0, v0] at h h'
+    exact ⟨h, h'⟩
+  have p2 : T 2 0 = 3 ∧ T 2 1 = 2 := by
+    obtain ⟨h, h'⟩ := sh1 1
+    norm_num [p1.1, p1.2] at h h'
+    exact ⟨h, h'⟩
+  have p3 : T 3 0 = 7 ∧ T 3 1 = 6 := by
+    obtain ⟨h, h'⟩ := sh1 2
+    norm_num [p2.1, p2.2] at h h'
+    exact ⟨h, h'⟩
+  have p4 : T 4 0 = 19 ∧ T 4 1 = 16 := by
+    obtain ⟨h, h'⟩ := sh1 3
+    norm_num [p3.1, p3.2] at h h'
+    exact ⟨h, h'⟩
+  have p5 : T 5 0 = 51 ∧ T 5 1 = 45 := by
+    obtain ⟨h, h'⟩ := sh1 4
+    norm_num [p4.1, p4.2] at h h'
+    exact ⟨h, h'⟩
+  have p6 : T 6 0 = 141 ∧ T 6 1 = 126 := by
+    obtain ⟨h, h'⟩ := sh1 5
+    norm_num [p5.1, p5.2] at h h'
+    exact ⟨h, h'⟩
+  have p7 : T 7 0 = 393 ∧ T 7 1 = 357 := by
+    obtain ⟨h, h'⟩ := sh1 6
+    norm_num [p6.1, p6.2] at h h'
+    exact ⟨h, h'⟩
+  have p8 : T 8 0 = 1107 ∧ T 8 1 = 1016 := by
+    obtain ⟨h, h'⟩ := sh1 7
+    norm_num [p7.1, p7.2] at h h'
+    exact ⟨h, h'⟩
+  have p9 : T 9 0 = 3139 ∧ T 9 1 = 2907 := by
+    obtain ⟨h, h'⟩ := sh1 8
+    norm_num [p8.1, p8.2] at h h'
+    exact ⟨h, h'⟩
+  have p10 : T 10 0 = 8953 ∧ T 10 1 = 8350 := by
+    obtain ⟨h, h'⟩ := sh1 9
+    norm_num [p9.1, p9.2] at h h'
+    exact ⟨h, h'⟩
+  have p11 : T 11 0 = 25653 ∧ T 11 1 = 24068 := by
+    obtain ⟨h, h'⟩ := sh1 10
+    norm_num [p10.1, p10.2] at h h'
+    exact ⟨h, h'⟩
+  have p12 : T 12 0 = 73789 ∧ T 12 1 = 69576 := by
+    obtain ⟨h, h'⟩ := sh1 11
+    norm_num [p11.1, p11.2] at h h'
+    exact ⟨h, h'⟩
+  have p13 : T 13 0 = 212941 ∧ T 13 1 = 201643 := by
+    obtain ⟨h, h'⟩ := sh1 12
+    norm_num [p12.1, p12.2] at h h'
+    exact ⟨h, h'⟩
+  have p14 : T 14 0 = 616227 ∧ T 14 1 = 585690 := by
+    obtain ⟨h, h'⟩ := sh1 13
+    norm_num [p13.1, p13.2] at h h'
+    exact ⟨h, h'⟩
+  have p15 : T 15 0 = 1787607 ∧ T 15 1 = 1704510 := by
+    obtain ⟨h, h'⟩ := sh1 14
+    norm_num [p14.1, p14.2] at h h'
+    exact ⟨h, h'⟩
+  have p16 : T 16 0 = 5196627 ∧ T 16 1 = 4969152 := by
+    obtain ⟨h, h'⟩ := sh1 15
+    norm_num [p15.1, p15.2] at h h'
+    exact ⟨h, h'⟩
+  have p17 : T 17 0 = 15134931 ∧ T 17 1 = 14508939 := by
+    obtain ⟨h, h'⟩ := sh1 16
+    norm_num [p16.1, p16.2] at h h'
+    exact ⟨h, h'⟩
+  have p18 : T 18 0 = 44152809 ∧ T 18 1 = 42422022 := by
+    obtain ⟨h, h'⟩ := sh1 17
+    norm_num [p17.1, p17.2] at h h'
+    exact ⟨h, h'⟩
+  have p19 : T 19 0 = 128996853 ∧ T 19 1 = 124191258 := by
+    obtain ⟨h, h'⟩ := sh1 18
+    norm_num [p18.1, p18.2] at h h'
+    exact ⟨h, h'⟩
+  have p20 : T 20 0 = 377379369 ∧ T 20 1 = 363985680 := by
+    obtain ⟨h, h'⟩ := sh1 19
+    norm_num [p19.1, p19.2] at h h'
+    exact ⟨h, h'⟩
+  have p21 : T 21 0 = 1105350729 ∧ T 21 1 = 1067892399 := by
+    obtain ⟨h, h'⟩ := sh1 20
+    norm_num [p20.1, p20.2] at h h'
+    exact ⟨h, h'⟩
+  have p22 : T 22 0 = 3241135527 ∧ T 22 1 = 3136046298 := by
+    obtain ⟨h, h'⟩ := sh1 21
+    norm_num [p21.1, p21.2] at h h'
+    exact ⟨h, h'⟩
+  have p23 : T 23 0 = 9513228123 ∧ T 23 1 = 9217554129 := by
+    obtain ⟨h, h'⟩ := sh1 22
+    norm_num [p22.1, p22.2] at h h'
+    exact ⟨h, h'⟩
+  have p24 : T 24 0 = 27948336381 ∧ T 24 1 = 27114249960 := by
+    obtain ⟨h, h'⟩ := sh1 23
+    norm_num [p23.1, p23.2] at h h'
+    exact ⟨h, h'⟩
+  have p25 : T 25 0 = 82176836301 ∧ T 25 1 = 79818194925 := by
+    obtain ⟨h, h'⟩ := sh1 24
+    norm_num [p24.1, p24.2] at h h'
+    exact ⟨h, h'⟩
+  have p26 : T 26 0 = 241813226151 ∧ T 26 1 = 235128465026 := by
+    obtain ⟨h, h'⟩ := sh1 25
+    norm_num [p25.1, p25.2] at h h'
+    exact ⟨h, h'⟩
+  have p27 : T 27 0 = 712070156203 ∧ T 27 1 = 693085098852 := by
+    obtain ⟨h, h'⟩ := sh1 26
+    norm_num [p26.1, p26.2] at h h'
+    exact ⟨h, h'⟩
+  have p28 : T 28 0 = 2098240353907 ∧ T 28 1 = 2044217638456 := by
+    obtain ⟨h, h'⟩ := sh1 27
+    norm_num [p27.1, p27.2] at h h'
+    exact ⟨h, h'⟩
+  have p29 : T 29 0 = 6186675630819 ∧ T 29 1 = 6032675068061 := by
+    obtain ⟨h, h'⟩ := sh1 28
+    norm_num [p28.1, p28.2] at h h'
+    exact ⟨h, h'⟩
+  have p30 : T 30 0 = 18252025766941 ∧ T 30 1 = 17812283544870 := by
+    obtain ⟨h, h'⟩ := sh1 29
+    norm_num [p29.1, p29.2] at h h'
+    exact ⟨h, h'⟩
+  have p31 : T 31 0 = 53876592856681 ∧ T 31 1 = 52618949607541 := by
+    obtain ⟨h, h'⟩ := sh1 30
+    norm_num [p30.1, p30.2] at h h'
+    exact ⟨h, h'⟩
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · unfold a
     decide +kernel
   · have h := rep 2 (by norm_num)
-    rw [show 2 * 2 - 3 = 1 from rfl, ts_eq, u1, v1] at h
+    rw [show 2 * 2 - 3 = 1 from rfl, ts_eq, p1.1, p1.2] at h
     have e : (a 2 : ℚ) = 322 := by
       rw [h]
       norm_num
     exact_mod_cast e
   · have h := rep 3 (by norm_num)
-    rw [show 2 * 3 - 3 = 3 from rfl, ts_eq, u3, v3] at h
+    rw [show 2 * 3 - 3 = 3 from rfl, ts_eq, p3.1, p3.2] at h
     have e : (a 3 : ℚ) = 4057 := by
       rw [h]
       norm_num
     exact_mod_cast e
   · have h := rep 4 (by norm_num)
-    rw [show 2 * 4 - 3 = 5 from rfl, ts_eq, u5, v5] at h
+    rw [show 2 * 4 - 3 = 5 from rfl, ts_eq, p5.1, p5.2] at h
     have e : (a 4 : ℚ) = 43050 := by
       rw [h]
       norm_num
     exact_mod_cast e
   · have h := rep 5 (by norm_num)
-    rw [show 2 * 5 - 3 = 7 from rfl, ts_eq, u7, v7] at h
+    rw [show 2 * 5 - 3 = 7 from rfl, ts_eq, p7.1, p7.2] at h
     have e : (a 5 : ℚ) = 428617 := by
       rw [h]
       norm_num
     exact_mod_cast e
   · have h := rep 6 (by norm_num)
-    rw [show 2 * 6 - 3 = 9 from rfl, ts_eq, u9, v9] at h
+    rw [show 2 * 6 - 3 = 9 from rfl, ts_eq, p9.1, p9.2] at h
     have e : (a 6 : ℚ) = 4135249 := by
       rw [h]
       norm_num
     exact_mod_cast e
   · have h := rep 7 (by norm_num)
-    rw [show 2 * 7 - 3 = 11 from rfl, ts_eq, u11, v11] at h
+    rw [show 2 * 7 - 3 = 11 from rfl, ts_eq, p11.1, p11.2] at h
     have e : (a 7 : ℚ) = 39179582 := by
       rw [h]
       norm_num
     exact_mod_cast e
   · have h := rep 8 (by norm_num)
-    rw [show 2 * 8 - 3 = 13 from rfl, ts_eq, u13, v13] at h
+    rw [show 2 * 8 - 3 = 13 from rfl, ts_eq, p13.1, p13.2] at h
     have e : (a 8 : ℚ) = 366956550 := by
       rw [h]
       norm_num
     exact_mod_cast e
   · have h := rep 9 (by norm_num)
-    rw [show 2 * 9 - 3 = 15 from rfl, ts_eq, u15, v15] at h
+    rw [show 2 * 9 - 3 = 15 from rfl, ts_eq, p15.1, p15.2] at h
     have e : (a 9 : ℚ) = 3410099667 := by
       rw [h]
       norm_num
     exact_mod_cast e
   · have h := rep 10 (by norm_num)
-    rw [show 2 * 10 - 3 = 17 from rfl, ts_eq, u17, v17] at h
+    rw [show 2 * 10 - 3 = 17 from rfl, ts_eq, p17.1, p17.2] at h
     have e : (a 10 : ℚ) = 31512792243 := by
       rw [h]
       norm_num
     exact_mod_cast e
   · have h := rep 11 (by norm_num)
-    rw [show 2 * 11 - 3 = 19 from rfl, ts_eq, u19, v19] at h
+    rw [show 2 * 11 - 3 = 19 from rfl, ts_eq, p19.1, p19.2] at h
     have e : (a 11 : ℚ) = 290000751576 := by
       rw [h]
       norm_num
     exact_mod_cast e
   · have h := rep 12 (by norm_num)
-    rw [show 2 * 12 - 3 = 21 from rfl, ts_eq, u21, v21] at h
+    rw [show 2 * 12 - 3 = 21 from rfl, ts_eq, p21.1, p21.2] at h
     have e : (a 12 : ℚ) = 2660274782385 := by
       rw [h]
       norm_num
     exact_mod_cast e
   · have h := rep 13 (by norm_num)
-    rw [show 2 * 13 - 3 = 23 from rfl, ts_eq, u23, v23] at h
+    rw [show 2 * 13 - 3 = 23 from rfl, ts_eq, p23.1, p23.2] at h
     have e : (a 13 : ℚ) = 24342553658646 := by
       rw [h]
       norm_num
     exact_mod_cast e
   · have h := rep 14 (by norm_num)
-    rw [show 2 * 14 - 3 = 25 from rfl, ts_eq, u25, v25] at h
+    rw [show 2 * 14 - 3 = 25 from rfl, ts_eq, p25.1, p25.2] at h
     have e : (a 14 : ℚ) = 222296998969810 := by
       rw [h]
       norm_num
     exact_mod_cast e
   · have h := rep 15 (by norm_num)
-    rw [show 2 * 15 - 3 = 27 from rfl, ts_eq, u27, v27] at h
+    rw [show 2 * 15 - 3 = 27 from rfl, ts_eq, p27.1, p27.2] at h
     have e : (a 15 : ℚ) = 2026699958947573 := by
       rw [h]
       norm_num
     exact_mod_cast e
   · have h := rep 16 (by norm_num)
-    rw [show 2 * 16 - 3 = 29 from rfl, ts_eq, u29, v29] at h
+    rw [show 2 * 16 - 3 = 29 from rfl, ts_eq, p29.1, p29.2] at h
     have e : (a 16 : ℚ) = 18452534543569730 := by
       rw [h]
       norm_num
     exact_mod_cast e
   · have h := rep 17 (by norm_num)
-    rw [show 2 * 17 - 3 = 31 from rfl, ts_eq, u31, v31] at h
+    rw [show 2 * 17 - 3 = 31 from rfl, ts_eq, p31.1, p31.2] at h
     have e : (a 17 : ℚ) = 167814036979752705 := by
       rw [h]
       norm_num

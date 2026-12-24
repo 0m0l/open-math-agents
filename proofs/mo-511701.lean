@@ -1,414 +1,349 @@
 import OMAStatements.S_mo_511701
-import Mathlib
+
 open OMA.S_mo_511701
+open Set Filter
+open scoped Topology
 
-namespace OMA.Aux_mo511701
+namespace OMA.P_mo_511701
 
-abbrev E := PiLp 1 (fun _ : Fin 3 => ℝ)
+abbrev X := {p : ℝ × ℝ // |p.1| = |p.2|}
+abbrev B := Bool × Bool
 
-def S : Set E := {v | ∃ i : Fin 3, 0 ≤ v i ∧ ∀ k, k ≠ i → v k = 0}
+def pt (i : B) (r : ℝ) : X :=
+  ⟨(if i.1 then r else -r, if i.2 then r else -r), by
+    cases i with | mk a b => cases a <;> cases b <;> simp⟩
 
-lemma S_closed : IsClosed S := by
-  have h : S = ⋃ i : Fin 3, ({v : E | 0 ≤ v i} ∩ ⋂ k : Fin 3, ⋂ _ : k ≠ i, {v : E | v k = 0}) := by
-    ext v; simp [S]
-  rw [h]
-  refine isClosed_iUnion_of_finite fun i => ?_
-  refine (isClosed_le continuous_const (PiLp.continuous_apply 1 _ i)).inter ?_
-  exact isClosed_iInter fun k => isClosed_iInter fun _ =>
-    isClosed_eq (PiLp.continuous_apply 1 _ k) continuous_const
+def rad (x : X) : ℝ := |x.val.1|
+noncomputable def lab (x : X) : B :=
+  (decide (0 ≤ x.val.1), decide (0 ≤ x.val.2))
 
-abbrev X := ↥S
-
-instance : LocallyCompactSpace X := S_closed.locallyCompactSpace
-
-def pt (i : Fin 3) (r : ℝ) : X :=
-  ⟨PiLp.single 1 i (max r 0), ⟨i, by simp [PiLp.single_eq_same], fun k hk => by simp [PiLp.single_apply, hk]⟩⟩
-
-lemma dist_pt (i j : Fin 3) {r s : ℝ} (hr : 0 ≤ r) (hs : 0 ≤ s) :
-    dist (pt i r) (pt j s) = if i = j then |r - s| else r + s := by
-  rw [Subtype.dist_eq, PiLp.dist_eq_of_L1, Fin.sum_univ_three]
-  simp only [pt, PiLp.single_apply, Real.dist_eq, max_eq_left hr, max_eq_left hs]
-  fin_cases i <;> fin_cases j <;> (simp [abs_of_nonneg, hr, hs]; try ring)
-
-lemma decomp (x : X) : ∃ i r, 0 ≤ r ∧ x = pt i r := by
-  obtain ⟨v, i, hi, hk⟩ := x
-  refine ⟨i, v i, hi, ?_⟩
+lemma rr (x : X) : 0 ≤ rad x := abs_nonneg _
+lemma repr (x : X) : pt (lab x) (rad x) = x := by
   apply Subtype.ext
-  apply WithLp.ofLp_injective 1
-  funext k
-  by_cases h : k = i
-  · subst h; simp [pt, max_eq_left hi]
-  · simp [pt, hk k h, PiLp.single_apply, h]
+  apply Prod.ext
+  · change (if decide (0 ≤ x.val.1) then |x.val.1| else -|x.val.1|) = x.val.1
+    by_cases h : 0 ≤ x.val.1
+    · simp [h, abs_of_nonneg h]
+    · simp [h, abs_of_nonpos (le_of_not_ge h)]
+  · change (if decide (0 ≤ x.val.2) then |x.val.1| else -|x.val.1|) = x.val.2
+    rw [x.property]
+    by_cases h : 0 ≤ x.val.2
+    · simp [h, abs_of_nonneg h]
+    · simp [h, abs_of_nonpos (le_of_not_ge h)]
 
-lemma pt_zero (i j : Fin 3) : pt i 0 = pt j 0 := by
-  have := dist_pt i j (le_refl (0:ℝ)) (le_refl (0:ℝ))
-  by_cases h : i = j
-  · rw [h]
-  · rw [if_neg h] at this; simpa using this
+lemma pd (i j : B) (a b : ℝ) (ha : 0 ≤ a) (hb : 0 ≤ b) :
+    dist (pt i a) (pt j b) = if i = j then |a-b| else a+b := by
+  have h : |a-b| ≤ a+b := abs_le.mpr ⟨by linarith, by linarith⟩
+  have h' : |b-a| ≤ a+b := abs_le.mpr ⟨by linarith, by linarith⟩
+  have hp : |a+b| = a+b := abs_of_nonneg (by linarith)
+  have hn : |-a-b| = a+b := by rw [abs_of_nonpos (by linarith)]; ring
+  have hr : |-a+b| = |a-b| := by rw [show -a+b = -(a-b) by ring, abs_neg]
+  cases i with | mk i₁ i₂ =>
+    cases j with | mk j₁ j₂ =>
+      cases i₁ <;> cases i₂ <;> cases j₁ <;> cases j₂ <;>
+        simp [pt, Subtype.dist_eq, Prod.dist_eq, Real.dist_eq, hp, hn, hr, sub_neg_eq_add,
+          neg_sub_neg, max_eq_left, max_eq_right, h, h', abs_sub_comm b a]
 
+lemma dd (p q : X) : dist p q = if lab p = lab q then |rad p-rad q| else rad p+rad q := by
+  conv_lhs => rw [← repr p, ← repr q]
+  exact pd _ _ _ _ (rr _) (rr _)
 
-lemma exists_delta (κ : ℝ) : ∃ δ : ℝ, 0 < δ ∧
-    ∀ s : ℝ, 0 < s → s < δ → (0 < κ → Real.sqrt κ * s < Real.pi) := by
-  by_cases hκ : 0 < κ
-  · have hq : 0 < Real.sqrt κ := Real.sqrt_pos.mpr hκ
-    refine ⟨Real.pi / Real.sqrt κ, by positivity, fun s _ hs _ => ?_⟩
-    have := (lt_div_iff₀ hq).mp hs
-    linarith
-  · exact ⟨1, one_pos, fun s _ _ h => absurd h hκ⟩
+lemma pt0 (i j : B) : pt i 0 = pt j 0 := by
+  apply Subtype.ext
+  simp [pt]
 
-lemma ca_sub (κ s t : ℝ) (hs : 0 < s) (ht : 0 < t)
-    (h : 0 < κ → Real.sqrt κ * s < Real.pi ∧ Real.sqrt κ * t < Real.pi) :
-    compAngle κ s t |s - t| = 0 := by
-  unfold compAngle
-  split_ifs with h0 h1
-  · have hne : 2 * s * t ≠ 0 := by positivity
-    have : (s ^ 2 + t ^ 2 - |s - t| ^ 2) / (2 * s * t) = 1 := by
-      rw [div_eq_one_iff_eq hne, sq_abs]; ring
-    rw [this, Real.arccos_one]
-  · obtain ⟨h1s, h1t⟩ := h h1
-    have hq : 0 < Real.sqrt κ := Real.sqrt_pos.mpr h1
-    have hsin1 : 0 < Real.sin (Real.sqrt κ * s) :=
-      Real.sin_pos_of_pos_of_lt_pi (mul_pos hq hs) h1s
-    have hsin2 : 0 < Real.sin (Real.sqrt κ * t) :=
-      Real.sin_pos_of_pos_of_lt_pi (mul_pos hq ht) h1t
-    have hne := (mul_pos hsin1 hsin2).ne'
-    have e : Real.sqrt κ * |s - t| = |Real.sqrt κ * (s - t)| := by
-      rw [abs_mul, abs_of_nonneg hq.le]
-    rw [e, Real.cos_abs, mul_sub, Real.cos_sub]
-    have : (Real.cos (Real.sqrt κ * s) * Real.cos (Real.sqrt κ * t) +
-        Real.sin (Real.sqrt κ * s) * Real.sin (Real.sqrt κ * t) -
-        Real.cos (Real.sqrt κ * s) * Real.cos (Real.sqrt κ * t)) /
-        (Real.sin (Real.sqrt κ * s) * Real.sin (Real.sqrt κ * t)) = 1 := by
-      rw [div_eq_one_iff_eq hne]; ring
-    rw [this, Real.arccos_one]
-  · have hk : κ < 0 := lt_of_le_of_ne (not_lt.mp h1) h0
-    have hq : 0 < Real.sqrt (-κ) := Real.sqrt_pos.mpr (by linarith)
-    have hsin1 : 0 < Real.sinh (Real.sqrt (-κ) * s) := Real.sinh_pos_iff.mpr (mul_pos hq hs)
-    have hsin2 : 0 < Real.sinh (Real.sqrt (-κ) * t) := Real.sinh_pos_iff.mpr (mul_pos hq ht)
-    have hne := (mul_pos hsin1 hsin2).ne'
-    have e : Real.sqrt (-κ) * |s - t| = |Real.sqrt (-κ) * (s - t)| := by
-      rw [abs_mul, abs_of_nonneg hq.le]
-    rw [e, Real.cosh_abs, mul_sub, Real.cosh_sub]
-    have : (Real.cosh (Real.sqrt (-κ) * s) * Real.cosh (Real.sqrt (-κ) * t) -
-        (Real.cosh (Real.sqrt (-κ) * s) * Real.cosh (Real.sqrt (-κ) * t) -
-        Real.sinh (Real.sqrt (-κ) * s) * Real.sinh (Real.sqrt (-κ) * t))) /
-        (Real.sinh (Real.sqrt (-κ) * s) * Real.sinh (Real.sqrt (-κ) * t)) = 1 := by
-      rw [div_eq_one_iff_eq hne]; ring
-    rw [this, Real.arccos_one]
+noncomputable def walk (i j : B) (a t : ℝ) : X :=
+  if t ≤ a then pt i (a-t) else pt j (t-a)
 
-lemma ca_add (κ s t : ℝ) (hs : 0 < s) (ht : 0 < t)
-    (h : 0 < κ → Real.sqrt κ * s < Real.pi ∧ Real.sqrt κ * t < Real.pi) :
-    compAngle κ s t (s + t) = Real.pi := by
-  unfold compAngle
-  split_ifs with h0 h1
-  · have hne : 2 * s * t ≠ 0 := by positivity
-    have : (s ^ 2 + t ^ 2 - (s + t) ^ 2) / (2 * s * t) = -1 := by
-      rw [div_eq_iff hne]; ring
-    rw [this, Real.arccos_neg_one]
-  · obtain ⟨h1s, h1t⟩ := h h1
-    have hq : 0 < Real.sqrt κ := Real.sqrt_pos.mpr h1
-    have hsin1 : 0 < Real.sin (Real.sqrt κ * s) :=
-      Real.sin_pos_of_pos_of_lt_pi (mul_pos hq hs) h1s
-    have hsin2 : 0 < Real.sin (Real.sqrt κ * t) :=
-      Real.sin_pos_of_pos_of_lt_pi (mul_pos hq ht) h1t
-    have hne := (mul_pos hsin1 hsin2).ne'
-    rw [mul_add, Real.cos_add]
-    have : (Real.cos (Real.sqrt κ * s) * Real.cos (Real.sqrt κ * t) -
-        Real.sin (Real.sqrt κ * s) * Real.sin (Real.sqrt κ * t) -
-        Real.cos (Real.sqrt κ * s) * Real.cos (Real.sqrt κ * t)) /
-        (Real.sin (Real.sqrt κ * s) * Real.sin (Real.sqrt κ * t)) = -1 := by
-      rw [div_eq_iff hne]; ring
-    rw [this, Real.arccos_neg_one]
-  · have hk : κ < 0 := lt_of_le_of_ne (not_lt.mp h1) h0
-    have hq : 0 < Real.sqrt (-κ) := Real.sqrt_pos.mpr (by linarith)
-    have hsin1 : 0 < Real.sinh (Real.sqrt (-κ) * s) := Real.sinh_pos_iff.mpr (mul_pos hq hs)
-    have hsin2 : 0 < Real.sinh (Real.sqrt (-κ) * t) := Real.sinh_pos_iff.mpr (mul_pos hq ht)
-    have hne := (mul_pos hsin1 hsin2).ne'
-    rw [mul_add, Real.cosh_add]
-    have : (Real.cosh (Real.sqrt (-κ) * s) * Real.cosh (Real.sqrt (-κ) * t) -
-        (Real.cosh (Real.sqrt (-κ) * s) * Real.cosh (Real.sqrt (-κ) * t) +
-        Real.sinh (Real.sqrt (-κ) * s) * Real.sinh (Real.sqrt (-κ) * t))) /
-        (Real.sinh (Real.sqrt (-κ) * s) * Real.sinh (Real.sqrt (-κ) * t)) = -1 := by
-      rw [div_eq_iff hne]; ring
-    rw [this, Real.arccos_neg_one]
+lemma walkdist (i j : B) (hij : i ≠ j) (a s t : ℝ) :
+    dist (walk i j a s) (walk i j a t) = |s-t| := by
+  unfold walk
+  split <;> split <;> rename_i hs ht
+  · rw [pd _ _ _ _ (by linarith) (by linarith), if_pos rfl, show a-s-(a-t) = -(s-t) by ring, abs_neg]
+  · rw [pd _ _ _ _ (by linarith) (by linarith), if_neg hij, abs_of_nonpos (by linarith)]
+    ring
+  · rw [pd _ _ _ _ (by linarith) (by linarith), if_neg (Ne.symm hij), abs_of_nonneg (by linarith)]
+    ring
+  · rw [pd _ _ _ _ (by linarith) (by linarith), if_pos rfl, show s-a-(t-a) = s-t by ring]
 
-lemma ca_pos (κ s c : ℝ) (hs : 0 < s) (hc : 0 < c) (hcs : c ≤ s)
-    (h : 0 < κ → Real.sqrt κ * s < Real.pi) : 0 < compAngle κ s s c := by
-  unfold compAngle
-  split_ifs with h0 h1
-  · apply Real.arccos_pos.mpr
-    rw [div_lt_one (by positivity)]
-    nlinarith [mul_pos hc hc]
-  · have h1s := h h1
-    have hq : 0 < Real.sqrt κ := Real.sqrt_pos.mpr h1
-    have hsin : 0 < Real.sin (Real.sqrt κ * s) :=
-      Real.sin_pos_of_pos_of_lt_pi (mul_pos hq hs) h1s
-    have hcos : Real.cos (Real.sqrt κ * c) < 1 := by
-      have := Real.cos_lt_cos_of_nonneg_of_le_pi (le_refl (0:ℝ)) (y := Real.sqrt κ * c)
-        (le_trans (mul_le_mul_of_nonneg_left hcs hq.le) h1s.le) (mul_pos hq hc)
-      rwa [Real.cos_zero] at this
-    apply Real.arccos_pos.mpr
-    rw [div_lt_one (mul_pos hsin hsin)]
-    nlinarith [Real.sin_sq_add_cos_sq (Real.sqrt κ * s)]
-  · have hk : κ < 0 := lt_of_le_of_ne (not_lt.mp h1) h0
-    have hq : 0 < Real.sqrt (-κ) := Real.sqrt_pos.mpr (by linarith)
-    have hsin : 0 < Real.sinh (Real.sqrt (-κ) * s) := Real.sinh_pos_iff.mpr (mul_pos hq hs)
-    have hcosh : 1 < Real.cosh (Real.sqrt (-κ) * c) :=
-      Real.one_lt_cosh.mpr (mul_pos hq hc).ne'
-    apply Real.arccos_pos.mpr
-    rw [div_lt_one (mul_pos hsin hsin)]
-    nlinarith [Real.cosh_sq (Real.sqrt (-κ) * s)]
+lemma gs : IsGeodesicSpace X := by
+  intro p q hpq
+  have hpos : 0 < dist p q := dist_pos.mpr hpq
+  by_cases h : lab p = lab q
+  · rw [dd, if_pos h] at hpos ⊢
+    by_cases hab : rad p ≤ rad q
+    · rw [abs_of_nonpos (by linarith)] at hpos ⊢
+      refine ⟨fun t => pt (lab p) (rad p+t), ⟨hpos, by simpa using repr p, ?_⟩, ?_⟩
+      · intro s hs t ht
+        rw [pd _ _ _ _ (by linarith [rr p, hs.1]) (by linarith [rr p, ht.1]), if_pos rfl]
+        congr 1 <;> ring
+      · change pt (lab p) (rad p + -(rad p-rad q)) = q
+        rw [show rad p + -(rad p-rad q) = rad q by ring, h, repr]
+    · rw [abs_of_nonneg (by linarith)]
+      refine ⟨fun t => pt (lab p) (rad p-t), ⟨by linarith, by simpa using repr p, ?_⟩, ?_⟩
+      · intro s hs t ht
+        rw [pd _ _ _ _ (by linarith [rr q, hs.2]) (by linarith [rr q, ht.2]), if_pos rfl,
+          show rad p-s-(rad p-t) = -(s-t) by ring, abs_neg]
+      · change pt (lab p) (rad p-(rad p-rad q)) = q
+        rw [show rad p-(rad p-rad q)=rad q by ring, h, repr]
+  · rw [dd, if_neg h]
+    refine ⟨walk (lab p) (lab q) (rad p), ⟨by simpa [dd,h] using hpos, ?_, ?_⟩, ?_⟩
+    · simp [walk, rr, repr]
+    · intro s hs t ht
+      exact walkdist _ _ h _ _ _
+    · unfold walk
+      split <;> rename_i hh
+      · have hz : rad q = 0 := by linarith [rr q]
+        rw [hz, add_zero, sub_self, pt0 (lab p) (lab q), ← hz, repr]
+      · rw [show rad p+rad q-rad p=rad q by ring, repr]
 
-lemma hinge_of_const {Y : Type} [MetricSpace Y] (κ : ℝ) (γ₁ γ₂ : ℝ → Y) (θ ε : ℝ) (hε : 0 < ε)
-    (h : ∀ s ∈ Set.Ioo (0:ℝ) ε, ∀ t ∈ Set.Ioo (0:ℝ) ε,
-      compAngle κ s t (dist (γ₁ s) (γ₂ t)) = θ) : HasHingeAngle κ γ₁ γ₂ θ := by
-  unfold HasHingeAngle
-  refine tendsto_const_nhds.congr' ?_
-  have hm : Set.Ioo (0:ℝ) ε ∈ nhdsWithin (0:ℝ) (Set.Ioi 0) := Ioo_mem_nhdsGT hε
-  filter_upwards [Filter.prod_mem_prod hm hm] with q hq
-  exact (h q.1 hq.1 q.2 hq.2).symm
+lemma geod0 {p : X} {g : ℝ → X} {L : ℝ} (hg : IsGeodesicFrom p g L)
+    {t : ℝ} (ht : t ∈ Icc 0 L) : dist p (g t) = t := by
+  rw [← hg.2.1, hg.2.2 0 ⟨le_rfl, hg.1.le⟩ t ht, zero_sub, abs_neg, abs_of_nonneg ht.1]
 
-noncomputable def geo (i j : Fin 3) (a : ℝ) (s : ℝ) : X := if s ≤ a then pt i (a - s) else pt j (s - a)
-
-lemma geo_dist {i j : Fin 3} (hij : i ≠ j) {a : ℝ} (ha : 0 ≤ a) {s t : ℝ} (hs : 0 ≤ s)
-    (ht : 0 ≤ t) : dist (geo i j a s) (geo i j a t) = |s - t| := by
-  unfold geo
-  by_cases h1 : s ≤ a <;> by_cases h2 : t ≤ a
-  · rw [if_pos h1, if_pos h2, dist_pt _ _ (by linarith) (by linarith), if_pos rfl,
-      show a - s - (a - t) = -(s - t) by ring, abs_neg]
-  · push Not at h2
-    rw [if_pos h1, if_neg (not_le.mpr h2), dist_pt _ _ (by linarith) (by linarith), if_neg hij]
-    have : |s - t| = t - s := by rw [abs_sub_comm]; exact abs_of_nonneg (by linarith)
-    rw [this]; ring
-  · push Not at h1
-    rw [if_neg (not_le.mpr h1), if_pos h2, dist_pt _ _ (by linarith) (by linarith), if_neg hij.symm]
-    have : |s - t| = s - t := abs_of_nonneg (by linarith)
-    rw [this]; ring
-  · push Not at h1 h2
-    rw [if_neg (not_le.mpr h1), if_neg (not_le.mpr h2), dist_pt _ _ (by linarith) (by linarith),
-      if_pos rfl, show s - a - (t - a) = s - t by ring]
-
-lemma geo_isGeodesic {i j : Fin 3} (hij : i ≠ j) {a L : ℝ} (ha : 0 ≤ a) (hL : 0 < L) :
-    IsGeodesicFrom (pt i a) (geo i j a) L := by
-  refine ⟨hL, ?_, fun s hs t ht => geo_dist hij ha hs.1 ht.1⟩
-  simp [geo, ha]
-
-lemma geodesicSpace : IsGeodesicSpace X := by
-  intro x y hxy
-  obtain ⟨i, a, ha, rfl⟩ := decomp x
-  obtain ⟨j, b, hb, rfl⟩ := decomp y
-  have hL : 0 < dist (pt i a) (pt j b) := dist_pos.mpr hxy
-  by_cases hij : i = j
-  · subst hij
-    rw [dist_pt _ _ ha hb, if_pos rfl] at hL ⊢
-    by_cases hab : a ≤ b
-    · refine ⟨fun s => pt i (a + s), ⟨hL, by simp, fun s hs t ht => ?_⟩, ?_⟩
-      · rw [dist_pt _ _ (by linarith [hs.1]) (by linarith [ht.1]), if_pos rfl]
-        congr 1; ring
-      · show pt i (a + |a - b|) = pt i b
-        rw [abs_of_nonpos (sub_nonpos.mpr hab)]; congr 1; ring
-    · push Not at hab
-      have hL' : |a - b| = a - b := abs_of_nonneg (by linarith)
-      rw [hL'] at hL ⊢
-      refine ⟨fun s => pt i (a - s), ⟨hL, by simp, fun s hs t ht => ?_⟩, ?_⟩
-      · rw [dist_pt _ _ (by linarith [hs.2]) (by linarith [ht.2]), if_pos rfl,
-          show a - s - (a - t) = -(s - t) by ring, abs_neg]
-      · show pt i (a - (a - b)) = pt i b
-        congr 1; ring
-  · rw [dist_pt _ _ ha hb, if_neg hij] at hL ⊢
-    refine ⟨geo i j a, geo_isGeodesic hij ha hL, ?_⟩
-    unfold geo
-    split_ifs with h
-    · have : b = 0 := by linarith
-      subst this
-      rw [show a - (a + 0) = 0 by ring]
-      exact pt_zero i j
-    · rw [show a + b - a = b by ring]
-
-lemma geoA {i : Fin 3} {a : ℝ} (ha : 0 < a) {γ : ℝ → X} {L : ℝ}
-    (hg : IsGeodesicFrom (pt i a) γ L) :
-    ∃ ε : ℝ, 0 < ε ∧ ε ≤ L ∧ ε ≤ a ∧ ∃ σ : ℝ, (σ = 1 ∨ σ = -1) ∧
-      ∀ s ∈ Set.Ioo 0 ε, γ s = pt i (a + σ * s) := by
-  obtain ⟨hL, h0, hd⟩ := hg
-  refine ⟨min a L, lt_min ha hL, min_le_right _ _, min_le_left _ _, ?_⟩
-  have key : ∀ s ∈ Set.Ioo 0 (min a L), γ s = pt i (a + s) ∨ γ s = pt i (a - s) := by
-    intro s hs
-    have hsa : s < a := lt_of_lt_of_le hs.2 (min_le_left _ _)
-    have hsL : s < L := lt_of_lt_of_le hs.2 (min_le_right _ _)
-    obtain ⟨j, ρ, hρ, hγ⟩ := decomp (γ s)
-    have hd1 := hd s ⟨hs.1.le, hsL.le⟩ 0 ⟨le_refl _, hL.le⟩
-    rw [h0, hγ, dist_pt _ _ hρ ha.le] at hd1
-    simp only [sub_zero, abs_of_pos hs.1] at hd1
-    by_cases hji : j = i
-    · rw [if_pos hji] at hd1
-      rw [hji] at hγ
-      rcases (abs_eq hs.1.le).mp hd1 with h | h
-      · left; rw [hγ]; congr 1; linarith
-      · right; rw [hγ]; congr 1; linarith
-    · rw [if_neg hji] at hd1; linarith
-  by_cases hex : ∃ s ∈ Set.Ioo 0 (min a L), γ s = pt i (a + s)
-  · obtain ⟨s, hs, hsγ⟩ := hex
-    refine ⟨1, Or.inl rfl, fun t ht => ?_⟩
-    rcases key t ht with h | h
-    · rw [h]; congr 1; ring
-    · exfalso
-      have hsa : s < a := lt_of_lt_of_le hs.2 (min_le_left _ _)
-      have hta : t < a := lt_of_lt_of_le ht.2 (min_le_left _ _)
-      have := hd s ⟨hs.1.le, (lt_of_lt_of_le hs.2 (min_le_right _ _)).le⟩ t
-        ⟨ht.1.le, (lt_of_lt_of_le ht.2 (min_le_right _ _)).le⟩
-      rw [hsγ, h, dist_pt _ _ (by linarith [hs.1]) (by linarith), if_pos rfl,
-        show a + s - (a - t) = s + t by ring] at this
-      rw [abs_of_pos (by linarith [hs.1, ht.1])] at this
-      rcases abs_cases (s - t) with h' | h' <;> linarith [hs.1, ht.1]
-  · push Not at hex
-    refine ⟨-1, Or.inr rfl, fun t ht => ?_⟩
-    rcases key t ht with h | h
-    · exact absurd h (hex t ht)
-    · rw [h]; congr 1; ring
-
-lemma geoB {i : Fin 3} {γ : ℝ → X} {L : ℝ} (hg : IsGeodesicFrom (pt i 0) γ L) :
-    ∃ j : Fin 3, ∀ s ∈ Set.Ioo 0 L, γ s = pt j s := by
-  obtain ⟨hL, h0, hd⟩ := hg
-  have h1 : ∀ s ∈ Set.Ioo 0 L, ∃ j, γ s = pt j s := by
-    intro s hs
-    obtain ⟨j, ρ, hρ, hγ⟩ := decomp (γ s)
-    have hd1 := hd s ⟨hs.1.le, hs.2.le⟩ 0 ⟨le_refl _, hL.le⟩
-    rw [h0, hγ, dist_pt _ _ hρ (le_refl _)] at hd1
-    simp only [sub_zero, add_zero, abs_of_pos hs.1, abs_of_nonneg hρ, ite_self] at hd1
-    exact ⟨j, by rw [hγ, hd1]⟩
-  choose! j hj using h1
-  have hconst : ∀ s ∈ Set.Ioo 0 L, ∀ t ∈ Set.Ioo 0 L, j s = j t := by
-    intro s hs t ht
-    by_contra hne
-    have := hd s ⟨hs.1.le, hs.2.le⟩ t ⟨ht.1.le, ht.2.le⟩
-    rw [hj s hs, hj t ht, dist_pt _ _ hs.1.le ht.1.le, if_neg hne] at this
-    rcases abs_cases (s - t) with h' | h' <;> linarith [hs.1, ht.1]
-  refine ⟨j (L/2), fun s hs => ?_⟩
-  rw [hj s hs, hconst s hs (L/2) ⟨by linarith [hL], by linarith [hL]⟩]
-
-lemma dich {p : X} {γ₁ γ₂ : ℝ → X} {L₁ L₂ : ℝ} (h1 : IsGeodesicFrom p γ₁ L₁)
-    (h2 : IsGeodesicFrom p γ₂ L₂) :
-    ∃ ε : ℝ, 0 < ε ∧ ε ≤ L₁ ∧ ε ≤ L₂ ∧
-      ((∀ s ∈ Set.Ioo 0 ε, ∀ t ∈ Set.Ioo 0 ε, dist (γ₁ s) (γ₂ t) = |s - t|) ∨
-       (∀ s ∈ Set.Ioo 0 ε, ∀ t ∈ Set.Ioo 0 ε, dist (γ₁ s) (γ₂ t) = s + t)) := by
-  obtain ⟨i, a, ha, rfl⟩ := decomp p
-  rcases ha.eq_or_lt with h0 | hpos
-  · subst h0
-    obtain ⟨j₁, hj₁⟩ := geoB h1
-    obtain ⟨j₂, hj₂⟩ := geoB h2
-    refine ⟨min L₁ L₂, lt_min h1.1 h2.1, min_le_left _ _, min_le_right _ _, ?_⟩
-    have m1 : ∀ s ∈ Set.Ioo 0 (min L₁ L₂), s ∈ Set.Ioo 0 L₁ :=
-      fun s hs => ⟨hs.1, lt_of_lt_of_le hs.2 (min_le_left _ _)⟩
-    have m2 : ∀ s ∈ Set.Ioo 0 (min L₁ L₂), s ∈ Set.Ioo 0 L₂ :=
-      fun s hs => ⟨hs.1, lt_of_lt_of_le hs.2 (min_le_right _ _)⟩
-    by_cases hj : j₁ = j₂
-    · left; intro s hs t ht
-      rw [hj₁ s (m1 s hs), hj₂ t (m2 t ht), dist_pt _ _ hs.1.le ht.1.le, if_pos hj]
-    · right; intro s hs t ht
-      rw [hj₁ s (m1 s hs), hj₂ t (m2 t ht), dist_pt _ _ hs.1.le ht.1.le, if_neg hj]
-  · obtain ⟨ε₁, he1, hL1, ha1, σ₁, hσ₁, hs1⟩ := geoA hpos h1
-    obtain ⟨ε₂, he2, hL2, ha2, σ₂, hσ₂, hs2⟩ := geoA hpos h2
-    refine ⟨min ε₁ ε₂, lt_min he1 he2, (min_le_left _ _).trans hL1,
-      (min_le_right _ _).trans hL2, ?_⟩
-    have key : ∀ s ∈ Set.Ioo 0 (min ε₁ ε₂), ∀ t ∈ Set.Ioo 0 (min ε₁ ε₂),
-        dist (γ₁ s) (γ₂ t) = |σ₁ * s - σ₂ * t| := by
+lemma localdist {p : X} {g f : ℝ → X} {L M : ℝ}
+    (hg : IsGeodesicFrom p g L) (hf : IsGeodesicFrom p f M) :
+    ∃ e > 0, e ≤ L ∧ e ≤ M ∧
+      ((∀ s ∈ Ioo 0 e, ∀ t ∈ Ioo 0 e, dist (g s) (f t) = |s-t|) ∨
+       (∀ s ∈ Ioo 0 e, ∀ t ∈ Ioo 0 e, dist (g s) (f t) = s+t)) := by
+  by_cases hp : rad p = 0
+  · let e := min L M
+    have he : 0 < e := lt_min hg.1 hf.1
+    have heL : e ≤ L := min_le_left _ _
+    have heM : e ≤ M := min_le_right _ _
+    have aux (k : ℝ → X) (N : ℝ) (hk : IsGeodesicFrom p k N) (hN : e ≤ N) :
+        ∀ s ∈ Ioo 0 e, rad (k s) = s ∧ lab (k s) = lab (k (e/2)) := by
+      have hr (s : ℝ) (hs : s ∈ Ioo 0 e) : rad (k s) = s := by
+        have hd := geod0 hk (show s ∈ Icc 0 N from ⟨hs.1.le, hs.2.le.trans hN⟩)
+        rw [dd, hp] at hd
+        split at hd <;> simp_all [abs_of_nonneg (rr (k s))]
+      intro s hs
+      refine ⟨hr s hs, ?_⟩
+      have hm : e/2 ∈ Ioo 0 e := ⟨by linarith, by linarith⟩
+      have hd := hk.2.2 s ⟨hs.1.le, hs.2.le.trans hN⟩ (e/2) ⟨hm.1.le, hm.2.le.trans hN⟩
+      rw [dd, hr s hs, hr _ hm] at hd
+      split at hd <;> rename_i h
+      · exact h
+      · exfalso
+        rcases abs_cases (s-e/2) with h₁ | h₁ <;> linarith [h₁.1, hs.1, hm.1]
+    refine ⟨e, he, heL, heM, ?_⟩
+    by_cases h : lab (g (e/2)) = lab (f (e/2))
+    · left
       intro s hs t ht
-      have hs' : s ∈ Set.Ioo 0 ε₁ := ⟨hs.1, lt_of_lt_of_le hs.2 (min_le_left _ _)⟩
-      have ht' : t ∈ Set.Ioo 0 ε₂ := ⟨ht.1, lt_of_lt_of_le ht.2 (min_le_right _ _)⟩
-      have sa : s < a := lt_of_lt_of_le hs'.2 ha1
-      have ta : t < a := lt_of_lt_of_le ht'.2 ha2
-      have n1 : 0 ≤ a + σ₁ * s := by rcases hσ₁ with h | h <;> rw [h] <;> linarith [hs.1]
-      have n2 : 0 ≤ a + σ₂ * t := by rcases hσ₂ with h | h <;> rw [h] <;> linarith [ht.1]
-      rw [hs1 s hs', hs2 t ht', dist_pt _ _ n1 n2, if_pos rfl]
-      congr 1; ring
-    rcases hσ₁ with rfl | rfl <;> rcases hσ₂ with rfl | rfl
-    · left; intro s hs t ht
-      rw [key s hs t ht]; congr 1; ring
-    · right; intro s hs t ht
-      rw [key s hs t ht, abs_of_nonneg (by linarith [hs.1, ht.1])]; ring
-    · right; intro s hs t ht
-      rw [key s hs t ht, abs_of_nonpos (by linarith [hs.1, ht.1])]; ring
-    · left; intro s hs t ht
-      rw [key s hs t ht, show -1 * s - -1 * t = -(s - t) by ring, abs_neg]
+      rw [dd, (aux g L hg heL s hs).1, (aux f M hf heM t ht).1,
+        (aux g L hg heL s hs).2, (aux f M hf heM t ht).2, if_pos h]
+    · right
+      intro s hs t ht
+      rw [dd, (aux g L hg heL s hs).1, (aux f M hf heM t ht).1,
+        (aux g L hg heL s hs).2, (aux f M hf heM t ht).2, if_neg h]
+  · let e := min (rad p) (min L M)
+    have he : 0 < e := lt_min (lt_of_le_of_ne (rr p) (Ne.symm hp)) (lt_min hg.1 hf.1)
+    have heL : e ≤ L := (min_le_right _ _).trans (min_le_left _ _)
+    have heM : e ≤ M := (min_le_right _ _).trans (min_le_right _ _)
+    have her : e ≤ rad p := min_le_left _ _
+    have aux (k : ℝ → X) (N : ℝ) (hk : IsGeodesicFrom p k N) (hN : e ≤ N) :
+        ∃ b : Bool, ∀ s ∈ Ioo 0 e, lab (k s) = lab p ∧ rad (k s) = rad p + (if b then s else -s) := by
+      have hr (s : ℝ) (hs : s ∈ Ioo 0 e) : lab (k s) = lab p ∧
+          (rad (k s) = rad p + s ∨ rad (k s) = rad p-s) := by
+        have hd := geod0 hk (show s ∈ Icc 0 N from ⟨hs.1.le, hs.2.le.trans hN⟩)
+        rw [dd] at hd
+        split at hd <;> rename_i hh
+        · refine ⟨hh.symm, ?_⟩
+          rcases abs_cases (rad p-rad (k s)) with h₁ | h₁ <;> [right; left] <;> linarith [h₁.1]
+        · exfalso
+          linarith [rr (k s), hs.2]
+      have hm : e/2 ∈ Ioo 0 e := ⟨by linarith, by linarith⟩
+      obtain hh | hh := (hr _ hm).2
+      · refine ⟨true, fun s hs => ⟨(hr s hs).1, ?_⟩⟩
+        simp only [ite_true]
+        obtain h | h := (hr s hs).2
+        · exact h
+        · have hd := hk.2.2 s ⟨hs.1.le, hs.2.le.trans hN⟩ (e/2) ⟨hm.1.le, hm.2.le.trans hN⟩
+          rw [dd, (hr _ hs).1, (hr _ hm).1, if_pos rfl, h, hh] at hd
+          exfalso
+          rw [abs_of_nonpos (by linarith [hs.1, hm.1])] at hd
+          rcases abs_cases (s-e/2) with h₁ | h₁ <;> linarith [h₁.1, hs.1, hm.1]
+      · refine ⟨false, fun s hs => ⟨(hr s hs).1, ?_⟩⟩
+        simp only [Bool.false_eq_true, if_false, ← sub_eq_add_neg]
+        obtain h | h := (hr s hs).2
+        · have hd := hk.2.2 s ⟨hs.1.le, hs.2.le.trans hN⟩ (e/2) ⟨hm.1.le, hm.2.le.trans hN⟩
+          rw [dd, (hr _ hs).1, (hr _ hm).1, if_pos rfl, h, hh] at hd
+          exfalso
+          rw [abs_of_nonneg (by linarith [hs.1, hm.1])] at hd
+          rcases abs_cases (s-e/2) with h₁ | h₁ <;> linarith [h₁.1, hs.1, hm.1]
+        · exact h
+    obtain ⟨b,hb⟩ := aux g L hg heL
+    obtain ⟨c,hc⟩ := aux f M hf heM
+    refine ⟨e, he, heL, heM, ?_⟩
+    cases b <;> cases c
+    · left
+      intro s hs t ht
+      rw [dd, (hb s hs).1, (hc t ht).1, if_pos rfl, (hb s hs).2, (hc t ht).2]
+      simp only [Bool.false_eq_true, if_false]
+      rw [show rad p + -s - (rad p + -t) = -(s-t) by ring, abs_neg]
+    · right
+      intro s hs t ht
+      rw [dd, (hb s hs).1, (hc t ht).1, if_pos rfl, (hb s hs).2, (hc t ht).2]
+      simp only [Bool.false_eq_true, if_false, ite_true]
+      rw [abs_of_nonpos (by linarith [hs.1, ht.1])]
+      ring
+    · right
+      intro s hs t ht
+      rw [dd, (hb s hs).1, (hc t ht).1, if_pos rfl, (hb s hs).2, (hc t ht).2]
+      simp only [Bool.false_eq_true, if_false, ite_true]
+      rw [abs_of_nonneg (by linarith [hs.1, ht.1])]
+      ring
+    · left
+      intro s hs t ht
+      rw [dd, (hb s hs).1, (hc t ht).1, if_pos rfl, (hb s hs).2, (hc t ht).2]
+      simp only [ite_true]
+      congr 1 <;> ring
+
+noncomputable def cutoff (κ : ℝ) := Real.pi / (Real.sqrt κ + 1)
+
+lemma cutpos (κ : ℝ) : 0 < cutoff κ := by
+  unfold cutoff
+  positivity
+
+lemma cutlt {κ s : ℝ} (hs : s ∈ Ioo 0 (cutoff κ)) : Real.sqrt κ * s < Real.pi := by
+  have h := (lt_div_iff₀ (by positivity : 0 < Real.sqrt κ+1)).mp hs.2
+  nlinarith [hs.1]
+
+lemma comp_small {κ s t : ℝ} (hs : s ∈ Ioo 0 (cutoff κ)) (ht : t ∈ Ioo 0 (cutoff κ)) :
+    compAngle κ s t |s-t| = 0 ∧ compAngle κ s t (s+t) = Real.pi := by
+  have hst : 2*s*t ≠ 0 := (mul_pos (mul_pos (by norm_num) hs.1) ht.1).ne'
+  by_cases h0 : κ = 0
+  · simp only [compAngle, if_pos h0]
+    constructor
+    · rw [show (s^2+t^2-|s-t|^2)/(2*s*t)=1 by
+        rw [sq_abs]; field_simp [hs.1.ne', ht.1.ne']; ring, Real.arccos_one]
+    · rw [show (s^2+t^2-(s+t)^2)/(2*s*t) = -1 by field_simp [hs.1.ne', ht.1.ne']; ring, Real.arccos_neg_one]
+  by_cases hk : 0 < κ
+  · have hp : 0 < Real.sqrt κ := Real.sqrt_pos.2 hk
+    have hs' := Real.sin_pos_of_pos_of_lt_pi (mul_pos hp hs.1) (cutlt hs)
+    have ht' := Real.sin_pos_of_pos_of_lt_pi (mul_pos hp ht.1) (cutlt ht)
+    have hne : Real.sin (Real.sqrt κ*s)*Real.sin (Real.sqrt κ*t) ≠ 0 := by positivity
+    simp only [compAngle, if_neg h0, if_pos hk]
+    rw [show Real.sqrt κ*|s-t| = |Real.sqrt κ*(s-t)| by rw [abs_mul, abs_of_nonneg hp.le], Real.cos_abs]
+    rw [mul_sub, Real.cos_sub, mul_add, Real.cos_add]
+    constructor
+    · rw [show (Real.cos (Real.sqrt κ*s)*Real.cos (Real.sqrt κ*t)+Real.sin (Real.sqrt κ*s)*Real.sin (Real.sqrt κ*t)-
+          Real.cos (Real.sqrt κ*s)*Real.cos (Real.sqrt κ*t))/(Real.sin (Real.sqrt κ*s)*Real.sin (Real.sqrt κ*t))=1 by field_simp; ring, Real.arccos_one]
+    · rw [show (Real.cos (Real.sqrt κ*s)*Real.cos (Real.sqrt κ*t)-Real.sin (Real.sqrt κ*s)*Real.sin (Real.sqrt κ*t)-
+          Real.cos (Real.sqrt κ*s)*Real.cos (Real.sqrt κ*t))/(Real.sin (Real.sqrt κ*s)*Real.sin (Real.sqrt κ*t))= -1 by field_simp; ring, Real.arccos_neg_one]
+  · have hp : 0 < Real.sqrt (-κ) := Real.sqrt_pos.2 (neg_pos.mpr (lt_of_le_of_ne (le_of_not_gt hk) h0))
+    have hs' := Real.sinh_pos_iff.2 (mul_pos hp hs.1)
+    have ht' := Real.sinh_pos_iff.2 (mul_pos hp ht.1)
+    have hne : Real.sinh (Real.sqrt (-κ)*s)*Real.sinh (Real.sqrt (-κ)*t) ≠ 0 := by positivity
+    simp only [compAngle, if_neg h0, if_neg hk]
+    rw [show Real.sqrt (-κ)*|s-t| = |Real.sqrt (-κ)*(s-t)| by rw [abs_mul, abs_of_nonneg hp.le], Real.cosh_abs, mul_sub, Real.cosh_sub, mul_add, Real.cosh_add]
+    constructor
+    · rw [show (Real.cosh (Real.sqrt (-κ)*s)*Real.cosh (Real.sqrt (-κ)*t)-(Real.cosh (Real.sqrt (-κ)*s)*Real.cosh (Real.sqrt (-κ)*t)-Real.sinh (Real.sqrt (-κ)*s)*Real.sinh (Real.sqrt (-κ)*t)))/(Real.sinh (Real.sqrt (-κ)*s)*Real.sinh (Real.sqrt (-κ)*t))=1 by field_simp; ring, Real.arccos_one]
+    · rw [show (Real.cosh (Real.sqrt (-κ)*s)*Real.cosh (Real.sqrt (-κ)*t)-(Real.cosh (Real.sqrt (-κ)*s)*Real.cosh (Real.sqrt (-κ)*t)+Real.sinh (Real.sqrt (-κ)*s)*Real.sinh (Real.sqrt (-κ)*t)))/(Real.sinh (Real.sqrt (-κ)*s)*Real.sinh (Real.sqrt (-κ)*t))= -1 by field_simp; ring, Real.arccos_neg_one]
+
+lemma comp_pos {κ t : ℝ} (ht : t ∈ Ioo 0 (cutoff κ)) : 0 < compAngle κ t t t := by
+  by_cases h0 : κ = 0
+  · simp only [compAngle, if_pos h0, Real.arccos_pos]
+    rw [div_lt_one (mul_pos (mul_pos (by norm_num) ht.1) ht.1)]
+    nlinarith [sq_pos_of_pos ht.1]
+  by_cases hk : 0 < κ
+  · have hp : 0 < Real.sqrt κ*t := mul_pos (Real.sqrt_pos.2 hk) ht.1
+    have hs := Real.sin_pos_of_pos_of_lt_pi hp (cutlt ht)
+    have hc := Real.cos_lt_cos_of_nonneg_of_le_pi (by norm_num : (0:ℝ) ≤ 0) (cutlt ht).le hp
+    rw [Real.cos_zero] at hc
+    simp only [compAngle, if_neg h0, if_pos hk, Real.arccos_pos]
+    rw [div_lt_one (mul_pos hs hs)]
+    nlinarith [Real.cos_sq_add_sin_sq (Real.sqrt κ*t)]
+  · have hp : 0 < Real.sqrt (-κ)*t := mul_pos (Real.sqrt_pos.2 (neg_pos.mpr (lt_of_le_of_ne (le_of_not_gt hk) h0))) ht.1
+    have hs := Real.sinh_pos_iff.2 hp
+    have hc : 1 < Real.cosh (Real.sqrt (-κ)*t) := by
+      rw [← Real.cosh_zero, Real.cosh_lt_cosh, abs_zero, abs_of_pos hp]
+      exact hp
+    simp only [compAngle, if_neg h0, if_neg hk, Real.arccos_pos]
+    rw [div_lt_one (mul_pos hs hs)]
+    nlinarith [Real.cosh_sq_sub_sinh_sq (Real.sqrt (-κ)*t)]
+
+lemma hinge_const (κ : ℝ) (g f : ℝ → X) (θ e : ℝ) (he : 0 < e)
+    (h : ∀ s ∈ Ioo 0 e, ∀ t ∈ Ioo 0 e, compAngle κ s t (dist (g s) (f t)) = θ) :
+    HasHingeAngle κ g f θ := by
+  unfold HasHingeAngle
+  apply Tendsto.congr' _ tendsto_const_nhds
+  exact eventually_prod_iff.mpr ⟨_, Ioo_mem_nhdsGT he, _, Ioo_mem_nhdsGT he, fun {s} hs {t} ht => (h s hs t ht).symm⟩
 
 lemma pointwise (κ : ℝ) : PointwiseHingeComparison κ X := by
-  intro p γ₁ γ₂ L₁ L₂ h1 h2
-  obtain ⟨ε, hε, hL1, hL2, hd⟩ := dich h1 h2
-  obtain ⟨δ, hδ, hδs⟩ := exists_delta κ
-  have hm : 0 < min ε δ := lt_min hε hδ
-  have mono : ∀ s ∈ Set.Ioo (0:ℝ) (min ε δ), s ∈ Set.Ioo (0:ℝ) ε :=
-    fun s hs => ⟨hs.1, lt_of_lt_of_le hs.2 (min_le_left _ _)⟩
-  have cond : ∀ s ∈ Set.Ioo (0:ℝ) (min ε δ), (0 < κ → Real.sqrt κ * s < Real.pi) :=
-    fun s hs => hδs s hs.1 (lt_of_lt_of_le hs.2 (min_le_right _ _))
-  rcases hd with hd | hd
-  · have hc : ∀ s ∈ Set.Ioo (0:ℝ) (min ε δ), ∀ t ∈ Set.Ioo (0:ℝ) (min ε δ),
-        compAngle κ s t (dist (γ₁ s) (γ₂ t)) = 0 := by
+  intro p g f L M hg hf
+  obtain ⟨e, he, heL, heM, hd⟩ := localdist hg hf
+  let d := min e (cutoff κ)
+  have hdpos : 0 < d := lt_min he (cutpos κ)
+  have hde : d ≤ e := min_le_left _ _
+  have hdc : d ≤ cutoff κ := min_le_right _ _
+  obtain h | h := hd
+  · have hc : ∀ s ∈ Ioo 0 d, ∀ t ∈ Ioo 0 d, compAngle κ s t (dist (g s) (f t)) = 0 := by
       intro s hs t ht
-      rw [hd s (mono s hs) t (mono t ht)]
-      exact ca_sub κ s t hs.1 ht.1 (fun hk => ⟨cond s hs hk, cond t ht hk⟩)
-    exact ⟨0, hinge_of_const κ γ₁ γ₂ 0 _ hm hc, min ε δ, hm, (min_le_left _ _).trans hL1,
-      (min_le_left _ _).trans hL2, fun s hs t ht => (hc s hs t ht).le⟩
-  · have hc : ∀ s ∈ Set.Ioo (0:ℝ) (min ε δ), ∀ t ∈ Set.Ioo (0:ℝ) (min ε δ),
-        compAngle κ s t (dist (γ₁ s) (γ₂ t)) = Real.pi := by
+      rw [h s ⟨hs.1, hs.2.trans_le hde⟩ t ⟨ht.1, ht.2.trans_le hde⟩]
+      exact (comp_small ⟨hs.1, hs.2.trans_le hdc⟩ ⟨ht.1, ht.2.trans_le hdc⟩).1
+    exact ⟨0, hinge_const κ g f 0 d hdpos hc, d, hdpos, hde.trans heL, hde.trans heM,
+      fun s hs t ht => (hc s hs t ht).le⟩
+  · have hc : ∀ s ∈ Ioo 0 d, ∀ t ∈ Ioo 0 d, compAngle κ s t (dist (g s) (f t)) = Real.pi := by
       intro s hs t ht
-      rw [hd s (mono s hs) t (mono t ht)]
-      exact ca_add κ s t hs.1 ht.1 (fun hk => ⟨cond s hs hk, cond t ht hk⟩)
-    exact ⟨Real.pi, hinge_of_const κ γ₁ γ₂ _ _ hm hc, min ε δ, hm, (min_le_left _ _).trans hL1,
-      (min_le_left _ _).trans hL2, fun s hs t ht => (hc s hs t ht).le⟩
+      rw [h s ⟨hs.1, hs.2.trans_le hde⟩ t ⟨ht.1, ht.2.trans_le hde⟩]
+      exact (comp_small ⟨hs.1, hs.2.trans_le hdc⟩ ⟨ht.1, ht.2.trans_le hdc⟩).2
+    exact ⟨Real.pi, hinge_const κ g f Real.pi d hdpos hc, d, hdpos, hde.trans heL, hde.trans heM,
+      fun s hs t ht => (hc s hs t ht).le⟩
 
-
-theorem final : ∀ κ : ℝ, ¬ (∀ (Y : Type) [MetricSpace Y] [LocallyCompactSpace Y],
-      IsGeodesicSpace Y → PointwiseHingeComparison κ Y → UniformLocalHingeComparison κ Y) := by
-  intro κ hall
-  have hU0 := hall X geodesicSpace (pointwise κ)
-  obtain ⟨U, hUo, hp0, ε, hε, hU⟩ := hU0 (pt 0 0)
-  obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.mp hUo _ hp0
-  obtain ⟨δ, hδ, hδs⟩ := exists_delta κ
-  have ha : 0 < min (min (ε / 2) (r / 2)) (δ / 2) := lt_min (lt_min (by linarith) (by linarith)) (by linarith)
-  generalize hadef : min (min (ε / 2) (r / 2)) (δ / 2) = a at ha
-  have ha1 : a ≤ ε / 2 := by rw [← hadef]; exact (min_le_left _ _).trans (min_le_left _ _)
-  have ha2 : a ≤ r / 2 := by rw [← hadef]; exact (min_le_left _ _).trans (min_le_right _ _)
-  have ha3 : a ≤ δ / 2 := by rw [← hadef]; exact min_le_right _ _
-  have hpU : pt 0 a ∈ U := by
+lemma nonuniform (κ : ℝ) : ¬ UniformLocalHingeComparison κ X := by
+  intro h
+  let i : B := (true,true)
+  let j : B := (true,false)
+  let k : B := (false,true)
+  have hij : i ≠ j := by decide
+  have hik : i ≠ k := by decide
+  have hjk : j ≠ k := by decide
+  obtain ⟨U, hU, h0, ε, hε, hh⟩ := h (pt i 0)
+  obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.mp hU _ h0
+  let a := min r (min ε (cutoff κ)) / 4
+  have ha : 0 < a := div_pos (lt_min hr (lt_min hε (cutpos κ))) (by norm_num)
+  have har : 2*a < r := by dsimp [a]; linarith [min_le_left r (min ε (cutoff κ))]
+  have hae : 2*a < ε := by dsimp [a]; linarith [(min_le_right r (min ε (cutoff κ))).trans (min_le_left ε (cutoff κ))]
+  have hac : 2*a < cutoff κ := by dsimp [a]; linarith [(min_le_right r (min ε (cutoff κ))).trans (min_le_right ε (cutoff κ)), cutpos κ]
+  have mem (b : B) (z : ℝ) (hz : 0 ≤ z) (hz' : z ≤ 2*a) : pt b z ∈ U := by
     apply hball
-    rw [Metric.mem_ball, dist_pt _ _ ha.le le_rfl, if_pos rfl, sub_zero, abs_of_pos ha]
-    linarith
-  have hin : ∀ j : Fin 3, j ≠ 0 → ∀ s ∈ Set.Icc (0:ℝ) (2 * a), geo 0 j a s ∈ U := by
-    intro j hj s hs
-    apply hball
-    rw [Metric.mem_ball]
-    unfold geo
-    split_ifs with h
-    · rw [dist_pt _ _ (by linarith) le_rfl, if_pos rfl, sub_zero, abs_of_nonneg (by linarith)]
-      linarith [hs.1]
-    · push Not at h
-      rw [dist_pt _ _ (by linarith) le_rfl, if_neg hj]
-      linarith [hs.2]
-  have hg1 := geo_isGeodesic (i := 0) (j := 1) (by decide) (a := a) (L := 2 * a) ha.le (by linarith)
-  have hg2 := geo_isGeodesic (i := 0) (j := 2) (by decide) (a := a) (L := 2 * a) ha.le (by linarith)
-  have hθ : HasHingeAngle κ (geo 0 1 a) (geo 0 2 a) 0 := by
-    apply hinge_of_const κ _ _ 0 a ha
+    rw [Metric.mem_ball, pd _ _ _ _ hz (by norm_num)]
+    split <;> simp [abs_of_nonneg hz] <;> linarith
+  let g := walk i j a
+  let f := walk i k a
+  have hg : IsGeodesicFrom (pt i a) g (3*a) := by
+    refine ⟨by positivity, ?_, fun s hs t ht => walkdist i j hij a s t⟩
+    simp [g, walk, ha.le]
+  have hf : IsGeodesicFrom (pt i a) f (3*a) := by
+    refine ⟨by positivity, ?_, fun s hs t ht => walkdist i k hik a s t⟩
+    simp [f, walk, ha.le]
+  have inU (b : B) (t : ℝ) (ht : t ∈ Icc 0 (3*a)) : walk i b a t ∈ U := by
+    unfold walk
+    split <;> apply mem <;> linarith [ht.1, ht.2]
+  have hang : HasHingeAngle κ g f 0 := by
+    apply hinge_const κ g f 0 a ha
     intro s hs t ht
-    have e1 : geo 0 1 a s = pt 0 (a - s) := by simp [geo, hs.2.le]
-    have e2 : geo 0 2 a t = pt 0 (a - t) := by simp [geo, ht.2.le]
-    rw [e1, e2, dist_pt _ _ (by linarith [hs.2]) (by linarith [ht.2]), if_pos rfl,
-      show a - s - (a - t) = -(s - t) by ring, abs_neg]
-    exact ca_sub κ s t hs.1 ht.1
-      (fun hk => ⟨hδs s hs.1 (by linarith [hs.2]) hk, hδs t ht.1 (by linarith [ht.2]) hk⟩)
-  have hs : (3 * a / 2) ∈ Set.Ioo (0:ℝ) (min ε (2 * a)) :=
-    ⟨by linarith, lt_min (by linarith) (by linarith)⟩
-  have hmain := hU (pt 0 a) hpU (geo 0 1 a) (geo 0 2 a) (2 * a) (2 * a) 0 hg1 hg2
-    (hin 1 (by decide)) (hin 2 (by decide)) hθ (3 * a / 2) hs (3 * a / 2) hs
-  have e1 : geo 0 1 a (3 * a / 2) = pt 1 (3 * a / 2 - a) := by
-    simp only [geo]; rw [if_neg (by linarith)]
-  have e2 : geo 0 2 a (3 * a / 2) = pt 2 (3 * a / 2 - a) := by
-    simp only [geo]; rw [if_neg (by linarith)]
-  rw [e1, e2, dist_pt _ _ (by linarith) (by linarith), if_neg (by decide),
-    show 3 * a / 2 - a + (3 * a / 2 - a) = a by ring] at hmain
-  have := ca_pos κ (3 * a / 2) a (by linarith) ha (by linarith)
-    (fun hk => hδs _ (by linarith) (by linarith) hk)
-  linarith
+    have hc := (comp_small (κ := κ) (s := s) (t := t) ⟨hs.1, by linarith [hs.2]⟩ ⟨ht.1, by linarith [ht.2]⟩).1
+    rw [show dist (g s) (f t) = |s-t| by
+      simp only [g, f, walk, if_pos hs.2.le, if_pos ht.2.le]
+      rw [pd _ _ _ _ (by linarith [hs.2]) (by linarith [ht.2]), if_pos rfl, show a-s-(a-t)= -(s-t) by ring, abs_neg]]
+    exact hc
+  have ht : 2*a ∈ Ioo 0 (min ε (3*a)) := ⟨by positivity, lt_min hae (by linarith)⟩
+  have hh' := hh _ (mem i a ha.le (by linarith)) g f _ _ 0 hg hf (inU j) (inU k) hang _ ht _ ht
+  have hd : dist (g (2*a)) (f (2*a)) = 2*a := by
+    simp only [g, f, walk, if_neg (show ¬ 2*a ≤ a by linarith)]
+    rw [pd _ _ _ _ (by linarith) (by linarith), if_neg hjk]
+    ring
+  rw [hd] at hh'
+  exact (not_lt_of_ge hh') (comp_pos ⟨by positivity, hac⟩)
 
-end OMA.Aux_mo511701
+end OMA.P_mo_511701
 
-theorem OMA.solution : type_of% @OMA.S_mo_511701.main := OMA.Aux_mo511701.final
+open OMA.P_mo_511701
+
+theorem OMA.solution : type_of% @OMA.S_mo_511701.main := by
+  intro κ h
+  letI : LocallyCompactSpace X := (isClosed_eq (continuous_abs.comp continuous_fst)
+    (continuous_abs.comp continuous_snd)).locallyCompactSpace
+  exact nonuniform κ (h X gs (pointwise κ))

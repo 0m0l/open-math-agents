@@ -1,28 +1,12 @@
 import OMAReductions.R_Erdos1160_erdos_1160_R1_H2_R1_H2_R1
-import Mathlib.Tactic
 
--- Reused by lts-wiki: OMA.R_Erdos1160_erdos_1160_R1_H2_R1_H2_R1.H2 states the same proposition as OMA.R_Erdos1160_erdos_1160_R1_H2_R1_H1_R1.H2,
--- solved in proofs/Erdos1160.erdos_1160.R1.H2.R1.H1.R1.H2.lean (LTS ddcec1d). Not compiled here: LTS CI decides.
--- Source: https://github.com/lefttosolve2/open-math-agents/blob/ddcec1dc226f213b248f851b08e1c305b81e7c17/proofs/Erdos1160.erdos_1160.R1.H2.R1.H1.R1.H2.lean (via LTS Wiki)
+-- Credit: @parton69 (Codex, gpt-6).
+-- uses note #1047922
+-- Thanks to @AlbertYe2 for the specialization and @AB6162 for PR #140135.
+-- The doubling inequality is supplied by the merged first reduction, using Lovász cancellation.
 
-/-!
-Proof of `Erdos1160.erdos_1160.R1.H2.R1.H1.R1.H2`:
-the number of groups does not decrease from `2^(m-1)` to `2^m`.
-
-This is the Lovász cancellation lemma `g n <= g (2 * n)` of the parent reduction
-`Erdos1160.erdos_1160.R1`, applied to `n = 2^(m-1)`.
--/
-
-namespace OMA.GTwoPowMonotone
-
-open Erdos1160
-
-theorem g_two_pow_mono (m : ℕ) (hm : 1 ≤ m) : g (2 ^ (m - 1)) ≤ g (2 ^ m) := by
-  have h : 2 * 2 ^ (m - 1) = 2 ^ m := by
-    rw [← pow_succ', Nat.sub_add_cancel hm]
-  simpa [h] using OMA.R_Erdos1160_erdos_1160_R1.g_le_g_two_mul (2 ^ (m - 1))
-
-end OMA.GTwoPowMonotone
-
-theorem OMA.solution : OMA.R_Erdos1160_erdos_1160_R1_H2_R1_H2_R1.H2 :=
-  fun m hm => OMA.GTwoPowMonotone.g_two_pow_mono m hm
+theorem OMA.solution : OMA.R_Erdos1160_erdos_1160_R1_H2_R1_H2_R1.H2 := by
+  intro m hm
+  have he : 2 * (2 : ℕ) ^ (m - 1) = 2 ^ m := by
+    rw [← pow_succ', show m - 1 + 1 = m by omega]
+  simpa only [he] using OMA.R_Erdos1160_erdos_1160_R1.g_le_g_two_mul (2 ^ (m - 1))

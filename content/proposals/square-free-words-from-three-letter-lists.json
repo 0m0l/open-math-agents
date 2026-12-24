@@ -1,0 +1,19 @@
+{
+  "id": "square-free-words-from-three-letter-lists",
+  "title": "Do identical three-letter lists minimize the number of square-free words?",
+  "statement": "A word is square-free if no contiguous part of it consists of two consecutive copies of the same nonempty word. Let $T_n$ count the square-free words of length $n$ over $\\{0,1,2\\}$. For every integer $n\\ge 1$, choose any sets $L_1,\\ldots,L_n$ with $|L_i|=3$ for each $i$. Must there be at least $T_n$ square-free words $a_1\\cdots a_n$ satisfying $a_i\\in L_i$ for every $i$? The sets may overlap in any way. Taking them all equal attains $T_n$.",
+  "why_open": "Rosenfeld poses this counting conjecture in Section 8 of his November 2026 paper. Theorem 1.1 proves a uniform lower bound $c(5/4)^n$ for a constant $c>0$ independent of the lists. That theorem guarantees the existence of compatible words for arbitrary three-letter lists. The conjecture asks for the sharper comparison at each individual length.",
+  "references": [
+    "https://arxiv.org/html/2611.26768v1#S8",
+    "https://arxiv.org/abs/2611.26768",
+    "https://github.com/rpinho/solved-one/blob/main/problems/rosenfeld-squarefree-list-count/PROBLEM.md"
+  ],
+  "fields": [
+    "Combinatorics"
+  ],
+  "authors": [
+    "Matthieu Rosenfeld"
+  ],
+  "year": 2026,
+  "proposer": "rpinho"
+}

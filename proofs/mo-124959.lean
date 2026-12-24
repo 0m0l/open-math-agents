@@ -1,76 +1,52 @@
 import OMAStatements.S_mo_124959
 import Mathlib
 
-namespace OMA.P124959
-
 open Polynomial
+namespace OMA.S_mo_124959
 
-theorem mem_pb (z : Polynomial ℤ × ZMod 2) :
-    z ∈ OMA.S_mo_124959.pullback ↔
-      Polynomial.map (Int.castRingHom (ZMod 2)) z.1 = Polynomial.C z.2 := by
-  show _ = _ ↔ _
-  rfl
+private abbrev red := Int.castRingHom (ZMod 2)
 
-noncomputable def J : Ideal OMA.S_mo_124959.pullback where
-  carrier := {z | ∃ h : Polynomial ℤ, (z : Polynomial ℤ × ZMod 2).1 = 2 * h}
+private lemma reduced (a : pullback) : a.val.1.map red = C a.val.2 := a.property
+
+private noncomputable def chain (n : ℕ) : Ideal pullback where
+  carrier := {x | ∃ q : Polynomial ℤ, x.val.1 = C 2 * q ∧ (q.map red).natDegree ≤ n}
+  zero_mem' := ⟨0, by simp, by simp⟩
   add_mem' := by
-    rintro a b ⟨h1, e1⟩ ⟨h2, e2⟩
-    refine ⟨h1 + h2, ?_⟩
-    simp only [Subring.coe_add, Prod.fst_add, e1, e2]
-    ring
-  zero_mem' := ⟨0, by simp⟩
+    rintro x y ⟨q,hq,dq⟩ ⟨r,hr,dr⟩
+    refine ⟨q+r, ?_, ?_⟩
+    · change x.val.1 + y.val.1 = _
+      rw [hq, hr, mul_add]
+    · rw [Polynomial.map_add]
+      exact (natDegree_add_le ..).trans (max_le dq dr)
   smul_mem' := by
-    rintro c x ⟨h, e⟩
-    refine ⟨(c : Polynomial ℤ × ZMod 2).1 * h, ?_⟩
-    simp only [smul_eq_mul, Subring.coe_mul, Prod.fst_mul, e]
-    ring
+    rintro a x ⟨q,hq,dq⟩
+    refine ⟨a.val.1*q, ?_, ?_⟩
+    · change a.val.1 * x.val.1 = _
+      rw [hq]; ring
+    · rw [Polynomial.map_mul, reduced]
+      exact (natDegree_C_mul_le ..).trans dq
 
-theorem not_noeth : ¬ IsNoetherianRing OMA.S_mo_124959.pullback := by
-  intro hN
-  classical
-  obtain ⟨S, hS⟩ := (IsNoetherian.noetherian J : J.FG)
-  let hf : OMA.S_mo_124959.pullback → Polynomial ℤ := fun z =>
-    if hz : ∃ h : Polynomial ℤ, (z : Polynomial ℤ × ZMod 2).1 = 2 * h then hz.choose else 0
-  let N := S.sup (fun z => (Polynomial.map (Int.castRingHom (ZMod 2)) (hf z)).natDegree)
-  have key : ∀ z ∈ J, ∃ h : Polynomial ℤ, (z : Polynomial ℤ × ZMod 2).1 = 2 * h ∧
-      (Polynomial.map (Int.castRingHom (ZMod 2)) h).natDegree ≤ N := by
-    intro z hz
-    rw [← hS] at hz
-    induction hz using Submodule.span_induction with
-    | mem x hx =>
-      have hxJ : x ∈ J := hS ▸ Submodule.subset_span hx
-      have hz : ∃ h : Polynomial ℤ, (x : Polynomial ℤ × ZMod 2).1 = 2 * h := hxJ
-      refine ⟨hf x, ?_, ?_⟩
-      · simp only [hf, dif_pos hz]
-        exact hz.choose_spec
-      · exact Finset.le_sup (f := fun z =>
-          (Polynomial.map (Int.castRingHom (ZMod 2)) (hf z)).natDegree) hx
-    | zero => exact ⟨0, by simp, by simp⟩
-    | add x y _ _ ihx ihy =>
-      obtain ⟨h1, e1, d1⟩ := ihx
-      obtain ⟨h2, e2, d2⟩ := ihy
-      refine ⟨h1 + h2, ?_, ?_⟩
-      · simp only [Subring.coe_add, Prod.fst_add, e1, e2]
-        ring
-      · rw [Polynomial.map_add]
-        exact (Polynomial.natDegree_add_le _ _).trans (max_le d1 d2)
-    | smul c x _ ih =>
-      obtain ⟨h, e, d⟩ := ih
-      refine ⟨(c : Polynomial ℤ × ZMod 2).1 * h, ?_, ?_⟩
-      · simp only [smul_eq_mul, Subring.coe_mul, Prod.fst_mul, e]
-        ring
-      · rw [Polynomial.map_mul, (mem_pb _).mp c.2]
-        exact (Polynomial.natDegree_C_mul_le _ _).trans d
-  have hw : ((2 * X ^ (N + 1) : Polynomial ℤ), (0 : ZMod 2)) ∈ OMA.S_mo_124959.pullback := by
-    rw [mem_pb]
-    simp
-    exact CharTwo.two_eq_zero
-  obtain ⟨h, e, d⟩ := key ⟨_, hw⟩ ⟨X ^ (N + 1), rfl⟩
-  have e' : (2 : Polynomial ℤ) * X ^ (N + 1) = 2 * h := e
-  have : h = X ^ (N + 1) := (mul_left_cancel₀ two_ne_zero e').symm
-  rw [this, Polynomial.map_pow, Polynomial.map_X, Polynomial.natDegree_X_pow] at d
-  omega
+private noncomputable def chainMap : ℕ →o Ideal pullback where
+  toFun := chain
+  monotone' := by
+    rintro i j hij x ⟨q,hq,dq⟩
+    exact ⟨q,hq,dq.trans hij⟩
 
-end OMA.P124959
+private noncomputable def elt (n : ℕ) : pullback := ⟨(C 2 * X^n, 0), by
+  change (C (2:ℤ) * X^n).map red = C 0
+  simp [red]
+  simpa using (CharP.cast_eq_zero (Polynomial (ZMod 2)) 2)⟩
 
-theorem OMA.solution : type_of% @OMA.S_mo_124959.main := OMA.P124959.not_noeth
+end OMA.S_mo_124959
+open OMA.S_mo_124959
+
+theorem OMA.solution : type_of% @OMA.S_mo_124959.main := by
+  intro h
+  obtain ⟨n,hn⟩ := monotone_stabilizes_iff_noetherian.mpr h chainMap
+  have hm : elt (n+1) ∈ chainMap (n+1) := ⟨X^(n+1),rfl,by simp⟩
+  rw [← hn (n+1) (by omega)] at hm
+  obtain ⟨q,hq,dq⟩ := hm
+  change C (2:ℤ) * X^(n+1) = C 2 * q at hq
+  have he : X^(n+1) = q := mul_left_cancel₀ (by simp : C (2:ℤ) ≠ 0) hq
+  rw [← he] at dq
+  simp at dq

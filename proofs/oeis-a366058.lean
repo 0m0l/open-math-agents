@@ -43,8 +43,7 @@ lemma card_and {α : Type} [Finite α] (A : Prop) [Decidable A] (R : α → Prop
     Nat.card {t // A ∧ R t} = if A then Nat.card {t // R t} else 0 := by
   by_cases hA : A
   · simp only [hA, true_and, if_true]
-  · simp only [hA, false_and, if_false]
-    exact Nat.card_of_isEmpty
+  · simp_all
 
 def zc (t : ℤ) : ℕ := if t = 0 then 1 else 0
 
@@ -94,18 +93,12 @@ lemma count (n : ℕ) : ∀ q : ℤ × ℤ × ℤ, Nat.card {s : Fin n → Fin 6
     simp only [V_cons, card_and, ih]
     simp only [Fin.sum_univ_six, dir, sqDist, z, Matrix.cons_val_zero, Matrix.cons_val_one,
       Matrix.cons_val, Prod.mk_add_mk, add_zero]
-    have c0 : (x ^ 2 + y ^ 2 + w ^ 2 ≤ (x + 1) ^ 2 + y ^ 2 + w ^ 2) ↔ 0 ≤ x := by
-      constructor <;> intro h <;> nlinarith
-    have c1 : (x ^ 2 + y ^ 2 + w ^ 2 ≤ (x - 1) ^ 2 + y ^ 2 + w ^ 2) ↔ x ≤ 0 := by
-      constructor <;> intro h <;> nlinarith
-    have c2 : (x ^ 2 + y ^ 2 + w ^ 2 ≤ x ^ 2 + (y + 1) ^ 2 + w ^ 2) ↔ 0 ≤ y := by
-      constructor <;> intro h <;> nlinarith
-    have c3 : (x ^ 2 + y ^ 2 + w ^ 2 ≤ x ^ 2 + (y - 1) ^ 2 + w ^ 2) ↔ y ≤ 0 := by
-      constructor <;> intro h <;> nlinarith
-    have c4 : (x ^ 2 + y ^ 2 + w ^ 2 ≤ x ^ 2 + y ^ 2 + (w + 1) ^ 2) ↔ 0 ≤ w := by
-      constructor <;> intro h <;> nlinarith
-    have c5 : (x ^ 2 + y ^ 2 + w ^ 2 ≤ x ^ 2 + y ^ 2 + (w - 1) ^ 2) ↔ w ≤ 0 := by
-      constructor <;> intro h <;> nlinarith
+    have c0 : (x ^ 2 + y ^ 2 + w ^ 2 ≤ (x + 1) ^ 2 + y ^ 2 + w ^ 2) ↔ 0 ≤ x := by grind
+    have c1 : (x ^ 2 + y ^ 2 + w ^ 2 ≤ (x - 1) ^ 2 + y ^ 2 + w ^ 2) ↔ x ≤ 0 := by grind
+    have c2 : (x ^ 2 + y ^ 2 + w ^ 2 ≤ x ^ 2 + (y + 1) ^ 2 + w ^ 2) ↔ 0 ≤ y := by grind
+    have c3 : (x ^ 2 + y ^ 2 + w ^ 2 ≤ x ^ 2 + (y - 1) ^ 2 + w ^ 2) ↔ y ≤ 0 := by grind
+    have c4 : (x ^ 2 + y ^ 2 + w ^ 2 ≤ x ^ 2 + y ^ 2 + (w + 1) ^ 2) ↔ 0 ≤ w := by grind
+    have c5 : (x ^ 2 + y ^ 2 + w ^ 2 ≤ x ^ 2 + y ^ 2 + (w - 1) ^ 2) ↔ w ≤ 0 := by grind
     simp only [← sub_eq_add_neg]
     simp only [c0, c1, c2, c3, c4, c5]
     rw [show ∀ a b c d e g : ℕ, a + b + c + d + e + g = (a + b) + (c + d) + (e + g) from by
@@ -138,11 +131,9 @@ lemma pos_succ {n : ℕ} (s : Fin n → Fin 6) (k : ℕ) (hk : k < n) :
 
 def L1 (p : ℤ × ℤ × ℤ) : ℤ := |p.1| + |p.2.1| + |p.2.2|
 
-lemma absP (x : ℤ) (h : 0 ≤ x) : |x + 1| = |x| + 1 := by
-  rw [abs_of_nonneg h, abs_of_nonneg (by omega)]
+lemma absP (x : ℤ) (h : 0 ≤ x) : |x + 1| = |x| + 1 := by grind
 
-lemma absN (x : ℤ) (h : x ≤ 0) : |x + -1| = |x| + 1 := by
-  rw [abs_of_nonpos h, abs_of_nonpos (by omega)]; ring
+lemma absN (x : ℤ) (h : x ≤ 0) : |x + -1| = |x| + 1 := by grind
 
 lemma step (p : ℤ × ℤ × ℤ) (d : Fin 6) (h : sqDist p ≤ sqDist (p + dir d)) :
     L1 (p + dir d) = L1 p + 1 := by
@@ -193,4 +184,3 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a366058.main := by
   push_cast
   rw [f2]
   simp
-

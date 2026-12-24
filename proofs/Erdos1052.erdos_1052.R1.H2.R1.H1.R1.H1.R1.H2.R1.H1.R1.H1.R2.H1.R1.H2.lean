@@ -1,9 +1,12 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H2_R1_H1_R1_H1_R2_H1_R1
 import Mathlib
+set_option maxHeartbeats 4000000 in
+section
+set_option maxRecDepth 12000 in
+section
 
 /-!
 An odd binary exponent above 50 cubed has at most two prime factors
-counted with multiplicity by @VestigeClub's three-component argument
 in reduction #46557. Its prime-five input and fixed factors come from
 the published exponent-eleven reduction ending H1.R2 (01c1d8f99).
 In the remaining finite range, each prime congruent to one modulo
@@ -282,8 +285,6 @@ namespace BinarySourceComponent
 
 open Finset
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 /-- Group the simple primes descending from one divisor C of the binary source. -/
 theorem component_set {P : Finset ℕ} {C S D : ℕ} (hCS : C ∣ S)
     (unique : ∀ q ∈ P, ∀ r ∈ P, ∀ s ∈ P, q ∣ r+1 → q ∣ s+1 → r=s)
@@ -330,8 +331,6 @@ theorem component_set {P : Finset ℕ} {C S D : ℕ} (hCS : C ∣ S)
     · exact seeds q hq hD (root.trans hCS)
     · exact reserved q hq hD r (hTP hr) hqr
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 /-- After grouping, only two and three can occur outside the simple component. -/
 theorem component_primes {P T : Finset ℕ} {C S : ℕ} (hCS : C ∣ S)
     (hTP : T ⊆ P)
@@ -354,8 +353,6 @@ theorem component_primes {P T : Finset ℕ} {C S : ℕ} (hCS : C ∣ S)
     · exact hc.mul_right _
     · exact (hrd.trans (Finset.dvd_prod_of_mem (fun r : ℕ => r+1) hr)).mul_left _
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 /-- Factor a component product into its powers of two and three and its simple primes. -/
 theorem component_factorization {X : ℕ} {T : Finset ℕ} (hX : X ≠ 0)
     (two : 2 ∣ X) (three : 3 ∣ X)
@@ -403,8 +400,6 @@ namespace ForestMersenneTail
 open scoped BigOperators
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1 (geom_bound)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem progression {q b : ℕ} (hq : q.Prime) (hb : Odd b) (hb3 : 3 ≤ b)
     (hsize : 2^b < q) (hm : ∃ e, q+1 = 2^e) :
     ∃ j : ℕ, q+1 = (4*2^b)*4^j := by
@@ -435,8 +430,6 @@ private theorem progression {q b : ℕ} (hq : q.Prime) (hb : Odd b) (hb3 : 3 ≤
   norm_num
   ring
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 /-- The Graham bound on a set of Mersenne leaves strictly above a binary threshold.
 The exponents are odd, so the admissible powers form a progression of ratio four. -/
 theorem leaf_bound {b : ℕ} (hb : Odd b) (hb3 : 3 ≤ b) (L : Finset ℕ)
@@ -468,8 +461,6 @@ theorem leaf_bound {b : ℕ} (hb : Odd b) (hb3 : 3 ≤ b) (L : Finset ℕ)
           simpa using (show 4 ≤ 4*2^b by omega)) (fun _ _ => Nat.zero_le _)
       simpa [f, show (2:ℚ)+1=3 by norm_num] using h
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem required_exceeds (B : ℚ) (hB : 8 ≤ B) (u : ℕ) (hu : 2 ≤ u) :
     4*B/(4*B-3) < (1+1/B)/(1+1/B^u) := by
   have hBpos : 0 < B := by linarith
@@ -487,8 +478,6 @@ private theorem required_exceeds (B : ℚ) (hB : 8 ≤ B) (u : ℕ) (hu : 2 ≤ 
     (pow_le_pow_right₀ (show 1 ≤ B by linarith) hu)
   linarith
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 /-- A zero-valuation component supported by an odd geometric block cannot
 attain its required abundance using only Mersenne terminal primes. -/
 theorem no_zero_component {b u : ℕ} (hb : Odd b) (hb3 : 3 ≤ b) (hu : 2 ≤ u)
@@ -524,8 +513,6 @@ theorem no_zero_component {b u : ℕ} (hb : Odd b) (hb3 : 3 ≤ b) (hu : 2 ≤ u
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1
   (exists_child path_bound two_mul_le one_add_le_B B_step two_pow_of_no_odd_prime)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 /-- A component closed under all odd successor factors has no available
 geometric block with zero factors of three. -/
 theorem no_zero_forest {b u : ℕ} (hb : Odd b) (hb3 : 3 ≤ b) (hu : 2 ≤ u)
@@ -574,8 +561,6 @@ open scoped BigOperators
 
 namespace FourGeometricBlocks
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 /-- A block of zero charge would have the reciprocal of its correction as its
 abundance. The Mersenne-tail bound excludes precisely that value. -/
 theorem positive_charge {v t d : ℕ} {A F : ℚ} (hA : 1 ≤ A) (hAs : A < 2)
@@ -613,8 +598,6 @@ end FourGeometricBlocks
 namespace E1052ElevenForced
 open Finset
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private lemma cap_mono :
     let cap (q : ℕ) : ℚ := ((q:ℚ)+1)/(q-1:ℚ)
     ∀ {q r : ℕ} (_hq : 2 ≤ q) (_hqr : q ≤ r),
@@ -625,8 +608,6 @@ private lemma cap_mono :
   apply (div_le_div_iff₀ (by linarith : (0:ℚ)<r-1) (by linarith : (0:ℚ)<q-1)).2
   nlinarith
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private lemma raw_le_cap :
     let cap (q : ℕ) : ℚ := ((q:ℚ)+1)/(q-1:ℚ)
     ∀ {q : ℕ} (_hq : 2 ≤ q),
@@ -638,8 +619,6 @@ private lemma raw_le_cap :
   rw [e, div_le_div_iff₀ (by linarith) (by linarith)]
   nlinarith
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private lemma weight_eq_of_not_small :
     let cap (q : ℕ) : ℚ := ((q:ℚ)+1)/(q-1:ℚ)
     let weight (q : ℕ) : ℚ :=
@@ -665,8 +644,6 @@ private lemma weight_eq_of_not_small :
   rcases hp with ⟨h3,h7,h5,h19,h37,h73,h23,h47,h31,h61,h127,h53,h71⟩
   simp only [weight,if_neg h3,if_neg h7,if_neg h5,if_neg h19,if_neg h37,if_neg h73,if_neg h23,if_neg h47,if_neg h31,if_neg h61,if_neg h127,if_neg h53,if_neg h71]
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem weight_bounds :
     let cap (q : ℕ) : ℚ := ((q:ℚ)+1)/(q-1:ℚ)
     let weight (q : ℕ) : ℚ :=
@@ -695,8 +672,6 @@ private theorem weight_bounds :
     rw [eq]
     exact ⟨raw_le_cap hprime.two_le,le_rfl⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem active_closed :
     let cap (q : ℕ) : ℚ := ((q:ℚ)+1)/(q-1:ℚ)
     let weight (q : ℕ) : ℚ :=
@@ -722,8 +697,6 @@ private theorem active_closed :
   simp only [active,Finset.mem_insert,Finset.mem_singleton] at h
   rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide +kernel
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem weight_step :
     let cap (q : ℕ) : ℚ := ((q:ℚ)+1)/(q-1:ℚ)
     let weight (q : ℕ) : ℚ :=
@@ -765,8 +738,6 @@ private theorem weight_step :
     have d := (weight_bounds hp hp3 hp7).2.trans (cap_mono h.2.1 (by omega : 8*c-1≤p))
     exact (mul_le_mul_of_nonneg_left d (by positivity)).trans h.2.2
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem regular_bound :
     let cap (q : ℕ) : ℚ := ((q:ℚ)+1)/(q-1:ℚ)
     let weight (q : ℕ) : ℚ :=
@@ -803,8 +774,6 @@ private theorem regular_bound :
           weight p.val ≤ regularRate^((p.val+1).factorization 3) := by decide +kernel
     exact check ⟨q,by omega⟩ hq h2 h5 h7 h11 h17 h23 h47 h3 hs
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem mixed_bound :
     let cap (q : ℕ) : ℚ := ((q:ℚ)+1)/(q-1:ℚ)
     let weight (q : ℕ) : ℚ :=
@@ -875,8 +844,6 @@ private theorem mixed_bound :
       gcongr
     _ = _ := by norm_num [regularRate,correction,weight]
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem three_budget {a : ℕ} {Q : Finset ℕ}
     (hQ : ∀ q∈Q, q.Prime ∧ q≠3) (odd : a%2=1)
     (E : (2^a+1)*8192*∏ p∈Q,(p+1)=2^(a+1)*6561*∏ p∈Q,p) :
@@ -909,8 +876,6 @@ private theorem three_budget {a : ℕ} {Q : Finset ℕ}
 
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 /-- An odd exponent in the residual exponent-eleven balance forces eleven. -/
 theorem eleven_after_strip :
     let cap (q : ℕ) : ℚ := ((q:ℚ)+1)/(q-1:ℚ)
@@ -986,8 +951,6 @@ theorem eleven_after_strip :
     _ < 2 := by norm_num [weight,regularRate]
   exact (not_lt_of_ge main) upper
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 /-- The simple odd prime factors in the original exponent-eleven balance contain eleven
 whenever the two-adic exponent is odd. -/
 theorem eleven_in_simple_primes {a : ℕ} {P : Finset ℕ}
@@ -1005,36 +968,10 @@ theorem eleven_in_simple_primes {a : ℕ} {P : Finset ℕ}
   exact ⟨(hP q hq).1,(hP q hq).2,fun e => h3 (e ▸ hq),
     fun e => hn (by simp [e]),fun e => hn (by simp [e])⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
-/-- Eleven divides every unitary-perfect integer whose sole repeated odd prime is three
-with exponent eleven, provided the two-adic exponent is odd. -/
-theorem eleven_dvd_unitary (n : ℕ) (h : Erdos1052.IsUnitaryPerfect n)
-    (hiff : ∀ p : ℕ, p.Prime ∧ p≠2 ∧ p^2 ∣ n ↔ p=3)
-    (he : n.factorization 3=11) (odd : padicValNat 2 n%2=1) : 11 ∣ n := by
-  have hn0 : n≠0 := h.2.ne'
-  have hs : ∀ r∈n.primeFactors, r≠2 → r≠3 → n.factorization r=1 := by
-    intro r hr hr2 hr3
-    have pr := Nat.prime_of_mem_primeFactors hr
-    have pos := pr.factorization_pos_of_dvd hn0 (Nat.dvd_of_mem_primeFactors hr)
-    have hi : ¬ 2 ≤ n.factorization r := fun hh =>
-      hr3 ((hiff r).mp ⟨pr,hr2,(pr.pow_dvd_iff_le_factorization hn0).mpr hh⟩)
-    omega
-  have h3 : 3 ∣ n := Nat.dvd_of_factorization_pos (by omega)
-  have hp3 : 3∈n.primeFactors := Nat.mem_primeFactors.mpr ⟨Nat.prime_three,h3,hn0⟩
-  have ha : n.factorization 2=padicValNat 2 n := Nat.factorization_def n Nat.prime_two
-  obtain ⟨hP,E⟩ := kernel_balance_one h hp3 (by norm_num) hs
-  have h3P : 3 ∉ (n.primeFactors.erase 2).filter (fun r => ¬ r∈({3}:Finset ℕ)) := by simp
-  rw [he,ha] at E
-  have hp := eleven_in_simple_primes hP h3P odd E
-  exact Nat.dvd_of_mem_primeFactors (mem_of_mem_erase (mem_filter.mp hp).1)
-
 end E1052ElevenForced
 
 namespace E11ThreeBlockScalar
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem degree_cap {v t d : ℕ} (hv : 1 ≤ v) (hv6 : v ≤ 6)
     {A F : ℚ} (hA : 1 ≤ A) (hF : 32/33 ≤ F)
     (value : A * F * 2^d = (3:ℚ)^v * 2^t) : d ≤ t + 3*v/2 := by
@@ -1052,8 +989,6 @@ private theorem degree_cap {v t d : ℕ} (hv : 1 ≤ v) (hv6 : v ≤ 6)
   have tiny := mul_lt_mul_of_pos_right small (show (0:ℚ) < 2^t by positivity)
   nlinarith only [tiny,hcomp,hfrac]
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 /-- Three positive charges of total eight attain their exact binary deficits:
 two components have normalized abundance nine eighths, one has 81/64. -/
 theorem three_blocks (v t d : Fin 3 → ℕ) (A F : Fin 3 → ℚ)
@@ -1102,8 +1037,6 @@ theorem three_blocks (v t d : Fin 3 → ℕ) (A F : Fin 3 → ℚ)
       (show A i*F i*64 * 2^(t i) = 81*2^(t i) by nlinarith only [x])
     exact ⟨c,by linarith⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 theorem low_bounds {A F : ℚ} (one : 1≤A) (eq : A*F=9/8)
     (highF : F≤1+1/(2:ℚ)^51) (lowF : 1≤(1+1/(2:ℚ)^51)*F) :
     9/8-1/32768≤A ∧ A≤9/8+1/(2:ℚ)^50 := by
@@ -1116,8 +1049,6 @@ end E11ThreeBlockScalar
 
 namespace E11ThreeTowerData
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 theorem bump_pos :
     let bump (n : ℕ) : ℚ := 1 + 1 / (2 : ℚ)^n
     ∀ (n : ℕ),
@@ -1126,8 +1057,6 @@ theorem bump_pos :
   unfold bump
   positivity
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 theorem bump_one :
     let bump (n : ℕ) : ℚ := 1 + 1 / (2 : ℚ)^n
     ∀ (n : ℕ),
@@ -1137,8 +1066,6 @@ theorem bump_one :
   have h : 0 ≤ 1 / (2 : ℚ)^n := by positivity
   linarith
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 theorem bump_spec :
     let bump (n : ℕ) : ℚ := 1 + 1 / (2 : ℚ)^n
     ∀ (n : ℕ),
@@ -1147,8 +1074,6 @@ theorem bump_spec :
   unfold bump
   field_simp
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 theorem bump_anti :
     let bump (n : ℕ) : ℚ := 1 + 1 / (2 : ℚ)^n
     ∀ {a b : ℕ} (_h : a ≤ b),
@@ -1159,13 +1084,9 @@ theorem bump_anti :
     (pow_le_pow_right₀ (by norm_num : (1:ℚ) ≤ 2) h)
   linarith
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 theorem le_mul (b : ℕ) {u : ℕ} (hu : 2 ≤ u) : b ≤ b * u := by
   simpa only [Nat.mul_one] using Nat.mul_le_mul_left b (show 1 ≤ u by omega)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 theorem corr_bounds :
     let bump (n : ℕ) : ℚ := 1 + 1 / (2 : ℚ)^n
     let corr (b u : ℕ) : ℚ := bump (b * u) / bump b
@@ -1178,8 +1099,6 @@ theorem corr_bounds :
     linarith [bump_one (b*u)]
   · exact (div_le_one (bump_pos b)).2 (bump_anti (le_mul b hu))
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 theorem reciprocal :
     let bump (n : ℕ) : ℚ := 1 + 1 / (2 : ℚ)^n
     let corr (b u : ℕ) : ℚ := bump (b * u) / bump b
@@ -1188,8 +1107,6 @@ theorem reciprocal :
   intro bump corr b u
   simp [corr, bump, pow_mul]
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 theorem stage_data :
     let bump (n : ℕ) : ℚ := 1 + 1 / (2 : ℚ)^n
     let corr (b u : ℕ) : ℚ := bump (b * u) / bump b
@@ -1198,8 +1115,6 @@ theorem stage_data :
       1 / corr b u = (1+1/(2:ℚ)^b')/(1+1/((2:ℚ)^b')^u') := by
   intro bump corr b u hb hu ob
   exact ⟨(corr_bounds hb hu).2, b, u, ob, by omega, hu, reciprocal b u⟩
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 theorem step_scalar :
     let bump (n : ℕ) : ℚ := 1 + 1 / (2 : ℚ)^n
     let corr (b u : ℕ) : ℚ := bump (b * u) / bump b
@@ -1223,8 +1138,6 @@ theorem step_scalar :
           (eq_div_iff (bump_pos b).ne').2 vv
     _ = _ := by unfold corr; ring
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 theorem extract_step (b : ℕ) {u : ℕ} (ou : Odd u) :
     ∃ c : ℕ, 2^(b*u)+1 = (2^b+1)*c := by
   have hd : (2^b+1 : ℕ) ∣ 2^(b*u)+1 := by
@@ -1239,9 +1152,6 @@ namespace E11ThreeTower
 open Finset
 open E11ThreeTowerData
 
-
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem split_three (L : List ℕ) (long : 3 ≤ L.length) (positive : L.prod ≠ 0)
     (large : ∀ x ∈ L, 2 ≤ x) :
     ∃ r s u : ℕ, 2 ≤ r ∧ 2 ≤ s ∧ 2 ≤ u ∧ L.prod = r * s * u := by
@@ -1260,8 +1170,6 @@ private theorem split_three (L : List ℕ) (long : 3 ≤ L.length) (positive : L
   refine ⟨r, s, z * L.prod, large r (by simp), large s (by simp), hz.trans hmul, ?_⟩
   simp [Nat.mul_assoc]
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 /-- Group any three or more prime factors into three odd multipliers. One
 of them is at least 51 as soon as the original product exceeds 50 cubed. -/
 theorem three_factors {a : ℕ} (oa : Odd a) (ha : 50^3<a)
@@ -1285,8 +1193,6 @@ theorem three_factors {a : ℕ} (oa : Odd a) (ha : 50^3<a)
   · exact ⟨s,r,u,os,orr,ou,l,hr,hu,eq.trans (by ring)⟩
   · exact ⟨u,r,s,ou,orr,os,l,hr,hs,eq.trans (by ring)⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 /-- The three successive odd geometric factors and all their correction bounds. -/
 theorem three_stages :
     let bump (n : ℕ) : ℚ := 1 + 1 / (2 : ℚ)^n
@@ -1359,8 +1265,6 @@ open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1
   (facts S_sq prime_dvd_prime_pow prod_primeFactors_pow_self two_mul_le)
 open BinarySourceComponent (component_set component_primes component_factorization)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem away_six {q : ℕ} (hq : q.Prime) (h2 : q≠2) (h3 : q≠3) : ¬q∣6 := by
   intro h
   change q ∣ 2*3 at h
@@ -1368,8 +1272,6 @@ private theorem away_six {q : ℕ} (hq : q.Prime) (h2 : q≠2) (h3 : q≠3) : ¬
   · exact h2 ((Nat.prime_dvd_prime_iff_eq hq Nat.prime_two).mp h)
   · exact h3 ((Nat.prime_dvd_prime_iff_eq hq Nat.prime_three).mp h)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem component_factor_all {X : ℕ} {T : Finset ℕ} (hX : X≠0)
     (entries : ∀ q∈T, q.Prime ∧ q≠2 ∧ q≠3)
     (support : ∀ q, q.Prime → q≠2 → q≠3 → (q∣X ↔ q∈T))
@@ -1391,8 +1293,6 @@ private theorem component_factor_all {X : ℕ} {T : Finset ℕ} (hX : X≠0)
   rw [hv 2 (by decide +kernel), hv 3 (by decide +kernel), pow_succ, pow_succ] at h
   nlinarith only [h]
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem unique_root {I : Type*} [Fintype I] [DecidableEq I] {S q : ℕ}
     (C : I → ℕ) (hprod : 3*∏ i,C i =S) (hq : q.Prime) (hne : q≠3)
     (hS : q∣S) (hsq : ¬q*q∣S) : ∃! i, q∣C i := by
@@ -1410,8 +1310,6 @@ private theorem unique_root {I : Type*} [Fintype I] [DecidableEq I] {S q : ℕ}
   rw [←hprod]
   exact ((mul_dvd_mul hj hi).trans hd).mul_left 3
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem membership_partition {I : Type*} {Q : Finset ℕ} {S : ℕ} (T : I → Finset ℕ)
     (up : ∀ q∈Q, q∣S ∨ ∃ r∈Q, q∣r+1 ∧ q<r)
     (root : ∀ q∈Q, q∣S → ∃! i, q∈T i)
@@ -1435,8 +1333,6 @@ private theorem membership_partition {I : Type*} {Q : Finset ℕ} {S : ℕ} (T :
   exact hm ⟨i,(edge i m hmQ r hr hd).mpr hi,
     fun j hj => uniq j ((edge j m hmQ r hr hd).mp hj)⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem grouped {a : ℕ} {Q : Finset ℕ}
     (hQ : ∀ q∈Q, q.Prime ∧ q≠2 ∧ q≠3)
     (E : (2^a+1)*8192*(∏ q∈Q,(q+1))=2^(a+1)*6561*(∏ q∈Q,q))
@@ -1506,8 +1402,6 @@ namespace E11ThreeForest
 
 open Finset
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem split_product {Q : Finset ℕ} {T : Fin 3 → Finset ℕ}
     (sub : ∀ i,T i ⊆ Q) (part : ∀ q∈Q, ∃! i,q∈T i) (f : ℕ → ℕ) :
     (∏ i, ∏ q∈T i,f q) = ∏ q∈Q,f q := by
@@ -1526,8 +1420,6 @@ private theorem split_product {Q : Finset ℕ} {T : Fin 3 → Finset ℕ}
   simp_rw [fiber]
   exact Finset.prod_fiberwise_of_maps_to (g:=color) (t:=univ) (fun q _ => mem_univ _) f
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem abundance {T : Finset ℕ} (hT : ∀ q∈T, q.Prime) :
     (∏ q∈T,(1+1/(q:ℚ))) =
       ((∏ q∈T,(q+1) : ℕ):ℚ)/((∏ q∈T,q : ℕ):ℚ) := by
@@ -1538,14 +1430,10 @@ private theorem abundance {T : Finset ℕ} (hT : ∀ q∈T, q.Prime) :
   have h : (0:ℚ)<q := by exact_mod_cast (hT q hq).pos
   field_simp
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem val_mul {x y : ℕ} (h : 0<x) (k : 0<y) (p : ℕ) :
     (x*y).factorization p=x.factorization p+y.factorization p := by
   rw [Nat.factorization_mul h.ne' k.ne',Finsupp.add_apply]
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem budgets {a : ℕ} {Q : Finset ℕ} (hQ : ∀q∈Q,q.Prime ∧ q≠2 ∧ q≠3)
     (X : Fin 3 → ℕ) (hX : ∀i,0<X i)
     (E : 3*(∏i,X i)*8192=2^(a+1)*6561*(∏q∈Q,q)) :
@@ -1577,8 +1465,6 @@ private theorem budgets {a : ℕ} {Q : Finset ℕ} (hQ : ∀q∈Q,q.Prime ∧ q�
     show (2:ℕ).factorization 3=0 by decide +kernel, show (6561:ℕ).factorization 3=8 by decide +kernel] at hthree
   omega
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem abundance_lt_two {a : ℕ} {Q : Finset ℕ} (hQ : ∀ q∈Q,q.Prime)
     (E : (2^a+1)*8192*(∏ q∈Q,(q+1))=2^(a+1)*6561*(∏ q∈Q,q)) :
     (∏ q∈Q,(1+1/(q:ℚ)))<2 := by
@@ -1595,8 +1481,6 @@ private theorem abundance_lt_two {a : ℕ} {Q : Finset ℕ} (hQ : ∀ q∈Q,q.Pr
 
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1 (S_sq prime_dvd_prime_pow)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 theorem no_three_blocks :
     let NoLowWindow : Prop :=
       ∀T : Finset ℕ, (∀q∈T,q.Prime ∧ q≠2 ∧ q≠3) → 11∈T →
@@ -1752,8 +1636,6 @@ namespace E1052FiveLeaves
 open Finset
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private lemma cap_mono :
     let cap (q : ℕ) : ℚ := ((q:ℚ)+1)/(q-1:ℚ)
     ∀ {q r : ℕ} (_hq : 2≤q) (_hqr : q≤r),
@@ -1771,8 +1653,6 @@ namespace E1052FiveLeaves
 open Finset
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private lemma eleven_default :
     let cap (q : ℕ) : ℚ := ((q:ℚ)+1)/(q-1:ℚ)
     let elevenWeight (q : ℕ) : ℚ :=
@@ -1790,8 +1670,6 @@ private lemma eleven_default :
   rcases hq with ⟨h3,h31,h5,h7,h13,h17,h19,h23,h37,h47,h67,h73,h103,h127,h137⟩
   simp only [elevenWeight,if_neg h3,if_neg h31,if_neg h5,if_neg h7,if_neg h13,if_neg h17,if_neg h19,if_neg h23,if_neg h37,if_neg h47,if_neg h67,if_neg h73,if_neg h103,if_neg h127,if_neg h137]
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem eleven_bounds :
     let cap (q : ℕ) : ℚ := ((q:ℚ)+1)/(q-1:ℚ)
     let elevenWeight (q : ℕ) : ℚ :=
@@ -1813,8 +1691,6 @@ private theorem eleven_bounds :
     rw [eq]
     exact ⟨one_add_le_B hp.two_le,le_rfl⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem eleven_steps :
     let cap (q : ℕ) : ℚ := ((q:ℚ)+1)/(q-1:ℚ)
     let elevenWeight (q : ℕ) : ℚ :=
@@ -1833,8 +1709,6 @@ private theorem eleven_steps :
   simp only [elevenActive,mem_insert,mem_singleton] at hq
   rcases hq with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> decide +kernel
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem eleven_step :
     let cap (q : ℕ) : ℚ := ((q:ℚ)+1)/(q-1:ℚ)
     let elevenWeight (q : ℕ) : ℚ :=
@@ -1874,8 +1748,6 @@ namespace E1052FiveLeaves
 open Finset
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private lemma large_le_eleven :
     let cap (q : ℕ) : ℚ := ((q:ℚ)+1)/(q-1:ℚ)
     let elevenWeight (q : ℕ) : ℚ :=
@@ -1896,8 +1768,6 @@ private lemma large_le_eleven :
   · subst p; decide +kernel
   simp [largeWeight,x,y]
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private lemma large_bounds :
     let cap (q : ℕ) : ℚ := ((q:ℚ)+1)/(q-1:ℚ)
     let elevenWeight (q : ℕ) : ℚ :=
@@ -1920,8 +1790,6 @@ private lemma large_bounds :
   · subst p; decide +kernel
   simpa [largeWeight,x,y] using (eleven_bounds pr h3 h31).1
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private lemma large_step :
     let cap (q : ℕ) : ℚ := ((q:ℚ)+1)/(q-1:ℚ)
     let elevenWeight (q : ℕ) : ℚ :=
@@ -1965,8 +1833,6 @@ namespace E1052FiveLeaves
 open Finset
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 /-- The Graham terminal-path bound on any closed component with unique
 incoming ordinary factors. A terminal prime has no ordinary odd children. -/
 theorem component_frontier {T : Finset ℕ} (β : ℕ → ℚ)
@@ -2021,8 +1887,6 @@ namespace E1052FiveLeaves
 open Finset
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem low_le_large :
     let cap (q : ℕ) : ℚ := ((q:ℚ)+1)/(q-1:ℚ)
     let elevenWeight (q : ℕ) : ℚ :=
@@ -2051,8 +1915,6 @@ private theorem low_le_large :
   · subst q; cases no43 <;> decide +kernel
   simp [lowWeight,e,f,h,m]
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem low_bounds :
     let cap (q : ℕ) : ℚ := ((q:ℚ)+1)/(q-1:ℚ)
     let elevenWeight (q : ℕ) : ℚ :=
@@ -2083,8 +1945,6 @@ private theorem low_bounds :
   have raw : 1+1/(p:ℚ)≤largeWeight p := (large_bounds pr n3 n31).1
   simpa [lowWeight,e,f,h,m] using raw
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem low_step :
     let cap (q : ℕ) : ℚ := ((q:ℚ)+1)/(q-1:ℚ)
     let elevenWeight (q : ℕ) : ℚ :=
@@ -2128,8 +1988,6 @@ private theorem low_step :
     exact (mul_le_mul_of_nonneg_left (low_le_large mode p) (by positivity)).trans
       (large_step pr n3 n31 q3 q31 dvd diff)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem two_payer_mode :
     let cap (q : ℕ) : ℚ := ((q:ℚ)+1)/(q-1:ℚ)
     let elevenWeight (q : ℕ) : ℚ :=
@@ -2232,8 +2090,6 @@ private theorem two_payer_mode :
     cases mode <;> norm_num [cap]
   exact final.trans_lt numeric
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 /-- A component in the narrow window around nine eighths cannot have just
 eleven and a large source prime as its 3-paying primes. -/
 theorem no_large_with_eleven_at_nine_eighths {T : Finset ℕ} {z : ℕ}
@@ -2274,8 +2130,6 @@ namespace E1052FiveLeaves
 open Finset
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem term_bounds :
     let cap (q : ℕ) : ℚ := ((q:ℚ)+1)/(q-1:ℚ)
     let elevenWeight (q : ℕ) : ℚ :=
@@ -2302,8 +2156,6 @@ private theorem term_bounds :
   simp only [terminalWeight,if_neg x,if_neg y,if_neg w]
   exact ⟨(large_bounds pr n3 n31).1,le_rfl⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem term_step :
     let cap (q : ℕ) : ℚ := ((q:ℚ)+1)/(q-1:ℚ)
     let elevenWeight (q : ℕ) : ℚ :=
@@ -2346,8 +2198,6 @@ private theorem term_step :
     exact (mul_le_mul_of_nonneg_left (term_bounds mode pr n3 n31).2 (by positivity)).trans
       (large_step pr n3 n31 q3 q31 dvd diff)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem no_other_terminal :
     let cap (q : ℕ) : ℚ := ((q:ℚ)+1)/(q-1:ℚ)
     let elevenWeight (q : ℕ) : ℚ :=
@@ -2413,8 +2263,6 @@ private theorem no_other_terminal :
     cases mode <;> decide +kernel
   exact final.trans_lt numeric
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 /-- If a near-nine-eighths component spends exactly one ternary unit at
 eleven and exactly one at another prime, this other prime is 47 or 191. -/
 theorem second_nine_eighths_payer {T : Finset ℕ} {z : ℕ}
@@ -2499,8 +2347,6 @@ theorem second_nine_eighths_payer {T : Finset ℕ} {z : ℕ}
   rw [show 3*2^e-1=z by omega] at answer
   exact answer (hT _ hz).1 (hT _ hz).2.1 n5 hne n23 n383
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 /-- With exactly two valuation units in the component, its entire support
 of 3-paying primes is eleven and one of the two specified terminal primes. -/
 theorem classify_nine_eighths_component :
@@ -2536,15 +2382,12 @@ theorem classify_nine_eighths_component :
 
 end E1052FiveLeaves
 
-
 namespace E5RemainderLeaves
 
 open Finset
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1
   (one_add_le_B B_step two_mul_le path_bound exists_child two_pow_of_no_odd_prime)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 /-- Once the known nodes include every ternary donor, each remaining terminal
 is Mersenne or has all of its odd successor factors in the known set. Two
 different terminals use disjoint sets of these known nodes. -/
@@ -2625,8 +2468,6 @@ namespace E5RemainderLeaves
 open Finset
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1 (tail_bound)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem small_mersenne :
     let smallMersenne : Finset ℕ := {3,7,31,127,8191,131071,524287}
     ∀ {p e : ℕ} (_h : p.Prime) (_eq : p+1=2^e) (_small : p<2^29-1),
@@ -2640,8 +2481,6 @@ private theorem small_mersenne :
   rw [pform] at h ⊢
   interval_cases e <;> first | decide +kernel | norm_num at h
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem cap_anti :
     let cap (p : ℕ) : ℚ := ((p:ℚ)+1)/((p:ℚ)-1)
     ∀ {p q : ℕ} (_hp : 2≤p) (_h : p≤q),
@@ -2652,8 +2491,6 @@ private theorem cap_anti :
   apply (div_le_div_iff₀ (by linarith : 0<(q:ℚ)-1) (by linarith : 0<(p:ℚ)-1)).2
   nlinarith
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem one_cap :
     let cap (p : ℕ) : ℚ := ((p:ℚ)+1)/((p:ℚ)-1)
     ∀ {p : ℕ} (_h : 2≤p),
@@ -2663,8 +2500,6 @@ private theorem one_cap :
   apply (one_le_div (by linarith : 0<(p:ℚ)-1)).2
   linarith
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem base_product :
     let abundance (S : Finset ℕ) : ℚ := ∏p∈S,(((p:ℚ)+1)/p)
     ∀ {Q K : Finset ℕ} (_sub : K⊆Q) (_valid : ∀p∈Q,0<p) {p : ℕ} (_mem : p∈Q) (_outside : p∉K),
@@ -2679,8 +2514,6 @@ private theorem base_product :
   rw [prod_insert outside, mul_comm] at h
   exact h
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem powers_form {p : ℕ} (pr : p.Prime) (ne : p≠2)
     (simplicity : ∀ q, q.Prime → q≠2 → q∣p+1 → ¬q^2∣p+1) :
     let W := (p+1).primeFactors.erase 2
@@ -2705,8 +2538,6 @@ private theorem powers_form {p : ℕ} (pr : p.Prime) (ne : p≠2)
   rw [all,rem] at factor
   exact factor.symm
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 /-- Finite checks over subsets of the available parent labels and binary
 exponents at most 31 certify a numerical bound for a fixed known set. -/
 theorem finite_upper :
@@ -2833,8 +2664,6 @@ end E5RemainderLeaves
 
 namespace E5Payer47
 open Finset E5RemainderLeaves
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem node8 :
     let abundance (S : Finset ℕ) : ℚ := ∏p∈S,(((p:ℚ)+1)/p)
     let upperLimit : ℚ := 9/8+1/(2:ℚ)^50
@@ -2856,8 +2685,6 @@ private theorem node8 :
     (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
   exact (not_lt_of_ge v.2.2.2.2.2.1) (bounded.trans_lt (by decide +kernel))
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem node7 :
     let abundance (S : Finset ℕ) : ℚ := ∏p∈S,(((p:ℚ)+1)/p)
     let upperLimit : ℚ := 9/8+1/(2:ℚ)^50
@@ -2879,8 +2706,6 @@ private theorem node7 :
     (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
   exact (not_lt_of_ge v.2.2.2.2.2.1) (bounded.trans_lt (by decide +kernel))
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem node6 :
     let abundance (S : Finset ℕ) : ℚ := ∏p∈S,(((p:ℚ)+1)/p)
     let upperLimit : ℚ := 9/8+1/(2:ℚ)^50
@@ -2902,8 +2727,6 @@ private theorem node6 :
     (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
   exact (not_lt_of_ge v.2.2.2.2.2.1) (bounded.trans_lt (by decide +kernel))
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem node5 :
     let abundance (S : Finset ℕ) : ℚ := ∏p∈S,(((p:ℚ)+1)/p)
     let upperLimit : ℚ := 9/8+1/(2:ℚ)^50
@@ -2926,8 +2749,6 @@ private theorem node5 :
     rw [show ({3,5,7,31,61,751,1033} : Finset ℕ)=insert 1033 ({3,5,7,31,61,751} : Finset ℕ) by decide]
     exact disjoint_insert_right.mpr ⟨h,ban⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem node4 :
     let abundance (S : Finset ℕ) : ℚ := ∏p∈S,(((p:ℚ)+1)/p)
     let upperLimit : ℚ := 9/8+1/(2:ℚ)^50
@@ -2949,8 +2770,6 @@ private theorem node4 :
     (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
   exact (not_lt_of_ge v.2.2.2.2.2.1) (bounded.trans_lt (by decide +kernel))
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem node3 :
     let abundance (S : Finset ℕ) : ℚ := ∏p∈S,(((p:ℚ)+1)/p)
     let upperLimit : ℚ := 9/8+1/(2:ℚ)^50
@@ -2972,8 +2791,6 @@ private theorem node3 :
     (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
   exact (not_lt_of_ge v.2.2.2.2.2.1) (bounded.trans_lt (by decide +kernel))
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem node2 :
     let abundance (S : Finset ℕ) : ℚ := ∏p∈S,(((p:ℚ)+1)/p)
     let upperLimit : ℚ := 9/8+1/(2:ℚ)^50
@@ -2996,8 +2813,6 @@ private theorem node2 :
     rw [show ({3,5,7,31,61,6007} : Finset ℕ)=insert 6007 ({3,5,7,31,61} : Finset ℕ) by decide]
     exact disjoint_insert_right.mpr ⟨h,ban⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem node1 :
     let abundance (S : Finset ℕ) : ℚ := ∏p∈S,(((p:ℚ)+1)/p)
     let upperLimit : ℚ := 9/8+1/(2:ℚ)^50
@@ -3020,8 +2835,6 @@ private theorem node1 :
     rw [show ({3,5,7,31,61,751} : Finset ℕ)=insert 751 ({3,5,7,31,61} : Finset ℕ) by decide]
     exact disjoint_insert_right.mpr ⟨h,ban⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem node0 :
     let abundance (S : Finset ℕ) : ℚ := ∏p∈S,(((p:ℚ)+1)/p)
     let upperLimit : ℚ := 9/8+1/(2:ℚ)^50
@@ -3044,8 +2857,6 @@ private theorem node0 :
     rw [show ({3,5,7,31,61,127} : Finset ℕ)=insert 127 ({3,5,7,31,61} : Finset ℕ) by decide]
     exact disjoint_insert_right.mpr ⟨h,ban⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 theorem exclusion :
     let abundance (S : Finset ℕ) : ℚ := ∏p∈S,(((p:ℚ)+1)/p)
     let upperLimit : ℚ := 9/8+1/(2:ℚ)^50
@@ -3066,8 +2877,6 @@ end E5Payer47
 
 namespace E5Cubic191
 open Finset E5RemainderLeaves
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem node2 :
     let abundance (S : Finset ℕ) : ℚ := ∏p∈S,(((p:ℚ)+1)/p)
     let upperLimit : ℚ := 9/8+1/(2:ℚ)^50
@@ -3089,8 +2898,6 @@ private theorem node2 :
     (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
   exact (not_lt_of_ge v.2.2.2.2.2.1) (bounded.trans_lt (by decide +kernel))
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem node1 :
     let abundance (S : Finset ℕ) : ℚ := ∏p∈S,(((p:ℚ)+1)/p)
     let upperLimit : ℚ := 9/8+1/(2:ℚ)^50
@@ -3112,8 +2919,6 @@ private theorem node1 :
     (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
   exact (not_lt_of_ge v.2.2.2.2.2.1) (bounded.trans_lt (by decide +kernel))
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem node0 :
     let abundance (S : Finset ℕ) : ℚ := ∏p∈S,(((p:ℚ)+1)/p)
     let upperLimit : ℚ := 9/8+1/(2:ℚ)^50
@@ -3136,8 +2941,6 @@ private theorem node0 :
     rw [show ({3,5,7,31,43,61} : Finset ℕ)=insert 43 ({3,5,7,31,61} : Finset ℕ) by decide]
     exact disjoint_insert_right.mpr ⟨h,ban⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 theorem exclusion :
     let abundance (S : Finset ℕ) : ℚ := ∏p∈S,(((p:ℚ)+1)/p)
     let upperLimit : ℚ := 9/8+1/(2:ℚ)^50
@@ -3156,14 +2959,10 @@ theorem exclusion :
 
 end E5Cubic191
 
-
-
 namespace E5CubicObstruction
 
 open Finset E5RemainderLeaves
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 theorem small_primes_absent :
     let abundance (S : Finset ℕ) : ℚ := ∏p∈S,(((p:ℚ)+1)/p)
     ∀ {Q : Finset ℕ} (_ordinary : ∀p∈Q,p.Prime ∧ p≠2 ∧ p≠3) (_eleven : 11∈Q) (_closed : ∀p∈Q,∀q,q.Prime → q≠2 → q≠3 → q∣p+1 → q∈Q) (_hi : abundance Q≤9/8+1/(2:ℚ)^50),
@@ -3198,8 +2997,6 @@ namespace E11NineEnd
 
 open Finset E5RemainderLeaves
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 theorem no_window :
     let NoLowWindow : Prop :=
       ∀T : Finset ℕ, (∀q∈T,q.Prime ∧ q≠2 ∧ q≠3) → 11∈T →
@@ -3252,12 +3049,9 @@ end E11NineEnd
 
 namespace E11Multiplicity
 
-
 open Finset
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1 (facts kernel_balance_one prime_dvd_prime_pow)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 theorem stripped_kernel (n : ℕ) (perfect : Erdos1052.IsUnitaryPerfect n)
     (repeated : ∀p : ℕ, p.Prime ∧ p≠2 ∧ p^2∣n ↔ p=3) (eleven : n.factorization 3=11)
     (five : 5∣n) (odd : padicValNat 2 n%2=1) :
@@ -3299,8 +3093,6 @@ end E11Multiplicity
 namespace E11Multiplicity
 open Finset
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 /-- At most two prime factors, counted with multiplicity, occur in a
 large odd binary exponent when three is the sole repeated odd prime,
 its exponent is eleven, and five divides the unitary-perfect number. -/
@@ -3320,7 +3112,6 @@ theorem two_total (n : ℕ) (perfect : Erdos1052.IsUnitaryPerfect n)
     src deg head subseq floor tail high low
 
 end E11Multiplicity
-
 
 private theorem seven_pow_count {L : List ℕ}
     (primes : ∀p ∈ L, p.Prime) :

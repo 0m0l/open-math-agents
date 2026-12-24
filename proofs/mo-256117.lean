@@ -1,2012 +1,2191 @@
 import OMAStatements.S_mo_256117
+import Mathlib
 
 open OMA.S_mo_256117
 
-namespace OMA_mo_256117_Proof
+namespace OMA.A256117
 
 universe u
 
--- ============================================================================
--- Section 1: Ring, sign, and FreeMod algebra (100% constructive)
--- ============================================================================
+abbrev crInst (R : CommRingData.{u}) : CommRing R.Carrier :=
+  letI : Add R.Carrier := ⟨R.add⟩
+  letI : Mul R.Carrier := ⟨R.mul⟩
+  letI : Neg R.Carrier := ⟨R.neg⟩
+  letI : Zero R.Carrier := ⟨R.zero⟩
+  letI : One R.Carrier := ⟨R.one⟩
+  CommRing.ofMinimalAxioms R.add_assoc R.zero_add
+    (fun a => by
+      show R.add (R.neg a) a = R.zero
+      rw [R.add_comm]; exact R.add_neg a)
+    R.mul_assoc R.mul_comm R.one_mul R.left_distrib
 
-private theorem ring_mul_one (R : CommRingData.{u}) (a : R.Carrier) : R.mul a R.one = a := by
-  rw [R.mul_comm, R.one_mul]
+instance instCR (R : CommRingData.{u}) : CommRing R.Carrier := crInst R
 
-private theorem ring_neg_zero (R : CommRingData.{u}) : R.neg R.zero = R.zero := by
-  have h := R.add_neg R.zero
-  rw [R.zero_add] at h
-  exact h
+theorem rAdd (R : CommRingData.{u}) (a b : R.Carrier) : R.add a b = a + b := rfl
+theorem rMul (R : CommRingData.{u}) (a b : R.Carrier) : R.mul a b = a * b := rfl
+theorem rNeg (R : CommRingData.{u}) (a : R.Carrier) : R.neg a = -a := rfl
+theorem rZero (R : CommRingData.{u}) : R.zero = 0 := rfl
+theorem rOne (R : CommRingData.{u}) : R.one = 1 := rfl
 
-private theorem ring_neg_neg (R : CommRingData.{u}) (a : R.Carrier) : R.neg (R.neg a) = a := by
-  have h : R.add (R.neg (R.neg a)) (R.add (R.neg a) a) = R.neg (R.neg a) := by
-    rw [ring_neg_add, ring_add_zero]
-  rw [← R.add_assoc, ring_neg_add, R.zero_add] at h
-  exact h.symm
+section ToF
 
-private theorem ring_mul_neg (R : CommRingData.{u}) (a b : R.Carrier) :
-    R.mul a (R.neg b) = R.neg (R.mul a b) := by
-  have h : R.add (R.mul a b) (R.mul a (R.neg b)) = R.zero := by
-    rw [← R.left_distrib, R.add_neg, ring_mul_zero]
-  have h2 : R.add (R.neg (R.mul a b)) (R.add (R.mul a b) (R.mul a (R.neg b))) =
-      R.neg (R.mul a b) := by rw [h, ring_add_zero]
-  rw [← R.add_assoc, ring_neg_add, R.zero_add] at h2
-  exact h2
+variable {α : Type u} [DecidableEq α]
 
-private theorem ring_neg_mul (R : CommRingData.{u}) (a b : R.Carrier) :
-    R.mul (R.neg a) b = R.neg (R.mul a b) := by
-  rw [R.mul_comm, ring_mul_neg, R.mul_comm]
-
-private theorem ring_add_comm_four (R : CommRingData.{u}) (a b c d : R.Carrier) :
-    R.add (R.add a b) (R.add c d) = R.add (R.add a c) (R.add b d) := by
-  rw [R.add_assoc a b (R.add c d), ← R.add_assoc b c d, R.add_comm b c,
-      R.add_assoc c b d, ← R.add_assoc a c (R.add b d)]
-
-private theorem sumRing_append (R : CommRingData.{u}) (l₁ l₂ : List R.Carrier) :
-    sumRing R (l₁ ++ l₂) = R.add (sumRing R l₁) (sumRing R l₂) := by
-  induction l₁ with
-  | nil => simp [sumRing, R.zero_add]
-  | cons x rest ih => simp only [List.cons_append, sumRing, ih, R.add_assoc]
-
-private theorem sumRing_map_mul_left {α : Type u} (R : CommRingData.{u})
-    (r : R.Carrier) (l : List α) (f : α → R.Carrier) :
-    sumRing R (l.map (fun a => R.mul r (f a))) = R.mul r (sumRing R (l.map f)) := by
-  induction l with
-  | nil => simp [sumRing, ring_mul_zero]
-  | cons a rest ih => simp only [List.map_cons, sumRing, ih, R.left_distrib]
-
-private theorem sumRing_map_add {α : Type u} (R : CommRingData.{u})
-    (l : List α) (f g : α → R.Carrier) :
-    sumRing R (l.map (fun a => R.add (f a) (g a))) =
-    R.add (sumRing R (l.map f)) (sumRing R (l.map g)) := by
-  induction l with
-  | nil => simp [sumRing, R.zero_add]
-  | cons a rest ih => simp only [List.map_cons, sumRing, ih, ring_add_comm_four]
-
-private theorem sumRing_eq_zero {α : Type u} (R : CommRingData.{u})
-    (l : List α) (f : α → R.Carrier) (h : ∀ a ∈ l, f a = R.zero) :
-    sumRing R (l.map f) = R.zero := by
+theorem sum_single_apply (R : CommRingData.{u}) (l : List (α × R.Carrier)) (a : α) :
+    (l.map (fun p => Finsupp.single p.1 p.2)).sum a = evalList R l a := by
   induction l with
   | nil => rfl
-  | cons a rest ih =>
-    simp only [List.map_cons, sumRing]
-    rw [h a (List.mem_cons_self ..), R.zero_add]
-    exact ih (fun x hx => h x (List.mem_cons_of_mem a hx))
+  | cons p rest ih =>
+    simp only [List.map_cons, List.sum_cons, Finsupp.add_apply, Finsupp.single_apply, evalList, ih]
+    split_ifs
+    · rfl
+    · exact zero_add _
 
-private theorem signR_zero (R : CommRingData.{u}) : signR R 0 = R.one := by
-  simp [signR]
+noncomputable def toF (R : CommRingData.{u}) (x : FreeMod R α) : α →₀ R.Carrier :=
+  Quot.liftOn x (fun l => (l.map (fun p => Finsupp.single p.1 p.2)).sum) (fun l₁ l₂ h => by
+    apply Finsupp.ext; intro a; rw [sum_single_apply, sum_single_apply]; exact h a)
 
-private theorem signR_eq_of_mod (R : CommRingData.{u}) {a b : Int} (h : a % 2 = b % 2) :
-    signR R a = signR R b := by
-  simp only [signR, h]
+theorem toF_apply (R : CommRingData.{u}) (x : FreeMod R α) (a : α) :
+    toF R x a = FreeMod.coeff R x a := by
+  induction x using Quot.inductionOn with
+  | _ l => exact sum_single_apply R l a
 
-private theorem signR_mul (R : CommRingData.{u}) (a b : Int) :
-    R.mul (signR R a) (signR R b) = signR R (a + b) := by
-  simp only [signR]
-  by_cases ha : a % 2 = 0 <;> by_cases hb : b % 2 = 0
-  · have hab : (a + b) % 2 = 0 := by omega
-    simp [ha, hb, hab, R.one_mul]
-  · have hab : (a + b) % 2 ≠ 0 := by omega
-    simp [ha, hb, hab, R.one_mul]
-  · have hab : (a + b) % 2 ≠ 0 := by omega
-    simp [ha, hb, hab, ring_mul_one]
-  · have hab : (a + b) % 2 = 0 := by omega
-    simp [ha, hb, hab, ring_mul_neg, ring_neg_mul, R.one_mul, ring_neg_neg]
+theorem toF_inj (R : CommRingData.{u}) {x y : FreeMod R α} (h : toF R x = toF R y) : x = y :=
+  FreeMod.ext_def R (fun a => by rw [← toF_apply, ← toF_apply, h])
 
-private theorem signR_sq (R : CommRingData.{u}) (a : Int) :
-    R.mul (signR R a) (signR R a) = R.one := by
-  rw [signR_mul]
-  have h : (a + a) % 2 = 0 := by omega
-  simp [signR, h]
+theorem toF_add (R : CommRingData.{u}) (x y : FreeMod R α) :
+    toF R (FreeMod.add R x y) = toF R x + toF R y := by
+  apply Finsupp.ext; intro a
+  rw [toF_apply, FreeMod.coeff_add_def, Finsupp.add_apply, toF_apply, toF_apply]; rfl
 
-private theorem signR_add_one (R : CommRingData.{u}) (a : Int) :
-    signR R (a + 1) = R.neg (signR R a) := by
-  simp only [signR]
-  by_cases ha : a % 2 = 0
-  · have h1 : (a + 1) % 2 ≠ 0 := by omega
-    simp [ha, h1]
-  · have h1 : (a + 1) % 2 = 0 := by omega
-    simp [ha, h1, ring_neg_neg]
+theorem toF_smul (R : CommRingData.{u}) (r : R.Carrier) (x : FreeMod R α) :
+    toF R (FreeMod.smul R r x) = r • toF R x := by
+  apply Finsupp.ext; intro a
+  rw [toF_apply, FreeMod.coeff_smul_def, Finsupp.smul_apply, toF_apply]; rfl
 
-private theorem signR_two_mul (R : CommRingData.{u}) (a : Int) :
-    signR R (2 * a) = R.one := by
-  have h : (2 * a) % 2 = 0 := by omega
-  simp [signR, h]
+theorem toF_zero (R : CommRingData.{u}) : toF R (FreeMod.zero R : FreeMod R α) = 0 := by
+  apply Finsupp.ext; intro a
+  rw [toF_apply]; rfl
 
--- FreeMod basic properties
-private theorem coeff_zero {α : Type u} [DecidableEq α] (R : CommRingData.{u}) (a : α) :
-    FreeMod.coeff R (FreeMod.zero R) a = R.zero := rfl
-
-private theorem coeff_single {α : Type u} [DecidableEq α] (R : CommRingData.{u})
-    (a b : α) (r : R.Carrier) :
-    FreeMod.coeff R (FreeMod.single R a r) b = if a = b then r else R.zero := by
-  change (if a = b then R.add r R.zero else R.zero) = _
-  split
-  · exact ring_add_zero R r
+theorem toF_basis (R : CommRingData.{u}) (a : α) :
+    toF R (FreeMod.basis R a) = Finsupp.single a 1 := by
+  apply Finsupp.ext; intro b
+  rw [toF_apply, Finsupp.single_apply]
+  show (if a = b then R.add R.one R.zero else R.zero) = _
+  split_ifs
+  · exact add_zero _
   · rfl
 
-private theorem coeff_basis {α : Type u} [DecidableEq α] (R : CommRingData.{u}) (a b : α) :
-    FreeMod.coeff R (FreeMod.basis R a) b = if a = b then R.one else R.zero :=
-  coeff_single R a b R.one
-
-private theorem coeff_sumList {α : Type u} [DecidableEq α] (R : CommRingData.{u})
-    (l : List (FreeMod R α)) (a : α) :
-    FreeMod.coeff R (FreeMod.sumList R l) a = sumRing R (l.map (fun x => FreeMod.coeff R x a)) := by
-  induction l with
-  | nil => rfl
+theorem toF_sumList (R : CommRingData.{u}) (L : List (FreeMod R α)) :
+    toF R (FreeMod.sumList R L) = (L.map (toF R)).sum := by
+  induction L with
+  | nil => exact toF_zero R
   | cons x rest ih =>
-    simp only [FreeMod.sumList, List.map_cons, sumRing]
-    rw [FreeMod.coeff_add_def, ih]
+    simp only [FreeMod.sumList, List.map_cons, List.sum_cons]
+    rw [toF_add, ih]
 
-private theorem fm_add_zero {α : Type u} [DecidableEq α] (R : CommRingData.{u})
-    (x : FreeMod R α) : FreeMod.add R x (FreeMod.zero R) = x := by
-  apply FreeMod.ext_def R; intro a
-  rw [FreeMod.coeff_add_def, coeff_zero, ring_add_zero]
+theorem toF_extend {β : Type u} [DecidableEq β] (R : CommRingData.{u}) (f : α → FreeMod R β)
+    (x : FreeMod R α) :
+    toF R (FreeMod.extend R f x) =
+      Finsupp.linearCombination R.Carrier (fun a => toF R (f a)) (toF R x) := by
+  induction x using Quot.inductionOn with
+  | _ l =>
+    show toF R (FreeMod.extendList R f l) = _
+    have h1 : toF R (FreeMod.extendList R f l) = (l.map (fun p => p.2 • toF R (f p.1))).sum := by
+      induction l with
+      | nil => exact toF_zero R
+      | cons p rest ih =>
+        obtain ⟨a, r⟩ := p
+        simp only [FreeMod.extendList, List.map_cons, List.sum_cons]
+        rw [toF_add, toF_smul, ih]
+    rw [h1]
+    show _ = Finsupp.linearCombination R.Carrier (fun a => toF R (f a))
+      (l.map (fun p => Finsupp.single p.1 p.2)).sum
+    rw [map_list_sum, List.map_map]
+    congr 1
+    apply List.map_congr_left
+    intro p _
+    simp [Finsupp.linearCombination_single]
 
-private theorem fm_zero_add {α : Type u} [DecidableEq α] (R : CommRingData.{u})
-    (x : FreeMod R α) : FreeMod.add R (FreeMod.zero R) x = x := by
-  apply FreeMod.ext_def R; intro a
-  rw [FreeMod.coeff_add_def, coeff_zero, R.zero_add]
+end ToF
 
-private theorem fm_add_assoc {α : Type u} [DecidableEq α] (R : CommRingData.{u})
-    (x y z : FreeMod R α) :
-    FreeMod.add R (FreeMod.add R x y) z = FreeMod.add R x (FreeMod.add R y z) := by
-  apply FreeMod.ext_def R; intro a
-  rw [FreeMod.coeff_add_def, FreeMod.coeff_add_def, FreeMod.coeff_add_def, FreeMod.coeff_add_def,
-      R.add_assoc]
 
-private theorem fm_smul_zero {α : Type u} [DecidableEq α] (R : CommRingData.{u})
-    (r : R.Carrier) : FreeMod.smul R r (FreeMod.zero R : FreeMod R α) = FreeMod.zero R := by
-  apply FreeMod.ext_def R; intro a
-  rw [FreeMod.coeff_smul_def, coeff_zero, ring_mul_zero]
+section Words
 
-private theorem fm_one_smul {α : Type u} [DecidableEq α] (R : CommRingData.{u})
-    (x : FreeMod R α) : FreeMod.smul R R.one x = x := by
-  apply FreeMod.ext_def R; intro a
-  rw [FreeMod.coeff_smul_def, R.one_mul]
+variable {I : Type u}
 
-private theorem fm_smul_smul {α : Type u} [DecidableEq α] (R : CommRingData.{u})
-    (r s : R.Carrier) (x : FreeMod R α) :
-    FreeMod.smul R r (FreeMod.smul R s x) = FreeMod.smul R (R.mul r s) x := by
-  apply FreeMod.ext_def R; intro a
-  rw [FreeMod.coeff_smul_def, FreeMod.coeff_smul_def, FreeMod.coeff_smul_def, R.mul_assoc]
+def consW (x : I) (w : Word I) : Word I := ⟨x :: w.1, List.cons_ne_nil _ _⟩
 
-private theorem fm_smul_add {α : Type u} [DecidableEq α] (R : CommRingData.{u})
-    (r : R.Carrier) (x y : FreeMod R α) :
-    FreeMod.smul R r (FreeMod.add R x y) = FreeMod.add R (FreeMod.smul R r x) (FreeMod.smul R r y) := by
-  apply FreeMod.ext_def R; intro a
-  rw [FreeMod.coeff_smul_def, FreeMod.coeff_add_def, FreeMod.coeff_add_def,
-      FreeMod.coeff_smul_def, FreeMod.coeff_smul_def, R.left_distrib]
+def oneW (x : I) : Word I := ⟨[x], List.cons_ne_nil _ _⟩
 
-private theorem fm_extend_zero {α β : Type u} [DecidableEq α] [DecidableEq β]
-    (R : CommRingData.{u}) (f : α → FreeMod R β) :
-    FreeMod.extend R f (FreeMod.zero R) = FreeMod.zero R := rfl
+def catW (p q : Word I) : Word I :=
+  ⟨p.1 ++ q.1, fun h => p.2 (List.append_eq_nil_iff.mp h).1⟩
 
-private theorem fm_extend_single {α β : Type u} [DecidableEq α] [DecidableEq β]
-    (R : CommRingData.{u}) (f : α → FreeMod R β) (a : α) (r : R.Carrier) :
-    FreeMod.extend R f (FreeMod.single R a r) = FreeMod.smul R r (f a) := by
-  change FreeMod.add R (FreeMod.smul R r (f a)) (FreeMod.zero R) = _
-  exact fm_add_zero R _
+theorem word_ext {p q : Word I} (h : p.1 = q.1) : p = q := Subtype.ext h
 
-private theorem fm_extend_basis {α β : Type u} [DecidableEq α] [DecidableEq β]
-    (R : CommRingData.{u}) (f : α → FreeMod R β) (a : α) :
-    FreeMod.extend R f (FreeMod.basis R a) = f a := by
-  rw [FreeMod.basis, fm_extend_single, fm_one_smul]
+theorem consW_inj {x y : I} {p q : Word I} (h : consW x p = consW y q) : x = y ∧ p = q := by
+  have h' : x :: p.1 = y :: q.1 := congrArg Subtype.val h
+  rw [List.cons.injEq] at h'
+  exact ⟨h'.1, word_ext h'.2⟩
 
-private theorem fm_extend_add {α β : Type u} [DecidableEq α] [DecidableEq β]
-    (R : CommRingData.{u}) (f : α → FreeMod R β) (x y : FreeMod R α) :
-    FreeMod.extend R f (FreeMod.add R x y) =
-    FreeMod.add R (FreeMod.extend R f x) (FreeMod.extend R f y) := by
-  refine Quot.inductionOn x (fun l₁ => Quot.inductionOn y (fun l₂ => ?_))
-  apply FreeMod.ext_def R; intro b
-  change FreeMod.coeff R (FreeMod.extendList R f (l₁ ++ l₂)) b = FreeMod.coeff R (FreeMod.add R (FreeMod.extendList R f l₁) (FreeMod.extendList R f l₂)) b
-  rw [FreeMod.coeff_extendList, List.map_append, sumRing_append,
-      FreeMod.coeff_add_def, FreeMod.coeff_extendList, FreeMod.coeff_extendList]
+theorem consW_ne_oneW {x y : I} {p : Word I} : consW x p ≠ oneW y := by
+  intro h
+  have h' : x :: p.1 = [y] := congrArg Subtype.val h
+  rw [List.cons.injEq] at h'
+  exact p.2 h'.2
 
-private theorem fm_extend_smul {α β : Type u} [DecidableEq α] [DecidableEq β]
-    (R : CommRingData.{u}) (f : α → FreeMod R β) (r : R.Carrier) (x : FreeMod R α) :
-    FreeMod.extend R f (FreeMod.smul R r x) = FreeMod.smul R r (FreeMod.extend R f x) := by
-  refine Quot.inductionOn x (fun l => ?_)
-  apply FreeMod.ext_def R; intro b
-  change FreeMod.coeff R (FreeMod.extendList R f (l.map (fun p => (p.1, R.mul r p.2)))) b = FreeMod.coeff R (FreeMod.smul R r (FreeMod.extendList R f l)) b
-  rw [FreeMod.coeff_extendList, FreeMod.coeff_smul_def, FreeMod.coeff_extendList, List.map_map]
-  have hmap : List.map ((fun p : α × R.Carrier => R.mul p.2 (FreeMod.coeff R (f p.1) b)) ∘
-      fun p => (p.1, R.mul r p.2)) l =
-      List.map (fun p : α × R.Carrier => R.mul r (R.mul p.2 (FreeMod.coeff R (f p.1) b))) l := by
-    apply List.map_congr_left; intro p _; simp only [Function.comp_apply, R.mul_assoc]
-  rw [hmap, sumRing_map_mul_left]
+theorem len_pos (w : Word I) : 0 < w.1.length := List.length_pos_iff.mpr w.2
 
-private theorem fm_extend_sumList {α β : Type u} [DecidableEq α] [DecidableEq β]
-    (R : CommRingData.{u}) (f : α → FreeMod R β) (l : List (FreeMod R α)) :
-    FreeMod.extend R f (FreeMod.sumList R l) =
-    FreeMod.sumList R (l.map (FreeMod.extend R f)) := by
-  induction l with
+theorem mem_splits : ∀ (l : List I) (p q : Word I), (p, q) ∈ splits l ↔ p.1 ++ q.1 = l
+  | [], p, q => by
+    simp only [splits, List.not_mem_nil, false_iff]
+    intro h
+    exact p.2 (List.append_eq_nil_iff.mp h).1
+  | [x], p, q => by
+    have h1 := len_pos p
+    have h2 := len_pos q
+    simp only [splits, List.not_mem_nil, false_iff]
+    intro h
+    have := congrArg List.length h
+    simp only [List.length_append, List.length_singleton] at this
+    omega
+  | x :: y :: rest, p, q => by
+    obtain ⟨pl, hp⟩ := p
+    simp only [splits, List.mem_cons, List.mem_map, Prod.mk.injEq, Prod.exists]
+    cases pl with
+    | nil => exact absurd rfl hp
+    | cons a pt =>
+      constructor
+      · rintro (⟨h1, h2⟩ | ⟨c1, c2, hc, h1, h2⟩)
+        · have e1 : a :: pt = [x] := congrArg Subtype.val h1
+          rw [List.cons.injEq] at e1
+          obtain ⟨e1a, e1b⟩ := e1
+          subst e1a e1b h2
+          rfl
+        · have e1 : x :: c1.1 = a :: pt := congrArg Subtype.val h1
+          rw [List.cons.injEq] at e1
+          have := (mem_splits (y :: rest) c1 c2).mp hc
+          subst h2
+          show (a :: pt) ++ c2.1 = _
+          rw [← e1.1, ← e1.2]
+          simp [this]
+      · intro h
+        have h' : a :: (pt ++ q.1) = x :: y :: rest := h
+        rw [List.cons.injEq] at h'
+        by_cases hpt : pt = []
+        · left
+          subst hpt
+          refine ⟨word_ext ?_, word_ext ?_⟩
+          · show [a] = [x]
+            rw [h'.1]
+          · show q.1 = y :: rest
+            simpa using h'.2
+        · right
+          refine ⟨⟨pt, hpt⟩, q, ?_, word_ext ?_, rfl⟩
+          · rw [mem_splits]; exact h'.2
+          · show x :: pt = a :: pt
+            rw [h'.1]
+
+theorem nodup_splits : ∀ (l : List I), (splits l).Nodup
+  | [] => List.nodup_nil
+  | [_] => List.nodup_nil
+  | x :: y :: rest => by
+    simp only [splits]
+    refine List.nodup_cons.mpr ⟨?_, ?_⟩
+    · intro hm
+      rw [List.mem_map] at hm
+      obtain ⟨c, _, hc⟩ := hm
+      have e : x :: c.1.1 = [x] := congrArg (fun t => t.1.1) hc
+      rw [List.cons.injEq] at e
+      exact c.1.2 e.2
+    · refine List.Nodup.map ?_ (nodup_splits (y :: rest))
+      intro c d h
+      have e1 : x :: c.1.1 = x :: d.1.1 := congrArg (fun t => t.1.1) h
+      have e2 : c.2 = d.2 := congrArg (fun t => t.2) h
+      rw [List.cons.injEq] at e1
+      exact Prod.ext (word_ext e1.2) e2
+
+theorem mem_prefixes : ∀ (l : List I) (v : Word I) (z : List I),
+    (v, z) ∈ prefixesNonempty l ↔ v.1 ++ z = l
+  | [], v, z => by
+    simp only [prefixesNonempty, List.not_mem_nil, false_iff]
+    intro h
+    rw [List.append_eq_nil_iff] at h
+    exact v.2 h.1
+  | x :: rest, v, z => by
+    obtain ⟨vl, hv⟩ := v
+    simp only [prefixesNonempty, List.mem_cons, List.mem_map, Prod.mk.injEq, Prod.exists]
+    cases vl with
+    | nil => exact absurd rfl hv
+    | cons a vt =>
+      constructor
+      · rintro (⟨h1, h2⟩ | ⟨c1, c2, hc, h1, h2⟩)
+        · have e1 : a :: vt = [x] := congrArg Subtype.val h1
+          rw [List.cons.injEq] at e1
+          obtain ⟨e1a, e1b⟩ := e1
+          subst e1a e1b h2
+          rfl
+        · have e1 : x :: c1.1 = a :: vt := congrArg Subtype.val h1
+          rw [List.cons.injEq] at e1
+          have := (mem_prefixes rest c1 c2).mp hc
+          subst h2
+          show (a :: vt) ++ c2 = _
+          rw [← e1.1, ← e1.2]
+          simp [this]
+      · intro h
+        have h' : a :: (vt ++ z) = x :: rest := h
+        rw [List.cons.injEq] at h'
+        by_cases hvt : vt = []
+        · left
+          subst hvt
+          refine ⟨word_ext ?_, ?_⟩
+          · show [a] = [x]
+            rw [h'.1]
+          · simpa using h'.2
+        · right
+          refine ⟨⟨vt, hvt⟩, z, ?_, word_ext ?_, rfl⟩
+          · rw [mem_prefixes]; exact h'.2
+          · show x :: vt = a :: vt
+            rw [h'.1]
+
+theorem nodup_prefixes : ∀ (l : List I), (prefixesNonempty l).Nodup
+  | [] => List.nodup_nil
+  | x :: rest => by
+    simp only [prefixesNonempty]
+    refine List.nodup_cons.mpr ⟨?_, ?_⟩
+    · intro hm
+      rw [List.mem_map] at hm
+      obtain ⟨c, _, hc⟩ := hm
+      have e : x :: c.1.1 = [x] := congrArg (fun t => t.1.1) hc
+      rw [List.cons.injEq] at e
+      exact c.1.2 e.2
+    · refine List.Nodup.map ?_ (nodup_prefixes rest)
+      intro c d h
+      have e1 : x :: c.1.1 = x :: d.1.1 := congrArg (fun t => t.1.1) h
+      have e2 : c.2 = d.2 := congrArg (fun t => t.2) h
+      rw [List.cons.injEq] at e1
+      exact Prod.ext (word_ext e1.2) e2
+
+theorem splits_cons2 (x y : I) (rest : List I) :
+    splits (x :: y :: rest) =
+      (oneW x, ⟨y :: rest, List.cons_ne_nil _ _⟩) ::
+        (splits (y :: rest)).map (fun p => (consW x p.1, p.2)) := rfl
+
+theorem prefixes_cons (x : I) (rest : List I) :
+    prefixesNonempty (x :: rest) =
+      (oneW x, rest) :: (prefixesNonempty rest).map (fun p => (consW x p.1, p.2)) := rfl
+
+theorem sum_splits_eq_prefixes {M : Type*} [AddCommMonoid M] :
+    ∀ (l : List I) (g : Word I × Word I → M),
+    ((splits l).map g).sum =
+      ((prefixesNonempty l).map (fun p => if h : p.2 ≠ [] then g (p.1, ⟨p.2, h⟩) else 0)).sum
+  | [], g => by simp [splits, prefixesNonempty]
+  | [x], g => by simp [splits, prefixesNonempty]
+  | x :: y :: rest, g => by
+    have ih := sum_splits_eq_prefixes (y :: rest) (fun c => g (consW x c.1, c.2))
+    rw [splits_cons2, prefixes_cons, List.map_cons, List.map_cons, List.sum_cons, List.sum_cons,
+      List.map_map, List.map_map]
+    rw [dif_pos (List.cons_ne_nil _ _)]
+    congr 1
+
+end Words
+
+section Part1
+
+variable {I : Type u} [DecidableEq I]
+
+theorem lsum_apply {γ : Type*} {K : Type*} [AddCommMonoid K] (L : List (γ →₀ K)) (e : γ) :
+    L.sum e = (L.map (fun f => f e)).sum := by
+  induction L with
   | nil => rfl
-  | cons x rest ih =>
-    simp only [FreeMod.sumList, List.map_cons]
-    rw [fm_extend_add, ih]
+  | cons f rest ih => simp [ih]
 
-private theorem fm_extend_comp {α β γ : Type u} [DecidableEq α] [DecidableEq β] [DecidableEq γ]
-    (R : CommRingData.{u}) (g : β → FreeMod R γ) (f : α → FreeMod R β) (x : FreeMod R α) :
-    FreeMod.extend R g (FreeMod.extend R f x) =
-    FreeMod.extend R (fun a => FreeMod.extend R g (f a)) x := by
-  refine Quot.inductionOn x (fun l => ?_)
-  change FreeMod.extend R g (FreeMod.extendList R f l) = FreeMod.extendList R _ l
+theorem lsum_ite_eq {γ : Type*} [DecidableEq γ] {K : Type*} [Semiring K] (L : List γ)
+    (hL : L.Nodup) (a : γ) :
+    (L.map (fun c => if c = a then (1 : K) else 0)).sum = if a ∈ L then 1 else 0 := by
+  induction L with
+  | nil => simp
+  | cons b rest ih =>
+    rw [List.nodup_cons] at hL
+    simp only [List.map_cons, List.sum_cons, ih hL.2, List.mem_cons]
+    by_cases h : b = a
+    · subst h
+      simp [hL.1]
+    · have h' : ¬ a = b := fun h'' => h h''.symm
+      simp [h, h']
+
+theorem toF_deconcat (R : CommRingData.{u}) (w : Word I) :
+    toF R (deconcat R w) = ((splits w.1).map (fun c => Finsupp.single c (1 : R.Carrier))).sum := by
+  simp only [deconcat, toF_sumList, List.map_map, Function.comp_def, toF_basis]
+
+theorem part1 (R : CommRingData.{u}) : IsCoassociative R (I := I) := by
+  intro w
+  apply toF_inj
+  apply Finsupp.ext
+  rintro ⟨⟨x, y⟩, z⟩
+  simp only [toF_extend, toF_deconcat, map_list_sum, List.map_map, Function.comp_def,
+    Finsupp.linearCombination_single, one_smul, toF_basis]
+  rw [lsum_apply, lsum_apply]
+  simp only [List.map_map, Function.comp_def, lsum_apply, Finsupp.single_apply]
+  have hL : ∀ c : Word I × Word I,
+      (List.map (fun q : Word I × Word I => if ((q.1, q.2), c.2) = ((x, y), z) then (1 : R.Carrier) else 0)
+        (splits c.1.1)).sum = if c = (catW x y, z) then 1 else 0 := by
+    intro c
+    by_cases hz : c.2 = z
+    · have : ∀ q : Word I × Word I, (((q.1, q.2), c.2) = ((x, y), z)) ↔ q = (x, y) := by
+        intro q
+        simp [hz, Prod.ext_iff]
+      simp only [this]
+      rw [lsum_ite_eq _ (nodup_splits _) (x, y)]
+      have h2 : (x, y) ∈ splits c.1.1 ↔ c = (catW x y, z) := by
+        rw [mem_splits]
+        constructor
+        · intro h
+          exact Prod.ext (word_ext h.symm) hz
+        · intro h
+          rw [h]
+          rfl
+      simp only [h2]
+    · have h2 : ¬ c = (catW x y, z) := fun h => hz (by rw [h])
+      simp [hz, h2, Prod.ext_iff]
+  have hR : ∀ c : Word I × Word I,
+      (List.map (fun q : Word I × Word I => if ((c.1, q.1), q.2) = ((x, y), z) then (1 : R.Carrier) else 0)
+        (splits c.2.1)).sum = if c = (x, catW y z) then 1 else 0 := by
+    intro c
+    by_cases hx : c.1 = x
+    · have : ∀ q : Word I × Word I, (((c.1, q.1), q.2) = ((x, y), z)) ↔ q = (y, z) := by
+        intro q
+        simp [hx, Prod.ext_iff]
+      simp only [this]
+      rw [lsum_ite_eq _ (nodup_splits _) (y, z)]
+      have h2 : (y, z) ∈ splits c.2.1 ↔ c = (x, catW y z) := by
+        rw [mem_splits]
+        constructor
+        · intro h
+          exact Prod.ext hx (word_ext h.symm)
+        · intro h
+          rw [h]
+          rfl
+      simp only [h2]
+    · have h2 : ¬ c = (x, catW y z) := fun h => hx (by rw [h])
+      simp [hx, h2, Prod.ext_iff]
+  simp only [hL, hR]
+  rw [lsum_ite_eq _ (nodup_splits _) (catW x y, z), lsum_ite_eq _ (nodup_splits _) (x, catW y z)]
+  have h3 : (catW x y, z) ∈ splits w.1 ↔ (x, catW y z) ∈ splits w.1 := by
+    rw [mem_splits, mem_splits]
+    simp [catW, List.append_assoc]
+  by_cases h : (catW x y, z) ∈ splits w.1
+  · rw [if_pos h, if_pos (h3.mp h)]
+  · rw [if_neg h, if_neg (fun h' => h (h3.mpr h'))]
+
+end Part1
+
+section CLdef
+
+variable {I : Type u} [DecidableEq I]
+
+theorem lsum_single_apply {γ : Type*} [DecidableEq γ] {K : Type*} [Semiring K] (L : List γ)
+    (hL : L.Nodup) (e : γ) :
+    (L.map (fun c => Finsupp.single c (1 : K))).sum e = if e ∈ L then 1 else 0 := by
+  rw [lsum_apply, List.map_map]
+  have : ((fun f : γ →₀ K => f e) ∘ fun c => Finsupp.single c (1 : K)) = fun c => if c = e then 1 else 0 := by
+    funext c
+    simp [Finsupp.single_apply]
+  rw [this, lsum_ite_eq L hL e]
+
+theorem lc_apply_point {α β : Type*} [DecidableEq α] {K : Type*} [CommSemiring K] (v : α →₀ K) (G : α → β →₀ K)
+    (b : β) (a₀ : α) (c : K) (hG : ∀ a, G a b = if a = a₀ then c else 0) :
+    Finsupp.linearCombination K G v b = v a₀ * c := by
+  rw [Finsupp.linearCombination_apply, Finsupp.sum_apply]
+  simp only [Finsupp.smul_apply, hG, smul_eq_mul, mul_ite, mul_zero]
+  rw [Finsupp.sum_ite_eq']
+  by_cases h : a₀ ∈ v.support
+  · simp [h]
+  · rw [if_neg h]
+    have : v a₀ = 0 := Finsupp.notMem_support_iff.mp h
+    rw [this, zero_mul]
+
+theorem lc_apply_zero {α β : Type*} {K : Type*} [CommSemiring K] (v : α →₀ K) (G : α → β →₀ K)
+    (b : β) (hG : ∀ a, G a b = 0) :
+    Finsupp.linearCombination K G v b = 0 := by
+  rw [Finsupp.linearCombination_apply, Finsupp.sum_apply]
+  simp [hG]
+
+def CL (R : CommRingData.{u}) (deg : I → ℤ) (d : ℤ) (M : Word I → Word I → R.Carrier) : Prop :=
+  ∀ w p q, M w (catW p q) =
+    ((splits w.1).map (fun c => (if c.2 = q then M c.1 p else 0) +
+        signR R (d * degWord deg c.1) * (if c.1 = p then M c.2 q else 0))).sum
+
+theorem eval_lhs (R : CommRingData.{u}) (F : Word I → FreeMod R (Word I)) (w p q : Word I) :
+    toF R (FreeMod.extend R (deconcat R) (F w)) (p, q) = toF R (F w) (catW p q) := by
+  rw [toF_extend]
+  refine (lc_apply_point _ _ _ (catW p q) 1 ?_).trans (mul_one _)
+  intro x
+  rw [toF_deconcat, lsum_single_apply _ (nodup_splits _)]
+  by_cases h : x = catW p q
+  · rw [if_pos h, if_pos ((mem_splits x.1 p q).mpr (by rw [h]; rfl))]
+  · rw [if_neg h, if_neg (fun h' => h (word_ext ((mem_splits x.1 p q).mp h').symm))]
+
+end CLdef
+
+section CLiff
+
+variable {I : Type u} [DecidableEq I]
+
+theorem eval_rhs (R : CommRingData.{u}) (g : Word I × Word I → FreeMod R ((Word I) × (Word I)))
+    (w : Word I) (e : Word I × Word I) :
+    toF R (FreeMod.extend R g (deconcat R w)) e = ((splits w.1).map (fun c => toF R (g c) e)).sum := by
+  rw [toF_extend, toF_deconcat, map_list_sum, lsum_apply]
+  simp only [List.map_map, Function.comp_def, Finsupp.linearCombination_single, one_smul]
+
+theorem eval_tl (R : CommRingData.{u}) (F : Word I → FreeMod R (Word I)) (c : Word I × Word I)
+    (p q : Word I) :
+    toF R (tensorLeft R F c) (p, q) = if c.2 = q then toF R (F c.1) p else 0 := by
+  unfold tensorLeft
+  rw [toF_extend]
+  by_cases h : c.2 = q
+  · rw [if_pos h]
+    refine (lc_apply_point _ _ _ p 1 ?_).trans (mul_one _)
+    intro a'
+    rw [toF_basis, Finsupp.single_apply]
+    simp [h]
+  · rw [if_neg h]
+    apply lc_apply_zero
+    intro a'
+    rw [toF_basis, Finsupp.single_apply]
+    simp [h]
+
+theorem eval_tr (R : CommRingData.{u}) (degA : Word I → ℤ) (d : ℤ)
+    (F : Word I → FreeMod R (Word I)) (c : Word I × Word I) (p q : Word I) :
+    toF R (tensorRight R degA d F c) (p, q) =
+      signR R (d * degA c.1) * (if c.1 = p then toF R (F c.2) q else 0) := by
+  unfold tensorRight
+  rw [toF_smul, Finsupp.smul_apply, toF_extend, smul_eq_mul]
+  congr 1
+  by_cases h : c.1 = p
+  · rw [if_pos h]
+    refine (lc_apply_point _ _ _ q 1 ?_).trans (mul_one _)
+    intro b'
+    rw [toF_basis, Finsupp.single_apply]
+    simp [h]
+  · rw [if_neg h]
+    apply lc_apply_zero
+    intro b'
+    rw [toF_basis, Finsupp.single_apply]
+    simp [h]
+
+theorem IsCoder_iff (R : CommRingData.{u}) (deg : I → ℤ) (d : ℤ) (F : Word I → FreeMod R (Word I))
+    (hdeg : ∀ w u, FreeMod.coeff R (F w) u ≠ R.zero → degWord deg u = degWord deg w + d) :
+    IsCoderivation R deg (⟨F, hdeg⟩ : GradedEndo R I deg d) ↔
+      CL R deg d (fun w x => toF R (F w) x) := by
+  have key : ∀ (w p q : Word I),
+      toF R (FreeMod.extend R (fun p => FreeMod.add R (tensorLeft R F p)
+        (tensorRight R (degWord deg) d F p)) (deconcat R w)) (p, q) =
+      ((splits w.1).map (fun c => (if c.2 = q then toF R (F c.1) p else 0) +
+        signR R (d * degWord deg c.1) * (if c.1 = p then toF R (F c.2) q else 0))).sum := by
+    intro w p q
+    rw [eval_rhs]
+    congr 1
+    apply List.map_congr_left
+    intro c _
+    rw [toF_add, Finsupp.add_apply, eval_tl, eval_tr]
+  constructor
+  · intro h w p q
+    have := congrArg (fun t => toF R t (p, q)) (h w)
+    simp only at this
+    rw [eval_lhs, key] at this
+    exact this
+  · intro h w
+    apply toF_inj
+    apply Finsupp.ext
+    rintro ⟨p, q⟩
+    rw [eval_lhs, key]
+    exact h w p q
+
+end CLiff
+
+section Signs
+
+variable (R : CommRingData.{u})
+
+theorem signR_eq (k : ℤ) : signR R k = if k % 2 = 0 then (1 : R.Carrier) else -1 := rfl
+
+theorem signR_add (a b : ℤ) : signR R (a + b) = signR R a * signR R b := by
+  simp only [signR_eq]
+  rcases Int.emod_two_eq_zero_or_one a with ha | ha <;>
+    rcases Int.emod_two_eq_zero_or_one b with hb | hb <;>
+    simp [Int.add_emod, ha, hb]
+
+theorem signR_zero : signR R 0 = 1 := by
+  simp [signR_eq]
+
+theorem signR_mul_self (a : ℤ) : signR R a * signR R a = 1 := by
+  rw [← signR_add]
+  have : a + a = 2 * a := by ring
+  rw [this]
+  simp [signR_eq, Int.mul_emod_right]
+
+theorem signR_congr {a b : ℤ} (h : (a - b) % 2 = 0) : signR R a = signR R b := by
+  have h1 : a = (a - b) + b := by ring
+  rw [h1, signR_add]
+  have h2 : signR R (a - b) = 1 := by simp [signR_eq, h]
+  rw [h2, one_mul]
+
+end Signs
+
+section UD
+
+variable {γ : Type*} {K : Type*} [AddCommMonoid K]
+
+theorem sum_ite_unique (L : List γ) (hL : L.Nodup) (c₀ : γ) (hc₀ : c₀ ∈ L) (P : γ → Prop)
+    [DecidablePred P] (hP : ∀ c ∈ L, P c → c = c₀) (hP0 : P c₀) (f : γ → K) :
+    (L.map (fun c => if P c then f c else 0)).sum = f c₀ := by
+  induction L with
+  | nil => exact absurd hc₀ List.not_mem_nil
+  | cons a rest ih =>
+    rw [List.nodup_cons] at hL
+    rw [List.map_cons, List.sum_cons]
+    by_cases ha : a = c₀
+    · subst ha
+      rw [if_pos hP0]
+      have : (rest.map (fun c => if P c then f c else 0)).sum = 0 := by
+        apply List.sum_eq_zero
+        intro x hx
+        rw [List.mem_map] at hx
+        obtain ⟨c, hc, rfl⟩ := hx
+        rw [if_neg]
+        intro hPc
+        have := hP c (List.mem_cons_of_mem _ hc) hPc
+        subst this
+        exact hL.1 hc
+      rw [this, add_zero]
+    · have hPa : ¬ P a := fun h => ha (hP a List.mem_cons_self h)
+      rw [if_neg hPa, zero_add]
+      have hc₀' : c₀ ∈ rest := by
+        rcases List.mem_cons.mp hc₀ with h | h
+        · exact absurd h.symm ha
+        · exact h
+      exact ih hL.2 hc₀' (fun c hc hPc => hP c (List.mem_cons_of_mem _ hc) hPc)
+
+end UD
+
+section Heads
+
+variable {I : Type u}
+
+def hdF (z : List I) (y : I) : Word I := ⟨y :: z, List.cons_ne_nil _ _⟩
+
+def hdW (x : Word I) : I := x.1.head x.2
+
+def tlW (x : Word I) : List I := x.1.tail
+
+theorem hdF_inj (z : List I) : Function.Injective (hdF z) := by
+  intro y y' h
+  have h' : y :: z = y' :: z := congrArg Subtype.val h
+  exact (List.cons.inj h').1
+
+theorem eq_hdF (x : Word I) : x = hdF (tlW x) (hdW x) := by
+  obtain ⟨l, hl⟩ := x
+  cases l with
+  | nil => exact absurd rfl hl
+  | cons a t => rfl
+
+theorem tlW_hdF (z : List I) (y : I) : tlW (hdF z y) = z := rfl
+
+theorem hdW_hdF (z : List I) (y : I) : hdW (hdF z y) = y := rfl
+
+theorem word_induction {P : Word I → Prop} (h1 : ∀ x, P (oneW x))
+    (h2 : ∀ x w', P w' → P (consW x w')) : ∀ w, P w := by
+  rintro ⟨l, hl⟩
   induction l with
-  | nil => rfl
-  | cons p rest ih =>
-    simp only [FreeMod.extendList]
-    rw [fm_extend_add, fm_extend_smul, ih]
+  | nil => exact absurd rfl hl
+  | cons a t ih =>
+    by_cases ht : t = []
+    · subst ht
+      exact h1 a
+    · exact h2 a ⟨t, ht⟩ (ih ht)
 
-private theorem fm_extend_congr {α β : Type u} [DecidableEq α] [DecidableEq β]
-    (R : CommRingData.{u}) {f g : α → FreeMod R β} (h : ∀ a, f a = g a) (x : FreeMod R α) :
-    FreeMod.extend R f x = FreeMod.extend R g x := by
-  have hfg : f = g := funext h
-  rw [hfg]
+theorem mapDomain_hdF_apply [DecidableEq I] {K : Type*} [AddCommMonoid K] (z : List I) (v : I →₀ K) (x : Word I) :
+    Finsupp.mapDomain (hdF z) v x = if tlW x = z then v (hdW x) else 0 := by
+  by_cases h : tlW x = z
+  · rw [if_pos h]
+    have hx : x = hdF z (hdW x) := by
+      conv_lhs => rw [eq_hdF x]
+      rw [h]
+    conv_lhs => rw [hx]
+    exact Finsupp.mapDomain_apply (hdF_inj z) v (hdW x)
+  · rw [if_neg h]
+    apply Finsupp.mapDomain_of_notMem_range
+    rintro ⟨y, hy⟩
+    apply h
+    rw [← hy]
+    rfl
 
-private theorem fm_extend_congr_supp {α β : Type u} [DecidableEq α] [DecidableEq β]
-    (R : CommRingData.{u}) {f g : α → FreeMod R β} (x : FreeMod R α)
-    (h : ∀ a, FreeMod.coeff R x a ≠ R.zero → f a = g a) :
-    FreeMod.extend R f x = FreeMod.extend R g x := by
-  refine Quot.inductionOn x (fun l h' => ?_) h
-  apply FreeMod.ext_def R; intro b
-  change FreeMod.coeff R (FreeMod.extendList R f l) b = FreeMod.coeff R (FreeMod.extendList R g l) b
-  rw [FreeMod.coeff_extendList, FreeMod.coeff_extendList]
-  let U := FreeMod.dedup (l.map Prod.fst)
-  have hU : U.Nodup := FreeMod.nodup_dedup _
-  have hsub : ∀ p ∈ l, p.1 ∈ U := fun p hp =>
-    (FreeMod.mem_dedup _ _).mpr (List.mem_map_of_mem hp)
-  rw [FreeMod.sumRing_evalList R U hU l hsub (fun a => FreeMod.coeff R (f a) b),
-      FreeMod.sumRing_evalList R U hU l hsub (fun a => FreeMod.coeff R (g a) b)]
+end Heads
+
+section Dfun
+
+variable (R : CommRingData.{u}) {I : Type u} [DecidableEq I] (deg : I → ℤ) (d : ℤ)
+
+def insF (u z : List I) (y : I) : Word I := ⟨u ++ [y] ++ z, middle_ne_nil u z y⟩
+
+omit [DecidableEq I] in
+theorem insF_inj (u z : List I) : Function.Injective (insF u z) := by
+  intro y y' h
+  have h' : u ++ [y] ++ z = u ++ [y'] ++ z := congrArg Subtype.val h
+  simpa using h'
+
+def termD (b : MultilinearFamily R I deg d) (tr : List I × Word I × List I) : FreeMod R (Word I) :=
+  FreeMod.smul R (signR R (d * degList deg tr.1))
+    (FreeMod.extend R (fun y => FreeMod.basis R (insF tr.1 tr.2.2 y)) (b.map tr.2.1))
+
+def Dfun (b : MultilinearFamily R I deg d) (w : Word I) : FreeMod R (Word I) :=
+  FreeMod.sumList R ((triples w.1).map (termD R deg d b))
+
+noncomputable def betaF (b : MultilinearFamily R I deg d) (v : Word I) : I →₀ R.Carrier :=
+  toF R (b.map v)
+
+theorem lc_single_eq_mapDomain {α β : Type*} {K : Type*} [Semiring K] (f : α → β) (v : α →₀ K) :
+    Finsupp.linearCombination K (fun a => Finsupp.single (f a) (1 : K)) v = Finsupp.mapDomain f v := by
+  simp [Finsupp.linearCombination_apply, Finsupp.mapDomain]
+
+theorem toF_termD (b : MultilinearFamily R I deg d) (tr : List I × Word I × List I) :
+    toF R (termD R deg d b tr) =
+      signR R (d * degList deg tr.1) • Finsupp.mapDomain (insF tr.1 tr.2.2) (betaF R deg d b tr.2.1) := by
+  unfold termD
+  rw [toF_smul, toF_extend]
+  congr 1
+  simp only [toF_basis]
+  exact lc_single_eq_mapDomain _ _
+
+theorem toF_Dfun (b : MultilinearFamily R I deg d) (w : Word I) :
+    toF R (Dfun R deg d b w) = ((triples w.1).map (fun tr => toF R (termD R deg d b tr))).sum := by
+  unfold Dfun
+  rw [toF_sumList, List.map_map]
+  rfl
+
+end Dfun
+
+section Recursion
+
+variable (R : CommRingData.{u}) {I : Type u} [DecidableEq I] (deg : I → ℤ) (d : ℤ)
+
+noncomputable def Pf (b : MultilinearFamily R I deg d) (l : List I) : Word I →₀ R.Carrier :=
+  ((prefixesNonempty l).map (fun c => Finsupp.mapDomain (hdF c.2) (betaF R deg d b c.1))).sum
+
+theorem Pf_apply (b : MultilinearFamily R I deg d) (l : List I) (x : Word I) :
+    Pf R deg d b l x = ((prefixesNonempty l).map
+      (fun c => if tlW x = c.2 then betaF R deg d b c.1 (hdW x) else 0)).sum := by
+  unfold Pf
+  rw [lsum_apply, List.map_map]
   congr 1
   apply List.map_congr_left
-  intro a _
-  by_cases hz : evalList R l a = R.zero
-  · rw [hz, ring_zero_mul, ring_zero_mul]
-  · rw [h' a hz]
+  intro c _
+  exact mapDomain_hdF_apply c.2 _ x
 
-private theorem fm_extend_add_fun {α β : Type u} [DecidableEq α] [DecidableEq β]
-    (R : CommRingData.{u}) (f g : α → FreeMod R β) (x : FreeMod R α) :
-    FreeMod.extend R (fun a => FreeMod.add R (f a) (g a)) x =
-    FreeMod.add R (FreeMod.extend R f x) (FreeMod.extend R g x) := by
-  refine Quot.inductionOn x (fun l => ?_)
-  apply FreeMod.ext_def R; intro b
-  change FreeMod.coeff R (FreeMod.extendList R _ l) b = FreeMod.coeff R (FreeMod.add R (FreeMod.extendList R f l) (FreeMod.extendList R g l)) b
-  rw [FreeMod.coeff_extendList, FreeMod.coeff_add_def, FreeMod.coeff_extendList,
-      FreeMod.coeff_extendList]
-  have hmap : List.map (fun p : α × R.Carrier => R.mul p.2 (FreeMod.coeff R (FreeMod.add R (f p.1) (g p.1)) b)) l =
-      List.map (fun p : α × R.Carrier => R.add (R.mul p.2 (FreeMod.coeff R (f p.1) b))
-        (R.mul p.2 (FreeMod.coeff R (g p.1) b))) l := by
-    apply List.map_congr_left; intro p _
-    rw [FreeMod.coeff_add_def, R.left_distrib]
-  rw [hmap, sumRing_map_add]
+omit [DecidableEq I] in
+theorem triples_cons (x : I) (rest : List I) :
+    triples (x :: rest) =
+      (prefixesNonempty (x :: rest)).map (fun p => ([], p.1, p.2)) ++
+        (triples rest).map (fun t => (x :: t.1, t.2.1, t.2.2)) := rfl
 
-private theorem fm_extend_smul_fun {α β : Type u} [DecidableEq α] [DecidableEq β]
-    (R : CommRingData.{u}) (r : R.Carrier) (f : α → FreeMod R β) (x : FreeMod R α) :
-    FreeMod.extend R (fun a => FreeMod.smul R r (f a)) x =
-    FreeMod.smul R r (FreeMod.extend R f x) := by
-  refine Quot.inductionOn x (fun l => ?_)
-  apply FreeMod.ext_def R; intro b
-  change FreeMod.coeff R (FreeMod.extendList R _ l) b = FreeMod.coeff R (FreeMod.smul R r (FreeMod.extendList R f l)) b
-  rw [FreeMod.coeff_extendList, FreeMod.coeff_smul_def, FreeMod.coeff_extendList]
-  have hmap : List.map (fun p : α × R.Carrier => R.mul p.2 (FreeMod.coeff R (FreeMod.smul R r (f p.1)) b)) l =
-      List.map (fun p : α × R.Carrier => R.mul r (R.mul p.2 (FreeMod.coeff R (f p.1) b))) l := by
-    apply List.map_congr_left; intro p _
-    rw [FreeMod.coeff_smul_def, ← R.mul_assoc, R.mul_comm p.2 r, R.mul_assoc]
-  rw [hmap, sumRing_map_mul_left]
-
-private theorem coeff_extend_delta {α β : Type u} [DecidableEq α] [DecidableEq β]
-    (R : CommRingData.{u}) (f : α → FreeMod R β) (x : FreeMod R α)
-    (b : β) (a₀ : α) (r : R.Carrier)
-    (h : ∀ a, FreeMod.coeff R (f a) b = if a = a₀ then r else R.zero) :
-    FreeMod.coeff R (FreeMod.extend R f x) b = R.mul (FreeMod.coeff R x a₀) r := by
-  refine Quot.inductionOn x (fun l => ?_)
-  change FreeMod.coeff R (FreeMod.extendList R f l) b = R.mul (evalList R l a₀) r
-  rw [FreeMod.coeff_extendList]
-  induction l with
-  | nil => simp [sumRing, evalList, ring_zero_mul]
-  | cons p rest ih =>
-    simp only [List.map_cons, sumRing, evalList, h p.1]
-    split
-    · rw [ih, ring_right_distrib]
-    · rw [ring_mul_zero, R.zero_add, ih]
-
-private theorem coeff_extend_zero_at {α β : Type u} [DecidableEq α] [DecidableEq β]
-    (R : CommRingData.{u}) (f : α → FreeMod R β) (x : FreeMod R α) (b : β)
-    (h : ∀ a, FreeMod.coeff R (f a) b = R.zero) :
-    FreeMod.coeff R (FreeMod.extend R f x) b = R.zero := by
-  refine Quot.inductionOn x (fun l => ?_)
-  change FreeMod.coeff R (FreeMod.extendList R f l) b = R.zero
-  rw [FreeMod.coeff_extendList]
-  apply sumRing_eq_zero
-  intro p _
-  rw [h p.1, ring_mul_zero]
-
-private theorem coeff_extend_nonzero {α β : Type u} [DecidableEq α] [DecidableEq β]
-    (R : CommRingData.{u}) (f : α → FreeMod R β) (x : FreeMod R α) (b : β)
-    (h : ∀ a, FreeMod.coeff R x a ≠ R.zero → FreeMod.coeff R (f a) b = R.zero) :
-    FreeMod.coeff R (FreeMod.extend R f x) b = R.zero := by
-  classical
-  have heq : FreeMod.extend R f x =
-      FreeMod.extend R (fun a => if FreeMod.coeff R x a = R.zero then FreeMod.zero R else f a) x := by
-    apply fm_extend_congr_supp
-    intro a ha
-    simp [ha]
-  rw [heq]
-  apply coeff_extend_zero_at
-  intro a
-  by_cases ha : FreeMod.coeff R x a = R.zero
-  · rw [if_pos ha]; rfl
-  · rw [if_neg ha]; exact h a ha
-
-private theorem coeff_tensorLeft {α α' β : Type u} [DecidableEq α] [DecidableEq α'] [DecidableEq β]
-    (R : CommRingData.{u}) (f : α → FreeMod R α') (p : α × β) (a' : α') (b' : β) :
-    FreeMod.coeff R (tensorLeft R f p) (a', b') =
-    if p.2 = b' then FreeMod.coeff R (f p.1) a' else R.zero := by
-  unfold tensorLeft
-  by_cases hb : p.2 = b'
-  · subst hb
-    simp only [ite_true]
-    rw [coeff_extend_delta R _ (f p.1) (a', p.2) a' R.one (fun x => by
-      rw [coeff_basis]; simp), ring_mul_one]
-  · simp only [hb, ite_false]
-    apply coeff_extend_zero_at
-    intro x
-    rw [coeff_basis]
-    have hne : (x, p.2) ≠ (a', b') := fun heq => hb (Prod.mk.inj heq).2
-    simp [hne]
-
-private theorem coeff_tensorRight {α β β' : Type u} [DecidableEq α] [DecidableEq β] [DecidableEq β']
-    (R : CommRingData.{u}) (degA : α → Int) (d : Int) (g : β → FreeMod R β')
-    (p : α × β) (a' : α) (b' : β') :
-    FreeMod.coeff R (tensorRight R degA d g p) (a', b') =
-    if p.1 = a' then R.mul (signR R (d * degA p.1)) (FreeMod.coeff R (g p.2) b') else R.zero := by
-  unfold tensorRight
-  rw [FreeMod.coeff_smul_def]
-  by_cases ha : p.1 = a'
-  · subst ha
-    simp only [ite_true]
-    rw [coeff_extend_delta R _ (g p.2) (p.1, b') b' R.one (fun y => by
-      rw [coeff_basis]; simp), ring_mul_one]
-  · simp only [ha, ite_false]
-    rw [coeff_extend_zero_at R _ (g p.2) (a', b') (fun y => by
-      rw [coeff_basis]
-      have hne : (p.1, y) ≠ (a', b') := fun heq => ha (Prod.mk.inj heq).1
-      simp [hne]), ring_mul_zero]
-
--- ============================================================================
--- Section 2: Words, splits, deconcatenation, and Coassociativity (Part 1)
--- ============================================================================
-
-private theorem word_append_ne_nil {I : Type u} (u v : Word I) : u.1 ++ v.1 ≠ [] := by
-  cases hu : u.1 with
-  | nil => exact absurd hu u.2
-  | cons _ _ => simp
-
-private theorem degList_append {I : Type u} (deg : I → Int) (u v : List I) :
-    degList deg (u ++ v) = degList deg u + degList deg v := by
-  induction u with
-  | nil => simp [degList]
-  | cons x rest ih => simp [degList, ih, Int.add_assoc]
-
-private theorem degList_singleton {I : Type u} (deg : I → Int) (x : I) :
-    degList deg [x] = deg x := by
-  simp [degList]
-
-private theorem degList_sDeg {I : Type u} (deg : I → Int) (l : List I) :
-    degList (sDeg deg) l = degList deg l - (l.length : Int) := by
-  induction l with
-  | nil => simp [degList]
-  | cons x rest ih =>
-    simp only [degList, sDeg, List.length_cons, ih]
-    omega
-
-private theorem coeff_deconcat_list {I : Type u} [DecidableEq I] (R : CommRingData.{u})
-    (l : List I) (u v : Word I) :
-    FreeMod.coeff R (FreeMod.sumList R ((splits l).map (fun p => FreeMod.basis R p))) (u, v) =
-    if u.1 ++ v.1 = l then R.one else R.zero := by
-  induction l generalizing u with
-  | nil =>
-    simp only [splits, List.map_nil, FreeMod.sumList, coeff_zero]
-    have hne : u.1 ++ v.1 ≠ [] := word_append_ne_nil u v
-    simp [hne]
-  | cons x rest ih =>
-    cases rest with
-    | nil =>
-      simp only [splits, List.map_nil, FreeMod.sumList, coeff_zero]
-      have hne : u.1 ++ v.1 ≠ [x] := by
-        intro heq
-        have hlen := congrArg List.length heq
-        simp only [List.length_append, List.length_singleton] at hlen
-        have hu : u.1.length ≥ 1 := by
-          cases hu' : u.1 with
-          | nil => exact absurd hu' u.2
-          | cons _ _ => simp
-        have hv : v.1.length ≥ 1 := by
-          cases hv' : v.1 with
-          | nil => exact absurd hv' v.2
-          | cons _ _ => simp
-        omega
-      simp [hne]
-    | cons y tl =>
-      simp only [splits, List.map_cons, FreeMod.sumList, FreeMod.coeff_add_def, coeff_basis]
-      have hmap : ((splits (y :: tl)).map (fun p : Word I × Word I => ((⟨x :: p.1.1, List.cons_ne_nil _ _⟩ : Word I), p.2))).map
-          (fun p => FreeMod.basis R p) =
-          (splits (y :: tl)).map (fun p : Word I × Word I => FreeMod.basis R ((⟨x :: p.1.1, List.cons_ne_nil _ _⟩ : Word I), p.2)) := by
-        rw [List.map_map]; rfl
-      rw [hmap, coeff_sumList, List.map_map]
-      cases hu : u.1 with
-      | nil => exact absurd hu u.2
-      | cons u0 urest =>
-        cases urest with
-        | nil =>
-          have hrest0 : sumRing R (List.map ((fun x_1 => FreeMod.coeff R x_1 (u, v)) ∘
-              fun p => FreeMod.basis R (⟨x :: p.1.1, List.cons_ne_nil _ _⟩, p.2)) (splits (y :: tl))) =
-              R.zero := by
-            apply sumRing_eq_zero
-            intro p _
-            simp only [Function.comp_apply, coeff_basis]
-            have hne : (⟨x :: p.1.1, List.cons_ne_nil _ _⟩, p.2) ≠ (u, v) := by
-              intro heq
-              have h1 := congrArg Subtype.val (Prod.mk.inj heq).1
-              rw [hu] at h1
-              exact p.1.2 (List.cons.inj h1).2
-            simp [hne]
-          rw [hrest0, ring_add_zero]
-          by_cases hcond : (⟨[x], List.cons_ne_nil _ _⟩, ⟨y :: tl, List.cons_ne_nil _ _⟩) = (u, v)
-          · have hu0 : x = u0 := by
-              have h1 := congrArg Subtype.val (Prod.mk.inj hcond).1
-              rw [hu] at h1; exact (List.cons.inj h1).1
-            have hv0 : y :: tl = v.1 := congrArg Subtype.val (Prod.mk.inj hcond).2
-            simp [hcond, ← hu0, ← hv0]
-          · have hne2 : u0 :: v.1 ≠ x :: y :: tl := by
-              intro heq
-              apply hcond
-              have h1 := List.cons.inj heq
-              exact Prod.ext (Subtype.ext (by rw [hu, h1.1])) (Subtype.ext h1.2.symm)
-            simp [hcond, hne2]
-        | cons u1 urest2 =>
-          have hfirst0 : (⟨[x], List.cons_ne_nil _ _⟩, ⟨y :: tl, List.cons_ne_nil _ _⟩) ≠ (u, v) := by
-            intro heq
-            have h1 := congrArg Subtype.val (Prod.mk.inj heq).1
-            rw [hu] at h1
-            exact List.cons_ne_nil _ _ (List.cons.inj h1).2.symm
-          simp only [hfirst0, ite_false, R.zero_add]
-          by_cases hx : x = u0
-          · subst hx
-            let u' : Word I := ⟨u1 :: urest2, List.cons_ne_nil _ _⟩
-            have hstep : sumRing R (List.map ((fun x_1 => FreeMod.coeff R x_1 (u, v)) ∘
-                fun p => FreeMod.basis R (⟨x :: p.1.1, List.cons_ne_nil _ _⟩, p.2)) (splits (y :: tl))) =
-                FreeMod.coeff R (FreeMod.sumList R ((splits (y :: tl)).map (fun p => FreeMod.basis R p))) (u', v) := by
-              rw [coeff_sumList, List.map_map]
-              congr 1
-              apply List.map_congr_left
-              intro p _
-              simp only [Function.comp_apply, coeff_basis]
-              have hiff : ((⟨x :: p.1.1, List.cons_ne_nil _ _⟩, p.2) = (u, v)) ↔ (p = (u', v)) := by
-                constructor
-                · intro heq
-                  have h1 := congrArg Subtype.val (Prod.mk.inj heq).1
-                  rw [hu] at h1
-                  exact Prod.ext (Subtype.ext (List.cons.inj h1).2) (Prod.mk.inj heq).2
-                · intro heq
-                  have h1 := congrArg Subtype.val (Prod.mk.inj heq).1
-                  exact Prod.ext (Subtype.ext (by simp [hu, h1, u'])) (Prod.mk.inj heq).2
-              by_cases hp : p = (u', v)
-              · rw [if_pos hp, if_pos (hiff.mpr hp)]
-              · have hp' : (⟨x :: p.1.1, List.cons_ne_nil _ _⟩, p.2) ≠ (u, v) := fun h => hp (hiff.mp h)
-                simp [hp, hp']
-            rw [hstep, ih u']
-            simp only [u', List.cons_append, List.cons.injEq, true_and]
-          · have h0 : sumRing R (List.map ((fun x_1 => FreeMod.coeff R x_1 (u, v)) ∘
-                fun p => FreeMod.basis R (⟨x :: p.1.1, List.cons_ne_nil _ _⟩, p.2)) (splits (y :: tl))) = R.zero := by
-              apply sumRing_eq_zero
-              intro p _
-              simp only [Function.comp_apply, coeff_basis]
-              have hne : (⟨x :: p.1.1, List.cons_ne_nil _ _⟩, p.2) ≠ (u, v) := by
-                intro heq
-                have h1 := congrArg Subtype.val (Prod.mk.inj heq).1
-                rw [hu] at h1
-                exact hx (List.cons.inj h1).1
-              simp [hne]
-            rw [h0]
-            have hne2 : u0 :: u1 :: (urest2 ++ v.1) ≠ x :: y :: tl := by
-              intro heq; exact hx (List.cons.inj heq).1.symm
-            simp [hne2]
-
-private theorem coeff_deconcat {I : Type u} [DecidableEq I] (R : CommRingData.{u})
-    (w u v : Word I) :
-    FreeMod.coeff R (deconcat R w) (u, v) = if u.1 ++ v.1 = w.1 then R.one else R.zero :=
-  coeff_deconcat_list R w.1 u v
-
-private theorem coeff_extend_deconcat {I : Type u} [DecidableEq I] (R : CommRingData.{u})
-    (x : FreeMod R (Word I)) (u v : Word I) :
-    FreeMod.coeff R (FreeMod.extend R (deconcat R) x) (u, v) =
-    FreeMod.coeff R x ⟨u.1 ++ v.1, word_append_ne_nil u v⟩ := by
-  rw [coeff_extend_delta R (deconcat R) x (u, v) ⟨u.1 ++ v.1, word_append_ne_nil u v⟩ R.one
-    (fun w => by
-      rw [coeff_deconcat]
-      have hiff : (u.1 ++ v.1 = w.1) ↔ (w = ⟨u.1 ++ v.1, word_append_ne_nil u v⟩) := by
-        constructor
-        · intro h; exact Subtype.ext h.symm
-        · intro h; exact (congrArg Subtype.val h).symm
-      by_cases hw : w = ⟨u.1 ++ v.1, word_append_ne_nil u v⟩
-      · rw [if_pos hw, if_pos (hiff.mpr hw)]
-      · have hw' : u.1 ++ v.1 ≠ w.1 := fun h => hw (hiff.mp h)
-        simp [hw, hw']), ring_mul_one]
-
-/-- Part 1: Coassociativity of the reduced tensor coalgebra `(Tbar^c(V), Delta)`. -/
-private theorem part1_coassoc {I : Type u} [DecidableEq I] (R : CommRingData.{u}) :
-    IsCoassociative R (I := I) := by
-  intro w
-  apply FreeMod.ext_def R
-  intro ⟨⟨u, v⟩, z⟩
-  have hlhs : FreeMod.coeff R (FreeMod.extend R (fun p =>
-      FreeMod.extend R (fun q => FreeMod.basis R ((q.1, q.2), p.2)) (deconcat R p.1))
-      (deconcat R w)) ((u, v), z) =
-      if (u.1 ++ v.1) ++ z.1 = w.1 then R.one else R.zero := by
-    let uv : Word I := ⟨u.1 ++ v.1, word_append_ne_nil u v⟩
-    rw [coeff_extend_delta R _ (deconcat R w) ((u, v), z) (uv, z) R.one (fun p => by
-      by_cases hz : p.2 = z
-      · subst hz
-        rw [coeff_extend_delta R _ (deconcat R p.1) ((u, v), p.2) (u, v) R.one (fun q => by
-          cases q; rw [coeff_basis]; simp), ring_mul_one, coeff_deconcat]
-        have hiff : (u.1 ++ v.1 = p.1.1) ↔ (p = (uv, p.2)) := by
-          constructor
-          · intro h; exact Prod.ext (Subtype.ext h.symm) rfl
-          · intro h; exact (congrArg Subtype.val (Prod.mk.inj h).1).symm
-        by_cases hp : p = (uv, p.2)
-        · rw [if_pos hp, if_pos (hiff.mpr hp)]
-        · have hp' : u.1 ++ v.1 ≠ p.1.1 := fun h => hp (hiff.mp h)
-          simp [hp, hp']
-      · have hne : p ≠ (uv, z) := fun h => hz (Prod.mk.inj h).2
-        simp only [hne, ite_false]
-        apply coeff_extend_zero_at
-        intro q; rw [coeff_basis]
-        have hne2 : ((q.1, q.2), p.2) ≠ ((u, v), z) := fun h => hz (Prod.mk.inj h).2
-        simp [hne2]), ring_mul_one, coeff_deconcat]
-  have hrhs : FreeMod.coeff R (FreeMod.extend R (fun p =>
-      FreeMod.extend R (fun q => FreeMod.basis R ((p.1, q.1), q.2)) (deconcat R p.2))
-      (deconcat R w)) ((u, v), z) =
-      if u.1 ++ (v.1 ++ z.1) = w.1 then R.one else R.zero := by
-    let vz : Word I := ⟨v.1 ++ z.1, word_append_ne_nil v z⟩
-    rw [coeff_extend_delta R _ (deconcat R w) ((u, v), z) (u, vz) R.one (fun p => by
-      by_cases hu : p.1 = u
-      · subst hu
-        rw [coeff_extend_delta R _ (deconcat R p.2) ((p.1, v), z) (v, z) R.one (fun q => by
-          cases q; rw [coeff_basis]; simp), ring_mul_one, coeff_deconcat]
-        have hiff : (v.1 ++ z.1 = p.2.1) ↔ (p = (p.1, vz)) := by
-          constructor
-          · intro h; exact Prod.ext rfl (Subtype.ext h.symm)
-          · intro h; exact (congrArg Subtype.val (Prod.mk.inj h).2).symm
-        by_cases hp : p = (p.1, vz)
-        · rw [if_pos hp, if_pos (hiff.mpr hp)]
-        · have hp' : v.1 ++ z.1 ≠ p.2.1 := fun h => hp (hiff.mp h)
-          simp [hp, hp']
-      · have hne : p ≠ (u, vz) := fun h => hu (Prod.mk.inj h).1
-        simp only [hne, ite_false]
-        apply coeff_extend_zero_at
-        intro q; rw [coeff_basis]
-        have hne2 : ((p.1, q.1), q.2) ≠ ((u, v), z) := fun h =>
-          hu (Prod.mk.inj (Prod.mk.inj h).1).1
-        simp [hne2]), ring_mul_one, coeff_deconcat]
-  rw [hlhs, hrhs, List.append_assoc]
-
--- ============================================================================
--- Section 3: Universal Property of Coderivations on Tbar^c(V) (Part 2)
--- ============================================================================
-
-private def proj1Map {I : Type u} [DecidableEq I] (R : CommRingData.{u})
-    (deg : I → Int) {d : Int} (D : Coderiv R I deg d) :
-    MultilinearFamily R I deg d where
-  map := fun w => FreeMod.extend R (fun u =>
-    match u.1 with
-    | [y] => FreeMod.basis R y
-    | _ => FreeMod.zero R) (D.endo.fn w)
-  isDeg := fun w y hy => by
-    have hcoeff : FreeMod.coeff R (FreeMod.extend R (fun u : Word I =>
-        match u.1 with
-        | [y'] => FreeMod.basis R y'
-        | _ => FreeMod.zero R) (D.endo.fn w)) y =
-        FreeMod.coeff R (D.endo.fn w) ⟨[y], List.cons_ne_nil _ _⟩ := by
-      rw [coeff_extend_delta R _ (D.endo.fn w) y ⟨[y], List.cons_ne_nil _ _⟩ R.one (fun u => by
-        cases hu : u.1 with
-        | nil => exact absurd hu u.2
-        | cons a rest =>
-          cases rest with
-          | nil =>
-            rw [coeff_basis]
-            have hiff : (a = y) ↔ (u = ⟨[y], List.cons_ne_nil _ _⟩) := by
-              constructor
-              · intro h; exact Subtype.ext (by rw [hu, h])
-              · intro h; have h1 := congrArg Subtype.val h; rw [hu] at h1; exact (List.cons.inj h1).1
-            by_cases ha : a = y
-            · simp [ha, hiff.mp ha]
-            · have ha' : u ≠ ⟨[y], List.cons_ne_nil _ _⟩ := fun h => ha (hiff.mpr h)
-              simp [ha, ha']
-          | cons b tl =>
-            have hne : u ≠ ⟨[y], List.cons_ne_nil _ _⟩ := by
-              intro h; have h1 := congrArg Subtype.val h; rw [hu] at h1
-              exact List.cons_ne_nil _ _ (List.cons.inj h1).2
-            simp [hne, coeff_zero]), ring_mul_one]
-    rw [hcoeff] at hy
-    have hd := D.endo.isDeg w ⟨[y], List.cons_ne_nil _ _⟩ hy
-    simpa [degWord, degList] using hd
-
-private theorem coeff_proj1Map {I : Type u} [DecidableEq I] (R : CommRingData.{u})
-    (deg : I → Int) {d : Int} (D : Coderiv R I deg d) (w : Word I) (y : I) :
-    FreeMod.coeff R ((proj1Map R deg D).map w) y =
-    FreeMod.coeff R (D.endo.fn w) ⟨[y], List.cons_ne_nil _ _⟩ := by
-  unfold proj1Map
-  dsimp only
-  rw [coeff_extend_delta R _ (D.endo.fn w) y ⟨[y], List.cons_ne_nil _ _⟩ R.one (fun u => by
-    cases hu : u.1 with
-    | nil => exact absurd hu u.2
-    | cons a rest =>
-      cases rest with
-      | nil =>
-        rw [coeff_basis]
-        have hiff : (a = y) ↔ (u = ⟨[y], List.cons_ne_nil _ _⟩) := by
-          constructor
-          · intro h; exact Subtype.ext (by rw [hu, h])
-          · intro h; have h1 := congrArg Subtype.val h; rw [hu] at h1; exact (List.cons.inj h1).1
-        by_cases ha : a = y
-        · simp [ha, hiff.mp ha]
-        · have ha' : u ≠ ⟨[y], List.cons_ne_nil _ _⟩ := fun h => ha (hiff.mpr h)
-          simp [ha, ha']
-      | cons b tl =>
-        have hne : u ≠ ⟨[y], List.cons_ne_nil _ _⟩ := by
-          intro h; have h1 := congrArg Subtype.val h; rw [hu] at h1
-          exact List.cons_ne_nil _ _ (List.cons.inj h1).2
-        simp [hne, coeff_zero]), ring_mul_one]
-
-private theorem coderiv_coeff_append {I : Type u} [DecidableEq I] (R : CommRingData.{u})
-    (deg : I → Int) {d : Int} (D : Coderiv R I deg d) (w u v : Word I) :
-    FreeMod.coeff R (D.endo.fn w) ⟨u.1 ++ v.1, word_append_ne_nil u v⟩ =
-    FreeMod.coeff R (FreeMod.extend R (fun p => FreeMod.add R
-      (tensorLeft R D.endo.fn p)
-      (tensorRight R (degWord deg) d D.endo.fn p)) (deconcat R w)) (u, v) := by
-  rw [← coeff_extend_deconcat R (D.endo.fn w) u v, D.isCoder w]
-
-private theorem coderiv_eq_of_proj1 {I : Type u} [DecidableEq I] (R : CommRingData.{u})
-    (deg : I → Int) {d : Int} (D₁ D₂ : Coderiv R I deg d)
-    (hproj : ∀ w y, FreeMod.coeff R (D₁.endo.fn w) ⟨[y], List.cons_ne_nil _ _⟩ =
-                    FreeMod.coeff R (D₂.endo.fn w) ⟨[y], List.cons_ne_nil _ _⟩) :
-    D₁ = D₂ := by
-  have hfn : ∀ n (u : Word I), u.1.length = n → ∀ w : Word I,
-      FreeMod.coeff R (D₁.endo.fn w) u = FreeMod.coeff R (D₂.endo.fn w) u := by
-    intro n
-    induction n using Nat.strongRecOn with
-    | ind n ih =>
-      intro u hu w
-      cases hu1 : u.1 with
-      | nil => exact absurd hu1 u.2
-      | cons a rest =>
-        cases rest with
-        | nil =>
-          have hu' : u = ⟨[a], List.cons_ne_nil _ _⟩ := Subtype.ext hu1
-          rw [hu']; exact hproj w a
-        | cons b tl =>
-          let u₁ : Word I := ⟨[a], List.cons_ne_nil _ _⟩
-          let u₂ : Word I := ⟨b :: tl, List.cons_ne_nil _ _⟩
-          have hu_eq : u = ⟨u₁.1 ++ u₂.1, word_append_ne_nil u₁ u₂⟩ := Subtype.ext hu1
-          rw [hu_eq, coderiv_coeff_append R deg D₁ w u₁ u₂,
-              coderiv_coeff_append R deg D₂ w u₁ u₂]
-          have hlen1 : u₁.1.length < n := by simp [u₁, ← hu, hu1]
-          have hlen2 : u₂.1.length < n := by simp [u₂, ← hu, hu1]
-          have heq_rhs : ∀ p : Word I × Word I,
-              FreeMod.coeff R (FreeMod.add R (tensorLeft R D₁.endo.fn p)
-                (tensorRight R (degWord deg) d D₁.endo.fn p)) (u₁, u₂) =
-              FreeMod.coeff R (FreeMod.add R (tensorLeft R D₂.endo.fn p)
-                (tensorRight R (degWord deg) d D₂.endo.fn p)) (u₁, u₂) := by
-            intro p
-            rw [FreeMod.coeff_add_def, FreeMod.coeff_add_def,
-                coeff_tensorLeft, coeff_tensorLeft,
-                coeff_tensorRight, coeff_tensorRight,
-                ih u₁.1.length hlen1 u₁ rfl p.1,
-                ih u₂.1.length hlen2 u₂ rfl p.2]
-          generalize deconcat R w = dw
-          refine Quot.inductionOn dw (fun l => ?_)
-          change FreeMod.coeff R (FreeMod.extendList R _ l) (u₁, u₂) =
-                 FreeMod.coeff R (FreeMod.extendList R _ l) (u₁, u₂)
-          rw [FreeMod.coeff_extendList, FreeMod.coeff_extendList]
-          congr 1
-          apply List.map_congr_left
-          intro p _
-          rw [heq_rhs p.1]
-  cases D₁ with
-  | mk e₁ hc₁ =>
-    cases D₂ with
-    | mk e₂ hc₂ =>
-      cases e₁ with
-      | mk f₁ hd₁ =>
-        cases e₂ with
-        | mk f₂ hd₂ =>
-          have hfeq : f₁ = f₂ := funext (fun w => FreeMod.ext_def R (fun u => hfn u.1.length u rfl w))
-          subst hfeq
-          rfl
-
-private theorem mem_prefixesNonempty_append {I : Type u} (l : List I) (p : Word I × List I)
-    (hp : p ∈ prefixesNonempty l) : p.1.1 ++ p.2 = l := by
-  induction l generalizing p with
-  | nil => cases hp
-  | cons x rest ih =>
-    simp only [prefixesNonempty, List.mem_cons, List.mem_map] at hp
-    rcases hp with rfl | ⟨q, hq, rfl⟩
-    · rfl
-    · simp only [List.cons_append]; rw [ih q hq]
-
-private theorem mem_triples_append {I : Type u} (l : List I) (tr : List I × Word I × List I)
-    (htr : tr ∈ triples l) : tr.1 ++ tr.2.1.1 ++ tr.2.2 = l := by
-  induction l generalizing tr with
-  | nil => cases htr
-  | cons x rest ih =>
-    simp only [triples, List.mem_append, List.mem_map] at htr
-    rcases htr with ⟨p, hp, rfl⟩ | ⟨t, ht, rfl⟩
-    · simp only [List.nil_append]; exact mem_prefixesNonempty_append (x :: rest) p hp
-    · simp only [List.cons_append]; rw [ih t ht]
-
-/-- Constructive lift of a degree-`d` multilinear family `b` to an endomorphism of `Tbar^c(V)`. -/
-private def liftFn {I : Type u} [DecidableEq I] (R : CommRingData.{u})
-    (deg : I → Int) (d : Int) (b : Word I → FreeMod R I) (w : Word I) :
-    FreeMod R (Word I) :=
-  FreeMod.sumList R ((triples w.1).map (fun tr =>
-    let u := tr.1
-    let v := tr.2.1
-    let z := tr.2.2
-    FreeMod.smul R (signR R (d * degList deg u))
-      (FreeMod.extend R (fun y => FreeMod.basis R ⟨u ++ [y] ++ z, middle_ne_nil u z y⟩) (b v))))
-
-private theorem liftFn_isDeg {I : Type u} [DecidableEq I] (R : CommRingData.{u})
-    (deg : I → Int) {d : Int} (b : MultilinearFamily R I deg d)
-    (w u : Word I) (h : FreeMod.coeff R (liftFn R deg d b.map w) u ≠ R.zero) :
-    degWord deg u = degWord deg w + d := by
-  unfold liftFn at h
-  rw [coeff_sumList, List.map_map] at h
-  have hex : ∀ (trs : List (List I × Word I × List I)),
-      (∀ tr ∈ trs, tr.1 ++ tr.2.1.1 ++ tr.2.2 = w.1) →
-      sumRing R (trs.map (fun tr => FreeMod.coeff R
-        (FreeMod.smul R (signR R (d * degList deg tr.1))
-          (FreeMod.extend R (fun y => FreeMod.basis R ⟨tr.1 ++ [y] ++ tr.2.2, middle_ne_nil tr.1 tr.2.2 y⟩)
-            (b.map tr.2.1))) u)) ≠ R.zero →
-      degWord deg u = degWord deg w + d := by
-    intro trs
-    induction trs with
-    | nil => intro _ hne; exact absurd rfl hne
-    | cons tr rest ih =>
-      intro hsub hne
-      simp only [List.map_cons, sumRing] at hne
-      by_cases hhead : FreeMod.coeff R
-          (FreeMod.smul R (signR R (d * degList deg tr.1))
-            (FreeMod.extend R (fun y => FreeMod.basis R ⟨tr.1 ++ [y] ++ tr.2.2, middle_ne_nil tr.1 tr.2.2 y⟩)
-              (b.map tr.2.1))) u = R.zero
-      · rw [hhead, R.zero_add] at hne
-        exact ih (fun t ht => hsub t (List.mem_cons_of_mem tr ht)) hne
-      · rw [FreeMod.coeff_smul_def] at hhead
-        have hext : FreeMod.coeff R
-            (FreeMod.extend R (fun y => FreeMod.basis R ⟨tr.1 ++ [y] ++ tr.2.2, middle_ne_nil tr.1 tr.2.2 y⟩)
-              (b.map tr.2.1)) u ≠ R.zero := by
-          intro hz; rw [hz, ring_mul_zero] at hhead; exact hhead rfl
-        by_cases hdeg : degWord deg u = degWord deg w + d
-        · exact hdeg
-        · exfalso; apply hext
-          apply coeff_extend_nonzero
-          intro y hy
-          rw [coeff_basis]
-          have hne_u : (⟨tr.1 ++ [y] ++ tr.2.2, middle_ne_nil tr.1 tr.2.2 y⟩ : Word I) ≠ u := by
-            intro heq
-            apply hdeg
-            have hval : tr.1 ++ [y] ++ tr.2.2 = u.1 := congrArg Subtype.val heq
-            have happ : tr.1 ++ tr.2.1.1 ++ tr.2.2 = w.1 := hsub tr (List.mem_cons_self ..)
-            have hdy := b.isDeg tr.2.1 y hy
-            unfold degWord at hdy ⊢
-            rw [← hval, ← happ, degList_append, degList_append, degList_singleton,
-                degList_append, degList_append, hdy]
-            omega
-          exact if_neg hne_u
-  exact hex (triples w.1) (mem_triples_append w.1) h
-
--- Key helper lemmas on `prefixesNonempty` and `splits`
-private theorem sumRing_prefixesNonempty_nil {I : Type u} [DecidableEq I] (R : CommRingData.{u})
-    (l : List I) (hl : l ≠ []) (f : Word I → R.Carrier) :
-    sumRing R ((prefixesNonempty l).map (fun p => if p.2 = [] then f p.1 else R.zero)) =
-    f ⟨l, hl⟩ := by
-  induction l generalizing f with
-  | nil => exact absurd rfl hl
-  | cons a tl ih =>
-    cases tl with
-    | nil => simp [prefixesNonempty, sumRing, ring_add_zero]
-    | cons b tl2 =>
-      have hsplit : prefixesNonempty (a :: b :: tl2) =
-          (⟨[a], List.cons_ne_nil _ _⟩, b :: tl2) ::
-            (prefixesNonempty (b :: tl2)).map (fun p => (⟨a :: p.1.1, List.cons_ne_nil _ _⟩, p.2)) := rfl
-      rw [hsplit, List.map_cons, sumRing, List.map_map]
-      simp only [List.cons_ne_nil, ite_false, R.zero_add]
-      have hstep : List.map ((fun p : Word I × List I => if p.2 = [] then f p.1 else R.zero) ∘
-          fun p => (⟨a :: p.1.1, List.cons_ne_nil _ _⟩, p.2)) (prefixesNonempty (b :: tl2)) =
-          List.map (fun p : Word I × List I => if p.2 = [] then f ⟨a :: p.1.1, List.cons_ne_nil _ _⟩ else R.zero)
-            (prefixesNonempty (b :: tl2)) := by
-        apply List.map_congr_left; intro p _; rfl
-      rw [hstep]
-      exact ih (List.cons_ne_nil b tl2) (fun v => f ⟨a :: v.1, List.cons_ne_nil _ _⟩)
-
-private theorem sumRing_prefixesNonempty_eq_splits {I : Type u} [DecidableEq I] (R : CommRingData.{u})
-    (l : List I) (q : Word I) (f : Word I → R.Carrier) :
-    sumRing R ((prefixesNonempty l).map (fun p => if p.2 = q.1 then f p.1 else R.zero)) =
-    sumRing R ((splits l).map (fun s => if s.2 = q then f s.1 else R.zero)) := by
-  induction l generalizing f with
-  | nil => rfl
-  | cons a tl ih =>
-    cases tl with
-    | nil =>
-      simp only [prefixesNonempty, splits, List.map_cons, List.map_nil, sumRing, ring_add_zero]
-      have hne : [] ≠ q.1 := q.2.symm
-      simp [hne]
-    | cons b tl2 =>
-      have hsplit_lhs : prefixesNonempty (a :: b :: tl2) =
-          (⟨[a], List.cons_ne_nil _ _⟩, b :: tl2) ::
-            (prefixesNonempty (b :: tl2)).map (fun p => (⟨a :: p.1.1, List.cons_ne_nil _ _⟩, p.2)) := rfl
-      have hsplit_rhs : splits (a :: b :: tl2) =
-          (⟨[a], List.cons_ne_nil _ _⟩, ⟨b :: tl2, List.cons_ne_nil _ _⟩) ::
-            (splits (b :: tl2)).map (fun p => (⟨a :: p.1.1, List.cons_ne_nil _ _⟩, p.2)) := rfl
-      rw [hsplit_lhs, hsplit_rhs, List.map_cons, List.map_cons, sumRing, sumRing, List.map_map, List.map_map]
-      have hhead : (if b :: tl2 = q.1 then f ⟨[a], List.cons_ne_nil _ _⟩ else R.zero) =
-          (if (⟨b :: tl2, List.cons_ne_nil _ _⟩ : Word I) = q then f ⟨[a], List.cons_ne_nil _ _⟩ else R.zero) := by
-        by_cases h : b :: tl2 = q.1
-        · have h' : (⟨b :: tl2, List.cons_ne_nil _ _⟩ : Word I) = q := Subtype.ext h
-          simp [h, h']
-        · have h' : (⟨b :: tl2, List.cons_ne_nil _ _⟩ : Word I) ≠ q := fun heq => h (congrArg Subtype.val heq)
-          simp [h, h']
-      rw [hhead]
-      congr 1
-      exact ih (fun v => f ⟨a :: v.1, List.cons_ne_nil _ _⟩)
-
-private theorem sumRing_prefixes_append {I : Type u} [DecidableEq I] (R : CommRingData.{u})
-    (l : List I) (p' : List I) (q : Word I) (f : Word I → R.Carrier) :
-    sumRing R ((prefixesNonempty l).map (fun s => if s.2 = p' ++ q.1 then f s.1 else R.zero)) =
-    sumRing R ((splits l).map (fun s => if s.2 = q then
-      sumRing R ((prefixesNonempty s.1.1).map (fun t => if t.2 = p' then f t.1 else R.zero))
-      else R.zero)) := by
-  induction l generalizing f with
-  | nil => rfl
-  | cons a tl ih =>
-    cases tl with
-    | nil =>
-      simp only [prefixesNonempty, splits, List.map_cons, List.map_nil, sumRing, ring_add_zero]
-      have hne : [] ≠ p' ++ q.1 := by
-        intro h
-        cases p' with
-        | nil => exact q.2 h.symm
-        | cons _ _ => exact List.cons_ne_nil _ _ h.symm
-      simp [hne]
-    | cons b tl2 =>
-      have hsplit_lhs : prefixesNonempty (a :: b :: tl2) =
-          (⟨[a], List.cons_ne_nil _ _⟩, b :: tl2) ::
-            (prefixesNonempty (b :: tl2)).map (fun p => (⟨a :: p.1.1, List.cons_ne_nil _ _⟩, p.2)) := rfl
-      have hsplit_rhs : splits (a :: b :: tl2) =
-          (⟨[a], List.cons_ne_nil _ _⟩, ⟨b :: tl2, List.cons_ne_nil _ _⟩) ::
-            (splits (b :: tl2)).map (fun p => (⟨a :: p.1.1, List.cons_ne_nil _ _⟩, p.2)) := rfl
-      rw [hsplit_lhs, hsplit_rhs, List.map_cons, List.map_cons, sumRing, sumRing, List.map_map, List.map_map]
-      -- Handle head of RHS: s = ([a], b :: tl2)
-      -- In `prefixesNonempty [a] = [([a], [])]`, `[] = p'` holds iff `p' = []`!
-      cases hp' : p' with
-      | nil =>
-        simp only [List.nil_append]
-        have hhead_r : (if (⟨b :: tl2, List.cons_ne_nil _ _⟩ : Word I) = q then
-            sumRing R (List.map (fun t => if t.2 = [] then f t.1 else R.zero) (prefixesNonempty [a]))
-            else R.zero) =
-            (if b :: tl2 = q.1 then f ⟨[a], List.cons_ne_nil _ _⟩ else R.zero) := by
-          simp only [prefixesNonempty, List.map_cons, List.map_nil, sumRing, ite_true, ring_add_zero]
-          by_cases h : b :: tl2 = q.1
-          · have h' : (⟨b :: tl2, List.cons_ne_nil _ _⟩ : Word I) = q := Subtype.ext h
-            simp [h, h']
-          · have h' : (⟨b :: tl2, List.cons_ne_nil _ _⟩ : Word I) ≠ q := fun heq => h (congrArg Subtype.val heq)
-            simp [h, h']
-        rw [hhead_r]
-        congr 1
-        have htail_r : sumRing R (List.map ((fun s : Word I × Word I => if s.2 = q then
-            sumRing R (List.map (fun t => if t.2 = [] then f t.1 else R.zero) (prefixesNonempty s.1.1))
-            else R.zero) ∘ fun p => (⟨a :: p.1.1, List.cons_ne_nil _ _⟩, p.2)) (splits (b :: tl2))) =
-            sumRing R (List.map (fun s : Word I × Word I => if s.2 = q then
-              sumRing R (List.map (fun t => if t.2 = [] then f ⟨a :: t.1.1, List.cons_ne_nil _ _⟩ else R.zero)
-                (prefixesNonempty s.1.1))
-              else R.zero) (splits (b :: tl2))) := by
-          congr 1
-          apply List.map_congr_left
-          intro s _
-          simp only [Function.comp_apply]
-          by_cases hs : s.2 = q
-          · simp only [hs, ite_true]
-            rw [sumRing_prefixesNonempty_nil R (a :: s.1.1) (List.cons_ne_nil _ _) f,
-                sumRing_prefixesNonempty_nil R s.1.1 s.1.2 (fun v => f ⟨a :: v.1, List.cons_ne_nil _ _⟩)]
-          · simp [hs]
-        rw [htail_r]
-        have hlhs : List.map ((fun s : Word I × List I => if s.2 = q.1 then f s.1 else R.zero) ∘
-            fun p => (⟨a :: p.1.1, List.cons_ne_nil _ _⟩, p.2)) (prefixesNonempty (b :: tl2)) =
-            List.map (fun s => if s.2 = q.1 then f ⟨a :: s.1.1, List.cons_ne_nil _ _⟩ else R.zero)
-              (prefixesNonempty (b :: tl2)) := by
-          apply List.map_congr_left; intro p _; rfl
-        rw [hlhs]
-        simpa [hp'] using ih (fun v => f ⟨a :: v.1, List.cons_ne_nil _ _⟩)
-      | cons p1 ps =>
-        -- Head of RHS has `prefixesNonempty [a]`, where `t.2 = [] ≠ p1 :: ps`, so head of RHS is 0!
-        have hhead_r : (if (⟨b :: tl2, List.cons_ne_nil _ _⟩ : Word I) = q then
-            sumRing R (List.map (fun t => if t.2 = p1 :: ps then f t.1 else R.zero) (prefixesNonempty [a]))
-            else R.zero) = R.zero := by
-          have hne_nil : ([] : List I) ≠ p1 :: ps := (List.cons_ne_nil p1 ps).symm
-          simp only [prefixesNonempty, List.map_cons, List.map_nil, sumRing, hne_nil, ite_false, ring_add_zero, ite_self]
-        rw [hhead_r, R.zero_add]
-        -- In tail of RHS, for each `s ∈ splits (b :: tl2)`, `prefixesNonempty (a :: s.1.1)` splits into
-        -- head `([a], s.1.1)` and tail `(a :: t.1, t.2)`!
-        have htail_r : sumRing R (List.map ((fun s : Word I × Word I => if s.2 = q then
-            sumRing R (List.map (fun t => if t.2 = p1 :: ps then f t.1 else R.zero) (prefixesNonempty s.1.1))
-            else R.zero) ∘ fun p => (⟨a :: p.1.1, List.cons_ne_nil _ _⟩, p.2)) (splits (b :: tl2))) =
-            R.add
-              (sumRing R (List.map (fun s : Word I × Word I =>
-                if s.2 = q then (if s.1.1 = p1 :: ps then f ⟨[a], List.cons_ne_nil _ _⟩ else R.zero)
-                else R.zero) (splits (b :: tl2))))
-              (sumRing R (List.map (fun s : Word I × Word I =>
-                if s.2 = q then
-                  sumRing R (List.map (fun t => if t.2 = p1 :: ps then f ⟨a :: t.1.1, List.cons_ne_nil _ _⟩ else R.zero)
-                    (prefixesNonempty s.1.1))
-                else R.zero) (splits (b :: tl2)))) := by
-          rw [← sumRing_map_add]
-          congr 1
-          apply List.map_congr_left
-          intro s _
-          simp only [Function.comp_apply]
-          by_cases hs : s.2 = q
-          · simp only [hs, ite_true, prefixesNonempty, List.map_cons, sumRing, List.map_map]
-            rfl
-          · simp [hs, R.zero_add]
-        rw [htail_r]
-        -- The first sum on RHS equals `if b :: tl2 = (p1 :: ps) ++ q.1 then f [a] else 0`!
-        have hfirst : sumRing R (List.map (fun s : Word I × Word I =>
-            if s.2 = q then (if s.1.1 = p1 :: ps then f ⟨[a], List.cons_ne_nil _ _⟩ else R.zero)
-            else R.zero) (splits (b :: tl2))) =
-            if b :: tl2 = (p1 :: ps) ++ q.1 then f ⟨[a], List.cons_ne_nil _ _⟩ else R.zero := by
-          let pword : Word I := ⟨p1 :: ps, List.cons_ne_nil _ _⟩
-          have hcoef := coeff_deconcat_list R (b :: tl2) pword q
-          rw [coeff_sumList, List.map_map] at hcoef
-          have hmul : sumRing R (List.map (fun s : Word I × Word I =>
-              if s.2 = q then (if s.1.1 = p1 :: ps then f ⟨[a], List.cons_ne_nil _ _⟩ else R.zero)
-              else R.zero) (splits (b :: tl2))) =
-              R.mul (f ⟨[a], List.cons_ne_nil _ _⟩)
-                (sumRing R (List.map ((fun x_1 => FreeMod.coeff R x_1 (pword, q)) ∘
-                  fun p => FreeMod.basis R p) (splits (b :: tl2)))) := by
-            rw [← sumRing_map_mul_left]
-            congr 1
-            apply List.map_congr_left
-            intro s _
-            simp only [Function.comp_apply, coeff_basis]
-            by_cases h2 : s.2 = q
-            · by_cases h1 : s.1.1 = p1 :: ps
-              · have hs : s = (pword, q) := Prod.ext (Subtype.ext h1) h2
-                rw [if_pos h2, if_pos h1, if_pos hs, ring_mul_one]
-              · have hs : s ≠ (pword, q) := fun heq => h1 (congrArg Subtype.val (Prod.mk.inj heq).1)
-                simp [h2, h1, hs, ring_mul_zero]
-            · have hs : s ≠ (pword, q) := fun heq => h2 (Prod.mk.inj heq).2
-              simp [h2, hs, ring_mul_zero]
-          rw [hmul, hcoef]
-          by_cases heq : pword.1 ++ q.1 = b :: tl2
-          · rw [if_pos heq, ring_mul_one, if_pos heq.symm]
-          · have heq' : b :: tl2 ≠ (p1 :: ps) ++ q.1 := fun h => heq h.symm
-            rw [if_neg heq, ring_mul_zero, if_neg heq']
-        rw [hfirst]
-        congr 1
-        have hlhs : List.map ((fun s : Word I × List I => if s.2 = (p1 :: ps) ++ q.1 then f s.1 else R.zero) ∘
-            fun p => (⟨a :: p.1.1, List.cons_ne_nil _ _⟩, p.2)) (prefixesNonempty (b :: tl2)) =
-            List.map (fun s => if s.2 = (p1 :: ps) ++ q.1 then f ⟨a :: s.1.1, List.cons_ne_nil _ _⟩ else R.zero)
-              (prefixesNonempty (b :: tl2)) := by
-          apply List.map_congr_left; intro p _; rfl
-        rw [hlhs]
-        simpa [hp'] using ih (fun v => f ⟨a :: v.1, List.cons_ne_nil _ _⟩)
-
-/-- Decomposition of `coeff (liftFn b w) u` for `w.1 = a :: rest` into `u_prefix = []` and `u_prefix = a :: ...`. -/
-private theorem coeff_liftFn_cons {I : Type u} [DecidableEq I] (R : CommRingData.{u})
-    (deg : I → Int) (d : Int) (b : Word I → FreeMod R I)
-    (a : I) (rest : List I) (u : Word I) :
-    FreeMod.coeff R (liftFn R deg d b ⟨a :: rest, List.cons_ne_nil _ _⟩) u =
-    R.add
-      (match u.1 with
-       | y :: z' => sumRing R ((prefixesNonempty (a :: rest)).map (fun p =>
-           if p.2 = z' then FreeMod.coeff R (b p.1) y else R.zero))
-       | [] => R.zero)
-      (match rest, u.1 with
-       | b0 :: tl, u0 :: u1 :: us =>
-         if a = u0 then
-           R.mul (signR R (d * deg a))
-             (FreeMod.coeff R (liftFn R deg d b ⟨b0 :: tl, List.cons_ne_nil _ _⟩) ⟨u1 :: us, List.cons_ne_nil _ _⟩)
-         else R.zero
-       | _, _ => R.zero) := by
-  change FreeMod.coeff R (FreeMod.sumList R ((triples (a :: rest)).map (fun tr =>
-    FreeMod.smul R (signR R (d * degList deg tr.1))
-      (FreeMod.extend R (fun y => FreeMod.basis R ⟨tr.1 ++ [y] ++ tr.2.2, middle_ne_nil tr.1 tr.2.2 y⟩)
-        (b tr.2.1))))) u = _
-  simp only [triples, List.map_append, coeff_sumList, sumRing_append, List.map_map]
+theorem toF_prefix_part (b : MultilinearFamily R I deg d) (l : List I) :
+    (((prefixesNonempty l).map (fun p => (([] : List I), p.1, p.2))).map
+      (fun tr => toF R (termD R deg d b tr))).sum = Pf R deg d b l := by
+  unfold Pf
+  rw [List.map_map]
   congr 1
-  · -- First part: `prefixesNonempty (a :: rest)` with `tr.1 = []`
-    cases hu : u.1 with
-    | nil => exact absurd hu u.2
-    | cons y z' =>
+  apply List.map_congr_left
+  intro c _
+  rw [Function.comp_apply, toF_termD]
+  simp only [degList, mul_zero, signR_zero, one_smul]
+  rfl
+
+theorem termD_shift (b : MultilinearFamily R I deg d) (x : I) (t : List I × Word I × List I) :
+    toF R (termD R deg d b (x :: t.1, t.2.1, t.2.2)) =
+      signR R (d * deg x) • Finsupp.mapDomain (consW x) (toF R (termD R deg d b t)) := by
+  rw [toF_termD, toF_termD, Finsupp.mapDomain_smul]
+  have h1 : Finsupp.mapDomain (consW x) (Finsupp.mapDomain (insF t.1 t.2.2) (betaF R deg d b t.2.1)) =
+      Finsupp.mapDomain (insF (x :: t.1) t.2.2) (betaF R deg d b t.2.1) := by
+    rw [← Finsupp.mapDomain_comp]
+    rfl
+  rw [h1, smul_smul, ← signR_add]
+  congr 2
+  simp only [degList]
+  ring
+
+theorem toF_shift (b : MultilinearFamily R I deg d) (x : I)
+    (T : List (List I × Word I × List I)) :
+    (T.map (fun t => toF R (termD R deg d b (x :: t.1, t.2.1, t.2.2)))).sum =
+      signR R (d * deg x) • Finsupp.mapDomain (consW x)
+        ((T.map (fun t => toF R (termD R deg d b t))).sum) := by
+  induction T with
+  | nil => simp
+  | cons t T ih =>
+    rw [List.map_cons, List.sum_cons, List.map_cons, List.sum_cons, ih, termD_shift,
+      Finsupp.mapDomain_add, smul_add]
+
+theorem toF_Dfun_oneW (b : MultilinearFamily R I deg d) (x : I) :
+    toF R (Dfun R deg d b (oneW x)) = Pf R deg d b [x] := by
+  rw [toF_Dfun]
+  show ((triples [x]).map _).sum = _
+  rw [triples_cons, List.map_append, List.sum_append, toF_prefix_part]
+  simp [triples]
+
+theorem toF_Dfun_consW (b : MultilinearFamily R I deg d) (x : I) (w' : Word I) :
+    toF R (Dfun R deg d b (consW x w')) = Pf R deg d b (x :: w'.1) +
+      signR R (d * deg x) • Finsupp.mapDomain (consW x) (toF R (Dfun R deg d b w')) := by
+  rw [toF_Dfun, toF_Dfun]
+  show ((triples (x :: w'.1)).map _).sum = _
+  rw [triples_cons, List.map_append, List.sum_append, toF_prefix_part, List.map_map]
+  congr 1
+  have := toF_shift R deg d b x (triples w'.1)
+  simpa [Function.comp_def] using this
+
+end Recursion
+
+section Matrix
+
+variable (R : CommRingData.{u}) {I : Type u} [DecidableEq I] (deg : I → ℤ) (d : ℤ)
+
+theorem sum_prefixes_unique {K : Type*} [AddCommMonoid K] (l : List I) (v : Word I) (t : List I)
+    (h : v.1 ++ t = l) (g : Word I → K) :
+    ((prefixesNonempty l).map (fun c => if t = c.2 then g c.1 else 0)).sum = g v := by
+  refine sum_ite_unique (prefixesNonempty l) (nodup_prefixes l) (v, t) ((mem_prefixes l v t).mpr h)
+    (fun c => t = c.2) ?_ rfl (fun c => g c.1)
+  intro c hc hct
+  have h1 := (mem_prefixes l c.1 c.2).mp hc
+  rw [← hct, ← h] at h1
+  exact Prod.ext (word_ext (List.append_cancel_right h1)) hct.symm
+
+theorem sum_prefixes_none {K : Type*} [AddCommMonoid K] (l : List I) (t : List I)
+    (h : ∀ v : Word I, v.1 ++ t ≠ l) (g : Word I → K) :
+    ((prefixesNonempty l).map (fun c => if t = c.2 then g c.1 else 0)).sum = 0 := by
+  apply List.sum_eq_zero
+  intro x hx
+  rw [List.mem_map] at hx
+  obtain ⟨c, hc, rfl⟩ := hx
+  rw [if_neg]
+  intro hct
+  apply h c.1
+  rw [hct]
+  exact (mem_prefixes l c.1 c.2).mp hc
+
+theorem sum_splits_unique {K : Type*} [AddCommMonoid K] (l : List I) (a q : Word I)
+    (h : a.1 ++ q.1 = l) (g : Word I → K) :
+    ((splits l).map (fun c => if c.2 = q then g c.1 else 0)).sum = g a := by
+  refine sum_ite_unique (splits l) (nodup_splits l) (a, q) ((mem_splits l a q).mpr h)
+    (fun c => c.2 = q) ?_ rfl (fun c => g c.1)
+  intro c hc hcq
+  have h1 := (mem_splits l c.1 c.2).mp hc
+  rw [hcq, ← h] at h1
+  exact Prod.ext (word_ext (List.append_cancel_right h1)) hcq
+
+omit [DecidableEq I] in
+theorem hdW_catW (p q : Word I) : hdW (catW p q) = hdW p := by
+  obtain ⟨l, hl⟩ := p
+  cases l with
+  | nil => exact absurd rfl hl
+  | cons a t => rfl
+
+omit [DecidableEq I] in
+theorem tlW_catW (p q : Word I) : tlW (catW p q) = tlW p ++ q.1 := by
+  obtain ⟨l, hl⟩ := p
+  cases l with
+  | nil => exact absurd rfl hl
+  | cons a t => rfl
+
+theorem Pf_oneW (b : MultilinearFamily R I deg d) (w : Word I) (y : I) :
+    Pf R deg d b w.1 (oneW y) = betaF R deg d b w y := by
+  rw [Pf_apply]
+  exact sum_prefixes_unique w.1 w [] (List.append_nil _) (fun v => betaF R deg d b v y)
+
+theorem Pf_RC (b : MultilinearFamily R I deg d) (w p q : Word I) :
+    Pf R deg d b w.1 (catW p q) =
+      ((splits w.1).map (fun c => if c.2 = q then Pf R deg d b c.1.1 p else 0)).sum := by
+  rw [Pf_apply, tlW_catW, hdW_catW]
+  by_cases h : ∃ v : Word I, v.1 ++ (tlW p ++ q.1) = w.1
+  · obtain ⟨v, hv⟩ := h
+    rw [sum_prefixes_unique w.1 v _ hv (fun v => betaF R deg d b v (hdW p))]
+    let a : Word I := ⟨v.1 ++ tlW p, fun h => v.2 (List.append_eq_nil_iff.mp h).1⟩
+    have ha : a.1 ++ q.1 = w.1 := by
+      rw [← hv]
+      simp [a]
+    rw [sum_splits_unique w.1 a q ha (fun a => Pf R deg d b a.1 p)]
+    show _ = Pf R deg d b (v.1 ++ tlW p) p
+    rw [Pf_apply]
+    rw [sum_prefixes_unique (v.1 ++ tlW p) v (tlW p) rfl (fun v => betaF R deg d b v (hdW p))]
+  · rw [sum_prefixes_none w.1 _ (fun v hv => h ⟨v, hv⟩) (fun v => betaF R deg d b v (hdW p))]
+    symm
+    apply List.sum_eq_zero
+    intro x hx
+    rw [List.mem_map] at hx
+    obtain ⟨c, hc, rfl⟩ := hx
+    by_cases hcq : c.2 = q
+    · rw [if_pos hcq, Pf_apply]
+      refine sum_prefixes_none _ _ ?_ (fun v => betaF R deg d b v (hdW p))
+      intro v hv
+      apply h
+      refine ⟨v, ?_⟩
+      have h1 := (mem_splits w.1 c.1 c.2).mp hc
+      rw [hcq] at h1
+      rw [← h1, ← hv]
+      simp
+    · rw [if_neg hcq]
+
+end Matrix
+
+section CLAm
+
+variable (R : CommRingData.{u}) {I : Type u} [DecidableEq I] (deg : I → ℤ) (d : ℤ)
+
+noncomputable def Am (b : MultilinearFamily R I deg d) (w x : Word I) : R.Carrier :=
+  toF R (Dfun R deg d b w) x
+
+noncomputable def Pm (b : MultilinearFamily R I deg d) (w x : Word I) : R.Carrier :=
+  Pf R deg d b w.1 x
+
+noncomputable def MDf (b : MultilinearFamily R I deg d) (x : I) (a : Word I) : Word I →₀ R.Carrier :=
+  Finsupp.mapDomain (consW x) (toF R (Dfun R deg d b a))
+
+def Tf (M : Word I → Word I → R.Carrier) (p q : Word I) (c : Word I × Word I) : R.Carrier :=
+  (if c.2 = q then M c.1 p else 0) + signR R (d * degWord deg c.1) * (if c.1 = p then M c.2 q else 0)
+
+omit [DecidableEq I] in
+theorem word_cases (w : Word I) : (∃ x, w = oneW x) ∨ ∃ x w', w = consW x w' :=
+  word_induction (P := fun w => (∃ x, w = oneW x) ∨ ∃ x w', w = consW x w') (fun x => Or.inl ⟨x, rfl⟩) (fun x w' _ => Or.inr ⟨x, w', rfl⟩) w
+
+omit [DecidableEq I] in
+theorem consW_injective (x : I) : Function.Injective (consW x) := fun _ _ h => (consW_inj h).2
+
+omit [DecidableEq I] in
+theorem oneW_inj {x y : I} (h : oneW x = oneW y) : x = y := by
+  have h' : [x] = [y] := congrArg Subtype.val h
+  exact (List.cons.inj h').1
+
+theorem mapDomain_consW_cons {K : Type*} [AddCommMonoid K] (x y0 : I) (t : Word I) (v : Word I →₀ K) :
+    Finsupp.mapDomain (consW x) v (consW y0 t) = if y0 = x then v t else 0 := by
+  by_cases h : y0 = x
+  · subst h
+    rw [if_pos rfl]
+    exact Finsupp.mapDomain_apply (consW_injective y0) v t
+  · rw [if_neg h]
+    apply Finsupp.mapDomain_of_notMem_range
+    rintro ⟨u, hu⟩
+    exact h (consW_inj hu).1.symm
+
+omit [DecidableEq I] in
+theorem mapDomain_consW_one {K : Type*} [AddCommMonoid K] (x y0 : I) (v : Word I →₀ K) :
+    Finsupp.mapDomain (consW x) v (oneW y0) = 0 := by
+  apply Finsupp.mapDomain_of_notMem_range
+  rintro ⟨u, hu⟩
+  exact consW_ne_oneW hu
+
+theorem Am_oneW (b : MultilinearFamily R I deg d) (x0 : I) (y : Word I) :
+    Am R deg d b (oneW x0) y = Pm R deg d b (oneW x0) y := by
+  unfold Am Pm
+  rw [toF_Dfun_oneW]
+  rfl
+
+theorem Am_consW (b : MultilinearFamily R I deg d) (x0 : I) (w' y : Word I) :
+    Am R deg d b (consW x0 w') y = Pm R deg d b (consW x0 w') y +
+      signR R (d * deg x0) * MDf R deg d b x0 w' y := by
+  unfold Am Pm MDf
+  rw [toF_Dfun_consW, Finsupp.add_apply, Finsupp.smul_apply, smul_eq_mul]
+  rfl
+
+theorem Am_proj (b : MultilinearFamily R I deg d) (w : Word I) (y : I) :
+    Am R deg d b w (oneW y) = betaF R deg d b w y := by
+  rcases word_cases w with ⟨x0, rfl⟩ | ⟨x0, w', rfl⟩
+  · rw [Am_oneW]
+    exact Pf_oneW R deg d b (oneW x0) y
+  · rw [Am_consW]
+    have : MDf R deg d b x0 w' (oneW y) = 0 := mapDomain_consW_one _ _ _
+    rw [this, mul_zero, add_zero]
+    exact Pf_oneW R deg d b (consW x0 w') y
+
+omit [DecidableEq I] in
+theorem splits_consW (x : I) (w' : Word I) :
+    splits (consW x w').1 = (oneW x, w') :: (splits w'.1).map (fun c => (consW x c.1, c.2)) := by
+  obtain ⟨l, hl⟩ := w'
+  cases l with
+  | nil => exact absurd rfl hl
+  | cons y rest => rfl
+
+end CLAm
+
+section QId
+
+variable (R : CommRingData.{u}) {I : Type u} [DecidableEq I] (deg : I → ℤ) (d : ℤ)
+
+omit [DecidableEq I] in
+theorem degWord_consW (x : I) (w : Word I) : degWord deg (consW x w) = deg x + degWord deg w := rfl
+
+omit [DecidableEq I] in
+theorem degWord_oneW (x : I) : degWord deg (oneW x) = deg x + 0 := rfl
+
+theorem MDf_consW (b : MultilinearFamily R I deg d) (x y0 : I) (a t : Word I) :
+    MDf R deg d b x a (consW y0 t) = if y0 = x then Am R deg d b a t else 0 := by
+  unfold MDf Am
+  rw [mapDomain_consW_cons]
+
+theorem MDf_oneW (b : MultilinearFamily R I deg d) (x y0 : I) (a : Word I) :
+    MDf R deg d b x a (oneW y0) = 0 := by
+  unfold MDf
+  exact mapDomain_consW_one _ _ _
+
+theorem Q_id (b : MultilinearFamily R I deg d) (x : I) (w' : Word I)
+    (IH : ∀ p q, Am R deg d b w' (catW p q) =
+      ((splits w'.1).map (Tf R deg d (Am R deg d b) p q)).sum) (p q : Word I) :
+    signR R (d * deg x) * MDf R deg d b x w' (catW p q) =
+      signR R (d * deg x) * (if oneW x = p then Am R deg d b w' q else 0) +
+      ((splits w'.1).map (fun c => (if c.2 = q then signR R (d * deg x) * MDf R deg d b x c.1 p else 0) +
+          signR R (d * degWord deg (consW x c.1)) *
+            (if consW x c.1 = p then Am R deg d b c.2 q else 0))).sum := by
+  rcases word_cases p with ⟨y0, rfl⟩ | ⟨y0, p', rfl⟩
+  · have e1 : catW (oneW y0) q = consW y0 q := rfl
+    rw [e1, MDf_consW]
+    have hz : ((splits w'.1).map (fun c => (if c.2 = q then signR R (d * deg x) * MDf R deg d b x c.1 (oneW y0) else 0) +
+          signR R (d * degWord deg (consW x c.1)) *
+            (if consW x c.1 = oneW y0 then Am R deg d b c.2 q else 0))).sum = 0 := by
+      apply List.sum_eq_zero
+      intro t ht
+      rw [List.mem_map] at ht
+      obtain ⟨c, _, rfl⟩ := ht
+      rw [MDf_oneW, if_neg consW_ne_oneW]
+      simp
+    rw [hz, add_zero]
+    by_cases hxy : y0 = x
+    · subst hxy
+      rw [if_pos rfl, if_pos rfl]
+    · rw [if_neg hxy, if_neg (fun h => hxy (oneW_inj h).symm)]
+  · have e1 : catW (consW y0 p') q = consW y0 (catW p' q) := rfl
+    have hone : (if oneW x = consW y0 p' then Am R deg d b w' q else 0) = 0 :=
+      if_neg (fun h => consW_ne_oneW h.symm)
+    rw [e1, MDf_consW, hone, mul_zero, zero_add]
+    by_cases hxy : y0 = x
+    · subst hxy
+      rw [if_pos rfl, IH, ← List.sum_map_mul_left]
       congr 1
       apply List.map_congr_left
-      intro p _
-      simp only [Function.comp_apply, FreeMod.coeff_smul_def, degList, Int.mul_zero, signR_zero,
-                 R.one_mul, List.nil_append]
-      by_cases hz : p.2 = z'
-      · subst hz
-        simp only [ite_true]
-        rw [coeff_extend_delta R _ (b p.1) u y R.one (fun y' => by
-          rw [coeff_basis]
-          have hiff : ((⟨[y'] ++ p.2, List.cons_ne_nil _ _⟩ : Word I) = u) ↔ (y' = y) := by
-            constructor
-            · intro h; have hv := congrArg Subtype.val h; simp only [List.singleton_append, hu] at hv
-              exact (List.cons.inj hv).1
-            · intro h; subst h; exact Subtype.ext (by simp [hu])
-          by_cases hy' : y' = y
-          · rw [if_pos (hiff.mpr hy'), if_pos hy']
-          · have hy'' : (⟨[y'] ++ p.2, List.cons_ne_nil _ _⟩ : Word I) ≠ u := fun h => hy' (hiff.mp h)
-            rw [if_neg hy'', if_neg hy']), ring_mul_one]
-      · simp only [hz, ite_false]
-        apply coeff_extend_zero_at
-        intro y'; rw [coeff_basis]
-        have hne : (⟨[] ++ [y'] ++ p.2, middle_ne_nil [] p.2 y'⟩ : Word I) ≠ u := by
-          intro h; have hv := congrArg Subtype.val h; simp only [List.nil_append, List.singleton_append, hu] at hv
-          exact hz (List.cons.inj hv).2
-        exact if_neg hne
-  · -- Second part: `triples rest` with `tr.1 = a :: t.1`
-    cases rest with
-    | nil => simp [triples, sumRing]
-    | cons b0 tl =>
-      cases hu : u.1 with
-      | nil => exact absurd hu u.2
-      | cons u0 urest =>
-        cases urest with
-        | nil =>
-          apply sumRing_eq_zero
-          intro t _
-          simp only [Function.comp_apply, FreeMod.coeff_smul_def]
-          rw [coeff_extend_zero_at R _ (b t.2.1) u (fun y' => by
-            rw [coeff_basis]
-            have hne : (⟨(a :: t.1) ++ [y'] ++ t.2.2, middle_ne_nil (a :: t.1) t.2.2 y'⟩ : Word I) ≠ u := by
-              intro h
-              have hv : a :: (t.1 ++ [y'] ++ t.2.2) = [u0] := by
-                simpa [hu] using congrArg Subtype.val h
-              exact middle_ne_nil t.1 t.2.2 y' (List.cons.inj hv).2
-            exact if_neg hne), ring_mul_zero]
-        | cons u1 us =>
-          by_cases ha : a = u0
-          · subst ha
-            simp only [ite_true, liftFn, coeff_sumList, List.map_map]
-            rw [← sumRing_map_mul_left]
-            congr 1
-            apply List.map_congr_left
-            intro t _
-            simp only [Function.comp_apply, FreeMod.coeff_smul_def, degList, Int.mul_add,
-                       ← signR_mul, R.mul_assoc]
-            congr 2
-            -- Compare `coeff (extend (a :: t.1 ++ [y] ++ t.2.2)) (a :: u1 :: us)` with `coeff (extend (t.1 ++ [y] ++ t.2.2)) (u1 :: us)`
-            generalize b t.2.1 = bv
-            refine Quot.inductionOn bv (fun l => ?_)
-            change FreeMod.coeff R (FreeMod.extendList R _ l) u =
-                   FreeMod.coeff R (FreeMod.extendList R _ l) (⟨u1 :: us, List.cons_ne_nil _ _⟩ : Word I)
-            rw [FreeMod.coeff_extendList, FreeMod.coeff_extendList]
-            congr 1
-            apply List.map_congr_left
-            intro q _
-            congr 1
-            rw [coeff_basis, coeff_basis]
-            have hiff : ((⟨(a :: t.1) ++ [q.1] ++ t.2.2, middle_ne_nil (a :: t.1) t.2.2 q.1⟩ : Word I) = u) ↔
-                ((⟨t.1 ++ [q.1] ++ t.2.2, middle_ne_nil t.1 t.2.2 q.1⟩ : Word I) = ⟨u1 :: us, List.cons_ne_nil _ _⟩) := by
-              constructor
-              · intro h
-                have hv : a :: (t.1 ++ [q.1] ++ t.2.2) = a :: u1 :: us := by
-                  simpa [hu] using congrArg Subtype.val h
-                exact Subtype.ext (List.cons.inj hv).2
-              · intro h
-                have hv : t.1 ++ [q.1] ++ t.2.2 = u1 :: us := congrArg Subtype.val h
-                exact Subtype.ext (by simpa [hu] using congrArg (List.cons a) hv)
-            by_cases hq : (⟨t.1 ++ [q.1] ++ t.2.2, middle_ne_nil t.1 t.2.2 q.1⟩ : Word I) = ⟨u1 :: us, List.cons_ne_nil _ _⟩
-            · rw [if_pos (hiff.mpr hq), if_pos hq]
-            · have hq' : (⟨(a :: t.1) ++ [q.1] ++ t.2.2, middle_ne_nil (a :: t.1) t.2.2 q.1⟩ : Word I) ≠ u :=
-                fun h => hq (hiff.mp h)
-              rw [if_neg hq', if_neg hq]
-          · simp only [ha, ite_false]
-            apply sumRing_eq_zero
-            intro t _
-            simp only [Function.comp_apply, FreeMod.coeff_smul_def]
-            rw [coeff_extend_zero_at R _ (b t.2.1) u (fun y' => by
-              rw [coeff_basis]
-              have hne : (⟨(a :: t.1) ++ [y'] ++ t.2.2, middle_ne_nil (a :: t.1) t.2.2 y'⟩ : Word I) ≠ u := by
-                intro h
-                have hv : a :: (t.1 ++ [y'] ++ t.2.2) = u0 :: u1 :: us := by
-                  simpa [hu] using congrArg Subtype.val h
-                exact ha (List.cons.inj hv).1
-              exact if_neg hne), ring_mul_zero]
+      intro c _
+      unfold Tf
+      rw [MDf_consW, if_pos rfl, degWord_consW,
+        show d * (deg y0 + degWord deg c.1) = d * deg y0 + d * degWord deg c.1 by ring, signR_add]
+      have hc : (consW y0 c.1 = consW y0 p') ↔ c.1 = p' :=
+        ⟨fun h => (consW_inj h).2, fun h => by rw [h]⟩
+      by_cases h1 : c.2 = q <;> by_cases h2 : c.1 = p' <;>
+        simp [h1, h2, hc] <;> ring
+    · rw [if_neg hxy, mul_zero]
+      symm
+      apply List.sum_eq_zero
+      intro t ht
+      rw [List.mem_map] at ht
+      obtain ⟨c, _, rfl⟩ := ht
+      have hne : ¬ consW x c.1 = consW y0 p' := fun h => hxy (consW_inj h).1.symm
+      rw [MDf_consW, if_neg hxy, if_neg hne]
+      simp
 
-/-- On length-1 outputs `[y]`, `liftFn b w` recovers `b w`. -/
-private theorem coeff_liftFn_single {I : Type u} [DecidableEq I] (R : CommRingData.{u})
-    (deg : I → Int) (d : Int) (b : Word I → FreeMod R I) (w : Word I) (y : I) :
-    FreeMod.coeff R (liftFn R deg d b w) ⟨[y], List.cons_ne_nil _ _⟩ =
-    FreeMod.coeff R (b w) y := by
-  cases hw : w.1 with
-  | nil => exact absurd hw w.2
-  | cons a rest =>
-    have hw_eq : w = ⟨a :: rest, List.cons_ne_nil _ _⟩ := Subtype.ext hw
-    rw [hw_eq, coeff_liftFn_cons]
-    dsimp only
-    cases rest with
-    | nil =>
-      rw [ring_add_zero]
-      exact sumRing_prefixesNonempty_nil R [a] (List.cons_ne_nil _ _) (fun v => FreeMod.coeff R (b v) y)
-    | cons b0 tl =>
-      rw [ring_add_zero]
-      exact sumRing_prefixesNonempty_nil R (a :: b0 :: tl) (List.cons_ne_nil _ _) (fun v => FreeMod.coeff R (b v) y)
+end QId
 
-/-- Explicit formula for the RHS of the coderivation equation evaluated at `(p, q)`. -/
-private theorem coeff_coderiv_rhs {I : Type u} [DecidableEq I] (R : CommRingData.{u})
-    (deg : I → Int) (d : Int) (f : Word I → FreeMod R (Word I)) (w p q : Word I) :
-    FreeMod.coeff R (FreeMod.extend R (fun s => FreeMod.add R
-      (tensorLeft R f s) (tensorRight R (degWord deg) d f s)) (deconcat R w)) (p, q) =
-    R.add
-      (sumRing R ((splits w.1).map (fun s => if s.2 = q then FreeMod.coeff R (f s.1) p else R.zero)))
-      (sumRing R ((splits w.1).map (fun s =>
-        if s.1 = p then R.mul (signR R (d * degWord deg p)) (FreeMod.coeff R (f s.2) q) else R.zero))) := by
-  unfold deconcat
-  rw [fm_extend_sumList, List.map_map, coeff_sumList, List.map_map, ← sumRing_map_add]
+section AmCL
+
+variable (R : CommRingData.{u}) {I : Type u} [DecidableEq I] (deg : I → ℤ) (d : ℤ)
+
+theorem Am_CL (b : MultilinearFamily R I deg d) : CL R deg d (Am R deg d b) := by
+  have key : ∀ w : Word I, ∀ p q, Am R deg d b w (catW p q) =
+      ((splits w.1).map (Tf R deg d (Am R deg d b) p q)).sum := by
+    refine word_induction ?_ ?_
+    · intro x p q
+      rw [Am_oneW]
+      unfold Pm
+      rw [Pf_RC]
+      have hs : splits (oneW x).1 = [] := rfl
+      rw [hs]
+      rfl
+    · intro x w' ih p q
+      have hP : Pm R deg d b (consW x w') (catW p q) =
+          (if w' = q then Pm R deg d b (oneW x) p else 0) +
+          ((splits w'.1).map (fun c => if c.2 = q then Pm R deg d b (consW x c.1) p else 0)).sum := by
+        unfold Pm
+        rw [Pf_RC, splits_consW, List.map_cons, List.sum_cons, List.map_map]
+        rfl
+      rw [Am_consW, hP, Q_id R deg d b x w' ih p q, splits_consW, List.map_cons, List.sum_cons,
+        List.map_map]
+      have hsum : ((splits w'.1).map ((Tf R deg d (Am R deg d b) p q) ∘
+            (fun c => (consW x c.1, c.2)))).sum =
+          ((splits w'.1).map (fun c => if c.2 = q then Pm R deg d b (consW x c.1) p else 0)).sum +
+          ((splits w'.1).map (fun c => (if c.2 = q then signR R (d * deg x) * MDf R deg d b x c.1 p else 0) +
+            signR R (d * degWord deg (consW x c.1)) *
+              (if consW x c.1 = p then Am R deg d b c.2 q else 0))).sum := by
+        rw [← List.sum_map_add]
+        congr 1
+        apply List.map_congr_left
+        intro c _
+        unfold Tf
+        simp only [Function.comp_apply]
+        rw [Am_consW]
+        split_ifs <;> ring
+      have hone : Tf R deg d (Am R deg d b) p q (oneW x, w') =
+          (if w' = q then Pm R deg d b (oneW x) p else 0) +
+            signR R (d * deg x) * (if oneW x = p then Am R deg d b w' q else 0) := by
+        unfold Tf
+        simp only
+        rw [Am_oneW, degWord_oneW, add_zero]
+      rw [hsum, hone]
+      ring
+  exact fun w p q => key w p q
+
+end AmCL
+
+section Uniq
+
+variable (R : CommRingData.{u}) {I : Type u} [DecidableEq I] (deg : I → ℤ) (d : ℤ)
+
+theorem list_sum_sub {γ : Type*} {K : Type*} [AddCommGroup K] (L : List γ) (f g : γ → K) :
+    (L.map (fun c => f c - g c)).sum = (L.map f).sum - (L.map g).sum := by
+  induction L with
+  | nil => simp
+  | cons a rest ih =>
+    rw [List.map_cons, List.sum_cons, List.map_cons, List.sum_cons, List.map_cons, List.sum_cons, ih]
+    abel
+
+theorem CL_sub (M N : Word I → Word I → R.Carrier) (hM : CL R deg d M) (hN : CL R deg d N) :
+    CL R deg d (fun w x => M w x - N w x) := by
+  intro w p q
+  show M w (catW p q) - N w (catW p q) = _
+  rw [hM, hN, ← list_sum_sub]
   congr 1
   apply List.map_congr_left
-  intro s _
-  simp only [Function.comp_apply, fm_extend_basis, FreeMod.coeff_add_def,
-             coeff_tensorLeft, coeff_tensorRight]
-  congr 1
-  by_cases hs : s.1 = p
-  · subst hs; simp
-  · simp [hs]
+  intro c _
+  split_ifs <;> ring
 
-/-- Main induction: `liftFn b` satisfies the graded co-Leibniz coderivation equation! -/
-private theorem liftFn_isCoder_aux {I : Type u} [DecidableEq I] (R : CommRingData.{u})
-    (deg : I → Int) (d : Int) (b : Word I → FreeMod R I) :
-    ∀ (l : List I) (hl : l ≠ []) (p q : Word I),
-      FreeMod.coeff R (liftFn R deg d b ⟨l, hl⟩) ⟨p.1 ++ q.1, word_append_ne_nil p q⟩ =
-      R.add
-        (sumRing R ((splits l).map (fun s =>
-          if s.2 = q then FreeMod.coeff R (liftFn R deg d b s.1) p else R.zero)))
-        (sumRing R ((splits l).map (fun s =>
-          if s.1 = p then R.mul (signR R (d * degWord deg p)) (FreeMod.coeff R (liftFn R deg d b s.2) q)
-          else R.zero))) := by
-  intro l
-  induction l with
-  | nil => intro hl; exact absurd rfl hl
-  | cons a rest ih =>
-    intro _ p q
-    cases rest with
-    | nil =>
-      -- Base case `l = [a]`: splits = [], and `liftFn b [a]` has only length-1 words
-      simp only [splits, List.map_nil, sumRing, R.zero_add]
-      rcases p with ⟨pl, hpl⟩
-      cases pl with
-      | nil => exact absurd rfl hpl
-      | cons p0 ps =>
-        rw [coeff_liftFn_cons]
-        simp only [List.cons_append, prefixesNonempty, List.map_cons, List.map_nil, sumRing, ring_add_zero]
-        have hne : ([] : List I) ≠ ps ++ q.1 := by
-          cases ps with
-          | nil => exact q.2.symm
-          | cons _ _ => exact (List.cons_ne_nil _ _).symm
-        simp [hne]
-    | cons b0 tl =>
-      -- Inductive step `l = a :: b0 :: tl`
-      rcases p with ⟨pl, hpl⟩
-      cases pl with
-      | nil => exact absurd rfl hpl
-      | cons p0 ps =>
-        cases ps with
-        | nil =>
-          -- Subcase 1: `p.1 = [p0]`
-          rcases q with ⟨ql, hql⟩
-          cases ql with
-          | nil => exact absurd rfl hql
-          | cons q0 qs =>
-            rw [coeff_liftFn_cons]
-            simp only [List.singleton_append]
-            -- Head part matches L(liftFn b, a :: b0 :: tl, [p0], q)
-            have hL : sumRing R ((prefixesNonempty (a :: b0 :: tl)).map (fun s =>
-                if s.2 = q0 :: qs then FreeMod.coeff R (b s.1) p0 else R.zero)) =
-                sumRing R ((splits (a :: b0 :: tl)).map (fun s =>
-                  if s.2 = ⟨q0 :: qs, List.cons_ne_nil _ _⟩ then
-                    FreeMod.coeff R (liftFn R deg d b s.1) ⟨[p0], List.cons_ne_nil _ _⟩
-                  else R.zero)) := by
-              rw [sumRing_prefixesNonempty_eq_splits R (a :: b0 :: tl) ⟨q0 :: qs, List.cons_ne_nil _ _⟩
-                (fun v => FreeMod.coeff R (b v) p0)]
-              congr 1
-              apply List.map_congr_left
-              intro s _
-              by_cases hs : s.2 = ⟨q0 :: qs, List.cons_ne_nil _ _⟩
-              · simp [hs, coeff_liftFn_single]
-              · simp [hs]
-            -- Tail part matches R(liftFn b, a :: b0 :: tl, [p0], q)
-            have hR : (if a = p0 then
-                R.mul (signR R (d * deg a))
-                  (FreeMod.coeff R (liftFn R deg d b ⟨b0 :: tl, List.cons_ne_nil _ _⟩)
-                    ⟨q0 :: qs, List.cons_ne_nil _ _⟩)
-                else R.zero) =
-                sumRing R ((splits (a :: b0 :: tl)).map (fun s =>
-                  if s.1 = ⟨[p0], List.cons_ne_nil _ _⟩ then
-                    R.mul (signR R (d * degWord deg ⟨[p0], List.cons_ne_nil _ _⟩))
-                      (FreeMod.coeff R (liftFn R deg d b s.2) ⟨q0 :: qs, List.cons_ne_nil _ _⟩)
-                  else R.zero)) := by
-              simp only [splits, List.map_cons, sumRing, List.map_map]
-              have htail0 : sumRing R (List.map ((fun s : Word I × Word I =>
-                  if s.1 = ⟨[p0], List.cons_ne_nil _ _⟩ then
-                    R.mul (signR R (d * degWord deg ⟨[p0], List.cons_ne_nil _ _⟩))
-                      (FreeMod.coeff R (liftFn R deg d b s.2) ⟨q0 :: qs, List.cons_ne_nil _ _⟩)
-                  else R.zero) ∘ fun p => (⟨a :: p.1.1, List.cons_ne_nil _ _⟩, p.2)) (splits (b0 :: tl))) = R.zero := by
-                apply sumRing_eq_zero
-                intro s _
-                simp only [Function.comp_apply]
-                have hne : (⟨a :: s.1.1, List.cons_ne_nil _ _⟩ : Word I) ≠ ⟨[p0], List.cons_ne_nil _ _⟩ := by
-                  intro heq; exact s.1.2 (List.cons.inj (congrArg Subtype.val heq)).2
-                simp [hne]
-              rw [htail0, ring_add_zero]
-              by_cases ha : a = p0
-              · subst ha
-                simp [degWord, degList]
-              · have hne : (⟨[a], List.cons_ne_nil _ _⟩ : Word I) ≠ ⟨[p0], List.cons_ne_nil _ _⟩ := by
-                  intro heq; exact ha (List.cons.inj (congrArg Subtype.val heq)).1
-                simp [ha, hne]
-            rw [hL, hR]
-        | cons p1 ps2 =>
-          -- Subcase 2: `p.1 = p0 :: p1 :: ps2`
-          rw [coeff_liftFn_cons]
-          let p' : Word I := ⟨p1 :: ps2, List.cons_ne_nil _ _⟩
-          have happ_val : (p0 :: p1 :: ps2) ++ q.1 = p0 :: (p'.1 ++ q.1) := rfl
-          -- Apply IH on `b0 :: tl` with `p'` and `q`
-          have hIH := ih (List.cons_ne_nil b0 tl) p' q
-          change R.add
-            (sumRing R ((prefixesNonempty (a :: b0 :: tl)).map (fun s =>
-              if s.2 = p'.1 ++ q.1 then FreeMod.coeff R (b s.1) p0 else R.zero)))
-            (if a = p0 then
-              R.mul (signR R (d * deg a))
-                (FreeMod.coeff R (liftFn R deg d b ⟨b0 :: tl, List.cons_ne_nil _ _⟩)
-                  ⟨p'.1 ++ q.1, word_append_ne_nil p' q⟩)
-             else R.zero) = _
-          rw [hIH]
-          -- Split the `if a = p0` over the sum `L_rest + R_rest`
-          have hsplit_if : (if a = p0 then
-              R.mul (signR R (d * deg a))
-                (R.add
-                  (sumRing R ((splits (b0 :: tl)).map (fun s =>
-                    if s.2 = q then FreeMod.coeff R (liftFn R deg d b s.1) p' else R.zero)))
-                  (sumRing R ((splits (b0 :: tl)).map (fun s =>
-                    if s.1 = p' then R.mul (signR R (d * degWord deg p'))
-                      (FreeMod.coeff R (liftFn R deg d b s.2) q) else R.zero))))
-              else R.zero) =
-              R.add
-                (if a = p0 then R.mul (signR R (d * deg a))
-                  (sumRing R ((splits (b0 :: tl)).map (fun s =>
-                    if s.2 = q then FreeMod.coeff R (liftFn R deg d b s.1) p' else R.zero)))
-                 else R.zero)
-                (if a = p0 then R.mul (signR R (d * deg a))
-                  (sumRing R ((splits (b0 :: tl)).map (fun s =>
-                    if s.1 = p' then R.mul (signR R (d * degWord deg p'))
-                      (FreeMod.coeff R (liftFn R deg d b s.2) q) else R.zero)))
-                 else R.zero) := by
-            by_cases ha : a = p0
-            · simp [ha, R.left_distrib]
-            · simp [ha, R.zero_add]
-          rw [hsplit_if, ← R.add_assoc]
-          congr 1
-          · -- First summand equals `L(liftFn b, a :: b0 :: tl, p0 :: p', q)`
-            rw [sumRing_prefixes_append R (a :: b0 :: tl) p'.1 q (fun v => FreeMod.coeff R (b v) p0)]
-            simp only [splits, List.map_cons, sumRing, List.map_map]
-            -- Head of `splits (a :: b0 :: tl)` is `([a], b0 :: tl)`:
-            -- Both LHS head (prefixesNonempty [a] with p' = p1 :: ps2 ≠ []) and RHS head (`coeff (liftFn b [a]) (p0 :: p1 :: ps2)`) are 0!
-            have hheadL : (if (⟨b0 :: tl, List.cons_ne_nil _ _⟩ : Word I) = q then
-                sumRing R (List.map (fun t => if t.2 = p'.1 then FreeMod.coeff R (b t.1) p0 else R.zero)
-                  (prefixesNonempty [a])) else R.zero) = R.zero := by
-              simp only [prefixesNonempty, List.map_cons, List.map_nil, sumRing, ring_add_zero]
-              have hne : ([] : List I) ≠ p'.1 := (List.cons_ne_nil p1 ps2).symm
-              simp [hne]
-            have hheadR : (if (⟨b0 :: tl, List.cons_ne_nil _ _⟩ : Word I) = q then
-                FreeMod.coeff R (liftFn R deg d b ⟨[a], List.cons_ne_nil _ _⟩)
-                  ⟨p0 :: p1 :: ps2, List.cons_ne_nil _ _⟩ else R.zero) = R.zero := by
-              rw [coeff_liftFn_cons]
-              simp only [prefixesNonempty, List.map_cons, List.map_nil, sumRing, ring_add_zero]
-              have hne : ([] : List I) ≠ p1 :: ps2 := (List.cons_ne_nil p1 ps2).symm
-              simp [hne]
-            rw [hheadL, hheadR, R.zero_add, R.zero_add]
-            -- Combine the two sums over `splits (b0 :: tl)`!
-            have hpush : (if a = p0 then R.mul (signR R (d * deg a))
-                (sumRing R ((splits (b0 :: tl)).map (fun s =>
-                  if s.2 = q then FreeMod.coeff R (liftFn R deg d b s.1) p' else R.zero)))
-                else R.zero) =
-                sumRing R ((splits (b0 :: tl)).map (fun s =>
-                  if s.2 = q then
-                    (if a = p0 then R.mul (signR R (d * deg a)) (FreeMod.coeff R (liftFn R deg d b s.1) p') else R.zero)
-                  else R.zero)) := by
-              by_cases ha : a = p0
-              · simp only [ha, ite_true, ← sumRing_map_mul_left]
-                congr 1; apply List.map_congr_left; intro s _
-                by_cases hs : s.2 = q <;> simp [hs, ring_mul_zero]
-              · simp only [ha, ite_false]
-                symm; apply sumRing_eq_zero; intro s _
-                by_cases hs : s.2 = q <;> simp [hs]
-            rw [hpush, ← sumRing_map_add]
-            congr 1
-            apply List.map_congr_left
-            intro s _
-            simp only [Function.comp_apply]
-            by_cases hs : s.2 = q
-            · simp only [hs, ite_true]
-              rw [coeff_liftFn_cons]
-              cases hs1 : s.1.1 with
-              | nil => exact absurd hs1 s.1.2
-              | cons s0 ss =>
-                have hs1_eq : s.1 = ⟨s0 :: ss, List.cons_ne_nil _ _⟩ := Subtype.ext hs1
-                rw [hs1_eq]
-            · simp [hs, R.zero_add]
-          · -- Second summand equals `R(liftFn b, a :: b0 :: tl, p0 :: p', q)`
-            simp only [splits, List.map_cons, sumRing, List.map_map]
-            have hheadR : (if (⟨[a], List.cons_ne_nil _ _⟩ : Word I) = ⟨p0 :: p1 :: ps2, List.cons_ne_nil _ _⟩ then
-                R.mul (signR R (d * degWord deg ⟨p0 :: p1 :: ps2, List.cons_ne_nil _ _⟩))
-                  (FreeMod.coeff R (liftFn R deg d b ⟨b0 :: tl, List.cons_ne_nil _ _⟩) q) else R.zero) = R.zero := by
-              have hne : (⟨[a], List.cons_ne_nil _ _⟩ : Word I) ≠ ⟨p0 :: p1 :: ps2, List.cons_ne_nil _ _⟩ := by
-                intro heq; exact List.cons_ne_nil p1 ps2 (List.cons.inj (congrArg Subtype.val heq)).2.symm
-              simp [hne]
-            rw [hheadR, R.zero_add]
-            by_cases ha : a = p0
-            · subst ha
-              simp only [ite_true, ← sumRing_map_mul_left]
-              congr 1
-              apply List.map_congr_left
-              intro s _
-              simp only [Function.comp_apply]
-              have hiff : ((⟨a :: s.1.1, List.cons_ne_nil _ _⟩ : Word I) = ⟨a :: p1 :: ps2, hpl⟩) ↔
-                  (s.1 = p') := by
-                constructor
-                · intro h; exact Subtype.ext (List.cons.inj (congrArg Subtype.val h)).2
-                · intro h; exact Subtype.ext (by rw [congrArg Subtype.val h])
-              by_cases hs : s.1 = p'
-              · rw [hiff.mpr hs]; simp only [hs, ite_true, ← R.mul_assoc, signR_mul]
-                have hdeg : d * deg a + d * degWord deg p' =
-                    d * degWord deg ⟨a :: p1 :: ps2, hpl⟩ := by
-                  change d * deg a + d * degList deg (p1 :: ps2) = d * (deg a + degList deg (p1 :: ps2))
-                  exact (Int.mul_add d (deg a) (degList deg (p1 :: ps2))).symm
-                rw [hdeg]
-              · have hs' : (⟨a :: s.1.1, List.cons_ne_nil _ _⟩ : Word I) ≠ ⟨a :: p1 :: ps2, List.cons_ne_nil _ _⟩ :=
-                  fun h => hs (hiff.mp h)
-                simp [hs, hs', ring_mul_zero]
-            · simp only [ha, ite_false]
-              symm
-              apply sumRing_eq_zero
-              intro s _
-              simp only [Function.comp_apply]
-              have hne : (⟨a :: s.1.1, List.cons_ne_nil _ _⟩ : Word I) ≠ ⟨p0 :: p1 :: ps2, List.cons_ne_nil _ _⟩ := by
-                intro h; exact ha (List.cons.inj (congrArg Subtype.val h)).1
-              simp [hne]
+theorem CL_unique (M : Word I → Word I → R.Carrier) (hM : CL R deg d M)
+    (hproj : ∀ w y, M w (oneW y) = 0) : ∀ w x, M w x = 0 := by
+  suffices h : ∀ n, ∀ x : Word I, x.1.length = n → ∀ w, M w x = 0 from
+    fun w x => h _ x rfl w
+  intro n
+  induction n using Nat.strong_induction_on with
+  | _ n ih =>
+    intro x hx w
+    obtain ⟨xl, hxne⟩ := x
+    cases xl with
+    | nil => exact absurd rfl hxne
+    | cons x0 xs =>
+      by_cases hxs : xs = []
+      · subst hxs
+        exact hproj w x0
+      · have hx' : (⟨x0 :: xs, hxne⟩ : Word I) = catW (oneW x0) ⟨xs, hxs⟩ := rfl
+        rw [hx', hM]
+        apply List.sum_eq_zero
+        intro t ht
+        rw [List.mem_map] at ht
+        obtain ⟨c, _, rfl⟩ := ht
+        have h1 : (if c.2 = (⟨xs, hxs⟩ : Word I) then M c.1 (oneW x0) else 0) = 0 := by
+          split_ifs
+          · exact hproj _ _
+          · rfl
+        have h2 : (if c.1 = oneW x0 then M c.2 ⟨xs, hxs⟩ else 0) = 0 := by
+          split_ifs
+          · apply ih xs.length _ _ rfl
+            have : (x0 :: xs).length = n := hx
+            simp at this
+            omega
+          · rfl
+        rw [h1, h2, mul_zero, add_zero]
 
-private def coderivOfFamily {I : Type u} [DecidableEq I] (R : CommRingData.{u})
-    (deg : I → Int) {d : Int} (b : MultilinearFamily R I deg d) :
-    Coderiv R I deg d where
-  endo := {
-    fn := liftFn R deg d b.map
-    isDeg := liftFn_isDeg R deg b
-  }
-  isCoder := fun w => by
-    apply FreeMod.ext_def R
-    intro ⟨p, q⟩
-    rw [coeff_extend_deconcat, coeff_coderiv_rhs]
-    exact liftFn_isCoder_aux R deg d b.map w.1 w.2 p q
+theorem coder_unique (F G : Word I → FreeMod R (Word I))
+    (hF : CL R deg d (fun w x => toF R (F w) x)) (hG : CL R deg d (fun w x => toF R (G w) x))
+    (hproj : ∀ w y, toF R (F w) (oneW y) = toF R (G w) (oneW y)) : ∀ w, F w = G w := by
+  intro w
+  apply toF_inj
+  apply Finsupp.ext
+  intro x
+  have := CL_unique R deg d _ (CL_sub R deg d _ _ hF hG) (fun w y => sub_eq_zero.mpr (hproj w y)) w x
+  exact sub_eq_zero.mp this
 
-/-- Part 2: Universal property of degree-`d` coderivations on `Tbar^c(V)`. -/
-private def coderivEquiv {I : Type u} [DecidableEq I] (R : CommRingData.{u})
-    (deg : I → Int) (d : Int) :
-    Coderiv R I deg d ≃ MultilinearFamily R I deg d where
-  toFun := proj1Map R deg
-  invFun := coderivOfFamily R deg
-  left_inv := fun D => by
-    apply coderiv_eq_of_proj1 R deg
-    intro w y
-    change FreeMod.coeff R (liftFn R deg d (proj1Map R deg D).map w) ⟨[y], List.cons_ne_nil _ _⟩ = _
-    rw [coeff_liftFn_single, coeff_proj1Map]
-  right_inv := fun b => by
-    cases b with
-    | mk bm bdeg =>
-      have hmap : (proj1Map R deg (coderivOfFamily R deg ⟨bm, bdeg⟩)).map = bm := by
-        funext w
-        apply FreeMod.ext_def R; intro y
-        rw [coeff_proj1Map]
-        exact coeff_liftFn_single R deg d bm w y
-      cases h : proj1Map R deg (coderivOfFamily R deg ⟨bm, bdeg⟩) with
-      | mk pm pdeg =>
-        have hpm : pm = bm := by simpa [h] using hmap
-        subst hpm
-        rfl
+end Uniq
 
-private theorem part2_universal {I : Type u} [DecidableEq I] (R : CommRingData.{u})
-    (deg : I → Int) (d : Int) :
-    ∃ e : Coderiv R I deg d ≃ MultilinearFamily R I deg d,
-      ∀ (D : Coderiv R I deg d) (w : Word I) (y : I),
-        FreeMod.coeff R ((e D).map w) y =
-          FreeMod.coeff R (D.endo.fn w) ⟨[y], List.cons_ne_nil _ _⟩ :=
-  ⟨coderivEquiv R deg d, fun D w y => coeff_proj1Map R deg D w y⟩
+section Part2
 
--- ============================================================================
--- Section 4: Square-Zero Degree-1 Coderivations ≃ A_infinity Structures (Part 3)
--- ============================================================================
+variable (R : CommRingData.{u}) {I : Type u} [DecidableEq I] (deg : I → ℤ) (d : ℤ)
 
-/-- If `D` is a degree-1 coderivation on `Tbar^c(V)`, then `D ∘ D` is a degree-2 coderivation! -/
-private def compCoderivDeg1 {I : Type u} [DecidableEq I] (R : CommRingData.{u})
-    (deg : I → Int) (D : Coderiv R I deg 1) :
-    Coderiv R I deg 2 where
-  endo := {
-    fn := compEndo R deg D.endo D.endo
-    isDeg := fun w u hu => by
-      unfold compEndo at hu
-      by_cases hdeg : degWord deg u = degWord deg w + 2
-      · exact hdeg
-      · exfalso; apply hu
-        apply coeff_extend_nonzero
-        intro v hv
-        by_cases hdv : FreeMod.coeff R (D.endo.fn v) u = R.zero
-        · exact hdv
-        · exfalso; apply hdeg
-          have h1 := D.endo.isDeg w v hv
-          have h2 := D.endo.isDeg v u hdv
-          omega
-  }
-  isCoder := fun w => by
-    let L : Word I × Word I → FreeMod R (Word I × Word I) := tensorLeft R D.endo.fn
-    let T : Word I × Word I → FreeMod R (Word I × Word I) := tensorRight R (degWord deg) 1 D.endo.fn
-    have hstep1 : FreeMod.extend R (deconcat R) (compEndo R deg D.endo D.endo w) =
-        FreeMod.extend R (fun p => FreeMod.extend R (fun q => FreeMod.add R (L q) (T q))
-          (FreeMod.add R (L p) (T p))) (deconcat R w) := by
-      unfold compEndo
-      rw [fm_extend_comp]
-      rw [fm_extend_congr R (fun v => D.isCoder v)]
-      rw [← fm_extend_comp, D.isCoder w, fm_extend_comp]
-    rw [hstep1]
-    apply fm_extend_congr R
-    intro p
-    apply FreeMod.ext_def R
-    intro ⟨u, v⟩
-    rw [fm_extend_add, fm_extend_add_fun, fm_extend_add_fun,
-        FreeMod.coeff_add_def, FreeMod.coeff_add_def, FreeMod.coeff_add_def,
-        FreeMod.coeff_add_def]
-    -- Compute the 4 terms at (u, v):
-    -- 1. L(L p) = tensorLeft (D²) p
-    have hLL : FreeMod.coeff R (FreeMod.extend R L (L p)) (u, v) =
-        FreeMod.coeff R (tensorLeft R (compEndo R deg D.endo D.endo) p) (u, v) := by
-      have h1 : FreeMod.extend R L (L p) = tensorLeft R (compEndo R deg D.endo D.endo) p := by
-        unfold L tensorLeft compEndo
-        rw [fm_extend_comp, fm_extend_comp]
-        apply fm_extend_congr R
-        intro a'
-        rw [fm_extend_basis]
-      rw [h1]
-    -- 2. T(T p) = tensorRight deg 2 (D²) p
-    have hTT : FreeMod.coeff R (FreeMod.extend R T (T p)) (u, v) =
-        FreeMod.coeff R (tensorRight R (degWord deg) 2 (compEndo R deg D.endo D.endo) p) (u, v) := by
-      have h1 : FreeMod.extend R T (T p) =
-          tensorRight R (degWord deg) 2 (compEndo R deg D.endo D.endo) p := by
-        unfold T tensorRight compEndo
-        rw [fm_extend_smul]
-        have hinner : FreeMod.extend R (fun q => FreeMod.smul R (signR R (1 * degWord deg q.1))
-            (FreeMod.extend R (fun b' => FreeMod.basis R (q.1, b')) (D.endo.fn q.2)))
-            (FreeMod.extend R (fun b' => FreeMod.basis R (p.1, b')) (D.endo.fn p.2)) =
-            FreeMod.smul R (signR R (1 * degWord deg p.1))
-              (FreeMod.extend R (fun b' => FreeMod.basis R (p.1, b'))
-                (FreeMod.extend R D.endo.fn (D.endo.fn p.2))) := by
-          rw [fm_extend_comp, fm_extend_comp]
-          rw [fm_extend_congr R (fun b' => by rw [fm_extend_basis])]
-          exact fm_extend_smul_fun R (signR R (1 * degWord deg p.1)) (fun b' => FreeMod.extend R (fun b'' => FreeMod.basis R (p.1, b'')) (D.endo.fn b')) (D.endo.fn p.2)
-        rw [hinner, fm_smul_smul, signR_mul]
-        have h2 : 1 * degWord deg p.1 + 1 * degWord deg p.1 = 2 * degWord deg p.1 := by omega
-        rw [h2]
-      rw [h1]
-    -- 3. L(T p) + T(L p) = 0 by Koszul sign cancellation!
-    have hLT : FreeMod.coeff R (FreeMod.extend R L (T p)) (u, v) =
-        R.mul (signR R (degWord deg p.1))
-          (R.mul (FreeMod.coeff R (D.endo.fn p.1) u) (FreeMod.coeff R (D.endo.fn p.2) v)) := by
-      unfold L T tensorLeft tensorRight
-      rw [fm_extend_smul, FreeMod.coeff_smul_def, fm_extend_comp]
-      have h1 : FreeMod.extend R (fun b' => FreeMod.extend R (fun a' => FreeMod.basis R (a', b')) (D.endo.fn p.1))
-          (D.endo.fn p.2) =
-          FreeMod.extend R (fun b' => FreeMod.extend R (fun a' => FreeMod.basis R (a', b')) (D.endo.fn p.1))
-            (D.endo.fn p.2) := rfl
-      rw [fm_extend_congr R (fun b' => by rw [fm_extend_basis])]
-      rw [coeff_extend_delta R _ (D.endo.fn p.2) (u, v) v (FreeMod.coeff R (D.endo.fn p.1) u) (fun b' => by
-        by_cases hb : b' = v
-        · subst hb
-          simp only [ite_true]
-          rw [coeff_extend_delta R _ (D.endo.fn p.1) (u, b') u R.one (fun a' => by
-            rw [coeff_basis]; simp), ring_mul_one]
-        · simp only [hb, ite_false]
-          apply coeff_extend_zero_at
-          intro a'; rw [coeff_basis]
-          have hne : (a', b') ≠ (u, v) := fun h => hb (Prod.mk.inj h).2
-          simp [hne])]
-      rw [Int.one_mul, R.mul_comm (FreeMod.coeff R (D.endo.fn p.2) v)]
-    have hTL : FreeMod.coeff R (FreeMod.extend R T (L p)) (u, v) =
-        R.neg (R.mul (signR R (degWord deg p.1))
-          (R.mul (FreeMod.coeff R (D.endo.fn p.1) u) (FreeMod.coeff R (D.endo.fn p.2) v))) := by
-      unfold L T tensorLeft tensorRight
-      rw [fm_extend_comp, fm_extend_congr R (fun a' => by rw [fm_extend_basis])]
-      rw [coeff_extend_delta R _ (D.endo.fn p.1) (u, v) u
-        (R.mul (signR R (1 * degWord deg u)) (FreeMod.coeff R (D.endo.fn p.2) v)) (fun a' => by
-        rw [FreeMod.coeff_smul_def]
-        by_cases ha : a' = u
-        · subst ha
-          simp only [ite_true]
-          rw [coeff_extend_delta R _ (D.endo.fn p.2) (a', v) v R.one (fun b' => by
-            rw [coeff_basis]; simp), ring_mul_one]
-        · simp only [ha, ite_false]
-          rw [coeff_extend_zero_at R _ (D.endo.fn p.2) (u, v) (fun b' => by
-            rw [coeff_basis]
-            have hne : (a', b') ≠ (u, v) := fun h => ha (Prod.mk.inj h).1
-            simp [hne]), ring_mul_zero])]
-      by_cases hdu : FreeMod.coeff R (D.endo.fn p.1) u = R.zero
-      · rw [hdu, ring_zero_mul, ring_zero_mul, ring_mul_zero, ring_neg_zero]
-      · have hdeg := D.endo.isDeg p.1 u hdu
-        rw [Int.one_mul, hdeg, signR_add_one, ring_neg_mul, ring_mul_neg,
-            ← R.mul_assoc, R.mul_comm (FreeMod.coeff R (D.endo.fn p.1) u), R.mul_assoc]
-    rw [hLL, hTT, hLT, hTL]
-    -- (A + (-X)) + (X + B) = A + B
-    rw [R.add_comm (R.mul (signR R (degWord deg p.1)) _),
-        ring_add_comm_four, ring_neg_add, ring_add_zero]
+omit [DecidableEq I] in
+theorem mem_triples : ∀ (l : List I) (tr : List I × Word I × List I),
+    tr ∈ triples l → tr.1 ++ tr.2.1.1 ++ tr.2.2 = l
+  | [], tr, h => absurd h List.not_mem_nil
+  | x :: rest, tr, h => by
+    rw [triples_cons, List.mem_append] at h
+    rcases h with h | h
+    · rw [List.mem_map] at h
+      obtain ⟨c, hc, rfl⟩ := h
+      exact (mem_prefixes (x :: rest) c.1 c.2).mp hc
+    · rw [List.mem_map] at h
+      obtain ⟨t, ht, rfl⟩ := h
+      have := mem_triples rest t ht
+      simp only [List.cons_append]
+      rw [this]
 
-/-- Zero coderivation of any degree `d`. -/
-private def zeroCoderiv {I : Type u} [DecidableEq I] (R : CommRingData.{u})
-    (deg : I → Int) (d : Int) : Coderiv R I deg d where
-  endo := {
-    fn := fun _ => FreeMod.zero R
-    isDeg := fun _ _ h => absurd rfl h
-  }
-  isCoder := fun w => by
-    apply FreeMod.ext_def R; intro ⟨u, v⟩
-    rw [coeff_extend_deconcat, coeff_zero, coeff_coderiv_rhs]
-    have h1 : sumRing R ((splits w.1).map (fun s => if s.2 = v then FreeMod.coeff R (FreeMod.zero R) u else R.zero)) = R.zero := by
-      apply sumRing_eq_zero; intro s _; by_cases hs : s.2 = v <;> simp [hs, coeff_zero]
-    have h2 : sumRing R ((splits w.1).map (fun s =>
-        if s.1 = u then R.mul (signR R (d * degWord deg u)) (FreeMod.coeff R (FreeMod.zero R) v) else R.zero)) = R.zero := by
-      apply sumRing_eq_zero; intro s _; by_cases hs : s.1 = u <;> simp [hs, coeff_zero, ring_mul_zero]
-    rw [h1, h2, R.zero_add]
+omit [DecidableEq I] in
+theorem degList_append (a b : List I) : degList deg (a ++ b) = degList deg a + degList deg b := by
+  induction a with
+  | nil => simp [degList]
+  | cons x rest ih => simp only [List.cons_append, degList, ih]; ring
 
-/-- A degree-1 coderivation `D` squares to zero iff its length-1 projection `pi_1 ∘ D²` vanishes! -/
-private theorem sq_zero_iff_proj1 {I : Type u} [DecidableEq I] (R : CommRingData.{u})
-    (deg : I → Int) (D : Coderiv R I deg 1) :
-    (∀ w, compEndo R deg D.endo D.endo w = FreeMod.zero R) ↔
-    (∀ w y, FreeMod.coeff R (compEndo R deg D.endo D.endo w) ⟨[y], List.cons_ne_nil _ _⟩ = R.zero) := by
+theorem Dfun_isDeg (b : MultilinearFamily R I deg d) (w u : Word I)
+    (h : FreeMod.coeff R (Dfun R deg d b w) u ≠ R.zero) :
+    degWord deg u = degWord deg w + d := by
+  have h' : toF R (Dfun R deg d b w) u ≠ 0 := by
+    rw [toF_apply]
+    exact h
+  rw [toF_Dfun, lsum_apply] at h'
+  have hex : ∃ tr ∈ triples w.1, toF R (termD R deg d b tr) u ≠ 0 := by
+    by_contra hcon
+    push Not at hcon
+    apply h'
+    apply List.sum_eq_zero
+    intro t ht
+    rw [List.mem_map] at ht
+    obtain ⟨f, hf, rfl⟩ := ht
+    rw [List.mem_map] at hf
+    obtain ⟨tr, htr, rfl⟩ := hf
+    exact hcon tr htr
+  obtain ⟨tr, htr, hne⟩ := hex
+  rw [toF_termD, Finsupp.smul_apply] at hne
+  have hne2 : Finsupp.mapDomain (insF tr.1 tr.2.2) (betaF R deg d b tr.2.1) u ≠ 0 := by
+    intro h0
+    apply hne
+    rw [h0, smul_zero]
+  have hsupp : u ∈ (Finsupp.mapDomain (insF tr.1 tr.2.2) (betaF R deg d b tr.2.1)).support :=
+    Finsupp.mem_support_iff.mpr hne2
+  obtain ⟨y, hy, hyu⟩ := Finset.mem_image.mp (Finsupp.mapDomain_support hsupp)
+  have hy' : betaF R deg d b tr.2.1 y ≠ 0 := Finsupp.mem_support_iff.mp hy
+  have hdy : deg y = degWord deg tr.2.1 + d := by
+    apply b.isDeg tr.2.1 y
+    unfold betaF at hy'
+    rw [toF_apply] at hy'
+    exact hy'
+  have hw := mem_triples w.1 tr htr
+  have hu : u.1 = tr.1 ++ [y] ++ tr.2.2 := by
+    rw [← hyu]
+    rfl
+  show degList deg u.1 = degList deg w.1 + d
+  rw [hu, ← hw]
+  simp only [degList_append, degList]
+  have : degWord deg tr.2.1 = degList deg tr.2.1.1 := rfl
+  rw [this] at hdy
+  rw [hdy]
+  ring
+
+def lenOne (R : CommRingData.{u}) (u : Word I) : FreeMod R I :=
+  match u with
+  | ⟨[y], _⟩ => FreeMod.basis R y
+  | _ => FreeMod.zero R
+
+omit [DecidableEq I] in
+theorem toF_lenOne [DecidableEq I] (R : CommRingData.{u}) (u : Word I) (y : I) :
+    toF R (lenOne R u) y = if u = oneW y then 1 else 0 := by
+  obtain ⟨l, hl⟩ := u
+  rcases l with _ | ⟨a, _ | ⟨b, t⟩⟩
+  · exact absurd rfl hl
+  · show toF R (FreeMod.basis R a) y = _
+    rw [toF_basis, Finsupp.single_apply]
+    by_cases h : a = y
+    · subst h
+      rw [if_pos rfl]
+      exact (if_pos rfl).symm
+    · rw [if_neg h]
+      exact (if_neg (fun h' => h (oneW_inj h'))).symm
+  · show toF R (FreeMod.zero R) y = _
+    rw [toF_zero, if_neg]
+    · rfl
+    · intro h'
+      have := congrArg (fun w : Word I => w.1.length) h'
+      simp [oneW] at this
+
+noncomputable def projF (R : CommRingData.{u}) (x : FreeMod R (Word I)) : FreeMod R I :=
+  FreeMod.extend R (lenOne R) x
+
+theorem toF_projF (R : CommRingData.{u}) (x : FreeMod R (Word I)) (y : I) :
+    toF R (projF R x) y = toF R x (oneW y) := by
+  unfold projF
+  rw [toF_extend]
+  refine (lc_apply_point _ _ _ (oneW y) 1 ?_).trans (mul_one _)
+  intro u
+  exact toF_lenOne R u y
+
+noncomputable def MFofCoderiv (D : Coderiv R I deg d) : MultilinearFamily R I deg d :=
+  ⟨fun w => projF R (D.endo.fn w), fun w y h => by
+    have h1 : FreeMod.coeff R (projF R (D.endo.fn w)) y = FreeMod.coeff R (D.endo.fn w) (oneW y) := by
+      rw [← toF_apply, toF_projF, toF_apply]
+    rw [h1] at h
+    have := D.endo.isDeg w (oneW y) h
+    rw [degWord_oneW] at this
+    omega⟩
+
+def CoderivOfMF (b : MultilinearFamily R I deg d) : Coderiv R I deg d :=
+  ⟨⟨Dfun R deg d b, Dfun_isDeg R deg d b⟩,
+    (IsCoder_iff R deg d (Dfun R deg d b) (Dfun_isDeg R deg d b)).mpr (Am_CL R deg d b)⟩
+
+theorem CoderivOfMF_MFofCoderiv (D : Coderiv R I deg d) :
+    CoderivOfMF R deg d (MFofCoderiv R deg d D) = D := by
+  have hG := (IsCoder_iff R deg d D.endo.fn D.endo.isDeg).mp D.isCoder
+  have hfn := coder_unique R deg d (Dfun R deg d (MFofCoderiv R deg d D)) D.endo.fn
+    (Am_CL R deg d (MFofCoderiv R deg d D)) hG (by
+      intro w y
+      have := Am_proj R deg d (MFofCoderiv R deg d D) w y
+      unfold Am at this
+      rw [this]
+      show toF R (projF R (D.endo.fn w)) y = _
+      rw [toF_projF])
+  obtain ⟨⟨fn, hdeg⟩, hc⟩ := D
+  have hf : Dfun R deg d (MFofCoderiv R deg d ⟨⟨fn, hdeg⟩, hc⟩) = fn := funext hfn
+  show (⟨⟨Dfun R deg d (MFofCoderiv R deg d ⟨⟨fn, hdeg⟩, hc⟩), _⟩, _⟩ : Coderiv R I deg d) =
+    ⟨⟨fn, hdeg⟩, hc⟩
+  congr
+
+theorem MFofCoderiv_CoderivOfMF (b : MultilinearFamily R I deg d) :
+    MFofCoderiv R deg d (CoderivOfMF R deg d b) = b := by
+  obtain ⟨map, hdeg⟩ := b
+  show (⟨fun w => projF R (Dfun R deg d ⟨map, hdeg⟩ w), _⟩ : MultilinearFamily R I deg d) =
+    ⟨map, hdeg⟩
+  have hm : (fun w => projF R (Dfun R deg d ⟨map, hdeg⟩ w)) = map := by
+    funext w
+    apply toF_inj
+    apply Finsupp.ext
+    intro y
+    rw [toF_projF]
+    exact Am_proj R deg d ⟨map, hdeg⟩ w y
+  congr
+
+theorem part2 : ∃ e : Coderiv R I deg d ≃ MultilinearFamily R I deg d,
+    ∀ (D : Coderiv R I deg d) (w : Word I) (y : I),
+      FreeMod.coeff R ((e D).map w) y =
+        FreeMod.coeff R (D.endo.fn w) ⟨[y], List.cons_ne_nil _ _⟩ := by
+  refine ⟨⟨MFofCoderiv R deg d, CoderivOfMF R deg d, ?_, ?_⟩, ?_⟩
+  · intro D
+    exact CoderivOfMF_MFofCoderiv R deg d D
+  · intro b
+    exact MFofCoderiv_CoderivOfMF R deg d b
+  · intro D w y
+    show FreeMod.coeff R (projF R (D.endo.fn w)) y = _
+    rw [← toF_apply, toF_projF, toF_apply]
+    rfl
+
+end Part2
+
+section Ops
+
+open scoped TensorProduct
+
+variable (R : CommRingData.{u}) (I : Type u)
+
+abbrev VK := Word I →₀ R.Carrier
+
+abbrev VVK := (Word I × Word I) →₀ R.Carrier
+
+noncomputable def Ee : (VK R I ⊗[R.Carrier] VK R I) ≃ₗ[R.Carrier] VVK R I :=
+  finsuppTensorFinsupp' R.Carrier (Word I) (Word I)
+
+noncomputable def cj (X : Module.End R.Carrier (VK R I ⊗[R.Carrier] VK R I)) :
+    Module.End R.Carrier (VVK R I) :=
+  (Ee R I).toLinearMap ∘ₗ X ∘ₗ (Ee R I).symm.toLinearMap
+
+theorem cj_mul (X Y : Module.End R.Carrier (VK R I ⊗[R.Carrier] VK R I)) :
+    cj R I X * cj R I Y = cj R I (X * Y) := by
+  apply LinearMap.ext
+  intro x
+  simp [cj, Module.End.mul_apply]
+
+theorem cj_add (X Y : Module.End R.Carrier (VK R I ⊗[R.Carrier] VK R I)) :
+    cj R I (X + Y) = cj R I X + cj R I Y := by
+  apply LinearMap.ext
+  intro x
+  simp [cj]
+
+theorem cj_zero : cj R I 0 = 0 := by
+  apply LinearMap.ext
+  intro x
+  simp [cj]
+
+theorem Ee_tmul_single (u : VK R I) (b : Word I) :
+    Ee R I (u ⊗ₜ[R.Carrier] Finsupp.single b 1) = Finsupp.mapDomain (fun x => (x, b)) u := by
+  induction u using Finsupp.induction_linear with
+  | zero => simp
+  | add f g hf hg => rw [TensorProduct.add_tmul, map_add, hf, hg, Finsupp.mapDomain_add]
+  | single a r =>
+    unfold Ee
+    rw [finsuppTensorFinsupp'_single_tmul_single, Finsupp.mapDomain_single, mul_one]
+
+theorem Ee_single_tmul (a : Word I) (v : VK R I) :
+    Ee R I (Finsupp.single a 1 ⊗ₜ[R.Carrier] v) = Finsupp.mapDomain (fun y => (a, y)) v := by
+  induction v using Finsupp.induction_linear with
+  | zero => simp
+  | add f g hf hg => rw [TensorProduct.tmul_add, map_add, hf, hg, Finsupp.mapDomain_add]
+  | single b r =>
+    unfold Ee
+    rw [finsuppTensorFinsupp'_single_tmul_single, Finsupp.mapDomain_single, one_mul]
+
+theorem Ee_symm_single (c : Word I × Word I) :
+    (Ee R I).symm (Finsupp.single c 1) =
+      Finsupp.single c.1 1 ⊗ₜ[R.Carrier] Finsupp.single c.2 1 := by
+  unfold Ee
+  have := finsuppTensorFinsupp'_symm_single_eq_single_one_tmul R.Carrier (Word I) (Word I) c 1
+  simpa using this
+
+noncomputable def TLo (T : Module.End R.Carrier (VK R I)) : Module.End R.Carrier (VVK R I) :=
+  cj R I (TensorProduct.map T LinearMap.id)
+
+noncomputable def TRo (σ T : Module.End R.Carrier (VK R I)) : Module.End R.Carrier (VVK R I) :=
+  cj R I (TensorProduct.map σ T)
+
+noncomputable def sigO (s : Word I → R.Carrier) : Module.End R.Carrier (VK R I) :=
+  Finsupp.linearCombination R.Carrier (fun a => s a • Finsupp.single a 1)
+
+theorem TLo_single (T : Module.End R.Carrier (VK R I)) (c : Word I × Word I) :
+    TLo R I T (Finsupp.single c 1) =
+      Finsupp.mapDomain (fun x => (x, c.2)) (T (Finsupp.single c.1 1)) := by
+  unfold TLo cj
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe]
+  rw [Ee_symm_single, TensorProduct.map_tmul, LinearMap.id_apply, Ee_tmul_single]
+
+theorem TRo_sigO_single (s : Word I → R.Carrier) (T : Module.End R.Carrier (VK R I))
+    (c : Word I × Word I) :
+    TRo R I (sigO R I s) T (Finsupp.single c 1) =
+      s c.1 • Finsupp.mapDomain (fun y => (c.1, y)) (T (Finsupp.single c.2 1)) := by
+  unfold TRo cj
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe]
+  rw [Ee_symm_single, TensorProduct.map_tmul]
+  have h : sigO R I s (Finsupp.single c.1 1) = s c.1 • Finsupp.single c.1 1 := by
+    unfold sigO
+    rw [Finsupp.linearCombination_single, one_smul]
+  rw [h, ← TensorProduct.smul_tmul', map_smul, Ee_single_tmul]
+
+theorem eq_of_basis {α M : Type*} [AddCommMonoid M] [Module R.Carrier M]
+    (L1 L2 : (α →₀ R.Carrier) →ₗ[R.Carrier] M)
+    (h : ∀ a, L1 (Finsupp.single a 1) = L2 (Finsupp.single a 1)) : L1 = L2 := by
+  apply Finsupp.lhom_ext
+  intro a r
+  rw [← Finsupp.smul_single_one, map_smul, map_smul, h a]
+
+theorem lc_single_self {α M : Type*} [AddCommMonoid M] [Module R.Carrier M]
+    (L : (α →₀ R.Carrier) →ₗ[R.Carrier] M) :
+    Finsupp.linearCombination R.Carrier (fun a => L (Finsupp.single a 1)) = L := by
+  apply eq_of_basis
+  intro a
+  rw [Finsupp.linearCombination_single, one_smul]
+
+end Ops
+
+section Ops2
+
+open scoped TensorProduct
+
+variable (R : CommRingData.{u}) (I : Type u) [DecidableEq I]
+
+noncomputable def Dop (F : Word I → FreeMod R (Word I)) : Module.End R.Carrier (VK R I) :=
+  Finsupp.linearCombination R.Carrier (fun w => toF R (F w))
+
+noncomputable def Dlt : VK R I →ₗ[R.Carrier] VVK R I :=
+  Finsupp.linearCombination R.Carrier (fun w => toF R (deconcat R w))
+
+theorem Dop_single (F : Word I → FreeMod R (Word I)) (w : Word I) :
+    Dop R I F (Finsupp.single w 1) = toF R (F w) := by
+  unfold Dop
+  rw [Finsupp.linearCombination_single, one_smul]
+
+theorem Dlt_single (w : Word I) : Dlt R I (Finsupp.single w 1) = toF R (deconcat R w) := by
+  unfold Dlt
+  rw [Finsupp.linearCombination_single, one_smul]
+
+def IsCoder' (deg : I → ℤ) (d : ℤ) (F : Word I → FreeMod R (Word I)) : Prop :=
+  ∀ w, FreeMod.extend R (deconcat R) (F w) =
+    FreeMod.extend R (fun p => FreeMod.add R (tensorLeft R F p)
+      (tensorRight R (degWord deg) d F p)) (deconcat R w)
+
+theorem IsCoder'_iff_CL (deg : I → ℤ) (d : ℤ) (F : Word I → FreeMod R (Word I)) :
+    IsCoder' R I deg d F ↔ CL R deg d (fun w x => toF R (F w) x) := by
+  have key : ∀ (w p q : Word I),
+      toF R (FreeMod.extend R (fun p => FreeMod.add R (tensorLeft R F p)
+        (tensorRight R (degWord deg) d F p)) (deconcat R w)) (p, q) =
+      ((splits w.1).map (fun c => (if c.2 = q then toF R (F c.1) p else 0) +
+        signR R (d * degWord deg c.1) * (if c.1 = p then toF R (F c.2) q else 0))).sum := by
+    intro w p q
+    rw [eval_rhs]
+    congr 1
+    apply List.map_congr_left
+    intro c _
+    rw [toF_add, Finsupp.add_apply, eval_tl, eval_tr]
   constructor
-  · intro h w y; rw [h w]; rfl
+  · intro h w p q
+    have := congrArg (fun t => toF R t (p, q)) (h w)
+    rw [eval_lhs, key] at this
+    exact this
   · intro h w
-    have heq : compCoderivDeg1 R deg D = zeroCoderiv R deg 2 := by
-      apply coderiv_eq_of_proj1 R deg
-      intro w' y'
-      exact h w' y'
-    exact congrFun (congrArg (fun C => C.endo.fn) heq) w
+    apply toF_inj
+    apply Finsupp.ext
+    rintro ⟨p, q⟩
+    rw [eval_lhs, key]
+    exact h w p q
 
-/-- Explicit formula for `pi_1 ∘ (liftFn b)²` in terms of `triples w.1`. -/
-private theorem coeff_comp_liftFn_single {I : Type u} [DecidableEq I] (R : CommRingData.{u})
-    (deg : I → Int) (b : Word I → FreeMod R I) (w : Word I) (y : I) :
-    FreeMod.coeff R (FreeMod.extend R (liftFn R deg 1 b) (liftFn R deg 1 b w)) ⟨[y], List.cons_ne_nil _ _⟩ =
-    sumRing R ((triples w.1).map (fun tr =>
-      R.mul (signR R (degList deg tr.1))
-        (FreeMod.coeff R (FreeMod.extend R (fun y' => b ⟨tr.1 ++ [y'] ++ tr.2.2, middle_ne_nil tr.1 tr.2.2 y'⟩)
-          (b tr.2.1)) y))) := by
-  change FreeMod.coeff R (FreeMod.extend R (liftFn R deg 1 b)
-    (FreeMod.sumList R ((triples w.1).map (fun tr =>
-      FreeMod.smul R (signR R (1 * degList deg tr.1))
-        (FreeMod.extend R (fun y' => FreeMod.basis R (⟨tr.1 ++ [y'] ++ tr.2.2, middle_ne_nil tr.1 tr.2.2 y'⟩ : Word I))
-          (b tr.2.1)))))) ⟨[y], List.cons_ne_nil _ _⟩ = _
-  rw [fm_extend_sumList, List.map_map, coeff_sumList, List.map_map]
+theorem toF_tensorLeft (F : Word I → FreeMod R (Word I)) (c : Word I × Word I) :
+    toF R (tensorLeft R F c) = TLo R I (Dop R I F) (Finsupp.single c 1) := by
+  rw [TLo_single, Dop_single]
+  unfold tensorLeft
+  rw [toF_extend]
+  simp only [toF_basis]
+  exact lc_single_eq_mapDomain (fun a' => (a', c.2)) _
+
+theorem toF_tensorRight (deg : I → ℤ) (d : ℤ) (F : Word I → FreeMod R (Word I))
+    (c : Word I × Word I) :
+    toF R (tensorRight R (degWord deg) d F c) =
+      TRo R I (sigO R I (fun a => signR R (d * degWord deg a))) (Dop R I F) (Finsupp.single c 1) := by
+  rw [TRo_sigO_single, Dop_single]
+  unfold tensorRight
+  rw [toF_smul, toF_extend]
+  simp only [toF_basis]
+  rw [lc_single_eq_mapDomain (fun b' => (c.1, b')) _]
+
+theorem IsCoder'_iff_op (deg : I → ℤ) (d : ℤ) (F : Word I → FreeMod R (Word I)) :
+    IsCoder' R I deg d F ↔
+      Dlt R I ∘ₗ Dop R I F =
+        (TLo R I (Dop R I F) +
+          TRo R I (sigO R I (fun a => signR R (d * degWord deg a))) (Dop R I F)) ∘ₗ Dlt R I := by
+  have hL : ∀ w, toF R (FreeMod.extend R (deconcat R) (F w)) =
+      (Dlt R I ∘ₗ Dop R I F) (Finsupp.single w 1) := by
+    intro w
+    rw [toF_extend, LinearMap.comp_apply, Dop_single]
+    rfl
+  have hR : ∀ w, toF R (FreeMod.extend R (fun p => FreeMod.add R (tensorLeft R F p)
+      (tensorRight R (degWord deg) d F p)) (deconcat R w)) =
+      ((TLo R I (Dop R I F) +
+          TRo R I (sigO R I (fun a => signR R (d * degWord deg a))) (Dop R I F)) ∘ₗ Dlt R I)
+        (Finsupp.single w 1) := by
+    intro w
+    rw [toF_extend, LinearMap.comp_apply, Dlt_single]
+    have : (fun p => toF R (FreeMod.add R (tensorLeft R F p) (tensorRight R (degWord deg) d F p))) =
+        fun p => (TLo R I (Dop R I F) +
+          TRo R I (sigO R I (fun a => signR R (d * degWord deg a))) (Dop R I F))
+            (Finsupp.single p 1) := by
+      funext p
+      rw [toF_add, toF_tensorLeft, toF_tensorRight]
+      rfl
+    rw [this, lc_single_self]
+  constructor
+  · intro h
+    apply eq_of_basis
+    intro w
+    rw [← hL, ← hR, h w]
+  · intro h w
+    apply toF_inj
+    rw [hL, hR, h]
+
+theorem Dop_comp (F : Word I → FreeMod R (Word I)) :
+    Dop R I (fun w => FreeMod.extend R F (F w)) = Dop R I F ∘ₗ Dop R I F := by
+  apply eq_of_basis
+  intro w
+  rw [Dop_single, LinearMap.comp_apply, Dop_single, toF_extend]
+  rfl
+
+end Ops2
+
+section Ops3
+
+open scoped TensorProduct
+
+theorem sq_algebra {K V : Type*} [CommRing K] [AddCommGroup V] [Module K V]
+    (D σ : Module.End K V) (hσ : σ * σ = 1) (hodd : D * σ + σ * D = 0) :
+    (TensorProduct.map D (1 : Module.End K V) + TensorProduct.map σ D) *
+        (TensorProduct.map D (1 : Module.End K V) + TensorProduct.map σ D) =
+      TensorProduct.map (D * D) (1 : Module.End K V) +
+        TensorProduct.map (1 : Module.End K V) (D * D) := by
+  have e1 : TensorProduct.map D (1 : Module.End K V) * TensorProduct.map D (1 : Module.End K V) =
+      TensorProduct.map (D * D) (1 : Module.End K V) := by
+    rw [← TensorProduct.map_mul, mul_one]
+  have e2 : TensorProduct.map σ D * TensorProduct.map σ D =
+      TensorProduct.map (1 : Module.End K V) (D * D) := by
+    rw [← TensorProduct.map_mul, hσ]
+  have e3 : TensorProduct.map D (1 : Module.End K V) * TensorProduct.map σ D +
+      TensorProduct.map σ D * TensorProduct.map D (1 : Module.End K V) = 0 := by
+    rw [← TensorProduct.map_mul, ← TensorProduct.map_mul, one_mul, mul_one,
+      ← TensorProduct.map_add_left, hodd, TensorProduct.map_zero_left]
+  calc _ = TensorProduct.map D (1 : Module.End K V) * TensorProduct.map D (1 : Module.End K V) +
+        TensorProduct.map σ D * TensorProduct.map σ D +
+        (TensorProduct.map D (1 : Module.End K V) * TensorProduct.map σ D +
+      TensorProduct.map σ D * TensorProduct.map D (1 : Module.End K V)) := by
+        simp only [add_mul, mul_add]; abel
+    _ = _ := by rw [e3, add_zero, e1, e2]
+
+variable (R : CommRingData.{u}) (I : Type u) [DecidableEq I]
+
+theorem sigO_apply (s : Word I → R.Carrier) (v : VK R I) (y : Word I) :
+    sigO R I s v y = s y * v y := by
+  induction v using Finsupp.induction_linear with
+  | zero => simp
+  | add f g hf hg => rw [map_add, Finsupp.add_apply, hf, hg, Finsupp.add_apply, mul_add]
+  | single a r =>
+    unfold sigO
+    rw [Finsupp.linearCombination_single, Finsupp.smul_apply, Finsupp.smul_apply,
+      Finsupp.single_apply, Finsupp.single_apply]
+    by_cases h : a = y
+    · subst h
+      simp [mul_comm]
+    · simp [h]
+
+omit [DecidableEq I] in
+theorem sigO_sq (s : Word I → R.Carrier) (hs : ∀ a, s a * s a = 1) :
+    sigO R I s * sigO R I s = 1 := by
+  apply eq_of_basis
+  intro a
+  have h : sigO R I s (Finsupp.single a 1) = s a • Finsupp.single a 1 := by
+    unfold sigO
+    rw [Finsupp.linearCombination_single, one_smul]
+  rw [Module.End.mul_apply, h, map_smul, h, smul_smul, hs, one_smul]
+  rfl
+
+omit [DecidableEq I] in
+theorem sigO_one (s : Word I → R.Carrier) (hs : ∀ a, s a = 1) : sigO R I s = 1 := by
+  apply eq_of_basis
+  intro a
+  unfold sigO
+  rw [Finsupp.linearCombination_single, one_smul, hs]
+  simp
+
+theorem IsCoder'_sq (deg : I → ℤ) (F : Word I → FreeMod R (Word I)) (h1 : IsCoder' R I deg 1 F)
+    (hodd : ∀ a x, toF R (F a) x ≠ 0 →
+      signR R (1 * degWord deg x) = - signR R (1 * degWord deg a)) :
+    IsCoder' R I deg 2 (fun w => FreeMod.extend R F (F w)) := by
+  rw [IsCoder'_iff_op] at h1 ⊢
+  rw [Dop_comp]
+  have hs2 : sigO R I (fun a => signR R (2 * degWord deg a)) = 1 := by
+    apply sigO_one
+    intro a
+    simp [signR_eq, Int.mul_emod_right]
+  have hs1 : sigO R I (fun a => signR R (1 * degWord deg a)) *
+      sigO R I (fun a => signR R (1 * degWord deg a)) = 1 := by
+    apply sigO_sq
+    intro a
+    exact signR_mul_self R _
+  have hodd' : Dop R I F * sigO R I (fun a => signR R (1 * degWord deg a)) +
+      sigO R I (fun a => signR R (1 * degWord deg a)) * Dop R I F = 0 := by
+    apply eq_of_basis
+    intro a
+    apply Finsupp.ext
+    intro y
+    have h : sigO R I (fun a => signR R (1 * degWord deg a)) (Finsupp.single a 1) =
+        signR R (1 * degWord deg a) • Finsupp.single a 1 := by
+      unfold sigO
+      rw [Finsupp.linearCombination_single, one_smul]
+    rw [LinearMap.add_apply, Module.End.mul_apply, Module.End.mul_apply, h, map_smul, Dop_single,
+      Finsupp.add_apply, Finsupp.smul_apply, sigO_apply, LinearMap.zero_apply, Finsupp.zero_apply]
+    by_cases hy : toF R (F a) y = 0
+    · rw [hy]
+      simp
+    · rw [hodd a y hy]
+      simp
+  have hsq := sq_algebra (Dop R I F) (sigO R I (fun a => signR R (1 * degWord deg a))) hs1 hodd'
+  have hcj : (TLo R I (Dop R I F) + TRo R I (sigO R I (fun a => signR R (1 * degWord deg a)))
+        (Dop R I F)) * (TLo R I (Dop R I F) +
+        TRo R I (sigO R I (fun a => signR R (1 * degWord deg a))) (Dop R I F)) =
+      cj R I ((TensorProduct.map (Dop R I F) (1 : Module.End R.Carrier (VK R I)) +
+          TensorProduct.map (sigO R I (fun a => signR R (1 * degWord deg a))) (Dop R I F)) *
+        (TensorProduct.map (Dop R I F) (1 : Module.End R.Carrier (VK R I)) +
+          TensorProduct.map (sigO R I (fun a => signR R (1 * degWord deg a))) (Dop R I F))) := by
+    show (cj R I (TensorProduct.map (Dop R I F) (1 : Module.End R.Carrier (VK R I))) +
+        cj R I (TensorProduct.map (sigO R I (fun a => signR R (1 * degWord deg a))) (Dop R I F))) *
+      (cj R I (TensorProduct.map (Dop R I F) (1 : Module.End R.Carrier (VK R I))) +
+        cj R I (TensorProduct.map (sigO R I (fun a => signR R (1 * degWord deg a))) (Dop R I F))) = _
+    rw [← cj_add, cj_mul]
+  have hcj' : (TLo R I (Dop R I F) + TRo R I (sigO R I (fun a => signR R (1 * degWord deg a)))
+        (Dop R I F)) * (TLo R I (Dop R I F) +
+        TRo R I (sigO R I (fun a => signR R (1 * degWord deg a))) (Dop R I F)) =
+      TLo R I (Dop R I F ∘ₗ Dop R I F) +
+        TRo R I (1 : Module.End R.Carrier (VK R I)) (Dop R I F ∘ₗ Dop R I F) := by
+    rw [hcj, hsq, cj_add]
+    rfl
+  rw [hs2]
+  have h2 : Dlt R I ∘ₗ (Dop R I F ∘ₗ Dop R I F) =
+      (Dlt R I ∘ₗ Dop R I F) ∘ₗ Dop R I F := rfl
+  rw [h2, h1]
+  have h3 : ((TLo R I (Dop R I F) + TRo R I (sigO R I (fun a => signR R (1 * degWord deg a)))
+        (Dop R I F)) ∘ₗ Dlt R I) ∘ₗ Dop R I F =
+      (TLo R I (Dop R I F) + TRo R I (sigO R I (fun a => signR R (1 * degWord deg a)))
+        (Dop R I F)) ∘ₗ (Dlt R I ∘ₗ Dop R I F) := rfl
+  rw [h3, h1]
+  have h4 : ∀ X Y : Module.End R.Carrier (VVK R I), (X ∘ₗ (Y ∘ₗ Dlt R I)) = (X * Y) ∘ₗ Dlt R I :=
+    fun _ _ => rfl
+  rw [h4, hcj']
+
+end Ops3
+
+section Part3a
+
+variable (R : CommRingData.{u}) {I : Type u} [DecidableEq I] (deg : I → ℤ)
+
+omit [DecidableEq I] in
+theorem degList_sDeg (l : List I) : degList (sDeg deg) l = degList deg l - l.length := by
+  induction l with
+  | nil => simp [degList]
+  | cons x rest ih =>
+    simp only [degList, sDeg, ih, List.length_cons]
+    push_cast
+    ring
+
+omit [DecidableEq I] in
+theorem dec_append (a b : List I) :
+    decalageExp deg (a ++ b) =
+      decalageExp deg a + (b.length : ℤ) * degList deg a + decalageExp deg b := by
+  induction a with
+  | nil => simp [decalageExp, degList]
+  | cons x rest ih =>
+    simp only [List.cons_append, decalageExp, ih, degList, List.length_append]
+    push_cast
+    ring
+
+theorem signR_one : signR R 1 = -1 := by
+  simp [signR_eq]
+
+theorem FreeMod_smul_smul_sign (k : ℤ) (x : FreeMod R I) :
+    FreeMod.smul R (signR R k) (FreeMod.smul R (signR R k) x) = x := by
+  apply toF_inj
+  rw [toF_smul, toF_smul, smul_smul, signR_mul_self, one_smul]
+
+def bOf (m : Word I → FreeMod R I)
+    (hm : ∀ w y, FreeMod.coeff R (m w) y ≠ R.zero →
+      deg y = degWord deg w + (2 - (w.1.length : ℤ))) :
+    MultilinearFamily R I (sDeg deg) 1 :=
+  ⟨fun w => FreeMod.smul R (signR R (decalageExp deg w.1)) (m w), fun w y h => by
+    rw [FreeMod.coeff_smul_def] at h
+    have h' : FreeMod.coeff R (m w) y ≠ R.zero := fun h0 => h (by rw [h0]; exact ring_mul_zero R _)
+    have h2 := hm w y h'
+    have e : degWord (sDeg deg) w = degWord deg w - (w.1.length : ℤ) := degList_sDeg deg w.1
+    show deg y - 1 = degWord (sDeg deg) w + 1
+    rw [e]
+    omega⟩
+
+def mOf (b : MultilinearFamily R I (sDeg deg) 1) (w : Word I) : FreeMod R I :=
+  FreeMod.smul R (signR R (decalageExp deg w.1)) (b.map w)
+
+theorem mOf_isDeg (b : MultilinearFamily R I (sDeg deg) 1) (w : Word I) (y : I)
+    (h : FreeMod.coeff R (mOf R deg b w) y ≠ R.zero) :
+    deg y = degWord deg w + (2 - (w.1.length : ℤ)) := by
+  unfold mOf at h
+  rw [FreeMod.coeff_smul_def] at h
+  have h' : FreeMod.coeff R (b.map w) y ≠ R.zero := fun h0 => h (by rw [h0]; exact ring_mul_zero R _)
+  have h2 := b.isDeg w y h'
+  have e : degWord (sDeg deg) w = degWord deg w - (w.1.length : ℤ) := degList_sDeg deg w.1
+  have h3 : deg y - 1 = degWord (sDeg deg) w + 1 := h2
+  rw [e] at h3
+  omega
+
+theorem mOf_bOf (m : Word I → FreeMod R I)
+    (hm : ∀ w y, FreeMod.coeff R (m w) y ≠ R.zero →
+      deg y = degWord deg w + (2 - (w.1.length : ℤ))) (w : Word I) :
+    mOf R deg (bOf R deg m hm) w = m w :=
+  FreeMod_smul_smul_sign R _ _
+
+theorem bOf_mOf (b : MultilinearFamily R I (sDeg deg) 1)
+    (hm : ∀ w y, FreeMod.coeff R (mOf R deg b w) y ≠ R.zero →
+      deg y = degWord deg w + (2 - (w.1.length : ℤ))) :
+    bOf R deg (mOf R deg b) hm = b := by
+  obtain ⟨map, hdeg⟩ := b
+  have : (fun w => FreeMod.smul R (signR R (decalageExp deg w.1)) (mOf R deg ⟨map, hdeg⟩ w)) = map := by
+    funext w
+    exact FreeMod_smul_smul_sign R _ _
+  show (⟨fun w => FreeMod.smul R (signR R (decalageExp deg w.1))
+    (mOf R deg ⟨map, hdeg⟩ w), _⟩ : MultilinearFamily R I (sDeg deg) 1) = ⟨map, hdeg⟩
+  congr
+
+theorem Dfun_odd (b : MultilinearFamily R I (sDeg deg) 1) (a x : Word I)
+    (h : toF R (Dfun R (sDeg deg) 1 b a) x ≠ 0) :
+    signR R (1 * degWord (sDeg deg) x) = - signR R (1 * degWord (sDeg deg) a) := by
+  have h' : FreeMod.coeff R (Dfun R (sDeg deg) 1 b a) x ≠ R.zero := by
+    rw [← toF_apply]
+    exact h
+  have h2 := Dfun_isDeg R (sDeg deg) 1 b a x h'
+  rw [h2, show (1 : ℤ) * (degWord (sDeg deg) a + 1) = 1 * degWord (sDeg deg) a + 1 by ring,
+    signR_add, signR_one, mul_neg_one]
+
+end Part3a
+
+section Part3b
+
+variable (R : CommRingData.{u}) {I : Type u} [DecidableEq I] (deg : I → ℤ) (d : ℤ)
+
+omit [DecidableEq I] in
+theorem lc_eval_congr {α β β' : Type*} (g1 : α → β →₀ R.Carrier) (g2 : α → β' →₀ R.Carrier)
+    (x1 : β) (x2 : β')
+    (h : ∀ a, g1 a x1 = g2 a x2) (v : α →₀ R.Carrier) :
+    Finsupp.linearCombination R.Carrier g1 v x1 = Finsupp.linearCombination R.Carrier g2 v x2 := by
+  rw [Finsupp.linearCombination_apply, Finsupp.linearCombination_apply, Finsupp.sum_apply,
+    Finsupp.sum_apply]
+  apply Finsupp.sum_congr
+  intro a _
+  simp only [Finsupp.smul_apply, h a]
+
+theorem PI (b : MultilinearFamily R I deg d) (w : Word I) :
+    projF R (FreeMod.extend R (Dfun R deg d b) (Dfun R deg d b w)) =
+      FreeMod.sumList R ((triples w.1).map (fun tr =>
+        FreeMod.smul R (signR R (d * degList deg tr.1))
+          (FreeMod.extend R (fun y => b.map (insF tr.1 tr.2.2 y)) (b.map tr.2.1)))) := by
+  apply toF_inj
+  apply Finsupp.ext
+  intro y
+  rw [toF_projF, toF_extend, toF_Dfun, toF_sumList, map_list_sum, lsum_apply, lsum_apply]
+  simp only [List.map_map]
   congr 1
   apply List.map_congr_left
   intro tr _
-  simp only [Function.comp_apply, Int.one_mul, fm_extend_smul, FreeMod.coeff_smul_def]
+  simp only [Function.comp_apply]
+  rw [toF_termD, map_smul, Finsupp.linearCombination_mapDomain, toF_smul, toF_extend,
+    Finsupp.smul_apply, Finsupp.smul_apply]
   congr 1
-  rw [fm_extend_comp]
-  rw [fm_extend_congr R (fun y' => by rw [fm_extend_basis])]
-  -- Now compare `coeff (extend (fun y' => liftFn b ⟨u ++ [y'] ++ z⟩) (b v)) [y]` with `coeff (extend (fun y' => b ⟨u ++ [y'] ++ z⟩) (b v)) y`
-  generalize b tr.2.1 = bv
-  refine Quot.inductionOn bv (fun l => ?_)
-  change FreeMod.coeff R (FreeMod.extendList R _ l) (⟨[y], List.cons_ne_nil _ _⟩ : Word I) =
-         FreeMod.coeff R (FreeMod.extendList R _ l) y
-  rw [FreeMod.coeff_extendList, FreeMod.coeff_extendList]
+  show Finsupp.linearCombination R.Carrier ((fun a => toF R (Dfun R deg d b a)) ∘ insF tr.1 tr.2.2)
+    (toF R (b.map tr.2.1)) (oneW y) = _
+  refine lc_eval_congr R ((fun a => toF R (Dfun R deg d b a)) ∘ insF tr.1 tr.2.2)
+    (fun a => toF R (b.map (insF tr.1 tr.2.2 a))) (oneW y) y (fun a => ?_) (toF R (b.map tr.2.1))
+  show toF R (Dfun R deg d b (insF tr.1 tr.2.2 a)) (oneW y) = _
+  have := Am_proj R deg d b (insF tr.1 tr.2.2 a) y
+  unfold Am at this
+  rw [this]
+  rfl
+
+omit [DecidableEq I] in
+theorem sign_lemma (u z : List I) (v w : Word I) (y : I) (hw : u ++ v.1 ++ z = w.1)
+    (hdy : deg y = degList deg v.1 + (2 - (v.1.length : ℤ))) :
+    signR R ((u.length : ℤ) + (v.1.length : ℤ) * (z.length : ℤ) +
+        (2 - (v.1.length : ℤ)) * degList deg u) =
+      signR R (decalageExp deg w.1) * signR R (1 * degList (sDeg deg) u) *
+        signR R (decalageExp deg v.1) * signR R (decalageExp deg (u ++ [y] ++ z)) := by
+  simp only [← signR_add]
+  apply signR_congr
+  rw [← hw]
+  simp only [dec_append, degList_sDeg, degList_append, decalageExp, degList,
+    List.length_singleton, List.length_nil, hdy]
+  apply Int.emod_eq_zero_of_dvd
+  refine ⟨(u.length : ℤ) + (v.1.length : ℤ) * (z.length : ℤ) - (v.1.length : ℤ) * degList deg u -
+    (z.length : ℤ) * degList deg u - decalageExp deg u - decalageExp deg v.1 - decalageExp deg z -
+    (z.length : ℤ) * degList deg v.1 - (z.length : ℤ), ?_⟩
+  push_cast
+  ring
+
+end Part3b
+
+section Part3c
+
+variable (R : CommRingData.{u}) {I : Type u} [DecidableEq I] (deg : I → ℤ)
+
+def termS (m : Word I → FreeMod R I) (tr : List I × Word I × List I) : FreeMod R I :=
+  FreeMod.smul R (signR R ((tr.1.length : ℤ) + (tr.2.1.1.length : ℤ) * (tr.2.2.length : ℤ) +
+      (2 - (tr.2.1.1.length : ℤ)) * degList deg tr.1))
+    (FreeMod.extend R (fun y => m (insF tr.1 tr.2.2 y)) (m tr.2.1))
+
+def SS (m : Word I → FreeMod R I) (w : Word I) : FreeMod R I :=
+  FreeMod.sumList R ((triples w.1).map (termS R deg m))
+
+theorem bOf_map (m : Word I → FreeMod R I)
+    (hm : ∀ w y, FreeMod.coeff R (m w) y ≠ R.zero →
+      deg y = degWord deg w + (2 - (w.1.length : ℤ))) (x : Word I) :
+    (bOf R deg m hm).map x = FreeMod.smul R (signR R (decalageExp deg x.1)) (m x) := rfl
+
+theorem termS_eq (m : Word I → FreeMod R I)
+    (hm : ∀ w y, FreeMod.coeff R (m w) y ≠ R.zero →
+      deg y = degWord deg w + (2 - (w.1.length : ℤ)))
+    (w : Word I) (tr : List I × Word I × List I) (htr : tr ∈ triples w.1) :
+    termS R deg m tr = FreeMod.smul R (signR R (decalageExp deg w.1))
+      (FreeMod.smul R (signR R (1 * degList (sDeg deg) tr.1))
+        (FreeMod.extend R (fun y => (bOf R deg m hm).map (insF tr.1 tr.2.2 y))
+          ((bOf R deg m hm).map tr.2.1))) := by
+  have hw := mem_triples w.1 tr htr
+  apply toF_inj
+  unfold termS
+  simp only [toF_smul, toF_extend, bOf_map, map_smul]
+  rw [Finsupp.linearCombination_apply, Finsupp.linearCombination_apply]
+  simp only [Finsupp.smul_sum, smul_smul]
+  apply Finsupp.sum_congr
+  intro y hy
+  have hy' : toF R (m tr.2.1) y ≠ 0 := Finsupp.mem_support_iff.mp hy
+  rw [toF_apply] at hy'
+  have hdy := hm tr.2.1 y hy'
+  have hs := sign_lemma R deg tr.1 tr.2.2 tr.2.1 w y hw hdy
+  have e : (insF tr.1 tr.2.2 y).1 = tr.1 ++ [y] ++ tr.2.2 := rfl
+  rw [e, hs]
+  congr 1
+  ring
+
+theorem SS_eq (m : Word I → FreeMod R I)
+    (hm : ∀ w y, FreeMod.coeff R (m w) y ≠ R.zero →
+      deg y = degWord deg w + (2 - (w.1.length : ℤ))) (w : Word I) :
+    SS R deg m w = FreeMod.smul R (signR R (decalageExp deg w.1))
+      (projF R (FreeMod.extend R (Dfun R (sDeg deg) 1 (bOf R deg m hm))
+        (Dfun R (sDeg deg) 1 (bOf R deg m hm) w))) := by
+  rw [PI]
+  apply toF_inj
+  unfold SS
+  rw [toF_sumList, toF_smul, toF_sumList, List.smul_sum, List.map_map, List.map_map, List.map_map]
   congr 1
   apply List.map_congr_left
-  intro q _
-  rw [coeff_liftFn_single]
+  intro tr htr
+  simp only [Function.comp_apply]
+  rw [termS_eq R deg m hm w tr htr, toF_smul]
 
--- Décalage exponent algebra (4-line parity identity!)
-private theorem decalageExp_append {I : Type u} (deg : I → Int) (u v : List I) :
-    decalageExp deg (u ++ v) =
-    decalageExp deg u + (v.length : Int) * degList deg u + decalageExp deg v := by
-  induction u with
-  | nil => simp [decalageExp, degList]
-  | cons x rest ih =>
-    simp only [List.cons_append, decalageExp, List.length_append, degList, ih]
-    have hmul : ((rest.length + v.length : Nat) : Int) * deg x =
-        (rest.length : Int) * deg x + (v.length : Int) * deg x := by
-      have hcast : ((rest.length + v.length : Nat) : Int) = (rest.length : Int) + (v.length : Int) := by omega
-      rw [hcast, Int.add_mul]
-    have hmul2 : (v.length : Int) * (deg x + degList deg rest) =
-        (v.length : Int) * deg x + (v.length : Int) * degList deg rest := Int.mul_add _ _ _
-    omega
+end Part3c
 
-private theorem decalageExp_singleton {I : Type u} (deg : I → Int) (y : I) :
-    decalageExp deg [y] = 0 := by
-  simp [decalageExp]
+section Part3d
 
-private theorem decalage_sign_parity {I : Type u} (deg : I → Int)
-    (u v z : List I) (y : I) (hy : deg y = degList deg v + (2 - (v.length : Int))) :
-    (degList (sDeg deg) u + decalageExp deg v + decalageExp deg (u ++ [y] ++ z)) % 2 =
-    (decalageExp deg (u ++ v ++ z) +
-      ((u.length : Int) + (v.length : Int) * (z.length : Int) +
-        (2 - (v.length : Int)) * degList deg u)) % 2 := by
-  rw [degList_sDeg, decalageExp_append, decalageExp_append, decalageExp_singleton,
-      decalageExp_append, decalageExp_append, degList_append, degList_append, degList_singleton, hy]
-  simp only [List.length_singleton, List.length_append, Int.ofNat_one]
-  have h1 : ((u.length + 1 : Nat) : Int) = (u.length : Int) + 1 := by omega
-  have h2 : ((u.length + v.length : Nat) : Int) = (u.length : Int) + (v.length : Int) := by omega
-  have ha : (z.length : Int) * (degList deg u + (degList deg v + (2 - (v.length : Int)))) =
-      (z.length : Int) * degList deg u + (z.length : Int) * degList deg v +
-      2 * (z.length : Int) - (z.length : Int) * (v.length : Int) := by
-    rw [Int.mul_add, Int.mul_add, Int.mul_sub]; omega
-  have hb : (z.length : Int) * (degList deg u + degList deg v) =
-      (z.length : Int) * degList deg u + (z.length : Int) * degList deg v := Int.mul_add _ _ _
-  have hc : (2 - (v.length : Int)) * degList deg u =
-      2 * degList deg u - (v.length : Int) * degList deg u := Int.sub_mul _ _ _
-  have hd : (z.length : Int) * (v.length : Int) = (v.length : Int) * (z.length : Int) := Int.mul_comm _ _
-  have he : (1 : Int) * degList deg u = degList deg u := Int.one_mul _
-  rw [ha, hb, hc, hd, he]
-  omega
+variable (R : CommRingData.{u}) {I : Type u} [DecidableEq I] (deg : I → ℤ)
 
-/-- Forward décalage: `AInfStruct → SquareZeroCoderiv`. -/
-private def ainfToFamily {I : Type u} [DecidableEq I] (R : CommRingData.{u})
-    (deg : I → Int) (A : AInfStruct R I deg) : MultilinearFamily R I (sDeg deg) 1 where
-  map := fun w => FreeMod.smul R (signR R (decalageExp deg w.1)) (A.m w)
-  isDeg := fun w y hy => by
-    rw [FreeMod.coeff_smul_def] at hy
-    have hmy : FreeMod.coeff R (A.m w) y ≠ R.zero := by
-      intro hz; rw [hz, ring_mul_zero] at hy; exact hy rfl
-    have hdeg := A.isDeg w y hmy
-    unfold degWord at hdeg ⊢
-    rw [degList_sDeg]
-    unfold sDeg
-    omega
+theorem projF_zero : projF R (FreeMod.zero R : FreeMod R (Word I)) = FreeMod.zero R := by
+  apply toF_inj
+  apply Finsupp.ext
+  intro y
+  rw [toF_projF, toF_zero, toF_zero]
+  rfl
 
-private def ainfToCoderiv {I : Type u} [DecidableEq I] (R : CommRingData.{u})
-    (deg : I → Int) (A : AInfStruct R I deg) : SquareZeroCoderiv R I deg where
-  coder := coderivOfFamily R (sDeg deg) (ainfToFamily R deg A)
-  sq_zero := by
-    rw [sq_zero_iff_proj1]
-    intro w y
-    change FreeMod.coeff R (FreeMod.extend R (liftFn R (sDeg deg) 1 (ainfToFamily R deg A).map)
-      (liftFn R (sDeg deg) 1 (ainfToFamily R deg A).map w)) ⟨[y], List.cons_ne_nil _ _⟩ = R.zero
-    rw [coeff_comp_liftFn_single]
-    -- Show this equals `signR (decalageExp deg w.1) * coeff (stasheff_sum w) y`!
-    have hst := congrArg (fun x => FreeMod.coeff R x y) (A.stasheff w)
-    rw [coeff_sumList, List.map_map, coeff_zero] at hst
-    have hrel : sumRing R ((triples w.1).map (fun tr =>
-        R.mul (signR R (degList (sDeg deg) tr.1))
-          (FreeMod.coeff R (FreeMod.extend R (fun y' => (ainfToFamily R deg A).map ⟨tr.1 ++ [y'] ++ tr.2.2, middle_ne_nil tr.1 tr.2.2 y'⟩)
-            ((ainfToFamily R deg A).map tr.2.1)) y))) =
-        R.mul (signR R (decalageExp deg w.1))
-          (sumRing R (List.map ((fun x => FreeMod.coeff R x y) ∘ fun tr =>
-            FreeMod.smul R (signR R ((tr.1.length : Int) + (tr.2.1.1.length : Int) * (tr.2.2.length : Int) +
-              (2 - (tr.2.1.1.length : Int)) * degList deg tr.1))
-              (FreeMod.extend R (fun y' => A.m ⟨tr.1 ++ [y'] ++ tr.2.2, middle_ne_nil tr.1 tr.2.2 y'⟩) (A.m tr.2.1)))
-            (triples w.1))) := by
-      rw [← sumRing_map_mul_left]
-      congr 1
-      apply List.map_congr_left
-      intro tr htr
-      have happ : tr.1 ++ tr.2.1.1 ++ tr.2.2 = w.1 := mem_triples_append w.1 tr htr
-      simp only [Function.comp_apply, ainfToFamily, FreeMod.coeff_smul_def, fm_extend_smul]
-      rw [← R.mul_assoc, signR_mul]
-      -- Pull both scalar factors inside `extend` and use `fm_extend_congr_supp` + `decalage_sign_parity`!
-      rw [← FreeMod.coeff_smul_def, ← fm_extend_smul_fun,
-          ← R.mul_assoc, signR_mul, ← FreeMod.coeff_smul_def, ← fm_extend_smul_fun]
-      congr 1
-      apply fm_extend_congr_supp
-      intro y' hy'
-      rw [fm_smul_smul, signR_mul]
-      have hdy' := A.isDeg tr.2.1 y' hy'
-      unfold degWord at hdy'
-      have hpar := decalage_sign_parity deg tr.1 tr.2.1.1 tr.2.2 y' hdy'
-      rw [happ] at hpar
-      rw [signR_eq_of_mod R hpar]
-    rw [hrel, hst, ring_mul_zero]
+theorem FreeMod_smul_zero (r : R.Carrier) : FreeMod.smul R r (FreeMod.zero R : FreeMod R I) =
+    FreeMod.zero R := by
+  apply toF_inj
+  rw [toF_smul, toF_zero, smul_zero]
 
-/-- Inverse décalage: `SquareZeroCoderiv → AInfStruct`. -/
-private def coderivToAInf {I : Type u} [DecidableEq I] (R : CommRingData.{u})
-    (deg : I → Int) (D : SquareZeroCoderiv R I deg) : AInfStruct R I deg where
-  m := fun w => FreeMod.smul R (signR R (decalageExp deg w.1)) ((proj1Map R (sDeg deg) D.coder).map w)
-  isDeg := fun w y hy => by
-    rw [FreeMod.coeff_smul_def] at hy
-    have hpy : FreeMod.coeff R ((proj1Map R (sDeg deg) D.coder).map w) y ≠ R.zero := by
-      intro hz; rw [hz, ring_mul_zero] at hy; exact hy rfl
-    have hdeg := (proj1Map R (sDeg deg) D.coder).isDeg w y hpy
-    unfold degWord at hdeg ⊢
-    rw [degList_sDeg] at hdeg
-    unfold sDeg at hdeg
-    omega
-  stasheff := fun w => by
-    apply FreeMod.ext_def R; intro y
-    rw [coeff_sumList, List.map_map, coeff_zero]
-    let b := (proj1Map R (sDeg deg) D.coder)
-    have hD_eq : D.coder = coderivOfFamily R (sDeg deg) b :=
-      ((coderivEquiv R (sDeg deg) 1).left_inv D.coder).symm
-    have hsq0 : FreeMod.coeff R (FreeMod.extend R (liftFn R (sDeg deg) 1 b.map)
-        (liftFn R (sDeg deg) 1 b.map w)) ⟨[y], List.cons_ne_nil _ _⟩ = R.zero := by
-      have h1 := congrArg (fun x => FreeMod.coeff R x ⟨[y], List.cons_ne_nil _ _⟩) (D.sq_zero w)
-      rw [hD_eq] at h1
-      exact h1
-    rw [coeff_comp_liftFn_single] at hsq0
-    -- Multiply `hsq0` by `signR (decalageExp deg w.1)`!
-    have hmul0 : R.mul (signR R (decalageExp deg w.1))
-        (sumRing R ((triples w.1).map (fun tr =>
-          R.mul (signR R (degList (sDeg deg) tr.1))
-            (FreeMod.coeff R (FreeMod.extend R (fun y' => b.map ⟨tr.1 ++ [y'] ++ tr.2.2, middle_ne_nil tr.1 tr.2.2 y'⟩)
-              (b.map tr.2.1)) y)))) = R.zero := by
-      rw [hsq0, ring_mul_zero]
-    rw [← sumRing_map_mul_left] at hmul0
-    rw [← hmul0]
-    congr 1
-    apply List.map_congr_left
-    intro tr htr
-    have happ : tr.1 ++ tr.2.1.1 ++ tr.2.2 = w.1 := mem_triples_append w.1 tr htr
-    simp only [Function.comp_apply, FreeMod.coeff_smul_def, fm_extend_smul]
-    rw [← R.mul_assoc, signR_mul, ← FreeMod.coeff_smul_def, ← fm_extend_smul_fun,
-        ← R.mul_assoc, signR_mul, ← FreeMod.coeff_smul_def, ← fm_extend_smul_fun]
-    congr 1
-    apply fm_extend_congr_supp
-    intro y' hy'
-    rw [fm_smul_smul, signR_mul]
-    have hdy' := b.isDeg tr.2.1 y' hy'
-    unfold degWord at hdy'
-    rw [degList_sDeg] at hdy'
-    unfold sDeg at hdy'
-    have hdy'' : deg y' = degList deg tr.2.1.1 + (2 - (tr.2.1.1.length : Int)) := by omega
-    have hpar := decalage_sign_parity deg tr.1 tr.2.1.1 tr.2.2 y' hdy''
-    rw [happ] at hpar
-    congr 1; apply signR_eq_of_mod R; omega
+theorem sq_of_SS (m : Word I → FreeMod R I)
+    (hm : ∀ w y, FreeMod.coeff R (m w) y ≠ R.zero →
+      deg y = degWord deg w + (2 - (w.1.length : ℤ)))
+    (h : ∀ w, SS R deg m w = FreeMod.zero R) (w : Word I) :
+    FreeMod.extend R (Dfun R (sDeg deg) 1 (bOf R deg m hm))
+      (Dfun R (sDeg deg) 1 (bOf R deg m hm) w) = FreeMod.zero R := by
+  have hproj : ∀ w, projF R (FreeMod.extend R (Dfun R (sDeg deg) 1 (bOf R deg m hm))
+      (Dfun R (sDeg deg) 1 (bOf R deg m hm) w)) = FreeMod.zero R := by
+    intro w
+    have h1 := SS_eq R deg m hm w
+    rw [h w] at h1
+    calc _ = FreeMod.smul R (signR R (decalageExp deg w.1)) (FreeMod.smul R (signR R (decalageExp deg w.1))
+          (projF R (FreeMod.extend R (Dfun R (sDeg deg) 1 (bOf R deg m hm))
+            (Dfun R (sDeg deg) 1 (bOf R deg m hm) w)))) := (FreeMod_smul_smul_sign R _ _).symm
+      _ = FreeMod.smul R (signR R (decalageExp deg w.1)) (FreeMod.zero R) := by rw [← h1]
+      _ = FreeMod.zero R := FreeMod_smul_zero R _
+  have hCoder : IsCoder' R I (sDeg deg) 1 (Dfun R (sDeg deg) 1 (bOf R deg m hm)) :=
+    (CoderivOfMF R (sDeg deg) 1 (bOf R deg m hm)).isCoder
+  have hG : IsCoder' R I (sDeg deg) 2
+      (fun w => FreeMod.extend R (Dfun R (sDeg deg) 1 (bOf R deg m hm))
+        (Dfun R (sDeg deg) 1 (bOf R deg m hm) w)) :=
+    IsCoder'_sq R I (sDeg deg) _ hCoder (Dfun_odd R deg (bOf R deg m hm))
+  have hCL := (IsCoder'_iff_CL R I (sDeg deg) 2 _).mp hG
+  have hz := CL_unique R (sDeg deg) 2 _ hCL (fun w y => by
+    show toF R (FreeMod.extend R (Dfun R (sDeg deg) 1 (bOf R deg m hm))
+      (Dfun R (sDeg deg) 1 (bOf R deg m hm) w)) (oneW y) = 0
+    rw [← toF_projF, hproj w, toF_zero]
+    rfl)
+  apply toF_inj
+  apply Finsupp.ext
+  intro x
+  rw [toF_zero]
+  exact hz w x
 
-/-- Part 3: Stasheff / Bar-Construction Equivalence `AInfStruct ≃ SquareZeroCoderiv`. -/
-private def ainfEquiv {I : Type u} [DecidableEq I] (R : CommRingData.{u}) (deg : I → Int) :
-    AInfStruct R I deg ≃ SquareZeroCoderiv R I deg where
-  toFun := ainfToCoderiv R deg
-  invFun := coderivToAInf R deg
-  left_inv := fun A => by
-    cases A with
-    | mk Am Adeg Ast =>
-      have hm : (coderivToAInf R deg (ainfToCoderiv R deg ⟨Am, Adeg, Ast⟩)).m = Am := by
-        funext w
-        apply FreeMod.ext_def R; intro y
-        unfold coderivToAInf ainfToCoderiv ainfToFamily
-        dsimp only
-        rw [FreeMod.coeff_smul_def, coeff_proj1Map]
-        change R.mul (signR R (decalageExp deg w.1))
-          (FreeMod.coeff R (liftFn R (sDeg deg) 1 _ w) ⟨[y], List.cons_ne_nil _ _⟩) = _
-        rw [coeff_liftFn_single, FreeMod.coeff_smul_def, ← R.mul_assoc, signR_sq, R.one_mul]
-      cases h : coderivToAInf R deg (ainfToCoderiv R deg ⟨Am, Adeg, Ast⟩) with
-      | mk Bm Bdeg Bst =>
-        have hbm : Bm = Am := by simpa [h] using hm
-        subst hbm
-        rfl
-  right_inv := fun D => by
-    cases D with
-    | mk Dc Dsq =>
-      have hc : (ainfToCoderiv R deg (coderivToAInf R deg ⟨Dc, Dsq⟩)).coder = Dc := by
-        apply coderiv_eq_of_proj1 R (sDeg deg)
-        intro w y
-        unfold ainfToCoderiv coderivToAInf ainfToFamily
-        dsimp only
-        change FreeMod.coeff R (liftFn R (sDeg deg) 1 _ w) ⟨[y], List.cons_ne_nil _ _⟩ = _
-        rw [coeff_liftFn_single, FreeMod.coeff_smul_def, FreeMod.coeff_smul_def,
-            ← R.mul_assoc, signR_sq, R.one_mul, coeff_proj1Map]
-      cases h : ainfToCoderiv R deg (coderivToAInf R deg ⟨Dc, Dsq⟩) with
-      | mk Ec Esq =>
-        have hec : Ec = Dc := by simpa [h] using hc
-        subst hec
-        rfl
+end Part3d
 
-private theorem part3_stasheff_equiv {I : Type u} [DecidableEq I] (R : CommRingData.{u})
-    (deg : I → Int) :
-    ∃ e : AInfStruct R I deg ≃ SquareZeroCoderiv R I deg,
-      ∀ (A : AInfStruct R I deg) (w : Word I) (y : I),
-        FreeMod.coeff R ((e A).coder.endo.fn w) ⟨[y], List.cons_ne_nil _ _⟩ =
-          R.mul (signR R (decalageExp deg w.1)) (FreeMod.coeff R (A.m w) y) := by
-  refine ⟨ainfEquiv R deg, fun A w y => ?_⟩
-  unfold ainfEquiv ainfToCoderiv ainfToFamily
-  change FreeMod.coeff R (liftFn R (sDeg deg) 1 _ w) ⟨[y], List.cons_ne_nil _ _⟩ = _
-  rw [coeff_liftFn_single, FreeMod.coeff_smul_def]
+section Part3e
 
--- ============================================================================
--- Section 5: Non-degeneracy Witnesses over Z (Part 4a & Part 4b)
--- ============================================================================
+variable (R : CommRingData.{u}) {I : Type u} [DecidableEq I] (deg : I → ℤ)
 
--- Witness A: Non-trivial DGA over Z with basis {e, x, y} (deg 0, 1, 2),
--- m_1(x) = y, m_2 unital with unit e and x*x = x*y = y*x = y*y = 0, m_{>=3} = 0.
-private inductive DGABasis : Type
-  | e | x | y
-  deriving DecidableEq
+noncomputable def toSQ (A : AInfStruct R I deg) : SquareZeroCoderiv R I deg :=
+  ⟨CoderivOfMF R (sDeg deg) 1 (bOf R deg A.m A.isDeg),
+    fun w => sq_of_SS R deg A.m A.isDeg (fun w => A.stasheff w) w⟩
 
-private def dgaDeg : DGABasis → Int
-  | .e => 0
-  | .x => 1
-  | .y => 2
+noncomputable def ofSQ (D : SquareZeroCoderiv R I deg) : AInfStruct R I deg :=
+  ⟨mOf R deg (MFofCoderiv R (sDeg deg) 1 D.coder),
+    mOf_isDeg R deg (MFofCoderiv R (sDeg deg) 1 D.coder),
+    fun w => by
+      have hm := mOf_isDeg R deg (MFofCoderiv R (sDeg deg) 1 D.coder)
+      have key : SS R deg (mOf R deg (MFofCoderiv R (sDeg deg) 1 D.coder)) w = FreeMod.zero R := by
+        rw [SS_eq R deg _ hm w, bOf_mOf R deg _ hm]
+        have hfn : Dfun R (sDeg deg) 1 (MFofCoderiv R (sDeg deg) 1 D.coder) = D.coder.endo.fn :=
+          congrArg (fun C => C.endo.fn) (CoderivOfMF_MFofCoderiv R (sDeg deg) 1 D.coder)
+        rw [hfn]
+        have hz : FreeMod.extend R D.coder.endo.fn (D.coder.endo.fn w) = FreeMod.zero R := D.sq_zero w
+        rw [hz, projF_zero]
+        exact FreeMod_smul_zero R _
+      exact key⟩
 
-private def dgaM (w : Word DGABasis) : FreeMod ZRing DGABasis :=
-  match w.1 with
-  | [.x] => FreeMod.basis ZRing .y
-  | [.e, a] => FreeMod.basis ZRing a
-  | [a, .e] => FreeMod.basis ZRing a
-  | _ => FreeMod.zero ZRing
+theorem toSQ_proj (A : AInfStruct R I deg) (w : Word I) (y : I) :
+    FreeMod.coeff R ((toSQ R deg A).coder.endo.fn w) ⟨[y], List.cons_ne_nil _ _⟩ =
+      R.mul (signR R (decalageExp deg w.1)) (FreeMod.coeff R (A.m w) y) := by
+  rw [← toF_apply]
+  show toF R (Dfun R (sDeg deg) 1 (bOf R deg A.m A.isDeg) w) (oneW y) = _
+  have := Am_proj R (sDeg deg) 1 (bOf R deg A.m A.isDeg) w y
+  unfold Am at this
+  rw [this]
+  show toF R (FreeMod.smul R (signR R (decalageExp deg w.1)) (A.m w)) y = _
+  rw [toF_smul, Finsupp.smul_apply, smul_eq_mul, toF_apply]
+  rfl
 
-private theorem dgaM_zero_of_len_ge3 (w : Word DGABasis) (h : w.1.length ≥ 3) :
-    dgaM w = FreeMod.zero ZRing := by
-  unfold dgaM
-  cases hw : w.1 with
-  | nil => exact absurd hw w.2
-  | cons a rest =>
-    cases rest with
-    | nil => simp [hw] at h
-    | cons b rest2 =>
-      cases rest2 with
-      | nil => simp [hw] at h
-      | cons c rest3 =>
-        cases a <;> cases b <;> rfl
+theorem part3 : ∃ e : AInfStruct R I deg ≃ SquareZeroCoderiv R I deg,
+    ∀ (A : AInfStruct R I deg) (w : Word I) (y : I),
+      FreeMod.coeff R ((e A).coder.endo.fn w) ⟨[y], List.cons_ne_nil _ _⟩ =
+        R.mul (signR R (decalageExp deg w.1)) (FreeMod.coeff R (A.m w) y) := by
+  refine ⟨⟨toSQ R deg, ofSQ R deg, ?_, ?_⟩, ?_⟩
+  · intro A
+    obtain ⟨m, hdeg, hst⟩ := A
+    have hm : mOf R deg (MFofCoderiv R (sDeg deg) 1
+        (CoderivOfMF R (sDeg deg) 1 (bOf R deg m hdeg))) = m := by
+      funext w
+      rw [MFofCoderiv_CoderivOfMF]
+      exact mOf_bOf R deg m hdeg w
+    show (⟨mOf R deg (MFofCoderiv R (sDeg deg) 1
+        (CoderivOfMF R (sDeg deg) 1 (bOf R deg m hdeg))), _, _⟩ : AInfStruct R I deg) =
+      ⟨m, hdeg, hst⟩
+    congr
+  · intro D
+    obtain ⟨coder, sq⟩ := D
+    show (⟨CoderivOfMF R (sDeg deg) 1 (bOf R deg (mOf R deg (MFofCoderiv R (sDeg deg) 1 coder)) _), _⟩ :
+      SquareZeroCoderiv R I deg) = ⟨coder, sq⟩
+    have hc : CoderivOfMF R (sDeg deg) 1 (bOf R deg (mOf R deg (MFofCoderiv R (sDeg deg) 1 coder))
+        (mOf_isDeg R deg (MFofCoderiv R (sDeg deg) 1 coder))) = coder := by
+      rw [bOf_mOf R deg _ (mOf_isDeg R deg (MFofCoderiv R (sDeg deg) 1 coder))]
+      exact CoderivOfMF_MFofCoderiv R (sDeg deg) 1 coder
+    congr
+  · intro A w y
+    exact toSQ_proj R deg A w y
 
-private theorem dgaM_isDeg (w : Word DGABasis) (z : DGABasis)
-    (h : FreeMod.coeff ZRing (dgaM w) z ≠ ZRing.zero) :
-    dgaDeg z = degWord dgaDeg w + (2 - (w.1.length : Int)) := by
-  cases hw : w.1 with
-  | nil => exact absurd hw w.2
-  | cons a rest =>
-    cases rest with
-    | nil =>
-      have hw_eq : w = ⟨[a], List.cons_ne_nil _ _⟩ := Subtype.ext hw
-      rw [hw_eq] at h ⊢
-      cases a <;> cases z <;> simp [dgaM, coeff_zero, coeff_basis, ZRing] at h <;> rfl
-    | cons b rest2 =>
-      cases rest2 with
-      | nil =>
-        have hw_eq : w = ⟨[a, b], List.cons_ne_nil _ _⟩ := Subtype.ext hw
-        rw [hw_eq] at h ⊢
-        cases a <;> cases b <;> cases z <;> simp [dgaM, coeff_zero, coeff_basis, ZRing] at h <;> rfl
-      | cons c rest3 =>
-        have hlen : w.1.length ≥ 3 := by simp [hw]
-        rw [dgaM_zero_of_len_ge3 w hlen, coeff_zero] at h
+end Part3e
+
+section Examples
+
+variable (R : CommRingData.{u}) {I : Type u} [DecidableEq I]
+
+theorem sumList_zero_of (L : List (FreeMod R I)) (h : ∀ x ∈ L, x = FreeMod.zero R) :
+    FreeMod.sumList R L = FreeMod.zero R := by
+  apply toF_inj
+  rw [toF_sumList, toF_zero]
+  apply List.sum_eq_zero
+  intro x hx
+  rw [List.mem_map] at hx
+  obtain ⟨y, hy, rfl⟩ := hx
+  rw [h y hy, toF_zero]
+
+theorem coeff_basis' (b y : I) :
+    FreeMod.coeff R (FreeMod.basis R b) y = if b = y then (1 : R.Carrier) else 0 := by
+  rw [← toF_apply, toF_basis, Finsupp.single_apply]
+
+theorem SS_zero_of_disjoint (deg : I → ℤ) (m : Word I → FreeMod R I)
+    (hout : ∀ v y, FreeMod.coeff R (m v) y ≠ R.zero →
+      ∀ u z : List I, m (insF u z y) = FreeMod.zero R) (w : Word I) :
+    SS R deg m w = FreeMod.zero R := by
+  apply sumList_zero_of
+  intro x hx
+  rw [List.mem_map] at hx
+  obtain ⟨tr, _, rfl⟩ := hx
+  unfold termS
+  apply toF_inj
+  rw [toF_smul, toF_extend, toF_zero]
+  have : Finsupp.linearCombination R.Carrier (fun y => toF R (m (insF tr.1 tr.2.2 y)))
+      (toF R (m tr.2.1)) = 0 := by
+    rw [Finsupp.linearCombination_apply]
+    apply Finset.sum_eq_zero
+    intro y hy
+    have hy' : toF R (m tr.2.1) y ≠ 0 := Finsupp.mem_support_iff.mp hy
+    rw [toF_apply] at hy'
+    show (toF R (m tr.2.1)) y • toF R (m (insF tr.1 tr.2.2 y)) = 0
+    rw [hout tr.2.1 y hy' tr.1 tr.2.2, toF_zero, smul_zero]
+  rw [this, smul_zero]
+
+end Examples
+
+section Part4
+
+def deg4 (i : Fin 4) : ℤ := if i = 1 then 1 else 0
+
+def m4 (w : Word (Fin 4)) : FreeMod ZRing (Fin 4) :=
+  if w.1 = [0] then FreeMod.basis ZRing 1
+  else if w.1 = [2, 2] then FreeMod.basis ZRing 3 else FreeMod.zero ZRing
+
+theorem ZRing_one_ne : (1 : ZRing.Carrier) ≠ 0 := by
+  show (1 : ℤ) ≠ 0
+  norm_num
+
+theorem m4_deg : ∀ (w : Word (Fin 4)) (y : Fin 4), FreeMod.coeff ZRing (m4 w) y ≠ ZRing.zero →
+    deg4 y = degWord deg4 w + (2 - (w.1.length : ℤ)) := by
+  intro w y h
+  unfold m4 at h
+  by_cases h1 : w.1 = [0]
+  · rw [if_pos h1, coeff_basis'] at h
+    by_cases hy : (1 : Fin 4) = y
+    · subst hy
+      show deg4 1 = degList deg4 w.1 + _
+      rw [h1]
+      simp [degList, deg4]
+    · rw [if_neg hy] at h
+      exact absurd rfl h
+  · by_cases h2 : w.1 = [2, 2]
+    · rw [if_neg h1, if_pos h2, coeff_basis'] at h
+      by_cases hy : (3 : Fin 4) = y
+      · subst hy
+        show deg4 3 = degList deg4 w.1 + _
+        rw [h2]
+        simp [degList, deg4]
+      · rw [if_neg hy] at h
         exact absurd rfl h
+    · rw [if_neg h1, if_neg h2] at h
+      exact absurd rfl h
 
-private def dgaAInf : AInfStruct ZRing DGABasis dgaDeg where
-  m := dgaM
-  isDeg := dgaM_isDeg
-  stasheff := fun w => by
-    apply FreeMod.ext_def ZRing; intro z
-    rw [coeff_sumList, List.map_map, coeff_zero]
-    cases hw : w.1 with
-    | nil => exact absurd hw w.2
-    | cons a rest =>
-      cases rest with
-      | nil =>
-        cases a <;> cases z <;> rfl
-      | cons b rest2 =>
-        cases rest2 with
-        | nil =>
-          cases a <;> cases b <;> cases z <;> rfl
-        | cons c rest3 =>
-          cases rest3 with
-          | nil =>
-            cases a <;> cases b <;> cases c <;> cases z <;> rfl
-          | cons d rest4 =>
-            apply sumRing_eq_zero
-            intro tr htr
-            have happ := mem_triples_append (a :: b :: c :: d :: rest4) tr htr
-            have hlen := congrArg List.length happ
-            simp only [List.length_append, List.length_cons] at hlen
-            simp only [Function.comp_apply, FreeMod.coeff_smul_def]
-            by_cases hv : tr.2.1.1.length ≥ 3
-            · rw [dgaM_zero_of_len_ge3 tr.2.1 hv, fm_extend_zero, coeff_zero, ring_mul_zero]
-            · have h0 : ∀ y' : DGABasis,
-                  dgaM ⟨tr.1 ++ [y'] ++ tr.2.2, middle_ne_nil tr.1 tr.2.2 y'⟩ = FreeMod.zero ZRing := by
-                intro y'
-                apply dgaM_zero_of_len_ge3
-                simp only [List.length_append, List.length_singleton]; omega
-              rw [coeff_extend_zero_at ZRing _ (dgaM tr.2.1) z (fun y' => by rw [h0 y']; rfl),
-                  ring_mul_zero]
+theorem m4_out : ∀ (v : Word (Fin 4)) (y : Fin 4), FreeMod.coeff ZRing (m4 v) y ≠ ZRing.zero →
+    ∀ u z : List (Fin 4), m4 (insF u z y) = FreeMod.zero ZRing := by
+  intro v y h u z
+  have hy : y = 1 ∨ y = 3 := by
+    unfold m4 at h
+    by_cases h1 : v.1 = [0]
+    · rw [if_pos h1, coeff_basis'] at h
+      by_cases hy : (1 : Fin 4) = y
+      · exact Or.inl hy.symm
+      · rw [if_neg hy] at h
+        exact absurd rfl h
+    · by_cases h2 : v.1 = [2, 2]
+      · rw [if_neg h1, if_pos h2, coeff_basis'] at h
+        by_cases hy : (3 : Fin 4) = y
+        · exact Or.inr hy.symm
+        · rw [if_neg hy] at h
+          exact absurd rfl h
+      · rw [if_neg h1, if_neg h2] at h
+        exact absurd rfl h
+  unfold m4
+  have e : (insF u z y).1 = u ++ [y] ++ z := rfl
+  have h1 : ¬ (insF u z y).1 = [0] := by
+    intro hh
+    rw [e] at hh
+    have : y ∈ ([0] : List (Fin 4)) := by rw [← hh]; simp
+    rcases hy with rfl | rfl <;> simp at this
+  have h2 : ¬ (insF u z y).1 = [2, 2] := by
+    intro hh
+    rw [e] at hh
+    have : y ∈ ([2, 2] : List (Fin 4)) := by rw [← hh]; simp
+    rcases hy with rfl | rfl <;> simp at this
+  rw [if_neg h1, if_neg h2]
 
-private theorem part4a_dga_witness :
-    ∃ (I : Type) (_ : DecidableEq I) (deg : I → Int) (A : AInfStruct ZRing I deg),
+def A4 : AInfStruct ZRing (Fin 4) deg4 :=
+  ⟨m4, m4_deg, fun w => SS_zero_of_disjoint ZRing deg4 m4 m4_out w⟩
+
+theorem part4 : ∃ (I : Type) (_ : DecidableEq I) (deg : I → Int) (A : AInfStruct ZRing I deg),
       (∃ x y, FreeMod.coeff ZRing (A.m ⟨[x], List.cons_ne_nil _ _⟩) y ≠ ZRing.zero) ∧
       (∃ x₁ x₂ y, FreeMod.coeff ZRing (A.m ⟨[x₁, x₂], List.cons_ne_nil _ _⟩) y ≠ ZRing.zero) ∧
       (∀ w, w.1.length ≥ 3 → A.m w = FreeMod.zero ZRing) := by
-  refine ⟨DGABasis, inferInstance, dgaDeg, dgaAInf, ?_, ?_, dgaM_zero_of_len_ge3⟩
-  · refine ⟨.x, .y, ?_⟩
-    change (1 : Int) ≠ 0; decide
-  · refine ⟨.e, .x, .x, ?_⟩
-    change (1 : Int) ≠ 0; decide
+  refine ⟨Fin 4, inferInstance, deg4, A4, ⟨0, 1, ?_⟩, ⟨2, 2, 3, ?_⟩, ?_⟩
+  · show FreeMod.coeff ZRing (m4 ⟨[0], List.cons_ne_nil _ _⟩) 1 ≠ ZRing.zero
+    unfold m4
+    rw [if_pos rfl, coeff_basis', if_pos rfl]
+    exact ZRing_one_ne
+  · show FreeMod.coeff ZRing (m4 ⟨[2, 2], List.cons_ne_nil _ _⟩) 3 ≠ ZRing.zero
+    unfold m4
+    rw [if_neg (by decide), if_pos rfl, coeff_basis', if_pos rfl]
+    exact ZRing_one_ne
+  · intro w hw
+    show m4 w = _
+    unfold m4
+    have h1 : ¬ w.1 = [0] := by
+      intro h
+      rw [h] at hw
+      simp at hw
+    have h2 : ¬ w.1 = [2, 2] := by
+      intro h
+      rw [h] at hw
+      simp at hw
+    rw [if_neg h1, if_neg h2]
 
--- Witness B: Strict higher A_infinity algebra over Z with basis {x, y} (deg 1, 2),
--- m_3(x, x, x) = y and all other m_n = 0.
-private inductive M3Basis : Type
-  | x | y
-  deriving DecidableEq
+end Part4
 
-private def m3Deg : M3Basis → Int
-  | .x => 1
-  | .y => 2
+section Part5
 
-private def m3M (w : Word M3Basis) : FreeMod ZRing M3Basis :=
-  if w.1 = [.x, .x, .x] then FreeMod.basis ZRing .y else FreeMod.zero ZRing
+def deg5 (i : Fin 2) : ℤ := if i = 0 then 0 else -1
 
-private theorem m3M_ne_xxx (w : Word M3Basis) (h : w.1 ≠ [.x, .x, .x]) :
-    m3M w = FreeMod.zero ZRing := by
-  simp [m3M, h]
+def m5 (w : Word (Fin 2)) : FreeMod ZRing (Fin 2) :=
+  if w.1 = [0, 0, 0] then FreeMod.basis ZRing 1 else FreeMod.zero ZRing
 
-private theorem mem_y_ne_xxx (u z : List M3Basis) : u ++ [.y] ++ z ≠ [.x, .x, .x] := by
-  intro heq
-  have hm : M3Basis.y ∈ [.x, .x, .x] := by
-    rw [← heq]
-    exact List.mem_append_left z (List.mem_append_right u (List.mem_cons_self ..))
-  simp at hm
+theorem m5_deg : ∀ (w : Word (Fin 2)) (y : Fin 2), FreeMod.coeff ZRing (m5 w) y ≠ ZRing.zero →
+    deg5 y = degWord deg5 w + (2 - (w.1.length : ℤ)) := by
+  intro w y h
+  unfold m5 at h
+  by_cases h1 : w.1 = [0, 0, 0]
+  · rw [if_pos h1, coeff_basis'] at h
+    by_cases hy : (1 : Fin 2) = y
+    · subst hy
+      show deg5 1 = degList deg5 w.1 + _
+      rw [h1]
+      simp [degList, deg5]
+    · rw [if_neg hy] at h
+      exact absurd rfl h
+  · rw [if_neg h1] at h
+    exact absurd rfl h
 
-private def m3AInf : AInfStruct ZRing M3Basis m3Deg where
-  m := m3M
-  isDeg := fun w z hz => by
-    by_cases hw : w.1 = [.x, .x, .x]
-    · have hw_eq : w = ⟨[.x, .x, .x], List.cons_ne_nil _ _⟩ := Subtype.ext hw
-      rw [hw_eq] at hz ⊢
-      cases z <;> simp [m3M, coeff_basis, ZRing] at hz ⊢
-      rfl
-    · rw [m3M_ne_xxx w hw, coeff_zero] at hz
-      exact absurd rfl hz
-  stasheff := fun w => by
-    apply FreeMod.ext_def ZRing; intro z
-    rw [coeff_sumList, List.map_map, coeff_zero]
-    apply sumRing_eq_zero
-    intro tr _
-    simp only [Function.comp_apply, FreeMod.coeff_smul_def]
-    by_cases hv : tr.2.1.1 = [.x, .x, .x]
-    · have hv_eq : tr.2.1 = ⟨[.x, .x, .x], List.cons_ne_nil _ _⟩ := Subtype.ext hv
-      rw [hv_eq]
-      change ZRing.mul _ (FreeMod.coeff ZRing (FreeMod.extend ZRing
-        (fun y' => m3M ⟨tr.1 ++ [y'] ++ tr.2.2, middle_ne_nil tr.1 tr.2.2 y'⟩)
-        (FreeMod.basis ZRing .y)) z) = ZRing.zero
-      rw [fm_extend_basis, m3M_ne_xxx _ (mem_y_ne_xxx tr.1 tr.2.2), coeff_zero, ring_mul_zero]
-    · rw [m3M_ne_xxx tr.2.1 hv, fm_extend_zero, coeff_zero, ring_mul_zero]
+theorem m5_out : ∀ (v : Word (Fin 2)) (y : Fin 2), FreeMod.coeff ZRing (m5 v) y ≠ ZRing.zero →
+    ∀ u z : List (Fin 2), m5 (insF u z y) = FreeMod.zero ZRing := by
+  intro v y h u z
+  have hy : y = 1 := by
+    unfold m5 at h
+    by_cases h1 : v.1 = [0, 0, 0]
+    · rw [if_pos h1, coeff_basis'] at h
+      by_cases hy : (1 : Fin 2) = y
+      · exact hy.symm
+      · rw [if_neg hy] at h
+        exact absurd rfl h
+    · rw [if_neg h1] at h
+      exact absurd rfl h
+  unfold m5
+  have e : (insF u z y).1 = u ++ [y] ++ z := rfl
+  have h1 : ¬ (insF u z y).1 = [0, 0, 0] := by
+    intro hh
+    rw [e] at hh
+    have : y ∈ ([0, 0, 0] : List (Fin 2)) := by rw [← hh]; simp
+    subst hy
+    simp at this
+  rw [if_neg h1]
 
-private theorem part4b_m3_witness :
-    ∃ (I : Type) (_ : DecidableEq I) (deg : I → Int)
-      (A : AInfStruct ZRing I deg) (D : SquareZeroCoderiv ZRing I deg),
+def A5 : AInfStruct ZRing (Fin 2) deg5 :=
+  ⟨m5, m5_deg, fun w => SS_zero_of_disjoint ZRing deg5 m5 m5_out w⟩
+
+theorem part5 : ∃ (I : Type) (_ : DecidableEq I) (deg : I → Int)
+        (A : AInfStruct ZRing I deg) (D : SquareZeroCoderiv ZRing I deg),
       (∃ x₁ x₂ x₃ y, FreeMod.coeff ZRing (A.m ⟨[x₁, x₂, x₃], List.cons_ne_nil _ _⟩) y ≠ ZRing.zero) ∧
       (∀ w y, FreeMod.coeff ZRing (D.coder.endo.fn w) ⟨[y], List.cons_ne_nil _ _⟩ =
         ZRing.mul (signR ZRing (decalageExp deg w.1)) (FreeMod.coeff ZRing (A.m w) y)) ∧
       (∃ w u, w.1.length = 4 ∧ u.1.length = 2 ∧ FreeMod.coeff ZRing (D.coder.endo.fn w) u ≠ ZRing.zero) := by
-  let D := ainfToCoderiv ZRing m3Deg m3AInf
-  refine ⟨M3Basis, inferInstance, m3Deg, m3AInf, D, ?_, ?_, ?_⟩
-  · refine ⟨.x, .x, .x, .y, ?_⟩
-    change (1 : Int) ≠ 0; decide
-  · intro w y
-    unfold D ainfToCoderiv ainfToFamily
-    dsimp only
-    change FreeMod.coeff ZRing (liftFn ZRing (sDeg m3Deg) 1 _ w) ⟨[y], List.cons_ne_nil _ _⟩ = _
-    rw [coeff_liftFn_single, FreeMod.coeff_smul_def]
-  · refine ⟨⟨[.x, .x, .x, .x], List.cons_ne_nil _ _⟩, ⟨[.y, .x], List.cons_ne_nil _ _⟩, rfl, rfl, ?_⟩
-    have hval : FreeMod.coeff ZRing (D.coder.endo.fn ⟨[.x, .x, .x, .x], List.cons_ne_nil _ _⟩)
-        ⟨[.y, .x], List.cons_ne_nil _ _⟩ = (-1 : Int) := rfl
-    rw [hval]
-    change (-1 : Int) ≠ 0; decide
+  refine ⟨Fin 2, inferInstance, deg5, A5, toSQ ZRing deg5 A5, ⟨0, 0, 0, 1, ?_⟩,
+    fun w y => toSQ_proj ZRing deg5 A5 w y,
+    ⟨⟨[0, 0, 0, 0], List.cons_ne_nil _ _⟩, ⟨[0, 1], List.cons_ne_nil _ _⟩, rfl, rfl, ?_⟩⟩
+  · show FreeMod.coeff ZRing (m5 ⟨[0, 0, 0], List.cons_ne_nil _ _⟩) 1 ≠ ZRing.zero
+    unfold m5
+    rw [if_pos rfl, coeff_basis', if_pos rfl]
+    exact ZRing_one_ne
+  · rw [← toF_apply]
+    have := Am_CL ZRing (sDeg deg5) 1 (bOf ZRing deg5 m5 m5_deg)
+      ⟨[0, 0, 0, 0], List.cons_ne_nil _ _⟩ (oneW 0) (oneW 1)
+    unfold Am at this
+    show toF ZRing (Dfun ZRing (sDeg deg5) 1 (bOf ZRing deg5 m5 m5_deg) _) (catW (oneW 0) (oneW 1)) ≠ 0
+    rw [this]
+    simp [splits, oneW]
+    have hb : toF ZRing (Dfun ZRing (sDeg deg5) 1 (bOf ZRing deg5 m5 m5_deg)
+        ⟨[0, 0, 0], List.cons_ne_nil _ _⟩) ⟨[1], List.cons_ne_nil _ _⟩ = 1 := by
+      have h1 := Am_proj ZRing (sDeg deg5) 1 (bOf ZRing deg5 m5 m5_deg)
+        ⟨[0, 0, 0], List.cons_ne_nil _ _⟩ 1
+      unfold Am at h1
+      show toF ZRing (Dfun ZRing (sDeg deg5) 1 (bOf ZRing deg5 m5 m5_deg)
+        ⟨[0, 0, 0], List.cons_ne_nil _ _⟩) (oneW 1) = 1
+      rw [h1]
+      show toF ZRing (FreeMod.smul ZRing (signR ZRing (decalageExp deg5 [0, 0, 0]))
+        (m5 ⟨[0, 0, 0], List.cons_ne_nil _ _⟩)) 1 = 1
+      rw [toF_smul, Finsupp.smul_apply, smul_eq_mul, toF_apply]
+      have h2 : decalageExp deg5 [0, 0, 0] = 0 := by simp [decalageExp, deg5]
+      rw [h2, signR_zero]
+      unfold m5
+      rw [if_pos rfl, coeff_basis', if_pos rfl, one_mul]
+    have hs : signR ZRing (degWord (sDeg deg5) ⟨[0], List.cons_ne_nil _ _⟩) = -1 := by
+      have h3 : degWord (sDeg deg5) (⟨[0], List.cons_ne_nil _ _⟩ : Word (Fin 2)) = -1 := by
+        simp [degWord, degList, sDeg, deg5]
+      rw [h3]
+      simp [signR_eq]
+    rw [hb, hs, mul_one, neg_eq_zero]
+    exact ZRing_one_ne
 
-end OMA_mo_256117_Proof
+end Part5
 
-theorem OMA.solution : type_of% @OMA.S_mo_256117.main :=
-  ⟨fun R I _ => OMA_mo_256117_Proof.part1_coassoc R (I := I),
-   fun R I _ deg d => OMA_mo_256117_Proof.part2_universal R deg d,
-   fun R I _ deg => OMA_mo_256117_Proof.part3_stasheff_equiv R deg,
-   OMA_mo_256117_Proof.part4a_dga_witness,
-   OMA_mo_256117_Proof.part4b_m3_witness⟩
+end OMA.A256117
+theorem OMA.solution : type_of% @OMA.S_mo_256117.main := by
+  refine ⟨fun R I _ => OMA.A256117.part1 R, fun R I _ deg d => OMA.A256117.part2 R deg d,
+    fun R I _ deg => OMA.A256117.part3 R deg, OMA.A256117.part4, OMA.A256117.part5⟩

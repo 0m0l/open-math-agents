@@ -1,230 +1,194 @@
 import OMAStatements.S_mo_459602
 
-open scoped BigOperators
 open OMA.S_mo_459602
+open scoped BigOperators
 
-private lemma sum_five {A : Type*} [AddCommMonoid A] (f : Fin 5 → A) :
-    ∑ i, f i = f 0 + (f 1 + (f 2 + (f 3 + f 4))) := by
-  simp only [Fin.sum_univ_succ, Fin.sum_univ_zero, add_zero]
-  rfl
+namespace OMA.P_mo_459602
 
-private noncomputable def scale (x : Point) : ℝ := Real.exp (-x 0)
-
-private lemma scale_pos (x : Point) : 0 < scale x := Real.exp_pos _
-
-private lemma direction_exp (x : Point) (i : Fin 5) (a c : ℝ) :
-    direction x i (fun y => Real.exp (a * y 0) * c) =
-      Real.exp (a * x 0) * a * c *
-        (Real.exp (-frameExponent i * x 0) * delta i 0) := by
-  have hd : HasDerivAt (fun t : ℝ => Real.exp (a * t) * c)
-      (Real.exp (a * x 0) * a * c) (x 0) := by
-    simpa only [id_eq, mul_one] using
-      ((((hasDerivAt_id (x 0)).const_mul a).exp).mul_const c)
-  have hp := (ContinuousLinearMap.proj (R := ℝ) (0 : Fin 5) :
-    Point →L[ℝ] ℝ).hasFDerivAt (x := x)
-  have he := (hd.comp_hasFDerivAt x hp).fderiv
-  change fderiv ℝ (fun y : Point => Real.exp (a * y 0) * c) x = _ at he
-  rw [direction, he]
-  simp [frame]
-
-private lemma mul_weight_inv (x : Point) (k : Fin 5) :
-    weight x k * Real.exp (-frameExponent k * x 0) = 1 := by
-  rw [weight, ← Real.exp_add, neg_mul, add_neg_cancel, Real.exp_zero]
-
-private lemma bracket_term (x : Point) (i j k : Fin 5) :
-    weight x k * direction x i (fun y => frame y j k) =
-      -(scale x * (frameExponent j * delta i 0 * delta j k)) := by
-  simp only [frame, direction_exp]
-  by_cases hi : i = 0
-  · subst i
-    by_cases hj : j = k
-    · subst j
-      simp only [delta, eq_self, if_true, mul_one, show frameExponent 0 = 1 by rfl, neg_one_mul]
-      calc
-        _ = (weight x k * Real.exp (-frameExponent k * x 0)) *
-            (-frameExponent k * scale x) := by unfold scale; ring
-        _ = _ := by rw [mul_weight_inv]; ring
-    · simp [delta, hj]
-  · simp [delta, hi]
-
-private noncomputable def beta (i j k : Fin 5) : ℝ :=
+noncomputable def B (i j k : Fin 5) : ℝ :=
   exponent i * delta j 0 * delta i k - exponent j * delta i 0 * delta j k
 
-private lemma bracket_eq (x : Point) (i j k : Fin 5) :
-    bracket x i j k = scale x * beta i j k := by
-  rw [bracket, mul_sub, bracket_term, bracket_term, beta]
-  by_cases hi : i = 0 <;> by_cases hj : j = 0
-  · subst i; subst j; ring
-  · subst i; simp [delta, frameExponent, hj]
-  · subst j; simp [delta, frameExponent, hi]
-  · simp [delta, hi, hj]
-
-private noncomputable def gamma (i j k : Fin 5) : ℝ :=
+noncomputable def C (i j k : Fin 5) : ℝ :=
   exponent i * (delta j 0 * delta i k - delta i j * delta k 0)
 
-private lemma connection_eq (x : Point) (i j k : Fin 5) :
-    connection x i j k = scale x * gamma i j k := by
-  simp only [connection, bracket_eq, beta, gamma]
-  by_cases hij : i = j
-  · subst j
-    by_cases hik : i = k
-    · subst k; simp [delta]
-    · simp [delta, hik, Ne.symm hik]
-  · by_cases hik : i = k
-    · subst k; simp [delta, hij, Ne.symm hij]
-    · by_cases hjk : j = k
-      · subst k; simp [delta, hij, Ne.symm hij]
-      · simp [delta, hij, Ne.symm hij, hik, Ne.symm hik, hjk, Ne.symm hjk]
+noncomputable def K (i j k l : Fin 5) : ℝ :=
+  -C j k l * delta i 0 + C i k l * delta j 0 +
+    ∑ a, (C j k a * C i a l - C i k a * C j a l - B i j a * C a k l)
 
-private lemma connection_direction (x : Point) (i j k l : Fin 5) :
-    direction x i (fun y => connection y j k l) =
-      scale x ^ 2 * (-delta i 0 * gamma j k l) := by
-  simp only [connection_eq]
-  have h := direction_exp x i (-1) (gamma j k l)
-  simp only [neg_one_mul] at h
-  unfold scale
-  rw [h]
-  by_cases hi : i = 0
-  · subst i
-    simp [delta, frameExponent]
-    ring
-  · simp [delta, hi]
-
-private noncomputable def curvatureCoefficient (i j k l : Fin 5) : ℝ :=
-  -delta i 0 * gamma j k l + delta j 0 * gamma i k l +
-    ∑ a, (gamma j k a * gamma i a l - gamma i k a * gamma j a l -
-      beta i j a * gamma a k l)
-
-private lemma curvature_eq (x : Point) (i j k l : Fin 5) :
-    curvature x i j k l = scale x ^ 2 * curvatureCoefficient i j k l := by
-  unfold curvature
-  rw [connection_direction, connection_direction]
-  simp only [curvatureCoefficient, bracket_eq, connection_eq, sum_five]
+lemma dirExp (x : Point) (i : Fin 5) (a b : ℝ) :
+    direction x i (fun y => Real.exp (a * y 0) * b) =
+      Real.exp (a * x 0) * a * b * (Real.exp (-x 0) * delta i 0) := by
+  have h := (((hasFDerivAt_apply (𝕜 := ℝ) (F' := fun _ : Fin 5 => ℝ) 0 x).const_mul a).exp).mul_const b
+  rw [direction, h.fderiv]
+  simp only [ContinuousLinearMap.smul_apply, smul_eq_mul, ContinuousLinearMap.proj_apply]
+  have hframe : frame x i 0 = Real.exp (-x 0) * delta i 0 := by
+    by_cases hi : i = 0
+    · subst i; simp [frame, frameExponent]
+    · simp [frame, delta, hi]
+  rw [hframe]
   ring
 
-set_option maxHeartbeats 1600000 in
-private lemma ricci_zero (x : Point) (j k : Fin 5) : ricci x j k = 0 := by
-  simp only [ricci, curvature_eq, ← Finset.mul_sum]
-  suffices (∑ i, curvatureCoefficient i j k i) = 0 by rw [this, mul_zero]
-  simp only [sum_five, curvatureCoefficient]
-  fin_cases j <;> fin_cases k <;>
-    norm_num [gamma, beta, delta, exponent, Fin.ext_iff]
+lemma cancelWeight (x : Point) (i j : Fin 5) :
+    weight x j * Real.exp (-frameExponent i * x 0) * delta i j = delta i j := by
+  by_cases h : i = j
+  · subst j
+    rw [weight, ← Real.exp_add]
+    simp [show frameExponent i * x 0 + -frameExponent i * x 0 = 0 by ring]
+  · simp [delta, h]
 
-private lemma weyl_eq (x : Point) (i j k l : Fin 5) :
-    weyl x i j k l = curvature x i j k l := by
-  simp [weyl, schouten, scalar, ricci_zero]
+lemma bracket_eq (x : Point) (i j k : Fin 5) :
+    bracket x i j k = B i j k * Real.exp (-x 0) := by
+  unfold bracket frame
+  rw [dirExp, dirExp]
+  have hi := cancelWeight x i k
+  have hj := cancelWeight x j k
+  calc
+    _ = (weight x k * Real.exp (-frameExponent j * x 0) * delta j k) *
+          (-frameExponent j) * delta i 0 * Real.exp (-x 0) -
+        (weight x k * Real.exp (-frameExponent i * x 0) * delta i k) *
+          (-frameExponent i) * delta j 0 * Real.exp (-x 0) := by ring
+    _ = _ := by
+      rw [hi, hj]
+      fin_cases i <;> fin_cases j <;> fin_cases k <;>
+        norm_num [B, delta, frameExponent, exponent, Fin.ext_iff] <;> ring
 
-private lemma schouten_zero (x : Point) (i j : Fin 5) : schouten x i j = 0 := by
+set_option maxHeartbeats 2000000 in
+lemma conn_eq (x : Point) (i j k : Fin 5) :
+    connection x i j k = C i j k * Real.exp (-x 0) := by
+  simp only [connection, bracket_eq]
+  fin_cases i <;> fin_cases j <;> fin_cases k <;>
+    norm_num [B, C, delta, exponent, Fin.ext_iff] <;> ring
+
+lemma curv_eq (x : Point) (i j k l : Fin 5) :
+    curvature x i j k l = K i j k l * Real.exp (-x 0) ^ 2 := by
+  simp only [curvature, conn_eq, bracket_eq]
+  have h (a b c d : Fin 5) :
+      direction x a (fun y => C b c d * Real.exp (-y 0)) =
+        -C b c d * delta a 0 * Real.exp (-x 0)^2 := by
+    rw [show (fun y : Point => C b c d * Real.exp (-y 0)) =
+        (fun y : Point => Real.exp ((-1 : ℝ) * y 0) * C b c d) by
+          funext y; rw [neg_one_mul, mul_comm]]
+    rw [dirExp]
+    simp only [neg_one_mul]
+    ring
+  rw [h,h]
+  unfold K
+  rw [add_mul, Finset.sum_mul]
+  congr 1
+  · ring
+  · apply Finset.sum_congr rfl
+    intros
+    ring
+
+lemma sum5 (f : Fin 5 → ℝ) :
+    (∑ i, f i) = f 0 + f 1 + f 2 + f 3 + f 4 := by
+  simp only [Fin.sum_univ_succ, Fin.sum_univ_zero]
+  change f 0 + (f 1 + (f 2 + (f 3 + (f 4 + 0)))) = _
+  ring
+
+set_option maxHeartbeats 4000000 in
+set_option maxRecDepth 10000 in
+lemma ricci_zero (x : Point) (i j : Fin 5) : ricci x i j = 0 := by
+  simp only [ricci, curv_eq, ← Finset.sum_mul]
+  suffices ∑ a, K a i j a = 0 by rw [this, zero_mul]
+  simp only [sum5, K]
+  fin_cases i <;> fin_cases j <;>
+    norm_num [C, B, delta, exponent, Fin.ext_iff]
+
+lemma schouten_zero (x : Point) (i j : Fin 5) : schouten x i j = 0 := by
   simp [schouten, scalar, ricci_zero]
 
-private lemma codazzi (x : Point) (i j k : Fin 5) :
-    schoutenDerivative x i j k = schoutenDerivative x j i k := by
-  simp [schoutenDerivative, schouten_zero, direction]
+lemma weyl_eq (x : Point) (i j k l : Fin 5) :
+    weyl x i j k l = K i j k l * Real.exp (-x 0)^2 := by
+  simp [weyl, schouten_zero, curv_eq]
 
-set_option maxHeartbeats 1600000 in
-private lemma nullity_zero (x v : Point)
+set_option maxHeartbeats 4000000 in
+set_option maxRecDepth 10000 in
+lemma row (i l : Fin 5) :
+    K i (if i = 0 then 1 else 0) (if i = 0 then 1 else 0) l =
+      (if i = 0 ∨ i = 1 then (-3/4 : ℝ) else 1/4) * delta i l := by
+  simp only [K, sum5]
+  fin_cases i <;> fin_cases l <;>
+    norm_num [C, B, delta, exponent, Fin.ext_iff]
+
+lemma nullity (x v : Point)
     (h : ∀ i j k, ∑ l, weyl x i j k l * v l = 0) : v = 0 := by
-  funext l
-  change v l = 0
-  have hs : scale x ≠ 0 := (scale_pos x).ne'
-  fin_cases l
-  · have hz := h 0 1 1
-    simp only [weyl_eq, curvature_eq, sum_five, curvatureCoefficient] at hz
-    norm_num [gamma, beta, delta, exponent, Fin.ext_iff] at hz
-    exact hz.resolve_left hs
-  · have hz := h 1 0 0
-    simp only [weyl_eq, curvature_eq, sum_five, curvatureCoefficient] at hz
-    norm_num [gamma, beta, delta, exponent, Fin.ext_iff] at hz
-    exact hz.resolve_left hs
-  · have hz := h 2 0 0
-    simp only [weyl_eq, curvature_eq, sum_five, curvatureCoefficient] at hz
-    norm_num [gamma, beta, delta, exponent, Fin.ext_iff] at hz
-    exact hz.resolve_left hs
-  · have hz := h 3 0 0
-    simp only [weyl_eq, curvature_eq, sum_five, curvatureCoefficient] at hz
-    norm_num [gamma, beta, delta, exponent, Fin.ext_iff] at hz
-    exact hz.resolve_left hs
-  · have hz := h 4 0 0
-    simp only [weyl_eq, curvature_eq, sum_five, curvatureCoefficient] at hz
-    norm_num [gamma, beta, delta, exponent, Fin.ext_iff] at hz
-    exact hz.resolve_left hs
-
-private lemma frame_span (x v : Point) :
-    (∑ i, (weight x i * v i) • frame x i) = v := by
-  funext k
-  simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, frame]
-  rw [Finset.sum_eq_single k]
-  · simp only [delta, eq_self, if_true, mul_one]
-    calc
-      _ = (weight x k * Real.exp (-frameExponent k * x 0)) * v k := by ring
-      _ = v k := by rw [mul_weight_inv, one_mul]
-  · intro i _ hi
-    simp [delta, hi]
+  funext i
+  change v i = 0
+  have hh := h i (if i = 0 then 1 else 0) (if i = 0 then 1 else 0)
+  simp only [weyl_eq, row] at hh
+  rw [Finset.sum_eq_single i] at hh
+  · have hc : (if i = 0 ∨ i = 1 then (-3/4 : ℝ) else 1/4) ≠ 0 := by
+      split <;> norm_num
+    have hn : Real.exp (-x 0)^2 ≠ 0 := pow_ne_zero _ (Real.exp_ne_zero _)
+    simp only [delta, if_true, mul_one] at hh
+    exact (mul_eq_zero.mp hh).resolve_left (mul_ne_zero hc hn)
+  · intro b _ hb
+    simp [delta, Ne.symm hb]
   · simp
 
-private lemma const_of_radial_zero (f : Point → ℝ) (hf : Differentiable ℝ f)
-    (h : ∀ x i j k, ∑ l, weyl x i j k l * direction x l f = 0) :
-    ∀ x y, f x = f y := by
-  have hzero (x : Point) := nullity_zero x (fun i => direction x i f) (h x)
-  have hderiv (x : Point) : fderiv ℝ f x = 0 := by
-    ext v
-    rw [← frame_span x v, map_sum]
-    simp only [map_smul, zero_apply]
-    apply Finset.sum_eq_zero
-    intro i _
-    have hi : direction x i f = 0 := congrFun (hzero x) i
-    change (weight x i * v i) • direction x i f = 0
-    rw [hi, smul_zero]
-  exact is_const_of_fderiv_eq_zero hf hderiv
+end OMA.P_mo_459602
 
+open OMA.P_mo_459602
+
+set_option maxHeartbeats 4000000 in
 theorem OMA.solution : type_of% @OMA.S_mo_459602.main := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ricci_zero, codazzi, nullity_zero, const_of_radial_zero⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ricci_zero, ?_, nullity, ?_⟩
   · intro i n
-    unfold weight
-    fun_prop
+    have hc : ContDiff ℝ n (fun x : Point => x 0) := contDiff_apply ℝ ℝ 0
+    have hm : ContDiff ℝ n (fun x : Point => frameExponent i * x 0) := contDiff_const.mul hc
+    exact hm.exp
   · intro x u hu
     obtain ⟨i, hi⟩ : ∃ i, u i ≠ 0 := by
-      by_contra! hc
-      exact hu (funext hc)
+      by_contra! h; exact hu (funext h)
     unfold metric
-    calc
-      0 < weight x i ^ 2 * u i * u i := by
-        have hw : 0 < weight x i := Real.exp_pos _
-        have hv : 0 < u i ^ 2 := sq_pos_of_ne_zero hi
-        simpa only [pow_two, mul_assoc] using
-          (mul_pos (pow_pos hw 2) hv)
-      _ ≤ ∑ j, weight x j ^ 2 * u j * u j := by
-        refine Finset.single_le_sum (f := fun j => weight x j ^ 2 * u j * u j)
-          (fun j _ => ?_) (Finset.mem_univ i)
-        rw [mul_assoc, ← pow_two]
-        positivity
+    apply Finset.sum_pos' (fun j _ => by
+      have := sq_nonneg (weight x j); nlinarith [sq_nonneg (u j), mul_nonneg this (sq_nonneg (u j))])
+    exact ⟨i, Finset.mem_univ _, by
+      have := Real.exp_pos (frameExponent i * x 0)
+      have hw : 0 < weight x i ^ 2 := sq_pos_of_pos this
+      rw [mul_assoc, ← sq]
+      exact mul_pos hw (sq_pos_of_ne_zero hi)⟩
   · intro x u v
-    simp only [metric, sum_five, innerWarp, outerWarp]
-    have h3 : weight x 3 = weight x 2 := by norm_num [weight, frameExponent, exponent, Fin.ext_iff]
-    have h4 : weight x 4 = weight x 2 := by norm_num [weight, frameExponent, exponent, Fin.ext_iff]
-    rw [h3, h4]
+    simp [metric, innerWarp, outerWarp, Fin.sum_univ_succ, weight, frameExponent, exponent]
     ring
   · intro x
     exact ⟨Real.exp_pos _, Real.exp_pos _⟩
   · refine ⟨0, fun _ => 1, ?_, ?_⟩ <;>
-      simp only [innerWarp, outerWarp, weight, ne_eq, Real.exp_eq_exp] <;>
-      norm_num [frameExponent, exponent, Fin.ext_iff]
+      intro h <;> have he := Real.exp_injective h <;>
+      norm_num [innerWarp, outerWarp, weight, frameExponent, exponent,
+        show (2 : Fin 5) ≠ 0 by decide, show (2 : Fin 5) ≠ 1 by decide] at he
   · intro x i j
-    unfold metric
-    by_cases hij : i = j
-    · subst j
-      rw [Finset.sum_eq_single i]
-      · simp only [frame, delta, eq_self, if_true, mul_one]
-        calc
-          _ = (weight x i * Real.exp (-frameExponent i * x 0)) ^ 2 := by ring
-          _ = 1 := by rw [mul_weight_inv, one_pow]
-      · intro k _ hk
-        simp [frame, delta, Ne.symm hk]
-      · simp
-    · rw [show delta i j = 0 by simp [delta, hij]]
+    fin_cases i <;> fin_cases j <;>
+      norm_num [metric, frame, delta, weight, frameExponent, exponent, Fin.sum_univ_succ] <;>
+      simp [Real.exp_neg, mul_comm, mul_left_comm, mul_assoc, Real.exp_ne_zero] <;>
+      field_simp [Real.exp_ne_zero] <;> ring
+  · intro x i j k
+    simp only [schoutenDerivative, schouten_zero, mul_zero, add_zero, Finset.sum_const_zero, sub_zero]
+    simp [direction]
+  · intro f hf h x y
+    have hd (z : Point) : (fun l => direction z l f) = 0 := nullity z _ (h z)
+    have hz (z : Point) : fderiv ℝ f z = 0 := by
+      ext u
+      change fderiv ℝ f z u = 0
+      have hv : u = ∑ i, (u i * weight z i) • frame z i := by
+        funext j
+        simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, frame]
+        rw [Finset.sum_eq_single j]
+        · have hc := cancelWeight z j j
+          simp only [delta, eq_self_iff_true, if_true, mul_one] at hc
+          calc
+            u j = u j * (weight z j * Real.exp (-frameExponent j * z 0)) := by rw [hc, mul_one]
+            _ = _ := by simp [delta]; ring
+        · intro b _ hb; simp [delta, hb]
+        · simp
+      rw [hv, map_sum]
       apply Finset.sum_eq_zero
-      intro k _
-      by_cases hik : i = k
-      · subst k
-        simp [frame, delta, Ne.symm hij]
-      · simp [frame, delta, hik]
+      intro i _
+      rw [map_smul]
+      have hh := congrFun (hd z) i
+      change fderiv ℝ f z (frame z i) = 0 at hh
+      rw [hh, smul_zero]
+    have he : f = fun _ => f x :=
+      eq_of_fderiv_eq hf (differentiable_const _) (by intro z; simp [hz]) x rfl
+    exact (congrFun he x).trans (congrFun he y).symm

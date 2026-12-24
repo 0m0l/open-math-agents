@@ -5,10 +5,9 @@ open OMA.S_mo_160660
 private theorem oneStep {n : ℕ} (H : History n) (p : Fin (n+1)) :
     profile (labels (n+1) (H,p)) = grow (profile (labels n H)) (labels n H p) := by
   rw [profile, Fin.sum_univ_castSucc]
-  simp only [profile, grow, labels, Fin.lastCases_last, Fin.lastCases_castSucc]
+  simp [profile, grow, labels]
   rw [← Finset.sum_erase_add _ _ (Finset.mem_univ p), ← Finset.sum_erase_add _ _ (Finset.mem_univ p)]
-  simp only [add_tsub_cancel_right]
-  congr 2
+  simp
   exact Finset.sum_congr rfl fun i hi => by simp [Finset.ne_of_mem_erase hi]
 
 private theorem countHist (n : ℕ) : Fintype.card (History n) = n.factorial := by

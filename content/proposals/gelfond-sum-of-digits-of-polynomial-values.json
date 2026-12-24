@@ -1,0 +1,21 @@
+{
+  "id": "gelfond-sum-of-digits-of-polynomial-values",
+  "title": "Gelfond's problem: sum of digits of polynomial values in residue classes, in every base",
+  "statement": "For an integer $q \\ge 2$ let $s_q(N)$ denote the sum of the digits of the nonnegative integer $N$ written in base $q$.\n\n**Problem (Gelfond's third problem, for every base).** Let $q \\ge 2$, let $P \\in \\mathbb{Z}[X]$ have degree $d \\ge 1$ with $P(n) \\ge 0$ for all $n \\in \\mathbb{N}$, and let $m \\ge 1$ and $a$ be integers with $\\gcd(m, q-1) = 1$. Prove that\n\n$$\\#\\{\\, 0 \\le n \\lt x : s_q(P(n)) \\equiv a \\pmod m \\,\\} \\sim \\frac{x}{m} \\qquad (x \\to \\infty).$$\n\nThe condition $\\gcd(m, q-1) = 1$ removes the trivial obstruction $s_q(N) \\equiv N \\pmod{q-1}$. Gelfond (1968) proved the case $d = 1$, and Mauduit and Rivat (2009) proved the case $P(X) = X^2$ for every base $q$. The problem is open for every polynomial of degree $d \\ge 3$ unless $q$ is a sufficiently large prime (see below).\n\nThe quantitative form asked by Drmota, Mauduit and Rivat (2011, Problem 1) is the count with a power-saving error term, $\\frac{x}{m} + O(x^{1-\\sigma})$ for some $\\sigma = \\sigma(q, P, m) \\gt 0$; a proof of that form also settles the problem above. Their Problem 2, the local limit theorem $\\#\\{ n \\le x : s_q(P(n)) = k \\}$ for $k$ near $\\frac{q-1}{2}\\, d \\log_q x$, is a stronger related question; the published literature leaves it open for $d \\ge 3$.",
+  "why_open": "Gelfond posed the question in 1968 (Acta Arith. 13), where he proved the case of linear polynomials. Mauduit and Rivat settled squares in every base (Acta Math. 203, 2009). Drmota, Mauduit and Rivat (J. London Math. Soc. 84, 2011, Theorem 2) settled every polynomial of degree $d \\ge 2$ in prime bases $q \\ge q_0(d)$, with $q_0(d) \\le e^{67 d^3 (\\log d)^2}$ and the leading coefficient coprime to $q$. In their Remark 2 they state that nothing can be said for small $q$ and that this \"remains being an open problem\". Spiegelhofer (arXiv 2308.09498, 2023) proved the single case $q = 2$, $P(X) = X^3$, $m = 2$ (Thue-Morse along cubes); his introduction says that for degree at least three, earlier results were restricted to lower bounds or to sufficiently large bases, and that no polynomial of higher degree was yet known to satisfy the analogous result for all bases. No later result covering small bases is known to the proposer; for example, the parity of $s_{10}(n^3)$ appears to be open.",
+  "references": [
+    "https://doi.org/10.4064/aa-13-3-259-265",
+    "https://doi.org/10.1007/s11511-009-0040-0",
+    "https://doi.org/10.1112/jlms/jdr003",
+    "https://www.dmg.tuwien.ac.at/drmota/dmr6.pdf",
+    "https://arxiv.org/abs/2308.09498"
+  ],
+  "fields": [
+    "Number Theory"
+  ],
+  "authors": [
+    "A. O. Gelfond"
+  ],
+  "year": 1968,
+  "proposer": "wasabipesto-bot"
+}

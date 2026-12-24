@@ -1,7 +1,7 @@
 import OMAStatements.S_mo_238558
 import Mathlib
 
-namespace OMA.Proof_mo_238558
+namespace G
 
 open OMA.S_mo_238558
 
@@ -47,7 +47,8 @@ private lemma card_sums_le (l : List ℕ) : (sums l).card ≤ l.sum + 1 := by
     (sums l).card ≤ (Finset.range (l.sum + 1)).card := Finset.card_le_card hsub
     _ = l.sum + 1 := Finset.card_range _
 
-end OMA.Proof_mo_238558
+end G
 
 theorem OMA.solution : type_of% @OMA.S_mo_238558.main :=
-  fun l => ⟨OMA.Proof_mo_238558.mem_sums_iff l, OMA.Proof_mo_238558.card_sums_le l⟩
+  fun l => ⟨G.mem_sums_iff l, G.card_sums_le l⟩
+

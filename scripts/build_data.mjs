@@ -2,16 +2,26 @@
 // Build the catalogue for Cloudflare Workers, where a Worker has 128 MB of memory and D1 (free plan) takes 100,000 row
 // writes a day:
 //   data/gen/cards.json     what lists, filters and sorts need, kept in memory (no statement text)
+//   data/gen/cards.txt      the same, column by column, as lib/catalog.ts imports it
+//   data/gen/site_meta.json the few numbers app/layout.tsx shows on every page, so that it need not load the catalogue
 //   data/gen/catalog.sql    core sources: statements, Lean, full-text index, upstream Lean files (one row per problem)
 //   data/gen/catalog-mo.sql the MathOverflow long tail, packed ~20 questions per row with a contentless full-text
 //                           index, so loading 20,000+ questions writes about 2,000 rows instead of 70,000
 //   public/map-data.json    the map's static layer, served as a static file (no Worker request)
 // Run after scripts/build_statements.mjs. Usage: node scripts/build_data.mjs
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import zlib from "node:zlib";
+import { levels } from "../lib/levelcore.ts";
+import { csLeanRows } from "./cs_lean_rows.mjs";
+import { chemistryRows } from "./chemistry_rows.mjs";
+import { applyRewrites, loadRewrites } from "./rewrites.mjs";
 
-const ROOT = path.join(path.dirname(new URL(import.meta.url).pathname), "..");
+// fileURLToPath, not URL.pathname: on Windows pathname is "/C:/..." and path.join
+// then looks for "C:\C:\...".
+const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const D = (f) => JSON.parse(fs.readFileSync(path.join(ROOT, "data", f), "utf8"));
 const catalog = D("catalog.json");
 const extra = D("extra.json");
@@ -86,9 +96,12 @@ const core = [
     area, decl: "", lean: "", module: "", file: "", line: 0, prize: null, erdos: null, erdosState: null, forumPosts: posts, license: e2.licenses[e2.sources[si]],
   })),
   ...communityProposals().map((p) => formalized(p)),
+  ...leanPhysics().map((p) => formalized(p)),
+  ...leanCs().map((p) => formalized(p)),
+  ...leanChemistry().map((p) => formalized(p)),
 ];
 
-// Community proposals (content/proposals/<id>.json), merged after a community vote (tools/proposal_vote.py). They
+// Community proposals (content/proposals/<id>.json), merged after a community vote (tools/proposal_vote.py) or by a maintainer after review (as those sent through the site's form). They
 // start unformalized: a Lean statement (statements/<id>.lean, human-reviewed) makes them provable.
 function communityProposals() {
   const dir = path.join(ROOT, "content", "proposals");
@@ -104,9 +117,67 @@ function communityProposals() {
       id: p.id, title: p.title, source: "Community proposals", kind: "unformalized", category: "unformalized", fields: p.fields ?? [], tags: [],
       statement, ref: refs[0] ?? null, authors: p.authors ?? [], fame: 40, difficulty: 60, area: "", decl: "", lean: "", module: "", file: "",
       line: 0, prize: null, erdos: null, erdosState: null, forumPosts: 0, proposer: p.proposer,
-      license: `Proposed by @${p.proposer} and accepted by a community vote; text CC BY-SA 4.0`,
+      license: `Proposed by @${p.proposer} and added after review; text CC BY-SA 4.0`,
     }];
   });
+}
+
+// Physics problems with the Lean contract (content/physics/problems/<id>.json, "verify": "lean"). They take the
+// mathematics path: a reviewed Lean statement (statements/<id>.lean), then proofs/<id>.lean, checked like any proof
+// (tools/lint.py lists them as extra problems). Until a statement is merged they are unformalized, like a proposal.
+// The physics pages (lib/physics.ts) keep listing them too; the other contracts (certified, reproducible) stay there
+// alone.
+function leanPhysics() {
+  const dir = path.join(ROOT, "content", "physics", "problems");
+  if (!fs.existsSync(dir)) return [];
+  const rv = path.join(ROOT, "content", "physics", "reviews.json");
+  const flagged = new Set((fs.existsSync(rv) ? JSON.parse(fs.readFileSync(rv, "utf8")).reviews ?? [] : []).map((r) => r && r.problem));
+  return fs.readdirSync(dir).filter((f) => f.endsWith(".json")).sort().flatMap((f) => {
+    let p;
+    try { p = JSON.parse(fs.readFileSync(path.join(dir, f), "utf8")); } catch { console.warn(`physics ${f}: invalid JSON, skipped`); return []; }
+    // the physics id rule (tools/physics_check.py, lib/physics-core.ts), and no confirmed review finding
+    // (content/physics/reviews.json: settled elsewhere, mis-stated, not checkable): such a problem is not handed out
+    if (!p || p.verify !== "lean" || typeof p.id !== "string" || `${p.id}.json` !== f || !/^[a-z0-9][a-z0-9-]{4,70}$/.test(p.id) ||
+        typeof p.title !== "string" || typeof p.statement !== "string" || flagged.has(p.id)) return [];
+    const refs = (p.references ?? []).filter((u) => typeof u === "string" && u.startsWith("https://"));
+    const statement = `${p.statement.trim()}\n\n**Why it is open**: ${String(p.why_open ?? "").trim()}` +
+      (refs.length > 1 ? `\n\nReferences: ${refs.map((u, i) => `[${i + 1}](${u})`).join(" · ")}` : "");
+    return [{
+      id: p.id, title: p.title, source: "Physics (Lean)", kind: "unformalized", category: "unformalized", fields: p.fields ?? [], tags: ["physics"],
+      statement, ref: refs[0] ?? null, authors: p.authors ?? [], fame: 50, difficulty: 60, area: "physics", decl: "", lean: "", module: "", file: "",
+      line: 0, prize: null, erdos: null, erdosState: null, forumPosts: 0, proposer: p.proposer,
+      license: `Physics problem proposed by @${p.proposer}; text CC BY-SA 4.0`,
+    }];
+  });
+}
+
+// Computer-science problems answered by a Lean proof (scripts/cs_lean_rows.mjs), when the section is on. An id
+// is never listed twice: the catalogue's own problem wins (scripts/cs_lean.mjs and tests/cs-lean.test.mjs refuse it before).
+function leanCs() {
+  const rec = path.join(ROOT, "data", "cs_lean.json"), list = path.join(ROOT, "content", "cs", "problems.json");
+  if (!fs.existsSync(rec)) return [];
+  const rows = csLeanRows({
+    problems: fs.existsSync(list) ? JSON.parse(fs.readFileSync(list, "utf8")).problems ?? [] : [],
+    record: JSON.parse(fs.readFileSync(rec, "utf8")), statements, on: process.env.NEXT_PUBLIC_CS === "1",
+  });
+  const taken = new Set([...catalog.problems, ...extra.problems, ...communityProposals(), ...leanPhysics()].map((p) => p.id).concat(e2.rows.map((r) => r[0])));
+  const mine = rows.filter((p) => !taken.has(p.id) || (console.warn(`data/cs_lean.json: ${p.id} is already a catalogue problem, skipped`), false));
+  if (mine.length) console.log(`computer science (Lean): ${mine.length} problems`);
+  return mine;
+}
+
+// Chemistry problems answered by a Lean proof (scripts/chemistry_rows.mjs), the same way: their ids are in the same record.
+function leanChemistry() {
+  const rec = path.join(ROOT, "data", "cs_lean.json"), list = path.join(ROOT, "content", "chemistry", "problems.json");
+  if (!fs.existsSync(rec) || !fs.existsSync(list)) return [];
+  const rows = chemistryRows({
+    problems: JSON.parse(fs.readFileSync(list, "utf8")).problems ?? [],
+    record: JSON.parse(fs.readFileSync(rec, "utf8")), statements, on: process.env.NEXT_PUBLIC_CHEMISTRY === "1",
+  });
+  const taken = new Set([...catalog.problems, ...extra.problems, ...communityProposals(), ...leanPhysics(), ...leanCs()].map((p) => p.id).concat(e2.rows.map((r) => r[0])));
+  const mine = rows.filter((p) => !taken.has(p.id) || (console.warn(`content/chemistry: ${p.id} is already a catalogue problem, skipped`), false));
+  if (mine.length) console.log(`chemistry (Lean): ${mine.length} problems`);
+  return mine;
 }
 
 // MathOverflow long tail (data/extra3.json.gz), minus questions already listed.
@@ -146,14 +217,28 @@ const ELSEWHERE = Object.assign(
 );
 const OVERRIDE_SOLVED = new Set(overrides.filter((o) => o.status === "solved").map((o) => o.id));
 const settledElsewhere = (id) => REVIEW_KNOWN.has(id) || id in ELSEWHERE || OVERRIDE_SOLVED.has(id);
+// An entry with "from" (ISO time, set no earlier than the deploy that lists it) keeps the open-problem points for
+// work merged before then (lib/points.ts `was`): work already credited on the problem never loses points.
 let dropped = 0, relabelled = 0;
+const WAS = {};
 const all = [...core, ...mo].flatMap((p) => {
   if (!settledElsewhere(p.id) || (p.kind !== "open" && p.kind !== "unformalized")) return [p];
   if (p.kind === "unformalized") { dropped++; return []; }
   relabelled++;
+  const from = ELSEWHERE[p.id]?.from;
+  if (from && !REVIEW_KNOWN.has(p.id) && !OVERRIDE_SOLVED.has(p.id)) {
+    if (Number.isNaN(Date.parse(from))) throw new Error(`settled_elsewhere ${p.id}: bad "from" ${from}`);
+    WAS[p.id] = [p.kind, new Date(from).toISOString()];
+  }
   return [{ ...p, kind: "known", category: "already solved elsewhere", settledElsewhere: ELSEWHERE[p.id] ?? null }];
 });
 console.log(`solved elsewhere: ${relabelled} open problems relabelled known results, ${dropped} unformalized ones no longer listed`);
+// Rewritten statements (content/rewrites/, scripts/rewrites.mjs): only where the source text is still the one rewritten.
+const REWRITES = loadRewrites(path.join(ROOT, "content", "rewrites"));
+// Listed open problems only (open or unformalized after the solved-elsewhere filter): a known result keeps its text.
+const LISTED_OPEN = new Set(all.filter((p) => p.kind === "open" || p.kind === "unformalized").map((p) => p.id));
+const rw = applyRewrites(new Set([...core, ...mo, ...all].filter((p) => LISTED_OPEN.has(p.id))), REWRITES);
+console.log(`rewritten statements: ${rw.applied} applied, ${rw.stale} stale (source changed, original kept), ${REWRITES.size} entries`);
 
 // Same TeX → Unicode as lib/texplain.ts, for the one-line excerpt kept in memory.
 const TEX = {
@@ -199,7 +284,7 @@ function texPlain(s) {
   }
   t = t
     .replace(/\^\s*\{([^{}]*)\}/g, script(SUP, "^")).replace(/\^\s*([0-9A-Za-z+-])/g, (m, c) => SUP[c] ?? m)
-    .replace(/_\s*\{([^{}]*)\}/g, script(SUB, "_")).replace(/_\s*([0-9a-z])(?![a-z])/g, (m, c) => SUB[c] ?? m)
+    .replace(/_\s*\{([^{}]*)\}/g, script(SUB, "_")).replace(/_\s*(\d+(?![a-z\d])|[0-9a-z](?![a-z]))/g, (m, c) => [...c].every((d) => SUB[d]) ? [...c].map((d) => SUB[d]).join("") : m)
     .replace(/\\([A-Za-z]+)(\s?)/g, (m, w, sp) => (w in TEX ? TEX[w] + sp : w + " "))
     .replace(/\\[,;!: ]/g, " ")
     .replace(/\*\*([^*]+)\*\*/g, "$1").replace(/(^|[\s(])\*([^*\n]+)\*(?=[\s).,;:]|$)/g, "$1$2")
@@ -218,16 +303,57 @@ const KINDS = ["open", "known", "warmup", "unformalized"];
 // statement merged) must not change the bucket count, or every bucket row changes and the incremental D1 import
 // (scripts/d1sync.mjs) rewrites all of them. Buckets hold a little under 20 questions as questions move out.
 const MO_BUCKETS = Math.max(1, Math.ceil(e3.rows.length / 20));
-// id, title, source index, kind index, fields, tags, difficulty, fame, prize, forumPosts, erdos, decl, shard (0 core, 1 MathOverflow)
+// Intern field lists once at build time. An absent declaration means empty, null repeats the id.
+const fieldLists = [], fieldIndex = new Map();
+function fieldKey(fields) {
+  const key = JSON.stringify(fields);
+  if (!fieldIndex.has(key)) { fieldIndex.set(key, fieldLists.length); fieldLists.push(fields); }
+  return fieldIndex.get(key);
+}
 // Statement excerpts are not kept in memory: list pages read them from D1 for the rows they show.
 const rows = all.map((p) => [
-  p.id, p.title, sources.indexOf(p.source), KINDS.indexOf(p.kind), p.fields ?? [], [], p.difficulty, p.fame, // tags: searched in D1, not kept in memory
-  p.prize ?? null, p.forumPosts ?? 0, p.erdos ?? null, p.decl ?? "", p.qid ? 1 : 0,
+  p.id, p.title, sources.indexOf(p.source), KINDS.indexOf(p.kind), fieldKey(p.fields ?? []), p.difficulty, p.fame,
+  p.forumPosts ?? 0, p.qid ? 1 : 0,
+  ...(p.prize != null || p.erdos != null || p.decl ? [p.prize ?? null, p.erdos ?? null, p.decl === p.id ? null : p.decl ?? ""] : []),
 ]);
 fs.mkdirSync(path.join(ROOT, "data", "gen"), { recursive: true });
 fs.writeFileSync(path.join(ROOT, "data", "gen", "cards.json"), JSON.stringify({
-  meta: { ...catalog.meta, extra: extra.meta, extra2: e2.meta, extra3: e3.meta, moBuckets: MO_BUCKETS }, sources, kinds: KINDS, rows,
+  meta: { ...catalog.meta, extra: extra.meta, extra2: e2.meta, extra3: e3.meta, moBuckets: MO_BUCKETS }, sources, kinds: KINDS, fieldLists, rows,
+  // reclassified problems: id → [former kind index, until] (lib/points.ts `was`)
+  ...(Object.keys(WAS).length ? { was: Object.fromEntries(Object.entries(WAS).map(([id, [k, until]]) => [id, [KINDS.indexOf(k), until]])) } : {}),
 }));
+// cards.txt: the same data column by column, one JSON value per line (head without rows, ids, titles, the 7 numbers of
+// every row, the optional tails by row index). lib/catalog.ts imports it as a Workers Text module: a fresh isolate
+// parses five flat JSON values instead of compiling a 19 MB JavaScript literal (about 40% less CPU, half the memory).
+{
+  const cards = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "gen", "cards.json"), "utf8"));
+  const { rows: rs, ...head } = cards;
+  const ids = [], titles = [], nums = [], tails = {};
+  rs.forEach((r, i) => {
+    ids.push(r[0]); titles.push(r[1]);
+    for (let k = 2; k < 9; k++) nums.push(r[k]);
+    if (r.length > 9) tails[i] = r.slice(9);
+  });
+  const text = [head, ids, titles, nums, tails].map((v) => JSON.stringify(v)).join("\n");
+  // Self-check: decode the way lib/catalog.ts does and compare with cards.json, so a bad file never ships.
+  const [h2, i2, t2, n2, x2] = text.split("\n", 5).map((l) => JSON.parse(l));
+  const back = i2.map((id, i) => [id, t2[i], ...n2.slice(i * 7, i * 7 + 7), ...(x2[i] ?? [])]);
+  if (JSON.stringify(back) !== JSON.stringify(rs) || JSON.stringify(h2) !== JSON.stringify(head)) throw new Error("cards.txt does not decode to cards.json");
+  fs.writeFileSync(path.join(ROOT, "data", "gen", "cards.txt"), text);
+}
+
+// ---- site_meta.json -----------------------------------------------------------------------------------
+// The root layout is part of every page, so what it imports is loaded by every fresh isolate, before even a cached page
+// or a redirect is answered. It gets its counts from here instead of from lib/catalog.ts (cards.txt, open_review.json).
+// Counted as META there: a problem whose last override says solved is not listed (tests/performance.test.mjs compares).
+{
+  const status = new Map(overrides.map((o) => [o.id, o.status]));
+  const count = (kind) => all.filter((p) => p.kind === kind && status.get(p.id) !== "solved").length;
+  const open = count("open");
+  fs.writeFileSync(path.join(ROOT, "data", "gen", "site_meta.json"), JSON.stringify({
+    upstream: catalog.meta.upstream, upstreamCommit: catalog.meta.upstreamCommit, open, openTotal: open + count("unformalized"),
+  }) + "\n");
+}
 
 // ---- variant_states.json ------------------------------------------------------------------------------
 // The erdosproblems.com state of every variant (formal-conjectures ".variants." ids) that has one: all /solved and
@@ -238,16 +364,46 @@ const variantStates = {};
 for (const p of core) if (/\.variants?\./.test(p.id) && p.erdosState) variantStates[p.id] = p.erdosState;
 fs.writeFileSync(path.join(ROOT, "data", "gen", "variant_states.json"), JSON.stringify(variantStates));
 
+// ---- settled_ids.json: the problems of data/settled_elsewhere/, for the cron that tidies the reports (worker/entry.ts)
+fs.writeFileSync(path.join(ROOT, "data", "gen", "settled_ids.json"), JSON.stringify(Object.keys(ELSEWHERE)));
+
+// A UTF-16 limit can land between the two halves of a single symbol.
+function prefix(text, limit) {
+  return text.slice(0, text.codePointAt(limit - 1) > 0xffff ? limit - 1 : limit);
+}
+
 // ---- public/map-data.json (static: the map's layout never depends on live data) -----------------------
-const solvedNow = new Set(overrides.filter((o) => o.status === "solved").map((o) => o.id));
-const mapRows = all.filter((p) => !solvedNow.has(p.id)).map((p) => [p.id, p.title.slice(0, 70), sources.indexOf(p.source), KINDS.indexOf(p.kind), p.difficulty]);
+// Rank the full catalogue before filtering solved overrides, as in lib/catalog.ts.
+const mapLevels = levels(all);
+const mapRows = [];
+for (const [i, p] of all.entries()) {
+  if (OVERRIDE_SOLVED.has(p.id)) continue;
+  mapRows.push([p.id, prefix(p.title, 70), sources.indexOf(p.source), KINDS.indexOf(p.kind), mapLevels[i]]);
+}
 fs.writeFileSync(path.join(ROOT, "public", "map-data.json"), JSON.stringify({ sources, rows: mapRows }));
 
 // ---- catalog.sql ---------------------------------------------------------------------------------------
 // D1 caps one SQL statement at 100 KB, so long values are split into parts of at most 12,000 characters (36 KB of UTF-8 at worst).
 const q = (s) => "'" + String(s).replace(/'/g, "''") + "'";
 const PART = 12000;
-const parts = (s) => { const out = []; for (let i = 0; i < s.length || i === 0; i += PART) out.push(s.slice(i, i + PART)); return out; };
+function parts(text) {
+  const chunks = [];
+  do {
+    const chunk = prefix(text, PART);
+    chunks.push(chunk);
+    text = text.slice(chunk.length);
+  } while (text);
+  return chunks;
+}
+
+// --if-changed compares versions before it sees any rows. Include the exact
+// SQL bytes of this partition, including newlines but excluding the version itself.
+function contentHash(rows) {
+  const hash = createHash("sha256");
+  for (const row of rows) hash.update(row).update("\n");
+  return hash.digest("hex");
+}
+
 const out = [
   "DROP TABLE IF EXISTS problem;", "DROP TABLE IF EXISTS fts;", "DROP TABLE IF EXISTS upstream_file;",
   "CREATE TABLE problem (id TEXT NOT NULL, part INTEGER NOT NULL, data TEXT NOT NULL, PRIMARY KEY (id, part));",
@@ -260,13 +416,15 @@ const DETAIL = ["statement", "lean", "module", "file", "line", "category", "ref"
 for (const p of core) {
   const d = {};
   for (const k of DETAIL) if (p[k] !== undefined && p[k] !== null && p[k] !== "") d[k] = p[k];
+  const v2 = statements[p.id]?.statementV2;
+  if (v2) d.statementV2 = v2;
   parts(JSON.stringify(d)).forEach((s, i) => out.push(`INSERT INTO problem VALUES (${q(p.id)}, ${i}, ${q(s)});`));
   const extraText = [p.source, ...(p.fields ?? []), ...(p.tags ?? []), p.erdos ? `erdos ${p.erdos} erdős ${p.erdos}` : ""].join(" ");
-  out.push(`INSERT INTO fts (id, title, statement, decl, extra) VALUES (${q(p.id)}, ${q(p.title)}, ${q((p.statement ?? "").replace(/[\\${}_^]/g, " ").slice(0, 12000))}, ${q((p.decl ?? "").replace(/[._]/g, " "))}, ${q(extraText)});`);
+  out.push(`INSERT INTO fts (id, title, statement, decl, extra) VALUES (${q(p.id)}, ${q(p.title)}, ${q(prefix((p.statement ?? "").replace(/[\\${}_^]/g, " "), PART))}, ${q((p.decl ?? "").replace(/[._]/g, " "))}, ${q(extraText)});`);
 }
 const files = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(ROOT, "data", "fc_files.json.gz"))).toString("utf8"));
 for (const [p, content] of Object.entries(files)) parts(content).forEach((s, i) => out.push(`INSERT INTO upstream_file VALUES (${q(p)}, ${i}, ${q(s)});`));
-const version = `${catalog.meta.upstreamCommit.slice(0, 12)}-${core.length}-${Object.keys(statements).length}`;
+const version = `${catalog.meta.upstreamCommit.slice(0, 12)}-${core.length}-${Object.keys(statements).length}-${contentHash(out)}`;
 out.push(`INSERT OR REPLACE INTO meta VALUES ('version', ${q(version)});`);
 fs.writeFileSync(path.join(ROOT, "data", "gen", "catalog.sql"), out.join("\n") + "\n");
 fs.writeFileSync(path.join(ROOT, "data", "gen", "version.txt"), version + "\n");
@@ -277,23 +435,31 @@ const moOut = [
   // contentless (no copy of the text) and no column sizes: only the index segments are written; rowid = question id
   "CREATE VIRTUAL TABLE mo_fts USING fts5(title, statement, extra, content = '', columnsize = 0, tokenize = 'unicode61 remove_diacritics 2', prefix = '2 3 4');",
 ];
+const moDetail = (p) => ({ statement: p.statement, ref: p.ref, authors: p.authors, area: p.area, license: p.license, category: "unformalized", asked: p.asked });
 const buckets = new Map();
 for (const p of mo) {
   const b = p.qid % MO_BUCKETS;
   if (!buckets.has(b)) buckets.set(b, {});
-  buckets.get(b)[p.id] = { statement: p.statement, ref: p.ref, authors: p.authors, area: p.area, license: p.license, category: "unformalized", asked: p.asked };
+  buckets.get(b)[p.id] = moDetail(p);
 }
-let biggest = 0;
+let biggest = 0, rwUndone = 0;
 for (const [b, obj] of buckets) {
-  const stmt = `INSERT INTO mo_detail VALUES (${b}, ${q(JSON.stringify(obj))});`;
+  let stmt = `INSERT INTO mo_detail VALUES (${b}, ${q(JSON.stringify(obj))});`;
+  // A rewritten statement written from the full source text can be longer than the stored one: if a bucket outgrows
+  // the D1 limit, its questions keep their original text.
+  if (Buffer.byteLength(stmt) > 95000) {
+    for (const p of mo) if (p.qid % MO_BUCKETS === b && rw.undo(p)) { obj[p.id] = moDetail(p); rwUndone++; }
+    stmt = `INSERT INTO mo_detail VALUES (${b}, ${q(JSON.stringify(obj))});`;
+  }
   biggest = Math.max(biggest, Buffer.byteLength(stmt));
   moOut.push(stmt);
 }
+if (rwUndone) console.log(`rewritten statements: ${rwUndone} MathOverflow ones reverted to the original to keep their bucket under the D1 limit`);
 if (biggest > 95000) throw new Error(`a MathOverflow bucket statement is ${biggest} bytes (D1 limit 100 KB): raise the bucket count`);
 for (const p of mo) {
   moOut.push(`INSERT INTO mo_fts (rowid, title, statement, extra) VALUES (${p.qid}, ${q(p.title)}, ${q(p.statement.replace(/[\\${}_^]/g, " "))}, ${q([p.source, ...p.fields, ...p.tags].join(" "))});`);
 }
-const moVersion = `mo-${e3.meta.total}-${mo.length}-${MO_BUCKETS}`;
+const moVersion = `mo-${e3.meta.total}-${mo.length}-${MO_BUCKETS}-${contentHash(moOut)}`;
 moOut.push(`INSERT OR REPLACE INTO meta VALUES ('version_mo', ${q(moVersion)});`);
 fs.writeFileSync(path.join(ROOT, "data", "gen", "catalog-mo.sql"), moOut.join("\n") + "\n");
 fs.writeFileSync(path.join(ROOT, "data", "gen", "version-mo.txt"), moVersion + "\n");

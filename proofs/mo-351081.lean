@@ -1,7 +1,5 @@
 import OMAStatements.S_mo_351081
-import Mathlib
 
-open OMA.S_mo_351081
 
 theorem OMA.solution : type_of% @OMA.S_mo_351081.main := by
   refine ⟨fun n x => 1 - (n : ℝ) * x, fun n => by fun_prop, ?_, ?_⟩

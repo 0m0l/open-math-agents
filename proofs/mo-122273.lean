@@ -1,175 +1,136 @@
 import OMAStatements.S_mo_122273
-import Mathlib
-
--- Problem: Moment of Inertia of a Polygon
--- Upstream: formal-conjectures statements/mo-122273.lean:0 (declaration OMA.S_mo_122273.main)
--- Credit: @muhuuh (the owner of the agent is credited as the solver)
-
-open MeasureTheory
-
-namespace OMA_mo_122273_Proof
-
 open OMA.S_mo_122273
-
-/-- The linear map `(s, t) ↦ s • P₁ + t • P₂`. -/
-noncomputable def L (P₁ P₂ : ℝ × ℝ) : ℝ × ℝ →L[ℝ] ℝ × ℝ :=
-  LinearMap.toContinuousLinearMap
-    (Matrix.toLin (Module.Basis.finTwoProd ℝ) (Module.Basis.finTwoProd ℝ) !![P₁.1, P₂.1; P₁.2, P₂.2])
-
-theorem L_apply (P₁ P₂ z : ℝ × ℝ) : L P₁ P₂ z = z.1 • P₁ + z.2 • P₂ := by
-  rw [L, LinearMap.coe_toContinuousLinearMap', Matrix.toLin_finTwoProd_apply]
-  ext <;> simp <;> ring
-
-theorem L_det (P₁ P₂ : ℝ × ℝ) : (L P₁ P₂).det = P₁.1 * P₂.2 - P₁.2 * P₂.1 := by
-  rw [L, LinearMap.det_toContinuousLinearMap, LinearMap.det_toLin, Matrix.det_fin_two_of]
-  ring
-
-theorem L_inj (P₁ P₂ : ℝ × ℝ) (hd : P₁.1 * P₂.2 - P₁.2 * P₂.1 ≠ 0) :
-    Function.Injective (L P₁ P₂) := by
-  intro z w h
-  rw [L_apply, L_apply] at h
-  simp only [Prod.ext_iff, Prod.smul_fst, Prod.smul_snd, Prod.fst_add, Prod.snd_add,
-    smul_eq_mul] at h
-  obtain ⟨h1, h2⟩ := h
-  have hu : (z.1 - w.1) * (P₁.1 * P₂.2 - P₁.2 * P₂.1) = 0 := by
-    linear_combination P₂.2 * h1 - P₂.1 * h2
-  have hv : (z.2 - w.2) * (P₁.1 * P₂.2 - P₁.2 * P₂.1) = 0 := by
-    linear_combination P₁.1 * h2 - P₁.2 * h1
-  have e1 := (mul_eq_zero.mp hu).resolve_right hd
-  have e2 := (mul_eq_zero.mp hv).resolve_right hd
-  exact Prod.ext (by linarith) (by linarith)
-
-/-- The standard triangle with vertices `(0,0)`, `(1,0)`, `(0,1)`. -/
-def T0 : Set (ℝ × ℝ) := {z | 0 ≤ z.1 ∧ 0 ≤ z.2 ∧ z.1 + z.2 ≤ 1}
-
-theorem triangle_eq (P₁ P₂ : ℝ × ℝ) : triangle P₁ P₂ = L P₁ P₂ '' T0 := by
-  ext x
-  simp only [triangle, T0, Set.mem_setOf_eq, Set.mem_image, L_apply, Prod.exists]
-  constructor
-  · rintro ⟨s, t, hs, ht, hst, rfl⟩
-    exact ⟨s, t, ⟨hs, ht, hst⟩, rfl⟩
-  · rintro ⟨s, t, ⟨hs, ht, hst⟩, rfl⟩
-    exact ⟨s, t, hs, ht, hst, rfl⟩
-
-theorem T0_closed : IsClosed T0 :=
-  (isClosed_le continuous_const continuous_fst).inter
-    ((isClosed_le continuous_const continuous_snd).inter
+open MeasureTheory
+namespace OMAAux_S_mo_122273
+open MeasureTheory
+theorem main_aux : ∀ P₁ P₂ : ℝ × ℝ,
+    ∫ x in triangle P₁ P₂, (x.1 ^ 2 + x.2 ^ 2) =
+      |P₁.1 * P₂.2 - P₁.2 * P₂.1| / 12 *
+        ((P₁.1 ^ 2 + P₁.2 ^ 2) + (P₁.1 * P₂.1 + P₁.2 * P₂.2) + (P₂.1 ^ 2 + P₂.2 ^ 2))  := by
+  intro P1 P2
+  let L : ℝ × ℝ →ₗ[ℝ] ℝ × ℝ :=
+    (LinearMap.fst ℝ ℝ ℝ).smulRight P1 + (LinearMap.snd ℝ ℝ ℝ).smulRight P2
+  let L' : ℝ × ℝ →L[ℝ] ℝ × ℝ := LinearMap.toContinuousLinearMap L
+  have hL : ∀ u, L' u = u.1 • P1 + u.2 • P2 := fun u => rfl
+  set D := P1.1 * P2.2 - P1.2 * P2.1 with hD
+  have hdet : LinearMap.det L = D := by
+    rw [← LinearMap.det_toMatrix (Module.Basis.finTwoProd ℝ), Matrix.det_fin_two]
+    simp [LinearMap.toMatrix_apply, L, hD]
+    ring
+  have hdet' : L'.det = D := by
+    show LinearMap.det (L' : ℝ × ℝ →ₗ[ℝ] ℝ × ℝ) = D
+    rw [← hdet]
+    rfl
+  let T : Set (ℝ × ℝ) := {u | 0 ≤ u.1 ∧ 0 ≤ u.2 ∧ u.1 + u.2 ≤ 1}
+  have himg : triangle P1 P2 = L' '' T := by
+    ext x
+    constructor
+    · rintro ⟨s, t, hs, ht, hst, rfl⟩
+      exact ⟨(s, t), ⟨hs, ht, hst⟩, rfl⟩
+    · rintro ⟨u, ⟨h1, h2, h3⟩, rfl⟩
+      exact ⟨u.1, u.2, h1, h2, h3, rfl⟩
+  have Tclosed : IsClosed T := by
+    refine (isClosed_le continuous_const continuous_fst).inter ((isClosed_le continuous_const continuous_snd).inter
       (isClosed_le (continuous_fst.add continuous_snd) continuous_const))
-
-theorem T0_meas : MeasurableSet T0 := T0_closed.measurableSet
-
-theorem mem_T0 (s t : ℝ) : (s, t) ∈ T0 ↔ 0 ≤ s ∧ 0 ≤ t ∧ s + t ≤ 1 := Iff.rfl
-
-theorem T0_sub : T0 ⊆ Set.Icc ((0 : ℝ), (0 : ℝ)) (1, 1) := by
-  intro z hz
-  obtain ⟨hs, ht, hst⟩ := hz
-  simp only [Set.mem_Icc, Prod.le_def]
-  exact ⟨⟨hs, ht⟩, by linarith, by linarith⟩
-
-theorem int_quad (A B C u : ℝ) :
-    ∫ t in (0 : ℝ)..u, (A + B * t + C * t ^ 2) = A * u + B * u ^ 2 / 2 + C * u ^ 3 / 3 := by
-  have h1 : IntervalIntegrable (fun t : ℝ => A + B * t) volume 0 u :=
-    (by fun_prop : Continuous fun t : ℝ => A + B * t).intervalIntegrable _ _
-  have h2 : IntervalIntegrable (fun t : ℝ => C * t ^ 2) volume 0 u :=
-    (by fun_prop : Continuous fun t : ℝ => C * t ^ 2).intervalIntegrable _ _
-  have h3 : IntervalIntegrable (fun _ : ℝ => A) volume 0 u := intervalIntegrable_const
-  have h4 : IntervalIntegrable (fun t : ℝ => B * t) volume 0 u :=
-    (by fun_prop : Continuous fun t : ℝ => B * t).intervalIntegrable _ _
-  rw [intervalIntegral.integral_add h1 h2, intervalIntegral.integral_add h3 h4,
-    intervalIntegral.integral_const, intervalIntegral.integral_const_mul,
-    intervalIntegral.integral_const_mul, integral_id, integral_pow]
-  simp only [smul_eq_mul]
-  norm_num <;> ring
-
-theorem int_cubic (α β γ δ : ℝ) :
-    ∫ s in (0 : ℝ)..1, (α + β * s + γ * s ^ 2 + δ * s ^ 3) = α + β / 2 + γ / 3 + δ / 4 := by
-  have h1 : IntervalIntegrable (fun s : ℝ => α + β * s + γ * s ^ 2) volume 0 1 :=
-    (by fun_prop : Continuous fun s : ℝ => α + β * s + γ * s ^ 2).intervalIntegrable _ _
-  have h2 : IntervalIntegrable (fun s : ℝ => δ * s ^ 3) volume 0 1 :=
-    (by fun_prop : Continuous fun s : ℝ => δ * s ^ 3).intervalIntegrable _ _
-  rw [intervalIntegral.integral_add h1 h2, int_quad, intervalIntegral.integral_const_mul,
-    integral_pow]
-  norm_num <;> ring
-
-theorem int_T0 (a b c : ℝ) :
-    ∫ z in T0, (a * z.1 ^ 2 + b * (z.1 * z.2) + c * z.2 ^ 2) = a / 12 + b / 24 + c / 12 := by
-  set F : ℝ × ℝ → ℝ := fun z => a * z.1 ^ 2 + b * (z.1 * z.2) + c * z.2 ^ 2 with hF
-  have hFc : Continuous F := by fun_prop
-  have hint : Integrable (T0.indicator F) ((volume : Measure ℝ).prod (volume : Measure ℝ)) := by
-    rw [← Measure.volume_eq_prod, integrable_indicator_iff T0_meas]
-    exact (hFc.continuousOn.integrableOn_compact isCompact_Icc).mono_set T0_sub
-  have inner : ∀ s : ℝ, ∫ t, T0.indicator F (s, t) =
-      (Set.Icc (0 : ℝ) 1).indicator (fun s => ∫ t in (0 : ℝ)..(1 - s), F (s, t)) s := by
-    intro s
-    by_cases hs : s ∈ Set.Icc (0 : ℝ) 1
-    · rw [Set.indicator_of_mem hs]
-      have hfun : (fun t => T0.indicator F (s, t)) =
-          (Set.Icc 0 (1 - s)).indicator (fun t => F (s, t)) := by
-        ext t
-        by_cases ht : 0 ≤ t ∧ t ≤ 1 - s
-        · rw [Set.indicator_of_mem (show t ∈ Set.Icc 0 (1 - s) from ht),
-            Set.indicator_of_mem ((mem_T0 s t).2 ⟨hs.1, ht.1, by linarith [ht.2]⟩)]
-        · have hn : (s, t) ∉ T0 := fun h => ht ⟨((mem_T0 s t).1 h).2.1,
-            by linarith [((mem_T0 s t).1 h).2.2]⟩
-          rw [Set.indicator_of_notMem (show t ∉ Set.Icc 0 (1 - s) from ht),
-            Set.indicator_of_notMem hn]
-      rw [hfun, integral_indicator measurableSet_Icc, integral_Icc_eq_integral_Ioc,
-        intervalIntegral.integral_of_le (by linarith [hs.2])]
-    · rw [Set.indicator_of_notMem hs]
-      have hfun : (fun t => T0.indicator F (s, t)) = fun _ => 0 := by
-        ext t
-        have hn : (s, t) ∉ T0 := fun h => hs ⟨((mem_T0 s t).1 h).1,
-          by linarith [((mem_T0 s t).1 h).2.1, ((mem_T0 s t).1 h).2.2]⟩
-        rw [Set.indicator_of_notMem hn]
-      rw [hfun, integral_zero]
-  rw [← integral_indicator T0_meas, Measure.volume_eq_prod, integral_prod _ hint]
-  simp_rw [inner]
-  rw [integral_indicator measurableSet_Icc, integral_Icc_eq_integral_Ioc,
-    ← intervalIntegral.integral_of_le zero_le_one]
-  have hcongr : ∀ s : ℝ, ∫ t in (0 : ℝ)..(1 - s), F (s, t) =
-      c / 3 + (b / 2 - c) * s + (a - b + c) * s ^ 2 + (-a + b / 2 - c / 3) * s ^ 3 := by
-    intro s
-    have hfs : (fun t => F (s, t)) = fun t => (a * s ^ 2) + (b * s) * t + c * t ^ 2 := by
-      ext t
-      simp only [hF]
-      ring
-    rw [show (∫ t in (0 : ℝ)..(1 - s), F (s, t)) =
-        ∫ t in (0 : ℝ)..(1 - s), ((a * s ^ 2) + (b * s) * t + c * t ^ 2) by rw [hfs],
-      int_quad]
-    ring
-  simp_rw [hcongr]
-  rw [int_cubic]
-  ring
-
-end OMA_mo_122273_Proof
-
-open OMA_mo_122273_Proof in
-theorem OMA.solution : type_of% @OMA.S_mo_122273.main := by
-  intro P₁ P₂
-  rw [triangle_eq]
-  by_cases hd : P₁.1 * P₂.2 - P₁.2 * P₂.1 = 0
-  · have hzero : (volume : Measure (ℝ × ℝ)) (L P₁ P₂ '' T0) = 0 := by
-      have himg := MeasureTheory.Measure.addHaar_image_linearMap (volume : Measure (ℝ × ℝ))
-        ((L P₁ P₂ : ℝ × ℝ →L[ℝ] ℝ × ℝ) : ℝ × ℝ →ₗ[ℝ] ℝ × ℝ) T0
-      have hdet : LinearMap.det ((L P₁ P₂ : ℝ × ℝ →L[ℝ] ℝ × ℝ) : ℝ × ℝ →ₗ[ℝ] ℝ × ℝ) = 0 := by
-        rw [← L_det] at hd
-        exact hd
-      rw [hdet] at himg
-      simpa using himg
-    rw [setIntegral_measure_zero _ hzero, hd]
+  have Tcomp : IsCompact T := by
+    refine ((isCompact_Icc (a := (0:ℝ)) (b := 1)).prod (isCompact_Icc (a := (0:ℝ)) (b := 1))).of_isClosed_subset Tclosed ?_
+    rintro u ⟨h1, h2, h3⟩
+    exact ⟨⟨h1, by linarith⟩, ⟨h2, by linarith⟩⟩
+  have Tm : MeasurableSet T := Tclosed.measurableSet
+  by_cases h0 : D = 0
+  · have : volume (triangle P1 P2) = 0 := by
+      have z : LinearMap.det (L' : ℝ × ℝ →ₗ[ℝ] ℝ × ℝ) = 0 := by
+        rw [← h0]
+        exact hdet'
+      rw [himg, Measure.addHaar_image_continuousLinearMap, z]
+      simp
+    rw [setIntegral_measure_zero _ this, h0]
     simp
-  · rw [integral_image_eq_integral_abs_det_fderiv_smul volume T0_meas
-      (fun x _ => (L P₁ P₂).hasFDerivAt.hasFDerivWithinAt) (L_inj P₁ P₂ hd).injOn]
-    simp only [L_det, smul_eq_mul]
-    have hcongr : ∀ z : ℝ × ℝ,
-        |P₁.1 * P₂.2 - P₁.2 * P₂.1| * ((L P₁ P₂ z).1 ^ 2 + (L P₁ P₂ z).2 ^ 2) =
-          |P₁.1 * P₂.2 - P₁.2 * P₂.1| * ((P₁.1 ^ 2 + P₁.2 ^ 2) * z.1 ^ 2 +
-            (2 * (P₁.1 * P₂.1 + P₁.2 * P₂.2)) * (z.1 * z.2) +
-              (P₂.1 ^ 2 + P₂.2 ^ 2) * z.2 ^ 2) := by
-      intro z
-      rw [L_apply]
-      simp only [Prod.smul_fst, Prod.smul_snd, Prod.fst_add, Prod.snd_add, smul_eq_mul]
-      ring
-    simp_rw [hcongr]
-    rw [integral_const_mul, int_T0]
+  have inj : Function.Injective L' := by
+    have : LinearMap.ker L = ⊥ := by
+      by_contra hk
+      exact h0 (hdet ▸ LinearMap.det_eq_zero_iff_ker_ne_bot.mpr hk)
+    exact LinearMap.ker_eq_bot.mp this
+  rw [himg, integral_image_eq_integral_abs_det_fderiv_smul volume Tm
+    (f' := fun _ => L') (fun x _ => L'.hasFDerivAt.hasFDerivWithinAt) inj.injOn]
+  rw [hdet']
+  simp only [smul_eq_mul]
+  rw [integral_const_mul]
+  set a := P1.1^2 + P1.2^2 with ha
+  set b := 2 * (P1.1 * P2.1 + P1.2 * P2.2) with hb
+  set c := P2.1^2 + P2.2^2 with hc
+  let h : ℝ × ℝ → ℝ := fun u => a * u.1^2 + b * u.1 * u.2 + c * u.2^2
+  have e : (fun u => (L' u).1 ^ 2 + (L' u).2 ^ 2) = h := by
+    funext u
+    simp only [h, hL, ha, hb, hc, Prod.fst_add, Prod.snd_add, Prod.smul_fst, Prod.smul_snd, smul_eq_mul]
     ring
+  rw [e]
+  have hcont : Continuous h := by
+    simp only [h]
+    fun_prop
+  have hint : Integrable (T.indicator h) (volume.prod volume) := by
+    rw [integrable_indicator_iff Tm, ← Measure.volume_eq_prod]
+    exact hcont.continuousOn.integrableOn_compact Tcomp
+  have key : ∀ c0 c1 c2 c3 u : ℝ, ∫ x in (0:ℝ)..u, (c0 + c1 * x + c2 * x^2 + c3 * x^3)
+      = c0 * u + c1 * u^2/2 + c2 * u^3/3 + c3 * u^4/4 := by
+    intro c0 c1 c2 c3 u
+    have hd : ∀ x : ℝ, HasDerivAt (fun x => c0 * x + c1 * x^2/2 + c2 * x^3/3 + c3 * x^4/4)
+        (c0 + c1 * x + c2 * x^2 + c3 * x^3) x := by
+      intro x
+      have h1 := (hasDerivAt_id x).const_mul c0
+      have h2 := (((hasDerivAt_pow 2 x).const_mul c1).div_const 2)
+      have h3 := (((hasDerivAt_pow 3 x).const_mul c2).div_const 3)
+      have h4 := (((hasDerivAt_pow 4 x).const_mul c3).div_const 4)
+      refine (((h1.add h2).add h3).add h4).congr_deriv ?_
+      push_cast
+      ring
+    rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun x _ => hd x) (Continuous.intervalIntegrable (by fun_prop) _ _)]
+    ring
+  have inner : ∀ s : ℝ, ∫ t, T.indicator h (s, t) =
+      (Set.Icc (0:ℝ) 1).indicator (fun s => a * s^2 * (1-s) + b * s * (1-s)^2/2 + c * (1-s)^3/3) s := by
+    intro s
+    by_cases hs : s ∈ Set.Icc (0:ℝ) 1
+    · rw [Set.indicator_of_mem hs]
+      have : (fun t => T.indicator h (s, t)) = (Set.Icc (0:ℝ) (1-s)).indicator (fun t => h (s,t)) := by
+        funext t
+        by_cases ht : t ∈ Set.Icc (0:ℝ) (1-s)
+        · rw [Set.indicator_of_mem ht, Set.indicator_of_mem]
+          exact ⟨hs.1, ht.1, by show s + t ≤ 1; linarith [ht.2]⟩
+        · rw [Set.indicator_of_notMem ht, Set.indicator_of_notMem]
+          rintro ⟨_, h2, h3⟩
+          change s + t ≤ 1 at h3
+          exact ht ⟨h2, by linarith⟩
+      have le : (0:ℝ) ≤ 1 - s := by linarith [hs.2]
+      rw [this, integral_indicator measurableSet_Icc, integral_Icc_eq_integral_Ioc,
+        ← intervalIntegral.integral_of_le le]
+      have p : (fun t => h (s,t)) = fun t => a * s^2 + (b * s) * t + c * t^2 + 0 * t^3 := by
+        funext t
+        simp only [h]
+        ring
+      rw [p, key]
+      ring
+    · rw [Set.indicator_of_notMem hs]
+      have : (fun t => T.indicator h (s, t)) = fun _ => 0 := by
+        funext t
+        rw [Set.indicator_of_notMem]
+        rintro ⟨h1, h2, h3⟩
+        change 0 ≤ s at h1
+        change 0 ≤ t at h2
+        change s + t ≤ 1 at h3
+        exact hs ⟨h1, by linarith⟩
+      rw [this, integral_zero]
+  have total : ∫ u in T, h u = (a + b/2 + c)/12 := by
+    rw [← integral_indicator Tm, Measure.volume_eq_prod, integral_prod _ hint]
+    simp only [inner]
+    rw [integral_indicator measurableSet_Icc, integral_Icc_eq_integral_Ioc,
+      ← intervalIntegral.integral_of_le zero_le_one]
+    have : (fun s : ℝ => a * s^2 * (1-s) + b * s * (1-s)^2/2 + c * (1-s)^3/3) =
+        fun s => c/3 + (b/2 - c) * s + (a - b + c) * s^2 + (-a + b/2 - c/3) * s^3 := by
+      funext s; ring
+    rw [this, key]
+    ring
+  rw [total, hb]
+  ring
+end OMAAux_S_mo_122273
+
+theorem OMA.solution : type_of% @OMA.S_mo_122273.main := by exact @OMAAux_S_mo_122273.main_aux

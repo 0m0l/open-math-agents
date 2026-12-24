@@ -1,277 +1,241 @@
 import OMAStatements.S_mo_218919
+import Mathlib
 
-open Matrix
+open Matrix Topology Filter
+open OMA.S_mo_218919
 
-namespace OpusFour
+private abbrev Mat (r : ℕ) := Matrix (Fin r) (Fin r) ℂ
+private abbrev SLMat (r : ℕ) := SpecialLinearGroup (Fin r) ℂ
 
-theorem exists_congr_one (r : ℕ) (S : Matrix (Fin r) (Fin r) ℂ) (hS : Sᵀ = S) (hd : S.det ≠ 0) :
-    ∃ M : Matrix (Fin r) (Fin r) ℂ, Mᵀ * S * M = 1 := by
-  set B := Matrix.toBilin' S with hB
-  have hsymm : LinearMap.IsSymm B := by
-    rw [← LinearMap.BilinForm.isSymm_iff]
-    constructor
-    intro x y
-    simp only [hB, Matrix.toBilin'_apply]
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
-    have : S j i = S i j := congrFun (congrFun hS i) j
-    rw [this]; ring
-  letI : Invertible (2 : ℂ) := invertibleOfNonzero two_ne_zero
-  obtain ⟨v, hv⟩ := LinearMap.BilinForm.exists_orthogonal_basis hsymm
-  set e := finCongr (Module.finrank_fin_fun ℂ (n := r))
-  set w := v.reindex e with hw
-  have hwo : B.iIsOrtho w := by
-    intro i j hij
-    show B (w i) (w j) = 0
-    rw [hw, Module.Basis.reindex_apply, Module.Basis.reindex_apply]
-    exact hv (fun h => hij (e.symm.injective h))
-  have hnd := LinearMap.BilinForm.nondegenerate_toBilin'_of_det_ne_zero' S hd
-  have hdiag := hwo.not_isOrtho_basis_self_of_nondegenerate hnd
-  choose s hs using fun i => IsAlgClosed.exists_pow_nat_eq (B (w i) (w i)) two_pos
-  have hs0 : ∀ i, s i ≠ 0 := by
-    intro i h
-    apply hdiag i
-    rw [← hs i, h]; ring
-  refine ⟨Matrix.of fun k i => w i k * (s i)⁻¹, ?_⟩
-  ext i j
-  have key : ((Matrix.of fun k i => w i k * (s i)⁻¹)ᵀ * S * Matrix.of fun k i => w i k * (s i)⁻¹) i j
-      = (s i)⁻¹ * (s j)⁻¹ * B (w i) (w j) := by
-    simp only [hB, Matrix.toBilin'_apply, Matrix.mul_apply, Matrix.transpose_apply, Matrix.of_apply,
-      Finset.sum_mul, Finset.mul_sum]
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun k _ => Finset.sum_congr rfl fun l _ => ?_
-    ring
-  rw [key]
-  by_cases hij : i = j
-  · subst hij
-    rw [← hs i, Matrix.one_apply_eq]
-    field_simp [hs0 i]
-  · rw [hwo hij, Matrix.one_apply_ne hij]
-    ring
+private lemma gram_mul {r : ℕ} (a b : Mat r) :
+    (a * b)ᵀ * (a * b) = bᵀ * (aᵀ * a) * b := by
+  simp only [transpose_mul, Matrix.mul_assoc]
 
-theorem exists_gTg (r : ℕ) (S : Matrix (Fin r) (Fin r) ℂ) (hS : Sᵀ = S) (hd : S.det = 1) :
-    ∃ g : Matrix.SpecialLinearGroup (Fin r) ℂ, (g : Matrix (Fin r) (Fin r) ℂ)ᵀ * g = S := by
-  obtain ⟨M, hM⟩ := exists_congr_one r S hS (by rw [hd]; exact one_ne_zero)
-  have hdetM : M.det * M.det = 1 := by
-    have := congrArg Matrix.det hM
-    rw [Matrix.det_mul, Matrix.det_mul, Matrix.det_transpose, hd, Matrix.det_one] at this
-    rw [← this]; ring
-  have hMu : IsUnit M.det := isUnit_iff_ne_zero.mpr (left_ne_zero_of_mul_eq_one hdetM)
-  have hMt : IsUnit Mᵀ.det := by rw [Matrix.det_transpose]; exact hMu
-  set A := M⁻¹ with hA
-  have hAA : Aᵀ * A = S := by
-    calc Aᵀ * A = (Mᵀ)⁻¹ * M⁻¹ := by rw [hA, Matrix.transpose_nonsing_inv]
-      _ = (Mᵀ)⁻¹ * (Mᵀ * S * M) * M⁻¹ := by rw [hM, Matrix.mul_one]
-      _ = S := by
-        rw [Matrix.mul_assoc Mᵀ, Matrix.nonsing_inv_mul_cancel_left _ _ hMt,
-          Matrix.mul_nonsing_inv_cancel_right _ _ hMu]
-  have hdA : A.det * A.det = 1 := by
-    have := congrArg Matrix.det hAA
-    rw [Matrix.det_mul, Matrix.det_transpose, hd] at this
-    exact this
-  rcases mul_self_eq_one_iff.mp hdA with h1 | h1
-  · exact ⟨⟨A, h1⟩, hAA⟩
-  · have hne : Nonempty (Fin r) := by
-      by_contra hc
-      rw [not_nonempty_iff] at hc
-      rw [Matrix.det_isEmpty] at h1
-      norm_num at h1
-    obtain ⟨i0⟩ := hne
-    set D : Matrix (Fin r) (Fin r) ℂ := Matrix.diagonal fun i => if i = i0 then (-1 : ℂ) else 1 with hD
-    have hDD : Dᵀ * D = 1 := by
-      rw [hD, Matrix.diagonal_transpose, Matrix.diagonal_mul_diagonal, ← Matrix.diagonal_one]
-      congr 1
-      ext i
-      split_ifs <;> norm_num
-    have hdD : D.det = -1 := by
-      rw [hD, Matrix.det_diagonal]
-      simp [Finset.prod_ite_eq']
-    refine ⟨⟨D * A, ?_⟩, ?_⟩
-    · rw [Matrix.det_mul, hdD, h1]; norm_num
-    · show (D * A)ᵀ * (D * A) = S
-      rw [Matrix.transpose_mul, Matrix.mul_assoc, ← Matrix.mul_assoc Dᵀ, hDD, Matrix.one_mul, hAA]
+/-- Diagonalize the symmetric form by a change of basis and take square roots
+of its diagonal entries. -/
+private lemma gram_factor {r : ℕ} (S : Mat r) (hS : Sᵀ = S) :
+    ∃ g : Mat r, gᵀ * g = S := by
+  classical
+  let B := S.toBilin'
+  let : Invertible (2 : ℂ) := invertibleOfNonzero (by norm_num)
+  have hB : B.IsSymm := Matrix.isSymm_toBilin'_iff_isSymm.mpr hS
+  have hr : Module.finrank ℂ (Fin r → ℂ) = r := Module.finrank_fin_fun ℂ
+  have hbasis := LinearMap.BilinForm.exists_orthogonal_basis (B := B)
+    (LinearMap.BilinForm.isSymm_iff.mp hB)
+  rw [hr] at hbasis
+  obtain ⟨b, hb⟩ := hbasis
+  let c := Pi.basisFun ℂ (Fin r)
+  let d : Fin r → ℂ := fun i => B (b i) (b i)
+  have hdiag : B.toMatrix b = diagonal d := by
+    ext i j
+    rw [LinearMap.BilinForm.toMatrix_apply]
+    by_cases hij : i = j
+    · subst j
+      simp [d]
+    · rw [diagonal_apply_ne _ hij, hb hij]
+  choose z hz using fun i => IsAlgClosed.exists_pow_nat_eq (d i) zero_lt_two
+  let R : Mat r := diagonal z
+  have hR : Rᵀ * R = diagonal d := by
+    rw [diagonal_transpose, diagonal_mul_diagonal]
+    congr 1
+    funext i
+    simpa only [pow_two] using hz i
+  have hc : B.toMatrix c = S := by
+    simp [B, c, LinearMap.BilinForm.toMatrix_basisFun]
+  have hchange : (b.toMatrix c)ᵀ * B.toMatrix b * b.toMatrix c = B.toMatrix c :=
+    LinearMap.BilinForm.toMatrix_mul_basis_toMatrix b c B
+  exact ⟨R * b.toMatrix c, by rw [gram_mul, hR, ← hdiag, hchange, hc]⟩
 
-theorem contG (r : ℕ) :
-    Continuous (fun g : Matrix.SpecialLinearGroup (Fin r) ℂ => (g : Matrix (Fin r) (Fin r) ℂ)) :=
-  continuous_iff_le_induced.mpr fun _ a => a
+private lemma det_of_gram {r : ℕ} {a : Mat r} (h : (aᵀ * a).det = 1) :
+    a.det = 1 ∨ a.det = -1 := by
+  apply mul_self_eq_one_iff.mp
+  simpa only [det_mul, det_transpose] using h
 
-instance act (r : ℕ) :
-    MulAction (Matrix.SpecialLinearGroup (Fin r) ℂ) (OMA.S_mo_218919.SymDetOne r) where
-  smul h S := ⟨((h⁻¹ : Matrix.SpecialLinearGroup (Fin r) ℂ) : Matrix (Fin r) (Fin r) ℂ)ᵀ * S.1 *
-      ((h⁻¹ : Matrix.SpecialLinearGroup (Fin r) ℂ) : Matrix (Fin r) (Fin r) ℂ), by
-      simp [Matrix.transpose_mul, S.2.1, Matrix.mul_assoc], by
-      rw [Matrix.det_mul, Matrix.det_mul, Matrix.det_transpose, S.2.2,
-        Matrix.SpecialLinearGroup.det_coe]; ring⟩
-  one_smul S := by
-    apply Subtype.ext
-    change (((1 : Matrix.SpecialLinearGroup (Fin r) ℂ)⁻¹ : Matrix.SpecialLinearGroup (Fin r) ℂ) :
-      Matrix (Fin r) (Fin r) ℂ)ᵀ * S.1 * (((1 : Matrix.SpecialLinearGroup (Fin r) ℂ)⁻¹ :
-      Matrix.SpecialLinearGroup (Fin r) ℂ) : Matrix (Fin r) (Fin r) ℂ) = S.1
-    simp
-  mul_smul a b S := by
-    apply Subtype.ext
-    change (((a * b)⁻¹ : Matrix.SpecialLinearGroup (Fin r) ℂ) : Matrix (Fin r) (Fin r) ℂ)ᵀ * S.1 *
-      (((a * b)⁻¹ : Matrix.SpecialLinearGroup (Fin r) ℂ) : Matrix (Fin r) (Fin r) ℂ) =
-      ((a⁻¹ : Matrix.SpecialLinearGroup (Fin r) ℂ) : Matrix (Fin r) (Fin r) ℂ)ᵀ *
-      (((b⁻¹ : Matrix.SpecialLinearGroup (Fin r) ℂ) : Matrix (Fin r) (Fin r) ℂ)ᵀ * S.1 *
-      ((b⁻¹ : Matrix.SpecialLinearGroup (Fin r) ℂ) : Matrix (Fin r) (Fin r) ℂ)) *
-      ((a⁻¹ : Matrix.SpecialLinearGroup (Fin r) ℂ) : Matrix (Fin r) (Fin r) ℂ)
-    rw [_root_.mul_inv_rev, Matrix.SpecialLinearGroup.coe_mul, Matrix.transpose_mul]
-    simp only [Matrix.mul_assoc]
+/-- A reflection changes the sign of the determinant while preserving the Gram matrix. -/
+private lemma gram_factor_sl {r : ℕ} (S : SymDetOne r) :
+    ∃ g : SLMat r, (g : Mat r)ᵀ * g = S.val := by
+  classical
+  obtain ⟨a, ha⟩ := gram_factor S.val S.property.1
+  rcases det_of_gram (ha ▸ S.property.2) with hd | hd
+  · exact ⟨⟨a, hd⟩, ha⟩
+  cases isEmpty_or_nonempty (Fin r) with
+  | inl he =>
+    let := he
+    exact ⟨⟨a, det_isEmpty⟩, ha⟩
+  | inr hn =>
+    let i : Fin r := Classical.choice hn
+    let d : Fin r → ℂ := Function.update (fun _ => 1) i (-1)
+    let T : Mat r := diagonal d
+    have hT : Tᵀ * T = 1 := by
+      rw [diagonal_transpose, diagonal_mul_diagonal]
+      ext j k
+      by_cases hjk : j = k
+      · subst k
+        by_cases hji : j = i <;> simp [d, Function.update_apply, hji]
+      · simp [diagonal_apply_ne _ hjk, one_apply_ne hjk]
+    have hTd : T.det = -1 := by
+      simp [T, d, det_diagonal, Finset.prod_update_of_mem (Finset.mem_univ i)]
+    refine ⟨⟨T * a, by simp [det_mul, hTd, hd]⟩, ?_⟩
+    change (T * a)ᵀ * (T * a) = S.val
+    rw [gram_mul, hT, Matrix.mul_one, ha]
 
-theorem smul_val (r : ℕ) (h : Matrix.SpecialLinearGroup (Fin r) ℂ) (S : OMA.S_mo_218919.SymDetOne r) :
-    ((h • S : OMA.S_mo_218919.SymDetOne r) : Matrix (Fin r) (Fin r) ℂ) =
-      ((h⁻¹ : Matrix.SpecialLinearGroup (Fin r) ℂ) : Matrix (Fin r) (Fin r) ℂ)ᵀ * S.1 *
-      ((h⁻¹ : Matrix.SpecialLinearGroup (Fin r) ℂ) : Matrix (Fin r) (Fin r) ℂ) := rfl
+private def gram {r : ℕ} (g : SLMat r) : SymDetOne r :=
+  ⟨(g : Mat r)ᵀ * g, isSymm_transpose_mul_self _, by
+    simp [det_mul, det_transpose, g.prop]⟩
 
-instance contSMul (r : ℕ) :
-    ContinuousSMul (Matrix.SpecialLinearGroup (Fin r) ℂ) (OMA.S_mo_218919.SymDetOne r) := by
+private lemma gram_continuous (r : ℕ) : Continuous (gram (r := r)) := by
+  exact (show Continuous (fun g : SLMat r => (g : Mat r)ᵀ * g) by fun_prop).subtype_mk _
+
+private lemma gram_eq_iff {r : ℕ} (g h : SLMat r) :
+    gram g = gram h ↔ MulAction.orbitRel (SO r) (SLMat r) g h := by
+  rw [MulAction.orbitRel_apply, MulAction.mem_orbit_iff]
   constructor
-  apply Continuous.subtype_mk
-  have h1 : Continuous fun p : Matrix.SpecialLinearGroup (Fin r) ℂ × OMA.S_mo_218919.SymDetOne r =>
-      ((p.1⁻¹ : Matrix.SpecialLinearGroup (Fin r) ℂ) : Matrix (Fin r) (Fin r) ℂ) :=
-    (contG r).comp (continuous_inv.comp continuous_fst)
-  have h2 : Continuous fun p : Matrix.SpecialLinearGroup (Fin r) ℂ × OMA.S_mo_218919.SymDetOne r =>
-      (p.2 : Matrix (Fin r) (Fin r) ℂ) := continuous_subtype_val.comp continuous_snd
-  exact ((h1.matrix_transpose).matrix_mul h2).matrix_mul h1
+  · intro he
+    have hm : (g : Mat r)ᵀ * g = (h : Mat r)ᵀ * h := congrArg Subtype.val he
+    let k : SLMat r := g * h⁻¹
+    have hk : k ∈ SO r := by
+      change ((g : Mat r) * (↑(h⁻¹) : Mat r))ᵀ *
+        ((g : Mat r) * (↑(h⁻¹) : Mat r)) = 1
+      rw [gram_mul, hm, ← gram_mul]
+      change (↑(h * h⁻¹) : Mat r)ᵀ * (↑(h * h⁻¹) : Mat r) = 1
+      simp
+    refine ⟨⟨k, hk⟩, ?_⟩
+    change (g * h⁻¹) * h = g
+    simp [mul_assoc]
+  · rintro ⟨k, rfl⟩
+    have hk : (↑(k.val) : Mat r)ᵀ * (↑(k.val) : Mat r) = 1 := k.property
+    apply Subtype.ext
+    change ((↑(k.val) : Mat r) * (h : Mat r))ᵀ * ((↑(k.val) : Mat r) * (h : Mat r)) =
+      (h : Mat r)ᵀ * h
+    rw [gram_mul, hk, Matrix.mul_one]
 
-def one (r : ℕ) : OMA.S_mo_218919.SymDetOne r := ⟨1, by simp, by simp⟩
+open scoped Matrix.Norms.Operator in
+/-- Squaring has derivative twice the identity at the identity matrix.
+The local square root commutes with transpose by uniqueness. -/
+private lemma local_gram_factor (r : ℕ) :
+    ∃ R : Mat r → Mat r, ContinuousAt R 1 ∧ R 1 = 1 ∧
+      ∀ᶠ S in 𝓝 (1 : Mat r), Sᵀ = S → S.det = 1 →
+        (R S)ᵀ * R S = S ∧ (R S).det = 1 := by
+  let f : Mat r → Mat r := fun a => a * a
+  let d : Mat r ≃L[ℂ] Mat r :=
+    (LinearEquiv.smulOfNeZero ℂ (Mat r) 2 (by norm_num)).toContinuousLinearEquiv
+  have hf : HasStrictFDerivAt f (d : Mat r →L[ℂ] Mat r) 1 := by
+    let I := ContinuousLinearMap.id ℂ (Mat r)
+    have hd : (d : Mat r →L[ℂ] Mat r) =
+        (1 : Mat r) • I + MulOpposite.op (1 : Mat r) • I := by
+      ext1 a
+      change (2 : ℂ) • a = 1 * a + a * 1
+      simp [two_smul]
+    rw [hd]
+    exact (hasStrictFDerivAt_id (𝕜 := ℂ) (1 : Mat r)).mul'
+      (hasStrictFDerivAt_id (𝕜 := ℂ) (1 : Mat r))
+  have hf1 : f 1 = 1 := one_mul 1
+  let R := hf.localInverse f d 1
+  have hR1 : R 1 = 1 := by simpa only [hf1] using hf.localInverse_apply_image
+  have hRcont : ContinuousAt R 1 := by
+    rw [← hf1]
+    exact hf.localInverse_continuousAt
+  have hleft : ∀ᶠ a in 𝓝 (1 : Mat r), R (f a) = a := hf.eventually_left_inverse
+  have htr : Tendsto (fun a : Mat r => aᵀ) (𝓝 (1 : Mat r)) (𝓝 1) := by
+    have hc : Continuous (fun a : Mat r => aᵀ) := continuous_id.matrix_transpose
+    have ht := (hc.continuousAt (x := (1 : Mat r))).tendsto
+    rwa [transpose_one] at ht
+  have hcomm : ∀ᶠ S in 𝓝 (1 : Mat r), (R Sᵀ)ᵀ = R S := by
+    rw [← hf1]
+    apply hf.localInverse_unique (g := fun a => (R aᵀ)ᵀ)
+    filter_upwards [htr.eventually hleft] with a ha
+    change R (f aᵀ) = aᵀ at ha
+    rw [show (f a)ᵀ = f aᵀ by exact transpose_mul a a, ha, transpose_transpose]
+  have hright : ∀ᶠ S in 𝓝 (1 : Mat r), R S * R S = S := by
+    rw [← hf1]
+    exact hf.eventually_right_inverse
+  have hdet : ∀ᶠ S in 𝓝 (1 : Mat r), (R S).det ≠ -1 := by
+    have hcont : Continuous (det : Mat r → ℂ) := continuous_id.matrix_det
+    apply (hcont.continuousAt.comp hRcont).eventually_ne
+    rw [Function.comp_apply, hR1, det_one]
+    norm_num
+  refine ⟨R, hRcont, hR1, ?_⟩
+  filter_upwards [hcomm, hright, hdet] with S hc he hn hs hd
+  rw [hs] at hc
+  have hg : (R S)ᵀ * R S = S := by rw [hc, he]
+  exact ⟨hg, (det_of_gram (by rw [hg, hd])).resolve_right hn⟩
 
-theorem inv_smul_one (r : ℕ) (g : Matrix.SpecialLinearGroup (Fin r) ℂ) :
-    ((g⁻¹ • one r : OMA.S_mo_218919.SymDetOne r) : Matrix (Fin r) (Fin r) ℂ) =
-      (g : Matrix (Fin r) (Fin r) ℂ)ᵀ * g := by
-  rw [smul_val]
-  simp [one]
-
-instance pretrans (r : ℕ) :
-    MulAction.IsPretransitive (Matrix.SpecialLinearGroup (Fin r) ℂ) (OMA.S_mo_218919.SymDetOne r) := by
-  have hall : ∀ S : OMA.S_mo_218919.SymDetOne r, ∃ a : Matrix.SpecialLinearGroup (Fin r) ℂ, a • one r = S := by
-    intro S
-    obtain ⟨g, hg⟩ := exists_gTg r S.1 S.2.1 S.2.2
-    exact ⟨g⁻¹, Subtype.ext (by rw [inv_smul_one, hg])⟩
-  constructor
-  intro S T
-  obtain ⟨a, ha⟩ := hall S
-  obtain ⟨b, hb⟩ := hall T
-  refine ⟨b * a⁻¹, ?_⟩
-  rw [mul_smul, ← ha, inv_smul_smul, hb]
-
-theorem closedEmbG (r : ℕ) :
-    Topology.IsClosedEmbedding (fun g : Matrix.SpecialLinearGroup (Fin r) ℂ => (g : Matrix (Fin r) (Fin r) ℂ)) := by
-  refine ⟨⟨⟨rfl⟩, Subtype.val_injective⟩, ?_⟩
-  have : Set.range (fun g : Matrix.SpecialLinearGroup (Fin r) ℂ => (g : Matrix (Fin r) (Fin r) ℂ)) =
-      {M | M.det = 1} := by
-    ext M
-    constructor
-    · rintro ⟨g, rfl⟩
-      exact g.2
-    · intro h
-      exact ⟨⟨M, h⟩, rfl⟩
-  rw [this]
-  exact isClosed_eq (continuous_id.matrix_det) continuous_const
-
-theorem closedEmbX (r : ℕ) :
-    Topology.IsClosedEmbedding (fun S : OMA.S_mo_218919.SymDetOne r => (S : Matrix (Fin r) (Fin r) ℂ)) := by
-  refine ⟨⟨⟨rfl⟩, Subtype.val_injective⟩, ?_⟩
-  have : Set.range (fun S : OMA.S_mo_218919.SymDetOne r => (S : Matrix (Fin r) (Fin r) ℂ)) =
-      {M | Mᵀ = M} ∩ {M | M.det = 1} := by
-    ext M
-    constructor
-    · rintro ⟨S, rfl⟩
-      exact S.2
-    · intro h
-      exact ⟨⟨M, h⟩, rfl⟩
-  rw [this]
-  exact (isClosed_eq continuous_id.matrix_transpose continuous_id).inter
-    (isClosed_eq (continuous_id.matrix_det) continuous_const)
-
-instance sigmaG (r : ℕ) : SigmaCompactSpace (Matrix.SpecialLinearGroup (Fin r) ℂ) := by
-  haveI : SigmaCompactSpace (Matrix (Fin r) (Fin r) ℂ) := inferInstanceAs (SigmaCompactSpace (Fin r → Fin r → ℂ))
-  exact (closedEmbG r).sigmaCompactSpace
-
-instance locX (r : ℕ) : LocallyCompactSpace (OMA.S_mo_218919.SymDetOne r) := by
-  haveI : LocallyCompactSpace (Matrix (Fin r) (Fin r) ℂ) :=
-    inferInstanceAs (LocallyCompactSpace (Fin r → Fin r → ℂ))
-  exact (closedEmbX r).locallyCompactSpace
-
-theorem openF (r : ℕ) :
-    IsOpenMap (fun g : Matrix.SpecialLinearGroup (Fin r) ℂ =>
-      (⟨(g : Matrix (Fin r) (Fin r) ℂ)ᵀ * g, by simp [Matrix.transpose_mul], by simp [Matrix.det_mul]⟩ :
-        OMA.S_mo_218919.SymDetOne r)) := by
-  have h1 := isOpenMap_smul_of_sigmaCompact (G := Matrix.SpecialLinearGroup (Fin r) ℂ) (one r)
-  have h2 : IsOpenMap (fun g : Matrix.SpecialLinearGroup (Fin r) ℂ => g⁻¹) :=
-    (Homeomorph.inv (Matrix.SpecialLinearGroup (Fin r) ℂ)).isOpenMap
-  have h3 := h1.comp h2
-  convert h3 using 1
-  funext g
-  apply Subtype.ext
-  exact (inv_smul_one r g).symm
-
-end OpusFour
+private lemma gram_open (r : ℕ) : IsOpenMap (gram (r := r)) := by
+  obtain ⟨R, hRcont, hR1, hR⟩ := local_gram_factor r
+  intro U hU
+  obtain ⟨V, hV, rfl⟩ := isOpen_induced_iff.mp hU
+  rw [isOpen_iff_mem_nhds]
+  rintro _ ⟨g, hg, rfl⟩
+  let a : Mat r := g
+  let b : Mat r := (↑(g⁻¹ : SLMat r) : Mat r)
+  have hab : a * b = 1 := congrArg Subtype.val (mul_inv_cancel g)
+  have hba : b * a = 1 := congrArg Subtype.val (inv_mul_cancel g)
+  let N : SymDetOne r → Mat r := fun S => bᵀ * S.val * b
+  have hNcont : Continuous N := by
+    unfold N
+    fun_prop
+  have hN1 : N (gram g) = 1 := by
+    change bᵀ * (aᵀ * a) * b = 1
+    rw [← gram_mul, hab, transpose_one, Matrix.one_mul]
+  have hNtend : Tendsto N (𝓝 (gram g)) (𝓝 1) := by
+    rw [← hN1]
+    exact hNcont.continuousAt.tendsto
+  let lift : SymDetOne r → Mat r := fun S => R (N S) * a
+  have hlift : ContinuousAt lift (gram g) := by
+    change ContinuousAt (fun S => R (N S) * a) (gram g)
+    have hcomp : ContinuousAt (R ∘ N) (gram g) :=
+      (show ContinuousAt R (N (gram g)) by rwa [hN1]).comp hNcont.continuousAt
+    exact hcomp.mul continuousAt_const
+  have hliftg : lift (gram g) = a := by
+    change R (N (gram g)) * a = a
+    rw [hN1, hR1, Matrix.one_mul]
+  have hmem : ∀ᶠ S in 𝓝 (gram g), lift S ∈ V :=
+    hlift.tendsto.eventually (hV.mem_nhds (hliftg.symm ▸ hg))
+  filter_upwards [hNtend.eventually hR, hmem] with S hfac hSV
+  have hsymm : (N S)ᵀ = N S := by
+    simp only [N, transpose_mul, transpose_transpose, S.property.1, Matrix.mul_assoc]
+  have hdet : (N S).det = 1 := by
+    have hb : b.det = 1 := (g⁻¹).prop
+    simp [N, det_mul, det_transpose, hb, S.property.2]
+  obtain ⟨hgram, hRdet⟩ := hfac hsymm hdet
+  have hd : (lift S).det = 1 := by
+    change (R (N S) * a).det = 1
+    have ha : a.det = 1 := g.prop
+    simp [det_mul, hRdet, ha]
+  refine ⟨⟨lift S, hd⟩, hSV, Subtype.ext ?_⟩
+  change (R (N S) * a)ᵀ * (R (N S) * a) = S.val
+  rw [gram_mul, hgram]
+  calc
+    aᵀ * N S * a = (b * a)ᵀ * S.val * (b * a) := by
+      simp only [N, transpose_mul, Matrix.mul_assoc]
+    _ = S.val := by simp [hba]
 
 theorem OMA.solution : type_of% @OMA.S_mo_218919.main := by
+  classical
   intro r
-  let F : Matrix.SpecialLinearGroup (Fin r) ℂ → OMA.S_mo_218919.SymDetOne r := fun g =>
-    ⟨(g : Matrix (Fin r) (Fin r) ℂ)ᵀ * g, by simp [Matrix.transpose_mul], by simp [Matrix.det_mul]⟩
-  have hinv : ∀ a b : Matrix.SpecialLinearGroup (Fin r) ℂ,
-      (MulAction.orbitRel (OMA.S_mo_218919.SO r) (Matrix.SpecialLinearGroup (Fin r) ℂ)) a b →
-        F a = F b := by
-    intro a b hab
-    obtain ⟨k, hk⟩ := MulAction.orbitRel_apply.mp hab
-    subst hk
-    apply Subtype.ext
-    have hk2 : ((k : Matrix.SpecialLinearGroup (Fin r) ℂ) : Matrix (Fin r) (Fin r) ℂ)ᵀ *
-        ((k : Matrix.SpecialLinearGroup (Fin r) ℂ) : Matrix (Fin r) (Fin r) ℂ) = 1 := k.2
-    show ((((k : Matrix.SpecialLinearGroup (Fin r) ℂ) * b : Matrix.SpecialLinearGroup (Fin r) ℂ) :
-        Matrix (Fin r) (Fin r) ℂ))ᵀ * (((k : Matrix.SpecialLinearGroup (Fin r) ℂ) * b :
-        Matrix.SpecialLinearGroup (Fin r) ℂ) : Matrix (Fin r) (Fin r) ℂ) =
-        (b : Matrix (Fin r) (Fin r) ℂ)ᵀ * b
-    rw [Matrix.SpecialLinearGroup.coe_mul, Matrix.transpose_mul, Matrix.mul_assoc, ← Matrix.mul_assoc _ _ (b : Matrix (Fin r) (Fin r) ℂ), hk2, Matrix.one_mul]
-  let L : OMA.S_mo_218919.Orbits r → OMA.S_mo_218919.SymDetOne r := Quotient.lift F hinv
-  have hinj : Function.Injective L := by
-    intro x y hxy
-    induction x using Quotient.inductionOn with
-    | h a =>
-    induction y using Quotient.inductionOn with
-    | h b =>
-    have hab : (a : Matrix (Fin r) (Fin r) ℂ)ᵀ * a = (b : Matrix (Fin r) (Fin r) ℂ)ᵀ * b :=
-      congrArg Subtype.val hxy
-    apply Quotient.sound
-    apply MulAction.orbitRel_apply.mpr
-    have hmem : a * b⁻¹ ∈ OMA.S_mo_218919.SO r := by
-      show ((a * b⁻¹ : Matrix.SpecialLinearGroup (Fin r) ℂ) : Matrix (Fin r) (Fin r) ℂ)ᵀ *
-        ((a * b⁻¹ : Matrix.SpecialLinearGroup (Fin r) ℂ) : Matrix (Fin r) (Fin r) ℂ) = 1
-      have hbb : (b : Matrix (Fin r) (Fin r) ℂ) * ((b⁻¹ : Matrix.SpecialLinearGroup (Fin r) ℂ) :
-          Matrix (Fin r) (Fin r) ℂ) = 1 := by
-        rw [← Matrix.SpecialLinearGroup.coe_mul, mul_inv_cancel, Matrix.SpecialLinearGroup.coe_one]
-      rw [Matrix.SpecialLinearGroup.coe_mul, Matrix.transpose_mul]
-      calc _ = ((b⁻¹ : Matrix.SpecialLinearGroup (Fin r) ℂ) : Matrix (Fin r) (Fin r) ℂ)ᵀ *
-            ((a : Matrix (Fin r) (Fin r) ℂ)ᵀ * a) *
-            ((b⁻¹ : Matrix.SpecialLinearGroup (Fin r) ℂ) : Matrix (Fin r) (Fin r) ℂ) := by
-              simp only [Matrix.mul_assoc]
-        _ = ((b : Matrix (Fin r) (Fin r) ℂ) * ((b⁻¹ : Matrix.SpecialLinearGroup (Fin r) ℂ) :
-            Matrix (Fin r) (Fin r) ℂ))ᵀ * ((b : Matrix (Fin r) (Fin r) ℂ) *
-            ((b⁻¹ : Matrix.SpecialLinearGroup (Fin r) ℂ) : Matrix (Fin r) (Fin r) ℂ)) := by
-              rw [hab, Matrix.transpose_mul]; simp only [Matrix.mul_assoc]
-        _ = 1 := by rw [hbb, Matrix.transpose_one, Matrix.one_mul]
-    refine ⟨⟨a * b⁻¹, hmem⟩, ?_⟩
-    show (a * b⁻¹) * b = a
-    rw [inv_mul_cancel_right]
-  have hsurj : Function.Surjective L := by
+  let q : SLMat r → Orbits r := Quotient.mk _
+  have hq : IsQuotientMap q := isQuotientMap_quotient_mk'
+  let F : Orbits r → SymDetOne r :=
+    Quotient.lift gram fun g h hgh => (gram_eq_iff g h).mpr hgh
+  have hinj : Function.Injective F := by
+    intro x y he
+    obtain ⟨g, rfl⟩ := hq.surjective x
+    obtain ⟨h, rfl⟩ := hq.surjective y
+    exact Quotient.sound ((gram_eq_iff g h).mp he)
+  have hsurj : Function.Surjective F := by
     intro S
-    obtain ⟨g, hg⟩ := OpusFour.exists_gTg r S.1 S.2.1 S.2.2
-    exact ⟨Quotient.mk _ g, Subtype.ext hg⟩
-  let e0 := Equiv.ofBijective L ⟨hinj, hsurj⟩
-  have hFc : Continuous F :=
-    Continuous.subtype_mk (((OpusFour.contG r).matrix_transpose).matrix_mul (OpusFour.contG r)) _
-  have hc : Continuous e0 := Continuous.quotient_lift hFc hinv
-  have ho : IsOpenMap e0 := by
+    obtain ⟨g, hg⟩ := gram_factor_sl S
+    exact ⟨q g, Subtype.ext hg⟩
+  have hcont : Continuous F := (gram_continuous r).quotient_lift _
+  have hopen : IsOpenMap F := by
     intro U hU
-    have heq : e0 '' U = F '' (Quotient.mk _ ⁻¹' U) := by
-      rw [show F = L ∘ Quotient.mk _ from rfl, Set.image_comp,
-        Set.image_preimage_eq _ Quotient.mk_surjective]
-      rfl
-    rw [heq]
-    exact OpusFour.openF r _ (hU.preimage continuous_quotient_mk')
-  exact ⟨e0.toHomeomorphOfContinuousOpen hc ho, fun g => rfl⟩
-
+    have he : F '' U = gram '' (q ⁻¹' U) := by
+      calc
+        F '' U = F '' (q '' (q ⁻¹' U)) := by rw [hq.surjective.image_preimage]
+        _ = gram '' (q ⁻¹' U) := by
+          rw [Set.image_image]
+          rfl
+    rw [he]
+    exact gram_open r _ (hU.preimage hq.continuous)
+  exact ⟨(Equiv.ofBijective F ⟨hinj, hsurj⟩).toHomeomorphOfContinuousOpen hcont hopen,
+    fun _ => rfl⟩

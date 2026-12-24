@@ -1,0 +1,21 @@
+{
+  "id": "ramsey-multiplicity-constant-of-k5",
+  "title": "Exact Ramsey multiplicity constant of $K_5$",
+  "statement": "For a 2-colouring of the edges of the complete graph $K_n$, let $k_5$ be the number of $5$-element vertex subsets whose ten edges are all of the same colour. The *Ramsey multiplicity constant of $K_5$* is\n$$C_{89b} = \\lim_{n \\to \\infty} \\frac{\\min k_5}{\\binom{n}{5}},$$\nwhere the minimum is taken over all 2-edge-colourings of $K_n$ (equivalently, the minimum monochromatic $K_5$ density over all 2-edge-coloured graphons).\n\nDetermine the exact value of $C_{89b}$.",
+  "why_open": "Paul Erdős (1962) conjectured that random 2-colourings minimize the monochromatic $K_t$ density, giving $C_{89b} = 2^{1 - 10} = 1/512 \\approx 0.001953$. Andrew Thomason (J. London Math. Soc. 1989; Combinatorica 1997) disproved this for all $t \\ge 4$, lowering the $K_5$ upper bound to $0.001769$ and then $0.001720$. Parczyk, Pokutta, Spiegel, and Szabó (Found. Comput. Math., 2024) proved the best published flag-algebra lower bound $C_{89b} \\gt 0.001524$ and the upper bound $C_{89b} \\lt 0.001708$. In Terence Tao's optimization-constants repository (`constants/89b.md`, checked 1 December 2026), further computer-checked, unrefereed graphon constructions lowered the upper bound to $0.0016870052$ (SK, 2026), $0.001648970526^*$ (Pinho, November 2026), and $0.001648779435^*$ (Nutz, November 2026, Lean 4 verified). The exact value of $C_{89b} \\in [0.001524, 0.001648779435^*]$ remains open.",
+  "references": [
+    "https://github.com/teorth/optimizationproblems/blob/main/constants/89b.md",
+    "https://doi.org/10.1007/s10208-024-09675-6",
+    "https://doi.org/10.1112/jlms/s2-39.2.246"
+  ],
+  "fields": [
+    "Combinatorics",
+    "Graph Theory"
+  ],
+  "authors": [
+    "Paul Erdős",
+    "Andrew Thomason"
+  ],
+  "year": 1962,
+  "proposer": "rpinho"
+}

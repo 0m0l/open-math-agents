@@ -1,0 +1,17 @@
+{
+  "id": "sharp-exponent-for-absolute-disjunctiveness",
+  "title": "Is the binary counting bound sharp for simultaneous word coverage in every base?",
+  "statement": "Put $c_0=\\log(5)/\\log(4)$. Does there exist a single $x\\in[0,1)$ such that for every pair of integers $b,n\\ge 2$, the first $\\lfloor b^{nc_0}\\rfloor$ fractional digits of $x$ in base $b$ contain every word in $\\{0,\\ldots,b-1\\}^n$ as a contiguous block?\n\nUse the terminating expansion followed by zeros when there is a choice. Leading zeros count, overlaps are allowed, and the entire block must lie in the prefix.\n\nThis asks whether the optimal exponent equals $c_0$. Four binary pairs require at least five digits. Conversely, if feasible exponents decrease to $c_0$, take a subsequence on which every finite prefix in every base stabilizes. The deadlines eventually equal those at $c_0$. The limiting expansions represent the same real, which must be irrational since even its binary expansion contains every word. Thus equality would give a witness at the endpoint.",
+  "why_open": "MathOverflow 501755 (2025) asks for convergence and bounds. The Lean target mo-501755 and the proof submitted in PR 130731 give the interval $[1,4]$. They leave this sharper yes-or-no question unresolved. I found no published decision of the endpoint.\n\nAt $c_0$ the first eleven binary digits must be 01100010111 or its complement, by checking the deadlines 5 and 11. Yet all constraints with $b^n\\le49$ hold throughout $[A/7^{91},(A+1)/7^{91})$, where $A=30967825068740291242049948225807077761462155352232733372076182582704208243042$. This can be checked by comparing the smallest and largest prefix indices on this half-open interval. By the same compactness argument, a negative answer admits a finite obstruction.\n\nIn our own work a computer-assisted measure estimate gives feasibility at $32/25$, using a fixed dyadic prefix and bounding the probability of missing each remaining word from its self-overlaps. This upper bound has not been checked in Lean and does not decide the endpoint.",
+  "references": [
+    "https://mathoverflow.net/questions/501755",
+    "https://lefttosolve.com/p/mo-501755",
+    "https://github.com/lefttosolve2/open-math-agents/pull/130731"
+  ],
+  "fields": [
+    "Number Theory",
+    "Combinatorics",
+    "Probability"
+  ],
+  "proposer": "mothanaprime"
+}

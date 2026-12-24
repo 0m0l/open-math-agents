@@ -1,4 +1,24 @@
 import OMAStatements.S_arxiv_2409_03687
+open Complex renaming I → 𝒜,exp → 𝒞,continuous_ofReal → 𝒣,normSq_eq_norm_sq → 𝒧,norm_exp_ofReal_mul_I → 𝒳,norm_real → 𝒵,conj_ofReal → 𝒻,norm_conj → 𝒽,normSq → 𝓀,exp_add → 𝓂,continuous_conj → 𝓄,continuous_exp → 𝓊,ofReal_ne_zero → 𝓌,ofReal_re → 𝓖,conj_I → 𝓛,ofReal_pow → 𝓨,polarCoord → 𝓫,exp_nat_mul → 𝓮,Gamma → 𝓯,I_mul_I → 𝓰,real_smul → 𝓵,ofReal_sum → 𝓷,norm_exp → 𝓹,mul_conj → 𝓺,exp_conj → 𝓻,abs_re_le_norm → 𝓽,I_ne_zero → 𝔃,ofReal_prod → 𝔆,norm_I → 𝔋,mul_re → 𝔌,ofReal_one → 𝔍,ofReal_injective → 𝔔,normSq_eq_conj_mul_self → 𝔘,measurableEquivRealProd → 𝔙,star_def → 𝔛,add_re → 𝔨,norm_natCast → 𝔩,normSq_apply → 𝔪,lintegral_comp_polarCoord_symm → 𝔫,norm_cpow_eq_rpow_re_of_pos → 𝔮,ofReal_mul → 𝔳,natCast_re → 𝔴,cpow → 𝔶,conj_conj → 𝔷,normSq_ofReal → 𝕁,continuous_re → 𝕂,re → 𝕃,ofReal_ofNat → 𝕅,exp_sum → 𝕊,finrank_real_complex → 𝕌,I_sq → 𝕐,cpow_def_of_ne_zero → 𝕕,mul_im → 𝕗,re_le_norm → 𝕚,normSq_mul → 𝕛,continuous_normSq → 𝕣,ofReal_im → 𝕧,mul_conj' → 𝕨,measurableEquivRealProd_symm_apply → 𝕳,conj_re → 𝕴,volume_preserving_equiv_real_prod → 𝕸,re_ofReal_mul → 𝕾,normSq_nonneg → 𝕿,re_sum → 𝖀,cpow_natCast → 𝖁,integral_comp_polarCoord_symm → 𝖇,ofReal_sin → 𝖍,ofReal_log → 𝖎,ofReal_cos → 𝖏,normSq_div → 𝖐,natCast_im → 𝖑,exp_int_mul_two_pi_mul_I → 𝖔,exp_zero → 𝖙,cpow_one → 𝖚,cpow_add → 𝖛,log → 𝖝,polarCoord_symm_apply → ą,one_re → Ĉ,reCLM → đ,inner → Ē,I_re → Ě,I_im → ě,re_eq_add_conj → ğ,ofReal_natCast → Ġ,abs_im_le_norm → ġ,div_ofReal_re → ħ,continuous_im → Ĩ,ext → Ī,ofReal_zero → ĵ,ofReal_cpow → Ķ,normSq_conj → ķ,ofReal_inv → Ŀ,ofReal_exp → ŀ,ofReal_div → Ł,ofReal_add → ł,normSq_inv → Ń,normSq_add → ń,zero_cpow → ň,normSq_mk → ŉ,exp_mul_I → Ŋ
+open ENNReal renaming ofReal → 𝒝,ofReal_mul → 𝒨,ofReal_ne_top → 𝒯,ofReal_le_ofReal → 𝒰,measurable_ofReal → 𝓃,ofReal_add → 𝓶,ofReal_one → 𝔀,inv_mul_cancel → 𝔟,ofReal_pos → 𝔱,mul_ne_top → 𝔲,ofReal_rpow_of_nonneg → 𝕆,pow_ne_top → 𝕙,toReal_ofReal → 𝕽,ofReal_eq_zero → Ğ,rpow_le_rpow → İ,ofReal_mul' → Ĵ,toReal_mul → ļ,toReal_inv → Ľ,inv_ne_top → ľ
+open Filter.Eventually renaming of_forall → 𝒢
+open Finset renaming range → 𝒤,sum_congr → 𝒥,univ → 𝒲,mem_univ → 𝒸,prod_mul_distrib → 𝓅,sum_eq_single → 𝓈,sum_le_sum → 𝓎,mem_range → 𝓒,prod_congr → 𝓙,mem_filter → 𝓡,mul_sum → 𝓢,Ioi → 𝓣,card_univ → 𝓦,sum_le_sum_of_subset_of_nonneg → 𝓳,sum_ite_eq' → 𝓸,sum_const → 𝓼,sum_eq_zero → 𝔁,Ico → 𝔄,abs_prod → 𝔅,sum_mul → 𝔎,prod_nonneg → 𝔏,prod_const → 𝔓,sum_mul_sum → 𝔡,sum_nonneg → 𝔧,single_le_sum → 𝔬,sum_comm → 𝔰,sum_add_distrib → 𝔺,Ioo → 𝕄,prod_le_prod → 𝕓,prod_eq_zero → 𝕔,sum_range_reflect → 𝕯,mem_image → 𝕲,sum_sub_distrib → 𝕷,prod_pos → 𝕺,mem_coe → 𝖃,sum_range_add → 𝖆,card_le_card → 𝖊,sum_ite_eq → 𝖖,sum_filter → 𝖗,sum_apply → Ă,sum_Ico_eq_sum_range → Ċ,sum_map → Ď,mem_Ico → ď,prod_pow_eq_pow_sum → Đ,range_subset_range → Ĕ,prod_ne_zero_iff → ĝ,sum_range_succ → Į,prod_eq_single → į,prod_univ_sum → ĳ,finite_toSet → Ļ,subset_univ → ņ,prod_sigma' → Ň
+open Fintype renaming card_fin → 𝒺,card → 𝔞,sum_equiv → 𝕥,card_perm → 𝕦,sum_prod_type → 𝕼,sum_prod_type' → Ĝ,piFinset_univ → Ħ,prod_equiv → ĺ
+open Function renaming Injective → 𝒭,comp_apply → 𝓴,update_of_ne → 𝔢,uncurry → 𝕀,update → ā,comp → č
+open Function.Embedding renaming nonempty_of_card_le → 𝕢
+open Int renaming units_eq_one_or → 𝕠
+open List renaming map_replicate → 𝖕,flatMap_cons → Ā,map_append → Č,map_cons → Ĥ
+open Matrix renaming unitaryGroup → 𝒠,mul_assoc → 𝒪,mul_apply → 𝒴,smul_mul → 𝒶,mul_smul → 𝒷,of_apply → 𝒼,mem_unitaryGroup_iff → 𝒾,mul_one → 𝒿,mul_add → 𝓁,one_mul → 𝓆,add_mul → 𝓇,diagonal → 𝓉,smul_apply → 𝓍,of → 𝓐,nonsing_inv_mul → 𝓑,conjTranspose_apply → 𝓘,star_eq_conjTranspose → 𝓚,single → 𝓜,add_apply → 𝓠,one_apply → 𝓥,det_mul → 𝓧,sub_mul → 𝓩,mul_sub → 𝓬,mem_unitaryGroup_iff' → 𝓭,sub_apply → 𝓱,mul_nonsing_inv → 𝓲,conjTranspose_mul → 𝔂,conjTranspose_smul → 𝔒,det_conjTranspose → 𝔕,inv_eq_right_inv → 𝔜,diagonal_mul_diagonal → 𝔣,conjTranspose_add → 𝔯,IsHermitian → 𝔵,trace → 𝔹,conjTranspose_nonsing_inv → 𝔾,diag → 𝕇,det_smul → 𝕎,single_apply → 𝕑,det_diagonal → 𝕒,mul_inv_rev → 𝕞,mulVec_smul → 𝕟,transpose_transpose → 𝕡,mulVec_add → 𝕫,diagonal_apply_ne → 𝕭,conjTranspose_one → 𝕮,det_nonsing_inv → 𝕶,det_one → 𝖂,det_transpose → 𝖅,one_apply_ne → 𝖉,vandermonde → 𝖒,det_apply → 𝖟,diagonal_conjTranspose → ć,inv_eq_left_inv → ĥ,diagonal_apply → ĭ,one_apply_eq → ĸ,diagonal_one → Ĺ
+open Matrix.UnitaryGroup renaming mul_val → 𝔗
+open MeasureTheory renaming volume_pi → Ą
+open Multiset renaming mem_toFinset → 𝕵
+open MvPolynomial renaming eval → 𝒹,X → 𝕉,C → 𝕱
+open Nat renaming cast_nonneg → 𝓔,factorial_pos → 𝔈,succ_ne_zero → 𝕹,add_sub_cancel → 𝖘,succ_pos → Ć,le_ceil → ċ,cast_ofNat → ę,choose_eq_zero_of_lt → Ĭ
+open Polynomial renaming tendsto_atTop_of_leadingCoeff_nonneg → 𝕝,mem_roots → ė,coeff_map → Ę,IsRoot → ī
+open Real renaming exp → 𝒡,rpow_nonneg → 𝒩,sqrt → 𝒬,norm_eq_abs → 𝒱,pi_pos → 𝓋,arctan → 𝓏,rpow_natCast → 𝓓,exp_pos → 𝓗,pi_ne_zero → 𝓾,summable_pow_div_factorial → 𝓿,exp_le_exp → 𝔇,exp_add → 𝔉,sqrt_pos → 𝔊,Gamma → 𝔑,rpow_le_rpow_of_exponent_le → 𝔖,rpow_add → 𝔚,log → 𝔤,rpow_neg → 𝔥,rpow_mul → 𝔦,sq_sqrt → 𝔿,sqrt_nonneg → 𝕈,cos → 𝕍,neg_pi_div_two_lt_arctan → 𝕏,volume_Ioo → 𝕖,norm_of_nonneg → 𝕘,mul_self_sqrt → 𝕤,arctan_lt_pi_div_two → 𝕬,rpow_one → 𝕰,Gamma_pos_of_pos → 𝖄,sin → 𝖈,integral_rpow_mul_exp_neg_mul_Ioi → 𝖋,rpow_le_one_of_one_le_of_nonpos → 𝖓,dist_eq → 𝖜,sqrt_eq_rpow → 𝖞,rpow_le_rpow_of_exponent_ge → ă,pow_div_factorial_le_exp → ĉ,rpow_le_rpow_of_nonpos → ē,zero_rpow → ĕ,volume_real_Ioo_of_le → Ė,mul_rpow → Ģ,inv_rpow → ģ,rpow_pos_of_pos → Ņ
+open Ring renaming inverse_eq_inv' → 𝔭
+open Set renaming univ → 𝓪,mem_setOf_eq → 𝔐,range → 𝔝,uIcc → 𝕩,uIcc_of_le → 𝕪,Ioo_subset_Icc_self → 𝕻,mem_Ioi → 𝖌,indicator → ĩ,indicator_of_notMem → ı
+
 -- Credits: h16 (Cayley transfer, adapts mo-414937), wCW (Schur-Weyl kit), wDC (P2, P5; P5 adapts DeepMind PaperLib OscillatoryMonotone.lean, Apache-2.0).
 section
 namespace OMA.WeylU
@@ -9,8 +29,8 @@ abbrev zQ1 (n:ℕ):=Fin n->Fin n->ℝ
 def zQ0 {n:ℕ} (A:zQ1 n):Matrix (Fin n) (Fin n) ℂ:=
  fun i j=>
     if i=j then (A i i:ℂ)
-    else if i<j then (A i j:ℂ)+(A j i:ℂ)*Complex.I
-    else (A j i:ℂ)-(A i j:ℂ)*Complex.I
+    else if i<j then (A i j:ℂ)+(A j i:ℂ)*𝒜
+    else (A j i:ℂ)-(A i j:ℂ)*𝒜
 def zQ9 {n:ℕ} (H:Matrix (Fin n) (Fin n) ℂ):zQ1 n:=
  fun i j=>if i<=j then (H i j).re else (H j i).im
 lemma zQ3 {n:ℕ} (A:zQ1 n):(zQ0 A).IsHermitian:=by
@@ -52,10 +72,10 @@ lemma zQ3d {n:ℕ} {H:Matrix (Fin n) (Fin n) ℂ}
       have:=congr_fun (congr_fun hH i) i
       simpa [conjTranspose_apply] using this
    rw [RCLike.star_def] at zQ42
-   exact Complex.ext (by simp) (by
+   exact Ī (by simp) (by
       have him:=congr_arg Complex.im zQ42
       simp only [Complex.conj_im] at him
-      simp only [Complex.ofReal_im]
+      simp only [𝕧]
       linarith)
  · have hne:i≠j:=ne_of_gt hgt
    have zQlf:¬i<j:=not_lt_of_gt hgt
@@ -66,52 +86,52 @@ lemma zQ3d {n:ℕ} {H:Matrix (Fin n) (Fin n) ℂ}
       have:=congr_fun (congr_fun hH i) j
       simpa [conjTranspose_apply] using this
    rw [←hsym,RCLike.star_def]
-   apply Complex.ext<;>simp
+   apply Ī<;>simp
 lemma zQ67 {n:ℕ} (A B:zQ1 n):
  zQ0 (A+B)=zQ0 A+zQ0 B:=by
  ext i j
- simp only [zQ0,Pi.add_apply,Matrix.add_apply]
+ simp only [zQ0,Pi.add_apply,𝓠]
  split_ifs<;>push_cast<;>ring
 lemma zQ94 {n:ℕ} (r:ℝ) (A:zQ1 n):
  zQ0 (r•A)=r•zQ0 A:=by
  ext i j
- simp only [zQ0,Pi.smul_apply,Matrix.smul_apply,smul_eq_mul,Complex.real_smul]
+ simp only [zQ0,Pi.smul_apply,𝓍,smul_eq_mul,𝓵]
  split_ifs<;>push_cast<;>ring
 lemma zQdd {n:ℕ} (H K:Matrix (Fin n) (Fin n) ℂ):
  zQ9 (H+K)=zQ9 H+zQ9 K:=by
  ext i j
- simp only [zQ9,Pi.add_apply,Matrix.add_apply]
+ simp only [zQ9,Pi.add_apply,𝓠]
  split_ifs<;>simp
 lemma zQ73 {n:ℕ} (H K:Matrix (Fin n) (Fin n) ℂ):
  zQ9 (H-K)=zQ9 H-zQ9 K:=by
  ext i j
- simp only [zQ9,Pi.sub_apply,Matrix.sub_apply]
+ simp only [zQ9,Pi.sub_apply,𝓱]
  split_ifs<;>simp
 lemma zQcf {n:ℕ} (r:ℝ) (H:Matrix (Fin n) (Fin n) ℂ):
  zQ9 (r•H)=r•zQ9 H:=by
  ext i j
- simp only [zQ9,Pi.smul_apply,Matrix.smul_apply,smul_eq_mul,Complex.real_smul]
+ simp only [zQ9,Pi.smul_apply,𝓍,smul_eq_mul,𝓵]
  split_ifs<;>simp
 lemma zQ1j (n:ℕ):Continuous (zQ0 (n:=n)):=by
  refine continuous_pi fun i=>continuous_pi fun j=>?_
  simp only [zQ0]
  split_ifs
- · exact Complex.continuous_ofReal.comp ((continuous_apply i).comp (continuous_apply i))
- · exact (Complex.continuous_ofReal.comp ((continuous_apply j).comp (continuous_apply i))).add
-      ((Complex.continuous_ofReal.comp ((continuous_apply i).comp (continuous_apply j))).mul
+ · exact 𝒣.comp ((continuous_apply i).comp (continuous_apply i))
+ · exact (𝒣.comp ((continuous_apply j).comp (continuous_apply i))).add
+      ((𝒣.comp ((continuous_apply i).comp (continuous_apply j))).mul
        continuous_const)
- · exact (Complex.continuous_ofReal.comp ((continuous_apply i).comp (continuous_apply j))).sub
-      ((Complex.continuous_ofReal.comp ((continuous_apply j).comp (continuous_apply i))).mul
+ · exact (𝒣.comp ((continuous_apply i).comp (continuous_apply j))).sub
+      ((𝒣.comp ((continuous_apply j).comp (continuous_apply i))).mul
        continuous_const)
 lemma zQ3p (n:ℕ):Continuous (zQ9 (n:=n)):=by
  refine continuous_pi fun i=>continuous_pi fun j=>?_
  simp only [zQ9]
  split_ifs
- · exact Complex.continuous_re.comp ((continuous_apply j).comp (continuous_apply i))
- · exact Complex.continuous_im.comp ((continuous_apply i).comp (continuous_apply j))
+ · exact 𝕂.comp ((continuous_apply j).comp (continuous_apply i))
+ · exact Ĩ.comp ((continuous_apply i).comp (continuous_apply j))
 noncomputable def zQ46 (n:ℕ):
     (zQ1 n×zQ1 n)≃ₗ[ℝ] Matrix (Fin n) (Fin n) ℂ where
-  toFun p:=zQ0 p.1+Complex.I•zQ0 p.2
+  toFun p:=zQ0 p.1+𝒜•zQ0 p.2
   map_add' p q:=by
     simp only [Prod.fst_add,Prod.snd_add,zQ67,smul_add]
     abel
@@ -119,84 +139,84 @@ noncomputable def zQ46 (n:ℕ):
     simp only [Prod.smul_fst,Prod.smul_snd,zQ94,RingHom.id_apply,smul_add]
     congr 1
     ext i j
-    simp [Complex.real_smul]
+    simp [𝓵]
     ring
   invFun M:=
-    (zQ9 ((2⁻¹:ℂ)•(M+Mᴴ)),zQ9 ((-(Complex.I/2))•(M-Mᴴ)))
+    (zQ9 ((2⁻¹:ℂ)•(M+Mᴴ)),zQ9 ((-(𝒜/2))•(M-Mᴴ)))
   left_inv p:=by
-    have h1:(zQ0 p.1+Complex.I•zQ0 p.2)ᴴ=
-        zQ0 p.1-Complex.I•zQ0 p.2:=by
+    have h1:(zQ0 p.1+𝒜•zQ0 p.2)ᴴ=
+        zQ0 p.1-𝒜•zQ0 p.2:=by
       rw [conjTranspose_add,conjTranspose_smul,(zQ3 p.1).eq,
-        (zQ3 p.2).eq,RCLike.star_def,Complex.conj_I,neg_smul,sub_eq_add_neg]
+        (zQ3 p.2).eq,RCLike.star_def,𝓛,neg_smul,sub_eq_add_neg]
     ext i j
     · simp only [h1]
-      have hs:(2⁻¹:ℂ)•((zQ0 p.1+Complex.I•zQ0 p.2)+
-          (zQ0 p.1-Complex.I•zQ0 p.2))=zQ0 p.1:=by
+      have hs:(2⁻¹:ℂ)•((zQ0 p.1+𝒜•zQ0 p.2)+
+          (zQ0 p.1-𝒜•zQ0 p.2))=zQ0 p.1:=by
         ext a b
-        simp only [Matrix.smul_apply,Matrix.add_apply,Matrix.sub_apply,smul_eq_mul]
+        simp only [𝓍,𝓠,𝓱,smul_eq_mul]
         ring
       rw [hs,zQ1f]
     · simp only [h1]
-      have hs :(-(Complex.I/2))•((zQ0 p.1+Complex.I•zQ0 p.2)-
-          (zQ0 p.1-Complex.I•zQ0 p.2))=zQ0 p.2:=by
+      have hs :(-(𝒜/2))•((zQ0 p.1+𝒜•zQ0 p.2)-
+          (zQ0 p.1-𝒜•zQ0 p.2))=zQ0 p.2:=by
         ext a b
-        simp only [Matrix.smul_apply,Matrix.add_apply,Matrix.sub_apply,smul_eq_mul]
-        calc-(Complex.I/2)*(zQ0 p.1 a b+Complex.I*zQ0 p.2 a b-
-              (zQ0 p.1 a b-Complex.I*zQ0 p.2 a b))
-            =-(Complex.I*Complex.I)*zQ0 p.2 a b:=by ring
-          _=zQ0 p.2 a b:=by rw [Complex.I_mul_I];ring
+        simp only [𝓍,𝓠,𝓱,smul_eq_mul]
+        calc-(𝒜/2)*(zQ0 p.1 a b+𝒜*zQ0 p.2 a b-
+              (zQ0 p.1 a b-𝒜*zQ0 p.2 a b))
+            =-(𝒜*𝒜)*zQ0 p.2 a b:=by ring
+          _=zQ0 p.2 a b:=by rw [𝓰];ring
       rw [hs,zQ1f]
   right_inv M:=by
     dsimp only
     have hH1:((2⁻¹:ℂ)•(M+Mᴴ)).IsHermitian:=by
-      rw [Matrix.IsHermitian,conjTranspose_smul,conjTranspose_add,conjTranspose_conjTranspose]
+      rw [𝔵,conjTranspose_smul,conjTranspose_add,conjTranspose_conjTranspose]
       have zQn2:star (2⁻¹:ℂ)=(2⁻¹:ℂ):=by
         rw [RCLike.star_def,map_inv₀,map_ofNat]
       rw [zQn2,add_comm]
-    have hH2:((-(Complex.I/2))•(M-Mᴴ)).IsHermitian:=by
-      rw [Matrix.IsHermitian,conjTranspose_smul,conjTranspose_sub,conjTranspose_conjTranspose]
-      have hc:star (-(Complex.I/2))=Complex.I/2:=by
-        rw [RCLike.star_def,map_neg,map_div₀,Complex.conj_I,map_ofNat,neg_div,neg_neg]
+    have hH2:((-(𝒜/2))•(M-Mᴴ)).IsHermitian:=by
+      rw [𝔵,conjTranspose_smul,conjTranspose_sub,conjTranspose_conjTranspose]
+      have hc:star (-(𝒜/2))=𝒜/2:=by
+        rw [RCLike.star_def,map_neg,map_div₀,𝓛,map_ofNat,neg_div,neg_neg]
       rw [hc]
       ext a b
-      simp only [Matrix.smul_apply,Matrix.sub_apply,smul_eq_mul]
+      simp only [𝓍,𝓱,smul_eq_mul]
       ring
     rw [zQ3d hH1,zQ3d hH2]
     ext a b
-    simp only [Matrix.add_apply,Matrix.sub_apply,Matrix.smul_apply,smul_eq_mul]
-    calc 2⁻¹*(M a b+Mᴴ a b)+Complex.I*(-(Complex.I/2)*(M a b-Mᴴ a b))
-        =2⁻¹*(M a b+Mᴴ a b)-(Complex.I*Complex.I)/2*(M a b-Mᴴ a b):=by ring
-      _=M a b:=by rw [Complex.I_mul_I];ring
+    simp only [𝓠,𝓱,𝓍,smul_eq_mul]
+    calc 2⁻¹*(M a b+Mᴴ a b)+𝒜*(-(𝒜/2)*(M a b-Mᴴ a b))
+        =2⁻¹*(M a b+Mᴴ a b)-(𝒜*𝒜)/2*(M a b-Mᴴ a b):=by ring
+      _=M a b:=by rw [𝓰];ring
 def zQ1l {n:ℕ} (A:Matrix (Fin n) (Fin n) ℂ):
     zQ1 n→ₗ[ℝ] zQ1 n where
  toFun H:=zQ9 (A*zQ0 H*Aᴴ)
  map_add' H K:=by
-    rw [zQ67,Matrix.mul_add,Matrix.add_mul,zQdd]
+    rw [zQ67,𝓁,𝓇,zQdd]
  map_smul' r H:=by
-    simp only [zQ94,Matrix.mul_smul,Matrix.smul_mul,zQcf,RingHom.id_apply]
+    simp only [zQ94,𝒷,𝒶,zQcf,RingHom.id_apply]
 lemma zQ3e {n:ℕ} (A:Matrix (Fin n) (Fin n) ℂ)
  {H:Matrix (Fin n) (Fin n) ℂ} (hH:H.IsHermitian):
  (A*H*Aᴴ).IsHermitian:=by
- rw [Matrix.IsHermitian,conjTranspose_mul,conjTranspose_mul,conjTranspose_conjTranspose,
-  hH.eq,Matrix.mul_assoc]
+ rw [𝔵,conjTranspose_mul,conjTranspose_mul,conjTranspose_conjTranspose,
+  hH.eq,𝒪]
 lemma zQ74 {n:ℕ} (A:Matrix (Fin n) (Fin n) ℂ):
     ∀ k : ℕ,
       LinearMap.det
         ({ toFun:=fun (f:Fin k->(Fin n->ℂ)) j=>A*ᵥ f j
-           map_add':=fun f g=>by ext j i;simp [Matrix.mulVec_add]
-           map_smul':=fun c f=>by ext j i;simp [Matrix.mulVec_smul]}:
+           map_add':=fun f g=>by ext j i;simp [𝕫]
+           map_smul':=fun c f=>by ext j i;simp [𝕟]}:
           (Fin k->(Fin n->ℂ))→ₗ[ℂ] (Fin k->(Fin n->ℂ)))=A.det^k
   | 0 =>by
       simp [LinearMap.det_eq_one_of_subsingleton]
   | k + 1 =>by
       let T:(Fin (k+1)->(Fin n->ℂ))→ₗ[ℂ] (Fin (k+1)->(Fin n->ℂ)):=
         { toFun:=fun f j=>A*ᵥ f j
-          map_add':=fun f g=>by ext j i;simp [Matrix.mulVec_add]
-          map_smul':=fun c f=>by ext j i;simp [Matrix.mulVec_smul]}
+          map_add':=fun f g=>by ext j i;simp [𝕫]
+          map_smul':=fun c f=>by ext j i;simp [𝕟]}
       let Tk:(Fin k->(Fin n->ℂ))→ₗ[ℂ] (Fin k->(Fin n->ℂ)):=
         { toFun:=fun f j=>A*ᵥ f j
-          map_add':=fun f g=>by ext j i;simp [Matrix.mulVec_add]
-          map_smul':=fun c f=>by ext j i;simp [Matrix.mulVec_smul]}
+          map_add':=fun f g=>by ext j i;simp [𝕫]
+          map_smul':=fun c f=>by ext j i;simp [𝕟]}
       let e :(Fin (k+1)->(Fin n->ℂ))≃ₗ[ℂ] (Fin n->ℂ)×(Fin k->(Fin n->ℂ)):=
         { toFun:=fun f=>(f 0,Fin.tail f)
           map_add':=fun _ _=>rfl
@@ -225,7 +245,7 @@ lemma zQ74 {n:ℕ} (A:Matrix (Fin n) (Fin n) ℂ):
 lemma zQ4e {n:ℕ} (A:Matrix (Fin n) (Fin n) ℂ):
     LinearMap.det
       ({ toFun:=fun M:Matrix (Fin n) (Fin n) ℂ=>A*M
-         map_add':=fun M N=>Matrix.mul_add A M N
+         map_add':=fun M N=>𝓁 A M N
          map_smul':=fun _ _=>by simp}:
         Matrix (Fin n) (Fin n) ℂ→ₗ[ℂ] Matrix (Fin n) (Fin n) ℂ)=A.det^n:=by
   let e:Matrix (Fin n) (Fin n) ℂ≃ₗ[ℂ] (Fin n->(Fin n->ℂ)):=
@@ -237,24 +257,24 @@ lemma zQ4e {n:ℕ} (A:Matrix (Fin n) (Fin n) ℂ):
       right_inv:=fun _=>rfl}
   let L:Matrix (Fin n) (Fin n) ℂ→ₗ[ℂ] Matrix (Fin n) (Fin n) ℂ:=
     { toFun:=fun M=>A*M
-      map_add':=fun M N=>Matrix.mul_add A M N
+      map_add':=fun M N=>𝓁 A M N
       map_smul':=fun _ _=>by simp}
   change LinearMap.det L=A.det^n
   have zQ1r:e.toLinearMap∘ₗ L∘ₗ e.symm.toLinearMap=
       { toFun:=fun (f:Fin n->(Fin n->ℂ)) j=>A*ᵥ f j
-        map_add':=fun f g=>by ext j i;simp [Matrix.mulVec_add]
-        map_smul':=fun c f=>by ext j i;simp [Matrix.mulVec_smul]}:=by
+        map_add':=fun f g=>by ext j i;simp [𝕫]
+        map_smul':=fun c f=>by ext j i;simp [𝕟]}:=by
     apply LinearMap.ext
     intro f
     ext j i
-    change (A*Matrix.of (fun a b=>f b a)) i j=(A*ᵥ f j) i
-    simp [Matrix.mul_apply,Matrix.mulVec,dotProduct]
+    change (A*𝓐 (fun a b=>f b a)) i j=(A*ᵥ f j) i
+    simp [𝒴,Matrix.mulVec,dotProduct]
   rw [←LinearMap.det_conj L e,zQ1r]
   exact zQ74 A n
 lemma zQ75 {n:ℕ} (B:Matrix (Fin n) (Fin n) ℂ):
     LinearMap.det
       ({ toFun:=fun M:Matrix (Fin n) (Fin n) ℂ=>M*B
-         map_add':=fun M N=>Matrix.add_mul M N B
+         map_add':=fun M N=>𝓇 M N B
          map_smul':=fun _ _=>by simp}:
         Matrix (Fin n) (Fin n) ℂ→ₗ[ℂ] Matrix (Fin n) (Fin n) ℂ)=B.det^n:=by
   let tr:Matrix (Fin n) (Fin n) ℂ≃ₗ[ℂ] Matrix (Fin n) (Fin n) ℂ:=
@@ -262,80 +282,79 @@ lemma zQ75 {n:ℕ} (B:Matrix (Fin n) (Fin n) ℂ):
       map_add':=Matrix.transpose_add
       map_smul':=fun c M=>Matrix.transpose_smul c M
       invFun:=Matrix.transpose
-      left_inv:=Matrix.transpose_transpose
-      right_inv:=Matrix.transpose_transpose}
+      left_inv:=𝕡
+      right_inv:=𝕡}
   let R:Matrix (Fin n) (Fin n) ℂ→ₗ[ℂ] Matrix (Fin n) (Fin n) ℂ:=
     { toFun:=fun M=>M*B
-      map_add':=fun M N=>Matrix.add_mul M N B
+      map_add':=fun M N=>𝓇 M N B
       map_smul':=fun _ _=>by simp}
   change LinearMap.det R=B.det^n
   have zQ1r:tr.toLinearMap∘ₗ R∘ₗ tr.symm.toLinearMap=
       { toFun:=fun M:Matrix (Fin n) (Fin n) ℂ=>Bᵀ*M
-        map_add':=fun M N=>Matrix.mul_add Bᵀ M N
+        map_add':=fun M N=>𝓁 Bᵀ M N
         map_smul':=fun _ _=>by simp}:=by
     apply LinearMap.ext
     intro M
     change (Mᵀ*B)ᵀ=Bᵀ*M
-    rw [Matrix.transpose_mul,Matrix.transpose_transpose]
-  rw [←LinearMap.det_conj R tr,zQ1r,zQ4e,Matrix.det_transpose]
+    rw [Matrix.transpose_mul,𝕡]
+  rw [←LinearMap.det_conj R tr,zQ1r,zQ4e,𝖅]
 lemma zQ9g {n:ℕ} (A:Matrix (Fin n) (Fin n) ℂ):
     |LinearMap.det (zQ1l A)| = ‖A.det‖ ^(2*n):=by
   let Ψ:Matrix (Fin n) (Fin n) ℂ→ₗ[ℂ] Matrix (Fin n) (Fin n) ℂ:=
     { toFun:=fun M=>A*M*Aᴴ
-      map_add':=fun M N=>by rw [Matrix.mul_add,Matrix.add_mul]
+      map_add':=fun M N=>by rw [𝓁,𝓇]
       map_smul':=fun _ _=>by simp}
   let L:Matrix (Fin n) (Fin n) ℂ→ₗ[ℂ] Matrix (Fin n) (Fin n) ℂ:=
     { toFun:=fun M=>A*M
-      map_add':=fun M N=>Matrix.mul_add A M N
+      map_add':=fun M N=>𝓁 A M N
       map_smul':=fun _ _=>by simp}
   let R:Matrix (Fin n) (Fin n) ℂ→ₗ[ℂ] Matrix (Fin n) (Fin n) ℂ:=
     { toFun:=fun M=>M*Aᴴ
-      map_add':=fun M N=>Matrix.add_mul M N Aᴴ
+      map_add':=fun M N=>𝓇 M N Aᴴ
       map_smul':=fun _ _=>by simp}
   have hΨ_comp:Ψ=R.comp L:=by
     apply LinearMap.ext;intro M;rfl
   have hΨ_det:LinearMap.det Ψ=((‖A.det‖ ^(2*n):ℝ):ℂ):=by
-    rw [hΨ_comp,LinearMap.det_comp,zQ75,zQ4e,
-      Matrix.det_conjTranspose,<-mul_pow,RCLike.star_def,mul_comm,Complex.mul_conj]
-    simp [Complex.normSq_eq_norm_sq,pow_mul]
+    rw [hΨ_comp,LinearMap.det_comp,zQ75,zQ4e, 𝔕,<-mul_pow,RCLike.star_def,mul_comm,𝓺]
+    simp [𝒧,pow_mul]
   have hΨ_real:LinearMap.det (Ψ.restrictScalars ℝ)=(‖A.det‖ ^(2*n))^2:=by
     rw [LinearMap.det_restrictScalars,hΨ_det]
     change Algebra.norm ℝ (algebraMap ℝ ℂ (‖A.det‖ ^(2*n)))=_
-    rw [Algebra.norm_algebraMap,Complex.finrank_real_complex]
+    rw [Algebra.norm_algebraMap,𝕌]
   have zQ1r :(zQ46 n).symm.toLinearMap∘ₗ (Ψ.restrictScalars ℝ)∘ₗ
       (zQ46 n).symm.symm.toLinearMap=
       (zQ1l A).prodMap (zQ1l A):=by
     apply LinearMap.ext
     intro p
-    have h1:A*(zQ0 p.1+Complex.I•zQ0 p.2)*Aᴴ=
-        (A*zQ0 p.1*Aᴴ)+Complex.I•(A*zQ0 p.2*Aᴴ):=by
-      rw [Matrix.mul_add,Matrix.add_mul,Matrix.mul_smul,Matrix.smul_mul]
-    have h2:(A*(zQ0 p.1+Complex.I•zQ0 p.2)*Aᴴ)ᴴ=
-        (A*zQ0 p.1*Aᴴ)-Complex.I•(A*zQ0 p.2*Aᴴ):=by
+    have h1:A*(zQ0 p.1+𝒜•zQ0 p.2)*Aᴴ=
+        (A*zQ0 p.1*Aᴴ)+𝒜•(A*zQ0 p.2*Aᴴ):=by
+      rw [𝓁,𝓇,𝒷,𝒶]
+    have h2:(A*(zQ0 p.1+𝒜•zQ0 p.2)*Aᴴ)ᴴ=
+        (A*zQ0 p.1*Aᴴ)-𝒜•(A*zQ0 p.2*Aᴴ):=by
       rw [h1,conjTranspose_add,conjTranspose_smul,
         (zQ3e A (zQ3 p.1)).eq,
         (zQ3e A (zQ3 p.2)).eq,
-        RCLike.star_def,Complex.conj_I,neg_smul,sub_eq_add_neg]
+        RCLike.star_def,𝓛,neg_smul,sub_eq_add_neg]
     apply Prod.ext
-    · change zQ9 ((2⁻¹:ℂ)•(A*(zQ0 p.1+Complex.I•zQ0 p.2)*Aᴴ+
-          (A*(zQ0 p.1+Complex.I•zQ0 p.2)*Aᴴ)ᴴ))=
+    · change zQ9 ((2⁻¹:ℂ)•(A*(zQ0 p.1+𝒜•zQ0 p.2)*Aᴴ+
+          (A*(zQ0 p.1+𝒜•zQ0 p.2)*Aᴴ)ᴴ))=
           zQ9 (A*zQ0 p.1*Aᴴ)
       rw [h2,h1]
       congr 1
       ext a b
-      simp only [Matrix.smul_apply,Matrix.add_apply,Matrix.sub_apply,smul_eq_mul]
+      simp only [𝓍,𝓠,𝓱,smul_eq_mul]
       ring
-    · change zQ9 ((-(Complex.I/2))•(A*(zQ0 p.1+Complex.I•zQ0 p.2)*Aᴴ-
-          (A*(zQ0 p.1+Complex.I•zQ0 p.2)*Aᴴ)ᴴ))=
+    · change zQ9 ((-(𝒜/2))•(A*(zQ0 p.1+𝒜•zQ0 p.2)*Aᴴ-
+          (A*(zQ0 p.1+𝒜•zQ0 p.2)*Aᴴ)ᴴ))=
           zQ9 (A*zQ0 p.2*Aᴴ)
       rw [h2,h1]
       congr 1
       ext a b
-      simp only [Matrix.smul_apply,Matrix.add_apply,Matrix.sub_apply,smul_eq_mul]
-      calc-(Complex.I/2)*((A*zQ0 p.1*Aᴴ) a b+Complex.I*(A*zQ0 p.2*Aᴴ) a b-
-            ((A*zQ0 p.1*Aᴴ) a b-Complex.I*(A*zQ0 p.2*Aᴴ) a b))
-          =-(Complex.I*Complex.I)*(A*zQ0 p.2*Aᴴ) a b:=by ring
-        _=(A*zQ0 p.2*Aᴴ) a b:=by rw [Complex.I_mul_I];ring
+      simp only [𝓍,𝓠,𝓱,smul_eq_mul]
+      calc-(𝒜/2)*((A*zQ0 p.1*Aᴴ) a b+𝒜*(A*zQ0 p.2*Aᴴ) a b-
+            ((A*zQ0 p.1*Aᴴ) a b-𝒜*(A*zQ0 p.2*Aᴴ) a b))
+          =-(𝒜*𝒜)*(A*zQ0 p.2*Aᴴ) a b:=by ring
+        _=(A*zQ0 p.2*Aᴴ) a b:=by rw [𝓰];ring
   have hsq:(LinearMap.det (zQ1l A))^2=(‖A.det‖ ^(2*n))^2:=by
     rw [←hΨ_real,<-LinearMap.det_conj (Ψ.restrictScalars ℝ) (zQ46 n).symm,zQ1r,
       LinearMap.det_prodMap,sq]
@@ -344,70 +363,67 @@ lemma zQ9g {n:ℕ} (A:Matrix (Fin n) (Fin n) ℂ):
   have zQpx:0<= ‖A.det‖ ^(2*n):=by positivity
   nlinarith [abs_nonneg (LinearMap.det (zQ1l A))]
 lemma zQ4 {n:ℕ} {H:Matrix (Fin n) (Fin n) ℂ}
-    (hH:H.IsHermitian):(1-Complex.I•H).det≠0:=by
+    (hH:H.IsHermitian):(1-𝒜•H).det≠0:=by
   intro hdet
   obtain ⟨v,zQn3,zQn4⟩:=Matrix.exists_mulVec_eq_zero_iff.mpr hdet
-  have hHv:H*ᵥ v=(-Complex.I)•v:=by
-    have h1:(1:Matrix (Fin n) (Fin n) ℂ)*ᵥ v-(Complex.I•H)*ᵥ v=0:=by
+  have hHv:H*ᵥ v=(-𝒜)•v:=by
+    have h1:(1:Matrix (Fin n) (Fin n) ℂ)*ᵥ v-(𝒜•H)*ᵥ v=0:=by
       simpa [Matrix.sub_mulVec] using zQn4
-    have h2:Complex.I•(H*ᵥ v)=v:=by
+    have h2:𝒜•(H*ᵥ v)=v:=by
       rw [Matrix.smul_mulVec,Matrix.one_mulVec] at h1
       exact (sub_eq_zero.mp h1).symm
-    calc H*ᵥ v=(-Complex.I)•(Complex.I•(H*ᵥ v)):=by
-          rw [smul_smul,neg_mul,Complex.I_mul_I,neg_neg,one_smul]
-      _=(-Complex.I)•v:=by rw [h2]
+    calc H*ᵥ v=(-𝒜)•(𝒜•(H*ᵥ v)):=by
+          rw [smul_smul,neg_mul,𝓰,neg_neg,one_smul]
+      _=(-𝒜)•v:=by rw [h2]
   have zQaa:star (dotProduct (star v) (H*ᵥ v))=dotProduct (star v) (H*ᵥ v):=by
     calc star (dotProduct (star v) (H*ᵥ v))
         =dotProduct (star (H*ᵥ v)) v:=(star_dotProduct (H*ᵥ v) v).symm
       _=dotProduct (star v ᵥ*Hᴴ) v:=by rw [Matrix.star_mulVec]
       _=dotProduct (star v) (H*ᵥ v):=by rw [hH.eq,Matrix.dotProduct_mulVec]
   have zQj7:dotProduct (star v) (H*ᵥ v)=
-      (-Complex.I)*∑ i:Fin n,((‖v i‖ ^2:ℝ):ℂ):=by
+      (-𝒜)*∑ i:Fin n,((‖v i‖ ^2:ℝ):ℂ):=by
     rw [hHv,dotProduct_smul,smul_eq_mul,dotProduct]
     congr 1
-    refine Finset.sum_congr rfl fun i _=>?_
+    refine 𝒥 rfl fun i _=>?_
     simp [RCLike.star_def,Complex.conj_mul']
   rw [zQj7] at zQaa
   have zQi7:star (∑ i:Fin n,((‖v i‖ ^2:ℝ):ℂ))=
       ∑ i:Fin n,((‖v i‖ ^2:ℝ):ℂ):=by
-    rw [←Complex.ofReal_sum,RCLike.star_def,Complex.conj_ofReal]
-  rw [star_mul',zQi7,RCLike.star_def,map_neg,Complex.conj_I,neg_neg] at zQaa
+    rw [←𝓷,RCLike.star_def,𝒻]
+  rw [star_mul',zQi7,RCLike.star_def,map_neg,𝓛,neg_neg] at zQaa
   have hsum_zero:∑ i:Fin n,(‖v i‖ ^2:ℝ)=0:=by
-    have h1:Complex.I*(((∑ i:Fin n, ‖v i‖ ^2:ℝ):ℂ))=
-        (-Complex.I)*(((∑ i:Fin n, ‖v i‖ ^2:ℝ):ℂ)):=by
-      simpa [Complex.ofReal_sum] using zQaa
+    have h1:𝒜*(((∑ i:Fin n, ‖v i‖ ^2:ℝ):ℂ))=
+        (-𝒜)*(((∑ i:Fin n, ‖v i‖ ^2:ℝ):ℂ)):=by
+      simpa [𝓷] using zQaa
     have him:=congr_arg Complex.im h1
-    simp only [Complex.mul_im,Complex.I_re,Complex.I_im,Complex.neg_re,Complex.neg_im,
-      Complex.ofReal_re,Complex.ofReal_im] at him
+    simp only [𝕗,Ě,ě,Complex.neg_re,Complex.neg_im, 𝓖,𝕧] at him
     linarith
   have hv0:v=0:=by
     ext i
-    have hle: ‖v i‖ ^2<=∑ j:Fin n, ‖v j‖ ^2:=
-      Finset.single_le_sum (fun j _=>sq_nonneg ‖v j‖) (Finset.mem_univ i)
+    have hle: ‖v i‖ ^2<=∑ j:Fin n, ‖v j‖ ^2:= 𝔬 (fun j _=>sq_nonneg ‖v j‖) (𝒸 i)
     have hsq0: ‖v i‖ ^2=0:=le_antisymm (hle.trans_eq hsum_zero) (sq_nonneg _)
     exact norm_eq_zero.mp (sq_eq_zero_iff.mp hsq0)
   exact zQn3 hv0
 lemma zQ29 {n:ℕ} {H:Matrix (Fin n) (Fin n) ℂ}
- (hH:H.IsHermitian):(1+Complex.I•H).det≠0:=by
+ (hH:H.IsHermitian):(1+𝒜•H).det≠0:=by
  have hneg:(-H).IsHermitian:=by
-  rw [Matrix.IsHermitian,conjTranspose_neg,hH.eq]
+  rw [𝔵,conjTranspose_neg,hH.eq]
  simpa [smul_neg,sub_neg_eq_add] using zQ4 hneg
 lemma zQ2a {n:ℕ} {H:Matrix (Fin n) (Fin n) ℂ}
     (hH:H.IsHermitian):
-    ‖(1-Complex.I•H).det‖ ^2=((1+H^2).det).re:=by
-  have zQ1r:(1-Complex.I•H)ᴴ=1+Complex.I•H:=by
+    ‖(1-𝒜•H).det‖ ^2=((1+H^2).det).re:=by
+  have zQ1r:(1-𝒜•H)ᴴ=1+𝒜•H:=by
     rw [conjTranspose_sub,conjTranspose_one,conjTranspose_smul,hH.eq,
-      RCLike.star_def,Complex.conj_I,neg_smul,sub_neg_eq_add]
-  have zQ1w:(1-Complex.I•H)*(1+Complex.I•H)=1+H^2:=by
-    have hII:(Complex.I•H)*(Complex.I•H)=-(H^2):=by
-      rw [Matrix.smul_mul,Matrix.mul_smul,smul_smul,Complex.I_mul_I,neg_one_smul,pow_two]
-    rw [Matrix.mul_add,Matrix.sub_mul,Matrix.sub_mul,Matrix.one_mul,Matrix.mul_one,
-      Matrix.mul_smul,Matrix.one_mul,hII]
+      RCLike.star_def,𝓛,neg_smul,sub_neg_eq_add]
+  have zQ1w:(1-𝒜•H)*(1+𝒜•H)=1+H^2:=by
+    have hII:(𝒜•H)*(𝒜•H)=-(H^2):=by
+      rw [𝒶,𝒷,smul_smul,𝓰,neg_one_smul,pow_two]
+    rw [𝓁,𝓩,𝓩,𝓆,𝒿, 𝒷,𝓆,hII]
     abel
-  have hdet:((1-Complex.I•H).det)*star ((1-Complex.I•H).det)=(1+H^2).det:=by
-    rw [←Matrix.det_conjTranspose,zQ1r,<-Matrix.det_mul,zQ1w]
-  have hre:=congr_arg Complex.re hdet
-  rw [RCLike.star_def,Complex.mul_conj,Complex.ofReal_re,Complex.normSq_eq_norm_sq] at hre
+  have hdet:((1-𝒜•H).det)*star ((1-𝒜•H).det)=(1+H^2).det:=by
+    rw [←𝔕,zQ1r,<-𝓧,zQ1w]
+  have hre:=congr_arg 𝕃 hdet
+  rw [RCLike.star_def,𝓺,𝓖,𝒧] at hre
   exact hre
 lemma zQ2v {n:ℕ} {H:Matrix (Fin n) (Fin n) ℂ}
     (hH:H.IsHermitian) (c:ℝ):
@@ -415,195 +431,185 @@ lemma zQ2v {n:ℕ} {H:Matrix (Fin n) (Fin n) ℂ}
       ∏ i:Fin n,((c+(hH.eigenvalues i)^2:ℝ):ℂ):=by
   let U:Matrix (Fin n) (Fin n) ℂ:=(hH.eigenvectorUnitary:Matrix (Fin n) (Fin n) ℂ)
   let D:Matrix (Fin n) (Fin n) ℂ:=diagonal (RCLike.ofReal∘hH.eigenvalues)
-  have hU:U*Uᴴ=1:=Matrix.mem_unitaryGroup_iff.mp hH.eigenvectorUnitary.2
-  have hU':Uᴴ*U=1:=Matrix.mem_unitaryGroup_iff'.mp hH.eigenvectorUnitary.2
+  have hU:U*Uᴴ=1:=𝒾.mp hH.eigenvectorUnitary.2
+  have hU':Uᴴ*U=1:=𝓭.mp hH.eigenvectorUnitary.2
   have zQd9:H=U*D*Uᴴ:=by
-    simpa [U,D,Unitary.conjStarAlgAut_apply,Matrix.star_eq_conjTranspose] using hH.spectral_theorem
+    simpa [U,D,Unitary.conjStarAlgAut_apply,𝓚] using hH.spectral_theorem
   have hsq:H^2=U*(D*D)*Uᴴ:=by
     rw [pow_two,zQd9]
     calc (U*D*Uᴴ)*(U*D*Uᴴ)
-        =U*D*(Uᴴ*U)*D*Uᴴ:=by simp only [Matrix.mul_assoc]
-      _=U*(D*D)*Uᴴ:=by rw [hU',Matrix.mul_one];simp only [Matrix.mul_assoc]
+        =U*D*(Uᴴ*U)*D*Uᴴ:=by simp only [𝒪]
+      _=U*(D*D)*Uᴴ:=by rw [hU',𝒿];simp only [𝒪]
   have zQn5:(c:ℂ)•(1:Matrix (Fin n) (Fin n) ℂ)+H^2=
       U*((c:ℂ)•1+D*D)*Uᴴ:=by
-    rw [hsq,Matrix.mul_add,Matrix.add_mul,Matrix.mul_smul,Matrix.smul_mul,Matrix.mul_one,hU]
-  rw [zQn5,Matrix.det_mul,Matrix.det_mul,mul_right_comm,<-Matrix.det_mul,hU,
-    Matrix.det_one,one_mul]
+    rw [hsq,𝓁,𝓇,𝒷,𝒶,𝒿,hU]
+  rw [zQn5,𝓧,𝓧,mul_right_comm,<-𝓧,hU, 𝖂,one_mul]
   have zQ42:(c:ℂ)•(1:Matrix (Fin n) (Fin n) ℂ)+D*D=
       diagonal (fun i=>((c+(hH.eigenvalues i)^2:ℝ):ℂ)):=by
     ext i j
-    simp only [D,Matrix.add_apply,Matrix.smul_apply,Matrix.one_apply,diagonal_mul_diagonal,
-      diagonal_apply,Function.comp_apply,RCLike.ofReal_eq_complex_ofReal,smul_eq_mul]
+    simp only [D,𝓠,𝓍,𝓥,diagonal_mul_diagonal,
+      diagonal_apply,𝓴,RCLike.ofReal_eq_complex_ofReal,smul_eq_mul]
     split_ifs<;>push_cast<;>ring
-  rw [zQ42,Matrix.det_diagonal]
+  rw [zQ42,𝕒]
 lemma zQ21 {n:ℕ} {H:Matrix (Fin n) (Fin n) ℂ}
  (hH:H.IsHermitian):0<((1+H^2).det).re:=by
  have h:=zQ2v hH 1
- simp only [Complex.ofReal_one,one_smul] at h
- rw [h,<-Complex.ofReal_prod,Complex.ofReal_re]
- exact Finset.prod_pos fun i _=>by positivity
+ simp only [𝔍,one_smul] at h
+ rw [h,<-𝔆,𝓖]
+ exact 𝕺 fun i _=>by positivity
 lemma zQ4t {n:ℕ} {H:Matrix (Fin n) (Fin n) ℂ}
  (hH:H.IsHermitian):1<=((1+H^2).det).re:=by
  have h:=zQ2v hH 1
- simp only [Complex.ofReal_one,one_smul] at h
- rw [h,<-Complex.ofReal_prod,Complex.ofReal_re]
+ simp only [𝔍,one_smul] at h
+ rw [h,<-𝔆,𝓖]
  have h1:(1:ℝ)=∏ _:Fin n,(1:ℝ):=by simp
  rw [h1]
- exact Finset.prod_le_prod (fun _ _=>zero_le_one) fun i _=>by nlinarith [sq_nonneg (hH.eigenvalues i)]
+ exact 𝕓 (fun _ _=>zero_le_one) fun i _=>by nlinarith [sq_nonneg (hH.eigenvalues i)]
 noncomputable def zQ6 {n:ℕ} (H:Matrix (Fin n) (Fin n) ℂ):Matrix (Fin n) (Fin n) ℂ:=
- (1+Complex.I•H)*(1-Complex.I•H)⁻¹
+ (1+𝒜•H)*(1-𝒜•H)⁻¹
 noncomputable def zQa {n:ℕ} (U:Matrix (Fin n) (Fin n) ℂ):Matrix (Fin n) (Fin n) ℂ:=
- (-Complex.I)•((U-1)*(U+1)⁻¹)
+ (-𝒜)•((U-1)*(U+1)⁻¹)
 lemma zQ39 {n:ℕ} {H:Matrix (Fin n) (Fin n) ℂ}
-    (hH:H.IsHermitian):zQ6 H∈Matrix.unitaryGroup (Fin n) ℂ:=by
-  rw [Matrix.mem_unitaryGroup_iff,Matrix.star_eq_conjTranspose,zQ6]
-  have zQn6:IsUnit (1-Complex.I•H).det:=
+    (hH:H.IsHermitian):zQ6 H∈𝒠 (Fin n) ℂ:=by
+  rw [𝒾,𝓚,zQ6]
+  have zQn6:IsUnit (1-𝒜•H).det:=
     isUnit_iff_ne_zero.mpr (zQ4 hH)
-  have zQn7:IsUnit (1+Complex.I•H).det:=
+  have zQn7:IsUnit (1+𝒜•H).det:=
     isUnit_iff_ne_zero.mpr (zQ29 hH)
-  have zQlg:(1-Complex.I•H)ᴴ=1+Complex.I•H:=by
+  have zQlg:(1-𝒜•H)ᴴ=1+𝒜•H:=by
     rw [conjTranspose_sub,conjTranspose_one,conjTranspose_smul,hH.eq,
-      RCLike.star_def,Complex.conj_I,neg_smul,sub_neg_eq_add]
-  have zQlh:(1+Complex.I•H)ᴴ=1-Complex.I•H:=by
+      RCLike.star_def,𝓛,neg_smul,sub_neg_eq_add]
+  have zQlh:(1+𝒜•H)ᴴ=1-𝒜•H:=by
     rw [conjTranspose_add,conjTranspose_one,conjTranspose_smul,hH.eq,
-      RCLike.star_def,Complex.conj_I,neg_smul,<-sub_eq_add_neg]
-  have zQ5m:(1-Complex.I•H)*(1+Complex.I•H)=
-      (1+Complex.I•H)*(1-Complex.I•H):=by
-    rw [Matrix.mul_add,Matrix.sub_mul,Matrix.sub_mul,Matrix.add_mul,Matrix.mul_sub,
-      Matrix.mul_sub,Matrix.one_mul,Matrix.mul_one,Matrix.mul_smul,Matrix.smul_mul,
-      Matrix.one_mul]
-  have zQ8b:(1-Complex.I•H)⁻¹*(1+Complex.I•H)⁻¹=
-      (1+Complex.I•H)⁻¹*(1-Complex.I•H)⁻¹:=by
-    have h1:=Matrix.mul_inv_rev (1+Complex.I•H) (1-Complex.I•H)
-    have h2:=Matrix.mul_inv_rev (1-Complex.I•H) (1+Complex.I•H)
+      RCLike.star_def,𝓛,neg_smul,<-sub_eq_add_neg]
+  have zQ5m:(1-𝒜•H)*(1+𝒜•H)=
+      (1+𝒜•H)*(1-𝒜•H):=by
+    rw [𝓁,𝓩,𝓩,𝓇,𝓬, 𝓬,𝓆,𝒿,𝒷,𝒶, 𝓆]
+  have zQ8b:(1-𝒜•H)⁻¹*(1+𝒜•H)⁻¹=
+      (1+𝒜•H)⁻¹*(1-𝒜•H)⁻¹:=by
+    have h1:=𝕞 (1+𝒜•H) (1-𝒜•H)
+    have h2:=𝕞 (1-𝒜•H) (1+𝒜•H)
     rw [←h1,<-h2,zQ5m]
-  rw [conjTranspose_mul,Matrix.conjTranspose_nonsing_inv,zQlg,zQlh]
-  calc (1+Complex.I•H)*(1-Complex.I•H)⁻¹*
-        ((1+Complex.I•H)⁻¹*(1-Complex.I•H))
-      = (1+Complex.I•H)*((1-Complex.I•H)⁻¹*(1+Complex.I•H)⁻¹)*
-        (1-Complex.I•H):=by simp only [Matrix.mul_assoc]
-    _ = (1+Complex.I•H)*((1+Complex.I•H)⁻¹*(1-Complex.I•H)⁻¹)*
-        (1-Complex.I•H):=by rw [zQ8b]
-    _ = ((1+Complex.I•H)*(1+Complex.I•H)⁻¹)*
-        ((1-Complex.I•H)⁻¹*(1-Complex.I•H)):=by simp only [Matrix.mul_assoc]
+  rw [conjTranspose_mul,𝔾,zQlg,zQlh]
+  calc (1+𝒜•H)*(1-𝒜•H)⁻¹*
+        ((1+𝒜•H)⁻¹*(1-𝒜•H))
+      = (1+𝒜•H)*((1-𝒜•H)⁻¹*(1+𝒜•H)⁻¹)*
+        (1-𝒜•H):=by simp only [𝒪]
+    _ = (1+𝒜•H)*((1+𝒜•H)⁻¹*(1-𝒜•H)⁻¹)*
+        (1-𝒜•H):=by rw [zQ8b]
+    _ = ((1+𝒜•H)*(1+𝒜•H)⁻¹)*
+        ((1-𝒜•H)⁻¹*(1-𝒜•H)):=by simp only [𝒪]
     _ = 1:=by
-        rw [Matrix.mul_nonsing_inv _ zQn7,Matrix.nonsing_inv_mul _ zQn6,Matrix.one_mul]
-noncomputable def zQb {n:ℕ} (H:zQ1 n):Matrix.unitaryGroup (Fin n) ℂ:=
+        rw [𝓲 _ zQn7,𝓑 _ zQn6,𝓆]
+noncomputable def zQb {n:ℕ} (H:zQ1 n):𝒠 (Fin n) ℂ:=
  ⟨zQ6 (zQ0 H),zQ39 (zQ3 H)⟩
 lemma zQu {n:ℕ} {H:Matrix (Fin n) (Fin n) ℂ}
     (hH:H.IsHermitian):
-    zQ6 H+1=(2:ℂ)•(1-Complex.I•H)⁻¹:=by
-  have hdet:IsUnit (1-Complex.I•H).det:=
+    zQ6 H+1=(2:ℂ)•(1-𝒜•H)⁻¹:=by
+  have hdet:IsUnit (1-𝒜•H).det:=
     isUnit_iff_ne_zero.mpr (zQ4 hH)
   unfold zQ6
-  calc (1 + Complex.I•H)*(1-Complex.I•H)⁻¹+1
-      = (1+Complex.I•H)*(1-Complex.I•H)⁻¹+
-        (1-Complex.I•H)*(1-Complex.I•H)⁻¹:=by
-          rw [Matrix.mul_nonsing_inv _ hdet]
-    _=((1+Complex.I•H)+(1-Complex.I•H))*(1-Complex.I•H)⁻¹:=by
-          rw [←Matrix.add_mul]
-    _=(2:ℂ)•(1-Complex.I•H)⁻¹:=by
-          have h2:(1+Complex.I•H)+(1-Complex.I•H)=(2:ℂ)•1:=by
+  calc (1 + 𝒜•H)*(1-𝒜•H)⁻¹+1
+      = (1+𝒜•H)*(1-𝒜•H)⁻¹+
+        (1-𝒜•H)*(1-𝒜•H)⁻¹:=by
+          rw [𝓲 _ hdet]
+    _=((1+𝒜•H)+(1-𝒜•H))*(1-𝒜•H)⁻¹:=by
+          rw [←𝓇]
+    _=(2:ℂ)•(1-𝒜•H)⁻¹:=by
+          have h2:(1+𝒜•H)+(1-𝒜•H)=(2:ℂ)•1:=by
             ext i j;simp [two_mul]
-          rw [h2,Matrix.smul_mul,Matrix.one_mul]
+          rw [h2,𝒶,𝓆]
 lemma zQ8i {n:ℕ} {H:Matrix (Fin n) (Fin n) ℂ}
     (hH:H.IsHermitian):
-    zQ6 H-1=(2*Complex.I)•(H*(1-Complex.I•H)⁻¹):=by
-  have hdet:IsUnit (1-Complex.I•H).det:=
+    zQ6 H-1=(2*𝒜)•(H*(1-𝒜•H)⁻¹):=by
+  have hdet:IsUnit (1-𝒜•H).det:=
     isUnit_iff_ne_zero.mpr (zQ4 hH)
   unfold zQ6
-  calc (1 + Complex.I•H)*(1-Complex.I•H)⁻¹-1
-      = (1+Complex.I•H)*(1-Complex.I•H)⁻¹-
-        (1-Complex.I•H)*(1-Complex.I•H)⁻¹:=by
-          rw [Matrix.mul_nonsing_inv _ hdet]
-    _=((1+Complex.I•H)-(1-Complex.I•H))*(1-Complex.I•H)⁻¹:=by
-          rw [←Matrix.sub_mul]
-    _=(2*Complex.I)•(H*(1-Complex.I•H)⁻¹):=by
-          have h2:(1+Complex.I•H)-(1-Complex.I•H)=(2*Complex.I)•H:=by
+  calc (1 + 𝒜•H)*(1-𝒜•H)⁻¹-1
+      = (1+𝒜•H)*(1-𝒜•H)⁻¹-
+        (1-𝒜•H)*(1-𝒜•H)⁻¹:=by
+          rw [𝓲 _ hdet]
+    _=((1+𝒜•H)-(1-𝒜•H))*(1-𝒜•H)⁻¹:=by
+          rw [←𝓩]
+    _=(2*𝒜)•(H*(1-𝒜•H)⁻¹):=by
+          have h2:(1+𝒜•H)-(1-𝒜•H)=(2*𝒜)•H:=by
             ext i j;simp;ring
-          rw [h2,Matrix.smul_mul]
+          rw [h2,𝒶]
 lemma zQ2w {n:ℕ} {H:Matrix (Fin n) (Fin n) ℂ}
     (hH:H.IsHermitian):zQa (zQ6 H)=H:=by
-  have hdet:IsUnit (1-Complex.I•H).det:=
+  have hdet:IsUnit (1-𝒜•H).det:=
     isUnit_iff_ne_zero.mpr (zQ4 hH)
-  have zQj8:(zQ6 H+1)⁻¹=(2⁻¹:ℂ)•(1-Complex.I•H):=by
+  have zQj8:(zQ6 H+1)⁻¹=(2⁻¹:ℂ)•(1-𝒜•H):=by
     rw [zQu hH]
-    apply Matrix.inv_eq_right_inv
-    rw [Matrix.smul_mul,Matrix.mul_smul,smul_smul,mul_inv_cancel₀ two_ne_zero,one_smul,
-      Matrix.nonsing_inv_mul _ hdet]
+    apply 𝔜
+    rw [𝒶,𝒷,smul_smul,mul_inv_cancel₀ two_ne_zero,one_smul, 𝓑 _ hdet]
   unfold zQa
-  rw [zQ8i hH,zQj8,Matrix.smul_mul,Matrix.mul_smul,Matrix.mul_assoc,
-    Matrix.nonsing_inv_mul _ hdet,Matrix.mul_one,smul_smul,smul_smul]
-  have hc:(-Complex.I)*(2*Complex.I)*2⁻¹=1:=by
-    calc (-Complex.I)*(2*Complex.I)*2⁻¹
-        =-(Complex.I*Complex.I)*(2*2⁻¹):=by ring
-      _=1:=by rw [Complex.I_mul_I];norm_num
+  rw [zQ8i hH,zQj8,𝒶,𝒷,𝒪, 𝓑 _ hdet,𝒿,smul_smul,smul_smul]
+  have hc:(-𝒜)*(2*𝒜)*2⁻¹=1:=by
+    calc (-𝒜)*(2*𝒜)*2⁻¹
+        =-(𝒜*𝒜)*(2*2⁻¹):=by ring
+      _=1:=by rw [𝓰];norm_num
   rw [hc,one_smul]
 lemma zQ4u {n:ℕ} {U:Matrix (Fin n) (Fin n) ℂ}
-    (hU:U∈Matrix.unitaryGroup (Fin n) ℂ) (hdet:(U+1).det≠0):
+    (hU:U∈𝒠 (Fin n) ℂ) (hdet:(U+1).det≠0):
     (zQa U).IsHermitian:=by
-  have hUU:U*Uᴴ=1:=Matrix.mem_unitaryGroup_iff.mp hU
+  have hUU:U*Uᴴ=1:=𝒾.mp hU
   have zQ5n:IsUnit (U+1).det:=isUnit_iff_ne_zero.mpr hdet
   have zQli:IsUnit (Uᴴ+1).det:=by
-    rw [isUnit_iff_ne_zero,<-conjTranspose_one,<-conjTranspose_add,Matrix.det_conjTranspose]
+    rw [isUnit_iff_ne_zero,<-conjTranspose_one,<-conjTranspose_add,𝔕]
     exact star_ne_zero.mpr hdet
   have zQ5m:(U-1)*(U+1)=(U+1)*(U-1):=by
-    simp only [Matrix.sub_mul,Matrix.mul_add,Matrix.mul_sub,Matrix.add_mul,
-      Matrix.one_mul,Matrix.mul_one]
+    simp only [𝓩,𝓁,𝓬,𝓇, 𝓆,𝒿]
     abel
   have zQ8b :(U-1)*(U+1)⁻¹=(U+1)⁻¹*(U-1):=by
     calc (U -1)*(U+1)⁻¹
         =(U+1)⁻¹*((U+1)*(U-1))*(U+1)⁻¹:=by
-            rw [←Matrix.mul_assoc,Matrix.nonsing_inv_mul _ zQ5n,Matrix.one_mul]
+            rw [←𝒪,𝓑 _ zQ5n,𝓆]
       _=(U+1)⁻¹*((U-1)*(U+1))*(U+1)⁻¹:=by rw [zQ5m]
       _=(U+1)⁻¹*(U-1):=by
-            rw [Matrix.mul_assoc,Matrix.mul_assoc,Matrix.mul_nonsing_inv _ zQ5n,Matrix.mul_one]
+            rw [𝒪,𝒪,𝓲 _ zQ5n,𝒿]
   have hmul:(U+1)*((Uᴴ+1)⁻¹*(Uᴴ-1))=-(U-1):=by
     have h1:U+1=U*(Uᴴ+1):=by
-      rw [Matrix.mul_add,hUU,Matrix.mul_one,add_comm]
-    rw [h1,Matrix.mul_assoc,<-Matrix.mul_assoc (Uᴴ+1),Matrix.mul_nonsing_inv _ zQli,
-      Matrix.one_mul,Matrix.mul_sub,hUU,Matrix.mul_one,neg_sub]
+      rw [𝓁,hUU,𝒿,add_comm]
+    rw [h1,𝒪,<-𝒪 (Uᴴ+1),𝓲 _ zQli, 𝓆,𝓬,hUU,𝒿,neg_sub]
   have hkey :(Uᴴ+1)⁻¹*(Uᴴ-1)=-((U+1)⁻¹*(U-1)):=by
     calc (Uᴴ+1)⁻¹*(Uᴴ-1)
         =(U+1)⁻¹*((U+1)*((Uᴴ+1)⁻¹*(Uᴴ-1))):=by
-            rw [←Matrix.mul_assoc,Matrix.nonsing_inv_mul _ zQ5n,Matrix.one_mul]
+            rw [←𝒪,𝓑 _ zQ5n,𝓆]
       _=(U+1)⁻¹*(-(U-1)):=by rw [hmul]
       _=-((U+1)⁻¹*(U-1)):=Matrix.mul_neg _ _
-  rw [Matrix.IsHermitian,zQa,conjTranspose_smul,conjTranspose_mul,
-    Matrix.conjTranspose_nonsing_inv,conjTranspose_add,conjTranspose_sub,conjTranspose_one,
-    RCLike.star_def,map_neg,Complex.conj_I,neg_neg,hkey,<-zQ8b,smul_neg,neg_smul]
+  rw [𝔵,zQa,conjTranspose_smul,conjTranspose_mul, 𝔾,conjTranspose_add,conjTranspose_sub,conjTranspose_one,
+    RCLike.star_def,map_neg,𝓛,neg_neg,hkey,<-zQ8b,smul_neg,neg_smul]
 lemma zQ5r {n:ℕ} {U:Matrix (Fin n) (Fin n) ℂ}
     (hdet:(U+1).det≠0):zQ6 (zQa U)=U:=by
   have zQ5n:IsUnit (U+1).det:=isUnit_iff_ne_zero.mpr hdet
-  have h1 : 1-Complex.I•zQa U=(2:ℂ)•(U+1)⁻¹:=by
+  have h1 : 1-𝒜•zQa U=(2:ℂ)•(U+1)⁻¹:=by
     unfold zQa
-    rw [smul_smul,mul_neg,Complex.I_mul_I,neg_neg,one_smul]
+    rw [smul_smul,mul_neg,𝓰,neg_neg,one_smul]
     calc (1 :Matrix (Fin n) (Fin n) ℂ)-(U-1)*(U+1)⁻¹
-        =(U+1)*(U+1)⁻¹-(U-1)*(U+1)⁻¹:=by rw [Matrix.mul_nonsing_inv _ zQ5n]
-      _=((U+1)-(U-1))*(U+1)⁻¹:=by rw [←Matrix.sub_mul]
+        =(U+1)*(U+1)⁻¹-(U-1)*(U+1)⁻¹:=by rw [𝓲 _ zQ5n]
+      _=((U+1)-(U-1))*(U+1)⁻¹:=by rw [←𝓩]
       _=(2:ℂ)•(U+1)⁻¹:=by
             have h2:(U+1)-(U-1)=(2:ℂ)•1:=by ext i j;simp [two_mul]
-            rw [h2,Matrix.smul_mul,Matrix.one_mul]
-  have h2 : 1+Complex.I•zQa U=(2:ℂ)•(U*(U+1)⁻¹):=by
+            rw [h2,𝒶,𝓆]
+  have h2 : 1+𝒜•zQa U=(2:ℂ)•(U*(U+1)⁻¹):=by
     unfold zQa
-    rw [smul_smul,mul_neg,Complex.I_mul_I,neg_neg,one_smul]
+    rw [smul_smul,mul_neg,𝓰,neg_neg,one_smul]
     calc (1 :Matrix (Fin n) (Fin n) ℂ)+(U-1)*(U+1)⁻¹
-        =(U+1)*(U+1)⁻¹+(U-1)*(U+1)⁻¹:=by rw [Matrix.mul_nonsing_inv _ zQ5n]
-      _=((U+1)+(U-1))*(U+1)⁻¹:=by rw [←Matrix.add_mul]
+        =(U+1)*(U+1)⁻¹+(U-1)*(U+1)⁻¹:=by rw [𝓲 _ zQ5n]
+      _=((U+1)+(U-1))*(U+1)⁻¹:=by rw [←𝓇]
       _=(2:ℂ)•(U*(U+1)⁻¹):=by
             have h2:(U+1)+(U-1)=(2:ℂ)•U:=by ext i j;simp [two_mul]
-            rw [h2,Matrix.smul_mul]
-  have zQn8:(1-Complex.I•zQa U)⁻¹=(2⁻¹:ℂ)•(U+1):=by
+            rw [h2,𝒶]
+  have zQn8:(1-𝒜•zQa U)⁻¹=(2⁻¹:ℂ)•(U+1):=by
     rw [h1]
-    apply Matrix.inv_eq_right_inv
-    rw [Matrix.smul_mul,Matrix.mul_smul,smul_smul,mul_inv_cancel₀ two_ne_zero,one_smul,
-      Matrix.nonsing_inv_mul _ zQ5n]
+    apply 𝔜
+    rw [𝒶,𝒷,smul_smul,mul_inv_cancel₀ two_ne_zero,one_smul, 𝓑 _ zQ5n]
   unfold zQ6
-  rw [h2,zQn8,Matrix.smul_mul,Matrix.mul_smul,Matrix.mul_assoc,
-    Matrix.nonsing_inv_mul _ zQ5n,Matrix.mul_one,smul_smul,mul_inv_cancel₀ two_ne_zero,one_smul]
+  rw [h2,zQn8,𝒶,𝒷,𝒪, 𝓑 _ zQ5n,𝒿,smul_smul,mul_inv_cancel₀ two_ne_zero,one_smul]
 lemma zQh {n:ℕ}:
  Continuous (fun M:Matrix (Fin n) (Fin n) ℂ=>M.det):=by
- simp_rw [Matrix.det_apply]
+ simp_rw [𝖟]
  refine continuous_finset_sum _ fun σ _=>Continuous.smul continuous_const ?_
  exact continuous_finset_prod _ fun i _=>
   (continuous_apply i).comp (continuous_apply (σ i))
@@ -619,7 +625,7 @@ lemma zQ14 {n:ℕ}:
   · exact continuous_const
   · exact (continuous_apply b).comp (continuous_apply a)
  have zQkv:∀ M:Matrix (Fin n) (Fin n) ℂ,M⁻¹=(M.det)⁻¹•M.adjugate:=fun M=>by
-  rw [Matrix.inv_def,Ring.inverse_eq_inv']
+  rw [Matrix.inv_def,𝔭]
  simp_rw [zQkv]
  change ContinuousOn (fun M:Matrix (Fin n) (Fin n) ℂ=>
   fun i j=>(M.det)⁻¹*M.adjugate i j) {M | M.det≠0}
@@ -631,14 +637,12 @@ lemma zQ14 {n:ℕ}:
  exact h1.mul h2
 lemma zQv (n:ℕ):Continuous (zQb (n:=n)):=by
   refine Continuous.subtype_mk ?_ _
-  have h1:Continuous (fun H:zQ1 n=>(1:Matrix (Fin n) (Fin n) ℂ)+
-      Complex.I•zQ0 H):=
-    continuous_const.add (Continuous.const_smul (zQ1j n) Complex.I)
-  have h2:Continuous (fun H:zQ1 n=>(1:Matrix (Fin n) (Fin n) ℂ)-
-      Complex.I•zQ0 H):=
-    continuous_const.sub (Continuous.const_smul (zQ1j n) Complex.I)
+  have h1:Continuous (fun H:zQ1 n=>(1:Matrix (Fin n) (Fin n) ℂ)+ 𝒜•zQ0 H):=
+    continuous_const.add (Continuous.const_smul (zQ1j n) 𝒜)
+  have h2:Continuous (fun H:zQ1 n=>(1:Matrix (Fin n) (Fin n) ℂ)- 𝒜•zQ0 H):=
+    continuous_const.sub (Continuous.const_smul (zQ1j n) 𝒜)
   have zQlj:Continuous (fun H:zQ1 n=>
-      ((1:Matrix (Fin n) (Fin n) ℂ)-Complex.I•zQ0 H)⁻¹):=
+      ((1:Matrix (Fin n) (Fin n) ℂ)-𝒜•zQ0 H)⁻¹):=
     zQ14.comp_continuous h2
       (fun H=>zQ4 (zQ3 H))
   exact h1.mul zQlj
@@ -648,9 +652,9 @@ local instance instSecondCountableMatrix (n:ℕ):
  SecondCountableTopology (Matrix (Fin n) (Fin n) ℂ):=
  inferInstanceAs (SecondCountableTopology (Fin n->Fin n->ℂ))
 noncomputable local instance instMeasurableSpaceUnitary (n:ℕ):
- MeasurableSpace (Matrix.unitaryGroup (Fin n) ℂ):=borel _
+ MeasurableSpace (𝒠 (Fin n) ℂ):=borel _
 local instance instBorelSpaceUnitary (n:ℕ):
- BorelSpace (Matrix.unitaryGroup (Fin n) ℂ):=⟨rfl⟩
+ BorelSpace (𝒠 (Fin n) ℂ):=⟨rfl⟩
 noncomputable def zQc {n:ℕ} (H:zQ1 n):ℝ:=
  (((1+(zQ0 H)^2).det).re)⁻¹^n
 lemma zQag {n:ℕ} (H:zQ1 n):0<zQc H:=by
@@ -665,18 +669,18 @@ lemma zQ76 {n:ℕ} (H:zQ1 n):zQc H<=1:=by
 lemma zQ2x (n:ℕ):Continuous (zQc (n:=n)):=by
   unfold zQc
   have zQgu:Continuous (fun H:zQ1 n=>((1+(zQ0 H)^2).det).re):=
-    Complex.continuous_re.comp
+    𝕂.comp
       (zQh.comp (continuous_const.add ((zQ1j n).pow 2)))
   exact (zQgu.inv₀ fun H=>ne_of_gt (zQ21 (zQ3 H))).pow n
-noncomputable def zQ7 (n:ℕ):Measure (Matrix.unitaryGroup (Fin n) ℂ):=
+noncomputable def zQ7 (n:ℕ):Measure (𝒠 (Fin n) ℂ):=
  Measure.map (zQb (n:=n))
-  (volume.withDensity (fun H=>ENNReal.ofReal (zQc H)))
+  (volume.withDensity (fun H=>𝒝 (zQc H)))
 lemma zQ24:
     ∀ {d:ℕ} (p:MvPolynomial (Fin d) ℂ),
-      (∃ x:Fin d->ℝ,MvPolynomial.eval (fun i=>(x i:ℂ)) p≠0)->
-      volume {x:Fin d->ℝ | MvPolynomial.eval (fun i=>(x i:ℂ)) p=0}=0
+      (∃ x:Fin d->ℝ,𝒹 (fun i=>(x i:ℂ)) p≠0)->
+      volume {x:Fin d->ℝ | 𝒹 (fun i=>(x i:ℂ)) p=0}=0
   | 0,p,⟨x₀,hx₀⟩=>by
-      have hemp:{x:Fin 0->ℝ | MvPolynomial.eval (fun i=>(x i:ℂ)) p=0}=∅:=by
+      have hemp:{x:Fin 0->ℝ | 𝒹 (fun i=>(x i:ℂ)) p=0}=∅:=by
         ext x
         simp only [mem_setOf_eq,mem_empty_iff_false,iff_false]
         have hx:x=x₀:=Subsingleton.elim x x₀
@@ -685,9 +689,8 @@ lemma zQ24:
       rw [hemp,measure_empty]
   | d + 1,p,⟨x₀,hx₀⟩=>by
       let q:Polynomial (MvPolynomial (Fin d) ℂ):=MvPolynomial.finSuccEquiv ℂ d p
-      have zQfr:∀ (t:ℝ) (y:Fin d->ℝ),
-          MvPolynomial.eval (fun i=>((Fin.cons (α:=fun _=>ℝ) t y) i:ℂ)) p=
-            (q.map (MvPolynomial.eval (fun i=>(y i:ℂ)))).eval (t:ℂ):=by
+      have zQfr:∀ (t:ℝ) (y:Fin d->ℝ), 𝒹 (fun i=>((Fin.cons (α:=fun _=>ℝ) t y) i:ℂ)) p=
+            (q.map (𝒹 (fun i=>(y i:ℂ)))).eval (t:ℂ):=by
         intro t y
         have h:=MvPolynomial.eval_eq_eval_mv_eval' (fun i:Fin d=>(y i:ℂ)) (t:ℂ) p
         have zQn9:(fun i:Fin (d+1)=>((Fin.cons (α:=fun _=>ℝ) t y) i:ℂ))=
@@ -695,25 +698,23 @@ lemma zQ24:
           ext i
           refine Fin.cases ?_ ?_ i<;>simp
         rw [zQn9,h]
-      have zQja:q.map (MvPolynomial.eval (fun i=>((Fin.tail x₀) i:ℂ)))≠0:=by
+      have zQja:q.map (𝒹 (fun i=>((Fin.tail x₀) i:ℂ)))≠0:=by
         intro h0
         have hev:=zQfr (x₀ 0) (Fin.tail x₀)
         rw [Fin.cons_self_tail,h0,Polynomial.eval_zero] at hev
         exact hx₀ hev
-      obtain ⟨m,hm⟩:∃ m:ℕ,
-          MvPolynomial.eval (fun i=>((Fin.tail x₀) i:ℂ)) (q.coeff m)≠0:=by
+      obtain ⟨m,hm⟩:∃ m:ℕ, 𝒹 (fun i=>((Fin.tail x₀) i:ℂ)) (q.coeff m)≠0:=by
         by_contra hall
         push Not at hall
         apply zQja
         ext m
-        simp [Polynomial.coeff_map,hall m]
-      have zQlk:volume {y:Fin d->ℝ | MvPolynomial.eval (fun i=>(y i:ℂ)) (q.coeff m)=0}=0:=
+        simp [Ę,hall m]
+      have zQlk:volume {y:Fin d->ℝ | 𝒹 (fun i=>(y i:ℂ)) (q.coeff m)=0}=0:=
         zQ24 (q.coeff m) ⟨Fin.tail x₀,hm⟩
-      let S:Set (Fin (d+1)->ℝ):={x | MvPolynomial.eval (fun i=>(x i:ℂ)) p=0}
-      have zQkw:Continuous (fun x:Fin (d+1)->ℝ=>
-          MvPolynomial.eval (fun i=>(x i:ℂ)) p):=by
+      let S:Set (Fin (d+1)->ℝ):={x | 𝒹 (fun i=>(x i:ℂ)) p=0}
+      have zQkw:Continuous (fun x:Fin (d+1)->ℝ=> 𝒹 (fun i=>(x i:ℂ)) p):=by
         have h1:Continuous (fun x:Fin (d+1)->ℝ=>(fun i=>(x i:ℂ))):=
-          continuous_pi fun i=>Complex.continuous_ofReal.comp (continuous_apply i)
+          continuous_pi fun i=>𝒣.comp (continuous_apply i)
         exact (MvPolynomial.continuous_eval p).comp h1
       have zQc0:MeasurableSet S:=(isClosed_eq zQkw continuous_const).measurableSet
       let e:=MeasurableEquiv.piFinSuccAbove (fun _:Fin (d+1)=>ℝ) 0
@@ -725,18 +726,17 @@ lemma zQ24:
         Measure.prod_apply_symm (e.measurableSet_image.mpr zQc0)]
       refine lintegral_eq_zero_iff (measurable_measure_prodMk_right
         (e.measurableSet_image.mpr zQc0)) |>.mpr ?_
-      have hae:∀ᵐ y:Fin d->ℝ ∂volume,
-          MvPolynomial.eval (fun i=>(y i:ℂ)) (q.coeff m)≠0:=by
+      have hae:∀ᵐ y:Fin d->ℝ ∂volume, 𝒹 (fun i=>(y i:ℂ)) (q.coeff m)≠0:=by
         rw [ae_iff]
         simpa using zQlk
       filter_upwards [hae] with y hy
-      have zQll:q.map (MvPolynomial.eval (fun i=>(y i:ℂ)))≠0:=by
+      have zQll:q.map (𝒹 (fun i=>(y i:ℂ)))≠0:=by
         intro h0
         have:=congr_arg (fun r=>Polynomial.coeff r m) h0
-        simp [Polynomial.coeff_map] at this
+        simp [Ę] at this
         exact hy this
       have zQgw:(Prod.mk · y) ⁻¹' (e '' S)⊆
-          {t:ℝ | (q.map (MvPolynomial.eval (fun i=>(y i:ℂ)))).eval (t:ℂ)=0}:=by
+          {t:ℝ | (q.map (𝒹 (fun i=>(y i:ℂ)))).eval (t:ℂ)=0}:=by
         intro t ht
         simp only [mem_preimage,mem_image] at ht
         obtain ⟨x,hxS,hxe⟩:=ht
@@ -746,23 +746,22 @@ lemma zQ24:
           rw [h1]
           ext j
           refine Fin.cases ?_ ?_ j<;>simp [e]
-        change (q.map (MvPolynomial.eval (fun i=>(y i:ℂ)))).eval (t:ℂ)=0
+        change (q.map (𝒹 (fun i=>(y i:ℂ)))).eval (t:ℂ)=0
         rw [←zQfr t y,<-zQna]
         exact hxS
       have hfin:Set.Finite
-          {t:ℝ | (q.map (MvPolynomial.eval (fun i=>(y i:ℂ)))).eval (t:ℂ)=0}:=by
-        have zQlm:((q.map (MvPolynomial.eval (fun i=>(y i:ℂ)))).roots.toFinset:Set ℂ).Finite:=
-          Finset.finite_toSet _
+          {t:ℝ | (q.map (𝒹 (fun i=>(y i:ℂ)))).eval (t:ℂ)=0}:=by
+        have zQlm:((q.map (𝒹 (fun i=>(y i:ℂ)))).roots.toFinset:Set ℂ).Finite:= Ļ _
         change (Complex.ofReal ⁻¹'
-          {z:ℂ | (q.map (MvPolynomial.eval (fun i=>(y i:ℂ)))).eval z=0}).Finite
-        refine Set.Finite.preimage (Complex.ofReal_injective.injOn) (zQlm.subset ?_)
+          {z:ℂ | (q.map (𝒹 (fun i=>(y i:ℂ)))).eval z=0}).Finite
+        refine Set.Finite.preimage (𝔔.injOn) (zQlm.subset ?_)
         intro z hz
         simp only [mem_setOf_eq] at hz
-        simp only [Finset.mem_coe,Multiset.mem_toFinset,Polynomial.mem_roots zQll,
-          Polynomial.IsRoot.def]
+        simp only [𝖃,𝕵,ė zQll,
+          ī.def]
         exact hz
       exact measure_mono_null zQgw (hfin.measure_zero volume)
-lemma zQ4m {n:ℕ} (V:Matrix.unitaryGroup (Fin n) ℂ):
+lemma zQ4m {n:ℕ} (V:𝒠 (Fin n) ℂ):
     volume {H:zQ1 n | (1+V.1*(zQb H).1).det=0}=0:=by
   let flatEquiv:(Fin (n*n)->ℝ)≃ₗ[ℝ] zQ1 n:=
     { toFun:=fun x i j=>x (finProdFinEquiv (i,j))
@@ -773,82 +772,77 @@ lemma zQ4m {n:ℕ} (V:Matrix.unitaryGroup (Fin n) ℂ):
       right_inv:=fun H=>by ext i j;simp}
   let Xmat:Matrix (Fin n) (Fin n) (MvPolynomial (Fin (n*n)) ℂ):=
     fun i j=>
-      if i=j then MvPolynomial.X (finProdFinEquiv (i,i))
+      if i=j then 𝕉 (finProdFinEquiv (i,i))
       else if i<j then
-        MvPolynomial.X (finProdFinEquiv (i,j))+
-          MvPolynomial.C Complex.I*MvPolynomial.X (finProdFinEquiv (j,i))
+        𝕉 (finProdFinEquiv (i,j))+ 𝕱 𝒜*𝕉 (finProdFinEquiv (j,i))
       else
-        MvPolynomial.X (finProdFinEquiv (j,i))-
-          MvPolynomial.C Complex.I*MvPolynomial.X (finProdFinEquiv (i,j))
+        𝕉 (finProdFinEquiv (j,i))- 𝕱 𝒜*𝕉 (finProdFinEquiv (i,j))
   let Vmat:Matrix (Fin n) (Fin n) (MvPolynomial (Fin (n*n)) ℂ):=
-    V.1.map (MvPolynomial.C)
-  let cI:MvPolynomial (Fin (n*n)) ℂ:=MvPolynomial.C Complex.I
+    V.1.map (𝕱)
+  let cI:MvPolynomial (Fin (n*n)) ℂ:=𝕱 𝒜
   let Qmat:Matrix (Fin n) (Fin n) (MvPolynomial (Fin (n*n)) ℂ):=
     (1-cI•Xmat)+Vmat*(1+cI•Xmat)
   let p:MvPolynomial (Fin (n*n)) ℂ:=Qmat.det
   have heval_X:∀ (x:Fin (n*n)->ℝ),
-      Xmat.map (MvPolynomial.eval (fun k=>(x k:ℂ)))=
+      Xmat.map (𝒹 (fun k=>(x k:ℂ)))=
         zQ0 (flatEquiv x):=by
     intro x
     ext i j
-    change MvPolynomial.eval (fun k=>(x k:ℂ)) (Xmat i j)=zQ0 (flatEquiv x) i j
+    change 𝒹 (fun k=>(x k:ℂ)) (Xmat i j)=zQ0 (flatEquiv x) i j
     simp only [Xmat,zQ0,flatEquiv,LinearEquiv.coe_mk,LinearMap.coe_mk,AddHom.coe_mk]
     split_ifs<;>simp [mul_comm]
-  have zQfs:∀ (x:Fin (n*n)->ℝ),
-      MvPolynomial.eval (fun k=>(x k:ℂ)) p=
-        ((1-Complex.I•zQ0 (flatEquiv x))+
-          V.1*(1+Complex.I•zQ0 (flatEquiv x))).det:=by
+  have zQfs:∀ (x:Fin (n*n)->ℝ), 𝒹 (fun k=>(x k:ℂ)) p=
+        ((1-𝒜•zQ0 (flatEquiv x))+
+          V.1*(1+𝒜•zQ0 (flatEquiv x))).det:=by
     intro x
     dsimp only [p]
-    rw [RingHom.map_det (MvPolynomial.eval (fun k=>(x k:ℂ))) Qmat]
+    rw [RingHom.map_det (𝒹 (fun k=>(x k:ℂ))) Qmat]
     congr 1
     ext i j
-    change MvPolynomial.eval (fun k=>(x k:ℂ)) (Qmat i j)=_
-    simp only [Qmat,Vmat,cI,Matrix.add_apply,Matrix.sub_apply,Matrix.one_apply,
-      Matrix.smul_apply,Matrix.mul_apply,Matrix.map_apply,map_add,map_sub,map_sum,map_mul,
+    change 𝒹 (fun k=>(x k:ℂ)) (Qmat i j)=_
+    simp only [Qmat,Vmat,cI,𝓠,𝓱,𝓥, 𝓍,𝒴,Matrix.map_apply,map_add,map_sub,map_sum,map_mul,
       MvPolynomial.eval_C,smul_eq_mul]
     have hX:=fun a b=>congr_fun (congr_fun (heval_X x) a) b
     simp only [Matrix.map_apply] at hX
-    simp only [hX,apply_ite (MvPolynomial.eval (fun k=>(x k:ℂ))),map_one,map_zero]
+    simp only [hX,apply_ite (𝒹 (fun k=>(x k:ℂ))),map_one,map_zero]
   have zQc1:∀ H:zQ1 n,
       (1+V.1*(zQb H).1).det=0↔
-        ((1-Complex.I•zQ0 H)+V.1*(1+Complex.I•zQ0 H)).det=0:=by
+        ((1-𝒜•zQ0 H)+V.1*(1+𝒜•zQ0 H)).det=0:=by
     intro H
-    have zQjx:(1-Complex.I•zQ0 H).det≠0:=
+    have zQjx:(1-𝒜•zQ0 H).det≠0:=
       zQ4 (zQ3 H)
-    have hfac:(1+V.1*(zQb H).1)*(1-Complex.I•zQ0 H)=
-        (1-Complex.I•zQ0 H)+V.1*(1+Complex.I•zQ0 H):=by
-      change (1+V.1*((1+Complex.I•zQ0 H)*(1-Complex.I•zQ0 H)⁻¹))*
-          (1-Complex.I•zQ0 H)=_
-      rw [Matrix.add_mul,Matrix.one_mul,Matrix.mul_assoc,Matrix.mul_assoc,
-        Matrix.nonsing_inv_mul _ (isUnit_iff_ne_zero.mpr zQjx),Matrix.mul_one]
+    have hfac:(1+V.1*(zQb H).1)*(1-𝒜•zQ0 H)=
+        (1-𝒜•zQ0 H)+V.1*(1+𝒜•zQ0 H):=by
+      change (1+V.1*((1+𝒜•zQ0 H)*(1-𝒜•zQ0 H)⁻¹))*
+          (1-𝒜•zQ0 H)=_
+      rw [𝓇,𝓆,𝒪,𝒪, 𝓑 _ (isUnit_iff_ne_zero.mpr zQjx),𝒿]
     have hd:=congr_arg Matrix.det hfac
-    rw [Matrix.det_mul] at hd
+    rw [𝓧] at hd
     rw [←hd,mul_eq_zero,or_iff_left zQjx]
-  have zQnb:∃ x:Fin (n*n)->ℝ,MvPolynomial.eval (fun k=>(x k:ℂ)) p≠0:=by
-    have hinj:Function.Injective (fun t:ℝ=>-((1-Complex.I*(t:ℂ))/(1+Complex.I*(t:ℂ)))):=by
+  have zQnb:∃ x:Fin (n*n)->ℝ,𝒹 (fun k=>(x k:ℂ)) p≠0:=by
+    have hinj:𝒭 (fun t:ℝ=>-((1-𝒜*(t:ℂ))/(1+𝒜*(t:ℂ)))):=by
       intro t₁ t₂ heq
-      have h1:(1+Complex.I*(t₁:ℂ))≠0:=by
+      have h1:(1+𝒜*(t₁:ℂ))≠0:=by
         intro h0
-        have:=congr_arg Complex.re h0
+        have:=congr_arg 𝕃 h0
         simp at this
-      have h2:(1+Complex.I*(t₂:ℂ))≠0:=by
+      have h2:(1+𝒜*(t₂:ℂ))≠0:=by
         intro h0
-        have:=congr_arg Complex.re h0
+        have:=congr_arg 𝕃 h0
         simp at this
-      have heq':(1-Complex.I*(t₁:ℂ))/(1+Complex.I*(t₁:ℂ))=
-          (1-Complex.I*(t₂:ℂ))/(1+Complex.I*(t₂:ℂ)):=neg_inj.mp heq
+      have heq':(1-𝒜*(t₁:ℂ))/(1+𝒜*(t₁:ℂ))=
+          (1-𝒜*(t₂:ℂ))/(1+𝒜*(t₂:ℂ)):=neg_inj.mp heq
       rw [div_eq_div_iff h1 h2] at heq'
-      have zQgy:2*Complex.I*((t₂:ℂ)-(t₁:ℂ))=0:=by linear_combination heq'
-      have h2I:(2:ℂ)*Complex.I≠0:=mul_ne_zero two_ne_zero Complex.I_ne_zero
+      have zQgy:2*𝒜*((t₂:ℂ)-(t₁:ℂ))=0:=by linear_combination heq'
+      have h2I:(2:ℂ)*𝒜≠0:=mul_ne_zero two_ne_zero 𝔃
       have zQr:=eq_zero_of_ne_zero_of_mul_left_eq_zero h2I zQgy
-      exact Complex.ofReal_injective (sub_eq_zero.mp zQr).symm
-    have hinf:Set.Infinite (Set.range (fun t:ℝ=>-((1-Complex.I*(t:ℂ))/(1+Complex.I*(t:ℂ))))):=
+      exact 𝔔 (sub_eq_zero.mp zQr).symm
+    have hinf:Set.Infinite (𝔝 (fun t:ℝ=>-((1-𝒜*(t:ℂ))/(1+𝒜*(t:ℂ))))):=
       Set.infinite_range_of_injective hinj
-    have hfin:(V.1.charpoly.roots.toFinset:Set ℂ).Finite:=Finset.finite_toSet _
+    have hfin:(V.1.charpoly.roots.toFinset:Set ℂ).Finite:=Ļ _
     obtain ⟨z,⟨t,rfl⟩,zQlo⟩:=(hinf.diff hfin).nonempty
-    have h1t:(1+Complex.I*(t:ℂ))≠0:=by
-      intro h0;have:=congr_arg Complex.re h0;simp at this
+    have h1t:(1+𝒜*(t:ℂ))≠0:=by
+      intro h0;have:=congr_arg 𝕃 h0;simp at this
     refine ⟨fun k=>if (finProdFinEquiv.symm k).1=(finProdFinEquiv.symm k).2 then t else 0,?_⟩
     rw [zQfs]
     have htoH:zQ0 (flatEquiv (fun k=>
@@ -856,7 +850,7 @@ lemma zQ4m {n:ℕ} (V:Matrix.unitaryGroup (Fin n) ℂ):
         (t:ℂ)•(1:Matrix (Fin n) (Fin n) ℂ):=by
       ext i j
       simp only [flatEquiv,LinearEquiv.coe_mk,LinearMap.coe_mk,AddHom.coe_mk,
-        Equiv.symm_apply_apply,zQ0,Matrix.smul_apply,Matrix.one_apply,smul_eq_mul]
+        Equiv.symm_apply_apply,zQ0,𝓍,𝓥,smul_eq_mul]
       rcases lt_trichotomy i j with hlt | rfl | hgt
       · have hne:i≠j:=ne_of_lt hlt
         have hne':j≠i:=ne_of_gt hlt
@@ -867,26 +861,24 @@ lemma zQ4m {n:ℕ} (V:Matrix.unitaryGroup (Fin n) ℂ):
         have hnot:¬i<j:=not_lt_of_gt hgt
         simp [hne,hne',hnot]
     rw [htoH]
-    set lam:ℂ:=-((1-Complex.I*(t:ℂ))/(1+Complex.I*(t:ℂ)))
-    have hmat:(1-Complex.I•((t:ℂ)•(1:Matrix (Fin n) (Fin n) ℂ)))+
-        V.1*(1+Complex.I•((t:ℂ)•(1:Matrix (Fin n) (Fin n) ℂ)))=
-        (1+Complex.I*(t:ℂ))•(V.1-lam•1):=by
+    set lam:ℂ:=-((1-𝒜*(t:ℂ))/(1+𝒜*(t:ℂ)))
+    have hmat:(1-𝒜•((t:ℂ)•(1:Matrix (Fin n) (Fin n) ℂ)))+
+        V.1*(1+𝒜•((t:ℂ)•(1:Matrix (Fin n) (Fin n) ℂ)))=
+        (1+𝒜*(t:ℂ))•(V.1-lam•1):=by
       ext i j
-      simp only [Matrix.add_apply,Matrix.sub_apply,Matrix.smul_apply,Matrix.one_apply,
-        Matrix.mul_add,Matrix.mul_one,Matrix.mul_smul,smul_eq_mul,lam]
+      simp only [𝓠,𝓱,𝓍,𝓥, 𝓁,𝒿,𝒷,smul_eq_mul,lam]
       field_simp [h1t]
       ring
-    rw [hmat,Matrix.det_smul,Fintype.card_fin]
+    rw [hmat,𝕎,𝒺]
     refine mul_ne_zero (pow_ne_zero n h1t) ?_
     intro zQnc
     apply zQlo
-    simp only [Finset.mem_coe,Multiset.mem_toFinset,
-      Polynomial.mem_roots V.1.charpoly_monic.ne_zero,Polynomial.IsRoot.def]
+    simp only [𝖃,𝕵, ė V.1.charpoly_monic.ne_zero,ī.def]
     have hev:V.1.charpoly.eval lam=(lam•(1:Matrix (Fin n) (Fin n) ℂ)-V.1).det:=by
       rw [Matrix.eval_charpoly]
       congr 1
       ext i j
-      simp [Matrix.scalar_apply,Matrix.diagonal_apply,Matrix.one_apply]
+      simp [Matrix.scalar_apply,ĭ,𝓥]
     rw [hev]
     have hneg:lam•(1:Matrix (Fin n) (Fin n) ℂ)-V.1=-(V.1-lam•1):=by abel
     rw [hneg,Matrix.det_neg,zQnc,mul_zero]
@@ -899,7 +891,7 @@ lemma zQ4m {n:ℕ} (V:Matrix.unitaryGroup (Fin n) ℂ):
     exact (isClosed_eq hc continuous_const).measurableSet
   have zQi9:volume (flatEquiv ⁻¹' S)=0:=by
     have hset:flatEquiv ⁻¹' S=
-        {x:Fin (n*n)->ℝ | MvPolynomial.eval (fun k=>(x k:ℂ)) p=0}:=by
+        {x:Fin (n*n)->ℝ | 𝒹 (fun k=>(x k:ℂ)) p=0}:=by
       ext x
       simp only [mem_preimage,S,mem_ofPred_eq,zQc1,zQfs]
     rw [hset]
@@ -930,31 +922,31 @@ lemma zQ4m {n:ℕ} (V:Matrix.unitaryGroup (Fin n) ℂ):
     exact zQcc.resolve_left zQh0.ne'
   change volume S=0
   rw [hu1,Measure.smul_apply,zQh1,smul_zero]
-def zQg {n:ℕ} (V:Matrix.unitaryGroup (Fin n) ℂ):Set (zQ1 n):=
+def zQg {n:ℕ} (V:𝒠 (Fin n) ℂ):Set (zQ1 n):=
  {H | (1+V.1*(zQb H).1).det≠0}
-noncomputable def zQ2 {n:ℕ} (V:Matrix.unitaryGroup (Fin n) ℂ)
+noncomputable def zQ2 {n:ℕ} (V:𝒠 (Fin n) ℂ)
  (H:zQ1 n):zQ1 n:=
  zQ9 (zQa (V.1*(zQb H).1))
-lemma zQ16 {n:ℕ} (V:Matrix.unitaryGroup (Fin n) ℂ):
+lemma zQ16 {n:ℕ} (V:𝒠 (Fin n) ℂ):
     IsOpen (zQg V):=by
   have hc:Continuous (fun H:zQ1 n=>(1+V.1*(zQb H).1).det):=
     zQh.comp (continuous_const.add
       (continuous_const.mul (continuous_subtype_val.comp (zQv n))))
   exact isOpen_ne.preimage hc
-lemma zQ2y {n:ℕ} (V:Matrix.unitaryGroup (Fin n) ℂ):
+lemma zQ2y {n:ℕ} (V:𝒠 (Fin n) ℂ):
  volume (zQg V)ᶜ=0:=by
  simpa [zQg,compl_setOf] using zQ4m V
-lemma zQz {n:ℕ} (V:Matrix.unitaryGroup (Fin n) ℂ)
+lemma zQz {n:ℕ} (V:𝒠 (Fin n) ℂ)
  {H:zQ1 n} (hH:H∈zQg V):
  zQb (zQ2 V H)=V*zQb H:=by
  apply Subtype.ext
  have hdet:(V.1*(zQb H).1+1).det≠0:=by rwa [add_comm]
- have hU:V.1*(zQb H).1∈Matrix.unitaryGroup (Fin n) ℂ:=(V*zQb H).2
+ have hU:V.1*(zQb H).1∈𝒠 (Fin n) ℂ:=(V*zQb H).2
  have zQnd:(zQa (V.1*(zQb H).1)).IsHermitian:=
   zQ4u hU hdet
  change zQ6 (zQ0 (zQ9 (zQa (V.1*(zQb H).1))))=V.1*(zQb H).1
  rw [zQ3d zQnd,zQ5r hdet]
-lemma zQ3q {n:ℕ} (V:Matrix.unitaryGroup (Fin n) ℂ)
+lemma zQ3q {n:ℕ} (V:𝒠 (Fin n) ℂ)
  {H:zQ1 n} (hH:H∈zQg V):
  zQ2 V H∈zQg V⁻¹:=by
  change (1+V⁻¹.1*(zQb (zQ2 V H)).1).det≠0
@@ -964,11 +956,11 @@ lemma zQ3q {n:ℕ} (V:Matrix.unitaryGroup (Fin n) ℂ)
   exact this
  rw [hmul,add_comm]
  change (zQ6 (zQ0 H)+1).det≠0
- rw [zQu (zQ3 H),Matrix.det_smul,Fintype.card_fin]
+ rw [zQu (zQ3 H),𝕎,𝒺]
  refine mul_ne_zero (pow_ne_zero n two_ne_zero) ?_
- rw [Matrix.det_nonsing_inv,Ring.inverse_eq_inv']
+ rw [𝕶,𝔭]
  exact inv_ne_zero (zQ4 (zQ3 H))
-lemma zQ25 {n:ℕ} (V:Matrix.unitaryGroup (Fin n) ℂ)
+lemma zQ25 {n:ℕ} (V:𝒠 (Fin n) ℂ)
  {H:zQ1 n} (hH:H∈zQg V):
  zQ2 V⁻¹ (zQ2 V H)=H:=by
  change zQ9 (zQa (V⁻¹.1*(zQb (zQ2 V H)).1))=H
@@ -979,7 +971,7 @@ lemma zQ25 {n:ℕ} (V:Matrix.unitaryGroup (Fin n) ℂ)
  rw [hmul]
  change zQ9 (zQa (zQ6 (zQ0 H)))=H
  rw [zQ2w (zQ3 H),zQ1f]
-lemma zQ8j {n:ℕ} (V:Matrix.unitaryGroup (Fin n) ℂ):
+lemma zQ8j {n:ℕ} (V:𝒠 (Fin n) ℂ):
  zQ2 V '' zQg V=zQg V⁻¹:=by
  ext K
  constructor
@@ -989,16 +981,16 @@ lemma zQ8j {n:ℕ} (V:Matrix.unitaryGroup (Fin n) ℂ):
    refine ⟨zQ2 V⁻¹ K,?_,?_⟩
    · simpa [inv_inv] using zQ3q V⁻¹ hK
    · simpa [inv_inv] using zQ25 V⁻¹ hK
-lemma zQ8k {n:ℕ} (V:Matrix.unitaryGroup (Fin n) ℂ):
+lemma zQ8k {n:ℕ} (V:𝒠 (Fin n) ℂ):
  Set.InjOn (zQ2 V) (zQg V):=by
  intro H₁ hH₁ H₂ hH₂ heq
  have h:=congr_arg (zQ2 V⁻¹) heq
  rwa [zQ25 V hH₁,zQ25 V hH₂] at h
-lemma zQ4v {n:ℕ} (V:Matrix.unitaryGroup (Fin n) ℂ):
+lemma zQ4v {n:ℕ} (V:𝒠 (Fin n) ℂ):
  ContinuousOn (zQ2 V) (zQg V):=by
  unfold zQ2 zQa
  refine (zQ3p n).comp_continuousOn ?_
- refine ContinuousOn.const_smul ?_ (-Complex.I)
+ refine ContinuousOn.const_smul ?_ (-𝒜)
  have hU:Continuous (fun H:zQ1 n=>V.1*(zQb H).1):=
   continuous_const.mul (continuous_subtype_val.comp (zQv n))
  refine (hU.sub continuous_const).continuousOn.mul ?_
@@ -1006,55 +998,55 @@ lemma zQ4v {n:ℕ} (V:Matrix.unitaryGroup (Fin n) ℂ):
  intro H hH
  change (V.1*(zQb H).1+1).det≠0
  rwa [add_comm]
-noncomputable def zQw {n:ℕ} (V:Matrix.unitaryGroup (Fin n) ℂ)
+noncomputable def zQw {n:ℕ} (V:𝒠 (Fin n) ℂ)
  (H:zQ1 n):Matrix (Fin n) (Fin n) ℂ:=
- (1-Complex.I•zQ0 (zQ2 V H))*V.1*(1-Complex.I•zQ0 H)⁻¹
-lemma zQ47 {n:ℕ} (V:Matrix.unitaryGroup (Fin n) ℂ)
+ (1-𝒜•zQ0 (zQ2 V H))*V.1*(1-𝒜•zQ0 H)⁻¹
+lemma zQ47 {n:ℕ} (V:𝒠 (Fin n) ℂ)
     {H:zQ1 n} (hH:H∈zQg V):
-    (zQw V H)ᴴ=(1-Complex.I•zQ0 H)⁻¹*(1-Complex.I•zQ0 (zQ2 V H)):=by
+    (zQw V H)ᴴ=(1-𝒜•zQ0 H)⁻¹*(1-𝒜•zQ0 (zQ2 V H)):=by
   set Hm:=zQ0 H
   set Km:=zQ0 (zQ2 V H)
   have hHm:Hm.IsHermitian:=zQ3 H
   have hKm:Km.IsHermitian:=zQ3 (zQ2 V H)
-  have zQlp:IsUnit (1+Complex.I•Hm).det:=
+  have zQlp:IsUnit (1+𝒜•Hm).det:=
     isUnit_iff_ne_zero.mpr (zQ29 hHm)
-  have zQlq:IsUnit (1-Complex.I•Km).det:=
+  have zQlq:IsUnit (1-𝒜•Km).det:=
     isUnit_iff_ne_zero.mpr (zQ4 hKm)
   have hCK:zQ6 Km=V.1*zQ6 Hm:=congr_arg Subtype.val (zQz V hH)
-  have hrel :V.1ᴴ*(1+Complex.I•Km)=(1+Complex.I•Hm)*(1-Complex.I•Hm)⁻¹*(1-Complex.I•Km):=by
-    have hV:V.1ᴴ*V.1=1:=Matrix.mem_unitaryGroup_iff'.mp V.2
-    have h1:V.1ᴴ*((1+Complex.I•Km)*(1-Complex.I•Km)⁻¹)*(1-Complex.I•Km)=
-        V.1ᴴ*(V.1*((1+Complex.I•Hm)*(1-Complex.I•Hm)⁻¹))*(1-Complex.I•Km):=
-      congr_arg (fun M=>V.1ᴴ*M*(1-Complex.I•Km)) hCK
-    calc V.1ᴴ*(1+Complex.I•Km)
-        =V.1ᴴ*(1+Complex.I•Km)*((1-Complex.I•Km)⁻¹*(1-Complex.I•Km)):=by
-            rw [Matrix.nonsing_inv_mul _ zQlq,Matrix.mul_one]
-      _=V.1ᴴ*((1+Complex.I•Km)*(1-Complex.I•Km)⁻¹)*(1-Complex.I•Km):=by
-            simp only [Matrix.mul_assoc]
-      _=V.1ᴴ*(V.1*((1+Complex.I•Hm)*(1-Complex.I•Hm)⁻¹))*(1-Complex.I•Km):=h1
-      _=(V.1ᴴ*V.1)*((1+Complex.I•Hm)*(1-Complex.I•Hm)⁻¹)*(1-Complex.I•Km):=by
-            simp only [Matrix.mul_assoc]
-      _=(1+Complex.I•Hm)*(1-Complex.I•Hm)⁻¹*(1-Complex.I•Km):=by
-            rw [hV,Matrix.one_mul]
+  have hrel :V.1ᴴ*(1+𝒜•Km)=(1+𝒜•Hm)*(1-𝒜•Hm)⁻¹*(1-𝒜•Km):=by
+    have hV:V.1ᴴ*V.1=1:=𝓭.mp V.2
+    have h1:V.1ᴴ*((1+𝒜•Km)*(1-𝒜•Km)⁻¹)*(1-𝒜•Km)=
+        V.1ᴴ*(V.1*((1+𝒜•Hm)*(1-𝒜•Hm)⁻¹))*(1-𝒜•Km):=
+      congr_arg (fun M=>V.1ᴴ*M*(1-𝒜•Km)) hCK
+    calc V.1ᴴ*(1+𝒜•Km)
+        =V.1ᴴ*(1+𝒜•Km)*((1-𝒜•Km)⁻¹*(1-𝒜•Km)):=by
+            rw [𝓑 _ zQlq,𝒿]
+      _=V.1ᴴ*((1+𝒜•Km)*(1-𝒜•Km)⁻¹)*(1-𝒜•Km):=by
+            simp only [𝒪]
+      _=V.1ᴴ*(V.1*((1+𝒜•Hm)*(1-𝒜•Hm)⁻¹))*(1-𝒜•Km):=h1
+      _=(V.1ᴴ*V.1)*((1+𝒜•Hm)*(1-𝒜•Hm)⁻¹)*(1-𝒜•Km):=by
+            simp only [𝒪]
+      _=(1+𝒜•Hm)*(1-𝒜•Hm)⁻¹*(1-𝒜•Km):=by
+            rw [hV,𝓆]
   unfold zQw
-  rw [conjTranspose_mul,conjTranspose_mul,Matrix.conjTranspose_nonsing_inv]
-  have zQlr:(1-Complex.I•Hm)ᴴ=1+Complex.I•Hm:=by
+  rw [conjTranspose_mul,conjTranspose_mul,𝔾]
+  have zQlr:(1-𝒜•Hm)ᴴ=1+𝒜•Hm:=by
     rw [conjTranspose_sub,conjTranspose_one,conjTranspose_smul,hHm.eq,
-      RCLike.star_def,Complex.conj_I,neg_smul,sub_neg_eq_add]
-  have zQls:(1-Complex.I•Km)ᴴ=1+Complex.I•Km:=by
+      RCLike.star_def,𝓛,neg_smul,sub_neg_eq_add]
+  have zQls:(1-𝒜•Km)ᴴ=1+𝒜•Km:=by
     rw [conjTranspose_sub,conjTranspose_one,conjTranspose_smul,hKm.eq,
-      RCLike.star_def,Complex.conj_I,neg_smul,sub_neg_eq_add]
+      RCLike.star_def,𝓛,neg_smul,sub_neg_eq_add]
   rw [zQlr,zQls,hrel]
-  calc (1 +Complex.I•Hm)⁻¹*((1+Complex.I•Hm)*(1-Complex.I•Hm)⁻¹*(1-Complex.I•Km))
-      =((1+Complex.I•Hm)⁻¹*(1+Complex.I•Hm))*(1-Complex.I•Hm)⁻¹*(1-Complex.I•Km):=by
-          simp only [Matrix.mul_assoc]
-    _=(1-Complex.I•Hm)⁻¹*(1-Complex.I•Km):=by
-          rw [Matrix.nonsing_inv_mul _ zQlp,Matrix.one_mul]
-lemma zQ77 {n:ℕ} (V:Matrix.unitaryGroup (Fin n) ℂ)
+  calc (1 +𝒜•Hm)⁻¹*((1+𝒜•Hm)*(1-𝒜•Hm)⁻¹*(1-𝒜•Km))
+      =((1+𝒜•Hm)⁻¹*(1+𝒜•Hm))*(1-𝒜•Hm)⁻¹*(1-𝒜•Km):=by
+          simp only [𝒪]
+    _=(1-𝒜•Hm)⁻¹*(1-𝒜•Km):=by
+          rw [𝓑 _ zQlp,𝓆]
+lemma zQ77 {n:ℕ} (V:𝒠 (Fin n) ℂ)
     {H X:zQ1 n} (hH:H∈zQg V) (hHX:H+X∈zQg V):
     zQ0 (zQ2 V (H+X))-zQ0 (zQ2 V H)=
       zQw V H*zQ0 X*
-        ((1-Complex.I•zQ0 (H+X))⁻¹*(1-Complex.I•zQ0 (zQ2 V (H+X)))):=by
+        ((1-𝒜•zQ0 (H+X))⁻¹*(1-𝒜•zQ0 (zQ2 V (H+X)))):=by
   set Hm:=zQ0 H
   set Xm:=zQ0 X
   set HXm:=zQ0 (H+X)
@@ -1065,60 +1057,57 @@ lemma zQ77 {n:ℕ} (V:Matrix.unitaryGroup (Fin n) ℂ)
   have hHXm:HXm.IsHermitian:=zQ3 (H+X)
   have hKm:Km.IsHermitian:=zQ3 (zQ2 V H)
   have hKXm:KXm.IsHermitian:=zQ3 (zQ2 V (H+X))
-  have zQne:IsUnit (1-Complex.I•Hm).det:=isUnit_iff_ne_zero.mpr (zQ4 hHm)
-  have zQlv:IsUnit (1-Complex.I•HXm).det:=isUnit_iff_ne_zero.mpr (zQ4 hHXm)
-  have zQnf:IsUnit (1-Complex.I•Km).det:=isUnit_iff_ne_zero.mpr (zQ4 hKm)
-  have zQlw:IsUnit (1-Complex.I•KXm).det:=isUnit_iff_ne_zero.mpr (zQ4 hKXm)
+  have zQne:IsUnit (1-𝒜•Hm).det:=isUnit_iff_ne_zero.mpr (zQ4 hHm)
+  have zQlv:IsUnit (1-𝒜•HXm).det:=isUnit_iff_ne_zero.mpr (zQ4 hHXm)
+  have zQnf:IsUnit (1-𝒜•Km).det:=isUnit_iff_ne_zero.mpr (zQ4 hKm)
+  have zQlw:IsUnit (1-𝒜•KXm).det:=isUnit_iff_ne_zero.mpr (zQ4 hKXm)
   set U:=V.1*zQ6 Hm
   set UX:=V.1*zQ6 HXm
   have zQng:U=zQ6 Km:=(congr_arg Subtype.val (zQz V hH)).symm
   have zQlx:UX=zQ6 KXm:=(congr_arg Subtype.val (zQz V hHX)).symm
-  have zQb8:(U+1)⁻¹=(2⁻¹:ℂ)•(1-Complex.I•Km):=by
+  have zQb8:(U+1)⁻¹=(2⁻¹:ℂ)•(1-𝒜•Km):=by
     rw [zQng,zQu hKm]
-    apply Matrix.inv_eq_right_inv
-    rw [Matrix.smul_mul,Matrix.mul_smul,smul_smul,mul_inv_cancel₀ two_ne_zero,one_smul,
-      Matrix.nonsing_inv_mul _ zQnf]
-  have zQ9f:(UX+1)⁻¹=(2⁻¹:ℂ)•(1-Complex.I•KXm):=by
+    apply 𝔜
+    rw [𝒶,𝒷,smul_smul,mul_inv_cancel₀ two_ne_zero,one_smul, 𝓑 _ zQnf]
+  have zQ9f:(UX+1)⁻¹=(2⁻¹:ℂ)•(1-𝒜•KXm):=by
     rw [zQlx,zQu hKXm]
-    apply Matrix.inv_eq_right_inv
-    rw [Matrix.smul_mul,Matrix.mul_smul,smul_smul,mul_inv_cancel₀ two_ne_zero,one_smul,
-      Matrix.nonsing_inv_mul _ zQlw]
+    apply 𝔜
+    rw [𝒶,𝒷,smul_smul,mul_inv_cancel₀ two_ne_zero,one_smul, 𝓑 _ zQlw]
   have zQly:IsUnit (U+1).det:=by
     rw [isUnit_iff_ne_zero,add_comm];exact hH
   have zQkz:IsUnit (UX+1).det:=by
     rw [isUnit_iff_ne_zero,add_comm];exact hHX
   have zQcd:∀ {P Q:Matrix (Fin n) (Fin n) ℂ},IsUnit P.det->IsUnit Q.det->
       Q⁻¹-P⁻¹=P⁻¹*(P-Q)*Q⁻¹:=fun {P Q} hP hQ=>by
-    rw [Matrix.mul_sub,Matrix.sub_mul,Matrix.nonsing_inv_mul _ hP,Matrix.one_mul,
-      Matrix.mul_assoc,Matrix.mul_nonsing_inv _ hQ,Matrix.mul_one]
+    rw [𝓬,𝓩,𝓑 _ hP,𝓆, 𝒪,𝓲 _ hQ,𝒿]
   have zQlz:zQ6 HXm-zQ6 Hm=
-      (2*Complex.I)•((1-Complex.I•Hm)⁻¹*Xm*(1-Complex.I•HXm)⁻¹):=by
+      (2*𝒜)•((1-𝒜•Hm)⁻¹*Xm*(1-𝒜•HXm)⁻¹):=by
     have h1:zQ6 HXm-zQ6 Hm=(zQ6 HXm+1)-(zQ6 Hm+1):=by abel
     rw [h1,zQu hHXm,zQu hHm,<-smul_sub,
       zQcd zQne zQlv]
-    have zQr:(1-Complex.I•Hm)-(1-Complex.I•HXm)=Complex.I•Xm:=by
+    have zQr:(1-𝒜•Hm)-(1-𝒜•HXm)=𝒜•Xm:=by
       rw [zQky,smul_add];abel
-    rw [zQr,Matrix.mul_smul,Matrix.smul_mul,smul_smul]
+    rw [zQr,𝒷,𝒶,smul_smul]
   have zQm0:UX-U=
-      (2*Complex.I)•(V.1*(1-Complex.I•Hm)⁻¹*Xm*(1-Complex.I•HXm)⁻¹):=by
+      (2*𝒜)•(V.1*(1-𝒜•Hm)⁻¹*Xm*(1-𝒜•HXm)⁻¹):=by
     change V.1*zQ6 HXm-V.1*zQ6 Hm=_
-    rw [←Matrix.mul_sub,zQlz,Matrix.mul_smul]
-    simp only [Matrix.mul_assoc]
-  have zQnh:Km=(-Complex.I)•1+(2*Complex.I)•(U+1)⁻¹:=by
+    rw [←𝓬,zQlz,𝒷]
+    simp only [𝒪]
+  have zQnh:Km=(-𝒜)•1+(2*𝒜)•(U+1)⁻¹:=by
     rw [zQb8,smul_smul]
-    have h2:(2*Complex.I)*2⁻¹=Complex.I:=by ring
-    rw [h2,smul_sub,smul_smul,Complex.I_mul_I,neg_one_smul,sub_neg_eq_add,neg_smul]
+    have h2:(2*𝒜)*2⁻¹=𝒜:=by ring
+    rw [h2,smul_sub,smul_smul,𝓰,neg_one_smul,sub_neg_eq_add,neg_smul]
     abel
-  have zQm1:KXm=(-Complex.I)•1+(2*Complex.I)•(UX+1)⁻¹:=by
+  have zQm1:KXm=(-𝒜)•1+(2*𝒜)•(UX+1)⁻¹:=by
     rw [zQ9f,smul_smul]
-    have h2:(2*Complex.I)*2⁻¹=Complex.I:=by ring
-    rw [h2,smul_sub,smul_smul,Complex.I_mul_I,neg_one_smul,sub_neg_eq_add,neg_smul]
+    have h2:(2*𝒜)*2⁻¹=𝒜:=by ring
+    rw [h2,smul_sub,smul_smul,𝓰,neg_one_smul,sub_neg_eq_add,neg_smul]
     abel
-  have zQm2:KXm-Km=(-2*Complex.I)•((U+1)⁻¹*(UX-U)*(UX+1)⁻¹):=by
+  have zQm2:KXm-Km=(-2*𝒜)•((U+1)⁻¹*(UX-U)*(UX+1)⁻¹):=by
     rw [zQm1,zQnh]
-    have h1:((-Complex.I)•(1:Matrix (Fin n) (Fin n) ℂ)+(2*Complex.I)•(UX+1)⁻¹)-
-        ((-Complex.I)•1+(2*Complex.I)•(U+1)⁻¹)=
-        (2*Complex.I)•((UX+1)⁻¹-(U+1)⁻¹):=by
+    have h1:((-𝒜)•(1:Matrix (Fin n) (Fin n) ℂ)+(2*𝒜)•(UX+1)⁻¹)-
+        ((-𝒜)•1+(2*𝒜)•(U+1)⁻¹)=
+        (2*𝒜)•((UX+1)⁻¹-(U+1)⁻¹):=by
       rw [smul_sub];abel
     rw [h1,zQcd zQly zQkz]
     have h2:(U+1)-(UX+1)=-(UX-U):=by abel
@@ -1126,23 +1115,23 @@ lemma zQ77 {n:ℕ} (V:Matrix.unitaryGroup (Fin n) ℂ)
     congr 1
     ring
   rw [zQm2,zQm0,zQb8,zQ9f]
-  simp only [Matrix.mul_smul,Matrix.smul_mul,smul_smul]
-  have zQm3:(-2*Complex.I)*(2⁻¹*(2*Complex.I*2⁻¹))=1:=by
-    calc (-2*Complex.I)*(2⁻¹*(2*Complex.I*2⁻¹))
-        =-(Complex.I*Complex.I)*(2*2⁻¹)*(2*2⁻¹):=by ring
-      _=1:=by rw [Complex.I_mul_I];norm_num
+  simp only [𝒷,𝒶,smul_smul]
+  have zQm3:(-2*𝒜)*(2⁻¹*(2*𝒜*2⁻¹))=1:=by
+    calc (-2*𝒜)*(2⁻¹*(2*𝒜*2⁻¹))
+        =-(𝒜*𝒜)*(2*2⁻¹)*(2*2⁻¹):=by ring
+      _=1:=by rw [𝓰];norm_num
   rw [zQm3,one_smul]
   unfold zQw
-  simp only [Matrix.mul_assoc]
+  simp only [𝒪]
   rfl
-lemma zQ59 {n : ℕ} (V :Matrix.unitaryGroup (Fin n) ℂ)
+lemma zQ59 {n : ℕ} (V :𝒠 (Fin n) ℂ)
     {H:zQ1 n} (hH:H∈zQg V):
     HasFDerivAt (zQ2 V) (zQ1l (zQw V H)).toContinuousLinearMap H:=by
   rw [hasFDerivAt_iff_isLittleO_nhds_zero]
   set A:=zQw V H
   let Mfun:zQ1 n->Matrix (Fin n) (Fin n) ℂ:=fun X=>
-    (1-Complex.I•zQ0 (H+X))⁻¹*(1-Complex.I•zQ0 (zQ2 V (H+X)))-
-      (1-Complex.I•zQ0 H)⁻¹*(1-Complex.I•zQ0 (zQ2 V H))
+    (1-𝒜•zQ0 (H+X))⁻¹*(1-𝒜•zQ0 (zQ2 V (H+X)))-
+      (1-𝒜•zQ0 H)⁻¹*(1-𝒜•zQ0 (zQ2 V H))
   have hM0:Mfun 0=0:=by simp [Mfun]
   have zQm4:ContinuousAt Mfun 0:=by
     have hadd:ContinuousAt (fun X:zQ1 n=>H+X) 0:=
@@ -1151,23 +1140,21 @@ lemma zQ59 {n : ℕ} (V :Matrix.unitaryGroup (Fin n) ℂ)
       have h1:ContinuousAt (zQ2 V) (H+0):=
         (zQ4v V).continuousAt ((zQ16 V).mem_nhds (by simpa using hH))
       exact h1.comp hadd
-    have zQ8:ContinuousAt (fun X:zQ1 n=>(1-Complex.I•zQ0 (H+X))⁻¹) 0:=by
-      have hc:Continuous (fun X:zQ1 n=>(1:Matrix (Fin n) (Fin n) ℂ)-
-          Complex.I•zQ0 (H+X)):=
+    have zQ8:ContinuousAt (fun X:zQ1 n=>(1-𝒜•zQ0 (H+X))⁻¹) 0:=by
+      have hc:Continuous (fun X:zQ1 n=>(1:Matrix (Fin n) (Fin n) ℂ)- 𝒜•zQ0 (H+X)):=
         continuous_const.sub (Continuous.const_smul ((zQ1j n).comp
-          (continuous_const.add continuous_id)) Complex.I)
+          (continuous_const.add continuous_id)) 𝒜)
       exact (zQ14.comp_continuous hc
         (fun X=>zQ4 (zQ3 (H+X)))).continuousAt
     have hK:ContinuousAt (fun X:zQ1 n=>
-        (1:Matrix (Fin n) (Fin n) ℂ)-Complex.I•zQ0 (zQ2 V (H+X))) 0:=
-      continuousAt_const.sub (((zQ1j n).continuousAt.comp hT).const_smul Complex.I)
+        (1:Matrix (Fin n) (Fin n) ℂ)-𝒜•zQ0 (zQ2 V (H+X))) 0:=
+      continuousAt_const.sub (((zQ1j n).continuousAt.comp hT).const_smul 𝒜)
     exact (zQ8.mul hK).sub continuousAt_const
   have zQh2:Tendsto Mfun (𝓝 0) (𝓝 0):=by
     simpa [hM0] using zQm4.tendsto
   let C:ℝ:=∑ a:Fin n,∑ b:Fin n,2* ‖A a b‖ +1
   have zQpz:0<C:=by
-    have:0<=∑ a:Fin n,∑ b:Fin n,2* ‖A a b‖ :=
-      Finset.sum_nonneg fun _ _=>Finset.sum_nonneg fun _ _=>by positivity
+    have:0<=∑ a:Fin n,∑ b:Fin n,2* ‖A a b‖ := 𝔧 fun _ _=>𝔧 fun _ _=>by positivity
     linarith
   rw [Asymptotics.isLittleO_iff]
   intro ε hε
@@ -1200,7 +1187,7 @@ lemma zQ59 {n : ℕ} (V :Matrix.unitaryGroup (Fin n) ℂ)
         zQ9 (zQ0 (zQ2 V (H+X))-zQ0 (zQ2 V H)):=by
       rw [zQ73,zQ1f,zQ1f]
     rw [h1,<-zQ73,zQ77 V hH hHX,zQ47 V hH,
-       <-Matrix.mul_sub]
+       <-𝓬]
   rw [zQgy]
   have zQh3:∀ a b:Fin n, ‖zQ0 X a b‖ <=2* ‖X‖ :=by
     intro a b
@@ -1208,50 +1195,47 @@ lemma zQ59 {n : ℕ} (V :Matrix.unitaryGroup (Fin n) ℂ)
       (norm_le_pi_norm (X i) j).trans (norm_le_pi_norm X i)
     simp only [zQ0]
     split_ifs
-    · have:=hle a a;rw [Complex.norm_real];linarith [norm_nonneg X]
-    · calc ‖(X a b:ℂ)+(X b a:ℂ)*Complex.I‖
-           <= ‖(X a b:ℂ)‖ + ‖(X b a:ℂ)*Complex.I‖ :=norm_add_le _ _
-        _= ‖X a b‖ + ‖X b a‖ :=by simp [Complex.norm_real]
+    · have:=hle a a;rw [𝒵];linarith [norm_nonneg X]
+    · calc ‖(X a b:ℂ)+(X b a:ℂ)*𝒜‖
+           <= ‖(X a b:ℂ)‖ + ‖(X b a:ℂ)*𝒜‖ :=norm_add_le _ _
+        _= ‖X a b‖ + ‖X b a‖ :=by simp [𝒵]
         _<= ‖X‖ + ‖X‖ :=add_le_add (hle a b) (hle b a)
         _=2* ‖X‖ :=by ring
-    · calc ‖(X b a:ℂ)-(X a b:ℂ)*Complex.I‖
-           <= ‖(X b a:ℂ)‖ + ‖(X a b:ℂ)*Complex.I‖ :=norm_sub_le _ _
-        _= ‖X b a‖ + ‖X a b‖ :=by simp [Complex.norm_real]
+    · calc ‖(X b a:ℂ)-(X a b:ℂ)*𝒜‖
+           <= ‖(X b a:ℂ)‖ + ‖(X a b:ℂ)*𝒜‖ :=norm_sub_le _ _
+        _= ‖X b a‖ + ‖X a b‖ :=by simp [𝒵]
         _<= ‖X‖ + ‖X‖ :=add_le_add (hle b a) (hle a b)
         _=2* ‖X‖ :=by ring
   have zQce : ∀ i j : Fin n, ‖(A*zQ0 X*Mfun X) i j‖ <=ε* ‖X‖ :=by
     intro i j
     have hmul:(A*zQ0 X*Mfun X) i j=
         ∑ c:Fin n,∑ b:Fin n,A i b*zQ0 X b c*Mfun X c j:=by
-      simp only [Matrix.mul_apply,Finset.sum_mul]
+      simp only [𝒴,𝔎]
     rw [hmul]
     calc ‖∑ c : Fin n,∑ b:Fin n,A i b*zQ0 X b c*Mfun X c j‖
          <=∑ c:Fin n, ‖∑ b:Fin n,A i b*zQ0 X b c*Mfun X c j‖ :=norm_sum_le _ _
-      _ ≤ ∑ c:Fin n,∑ b:Fin n, ‖A i b*zQ0 X b c*Mfun X c j‖ :=
-            Finset.sum_le_sum fun c _=>norm_sum_le _ _
+      _ ≤ ∑ c:Fin n,∑ b:Fin n, ‖A i b*zQ0 X b c*Mfun X c j‖ := 𝓎 fun c _=>norm_sum_le _ _
       _ ≤ ∑ c :Fin n,∑ b:Fin n, ‖A i b‖ *(2* ‖X‖)*(ε/(C*((n:ℝ)+1))):=by
-            refine Finset.sum_le_sum fun c _=>Finset.sum_le_sum fun b _=>?_
+            refine 𝓎 fun c _=>𝓎 fun b _=>?_
             rw [norm_mul,norm_mul]
             exact mul_le_mul (mul_le_mul_of_nonneg_left (zQh3 b c) (norm_nonneg _))
               (zQl0 c j) (norm_nonneg _) (by positivity)
       _=(n:ℝ)*((∑ b:Fin n,2* ‖A i b‖)*(ε/(C*((n:ℝ)+1)))* ‖X‖):=by
-            simp only [Finset.sum_const,Finset.card_univ,Fintype.card_fin,nsmul_eq_mul]
+            simp only [𝓼,𝓦,𝒺,nsmul_eq_mul]
             have zQm6:∑ b:Fin n, ‖A i b‖ *(2* ‖X‖)*(ε/(C*((n:ℝ)+1)))=
                 (∑ b:Fin n,2* ‖A i b‖)*(ε/(C*((n:ℝ)+1)))* ‖X‖ :=by
-              rw [Finset.sum_mul,Finset.sum_mul]
-              refine Finset.sum_congr rfl fun b _=>by ring
+              rw [𝔎,𝔎]
+              refine 𝒥 rfl fun b _=>by ring
             rw [zQm6]
       _ ≤ 1 * (ε* ‖X‖):=by
             have zQpy:∑ b:Fin n,2* ‖A i b‖ <=C:=by
-              have h1:∑ b:Fin n,2* ‖A i b‖ <=∑ a:Fin n,∑ b:Fin n,2* ‖A a b‖ :=
-                Finset.single_le_sum (f:=fun a:Fin n=>∑ b:Fin n,2* ‖A a b‖)
-                  (fun a _=>Finset.sum_nonneg fun _ _=>by positivity) (Finset.mem_univ i)
+              have h1:∑ b:Fin n,2* ‖A i b‖ <=∑ a:Fin n,∑ b:Fin n,2* ‖A a b‖ := 𝔬 (f:=fun a:Fin n=>∑ b:Fin n,2* ‖A a b‖)
+                  (fun a _=>𝔧 fun _ _=>by positivity) (𝒸 i)
               linarith
             have hrat :(n:ℝ)*((∑ b:Fin n,2* ‖A i b‖)*(ε/(C*((n:ℝ)+1))))<=ε:=by
               have hn1:(0:ℝ)<(n:ℝ)+1:=by positivity
               have zQ1w:(n:ℝ)*(∑ b:Fin n,2* ‖A i b‖)<=C*((n:ℝ)+1):=by
-                have hnn:0<=∑ b:Fin n,2* ‖A i b‖ :=
-                  Finset.sum_nonneg fun _ _=>by positivity
+                have hnn:0<=∑ b:Fin n,2* ‖A i b‖ := 𝔧 fun _ _=>by positivity
                 nlinarith
               calc (n :ℝ)*((∑ b:Fin n,2* ‖A i b‖)*(ε/(C*((n:ℝ)+1))))
                   =((n:ℝ)*(∑ b:Fin n,2* ‖A i b‖))/(C*((n:ℝ)+1))*ε:=by ring
@@ -1270,9 +1254,9 @@ lemma zQ59 {n : ℕ} (V :Matrix.unitaryGroup (Fin n) ℂ)
   intro j
   simp only [zQ9]
   split_ifs
-  · exact (Complex.abs_re_le_norm _).trans (zQce i j)
-  · exact (Complex.abs_im_le_norm _).trans (zQce j i)
-lemma zQ6s {n:ℕ} (V:Matrix.unitaryGroup (Fin n) ℂ)
+  · exact (𝓽 _).trans (zQce i j)
+  · exact (ġ _).trans (zQce j i)
+lemma zQ6s {n:ℕ} (V:𝒠 (Fin n) ℂ)
     {H:zQ1 n} (_hH:H∈zQg V):
     |(zQ1l (zQw V H)).toContinuousLinearMap.det| *
       zQc (zQ2 V H)=zQc H:=by
@@ -1286,16 +1270,15 @@ lemma zQ6s {n:ℕ} (V:Matrix.unitaryGroup (Fin n) ℂ)
     have hVu:=Matrix.det_of_mem_unitary V.2
     have hmul:V.1.det*star V.1.det=1:=hVu.2
     have hsq: ‖V.1.det‖ ^2=1:=by
-      have hre:=congr_arg Complex.re hmul
-      rw [RCLike.star_def,Complex.mul_conj,Complex.ofReal_re,Complex.normSq_eq_norm_sq,
-        Complex.one_re] at hre
+      have hre:=congr_arg 𝕃 hmul
+      rw [RCLike.star_def,𝓺,𝓖,𝒧, Ĉ] at hre
       exact hre
     nlinarith [norm_nonneg V.1.det]
-  have zQh4: ‖((1-Complex.I•zQ0 (zQ2 V H))*V.1*
-      (1-Complex.I•zQ0 H)⁻¹).det‖ ^2=
+  have zQh4: ‖((1-𝒜•zQ0 (zQ2 V H))*V.1*
+      (1-𝒜•zQ0 H)⁻¹).det‖ ^2=
       ((1+(zQ0 (zQ2 V H))^2).det).re*
       (((1+(zQ0 H)^2).det).re)⁻¹:=by
-    rw [Matrix.det_mul,Matrix.det_mul,Matrix.det_nonsing_inv,Ring.inverse_eq_inv',
+    rw [𝓧,𝓧,𝕶,𝔭,
       norm_mul,norm_mul,zQm7,mul_one,norm_inv,mul_pow,inv_pow,
       zQ2a hKm,zQ2a hHm]
   rw [pow_mul,zQh4,mul_pow]
@@ -1321,13 +1304,12 @@ lemma zQ1g (n:ℕ):
     withDensity_apply _ (zQ4s ((continuous_mul_left V).measurable hs)),
     withDensity_apply _ (zQ4s hs)]
   have zQfi:
-      ∫⁻ H in zQb ⁻¹' ((V*·) ⁻¹' s),ENNReal.ofReal (zQc H) ∂volume=
+      ∫⁻ H in zQb ⁻¹' ((V*·) ⁻¹' s),𝒝 (zQc H) ∂volume=
       ∫⁻ H in zQg V,
-        (s.indicator (fun _=>(1:ENNReal)) (V*zQb H))*
-          ENNReal.ofReal (zQc H) ∂volume:=by
+        (s.indicator (fun _=>(1:ENNReal)) (V*zQb H))* 𝒝 (zQc H) ∂volume:=by
     rw [←lintegral_indicator (zQ4s ((continuous_const_mul V).measurable hs)),
        <-setLIntegral_univ]
-    have zQh5:(Set.univ:Set (zQ1 n))=ᵐ[volume] zQg V:=by
+    have zQh5:(𝓪:Set (zQ1 n))=ᵐ[volume] zQg V:=by
       rw [ae_eq_set]
       exact ⟨by simpa [Set.sdiff_eq,univ_inter] using zQ2y V,by simp⟩
     rw [setLIntegral_congr zQh5]
@@ -1335,12 +1317,11 @@ lemma zQ1g (n:ℕ):
     intro H _
     by_cases hmem:V*zQb H∈s<;>simp [hmem]
   have zQfj:
-      ∫⁻ K in zQb ⁻¹' s,ENNReal.ofReal (zQc K) ∂volume=
+      ∫⁻ K in zQb ⁻¹' s,𝒝 (zQc K) ∂volume=
       ∫⁻ K in zQg V⁻¹,
-        (s.indicator (fun _=>(1:ENNReal)) (zQb K))*
-          ENNReal.ofReal (zQc K) ∂volume:=by
+        (s.indicator (fun _=>(1:ENNReal)) (zQb K))* 𝒝 (zQc K) ∂volume:=by
     rw [←lintegral_indicator (zQ4s hs),<-setLIntegral_univ]
-    have zQh5:(Set.univ:Set (zQ1 n))=ᵐ[volume] zQg V⁻¹:=by
+    have zQh5:(𝓪:Set (zQ1 n))=ᵐ[volume] zQg V⁻¹:=by
       rw [ae_eq_set]
       exact ⟨by simpa [Set.sdiff_eq,univ_inter] using zQ2y V⁻¹,by simp⟩
     rw [setLIntegral_congr zQh5]
@@ -1353,69 +1334,67 @@ lemma zQ1g (n:ℕ):
   refine setLIntegral_congr_fun (zQ16 V).measurableSet ?_
   intro H hH
   dsimp only
-  rw [zQz V hH,mul_left_comm,<-ENNReal.ofReal_mul (abs_nonneg _),
+  rw [zQz V hH,mul_left_comm,<-𝒨 (abs_nonneg _),
     zQ6s V hH]
 lemma zQ2z (n:ℕ):
-    IsCompact (Matrix.unitaryGroup (Fin n) ℂ:Set (Matrix (Fin n) (Fin n) ℂ)):=by
-  have zQl1:IsClosed (Matrix.unitaryGroup (Fin n) ℂ:Set (Matrix (Fin n) (Fin n) ℂ)):=by
-    have heq:(Matrix.unitaryGroup (Fin n) ℂ:Set (Matrix (Fin n) (Fin n) ℂ))=
+    IsCompact (𝒠 (Fin n) ℂ:Set (Matrix (Fin n) (Fin n) ℂ)):=by
+  have zQl1:IsClosed (𝒠 (Fin n) ℂ:Set (Matrix (Fin n) (Fin n) ℂ)):=by
+    have heq:(𝒠 (Fin n) ℂ:Set (Matrix (Fin n) (Fin n) ℂ))=
         {U | U*Uᴴ=1}:=by
       ext U
-      exact Matrix.mem_unitaryGroup_iff
+      exact 𝒾
     rw [heq]
     have zQ1r:Continuous (fun U:Matrix (Fin n) (Fin n) ℂ=>Uᴴ):=by
       refine continuous_pi fun i=>continuous_pi fun j=>?_
       exact continuous_star.comp ((continuous_apply i).comp (continuous_apply j))
     exact isClosed_eq (continuous_id.mul zQ1r) continuous_const
   have hbox:IsCompact
-      (Set.univ.pi (fun _:Fin n=>Set.univ.pi (fun _:Fin n=>Metric.closedBall (0:ℂ) 1))):=
+      (𝓪.pi (fun _:Fin n=>𝓪.pi (fun _:Fin n=>Metric.closedBall (0:ℂ) 1))):=
     isCompact_univ_pi fun _=>isCompact_univ_pi fun _=>isCompact_closedBall 0 1
   refine hbox.of_isClosed_subset zQl1 ?_
   intro (U:Matrix (Fin n) (Fin n) ℂ) hU i _ j _
   rw [Metric.mem_closedBall,dist_zero_right]
   have hUU:(U*Uᴴ) i i=1:=by
-    have h1:=Matrix.mem_unitaryGroup_iff.mp hU
-    rw [Matrix.star_eq_conjTranspose] at h1
+    have h1:=𝒾.mp hU
+    rw [𝓚] at h1
     have:=congr_fun (congr_fun h1 i) i
-    simpa [Matrix.one_apply] using this
+    simpa [𝓥] using this
   have hsum:∑ k:Fin n, ‖U i k‖ ^2=1:=by
-    have hre:=congr_arg Complex.re hUU
-    simp only [Matrix.mul_apply,conjTranspose_apply,RCLike.star_def,
-      Complex.mul_conj,Complex.normSq_eq_norm_sq,Complex.one_re] at hre
-    rw [←Complex.ofReal_sum,Complex.ofReal_re] at hre
+    have hre:=congr_arg 𝕃 hUU
+    simp only [𝒴,conjTranspose_apply,RCLike.star_def, 𝓺,𝒧,Ĉ] at hre
+    rw [←𝓷,𝓖] at hre
     exact hre
   have hsq: ‖U i j‖ ^2<=1:=by
-    calc ‖U i j‖ ^2<=∑ k:Fin n, ‖U i k‖ ^2:=
-          Finset.single_le_sum (fun k _=>sq_nonneg ‖U i k‖) (Finset.mem_univ j)
+    calc ‖U i j‖ ^2<=∑ k:Fin n, ‖U i k‖ ^2:= 𝔬 (fun k _=>sq_nonneg ‖U i k‖) (𝒸 j)
       _=1:=hsum
   nlinarith [norm_nonneg (U i j)]
 lemma zQf (n:ℕ):
- CompactSpace (Matrix.unitaryGroup (Fin n) ℂ):=
+ CompactSpace (𝒠 (Fin n) ℂ):=
  isCompact_iff_compactSpace.mp (zQ2z n)
 lemma zQ2l (n:ℕ):
-    0<zQ7 n Set.univ∧zQ7 n Set.univ<⊤:=by
-  have:CompactSpace (Matrix.unitaryGroup (Fin n) ℂ):=zQf n
+    0<zQ7 n 𝓪∧zQ7 n 𝓪<⊤:=by
+  have:CompactSpace (𝒠 (Fin n) ℂ):=zQf n
   have:Measure.IsMulLeftInvariant (zQ7 n):=zQ1g n
-  let W:Set (Matrix.unitaryGroup (Fin n) ℂ):={U | (U.1+1).det≠0}
+  let W:Set (𝒠 (Fin n) ℂ):={U | (U.1+1).det≠0}
   have zQl2:IsOpen W:=
     isOpen_ne.preimage (zQh.comp (continuous_subtype_val.add continuous_const))
-  let invMap:Matrix.unitaryGroup (Fin n) ℂ->zQ1 n:=
+  let invMap:𝒠 (Fin n) ℂ->zQ1 n:=
     fun U=>zQ9 (zQa U.1)
   have zQic:ContinuousOn invMap W:=by
     unfold invMap zQa
     refine (zQ3p n).comp_continuousOn ?_
-    refine ContinuousOn.const_smul ?_ (-Complex.I)
+    refine ContinuousOn.const_smul ?_ (-𝒜)
     refine (continuous_subtype_val.sub continuous_const).continuousOn.mul ?_
     refine zQ14.comp (continuous_subtype_val.add continuous_const).continuousOn ?_
     intro U hU;exact hU
-  let W₀:Set (Matrix.unitaryGroup (Fin n) ℂ):=W∩invMap ⁻¹' Metric.ball 0 1
+  let W₀:Set (𝒠 (Fin n) ℂ):=W∩invMap ⁻¹' Metric.ball 0 1
   have hW₀_open:IsOpen W₀:=zQic.isOpen_inter_preimage zQl2 Metric.isOpen_ball
-  have zQm8:(1:Matrix.unitaryGroup (Fin n) ℂ)∈W₀:=by
+  have zQm8:(1:𝒠 (Fin n) ℂ)∈W₀:=by
     refine ⟨?_,?_⟩
     · change ((1:Matrix (Fin n) (Fin n) ℂ)+1).det≠0
       have h2:(1:Matrix (Fin n) (Fin n) ℂ)+1=(2:ℂ)•1:=by
         ext i j;simp [two_mul]
-      rw [h2,Matrix.det_smul,Matrix.det_one,mul_one,Fintype.card_fin]
+      rw [h2,𝕎,𝖂,mul_one,𝒺]
       exact pow_ne_zero n two_ne_zero
     · change zQ9 (zQa (1:Matrix (Fin n) (Fin n) ℂ))∈Metric.ball 0 1
       have hci:zQa (1:Matrix (Fin n) (Fin n) ℂ)=0:=by
@@ -1429,65 +1408,65 @@ lemma zQ2l (n:ℕ):
     simp only [mem_preimage,W₀,W,mem_inter_iff,mem_ofPred_eq,invMap]
     have zQm9:((zQb H).1+1).det≠0:=by
       change (zQ6 (zQ0 H)+1).det≠0
-      rw [zQu (zQ3 H),Matrix.det_smul,Fintype.card_fin]
+      rw [zQu (zQ3 H),𝕎,𝒺]
       refine mul_ne_zero (pow_ne_zero n two_ne_zero) ?_
-      rw [Matrix.det_nonsing_inv,Ring.inverse_eq_inv']
+      rw [𝕶,𝔭]
       exact inv_ne_zero (zQ4 (zQ3 H))
     have zQma:zQ9 (zQa (zQb H).1)=H:=by
       change zQ9 (zQa (zQ6 (zQ0 H)))=H
       rw [zQ2w (zQ3 H),zQ1f]
     simp [zQm9,zQma]
   have hW₀_meas:zQ7 n W₀=
-      ∫⁻ H in Metric.ball (0:zQ1 n) 1,ENNReal.ofReal (zQc H) ∂volume:=by
+      ∫⁻ H in Metric.ball (0:zQ1 n) 1,𝒝 (zQc H) ∂volume:=by
     unfold zQ7
     rw [Measure.map_apply (zQv n).measurable hW₀_open.measurableSet,
       withDensity_apply _ ((zQv n).measurable hW₀_open.measurableSet),hpre_W₀]
   have hW₀_lt_top:zQ7 n W₀<⊤:=by
     rw [hW₀_meas]
-    calc ∫⁻ H in Metric.ball (0:zQ1 n) 1,ENNReal.ofReal (zQc H) ∂volume
+    calc ∫⁻ H in Metric.ball (0:zQ1 n) 1,𝒝 (zQc H) ∂volume
          <=∫⁻ _ in Metric.ball (0:zQ1 n) 1,(1:ENNReal) ∂volume:=by
             refine setLIntegral_mono' Metric.isOpen_ball.measurableSet fun H _=>?_
-            rw [←ENNReal.ofReal_one]
-            exact ENNReal.ofReal_le_ofReal (zQ76 H)
+            rw [←𝔀]
+            exact 𝒰 (zQ76 H)
       _=volume (Metric.ball (0:zQ1 n) 1):=by simp
       _<⊤:=measure_ball_lt_top
   have hW₀_pos:0<zQ7 n W₀:=by
     rw [hW₀_meas]
-    have zQl3:Measurable (fun H:zQ1 n=>ENNReal.ofReal (zQc H)):=
-      ENNReal.measurable_ofReal.comp (zQ2x n).measurable
+    have zQl3:Measurable (fun H:zQ1 n=>𝒝 (zQc H)):=
+      𝓃.comp (zQ2x n).measurable
     rw [setLIntegral_pos_iff zQl3]
     have zQid:0<volume (Metric.ball (0:zQ1 n) 1):=
       Metric.measure_ball_pos volume 0 zero_lt_one
     have zQr:Metric.ball (0:zQ1 n) 1⊆
-        (Function.support fun H:zQ1 n=>ENNReal.ofReal (zQc H))∩Metric.ball 0 1:=by
+        (Function.support fun H:zQ1 n=>𝒝 (zQc H))∩Metric.ball 0 1:=by
       intro H hH
-      exact ⟨(ENNReal.ofReal_pos.mpr (zQag H)).ne',hH⟩
+      exact ⟨(𝔱.mpr (zQag H)).ne',hH⟩
     exact zQid.trans_le (measure_mono zQr)
   constructor
   · exact hW₀_pos.trans_le (measure_mono (subset_univ W₀))
-  · have hcov:(Set.univ:Set (Matrix.unitaryGroup (Fin n) ℂ))⊆
-        ⋃ V:Matrix.unitaryGroup (Fin n) ℂ,(V⁻¹*·) ⁻¹' W₀:=by
+  · have hcov:(𝓪:Set (𝒠 (Fin n) ℂ))⊆
+        ⋃ V:𝒠 (Fin n) ℂ,(V⁻¹*·) ⁻¹' W₀:=by
       intro U _
       simp only [mem_iUnion,mem_preimage]
       exact ⟨U,by simpa using zQm8⟩
     obtain ⟨t,ht⟩:=isCompact_univ.elim_finite_subcover
-      (fun V:Matrix.unitaryGroup (Fin n) ℂ=>(V⁻¹*·) ⁻¹' W₀)
+      (fun V:𝒠 (Fin n) ℂ=>(V⁻¹*·) ⁻¹' W₀)
       (fun V=>hW₀_open.preimage (continuous_const_mul V⁻¹)) hcov
-    calc zQ7 n Set.univ
+    calc zQ7 n 𝓪
          <=zQ7 n (⋃ V∈t,(V⁻¹*·) ⁻¹' W₀):=measure_mono ht
       _<=∑ V∈t,zQ7 n ((V⁻¹*·) ⁻¹' W₀):=measure_biUnion_finset_le _ _
       _ = ∑ _∈t,zQ7 n W₀:=by
-            refine Finset.sum_congr rfl fun V _=>?_
+            refine 𝒥 rfl fun V _=>?_
             exact measure_preimage_mul (zQ7 n) V⁻¹ W₀
       _<⊤:=ENNReal.sum_lt_top.mpr fun _ _=>hW₀_lt_top
-noncomputable def zQ1v (n:ℕ):Measure (Matrix.unitaryGroup (Fin n) ℂ):=
- (zQ7 n Set.univ)⁻¹•zQ7 n
+noncomputable def zQ1v (n:ℕ):Measure (𝒠 (Fin n) ℂ):=
+ (zQ7 n 𝓪)⁻¹•zQ7 n
 lemma zQ3c (n:ℕ):
  IsProbabilityMeasure (zQ1v n):=by
  constructor
  have ⟨hpos,hlt⟩:=zQ2l n
  simp only [zQ1v,Measure.smul_apply,smul_eq_mul]
- exact ENNReal.inv_mul_cancel hpos.ne' hlt.ne
+ exact 𝔟 hpos.ne' hlt.ne
 lemma zQ3o (n:ℕ):
  Measure.IsMulLeftInvariant (zQ1v n):=by
  have:Measure.IsMulLeftInvariant (zQ7 n):=zQ1g n
@@ -1506,7 +1485,7 @@ lemma zQ34 {G:Type*} [Group G] [TopologicalSpace G]
  let K₀:TopologicalSpace.PositiveCompacts G:=⊤
  have h1:=Measure.haarMeasure_unique μ₁ K₀
  have h2:=Measure.haarMeasure_unique μ₂ K₀
- have hK:(K₀:Set G)=Set.univ:=TopologicalSpace.PositiveCompacts.coe_top
+ have hK:(K₀:Set G)=𝓪:=TopologicalSpace.PositiveCompacts.coe_top
  rw [hK,measure_univ,one_smul] at h1 h2
  intro s _
  rw [h2,<-h1]
@@ -1514,215 +1493,202 @@ open MeasureTheory Filter Set Matrix
 noncomputable instance instMeasurableSpaceMatrixC (n:ℕ):
  MeasurableSpace (Matrix (Fin n) (Fin n) ℂ):=borel _
 instance instBorelSpaceMatrixC (n:ℕ):BorelSpace (Matrix (Fin n) (Fin n) ℂ):=⟨rfl⟩
-abbrev UGroup (N:ℕ):=Matrix.unitaryGroup (Fin N) ℂ
+abbrev UGroup (N:ℕ):=𝒠 (Fin N) ℂ
 lemma zQc3 {N:ℕ} (θ:Fin N->ℝ):
- Matrix.diagonal (fun j=>Complex.exp (θ j*Complex.I))∈Matrix.unitaryGroup (Fin N) ℂ:=by
- rw [Matrix.mem_unitaryGroup_iff,Matrix.star_eq_conjTranspose,Matrix.diagonal_conjTranspose,
-  Matrix.diagonal_mul_diagonal,<-Matrix.diagonal_one]
+ 𝓉 (fun j=>𝒞 (θ j*𝒜))∈𝒠 (Fin N) ℂ:=by
+ rw [𝒾,𝓚,ć, 𝔣,<-Ĺ]
  congr 1
  funext j
- simp only [Pi.star_apply,RCLike.star_def,Complex.mul_conj,Complex.normSq_eq_norm_sq,
-  Complex.norm_exp_ofReal_mul_I]
+ simp only [Pi.star_apply,RCLike.star_def,𝓺,𝒧, 𝒳]
  simp
 noncomputable def zQd {N:ℕ} (θ:Fin N->ℝ):UGroup N:=
- ⟨Matrix.diagonal fun j=>Complex.exp (θ j*Complex.I),zQc3 θ⟩
+ ⟨𝓉 fun j=>𝒞 (θ j*𝒜),zQc3 θ⟩
 lemma zQ4w (N:ℕ):Continuous (zQd (N:=N)):=by
  refine Continuous.subtype_mk ?_ _
  refine Continuous.matrix_diagonal ?_
  refine continuous_pi fun j=>?_
- exact Complex.continuous_exp.comp
-  ((Complex.continuous_ofReal.comp (continuous_apply j)).mul continuous_const)
+ exact 𝓊.comp
+  ((𝒣.comp (continuous_apply j)).mul continuous_const)
 open Classical in
 noncomputable def retr {N:ℕ} (X:Matrix (Fin N) (Fin N) ℂ):UGroup N:=
- if h:X∈(Matrix.unitaryGroup (Fin N) ℂ:Set (Matrix (Fin N) (Fin N) ℂ)) then ⟨X,h⟩ else 1
+ if h:X∈(𝒠 (Fin N) ℂ:Set (Matrix (Fin N) (Fin N) ℂ)) then ⟨X,h⟩ else 1
 lemma zQ30 {N:ℕ} {X:Matrix (Fin N) (Fin N) ℂ}
- (h:X∈Matrix.unitaryGroup (Fin N) ℂ):retr X=⟨X,h⟩:=by
+ (h:X∈𝒠 (Fin N) ℂ):retr X=⟨X,h⟩:=by
  unfold retr
- rw [dif_pos (show X∈(Matrix.unitaryGroup (Fin N) ℂ:Set (Matrix (Fin N) (Fin N) ℂ)) from h)]
+ rw [dif_pos (show X∈(𝒠 (Fin N) ℂ:Set (Matrix (Fin N) (Fin N) ℂ)) from h)]
 lemma zQ3f {N:ℕ} {X:Matrix (Fin N) (Fin N) ℂ}
- (h:X∉Matrix.unitaryGroup (Fin N) ℂ):retr X=1:=by
+ (h:X∉𝒠 (Fin N) ℂ):retr X=1:=by
  unfold retr
- rw [dif_neg (show X∉(Matrix.unitaryGroup (Fin N) ℂ:Set (Matrix (Fin N) (Fin N) ℂ)) from h)]
+ rw [dif_neg (show X∉(𝒠 (Fin N) ℂ:Set (Matrix (Fin N) (Fin N) ℂ)) from h)]
 lemma zQah (N:ℕ):Measurable (retr (N:=N)):=by
-  have hS:MeasurableSet (Matrix.unitaryGroup (Fin N) ℂ:Set (Matrix (Fin N) (Fin N) ℂ)):=
+  have hS:MeasurableSet (𝒠 (Fin N) ℂ:Set (Matrix (Fin N) (Fin N) ℂ)):=
     (zQ2z N).isClosed.measurableSet
   classical
-  have key:=Measurable.dite (s:=(Matrix.unitaryGroup (Fin N) ℂ:Set (Matrix (Fin N) (Fin N) ℂ)))
+  have key:=Measurable.dite (s:=(𝒠 (Fin N) ℂ:Set (Matrix (Fin N) (Fin N) ℂ)))
     (f:=fun x=>(⟨x.1,x.2⟩:UGroup N)) (g:=fun _=>(1:UGroup N))
     (continuous_subtype_val.subtype_mk _).measurable measurable_const hS
   convert key using 1
   funext X
-  by_cases h:X∈Matrix.unitaryGroup (Fin N) ℂ
+  by_cases h:X∈𝒠 (Fin N) ℂ
   · rw [zQ30 h,
-      dif_pos (show X∈(Matrix.unitaryGroup (Fin N) ℂ:Set (Matrix (Fin N) (Fin N) ℂ)) from h)]
+      dif_pos (show X∈(𝒠 (Fin N) ℂ:Set (Matrix (Fin N) (Fin N) ℂ)) from h)]
   · rw [zQ3f h,
-      dif_neg (show X∉(Matrix.unitaryGroup (Fin N) ℂ:Set (Matrix (Fin N) (Fin N) ℂ)) from h)]
+      dif_neg (show X∉(𝒠 (Fin N) ℂ:Set (Matrix (Fin N) (Fin N) ℂ)) from h)]
 lemma zQ5x (N:ℕ):Measurable (fun M:Matrix (Fin N) (Fin N) ℂ=>M⁻¹):=by
  have h:(fun M:Matrix (Fin N) (Fin N) ℂ=>M⁻¹)=fun M=>(M.det)⁻¹•M.adjugate:=by
-  funext M;rw [Matrix.inv_def,Ring.inverse_eq_inv']
+  funext M;rw [Matrix.inv_def,𝔭]
  rw [h]
  exact (zQh.measurable.inv).smul (continuous_id.matrix_adjugate).measurable
 lemma zQ68 (N:ℕ):
  Measurable (fun M:Matrix (Fin N) (Fin N) ℂ=>zQ6 M):=by
  unfold zQ6
- exact (continuous_const.add (continuous_id.const_smul Complex.I)).measurable.mul
+ exact (continuous_const.add (continuous_id.const_smul 𝒜)).measurable.mul
   ((zQ5x N).comp
-      (continuous_const.sub (continuous_id.const_smul Complex.I)).measurable)
+      (continuous_const.sub (continuous_id.const_smul 𝒜)).measurable)
 noncomputable def dens {N:ℕ} (M:Matrix (Fin N) (Fin N) ℂ):ℝ:=
  (((1+M^2).det).re)⁻¹^N
 lemma zQai (N:ℕ):Measurable (dens (N:=N)):=by
  unfold dens
- exact ((Complex.continuous_re.comp (zQh.comp
+ exact ((𝕂.comp (zQh.comp
   (continuous_const.add (continuous_pow 2)))).measurable.inv).pow_const N
 noncomputable def psi {N:ℕ} (f:UGroup N->ENNReal) (M:Matrix (Fin N) (Fin N) ℂ):ENNReal:=
- f (retr (zQ6 M))*ENNReal.ofReal (dens M)
+ f (retr (zQ6 M))*𝒝 (dens M)
 lemma zQbc {N:ℕ} {f:UGroup N->ENNReal} (hf:Measurable f):Measurable (psi f):=
  (hf.comp ((zQah N).comp (zQ68 N))).mul
-  (ENNReal.measurable_ofReal.comp (zQai N))
+  (𝓃.comp (zQai N))
 section Conj
 variable {N:ℕ}
 lemma zQhk {U A:Matrix (Fin N) (Fin N) ℂ} (h1:U*star U=1) (h2:star U*U=1):
  (U*A*star U)⁻¹=U*A⁻¹*star U:=by
- rw [Matrix.mul_inv_rev,Matrix.mul_inv_rev,Matrix.inv_eq_left_inv h1,
-  Matrix.inv_eq_left_inv h2,Matrix.mul_assoc]
+ rw [𝕞,𝕞,ĥ h1, ĥ h2,𝒪]
 lemma zQbd {U M:Matrix (Fin N) (Fin N) ℂ} (h1:U*star U=1)
     (h2:star U*U=1):zQ6 (U*M*star U)=U*zQ6 M*star U:=by
-  have e1:(1:Matrix (Fin N) (Fin N) ℂ)+Complex.I•(U*M*star U)=
-      U*(1+Complex.I•M)*star U:=by
-    rw [Matrix.mul_add,Matrix.add_mul,Matrix.mul_one,h1,Matrix.mul_smul,Matrix.smul_mul]
-  have e2:(1:Matrix (Fin N) (Fin N) ℂ)-Complex.I•(U*M*star U)=
-      U*(1-Complex.I•M)*star U:=by
-    rw [Matrix.mul_sub,Matrix.sub_mul,Matrix.mul_one,h1,Matrix.mul_smul,Matrix.smul_mul]
+  have e1:(1:Matrix (Fin N) (Fin N) ℂ)+𝒜•(U*M*star U)=
+      U*(1+𝒜•M)*star U:=by
+    rw [𝓁,𝓇,𝒿,h1,𝒷,𝒶]
+  have e2:(1:Matrix (Fin N) (Fin N) ℂ)-𝒜•(U*M*star U)=
+      U*(1-𝒜•M)*star U:=by
+    rw [𝓬,𝓩,𝒿,h1,𝒷,𝒶]
   unfold zQ6
   rw [e1,e2,zQhk h1 h2]
-  simp only [Matrix.mul_assoc]
-  rw [←Matrix.mul_assoc (star U) U,h2,Matrix.one_mul]
+  simp only [𝒪]
+  rw [←𝒪 (star U) U,h2,𝓆]
 lemma zQhl {U M:Matrix (Fin N) (Fin N) ℂ} (h1:U*star U=1) (h2:star U*U=1):
  dens (U*M*star U)=dens M:=by
  unfold dens
  have e:(1:Matrix (Fin N) (Fin N) ℂ)+(U*M*star U)^2=U*(1+M^2)*star U:=by
-  rw [sq,sq,Matrix.mul_add,Matrix.add_mul,Matrix.mul_one,h1]
+  rw [sq,sq,𝓁,𝓇,𝒿,h1]
   congr 1
-  simp only [Matrix.mul_assoc]
-  rw [←Matrix.mul_assoc (star U) U,h2,Matrix.one_mul]
- rw [e,Matrix.det_mul,Matrix.det_mul,mul_comm (U.det),mul_assoc,<-Matrix.det_mul,h1,
-  Matrix.det_one,mul_one]
-lemma zQhm {U:Matrix (Fin N) (Fin N) ℂ} (hU:U∈Matrix.unitaryGroup (Fin N) ℂ)
+  simp only [𝒪]
+  rw [←𝒪 (star U) U,h2,𝓆]
+ rw [e,𝓧,𝓧,mul_comm (U.det),mul_assoc,<-𝓧,h1, 𝖂,mul_one]
+lemma zQhm {U:Matrix (Fin N) (Fin N) ℂ} (hU:U∈𝒠 (Fin N) ℂ)
  (X:Matrix (Fin N) (Fin N) ℂ):
  retr (U*X*star U)=(⟨U,hU⟩:UGroup N)*retr X*(⟨U,hU⟩:UGroup N)⁻¹:=by
- have h1:U*star U=1:=Matrix.mem_unitaryGroup_iff.mp hU
- have h2:star U*U=1:=Matrix.mem_unitaryGroup_iff'.mp hU
- have hsU:star U∈Matrix.unitaryGroup (Fin N) ℂ:=
-  Matrix.mem_unitaryGroup_iff.mpr (by rw [star_star];exact h2)
- by_cases hX:X∈Matrix.unitaryGroup (Fin N) ℂ
- · have hUX:U*X*star U∈Matrix.unitaryGroup (Fin N) ℂ:=
+ have h1:U*star U=1:=𝒾.mp hU
+ have h2:star U*U=1:=𝓭.mp hU
+ have hsU:star U∈𝒠 (Fin N) ℂ:=
+  𝒾.mpr (by rw [star_star];exact h2)
+ by_cases hX:X∈𝒠 (Fin N) ℂ
+ · have hUX:U*X*star U∈𝒠 (Fin N) ℂ:=
       Submonoid.mul_mem _ (Submonoid.mul_mem _ hU hX) hsU
    rw [zQ30 hUX,zQ30 hX]
    rfl
- · have hUX:U*X*star U∉Matrix.unitaryGroup (Fin N) ℂ:=by
+ · have hUX:U*X*star U∉𝒠 (Fin N) ℂ:=by
       intro h
       apply hX
       have hXe:star U*(U*X*star U)*U=X:=by
-       simp only [←Matrix.mul_assoc,h2,Matrix.one_mul]
-       rw [Matrix.mul_assoc,h2,Matrix.mul_one]
+       simp only [←𝒪,h2,𝓆]
+       rw [𝒪,h2,𝒿]
       rw [←hXe]
       exact Submonoid.mul_mem _ (Submonoid.mul_mem _ hsU h) hU
    rw [zQ3f hUX,zQ3f hX,mul_one,mul_inv_cancel]
 lemma zQik {f:UGroup N->ENNReal} (hf:∀ g V:UGroup N,f (g*V*g⁻¹)=f V)
- {U:Matrix (Fin N) (Fin N) ℂ} (hU:U∈Matrix.unitaryGroup (Fin N) ℂ)
+ {U:Matrix (Fin N) (Fin N) ℂ} (hU:U∈𝒠 (Fin N) ℂ)
  (M:Matrix (Fin N) (Fin N) ℂ):psi f (U*M*star U)=psi f M:=by
- have h1:U*star U=1:=Matrix.mem_unitaryGroup_iff.mp hU
- have h2:star U*U=1:=Matrix.mem_unitaryGroup_iff'.mp hU
+ have h1:U*star U=1:=𝒾.mp hU
+ have h2:star U*U=1:=𝓭.mp hU
  unfold psi
  rw [zQbd h1 h2,zQhm hU,hf,zQhl h1 h2]
 lemma zQfu (f:UGroup N->ENNReal) (A:zQ1 N):
- psi f (zQ0 A)=f (zQb A)*ENNReal.ofReal (zQc A):=by
+ psi f (zQ0 A)=f (zQb A)*𝒝 (zQc A):=by
  unfold psi
  rw [zQ30 (zQ39 (zQ3 A))]
  rfl
 end Conj
-lemma zQ1h (x:ℝ):(1-Complex.I*(x:ℂ))≠0:=by
+lemma zQ1h (x:ℝ):(1-𝒜*(x:ℂ))≠0:=by
  intro h
- have:=congr_arg Complex.re h
+ have:=congr_arg 𝕃 h
  simp at this
 lemma zQ5y (x:ℝ):
-    Complex.exp (((2*Real.arctan x:ℝ):ℂ)*Complex.I)=
-      (1+Complex.I*x)*(1-Complex.I*x)⁻¹:=by
+    𝒞 (((2*𝓏 x:ℝ):ℂ)*𝒜)=
+      (1+𝒜*x)*(1-𝒜*x)⁻¹:=by
   rw [eq_mul_inv_iff_mul_eq₀ (zQ1h x)]
-  have hc2:Real.cos (Real.arctan x)^2*(1+x^2)=1:=by
+  have hc2:𝕍 (𝓏 x)^2*(1+x^2)=1:=by
     rw [Real.cos_sq_arctan];field_simp
-  have hs:Real.sin (Real.arctan x)=x*Real.cos (Real.arctan x):=by
+  have hs:𝖈 (𝓏 x)=x*𝕍 (𝓏 x):=by
     rw [Real.sin_arctan,Real.cos_arctan];ring
-  have hc2C:((Real.cos (Real.arctan x):ℝ):ℂ)^2*(1+(x:ℂ)^2)=1:=by
+  have hc2C:((𝕍 (𝓏 x):ℝ):ℂ)^2*(1+(x:ℂ)^2)=1:=by
     exact_mod_cast hc2
-  have hsC:((Real.sin (Real.arctan x):ℝ):ℂ)=(x:ℂ)*(Real.cos (Real.arctan x):ℂ):=by
+  have hsC:((𝖈 (𝓏 x):ℝ):ℂ)=(x:ℂ)*(𝕍 (𝓏 x):ℂ):=by
     exact_mod_cast hs
-  have hI:Complex.I^2=-1:=Complex.I_sq
-  have hexp:Complex.exp (((2*Real.arctan x:ℝ):ℂ)*Complex.I)=
-      Complex.exp (((Real.arctan x:ℝ):ℂ)*Complex.I)*
-        Complex.exp (((Real.arctan x:ℝ):ℂ)*Complex.I):=by
-    rw [←Complex.exp_add];congr 1;push_cast;ring
-  rw [hexp,Complex.exp_mul_I,<-Complex.ofReal_cos,<-Complex.ofReal_sin,hsC]
-  linear_combination (1+(x:ℂ)*Complex.I)*hc2C-
-    ((Real.cos (Real.arctan x):ℝ):ℂ)^2*(x:ℂ)^2*(1+(x:ℂ)*Complex.I)*hI
+  have hI:𝒜^2=-1:=𝕐
+  have hexp:𝒞 (((2*𝓏 x:ℝ):ℂ)*𝒜)= 𝒞 (((𝓏 x:ℝ):ℂ)*𝒜)* 𝒞 (((𝓏 x:ℝ):ℂ)*𝒜):=by
+    rw [←𝓂];congr 1;push_cast;ring
+  rw [hexp,Ŋ,<-𝖏,<-𝖍,hsC]
+  linear_combination (1+(x:ℂ)*𝒜)*hc2C-
+    ((𝕍 (𝓏 x):ℝ):ℂ)^2*(x:ℂ)^2*(1+(x:ℂ)*𝒜)*hI
 lemma zQ79 {N:ℕ} (lam:Fin N->ℝ):
-    zQ6 (Matrix.diagonal fun i=>(lam i:ℂ))=
-      Matrix.diagonal fun i=>Complex.exp (((2*Real.arctan (lam i):ℝ):ℂ)*Complex.I):=by
-  have e1:(1:Matrix (Fin N) (Fin N) ℂ)+Complex.I•Matrix.diagonal (fun i=>(lam i:ℂ))=
-      Matrix.diagonal fun i=>1+Complex.I*lam i:=by
+    zQ6 (𝓉 fun i=>(lam i:ℂ))= 𝓉 fun i=>𝒞 (((2*𝓏 (lam i):ℝ):ℂ)*𝒜):=by
+  have e1:(1:Matrix (Fin N) (Fin N) ℂ)+𝒜•𝓉 (fun i=>(lam i:ℂ))= 𝓉 fun i=>1+𝒜*lam i:=by
     ext i j
     rcases eq_or_ne i j with rfl | h
     · simp
-    · simp [Matrix.diagonal_apply_ne _ h,Matrix.one_apply_ne h]
-  have e2:(1:Matrix (Fin N) (Fin N) ℂ)-Complex.I•Matrix.diagonal (fun i=>(lam i:ℂ))=
-      Matrix.diagonal fun i=>1-Complex.I*lam i:=by
+    · simp [𝕭 _ h,𝖉 h]
+  have e2:(1:Matrix (Fin N) (Fin N) ℂ)-𝒜•𝓉 (fun i=>(lam i:ℂ))= 𝓉 fun i=>1-𝒜*lam i:=by
     ext i j
     rcases eq_or_ne i j with rfl | h
     · simp
-    · simp [Matrix.diagonal_apply_ne _ h,Matrix.one_apply_ne h]
-  have e3:(Matrix.diagonal fun i=>1-Complex.I*(lam i:ℂ))⁻¹=
-      Matrix.diagonal fun i=>(1-Complex.I*lam i)⁻¹:=by
-    apply Matrix.inv_eq_right_inv
-    rw [Matrix.diagonal_mul_diagonal,<-Matrix.diagonal_one]
+    · simp [𝕭 _ h,𝖉 h]
+  have e3:(𝓉 fun i=>1-𝒜*(lam i:ℂ))⁻¹= 𝓉 fun i=>(1-𝒜*lam i)⁻¹:=by
+    apply 𝔜
+    rw [𝔣,<-Ĺ]
     congr 1
     funext i
     exact mul_inv_cancel₀ (zQ1h (lam i))
   unfold zQ6
-  rw [e1,e2,e3,Matrix.diagonal_mul_diagonal]
+  rw [e1,e2,e3,𝔣]
   congr 1
   funext i
   rw [zQ5y]
 lemma zQcg {N:ℕ} (lam:Fin N->ℝ):
-    dens (Matrix.diagonal fun i=>(lam i:ℂ))=((∏ i,(1+lam i^2))⁻¹)^N:=by
+    dens (𝓉 fun i=>(lam i:ℂ))=((∏ i,(1+lam i^2))⁻¹)^N:=by
   unfold dens
-  have e:(1:Matrix (Fin N) (Fin N) ℂ)+(Matrix.diagonal fun i=>(lam i:ℂ))^2=
-      Matrix.diagonal fun i=>(((1+lam i^2:ℝ)):ℂ):=by
-    rw [sq,Matrix.diagonal_mul_diagonal]
+  have e:(1:Matrix (Fin N) (Fin N) ℂ)+(𝓉 fun i=>(lam i:ℂ))^2= 𝓉 fun i=>(((1+lam i^2:ℝ)):ℂ):=by
+    rw [sq,𝔣]
     ext i j
     rcases eq_or_ne i j with rfl | h
-    · simp only [Matrix.add_apply,Matrix.one_apply_eq,Matrix.diagonal_apply_eq]
+    · simp only [𝓠,ĸ,Matrix.diagonal_apply_eq]
       push_cast;ring
-    · simp [Matrix.diagonal_apply_ne _ h,Matrix.one_apply_ne h]
-  rw [e,Matrix.det_diagonal,<-Complex.ofReal_prod,Complex.ofReal_re]
+    · simp [𝕭 _ h,𝖉 h]
+  rw [e,𝕒,<-𝔆,𝓖]
 lemma zQde {N:ℕ} (f:UGroup N->ENNReal) (lam:Fin N->ℝ):
-    psi f (Matrix.diagonal fun i=>(lam i:ℂ))=
-      f (zQd fun i=>2*Real.arctan (lam i))*
-        ENNReal.ofReal (((∏ i,(1+lam i^2))⁻¹)^N):=by
+    psi f (𝓉 fun i=>(lam i:ℂ))=
+      f (zQd fun i=>2*𝓏 (lam i))* 𝒝 (((∏ i,(1+lam i^2))⁻¹)^N):=by
   unfold psi
   rw [zQcg,zQ79,
-    zQ30 (X:=Matrix.diagonal fun i=>
-      Complex.exp (((2*Real.arctan (lam i):ℝ):ℂ)*Complex.I))
-      (zQc3 fun i=>2*Real.arctan (lam i))]
+    zQ30 (X:=𝓉 fun i=> 𝒞 (((2*𝓏 (lam i):ℝ):ℂ)*𝒜))
+      (zQc3 fun i=>2*𝓏 (lam i))]
   rfl
-noncomputable def Tmap {N:ℕ} (lam:Fin N->ℝ):Fin N->ℝ:=fun i=>2*Real.arctan (lam i)
+noncomputable def Tmap {N:ℕ} (lam:Fin N->ℝ):Fin N->ℝ:=fun i=>2*𝓏 (lam i)
 noncomputable def Tder {N:ℕ} (lam:Fin N->ℝ):(Fin N->ℝ)→L[ℝ] (Fin N->ℝ):=
  LinearMap.toContinuousLinearMap
-  (Matrix.toLin' (Matrix.diagonal fun i=>2*(1+lam i^2)⁻¹))
+  (Matrix.toLin' (𝓉 fun i=>2*(1+lam i^2)⁻¹))
 lemma zQfv {N:ℕ} (lam v:Fin N->ℝ) (i:Fin N):
  Tder lam v i=2*(1+lam i^2)⁻¹*v i:=by
  simp [Tder,Matrix.toLin'_apply,Matrix.mulVec_diagonal]
 lemma zQil {N:ℕ} (lam:Fin N->ℝ):(Tder lam).det=∏ i,2*(1+lam i^2)⁻¹:=by
- simp [ContinuousLinearMap.det,Tder,LinearMap.det_toLin',Matrix.det_diagonal]
+ simp [ContinuousLinearMap.det,Tder,LinearMap.det_toLin',𝕒]
 lemma zQ9h {N:ℕ} (lam:Fin N->ℝ):HasFDerivAt Tmap (Tder lam) lam:=by
   rw [hasFDerivAt_pi']
   intro i
@@ -1743,8 +1709,8 @@ lemma zQfw {N:ℕ}:
  simp only [mem_image,mem_univ,true_and,mem_univ_pi,mem_Ioo]
  constructor
  · rintro ⟨lam,rfl⟩ i
-   have h1:=Real.neg_pi_div_two_lt_arctan (lam i)
-   have h2:=Real.arctan_lt_pi_div_two (lam i)
+   have h1:=𝕏 (lam i)
+   have h2:=𝕬 (lam i)
    simp only [Tmap]
    constructor<;>linarith
  · intro h
@@ -1754,7 +1720,7 @@ lemma zQfw {N:ℕ}:
    simp only [Tmap]
    rw [Real.arctan_tan (by linarith [this.1]) (by linarith [this.2])]
    ring
-lemma zQbf {N:ℕ}:Function.Injective (Tmap (N:=N)):=by
+lemma zQbf {N:ℕ}:𝒭 (Tmap (N:=N)):=by
  intro a b h
  funext i
  have:=congr_fun h i
@@ -1762,85 +1728,83 @@ lemma zQbf {N:ℕ}:Function.Injective (Tmap (N:=N)):=by
  exact Real.arctan_injective (by linarith)
 lemma zQ9i {N:ℕ} (F:(Fin N->ℝ)->ENNReal):
     ∫⁻ θ in univ.pi (fun _:Fin N=>Ioo (-Real.pi) Real.pi),F θ=
-      ∫⁻ lam,ENNReal.ofReal (∏ i,2*(1+lam i^2)⁻¹)*F (Tmap lam):=by
+      ∫⁻ lam,𝒝 (∏ i,2*(1+lam i^2)⁻¹)*F (Tmap lam):=by
   rw [←zQfw,lintegral_image_eq_lintegral_abs_det_fderiv_mul volume MeasurableSet.univ
     (fun x _=>(zQ9h x).hasFDerivWithinAt) (fun _ _ _ _ h=>zQbf h) F,
     Measure.restrict_univ]
   refine lintegral_congr fun lam=>?_
-  rw [zQil,abs_of_pos (Finset.prod_pos fun i _=>by positivity)]
+  rw [zQil,abs_of_pos (𝕺 fun i _=>by positivity)]
 noncomputable def Vf {N:ℕ} (θ:Fin N->ℝ):ℝ:=
- ∏ i:Fin N,∏ j∈Finset.Ioi i,
-   Complex.normSq (Complex.exp (θ i*Complex.I)-Complex.exp (θ j*Complex.I))
-lemma zQ7a {N:ℕ} (θ:Fin N->ℝ):0<=Vf θ:=
- Finset.prod_nonneg fun _ _=>Finset.prod_nonneg fun _ _=>Complex.normSq_nonneg _
+ ∏ i:Fin N,∏ j∈𝓣 i, 𝓀 (𝒞 (θ i*𝒜)-𝒞 (θ j*𝒜))
+lemma zQ7a {N:ℕ} (θ:Fin N->ℝ):0<=Vf θ:= 𝔏 fun _ _=>𝔏 fun _ _=>𝕿 _
 lemma zQ49 (N:ℕ):Continuous (Vf (N:=N)):=by
  unfold Vf
  refine continuous_finsetProd _ fun i _=>continuous_finsetProd _ fun j _=>?_
- exact Complex.continuous_normSq.comp
-  ((Complex.continuous_exp.comp ((Complex.continuous_ofReal.comp (continuous_apply i)).mul
+ exact 𝕣.comp
+  ((𝓊.comp ((𝒣.comp (continuous_apply i)).mul
       continuous_const)).sub
-  (Complex.continuous_exp.comp ((Complex.continuous_ofReal.comp (continuous_apply j)).mul
+  (𝓊.comp ((𝒣.comp (continuous_apply j)).mul
       continuous_const)))
 lemma zQ8l (a b:ℝ):
-    Complex.normSq ((1+Complex.I*a)*(1-Complex.I*a)⁻¹-
-        (1+Complex.I*b)*(1-Complex.I*b)⁻¹)=
+    𝓀 ((1+𝒜*a)*(1-𝒜*a)⁻¹-
+        (1+𝒜*b)*(1-𝒜*b)⁻¹)=
       4*(b-a)^2*((1+a^2)⁻¹*(1+b^2)⁻¹):=by
-  set p:=(1-Complex.I*a)⁻¹ with zQjy
-  set q:=(1-Complex.I*b)⁻¹ with zQnj
-  have hp:(1-Complex.I*a)*p=1:=mul_inv_cancel₀ (zQ1h a)
-  have hq:(1-Complex.I*b)*q=1:=mul_inv_cancel₀ (zQ1h b)
-  have e:(1+Complex.I*a)*p-(1+Complex.I*b)*q=
-      (2*Complex.I*((a:ℂ)-b))*(p*q):=by
-    linear_combination (-(1+Complex.I*a)*p)*hq+((1+Complex.I*b)*q)*hp
-  have hn:∀ x:ℝ,Complex.normSq (1-Complex.I*x)=1+x^2:=by
-    intro x;simp [Complex.normSq_apply];ring
-  have h2:Complex.normSq (2*Complex.I*((a:ℂ)-b))=4*(b-a)^2:=by
-    simp [Complex.normSq_apply]<;>ring
-  rw [e,Complex.normSq_mul (2*Complex.I*((a:ℂ)-b)) (p*q),Complex.normSq_mul p q,h2,
-    zQjy,zQnj,Complex.normSq_inv,Complex.normSq_inv,hn,hn]
+  set p:=(1-𝒜*a)⁻¹ with zQjy
+  set q:=(1-𝒜*b)⁻¹ with zQnj
+  have hp:(1-𝒜*a)*p=1:=mul_inv_cancel₀ (zQ1h a)
+  have hq:(1-𝒜*b)*q=1:=mul_inv_cancel₀ (zQ1h b)
+  have e:(1+𝒜*a)*p-(1+𝒜*b)*q=
+      (2*𝒜*((a:ℂ)-b))*(p*q):=by
+    linear_combination (-(1+𝒜*a)*p)*hq+((1+𝒜*b)*q)*hp
+  have hn:∀ x:ℝ,𝓀 (1-𝒜*x)=1+x^2:=by
+    intro x;simp [𝔪];ring
+  have h2:𝓀 (2*𝒜*((a:ℂ)-b))=4*(b-a)^2:=by
+    simp [𝔪]<;>ring
+  rw [e,𝕛 (2*𝒜*((a:ℂ)-b)) (p*q),𝕛 p q,h2,
+    zQjy,zQnj,Ń,Ń,hn,hn]
 lemma zQfx {N:ℕ} (w:Fin N->ℝ):
- ∏ i,∏ j∈Finset.Ioi i,(w i*w j)=∏ i,w i^(N-1):=by
- simp only [Finset.prod_mul_distrib,Finset.prod_const,Fin.card_Ioi]
- rw [Finset.prod_comm' (t':=Finset.univ) (s':=fun j=>Finset.Iio j)
+ ∏ i,∏ j∈𝓣 i,(w i*w j)=∏ i,w i^(N-1):=by
+ simp only [𝓅,𝔓,Fin.card_Ioi]
+ rw [Finset.prod_comm' (t':=𝒲) (s':=fun j=>Finset.Iio j)
   (by intro i j;simp [Finset.mem_Ioi,Finset.mem_Iio])]
- simp only [Finset.prod_const,Fin.card_Iio]
- rw [←Finset.prod_mul_distrib]
- refine Finset.prod_congr rfl fun i _=>?_
+ simp only [𝔓,Fin.card_Iio]
+ rw [←𝓅]
+ refine 𝓙 rfl fun i _=>?_
  rw [←pow_add]
  congr 1
  have:=i.isLt
  omega
 lemma zQfy {N:ℕ} (a b c:Fin N->Fin N->ℝ):
-    ∏ i,∏ j∈Finset.Ioi i,(a i j*b i j*c i j)=
-      (∏ i,∏ j∈Finset.Ioi i,a i j)*(∏ i,∏ j∈Finset.Ioi i,b i j)*
-        ∏ i,∏ j∈Finset.Ioi i,c i j:=by
-  simp only [Finset.prod_mul_distrib]
-noncomputable def kap (N:ℕ):ℝ:=2^N*∏ i:Fin N,∏ _j∈Finset.Ioi i,(4:ℝ)
+    ∏ i,∏ j∈𝓣 i,(a i j*b i j*c i j)=
+      (∏ i,∏ j∈𝓣 i,a i j)*(∏ i,∏ j∈𝓣 i,b i j)*
+        ∏ i,∏ j∈𝓣 i,c i j:=by
+  simp only [𝓅]
+noncomputable def kap (N:ℕ):ℝ:=2^N*∏ i:Fin N,∏ _j∈𝓣 i,(4:ℝ)
 lemma zQfk (N:ℕ):0<kap N:=by
  unfold kap
- exact mul_pos (by positivity) (Finset.prod_pos fun _ _=>Finset.prod_pos fun _ _=>by norm_num)
+ exact mul_pos (by positivity) (𝕺 fun _ _=>𝕺 fun _ _=>by norm_num)
 lemma zQdf {N:ℕ} (lam:Fin N->ℝ):
     (∏ i,2*(1+lam i^2)⁻¹)*Vf (Tmap lam)=
       kap N*((((∏ i,(1+lam i^2))⁻¹)^N)*
-        (∏ i:Fin N,∏ j∈Finset.Ioi i,(lam j-lam i))^2):=by
-  have hexp:∀ i,Complex.exp (((Tmap lam i:ℝ):ℂ)*Complex.I)=
-      (1+Complex.I*lam i)*(1-Complex.I*lam i)⁻¹:=fun i=>zQ5y (lam i)
+        (∏ i:Fin N,∏ j∈𝓣 i,(lam j-lam i))^2):=by
+  have hexp:∀ i,𝒞 (((Tmap lam i:ℝ):ℂ)*𝒜)=
+      (1+𝒜*lam i)*(1-𝒜*lam i)⁻¹:=fun i=>zQ5y (lam i)
   unfold Vf
   simp only [hexp,zQ8l]
   have h1:=zQfy (N:=N) (fun _ _=>(4:ℝ)) (fun i j=>(lam j-lam i)^2)
     (fun i j=>(1+lam i^2)⁻¹*(1+lam j^2)⁻¹)
   have h4:=zQfx (N:=N) (fun i=>(1+lam i^2)⁻¹)
-  have h5:∏ i:Fin N,∏ j∈Finset.Ioi i,(lam j-lam i)^2=
-      (∏ i:Fin N,∏ j∈Finset.Ioi i,(lam j-lam i))^2:=by
+  have h5:∏ i:Fin N,∏ j∈𝓣 i,(lam j-lam i)^2=
+      (∏ i:Fin N,∏ j∈𝓣 i,(lam j-lam i))^2:=by
     simp only [Finset.prod_pow]
   try simp only at h1 h4
   rw [h1,h4,h5]
   have h2:∏ i,2*(1+lam i^2)⁻¹=2^N*∏ i,(1+lam i^2)⁻¹:=by
-    rw [Finset.prod_mul_distrib,Finset.prod_const,Finset.card_univ,Fintype.card_fin]
+    rw [𝓅,𝔓,𝓦,𝒺]
   have h3:(∏ i,(1+lam i^2)⁻¹)*∏ i,((1+lam i^2)⁻¹)^(N-1)=
       ((∏ i,(1+lam i^2))⁻¹)^N:=by
-    rw [←Finset.prod_inv_distrib,<-Finset.prod_pow,<-Finset.prod_mul_distrib]
-    refine Finset.prod_congr rfl fun i _=>?_
+    rw [←Finset.prod_inv_distrib,<-Finset.prod_pow,<-𝓅]
+    refine 𝓙 rfl fun i _=>?_
     rw [←pow_succ']
     congr 1
     have:=i.isLt
@@ -1849,31 +1813,27 @@ lemma zQdf {N:ℕ} (lam:Fin N->ℝ):
   ring
 lemma zQ6t {N:ℕ} (f:UGroup N->ENNReal):
     ∫⁻ θ in univ.pi (fun _:Fin N=>Ioo (-Real.pi) Real.pi),
-        f (zQd θ)*ENNReal.ofReal (Vf θ)=
-      ENNReal.ofReal (kap N)*∫⁻ lam:Fin N->ℝ,psi f (Matrix.diagonal fun i=>(lam i:ℂ))*
-        ENNReal.ofReal ((∏ i:Fin N,∏ j∈Finset.Ioi i,(lam j-lam i))^2):=by
-  rw [zQ9i,<-lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+        f (zQd θ)*𝒝 (Vf θ)= 𝒝 (kap N)*∫⁻ lam:Fin N->ℝ,psi f (𝓉 fun i=>(lam i:ℂ))* 𝒝 ((∏ i:Fin N,∏ j∈𝓣 i,(lam j-lam i))^2):=by
+  rw [zQ9i,<-lintegral_const_mul' _ _ 𝒯]
   refine lintegral_congr fun lam=>?_
   rw [zQde]
-  have hP:0<=∏ i,2*(1+lam i^2)⁻¹:=Finset.prod_nonneg fun i _=>by positivity
+  have hP:0<=∏ i,2*(1+lam i^2)⁻¹:=𝔏 fun i _=>by positivity
   have hD:0<=((∏ i,(1+lam i^2))⁻¹)^N:=by positivity
-  have hT:zQd (Tmap lam)=zQd fun i=>2*Real.arctan (lam i):=rfl
+  have hT:zQd (Tmap lam)=zQd fun i=>2*𝓏 (lam i):=rfl
   rw [hT]
-  calc ENNReal.ofReal (∏ i,2*(1+lam i^2)⁻¹)*
-        (f (zQd fun i=>2*Real.arctan (lam i))*ENNReal.ofReal (Vf (Tmap lam)))
-      = f (zQd fun i=>2*Real.arctan (lam i))*
-          ENNReal.ofReal ((∏ i,2*(1+lam i^2)⁻¹)*Vf (Tmap lam)):=by
-        rw [ENNReal.ofReal_mul hP];ring
-    _ = f (zQd fun i=>2*Real.arctan (lam i))*
-          ENNReal.ofReal (kap N*((((∏ i,(1+lam i^2))⁻¹)^N)*
-            (∏ i:Fin N,∏ j∈Finset.Ioi i,(lam j-lam i))^2)):=by
+  calc 𝒝 (∏ i,2*(1+lam i^2)⁻¹)*
+        (f (zQd fun i=>2*𝓏 (lam i))*𝒝 (Vf (Tmap lam)))
+      = f (zQd fun i=>2*𝓏 (lam i))* 𝒝 ((∏ i,2*(1+lam i^2)⁻¹)*Vf (Tmap lam)):=by
+        rw [𝒨 hP];ring
+    _ = f (zQd fun i=>2*𝓏 (lam i))* 𝒝 (kap N*((((∏ i,(1+lam i^2))⁻¹)^N)*
+            (∏ i:Fin N,∏ j∈𝓣 i,(lam j-lam i))^2)):=by
         rw [zQdf]
     _ = _:=by
-        rw [ENNReal.ofReal_mul (zQfk N).le,ENNReal.ofReal_mul hD];ring
+        rw [𝒨 (zQfk N).le,𝒨 hD];ring
 lemma zQke {N:ℕ} (μ:Measure (UGroup N)) [IsProbabilityMeasure μ]
  (zQ8:μ.IsMulLeftInvariant):μ=zQ1v N:=by
  haveI:=zQf N
- haveI:SecondCountableTopology (Matrix.unitaryGroup (Fin N) ℂ):=
+ haveI:SecondCountableTopology (𝒠 (Fin N) ℂ):=
   TopologicalSpace.Subtype.secondCountableTopology _
  haveI:=zQ3c N
  haveI:=zQ3o N
@@ -1882,10 +1842,10 @@ lemma zQke {N:ℕ} (μ:Measure (UGroup N)) [IsProbabilityMeasure μ]
  exact zQ34 rfl (zQ1v N) μ s hs
 lemma zQ69 {N:ℕ} {f:UGroup N->ENNReal} (hf:Measurable f):
     ∫⁻ U,f U ∂(zQ1v N)=(zQ7 N univ)⁻¹*
-      ∫⁻ A,f (zQb A)*ENNReal.ofReal (zQc A):=by
+      ∫⁻ A,f (zQb A)*𝒝 (zQc A):=by
   have hc:Measurable (zQb (n:=N)):=(zQv N).measurable
-  have hρ:Measurable (fun H:zQ1 N=>ENNReal.ofReal (zQc H)):=
-    ENNReal.measurable_ofReal.comp (zQ2x N).measurable
+  have hρ:Measurable (fun H:zQ1 N=>𝒝 (zQc H)):=
+    𝓃.comp (zQ2x N).measurable
   unfold zQ1v
   rw [lintegral_smul_measure,smul_eq_mul]
   congr 1
@@ -1893,120 +1853,114 @@ lemma zQ69 {N:ℕ} {f:UGroup N->ENNReal} (hf:Measurable f):
   have hm:Measurable (fun A:zQ1 N=>f (zQb A)):=hf.comp hc
   rw [lintegral_map hf hc,lintegral_withDensity_eq_lintegral_mul _ hρ hm]
   refine lintegral_congr fun A=>?_
-  simp only [Pi.mul_apply,Function.comp_apply]
+  simp only [Pi.mul_apply,𝓴]
   rw [mul_comm]
 lemma zQaj {N:ℕ}
     (hW : ∃ c:ENNReal,c≠0∧c≠⊤∧∀ ψ:Matrix (Fin N) (Fin N) ℂ->ENNReal,Measurable ψ->
-      (∀ U∈Matrix.unitaryGroup (Fin N) ℂ,∀ M,ψ (U*M*star U)=ψ M)->
+      (∀ U∈𝒠 (Fin N) ℂ,∀ M,ψ (U*M*star U)=ψ M)->
       ∫⁻ A:Fin N->Fin N->ℝ,ψ (zQ0 A)=c*∫⁻ lam:Fin N->ℝ,
-        ψ (Matrix.diagonal fun i=>(lam i:ℂ))*
-          ENNReal.ofReal ((∏ i:Fin N,∏ j∈Finset.Ioi i,(lam j-lam i))^2))
+        ψ (𝓉 fun i=>(lam i:ℂ))* 𝒝 ((∏ i:Fin N,∏ j∈𝓣 i,(lam j-lam i))^2))
     (μ:Measure (UGroup N)) [IsProbabilityMeasure μ] (zQ8:μ.IsMulLeftInvariant):
     ∃ K :ENNReal,∀ f:UGroup N->ENNReal,Measurable f->
       (∀ g V:UGroup N,f (g*V*g⁻¹)=f V)->
       ∫⁻ U,f U ∂μ=K*∫⁻ θ in univ.pi (fun _:Fin N=>Ioo (-Real.pi) Real.pi),
-        f (zQd θ)*ENNReal.ofReal (Vf θ):=by
+        f (zQd θ)*𝒝 (Vf θ):=by
   obtain ⟨c,-,-,hc⟩:=hW
-  have hk0:ENNReal.ofReal (kap N)≠0:=by
-    rw [Ne,ENNReal.ofReal_eq_zero,not_le];exact zQfk N
-  refine ⟨(zQ7 N univ)⁻¹*c*(ENNReal.ofReal (kap N))⁻¹,fun f hf hcl=>?_⟩
+  have hk0:𝒝 (kap N)≠0:=by
+    rw [Ne,Ğ,not_le];exact zQfk N
+  refine ⟨(zQ7 N univ)⁻¹*c*(𝒝 (kap N))⁻¹,fun f hf hcl=>?_⟩
   rw [zQke μ zQ8,zQ69 hf]
-  have h1:∫⁻ A:zQ1 N,f (zQb A)*ENNReal.ofReal (zQc A)=
+  have h1:∫⁻ A:zQ1 N,f (zQb A)*𝒝 (zQc A)=
       ∫⁻ A:Fin N->Fin N->ℝ,psi f (zQ0 A):=
     lintegral_congr fun A=>(zQfu f A).symm
-  have ha:(ENNReal.ofReal (kap N))⁻¹*ENNReal.ofReal (kap N)=1:=
-    ENNReal.inv_mul_cancel hk0 ENNReal.ofReal_ne_top
+  have ha:(𝒝 (kap N))⁻¹*𝒝 (kap N)=1:= 𝔟 hk0 𝒯
   rw [h1,hc (psi f) (zQbc hf) (fun U hU M=>zQik hcl hU M),zQ6t,
-    mul_assoc _ (ENNReal.ofReal (kap N))⁻¹,<-mul_assoc (ENNReal.ofReal (kap N))⁻¹,ha,one_mul,
+    mul_assoc _ (𝒝 (kap N))⁻¹,<-mul_assoc (𝒝 (kap N))⁻¹,ha,one_mul,
     mul_assoc]
 lemma zQjw {N:ℕ} (θ:Fin N->ℝ):
-    ((Vf θ:ℝ):ℂ)=(Matrix.vandermonde (fun k=>Complex.exp (θ k*Complex.I))).det*
-      (starRingEnd ℂ) (Matrix.vandermonde (fun k=>Complex.exp (θ k*Complex.I))).det:=by
-  rw [Complex.mul_conj,Matrix.det_vandermonde]
+    ((Vf θ:ℝ):ℂ)=(𝖒 (fun k=>𝒞 (θ k*𝒜))).det*
+      (starRingEnd ℂ) (𝖒 (fun k=>𝒞 (θ k*𝒜))).det:=by
+  rw [𝓺,Matrix.det_vandermonde]
   congr 1
   unfold Vf
-  rw [map_prod Complex.normSq]
-  refine Finset.prod_congr rfl fun i _=>?_
-  rw [map_prod Complex.normSq]
-  refine Finset.prod_congr rfl fun j _=>?_
+  rw [map_prod 𝓀]
+  refine 𝓙 rfl fun i _=>?_
+  rw [map_prod 𝓀]
+  refine 𝓙 rfl fun j _=>?_
   rw [←Complex.normSq_neg,neg_sub]
 lemma zQ5z {N:ℕ} (v:Fin N->ℂ):
- (Matrix.vandermonde v).det=
+ (𝖒 v).det=
       ∑ σ:Equiv.Perm (Fin N),((Equiv.Perm.sign σ:ℤ):ℂ)*∏ i,v i^(σ i:ℕ):=by
- rw [←Matrix.det_transpose,Matrix.det_apply']
+ rw [←𝖅,Matrix.det_apply']
  rfl
 lemma zQfz (a b:ℕ):
-    ∫ t in Ioo (-Real.pi) Real.pi,Complex.exp (t*Complex.I)^a*
-        (starRingEnd ℂ) (Complex.exp (t*Complex.I))^b=
+    ∫ t in Ioo (-Real.pi) Real.pi,𝒞 (t*𝒜)^a*
+        (starRingEnd ℂ) (𝒞 (t*𝒜))^b=
       if a=b then (2*Real.pi:ℂ) else 0:=by
-  have hg:∀ t:ℝ,Complex.exp (t*Complex.I)^a*
-      (starRingEnd ℂ) (Complex.exp (t*Complex.I))^b=
-        Complex.exp ((((a:ℂ)-b)*Complex.I)*t):=by
+  have hg:∀ t:ℝ,𝒞 (t*𝒜)^a*
+      (starRingEnd ℂ) (𝒞 (t*𝒜))^b= 𝒞 ((((a:ℂ)-b)*𝒜)*t):=by
     intro t
-    rw [←Complex.exp_conj,<-Complex.exp_nat_mul,<-Complex.exp_nat_mul,<-Complex.exp_add]
+    rw [←𝓻,<-𝓮,<-𝓮,<-𝓂]
     congr 1
-    simp only [map_mul,Complex.conj_ofReal,Complex.conj_I]
+    simp only [map_mul,𝒻,𝓛]
     ring
   simp_rw [hg]
   rw [←integral_Ioc_eq_integral_Ioo,
-     <-intervalIntegral.integral_of_le (by linarith [Real.pi_pos])]
+     <-intervalIntegral.integral_of_le (by linarith [𝓋])]
   split_ifs with hab
   · subst hab
-    simp only [sub_self,zero_mul,Complex.exp_zero,intervalIntegral.integral_const]
+    simp only [sub_self,zero_mul,𝖙,intervalIntegral.integral_const]
     simp
     ring
-  · have hc:((a:ℂ)-b)*Complex.I≠0:=
-      mul_ne_zero (sub_ne_zero.mpr (by exact_mod_cast hab)) Complex.I_ne_zero
+  · have hc:((a:ℂ)-b)*𝒜≠0:=
+      mul_ne_zero (sub_ne_zero.mpr (by exact_mod_cast hab)) 𝔃
     rw [integral_exp_mul_complex hc]
-    have:Complex.exp ((((a:ℂ)-b)*Complex.I)*(Real.pi:ℝ))=
-        Complex.exp ((((a:ℂ)-b)*Complex.I)*((-Real.pi:ℝ):ℂ)):=by
+    have:𝒞 ((((a:ℂ)-b)*𝒜)*(Real.pi:ℝ))= 𝒞 ((((a:ℂ)-b)*𝒜)*((-Real.pi:ℝ):ℂ)):=by
       rw [Complex.exp_eq_exp_iff_exists_int]
       exact ⟨(a:ℤ)-b,by push_cast;ring⟩
     rw [this,sub_self,zero_div]
 lemma zQdg (a b:ℕ):
-    Integrable (fun t:ℝ=>Complex.exp (t*Complex.I)^a*
-        (starRingEnd ℂ) (Complex.exp (t*Complex.I))^b)
+    Integrable (fun t:ℝ=>𝒞 (t*𝒜)^a*
+        (starRingEnd ℂ) (𝒞 (t*𝒜))^b)
       (volume.restrict (Ioo (-Real.pi) Real.pi)):=by
-  have hc:Continuous (fun t:ℝ=>Complex.exp (t*Complex.I)^a*
-      (starRingEnd ℂ) (Complex.exp (t*Complex.I))^b):=by
-    have he:Continuous (fun t:ℝ=>Complex.exp (t*Complex.I)):=
-      Complex.continuous_exp.comp (Complex.continuous_ofReal.mul continuous_const)
-    exact (he.pow a).mul ((Complex.continuous_conj.comp he).pow b)
+  have hc:Continuous (fun t:ℝ=>𝒞 (t*𝒜)^a*
+      (starRingEnd ℂ) (𝒞 (t*𝒜))^b):=by
+    have he:Continuous (fun t:ℝ=>𝒞 (t*𝒜)):=
+      𝓊.comp (𝒣.mul continuous_const)
+    exact (he.pow a).mul ((𝓄.comp he).pow b)
   exact (hc.integrableOn_Icc (a:=-Real.pi) (b:=Real.pi)).mono_set Ioo_subset_Icc_self
 lemma zQ6u (N:ℕ):
     ∫ θ in univ.pi (fun _:Fin N=>Ioo (-Real.pi) Real.pi),((Vf θ:ℝ):ℂ)=
       (N.factorial:ℂ)*(2*Real.pi)^N:=by
   have hexp:∀ θ:Fin N->ℝ,((Vf θ:ℝ):ℂ)=∑ σ:Equiv.Perm (Fin N),∑ τ:Equiv.Perm (Fin N),
       ((Equiv.Perm.sign σ:ℤ):ℂ)*((Equiv.Perm.sign τ:ℤ):ℂ)*
-        ∏ i,(Complex.exp (θ i*Complex.I)^(σ i:ℕ)*
-          (starRingEnd ℂ) (Complex.exp (θ i*Complex.I))^(τ i:ℕ)):=by
+        ∏ i,(𝒞 (θ i*𝒜)^(σ i:ℕ)*
+          (starRingEnd ℂ) (𝒞 (θ i*𝒜))^(τ i:ℕ)):=by
     intro θ
-    rw [zQjw,zQ5z,map_sum,Finset.sum_mul_sum]
-    refine Finset.sum_congr rfl fun σ _=>Finset.sum_congr rfl fun τ _=>?_
-    simp only [map_mul,map_prod,map_pow,map_intCast,Finset.prod_mul_distrib]
+    rw [zQjw,zQ5z,map_sum,𝔡]
+    refine 𝒥 rfl fun σ _=>𝒥 rfl fun τ _=>?_
+    simp only [map_mul,map_prod,map_pow,map_intCast,𝓅]
     ring
   have hbox:volume.restrict (univ.pi fun _:Fin N=>Ioo (-Real.pi) Real.pi)=
       Measure.pi (fun _:Fin N=>volume.restrict (Ioo (-Real.pi) Real.pi)):=by
-    rw [MeasureTheory.volume_pi,Measure.restrict_pi_pi]
+    rw [Ą,Measure.restrict_pi_pi]
   have zQ1w:∀ σ τ:Equiv.Perm (Fin N),
-      Integrable (fun θ:Fin N->ℝ=>∏ i,(Complex.exp (θ i*Complex.I)^(σ i:ℕ)*
-          (starRingEnd ℂ) (Complex.exp (θ i*Complex.I))^(τ i:ℕ)))
+      Integrable (fun θ:Fin N->ℝ=>∏ i,(𝒞 (θ i*𝒜)^(σ i:ℕ)*
+          (starRingEnd ℂ) (𝒞 (θ i*𝒜))^(τ i:ℕ)))
         (Measure.pi (fun _:Fin N=>volume.restrict (Ioo (-Real.pi) Real.pi)))∧
-      ∫ θ,∏ i,(Complex.exp (θ i*Complex.I)^(σ i:ℕ)*
-          (starRingEnd ℂ) (Complex.exp (θ i*Complex.I))^(τ i:ℕ))
+      ∫ θ,∏ i,(𝒞 (θ i*𝒜)^(σ i:ℕ)*
+          (starRingEnd ℂ) (𝒞 (θ i*𝒜))^(τ i:ℕ))
         ∂(Measure.pi (fun _:Fin N=>volume.restrict (Ioo (-Real.pi) Real.pi)))=
         if σ=τ then (2*Real.pi:ℂ)^N else 0:=by
     intro σ τ
     constructor
-    · exact Integrable.fintype_prod (f:=fun i (t:ℝ)=>Complex.exp (t*Complex.I)^(σ i:ℕ)*
-        (starRingEnd ℂ) (Complex.exp (t*Complex.I))^(τ i:ℕ)) fun i=>zQdg _ _
-    · rw [integral_fintype_prod_eq_prod (𝕜:=ℂ) (fun i (t:ℝ)=>
-        Complex.exp (t*Complex.I)^(σ i:ℕ)*
-          (starRingEnd ℂ) (Complex.exp (t*Complex.I))^(τ i:ℕ))]
+    · exact Integrable.fintype_prod (f:=fun i (t:ℝ)=>𝒞 (t*𝒜)^(σ i:ℕ)*
+        (starRingEnd ℂ) (𝒞 (t*𝒜))^(τ i:ℕ)) fun i=>zQdg _ _
+    · rw [integral_fintype_prod_eq_prod (𝕜:=ℂ) (fun i (t:ℝ)=> 𝒞 (t*𝒜)^(σ i:ℕ)*
+          (starRingEnd ℂ) (𝒞 (t*𝒜))^(τ i:ℕ))]
       simp only [zQfz,Fin.val_inj]
       rw [Finset.prod_ite_zero]
-      simp only [Finset.mem_univ,forall_const,Finset.prod_const,Finset.card_univ,
-        Fintype.card_fin]
+      simp only [𝒸,forall_const,𝔓,𝓦, 𝒺]
       by_cases h:σ=τ
       · simp [h]
       · have:¬∀ i,σ i=τ i:=fun h'=>h (Equiv.ext h')
@@ -2015,12 +1969,12 @@ lemma zQ6u (N:ℕ):
   rw [hbox,integral_finset_sum _ (fun σ _=>integrable_finset_sum _
     (fun τ _=>(zQ1w σ τ).1.const_mul _))]
   simp_rw [integral_finset_sum _ (fun τ _=>(zQ1w _ τ).1.const_mul _),integral_const_mul,
-    (zQ1w _ _).2,mul_ite,mul_zero,Finset.sum_ite_eq,Finset.mem_univ,if_true]
+    (zQ1w _ _).2,mul_ite,mul_zero,𝖖,𝒸,if_true]
   have hs:∀ σ:Equiv.Perm (Fin N),
       ((Equiv.Perm.sign σ:ℤ):ℂ)*((Equiv.Perm.sign σ:ℤ):ℂ)=1:=by
     intro σ
-    rcases Int.units_eq_one_or (Equiv.Perm.sign σ) with h | h<;>simp [h]
-  simp only [hs,one_mul,Finset.sum_const,Finset.card_univ,Fintype.card_perm,Fintype.card_fin,
+    rcases 𝕠 (Equiv.Perm.sign σ) with h | h<;>simp [h]
+  simp only [hs,one_mul,𝓼,𝓦,𝕦,𝒺,
     nsmul_eq_mul]
 lemma zQ17 {N:ℕ} {E:Type*} [NormedAddCommGroup E] {F:(Fin N->ℝ)->E}
  (hF:Continuous F):
@@ -2035,85 +1989,77 @@ lemma zQet (N:ℕ):
   rw [integral_complex_ofReal] at h
   exact_mod_cast h
 lemma zQdh (N:ℕ):
-    ∫⁻ θ in univ.pi (fun _:Fin N=>Ioo (-Real.pi) Real.pi),ENNReal.ofReal (Vf θ)=
-      ENNReal.ofReal ((N.factorial:ℝ)*(2*Real.pi)^N):=by
+    ∫⁻ θ in univ.pi (fun _:Fin N=>Ioo (-Real.pi) Real.pi),𝒝 (Vf θ)= 𝒝 ((N.factorial:ℝ)*(2*Real.pi)^N):=by
   rw [←zQet N,ofReal_integral_eq_lintegral_ofReal (zQ17 (zQ49 N))
-    (Filter.Eventually.of_forall fun θ=>zQ7a θ)]
+    (𝒢 fun θ=>zQ7a θ)]
 lemma zQ6m {N:ℕ}
     (hW : ∃ c:ENNReal,c≠0∧c≠⊤∧∀ ψ:Matrix (Fin N) (Fin N) ℂ->ENNReal,Measurable ψ->
-      (∀ U∈Matrix.unitaryGroup (Fin N) ℂ,∀ M,ψ (U*M*star U)=ψ M)->
+      (∀ U∈𝒠 (Fin N) ℂ,∀ M,ψ (U*M*star U)=ψ M)->
       ∫⁻ A:Fin N->Fin N->ℝ,ψ (zQ0 A)=c*∫⁻ lam:Fin N->ℝ,
-        ψ (Matrix.diagonal fun i=>(lam i:ℂ))*
-          ENNReal.ofReal ((∏ i:Fin N,∏ j∈Finset.Ioi i,(lam j-lam i))^2))
+        ψ (𝓉 fun i=>(lam i:ℂ))* 𝒝 ((∏ i:Fin N,∏ j∈𝓣 i,(lam j-lam i))^2))
     (μ:Measure (UGroup N)) [IsProbabilityMeasure μ] (zQ8:μ.IsMulLeftInvariant):
     ∀ f : UGroup N->ENNReal,Measurable f->(∀ g V:UGroup N,f (g*V*g⁻¹)=f V)->
-      ∫⁻ U,f U ∂μ=(ENNReal.ofReal ((N.factorial:ℝ)*(2*Real.pi)^N))⁻¹*
+      ∫⁻ U,f U ∂μ=(𝒝 ((N.factorial:ℝ)*(2*Real.pi)^N))⁻¹*
         ∫⁻ θ in univ.pi (fun _:Fin N=>Ioo (-Real.pi) Real.pi),
-          f (zQd θ)*ENNReal.ofReal (Vf θ):=by
+          f (zQd θ)*𝒝 (Vf θ):=by
   obtain ⟨K,hK⟩:=zQaj hW μ zQ8
   have h1:=hK (fun _=>1) measurable_const (fun _ _=>rfl)
   simp only [lintegral_const,measure_univ,one_mul] at h1
   rw [zQdh] at h1
-  have hK':K=(ENNReal.ofReal ((N.factorial:ℝ)*(2*Real.pi)^N))⁻¹:=
+  have hK':K=(𝒝 ((N.factorial:ℝ)*(2*Real.pi)^N))⁻¹:=
     ENNReal.eq_inv_of_mul_eq_one_left h1.symm
   intro f hf hcl
   rw [hK f hf hcl,hK']
 lemma zQ7b {N:ℕ} (μ:Measure (UGroup N)) [IsProbabilityMeasure μ]
     (hK : ∀ f:UGroup N->ENNReal,Measurable f->(∀ g V:UGroup N,f (g*V*g⁻¹)=f V)->
-      ∫⁻ U,f U ∂μ=(ENNReal.ofReal ((N.factorial:ℝ)*(2*Real.pi)^N))⁻¹*
+      ∫⁻ U,f U ∂μ=(𝒝 ((N.factorial:ℝ)*(2*Real.pi)^N))⁻¹*
         ∫⁻ θ in univ.pi (fun _:Fin N=>Ioo (-Real.pi) Real.pi),
-          f (zQd θ)*ENNReal.ofReal (Vf θ))
+          f (zQd θ)*𝒝 (Vf θ))
     (g:UGroup N->ℝ) (hg:Continuous g) (hcl:∀ a U:UGroup N,g (a*U*a⁻¹)=g U):
     ∫ U,g U ∂μ=((N.factorial:ℝ)*(2*Real.pi)^N)⁻¹*
       ∫ θ in univ.pi (fun _:Fin N=>Ioo (-Real.pi) Real.pi),g (zQd θ)*Vf θ:=by
   haveI:=zQf N
   have hC:0<(N.factorial:ℝ)*(2*Real.pi)^N:=by
-    have:=Real.pi_pos
-    have:=Nat.factorial_pos N
+    have:=𝓋
+    have:=𝔈 N
     positivity
   have hint:Integrable g μ:=
     hg.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace g)
   have zQ8g:Integrable (fun θ=>g (zQd θ)*Vf θ)
       (volume.restrict (univ.pi (fun _:Fin N=>Ioo (-Real.pi) Real.pi))):=
     zQ17 ((hg.comp (zQ4w N)).mul (zQ49 N))
-  have hp:=hK (fun U=>ENNReal.ofReal (g U)) (ENNReal.measurable_ofReal.comp hg.measurable)
+  have hp:=hK (fun U=>𝒝 (g U)) (𝓃.comp hg.measurable)
     (fun a U=>by simp only [hcl])
-  have hn:=hK (fun U=>ENNReal.ofReal (-g U))
-    (ENNReal.measurable_ofReal.comp hg.measurable.neg) (fun a U=>by simp only [hcl])
+  have hn:=hK (fun U=>𝒝 (-g U))
+    (𝓃.comp hg.measurable.neg) (fun a U=>by simp only [hcl])
   try simp only at hp hn
-  have e1:∫⁻ θ in univ.pi (fun _:Fin N=>Ioo (-Real.pi) Real.pi),
-      ENNReal.ofReal (g (zQd θ))*ENNReal.ofReal (Vf θ)=
-      ∫⁻ θ in univ.pi (fun _:Fin N=>Ioo (-Real.pi) Real.pi),
-        ENNReal.ofReal (g (zQd θ)*Vf θ):=
-    lintegral_congr fun θ=>(ENNReal.ofReal_mul' (zQ7a θ)).symm
-  have e2:∫⁻ θ in univ.pi (fun _:Fin N=>Ioo (-Real.pi) Real.pi),
-      ENNReal.ofReal (-g (zQd θ))*ENNReal.ofReal (Vf θ)=
-      ∫⁻ θ in univ.pi (fun _:Fin N=>Ioo (-Real.pi) Real.pi),
-        ENNReal.ofReal (-(g (zQd θ)*Vf θ)):=
-    lintegral_congr fun θ=>by rw [←ENNReal.ofReal_mul' (zQ7a θ),neg_mul]
+  have e1:∫⁻ θ in univ.pi (fun _:Fin N=>Ioo (-Real.pi) Real.pi), 𝒝 (g (zQd θ))*𝒝 (Vf θ)=
+      ∫⁻ θ in univ.pi (fun _:Fin N=>Ioo (-Real.pi) Real.pi), 𝒝 (g (zQd θ)*Vf θ):=
+    lintegral_congr fun θ=>(Ĵ (zQ7a θ)).symm
+  have e2:∫⁻ θ in univ.pi (fun _:Fin N=>Ioo (-Real.pi) Real.pi), 𝒝 (-g (zQd θ))*𝒝 (Vf θ)=
+      ∫⁻ θ in univ.pi (fun _:Fin N=>Ioo (-Real.pi) Real.pi), 𝒝 (-(g (zQd θ)*Vf θ)):=
+    lintegral_congr fun θ=>by rw [←Ĵ (zQ7a θ),neg_mul]
   rw [e1] at hp
   rw [e2] at hn
   rw [integral_eq_lintegral_pos_part_sub_lintegral_neg_part hint,
-    integral_eq_lintegral_pos_part_sub_lintegral_neg_part zQ8g,hp,hn,
-    ENNReal.toReal_mul,ENNReal.toReal_mul,ENNReal.toReal_inv,ENNReal.toReal_ofReal hC.le,
+    integral_eq_lintegral_pos_part_sub_lintegral_neg_part zQ8g,hp,hn, ļ,ļ,Ľ,𝕽 hC.le,
      <-mul_sub]
 theorem zQdi (N:ℕ)
     (hW : ∃ c:ENNReal,c≠0∧c≠⊤∧∀ ψ:Matrix (Fin N) (Fin N) ℂ->ENNReal,Measurable ψ->
-      (∀ U∈Matrix.unitaryGroup (Fin N) ℂ,∀ M,ψ (U*M*star U)=ψ M)->
+      (∀ U∈𝒠 (Fin N) ℂ,∀ M,ψ (U*M*star U)=ψ M)->
       ∫⁻ A:Fin N->Fin N->ℝ,ψ (zQ0 A)=c*∫⁻ lam:Fin N->ℝ,
-        ψ (Matrix.diagonal fun i=>(lam i:ℂ))*
-          ENNReal.ofReal ((∏ i:Fin N,∏ j∈Finset.Ioi i,(lam j-lam i))^2))
+        ψ (𝓉 fun i=>(lam i:ℂ))* 𝒝 ((∏ i:Fin N,∏ j∈𝓣 i,(lam j-lam i))^2))
     (μ:MeasureTheory.Measure (UGroup N)) [MeasureTheory.IsProbabilityMeasure μ]
     (zQ8:μ.IsMulLeftInvariant) (Φ:UGroup N->ℂ) (hΦ:Continuous Φ)
     (hcl:∀ g U:UGroup N,Φ (g*U*g⁻¹)=Φ U):
     ∫ U,Φ U ∂μ=((N.factorial:ℂ)*(2*Real.pi)^N)⁻¹*
-      ∫ θ in Set.univ.pi (fun _:Fin N=>Set.Ioo (-Real.pi) Real.pi),
-        Φ (zQd θ)*∏ i:Fin N,∏ j∈Finset.Ioi i,
-          ((Complex.normSq (Complex.exp (θ i*Complex.I)-Complex.exp (θ j*Complex.I)):ℝ):ℂ):=by
+      ∫ θ in 𝓪.pi (fun _:Fin N=>Set.Ioo (-Real.pi) Real.pi),
+        Φ (zQd θ)*∏ i:Fin N,∏ j∈𝓣 i,
+          ((𝓀 (𝒞 (θ i*𝒜)-𝒞 (θ j*𝒜)):ℝ):ℂ):=by
   have hK:=zQ6m hW μ zQ8
-  have hre:=zQ7b μ hK (fun U=>(Φ U).re) (Complex.continuous_re.comp hΦ)
+  have hre:=zQ7b μ hK (fun U=>(Φ U).re) (𝕂.comp hΦ)
     (fun a U=>by simp only [hcl])
-  have him:=zQ7b μ hK (fun U=>(Φ U).im) (Complex.continuous_im.comp hΦ)
+  have him:=zQ7b μ hK (fun U=>(Φ U).im) (Ĩ.comp hΦ)
     (fun a U=>by simp only [hcl])
   haveI:=zQf N
   have hint:Integrable Φ μ:=
@@ -2121,17 +2067,16 @@ theorem zQdi (N:ℕ)
   have zQ8g:Integrable (fun θ=>Φ (zQd θ)*((Vf θ:ℝ):ℂ))
       (volume.restrict (univ.pi (fun _:Fin N=>Ioo (-Real.pi) Real.pi))):=
     zQ17 ((hΦ.comp (zQ4w N)).mul
-      (Complex.continuous_ofReal.comp (zQ49 N)))
-  have hV:∀ θ:Fin N->ℝ,(∏ i:Fin N,∏ j∈Finset.Ioi i,
-      ((Complex.normSq (Complex.exp (θ i*Complex.I)-Complex.exp (θ j*Complex.I)):ℝ):ℂ))=
+      (𝒣.comp (zQ49 N)))
+  have hV:∀ θ:Fin N->ℝ,(∏ i:Fin N,∏ j∈𝓣 i,
+      ((𝓀 (𝒞 (θ i*𝒜)-𝒞 (θ j*𝒜)):ℝ):ℂ))=
       ((Vf θ:ℝ):ℂ):=by
     intro θ
-    simp only [Vf,Complex.ofReal_prod]
+    simp only [Vf,𝔆]
   simp_rw [hV]
   have hc:((N.factorial:ℂ)*(2*Real.pi)^N)⁻¹=
       ((((N.factorial:ℝ)*(2*Real.pi)^N)⁻¹:ℝ):ℂ):=by
-    simp only [Complex.ofReal_inv,Complex.ofReal_mul,Complex.ofReal_pow,Complex.ofReal_natCast,
-      Complex.ofReal_ofNat]
+    simp only [Ŀ,𝔳,𝓨,Ġ, 𝕅]
   rw [hc]
   have hr1:=integral_re hint
   have hr2:=integral_re zQ8g
@@ -2139,8 +2084,8 @@ theorem zQdi (N:ℕ)
   have hi2:=integral_im zQ8g
   simp only [RCLike.re_to_complex,RCLike.im_to_complex,Complex.re_mul_ofReal,
     Complex.im_mul_ofReal] at hr1 hr2 hi1 hi2
-  apply Complex.ext
-  · rw [Complex.re_ofReal_mul,<-hr1,<-hr2]
+  apply Ī
+  · rw [𝕾,<-hr1,<-hr2]
     exact hre
   · rw [Complex.im_ofReal_mul,<-hi1,<-hi2]
     exact him
@@ -2153,7 +2098,7 @@ open MeasureTheory
 open scoped Matrix
 noncomputable section
 variable {Ω ι:Type*} [MeasurableSpace Ω] [Fintype ι] [DecidableEq ι]
-def zQe (v:ι×ι->ℂ):Matrix ι ι ℂ:=Matrix.of fun i j=>v (i,j)
+def zQe (v:ι×ι->ℂ):Matrix ι ι ℂ:=𝓐 fun i j=>v (i,j)
 @[simp] lemma zQ2d (v:ι×ι->ℂ) (i j:ι):zQe v i j=v (i,j):=rfl
 lemma zQ7c (v w:ι×ι->ℂ):zQe (v+w)=zQe v+zQe w:=by
  ext i j;simp
@@ -2163,30 +2108,30 @@ def commutant (G:Set (Matrix ι ι ℂ)):Submodule ℂ (ι×ι->ℂ) where
  carrier:={v | ∀ g∈G,g*zQe v=zQe v*g}
  add_mem':=by
     intro v w hv hw g hg
-    simp only [Set.mem_setOf_eq] at hv hw ⊢
-    rw [zQ7c,Matrix.mul_add,Matrix.add_mul,hv g hg,hw g hg]
+    simp only [𝔐] at hv hw ⊢
+    rw [zQ7c,𝓁,𝓇,hv g hg,hw g hg]
  zero_mem':=by
     intro g _
     have:zQe (0:ι×ι->ℂ)=0:=by ext i j;simp
     simp [this]
  smul_mem':=by
     intro c v hv g hg
-    simp only [Set.mem_setOf_eq] at hv ⊢
-    rw [zQ6a,Matrix.mul_smul,Matrix.smul_mul,hv g hg]
+    simp only [𝔐] at hv ⊢
+    rw [zQ6a,𝒷,𝒶,hv g hg]
 lemma zQ4f {g:Matrix ι ι ℂ} (hg:gᴴ*g=1) (i j:ι): ‖g i j‖ <=1:=by
   have h:=congrFun (congrFun hg j) j
-  simp only [Matrix.mul_apply,Matrix.conjTranspose_apply,Matrix.one_apply_eq] at h
+  simp only [𝒴,𝓘,ĸ] at h
   have h2:(∑ k, ‖g k j‖ ^2:ℝ)=1:=by
     have:(∑ k,((‖g k j‖ ^2:ℝ):ℂ))=1:=by
       rw [←h]
-      refine Finset.sum_congr rfl fun k _=>?_
-      rw [Complex.ofReal_pow,<-Complex.conj_mul']
+      refine 𝒥 rfl fun k _=>?_
+      rw [𝓨,<-Complex.conj_mul']
       rfl
     exact_mod_cast this
   have h3: ‖g i j‖ ^2<=1:=by
     rw [←h2]
-    exact Finset.single_le_sum (f:=fun k=> ‖g k j‖ ^2) (fun k _=>by positivity)
-      (Finset.mem_univ i)
+    exact 𝔬 (f:=fun k=> ‖g k j‖ ^2) (fun k _=>by positivity)
+      (𝒸 i)
   exact (pow_le_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).mp h3
 structure HaarData (μ:Measure Ω) (M:Ω->Matrix ι ι ℂ) (G:Set (Matrix ι ι ℂ)):Prop where
  prob:IsProbabilityMeasure μ
@@ -2213,8 +2158,8 @@ lemma HaarData.zQ4x (h:HaarData μ M G) (i k j l:ι) (c:ℂ):
   _= ‖c‖ :=by ring
 lemma zQ4n (A X:Matrix ι ι ℂ) (i j:ι):
  (A*X*Aᴴ) i j=∑ k,∑ l,A i k*X k l*star (A j l):=by
- simp only [Matrix.mul_apply,Matrix.conjTranspose_apply,Finset.sum_mul]
- rw [Finset.sum_comm]
+ simp only [𝒴,𝓘,𝔎]
+ rw [𝔰]
 lemma HaarData.zQ3g (h:HaarData μ M G) (X:Matrix ι ι ℂ) (i j:ι):
  Integrable (fun ω=>(M ω*X*(M ω)ᴴ) i j) μ:=by
  simp_rw [zQ4n]
@@ -2224,11 +2169,11 @@ def avg (h:HaarData μ M G):(ι×ι->ℂ)→ₗ[ℂ] (ι×ι->ℂ) where
  toFun v p:=∫ ω,(M ω*zQe v*(M ω)ᴴ) p.1 p.2 ∂μ
  map_add' v w:=by
     funext p
-    simp only [Pi.add_apply,zQ7c,Matrix.mul_add,Matrix.add_mul,Matrix.add_apply]
+    simp only [Pi.add_apply,zQ7c,𝓁,𝓇,𝓠]
     exact integral_add (h.zQ3g _ _ _) (h.zQ3g _ _ _)
  map_smul' c v:=by
     funext p
-    simp only [Pi.smul_apply,zQ6a,Matrix.mul_smul,Matrix.smul_mul,Matrix.smul_apply,
+    simp only [Pi.smul_apply,zQ6a,𝒷,𝒶,𝓍,
      smul_eq_mul,RingHom.id_apply]
     exact integral_const_mul c _
 lemma zQ5c (h:HaarData μ M G) (v:ι×ι->ℂ) (p:ι×ι):
@@ -2246,24 +2191,24 @@ lemma zQim (h:HaarData μ M G) (v:ι×ι->ℂ) {g:Matrix ι ι ℂ} (hg:g∈G):
   have hexp:∀ ω,((g*M ω)*zQe v*(g*M ω)ᴴ) i j=
       ∑ k,∑ l,g i k*(M ω*zQe v*(M ω)ᴴ) k l*star (g j l):=by
     intro ω
-    rw [Matrix.conjTranspose_mul,<-zQ4n]
-    simp only [Matrix.mul_assoc]
+    rw [𝔂,<-zQ4n]
+    simp only [𝒪]
   simp_rw [hexp]
   have hint:∀ k l,Integrable
       (fun ω=>g i k*(M ω*zQe v*(M ω)ᴴ) k l*star (g j l)) μ:=
     fun k l=>((h.zQ3g _ k l).const_mul _).mul_const _
   rw [integral_finset_sum _ fun k _=>integrable_finset_sum _ fun l _=>hint k l]
-  refine Finset.sum_congr rfl fun k _=>?_
+  refine 𝒥 rfl fun k _=>?_
   rw [integral_finset_sum _ fun l _=>hint k l]
-  refine Finset.sum_congr rfl fun l _=>?_
+  refine 𝒥 rfl fun l _=>?_
   simp only [zQ2d,zQ5c]
   rw [integral_mul_const,integral_const_mul]
 lemma zQkf (h:HaarData μ M G) (v:ι×ι->ℂ):avg h v∈commutant G:=by
  intro g hg
  have h1:=zQim h v hg
  have hu:=(h.unit g hg).1
- calc g*zQe (avg h v)=g*zQe (avg h v)*(gᴴ*g):=by rw [hu,Matrix.mul_one]
-  _=(g*zQe (avg h v)*gᴴ)*g:=by simp only [Matrix.mul_assoc]
+ calc g*zQe (avg h v)=g*zQe (avg h v)*(gᴴ*g):=by rw [hu,𝒿]
+  _=(g*zQe (avg h v)*gᴴ)*g:=by simp only [𝒪]
   _=zQe (avg h v)*g:=by rw [h1]
 lemma zQkg (h:HaarData μ M G) (v:ι×ι->ℂ) (hv:v∈commutant G):avg h v=v:=by
  have:=h.prob
@@ -2271,7 +2216,7 @@ lemma zQkg (h:HaarData μ M G) (v:ι×ι->ℂ) (hv:v∈commutant G):avg h v=v:=b
  rw [zQ5c]
  have hae:∀ᵐ ω ∂μ,(M ω*zQe v*(M ω)ᴴ) p.1 p.2=v p:=by
   filter_upwards [h.mem] with ω hω
-  rw [hv _ hω,Matrix.mul_assoc,(h.unit _ hω).2,Matrix.mul_one,zQ2d]
+  rw [hv _ hω,𝒪,(h.unit _ hω).2,𝒿,zQ2d]
  rw [integral_congr_ae hae]
  simp
 end
@@ -2283,11 +2228,11 @@ noncomputable section
 variable {ι:Type*} [Fintype ι] [DecidableEq ι]
 def zQi (ι:Type*) [Fintype ι] [DecidableEq ι]:Set (Matrix ι ι ℂ):=
  {g | gᴴ*g=1∧g*gᴴ=1}
-def zQk (σ:Equiv.Perm ι):Matrix ι ι ℂ:=Matrix.of fun i j=>if i=σ j then 1 else 0
+def zQk (σ:Equiv.Perm ι):Matrix ι ι ℂ:=𝓐 fun i j=>if i=σ j then 1 else 0
 lemma zQ4g (σ:Equiv.Perm ι) (X:Matrix ι ι ℂ) (i j:ι):
  (zQk σ*X) i j=X (σ.symm i) j:=by
- simp only [Matrix.mul_apply,zQk,Matrix.of_apply,ite_mul,one_mul,zero_mul]
- rw [Finset.sum_eq_single (σ.symm i)]
+ simp only [𝒴,zQk,𝒼,ite_mul,one_mul,zero_mul]
+ rw [𝓈 (σ.symm i)]
  · simp
  · intro k _ hk
    have:i≠σ k:=fun h=>hk (by rw [h];simp)
@@ -2295,23 +2240,21 @@ lemma zQ4g (σ:Equiv.Perm ι) (X:Matrix ι ι ℂ) (i j:ι):
  · simp
 lemma zQ4h (σ:Equiv.Perm ι) (X:Matrix ι ι ℂ) (i j:ι):
  (X*zQk σ) i j=X i (σ j):=by
- simp only [Matrix.mul_apply,zQk,Matrix.of_apply,mul_ite,mul_one,mul_zero]
- rw [Finset.sum_ite_eq']
+ simp only [𝒴,zQk,𝒼,mul_ite,mul_one,mul_zero]
+ rw [𝓸]
  simp
 lemma zQ3x (σ:Equiv.Perm ι):zQk σ∈zQi ι:=by
   constructor
   · ext j k
-    simp only [Matrix.mul_apply,Matrix.conjTranspose_apply,zQk,Matrix.of_apply,
-      Matrix.one_apply]
-    rw [Finset.sum_eq_single (σ j)]
+    simp only [𝒴,𝓘,zQk,𝒼, 𝓥]
+    rw [𝓈 (σ j)]
     · simp [σ.injective.eq_iff]
     · intro i _ hi
       simp [hi]
     · simp
   · ext j k
-    simp only [Matrix.mul_apply,Matrix.conjTranspose_apply,zQk,Matrix.of_apply,
-      Matrix.one_apply]
-    rw [Finset.sum_eq_single (σ.symm j)]
+    simp only [𝒴,𝓘,zQk,𝒼, 𝓥]
+    rw [𝓈 (σ.symm j)]
     · by_cases hjk:j=k
       · simp [hjk]
       · simp [hjk,Ne.symm hjk]
@@ -2342,33 +2285,32 @@ lemma HaarData.map (h:HaarData μ M G) (Φ:Matrix ι ι ℂ→*Matrix κ κ ℂ)
   rintro _ ⟨g,hg,rfl⟩ F hF
   have:=h.inv g hg (fun A=>F (Φ A)) (hF.comp hΦ)
   simpa only [map_mul] using this
-def zQm (k:ℕ) (A:Matrix ι ι ℂ):Matrix (Fin k->ι) (Fin k->ι) ℂ:=
- Matrix.of fun I J=>∏ a,A (I a) (J a)
+def zQm (k:ℕ) (A:Matrix ι ι ℂ):Matrix (Fin k->ι) (Fin k->ι) ℂ:= 𝓐 fun I J=>∏ a,A (I a) (J a)
 lemma zQ9j (k:ℕ) (A B:Matrix ι ι ℂ):zQm k (A*B)=zQm k A*zQm k B:=by
  ext I J
- simp only [zQm,Matrix.of_apply,Matrix.mul_apply]
- rw [Finset.prod_univ_sum]
- simp only [Fintype.piFinset_univ,<-Finset.prod_mul_distrib]
+ simp only [zQm,𝒼,𝒴]
+ rw [ĳ]
+ simp only [Ħ,<-𝓅]
 lemma zQdj (k:ℕ):zQm k (1:Matrix ι ι ℂ)=1:=by
   ext I J
-  simp only [zQm,Matrix.of_apply,Matrix.one_apply]
+  simp only [zQm,𝒼,𝓥]
   by_cases hIJ:I=J
   · subst hIJ;simp
   · rw [if_neg hIJ]
     obtain ⟨a,ha⟩:∃ a,I a≠J a:=by
       by_contra hc
       exact hIJ (funext fun a=>not_not.mp fun h=>hc ⟨a,h⟩)
-    exact Finset.prod_eq_zero (Finset.mem_univ a) (by simp [ha])
+    exact 𝕔 (𝒸 a) (by simp [ha])
 def zQ2e (k:ℕ):Matrix ι ι ℂ→*Matrix (Fin k->ι) (Fin k->ι) ℂ where
  toFun:=zQm k
  map_one':=zQdj k
  map_mul':=zQ9j k
 lemma zQ7d (k:ℕ) (A:Matrix ι ι ℂ):zQm k Aᴴ=(zQm k A)ᴴ:=by
  ext I J
- simp [zQm,Matrix.conjTranspose_apply,star_prod]
+ simp [zQm,𝓘,star_prod]
 lemma zQak (k:ℕ):Continuous (zQm (ι:=ι) k):=by
  refine continuous_pi fun I=>continuous_pi fun J=>?_
- simp only [zQm,Matrix.of_apply]
+ simp only [zQm,𝒼]
  exact continuous_finset_prod _ fun a _=>continuous_apply_apply (I a) (J a)
 lemma zQdk (k:ℕ) {g:Matrix ι ι ℂ} (hg:gᴴ*g=1∧g*gᴴ=1):
  (zQm k g)ᴴ*zQm k g=1∧zQm k g*(zQm k g)ᴴ=1:=by
@@ -2382,8 +2324,7 @@ open scoped Matrix BigOperators
 namespace OMA.HaarProj
 noncomputable section
 variable {ι:Type*} [Fintype ι] [DecidableEq ι] {p:ℕ}
-def zQj (σ:Equiv.Perm (Fin p)):Matrix (Fin p->ι) (Fin p->ι) ℂ:=
- Matrix.of fun I J=>if I=J∘σ then 1 else 0
+def zQj (σ:Equiv.Perm (Fin p)):Matrix (Fin p->ι) (Fin p->ι) ℂ:= 𝓐 fun I J=>if I=J∘σ then 1 else 0
 def zQ1s (σ:Equiv.Perm (Fin p)):(Fin p->ι)×(Fin p->ι)->ℂ:=
  fun q=>if q.1=q.2∘σ then 1 else 0
 lemma zQ6n (σ:Equiv.Perm (Fin p)):zQe (zQ1s (ι:=ι) σ)=zQj σ:=by
@@ -2395,31 +2336,30 @@ lemma zQch (σ:Equiv.Perm (Fin p)) (I K:Fin p->ι):I=K∘σ↔K=I∘σ.symm:=by
 lemma zQ5d (A:Matrix ι ι ℂ) (σ:Equiv.Perm (Fin p)):
  zQm p A*zQj σ=zQj σ*zQm p A:=by
  ext I J
- simp only [Matrix.mul_apply,zQm,zQj,Matrix.of_apply,mul_ite,mul_one,mul_zero,ite_mul,
+ simp only [𝒴,zQm,zQj,𝒼,mul_ite,mul_one,mul_zero,ite_mul,
   one_mul,zero_mul]
  simp_rw [zQch σ I]
- rw [Finset.sum_ite_eq',Finset.sum_ite_eq']
- simp only [Finset.mem_univ,if_true,Function.comp_apply]
- exact Fintype.prod_equiv σ _ _ (fun s=>by simp)
+ rw [𝓸,𝓸]
+ simp only [𝒸,if_true,𝓴]
+ exact ĺ σ _ _ (fun s=>by simp)
 lemma zQ5s (σ:Equiv.Perm (Fin p)):
  zQ1s σ∈commutant (zQ2e p '' zQi ι):=by
  rintro _ ⟨W,_,rfl⟩
  rw [zQ6n]
  exact zQ5d W σ
-def drho (p:ℕ) (G:Matrix ι ι ℂ):Matrix (Fin p->ι) (Fin p->ι) ℂ:=
- Matrix.of fun I J=>∑ s,(∏ t∈Finset.univ.erase s,(1:Matrix ι ι ℂ) (I t) (J t))*G (I s) (J s)
+def drho (p:ℕ) (G:Matrix ι ι ℂ):Matrix (Fin p->ι) (Fin p->ι) ℂ:= 𝓐 fun I J=>∑ s,(∏ t∈𝒲.erase s,(1:Matrix ι ι ℂ) (I t) (J t))*G (I s) (J s)
 def zQ1b (G Q:Matrix ι ι ℂ) (θ:ℝ):Matrix ι ι ℂ:=
- 1+(Real.sin θ:ℂ)•G+((Real.cos θ:ℂ)-1)•Q
+ 1+(𝖈 θ:ℂ)•G+((𝕍 θ:ℂ)-1)•Q
 lemma zQ5t (G Q:Matrix ι ι ℂ) (x y:ι):
     HasDerivAt (fun θ:ℝ=>zQ1b G Q θ x y) (G x y) 0:=by
-  have h1:HasDerivAt (fun θ:ℝ=>(Real.sin θ:ℂ)) 1 0:=by
+  have h1:HasDerivAt (fun θ:ℝ=>(𝖈 θ:ℂ)) 1 0:=by
     simpa using (Real.hasDerivAt_sin 0).ofReal_comp
-  have h2:HasDerivAt (fun θ:ℝ=>(Real.cos θ:ℂ)-1) 0 0:=by
+  have h2:HasDerivAt (fun θ:ℝ=>(𝕍 θ:ℂ)-1) 0 0:=by
     simpa using ((Real.hasDerivAt_cos 0).ofReal_comp).sub_const 1
   have e:(fun θ:ℝ=>zQ1b G Q θ x y)=fun θ:ℝ=>(1:Matrix ι ι ℂ) x y+
-      ((Real.sin θ:ℂ)*G x y+((Real.cos θ:ℂ)-1)*Q x y):=by
+      ((𝖈 θ:ℂ)*G x y+((𝕍 θ:ℂ)-1)*Q x y):=by
     funext θ
-    simp only [zQ1b,Matrix.add_apply,Matrix.smul_apply,smul_eq_mul]
+    simp only [zQ1b,𝓠,𝓍,smul_eq_mul]
     ring
   rw [e]
   have:=((h1.mul_const (G x y)).add (h2.mul_const (Q x y))).const_add ((1:Matrix ι ι ℂ) x y)
@@ -2428,7 +2368,7 @@ lemma zQg0 (G Q:Matrix ι ι ℂ):zQ1b G Q 0=1:=by
  simp [zQ1b]
 lemma zQ3a (G Q:Matrix ι ι ℂ) (I J:Fin p->ι):
  HasDerivAt (fun θ:ℝ=>zQm p (zQ1b G Q θ) I J) (drho p G I J) 0:=by
- have h:=HasDerivAt.fun_finsetProd (u:=Finset.univ)
+ have h:=HasDerivAt.fun_finsetProd (u:=𝒲)
   (f:=fun s θ=>zQ1b G Q θ (I s) (J s)) (f':=fun s=>G (I s) (J s))
   (fun s _=>zQ5t G Q (I s) (J s))
  simp only [zQg0,smul_eq_mul] at h
@@ -2439,42 +2379,40 @@ lemma zQ7e {X:Matrix (Fin p->ι) (Fin p->ι) ℂ}
     drho p G*X=X*drho p G:=by
   ext I J
   have d1:HasDerivAt (fun θ=>(zQm p (zQ1b G Q θ)*X) I J) ((drho p G*X) I J) 0:=by
-    simp only [Matrix.mul_apply]
+    simp only [𝒴]
     exact HasDerivAt.fun_sum fun K _=>(zQ3a G Q I K).mul_const (X K J)
   have d2:HasDerivAt (fun θ=>(X*zQm p (zQ1b G Q θ)) I J) ((X*drho p G) I J) 0:=by
-    simp only [Matrix.mul_apply]
+    simp only [𝒴]
     exact HasDerivAt.fun_sum fun K _=>(zQ3a G Q K J).const_mul (X I K)
   have d4:HasDerivAt (fun _:ℝ=>(0:ℂ)) ((drho p G*X) I J-(X*drho p G) I J) 0:=
-    (d1.sub d2).congr_of_eventuallyEq (Filter.Eventually.of_forall fun θ=>
+    (d1.sub d2).congr_of_eventuallyEq (𝒢 fun θ=>
       (by rw [hX _ (hW θ),sub_self]:
         (zQm p (zQ1b G Q θ)*X) I J-(X*zQm p (zQ1b G Q θ)) I J=0).symm)
   exact sub_eq_zero.mp (d4.unique (hasDerivAt_const 0 0))
 lemma zQ7f (G Q:Matrix ι ι ℂ) (hG:Gᴴ=-G) (hQ:Qᴴ=Q) (hQQ:Q*Q=Q)
     (hGQ:G*Q=G) (hQG:Q*G=G) (hGG:G*G=-Q) (θ:ℝ):
     zQ1b G Q θ∈zQi ι:=by
-  set s:ℂ:=(Real.sin θ:ℂ) with hs
-  set d:ℂ:=(Real.cos θ:ℂ)-1 with hd
-  have hss:star s=s:=by rw [hs];exact Complex.conj_ofReal _
-  have hds:star d=d:=by rw [hd,star_sub,star_one,Complex.star_def,Complex.conj_ofReal]
+  set s:ℂ:=(𝖈 θ:ℂ) with hs
+  set d:ℂ:=(𝕍 θ:ℂ)-1 with hd
+  have hss:star s=s:=by rw [hs];exact 𝒻 _
+  have hds:star d=d:=by rw [hd,star_sub,star_one,𝔛,𝒻]
   have key:2*d+s^2+d^2=0:=by
     have h:=congrArg (fun x:ℝ=>(x:ℂ)) (Real.cos_sq_add_sin_sq θ)
-    simp only [Complex.ofReal_add,Complex.ofReal_pow,Complex.ofReal_one] at h
+    simp only [ł,𝓨,𝔍] at h
     rw [hd,hs]
     linear_combination h
   have hct:(zQ1b G Q θ)ᴴ=1-s•G+d•Q:=by
-    simp only [zQ1b,Matrix.conjTranspose_add,Matrix.conjTranspose_smul,Matrix.conjTranspose_one,
+    simp only [zQ1b,𝔯,𝔒,𝕮,
       hG,hQ,<-hs,<-hd,hss,hds,smul_neg]
     abel
   have e1:(zQ1b G Q θ)ᴴ*zQ1b G Q θ=1+(2*d+s^2+d^2)•Q:=by
     rw [hct]
-    simp only [zQ1b,<-hs,<-hd,Matrix.add_mul,Matrix.mul_add,Matrix.sub_mul,Matrix.mul_sub,
-      Matrix.smul_mul,Matrix.mul_smul,Matrix.one_mul,Matrix.mul_one,hGG,hGQ,hQG,hQQ,smul_neg,
+    simp only [zQ1b,<-hs,<-hd,𝓇,𝓁,𝓩,𝓬, 𝒶,𝒷,𝓆,𝒿,hGG,hGQ,hQG,hQQ,smul_neg,
       smul_smul]
     module
   have e2:zQ1b G Q θ*(zQ1b G Q θ)ᴴ=1+(2*d+s^2+d^2)•Q:=by
     rw [hct]
-    simp only [zQ1b,<-hs,<-hd,Matrix.add_mul,Matrix.mul_add,Matrix.sub_mul,Matrix.mul_sub,
-      Matrix.smul_mul,Matrix.mul_smul,Matrix.one_mul,Matrix.mul_one,hGG,hGQ,hQG,hQQ,smul_neg,
+    simp only [zQ1b,<-hs,<-hd,𝓇,𝓁,𝓩,𝓬, 𝒶,𝒷,𝓆,𝒿,hGG,hGQ,hQG,hQQ,smul_neg,
       smul_smul]
     module
   refine ⟨?_,?_⟩
@@ -2482,118 +2420,117 @@ lemma zQ7f (G Q:Matrix ι ι ℂ) (hG:Gᴴ=-G) (hQ:Qᴴ=Q) (hQQ:Q*Q=Q)
   · rw [e2,key,zero_smul,add_zero]
 open Matrix in
 lemma zQin (G H:Matrix ι ι ℂ):drho p (G+H)=drho p G+drho p H:=by
- ext I J;simp [drho,mul_add,Finset.sum_add_distrib]
+ ext I J;simp [drho,mul_add,𝔺]
 open Matrix in
 lemma zQ5e (c:ℂ) (G:Matrix ι ι ℂ):drho p (c•G)=c•drho p G:=by
- ext I J;simp [drho,Finset.mul_sum,mul_left_comm]
+ ext I J;simp [drho,𝓢,mul_left_comm]
 lemma zQio (G H:Matrix ι ι ℂ):drho p (G-H)=drho p G-drho p H:=by
  rw [sub_eq_add_neg,zQin,<-neg_one_smul ℂ H,zQ5e,neg_one_smul,<-sub_eq_add_neg]
-lemma zQ3y (a b:ι) (c:ℂ):Matrix.single a b (-c)=-Matrix.single a b c:=by
+lemma zQ3y (a b:ι) (c:ℂ):𝓜 a b (-c)=-𝓜 a b c:=by
  ext x y
- simp only [Matrix.single_apply,Matrix.neg_apply]
+ simp only [𝕑,Matrix.neg_apply]
  split_ifs<;>simp
 lemma zQ4y {X:Matrix (Fin p->ι) (Fin p->ι) ℂ}
     (hX:∀ W∈zQi ι,zQm p W*X=X*zQm p W) (a b:ι):
-    drho p (Matrix.single a b 1)*X=X*drho p (Matrix.single a b 1):=by
+    drho p (𝓜 a b 1)*X=X*drho p (𝓜 a b 1):=by
   by_cases hab:a=b
   · subst hab
-    have h:=zQ7e hX (Complex.I•Matrix.single a a 1) (Matrix.single a a 1)
-      (zQ7f _ _ (by simp [Matrix.conjTranspose_smul,zQ3y]) (by simp) (by simp)
-        (by simp [Matrix.smul_mul]) (by simp [Matrix.mul_smul])
-        (by simp [Matrix.smul_mul,Matrix.mul_smul,smul_smul,zQ3y]))
-    rw [zQ5e,Matrix.smul_mul,Matrix.mul_smul] at h
-    exact smul_right_injective _ Complex.I_ne_zero h
+    have h:=zQ7e hX (𝒜•𝓜 a a 1) (𝓜 a a 1)
+      (zQ7f _ _ (by simp [𝔒,zQ3y]) (by simp) (by simp)
+        (by simp [𝒶]) (by simp [𝒷])
+        (by simp [𝒶,𝒷,smul_smul,zQ3y]))
+    rw [zQ5e,𝒶,𝒷] at h
+    exact smul_right_injective _ 𝔃 h
   · have hba:b≠a:=Ne.symm hab
-    set Q:Matrix ι ι ℂ:=Matrix.single a a 1+Matrix.single b b 1 with hQ
+    set Q:Matrix ι ι ℂ:=𝓜 a a 1+𝓜 b b 1 with hQ
     have hQQ:Q*Q=Q:=by
-      simp [hQ,Matrix.add_mul,Matrix.mul_add,hab,hba]
-    have h1:=zQ7e hX (Matrix.single b a 1-Matrix.single a b 1) Q
+      simp [hQ,𝓇,𝓁,hab,hba]
+    have h1:=zQ7e hX (𝓜 b a 1-𝓜 a b 1) Q
       (zQ7f _ _ (by simp [Matrix.conjTranspose_sub,sub_eq_add_neg])
-        (by simp [hQ,Matrix.conjTranspose_add]) hQQ
-        (by simp [hQ,Matrix.sub_mul,Matrix.mul_add,hab,hba]<;>abel)
-        (by simp [hQ,Matrix.add_mul,Matrix.mul_sub,hab,hba]<;>abel)
-        (by simp [hQ,Matrix.sub_mul,Matrix.mul_sub,hab,hba]<;>abel))
-    have h2:=zQ7e hX (Complex.I•(Matrix.single a b 1+Matrix.single b a 1)) Q
-      (zQ7f _ _ (by simp [Matrix.conjTranspose_smul,Matrix.conjTranspose_add,zQ3y]<;>abel)
-        (by simp [hQ,Matrix.conjTranspose_add]) hQQ
-        (by simp [hQ,Matrix.smul_mul,Matrix.add_mul,Matrix.mul_add,hab,hba]<;>abel)
-        (by simp [hQ,Matrix.mul_smul,Matrix.add_mul,Matrix.mul_add,hab,hba]<;>abel)
-        (by simp [hQ,Matrix.smul_mul,Matrix.mul_smul,smul_smul,Matrix.add_mul,Matrix.mul_add,
+        (by simp [hQ,𝔯]) hQQ
+        (by simp [hQ,𝓩,𝓁,hab,hba]<;>abel)
+        (by simp [hQ,𝓇,𝓬,hab,hba]<;>abel)
+        (by simp [hQ,𝓩,𝓬,hab,hba]<;>abel))
+    have h2:=zQ7e hX (𝒜•(𝓜 a b 1+𝓜 b a 1)) Q
+      (zQ7f _ _ (by simp [𝔒,𝔯,zQ3y]<;>abel)
+        (by simp [hQ,𝔯]) hQQ
+        (by simp [hQ,𝒶,𝓇,𝓁,hab,hba]<;>abel)
+        (by simp [hQ,𝒷,𝓇,𝓁,hab,hba]<;>abel)
+        (by simp [hQ,𝒶,𝒷,smul_smul,𝓇,𝓁,
           hab,hba,zQ3y]<;>abel))
-    have e:Matrix.single a b (1:ℂ)=((1/2:ℂ)•((Complex.I*-1)•(Complex.I•
-        (Matrix.single a b 1+Matrix.single b a 1))-(Matrix.single b a 1-Matrix.single a b 1))):=by
-      have:Complex.I*-1*Complex.I=1:=by rw [mul_comm,<-mul_assoc,Complex.I_mul_I];ring
+    have e:𝓜 a b (1:ℂ)=((1/2:ℂ)•((𝒜*-1)•(𝒜•
+        (𝓜 a b 1+𝓜 b a 1))-(𝓜 b a 1-𝓜 a b 1))):=by
+      have:𝒜*-1*𝒜=1:=by rw [mul_comm,<-mul_assoc,𝓰];ring
       rw [smul_smul,this,one_smul]
       module
-    rw [e,zQ5e,zQio,zQ5e,Matrix.smul_mul,Matrix.mul_smul,Matrix.sub_mul,
-      Matrix.mul_sub,Matrix.smul_mul,Matrix.mul_smul,h1,h2]
+    rw [e,zQ5e,zQio,zQ5e,𝒶,𝒷,𝓩, 𝓬,𝒶,𝒷,h1,h2]
 lemma zQ9k (a:ι) (I J:Fin p->ι):
-    drho p (Matrix.single a a 1) I J=
-      if I=J then ((Finset.univ.filter fun s=>I s=a).card:ℂ) else 0:=by
-  simp only [drho,Matrix.of_apply,Matrix.single_apply,Matrix.one_apply]
+    drho p (𝓜 a a 1) I J=
+      if I=J then ((𝒲.filter fun s=>I s=a).card:ℂ) else 0:=by
+  simp only [drho,𝒼,𝕑,𝓥]
   split_ifs with hIJ
   · subst hIJ
     simp only [if_true,Finset.prod_const_one,one_mul,and_self]
     rw [Finset.card_filter]
     push_cast
-    refine Finset.sum_congr rfl fun s _=>?_
+    refine 𝒥 rfl fun s _=>?_
     by_cases h:a=I s<;>simp [h,eq_comm]
-  · refine Finset.sum_eq_zero fun s _=>?_
+  · refine 𝔁 fun s _=>?_
     by_cases h:a=I s∧a=J s
     · obtain ⟨h1,h2⟩:=h
-      have:∃ t∈Finset.univ.erase s,I t≠J t:=by
+      have:∃ t∈𝒲.erase s,I t≠J t:=by
         by_contra hc
         push Not at hc
         apply hIJ
         funext t
         by_cases hts:t=s
         · subst hts;rw [←h1,<-h2]
-        · exact hc t (Finset.mem_erase.mpr ⟨hts,Finset.mem_univ t⟩)
+        · exact hc t (Finset.mem_erase.mpr ⟨hts,𝒸 t⟩)
       obtain ⟨t,ht,hne⟩:=this
-      rw [Finset.prod_eq_zero ht (by simp [hne])]
+      rw [𝕔 ht (by simp [hne])]
       simp
     · simp [h]
 lemma zQ9l {X:Matrix (Fin p->ι) (Fin p->ι) ℂ}
     (hX:∀ W∈zQi ι,zQm p W*X=X*zQm p W) (I J:Fin p->ι) (hIJ:X I J≠0)
-    (a:ι):(Finset.univ.filter fun s=>I s=a).card=(Finset.univ.filter fun s=>J s=a).card:=by
+    (a:ι):(𝒲.filter fun s=>I s=a).card=(𝒲.filter fun s=>J s=a).card:=by
   have h:=congrFun (congrFun (zQ4y hX a a) I) J
-  simp only [Matrix.mul_apply,zQ9k,ite_mul,zero_mul,mul_ite,mul_zero] at h
-  rw [Finset.sum_ite_eq,Finset.sum_ite_eq'] at h
-  simp only [Finset.mem_univ,if_true] at h
-  have h2:(((Finset.univ.filter fun s=>I s=a).card:ℂ)-(Finset.univ.filter fun s=>J s=a).card)
+  simp only [𝒴,zQ9k,ite_mul,zero_mul,mul_ite,mul_zero] at h
+  rw [𝖖,𝓸] at h
+  simp only [𝒸,if_true] at h
+  have h2:(((𝒲.filter fun s=>I s=a).card:ℂ)-(𝒲.filter fun s=>J s=a).card)
       *X I J=0:=by rw [sub_mul];rw [h];ring
   rcases mul_eq_zero.mp h2 with h3 | h3
   · exact_mod_cast sub_eq_zero.mp h3
   · exact absurd h3 hIJ
-lemma zQ6b {v:Fin p->ι} (hv:Function.Injective v) (K:Fin p->ι)
-    (hc:∀ a,(Finset.univ.filter fun s=>K s=a).card=(Finset.univ.filter fun s=>v s=a).card):
+lemma zQ6b {v:Fin p->ι} (hv:𝒭 v) (K:Fin p->ι)
+    (hc:∀ a,(𝒲.filter fun s=>K s=a).card=(𝒲.filter fun s=>v s=a).card):
     ∃ σ:Equiv.Perm (Fin p),K=v∘σ:=by
   have hmem:∀ s,∃ t,v t=K s:=by
     intro s
     have h:=hc (K s)
-    have hpos:0<(Finset.univ.filter fun t=>K t=K s).card:=
+    have hpos:0<(𝒲.filter fun t=>K t=K s).card:=
       Finset.card_pos.mpr ⟨s,by simp⟩
     rw [h] at hpos
     obtain ⟨t,ht⟩:=Finset.card_pos.mp hpos
-    exact ⟨t,(Finset.mem_filter.mp ht).2⟩
+    exact ⟨t,(𝓡.mp ht).2⟩
   choose f hf using hmem
   have hK:∀ s s',K s=K s'->s=s':=by
     intro s s' hss
     by_contra hne
     have h:=hc (K s)
-    have h1:(Finset.univ.filter fun t=>v t=K s).card<=1:=by
+    have h1:(𝒲.filter fun t=>v t=K s).card<=1:=by
       rw [Finset.card_le_one]
       intro x hx y hy
-      exact hv ((Finset.mem_filter.mp hx).2.trans (Finset.mem_filter.mp hy).2.symm)
-    have h2:2<=(Finset.univ.filter fun t=>K t=K s).card:=by
-      have:({s,s'}:Finset (Fin p))⊆Finset.univ.filter fun t=>K t=K s:=by
+      exact hv ((𝓡.mp hx).2.trans (𝓡.mp hy).2.symm)
+    have h2:2<=(𝒲.filter fun t=>K t=K s).card:=by
+      have:({s,s'}:Finset (Fin p))⊆𝒲.filter fun t=>K t=K s:=by
         intro x hx
         simp only [Finset.mem_insert,Finset.mem_singleton] at hx
         rcases hx with rfl | rfl<;>simp [hss]
       calc 2=({s,s'}:Finset (Fin p)).card:=(Finset.card_pair hne).symm
-        _<=_:=Finset.card_le_card this
+        _<=_:=𝖊 this
     omega
-  have finj:Function.Injective f:=by
+  have finj:𝒭 f:=by
     intro s s' h
     apply hK
     rw [←hf s,<-hf s',h]
@@ -2606,45 +2543,45 @@ lemma zQ95 {v:(Fin p->ι)×(Fin p->ι)->ℂ}
  fun W hW=>hv _ ⟨W,hW,rfl⟩
 lemma zQ7g (π:Equiv.Perm ι) (I J:Fin p->ι):
  zQm p (zQk π) I J=if I=π∘J then 1 else 0:=by
- simp only [zQm,zQk,Matrix.of_apply]
+ simp only [zQm,zQk,𝒼]
  split_ifs with h
  · subst h;simp
  · obtain ⟨s,hs⟩:∃ s,I s≠π (J s):=by
       by_contra hc;push Not at hc;exact h (funext hc)
-   exact Finset.prod_eq_zero (Finset.mem_univ s) (by simp [hs])
+   exact 𝕔 (𝒸 s) (by simp [hs])
 lemma zQip {X:Matrix (Fin p->ι) (Fin p->ι) ℂ}
  (hX:∀ W∈zQi ι,zQm p W*X=X*zQm p W) (π:Equiv.Perm ι) (K J:Fin p->ι):
  X K (π∘J)=X (π.symm∘K) J:=by
  have h:=congrFun (congrFun (hX (zQk π) (zQ3x π)) K) J
- simp only [Matrix.mul_apply,zQ7g,ite_mul,one_mul,zero_mul,mul_ite,mul_one,
+ simp only [𝒴,zQ7g,ite_mul,one_mul,zero_mul,mul_ite,mul_one,
   mul_zero] at h
  have e1:∀ L:Fin p->ι,(K=π∘ L)↔(L=π.symm∘K):=by
   intro L;constructor
   · rintro rfl;funext s;simp
   · rintro rfl;funext s;simp
  simp_rw [e1] at h
- rw [Finset.sum_ite_eq',Finset.sum_ite_eq'] at h
- simp only [Finset.mem_univ,if_true] at h
+ rw [𝓸,𝓸] at h
+ simp only [𝒸,if_true] at h
  exact h.symm
-lemma zQ9m {v J:Fin p->ι} (hv:Function.Injective v) (hJ:Function.Injective J):
+lemma zQ9m {v J:Fin p->ι} (hv:𝒭 v) (hJ:𝒭 J):
  ∃ π:Equiv.Perm ι,J=π∘v:=by
  classical
- let e:{x//x∈Set.range v}≃{x//x∈Set.range J}:=
+ let e:{x//x∈𝔝 v}≃{x//x∈𝔝 J}:=
   (Equiv.ofInjective v hv).symm.trans (Equiv.ofInjective J hJ)
  refine ⟨e.extendSubtype,?_⟩
  funext s
- simp only [Function.comp_apply]
+ simp only [𝓴]
  rw [Equiv.extendSubtype_apply_of_mem e (v s) ⟨s,rfl⟩]
  simp [e]
 lemma zQal {J:Fin p->ι} {s0:Fin p} {b:ι} (hb:∀ t,J t≠b) (L:Fin p->ι):
-    drho p (Matrix.single (J s0) b 1) L (Function.update J s0 b)=if L=J then 1 else 0:=by
-  simp only [drho,Matrix.of_apply]
-  rw [Finset.sum_eq_single s0]
-  · simp only [Function.update_self,Matrix.single_apply,and_true]
-    have zQ1w:(∏ t∈Finset.univ.erase s0,(1:Matrix ι ι ℂ) (L t) (Function.update J s0 b t))=
-        ∏ t∈Finset.univ.erase s0,(if L t=J t then (1:ℂ) else 0):=by
-      refine Finset.prod_congr rfl fun t ht=>?_
-      rw [Function.update_of_ne (Finset.ne_of_mem_erase ht),Matrix.one_apply]
+    drho p (𝓜 (J s0) b 1) L (ā J s0 b)=if L=J then 1 else 0:=by
+  simp only [drho,𝒼]
+  rw [𝓈 s0]
+  · simp only [Function.update_self,𝕑,and_true]
+    have zQ1w:(∏ t∈𝒲.erase s0,(1:Matrix ι ι ℂ) (L t) (ā J s0 b t))=
+        ∏ t∈𝒲.erase s0,(if L t=J t then (1:ℂ) else 0):=by
+      refine 𝓙 rfl fun t ht=>?_
+      rw [𝔢 (Finset.ne_of_mem_erase ht),𝓥]
     rw [zQ1w]
     by_cases hLJ:L=J
     · subst hLJ;simp
@@ -2653,24 +2590,24 @@ lemma zQal {J:Fin p->ι} {s0:Fin p} {b:ι} (hb:∀ t,J t≠b) (L:Fin p->ι):
         by_contra hc;push Not at hc;exact hLJ (funext hc)
       by_cases hus:u=s0
       · subst hus;simp [Ne.symm hu]
-      · rw [Finset.prod_eq_zero (Finset.mem_erase.mpr ⟨hus,Finset.mem_univ u⟩) (by simp [hu]),
+      · rw [𝕔 (Finset.mem_erase.mpr ⟨hus,𝒸 u⟩) (by simp [hu]),
           zero_mul]
   · intro s _ hs
-    rw [Function.update_of_ne hs,Matrix.single_apply,if_neg (fun h=>hb s h.2.symm),mul_zero]
+    rw [𝔢 hs,𝕑,if_neg (fun h=>hb s h.2.symm),mul_zero]
   · simp
-theorem zQ5u (hp:p<=Fintype.card ι):
+theorem zQ5u (hp:p<=𝔞 ι):
     commutant (zQ2e p '' zQi ι)<=
-      Submodule.span ℂ (Set.range (zQ1s (ι:=ι) (p:=p))):=by
+      Submodule.span ℂ (𝔝 (zQ1s (ι:=ι) (p:=p))):=by
   classical
   intro v hv
   have hX:=zQ95 hv
-  obtain ⟨v0,hv0⟩:∃ v0:Fin p->ι,Function.Injective v0:=by
-    have:Fintype.card (Fin p)<=Fintype.card ι:=by simpa using hp
-    obtain ⟨f⟩:=Function.Embedding.nonempty_of_card_le this
+  obtain ⟨v0,hv0⟩:∃ v0:Fin p->ι,𝒭 v0:=by
+    have:𝔞 (Fin p)<=𝔞 ι:=by simpa using hp
+    obtain ⟨f⟩:=𝕢 this
     exact ⟨f,f.injective⟩
   set c:Equiv.Perm (Fin p)->ℂ:=fun σ=>zQe v (v0∘σ) v0 with hc
   set w:(Fin p->ι)×(Fin p->ι)->ℂ:=∑ σ,c σ•zQ1s σ with hw
-  have zQmb:w∈Submodule.span ℂ (Set.range (zQ1s (ι:=ι) (p:=p))):=
+  have zQmb:w∈Submodule.span ℂ (𝔝 (zQ1s (ι:=ι) (p:=p))):=
     Submodule.sum_mem _ fun σ _=>Submodule.smul_mem _ _ (Submodule.subset_span ⟨σ,rfl⟩)
   have zQnk:w∈commutant (zQ2e p '' zQi ι):=
     Submodule.sum_mem _ fun σ _=>Submodule.smul_mem _ _ (zQ5s σ)
@@ -2679,106 +2616,105 @@ theorem zQ5u (hp:p<=Fintype.card ι):
   have hYc:=zQ95 hY
   have zQnl:∀ K,w (K,v0)=∑ σ,c σ*(if K=v0∘σ then 1 else 0):=by
     intro K
-    simp only [hw,Finset.sum_apply,Pi.smul_apply,smul_eq_mul,zQ1s]
+    simp only [hw,Ă,Pi.smul_apply,smul_eq_mul,zQ1s]
   have col0:∀ K,zQe (v-w) K v0=0:=by
     intro K
     simp only [zQ2d,Pi.sub_apply,zQnl]
     by_cases hK:∃ σ0:Equiv.Perm (Fin p),K=v0∘σ0
     · obtain ⟨σ0,rfl⟩:=hK
-      rw [Finset.sum_eq_single σ0]
+      rw [𝓈 σ0]
       · simp [hc]
       · intro σ _ hσ
         have:v0∘σ0≠v0∘σ:=by
           intro h;apply hσ;refine Equiv.ext fun s=>?_
           have:=congrFun h s
-          simp only [Function.comp_apply] at this
+          simp only [𝓴] at this
           exact (hv0 this).symm
         simp [this]
       · simp
     · have zQnm:zQe v K v0=0:=by
         by_contra hne
         exact hK (zQ6b hv0 K (zQ9l hX K v0 hne))
-      have hs:∑ σ,c σ*(if K=v0∘σ then (1:ℂ) else 0)=0:=
-        Finset.sum_eq_zero fun σ _=>by
+      have hs:∑ σ,c σ*(if K=v0∘σ then (1:ℂ) else 0)=0:= 𝔁 fun σ _=>by
           rw [if_neg (fun h=>hK ⟨σ,h⟩),mul_zero]
       rw [hs]
       simpa using zQnm
-  have colInj:∀ K J,Function.Injective J->zQe (v-w) K J=0:=by
+  have colInj:∀ K J,𝒭 J->zQe (v-w) K J=0:=by
     intro K J hJ
     obtain ⟨π,rfl⟩:=zQ9m hv0 hJ
     rw [zQip hYc π K v0,col0]
-  have colAll : ∀ (m:ℕ) (J:Fin p->ι),p-(Finset.univ.image J).card=m->
+  have colAll : ∀ (m:ℕ) (J:Fin p->ι),p-(𝒲.image J).card=m->
       ∀ K,zQe (v-w) K J=0:=by
     intro m
     induction m using Nat.strong_induction_on with
     | _ m ih=>
       intro J hm K
-      by_cases hinj:Function.Injective J
+      by_cases hinj:𝒭 J
       · exact colInj K J hinj
-      · have hlt:(Finset.univ.image J).card<p:=by
+      · have hlt:(𝒲.image J).card<p:=by
           by_contra hge
           push Not at hge
           apply hinj
-          have hle:(Finset.univ.image J).card<=Finset.univ.card:=Finset.card_image_le
-          have heq:(Finset.univ.image J).card=(Finset.univ:Finset (Fin p)).card:=by
-            simp only [Finset.card_univ,Fintype.card_fin] at hle ⊢;omega
+          have hle:(𝒲.image J).card<=𝒲.card:=Finset.card_image_le
+          have heq:(𝒲.image J).card=(𝒲:Finset (Fin p)).card:=by
+            simp only [𝓦,𝒺] at hle ⊢;omega
           intro x y hxy
-          exact Finset.card_image_iff.mp heq (Finset.mem_coe.mpr (Finset.mem_univ x))
-            (Finset.mem_coe.mpr (Finset.mem_univ y)) hxy
+          exact Finset.card_image_iff.mp heq (𝖃.mpr (𝒸 x))
+            (𝖃.mpr (𝒸 y)) hxy
         obtain ⟨s0,s1,hs01,hJs⟩:∃ s0 s1,s0≠s1∧J s0=J s1:=by
           by_contra hc;push Not at hc
           exact hinj fun x y hxy=>by_contra fun hne=>hc x y hne hxy
-        obtain ⟨b,hb⟩:∃ b,b∉Finset.univ.image J:=by
+        obtain ⟨b,hb⟩:∃ b,b∉𝒲.image J:=by
           by_contra hc;push Not at hc
-          have:(Finset.univ:Finset ι)⊆Finset.univ.image J:=fun x _=>hc x
-          have:=Finset.card_le_card this
-          rw [Finset.card_univ] at this
+          have:(𝒲:Finset ι)⊆𝒲.image J:=fun x _=>hc x
+          have:=𝖊 this
+          rw [𝓦] at this
           omega
-        have hb':∀ t,J t≠b:=fun t ht=>hb (Finset.mem_image.mpr ⟨t,Finset.mem_univ t,ht⟩)
-        set J':=Function.update J s0 b with hJ'
-        have himg:Finset.univ.image J'=insert b (Finset.univ.image J):=by
+        have hb':∀ t,J t≠b:=fun t ht=>hb (𝕲.mpr ⟨t,𝒸 t,ht⟩)
+        set J':=ā J s0 b with hJ'
+        have himg:𝒲.image J'=insert b (𝒲.image J):=by
           ext x
-          simp only [Finset.mem_image,Finset.mem_univ,true_and,Finset.mem_insert]
+          simp only [𝕲,𝒸,true_and,Finset.mem_insert]
           constructor
           · rintro ⟨t,rfl⟩
             by_cases ht:t=s0
             · subst ht;left;simp [hJ']
-            · right;exact ⟨t,by simp [hJ',Function.update_of_ne ht]⟩
+            · right;exact ⟨t,by simp [hJ',𝔢 ht]⟩
           · rintro (rfl | ⟨t,rfl⟩)
             · exact ⟨s0,by simp [hJ']⟩
             · by_cases ht:t=s0
               · subst ht
-                exact ⟨s1,by rw [hJ',Function.update_of_ne hs01.symm];exact hJs.symm⟩
-              · exact ⟨t,by simp [hJ',Function.update_of_ne ht]⟩
-        have zQjz:(Finset.univ.image J').card=(Finset.univ.image J).card+1:=by
+                exact ⟨s1,by rw [hJ',𝔢 hs01.symm];exact hJs.symm⟩
+              · exact ⟨t,by simp [hJ',𝔢 ht]⟩
+        have zQjz:(𝒲.image J').card=(𝒲.image J).card+1:=by
           rw [himg,Finset.card_insert_of_notMem hb]
-        have hm':p-(Finset.univ.image J').card< m:=by omega
+        have hm':p-(𝒲.image J').card< m:=by omega
         have zQnn:=ih _ hm' J' rfl
         have key:=congrFun (congrFun (zQ4y hYc (J s0) b) K) J'
-        rw [Matrix.mul_apply,Matrix.mul_apply,hJ'] at key
+        rw [𝒴,𝒴,hJ'] at key
         simp only [zQal hb',mul_ite,mul_one,mul_zero] at key
-        rw [Finset.sum_ite_eq'] at key
-        simp only [Finset.mem_univ,if_true] at key
+        rw [𝓸] at key
+        simp only [𝒸,if_true] at key
         rw [←key]
-        refine Finset.sum_eq_zero fun L _=>?_
+        refine 𝔁 fun L _=>?_
         rw [←hJ',zQnn L,mul_zero]
   funext q
   have h:=colAll _ q.2 rfl q.1
   simp only [zQ2d,Pi.sub_apply] at h
   exact sub_eq_zero.mp h
-lemma zQ4o (hp:p<=Fintype.card ι):
+lemma zQ4o (hp:p<=𝔞 ι):
  LinearIndependent ℂ (zQ1s (ι:=ι) (p:=p)):=by
  classical
- obtain ⟨v0,hv0⟩:∃ v0:Fin p->ι,Function.Injective v0:=by
-  have:Fintype.card (Fin p)<=Fintype.card ι:=by simpa using hp
-  obtain ⟨f⟩:=Function.Embedding.nonempty_of_card_le this
+ obtain ⟨v0,hv0⟩:∃ v0:Fin p->ι,𝒭 v0:=by
+  have:𝔞 (Fin p)<=𝔞 ι:=by simpa using hp
+  obtain ⟨f⟩:=𝕢 this
   exact ⟨f,f.injective⟩
  rw [linearIndependent_iff']
  intro s g hg τ hτ
  have h:=congrFun hg (v0∘τ,v0)
- simp only [Finset.sum_apply,Pi.smul_apply,smul_eq_mul,zQ1s,Pi.zero_apply,mul_ite,
+ simp only [Ă,Pi.smul_apply,smul_eq_mul,zQ1s,Pi.zero_apply,mul_ite,
   mul_one,mul_zero] at h
- rw [Finset.sum_eq_single τ] at h
+ rw [𝓈 τ] at h
  · simpa using h
  · intro σ _ hσ
    rw [if_neg]
@@ -2786,12 +2722,12 @@ lemma zQ4o (hp:p<=Fintype.card ι):
    apply hσ
    refine Equiv.ext fun x=>?_
    have:=congrFun he x
-   simp only [Function.comp_apply] at this
+   simp only [𝓴] at this
    exact (hv0 this).symm
  · intro h';exact absurd hτ h'
-theorem zQ8m (hp:p<=Fintype.card ι):
+theorem zQ8m (hp:p<=𝔞 ι):
  commutant (zQ2e p '' zQi ι)=
-  Submodule.span ℂ (Set.range (zQ1s (ι:=ι) (p:=p))):=
+  Submodule.span ℂ (𝔝 (zQ1s (ι:=ι) (p:=p))):=
  le_antisymm (zQ5u hp)
   (Submodule.span_le.mpr (by rintro _ ⟨σ,rfl⟩;exact zQ5s σ))
 end
@@ -2804,7 +2740,7 @@ namespace OMA.P_arxiv_2409_03687
 open OMA.S_arxiv_2409_03687
 noncomputable local instance instMSU (n:ℕ):MeasurableSpace (UGroup n):=borel (UGroup n)
 local instance instBSU (n:ℕ):BorelSpace (UGroup n):=⟨rfl⟩
-noncomputable def F (s:ℂ) (y:ℂ):ℂ:=Complex.cpow (‖y‖ :ℂ) (2*s)
+noncomputable def F (s:ℂ) (y:ℂ):ℂ:=𝔶 (‖y‖ :ℂ) (2*s)
 lemma zQ7h (s:ℂ):Measurable (F s):=by
  unfold F
  have h:Measurable fun y:ℂ=>((‖y‖ :ℝ):ℂ):=
@@ -2812,25 +2748,25 @@ lemma zQ7h (s:ℂ):Measurable (F s):=by
  exact h.pow_const (2*s)
 lemma zQeu (y:ℂ):F 0 y=1:=by simp [F]
 lemma zQ7i {s:ℂ} (hs:s≠0):F s 0=0:=by
- simp only [F,norm_zero,Complex.ofReal_zero]
- exact Complex.zero_cpow (mul_ne_zero two_ne_zero hs)
+ simp only [F,norm_zero,ĵ]
+ exact ň (mul_ne_zero two_ne_zero hs)
 lemma zQdl {s y:ℂ} (hy:y≠0): ‖F s y‖ = ‖y‖ ^(2*s.re):=by
  have h:(0:ℝ)< ‖y‖ :=norm_pos_iff.mpr hy
- have:=Complex.norm_cpow_eq_rpow_re_of_pos h (2*s)
- simpa [F,Complex.mul_re] using this
+ have:=𝔮 h (2*s)
+ simpa [F,𝔌] using this
 lemma zQbg (s:ℂ) {y:ℂ} (hy:y≠0):ContinuousAt (F s) y:=by
  have h:(0:ℝ)< ‖y‖ :=norm_pos_iff.mpr hy
  have h1:ContinuousAt (fun y:ℂ=>(‖y‖ :ℂ)) y:=
-  (Complex.continuous_ofReal.comp continuous_norm).continuousAt
+  (𝒣.comp continuous_norm).continuousAt
  have h2:(‖y‖ :ℂ)∈Complex.slitPlane:=Complex.ofReal_mem_slitPlane.mpr h
  exact h1.cpow continuousAt_const h2
 lemma zQev {x r q₁ q₂:ℝ} (hx:0<x) (h₁:q₁<=r) (h₂:r<=q₂):
  x^r<=x^q₁+x^q₂:=by
  rcases le_total x 1 with h | h
- · have:=Real.rpow_le_rpow_of_exponent_ge hx h h₁
-   linarith [Real.rpow_nonneg hx.le q₂]
- · have:=Real.rpow_le_rpow_of_exponent_le h h₂
-   linarith [Real.rpow_nonneg hx.le q₁]
+ · have:=ă hx h h₁
+   linarith [𝒩 hx.le q₂]
+ · have:=𝔖 h h₂
+   linarith [𝒩 hx.le q₁]
 lemma zQhn {s:ℂ} (hs:s≠0) {q₁ q₂:ℝ} (h₁:q₁<=2*s.re) (h₂:2*s.re<=q₂) (y:ℂ):
  ‖F s y‖ <= ‖y‖ ^q₁+ ‖y‖ ^q₂:=by
  by_cases hy:y=0
@@ -2883,30 +2819,29 @@ lemma zQg2 {s:ℂ} (hs:s≠0) {q₁ q₂ a b:ℝ} (h₁:q₁<2*s.re) (h₂:2*s.r
  · rw [zQg1 ha hb hin.1 hin.2,sub_self,mul_zero];exact hR
  have hF: ‖F s y‖ *(1-cut a b y)<= ‖y‖ ^(2*s.re):=by
   rw [zQdl hy]
-  have:0<= ‖y‖ ^(2*s.re):=Real.rpow_nonneg hpos.le _
+  have:0<= ‖y‖ ^(2*s.re):=𝒩 hpos.le _
   nlinarith
  refine hF.trans ?_
  rcases not_and_or.mp hin with h | h
  · push Not at h
    have e: ‖y‖ ^(2*s.re)= ‖y‖ ^(2*s.re-q₁)* ‖y‖ ^q₁:=by
-      rw [←Real.rpow_add hpos];ring_nf
+      rw [←𝔚 hpos];ring_nf
    have e2: ‖y‖ ^(2*s.re-q₁)<=a^(2*s.re-q₁):=
       Real.rpow_le_rpow hpos.le h.le (by linarith)
    have:0<=b^(2*s.re-q₂)* ‖y‖ ^q₂:=by positivity
-   rw [e];nlinarith [Real.rpow_nonneg hpos.le q₁]
+   rw [e];nlinarith [𝒩 hpos.le q₁]
  · push Not at h
    have e: ‖y‖ ^(2*s.re)= ‖y‖ ^(2*s.re-q₂)* ‖y‖ ^q₂:=by
-      rw [←Real.rpow_add hpos];ring_nf
-   have e2: ‖y‖ ^(2*s.re-q₂)<=b^(2*s.re-q₂):=
-      Real.rpow_le_rpow_of_nonpos hb h.le (by linarith)
+      rw [←𝔚 hpos];ring_nf
+   have e2: ‖y‖ ^(2*s.re-q₂)<=b^(2*s.re-q₂):= ē hb h.le (by linarith)
    have:0<=a^(2*s.re-q₁)* ‖y‖ ^q₁:=by positivity
-   rw [e];nlinarith [Real.rpow_nonneg hpos.le q₂]
+   rw [e];nlinarith [𝒩 hpos.le q₂]
 lemma zQg3 {s:ℂ} {a b:ℝ} (ha:0<a) (hb:0<b) (y:ℂ):
     ‖F s y*(cut a b y:ℂ)‖ <=(a/2)^(2*s.re)+(2*b)^(2*s.re):=by
   have hc0:=zQam a b y
   have hc1:=zQ6c a b y
   have hR:0<=(a/2)^(2*s.re)+(2*b)^(2*s.re):=by positivity
-  rw [norm_mul,Complex.norm_real,Real.norm_eq_abs,abs_of_nonneg hc0]
+  rw [norm_mul,𝒵,𝒱,abs_of_nonneg hc0]
   by_cases h1: ‖y‖ <=a/2
   · rw [zQ4i ha h1,mul_zero];exact hR
   by_cases h2:2*b<= ‖y‖
@@ -2919,10 +2854,10 @@ lemma zQg3 {s:ℂ} {a b:ℝ} (ha:0<a) (hb:0<b) (y:ℂ):
   have key: ‖y‖ ^(2*s.re)<=(a/2)^(2*s.re)+(2*b)^(2*s.re):=by
     rcases le_total 0 (2*s.re) with hr | hr
     · have:=Real.rpow_le_rpow hpos.le h2.le hr
-      linarith [Real.rpow_nonneg (by linarith:(0:ℝ)<=a/2) (2*s.re)]
-    · have:=Real.rpow_le_rpow_of_nonpos (by linarith) h1.le hr
-      linarith [Real.rpow_nonneg (by linarith:(0:ℝ)<=2*b) (2*s.re)]
-  have:0<= ‖y‖ ^(2*s.re):=Real.rpow_nonneg hpos.le _
+      linarith [𝒩 (by linarith:(0:ℝ)<=a/2) (2*s.re)]
+    · have:=ē (by linarith) h1.le hr
+      linarith [𝒩 (by linarith:(0:ℝ)<=2*b) (2*s.re)]
+  have:0<= ‖y‖ ^(2*s.re):=𝒩 hpos.le _
   nlinarith
 lemma zQan {s:ℂ} {a b:ℝ} (ha:0<a):
  Continuous (fun y=>F s y*(cut a b y:ℂ)):=by
@@ -2936,7 +2871,7 @@ lemma zQan {s:ℂ} {a b:ℝ} (ha:0<a):
    rw [Metric.mem_ball,dist_zero_right] at hx
    rw [zQ4i ha hx.le];simp
  · exact (zQbg s hy).mul
-      (Complex.continuous_ofReal.comp (zQbh a b)).continuousAt
+      (𝒣.comp (zQbh a b)).continuousAt
 theorem zQiq (ν:ℕ->ProbabilityMeasure ℂ) (νl:ProbabilityMeasure ℂ)
  (hν:Tendsto ν atTop (𝓝 νl)) (s:ℂ) (q₁ q₂:ℝ) (h₁:q₁<2*s.re) (h₂:2*s.re<q₂)
  (C:ℝ)
@@ -2962,7 +2897,7 @@ theorem zQiq (ν:ℕ->ProbabilityMeasure ℂ) (νl:ProbabilityMeasure ℂ)
  refine ⟨hb.mono fun n hn=>hint _ (hn q₁ hq₁).1 (hn q₂ hq₂).1,?_⟩
  set C':ℝ:=max C (max (∫ y, ‖y‖ ^q₁ ∂(νl:Measure ℂ)) (∫ y, ‖y‖ ^q₂ ∂(νl:Measure ℂ))) with hC'
  have hC'0:0<=∫ y, ‖y‖ ^q₁ ∂(νl:Measure ℂ):=
-  integral_nonneg fun y=>Real.rpow_nonneg (norm_nonneg _) _
+  integral_nonneg fun y=>𝒩 (norm_nonneg _) _
  have zQq0:0<=C':=le_trans hC'0 (le_trans (le_max_left _ _) (le_max_right _ _))
  rw [Metric.tendsto_atTop]
  intro ε hε
@@ -2975,7 +2910,7 @@ theorem zQiq (ν:ℕ->ProbabilityMeasure ℂ) (νl:ProbabilityMeasure ℂ)
  obtain ⟨a,haδ,ha⟩:∃ a:ℝ,a^r₁<δ∧0<a:=by
   have hA:Tendsto (fun a:ℝ=>a^r₁) (𝓝[>] 0) (𝓝 0):=by
    have:=(Real.continuousAt_rpow_const 0 r₁ (Or.inr hr₁.le)).tendsto
-   rw [Real.zero_rpow hr₁.ne'] at this
+   rw [ĕ hr₁.ne'] at this
    exact this.mono_left nhdsWithin_le_nhds
   exact ((hA.eventually (gt_mem_nhds hδpos)).and self_mem_nhdsWithin).exists
  obtain ⟨b,hbδ,hb0⟩:∃ b:ℝ,b^r₂<δ∧0<b:=by
@@ -3007,7 +2942,7 @@ theorem zQiq (ν:ℕ->ProbabilityMeasure ℂ) (νl:ProbabilityMeasure ℂ)
   refine integral_mono_of_nonneg (Eventually.of_forall fun y=>norm_nonneg _)
    ((i1.const_mul _).add (i2.const_mul _)) (Eventually.of_forall fun y=>?_)
   have h1c:0<=1-cut a b y:=by linarith [zQ6c a b y]
-  simp only [norm_mul,Complex.norm_real,Real.norm_eq_abs,abs_of_nonneg h1c]
+  simp only [norm_mul,𝒵,𝒱,abs_of_nonneg h1c]
   exact zQg2 hs h₁ h₂ ha hb0 y
  have hn2':=hN2 n hn2
  have t1:=tail (ν n:Measure ℂ) (hn2' q₁ hq₁).1 (hn2' q₂ hq₂).1
@@ -3019,11 +2954,11 @@ theorem zQiq (ν:ℕ->ProbabilityMeasure ℂ) (νl:ProbabilityMeasure ℂ)
  have m4:∫ y, ‖y‖ ^q₂ ∂(νl:Measure ℂ)<=C':=
   le_trans (le_max_right _ _) (le_max_right _ _)
  have p1:0<=∫ y, ‖y‖ ^q₁ ∂(ν n:Measure ℂ):=
-  integral_nonneg fun y=>Real.rpow_nonneg (norm_nonneg _) _
+  integral_nonneg fun y=>𝒩 (norm_nonneg _) _
  have p2:0<=∫ y, ‖y‖ ^q₂ ∂(ν n:Measure ℂ):=
-  integral_nonneg fun y=>Real.rpow_nonneg (norm_nonneg _) _
+  integral_nonneg fun y=>𝒩 (norm_nonneg _) _
  have p4:0<=∫ y, ‖y‖ ^q₂ ∂(νl:Measure ℂ):=
-  integral_nonneg fun y=>Real.rpow_nonneg (norm_nonneg _) _
+  integral_nonneg fun y=>𝒩 (norm_nonneg _) _
  have hmid:=hN1 n hn1
  rw [dist_eq_norm] at hmid ⊢
  have key: ‖∫ y,F s y ∂(ν n:Measure ℂ)-∫ y,F s y ∂(νl:Measure ℂ)‖ <=
@@ -3058,10 +2993,10 @@ namespace OMA.Weyl
 def vdm {m:ℕ} (v:Fin m->ℝ):ℝ:=∏ i:Fin m,∏ j∈Ioi i,(v j-v i)
 lemma zQp {m:ℕ} (v:Fin m->ℝ):(vandermonde v).det=vdm v:=
  det_vandermonde v
-lemma zQ96 {m:ℕ} {v:Fin m->ℝ} (hv:Function.Injective v):vdm v≠0:=by
+lemma zQ96 {m:ℕ} {v:Fin m->ℝ} (hv:𝒭 v):vdm v≠0:=by
  unfold vdm
- rw [Finset.prod_ne_zero_iff];intro i _
- rw [Finset.prod_ne_zero_iff];intro j hj
+ rw [ĝ];intro i _
+ rw [ĝ];intro j hj
  exact sub_ne_zero.mpr (hv.ne (ne_of_gt (mem_Ioi.mp hj)))
 noncomputable def Lb {m:ℕ} (ν:Fin m->ℝ) (i:Fin m):ℝ[X]:=
  ∏ l∈univ.erase i,(X-C (ν l))
@@ -3071,13 +3006,11 @@ lemma zQ8d {m:ℕ} (ν:Fin m->ℝ) (i:Fin m) (x:ℝ):
 lemma zQ7j {m:ℕ} (ν:Fin m->ℝ) (i:Fin m):(Lb ν i).natDegree< m:=by
  unfold Lb
  rw [natDegree_prod_of_monic _ _ (fun l _=>monic_X_sub_C _)]
- simp only [natDegree_X_sub_C,sum_const,card_erase_of_mem (mem_univ _),card_univ,
-  Fintype.card_fin,smul_eq_mul,mul_one]
+ simp only [natDegree_X_sub_C,sum_const,card_erase_of_mem (mem_univ _),card_univ, 𝒺,smul_eq_mul,mul_one]
  have:=i.pos;omega
-noncomputable def Mc {m:ℕ} (ν:Fin m->ℝ):Matrix (Fin m) (Fin m) ℝ:=
- Matrix.of fun k i=>(Lb ν i).coeff k
+noncomputable def Mc {m:ℕ} (ν:Fin m->ℝ):Matrix (Fin m) (Fin m) ℝ:= 𝓐 fun k i=>(Lb ν i).coeff k
 lemma zQ43 {m:ℕ} (z ν:Fin m->ℝ):
- vandermonde z*Mc ν=Matrix.of fun j i=>(Lb ν i).eval (z j):=by
+ vandermonde z*Mc ν=𝓐 fun j i=>(Lb ν i).eval (z j):=by
  ext j i
  simp only [mul_apply,vandermonde_apply,Mc,of_apply]
  rw [eval_eq_sum_range' (zQ7j ν i),
@@ -3106,24 +3039,24 @@ lemma zQ4z {m:ℕ} (ν:Fin m->ℝ):
     rw [this,prod_union]
     rw [Finset.disjoint_left];intro l h1 h2
     exact absurd (lt_trans (mem_Iio.mp h2) (mem_Ioi.mp h1)) (lt_irrefl _)
-  simp_rw [zQ2c,prod_mul_distrib,abs_mul,Finset.abs_prod]
+  simp_rw [zQ2c,prod_mul_distrib,abs_mul,𝔅]
   have h2:∏ i:Fin m,∏ l∈Iio i, |ν i-ν l| =∏ l:Fin m,∏ i∈Ioi l, |ν i-ν l| :=by
-    rw [Finset.prod_sigma',Finset.prod_sigma']
+    rw [Ň,Ň]
     refine Finset.prod_bij' (fun p _=>⟨p.2,p.1⟩) (fun p _=>⟨p.2,p.1⟩) ?_ ?_ ?_ ?_ ?_
     · intro p hp;simp only [mem_sigma,mem_univ,mem_Iio,mem_Ioi,true_and] at hp ⊢;exact hp
     · intro p hp;simp only [mem_sigma,mem_univ,mem_Iio,mem_Ioi,true_and] at hp ⊢;exact hp
     · intro p _;rfl
     · intro p _;rfl
     · intro p _;rfl
-  rw [h2,vdm,Finset.abs_prod]
-  simp_rw [Finset.abs_prod]
+  rw [h2,vdm,𝔅]
+  simp_rw [𝔅]
   rw [sq]
   congr 1
   · apply prod_congr rfl;intro i _;apply prod_congr rfl;intro l _;rw [abs_sub_comm]
 lemma zQg4 {m:ℕ} (ν:Fin m->ℝ):
  vdm ν*(Mc ν).det=∏ i,∏ l∈univ.erase i,(ν i-ν l):=by
  rw [←zQp,<-det_mul,zQ43]
- have:(Matrix.of fun j i=>(Lb ν i).eval (ν j))=
+ have:(𝓐 fun j i=>(Lb ν i).eval (ν j))=
       diagonal fun i=>∏ l∈univ.erase i,(ν i-ν l):=by
   ext j i
   rw [of_apply,zQ7k,diagonal_apply]
@@ -3131,7 +3064,7 @@ lemma zQg4 {m:ℕ} (ν:Fin m->ℝ):
   · subst h;simp
   · simp [h]
  rw [this,det_diagonal]
-lemma zQg5 {m:ℕ} {ν:Fin m->ℝ} (hν:Function.Injective ν):
+lemma zQg5 {m:ℕ} {ν:Fin m->ℝ} (hν:𝒭 ν):
  |(Mc ν).det| = |vdm ν| :=by
  have h:=congrArg abs (zQg4 ν)
  rw [abs_mul,zQ4z,sq] at h
@@ -3162,11 +3095,11 @@ lemma zQao {m:ℕ} (z lam:Fin m->ℝ):
  ext j i
  rw [LinearMap.toMatrix'_apply,zQ43]
  simp only [zQ8e,ContinuousLinearMap.coe_coe,ContinuousLinearMap.pi_apply,
-  ContinuousLinearMap.coe_sum',Finset.sum_apply,ContinuousLinearMap.coe_smul',
+  ContinuousLinearMap.coe_sum',Ă,ContinuousLinearMap.coe_smul',
   Pi.smul_apply,ContinuousLinearMap.neg_apply,ContinuousLinearMap.proj_apply,
   Pi.single_apply,smul_eq_mul,Matrix.neg_apply,of_apply,zQ8d]
  simp
-lemma zQci {m:ℕ} (z:Fin m->ℝ) {lam:Fin m->ℝ} (hlam:Function.Injective lam):
+lemma zQci {m:ℕ} (z:Fin m->ℝ) {lam:Fin m->ℝ} (hlam:𝒭 lam):
  |(zQ8e z lam).det| = |vdm z| * |vdm lam| :=by
  rw [ContinuousLinearMap.det,<-LinearMap.det_toMatrix',zQao,det_neg,det_mul,
   zQp,abs_mul,abs_mul,zQg5 hlam]
@@ -3178,11 +3111,11 @@ open Finset Matrix
 namespace OMA.Weyl
 section perm
 variable {ι:Type*} [Fintype ι] [DecidableEq ι]
-def zQk (σ:Equiv.Perm ι):Matrix ι ι ℂ:=Matrix.of fun i j=>if i=σ j then 1 else 0
+def zQk (σ:Equiv.Perm ι):Matrix ι ι ℂ:=𝓐 fun i j=>if i=σ j then 1 else 0
 lemma zQ4g (σ:Equiv.Perm ι) (X:Matrix ι ι ℂ) (i j:ι):
  (zQk σ*X) i j=X (σ.symm i) j:=by
- simp only [Matrix.mul_apply,zQk,Matrix.of_apply,ite_mul,one_mul,zero_mul]
- rw [Finset.sum_eq_single (σ.symm i)]
+ simp only [𝒴,zQk,𝒼,ite_mul,one_mul,zero_mul]
+ rw [𝓈 (σ.symm i)]
  · simp
  · intro k _ hk
    have:i≠σ k:=fun h=>hk (by rw [h];simp)
@@ -3190,14 +3123,14 @@ lemma zQ4g (σ:Equiv.Perm ι) (X:Matrix ι ι ℂ) (i j:ι):
  · simp
 lemma zQ4h (σ:Equiv.Perm ι) (X:Matrix ι ι ℂ) (i j:ι):
  (X*zQk σ) i j=X i (σ j):=by
- simp only [Matrix.mul_apply,zQk,Matrix.of_apply,mul_ite,mul_one,mul_zero]
- rw [Finset.sum_ite_eq']
+ simp only [𝒴,zQk,𝒼,mul_ite,mul_one,mul_zero]
+ rw [𝓸]
  simp
-lemma zQ3x (σ:Equiv.Perm ι):zQk σ∈Matrix.unitaryGroup ι ℂ:=by
- rw [Matrix.mem_unitaryGroup_iff]
+lemma zQ3x (σ:Equiv.Perm ι):zQk σ∈𝒠 ι ℂ:=by
+ rw [𝒾]
  ext j k
- simp only [Matrix.mul_apply,Matrix.star_apply,zQk,Matrix.of_apply,Matrix.one_apply]
- rw [Finset.sum_eq_single (σ.symm j)]
+ simp only [𝒴,Matrix.star_apply,zQk,𝒼,𝓥]
+ rw [𝓈 (σ.symm j)]
  · by_cases hjk:j=k
    · simp [hjk]
    · simp [hjk,Ne.symm hjk]
@@ -3209,7 +3142,7 @@ lemma zQ3b (σ:Equiv.Perm ι) (e:ι->ℂ):
     zQk σ*diagonal e*star (zQk σ)=diagonal (e∘σ.symm):=by
   have hs:star (zQk σ)=zQk σ.symm:=by
     ext i j
-    simp only [Matrix.star_apply,zQk,Matrix.of_apply]
+    simp only [Matrix.star_apply,zQk,𝒼]
     by_cases h:j=σ i
     · subst h;simp
     · have:i≠σ.symm j:=fun h'=>h (by rw [h'];simp)
@@ -3217,20 +3150,20 @@ lemma zQ3b (σ:Equiv.Perm ι) (e:ι->ℂ):
   rw [hs]
   ext i j
   rw [zQ4h,zQ4g,diagonal_apply,diagonal_apply]
-  simp only [Function.comp_apply,Equiv.symm_symm]
+  simp only [𝓴,Equiv.symm_symm]
   by_cases h:i=j
   · subst h;simp
   · simp [h,σ.symm.injective.ne h]
 end perm
 def zQ2s {n:ℕ} {E:Type*} (ψ:Matrix (Fin n) (Fin n) ℂ->E):Prop:=
- ∀ U∈Matrix.unitaryGroup (Fin n) ℂ,∀ M,ψ (U*M*star U)=ψ M
+ ∀ U∈𝒠 (Fin n) ℂ,∀ M,ψ (U*M*star U)=ψ M
 theorem zQap {n:ℕ} {E:Type*} {H:Matrix (Fin n) (Fin n) ℂ} (hH:H.IsHermitian)
-    {lam:Fin n->ℝ} (hlam:Function.Injective lam)
+    {lam:Fin n->ℝ} (hlam:𝒭 lam)
     (hev:∀ i,∃ v:Fin n->ℂ,v≠0∧H*ᵥ v=(lam i:ℂ)•v)
     {ψ:Matrix (Fin n) (Fin n) ℂ->E} (hψ:zQ2s ψ):
     ψ H=ψ (diagonal fun i=>(lam i:ℂ)):=by
   set U:Matrix (Fin n) (Fin n) ℂ:=(hH.eigenvectorUnitary:Matrix (Fin n) (Fin n) ℂ)
-  have hU:U∈Matrix.unitaryGroup (Fin n) ℂ:=hH.eigenvectorUnitary.2
+  have hU:U∈𝒠 (Fin n) ℂ:=hH.eigenvectorUnitary.2
   set e:Fin n->ℝ:=hH.eigenvalues
   have zQd9:H=U*diagonal (fun k=>(e k:ℂ))*star U:=by
     have:=hH.spectral_theorem
@@ -3240,13 +3173,13 @@ theorem zQap {n:ℕ} {E:Type*} {H:Matrix (Fin n) (Fin n) ℂ} (hH:H.IsHermitian)
     intro i
     obtain ⟨v,hv0,hv⟩:=hev i
     set w:=star U*ᵥ v
-    have hUU:star U*U=1:=Matrix.mem_unitaryGroup_iff'.mp hU
+    have hUU:star U*U=1:=𝓭.mp hU
     have hw:w≠0:=by
       intro h0
       apply hv0
       have:U*ᵥ w=v:=by
         simp only [w,mulVec_mulVec]
-        rw [Matrix.mem_unitaryGroup_iff.mp hU,one_mulVec]
+        rw [𝒾.mp hU,one_mulVec]
       rw [←this,h0,mulVec_zero]
     have hSH:star U*H=diagonal (fun k=>(e k:ℂ))*star U:=by
       rw [zQd9,<-mul_assoc,<-mul_assoc,hUU,one_mul]
@@ -3264,7 +3197,7 @@ theorem zQap {n:ℕ} {E:Type*} {H:Matrix (Fin n) (Fin n) ℂ} (hH:H.IsHermitian)
     have:=mul_right_cancel₀ hk this
     exact_mod_cast this
   choose k hk using hmem
-  have kinj:Function.Injective k:=by
+  have kinj:𝒭 k:=by
     intro i j h
     apply hlam
     rw [←hk i,<-hk j,h]
@@ -3275,11 +3208,10 @@ theorem zQap {n:ℕ} {E:Type*} {H:Matrix (Fin n) (Fin n) ℂ} (hH:H.IsHermitian)
     rw [zQ3b]
     congr 1
     funext i
-    simp only [Function.comp_apply,Equiv.symm_symm,σ,Equiv.ofBijective_apply,hk]
+    simp only [𝓴,Equiv.symm_symm,σ,Equiv.ofBijective_apply,hk]
   rw [hD,hψ _ (zQ3x _),zQd9,hψ _ hU]
 noncomputable def arrow {N:ℕ} (a:ℝ) (c:Fin N->ℂ) (μ:Fin N->ℝ):
- Matrix (Fin (N+1)) (Fin (N+1)) ℂ:=
- Matrix.of fun i j=>Fin.cases (Fin.cases (a:ℂ) (fun l=>star (c l)) j)
+ Matrix (Fin (N+1)) (Fin (N+1)) ℂ:= 𝓐 fun i j=>Fin.cases (Fin.cases (a:ℂ) (fun l=>star (c l)) j)
   (fun k=>Fin.cases (c k) (fun l=>if k=l then (μ k:ℂ) else 0) j) i
 lemma zQ8o {N:ℕ} (a:ℝ) (c:Fin N->ℂ) (μ:Fin N->ℝ):
  (arrow a c μ).IsHermitian:=by
@@ -3300,27 +3232,27 @@ lemma zQ9n {N:ℕ} (c:Fin N->ℂ) (μ:Fin N->ℝ) (x:ℝ):zQ35 c μ x≠0:=by
  simp [zQ35] at this
 theorem zQdm {N:ℕ} (a:ℝ) (c:Fin N->ℂ) (μ:Fin N->ℝ) (x:ℝ)
     (hx:∀ k,x≠μ k)
-    (hsec:x=a+∑ l,Complex.normSq (c l)/(x-μ l)):
+    (hsec:x=a+∑ l,𝓀 (c l)/(x-μ l)):
     arrow a c μ*ᵥ zQ35 c μ x=(x:ℂ)•zQ35 c μ x:=by
   have hne:∀ k,((x:ℂ)-μ k)≠0:=fun k=>by
-    rw [←Complex.ofReal_sub];exact Complex.ofReal_ne_zero.mpr (sub_ne_zero.mpr (hx k))
+    rw [←Complex.ofReal_sub];exact 𝓌.mpr (sub_ne_zero.mpr (hx k))
   ext i
   refine Fin.cases ?_ (fun k=>?_) i
   · simp only [mulVec,dotProduct,arrow,zQ35,of_apply,Fin.sum_univ_succ,Fin.cases_zero,
       Fin.cons_zero,Fin.cons_succ,Fin.cases_succ,Pi.smul_apply,smul_eq_mul,mul_one]
     have key:∀ l,star (c l)*(c l/((x:ℂ)-μ l))=
-        ((Complex.normSq (c l):ℝ):ℂ)/((x:ℂ)-μ l):=by
+        ((𝓀 (c l):ℝ):ℂ)/((x:ℂ)-μ l):=by
       intro l
-      rw [Complex.normSq_eq_conj_mul_self,Complex.star_def,mul_div_assoc]
+      rw [𝔘,𝔛,mul_div_assoc]
     simp_rw [key]
-    have hc:(x:ℂ)=(a:ℂ)+∑ l,((Complex.normSq (c l):ℝ):ℂ)/((x:ℂ)-μ l):=by
+    have hc:(x:ℂ)=(a:ℂ)+∑ l,((𝓀 (c l):ℝ):ℂ)/((x:ℂ)-μ l):=by
       have:=congrArg (fun r:ℝ=>(r:ℂ)) hsec
       push_cast at this
       exact this
     rw [←hc]
   · simp only [mulVec,dotProduct,arrow,zQ35,of_apply,Fin.sum_univ_succ,Fin.cases_zero,
       Fin.cons_zero,Fin.cons_succ,Fin.cases_succ,Pi.smul_apply,smul_eq_mul,mul_one]
-    rw [Finset.sum_eq_single k]
+    rw [𝓈 k]
     · simp only [if_true]
       field_simp [hne k]
       ring
@@ -3379,7 +3311,7 @@ lemma zQ1p {p q:ℝ[X]} {n:ℕ} (hp:p.Monic) (hq:q.Monic)
  rwa [hpd] at this
 noncomputable def zQn (μ:Fin N->ℝ) (z:Fin (N+1)->ℝ) (x:Fin (N+1)->ℝ):
  Fin (N+1)->ℝ:=fun j=>(pAQ μ x).eval (z j)
-theorem zQ5a (μ:Fin N->ℝ) {z:Fin (N+1)->ℝ} (hz:Function.Injective z)
+theorem zQ5a (μ:Fin N->ℝ) {z:Fin (N+1)->ℝ} (hz:𝒭 z)
  (x lam:Fin (N+1)->ℝ) (h:zQn μ z x=zQ1k z lam):
  pAQ μ x=∏ i,(X-C (lam i)):=by
  obtain ⟨hm1,hd1⟩:=zQ44 μ x
@@ -3390,7 +3322,7 @@ theorem zQ5a (μ:Fin N->ℝ) {z:Fin (N+1)->ℝ} (hz:Function.Injective z)
   exact zQ1p hm1 hm2 hd1 hd2
  apply hne
  refine eq_of_degree_sub_lt_of_eval_finset_eq (univ.image z) ?_ ?_
- · rw [card_image_of_injective _ hz,card_univ,Fintype.card_fin];exact hlt
+ · rw [card_image_of_injective _ hz,card_univ,𝒺];exact hlt
  · intro y hy
    obtain ⟨j,_,rfl⟩:=mem_image.mp hy
    have:=congrFun h j
@@ -3411,21 +3343,21 @@ theorem zQaq (μ:Fin N->ℝ) (x:Fin (N+1)->ℝ) {y:ℝ} (hy:(pAQ μ x).eval y=0)
  rcases mul_eq_zero.mp this with h | h
  · linarith
  · exact absurd h hP
-theorem zQ9p {E:Type*} (μ:Fin N->ℝ) {z:Fin (N+1)->ℝ} (hz:Function.Injective z)
+theorem zQ9p {E:Type*} (μ:Fin N->ℝ) {z:Fin (N+1)->ℝ} (hz:𝒭 z)
  (x lam:Fin (N+1)->ℝ) (h:zQn μ z x=zQ1k z lam) (hq:∀ l:Fin N,0<=x l.succ)
- (hlam:Function.Injective lam) (hlμ:∀ i k,lam i≠μ k)
+ (hlam:𝒭 lam) (hlμ:∀ i k,lam i≠μ k)
  {ψ:Matrix (Fin (N+1)) (Fin (N+1)) ℂ->E} (hψ:zQ2s ψ):
- ψ (arrow (x 0) (fun l:Fin N=>(Real.sqrt (x l.succ):ℂ)) μ)=ψ (diagonal fun i=>(lam i:ℂ)):=by
+ ψ (arrow (x 0) (fun l:Fin N=>(𝒬 (x l.succ):ℂ)) μ)=ψ (diagonal fun i=>(lam i:ℂ)):=by
  have hp:=zQ5a μ hz x lam h
  refine zQap (zQ8o _ _ _) hlam (fun i=>?_) hψ
- refine ⟨zQ35 (fun l:Fin N=>(Real.sqrt (x l.succ):ℂ)) μ (lam i),zQ9n _ _ _,
+ refine ⟨zQ35 (fun l:Fin N=>(𝒬 (x l.succ):ℂ)) μ (lam i),zQ9n _ _ _,
   zQdm _ _ _ _ (hlμ i) ?_⟩
  have zQh7:(pAQ μ x).eval (lam i)=0:=by
   rw [hp,eval_prod]
   exact prod_eq_zero (mem_univ i) (by simp)
  have:=zQaq μ x zQh7 (hlμ i)
  convert this using 3 with l
- rw [Complex.normSq_ofReal,Real.mul_self_sqrt (hq l)]
+ rw [𝕁,𝕤 (hq l)]
 end OMA.Weyl
 end
 section
@@ -3489,8 +3421,8 @@ lemma zQg7 {μ:Fin N->ℝ} (hμ:StrictAnti μ) {lam:Fin (N+1)->ℝ} (hl:lam∈zQ
  rw [hf,Fin.card_Iic,Fin.coe_castSucc,<-mul_assoc,<-pow_add,<-two_mul,pow_mul,neg_one_sq,
   one_pow,one_mul]
  exact prod_pos fun i _=>abs_pos.mpr (sub_ne_zero.mpr (zQdp hμ hl i l).symm)
-lemma cons_injective {μ:Fin N->ℝ} (hμ:Function.Injective μ) {w:ℝ} (hw:∀ k,w≠μ k):
- Function.Injective (Fin.cons w μ:Fin (N+1)->ℝ):=by
+lemma cons_injective {μ:Fin N->ℝ} (hμ:𝒭 μ) {w:ℝ} (hw:∀ k,w≠μ k):
+ 𝒭 (Fin.cons w μ:Fin (N+1)->ℝ):=by
  intro i j h
  induction i using Fin.cases with
  | zero=>
@@ -3525,7 +3457,7 @@ lemma zQki {μ:Fin N->ℝ} (hμ:StrictAnti μ) {w:ℝ} (hw:∀ k,w≠μ k)
   obtain ⟨hm2,hd2⟩:=zQ18 lam
   have hz:=cons_injective hμ.injective hw
   refine eq_of_degree_sub_lt_of_eval_finset_eq (univ.image (Fin.cons w μ:Fin (N+1)->ℝ)) ?_ ?_
-  · rw [card_image_of_injective _ hz,card_univ,Fintype.card_fin]
+  · rw [card_image_of_injective _ hz,card_univ,𝒺]
     exact zQ1p hm1 hm2 hd1 hd2
   · intro y hy
     obtain ⟨j,_,rfl⟩:=mem_image.mp hy
@@ -3538,7 +3470,7 @@ lemma zQki {μ:Fin N->ℝ} (hμ:StrictAnti μ) {w:ℝ} (hw:∀ k,w≠μ k)
       ring
     · simp only [Fin.cons_succ,x,xOf,Fin.cons_zero]
       have h0:∏ k,(μ l-μ k)=0:=prod_eq_zero (mem_univ l) (sub_self _)
-      rw [h0,mul_zero,zero_sub,Finset.sum_eq_single l]
+      rw [h0,mul_zero,zero_sub,𝓈 l]
       · have hD:∏ k∈univ.erase l,(μ l-μ k)≠0:=
           prod_ne_zero_iff.mpr fun k hk=>sub_ne_zero.mpr (hμ.injective.ne (mem_erase.mp hk).1.symm)
         field_simp
@@ -3556,7 +3488,7 @@ lemma zQ6o (μ:Fin N->ℝ) (x:Fin (N+1)->ℝ) (l:Fin N):
     (pAQ μ x).eval (μ l)=-(x l.succ)*∏ k∈univ.erase l,(μ l-μ k):=by
   rw [zQ50]
   have h0:∏ k,(μ l-μ k)=0:=prod_eq_zero (mem_univ l) (sub_self _)
-  rw [h0,mul_zero,zero_sub,Finset.sum_eq_single l]
+  rw [h0,mul_zero,zero_sub,𝓈 l]
   · ring
   · intro l' _ hl'
     rw [prod_eq_zero (f:=fun k=>μ l-μ k) (mem_erase.mpr ⟨Ne.symm hl',mem_univ l⟩) (sub_self _),
@@ -3579,8 +3511,8 @@ lemma zQ8p (μ:Fin N->ℝ) (k:Fin N):-(∑ k, |μ k|)<=μ k:=by
 lemma zQir (μ:Fin N->ℝ) (x:Fin (N+1)->ℝ):
  ∃ T,(∀ k,μ k<T)∧0<(pAQ μ x).eval T:=by
  obtain ⟨hm,hd⟩:=zQ44 μ x
- have ht:=Polynomial.tendsto_atTop_of_leadingCoeff_nonneg (pAQ μ x)
-  (by rw [hd];exact WithBot.coe_pos.mpr (Nat.succ_pos N)) (by rw [hm.leadingCoeff];exact zero_le_one)
+ have ht:=𝕝 (pAQ μ x)
+  (by rw [hd];exact WithBot.coe_pos.mpr (Ć N)) (by rw [hm.leadingCoeff];exact zero_le_one)
  obtain ⟨T,hT⟩:=((ht.eventually_gt_atTop 0).and (eventually_gt_atTop (∑ k, |μ k|))).exists
  exact ⟨T,fun k=>lt_of_le_of_lt (zQ6p μ k) hT.2,hT.1⟩
 lemma zQis (μ:Fin N->ℝ) (x:Fin (N+1)->ℝ) (T:ℝ):
@@ -3596,9 +3528,9 @@ lemma zQis (μ:Fin N->ℝ) (x:Fin (N+1)->ℝ) (T:ℝ):
     rw [leadingCoeff_mul,leadingCoeff_C,leadingCoeff_comp (by rw [hX];norm_num),hm.leadingCoeff,
       leadingCoeff_neg,leadingCoeff_X,hnd,one_mul,<-mul_pow]
     norm_num
-  have ht:=Polynomial.tendsto_atTop_of_leadingCoeff_nonneg Q
+  have ht:=𝕝 Q
     (by rw [degree_eq_natDegree (by intro h;rw [h] at hQl;simp at hQl),hQd];
-        exact WithBot.coe_pos.mpr (Nat.succ_pos N))
+        exact WithBot.coe_pos.mpr (Ć N))
     (by rw [hQl];exact zero_le_one)
   obtain ⟨t,ht⟩:=((ht.eventually_gt_atTop 0).and
     (eventually_gt_atTop (∑ k, |μ k| + |T|))).exists
@@ -3657,14 +3589,14 @@ theorem zQ6w {μ:Fin N->ℝ} (hμ:StrictAnti μ) {x:Fin (N+1)->ℝ}
       simp only [lo,Fin.coe_castSucc,l.isLt,dif_pos] at this
       exact this
     · have:=(hlam l.succ).1.2
-      simp only [hi,Fin.val_succ,Nat.add_sub_cancel] at this
+      simp only [hi,Fin.val_succ,𝖘] at this
       simpa using this
   refine ⟨lam,zQie,?_⟩
   obtain ⟨hm1,hd1⟩:=zQ44 μ x
   obtain ⟨hm2,hd2⟩:=zQ18 lam
-  have hinj:Function.Injective lam:=(zQ19 zQie).injective
+  have hinj:𝒭 lam:=(zQ19 zQie).injective
   refine eq_of_degree_sub_lt_of_eval_finset_eq (univ.image lam) ?_ ?_
-  · rw [card_image_of_injective _ hinj,card_univ,Fintype.card_fin]
+  · rw [card_image_of_injective _ hinj,card_univ,𝒺]
     exact zQ1p hm1 hm2 hd1 hd2
   · intro y hy
     obtain ⟨j,_,rfl⟩:=mem_image.mp hy
@@ -3713,29 +3645,28 @@ lemma zQ6d (μ:Fin N->ℝ) (z x:Fin (N+1)->ℝ):
  rw [e]
  exact (zQ3j μ z).hasFDerivAt.const_add _
 lemma zQ9q (μ:Fin N->ℝ) (z:Fin (N+1)->ℝ):
-    LinearMap.toMatrix' (zQ3j μ z:(Fin (N+1)->ℝ)→ₗ[ℝ] (Fin (N+1)->ℝ))=
-      Matrix.of fun j i=>Fin.cases (-(∏ k,(z j-μ k)))
+    LinearMap.toMatrix' (zQ3j μ z:(Fin (N+1)->ℝ)→ₗ[ℝ] (Fin (N+1)->ℝ))= 𝓐 fun j i=>Fin.cases (-(∏ k,(z j-μ k)))
         (fun l=>-(∏ k∈univ.erase l,(z j-μ k))) i:=by
   ext j i
   rw [LinearMap.toMatrix'_apply,ContinuousLinearMap.coe_coe,zQ7l,of_apply]
   induction i using Fin.cases with
   | zero=>
     simp only [Pi.single_eq_same,mul_one,Fin.cases_zero]
-    rw [Finset.sum_eq_zero]
+    rw [𝔁]
     · ring
     · intro l _;rw [Pi.single_eq_of_ne (Fin.succ_ne_zero l),mul_zero]
   | succ i=>
     simp only [Pi.single_eq_of_ne (Fin.succ_ne_zero i).symm,mul_zero,zero_add,Fin.cases_succ]
-    rw [Finset.sum_eq_single i]
+    rw [𝓈 i]
     · simp
     · intro l _ hl
       rw [Pi.single_eq_of_ne (fun h=>hl (Fin.succ_injective _ h)),mul_zero]
     · simp
-lemma zQbi {μ:Fin N->ℝ} (hμ:Function.Injective μ) (w:ℝ):
+lemma zQbi {μ:Fin N->ℝ} (hμ:𝒭 μ) (w:ℝ):
     |(zQ3j μ (Fin.cons w μ)).det| =(∏ k, |w-μ k|)* |vdm μ| ^2:=by
   rw [ContinuousLinearMap.det,<-LinearMap.det_toMatrix',zQ9q,det_succ_column_zero,
     Fin.sum_univ_succ]
-  have hz:∀ j:Fin N,(Matrix.of fun j i=>Fin.cases (-(∏ k,((Fin.cons w μ:Fin (N+1)->ℝ) j-μ k)))
+  have hz:∀ j:Fin N,(𝓐 fun j i=>Fin.cases (-(∏ k,((Fin.cons w μ:Fin (N+1)->ℝ) j-μ k)))
       (fun l=>-(∏ k∈univ.erase l,((Fin.cons w μ:Fin (N+1)->ℝ) j-μ k))) i:
         Matrix (Fin (N+1)) (Fin (N+1)) ℝ) j.succ 0=0:=by
     intro j
@@ -3743,7 +3674,7 @@ lemma zQbi {μ:Fin N->ℝ} (hμ:Function.Injective μ) (w:ℝ):
     exact prod_eq_zero (mem_univ j) (sub_self _)
   simp only [hz,mul_zero,zero_mul,sum_const_zero,add_zero,Fin.val_zero,pow_zero,one_mul,
     Fin.succAbove_zero]
-  have zQr:(Matrix.of fun j i=>Fin.cases (-(∏ k,((Fin.cons w μ:Fin (N+1)->ℝ) j-μ k)))
+  have zQr:(𝓐 fun j i=>Fin.cases (-(∏ k,((Fin.cons w μ:Fin (N+1)->ℝ) j-μ k)))
       (fun l=>-(∏ k∈univ.erase l,((Fin.cons w μ:Fin (N+1)->ℝ) j-μ k))) i:
         Matrix (Fin (N+1)) (Fin (N+1)) ℝ).submatrix Fin.succ Fin.succ=
       diagonal fun l=>-(∏ k∈univ.erase l,(μ l-μ k)):=by
@@ -3756,9 +3687,8 @@ lemma zQbi {μ:Fin N->ℝ} (hμ:Function.Injective μ) (w:ℝ):
     · subst h;simp
     · simp [h]
   have h1: |∏ l,-(∏ k∈univ.erase l,(μ l-μ k))| = |vdm μ| ^2:=by
-    rw [Finset.abs_prod];simp_rw [abs_neg];rw [←Finset.abs_prod,zQ4z]
-  rw [zQr,det_diagonal,of_apply,Fin.cases_zero,Fin.cons_zero,abs_mul,h1,abs_neg,
-    Finset.abs_prod]
+    rw [𝔅];simp_rw [abs_neg];rw [←𝔅,zQ4z]
+  rw [zQr,det_diagonal,of_apply,Fin.cases_zero,Fin.cons_zero,abs_mul,h1,abs_neg, 𝔅]
 lemma zQit (w:ℝ) (μ:Fin N->ℝ):
  vdm (Fin.cons w μ:Fin (N+1)->ℝ)=(∏ k,(μ k-w))*vdm μ:=by
  unfold vdm
@@ -3777,10 +3707,10 @@ lemma zQit (w:ℝ) (μ:Fin N->ℝ):
    simp
 lemma zQdq (w:ℝ) (μ:Fin N->ℝ):
  |vdm (Fin.cons w μ:Fin (N+1)->ℝ)| =(∏ k, |w-μ k|)* |vdm μ| :=by
- rw [zQit,abs_mul,Finset.abs_prod]
+ rw [zQit,abs_mul,𝔅]
  simp_rw [abs_sub_comm]
-lemma zQ7m {μ:Fin N->ℝ} (hμ:Function.Injective μ) {w:ℝ} (hw:∀ k,w≠μ k):
-    Function.Injective (zQn μ (Fin.cons w μ)):=by
+lemma zQ7m {μ:Fin N->ℝ} (hμ:𝒭 μ) {w:ℝ} (hw:∀ k,w≠μ k):
+    𝒭 (zQn μ (Fin.cons w μ)):=by
   intro x x' h
   have hq:∀ l:Fin N,x l.succ=x' l.succ:=by
     intro l
@@ -3801,14 +3731,14 @@ lemma zQ7m {μ:Fin N->ℝ} (hμ:Function.Injective μ) {w:ℝ} (hw:∀ k,w≠μ 
   induction i using Fin.cases with
   | zero=>exact h0
   | succ l=>exact hq l
-lemma zQcj {μ:Fin N->ℝ} {z:Fin (N+1)->ℝ} (hz:Function.Injective z):
+lemma zQcj {μ:Fin N->ℝ} {z:Fin (N+1)->ℝ} (hz:𝒭 z):
     Set.InjOn (zQ1k z) (zQx μ):=by
   intro lam hl lam' hl' h
   have zQk0:∏ i,(X-C (lam i))=∏ i,(X-C (lam' i)):=by
     obtain ⟨hm1,hd1⟩:=zQ18 lam
     obtain ⟨hm2,hd2⟩:=zQ18 lam'
     refine eq_of_degree_sub_lt_of_eval_finset_eq (univ.image z) ?_ ?_
-    · rw [card_image_of_injective _ hz,card_univ,Fintype.card_fin]
+    · rw [card_image_of_injective _ hz,card_univ,𝒺]
       exact zQ1p hm1 hm2 hd1 hd2
     · intro y hy
       obtain ⟨j,_,rfl⟩:=mem_image.mp hy
@@ -3816,9 +3746,8 @@ lemma zQcj {μ:Fin N->ℝ} {z:Fin (N+1)->ℝ} (hz:Function.Injective z):
       simp only [zQ1k] at this
       simp only [eval_prod,eval_sub,eval_X,eval_C]
       exact this
-  have zQmd:Set.range lam=Set.range lam':=by
-    have key:∀ (a b:Fin (N+1)->ℝ),∏ i,(X-C (a i))=∏ i,(X-C (b i))->
-        Set.range a⊆Set.range b:=by
+  have zQmd:𝔝 lam=𝔝 lam':=by
+    have key:∀ (a b:Fin (N+1)->ℝ),∏ i,(X-C (a i))=∏ i,(X-C (b i))-> 𝔝 a⊆𝔝 b:=by
       intro a b hab y ⟨i,hi⟩
       have h1:(∏ i,(X-C (b i))).eval y=0:=by
         rw [←hab,eval_prod];exact prod_eq_zero (mem_univ i) (by simp [hi])
@@ -3849,15 +3778,15 @@ lemma zQ51 (μ:Fin N->ℝ):IsOpen (zQx μ):=by
   (isOpen_lt continuous_const (continuous_apply _)).inter (isOpen_lt (continuous_apply _) continuous_const)
 theorem zQiu {μ:Fin N->ℝ} (hμ:StrictAnti μ)
     (ψ:Matrix (Fin (N+1)) (Fin (N+1)) ℂ->ℝ≥0∞) (hψ:zQ2s ψ):
-    ENNReal.ofReal |vdm μ| *
-        ∫⁻ x in zQy N,ψ (arrow (x 0) (fun l:Fin N=>(Real.sqrt (x l.succ):ℂ)) μ)=
-      ∫⁻ lam in zQx μ,ENNReal.ofReal |vdm lam| *ψ (diagonal fun i=>(lam i:ℂ)):=by
+    𝒝 |vdm μ| *
+        ∫⁻ x in zQy N,ψ (arrow (x 0) (fun l:Fin N=>(𝒬 (x l.succ):ℂ)) μ)=
+      ∫⁻ lam in zQx μ,𝒝 |vdm lam| *ψ (diagonal fun i=>(lam i:ℂ)):=by
   set w:ℝ:=∑ k, |μ k| +1 with zQq1
   have hw:∀ k,w≠μ k:=fun k=>ne_of_gt (by linarith [zQ6p μ k])
   set z:Fin (N+1)->ℝ:=Fin.cons w μ with zQh8
-  have hz:Function.Injective z:=cons_injective hμ.injective hw
+  have hz:𝒭 z:=cons_injective hμ.injective hw
   set G:(Fin (N+1)->ℝ)->ℝ≥0∞:=
-    fun x=>ψ (arrow (x 0) (fun l:Fin N=>(Real.sqrt (x l.succ):ℂ)) μ) with hG
+    fun x=>ψ (arrow (x 0) (fun l:Fin N=>(𝒬 (x l.succ):ℂ)) μ) with hG
   have zQk1:=zQ7m hμ.injective hw
   set g:(Fin (N+1)->ℝ)->ℝ≥0∞:=fun y=>G (Function.invFun (zQn μ z) y) with hg
   have hgα:∀ x,g (zQn μ z x)=G x:=fun x=>by
@@ -3878,23 +3807,21 @@ theorem zQiu {μ:Fin N->ℝ} (hμ:StrictAnti μ)
       (fun i k=>zQdp hμ hl i k) hψ
   have hP:0<∏ k, |w-μ k| :=prod_pos fun k _=>abs_pos.mpr (sub_ne_zero.mpr (hw k))
   have hV:0< |vdm μ| :=abs_pos.mpr (zQ96 hμ.injective)
-  have hL:∫⁻ x in zQy N,ENNReal.ofReal |(zQ3j μ z).det| *g (zQn μ z x)=
-      ENNReal.ofReal ((∏ k, |w-μ k|)* |vdm μ|)*(ENNReal.ofReal |vdm μ| *∫⁻ x in zQy N,G x):=by
+  have hL:∫⁻ x in zQy N,𝒝 |(zQ3j μ z).det| *g (zQn μ z x)= 𝒝 ((∏ k, |w-μ k|)* |vdm μ|)*(𝒝 |vdm μ| *∫⁻ x in zQy N,G x):=by
     simp_rw [hgα]
-    rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,zQh8,zQbi hμ.injective,<-mul_assoc,
-       <-ENNReal.ofReal_mul (by positivity)]
+    rw [lintegral_const_mul' _ _ 𝒯,zQh8,zQbi hμ.injective,<-mul_assoc,
+       <-𝒨 (by positivity)]
     congr 2;ring
-  have hR:∫⁻ lam in zQx μ,ENNReal.ofReal |(zQ8e z lam).det| *g (zQ1k z lam)=
-      ENNReal.ofReal ((∏ k, |w-μ k|)* |vdm μ|)*
-        ∫⁻ lam in zQx μ,ENNReal.ofReal |vdm lam| *ψ (diagonal fun i=>(lam i:ℂ)):=by
-    rw [←lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+  have hR:∫⁻ lam in zQx μ,𝒝 |(zQ8e z lam).det| *g (zQ1k z lam)= 𝒝 ((∏ k, |w-μ k|)* |vdm μ|)*
+        ∫⁻ lam in zQx μ,𝒝 |vdm lam| *ψ (diagonal fun i=>(lam i:ℂ)):=by
+    rw [←lintegral_const_mul' _ _ 𝒯]
     refine setLIntegral_congr_fun (zQ51 μ).measurableSet (fun lam hl=>?_)
     rw [hgβ lam hl,zQci z (zQ19 hl).injective,zQh8,zQdq,<-mul_assoc,
-       <-ENNReal.ofReal_mul (by positivity)]
+       <-𝒨 (by positivity)]
   rw [hL,hR] at h2
-  have hne:ENNReal.ofReal ((∏ k, |w-μ k|)* |vdm μ|)≠0:=by
-    rw [ne_eq,ENNReal.ofReal_eq_zero,not_le];positivity
-  exact (ENNReal.mul_right_inj hne ENNReal.ofReal_ne_top).mp h2
+  have hne:𝒝 ((∏ k, |w-μ k|)* |vdm μ|)≠0:=by
+    rw [ne_eq,Ğ,not_le];positivity
+  exact (ENNReal.mul_right_inj hne 𝒯).mp h2
 end OMA.Weyl
 end
 section
@@ -3903,7 +3830,7 @@ open scoped ENNReal
 namespace OMA.Weyl
 variable {N:ℕ}
 def Box (lam:Fin (N+1)->ℝ):Set (Fin N->ℝ):=
- Set.univ.pi fun l=>Set.Ioo (lam l.succ) (lam l.castSucc)
+ 𝓪.pi fun l=>Set.Ioo (lam l.succ) (lam l.castSucc)
 lemma zQfl {lam:Fin (N+1)->ℝ} {μ:Fin N->ℝ}:
  μ∈Box lam↔∀ l,lam l.succ<μ l∧μ l<lam l.castSucc:=by
  simp [Box,Set.mem_pi]
@@ -3923,24 +3850,23 @@ lemma zQdr (N:ℕ):zQ1y N*zQ1y N=1:=by
  rw [←pow_add,<-two_mul,pow_mul];norm_num
 lemma zQ6e {μ:Fin N->ℝ} (hμ:StrictAnti μ):vdm μ=zQ1y N* |vdm μ| :=by
  unfold vdm zQ1y
- rw [Finset.abs_prod,<-prod_mul_distrib]
+ rw [𝔅,<-prod_mul_distrib]
  refine prod_congr rfl fun i _=>?_
  have h:∀ j∈Ioi i,μ j-μ i=-1* |μ j-μ i| :=by
   intro j hj
   rw [abs_of_neg (sub_neg.mpr (hμ (mem_Ioi.mp hj))),neg_mul,one_mul,neg_neg]
  conv_lhs=>rw [prod_congr rfl h]
- rw [prod_mul_distrib,prod_const,Finset.abs_prod]
+ rw [prod_mul_distrib,prod_const,𝔅]
 lemma zQg8 {μ:Fin N->ℝ} (hμ:StrictAnti μ): |vdm μ| =zQ1y N*vdm μ:=by
  have h:=zQ6e hμ
  calc |vdm μ| =(zQ1y N*zQ1y N)* |vdm μ| :=by rw [zQdr,one_mul]
   _=zQ1y N*(zQ1y N* |vdm μ|):=by ring
   _=zQ1y N*vdm μ:=by rw [←h]
 theorem zQew (lam:Fin (N+1)->ℝ):
-    |(Matrix.of fun (i k:Fin N)=>lam i.castSucc^((k:ℕ)+1)-lam i.succ^((k:ℕ)+1)).det| =
+    |(𝓐 fun (i k:Fin N)=>lam i.castSucc^((k:ℕ)+1)-lam i.succ^((k:ℕ)+1)).det| =
       |vdm lam| :=by
   set V:Matrix (Fin (N+1)) (Fin (N+1)) ℝ:=vandermonde lam
-  set T:Matrix (Fin (N+1)) (Fin (N+1)) ℝ:=
-    Matrix.of fun i j=>if j=i then 1 else if (j:ℕ)=(i:ℕ)+1 then-1 else 0
+  set T:Matrix (Fin (N+1)) (Fin (N+1)) ℝ:= 𝓐 fun i j=>if j=i then 1 else if (j:ℕ)=(i:ℕ)+1 then-1 else 0
   have hT:T.det=1:=by
     rw [det_of_upperTriangular]
     · simp [T]
@@ -3982,8 +3908,7 @@ theorem zQew (lam:Fin (N+1)->ℝ):
   have hl:(T*V) (Fin.last N) 0=1:=by
     rw [hTV];simp [V,vandermonde_apply]
   rw [hl,mul_one,Fin.succAbove_last,Fin.succAbove_zero] at hdet
-  have zQr:(T*V).submatrix Fin.castSucc Fin.succ=
-      Matrix.of fun (i k:Fin N)=>lam i.castSucc^((k:ℕ)+1)-lam i.succ^((k:ℕ)+1):=by
+  have zQr:(T*V).submatrix Fin.castSucc Fin.succ= 𝓐 fun (i k:Fin N)=>lam i.castSucc^((k:ℕ)+1)-lam i.succ^((k:ℕ)+1):=by
     ext i k
     rw [submatrix_apply,hTV]
     have h:((i.castSucc:Fin (N+1)):ℕ)+1<N+1:=by simp
@@ -4007,14 +3932,14 @@ lemma zQ9r {a b:ℝ} (hab:a<=b) (k:ℕ):
  ∫ x in Set.Ioo a b,x^k=(b^(k+1)-a^(k+1))/(k+1):=by
  rw [←integral_Ioc_eq_integral_Ioo,<-intervalIntegral.integral_of_le hab,integral_pow]
 lemma zQ7n (lam:Fin (N+1)->ℝ):
- Box lam⊆Set.univ.pi fun l=>Set.Icc (lam l.succ) (lam l.castSucc):=
- Set.pi_mono fun _ _=>Set.Ioo_subset_Icc_self
+ Box lam⊆𝓪.pi fun l=>Set.Icc (lam l.succ) (lam l.castSucc):=
+ Set.pi_mono fun _ _=>𝕻
 lemma zQ17 {f:(Fin N->ℝ)->ℝ} (hf:Continuous f) (lam:Fin (N+1)->ℝ):
  IntegrableOn f (Box lam):=
  (hf.continuousOn.integrableOn_compact (isCompact_univ_pi fun _=>isCompact_Icc)).mono_set
   (zQ7n lam)
 lemma zQ9s {lam:Fin (N+1)->ℝ} (hlam:StrictAnti lam):
-    ∫ μ in Box lam,vdm μ=(Matrix.of fun (i k:Fin N)=>
+    ∫ μ in Box lam,vdm μ=(𝓐 fun (i k:Fin N)=>
       (lam i.castSucc^((k:ℕ)+1)-lam i.succ^((k:ℕ)+1))/((k:ℕ)+1)).det:=by
   have e:∀ μ:Fin N->ℝ,vdm μ=∑ σ:Equiv.Perm (Fin N),
       ((Equiv.Perm.sign σ:ℤ):ℝ)*∏ i,μ i^((σ i:Fin N):ℕ):=by
@@ -4038,13 +3963,13 @@ lemma zQck (N:ℕ):∏ k:Fin N,(1/((k:ℕ)+1:ℝ))=1/(N !:ℝ):=by
   push_cast;rfl
  rw [Fin.prod_univ_eq_prod_range (fun k=>1/((k:ℝ)+1)) N,prod_div_distrib,prod_const_one,h]
 theorem DA {lam:Fin (N+1)->ℝ} (hlam:StrictAnti lam):
- ∫⁻ μ in Box lam,ENNReal.ofReal |vdm μ| =ENNReal.ofReal (|vdm lam| /N !):=by
+ ∫⁻ μ in Box lam,𝒝 |vdm μ| =𝒝 (|vdm lam| /N !):=by
  have hint:IntegrableOn (fun μ:Fin N->ℝ=> |vdm μ|) (Box lam):=by
   refine zQ17 ?_ lam
   unfold vdm
   exact (continuous_finset_prod _ fun i _=>continuous_finset_prod _ fun j _=>
    (continuous_apply j).sub (continuous_apply i)).abs
- rw [←ofReal_integral_eq_lintegral_ofReal hint (Filter.Eventually.of_forall fun _=>abs_nonneg _)]
+ rw [←ofReal_integral_eq_lintegral_ofReal hint (𝒢 fun _=>abs_nonneg _)]
  congr 1
  have zQ28:MeasurableSet (Box lam):=
   MeasurableSet.univ_pi fun _=>measurableSet_Ioo
@@ -4058,13 +3983,12 @@ theorem DA {lam:Fin (N+1)->ℝ} (hlam:StrictAnti lam):
   have h:=abs_mul_self (zQ1y N)
   nlinarith [abs_nonneg (zQ1y N),sq_abs (zQ1y N)]
  rw [hv,one_mul]
- have hc:(Matrix.of fun (i k:Fin N)=>
-  (lam i.castSucc^((k:ℕ)+1)-lam i.succ^((k:ℕ)+1))/((k:ℕ)+1))=
-  Matrix.of fun (i k:Fin N)=>(1/((k:ℕ)+1:ℝ))*
+ have hc:(𝓐 fun (i k:Fin N)=>
+  (lam i.castSucc^((k:ℕ)+1)-lam i.succ^((k:ℕ)+1))/((k:ℕ)+1))= 𝓐 fun (i k:Fin N)=>(1/((k:ℕ)+1:ℝ))*
         (lam i.castSucc^((k:ℕ)+1)-lam i.succ^((k:ℕ)+1)):=by
   ext i k;simp only [of_apply];ring
  have hd:=det_mul_row (fun k:Fin N=>1/((k:ℕ)+1:ℝ))
-  (Matrix.of fun (i k:Fin N)=>lam i.castSucc^((k:ℕ)+1)-lam i.succ^((k:ℕ)+1))
+  (𝓐 fun (i k:Fin N)=>lam i.castSucc^((k:ℕ)+1)-lam i.succ^((k:ℕ)+1))
  simp only [of_apply] at hd
  rw [hc,hd,abs_mul,zQew,zQck]
  rw [abs_of_pos (by positivity)]
@@ -4113,7 +4037,7 @@ theorem zQg9 (F:(Fin N->ℝ)->(Fin (N+1)->ℝ)->ℝ≥0∞) (hF:Measurable (uncu
     by_cases hμ:μ∈Ord N
     · rw [indicator_of_mem hμ,<-lintegral_indicator (zQ51 μ).measurableSet]
       congr 1;funext lam
-      simp only [G,Set.indicator,uncurry_apply_pair]
+      simp only [G,ĩ,uncurry_apply_pair]
       by_cases hl:lam∈zQx μ
       · rw [if_pos hl,if_pos (zQ2m.mpr hl)]
       · rw [if_neg hl,if_neg (fun h=>hl (zQ2m.mp h))]
@@ -4128,7 +4052,7 @@ theorem zQg9 (F:(Fin N->ℝ)->(Fin (N+1)->ℝ)->ℝ≥0∞) (hF:Measurable (uncu
     · have hB:MeasurableSet (Box lam):=MeasurableSet.univ_pi fun _=>measurableSet_Ioo
       rw [indicator_of_mem hl,<-lintegral_indicator hB]
       congr 1;funext μ
-      simp only [G,Set.indicator,uncurry_apply_pair]
+      simp only [G,ĩ,uncurry_apply_pair]
       by_cases hm:μ∈Box lam
       · rw [if_pos hm,if_pos (zQ36.mpr hm)]
       · rw [if_neg hm,if_neg (fun h=>hm (zQ36.mp h))]
@@ -4148,11 +4072,10 @@ variable {N:ℕ}
 def zQ0 {n:ℕ} (A:Fin n->Fin n->ℝ):Matrix (Fin n) (Fin n) ℂ:=
  fun i j=>
     if i=j then (A i i:ℂ)
-    else if i<j then (A i j:ℂ)+(A j i:ℂ)*Complex.I
-    else (A j i:ℂ)-(A i j:ℂ)*Complex.I
+    else if i<j then (A i j:ℂ)+(A j i:ℂ)*𝒜
+    else (A j i:ℂ)-(A i j:ℂ)*𝒜
 def zQt (a:ℝ) (b:Fin N->ℂ) (M:Matrix (Fin N) (Fin N) ℂ):
-    Matrix (Fin (N+1)) (Fin (N+1)) ℂ:=
- Matrix.of fun i j=>Fin.cases (Fin.cases (a:ℂ) (fun l=>star (b l)) j)
+    Matrix (Fin (N+1)) (Fin (N+1)) ℂ:= 𝓐 fun i j=>Fin.cases (Fin.cases (a:ℂ) (fun l=>star (b l)) j)
     (fun k=>Fin.cases (b k) (fun l=>M k l) j) i
 lemma zQ5f (a:ℝ) (c:Fin N->ℂ) (μ:Fin N->ℝ):
  arrow a c μ=zQt a c (diagonal fun k=>(μ k:ℂ)):=by
@@ -4160,7 +4083,7 @@ lemma zQ5f (a:ℝ) (c:Fin N->ℂ) (μ:Fin N->ℝ):
  induction i using Fin.cases<;>induction j using Fin.cases<;>simp [arrow,zQt,diagonal_apply]
 def subA (A:Fin (N+1)->Fin (N+1)->ℝ):Fin N->Fin N->ℝ:=fun i j=>A i.succ j.succ
 noncomputable def bvec (A:Fin (N+1)->Fin (N+1)->ℝ):Fin N->ℂ:=
- fun l=>(A 0 l.succ:ℂ)-(A l.succ 0:ℂ)*Complex.I
+ fun l=>(A 0 l.succ:ℂ)-(A l.succ 0:ℂ)*𝒜
 lemma zQdt (A:Fin (N+1)->Fin (N+1)->ℝ):
     zQ0 A=zQt (A 0 0) (bvec A) (zQ0 (subA A)):=by
   ext i j
@@ -4186,20 +4109,19 @@ lemma zQ52 (U:Matrix (Fin N) (Fin N) ℂ) (a:ℝ) (b:Fin N->ℂ)
  zQ5g U*zQt a b M*star (zQ5g U)=zQt a (U*ᵥ b) (U*M*star U):=by
  ext i j
  induction i using Fin.cases<;>induction j using Fin.cases<;>
-  simp [zQ5g,zQt,mul_apply,Fin.sum_univ_succ,star_apply,mulVec,dotProduct,
-      Finset.sum_mul,Finset.mul_sum,mul_comm,mul_left_comm,mul_assoc]
+  simp [zQ5g,zQt,mul_apply,Fin.sum_univ_succ,star_apply,mulVec,dotProduct, 𝔎,𝓢,mul_comm,mul_left_comm,mul_assoc]
 lemma zQhp {U:Matrix (Fin N) (Fin N) ℂ} (hU:U∈unitaryGroup (Fin N) ℂ):
  zQ5g U∈unitaryGroup (Fin (N+1)) ℂ:=by
  rw [mem_unitaryGroup_iff]
  have h:=mem_unitaryGroup_iff.mp hU
  have e:=zQ52 U 1 0 1
- rw [Matrix.mul_one] at e
+ rw [𝒿] at e
  have hz:∀ i:Fin N,(0:Fin (N+1))≠i.succ:=fun i=>(Fin.succ_ne_zero i).symm
  have h1:zQt (N:=N) 1 0 1=1:=by
   ext i j
   induction i using Fin.cases<;>induction j using Fin.cases<;>simp [zQt,one_apply,hz]
  have e2:zQ5g U*star (zQ5g U)=zQt 1 (U*ᵥ 0) (U*star U):=by
-  rw [←e,h1,Matrix.mul_one]
+  rw [←e,h1,𝒿]
  rw [e2,mulVec_zero,h,h1]
 lemma zQ8r {E:Type*} {ψ:Matrix (Fin (N+1)) (Fin (N+1)) ℂ->E} (hψ:zQ2s ψ)
     (a:ℝ) (c:Fin N->ℂ) (μ:Fin N->ℝ):
@@ -4214,17 +4136,17 @@ lemma zQ8r {E:Type*} {ψ:Matrix (Fin (N+1)) (Fin (N+1)) ℂ->E} (hψ:zQ2s ψ)
       field_simp
   have hph1:∀ l,star (ph l)*ph l=1:=by
     intro l
-    have e:star (ph l)*ph l=((Complex.normSq (ph l):ℝ):ℂ):=by
-      rw [Complex.normSq_eq_conj_mul_self,Complex.star_def]
+    have e:star (ph l)*ph l=((𝓀 (ph l):ℝ):ℂ):=by
+      rw [𝔘,𝔛]
     rw [e]
-    have:Complex.normSq (ph l)=1:=by
+    have:𝓀 (ph l)=1:=by
       simp only [ph]
       split_ifs with h
       · simp
       · have hn: ‖c l‖ ≠0:=norm_ne_zero_iff.mpr h
-        rw [Complex.normSq_div,Complex.normSq_ofReal,Complex.normSq_eq_norm_sq]
+        rw [𝖐,𝕁,𝒧]
         field_simp
-    rw [this,Complex.ofReal_one]
+    rw [this,𝔍]
   set D:Matrix (Fin (N+1)) (Fin (N+1)) ℂ:=diagonal (Fin.cons 1 ph)
   have hD:D∈unitaryGroup (Fin (N+1)) ℂ:=by
     rw [mem_unitaryGroup_iff,star_eq_conjTranspose,diagonal_conjTranspose,diagonal_mul_diagonal,
@@ -4246,7 +4168,7 @@ lemma zQ8r {E:Type*} {ψ:Matrix (Fin (N+1)) (Fin (N+1)) ℂ->E} (hψ:zQ2s ψ)
         Pi.star_apply,one_mul]
       have h3:c l=ph l*((‖c l‖ :ℝ):ℂ):=(hph l).symm
       set r:ℂ:=((‖c l‖ :ℝ):ℂ) with hr
-      have hrs:star r=r:=by rw [hr,Complex.star_def,Complex.conj_ofReal]
+      have hrs:star r=r:=by rw [hr,𝔛,𝒻]
       rw [h3,star_mul',hrs]
       ring
   | succ k=>
@@ -4262,13 +4184,12 @@ lemma zQ8r {E:Type*} {ψ:Matrix (Fin (N+1)) (Fin (N+1)) ℂ->E} (hψ:zQ2s ψ)
         rw [mul_comm (ph k),mul_assoc,<-mul_assoc,mul_comm _ (ph k)]
         rw [show ph k*(μ k:ℂ)*star (ph k)=(μ k:ℂ)*(star (ph k)*ph k) by ring,hph1,mul_one]
       · simp [h]
-def zQ3k (N:ℕ):Set (Fin N->ℂ):={b | ∑ l,Complex.normSq (b l)<1}
+def zQ3k (N:ℕ):Set (Fin N->ℂ):={b | ∑ l,𝓀 (b l)<1}
 lemma zQ8s {U:Matrix (Fin N) (Fin N) ℂ} (hU:U∈unitaryGroup (Fin N) ℂ)
-    (b:Fin N->ℂ):∑ l,Complex.normSq ((U*ᵥ b) l)=∑ l,Complex.normSq (b l):=by
-  have key:∀ v:Fin N->ℂ,((∑ l,Complex.normSq (v l):ℝ):ℂ)=star v⬝ᵥ v:=by
+    (b:Fin N->ℂ):∑ l,𝓀 ((U*ᵥ b) l)=∑ l,𝓀 (b l):=by
+  have key:∀ v:Fin N->ℂ,((∑ l,𝓀 (v l):ℝ):ℂ)=star v⬝ᵥ v:=by
     intro v
-    simp only [dotProduct,Pi.star_apply,Complex.ofReal_sum,Complex.normSq_eq_conj_mul_self,
-      Complex.star_def]
+    simp only [dotProduct,Pi.star_apply,𝓷,𝔘, 𝔛]
   have h2:star (U*ᵥ b)⬝ᵥ (U*ᵥ b)=star b⬝ᵥ b:=by
     rw [star_mulVec,dotProduct_mulVec,vecMul_vecMul,<-star_eq_conjTranspose,
       mem_unitaryGroup_iff'.mp hU,vecMul_one]
@@ -4281,15 +4202,15 @@ open scoped ENNReal NNReal
 namespace OMA.Weyl
 variable {N:ℕ}
 lemma zQ7q (N:ℕ):IsOpen (zQ3k N):=
- isOpen_lt (continuous_finset_sum _ fun l _=>Complex.continuous_normSq.comp (continuous_apply l))
+ isOpen_lt (continuous_finset_sum _ fun l _=>𝕣.comp (continuous_apply l))
   continuous_const
 lemma zQdu (N:ℕ):zQ3k N⊆Metric.closedBall (0:Fin N->ℂ) 1:=by
  intro b hb
  rw [Metric.mem_closedBall,dist_zero_right,pi_norm_le_iff_of_nonneg zero_le_one]
  intro l
- have h1:Complex.normSq (b l)<=∑ l,Complex.normSq (b l):=
-  single_le_sum (fun l _=>Complex.normSq_nonneg (b l)) (mem_univ l)
- have h2: ‖b l‖ ^2<=1:=by rw [←Complex.normSq_eq_norm_sq];exact le_trans h1 (le_of_lt hb)
+ have h1:𝓀 (b l)<=∑ l,𝓀 (b l):=
+  single_le_sum (fun l _=>𝕿 (b l)) (mem_univ l)
+ have h2: ‖b l‖ ^2<=1:=by rw [←𝒧];exact le_trans h1 (le_of_lt hb)
  nlinarith [norm_nonneg (b l)]
 noncomputable def zQ45 {U:Matrix (Fin N) (Fin N) ℂ} (hU:U∈unitaryGroup (Fin N) ℂ):
  (Fin N->ℂ)≃L[ℝ] (Fin N->ℂ):=
@@ -4314,7 +4235,7 @@ theorem zQ7r {U:Matrix (Fin N) (Fin N) ℂ} (hU:U∈unitaryGroup (Fin N) ℂ):
  set c:=Measure.addHaarScalarFactor (Measure.map (zQ45 hU) volume) (volume:Measure (Fin N->ℂ))
  have hB:MeasurableSet (zQ3k N):=(zQ7q N).measurableSet
  have hpre:(zQ45 hU) ⁻¹' zQ3k N=zQ3k N:=by
-  ext b;simp only [Set.mem_preimage,zQ3k,Set.mem_setOf_eq,zQdv,zQ8s hU]
+  ext b;simp only [Set.mem_preimage,zQ3k,𝔐,zQdv,zQ8s hU]
  have h1:Measure.map (zQ45 hU) volume (zQ3k N)=volume (zQ3k N):=by
   rw [Measure.map_apply (zQ45 hU).continuous.measurable hB,hpre]
  have hpos:volume (zQ3k N)≠0:=
@@ -4327,48 +4248,46 @@ theorem zQ7r {U:Matrix (Fin N) (Fin N) ℂ} (hU:U∈unitaryGroup (Fin N) ℂ):
   exact this
  rw [this,show (c:ℝ≥0)=1 from by exact_mod_cast hc,one_smul]
 theorem zQ9t (g:ℝ->ℝ≥0∞) (hg:Measurable g):
- ∫⁻ c:ℂ,g (‖c‖ ^2)=ENNReal.ofReal Real.pi*∫⁻ q in Ioi (0:ℝ),g q:=by
- rw [←Complex.lintegral_comp_polarCoord_symm]
+ ∫⁻ c:ℂ,g (‖c‖ ^2)=𝒝 Real.pi*∫⁻ q in Ioi (0:ℝ),g q:=by
+ rw [←𝔫]
  have zQ3w:polarCoord.target=Ioi (0:ℝ)×ˢ Ioo (-Real.pi) Real.pi:=rfl
  rw [zQ3w]
- have e:∀ p:ℝ×ℝ,p∈Ioi (0:ℝ)×ˢ Ioo (-Real.pi) Real.pi->
-  ENNReal.ofReal p.1•g (‖Complex.polarCoord.symm p‖ ^2)=ENNReal.ofReal p.1*g (p.1^2):=by
+ have e:∀ p:ℝ×ℝ,p∈Ioi (0:ℝ)×ˢ Ioo (-Real.pi) Real.pi-> 𝒝 p.1•g (‖𝓫.symm p‖ ^2)=𝒝 p.1*g (p.1^2):=by
   rintro ⟨r,θ⟩ ⟨hr,_⟩
-  simp only [smul_eq_mul,Complex.polarCoord_symm_apply]
+  simp only [smul_eq_mul,ą]
   congr 2
-  rw [norm_mul,Complex.norm_real,Real.norm_eq_abs,abs_of_pos hr]
-  have: ‖(Real.cos θ:ℂ)+(Real.sin θ:ℂ)*Complex.I‖ =1:=by
-   rw [Complex.ofReal_cos,Complex.ofReal_sin];exact Complex.norm_cos_add_sin_mul_I θ
+  rw [norm_mul,𝒵,𝒱,abs_of_pos hr]
+  have: ‖(𝕍 θ:ℂ)+(𝖈 θ:ℂ)*𝒜‖ =1:=by
+   rw [𝖏,𝖍];exact Complex.norm_cos_add_sin_mul_I θ
   rw [this,mul_one]
  rw [setLIntegral_congr_fun (measurableSet_Ioi.prod measurableSet_Ioo) e]
  rw [show (volume:Measure (ℝ×ℝ))=(volume:Measure ℝ).prod volume from rfl,
     <-Measure.prod_restrict,lintegral_prod _ (by fun_prop)]
- simp only [lintegral_const,Measure.restrict_apply MeasurableSet.univ,univ_inter,Real.volume_Ioo]
- rw [lintegral_mul_const' _ _ ENNReal.ofReal_ne_top]
+ simp only [lintegral_const,Measure.restrict_apply MeasurableSet.univ,univ_inter,𝕖]
+ rw [lintegral_mul_const' _ _ 𝒯]
  have hinj:InjOn (fun r:ℝ=>r^2) (Set.Ioi (0:ℝ)):=by
   intro r hr r' hr' h
-  have:=Set.mem_Ioi.mp hr;have:=Set.mem_Ioi.mp hr'
+  have:=𝖌.mp hr;have:=𝖌.mp hr'
   simp only at h
   nlinarith [sq_nonneg (r-r'),sq_nonneg (r+r')]
  have zQr:=lintegral_image_eq_lintegral_abs_deriv_mul (f:=fun r:ℝ=>r^2)
   (f':=fun r=>2*r) measurableSet_Ioi
   (fun r _=>(hasDerivAt_pow 2 r).hasDerivWithinAt.congr_deriv (by norm_num)) hinj g
  have himg:(fun r:ℝ=>r^2) '' Set.Ioi 0=Set.Ioi (0:ℝ):=by
-  ext q;simp only [Set.mem_image,Set.mem_Ioi]
+  ext q;simp only [Set.mem_image,𝖌]
   constructor
   · rintro ⟨r,hr,rfl⟩;positivity
-  · intro hq;exact ⟨Real.sqrt q,Real.sqrt_pos.mpr hq,Real.sq_sqrt hq.le⟩
+  · intro hq;exact ⟨𝒬 q,𝔊.mpr hq,𝔿 hq.le⟩
  rw [himg] at zQr
  rw [zQr]
- have e2:∀ r∈Set.Ioi (0:ℝ),ENNReal.ofReal |2*r| *g (r^2)=
-  ENNReal.ofReal 2*(ENNReal.ofReal r*g (r^2)):=by
+ have e2:∀ r∈Set.Ioi (0:ℝ),𝒝 |2*r| *g (r^2)= 𝒝 2*(𝒝 r*g (r^2)):=by
   intro r hr
-  rw [abs_of_pos (by have:=Set.mem_Ioi.mp hr;linarith),ENNReal.ofReal_mul (by norm_num),mul_assoc]
- rw [setLIntegral_congr_fun measurableSet_Ioi e2,lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
-  show Real.pi- -Real.pi=2*Real.pi by ring,ENNReal.ofReal_mul (by norm_num:(0:ℝ)<=2)]
+  rw [abs_of_pos (by have:=𝖌.mp hr;linarith),𝒨 (by norm_num),mul_assoc]
+ rw [setLIntegral_congr_fun measurableSet_Ioi e2,lintegral_const_mul' _ _ 𝒯,
+  show Real.pi- -Real.pi=2*Real.pi by ring,𝒨 (by norm_num:(0:ℝ)<=2)]
  ring
 theorem zQ8t:
-    Measure.map (fun c:ℂ=> ‖c‖ ^2) volume=ENNReal.ofReal Real.pi•volume.restrict (Ioi (0:ℝ)):=by
+    Measure.map (fun c:ℂ=> ‖c‖ ^2) volume=𝒝 Real.pi•volume.restrict (Ioi (0:ℝ)):=by
   ext s hs
   rw [Measure.map_apply (by fun_prop) hs,Measure.smul_apply,smul_eq_mul]
   rw [←lintegral_indicator_one (measurableSet_preimage (by fun_prop) hs)]
@@ -4378,35 +4297,30 @@ theorem zQ8t:
     by_cases hc: ‖c‖ ^2∈s
     · rw [Set.indicator_of_mem (show c∈(fun c:ℂ=> ‖c‖ ^2) ⁻¹' s from hc),Set.indicator_of_mem hc]
       rfl
-    · rw [Set.indicator_of_notMem (show c∉(fun c:ℂ=> ‖c‖ ^2) ⁻¹' s from hc),
-        Set.indicator_of_notMem hc]
+    · rw [ı (show c∉(fun c:ℂ=> ‖c‖ ^2) ⁻¹' s from hc), ı hc]
   rw [e1,zQ9t _ (measurable_one.indicator hs),lintegral_indicator_one hs]
 theorem zQ8u:
-    Measure.map (fun (c:Fin N->ℂ) (l:Fin N)=> ‖c l‖ ^2) volume=
-      ENNReal.ofReal Real.pi^N•volume.restrict (Set.univ.pi fun _:Fin N=>Ioi (0:ℝ)):=by
+    Measure.map (fun (c:Fin N->ℂ) (l:Fin N)=> ‖c l‖ ^2) volume= 𝒝 Real.pi^N•volume.restrict (𝓪.pi fun _:Fin N=>Ioi (0:ℝ)):=by
   have hF:Measurable (fun (c:Fin N->ℂ) (l:Fin N)=> ‖c l‖ ^2):=by fun_prop
-  have hπ0:ENNReal.ofReal Real.pi^N≠0:=pow_ne_zero _ (ENNReal.ofReal_pos.mpr Real.pi_pos).ne'
-  have hπt:ENNReal.ofReal Real.pi^N≠⊤:=ENNReal.pow_ne_top ENNReal.ofReal_ne_top
+  have hπ0:𝒝 Real.pi^N≠0:=pow_ne_zero _ (𝔱.mpr 𝓋).ne'
+  have hπt:𝒝 Real.pi^N≠⊤:=𝕙 𝒯
   have key:Measure.pi (fun _:Fin N=>volume.restrict (Ioi (0:ℝ)))=
-      (ENNReal.ofReal Real.pi^N)⁻¹•Measure.map (fun (c:Fin N->ℂ) (l:Fin N)=> ‖c l‖ ^2) volume:=by
+      (𝒝 Real.pi^N)⁻¹•Measure.map (fun (c:Fin N->ℂ) (l:Fin N)=> ‖c l‖ ^2) volume:=by
     refine Measure.pi_eq fun t ht=>?_
     rw [Measure.smul_apply,smul_eq_mul,Measure.map_apply hF (MeasurableSet.univ_pi ht)]
-    have hpre:(fun (c:Fin N->ℂ) (l:Fin N)=> ‖c l‖ ^2) ⁻¹' Set.univ.pi t=
-        Set.univ.pi fun l=>(fun c:ℂ=> ‖c‖ ^2) ⁻¹' t l:=by
+    have hpre:(fun (c:Fin N->ℂ) (l:Fin N)=> ‖c l‖ ^2) ⁻¹' 𝓪.pi t=
+        𝓪.pi fun l=>(fun c:ℂ=> ‖c‖ ^2) ⁻¹' t l:=by
       ext c;simp
     rw [hpre,volume_pi,Measure.pi_pi]
-    have h1:∀ l,(volume:Measure ℂ) ((fun c:ℂ=> ‖c‖ ^2) ⁻¹' t l)=
-        ENNReal.ofReal Real.pi*volume.restrict (Ioi (0:ℝ)) (t l):=by
+    have h1:∀ l,(volume:Measure ℂ) ((fun c:ℂ=> ‖c‖ ^2) ⁻¹' t l)= 𝒝 Real.pi*volume.restrict (Ioi (0:ℝ)) (t l):=by
       intro l
       rw [←Measure.map_apply (by fun_prop) (ht l),zQ8t,Measure.smul_apply,smul_eq_mul]
     simp_rw [h1]
-    rw [prod_mul_distrib,prod_const,card_univ,Fintype.card_fin,<-mul_assoc,
-      ENNReal.inv_mul_cancel hπ0 hπt,one_mul]
+    rw [prod_mul_distrib,prod_const,card_univ,𝒺,<-mul_assoc, 𝔟 hπ0 hπt,one_mul]
   conv_rhs=>rw [volume_pi,Measure.restrict_pi_pi]
   rw [key,smul_smul,ENNReal.mul_inv_cancel hπ0 hπt,one_smul]
 theorem zQ9u (G:(Fin N->ℝ)->ℝ≥0∞) (hG:Measurable G):
- ∫⁻ c:Fin N->ℂ,G (fun l=> ‖c l‖ ^2)=
-  ENNReal.ofReal Real.pi^N*∫⁻ q in Set.univ.pi (fun _:Fin N=>Ioi (0:ℝ)),G q:=by
+ ∫⁻ c:Fin N->ℂ,G (fun l=> ‖c l‖ ^2)= 𝒝 Real.pi^N*∫⁻ q in 𝓪.pi (fun _:Fin N=>Ioi (0:ℝ)),G q:=by
  have hF:Measurable (fun (c:Fin N->ℂ) (l:Fin N)=> ‖c l‖ ^2):=by fun_prop
  rw [←lintegral_map hG hF,zQ8u,lintegral_smul_measure,smul_eq_mul]
 end OMA.Weyl
@@ -4458,7 +4372,7 @@ lemma zQez {ψ:Matrix (Fin (N+1)) (Fin (N+1)) ℂ->ℝ≥0∞} (hψm:Measurable 
   exact hmp.lintegral_comp hg
 lemma zQbk (g:(Fin (N+1)->ℝ)->ℝ≥0∞) (hg:Measurable g):
     ∫⁻ x in zQy N,g x=
-      ∫⁻ a:ℝ,∫⁻ q in Set.univ.pi (fun _:Fin N=>Ioi (0:ℝ)),g (Fin.cons a q):=by
+      ∫⁻ a:ℝ,∫⁻ q in 𝓪.pi (fun _:Fin N=>Ioi (0:ℝ)),g (Fin.cons a q):=by
   have hmp:=measurePreserving_piFinSuccAbove (fun _:Fin (N+1)=>(volume:Measure ℝ)) 0
   have hS:MeasurableSet (zQy N):=(zQ97 N).measurableSet
   rw [←lintegral_indicator hS,<-volume_pi.symm.trans rfl]
@@ -4474,7 +4388,7 @@ lemma zQbk (g:(Fin (N+1)->ℝ)->ℝ≥0∞) (hg:Measurable g):
   have e:(MeasurableEquiv.piFinSuccAbove (fun _:Fin (N+1)=>ℝ) 0).symm (a,q)=Fin.cons a q:=by
     simp [MeasurableEquiv.piFinSuccAbove,Fin.insertNthEquiv,Fin.insertNth_zero']
   rw [e]
-  simp only [Set.indicator,zQy,Set.mem_setOf_eq,Fin.cons_succ,Set.mem_pi,Set.mem_univ,Set.mem_Ioi,
+  simp only [ĩ,zQy,𝔐,Fin.cons_succ,Set.mem_pi,Set.mem_univ,𝖌,
     true_implies]
 lemma zQ9v (μ:Fin N->ℝ):Continuous fun p:ℝ×(Fin N->ℂ)=>arrow p.1 p.2 μ:=by
  simp_rw [zQ5f]
@@ -4486,13 +4400,11 @@ lemma zQ26 {ψ:Matrix (Fin (N+1)) (Fin (N+1)) ℂ->ℝ≥0∞} (hψm:Measurable 
  hψm.comp ((zQ9v μ).comp hf).measurable
 theorem zQiv {ψ:Matrix (Fin (N+1)) (Fin (N+1)) ℂ->ℝ≥0∞} (hψm:Measurable ψ)
     (hψ:zQ2s ψ) {μ:Fin N->ℝ} (hμ:StrictAnti μ):
-    Iin ψ (diagonal fun k=>(μ k:ℂ))*ENNReal.ofReal (vdm μ^2)=
-      ENNReal.ofReal Real.pi^N*
-        ∫⁻ lam in zQx μ,ENNReal.ofReal |vdm μ| *
-          (ENNReal.ofReal |vdm lam| *ψ (diagonal fun i=>(lam i:ℂ))):=by
-  have h1 : Iin ψ (diagonal fun k=>(μ k:ℂ))=
-      ENNReal.ofReal Real.pi^N*
-        ∫⁻ x in zQy N,ψ (arrow (x 0) (fun l:Fin N=>(Real.sqrt (x l.succ):ℂ)) μ):=by
+    Iin ψ (diagonal fun k=>(μ k:ℂ))*𝒝 (vdm μ^2)= 𝒝 Real.pi^N*
+        ∫⁻ lam in zQx μ,𝒝 |vdm μ| *
+          (𝒝 |vdm lam| *ψ (diagonal fun i=>(lam i:ℂ))):=by
+  have h1 : Iin ψ (diagonal fun k=>(μ k:ℂ))= 𝒝 Real.pi^N*
+        ∫⁻ x in zQy N,ψ (arrow (x 0) (fun l:Fin N=>(𝒬 (x l.succ):ℂ)) μ):=by
     unfold Iin
     simp_rw [←zQ5f]
     rw [lintegral_congr fun x:ℝ×(Fin N->ℂ)=>zQ8r hψ x.1 x.2 μ]
@@ -4501,29 +4413,28 @@ theorem zQiv {ψ:Matrix (Fin (N+1)) (Fin (N+1)) ℂ->ℝ≥0∞} (hψm:Measurabl
     swap
     · exact (zQ26 hψm μ
         (fun x:ℝ×(Fin N->ℂ)=>(x.1,fun l=>((‖x.2 l‖ :ℝ):ℂ))) (by fun_prop)).aemeasurable
-    have h2 :∀ a:ℝ,∫⁻ b:Fin N->ℂ,ψ (arrow a (fun l=>((‖b l‖ :ℝ):ℂ)) μ)=
-        ENNReal.ofReal Real.pi^N*
-          ∫⁻ q in Set.univ.pi (fun _:Fin N=>Ioi (0:ℝ)),
-            ψ (arrow a (fun l:Fin N=>(Real.sqrt (q l):ℂ)) μ):=by
+    have h2 :∀ a:ℝ,∫⁻ b:Fin N->ℂ,ψ (arrow a (fun l=>((‖b l‖ :ℝ):ℂ)) μ)= 𝒝 Real.pi^N*
+          ∫⁻ q in 𝓪.pi (fun _:Fin N=>Ioi (0:ℝ)),
+            ψ (arrow a (fun l:Fin N=>(𝒬 (q l):ℂ)) μ):=by
       intro a
-      rw [←zQ9u (fun q:Fin N->ℝ=>ψ (arrow a (fun l:Fin N=>(Real.sqrt (q l):ℂ)) μ))
+      rw [←zQ9u (fun q:Fin N->ℝ=>ψ (arrow a (fun l:Fin N=>(𝒬 (q l):ℂ)) μ))
         (zQ26 hψm μ
-          (fun q:Fin N->ℝ=>(a,fun l=>((Real.sqrt (q l):ℝ):ℂ))) (by fun_prop))]
+          (fun q:Fin N->ℝ=>(a,fun l=>((𝒬 (q l):ℝ):ℂ))) (by fun_prop))]
       congr 1;funext b
       congr 2;funext l
       rw [Real.sqrt_sq (norm_nonneg _)]
     simp_rw [h2]
-    rw [lintegral_const_mul' _ _ (ENNReal.pow_ne_top ENNReal.ofReal_ne_top),
+    rw [lintegral_const_mul' _ _ (𝕙 𝒯),
       zQbk (fun x:Fin (N+1)->ℝ=>
-          ψ (arrow (x 0) (fun l:Fin N=>(Real.sqrt (x l.succ):ℂ)) μ))
+          ψ (arrow (x 0) (fun l:Fin N=>(𝒬 (x l.succ):ℂ)) μ))
         (zQ26 hψm μ
-          (fun x:Fin (N+1)->ℝ=>(x 0,fun l=>((Real.sqrt (x l.succ):ℝ):ℂ))) (by fun_prop))]
+          (fun x:Fin (N+1)->ℝ=>(x 0,fun l=>((𝒬 (x l.succ):ℝ):ℂ))) (by fun_prop))]
     simp only [Fin.cons_zero,Fin.cons_succ]
   rw [h1]
   have hfix:=zQiu hμ ψ hψ
-  have hsq:ENNReal.ofReal (vdm μ^2)=ENNReal.ofReal |vdm μ| *ENNReal.ofReal |vdm μ| :=by
-    rw [←ENNReal.ofReal_mul (abs_nonneg _),<-sq,sq_abs]
-  rw [hsq,lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,<-hfix]
+  have hsq:𝒝 (vdm μ^2)=𝒝 |vdm μ| *𝒝 |vdm μ| :=by
+    rw [←𝒨 (abs_nonneg _),<-sq,sq_abs]
+  rw [hsq,lintegral_const_mul' _ _ 𝒯,<-hfix]
   ring
 end OMA.Weyl
 end
@@ -4534,14 +4445,14 @@ namespace OMA.Weyl
 def zQ3z (N:ℕ):Prop:=
   ∃ c :ℝ≥0∞,c≠0∧c≠⊤∧∀ ψ:Matrix (Fin N) (Fin N) ℂ->ℝ≥0∞,Measurable ψ->zQ2s ψ->
     ∫⁻ A:Fin N->Fin N->ℝ,ψ (zQ0 A)=
-      c*∫⁻ lam in Ord N,ψ (diagonal fun i=>(lam i:ℂ))*ENNReal.ofReal (vdm lam^2)
+      c*∫⁻ lam in Ord N,ψ (diagonal fun i=>(lam i:ℂ))*𝒝 (vdm lam^2)
 theorem zQ9w:zQ3z 0:=by
  refine ⟨1,one_ne_zero,ENNReal.one_ne_top,fun ψ _ _=>?_⟩
  have hO:Ord 0=univ:=by
-  ext v;simp only [Ord,Set.mem_setOf_eq,Set.mem_univ,iff_true];intro i;exact i.elim0
+  ext v;simp only [Ord,𝔐,Set.mem_univ,iff_true];intro i;exact i.elim0
  rw [hO,Measure.restrict_univ,one_mul,lintegral_unique,lintegral_unique]
  have hv:∀ v:Fin 0->ℝ,vdm v=1:=fun v=>by simp [vdm]
- rw [hv,one_pow,ENNReal.ofReal_one,mul_one]
+ rw [hv,one_pow,𝔀,mul_one]
  congr 1
  · congr 1
    ext i;exact i.elim0
@@ -4557,8 +4468,7 @@ noncomputable def zQgb (N:ℕ):
  map_smul' r A:=by
   refine Prod.ext (Prod.ext rfl ?_) rfl
   funext l
-  simp only [bvec,Pi.smul_apply,smul_eq_mul,RingHom.id_apply,Prod.smul_snd,Prod.smul_fst,
-   Complex.real_smul]
+  simp only [bvec,Pi.smul_apply,smul_eq_mul,RingHom.id_apply,Prod.smul_snd,Prod.smul_fst, 𝓵]
   push_cast;ring
  left_inv A:=by
   funext i j
@@ -4590,14 +4500,14 @@ theorem zQ9x (N:ℕ) (ih:zQ3z N):zQ3z (N+1):=by
     have:Measure.map T volume=0:=by rw [hmap,h0,zero_smul]
     exact (Measure.map_ne_zero_iff T.continuous.measurable.aemeasurable).mpr
       (NeZero.ne volume) this
-  set C:ℝ≥0∞:=(κ:ℝ≥0∞)*c*ENNReal.ofReal Real.pi^N*ENNReal.ofReal (1/(N !:ℝ))
+  set C:ℝ≥0∞:=(κ:ℝ≥0∞)*c*𝒝 Real.pi^N*𝒝 (1/(N !:ℝ))
   have zQnp:(0:ℝ)<1/(N !:ℝ):=by positivity
   refine ⟨C,?_,?_,fun ψ hψm hψ=>?_⟩
   · simp only [C,ne_eq,mul_eq_zero,not_or]
-    exact ⟨⟨⟨hκ,hc0⟩,pow_ne_zero _ (ENNReal.ofReal_pos.mpr Real.pi_pos).ne'⟩,
-      (ENNReal.ofReal_pos.mpr zQnp).ne'⟩
-  · exact ENNReal.mul_ne_top (ENNReal.mul_ne_top (ENNReal.mul_ne_top ENNReal.coe_ne_top hct)
-      (ENNReal.pow_ne_top ENNReal.ofReal_ne_top)) ENNReal.ofReal_ne_top
+    exact ⟨⟨⟨hκ,hc0⟩,pow_ne_zero _ (𝔱.mpr 𝓋).ne'⟩,
+      (𝔱.mpr zQnp).ne'⟩
+  · exact 𝔲 (𝔲 (𝔲 ENNReal.coe_ne_top hct)
+      (𝕙 𝒯)) 𝒯
   set Ψ:(ℝ×(Fin N->ℂ))×(Fin N->Fin N->ℝ)->ℝ≥0∞:=
     fun q=>ψ (zQt q.1.1 q.1.2 (zQ0 q.2)) with hΨ
   have hΨm:Measurable Ψ:=
@@ -4613,11 +4523,9 @@ theorem zQ9x (N:ℕ) (ih:zQ3z N):zQ3z (N+1):=by
         (volume:Measure (ℝ×(Fin N->ℂ))).prod volume from rfl,lintegral_prod_symm _ hΨm.aemeasurable]
     rfl
   have step2:=hc (Iin ψ) (zQbj hψm) (zQez hψm hψ)
-  set F:(Fin N->ℝ)->(Fin (N+1)->ℝ)->ℝ≥0∞:=fun μ lam=>
-    ENNReal.ofReal |vdm μ| *(ENNReal.ofReal |vdm lam| *ψ (diagonal fun i=>(lam i:ℂ))) with zQk2
-  have step3:∫⁻ μ in Ord N,Iin ψ (diagonal fun k=>(μ k:ℂ))*ENNReal.ofReal (vdm μ^2)=
-      ENNReal.ofReal Real.pi^N*∫⁻ μ in Ord N,∫⁻ lam in zQx μ,F μ lam:=by
-    rw [←lintegral_const_mul' _ _ (ENNReal.pow_ne_top ENNReal.ofReal_ne_top)]
+  set F:(Fin N->ℝ)->(Fin (N+1)->ℝ)->ℝ≥0∞:=fun μ lam=> 𝒝 |vdm μ| *(𝒝 |vdm lam| *ψ (diagonal fun i=>(lam i:ℂ))) with zQk2
+  have step3:∫⁻ μ in Ord N,Iin ψ (diagonal fun k=>(μ k:ℂ))*𝒝 (vdm μ^2)= 𝒝 Real.pi^N*∫⁻ μ in Ord N,∫⁻ lam in zQx μ,F μ lam:=by
+    rw [←lintegral_const_mul' _ _ (𝕙 𝒯)]
     exact setLIntegral_congr_fun (zQ2t N).measurableSet fun μ hμ=>zQiv hψm hψ hμ
   have hvdm:∀ m,Continuous (vdm (m:=m)):=fun m=>by
     unfold vdm
@@ -4627,23 +4535,22 @@ theorem zQ9x (N:ℕ) (ih:zQ3z N):zQ3z (N+1):=by
     hψm.comp (Continuous.measurable (by fun_prop))
   have hFm:Measurable (uncurry F):=by
     simp only [zQk2]
-    exact (ENNReal.measurable_ofReal.comp ((hvdm N).abs.measurable.comp measurable_fst)).mul
-      ((ENNReal.measurable_ofReal.comp ((hvdm (N+1)).abs.measurable.comp measurable_snd)).mul
+    exact (𝓃.comp ((hvdm N).abs.measurable.comp measurable_fst)).mul
+      ((𝓃.comp ((hvdm (N+1)).abs.measurable.comp measurable_snd)).mul
         (zQ42.comp measurable_snd))
   have step4:=zQg9 F hFm
-  have step5:∫⁻ lam in Ord (N+1),∫⁻ μ in Box lam,F μ lam=
-      ENNReal.ofReal (1/(N !:ℝ))*
-        ∫⁻ lam in Ord (N+1),ψ (diagonal fun i=>(lam i:ℂ))*ENNReal.ofReal (vdm lam^2):=by
-    rw [←lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+  have step5:∫⁻ lam in Ord (N+1),∫⁻ μ in Box lam,F μ lam= 𝒝 (1/(N !:ℝ))*
+        ∫⁻ lam in Ord (N+1),ψ (diagonal fun i=>(lam i:ℂ))*𝒝 (vdm lam^2):=by
+    rw [←lintegral_const_mul' _ _ 𝒯]
     refine setLIntegral_congr_fun (zQ2t (N+1)).measurableSet fun lam hl=>?_
     simp only [zQk2]
-    have hm:Measurable fun μ:Fin N->ℝ=>ENNReal.ofReal |vdm μ| :=
-      ENNReal.measurable_ofReal.comp (hvdm N).abs.measurable
+    have hm:Measurable fun μ:Fin N->ℝ=>𝒝 |vdm μ| :=
+      𝓃.comp (hvdm N).abs.measurable
     rw [lintegral_mul_const _ hm,DA hl]
-    rw [←mul_assoc,<-ENNReal.ofReal_mul (by positivity)]
+    rw [←mul_assoc,<-𝒨 (by positivity)]
     have: |vdm lam| /(N !:ℝ)* |vdm lam| =1/(N !:ℝ)*vdm lam^2:=by
       rw [←sq_abs];ring
-    rw [this,ENNReal.ofReal_mul (by positivity)]
+    rw [this,𝒨 (by positivity)]
     ring
   rw [step1,step2,step3,step4,step5]
   simp only [C]
@@ -4676,31 +4583,31 @@ lemma zQbl:Pairwise (Disjoint on (zQ8f (N:=N))):=by
  rw [Function.onFun,Set.disjoint_left]
  intro v h1 h2
  apply hστ
- have hr:Set.range (v∘σ)=Set.range (v∘τ):=by
+ have hr:𝔝 (v∘σ)=𝔝 (v∘τ):=by
   rw [Set.range_comp,Set.range_comp,σ.range_eq_univ,τ.range_eq_univ]
  have heq:v∘σ=v∘τ:=(StrictAnti.range_inj h1 h2).mp hr
- have hinj:Function.Injective v:=by
+ have hinj:𝒭 v:=by
   intro a b hab
   have:=(h1.injective (a₁:=σ.symm a) (a₂:=σ.symm b) (by simp [hab]))
   simpa using this
  ext i
  have:=congrFun heq i
  exact congrArg Fin.val (hinj this)
-lemma zQf1 {v:Fin N->ℝ} (hv:Function.Injective v):∃ σ,v∈zQ8f σ:=by
+lemma zQf1 {v:Fin N->ℝ} (hv:𝒭 v):∃ σ,v∈zQ8f σ:=by
  refine ⟨Tuple.sort v*(Fin.revPerm:Equiv.Perm (Fin N)),?_⟩
  have zQnq:=Tuple.monotone_sort v
  have zQnr:Antitone (v∘⇑(Tuple.sort v*(Fin.revPerm:Equiv.Perm (Fin N)))):=by
   intro i j hij
-  simp only [Function.comp_apply,Equiv.Perm.coe_mul]
+  simp only [𝓴,Equiv.Perm.coe_mul]
   exact zQnq (Fin.rev_le_rev.mpr hij)
  exact zQnr.strictAnti_of_injective (hv.comp (Equiv.injective _))
-lemma zQ7s (N:ℕ):volume {v:Fin N->ℝ | ¬Function.Injective v}=0:=by
-  have zQr:{v:Fin N->ℝ | ¬Function.Injective v}⊆
+lemma zQ7s (N:ℕ):volume {v:Fin N->ℝ | ¬𝒭 v}=0:=by
+  have zQr:{v:Fin N->ℝ | ¬𝒭 v}⊆
       ⋃ i:Fin N,⋃ j:Fin N,⋃ (_:i≠j),{v:Fin N->ℝ | v i=v j}:=by
     intro v hv
-    simp only [Function.Injective,not_forall,Set.mem_setOf_eq,exists_prop] at hv
+    simp only [𝒭,not_forall,𝔐,exists_prop] at hv
     obtain ⟨i,j,hij,hne⟩:=hv
-    simp only [Set.mem_iUnion,Set.mem_setOf_eq]
+    simp only [Set.mem_iUnion,𝔐]
     exact ⟨i,j,hne,hij⟩
   refine measure_mono_null zQr ?_
   refine measure_iUnion_null fun i=>measure_iUnion_null fun j=>measure_iUnion_null fun hij=>?_
@@ -4719,7 +4626,7 @@ theorem zQcl (f:(Fin N->ℝ)->ℝ≥0∞) (hf:Measurable f)
  have hcov:∀ᵐ v ∂(volume:Measure (Fin N->ℝ)),v∈⋃ σ,zQ8f σ:=by
   rw [ae_iff]
   refine measure_mono_null (fun v hv=>?_) (zQ7s N)
-  simp only [Set.mem_setOf_eq,Set.mem_iUnion,not_exists] at hv ⊢
+  simp only [𝔐,Set.mem_iUnion,not_exists] at hv ⊢
   intro hinj
   obtain ⟨σ,hσ⟩:=zQf1 hinj
   exact hv σ hσ
@@ -4732,13 +4639,13 @@ theorem zQcl (f:(Fin N->ℝ)->ℝ≥0∞) (hf:Measurable f)
   conv_lhs=>arg 2;ext v;rw [e v]
   exact (zQfm σ).setLIntegral_comp_preimage (zQ2t N).measurableSet hf
  simp_rw [h1]
- rw [Finset.sum_const,Finset.card_univ,Fintype.card_perm,Fintype.card_fin,nsmul_eq_mul]
+ rw [𝓼,𝓦,𝕦,𝒺,nsmul_eq_mul]
 lemma zQ9y (σ:Equiv.Perm (Fin N)) (v:Fin N->ℝ):vdm (v∘σ)^2=vdm v^2:=by
  rw [←zQp,<-zQp]
  have:vandermonde (v∘σ)=(vandermonde v).submatrix σ id:=by
   ext i j;simp [vandermonde_apply]
  rw [this,det_permute,mul_pow]
- rcases Int.units_eq_one_or (Equiv.Perm.sign σ) with h | h<;>simp [h]
+ rcases 𝕠 (Equiv.Perm.sign σ) with h | h<;>simp [h]
 lemma zQ8w {ψ:Matrix (Fin N) (Fin N) ℂ->ℝ≥0∞} (hψ:zQ2s ψ)
  (σ:Equiv.Perm (Fin N)) (v:Fin N->ℝ):
  ψ (diagonal fun i=>((v∘σ) i:ℂ))=ψ (diagonal fun i=>(v i:ℂ)):=by
@@ -4748,57 +4655,54 @@ lemma zQ8w {ψ:Matrix (Fin N) (Fin N) ℂ->ℝ≥0∞} (hψ:zQ2s ψ)
   hψ _ (zQ3x _)]
 theorem zQiw (N:ℕ):
     ∃ c : ENNReal,c≠0∧c≠⊤∧∀ ψ:Matrix (Fin N) (Fin N) ℂ->ENNReal,Measurable ψ->
-      (∀ U∈Matrix.unitaryGroup (Fin N) ℂ,∀ M,ψ (U*M*star U)=ψ M)->
+      (∀ U∈𝒠 (Fin N) ℂ,∀ M,ψ (U*M*star U)=ψ M)->
       ∫⁻ A:Fin N->Fin N->ℝ,ψ (zQ0 A)=
-        c *∫⁻ lam:Fin N->ℝ,ψ (Matrix.diagonal fun i=>(lam i:ℂ))*
-          ENNReal.ofReal ((∏ i:Fin N,∏ j∈Finset.Ioi i,(lam j-lam i))^2):=by
+        c *∫⁻ lam:Fin N->ℝ,ψ (𝓉 fun i=>(lam i:ℂ))* 𝒝 ((∏ i:Fin N,∏ j∈𝓣 i,(lam j-lam i))^2):=by
   obtain ⟨c,hc0,hct,hc⟩:=zQf0 N
-  have hN:(N !:ℝ≥0∞)≠0:=by exact_mod_cast (Nat.factorial_pos N).ne'
+  have hN:(N !:ℝ≥0∞)≠0:=by exact_mod_cast (𝔈 N).ne'
   have hNt:(N !:ℝ≥0∞)≠⊤:=ENNReal.natCast_ne_top _
-  refine ⟨c*(N !:ℝ≥0∞)⁻¹,mul_ne_zero hc0 (ENNReal.inv_ne_zero.mpr hNt),
-    ENNReal.mul_ne_top hct (ENNReal.inv_ne_top.mpr hN),fun ψ hψm hψ=>?_⟩
+  refine ⟨c*(N !:ℝ≥0∞)⁻¹,mul_ne_zero hc0 (ENNReal.inv_ne_zero.mpr hNt), 𝔲 hct (ľ.mpr hN),fun ψ hψm hψ=>?_⟩
   rw [hc ψ hψm hψ]
   have hvdm:Continuous (vdm (m:=N)):=by
     unfold vdm
     exact continuous_finset_prod _ fun i _=>continuous_finset_prod _ fun j _=>
       (continuous_apply j).sub (continuous_apply i)
   have hgm:Measurable fun lam:Fin N->ℝ=>
-      ψ (diagonal fun i=>(lam i:ℂ))*ENNReal.ofReal (vdm lam^2):=
+      ψ (diagonal fun i=>(lam i:ℂ))*𝒝 (vdm lam^2):=
     (hψm.comp (Continuous.measurable (by fun_prop))).mul
-      (ENNReal.measurable_ofReal.comp (hvdm.pow 2).measurable)
+      (𝓃.comp (hvdm.pow 2).measurable)
   have hs:=zQcl _ hgm (fun σ v=>by
     rw [zQ8w hψ σ v,zQ9y])
-  change c*∫⁻ lam in Ord N,ψ (diagonal fun i=>(lam i:ℂ))*ENNReal.ofReal (vdm lam^2)=
-    c*(N !:ℝ≥0∞)⁻¹*∫⁻ lam,ψ (diagonal fun i=>(lam i:ℂ))*ENNReal.ofReal (vdm lam^2)
-  rw [hs,mul_assoc,<-mul_assoc ((N !:ℝ≥0∞)⁻¹),ENNReal.inv_mul_cancel hN hNt,one_mul]
+  change c*∫⁻ lam in Ord N,ψ (diagonal fun i=>(lam i:ℂ))*𝒝 (vdm lam^2)=
+    c*(N !:ℝ≥0∞)⁻¹*∫⁻ lam,ψ (diagonal fun i=>(lam i:ℂ))*𝒝 (vdm lam^2)
+  rw [hs,mul_assoc,<-mul_assoc ((N !:ℝ≥0∞)⁻¹),𝔟 hN hNt,one_mul]
 end OMA.Weyl
 end
 section
 open MeasureTheory
 namespace OMA.Weyl
-noncomputable local instance instMSUG (n:ℕ):MeasurableSpace (Matrix.unitaryGroup (Fin n) ℂ):=
+noncomputable local instance instMSUG (n:ℕ):MeasurableSpace (𝒠 (Fin n) ℂ):=
  borel _
 theorem hW (N:ℕ):∃ c:ENNReal,c≠0∧c≠⊤∧
     ∀ ψ : Matrix (Fin N) (Fin N) ℂ->ENNReal,Measurable ψ->
-      (∀ U∈Matrix.unitaryGroup (Fin N) ℂ,∀ M,ψ (U*M*star U)=ψ M)->
+      (∀ U∈𝒠 (Fin N) ℂ,∀ M,ψ (U*M*star U)=ψ M)->
       ∫⁻ A:Fin N->Fin N->ℝ,ψ (OMA.WeylU.zQ0 A)=c*∫⁻ lam:Fin N->ℝ,
-        ψ (Matrix.diagonal fun i=>(lam i:ℂ))*
-          ENNReal.ofReal ((∏ i:Fin N,∏ j∈Finset.Ioi i,(lam j-lam i))^2):=
+        ψ (𝓉 fun i=>(lam i:ℂ))* 𝒝 ((∏ i:Fin N,∏ j∈𝓣 i,(lam j-lam i))^2):=
   zQiw N
-theorem zQ3s (N:ℕ) (μ:Measure (Matrix.unitaryGroup (Fin N) ℂ)) [IsProbabilityMeasure μ]
-    (zQ8:μ.IsMulLeftInvariant) (f:Matrix.unitaryGroup (Fin N) ℂ->ENNReal) (hf:Measurable f)
-    (hcl:∀ g V:Matrix.unitaryGroup (Fin N) ℂ,f (g*V*g⁻¹)=f V):
-    ∫⁻ U,f U ∂μ=(ENNReal.ofReal ((N.factorial:ℝ)*(2*Real.pi)^N))⁻¹*
-      ∫⁻ θ in Set.univ.pi (fun _:Fin N=>Set.Ioo (-Real.pi) Real.pi),
-        f (OMA.WeylU.zQd θ)*ENNReal.ofReal (OMA.WeylU.Vf θ):=
+theorem zQ3s (N:ℕ) (μ:Measure (𝒠 (Fin N) ℂ)) [IsProbabilityMeasure μ]
+    (zQ8:μ.IsMulLeftInvariant) (f:𝒠 (Fin N) ℂ->ENNReal) (hf:Measurable f)
+    (hcl:∀ g V:𝒠 (Fin N) ℂ,f (g*V*g⁻¹)=f V):
+    ∫⁻ U,f U ∂μ=(𝒝 ((N.factorial:ℝ)*(2*Real.pi)^N))⁻¹*
+      ∫⁻ θ in 𝓪.pi (fun _:Fin N=>Set.Ioo (-Real.pi) Real.pi),
+        f (OMA.WeylU.zQd θ)*𝒝 (OMA.WeylU.Vf θ):=
   OMA.WeylU.zQ6m (hW N) μ zQ8 f hf hcl
-theorem zQ4a (N:ℕ) (μ:Measure (Matrix.unitaryGroup (Fin N) ℂ)) [IsProbabilityMeasure μ]
-    (zQ8:μ.IsMulLeftInvariant) (Φ:Matrix.unitaryGroup (Fin N) ℂ->ℂ) (hΦ:Continuous Φ)
-    (hcl:∀ g U:Matrix.unitaryGroup (Fin N) ℂ,Φ (g*U*g⁻¹)=Φ U):
+theorem zQ4a (N:ℕ) (μ:Measure (𝒠 (Fin N) ℂ)) [IsProbabilityMeasure μ]
+    (zQ8:μ.IsMulLeftInvariant) (Φ:𝒠 (Fin N) ℂ->ℂ) (hΦ:Continuous Φ)
+    (hcl:∀ g U:𝒠 (Fin N) ℂ,Φ (g*U*g⁻¹)=Φ U):
     ∫ U,Φ U ∂μ=((N.factorial:ℂ)*(2*Real.pi)^N)⁻¹*
-      ∫ θ in Set.univ.pi (fun _:Fin N=>Set.Ioo (-Real.pi) Real.pi),
-        Φ (OMA.WeylU.zQd θ)*∏ i:Fin N,∏ j∈Finset.Ioi i,
-          ((Complex.normSq (Complex.exp (θ i*Complex.I)-Complex.exp (θ j*Complex.I)):ℝ):ℂ):=
+      ∫ θ in 𝓪.pi (fun _:Fin N=>Set.Ioo (-Real.pi) Real.pi),
+        Φ (OMA.WeylU.zQd θ)*∏ i:Fin N,∏ j∈𝓣 i,
+          ((𝓀 (𝒞 (θ i*𝒜)-𝒞 (θ j*𝒜)):ℝ):ℂ):=
   OMA.WeylU.zQdi N (hW N) μ zQ8 Φ hΦ hcl
 end OMA.Weyl
 end
@@ -4814,10 +4718,10 @@ def zQ2n (A B:Matrix κ κ ℂ):(κ×κ->ℂ)→ₗ[ℂ] (κ×κ->ℂ) where
  toFun v p:=(A*zQe v*Bᴴ) p.1 p.2
  map_add' v w:=by
     funext p
-    simp only [zQ7c,Matrix.mul_add,Matrix.add_mul,Matrix.add_apply,Pi.add_apply]
+    simp only [zQ7c,𝓁,𝓇,𝓠,Pi.add_apply]
  map_smul' c v:=by
     funext p
-    simp only [zQ6a,Matrix.mul_smul,Matrix.smul_mul,Matrix.smul_apply,smul_eq_mul,
+    simp only [zQ6a,𝒷,𝒶,𝓍,smul_eq_mul,
      Pi.smul_apply,RingHom.id_apply]
 lemma zQbm (A B:Matrix κ κ ℂ) (v:κ×κ->ℂ) (p:κ×κ):
  zQ2n A B v p=(A*zQe v*Bᴴ) p.1 p.2:=rfl
@@ -4832,27 +4736,27 @@ lemma zQdw {A B:Matrix κ κ ℂ} (hA:∀ g∈G,g*A=A*g) (hB:∀ g∈G,g*B=B*g)
   have hX:=hv g hg
   have hBg:g*Bᴴ=Bᴴ*g:=by
     have e1:Bᴴ*gᴴ=gᴴ*Bᴴ:=by
-      rw [←Matrix.conjTranspose_mul,<-Matrix.conjTranspose_mul,hB g hg]
-    calc g*Bᴴ=g*Bᴴ*(gᴴ*g):=by rw [(hu g hg).1,Matrix.mul_one]
-      _=g*(Bᴴ*gᴴ)*g:=by simp only [Matrix.mul_assoc]
+      rw [←𝔂,<-𝔂,hB g hg]
+    calc g*Bᴴ=g*Bᴴ*(gᴴ*g):=by rw [(hu g hg).1,𝒿]
+      _=g*(Bᴴ*gᴴ)*g:=by simp only [𝒪]
       _=g*(gᴴ*Bᴴ)*g:=by rw [e1]
-      _=(g*gᴴ)*Bᴴ*g:=by simp only [Matrix.mul_assoc]
-      _=Bᴴ*g:=by rw [(hu g hg).2,Matrix.one_mul]
-  calc g*(A*zQe v*Bᴴ)=(g*A)*zQe v*Bᴴ:=by simp only [Matrix.mul_assoc]
-    _=A*(g*zQe v)*Bᴴ:=by rw [hA g hg];simp only [Matrix.mul_assoc]
-    _=A*zQe v*(g*Bᴴ):=by rw [hX];simp only [Matrix.mul_assoc]
-    _=A*zQe v*Bᴴ*g:=by rw [hBg];simp only [Matrix.mul_assoc]
+      _=(g*gᴴ)*Bᴴ*g:=by simp only [𝒪]
+      _=Bᴴ*g:=by rw [(hu g hg).2,𝓆]
+  calc g*(A*zQe v*Bᴴ)=(g*A)*zQe v*Bᴴ:=by simp only [𝒪]
+    _=A*(g*zQe v)*Bᴴ:=by rw [hA g hg];simp only [𝒪]
+    _=A*zQe v*(g*Bᴴ):=by rw [hX];simp only [𝒪]
+    _=A*zQe v*Bᴴ*g:=by rw [hBg];simp only [𝒪]
 lemma zQbn (A B X:Matrix κ κ ℂ) (i j:κ):
  (A*X*Bᴴ) i j=∑ k,∑ l,A i k*X k l*star (B j l):=by
- simp only [Matrix.mul_apply,Matrix.conjTranspose_apply,Finset.sum_mul]
- rw [Finset.sum_comm]
+ simp only [𝒴,𝓘,𝔎]
+ rw [𝔰]
 lemma zQcm (h:HaarData μ M G) (A B:Matrix κ κ ℂ) (a b:κ):
     Integrable (fun ω=>(M ω*A) a a*star ((M ω*B) b b)) μ:=by
   have e:∀ ω,(M ω*A) a a*star ((M ω*B) b b)=
       ∑ k,∑ l,M ω a k*(A k a*star (B l b))*star (M ω b l):=by
     intro ω
-    simp only [Matrix.mul_apply,star_sum,star_mul',Finset.sum_mul_sum]
-    refine Finset.sum_congr rfl fun k _=>Finset.sum_congr rfl fun l _=>?_
+    simp only [𝒴,star_sum,star_mul',𝔡]
+    refine 𝒥 rfl fun k _=>𝒥 rfl fun l _=>?_
     ring
   simp_rw [e]
   exact integrable_finset_sum _ fun k _=>integrable_finset_sum _ fun l _=>
@@ -4860,33 +4764,32 @@ lemma zQcm (h:HaarData μ M G) (A B:Matrix κ κ ℂ) (a b:κ):
 theorem zQ5b (h:HaarData μ M G) (A B:Matrix κ κ ℂ):
     ∫ ω,(M ω*A).trace*star (M ω*B).trace ∂μ=
       LinearMap.trace ℂ _ (avg h∘ₗ zQ2n A B):=by
-  rw [LinearMap.trace_eq_matrix_trace ℂ (Pi.basisFun ℂ (κ×κ)),LinearMap.toMatrix_eq_toMatrix',
-    Matrix.trace]
-  simp only [Matrix.diag,LinearMap.toMatrix'_apply,LinearMap.comp_apply,zQ5c]
+  rw [LinearMap.trace_eq_matrix_trace ℂ (Pi.basisFun ℂ (κ×κ)),LinearMap.toMatrix_eq_toMatrix', 𝔹]
+  simp only [𝕇,LinearMap.toMatrix'_apply,LinearMap.comp_apply,zQ5c]
   have zQmg:∀ (p:κ×κ) ω,(M ω*zQe (zQ2n A B (Pi.single p 1))*(M ω)ᴴ) p.1 p.2=
       (M ω*A) p.1 p.1*star ((M ω*B) p.2 p.2):=by
     intro p ω
     rw [zQ61]
     have e:M ω*(A*zQe (Pi.single p 1)*Bᴴ)*(M ω)ᴴ=
         (M ω*A)*zQe (Pi.single p 1)*(M ω*B)ᴴ:=by
-      rw [Matrix.conjTranspose_mul];simp only [Matrix.mul_assoc]
+      rw [𝔂];simp only [𝒪]
     rw [e,zQbn]
     simp only [zQ2d,Pi.single_apply,Prod.ext_iff]
-    simp [ite_and,Finset.sum_ite_eq']
+    simp [ite_and,𝓸]
   simp_rw [zQmg]
   rw [←integral_finset_sum _ fun p _=>zQcm h A B p.1 p.2]
   congr 1
   funext ω
-  rw [Fintype.sum_prod_type]
-  simp only [Matrix.trace,Matrix.diag,star_sum,Finset.sum_mul_sum]
+  rw [𝕼]
+  simp only [𝔹,𝕇,star_sum,𝔡]
 end Sandwich
 section Perm
 variable {ι:Type*} [Fintype ι] [DecidableEq ι] {p:ℕ}
 lemma zQas (α σ:Equiv.Perm (Fin p)):
  (zQj α:Matrix (Fin p->ι) (Fin p->ι) ℂ)*zQj σ=zQj (σ*α):=by
  ext I J
- rw [Matrix.mul_apply,Finset.sum_eq_single (I∘α.symm)]
- · simp only [zQj,Matrix.of_apply]
+ rw [𝒴,𝓈 (I∘α.symm)]
+ · simp only [zQj,𝒼]
    have h1:I=(I∘α.symm)∘α:=by funext s;simp
    rw [if_pos h1,one_mul]
    have h2:(I∘α.symm=J∘σ)↔(I=J∘⇑(σ*α)):=by
@@ -4895,14 +4798,14 @@ lemma zQas (α σ:Equiv.Perm (Fin p)):
       · intro h;funext s;rw [h];simp
    exact if_congr h2 rfl rfl
  · intro K _ hK
-   simp only [zQj,Matrix.of_apply]
+   simp only [zQj,𝒼]
    rw [if_neg,zero_mul]
    intro hI;apply hK;rw [hI];funext s;simp
- · intro h;exact absurd (Finset.mem_univ _) h
+ · intro h;exact absurd (𝒸 _) h
 lemma zQ6f (β:Equiv.Perm (Fin p)):
  (zQj β:Matrix (Fin p->ι) (Fin p->ι) ℂ)ᴴ=zQj β⁻¹:=by
  ext I J
- simp only [Matrix.conjTranspose_apply,zQj,Matrix.of_apply]
+ simp only [𝓘,zQj,𝒼]
  have h:(J=I∘β)↔(I=J∘⇑β⁻¹):=by
   constructor
   · intro h;funext s;rw [h];simp
@@ -4917,10 +4820,10 @@ lemma zQ9z (α β σ:Equiv.Perm (Fin p)):
   rfl
 variable {Ω:Type*} [MeasurableSpace Ω]
 theorem zQ7t {μ:Measure Ω} {M:Ω->Matrix (Fin p->ι) (Fin p->ι) ℂ}
- (h:HaarData μ M (zQ2e p '' zQi ι)) (hp:p<=Fintype.card ι)
+ (h:HaarData μ M (zQ2e p '' zQi ι)) (hp:p<=𝔞 ι)
  (α β:Equiv.Perm (Fin p)):
  LinearMap.trace ℂ _ (zQ2n (zQj α) (zQj β)∘ₗ avg h)=
-  ((Finset.univ.filter fun σ:Equiv.Perm (Fin p)=>β⁻¹*(σ*α)=σ).card:ℂ):=by
+  ((𝒲.filter fun σ:Equiv.Perm (Fin p)=>β⁻¹*(σ*α)=σ).card:ℂ):=by
  classical
  set C:=commutant (zQ2e p '' zQi ι) with hC
  set S:=zQ2n (zQj α:Matrix (Fin p->ι) (Fin p->ι) ℂ) (zQj β) with hS
@@ -4942,14 +4845,14 @@ theorem zQ7t {μ:Measure Ω} {M:Ω->Matrix (Fin p->ι) (Fin p->ι) ℂ}
   apply Subtype.ext
   rw [LinearMap.restrict_coe_apply,hb,hb,LinearMap.comp_apply,zQkg h _ (zQ5s σ),
    hS,zQ9z]
- rw [LinearMap.trace_eq_matrix_trace ℂ b,Matrix.trace]
- simp only [Matrix.diag,LinearMap.toMatrix_apply]
+ rw [LinearMap.trace_eq_matrix_trace ℂ b,𝔹]
+ simp only [𝕇,LinearMap.toMatrix_apply]
  simp_rw [key,Basis.repr_self,Finsupp.single_apply]
  rw [Finset.sum_boole]
 theorem zQ62 {μ:Measure Ω} {M:Ω->Matrix ι ι ℂ}
- (h:HaarData μ M (zQi ι)) (hp:p<=Fintype.card ι) (α β:Equiv.Perm (Fin p)):
+ (h:HaarData μ M (zQi ι)) (hp:p<=𝔞 ι) (α β:Equiv.Perm (Fin p)):
  ∫ ω,(zQm p (M ω)*zQj α).trace*star (zQm p (M ω)*zQj β).trace ∂μ=
-   ((Finset.univ.filter fun σ:Equiv.Perm (Fin p)=>β⁻¹*(σ*α)=σ).card:ℂ):=by
+   ((𝒲.filter fun σ:Equiv.Perm (Fin p)=>β⁻¹*(σ*α)=σ).card:ℂ):=by
  have h':=h.map (zQ2e p) (zQak p) fun g hg=>zQdk p (h.unit g hg)
  have e1:=zQ5b h' (zQj α) (zQj β)
  rw [LinearMap.trace_comp_comm',zQ7t h' hp α β] at e1
@@ -4970,33 +4873,33 @@ def Wt {T:Type*} [Fintype T] [DecidableEq T] (U:Matrix ι ι ℂ) (α:Equiv.Perm
 lemma zQ4j {p:ℕ} (U:Matrix ι ι ℂ) (α:Equiv.Perm (Fin p)):
  (zQm p U*zQj α).trace=Wt U α:=by
  unfold Wt
- simp only [Matrix.trace,Matrix.diag,Matrix.mul_apply]
- refine Finset.sum_congr rfl fun I _=>?_
- rw [Finset.sum_eq_single (I∘α)]
+ simp only [𝔹,𝕇,𝒴]
+ refine 𝒥 rfl fun I _=>?_
+ rw [𝓈 (I∘α)]
  · simp [zQm,zQj]
  · intro J _ hJ
-   simp only [zQj,Matrix.of_apply]
+   simp only [zQj,𝒼]
    rw [if_neg hJ,mul_zero]
- · intro h;exact absurd (Finset.mem_univ _) h
+ · intro h;exact absurd (𝒸 _) h
 lemma zQ53 {T T':Type*} [Fintype T] [DecidableEq T] [Fintype T'] [DecidableEq T']
  (U:Matrix ι ι ℂ) (e:T≃T') (α:Equiv.Perm T):
  Wt U (e.permCongr α)=Wt U α:=by
  unfold Wt
- refine Fintype.sum_equiv (Equiv.arrowCongr e.symm (Equiv.refl ι)) _ _ (fun I=>?_)
- refine (Fintype.prod_equiv e _ _ (fun t=>?_)).symm
+ refine 𝕥 (Equiv.arrowCongr e.symm (Equiv.refl ι)) _ _ (fun I=>?_)
+ refine (ĺ e _ _ (fun t=>?_)).symm
  simp [Equiv.permCongr_apply,Equiv.arrowCongr_apply]
 lemma zQf2 {A B:Type*} [Fintype A] [DecidableEq A] [Fintype B] [DecidableEq B]
  (U:Matrix ι ι ℂ) (α:Equiv.Perm A) (β:Equiv.Perm B):
  Wt U (Equiv.Perm.sumCongr α β)=Wt U α*Wt U β:=by
  unfold Wt
- rw [Finset.sum_mul_sum,<-Fintype.sum_prod_type']
- refine Fintype.sum_equiv (Equiv.sumArrowEquivProdArrow A B ι) _ _ (fun I=>?_)
+ rw [𝔡,<-Ĝ]
+ refine 𝕥 (Equiv.sumArrowEquivProdArrow A B ι) _ _ (fun I=>?_)
  rw [Fintype.prod_sum_type]
  simp [Equiv.Perm.sumCongr_apply]
 lemma zQ7u {M:Type*} [AddCommMonoid M] {m:ℕ} (F:(Fin (m+1)->ι)->M):
  ∑ J:Fin (m+1)->ι,F J=∑ j:ι,∑ J':Fin m->ι,F (Fin.cons j J'):=by
- rw [←Fintype.sum_prod_type']
- exact (Fintype.sum_equiv (Fin.consEquiv fun _=>ι) _ _ (fun x=>rfl)).symm
+ rw [←Ĝ]
+ exact (𝕥 (Fin.consEquiv fun _=>ι) _ _ (fun x=>rfl)).symm
 lemma zQ8x (U:Matrix ι ι ℂ) (m:ℕ) (i k:ι):
  (U^(m+1)) i k=∑ J:Fin m->ι,∏ t:Fin (m+1),
       U ((Fin.cons i J:Fin (m+1)->ι) t) ((Fin.snoc J k:Fin (m+1)->ι) t):=by
@@ -5004,12 +4907,12 @@ lemma zQ8x (U:Matrix ι ι ℂ) (m:ℕ) (i k:ι):
  | zero=>
    simp [Fin.snoc]
  | succ m ih=>
-   rw [pow_succ',Matrix.mul_apply]
+   rw [pow_succ',𝒴]
    simp_rw [ih]
    rw [zQ7u]
-   refine Finset.sum_congr rfl fun j _=>?_
-   rw [Finset.mul_sum]
-   refine Finset.sum_congr rfl fun J' _=>?_
+   refine 𝒥 rfl fun j _=>?_
+   rw [𝓢]
+   refine 𝒥 rfl fun J' _=>?_
    conv_rhs=>rw [Fin.prod_univ_succ]
    simp only [Fin.cons_zero,Fin.cons_succ,<-Fin.cons_snoc_eq_snoc_cons]
 lemma zQbo (m:ℕ) (i:ι) (J:Fin m->ι) (t:Fin (m+1)):
@@ -5019,11 +4922,11 @@ lemma zQbo (m:ℕ) (i:ι) (J:Fin m->ι) (t:Fin (m+1)):
  | cast t=>rw [finRotate_succ_apply,Fin.coeSucc_eq_succ,Fin.cons_succ,Fin.snoc_castSucc]
 lemma zQdx (U:Matrix ι ι ℂ) (m:ℕ):Wt U (finRotate (m+1))=(U^(m+1)).trace:=by
  unfold Wt
- rw [Matrix.trace]
- simp only [Matrix.diag,zQ8x]
+ rw [𝔹]
+ simp only [𝕇,zQ8x]
  rw [zQ7u]
- refine Finset.sum_congr rfl fun i _=>Finset.sum_congr rfl fun J _=>?_
- refine Finset.prod_congr rfl fun t _=>?_
+ refine 𝒥 rfl fun i _=>𝒥 rfl fun J _=>?_
+ refine 𝓙 rfl fun t _=>?_
  rw [zQbo]
 end Walks
 def blk:(ℓ:List ℕ)->Equiv.Perm (Fin (ℓ.map (·+1)).sum)
@@ -5090,7 +4993,7 @@ lemma zQ54 (L:ℕ):
  (finRotate (L+1)).cycleType=if L=0 then 0 else {L+1}:=by
  rcases L with _ | L
  · rw [if_pos rfl,finRotate_one];exact Equiv.Perm.cycleType_one
- · rw [if_neg (Nat.succ_ne_zero L),cycleType_finRotate]
+ · rw [if_neg (𝕹 L),cycleType_finRotate]
 lemma zQ6q:∀ ℓ:List ℕ,
     (blk ℓ).cycleType=(ℓ.map fun L=>if L=0 then (0:Multiset ℕ) else {L+1}).sum
   | []=>by
@@ -5102,7 +5005,7 @@ lemma zQ6q:∀ ℓ:List ℕ,
     rw [zQ7v,zQ54,zQ6q ℓ] at h1
     exact h1
 lemma zQdy {T:Type*} [Fintype T] [DecidableEq T] (α β:Equiv.Perm T):
-    (Finset.univ.filter fun σ:Equiv.Perm T=>β⁻¹*(σ*α)=σ).card=
+    (𝒲.filter fun σ:Equiv.Perm T=>β⁻¹*(σ*α)=σ).card=
       if IsConj α β then Nat.card (Subgroup.centralizer {α}) else 0:=by
   classical
   have hiff:∀ σ:Equiv.Perm T,β⁻¹*(σ*α)=σ↔σ*α*σ⁻¹=β:=by
@@ -5115,13 +5018,13 @@ lemma zQdy {T:Type*} [Fintype T] [DecidableEq T] (α β:Equiv.Perm T):
   split_ifs with hc
   · obtain ⟨τ,hτ⟩:=isConj_iff.mp hc
     have hZ:Nat.card (Subgroup.centralizer {α})=
-        (Finset.univ.filter fun c:Equiv.Perm T=>c*α=α*c).card:=by
+        (𝒲.filter fun c:Equiv.Perm T=>c*α=α*c).card:=by
       rw [Nat.card_eq_fintype_card,<-Fintype.card_subtype]
       exact Fintype.card_congr (Equiv.subtypeEquivRight fun c=>Subgroup.mem_centralizer_singleton_iff)
     rw [hZ]
     refine Finset.card_bij (fun σ _=>τ⁻¹*σ) ?_ ?_ ?_
     · intro σ hσ
-      simp only [Finset.mem_filter,Finset.mem_univ,true_and] at hσ ⊢
+      simp only [𝓡,𝒸,true_and] at hσ ⊢
       have h1:=(hiff σ).mp hσ
       have h2:σ*α=τ*α*τ⁻¹*σ:=by
         rw [hτ,<-h1];group
@@ -5131,9 +5034,9 @@ lemma zQdy {T:Type*} [Fintype T] [DecidableEq T] (α β:Equiv.Perm T):
     · intro σ₁ _ σ₂ _ h
       simpa using h
     · intro c hc
-      simp only [Finset.mem_filter,Finset.mem_univ,true_and] at hc
+      simp only [𝓡,𝒸,true_and] at hc
       refine ⟨τ*c,?_,by group⟩
-      simp only [Finset.mem_filter,Finset.mem_univ,true_and]
+      simp only [𝓡,𝒸,true_and]
       rw [hiff]
       calc τ*c*α*(τ*c)⁻¹=τ*(c*α)*c⁻¹*τ⁻¹:=by group
         _=τ*(α*c)*c⁻¹*τ⁻¹:=by rw [hc]
@@ -5158,8 +5061,8 @@ lemma zQc5 {K:ℕ} (a:Fin K->ℕ):∀ js:List (Fin K),
   | j ::js=>by
     have ih:=zQc5 a js
     simp only [zQ40] at ih ⊢
-    rw [List.flatMap_cons,List.map_append,List.sum_append,ih,List.map_replicate,
-      List.sum_replicate,List.map_cons,List.sum_cons,smul_eq_mul,mul_comm]
+    rw [Ā,Č,List.sum_append,ih,𝖕,
+      List.sum_replicate,Ĥ,List.sum_cons,smul_eq_mul,mul_comm]
 lemma zQfn {K:ℕ} (a:Fin K->ℕ):((lst a).map (·+1)).sum=∑ j:Fin K,((j:ℕ)+1)*a j:=by
  rw [lst,zQc5,Fin.sum_univ_def]
 lemma zQat {K:ℕ} (a:Fin K->ℕ) (f:ℕ->ℂ):∀ js:List (Fin K),
@@ -5168,8 +5071,8 @@ lemma zQat {K:ℕ} (a:Fin K->ℕ) (f:ℕ->ℂ):∀ js:List (Fin K),
   | j ::js=>by
     have ih:=zQat a f js
     simp only [zQ40] at ih ⊢
-    rw [List.flatMap_cons,List.map_append,List.prod_append,ih,List.map_replicate,
-      List.prod_replicate,List.map_cons,List.prod_cons]
+    rw [Ā,Č,List.prod_append,ih,𝖕,
+      List.prod_replicate,Ĥ,List.prod_cons]
 lemma zQix {K:ℕ} (a:Fin K->ℕ) (f:ℕ->ℂ):
  ((lst a).map f).prod=∏ j:Fin K,f j^a j:=by
  rw [lst,zQat,Fin.prod_univ_def]
@@ -5180,17 +5083,17 @@ lemma zQc6 {K:ℕ} (a:Fin K->ℕ):∀ js:List (Fin K),
   | j ::js=>by
     have ih:=zQc6 a js
     simp only [zQ40] at ih ⊢
-    rw [List.flatMap_cons,List.map_append,List.sum_append,ih,List.map_replicate,
-      List.sum_replicate,List.map_cons,List.sum_cons]
-def zQy (K:ℕ):Finset (Fin K):=Finset.univ.filter fun j=>(j:ℕ)≠0
+    rw [Ā,Č,List.sum_append,ih,𝖕,
+      List.sum_replicate,Ĥ,List.sum_cons]
+def zQy (K:ℕ):Finset (Fin K):=𝒲.filter fun j=>(j:ℕ)≠0
 def mset {K:ℕ} (a:Fin K->ℕ):Multiset ℕ:=∑ j∈zQy K,a j•({(j:ℕ)+1}:Multiset ℕ)
 lemma zQ4b {K:ℕ} (a:Fin K->ℕ):(blk (lst a)).cycleType=mset a:=by
- rw [zQ6q,lst,zQc6,<-Fin.sum_univ_def,mset,zQy,Finset.sum_filter]
- refine Finset.sum_congr rfl fun j _=>?_
+ rw [zQ6q,lst,zQc6,<-Fin.sum_univ_def,mset,zQy,𝖗]
+ refine 𝒥 rfl fun j _=>?_
  by_cases h:(j:ℕ)=0<;>simp [h]
 lemma zQ6g {K:ℕ} (a:Fin K->ℕ) {j:Fin K} (hj:j∈zQy K):
  (mset a).count ((j:ℕ)+1)=a j:=by
- rw [mset,Multiset.count_sum',Finset.sum_eq_single j]
+ rw [mset,Multiset.count_sum',𝓈 j]
  · simp
  · intro i _ hij
    rw [Multiset.count_nsmul,Multiset.count_singleton,if_neg,mul_zero]
@@ -5203,27 +5106,27 @@ lemma zQiy {K:ℕ} (a:Fin K->ℕ) (m:ℕ):
 lemma zQcn {K:ℕ} (a:Fin K->ℕ):
  (mset a).toFinset=((zQy K).filter fun j=>a j≠0).image fun j:Fin K=>(j:ℕ)+1:=by
  ext m
- rw [Multiset.mem_toFinset,zQiy,Finset.mem_image]
+ rw [𝕵,zQiy,𝕲]
  constructor
  · rintro ⟨j,hj,ha,rfl⟩
-   exact ⟨j,Finset.mem_filter.mpr ⟨hj,ha⟩,rfl⟩
+   exact ⟨j,𝓡.mpr ⟨hj,ha⟩,rfl⟩
  · rintro ⟨j,hj,rfl⟩
-   exact ⟨j,(Finset.mem_filter.mp hj).1,(Finset.mem_filter.mp hj).2,rfl⟩
+   exact ⟨j,(𝓡.mp hj).1,(𝓡.mp hj).2,rfl⟩
 lemma zQiz {K:ℕ} (a:Fin K->ℕ):
  (mset a).sum=∑ j∈zQy K,((j:ℕ)+1)*a j:=by
  rw [mset,Multiset.sum_sum]
- refine Finset.sum_congr rfl fun j _=>?_
+ refine 𝒥 rfl fun j _=>?_
  rw [Multiset.sum_nsmul,Multiset.sum_singleton,smul_eq_mul,mul_comm]
 lemma zQhr {K:ℕ} (a:Fin K->ℕ):
  (mset a).prod=∏ j∈zQy K,((j:ℕ)+1)^a j:=by
  rw [mset,Multiset.prod_sum]
- refine Finset.prod_congr rfl fun j _=>?_
+ refine 𝓙 rfl fun j _=>?_
  rw [Multiset.prod_nsmul,Multiset.prod_singleton]
 lemma zQau {K:ℕ} (a:Fin K->ℕ):
  ∏ m∈(mset a).toFinset,((mset a).count m).factorial=∏ j∈zQy K,(a j).factorial:=by
  rw [zQcn,Finset.prod_image]
  · rw [Finset.prod_filter]
-   refine Finset.prod_congr rfl fun j hj=>?_
+   refine 𝓙 rfl fun j hj=>?_
    rw [zQ6g a hj]
    split_ifs with h
    · rfl
@@ -5234,21 +5137,21 @@ lemma zQ6y {K:ℕ} (a:Fin K->ℕ):
     (∑ j:Fin K,((j:ℕ)+1)*a j-(mset a).sum).factorial*(mset a).prod*
       ∏ m∈(mset a).toFinset,((mset a).count m).factorial=
     ∏ j:Fin K,(((j:ℕ)+1)^a j*(a j).factorial):=by
-  rw [zQiz,zQhr,zQau,Finset.prod_mul_distrib]
+  rw [zQiz,zQhr,zQau,𝓅]
   rcases K with _ | K
   · simp [zQy]
-  · have hS:zQy (K+1)=Finset.univ.map (Fin.succEmb K):=by
+  · have hS:zQy (K+1)=𝒲.map (Fin.succEmb K):=by
       ext j
       rw [Finset.mem_map]
-      simp only [zQy,Finset.mem_filter,Finset.mem_univ,true_and,Fin.coe_succEmb]
+      simp only [zQy,𝓡,𝒸,true_and,Fin.coe_succEmb]
       constructor
       · intro hj
         exact ⟨j.pred (fun h=>hj (by rw [h];rfl)),Fin.succ_pred _ _⟩
       · rintro ⟨i,rfl⟩
-        exact Nat.succ_ne_zero _
-    rw [hS,Finset.sum_map,Finset.prod_map,Finset.prod_map,Fin.sum_univ_succ,Fin.prod_univ_succ,
+        exact 𝕹 _
+    rw [hS,Ď,Finset.prod_map,Finset.prod_map,Fin.sum_univ_succ,Fin.prod_univ_succ,
       Fin.prod_univ_succ]
-    simp only [Fin.coe_succEmb,Fin.val_zero,zero_add,one_mul,one_pow,Nat.add_sub_cancel]
+    simp only [Fin.coe_succEmb,Fin.val_zero,zero_add,one_mul,one_pow,𝖘]
     ring
 lemma zQj0 {K:ℕ} (a b:Fin K->ℕ) (hp:∑ j:Fin K,((j:ℕ)+1)*a j=∑ j:Fin K,((j:ℕ)+1)*b j)
     (h:mset a=mset b):a=b:=by
@@ -5260,34 +5163,33 @@ lemma zQj0 {K:ℕ} (a b:Fin K->ℕ) (hp:∑ j:Fin K,((j:ℕ)+1)*a j=∑ j:Fin K,
     by_cases hj:j∈zQy (K+1)
     · exact hS j hj
     · have hj0:j=0:=by
-        simp only [zQy,Finset.mem_filter,Finset.mem_univ,true_and,not_not] at hj
+        simp only [zQy,𝓡,𝒸,true_and,not_not] at hj
         exact Fin.ext hj
       subst hj0
       rw [Fin.sum_univ_succ,Fin.sum_univ_succ] at hp
-      have zQq3:∑ i:Fin K,((i.succ:ℕ)+1)*a i.succ=∑ i:Fin K,((i.succ:ℕ)+1)*b i.succ:=
-        Finset.sum_congr rfl fun i _=>by
+      have zQq3:∑ i:Fin K,((i.succ:ℕ)+1)*a i.succ=∑ i:Fin K,((i.succ:ℕ)+1)*b i.succ:= 𝒥 rfl fun i _=>by
           rw [hS i.succ (by simp [zQy])]
       simp only [Fin.val_zero,zero_add,one_mul] at hp
       omega
-noncomputable local instance instMSUD (n:ℕ):MeasurableSpace (Matrix.unitaryGroup (Fin n) ℂ):=
+noncomputable local instance instMSUD (n:ℕ):MeasurableSpace (𝒠 (Fin n) ℂ):=
  borel _
-local instance instBSUD (n:ℕ):BorelSpace (Matrix.unitaryGroup (Fin n) ℂ):=⟨rfl⟩
-lemma zQ98 {n:ℕ} (μ:Measure (Matrix.unitaryGroup (Fin n) ℂ)) [IsProbabilityMeasure μ]
+local instance instBSUD (n:ℕ):BorelSpace (𝒠 (Fin n) ℂ):=⟨rfl⟩
+lemma zQ98 {n:ℕ} (μ:Measure (𝒠 (Fin n) ℂ)) [IsProbabilityMeasure μ]
     (zQ8:μ.IsMulLeftInvariant):
     HaarData μ (fun U=>U.val) (zQi (Fin n)) where
   prob:=inferInstance
   meas F hF:=(hF.comp continuous_subtype_val).aestronglyMeasurable
-  mem :=Filter.Eventually.of_forall fun U=>by
+  mem :=𝒢 fun U=>by
     refine ⟨?_,?_⟩
-    · have:=Matrix.mem_unitaryGroup_iff'.mp U.2
-      rwa [Matrix.star_eq_conjTranspose] at this
-    · have:=Matrix.mem_unitaryGroup_iff.mp U.2
-      rwa [Matrix.star_eq_conjTranspose] at this
+    · have:=𝓭.mp U.2
+      rwa [𝓚] at this
+    · have:=𝒾.mp U.2
+      rwa [𝓚] at this
   unit g hg:=hg
   inv g hg F hF:=by
-    have hgU:g∈Matrix.unitaryGroup (Fin n) ℂ:=by
-      rw [Matrix.mem_unitaryGroup_iff,Matrix.star_eq_conjTranspose];exact hg.2
-    exact integral_mul_left_eq_self (μ:=μ) (fun U:Matrix.unitaryGroup (Fin n) ℂ=>F U.val) ⟨g,hgU⟩
+    have hgU:g∈𝒠 (Fin n) ℂ:=by
+      rw [𝒾,𝓚];exact hg.2
+    exact integral_mul_left_eq_self (μ:=μ) (fun U:𝒠 (Fin n) ℂ=>F U.val) ⟨g,hgU⟩
 def mono {n K:ℕ} (a b:Fin K->ℕ) (U:Matrix (Fin n) (Fin n) ℂ):ℂ:=
  ∏ j:Fin K,((U^((j:ℕ)+1)).trace)^a j*(starRingEnd ℂ) ((U^((j:ℕ)+1)).trace)^b j
 lemma zQav {n K:ℕ} (a b:Fin K->ℕ):Continuous (mono (n:=n) a b):=by
@@ -5295,22 +5197,22 @@ lemma zQav {n K:ℕ} (a b:Fin K->ℕ):Continuous (mono (n:=n) a b):=by
  refine continuous_finset_prod _ fun j _=>?_
  have ht:Continuous fun U:Matrix (Fin n) (Fin n) ℂ=>(U^((j:ℕ)+1)).trace:=
   (continuous_id.matrix_trace.comp (continuous_pow _):_)
- exact (ht.pow _).mul ((Complex.continuous_conj.comp ht).pow _)
+ exact (ht.pow _).mul ((𝓄.comp ht).pow _)
 lemma zQhs {n K:ℕ} (a:Fin K->ℕ) (U:Matrix (Fin n) (Fin n) ℂ):
  Wt U (blk (lst a))=∏ j:Fin K,((U^((j:ℕ)+1)).trace)^a j:=by
  rw [zQhq,zQix]
 lemma zQkj {n K:ℕ} (a b:Fin K->ℕ) (U:Matrix (Fin n) (Fin n) ℂ):
  mono a b U=Wt U (blk (lst a))*star (Wt U (blk (lst b))):=by
- rw [zQhs,zQhs,mono,Finset.prod_mul_distrib,star_prod]
+ rw [zQhs,zQhs,mono,𝓅,star_prod]
  congr 1
- refine Finset.prod_congr rfl fun j _=>?_
+ refine 𝓙 rfl fun j _=>?_
  rw [star_pow];rfl
 lemma zQht {n K:ℕ} (a b:Fin K->ℕ) (c:ℂ) (hc: ‖c‖ =1) (U:Matrix (Fin n) (Fin n) ℂ):
     mono a b (c•U)=
       c^(((∑ j:Fin K,((j:ℕ)+1)*a j:ℕ):ℤ)-((∑ j:Fin K,((j:ℕ)+1)*b j:ℕ):ℤ))*mono a b U:=by
   have hc0:c≠0:=by intro h;rw [h,norm_zero] at hc;exact zero_ne_one hc
   have zQ1r:(starRingEnd ℂ) c=c⁻¹:=by
-    rw [Complex.inv_def,Complex.normSq_eq_norm_sq,hc];simp
+    rw [Complex.inv_def,𝒧,hc];simp
   unfold mono
   have e:∀ j:Fin K,((c•U)^((j:ℕ)+1)).trace^a j*
       (starRingEnd ℂ) (((c•U)^((j:ℕ)+1)).trace)^b j=
@@ -5321,9 +5223,8 @@ lemma zQht {n K:ℕ} (a b:Fin K->ℕ) (c:ℂ) (hc: ‖c‖ =1) (U:Matrix (Fin n)
       pow_mul]
     ring
   simp_rw [e]
-  rw [Finset.prod_mul_distrib,Finset.prod_mul_distrib,Finset.prod_pow_eq_pow_sum,
-    Finset.prod_pow_eq_pow_sum,zpow_sub₀ hc0,zpow_natCast,zpow_natCast,inv_pow,div_eq_mul_inv]
-lemma zQ8y {n K:ℕ} (μ:Measure (Matrix.unitaryGroup (Fin n) ℂ)) [IsProbabilityMeasure μ]
+  rw [𝓅,𝓅,Đ, Đ,zpow_sub₀ hc0,zpow_natCast,zpow_natCast,inv_pow,div_eq_mul_inv]
+lemma zQ8y {n K:ℕ} (μ:Measure (𝒠 (Fin n) ℂ)) [IsProbabilityMeasure μ]
     (zQ8:μ.IsMulLeftInvariant) (a b:Fin K->ℕ)
     (hp:∑ j:Fin K,((j:ℕ)+1)*a j≠∑ j:Fin K,((j:ℕ)+1)*b j):
     ∫ U,mono a b U.val ∂μ=0:=by
@@ -5331,32 +5232,32 @@ lemma zQ8y {n K:ℕ} (μ:Measure (Matrix.unitaryGroup (Fin n) ℂ)) [IsProbabili
   set d:ℤ:=((∑ j:Fin K,((j:ℕ)+1)*a j:ℕ):ℤ)-((∑ j:Fin K,((j:ℕ)+1)*b j:ℕ):ℤ) with hd
   have hd0:d≠0:=by
     rw [hd,sub_ne_zero];exact_mod_cast hp
-  set c:ℂ:=Complex.exp (Real.pi*Complex.I/d) with zQk3
+  set c:ℂ:=𝒞 (Real.pi*𝒜/d) with zQk3
   have hc: ‖c‖ =1:=by
-    rw [zQk3,show (Real.pi:ℂ)*Complex.I/d=((Real.pi/d:ℝ):ℂ)*Complex.I by
+    rw [zQk3,show (Real.pi:ℂ)*𝒜/d=((Real.pi/d:ℝ):ℂ)*𝒜 by
       push_cast;ring]
-    exact Complex.norm_exp_ofReal_mul_I _
+    exact 𝒳 _
   have hcd:c^d=-1:=by
     rw [zQk3,<-Complex.exp_int_mul]
-    have:(d:ℂ)*(Real.pi*Complex.I/d)=Real.pi*Complex.I:=by
+    have:(d:ℂ)*(Real.pi*𝒜/d)=Real.pi*𝒜:=by
       field_simp [show (d:ℂ)≠0 by exact_mod_cast hd0]
     rw [this,Complex.exp_pi_mul_I]
   have hg:c•(1:Matrix (Fin n) (Fin n) ℂ)∈zQi (Fin n):=by
     have hcc:(starRingEnd ℂ) c*c=1:=by
-      rw [←Complex.normSq_eq_conj_mul_self,Complex.normSq_eq_norm_sq,hc];norm_num
+      rw [←𝔘,𝒧,hc];norm_num
     have hcc':c*(starRingEnd ℂ) c=1:=by rw [mul_comm];exact hcc
     refine ⟨?_,?_⟩
-    · rw [Matrix.conjTranspose_smul,Matrix.conjTranspose_one,smul_mul_smul_comm,Matrix.one_mul]
+    · rw [𝔒,𝕮,smul_mul_smul_comm,𝓆]
       rw [show star c*c=1 from hcc,one_smul]
-    · rw [Matrix.conjTranspose_smul,Matrix.conjTranspose_one,smul_mul_smul_comm,Matrix.one_mul]
+    · rw [𝔒,𝕮,smul_mul_smul_comm,𝓆]
       rw [show c*star c=1 from hcc',one_smul]
   have zQda:=h.inv _ hg (mono a b) (zQav a b)
-  simp only [smul_mul_assoc,Matrix.one_mul] at zQda
+  simp only [smul_mul_assoc,𝓆] at zQda
   simp_rw [zQht a b c hc] at zQda
   rw [←hd,hcd,integral_const_mul] at zQda
   have:(2:ℂ)*∫ U,mono a b U.val ∂μ=0:=by linear_combination-zQda
   simpa using this
-theorem zQhu (n K:ℕ) (μ:Measure (Matrix.unitaryGroup (Fin n) ℂ)) [IsProbabilityMeasure μ]
+theorem zQhu (n K:ℕ) (μ:Measure (𝒠 (Fin n) ℂ)) [IsProbabilityMeasure μ]
     (zQ8:μ.IsMulLeftInvariant) (a b:Fin K->ℕ) (ha:∑ j:Fin K,((j:ℕ)+1)*a j<=n)
     (hb:∑ j:Fin K,((j:ℕ)+1)*b j<=n):
     ∫ U,∏ j:Fin K,((U.val^((j:ℕ)+1)).trace)^a j*
@@ -5383,7 +5284,7 @@ theorem zQhu (n K:ℕ) (μ:Measure (Matrix.unitaryGroup (Fin n) ℂ)) [IsProbabi
       · rintro rfl;rfl
     by_cases hab:a=b
     · rw [if_pos (zQ1r.mpr hab),if_pos hab,Equiv.Perm.nat_card_centralizer,zQ1q,
-        zQ4b,Fintype.card_fin,zQ6y]
+        zQ4b,𝒺,zQ6y]
       push_cast
       rfl
     · rw [if_neg (fun h'=>hab (zQ1r.mp h')),if_neg hab]
@@ -5398,32 +5299,32 @@ open Filter MeasureTheory Complex
 open scoped Topology Real NNReal ENNReal Nat
 namespace OMA.P_arxiv_2409_03687
 open OMA.S_arxiv_2409_03687
-noncomputable def cgD (w:ℂ):ℝ≥0:=⟨Real.exp (-‖w‖ ^2)/π,by positivity⟩
-lemma zQfo (w:ℂ):(cgD w:ℝ)=Real.exp (-‖w‖ ^2)/π:=rfl
+noncomputable def cgD (w:ℂ):ℝ≥0:=⟨𝒡 (-‖w‖ ^2)/π,by positivity⟩
+lemma zQfo (w:ℂ):(cgD w:ℝ)=𝒡 (-‖w‖ ^2)/π:=rfl
 lemma zQ63:Measurable cgD:=by
- have h:Measurable fun w:ℂ=>Real.exp (-‖w‖ ^2)/π:=by fun_prop
+ have h:Measurable fun w:ℂ=>𝒡 (-‖w‖ ^2)/π:=by fun_prop
  exact h.subtype_mk
 noncomputable def cg:Measure ℂ:=volume.withDensity (fun w=>(cgD w:ℝ≥0∞))
 lemma zQ41 {E:Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] (g:ℂ->E):
- ∫ w,g w ∂cg=∫ w,(Real.exp (-‖w‖ ^2)/π)•g w:=by
+ ∫ w,g w ∂cg=∫ w,(𝒡 (-‖w‖ ^2)/π)•g w:=by
  rw [cg,integral_withDensity_eq_integral_smul zQ63]
  rfl
-lemma zQ2o:∫ w:ℂ,Real.exp (-‖w‖ ^2)=π:=by
+lemma zQ2o:∫ w:ℂ,𝒡 (-‖w‖ ^2)=π:=by
  have:=GaussianFourier.integral_rexp_neg_mul_sq_norm (V:=ℂ) (b:=1) one_pos
- simpa [Complex.finrank_real_complex] using this
+ simpa [𝕌] using this
 instance cg_prob:IsProbabilityMeasure cg:=by
  constructor
  rw [cg,withDensity_apply _ MeasurableSet.univ,Measure.restrict_univ]
- have hint:Integrable (fun w:ℂ=>Real.exp (-‖w‖ ^2)/π):=by
-  have h1:Integrable (fun w:ℂ=>Real.exp (-‖w‖ ^2)):=by
+ have hint:Integrable (fun w:ℂ=>𝒡 (-‖w‖ ^2)/π):=by
+  have h1:Integrable (fun w:ℂ=>𝒡 (-‖w‖ ^2)):=by
    by_contra h
    have:=integral_undef h
    rw [zQ2o] at this
-   exact Real.pi_ne_zero this
+   exact 𝓾 this
   exact h1.div_const _
  have:=ofReal_integral_eq_lintegral_ofReal hint
   (Eventually.of_forall fun w=>by positivity)
- rw [integral_div,zQ2o,div_self Real.pi_ne_zero,ENNReal.ofReal_one] at this
+ rw [integral_div,zQ2o,div_self 𝓾,𝔀] at this
  rw [this]
  congr 1
  funext w
@@ -5431,42 +5332,40 @@ instance cg_prob:IsProbabilityMeasure cg:=by
 noncomputable def gam:Measure (ℂ× ℂ):=cg.prod cg
 instance gam_prob:IsProbabilityMeasure gam:=by
  unfold gam;infer_instance
-noncomputable def dlt (z:ℂ):ℝ:=Real.sqrt (-Real.log (1- ‖z‖ ^2)- ‖z‖ ^2)
-noncomputable def Xlim (z:ℂ) (w:ℂ× ℂ):ℂ:=
- Complex.exp (z*w.1+(dlt z:ℂ)*w.2)*(w.1/(1-(‖z‖ :ℂ)^2))
+noncomputable def dlt (z:ℂ):ℝ:=𝒬 (-𝔤 (1- ‖z‖ ^2)- ‖z‖ ^2)
+noncomputable def Xlim (z:ℂ) (w:ℂ× ℂ):ℂ:= 𝒞 (z*w.1+(dlt z:ℂ)*w.2)*(w.1/(1-(‖z‖ :ℂ)^2))
 lemma zQ2j (z:ℂ):Measurable (Xlim z):=by
  unfold Xlim;fun_prop
 lemma zQ1t {z:ℂ} (hz: ‖z‖ <1):0<1- ‖z‖ ^2:=by
  have:=norm_nonneg z
  nlinarith
-lemma zQhv {z:ℂ} (hz: ‖z‖ <1):dlt z^2=-Real.log (1- ‖z‖ ^2)- ‖z‖ ^2:=by
+lemma zQhv {z:ℂ} (hz: ‖z‖ <1):dlt z^2=-𝔤 (1- ‖z‖ ^2)- ‖z‖ ^2:=by
  unfold dlt
- rw [Real.sq_sqrt]
+ rw [𝔿]
  have h:=zQ1t hz
  have:=Real.log_le_sub_one_of_pos h
  linarith
 lemma zQ7w {z:ℂ} (hz: ‖z‖ <1) (w:ℂ× ℂ):
- ‖Xlim z w‖ =Real.exp ((z*w.1).re+dlt z*w.2.re)* ‖w.1‖ /(1- ‖z‖ ^2):=by
+ ‖Xlim z w‖ =𝒡 ((z*w.1).re+dlt z*w.2.re)* ‖w.1‖ /(1- ‖z‖ ^2):=by
  have h:=zQ1t hz
  have e:(1-(‖z‖ :ℂ)^2)=((1- ‖z‖ ^2:ℝ):ℂ):=by push_cast;ring
- rw [Xlim,norm_mul,Complex.norm_exp,norm_div,e,Complex.norm_real,Real.norm_eq_abs,
+ rw [Xlim,norm_mul,𝓹,norm_div,e,𝒵,𝒱,
   abs_of_pos h]
- simp [Complex.add_re,Complex.mul_re]
+ simp [𝔨,𝔌]
  ring
 lemma zQbp {r:ℝ} (hr:0<r) (c:ℂ):((r^2:ℝ):ℂ)^c=(r:ℂ)^(2*c):=by
- have hlog:(Complex.log (r:ℂ)).im=0:=by
+ have hlog:(𝖝 (r:ℂ)).im=0:=by
   rw [Complex.log_im,Complex.arg_ofReal_of_nonneg hr.le]
- rw [Complex.ofReal_pow,<-Complex.cpow_natCast,<-Complex.cpow_mul]
+ rw [𝓨,<-𝖁,<-Complex.cpow_mul]
  · push_cast;ring_nf
- · simp only [Complex.mul_im,hlog,zero_mul,Complex.natCast_re,Complex.natCast_im,mul_zero,
-      add_zero];linarith [Real.pi_pos]
- · simp only [Complex.mul_im,hlog,zero_mul,Complex.natCast_re,Complex.natCast_im,mul_zero,
-      add_zero];exact Real.pi_pos.le
+ · simp only [𝕗,hlog,zero_mul,𝔴,𝖑,mul_zero,
+      add_zero];linarith [𝓋]
+ · simp only [𝕗,hlog,zero_mul,𝔴,𝖑,mul_zero,
+      add_zero];exact 𝓋.le
 lemma zQ7x {c:ℂ} (hc:-1<c.re):
-    ∫ r in Set.Ioi (0:ℝ),(r:ℂ)^(2*c+1)*(Real.exp (-r^2):ℂ)=
-      Complex.Gamma (c+1)/2:=by
-  have h:=integral_comp_rpow_Ioi (fun y:ℝ=>(y:ℂ)^c*(Real.exp (-y):ℂ)) (p:=2) two_ne_zero
-  have hG:∫ y in Set.Ioi (0:ℝ),(y:ℂ)^c*(Real.exp (-y):ℂ)=Complex.Gamma (c+1):=by
+    ∫ r in Set.Ioi (0:ℝ),(r:ℂ)^(2*c+1)*(𝒡 (-r^2):ℂ)= 𝓯 (c+1)/2:=by
+  have h:=integral_comp_rpow_Ioi (fun y:ℝ=>(y:ℂ)^c*(𝒡 (-y):ℂ)) (p:=2) two_ne_zero
+  have hG:∫ y in Set.Ioi (0:ℝ),(y:ℂ)^c*(𝒡 (-y):ℂ)=𝓯 (c+1):=by
     rw [Complex.Gamma_eq_integral (by simp;linarith),Complex.GammaIntegral]
     refine setIntegral_congr_fun measurableSet_Ioi fun y _=>?_
     simp only [add_sub_cancel_right];push_cast;ring
@@ -5474,69 +5373,66 @@ lemma zQ7x {c:ℂ} (hc:-1<c.re):
   rw [←h,eq_div_iff two_ne_zero,<-integral_mul_const]
   refine setIntegral_congr_fun measurableSet_Ioi fun r hr=>?_
   have hr0:(0:ℝ)<r:=hr
-  have hrc:(r:ℂ)≠0:=Complex.ofReal_ne_zero.mpr hr0.ne'
-  simp only [Complex.real_smul,abs_two,Real.rpow_two,show (2:ℝ)-1=1 by norm_num,Real.rpow_one]
-  rw [zQbp hr0,Complex.cpow_add _ _ hrc,Complex.cpow_one]
+  have hrc:(r:ℂ)≠0:=𝓌.mpr hr0.ne'
+  simp only [𝓵,abs_two,Real.rpow_two,show (2:ℝ)-1=1 by norm_num,𝕰]
+  rw [zQbp hr0,𝖛 _ _ hrc,𝖚]
   push_cast
   ring
 lemma zQ3l (k:ℤ):
- ∫ θ in Set.Ioo (-π) π,Complex.exp ((k:ℂ)*Complex.I*θ)=if k=0 then 2*π else 0:=by
- rw [←integral_Ioc_eq_integral_Ioo,<-intervalIntegral.integral_of_le (by linarith [Real.pi_pos])]
+ ∫ θ in Set.Ioo (-π) π,𝒞 ((k:ℂ)*𝒜*θ)=if k=0 then 2*π else 0:=by
+ rw [←integral_Ioc_eq_integral_Ioo,<-intervalIntegral.integral_of_le (by linarith [𝓋])]
  split_ifs with hk
  · subst hk;simp;ring
- · have hc:(k:ℂ)*Complex.I≠0:=mul_ne_zero (Int.cast_ne_zero.mpr hk) Complex.I_ne_zero
+ · have hc:(k:ℂ)*𝒜≠0:=mul_ne_zero (Int.cast_ne_zero.mpr hk) 𝔃
    rw [integral_exp_mul_complex hc]
-   have h:Complex.exp ((k:ℂ)*Complex.I*(π:ℝ))=Complex.exp ((k:ℂ)*Complex.I*((-π:ℝ):ℂ)):=by
-      have e:(k:ℂ)*Complex.I*(π:ℝ)=(k:ℂ)*Complex.I*((-π:ℝ):ℂ)+k*(2*π*Complex.I):=by
+   have h:𝒞 ((k:ℂ)*𝒜*(π:ℝ))=𝒞 ((k:ℂ)*𝒜*((-π:ℝ):ℂ)):=by
+      have e:(k:ℂ)*𝒜*(π:ℝ)=(k:ℂ)*𝒜*((-π:ℝ):ℂ)+k*(2*π*𝒜):=by
        push_cast;ring
-      rw [e,Complex.exp_add,Complex.exp_int_mul_two_pi_mul_I,mul_one]
+      rw [e,𝓂,𝖔,mul_one]
    rw [h,sub_self,zero_div]
    simp
 lemma zQkk (a b:ℂ):
-    ∫ θ in Set.Ioo (-π) π,Complex.exp (a*Complex.exp (Complex.I*θ)+b*Complex.exp (-(Complex.I*θ)))=
+    ∫ θ in Set.Ioo (-π) π,𝒞 (a*𝒞 (𝒜*θ)+b*𝒞 (-(𝒜*θ)))=
       2*π*∑' k:ℕ,(a*b)^k/((k.factorial:ℂ)^2):=by
-  set T:ℕ×ℕ->ℝ->ℂ:=fun p θ=>(a^p.1/p.1.factorial)*(b^p.2/p.2.factorial)*
-    Complex.exp ((((p.1:ℤ)-p.2:ℤ):ℂ)*Complex.I*θ) with hT
-  have hsa:Summable fun j:ℕ=> ‖a‖ ^j/j.factorial:=Real.summable_pow_div_factorial _
-  have hsb:Summable fun l:ℕ=> ‖b‖ ^l/l.factorial:=Real.summable_pow_div_factorial _
+  set T:ℕ×ℕ->ℝ->ℂ:=fun p θ=>(a^p.1/p.1.factorial)*(b^p.2/p.2.factorial)* 𝒞 ((((p.1:ℤ)-p.2:ℤ):ℂ)*𝒜*θ) with hT
+  have hsa:Summable fun j:ℕ=> ‖a‖ ^j/j.factorial:=𝓿 _
+  have hsb:Summable fun l:ℕ=> ‖b‖ ^l/l.factorial:=𝓿 _
   have zQdb:∀ p θ, ‖T p θ‖ =(‖a‖ ^p.1/p.1.factorial)*(‖b‖ ^p.2/p.2.factorial):=by
     intro p θ
-    simp only [hT,norm_mul,norm_div,norm_pow,Complex.norm_natCast]
-    rw [show ((((p.1:ℤ)-p.2:ℤ):ℂ)*Complex.I*θ)=((((p.1:ℤ)-p.2:ℤ):ℝ)*θ:ℝ)*Complex.I by
-      push_cast;ring,Complex.norm_exp_ofReal_mul_I,mul_one]
+    simp only [hT,norm_mul,norm_div,norm_pow,𝔩]
+    rw [show ((((p.1:ℤ)-p.2:ℤ):ℂ)*𝒜*θ)=((((p.1:ℤ)-p.2:ℤ):ℝ)*θ:ℝ)*𝒜 by
+      push_cast;ring,𝒳,mul_one]
   have zQk4:Summable fun p:ℕ×ℕ=>(‖a‖ ^p.1/p.1.factorial)*(‖b‖ ^p.2/p.2.factorial):=
     hsa.mul_of_nonneg hsb (fun _=>by positivity) (fun _=>by positivity)
   have zQmi:∀ θ:ℝ,HasSum (fun p=>T p θ)
-      (Complex.exp (a*Complex.exp (Complex.I*θ)+b*Complex.exp (-(Complex.I*θ)))):=by
+      (𝒞 (a*𝒞 (𝒜*θ)+b*𝒞 (-(𝒜*θ)))):=by
     intro θ
-    have h1:=NormedSpace.expSeries_div_hasSum_exp (𝔸:=ℂ) (a*Complex.exp (Complex.I*θ))
-    have h2:=NormedSpace.expSeries_div_hasSum_exp (𝔸:=ℂ) (b*Complex.exp (-(Complex.I*θ)))
+    have h1:=NormedSpace.expSeries_div_hasSum_exp (𝔸:=ℂ) (a*𝒞 (𝒜*θ))
+    have h2:=NormedSpace.expSeries_div_hasSum_exp (𝔸:=ℂ) (b*𝒞 (-(𝒜*θ)))
     rw [←Complex.exp_eq_exp_ℂ] at h1 h2
-    rw [Complex.exp_add]
+    rw [𝓂]
     have h12:=h1.mul h2 (by
       refine Summable.of_norm ?_
       refine zQk4.congr fun p=>?_
-      simp only [norm_mul,norm_div,norm_pow,Complex.norm_natCast,Complex.norm_exp,
-        Complex.mul_re,Complex.I_re,Complex.I_im,Complex.ofReal_re,Complex.ofReal_im,Complex.neg_re]
+      simp only [norm_mul,norm_div,norm_pow,𝔩,𝓹, 𝔌,Ě,ě,𝓖,𝕧,Complex.neg_re]
       simp)
-    have e:(fun p=>T p θ)=fun x:ℕ×ℕ=>(a*Complex.exp (Complex.I*θ))^x.1/x.1.factorial*
-        ((b*Complex.exp (-(Complex.I*θ)))^x.2/x.2.factorial):=by
+    have e:(fun p=>T p θ)=fun x:ℕ×ℕ=>(a*𝒞 (𝒜*θ))^x.1/x.1.factorial*
+        ((b*𝒞 (-(𝒜*θ)))^x.2/x.2.factorial):=by
       funext p
       simp only [hT]
-      rw [mul_pow,mul_pow,<-Complex.exp_nat_mul,<-Complex.exp_nat_mul]
-      have:Complex.exp ((((p.1:ℤ)-p.2:ℤ):ℂ)*Complex.I*θ)=
-          Complex.exp (p.1*(Complex.I*θ))*Complex.exp (p.2*(-(Complex.I*θ))):=by
-        rw [←Complex.exp_add];push_cast;ring_nf
+      rw [mul_pow,mul_pow,<-𝓮,<-𝓮]
+      have:𝒞 ((((p.1:ℤ)-p.2:ℤ):ℂ)*𝒜*θ)= 𝒞 (p.1*(𝒜*θ))*𝒞 (p.2*(-(𝒜*θ))):=by
+        rw [←𝓂];push_cast;ring_nf
       rw [this];ring
     rw [e];exact h12
   have hint:∀ p,Integrable (T p) (volume.restrict (Set.Ioo (-π) π)):=by
     intro p
     refine Integrable.mono' (integrable_const ((‖a‖ ^p.1/p.1.factorial)*(‖b‖ ^p.2/p.2.factorial)))
-      (by simp only [hT];fun_prop) (Filter.Eventually.of_forall fun θ=>(zQdb p θ).le)
+      (by simp only [hT];fun_prop) (𝒢 fun θ=>(zQdb p θ).le)
   have zQnt:Summable fun p=>∫ θ in Set.Ioo (-π) π, ‖T p θ‖ :=by
     simp_rw [zQdb,integral_const,smul_eq_mul]
     exact zQk4.mul_left _
-  rw [show (fun θ:ℝ=>Complex.exp (a*Complex.exp (Complex.I*θ)+b*Complex.exp (-(Complex.I*θ))))=
+  rw [show (fun θ:ℝ=>𝒞 (a*𝒞 (𝒜*θ)+b*𝒞 (-(𝒜*θ))))=
     fun θ=>∑' p,T p θ from funext fun θ=>(zQmi θ).tsum_eq.symm]
   rw [←integral_tsum_of_summable_integral_norm hint zQnt]
   have zQ5o:∀ p:ℕ×ℕ,∫ θ in Set.Ioo (-π) π,T p θ=
@@ -5551,287 +5447,271 @@ lemma zQkk (a b:ℂ):
       rw [if_neg this,if_neg h];simp
   simp_rw [zQ5o]
   rw [←tsum_mul_left]
-  have zQ42:Function.Injective fun k:ℕ=>(k,k):=fun i j h=>(Prod.mk.inj h).1
+  have zQ42:𝒭 fun k:ℕ=>(k,k):=fun i j h=>(Prod.mk.inj h).1
   rw [←zQ42.tsum_eq]
   · simp
   · intro p hp
     simp only [Function.mem_support,ne_eq,ite_eq_right_iff,Classical.not_imp] at hp
     exact ⟨p.1,Prod.ext rfl hp.1⟩
 lemma zQco {x:ℂ} (hx:0<x.re) (k:ℕ):
-    Complex.Gamma (x+k)=(ascPochhammer ℂ k).eval x*Complex.Gamma x:=by
+    𝓯 (x+k)=(ascPochhammer ℂ k).eval x*𝓯 x:=by
   induction k with
   | zero=>simp
   | succ k ih=>
     have hne:x+k≠0:=by
-      intro h;have:=congrArg Complex.re h;simp at this;linarith [Nat.cast_nonneg (α:=ℝ) k]
+      intro h;have:=congrArg 𝕃 h;simp at this;linarith [𝓔 (α:=ℝ) k]
     rw [ascPochhammer_succ_eval,show x+((k+1:ℕ):ℂ)=(x+k)+1 by push_cast;ring,
       Complex.Gamma_add_one _ hne,ih]
     ring
 lemma zQcp (s w:ℂ) (hs:-1<s.re):
-    ∑' k:ℕ,w^k/((k.factorial:ℂ)^2)*Complex.Gamma (s+1+k)=
-      Complex.Gamma (s+1)*kummerAtOne (s+1) w:=by
+    ∑' k:ℕ,w^k/((k.factorial:ℂ)^2)*𝓯 (s+1+k)= 𝓯 (s+1)*kummerAtOne (s+1) w:=by
   unfold kummerAtOne
   rw [←tsum_mul_left]
   congr 1;funext k
   rw [zQco (by simp;linarith)]
   ring
-lemma zQ5v (r θ:ℝ):Complex.polarCoord.symm (r,θ)=(r:ℂ)*Complex.exp (Complex.I*θ):=by
- rw [Complex.polarCoord_symm_apply,mul_comm Complex.I,Complex.exp_mul_I,<-Complex.ofReal_cos,
-    <-Complex.ofReal_sin]
+lemma zQ5v (r θ:ℝ):𝓫.symm (r,θ)=(r:ℂ)*𝒞 (𝒜*θ):=by
+ rw [ą,mul_comm 𝒜,Ŋ,<-𝖏,
+    <-𝖍]
 lemma zQgc (s z:ℂ) (r θ:ℝ):
-    2 * s*(((z*((r:ℂ)*Complex.exp (Complex.I*θ))).re:ℝ):ℂ)=
-      (s*r*z)*Complex.exp (Complex.I*θ)+
-        (s*r*(starRingEnd ℂ) z)*Complex.exp (-(Complex.I*θ)):=by
-  rw [Complex.re_eq_add_conj]
-  have hc:(starRingEnd ℂ) (Complex.exp (Complex.I*θ))=Complex.exp (-(Complex.I*θ)):=by
-    rw [←Complex.exp_conj];congr 1;simp [Complex.conj_ofReal]
-  simp only [map_mul,Complex.conj_ofReal,hc]
+    2 * s*(((z*((r:ℂ)*𝒞 (𝒜*θ))).re:ℝ):ℂ)=
+      (s*r*z)*𝒞 (𝒜*θ)+
+        (s*r*(starRingEnd ℂ) z)*𝒞 (-(𝒜*θ)):=by
+  rw [ğ]
+  have hc:(starRingEnd ℂ) (𝒞 (𝒜*θ))=𝒞 (-(𝒜*θ)):=by
+    rw [←𝓻];congr 1;simp [𝒻]
+  simp only [map_mul,𝒻,hc]
   ring
 noncomputable def Hrad (s z:ℂ) (r:ℝ):ℂ:=
- 2 *(r:ℂ)^(2*s+1)*(Real.exp (-r^2):ℂ)*
+ 2 *(r:ℂ)^(2*s+1)*(𝒡 (-r^2):ℂ)*
    ∑' k:ℕ,(s^2*((‖z‖ :ℂ)^2))^k*(r:ℂ)^(2*k)/((k.factorial:ℂ)^2)
 lemma zQcq (s z:ℂ) {r:ℝ} (hr0:0<r):
-    ∫ θ in Set.Ioo (-π) π,((r*(Real.exp (-r^2)/π):ℝ):ℂ)*(r:ℂ)^(2*s)*
-        Complex.exp ((s*r*z)*Complex.exp (Complex.I*θ)+
-          (s*r*(starRingEnd ℂ) z)*Complex.exp (-(Complex.I*θ)))=
+    ∫ θ in Set.Ioo (-π) π,((r*(𝒡 (-r^2)/π):ℝ):ℂ)*(r:ℂ)^(2*s)* 𝒞 ((s*r*z)*𝒞 (𝒜*θ)+
+          (s*r*(starRingEnd ℂ) z)*𝒞 (-(𝒜*θ)))=
       Hrad s z r:=by
   rw [integral_const_mul,zQkk]
   unfold Hrad
   have hz:(s*r*z)*(s*r*(starRingEnd ℂ) z)=s^2*((‖z‖ :ℂ)^2)*(r:ℂ)^2:=by
-    rw [show (s*r*z)*(s*r*(starRingEnd ℂ) z)=s^2*(r:ℂ)^2*(z*(starRingEnd ℂ) z) by ring,
-      Complex.mul_conj,Complex.normSq_eq_norm_sq]
+    rw [show (s*r*z)*(s*r*(starRingEnd ℂ) z)=s^2*(r:ℂ)^2*(z*(starRingEnd ℂ) z) by ring, 𝓺,𝒧]
     push_cast;ring
   simp_rw [hz,mul_pow,<-pow_mul]
   rw [←tsum_mul_left,<-tsum_mul_left,<-tsum_mul_left]
   congr 1;funext k
   have hr:(r:ℂ)^(2*s)*(r:ℂ)=(r:ℂ)^(2*s+1):=by
-    rw [Complex.cpow_add _ _ (Complex.ofReal_ne_zero.mpr hr0.ne'),Complex.cpow_one]
-  have hπ:(π:ℂ)≠0:=Complex.ofReal_ne_zero.mpr Real.pi_ne_zero
+    rw [𝖛 _ _ (𝓌.mpr hr0.ne'),𝖚]
+  have hπ:(π:ℂ)≠0:=𝓌.mpr 𝓾
   push_cast
   rw [←hr]
   field_simp
 lemma zQcr {x:ℝ} (hx:0<=x):
-    ∑' k:ℕ,(x^k/k.factorial)^2<=Real.exp (2*x):=by
-  have hs:=Real.summable_pow_div_factorial x
-  have zQ5o:∀ k,(x^k/k.factorial)^2<=Real.exp x*(x^k/k.factorial):=by
+    ∑' k:ℕ,(x^k/k.factorial)^2<=𝒡 (2*x):=by
+  have hs:=𝓿 x
+  have zQ5o:∀ k,(x^k/k.factorial)^2<=𝒡 x*(x^k/k.factorial):=by
     intro k
-    have h1:x^k/k.factorial<=Real.exp x:=by
+    have h1:x^k/k.factorial<=𝒡 x:=by
       rw [Real.exp_eq_exp_ℝ,NormedSpace.exp_eq_tsum_div]
       exact hs.le_tsum k (fun j _=>by positivity)
     have h0:0<=x^k/k.factorial:=by positivity
     nlinarith
-  calc ∑' k:ℕ,(x^k/k.factorial)^2<=∑' k:ℕ,Real.exp x*(x^k/k.factorial):=
+  calc ∑' k:ℕ,(x^k/k.factorial)^2<=∑' k:ℕ,𝒡 x*(x^k/k.factorial):=
         Summable.tsum_le_tsum zQ5o (Summable.of_nonneg_of_le (fun k=>by positivity) zQ5o (hs.mul_left _))
           (hs.mul_left _)
-    _ = Real.exp x*Real.exp x:=by
+    _ = 𝒡 x*𝒡 x:=by
         rw [tsum_mul_left,Real.exp_eq_exp_ℝ,NormedSpace.exp_eq_tsum_div]
-    _=Real.exp (2*x):=by rw [←Real.exp_add];ring_nf
+    _=𝒡 (2*x):=by rw [←𝔉];ring_nf
 theorem zQgd (c:ℂ):
-    ∫ v,Complex.exp (c*(v.re:ℂ)) ∂cg=Complex.exp (c^2/4):=by
+    ∫ v,𝒞 (c*(v.re:ℂ)) ∂cg=𝒞 (c^2/4):=by
   rw [zQ41]
-  have hmp:=Complex.volume_preserving_equiv_real_prod.symm
+  have hmp:=𝕸.symm
   rw [←hmp.integral_comp (MeasurableEquiv.measurableEmbedding _)]
-  have e:∀ p:ℝ×ℝ,(Real.exp (-‖Complex.measurableEquivRealProd.symm p‖ ^2)/π)•
-      Complex.exp (c*((Complex.measurableEquivRealProd.symm p).re:ℂ))=
-        (Complex.exp (-(p.1:ℂ)^2+c*p.1)/(Real.sqrt π:ℂ))*
-          ((Real.exp (-p.2^2):ℂ)/(Real.sqrt π:ℂ)):=by
+  have e:∀ p:ℝ×ℝ,(𝒡 (-‖𝔙.symm p‖ ^2)/π)•
+      𝒞 (c*((𝔙.symm p).re:ℂ))=
+        (𝒞 (-(p.1:ℂ)^2+c*p.1)/(𝒬 π:ℂ))*
+          ((𝒡 (-p.2^2):ℂ)/(𝒬 π:ℂ)):=by
     rintro ⟨x,y⟩
-    rw [Complex.measurableEquivRealProd_symm_apply,Complex.real_smul]
+    rw [𝕳,𝓵]
     have hn: ‖({ re:=x,im:=y}:ℂ)‖ ^2=x^2+y^2:=by
-      rw [←Complex.normSq_eq_norm_sq,Complex.normSq_mk];ring
+      rw [←𝒧,ŉ];ring
     rw [hn]
-    have hsq:(Real.sqrt π:ℂ)*(Real.sqrt π:ℂ)=π:=by
-      rw [←Complex.ofReal_mul,Real.mul_self_sqrt Real.pi_pos.le]
-    have hpi:(π:ℂ)≠0:=Complex.ofReal_ne_zero.mpr Real.pi_ne_zero
-    have hsp:(Real.sqrt π:ℂ)≠0:=Complex.ofReal_ne_zero.mpr (Real.sqrt_pos.mpr Real.pi_pos).ne'
-    simp only [Complex.add_re,Complex.ofReal_re,Complex.mul_re,Complex.I_re,Complex.I_im,
-      Complex.ofReal_im,mul_zero,sub_zero,mul_one,zero_mul,add_zero]
+    have hsq:(𝒬 π:ℂ)*(𝒬 π:ℂ)=π:=by
+      rw [←𝔳,𝕤 𝓋.le]
+    have hpi:(π:ℂ)≠0:=𝓌.mpr 𝓾
+    have hsp:(𝒬 π:ℂ)≠0:=𝓌.mpr (𝔊.mpr 𝓋).ne'
+    simp only [𝔨,𝓖,𝔌,Ě,ě, 𝕧,mul_zero,sub_zero,mul_one,zero_mul,add_zero]
     rw [div_mul_div_comm,hsq]
     push_cast
-    rw [show-((x:ℂ)^2+(y:ℂ)^2)=-(x:ℂ)^2+-(y:ℂ)^2 by ring,Complex.exp_add,
-      Complex.exp_add]
+    rw [show-((x:ℂ)^2+(y:ℂ)^2)=-(x:ℂ)^2+-(y:ℂ)^2 by ring,𝓂, 𝓂]
     field_simp
-  refine (integral_congr_ae (Filter.Eventually.of_forall fun p=>e p)).trans ?_
+  refine (integral_congr_ae (𝒢 fun p=>e p)).trans ?_
   rw [show (volume:Measure (ℝ×ℝ))=(volume:Measure ℝ).prod volume from rfl]
-  rw [integral_prod_mul (fun x:ℝ=>Complex.exp (-(x:ℂ)^2+c*x)/(Real.sqrt π:ℂ))
-    (fun y:ℝ=>(Real.exp (-y^2):ℂ)/(Real.sqrt π:ℂ)),integral_div,integral_div]
-  have h1:∫ x:ℝ,Complex.exp (-(x:ℂ)^2+c*x)=(Real.sqrt π:ℂ)*Complex.exp (c^2/4):=by
+  rw [integral_prod_mul (fun x:ℝ=>𝒞 (-(x:ℂ)^2+c*x)/(𝒬 π:ℂ))
+    (fun y:ℝ=>(𝒡 (-y^2):ℂ)/(𝒬 π:ℂ)),integral_div,integral_div]
+  have h1:∫ x:ℝ,𝒞 (-(x:ℂ)^2+c*x)=(𝒬 π:ℂ)*𝒞 (c^2/4):=by
     have:=integral_cexp_quadratic (b:=-1) (by simp) c 0
     simp only [neg_mul,one_mul,add_zero,zero_sub] at this
-    rw [show (fun x:ℝ=>Complex.exp (-(x:ℂ)^2+c*x))=fun x:ℝ=>Complex.exp (-1*(x:ℂ)^2+c*x+0)
+    rw [show (fun x:ℝ=>𝒞 (-(x:ℂ)^2+c*x))=fun x:ℝ=>𝒞 (-1*(x:ℂ)^2+c*x+0)
       from funext fun x=>by ring_nf]
     rw [integral_cexp_quadratic (by simp) c 0]
     rw [show (π:ℂ)/ -(-1:ℂ)=π by ring]
-    have hsq:(π:ℂ)^(1/2:ℂ)=(Real.sqrt π:ℂ):=by
-      rw [Real.sqrt_eq_rpow,Complex.ofReal_cpow Real.pi_pos.le,Complex.ofReal_div,Complex.ofReal_one,
-        Complex.ofReal_ofNat]
+    have hsq:(π:ℂ)^(1/2:ℂ)=(𝒬 π:ℂ):=by
+      rw [𝖞,Ķ 𝓋.le,Ł,𝔍, 𝕅]
     rw [hsq,show (0:ℂ)-c^2/(4*-1)=c^2/4 by ring]
-  have h2:∫ y:ℝ,(Real.exp (-y^2):ℂ)=(Real.sqrt π:ℂ):=by
+  have h2:∫ y:ℝ,(𝒡 (-y^2):ℂ)=(𝒬 π:ℂ):=by
     have:=integral_gaussian 1
     simp only [neg_mul,one_mul,div_one] at this
     rw [integral_complex_ofReal,this]
   rw [h1,h2]
-  have hsp:(Real.sqrt π:ℂ)≠0:=Complex.ofReal_ne_zero.mpr (Real.sqrt_pos.mpr Real.pi_pos).ne'
+  have hsp:(𝒬 π:ℂ)≠0:=𝓌.mpr (𝔊.mpr 𝓋).ne'
   field_simp
 lemma zQcs {s:ℂ} (hs:-1<s.re) (z:ℂ):
-    ∫ r in Set.Ioi (0:ℝ),Hrad s z r=
-      Complex.Gamma (s+1)*kummerAtOne (s+1) (s^2*((‖z‖ :ℂ)^2)):=by
+    ∫ r in Set.Ioi (0:ℝ),Hrad s z r= 𝓯 (s+1)*kummerAtOne (s+1) (s^2*((‖z‖ :ℂ)^2)):=by
   set w:ℂ:=s^2*((‖z‖ :ℂ)^2)
   set f:ℕ->ℝ->ℂ:=fun k r=>2*(w^k/((k.factorial:ℂ)^2))*
-    ((r:ℂ)^(2*(s+k)+1)*(Real.exp (-r^2):ℂ)) with hf
+    ((r:ℂ)^(2*(s+k)+1)*(𝒡 (-r^2):ℂ)) with hf
   have hH:∀ r∈Set.Ioi (0:ℝ),Hrad s z r=∑' k,f k r:=by
     intro r hr
-    have hr0:(r:ℂ)≠0:=Complex.ofReal_ne_zero.mpr (ne_of_gt hr)
+    have hr0:(r:ℂ)≠0:=𝓌.mpr (ne_of_gt hr)
     unfold Hrad
     rw [←tsum_mul_left]
     congr 1;funext k
     simp only [hf,w]
-    rw [show 2*(s+k)+1=(2*s+1)+((2*k:ℕ):ℂ) by push_cast;ring,
-      Complex.cpow_add (2*s+1) ((2*k:ℕ):ℂ) hr0,Complex.cpow_natCast]
+    rw [show 2*(s+k)+1=(2*s+1)+((2*k:ℕ):ℂ) by push_cast;ring, 𝖛 (2*s+1) ((2*k:ℕ):ℂ) hr0,𝖁]
     ring
   rw [setIntegral_congr_fun measurableSet_Ioi hH]
-  have zQ5o:∀ k,∫ r in Set.Ioi (0:ℝ),f k r=w^k/((k.factorial:ℂ)^2)*Complex.Gamma (s+1+k):=by
+  have zQ5o:∀ k,∫ r in Set.Ioi (0:ℝ),f k r=w^k/((k.factorial:ℂ)^2)*𝓯 (s+1+k):=by
     intro k
     simp only [hf]
-    rw [integral_const_mul,zQ7x (c:=s+k) (by simp;linarith [Nat.cast_nonneg (α:=ℝ) k])]
+    rw [integral_const_mul,zQ7x (c:=s+k) (by simp;linarith [𝓔 (α:=ℝ) k])]
     rw [show s+k+1=s+1+k by ring]
     ring
   rw [←zQcp s w hs]
   simp_rw [←zQ5o]
   have hfm:∀ k,Measurable (f k):=fun k=>by simp only [hf];fun_prop
   refine integral_tsum (fun k=>(hfm k).aestronglyMeasurable) ?_
-  set a:ℝ:=Real.sqrt ‖w‖
+  set a:ℝ:=𝒬 ‖w‖
   set σ:ℝ:=s.re
-  set g:ℝ->ℝ:=fun r=>2*(r^(2*σ+1)*Real.exp (-r^2))*Real.exp (2*(a*r)) with hg
+  set g:ℝ->ℝ:=fun r=>2*(r^(2*σ+1)*𝒡 (-r^2))*𝒡 (2*(a*r)) with hg
   have zQnu:IntegrableOn g (Set.Ioi 0):=by
     have zQgu:=integrableOn_rpow_mul_exp_neg_mul_sq (b:=1/2) (by norm_num) (s:=2*σ+1)
       (by simp only [σ];linarith)
-    refine (zQgu.const_mul (2*Real.exp (2*a^2))).mono' (by fun_prop) ?_
-    refine (ae_restrict_iff' measurableSet_Ioi).mpr (Filter.Eventually.of_forall fun r hr=>?_)
+    refine (zQgu.const_mul (2*𝒡 (2*a^2))).mono' (by fun_prop) ?_
+    refine (ae_restrict_iff' measurableSet_Ioi).mpr (𝒢 fun r hr=>?_)
     have hr0:(0:ℝ)<r:=hr
-    simp only [hg,Real.norm_eq_abs]
+    simp only [hg,𝒱]
     rw [abs_of_nonneg (by positivity)]
-    have hexp:Real.exp (-r^2)*Real.exp (2*(a*r))<=Real.exp (2*a^2)*Real.exp (-(1/2)*r^2):=by
-      rw [←Real.exp_add,<-Real.exp_add]
-      apply Real.exp_le_exp.mpr
+    have hexp:𝒡 (-r^2)*𝒡 (2*(a*r))<=𝒡 (2*a^2)*𝒡 (-(1/2)*r^2):=by
+      rw [←𝔉,<-𝔉]
+      apply 𝔇.mpr
       nlinarith [sq_nonneg (r-2*a)]
-    have hp:0<=r^(2*σ+1):=Real.rpow_nonneg hr0.le _
+    have hp:0<=r^(2*σ+1):=𝒩 hr0.le _
     nlinarith [mul_le_mul_of_nonneg_left hexp hp]
-  have hfin:∫⁻ r in Set.Ioi (0:ℝ),ENNReal.ofReal (g r)≠⊤:=by
+  have hfin:∫⁻ r in Set.Ioi (0:ℝ),𝒝 (g r)≠⊤:=by
     have hnn:0≤ᵐ[volume.restrict (Set.Ioi (0:ℝ))] g:=
-      (ae_restrict_iff' measurableSet_Ioi).mpr (Filter.Eventually.of_forall fun r hr=>by
+      (ae_restrict_iff' measurableSet_Ioi).mpr (𝒢 fun r hr=>by
         have hr0:(0:ℝ)<r:=hr
-        have h1:=Real.rpow_nonneg hr0.le (2*σ+1)
-        have h2:=Real.exp_pos (-r^2)
-        have h3:=Real.exp_pos (2*(a*r))
+        have h1:=𝒩 hr0.le (2*σ+1)
+        have h2:=𝓗 (-r^2)
+        have h3:=𝓗 (2*(a*r))
         simp only [hg,Pi.zero_apply]
         exact mul_nonneg (mul_nonneg zero_le_two (mul_nonneg h1 h2.le)) h3.le)
     exact ((hasFiniteIntegral_iff_ofReal hnn).mp zQnu.2).ne
   rw [←lintegral_tsum (fun k=>(hfm k).enorm.aemeasurable)]
   refine ne_top_of_le_ne_top hfin (setLIntegral_mono' measurableSet_Ioi fun r hr=>?_)
   have hr0:(0:ℝ)<r:=hr
-  have zQdb:∀ k, ‖f k r‖ₑ=ENNReal.ofReal (2*(r^(2*σ+1)*Real.exp (-r^2))*
+  have zQdb:∀ k, ‖f k r‖ₑ=𝒝 (2*(r^(2*σ+1)*𝒡 (-r^2))*
       ((a*r)^k/k.factorial)^2):=by
     intro k
     simp only [hf]
     rw [←ofReal_norm_eq_enorm]
     congr 1
-    rw [norm_mul,norm_mul,norm_mul,norm_div,norm_pow,norm_pow,Complex.norm_natCast,
-      Complex.norm_cpow_eq_rpow_re_of_pos hr0,Complex.norm_real,Real.norm_eq_abs,
-      abs_of_pos (Real.exp_pos _),Complex.norm_ofNat]
-    have ha:a^2= ‖w‖ :=Real.sq_sqrt (norm_nonneg _)
-    simp only [Complex.add_re,Complex.mul_re,Complex.re_ofNat,Complex.im_ofNat,Complex.natCast_re,
-      Complex.natCast_im,Complex.one_re,zero_mul,sub_zero,σ]
+    rw [norm_mul,norm_mul,norm_mul,norm_div,norm_pow,norm_pow,𝔩, 𝔮 hr0,𝒵,𝒱,
+      abs_of_pos (𝓗 _),Complex.norm_ofNat]
+    have ha:a^2= ‖w‖ :=𝔿 (norm_nonneg _)
+    simp only [𝔨,𝔌,Complex.re_ofNat,Complex.im_ofNat,𝔴, 𝖑,Ĉ,zero_mul,sub_zero,σ]
     have hrp:r^(2*(s.re+k)+1)=r^(2*s.re+1)*(r^k)^2:=by
-      rw [show 2*(s.re+k)+1=(2*s.re+1)+((2*k:ℕ):ℝ) by push_cast;ring,
-        Real.rpow_add hr0,Real.rpow_natCast,pow_mul']
+      rw [show 2*(s.re+k)+1=(2*s.re+1)+((2*k:ℕ):ℝ) by push_cast;ring, 𝔚 hr0,𝓓,pow_mul']
     rw [hrp,<-ha]
     ring
   simp_rw [zQdb]
   rw [←ENNReal.ofReal_tsum_of_nonneg (fun k=>by positivity)]
-  · apply ENNReal.ofReal_le_ofReal
+  · apply 𝒰
     rw [tsum_mul_left]
     simp only [hg]
     exact mul_le_mul_of_nonneg_left (zQcr (by positivity)) (by positivity)
   · refine (Summable.mul_left _ ?_)
     exact Summable.of_nonneg_of_le (fun k=>by positivity)
       (fun k=>by
-        have h1:(a*r)^k/k.factorial<=Real.exp (a*r):=by
+        have h1:(a*r)^k/k.factorial<=𝒡 (a*r):=by
           rw [Real.exp_eq_exp_ℝ,NormedSpace.exp_eq_tsum_div]
-          exact (Real.summable_pow_div_factorial _).le_tsum k (fun j _=>by positivity)
+          exact (𝓿 _).le_tsum k (fun j _=>by positivity)
         have h0:0<=(a*r)^k/k.factorial:=by positivity
-        nlinarith:∀ k,((a*r)^k/k.factorial)^2<=Real.exp (a*r)*((a*r)^k/k.factorial))
-      ((Real.summable_pow_div_factorial _).mul_left _)
-lemma zQ37 {r:ℝ} (hr:0<r) (θ:ℝ): ‖(r:ℂ)*Complex.exp (Complex.I*θ)‖ =r:=by
- rw [norm_mul,Complex.norm_real,Real.norm_eq_abs,abs_of_pos hr,Complex.norm_exp]
+        nlinarith:∀ k,((a*r)^k/k.factorial)^2<=𝒡 (a*r)*((a*r)^k/k.factorial))
+      ((𝓿 _).mul_left _)
+lemma zQ37 {r:ℝ} (hr:0<r) (θ:ℝ): ‖(r:ℂ)*𝒞 (𝒜*θ)‖ =r:=by
+ rw [norm_mul,𝒵,𝒱,abs_of_pos hr,𝓹]
  simp
 theorem zQge {s:ℂ} (hs:-1<s.re) (z:ℂ):
-    ∫ u,Complex.exp (2*s*(((z*u).re:ℝ):ℂ))*((‖u‖ :ℝ):ℂ)^(2*s) ∂cg=
-      Complex.Gamma (s+1)*kummerAtOne (s+1) (s^2*((‖z‖ :ℂ)^2)):=by
-  rw [zQ41,<-Complex.integral_comp_polarCoord_symm]
+    ∫ u,𝒞 (2*s*(((z*u).re:ℝ):ℂ))*((‖u‖ :ℝ):ℂ)^(2*s) ∂cg= 𝓯 (s+1)*kummerAtOne (s+1) (s^2*((‖z‖ :ℂ)^2)):=by
+  rw [zQ41,<-𝖇]
   have zQ3w:polarCoord.target=Set.Ioi (0:ℝ)×ˢ Set.Ioo (-π) π:=rfl
   rw [zQ3w]
-  set H:ℝ×ℝ->ℂ:=fun p=>((p.1*(Real.exp (-p.1^2)/π):ℝ):ℂ)*(p.1:ℂ)^(2*s)*
-    Complex.exp ((s*p.1*z)*Complex.exp (Complex.I*p.2)+
-      (s*p.1*(starRingEnd ℂ) z)*Complex.exp (-(Complex.I*p.2))) with zQ5p
+  set H:ℝ×ℝ->ℂ:=fun p=>((p.1*(𝒡 (-p.1^2)/π):ℝ):ℂ)*(p.1:ℂ)^(2*s)* 𝒞 ((s*p.1*z)*𝒞 (𝒜*p.2)+
+      (s*p.1*(starRingEnd ℂ) z)*𝒞 (-(𝒜*p.2))) with zQ5p
   have hpt:∀ p∈Set.Ioi (0:ℝ)×ˢ Set.Ioo (-π) π,
-      p.1 •((Real.exp (-‖Complex.polarCoord.symm p‖ ^2)/π)•
-        (Complex.exp (2*s*(((z*Complex.polarCoord.symm p).re:ℝ):ℂ))*
-          ((‖Complex.polarCoord.symm p‖ :ℝ):ℂ)^(2*s)))=H p:=by
+      p.1 •((𝒡 (-‖𝓫.symm p‖ ^2)/π)•
+        (𝒞 (2*s*(((z*𝓫.symm p).re:ℝ):ℂ))*
+          ((‖𝓫.symm p‖ :ℝ):ℂ)^(2*s)))=H p:=by
     rintro ⟨r,θ⟩ ⟨hr,-⟩
     have hr0:(0:ℝ)<r:=hr
     rw [zQ5v,zQ37 hr0,zQgc]
-    simp only [zQ5p,Complex.real_smul]
+    simp only [zQ5p,𝓵]
     push_cast;ring
   rw [setIntegral_congr_fun (measurableSet_Ioi.prod measurableSet_Ioo) hpt]
   have hInt :IntegrableOn H (Set.Ioi (0:ℝ)×ˢ Set.Ioo (-π) π):=by
     set K:ℝ:= ‖s‖ * ‖z‖
-    set g:ℝ->ℝ:=fun r=>Real.exp (2*K^2)/π*(r^(2*s.re+1)*Real.exp (-(1/2)*r^2))
+    set g:ℝ->ℝ:=fun r=>𝒡 (2*K^2)/π*(r^(2*s.re+1)*𝒡 (-(1/2)*r^2))
     have hg:IntegrableOn g (Set.Ioi 0):=
       (integrableOn_rpow_mul_exp_neg_mul_sq (b:=1/2) (by norm_num) (s:=2*s.re+1)
         (by linarith)).const_mul _
     haveI:IsFiniteMeasure (volume.restrict (Set.Ioo (-π) π)):=
-      ⟨by simp [Real.volume_Ioo]⟩
+      ⟨by simp [𝕖]⟩
     have hM:IntegrableOn (fun p:ℝ×ℝ=>g p.1*1) (Set.Ioi (0:ℝ)×ˢ Set.Ioo (-π) π):=by
       rw [IntegrableOn,show (volume:Measure (ℝ×ℝ))=(volume:Measure ℝ).prod volume from rfl,
          <-Measure.prod_restrict]
       exact Integrable.mul_prod hg (integrable_const (1:ℝ))
     refine hM.mono' (by simp only [zQ5p];fun_prop) ?_
     refine (ae_restrict_iff' (measurableSet_Ioi.prod measurableSet_Ioo)).mpr
-      (Filter.Eventually.of_forall fun p hp=>?_)
+      (𝒢 fun p hp=>?_)
     obtain ⟨hr,-⟩:=hp
     have hr0:(0:ℝ)<p.1:=hr
     simp only [zQ5p,mul_one,g]
-    rw [norm_mul,norm_mul,Complex.norm_real,Real.norm_eq_abs,abs_of_pos (by positivity),
-      Complex.norm_cpow_eq_rpow_re_of_pos hr0,Complex.norm_exp]
-    have hre:(s*p.1*z*Complex.exp (Complex.I*p.2)+
-        s*p.1*(starRingEnd ℂ) z*Complex.exp (-(Complex.I*p.2))).re<=2*K*p.1:=by
-      refine le_trans (Complex.re_le_norm _) ?_
+    rw [norm_mul,norm_mul,𝒵,𝒱,abs_of_pos (by positivity), 𝔮 hr0,𝓹]
+    have hre:(s*p.1*z*𝒞 (𝒜*p.2)+
+        s*p.1*(starRingEnd ℂ) z*𝒞 (-(𝒜*p.2))).re<=2*K*p.1:=by
+      refine le_trans (𝕚 _) ?_
       refine le_trans (norm_add_le _ _) ?_
-      have e1: ‖Complex.exp (Complex.I*p.2)‖ =1:=by rw [Complex.norm_exp];simp
-      have e2: ‖Complex.exp (-(Complex.I*p.2))‖ =1:=by rw [Complex.norm_exp];simp
-      simp only [norm_mul,e1,e2,Complex.norm_real,Real.norm_eq_abs,abs_of_pos hr0,Complex.norm_conj,
+      have e1: ‖𝒞 (𝒜*p.2)‖ =1:=by rw [𝓹];simp
+      have e2: ‖𝒞 (-(𝒜*p.2))‖ =1:=by rw [𝓹];simp
+      simp only [norm_mul,e1,e2,𝒵,𝒱,abs_of_pos hr0,𝒽,
         mul_one,K]
       linarith
-    have hexp:Real.exp (-p.1^2)*Real.exp ((s*p.1*z*Complex.exp (Complex.I*p.2)+
-        s *p.1*(starRingEnd ℂ) z*Complex.exp (-(Complex.I*p.2))).re)<=
-          Real.exp (2*K^2)*Real.exp (-(1/2)*p.1^2):=by
-      rw [←Real.exp_add,<-Real.exp_add]
-      apply Real.exp_le_exp.mpr
+    have hexp:𝒡 (-p.1^2)*𝒡 ((s*p.1*z*𝒞 (𝒜*p.2)+
+        s *p.1*(starRingEnd ℂ) z*𝒞 (-(𝒜*p.2))).re)<= 𝒡 (2*K^2)*𝒡 (-(1/2)*p.1^2):=by
+      rw [←𝔉,<-𝔉]
+      apply 𝔇.mpr
       nlinarith [sq_nonneg (p.1-2*K)]
-    simp only [Complex.mul_re,Complex.ofReal_re,Complex.re_ofNat,Complex.im_ofNat,zero_mul,sub_zero]
-    have hp1:0<=p.1^(2*s.re):=Real.rpow_nonneg hr0.le _
+    simp only [𝔌,𝓖,Complex.re_ofNat,Complex.im_ofNat,zero_mul,sub_zero]
+    have hp1:0<=p.1^(2*s.re):=𝒩 hr0.le _
     have hp2:p.1^(2*s.re+1)=p.1*p.1^(2*s.re):=by
-      rw [Real.rpow_add hr0,Real.rpow_one,mul_comm]
+      rw [𝔚 hr0,𝕰,mul_comm]
     rw [hp2]
-    have hπ:0<π:=Real.pi_pos
+    have hπ:0<π:=𝓋
     have key:=mul_le_mul_of_nonneg_left hexp (by positivity:(0:ℝ)<=p.1/π*p.1^(2*s.re))
-    calc p.1*(Real.exp (-p.1^2)/π)*p.1^(2*s.re)*
-          Real.exp ((s*p.1*z*Complex.exp (Complex.I*p.2)+
-            s*p.1*(starRingEnd ℂ) z*Complex.exp (-(Complex.I*p.2))).re)
-        =p.1/π*p.1^(2*s.re)*(Real.exp (-p.1^2)*Real.exp ((s*p.1*z*Complex.exp (Complex.I*p.2)+
-            s*p.1*(starRingEnd ℂ) z*Complex.exp (-(Complex.I*p.2))).re)):=by ring
-      _<=p.1/π*p.1^(2*s.re)*(Real.exp (2*K^2)*Real.exp (-(1/2)*p.1^2)):=key
+    calc p.1*(𝒡 (-p.1^2)/π)*p.1^(2*s.re)* 𝒡 ((s*p.1*z*𝒞 (𝒜*p.2)+
+            s*p.1*(starRingEnd ℂ) z*𝒞 (-(𝒜*p.2))).re)
+        =p.1/π*p.1^(2*s.re)*(𝒡 (-p.1^2)*𝒡 ((s*p.1*z*𝒞 (𝒜*p.2)+
+            s*p.1*(starRingEnd ℂ) z*𝒞 (-(𝒜*p.2))).re)):=by ring
+      _<=p.1/π*p.1^(2*s.re)*(𝒡 (2*K^2)*𝒡 (-(1/2)*p.1^2)):=key
       _=_:=by ring
   rw [show (volume:Measure (ℝ×ℝ))=(volume:Measure ℝ).prod volume from rfl,
     setIntegral_prod H hInt]
@@ -5839,9 +5719,7 @@ theorem zQge {s:ℂ} (hs:-1<s.re) (z:ℂ):
   exact zQcs hs z
 lemma zQl8 {z:ℂ} (hz: ‖z‖ <1) (s:ℂ) (w:ℂ× ℂ):
     F s (Xlim z w)=
-      (Complex.exp (2*s*(((z*w.1).re:ℝ):ℂ))*((‖w.1‖ :ℝ):ℂ)^(2*s))*
-        Complex.exp ((2*s*(dlt z:ℂ))*((w.2.re:ℝ):ℂ))*
-          Complex.exp (-(2*s)*(Real.log (1- ‖z‖ ^2):ℂ)):=by
+      (𝒞 (2*s*(((z*w.1).re:ℝ):ℂ))*((‖w.1‖ :ℝ):ℂ)^(2*s))* 𝒞 ((2*s*(dlt z:ℂ))*((w.2.re:ℝ):ℂ))* 𝒞 (-(2*s)*(𝔤 (1- ‖z‖ ^2):ℂ)):=by
   have ht:=zQ1t hz
   by_cases h1:w.1=0
   · have hX:Xlim z w=0:=by simp [Xlim,h1]
@@ -5849,49 +5727,41 @@ lemma zQl8 {z:ℂ} (hz: ‖z‖ <1) (s:ℂ) (w:ℂ× ℂ):
     by_cases hs:s=0
     · subst hs;simp [F,h1]
     · rw [zQ7i hs]
-      simp [h1,Complex.zero_cpow (mul_ne_zero two_ne_zero hs)]
+      simp [h1,ň (mul_ne_zero two_ne_zero hs)]
   · have hpos:0< ‖Xlim z w‖ :=by
       rw [zQ7w hz]
-      exact div_pos (mul_pos (Real.exp_pos _) (norm_pos_iff.mpr h1)) ht
+      exact div_pos (mul_pos (𝓗 _) (norm_pos_iff.mpr h1)) ht
     have hn1:0< ‖w.1‖ :=norm_pos_iff.mpr h1
     unfold F
     change ((‖Xlim z w‖ :ℂ))^(2*s)=_
-    rw [Complex.cpow_def_of_ne_zero (Complex.ofReal_ne_zero.mpr hpos.ne'),
-      Complex.cpow_def_of_ne_zero (Complex.ofReal_ne_zero.mpr hn1.ne'),
-       <-Complex.ofReal_log hpos.le,<-Complex.ofReal_log hn1.le,zQ7w hz,
-      Real.log_div (by positivity) ht.ne',Real.log_mul (Real.exp_pos _).ne' hn1.ne',Real.log_exp]
-    rw [←Complex.exp_add,<-Complex.exp_add,<-Complex.exp_add]
+    rw [𝕕 (𝓌.mpr hpos.ne'), 𝕕 (𝓌.mpr hn1.ne'),
+       <-𝖎 hpos.le,<-𝖎 hn1.le,zQ7w hz,
+      Real.log_div (by positivity) ht.ne',Real.log_mul (𝓗 _).ne' hn1.ne',Real.log_exp]
+    rw [←𝓂,<-𝓂,<-𝓂]
     congr 1
     push_cast
     ring
 theorem zQe0 {z:ℂ} (hz: ‖z‖ <1) {s:ℂ} (hs:-1<s.re):
-    ∫ w,F s (Xlim z w) ∂gam=
-      Complex.exp (-(s^2*((‖z‖ :ℂ)^2)))*Complex.Gamma (s+1)/
-        Complex.cpow (1-(‖z‖ :ℂ)^2) (s^2+2*s)*kummerAtOne (s+1) (s^2*((‖z‖ :ℂ)^2)):=by
+    ∫ w,F s (Xlim z w) ∂gam= 𝒞 (-(s^2*((‖z‖ :ℂ)^2)))*𝓯 (s+1)/ 𝔶 (1-(‖z‖ :ℂ)^2) (s^2+2*s)*kummerAtOne (s+1) (s^2*((‖z‖ :ℂ)^2)):=by
   simp_rw [zQl8 hz s]
   have zQ1w:=integral_prod_mul (μ:=cg) (ν:=cg)
-    (fun u:ℂ=>Complex.exp (2*s*(((z*u).re:ℝ):ℂ))*((‖u‖ :ℝ):ℂ)^(2*s))
-    (fun v:ℂ=>Complex.exp ((2*s*(dlt z:ℂ))*((v.re:ℝ):ℂ)))
+    (fun u:ℂ=>𝒞 (2*s*(((z*u).re:ℝ):ℂ))*((‖u‖ :ℝ):ℂ)^(2*s))
+    (fun v:ℂ=>𝒞 ((2*s*(dlt z:ℂ))*((v.re:ℝ):ℂ)))
   rw [integral_mul_const,gam,zQ1w,zQge hs z,zQgd]
   have ht:=zQ1t hz
-  have hcp:Complex.cpow (1-(‖z‖ :ℂ)^2) (s^2+2*s)=
-      Complex.exp ((Real.log (1- ‖z‖ ^2):ℂ)*(s^2+2*s)):=by
+  have hcp:𝔶 (1-(‖z‖ :ℂ)^2) (s^2+2*s)= 𝒞 ((𝔤 (1- ‖z‖ ^2):ℂ)*(s^2+2*s)):=by
     rw [show (1-(‖z‖ :ℂ)^2)=((1- ‖z‖ ^2:ℝ):ℂ) by push_cast;ring]
-    rw [show Complex.cpow ((1- ‖z‖ ^2:ℝ):ℂ) (s^2+2*s)=((1- ‖z‖ ^2:ℝ):ℂ)^(s^2+2*s) from rfl,
-      Complex.cpow_def_of_ne_zero (Complex.ofReal_ne_zero.mpr ht.ne'),<-Complex.ofReal_log ht.le]
+    rw [show 𝔶 ((1- ‖z‖ ^2:ℝ):ℂ) (s^2+2*s)=((1- ‖z‖ ^2:ℝ):ℂ)^(s^2+2*s) from rfl, 𝕕 (𝓌.mpr ht.ne'),<-𝖎 ht.le]
   rw [hcp]
-  have hd:((dlt z:ℂ))^2=((-Real.log (1- ‖z‖ ^2)- ‖z‖ ^2:ℝ):ℂ):=by
-    rw [←Complex.ofReal_pow,zQhv hz]
-  have hE:Complex.exp ((2*s*(dlt z:ℂ))^2/4)*
-      Complex.exp (-(2*s)*(Real.log (1- ‖z‖ ^2):ℂ))=
-      Complex.exp (-(s^2*((‖z‖ :ℂ)^2)))/
-        Complex.exp ((Real.log (1- ‖z‖ ^2):ℂ)*(s^2+2*s)):=by
-    rw [←Complex.exp_sub,<-Complex.exp_add]
+  have hd:((dlt z:ℂ))^2=((-𝔤 (1- ‖z‖ ^2)- ‖z‖ ^2:ℝ):ℂ):=by
+    rw [←𝓨,zQhv hz]
+  have hE:𝒞 ((2*s*(dlt z:ℂ))^2/4)* 𝒞 (-(2*s)*(𝔤 (1- ‖z‖ ^2):ℂ))= 𝒞 (-(s^2*((‖z‖ :ℂ)^2)))/ 𝒞 ((𝔤 (1- ‖z‖ ^2):ℂ)*(s^2+2*s)):=by
+    rw [←Complex.exp_sub,<-𝓂]
     congr 1
     rw [show (2*s*(dlt z:ℂ))^2/4=s^2*((dlt z:ℂ))^2 by ring,hd]
     push_cast
     ring
-  rw [mul_assoc (Complex.Gamma (s+1)*kummerAtOne (s+1) (s^2*((‖z‖ :ℂ)^2))),hE]
+  rw [mul_assoc (𝓯 (s+1)*kummerAtOne (s+1) (s^2*((‖z‖ :ℂ)^2))),hE]
   ring
 lemma zQ4c {f:ℂ->ℝ} (hf:AEStronglyMeasurable f volume) {g:ℝ->ℝ}
     (hgm:Measurable g)
@@ -5899,79 +5769,76 @@ lemma zQ4c {f:ℂ->ℝ} (hf:AEStronglyMeasurable f volume) {g:ℝ->ℝ}
     Integrable f volume:=by
   refine ⟨hf,?_⟩
   unfold HasFiniteIntegral
-  rw [←Complex.lintegral_comp_polarCoord_symm]
+  rw [←𝔫]
   have zQ3w:polarCoord.target=Set.Ioi (0:ℝ)×ˢ Set.Ioo (-π) π:=rfl
   rw [zQ3w]
-  have hb:∀ p∈Set.Ioi (0:ℝ)×ˢ Set.Ioo (-π) π,
-      ENNReal.ofReal p.1• ‖f (Complex.polarCoord.symm p)‖ₑ<=ENNReal.ofReal (p.1*g p.1):=by
+  have hb:∀ p∈Set.Ioi (0:ℝ)×ˢ Set.Ioo (-π) π, 𝒝 p.1• ‖f (𝓫.symm p)‖ₑ<=𝒝 (p.1*g p.1):=by
     rintro ⟨r,θ⟩ ⟨hr,-⟩
     have hr0:(0:ℝ)<r:=hr
-    have hn: ‖Complex.polarCoord.symm (r,θ)‖ =r:=by rw [zQ5v,zQ37 hr0]
-    have hne:Complex.polarCoord.symm (r,θ)≠0:=by
+    have hn: ‖𝓫.symm (r,θ)‖ =r:=by rw [zQ5v,zQ37 hr0]
+    have hne:𝓫.symm (r,θ)≠0:=by
       intro h;rw [h,norm_zero] at hn;linarith
     have h1:=hfg _ hne
     rw [hn] at h1
-    rw [smul_eq_mul,<-ofReal_norm_eq_enorm,<-ENNReal.ofReal_mul hr0.le]
-    exact ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_left h1 hr0.le)
+    rw [smul_eq_mul,<-ofReal_norm_eq_enorm,<-𝒨 hr0.le]
+    exact 𝒰 (mul_le_mul_of_nonneg_left h1 hr0.le)
   refine lt_of_le_of_lt (setLIntegral_mono' (measurableSet_Ioi.prod measurableSet_Ioo) hb) ?_
   rw [show (volume:Measure (ℝ×ℝ))=(volume:Measure ℝ).prod volume from rfl,
      <-Measure.prod_restrict,lintegral_prod _ (by fun_prop)]
-  simp only [lintegral_const,Measure.restrict_apply MeasurableSet.univ,Set.univ_inter,Real.volume_Ioo]
-  rw [lintegral_mul_const' _ _ ENNReal.ofReal_ne_top]
+  simp only [lintegral_const,Measure.restrict_apply MeasurableSet.univ,Set.univ_inter,𝕖]
+  rw [lintegral_mul_const' _ _ 𝒯]
   refine ENNReal.mul_lt_top ?_ ENNReal.ofReal_lt_top
   refine lt_of_le_of_lt (lintegral_mono fun r=>?_) hg.2
   rw [←ofReal_norm_eq_enorm]
-  exact ENNReal.ofReal_le_ofReal ((le_abs_self _).trans (Real.norm_eq_abs _).ge)
+  exact 𝒰 ((le_abs_self _).trans (𝒱 _).ge)
 lemma zQ38 (a:ℂ) {q:ℝ} (hq:-2<q):
-    Integrable (fun u:ℂ=>Real.exp ((a*u).re)* ‖u‖ ^q) cg:=by
+    Integrable (fun u:ℂ=>𝒡 ((a*u).re)* ‖u‖ ^q) cg:=by
   rw [cg,integrable_withDensity_iff_integrable_smul zQ63]
   simp only [NNReal.smul_def,smul_eq_mul,zQfo]
   set K:ℝ:= ‖a‖ with hK
-  set g:ℝ->ℝ:=fun r=>Real.exp (K^2)/π*(r^q*Real.exp (-(1/2)*r^2)) with hg
-  have zQ28:Measurable fun u:ℂ=>Real.exp (-‖u‖ ^2)/π*(Real.exp ((a*u).re)* ‖u‖ ^q):=by
+  set g:ℝ->ℝ:=fun r=>𝒡 (K^2)/π*(r^q*𝒡 (-(1/2)*r^2)) with hg
+  have zQ28:Measurable fun u:ℂ=>𝒡 (-‖u‖ ^2)/π*(𝒡 ((a*u).re)* ‖u‖ ^q):=by
     fun_prop
   have hgm:Measurable g:=by simp only [hg];fun_prop
   refine zQ4c (g:=g) zQ28.aestronglyMeasurable hgm ?_ ?_
   · have h:=(integrableOn_rpow_mul_exp_neg_mul_sq (b:=1/2) (by norm_num) (s:=q+1)
-      (by linarith)).const_mul (Real.exp (K^2)/π)
+      (by linarith)).const_mul (𝒡 (K^2)/π)
     refine IntegrableOn.congr_fun h (fun r hr=>?_) measurableSet_Ioi
     have hr0:(0:ℝ)<r:=hr
     simp only [hg]
-    rw [Real.rpow_add hr0,Real.rpow_one];ring
+    rw [𝔚 hr0,𝕰];ring
   · intro u hu
     have hn:0< ‖u‖ :=norm_pos_iff.mpr hu
-    simp only [Real.norm_eq_abs,hg]
+    simp only [𝒱,hg]
     rw [abs_of_nonneg (by positivity)]
     have hre:(a*u).re<=K* ‖u‖ :=by
-      calc (a*u).re<= ‖a*u‖ :=Complex.re_le_norm _
+      calc (a*u).re<= ‖a*u‖ :=𝕚 _
         _=K* ‖u‖ :=by rw [norm_mul]
-    have hexp:Real.exp (-‖u‖ ^2)*Real.exp ((a*u).re)<=
-        Real.exp (K^2)*Real.exp (-(1/2)* ‖u‖ ^2):=by
-      rw [←Real.exp_add,<-Real.exp_add]
-      apply Real.exp_le_exp.mpr
+    have hexp:𝒡 (-‖u‖ ^2)*𝒡 ((a*u).re)<= 𝒡 (K^2)*𝒡 (-(1/2)* ‖u‖ ^2):=by
+      rw [←𝔉,<-𝔉]
+      apply 𝔇.mpr
       nlinarith [sq_nonneg (‖u‖ -K),sq_nonneg K]
-    have hp:0<= ‖u‖ ^q:=Real.rpow_nonneg hn.le _
-    have hπ:0<π:=Real.pi_pos
-    calc Real.exp (-‖u‖ ^2)/π*(Real.exp ((a*u).re)* ‖u‖ ^q)
-        =(Real.exp (-‖u‖ ^2)*Real.exp ((a*u).re))*(‖u‖ ^q/π):=by ring
-      _ ≤ (Real.exp (K^2)*Real.exp (-(1/2)* ‖u‖ ^2))*(‖u‖ ^q/π):=
+    have hp:0<= ‖u‖ ^q:=𝒩 hn.le _
+    have hπ:0<π:=𝓋
+    calc 𝒡 (-‖u‖ ^2)/π*(𝒡 ((a*u).re)* ‖u‖ ^q)
+        =(𝒡 (-‖u‖ ^2)*𝒡 ((a*u).re))*(‖u‖ ^q/π):=by ring
+      _ ≤ (𝒡 (K^2)*𝒡 (-(1/2)* ‖u‖ ^2))*(‖u‖ ^q/π):=
           mul_le_mul_of_nonneg_right hexp (by positivity)
-      _=Real.exp (K^2)/π*(‖u‖ ^q*Real.exp (-(1/2)* ‖u‖ ^2)):=by ring
+      _=𝒡 (K^2)/π*(‖u‖ ^q*𝒡 (-(1/2)* ‖u‖ ^2)):=by ring
 lemma zQbq {z:ℂ} (hz: ‖z‖ <1) (q:ℝ) (w:ℂ× ℂ):
     ‖Xlim z w‖ ^q=(1- ‖z‖ ^2)^(-q)*
-      ((Real.exp (((q:ℂ)*z*w.1).re)* ‖w.1‖ ^q)*
-        (Real.exp ((((q*dlt z:ℝ):ℂ)*w.2).re)* ‖w.2‖ ^(0:ℝ))):=by
+      ((𝒡 (((q:ℂ)*z*w.1).re)* ‖w.1‖ ^q)*
+        (𝒡 ((((q*dlt z:ℝ):ℂ)*w.2).re)* ‖w.2‖ ^(0:ℝ))):=by
   have ht:=zQ1t hz
-  rw [zQ7w hz,Real.div_rpow (by positivity) ht.le,Real.mul_rpow (by positivity) (norm_nonneg _),
-     <-Real.exp_mul,Real.rpow_zero,Real.rpow_neg ht.le,mul_one]
+  rw [zQ7w hz,Real.div_rpow (by positivity) ht.le,Ģ (by positivity) (norm_nonneg _),
+     <-Real.exp_mul,Real.rpow_zero,𝔥 ht.le,mul_one]
   have e1:((q:ℂ)*z*w.1).re=q*(z*w.1).re:=by
-    rw [mul_assoc,Complex.re_ofReal_mul]
+    rw [mul_assoc,𝕾]
   have e2:((((q*dlt z:ℝ):ℂ))*w.2).re=q*(dlt z*w.2.re):=by
-    rw [Complex.re_ofReal_mul];ring
+    rw [𝕾];ring
   rw [e1,e2,div_eq_inv_mul]
   congr 1
-  rw [show ((z*w.1).re+dlt z*w.2.re)*q=q*(z*w.1).re+q*(dlt z*w.2.re) by ring,
-    Real.exp_add]
+  rw [show ((z*w.1).re+dlt z*w.2.re)*q=q*(z*w.1).re+q*(dlt z*w.2.re) by ring, 𝔉]
   ring
 theorem zQa0 {z:ℂ} (hz: ‖z‖ <1) {q:ℝ} (hq:-2<q):
  Integrable (fun w:ℂ× ℂ=> ‖Xlim z w‖ ^q) gam:=by
@@ -5988,62 +5855,60 @@ open Filter MeasureTheory Complex
 open scoped Topology Real NNReal ENNReal Nat
 namespace OMA.P_arxiv_2409_03687
 lemma zQgf (r θ:ℝ):
- (starRingEnd ℂ) ((r:ℂ)*Complex.exp (Complex.I*θ))=(r:ℂ)*Complex.exp (-(Complex.I*θ)):=by
- rw [map_mul,Complex.conj_ofReal]
- have hc:(starRingEnd ℂ) (Complex.exp (Complex.I*θ))=Complex.exp (-(Complex.I*θ)):=by
-  rw [←Complex.exp_conj];congr 1;simp [Complex.conj_ofReal]
+ (starRingEnd ℂ) ((r:ℂ)*𝒞 (𝒜*θ))=(r:ℂ)*𝒞 (-(𝒜*θ)):=by
+ rw [map_mul,𝒻]
+ have hc:(starRingEnd ℂ) (𝒞 (𝒜*θ))=𝒞 (-(𝒜*θ)):=by
+  rw [←𝓻];congr 1;simp [𝒻]
  rw [hc]
 theorem zQc7 (a b:ℕ):
     ∫ w,w^a*(starRingEnd ℂ) w^b ∂cg=if a=b then (a.factorial:ℂ) else 0:=by
-  rw [zQ41,<-Complex.integral_comp_polarCoord_symm]
+  rw [zQ41,<-𝖇]
   have zQ3w:polarCoord.target=Set.Ioi (0:ℝ)×ˢ Set.Ioo (-π) π:=rfl
   rw [zQ3w]
-  set H:ℝ×ℝ->ℂ:=fun p=>((p.1^(a+b+1)*(Real.exp (-p.1^2)/π):ℝ):ℂ)*
-    Complex.exp ((((a:ℤ)-b:ℤ):ℂ)*Complex.I*p.2) with zQ5p
+  set H:ℝ×ℝ->ℂ:=fun p=>((p.1^(a+b+1)*(𝒡 (-p.1^2)/π):ℝ):ℂ)* 𝒞 ((((a:ℤ)-b:ℤ):ℂ)*𝒜*p.2) with zQ5p
   have hpt:∀ p∈Set.Ioi (0:ℝ)×ˢ Set.Ioo (-π) π,
-      p.1•((Real.exp (-‖Complex.polarCoord.symm p‖ ^2)/π)•
-        (Complex.polarCoord.symm p^a*(starRingEnd ℂ) (Complex.polarCoord.symm p)^b))=H p:=by
+      p.1•((𝒡 (-‖𝓫.symm p‖ ^2)/π)•
+        (𝓫.symm p^a*(starRingEnd ℂ) (𝓫.symm p)^b))=H p:=by
     rintro ⟨r,θ⟩ ⟨hr,-⟩
     have hr0:(0:ℝ)<r:=hr
     rw [zQ5v,zQ37 hr0,zQgf]
-    simp only [zQ5p,Complex.real_smul]
-    rw [mul_pow,mul_pow,<-Complex.exp_nat_mul,<-Complex.exp_nat_mul]
-    have e:Complex.exp (((a:ℕ):ℂ)*(Complex.I*θ))*Complex.exp (((b:ℕ):ℂ)*-(Complex.I*θ))=
-        Complex.exp ((((a:ℤ)-b:ℤ):ℂ)*Complex.I*θ):=by
-      rw [←Complex.exp_add];congr 1;push_cast;ring
+    simp only [zQ5p,𝓵]
+    rw [mul_pow,mul_pow,<-𝓮,<-𝓮]
+    have e:𝒞 (((a:ℕ):ℂ)*(𝒜*θ))*𝒞 (((b:ℕ):ℂ)*-(𝒜*θ))= 𝒞 ((((a:ℤ)-b:ℤ):ℂ)*𝒜*θ):=by
+      rw [←𝓂];congr 1;push_cast;ring
     rw [←e]
     push_cast
     ring
   rw [setIntegral_congr_fun (measurableSet_Ioi.prod measurableSet_Ioo) hpt]
   have hInt:IntegrableOn H (Set.Ioi (0:ℝ)×ˢ Set.Ioo (-π) π):=by
-    set g:ℝ->ℝ:=fun r=>(1/π)*(r^((a+b+1:ℕ):ℝ)*Real.exp (-1*r^2)) with hg
+    set g:ℝ->ℝ:=fun r=>(1/π)*(r^((a+b+1:ℕ):ℝ)*𝒡 (-1*r^2)) with hg
     have hgI:IntegrableOn g (Set.Ioi 0):=
       (integrableOn_rpow_mul_exp_neg_mul_sq (b:=1) (by norm_num) (s:=((a+b+1:ℕ):ℝ))
-        (by have:=(Nat.cast_nonneg (α:=ℝ) (a+b+1));linarith)).const_mul _
+        (by have:=(𝓔 (α:=ℝ) (a+b+1));linarith)).const_mul _
     haveI:IsFiniteMeasure (volume.restrict (Set.Ioo (-π) π)):=
-      ⟨by simp [Real.volume_Ioo]⟩
+      ⟨by simp [𝕖]⟩
     have hM:IntegrableOn (fun p:ℝ×ℝ=>g p.1*1) (Set.Ioi (0:ℝ)×ˢ Set.Ioo (-π) π):=by
       rw [IntegrableOn,show (volume:Measure (ℝ×ℝ))=(volume:Measure ℝ).prod volume from rfl,
          <-Measure.prod_restrict]
       exact Integrable.mul_prod hgI (integrable_const (1:ℝ))
     refine hM.mono' (by simp only [zQ5p];fun_prop) ?_
     refine (ae_restrict_iff' (measurableSet_Ioi.prod measurableSet_Ioo)).mpr
-      (Filter.Eventually.of_forall fun p hp=>?_)
+      (𝒢 fun p hp=>?_)
     obtain ⟨hr,-⟩:=hp
     have hr0:(0:ℝ)<p.1:=hr
     simp only [zQ5p,mul_one,hg]
-    rw [norm_mul,Complex.norm_real,Real.norm_eq_abs,abs_of_pos (by positivity)]
-    have e1: ‖Complex.exp ((((a:ℤ)-b:ℤ):ℂ)*Complex.I*p.2)‖ =1:=by
-      rw [show ((((a:ℤ)-b:ℤ):ℂ)*Complex.I*p.2)=(((((a:ℤ)-b:ℤ):ℝ)*p.2:ℝ):ℂ)*Complex.I by
+    rw [norm_mul,𝒵,𝒱,abs_of_pos (by positivity)]
+    have e1: ‖𝒞 ((((a:ℤ)-b:ℤ):ℂ)*𝒜*p.2)‖ =1:=by
+      rw [show ((((a:ℤ)-b:ℤ):ℂ)*𝒜*p.2)=(((((a:ℤ)-b:ℤ):ℝ)*p.2:ℝ):ℂ)*𝒜 by
         push_cast;ring]
-      exact Complex.norm_exp_ofReal_mul_I _
-    rw [e1,mul_one,Real.rpow_natCast]
+      exact 𝒳 _
+    rw [e1,mul_one,𝓓]
     apply le_of_eq
     ring_nf
   rw [show (volume:Measure (ℝ×ℝ))=(volume:Measure ℝ).prod volume from rfl,
     setIntegral_prod H hInt]
   have zQen:∀ r:ℝ,∫ θ in Set.Ioo (-π) π,H (r,θ)=
-      ((r^(a+b+1)*(Real.exp (-r^2)/π):ℝ):ℂ)*
+      ((r^(a+b+1)*(𝒡 (-r^2)/π):ℝ):ℂ)*
         (if (a:ℤ)-b=0 then (2*π:ℂ) else 0):=by
     intro r
     simp only [zQ5p]
@@ -6054,13 +5919,13 @@ theorem zQc7 (a b:ℕ):
   · subst hab
     simp only [sub_self,if_true]
     have hrad:=zQ7x (c:=(a:ℂ))
-      (by simp only [Complex.natCast_re];linarith [(Nat.cast_nonneg a:(0:ℝ)<=a)])
-    have e2:∀ r∈Set.Ioi (0:ℝ),((r^(a+a+1)*(Real.exp (-r^2)/π):ℝ):ℂ)*(2*π)=
-        (2:ℂ)*((r:ℂ)^(2*(a:ℂ)+1)*(Real.exp (-r^2):ℂ)):=by
+      (by simp only [𝔴];linarith [(𝓔 a:(0:ℝ)<=a)])
+    have e2:∀ r∈Set.Ioi (0:ℝ),((r^(a+a+1)*(𝒡 (-r^2)/π):ℝ):ℂ)*(2*π)=
+        (2:ℂ)*((r:ℂ)^(2*(a:ℂ)+1)*(𝒡 (-r^2):ℂ)):=by
       intro r hr
       have hr0:(0:ℝ)<r:=hr
-      have hπ:(π:ℂ)≠0:=Complex.ofReal_ne_zero.mpr Real.pi_ne_zero
-      rw [show (2*(a:ℂ)+1)=(((2*a+1:ℕ)):ℂ) by push_cast;ring,Complex.cpow_natCast]
+      have hπ:(π:ℂ)≠0:=𝓌.mpr 𝓾
+      rw [show (2*(a:ℂ)+1)=(((2*a+1:ℕ)):ℂ) by push_cast;ring,𝖁]
       push_cast
       field_simp
       ring
@@ -6072,104 +5937,100 @@ theorem zQc7 (a b:ℕ):
 lemma zQ31 (a b:ℕ):
  Integrable (fun w:ℂ=>w^a*(starRingEnd ℂ) w^b) cg:=by
  have hint:=zQ38 0 (q:=((a+b:ℕ):ℝ))
-  (by have:=(Nat.cast_nonneg (α:=ℝ) (a+b));linarith)
- refine hint.mono' ((continuous_pow a).mul (Complex.continuous_conj.pow b)).aestronglyMeasurable
-  (Filter.Eventually.of_forall fun w=>?_)
+  (by have:=(𝓔 (α:=ℝ) (a+b));linarith)
+ refine hint.mono' ((continuous_pow a).mul (𝓄.pow b)).aestronglyMeasurable
+  (𝒢 fun w=>?_)
  apply le_of_eq
- rw [norm_mul,norm_pow,norm_pow,Complex.norm_conj,<-pow_add,zero_mul,Complex.zero_re,
-  Real.exp_zero,one_mul,Real.rpow_natCast]
+ rw [norm_mul,norm_pow,norm_pow,𝒽,<-pow_add,zero_mul,Complex.zero_re,
+  Real.exp_zero,one_mul,𝓓]
 theorem zQ6h (c:ℂ):
-    ∫ w,Complex.exp ((((c*w).re:ℝ):ℂ)*Complex.I) ∂cg=Complex.exp (-((‖c‖ ^2/4:ℝ):ℂ)):=by
+    ∫ w,𝒞 ((((c*w).re:ℝ):ℂ)*𝒜) ∂cg=𝒞 (-((‖c‖ ^2/4:ℝ):ℂ)):=by
   rw [zQ41]
-  have hmp:=Complex.volume_preserving_equiv_real_prod.symm
+  have hmp:=𝕸.symm
   rw [←hmp.integral_comp (MeasurableEquiv.measurableEmbedding _)]
-  have hsq:(Real.sqrt π:ℂ)*(Real.sqrt π:ℂ)=π:=by
-    rw [←Complex.ofReal_mul,Real.mul_self_sqrt Real.pi_pos.le]
-  have hsp:(Real.sqrt π:ℂ)≠0:=Complex.ofReal_ne_zero.mpr (Real.sqrt_pos.mpr Real.pi_pos).ne'
-  have e:∀ p:ℝ×ℝ,(Real.exp (-‖Complex.measurableEquivRealProd.symm p‖ ^2)/π)•
-      Complex.exp ((((c*Complex.measurableEquivRealProd.symm p).re:ℝ):ℂ)*Complex.I)=
-        (Complex.exp (-1*(p.1:ℂ)^2+(c.re*Complex.I)*p.1+0)/(Real.sqrt π:ℂ))*
-          (Complex.exp (-1*(p.2:ℂ)^2+(-c.im*Complex.I)*p.2+0)/(Real.sqrt π:ℂ)):=by
+  have hsq:(𝒬 π:ℂ)*(𝒬 π:ℂ)=π:=by
+    rw [←𝔳,𝕤 𝓋.le]
+  have hsp:(𝒬 π:ℂ)≠0:=𝓌.mpr (𝔊.mpr 𝓋).ne'
+  have e:∀ p:ℝ×ℝ,(𝒡 (-‖𝔙.symm p‖ ^2)/π)•
+      𝒞 ((((c*𝔙.symm p).re:ℝ):ℂ)*𝒜)=
+        (𝒞 (-1*(p.1:ℂ)^2+(c.re*𝒜)*p.1+0)/(𝒬 π:ℂ))*
+          (𝒞 (-1*(p.2:ℂ)^2+(-c.im*𝒜)*p.2+0)/(𝒬 π:ℂ)):=by
     rintro ⟨x,y⟩
-    rw [Complex.measurableEquivRealProd_symm_apply,Complex.real_smul]
+    rw [𝕳,𝓵]
     have hn: ‖({ re:=x,im:=y}:ℂ)‖ ^2=x^2+y^2:=by
-      rw [←Complex.normSq_eq_norm_sq,Complex.normSq_mk];ring
+      rw [←𝒧,ŉ];ring
     have hre:(c*({ re:=x,im:=y}:ℂ)).re=c.re*x-c.im*y:=by
-      simp [Complex.mul_re]
-    have hL:((Real.exp (-(x^2+y^2))/π:ℝ):ℂ)*
-        Complex.exp (((c.re*x-c.im*y:ℝ):ℂ)*Complex.I)=
-        Complex.exp (-(x:ℂ)^2-(y:ℂ)^2+((c.re:ℂ)*x-(c.im:ℂ)*y)*Complex.I)/π:=by
+      simp [𝔌]
+    have hL:((𝒡 (-(x^2+y^2))/π:ℝ):ℂ)* 𝒞 (((c.re*x-c.im*y:ℝ):ℂ)*𝒜)= 𝒞 (-(x:ℂ)^2-(y:ℂ)^2+((c.re:ℂ)*x-(c.im:ℂ)*y)*𝒜)/π:=by
       push_cast
-      rw [div_mul_eq_mul_div,<-Complex.exp_add]
+      rw [div_mul_eq_mul_div,<-𝓂]
       congr 2
       ring
-    have hR:(Complex.exp (-1*(x:ℂ)^2+(c.re*Complex.I)*x+0)/(Real.sqrt π:ℂ))*
-        (Complex.exp (-1*(y:ℂ)^2+(-c.im*Complex.I)*y+0)/(Real.sqrt π:ℂ))=
-        Complex.exp (-(x:ℂ)^2-(y:ℂ)^2+((c.re:ℂ)*x-(c.im:ℂ)*y)*Complex.I)/π:=by
-      rw [div_mul_div_comm,hsq,<-Complex.exp_add]
+    have hR:(𝒞 (-1*(x:ℂ)^2+(c.re*𝒜)*x+0)/(𝒬 π:ℂ))*
+        (𝒞 (-1*(y:ℂ)^2+(-c.im*𝒜)*y+0)/(𝒬 π:ℂ))= 𝒞 (-(x:ℂ)^2-(y:ℂ)^2+((c.re:ℂ)*x-(c.im:ℂ)*y)*𝒜)/π:=by
+      rw [div_mul_div_comm,hsq,<-𝓂]
       congr 2
       ring
     rw [hn,hre,hL,hR]
-  refine (integral_congr_ae (Filter.Eventually.of_forall fun p=>e p)).trans ?_
+  refine (integral_congr_ae (𝒢 fun p=>e p)).trans ?_
   rw [show (volume:Measure (ℝ×ℝ))=(volume:Measure ℝ).prod volume from rfl]
   rw [integral_prod_mul
-    (fun x:ℝ=>Complex.exp (-1*(x:ℂ)^2+(c.re*Complex.I)*x+0)/(Real.sqrt π:ℂ))
-    (fun y:ℝ=>Complex.exp (-1*(y:ℂ)^2+(-c.im*Complex.I)*y+0)/(Real.sqrt π:ℂ)),
+    (fun x:ℝ=>𝒞 (-1*(x:ℂ)^2+(c.re*𝒜)*x+0)/(𝒬 π:ℂ))
+    (fun y:ℝ=>𝒞 (-1*(y:ℂ)^2+(-c.im*𝒜)*y+0)/(𝒬 π:ℂ)),
     integral_div,integral_div,integral_cexp_quadratic (by simp),integral_cexp_quadratic (by simp)]
-  have hsq':(π:ℂ)^(1/2:ℂ)=(Real.sqrt π:ℂ):=by
-    rw [Real.sqrt_eq_rpow,Complex.ofReal_cpow Real.pi_pos.le,Complex.ofReal_div,Complex.ofReal_one,
-      Complex.ofReal_ofNat]
+  have hsq':(π:ℂ)^(1/2:ℂ)=(𝒬 π:ℂ):=by
+    rw [𝖞,Ķ 𝓋.le,Ł,𝔍, 𝕅]
   rw [show (π:ℂ)/ -(-1:ℂ)=π by ring,hsq']
   field_simp
-  rw [←Complex.exp_add]
+  rw [←𝓂]
   congr 1
   have hn: ‖c‖ ^2=c.re^2+c.im^2:=by
-    rw [←Complex.normSq_eq_norm_sq,Complex.normSq_apply];ring
+    rw [←𝒧,𝔪];ring
   rw [hn]
   push_cast
-  linear_combination ((c.re:ℂ)^2+(c.im:ℂ)^2)/4*Complex.I_sq
+  linear_combination ((c.re:ℂ)^2+(c.im:ℂ)^2)/4*𝕐
 end OMA.P_arxiv_2409_03687
 end
 section
 open intervalIntegral
 namespace OMA.Ty
 noncomputable def P (M:ℕ) (x:ℝ):ℂ:=
- ∑ m∈Finset.range M,((x:ℂ)*Complex.I)^m/(m.factorial:ℂ)
-noncomputable def R (M:ℕ) (x:ℝ):ℂ:=Complex.exp (x*Complex.I)-P M x
+ ∑ m∈𝒤 M,((x:ℂ)*𝒜)^m/(m.factorial:ℂ)
+noncomputable def R (M:ℕ) (x:ℝ):ℂ:=𝒞 (x*𝒜)-P M x
 lemma hasDerivAt_term (M:ℕ) (x:ℝ):
-    HasDerivAt (fun y:ℝ=>((y:ℂ)*Complex.I)^(M+1)/((M+1).factorial:ℂ))
-      (Complex.I*(((x:ℂ)*Complex.I)^M/(M.factorial:ℂ))) x:=by
-  have hf:(M.factorial:ℂ)≠0:=by exact_mod_cast (Nat.factorial_pos M).ne'
-  have hM:((M:ℂ)+1)≠0:=by exact_mod_cast (Nat.succ_ne_zero M)
-  have e:(fun y:ℝ=>((y:ℂ)*Complex.I)^(M+1)/((M+1).factorial:ℂ))=
-      fun y:ℝ=>(Complex.I^(M+1)/((M+1).factorial:ℂ))*(y:ℂ)^(M+1):=by
+    HasDerivAt (fun y:ℝ=>((y:ℂ)*𝒜)^(M+1)/((M+1).factorial:ℂ))
+      (𝒜*(((x:ℂ)*𝒜)^M/(M.factorial:ℂ))) x:=by
+  have hf:(M.factorial:ℂ)≠0:=by exact_mod_cast (𝔈 M).ne'
+  have hM:((M:ℂ)+1)≠0:=by exact_mod_cast (𝕹 M)
+  have e:(fun y:ℝ=>((y:ℂ)*𝒜)^(M+1)/((M+1).factorial:ℂ))=
+      fun y:ℝ=>(𝒜^(M+1)/((M+1).factorial:ℂ))*(y:ℂ)^(M+1):=by
     funext y;rw [mul_pow];ring
   rw [e]
   refine ((hasDerivAt_pow (M+1) (x:ℂ)).const_mul
-    (Complex.I^(M+1)/((M+1).factorial:ℂ))).comp_ofReal.congr_deriv ?_
-  simp only [Nat.add_sub_cancel]
+    (𝒜^(M+1)/((M+1).factorial:ℂ))).comp_ofReal.congr_deriv ?_
+  simp only [𝖘]
   rw [Nat.factorial_succ]
   push_cast
   field_simp
   ring
-lemma zQe1 (M:ℕ) (x:ℝ):HasDerivAt (P (M+1)) (Complex.I*P M x) x:=by
+lemma zQe1 (M:ℕ) (x:ℝ):HasDerivAt (P (M+1)) (𝒜*P M x) x:=by
  induction M with
  | zero=>
    have:P 1=fun _=>1:=by funext y;simp [P]
    rw [this]
    simpa [P] using hasDerivAt_const x (1:ℂ)
  | succ M ih=>
-   have e:P (M+2)=fun y=>P (M+1) y+((y:ℂ)*Complex.I)^(M+1)/((M+1).factorial:ℂ):=by
-      funext y;unfold P;rw [Finset.sum_range_succ]
+   have e:P (M+2)=fun y=>P (M+1) y+((y:ℂ)*𝒜)^(M+1)/((M+1).factorial:ℂ):=by
+      funext y;unfold P;rw [Į]
    rw [e]
    refine (ih.add (hasDerivAt_term M x)).congr_deriv ?_
    unfold P
-   rw [Finset.sum_range_succ,mul_add]
-lemma zQe2 (M:ℕ) (x:ℝ):HasDerivAt (R (M+1)) (Complex.I*R M x) x:=by
- have h1:HasDerivAt (fun y:ℝ=>Complex.exp (y*Complex.I)) (Complex.exp (x*Complex.I)*Complex.I) x:=by
-  have:=(((hasDerivAt_id (x:ℂ)).mul_const Complex.I).cexp).comp_ofReal
+   rw [Į,mul_add]
+lemma zQe2 (M:ℕ) (x:ℝ):HasDerivAt (R (M+1)) (𝒜*R M x) x:=by
+ have h1:HasDerivAt (fun y:ℝ=>𝒞 (y*𝒜)) (𝒞 (x*𝒜)*𝒜) x:=by
+  have:=(((hasDerivAt_id (x:ℂ)).mul_const 𝒜).cexp).comp_ofReal
   simpa using this
- have e:R (M+1)=fun y:ℝ=>Complex.exp ((y:ℂ)*Complex.I)-P (M+1) y:=by
+ have e:R (M+1)=fun y:ℝ=>𝒞 ((y:ℂ)*𝒜)-P (M+1) y:=by
   funext y;rfl
  rw [e]
  refine (h1.sub (zQe1 M x)).congr_deriv ?_
@@ -6178,44 +6039,44 @@ lemma zQe3 (M:ℕ):Continuous (R M):=by
  unfold R P
  fun_prop
 lemma zQe4 (M:ℕ):R (M+1) 0=0:=by
- simp only [R,P,Complex.ofReal_zero,zero_mul,Complex.exp_zero]
+ simp only [R,P,ĵ,zero_mul,𝖙]
  rw [Finset.sum_range_succ']
  simp
 lemma zQ2f:∀ (M:ℕ) (x:ℝ),0<=x-> ‖R M x‖ <=x^M/M.factorial
   | 0,x,_=>by
     simp only [R,P,Finset.range_zero,Finset.sum_empty,sub_zero,pow_zero,Nat.factorial_zero,
       Nat.cast_one,div_one]
-    exact (Complex.norm_exp_ofReal_mul_I x).le
+    exact (𝒳 x).le
   | M + 1,x,hx=>by
-    have hint:R (M+1) x=∫ s in (0:ℝ)..x,Complex.I*R M s:=by
+    have hint:R (M+1) x=∫ s in (0:ℝ)..x,𝒜*R M s:=by
       rw [integral_eq_sub_of_hasDerivAt (fun s _=>zQe2 M s)
         ((continuous_const.mul (zQe3 M)).intervalIntegrable _ _),zQe4,sub_zero]
     rw [hint]
-    have hb:∀ s∈Set.Ioc (0:ℝ) x, ‖Complex.I*R M s‖ <=s^M/M.factorial:=by
+    have hb:∀ s∈Set.Ioc (0:ℝ) x, ‖𝒜*R M s‖ <=s^M/M.factorial:=by
       intro s hs
-      rw [norm_mul,Complex.norm_I,one_mul]
+      rw [norm_mul,𝔋,one_mul]
       exact zQ2f M s hs.1.le
-    calc ‖∫ s in (0:ℝ)..x,Complex.I*R M s‖ <=∫ s in (0:ℝ)..x,s^M/M.factorial:=
-          norm_integral_le_of_norm_le hx (Filter.Eventually.of_forall fun s hs=>hb s hs)
+    calc ‖∫ s in (0:ℝ)..x,𝒜*R M s‖ <=∫ s in (0:ℝ)..x,s^M/M.factorial:=
+          norm_integral_le_of_norm_le hx (𝒢 fun s hs=>hb s hs)
             (((continuous_pow M).div_const _).intervalIntegrable _ _)
       _ = x^(M+1)/(M+1).factorial:=by
           rw [intervalIntegral.integral_div,integral_pow,Nat.factorial_succ]
           push_cast
-          have hf:(M.factorial:ℝ)≠0:=by exact_mod_cast (Nat.factorial_pos M).ne'
+          have hf:(M.factorial:ℝ)≠0:=by exact_mod_cast (𝔈 M).ne'
           field_simp
           ring
 lemma zQmx (M:ℕ) (x:ℝ):R M (-x)=(starRingEnd ℂ) (R M x):=by
- simp only [R,P,map_sub,map_sum,map_div₀,map_pow,map_mul,Complex.conj_ofReal,Complex.conj_I,
+ simp only [R,P,map_sub,map_sum,map_div₀,map_pow,map_mul,𝒻,𝓛,
   map_natCast,Complex.ofReal_neg]
  congr 1
- · rw [←Complex.exp_conj,map_mul,Complex.conj_ofReal,Complex.conj_I];ring_nf
- · refine Finset.sum_congr rfl fun m _=>?_
+ · rw [←𝓻,map_mul,𝒻,𝓛];ring_nf
+ · refine 𝒥 rfl fun m _=>?_
    ring
 theorem zQc8 (M:ℕ) (x:ℝ): ‖R M x‖ <= |x| ^M/M.factorial:=by
  rcases le_total 0 x with hx | hx
  · rw [abs_of_nonneg hx];exact zQ2f M x hx
  · have:=zQ2f M (-x) (by linarith)
-   rw [zQmx,Complex.norm_conj] at this
+   rw [zQmx,𝒽] at this
    rw [abs_of_nonpos hx];exact this
 end OMA.Ty
 end
@@ -6241,59 +6102,57 @@ lemma zQmy (d t:Fin K->ℂ) (v:Fin K×Bool):xv d t v=cv d v*yv t v:=by
  unfold xv cv yv
  split_ifs<;>simp [map_mul]
 def cnt {m:ℕ} (w:Fin m->Fin K×Bool) (β:Bool) (j:Fin K):ℕ:=
- (Finset.univ.filter fun s=>w s=(j,β)).card
+ (𝒲.filter fun s=>w s=(j,β)).card
 lemma zQl9 (d t:Fin K->ℂ):((lin d t:ℝ):ℂ)=∑ v:Fin K×Bool,xv d t v/2:=by
- rw [Fintype.sum_prod_type,lin,Complex.re_eq_add_conj,map_sum,<-Finset.sum_add_distrib,
+ rw [𝕼,lin,ğ,map_sum,<-𝔺,
   Finset.sum_div]
- refine Finset.sum_congr rfl fun j _=>?_
+ refine 𝒥 rfl fun j _=>?_
  rw [Fintype.sum_bool]
  simp only [xv,if_true,Bool.false_eq_true,if_false]
  ring
 lemma zQkl {m:ℕ} (w:Fin m->Fin K×Bool) (t:Fin K->ℂ):
     ∏ s,yv t (w s)=zQ20 (cnt w false) (cnt w true) t:=by
   classical
-  rw [←Finset.prod_fiberwise Finset.univ w (fun s=>yv t (w s))]
-  have h1:∀ v:Fin K×Bool,∏ s∈Finset.univ.filter (fun s=>w s=v),yv t (w s)=
-      yv t v^(Finset.univ.filter fun s=>w s=v).card:=by
+  rw [←Finset.prod_fiberwise 𝒲 w (fun s=>yv t (w s))]
+  have h1:∀ v:Fin K×Bool,∏ s∈𝒲.filter (fun s=>w s=v),yv t (w s)=
+      yv t v^(𝒲.filter fun s=>w s=v).card:=by
     intro v
-    have:∀ s∈Finset.univ.filter (fun s=>w s=v),yv t (w s)=yv t v:=
-      fun s hs=>by rw [(Finset.mem_filter.mp hs).2]
-    rw [Finset.prod_congr rfl this,Finset.prod_const]
+    have:∀ s∈𝒲.filter (fun s=>w s=v),yv t (w s)=yv t v:=
+      fun s hs=>by rw [(𝓡.mp hs).2]
+    rw [𝓙 rfl this,𝔓]
   simp_rw [h1]
   rw [Fintype.prod_prod_type]
   unfold zQ20 cnt
-  refine Finset.prod_congr rfl fun j _=>?_
+  refine 𝓙 rfl fun j _=>?_
   rw [Fintype.prod_bool]
   simp only [yv,if_true,if_false,Bool.false_eq_true]
   ring
 lemma zQfp (d t:Fin K->ℂ) (m:ℕ):
  ((lin d t:ℝ):ℂ)^m=∑ w:Fin m->Fin K×Bool,
       ((2:ℂ)⁻¹^m*∏ s,cv d (w s))*zQ20 (cnt w false) (cnt w true) t:=by
- rw [zQl9,<-Fin.prod_const,Finset.prod_univ_sum,Fintype.piFinset_univ]
- refine Finset.sum_congr rfl fun w _=>?_
+ rw [zQl9,<-Fin.prod_const,ĳ,Ħ]
+ refine 𝒥 rfl fun w _=>?_
  rw [←zQkl w t]
  simp_rw [zQmy,div_eq_mul_inv]
- rw [Finset.prod_mul_distrib,Finset.prod_mul_distrib,Finset.prod_const,Finset.card_univ,
-  Fintype.card_fin]
+ rw [𝓅,𝓅,𝔓,𝓦, 𝒺]
  ring
 lemma zQgh {m:ℕ} (w:Fin m->Fin K×Bool) (β:Bool):∑ j,cnt w β j<=m:=by
  classical
- have h:=Finset.card_eq_sum_card_fiberwise (s:=(Finset.univ:Finset (Fin m)))
-  (t:=(Finset.univ:Finset (Fin K×Bool))) (f:=w) (fun _ _=>Finset.mem_univ _)
- rw [Finset.card_univ,Fintype.card_fin] at h
+ have h:=Finset.card_eq_sum_card_fiberwise (s:=(𝒲:Finset (Fin m)))
+  (t:=(𝒲:Finset (Fin K×Bool))) (f:=w) (fun _ _=>𝒸 _)
+ rw [𝓦,𝒺] at h
  refine le_of_le_of_eq ?_ h.symm
- rw [Fintype.sum_prod_type]
+ rw [𝕼]
  unfold cnt
- refine Finset.sum_le_sum fun j _=>?_
+ refine 𝓎 fun j _=>?_
  rw [Fintype.sum_bool]
  cases β
  · exact Nat.le_add_left _ _
  · exact Nat.le_add_right _ _
 lemma zQ99 {m:ℕ} (w:Fin m->Fin K×Bool) (β:Bool):wdeg (cnt w β)<=K*m:=by
  unfold wdeg
- calc ∑ j:Fin K,((j:ℕ)+1)*cnt w β j<=∑ j:Fin K,K*cnt w β j:=
-       Finset.sum_le_sum fun j _=>Nat.mul_le_mul_right _ j.isLt
-  _=K*∑ j,cnt w β j:=by rw [Finset.mul_sum]
+ calc ∑ j:Fin K,((j:ℕ)+1)*cnt w β j<=∑ j:Fin K,K*cnt w β j:= 𝓎 fun j _=>Nat.mul_le_mul_right _ j.isLt
+  _=K*∑ j,cnt w β j:=by rw [𝓢]
   _<=K*m:=Nat.mul_le_mul_left _ (zQgh w β)
 lemma zQ7z {ν:Measure (Fin K->ℂ)} (hν:zQ1u ν) (d:Fin K->ℂ) (m:ℕ):
  Integrable (fun t=>((lin d t:ℝ):ℂ)^m) ν:=by
@@ -6302,31 +6161,31 @@ lemma zQ7z {ν:Measure (Fin K->ℂ)} (hν:zQ1u ν) (d:Fin K->ℂ) (m:ℕ):
 lemma zQ15 {ν:Measure (Fin K->ℂ)} (hν:zQ1u ν) (d:Fin K->ℂ) (m:ℕ):
  Integrable (fun t=>lin d t^m) ν:=by
  have h:=(zQ7z hν d m).re
- simpa [←Complex.ofReal_pow] using h
+ simpa [←𝓨] using h
 theorem zQc9 {n:ℕ} {ν₁ ν₂:Measure (Fin K->ℂ)} (h:zQgg n ν₁ ν₂) (h₁:zQ1u ν₁)
  (h₂:zQ1u ν₂) (d:Fin K->ℂ) {m:ℕ} (hm:K*m<=n):
  ∫ t,lin d t^m ∂ν₁=∫ t,lin d t^m ∂ν₂:=by
- apply Complex.ofReal_injective
+ apply 𝔔
  rw [←integral_complex_ofReal,<-integral_complex_ofReal]
- simp_rw [Complex.ofReal_pow,zQfp]
+ simp_rw [𝓨,zQfp]
  rw [integral_finset_sum _ fun w _=>(h₁ _ _).const_mul _,
   integral_finset_sum _ fun w _=>(h₂ _ _).const_mul _]
- refine Finset.sum_congr rfl fun w _=>?_
+ refine 𝒥 rfl fun w _=>?_
  rw [integral_const_mul,integral_const_mul,
   h _ _ ((zQ99 w false).trans hm) ((zQ99 w true).trans hm)]
 lemma zQbr (M:ℕ) (x:ℝ):
- Complex.exp ((x:ℂ)*Complex.I)=OMA.Ty.P M x+OMA.Ty.R M x:=by
+ 𝒞 ((x:ℂ)*𝒜)=OMA.Ty.P M x+OMA.Ty.R M x:=by
  simp [OMA.Ty.R]
 lemma P_eq (M:ℕ) (x:ℝ):OMA.Ty.P M x=
- ∑ m∈Finset.range M,(Complex.I^m/(m !:ℂ))*((x^m:ℝ):ℂ):=by
+ ∑ m∈𝒤 M,(𝒜^m/(m !:ℂ))*((x^m:ℝ):ℂ):=by
  unfold OMA.Ty.P
- refine Finset.sum_congr rfl fun m _=>?_
+ refine 𝒥 rfl fun m _=>?_
  push_cast
  ring
 theorem zQct {n r:ℕ} {ν₁ ν₂:Measure (Fin K->ℂ)} [IsProbabilityMeasure ν₁]
     [IsProbabilityMeasure ν₂] (h:zQgg n ν₁ ν₂) (h₁:zQ1u ν₁) (h₂:zQ1u ν₂)
     (d:Fin K->ℂ) (hr:K*(2*r)<=n):
-    ‖∫ t,Complex.exp ((lin d t:ℂ)*Complex.I) ∂ν₁-∫ t,Complex.exp ((lin d t:ℂ)*Complex.I) ∂ν₂‖ <=
+    ‖∫ t,𝒞 ((lin d t:ℂ)*𝒜) ∂ν₁-∫ t,𝒞 ((lin d t:ℂ)*𝒜) ∂ν₂‖ <=
       2*(∫ t,lin d t^(2*r) ∂ν₂)/(2*r)!:=by
   set M:=2*r with hM
   have zQk5:∀ {ν:Measure (Fin K->ℂ)},zQ1u ν->Integrable (fun t=>OMA.Ty.P M (lin d t)) ν:=by
@@ -6335,29 +6194,28 @@ theorem zQct {n r:ℕ} {ν₁ ν₂:Measure (Fin K->ℂ)} [IsProbabilityMeasure 
     exact integrable_finset_sum _ fun m _=>
       ((zQ15 hν d m).ofReal).const_mul _
   have zQif:∀ ν:Measure (Fin K->ℂ),AEStronglyMeasurable
-      (fun t=>Complex.exp ((lin d t:ℂ)*Complex.I)) ν:=by
+      (fun t=>𝒞 ((lin d t:ℂ)*𝒜)) ν:=by
     intro ν
     unfold lin
-    exact (by fun_prop:Continuous fun t:Fin K->ℂ=>
-      Complex.exp ((((∑ j,d j*t j).re:ℝ):ℂ)*Complex.I)).aestronglyMeasurable
+    exact (by fun_prop:Continuous fun t:Fin K->ℂ=> 𝒞 ((((∑ j,d j*t j).re:ℝ):ℂ)*𝒜)).aestronglyMeasurable
   have zQji:∀ (ν:Measure (Fin K->ℂ)) [IsProbabilityMeasure ν],
-      Integrable (fun t=>Complex.exp ((lin d t:ℂ)*Complex.I)) ν:=by
+      Integrable (fun t=>𝒞 ((lin d t:ℂ)*𝒜)) ν:=by
     intro ν _
-    exact Integrable.of_bound (zQif ν) 1 (Filter.Eventually.of_forall fun t=>
-      (Complex.norm_exp_ofReal_mul_I _).le)
+    exact Integrable.of_bound (zQif ν) 1 (𝒢 fun t=>
+      (𝒳 _).le)
   have zQk6:∀ (ν:Measure (Fin K->ℂ)) [IsProbabilityMeasure ν],zQ1u ν->
       Integrable (fun t=>OMA.Ty.R M (lin d t)) ν:=by
     intro ν _ hν
     have:=(zQji ν).sub (zQk5 hν)
-    refine this.congr (Filter.Eventually.of_forall fun t=>?_)
+    refine this.congr (𝒢 fun t=>?_)
     simp [OMA.Ty.R]
   have hPeq:∫ t,OMA.Ty.P M (lin d t) ∂ν₁=∫ t,OMA.Ty.P M (lin d t) ∂ν₂:=by
     simp_rw [P_eq]
     rw [integral_finset_sum _ fun m _=>((zQ15 h₁ d m).ofReal).const_mul _,
       integral_finset_sum _ fun m _=>((zQ15 h₂ d m).ofReal).const_mul _]
-    refine Finset.sum_congr rfl fun m hm=>?_
+    refine 𝒥 rfl fun m hm=>?_
     rw [integral_const_mul,integral_const_mul,integral_complex_ofReal,integral_complex_ofReal,
-      zQc9 h h₁ h₂ d (le_trans (Nat.mul_le_mul_left _ (Finset.mem_range.mp hm).le) hr)]
+      zQc9 h h₁ h₂ d (le_trans (Nat.mul_le_mul_left _ (𝓒.mp hm).le) hr)]
   have zQft :∀ (ν:Measure (Fin K->ℂ)) [IsProbabilityMeasure ν],zQ1u ν->
       ‖∫ t,OMA.Ty.R M (lin d t) ∂ν‖ <=(∫ t,lin d t^M ∂ν)/M !:=by
     intro ν _ hν
@@ -6370,11 +6228,11 @@ theorem zQct {n r:ℕ} {ν₁ ν₂:Measure (Fin K->ℂ)} [IsProbabilityMeasure 
       _=(∫ t,lin d t^M ∂ν)/M !:=integral_div _ _
   have hMeq:∫ t,lin d t^M ∂ν₁=∫ t,lin d t^M ∂ν₂:=zQc9 h h₁ h₂ d hr
   have e1:∀ (ν:Measure (Fin K->ℂ)) [IsProbabilityMeasure ν],zQ1u ν->
-      ∫ t,Complex.exp ((lin d t:ℂ)*Complex.I) ∂ν=
+      ∫ t,𝒞 ((lin d t:ℂ)*𝒜) ∂ν=
         ∫ t,OMA.Ty.P M (lin d t) ∂ν+∫ t,OMA.Ty.R M (lin d t) ∂ν:=by
     intro ν _ hν
     rw [←integral_add (zQk5 hν) (zQk6 ν hν)]
-    exact integral_congr_ae (Filter.Eventually.of_forall fun t=>zQbr M (lin d t))
+    exact integral_congr_ae (𝒢 fun t=>zQbr M (lin d t))
   rw [e1 ν₁ h₁,e1 ν₂ h₂,hPeq,add_sub_add_left_eq_sub]
   calc ‖∫ t,OMA.Ty.R M (lin d t) ∂ν₁-∫ t,OMA.Ty.R M (lin d t) ∂ν₂‖
        <= ‖∫ t,OMA.Ty.R M (lin d t) ∂ν₁‖ + ‖∫ t,OMA.Ty.R M (lin d t) ∂ν₂‖ :=norm_sub_le _ _
@@ -6387,9 +6245,9 @@ section
 open MeasureTheory Filter OMA.CL
 open scoped Topology Nat
 namespace OMA.TR
-noncomputable local instance instMSUT (n:ℕ):MeasurableSpace (Matrix.unitaryGroup (Fin n) ℂ):=
+noncomputable local instance instMSUT (n:ℕ):MeasurableSpace (𝒠 (Fin n) ℂ):=
  borel _
-local instance instBSUT (n:ℕ):BorelSpace (Matrix.unitaryGroup (Fin n) ℂ):=⟨rfl⟩
+local instance instBSUT (n:ℕ):BorelSpace (𝒠 (Fin n) ℂ):=⟨rfl⟩
 variable {K:ℕ}
 noncomputable def trv (K:ℕ) {n:ℕ} (U:Matrix (Fin n) (Fin n) ℂ):Fin K->ℂ:=
  fun j=>(U^((j:ℕ)+1)).trace
@@ -6397,7 +6255,7 @@ lemma zQ3t (K n:ℕ):Continuous (trv K (n:=n)):=by
  refine continuous_pi fun j=>?_
  exact continuous_id.matrix_trace.comp (continuous_pow _)
 noncomputable def gv (K:ℕ) (w:Fin K->ℂ):Fin K->ℂ:=
- fun j=>(Real.sqrt ((j:ℕ)+1):ℂ)*w j
+ fun j=>(𝒬 ((j:ℕ)+1):ℂ)*w j
 lemma zQ2b (K:ℕ):Continuous (gv K):=by
  refine continuous_pi fun j=>?_
  exact continuous_const.mul (continuous_apply j)
@@ -6406,43 +6264,43 @@ noncomputable def zQ10 (K:ℕ):Measure (Fin K->ℂ):=
 instance (K:ℕ):IsProbabilityMeasure (zQ10 K):=by
  unfold zQ10
  exact Measure.isProbabilityMeasure_map (zQ2b K).measurable.aemeasurable
-lemma zQ1n (K:ℕ) {n:ℕ} (μ:Measure (Matrix.unitaryGroup (Fin n) ℂ)):
- AEMeasurable (fun U:Matrix.unitaryGroup (Fin n) ℂ=>trv K U.val) μ:=
+lemma zQ1n (K:ℕ) {n:ℕ} (μ:Measure (𝒠 (Fin n) ℂ)):
+ AEMeasurable (fun U:𝒠 (Fin n) ℂ=>trv K U.val) μ:=
  ((zQ3t K n).comp continuous_subtype_val).measurable.aemeasurable
-noncomputable def zQ33 (K:ℕ) {n:ℕ} (μ:Measure (Matrix.unitaryGroup (Fin n) ℂ)):
+noncomputable def zQ33 (K:ℕ) {n:ℕ} (μ:Measure (𝒠 (Fin n) ℂ)):
  Measure (Fin K->ℂ):=
  μ.map fun U=>trv K U.val
-instance (K:ℕ) {n:ℕ} (μ:Measure (Matrix.unitaryGroup (Fin n) ℂ)) [IsProbabilityMeasure μ]:
+instance (K:ℕ) {n:ℕ} (μ:Measure (𝒠 (Fin n) ℂ)) [IsProbabilityMeasure μ]:
  IsProbabilityMeasure (zQ33 K μ):=by
  unfold zQ33
  exact Measure.isProbabilityMeasure_map (zQ1n K μ)
 lemma zQ1a (a b:Fin K->ℕ):Continuous (zQ20 a b):=by
  unfold zQ20
  refine continuous_finset_prod _ fun j _=>?_
- exact ((continuous_apply j).pow _).mul ((Complex.continuous_conj.comp (continuous_apply j)).pow _)
+ exact ((continuous_apply j).pow _).mul ((𝓄.comp (continuous_apply j)).pow _)
 theorem zQf3 (a b:Fin K->ℕ):
     ∫ t,zQ20 a b t ∂zQ10 K=
       if a=b then ∏ j:Fin K,(((j:ℕ)+1:ℂ)^a j*((a j).factorial:ℂ)) else 0:=by
   unfold zQ10
   rw [integral_map (zQ2b K).measurable.aemeasurable
     (zQ1a a b).aestronglyMeasurable]
-  set F :Fin K->ℂ->ℂ:=fun j x=>((Real.sqrt ((j:ℕ)+1):ℂ))^(a j+b j)*
+  set F :Fin K->ℂ->ℂ:=fun j x=>((𝒬 ((j:ℕ)+1):ℂ))^(a j+b j)*
         (x^a j*(starRingEnd ℂ) x^b j) with hF
   have e:∀ w:Fin K->ℂ,zQ20 a b (gv K w)=∏ j:Fin K,F j (w j):=by
     intro w
     simp only [zQ20,gv,hF]
-    refine Finset.prod_congr rfl fun j _=>?_
-    simp only [map_mul,Complex.conj_ofReal,mul_pow,pow_add]
+    refine 𝓙 rfl fun j _=>?_
+    simp only [map_mul,𝒻,mul_pow,pow_add]
     ring
-  rw [integral_congr_ae (Filter.Eventually.of_forall e),integral_fintype_prod_eq_prod F]
+  rw [integral_congr_ae (𝒢 e),integral_fintype_prod_eq_prod F]
   simp only [hF]
   simp_rw [integral_const_mul,OMA.P_arxiv_2409_03687.zQc7]
-  have h1:∀ j:Fin K,((Real.sqrt ((j:ℕ)+1):ℂ))^(a j+b j)*
+  have h1:∀ j:Fin K,((𝒬 ((j:ℕ)+1):ℂ))^(a j+b j)*
       (if a j=b j then ((a j).factorial:ℂ) else 0)=
       if a j=b j then (((j:ℕ)+1:ℂ)^a j*((a j).factorial:ℂ)) else 0:=by
     intro j
     split_ifs with h
-    · rw [h,<-two_mul,pow_mul,<-Complex.ofReal_pow,Real.sq_sqrt (by positivity)]
+    · rw [h,<-two_mul,pow_mul,<-𝓨,𝔿 (by positivity)]
       simp
     · rw [mul_zero]
   simp_rw [h1]
@@ -6451,18 +6309,18 @@ theorem zQf3 (a b:Fin K->ℕ):
   · rw [if_pos (fun j=>congrFun hab j),if_pos hab]
   · rw [if_neg,if_neg hab]
     intro h;exact hab (funext h)
-theorem zQaw {n:ℕ} (μ:Measure (Matrix.unitaryGroup (Fin n) ℂ)) [IsProbabilityMeasure μ]
+theorem zQaw {n:ℕ} (μ:Measure (𝒠 (Fin n) ℂ)) [IsProbabilityMeasure μ]
  (zQ8:μ.IsMulLeftInvariant) (a b:Fin K->ℕ) (ha:wdeg a<=n) (hb:wdeg b<=n):
  ∫ t,zQ20 a b t ∂zQ33 K μ=
    if a=b then ∏ j:Fin K,(((j:ℕ)+1:ℂ)^a j*((a j).factorial:ℂ)) else 0:=by
  unfold zQ33
  rw [integral_map (zQ1n K μ) (zQ1a a b).aestronglyMeasurable]
  exact OMA.DS.zQhu n K μ zQ8 a b ha hb
-theorem zQmz {n:ℕ} (μ:Measure (Matrix.unitaryGroup (Fin n) ℂ)) [IsProbabilityMeasure μ]
+theorem zQmz {n:ℕ} (μ:Measure (𝒠 (Fin n) ℂ)) [IsProbabilityMeasure μ]
  (zQ8:μ.IsMulLeftInvariant):zQgg n (zQ33 K μ) (zQ10 K):=by
  intro a b ha hb
  rw [zQaw μ zQ8 a b ha hb,zQf3]
-theorem zQgi {n:ℕ} (μ:Measure (Matrix.unitaryGroup (Fin n) ℂ)) [IsProbabilityMeasure μ]:
+theorem zQgi {n:ℕ} (μ:Measure (𝒠 (Fin n) ℂ)) [IsProbabilityMeasure μ]:
  zQ1u (zQ33 K μ):=by
  intro a b
  unfold zQ33
@@ -6476,11 +6334,11 @@ theorem zQcu:zQ1u (zQ10 K):=by
  rw [integrable_map_measure (zQ1a a b).aestronglyMeasurable
   (zQ2b K).measurable.aemeasurable]
  have e:(zQ20 a b∘gv K)=fun w:Fin K->ℂ=>∏ j:Fin K,
-  ((Real.sqrt ((j:ℕ)+1):ℂ))^(a j+b j)*(w j^a j*(starRingEnd ℂ) (w j)^b j):=by
+  ((𝒬 ((j:ℕ)+1):ℂ))^(a j+b j)*(w j^a j*(starRingEnd ℂ) (w j)^b j):=by
   funext w
-  simp only [Function.comp,zQ20,gv]
-  refine Finset.prod_congr rfl fun j _=>?_
-  simp only [map_mul,Complex.conj_ofReal,mul_pow,pow_add]
+  simp only [č,zQ20,gv]
+  refine 𝓙 rfl fun j _=>?_
+  simp only [map_mul,𝒻,mul_pow,pow_add]
   ring
  rw [e]
  exact Integrable.fintype_prod
@@ -6491,16 +6349,16 @@ section
 open MeasureTheory Filter OMA.CL
 open scoped Topology Nat
 namespace OMA.TR
-noncomputable local instance instMSUB (n:ℕ):MeasurableSpace (Matrix.unitaryGroup (Fin n) ℂ):=
+noncomputable local instance instMSUB (n:ℕ):MeasurableSpace (𝒠 (Fin n) ℂ):=
  borel _
-local instance instBSUB (n:ℕ):BorelSpace (Matrix.unitaryGroup (Fin n) ℂ):=⟨rfl⟩
+local instance instBSUB (n:ℕ):BorelSpace (𝒠 (Fin n) ℂ):=⟨rfl⟩
 variable {K:ℕ}
 lemma zQgj (r:ℕ):∫ w, ‖w‖ ^(2*r) ∂OMA.P_arxiv_2409_03687.cg=(r !:ℝ):=by
  have h:=OMA.P_arxiv_2409_03687.zQc7 r r
  rw [if_pos rfl] at h
  have e:∀ w:ℂ,w^r*(starRingEnd ℂ) w^r=((‖w‖ ^(2*r):ℝ):ℂ):=by
   intro w
-  rw [←mul_pow,Complex.mul_conj,Complex.normSq_eq_norm_sq,pow_mul]
+  rw [←mul_pow,𝓺,𝒧,pow_mul]
   push_cast;ring
  simp_rw [e] at h
  rw [integral_complex_ofReal] at h
@@ -6508,28 +6366,27 @@ lemma zQgj (r:ℕ):∫ w, ‖w‖ ^(2*r) ∂OMA.P_arxiv_2409_03687.cg=(r !:ℝ):
 lemma zQ1c (r:ℕ):
  Integrable (fun w:ℂ=> ‖w‖ ^(2*r)) OMA.P_arxiv_2409_03687.cg:=by
  have h:=(OMA.P_arxiv_2409_03687.zQ31 r r).norm
- refine h.congr (Filter.Eventually.of_forall fun w=>?_)
- simp only [norm_mul,norm_pow,Complex.norm_conj]
+ refine h.congr (𝒢 fun w=>?_)
+ simp only [norm_mul,norm_pow,𝒽]
  ring
-noncomputable def Dc (d:Fin K->ℂ):ℝ:=∑ j:Fin K, ‖d j‖ *Real.sqrt ((j:ℕ)+1)
-lemma zQhw (d:Fin K->ℂ):0<=Dc d:=
- Finset.sum_nonneg fun j _=>mul_nonneg (norm_nonneg _) (Real.sqrt_nonneg _)
+noncomputable def Dc (d:Fin K->ℂ):ℝ:=∑ j:Fin K, ‖d j‖ *𝒬 ((j:ℕ)+1)
+lemma zQhw (d:Fin K->ℂ):0<=Dc d:= 𝔧 fun j _=>mul_nonneg (norm_nonneg _) (𝕈 _)
 lemma zQcv (d:Fin K->ℂ) (w:Fin K->ℂ):
     |lin d (gv K w)| <=Dc d*∑ j, ‖w j‖ :=by
   unfold lin gv
-  calc |(∑ j,d j*((Real.sqrt ((j:ℕ)+1):ℂ)*w j)).re|
-       <= ‖∑ j,d j*((Real.sqrt ((j:ℕ)+1):ℂ)*w j)‖ :=Complex.abs_re_le_norm _
-    _<=∑ j, ‖d j*((Real.sqrt ((j:ℕ)+1):ℂ)*w j)‖ :=norm_sum_le _ _
-    _ = ∑ j,(‖d j‖ *Real.sqrt ((j:ℕ)+1))* ‖w j‖ :=by
-        refine Finset.sum_congr rfl fun j _=>?_
-        rw [norm_mul,norm_mul,Complex.norm_real,Real.norm_eq_abs,
-          abs_of_nonneg (Real.sqrt_nonneg _)]
+  calc |(∑ j,d j*((𝒬 ((j:ℕ)+1):ℂ)*w j)).re|
+       <= ‖∑ j,d j*((𝒬 ((j:ℕ)+1):ℂ)*w j)‖ :=𝓽 _
+    _<=∑ j, ‖d j*((𝒬 ((j:ℕ)+1):ℂ)*w j)‖ :=norm_sum_le _ _
+    _ = ∑ j,(‖d j‖ *𝒬 ((j:ℕ)+1))* ‖w j‖ :=by
+        refine 𝒥 rfl fun j _=>?_
+        rw [norm_mul,norm_mul,𝒵,𝒱,
+          abs_of_nonneg (𝕈 _)]
         ring
     _ ≤ ∑ j,Dc d* ‖w j‖ :=by
-        refine Finset.sum_le_sum fun j _=>mul_le_mul_of_nonneg_right ?_ (norm_nonneg _)
-        exact Finset.single_le_sum (f:=fun i:Fin K=> ‖d i‖ *Real.sqrt ((i:ℕ)+1))
-          (fun i _=>mul_nonneg (norm_nonneg _) (Real.sqrt_nonneg _)) (Finset.mem_univ j)
-    _=Dc d*∑ j, ‖w j‖ :=by rw [Finset.mul_sum]
+        refine 𝓎 fun j _=>mul_le_mul_of_nonneg_right ?_ (norm_nonneg _)
+        exact 𝔬 (f:=fun i:Fin K=> ‖d i‖ *𝒬 ((i:ℕ)+1))
+          (fun i _=>mul_nonneg (norm_nonneg _) (𝕈 _)) (𝒸 j)
+    _=Dc d*∑ j, ‖w j‖ :=by rw [𝓢]
 theorem zQax (d:Fin K->ℂ) (r:ℕ):
     ∫ t,lin d t^(2*r) ∂zQ10 K<=((Dc d)^2*(K:ℝ)^2)^r*(r !:ℝ):=by
   rcases r with _ | r
@@ -6550,7 +6407,7 @@ theorem zQax (d:Fin K->ℂ) (r:ℕ):
           rw [mul_pow];ring_nf
       _ ≤ (Dc d)^(2*(r+1))*((K:ℝ)^(2*r+1)*∑ j, ‖w j‖ ^(2*r+1+1)):=by
           refine mul_le_mul_of_nonneg_left ?_ (pow_nonneg (zQhw d) _)
-          have:=pow_sum_le_card_mul_sum_pow (s:=(Finset.univ:Finset (Fin K)))
+          have:=pow_sum_le_card_mul_sum_pow (s:=(𝒲:Finset (Fin K)))
             (f:=fun j=> ‖w j‖) (fun j _=>norm_nonneg _) (2*r+1)
           simpa using this
       _ = (Dc d)^(2*(r+1))*((K:ℝ)^(2*r+1)*∑ j, ‖w j‖ ^(2*(r+1))):=by
@@ -6573,7 +6430,7 @@ theorem zQax (d:Fin K->ℂ) (r:ℕ):
         rw [hmp.map_eq] at h2
         rw [←zQgj (r+1),h2]
       simp_rw [this]
-      rw [Finset.sum_const,Finset.card_univ,Fintype.card_fin,nsmul_eq_mul]
+      rw [𝓼,𝓦,𝒺,nsmul_eq_mul]
     · have hmp:=measurePreserving_eval (fun _:Fin K=>OMA.P_arxiv_2409_03687.cg) j
       exact (integrable_map_measure
         (by rw [hmp.map_eq];exact (zQ1c (r+1)).aestronglyMeasurable)
@@ -6581,8 +6438,8 @@ theorem zQax (d:Fin K->ℂ) (r:ℕ):
   calc ∫ w,lin d (gv K w)^(2*(r+1)) ∂(Measure.pi fun _:Fin K=>OMA.P_arxiv_2409_03687.cg)
       ≤ ∫ w,(Dc d)^(2*(r+1))*((K:ℝ)^(2*r+1)*∑ j, ‖w j‖ ^(2*(r+1)))
           ∂(Measure.pi fun _:Fin K=>OMA.P_arxiv_2409_03687.cg):=by
-        refine integral_mono_of_nonneg (Filter.Eventually.of_forall fun w=>?_)
-          ((zQjj.const_mul _).const_mul _) (Filter.Eventually.of_forall zQmj)
+        refine integral_mono_of_nonneg (𝒢 fun w=>?_)
+          ((zQjj.const_mul _).const_mul _) (𝒢 zQmj)
         show 0<=lin d (gv K w)^(2*(r+1))
         rw [pow_mul];positivity
     _ = (Dc d)^(2*(r+1))*((K:ℝ)^(2*r+1)*(K*((r+1) !:ℝ))):=by
@@ -6591,30 +6448,30 @@ theorem zQax (d:Fin K->ℂ) (r:ℕ):
 lemma zQ80 (r:ℕ):((r !:ℝ)/((2*r) !:ℝ))<=1/(r !:ℝ):=by
  have h1:(r !*r !:ℕ)<=(2*r) !:=by
   rw [two_mul]
-  exact Nat.le_of_dvd (Nat.factorial_pos _) (Nat.factorial_mul_factorial_dvd_factorial_add r r)
- have hr:(0:ℝ)<r !:=by exact_mod_cast Nat.factorial_pos r
- have h2:(0:ℝ)<(2*r) !:=by exact_mod_cast Nat.factorial_pos _
+  exact Nat.le_of_dvd (𝔈 _) (Nat.factorial_mul_factorial_dvd_factorial_add r r)
+ have hr:(0:ℝ)<r !:=by exact_mod_cast 𝔈 r
+ have h2:(0:ℝ)<(2*r) !:=by exact_mod_cast 𝔈 _
  rw [div_le_div_iff₀ h2 hr]
  have:((r !*r !:ℕ):ℝ)<=((2*r) !:ℝ):=by exact_mod_cast h1
  push_cast at this
  nlinarith
-theorem zQ6z (μ:(n:ℕ)->Measure (Matrix.unitaryGroup (Fin n) ℂ))
+theorem zQ6z (μ:(n:ℕ)->Measure (𝒠 (Fin n) ℂ))
     [∀ n,IsProbabilityMeasure (μ n)] (zQ8:∀ n,(μ n).IsMulLeftInvariant) (d:Fin K->ℂ):
-    Tendsto (fun n=>∫ t,Complex.exp ((lin d t:ℂ)*Complex.I) ∂zQ33 K (μ n)) atTop
-      (𝓝 (∫ t,Complex.exp ((lin d t:ℂ)*Complex.I) ∂zQ10 K)):=by
+    Tendsto (fun n=>∫ t,𝒞 ((lin d t:ℂ)*𝒜) ∂zQ33 K (μ n)) atTop
+      (𝓝 (∫ t,𝒞 ((lin d t:ℂ)*𝒜) ∂zQ10 K)):=by
   rw [Metric.tendsto_atTop]
   intro ε hε
   set B:ℝ:=(Dc d)^2*(K:ℝ)^2 with hB
   have hlim:=FloorSemiring.tendsto_pow_div_factorial_atTop B
   obtain ⟨r,hr⟩:=(Metric.tendsto_atTop.mp hlim) (ε/4) (by positivity)
   have hr':=hr r le_rfl
-  rw [Real.dist_eq,sub_zero] at hr'
+  rw [𝖜,sub_zero] at hr'
   refine ⟨K*(2*r),fun n hn=>?_⟩
   rw [dist_eq_norm]
   have zQmk:=zQct (r:=r) (zQmz (K:=K) (μ n) (zQ8 n)) (zQgi (μ n)) zQcu d hn
   have hB0:0<=B:=by positivity
-  calc ‖∫ t,Complex.exp ((lin d t:ℂ)*Complex.I) ∂zQ33 K (μ n)-
-        ∫ t,Complex.exp ((lin d t:ℂ)*Complex.I) ∂zQ10 K‖
+  calc ‖∫ t,𝒞 ((lin d t:ℂ)*𝒜) ∂zQ33 K (μ n)-
+        ∫ t,𝒞 ((lin d t:ℂ)*𝒜) ∂zQ10 K‖
        <=2*(∫ t,lin d t^(2*r) ∂zQ10 K)/(2*r)!:=zQmk
     _ ≤ 2*(B^r*(r !:ℝ))/(2*r)!:=by
         gcongr
@@ -6644,165 +6501,157 @@ lemma zQ4p (z:ℂ) (k:ℕ): ‖αc z k‖ <= ‖z‖ ^(k+1):=by
   unfold αc
   rw [norm_neg,norm_div,norm_pow]
   have h1:(1:ℝ)<= ‖((k:ℂ)+1)‖ :=by
-    rw [show ((k:ℂ)+1)=(((k+1:ℕ):ℝ):ℂ) by push_cast;ring,Complex.norm_real,
-      Real.norm_eq_abs,abs_of_nonneg (by positivity)]
-    exact_mod_cast Nat.succ_pos k
+    rw [show ((k:ℂ)+1)=(((k+1:ℕ):ℝ):ℂ) by push_cast;ring,𝒵, 𝒱,abs_of_nonneg (by positivity)]
+    exact_mod_cast Ć k
   exact div_le_self (by positivity) h1
 lemma zQ6i (z:ℂ) (k:ℕ): ‖βc z k‖ <= ‖z‖ ^k:=by
  unfold βc;rw [norm_neg,norm_pow]
-lemma zQ12 {U:Matrix (Fin n) (Fin n) ℂ} (hU:U∈Matrix.unitaryGroup (Fin n) ℂ) (m:ℕ):
+lemma zQ12 {U:Matrix (Fin n) (Fin n) ℂ} (hU:U∈𝒠 (Fin n) ℂ) (m:ℕ):
  ‖(U^m).trace‖ <=n:=by
- have hm:U^m∈Matrix.unitaryGroup (Fin n) ℂ:=pow_mem hU m
+ have hm:U^m∈𝒠 (Fin n) ℂ:=pow_mem hU m
  have hu:Matrix.conjTranspose (U^m)*U^m=1:=by
-  have:=Matrix.mem_unitaryGroup_iff'.mp hm
-  rwa [Matrix.star_eq_conjTranspose] at this
+  have:=𝓭.mp hm
+  rwa [𝓚] at this
  calc ‖(U^m).trace‖ <=∑ i, ‖(U^m) i i‖ :=norm_sum_le _ _
-  _<=∑ _i:Fin n,(1:ℝ):=Finset.sum_le_sum fun i _=>OMA.HaarProj.zQ4f hu i i
+  _<=∑ _i:Fin n,(1:ℝ):=𝓎 fun i _=>OMA.HaarProj.zQ4f hu i i
   _=n:=by simp
 lemma zQgk {z:ℂ} (hz: ‖z‖ <1) {U:Matrix (Fin n) (Fin n) ℂ}
-    (hU:U∈Matrix.unitaryGroup (Fin n) ℂ):
+    (hU:U∈𝒠 (Fin n) ℂ):
     Summable fun k:ℕ=>αc z k*(starRingEnd ℂ) ((U^(k+1)).trace):=by
   refine Summable.of_norm_bounded ((summable_geometric_of_lt_one (norm_nonneg z) hz).mul_left (n:ℝ))
     fun k=>?_
-  rw [norm_mul,Complex.norm_conj]
+  rw [norm_mul,𝒽]
   calc ‖αc z k‖ * ‖(U^(k+1)).trace‖ <= ‖z‖ ^(k+1)*n:=
         mul_le_mul (zQ4p z k) (zQ12 hU _) (norm_nonneg _) (by positivity)
     _ ≤ n * ‖z‖ ^k:=by
         rw [pow_succ]
         have h1: ‖z‖ <=1:=hz.le
         have:=mul_le_mul_of_nonneg_right
-          (mul_le_mul_of_nonneg_left h1 (pow_nonneg (norm_nonneg z) k)) (Nat.cast_nonneg n:(0:ℝ)<=n)
+          (mul_le_mul_of_nonneg_left h1 (pow_nonneg (norm_nonneg z) k)) (𝓔 n:(0:ℝ)<=n)
         linarith [this]
 lemma zQgl {z:ℂ} (hz: ‖z‖ <1) {U:Matrix (Fin n) (Fin n) ℂ}
- (hU:U∈Matrix.unitaryGroup (Fin n) ℂ):
+ (hU:U∈𝒠 (Fin n) ℂ):
  Summable fun k:ℕ=>βc z k*(starRingEnd ℂ) ((U^(k+1)).trace):=by
  refine Summable.of_norm_bounded ((summable_geometric_of_lt_one (norm_nonneg z) hz).mul_left (n:ℝ))
   fun k=>?_
- rw [norm_mul,Complex.norm_conj]
+ rw [norm_mul,𝒽]
  calc ‖βc z k‖ * ‖(U^(k+1)).trace‖ <= ‖z‖ ^k*n:=
        mul_le_mul (zQ6i z k) (zQ12 hU _) (norm_nonneg _) (by positivity)
   _=n* ‖z‖ ^k:=by ring
 lemma zQ3m {z:ℂ} (hz: ‖z‖ <1):
-    Continuous fun U:Matrix.unitaryGroup (Fin n) ℂ=>Aser z U.val:=by
+    Continuous fun U:𝒠 (Fin n) ℂ=>Aser z U.val:=by
   unfold Aser
   refine continuous_tsum (fun k=>?_) ((summable_geometric_of_lt_one (norm_nonneg z) hz).mul_left (n:ℝ))
     fun k U=>?_
-  · exact continuous_const.mul (Complex.continuous_conj.comp
+  · exact continuous_const.mul (𝓄.comp
       ((continuous_id.matrix_trace.comp (continuous_pow _)).comp continuous_subtype_val))
-  · rw [norm_mul,Complex.norm_conj]
+  · rw [norm_mul,𝒽]
     calc ‖αc z k‖ * ‖(U.val^(k+1)).trace‖ <= ‖z‖ ^(k+1)*n:=
           mul_le_mul (zQ4p z k) (zQ12 U.2 _) (norm_nonneg _) (by positivity)
       _ ≤ n * ‖z‖ ^k:=by
           rw [pow_succ]
           have h1: ‖z‖ <=1:=hz.le
           have:=mul_le_mul_of_nonneg_right
-            (mul_le_mul_of_nonneg_left h1 (pow_nonneg (norm_nonneg z) k)) (Nat.cast_nonneg n:(0:ℝ)<=n)
+            (mul_le_mul_of_nonneg_left h1 (pow_nonneg (norm_nonneg z) k)) (𝓔 n:(0:ℝ)<=n)
           linarith [this]
 lemma zQ1d {z:ℂ} (hz: ‖z‖ <1):
-    Continuous fun U:Matrix.unitaryGroup (Fin n) ℂ=>zQq z U.val:=by
+    Continuous fun U:𝒠 (Fin n) ℂ=>zQq z U.val:=by
   unfold zQq
   refine continuous_tsum (fun k=>?_) ((summable_geometric_of_lt_one (norm_nonneg z) hz).mul_left (n:ℝ))
     fun k U=>?_
-  · exact continuous_const.mul (Complex.continuous_conj.comp
+  · exact continuous_const.mul (𝓄.comp
       ((continuous_id.matrix_trace.comp (continuous_pow _)).comp continuous_subtype_val))
-  · rw [norm_mul,Complex.norm_conj]
+  · rw [norm_mul,𝒽]
     calc ‖βc z k‖ * ‖(U.val^(k+1)).trace‖ <= ‖z‖ ^k*n:=
           mul_le_mul (zQ6i z k) (zQ12 U.2 _) (norm_nonneg _) (by positivity)
       _=n* ‖z‖ ^k:=by ring
-lemma zQ64 (g U:Matrix.unitaryGroup (Fin n) ℂ) (m:ℕ):
+lemma zQ64 (g U:𝒠 (Fin n) ℂ) (m:ℕ):
     ((g*U*g⁻¹).val^m).trace=(U.val^m).trace:=by
   have hg:g.val*(g⁻¹).val=1:=by
-    rw [←Matrix.UnitaryGroup.mul_val,mul_inv_cancel];rfl
+    rw [←𝔗,mul_inv_cancel];rfl
   have hg':(g⁻¹).val*g.val=1:=by
-    rw [←Matrix.UnitaryGroup.mul_val,inv_mul_cancel];rfl
+    rw [←𝔗,inv_mul_cancel];rfl
   have e:∀ m:ℕ,(g*U*g⁻¹).val^m=g.val*U.val^m*(g⁻¹).val:=by
     intro m
     induction m with
     | zero=>simp [hg]
     | succ m ih=>
       rw [pow_succ,ih,pow_succ]
-      simp only [Matrix.UnitaryGroup.mul_val]
+      simp only [𝔗]
       calc g.val*U.val^m*(g⁻¹).val*(g.val*U.val*(g⁻¹).val)
           = g.val*U.val^m*((g⁻¹).val*g.val)*U.val*(g⁻¹).val:=by
-            simp only [Matrix.mul_assoc]
+            simp only [𝒪]
         _ = g.val*(U.val^m*U.val)*(g⁻¹).val:=by
-            rw [hg',Matrix.mul_one];simp only [Matrix.mul_assoc]
-  rw [e,Matrix.trace_mul_cycle,hg',Matrix.one_mul]
-lemma zQhx (z:ℂ) (g U:Matrix.unitaryGroup (Fin n) ℂ):
+            rw [hg',𝒿];simp only [𝒪]
+  rw [e,Matrix.trace_mul_cycle,hg',𝓆]
+lemma zQhx (z:ℂ) (g U:𝒠 (Fin n) ℂ):
  Aser z (g*U*g⁻¹).val=Aser z U.val:=by
  unfold Aser;simp_rw [zQ64]
-lemma zQ81 (z:ℂ) (g U:Matrix.unitaryGroup (Fin n) ℂ):
+lemma zQ81 (z:ℂ) (g U:𝒠 (Fin n) ℂ):
  zQq z (g*U*g⁻¹).val=zQq z U.val:=by
  unfold zQq;simp_rw [zQ64]
 lemma zQ5h (θ:Fin n->ℝ) (m:ℕ):
- ((OMA.WeylU.zQd θ).val^m).trace=∑ j,Complex.exp (θ j*Complex.I)^m:=by
+ ((OMA.WeylU.zQd θ).val^m).trace=∑ j,𝒞 (θ j*𝒜)^m:=by
  simp only [OMA.WeylU.zQd,Matrix.diagonal_pow,Matrix.trace_diagonal,Pi.pow_apply]
 lemma zQ82 (x:ℝ) (m:ℕ):
- (starRingEnd ℂ) (Complex.exp (x*Complex.I)^m)=Complex.exp (-(x*Complex.I))^m:=by
- rw [map_pow,<-Complex.exp_conj,map_mul,Complex.conj_ofReal,Complex.conj_I,mul_neg]
+ (starRingEnd ℂ) (𝒞 (x*𝒜)^m)=𝒞 (-(x*𝒜))^m:=by
+ rw [map_pow,<-𝓻,map_mul,𝒻,𝓛,mul_neg]
 lemma zQca {z:ℂ} (hz: ‖z‖ <1) (θ:Fin n->ℝ):
     Aser z (OMA.WeylU.zQd θ).val=
-      ∑ j,Complex.log (1-z*Complex.exp (-(θ j*Complex.I))):=by
+      ∑ j,𝖝 (1-z*𝒞 (-(θ j*𝒜))):=by
   unfold Aser
-  simp_rw [zQ5h,map_sum,zQ82,Finset.mul_sum]
-  have hx:∀ j:Fin n, ‖z*Complex.exp (-(θ j*Complex.I))‖ <1:=by
+  simp_rw [zQ5h,map_sum,zQ82,𝓢]
+  have hx:∀ j:Fin n, ‖z*𝒞 (-(θ j*𝒜))‖ <1:=by
     intro j
-    rw [norm_mul,show-((θ j:ℂ)*Complex.I)=((-θ j:ℝ):ℂ)*Complex.I by push_cast;ring,
-      Complex.norm_exp_ofReal_mul_I,mul_one]
+    rw [norm_mul,show-((θ j:ℂ)*𝒜)=((-θ j:ℝ):ℂ)*𝒜 by push_cast;ring, 𝒳,mul_one]
     exact hz
-  have hs:∀ j:Fin n,HasSum (fun k:ℕ=>αc z k*Complex.exp (-(θ j*Complex.I))^(k+1))
-      (Complex.log (1-z*Complex.exp (-(θ j*Complex.I)))):=by
+  have hs:∀ j:Fin n,HasSum (fun k:ℕ=>αc z k*𝒞 (-(θ j*𝒜))^(k+1))
+      (𝖝 (1-z*𝒞 (-(θ j*𝒜)))):=by
     intro j
     have h:=(Complex.hasSum_taylorSeries_neg_log' (hx j)).neg
     rw [neg_neg] at h
-    have e:(fun k:ℕ=>αc z k*Complex.exp (-(θ j*Complex.I))^(k+1))=
-        fun k:ℕ=>-((z*Complex.exp (-(θ j*Complex.I)))^(k+1)/((k:ℂ)+1)):=by
+    have e:(fun k:ℕ=>αc z k*𝒞 (-(θ j*𝒜))^(k+1))=
+        fun k:ℕ=>-((z*𝒞 (-(θ j*𝒜)))^(k+1)/((k:ℂ)+1)):=by
       funext k;unfold αc;rw [mul_pow];ring
     rw [e];exact h
   rw [Summable.tsum_finsetSum (fun j _=>(hs j).summable)]
-  exact Finset.sum_congr rfl fun j _=>(hs j).tsum_eq
+  exact 𝒥 rfl fun j _=>(hs j).tsum_eq
 lemma zQcb {z:ℂ} (hz: ‖z‖ <1) (θ:Fin n->ℝ):
     zQq z (OMA.WeylU.zQd θ).val=
-      ∑ j,-(Complex.exp (-(θ j*Complex.I))/(1-z*Complex.exp (-(θ j*Complex.I)))):=by
+      ∑ j,-(𝒞 (-(θ j*𝒜))/(1-z*𝒞 (-(θ j*𝒜)))):=by
   unfold zQq
-  simp_rw [zQ5h,map_sum,zQ82,Finset.mul_sum]
-  have hx:∀ j:Fin n, ‖z*Complex.exp (-(θ j*Complex.I))‖ <1:=by
+  simp_rw [zQ5h,map_sum,zQ82,𝓢]
+  have hx:∀ j:Fin n, ‖z*𝒞 (-(θ j*𝒜))‖ <1:=by
     intro j
-    rw [norm_mul,show-((θ j:ℂ)*Complex.I)=((-θ j:ℝ):ℂ)*Complex.I by push_cast;ring,
-      Complex.norm_exp_ofReal_mul_I,mul_one]
+    rw [norm_mul,show-((θ j:ℂ)*𝒜)=((-θ j:ℝ):ℂ)*𝒜 by push_cast;ring, 𝒳,mul_one]
     exact hz
-  have hs:∀ j:Fin n,HasSum (fun k:ℕ=>βc z k*Complex.exp (-(θ j*Complex.I))^(k+1))
-      (-(Complex.exp (-(θ j*Complex.I))/(1-z*Complex.exp (-(θ j*Complex.I))))):=by
+  have hs:∀ j:Fin n,HasSum (fun k:ℕ=>βc z k*𝒞 (-(θ j*𝒜))^(k+1))
+      (-(𝒞 (-(θ j*𝒜))/(1-z*𝒞 (-(θ j*𝒜))))):=by
     intro j
     have h:=((hasSum_geometric_of_norm_lt_one (hx j)).mul_left
-      (Complex.exp (-(θ j*Complex.I)))).neg
-    have e:(fun k:ℕ=>βc z k*Complex.exp (-(θ j*Complex.I))^(k+1))=
-        fun k:ℕ=>-(Complex.exp (-(θ j*Complex.I))*(z*Complex.exp (-(θ j*Complex.I)))^k):=by
+      (𝒞 (-(θ j*𝒜)))).neg
+    have e:(fun k:ℕ=>βc z k*𝒞 (-(θ j*𝒜))^(k+1))=
+        fun k:ℕ=>-(𝒞 (-(θ j*𝒜))*(z*𝒞 (-(θ j*𝒜)))^k):=by
       funext k;unfold βc;rw [pow_succ,mul_pow];ring
     rw [e,div_eq_mul_inv];exact h
   rw [Summable.tsum_finsetSum (fun j _=>(hs j).summable)]
-  exact Finset.sum_congr rfl fun j _=>(hs j).tsum_eq
+  exact 𝒥 rfl fun j _=>(hs j).tsum_eq
 lemma zQ2g (θ:Fin n->ℝ) (w:ℂ):
-    characteristic (OMA.WeylU.zQd θ) w=∏ j,(1-w*Complex.exp (-(θ j*Complex.I))):=by
-  have e:(1:Matrix (Fin n) (Fin n) ℂ)-w•star (OMA.WeylU.zQd θ).val=
-      Matrix.diagonal fun j=>1-w*Complex.exp (-(θ j*Complex.I)):=by
+    characteristic (OMA.WeylU.zQd θ) w=∏ j,(1-w*𝒞 (-(θ j*𝒜))):=by
+  have e:(1:Matrix (Fin n) (Fin n) ℂ)-w•star (OMA.WeylU.zQd θ).val= 𝓉 fun j=>1-w*𝒞 (-(θ j*𝒜)):=by
     ext i j
-    simp only [OMA.WeylU.zQd,Matrix.star_eq_conjTranspose,Matrix.diagonal_conjTranspose,
-      Matrix.sub_apply,Matrix.smul_apply,Matrix.one_apply,Matrix.diagonal_apply,smul_eq_mul]
+    simp only [OMA.WeylU.zQd,𝓚,ć, 𝓱,𝓍,𝓥,ĭ,smul_eq_mul]
     split_ifs with h
     · subst h
-      simp only [Pi.star_apply,RCLike.star_def,<-Complex.exp_conj,map_mul,Complex.conj_ofReal,
-        Complex.conj_I,mul_neg]
+      simp only [Pi.star_apply,RCLike.star_def,<-𝓻,map_mul,𝒻, 𝓛,mul_neg]
     · simp
-  rw [OMA.S_arxiv_2409_03687.characteristic,e,Matrix.det_diagonal]
+  rw [OMA.S_arxiv_2409_03687.characteristic,e,𝕒]
 theorem zQ5i {z:ℂ} (hz: ‖z‖ <1) (θ:Fin n->ℝ):
- deriv (characteristic (OMA.WeylU.zQd θ)) z=
-  Complex.exp (Aser z (OMA.WeylU.zQd θ).val)*zQq z (OMA.WeylU.zQd θ).val:=by
- set c:Fin n->ℂ:=fun j=>Complex.exp (-(θ j*Complex.I)) with hc
+ deriv (characteristic (OMA.WeylU.zQd θ)) z= 𝒞 (Aser z (OMA.WeylU.zQd θ).val)*zQq z (OMA.WeylU.zQd θ).val:=by
+ set c:Fin n->ℂ:=fun j=>𝒞 (-(θ j*𝒜)) with hc
  have hc1:∀ j, ‖c j‖ =1:=fun j=>by
   simp only [hc]
-  rw [show-((θ j:ℂ)*Complex.I)=((-θ j:ℝ):ℂ)*Complex.I by push_cast;ring,
-   Complex.norm_exp_ofReal_mul_I]
+  rw [show-((θ j:ℂ)*𝒜)=((-θ j:ℝ):ℂ)*𝒜 by push_cast;ring, 𝒳]
  have hcz:∀ j,1-z*c j≠0:=by
   intro j h
   have h1:z*c j=1:=by linear_combination-h
@@ -6812,23 +6661,23 @@ theorem zQ5i {z:ℂ} (hz: ‖z‖ <1) (θ:Fin n->ℝ):
  have hfun:characteristic (OMA.WeylU.zQd θ)=fun w=>∏ j,(1-w*c j):=by
   funext w;rw [zQ2g]
  have hd:HasDerivAt (fun w=>∏ j,(1-w*c j))
-  (∑ j,(∏ i∈Finset.univ.erase j,(1-z*c i))•(-(c j))) z:=by
-  have:=HasDerivAt.fun_finsetProd (u:=Finset.univ) (f:=fun j w=>1-w*c j)
+  (∑ j,(∏ i∈𝒲.erase j,(1-z*c i))•(-(c j))) z:=by
+  have:=HasDerivAt.fun_finsetProd (u:=𝒲) (f:=fun j w=>1-w*c j)
    (f':=fun j=>-(c j)) (x:=z) (fun j _=>by
         simpa using ((hasDerivAt_id z).mul_const (c j)).const_sub 1)
   exact this
- rw [hfun,hd.deriv,zQca hz,zQcb hz,Complex.exp_sum]
- have hexp:∀ j,Complex.exp (Complex.log (1-z*c j))=1-z*c j:=
+ rw [hfun,hd.deriv,zQca hz,zQcb hz,𝕊]
+ have hexp:∀ j,𝒞 (𝖝 (1-z*c j))=1-z*c j:=
   fun j=>Complex.exp_log (hcz j)
  simp_rw [hc] at hexp hcz ⊢
  simp_rw [hexp]
- rw [Finset.mul_sum]
+ rw [𝓢]
  have key:∀ P w:ℂ,1-z*w≠0->P*-w=P*(1-z*w)*-(w/(1-z*w)):=by
   intro P w hw
   have:(1-z*w)*(1-z*w)⁻¹=1:=mul_inv_cancel₀ hw
   linear_combination (P*w)*this
- refine Finset.sum_congr rfl fun j _=>?_
- rw [smul_eq_mul,<-Finset.prod_erase_mul _ _ (Finset.mem_univ j)]
+ refine 𝒥 rfl fun j _=>?_
+ rw [smul_eq_mul,<-Finset.prod_erase_mul _ _ (𝒸 j)]
  exact key _ _ (hcz j)
 end OMA.SR
 end
@@ -6836,35 +6685,35 @@ section
 open MeasureTheory Filter Complex OMA.CL OMA.TR OMA.SR
 open scoped Topology Nat
 namespace OMA.PR
-noncomputable local instance instMSUP (n:ℕ):MeasurableSpace (Matrix.unitaryGroup (Fin n) ℂ):=
+noncomputable local instance instMSUP (n:ℕ):MeasurableSpace (𝒠 (Fin n) ℂ):=
  borel _
-local instance instBSUP (n:ℕ):BorelSpace (Matrix.unitaryGroup (Fin n) ℂ):=⟨rfl⟩
+local instance instBSUP (n:ℕ):BorelSpace (𝒠 (Fin n) ℂ):=⟨rfl⟩
 variable {n:ℕ}
 lemma zQ5j {ι:Type*} [Fintype ι] [DecidableEq ι] (f:ι->ℂ) (i0:ι):
  ∏ i,f i^(Pi.single i0 1:ι->ℕ) i=f i0:=by
- rw [Finset.prod_eq_single i0]
+ rw [į i0]
  · simp
  · intro i _ hi;simp [Pi.single_apply,hi]
- · intro h;exact absurd (Finset.mem_univ _) h
+ · intro h;exact absurd (𝒸 _) h
 lemma zQ9a {i0:Fin n}:wdeg (Pi.single i0 1:Fin n->ℕ)=(i0:ℕ)+1:=by
  unfold wdeg
- rw [Finset.sum_eq_single i0]
+ rw [𝓈 i0]
  · simp
  · intro i _ hi;simp [Pi.single_apply,hi]
- · intro h;exact absurd (Finset.mem_univ _) h
+ · intro h;exact absurd (𝒸 _) h
 lemma zQo (m:ℕ):
- Continuous fun U:Matrix.unitaryGroup (Fin n) ℂ=>(U.val^m).trace:=
+ Continuous fun U:𝒠 (Fin n) ℂ=>(U.val^m).trace:=
  (continuous_id.matrix_trace.comp (continuous_pow _)).comp continuous_subtype_val
-lemma zQ1o (μ:Measure (Matrix.unitaryGroup (Fin n) ℂ)) [IsProbabilityMeasure μ]
- {f:Matrix.unitaryGroup (Fin n) ℂ->ℂ} (hf:Continuous f):Integrable f μ:=by
+lemma zQ1o (μ:Measure (𝒠 (Fin n) ℂ)) [IsProbabilityMeasure μ]
+ {f:𝒠 (Fin n) ℂ->ℂ} (hf:Continuous f):Integrable f μ:=by
  haveI:=OMA.WeylU.zQf n
  exact hf.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
-lemma zQ5 (μ:Measure (Matrix.unitaryGroup (Fin n) ℂ))
- [IsProbabilityMeasure μ] {f:Matrix.unitaryGroup (Fin n) ℂ->ℝ} (hf:Continuous f):
+lemma zQ5 (μ:Measure (𝒠 (Fin n) ℂ))
+ [IsProbabilityMeasure μ] {f:𝒠 (Fin n) ℂ->ℝ} (hf:Continuous f):
  Integrable f μ:=by
  haveI:=OMA.WeylU.zQf n
  exact hf.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
-theorem tr2 (μ:Measure (Matrix.unitaryGroup (Fin n) ℂ)) [IsProbabilityMeasure μ]
+theorem tr2 (μ:Measure (𝒠 (Fin n) ℂ)) [IsProbabilityMeasure μ]
     (zQ8:μ.IsMulLeftInvariant) {j k:ℕ} (hj:j+1<=n) (hk:k+1<=n):
     ∫ U,(U.val^(k+1)).trace*(starRingEnd ℂ) ((U.val^(j+1)).trace) ∂μ=
       if j=k then ((k:ℂ)+1) else 0:=by
@@ -6874,47 +6723,47 @@ theorem tr2 (μ:Measure (Matrix.unitaryGroup (Fin n) ℂ)) [IsProbabilityMeasure
     (by rw [zQ9a];exact hk) (by rw [zQ9a];exact hj)
   unfold zQ33 at h
   rw [integral_map (zQ1n n μ) (zQ1a _ _).aestronglyMeasurable] at h
-  have e:∀ U:Matrix.unitaryGroup (Fin n) ℂ,
+  have e:∀ U:𝒠 (Fin n) ℂ,
       zQ20 (Pi.single ⟨k,hkn⟩ 1) (Pi.single ⟨j,hjn⟩ 1) (trv n U.val)=
         (U.val^(k+1)).trace*(starRingEnd ℂ) ((U.val^(j+1)).trace):=by
     intro U
     unfold zQ20
-    rw [Finset.prod_mul_distrib,zQ5j,zQ5j (fun i=>(starRingEnd ℂ) (trv n U.val i))]
+    rw [𝓅,zQ5j,zQ5j (fun i=>(starRingEnd ℂ) (trv n U.val i))]
     rfl
   simp_rw [e] at h
   rw [h]
   by_cases hjk:j=k
   · subst hjk
-    rw [if_pos rfl,if_pos rfl,Finset.prod_eq_single (⟨j,hjn⟩:Fin n)]
+    rw [if_pos rfl,if_pos rfl,į (⟨j,hjn⟩:Fin n)]
     · simp
     · intro i _ hi;simp [Pi.single_apply,hi]
-    · intro h;exact absurd (Finset.mem_univ _) h
+    · intro h;exact absurd (𝒸 _) h
   · rw [if_neg,if_neg hjk]
     intro hab
     have:=congrFun hab ⟨k,hkn⟩
     have h2:(⟨k,hkn⟩:Fin n)≠⟨j,hjn⟩:=fun h=>hjk (by simp [Fin.ext_iff] at h;omega)
     rw [Pi.single_eq_same,Pi.single_eq_of_ne h2] at this
     exact one_ne_zero this
-theorem zQlb (μ:Measure (Matrix.unitaryGroup (Fin n) ℂ)) [IsProbabilityMeasure μ]
+theorem zQlb (μ:Measure (𝒠 (Fin n) ℂ)) [IsProbabilityMeasure μ]
     (zQ8:μ.IsMulLeftInvariant) (S:Finset ℕ) (hS:∀ k∈S,k+1<=n) (c:ℕ->ℂ):
     ∫ U, ‖∑ k∈S,c k*(starRingEnd ℂ) ((U.val^(k+1)).trace)‖ ^2 ∂μ=
       ∑ k∈S, ‖c k‖ ^2*((k:ℝ)+1):=by
-  apply Complex.ofReal_injective
+  apply 𝔔
   rw [←integral_complex_ofReal]
-  have e:∀ U:Matrix.unitaryGroup (Fin n) ℂ,
+  have e:∀ U:𝒠 (Fin n) ℂ,
       ((‖∑ k∈S,c k*(starRingEnd ℂ) ((U.val^(k+1)).trace)‖ ^2:ℝ):ℂ)=
         ∑ j∈S,∑ k∈S,(c j*(starRingEnd ℂ) (c k))*
           ((U.val^(k+1)).trace*(starRingEnd ℂ) ((U.val^(j+1)).trace)):=by
     intro U
-    rw [Complex.ofReal_pow,<-Complex.mul_conj',map_sum,Finset.sum_mul_sum]
-    refine Finset.sum_congr rfl fun j _=>Finset.sum_congr rfl fun k _=>?_
-    simp only [map_mul,Complex.conj_conj]
+    rw [𝓨,<-𝕨,map_sum,𝔡]
+    refine 𝒥 rfl fun j _=>𝒥 rfl fun k _=>?_
+    simp only [map_mul,𝔷]
     ring
   simp_rw [e]
-  have hint:∀ j k:ℕ,Integrable (fun U:Matrix.unitaryGroup (Fin n) ℂ=>(c j*(starRingEnd ℂ) (c k))*
+  have hint:∀ j k:ℕ,Integrable (fun U:𝒠 (Fin n) ℂ=>(c j*(starRingEnd ℂ) (c k))*
       ((U.val^(k+1)).trace*(starRingEnd ℂ) ((U.val^(j+1)).trace))) μ:=fun j k=>
     zQ1o μ (continuous_const.mul ((zQo _).mul
-      (Complex.continuous_conj.comp (zQo _))))
+      (𝓄.comp (zQo _))))
   rw [integral_finset_sum _ fun j _=>integrable_finset_sum _ fun k _=>hint j k]
   have hin:∀ j∈S,∫ U,∑ k∈S,(c j*(starRingEnd ℂ) (c k))*
       ((U.val^(k+1)).trace*(starRingEnd ℂ) ((U.val^(j+1)).trace)) ∂μ=
@@ -6922,30 +6771,30 @@ theorem zQlb (μ:Measure (Matrix.unitaryGroup (Fin n) ℂ)) [IsProbabilityMeasur
     intro j hj
     rw [integral_finset_sum _ fun k _=>hint j k]
     simp_rw [integral_const_mul]
-    rw [Finset.sum_eq_single j]
-    · rw [tr2 μ zQ8 (hS j hj) (hS j hj),if_pos rfl,Complex.mul_conj']
+    rw [𝓈 j]
+    · rw [tr2 μ zQ8 (hS j hj) (hS j hj),if_pos rfl,𝕨]
       push_cast;ring
     · intro k hk hkj
       rw [tr2 μ zQ8 (hS j hj) (hS k hk),if_neg (Ne.symm hkj),mul_zero]
     · intro h;exact absurd hj h
-  rw [Finset.sum_congr rfl hin,Complex.ofReal_sum]
+  rw [𝒥 rfl hin,𝓷]
 lemma zQgm (x:ℝ) {ε:ℝ} (hε:0<ε): |x| <=ε/2+x^2/(2*ε):=by
  have h:=sq_nonneg (|x| -ε)
  rw [sub_sq,sq_abs] at h
  rw [div_add_div _ _ (by norm_num:(2:ℝ)≠0) (by positivity),le_div_iff₀ (by positivity)]
  nlinarith
-theorem zQhy (μ:Measure (Matrix.unitaryGroup (Fin n) ℂ)) [IsProbabilityMeasure μ]
+theorem zQhy (μ:Measure (𝒠 (Fin n) ℂ)) [IsProbabilityMeasure μ]
     (zQ8:μ.IsMulLeftInvariant) (S:Finset ℕ) (hS:∀ k∈S,k+1<=n) (c:ℕ->ℂ) {ε:ℝ}
     (hε:0<ε):
     ∫ U, ‖∑ k∈S,c k*(starRingEnd ℂ) ((U.val^(k+1)).trace)‖ ∂μ<=
       ε/2+(∑ k∈S, ‖c k‖ ^2*((k:ℝ)+1))/(2*ε):=by
-  have zQ5q:Continuous fun U:Matrix.unitaryGroup (Fin n) ℂ=>
+  have zQ5q:Continuous fun U:𝒠 (Fin n) ℂ=>
       ∑ k∈S,c k*(starRingEnd ℂ) ((U.val^(k+1)).trace):=
     continuous_finset_sum _ fun k _=>continuous_const.mul
-      (Complex.continuous_conj.comp (zQo _))
+      (𝓄.comp (zQo _))
   rw [←zQlb μ zQ8 S hS c]
   have h1:=zQ5 μ zQ5q.norm
-  have h2:Integrable (fun U:Matrix.unitaryGroup (Fin n) ℂ=>
+  have h2:Integrable (fun U:𝒠 (Fin n) ℂ=>
       ‖∑ k∈S,c k*(starRingEnd ℂ) ((U.val^(k+1)).trace)‖ ^2) μ:=
     zQ5 μ (zQ5q.norm.pow 2)
   calc ∫ U, ‖∑ k∈S,c k*(starRingEnd ℂ) ((U.val^(k+1)).trace)‖ ∂μ
@@ -6963,29 +6812,26 @@ open MeasureTheory Filter Complex OMA.CL OMA.TR OMA.SR
 open scoped Topology Nat
 namespace OMA.PR
 theorem zQ8z {K:ℕ} (d:Fin K->ℂ):
- ∫ t,Complex.exp ((lin d t:ℂ)*Complex.I) ∂zQ10 K=
-   Complex.exp (-((∑ j:Fin K, ‖d j‖ ^2*((j:ℝ)+1))/4:ℝ)):=by
+ ∫ t,𝒞 ((lin d t:ℂ)*𝒜) ∂zQ10 K= 𝒞 (-((∑ j:Fin K, ‖d j‖ ^2*((j:ℝ)+1))/4:ℝ)):=by
  unfold zQ10
- have hc:Continuous fun t:Fin K->ℂ=>Complex.exp ((lin d t:ℂ)*Complex.I):=by
+ have hc:Continuous fun t:Fin K->ℂ=>𝒞 ((lin d t:ℂ)*𝒜):=by
   unfold lin;fun_prop
  rw [integral_map (zQ2b K).measurable.aemeasurable hc.aestronglyMeasurable]
- set F:Fin K->ℂ->ℂ:=fun j w=>Complex.exp ((((d j*(Real.sqrt ((j:ℕ)+1):ℂ))*w).re:ℂ)*
-  Complex.I) with hF
- have e:∀ w:Fin K->ℂ,Complex.exp ((lin d (gv K w):ℂ)*Complex.I)=∏ j,F j (w j):=by
+ set F:Fin K->ℂ->ℂ:=fun j w=>𝒞 ((((d j*(𝒬 ((j:ℕ)+1):ℂ))*w).re:ℂ)* 𝒜) with hF
+ have e:∀ w:Fin K->ℂ,𝒞 ((lin d (gv K w):ℂ)*𝒜)=∏ j,F j (w j):=by
   intro w
-  simp only [lin,gv,hF,Complex.re_sum,Complex.ofReal_sum,Finset.sum_mul,<-Complex.exp_sum]
+  simp only [lin,gv,hF,𝖀,𝓷,𝔎,<-𝕊]
   congr 1
-  refine Finset.sum_congr rfl fun j _=>?_
+  refine 𝒥 rfl fun j _=>?_
   ring_nf
- rw [integral_congr_ae (Filter.Eventually.of_forall e),integral_fintype_prod_eq_prod F]
- have hn:∀ j:Fin K, ‖d j*(Real.sqrt ((j:ℕ)+1):ℂ)‖ ^2= ‖d j‖ ^2*((j:ℝ)+1):=by
+ rw [integral_congr_ae (𝒢 e),integral_fintype_prod_eq_prod F]
+ have hn:∀ j:Fin K, ‖d j*(𝒬 ((j:ℕ)+1):ℂ)‖ ^2= ‖d j‖ ^2*((j:ℝ)+1):=by
   intro j
-  rw [norm_mul,Complex.norm_real,Real.norm_eq_abs,abs_of_nonneg (Real.sqrt_nonneg _),mul_pow,
-   Real.sq_sqrt (by positivity)]
+  rw [norm_mul,𝒵,𝒱,abs_of_nonneg (𝕈 _),mul_pow, 𝔿 (by positivity)]
  simp only [hF,OMA.P_arxiv_2409_03687.zQ6h,hn]
- rw [←Complex.exp_sum]
+ rw [←𝕊]
  congr 1
- rw [Finset.sum_div,Complex.ofReal_sum,Finset.sum_neg_distrib]
+ rw [Finset.sum_div,𝓷,Finset.sum_neg_distrib]
 end OMA.PR
 end
 section
@@ -6996,7 +6842,7 @@ abbrev E2:=WithLp 2 (ℂ× ℂ)
 noncomputable def zQl (a b:ℂ):E2:=WithLp.toLp 2 (a,b)
 lemma zQ3n (a b:ℂ) (t:E2):
  ⟪zQl a b,t⟫_ℝ=((WithLp.ofLp t).1*conj a).re+((WithLp.ofLp t).2*conj b).re:=by
- rw [WithLp.prod_inner_apply,Complex.inner,Complex.inner]
+ rw [WithLp.prod_inner_apply,Ē,Ē]
  rfl
 lemma zQ4k:Continuous fun p:ℂ× ℂ=>zQl p.1 p.2:=
  (WithLp.prodContinuousLinearEquiv 2 ℝ ℂ ℂ).symm.continuous.comp continuous_id |>.congr fun p=>rfl
@@ -7008,7 +6854,7 @@ lemma zQf4 (z u v:ℂ) (k:ℕ):
       ‖u‖ ^2*(‖z‖ ^2)^(k+1)/((k:ℝ)+1)+
         2*(conj z*u*conj v).re*(‖z‖ ^2)^k+ ‖v‖ ^2*((k:ℝ)+1)*(‖z‖ ^2)^k:=by
   have hk:((k:ℝ)+1)≠0:=by positivity
-  have hkc:((k:ℂ)+1)≠0:=by exact_mod_cast Nat.succ_ne_zero k
+  have hkc:((k:ℂ)+1)≠0:=by exact_mod_cast 𝕹 k
   have hcast:((k:ℂ)+1)=(((k:ℝ)+1:ℝ):ℂ):=by push_cast;ring
   unfold dco αc βc
   have e:u*conj (-(z^(k+1)/((k:ℂ)+1)))+v*conj (-(z^k))=
@@ -7016,31 +6862,31 @@ lemma zQf4 (z u v:ℂ) (k:ℕ):
     simp only [map_neg,map_div₀,map_pow,map_add,map_natCast,map_one]
     field_simp
     ring
-  have hk1:Complex.normSq ((k:ℂ)+1)=((k:ℝ)+1)^2:=by
-    rw [hcast,Complex.normSq_ofReal];ring
+  have hk1:𝓀 ((k:ℂ)+1)=((k:ℝ)+1)^2:=by
+    rw [hcast,𝕁];ring
   have h2:(conj z*u/((k:ℂ)+1)*conj v).re=(conj z*u*conj v).re/((k:ℝ)+1):=by
-    rw [div_mul_eq_mul_div,hcast,Complex.div_ofReal_re]
-  rw [e,norm_neg,norm_mul,mul_pow,norm_pow,Complex.norm_conj,
-     <-Complex.normSq_eq_norm_sq (conj z*u/((k:ℂ)+1)+v),Complex.normSq_add]
-  simp only [Complex.normSq_div,Complex.normSq_mul,Complex.normSq_conj,hk1,h2]
-  rw [Complex.normSq_eq_norm_sq z,Complex.normSq_eq_norm_sq u,Complex.normSq_eq_norm_sq v]
+    rw [div_mul_eq_mul_div,hcast,ħ]
+  rw [e,norm_neg,norm_mul,mul_pow,norm_pow,𝒽,
+     <-𝒧 (conj z*u/((k:ℂ)+1)+v),ń]
+  simp only [𝖐,𝕛,ķ,hk1,h2]
+  rw [𝒧 z,𝒧 u,𝒧 v]
   field_simp
   ring
 theorem zQgn {z:ℂ} (hz: ‖z‖ <1) (u v:ℂ):
     HasSum (fun k:ℕ=> ‖dco z u v k‖ ^2*((k:ℝ)+1))
-      (‖u‖ ^2*(-Real.log (1- ‖z‖ ^2))+2*(conj z*u*conj v).re/(1- ‖z‖ ^2)+
+      (‖u‖ ^2*(-𝔤 (1- ‖z‖ ^2))+2*(conj z*u*conj v).re/(1- ‖z‖ ^2)+
         ‖v‖ ^2/(1- ‖z‖ ^2)^2):=by
   set t:ℝ:= ‖z‖ ^2 with ht
   have ht0:0<=t:=by positivity
   have ht1:t<1:=by
     have:=norm_nonneg z;rw [ht];nlinarith
-  have h1:HasSum (fun k:ℕ=>t^(k+1)/((k:ℝ)+1)) (-Real.log (1-t)):=by
+  have h1:HasSum (fun k:ℕ=>t^(k+1)/((k:ℝ)+1)) (-𝔤 (1-t)):=by
     have:=Real.hasSum_pow_div_log_of_abs_lt_one (show |t| <1 by rw [abs_of_nonneg ht0];exact ht1)
     convert this using 1
   have h2:HasSum (fun k:ℕ=>t^k) (1-t)⁻¹:=hasSum_geometric_of_lt_one ht0 ht1
   have h3:HasSum (fun k:ℕ=>((k:ℝ)+1)*t^k) ((1-t)^2)⁻¹:=by
     have h4:=hasSum_coe_mul_geometric_of_norm_lt_one (𝕜:=ℝ) (show ‖t‖ <1 by
-      rw [Real.norm_eq_abs,abs_of_nonneg ht0];exact ht1)
+      rw [𝒱,abs_of_nonneg ht0];exact ht1)
     have h5:=h4.add h2
     have e:(fun k:ℕ=>((k:ℝ)+1)*t^k)=fun k:ℕ=>(k:ℝ)*t^k+t^k:=by
       funext k;ring
@@ -7057,29 +6903,29 @@ theorem zQgn {z:ℂ} (hz: ‖z‖ <1) (u v:ℂ):
     funext k
     rw [zQf4,<-ht]
     ring
-  have e2: ‖u‖ ^2*(-Real.log (1-t))+2*(conj z*u*conj v).re/(1-t)+
-      ‖v‖ ^2/(1-t)^2= ‖u‖ ^2*(-Real.log (1-t))+
+  have e2: ‖u‖ ^2*(-𝔤 (1-t))+2*(conj z*u*conj v).re/(1-t)+
+      ‖v‖ ^2/(1-t)^2= ‖u‖ ^2*(-𝔤 (1-t))+
         2*(conj z*u*conj v).re*(1-t)⁻¹+ ‖v‖ ^2*((1-t)^2)⁻¹:=by ring
   rw [e1,e2]
   exact hsum
 theorem zQgo {z:ℂ} (hz: ‖z‖ <1) (u v:ℂ):
     ‖z*conj u+conj v/(1-(‖z‖ :ℂ)^2)‖ ^2+ ‖(dlt z:ℂ)*conj u‖ ^2=
-      ‖u‖ ^2*(-Real.log (1- ‖z‖ ^2))+2*(conj z*u*conj v).re/(1- ‖z‖ ^2)+
+      ‖u‖ ^2*(-𝔤 (1- ‖z‖ ^2))+2*(conj z*u*conj v).re/(1- ‖z‖ ^2)+
         ‖v‖ ^2/(1- ‖z‖ ^2)^2:=by
   have ht:=zQ1t hz
   have ht':=ht.ne'
   have hcast:(1-(‖z‖ :ℂ)^2)=((1- ‖z‖ ^2:ℝ):ℂ):=by push_cast;ring
   have hre:(z*conj u*conj (conj v/((1- ‖z‖ ^2:ℝ):ℂ))).re=
       (conj z*u*conj v).re/(1- ‖z‖ ^2):=by
-    rw [map_div₀,Complex.conj_conj,Complex.conj_ofReal,<-mul_div_assoc,Complex.div_ofReal_re]
+    rw [map_div₀,𝔷,𝒻,<-mul_div_assoc,ħ]
     congr 1
-    rw [←Complex.conj_re]
-    simp only [map_mul,Complex.conj_conj]
-  have hd2:dlt z*dlt z=-Real.log (1- ‖z‖ ^2)- ‖z‖ ^2:=by rw [←sq];exact zQhv hz
-  rw [hcast,<-Complex.normSq_eq_norm_sq (z*conj u+conj v/((1- ‖z‖ ^2:ℝ):ℂ)),
-     <-Complex.normSq_eq_norm_sq ((dlt z:ℂ)*conj u),Complex.normSq_add]
-  simp only [Complex.normSq_mul,Complex.normSq_conj,Complex.normSq_div,Complex.normSq_ofReal,hre]
-  rw [Complex.normSq_eq_norm_sq z,Complex.normSq_eq_norm_sq u,Complex.normSq_eq_norm_sq v,hd2]
+    rw [←𝕴]
+    simp only [map_mul,𝔷]
+  have hd2:dlt z*dlt z=-𝔤 (1- ‖z‖ ^2)- ‖z‖ ^2:=by rw [←sq];exact zQhv hz
+  rw [hcast,<-𝒧 (z*conj u+conj v/((1- ‖z‖ ^2:ℝ):ℂ)),
+     <-𝒧 ((dlt z:ℂ)*conj u),ń]
+  simp only [𝕛,ķ,𝖐,𝕁,hre]
+  rw [𝒧 z,𝒧 u,𝒧 v,hd2]
   field_simp
   ring
 end OMA.PR
@@ -7089,68 +6935,67 @@ open MeasureTheory Filter Complex OMA.CL OMA.TR OMA.SR OMA.P_arxiv_2409_03687
 open OMA.S_arxiv_2409_03687
 open scoped Topology Nat ComplexConjugate Real
 namespace OMA.PR
-noncomputable local instance instMSUL (n:ℕ):MeasurableSpace (Matrix.unitaryGroup (Fin n) ℂ):=
+noncomputable local instance instMSUL (n:ℕ):MeasurableSpace (𝒠 (Fin n) ℂ):=
  borel _
-local instance instBSUL (n:ℕ):BorelSpace (Matrix.unitaryGroup (Fin n) ℂ):=⟨rfl⟩
+local instance instBSUL (n:ℕ):BorelSpace (𝒠 (Fin n) ℂ):=⟨rfl⟩
 variable {n:ℕ}
 lemma zQ22:
- Continuous fun p:Matrix.unitaryGroup (Fin n) ℂ× ℂ=>characteristic p.1 p.2:=by
+ Continuous fun p:𝒠 (Fin n) ℂ× ℂ=>characteristic p.1 p.2:=by
  unfold characteristic
  exact (continuous_const.sub (continuous_snd.smul
   ((continuous_subtype_val.comp continuous_fst).star))).matrix_det
-lemma zQ2h (U:Matrix.unitaryGroup (Fin n) ℂ):Differentiable ℂ (characteristic U):=by
+lemma zQ2h (U:𝒠 (Fin n) ℂ):Differentiable ℂ (characteristic U):=by
  unfold characteristic
- simp only [Matrix.det_apply]
+ simp only [𝖟]
  intro w
  refine DifferentiableAt.fun_sum fun σ _=>?_
  refine DifferentiableAt.const_smul ?_ _
  refine DifferentiableAt.fun_finsetProd fun i _=>?_
- simp only [Matrix.sub_apply,Matrix.smul_apply,smul_eq_mul]
+ simp only [𝓱,𝓍,smul_eq_mul]
  fun_prop
-lemma zQcw (U:Matrix.unitaryGroup (Fin n) ℂ) (z:ℂ):
+lemma zQcw (U:𝒠 (Fin n) ℂ) (z:ℂ):
  deriv (characteristic U) z=
-      (2*π*Complex.I)⁻¹•∮ w in C(z,1),(1/(w-z)^2)•characteristic U w:=by
+      (2*π*𝒜)⁻¹•∮ w in C(z,1),(1/(w-z)^2)•characteristic U w:=by
  rw [(zQ2h U).differentiableOn.deriv_eq_smul_circleIntegral one_pos,smul_smul,
-  inv_mul_cancel₀ (by simp [Real.pi_ne_zero,Complex.I_ne_zero]),one_smul]
+  inv_mul_cancel₀ (by simp [𝓾,𝔃]),one_smul]
 lemma zQs (z:ℂ):
-    Continuous fun U:Matrix.unitaryGroup (Fin n) ℂ=>deriv (characteristic U) z:=by
+    Continuous fun U:𝒠 (Fin n) ℂ=>deriv (characteristic U) z:=by
   simp_rw [zQcw]
-  refine Continuous.const_smul ?_ ((2*π*Complex.I)⁻¹)
+  refine Continuous.const_smul ?_ ((2*π*𝒜)⁻¹)
   unfold circleIntegral
   refine intervalIntegral.continuous_parametric_intervalIntegral_of_continuous' ?_ _ _
   have hne:∀ θ:ℝ,circleMap z 1 θ-z≠0:=by
     intro θ;rw [circleMap_sub_center];exact circleMap_ne_center one_ne_zero
-  have h1:Continuous fun p:Matrix.unitaryGroup (Fin n) ℂ×ℝ=>
+  have h1:Continuous fun p:𝒠 (Fin n) ℂ×ℝ=>
       characteristic p.1 (circleMap z 1 p.2):=
     zQ22.comp (continuous_fst.prodMk ((continuous_circleMap z 1).comp continuous_snd))
   have h2:Continuous fun θ:ℝ=>1/(circleMap z 1 θ-z)^2:=by
     refine Continuous.div continuous_const ((continuous_circleMap z 1).sub continuous_const |>.pow 2)
       fun θ=>pow_ne_zero _ (hne θ)
-  simp only [Function.uncurry,deriv_circleMap]
+  simp only [𝕀,deriv_circleMap]
   exact ((continuous_circleMap 0 1).comp continuous_snd |>.mul continuous_const).smul
     ((h2.comp continuous_snd).smul h1)
-lemma zQ5k (g U:Matrix.unitaryGroup (Fin n) ℂ):
+lemma zQ5k (g U:𝒠 (Fin n) ℂ):
     characteristic (g*U*g⁻¹)=characteristic U:=by
   funext w
   unfold characteristic
-  have hg:g.val*star g.val=1:=Matrix.mem_unitaryGroup_iff.mp g.2
+  have hg:g.val*star g.val=1:=𝒾.mp g.2
   have hv:(g*U*g⁻¹).val=g.val*U.val*star g.val:=by
-    simp [Matrix.UnitaryGroup.mul_val,Matrix.UnitaryGroup.inv_val]
+    simp [𝔗,Matrix.UnitaryGroup.inv_val]
   rw [hv,star_mul,star_mul,star_star]
   have e:(1:Matrix (Fin n) (Fin n) ℂ)-w•(g.val*(star U.val*star g.val))=
       g.val*(1-w•star U.val)*star g.val:=by
-    rw [Matrix.mul_sub,Matrix.sub_mul,Matrix.mul_one,hg,Matrix.mul_smul,Matrix.smul_mul,
-      Matrix.mul_assoc]
-  rw [e,Matrix.det_mul,Matrix.det_mul,mul_comm (g.val.det),mul_assoc,<-Matrix.det_mul,
-    hg,Matrix.det_one,mul_one]
-theorem zQcx {z:ℂ} (hz: ‖z‖ <1) (μ:Measure (Matrix.unitaryGroup (Fin n) ℂ))
+    rw [𝓬,𝓩,𝒿,hg,𝒷,𝒶, 𝒪]
+  rw [e,𝓧,𝓧,mul_comm (g.val.det),mul_assoc,<-𝓧,
+    hg,𝖂,mul_one]
+theorem zQcx {z:ℂ} (hz: ‖z‖ <1) (μ:Measure (𝒠 (Fin n) ℂ))
  [IsProbabilityMeasure μ] (zQ8:μ.IsMulLeftInvariant) (h:ℂ->ℂ) (hh:Continuous h):
- ∫ U,h (deriv (characteristic U) z) ∂μ=∫ U,h (Complex.exp (Aser z U.val)*zQq z U.val) ∂μ:=by
- have hc1:Continuous fun U:Matrix.unitaryGroup (Fin n) ℂ=>h (deriv (characteristic U) z):=
+ ∫ U,h (deriv (characteristic U) z) ∂μ=∫ U,h (𝒞 (Aser z U.val)*zQq z U.val) ∂μ:=by
+ have hc1:Continuous fun U:𝒠 (Fin n) ℂ=>h (deriv (characteristic U) z):=
   hh.comp (zQs z)
- have hc2:Continuous fun U:Matrix.unitaryGroup (Fin n) ℂ=>
-  h (Complex.exp (Aser z U.val)*zQq z U.val):=
-  hh.comp ((Complex.continuous_exp.comp (zQ3m hz)).mul (zQ1d hz))
+ have hc2:Continuous fun U:𝒠 (Fin n) ℂ=>
+  h (𝒞 (Aser z U.val)*zQq z U.val):=
+  hh.comp ((𝓊.comp (zQ3m hz)).mul (zQ1d hz))
  rw [OMA.Weyl.zQ4a n μ zQ8 _ hc1 (fun g U=>by simp only [zQ5k]),
   OMA.Weyl.zQ4a n μ zQ8 _ hc2 (fun g U=>by simp only [zQhx,zQ81])]
  congr 1
@@ -7163,40 +7008,39 @@ open MeasureTheory Filter Complex OMA.CL OMA.TR OMA.SR OMA.P_arxiv_2409_03687
 open OMA.S_arxiv_2409_03687
 open scoped Topology Nat ComplexConjugate Real InnerProductSpace RealInnerProductSpace
 namespace OMA.PR
-noncomputable local instance instMSUM (n:ℕ):MeasurableSpace (Matrix.unitaryGroup (Fin n) ℂ):=
+noncomputable local instance instMSUM (n:ℕ):MeasurableSpace (𝒠 (Fin n) ℂ):=
  borel _
-local instance instBSUM (n:ℕ):BorelSpace (Matrix.unitaryGroup (Fin n) ℂ):=⟨rfl⟩
+local instance instBSUM (n:ℕ):BorelSpace (𝒠 (Fin n) ℂ):=⟨rfl⟩
 variable {n:ℕ}
-noncomputable def pairMap (z:ℂ) (U:Matrix.unitaryGroup (Fin n) ℂ):E2:=
+noncomputable def pairMap (z:ℂ) (U:𝒠 (Fin n) ℂ):E2:=
  zQl (Aser z U.val) (zQq z U.val)
 lemma zQ1e {z:ℂ} (hz: ‖z‖ <1):Continuous (pairMap (n:=n) z):=
  zQ4k.comp ((zQ3m hz).prodMk (zQ1d hz))
 noncomputable def AK (z:ℂ) (K:ℕ) (U:Matrix (Fin n) (Fin n) ℂ):ℂ:=
- ∑ k∈Finset.range K,αc z k*conj ((U^(k+1)).trace)
+ ∑ k∈𝒤 K,αc z k*conj ((U^(k+1)).trace)
 noncomputable def BK (z:ℂ) (K:ℕ) (U:Matrix (Fin n) (Fin n) ℂ):ℂ:=
- ∑ k∈Finset.range K,βc z k*conj ((U^(k+1)).trace)
+ ∑ k∈𝒤 K,βc z k*conj ((U^(k+1)).trace)
 lemma zQf5 (z u v:ℂ) (K:ℕ) (U:Matrix (Fin n) (Fin n) ℂ):
  ⟪zQl (AK z K U) (BK z K U),zQl u v⟫_ℝ=lin (fun j:Fin K=>dco z u v j) (trv K U):=by
  rw [zQ3n]
  simp only [zQl,WithLp.ofLp_toLp,AK,BK,lin,trv,dco]
- rw [←Complex.add_re,map_sum,map_sum,Finset.mul_sum,Finset.mul_sum,<-Finset.sum_add_distrib,
+ rw [←𝔨,map_sum,map_sum,𝓢,𝓢,<-𝔺,
   Finset.sum_range]
  congr 1
- refine Finset.sum_congr rfl fun j _=>?_
- simp only [map_mul,Complex.conj_conj]
+ refine 𝒥 rfl fun j _=>?_
+ simp only [map_mul,𝔷]
  ring
 lemma zQay (a b:ℝ):
-    ‖Complex.exp ((a:ℂ)*Complex.I)-Complex.exp ((b:ℂ)*Complex.I)‖ <= |a-b| :=by
+    ‖𝒞 ((a:ℂ)*𝒜)-𝒞 ((b:ℂ)*𝒜)‖ <= |a-b| :=by
   have h:=OMA.Ty.zQc8 1 (a-b)
   simp only [OMA.Ty.R,OMA.Ty.P,Finset.range_one,Finset.sum_singleton,pow_zero,
     Nat.factorial_zero,Nat.factorial_one,Nat.cast_one,div_one,pow_one] at h
-  have e:Complex.exp ((a:ℂ)*Complex.I)-Complex.exp ((b:ℂ)*Complex.I)=
-      Complex.exp ((b:ℂ)*Complex.I)*(Complex.exp (((a-b:ℝ):ℂ)*Complex.I)-1):=by
-    rw [mul_sub,<-Complex.exp_add,mul_one];push_cast;ring_nf
-  rw [e,norm_mul,Complex.norm_exp_ofReal_mul_I,one_mul]
+  have e:𝒞 ((a:ℂ)*𝒜)-𝒞 ((b:ℂ)*𝒜)= 𝒞 ((b:ℂ)*𝒜)*(𝒞 (((a-b:ℝ):ℂ)*𝒜)-1):=by
+    rw [mul_sub,<-𝓂,mul_one];push_cast;ring_nf
+  rw [e,norm_mul,𝒳,one_mul]
   exact h
 lemma zQaz {f:ℕ->ℂ} (hf:Summable f) {K:ℕ} (hK:K<=n):
- ∑' k,f k-∑ k∈Finset.range K,f k=∑ k∈Finset.Ico K n,f k+∑' k,f (k+n):=by
+ ∑' k,f k-∑ k∈𝒤 K,f k=∑ k∈𝔄 K n,f k+∑' k,f (k+n):=by
  rw [←hf.sum_add_tsum_nat_add n,Finset.sum_Ico_eq_sub _ hK]
  ring
 lemma zQ83 {z:ℂ} (hz: ‖z‖ <1) {f:ℕ->ℂ} (hfb:∀ k, ‖f k‖ <=n* ‖z‖ ^k):
@@ -7211,10 +7055,10 @@ lemma zQ83 {z:ℂ} (hz: ‖z‖ <1) {f:ℕ->ℂ} (hfb:∀ k, ‖f k‖ <=n* ‖z
           funext k;rw [pow_add];ring,tsum_mul_left,tsum_geometric_of_lt_one (norm_nonneg z) hz]
         ring
 lemma zQb0 {g:ℕ->ℝ} (hg0:∀ k,0<=g k) (hg:Summable g) (K:ℕ):
-    ∑ k∈Finset.Ico K n,g k<=∑' k,g (k+K):=by
+    ∑ k∈𝔄 K n,g k<=∑' k,g (k+K):=by
   rcases le_total K n with hKn | hKn
-  · rw [Finset.sum_Ico_eq_sum_range]
-    calc ∑ k∈Finset.range (n-K),g (K+k)=∑ k∈Finset.range (n-K),g (k+K):=by
+  · rw [Ċ]
+    calc ∑ k∈𝒤 (n-K),g (K+k)=∑ k∈𝒤 (n-K),g (k+K):=by
           simp_rw [add_comm K]
       _<=∑' k,g (k+K):=Summable.sum_le_tsum _ (fun k _=>hg0 _) ((summable_nat_add_iff K).mpr hg)
   · rw [Finset.Ico_eq_empty_of_le hKn,Finset.sum_empty]
@@ -7226,17 +7070,16 @@ open MeasureTheory Filter Complex OMA.CL OMA.TR OMA.SR OMA.P_arxiv_2409_03687
 open OMA.S_arxiv_2409_03687
 open scoped Topology Nat ComplexConjugate Real InnerProductSpace RealInnerProductSpace
 namespace OMA.PR
-noncomputable local instance instMSUN (n:ℕ):MeasurableSpace (Matrix.unitaryGroup (Fin n) ℂ):=
+noncomputable local instance instMSUN (n:ℕ):MeasurableSpace (𝒠 (Fin n) ℂ):=
  borel _
-local instance instBSUN (n:ℕ):BorelSpace (Matrix.unitaryGroup (Fin n) ℂ):=⟨rfl⟩
+local instance instBSUN (n:ℕ):BorelSpace (𝒠 (Fin n) ℂ):=⟨rfl⟩
 variable {n:ℕ}
 noncomputable def Sval (z u v:ℂ):ℝ:=
- ‖u‖ ^2*(-Real.log (1- ‖z‖ ^2))+2*(conj z*u*conj v).re/(1- ‖z‖ ^2)+
+ ‖u‖ ^2*(-𝔤 (1- ‖z‖ ^2))+2*(conj z*u*conj v).re/(1- ‖z‖ ^2)+
   ‖v‖ ^2/(1- ‖z‖ ^2)^2
 lemma zQf6 (z:ℂ) (k:ℕ): ‖αc z k‖ *((k:ℝ)+1)= ‖z‖ ^(k+1):=by
  unfold αc
- rw [norm_neg,norm_div,norm_pow,show ((k:ℂ)+1)=(((k:ℝ)+1:ℝ):ℂ) by push_cast;ring,
-  Complex.norm_real,Real.norm_eq_abs,abs_of_pos (by positivity)]
+ rw [norm_neg,norm_div,norm_pow,show ((k:ℂ)+1)=(((k:ℝ)+1:ℝ):ℂ) by push_cast;ring, 𝒵,𝒱,abs_of_pos (by positivity)]
  field_simp
 noncomputable def gα (z:ℂ) (k:ℕ):ℝ:= ‖αc z k‖ ^2*((k:ℝ)+1)
 noncomputable def gβ (z:ℂ) (k:ℕ):ℝ:= ‖βc z k‖ ^2*((k:ℝ)+1)
@@ -7258,7 +7101,7 @@ lemma zQ9b {z:ℂ} (hz: ‖z‖ <1):Summable (gα z):=by
     _= ‖z‖ ^k:=one_mul _
 lemma zQ9c {z:ℂ} (hz: ‖z‖ <1):Summable (gβ z):=by
  have hr: ‖‖z‖ ^2‖ <1:=by
-  rw [Real.norm_eq_abs,abs_of_nonneg (by positivity)]
+  rw [𝒱,abs_of_nonneg (by positivity)]
   have:=norm_nonneg z;nlinarith
  have h1:=summable_pow_mul_geometric_of_norm_lt_one (R:=ℝ) 1 hr
  have h2:=summable_geometric_of_lt_one (by positivity:(0:ℝ)<= ‖z‖ ^2)
@@ -7278,90 +7121,90 @@ lemma zQa1 (a b a' b' u v:ℂ):
     simp only [map_sub,mul_sub,Complex.sub_re];ring
   rw [e]
   refine (abs_add_le _ _).trans (add_le_add ?_ ?_)
-  · refine (Complex.abs_re_le_norm _).trans (le_of_eq ?_)
-    rw [norm_mul,Complex.norm_conj]
-  · refine (Complex.abs_re_le_norm _).trans (le_of_eq ?_)
-    rw [norm_mul,Complex.norm_conj]
-lemma L1_A {z:ℂ} (hz: ‖z‖ <1) (μ:Measure (Matrix.unitaryGroup (Fin n) ℂ)) [IsProbabilityMeasure μ]
+  · refine (𝓽 _).trans (le_of_eq ?_)
+    rw [norm_mul,𝒽]
+  · refine (𝓽 _).trans (le_of_eq ?_)
+    rw [norm_mul,𝒽]
+lemma L1_A {z:ℂ} (hz: ‖z‖ <1) (μ:Measure (𝒠 (Fin n) ℂ)) [IsProbabilityMeasure μ]
     (zQ8:μ.IsMulLeftInvariant) {K:ℕ} (hK:K<=n) {ε:ℝ} (hε:0<ε):
     ∫ U, ‖Aser z U.val-AK z K U.val‖ ∂μ<=
       ε/2+(∑' k,gα z (k+K))/(2*ε)+n* ‖z‖ ^n/(1- ‖z‖):=by
-  have hpt:∀ U:Matrix.unitaryGroup (Fin n) ℂ, ‖Aser z U.val-AK z K U.val‖ <=
-      ‖∑ k∈Finset.Ico K n,αc z k*conj ((U.val^(k+1)).trace)‖ +n* ‖z‖ ^n/(1- ‖z‖):=by
+  have hpt:∀ U:𝒠 (Fin n) ℂ, ‖Aser z U.val-AK z K U.val‖ <=
+      ‖∑ k∈𝔄 K n,αc z k*conj ((U.val^(k+1)).trace)‖ +n* ‖z‖ ^n/(1- ‖z‖):=by
     intro U
     unfold Aser AK
     rw [zQaz (zQgk hz U.2) hK]
     refine (norm_add_le _ _).trans (add_le_add le_rfl (zQ83 hz
       (f:=fun k=>αc z k*conj ((U.val^(k+1)).trace)) fun k=>?_))
-    rw [norm_mul,Complex.norm_conj]
+    rw [norm_mul,𝒽]
     calc ‖αc z k‖ * ‖(U.val^(k+1)).trace‖ <= ‖z‖ ^(k+1)*n:=
           mul_le_mul (zQ4p z k) (zQ12 U.2 _) (norm_nonneg _) (by positivity)
       _ ≤ n * ‖z‖ ^k:=by
           rw [pow_succ]
           have h1: ‖z‖ <=1:=hz.le
           have:=mul_le_mul_of_nonneg_right
-            (mul_le_mul_of_nonneg_left h1 (pow_nonneg (norm_nonneg z) k)) (Nat.cast_nonneg n:(0:ℝ)<=n)
+            (mul_le_mul_of_nonneg_left h1 (pow_nonneg (norm_nonneg z) k)) (𝓔 n:(0:ℝ)<=n)
           linarith [this]
-  have hc1:Continuous fun U:Matrix.unitaryGroup (Fin n) ℂ=> ‖Aser z U.val-AK z K U.val‖ :=by
+  have hc1:Continuous fun U:𝒠 (Fin n) ℂ=> ‖Aser z U.val-AK z K U.val‖ :=by
     unfold AK
     exact ((zQ3m hz).sub (continuous_finsetSum _ fun k _=>continuous_const.mul
-      (Complex.continuous_conj.comp (zQo _)))).norm
-  have hc2:Continuous fun U:Matrix.unitaryGroup (Fin n) ℂ=>
-      ‖∑ k∈Finset.Ico K n,αc z k*conj ((U.val^(k+1)).trace)‖ :=
+      (𝓄.comp (zQo _)))).norm
+  have hc2:Continuous fun U:𝒠 (Fin n) ℂ=>
+      ‖∑ k∈𝔄 K n,αc z k*conj ((U.val^(k+1)).trace)‖ :=
     (continuous_finsetSum _ fun k _=>continuous_const.mul
-      (Complex.continuous_conj.comp (zQo _))).norm
+      (𝓄.comp (zQo _))).norm
   calc ∫ U, ‖Aser z U.val-AK z K U.val‖ ∂μ
-      ≤ ∫ U,(‖∑ k∈Finset.Ico K n,αc z k*conj ((U.val^(k+1)).trace)‖ +
+      ≤ ∫ U,(‖∑ k∈𝔄 K n,αc z k*conj ((U.val^(k+1)).trace)‖ +
           n* ‖z‖ ^n/(1- ‖z‖)) ∂μ:=
         integral_mono (zQ5 μ hc1)
           ((zQ5 μ hc2).add (integrable_const _)) hpt
-    _ = ∫ U, ‖∑ k∈Finset.Ico K n,αc z k*conj ((U.val^(k+1)).trace)‖ ∂μ+
+    _ = ∫ U, ‖∑ k∈𝔄 K n,αc z k*conj ((U.val^(k+1)).trace)‖ ∂μ+
           n* ‖z‖ ^n/(1- ‖z‖):=by
         rw [integral_add (zQ5 μ hc2) (integrable_const _),integral_const]
         simp
-    _ ≤ (ε/2+(∑ k∈Finset.Ico K n, ‖αc z k‖ ^2*((k:ℝ)+1))/(2*ε))+
+    _ ≤ (ε/2+(∑ k∈𝔄 K n, ‖αc z k‖ ^2*((k:ℝ)+1))/(2*ε))+
           n* ‖z‖ ^n/(1- ‖z‖):=by
         gcongr
-        exact zQhy μ zQ8 _ (fun k hk=>by have:=(Finset.mem_Ico.mp hk).2;omega) _ hε
+        exact zQhy μ zQ8 _ (fun k hk=>by have:=(ď.mp hk).2;omega) _ hε
     _ ≤ ε/2+(∑' k,gα z (k+K))/(2*ε)+n* ‖z‖ ^n/(1- ‖z‖):=by
         gcongr
         exact zQb0 (fun k=>by unfold gα;positivity) (zQ9b hz) K
-lemma L1_B {z:ℂ} (hz: ‖z‖ <1) (μ:Measure (Matrix.unitaryGroup (Fin n) ℂ)) [IsProbabilityMeasure μ]
+lemma L1_B {z:ℂ} (hz: ‖z‖ <1) (μ:Measure (𝒠 (Fin n) ℂ)) [IsProbabilityMeasure μ]
     (zQ8:μ.IsMulLeftInvariant) {K:ℕ} (hK:K<=n) {ε:ℝ} (hε:0<ε):
     ∫ U, ‖zQq z U.val-BK z K U.val‖ ∂μ<=
       ε/2+(∑' k,gβ z (k+K))/(2*ε)+n* ‖z‖ ^n/(1- ‖z‖):=by
-  have hpt:∀ U:Matrix.unitaryGroup (Fin n) ℂ, ‖zQq z U.val-BK z K U.val‖ <=
-      ‖∑ k∈Finset.Ico K n,βc z k*conj ((U.val^(k+1)).trace)‖ +n* ‖z‖ ^n/(1- ‖z‖):=by
+  have hpt:∀ U:𝒠 (Fin n) ℂ, ‖zQq z U.val-BK z K U.val‖ <=
+      ‖∑ k∈𝔄 K n,βc z k*conj ((U.val^(k+1)).trace)‖ +n* ‖z‖ ^n/(1- ‖z‖):=by
     intro U
     unfold zQq BK
     rw [zQaz (zQgl hz U.2) hK]
     refine (norm_add_le _ _).trans (add_le_add le_rfl (zQ83 hz
       (f:=fun k=>βc z k*conj ((U.val^(k+1)).trace)) fun k=>?_))
-    rw [norm_mul,Complex.norm_conj]
+    rw [norm_mul,𝒽]
     calc ‖βc z k‖ * ‖(U.val^(k+1)).trace‖ <= ‖z‖ ^k*n:=
           mul_le_mul (zQ6i z k) (zQ12 U.2 _) (norm_nonneg _) (by positivity)
       _=n* ‖z‖ ^k:=by ring
-  have hc1:Continuous fun U:Matrix.unitaryGroup (Fin n) ℂ=> ‖zQq z U.val-BK z K U.val‖ :=by
+  have hc1:Continuous fun U:𝒠 (Fin n) ℂ=> ‖zQq z U.val-BK z K U.val‖ :=by
     unfold BK
     exact ((zQ1d hz).sub (continuous_finsetSum _ fun k _=>continuous_const.mul
-      (Complex.continuous_conj.comp (zQo _)))).norm
-  have hc2:Continuous fun U:Matrix.unitaryGroup (Fin n) ℂ=>
-      ‖∑ k∈Finset.Ico K n,βc z k*conj ((U.val^(k+1)).trace)‖ :=
+      (𝓄.comp (zQo _)))).norm
+  have hc2:Continuous fun U:𝒠 (Fin n) ℂ=>
+      ‖∑ k∈𝔄 K n,βc z k*conj ((U.val^(k+1)).trace)‖ :=
     (continuous_finsetSum _ fun k _=>continuous_const.mul
-      (Complex.continuous_conj.comp (zQo _))).norm
+      (𝓄.comp (zQo _))).norm
   calc ∫ U, ‖zQq z U.val-BK z K U.val‖ ∂μ
-      ≤ ∫ U,(‖∑ k∈Finset.Ico K n,βc z k*conj ((U.val^(k+1)).trace)‖ +
+      ≤ ∫ U,(‖∑ k∈𝔄 K n,βc z k*conj ((U.val^(k+1)).trace)‖ +
           n* ‖z‖ ^n/(1- ‖z‖)) ∂μ:=
         integral_mono (zQ5 μ hc1)
           ((zQ5 μ hc2).add (integrable_const _)) hpt
-    _ = ∫ U, ‖∑ k∈Finset.Ico K n,βc z k*conj ((U.val^(k+1)).trace)‖ ∂μ+
+    _ = ∫ U, ‖∑ k∈𝔄 K n,βc z k*conj ((U.val^(k+1)).trace)‖ ∂μ+
           n* ‖z‖ ^n/(1- ‖z‖):=by
         rw [integral_add (zQ5 μ hc2) (integrable_const _),integral_const]
         simp
-    _ ≤ (ε/2+(∑ k∈Finset.Ico K n, ‖βc z k‖ ^2*((k:ℝ)+1))/(2*ε))+
+    _ ≤ (ε/2+(∑ k∈𝔄 K n, ‖βc z k‖ ^2*((k:ℝ)+1))/(2*ε))+
           n* ‖z‖ ^n/(1- ‖z‖):=by
         gcongr
-        exact zQhy μ zQ8 _ (fun k hk=>by have:=(Finset.mem_Ico.mp hk).2;omega) _ hε
+        exact zQhy μ zQ8 _ (fun k hk=>by have:=(ď.mp hk).2;omega) _ hε
     _ ≤ ε/2+(∑' k,gβ z (k+K))/(2*ε)+n* ‖z‖ ^n/(1- ‖z‖):=by
         gcongr
         exact zQb0 (fun k=>by unfold gβ;positivity) (zQ9c hz) K
@@ -7372,24 +7215,24 @@ open MeasureTheory Filter Complex OMA.CL OMA.TR OMA.SR OMA.P_arxiv_2409_03687
 open OMA.S_arxiv_2409_03687
 open scoped Topology Nat ComplexConjugate Real InnerProductSpace RealInnerProductSpace
 namespace OMA.PR
-noncomputable local instance instMSUO (n:ℕ):MeasurableSpace (Matrix.unitaryGroup (Fin n) ℂ):=
+noncomputable local instance instMSUO (n:ℕ):MeasurableSpace (𝒠 (Fin n) ℂ):=
  borel _
-local instance instBSUO (n:ℕ):BorelSpace (Matrix.unitaryGroup (Fin n) ℂ):=⟨rfl⟩
+local instance instBSUO (n:ℕ):BorelSpace (𝒠 (Fin n) ℂ):=⟨rfl⟩
 lemma zQ70 {z:ℂ} (hz: ‖z‖ <1) (u v:ℂ):
-    Tendsto (fun K:ℕ=>Complex.exp (-(((∑ j:Fin K, ‖dco z u v j‖ ^2*((j:ℝ)+1))/4:ℝ):ℂ)))
-      atTop (𝓝 (Complex.exp (-((Sval z u v/4:ℝ):ℂ)))):=by
+    Tendsto (fun K:ℕ=>𝒞 (-(((∑ j:Fin K, ‖dco z u v j‖ ^2*((j:ℝ)+1))/4:ℝ):ℂ)))
+      atTop (𝓝 (𝒞 (-((Sval z u v/4:ℝ):ℂ)))):=by
   have h1:=(zQgn hz u v).tendsto_sum_nat
   have h2:Tendsto (fun K:ℕ=>∑ j:Fin K, ‖dco z u v j‖ ^2*((j:ℝ)+1)) atTop
       (𝓝 (Sval z u v)):=by
     refine h1.congr fun K=>?_
     exact (Fin.sum_univ_eq_sum_range (fun j=> ‖dco z u v j‖ ^2*((j:ℝ)+1)) K).symm
-  have hc:Continuous fun x:ℝ=>Complex.exp (-((x/4:ℝ):ℂ)):=by fun_prop
+  have hc:Continuous fun x:ℝ=>𝒞 (-((x/4:ℝ):ℂ)):=by fun_prop
   exact (hc.tendsto _).comp h2
 theorem zQ6j {z:ℂ} (hz: ‖z‖ <1)
-    (μ:(n:ℕ)->Measure (Matrix.unitaryGroup (Fin n) ℂ)) [∀ n,IsProbabilityMeasure (μ n)]
+    (μ:(n:ℕ)->Measure (𝒠 (Fin n) ℂ)) [∀ n,IsProbabilityMeasure (μ n)]
     (zQ8:∀ n,(μ n).IsMulLeftInvariant) (u v:ℂ):
-    Tendsto (fun n=>∫ U,Complex.exp ((⟪pairMap z U,zQl u v⟫_ℝ:ℂ)*Complex.I) ∂(μ n)) atTop
-      (𝓝 (Complex.exp (-((Sval z u v/4:ℝ):ℂ)))):=by
+    Tendsto (fun n=>∫ U,𝒞 ((⟪pairMap z U,zQl u v⟫_ℝ:ℂ)*𝒜) ∂(μ n)) atTop
+      (𝓝 (𝒞 (-((Sval z u v/4:ℝ):ℂ)))):=by
   rw [Metric.tendsto_atTop]
   intro η hη
   set C:ℝ:= ‖u‖ + ‖v‖ +1 with hC
@@ -7413,46 +7256,42 @@ theorem zQ6j {z:ℂ} (hz: ‖z‖ <1)
   have hKn:K<=n:=le_trans (le_max_right _ _) hn
   have hTα:∑' k,gα z (k+K)<=ε^2:=by
     have:=hK1 K (le_max_left _ _)
-    rw [Real.dist_eq,sub_zero] at this
+    rw [𝖜,sub_zero] at this
     exact (le_abs_self _).trans this.le
   have hTβ:∑' k,gβ z (k+K)<=ε^2:=by
     have:=hK2 K (le_trans (le_max_left _ _) (le_max_right _ _))
-    rw [Real.dist_eq,sub_zero] at this
+    rw [𝖜,sub_zero] at this
     exact (le_abs_self _).trans this.le
   have htl:(n:ℝ)* ‖z‖ ^n/(1- ‖z‖)<=ε:=by
     have:=hN2 n hn2
-    rw [Real.dist_eq,sub_zero] at this
+    rw [𝖜,sub_zero] at this
     exact (le_abs_self _).trans this.le
-  set ψ:=∫ U,Complex.exp ((lin (fun j:Fin K=>dco z u v j) (trv K U.val):ℂ)*Complex.I) ∂(μ n)
+  set ψ:=∫ U,𝒞 ((lin (fun j:Fin K=>dco z u v j) (trv K U.val):ℂ)*𝒜) ∂(μ n)
     with hψ
-  have zQk7:Continuous fun t:Fin K->ℂ=>
-      Complex.exp ((lin (fun j:Fin K=>dco z u v j) t:ℂ)*Complex.I):=by
+  have zQk7:Continuous fun t:Fin K->ℂ=> 𝒞 ((lin (fun j:Fin K=>dco z u v j) t:ℂ)*𝒜):=by
     unfold lin;fun_prop
-  have hψ':ψ=∫ t,Complex.exp ((lin (fun j:Fin K=>dco z u v j) t:ℂ)*Complex.I) ∂zQ33 K (μ n):=by
+  have hψ':ψ=∫ t,𝒞 ((lin (fun j:Fin K=>dco z u v j) t:ℂ)*𝒜) ∂zQ33 K (μ n):=by
     rw [hψ,zQ33,integral_map (zQ1n K (μ n)) zQk7.aestronglyMeasurable]
   have hA:=L1_A hz (μ n) (zQ8 n) hKn hε0
   have hB:=L1_B hz (μ n) (zQ8 n) hKn hε0
-  have hcA:Continuous fun U:Matrix.unitaryGroup (Fin n) ℂ=> ‖Aser z U.val-AK z K U.val‖ :=by
+  have hcA:Continuous fun U:𝒠 (Fin n) ℂ=> ‖Aser z U.val-AK z K U.val‖ :=by
     unfold AK
     exact ((zQ3m hz).sub (continuous_finset_sum _ fun k _=>continuous_const.mul
-      (Complex.continuous_conj.comp (zQo _)))).norm
-  have hcB:Continuous fun U:Matrix.unitaryGroup (Fin n) ℂ=> ‖zQq z U.val-BK z K U.val‖ :=by
+      (𝓄.comp (zQo _)))).norm
+  have hcB:Continuous fun U:𝒠 (Fin n) ℂ=> ‖zQq z U.val-BK z K U.val‖ :=by
     unfold BK
     exact ((zQ1d hz).sub (continuous_finset_sum _ fun k _=>continuous_const.mul
-      (Complex.continuous_conj.comp (zQo _)))).norm
-  have hcP:Continuous fun U:Matrix.unitaryGroup (Fin n) ℂ=>
-      Complex.exp ((⟪pairMap z U,zQl u v⟫_ℝ:ℂ)*Complex.I):=
-    Complex.continuous_exp.comp ((Complex.continuous_ofReal.comp
+      (𝓄.comp (zQo _)))).norm
+  have hcP:Continuous fun U:𝒠 (Fin n) ℂ=> 𝒞 ((⟪pairMap z U,zQl u v⟫_ℝ:ℂ)*𝒜):=
+    𝓊.comp ((𝒣.comp
       ((zQ1e hz).inner continuous_const)).mul continuous_const)
-  have hcL:Continuous fun U:Matrix.unitaryGroup (Fin n) ℂ=>
-      Complex.exp ((lin (fun j:Fin K=>dco z u v j) (trv K U.val):ℂ)*Complex.I):=
+  have hcL:Continuous fun U:𝒠 (Fin n) ℂ=> 𝒞 ((lin (fun j:Fin K=>dco z u v j) (trv K U.val):ℂ)*𝒜):=
     zQk7.comp ((zQ3t K n).comp continuous_subtype_val)
-  have h1 : ‖∫ U,Complex.exp ((⟪pairMap z U,zQl u v⟫_ℝ:ℂ)*Complex.I) ∂(μ n)-ψ‖ <=
+  have h1 : ‖∫ U,𝒞 ((⟪pairMap z U,zQl u v⟫_ℝ:ℂ)*𝒜) ∂(μ n)-ψ‖ <=
       ‖u‖ *(2*ε)+ ‖v‖ *(2*ε):=by
     rw [hψ,<-integral_sub (zQ1o (μ n) hcP) (zQ1o (μ n) hcL)]
     refine (norm_integral_le_integral_norm _).trans ?_
-    calc ∫ U, ‖Complex.exp ((⟪pairMap z U,zQl u v⟫_ℝ:ℂ)*Complex.I)-
-          Complex.exp ((lin (fun j:Fin K=>dco z u v j) (trv K U.val):ℂ)*Complex.I)‖ ∂(μ n)
+    calc ∫ U, ‖𝒞 ((⟪pairMap z U,zQl u v⟫_ℝ:ℂ)*𝒜)- 𝒞 ((lin (fun j:Fin K=>dco z u v j) (trv K U.val):ℂ)*𝒜)‖ ∂(μ n)
         ≤ ∫ U,(‖u‖ * ‖Aser z U.val-AK z K U.val‖ + ‖v‖ * ‖zQq z U.val-BK z K U.val‖) ∂(μ n):=by
           refine integral_mono (zQ5 (μ n) (hcP.sub hcL).norm)
             (((zQ5 (μ n) hcA).const_mul _).add
@@ -7477,18 +7316,16 @@ theorem zQ6j {z:ℂ} (hz: ‖z‖ <1)
               rw [div_le_iff₀ (by positivity)];nlinarith
             linarith
           gcongr
-  have h2: ‖ψ-Complex.exp (-(((∑ j:Fin K, ‖dco z u v j‖ ^2*((j:ℝ)+1))/4:ℝ):ℂ))‖ <η/4:=by
+  have h2: ‖ψ-𝒞 (-(((∑ j:Fin K, ‖dco z u v j‖ ^2*((j:ℝ)+1))/4:ℝ):ℂ))‖ <η/4:=by
     rw [hψ',<-dist_eq_norm];exact hN1 n hn1
-  have h3: ‖Complex.exp (-(((∑ j:Fin K, ‖dco z u v j‖ ^2*((j:ℝ)+1))/4:ℝ):ℂ))-
-      Complex.exp (-((Sval z u v/4:ℝ):ℂ))‖ <η/4:=by
+  have h3: ‖𝒞 (-(((∑ j:Fin K, ‖dco z u v j‖ ^2*((j:ℝ)+1))/4:ℝ):ℂ))- 𝒞 (-((Sval z u v/4:ℝ):ℂ))‖ <η/4:=by
     rw [←dist_eq_norm]
     exact hK3 K (le_trans (le_max_right _ _) (le_max_right _ _))
   rw [dist_eq_norm]
-  set X1:ℂ:=∫ U,Complex.exp ((⟪pairMap z U,zQl u v⟫_ℝ:ℂ)*Complex.I) ∂(μ n)-ψ with hX1
-  set X2:ℂ:=ψ-Complex.exp (-(((∑ j:Fin K, ‖dco z u v j‖ ^2*((j:ℝ)+1))/4:ℝ):ℂ))
+  set X1:ℂ:=∫ U,𝒞 ((⟪pairMap z U,zQl u v⟫_ℝ:ℂ)*𝒜) ∂(μ n)-ψ with hX1
+  set X2:ℂ:=ψ-𝒞 (-(((∑ j:Fin K, ‖dco z u v j‖ ^2*((j:ℝ)+1))/4:ℝ):ℂ))
     with hX2
-  set X3:ℂ:=Complex.exp (-(((∑ j:Fin K, ‖dco z u v j‖ ^2*((j:ℝ)+1))/4:ℝ):ℂ))-
-      Complex.exp (-((Sval z u v/4:ℝ):ℂ)) with hX3
+  set X3:ℂ:=𝒞 (-(((∑ j:Fin K, ‖dco z u v j‖ ^2*((j:ℝ)+1))/4:ℝ):ℂ))- 𝒞 (-((Sval z u v/4:ℝ):ℂ)) with hX3
   have zQ2c: ‖X1+X2+X3‖ <= ‖X1‖ + ‖X2‖ + ‖X3‖ :=norm_add₃_le
   rw [hX1,hX2,hX3] at zQ2c
   simp only [sub_add_sub_cancel] at zQ2c
@@ -7502,28 +7339,26 @@ lemma zQcy {z:ℂ} (hz: ‖z‖ <1) (u v:ℂ) (w:ℂ× ℂ):
  ⟪zQ2u z w,zQl u v⟫_ℝ=
       ((z*conj u+conj v/(1-(‖z‖ :ℂ)^2))*w.1).re+(((dlt z:ℂ)*conj u)*w.2).re:=by
  have hr:conj (1-(‖z‖ :ℂ)^2)=1-(‖z‖ :ℂ)^2:=by
-  simp [map_sub,map_pow,Complex.conj_ofReal]
+  simp [map_sub,map_pow,𝒻]
  rw [zQ2u,zQ3n]
  simp only [zQl,WithLp.ofLp_toLp]
- rw [←Complex.conj_re (u*_),<-Complex.conj_re (v*_)]
- simp only [map_mul,map_add,map_div₀,Complex.conj_conj,Complex.conj_ofReal,hr]
- simp only [add_mul,mul_add,Complex.add_re]
+ rw [←𝕴 (u*_),<-𝕴 (v*_)]
+ simp only [map_mul,map_add,map_div₀,𝔷,𝒻,hr]
+ simp only [add_mul,mul_add,𝔨]
  ring_nf
 theorem zQb1 {z:ℂ} (hz: ‖z‖ <1) (u v:ℂ):
- ∫ w,Complex.exp ((⟪zQ2u z w,zQl u v⟫_ℝ:ℂ)*Complex.I) ∂gam=
-   Complex.exp (-((Sval z u v/4:ℝ):ℂ)):=by
+ ∫ w,𝒞 ((⟪zQ2u z w,zQl u v⟫_ℝ:ℂ)*𝒜) ∂gam= 𝒞 (-((Sval z u v/4:ℝ):ℂ)):=by
  set c1:ℂ:=z*conj u+conj v/(1-(‖z‖ :ℂ)^2)
  set c2:ℂ:=(dlt z:ℂ)*conj u
- have e:∀ w:ℂ× ℂ,Complex.exp ((⟪zQ2u z w,zQl u v⟫_ℝ:ℂ)*Complex.I)=
-  Complex.exp ((((c1*w.1).re:ℝ):ℂ)*Complex.I)*Complex.exp ((((c2*w.2).re:ℝ):ℂ)*Complex.I):=by
+ have e:∀ w:ℂ× ℂ,𝒞 ((⟪zQ2u z w,zQl u v⟫_ℝ:ℂ)*𝒜)= 𝒞 ((((c1*w.1).re:ℝ):ℂ)*𝒜)*𝒞 ((((c2*w.2).re:ℝ):ℂ)*𝒜):=by
   intro w
-  rw [zQcy hz,<-Complex.exp_add]
+  rw [zQcy hz,<-𝓂]
   congr 1
   push_cast;ring
  simp_rw [e]
- rw [gam,integral_prod_mul (fun x:ℂ=>Complex.exp ((((c1*x).re:ℝ):ℂ)*Complex.I))
-  (fun y:ℂ=>Complex.exp ((((c2*y).re:ℝ):ℂ)*Complex.I)),zQ6h,zQ6h,
-    <-Complex.exp_add]
+ rw [gam,integral_prod_mul (fun x:ℂ=>𝒞 ((((c1*x).re:ℝ):ℂ)*𝒜))
+  (fun y:ℂ=>𝒞 ((((c2*y).re:ℝ):ℂ)*𝒜)),zQ6h,zQ6h,
+    <-𝓂]
  congr 1
  have hc:=zQgo hz u v
  rw [Sval,<-hc]
@@ -7536,21 +7371,21 @@ open MeasureTheory Filter Complex OMA.CL OMA.TR OMA.SR OMA.P_arxiv_2409_03687
 open OMA.S_arxiv_2409_03687
 open scoped Topology Nat ComplexConjugate Real InnerProductSpace RealInnerProductSpace
 namespace OMA.PR
-noncomputable local instance instMSUQ (n:ℕ):MeasurableSpace (Matrix.unitaryGroup (Fin n) ℂ):=
+noncomputable local instance instMSUQ (n:ℕ):MeasurableSpace (𝒠 (Fin n) ℂ):=
  borel _
-local instance instBSUQ (n:ℕ):BorelSpace (Matrix.unitaryGroup (Fin n) ℂ):=⟨rfl⟩
+local instance instBSUQ (n:ℕ):BorelSpace (𝒠 (Fin n) ℂ):=⟨rfl⟩
 variable {n:ℕ}
 lemma zQ2q (z:ℂ):Continuous (zQ2u z):=by
  unfold zQ2u
  exact zQ4k.comp (((continuous_const.mul continuous_fst).add
   (continuous_const.mul continuous_snd)).prodMk (continuous_fst.div_const _))
-noncomputable def Φe (x:E2):ℂ:=Complex.exp (WithLp.ofLp x).1*(WithLp.ofLp x).2
+noncomputable def Φe (x:E2):ℂ:=𝒞 (WithLp.ofLp x).1*(WithLp.ofLp x).2
 lemma zQ1i:Continuous Φe:=by
  unfold Φe
  have h:=(WithLp.prodContinuousLinearEquiv 2 ℝ ℂ ℂ).continuous
- exact (Complex.continuous_exp.comp (continuous_fst.comp h)).mul (continuous_snd.comp h)
-lemma zQhz (a b:ℂ):Φe (zQl a b)=Complex.exp a*b:=rfl
-noncomputable def zQ86 {z:ℂ} (hz: ‖z‖ <1) (μ:Measure (Matrix.unitaryGroup (Fin n) ℂ))
+ exact (𝓊.comp (continuous_fst.comp h)).mul (continuous_snd.comp h)
+lemma zQhz (a b:ℂ):Φe (zQl a b)=𝒞 a*b:=rfl
+noncomputable def zQ86 {z:ℂ} (hz: ‖z‖ <1) (μ:Measure (𝒠 (Fin n) ℂ))
  [IsProbabilityMeasure μ]:ProbabilityMeasure E2:=
  ⟨μ.map (pairMap z),Measure.isProbabilityMeasure_map (zQ1e hz).measurable.aemeasurable⟩
 noncomputable def zQgp (z:ℂ):ProbabilityMeasure E2:=
@@ -7559,7 +7394,7 @@ lemma zQf7 (t:E2):zQl (WithLp.ofLp t).1 (WithLp.ofLp t).2=t:=by
  show WithLp.toLp 2 ((WithLp.ofLp t).1,(WithLp.ofLp t).2)=t
  rw [Prod.mk.eta,WithLp.toLp_ofLp]
 theorem zQe5 {z:ℂ} (hz: ‖z‖ <1)
-    (μ:(n:ℕ)->Measure (Matrix.unitaryGroup (Fin n) ℂ)) [∀ n,IsProbabilityMeasure (μ n)]
+    (μ:(n:ℕ)->Measure (𝒠 (Fin n) ℂ)) [∀ n,IsProbabilityMeasure (μ n)]
     (zQ8:∀ n,(μ n).IsMulLeftInvariant):
     Tendsto (fun n=>zQ86 hz (μ n)) atTop (𝓝 (zQgp z)):=by
   rw [ProbabilityMeasure.tendsto_iff_tendsto_charFun]
@@ -7567,31 +7402,27 @@ theorem zQe5 {z:ℂ} (hz: ‖z‖ <1)
   rw [←zQf7 t]
   have h1:∀ n,charFun ((zQ86 hz (μ n):ProbabilityMeasure E2):Measure E2)
       (zQl (WithLp.ofLp t).1 (WithLp.ofLp t).2)=
-      ∫ U,Complex.exp ((⟪pairMap z U,zQl (WithLp.ofLp t).1 (WithLp.ofLp t).2⟫_ℝ:ℂ)*
-        Complex.I) ∂(μ n):=by
+      ∫ U,𝒞 ((⟪pairMap z U,zQl (WithLp.ofLp t).1 (WithLp.ofLp t).2⟫_ℝ:ℂ)* 𝒜) ∂(μ n):=by
     intro n
     rw [charFun_apply]
-    change ∫ x,Complex.exp ((⟪x,_⟫_ℝ:ℂ)*Complex.I) ∂((μ n).map (pairMap z))=_
+    change ∫ x,𝒞 ((⟪x,_⟫_ℝ:ℂ)*𝒜) ∂((μ n).map (pairMap z))=_
     rw [integral_map (zQ1e hz).measurable.aemeasurable
-      (by fun_prop:Continuous fun x:E2=>
-        Complex.exp ((⟪x,zQl (WithLp.ofLp t).1 (WithLp.ofLp t).2⟫_ℝ:ℂ)*Complex.I)).aestronglyMeasurable]
+      (by fun_prop:Continuous fun x:E2=> 𝒞 ((⟪x,zQl (WithLp.ofLp t).1 (WithLp.ofLp t).2⟫_ℝ:ℂ)*𝒜)).aestronglyMeasurable]
   have h2:charFun ((zQgp z:ProbabilityMeasure E2):Measure E2)
-      (zQl (WithLp.ofLp t).1 (WithLp.ofLp t).2)=
-      Complex.exp (-((Sval z (WithLp.ofLp t).1 (WithLp.ofLp t).2/4:ℝ):ℂ)):=by
+      (zQl (WithLp.ofLp t).1 (WithLp.ofLp t).2)= 𝒞 (-((Sval z (WithLp.ofLp t).1 (WithLp.ofLp t).2/4:ℝ):ℂ)):=by
     rw [charFun_apply]
-    change ∫ x,Complex.exp ((⟪x,_⟫_ℝ:ℂ)*Complex.I) ∂(gam.map (zQ2u z))=_
+    change ∫ x,𝒞 ((⟪x,_⟫_ℝ:ℂ)*𝒜) ∂(gam.map (zQ2u z))=_
     rw [integral_map (zQ2q z).measurable.aemeasurable
-      (by fun_prop:Continuous fun x:E2=>
-        Complex.exp ((⟪x,zQl (WithLp.ofLp t).1 (WithLp.ofLp t).2⟫_ℝ:ℂ)*Complex.I)).aestronglyMeasurable,
+      (by fun_prop:Continuous fun x:E2=> 𝒞 ((⟪x,zQl (WithLp.ofLp t).1 (WithLp.ofLp t).2⟫_ℝ:ℂ)*𝒜)).aestronglyMeasurable,
       zQb1 hz]
   simp_rw [h1,h2]
   exact zQ6j hz μ zQ8 _ _
-theorem zQe6 {z:ℂ} (hz: ‖z‖ <1) (μ:Measure (Matrix.unitaryGroup (Fin n) ℂ))
+theorem zQe6 {z:ℂ} (hz: ‖z‖ <1) (μ:Measure (𝒠 (Fin n) ℂ))
  [IsProbabilityMeasure μ] (zQ8:μ.IsMulLeftInvariant):
  μ.map (fun U=>deriv (characteristic U) z)=(μ.map (pairMap z)).map Φe:=by
- have hm1:AEMeasurable (fun U:Matrix.unitaryGroup (Fin n) ℂ=>deriv (characteristic U) z) μ:=
+ have hm1:AEMeasurable (fun U:𝒠 (Fin n) ℂ=>deriv (characteristic U) z) μ:=
   (zQs z).measurable.aemeasurable
- have hm2:Continuous fun U:Matrix.unitaryGroup (Fin n) ℂ=>Φe (pairMap z U):=
+ have hm2:Continuous fun U:𝒠 (Fin n) ℂ=>Φe (pairMap z U):=
   zQ1i.comp (zQ1e hz)
  rw [Measure.map_map zQ1i.measurable (zQ1e hz).measurable]
  haveI:IsProbabilityMeasure (μ.map fun U=>deriv (characteristic U) z):=
@@ -7602,18 +7433,18 @@ theorem zQe6 {z:ℂ} (hz: ‖z‖ <1) (μ:Measure (Matrix.unitaryGroup (Fin n) �
  rw [integral_map hm1 f.continuous.aestronglyMeasurable,
   integral_map (show AEMeasurable (Φe∘pairMap z) μ from hm2.measurable.aemeasurable)
      f.continuous.aestronglyMeasurable]
- apply Complex.ofReal_injective
+ apply 𝔔
  rw [←integral_complex_ofReal,<-integral_complex_ofReal]
- have:=zQcx hz μ zQ8 (fun y=>((f y:ℝ):ℂ)) (Complex.continuous_ofReal.comp f.continuous)
- simpa [Function.comp,zQhz,pairMap] using this
-noncomputable def zQgq (z:ℂ) (μ:Measure (Matrix.unitaryGroup (Fin n) ℂ)) [IsProbabilityMeasure μ]:
+ have:=zQcx hz μ zQ8 (fun y=>((f y:ℝ):ℂ)) (𝒣.comp f.continuous)
+ simpa [č,zQhz,pairMap] using this
+noncomputable def zQgq (z:ℂ) (μ:Measure (𝒠 (Fin n) ℂ)) [IsProbabilityMeasure μ]:
  ProbabilityMeasure ℂ:=
  ⟨μ.map (fun U=>deriv (characteristic U) z),
   Measure.isProbabilityMeasure_map (zQs z).measurable.aemeasurable⟩
 noncomputable def zQe7 (z:ℂ):ProbabilityMeasure ℂ:=
  ⟨gam.map (Xlim z),Measure.isProbabilityMeasure_map (zQ2j z).aemeasurable⟩
 theorem zQf8 {z:ℂ} (hz: ‖z‖ <1)
- (μ:(n:ℕ)->Measure (Matrix.unitaryGroup (Fin n) ℂ)) [∀ n,IsProbabilityMeasure (μ n)]
+ (μ:(n:ℕ)->Measure (𝒠 (Fin n) ℂ)) [∀ n,IsProbabilityMeasure (μ n)]
  (zQ8:∀ n,(μ n).IsMulLeftInvariant):
  Tendsto (fun n=>zQgq z (μ n)) atTop (𝓝 (zQe7 z)):=by
  have h:=ProbabilityMeasure.tendsto_map_of_tendsto_of_continuous _ _ (zQe5 hz μ zQ8)
@@ -7640,11 +7471,11 @@ open MeasureTheory Filter Complex OMA.P_arxiv_2409_03687
 open OMA.S_arxiv_2409_03687
 open scoped Topology InnerProductSpace RealInnerProductSpace
 namespace OMA.P_arxiv_2409_03687
-noncomputable local instance instMSUA (n:ℕ):MeasurableSpace (Matrix.unitaryGroup (Fin n) ℂ):=
+noncomputable local instance instMSUA (n:ℕ):MeasurableSpace (𝒠 (Fin n) ℂ):=
  borel _
-local instance instBSUA (n:ℕ):BorelSpace (Matrix.unitaryGroup (Fin n) ℂ):=⟨rfl⟩
+local instance instBSUA (n:ℕ):BorelSpace (𝒠 (Fin n) ℂ):=⟨rfl⟩
 def zQ5w (z:ℂ) (q:ℝ):Prop:=
-  ∃ C : ℝ,∃ N0:ℕ,∀ n≥N0,∀ μ:Measure (Matrix.unitaryGroup (Fin n) ℂ),IsProbabilityMeasure μ->
+  ∃ C : ℝ,∃ N0:ℕ,∀ n≥N0,∀ μ:Measure (𝒠 (Fin n) ℂ),IsProbabilityMeasure μ->
     μ.IsMulLeftInvariant->
       Integrable (fun U=> ‖deriv (characteristic U) z‖ ^q) μ∧
         ∫ U, ‖deriv (characteristic U) z‖ ^q ∂μ<=C
@@ -7656,8 +7487,7 @@ theorem zQi0 (hA:∀ z:ℂ, ‖z‖ <1->∀ q:ℝ,-2<q->zQ5w z q):
         let t:ℂ:=(‖z‖ :ℂ)^2
         (∀ᶠ n:ℕ in atTop,Integrable (derivativePower z s) (μ n))∧
         Tendsto (fun n:ℕ=>∫ U:UGroup n,derivativePower z s U ∂(μ n)) atTop
-          (𝓝 (Complex.exp (-(s^2*t))*Complex.Gamma (s+1)/
-            Complex.cpow (1-t) (s^2+2*s)*kummerAtOne (s+1) (s^2*t))):=by
+          (𝓝 (𝒞 (-(s^2*t))*𝓯 (s+1)/ 𝔶 (1-t) (s^2+2*s)*kummerAtOne (s+1) (s^2*t))):=by
   intro μ zQk8 zQ8 z s hz hs
   haveI:=zQk8
   intro t
@@ -7683,7 +7513,7 @@ theorem zQi0 (hA:∀ z:ℂ, ‖z‖ <1->∀ q:ℝ,-2<q->zQ5w z q):
     intro q hq
     have hn₁:n>=N₁:=le_trans (le_max_left _ _) hn
     have hn₂:n>=N₂:=le_trans (le_max_right _ _) hn
-    have key:∀ C N,n>=N->(∀ n≥N,∀ μ:Measure (Matrix.unitaryGroup (Fin n) ℂ),
+    have key:∀ C N,n>=N->(∀ n≥N,∀ μ:Measure (𝒠 (Fin n) ℂ),
         IsProbabilityMeasure μ->μ.IsMulLeftInvariant->
           Integrable (fun U=> ‖deriv (characteristic U) z‖ ^q) μ∧
             ∫ U, ‖deriv (characteristic U) z‖ ^q ∂μ<=C)->C<=max C₁ C₂->
@@ -7717,8 +7547,7 @@ theorem zQi0 (hA:∀ z:ℂ, ‖z‖ <1->∀ q:ℝ,-2<q->zQ5w z q):
       change _=∫ y,F s y ∂((μ n).map _)
       rw [integral_map (zQ28 n) hFm.aestronglyMeasurable]
       rfl
-    have e2:∫ y,F s y ∂(νl:Measure ℂ)=Complex.exp (-(s^2*t))*Complex.Gamma (s+1)/
-        Complex.cpow (1-t) (s^2+2*s)*kummerAtOne (s+1) (s^2*t):=by
+    have e2:∫ y,F s y ∂(νl:Measure ℂ)=𝒞 (-(s^2*t))*𝓯 (s+1)/ 𝔶 (1-t) (s^2+2*s)*kummerAtOne (s+1) (s^2*t):=by
       change ∫ y,F s y ∂(gam.map (Xlim z))=_
       rw [integral_map (zQ2j z).aemeasurable hFm.aestronglyMeasurable]
       exact zQe0 hz hs
@@ -7732,18 +7561,17 @@ open MeasureTheory Set Complex
 open scoped Real
 namespace OMA.HE
 variable {n:ℕ}
-noncomputable def Mg (g:ℝ->ℂ) (n:ℕ):Matrix (Fin n) (Fin n) ℂ:=
- Matrix.of fun j k=>∫ t in Ioo (-π) π,
-  g t*(Complex.exp (t*Complex.I)^(j:ℕ)*(starRingEnd ℂ) (Complex.exp (t*Complex.I))^(k:ℕ))
+noncomputable def Mg (g:ℝ->ℂ) (n:ℕ):Matrix (Fin n) (Fin n) ℂ:= 𝓐 fun j k=>∫ t in Ioo (-π) π,
+  g t*(𝒞 (t*𝒜)^(j:ℕ)*(starRingEnd ℂ) (𝒞 (t*𝒜))^(k:ℕ))
 lemma zQa2 {g:ℝ->ℂ} (hg:Continuous g) (a b:ℕ):
-    Integrable (fun t:ℝ=>g t*(Complex.exp (t*Complex.I)^a*
-        (starRingEnd ℂ) (Complex.exp (t*Complex.I))^b))
+    Integrable (fun t:ℝ=>g t*(𝒞 (t*𝒜)^a*
+        (starRingEnd ℂ) (𝒞 (t*𝒜))^b))
       (volume.restrict (Ioo (-π) π)):=by
-  have he:Continuous (fun t:ℝ=>Complex.exp (t*Complex.I)):=
-    Complex.continuous_exp.comp (Complex.continuous_ofReal.mul continuous_const)
-  have hc:Continuous (fun t:ℝ=>g t*(Complex.exp (t*Complex.I)^a*
-      (starRingEnd ℂ) (Complex.exp (t*Complex.I))^b)):=
-    hg.mul ((he.pow a).mul ((Complex.continuous_conj.comp he).pow b))
+  have he:Continuous (fun t:ℝ=>𝒞 (t*𝒜)):=
+    𝓊.comp (𝒣.mul continuous_const)
+  have hc:Continuous (fun t:ℝ=>g t*(𝒞 (t*𝒜)^a*
+      (starRingEnd ℂ) (𝒞 (t*𝒜))^b)):=
+    hg.mul ((he.pow a).mul ((𝓄.comp he).pow b))
   exact (hc.integrableOn_Icc (a:=-π) (b:=π)).mono_set Ioo_subset_Icc_self
 lemma zQcz (M:Matrix (Fin n) (Fin n) ℂ):
     ∑ σ :Equiv.Perm (Fin n),∑ τ:Equiv.Perm (Fin n),
@@ -7757,7 +7585,7 @@ lemma zQcz (M:Matrix (Fin n) (Fin n) ℂ):
       rw [←Equiv.prod_comp σ (fun j=>M j ((τ*σ⁻¹) j))]
       simp
     simp_rw [h1]
-    rw [←Fintype.sum_equiv (Equiv.mulRight σ) (fun ρ=>((Equiv.Perm.sign σ:ℤ):ℂ)*
+    rw [←𝕥 (Equiv.mulRight σ) (fun ρ=>((Equiv.Perm.sign σ:ℤ):ℂ)*
       ((Equiv.Perm.sign (ρ*σ):ℤ):ℂ)*∏ j,M j ((ρ*σ*σ⁻¹) j))
       (fun τ=>((Equiv.Perm.sign σ:ℤ):ℂ)*((Equiv.Perm.sign τ:ℤ):ℂ)*∏ j,M j ((τ*σ⁻¹) j))
       (fun ρ=>rfl)]
@@ -7765,45 +7593,45 @@ lemma zQcz (M:Matrix (Fin n) (Fin n) ℂ):
         ((Equiv.Perm.sign ρ:ℤ):ℂ):=by
       intro ρ
       rw [Equiv.Perm.sign_mul]
-      rcases Int.units_eq_one_or (Equiv.Perm.sign σ) with h | h<;>simp [h]
+      rcases 𝕠 (Equiv.Perm.sign σ) with h | h<;>simp [h]
     simp_rw [hs,mul_inv_cancel_right]
-    rw [←Matrix.det_transpose,Matrix.det_apply']
+    rw [←𝖅,Matrix.det_apply']
     rfl
   simp_rw [zQen]
-  rw [Finset.sum_const,Finset.card_univ,Fintype.card_perm,Fintype.card_fin,nsmul_eq_mul]
+  rw [𝓼,𝓦,𝕦,𝒺,nsmul_eq_mul]
 theorem zQa3 {g:ℝ->ℂ} (hg:Continuous g):
     ∫ θ in univ.pi (fun _:Fin n=>Ioo (-π) π),(∏ j,g (θ j))*((OMA.WeylU.Vf θ:ℝ):ℂ)=
       (n.factorial:ℂ)*(Mg g n).det:=by
   have hexp :∀ θ:Fin n->ℝ,(∏ j,g (θ j))*((OMA.WeylU.Vf θ:ℝ):ℂ)=
       ∑ σ : Equiv.Perm (Fin n),∑ τ:Equiv.Perm (Fin n),
         ((Equiv.Perm.sign σ:ℤ):ℂ)*((Equiv.Perm.sign τ:ℤ):ℂ)*
-          ∏ i,(g (θ i)*(Complex.exp (θ i*Complex.I)^(σ i:ℕ)*
-            (starRingEnd ℂ) (Complex.exp (θ i*Complex.I))^(τ i:ℕ))):=by
+          ∏ i,(g (θ i)*(𝒞 (θ i*𝒜)^(σ i:ℕ)*
+            (starRingEnd ℂ) (𝒞 (θ i*𝒜))^(τ i:ℕ))):=by
     intro θ
-    rw [OMA.WeylU.zQjw,OMA.WeylU.zQ5z,map_sum,Finset.sum_mul_sum,Finset.mul_sum]
-    refine Finset.sum_congr rfl fun σ _=>?_
-    rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl fun τ _=>?_
-    simp only [map_mul,map_prod,map_pow,map_intCast,Finset.prod_mul_distrib]
+    rw [OMA.WeylU.zQjw,OMA.WeylU.zQ5z,map_sum,𝔡,𝓢]
+    refine 𝒥 rfl fun σ _=>?_
+    rw [𝓢]
+    refine 𝒥 rfl fun τ _=>?_
+    simp only [map_mul,map_prod,map_pow,map_intCast,𝓅]
     ring
   have hbox:volume.restrict (univ.pi fun _:Fin n=>Ioo (-π) π)=
       Measure.pi (fun _:Fin n=>volume.restrict (Ioo (-π) π)):=by
-    rw [MeasureTheory.volume_pi,Measure.restrict_pi_pi]
+    rw [Ą,Measure.restrict_pi_pi]
   have zQ1w:∀ σ τ:Equiv.Perm (Fin n),
-      Integrable (fun θ:Fin n->ℝ=>∏ i,(g (θ i)*(Complex.exp (θ i*Complex.I)^(σ i:ℕ)*
-          (starRingEnd ℂ) (Complex.exp (θ i*Complex.I))^(τ i:ℕ))))
+      Integrable (fun θ:Fin n->ℝ=>∏ i,(g (θ i)*(𝒞 (θ i*𝒜)^(σ i:ℕ)*
+          (starRingEnd ℂ) (𝒞 (θ i*𝒜))^(τ i:ℕ))))
         (Measure.pi (fun _:Fin n=>volume.restrict (Ioo (-π) π)))∧
-      ∫ θ,∏ i,(g (θ i)*(Complex.exp (θ i*Complex.I)^(σ i:ℕ)*
-          (starRingEnd ℂ) (Complex.exp (θ i*Complex.I))^(τ i:ℕ)))
+      ∫ θ,∏ i,(g (θ i)*(𝒞 (θ i*𝒜)^(σ i:ℕ)*
+          (starRingEnd ℂ) (𝒞 (θ i*𝒜))^(τ i:ℕ)))
         ∂(Measure.pi (fun _:Fin n=>volume.restrict (Ioo (-π) π)))=
         ∏ i,Mg g n (σ i) (τ i):=by
     intro σ τ
     constructor
-    · exact Integrable.fintype_prod (f:=fun i (t:ℝ)=>g t*(Complex.exp (t*Complex.I)^(σ i:ℕ)*
-        (starRingEnd ℂ) (Complex.exp (t*Complex.I))^(τ i:ℕ))) fun i=>zQa2 hg _ _
+    · exact Integrable.fintype_prod (f:=fun i (t:ℝ)=>g t*(𝒞 (t*𝒜)^(σ i:ℕ)*
+        (starRingEnd ℂ) (𝒞 (t*𝒜))^(τ i:ℕ))) fun i=>zQa2 hg _ _
     · rw [integral_fintype_prod_eq_prod (𝕜:=ℂ) (fun i (t:ℝ)=>
-        g t*(Complex.exp (t*Complex.I)^(σ i:ℕ)*
-          (starRingEnd ℂ) (Complex.exp (t*Complex.I))^(τ i:ℕ)))]
+        g t*(𝒞 (t*𝒜)^(σ i:ℕ)*
+          (starRingEnd ℂ) (𝒞 (t*𝒜))^(τ i:ℕ)))]
       rfl
   simp_rw [hexp]
   rw [hbox,integral_finset_sum _ (fun σ _=>integrable_finset_sum _
@@ -7813,33 +7641,33 @@ theorem zQa3 {g:ℝ->ℂ} (hg:Continuous g):
   exact zQcz (Mg g n)
 theorem zQn0 (g:ℝ->ℂ) (hg:Continuous g):
     ((n.factorial:ℂ)*(2*Real.pi)^n)⁻¹*
-      ∫ θ in Set.univ.pi (fun _:Fin n=>Set.Ioo (-Real.pi) Real.pi),
-        (∏ j,g (θ j))*∏ i:Fin n,∏ j∈Finset.Ioi i,
-          ((Complex.normSq (Complex.exp (θ i*Complex.I)-Complex.exp (θ j*Complex.I)):ℝ):ℂ)=
-    (Matrix.of fun j k:Fin n=>(2*Real.pi:ℂ)⁻¹*∫ θ in Set.Ioo (-Real.pi) Real.pi,
-      g θ*Complex.exp ((((j:ℤ)-(k:ℤ):ℤ):ℂ)*θ*Complex.I)).det:=by
-  have hV:∀ θ:Fin n->ℝ,(∏ i:Fin n,∏ j∈Finset.Ioi i,
-      ((Complex.normSq (Complex.exp (θ i*Complex.I)-Complex.exp (θ j*Complex.I)):ℝ):ℂ))=
+      ∫ θ in 𝓪.pi (fun _:Fin n=>Set.Ioo (-Real.pi) Real.pi),
+        (∏ j,g (θ j))*∏ i:Fin n,∏ j∈𝓣 i,
+          ((𝓀 (𝒞 (θ i*𝒜)-𝒞 (θ j*𝒜)):ℝ):ℂ)=
+    (𝓐 fun j k:Fin n=>(2*Real.pi:ℂ)⁻¹*∫ θ in Set.Ioo (-Real.pi) Real.pi,
+      g θ*𝒞 ((((j:ℤ)-(k:ℤ):ℤ):ℂ)*θ*𝒜)).det:=by
+  have hV:∀ θ:Fin n->ℝ,(∏ i:Fin n,∏ j∈𝓣 i,
+      ((𝓀 (𝒞 (θ i*𝒜)-𝒞 (θ j*𝒜)):ℝ):ℂ))=
       ((OMA.WeylU.Vf θ:ℝ):ℂ):=by
-    intro θ;simp only [OMA.WeylU.Vf,Complex.ofReal_prod]
+    intro θ;simp only [OMA.WeylU.Vf,𝔆]
   simp_rw [hV]
   rw [zQa3 hg]
-  have hM:(Matrix.of fun j k:Fin n=>(2*Real.pi:ℂ)⁻¹*∫ θ in Set.Ioo (-Real.pi) Real.pi,
-      g θ*Complex.exp ((((j:ℤ)-(k:ℤ):ℤ):ℂ)*θ*Complex.I))=
+  have hM:(𝓐 fun j k:Fin n=>(2*Real.pi:ℂ)⁻¹*∫ θ in Set.Ioo (-Real.pi) Real.pi,
+      g θ*𝒞 ((((j:ℤ)-(k:ℤ):ℤ):ℂ)*θ*𝒜))=
       (2*Real.pi:ℂ)⁻¹•Mg g n:=by
     ext j k
-    simp only [Matrix.of_apply,Matrix.smul_apply,smul_eq_mul,Mg]
+    simp only [𝒼,𝓍,smul_eq_mul,Mg]
     congr 1
     refine setIntegral_congr_fun measurableSet_Ioo fun t _=>?_
     congr 1
-    rw [←Complex.exp_conj,<-Complex.exp_nat_mul,<-Complex.exp_nat_mul,<-Complex.exp_add]
+    rw [←𝓻,<-𝓮,<-𝓮,<-𝓂]
     congr 1
-    simp only [map_mul,Complex.conj_ofReal,Complex.conj_I]
+    simp only [map_mul,𝒻,𝓛]
     push_cast;ring
-  rw [hM,Matrix.det_smul,Fintype.card_fin]
-  have hf:(n.factorial:ℂ)≠0:=by exact_mod_cast (Nat.factorial_pos n).ne'
+  rw [hM,𝕎,𝒺]
+  have hf:(n.factorial:ℂ)≠0:=by exact_mod_cast (𝔈 n).ne'
   have hp:(2*Real.pi:ℂ)≠0:=by
-    exact mul_ne_zero two_ne_zero (Complex.ofReal_ne_zero.mpr Real.pi_ne_zero)
+    exact mul_ne_zero two_ne_zero (𝓌.mpr 𝓾)
   rw [inv_pow]
   field_simp
 end OMA.HE
@@ -7850,29 +7678,29 @@ open scoped Real ComplexConjugate ComplexOrder
 namespace OMA.TP
 variable {n:ℕ}
 theorem zQa4 {A:Matrix (Fin n) (Fin n) ℂ} (hA:A.PosSemidef):
- (A.det).re<=Real.exp ((A.trace).re-n):=by
+ (A.det).re<=𝒡 ((A.trace).re-n):=by
  have hH:=hA.1
  rw [hH.det_eq_prod_eigenvalues,hH.trace_eq_sum_eigenvalues]
- change (∏ i,((hH.eigenvalues i:ℝ):ℂ)).re<=Real.exp ((∑ i,((hH.eigenvalues i:ℝ):ℂ)).re-n)
+ change (∏ i,((hH.eigenvalues i:ℝ):ℂ)).re<=𝒡 ((∑ i,((hH.eigenvalues i:ℝ):ℂ)).re-n)
  have e1:(∏ i,((hH.eigenvalues i:ℝ):ℂ)).re=∏ i,hH.eigenvalues i:=by
-  rw [←Complex.ofReal_prod,Complex.ofReal_re]
+  rw [←𝔆,𝓖]
  have e2:(∑ i,((hH.eigenvalues i:ℝ):ℂ)).re=∑ i,hH.eigenvalues i:=by
-  rw [←Complex.ofReal_sum,Complex.ofReal_re]
+  rw [←𝓷,𝓖]
  rw [e1,e2]
- have h3:Real.exp ((∑ i,hH.eigenvalues i)-n)=∏ i,Real.exp (hH.eigenvalues i-1):=by
-  rw [←Real.exp_sum,Finset.sum_sub_distrib]
+ have h3:𝒡 ((∑ i,hH.eigenvalues i)-n)=∏ i,𝒡 (hH.eigenvalues i-1):=by
+  rw [←Real.exp_sum,𝕷]
   simp
  rw [h3]
- refine Finset.prod_le_prod (fun i _=>hA.eigenvalues_nonneg i) fun i _=>?_
+ refine 𝕓 (fun i _=>hA.eigenvalues_nonneg i) fun i _=>?_
  have:=Real.add_one_le_exp (hH.eigenvalues i-1)
  linarith
 noncomputable def fc (g:ℝ->ℂ) (m:ℤ):ℂ:=
- (2*π:ℂ)⁻¹*∫ t in Ioo (-π) π,g t*Complex.exp (-((m:ℂ)*t*Complex.I))
+ (2*π:ℂ)⁻¹*∫ t in Ioo (-π) π,g t*𝒞 (-((m:ℂ)*t*𝒜))
 lemma zQ6k (g:ℝ->ℂ) (m:ℤ):
- fc g m=fourierCoeffOn (show-π<π by linarith [Real.pi_pos]) g m:=by
- rw [fourierCoeffOn_eq_integral,fc,intervalIntegral.integral_of_le (by linarith [Real.pi_pos]),
-  integral_Ioc_eq_integral_Ioo,Complex.real_smul]
- have hπ:(π:ℂ)≠0:=by exact_mod_cast Real.pi_ne_zero
+ fc g m=fourierCoeffOn (show-π<π by linarith [𝓋]) g m:=by
+ rw [fourierCoeffOn_eq_integral,fc,intervalIntegral.integral_of_le (by linarith [𝓋]),
+  integral_Ioc_eq_integral_Ioo,𝓵]
+ have hπ:(π:ℂ)≠0:=by exact_mod_cast 𝓾
  congr 1
  · push_cast;ring
  · refine setIntegral_congr_fun measurableSet_Ioo fun t _=>?_
@@ -7884,13 +7712,13 @@ lemma zQ6k (g:ℝ->ℂ) (m:ℤ):
    ring
 theorem zQe8 {g:ℝ->ℂ} (hg:Continuous g):
  HasSum (fun m:ℤ=> ‖fc g m‖ ^2) ((2*π)⁻¹*∫ t in Ioo (-π) π, ‖g t‖ ^2):=by
- have hab:-π<π:=by linarith [Real.pi_pos]
+ have hab:-π<π:=by linarith [𝓋]
  have hL2:MemLp g 2 (volume.restrict (Ioc (-π) π)):=by
   obtain ⟨C,hC⟩:=(isCompact_Icc (a:=-π) (b:=π)).exists_bound_of_continuousOn
    hg.continuousOn
   refine MemLp.of_bound hg.aestronglyMeasurable C ?_
   rw [ae_restrict_iff' measurableSet_Ioc]
-  exact Filter.Eventually.of_forall fun t ht=>hC t (Ioc_subset_Icc_self ht)
+  exact 𝒢 fun t ht=>hC t (Ioc_subset_Icc_self ht)
  have h:=hasSum_sq_fourierCoeffOn hab hL2
  simp_rw [←zQ6k] at h
  convert h using 1
@@ -7902,37 +7730,36 @@ theorem zQa5 {g:ℝ->ℂ} (hg:Continuous g) (h1:∀ t, ‖g t‖ =1):
  have h:=zQe8 hg
  simp only [h1,one_pow] at h
  convert h using 1
- rw [setIntegral_const,Real.volume_real_Ioo_of_le (by linarith [Real.pi_pos]),smul_eq_mul,
+ rw [setIntegral_const,Ė (by linarith [𝓋]),smul_eq_mul,
   mul_one]
  field_simp
  ring
-noncomputable def toep (g:ℝ->ℂ) (n:ℕ):Matrix (Fin n) (Fin n) ℂ:=
- Matrix.of fun j k=>fc g (((k:ℕ):ℤ)-((j:ℕ):ℤ))
+noncomputable def toep (g:ℝ->ℂ) (n:ℕ):Matrix (Fin n) (Fin n) ℂ:= 𝓐 fun j k=>fc g (((k:ℕ):ℤ)-((j:ℕ):ℤ))
 lemma zQd0 (T:Matrix (Fin n) (Fin n) ℂ):(Tᴴ*T).det=((‖T.det‖ ^2:ℝ):ℂ):=by
- rw [Matrix.det_mul,Matrix.det_conjTranspose,Complex.ofReal_pow,<-Complex.mul_conj',mul_comm]
+ rw [𝓧,𝔕,𝓨,<-𝕨,mul_comm]
  rfl
 lemma zQb2 (T:Matrix (Fin n) (Fin n) ℂ):
  (Tᴴ*T).trace=∑ k,∑ j,((‖T j k‖ ^2:ℝ):ℂ):=by
- simp only [Matrix.trace,Matrix.diag,Matrix.mul_apply,Matrix.conjTranspose_apply]
- refine Finset.sum_congr rfl fun k _=>Finset.sum_congr rfl fun j _=>?_
- rw [Complex.ofReal_pow,<-Complex.mul_conj',mul_comm]
+ simp only [𝔹,𝕇,𝒴,𝓘]
+ refine 𝒥 rfl fun k _=>𝒥 rfl fun j _=>?_
+ rw [𝓨,<-𝕨,mul_comm]
  rfl
 theorem zQd1 (T:Matrix (Fin n) (Fin n) ℂ):
- ‖T.det‖ ^2<=Real.exp ((∑ k,∑ j, ‖T j k‖ ^2)-n):=by
+ ‖T.det‖ ^2<=𝒡 ((∑ k,∑ j, ‖T j k‖ ^2)-n):=by
  have hpsd:(Tᴴ*T).PosSemidef:=Matrix.posSemidef_conjTranspose_mul_self T
  have h:=zQa4 hpsd
- rw [zQd0,zQb2,Complex.ofReal_re] at h
+ rw [zQd0,zQb2,𝓖] at h
  have e:(∑ k,∑ j,((‖T j k‖ ^2:ℝ):ℂ)).re=∑ k,∑ j, ‖T j k‖ ^2:=by
-  simp only [Complex.re_sum,Complex.ofReal_re]
+  simp only [𝖀,𝓖]
  rwa [e] at h
 lemma zQ2k {a:ℤ->ℝ} (S:Finset ℤ):
  ∑' m,(if m∈S then a m else 0)=∑ m∈S,a m:=by
  rw [tsum_eq_sum (s:=S) (fun m hm=>by simp [hm])]
- exact Finset.sum_congr rfl fun m hm=>by simp [hm]
+ exact 𝒥 rfl fun m hm=>by simp [hm]
 theorem zQ90 {g:ℝ->ℂ} (hg:Continuous g) (h1:∀ t, ‖g t‖ =1) (M:ℕ) (hM0:0<M)
-    (hM:∑ m∈Finset.Ioo (-(M:ℤ)) M, ‖fc g m‖ ^2<=1/2):
-    ‖(toep g n).det‖ ^2<=Real.exp (-((min M n:ℕ):ℝ)/4):=by
-  refine (zQd1 (toep g n)).trans (Real.exp_le_exp.mpr ?_)
+    (hM:∑ m∈𝕄 (-(M:ℤ)) M, ‖fc g m‖ ^2<=1/2):
+    ‖(toep g n).det‖ ^2<=𝒡 (-((min M n:ℕ):ℝ)/4):=by
+  refine (zQd1 (toep g n)).trans (𝔇.mpr ?_)
   set a:ℤ->ℝ:=fun m=> ‖fc g m‖ ^2 with ha
   have hs:HasSum a 1:=zQa5 hg h1
   have hsum:Summable a:=hs.summable
@@ -7940,7 +7767,7 @@ theorem zQ90 {g:ℝ->ℂ} (hg:Continuous g) (h1:∀ t, ‖g t‖ =1) (M:ℕ) (hM
   set L:ℕ:=min M n with hL
   have hLM:L<=M:=min_le_left _ _
   have hLn:L<=n:=min_le_right _ _
-  set W:Fin n->Finset ℤ:=fun k=>(Finset.univ:Finset (Fin n)).image fun j:Fin n=>((k:ℕ):ℤ)-((j:ℕ):ℤ) with hW
+  set W:Fin n->Finset ℤ:=fun k=>(𝒲:Finset (Fin n)).image fun j:Fin n=>((k:ℕ):ℤ)-((j:ℕ):ℤ) with hW
   have hSk:∀ k:Fin n,∑ j:Fin n, ‖toep g n j k‖ ^2=∑ m∈W k,a m:=by
     intro k
     rw [hW,Finset.sum_image]
@@ -7949,7 +7776,7 @@ theorem zQ90 {g:ℝ->ℂ} (hg:Continuous g) (h1:∀ t, ‖g t‖ =1) (M:ℕ) (hM
       exact Fin.ext (by have:=h;simp only at this;omega)
   have zQk9:∀ k:Fin n,∀ m∈W k,(k:ℤ)-n< m∧m<=k:=by
     intro k m hm
-    rw [hW,Finset.mem_image] at hm
+    rw [hW,𝕲] at hm
     obtain ⟨j,-,rfl⟩:=hm
     have:=j.isLt
     constructor<;>omega
@@ -7964,7 +7791,7 @@ theorem zQ90 {g:ℝ->ℂ} (hg:Continuous g) (h1:∀ t, ‖g t‖ =1) (M:ℕ) (hM
   have hsf:∀ S:Finset ℤ,Summable fun m=>(if m∈S then a m else 0):=fun S=>
     Summable.of_nonneg_of_le (fun m=>by split_ifs<;>simp [ha0]) (fun m=>by
       split_ifs<;>simp [ha0]) hsum
-  have hdec:Pp+Pm+∑ m∈Finset.Ioo (-(M:ℤ)) M,a m=1:=by
+  have hdec:Pp+Pm+∑ m∈𝕄 (-(M:ℤ)) M,a m=1:=by
     rw [←zQ2k,hPp,hPm,<-Summable.tsum_add hsp hsm,
        <-Summable.tsum_add (hsp.add hsm) (hsf _),<-hs.tsum_eq]
     congr 1
@@ -8006,28 +7833,28 @@ theorem zQ90 {g:ℝ->ℂ} (hg:Continuous g) (h1:∀ t, ‖g t‖ =1) (M:ℕ) (hM
   set D:Fin n->ℝ:=fun k=>1-∑ m∈W k,a m with hD
   have hD0:∀ k,0<=D k:=fun k=>by simp only [hD];linarith [hle1 k]
   have htot:(n:ℝ)-∑ k:Fin n,∑ m∈W k,a m=∑ k,D k:=by
-    simp only [hD,Finset.sum_sub_distrib,Finset.sum_const,Finset.card_univ,Fintype.card_fin,
+    simp only [hD,𝕷,𝓼,𝓦,𝒺,
       nsmul_eq_mul,mul_one]
   let eL:Fin L↪Fin n:=⟨fun i=>⟨i,lt_of_lt_of_le i.isLt hLn⟩,fun i j h=>by
     simpa [Fin.ext_iff] using h⟩
   let eR:Fin L↪Fin n:=⟨fun i=>⟨n-L+i,by omega⟩,fun i j h=>by
     simp only [Fin.mk.injEq] at h;exact Fin.ext (by omega)⟩
   have zQny:∑ i:Fin L,D (eL i)<=∑ k,D k:=by
-    rw [←Finset.sum_map Finset.univ eL]
-    exact Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ _) fun k _ _=>hD0 k
+    rw [←Ď 𝒲 eL]
+    exact 𝓳 (ņ _) fun k _ _=>hD0 k
   have zQnz:∑ i:Fin L,D (eR i)<=∑ k,D k:=by
-    rw [←Finset.sum_map Finset.univ eR]
-    exact Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ _) fun k _ _=>hD0 k
+    rw [←Ď 𝒲 eR]
+    exact 𝓳 (ņ _) fun k _ _=>hD0 k
   have hLp:(L:ℝ)*Pp<=∑ k,D k:=by
     refine le_trans ?_ zQny
     rw [show (L:ℝ)*Pp=∑ _i:Fin L,Pp by simp]
-    refine Finset.sum_le_sum fun i _=>?_
+    refine 𝓎 fun i _=>?_
     have:=zQnx (eL i) i.isLt
     simp only [hD];linarith
   have hLm:(L:ℝ)*Pm<=∑ k,D k:=by
     refine le_trans ?_ zQnz
     rw [show (L:ℝ)*Pm=∑ _i:Fin L,Pm by simp]
-    refine Finset.sum_le_sum fun i _=>?_
+    refine 𝓎 fun i _=>?_
     have:=zQml (eR i) (Nat.le_add_right _ _)
     simp only [hD];linarith
   have zQq5:(0:ℝ)<=L:=by positivity
@@ -8041,53 +7868,50 @@ open MeasureTheory Set Complex
 open scoped Real ENNReal InnerProductSpace RealInnerProductSpace
 namespace OMA.NM
 lemma zQ55 {c:ℝ} (hc:0<c):
- Integrable (fun ξ:ℂ=>Real.exp (-c* ‖ξ‖ ^2)):=by
+ Integrable (fun ξ:ℂ=>𝒡 (-c* ‖ξ‖ ^2)):=by
  by_contra h
  have h1:=GaussianFourier.integral_rexp_neg_mul_sq_norm (V:=ℂ) hc
  rw [integral_undef h] at h1
  exact (ne_of_lt (by positivity)) h1
 lemma zQbs (ν:Measure ℂ) [IsProbabilityMeasure ν] {a:ℝ} (ha:0<a):
-    ∫ ξ:ℂ,((Real.exp (-(1/(4*a))* ‖ξ‖ ^2):ℝ):ℂ)*charFun ν ξ=
-      (4*π*a:ℂ)*∫ y,((Real.exp (-a* ‖y‖ ^2):ℝ):ℂ) ∂ν:=by
+    ∫ ξ:ℂ,((𝒡 (-(1/(4*a))* ‖ξ‖ ^2):ℝ):ℂ)*charFun ν ξ=
+      (4*π*a:ℂ)*∫ y,((𝒡 (-a* ‖y‖ ^2):ℝ):ℂ) ∂ν:=by
   set b:ℝ:=1/(4*a) with hb
   have hb0:0<b:=one_div_pos.mpr (by linarith)
   let f:ℂ->ℂ->ℂ:=fun ξ y=>
-    ((Real.exp (-b* ‖ξ‖ ^2):ℝ):ℂ)*Complex.exp ((⟪y,ξ⟫_ℝ:ℂ)*Complex.I)
+    ((𝒡 (-b* ‖ξ‖ ^2):ℝ):ℂ)*𝒞 ((⟪y,ξ⟫_ℝ:ℂ)*𝒜)
   have zQ5q:Continuous fun p:ℂ× ℂ=>f p.1 p.2:=by
-    refine (Complex.continuous_ofReal.comp (Real.continuous_exp.comp
+    refine (𝒣.comp (Real.continuous_exp.comp
       (continuous_const.mul (continuous_fst.norm.pow 2)))).mul
-      (Complex.continuous_exp.comp ((Complex.continuous_ofReal.comp
+      (𝓊.comp ((𝒣.comp
         (continuous_snd.inner continuous_fst)).mul continuous_const))
-  have hf:Integrable (Function.uncurry f) ((volume:Measure ℂ).prod ν):=by
+  have hf:Integrable (𝕀 f) ((volume:Measure ℂ).prod ν):=by
     refine Integrable.mono' ((zQ55 hb0).mul_prod (integrable_const (1:ℝ)))
-      zQ5q.aestronglyMeasurable (Filter.Eventually.of_forall fun p=>?_)
-    show ‖f p.1 p.2‖ <=Real.exp (-b* ‖p.1‖ ^2)*1
-    simp only [f,norm_mul,Complex.norm_real,Complex.norm_exp_ofReal_mul_I,mul_one,
-      Real.norm_eq_abs,Real.abs_exp,le_refl]
-  calc ∫ ξ:ℂ,((Real.exp (-b* ‖ξ‖ ^2):ℝ):ℂ)*charFun ν ξ
+      zQ5q.aestronglyMeasurable (𝒢 fun p=>?_)
+    show ‖f p.1 p.2‖ <=𝒡 (-b* ‖p.1‖ ^2)*1
+    simp only [f,norm_mul,𝒵,𝒳,mul_one, 𝒱,Real.abs_exp,le_refl]
+  calc ∫ ξ:ℂ,((𝒡 (-b* ‖ξ‖ ^2):ℝ):ℂ)*charFun ν ξ
       = ∫ ξ:ℂ,∫ y,f ξ y ∂ν:=by
-        refine integral_congr_ae (Filter.Eventually.of_forall fun ξ=>?_)
+        refine integral_congr_ae (𝒢 fun ξ=>?_)
         simp only [f]
         rw [charFun_apply,<-integral_const_mul]
     _=∫ y,(∫ ξ:ℂ,f ξ y) ∂ν:=integral_integral_swap hf
-    _ = ∫ y,(4*π*a:ℂ)*((Real.exp (-a* ‖y‖ ^2):ℝ):ℂ) ∂ν:=by
-        refine integral_congr_ae (Filter.Eventually.of_forall fun y=>?_)
+    _ = ∫ y,(4*π*a:ℂ)*((𝒡 (-a* ‖y‖ ^2):ℝ):ℂ) ∂ν:=by
+        refine integral_congr_ae (𝒢 fun y=>?_)
         have h:=GaussianFourier.integral_cexp_neg_mul_sq_norm_add (V:=ℂ) (b:=(b:ℂ))
-          (by simpa using hb0) Complex.I y
-        have e:∀ ξ:ℂ,f ξ y=
-            Complex.exp (-(b:ℂ)*(‖ξ‖ :ℂ)^2+Complex.I*(⟪y,ξ⟫_ℝ:ℂ)):=by
+          (by simpa using hb0) 𝒜 y
+        have e:∀ ξ:ℂ,f ξ y= 𝒞 (-(b:ℂ)*(‖ξ‖ :ℂ)^2+𝒜*(⟪y,ξ⟫_ℝ:ℂ)):=by
           intro ξ
           simp only [f]
-          rw [Complex.ofReal_exp,<-Complex.exp_add]
+          rw [ŀ,<-𝓂]
           congr 1
           push_cast
           ring
         simp_rw [e]
-        rw [h,Complex.finrank_real_complex,show ((2:ℕ):ℂ)/2=1 by norm_num,
-          Complex.cpow_one,Complex.ofReal_exp]
+        rw [h,𝕌,show ((2:ℕ):ℂ)/2=1 by norm_num, 𝖚,ŀ]
         have hb':(b:ℂ)=1/(4*a):=by rw [hb];push_cast;ring
         have ha':(a:ℂ)≠0:=by exact_mod_cast ha.ne'
-        rw [hb',Complex.I_sq]
+        rw [hb',𝕐]
         have k1:(4:ℂ)*(1/(4*a))=(a:ℂ)⁻¹:=by
           rw [one_div,mul_inv,<-mul_assoc,mul_inv_cancel₀ (by norm_num:(4:ℂ)≠0),one_mul]
         rw [k1,one_div,div_inv_eq_mul,div_inv_eq_mul]
@@ -8096,262 +7920,239 @@ lemma zQbs (ν:Measure ℂ) [IsProbabilityMeasure ν] {a:ℝ} (ha:0<a):
         · congr 1
           push_cast
           ring
-    _=(4*π*a:ℂ)*∫ y,((Real.exp (-a* ‖y‖ ^2):ℝ):ℂ) ∂ν:=integral_const_mul _ _
+    _=(4*π*a:ℂ)*∫ y,((𝒡 (-a* ‖y‖ ^2):ℝ):ℂ) ∂ν:=integral_const_mul _ _
 lemma zQf9 (ν:Measure ℂ) [IsProbabilityMeasure ν] {a:ℝ} (ha:0<a):
-    ∫ y,Real.exp (-a* ‖y‖ ^2) ∂ν<=
-      (4*π*a)⁻¹*∫ ξ:ℂ,Real.exp (-(1/(4*a))* ‖ξ‖ ^2)* ‖charFun ν ξ‖ :=by
+    ∫ y,𝒡 (-a* ‖y‖ ^2) ∂ν<=
+      (4*π*a)⁻¹*∫ ξ:ℂ,𝒡 (-(1/(4*a))* ‖ξ‖ ^2)* ‖charFun ν ξ‖ :=by
   have h:=zQbs ν ha
-  have hpos:0<4*π*a:=by have:=Real.pi_pos;positivity
+  have hpos:0<4*π*a:=by have:=𝓋;positivity
   rw [le_inv_mul_iff₀ hpos]
-  have h2: ‖∫ ξ:ℂ,((Real.exp (-(1/(4*a))* ‖ξ‖ ^2):ℝ):ℂ)*charFun ν ξ‖ <=
-      ∫ ξ:ℂ,Real.exp (-(1/(4*a))* ‖ξ‖ ^2)* ‖charFun ν ξ‖ :=by
+  have h2: ‖∫ ξ:ℂ,((𝒡 (-(1/(4*a))* ‖ξ‖ ^2):ℝ):ℂ)*charFun ν ξ‖ <=
+      ∫ ξ:ℂ,𝒡 (-(1/(4*a))* ‖ξ‖ ^2)* ‖charFun ν ξ‖ :=by
     refine (norm_integral_le_integral_norm _).trans (le_of_eq ?_)
     congr 1
     funext ξ
-    rw [norm_mul,Complex.norm_real,Real.norm_eq_abs,abs_of_pos (Real.exp_pos _)]
-  have e: ‖(4*π*a:ℂ)*∫ y,((Real.exp (-a* ‖y‖ ^2):ℝ):ℂ) ∂ν‖ =
-      4*π*a*∫ y,Real.exp (-a* ‖y‖ ^2) ∂ν:=by
-    rw [integral_complex_ofReal,norm_mul,Complex.norm_real,Real.norm_eq_abs,
-      abs_of_nonneg (integral_nonneg fun y=>(Real.exp_pos _).le)]
+    rw [norm_mul,𝒵,𝒱,abs_of_pos (𝓗 _)]
+  have e: ‖(4*π*a:ℂ)*∫ y,((𝒡 (-a* ‖y‖ ^2):ℝ):ℂ) ∂ν‖ =
+      4*π*a*∫ y,𝒡 (-a* ‖y‖ ^2) ∂ν:=by
+    rw [integral_complex_ofReal,norm_mul,𝒵,𝒱,
+      abs_of_nonneg (integral_nonneg fun y=>(𝓗 _).le)]
     congr 1
-    rw [show (4*π*a:ℂ)=((4*π*a:ℝ):ℂ) by push_cast;ring,Complex.norm_real,
-      Real.norm_eq_abs,abs_of_pos hpos]
+    rw [show (4*π*a:ℂ)=((4*π*a:ℝ):ℂ) by push_cast;ring,𝒵, 𝒱,abs_of_pos hpos]
   rw [h,e] at h2
   exact h2
 lemma zQe9 (ν:Measure ℂ) [IsProbabilityMeasure ν] {a:ℝ} (ha:0<a):
-    ∫⁻ y,ENNReal.ofReal (Real.exp (-a* ‖y‖ ^2)) ∂ν<=ENNReal.ofReal (4*π*a)⁻¹*
-      ∫⁻ ξ:ℂ,ENNReal.ofReal (Real.exp (-(1/(4*a))* ‖ξ‖ ^2))* ‖charFun ν ξ‖ₑ:=by
+    ∫⁻ y,𝒝 (𝒡 (-a* ‖y‖ ^2)) ∂ν<=𝒝 (4*π*a)⁻¹*
+      ∫⁻ ξ:ℂ,𝒝 (𝒡 (-(1/(4*a))* ‖ξ‖ ^2))* ‖charFun ν ξ‖ₑ:=by
   have hb:0<1/(4*a):=one_div_pos.mpr (by linarith)
-  have hi1:Integrable (fun y:ℂ=>Real.exp (-a* ‖y‖ ^2)) ν:=by
+  have hi1:Integrable (fun y:ℂ=>𝒡 (-a* ‖y‖ ^2)) ν:=by
     refine (integrable_const (1:ℝ)).mono' (Continuous.aestronglyMeasurable (by fun_prop))
-      (Filter.Eventually.of_forall fun y=>?_)
-    rw [Real.norm_eq_abs,abs_of_pos (Real.exp_pos _),Real.exp_le_one_iff]
+      (𝒢 fun y=>?_)
+    rw [𝒱,abs_of_pos (𝓗 _),Real.exp_le_one_iff]
     have:=sq_nonneg ‖y‖
     nlinarith
-  have hi2:Integrable (fun ξ:ℂ=>Real.exp (-(1/(4*a))* ‖ξ‖ ^2)* ‖charFun ν ξ‖):=by
+  have hi2:Integrable (fun ξ:ℂ=>𝒡 (-(1/(4*a))* ‖ξ‖ ^2)* ‖charFun ν ξ‖):=by
     refine (zQ55 hb).mono' (Continuous.aestronglyMeasurable (by fun_prop))
-      (Filter.Eventually.of_forall fun ξ=>?_)
-    rw [Real.norm_eq_abs,abs_of_nonneg (mul_nonneg (Real.exp_pos _).le (norm_nonneg _))]
-    exact mul_le_of_le_one_right (Real.exp_pos _).le (norm_charFun_le_one ξ)
+      (𝒢 fun ξ=>?_)
+    rw [𝒱,abs_of_nonneg (mul_nonneg (𝓗 _).le (norm_nonneg _))]
+    exact mul_le_of_le_one_right (𝓗 _).le (norm_charFun_le_one ξ)
   rw [←ofReal_integral_eq_lintegral_ofReal hi1
-    (Filter.Eventually.of_forall fun y=>(Real.exp_pos _).le)]
-  have e2:∫⁻ ξ:ℂ,ENNReal.ofReal (Real.exp (-(1/(4*a))* ‖ξ‖ ^2))* ‖charFun ν ξ‖ₑ=
-      ENNReal.ofReal (∫ ξ:ℂ,Real.exp (-(1/(4*a))* ‖ξ‖ ^2)* ‖charFun ν ξ‖):=by
+    (𝒢 fun y=>(𝓗 _).le)]
+  have e2:∫⁻ ξ:ℂ,𝒝 (𝒡 (-(1/(4*a))* ‖ξ‖ ^2))* ‖charFun ν ξ‖ₑ= 𝒝 (∫ ξ:ℂ,𝒡 (-(1/(4*a))* ‖ξ‖ ^2)* ‖charFun ν ξ‖):=by
     rw [ofReal_integral_eq_lintegral_ofReal hi2
-      (Filter.Eventually.of_forall fun ξ=>mul_nonneg (Real.exp_pos _).le (norm_nonneg _))]
+      (𝒢 fun ξ=>mul_nonneg (𝓗 _).le (norm_nonneg _))]
     congr 1
     funext ξ
-    rw [ENNReal.ofReal_mul (Real.exp_pos _).le,ofReal_norm]
-  have hpos:0<4*π*a:=by have:=Real.pi_pos;positivity
-  rw [e2,<-ENNReal.ofReal_mul (inv_nonneg.mpr hpos.le)]
-  exact ENNReal.ofReal_le_ofReal (zQf9 ν ha)
+    rw [𝒨 (𝓗 _).le,ofReal_norm]
+  have hpos:0<4*π*a:=by have:=𝓋;positivity
+  rw [e2,<-𝒨 (inv_nonneg.mpr hpos.le)]
+  exact 𝒰 (zQf9 ν ha)
 lemma zQfa {β x:ℝ} (hβ0:0<β) (hβ1:β<1) (hx:0<x):
-    ∫⁻ a in Ioi (0:ℝ),ENNReal.ofReal (a^(β-1)*(4*π*a)⁻¹*
-      Real.exp (-(1/(4*a))*x))=
-      ENNReal.ofReal ((4*π)⁻¹*((1/(x/4))^(1-β)*Real.Gamma (1-β))):=by
-  set g:ℝ->ℝ:=fun t=>(4*π)⁻¹*(t^(-β)*Real.exp (-((x/4)*t))) with hg
-  have hR:∫ t in Ioi (0:ℝ),g t=(4*π)⁻¹*((1/(x/4))^(1-β)*Real.Gamma (1-β)):=by
+    ∫⁻ a in Ioi (0:ℝ),𝒝 (a^(β-1)*(4*π*a)⁻¹* 𝒡 (-(1/(4*a))*x))= 𝒝 ((4*π)⁻¹*((1/(x/4))^(1-β)*𝔑 (1-β))):=by
+  set g:ℝ->ℝ:=fun t=>(4*π)⁻¹*(t^(-β)*𝒡 (-((x/4)*t))) with hg
+  have hR:∫ t in Ioi (0:ℝ),g t=(4*π)⁻¹*((1/(x/4))^(1-β)*𝔑 (1-β)):=by
     simp only [hg]
     rw [integral_const_mul]
     congr 1
-    have:=Real.integral_rpow_mul_exp_neg_mul_Ioi (a:=1-β) (r:=x/4) (by linarith)
+    have:=𝖋 (a:=1-β) (r:=x/4) (by linarith)
       (by positivity)
     rw [show (1-β)-1=-β by ring] at this
     exact this
-  have hΓ:=Real.Gamma_pos_of_pos (show 0<1-β by linarith)
-  have hpos:0<(4*π)⁻¹*((1/(x/4))^(1-β)*Real.Gamma (1-β)):=
+  have hΓ:=𝖄 (show 0<1-β by linarith)
+  have hpos:0<(4*π)⁻¹*((1/(x/4))^(1-β)*𝔑 (1-β)):=
     mul_pos (inv_pos.mpr (by positivity))
-      (mul_pos (Real.rpow_pos_of_pos (one_div_pos.mpr (by linarith)) _) hΓ)
+      (mul_pos (Ņ (one_div_pos.mpr (by linarith)) _) hΓ)
   have hcv:=integral_comp_rpow_Ioi g (p:=-1) (by norm_num)
   have zQo0:∀ a∈Ioi (0:ℝ),(|(-1:ℝ)| *a^((-1:ℝ)-1))•g (a^(-1:ℝ))=
-      a^(β-1)*(4*π*a)⁻¹*Real.exp (-(1/(4*a))*x):=by
+      a^(β-1)*(4*π*a)⁻¹*𝒡 (-(1/(4*a))*x):=by
     intro a ha
     have ha:(0:ℝ)<a:=ha
     simp only [hg,smul_eq_mul]
-    rw [Real.rpow_neg_one,abs_neg,abs_one,one_mul,Real.inv_rpow ha.le,Real.rpow_neg ha.le β,
-      inv_inv,show (-1:ℝ)-1=-2 by norm_num,Real.rpow_neg ha.le 2,Real.rpow_sub ha,
-      Real.rpow_one,show a^(2:ℝ)=a^2 by norm_cast]
+    rw [Real.rpow_neg_one,abs_neg,abs_one,one_mul,ģ ha.le,𝔥 ha.le β,
+      inv_inv,show (-1:ℝ)-1=-2 by norm_num,𝔥 ha.le 2,Real.rpow_sub ha, 𝕰,show a^(2:ℝ)=a^2 by norm_cast]
     have he:-((x/4)*a⁻¹)=-(1/(4*a))*x:=by ring
     rw [he]
     ring
-  have hL:∫ a in Ioi (0:ℝ),a^(β-1)*(4*π*a)⁻¹*Real.exp (-(1/(4*a))*x)=
-      (4*π)⁻¹*((1/(x/4))^(1-β)*Real.Gamma (1-β)):=by
+  have hL:∫ a in Ioi (0:ℝ),a^(β-1)*(4*π*a)⁻¹*𝒡 (-(1/(4*a))*x)=
+      (4*π)⁻¹*((1/(x/4))^(1-β)*𝔑 (1-β)):=by
     rw [←hR,<-hcv]
     exact (setIntegral_congr_fun measurableSet_Ioi zQo0).symm
-  have hint:IntegrableOn (fun a:ℝ=>a^(β-1)*(4*π*a)⁻¹*
-      Real.exp (-(1/(4*a))*x)) (Ioi 0):=by
+  have hint:IntegrableOn (fun a:ℝ=>a^(β-1)*(4*π*a)⁻¹* 𝒡 (-(1/(4*a))*x)) (Ioi 0):=by
     by_contra h
     rw [integral_undef h] at hL
     linarith
-  have hnn:0≤ᵐ[volume.restrict (Ioi (0:ℝ))] fun a:ℝ=>a^(β-1)*(4*π*a)⁻¹*
-      Real.exp (-(1/(4*a))*x):=
-    (ae_restrict_iff' measurableSet_Ioi).mpr (Filter.Eventually.of_forall fun a (ha:0<a)=>
-      mul_nonneg (mul_nonneg (Real.rpow_nonneg ha.le _)
-        (inv_nonneg.mpr (mul_nonneg (mul_nonneg (by norm_num) Real.pi_pos.le) ha.le)))
-        (Real.exp_pos _).le)
+  have hnn:0≤ᵐ[volume.restrict (Ioi (0:ℝ))] fun a:ℝ=>a^(β-1)*(4*π*a)⁻¹* 𝒡 (-(1/(4*a))*x):=
+    (ae_restrict_iff' measurableSet_Ioi).mpr (𝒢 fun a (ha:0<a)=>
+      mul_nonneg (mul_nonneg (𝒩 ha.le _)
+        (inv_nonneg.mpr (mul_nonneg (mul_nonneg (by norm_num) 𝓋.le) ha.le)))
+        (𝓗 _).le)
   rw [←hL]
   exact (ofReal_integral_eq_lintegral_ofReal hint hnn).symm
 theorem zQd2 (b : ℝ) (hb0:0<b) (hb2:b<2):∃ C:ℝ,∀ ν:Measure ℂ,
-    IsProbabilityMeasure ν->∫⁻ y,ENNReal.ofReal (‖y‖ ^(-b)) ∂ν<=
-      ENNReal.ofReal C*(1+∫⁻ ξ:ℂ, ‖charFun ν ξ‖ₑ*ENNReal.ofReal (‖ξ‖ ^(b-2))):=by
+    IsProbabilityMeasure ν->∫⁻ y,𝒝 (‖y‖ ^(-b)) ∂ν<= 𝒝 C*(1+∫⁻ ξ:ℂ, ‖charFun ν ξ‖ₑ*𝒝 (‖ξ‖ ^(b-2))):=by
   set β:=b/2 with hβ
   have hβ0:0<β:=by rw [hβ];linarith
   have hβ1:β<1:=by rw [hβ];linarith
   set C1:ℝ:=∫ a in Ioc (0:ℝ) 1,a^(β-1) with hC1
-  set C2:ℝ:=(4*π)⁻¹*(4^(1-β)*Real.Gamma (1-β)) with hC2
-  have hΓ:=Real.Gamma_pos_of_pos hβ0
-  have hΓ':=Real.Gamma_pos_of_pos (show 0<1-β by linarith)
-  have zQq6:0<=C1:=setIntegral_nonneg measurableSet_Ioc fun a ha=>Real.rpow_nonneg ha.1.le _
+  set C2:ℝ:=(4*π)⁻¹*(4^(1-β)*𝔑 (1-β)) with hC2
+  have hΓ:=𝖄 hβ0
+  have hΓ':=𝖄 (show 0<1-β by linarith)
+  have zQq6:0<=C1:=setIntegral_nonneg measurableSet_Ioc fun a ha=>𝒩 ha.1.le _
   have zQo1:0<=C2:=mul_nonneg (inv_nonneg.mpr (by positivity))
-    (mul_nonneg (Real.rpow_nonneg (by norm_num) _) hΓ'.le)
-  refine ⟨(Real.Gamma β)⁻¹*(C1+C2),fun ν hν=>?_⟩
+    (mul_nonneg (𝒩 (by norm_num) _) hΓ'.le)
+  refine ⟨(𝔑 β)⁻¹*(C1+C2),fun ν hν=>?_⟩
   haveI:=hν
-  have hrep:∀ y:ℂ,ENNReal.ofReal (‖y‖ ^(-b))<=ENNReal.ofReal (Real.Gamma β)⁻¹*
-      ∫⁻ a in Ioi (0:ℝ),ENNReal.ofReal (a^(β-1)*Real.exp (-(‖y‖ ^2*a))):=by
+  have hrep:∀ y:ℂ,𝒝 (‖y‖ ^(-b))<=𝒝 (𝔑 β)⁻¹*
+      ∫⁻ a in Ioi (0:ℝ),𝒝 (a^(β-1)*𝒡 (-(‖y‖ ^2*a))):=by
     intro y
     rcases eq_or_ne y 0 with rfl | hy
-    · rw [norm_zero,Real.zero_rpow (by linarith),ENNReal.ofReal_zero]
+    · rw [norm_zero,ĕ (by linarith),ENNReal.ofReal_zero]
       exact zero_le
     · have hr:0< ‖y‖ ^2:=pow_pos (norm_pos_iff.mpr hy) 2
-      have hI:=Real.integral_rpow_mul_exp_neg_mul_Ioi hβ0 hr
-      have hint:IntegrableOn (fun t:ℝ=>t^(β-1)*Real.exp (-(‖y‖ ^2*t))) (Ioi 0):=by
+      have hI:=𝖋 hβ0 hr
+      have hint:IntegrableOn (fun t:ℝ=>t^(β-1)*𝒡 (-(‖y‖ ^2*t))) (Ioi 0):=by
         by_contra h
         rw [integral_undef h] at hI
-        have:0<(1/ ‖y‖ ^2)^β*Real.Gamma β:=
-          mul_pos (Real.rpow_pos_of_pos (one_div_pos.mpr hr) _) hΓ
+        have:0<(1/ ‖y‖ ^2)^β*𝔑 β:=
+          mul_pos (Ņ (one_div_pos.mpr hr) _) hΓ
         linarith
       have hnn:0≤ᵐ[volume.restrict (Ioi (0:ℝ))]
-          fun t:ℝ=>t^(β-1)*Real.exp (-(‖y‖ ^2*t)):=
-        (ae_restrict_iff' measurableSet_Ioi).mpr (Filter.Eventually.of_forall fun t (ht:0<t)=>
-          mul_nonneg (Real.rpow_nonneg ht.le _) (Real.exp_pos _).le)
-      have hlin:∫⁻ a in Ioi (0:ℝ),ENNReal.ofReal (a^(β-1)*Real.exp (-(‖y‖ ^2*a)))=
-          ENNReal.ofReal ((1/ ‖y‖ ^2)^β*Real.Gamma β):=by
+          fun t:ℝ=>t^(β-1)*𝒡 (-(‖y‖ ^2*t)):=
+        (ae_restrict_iff' measurableSet_Ioi).mpr (𝒢 fun t (ht:0<t)=>
+          mul_nonneg (𝒩 ht.le _) (𝓗 _).le)
+      have hlin:∫⁻ a in Ioi (0:ℝ),𝒝 (a^(β-1)*𝒡 (-(‖y‖ ^2*a)))= 𝒝 ((1/ ‖y‖ ^2)^β*𝔑 β):=by
         rw [←hI]
         exact (ofReal_integral_eq_lintegral_ofReal hint hnn).symm
-      rw [hlin,<-ENNReal.ofReal_mul (inv_nonneg.mpr hΓ.le)]
-      refine le_of_eq (congrArg ENNReal.ofReal ?_)
-      rw [mul_comm ((1/ ‖y‖ ^2)^β) _,<-mul_assoc,inv_mul_cancel₀ hΓ.ne',one_mul,one_div,
-        Real.inv_rpow (by positivity),<-Real.rpow_natCast,<-Real.rpow_mul (norm_nonneg _),
-         <-Real.rpow_neg (norm_nonneg _)]
+      rw [hlin,<-𝒨 (inv_nonneg.mpr hΓ.le)]
+      refine le_of_eq (congrArg 𝒝 ?_)
+      rw [mul_comm ((1/ ‖y‖ ^2)^β) _,<-mul_assoc,inv_mul_cancel₀ hΓ.ne',one_mul,one_div, ģ (by positivity),<-𝓓,<-𝔦 (norm_nonneg _),
+         <-𝔥 (norm_nonneg _)]
       congr 1
       rw [hβ]
       push_cast
       ring
-  have zQmm:Measurable (Function.uncurry fun (y:ℂ) (a:ℝ)=>
-      ENNReal.ofReal (a^(β-1)*Real.exp (-(‖y‖ ^2*a)))):=by
-    show Measurable fun p:ℂ×ℝ=>ENNReal.ofReal (p.2^(β-1)*Real.exp (-(‖p.1‖ ^2*p.2)))
+  have zQmm:Measurable (𝕀 fun (y:ℂ) (a:ℝ)=> 𝒝 (a^(β-1)*𝒡 (-(‖y‖ ^2*a)))):=by
+    show Measurable fun p:ℂ×ℝ=>𝒝 (p.2^(β-1)*𝒡 (-(‖p.1‖ ^2*p.2)))
     exact Measurable.ennreal_ofReal (by fun_prop)
-  have zQmn:Measurable (Function.uncurry fun (a:ℝ) (ξ:ℂ)=> ‖charFun ν ξ‖ₑ*
-      ENNReal.ofReal (a^(β-1)*(4*π*a)⁻¹*Real.exp (-(1/(4*a))* ‖ξ‖ ^2))):=by
-    show Measurable fun p:ℝ× ℂ=> ‖charFun ν p.2‖ₑ*
-      ENNReal.ofReal (p.1^(β-1)*(4*π*p.1)⁻¹*Real.exp (-(1/(4*p.1))* ‖p.2‖ ^2))
+  have zQmn:Measurable (𝕀 fun (a:ℝ) (ξ:ℂ)=> ‖charFun ν ξ‖ₑ* 𝒝 (a^(β-1)*(4*π*a)⁻¹*𝒡 (-(1/(4*a))* ‖ξ‖ ^2))):=by
+    show Measurable fun p:ℝ× ℂ=> ‖charFun ν p.2‖ₑ* 𝒝 (p.1^(β-1)*(4*π*p.1)⁻¹*𝒡 (-(1/(4*p.1))* ‖p.2‖ ^2))
     exact ((measurable_charFun.comp measurable_snd).enorm).mul
       (Measurable.ennreal_ofReal (by fun_prop))
   have hne0:∀ᵐ ξ:ℂ,ξ≠0:=by
     rw [ae_iff]
     simp only [ne_eq,not_not,Set.setOf_eq_eq_singleton,measure_singleton]
-  have hK:∀ ξ:ℂ,ξ≠0->∫⁻ a in Ioi (1:ℝ),ENNReal.ofReal (a^(β-1)*(4*π*a)⁻¹*
-      Real.exp (-(1/(4*a))* ‖ξ‖ ^2))<=ENNReal.ofReal C2*ENNReal.ofReal (‖ξ‖ ^(b-2)):=by
+  have hK:∀ ξ:ℂ,ξ≠0->∫⁻ a in Ioi (1:ℝ),𝒝 (a^(β-1)*(4*π*a)⁻¹* 𝒡 (-(1/(4*a))* ‖ξ‖ ^2))<=𝒝 C2*𝒝 (‖ξ‖ ^(b-2)):=by
     intro ξ hξ
     have hx:0< ‖ξ‖ ^2:=pow_pos (norm_pos_iff.mpr hξ) 2
     refine (lintegral_mono_set (Ioi_subset_Ioi zero_le_one)).trans ?_
-    rw [zQfa hβ0 hβ1 hx,<-ENNReal.ofReal_mul zQo1]
-    refine le_of_eq (congrArg ENNReal.ofReal ?_)
+    rw [zQfa hβ0 hβ1 hx,<-𝒨 zQo1]
+    refine le_of_eq (congrArg 𝒝 ?_)
     have e:(1/(‖ξ‖ ^2/4))^(1-β)=4^(1-β)* ‖ξ‖ ^(b-2):=by
-      rw [one_div,inv_div,div_eq_mul_inv,Real.mul_rpow (by norm_num) (by positivity),
-        Real.inv_rpow (by positivity),<-Real.rpow_natCast,<-Real.rpow_mul (norm_nonneg _),
-         <-Real.rpow_neg (norm_nonneg _)]
+      rw [one_div,inv_div,div_eq_mul_inv,Ģ (by norm_num) (by positivity), ģ (by positivity),<-𝓓,<-𝔦 (norm_nonneg _),
+         <-𝔥 (norm_nonneg _)]
       congr 2
       rw [hβ]
       push_cast
       ring
     rw [e,hC2]
     ring
-  have zQo2 :∫⁻ a in Ioc (0:ℝ) 1,∫⁻ y,ENNReal.ofReal (a^(β-1)*
-      Real.exp (-(‖y‖ ^2*a))) ∂ν<=ENNReal.ofReal C1:=by
+  have zQo2 :∫⁻ a in Ioc (0:ℝ) 1,∫⁻ y,𝒝 (a^(β-1)* 𝒡 (-(‖y‖ ^2*a))) ∂ν<=𝒝 C1:=by
     have hint:IntegrableOn (fun a:ℝ=>a^(β-1)) (Ioc 0 1):=
       (intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one).mp
         (intervalIntegral.intervalIntegrable_rpow' (by linarith))
     rw [hC1,ofReal_integral_eq_lintegral_ofReal hint ((ae_restrict_iff' measurableSet_Ioc).mpr
-      (Filter.Eventually.of_forall fun a ha=>Real.rpow_nonneg ha.1.le _))]
+      (𝒢 fun a ha=>𝒩 ha.1.le _))]
     refine lintegral_mono_ae ((ae_restrict_iff' measurableSet_Ioc).mpr
-      (Filter.Eventually.of_forall fun a ha=>?_))
-    calc ∫⁻ y,ENNReal.ofReal (a^(β-1)*Real.exp (-(‖y‖ ^2*a))) ∂ν
-        ≤ ∫⁻ _y,ENNReal.ofReal (a^(β-1)) ∂ν:=by
-          refine lintegral_mono fun y=>ENNReal.ofReal_le_ofReal ?_
-          have h1:Real.exp (-(‖y‖ ^2*a))<=1:=
+      (𝒢 fun a ha=>?_))
+    calc ∫⁻ y,𝒝 (a^(β-1)*𝒡 (-(‖y‖ ^2*a))) ∂ν
+        ≤ ∫⁻ _y,𝒝 (a^(β-1)) ∂ν:=by
+          refine lintegral_mono fun y=>𝒰 ?_
+          have h1:𝒡 (-(‖y‖ ^2*a))<=1:=
             Real.exp_le_one_iff.mpr (neg_nonpos.mpr (mul_nonneg (sq_nonneg _) ha.1.le))
-          exact mul_le_of_le_one_right (Real.rpow_nonneg ha.1.le _) h1
-      _=ENNReal.ofReal (a^(β-1)):=by rw [lintegral_const,measure_univ,mul_one]
-  have zQmo : ∫⁻ a in Ioi (1:ℝ),∫⁻ y,ENNReal.ofReal (a^(β-1)*
-      Real.exp (-(‖y‖ ^2*a))) ∂ν<=
-      ENNReal.ofReal C2*∫⁻ ξ:ℂ, ‖charFun ν ξ‖ₑ*ENNReal.ofReal (‖ξ‖ ^(b-2)):=by
-    calc ∫⁻ a in Ioi (1:ℝ),∫⁻ y,ENNReal.ofReal (a^(β-1)*Real.exp (-(‖y‖ ^2*a))) ∂ν
-        ≤ ∫⁻ a in Ioi (1:ℝ),∫⁻ ξ:ℂ, ‖charFun ν ξ‖ₑ*ENNReal.ofReal (a^(β-1)*
-            (4*π*a)⁻¹*Real.exp (-(1/(4*a))* ‖ξ‖ ^2)):=by
+          exact mul_le_of_le_one_right (𝒩 ha.1.le _) h1
+      _=𝒝 (a^(β-1)):=by rw [lintegral_const,measure_univ,mul_one]
+  have zQmo : ∫⁻ a in Ioi (1:ℝ),∫⁻ y,𝒝 (a^(β-1)* 𝒡 (-(‖y‖ ^2*a))) ∂ν<= 𝒝 C2*∫⁻ ξ:ℂ, ‖charFun ν ξ‖ₑ*𝒝 (‖ξ‖ ^(b-2)):=by
+    calc ∫⁻ a in Ioi (1:ℝ),∫⁻ y,𝒝 (a^(β-1)*𝒡 (-(‖y‖ ^2*a))) ∂ν
+        ≤ ∫⁻ a in Ioi (1:ℝ),∫⁻ ξ:ℂ, ‖charFun ν ξ‖ₑ*𝒝 (a^(β-1)*
+            (4*π*a)⁻¹*𝒡 (-(1/(4*a))* ‖ξ‖ ^2)):=by
           refine lintegral_mono_ae ((ae_restrict_iff' measurableSet_Ioi).mpr
-            (Filter.Eventually.of_forall fun a ha=>?_))
+            (𝒢 fun a ha=>?_))
           have ha0:(0:ℝ)<a:=lt_trans one_pos ha
           have hq:0<=(4*π*a)⁻¹:=
-            inv_nonneg.mpr (mul_nonneg (mul_nonneg (by norm_num) Real.pi_pos.le) ha0.le)
-          calc ∫⁻ y,ENNReal.ofReal (a^(β-1)*Real.exp (-(‖y‖ ^2*a))) ∂ν
-              = ENNReal.ofReal (a^(β-1))*
-                  ∫⁻ y,ENNReal.ofReal (Real.exp (-a* ‖y‖ ^2)) ∂ν:=by
-                rw [←lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+            inv_nonneg.mpr (mul_nonneg (mul_nonneg (by norm_num) 𝓋.le) ha0.le)
+          calc ∫⁻ y,𝒝 (a^(β-1)*𝒡 (-(‖y‖ ^2*a))) ∂ν
+              = 𝒝 (a^(β-1))*
+                  ∫⁻ y,𝒝 (𝒡 (-a* ‖y‖ ^2)) ∂ν:=by
+                rw [←lintegral_const_mul' _ _ 𝒯]
                 congr 1
                 funext y
-                rw [←ENNReal.ofReal_mul (Real.rpow_nonneg ha0.le _),neg_mul,mul_comm a]
-            _ ≤ ENNReal.ofReal (a^(β-1))*(ENNReal.ofReal (4*π*a)⁻¹*
-                  ∫⁻ ξ:ℂ,ENNReal.ofReal (Real.exp (-(1/(4*a))* ‖ξ‖ ^2))*
+                rw [←𝒨 (𝒩 ha0.le _),neg_mul,mul_comm a]
+            _ ≤ 𝒝 (a^(β-1))*(𝒝 (4*π*a)⁻¹*
+                  ∫⁻ ξ:ℂ,𝒝 (𝒡 (-(1/(4*a))* ‖ξ‖ ^2))*
                     ‖charFun ν ξ‖ₑ):=by
                 exact mul_le_mul_right (zQe9 ν ha0) _
-            _ = ∫⁻ ξ:ℂ, ‖charFun ν ξ‖ₑ*ENNReal.ofReal (a^(β-1)*
-                  (4*π*a)⁻¹*Real.exp (-(1/(4*a))* ‖ξ‖ ^2)):=by
+            _ = ∫⁻ ξ:ℂ, ‖charFun ν ξ‖ₑ*𝒝 (a^(β-1)*
+                  (4*π*a)⁻¹*𝒡 (-(1/(4*a))* ‖ξ‖ ^2)):=by
                 rw [←mul_assoc,<-lintegral_const_mul' _ _
-                  (ENNReal.mul_ne_top ENNReal.ofReal_ne_top ENNReal.ofReal_ne_top)]
+                  (𝔲 𝒯 𝒯)]
                 congr 1
                 funext ξ
-                rw [ENNReal.ofReal_mul (mul_nonneg (Real.rpow_nonneg ha0.le _) hq),
-                  ENNReal.ofReal_mul (Real.rpow_nonneg ha0.le _)]
+                rw [𝒨 (mul_nonneg (𝒩 ha0.le _) hq), 𝒨 (𝒩 ha0.le _)]
                 ring
-      _ = ∫⁻ ξ:ℂ, ‖charFun ν ξ‖ₑ*∫⁻ a in Ioi (1:ℝ),ENNReal.ofReal (a^(β-1)*
-            (4*π*a)⁻¹*Real.exp (-(1/(4*a))* ‖ξ‖ ^2)):=by
+      _ = ∫⁻ ξ:ℂ, ‖charFun ν ξ‖ₑ*∫⁻ a in Ioi (1:ℝ),𝒝 (a^(β-1)*
+            (4*π*a)⁻¹*𝒡 (-(1/(4*a))* ‖ξ‖ ^2)):=by
           rw [lintegral_lintegral_swap zQmn.aemeasurable]
           congr 1
           funext ξ
           rw [lintegral_const_mul' _ _ enorm_ne_top]
-      _ ≤ ∫⁻ ξ:ℂ, ‖charFun ν ξ‖ₑ*(ENNReal.ofReal C2*ENNReal.ofReal (‖ξ‖ ^(b-2))):=by
+      _ ≤ ∫⁻ ξ:ℂ, ‖charFun ν ξ‖ₑ*(𝒝 C2*𝒝 (‖ξ‖ ^(b-2))):=by
           refine lintegral_mono_ae ?_
           filter_upwards [hne0] with ξ hξ
           exact mul_le_mul_right (hK ξ hξ) _
-      _ = ENNReal.ofReal C2*∫⁻ ξ:ℂ, ‖charFun ν ξ‖ₑ*ENNReal.ofReal (‖ξ‖ ^(b-2)):=by
-          rw [←lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+      _ = 𝒝 C2*∫⁻ ξ:ℂ, ‖charFun ν ξ‖ₑ*𝒝 (‖ξ‖ ^(b-2)):=by
+          rw [←lintegral_const_mul' _ _ 𝒯]
           congr 1
           funext ξ
           ring
-  have zQ2c:∫⁻ a in Ioi (0:ℝ),∫⁻ y,ENNReal.ofReal (a^(β-1)*
-      Real.exp (-(‖y‖ ^2*a))) ∂ν<=ENNReal.ofReal C1+
-        ENNReal.ofReal C2*∫⁻ ξ:ℂ, ‖charFun ν ξ‖ₑ*ENNReal.ofReal (‖ξ‖ ^(b-2)):=by
+  have zQ2c:∫⁻ a in Ioi (0:ℝ),∫⁻ y,𝒝 (a^(β-1)* 𝒡 (-(‖y‖ ^2*a))) ∂ν<=𝒝 C1+ 𝒝 C2*∫⁻ ξ:ℂ, ‖charFun ν ξ‖ₑ*𝒝 (‖ξ‖ ^(b-2)):=by
     rw [←Ioc_union_Ioi_eq_Ioi (zero_le_one' ℝ)]
     exact (lintegral_union_le _ _ _).trans (add_le_add zQo2 zQmo)
-  calc ∫⁻ y,ENNReal.ofReal (‖y‖ ^(-b)) ∂ν
-      ≤ ∫⁻ y,ENNReal.ofReal (Real.Gamma β)⁻¹*
-          (∫⁻ a in Ioi (0:ℝ),ENNReal.ofReal (a^(β-1)*Real.exp (-(‖y‖ ^2*a)))) ∂ν:=
+  calc ∫⁻ y,𝒝 (‖y‖ ^(-b)) ∂ν
+      ≤ ∫⁻ y,𝒝 (𝔑 β)⁻¹*
+          (∫⁻ a in Ioi (0:ℝ),𝒝 (a^(β-1)*𝒡 (-(‖y‖ ^2*a)))) ∂ν:=
         lintegral_mono hrep
-    _ = ENNReal.ofReal (Real.Gamma β)⁻¹*∫⁻ a in Ioi (0:ℝ),∫⁻ y,
-          ENNReal.ofReal (a^(β-1)*Real.exp (-(‖y‖ ^2*a))) ∂ν:=by
-        rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
+    _ = 𝒝 (𝔑 β)⁻¹*∫⁻ a in Ioi (0:ℝ),∫⁻ y, 𝒝 (a^(β-1)*𝒡 (-(‖y‖ ^2*a))) ∂ν:=by
+        rw [lintegral_const_mul' _ _ 𝒯,
           lintegral_lintegral_swap zQmm.aemeasurable]
-    _ ≤ ENNReal.ofReal (Real.Gamma β)⁻¹*(ENNReal.ofReal C1+
-          ENNReal.ofReal C2*∫⁻ ξ:ℂ, ‖charFun ν ξ‖ₑ*ENNReal.ofReal (‖ξ‖ ^(b-2))):=
+    _ ≤ 𝒝 (𝔑 β)⁻¹*(𝒝 C1+ 𝒝 C2*∫⁻ ξ:ℂ, ‖charFun ν ξ‖ₑ*𝒝 (‖ξ‖ ^(b-2))):=
         mul_le_mul_right zQ2c _
-    _ ≤ ENNReal.ofReal ((Real.Gamma β)⁻¹*(C1+C2))*
-          (1+∫⁻ ξ:ℂ, ‖charFun ν ξ‖ₑ*ENNReal.ofReal (‖ξ‖ ^(b-2))):=by
-        rw [ENNReal.ofReal_mul (inv_nonneg.mpr hΓ.le),mul_assoc]
+    _ ≤ 𝒝 ((𝔑 β)⁻¹*(C1+C2))*
+          (1+∫⁻ ξ:ℂ, ‖charFun ν ξ‖ₑ*𝒝 (‖ξ‖ ^(b-2))):=by
+        rw [𝒨 (inv_nonneg.mpr hΓ.le),mul_assoc]
         refine mul_le_mul_right ?_ _
         rw [mul_add,mul_one]
-        exact add_le_add (ENNReal.ofReal_le_ofReal (by linarith))
-          (mul_le_mul_left (ENNReal.ofReal_le_ofReal (by linarith)) _)
+        exact add_le_add (𝒰 (by linarith))
+          (mul_le_mul_left (𝒰 (by linarith)) _)
 end OMA.NM
 end
 section
@@ -8360,31 +8161,31 @@ open Matrix Finset
 namespace OMA.WDCToep
 def cc (c:ℕ->ℂ) (l j:ℕ):ℂ:=if j<=l then c (l-j) else 0
 lemma zQfb (z:ℂ):(z*star z).re= ‖z‖ ^2:=by
- rw [Complex.star_def,Complex.mul_conj,Complex.ofReal_re,Complex.normSq_eq_norm_sq]
+ rw [𝔛,𝓺,𝓖,𝒧]
 theorem zQ65 {n:ℕ} (A:Matrix (Fin n) (Fin n) ℂ) (hA:A.PosSemidef):
-    ‖A.det‖ <=Real.exp (A.trace.re-n):=by
+    ‖A.det‖ <=𝒡 (A.trace.re-n):=by
   classical
   rw [hA.1.det_eq_prod_eigenvalues,hA.1.trace_eq_sum_eigenvalues]
   have h0:∀ i,0<=hA.1.eigenvalues i:=hA.eigenvalues_nonneg
   calc ‖∏ i,((hA.1.eigenvalues i:ℝ):ℂ)‖ =∏ i,hA.1.eigenvalues i:=by
         rw [norm_prod]
-        refine Finset.prod_congr rfl fun i _=>?_
-        rw [Complex.norm_real,Real.norm_eq_abs,abs_of_nonneg (h0 i)]
-    _ ≤ ∏ i,Real.exp (hA.1.eigenvalues i-1):=by
-        refine Finset.prod_le_prod (fun i _=>h0 i) fun i _=>?_
+        refine 𝓙 rfl fun i _=>?_
+        rw [𝒵,𝒱,abs_of_nonneg (h0 i)]
+    _ ≤ ∏ i,𝒡 (hA.1.eigenvalues i-1):=by
+        refine 𝕓 (fun i _=>h0 i) fun i _=>?_
         have:=Real.add_one_le_exp (hA.1.eigenvalues i-1)
         linarith
-    _=Real.exp (∑ i,(hA.1.eigenvalues i-1)):=(Real.exp_sum _ _).symm
+    _=𝒡 (∑ i,(hA.1.eigenvalues i-1)):=(Real.exp_sum _ _).symm
     _ = _:=by
         congr 1
-        rw [Complex.re_sum,Finset.sum_sub_distrib]
+        rw [𝖀,𝕷]
         simp
 theorem zQj1 {n :ℕ} (a:Fin n->Fin n->ℂ) (D:ℝ) (hD:0<=D)
     (hrow:∀ j,∑ i, ‖a j i‖ <=D) (hcol:∀ i,∑ j, ‖a j i‖ <=D) (x:Fin n->ℂ):
     ∑ j, ‖∑ i,a j i*x i‖ ^2<=D^2*∑ i, ‖x i‖ ^2:=by
   calc ∑ j, ‖∑ i,a j i*x i‖ ^2
          <=∑ j,(∑ i, ‖a j i‖)*(∑ i, ‖a j i‖ * ‖x i‖ ^2):=by
-        refine Finset.sum_le_sum fun j _=>?_
+        refine 𝓎 fun j _=>?_
         calc ‖∑ i,a j i*x i‖ ^2<=(∑ i, ‖a j i‖ * ‖x i‖)^2:=by
               gcongr
               refine (norm_sum_le _ _).trans (le_of_eq ?_)
@@ -8392,45 +8193,45 @@ theorem zQj1 {n :ℕ} (a:Fin n->Fin n->ℂ) (D:ℝ) (hD:0<=D)
           _ ≤ _ :=Finset.sum_sq_le_sum_mul_sum_of_sq_le_mul _ (fun i _=>norm_nonneg _)
                 (fun i _=>by positivity) (fun i _=>le_of_eq (by ring))
     _ ≤ ∑ j,D*(∑ i, ‖a j i‖ * ‖x i‖ ^2):=by
-        refine Finset.sum_le_sum fun j _=>?_
+        refine 𝓎 fun j _=>?_
         exact mul_le_mul_of_nonneg_right (hrow j) (by positivity)
     _ = D*∑ i, ‖x i‖ ^2*(∑ j, ‖a j i‖):=by
-        rw [←Finset.mul_sum,Finset.sum_comm]
+        rw [←𝓢,𝔰]
         congr 1
-        refine Finset.sum_congr rfl fun i _=>?_
-        rw [Finset.mul_sum]
-        refine Finset.sum_congr rfl fun j _=>?_
+        refine 𝒥 rfl fun i _=>?_
+        rw [𝓢]
+        refine 𝒥 rfl fun j _=>?_
         ring
     _ ≤ D*∑ i, ‖x i‖ ^2*D:=by
         gcongr with i
         exact hcol i
     _ = D^2*∑ i, ‖x i‖ ^2:=by
-        rw [←Finset.sum_mul]
+        rw [←𝔎]
         ring
 theorem zQgr (c d:ℕ->ℂ)
-    (hcd:∀ m:ℕ,∑ i∈Finset.range (m+1),c i*d (m-i)=if m=0 then 1 else 0)
+    (hcd:∀ m:ℕ,∑ i∈𝒤 (m+1),c i*d (m-i)=if m=0 then 1 else 0)
     (j k N:ℕ) (hk:k<N):
-    ∑ l∈Finset.range N,cc c l j*cc d k l=if j=k then 1 else 0:=by
+    ∑ l∈𝒤 N,cc c l j*cc d k l=if j=k then 1 else 0:=by
   by_cases hjk:j<=k
   · have hN:N=j+(N-j):=by omega
-    rw [hN,Finset.sum_range_add]
-    have h1:∑ l∈Finset.range j,cc c l j*cc d k l=0:=by
-      refine Finset.sum_eq_zero fun l hl=>?_
-      have:¬j<=l:=by have:=Finset.mem_range.1 hl;omega
+    rw [hN,𝖆]
+    have h1:∑ l∈𝒤 j,cc c l j*cc d k l=0:=by
+      refine 𝔁 fun l hl=>?_
+      have:¬j<=l:=by have:=𝓒.1 hl;omega
       simp [cc,this]
-    have zQr:Finset.range (k-j+1)⊆Finset.range (N-j):=by
-      intro i hi;simp only [Finset.mem_range] at hi ⊢;omega
-    have h2:∑ i∈Finset.range (N-j),cc c (j+i) j*cc d k (j+i)
-        =∑ i∈Finset.range (k-j+1),c i*d (k-j-i):=by
+    have zQr:𝒤 (k-j+1)⊆𝒤 (N-j):=by
+      intro i hi;simp only [𝓒] at hi ⊢;omega
+    have h2:∑ i∈𝒤 (N-j),cc c (j+i) j*cc d k (j+i)
+        =∑ i∈𝒤 (k-j+1),c i*d (k-j-i):=by
       rw [←Finset.sum_subset zQr]
-      · refine Finset.sum_congr rfl fun i hi=>?_
-        have hi':=Finset.mem_range.1 hi
+      · refine 𝒥 rfl fun i hi=>?_
+        have hi':=𝓒.1 hi
         have e1:j<=j+i:=by omega
         have e2:j+i<=k:=by omega
         simp only [cc,e1,e2,if_true]
         congr 2<;>omega
       · intro i _ hi
-        have:¬j+i<=k:=by simp only [Finset.mem_range] at hi;omega
+        have:¬j+i<=k:=by simp only [𝓒] at hi;omega
         simp [cc,this]
     rw [h1,zero_add,h2,hcd (k-j)]
     by_cases h:j=k
@@ -8439,85 +8240,84 @@ theorem zQgr (c d:ℕ->ℂ)
       simp [h,this]
   · have hne:j≠k:=by omega
     rw [if_neg hne]
-    refine Finset.sum_eq_zero fun l _=>?_
+    refine 𝔁 fun l _=>?_
     by_cases h1:j<=l
     · have:¬l<=k:=by omega
       simp [cc,this]
     · simp [cc,h1]
 theorem zQlc (d:ℕ->ℂ) (n j:ℕ) (hj:j<=n):
- ∑ i∈Finset.range n, ‖cc d i j‖ <=∑ m∈Finset.range n, ‖d m‖ :=by
+ ∑ i∈𝒤 n, ‖cc d i j‖ <=∑ m∈𝒤 n, ‖d m‖ :=by
  have hN:n=j+(n-j):=by omega
- conv_lhs=>rw [hN,Finset.sum_range_add]
- have h1:∑ i∈Finset.range j, ‖cc d i j‖ =0:=by
-  refine Finset.sum_eq_zero fun l hl=>?_
-  have:¬j<=l:=by have:=Finset.mem_range.1 hl;omega
+ conv_lhs=>rw [hN,𝖆]
+ have h1:∑ i∈𝒤 j, ‖cc d i j‖ =0:=by
+  refine 𝔁 fun l hl=>?_
+  have:¬j<=l:=by have:=𝓒.1 hl;omega
   simp [cc,this]
- have h2:∑ i∈Finset.range (n-j), ‖cc d (j+i) j‖ =∑ i∈Finset.range (n-j), ‖d i‖ :=by
-  refine Finset.sum_congr rfl fun i _=>?_
+ have h2:∑ i∈𝒤 (n-j), ‖cc d (j+i) j‖ =∑ i∈𝒤 (n-j), ‖d i‖ :=by
+  refine 𝒥 rfl fun i _=>?_
   simp [cc]
  rw [h1,zero_add,h2]
- exact Finset.sum_le_sum_of_subset_of_nonneg (Finset.range_subset_range.2 (by omega))
+ exact 𝓳 (Ĕ.2 (by omega))
   (fun _ _ _=>norm_nonneg _)
 theorem zQld (d:ℕ->ℂ) (n i:ℕ) (hi:i<n):
- ∑ j∈Finset.range n, ‖cc d i j‖ <=∑ m∈Finset.range n, ‖d m‖ :=by
- have zQr:Finset.range (i+1)⊆Finset.range n:=Finset.range_subset_range.2 (by omega)
+ ∑ j∈𝒤 n, ‖cc d i j‖ <=∑ m∈𝒤 n, ‖d m‖ :=by
+ have zQr:𝒤 (i+1)⊆𝒤 n:=Ĕ.2 (by omega)
  rw [←Finset.sum_subset zQr]
- · have:∑ j∈Finset.range (i+1), ‖cc d i j‖ =∑ j∈Finset.range (i+1), ‖d j‖ :=by
-    rw [←Finset.sum_range_reflect (fun m=> ‖d m‖) (i+1)]
-    refine Finset.sum_congr rfl fun j hj=>?_
-    have hj':=Finset.mem_range.1 hj
+ · have:∑ j∈𝒤 (i+1), ‖cc d i j‖ =∑ j∈𝒤 (i+1), ‖d j‖ :=by
+    rw [←𝕯 (fun m=> ‖d m‖) (i+1)]
+    refine 𝒥 rfl fun j hj=>?_
+    have hj':=𝓒.1 hj
     have e:j<=i:=by omega
     simp only [cc,e,if_true]
     congr 2
    rw [this]
-   exact Finset.sum_le_sum_of_subset_of_nonneg zQr (fun _ _ _=>norm_nonneg _)
+   exact 𝓳 zQr (fun _ _ _=>norm_nonneg _)
  · intro j _ hj
-   have:¬j<=i:=by simp only [Finset.mem_range] at hj;omega
+   have:¬j<=i:=by simp only [𝓒] at hj;omega
    simp [cc,this]
 theorem zQkm (f:ℕ->ℝ) (hf:∀ m,0<=f m) (n L:ℕ):
-    ∑ s∈Finset.range n,∑ l∈Finset.range L,f (s+1+l)
-       <=∑ m∈Finset.range (n+L),(m:ℝ)*f m:=by
-  calc ∑ s∈Finset.range n,∑ l∈Finset.range L,f (s+1+l)
-         <=∑ s∈Finset.range n,∑ m∈Finset.range (n+L),if s+1<=m then f m else 0:=by
-        refine Finset.sum_le_sum fun s hs=>?_
-        have hs':=Finset.mem_range.1 hs
-        rw [←Finset.sum_filter]
-        have zQr:Finset.Ico (s+1) (s+1+L)⊆
-            (Finset.range (n+L)).filter (fun m=>s+1<=m):=by
+    ∑ s∈𝒤 n,∑ l∈𝒤 L,f (s+1+l)
+       <=∑ m∈𝒤 (n+L),(m:ℝ)*f m:=by
+  calc ∑ s∈𝒤 n,∑ l∈𝒤 L,f (s+1+l)
+         <=∑ s∈𝒤 n,∑ m∈𝒤 (n+L),if s+1<=m then f m else 0:=by
+        refine 𝓎 fun s hs=>?_
+        have hs':=𝓒.1 hs
+        rw [←𝖗]
+        have zQr:𝔄 (s+1) (s+1+L)⊆
+            (𝒤 (n+L)).filter (fun m=>s+1<=m):=by
           intro m hm
-          simp only [Finset.mem_Ico] at hm
-          simp only [Finset.mem_filter,Finset.mem_range]
+          simp only [ď] at hm
+          simp only [𝓡,𝓒]
           omega
-        calc ∑ l∈Finset.range L,f (s+1+l)=∑ m∈Finset.Ico (s+1) (s+1+L),f m:=by
-              rw [Finset.sum_Ico_eq_sum_range];simp
-          _<=_:=Finset.sum_le_sum_of_subset_of_nonneg zQr (fun m _ _=>hf m)
-    _ = ∑ m∈Finset.range (n+L),∑ s∈Finset.range n,if s+1<=m then f m else 0:=
-        Finset.sum_comm
-    _ ≤ ∑ m∈Finset.range (n+L),(m:ℝ)*f m:=by
-        refine Finset.sum_le_sum fun m _=>?_
-        rw [←Finset.sum_filter,Finset.sum_const,nsmul_eq_mul]
+        calc ∑ l∈𝒤 L,f (s+1+l)=∑ m∈𝔄 (s+1) (s+1+L),f m:=by
+              rw [Ċ];simp
+          _<=_:=𝓳 zQr (fun m _ _=>hf m)
+    _ = ∑ m∈𝒤 (n+L),∑ s∈𝒤 n,if s+1<=m then f m else 0:= 𝔰
+    _ ≤ ∑ m∈𝒤 (n+L),(m:ℝ)*f m:=by
+        refine 𝓎 fun m _=>?_
+        rw [←𝖗,𝓼,nsmul_eq_mul]
         refine mul_le_mul_of_nonneg_right ?_ (hf m)
-        have zQr:(Finset.range n).filter (fun s=>s+1<=m)⊆Finset.range m:=by
+        have zQr:(𝒤 n).filter (fun s=>s+1<=m)⊆𝒤 m:=by
           intro s hs
-          simp only [Finset.mem_filter,Finset.mem_range] at hs ⊢
+          simp only [𝓡,𝓒] at hs ⊢
           omega
-        have:=Finset.card_le_card zQr
+        have:=𝖊 zQr
         rw [Finset.card_range] at this
         exact_mod_cast this
 theorem zQea (n L:ℕ) (c d:ℕ->ℂ) (hc0:c 0=1)
-    (hcd:∀ m:ℕ,∑ i∈Finset.range (m+1),c i*d (m-i)=if m=0 then 1 else 0)
-    (D:ℝ) (hD0:0<=D) (hdD:∀ N,∑ m∈Finset.range N, ‖d m‖ <=D):
-    ‖(Matrix.of fun j k:Fin n=>
-        ∑ l∈Finset.range (n+L),cc c l j*conj (cc c l k)).det‖
-       <=Real.exp (D^2*∑ j:Fin n,∑ l:Fin L, ‖cc c (n+l) j‖ ^2):=by
+    (hcd:∀ m:ℕ,∑ i∈𝒤 (m+1),c i*d (m-i)=if m=0 then 1 else 0)
+    (D:ℝ) (hD0:0<=D) (hdD:∀ N,∑ m∈𝒤 N, ‖d m‖ <=D):
+    ‖(𝓐 fun j k:Fin n=>
+        ∑ l∈𝒤 (n+L),cc c l j*conj (cc c l k)).det‖
+       <=𝒡 (D^2*∑ j:Fin n,∑ l:Fin L, ‖cc c (n+l) j‖ ^2):=by
   classical
-  set T:Matrix (Fin n) (Fin n) ℂ:=Matrix.of fun j l=>cc c l j with hT
-  set Ti:Matrix (Fin n) (Fin n) ℂ:=Matrix.of fun j l=>cc d l j with hTi
-  set B:Matrix (Fin n) (Fin L) ℂ:=Matrix.of fun j l=>cc c (n+l) j with hB
+  set T:Matrix (Fin n) (Fin n) ℂ:=𝓐 fun j l=>cc c l j with hT
+  set Ti:Matrix (Fin n) (Fin n) ℂ:=𝓐 fun j l=>cc d l j with hTi
+  set B:Matrix (Fin n) (Fin L) ℂ:=𝓐 fun j l=>cc c (n+l) j with hB
   have hTTi:T*Ti=1:=by
     ext j k
-    rw [Matrix.mul_apply,Matrix.one_apply]
-    simp only [hT,hTi,Matrix.of_apply]
+    rw [𝒴,𝓥]
+    simp only [hT,hTi,𝒼]
     rw [Fin.sum_univ_eq_sum_range (fun l=>cc c l j*cc d k l) n,
       zQgr c d hcd j k n k.2]
     simp [Fin.ext_iff]
@@ -8527,139 +8327,128 @@ theorem zQea (n L:ℕ) (c d:ℕ->ℂ) (hc0:c 0=1)
       simp [hT,cc,hc0]
     · intro i j hij
       have:¬(i:ℕ)<=j:=by simp only [id] at hij;omega
-      simp only [hT,Matrix.of_apply,cc]
+      simp only [hT,𝒼,cc]
       rw [if_neg this]
-  have zQ2c:(Matrix.of fun j k:Fin n=>
-        ∑ l∈Finset.range (n+L),cc c l j*conj (cc c l k))=T*Tᴴ+B*Bᴴ:=by
+  have zQ2c:(𝓐 fun j k:Fin n=>
+        ∑ l∈𝒤 (n+L),cc c l j*conj (cc c l k))=T*Tᴴ+B*Bᴴ:=by
     ext j k
-    simp only [Matrix.of_apply,Matrix.add_apply,Matrix.mul_apply,Matrix.conjTranspose_apply,
-      hT,hB,Complex.star_def]
-    rw [Finset.sum_range_add,Fin.sum_univ_eq_sum_range (fun l=>cc c l j*conj (cc c l k)) n,
+    simp only [𝒼,𝓠,𝒴,𝓘,
+      hT,hB,𝔛]
+    rw [𝖆,Fin.sum_univ_eq_sum_range (fun l=>cc c l j*conj (cc c l k)) n,
       Fin.sum_univ_eq_sum_range (fun l=>cc c (n+l) j*conj (cc c (n+l) k)) L]
   set K:Matrix (Fin n) (Fin L) ℂ:=Ti*B with hK
   have hfac :T*Tᴴ+B*Bᴴ=T*(1+K*Kᴴ)*Tᴴ:=by
     have hKK:T*(K*Kᴴ)*Tᴴ=B*Bᴴ:=by
-      rw [hK,Matrix.conjTranspose_mul]
+      rw [hK,𝔂]
       calc T*(Ti*B*(Bᴴ*Tiᴴ))*Tᴴ=(T*Ti)*B*Bᴴ*(Tiᴴ*Tᴴ):=by
-            simp only [Matrix.mul_assoc]
-        _=(T*Ti)*B*Bᴴ*(T*Ti)ᴴ:=by rw [Matrix.conjTranspose_mul]
+            simp only [𝒪]
+        _=(T*Ti)*B*Bᴴ*(T*Ti)ᴴ:=by rw [𝔂]
         _=B*Bᴴ:=by rw [hTTi];simp
-    rw [Matrix.mul_add,Matrix.add_mul,Matrix.mul_one,hKK]
-  rw [zQ2c,hfac,Matrix.det_mul,Matrix.det_mul,Matrix.det_conjTranspose,zQo3]
+    rw [𝓁,𝓇,𝒿,hKK]
+  rw [zQ2c,hfac,𝓧,𝓧,𝔕,zQo3]
   simp only [one_mul,star_one,mul_one]
   have hpsd:(1+K*Kᴴ).PosSemidef:=
     Matrix.PosSemidef.one.add (Matrix.posSemidef_self_mul_conjTranspose K)
-  refine (zQ65 _ hpsd).trans (Real.exp_le_exp.2 ?_)
+  refine (zQ65 _ hpsd).trans (𝔇.2 ?_)
   have htr:(1+K*Kᴴ).trace.re-n=∑ j:Fin n,∑ l:Fin L, ‖K j l‖ ^2:=by
-    rw [Matrix.trace_add,Matrix.trace_one,Complex.add_re]
-    simp only [Fintype.card_fin,Complex.natCast_re,add_sub_cancel_left]
-    simp only [Matrix.trace,Matrix.diag,Matrix.mul_apply,Matrix.conjTranspose_apply,
-      Complex.re_sum,zQfb]
+    rw [Matrix.trace_add,Matrix.trace_one,𝔨]
+    simp only [𝒺,𝔴,add_sub_cancel_left]
+    simp only [𝔹,𝕇,𝒴,𝓘, 𝖀,zQfb]
   rw [htr]
   have hrow:∀ j:Fin n,∑ i:Fin n, ‖Ti j i‖ <=D:=by
     intro j
-    simp only [hTi,Matrix.of_apply]
+    simp only [hTi,𝒼]
     rw [Fin.sum_univ_eq_sum_range (fun i=> ‖cc d i j‖) n]
     exact (zQlc d n j j.2.le).trans (hdD n)
   have hcol:∀ i:Fin n,∑ j:Fin n, ‖Ti j i‖ <=D:=by
     intro i
-    simp only [hTi,Matrix.of_apply]
+    simp only [hTi,𝒼]
     rw [Fin.sum_univ_eq_sum_range (fun j=> ‖cc d i j‖) n]
     exact (zQld d n i i.2).trans (hdD n)
-  calc ∑ j:Fin n,∑ l:Fin L, ‖K j l‖ ^2=∑ l:Fin L,∑ j:Fin n, ‖K j l‖ ^2:=
-        Finset.sum_comm
+  calc ∑ j:Fin n,∑ l:Fin L, ‖K j l‖ ^2=∑ l:Fin L,∑ j:Fin n, ‖K j l‖ ^2:= 𝔰
     _ ≤ ∑ l:Fin L,D^2*∑ i:Fin n, ‖B i l‖ ^2:=by
-        refine Finset.sum_le_sum fun l _=>?_
-        simp only [hK,Matrix.mul_apply]
+        refine 𝓎 fun l _=>?_
+        simp only [hK,𝒴]
         exact zQj1 (fun j i=>Ti j i) D hD0 hrow hcol (fun i=>B i l)
     _ = D^2*∑ j:Fin n,∑ l:Fin L, ‖cc c (n+l) j‖ ^2:=by
-        simp only [hB,Matrix.of_apply]
-        rw [←Finset.mul_sum,Finset.sum_comm]
+        simp only [hB,𝒼]
+        rw [←𝓢,𝔰]
 end OMA.WDCToep
 open scoped BigOperators ComplexConjugate ComplexOrder
 open Matrix Finset MeasureTheory
 namespace OMA.WDCToep
 lemma zQ3r (x:ℂ) (hx:x.im=0) (θ:ℝ):
- ‖Complex.exp (x*θ*Complex.I)‖ =1:=by
- rw [Complex.norm_exp]
- simp [Complex.mul_re,Complex.mul_im,hx]
+ ‖𝒞 (x*θ*𝒜)‖ =1:=by
+ rw [𝓹]
+ simp [𝔌,𝕗,hx]
 theorem zQa6 (N:ℤ):
-    ∫ θ in Set.Ioo (-Real.pi) Real.pi,Complex.exp ((N:ℂ)*θ*Complex.I)=
+    ∫ θ in Set.Ioo (-Real.pi) Real.pi,𝒞 ((N:ℂ)*θ*𝒜)=
       if N=0 then (2*Real.pi:ℂ) else 0:=by
   rw [←integral_Ioc_eq_integral_Ioo,
-     <-intervalIntegral.integral_of_le (by linarith [Real.pi_pos]:-Real.pi<=Real.pi)]
+     <-intervalIntegral.integral_of_le (by linarith [𝓋]:-Real.pi<=Real.pi)]
   split_ifs with h
   · subst h
     simp
     ring
-  · have hc :(N:ℂ)*Complex.I≠0:=
-      mul_ne_zero (by exact_mod_cast h) Complex.I_ne_zero
-    have e1:∀ θ:ℝ,(N:ℂ)*θ*Complex.I=(N*Complex.I)*θ:=fun θ=>by ring
+  · have hc :(N:ℂ)*𝒜≠0:=
+      mul_ne_zero (by exact_mod_cast h) 𝔃
+    have e1:∀ θ:ℝ,(N:ℂ)*θ*𝒜=(N*𝒜)*θ:=fun θ=>by ring
     simp_rw [e1]
     rw [integral_exp_mul_complex hc]
-    have e:Complex.exp ((N:ℂ)*Complex.I*((Real.pi:ℝ):ℂ))=
-        Complex.exp ((N:ℂ)*Complex.I*((-Real.pi:ℝ):ℂ)):=by
-      rw [show (N:ℂ)*Complex.I*((Real.pi:ℝ):ℂ)=
-          (N:ℂ)*Complex.I*((-Real.pi:ℝ):ℂ)+N*(2*Real.pi*Complex.I) by
-            push_cast;ring,
-        Complex.exp_add,Complex.exp_int_mul_two_pi_mul_I,mul_one]
+    have e:𝒞 ((N:ℂ)*𝒜*((Real.pi:ℝ):ℂ))= 𝒞 ((N:ℂ)*𝒜*((-Real.pi:ℝ):ℂ)):=by
+      rw [show (N:ℂ)*𝒜*((Real.pi:ℝ):ℂ)=
+          (N:ℂ)*𝒜*((-Real.pi:ℝ):ℂ)+N*(2*Real.pi*𝒜) by
+            push_cast;ring, 𝓂,𝖔,mul_one]
     rw [e,sub_self,zero_div]
 theorem zQbt (c:ℕ->ℂ) (hc:Summable fun m=> ‖c m‖) (j k:ℕ) (θ:ℝ):
-    ((‖∑' m,c m*Complex.exp (m*θ*Complex.I)‖ ^2:ℝ):ℂ)*
-        Complex.exp ((((j:ℤ)-(k:ℤ):ℤ):ℂ)*θ*Complex.I)
-      =∑' p:ℕ×ℕ,c p.1*conj (c p.2)*
-          Complex.exp ((((p.1:ℤ)+j-p.2-k:ℤ):ℂ)*θ*Complex.I):=by
-  have ha:Summable fun m=> ‖c m*Complex.exp (m*θ*Complex.I)‖ :=by
+    ((‖∑' m,c m*𝒞 (m*θ*𝒜)‖ ^2:ℝ):ℂ)* 𝒞 ((((j:ℤ)-(k:ℤ):ℤ):ℂ)*θ*𝒜)
+      =∑' p:ℕ×ℕ,c p.1*conj (c p.2)* 𝒞 ((((p.1:ℤ)+j-p.2-k:ℤ):ℂ)*θ*𝒜):=by
+  have ha:Summable fun m=> ‖c m*𝒞 (m*θ*𝒜)‖ :=by
     refine hc.congr fun m=>?_
     rw [norm_mul,zQ3r _ (by simp),mul_one]
-  have hb:Summable fun m=> ‖conj (c m)*Complex.exp (-(m*θ*Complex.I))‖ :=by
+  have hb:Summable fun m=> ‖conj (c m)*𝒞 (-(m*θ*𝒜))‖ :=by
     refine hc.congr fun m=>?_
-    rw [norm_mul,Complex.norm_conj,Complex.norm_exp]
+    rw [norm_mul,𝒽,𝓹]
     simp
-  have zQ1r:conj (∑' m,c m*Complex.exp (m*θ*Complex.I))
-      =∑' m,conj (c m)*Complex.exp (-(m*θ*Complex.I)):=by
+  have zQ1r:conj (∑' m,c m*𝒞 (m*θ*𝒜))
+      =∑' m,conj (c m)*𝒞 (-(m*θ*𝒜)):=by
     rw [Complex.conj_tsum]
     congr 1
     funext m
-    rw [map_mul,<-Complex.exp_conj]
+    rw [map_mul,<-𝓻]
     congr 2
     simp [map_mul]
-  rw [←Complex.normSq_eq_norm_sq,<-Complex.mul_conj,zQ1r,
+  rw [←𝒧,<-𝓺,zQ1r,
     tsum_mul_tsum_of_summable_norm ha hb,<-tsum_mul_right]
   congr 1
   funext p
-  calc c p.1*Complex.exp (p.1*θ*Complex.I)*
-          (conj (c p.2)*Complex.exp (-(p.2*θ*Complex.I)))*
-          Complex.exp ((((j:ℤ)-(k:ℤ):ℤ):ℂ)*θ*Complex.I)
-        = c p.1*conj (c p.2)*(Complex.exp (p.1*θ*Complex.I)*
-          Complex.exp (-(p.2*θ*Complex.I))*
-          Complex.exp ((((j:ℤ)-(k:ℤ):ℤ):ℂ)*θ*Complex.I)):=by ring
+  calc c p.1*𝒞 (p.1*θ*𝒜)*
+          (conj (c p.2)*𝒞 (-(p.2*θ*𝒜)))* 𝒞 ((((j:ℤ)-(k:ℤ):ℤ):ℂ)*θ*𝒜)
+        = c p.1*conj (c p.2)*(𝒞 (p.1*θ*𝒜)* 𝒞 (-(p.2*θ*𝒜))* 𝒞 ((((j:ℤ)-(k:ℤ):ℤ):ℂ)*θ*𝒜)):=by ring
     _ = _:=by
-        rw [←Complex.exp_add,<-Complex.exp_add]
+        rw [←𝓂,<-𝓂]
         congr 2
         push_cast
         ring
 theorem zQj2 (c:ℕ->ℂ) (hc:Summable fun m=> ‖c m‖) (j k:ℕ):
  (2*Real.pi:ℂ)⁻¹*∫ θ in Set.Ioo (-Real.pi) Real.pi,
-        ((‖∑' m,c m*Complex.exp (m*θ*Complex.I)‖ ^2:ℝ):ℂ)*
-         Complex.exp ((((j:ℤ)-(k:ℤ):ℤ):ℂ)*θ*Complex.I)
+        ((‖∑' m,c m*𝒞 (m*θ*𝒜)‖ ^2:ℝ):ℂ)* 𝒞 ((((j:ℤ)-(k:ℤ):ℤ):ℂ)*θ*𝒜)
   =∑' p:ℕ×ℕ,if ((p.1:ℤ)+j-p.2-k:ℤ)=0 then c p.1*conj (c p.2) else 0:=by
- set G:ℕ×ℕ->ℝ->ℂ:=fun p θ=>c p.1*conj (c p.2)*
-     Complex.exp ((((p.1:ℤ)+j-p.2-k:ℤ):ℂ)*θ*Complex.I) with hG
+ set G:ℕ×ℕ->ℝ->ℂ:=fun p θ=>c p.1*conj (c p.2)* 𝒞 ((((p.1:ℤ)+j-p.2-k:ℤ):ℂ)*θ*𝒜) with hG
  have zQmp:∀ p θ, ‖G p θ‖ = ‖c p.1‖ * ‖c p.2‖ :=by
   intro p θ
   simp only [hG]
-  rw [norm_mul,norm_mul,Complex.norm_conj,zQ3r _ (by simp),mul_one]
+  rw [norm_mul,norm_mul,𝒽,zQ3r _ (by simp),mul_one]
  have hint:∀ p,Integrable (G p) (volume.restrict (Set.Ioo (-Real.pi) Real.pi)):=by
   intro p
   have zQ5q:Continuous (G p):=by simp only [hG];fun_prop
-  exact (zQ5q.integrableOn_Icc).mono_set Set.Ioo_subset_Icc_self
+  exact (zQ5q.integrableOn_Icc).mono_set 𝕻
  have zQhc:Summable fun p:ℕ×ℕ=> ‖c p.1‖ * ‖c p.2‖ :=by
   have:=summable_mul_of_summable_norm (f:=fun m=> ‖c m‖) (g:=fun m=> ‖c m‖)
    (by simpa using hc) (by simpa using hc)
   simpa using this
  have hvol:volume.real (Set.Ioo (-Real.pi) Real.pi)=2*Real.pi:=by
-  rw [Real.volume_real_Ioo_of_le (by linarith [Real.pi_pos])]
+  rw [Ė (by linarith [𝓋])]
   ring
  have zQjp:∀ p,∫ θ in Set.Ioo (-Real.pi) Real.pi, ‖G p θ‖
   = ‖c p.1‖ * ‖c p.2‖ *(2*Real.pi):=by
@@ -8670,8 +8459,7 @@ theorem zQj2 (c:ℕ->ℂ) (hc:Summable fun m=> ‖c m‖) (j k:ℕ):
  have hsum:Summable fun p=>∫ θ in Set.Ioo (-Real.pi) Real.pi, ‖G p θ‖ :=by
   simp_rw [zQjp]
   exact zQhc.mul_right _
- have hpt:∀ θ:ℝ,((‖∑' m,c m*Complex.exp (m*θ*Complex.I)‖ ^2:ℝ):ℂ)*
-        Complex.exp ((((j:ℤ)-(k:ℤ):ℤ):ℂ)*θ*Complex.I)=∑' p,G p θ:=
+ have hpt:∀ θ:ℝ,((‖∑' m,c m*𝒞 (m*θ*𝒜)‖ ^2:ℝ):ℂ)* 𝒞 ((((j:ℤ)-(k:ℤ):ℤ):ℂ)*θ*𝒜)=∑' p,G p θ:=
   fun θ=>zQbt c hc j k θ
  simp_rw [hpt]
  rw [←integral_tsum_of_summable_integral_norm hint hsum,<-tsum_mul_left]
@@ -8679,15 +8467,14 @@ theorem zQj2 (c:ℕ->ℂ) (hc:Summable fun m=> ‖c m‖) (j k:ℕ):
  funext p
  simp only [hG]
  rw [integral_const_mul,zQa6]
- have hpi:(Real.pi:ℂ)≠0:=by exact_mod_cast Real.pi_ne_zero
+ have hpi:(Real.pi:ℂ)≠0:=by exact_mod_cast 𝓾
  split_ifs with h
  · field_simp
  · simp
 theorem zQeb (c:ℕ->ℂ) (hc:Summable fun m=> ‖c m‖) (j k:ℕ):
     HasSum (fun l=>cc c l j*conj (cc c l k))
       ((2 *Real.pi:ℂ)⁻¹*∫ θ in Set.Ioo (-Real.pi) Real.pi,
-        ((‖∑' m,c m*Complex.exp (m*θ*Complex.I)‖ ^2:ℝ):ℂ)*
-          Complex.exp ((((j:ℤ)-(k:ℤ):ℤ):ℂ)*θ*Complex.I)):=by
+        ((‖∑' m,c m*𝒞 (m*θ*𝒜)‖ ^2:ℝ):ℂ)* 𝒞 ((((j:ℤ)-(k:ℤ):ℤ):ℂ)*θ*𝒜)):=by
   rw [zQj2 c hc j k]
   set f:ℕ×ℕ->ℂ:=fun p=>
     if ((p.1:ℤ)+j-p.2-k:ℤ)=0 then c p.1*conj (c p.2) else 0 with hf
@@ -8699,15 +8486,15 @@ theorem zQeb (c:ℕ->ℂ) (hc:Summable fun m=> ‖c m‖) (j k:ℕ):
     refine Summable.of_norm_bounded zQhc fun p=>?_
     simp only [hf]
     split_ifs
-    · rw [norm_mul,Complex.norm_conj]
+    · rw [norm_mul,𝒽]
     · simp;positivity
   set m0:=max j k with hm0
   set g:ℕ->ℕ×ℕ:=fun t=>(t+m0-j,t+m0-k) with hg
-  have zQo4:Function.Injective g:=by
+  have zQo4:𝒭 g:=by
     intro a b hab
     simp only [hg,Prod.mk.injEq] at hab
     omega
-  have zQo5:∀ p∉Set.range g,f p=0:=by
+  have zQo5:∀ p∉𝔝 g,f p=0:=by
     intro p hp
     simp only [hf]
     rw [if_neg]
@@ -8720,13 +8507,13 @@ theorem zQeb (c:ℕ->ℂ) (hc:Summable fun m=> ‖c m‖) (j k:ℕ):
   have h2:HasSum (fun t=>cc c (t+m0) j*conj (cc c (t+m0) k)) (∑' p,f p):=by
     convert h1 using 1
     funext t
-    simp only [Function.comp,hf,hg,cc]
+    simp only [č,hf,hg,cc]
     have e1:j<=t+m0:=by omega
     have e2:k<=t+m0:=by omega
     rw [if_pos e1,if_pos e2,if_pos (by omega)]
-  have h0:∑ i∈Finset.range m0,cc c i j*conj (cc c i k)=0:=by
-    refine Finset.sum_eq_zero fun i hi=>?_
-    have hi':=Finset.mem_range.1 hi
+  have h0:∑ i∈𝒤 m0,cc c i j*conj (cc c i k)=0:=by
+    refine 𝔁 fun i hi=>?_
+    have hi':=𝓒.1 hi
     by_cases hij:j<=i
     · have:¬k<=i:=by omega
       simp [cc,this]
@@ -8740,13 +8527,13 @@ namespace OMA.WDCToep
 theorem zQec (c:ℕ->ℂ) (hcH:Summable fun m:ℕ=>(m:ℝ)* ‖c m‖ ^2) (n L:ℕ):
  ∑ j:Fin n,∑ l:Fin L, ‖cc c (n+l) j‖ ^2<=∑' m:ℕ,(m:ℝ)* ‖c m‖ ^2:=by
  have e:∑ j:Fin n,∑ l:Fin L, ‖cc c (n+l) j‖ ^2
-  =∑ s∈Finset.range n,∑ l∈Finset.range L, ‖c (s+1+l)‖ ^2:=by
-  rw [←Finset.sum_range_reflect (fun s=>∑ l∈Finset.range L, ‖c (s+1+l)‖ ^2) n,
+  =∑ s∈𝒤 n,∑ l∈𝒤 L, ‖c (s+1+l)‖ ^2:=by
+  rw [←𝕯 (fun s=>∑ l∈𝒤 L, ‖c (s+1+l)‖ ^2) n,
    Fin.sum_univ_eq_sum_range (fun j=>∑ l:Fin L, ‖cc c (n+l) j‖ ^2) n]
-  refine Finset.sum_congr rfl fun j hj=>?_
-  have hj':=Finset.mem_range.1 hj
+  refine 𝒥 rfl fun j hj=>?_
+  have hj':=𝓒.1 hj
   rw [Fin.sum_univ_eq_sum_range (fun l=> ‖cc c (n+l) j‖ ^2) L]
-  refine Finset.sum_congr rfl fun l _=>?_
+  refine 𝒥 rfl fun l _=>?_
   have h1:j<=n+l:=by omega
   simp only [cc,h1,if_true]
   congr 3
@@ -8754,17 +8541,16 @@ theorem zQec (c:ℕ->ℂ) (hcH:Summable fun m:ℕ=>(m:ℝ)* ‖c m‖ ^2) (n L:�
  rw [e]
  refine (zQkm (fun m=> ‖c m‖ ^2) (fun m=>by positivity) n L).trans ?_
  exact hcH.sum_le_tsum _ (fun m _=>by positivity)
-theorem zQfc (n:ℕ) (c d:ℕ->ℂ) (hc0:c 0=1) (hc:Summable fun m=> ‖c m‖) (hcH:Summable fun m:ℕ=>(m:ℝ)* ‖c m‖ ^2) (hd:Summable fun m=> ‖d m‖) (hcd:∀ m:ℕ,∑ i∈Finset.range (m+1),c i*d (m-i)=if m=0 then 1 else 0): ‖(Matrix.of fun j k:Fin n=>(2*Real.pi:ℂ)⁻¹*∫ θ in Set.Ioo (-Real.pi) Real.pi,((‖∑' m,c m*Complex.exp (m*θ*Complex.I)‖ ^2:ℝ):ℂ)*Complex.exp ((((j:ℤ)-(k:ℤ):ℤ):ℂ)*θ*Complex.I)).det‖ <=Real.exp ((∑' m:ℕ,(m:ℝ)* ‖c m‖ ^2)*(∑' m, ‖d m‖)^2):=by
-  set M:Matrix (Fin n) (Fin n) ℂ:=Matrix.of fun j k:Fin n=>(2*Real.pi:ℂ)⁻¹*
-    ∫ θ in Set.Ioo (-Real.pi) Real.pi,((‖∑' m,c m*Complex.exp (m*θ*Complex.I)‖ ^2:ℝ):ℂ)*
-      Complex.exp ((((j:ℤ)-(k:ℤ):ℤ):ℂ)*θ*Complex.I) with hM
+theorem zQfc (n:ℕ) (c d:ℕ->ℂ) (hc0:c 0=1) (hc:Summable fun m=> ‖c m‖) (hcH:Summable fun m:ℕ=>(m:ℝ)* ‖c m‖ ^2) (hd:Summable fun m=> ‖d m‖) (hcd:∀ m:ℕ,∑ i∈𝒤 (m+1),c i*d (m-i)=if m=0 then 1 else 0): ‖(𝓐 fun j k:Fin n=>(2*Real.pi:ℂ)⁻¹*∫ θ in Set.Ioo (-Real.pi) Real.pi,((‖∑' m,c m*𝒞 (m*θ*𝒜)‖ ^2:ℝ):ℂ)*𝒞 ((((j:ℤ)-(k:ℤ):ℤ):ℂ)*θ*𝒜)).det‖ <=𝒡 ((∑' m:ℕ,(m:ℝ)* ‖c m‖ ^2)*(∑' m, ‖d m‖)^2):=by
+  set M:Matrix (Fin n) (Fin n) ℂ:=𝓐 fun j k:Fin n=>(2*Real.pi:ℂ)⁻¹*
+    ∫ θ in Set.Ioo (-Real.pi) Real.pi,((‖∑' m,c m*𝒞 (m*θ*𝒜)‖ ^2:ℝ):ℂ)* 𝒞 ((((j:ℤ)-(k:ℤ):ℤ):ℂ)*θ*𝒜) with hM
   set D:ℝ:=∑' m, ‖d m‖ with hD
   set H:ℝ:=∑' m:ℕ,(m:ℝ)* ‖c m‖ ^2 with hH
   have hD0:0<=D:=tsum_nonneg fun _=>norm_nonneg _
-  have hdD:∀ N,∑ m∈Finset.range N, ‖d m‖ <=D:=
+  have hdD:∀ N,∑ m∈𝒤 N, ‖d m‖ <=D:=
     fun N=>hd.sum_le_tsum _ (fun _ _=>norm_nonneg _)
-  set ML:ℕ->Matrix (Fin n) (Fin n) ℂ:=fun L=>Matrix.of fun j k:Fin n=>
-    ∑ l∈Finset.range (n+L),cc c l j*conj (cc c l k) with hML
+  set ML:ℕ->Matrix (Fin n) (Fin n) ℂ:=fun L=>𝓐 fun j k:Fin n=>
+    ∑ l∈𝒤 (n+L),cc c l j*conj (cc c l k) with hML
   have hent:∀ j k:Fin n,HasSum (fun l=>cc c l j*conj (cc c l k)) (M j k):=by
     intro j k
     simpa [hM] using zQeb c hc j k
@@ -8776,7 +8562,7 @@ theorem zQfc (n:ℕ) (c d:ℕ->ℂ) (hc0:c 0=1) (hc:Summable fun m=> ‖c m‖) 
   have hdet:Tendsto (fun L=> ‖(ML L).det‖) atTop (𝓝 ‖M.det‖):=
     ((continuous_norm.comp (continuous_id.matrix_det)).tendsto M).comp hlim
   refine le_of_tendsto' hdet fun L=>?_
-  refine (zQea n L c d hc0 hcd D hD0 hdD).trans (Real.exp_le_exp.2 ?_)
+  refine (zQea n L c d hc0 hcd D hD0 hdD).trans (𝔇.2 ?_)
   rw [mul_comm H]
   exact mul_le_mul_of_nonneg_left (zQec c hcH n L) (by positivity)
 end OMA.WDCToep
@@ -8786,104 +8572,95 @@ open MeasureTheory Set Complex Filter
 open OMA.S_arxiv_2409_03687
 open scoped Real ComplexConjugate ENNReal
 namespace OMA.AB
-noncomputable local instance instMSUB (n:ℕ):MeasurableSpace (Matrix.unitaryGroup (Fin n) ℂ):=
+noncomputable local instance instMSUB (n:ℕ):MeasurableSpace (𝒠 (Fin n) ℂ):=
  borel _
-local instance instBSUB (n:ℕ):BorelSpace (Matrix.unitaryGroup (Fin n) ℂ):=⟨rfl⟩
+local instance instBSUB (n:ℕ):BorelSpace (𝒠 (Fin n) ℂ):=⟨rfl⟩
 variable {n:ℕ}
-noncomputable def hm (g:ℝ->ℂ) (n:ℕ):Matrix (Fin n) (Fin n) ℂ:=
- Matrix.of fun j k:Fin n=>(2*Real.pi:ℂ)⁻¹*∫ θ in Set.Ioo (-Real.pi) Real.pi,
-  g θ*Complex.exp ((((j:ℤ)-(k:ℤ):ℤ):ℂ)*θ*Complex.I)
+noncomputable def hm (g:ℝ->ℂ) (n:ℕ):Matrix (Fin n) (Fin n) ℂ:= 𝓐 fun j k:Fin n=>(2*Real.pi:ℂ)⁻¹*∫ θ in Set.Ioo (-Real.pi) Real.pi,
+  g θ*𝒞 ((((j:ℤ)-(k:ℤ):ℤ):ℂ)*θ*𝒜)
 def zQ88:Prop:=∀ (n:ℕ) (c d:ℕ->ℂ),c 0=1->(Summable fun m=> ‖c m‖)->
  (Summable fun m:ℕ=>(m:ℝ)* ‖c m‖ ^2)->(Summable fun m=> ‖d m‖)->
- (∀ m:ℕ,∑ i∈Finset.range (m+1),c i*d (m-i)=if m=0 then 1 else 0)->
- ‖(Matrix.of fun j k:Fin n=>(2*Real.pi:ℂ)⁻¹*∫ θ in Set.Ioo (-Real.pi) Real.pi,
-    ((‖∑' m,c m*Complex.exp (m*θ*Complex.I)‖ ^2:ℝ):ℂ)*
-     Complex.exp ((((j:ℤ)-(k:ℤ):ℤ):ℂ)*θ*Complex.I)).det‖ <=
- Real.exp ((∑' m:ℕ,(m:ℝ)* ‖c m‖ ^2)*(∑' m, ‖d m‖)^2)
+ (∀ m:ℕ,∑ i∈𝒤 (m+1),c i*d (m-i)=if m=0 then 1 else 0)->
+ ‖(𝓐 fun j k:Fin n=>(2*Real.pi:ℂ)⁻¹*∫ θ in Set.Ioo (-Real.pi) Real.pi,
+    ((‖∑' m,c m*𝒞 (m*θ*𝒜)‖ ^2:ℝ):ℂ)* 𝒞 ((((j:ℤ)-(k:ℤ):ℤ):ℂ)*θ*𝒜)).det‖ <= 𝒡 ((∑' m:ℕ,(m:ℝ)* ‖c m‖ ^2)*(∑' m, ‖d m‖)^2)
 theorem zQed (g:ℝ->ℂ) (hg:Continuous g):
     ((n.factorial:ℂ)*(2*Real.pi)^n)⁻¹*
-      ∫ θ in Set.univ.pi (fun _:Fin n=>Set.Ioo (-Real.pi) Real.pi),
-        (∏ j,g (θ j))*∏ i:Fin n,∏ j∈Finset.Ioi i,
-          ((Complex.normSq (Complex.exp (θ i*Complex.I)-Complex.exp (θ j*Complex.I)):ℝ):ℂ)=
+      ∫ θ in 𝓪.pi (fun _:Fin n=>Set.Ioo (-Real.pi) Real.pi),
+        (∏ j,g (θ j))*∏ i:Fin n,∏ j∈𝓣 i,
+          ((𝓀 (𝒞 (θ i*𝒜)-𝒞 (θ j*𝒜)):ℝ):ℂ)=
     (hm g n).det:=
   OMA.HE.zQn0 g hg
-theorem zQb3 (μ:Measure (Matrix.unitaryGroup (Fin n) ℂ)) [IsProbabilityMeasure μ]
-    (zQ8:μ.IsMulLeftInvariant) (f:Matrix.unitaryGroup (Fin n) ℂ->ℝ≥0∞) (hf:Measurable f)
-    (hcl:∀ g V:Matrix.unitaryGroup (Fin n) ℂ,f (g*V*g⁻¹)=f V)
+theorem zQb3 (μ:Measure (𝒠 (Fin n) ℂ)) [IsProbabilityMeasure μ]
+    (zQ8:μ.IsMulLeftInvariant) (f:𝒠 (Fin n) ℂ->ℝ≥0∞) (hf:Measurable f)
+    (hcl:∀ g V:𝒠 (Fin n) ℂ,f (g*V*g⁻¹)=f V)
     (g:ℝ->ℝ) (hg:Continuous g) (hg0:∀ t,0<=g t)
-    (zQ42:∀ θ:Fin n->ℝ,f (OMA.WeylU.zQd θ)=ENNReal.ofReal (∏ j,g (θ j))):
-    ∫⁻ U,f U ∂μ=ENNReal.ofReal ((hm (fun t=>((g t:ℝ):ℂ)) n).det.re):=by
+    (zQ42:∀ θ:Fin n->ℝ,f (OMA.WeylU.zQd θ)=𝒝 (∏ j,g (θ j))):
+    ∫⁻ U,f U ∂μ=𝒝 ((hm (fun t=>((g t:ℝ):ℂ)) n).det.re):=by
   set F:(Fin n->ℝ)->ℝ:=fun θ=>(∏ j,g (θ j))*OMA.WeylU.Vf θ with hF
-  have hVf0:∀ θ:Fin n->ℝ,0<=OMA.WeylU.Vf θ:=fun θ=>
-    Finset.prod_nonneg fun i _=>Finset.prod_nonneg fun j _=>Complex.normSq_nonneg _
-  have hF0:∀ θ,0<=F θ:=fun θ=>mul_nonneg (Finset.prod_nonneg fun j _=>hg0 _) (hVf0 θ)
+  have hVf0:∀ θ:Fin n->ℝ,0<=OMA.WeylU.Vf θ:=fun θ=> 𝔏 fun i _=>𝔏 fun j _=>𝕿 _
+  have hF0:∀ θ,0<=F θ:=fun θ=>mul_nonneg (𝔏 fun j _=>hg0 _) (hVf0 θ)
   have hFc:Continuous F:=by
     refine (continuous_finset_prod _ fun j _=>hg.comp (continuous_apply j)).mul ?_
     unfold OMA.WeylU.Vf
     refine continuous_finset_prod _ fun i _=>continuous_finset_prod _ fun j _=>?_
-    exact Complex.continuous_normSq.comp
-      ((Complex.continuous_exp.comp ((Complex.continuous_ofReal.comp (continuous_apply i)).mul
+    exact 𝕣.comp
+      ((𝓊.comp ((𝒣.comp (continuous_apply i)).mul
         continuous_const)).sub
-       (Complex.continuous_exp.comp ((Complex.continuous_ofReal.comp (continuous_apply j)).mul
+       (𝓊.comp ((𝒣.comp (continuous_apply j)).mul
         continuous_const)))
-  have hFi:IntegrableOn F (Set.univ.pi fun _:Fin n=>Set.Ioo (-Real.pi) Real.pi):=
+  have hFi:IntegrableOn F (𝓪.pi fun _:Fin n=>Set.Ioo (-Real.pi) Real.pi):=
     (hFc.continuousOn.integrableOn_compact (isCompact_univ_pi fun _=>isCompact_Icc)).mono_set
-      (Set.pi_mono fun _ _=>Set.Ioo_subset_Icc_self)
+      (Set.pi_mono fun _ _=>𝕻)
   rw [OMA.Weyl.zQ3s n μ zQ8 f hf hcl]
-  have h1:∫⁻ θ in Set.univ.pi (fun _:Fin n=>Set.Ioo (-Real.pi) Real.pi),
-      f (OMA.WeylU.zQd θ)*ENNReal.ofReal (OMA.WeylU.Vf θ)=
-      ENNReal.ofReal (∫ θ in Set.univ.pi (fun _:Fin n=>Set.Ioo (-Real.pi) Real.pi),F θ):=by
-    rw [ofReal_integral_eq_lintegral_ofReal hFi (Filter.Eventually.of_forall hF0)]
+  have h1:∫⁻ θ in 𝓪.pi (fun _:Fin n=>Set.Ioo (-Real.pi) Real.pi),
+      f (OMA.WeylU.zQd θ)*𝒝 (OMA.WeylU.Vf θ)= 𝒝 (∫ θ in 𝓪.pi (fun _:Fin n=>Set.Ioo (-Real.pi) Real.pi),F θ):=by
+    rw [ofReal_integral_eq_lintegral_ofReal hFi (𝒢 hF0)]
     refine lintegral_congr fun θ=>?_
-    rw [zQ42,hF,<-ENNReal.ofReal_mul (Finset.prod_nonneg fun j _=>hg0 _)]
+    rw [zQ42,hF,<-𝒨 (𝔏 fun j _=>hg0 _)]
   rw [h1]
-  have e:=zQed (n:=n) (fun t=>((g t:ℝ):ℂ)) (Complex.continuous_ofReal.comp hg)
+  have e:=zQed (n:=n) (fun t=>((g t:ℝ):ℂ)) (𝒣.comp hg)
   beta_reduce at e
-  have h2:∫ θ in Set.univ.pi (fun _:Fin n=>Set.Ioo (-Real.pi) Real.pi),
-      (∏ j,((g (θ j):ℝ):ℂ))*∏ i:Fin n,∏ j∈Finset.Ioi i,
-        ((Complex.normSq (Complex.exp (θ i*Complex.I)-Complex.exp (θ j*Complex.I)):ℝ):ℂ)=
-      ((∫ θ in Set.univ.pi (fun _:Fin n=>Set.Ioo (-Real.pi) Real.pi),F θ:ℝ):ℂ):=by
+  have h2:∫ θ in 𝓪.pi (fun _:Fin n=>Set.Ioo (-Real.pi) Real.pi),
+      (∏ j,((g (θ j):ℝ):ℂ))*∏ i:Fin n,∏ j∈𝓣 i,
+        ((𝓀 (𝒞 (θ i*𝒜)-𝒞 (θ j*𝒜)):ℝ):ℂ)=
+      ((∫ θ in 𝓪.pi (fun _:Fin n=>Set.Ioo (-Real.pi) Real.pi),F θ:ℝ):ℂ):=by
     rw [←integral_complex_ofReal]
-    refine integral_congr_ae (Filter.Eventually.of_forall fun θ=>?_)
-    simp only [hF,OMA.WeylU.Vf,Complex.ofReal_mul,Complex.ofReal_prod]
+    refine integral_congr_ae (𝒢 fun θ=>?_)
+    simp only [hF,OMA.WeylU.Vf,𝔳,𝔆]
   rw [h2] at e
   have ha:0<(n.factorial:ℝ)*(2*Real.pi)^n:=by positivity
   have hdet:(hm (fun t=>((g t:ℝ):ℂ)) n).det=
       ((((n.factorial:ℝ)*(2*Real.pi)^n)⁻¹*
-        ∫ θ in Set.univ.pi (fun _:Fin n=>Set.Ioo (-Real.pi) Real.pi),F θ:ℝ):ℂ):=by
+        ∫ θ in 𝓪.pi (fun _:Fin n=>Set.Ioo (-Real.pi) Real.pi),F θ:ℝ):ℂ):=by
     rw [←e]
-    simp only [Complex.ofReal_mul,Complex.ofReal_inv,Complex.ofReal_pow,Complex.ofReal_natCast,
-      Complex.ofReal_ofNat]
-  rw [hdet,Complex.ofReal_re,ENNReal.ofReal_mul (inv_nonneg.mpr ha.le),
+    simp only [𝔳,Ŀ,𝓨,Ġ, 𝕅]
+  rw [hdet,𝓖,𝒨 (inv_nonneg.mpr ha.le),
     ENNReal.ofReal_inv_of_pos ha]
-lemma zQ4q {w:ℂ} (hw: ‖w‖ <1) (t:ℝ):1-w*Complex.exp (-(t*Complex.I))≠0:=by
+lemma zQ4q {w:ℂ} (hw: ‖w‖ <1) (t:ℝ):1-w*𝒞 (-(t*𝒜))≠0:=by
   intro h
-  have h1:w*Complex.exp (-(t*Complex.I))=1:=by linear_combination-h
-  have h2: ‖w*Complex.exp (-(t*Complex.I))‖ = ‖w‖ :=by
-    rw [norm_mul,show-((t:ℂ)*Complex.I)=((-t:ℝ):ℂ)*Complex.I by push_cast;ring,
-      Complex.norm_exp_ofReal_mul_I,mul_one]
+  have h1:w*𝒞 (-(t*𝒜))=1:=by linear_combination-h
+  have h2: ‖w*𝒞 (-(t*𝒜))‖ = ‖w‖ :=by
+    rw [norm_mul,show-((t:ℂ)*𝒜)=((-t:ℝ):ℂ)*𝒜 by push_cast;ring, 𝒳,mul_one]
   rw [h1,norm_one] at h2
   linarith
 lemma zQ2r (w:ℂ):
- Continuous fun U:Matrix.unitaryGroup (Fin n) ℂ=>characteristic U w:=
+ Continuous fun U:𝒠 (Fin n) ℂ=>characteristic U w:=
  OMA.PR.zQ22.comp (continuous_id.prodMk continuous_const)
-theorem zQ66 (μ:Measure (Matrix.unitaryGroup (Fin n) ℂ)) [IsProbabilityMeasure μ]
+theorem zQ66 (μ:Measure (𝒠 (Fin n) ℂ)) [IsProbabilityMeasure μ]
  (zQ8:μ.IsMulLeftInvariant) {w:ℂ} (hw: ‖w‖ <1) (s:ℝ):
- ∫⁻ U,ENNReal.ofReal (‖characteristic U w‖ ^s) ∂μ=
-  ENNReal.ofReal ((hm (fun t=>((‖1-w*Complex.exp (-(t*Complex.I))‖ ^s:ℝ):ℂ)) n).det.re):=by
- refine zQb3 μ zQ8 _ ?_ ?_ (fun t=> ‖1-w*Complex.exp (-(t*Complex.I))‖ ^s) ?_ ?_ ?_
+ ∫⁻ U,𝒝 (‖characteristic U w‖ ^s) ∂μ= 𝒝 ((hm (fun t=>((‖1-w*𝒞 (-(t*𝒜))‖ ^s:ℝ):ℂ)) n).det.re):=by
+ refine zQb3 μ zQ8 _ ?_ ?_ (fun t=> ‖1-w*𝒞 (-(t*𝒜))‖ ^s) ?_ ?_ ?_
  · exact Measurable.ennreal_ofReal ((zQ2r w).norm.measurable.pow_const s)
  · intro g V
    simp only [OMA.PR.zQ5k]
  · refine Continuous.rpow_const (Continuous.norm (continuous_const.sub (continuous_const.mul
-    (Complex.continuous_exp.comp ((Complex.continuous_ofReal.mul continuous_const).neg)))))
+    (𝓊.comp ((𝒣.mul continuous_const).neg)))))
     fun t=>Or.inl ?_
    exact norm_ne_zero_iff.mpr (zQ4q hw t)
  · intro t
-   exact Real.rpow_nonneg (norm_nonneg _) _
+   exact 𝒩 (norm_nonneg _) _
  · intro θ
-   show ENNReal.ofReal (‖characteristic (OMA.WeylU.zQd θ) w‖ ^s)=
-    ENNReal.ofReal (∏ j, ‖1-w*Complex.exp (-(θ j*Complex.I))‖ ^s)
+   show 𝒝 (‖characteristic (OMA.WeylU.zQd θ) w‖ ^s)= 𝒝 (∏ j, ‖1-w*𝒞 (-(θ j*𝒜))‖ ^s)
    rw [OMA.SR.zQ2g,norm_prod,
     Real.finsetProd_rpow _ _ (fun i _=>norm_nonneg _)]
 noncomputable def cB (w:ℂ) (P:ℕ) (m:ℕ):ℂ:=(P.choose m:ℂ)*(-(conj w))^m
@@ -8897,12 +8674,12 @@ lemma zQ71 (N i:ℕ):
     ring
   rw [←neg_add_eq_sub,add_pow,map_sum]
   simp_rw [e,PowerSeries.coeff_C_mul_X_pow]
-  simp only [Finset.sum_ite_eq,Finset.mem_range]
+  simp only [𝖖,𝓒]
   split_ifs with h
   · rfl
-  · rw [Nat.choose_eq_zero_of_lt (by omega),Nat.cast_zero,zero_mul]
+  · rw [Ĭ (by omega),Nat.cast_zero,zero_mul]
 lemma zQfd (k m:ℕ):
-    ∑ i∈Finset.range (m+1),((k+1).choose i:ℂ)*(-1)^i*((m-i+k).choose k:ℂ)=
+    ∑ i∈𝒤 (m+1),((k+1).choose i:ℂ)*(-1)^i*((m-i+k).choose k:ℂ)=
       if m=0 then 1 else 0:=by
   have h:=(PowerSeries.invOneSubPow ℂ (k+1)).inv_val
   rw [PowerSeries.invOneSubPow_inv_eq_one_sub_pow,
@@ -8911,66 +8688,66 @@ lemma zQfd (k m:ℕ):
   rw [PowerSeries.coeff_mul,PowerSeries.coeff_one,
     Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk] at h2
   simp only [PowerSeries.coeff_mk,zQ71] at h2
-  refine Eq.trans (Finset.sum_congr rfl fun i _=>?_) h2
+  refine Eq.trans (𝒥 rfl fun i _=>?_) h2
   rw [add_comm (m-i) k]
 lemma zQfq (w:ℂ) (k m:ℕ):
-    ∑ i∈Finset.range (m+1),cB w (k+1) i*dB w k (m-i)=if m=0 then 1 else 0:=by
-  have e:∀ i∈Finset.range (m+1),cB w (k+1) i*dB w k (m-i)=
+    ∑ i∈𝒤 (m+1),cB w (k+1) i*dB w k (m-i)=if m=0 then 1 else 0:=by
+  have e:∀ i∈𝒤 (m+1),cB w (k+1) i*dB w k (m-i)=
       (conj w)^m*(((k+1).choose i:ℂ)*(-1)^i*((m-i+k).choose k:ℂ)):=by
     intro i hi
-    have him:i+(m-i)=m:=by rw [Finset.mem_range] at hi;omega
+    have him:i+(m-i)=m:=by rw [𝓒] at hi;omega
     have hp:(conj w)^m=(conj w)^i*(conj w)^(m-i):=by rw [←pow_add,him]
     simp only [cB,dB]
     rw [hp,neg_pow]
     ring
-  rw [Finset.sum_congr rfl e,<-Finset.mul_sum,zQfd]
+  rw [𝒥 rfl e,<-𝓢,zQfd]
   split_ifs with h
   · subst h;simp
   · simp
 lemma zQkn (w:ℂ) (k m:ℕ):
-    ∑ i∈Finset.range (m+1),dB w k i*cB w (k+1) (m-i)=if m=0 then 1 else 0:=by
-  calc ∑ i∈Finset.range (m+1),dB w k i*cB w (k+1) (m-i)
-      = ∑ j∈Finset.range (m+1),dB w k (m+1-1-j)*cB w (k+1) (m-(m+1-1-j)):=
-        (Finset.sum_range_reflect (fun i=>dB w k i*cB w (k+1) (m-i)) (m+1)).symm
-    _ = ∑ j∈Finset.range (m+1),cB w (k+1) j*dB w k (m-j):=by
-        refine Finset.sum_congr rfl fun j hj=>?_
-        have:j<=m:=by rw [Finset.mem_range] at hj;omega
+    ∑ i∈𝒤 (m+1),dB w k i*cB w (k+1) (m-i)=if m=0 then 1 else 0:=by
+  calc ∑ i∈𝒤 (m+1),dB w k i*cB w (k+1) (m-i)
+      = ∑ j∈𝒤 (m+1),dB w k (m+1-1-j)*cB w (k+1) (m-(m+1-1-j)):=
+        (𝕯 (fun i=>dB w k i*cB w (k+1) (m-i)) (m+1)).symm
+    _ = ∑ j∈𝒤 (m+1),cB w (k+1) j*dB w k (m-j):=by
+        refine 𝒥 rfl fun j hj=>?_
+        have:j<=m:=by rw [𝓒] at hj;omega
         rw [show m+1-1-j=m-j by omega,show m-(m-j)=j by omega,mul_comm]
     _=_:=zQfq w k m
 lemma zQko (w:ℂ) (P:ℕ):cB w P 0=1:=by simp [cB]
 lemma zQkp (w:ℂ) (k:ℕ):dB w k 0=1:=by simp [dB]
-lemma zQ4r (w:ℂ) (P:ℕ) {m:ℕ} (hm:m∉Finset.range (P+1)):cB w P m=0:=by
- rw [Finset.mem_range,not_lt] at hm
- simp only [cB,Nat.choose_eq_zero_of_lt (show P< m by omega),Nat.cast_zero,zero_mul]
+lemma zQ4r (w:ℂ) (P:ℕ) {m:ℕ} (hm:m∉𝒤 (P+1)):cB w P m=0:=by
+ rw [𝓒,not_lt] at hm
+ simp only [cB,Ĭ (show P< m by omega),Nat.cast_zero,zero_mul]
 lemma zQ9d (w:ℂ) (P:ℕ):Summable fun m=> ‖cB w P m‖ :=
- summable_of_ne_finset_zero (s:=Finset.range (P+1)) fun m hm=>by
+ summable_of_ne_finset_zero (s:=𝒤 (P+1)) fun m hm=>by
   rw [zQ4r w P hm,norm_zero]
 lemma zQd3 (w:ℂ) (P:ℕ):Summable fun m:ℕ=>(m:ℝ)* ‖cB w P m‖ ^2:=
- summable_of_ne_finset_zero (s:=Finset.range (P+1)) fun m hm=>by
+ summable_of_ne_finset_zero (s:=𝒤 (P+1)) fun m hm=>by
   rw [zQ4r w P hm,norm_zero];ring
 lemma zQbu (w:ℂ) (k m:ℕ): ‖dB w k m‖ =((m+k).choose k:ℝ)* ‖w‖ ^m:=by
- simp only [dB,norm_mul,Complex.norm_natCast,norm_pow,Complex.norm_conj]
+ simp only [dB,norm_mul,𝔩,norm_pow,𝒽]
 lemma zQ9e {w:ℂ} (hw: ‖w‖ <1) (k:ℕ):Summable fun m=> ‖dB w k m‖ :=by
  simp_rw [zQbu]
  exact summable_choose_mul_geometric_of_norm_lt_one k (r:= ‖w‖)
-  (by rwa [Real.norm_of_nonneg (norm_nonneg _)])
+  (by rwa [𝕘 (norm_nonneg _)])
 lemma zQkq {w:ℂ} (hw: ‖w‖ <1) (k:ℕ):∑' m, ‖dB w k m‖ =1/(1- ‖w‖)^(k+1):=by
  simp_rw [zQbu]
  exact tsum_choose_mul_geometric_of_norm_lt_one k (r:= ‖w‖)
-  (by rwa [Real.norm_of_nonneg (norm_nonneg _)])
+  (by rwa [𝕘 (norm_nonneg _)])
 lemma zQd4 {w:ℂ} (hw: ‖w‖ <1) (k:ℕ):
     Summable fun m:ℕ=>(m:ℝ)* ‖dB w k m‖ ^2:=by
-  set ρ:=Real.sqrt ‖w‖ with hρ
-  have hρ0:0<=ρ:=Real.sqrt_nonneg _
+  set ρ:=𝒬 ‖w‖ with hρ
+  have hρ0:0<=ρ:=𝕈 _
   have hρ1:ρ<1:=by rw [hρ,Real.sqrt_lt' one_pos];simpa using hw
-  have hρ2:ρ^2= ‖w‖ :=Real.sq_sqrt (norm_nonneg _)
+  have hρ2:ρ^2= ‖w‖ :=𝔿 (norm_nonneg _)
   have hsA:=summable_choose_mul_geometric_of_norm_lt_one k (r:=ρ)
-    (by rwa [Real.norm_of_nonneg hρ0])
+    (by rwa [𝕘 hρ0])
   set A:=∑' m:ℕ,((m+k).choose k:ℝ)*ρ^m with hA
   have hle:∀ m:ℕ,((m+k).choose k:ℝ)*ρ^m<=A:=fun m=>
-    hsA.le_tsum m (fun j _=>mul_nonneg (Nat.cast_nonneg _) (pow_nonneg hρ0 _))
+    hsA.le_tsum m (fun j _=>mul_nonneg (𝓔 _) (pow_nonneg hρ0 _))
   have hgeo:Summable fun m:ℕ=>(m:ℝ)^1* ‖w‖ ^m:=
-    summable_pow_mul_geometric_of_norm_lt_one 1 (by rwa [Real.norm_of_nonneg (norm_nonneg _)])
+    summable_pow_mul_geometric_of_norm_lt_one 1 (by rwa [𝕘 (norm_nonneg _)])
   refine Summable.of_nonneg_of_le (fun m=>by positivity) (fun m=>?_) (hgeo.mul_left (A^2))
   rw [zQbu,pow_one]
   have h1:(((m+k).choose k:ℝ)* ‖w‖ ^m)^2=
@@ -8978,85 +8755,83 @@ lemma zQd4 {w:ℂ} (hw: ‖w‖ <1) (k:ℕ):
     rw [←hρ2];ring
   rw [h1]
   have h2:(((m+k).choose k:ℝ)*ρ^m)^2<=A^2:=
-    pow_le_pow_left₀ (mul_nonneg (Nat.cast_nonneg _) (pow_nonneg hρ0 _)) (hle m) 2
+    pow_le_pow_left₀ (mul_nonneg (𝓔 _) (pow_nonneg hρ0 _)) (hle m) 2
   have h3:0<=(m:ℝ)* ‖w‖ ^m:=by positivity
   calc (m:ℝ)*((((m+k).choose k:ℝ)*ρ^m)^2* ‖w‖ ^m)
       =(((m+k).choose k:ℝ)*ρ^m)^2*((m:ℝ)* ‖w‖ ^m):=by ring
     _<=A^2*((m:ℝ)* ‖w‖ ^m):=mul_le_mul_of_nonneg_right h2 h3
 lemma zQ4l (w:ℂ) (t:ℝ):
- ‖1-conj w*Complex.exp (t*Complex.I)‖ = ‖1-w*Complex.exp (-(t*Complex.I))‖ :=by
- rw [←Complex.norm_conj (1-w*Complex.exp (-(t*Complex.I))),map_sub,map_one,map_mul,
-    <-Complex.exp_conj,map_neg,map_mul,Complex.conj_ofReal,Complex.conj_I,mul_neg,neg_neg]
+ ‖1-conj w*𝒞 (t*𝒜)‖ = ‖1-w*𝒞 (-(t*𝒜))‖ :=by
+ rw [←𝒽 (1-w*𝒞 (-(t*𝒜))),map_sub,map_one,map_mul,
+    <-𝓻,map_neg,map_mul,𝒻,𝓛,mul_neg,neg_neg]
 lemma zQkr (w:ℂ) (P:ℕ) (t:ℝ):
- ∑' m,cB w P m*Complex.exp (m*t*Complex.I)=(1-conj w*Complex.exp (t*Complex.I))^P:=by
- rw [tsum_eq_sum (s:=Finset.range (P+1)) (fun m hm=>by rw [zQ4r w P hm,zero_mul])]
- rw [show (1:ℂ)-conj w*Complex.exp (t*Complex.I)=
-  -(conj w)*Complex.exp (t*Complex.I)+1 by ring,add_pow]
- refine Finset.sum_congr rfl fun m _=>?_
+ ∑' m,cB w P m*𝒞 (m*t*𝒜)=(1-conj w*𝒞 (t*𝒜))^P:=by
+ rw [tsum_eq_sum (s:=𝒤 (P+1)) (fun m hm=>by rw [zQ4r w P hm,zero_mul])]
+ rw [show (1:ℂ)-conj w*𝒞 (t*𝒜)=
+  -(conj w)*𝒞 (t*𝒜)+1 by ring,add_pow]
+ refine 𝒥 rfl fun m _=>?_
  simp only [cB,one_pow,mul_one]
- rw [show (m:ℂ)*t*Complex.I=m*(t*Complex.I) by ring,Complex.exp_nat_mul,mul_pow]
+ rw [show (m:ℂ)*t*𝒜=m*(t*𝒜) by ring,𝓮,mul_pow]
  ring
 lemma zQfe {w:ℂ} (hw: ‖w‖ <1) (k:ℕ) (t:ℝ):
-    ∑' m,dB w k m*Complex.exp (m*t*Complex.I)=
-      1/(1-conj w*Complex.exp (t*Complex.I))^(k+1):=by
-  have hr: ‖conj w*Complex.exp (t*Complex.I)‖ <1:=by
-    rw [norm_mul,Complex.norm_conj,Complex.norm_exp_ofReal_mul_I,mul_one];exact hw
+    ∑' m,dB w k m*𝒞 (m*t*𝒜)=
+      1/(1-conj w*𝒞 (t*𝒜))^(k+1):=by
+  have hr: ‖conj w*𝒞 (t*𝒜)‖ <1:=by
+    rw [norm_mul,𝒽,𝒳,mul_one];exact hw
   rw [←(hasSum_choose_mul_geometric_of_norm_lt_one k hr).tsum_eq]
   congr 1
   funext m
   simp only [dB]
-  rw [show (m:ℂ)*t*Complex.I=m*(t*Complex.I) by ring,Complex.exp_nat_mul,mul_pow]
+  rw [show (m:ℂ)*t*𝒜=m*(t*𝒜) by ring,𝓮,mul_pow]
   ring
 lemma zQj3 (w:ℂ) (k:ℕ) (t:ℝ):
- ‖1-w*Complex.exp (-(t*Complex.I))‖ ^((2*(k+1):ℕ):ℝ)=
-      ‖∑' m,cB w (k+1) m*Complex.exp (m*t*Complex.I)‖ ^2:=by
- rw [zQkr,Real.rpow_natCast,norm_pow,zQ4l]
+ ‖1-w*𝒞 (-(t*𝒜))‖ ^((2*(k+1):ℕ):ℝ)=
+      ‖∑' m,cB w (k+1) m*𝒞 (m*t*𝒜)‖ ^2:=by
+ rw [zQkr,𝓓,norm_pow,zQ4l]
  ring
 lemma zQj4 {w:ℂ} (hw: ‖w‖ <1) (k:ℕ) (t:ℝ):
- ‖1-w*Complex.exp (-(t*Complex.I))‖ ^(-((2*(k+1):ℕ):ℝ))=
-      ‖∑' m,dB w k m*Complex.exp (m*t*Complex.I)‖ ^2:=by
- rw [zQfe hw,Real.rpow_neg (norm_nonneg _),Real.rpow_natCast,norm_div,norm_one,
+ ‖1-w*𝒞 (-(t*𝒜))‖ ^(-((2*(k+1):ℕ):ℝ))=
+      ‖∑' m,dB w k m*𝒞 (m*t*𝒜)‖ ^2:=by
+ rw [zQfe hw,𝔥 (norm_nonneg _),𝓓,norm_div,norm_one,
   norm_pow,one_div,inv_pow,zQ4l]
  ring
-theorem zQbv (hP2:zQ88) (μ:Measure (Matrix.unitaryGroup (Fin n) ℂ))
+theorem zQbv (hP2:zQ88) (μ:Measure (𝒠 (Fin n) ℂ))
  [IsProbabilityMeasure μ] (zQ8:μ.IsMulLeftInvariant) (k:ℕ) {w:ℂ} (hw: ‖w‖ <1):
- ∫⁻ U,ENNReal.ofReal (‖characteristic U w‖ ^((2*(k+1):ℕ):ℝ)) ∂μ<=
-  ENNReal.ofReal (Real.exp ((∑ m∈Finset.range (k+2),(m:ℝ)*((k+1).choose m:ℝ)^2)*
+ ∫⁻ U,𝒝 (‖characteristic U w‖ ^((2*(k+1):ℕ):ℝ)) ∂μ<= 𝒝 (𝒡 ((∑ m∈𝒤 (k+2),(m:ℝ)*((k+1).choose m:ℝ)^2)*
         (1/(1- ‖w‖)^(k+1))^2)):=by
  rw [zQ66 μ zQ8 hw]
- refine ENNReal.ofReal_le_ofReal ((Complex.re_le_norm _).trans ?_)
- have hfun:(fun t:ℝ=>((‖1-w*Complex.exp (-(t*Complex.I))‖ ^((2*(k+1):ℕ):ℝ):ℝ):ℂ))=
-  fun t:ℝ=>((‖∑' m,cB w (k+1) m*Complex.exp (m*t*Complex.I)‖ ^2:ℝ):ℂ):=by
+ refine 𝒰 ((𝕚 _).trans ?_)
+ have hfun:(fun t:ℝ=>((‖1-w*𝒞 (-(t*𝒜))‖ ^((2*(k+1):ℕ):ℝ):ℝ):ℂ))=
+  fun t:ℝ=>((‖∑' m,cB w (k+1) m*𝒞 (m*t*𝒜)‖ ^2:ℝ):ℂ):=by
   funext t;rw [zQj3]
  rw [hfun]
  refine le_trans (hP2 n (cB w (k+1)) (dB w k) (zQko w _) (zQ9d w _) (zQd3 w _)
   (zQ9e hw k) (zQfq w k)) ?_
  rw [zQkq hw k]
- refine Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_right ?_ (sq_nonneg _))
- rw [tsum_eq_sum (s:=Finset.range (k+2)) (fun m hm=>by
+ refine 𝔇.mpr (mul_le_mul_of_nonneg_right ?_ (sq_nonneg _))
+ rw [tsum_eq_sum (s:=𝒤 (k+2)) (fun m hm=>by
   rw [zQ4r w (k+1) hm,norm_zero];ring)]
- refine Finset.sum_le_sum fun m _=>?_
+ refine 𝓎 fun m _=>?_
  have hn: ‖cB w (k+1) m‖ =((k+1).choose m:ℝ)* ‖w‖ ^m:=by
-  simp only [cB,norm_mul,Complex.norm_natCast,norm_pow,norm_neg,Complex.norm_conj]
+  simp only [cB,norm_mul,𝔩,norm_pow,norm_neg,𝒽]
  rw [hn]
  have h1: ‖w‖ ^m<=1:=pow_le_one₀ (norm_nonneg _) hw.le
  have h2:(((k+1).choose m:ℝ)* ‖w‖ ^m)^2<=((k+1).choose m:ℝ)^2:=by
   rw [mul_pow]
   exact mul_le_of_le_one_right (by positivity) (pow_le_one₀ (by positivity) h1)
- exact mul_le_mul_of_nonneg_left h2 (Nat.cast_nonneg m)
+ exact mul_le_mul_of_nonneg_left h2 (𝓔 m)
 theorem zQbw (hP2:zQ88) (k:ℕ) {z:ℂ} (hz: ‖z‖ <1):
-    ∃ K :ℝ,∀ (n:ℕ) (μ:Measure (Matrix.unitaryGroup (Fin n) ℂ)),IsProbabilityMeasure μ->
+    ∃ K :ℝ,∀ (n:ℕ) (μ:Measure (𝒠 (Fin n) ℂ)),IsProbabilityMeasure μ->
       μ.IsMulLeftInvariant->
-      ∫⁻ U,ENNReal.ofReal (‖characteristic U z‖ ^(-((2*(k+1):ℕ):ℝ))) ∂μ<=
-        ENNReal.ofReal K:=by
-  refine ⟨Real.exp ((∑' m:ℕ,(m:ℝ)* ‖dB z k m‖ ^2)*(∑' m, ‖cB z (k+1) m‖)^2),
+      ∫⁻ U,𝒝 (‖characteristic U z‖ ^(-((2*(k+1):ℕ):ℝ))) ∂μ<= 𝒝 K:=by
+  refine ⟨𝒡 ((∑' m:ℕ,(m:ℝ)* ‖dB z k m‖ ^2)*(∑' m, ‖cB z (k+1) m‖)^2),
     fun n μ hμ zQ8=>?_⟩
   haveI:=hμ
   rw [zQ66 μ zQ8 hz]
-  refine ENNReal.ofReal_le_ofReal ((Complex.re_le_norm _).trans ?_)
+  refine 𝒰 ((𝕚 _).trans ?_)
   have hfun:(fun t:ℝ=>
-      ((‖1-z*Complex.exp (-(t*Complex.I))‖ ^(-((2*(k+1):ℕ):ℝ)):ℝ):ℂ))=
-      fun t:ℝ=>((‖∑' m,dB z k m*Complex.exp (m*t*Complex.I)‖ ^2:ℝ):ℂ):=by
+      ((‖1-z*𝒞 (-(t*𝒜))‖ ^(-((2*(k+1):ℕ):ℝ)):ℝ):ℂ))=
+      fun t:ℝ=>((‖∑' m,dB z k m*𝒞 (m*t*𝒜)‖ ^2:ℝ):ℂ):=by
     funext t;rw [zQj4 hz]
   rw [hfun]
   exact hP2 n (dB z k) (cB z (k+1)) (zQkp z k) (zQ9e hz k) (zQd4 hz k)
@@ -9068,35 +8843,33 @@ open MeasureTheory Set Complex Filter
 open OMA.S_arxiv_2409_03687
 open scoped Real ComplexConjugate ENNReal
 namespace OMA.AB
-noncomputable local instance instMSUC (n:ℕ):MeasurableSpace (Matrix.unitaryGroup (Fin n) ℂ):=
+noncomputable local instance instMSUC (n:ℕ):MeasurableSpace (𝒠 (Fin n) ℂ):=
  borel _
-local instance instBSUC (n:ℕ):BorelSpace (Matrix.unitaryGroup (Fin n) ℂ):=⟨rfl⟩
+local instance instBSUC (n:ℕ):BorelSpace (𝒠 (Fin n) ℂ):=⟨rfl⟩
 variable {n:ℕ}
-noncomputable def nuC:Measure ℝ:=(ENNReal.ofReal (2*π))⁻¹•volume.restrict (Ioc 0 (2*π))
-lemma zQ56:ENNReal.ofReal (2*π)≠0:=(ENNReal.ofReal_pos.mpr (by positivity)).ne'
+noncomputable def nuC:Measure ℝ:=(𝒝 (2*π))⁻¹•volume.restrict (Ioc 0 (2*π))
+lemma zQ56:𝒝 (2*π)≠0:=(𝔱.mpr (by positivity)).ne'
 instance:IsProbabilityMeasure nuC:=by
  constructor
  rw [nuC,Measure.smul_apply,Measure.restrict_apply_univ,Real.volume_Ioc,sub_zero,smul_eq_mul]
- exact ENNReal.inv_mul_cancel zQ56 ENNReal.ofReal_ne_top
+ exact 𝔟 zQ56 𝒯
 lemma zQee (f:ℝ->ℝ):∫ θ,f θ ∂nuC=(2*π)⁻¹*∫ θ in (0:ℝ)..2*π,f θ:=by
- rw [nuC,integral_smul_measure,intervalIntegral.integral_of_le (by positivity),
-  ENNReal.toReal_inv,ENNReal.toReal_ofReal (by positivity),smul_eq_mul]
+ rw [nuC,integral_smul_measure,intervalIntegral.integral_of_le (by positivity), Ľ,𝕽 (by positivity),smul_eq_mul]
 lemma zQ3u {f:ℝ->ℝ} (hf:Continuous f):Integrable f nuC:=by
  have h:IntegrableOn f (Icc 0 (2*π)):=hf.continuousOn.integrableOn_compact isCompact_Icc
  have h2:Integrable f (volume.restrict (Ioc 0 (2*π))):=h.mono_set Ioc_subset_Icc_self
- exact h2.smul_measure (ENNReal.inv_ne_top.mpr zQ56)
-lemma zQgs (U:Matrix.unitaryGroup (Fin n) ℂ) (z:ℂ) {r:ℝ} (hr:0<r):
+ exact h2.smul_measure (ľ.mpr zQ56)
+lemma zQgs (U:𝒠 (Fin n) ℂ) (z:ℂ) {r:ℝ} (hr:0<r):
     ‖deriv (characteristic U) z‖ <=
       (2*π*r)⁻¹*∫ θ in (0:ℝ)..2*π, ‖characteristic U (circleMap z r θ)‖ :=by
   have hC:=((OMA.PR.zQ2h U).diffContOnCl
     (s:=Metric.ball z r)).deriv_eq_smul_circleIntegral hr
-  have zQo6:(2*π*Complex.I:ℂ)≠0:=by simp [Real.pi_ne_zero,Complex.I_ne_zero]
-  have hD:deriv (characteristic U) z=(2*π*Complex.I)⁻¹•
+  have zQo6:(2*π*𝒜:ℂ)≠0:=by simp [𝓾,𝔃]
+  have hD:deriv (characteristic U) z=(2*π*𝒜)⁻¹•
       ∮ w in C(z,r),(1/(w-z)^2)•characteristic U w:=by
     rw [hC,smul_smul,inv_mul_cancel₀ zQo6,one_smul]
-  have hn: ‖(2*π*Complex.I:ℂ)‖ =2*π:=by
-    rw [show (2*π*Complex.I:ℂ)=((2*π:ℝ):ℂ)*Complex.I by push_cast;ring,norm_mul,
-      Complex.norm_I,mul_one,Complex.norm_real,Real.norm_eq_abs,abs_of_pos (by positivity)]
+  have hn: ‖(2*π*𝒜:ℂ)‖ =2*π:=by
+    rw [show (2*π*𝒜:ℂ)=((2*π:ℝ):ℂ)*𝒜 by push_cast;ring,norm_mul, 𝔋,mul_one,𝒵,𝒱,abs_of_pos (by positivity)]
   rw [hD,norm_smul,norm_inv,hn]
   unfold circleIntegral
   have hle:=intervalIntegral.norm_integral_le_integral_norm (μ:=volume)
@@ -9106,8 +8879,7 @@ lemma zQgs (U:Matrix.unitaryGroup (Fin n) ℂ) (z:ℂ) {r:ℝ} (hr:0<r):
       characteristic U (circleMap z r θ))‖ =r⁻¹* ‖characteristic U (circleMap z r θ)‖ :=by
     intro θ
     have hr':r≠0:=hr.ne'
-    rw [norm_smul,norm_smul,deriv_circleMap,circleMap_sub_center,norm_mul,norm_circleMap_zero,
-      Complex.norm_I,mul_one,norm_div,norm_one,norm_pow,norm_circleMap_zero,abs_of_pos hr]
+    rw [norm_smul,norm_smul,deriv_circleMap,circleMap_sub_center,norm_mul,norm_circleMap_zero, 𝔋,mul_one,norm_div,norm_one,norm_pow,norm_circleMap_zero,abs_of_pos hr]
     field_simp
   simp_rw [heq] at hle
   rw [intervalIntegral.integral_const_mul] at hle
@@ -9117,12 +8889,12 @@ lemma zQgs (U:Matrix.unitaryGroup (Fin n) ℂ) (z:ℂ) {r:ℝ} (hr:0<r):
         mul_le_mul_of_nonneg_left hle (by positivity)
     _ = (2*π*r)⁻¹*∫ θ in (0:ℝ)..2*π, ‖characteristic U (circleMap z r θ)‖ :=by
         rw [mul_inv];ring
-lemma zQi1 (U:Matrix.unitaryGroup (Fin n) ℂ) (z:ℂ) {r:ℝ} (hr:0<r):
+lemma zQi1 (U:𝒠 (Fin n) ℂ) (z:ℂ) {r:ℝ} (hr:0<r):
  ‖deriv (characteristic U) z‖ <=r⁻¹*∫ θ, ‖characteristic U (circleMap z r θ)‖ ∂nuC:=by
  rw [zQee]
  refine (zQgs U z hr).trans (le_of_eq ?_)
  rw [mul_inv];ring
-lemma zQ32 (U:Matrix.unitaryGroup (Fin n) ℂ) (z:ℂ) (r:ℝ):
+lemma zQ32 (U:𝒠 (Fin n) ℂ) (z:ℂ) (r:ℝ):
  Continuous fun θ=> ‖characteristic U (circleMap z r θ)‖ :=
  ((OMA.PR.zQ2h U).continuous.comp (continuous_circleMap z r)).norm
 lemma zQ91 (z:ℂ) {r:ℝ} (hr:0<r) (θ:ℝ): ‖circleMap z r θ‖ <= ‖z‖ +r:=by
@@ -9132,27 +8904,26 @@ lemma zQ91 (z:ℂ) {r:ℝ} (hr:0<r) (θ:ℝ): ‖circleMap z r θ‖ <= ‖z‖ 
   rw [←circleMap_sub_center z r θ];ring
  rwa [e] at h
 theorem zQbx (hP2:zQ88) {z:ℂ} (hz: ‖z‖ <1) (k:ℕ):
-    ∃ C :ℝ,∀ (n:ℕ) (μ:Measure (Matrix.unitaryGroup (Fin n) ℂ)),IsProbabilityMeasure μ->
+    ∃ C :ℝ,∀ (n:ℕ) (μ:Measure (𝒠 (Fin n) ℂ)),IsProbabilityMeasure μ->
       μ.IsMulLeftInvariant->
-      ∫⁻ U,ENNReal.ofReal (‖deriv (characteristic U) z‖ ^((2*(k+1):ℕ):ℝ)) ∂μ<=
-        ENNReal.ofReal C:=by
+      ∫⁻ U,𝒝 (‖deriv (characteristic U) z‖ ^((2*(k+1):ℕ):ℝ)) ∂μ<= 𝒝 C:=by
   set r:ℝ:=(1- ‖z‖)/2 with hr
   have hr0:0<r:=by rw [hr];linarith
   set ρ:ℝ:=(1+ ‖z‖)/2 with hρ
   have hρ1:ρ<1:=by rw [hρ];linarith
   set p:ℕ:=2*(k+1) with hp
-  set K:ℝ:=Real.exp ((∑ m∈Finset.range (k+2),(m:ℝ)*((k+1).choose m:ℝ)^2)*
+  set K:ℝ:=𝒡 ((∑ m∈𝒤 (k+2),(m:ℝ)*((k+1).choose m:ℝ)^2)*
     (1/(1-ρ)^(k+1))^2) with hK
   refine ⟨(r⁻¹)^p*K,fun n μ hμ zQ8=>?_⟩
   haveI:=hμ
-  have hpt:∀ U:Matrix.unitaryGroup (Fin n) ℂ, ‖deriv (characteristic U) z‖ ^p<=
+  have hpt:∀ U:𝒠 (Fin n) ℂ, ‖deriv (characteristic U) z‖ ^p<=
       (r⁻¹)^p*∫ θ, ‖characteristic U (circleMap z r θ)‖ ^p ∂nuC:=by
     intro U
     have h1:=zQi1 U z hr0
     have hc:=zQ32 U z r
     have hJ:=(convexOn_pow p).map_integral_le (μ:=nuC)
       (f:=fun θ=> ‖characteristic U (circleMap z r θ)‖) (continuous_pow p).continuousOn
-      isClosed_Ici (Filter.Eventually.of_forall fun θ=>norm_nonneg _) (zQ3u hc)
+      isClosed_Ici (𝒢 fun θ=>norm_nonneg _) (zQ3u hc)
       (zQ3u (hc.pow p))
     calc ‖deriv (characteristic U) z‖ ^p
         ≤ (r⁻¹*∫ θ, ‖characteristic U (circleMap z r θ)‖ ∂nuC)^p:=
@@ -9160,50 +8931,46 @@ theorem zQbx (hP2:zQ88) {z:ℂ} (hz: ‖z‖ <1) (k:ℕ):
       _=(r⁻¹)^p*(∫ θ, ‖characteristic U (circleMap z r θ)‖ ∂nuC)^p:=mul_pow _ _ _
       _ ≤ (r⁻¹)^p*∫ θ, ‖characteristic U (circleMap z r θ)‖ ^p ∂nuC:=
           mul_le_mul_of_nonneg_left hJ (pow_nonneg (inv_nonneg.mpr hr0.le) _)
-  have hbd:∀ θ:ℝ,∫⁻ U,ENNReal.ofReal (‖characteristic U (circleMap z r θ)‖ ^p) ∂μ<=
-      ENNReal.ofReal K:=by
+  have hbd:∀ θ:ℝ,∫⁻ U,𝒝 (‖characteristic U (circleMap z r θ)‖ ^p) ∂μ<= 𝒝 K:=by
     intro θ
     have hw: ‖circleMap z r θ‖ <=ρ:=by
       have:=zQ91 z hr0 θ
       linarith
     have hw1: ‖circleMap z r θ‖ <1:=lt_of_le_of_lt hw hρ1
     have h:=zQbv hP2 μ zQ8 k hw1
-    simp only [Real.rpow_natCast] at h
-    refine h.trans (ENNReal.ofReal_le_ofReal (Real.exp_le_exp.mpr ?_))
-    refine mul_le_mul_of_nonneg_left ?_ (Finset.sum_nonneg fun m _=>by positivity)
+    simp only [𝓓] at h
+    refine h.trans (𝒰 (𝔇.mpr ?_))
+    refine mul_le_mul_of_nonneg_left ?_ (𝔧 fun m _=>by positivity)
     have h1:0<1-ρ:=by linarith
     have h2:1-ρ<=1- ‖circleMap z r θ‖ :=by linarith
     have h3:(1-ρ)^(k+1)<=(1- ‖circleMap z r θ‖)^(k+1):=pow_le_pow_left₀ h1.le h2 _
     have h4:1/(1- ‖circleMap z r θ‖)^(k+1)<=1/(1-ρ)^(k+1):=
       one_div_le_one_div_of_le (pow_pos h1 _) h3
     exact pow_le_pow_left₀ (one_div_nonneg.mpr (pow_nonneg (by linarith) _)) h4 2
-  have zQ28:Measurable (Function.uncurry fun (U:Matrix.unitaryGroup (Fin n) ℂ) (θ:ℝ)=>
-      ENNReal.ofReal (‖characteristic U (circleMap z r θ)‖ ^p)):=by
-    show Measurable fun q:Matrix.unitaryGroup (Fin n) ℂ×ℝ=>
-      ENNReal.ofReal (‖characteristic q.1 (circleMap z r q.2)‖ ^p)
+  have zQ28:Measurable (𝕀 fun (U:𝒠 (Fin n) ℂ) (θ:ℝ)=> 𝒝 (‖characteristic U (circleMap z r θ)‖ ^p)):=by
+    show Measurable fun q:𝒠 (Fin n) ℂ×ℝ=> 𝒝 (‖characteristic q.1 (circleMap z r q.2)‖ ^p)
     refine Measurable.ennreal_ofReal (Continuous.measurable ?_)
     exact ((OMA.PR.zQ22.comp (continuous_fst.prodMk
       ((continuous_circleMap z r).comp continuous_snd))).norm.pow p)
-  simp only [Real.rpow_natCast]
-  calc ∫⁻ U,ENNReal.ofReal (‖deriv (characteristic U) z‖ ^p) ∂μ
-      ≤ ∫⁻ U,ENNReal.ofReal ((r⁻¹)^p)*
-          ∫⁻ θ,ENNReal.ofReal (‖characteristic U (circleMap z r θ)‖ ^p) ∂nuC ∂μ:=by
+  simp only [𝓓]
+  calc ∫⁻ U,𝒝 (‖deriv (characteristic U) z‖ ^p) ∂μ
+      ≤ ∫⁻ U,𝒝 ((r⁻¹)^p)*
+          ∫⁻ θ,𝒝 (‖characteristic U (circleMap z r θ)‖ ^p) ∂nuC ∂μ:=by
         refine lintegral_mono fun U=>?_
         have hi:Integrable (fun θ=> ‖characteristic U (circleMap z r θ)‖ ^p) nuC:=
           zQ3u ((zQ32 U z r).pow p)
         rw [←ofReal_integral_eq_lintegral_ofReal hi
-          (Filter.Eventually.of_forall fun θ=>by positivity),
-           <-ENNReal.ofReal_mul (pow_nonneg (inv_nonneg.mpr hr0.le) _)]
-        exact ENNReal.ofReal_le_ofReal (hpt U)
-    _ = ENNReal.ofReal ((r⁻¹)^p)*∫⁻ θ,∫⁻ U,
-          ENNReal.ofReal (‖characteristic U (circleMap z r θ)‖ ^p) ∂μ ∂nuC:=by
-        rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
+          (𝒢 fun θ=>by positivity),
+           <-𝒨 (pow_nonneg (inv_nonneg.mpr hr0.le) _)]
+        exact 𝒰 (hpt U)
+    _ = 𝒝 ((r⁻¹)^p)*∫⁻ θ,∫⁻ U, 𝒝 (‖characteristic U (circleMap z r θ)‖ ^p) ∂μ ∂nuC:=by
+        rw [lintegral_const_mul' _ _ 𝒯,
           lintegral_lintegral_swap zQ28.aemeasurable]
-    _ ≤ ENNReal.ofReal ((r⁻¹)^p)*∫⁻ _θ,ENNReal.ofReal K ∂nuC:=
+    _ ≤ 𝒝 ((r⁻¹)^p)*∫⁻ _θ,𝒝 K ∂nuC:=
         mul_le_mul_right (lintegral_mono hbd) _
-    _ = ENNReal.ofReal ((r⁻¹)^p*K):=by
+    _ = 𝒝 ((r⁻¹)^p*K):=by
         rw [lintegral_const,measure_univ,mul_one,
-           <-ENNReal.ofReal_mul (pow_nonneg (inv_nonneg.mpr hr0.le) _)]
+           <-𝒨 (pow_nonneg (inv_nonneg.mpr hr0.le) _)]
 end OMA.AB
 end
 section
@@ -9211,84 +8978,79 @@ open MeasureTheory Set Complex Filter
 open OMA.S_arxiv_2409_03687
 open scoped Real ComplexConjugate ENNReal InnerProductSpace RealInnerProductSpace Nat
 namespace OMA.AB
-noncomputable local instance instMSUD (n:ℕ):MeasurableSpace (Matrix.unitaryGroup (Fin n) ℂ):=
+noncomputable local instance instMSUD (n:ℕ):MeasurableSpace (𝒠 (Fin n) ℂ):=
  borel _
-local instance instBSUD (n:ℕ):BorelSpace (Matrix.unitaryGroup (Fin n) ℂ):=⟨rfl⟩
+local instance instBSUD (n:ℕ):BorelSpace (𝒠 (Fin n) ℂ):=⟨rfl⟩
 variable {n:ℕ}
 noncomputable def bf (z:ℂ) (t:ℝ):ℂ:=
- -(Complex.exp (-(t*Complex.I))/(1-z*Complex.exp (-(t*Complex.I))))
-noncomputable def gx (z ξ:ℂ) (t:ℝ):ℂ:=Complex.exp ((⟪bf z t,ξ⟫_ℝ:ℂ)*Complex.I)
+ -(𝒞 (-(t*𝒜))/(1-z*𝒞 (-(t*𝒜))))
+noncomputable def gx (z ξ:ℂ) (t:ℝ):ℂ:=𝒞 ((⟪bf z t,ξ⟫_ℝ:ℂ)*𝒜)
 lemma zQd5 {z:ℂ} (hz: ‖z‖ <1):Continuous (bf z):=by
- have he:Continuous fun t:ℝ=>Complex.exp (-(t*Complex.I)):=
-  Complex.continuous_exp.comp ((Complex.continuous_ofReal.mul continuous_const).neg)
+ have he:Continuous fun t:ℝ=>𝒞 (-(t*𝒜)):=
+  𝓊.comp ((𝒣.mul continuous_const).neg)
  exact (he.div (continuous_const.sub (continuous_const.mul he)) fun t=>zQ4q hz t).neg
 lemma zQ6r {z:ℂ} (hz: ‖z‖ <1) (ξ:ℂ):Continuous (gx z ξ):=
- Complex.continuous_exp.comp ((Complex.continuous_ofReal.comp
+ 𝓊.comp ((𝒣.comp
   ((zQd5 hz).inner continuous_const)).mul continuous_const)
-lemma zQks (z ξ:ℂ) (t:ℝ): ‖gx z ξ t‖ =1:=Complex.norm_exp_ofReal_mul_I _
-theorem zQi2 (μ:Measure (Matrix.unitaryGroup (Fin n) ℂ)) [IsProbabilityMeasure μ]
+lemma zQks (z ξ:ℂ) (t:ℝ): ‖gx z ξ t‖ =1:=𝒳 _
+theorem zQi2 (μ:Measure (𝒠 (Fin n) ℂ)) [IsProbabilityMeasure μ]
  (zQ8:μ.IsMulLeftInvariant) {z:ℂ} (hz: ‖z‖ <1) (ξ:ℂ):
- charFun (μ.map fun U:Matrix.unitaryGroup (Fin n) ℂ=>OMA.SR.zQq z U.val) ξ=
+ charFun (μ.map fun U:𝒠 (Fin n) ℂ=>OMA.SR.zQq z U.val) ξ=
   (hm (gx z ξ) n).det:=by
  have hB:=OMA.SR.zQ1d (n:=n) hz
- have hf:Continuous fun y:ℂ=>Complex.exp ((⟪y,ξ⟫_ℝ:ℂ)*Complex.I):=
-  Complex.continuous_exp.comp ((Complex.continuous_ofReal.comp
+ have hf:Continuous fun y:ℂ=>𝒞 ((⟪y,ξ⟫_ℝ:ℂ)*𝒜):=
+  𝓊.comp ((𝒣.comp
    (continuous_id.inner continuous_const)).mul continuous_const)
  rw [charFun_apply,integral_map hB.measurable.aemeasurable hf.aestronglyMeasurable]
  have hW:=OMA.Weyl.zQ4a n μ zQ8
-  (fun U:Matrix.unitaryGroup (Fin n) ℂ=>Complex.exp ((⟪OMA.SR.zQq z U.val,ξ⟫_ℝ:ℂ)*Complex.I))
+  (fun U:𝒠 (Fin n) ℂ=>𝒞 ((⟪OMA.SR.zQq z U.val,ξ⟫_ℝ:ℂ)*𝒜))
   (hf.comp hB) (fun g U=>by simp only [OMA.SR.zQ81])
  rw [hW]
  rw [←zQed (gx z ξ) (zQ6r hz ξ)]
  congr 1
  refine setIntegral_congr_fun (MeasurableSet.univ_pi fun _=>measurableSet_Ioo) fun θ _=>?_
  congr 1
- simp only [OMA.SR.zQcb hz,sum_inner,Complex.ofReal_sum,Finset.sum_mul,
-  Complex.exp_sum]
+ simp only [OMA.SR.zQcb hz,sum_inner,𝓷,𝔎, 𝕊]
  rfl
 lemma zQgt (g:ℝ->ℂ):hm g n=OMA.TP.toep g n:=by
  ext j k
- simp only [hm,OMA.TP.toep,OMA.TP.fc,Matrix.of_apply]
+ simp only [hm,OMA.TP.toep,OMA.TP.fc,𝒼]
  congr 1
  refine setIntegral_congr_fun measurableSet_Ioo fun t _=>?_
  congr 2
  push_cast
  ring
 def zQ89 (z:ℂ):Prop:=∃ C:ℝ,∀ ξ:ℂ,1<= ‖ξ‖ ->∀ m:ℤ,
-  ‖∫ θ in Set.Ioo (-Real.pi) Real.pi,Complex.exp ((((starRingEnd ℂ)
-    (1/(Complex.exp (θ*Complex.I)-z))*ξ).re:ℂ)*Complex.I)*
-      Complex.exp (m*θ*Complex.I)‖ <=C*(1+ |(m:ℝ)|)* ‖ξ‖ ^(-(1:ℝ)/2)
-lemma zQn1 {z:ℂ} (hz: ‖z‖ <1) (t:ℝ):bf z t=-(1/(Complex.exp (t*Complex.I)-z)):=by
- have he:Complex.exp (-(t*Complex.I))*Complex.exp (t*Complex.I)=1:=by
-  rw [←Complex.exp_add,neg_add_cancel,Complex.exp_zero]
+  ‖∫ θ in Set.Ioo (-Real.pi) Real.pi,𝒞 ((((starRingEnd ℂ)
+    (1/(𝒞 (θ*𝒜)-z))*ξ).re:ℂ)*𝒜)* 𝒞 (m*θ*𝒜)‖ <=C*(1+ |(m:ℝ)|)* ‖ξ‖ ^(-(1:ℝ)/2)
+lemma zQn1 {z:ℂ} (hz: ‖z‖ <1) (t:ℝ):bf z t=-(1/(𝒞 (t*𝒜)-z)):=by
+ have he:𝒞 (-(t*𝒜))*𝒞 (t*𝒜)=1:=by
+  rw [←𝓂,neg_add_cancel,𝖙]
  have h1:=zQ4q hz t
- have h2:Complex.exp (t*Complex.I)-z≠0:=by
+ have h2:𝒞 (t*𝒜)-z≠0:=by
   intro h
-  have: ‖Complex.exp (t*Complex.I)‖ = ‖z‖ :=by rw [sub_eq_zero.mp h]
-  rw [Complex.norm_exp_ofReal_mul_I] at this
+  have: ‖𝒞 (t*𝒜)‖ = ‖z‖ :=by rw [sub_eq_zero.mp h]
+  rw [𝒳] at this
   linarith
  unfold bf
  congr 1
  rw [div_eq_div_iff h1 h2]
  linear_combination he
 lemma zQb4: ‖(2*π:ℂ)⁻¹‖ =(2*π)⁻¹:=by
- rw [norm_inv,show (2*π:ℂ)=((2*π:ℝ):ℂ) by push_cast;ring,Complex.norm_real,
-  Real.norm_eq_abs,abs_of_pos (by positivity)]
+ rw [norm_inv,show (2*π:ℂ)=((2*π:ℝ):ℂ) by push_cast;ring,𝒵, 𝒱,abs_of_pos (by positivity)]
 lemma zQff {z:ℂ} (hz: ‖z‖ <1) (h5:zQ89 z):∃ C:ℝ,0<C∧∀ ξ:ℂ,1<= ‖ξ‖ ->
     ∀ m:ℤ, ‖OMA.TP.fc (gx z ξ) m‖ <=C*(1+ |(m:ℝ)|)* ‖ξ‖ ^(-(1:ℝ)/2):=by
   obtain ⟨C5,hC5⟩:=h5
   refine ⟨max C5 1,lt_of_lt_of_le one_pos (le_max_right _ _),fun ξ hξ m=>?_⟩
   have hξ':1<= ‖-ξ‖ :=by rwa [norm_neg]
   have h:=hC5 (-ξ) hξ' (-m)
-  have e:OMA.TP.fc (gx z ξ) m=(2*π:ℂ)⁻¹*∫ θ in Set.Ioo (-Real.pi) Real.pi,
-      Complex.exp ((((starRingEnd ℂ) (1/(Complex.exp (θ*Complex.I)-z))*(-ξ)).re:ℂ)*
-        Complex.I)*Complex.exp (((-m:ℤ):ℂ)*θ*Complex.I):=by
+  have e:OMA.TP.fc (gx z ξ) m=(2*π:ℂ)⁻¹*∫ θ in Set.Ioo (-Real.pi) Real.pi, 𝒞 ((((starRingEnd ℂ) (1/(𝒞 (θ*𝒜)-z))*(-ξ)).re:ℂ)* 𝒜)*𝒞 (((-m:ℤ):ℂ)*θ*𝒜):=by
     unfold OMA.TP.fc
     congr 1
     refine setIntegral_congr_fun measurableSet_Ioo fun t _=>?_
     have hin:⟪bf z t,ξ⟫_ℝ=
-        (((starRingEnd ℂ) (1/(Complex.exp (t*Complex.I)-z)))*(-ξ)).re:=by
-      rw [zQn1 hz t,Complex.inner,map_neg]
+        (((starRingEnd ℂ) (1/(𝒞 (t*𝒜)-z)))*(-ξ)).re:=by
+      rw [zQn1 hz t,Ē,map_neg]
       congr 1
       ring
     unfold gx
@@ -9306,9 +9068,7 @@ lemma zQff {z:ℂ} (hz: ‖z‖ <1) (h5:zQ89 z):∃ C:ℝ,0<C∧∀ ξ:ℂ,1<= �
         _<=max C5 1:=by rw [one_mul];exact le_max_left _ _
     · have:(2*π)⁻¹*C5<0:=mul_neg_of_pos_of_neg (by positivity) h0
       linarith [le_max_right C5 1]
-  calc (2 *π)⁻¹* ‖∫ θ in Set.Ioo (-Real.pi) Real.pi,
-        Complex.exp ((((starRingEnd ℂ) (1/(Complex.exp (θ*Complex.I)-z))*(-ξ)).re:ℂ)*
-          Complex.I)*Complex.exp (((-m:ℤ):ℂ)*θ*Complex.I)‖
+  calc (2 *π)⁻¹* ‖∫ θ in Set.Ioo (-Real.pi) Real.pi, 𝒞 ((((starRingEnd ℂ) (1/(𝒞 (θ*𝒜)-z))*(-ξ)).re:ℂ)* 𝒜)*𝒞 (((-m:ℤ):ℂ)*θ*𝒜)‖
       ≤ (2*π)⁻¹*(C5*(1+ |(m:ℝ)|)* ‖ξ‖ ^(-(1:ℝ)/2)):=by
         refine mul_le_mul_of_nonneg_left ?_ (by positivity)
         simpa [Int.cast_neg,abs_neg,norm_neg] using h
@@ -9317,22 +9077,21 @@ lemma zQff {z:ℂ} (hz: ‖z‖ <1) (h5:zQ89 z):∃ C:ℝ,0<C∧∀ ξ:ℂ,1<= �
     _=max C5 1*(1+ |(m:ℝ)|)* ‖ξ‖ ^(-(1:ℝ)/2):=by ring
 lemma zQfg (A:Matrix (Fin n) (Fin n) ℂ) {x:ℝ} (hx0:0<=x) (hx:∀ i j, ‖A i j‖ <=x):
     ‖A.det‖ <=(n !:ℝ)*x^n:=by
-  rw [Matrix.det_apply]
+  rw [𝖟]
   refine (norm_sum_le _ _).trans ?_
   have hσ : ∀ σ:Equiv.Perm (Fin n), ‖Equiv.Perm.sign σ•∏ i,A (σ i) i‖ <=x^n:=by
     intro σ
     have hp : ‖∏ i,A (σ i) i‖ <=x^n:=by
       rw [norm_prod]
-      calc ∏ i, ‖A (σ i) i‖ <=∏ _i:Fin n,x:=
-            Finset.prod_le_prod (fun i _=>norm_nonneg _) fun i _=>hx _ _
-        _=x^n:=by rw [Finset.prod_const,Finset.card_univ,Fintype.card_fin]
-    rcases Int.units_eq_one_or (Equiv.Perm.sign σ) with h | h
+      calc ∏ i, ‖A (σ i) i‖ <=∏ _i:Fin n,x:= 𝕓 (fun i _=>norm_nonneg _) fun i _=>hx _ _
+        _=x^n:=by rw [𝔓,𝓦,𝒺]
+    rcases 𝕠 (Equiv.Perm.sign σ) with h | h
     · rw [h,one_smul];exact hp
     · rw [h,Units.neg_smul,one_smul,norm_neg];exact hp
   calc ∑ σ:Equiv.Perm (Fin n), ‖Equiv.Perm.sign σ•∏ i,A (σ i) i‖
-       <=∑ _σ:Equiv.Perm (Fin n),x^n:=Finset.sum_le_sum fun σ _=>hσ σ
+       <=∑ _σ:Equiv.Perm (Fin n),x^n:=𝓎 fun σ _=>hσ σ
     _ = (n !:ℝ)*x^n:=by
-        rw [Finset.sum_const,Finset.card_univ,Fintype.card_perm,Fintype.card_fin,nsmul_eq_mul]
+        rw [𝓼,𝓦,𝕦,𝒺,nsmul_eq_mul]
 theorem zQb5 {z:ℂ} (C:ℝ) (hC0:0<C)
  (hC:∀ ξ:ℂ,1<= ‖ξ‖ ->∀ m:ℤ, ‖OMA.TP.fc (gx z ξ) m‖ <=C*(1+ |(m:ℝ)|)* ‖ξ‖ ^(-(1:ℝ)/2))
  (ξ:ℂ) (hξ:1<= ‖ξ‖):
@@ -9345,13 +9104,12 @@ theorem zQb5 {z:ℂ} (C:ℝ) (hC0:0<C)
   have hk:=k.isLt
   rw [abs_le]
   constructor<;>push_cast<;>linarith [(Nat.cast_le (α:=ℝ)).mpr hj.le,(Nat.cast_le (α:=ℝ)).mpr hk.le,
-   (Nat.cast_nonneg (α:=ℝ) (j:ℕ)),(Nat.cast_nonneg (α:=ℝ) (k:ℕ))]
+   (𝓔 (α:=ℝ) (j:ℕ)),(𝓔 (α:=ℝ) (k:ℕ))]
  exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left (by linarith) hC0.le) h2
 theorem zQa7 {z:ℂ} (hz: ‖z‖ <1) (C:ℝ) (hC0:0<C)
     (hC:∀ ξ:ℂ,1<= ‖ξ‖ ->∀ m:ℤ, ‖OMA.TP.fc (gx z ξ) m‖ <=C*(1+ |(m:ℝ)|)* ‖ξ‖ ^(-(1:ℝ)/2))
     (ξ:ℂ) (hξ1:1<= ‖ξ‖) (hξ:4*C^2<= ‖ξ‖):
-    ‖(OMA.TP.toep (gx z ξ) n).det‖ <=
-      Real.exp (-((min ⌊(‖ξ‖ /(4*C^2))^(1/3:ℝ)⌋₊ n:ℕ):ℝ)/8):=by
+    ‖(OMA.TP.toep (gx z ξ) n).det‖ <= 𝒡 (-((min ⌊(‖ξ‖ /(4*C^2))^(1/3:ℝ)⌋₊ n:ℕ):ℝ)/8):=by
   set x:ℝ:= ‖ξ‖ /(4*C^2) with hx
   have hC2:0<4*C^2:=by positivity
   have hx1:1<=x:=by rw [hx,le_div_iff₀ hC2];linarith
@@ -9361,14 +9119,14 @@ theorem zQa7 {z:ℂ} (hz: ‖z‖ <1) (C:ℝ) (hC0:0<C)
     rw [hM,Nat.one_le_floor_iff]
     exact Real.one_le_rpow hx1 (by norm_num)
   have hM3:(M:ℝ)^3<=x:=by
-    have h1:(M:ℝ)<=x^(1/3:ℝ):=Nat.floor_le (Real.rpow_nonneg hx0 _)
-    calc (M:ℝ)^3<=(x^(1/3:ℝ))^3:=pow_le_pow_left₀ (Nat.cast_nonneg _) h1 3
+    have h1:(M:ℝ)<=x^(1/3:ℝ):=Nat.floor_le (𝒩 hx0 _)
+    calc (M:ℝ)^3<=(x^(1/3:ℝ))^3:=pow_le_pow_left₀ (𝓔 _) h1 3
       _ =x:=by
-        rw [←Real.rpow_natCast,<-Real.rpow_mul hx0]
+        rw [←𝓓,<-𝔦 hx0]
         norm_num
   have hnξ:0< ‖ξ‖ :=by linarith
-  have hsum :∑ m∈Finset.Ioo (-(M:ℤ)) M, ‖OMA.TP.fc (gx z ξ) m‖ ^2<=1/2:=by
-    have zQ5o:∀ m∈Finset.Ioo (-(M:ℤ)) M,
+  have hsum :∑ m∈𝕄 (-(M:ℤ)) M, ‖OMA.TP.fc (gx z ξ) m‖ ^2<=1/2:=by
+    have zQ5o:∀ m∈𝕄 (-(M:ℤ)) M,
         ‖OMA.TP.fc (gx z ξ) m‖ ^2<=C^2*(M:ℝ)^2* ‖ξ‖⁻¹:=by
       intro m hm
       rw [Finset.mem_Ioo] at hm
@@ -9381,7 +9139,7 @@ theorem zQa7 {z:ℂ} (hz: ‖z‖ <1) (C:ℝ) (hC0:0<C)
         linarith
       have hb:=hC ξ hξ1 m
       have zQo7:(‖ξ‖ ^(-(1:ℝ)/2))^2= ‖ξ‖⁻¹:=by
-        rw [←Real.rpow_natCast,<-Real.rpow_mul (norm_nonneg _)]
+        rw [←𝓓,<-𝔦 (norm_nonneg _)]
         norm_num [Real.rpow_neg_one]
       calc ‖OMA.TP.fc (gx z ξ) m‖ ^2<=(C*(1+ |(m:ℝ)|)* ‖ξ‖ ^(-(1:ℝ)/2))^2:=
             pow_le_pow_left₀ (norm_nonneg _) hb 2
@@ -9390,14 +9148,14 @@ theorem zQa7 {z:ℂ} (hz: ‖z‖ <1) (C:ℝ) (hC0:0<C)
             have:(1+ |(m:ℝ)|)^2<=(M:ℝ)^2:=pow_le_pow_left₀ (by positivity) hm1 2
             have hi:0<= ‖ξ‖⁻¹:=inv_nonneg.mpr (norm_nonneg _)
             exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left this (by positivity)) hi
-    have zQjz:((Finset.Ioo (-(M:ℤ)) M).card:ℝ)<=2*M:=by
+    have zQjz:((𝕄 (-(M:ℤ)) M).card:ℝ)<=2*M:=by
       rw [Int.card_Ioo]
       have:((M:ℤ)- -(M:ℤ)-1).toNat<=2*M:=by omega
       exact_mod_cast this
-    calc ∑ m∈Finset.Ioo (-(M:ℤ)) M, ‖OMA.TP.fc (gx z ξ) m‖ ^2
-         <=∑ _m∈Finset.Ioo (-(M:ℤ)) M,C^2*(M:ℝ)^2* ‖ξ‖⁻¹:=Finset.sum_le_sum zQ5o
-      _ = ((Finset.Ioo (-(M:ℤ)) M).card:ℝ)*(C^2*(M:ℝ)^2* ‖ξ‖⁻¹):=by
-          rw [Finset.sum_const,nsmul_eq_mul]
+    calc ∑ m∈𝕄 (-(M:ℤ)) M, ‖OMA.TP.fc (gx z ξ) m‖ ^2
+         <=∑ _m∈𝕄 (-(M:ℤ)) M,C^2*(M:ℝ)^2* ‖ξ‖⁻¹:=𝓎 zQ5o
+      _ = ((𝕄 (-(M:ℤ)) M).card:ℝ)*(C^2*(M:ℝ)^2* ‖ξ‖⁻¹):=by
+          rw [𝓼,nsmul_eq_mul]
       _ ≤ (2*M)*(C^2*(M:ℝ)^2* ‖ξ‖⁻¹):=
           mul_le_mul_of_nonneg_right zQjz (by positivity)
       _=2*C^2*(M:ℝ)^3* ‖ξ‖⁻¹:=by ring
@@ -9410,10 +9168,10 @@ theorem zQa7 {z:ℂ} (hz: ‖z‖ <1) (C:ℝ) (hC0:0<C)
           rw [hx]
           first | (field_simp;ring) | field_simp
   have hT:=OMA.TP.zQ90 (n:=n) (zQ6r hz ξ) (zQks z ξ) M hM1 hsum
-  have he:Real.exp (-((min M n:ℕ):ℝ)/4)=Real.exp (-((min M n:ℕ):ℝ)/8)^2:=by
+  have he:𝒡 (-((min M n:ℕ):ℝ)/4)=𝒡 (-((min M n:ℕ):ℝ)/8)^2:=by
     rw [←Real.exp_nat_mul];congr 1;push_cast;ring
   rw [he] at hT
-  exact (pow_le_pow_iff_left₀ (norm_nonneg _) (Real.exp_pos _).le two_ne_zero).mp hT
+  exact (pow_le_pow_iff_left₀ (norm_nonneg _) (𝓗 _).le two_ne_zero).mp hT
 end OMA.AB
 end
 section
@@ -9421,35 +9179,34 @@ open MeasureTheory Set
 open scoped Real ENNReal
 namespace OMA.RAD
 lemma zQ57 (F:ℝ->ℝ≥0∞) (hF:Measurable F):
-    ∫⁻ ξ:ℂ,F ‖ξ‖ =ENNReal.ofReal (2*π)*∫⁻ r in Ioi (0:ℝ),ENNReal.ofReal r*F r:=by
-  rw [←Complex.lintegral_comp_polarCoord_symm,polarCoord_target]
+    ∫⁻ ξ:ℂ,F ‖ξ‖ =𝒝 (2*π)*∫⁻ r in Ioi (0:ℝ),𝒝 r*F r:=by
+  rw [←𝔫,polarCoord_target]
   have hS:MeasurableSet (Ioi (0:ℝ)×ˢ Ioo (-π) π):=measurableSet_Ioi.prod measurableSet_Ioo
-  rw [setLIntegral_congr_fun hS (g:=fun p:ℝ×ℝ=>ENNReal.ofReal p.1*F p.1) (fun p hp=>by
+  rw [setLIntegral_congr_fun hS (g:=fun p:ℝ×ℝ=>𝒝 p.1*F p.1) (fun p hp=>by
     simp only [smul_eq_mul,Complex.norm_polarCoord_symm,
       abs_of_pos (show (0:ℝ)<p.1 from hp.1)])]
-  have hm:AEMeasurable (fun x:ℝ×ℝ=>ENNReal.ofReal x.1*F x.1)
+  have hm:AEMeasurable (fun x:ℝ×ℝ=>𝒝 x.1*F x.1)
       ((volume.restrict (Ioi (0:ℝ))).prod (volume.restrict (Ioo (-π) π))):=
-    ((ENNReal.measurable_ofReal.comp measurable_fst).mul (hF.comp measurable_fst)).aemeasurable
+    ((𝓃.comp measurable_fst).mul (hF.comp measurable_fst)).aemeasurable
   rw [show (volume:Measure (ℝ×ℝ))=(volume:Measure ℝ).prod volume from rfl,
      <-Measure.prod_restrict,lintegral_prod _ hm]
-  simp only [lintegral_const,Measure.restrict_apply_univ,Real.volume_Ioo]
-  rw [lintegral_mul_const' _ _ ENNReal.ofReal_ne_top,
-    mul_comm (∫⁻ x in Ioi (0:ℝ),ENNReal.ofReal x*F x)]
+  simp only [lintegral_const,Measure.restrict_apply_univ,𝕖]
+  rw [lintegral_mul_const' _ _ 𝒯,
+    mul_comm (∫⁻ x in Ioi (0:ℝ),𝒝 x*F x)]
   congr 2
   ring
 lemma zQ5l {r a:ℝ} (hr:0<r):
- ENNReal.ofReal r*ENNReal.ofReal (r^a)=ENNReal.ofReal (r^(a+1)):=by
- rw [←ENNReal.ofReal_mul hr.le,Real.rpow_add hr,Real.rpow_one,mul_comm]
+ 𝒝 r*𝒝 (r^a)=𝒝 (r^(a+1)):=by
+ rw [←𝒨 hr.le,𝔚 hr,𝕰,mul_comm]
 lemma zQef {a R:ℝ} (ha:-2<a) (hR:0<R):
-    ∫⁻ ξ:ℂ,(if ‖ξ‖ <R then ENNReal.ofReal (‖ξ‖ ^a) else 0)=
-      ENNReal.ofReal (2*π*(R^(a+2)/(a+2))):=by
-  have hF:Measurable fun r:ℝ=>if r<R then ENNReal.ofReal (r^a) else 0:=
-    Measurable.ite measurableSet_Iio (ENNReal.measurable_ofReal.comp (measurable_id.pow_const a))
+    ∫⁻ ξ:ℂ,(if ‖ξ‖ <R then 𝒝 (‖ξ‖ ^a) else 0)= 𝒝 (2*π*(R^(a+2)/(a+2))):=by
+  have hF:Measurable fun r:ℝ=>if r<R then 𝒝 (r^a) else 0:=
+    Measurable.ite measurableSet_Iio (𝓃.comp (measurable_id.pow_const a))
       measurable_const
-  rw [zQ57 _ hF,ENNReal.ofReal_mul (show (0:ℝ)<=2*π by positivity)]
+  rw [zQ57 _ hF,𝒨 (show (0:ℝ)<=2*π by positivity)]
   congr 1
-  have h1:∫⁻ r in Ioi (0:ℝ),ENNReal.ofReal r*(if r<R then ENNReal.ofReal (r^a) else 0)=
-      ∫⁻ r in Ioi (0:ℝ),(Iio R).indicator (fun r=>ENNReal.ofReal (r^(a+1))) r:=by
+  have h1:∫⁻ r in Ioi (0:ℝ),𝒝 r*(if r<R then 𝒝 (r^a) else 0)=
+      ∫⁻ r in Ioi (0:ℝ),(Iio R).indicator (fun r=>𝒝 (r^(a+1))) r:=by
     refine setLIntegral_congr_fun measurableSet_Ioi fun r (hr:0<r)=>?_
     by_cases h:r<R
     · rw [if_pos h,indicator_of_mem (show r∈Iio R from h),zQ5l hr]
@@ -9460,21 +9217,20 @@ lemma zQef {a R:ℝ} (ha:-2<a) (hR:0<R):
     ((intervalIntegrable_iff_integrableOn_Ioc_of_le hR.le).mp
       (intervalIntegral.intervalIntegrable_rpow' (by linarith))).mono_set Ioo_subset_Ioc_self
   rw [←ofReal_integral_eq_lintegral_ofReal hint ((ae_restrict_iff' measurableSet_Ioo).mpr
-    (Filter.Eventually.of_forall fun r hr=>Real.rpow_nonneg hr.1.le _))]
+    (𝒢 fun r hr=>𝒩 hr.1.le _))]
   congr 1
   rw [←integral_Ioc_eq_integral_Ioo,<-intervalIntegral.integral_of_le hR.le,
-    integral_rpow (Or.inl (by linarith)),Real.zero_rpow (ne_of_gt (by linarith)),
+    integral_rpow (Or.inl (by linarith)),ĕ (ne_of_gt (by linarith)),
     show a+1+1=a+2 by ring,sub_zero]
 lemma zQeg {a R:ℝ} (ha:a< -2) (hR:0<R):
-    ∫⁻ ξ:ℂ,(if R<= ‖ξ‖ then ENNReal.ofReal (‖ξ‖ ^a) else 0)=
-      ENNReal.ofReal (2*π*(R^(a+2)/(-(a+2)))):=by
-  have hF:Measurable fun r:ℝ=>if R<=r then ENNReal.ofReal (r^a) else 0:=
-    Measurable.ite measurableSet_Ici (ENNReal.measurable_ofReal.comp (measurable_id.pow_const a))
+    ∫⁻ ξ:ℂ,(if R<= ‖ξ‖ then 𝒝 (‖ξ‖ ^a) else 0)= 𝒝 (2*π*(R^(a+2)/(-(a+2)))):=by
+  have hF:Measurable fun r:ℝ=>if R<=r then 𝒝 (r^a) else 0:=
+    Measurable.ite measurableSet_Ici (𝓃.comp (measurable_id.pow_const a))
       measurable_const
-  rw [zQ57 _ hF,ENNReal.ofReal_mul (show (0:ℝ)<=2*π by positivity)]
+  rw [zQ57 _ hF,𝒨 (show (0:ℝ)<=2*π by positivity)]
   congr 1
-  have h1:∫⁻ r in Ioi (0:ℝ),ENNReal.ofReal r*(if R<=r then ENNReal.ofReal (r^a) else 0)=
-      ∫⁻ r in Ioi (0:ℝ),(Ici R).indicator (fun r=>ENNReal.ofReal (r^(a+1))) r:=by
+  have h1:∫⁻ r in Ioi (0:ℝ),𝒝 r*(if R<=r then 𝒝 (r^a) else 0)=
+      ∫⁻ r in Ioi (0:ℝ),(Ici R).indicator (fun r=>𝒝 (r^(a+1))) r:=by
     refine setLIntegral_congr_fun measurableSet_Ioi fun r (hr:0<r)=>?_
     by_cases h:R<=r
     · rw [if_pos h,indicator_of_mem (show r∈Ici R from h),zQ5l hr]
@@ -9485,7 +9241,7 @@ lemma zQeg {a R:ℝ} (ha:a< -2) (hR:0<R):
   have hint:IntegrableOn (fun r:ℝ=>r^(a+1)) (Ioi R):=
     integrableOn_Ioi_rpow_of_lt (by linarith) hR
   rw [←ofReal_integral_eq_lintegral_ofReal hint ((ae_restrict_iff' measurableSet_Ioi).mpr
-    (Filter.Eventually.of_forall fun r (hr:R<r)=>Real.rpow_nonneg (hR.trans hr).le _)),
+    (𝒢 fun r (hr:R<r)=>𝒩 (hR.trans hr).le _)),
     integral_Ioi_rpow_of_lt (by linarith) hR]
   congr 1
   rw [show a+1+1=a+2 by ring,div_neg,neg_div]
@@ -9496,26 +9252,26 @@ open MeasureTheory Set Complex Filter
 open OMA.S_arxiv_2409_03687
 open scoped Real ComplexConjugate ENNReal InnerProductSpace RealInnerProductSpace Nat
 namespace OMA.AB
-noncomputable local instance instMSUE (n:ℕ):MeasurableSpace (Matrix.unitaryGroup (Fin n) ℂ):=
+noncomputable local instance instMSUE (n:ℕ):MeasurableSpace (𝒠 (Fin n) ℂ):=
  borel _
-local instance instBSUE (n:ℕ):BorelSpace (Matrix.unitaryGroup (Fin n) ℂ):=⟨rfl⟩
+local instance instBSUE (n:ℕ):BorelSpace (𝒠 (Fin n) ℂ):=⟨rfl⟩
 lemma zQ92 {x:ℝ} (hx:1<=x):
-    Real.exp (-(⌊x^(1/3:ℝ)⌋₊:ℝ)/8)<=Real.exp (1/8)*(720*8^6)*(x^2)⁻¹:=by
+    𝒡 (-(⌊x^(1/3:ℝ)⌋₊:ℝ)/8)<=𝒡 (1/8)*(720*8^6)*(x^2)⁻¹:=by
   have hx0:0<x:=by linarith
   set y:ℝ:=x^(1/3:ℝ) with hy
   have hy1:1<=y:=Real.one_le_rpow hx (by norm_num)
   have hy6:y^6=x^2:=by
-    rw [hy,<-Real.rpow_natCast,<-Real.rpow_natCast,<-Real.rpow_mul hx0.le]
+    rw [hy,<-𝓓,<-𝓓,<-𝔦 hx0.le]
     norm_num
   have hfl:y-1<(⌊y⌋₊:ℝ):=by have:=Nat.lt_floor_add_one y;linarith
-  have h1:Real.exp (-(⌊y⌋₊:ℝ)/8)<=Real.exp (1/8)*Real.exp (-(y/8)):=by
-    rw [←Real.exp_add]
-    exact Real.exp_le_exp.mpr (by linarith)
-  have hp:=Real.pow_div_factorial_le_exp (y/8) (by linarith) 6
+  have h1:𝒡 (-(⌊y⌋₊:ℝ)/8)<=𝒡 (1/8)*𝒡 (-(y/8)):=by
+    rw [←𝔉]
+    exact 𝔇.mpr (by linarith)
+  have hp:=ĉ (y/8) (by linarith) 6
   have hpos:0<(y/8)^6/(6 !:ℝ):=by
     have:0<y/8:=by linarith
     positivity
-  have h2:Real.exp (-(y/8))<=720*8^6*(x^2)⁻¹:=by
+  have h2:𝒡 (-(y/8))<=720*8^6*(x^2)⁻¹:=by
     rw [Real.exp_neg]
     refine (inv_anti₀ hpos hp).trans (le_of_eq ?_)
     rw [←hy6]
@@ -9524,53 +9280,52 @@ lemma zQ92 {x:ℝ} (hx:1<=x):
     norm_num [Nat.factorial]
     field_simp
     ring
-  calc Real.exp (-(⌊y⌋₊:ℝ)/8)<=Real.exp (1/8)*Real.exp (-(y/8)):=h1
-    _ ≤ Real.exp (1/8)*(720*8^6*(x^2)⁻¹):=
-        mul_le_mul_of_nonneg_left h2 (Real.exp_pos _).le
-    _=Real.exp (1/8)*(720*8^6)*(x^2)⁻¹:=by ring
+  calc 𝒡 (-(⌊y⌋₊:ℝ)/8)<=𝒡 (1/8)*𝒡 (-(y/8)):=h1
+    _ ≤ 𝒡 (1/8)*(720*8^6*(x^2)⁻¹):=
+        mul_le_mul_of_nonneg_left h2 (𝓗 _).le
+    _=𝒡 (1/8)*(720*8^6)*(x^2)⁻¹:=by ring
 lemma zQby (n:ℕ):
-    Real.exp (-(n:ℝ)/8)*((n:ℝ)+1)^16<=8^16*(16 !:ℝ)*Real.exp (1/8):=by
-  have hp:=Real.pow_div_factorial_le_exp (((n:ℝ)+1)/8) (by positivity) 16
+    𝒡 (-(n:ℝ)/8)*((n:ℝ)+1)^16<=8^16*(16 !:ℝ)*𝒡 (1/8):=by
+  have hp:=ĉ (((n:ℝ)+1)/8) (by positivity) 16
   have hf:(0:ℝ)<(16 !:ℝ):=by positivity
-  have h1:((n:ℝ)+1)^16<=8^16*(16 !:ℝ)*Real.exp (((n:ℝ)+1)/8):=by
+  have h1:((n:ℝ)+1)^16<=8^16*(16 !:ℝ)*𝒡 (((n:ℝ)+1)/8):=by
     rw [div_pow,div_div,div_le_iff₀ (by positivity)] at hp
     linarith
-  have he:Real.exp (((n:ℝ)+1)/8)=Real.exp ((n:ℝ)/8)*Real.exp (1/8):=by
-    rw [←Real.exp_add];congr 1;ring
+  have he:𝒡 (((n:ℝ)+1)/8)=𝒡 ((n:ℝ)/8)*𝒡 (1/8):=by
+    rw [←𝔉];congr 1;ring
   rw [he] at h1
-  have h2:Real.exp (-(n:ℝ)/8)*Real.exp ((n:ℝ)/8)=1:=by
-    rw [←Real.exp_add];simp [neg_div]
-  calc Real.exp (-(n:ℝ)/8)*((n:ℝ)+1)^16
-      ≤ Real.exp (-(n:ℝ)/8)*(8^16*(16 !:ℝ)*(Real.exp ((n:ℝ)/8)*Real.exp (1/8))):=
-        mul_le_mul_of_nonneg_left h1 (Real.exp_pos _).le
-    _ = (Real.exp (-(n:ℝ)/8)*Real.exp ((n:ℝ)/8))*(8^16*(16 !:ℝ)*Real.exp (1/8)):=by
+  have h2:𝒡 (-(n:ℝ)/8)*𝒡 ((n:ℝ)/8)=1:=by
+    rw [←𝔉];simp [neg_div]
+  calc 𝒡 (-(n:ℝ)/8)*((n:ℝ)+1)^16
+      ≤ 𝒡 (-(n:ℝ)/8)*(8^16*(16 !:ℝ)*(𝒡 ((n:ℝ)/8)*𝒡 (1/8))):=
+        mul_le_mul_of_nonneg_left h1 (𝓗 _).le
+    _ = (𝒡 (-(n:ℝ)/8)*𝒡 ((n:ℝ)/8))*(8^16*(16 !:ℝ)*𝒡 (1/8)):=by
         ring
-    _=8^16*(16 !:ℝ)*Real.exp (1/8):=by rw [h2,one_mul]
+    _=8^16*(16 !:ℝ)*𝒡 (1/8):=by rw [h2,one_mul]
 lemma zQd6 {C b:ℝ} (hC0:0<C) (hb2:b<2) {n:ℕ} (hn16:16<=n) (hnC:C<=n):
     (n !:ℝ)*(C*(1+n))^n*(((n:ℝ)+1)^8)^(b-n/2)<=1:=by
   set B:ℝ:=(n:ℝ)+1 with hB
-  have hB1:1<=B:=by rw [hB];linarith [(Nat.cast_nonneg n:(0:ℝ)<=n)]
+  have hB1:1<=B:=by rw [hB];linarith [(𝓔 n:(0:ℝ)<=n)]
   have hB0:0<B:=by linarith
   have hfac:(n !:ℝ)<=B^n:=by
     have h1:(n !:ℝ)<=(n:ℝ)^n:=by exact_mod_cast Nat.factorial_le_pow n
-    exact h1.trans (pow_le_pow_left₀ (Nat.cast_nonneg _) (by rw [hB];linarith) n)
+    exact h1.trans (pow_le_pow_left₀ (𝓔 _) (by rw [hB];linarith) n)
   have hCB:(C*(1+n))^n<=(B*B)^n:=by
     refine pow_le_pow_left₀ (by positivity) ?_ n
     rw [hB,add_comm 1 (n:ℝ)]
     exact mul_le_mul_of_nonneg_right (by linarith) (by positivity)
   have hT:(B^8)^(b-n/2)<=B^((16:ℝ)-4*n):=by
-    rw [←Real.rpow_natCast,<-Real.rpow_mul hB0.le]
-    exact Real.rpow_le_rpow_of_exponent_le hB1 (by push_cast;nlinarith)
+    rw [←𝓓,<-𝔦 hB0.le]
+    exact 𝔖 hB1 (by push_cast;nlinarith)
   have zQ1w:(n !:ℝ)*(C*(1+n))^n*(B^8)^(b-n/2)<=
       B^n*(B*B)^n*B^((16:ℝ)-4*n):=by
     gcongr
   have hfin:B^n*(B*B)^n*B^((16:ℝ)-4*n)=B^((16:ℝ)-n):=by
-    rw [mul_pow,<-pow_add,<-pow_add,<-Real.rpow_natCast,<-Real.rpow_add hB0]
+    rw [mul_pow,<-pow_add,<-pow_add,<-𝓓,<-𝔚 hB0]
     congr 1
     push_cast
     ring
-  have hle1:B^((16:ℝ)-n)<=1:=
-    Real.rpow_le_one_of_one_le_of_nonpos hB1 (by
+  have hle1:B^((16:ℝ)-n)<=1:= 𝖓 hB1 (by
       have:(16:ℝ)<=n:=by exact_mod_cast hn16
       linarith)
   calc (n !:ℝ)*(C*(1+n))^n*(((n:ℝ)+1)^8)^(b-n/2)
@@ -9579,38 +9334,38 @@ lemma zQd6 {C b:ℝ} (hC0:0<C) (hb2:b<2) {n:ℕ} (hn16:16<=n) (hnC:C<=n):
     _=B^((16:ℝ)-n):=hfin
     _<=1:=hle1
 theorem zQeh {z:ℂ} (hz: ‖z‖ <1) (h5:zQ89 z) {b:ℝ} (hb0:0<b) (hb2:b<2):
-    ∃ Cf:ℝ,∃ N0:ℕ,∀ n≥N0,∀ μ:Measure (Matrix.unitaryGroup (Fin n) ℂ),
+    ∃ Cf:ℝ,∃ N0:ℕ,∀ n≥N0,∀ μ:Measure (𝒠 (Fin n) ℂ),
       IsProbabilityMeasure μ->μ.IsMulLeftInvariant->
-      ∫⁻ U,ENNReal.ofReal (‖OMA.SR.zQq z U.val‖ ^(-b)) ∂μ<=ENNReal.ofReal Cf:=by
+      ∫⁻ U,𝒝 (‖OMA.SR.zQq z U.val‖ ^(-b)) ∂μ<=𝒝 Cf:=by
   obtain ⟨C,hC0,hC⟩:=zQff hz h5
   obtain ⟨C4,hC4⟩:=OMA.NM.zQd2 b hb0 hb2
   set R0:ℝ:=max 1 (4*C^2) with hR0
   have hR01:1<=R0:=le_max_left _ _
   have zQ8c:0<R0:=by linarith
-  set D:ℝ:=Real.exp (1/8)*(720*8^6)*(4*C^2)^2 with hD
+  set D:ℝ:=𝒡 (1/8)*(720*8^6)*(4*C^2)^2 with hD
   have hD0:0<=D:=by rw [hD];positivity
   set I1:ℝ:=2*π*(R0^(b-2+2)/(b-2+2)) with hI1
   set I2:ℝ:=2*π*(R0^(b-4+2)/(-(b-4+2))) with hI2
-  set K3:ℝ:=8^16*(16 !:ℝ)*Real.exp (1/8) with hK3
+  set K3:ℝ:=8^16*(16 !:ℝ)*𝒡 (1/8) with hK3
   set J:ℝ:=I1+D*I2+K3*(2*π*(1/b))+2*π with hJ
   refine ⟨max C4 0*(1+J),max 16 ⌈C⌉₊,fun n hn μ hμ zQ8=>?_⟩
   haveI:=hμ
   have hn16:16<=n:=le_trans (le_max_left _ _) hn
-  have hnC:C<=n:=(Nat.le_ceil C).trans (by exact_mod_cast le_trans (le_max_right _ _) hn)
+  have hnC:C<=n:=(ċ C).trans (by exact_mod_cast le_trans (le_max_right _ _) hn)
   have hnR:(16:ℝ)<=n:=by exact_mod_cast hn16
   have hB:=OMA.SR.zQ1d (n:=n) hz
-  set ν:Measure ℂ:=μ.map fun U:Matrix.unitaryGroup (Fin n) ℂ=>OMA.SR.zQq z U.val with hν
+  set ν:Measure ℂ:=μ.map fun U:𝒠 (Fin n) ℂ=>OMA.SR.zQq z U.val with hν
   haveI:IsProbabilityMeasure ν:=Measure.isProbabilityMeasure_map hB.measurable.aemeasurable
   have hφ:∀ ξ:ℂ,charFun ν ξ=(OMA.TP.toep (gx z ξ) n).det:=fun ξ=>by
     rw [hν,zQi2 μ zQ8 hz ξ,zQgt]
   set T:ℝ:=((n:ℝ)+1)^8 with hT
   have hT0:0<T:=by rw [hT];positivity
-  have hT1:1<=T:=by rw [hT];exact one_le_pow₀ (by linarith [(Nat.cast_nonneg n:(0:ℝ)<=n)])
+  have hT1:1<=T:=by rw [hT];exact one_le_pow₀ (by linarith [(𝓔 n:(0:ℝ)<=n)])
   set L:ℝ:=(n !:ℝ)*(C*(1+n))^n with hL
   have hL0:0<=L:=by
     rw [hL];exact mul_nonneg (by positivity) (pow_nonneg (mul_nonneg hC0.le (by positivity)) _)
   have hfar:∀ ξ:ℂ,R0<= ‖ξ‖ ->
-      ‖charFun ν ξ‖ <=D*(‖ξ‖ ^2)⁻¹+Real.exp (-(n:ℝ)/8):=by
+      ‖charFun ν ξ‖ <=D*(‖ξ‖ ^2)⁻¹+𝒡 (-(n:ℝ)/8):=by
     intro ξ hξ
     have hξ1:1<= ‖ξ‖ :=hR01.trans hξ
     have hξ4:4*C^2<= ‖ξ‖ :=(le_max_right _ _).trans hξ
@@ -9623,11 +9378,11 @@ theorem zQeh {z:ℂ} (hz: ‖z‖ <1) (h5:zQ89 z) {b:ℝ} (hb0:0<b) (hb2:b<2):
     rw [hx2] at hE
     rcases le_total ⌊(‖ξ‖ /(4*C^2))^(1/3:ℝ)⌋₊ n with h | h
     · rw [min_eq_left h]
-      have h0:0<=Real.exp (-(n:ℝ)/8):=(Real.exp_pos _).le
-      calc Real.exp (-((⌊(‖ξ‖ /(4*C^2))^(1/3:ℝ)⌋₊:ℕ):ℝ)/8)
-           <=Real.exp (1/8)*(720*8^6)*((4*C^2)^2*(‖ξ‖ ^2)⁻¹):=hE
+      have h0:0<=𝒡 (-(n:ℝ)/8):=(𝓗 _).le
+      calc 𝒡 (-((⌊(‖ξ‖ /(4*C^2))^(1/3:ℝ)⌋₊:ℕ):ℝ)/8)
+           <=𝒡 (1/8)*(720*8^6)*((4*C^2)^2*(‖ξ‖ ^2)⁻¹):=hE
         _=D*(‖ξ‖ ^2)⁻¹:=by rw [hD];ring
-        _<=D*(‖ξ‖ ^2)⁻¹+Real.exp (-(n:ℝ)/8):=le_add_of_nonneg_right h0
+        _<=D*(‖ξ‖ ^2)⁻¹+𝒡 (-(n:ℝ)/8):=le_add_of_nonneg_right h0
     · rw [min_eq_right h]
       have h0:0<=D*(‖ξ‖ ^2)⁻¹:=mul_nonneg hD0 (by positivity)
       linarith
@@ -9635,24 +9390,20 @@ theorem zQeh {z:ℂ} (hz: ‖z‖ <1) (h5:zQ89 z) {b:ℝ} (hb0:0<b) (hb2:b<2):
     intro ξ hξ
     rw [hφ]
     refine (zQb5 C hC0 hC ξ hξ).trans (le_of_eq ?_)
-    rw [hL,mul_pow,<-mul_assoc,<-Real.rpow_natCast (‖ξ‖ ^(-(1:ℝ)/2)),
-       <-Real.rpow_mul (norm_nonneg _)]
+    rw [hL,mul_pow,<-mul_assoc,<-𝓓 (‖ξ‖ ^(-(1:ℝ)/2)),
+       <-𝔦 (norm_nonneg _)]
     congr 2
     ring
-  have hpw :∀ ξ:ℂ, ‖charFun ν ξ‖ₑ*ENNReal.ofReal (‖ξ‖ ^(b-2))<=
-      (if ‖ξ‖ <R0 then ENNReal.ofReal (‖ξ‖ ^(b-2)) else 0)+
-      ENNReal.ofReal D*(if R0<= ‖ξ‖ then ENNReal.ofReal (‖ξ‖ ^(b-4)) else 0)+
-      ENNReal.ofReal (Real.exp (-(n:ℝ)/8))*
-        (if ‖ξ‖ <T then ENNReal.ofReal (‖ξ‖ ^(b-2)) else 0)+
-      ENNReal.ofReal L*(if T<= ‖ξ‖ then ENNReal.ofReal (‖ξ‖ ^(b-2-n/2)) else 0):=by
+  have hpw :∀ ξ:ℂ, ‖charFun ν ξ‖ₑ*𝒝 (‖ξ‖ ^(b-2))<=
+      (if ‖ξ‖ <R0 then 𝒝 (‖ξ‖ ^(b-2)) else 0)+ 𝒝 D*(if R0<= ‖ξ‖ then 𝒝 (‖ξ‖ ^(b-4)) else 0)+ 𝒝 (𝒡 (-(n:ℝ)/8))*
+        (if ‖ξ‖ <T then 𝒝 (‖ξ‖ ^(b-2)) else 0)+ 𝒝 L*(if T<= ‖ξ‖ then 𝒝 (‖ξ‖ ^(b-2-n/2)) else 0):=by
     intro ξ
     rw [←ofReal_norm]
     by_cases h1: ‖ξ‖ <R0
     · rw [if_pos h1]
-      have:ENNReal.ofReal ‖charFun ν ξ‖ *ENNReal.ofReal (‖ξ‖ ^(b-2))<=
-          ENNReal.ofReal (‖ξ‖ ^(b-2)):=by
-        rw [←ENNReal.ofReal_mul (norm_nonneg _)]
-        exact ENNReal.ofReal_le_ofReal (mul_le_of_le_one_left (Real.rpow_nonneg (norm_nonneg _) _)
+      have:𝒝 ‖charFun ν ξ‖ *𝒝 (‖ξ‖ ^(b-2))<= 𝒝 (‖ξ‖ ^(b-2)):=by
+        rw [←𝒨 (norm_nonneg _)]
+        exact 𝒰 (mul_le_of_le_one_left (𝒩 (norm_nonneg _) _)
           (norm_charFun_le_one ξ))
       refine this.trans ?_
       refine le_trans ?_ le_self_add
@@ -9662,80 +9413,77 @@ theorem zQeh {z:ℂ} (hz: ‖z‖ <1) (h5:zQ89 z) {b:ℝ} (hb0:0<b) (hb2:b<2):
       have hξ0:0< ‖ξ‖ :=lt_of_lt_of_le zQ8c hR
       have hξ1:1<= ‖ξ‖ :=hR01.trans hR
       have zQo9:(‖ξ‖ ^2)⁻¹* ‖ξ‖ ^(b-2)= ‖ξ‖ ^(b-4):=by
-        rw [←Real.rpow_natCast,<-Real.rpow_neg (norm_nonneg _),<-Real.rpow_add hξ0]
+        rw [←𝓓,<-𝔥 (norm_nonneg _),<-𝔚 hξ0]
         congr 1;push_cast;ring
       rw [if_neg h1,if_pos hR,zero_add]
       by_cases h2: ‖ξ‖ <T
       · rw [if_pos h2,if_neg (not_le.mpr h2),mul_zero,add_zero]
         have hb:=hfar ξ hR
-        rw [←ENNReal.ofReal_mul (norm_nonneg _),<-ENNReal.ofReal_mul hD0,
-           <-ENNReal.ofReal_mul (Real.exp_pos _).le,
-          ← ENNReal.ofReal_add (mul_nonneg hD0 (Real.rpow_nonneg (norm_nonneg _) _))
-            (mul_nonneg (Real.exp_pos _).le (Real.rpow_nonneg (norm_nonneg _) _))]
-        refine ENNReal.ofReal_le_ofReal ?_
+        rw [←𝒨 (norm_nonneg _),<-𝒨 hD0,
+           <-𝒨 (𝓗 _).le,
+          ← 𝓶 (mul_nonneg hD0 (𝒩 (norm_nonneg _) _))
+            (mul_nonneg (𝓗 _).le (𝒩 (norm_nonneg _) _))]
+        refine 𝒰 ?_
         calc ‖charFun ν ξ‖ * ‖ξ‖ ^(b-2)
-            ≤ (D*(‖ξ‖ ^2)⁻¹+Real.exp (-(n:ℝ)/8))* ‖ξ‖ ^(b-2):=
+            ≤ (D*(‖ξ‖ ^2)⁻¹+𝒡 (-(n:ℝ)/8))* ‖ξ‖ ^(b-2):=
               mul_le_mul_of_nonneg_right hb (by positivity)
-          _=D*((‖ξ‖ ^2)⁻¹* ‖ξ‖ ^(b-2))+Real.exp (-(n:ℝ)/8)* ‖ξ‖ ^(b-2):=by ring
-          _=D* ‖ξ‖ ^(b-4)+Real.exp (-(n:ℝ)/8)* ‖ξ‖ ^(b-2):=by rw [zQo9]
+          _=D*((‖ξ‖ ^2)⁻¹* ‖ξ‖ ^(b-2))+𝒡 (-(n:ℝ)/8)* ‖ξ‖ ^(b-2):=by ring
+          _=D* ‖ξ‖ ^(b-4)+𝒡 (-(n:ℝ)/8)* ‖ξ‖ ^(b-2):=by rw [zQo9]
       · rw [if_neg h2,if_pos (le_of_not_gt h2),mul_zero,add_zero]
         have hb:=zQo8 ξ hξ1
         have zQoa: ‖ξ‖ ^(-(n:ℝ)/2)* ‖ξ‖ ^(b-2)= ‖ξ‖ ^(b-2-n/2):=by
-          rw [←Real.rpow_add hξ0];congr 1;ring
+          rw [←𝔚 hξ0];congr 1;ring
         refine le_trans ?_ le_add_self
-        rw [←ENNReal.ofReal_mul (norm_nonneg _),<-ENNReal.ofReal_mul hL0]
-        refine ENNReal.ofReal_le_ofReal ?_
+        rw [←𝒨 (norm_nonneg _),<-𝒨 hL0]
+        refine 𝒰 ?_
         calc ‖charFun ν ξ‖ * ‖ξ‖ ^(b-2)<=(L* ‖ξ‖ ^(-(n:ℝ)/2))* ‖ξ‖ ^(b-2):=
               mul_le_mul_of_nonneg_right hb (by positivity)
           _=L* ‖ξ‖ ^(b-2-n/2):=by rw [mul_assoc,zQoa]
-  have hm1:∀ (R a:ℝ),Measurable fun ξ:ℂ=>if ‖ξ‖ <R then ENNReal.ofReal (‖ξ‖ ^a) else 0:=
+  have hm1:∀ (R a:ℝ),Measurable fun ξ:ℂ=>if ‖ξ‖ <R then 𝒝 (‖ξ‖ ^a) else 0:=
     fun R a=>Measurable.ite (measurableSet_lt measurable_norm measurable_const)
-      (ENNReal.measurable_ofReal.comp (measurable_norm.pow_const a)) measurable_const
-  have hm2:∀ (R a:ℝ),Measurable fun ξ:ℂ=>if R<= ‖ξ‖ then ENNReal.ofReal (‖ξ‖ ^a) else 0:=
+      (𝓃.comp (measurable_norm.pow_const a)) measurable_const
+  have hm2:∀ (R a:ℝ),Measurable fun ξ:ℂ=>if R<= ‖ξ‖ then 𝒝 (‖ξ‖ ^a) else 0:=
     fun R a=>Measurable.ite (measurableSet_le measurable_const measurable_norm)
-      (ENNReal.measurable_ofReal.comp (measurable_norm.pow_const a)) measurable_const
+      (𝓃.comp (measurable_norm.pow_const a)) measurable_const
   have hI1n:0<=I1:=by
     rw [hI1]
-    exact mul_nonneg (by positivity) (div_nonneg (Real.rpow_nonneg zQ8c.le _) (by linarith))
+    exact mul_nonneg (by positivity) (div_nonneg (𝒩 zQ8c.le _) (by linarith))
   have hI2n:0<=D*I2:=by
     rw [hI2]
     exact mul_nonneg hD0 (mul_nonneg (by positivity)
-      (div_nonneg (Real.rpow_nonneg zQ8c.le _) (by linarith)))
+      (div_nonneg (𝒩 zQ8c.le _) (by linarith)))
   have hKn:0<=K3*(2*π*(1/b)):=by rw [hK3];positivity
   have h2π:(0:ℝ)<=2*π:=by positivity
   have hJ0:0<=J:=by rw [hJ];linarith
-  have hint :∫⁻ ξ:ℂ, ‖charFun ν ξ‖ₑ*ENNReal.ofReal (‖ξ‖ ^(b-2))<=ENNReal.ofReal J:=by
+  have hint :∫⁻ ξ:ℂ, ‖charFun ν ξ‖ₑ*𝒝 (‖ξ‖ ^(b-2))<=𝒝 J:=by
     refine (lintegral_mono hpw).trans ?_
     rw [lintegral_add_right _ ((hm2 T _).const_mul _),lintegral_add_right _ ((hm1 T _).const_mul _),
       lintegral_add_right _ ((hm2 R0 _).const_mul _),
-      lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
-      lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
+      lintegral_const_mul' _ _ 𝒯,lintegral_const_mul' _ _ 𝒯,
+      lintegral_const_mul' _ _ 𝒯,
       OMA.RAD.zQef (a:=b-2) (by linarith) zQ8c,
       OMA.RAD.zQeg (a:=b-4) (by linarith) zQ8c,
       OMA.RAD.zQef (a:=b-2) (by linarith) hT0,
       OMA.RAD.zQeg (a:=b-2-n/2) (by linarith) hT0]
-    have t2:ENNReal.ofReal D*ENNReal.ofReal (2*π*(R0^(b-4+2)/(-(b-4+2))))<=
-        ENNReal.ofReal (D*I2):=by rw [ENNReal.ofReal_mul hD0]
-    have t3 :ENNReal.ofReal (Real.exp (-(n:ℝ)/8))*
-        ENNReal.ofReal (2*π*(T^(b-2+2)/(b-2+2)))<=
-        ENNReal.ofReal (K3*(2*π*(1/b))):=by
-      rw [←ENNReal.ofReal_mul (Real.exp_pos _).le]
-      refine ENNReal.ofReal_le_ofReal ?_
+    have t2:𝒝 D*𝒝 (2*π*(R0^(b-4+2)/(-(b-4+2))))<= 𝒝 (D*I2):=by rw [𝒨 hD0]
+    have t3 :𝒝 (𝒡 (-(n:ℝ)/8))* 𝒝 (2*π*(T^(b-2+2)/(b-2+2)))<= 𝒝 (K3*(2*π*(1/b))):=by
+      rw [←𝒨 (𝓗 _).le]
+      refine 𝒰 ?_
       rw [show b-2+2=b by ring]
       have hTb:T^b<=((n:ℝ)+1)^16:=by
-        calc T^b<=T^(2:ℝ):=Real.rpow_le_rpow_of_exponent_le hT1 hb2.le
+        calc T^b<=T^(2:ℝ):=𝔖 hT1 hb2.le
           _=((n:ℝ)+1)^16:=by rw [hT,Real.rpow_two,<-pow_mul]
       have hE:=zQby n
       have hpb:0<=2*π*(1/b):=by positivity
-      calc Real.exp (-(n:ℝ)/8)*(2*π*(T^b/b))
-          =(Real.exp (-(n:ℝ)/8)*T^b)*(2*π*(1/b)):=by ring
-        _ ≤ (Real.exp (-(n:ℝ)/8)*((n:ℝ)+1)^16)*(2*π*(1/b)):=
-            mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hTb (Real.exp_pos _).le) hpb
+      calc 𝒡 (-(n:ℝ)/8)*(2*π*(T^b/b))
+          =(𝒡 (-(n:ℝ)/8)*T^b)*(2*π*(1/b)):=by ring
+        _ ≤ (𝒡 (-(n:ℝ)/8)*((n:ℝ)+1)^16)*(2*π*(1/b)):=
+            mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hTb (𝓗 _).le) hpb
         _<=K3*(2*π*(1/b)):=mul_le_mul_of_nonneg_right (by rw [hK3];exact hE) hpb
-    have t4 :ENNReal.ofReal L*ENNReal.ofReal (2*π*(T^(b-2-n/2+2)/
-        (-(b-2-n/2+2))))<=ENNReal.ofReal (2*π):=by
-      rw [←ENNReal.ofReal_mul hL0]
-      refine ENNReal.ofReal_le_ofReal ?_
+    have t4 :𝒝 L*𝒝 (2*π*(T^(b-2-n/2+2)/
+        (-(b-2-n/2+2))))<=𝒝 (2*π):=by
+      rw [←𝒨 hL0]
+      refine 𝒰 ?_
       rw [show b-2-(n:ℝ)/2+2=b-n/2 by ring]
       have hls:L*T^(b-n/2)<=1:=zQd6 hC0 hb2 hn16 hnC
       have hden:1<=-(b-n/2):=by linarith
@@ -9744,29 +9492,23 @@ theorem zQeh {z:ℂ} (hz: ‖z‖ <1) (h5:zQ89 z) {b:ℝ} (hb0:0<b) (hb2:b<2):
         _ ≤ 2*π*1:=
             mul_le_mul_of_nonneg_left (div_le_one_of_le₀ (hls.trans hden) (by linarith)) h2π
         _=2*π:=mul_one _
-    calc ENNReal.ofReal (2*π*(R0^(b-2+2)/(b-2+2)))+
-          ENNReal.ofReal D*ENNReal.ofReal (2*π*(R0^(b-4+2)/(-(b-4+2))))+
-          ENNReal.ofReal (Real.exp (-(n:ℝ)/8))*
-            ENNReal.ofReal (2*π*(T^(b-2+2)/(b-2+2)))+
-          ENNReal.ofReal L*ENNReal.ofReal (2*π*(T^(b-2-n/2+2)/
+    calc 𝒝 (2*π*(R0^(b-2+2)/(b-2+2)))+ 𝒝 D*𝒝 (2*π*(R0^(b-4+2)/(-(b-4+2))))+ 𝒝 (𝒡 (-(n:ℝ)/8))* 𝒝 (2*π*(T^(b-2+2)/(b-2+2)))+ 𝒝 L*𝒝 (2*π*(T^(b-2-n/2+2)/
             (-(b-2-n/2+2))))
-         <=ENNReal.ofReal I1+ENNReal.ofReal (D*I2)+ENNReal.ofReal (K3*(2*π*(1/b)))+
-            ENNReal.ofReal (2*π):=add_le_add (add_le_add (add_le_add le_rfl t2) t3) t4
-      _ = ENNReal.ofReal J:=by
-          rw [←ENNReal.ofReal_add hI1n hI2n,<-ENNReal.ofReal_add (add_nonneg hI1n hI2n) hKn,
-             <-ENNReal.ofReal_add (add_nonneg (add_nonneg hI1n hI2n) hKn) h2π]
+         <=𝒝 I1+𝒝 (D*I2)+𝒝 (K3*(2*π*(1/b)))+ 𝒝 (2*π):=add_le_add (add_le_add (add_le_add le_rfl t2) t3) t4
+      _ = 𝒝 J:=by
+          rw [←𝓶 hI1n hI2n,<-𝓶 (add_nonneg hI1n hI2n) hKn,
+             <-𝓶 (add_nonneg (add_nonneg hI1n hI2n) hKn) h2π]
   have hP4:=hC4 ν inferInstance
-  have hlm:∫⁻ U,ENNReal.ofReal (‖OMA.SR.zQq z U.val‖ ^(-b)) ∂μ=
-      ∫⁻ y,ENNReal.ofReal (‖y‖ ^(-b)) ∂ν:=by
+  have hlm:∫⁻ U,𝒝 (‖OMA.SR.zQq z U.val‖ ^(-b)) ∂μ=
+      ∫⁻ y,𝒝 (‖y‖ ^(-b)) ∂ν:=by
     rw [hν,lintegral_map (Measurable.ennreal_ofReal (measurable_norm.pow_const _)) hB.measurable]
   rw [hlm]
   refine hP4.trans ?_
-  calc ENNReal.ofReal C4*(1+∫⁻ ξ:ℂ, ‖charFun ν ξ‖ₑ*ENNReal.ofReal (‖ξ‖ ^(b-2)))
-      ≤ ENNReal.ofReal (max C4 0)*(1+ENNReal.ofReal J):=
-        mul_le_mul' (ENNReal.ofReal_le_ofReal (le_max_left _ _)) (add_le_add_right hint 1)
-    _ = ENNReal.ofReal (max C4 0*(1+J)):=by
-        rw [ENNReal.ofReal_mul (le_max_right _ _),ENNReal.ofReal_add zero_le_one hJ0,
-          ENNReal.ofReal_one]
+  calc 𝒝 C4*(1+∫⁻ ξ:ℂ, ‖charFun ν ξ‖ₑ*𝒝 (‖ξ‖ ^(b-2)))
+      ≤ 𝒝 (max C4 0)*(1+𝒝 J):=
+        mul_le_mul' (𝒰 (le_max_left _ _)) (add_le_add_right hint 1)
+    _ = 𝒝 (max C4 0*(1+J)):=by
+        rw [𝒨 (le_max_right _ _),𝓶 zero_le_one hJ0, 𝔀]
 end OMA.AB
 end
 section
@@ -9774,49 +9516,45 @@ open MeasureTheory Set Complex Filter
 open OMA.S_arxiv_2409_03687
 open scoped Real ComplexConjugate ENNReal Nat
 namespace OMA.AB
-noncomputable local instance instMSUF (n:ℕ):MeasurableSpace (Matrix.unitaryGroup (Fin n) ℂ):=
+noncomputable local instance instMSUF (n:ℕ):MeasurableSpace (𝒠 (Fin n) ℂ):=
  borel _
-local instance instBSUF (n:ℕ):BorelSpace (Matrix.unitaryGroup (Fin n) ℂ):=⟨rfl⟩
+local instance instBSUF (n:ℕ):BorelSpace (𝒠 (Fin n) ℂ):=⟨rfl⟩
 variable {n:ℕ}
 lemma zQ72 {a s t:ℝ} (ha:0<=a) (hs:0<=s) (hst:s<=t):
     a^(-s)<=1+a^(-t):=by
   rcases eq_or_lt_of_le ha with h | h
   · subst h
     have h1:(0:ℝ)^(-s)<=1:=Real.zero_rpow_le_one _
-    have h2:0<=(0:ℝ)^(-t):=Real.rpow_nonneg le_rfl _
+    have h2:0<=(0:ℝ)^(-t):=𝒩 le_rfl _
     linarith
   · rcases le_or_gt 1 a with h1 | h1
-    · have:a^(-s)<=1:=Real.rpow_le_one_of_one_le_of_nonpos h1 (by linarith)
-      have h2:0<=a^(-t):=Real.rpow_nonneg ha _
+    · have:a^(-s)<=1:=𝖓 h1 (by linarith)
+      have h2:0<=a^(-t):=𝒩 ha _
       linarith
-    · have:a^(-s)<=a^(-t):=Real.rpow_le_rpow_of_exponent_ge h h1.le (by linarith)
+    · have:a^(-s)<=a^(-t):=ă h h1.le (by linarith)
       linarith
 lemma zQb6 {a s t:ℝ} (ha:0<=a) (hs:0<=s) (hst:s<=t):a^s<=1+a^t:=by
  rcases le_or_gt 1 a with h1 | h1
- · have:a^s<=a^t:=Real.rpow_le_rpow_of_exponent_le h1 hst
+ · have:a^s<=a^t:=𝔖 h1 hst
    linarith
  · have:a^s<=1:=Real.rpow_le_one ha h1.le hs
-   have h2:0<=a^t:=Real.rpow_nonneg ha _
+   have h2:0<=a^t:=𝒩 ha _
    linarith
 lemma zQa8 {z:ℂ} (hz: ‖z‖ <1) (θ:Fin n->ℝ):
- characteristic (OMA.WeylU.zQd θ) z=Complex.exp (OMA.SR.Aser z (OMA.WeylU.zQd θ).val):=by
- rw [OMA.SR.zQca hz,Complex.exp_sum,OMA.SR.zQ2g]
- exact Finset.prod_congr rfl fun j _=>(Complex.exp_log (zQ4q hz (θ j))).symm
+ characteristic (OMA.WeylU.zQd θ) z=𝒞 (OMA.SR.Aser z (OMA.WeylU.zQd θ).val):=by
+ rw [OMA.SR.zQca hz,𝕊,OMA.SR.zQ2g]
+ exact 𝓙 rfl fun j _=>(Complex.exp_log (zQ4q hz (θ j))).symm
 lemma zQ93 {z:ℂ} (hz: ‖z‖ <1) (θ:Fin n->ℝ) (q:ℝ):
  ‖deriv (characteristic (OMA.WeylU.zQd θ)) z‖ ^(-q)=
       ‖characteristic (OMA.WeylU.zQd θ) z‖ ^(-q)* ‖OMA.SR.zQq z (OMA.WeylU.zQd θ).val‖ ^(-q):=by
- rw [OMA.SR.zQ5i hz θ,<-zQa8 hz θ,norm_mul,
-  Real.mul_rpow (norm_nonneg _) (norm_nonneg _)]
-lemma zQd7 (μ:Measure (Matrix.unitaryGroup (Fin n) ℂ)) [IsProbabilityMeasure μ]
+ rw [OMA.SR.zQ5i hz θ,<-zQa8 hz θ,norm_mul, Ģ (norm_nonneg _) (norm_nonneg _)]
+lemma zQd7 (μ:Measure (𝒠 (Fin n) ℂ)) [IsProbabilityMeasure μ]
     (zQ8:μ.IsMulLeftInvariant) {z:ℂ} (hz: ‖z‖ <1) (q:ℝ):
-    ∫⁻ U,ENNReal.ofReal (‖deriv (characteristic U) z‖ ^(-q)) ∂μ=
-      ∫⁻ U,ENNReal.ofReal (‖characteristic U z‖ ^(-q))*
-        ENNReal.ofReal (‖OMA.SR.zQq z U.val‖ ^(-q)) ∂μ:=by
-  have hm1:Measurable fun U:Matrix.unitaryGroup (Fin n) ℂ=>
-      ENNReal.ofReal (‖deriv (characteristic U) z‖ ^(-q)):=
+    ∫⁻ U,𝒝 (‖deriv (characteristic U) z‖ ^(-q)) ∂μ=
+      ∫⁻ U,𝒝 (‖characteristic U z‖ ^(-q))* 𝒝 (‖OMA.SR.zQq z U.val‖ ^(-q)) ∂μ:=by
+  have hm1:Measurable fun U:𝒠 (Fin n) ℂ=> 𝒝 (‖deriv (characteristic U) z‖ ^(-q)):=
     Measurable.ennreal_ofReal ((OMA.PR.zQs z).norm.measurable.pow_const _)
-  have hm2:Measurable fun U:Matrix.unitaryGroup (Fin n) ℂ=>
-      ENNReal.ofReal (‖characteristic U z‖ ^(-q))*ENNReal.ofReal (‖OMA.SR.zQq z U.val‖ ^(-q)):=
+  have hm2:Measurable fun U:𝒠 (Fin n) ℂ=> 𝒝 (‖characteristic U z‖ ^(-q))*𝒝 (‖OMA.SR.zQq z U.val‖ ^(-q)):=
     (Measurable.ennreal_ofReal ((zQ2r z).norm.measurable.pow_const _)).mul
       (Measurable.ennreal_ofReal ((OMA.SR.zQ1d hz).norm.measurable.pow_const _))
   rw [OMA.Weyl.zQ3s n μ zQ8 _ hm1 (fun g U=>by simp only [OMA.PR.zQ5k]),
@@ -9825,15 +9563,13 @@ lemma zQd7 (μ:Measure (Matrix.unitaryGroup (Fin n) ℂ)) [IsProbabilityMeasure 
   congr 1
   refine lintegral_congr fun θ=>?_
   congr 1
-  show ENNReal.ofReal (‖deriv (characteristic (OMA.WeylU.zQd θ)) z‖ ^(-q))=
-    ENNReal.ofReal (‖characteristic (OMA.WeylU.zQd θ) z‖ ^(-q))*
-      ENNReal.ofReal (‖OMA.SR.zQq z (OMA.WeylU.zQd θ).val‖ ^(-q))
-  rw [←ENNReal.ofReal_mul (Real.rpow_nonneg (norm_nonneg _) _),zQ93 hz θ q]
+  show 𝒝 (‖deriv (characteristic (OMA.WeylU.zQd θ)) z‖ ^(-q))= 𝒝 (‖characteristic (OMA.WeylU.zQd θ) z‖ ^(-q))* 𝒝 (‖OMA.SR.zQq z (OMA.WeylU.zQd θ).val‖ ^(-q))
+  rw [←𝒨 (𝒩 (norm_nonneg _) _),zQ93 hz θ q]
 theorem zQbz (hP2:zQ88) {z:ℂ} (hz: ‖z‖ <1) (h5:zQ89 z) {q:ℝ} (hq0:0<q)
     (hq2:q<2):
-    ∃ C:ℝ,∃ N0:ℕ,∀ n≥N0,∀ μ:Measure (Matrix.unitaryGroup (Fin n) ℂ),
+    ∃ C:ℝ,∃ N0:ℕ,∀ n≥N0,∀ μ:Measure (𝒠 (Fin n) ℂ),
       IsProbabilityMeasure μ->μ.IsMulLeftInvariant->
-      ∫⁻ U,ENNReal.ofReal (‖deriv (characteristic U) z‖ ^(-q)) ∂μ<=ENNReal.ofReal C:=by
+      ∫⁻ U,𝒝 (‖deriv (characteristic U) z‖ ^(-q)) ∂μ<=𝒝 C:=by
   set b:ℝ:=(q+2)/2 with hb
   have hb0:0<b:=by rw [hb];linarith
   have hb2:b<2:=by rw [hb];linarith
@@ -9849,67 +9585,61 @@ theorem zQbz (hP2:zQ88) {z:ℂ} (hz: ‖z‖ <1) (h5:zQ89 z) {q:ℝ} (hq0:0<q)
   set k:ℕ:=⌈q*pp⌉₊ with hk
   obtain ⟨K,hK⟩:=zQbw hP2 k hz
   have hkk:q*pp<=((2*(k+1):ℕ):ℝ):=by
-    have h1:q*pp<=(k:ℝ):=Nat.le_ceil (q*pp)
-    have h2:(0:ℝ)<=k:=Nat.cast_nonneg k
+    have h1:q*pp<=(k:ℝ):=ċ (q*pp)
+    have h2:(0:ℝ)<=k:=𝓔 k
     push_cast
     linarith
   refine ⟨(1+max K 0)^(1/pp)*(max CB 0)^(1/qq),NB,fun n hn μ hμ zQ8=>?_⟩
   haveI:=hμ
-  have hmf:Measurable fun U:Matrix.unitaryGroup (Fin n) ℂ=>
-      ENNReal.ofReal (‖characteristic U z‖ ^(-q)):=
+  have hmf:Measurable fun U:𝒠 (Fin n) ℂ=> 𝒝 (‖characteristic U z‖ ^(-q)):=
     Measurable.ennreal_ofReal ((zQ2r z).norm.measurable.pow_const _)
-  have hmg:Measurable fun U:Matrix.unitaryGroup (Fin n) ℂ=>
-      ENNReal.ofReal (‖OMA.SR.zQq z U.val‖ ^(-q)):=
+  have hmg:Measurable fun U:𝒠 (Fin n) ℂ=> 𝒝 (‖OMA.SR.zQq z U.val‖ ^(-q)):=
     Measurable.ennreal_ofReal ((OMA.SR.zQ1d hz).norm.measurable.pow_const _)
   rw [zQd7 μ zQ8 hz q]
-  refine (ENNReal.lintegral_mul_le_Lp_mul_Lq μ hH (f:=fun U:Matrix.unitaryGroup (Fin n) ℂ=>
-      ENNReal.ofReal (‖characteristic U z‖ ^(-q)))
-    (g:=fun U:Matrix.unitaryGroup (Fin n) ℂ=>ENNReal.ofReal (‖OMA.SR.zQq z U.val‖ ^(-q)))
+  refine (ENNReal.lintegral_mul_le_Lp_mul_Lq μ hH (f:=fun U:𝒠 (Fin n) ℂ=> 𝒝 (‖characteristic U z‖ ^(-q)))
+    (g:=fun U:𝒠 (Fin n) ℂ=>𝒝 (‖OMA.SR.zQq z U.val‖ ^(-q)))
     hmf.aemeasurable hmg.aemeasurable).trans ?_
-  have hpow:∀ (x:ℝ) (s:ℝ),0<=s->ENNReal.ofReal (‖x‖ ^(-q))^s=ENNReal.ofReal (‖x‖ ^(-(q*s))):=by
+  have hpow:∀ (x:ℝ) (s:ℝ),0<=s->𝒝 (‖x‖ ^(-q))^s=𝒝 (‖x‖ ^(-(q*s))):=by
     intro x s hs
-    rw [ENNReal.ofReal_rpow_of_nonneg (Real.rpow_nonneg (norm_nonneg _) _) hs,
-       <-Real.rpow_mul (norm_nonneg _)]
+    rw [𝕆 (𝒩 (norm_nonneg _) _) hs,
+       <-𝔦 (norm_nonneg _)]
     congr 2
     ring
-  have hF :∫⁻ U,ENNReal.ofReal (‖characteristic U z‖ ^(-q))^pp ∂μ<=
-      ENNReal.ofReal (1+max K 0):=by
-    have hpt:∀ U:Matrix.unitaryGroup (Fin n) ℂ,ENNReal.ofReal (‖characteristic U z‖ ^(-q))^pp<=
-        1+ENNReal.ofReal (‖characteristic U z‖ ^(-((2*(k+1):ℕ):ℝ))):=by
+  have hF :∫⁻ U,𝒝 (‖characteristic U z‖ ^(-q))^pp ∂μ<= 𝒝 (1+max K 0):=by
+    have hpt:∀ U:𝒠 (Fin n) ℂ,𝒝 (‖characteristic U z‖ ^(-q))^pp<=
+        1+𝒝 (‖characteristic U z‖ ^(-((2*(k+1):ℕ):ℝ))):=by
       intro U
       have e:=hpow (‖characteristic U z‖) pp hpp0.le
       rw [norm_norm] at e
-      rw [e,<-ENNReal.ofReal_one,<-ENNReal.ofReal_add zero_le_one (Real.rpow_nonneg (norm_nonneg _) _)]
-      exact ENNReal.ofReal_le_ofReal
+      rw [e,<-𝔀,<-𝓶 zero_le_one (𝒩 (norm_nonneg _) _)]
+      exact 𝒰
         (zQ72 (norm_nonneg _) (mul_nonneg hq0.le hpp0.le) hkk)
-    calc ∫⁻ U,ENNReal.ofReal (‖characteristic U z‖ ^(-q))^pp ∂μ
-        ≤ ∫⁻ U,(1+ENNReal.ofReal (‖characteristic U z‖ ^(-((2*(k+1):ℕ):ℝ)))) ∂μ:=
+    calc ∫⁻ U,𝒝 (‖characteristic U z‖ ^(-q))^pp ∂μ
+        ≤ ∫⁻ U,(1+𝒝 (‖characteristic U z‖ ^(-((2*(k+1):ℕ):ℝ)))) ∂μ:=
           lintegral_mono hpt
-      _ = 1+∫⁻ U,ENNReal.ofReal (‖characteristic U z‖ ^(-((2*(k+1):ℕ):ℝ))) ∂μ:=by
+      _ = 1+∫⁻ U,𝒝 (‖characteristic U z‖ ^(-((2*(k+1):ℕ):ℝ))) ∂μ:=by
           rw [lintegral_add_left measurable_const,lintegral_const,measure_univ,mul_one]
-      _<=1+ENNReal.ofReal K:=add_le_add_right (hK n μ hμ zQ8) 1
-      _ ≤ ENNReal.ofReal (1+max K 0):=by
-          rw [ENNReal.ofReal_add zero_le_one (le_max_right _ _),ENNReal.ofReal_one]
-          exact add_le_add_right (ENNReal.ofReal_le_ofReal (le_max_left _ _)) 1
-  have hG:∫⁻ U,ENNReal.ofReal (‖OMA.SR.zQq z U.val‖ ^(-q))^qq ∂μ<=ENNReal.ofReal (max CB 0):=by
-    have e:∀ U:Matrix.unitaryGroup (Fin n) ℂ,ENNReal.ofReal (‖OMA.SR.zQq z U.val‖ ^(-q))^qq=
-        ENNReal.ofReal (‖OMA.SR.zQq z U.val‖ ^(-b)):=by
+      _<=1+𝒝 K:=add_le_add_right (hK n μ hμ zQ8) 1
+      _ ≤ 𝒝 (1+max K 0):=by
+          rw [𝓶 zero_le_one (le_max_right _ _),𝔀]
+          exact add_le_add_right (𝒰 (le_max_left _ _)) 1
+  have hG:∫⁻ U,𝒝 (‖OMA.SR.zQq z U.val‖ ^(-q))^qq ∂μ<=𝒝 (max CB 0):=by
+    have e:∀ U:𝒠 (Fin n) ℂ,𝒝 (‖OMA.SR.zQq z U.val‖ ^(-q))^qq= 𝒝 (‖OMA.SR.zQq z U.val‖ ^(-b)):=by
       intro U
       have e0:=hpow (‖OMA.SR.zQq z U.val‖) qq hqq0.le
       rw [norm_norm,hqqq] at e0
       exact e0
     simp_rw [e]
-    exact (hCB n hn μ hμ zQ8).trans (ENNReal.ofReal_le_ofReal (le_max_left _ _))
-  calc (∫⁻ U,ENNReal.ofReal (‖characteristic U z‖ ^(-q))^pp ∂μ)^(1/pp)*
-        (∫⁻ U,ENNReal.ofReal (‖OMA.SR.zQq z U.val‖ ^(-q))^qq ∂μ)^(1/qq)
-      ≤ ENNReal.ofReal (1+max K 0)^(1/pp)*ENNReal.ofReal (max CB 0)^(1/qq):=
-        mul_le_mul' (ENNReal.rpow_le_rpow hF (one_div_nonneg.mpr hpp0.le))
-          (ENNReal.rpow_le_rpow hG (one_div_nonneg.mpr hqq0.le))
-    _ = ENNReal.ofReal ((1+max K 0)^(1/pp)*(max CB 0)^(1/qq)):=by
+    exact (hCB n hn μ hμ zQ8).trans (𝒰 (le_max_left _ _))
+  calc (∫⁻ U,𝒝 (‖characteristic U z‖ ^(-q))^pp ∂μ)^(1/pp)*
+        (∫⁻ U,𝒝 (‖OMA.SR.zQq z U.val‖ ^(-q))^qq ∂μ)^(1/qq)
+      ≤ 𝒝 (1+max K 0)^(1/pp)*𝒝 (max CB 0)^(1/qq):=
+        mul_le_mul' (İ hF (one_div_nonneg.mpr hpp0.le))
+          (İ hG (one_div_nonneg.mpr hqq0.le))
+    _ = 𝒝 ((1+max K 0)^(1/pp)*(max CB 0)^(1/qq)):=by
         have h1:(0:ℝ)<=1+max K 0:=add_nonneg zero_le_one (le_max_right _ _)
-        rw [ENNReal.ofReal_rpow_of_nonneg h1 (one_div_nonneg.mpr hpp0.le),
-          ENNReal.ofReal_rpow_of_nonneg (le_max_right _ _) (one_div_nonneg.mpr hqq0.le),
-           <-ENNReal.ofReal_mul (Real.rpow_nonneg h1 _)]
+        rw [𝕆 h1 (one_div_nonneg.mpr hpp0.le), 𝕆 (le_max_right _ _) (one_div_nonneg.mpr hqq0.le),
+           <-𝒨 (𝒩 h1 _)]
 end OMA.AB
 end
 section
@@ -9919,42 +9649,42 @@ namespace OMA.WDCOsc
 theorem zQei {φ φ1:ℝ->ℝ} {g g':ℝ->ℂ} {a b:ℝ} (hab:a<=b)
     (hφ:∀ x∈Icc a b,HasDerivAt φ (φ1 x) x) (hφ1:ContinuousOn φ1 (Icc a b))
     (hg:∀ x∈Icc a b,HasDerivAt g (g' x) x) (hg':ContinuousOn g' (Icc a b)):
-    ‖∫ x in a..b,g x*((φ1 x:ℂ)*Complex.I*Complex.exp ((φ x:ℂ)*Complex.I))‖
+    ‖∫ x in a..b,g x*((φ1 x:ℂ)*𝒜*𝒞 ((φ x:ℂ)*𝒜))‖
        <= ‖g a‖ + ‖g b‖ +∫ x in a..b, ‖g' x‖ :=by
-  have hu:Set.uIcc a b=Icc a b:=Set.uIcc_of_le hab
-  have hv:∀ x∈Set.uIcc a b,HasDerivAt (fun y=>Complex.exp ((φ y:ℂ)*Complex.I))
-      (Complex.exp ((φ x:ℂ)*Complex.I)*((φ1 x:ℂ)*Complex.I)) x:=by
+  have hu:𝕩 a b=Icc a b:=𝕪 hab
+  have hv:∀ x∈𝕩 a b,HasDerivAt (fun y=>𝒞 ((φ y:ℂ)*𝒜))
+      (𝒞 ((φ x:ℂ)*𝒜)*((φ1 x:ℂ)*𝒜)) x:=by
     intro x hx
     rw [hu] at hx
-    exact (((hφ x hx).ofReal_comp).mul_const Complex.I).cexp
+    exact (((hφ x hx).ofReal_comp).mul_const 𝒜).cexp
   have hcontφ:ContinuousOn φ (Icc a b):=fun x hx=>(hφ x hx).continuousAt.continuousWithinAt
   have hv'c:ContinuousOn
-      (fun x=>Complex.exp ((φ x:ℂ)*Complex.I)*((φ1 x:ℂ)*Complex.I)) (Icc a b):=by
+      (fun x=>𝒞 ((φ x:ℂ)*𝒜)*((φ1 x:ℂ)*𝒜)) (Icc a b):=by
     have h1:ContinuousOn (fun x=>(φ x:ℂ)) (Icc a b):=
-      Complex.continuous_ofReal.comp_continuousOn hcontφ
+      𝒣.comp_continuousOn hcontφ
     have h2:ContinuousOn (fun x=>(φ1 x:ℂ)) (Icc a b):=
-      Complex.continuous_ofReal.comp_continuousOn hφ1
+      𝒣.comp_continuousOn hφ1
     exact ((h1.mul continuousOn_const).cexp).mul (h2.mul continuousOn_const)
   have key:=intervalIntegral.integral_mul_deriv_eq_deriv_mul
     (fun x hx=>hg x (by rw [hu] at hx;exact hx)) hv
     (hg'.intervalIntegrable_of_Icc hab) (hv'c.intervalIntegrable_of_Icc hab)
-  have e1:∫ x in a..b,g x*((φ1 x:ℂ)*Complex.I*Complex.exp ((φ x:ℂ)*Complex.I))
-      =∫ x in a..b,g x*(Complex.exp ((φ x:ℂ)*Complex.I)*((φ1 x:ℂ)*Complex.I)):=by
+  have e1:∫ x in a..b,g x*((φ1 x:ℂ)*𝒜*𝒞 ((φ x:ℂ)*𝒜))
+      =∫ x in a..b,g x*(𝒞 ((φ x:ℂ)*𝒜)*((φ1 x:ℂ)*𝒜)):=by
     congr 1
     funext x
     ring
   rw [e1,key]
-  have hn:∀ x, ‖Complex.exp ((φ x:ℂ)*Complex.I)‖ =1:=
-    fun x=>Complex.norm_exp_ofReal_mul_I _
-  have hI: ‖∫ x in a..b,g' x*Complex.exp ((φ x:ℂ)*Complex.I)‖ <=∫ x in a..b, ‖g' x‖ :=by
+  have hn:∀ x, ‖𝒞 ((φ x:ℂ)*𝒜)‖ =1:=
+    fun x=>𝒳 _
+  have hI: ‖∫ x in a..b,g' x*𝒞 ((φ x:ℂ)*𝒜)‖ <=∫ x in a..b, ‖g' x‖ :=by
     refine (intervalIntegral.norm_integral_le_integral_norm hab).trans (le_of_eq ?_)
     congr 1
     funext x
     rw [norm_mul,hn,mul_one]
-  calc ‖g b*Complex.exp ((φ b:ℂ)*Complex.I)-g a*Complex.exp ((φ a:ℂ)*Complex.I)
-        -∫ x in a..b,g' x*Complex.exp ((φ x:ℂ)*Complex.I)‖
-      ≤ ‖g b*Complex.exp ((φ b:ℂ)*Complex.I)‖ + ‖g a*Complex.exp ((φ a:ℂ)*Complex.I)‖
-        + ‖∫ x in a..b,g' x*Complex.exp ((φ x:ℂ)*Complex.I)‖ :=
+  calc ‖g b*𝒞 ((φ b:ℂ)*𝒜)-g a*𝒞 ((φ a:ℂ)*𝒜)
+        -∫ x in a..b,g' x*𝒞 ((φ x:ℂ)*𝒜)‖
+      ≤ ‖g b*𝒞 ((φ b:ℂ)*𝒜)‖ + ‖g a*𝒞 ((φ a:ℂ)*𝒜)‖
+        + ‖∫ x in a..b,g' x*𝒞 ((φ x:ℂ)*𝒜)‖ :=
         (norm_sub_le _ _).trans (add_le_add (norm_sub_le _ _) le_rfl)
     _ ≤ ‖g a‖ + ‖g b‖ +∫ x in a..b, ‖g' x‖ :=by
         rw [norm_mul,norm_mul,hn,hn,mul_one,mul_one]
@@ -9963,28 +9693,28 @@ theorem zQi3 {φ φ1 φ2:ℝ->ℝ} {a b s K:ℝ} (hab:a<=b) (hs:0<s)
  (hφ:∀ x∈Icc a b,HasDerivAt φ (φ1 x) x) (hφ1:∀ x∈Icc a b,HasDerivAt φ1 (φ2 x) x)
  (hφ2:ContinuousOn φ2 (Icc a b)) (hlow:∀ x∈Icc a b,s<= |φ1 x|)
  (hK:∀ x∈Icc a b, |φ2 x| <=K):
- ‖∫ x in a..b,Complex.exp ((φ x:ℂ)*Complex.I)‖ <=2/s+(b-a)*K/s^2:=by
+ ‖∫ x in a..b,𝒞 ((φ x:ℂ)*𝒜)‖ <=2/s+(b-a)*K/s^2:=by
  have hne0:∀ x∈Icc a b,φ1 x≠0:=fun x hx h=>by
   have:=hlow x hx
   rw [h,abs_zero] at this
   linarith
- have hne:∀ x∈Icc a b,(φ1 x:ℂ)*Complex.I≠0:=fun x hx=>
-  mul_ne_zero (by exact_mod_cast hne0 x hx) Complex.I_ne_zero
- set g:ℝ->ℂ:=fun x=>((φ1 x:ℂ)*Complex.I)⁻¹ with zQka
- set g':ℝ->ℂ:=fun x=>-((φ2 x:ℂ)*Complex.I)/((φ1 x:ℂ)*Complex.I)^2 with zQmr
+ have hne:∀ x∈Icc a b,(φ1 x:ℂ)*𝒜≠0:=fun x hx=>
+  mul_ne_zero (by exact_mod_cast hne0 x hx) 𝔃
+ set g:ℝ->ℂ:=fun x=>((φ1 x:ℂ)*𝒜)⁻¹ with zQka
+ set g':ℝ->ℂ:=fun x=>-((φ2 x:ℂ)*𝒜)/((φ1 x:ℂ)*𝒜)^2 with zQmr
  have hg:∀ x∈Icc a b,HasDerivAt g (g' x) x:=fun x hx=>
-  (((hφ1 x hx).ofReal_comp).mul_const Complex.I).inv (hne x hx)
+  (((hφ1 x hx).ofReal_comp).mul_const 𝒜).inv (hne x hx)
  have hφ1c:ContinuousOn φ1 (Icc a b):=fun x hx=>(hφ1 x hx).continuousAt.continuousWithinAt
  have hg'c:ContinuousOn g' (Icc a b):=by
-  have c1:ContinuousOn (fun x=>(φ1 x:ℂ)*Complex.I) (Icc a b):=
-   (Complex.continuous_ofReal.comp_continuousOn hφ1c).mul continuousOn_const
-  have c2:ContinuousOn (fun x=>(φ2 x:ℂ)*Complex.I) (Icc a b):=
-   (Complex.continuous_ofReal.comp_continuousOn hφ2).mul continuousOn_const
+  have c1:ContinuousOn (fun x=>(φ1 x:ℂ)*𝒜) (Icc a b):=
+   (𝒣.comp_continuousOn hφ1c).mul continuousOn_const
+  have c2:ContinuousOn (fun x=>(φ2 x:ℂ)*𝒜) (Icc a b):=
+   (𝒣.comp_continuousOn hφ2).mul continuousOn_const
   exact c2.neg.div (c1.pow 2) (fun x hx=>pow_ne_zero 2 (hne x hx))
- have heq:∫ x in a..b,Complex.exp ((φ x:ℂ)*Complex.I)
-  =∫ x in a..b,g x*((φ1 x:ℂ)*Complex.I*Complex.exp ((φ x:ℂ)*Complex.I)):=by
+ have heq:∫ x in a..b,𝒞 ((φ x:ℂ)*𝒜)
+  =∫ x in a..b,g x*((φ1 x:ℂ)*𝒜*𝒞 ((φ x:ℂ)*𝒜)):=by
   refine intervalIntegral.integral_congr fun x hx=>?_
-  rw [Set.uIcc_of_le hab] at hx
+  rw [𝕪 hab] at hx
   simp only [zQka]
   rw [←mul_assoc,inv_mul_cancel₀ (hne x hx),one_mul]
  rw [heq]
@@ -9992,13 +9722,12 @@ theorem zQi3 {φ φ1 φ2:ℝ->ℝ} {a b s K:ℝ} (hab:a<=b) (hs:0<s)
  have hgn:∀ x∈Icc a b, ‖g x‖ <=1/s:=by
   intro x hx
   simp only [zQka]
-  rw [norm_inv,norm_mul,Complex.norm_I,mul_one,Complex.norm_real,Real.norm_eq_abs,one_div]
+  rw [norm_inv,norm_mul,𝔋,mul_one,𝒵,𝒱,one_div]
   exact inv_anti₀ hs (hlow x hx)
  have hK0:0<=K:=(abs_nonneg _).trans (hK a ⟨le_rfl,hab⟩)
  have hg'n:∀ x∈Icc a b, ‖g' x‖ <=K/s^2:=by
   intro x hx
-  simp only [zQmr,norm_div,norm_neg,norm_pow,norm_mul,Complex.norm_I,mul_one,
-   Complex.norm_real,Real.norm_eq_abs]
+  simp only [zQmr,norm_div,norm_neg,norm_pow,norm_mul,𝔋,mul_one, 𝒵,𝒱]
   exact div_le_div₀ hK0 (hK x hx) (by positivity) (pow_le_pow_left₀ hs.le (hlow x hx) 2)
  have hint:∫ x in a..b, ‖g' x‖ <=(b-a)*K/s^2:=by
   have:=intervalIntegral.integral_mono_on (μ:=volume) hab
@@ -10013,10 +9742,10 @@ theorem zQi4 {φ φ1 φ2:ℝ->ℝ} {a b μ:ℝ} (hab:a<=b) (hμ:0<μ)
     (hφ:∀ x∈Icc a b,HasDerivAt φ (φ1 x) x) (hφ1:∀ x∈Icc a b,HasDerivAt φ1 (φ2 x) x)
     (hφ2:ContinuousOn φ2 (Icc a b))
     (zQhf:(∀ x∈Icc a b,μ<=φ2 x)∨(∀ x∈Icc a b,φ2 x<=-μ)):
-    ‖∫ x in a..b,Complex.exp ((φ x:ℂ)*Complex.I)‖ <=(1+2*Real.pi)/Real.sqrt μ:=by
-  set δ:=Real.sqrt μ with hδ
-  have hδ0:0<δ:=Real.sqrt_pos.2 hμ
-  have hδ2:δ^2=μ:=Real.sq_sqrt hμ.le
+    ‖∫ x in a..b,𝒞 ((φ x:ℂ)*𝒜)‖ <=(1+2*Real.pi)/𝒬 μ:=by
+  set δ:=𝒬 μ with hδ
+  have hδ0:0<δ:=𝔊.2 hμ
+  have hδ2:δ^2=μ:=𝔿 hμ.le
   have hφ1c:ContinuousOn φ1 (Icc a b):=fun x hx=>(hφ1 x hx).continuousAt.continuousWithinAt
   have hφc:ContinuousOn φ (Icc a b):=fun x hx=>(hφ x hx).continuousAt.continuousWithinAt
   set w:ℝ->ℝ:=fun x=>φ1 x^2+δ^2 with hw
@@ -10031,97 +9760,96 @@ theorem zQi4 {φ φ1 φ2:ℝ->ℝ} {a b μ:ℝ} (hab:a<=b) (hμ:0<μ)
       · rw [abs_of_neg (by linarith [h x hx])];linarith [h x hx]
   have zQob:∫ x in a..b, |φ2 x| /w x<=Real.pi/δ:=by
     set D:ℝ->ℝ:=fun x=>1/(1+(φ1 x/δ)^2)*(φ2 x/δ) with hD
-    have hDd:∀ x∈Set.uIcc a b,HasDerivAt (fun y=>Real.arctan (φ1 y/δ)) (D x) x:=by
+    have hDd:∀ x∈𝕩 a b,HasDerivAt (fun y=>𝓏 (φ1 y/δ)) (D x) x:=by
       intro x hx
-      rw [Set.uIcc_of_le hab] at hx
+      rw [𝕪 hab] at hx
       exact ((hφ1 x hx).div_const δ).arctan
     have hDc:ContinuousOn D (Icc a b):=by
       refine ContinuousOn.mul ?_ (hφ2.div_const δ)
       refine continuousOn_const.div (continuousOn_const.add ((hφ1c.div_const δ).pow 2)) ?_
       intro x _;positivity
     have hFTC:=intervalIntegral.integral_eq_sub_of_hasDerivAt hDd (hDc.intervalIntegrable_of_Icc hab)
-    have hpt:∀ x∈Set.uIcc a b, |φ2 x| /w x=σ*(1/δ)*D x:=by
+    have hpt:∀ x∈𝕩 a b, |φ2 x| /w x=σ*(1/δ)*D x:=by
       intro x hx
-      rw [Set.uIcc_of_le hab] at hx
+      rw [𝕪 hab] at hx
       rw [(hσabs x hx).1]
       simp only [hw,hD]
       field_simp
       ring
     rw [intervalIntegral.integral_congr hpt,intervalIntegral.integral_const_mul,hFTC]
-    have h1:=Real.arctan_lt_pi_div_two (φ1 b/δ)
-    have h2:=Real.neg_pi_div_two_lt_arctan (φ1 b/δ)
-    have h3:=Real.arctan_lt_pi_div_two (φ1 a/δ)
-    have h4:=Real.neg_pi_div_two_lt_arctan (φ1 a/δ)
-    have hb: |Real.arctan (φ1 b/δ)-Real.arctan (φ1 a/δ)| <=Real.pi:=by
+    have h1:=𝕬 (φ1 b/δ)
+    have h2:=𝕏 (φ1 b/δ)
+    have h3:=𝕬 (φ1 a/δ)
+    have h4:=𝕏 (φ1 a/δ)
+    have hb: |𝓏 (φ1 b/δ)-𝓏 (φ1 a/δ)| <=Real.pi:=by
       rw [abs_le];constructor<;>linarith
-    calc σ*(1/δ)*(Real.arctan (φ1 b/δ)-Real.arctan (φ1 a/δ))
-         <= |σ*(1/δ)*(Real.arctan (φ1 b/δ)-Real.arctan (φ1 a/δ))| :=le_abs_self _
-      _ = (1/δ)* |Real.arctan (φ1 b/δ)-Real.arctan (φ1 a/δ)| :=by
+    calc σ*(1/δ)*(𝓏 (φ1 b/δ)-𝓏 (φ1 a/δ))
+         <= |σ*(1/δ)*(𝓏 (φ1 b/δ)-𝓏 (φ1 a/δ))| :=le_abs_self _
+      _ = (1/δ)* |𝓏 (φ1 b/δ)-𝓏 (φ1 a/δ)| :=by
           rw [abs_mul,abs_mul,hσ,one_mul,abs_of_pos (by positivity:(0:ℝ)<1/δ)]
       _<=(1/δ)*Real.pi:=mul_le_mul_of_nonneg_left hb (by positivity)
       _=Real.pi/δ:=by ring
-  set g:ℝ->ℂ:=fun x=>((φ1 x/w x:ℝ):ℂ)*(-Complex.I) with hg
+  set g:ℝ->ℂ:=fun x=>((φ1 x/w x:ℝ):ℂ)*(-𝒜) with hg
   set ρ':ℝ->ℝ:=fun x=>(φ2 x*w x-φ1 x*(2*φ1 x*φ2 x))/w x^2 with hρ'
   have hρd:∀ x∈Icc a b,HasDerivAt (fun y=>φ1 y/w y) (ρ' x) x:=by
     intro x hx
     have hwd:HasDerivAt w (2*φ1 x*φ2 x) x:=by
       have:=((hφ1 x hx).pow 2).add_const (δ^2)
       refine this.congr_deriv ?_
-      simp only [Nat.cast_ofNat,show (2:ℕ)-1=1 from rfl,pow_one]
+      simp only [ę,show (2:ℕ)-1=1 from rfl,pow_one]
       try ring
     exact (hφ1 x hx).div hwd (hw0 x).ne'
-  have hgd:∀ x∈Icc a b,HasDerivAt g (((ρ' x:ℝ):ℂ)*(-Complex.I)) x:=fun x hx=>
+  have hgd:∀ x∈Icc a b,HasDerivAt g (((ρ' x:ℝ):ℂ)*(-𝒜)) x:=fun x hx=>
     ((hρd x hx).ofReal_comp).mul_const _
   have hρ'c:ContinuousOn ρ' (Icc a b):=by
     refine ContinuousOn.div ?_ (hwc.pow 2) (fun x _=>by positivity)
     exact (hφ2.mul hwc).sub (hφ1c.mul ((continuousOn_const.mul hφ1c).mul hφ2))
-  have hg'c:ContinuousOn (fun x=>((ρ' x:ℝ):ℂ)*(-Complex.I)) (Icc a b):=
-    (Complex.continuous_ofReal.comp_continuousOn hρ'c).mul continuousOn_const
-  have zQ2c:∀ x,Complex.exp ((φ x:ℂ)*Complex.I)
-      = g x*((φ1 x:ℂ)*Complex.I*Complex.exp ((φ x:ℂ)*Complex.I))
-        +((δ^2/w x:ℝ):ℂ)*Complex.exp ((φ x:ℂ)*Complex.I):=by
+  have hg'c:ContinuousOn (fun x=>((ρ' x:ℝ):ℂ)*(-𝒜)) (Icc a b):=
+    (𝒣.comp_continuousOn hρ'c).mul continuousOn_const
+  have zQ2c:∀ x,𝒞 ((φ x:ℂ)*𝒜)
+      = g x*((φ1 x:ℂ)*𝒜*𝒞 ((φ x:ℂ)*𝒜))
+        +((δ^2/w x:ℝ):ℂ)*𝒞 ((φ x:ℂ)*𝒜):=by
     intro x
-    have h1:((φ1 x/w x:ℝ):ℂ)*(-Complex.I)*((φ1 x:ℂ)*Complex.I)
+    have h1:((φ1 x/w x:ℝ):ℂ)*(-𝒜)*((φ1 x:ℂ)*𝒜)
         +((δ^2/w x:ℝ):ℂ)=1:=by
-      have e:((φ1 x/w x:ℝ):ℂ)*(-Complex.I)*((φ1 x:ℂ)*Complex.I)
+      have e:((φ1 x/w x:ℝ):ℂ)*(-𝒜)*((φ1 x:ℂ)*𝒜)
           =((φ1 x^2/w x:ℝ):ℂ):=by
         push_cast
-        linear_combination (-(φ1 x:ℂ)^2/(w x:ℂ))*Complex.I_sq
-      rw [e,<-Complex.ofReal_add,<-add_div,show φ1 x^2+δ^2=w x from rfl,
-        div_self (hw0 x).ne',Complex.ofReal_one]
-    calc Complex.exp ((φ x:ℂ)*Complex.I)=1*Complex.exp ((φ x:ℂ)*Complex.I):=
+        linear_combination (-(φ1 x:ℂ)^2/(w x:ℂ))*𝕐
+      rw [e,<-ł,<-add_div,show φ1 x^2+δ^2=w x from rfl,
+        div_self (hw0 x).ne',𝔍]
+    calc 𝒞 ((φ x:ℂ)*𝒜)=1*𝒞 ((φ x:ℂ)*𝒜):=
           (one_mul _).symm
       _ = _:=by
           rw [←h1]
           simp only [hg]
           ring
-  have zQhg:ContinuousOn (fun x=>Complex.exp ((φ x:ℂ)*Complex.I)) (Icc a b):=
-    ((Complex.continuous_ofReal.comp_continuousOn hφc).mul continuousOn_const).cexp
+  have zQhg:ContinuousOn (fun x=>𝒞 ((φ x:ℂ)*𝒜)) (Icc a b):=
+    ((𝒣.comp_continuousOn hφc).mul continuousOn_const).cexp
   have hgc:ContinuousOn g (Icc a b):=fun x hx=>(hgd x hx).continuousAt.continuousWithinAt
   have zQoc:IntervalIntegrable
-      (fun x=>g x*((φ1 x:ℂ)*Complex.I*Complex.exp ((φ x:ℂ)*Complex.I))) volume a b:=
-    (hgc.mul (((Complex.continuous_ofReal.comp_continuousOn hφ1c).mul continuousOn_const).mul
+      (fun x=>g x*((φ1 x:ℂ)*𝒜*𝒞 ((φ x:ℂ)*𝒜))) volume a b:=
+    (hgc.mul (((𝒣.comp_continuousOn hφ1c).mul continuousOn_const).mul
       zQhg)).intervalIntegrable_of_Icc hab
   have hwic:ContinuousOn (fun x=>((δ^2/w x:ℝ):ℂ)) (Icc a b):=
-    Complex.continuous_ofReal.comp_continuousOn
+    𝒣.comp_continuousOn
       (continuousOn_const.div hwc fun x _=>(hw0 x).ne')
   have zQ8g:IntervalIntegrable
-      (fun x=>((δ^2/w x:ℝ):ℂ)*Complex.exp ((φ x:ℂ)*Complex.I)) volume a b:=
+      (fun x=>((δ^2/w x:ℝ):ℂ)*𝒞 ((φ x:ℂ)*𝒜)) volume a b:=
     (hwic.mul zQhg).intervalIntegrable_of_Icc hab
   rw [intervalIntegral.integral_congr (fun x _=>zQ2c x),intervalIntegral.integral_add zQoc zQ8g]
-  have zQmt : ‖∫ x in a..b,g x*((φ1 x:ℂ)*Complex.I*Complex.exp ((φ x:ℂ)*Complex.I))‖
+  have zQmt : ‖∫ x in a..b,g x*((φ1 x:ℂ)*𝒜*𝒞 ((φ x:ℂ)*𝒜))‖
        <=1/δ+Real.pi/δ:=by
     refine (zQei hab hφ hφ1c hgd hg'c).trans ?_
     have hgn:∀ x, ‖g x‖ <=1/(2*δ):=by
       intro x
-      simp only [hg,norm_mul,norm_neg,Complex.norm_I,mul_one,Complex.norm_real,
-        Real.norm_eq_abs]
+      simp only [hg,norm_mul,norm_neg,𝔋,mul_one,𝒵, 𝒱]
       rw [abs_div,abs_of_pos (hw0 x),div_le_div_iff₀ (hw0 x) (by positivity)]
       simp only [hw]
       nlinarith [sq_nonneg (|φ1 x| -δ),sq_abs (φ1 x)]
-    have hg'n:∀ x∈Icc a b, ‖((ρ' x:ℝ):ℂ)*(-Complex.I)‖ <= |φ2 x| /w x:=by
+    have hg'n:∀ x∈Icc a b, ‖((ρ' x:ℝ):ℂ)*(-𝒜)‖ <= |φ2 x| /w x:=by
       intro x _
-      simp only [norm_mul,norm_neg,Complex.norm_I,mul_one,Complex.norm_real,Real.norm_eq_abs,
+      simp only [norm_mul,norm_neg,𝔋,mul_one,𝒵,𝒱,
         hρ']
       rw [abs_div,abs_of_pos (pow_pos (hw0 x) 2),div_le_div_iff₀ (pow_pos (hw0 x) 2) (hw0 x)]
       have e:φ2 x*w x-φ1 x*(2*φ1 x*φ2 x)=φ2 x*(δ^2-φ1 x^2):=by
@@ -10132,26 +9860,26 @@ theorem zQi4 {φ φ1 φ2:ℝ->ℝ} {a b μ:ℝ} (hab:a<=b) (hμ:0<μ)
       calc |φ2 x| * |δ^2-φ1 x^2| *w x<= |φ2 x| *w x*w x:=by
             gcongr
         _= |φ2 x| *w x^2:=by ring
-    have hI:∫ x in a..b, ‖((ρ' x:ℝ):ℂ)*(-Complex.I)‖ <=∫ x in a..b, |φ2 x| /w x:=
+    have hI:∫ x in a..b, ‖((ρ' x:ℝ):ℂ)*(-𝒜)‖ <=∫ x in a..b, |φ2 x| /w x:=
       intervalIntegral.integral_mono_on hab (hg'c.norm.intervalIntegrable_of_Icc hab)
         ((hφ2.abs.div hwc fun x _=>(hw0 x).ne').intervalIntegrable_of_Icc hab) hg'n
     have:=hgn a
     have:=hgn b
     have h2d:1/(2*δ)+1/(2*δ)=1/δ:=by field_simp;ring
     linarith
-  have zQl4 : ‖∫ x in a..b,((δ^2/w x:ℝ):ℂ)*Complex.exp ((φ x:ℂ)*Complex.I)‖
+  have zQl4 : ‖∫ x in a..b,((δ^2/w x:ℝ):ℂ)*𝒞 ((φ x:ℂ)*𝒜)‖
        <=Real.pi/δ:=by
     refine (intervalIntegral.norm_integral_le_integral_norm hab).trans ?_
-    have hpt:∀ x∈Icc a b, ‖((δ^2/w x:ℝ):ℂ)*Complex.exp ((φ x:ℂ)*Complex.I)‖
+    have hpt:∀ x∈Icc a b, ‖((δ^2/w x:ℝ):ℂ)*𝒞 ((φ x:ℂ)*𝒜)‖
          <=(δ^2/μ)*(|φ2 x| /w x):=by
       intro x hx
-      rw [norm_mul,Complex.norm_exp_ofReal_mul_I,mul_one,Complex.norm_real,Real.norm_eq_abs,
+      rw [norm_mul,𝒳,mul_one,𝒵,𝒱,
         abs_of_pos (by have:=hw0 x;positivity)]
       rw [div_mul_div_comm,div_le_div_iff₀ (hw0 x) (by have:=hw0 x;positivity)]
       have:=(hσabs x hx).2
       have hw':=hw0 x
       nlinarith [mul_nonneg (mul_nonneg (sq_nonneg δ) hw'.le) (sub_nonneg.2 this)]
-    calc ∫ x in a..b, ‖((δ^2/w x:ℝ):ℂ)*Complex.exp ((φ x:ℂ)*Complex.I)‖
+    calc ∫ x in a..b, ‖((δ^2/w x:ℝ):ℂ)*𝒞 ((φ x:ℂ)*𝒜)‖
         ≤ ∫ x in a..b,(δ^2/μ)*(|φ2 x| /w x):=
           intervalIntegral.integral_mono_on hab ((hwic.mul zQhg).norm.intervalIntegrable_of_Icc hab)
             ((continuousOn_const.mul (hφ2.abs.div hwc fun x _=>(hw0 x).ne')).intervalIntegrable_of_Icc
@@ -10159,21 +9887,21 @@ theorem zQi4 {φ φ1 φ2:ℝ->ℝ} {a b μ:ℝ} (hab:a<=b) (hμ:0<μ)
       _=(δ^2/μ)*∫ x in a..b, |φ2 x| /w x:=intervalIntegral.integral_const_mul _ _
       _<=(δ^2/μ)*(Real.pi/δ):=mul_le_mul_of_nonneg_left zQob (by positivity)
       _=Real.pi/δ:=by rw [hδ2,div_self hμ.ne',one_mul]
-  calc ‖(∫ x in a..b,g x*((φ1 x:ℂ)*Complex.I*Complex.exp ((φ x:ℂ)*Complex.I)))
-        +∫ x in a..b,((δ^2/w x:ℝ):ℂ)*Complex.exp ((φ x:ℂ)*Complex.I)‖
+  calc ‖(∫ x in a..b,g x*((φ1 x:ℂ)*𝒜*𝒞 ((φ x:ℂ)*𝒜)))
+        +∫ x in a..b,((δ^2/w x:ℝ):ℂ)*𝒞 ((φ x:ℂ)*𝒜)‖
        <=(1/δ+Real.pi/δ)+Real.pi/δ:=(norm_add_le _ _).trans (add_le_add zQmt zQl4)
     _=(1+2*Real.pi)/δ:=by ring
 theorem zQj5 {φ:ℝ->ℝ} {A A':ℝ->ℂ} {a b B:ℝ} (hab:a<=b)
     (hφ:ContinuousOn φ (Icc a b))
     (hA:∀ x∈Icc a b,HasDerivAt A (A' x) x) (hA':ContinuousOn A' (Icc a b))
-    (hB:∀ x∈Icc a b, ‖∫ t in a..x,Complex.exp ((φ t:ℂ)*Complex.I)‖ <=B):
-    ‖∫ x in a..b,A x*Complex.exp ((φ x:ℂ)*Complex.I)‖ <=B*(‖A b‖ +∫ x in a..b, ‖A' x‖):=by
-  let e:ℝ->ℂ:=fun x=>Complex.exp ((φ x:ℂ)*Complex.I)
+    (hB:∀ x∈Icc a b, ‖∫ t in a..x,𝒞 ((φ t:ℂ)*𝒜)‖ <=B):
+    ‖∫ x in a..b,A x*𝒞 ((φ x:ℂ)*𝒜)‖ <=B*(‖A b‖ +∫ x in a..b, ‖A' x‖):=by
+  let e:ℝ->ℂ:=fun x=>𝒞 ((φ x:ℂ)*𝒜)
   let H:ℝ->ℂ:=fun x=>∫ t in a..x,e t
   have zQ8h:ContinuousOn e (Icc a b):=
-    ((Complex.continuous_ofReal.comp_continuousOn hφ).mul continuousOn_const).cexp
-  have zQkb:Set.uIcc a b=Set.Icc a b:=Set.uIcc_of_le hab
-  have zQae:∀ x∈Set.uIcc a b,HasDerivWithinAt H (e x) (Set.uIcc a b) x:=by
+    ((𝒣.comp_continuousOn hφ).mul continuousOn_const).cexp
+  have zQkb:𝕩 a b=Set.Icc a b:=𝕪 hab
+  have zQae:∀ x∈𝕩 a b,HasDerivWithinAt H (e x) (𝕩 a b) x:=by
     rw [zQkb]
     intro x hx
     have zQig:IntervalIntegrable e volume a x:=
@@ -10182,7 +9910,7 @@ theorem zQj5 {φ:ℝ->ℝ} {A A':ℝ->ℂ} {a b B:ℝ} (hab:a<=b)
     have zQl5:StronglyMeasurableAtFilter e (𝓝[Set.Icc a b] x) volume:=
       zQ8h.stronglyMeasurableAtFilter_nhdsWithin measurableSet_Icc x
     exact intervalIntegral.integral_hasDerivWithinAt_right zQig zQl5 (zQ8h x hx)
-  have zQaf:∀ x∈Set.uIcc a b,HasDerivWithinAt A (A' x) (Set.uIcc a b) x:=by
+  have zQaf:∀ x∈𝕩 a b,HasDerivWithinAt A (A' x) (𝕩 a b) x:=by
     rw [zQkb];exact fun x hx=>(hA x hx).hasDerivWithinAt
   have zQih:IntervalIntegrable e volume a b:=zQ8h.intervalIntegrable_of_Icc hab
   have zQc2:IntervalIntegrable A' volume a b:=hA'.intervalIntegrable_of_Icc hab
@@ -10213,7 +9941,7 @@ theorem zQj5 {φ:ℝ->ℝ} {A A':ℝ->ℂ} {a b B:ℝ} (hab:a<=b)
       · rw [norm_mul]
         exact mul_le_mul_of_nonneg_right (hB b ⟨hab,le_rfl⟩) (norm_nonneg _)
       · refine intervalIntegral.norm_integral_le_of_norm_le hab ?_ (zQc2.norm.const_mul B)
-        refine Filter.Eventually.of_forall fun x hx=>?_
+        refine 𝒢 fun x hx=>?_
         rw [norm_mul]
         exact mul_le_mul_of_nonneg_right (hB x (Set.Ioc_subset_Icc_self hx)) (norm_nonneg _)
     _ =B*(‖A b‖ +∫ x in a..b, ‖A' x‖):=by
@@ -10229,16 +9957,16 @@ theorem zQfh {φ φ1 φ2 φ3:ℝ->ℝ} {A A':ℝ->ℂ} {p q c K lam:ℝ}
     (hK3:∀ x∈Icc p q, |φ3 x| <=K*lam) (hK2:∀ x∈Icc p q, |φ2 x| <=K*lam)
     (hmax:∀ x∈Icc p q,c*lam<=max |φ1 x| |φ2 x|)
     (hA:∀ x∈Icc p q,HasDerivAt A (A' x) x) (hA':ContinuousOn A' (Icc p q)):
-    ‖∫ x in p..q,A x*Complex.exp ((φ x:ℂ)*Complex.I)‖
-      ≤ (2/c+(q-p)*K/c^2+2*(1+2*Real.pi)/Real.sqrt c)/Real.sqrt lam
+    ‖∫ x in p..q,A x*𝒞 ((φ x:ℂ)*𝒜)‖
+      ≤ (2/c+(q-p)*K/c^2+2*(1+2*Real.pi)/𝒬 c)/𝒬 lam
         *(‖A q‖ +∫ x in p..q, ‖A' x‖):=by
   have zQhh:0<lam:=by linarith
-  have hsl:0<Real.sqrt lam:=Real.sqrt_pos.2 zQhh
-  have hsc:0<Real.sqrt c:=Real.sqrt_pos.2 hc
-  have zQl6:Real.sqrt lam<=lam:=by
-    have h1:1<=Real.sqrt lam:=by
-      rw [show (1:ℝ)=Real.sqrt 1 by simp];exact Real.sqrt_le_sqrt hlam
-    nlinarith [Real.mul_self_sqrt zQhh.le]
+  have hsl:0<𝒬 lam:=𝔊.2 zQhh
+  have hsc:0<𝒬 c:=𝔊.2 hc
+  have zQl6:𝒬 lam<=lam:=by
+    have h1:1<=𝒬 lam:=by
+      rw [show (1:ℝ)=𝒬 1 by simp];exact Real.sqrt_le_sqrt hlam
+    nlinarith [𝕤 zQhh.le]
   have hφc:ContinuousOn φ (Icc p q):=fun x hx=>(hφ x hx).continuousAt.continuousWithinAt
   have hφ2c:ContinuousOn φ2 (Icc p q):=fun x hx=>(hφ2 x hx).continuousAt.continuousWithinAt
   have hK0:0<=K:=by
@@ -10250,8 +9978,8 @@ theorem zQfh {φ φ1 φ2 φ3:ℝ->ℝ} {A A':ℝ->ℂ} {p q c K lam:ℝ}
     intro x hx
     have:=Convex.norm_image_sub_le_of_norm_hasDerivWithin_le (f:=φ2) (f':=φ3)
       (C:=K*lam) (s:=Icc p q) (fun y hy=>(hφ2 y hy).hasDerivWithinAt)
-      (fun y hy=>by rw [Real.norm_eq_abs];exact hK3 y hy) (convex_Icc p q) ⟨le_rfl,hpq⟩ hx
-    rw [Real.norm_eq_abs,Real.norm_eq_abs] at this
+      (fun y hy=>by rw [𝒱];exact hK3 y hy) (convex_Icc p q) ⟨le_rfl,hpq⟩ hx
+    rw [𝒱,𝒱] at this
     calc |φ2 x-φ2 p| <=K*lam* |x-p| :=this
       _ ≤ K*lam*(q-p):=by
           gcongr
@@ -10267,8 +9995,8 @@ theorem zQfh {φ φ1 φ2 φ3:ℝ->ℝ} {A A':ℝ->ℂ} {p q c K lam:ℝ}
   have hY:0<=(q-p)*K/c^2:=by
     have:0<=q-p:=by linarith
     positivity
-  have hZ:0<=2*(1+2*Real.pi)/Real.sqrt c:=by
-    have:=Real.pi_pos
+  have hZ:0<=2*(1+2*Real.pi)/𝒬 c:=by
+    have:=𝓋
     positivity
   by_cases hcase:c*lam/2<= |φ2 p|
   · have hμ:0<c*lam/4:=by positivity
@@ -10286,14 +10014,14 @@ theorem zQfh {φ φ1 φ2 φ3:ℝ->ℝ} {A A':ℝ->ℂ} {p q c K lam:ℝ}
         linarith [this.2]
     refine (zQi4 hpx hμ (fun y hy=>hφ y (zQr hy)) (fun y hy=>hφ1 y (zQr hy))
       (hφ2c.mono zQr) zQhf).trans ?_
-    have hs4:Real.sqrt (c*lam/4)=Real.sqrt c*Real.sqrt lam/2:=by
+    have hs4:𝒬 (c*lam/4)=𝒬 c*𝒬 lam/2:=by
       rw [Real.sqrt_div' _ (by norm_num:(0:ℝ)<=4),Real.sqrt_mul hc.le,
         show (4:ℝ)=2^2 by norm_num,Real.sqrt_sq (by norm_num)]
     rw [hs4]
     have hsc':=hsc.ne'
     have hsl':=hsl.ne'
-    have:(1+2*Real.pi)/(Real.sqrt c*Real.sqrt lam/2)
-        =2*(1+2*Real.pi)/Real.sqrt c/Real.sqrt lam:=by
+    have:(1+2*Real.pi)/(𝒬 c*𝒬 lam/2)
+        =2*(1+2*Real.pi)/𝒬 c/𝒬 lam:=by
       first | (field_simp;ring) | field_simp | ring
     rw [this]
     exact div_le_div_of_nonneg_right (by linarith) hsl.le
@@ -10321,9 +10049,9 @@ theorem zQfh {φ φ1 φ2 φ3:ℝ->ℝ} {A A':ℝ->ℂ} {p q c K lam:ℝ}
     have hnum:0<=2/c+(x-p)*K/c^2:=by
       have:0<=x-p:=by linarith
       positivity
-    calc (2/c+(x-p)*K/c^2)/lam<=(2/c+(x-p)*K/c^2)/Real.sqrt lam:=
+    calc (2/c+(x-p)*K/c^2)/lam<=(2/c+(x-p)*K/c^2)/𝒬 lam:=
           div_le_div_of_nonneg_left hnum hsl zQl6
-      _ ≤ (2/c+(q-p)*K/c^2+2*(1+2*Real.pi)/Real.sqrt c)/Real.sqrt lam:=
+      _ ≤ (2/c+(q-p)*K/c^2+2*(1+2*Real.pi)/𝒬 c)/𝒬 lam:=
           div_le_div_of_nonneg_right (by linarith) hsl.le
 theorem zQi5 {φ φ1 φ2 φ3:ℝ->ℝ} {A A':ℝ->ℂ} {a b c K lam M:ℝ} (N:ℕ)
     (hab:a<=b) (hc:0<c) (hlam:1<=lam) (hN:0<N) (hh:(b-a)/N*K<=c/4)
@@ -10333,8 +10061,8 @@ theorem zQi5 {φ φ1 φ2 φ3:ℝ->ℝ} {A A':ℝ->ℂ} {a b c K lam M:ℝ} (N:�
     (hmax:∀ x∈Icc a b,c*lam<=max |φ1 x| |φ2 x|)
     (hA:∀ x∈Icc a b,HasDerivAt A (A' x) x) (hA':ContinuousOn A' (Icc a b))
     (hM:∀ x∈Icc a b, ‖A x‖ <=M):
-    ‖∫ x in a..b,A x*Complex.exp ((φ x:ℂ)*Complex.I)‖
-      ≤ (2/c+(b-a)/N*K/c^2+2*(1+2*Real.pi)/Real.sqrt c)/Real.sqrt lam
+    ‖∫ x in a..b,A x*𝒞 ((φ x:ℂ)*𝒜)‖
+      ≤ (2/c+(b-a)/N*K/c^2+2*(1+2*Real.pi)/𝒬 c)/𝒬 lam
         *(N*M+∫ x in a..b, ‖A' x‖):=by
   set h:ℝ:=(b-a)/N with zQod
   have hN':(0:ℝ)<N:=by exact_mod_cast hN
@@ -10364,9 +10092,9 @@ theorem zQi5 {φ φ1 φ2 φ3:ℝ->ℝ} {A A':ℝ->ℂ} {a b c K lam M:ℝ} (N:�
   have hle:∀ k,t k<=t (k+1):=fun k=>by linarith [zQhi k]
   have hφc:ContinuousOn φ (Icc a b):=fun x hx=>(hφ x hx).continuousAt.continuousWithinAt
   have hAc:ContinuousOn A (Icc a b):=fun x hx=>(hA x hx).continuousAt.continuousWithinAt
-  have hfc:ContinuousOn (fun x=>A x*Complex.exp ((φ x:ℂ)*Complex.I)) (Icc a b):=
-    hAc.mul ((Complex.continuous_ofReal.comp_continuousOn hφc).mul continuousOn_const).cexp
-  have hint:∀ k<N,IntervalIntegrable (fun x=>A x*Complex.exp ((φ x:ℂ)*Complex.I))
+  have hfc:ContinuousOn (fun x=>A x*𝒞 ((φ x:ℂ)*𝒜)) (Icc a b):=
+    hAc.mul ((𝒣.comp_continuousOn hφc).mul continuousOn_const).cexp
+  have hint:∀ k<N,IntervalIntegrable (fun x=>A x*𝒞 ((φ x:ℂ)*𝒜))
       volume (t k) (t (k+1)):=
     fun k hk=>(hfc.mono (hin k hk)).intervalIntegrable_of_Icc (hle k)
   have zQoe:∀ k<N,IntervalIntegrable (fun x=> ‖A' x‖) volume (t k) (t (k+1)):=
@@ -10375,21 +10103,21 @@ theorem zQi5 {φ φ1 φ2 φ3:ℝ->ℝ} {A A':ℝ->ℂ} {a b c K lam M:ℝ} (N:�
   have zQkc:=intervalIntegral.sum_integral_adjacent_intervals zQoe
   rw [ht0,htN] at hsum zQkc
   rw [←hsum,<-zQkc]
-  set B:=(2/c+h*K/c^2+2*(1+2*Real.pi)/Real.sqrt c)/Real.sqrt lam with hB
+  set B:=(2/c+h*K/c^2+2*(1+2*Real.pi)/𝒬 c)/𝒬 lam with hB
   have hK0:0<=K:=by
     have:=(abs_nonneg _).trans (hK2 a ⟨le_rfl,hab⟩)
     by_contra hneg
     push_neg at hneg
     nlinarith
   have hB0:0<=B:=by
-    have:=Real.pi_pos
-    have:0<Real.sqrt c:=Real.sqrt_pos.2 hc
+    have:=𝓋
+    have:0<𝒬 c:=𝔊.2 hc
     positivity
-  have zQmv:∀ k∈Finset.range N,
-      ‖∫ x in t k..t (k+1),A x*Complex.exp ((φ x:ℂ)*Complex.I)‖
+  have zQmv:∀ k∈𝒤 N,
+      ‖∫ x in t k..t (k+1),A x*𝒞 ((φ x:ℂ)*𝒜)‖
          <=B*(M+∫ x in t k..t (k+1), ‖A' x‖):=by
     intro k hk
-    have hk':=Finset.mem_range.1 hk
+    have hk':=𝓒.1 hk
     have hs:=hin k hk'
     have:=zQfh (hle k) hc hlam (by rw [zQhi k];exact hh)
       (fun x hx=>hφ x (hs hx)) (fun x hx=>hφ1 x (hs hx)) (fun x hx=>hφ2 x (hs hx))
@@ -10399,13 +10127,12 @@ theorem zQi5 {φ φ1 φ2 φ3:ℝ->ℝ} {A A':ℝ->ℂ} {a b c K lam M:ℝ} (N:�
     refine this.trans (mul_le_mul_of_nonneg_left ?_ hB0)
     have:=hM (t (k+1)) (hs ⟨hle k,le_rfl⟩)
     linarith
-  calc ‖∑ k∈Finset.range N,∫ x in t k..t (k+1),A x*Complex.exp ((φ x:ℂ)*Complex.I)‖
-      ≤ ∑ k∈Finset.range N, ‖∫ x in t k..t (k+1),A x*Complex.exp ((φ x:ℂ)*Complex.I)‖ :=
+  calc ‖∑ k∈𝒤 N,∫ x in t k..t (k+1),A x*𝒞 ((φ x:ℂ)*𝒜)‖
+      ≤ ∑ k∈𝒤 N, ‖∫ x in t k..t (k+1),A x*𝒞 ((φ x:ℂ)*𝒜)‖ :=
         norm_sum_le _ _
-    _ ≤ ∑ k∈Finset.range N,B*(M+∫ x in t k..t (k+1), ‖A' x‖):=
-        Finset.sum_le_sum zQmv
-    _ = B *(N*M+∑ k∈Finset.range N,∫ x in t k..t (k+1), ‖A' x‖):=by
-        rw [←Finset.mul_sum,Finset.sum_add_distrib,Finset.sum_const,Finset.card_range,
+    _ ≤ ∑ k∈𝒤 N,B*(M+∫ x in t k..t (k+1), ‖A' x‖):= 𝓎 zQmv
+    _ = B *(N*M+∑ k∈𝒤 N,∫ x in t k..t (k+1), ‖A' x‖):=by
+        rw [←𝓢,𝔺,𝓼,Finset.card_range,
           nsmul_eq_mul]
 end OMA.WDCOsc
 open scoped BigOperators Topology ComplexConjugate
@@ -10413,9 +10140,9 @@ open MeasureTheory Set
 namespace OMA.WDCOsc
 theorem zQi6 (v r:ℂ) {ρ R ε:ℝ} (hρ:0<ρ) (hρr:ρ<=r.re) (hR: ‖r‖ <=R)
  (hε0:0<=ε) (hε:ε*(ρ+R)<=ρ/2) (hερ:ε<=ρ/2):
- ε* ‖v‖ <=max |v.re| |(Complex.I*r*v).re| :=by
- have hre:(Complex.I*r*v).re=-(r.re*v.im+r.im*v.re):=by
-  simp [Complex.mul_re,Complex.mul_im]
+ ε* ‖v‖ <=max |v.re| |(𝒜*r*v).re| :=by
+ have hre:(𝒜*r*v).re=-(r.re*v.im+r.im*v.re):=by
+  simp [𝔌,𝕗]
   ring
  by_cases h:ε* ‖v‖ <= |v.re|
  · exact le_max_of_le_left h
@@ -10423,9 +10150,9 @@ theorem zQi6 (v r:ℂ) {ρ R ε:ℝ} (hρ:0<ρ) (hρr:ρ<=r.re) (hR: ‖r‖ <=R
    refine le_max_of_le_right ?_
    rw [hre,abs_neg]
    have hv: ‖v‖ <= |v.re| + |v.im| :=Complex.norm_le_abs_re_add_abs_im v
-   have hrim: |r.im| <=R:=(Complex.abs_im_le_norm r).trans hR
+   have hrim: |r.im| <=R:=(ġ r).trans hR
    have hvn:0<= ‖v‖ :=norm_nonneg v
-   have hRρ:ρ<=R:=hρr.trans ((le_abs_self _).trans ((Complex.abs_re_le_norm r).trans hR))
+   have hRρ:ρ<=R:=hρr.trans ((le_abs_self _).trans ((𝓽 r).trans hR))
    have hε1:ε<=1/4:=by nlinarith [mul_le_mul_of_nonneg_left hRρ hε0]
    have h1:r.re* |v.im| - |r.im| * |v.re| <= |r.re*v.im+r.im*v.re| :=by
     have:=abs_sub_abs_le_abs_sub (r.re*v.im) (-(r.im*v.re))
@@ -10439,32 +10166,32 @@ theorem zQi6 (v r:ℂ) {ρ R ε:ℝ} (hρ:0<ρ) (hρr:ρ<=r.re) (hR: ‖r‖ <=R
    nlinarith [mul_le_mul_of_nonneg_right hε hvn,mul_le_mul_of_nonneg_right hερ hvn]
 lemma zQ4d {f:ℝ->ℂ} {f':ℂ} {x:ℝ} (h:HasDerivAt f f' x):
  HasDerivAt (fun y=>(f y).re) f'.re x:=by
- have h2:HasDerivAt (fun y=>Complex.reCLM (f y)) (Complex.reCLM f') x:=
-  Complex.reCLM.hasFDerivAt.comp_hasDerivAt x h
+ have h2:HasDerivAt (fun y=>đ (f y)) (đ f') x:=
+  đ.hasFDerivAt.comp_hasDerivAt x h
  simpa only [Complex.reCLM_apply] using h2
 lemma zQkt (u w D:ℂ):
- -(u*(u+w))/D^3=Complex.I*((u+w)/D)*(Complex.I*u/D^2):=by
- linear_combination (-(u*(u+w))/D^3)*Complex.I_sq
-theorem zQd8 (z:ℂ) (hz: ‖z‖ <1):∃ C:ℝ,∀ ξ:ℂ,1<= ‖ξ‖ ->∀ m:ℤ, ‖∫ θ in Set.Ioo (-Real.pi) Real.pi,Complex.exp ((((starRingEnd ℂ) (1/(Complex.exp (θ*Complex.I)-z))*ξ).re:ℂ)*Complex.I)*Complex.exp (m*θ*Complex.I)‖ <=C*(1+ |(m:ℝ)|)* ‖ξ‖ ^(-(1:ℝ)/2):=by
+ -(u*(u+w))/D^3=𝒜*((u+w)/D)*(𝒜*u/D^2):=by
+ linear_combination (-(u*(u+w))/D^3)*𝕐
+theorem zQd8 (z:ℂ) (hz: ‖z‖ <1):∃ C:ℝ,∀ ξ:ℂ,1<= ‖ξ‖ ->∀ m:ℤ, ‖∫ θ in Set.Ioo (-Real.pi) Real.pi,𝒞 ((((starRingEnd ℂ) (1/(𝒞 (θ*𝒜)-z))*ξ).re:ℂ)*𝒜)*𝒞 (m*θ*𝒜)‖ <=C*(1+ |(m:ℝ)|)* ‖ξ‖ ^(-(1:ℝ)/2):=by
   have hz0:0<= ‖z‖ :=norm_nonneg z
   have hz1:0<1- ‖z‖ :=by linarith
-  obtain ⟨u,hu⟩:∃ u:ℝ->ℂ,u=fun θ:ℝ=>Complex.exp (-((θ:ℂ)*Complex.I)):=⟨_,rfl⟩
+  obtain ⟨u,hu⟩:∃ u:ℝ->ℂ,u=fun θ:ℝ=>𝒞 (-((θ:ℂ)*𝒜)):=⟨_,rfl⟩
   obtain ⟨D,zQdc⟩:∃ D:ℝ->ℂ,D=fun θ=>u θ-conj z:=⟨_,rfl⟩
   have hDθ:∀ θ,D θ=u θ-conj z:=fun θ=>by rw [zQdc]
   have hun:∀ θ, ‖u θ‖ =1:=by
     intro θ
-    simp only [hu,Complex.norm_exp]
+    simp only [hu,𝓹]
     simp
   have zQkd:∀ θ,1- ‖z‖ <= ‖D θ‖ :=by
     intro θ
     have:=norm_sub_norm_le (u θ) (conj z)
-    rw [hun,Complex.norm_conj] at this
+    rw [hun,𝒽] at this
     rw [hDθ]
     exact this
   have hDup:∀ θ, ‖D θ‖ <=1+ ‖z‖ :=by
     intro θ
     have:=norm_sub_le (u θ) (conj z)
-    rw [hun,Complex.norm_conj] at this
+    rw [hun,𝒽] at this
     rw [hDθ]
     exact this
   have hD0:∀ θ,D θ≠0:=fun θ h=>by
@@ -10472,22 +10199,21 @@ theorem zQd8 (z:ℂ) (hz: ‖z‖ <1):∃ C:ℝ,∀ ξ:ℂ,1<= ‖ξ‖ ->∀ m:
     rw [h,norm_zero] at this
     linarith
   obtain ⟨G0,zQii⟩:∃ G:ℝ->ℂ,G=fun θ=>(D θ)⁻¹:=⟨_,rfl⟩
-  obtain ⟨G1,zQba⟩:∃ G:ℝ->ℂ,G=fun θ=>Complex.I*u θ/D θ^2:=⟨_,rfl⟩
+  obtain ⟨G1,zQba⟩:∃ G:ℝ->ℂ,G=fun θ=>𝒜*u θ/D θ^2:=⟨_,rfl⟩
   obtain ⟨G2,zQbb⟩:∃ G:ℝ->ℂ,G=fun θ=>-(u θ*(u θ+conj z))/D θ^3:=⟨_,rfl⟩
-  obtain ⟨G3,zQij⟩:∃ G:ℝ->ℂ,G=fun θ=>
-    Complex.I*u θ*((2*u θ+conj z)*D θ-3*(u θ*(u θ+conj z)))/D θ^4:=
+  obtain ⟨G3,zQij⟩:∃ G:ℝ->ℂ,G=fun θ=> 𝒜*u θ*((2*u θ+conj z)*D θ-3*(u θ*(u θ+conj z)))/D θ^4:=
     ⟨_,rfl⟩
   have huc:Continuous u:=by rw [hu];fun_prop
   have hDc:Continuous D:=by rw [zQdc];exact huc.sub continuous_const
-  have hud:∀ θ,HasDerivAt u (-Complex.I*u θ) θ:=by
+  have hud:∀ θ,HasDerivAt u (-𝒜*u θ) θ:=by
     intro θ
-    have h1:=((((hasDerivAt_id θ).ofReal_comp).mul_const Complex.I).neg).cexp
+    have h1:=((((hasDerivAt_id θ).ofReal_comp).mul_const 𝒜).neg).cexp
     rw [hu]
     refine h1.congr_deriv ?_
     try simp only [Pi.neg_apply,id]
     try push_cast
     ring
-  have hDd:∀ θ,HasDerivAt D (-Complex.I*u θ) θ:=by
+  have hDd:∀ θ,HasDerivAt D (-𝒜*u θ) θ:=by
     intro θ
     rw [zQdc]
     exact (hud θ).sub_const _
@@ -10498,22 +10224,21 @@ theorem zQd8 (z:ℂ) (hz: ‖z‖ <1):∃ C:ℝ,∀ ξ:ℂ,1<= ‖ξ‖ ->∀ m:
     ring
   have hG1d:∀ θ,HasDerivAt G1 (G2 θ) θ:=by
     intro θ
-    have h:=((hud θ).const_mul Complex.I).div ((hDd θ).pow 2) (pow_ne_zero 2 (hD0 θ))
+    have h:=((hud θ).const_mul 𝒜).div ((hDd θ).pow 2) (pow_ne_zero 2 (hD0 θ))
     rw [zQba,zQbb]
     refine h.congr_deriv ?_
-    simp only [Pi.pow_apply,Nat.cast_ofNat,show (2:ℕ)-1=1 from rfl,pow_one]
+    simp only [Pi.pow_apply,ę,show (2:ℕ)-1=1 from rfl,pow_one]
     rw [div_eq_div_iff (pow_ne_zero 2 (pow_ne_zero 2 (hD0 θ))) (pow_ne_zero 3 (hD0 θ)),hDθ]
-    linear_combination (-(u θ*(u θ-conj z)^5-2*u θ^2*(u θ-conj z)^4))*
-      Complex.I_sq
+    linear_combination (-(u θ*(u θ-conj z)^5-2*u θ^2*(u θ-conj z)^4))* 𝕐
   have hG2d:∀ θ,HasDerivAt G2 (G3 θ) θ:=by
     intro θ
     have hN:HasDerivAt (fun y=>-(u y*(u y+conj z)))
-        (-((-Complex.I*u θ)*(u θ+conj z)+u θ*(-Complex.I*u θ))) θ:=
+        (-((-𝒜*u θ)*(u θ+conj z)+u θ*(-𝒜*u θ))) θ:=
       ((hud θ).mul ((hud θ).add_const _)).neg
     have h:=hN.div ((hDd θ).pow 3) (pow_ne_zero 3 (hD0 θ))
     rw [zQbb,zQij]
     refine h.congr_deriv ?_
-    simp only [Pi.pow_apply,Nat.cast_ofNat,show (3:ℕ)-1=2 from rfl]
+    simp only [Pi.pow_apply,ę,show (3:ℕ)-1=2 from rfl]
     rw [div_eq_div_iff (pow_ne_zero 2 (pow_ne_zero 3 (hD0 θ))) (pow_ne_zero 4 (hD0 θ))]
     ring
   have hG2c:Continuous G2:=by
@@ -10549,26 +10274,25 @@ theorem zQd8 (z:ℂ) (hz: ‖z‖ <1):∃ C:ℝ,∀ ξ:ℂ,1<= ‖ξ‖ ->∀ m:
     nlinarith
   obtain ⟨c,hc⟩:∃ c:ℝ,c=ε/(1+ ‖z‖)^2:=⟨_,rfl⟩
   have hc0:0<c:=by rw [hc];exact div_pos hε0 (by positivity)
-  have hrel:∀ θ,G2 θ=Complex.I*((u θ+conj z)/D θ)*G1 θ:=by
+  have hrel:∀ θ,G2 θ=𝒜*((u θ+conj z)/D θ)*G1 θ:=by
     intro θ
     rw [zQbb,zQba]
     exact zQkt (u θ) (conj z) (D θ)
   have hrre:∀ θ,ρ<=((u θ+conj z)/D θ).re:=by
     intro θ
     have hnu:(u θ).re^2+(u θ).im^2=1:=by
-      have:=Complex.normSq_eq_norm_sq (u θ)
-      rw [hun,Complex.normSq_apply] at this
+      have:=𝒧 (u θ)
+      rw [hun,𝔪] at this
       nlinarith [this]
     have hnz:z.re^2+z.im^2= ‖z‖ ^2:=by
-      have:=Complex.normSq_eq_norm_sq z
-      rw [Complex.normSq_apply] at this
+      have:=𝒧 z
+      rw [𝔪] at this
       nlinarith [this]
-    have hnD:Complex.normSq (D θ)= ‖D θ‖ ^2:=Complex.normSq_eq_norm_sq _
+    have hnD:𝓀 (D θ)= ‖D θ‖ ^2:=𝒧 _
     rw [Complex.div_re,<-add_div]
     have hnum:(u θ+conj z).re*(D θ).re+(u θ+conj z).im*(D θ).im=1- ‖z‖ ^2:=by
       rw [hDθ]
-      simp only [Complex.add_re,Complex.add_im,Complex.sub_re,Complex.sub_im,
-        Complex.conj_re,Complex.conj_im]
+      simp only [𝔨,Complex.add_im,Complex.sub_re,Complex.sub_im, 𝕴,Complex.conj_im]
       nlinarith [hnu,hnz]
     rw [hnum,hnD,hρ,div_le_div_iff₀ (by linarith) (pow_pos (norm_pos_iff.2 (hD0 θ)) 2)]
     have h1:=hDup θ
@@ -10579,27 +10303,27 @@ theorem zQd8 (z:ℂ) (hz: ‖z‖ <1):∃ C:ℝ,∀ ξ:ℂ,1<= ‖ξ‖ ->∀ m:
     rw [norm_div,hR,div_le_div_iff₀ (norm_pos_iff.2 (hD0 θ)) hz1]
     have h1: ‖u θ+conj z‖ <=1+ ‖z‖ :=by
       have:=norm_add_le (u θ) (conj z)
-      rwa [hun,Complex.norm_conj] at this
+      rwa [hun,𝒽] at this
     have h2:=zQkd θ
     nlinarith [norm_nonneg (u θ+conj z),mul_le_mul_of_nonneg_right h1 hz1.le,
       mul_le_mul_of_nonneg_left h2 (by positivity:(0:ℝ)<=1+ ‖z‖)]
   have hG1n:∀ θ,1/(1+ ‖z‖)^2<= ‖G1 θ‖ :=by
     intro θ
     rw [zQba]
-    simp only [norm_div,norm_mul,Complex.norm_I,one_mul,norm_pow,hun]
+    simp only [norm_div,norm_mul,𝔋,one_mul,norm_pow,hun]
     exact one_div_le_one_div_of_le (pow_pos (norm_pos_iff.2 (hD0 θ)) 2)
       (pow_le_pow_left₀ (norm_nonneg _) (hDup θ) 2)
   refine ⟨(2/c+2*Real.pi/((⌈8*Real.pi*K/c⌉₊+1:ℕ):ℝ)*K/c^2
-      +2*(1+2*Real.pi)/Real.sqrt c)*(((⌈8*Real.pi*K/c⌉₊+1:ℕ):ℝ)
+      +2*(1+2*Real.pi)/𝒬 c)*(((⌈8*Real.pi*K/c⌉₊+1:ℕ):ℝ)
       +2*Real.pi),?_⟩
   intro ξ hξ m
   obtain ⟨N,zQhj⟩:∃ N:ℕ,N=⌈8*Real.pi*K/c⌉₊+1:=⟨_,rfl⟩
   rw [←zQhj]
-  have hN:0<N:=by rw [zQhj];exact Nat.succ_pos _
+  have hN:0<N:=by rw [zQhj];exact Ć _
   have hNr:(0:ℝ)<N:=by exact_mod_cast hN
   have hNK:(Real.pi- -Real.pi)/N*K<=c/4:=by
     have h1:8*Real.pi*K/c<=N:=by
-      have:=Nat.le_ceil (8*Real.pi*K/c)
+      have:=ċ (8*Real.pi*K/c)
       have h2:((⌈8*Real.pi*K/c⌉₊:ℕ):ℝ)<=N:=by
         rw [zQhj];push_cast;linarith
       linarith
@@ -10617,12 +10341,12 @@ theorem zQd8 (z:ℂ) (hz: ‖z‖ <1):∃ C:ℝ,∀ ξ:ℂ,1<= ‖ξ‖ ->∀ m:
     fun θ _=>zQ4d ((hG2d θ).mul_const ξ)
   have hb2:∀ θ∈Icc (-Real.pi) Real.pi, |(G2 θ*ξ).re| <=K* ‖ξ‖ :=by
     intro θ hθ
-    refine (Complex.abs_re_le_norm _).trans ?_
+    refine (𝓽 _).trans ?_
     rw [norm_mul]
     exact mul_le_mul_of_nonneg_right (hKG2 θ hθ) (norm_nonneg _)
   have hb3:∀ θ∈Icc (-Real.pi) Real.pi, |(G3 θ*ξ).re| <=K* ‖ξ‖ :=by
     intro θ hθ
-    refine (Complex.abs_re_le_norm _).trans ?_
+    refine (𝓽 _).trans ?_
     rw [norm_mul]
     exact mul_le_mul_of_nonneg_right (hKG3 θ hθ) (norm_nonneg _)
   have hmax:∀ θ∈Icc (-Real.pi) Real.pi,
@@ -10637,38 +10361,35 @@ theorem zQd8 (z:ℂ) (hz: ‖z‖ <1):∃ C:ℝ,∀ ξ:ℂ,1<= ‖ξ‖ ->∀ m:
     calc ε/(1+ ‖z‖)^2* ‖ξ‖ =ε*(1/(1+ ‖z‖)^2* ‖ξ‖):=by ring
       _ ≤ ε*(‖G1 θ‖ * ‖ξ‖):=
           mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right this hξ0) hε0.le
-  have hAd:∀ θ∈Icc (-Real.pi) Real.pi,HasDerivAt (fun θ:ℝ=>Complex.exp (m*θ*Complex.I))
-      (Complex.exp (m*θ*Complex.I)*(m*Complex.I)) θ:=by
+  have hAd:∀ θ∈Icc (-Real.pi) Real.pi,HasDerivAt (fun θ:ℝ=>𝒞 (m*θ*𝒜))
+      (𝒞 (m*θ*𝒜)*(m*𝒜)) θ:=by
     intro θ _
-    have h1:=((((hasDerivAt_id θ).ofReal_comp).const_mul (m:ℂ)).mul_const Complex.I).cexp
+    have h1:=((((hasDerivAt_id θ).ofReal_comp).const_mul (m:ℂ)).mul_const 𝒜).cexp
     refine h1.congr_deriv ?_
     try simp only [id]
     try push_cast
     ring
-  have hA'c:ContinuousOn (fun θ:ℝ=>Complex.exp (m*θ*Complex.I)*(m*Complex.I))
+  have hA'c:ContinuousOn (fun θ:ℝ=>𝒞 (m*θ*𝒜)*(m*𝒜))
       (Icc (-Real.pi) Real.pi):=
     Continuous.continuousOn (by fun_prop)
-  have hAn:∀ θ:ℝ, ‖Complex.exp (m*θ*Complex.I)‖ =1:=by
+  have hAn:∀ θ:ℝ, ‖𝒞 (m*θ*𝒜)‖ =1:=by
     intro θ
-    rw [Complex.norm_exp]
+    rw [𝓹]
     simp
-  have hA'n:∀ θ:ℝ, ‖Complex.exp (m*θ*Complex.I)*(m*Complex.I)‖ = |(m:ℝ)| :=by
+  have hA'n:∀ θ:ℝ, ‖𝒞 (m*θ*𝒜)*(m*𝒜)‖ = |(m:ℝ)| :=by
     intro θ
-    rw [norm_mul,hAn,one_mul,norm_mul,Complex.norm_I,mul_one]
+    rw [norm_mul,hAn,one_mul,norm_mul,𝔋,mul_one]
     simp
-  have hpi:-Real.pi<=Real.pi:=by linarith [Real.pi_pos]
+  have hpi:-Real.pi<=Real.pi:=by linarith [𝓋]
   have hosc:=zQi5 N hpi hc0 hξ hN hNK hd0 hd1 hd2 hb3 hb2 hmax hAd hA'c
     (M:=1) (fun θ _=>(hAn θ).le)
-  have hGpt:∀ θ:ℝ,(starRingEnd ℂ) (1/(Complex.exp (θ*Complex.I)-z))=G0 θ:=by
+  have hGpt:∀ θ:ℝ,(starRingEnd ℂ) (1/(𝒞 (θ*𝒜)-z))=G0 θ:=by
     intro θ
-    rw [map_div₀,map_one,map_sub,<-Complex.exp_conj,map_mul,Complex.conj_ofReal,
-      Complex.conj_I,zQii,zQdc,hu]
+    rw [map_div₀,map_one,map_sub,<-𝓻,map_mul,𝒻, 𝓛,zQii,zQdc,hu]
     simp only [one_div,mul_neg]
-  have zQl7:∫ θ in Set.Ioo (-Real.pi) Real.pi,Complex.exp ((((starRingEnd ℂ)
-      (1/(Complex.exp (θ*Complex.I)-z))*ξ).re:ℂ)*Complex.I)*
-        Complex.exp (m*θ*Complex.I)
-      = ∫ θ in (-Real.pi)..Real.pi,Complex.exp (m*θ*Complex.I)*
-          Complex.exp ((((G0 θ*ξ).re:ℝ):ℂ)*Complex.I):=by
+  have zQl7:∫ θ in Set.Ioo (-Real.pi) Real.pi,𝒞 ((((starRingEnd ℂ)
+      (1/(𝒞 (θ*𝒜)-z))*ξ).re:ℂ)*𝒜)* 𝒞 (m*θ*𝒜)
+      = ∫ θ in (-Real.pi)..Real.pi,𝒞 (m*θ*𝒜)* 𝒞 ((((G0 θ*ξ).re:ℝ):ℂ)*𝒜):=by
     rw [intervalIntegral.integral_of_le hpi,integral_Ioc_eq_integral_Ioo]
     congr 1
     funext θ
@@ -10676,25 +10397,25 @@ theorem zQd8 (z:ℂ) (hz: ‖z‖ <1):∃ C:ℝ,∀ ξ:ℂ,1<= ‖ξ‖ ->∀ m:
     ring
   rw [zQl7]
   refine hosc.trans ?_
-  have zQof:∫ θ in (-Real.pi)..Real.pi, ‖Complex.exp (m*θ*Complex.I)*(m*Complex.I)‖
+  have zQof:∫ θ in (-Real.pi)..Real.pi, ‖𝒞 (m*θ*𝒜)*(m*𝒜)‖
       =2*Real.pi* |(m:ℝ)| :=by
     simp_rw [hA'n]
     rw [intervalIntegral.integral_const,smul_eq_mul]
     ring
   rw [zQof]
-  have hrp: ‖ξ‖ ^(-(1:ℝ)/2)=1/Real.sqrt ‖ξ‖ :=by
-    rw [neg_div,Real.rpow_neg (norm_nonneg _),<-Real.sqrt_eq_rpow,one_div]
+  have hrp: ‖ξ‖ ^(-(1:ℝ)/2)=1/𝒬 ‖ξ‖ :=by
+    rw [neg_div,𝔥 (norm_nonneg _),<-𝖞,one_div]
   rw [hrp]
-  have hsq:0<Real.sqrt ‖ξ‖ :=Real.sqrt_pos.2 (by linarith)
+  have hsq:0<𝒬 ‖ξ‖ :=𝔊.2 (by linarith)
   have e2:(Real.pi- -Real.pi)/N=2*Real.pi/N:=by ring
   rw [e2]
-  have hC0:0<=2/c+2*Real.pi/N*K/c^2+2*(1+2*Real.pi)/Real.sqrt c:=by
-    have:=Real.pi_pos
-    have:0<Real.sqrt c:=Real.sqrt_pos.2 hc0
+  have hC0:0<=2/c+2*Real.pi/N*K/c^2+2*(1+2*Real.pi)/𝒬 c:=by
+    have:=𝓋
+    have:0<𝒬 c:=𝔊.2 hc0
     positivity
   have hm0:0<= |(m:ℝ)| :=abs_nonneg _
   have hkey:(N:ℝ)*1+2*Real.pi* |(m:ℝ)| <=((N:ℝ)+2*Real.pi)*(1+ |(m:ℝ)|):=by
-    have:=Real.pi_pos
+    have:=𝓋
     nlinarith [mul_nonneg hNr.le hm0]
   refine (mul_le_mul_of_nonneg_left hkey (div_nonneg hC0 hsq.le)).trans (le_of_eq ?_)
   ring
@@ -10705,33 +10426,33 @@ open MeasureTheory Filter Complex OMA.P_arxiv_2409_03687
 open OMA.S_arxiv_2409_03687
 open scoped Topology
 namespace OMA.FIN
-noncomputable local instance instMSUZ (n:ℕ):MeasurableSpace (Matrix.unitaryGroup (Fin n) ℂ):=
+noncomputable local instance instMSUZ (n:ℕ):MeasurableSpace (𝒠 (Fin n) ℂ):=
  borel _
-local instance instBSUZ (n:ℕ):BorelSpace (Matrix.unitaryGroup (Fin n) ℂ):=⟨rfl⟩
+local instance instBSUZ (n:ℕ):BorelSpace (𝒠 (Fin n) ℂ):=⟨rfl⟩
 theorem zQej:OMA.AB.zQ88:=fun n c d hc0 hc hcH hd hcd=>
  OMA.WDCToep.zQfc n c d hc0 hc hcH hd hcd
 lemma zQb7 {z:ℂ} (q C:ℝ) (N0:ℕ)
-    (h:∀ n≥N0,∀ μ:Measure (Matrix.unitaryGroup (Fin n) ℂ),IsProbabilityMeasure μ->
+    (h:∀ n≥N0,∀ μ:Measure (𝒠 (Fin n) ℂ),IsProbabilityMeasure μ->
       μ.IsMulLeftInvariant->
-      ∫⁻ U,ENNReal.ofReal (‖deriv (characteristic U) z‖ ^q) ∂μ<=ENNReal.ofReal C):
+      ∫⁻ U,𝒝 (‖deriv (characteristic U) z‖ ^q) ∂μ<=𝒝 C):
     zQ5w z q:=by
   refine ⟨max C 0,N0,fun n hn μ hμ zQ8=>?_⟩
   haveI:=hμ
-  have zQ28:Measurable fun U:Matrix.unitaryGroup (Fin n) ℂ=> ‖deriv (characteristic U) z‖ ^q:=
+  have zQ28:Measurable fun U:𝒠 (Fin n) ℂ=> ‖deriv (characteristic U) z‖ ^q:=
     (OMA.PR.zQs z).norm.measurable.pow_const q
   have hle:=h n hn μ hμ zQ8
-  have hlt:∫⁻ U,ENNReal.ofReal (‖deriv (characteristic U) z‖ ^q) ∂μ≠⊤:=
-    ne_top_of_le_ne_top ENNReal.ofReal_ne_top hle
+  have hlt:∫⁻ U,𝒝 (‖deriv (characteristic U) z‖ ^q) ∂μ≠⊤:=
+    ne_top_of_le_ne_top 𝒯 hle
   have hint:Integrable (fun U=> ‖deriv (characteristic U) z‖ ^q) μ:=by
     have:=integrable_toReal_of_lintegral_ne_top (Measurable.ennreal_ofReal zQ28).aemeasurable hlt
-    refine this.congr (Filter.Eventually.of_forall fun U=>?_)
-    simp only [ENNReal.toReal_ofReal (Real.rpow_nonneg (norm_nonneg _) _)]
+    refine this.congr (𝒢 fun U=>?_)
+    simp only [𝕽 (𝒩 (norm_nonneg _) _)]
   refine ⟨hint,?_⟩
   rw [integral_eq_lintegral_of_nonneg_ae
-    (Filter.Eventually.of_forall fun U=>Real.rpow_nonneg (norm_nonneg _) _)
+    (𝒢 fun U=>𝒩 (norm_nonneg _) _)
     zQ28.aestronglyMeasurable]
-  calc (∫⁻ U,ENNReal.ofReal (‖deriv (characteristic U) z‖ ^q) ∂μ).toReal
-       <=(ENNReal.ofReal C).toReal:=ENNReal.toReal_mono ENNReal.ofReal_ne_top hle
+  calc (∫⁻ U,𝒝 (‖deriv (characteristic U) z‖ ^q) ∂μ).toReal
+       <=(𝒝 C).toReal:=ENNReal.toReal_mono 𝒯 hle
     _=max C 0:=ENNReal.toReal_ofReal'
 theorem zQle (h5:∀ z:ℂ, ‖z‖ <1->OMA.AB.zQ89 z):
     ∀ z:ℂ, ‖z‖ <1->∀ q:ℝ,-2<q->zQ5w z q:=by
@@ -10741,24 +10462,24 @@ theorem zQle (h5:∀ z:ℂ, ‖z‖ <1->OMA.AB.zQ89 z):
     refine zQb7 q (1+max C 0) 0 fun n _ μ hμ zQ8=>?_
     haveI:=hμ
     have hqk:q<=((2*(⌈q⌉₊+1):ℕ):ℝ):=by
-      have h1:q<=(⌈q⌉₊:ℝ):=Nat.le_ceil q
-      have h2:(0:ℝ)<=⌈q⌉₊:=Nat.cast_nonneg _
+      have h1:q<=(⌈q⌉₊:ℝ):=ċ q
+      have h2:(0:ℝ)<=⌈q⌉₊:=𝓔 _
       push_cast
       linarith
-    calc ∫⁻ U,ENNReal.ofReal (‖deriv (characteristic U) z‖ ^q) ∂μ
-        ≤ ∫⁻ U,(1+ENNReal.ofReal (‖deriv (characteristic U) z‖ ^
+    calc ∫⁻ U,𝒝 (‖deriv (characteristic U) z‖ ^q) ∂μ
+        ≤ ∫⁻ U,(1+𝒝 (‖deriv (characteristic U) z‖ ^
             ((2*(⌈q⌉₊+1):ℕ):ℝ))) ∂μ:=by
           refine lintegral_mono fun U=>?_
-          rw [←ENNReal.ofReal_one,<-ENNReal.ofReal_add zero_le_one
-            (Real.rpow_nonneg (norm_nonneg _) _)]
-          exact ENNReal.ofReal_le_ofReal (OMA.AB.zQb6 (norm_nonneg _) hq0 hqk)
-      _ = 1 +∫⁻ U,ENNReal.ofReal (‖deriv (characteristic U) z‖ ^
+          rw [←𝔀,<-𝓶 zero_le_one
+            (𝒩 (norm_nonneg _) _)]
+          exact 𝒰 (OMA.AB.zQb6 (norm_nonneg _) hq0 hqk)
+      _ = 1 +∫⁻ U,𝒝 (‖deriv (characteristic U) z‖ ^
             ((2*(⌈q⌉₊+1):ℕ):ℝ)) ∂μ:=by
           rw [lintegral_add_left measurable_const,lintegral_const,measure_univ,mul_one]
-      _<=1+ENNReal.ofReal C:=add_le_add_right (hC n μ hμ zQ8) 1
-      _ ≤ ENNReal.ofReal (1+max C 0):=by
-          rw [ENNReal.ofReal_add zero_le_one (le_max_right _ _),ENNReal.ofReal_one]
-          exact add_le_add_right (ENNReal.ofReal_le_ofReal (le_max_left _ _)) 1
+      _<=1+𝒝 C:=add_le_add_right (hC n μ hμ zQ8) 1
+      _ ≤ 𝒝 (1+max C 0):=by
+          rw [𝓶 zero_le_one (le_max_right _ _),𝔀]
+          exact add_le_add_right (𝒰 (le_max_left _ _)) 1
   · obtain ⟨C,N0,hC⟩:=OMA.AB.zQbz zQej hz (h5 z hz) (q:=-q) (by linarith)
       (by linarith)
     refine zQb7 q C N0 fun n hn μ hμ zQ8=>?_
@@ -10772,8 +10493,7 @@ theorem main_of_P5 (h5:∀ z:ℂ, ‖z‖ <1->OMA.AB.zQ89 z):
         let t:ℂ:=(‖z‖ :ℂ)^2
         (∀ᶠ n:ℕ in atTop,Integrable (derivativePower z s) (μ n))∧
         Tendsto (fun n:ℕ=>∫ U:UGroup n,derivativePower z s U ∂(μ n)) atTop
-          (𝓝 (Complex.exp (-(s^2*t))*Complex.Gamma (s+1)/
-            Complex.cpow (1-t) (s^2+2*s)*kummerAtOne (s+1) (s^2*t))):=
+          (𝓝 (𝒞 (-(s^2*t))*𝓯 (s+1)/ 𝔶 (1-t) (s^2+2*s)*kummerAtOne (s+1) (s^2*t))):=
   zQi0 (zQle h5)
 end OMA.FIN
 end

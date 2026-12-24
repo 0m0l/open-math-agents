@@ -1,27 +1,35 @@
 import OMAStatements.S_oeis_a133058
 
+open OMA.S_oeis_a133058
+
 set_option maxRecDepth 100000 in
-open OMA.S_oeis_a133058 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a133058.main := by
-  have st (n : ℕ) : a133058 (n+2) = aStep133058 (a133058 (n+1)) (n+2) := rfl
-  have c (t : ℕ) (h : a133058 (638+4*t) = 1) : a133058 (639+4*t) = 641+4*t ∧
-      a133058 (640+4*t) = 2*(641+4*t) ∧ a133058 (641+4*t) = 2 ∧ a133058 (638+4*(t+1)) = 1 := by
-    have h1 : a133058 (639+4*t) = 641+4*t := by
-      rw [show 639+4*t = 637+4*t+2 by ring, st, show 637+4*t+1 = 638+4*t by ring, h]
-      simp [aStep133058]; ring
-    have h2 : a133058 (640+4*t) = 2*(641+4*t) := by
-      rw [show 640+4*t = 638+4*t+2 by ring, st, show 638+4*t+1 = 639+4*t by ring, h1]
-      simp [aStep133058, show 641+4*t = 638+4*t+2+1 by ring]; ring
-    have h3 : a133058 (641+4*t) = 2 := by
-      rw [show 641+4*t = 639+4*t+2 by ring, st, show 639+4*t+1 = 640+4*t by ring, h2,
-        show 639+4*t+2 = 641+4*t by ring]
-      simp only [aStep133058, Nat.gcd_mul_left_left, show 641+4*t ≠ 1 by omega, if_false]
+  have step (n : ℕ) : a133058 (n + 2) = aStep133058 (a133058 (n + 1)) (n + 2) := rfl
+  have cycle (s : ℕ) (h : a133058 (s + 2) = 1) (he : 2 ∣ s + 6) :
+      a133058 (s + 3) = s + 5 ∧ a133058 (s + 4) = 2 * (s + 5) ∧
+      a133058 (s + 5) = 2 ∧ a133058 (s + 6) = 1 := by
+    have h1 : a133058 (s + 3) = s + 5 := by
+      rw [step (s + 1), h]
+      simp [aStep133058] <;> omega
+    have h2 : a133058 (s + 4) = 2 * (s + 5) := by
+      have hg := (Nat.gcd_self_add_left (s + 4) 1).trans (Nat.gcd_one_left _)
+      rw [step (s + 2), h1, aStep133058, if_pos hg]
+      omega
+    have h3 : a133058 (s + 5) = 2 := by
+      rw [step (s + 3), h2]
+      simp only [aStep133058, Nat.gcd_mul_left_left, if_neg (show s + 5 ≠ 1 by omega)]
       exact Nat.mul_div_cancel _ (by omega)
-    refine ⟨h1, h2, h3, ?_⟩
-    rw [show 638+4*(t+1) = 640+4*t+2 by ring, st, show 640+4*t+1 = 641+4*t by ring, h3]
-    simp [aStep133058, show Nat.gcd 2 (640+4*t+2) = 2 from Nat.gcd_eq_left ⟨321+2*t, by ring⟩]
-  have q (t : ℕ) : a133058 (638+4*t) = 1 := by
+    exact ⟨h1, h2, h3, by
+      rw [step (s + 4), h3]
+      simp [aStep133058, Nat.gcd_eq_left he]⟩
+  have even (t : ℕ) : 2 ∣ 636 + 4 * t + 6 := ⟨321 + 2 * t, by omega⟩
+  have start (t : ℕ) : a133058 (636 + 4 * t + 2) = 1 := by
     induction t with
     | zero => decide
-    | succ t ih => exact (c t ih).2.2.2
-  exact fun t => ⟨q t, (c t (q t)).1, (c t (q t)).2.1, (c t (q t)).2.2.1⟩
+    | succ t ih =>
+      simpa only [show 636 + 4 * (t + 1) + 2 = 636 + 4 * t + 6 by omega] using
+        (cycle _ ih (even t)).2.2.2
+  intro t
+  obtain ⟨h1, h2, h3, _⟩ := cycle _ (start t) (even t)
+  have block := And.intro (start t) (And.intro h1 (And.intro h2 h3))
+  simpa only [Nat.add_right_comm 636 (4 * t)] using block

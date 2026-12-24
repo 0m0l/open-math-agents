@@ -17,14 +17,13 @@ private theorem cone {V : Type} [DecidableEq V] (K A : PreAbstractSimplicialComp
   have extend : ∀ u : Finset V, (∀ w ∈ u, ({w} : Finset V) ∈ A) → t ∪ u ∈ K := by
     intro u
     induction u using Finset.induction_on with
-    | empty => simpa using fun _ : (∀ w ∈ (∅ : Finset V), ({w} : Finset V) ∈ A) => htK
+    | empty => intro _; simpa using htK
     | @insert w u hw ih =>
       intro hu
       have htu := ih (fun z hz => hu z (mem_insert_of_mem hz))
       have hn : t ∪ u ∉ A := fun ha => htA
         (A.isRelLowerSet_faces ha |>.2 subset_union_left (K.isRelLowerSet_faces htK).1)
-      have hEq : t ∪ insert w u = insert w (t ∪ u) := Finset.union_insert ..
-      rw [hEq]
+      rw [Finset.union_insert]
       exact he (t ∪ u) htu hn w (hu w (mem_insert_self _ _))
   intro v hv s hs
   by_cases ha : s ∈ A
@@ -57,8 +56,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_446429.main := by
         intro p hp a b ha hb hab
         obtain ⟨u, hu, hpu⟩ := K.mem_space_iff.mp hp
         have hface : insert v u ∈ K.faces := h v hva u hu
-        have h1 : v ∈ convexHull ℝ (↑(insert v u) : Set E) := subset_convexHull ℝ _ (by simp)
-        have h2 : p ∈ convexHull ℝ (↑(insert v u) : Set E) :=
-          convexHull_mono (by simp) hpu
-        exact K.convexHull_subset_space hface ((convex_convexHull ℝ _).starConvex h1 h2 ha hb hab)
+        exact K.convexHull_subset_space hface ((convex_convexHull ℝ _).starConvex
+          (subset_convexHull ℝ _ (by simp)) (convexHull_mono (by simp) hpu) ha hb hab)
       exact star.contractibleSpace ⟨v, K.vertices_subset_space hvk⟩
+

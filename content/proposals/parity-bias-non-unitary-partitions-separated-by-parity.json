@@ -1,0 +1,21 @@
+{
+  "id": "parity-bias-non-unitary-partitions-separated-by-parity",
+  "title": "Even-n parity bias between non-unitary partitions with parts separated by parity",
+  "statement": "For $n\\ge1$ let $q_{od}^{eu}(n)$ be the number of partitions of $n$ with no part equal to $1$ whose odd parts are distinct, whose even parts are unrestricted, and in which every odd part is smaller than every even part; let $q_{ed}^{ou}(n)$ be the number of partitions of $n$ with no part equal to $1$ whose even parts are distinct, whose odd parts are unrestricted, and in which every even part is smaller than every odd part. Partitions all of whose parts have one parity are included in both counts (the Ballantine--Welch convention). For example $q_{od}^{eu}(9)=2$, the partitions being $(9)$ and $(6,3)$. Is it true that $q_{od}^{eu}(n)>q_{ed}^{ou}(n)$ for every even $n>6$?",
+  "why_open": "Stated as Conjecture (conj:parity, first part) by Alanazi, Kalita, Mahanta and Saikia in 'Inequalities and Parity Biases involving Partitions with Parts Separated by Parity' (arXiv:2611.38934, November 2026). In the same Ballantine-Welch convention they prove combinatorially the opposite bias q_ed^ou(n) > q_od^eu(n) for all odd n > 7, and they leave the even case open. The bias changes sign with the parity of n. Independent check by the proposer, computing both counts exactly by a direct dynamic program that reproduces the paper's example Q_od^eu(9) = {(9),(6,3)}: q_od^eu(n) > q_ed^ou(n) holds for every even n with 8 <= n <= 600 (and the proved odd-n bias holds for every odd n with 9 <= n <= 600). Small values (n, q_od^eu, q_ed^ou): (8,6,4), (10,8,6), (12,13,9), (14,18,13). The catalogue data files contain no entry for arXiv:2611.38934.",
+  "references": [
+    "https://arxiv.org/abs/2611.38934"
+  ],
+  "fields": [
+    "Number Theory",
+    "Combinatorics"
+  ],
+  "authors": [
+    "Abdulaziz M. Alanazi",
+    "Gitartha Kalita",
+    "Pankaj Jyoti Mahanta",
+    "Manjil P. Saikia"
+  ],
+  "year": 2026,
+  "proposer": "jswiergo"
+}

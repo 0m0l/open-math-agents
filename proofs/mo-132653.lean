@@ -1,1921 +1,1612 @@
 import OMAStatements.S_mo_132653
 
 /-!
-# Solution to MathOverflow 132653: Pivotal coalitions in the uniform balls and bins model
+# Proof of pivotal coalition identities, bounds, and dense-regime limits
 
 We prove all six parts of `OMA.S_mo_132653.main`:
-1. Double-sum identity: `∑_{t=1}^{∑ w} count w a b k t = C(n-2, k) * (w b - w a)`.
-2. Support bound: `count w a b k t = 0` when `t ≤ (k+1)*w a` or `(k+1)*w b < t`.
-3. Complement symmetry: `count w a b k t = count w a b (n-2-k) (∑ w + 1 - t)` via `S ↦ U \ S`.
-4. Window failure bound via union bound over:
-   - extreme-bin probabilities (multinomial negative association proved elementarily by
-     conditioning on prefix bin-sum + Chebyshev's sum inequality for opposite monotonicities),
-   - deviant `k`-subsets (exact `Bin(m, k/n)` variance `m*(k/n)*(1 - k/n) ≤ k*(m/n)` +
-     Chebyshev + Markov).
-5. Central failure bound via Cramér exponential tilting (`q = (1 ± 4r/l)/n`) + Chebyshev
-   lower bounds on `Bin(m, 1/n)` upper and lower tails (using only `log(1+x) ≤ x`,
-   `1 - 1/x ≤ log x`, and `1 + x ≤ exp x`).
-6. Dense-regime convergence `centralFailure (m n) n (k n) ε → 0` by squeeze from Part 5.
+1. Exact telescope identity for pivotal counts summed over quotas.
+2. Vanishing of pivotal counts outside the min/max load window.
+3. Complement symmetry between `k`-subsets and `(n - 2 - k)`-subsets.
+4. Union bound combining negative association of bin loads and subset Chebyshev/Markov bounds.
+5. Exponentially small boundary-extreme tail bounds via tilted binomial measures and Chebyshev.
+6. Dense-regime convergence to zero of the failure probability.
 -/
 
-namespace OMA.S_mo_132653_Proof
+open OMA.S_mo_132653
+open Finset Filter
+open scoped Topology BigOperators
 
-open Finset Real Filter OMA.S_mo_132653
-open OMA.S_mo_132653.BinLoadMoments OMA.S_mo_132653.PivotalSets
-open OMA.S_mo_132653.BinExtremes OMA.S_mo_132653.PivotalLimits OMA.S_mo_132653.PivotalResult
-open scoped Topology
+section Combinatorics
+open scoped Classical
 
-/-! ### Part 1, Part 2, Part 3: Combinatorial Identities for `PivotalSets.count` -/
-
-private lemma card_erase_erase {n : ℕ} {a b : Fin n} (hab : a ≠ b) :
-    ((Finset.univ.erase a).erase b).card = n - 2 := by
-  have hb : b ∈ (Finset.univ : Finset (Fin n)).erase a :=
-    Finset.mem_erase.2 ⟨hab.symm, Finset.mem_univ b⟩
-  rw [Finset.card_erase_of_mem hb, Finset.card_erase_of_mem (Finset.mem_univ a),
-    Finset.card_univ, Fintype.card_fin]
+private lemma pivotal_diff_iff {n : ℕ} {w : Fin n → ℕ} {S : Finset (Fin n)}
+    {a b : Fin n} (ha : a ∉ S) (hb : b ∉ S) {t : ℕ} :
+    PivotalSets.pivotal w S b t ∧ ¬ PivotalSets.pivotal w S a t ↔
+      PivotalSets.load w S + w a < t ∧ t ≤ PivotalSets.load w S + w b := by
+  simp only [PivotalSets.pivotal, PivotalSets.load, Finset.sum_insert ha, Finset.sum_insert hb]
   omega
+
+private lemma mem_eligible_iff {n : ℕ} {a b : Fin n} {k : ℕ} {S : Finset (Fin n)} :
+    S ∈ PivotalSets.eligible a b k ↔ S.card = k ∧ a ∉ S ∧ b ∉ S := by
+  simp only [PivotalSets.eligible, Finset.mem_powersetCard, Finset.subset_iff,
+    Finset.mem_erase, Finset.mem_univ, and_true]
+  constructor
+  · rintro ⟨hsub, hcard⟩
+    exact ⟨hcard, fun ha => (hsub ha).2 rfl, fun hb => (hsub hb).1 rfl⟩
+  · rintro ⟨hcard, ha, hb⟩
+    refine ⟨fun x hx => ⟨?_, ?_⟩, hcard⟩
+    · rintro rfl; exact hb hx
+    · rintro rfl; exact ha hx
 
 private lemma card_eligible {n : ℕ} {a b : Fin n} (hab : a ≠ b) (k : ℕ) :
-    (eligible a b k).card = (n - 2).choose k := by
-  rw [eligible, Finset.card_powersetCard, card_erase_erase hab]
+    (PivotalSets.eligible a b k).card = (n - 2).choose k := by
+  rw [PivotalSets.eligible, Finset.card_powersetCard,
+    Finset.card_erase_of_mem (Finset.mem_erase.mpr ⟨hab.symm, Finset.mem_univ _⟩),
+    Finset.card_erase_of_mem (Finset.mem_univ _), Finset.card_univ, Fintype.card_fin]
+  congr 1
 
-private lemma pivotal_diff_iff {n : ℕ} (w : Fin n → ℕ) {a b : Fin n} {S : Finset (Fin n)}
-    (ha : a ∉ S) (hb : b ∉ S) (t : ℕ) :
-    (pivotal w S b t ∧ ¬ pivotal w S a t) ↔
-      PivotalSets.load w S + w a < t ∧ t ≤ PivotalSets.load w S + w b := by
-  simp only [pivotal, PivotalSets.load, Finset.sum_insert ha, Finset.sum_insert hb]
+private lemma load_add_le_load_univ {n : ℕ} (w : Fin n → ℕ) {S : Finset (Fin n)}
+    {a b : Fin n} (hab : a ≠ b) (ha : a ∉ S) (hb : b ∉ S) :
+    PivotalSets.load w S + w a + w b ≤ PivotalSets.load w Finset.univ := by
+  have hsub : insert a (insert b S) ⊆ Finset.univ := Finset.subset_univ _
+  have hsum := Finset.sum_le_sum_of_subset (f := w) hsub
+  have habS : a ∉ insert b S := by
+    simp [Finset.mem_insert, hab, ha]
+  rw [Finset.sum_insert habS, Finset.sum_insert hb] at hsum
+  change PivotalSets.load w S + w a + w b ≤ PivotalSets.load w Finset.univ at *
+  change w a + (w b + ∑ i ∈ S, w i) ≤ ∑ i ∈ Finset.univ, w i at hsum
+  unfold PivotalSets.load
   omega
 
-private lemma part1 :
-    ∀ {n : ℕ} (w : Fin n → ℕ) {a b : Fin n}, a ≠ b → ∀ k,
-      ∑ t ∈ Finset.Ioc 0 (PivotalSets.load w Finset.univ), count w a b k t =
-        (n - 2).choose k * (w b - w a) := by
-  intro n w a b hab k
-  classical
-  simp only [count, Finset.card_filter]
+private theorem part1 {n : ℕ} (w : Fin n → ℕ) {a b : Fin n} (hab : a ≠ b) (k : ℕ) :
+    ∑ t ∈ Finset.Ioc 0 (PivotalSets.load w Finset.univ), PivotalSets.count w a b k t =
+      (n - 2).choose k * (w b - w a) := by
+  have hcount : ∀ t, PivotalSets.count w a b k t =
+      ∑ S ∈ PivotalSets.eligible a b k,
+        if PivotalSets.pivotal w S b t ∧ ¬ PivotalSets.pivotal w S a t then 1 else 0 := by
+    intro t
+    rw [PivotalSets.count, Finset.card_filter]
+  simp_rw [hcount]
   rw [Finset.sum_comm]
-  have hinner : ∀ S ∈ eligible a b k,
-      (∑ t ∈ Finset.Ioc 0 (PivotalSets.load w Finset.univ),
-        if pivotal w S b t ∧ ¬ pivotal w S a t then 1 else 0) = w b - w a := by
+  have hinner : ∀ S ∈ PivotalSets.eligible a b k,
+      ∑ t ∈ Finset.Ioc 0 (PivotalSets.load w Finset.univ),
+        (if PivotalSets.pivotal w S b t ∧ ¬ PivotalSets.pivotal w S a t then 1 else 0) =
+      w b - w a := by
     intro S hS
-    rw [eligible, Finset.mem_powersetCard] at hS
-    have hsub : S ⊆ (Finset.univ.erase a).erase b := hS.1
-    have ha : a ∉ S := fun h => (Finset.mem_erase.1 (Finset.mem_erase.1 (hsub h)).2).1 rfl
-    have hb : b ∉ S := fun h => (Finset.mem_erase.1 (hsub h)).1 rfl
-    have hle_univ : PivotalSets.load w S + w b ≤ PivotalSets.load w Finset.univ := by
-      have h1 : PivotalSets.load w (insert b S) ≤ PivotalSets.load w Finset.univ :=
-        Finset.sum_le_sum_of_subset (Finset.subset_univ _)
-      simpa [PivotalSets.load, Finset.sum_insert hb, add_comm] using h1
+    rcases mem_eligible_iff.mp hS with ⟨_, ha, hb⟩
+    have hle := load_add_le_load_univ w hab ha hb
+    have hiff : ∀ t ∈ Finset.Ioc 0 (PivotalSets.load w Finset.univ),
+        (PivotalSets.pivotal w S b t ∧ ¬ PivotalSets.pivotal w S a t) ↔
+          t ∈ Finset.Ioc (PivotalSets.load w S + w a) (PivotalSets.load w S + w b) := by
+      intro t _
+      rw [pivotal_diff_iff ha hb, Finset.mem_Ioc]
     rw [← Finset.card_filter]
-    have hfilt :
-        (Finset.Ioc 0 (PivotalSets.load w Finset.univ)).filter
-          (fun t => pivotal w S b t ∧ ¬ pivotal w S a t) =
+    have hfilt : (Finset.Ioc 0 (PivotalSets.load w Finset.univ)).filter
+        (fun t => PivotalSets.pivotal w S b t ∧ ¬ PivotalSets.pivotal w S a t) =
         Finset.Ioc (PivotalSets.load w S + w a) (PivotalSets.load w S + w b) := by
       ext t
-      simp only [Finset.mem_filter, Finset.mem_Ioc, pivotal_diff_iff w ha hb]
-      omega
+      simp only [Finset.mem_filter, Finset.mem_Ioc]
+      constructor
+      · rintro ⟨_, h⟩
+        exact (pivotal_diff_iff ha hb).mp h
+      · intro ht
+        exact ⟨⟨by omega, by omega⟩, (pivotal_diff_iff ha hb).mpr ht⟩
     rw [hfilt, Nat.card_Ioc]
     omega
-  rw [Finset.sum_congr rfl hinner, Finset.sum_const, smul_eq_mul, card_eligible hab k]
+  rw [Finset.sum_congr rfl hinner, Finset.sum_const, smul_eq_mul, card_eligible hab]
 
-private lemma part2 :
-    ∀ {n : ℕ} (w : Fin n → ℕ) (a b : Fin n) (k t : ℕ),
-      (∀ i, w a ≤ w i) → (∀ i, w i ≤ w b) →
-      (t ≤ (k + 1) * w a ∨ (k + 1) * w b < t) → count w a b k t = 0 := by
-  intro n w a b k t hmin hmax ht
-  classical
-  rw [count, Finset.card_eq_zero, Finset.filter_eq_empty_iff]
+private theorem part2 {n : ℕ} (w : Fin n → ℕ) (a b : Fin n) (k t : ℕ)
+    (ha : ∀ i, w a ≤ w i) (hb : ∀ i, w i ≤ w b)
+    (ht : t ≤ (k + 1) * w a ∨ (k + 1) * w b < t) :
+    PivotalSets.count w a b k t = 0 := by
+  rw [PivotalSets.count, Finset.card_eq_zero, Finset.filter_eq_empty_iff]
   intro S hS
-  rw [eligible, Finset.mem_powersetCard] at hS
-  have hsub : S ⊆ (Finset.univ.erase a).erase b := hS.1
-  have hcard : S.card = k := hS.2
-  have ha : a ∉ S := fun h => (Finset.mem_erase.1 (Finset.mem_erase.1 (hsub h)).2).1 rfl
-  have hb : b ∉ S := fun h => (Finset.mem_erase.1 (hsub h)).1 rfl
+  rcases mem_eligible_iff.mp hS with ⟨hcard, haS, hbS⟩
+  rw [pivotal_diff_iff haS hbS]
   have hlo : k * w a ≤ PivotalSets.load w S := by
-    calc k * w a = ∑ _ ∈ S, w a := by rw [Finset.sum_const, smul_eq_mul, hcard]
-      _ ≤ ∑ i ∈ S, w i := Finset.sum_le_sum fun i _ => hmin i
+    calc k * w a = ∑ _i ∈ S, w a := by simp [hcard]
+    _ ≤ ∑ i ∈ S, w i := Finset.sum_le_sum fun i _ => ha i
   have hhi : PivotalSets.load w S ≤ k * w b := by
-    calc ∑ i ∈ S, w i ≤ ∑ _ ∈ S, w b := Finset.sum_le_sum fun i _ => hmax i
-      _ = k * w b := by rw [Finset.sum_const, smul_eq_mul, hcard]
-  rw [pivotal_diff_iff w ha hb]
-  rcases ht with h1 | h2
-  · intro ⟨hgt, _⟩
-    have : (k + 1) * w a = k * w a + w a := by ring
-    omega
-  · intro ⟨_, hle⟩
-    have : (k + 1) * w b = k * w b + w b := by ring
-    omega
+    calc ∑ i ∈ S, w i ≤ ∑ _i ∈ S, w b := Finset.sum_le_sum fun i _ => hb i
+    _ = k * w b := by simp [hcard]
+  have h1' : (k + 1) * w a = k * w a + w a := by ring
+  have h2' : (k + 1) * w b = k * w b + w b := by ring
+  rcases ht with h1 | h2 <;> omega
 
-private lemma part3 :
-    ∀ {n : ℕ} (w : Fin n → ℕ) {a b : Fin n}, a ≠ b → ∀ {k t},
-      k ≤ n - 2 → t ≤ PivotalSets.load w Finset.univ + 1 →
-      count w a b k t = count w a b (n - 2 - k) (PivotalSets.load w Finset.univ + 1 - t) := by
-  intro n w a b hab k t hk ht
-  set U : Finset (Fin n) := (Finset.univ.erase a).erase b
-  have hU_card : U.card = n - 2 := card_erase_erase hab
-  have haU : a ∉ U := fun h => (Finset.mem_erase.1 (Finset.mem_erase.1 h).2).1 rfl
-  have hbU : b ∉ U := fun h => (Finset.mem_erase.1 h).1 rfl
-  have huniv_eq : PivotalSets.load w Finset.univ = PivotalSets.load w U + w a + w b := by
-    have h1 : insert b U = Finset.univ.erase a :=
-      Finset.insert_erase (Finset.mem_erase.2 ⟨hab.symm, Finset.mem_univ b⟩)
-    have h2 : insert a (insert b U) = Finset.univ := by
-      rw [h1]
-      exact Finset.insert_erase (Finset.mem_univ a)
-    have ha_ib : a ∉ insert b U := by rw [h1]; exact Finset.notMem_erase a _
-    unfold PivotalSets.load
-    rw [← h2, Finset.sum_insert ha_ib, Finset.sum_insert hbU]
+private theorem part3 {n : ℕ} (w : Fin n → ℕ) {a b : Fin n} (hab : a ≠ b) {k t : ℕ}
+    (hk : k ≤ n - 2) (ht : t ≤ PivotalSets.load w Finset.univ + 1) :
+    PivotalSets.count w a b k t =
+      PivotalSets.count w a b (n - 2 - k) (PivotalSets.load w Finset.univ + 1 - t) := by
+  let U : Finset (Fin n) := (Finset.univ.erase a).erase b
+  have hUcard : U.card = n - 2 := by
+    rw [Finset.card_erase_of_mem (Finset.mem_erase.mpr ⟨hab.symm, Finset.mem_univ _⟩),
+      Finset.card_erase_of_mem (Finset.mem_univ _), Finset.card_univ, Fintype.card_fin]
     omega
-  unfold count
+  have hload_comp : ∀ S ⊆ U,
+      PivotalSets.load w (U \ S) + PivotalSets.load w S + w a + w b =
+        PivotalSets.load w Finset.univ := by
+    intro S hSU
+    have hdisj : Disjoint (U \ S) S := Finset.sdiff_disjoint
+    have hunion : (U \ S) ∪ S = U := Finset.sdiff_union_of_subset hSU
+    have hUsum : PivotalSets.load w (U \ S) + PivotalSets.load w S = PivotalSets.load w U := by
+      unfold PivotalSets.load
+      rw [← Finset.sum_union hdisj, hunion]
+    have haU : a ∉ U := fun h => (Finset.mem_erase.mp (Finset.mem_erase.mp h).2).1 rfl
+    have hbU : b ∉ U := fun h => (Finset.mem_erase.mp h).1 rfl
+    have hUuniv : insert a (insert b U) = Finset.univ := by
+      ext x
+      simp only [Finset.mem_insert, Finset.mem_univ, U, Finset.mem_erase]
+      tauto
+    have hsumU : PivotalSets.load w Finset.univ = w a + w b + PivotalSets.load w U := by
+      unfold PivotalSets.load
+      rw [← hUuniv, Finset.sum_insert (by simp [haU, hab]), Finset.sum_insert hbU]
+      ring
+    omega
+  have haU : a ∉ U := fun h => (Finset.mem_erase.mp (Finset.mem_erase.mp h).2).1 rfl
+  have hbU : b ∉ U := fun h => (Finset.mem_erase.mp h).1 rfl
+  unfold PivotalSets.count PivotalSets.eligible
   refine Finset.card_bij (fun S _ => U \ S) ?_ ?_ ?_
   · intro S hS
-    simp only [Finset.mem_filter, eligible, Finset.mem_powersetCard] at hS ⊢
+    simp only [Finset.mem_filter, Finset.mem_powersetCard] at hS ⊢
     rcases hS with ⟨⟨hSU, hScard⟩, hpiv⟩
     have haS : a ∉ S := fun h => haU (hSU h)
     have hbS : b ∉ S := fun h => hbU (hSU h)
-    have haS' : a ∉ U \ S := fun h => haU (Finset.mem_sdiff.1 h).1
-    have hbS' : b ∉ U \ S := fun h => hbU (Finset.mem_sdiff.1 h).1
-    rw [pivotal_diff_iff w haS hbS] at hpiv
-    rw [pivotal_diff_iff w haS' hbS']
-    have hsum_split : PivotalSets.load w (U \ S) + PivotalSets.load w S = PivotalSets.load w U :=
-      Finset.sum_sdiff hSU
+    have haUS : a ∉ U \ S := fun h => haU (Finset.sdiff_subset h)
+    have hbUS : b ∉ U \ S := fun h => hbU (Finset.sdiff_subset h)
+    rw [pivotal_diff_iff haS hbS] at hpiv
+    have hcomp := hload_comp S hSU
     refine ⟨⟨Finset.sdiff_subset, ?_⟩, ?_⟩
-    · rw [Finset.card_sdiff_of_subset hSU, hU_card, hScard]
-    · omega
-  · intro S₁ hS₁ S₂ hS₂ heq
-    simp only [Finset.mem_filter, eligible, Finset.mem_powersetCard] at hS₁ hS₂
-    have h1 := congrArg (U \ ·) heq
-    rw [Finset.sdiff_sdiff_eq_self hS₁.1.1, Finset.sdiff_sdiff_eq_self hS₂.1.1] at h1; exact h1
-  · intro S' hS'
-    simp only [Finset.mem_filter, eligible, Finset.mem_powersetCard] at hS'
-    rcases hS' with ⟨⟨hS'U, hS'card⟩, hpiv'⟩
-    refine ⟨U \ S', ?_, Finset.sdiff_sdiff_eq_self hS'U⟩
-    simp only [Finset.mem_filter, eligible, Finset.mem_powersetCard]
-    have haS' : a ∉ S' := fun h => haU (hS'U h)
-    have hbS' : b ∉ S' := fun h => hbU (hS'U h)
-    have haS : a ∉ U \ S' := fun h => haU (Finset.mem_sdiff.1 h).1
-    have hbS : b ∉ U \ S' := fun h => hbU (Finset.mem_sdiff.1 h).1
-    rw [pivotal_diff_iff w haS' hbS'] at hpiv'
-    rw [pivotal_diff_iff w haS hbS]
-    have hsum_split : PivotalSets.load w (U \ S') + PivotalSets.load w S' = PivotalSets.load w U :=
-      Finset.sum_sdiff hS'U
-    refine ⟨⟨Finset.sdiff_subset, ?_⟩, ?_⟩
-    · rw [Finset.card_sdiff_of_subset hS'U, hU_card, hS'card]
+    · rw [Finset.card_sdiff_of_subset hSU, hUcard, hScard]
+    · rw [pivotal_diff_iff haUS hbUS]
       omega
-    · omega
+  · intro S1 hS1 S2 hS2 heq
+    simp only [Finset.mem_filter, Finset.mem_powersetCard] at hS1 hS2
+    have h1 := congrArg (fun X => U \ X) heq
+    rwa [Finset.sdiff_sdiff_eq_self hS1.1.1, Finset.sdiff_sdiff_eq_self hS2.1.1] at h1
+  · intro T hT
+    simp only [Finset.mem_filter, Finset.mem_powersetCard] at hT
+    rcases hT with ⟨⟨hTU, hTcard⟩, hpiv⟩
+    refine ⟨U \ T, ?_, Finset.sdiff_sdiff_eq_self hTU⟩
+    simp only [Finset.mem_filter, Finset.mem_powersetCard]
+    have haT : a ∉ T := fun h => haU (hTU h)
+    have hbT : b ∉ T := fun h => hbU (hTU h)
+    have haUT : a ∉ U \ T := fun h => haU (Finset.sdiff_subset h)
+    have hbUT : b ∉ U \ T := fun h => hbU (Finset.sdiff_subset h)
+    rw [pivotal_diff_iff haT hbT] at hpiv
+    have hcomp := hload_comp T hTU
+    refine ⟨⟨Finset.sdiff_subset, ?_⟩, ?_⟩
+    · rw [Finset.card_sdiff_of_subset hTU, hUcard, hTcard]; omega
+    · rw [pivotal_diff_iff haUT hbUT]
+      omega
 
-/-! ### Helper Section: Binomial Expectation, Chebyshev Sum Inequality, and Allocation Means -/
+end Combinatorics
 
-private noncomputable def binomExpect (p : ℝ) (f : ℕ → ℝ) (m s : ℕ) : ℝ :=
-  ∑ j ∈ Finset.range (m + 1), (m.choose j : ℝ) * p ^ j * (1 - p) ^ (m - j) * f (s + j)
+section BinomialMoments
 
-private lemma binomExpect_zero (p : ℝ) (f : ℕ → ℝ) (s : ℕ) :
-    binomExpect p f 0 s = f s := by
-  simp [binomExpect]
+noncomputable def binomPMF (m : ℕ) (p : ℝ) (j : ℕ) : ℝ :=
+  (m.choose j : ℝ) * p ^ j * (1 - p) ^ (m - j)
 
-private lemma binomExpect_succ (p : ℝ) (f : ℕ → ℝ) (m s : ℕ) :
-    binomExpect p f (m + 1) s =
-      p * binomExpect p f m (s + 1) + (1 - p) * binomExpect p f m s := by
-  unfold binomExpect
-  rw [Finset.mul_sum, Finset.mul_sum]
-  have hL :
-      (∑ j ∈ Finset.range (m + 1 + 1),
-        ((m + 1).choose j : ℝ) * p ^ j * (1 - p) ^ (m + 1 - j) * f (s + j)) =
-      (1 - p) ^ (m + 1) * f s +
-      (∑ j ∈ Finset.range m,
-        (m.choose j : ℝ) * p ^ (j + 1) * (1 - p) ^ (m - j) * f (s + (j + 1))) +
-      (∑ j ∈ Finset.range m,
-        (m.choose (j + 1) : ℝ) * p ^ (j + 1) * (1 - p) ^ (m - j) * f (s + (j + 1))) +
-      p ^ (m + 1) * f (s + (m + 1)) := by
-    rw [Finset.sum_range_succ, Finset.sum_range_succ']
-    simp only [Nat.choose_zero_right, Nat.cast_one, pow_zero, one_mul, Nat.sub_zero, add_zero,
-      Nat.choose_self, Nat.sub_self, mul_one]
-    have hmid :
-        (∑ j ∈ Finset.range m,
-          ((m + 1).choose (j + 1) : ℝ) * p ^ (j + 1) * (1 - p) ^ (m + 1 - (j + 1)) * f (s + (j + 1))) =
-        (∑ j ∈ Finset.range m,
-          (m.choose j : ℝ) * p ^ (j + 1) * (1 - p) ^ (m - j) * f (s + (j + 1))) +
-        (∑ j ∈ Finset.range m,
-          (m.choose (j + 1) : ℝ) * p ^ (j + 1) * (1 - p) ^ (m - j) * f (s + (j + 1))) := by
-      rw [← Finset.sum_add_distrib]
-      refine Finset.sum_congr rfl fun j _ => ?_
-      rw [Nat.choose_succ_succ, Nat.cast_add, Nat.succ_sub_succ]
-      ring
-    rw [hmid]
-    ring
-  have hR1 :
-      (∑ j ∈ Finset.range (m + 1),
-        p * ((m.choose j : ℝ) * p ^ j * (1 - p) ^ (m - j) * f (s + 1 + j))) =
-      (∑ j ∈ Finset.range m,
-        (m.choose j : ℝ) * p ^ (j + 1) * (1 - p) ^ (m - j) * f (s + (j + 1))) +
-      p ^ (m + 1) * f (s + (m + 1)) := by
-    rw [Finset.sum_range_succ]
-    simp only [Nat.choose_self, Nat.cast_one, one_mul, Nat.sub_self, pow_zero, mul_one]
-    congr 1
-    · refine Finset.sum_congr rfl fun j _ => ?_
-      have hs : s + 1 + j = s + (j + 1) := by omega
-      rw [hs]; ring
-    · have hs : s + 1 + m = s + (m + 1) := by omega
-      rw [hs]; ring
-  have hR2 :
-      (∑ j ∈ Finset.range (m + 1),
-        (1 - p) * ((m.choose j : ℝ) * p ^ j * (1 - p) ^ (m - j) * f (s + j))) =
-      (∑ j ∈ Finset.range m,
-        (m.choose (j + 1) : ℝ) * p ^ (j + 1) * (1 - p) ^ (m - j) * f (s + (j + 1))) +
-      (1 - p) ^ (m + 1) * f s := by
-    rw [Finset.sum_range_succ']
-    simp only [Nat.choose_zero_right, Nat.cast_one, pow_zero, one_mul, Nat.sub_zero, add_zero]
-    congr 1
-    · refine Finset.sum_congr rfl fun j hj => ?_
-      have hjm : j < m := Finset.mem_range.1 hj
-      have hexp : m - j = m - (j + 1) + 1 := by omega
-      rw [hexp, pow_succ]
-      ring
-    · ring
-  rw [hL, hR1, hR2]
-  ring
+noncomputable def binomExp (m : ℕ) (p : ℝ) (g : ℕ → ℝ) : ℝ :=
+  ∑ j ∈ Finset.range (m + 1), binomPMF m p j * g j
 
-private lemma one_eq_binomExpect {n : ℕ} (hn : 0 < n) (f : ℕ → ℝ) (m s : ℕ) :
-    BinExtremes.one n f m s = binomExpect (1 / (n : ℝ)) f m s := by
-  induction m generalizing s with
-  | zero => simp [BinExtremes.one, binomExpect_zero]
-  | succ m ih =>
-    rw [BinExtremes.one, binomExpect_succ, ih (s + 1), ih s]
-    have hn0 : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hn.ne'
-    field_simp [hn0]
+private lemma binomPMF_nonneg {m : ℕ} {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) (j : ℕ) :
+    0 ≤ binomPMF m p j := by
+  unfold binomPMF
+  positivity
 
-private lemma binomExpect_const (p c : ℝ) (m s : ℕ) :
-    binomExpect p (fun _ => c) m s = c := by
-  induction m generalizing s with
-  | zero => simp [binomExpect_zero]
-  | succ m ih =>
-    rw [binomExpect_succ, ih (s + 1), ih s]
-    ring
+private lemma binomExp_congr {m : ℕ} {p : ℝ} {g1 g2 : ℕ → ℝ}
+    (h : ∀ j ≤ m, g1 j = g2 j) : binomExp m p g1 = binomExp m p g2 := by
+  refine Finset.sum_congr rfl fun j hj => ?_
+  rw [h j (Nat.lt_succ_iff.mp (Finset.mem_range.mp hj))]
 
-private lemma binomExpect_add (p : ℝ) (f g : ℕ → ℝ) (m s : ℕ) :
-    binomExpect p (fun x => f x + g x) m s = binomExpect p f m s + binomExpect p g m s := by
-  unfold binomExpect
-  rw [← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun j _ => by ring
+private lemma binomExp_add {m : ℕ} {p : ℝ} (g1 g2 : ℕ → ℝ) :
+    binomExp m p (fun j => g1 j + g2 j) = binomExp m p g1 + binomExp m p g2 := by
+  unfold binomExp
+  simp_rw [mul_add, Finset.sum_add_distrib]
 
-private lemma binomExpect_sub (p : ℝ) (f g : ℕ → ℝ) (m s : ℕ) :
-    binomExpect p (fun x => f x - g x) m s = binomExpect p f m s - binomExpect p g m s := by
-  unfold binomExpect
-  rw [← Finset.sum_sub_distrib]
-  refine Finset.sum_congr rfl fun j _ => by ring
+private lemma binomExp_sub {m : ℕ} {p : ℝ} (g1 g2 : ℕ → ℝ) :
+    binomExp m p (fun j => g1 j - g2 j) = binomExp m p g1 - binomExp m p g2 := by
+  unfold binomExp
+  simp_rw [mul_sub, Finset.sum_sub_distrib]
 
-private lemma binomExpect_mul_const (p c : ℝ) (f : ℕ → ℝ) (m s : ℕ) :
-    binomExpect p (fun x => c * f x) m s = c * binomExpect p f m s := by
-  unfold binomExpect
+private lemma binomExp_smul {m : ℕ} {p : ℝ} (c : ℝ) (g : ℕ → ℝ) :
+    binomExp m p (fun j => c * g j) = c * binomExp m p g := by
+  unfold binomExp
   rw [Finset.mul_sum]
   refine Finset.sum_congr rfl fun j _ => by ring
 
-private lemma binomExpect_mono {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) {f g : ℕ → ℝ}
-    (hfg : ∀ x, f x ≤ g x) (m s : ℕ) :
-    binomExpect p f m s ≤ binomExpect p g m s := by
-  unfold binomExpect
-  refine Finset.sum_le_sum fun j _ => ?_
-  have hwt : 0 ≤ (m.choose j : ℝ) * p ^ j * (1 - p) ^ (m - j) := by positivity
-  exact mul_le_mul_of_nonneg_left (hfg _) hwt
+private lemma binomExp_le {m : ℕ} {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) {g1 g2 : ℕ → ℝ}
+    (h : ∀ j ≤ m, g1 j ≤ g2 j) : binomExp m p g1 ≤ binomExp m p g2 := by
+  refine Finset.sum_le_sum fun j hj => ?_
+  exact mul_le_mul_of_nonneg_left (h j (Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)))
+    (binomPMF_nonneg hp0 hp1 j)
 
-private lemma binomExpect_nonneg {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) {f : ℕ → ℝ}
-    (hf : ∀ x, 0 ≤ f x) (m s : ℕ) :
-    0 ≤ binomExpect p f m s := by
-  rw [← binomExpect_const p 0 m s]
-  exact binomExpect_mono hp0 hp1 hf m s
+private lemma binomExp_nonneg {m : ℕ} {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) {g : ℕ → ℝ}
+    (h : ∀ j ≤ m, 0 ≤ g j) : 0 ≤ binomExp m p g := by
+  refine Finset.sum_nonneg fun j hj => ?_
+  exact mul_nonneg (binomPMF_nonneg hp0 hp1 j) (h j (Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)))
 
-private lemma binomExpect_antitone_m {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) {f : ℕ → ℝ}
-    (hf : Antitone f) {m₁ m₂ : ℕ} (hm : m₁ ≤ m₂) (s : ℕ) :
-    binomExpect p f m₂ s ≤ binomExpect p f m₁ s := by
-  induction hm with
-  | refl => exact le_refl _
-  | @step m _ ih =>
-    refine le_trans ?_ ih
-    rw [binomExpect_succ]
-    have hstep : binomExpect p f m (s + 1) ≤ binomExpect p f m s := by
-      unfold binomExpect
-      refine Finset.sum_le_sum fun j _ => ?_
-      have hwt : 0 ≤ (m.choose j : ℝ) * p ^ j * (1 - p) ^ (m - j) := by
-        have : 0 ≤ 1 - p := sub_nonneg.2 hp1; positivity
-      exact mul_le_mul_of_nonneg_left (hf (by omega)) hwt
-    have h1 : p * binomExpect p f m (s + 1) ≤ p * binomExpect p f m s :=
-      mul_le_mul_of_nonneg_left hstep hp0
-    linarith
-
-private lemma binomExpect_monotone_m {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) {f : ℕ → ℝ}
-    (hf : Monotone f) {m₁ m₂ : ℕ} (hm : m₁ ≤ m₂) (s : ℕ) :
-    binomExpect p f m₁ s ≤ binomExpect p f m₂ s := by
-  induction hm with
-  | refl => exact le_refl _
-  | @step m _ ih =>
-    refine le_trans ih ?_
-    rw [binomExpect_succ]
-    have hstep : binomExpect p f m s ≤ binomExpect p f m (s + 1) := by
-      unfold binomExpect
-      refine Finset.sum_le_sum fun j _ => ?_
-      have hwt : 0 ≤ (m.choose j : ℝ) * p ^ j * (1 - p) ^ (m - j) := by
-        have : 0 ≤ 1 - p := sub_nonneg.2 hp1; positivity
-      exact mul_le_mul_of_nonneg_left (hf (by omega)) hwt
-    have h1 : p * binomExpect p f m s ≤ p * binomExpect p f m (s + 1) :=
-      mul_le_mul_of_nonneg_left hstep hp0
-    linarith
-
-private lemma binomExpect_linear (p : ℝ) (m s : ℕ) :
-    binomExpect p (fun x => (x : ℝ)) m s = (s : ℝ) + (m : ℝ) * p := by
-  induction m generalizing s with
-  | zero => simp [binomExpect_zero]
-  | succ m ih =>
-    rw [binomExpect_succ, ih (s + 1), ih s]
-    push_cast
-    ring
-
-private lemma binomExpect_sq (p : ℝ) (m s : ℕ) :
-    binomExpect p (fun x => ((x : ℝ) - ((s : ℝ) + (m : ℝ) * p)) ^ 2) m s =
-      (m : ℝ) * p * (1 - p) := by
-  induction m generalizing s with
-  | zero => simp [binomExpect_zero]
-  | succ m ih =>
-    rw [binomExpect_succ]
-    have hA :
-        binomExpect p (fun x => ((x : ℝ) - ((s : ℝ) + ((m + 1 : ℕ) : ℝ) * p)) ^ 2) m (s + 1) =
-        binomExpect p (fun x => ((x : ℝ) - (((s + 1 : ℕ) : ℝ) + (m : ℝ) * p)) ^ 2) m (s + 1) +
-        2 * (1 - p) * binomExpect p (fun x => (x : ℝ) - (((s + 1 : ℕ) : ℝ) + (m : ℝ) * p)) m (s + 1) +
-        (1 - p) ^ 2 * binomExpect p (fun _ => 1) m (s + 1) := by
-      have hfun : (fun x : ℕ => ((x : ℝ) - ((s : ℝ) + ((m + 1 : ℕ) : ℝ) * p)) ^ 2) =
-          fun x : ℕ =>
-            (((x : ℝ) - (((s + 1 : ℕ) : ℝ) + (m : ℝ) * p)) ^ 2 +
-            2 * (1 - p) * ((x : ℝ) - (((s + 1 : ℕ) : ℝ) + (m : ℝ) * p))) +
-            (1 - p) ^ 2 * 1 := by
-        funext x; push_cast; ring
-      rw [hfun, binomExpect_add, binomExpect_add, binomExpect_mul_const, binomExpect_mul_const]
-    have hB :
-        binomExpect p (fun x => ((x : ℝ) - ((s : ℝ) + ((m + 1 : ℕ) : ℝ) * p)) ^ 2) m s =
-        binomExpect p (fun x => ((x : ℝ) - ((s : ℝ) + (m : ℝ) * p)) ^ 2) m s +
-        (-2 * p) * binomExpect p (fun x => (x : ℝ) - ((s : ℝ) + (m : ℝ) * p)) m s +
-        p ^ 2 * binomExpect p (fun _ => 1) m s := by
-      have hfun : (fun x : ℕ => ((x : ℝ) - ((s : ℝ) + ((m + 1 : ℕ) : ℝ) * p)) ^ 2) =
-          fun x : ℕ =>
-            (((x : ℝ) - ((s : ℝ) + (m : ℝ) * p)) ^ 2 +
-            (-2 * p) * ((x : ℝ) - ((s : ℝ) + (m : ℝ) * p))) +
-            p ^ 2 * 1 := by
-        funext x; push_cast; ring
-      rw [hfun, binomExpect_add, binomExpect_add, binomExpect_mul_const, binomExpect_mul_const]
-    have hlin1 : binomExpect p (fun x => (x : ℝ) - (((s + 1 : ℕ) : ℝ) + (m : ℝ) * p)) m (s + 1) = 0 := by
-      rw [binomExpect_sub, binomExpect_linear, binomExpect_const]; ring
-    have hlin2 : binomExpect p (fun x => (x : ℝ) - ((s : ℝ) + (m : ℝ) * p)) m s = 0 := by
-      rw [binomExpect_sub, binomExpect_linear, binomExpect_const]; ring
-    rw [hA, hB, ih (s + 1), ih s, hlin1, hlin2, binomExpect_const, binomExpect_const]
-    push_cast
-    ring
-
-private lemma chebyshev_sum_opp {ι : Type*} (s : Finset ι) (w u v : ι → ℝ)
-    (hw : ∀ i ∈ s, 0 ≤ w i) (hsum : ∑ i ∈ s, w i = 1)
-    (hpair : ∀ i ∈ s, ∀ j ∈ s, (u i - u j) * (v i - v j) ≤ 0) :
-    ∑ i ∈ s, w i * u i * v i ≤ (∑ i ∈ s, w i * u i) * (∑ i ∈ s, w i * v i) := by
-  have hnonpos : ∑ i ∈ s, ∑ j ∈ s, w i * w j * ((u i - u j) * (v i - v j)) ≤ 0 := by
-    refine Finset.sum_nonpos fun i hi => Finset.sum_nonpos fun j hj => ?_
-    exact mul_nonpos_of_nonneg_of_nonpos (mul_nonneg (hw i hi) (hw j hj)) (hpair i hi j hj)
-  have hexpand :
-      ∑ i ∈ s, ∑ j ∈ s, w i * w j * ((u i - u j) * (v i - v j)) =
-      2 * (∑ i ∈ s, w i) * (∑ i ∈ s, w i * u i * v i) -
-      2 * (∑ i ∈ s, w i * u i) * (∑ i ∈ s, w i * v i) := by
-    have hterm : ∀ i j,
-        w i * w j * ((u i - u j) * (v i - v j)) =
-        (w i * u i * v i) * w j + w i * (w j * u j * v j) -
-        (w i * u i) * (w j * v j) - (w i * v i) * (w j * u j) := fun i j => by ring
-    simp_rw [hterm, Finset.sum_sub_distrib, Finset.sum_add_distrib, ← Finset.mul_sum,
-      ← Finset.sum_mul]
-    ring
-  rw [hexpand, hsum] at hnonpos
-  linarith
-
-/-! ### Part 4: Multinomial Negative Association, Variance Bound, and `failureProbability` -/
-
-private lemma load_eq_sum_weights {m n : ℕ} (ω : Alloc m n) (S : Finset (Fin n)) :
-    BinLoadMoments.load ω S = PivotalSets.load (weights ω) S := by
-  unfold BinLoadMoments.load PivotalSets.load weights
-  have hfilt :
-      (Finset.univ.filter fun j : Fin m => ω j ∈ S) =
-      S.biUnion (fun i => Finset.univ.filter fun j : Fin m => ω j = i) := by
-    ext j
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_biUnion]
-    exact ⟨fun h => ⟨ω j, h, rfl⟩, fun ⟨i, hi, heq⟩ => heq ▸ hi⟩
-  rw [hfilt, Finset.card_biUnion]
-  · refine Finset.sum_congr rfl fun i _ => ?_
-    simp [BinLoadMoments.load]
-  · intro i₁ _ i₂ _ hne
-    dsimp only [Function.onFun]
-    rw [Finset.disjoint_left]
-    intro j hj₁ hj₂
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hj₁ hj₂
-    exact hne (hj₁.symm.trans hj₂)
-
-private lemma mean_add {m n : ℕ} (f g : Alloc m n → ℝ) :
-    mean (fun ω => f ω + g ω) = mean f + mean g := by
-  simp [mean, Finset.sum_add_distrib, add_div]
-
-private lemma mean_sub {m n : ℕ} (f g : Alloc m n → ℝ) :
-    mean (fun ω => f ω - g ω) = mean f - mean g := by
-  simp [mean, Finset.sum_sub_distrib, sub_div]
-
-private lemma mean_mul_const {m n : ℕ} (c : ℝ) (f : Alloc m n → ℝ) :
-    mean (fun ω => c * f ω) = c * mean f := by
-  simp [mean, ← Finset.mul_sum, mul_div_assoc]
-
-private lemma mean_div_const {m n : ℕ} (c : ℝ) (f : Alloc m n → ℝ) :
-    mean (fun ω => f ω / c) = mean f / c := by
-  simp [mean, ← Finset.sum_div, div_div, mul_comm]
-
-private lemma mean_mono {m n : ℕ} {f g : Alloc m n → ℝ} (h : ∀ ω, f ω ≤ g ω) :
-    mean f ≤ mean g := by
-  unfold mean
-  exact div_le_div_of_nonneg_right (Finset.sum_le_sum fun ω _ => h ω) (by positivity)
-
-private lemma mean_nonneg {m n : ℕ} {f : Alloc m n → ℝ} (h : ∀ ω, 0 ≤ f ω) :
-    0 ≤ mean f := by
-  unfold mean
-  exact div_nonneg (Finset.sum_nonneg fun ω _ => h ω) (by positivity)
-
-private lemma mean_sum {m n : ℕ} {ι : Type*} (s : Finset ι) (f : ι → Alloc m n → ℝ) :
-    mean (fun ω => ∑ i ∈ s, f i ω) = ∑ i ∈ s, mean (f i) := by
-  unfold mean
-  rw [Finset.sum_comm, Finset.sum_div]
-
-private lemma mean_coord_one {m n : ℕ} (hn : 0 < n) (j : Fin m) (g : Fin n → ℝ) :
-    mean (fun ω : Alloc m n => g (ω j)) = (∑ a : Fin n, g a) / (n : ℝ) := by
-  unfold mean
-  let e : Alloc m n ≃ Fin n × ({i : Fin m // i ≠ j} → Fin n) :=
-    { toFun := fun ω => (ω j, fun i => ω i.1)
-      invFun := fun p i => if h : i = j then p.1 else p.2 ⟨i, h⟩
-      left_inv := fun ω => by funext i; by_cases h : i = j <;> simp [h]
-      right_inv := fun p => by
-        ext i
-        · simp
-        · simp [i.2] }
-  have hsum : (∑ ω : Alloc m n, g (ω j)) =
-      (∑ p : Fin n × ({i : Fin m // i ≠ j} → Fin n), g p.1) :=
-    Fintype.sum_equiv e _ _ (fun _ => rfl)
-  rw [hsum, Fintype.sum_prod_type]
-  have hcard_eq : Fintype.card {x : Fin m // x = j} = 1 := Fintype.card_unique
-  simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fun, Fintype.card_fin,
-    Fintype.card_subtype_compl, hcard_eq, nsmul_eq_mul, Nat.cast_pow, ← Finset.mul_sum]
-  have hm' : 0 < m := Fin.pos j
-  have hpow : (n : ℝ) ^ m = (n : ℝ) ^ (m - 1) * (n : ℝ) := by
-    conv_lhs => rw [show m = (m - 1) + 1 by omega, pow_succ]
-  have hn0 : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hn.ne'
-  rw [hpow]
-  field_simp [hn0]
-
-private lemma mean_coord_two {m n : ℕ} (hn : 0 < n) {j₁ j₂ : Fin m} (hne : j₁ ≠ j₂)
-    (g₁ g₂ : Fin n → ℝ) :
-    mean (fun ω : Alloc m n => g₁ (ω j₁) * g₂ (ω j₂)) =
-      ((∑ a : Fin n, g₁ a) / (n : ℝ)) * ((∑ b : Fin n, g₂ b) / (n : ℝ)) := by
-  unfold mean
-  let S : Finset (Fin m) := {j₁, j₂}
-  have hScard : S.card = 2 := Finset.card_pair hne
-  let e : Alloc m n ≃ (Fin n × Fin n) × ({i : Fin m // i ∉ S} → Fin n) :=
-    { toFun := fun ω => ((ω j₁, ω j₂), fun i => ω i.1)
-      invFun := fun p i =>
-        if h1 : i = j₁ then p.1.1
-        else if h2 : i = j₂ then p.1.2
-        else p.2 ⟨i, by simp [S, h1, h2]⟩
-      left_inv := fun ω => by
-        funext i
-        by_cases h1 : i = j₁
-        · subst h1; simp
-        · by_cases h2 : i = j₂
-          · subst h2; simp [h1]
-          · simp [h1, h2]
-      right_inv := fun p => by
-        ext
-        · simp
-        · simp [hne.symm]
-        · rename_i i
-          have h1 : i.1 ≠ j₁ := fun h => i.2 (by simp [S, h])
-          have h2 : i.1 ≠ j₂ := fun h => i.2 (by simp [S, h])
-          simp [h1, h2] }
-  have hsum : (∑ ω : Alloc m n, g₁ (ω j₁) * g₂ (ω j₂)) =
-      (∑ p : (Fin n × Fin n) × ({i : Fin m // i ∉ S} → Fin n), g₁ p.1.1 * g₂ p.1.2) :=
-    Fintype.sum_equiv e _ _ (fun _ => rfl)
-  rw [hsum, Fintype.sum_prod_type]
-  have hconst : (∑ x : Fin n × Fin n, ∑ _ : {i : Fin m // i ∉ S} → Fin n, g₁ x.1 * g₂ x.2) =
-      (n : ℝ) ^ (m - 2) * ((∑ a : Fin n, g₁ a) * (∑ b : Fin n, g₂ b)) := by
-    simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fun, Fintype.card_fin,
-      nsmul_eq_mul]
-    have hcard : Fintype.card {i : Fin m // i ∉ S} = m - 2 := by
-      rw [Fintype.card_subtype_compl, Fintype.card_coe, Fintype.card_fin, hScard]
-    rw [hcard, Nat.cast_pow, ← Finset.mul_sum, Fintype.sum_prod_type, ← Finset.sum_mul_sum]
-  rw [hconst]
-  have hm2 : 2 ≤ m := by
-    have hle : S.card ≤ (Finset.univ : Finset (Fin m)).card := Finset.card_le_card (Finset.subset_univ _)
-    rw [hScard, Finset.card_univ, Fintype.card_fin] at hle
-    exact hle
-  have hpow : (n : ℝ) ^ m = (n : ℝ) ^ (m - 2) * ((n : ℝ) * (n : ℝ)) := by
-    conv_lhs => rw [show m = (m - 2) + 2 by omega, pow_add, pow_two]
-  have hn0 : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hn.ne'
-  rw [hpow]
-  field_simp [hn0]
-
-private lemma mean_load_variance {m n : ℕ} (hn : 0 < n) (S : Finset (Fin n)) :
-    mean (fun ω : Alloc m n => ((BinLoadMoments.load ω S : ℝ) - (S.card : ℝ) * ((m : ℝ) / n)) ^ 2) =
-      (m : ℝ) * ((S.card : ℝ) / n) * (1 - (S.card : ℝ) / n) := by
-  let g : Fin n → ℝ := fun a => (if a ∈ S then (1 : ℝ) else 0) - (S.card : ℝ) / n
-  have hg_sum : ∑ a : Fin n, g a = 0 := by
-    simp only [g, Finset.sum_sub_distrib, Finset.sum_ite_mem, Finset.univ_inter, Finset.sum_const,
-      nsmul_eq_mul, mul_one, Finset.card_univ, Fintype.card_fin]
-    have hn0 : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hn.ne'
-    field_simp [hn0]
-    ring
-  have hg_sq_sum : ∑ a : Fin n, (g a) ^ 2 = (S.card : ℝ) * (1 - (S.card : ℝ) / n) := by
-    have hterm : ∀ a : Fin n, (g a) ^ 2 =
-        (if a ∈ S then (1 : ℝ) else 0) * (1 - 2 * ((S.card : ℝ) / n)) + ((S.card : ℝ) / n) ^ 2 := by
-      intro a
-      dsimp only [g]
-      split_ifs <;> ring
-    simp_rw [hterm, Finset.sum_add_distrib, ← Finset.sum_mul, Finset.sum_ite_mem, Finset.univ_inter,
-      Finset.sum_const, nsmul_eq_mul, mul_one, Finset.card_univ, Fintype.card_fin]
-    have hn0 : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hn.ne'
-    field_simp [hn0]
-    ring
-  have hdiff : ∀ ω : Alloc m n,
-      (BinLoadMoments.load ω S : ℝ) - (S.card : ℝ) * ((m : ℝ) / n) = ∑ j : Fin m, g (ω j) := by
-    intro ω
-    simp only [BinLoadMoments.load, g, Finset.sum_sub_distrib, Finset.sum_const, nsmul_eq_mul,
-      Finset.card_univ, Fintype.card_fin, Finset.card_filter, Nat.cast_sum]
-    have h1 : (∑ j : Fin m, ((if ω j ∈ S then 1 else 0 : ℕ) : ℝ)) =
-        ∑ j : Fin m, (if ω j ∈ S then (1 : ℝ) else 0) := by
-      refine Finset.sum_congr rfl fun j _ => by split_ifs <;> simp
-    rw [h1]
-    ring
-  have hsq : ∀ ω : Alloc m n,
-      ((BinLoadMoments.load ω S : ℝ) - (S.card : ℝ) * ((m : ℝ) / n)) ^ 2 =
-      ∑ j₁ : Fin m, ∑ j₂ : Fin m, g (ω j₁) * g (ω j₂) := by
-    intro ω
-    rw [hdiff ω, sq, Finset.sum_mul_sum]
-  simp_rw [hsq, mean_sum]
-  have hinner : ∀ j₁ : Fin m,
-      (∑ j₂ : Fin m, mean (fun ω : Alloc m n => g (ω j₁) * g (ω j₂))) =
-      ((S.card : ℝ) / n) * (1 - (S.card : ℝ) / n) := by
-    intro j₁
-    rw [Finset.sum_eq_single j₁]
-    · have h1 : mean (fun ω : Alloc m n => g (ω j₁) * g (ω j₁)) = (∑ a : Fin n, (g a) ^ 2) / (n : ℝ) := by
-        simp_rw [← sq]
-        exact mean_coord_one (m := m) hn j₁ (fun a => (g a) ^ 2)
-      rw [h1, hg_sq_sum]
+private lemma binomExp_succ (m : ℕ) (p : ℝ) (g : ℕ → ℝ) :
+    binomExp (m + 1) p g =
+      p * binomExp m p (fun j => g (j + 1)) + (1 - p) * binomExp m p g := by
+  unfold binomExp
+  have h1 : ∑ j ∈ Finset.range (m + 2), binomPMF (m + 1) p j * g j =
+      ∑ j ∈ Finset.range (m + 1), binomPMF (m + 1) p (j + 1) * g (j + 1) +
+        binomPMF (m + 1) p 0 * g 0 := by
+    rw [Finset.sum_range_succ']
+  have hsplit : ∑ j ∈ Finset.range (m + 1), binomPMF (m + 1) p (j + 1) * g (j + 1) =
+      p * ∑ j ∈ Finset.range (m + 1), binomPMF m p j * g (j + 1) +
+      (1 - p) * ∑ j ∈ Finset.range (m + 1),
+        (m.choose (j + 1) : ℝ) * p ^ (j + 1) * (1 - p) ^ (m - (j + 1)) * g (j + 1) := by
+    rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
+    refine Finset.sum_congr rfl fun j hj => ?_
+    have hj_lt : j < m + 1 := Finset.mem_range.mp hj
+    rw [binomPMF, Nat.choose_succ_succ, Nat.cast_add, binomPMF]
+    by_cases hjm : j = m
+    · subst hjm
+      simp [Nat.choose_self]
       ring
-    · intro j₂ _ hne
-      rw [mean_coord_two hn (Ne.symm hne) g g, hg_sum]
+    · have hj_lt_m : j < m := lt_of_le_of_ne (Nat.lt_succ_iff.mp hj_lt) hjm
+      have hpow1 : m + 1 - (j + 1) = m - j := by omega
+      have hpow1' : m + 1 - (1 + j) = m - j := by omega
+      have hpow2 : m - j = (m - (1 + j)) + 1 := by omega
+      have hpow2' : m - j = (m - (j + 1)) + 1 := by omega
+      rw [hpow1]
+      try rw [hpow1']
+      try rw [hpow2, pow_succ]
+      try rw [hpow2', pow_succ]
+      rw [pow_succ]
+      simp only [Nat.succ_eq_add_one, add_comm 1 j]
+      ring
+  have h0 : binomPMF (m + 1) p 0 * g 0 = (1 - p) * (binomPMF m p 0 * g 0) := by
+    simp only [binomPMF, Nat.choose_zero_right, Nat.cast_one, one_mul, pow_zero, Nat.sub_zero,
+      pow_succ]
+    ring
+  have htail : (1 - p) * ∑ j ∈ Finset.range (m + 1), binomPMF m p j * g j =
+      (1 - p) * (binomPMF m p 0 * g 0) +
+      (1 - p) * ∑ j ∈ Finset.range (m + 1),
+        (m.choose (j + 1) : ℝ) * p ^ (j + 1) * (1 - p) ^ (m - (j + 1)) * g (j + 1) := by
+    rw [← mul_add]
+    congr 1
+    rw [Finset.sum_range_succ' (fun j => binomPMF m p j * g j) m]
+    have hsplit_rhs : ∑ j ∈ Finset.range (m + 1),
+        (m.choose (j + 1) : ℝ) * p ^ (j + 1) * (1 - p) ^ (m - (j + 1)) * g (j + 1) =
+        ∑ j ∈ Finset.range m,
+          (m.choose (j + 1) : ℝ) * p ^ (j + 1) * (1 - p) ^ (m - (j + 1)) * g (j + 1) := by
+      rw [Finset.sum_range_succ]
       simp
-    · intro h; exact absurd (Finset.mem_univ j₁) h
-  simp_rw [hinner, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-  ring
+    rw [hsplit_rhs, add_comm (binomPMF m p 0 * g 0)]
+    congr 1
+  linarith [h1, hsplit, h0, htail]
 
-/-! #### Multinomial Negative Association (`prod_le_one_pow`) -/
-
-private noncomputable def prefixProdMean (r m n : ℕ) (f : ℕ → ℝ) : ℝ :=
-  mean (m := m) (n := n) (fun ω => ∏ i ∈ (Finset.univ : Finset (Fin n)).filter (fun i => i.1 < r),
-    f (weights ω i))
-
-private noncomputable def fullProdMean (r m : ℕ) (f : ℕ → ℝ) : ℝ :=
-  mean (m := m) (n := r) (fun ω => ∏ i : Fin r, f (weights ω i))
-
-private lemma fullProdMean_antitone {r : ℕ} (hr : 0 < r) {f : ℕ → ℝ}
-    (hf0 : ∀ x, 0 ≤ f x) (hf : Antitone f) : Antitone (fun m => fullProdMean r m f) := by
-  refine antitone_nat_of_succ_le fun m => ?_
-  unfold fullProdMean mean
-  let e : Alloc (m + 1) r ≃ Fin r × Alloc m r :=
-    { toFun := fun ω => (ω (Fin.last m), fun j => ω j.castSucc)
-      invFun := fun p => Fin.snoc (α := fun _ => Fin _) p.2 p.1
-      left_inv := fun ω => by
-        funext i
-        refine Fin.lastCases ?_ ?_ i
-        · simp
-        · intro j; simp
-      right_inv := fun p => by
-        ext
-        · simp
-        · simp }
-  have hsum :
-      (∑ ω : Alloc (m + 1) r, ∏ i : Fin r, f (weights ω i)) =
-      ∑ p : Fin r × Alloc m r, ∏ i : Fin r, f (weights (Fin.snoc p.2 p.1) i) :=
-    Fintype.sum_equiv e _ _ (fun ω => by
-      congr 1; ext i; congr 1
-      have hsnoc : Fin.snoc (α := fun _ => Fin r) (fun j : Fin m => ω j.castSucc) (ω (Fin.last m)) = ω := e.left_inv ω
-      change weights ω i = weights (Fin.snoc (α := fun _ => Fin r) (fun j : Fin m => ω j.castSucc) (ω (Fin.last m))) i
-      rw [hsnoc])
-  rw [hsum, Fintype.sum_prod_type]
-  have hle :
-      (∑ a : Fin r, ∑ ω : Alloc m r, ∏ i : Fin r, f (weights (Fin.snoc ω a) i)) ≤
-      (∑ _ : Fin r, ∑ ω : Alloc m r, ∏ i : Fin r, f (weights ω i)) := by
-    refine Finset.sum_le_sum fun a _ => Finset.sum_le_sum fun ω _ => ?_
-    refine Finset.prod_le_prod (fun i _ => hf0 _) fun i _ => hf ?_
-    unfold weights BinLoadMoments.load
-    have hinj : (Finset.univ.filter fun j : Fin m => ω j ∈ ({i} : Finset (Fin r))).map ⟨Fin.castSucc, Fin.castSucc_injective m⟩ ⊆
-        (Finset.univ.filter fun j : Fin (m + 1) => Fin.snoc (α := fun _ => Fin r) ω a j ∈ ({i} : Finset (Fin r))) := by
-      intro x hx
-      simp only [Finset.mem_map, Finset.mem_filter, Finset.mem_univ, true_and,
-        Function.Embedding.coeFn_mk] at hx ⊢
-      rcases hx with ⟨j, hj, rfl⟩
-      simpa using hj
-    have hcard := Finset.card_le_card hinj
-    simpa [Finset.card_map] using hcard
-  rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] at hle
-  have hr0 : (0 : ℝ) < (r : ℝ) := Nat.cast_pos.2 hr
-  rw [pow_succ, mul_comm ((r : ℝ) ^ m) (r : ℝ)]
-  calc (∑ x : Fin r, ∑ y : Alloc m r, ∏ i : Fin r, f (weights (Fin.snoc y x) i)) / ((r : ℝ) * (r : ℝ) ^ m)
-      ≤ ((r : ℝ) * ∑ y : Alloc m r, ∏ i : Fin r, f (weights y i)) / ((r : ℝ) * (r : ℝ) ^ m) :=
-        div_le_div_of_nonneg_right hle (by positivity)
-    _ = (∑ y : Alloc m r, ∏ i : Fin r, f (weights y i)) / (r : ℝ) ^ m := by
-        rw [mul_div_mul_left _ _ hr0.ne']
-
-private lemma fullProdMean_monotone {r : ℕ} (hr : 0 < r) {f : ℕ → ℝ}
-    (hf0 : ∀ x, 0 ≤ f x) (hf : Monotone f) : Monotone (fun m => fullProdMean r m f) := by
-  refine monotone_nat_of_le_succ fun m => ?_
-  unfold fullProdMean mean
-  let e : Alloc (m + 1) r ≃ Fin r × Alloc m r :=
-    { toFun := fun ω => (ω (Fin.last m), fun j => ω j.castSucc)
-      invFun := fun p => Fin.snoc (α := fun _ => Fin _) p.2 p.1
-      left_inv := fun ω => by
-        funext i
-        refine Fin.lastCases ?_ ?_ i
-        · simp
-        · intro j; simp
-      right_inv := fun p => by
-        ext
-        · simp
-        · simp }
-  have hsum :
-      (∑ ω : Alloc (m + 1) r, ∏ i : Fin r, f (weights ω i)) =
-      ∑ p : Fin r × Alloc m r, ∏ i : Fin r, f (weights (Fin.snoc p.2 p.1) i) :=
-    Fintype.sum_equiv e _ _ (fun ω => by
-      congr 1; ext i; congr 1
-      have hsnoc : Fin.snoc (α := fun _ => Fin r) (fun j : Fin m => ω j.castSucc) (ω (Fin.last m)) = ω := e.left_inv ω
-      change weights ω i = weights (Fin.snoc (α := fun _ => Fin r) (fun j : Fin m => ω j.castSucc) (ω (Fin.last m))) i
-      rw [hsnoc])
-  rw [hsum, Fintype.sum_prod_type]
-  have hle :
-      (∑ _ : Fin r, ∑ ω : Alloc m r, ∏ i : Fin r, f (weights ω i)) ≤
-      (∑ a : Fin r, ∑ ω : Alloc m r, ∏ i : Fin r, f (weights (Fin.snoc ω a) i)) := by
-    refine Finset.sum_le_sum fun a _ => Finset.sum_le_sum fun ω _ => ?_
-    refine Finset.prod_le_prod (fun i _ => hf0 _) fun i _ => hf ?_
-    unfold weights BinLoadMoments.load
-    have hinj : (Finset.univ.filter fun j : Fin m => ω j ∈ ({i} : Finset (Fin r))).map ⟨Fin.castSucc, Fin.castSucc_injective m⟩ ⊆
-        (Finset.univ.filter fun j : Fin (m + 1) => Fin.snoc (α := fun _ => Fin r) ω a j ∈ ({i} : Finset (Fin r))) := by
-      intro x hx
-      simp only [Finset.mem_map, Finset.mem_filter, Finset.mem_univ, true_and,
-        Function.Embedding.coeFn_mk] at hx ⊢
-      rcases hx with ⟨j, hj, rfl⟩
-      simpa using hj
-    have hcard := Finset.card_le_card hinj
-    simpa [Finset.card_map] using hcard
-  rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] at hle
-  have hr0 : (0 : ℝ) < (r : ℝ) := Nat.cast_pos.2 hr
-  rw [pow_succ, mul_comm ((r : ℝ) ^ m) (r : ℝ)]
-  calc (∑ y : Alloc m r, ∏ i : Fin r, f (weights y i)) / (r : ℝ) ^ m
-      = ((r : ℝ) * ∑ y : Alloc m r, ∏ i : Fin r, f (weights y i)) / ((r : ℝ) * (r : ℝ) ^ m) := by
-        rw [mul_div_mul_left _ _ hr0.ne']
-    _ ≤ (∑ x : Fin r, ∑ y : Alloc m r, ∏ i : Fin r, f (weights (Fin.snoc y x) i)) / ((r : ℝ) * (r : ℝ) ^ m) :=
-        div_le_div_of_nonneg_right hle (by positivity)
-
--- Core fiber decomposition of `Alloc m n` by the subset `A ⊆ Fin m` of balls landing in `[0, r)`!
-private lemma alloc_split_sum {m n r : ℕ} (hr : 0 < r) (hrn : r < n)
-    (U : ∀ s, Alloc s r → ℝ) (V : ∀ t, Alloc t (n - r) → ℝ) :
-    mean (m := m) (n := n) (fun ω =>
-      let A := Finset.univ.filter (fun j : Fin m => (ω j).1 < r)
-      let eA : Fin A.card ≃ {j : Fin m // j ∈ A} := (Fintype.equivFinOfCardEq (by simp)).symm
-      let eAc : Fin (m - A.card) ≃ {j : Fin m // j ∉ A} :=
-        (Fintype.equivFinOfCardEq (by
-          rw [Fintype.card_subtype_compl, Fintype.card_coe, Fintype.card_fin])).symm
-      U A.card (fun k => ⟨(ω (eA k).1).1, (Finset.mem_filter.1 (eA k).2).2⟩) *
-      V (m - A.card) (fun k => ⟨(ω (eAc k).1).1 - r, by
-        have hnot := (eAc k).2
-        simp only [A, Finset.mem_filter, Finset.mem_univ, true_and, not_lt] at hnot
-        have := (ω (eAc k).1).2
-        omega⟩)) =
-    ∑ s ∈ Finset.range (m + 1),
-      ((m.choose s : ℝ) * ((r : ℝ) / n) ^ s * (1 - (r : ℝ) / n) ^ (m - s)) *
-      mean (m := s) (n := r) (U s) *
-      mean (m := m - s) (n := n - r) (V (m - s)) := by
-  have hn0 : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
-  have hr0 : (r : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hr.ne'
-  have hnr0 : ((n - r : ℕ) : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
-  unfold mean
-  -- Partition `∑ ω : Alloc m n` by `A := univ.filter (fun j => (ω j).1 < r)`
-  have hpart :
-      (∑ ω : Alloc m n,
-        let A := Finset.univ.filter (fun j : Fin m => (ω j).1 < r)
-        let eA : Fin A.card ≃ {j : Fin m // j ∈ A} := (Fintype.equivFinOfCardEq (by simp)).symm
-        let eAc : Fin (m - A.card) ≃ {j : Fin m // j ∉ A} :=
-          (Fintype.equivFinOfCardEq (by
-            rw [Fintype.card_subtype_compl, Fintype.card_coe, Fintype.card_fin])).symm
-        U A.card (fun k => ⟨(ω (eA k).1).1, (Finset.mem_filter.1 (eA k).2).2⟩) *
-        V (m - A.card) (fun k => ⟨(ω (eAc k).1).1 - r, by
-          have hnot := (eAc k).2
-          simp only [A, Finset.mem_filter, Finset.mem_univ, true_and, not_lt] at hnot
-          have := (ω (eAc k).1).2
-          omega⟩)) =
-      ∑ A : Finset (Fin m),
-        (∑ ω₁ : Alloc A.card r, U A.card ω₁) *
-        (∑ ω₂ : Alloc (m - A.card) (n - r), V (m - A.card) ω₂) := by
-    rw [← Finset.sum_fiberwise_of_maps_to (g := fun ω : Alloc m n => Finset.univ.filter (fun j => (ω j).1 < r))
-      (t := (Finset.univ : Finset (Finset (Fin m)))) (fun _ _ => Finset.mem_univ _)]
-    refine Finset.sum_congr rfl fun A _ => ?_
-    let eA : Fin A.card ≃ {j : Fin m // j ∈ A} := (Fintype.equivFinOfCardEq (by simp)).symm
-    let eAc : Fin (m - A.card) ≃ {j : Fin m // j ∉ A} :=
-      (Fintype.equivFinOfCardEq (by
-        rw [Fintype.card_subtype_compl, Fintype.card_coe, Fintype.card_fin])).symm
-    rw [Finset.sum_mul_sum, ← Fintype.sum_prod_type']
-    refine Finset.sum_bij
-      (fun ω hω =>
-        have hA : Finset.univ.filter (fun j : Fin m => (ω j).1 < r) = A := (Finset.mem_filter.1 hω).2
-        (fun k => ⟨(ω (eA k).1).1, by
-            set j0 := (eA k).1
-            have hmem : j0 ∈ A := (eA k).2
-            rw [← hA] at hmem; exact (Finset.mem_filter.1 hmem).2⟩,
-         fun k => ⟨(ω (eAc k).1).1 - r, by
-            set j0 := (eAc k).1
-            have hnot : j0 ∉ A := (eAc k).2
-            rw [← hA] at hnot
-            simp only [Finset.mem_filter, Finset.mem_univ, true_and, not_lt] at hnot
-            have := (ω j0).2; omega⟩))
-      (fun _ _ => Finset.mem_univ _) ?_ ?_ ?_
-    · intro ω₁ hω₁ ω₂ hω₂ heq
-      have hA₁ : Finset.univ.filter (fun j : Fin m => (ω₁ j).1 < r) = A := (Finset.mem_filter.1 hω₁).2
-      have hA₂ : Finset.univ.filter (fun j : Fin m => (ω₂ j).1 < r) = A := (Finset.mem_filter.1 hω₂).2
-      have h1 := congrArg Prod.fst heq
-      have h2 := congrArg Prod.snd heq
-      funext j
-      by_cases hj : j ∈ A
-      · have hval := congrFun h1 (eA.symm ⟨j, hj⟩)
-        simp only [Equiv.apply_symm_apply, Fin.mk.injEq] at hval
-        exact Fin.ext hval
-      · have hval := congrFun h2 (eAc.symm ⟨j, hj⟩)
-        simp only [Equiv.apply_symm_apply, Fin.mk.injEq] at hval
-        have hge₁ : r ≤ (ω₁ j).1 := by
-          have : j ∉ Finset.univ.filter (fun j : Fin m => (ω₁ j).1 < r) := hA₁.symm ▸ hj
-          simpa using this
-        have hge₂ : r ≤ (ω₂ j).1 := by
-          have : j ∉ Finset.univ.filter (fun j : Fin m => (ω₂ j).1 < r) := hA₂.symm ▸ hj
-          simpa using this
-        exact Fin.ext (by omega)
-    · rintro ⟨ω₁, ω₂⟩ _
-      let ω : Alloc m n := fun j =>
-        if hj : j ∈ A then ⟨(ω₁ (eA.symm ⟨j, hj⟩)).1, lt_trans (ω₁ (eA.symm ⟨j, hj⟩)).2 hrn⟩
-        else ⟨r + (ω₂ (eAc.symm ⟨j, hj⟩)).1, by have := (ω₂ (eAc.symm ⟨j, hj⟩)).2; omega⟩
-      have hA : Finset.univ.filter (fun j : Fin m => (ω j).1 < r) = A := by
-        ext j
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and, ω]
-        by_cases hj : j ∈ A
-        · simp [hj, (ω₁ _).2]
-        · simp [hj]
-      refine ⟨ω, Finset.mem_filter.2 ⟨Finset.mem_univ _, hA⟩, ?_⟩
-      refine Prod.ext (funext fun k => Fin.ext ?_) (funext fun k => Fin.ext ?_)
-      · simp [ω, (eA k).2]
-      · simp [ω, (eAc k).2]
-    · intro ω hω
-      have hA : Finset.univ.filter (fun j : Fin m => (ω j).1 < r) = A := (Finset.mem_filter.1 hω).2
-      dsimp only
-      -- Both sides evaluate `U` and `V` on equivalent permutations of `Fin A.card` / `Fin (m - A.card)`
-      subst hA
-      rfl
-  rw [hpart]
-  -- Group `∑ A : Finset (Fin m)` by `A.card ∈ range (m + 1)`
-  rw [← Finset.sum_fiberwise_of_maps_to (g := Finset.card) (t := Finset.range (m + 1))
-    (fun A _ => Finset.mem_range.2 (Nat.lt_succ_of_le (by simpa using Finset.card_le_univ A)))]
-  rw [Finset.sum_div]
-  refine Finset.sum_congr rfl fun s hs => ?_
-  have hsm : s ≤ m := Nat.lt_succ_iff.1 (Finset.mem_range.1 hs)
-  have hcard_fib : ((Finset.univ : Finset (Finset (Fin m))).filter (fun A => A.card = s)).card =
-      m.choose s := by
-    have hpow : (Finset.univ : Finset (Finset (Fin m))).filter (fun A => A.card = s) =
-        (Finset.univ : Finset (Fin m)).powersetCard s := by
-      ext A; simp [Finset.mem_powersetCard]
-    rw [hpow, Finset.card_powersetCard, Finset.card_univ, Fintype.card_fin]
-  have hfib :
-      (∑ A ∈ Finset.univ.filter (fun A : Finset (Fin m) => A.card = s),
-        (∑ ω₁ : Alloc A.card r, U A.card ω₁) *
-        (∑ ω₂ : Alloc (m - A.card) (n - r), V (m - A.card) ω₂)) =
-      (m.choose s : ℝ) *
-        ((∑ ω₁ : Alloc s r, U s ω₁) * (∑ ω₂ : Alloc (m - s) (n - r), V (m - s) ω₂)) := by
-    have hconst : ∀ A ∈ Finset.univ.filter (fun A : Finset (Fin m) => A.card = s),
-        (∑ ω₁ : Alloc A.card r, U A.card ω₁) *
-        (∑ ω₂ : Alloc (m - A.card) (n - r), V (m - A.card) ω₂) =
-        (∑ ω₁ : Alloc s r, U s ω₁) * (∑ ω₂ : Alloc (m - s) (n - r), V (m - s) ω₂) := by
-      intro A hA
-      have hAs : A.card = s := (Finset.mem_filter.1 hA).2
-      subst hAs
-      rfl
-    rw [Finset.sum_congr rfl hconst, Finset.sum_const, hcard_fib, nsmul_eq_mul]
-  rw [hfib]
-  have hsub_cast : (1 - (r : ℝ) / n) = ((n - r : ℕ) : ℝ) / n := by
-    rw [Nat.cast_sub hrn.le]
-    field_simp [hn0]
-  rw [hsub_cast, div_pow, div_pow]
-  have hpow : (n : ℝ) ^ s * (n : ℝ) ^ (m - s) = (n : ℝ) ^ m := by
-    rw [← pow_add, Nat.add_sub_cancel' hsm]
-  field_simp [hn0, hr0, hnr0]
-  rw [← hpow]
-  ring
-
-private lemma mean_single_bin_shift {m n : ℕ} (hn : 0 < n) (i : Fin n) (f : ℕ → ℝ) (s : ℕ) :
-    mean (m := m) (n := n) (fun ω => f (s + weights ω i)) = BinExtremes.one n f m s := by
-  have hn0 : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hn.ne'
+private lemma one_eq_binomExp {n : ℕ} (hn : 0 < n) (f : ℕ → ℝ) (m s : ℕ) :
+    BinExtremes.one n f m s = binomExp m (1 / (n : ℝ)) (fun j => f (s + j)) := by
   induction m generalizing s with
   | zero =>
-    unfold mean BinExtremes.one weights BinLoadMoments.load
-    simp
+    simp [BinExtremes.one, binomExp, binomPMF]
   | succ m ih =>
-    rw [BinExtremes.one, ← ih (s + 1), ← ih s]
-    unfold mean
-    let e : Alloc (m + 1) n ≃ Fin n × Alloc m n :=
-      { toFun := fun ω => (ω (Fin.last m), fun j => ω j.castSucc)
-        invFun := fun p => Fin.snoc (α := fun _ => Fin _) p.2 p.1
-        left_inv := fun ω => by
-          funext j; refine Fin.lastCases ?_ ?_ j <;> simp
-        right_inv := fun p => by ext <;> simp }
-    have hsum :
-        (∑ ω : Alloc (m + 1) n, f (s + weights ω i)) =
-        ∑ a : Fin n, ∑ ω : Alloc m n, f (s + weights (Fin.snoc (α := fun _ => Fin n) ω a) i) := by
-      rw [← Fintype.sum_prod_type']
-      refine Fintype.sum_equiv e _ _ (fun ω => ?_)
-      have hsnoc : Fin.snoc (α := fun _ => Fin n) (fun j : Fin m => ω j.castSucc) (ω (Fin.last m)) = ω := e.left_inv ω
-      change f (s + weights ω i) =
-        f (s + weights (Fin.snoc (α := fun _ => Fin n) (fun j : Fin m => ω j.castSucc) (ω (Fin.last m))) i)
-      rw [hsnoc]
-    have hwt_snoc : ∀ (a : Fin n) (ω : Alloc m n),
-        weights (Fin.snoc (α := fun _ => Fin n) ω a) i = weights ω i + if a = i then 1 else 0 := by
-      intro a ω
-      unfold weights BinLoadMoments.load
-      rw [Finset.card_filter, Fin.sum_univ_castSucc, ← Finset.card_filter]
-      simp
-    rw [hsum]
-    have hsplit :
-        (∑ a : Fin n, ∑ ω : Alloc m n, f (s + weights (Fin.snoc ω a) i)) =
-        (∑ ω : Alloc m n, f (s + 1 + weights ω i)) +
-        ((n : ℝ) - 1) * (∑ ω : Alloc m n, f (s + weights ω i)) := by
-      rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i)]
-      congr 1
-      · refine Finset.sum_congr rfl fun ω _ => ?_
-        rw [hwt_snoc i ω, if_pos rfl]
-        congr 1; omega
-      · have hne : ∀ a ∈ Finset.univ.erase i,
-            (∑ ω : Alloc m n, f (s + weights (Fin.snoc ω a) i)) =
-            ∑ ω : Alloc m n, f (s + weights ω i) := by
-          intro a ha
-          have hai : a ≠ i := (Finset.mem_erase.1 ha).1
-          refine Finset.sum_congr rfl fun ω _ => ?_
-          rw [hwt_snoc a ω, if_neg hai, add_zero]
-        rw [Finset.sum_congr rfl hne, Finset.sum_const,
-          Finset.card_erase_of_mem (Finset.mem_univ i), Finset.card_univ, Fintype.card_fin,
-          nsmul_eq_mul, Nat.cast_sub hn, Nat.cast_one]
-    rw [hsplit, pow_succ]
-    field_simp [hn0]
+    have hn0 : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hn.ne'
+    rw [BinExtremes.one, ih (s + 1), ih s, binomExp_succ]
+    have hcongr : binomExp m (1 / (n : ℝ)) (fun j => f (s + 1 + j)) =
+        binomExp m (1 / (n : ℝ)) (fun j => f (s + (j + 1))) := by
+      refine binomExp_congr fun j _ => by ring_nf
+    rw [hcongr]
+    field_simp
 
-private lemma prefixProdMean_step {m n r : ℕ} (hr : 0 < r) (hrn : r < n) {f : ℕ → ℝ}
-    (hf0 : ∀ x, 0 ≤ f x) (hmono : Antitone f ∨ Monotone f) :
-    prefixProdMean (r + 1) m n f ≤ prefixProdMean r m n f * BinExtremes.one n f m 0 := by
-  let U : ∀ s, Alloc s r → ℝ := fun _ ω => ∏ i : Fin r, f (weights ω i)
-  let V : ∀ t, Alloc t (n - r) → ℝ := fun _ ω => f (weights ω ⟨0, by omega⟩)
-  -- Helper: match `weights` on prefix `[0, r)` and bin `r` with fiber coordinates
-  have hU_eq : ∀ (ω : Alloc m n),
-      let A := Finset.univ.filter (fun j : Fin m => (ω j).1 < r)
-      let eA : Fin A.card ≃ {j : Fin m // j ∈ A} := (Fintype.equivFinOfCardEq (by simp)).symm
-      U A.card (fun k => ⟨(ω (eA k).1).1, (Finset.mem_filter.1 (eA k).2).2⟩) =
-      ∏ i ∈ (Finset.univ : Finset (Fin n)).filter (fun i => i.1 < r), f (weights ω i) := by
-    intro ω
-    dsimp only [U]
-    let A := Finset.univ.filter (fun j : Fin m => (ω j).1 < r)
-    let eA : Fin A.card ≃ {j : Fin m // j ∈ A} := (Fintype.equivFinOfCardEq (by simp)).symm
-    refine Finset.prod_bij (fun (i : Fin r) _ => (⟨i.1, lt_trans i.2 hrn⟩ : Fin n))
-      (fun i _ => Finset.mem_filter.2 ⟨Finset.mem_univ _, i.2⟩)
-      (fun i₁ _ i₂ _ h => Fin.ext (by simpa using congrArg Fin.val h))
-      (fun i hi => ⟨⟨i.1, (Finset.mem_filter.1 hi).2⟩, Finset.mem_univ _, rfl⟩)
-      (fun i _ => ?_)
-    congr 1
-    unfold weights BinLoadMoments.load
-    refine Finset.card_bij (fun k _ => (eA k).1) ?_ ?_ ?_
-    · intro k hk
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton, Fin.ext_iff] at hk ⊢
-      exact hk
-    · intro k₁ _ k₂ _ h
-      exact eA.injective (Subtype.ext h)
-    · intro j hj
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton] at hj
-      have hjA : j ∈ A := Finset.mem_filter.2 ⟨Finset.mem_univ _, by rw [hj]; exact i.2⟩
-      refine ⟨eA.symm ⟨j, hjA⟩, ?_, by simp⟩
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton, Fin.ext_iff]
-      have happ : (eA (eA.symm ⟨j, hjA⟩)).1 = j := congrArg Subtype.val (eA.apply_symm_apply ⟨j, hjA⟩)
-      dsimp only [eA] at happ ⊢
-      rw [happ]
-      exact congrArg Fin.val hj
-  have hV_eq : ∀ (ω : Alloc m n),
-      let A := Finset.univ.filter (fun j : Fin m => (ω j).1 < r)
-      let eAc : Fin (m - A.card) ≃ {j : Fin m // j ∉ A} :=
-        (Fintype.equivFinOfCardEq (by
-          rw [Fintype.card_subtype_compl, Fintype.card_coe, Fintype.card_fin])).symm
-      V (m - A.card) (fun k => ⟨(ω (eAc k).1).1 - r, by
-        have hnot := (eAc k).2
-        simp only [A, Finset.mem_filter, Finset.mem_univ, true_and, not_lt] at hnot
-        have := (ω (eAc k).1).2
-        omega⟩) =
-      f (weights ω ⟨r, hrn⟩) := by
-    intro ω
-    dsimp only [V]
-    congr 1
-    let A := Finset.univ.filter (fun j : Fin m => (ω j).1 < r)
-    let eAc : Fin (m - A.card) ≃ {j : Fin m // j ∉ A} :=
-      (Fintype.equivFinOfCardEq (by
-        rw [Fintype.card_subtype_compl, Fintype.card_coe, Fintype.card_fin])).symm
-    unfold weights BinLoadMoments.load
-    refine Finset.card_bij (fun k _ => (eAc k).1) ?_ ?_ ?_
-    · intro k hk
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton, Fin.ext_iff] at hk ⊢
-      have hnot := (eAc k).2
-      simp only [A, Finset.mem_filter, Finset.mem_univ, true_and, not_lt] at hnot
-      change (ω (eAc k).1).1 - r = 0 at hk
-      change (ω (eAc k).1).1 = r
-      omega
-    · intro k₁ _ k₂ _ h
-      exact eAc.injective (Subtype.ext h)
-    · intro j hj
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton] at hj
-      have hjAc : j ∉ A := by
-        simp only [A, Finset.mem_filter, Finset.mem_univ, true_and, not_lt]
-        rw [hj]
-      refine ⟨eAc.symm ⟨j, hjAc⟩, ?_, by simp⟩
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton, Fin.ext_iff]
-      have happ : (eAc (eAc.symm ⟨j, hjAc⟩)).1 = j := congrArg Subtype.val (eAc.apply_symm_apply ⟨j, hjAc⟩)
-      dsimp only [eAc] at happ ⊢
-      rw [happ]
-      have := congrArg Fin.val hj
-      dsimp only at this
-      omega
-  -- Express `prefixProdMean (r + 1)`, `prefixProdMean r`, and `one n f m 0` via `alloc_split_sum`!
-  have hLHS :
-      prefixProdMean (r + 1) m n f =
-      ∑ s ∈ Finset.range (m + 1),
-        ((m.choose s : ℝ) * ((r : ℝ) / n) ^ s * (1 - (r : ℝ) / n) ^ (m - s)) *
-        fullProdMean r s f *
-        BinExtremes.one (n - r) f (m - s) 0 := by
-    have hsplit := alloc_split_sum (m := m) hr hrn U V
-    have hlhs_eq :
-        prefixProdMean (r + 1) m n f =
-        mean (m := m) (n := n) (fun ω =>
-          (∏ i ∈ (Finset.univ : Finset (Fin n)).filter (fun i => i.1 < r), f (weights ω i)) *
-          f (weights ω ⟨r, hrn⟩)) := by
-      unfold prefixProdMean
-      congr 1; funext ω
-      have hfilt :
-          (Finset.univ : Finset (Fin n)).filter (fun i => i.1 < r + 1) =
-          insert ⟨r, hrn⟩ ((Finset.univ : Finset (Fin n)).filter (fun i => i.1 < r)) := by
-        ext i; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
-          Fin.ext_iff]; omega
-      have hnot : (⟨r, hrn⟩ : Fin n) ∉ (Finset.univ : Finset (Fin n)).filter (fun i => i.1 < r) := by
-        simp
-      rw [hfilt, Finset.prod_insert hnot, mul_comm]
-    have hmid :
-        (mean (m := m) (n := n) fun ω =>
-          (∏ i ∈ (Finset.univ : Finset (Fin n)).filter (fun i => i.1 < r), f (weights ω i)) *
-          f (weights ω ⟨r, hrn⟩)) =
-        ∑ s ∈ Finset.range (m + 1),
-          ((m.choose s : ℝ) * ((r : ℝ) / n) ^ s * (1 - (r : ℝ) / n) ^ (m - s)) *
-          mean (m := s) (n := r) (U s) *
-          mean (m := m - s) (n := n - r) (V (m - s)) := by
-      rw [← hsplit]
-      congr 1; funext ω; dsimp only
-      rw [hU_eq ω, hV_eq ω]
-    rw [hlhs_eq, hmid]
-    refine Finset.sum_congr rfl fun s _ => ?_
-    congr 1
-    have hv := mean_single_bin_shift (m := m - s) (n := n - r) (by omega) ⟨0, by omega⟩ f 0
-    simpa [V] using hv
-  have hRHS1 :
-      prefixProdMean r m n f =
-      ∑ s ∈ Finset.range (m + 1),
-        ((m.choose s : ℝ) * ((r : ℝ) / n) ^ s * (1 - (r : ℝ) / n) ^ (m - s)) *
-        fullProdMean r s f := by
-    have hsplit := alloc_split_sum (m := m) hr hrn U (fun _ _ => 1)
-    have h1 : ∀ t, mean (m := t) (n := n - r) (fun _ => (1 : ℝ)) = 1 := fun t => by
-      unfold mean
-      simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fun, Fintype.card_fin,
-        nsmul_eq_mul, mul_one, Nat.cast_pow]
-      have hnr0 : ((n - r : ℕ) : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
-      exact div_self (pow_ne_zero t hnr0)
-    have hmid :
-        prefixProdMean r m n f =
-        ∑ s ∈ Finset.range (m + 1),
-          ((m.choose s : ℝ) * ((r : ℝ) / n) ^ s * (1 - (r : ℝ) / n) ^ (m - s)) *
-          mean (m := s) (n := r) (U s) *
-          mean (m := m - s) (n := n - r) (fun _ => (1 : ℝ)) := by
-      rw [← hsplit]
-      unfold prefixProdMean
-      congr 1; funext ω; dsimp only
-      rw [hU_eq ω, mul_one]
-    rw [hmid]
-    refine Finset.sum_congr rfl fun s _ => ?_
-    rw [h1 (m - s), mul_one]
+private lemma binomExp_one (m : ℕ) (p : ℝ) : binomExp m p (fun _ => 1) = 1 := by
+  induction m with
+  | zero => simp [binomExp, binomPMF]
+  | succ m ih =>
+    rw [binomExp_succ, ih]
+    ring
+
+private lemma binomExp_const (m : ℕ) (p c : ℝ) : binomExp m p (fun _ => c) = c := by
+  simpa [binomExp_one] using binomExp_smul (m := m) (p := p) c (fun _ => 1)
+
+private lemma binomExp_id (m : ℕ) (p : ℝ) :
+    binomExp m p (fun j => (j : ℝ)) = (m : ℝ) * p := by
+  induction m with
+  | zero => simp [binomExp, binomPMF]
+  | succ m ih =>
+    rw [binomExp_succ]
+    have hcongr : binomExp m p (fun j => ((j + 1 : ℕ) : ℝ)) =
+        binomExp m p (fun j => (j : ℝ) + 1) := by
+      refine binomExp_congr fun j _ => by push_cast; ring
+    rw [hcongr, binomExp_add, ih, binomExp_one]
+    push_cast
+    ring
+
+private lemma binomExp_sq (m : ℕ) (p : ℝ) :
+    binomExp m p (fun j => (j : ℝ) ^ 2) =
+      (m : ℝ) * p * (1 - p) + ((m : ℝ) * p) ^ 2 := by
+  induction m with
+  | zero => simp [binomExp, binomPMF]
+  | succ m ih =>
+    rw [binomExp_succ]
+    have hcongr : binomExp m p (fun j => ((j + 1 : ℕ) : ℝ) ^ 2) =
+        binomExp m p (fun j => (j : ℝ) ^ 2 + 2 * (j : ℝ) + 1) := by
+      refine binomExp_congr fun j _ => by push_cast; ring
+    rw [hcongr, binomExp_add, binomExp_add, binomExp_smul, ih, binomExp_id, binomExp_one]
+    push_cast
+    ring
+
+private lemma binomExp_var (m : ℕ) (p : ℝ) :
+    binomExp m p (fun j => ((j : ℝ) - (m : ℝ) * p) ^ 2) = (m : ℝ) * p * (1 - p) := by
+  have hcongr : binomExp m p (fun j => ((j : ℝ) - (m : ℝ) * p) ^ 2) =
+      binomExp m p (fun j => (j : ℝ) ^ 2 + ((-2 * ((m : ℝ) * p)) * (j : ℝ) + ((m : ℝ) * p) ^ 2)) := by
+    refine binomExp_congr fun j _ => by ring
+  rw [hcongr, binomExp_add, binomExp_add, binomExp_smul, binomExp_sq, binomExp_id, binomExp_const]
+  ring
+
+private lemma binomExp_chebyshev {m : ℕ} {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1)
+    {μ r : ℝ} (hr : 0 < r) :
+    binomExp m p (fun j => if r ≤ |(j : ℝ) - μ| then 1 else 0) ≤
+      ((m : ℝ) * p * (1 - p) + ((m : ℝ) * p - μ) ^ 2) / r ^ 2 := by
+  have hr2 : 0 < r ^ 2 := sq_pos_of_pos hr
+  have hpt : ∀ j ≤ m, (if r ≤ |(j : ℝ) - μ| then (1 : ℝ) else 0) ≤
+      ((j : ℝ) - μ) ^ 2 / r ^ 2 := by
+    intro j _
+    split_ifs with h
+    · rw [le_div_iff₀ hr2, one_mul]
+      have hsq : r ^ 2 ≤ |(j : ℝ) - μ| ^ 2 := by nlinarith [abs_nonneg ((j : ℝ) - μ)]
+      simpa [sq_abs] using hsq
+    · positivity
+  have h1 := binomExp_le hp0 hp1 hpt
+  have hcongr : binomExp m p (fun j => ((j : ℝ) - μ) ^ 2 / r ^ 2) =
+      (1 / r ^ 2) * binomExp m p (fun j =>
+        ((j : ℝ) - (m : ℝ) * p) ^ 2 +
+          (2 * ((m : ℝ) * p - μ) * ((j : ℝ) - (m : ℝ) * p) + ((m : ℝ) * p - μ) ^ 2)) := by
+    rw [← binomExp_smul]
+    refine binomExp_congr fun j _ => by ring
+  rw [hcongr, binomExp_add, binomExp_add, binomExp_smul, binomExp_sub, binomExp_id,
+    binomExp_const, binomExp_const, binomExp_var] at h1
+  calc binomExp m p (fun j => if r ≤ |(j : ℝ) - μ| then 1 else 0)
+      ≤ 1 / r ^ 2 * ((m : ℝ) * p * (1 - p) +
+          (2 * ((m : ℝ) * p - μ) * ((m : ℝ) * p - (m : ℝ) * p) +
+            ((m : ℝ) * p - μ) ^ 2)) := h1
+    _ = ((m : ℝ) * p * (1 - p) + ((m : ℝ) * p - μ) ^ 2) / r ^ 2 := by ring
+
+end BinomialMoments
+
+section NegativeAssociationAndPart4
+open scoped Classical
+
+private lemma mean_add {m n : ℕ} (f g : BinLoadMoments.Alloc m n → ℝ) :
+    BinLoadMoments.mean (fun ω => f ω + g ω) =
+      BinLoadMoments.mean f + BinLoadMoments.mean g := by
+  unfold BinLoadMoments.mean
+  rw [Finset.sum_add_distrib, add_div]
+
+private lemma mean_smul {m n : ℕ} (c : ℝ) (f : BinLoadMoments.Alloc m n → ℝ) :
+    BinLoadMoments.mean (fun ω => c * f ω) = c * BinLoadMoments.mean f := by
+  unfold BinLoadMoments.mean
+  rw [← Finset.mul_sum, mul_div_assoc']
+
+private lemma mean_le {m n : ℕ} {f g : BinLoadMoments.Alloc m n → ℝ}
+    (h : ∀ ω, f ω ≤ g ω) :
+    BinLoadMoments.mean f ≤ BinLoadMoments.mean g := by
+  unfold BinLoadMoments.mean
+  exact div_le_div_of_nonneg_right (Finset.sum_le_sum fun ω _ => h ω) (by positivity)
+
+private lemma mean_const {m n : ℕ} (hn : 0 < n) (c : ℝ) :
+    BinLoadMoments.mean (m := m) (n := n) (fun _ => c) = c := by
+  unfold BinLoadMoments.mean
+  have hpow : (n : ℝ) ^ m ≠ 0 := pow_ne_zero m (Nat.cast_ne_zero.mpr hn.ne')
+  rw [Finset.sum_const, Finset.card_univ, Fintype.card_pi, Finset.prod_const, Finset.card_univ,
+    Fintype.card_fin, Fintype.card_fin, nsmul_eq_mul, Nat.cast_pow, mul_div_cancel_left₀ c hpow]
+
+private lemma mean_nonneg {m n : ℕ} {f : BinLoadMoments.Alloc m n → ℝ} (hf : ∀ ω, 0 ≤ f ω) :
+    0 ≤ BinLoadMoments.mean f := by
+  unfold BinLoadMoments.mean
+  exact div_nonneg (Finset.sum_nonneg fun ω _ => hf ω) (by positivity)
+
+private lemma mean_succ {m n : ℕ} (hn : 0 < n) (F : BinLoadMoments.Alloc (m + 1) n → ℝ) :
+    BinLoadMoments.mean F =
+      (∑ a : Fin n, BinLoadMoments.mean (fun ω : BinLoadMoments.Alloc m n => F (Fin.snoc ω a))) /
+        (n : ℝ) := by
+  unfold BinLoadMoments.mean
+  have hsum : ∑ ω : BinLoadMoments.Alloc (m + 1) n, F ω =
+      ∑ a : Fin n, ∑ ω : BinLoadMoments.Alloc m n, F (Fin.snoc ω a) := by
+    let e : BinLoadMoments.Alloc m n × Fin n ≃ BinLoadMoments.Alloc (m + 1) n :=
+      { toFun := fun p => Fin.snoc p.1 p.2
+        invFun := fun ω => (Fin.init ω, ω (Fin.last m))
+        left_inv := fun p => Prod.ext (by ext i; simp [Fin.init]) (by simp)
+        right_inv := fun ω => Fin.snoc_init_self ω }
+    rw [← e.sum_comp, Fintype.sum_prod_type_right]
     rfl
-  have hRHS2 :
-      BinExtremes.one n f m 0 =
-      ∑ s ∈ Finset.range (m + 1),
-        ((m.choose s : ℝ) * ((r : ℝ) / n) ^ s * (1 - (r : ℝ) / n) ^ (m - s)) *
-        BinExtremes.one (n - r) f (m - s) 0 := by
-    have hsplit := alloc_split_sum (m := m) hr hrn (fun _ _ => 1) V
-    have h1 : ∀ s, mean (m := s) (n := r) (fun _ => (1 : ℝ)) = 1 := fun s => by
-      unfold mean
-      simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fun, Fintype.card_fin,
-        nsmul_eq_mul, mul_one, Nat.cast_pow]
-      have hr0 : (r : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hr.ne'
-      exact div_self (pow_ne_zero s hr0)
-    have hsingle := mean_single_bin_shift (m := m) (n := n) (by omega) ⟨r, hrn⟩ f 0
-    have hmid :
-        BinExtremes.one n f m 0 =
-        ∑ s ∈ Finset.range (m + 1),
-          ((m.choose s : ℝ) * ((r : ℝ) / n) ^ s * (1 - (r : ℝ) / n) ^ (m - s)) *
-          mean (m := s) (n := r) (fun _ => (1 : ℝ)) *
-          mean (m := m - s) (n := n - r) (V (m - s)) := by
-      rw [← hsingle, ← hsplit]
-      congr 1; funext ω; dsimp only
-      rw [one_mul, hV_eq ω, zero_add]
-    rw [hmid]
-    refine Finset.sum_congr rfl fun s _ => ?_
-    rw [h1 s, mul_one]
-    congr 1
-    have hv := mean_single_bin_shift (m := m - s) (n := n - r) (by omega) ⟨0, by omega⟩ f 0
-    simpa [V] using hv
-  rw [hLHS, hRHS1, hRHS2]
-  -- Apply Chebyshev's sum inequality on `s ∈ range (m + 1)`!
-  let w : ℕ → ℝ := fun s => (m.choose s : ℝ) * ((r : ℝ) / n) ^ s * (1 - (r : ℝ) / n) ^ (m - s)
-  have hp0 : 0 ≤ (r : ℝ) / n := by positivity
-  have hp1 : (r : ℝ) / n ≤ 1 := by
-    rw [div_le_one (Nat.cast_pos.2 (by omega))]
-    exact Nat.cast_le.2 hrn.le
-  have hnr_pos : 0 < n - r := by omega
-  have hq0 : 0 ≤ 1 / ((n - r : ℕ) : ℝ) := by positivity
-  have hq1 : 1 / ((n - r : ℕ) : ℝ) ≤ 1 := by
-    rw [div_le_one (Nat.cast_pos.2 hnr_pos)]
-    exact_mod_cast hnr_pos
-  have hw_nonneg : ∀ s ∈ Finset.range (m + 1), 0 ≤ w s := fun s _ => by
-    dsimp only [w]
-    have : 0 ≤ 1 - (r : ℝ) / n := sub_nonneg.2 hp1
-    positivity
-  have hw_sum : ∑ s ∈ Finset.range (m + 1), w s = 1 := by
-    have := binomExpect_const ((r : ℝ) / n) 1 m 0
-    simpa [binomExpect, w] using this
-  refine chebyshev_sum_opp (Finset.range (m + 1)) w
-    (fun s => fullProdMean r s f) (fun s => BinExtremes.one (n - r) f (m - s) 0)
-    hw_nonneg hw_sum ?_
-  intro s₁ _ s₂ _
-  rcases hmono with hanti | hmon
-  · have hu : Antitone (fun s => fullProdMean r s f) := fullProdMean_antitone hr hf0 hanti
-    have hv : Monotone (fun s => BinExtremes.one (n - r) f (m - s) 0) := by
-      intro a b hab
+  rw [hsum, ← Finset.sum_div, pow_succ, div_div, mul_comm ((n : ℝ) ^ m) (n : ℝ), ← div_div,
+    Finset.sum_div]
+
+private lemma load_zero {n : ℕ} (S : Finset (Fin n)) (ω : BinLoadMoments.Alloc 0 n) :
+    BinLoadMoments.load ω S = 0 := by
+  simp [BinLoadMoments.load]
+
+private lemma load_snoc {m n : ℕ} (ω : BinLoadMoments.Alloc m n) (a : Fin n)
+    (S : Finset (Fin n)) :
+    BinLoadMoments.load (Fin.snoc ω a) S =
+      BinLoadMoments.load ω S + if a ∈ S then 1 else 0 := by
+  unfold BinLoadMoments.load
+  simp only [Finset.card_filter, Fin.sum_univ_castSucc, Fin.snoc_castSucc, Fin.snoc_last]
+
+private def unitVec {n : ℕ} (a i : Fin n) : ℕ := if a = i then 1 else 0
+
+private lemma weights_zero {n : ℕ} (ω : BinLoadMoments.Alloc 0 n) (i : Fin n) :
+    PivotalResult.weights ω i = 0 := by
+  simp [PivotalResult.weights, load_zero]
+
+private lemma weights_snoc {m n : ℕ} (ω : BinLoadMoments.Alloc m n) (a i : Fin n) :
+    PivotalResult.weights (Fin.snoc ω a) i = PivotalResult.weights ω i + unitVec a i := by
+  simp only [PivotalResult.weights, load_snoc, Finset.mem_singleton, unitVec]
+
+private lemma mean_load_eq_binomExp {m n : ℕ} (hn : 0 < n) (S : Finset (Fin n)) (g : ℕ → ℝ) :
+    BinLoadMoments.mean (m := m) (n := n) (fun ω => g (BinLoadMoments.load ω S)) =
+      binomExp m ((S.card : ℝ) / (n : ℝ)) g := by
+  have hn0 : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hn.ne'
+  induction m generalizing g with
+  | zero =>
+    simp only [load_zero, mean_const hn, binomExp, zero_add, Finset.range_one,
+      Finset.sum_singleton, binomPMF, Nat.choose_zero_right, Nat.cast_one, pow_zero, Nat.sub_zero,
+      one_mul]
+  | succ m ih =>
+    rw [mean_succ hn, binomExp_succ]
+    have hterm : ∀ a : Fin n,
+        BinLoadMoments.mean (m := m) (n := n) (fun ω => g (BinLoadMoments.load (Fin.snoc ω a) S)) =
+          if a ∈ S then binomExp m ((S.card : ℝ) / (n : ℝ)) (fun j => g (j + 1))
+          else binomExp m ((S.card : ℝ) / (n : ℝ)) g := by
+      intro a
+      simp_rw [load_snoc]
+      split_ifs with ha
+      · exact ih (fun j => g (j + 1))
+      · exact ih g
+    simp_rw [hterm, Finset.sum_ite, Finset.sum_const, nsmul_eq_mul]
+    have hcard1 : (Finset.univ.filter (fun a : Fin n => a ∈ S)).card = S.card := by
+      congr 1; ext a; simp
+    have hcard2 : (Finset.univ.filter (fun a : Fin n => a ∉ S)).card = n - S.card := by
+      have hdisj : Disjoint (Finset.univ.filter (fun a : Fin n => a ∈ S))
+          (Finset.univ.filter (fun a : Fin n => a ∉ S)) :=
+        Finset.disjoint_filter.mpr fun _ _ h1 h2 => h2 h1
+      have hunion : Finset.univ.filter (fun a : Fin n => a ∈ S) ∪
+          Finset.univ.filter (fun a : Fin n => a ∉ S) = Finset.univ := by
+        ext a; simp [em]
+      have htot := congrArg Finset.card hunion
+      rw [Finset.card_union_of_disjoint hdisj, hcard1, Finset.card_univ, Fintype.card_fin] at htot
+      omega
+    have hScard_le : S.card ≤ n := by
+      simpa using Finset.card_le_univ S
+    rw [hcard1, hcard2, Nat.cast_sub hScard_le]
+    field_simp
+
+private def NA_DependsOn {n : ℕ} (A : Finset (Fin n)) (F : (Fin n → ℕ) → ℝ) : Prop :=
+  ∀ u v : Fin n → ℕ, (∀ i ∈ A, u i = v i) → F u = F v
+
+private def NA_CoordMono {n : ℕ} (F : (Fin n → ℕ) → ℝ) : Prop :=
+  ∀ u v : Fin n → ℕ, (∀ i, u i ≤ v i) → F u ≤ F v
+
+private lemma negAssoc_step {n : ℕ} (hn : 0 < n) {A B : Finset (Fin n)} (hAB : Disjoint A B)
+    {F G : (Fin n → ℕ) → ℝ} (hFA : NA_DependsOn A F) (hGB : NA_DependsOn B G)
+    (hFm : NA_CoordMono F) (hGm : NA_CoordMono G) :
+    (∑ a : Fin n, F (unitVec a) * G (unitVec a)) / (n : ℝ) ≤
+      ((∑ a : Fin n, F (unitVec a)) / (n : ℝ)) * ((∑ a : Fin n, G (unitVec a)) / (n : ℝ)) := by
+  have hn_pos : (0 : ℝ) < (n : ℝ) := Nat.cast_pos.mpr hn
+  have hzero : ∀ a : Fin n, (F (unitVec a) - F 0) * (G (unitVec a) - G 0) = 0 := by
+    intro a
+    by_cases ha : a ∈ A
+    · have haB : a ∉ B := Finset.disjoint_left.mp hAB ha
+      have hGeq : G (unitVec a) = G 0 := by
+        apply hGB
+        intro i hi
+        have hai : a ≠ i := fun h => haB (h ▸ hi)
+        simp [unitVec, hai]
+      simp [hGeq]
+    · have hFeq : F (unitVec a) = F 0 := by
+        apply hFA
+        intro i hi
+        have hai : a ≠ i := fun h => ha (h ▸ hi)
+        simp [unitVec, hai]
+      simp [hFeq]
+  have hsum0 : ∑ a : Fin n, (F (unitVec a) - F 0) * (G (unitVec a) - G 0) = 0 :=
+    Finset.sum_eq_zero fun a _ => hzero a
+  set μF := (∑ a : Fin n, F (unitVec a)) / (n : ℝ)
+  set μG := (∑ a : Fin n, G (unitVec a)) / (n : ℝ)
+  have hsum_F : ∑ a : Fin n, F (unitVec a) = (n : ℝ) * μF := by
+    simp only [μF]; field_simp
+  have hsum_G : ∑ a : Fin n, G (unitVec a) = (n : ℝ) * μG := by
+    simp only [μG]; field_simp
+  have hid : ∑ a : Fin n, F (unitVec a) * G (unitVec a) =
+      (n : ℝ) * (F 0 * μG + G 0 * μF - F 0 * G 0) := by
+    have hexp : ∑ a : Fin n, (F (unitVec a) * G (unitVec a) - F 0 * G (unitVec a) -
+        G 0 * F (unitVec a) + F 0 * G 0) = 0 := by
+      refine hsum0.symm ▸ (Finset.sum_congr rfl fun a _ => by ring)
+    simp_rw [Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum, Finset.sum_const,
+      Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] at hexp
+    rw [hsum_F, hsum_G] at hexp
+    change (∑ a : Fin n, F (unitVec a) * G (unitVec a)) - F 0 * (↑n * μG) - G 0 * (↑n * μF) + F 0 * (↑n * G 0) = 0 at hexp
+    linarith
+  have hf0_le : F 0 ≤ μF := by
+    rw [le_div_iff₀ hn_pos]
+    calc F 0 * (n : ℝ) = ∑ _a : Fin n, F 0 := by
+          rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, mul_comm]
+      _ ≤ ∑ a : Fin n, F (unitVec a) := Finset.sum_le_sum fun a _ =>
+          hFm 0 (unitVec a) (fun i => Nat.zero_le _)
+  have hg0_le : G 0 ≤ μG := by
+    rw [le_div_iff₀ hn_pos]
+    calc G 0 * (n : ℝ) = ∑ _a : Fin n, G 0 := by
+          rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, mul_comm]
+      _ ≤ ∑ a : Fin n, G (unitVec a) := Finset.sum_le_sum fun a _ =>
+          hGm 0 (unitVec a) (fun i => Nat.zero_le _)
+  have hprod_nn : 0 ≤ (μF - F 0) * (μG - G 0) := mul_nonneg (sub_nonneg.mpr hf0_le) (sub_nonneg.mpr hg0_le)
+  rw [hid, mul_div_cancel_left₀ _ hn_pos.ne']
+  nlinarith
+
+private lemma negAssoc_mono {m n : ℕ} (hn : 0 < n) {A B : Finset (Fin n)} (hAB : Disjoint A B)
+    {F G : (Fin n → ℕ) → ℝ} (hFA : NA_DependsOn A F) (hGB : NA_DependsOn B G)
+    (hFm : NA_CoordMono F) (hGm : NA_CoordMono G) :
+    BinLoadMoments.mean (m := m) (n := n) (fun ω => F (PivotalResult.weights ω) * G (PivotalResult.weights ω)) ≤
+      BinLoadMoments.mean (m := m) (n := n) (fun ω => F (PivotalResult.weights ω)) *
+        BinLoadMoments.mean (m := m) (n := n) (fun ω => G (PivotalResult.weights ω)) := by
+  induction m generalizing F G with
+  | zero =>
+    have h0F : ∀ ω : BinLoadMoments.Alloc 0 n, F (PivotalResult.weights ω) = F 0 :=
+      fun ω => hFA _ 0 fun i _ => weights_zero ω i
+    have h0G : ∀ ω : BinLoadMoments.Alloc 0 n, G (PivotalResult.weights ω) = G 0 :=
+      fun ω => hGB _ 0 fun i _ => weights_zero ω i
+    simp_rw [h0F, h0G, mean_const hn]
+    exact le_rfl
+  | succ m ih =>
+    rw [mean_succ hn, mean_succ hn, mean_succ hn]
+    have hstep1 : (∑ a : Fin n, BinLoadMoments.mean (m := m) (n := n)
+          (fun ω => F (PivotalResult.weights (Fin.snoc ω a)) * G (PivotalResult.weights (Fin.snoc ω a)))) / (n : ℝ) ≤
+        (∑ a : Fin n,
+          BinLoadMoments.mean (m := m) (n := n) (fun ω => F (fun i => PivotalResult.weights ω i + unitVec a i)) *
+          BinLoadMoments.mean (m := m) (n := n) (fun ω => G (fun i => PivotalResult.weights ω i + unitVec a i))) / (n : ℝ) := by
+      refine div_le_div_of_nonneg_right (Finset.sum_le_sum fun a _ => ?_) (by positivity)
+      let Fa : (Fin n → ℕ) → ℝ := fun w => F (fun i => w i + unitVec a i)
+      let Ga : (Fin n → ℕ) → ℝ := fun w => G (fun i => w i + unitVec a i)
+      have hFaA : NA_DependsOn A Fa := fun u v huv => hFA _ _ fun i hi => by simp [huv i hi]
+      have hGaB : NA_DependsOn B Ga := fun u v huv => hGB _ _ fun i hi => by simp [huv i hi]
+      have hFam : NA_CoordMono Fa := fun u v huv => hFm _ _ fun i => Nat.add_le_add_right (huv i) _
+      have hGam : NA_CoordMono Ga := fun u v huv => hGm _ _ fun i => Nat.add_le_add_right (huv i) _
+      have hprod : (fun ω : BinLoadMoments.Alloc m n =>
+            F (PivotalResult.weights (Fin.snoc ω a)) * G (PivotalResult.weights (Fin.snoc ω a))) =
+          (fun ω => Fa (PivotalResult.weights ω) * Ga (PivotalResult.weights ω)) := by
+        ext ω
+        have hw : PivotalResult.weights (Fin.snoc ω a) = fun i => PivotalResult.weights ω i + unitVec a i :=
+          funext fun i => weights_snoc ω a i
+        dsimp only [Fa, Ga]
+        rw [hw]
+      rw [hprod]
+      exact ih hFaA hGaB hFam hGam
+    let F' : (Fin n → ℕ) → ℝ := fun v =>
+      BinLoadMoments.mean (m := m) (n := n) (fun ω => F (fun i => PivotalResult.weights ω i + v i))
+    let G' : (Fin n → ℕ) → ℝ := fun v =>
+      BinLoadMoments.mean (m := m) (n := n) (fun ω => G (fun i => PivotalResult.weights ω i + v i))
+    have hF'A : NA_DependsOn A F' := fun u v huv => by
+      dsimp [F']
+      congr 1; ext ω; exact hFA _ _ fun i hi => by simp [huv i hi]
+    have hG'B : NA_DependsOn B G' := fun u v huv => by
+      dsimp [G']
+      congr 1; ext ω; exact hGB _ _ fun i hi => by simp [huv i hi]
+    have hF'm : NA_CoordMono F' := fun u v huv =>
+      mean_le fun ω => hFm _ _ fun i => Nat.add_le_add_left (huv i) _
+    have hG'm : NA_CoordMono G' := fun u v huv =>
+      mean_le fun ω => hGm _ _ fun i => Nat.add_le_add_left (huv i) _
+    have hstep2 := negAssoc_step hn hAB hF'A hG'B hF'm hG'm
+    have hsnocF : ∀ a : Fin n,
+        BinLoadMoments.mean (m := m) (n := n) (fun ω => F (PivotalResult.weights (Fin.snoc ω a))) =
+          F' (unitVec a) := fun a => by
+      dsimp [F']
+      congr 1; ext ω; congr 1; ext i; exact weights_snoc ω a i
+    have hsnocG : ∀ a : Fin n,
+        BinLoadMoments.mean (m := m) (n := n) (fun ω => G (PivotalResult.weights (Fin.snoc ω a))) =
+          G' (unitVec a) := fun a => by
+      dsimp [G']
+      congr 1; ext ω; congr 1; ext i; exact weights_snoc ω a i
+    simp_rw [hsnocF, hsnocG]
+    exact hstep1.trans hstep2
+
+private lemma negAssoc_anti {m n : ℕ} (hn : 0 < n) {A B : Finset (Fin n)} (hAB : Disjoint A B)
+    {F G : (Fin n → ℕ) → ℝ} (hFA : NA_DependsOn A F) (hGB : NA_DependsOn B G)
+    (hFa : ∀ u v : Fin n → ℕ, (∀ i, u i ≤ v i) → F v ≤ F u)
+    (hGa : ∀ u v : Fin n → ℕ, (∀ i, u i ≤ v i) → G v ≤ G u) :
+    BinLoadMoments.mean (m := m) (n := n) (fun ω => F (PivotalResult.weights ω) * G (PivotalResult.weights ω)) ≤
+      BinLoadMoments.mean (m := m) (n := n) (fun ω => F (PivotalResult.weights ω)) *
+        BinLoadMoments.mean (m := m) (n := n) (fun ω => G (PivotalResult.weights ω)) := by
+  have h1 := negAssoc_mono (m := m) hn hAB (F := fun w => -F w) (G := fun w => -G w)
+    (fun u v huv => by simp [hFA u v huv])
+    (fun u v huv => by simp [hGB u v huv])
+    (fun u v huv => neg_le_neg (hFa u v huv))
+    (fun u v huv => neg_le_neg (hGa u v huv))
+  have hneg : ∀ (f : BinLoadMoments.Alloc m n → ℝ),
+      BinLoadMoments.mean (fun ω => -f ω) = -BinLoadMoments.mean f := by
+    intro f
+    simpa using mean_smul (-1 : ℝ) f
+  simpa [neg_mul_neg, hneg] using h1
+
+private lemma mean_single_eq_one {m n : ℕ} (hn : 0 < n) (f : ℕ → ℝ) (a : Fin n) :
+    BinLoadMoments.mean (m := m) (n := n) (fun ω => f (PivotalResult.weights ω a)) =
+      BinExtremes.one n f m 0 := by
+  have hw : ∀ ω : BinLoadMoments.Alloc m n,
+      PivotalResult.weights ω a = BinLoadMoments.load ω {a} := fun _ => rfl
+  simp_rw [hw]
+  rw [mean_load_eq_binomExp hn {a} f, one_eq_binomExp hn f m 0]
+  simp only [Finset.card_singleton, Nat.cast_one, zero_add]
+
+private lemma mean_prod_le_of_mono {m n : ℕ} (hn : 0 < n) (S : Finset (Fin n)) (f : ℕ → ℝ)
+    (hf0 : ∀ x, 0 ≤ f x) (hfm : Monotone f) :
+    BinLoadMoments.mean (m := m) (n := n) (fun ω => ∏ i ∈ S, f (PivotalResult.weights ω i)) ≤
+      (BinExtremes.one n f m 0) ^ S.card := by
+  induction S using Finset.induction_on with
+  | empty =>
+    simp [mean_const hn]
+  | @insert a s has ih =>
+    simp_rw [Finset.prod_insert has]
+    have hdisj : Disjoint ({a} : Finset (Fin n)) s := Finset.disjoint_singleton_left.mpr has
+    have hFA : NA_DependsOn {a} (fun w => f (w a)) := fun u v huv => by
       dsimp only
-      rw [one_eq_binomExpect hnr_pos, one_eq_binomExpect hnr_pos]
-      exact binomExpect_antitone_m hq0 hq1 hanti (Nat.sub_le_sub_left hab m) 0
-    rcases le_total s₁ s₂ with h12 | h21
-    · exact mul_nonpos_of_nonneg_of_nonpos (sub_nonneg.2 (hu h12)) (sub_nonpos.2 (hv h12))
-    · exact mul_nonpos_of_nonpos_of_nonneg (sub_nonpos.2 (hu h21)) (sub_nonneg.2 (hv h21))
-  · have hu : Monotone (fun s => fullProdMean r s f) := fullProdMean_monotone hr hf0 hmon
-    have hv : Antitone (fun s => BinExtremes.one (n - r) f (m - s) 0) := by
-      intro a b hab
+      rw [huv a (Finset.mem_singleton_self a)]
+    have hGB : NA_DependsOn s (fun w => ∏ i ∈ s, f (w i)) := fun u v huv =>
+      Finset.prod_congr rfl fun i hi => by rw [huv i hi]
+    have hFm : NA_CoordMono (fun w => f (w a)) := fun u v huv => hfm (huv a)
+    have hGm : NA_CoordMono (fun w => ∏ i ∈ s, f (w i)) := fun u v huv =>
+      Finset.prod_le_prod (fun i _ => hf0 (u i)) fun i _ => hfm (huv i)
+    have hna := negAssoc_mono (m := m) hn hdisj hFA hGB hFm hGm
+    have hone_nn : 0 ≤ BinExtremes.one n f m 0 := by
+      rw [← mean_single_eq_one hn f a]
+      exact mean_nonneg fun ω => hf0 _
+    calc BinLoadMoments.mean (fun ω => f (PivotalResult.weights ω a) * ∏ i ∈ s, f (PivotalResult.weights ω i))
+        ≤ BinLoadMoments.mean (fun ω => f (PivotalResult.weights ω a)) *
+            BinLoadMoments.mean (fun ω => ∏ i ∈ s, f (PivotalResult.weights ω i)) := hna
+      _ ≤ BinExtremes.one n f m 0 * (BinExtremes.one n f m 0) ^ s.card := by
+          rw [mean_single_eq_one hn f a]
+          exact mul_le_mul_of_nonneg_left ih hone_nn
+      _ = (BinExtremes.one n f m 0) ^ (insert a s).card := by
+          rw [Finset.card_insert_of_notMem has, pow_succ']
+
+private lemma mean_prod_le_of_anti {m n : ℕ} (hn : 0 < n) (S : Finset (Fin n)) (f : ℕ → ℝ)
+    (hf0 : ∀ x, 0 ≤ f x) (hfa : Antitone f) :
+    BinLoadMoments.mean (m := m) (n := n) (fun ω => ∏ i ∈ S, f (PivotalResult.weights ω i)) ≤
+      (BinExtremes.one n f m 0) ^ S.card := by
+  induction S using Finset.induction_on with
+  | empty =>
+    simp [mean_const hn]
+  | @insert a s has ih =>
+    simp_rw [Finset.prod_insert has]
+    have hdisj : Disjoint ({a} : Finset (Fin n)) s := Finset.disjoint_singleton_left.mpr has
+    have hFA : NA_DependsOn {a} (fun w => f (w a)) := fun u v huv => by
       dsimp only
-      rw [one_eq_binomExpect hnr_pos, one_eq_binomExpect hnr_pos]
-      exact binomExpect_monotone_m hq0 hq1 hmon (Nat.sub_le_sub_left hab m) 0
-    rcases le_total s₁ s₂ with h12 | h21
-    · exact mul_nonpos_of_nonpos_of_nonneg (sub_nonpos.2 (hu h12)) (sub_nonneg.2 (hv h12))
-    · exact mul_nonpos_of_nonneg_of_nonpos (sub_nonneg.2 (hu h21)) (sub_nonpos.2 (hv h21))
+      rw [huv a (Finset.mem_singleton_self a)]
+    have hGB : NA_DependsOn s (fun w => ∏ i ∈ s, f (w i)) := fun u v huv =>
+      Finset.prod_congr rfl fun i hi => by rw [huv i hi]
+    have hFa : ∀ u v : Fin n → ℕ, (∀ i, u i ≤ v i) → f (v a) ≤ f (u a) :=
+      fun u v huv => hfa (huv a)
+    have hGa : ∀ u v : Fin n → ℕ, (∀ i, u i ≤ v i) →
+        ∏ i ∈ s, f (v i) ≤ ∏ i ∈ s, f (u i) := fun u v huv =>
+      Finset.prod_le_prod (fun i _ => hf0 (v i)) fun i _ => hfa (huv i)
+    have hna := negAssoc_anti (m := m) hn hdisj hFA hGB hFa hGa
+    have hone_nn : 0 ≤ BinExtremes.one n f m 0 := by
+      rw [← mean_single_eq_one hn f a]
+      exact mean_nonneg fun ω => hf0 _
+    calc BinLoadMoments.mean (fun ω => f (PivotalResult.weights ω a) * ∏ i ∈ s, f (PivotalResult.weights ω i))
+        ≤ BinLoadMoments.mean (fun ω => f (PivotalResult.weights ω a)) *
+            BinLoadMoments.mean (fun ω => ∏ i ∈ s, f (PivotalResult.weights ω i)) := hna
+      _ ≤ BinExtremes.one n f m 0 * (BinExtremes.one n f m 0) ^ s.card := by
+          rw [mean_single_eq_one hn f a]
+          exact mul_le_mul_of_nonneg_left ih hone_nn
+      _ = (BinExtremes.one n f m 0) ^ (insert a s).card := by
+          rw [Finset.card_insert_of_notMem has, pow_succ']
 
-private lemma prod_mean_le_one_pow {m n : ℕ} (hn : 0 < n) {f : ℕ → ℝ}
-    (hf0 : ∀ x, 0 ≤ f x) (hmono : Antitone f ∨ Monotone f) :
-    mean (m := m) (n := n) (fun ω => ∏ i : Fin n, f (weights ω i)) ≤
-      (BinExtremes.one n f m 0) ^ n := by
-  have hone_nonneg : 0 ≤ BinExtremes.one n f m 0 := by
-    rw [one_eq_binomExpect hn]
-    have hp0 : 0 ≤ 1 / (n : ℝ) := by positivity
-    have hp1 : 1 / (n : ℝ) ≤ 1 := by
-      rw [div_le_one (Nat.cast_pos.2 hn)]; exact_mod_cast hn
-    exact binomExpect_nonneg hp0 hp1 hf0 m 0
-  have hrec : ∀ r ≤ n, prefixProdMean r m n f ≤ (BinExtremes.one n f m 0) ^ r := by
-    intro r
-    induction r with
-    | zero =>
-      intro _
-      unfold prefixProdMean mean
-      simp only [Nat.not_lt_zero, Finset.filter_false, Finset.prod_empty, Finset.sum_const,
-        Finset.card_univ, Fintype.card_fun, Fintype.card_fin, nsmul_eq_mul, mul_one,
-        Nat.cast_pow, pow_zero]
-      have hn0 : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hn.ne'
-      rw [div_self (pow_ne_zero m hn0)]
-    | succ r ih =>
-      intro hr1
-      rcases Nat.eq_zero_or_pos r with rfl | hr_pos
-      · -- r = 0: single bin `⟨0, hn⟩`
-        have hfilt : (Finset.univ : Finset (Fin n)).filter (fun i => i.1 < 1) = {⟨0, hn⟩} := by
-          ext i; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton,
-            Fin.ext_iff]; omega
-        unfold prefixProdMean
-        rw [hfilt, pow_one]
-        simp only [Finset.prod_singleton]
-        have h0 := mean_single_bin_shift (m := m) hn ⟨0, hn⟩ f 0
-        simp only [zero_add] at h0
-        exact h0.le
-      · calc prefixProdMean (r + 1) m n f
-            ≤ prefixProdMean r m n f * BinExtremes.one n f m 0 :=
-              prefixProdMean_step hr_pos (by omega) hf0 hmono
-          _ ≤ (BinExtremes.one n f m 0) ^ r * BinExtremes.one n f m 0 :=
-              mul_le_mul_of_nonneg_right (ih (by omega)) hone_nonneg
-          _ = (BinExtremes.one n f m 0) ^ (r + 1) := by rw [pow_succ]
-  have hfull : prefixProdMean n m n f = mean (m := m) (n := n) (fun ω => ∏ i : Fin n, f (weights ω i)) := by
-    unfold prefixProdMean
-    congr 1; funext ω
-    have hfilt : (Finset.univ : Finset (Fin n)).filter (fun i => i.1 < n) = Finset.univ := by
-      ext i; simp
-    rw [hfilt]
-  rw [← hfull]
-  exact hrec n (le_refl n)
-
-private lemma below_nonneg (high x : ℕ) : 0 ≤ BinExtremes.below high x := by
-  unfold BinExtremes.below; split_ifs <;> norm_num
-
-private lemma below_antitone (high : ℕ) : Antitone (BinExtremes.below high) := by
-  intro x y hxy
-  unfold BinExtremes.below
-  split_ifs <;> first | exact le_refl _ | exact zero_le_one | (exfalso; omega)
-
-private lemma above_nonneg (low x : ℕ) : 0 ≤ BinExtremes.above low x := by
-  unfold BinExtremes.above; split_ifs <;> norm_num
-
-private lemma above_monotone (low : ℕ) : Monotone (BinExtremes.above low) := by
-  intro x y hxy
-  unfold BinExtremes.above
-  split_ifs <;> first | exact le_refl _ | exact zero_le_one | (exfalso; omega)
-
-private lemma prod_below_eq_ite {m n : ℕ} (high : ℕ) (ω : Alloc m n) :
-    (∏ i : Fin n, BinExtremes.below high (weights ω i)) =
-      if ∀ i : Fin n, weights ω i < high then 1 else 0 := by
-  by_cases h : ∀ i : Fin n, weights ω i < high
-  · rw [if_pos h]
-    exact Finset.prod_eq_one fun i _ => by simp [BinExtremes.below, h i]
-  · rw [if_neg h]
-    push Not at h
-    rcases h with ⟨i₀, hi₀⟩
-    refine Finset.prod_eq_zero (Finset.mem_univ i₀) ?_
-    simp [BinExtremes.below, show ¬ weights ω i₀ < high by omega]
-
-private lemma prod_above_eq_ite {m n : ℕ} (low : ℕ) (ω : Alloc m n) :
-    (∏ i : Fin n, BinExtremes.above low (weights ω i)) =
-      if ∀ i : Fin n, low < weights ω i then 1 else 0 := by
-  by_cases h : ∀ i : Fin n, low < weights ω i
-  · rw [if_pos h]
-    exact Finset.prod_eq_one fun i _ => by simp [BinExtremes.above, h i]
-  · rw [if_neg h]
-    push Not at h
-    rcases h with ⟨i₀, hi₀⟩
-    refine Finset.prod_eq_zero (Finset.mem_univ i₀) ?_
-    simp [BinExtremes.above, show ¬ low < weights ω i₀ by omega]
-
-private lemma part4 :
-    ∀ {m n k : ℕ}, 0 < n → k ≤ n → ∀ (low high : ℕ) {h η : ℝ},
-      0 < h → 0 < η → failureProbability (m := m) (n := n) k low high h η ≤
-        (BinExtremes.one n (BinExtremes.below high) m 0) ^ n +
-        (BinExtremes.one n (BinExtremes.above low) m 0) ^ n +
-        ((k : ℝ) * ((m : ℝ) / n) / h ^ 2) / η := by
-  intro m n k hn hkn low high h η hh hη
-  classical
-  let badSets : Alloc m n → Finset (Finset (Fin n)) := fun ω =>
-    ((Finset.univ : Finset (Fin n)).powersetCard k).filter
-      (fun S => h ≤ |(BinLoadMoments.load ω S : ℝ) - (k : ℝ) * ((m : ℝ) / n)|)
-  have hpointwise : ∀ ω : Alloc m n,
-      (if windowGood k low high h η ω then (0 : ℝ) else 1) ≤
-      (if ∀ i, weights ω i < high then (1 : ℝ) else 0) +
-      (if ∀ i, low < weights ω i then (1 : ℝ) else 0) +
-      (if η * (n.choose k : ℝ) < ((badSets ω).card : ℝ) then (1 : ℝ) else 0) := by
-    intro ω
-    by_cases hgood : windowGood k low high h η ω
-    · rw [if_pos hgood]
-      have h1 : (0 : ℝ) ≤ if ∀ i, weights ω i < high then 1 else 0 := by split_ifs <;> norm_num
-      have h2 : (0 : ℝ) ≤ if ∀ i, low < weights ω i then 1 else 0 := by split_ifs <;> norm_num
-      have h3 : (0 : ℝ) ≤ if η * (n.choose k : ℝ) < ((badSets ω).card : ℝ) then 1 else 0 := by
-        split_ifs <;> norm_num
-      linarith
-    · rw [if_neg hgood]
-      by_contra hlt
-      push Not at hlt
-      have hhi : ¬ ∀ i, weights ω i < high := by
-        intro h1; rw [if_pos h1] at hlt
-        have h2 : (0 : ℝ) ≤ if ∀ i, low < weights ω i then 1 else 0 := by split_ifs <;> norm_num
-        have h3 : (0 : ℝ) ≤ if η * (n.choose k : ℝ) < ((badSets ω).card : ℝ) then 1 else 0 := by
-          split_ifs <;> norm_num
-        linarith
-      have hlo : ¬ ∀ i, low < weights ω i := by
-        intro h2; rw [if_pos h2] at hlt
-        have h1 : (0 : ℝ) ≤ if ∀ i, weights ω i < high then 1 else 0 := by rw [if_neg hhi]
-        have h3 : (0 : ℝ) ≤ if η * (n.choose k : ℝ) < ((badSets ω).card : ℝ) then 1 else 0 := by
-          split_ifs <;> norm_num
-        linarith
-      have hbad : ¬ (η * (n.choose k : ℝ) < ((badSets ω).card : ℝ)) := by
-        intro h3; rw [if_pos h3] at hlt
-        have h1 : (0 : ℝ) ≤ if ∀ i, weights ω i < high then 1 else 0 := by rw [if_neg hhi]
-        have h2 : (0 : ℝ) ≤ if ∀ i, low < weights ω i then 1 else 0 := by rw [if_neg hlo]
-        linarith
-      push Not at hhi hlo hbad
-      rcases hhi with ⟨b₀, hb₀⟩
-      rcases hlo with ⟨a₀, ha₀⟩
-      apply hgood
-      intro a b hab hmin hmax t ht_lo ht_hi
-      have hwa : weights ω a ≤ low := le_trans (hmin a₀) ha₀
-      have hwb : high ≤ weights ω b := le_trans hb₀ (hmax b₀)
-      -- Every S ∈ eligible a b k \ badSets ω is counted in PivotalSets.count
-      have hsub_elig : eligible a b k ⊆
-          ((eligible a b k).filter (fun S => pivotal (weights ω) S b t ∧ ¬ pivotal (weights ω) S a t)) ∪
-          badSets ω := by
-        intro S hS
-        rw [Finset.mem_union]
-        by_cases hdev : S ∈ badSets ω
-        · exact Or.inr hdev
-        · left
-          refine Finset.mem_filter.2 ⟨hS, ?_⟩
-          rw [eligible, Finset.mem_powersetCard] at hS
-          have hsub : S ⊆ (Finset.univ.erase a).erase b := hS.1
-          have ha : a ∉ S := fun h => (Finset.mem_erase.1 (Finset.mem_erase.1 (hsub h)).2).1 rfl
-          have hb : b ∉ S := fun h => (Finset.mem_erase.1 (hsub h)).1 rfl
-          have hpow : S ∈ (Finset.univ : Finset (Fin n)).powersetCard k :=
-            Finset.mem_powersetCard.2 ⟨Finset.subset_univ S, hS.2⟩
-          have hlt_h : |(BinLoadMoments.load ω S : ℝ) - (k : ℝ) * ((m : ℝ) / n)| < h := by
-            by_contra hge
-            push Not at hge
-            exact hdev (Finset.mem_filter.2 ⟨hpow, hge⟩)
-          have habs := abs_lt.1 hlt_h
-          rw [pivotal_diff_iff (weights ω) ha hb, ← load_eq_sum_weights ω S]
-          have h1 : ((BinLoadMoments.load ω S + weights ω a : ℕ) : ℝ) < (t : ℝ) := by
-            push_cast
-            have hwa' : (weights ω a : ℝ) ≤ (low : ℝ) := Nat.cast_le.2 hwa
-            linarith
-          have h2 : (t : ℝ) ≤ ((BinLoadMoments.load ω S + weights ω b : ℕ) : ℝ) := by
-            push_cast
-            have hwb' : (high : ℝ) ≤ (weights ω b : ℝ) := Nat.cast_le.2 hwb
-            linarith
-          exact ⟨Nat.cast_lt.1 h1, Nat.cast_le.1 h2⟩
-      have hcard_nat : (n - 2).choose k ≤ count (weights ω) a b k t + (badSets ω).card := by
-        rw [← card_eligible hab k]
-        exact le_trans (Finset.card_le_card hsub_elig) (Finset.card_union_le _ _)
-      have hcard_real : ((n - 2).choose k : ℝ) ≤ (count (weights ω) a b k t : ℝ) + ((badSets ω).card : ℝ) := by
-        exact_mod_cast hcard_nat
-      linarith
-  have hmean_union :
-      failureProbability (m := m) (n := n) k low high h η ≤
-      mean (m := m) (n := n) (fun ω => if ∀ i, weights ω i < high then (1 : ℝ) else 0) +
-      mean (m := m) (n := n) (fun ω => if ∀ i, low < weights ω i then (1 : ℝ) else 0) +
-      mean (m := m) (n := n) (fun ω => if η * (n.choose k : ℝ) < ((badSets ω).card : ℝ) then (1 : ℝ) else 0) := by
-    unfold failureProbability
-    rw [← mean_add, ← mean_add]
-    exact mean_mono hpointwise
-  -- Bound Term 1
-  have hT1 :
-      mean (m := m) (n := n) (fun ω => if ∀ i, weights ω i < high then (1 : ℝ) else 0) ≤
+private lemma mean_all_below_le {m n : ℕ} (hn : 0 < n) (high : ℕ) :
+    BinLoadMoments.mean (m := m) (n := n)
+        (fun ω => if ∀ i : Fin n, PivotalResult.weights ω i < high then 1 else 0) ≤
       (BinExtremes.one n (BinExtremes.below high) m 0) ^ n := by
-    simp_rw [← prod_below_eq_ite high]
-    exact prod_mean_le_one_pow hn (below_nonneg high) (Or.inl (below_antitone high))
-  -- Bound Term 2
-  have hT2 :
-      mean (m := m) (n := n) (fun ω => if ∀ i, low < weights ω i then (1 : ℝ) else 0) ≤
+  have heq : ∀ ω : BinLoadMoments.Alloc m n,
+      (if ∀ i : Fin n, PivotalResult.weights ω i < high then (1 : ℝ) else 0) =
+        ∏ i : Fin n, BinExtremes.below high (PivotalResult.weights ω i) := by
+    intro ω
+    by_cases h : ∀ i : Fin n, PivotalResult.weights ω i < high
+    · rw [if_pos h]
+      symm
+      refine Finset.prod_eq_one fun i _ => ?_
+      simp [BinExtremes.below, h i]
+    · rw [if_neg h]
+      push_neg at h
+      rcases h with ⟨i, hi⟩
+      symm
+      refine Finset.prod_eq_zero (Finset.mem_univ i) ?_
+      simp [BinExtremes.below, not_lt.mpr hi]
+  simp_rw [heq]
+  have hanti : Antitone (BinExtremes.below high) := by
+    intro x y hxy
+    simp only [BinExtremes.below]
+    split_ifs with h1 h2 h2 <;> try linarith
+  have h0 : ∀ x, 0 ≤ BinExtremes.below high x := fun x => by
+    unfold BinExtremes.below; split_ifs <;> norm_num
+  simpa [Finset.card_univ, Fintype.card_fin] using
+    mean_prod_le_of_anti (m := m) hn Finset.univ (BinExtremes.below high) h0 hanti
+
+private lemma mean_all_above_le {m n : ℕ} (hn : 0 < n) (low : ℕ) :
+    BinLoadMoments.mean (m := m) (n := n)
+        (fun ω => if ∀ i : Fin n, low < PivotalResult.weights ω i then 1 else 0) ≤
       (BinExtremes.one n (BinExtremes.above low) m 0) ^ n := by
-    simp_rw [← prod_above_eq_ite low]
-    exact prod_mean_le_one_pow hn (above_nonneg low) (Or.inr (above_monotone low))
-  -- Bound Term 3 via Markov + Chebyshev + Variance
-  have hT3 :
-      mean (m := m) (n := n) (fun ω => if η * (n.choose k : ℝ) < ((badSets ω).card : ℝ) then (1 : ℝ) else 0) ≤
-      ((k : ℝ) * ((m : ℝ) / n) / h ^ 2) / η := by
-    have hchoose_pos : (0 : ℝ) < (n.choose k : ℝ) := Nat.cast_pos.2 (Nat.choose_pos hkn)
-    have hdenom_pos : 0 < η * (n.choose k : ℝ) := mul_pos hη hchoose_pos
-    have hmarkov : ∀ ω : Alloc m n,
-        (if η * (n.choose k : ℝ) < ((badSets ω).card : ℝ) then (1 : ℝ) else 0) ≤
-        ((badSets ω).card : ℝ) / (η * (n.choose k : ℝ)) := by
+  have heq : ∀ ω : BinLoadMoments.Alloc m n,
+      (if ∀ i : Fin n, low < PivotalResult.weights ω i then (1 : ℝ) else 0) =
+        ∏ i : Fin n, BinExtremes.above low (PivotalResult.weights ω i) := by
+    intro ω
+    by_cases h : ∀ i : Fin n, low < PivotalResult.weights ω i
+    · rw [if_pos h]
+      symm
+      refine Finset.prod_eq_one fun i _ => ?_
+      simp [BinExtremes.above, h i]
+    · rw [if_neg h]
+      push_neg at h
+      rcases h with ⟨i, hi⟩
+      symm
+      refine Finset.prod_eq_zero (Finset.mem_univ i) ?_
+      simp [BinExtremes.above, not_lt.mpr hi]
+  simp_rw [heq]
+  have hmono : Monotone (BinExtremes.above low) := by
+    intro x y hxy
+    simp only [BinExtremes.above]
+    split_ifs with h1 h2 h2 <;> try linarith
+  have h0 : ∀ x, 0 ≤ BinExtremes.above low x := fun x => by
+    unfold BinExtremes.above; split_ifs <;> norm_num
+  simpa [Finset.card_univ, Fintype.card_fin] using
+    mean_prod_le_of_mono (m := m) hn Finset.univ (BinExtremes.above low) h0 hmono
+
+private lemma pivotal_load_weights_eq {m n : ℕ} (ω : BinLoadMoments.Alloc m n)
+    (S : Finset (Fin n)) :
+    PivotalSets.load (PivotalResult.weights ω) S = BinLoadMoments.load ω S := by
+  unfold PivotalSets.load PivotalResult.weights BinLoadMoments.load
+  have hpt : ∀ i ∈ S, (Finset.univ.filter (fun b : Fin m => ω b ∈ ({i} : Finset (Fin n)))).card =
+      ∑ b : Fin m, if ω b = i then 1 else 0 := by
+    intro i _
+    rw [Finset.card_filter]
+    simp
+  rw [Finset.sum_congr rfl hpt, Finset.sum_comm, Finset.card_filter]
+  refine Finset.sum_congr rfl fun b _ => ?_
+  by_cases hb : ω b ∈ S
+  · simp [hb]
+  · simp [hb]
+
+private noncomputable def badSubsets {m n : ℕ} (k : ℕ) (h : ℝ)
+    (ω : BinLoadMoments.Alloc m n) : Finset (Finset (Fin n)) :=
+  (Finset.univ.powersetCard k).filter
+    (fun S => h ≤ |(BinLoadMoments.load ω S : ℝ) - (k : ℝ) * ((m : ℝ) / (n : ℝ))|)
+
+private lemma mean_badSubsets_card_le {m n k : ℕ} (hn : 0 < n) (hk : k ≤ n) {h : ℝ} (hh : 0 < h) :
+    BinLoadMoments.mean (m := m) (n := n) (fun ω => ((badSubsets k h ω).card : ℝ)) ≤
+      (n.choose k : ℝ) * ((k : ℝ) * ((m : ℝ) / (n : ℝ)) / h ^ 2) := by
+  have hn_pos : (0 : ℝ) < (n : ℝ) := Nat.cast_pos.mpr hn
+  have hsum : ∀ ω : BinLoadMoments.Alloc m n, ((badSubsets k h ω).card : ℝ) =
+      ∑ S ∈ (Finset.univ : Finset (Fin n)).powersetCard k,
+        if h ≤ |(BinLoadMoments.load ω S : ℝ) - (k : ℝ) * ((m : ℝ) / (n : ℝ))| then 1 else 0 := by
+    intro ω
+    rw [badSubsets, Finset.card_filter]
+    push_cast
+    rfl
+  simp_rw [hsum]
+  have hmean_sum : ∀ (T : Finset (Finset (Fin n))) (F : Finset (Fin n) → BinLoadMoments.Alloc m n → ℝ),
+      BinLoadMoments.mean (fun ω => ∑ S ∈ T, F S ω) =
+        ∑ S ∈ T, BinLoadMoments.mean (F S) := by
+    intro T F
+    unfold BinLoadMoments.mean
+    rw [Finset.sum_comm, Finset.sum_div]
+  rw [hmean_sum]
+  calc ∑ S ∈ (Finset.univ : Finset (Fin n)).powersetCard k,
+        BinLoadMoments.mean (fun ω =>
+          if h ≤ |(BinLoadMoments.load ω S : ℝ) - (k : ℝ) * ((m : ℝ) / (n : ℝ))| then 1 else 0)
+      ≤ ∑ _S ∈ (Finset.univ : Finset (Fin n)).powersetCard k,
+          ((k : ℝ) * ((m : ℝ) / (n : ℝ)) / h ^ 2) := by
+        refine Finset.sum_le_sum fun S hS => ?_
+        have hScard : S.card = k := (Finset.mem_powersetCard.mp hS).2
+        have hkn : S.card ≤ n := by rw [hScard]; exact hk
+        have hp0 : 0 ≤ (S.card : ℝ) / (n : ℝ) := by positivity
+        have hp1 : (S.card : ℝ) / (n : ℝ) ≤ 1 := by
+          rw [div_le_one hn_pos]
+          exact_mod_cast hkn
+        rw [mean_load_eq_binomExp hn S
+          (fun j => if h ≤ |(j : ℝ) - (k : ℝ) * ((m : ℝ) / (n : ℝ))| then 1 else 0)]
+        have hcheb := binomExp_chebyshev (m := m) hp0 hp1 (μ := (k : ℝ) * ((m : ℝ) / (n : ℝ))) hh
+        have hmean_eq : (m : ℝ) * ((S.card : ℝ) / (n : ℝ)) = (k : ℝ) * ((m : ℝ) / (n : ℝ)) := by
+          rw [hScard]; ring
+        rw [hmean_eq, sub_self, zero_pow two_ne_zero, add_zero] at hcheb
+        have hone_sub : 1 - (S.card : ℝ) / (n : ℝ) ≤ 1 := by linarith
+        refine hcheb.trans (div_le_div_of_nonneg_right ?_ (by positivity))
+        calc (k : ℝ) * ((m : ℝ) / (n : ℝ)) * (1 - (S.card : ℝ) / (n : ℝ))
+            ≤ (k : ℝ) * ((m : ℝ) / (n : ℝ)) * 1 :=
+              mul_le_mul_of_nonneg_left hone_sub (by positivity)
+          _ = (k : ℝ) * ((m : ℝ) / (n : ℝ)) := mul_one _
+    _ = (n.choose k : ℝ) * ((k : ℝ) * ((m : ℝ) / (n : ℝ)) / h ^ 2) := by
+        rw [Finset.sum_const, Finset.card_powersetCard, Finset.card_univ, Fintype.card_fin,
+          nsmul_eq_mul]
+
+private theorem part4 {m n k : ℕ} (hn : 0 < n) (hk : k ≤ n) (low high : ℕ) {h η : ℝ}
+    (hh : 0 < h) (hη : 0 < η) :
+    PivotalResult.failureProbability (m := m) (n := n) k low high h η ≤
+      (BinExtremes.one n (BinExtremes.below high) m 0) ^ n +
+        (BinExtremes.one n (BinExtremes.above low) m 0) ^ n +
+        ((k : ℝ) * ((m : ℝ) / (n : ℝ)) / h ^ 2) / η := by
+  have hch_pos : (0 : ℝ) < (n.choose k : ℝ) :=
+    Nat.cast_pos.mpr (Nat.choose_pos hk)
+  have hden_pos : 0 < η * (n.choose k : ℝ) := mul_pos hη hch_pos
+  have hbad_prob : BinLoadMoments.mean (m := m) (n := n)
+      (fun ω => if η * (n.choose k : ℝ) < ((badSubsets k h ω).card : ℝ) then 1 else 0) ≤
+      ((k : ℝ) * ((m : ℝ) / (n : ℝ)) / h ^ 2) / η := by
+    have hpt : ∀ ω : BinLoadMoments.Alloc m n,
+        (if η * (n.choose k : ℝ) < ((badSubsets k h ω).card : ℝ) then (1 : ℝ) else 0) ≤
+          ((badSubsets k h ω).card : ℝ) / (η * (n.choose k : ℝ)) := by
       intro ω
-      split_ifs with hlt
-      · rw [le_div_iff₀ hdenom_pos]; linarith
+      split_ifs with hb
+      · rw [le_div_iff₀ hden_pos, one_mul]
+        exact hb.le
       · positivity
-    have h1 := mean_mono hmarkov
-    rw [mean_div_const] at h1
-    have hbad_mean :
-        mean (m := m) (n := n) (fun ω => ((badSets ω).card : ℝ)) =
-        ∑ S ∈ (Finset.univ : Finset (Fin n)).powersetCard k,
-          mean (m := m) (n := n) (fun ω =>
-            if h ≤ |(BinLoadMoments.load ω S : ℝ) - (k : ℝ) * ((m : ℝ) / n)| then (1 : ℝ) else 0) := by
-      rw [← mean_sum]
-      congr 1; funext ω
-      dsimp only [badSets]
-      rw [Finset.card_filter, Nat.cast_sum]
-      refine Finset.sum_congr rfl fun S _ => by split_ifs <;> simp
-    rw [hbad_mean] at h1
-    have hcheb : ∀ S ∈ (Finset.univ : Finset (Fin n)).powersetCard k,
-        mean (m := m) (n := n) (fun ω =>
-          if h ≤ |(BinLoadMoments.load ω S : ℝ) - (k : ℝ) * ((m : ℝ) / n)| then (1 : ℝ) else 0) ≤
-        (k : ℝ) * ((m : ℝ) / n) / h ^ 2 := by
-      intro S hS
-      have hScard : S.card = k := (Finset.mem_powersetCard.1 hS).2
-      have hpw : ∀ ω : Alloc m n,
-          (if h ≤ |(BinLoadMoments.load ω S : ℝ) - (k : ℝ) * ((m : ℝ) / n)| then (1 : ℝ) else 0) ≤
-          ((BinLoadMoments.load ω S : ℝ) - (S.card : ℝ) * ((m : ℝ) / n)) ^ 2 / h ^ 2 := by
-        intro ω
-        rw [hScard]
-        split_ifs with hge
-        · rw [le_div_iff₀ (sq_pos_of_pos hh), one_mul]
-          have hsq := pow_le_pow_left₀ hh.le hge 2
-          rwa [sq_abs] at hsq
-        · positivity
-      have hm1 := mean_mono hpw
-      rw [mean_div_const, mean_load_variance hn S, hScard] at hm1
-      refine le_trans hm1 (div_le_div_of_nonneg_right ?_ (sq_nonneg h))
-      have hfrac : 0 ≤ (k : ℝ) / n := by positivity
-      have hle1 : 1 - (k : ℝ) / n ≤ 1 := by linarith
-      have hkm : 0 ≤ (m : ℝ) * ((k : ℝ) / n) := by positivity
-      calc (m : ℝ) * ((k : ℝ) / n) * (1 - (k : ℝ) / n)
-          ≤ (m : ℝ) * ((k : ℝ) / n) * 1 := mul_le_mul_of_nonneg_left hle1 hkm
-        _ = (k : ℝ) * ((m : ℝ) / n) := by ring
-    have hsum_le :
-        (∑ S ∈ (Finset.univ : Finset (Fin n)).powersetCard k,
-          mean (m := m) (n := n) (fun ω =>
-            if h ≤ |(BinLoadMoments.load ω S : ℝ) - (k : ℝ) * ((m : ℝ) / n)| then (1 : ℝ) else 0)) ≤
-        (n.choose k : ℝ) * ((k : ℝ) * ((m : ℝ) / n) / h ^ 2) := by
-      calc _ ≤ ∑ _ ∈ (Finset.univ : Finset (Fin n)).powersetCard k,
-            ((k : ℝ) * ((m : ℝ) / n) / h ^ 2) := Finset.sum_le_sum hcheb
-        _ = (n.choose k : ℝ) * ((k : ℝ) * ((m : ℝ) / n) / h ^ 2) := by
-            rw [Finset.sum_const, Finset.card_powersetCard, Finset.card_univ, Fintype.card_fin,
-              nsmul_eq_mul]
-    calc mean (m := m) (n := n) (fun ω => if η * (n.choose k : ℝ) < ((badSets ω).card : ℝ) then (1 : ℝ) else 0)
-        ≤ (∑ S ∈ (Finset.univ : Finset (Fin n)).powersetCard k,
-            mean (m := m) (n := n) (fun ω =>
-              if h ≤ |(BinLoadMoments.load ω S : ℝ) - (k : ℝ) * ((m : ℝ) / n)| then (1 : ℝ) else 0)) /
-          (η * (n.choose k : ℝ)) := h1
-      _ ≤ ((n.choose k : ℝ) * ((k : ℝ) * ((m : ℝ) / n) / h ^ 2)) / (η * (n.choose k : ℝ)) :=
-          div_le_div_of_nonneg_right hsum_le hdenom_pos.le
-      _ = ((k : ℝ) * ((m : ℝ) / n) / h ^ 2) / η := by
-          rw [mul_comm η (n.choose k : ℝ), mul_div_mul_left _ _ hchoose_pos.ne']
-  linarith
+    calc BinLoadMoments.mean (fun ω => if η * (n.choose k : ℝ) < ((badSubsets k h ω).card : ℝ) then 1 else 0)
+        ≤ BinLoadMoments.mean (fun ω => ((badSubsets k h ω).card : ℝ) / (η * (n.choose k : ℝ))) :=
+          mean_le hpt
+      _ = (1 / (η * (n.choose k : ℝ))) * BinLoadMoments.mean (fun ω => ((badSubsets k h ω).card : ℝ)) := by
+          simp_rw [div_eq_mul_inv, mul_comm _ (η * (n.choose k : ℝ))⁻¹]
+          rw [mean_smul]
+          ring
+      _ ≤ (1 / (η * (n.choose k : ℝ))) * ((n.choose k : ℝ) * ((k : ℝ) * ((m : ℝ) / (n : ℝ)) / h ^ 2)) :=
+          mul_le_mul_of_nonneg_left (mean_badSubsets_card_le hn hk hh) (by positivity)
+      _ = ((k : ℝ) * ((m : ℝ) / (n : ℝ)) / h ^ 2) / η := by
+          field_simp [hch_pos.ne', hη.ne']
+  have hunion : ∀ ω : BinLoadMoments.Alloc m n,
+      (if PivotalResult.windowGood k low high h η ω then (0 : ℝ) else 1) ≤
+        (if ∀ i : Fin n, PivotalResult.weights ω i < high then 1 else 0) +
+        (if ∀ i : Fin n, low < PivotalResult.weights ω i then 1 else 0) +
+        (if η * (n.choose k : ℝ) < ((badSubsets k h ω).card : ℝ) then 1 else 0) := by
+    intro ω
+    by_cases hw : PivotalResult.windowGood k low high h η ω
+    · rw [if_pos hw]
+      positivity
+    · rw [if_neg hw]
+      have himpl : (∀ i : Fin n, PivotalResult.weights ω i < high) ∨
+          (∀ i : Fin n, low < PivotalResult.weights ω i) ∨
+          η * (n.choose k : ℝ) < ((badSubsets k h ω).card : ℝ) := by
+        by_contra hneg
+        push_neg at hneg
+        rcases hneg with ⟨⟨imax, himax⟩, ⟨imin, himin⟩, hbad_le⟩
+        apply hw
+        intro a b hab hmin hmax t htlo hthi
+        have ha_le : PivotalResult.weights ω a ≤ low := (hmin imin).trans himin
+        have hb_ge : high ≤ PivotalResult.weights ω b := himax.trans (hmax imax)
+        have hgood_sub : (PivotalSets.eligible a b k \ badSubsets k h ω) ⊆
+            (PivotalSets.eligible a b k).filter (fun S =>
+              PivotalSets.pivotal (PivotalResult.weights ω) S b t ∧
+                ¬ PivotalSets.pivotal (PivotalResult.weights ω) S a t) := by
+          intro S hS
+          rw [Finset.mem_sdiff] at hS
+          rcases hS with ⟨hSelig, hSnotbad⟩
+          rw [Finset.mem_filter]
+          refine ⟨hSelig, ?_⟩
+          rcases mem_eligible_iff.mp hSelig with ⟨hScard, haS, hbS⟩
+          rw [pivotal_diff_iff haS hbS, pivotal_load_weights_eq]
+          have hSmem : S ∈ (Finset.univ : Finset (Fin n)).powersetCard k :=
+            Finset.mem_powersetCard.mpr ⟨Finset.subset_univ S, hScard⟩
+          have hnot : ¬ (h ≤ |(BinLoadMoments.load ω S : ℝ) - (k : ℝ) * ((m : ℝ) / (n : ℝ))|) :=
+            fun hbad => hSnotbad (Finset.mem_filter.mpr ⟨hSmem, hbad⟩)
+          have habs : |(BinLoadMoments.load ω S : ℝ) - (k : ℝ) * ((m : ℝ) / (n : ℝ))| < h :=
+            lt_of_not_ge hnot
+          have hbounds := abs_lt.mp habs
+          have hlt1 : ((BinLoadMoments.load ω S + PivotalResult.weights ω a : ℕ) : ℝ) < (t : ℝ) := by
+            push_cast
+            have : (PivotalResult.weights ω a : ℝ) ≤ (low : ℝ) := by exact_mod_cast ha_le
+            linarith
+          have hlt2 : (t : ℝ) < ((BinLoadMoments.load ω S + PivotalResult.weights ω b : ℕ) : ℝ) := by
+            push_cast
+            have : (high : ℝ) ≤ (PivotalResult.weights ω b : ℝ) := by exact_mod_cast hb_ge
+            linarith
+          exact ⟨Nat.cast_lt.mp hlt1, (Nat.cast_lt.mp hlt2).le⟩
+        have hcard_sdiff := Finset.card_sdiff_add_card_inter (PivotalSets.eligible a b k) (badSubsets k h ω)
+        have hinter_le : (PivotalSets.eligible a b k ∩ badSubsets k h ω).card ≤ (badSubsets k h ω).card :=
+          Finset.card_le_card Finset.inter_subset_right
+        have hsdiff_le := Finset.card_le_card hgood_sub
+        rw [card_eligible hab] at hcard_sdiff
+        have hcount_ge : (n - 2).choose k ≤
+            PivotalSets.count (PivotalResult.weights ω) a b k t + (badSubsets k h ω).card := by
+          unfold PivotalSets.count
+          omega
+        have hreal : ((n - 2).choose k : ℝ) ≤
+            (PivotalSets.count (PivotalResult.weights ω) a b k t : ℝ) + ((badSubsets k h ω).card : ℝ) := by
+          exact_mod_cast hcount_ge
+        linarith
+      rcases himpl with h1 | h2 | h3
+      · rw [if_pos h1]
+        have h2nn : (0 : ℝ) ≤ if ∀ i : Fin n, low < PivotalResult.weights ω i then 1 else 0 := by
+          split_ifs <;> norm_num
+        have h3nn : (0 : ℝ) ≤ if η * (n.choose k : ℝ) < ((badSubsets k h ω).card : ℝ) then 1 else 0 := by
+          split_ifs <;> norm_num
+        linarith
+      · rw [if_pos h2]
+        have h1nn : (0 : ℝ) ≤ if ∀ i : Fin n, PivotalResult.weights ω i < high then 1 else 0 := by
+          split_ifs <;> norm_num
+        have h3nn : (0 : ℝ) ≤ if η * (n.choose k : ℝ) < ((badSubsets k h ω).card : ℝ) then 1 else 0 := by
+          split_ifs <;> norm_num
+        linarith
+      · rw [if_pos h3]
+        have h1nn : (0 : ℝ) ≤ if ∀ i : Fin n, PivotalResult.weights ω i < high then 1 else 0 := by
+          split_ifs <;> norm_num
+        have h2nn : (0 : ℝ) ≤ if ∀ i : Fin n, low < PivotalResult.weights ω i then 1 else 0 := by
+          split_ifs <;> norm_num
+        linarith
+  calc PivotalResult.failureProbability (m := m) (n := n) k low high h η
+      ≤ BinLoadMoments.mean (fun ω =>
+          (if ∀ i : Fin n, PivotalResult.weights ω i < high then 1 else 0) +
+          (if ∀ i : Fin n, low < PivotalResult.weights ω i then 1 else 0) +
+          (if η * (n.choose k : ℝ) < ((badSubsets k h ω).card : ℝ) then 1 else 0)) :=
+        mean_le hunion
+    _ = BinLoadMoments.mean (fun ω => if ∀ i : Fin n, PivotalResult.weights ω i < high then 1 else 0) +
+          BinLoadMoments.mean (fun ω => if ∀ i : Fin n, low < PivotalResult.weights ω i then 1 else 0) +
+          BinLoadMoments.mean (fun ω => if η * (n.choose k : ℝ) < ((badSubsets k h ω).card : ℝ) then 1 else 0) := by
+        rw [mean_add, mean_add]
+    _ ≤ (BinExtremes.one n (BinExtremes.below high) m 0) ^ n +
+          (BinExtremes.one n (BinExtremes.above low) m 0) ^ n +
+          ((k : ℝ) * ((m : ℝ) / (n : ℝ)) / h ^ 2) / η :=
+        add_le_add (add_le_add (mean_all_below_le hn high) (mean_all_above_le hn low)) hbad_prob
 
-/-! ### Part 5: Zero-Stirling Cramér Tilting Tail Bounds and `centralFailure` -/
+end NegativeAssociationAndPart4
 
-private lemma choose_le_four_mul_choose_sub_two {n k : ℕ} (h : 2 * (k + 1) ≤ n) :
+
+section TiltedBinomialAndPart5
+open scoped Classical
+
+private lemma choose_succ_identity (m k : ℕ) (hk : k ≤ m) :
+    (m + 1 - k) * (m + 1).choose k = (m + 1) * m.choose k := by
+  let P := k.factorial * (m - k).factorial
+  have hP : 0 < P := Nat.mul_pos (Nat.factorial_pos k) (Nat.factorial_pos (m - k))
+  have h1 : (m + 1 - k) * (m + 1).choose k * P = (m + 1).factorial := by
+    have hsub : m + 1 - k = (m - k) + 1 := by omega
+    calc (m + 1 - k) * (m + 1).choose k * (k.factorial * (m - k).factorial)
+        = (m + 1).choose k * k.factorial * ((m - k + 1) * (m - k).factorial) := by
+          rw [hsub]; ring
+      _ = (m + 1).choose k * k.factorial * (m - k + 1).factorial := by
+          rw [Nat.factorial_succ]
+      _ = (m + 1).choose k * k.factorial * (m + 1 - k).factorial := by
+          rw [hsub]
+      _ = (m + 1).factorial := Nat.choose_mul_factorial_mul_factorial (by omega)
+  have h2 : (m + 1) * m.choose k * P = (m + 1).factorial := by
+    calc (m + 1) * m.choose k * (k.factorial * (m - k).factorial)
+        = (m + 1) * (m.choose k * k.factorial * (m - k).factorial) := by ring
+      _ = (m + 1) * m.factorial := by rw [Nat.choose_mul_factorial_mul_factorial hk]
+      _ = (m + 1).factorial := (Nat.factorial_succ m).symm
+  exact Nat.eq_of_mul_eq_mul_right hP (h1.trans h2.symm)
+
+private lemma choose_le_four_mul_choose {n k : ℕ} (hn : 2 ≤ n) (hk : 2 * (k + 1) ≤ n) :
     (n.choose k : ℝ) ≤ 4 * ((n - 2).choose k : ℝ) := by
-  have hnat : n.choose k ≤ 4 * (n - 2).choose k := by
-    have hid : (n - k) * (n - k - 1) * n.choose k = n * (n - 1) * (n - 2).choose k := by
-      have h1 := Nat.choose_mul_factorial_mul_factorial (show k ≤ n by omega)
-      have h2 := Nat.choose_mul_factorial_mul_factorial (show k ≤ n - 2 by omega)
-      have hn_fac : n.factorial = n * (n - 1) * (n - 2).factorial := by
-        rcases n with _ | _ | n'
-        · omega
-        · omega
-        · simp [Nat.factorial_succ]; ring
-      have hnk_fac : (n - k).factorial = (n - k) * (n - k - 1) * (n - 2 - k).factorial := by
-        have hge : 2 ≤ n - k := by omega
-        obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le' hge
-        have hsub : n - 2 - k = d := by omega
-        rw [hd, hsub]
-        have hsub1 : d + 2 - 1 = d + 1 := by omega
-        rw [hsub1]
-        simp [Nat.factorial_succ]; ring
-      have hpos : 0 < k.factorial * (n - 2 - k).factorial := by positivity
-      apply Nat.eq_of_mul_eq_mul_right hpos
-      calc (n - k) * (n - k - 1) * n.choose k * (k.factorial * (n - 2 - k).factorial)
-          = n.choose k * k.factorial * ((n - k) * (n - k - 1) * (n - 2 - k).factorial) := by ring
-        _ = n.choose k * k.factorial * (n - k).factorial := by rw [hnk_fac]
-        _ = n.factorial := h1
-        _ = n * (n - 1) * (n - 2).factorial := hn_fac
-        _ = n * (n - 1) * ((n - 2).choose k * k.factorial * (n - 2 - k).factorial) := by rw [← h2]
-        _ = n * (n - 1) * (n - 2).choose k * (k.factorial * (n - 2 - k).factorial) := by ring
-    have hcoeff : n * (n - 1) ≤ 4 * ((n - k) * (n - k - 1)) := by
-      have h1 : n ≤ 2 * (n - k) := by omega
-      have h2 : n - 1 ≤ 2 * (n - k - 1) := by omega
-      calc n * (n - 1) ≤ (2 * (n - k)) * (2 * (n - k - 1)) := Nat.mul_le_mul h1 h2
-        _ = 4 * ((n - k) * (n - k - 1)) := by ring
-    have hpos : 0 < (n - k) * (n - k - 1) := by
-      have h1 : 0 < n - k := by omega
-      have h2 : 0 < n - k - 1 := by omega
-      exact Nat.mul_pos h1 h2
-    have hmul : (n - k) * (n - k - 1) * n.choose k ≤ (n - k) * (n - k - 1) * (4 * (n - 2).choose k) := by
-      rw [hid]
-      calc n * (n - 1) * (n - 2).choose k
-          ≤ (4 * ((n - k) * (n - k - 1))) * (n - 2).choose k := Nat.mul_le_mul_right _ hcoeff
-        _ = (n - k) * (n - k - 1) * (4 * (n - 2).choose k) := by ring
-    exact Nat.le_of_mul_le_mul_left hmul hpos
+  have hk2 : k ≤ n - 2 := by omega
+  have hid1 := choose_succ_identity (n - 1) k (by omega)
+  have hid2 := choose_succ_identity (n - 2) k hk2
+  have hn1 : n - 1 + 1 = n := by omega
+  have hn2 : n - 2 + 1 = n - 1 := by omega
+  rw [hn1] at hid1
+  rw [hn2] at hid2
+  have hcomb : (n - k) * (n - 1 - k) * n.choose k = n * (n - 1) * (n - 2).choose k := by
+    calc (n - k) * (n - 1 - k) * n.choose k
+        = (n - 1 - k) * ((n - k) * n.choose k) := by ring
+      _ = (n - 1 - k) * (n * (n - 1).choose k) := by rw [hid1]
+      _ = n * ((n - 1 - k) * (n - 1).choose k) := by ring
+      _ = n * ((n - 1) * (n - 2).choose k) := by rw [hid2]
+      _ = n * (n - 1) * (n - 2).choose k := by ring
+  have hle_mul : n * (n - 1) ≤ 4 * ((n - k) * (n - 1 - k)) := by
+    have h1 : n ≤ 2 * (n - 1 - k) := by omega
+    have h2 : n - 1 ≤ 2 * (n - k) := by omega
+    calc n * (n - 1) ≤ (2 * (n - 1 - k)) * (2 * (n - k)) := Nat.mul_le_mul h1 h2
+      _ = 4 * ((n - k) * (n - 1 - k)) := by ring
+  have hpos : 0 < (n - k) * (n - 1 - k) := Nat.mul_pos (by omega) (by omega)
+  have hnat_mul : (n - k) * (n - 1 - k) * n.choose k ≤
+      (n - k) * (n - 1 - k) * (4 * (n - 2).choose k) := by
+    calc (n - k) * (n - 1 - k) * n.choose k
+        = n * (n - 1) * (n - 2).choose k := hcomb
+      _ ≤ 4 * ((n - k) * (n - 1 - k)) * (n - 2).choose k := Nat.mul_le_mul_right _ hle_mul
+      _ = (n - k) * (n - 1 - k) * (4 * (n - 2).choose k) := by ring
+  have hnat : n.choose k ≤ 4 * (n - 2).choose k := Nat.le_of_mul_le_mul_left hnat_mul hpos
   exact_mod_cast hnat
 
-private lemma binomExpect_chebyshev {q A : ℝ} (hq0 : 0 ≤ q) (hq1 : q ≤ 1) (hA : 0 < A) (m : ℕ) :
-    1 - (m : ℝ) * q * (1 - q) / A ^ 2 ≤
-      binomExpect q (fun j => if |(j : ℝ) - (m : ℝ) * q| ≤ A then 1 else 0) m 0 := by
-  have hpw : ∀ j : ℕ,
-      (1 : ℝ) - ((j : ℝ) - (0 + (m : ℝ) * q)) ^ 2 / A ^ 2 ≤
-      if |(j : ℝ) - (m : ℝ) * q| ≤ A then 1 else 0 := by
-    intro j
-    simp only [zero_add]
-    split_ifs with hle
-    · have : 0 ≤ ((j : ℝ) - (m : ℝ) * q) ^ 2 / A ^ 2 := by positivity
-      linarith
-    · push Not at hle
-      have hsq : A ^ 2 ≤ ((j : ℝ) - (m : ℝ) * q) ^ 2 := by
-        have h2 := pow_le_pow_left₀ hA.le hle.le 2
-        rwa [sq_abs] at h2
-      have hge1 : 1 ≤ ((j : ℝ) - (m : ℝ) * q) ^ 2 / A ^ 2 := by
-        rwa [one_le_div (sq_pos_of_pos hA)]
-      linarith
-  have h1 := binomExpect_mono hq0 hq1 hpw m 0
-  rw [binomExpect_sub, binomExpect_const] at h1
-  have hdiv : binomExpect q (fun j => ((j : ℝ) - (0 + (m : ℝ) * q)) ^ 2 / A ^ 2) m 0 =
-      (m : ℝ) * q * (1 - q) / A ^ 2 := by
-    have hfun : (fun j : ℕ => ((j : ℝ) - (0 + (m : ℝ) * q)) ^ 2 / A ^ 2) =
-        fun j : ℕ => (1 / A ^ 2) * ((j : ℝ) - ((0 : ℕ) + (m : ℝ) * q)) ^ 2 := by
-      funext j; simp [div_eq_mul_inv, mul_comm]
-    rw [hfun, binomExpect_mul_const, binomExpect_sq]
-    ring
-  rw [hdiv] at h1
-  exact h1
-
--- Likelihood-ratio lower bound for tilted `Bin(m, q)` vs `Bin(m, p)`!
-private lemma likelihood_ratio_upper {p q t : ℝ} {m j : ℕ}
-    (hp0 : 0 < p) (hp1 : p < 1) (hq0 : 0 < q) (hq1 : q < 1) (ht : 0 < t)
-    (hq_eq : q = p * (1 + t)) (hjm : j ≤ m) :
-    Real.exp (-(((j : ℝ) - (m : ℝ) * p) * t / (1 - p))) * (q ^ j * (1 - q) ^ (m - j)) ≤
-      p ^ j * (1 - p) ^ (m - j) := by
-  have h1mp : 0 < 1 - p := sub_pos.2 hp1
-  have h1mq : 0 < 1 - q := sub_pos.2 hq1
-  have hqp_pos : 0 < q / p := div_pos hq0 hp0
-  have h1p1q_pos : 0 < (1 - p) / (1 - q) := div_pos h1mp h1mq
-  have hlog1 : Real.log (q / p) ≤ t := by
-    have hqp : q / p = 1 + t := by rw [hq_eq, mul_div_cancel_left₀ _ hp0.ne']
-    rw [hqp]
-    have := Real.log_le_sub_one_of_pos (by linarith : 0 < 1 + t)
-    linarith
-  have hlog2 : p * t / (1 - p) ≤ Real.log ((1 - p) / (1 - q)) := by
-    have := Real.one_sub_inv_le_log_of_pos h1p1q_pos
-    have hsub : 1 - ((1 - p) / (1 - q))⁻¹ = p * t / (1 - p) := by
-      rw [inv_div, hq_eq]
-      field_simp [h1mp.ne']
-      ring
-    rwa [hsub] at this
-  have hlog_tot :
-      -(((j : ℝ) - (m : ℝ) * p) * t / (1 - p)) ≤
-      -((j : ℝ) * Real.log (q / p)) + ((m - j : ℕ) : ℝ) * Real.log ((1 - p) / (1 - q)) := by
-    have h1 : -((j : ℝ) * t) ≤ -((j : ℝ) * Real.log (q / p)) := by
-      have := mul_le_mul_of_nonneg_left hlog1 (Nat.cast_nonneg j)
-      linarith
-    have h2 : ((m - j : ℕ) : ℝ) * (p * t / (1 - p)) ≤
-        ((m - j : ℕ) : ℝ) * Real.log ((1 - p) / (1 - q)) :=
-      mul_le_mul_of_nonneg_left hlog2 (Nat.cast_nonneg _)
-    have halg :
-        -((j : ℝ) * t) + ((m - j : ℕ) : ℝ) * (p * t / (1 - p)) =
-        -(((j : ℝ) - (m : ℝ) * p) * t / (1 - p)) := by
-      rw [Nat.cast_sub hjm]
-      field_simp [h1mp.ne']
-      ring
-    linarith
-  have hexp_le := Real.exp_le_exp.2 hlog_tot
-  have hexp_eq :
-      Real.exp (-((j : ℝ) * Real.log (q / p)) + ((m - j : ℕ) : ℝ) * Real.log ((1 - p) / (1 - q))) =
-      (p ^ j * (1 - p) ^ (m - j)) / (q ^ j * (1 - q) ^ (m - j)) := by
-    rw [Real.exp_add, Real.exp_neg, Real.exp_nat_mul, Real.exp_nat_mul,
-      Real.exp_log hqp_pos, Real.exp_log h1p1q_pos, div_pow, div_pow, inv_div]
-    field_simp [hp0.ne', hq0.ne', h1mp.ne', h1mq.ne']
-  rw [hexp_eq, le_div_iff₀ (by positivity)] at hexp_le
-  exact hexp_le
-
-private lemma likelihood_ratio_lower {p q t : ℝ} {m j : ℕ}
-    (hp0 : 0 < p) (hp1 : p < 1) (hq0 : 0 < q) (hq1 : q < 1) (ht0 : 0 < t)
-    (hq_eq : q = p * (1 - t)) (hjm : j ≤ m) :
-    Real.exp (-(((m : ℝ) * p - (j : ℝ)) * t / (1 - p))) * (q ^ j * (1 - q) ^ (m - j)) ≤
-      p ^ j * (1 - p) ^ (m - j) := by
-  have h1mp : 0 < 1 - p := sub_pos.2 hp1
-  have h1mq : 0 < 1 - q := sub_pos.2 hq1
-  have hpq_pos : 0 < p / q := div_pos hp0 hq0
-  have h1q1p_pos : 0 < (1 - q) / (1 - p) := div_pos h1mq h1mp
-  have hlog1 : t ≤ Real.log (p / q) := by
-    have := Real.one_sub_inv_le_log_of_pos hpq_pos
-    have hsub : 1 - (p / q)⁻¹ = t := by
-      rw [inv_div, hq_eq, mul_div_cancel_left₀ _ hp0.ne']
-      ring
-    rwa [hsub] at this
-  have hlog2 : Real.log ((1 - q) / (1 - p)) ≤ p * t / (1 - p) := by
-    have := Real.log_le_sub_one_of_pos h1q1p_pos
-    have hsub : (1 - q) / (1 - p) - 1 = p * t / (1 - p) := by
-      rw [hq_eq]
-      field_simp [h1mp.ne']
-      ring
-    rwa [hsub] at this
-  have hlog_tot :
-      -(((m : ℝ) * p - (j : ℝ)) * t / (1 - p)) ≤
-      (j : ℝ) * Real.log (p / q) - ((m - j : ℕ) : ℝ) * Real.log ((1 - q) / (1 - p)) := by
-    have h1 : (j : ℝ) * t ≤ (j : ℝ) * Real.log (p / q) :=
-      mul_le_mul_of_nonneg_left hlog1 (Nat.cast_nonneg j)
-    have h2 : ((m - j : ℕ) : ℝ) * Real.log ((1 - q) / (1 - p)) ≤
-        ((m - j : ℕ) : ℝ) * (p * t / (1 - p)) :=
-      mul_le_mul_of_nonneg_left hlog2 (Nat.cast_nonneg _)
-    have halg :
-        (j : ℝ) * t - ((m - j : ℕ) : ℝ) * (p * t / (1 - p)) =
-        -(((m : ℝ) * p - (j : ℝ)) * t / (1 - p)) := by
-      rw [Nat.cast_sub hjm]
-      field_simp [h1mp.ne']
-      ring
-    linarith
-  have hexp_le := Real.exp_le_exp.2 hlog_tot
-  have hexp_eq :
-      Real.exp ((j : ℝ) * Real.log (p / q) - ((m - j : ℕ) : ℝ) * Real.log ((1 - q) / (1 - p))) =
-      (p ^ j * (1 - p) ^ (m - j)) / (q ^ j * (1 - q) ^ (m - j)) := by
-    rw [Real.exp_sub, Real.exp_nat_mul, Real.exp_nat_mul,
-      Real.exp_log hpq_pos, Real.exp_log h1q1p_pos, div_pow, div_pow]
-    field_simp [hp0.ne', hq0.ne', h1mp.ne', h1mq.ne']
-  rw [hexp_eq, le_div_iff₀ (by positivity)] at hexp_le
-  exact hexp_le
-
-private lemma one_sub_pow_le_exp {n : ℕ} (hn : 0 < n) {c : ℝ} (hc1 : c ≤ 1)
-    (hge : (1 / 4 : ℝ) * (n : ℝ) ^ (-(1 / 8 : ℝ)) ≤ c) :
-    (1 - c) ^ n ≤ Real.exp (-((n : ℝ) ^ (7 / 8 : ℝ)) / 4) := by
-  have hn_pos : (0 : ℝ) < (n : ℝ) := Nat.cast_pos.2 hn
-  have h1 : 1 - c ≤ Real.exp (-c) := by linarith [Real.add_one_le_exp (-c)]
-  have h2 : (1 - c) ^ n ≤ (Real.exp (-c)) ^ n := pow_le_pow_left₀ (sub_nonneg.2 hc1) h1 n
-  rw [← Real.exp_nat_mul] at h2
-  refine le_trans h2 (Real.exp_le_exp.2 ?_)
-  have hmul : (n : ℝ) * ((1 / 4 : ℝ) * (n : ℝ) ^ (-(1 / 8 : ℝ))) ≤ (n : ℝ) * c :=
-    mul_le_mul_of_nonneg_left hge hn_pos.le
-  have hrpow : (n : ℝ) * (n : ℝ) ^ (-(1 / 8 : ℝ)) = (n : ℝ) ^ (7 / 8 : ℝ) := by
-    conv_lhs => enter [1]; rw [← Real.rpow_one (n : ℝ)]
-    rw [← Real.rpow_add hn_pos]
-    norm_num
+private lemma one_sub_inv_le_log {x : ℝ} (hx : 0 < x) : 1 - x⁻¹ ≤ Real.log x := by
+  have h := Real.log_le_sub_one_of_pos (inv_pos.mpr hx)
+  rw [Real.log_inv] at h
   linarith
 
-private lemma upper_tail_bound {m n high : ℕ} {l r : ℝ}
-    (hn_pos : 0 < n) (hn_ge : (257 : ℝ) ≤ (n : ℝ))
-    (hlogn : (256 : ℝ) ≤ Real.log (n : ℝ)) (hlm : Real.log (n : ℝ) ≤ l)
-    (hl_eq : l = (m : ℝ) / n) (hr_ge : (16 : ℝ) ≤ r) (hr_le : r ≤ l / 16)
-    (hr_sq : r ^ 2 = l * Real.log (n : ℝ) / 256)
-    (hhigh_lt : (high : ℝ) < l + 2 * r + 1) :
+private lemma binomPMF_ratio_eq_exp {m : ℕ} {p p' : ℝ}
+    (hp0 : 0 < p) (hp1 : p < 1) (hp'0 : 0 < p') (hp'1 : p' < 1) {j : ℕ} (hjm : j ≤ m) :
+    binomPMF m p j = binomPMF m p' j *
+      Real.exp ((j : ℝ) * Real.log (p / p') + ((m : ℝ) - (j : ℝ)) * Real.log ((1 - p) / (1 - p'))) := by
+  have hsub : (m : ℝ) - (j : ℝ) = ((m - j : ℕ) : ℝ) := by
+    rw [Nat.cast_sub hjm]
+  have hp_pos : 0 < p / p' := div_pos hp0 hp'0
+  have hq_pos : 0 < (1 - p) / (1 - p') := div_pos (sub_pos.mpr hp1) (sub_pos.mpr hp'1)
+  rw [Real.exp_add, hsub, Real.exp_nat_mul, Real.exp_nat_mul, Real.exp_log hp_pos, Real.exp_log hq_pos]
+  unfold binomPMF
+  rw [div_pow, div_pow]
+  have hp'pow : p' ^ j ≠ 0 := pow_ne_zero j hp'0.ne'
+  have hq'pow : (1 - p') ^ (m - j) ≠ 0 := pow_ne_zero (m - j) (sub_pos.mpr hp'1).ne'
+  field_simp
+
+private lemma one_below_pow_le {m n : ℕ} (hn2 : 2 ≤ n) (hlogn : 256 ≤ Real.log (n : ℝ))
+    (hml : Real.log (n : ℝ) ≤ (m : ℝ) / (n : ℝ)) :
+    let h := PivotalLimits.radius ((m : ℝ) / (n : ℝ)) n
+    let high := Nat.ceil ((m : ℝ) / (n : ℝ) + 2 * h)
     (BinExtremes.one n (BinExtremes.below high) m 0) ^ n ≤
       Real.exp (-((n : ℝ) ^ (7 / 8 : ℝ)) / 4) := by
-  have hn_real : (0 : ℝ) < (n : ℝ) := Nat.cast_pos.2 hn_pos
+  intro h high
+  set l : ℝ := (m : ℝ) / (n : ℝ)
+  have hn_pos : (0 : ℝ) < (n : ℝ) := by positivity
+  have hn_ge257 : (257 : ℝ) ≤ (n : ℝ) := by
+    have hlog_le := Real.log_le_sub_one_of_pos hn_pos
+    linarith
+  have hn1_pos : (0 : ℝ) < (n : ℝ) - 1 := by linarith
+  have hl_ge : 256 ≤ l := hlogn.trans hml
   have hl_pos : 0 < l := by linarith
-  have hr_pos : 0 < r := by linarith
-  set p : ℝ := 1 / (n : ℝ)
-  set t : ℝ := 4 * r / l
-  set q : ℝ := p * (1 + t)
+  have hh_sq : h ^ 2 = l * Real.log (n : ℝ) / 256 := by
+    dsimp [h, PivotalLimits.radius]
+    rw [div_pow, Real.sq_sqrt (mul_nonneg hl_pos.le (by linarith))]
+    norm_num
+  have hh_ge16 : 16 ≤ h := by
+    have hsq_ge : (16 : ℝ) ^ 2 ≤ h ^ 2 := by
+      rw [hh_sq]
+      nlinarith
+    have hh_nn : 0 ≤ h := by dsimp [h, PivotalLimits.radius]; positivity
+    nlinarith
+  have hh_le_l : h ≤ l / 16 := by
+    have hlog_le_l : Real.log (n : ℝ) ≤ l := hml
+    have hsq_le : h ^ 2 ≤ (l / 16) ^ 2 := by
+      rw [hh_sq]
+      nlinarith
+    have hh_nn : 0 ≤ h := by dsimp [h, PivotalLimits.radius]; positivity
+    nlinarith
+  have hh_pos : 0 < h := by linarith
+  have hh2_ge_l : l ≤ h ^ 2 := by
+    rw [hh_sq]
+    nlinarith
+  let δ : ℝ := 4 * h / l
+  have hδ_pos : 0 < δ := by positivity
+  have hδ_le : δ ≤ 1 / 4 := by
+    rw [div_le_iff₀ hl_pos]
+    linarith
+  let p : ℝ := 1 / (n : ℝ)
+  let p' : ℝ := p * (1 + δ)
   have hp0 : 0 < p := by positivity
-  have hp1 : p < 1 := by dsimp only [p]; rw [div_lt_one hn_real]; linarith
-  have h1mp_ge : (3 / 4 : ℝ) ≤ 1 - p := by
-    have : 1 / (n : ℝ) ≤ 1 / 4 := by
-      rw [div_le_div_iff₀ hn_real (by norm_num : (0 : ℝ) < 4)]; linarith
-    dsimp only [p]; linarith
-  have ht0 : 0 < t := by positivity
-  have ht_le : t ≤ 1 / 4 := by dsimp only [t]; rw [div_le_iff₀ hl_pos]; linarith
-  have hq0 : 0 < q := by positivity
-  have hq1 : q < 1 := by
-    have h1 : 1 / (n : ℝ) ≤ 1 / 257 := by
-      rw [div_le_div_iff₀ hn_real (by norm_num : (0 : ℝ) < 257)]; linarith
-    have h2 : 1 + t ≤ 5 / 4 := by linarith
-    have h3 : p * (1 + t) ≤ (1 / 257 : ℝ) * (5 / 4) :=
-      mul_le_mul h1 h2 (by positivity) (by positivity)
-    dsimp only [q]; linarith
-  have hmp : (m : ℝ) * p = l := by rw [hl_eq]; dsimp only [p]; ring
-  have hmq : (m : ℝ) * q = l + 4 * r := by
-    dsimp only [q, t]; rw [← mul_assoc, hmp]; field_simp [hl_pos.ne']
-  have hnrpow : Real.exp (-(1 / 8 : ℝ) * Real.log (n : ℝ)) = (n : ℝ) ^ (-(1 / 8 : ℝ)) := by
-    rw [Real.rpow_def_of_pos hn_real, mul_comm]
-  rw [one_eq_binomExpect hn_pos]
-  set c : ℝ := 1 - binomExpect p (BinExtremes.below high) m 0
-  have hc_eq : c = binomExpect p (fun j => if high ≤ j then 1 else 0) m 0 := by
-    calc c = binomExpect p (fun _ => 1) m 0 - binomExpect p (BinExtremes.below high) m 0 := by
-            rw [binomExpect_const]
-      _ = binomExpect p (fun j => 1 - BinExtremes.below high j) m 0 := (binomExpect_sub _ _ _ _ _).symm
-      _ = binomExpect p (fun j => if high ≤ j then 1 else 0) m 0 := by
-            unfold binomExpect
-            refine Finset.sum_congr rfl fun j _ => ?_
-            congr 1
-            simp only [zero_add, BinExtremes.below]
-            split_ifs <;> first | (norm_num; done) | (exfalso; omega)
-  have hc1 : c ≤ 1 := by
-    dsimp only [c]
-    have := binomExpect_nonneg hp0.le hp1.le (below_nonneg high) m 0
+  have hp1 : p < 1 := by rw [div_lt_one hn_pos]; linarith
+  have hp'0 : 0 < p' := by positivity
+  have hp'1 : p' < 1 := by
+    have : p' = (1 + δ) / (n : ℝ) := by simp [p', p, div_eq_mul_inv, mul_comm]
+    rw [this, div_lt_one hn_pos]
     linarith
-  have hq_prob : (1 / 4 : ℝ) ≤
-      binomExpect q (fun j => if |(j : ℝ) - (m : ℝ) * q| ≤ (3 / 2 : ℝ) * r then 1 else 0) m 0 := by
-    refine le_trans ?_ (binomExpect_chebyshev hq0.le hq1.le (by linarith : 0 < (3 / 2 : ℝ) * r) m)
-    have hvar_le : (m : ℝ) * q * (1 - q) ≤ (5 / 4 : ℝ) * l := by
-      have h1 : (m : ℝ) * q ≤ (5 / 4 : ℝ) * l := by rw [hmq]; linarith
-      have h2 : 1 - q ≤ 1 := by linarith
-      have h3 : 0 ≤ (m : ℝ) * q := by positivity
-      calc (m : ℝ) * q * (1 - q) ≤ (m : ℝ) * q * 1 := mul_le_mul_of_nonneg_left h2 h3
-        _ ≤ (5 / 4 : ℝ) * l := by linarith
-    have hA_ge : (9 / 4 : ℝ) * l ≤ ((3 / 2 : ℝ) * r) ^ 2 := by
-      have hsq : ((3 / 2 : ℝ) * r) ^ 2 = (9 / 4 : ℝ) * (l * (Real.log (n : ℝ) / 256)) := by
-        rw [mul_pow, hr_sq]; ring
-      rw [hsq]
-      have hlog1 : (1 : ℝ) ≤ Real.log (n : ℝ) / 256 := by linarith
-      have hmul := mul_le_mul_of_nonneg_left hlog1 hl_pos.le
-      linarith
-    have hratio : (m : ℝ) * q * (1 - q) / ((3 / 2 : ℝ) * r) ^ 2 ≤ 5 / 9 := by
-      rw [div_le_iff₀ (by positivity)]
-      linarith
+  let μ' : ℝ := l + 4 * h
+  have hμ'_eq : (m : ℝ) * p' = μ' := by
+    have : (m : ℝ) * p = l := by simp [l, p, div_eq_mul_inv]
+    calc (m : ℝ) * p' = ((m : ℝ) * p) * (1 + δ) := by simp [p']; ring
+      _ = l * (1 + 4 * h / l) := by rw [this]
+      _ = l + 4 * h := by field_simp [hl_pos.ne']
+  let c : ℝ := l + 6 * h
+  have hc_le_m : c ≤ (m : ℝ) := by
+    have hn_ge4 : (4 : ℝ) ≤ (n : ℝ) := by linarith
+    have hc_le : c ≤ 2 * l := by linarith
+    have h2l_le : 2 * l ≤ (m : ℝ) := by
+      have hm_eq : (m : ℝ) = l * (n : ℝ) := by simp [l]; field_simp [hn_pos.ne']
+      rw [hm_eq]
+      nlinarith
     linarith
-  have hc_ge : (1 / 4 : ℝ) * (n : ℝ) ^ (-(1 / 8 : ℝ)) ≤ c := by
-    rw [hc_eq, ← hnrpow]
-    have hstep :
-        Real.exp (-(1 / 8 : ℝ) * Real.log (n : ℝ)) *
-          binomExpect q (fun j => if |(j : ℝ) - (m : ℝ) * q| ≤ (3 / 2 : ℝ) * r then 1 else 0) m 0 ≤
-        binomExpect p (fun j => if high ≤ j then 1 else 0) m 0 := by
-      unfold binomExpect
+  have hhigh_lt : (high : ℝ) < μ' - 1.5 * h := by
+    have hceil_lt : (high : ℝ) < l + 2 * h + 1 :=
+      Nat.ceil_lt_add_one (by positivity)
+    linarith
+  have hc_eq : c = μ' + 2 * h := by ring
+  have hcheb_comp : 4 / 9 ≤
+      binomExp m p' (fun j => if high ≤ j ∧ (j : ℝ) ≤ c then 1 else 0) := by
+    have hpt : ∀ j ≤ m, (1 : ℝ) - (if (1.5 * h) ≤ |(j : ℝ) - μ'| then 1 else 0) ≤
+        (if high ≤ j ∧ (j : ℝ) ≤ c then 1 else 0) := by
+      intro j _
+      by_cases hdev : 1.5 * h ≤ |(j : ℝ) - μ'|
+      · simp [hdev]
+        split_ifs <;> norm_num
+      · by_cases hj : high ≤ j ∧ (j : ℝ) ≤ c
+        · simp [hdev, hj]
+        · exfalso
+          have hlt := lt_of_not_ge hdev
+          have habs := abs_lt.mp hlt
+          apply hj
+          constructor
+          · by_contra hnot
+            have hj_lt : (j : ℝ) < (high : ℝ) := by exact_mod_cast (lt_of_not_ge hnot)
+            linarith only [hj_lt, hhigh_lt, habs.1]
+          · linarith only [habs.2, hc_eq, hh_pos]
+    have hcheb := binomExp_chebyshev (m := m) hp'0.le hp'1.le (μ := μ') (r := 1.5 * h) (by positivity)
+    rw [hμ'_eq, sub_self, zero_pow two_ne_zero, add_zero] at hcheb
+    have hvar_le : μ' * (1 - p') / (1.5 * h) ^ 2 ≤ 5 / 9 := by
+      have h1 : 1 - p' ≤ 1 := by linarith
+      have h2 : μ' * (1 - p') ≤ μ' := mul_le_of_le_one_right (by positivity) h1
+      have hμ'_le : μ' ≤ (5 / 4) * l := by linarith
+      have hnum : μ' * (1 - p') ≤ (5 / 4) * h ^ 2 := by nlinarith
+      have hden : (1.5 * h) ^ 2 = (9 / 4) * h ^ 2 := by ring
+      rw [hden, div_le_iff₀ (by positivity)]
+      linarith
+    have hlower : 4 / 9 ≤ binomExp m p' (fun j => 1 - if 1.5 * h ≤ |(j : ℝ) - μ'| then 1 else 0) := by
+      rw [binomExp_sub, binomExp_one]
+      linarith
+    exact hlower.trans (binomExp_le hp'0.le hp'1.le hpt)
+  have hlog_p : -δ ≤ Real.log (p / p') := by
+    have hp_ratio : p / p' = (1 + δ)⁻¹ := by
+      simp [p', div_eq_mul_inv, mul_comm]
+      field_simp [hp0.ne']
+    rw [hp_ratio, Real.log_inv]
+    have hlog_le := Real.log_le_sub_one_of_pos (by linarith : 0 < 1 + δ)
+    linarith
+  have hlog_q : δ / ((n : ℝ) - 1) ≤ Real.log ((1 - p) / (1 - p')) := by
+    have hq_pos : 0 < (1 - p) / (1 - p') := div_pos (sub_pos.mpr hp1) (sub_pos.mpr hp'1)
+    have hinv_eq : 1 - ((1 - p) / (1 - p'))⁻¹ = δ / ((n : ℝ) - 1) := by
+      rw [inv_div]
+      simp only [p', p]
+      field_simp [hn_pos.ne', hn1_pos.ne']
+      ring
+    linarith only [one_sub_inv_le_log hq_pos, hinv_eq]
+  have hlog_q_nn : 0 ≤ Real.log ((1 - p) / (1 - p')) := by
+    have : 0 ≤ δ / ((n : ℝ) - 1) := div_nonneg hδ_pos.le hn1_pos.le
+    linarith
+  have hratio_lb : ∀ j ≤ m, (j : ℝ) ≤ c →
+      (n : ℝ) ^ (-(1 / 8 : ℝ)) ≤
+        Real.exp ((j : ℝ) * Real.log (p / p') + ((m : ℝ) - (j : ℝ)) * Real.log ((1 - p) / (1 - p'))) := by
+    intro j _ hjc
+    have hlog_p_neg : Real.log (p / p') ≤ 0 := by
+      apply Real.log_nonpos (by positivity)
+      rw [div_le_one hp'0]
+      simp [p']
+      nlinarith
+    have hexp_ge : c * Real.log (p / p') + ((m : ℝ) - c) * Real.log ((1 - p) / (1 - p')) ≤
+        (j : ℝ) * Real.log (p / p') + ((m : ℝ) - (j : ℝ)) * Real.log ((1 - p) / (1 - p')) := by
+      have h1 : 0 ≤ (c - (j : ℝ)) * (-Real.log (p / p')) :=
+        mul_nonneg (sub_nonneg.mpr hjc) (neg_nonneg.mpr hlog_p_neg)
+      have h2 : 0 ≤ (c - (j : ℝ)) * Real.log ((1 - p) / (1 - p')) :=
+        mul_nonneg (sub_nonneg.mpr hjc) hlog_q_nn
+      linarith
+    have halg : -(1 / 8 : ℝ) * Real.log (n : ℝ) ≤
+        c * (-δ) + ((m : ℝ) - c) * (δ / ((n : ℝ) - 1)) := by
+      have hm_eq : (m : ℝ) = (n : ℝ) * l := by simp [l]; field_simp [hn_pos.ne']
+      have hident : c * (-δ) + ((m : ℝ) - c) * (δ / ((n : ℝ) - 1)) =
+          -24 * (1 + 1 / ((n : ℝ) - 1)) * (h ^ 2 / l) := by
+        rw [hm_eq]
+        dsimp [c, δ]
+        field_simp [hl_pos.ne', hn1_pos.ne']
+        ring
+      have h1_le : 1 + 1 / ((n : ℝ) - 1) ≤ 4 / 3 := by
+        have : 1 / ((n : ℝ) - 1) ≤ 1 / 3 := by
+          rw [div_le_div_iff₀ hn1_pos (by norm_num)]
+          linarith
+        linarith
+      have hhl : h ^ 2 / l = Real.log (n : ℝ) / 256 := by
+        rw [hh_sq]
+        field_simp [hl_pos.ne']
+      rw [hident, hhl]
+      nlinarith
+    have hexp_ge2 : -(1 / 8 : ℝ) * Real.log (n : ℝ) ≤
+        c * Real.log (p / p') + ((m : ℝ) - c) * Real.log ((1 - p) / (1 - p')) := by
+      have h1 : c * (-δ) ≤ c * Real.log (p / p') := mul_le_mul_of_nonneg_left hlog_p (by positivity)
+      have h2 : ((m : ℝ) - c) * (δ / ((n : ℝ) - 1)) ≤ ((m : ℝ) - c) * Real.log ((1 - p) / (1 - p')) :=
+        mul_le_mul_of_nonneg_left hlog_q (sub_nonneg.mpr hc_le_m)
+      linarith
+    rw [Real.rpow_def_of_pos hn_pos]
+    exact Real.exp_le_exp.mpr (by linarith only [halg, hexp_ge2, hexp_ge])
+  have htail_ge : (1 / 4 : ℝ) * (n : ℝ) ^ (-(1 / 8 : ℝ)) ≤
+      binomExp m p (fun j => if high ≤ j then 1 else 0) := by
+    have hpt1 : ∀ j ≤ m,
+        (n : ℝ) ^ (-(1 / 8 : ℝ)) * binomPMF m p' j * (if high ≤ j ∧ (j : ℝ) ≤ c then 1 else 0) ≤
+          binomPMF m p j * (if high ≤ j then 1 else 0) := by
+      intro j hj
+      by_cases hhc : high ≤ j ∧ (j : ℝ) ≤ c
+      · simp only [hhc.1, hhc.2, and_self, ↓reduceIte, mul_one]
+        rw [binomPMF_ratio_eq_exp hp0 hp1 hp'0 hp'1 hj]
+        calc (n : ℝ) ^ (-(1 / 8 : ℝ)) * binomPMF m p' j
+            = binomPMF m p' j * (n : ℝ) ^ (-(1 / 8 : ℝ)) := mul_comm _ _
+          _ ≤ binomPMF m p' j *
+                Real.exp ((j : ℝ) * Real.log (p / p') + ((m : ℝ) - (j : ℝ)) * Real.log ((1 - p) / (1 - p'))) :=
+              mul_le_mul_of_nonneg_left (hratio_lb j hj hhc.2) (binomPMF_nonneg (m := m) hp'0.le hp'1.le j)
+      · simp only [hhc, ↓reduceIte, mul_zero]
+        by_cases hhigh : high ≤ j
+        · simp only [hhigh, ↓reduceIte, mul_one]
+          exact binomPMF_nonneg (m := m) hp0.le hp1.le j
+        · simp [hhigh]
+    have hsum1 : (n : ℝ) ^ (-(1 / 8 : ℝ)) *
+        binomExp m p' (fun j => if high ≤ j ∧ (j : ℝ) ≤ c then 1 else 0) ≤
+        binomExp m p (fun j => if high ≤ j then 1 else 0) := by
+      unfold binomExp
       rw [Finset.mul_sum]
       refine Finset.sum_le_sum fun j hj => ?_
-      have hjm : j ≤ m := Nat.lt_succ_iff.1 (Finset.mem_range.1 hj)
-      simp only [zero_add]
-      split_ifs with hI hhi
-      · simp only [mul_one]
-        have habs := abs_le.1 hI
-        rw [hmq] at habs
-        have hjm_l : (j : ℝ) - (m : ℝ) * p ≤ (11 / 2 : ℝ) * r := by rw [hmp]; linarith
-        have hexp_mon :
-            Real.exp (-(1 / 8 : ℝ) * Real.log (n : ℝ)) ≤
-            Real.exp (-(((j : ℝ) - (m : ℝ) * p) * t / (1 - p))) := by
-          refine Real.exp_le_exp.2 ?_
-          have h1 : ((j : ℝ) - (m : ℝ) * p) * t ≤ ((11 / 2 : ℝ) * r) * t :=
-            mul_le_mul_of_nonneg_right hjm_l ht0.le
-          have h2 : ((11 / 2 : ℝ) * r) * t = 22 * (r ^ 2 / l) := by dsimp only [t]; ring
-          have h3 : r ^ 2 / l = Real.log (n : ℝ) / 256 := by
-            rw [hr_sq]; field_simp [hl_pos.ne']
-          rw [h2, h3] at h1
-          have hnum_nonneg : 0 ≤ 22 * (Real.log (n : ℝ) / 256) := by positivity
-          have h4 : ((j : ℝ) - (m : ℝ) * p) * t / (1 - p) ≤
-              (22 * (Real.log (n : ℝ) / 256)) / (3 / 4 : ℝ) :=
-            le_trans (div_le_div_of_nonneg_right h1 (by linarith))
-              (div_le_div_of_nonneg_left hnum_nonneg (by norm_num) h1mp_ge)
-          linarith
-        have hlr := likelihood_ratio_upper hp0 hp1 hq0 hq1 ht0 rfl hjm
-        have hch_nonneg : 0 ≤ (m.choose j : ℝ) := Nat.cast_nonneg _
-        have hpow_nonneg : 0 ≤ q ^ j * (1 - q) ^ (m - j) := by positivity
-        calc Real.exp (-(1 / 8 : ℝ) * Real.log (n : ℝ)) * ((m.choose j : ℝ) * q ^ j * (1 - q) ^ (m - j))
-            = (m.choose j : ℝ) * (Real.exp (-(1 / 8 : ℝ) * Real.log (n : ℝ)) * (q ^ j * (1 - q) ^ (m - j))) := by ring
-          _ ≤ (m.choose j : ℝ) * (Real.exp (-(((j : ℝ) - (m : ℝ) * p) * t / (1 - p))) * (q ^ j * (1 - q) ^ (m - j))) :=
-              mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right hexp_mon hpow_nonneg) hch_nonneg
-          _ ≤ (m.choose j : ℝ) * (p ^ j * (1 - p) ^ (m - j)) := mul_le_mul_of_nonneg_left hlr hch_nonneg
-          _ = (m.choose j : ℝ) * p ^ j * (1 - p) ^ (m - j) := by ring
-      · exfalso
-        have habs := abs_le.1 hI
-        rw [hmq] at habs
-        have hge : (high : ℝ) ≤ (j : ℝ) := by linarith
-        exact hhi (Nat.cast_le.1 hge)
-      · simp only [mul_zero, mul_one]
-        have : 0 ≤ 1 - p := sub_nonneg.2 hp1.le
-        positivity
-      · simp
-    have hmul := mul_le_mul_of_nonneg_left hq_prob (Real.exp_pos (-(1 / 8 : ℝ) * Real.log (n : ℝ))).le
+      have hj_le := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
+      simpa only [mul_assoc] using hpt1 j hj_le
+    have hrpow_pos : 0 ≤ (n : ℝ) ^ (-(1 / 8 : ℝ)) := by positivity
+    have h14 : (1 / 4 : ℝ) * (n : ℝ) ^ (-(1 / 8 : ℝ)) ≤
+        (n : ℝ) ^ (-(1 / 8 : ℝ)) * binomExp m p' (fun j => if high ≤ j ∧ (j : ℝ) ≤ c then 1 else 0) := by
+      rw [mul_comm (1 / 4 : ℝ)]
+      exact mul_le_mul_of_nonneg_left (by linarith only [hcheb_comp]) hrpow_pos
+    exact h14.trans hsum1
+  have hone_eq : BinExtremes.one n (BinExtremes.below high) m 0 =
+      1 - binomExp m p (fun j => if high ≤ j then 1 else 0) := by
+    rw [one_eq_binomExp (Nat.lt_of_lt_of_le (by norm_num) hn2)]
+    have hcongr : binomExp m p (fun j => BinExtremes.below high (0 + j)) =
+        binomExp m p (fun j => 1 - if high ≤ j then 1 else 0) := by
+      refine binomExp_congr fun j _ => ?_
+      simp only [zero_add, BinExtremes.below]
+      split_ifs with hlt hle <;> try omega
+      · norm_num
+      · norm_num
+    change binomExp m p (fun j => BinExtremes.below high (0 + j)) = _
+    rw [hcongr, binomExp_sub, binomExp_one]
+  have hone_nn : 0 ≤ BinExtremes.one n (BinExtremes.below high) m 0 := by
+    rw [one_eq_binomExp (Nat.lt_of_lt_of_le (by norm_num) hn2)]
+    refine binomExp_nonneg hp0.le hp1.le fun j _ => ?_
+    unfold BinExtremes.below; split_ifs <;> norm_num
+  have hone_le_exp : BinExtremes.one n (BinExtremes.below high) m 0 ≤
+      Real.exp (-((1 / 4 : ℝ) * (n : ℝ) ^ (-(1 / 8 : ℝ)))) := by
+    have hadd := Real.add_one_le_exp (-((1 / 4 : ℝ) * (n : ℝ) ^ (-(1 / 8 : ℝ))))
     linarith
-  have heq_sub : binomExpect p (BinExtremes.below high) m 0 = 1 - c := by dsimp only [c]; ring
-  rw [heq_sub]
-  exact one_sub_pow_le_exp hn_pos hc1 hc_ge
+  calc (BinExtremes.one n (BinExtremes.below high) m 0) ^ n
+      ≤ (Real.exp (-((1 / 4 : ℝ) * (n : ℝ) ^ (-(1 / 8 : ℝ))))) ^ n :=
+        pow_le_pow_left₀ hone_nn hone_le_exp n
+    _ = Real.exp ((n : ℝ) * (-((1 / 4 : ℝ) * (n : ℝ) ^ (-(1 / 8 : ℝ))))) :=
+        (Real.exp_nat_mul _ n).symm
+    _ = Real.exp (-((n : ℝ) ^ (7 / 8 : ℝ)) / 4) := by
+        congr 1
+        have hpow_mul : (n : ℝ) * (n : ℝ) ^ (-(1 / 8 : ℝ)) = (n : ℝ) ^ (7 / 8 : ℝ) := by
+          calc (n : ℝ) * (n : ℝ) ^ (-(1 / 8 : ℝ))
+              = (n : ℝ) ^ (1 : ℝ) * (n : ℝ) ^ (-(1 / 8 : ℝ)) := by rw [Real.rpow_one]
+            _ = (n : ℝ) ^ ((1 : ℝ) + -(1 / 8 : ℝ)) := (Real.rpow_add hn_pos _ _).symm
+            _ = (n : ℝ) ^ (7 / 8 : ℝ) := by norm_num
+        linarith
 
-private lemma lower_tail_bound {m n low : ℕ} {l r : ℝ}
-    (hn_pos : 0 < n) (hn_ge : (257 : ℝ) ≤ (n : ℝ))
-    (hlogn : (256 : ℝ) ≤ Real.log (n : ℝ)) (hlm : Real.log (n : ℝ) ≤ l)
-    (hl_eq : l = (m : ℝ) / n) (hr_ge : (16 : ℝ) ≤ r) (hr_le : r ≤ l / 16)
-    (hr_sq : r ^ 2 = l * Real.log (n : ℝ) / 256)
-    (hlow_gt : l - 2 * r - 1 < (low : ℝ)) :
+private lemma one_above_pow_le {m n : ℕ} (hn2 : 2 ≤ n) (hlogn : 256 ≤ Real.log (n : ℝ))
+    (hml : Real.log (n : ℝ) ≤ (m : ℝ) / (n : ℝ)) :
+    let h := PivotalLimits.radius ((m : ℝ) / (n : ℝ)) n
+    let low := Nat.floor ((m : ℝ) / (n : ℝ) - 2 * h)
     (BinExtremes.one n (BinExtremes.above low) m 0) ^ n ≤
       Real.exp (-((n : ℝ) ^ (7 / 8 : ℝ)) / 4) := by
-  have hn_real : (0 : ℝ) < (n : ℝ) := Nat.cast_pos.2 hn_pos
+  intro h low
+  set l : ℝ := (m : ℝ) / (n : ℝ)
+  have hn_pos : (0 : ℝ) < (n : ℝ) := by positivity
+  have hn_ge257 : (257 : ℝ) ≤ (n : ℝ) := by
+    have hlog_le := Real.log_le_sub_one_of_pos hn_pos
+    linarith
+  have hn1_pos : (0 : ℝ) < (n : ℝ) - 1 := by linarith
+  have hl_ge : 256 ≤ l := hlogn.trans hml
   have hl_pos : 0 < l := by linarith
-  have hr_pos : 0 < r := by linarith
-  set p : ℝ := 1 / (n : ℝ)
-  set t : ℝ := 4 * r / l
-  set q : ℝ := p * (1 - t)
+  have hh_sq : h ^ 2 = l * Real.log (n : ℝ) / 256 := by
+    dsimp [h, PivotalLimits.radius]
+    rw [div_pow, Real.sq_sqrt (mul_nonneg hl_pos.le (by linarith))]
+    norm_num
+  have hh_ge16 : 16 ≤ h := by
+    have hsq_ge : (16 : ℝ) ^ 2 ≤ h ^ 2 := by rw [hh_sq]; nlinarith
+    have hh_nn : 0 ≤ h := by dsimp [h, PivotalLimits.radius]; positivity
+    nlinarith
+  have hh_le_l : h ≤ l / 16 := by
+    have hlog_le_l : Real.log (n : ℝ) ≤ l := hml
+    have hsq_le : h ^ 2 ≤ (l / 16) ^ 2 := by rw [hh_sq]; nlinarith
+    have hh_nn : 0 ≤ h := by dsimp [h, PivotalLimits.radius]; positivity
+    nlinarith
+  have hh_pos : 0 < h := by linarith
+  have hh2_ge_l : l ≤ h ^ 2 := by rw [hh_sq]; nlinarith
+  let δ : ℝ := 4 * h / l
+  have hδ_pos : 0 < δ := by positivity
+  have hδ_le : δ ≤ 1 / 4 := by rw [div_le_iff₀ hl_pos]; linarith
+  let p : ℝ := 1 / (n : ℝ)
+  let p' : ℝ := p * (1 - δ)
   have hp0 : 0 < p := by positivity
-  have hp1 : p < 1 := by dsimp only [p]; rw [div_lt_one hn_real]; linarith
-  have h1mp_ge : (3 / 4 : ℝ) ≤ 1 - p := by
-    have : 1 / (n : ℝ) ≤ 1 / 4 := by
-      rw [div_le_div_iff₀ hn_real (by norm_num : (0 : ℝ) < 4)]; linarith
-    dsimp only [p]; linarith
-  have ht0 : 0 < t := by positivity
-  have ht_le : t ≤ 1 / 4 := by dsimp only [t]; rw [div_le_iff₀ hl_pos]; linarith
-  have hq0 : 0 < q := mul_pos hp0 (by linarith)
-  have hq1 : q < 1 := by
-    have : q ≤ p := mul_le_of_le_one_right hp0.le (by linarith)
+  have hp1 : p < 1 := by rw [div_lt_one hn_pos]; linarith
+  have hp'0 : 0 < p' := mul_pos hp0 (by linarith)
+  have hp'1 : p' < 1 := by
+    have : p' ≤ p := mul_le_of_le_one_right hp0.le (by linarith)
     linarith
-  have hmp : (m : ℝ) * p = l := by rw [hl_eq]; dsimp only [p]; ring
-  have hmq : (m : ℝ) * q = l - 4 * r := by
-    dsimp only [q, t]; rw [← mul_assoc, hmp]; field_simp [hl_pos.ne']
-  have hnrpow : Real.exp (-(1 / 8 : ℝ) * Real.log (n : ℝ)) = (n : ℝ) ^ (-(1 / 8 : ℝ)) := by
-    rw [Real.rpow_def_of_pos hn_real, mul_comm]
-  rw [one_eq_binomExpect hn_pos]
-  set c : ℝ := 1 - binomExpect p (BinExtremes.above low) m 0
-  have hc_eq : c = binomExpect p (fun j => if j ≤ low then 1 else 0) m 0 := by
-    calc c = binomExpect p (fun _ => 1) m 0 - binomExpect p (BinExtremes.above low) m 0 := by
-            rw [binomExpect_const]
-      _ = binomExpect p (fun j => 1 - BinExtremes.above low j) m 0 := (binomExpect_sub _ _ _ _ _).symm
-      _ = binomExpect p (fun j => if j ≤ low then 1 else 0) m 0 := by
-            unfold binomExpect
-            refine Finset.sum_congr rfl fun j _ => ?_
-            congr 1
-            simp only [zero_add, BinExtremes.above]
-            split_ifs <;> first | (norm_num; done) | (exfalso; omega)
-  have hc1 : c ≤ 1 := by
-    dsimp only [c]
-    have := binomExpect_nonneg hp0.le hp1.le (above_nonneg low) m 0
+  let μ' : ℝ := l - 4 * h
+  have hμ'_eq : (m : ℝ) * p' = μ' := by
+    have : (m : ℝ) * p = l := by simp [l, p, div_eq_mul_inv]
+    calc (m : ℝ) * p' = ((m : ℝ) * p) * (1 - δ) := by simp [p']; ring
+      _ = l * (1 - 4 * h / l) := by rw [this]
+      _ = l - 4 * h := by field_simp [hl_pos.ne']
+  let c : ℝ := l - 6 * h
+  have hc_pos : 0 < c := by dsimp [c]; linarith
+  have hc_le_m : c ≤ (m : ℝ) := by
+    have hm_eq : (m : ℝ) = l * (n : ℝ) := by simp [l]; field_simp [hn_pos.ne']
+    rw [hm_eq]
+    dsimp [c]
+    nlinarith
+  have hlow_gt : μ' + 1.5 * h < (low : ℝ) := by
+    have hfloor_gt : l - 2 * h - 1 < (low : ℝ) :=
+      Nat.sub_one_lt_floor (l - 2 * h)
     linarith
-  have hq_prob : (1 / 4 : ℝ) ≤
-      binomExpect q (fun j => if |(j : ℝ) - (m : ℝ) * q| ≤ (3 / 2 : ℝ) * r then 1 else 0) m 0 := by
-    refine le_trans ?_ (binomExpect_chebyshev hq0.le hq1.le (by linarith : 0 < (3 / 2 : ℝ) * r) m)
-    have hvar_le : (m : ℝ) * q * (1 - q) ≤ l := by
-      have h1 : (m : ℝ) * q ≤ l := by rw [hmq]; linarith
-      have h2 : 1 - q ≤ 1 := by linarith
-      have h3 : 0 ≤ (m : ℝ) * q := by positivity
-      calc (m : ℝ) * q * (1 - q) ≤ (m : ℝ) * q * 1 := mul_le_mul_of_nonneg_left h2 h3
-        _ ≤ l := by linarith
-    have hA_ge : (9 / 4 : ℝ) * l ≤ ((3 / 2 : ℝ) * r) ^ 2 := by
-      have hsq : ((3 / 2 : ℝ) * r) ^ 2 = (9 / 4 : ℝ) * (l * (Real.log (n : ℝ) / 256)) := by
-        rw [mul_pow, hr_sq]; ring
-      rw [hsq]
-      have hlog1 : (1 : ℝ) ≤ Real.log (n : ℝ) / 256 := by linarith
-      have hmul := mul_le_mul_of_nonneg_left hlog1 hl_pos.le
+  have hcheb_comp : 5 / 9 ≤
+      binomExp m p' (fun j => if c ≤ (j : ℝ) ∧ j ≤ low then 1 else 0) := by
+    have hpt : ∀ j ≤ m, (1 : ℝ) - (if (1.5 * h) ≤ |(j : ℝ) - μ'| then 1 else 0) ≤
+        (if c ≤ (j : ℝ) ∧ j ≤ low then 1 else 0) := by
+      intro j _
+      by_cases hdev : 1.5 * h ≤ |(j : ℝ) - μ'|
+      · simp [hdev]
+        split_ifs <;> norm_num
+      · by_cases hj : c ≤ (j : ℝ) ∧ j ≤ low
+        · simp [hdev, hj]
+        · exfalso
+          have hlt := lt_of_not_ge hdev
+          have habs := abs_lt.mp hlt
+          apply hj
+          constructor
+          · have hc_eq : c = μ' - 2 * h := by dsimp [c, μ']; ring
+            linarith only [habs.1, hc_eq, hh_pos]
+          · by_contra hnot
+            have hj_gt : (low : ℝ) < (j : ℝ) := by exact_mod_cast (lt_of_not_ge hnot)
+            linarith only [hj_gt, hlow_gt, habs.2]
+    have hcheb := binomExp_chebyshev (m := m) hp'0.le hp'1.le (μ := μ') (r := 1.5 * h) (by positivity)
+    rw [hμ'_eq, sub_self, zero_pow two_ne_zero, add_zero] at hcheb
+    have hvar_le : μ' * (1 - p') / (1.5 * h) ^ 2 ≤ 4 / 9 := by
+      have h1 : 1 - p' ≤ 1 := by linarith
+      have h2 : μ' * (1 - p') ≤ μ' := mul_le_of_le_one_right (by linarith) h1
+      have hμ'_le : μ' ≤ l := by dsimp [μ']; linarith
+      have hnum : μ' * (1 - p') ≤ h ^ 2 := by linarith
+      have hden : (1.5 * h) ^ 2 = (9 / 4) * h ^ 2 := by ring
+      rw [hden, div_le_iff₀ (by positivity)]
       linarith
-    have hratio : (m : ℝ) * q * (1 - q) / ((3 / 2 : ℝ) * r) ^ 2 ≤ 4 / 9 := by
-      rw [div_le_iff₀ (by positivity)]
+    have hlower : 5 / 9 ≤ binomExp m p' (fun j => 1 - if 1.5 * h ≤ |(j : ℝ) - μ'| then 1 else 0) := by
+      rw [binomExp_sub, binomExp_one]
       linarith
+    exact hlower.trans (binomExp_le hp'0.le hp'1.le hpt)
+  have hlog_p : δ ≤ Real.log (p / p') := by
+    have hp_ratio : p / p' = (1 - δ)⁻¹ := by
+      simp [p']; field_simp [hp0.ne']
+    rw [hp_ratio]
+    have h1 := one_sub_inv_le_log (inv_pos.mpr (by linarith : 0 < 1 - δ))
+    rw [inv_inv] at h1
+    linarith only [h1]
+  have hlog_p_nn : 0 ≤ Real.log (p / p') := by linarith only [hlog_p, hδ_pos]
+  have hlog_q : -(δ / ((n : ℝ) - 1)) ≤ Real.log ((1 - p) / (1 - p')) := by
+    have hq_pos : 0 < (1 - p') / (1 - p) := div_pos (sub_pos.mpr hp'1) (sub_pos.mpr hp1)
+    have hinv_eq : (1 - p') / (1 - p) - 1 = δ / ((n : ℝ) - 1) := by
+      simp only [p', p]
+      field_simp [hn_pos.ne', hn1_pos.ne']
+      ring
+    have hlog_le := Real.log_le_sub_one_of_pos hq_pos
+    rw [hinv_eq, ← inv_div, Real.log_inv] at hlog_le
+    linarith only [hlog_le]
+  have hlog_q_neg : Real.log ((1 - p) / (1 - p')) ≤ 0 := by
+    apply Real.log_nonpos (by positivity)
+    rw [div_le_one (sub_pos.mpr hp'1)]
+    have : p' ≤ p := mul_le_of_le_one_right hp0.le (by linarith)
     linarith
-  have hc_ge : (1 / 4 : ℝ) * (n : ℝ) ^ (-(1 / 8 : ℝ)) ≤ c := by
-    rw [hc_eq, ← hnrpow]
-    have hstep :
-        Real.exp (-(1 / 8 : ℝ) * Real.log (n : ℝ)) *
-          binomExpect q (fun j => if |(j : ℝ) - (m : ℝ) * q| ≤ (3 / 2 : ℝ) * r then 1 else 0) m 0 ≤
-        binomExpect p (fun j => if j ≤ low then 1 else 0) m 0 := by
-      unfold binomExpect
+  have hratio_lb : ∀ j ≤ m, c ≤ (j : ℝ) →
+      (n : ℝ) ^ (-(1 / 8 : ℝ)) ≤
+        Real.exp ((j : ℝ) * Real.log (p / p') + ((m : ℝ) - (j : ℝ)) * Real.log ((1 - p) / (1 - p'))) := by
+    intro j _ hcj
+    have hexp_ge : c * Real.log (p / p') + ((m : ℝ) - c) * Real.log ((1 - p) / (1 - p')) ≤
+        (j : ℝ) * Real.log (p / p') + ((m : ℝ) - (j : ℝ)) * Real.log ((1 - p) / (1 - p')) := by
+      have h1 : 0 ≤ ((j : ℝ) - c) * Real.log (p / p') :=
+        mul_nonneg (sub_nonneg.mpr hcj) hlog_p_nn
+      have h2 : 0 ≤ ((j : ℝ) - c) * (-Real.log ((1 - p) / (1 - p'))) :=
+        mul_nonneg (sub_nonneg.mpr hcj) (neg_nonneg.mpr hlog_q_neg)
+      linarith
+    have halg : -(1 / 8 : ℝ) * Real.log (n : ℝ) ≤
+        c * δ + ((m : ℝ) - c) * (-(δ / ((n : ℝ) - 1))) := by
+      have hm_eq : (m : ℝ) = (n : ℝ) * l := by simp [l]; field_simp [hn_pos.ne']
+      have hident : c * δ + ((m : ℝ) - c) * (-(δ / ((n : ℝ) - 1))) =
+          -24 * (1 + 1 / ((n : ℝ) - 1)) * (h ^ 2 / l) := by
+        rw [hm_eq]
+        dsimp [c, δ]
+        field_simp [hl_pos.ne', hn1_pos.ne']
+        ring
+      have h1_le : 1 + 1 / ((n : ℝ) - 1) ≤ 4 / 3 := by
+        have : 1 / ((n : ℝ) - 1) ≤ 1 / 3 := by
+          rw [div_le_div_iff₀ hn1_pos (by norm_num)]
+          linarith
+        linarith
+      have hhl : h ^ 2 / l = Real.log (n : ℝ) / 256 := by
+        rw [hh_sq]
+        field_simp [hl_pos.ne']
+      rw [hident, hhl]
+      nlinarith
+    have hexp_ge2 : c * δ + ((m : ℝ) - c) * (-(δ / ((n : ℝ) - 1))) ≤
+        c * Real.log (p / p') + ((m : ℝ) - c) * Real.log ((1 - p) / (1 - p')) := by
+      have h1 : c * δ ≤ c * Real.log (p / p') := mul_le_mul_of_nonneg_left hlog_p hc_pos.le
+      have h2 : ((m : ℝ) - c) * (-(δ / ((n : ℝ) - 1))) ≤
+          ((m : ℝ) - c) * Real.log ((1 - p) / (1 - p')) :=
+        mul_le_mul_of_nonneg_left hlog_q (sub_nonneg.mpr hc_le_m)
+      linarith
+    rw [Real.rpow_def_of_pos hn_pos]
+    exact Real.exp_le_exp.mpr (by linarith only [halg, hexp_ge2, hexp_ge])
+  have htail_ge : (1 / 4 : ℝ) * (n : ℝ) ^ (-(1 / 8 : ℝ)) ≤
+      binomExp m p (fun j => if j ≤ low then 1 else 0) := by
+    have hpt1 : ∀ j ≤ m,
+        (n : ℝ) ^ (-(1 / 8 : ℝ)) * binomPMF m p' j * (if c ≤ (j : ℝ) ∧ j ≤ low then 1 else 0) ≤
+          binomPMF m p j * (if j ≤ low then 1 else 0) := by
+      intro j hj
+      by_cases hcl : c ≤ (j : ℝ) ∧ j ≤ low
+      · simp only [hcl.1, hcl.2, and_self, ↓reduceIte, mul_one]
+        rw [binomPMF_ratio_eq_exp hp0 hp1 hp'0 hp'1 hj]
+        calc (n : ℝ) ^ (-(1 / 8 : ℝ)) * binomPMF m p' j
+            = binomPMF m p' j * (n : ℝ) ^ (-(1 / 8 : ℝ)) := mul_comm _ _
+          _ ≤ binomPMF m p' j *
+                Real.exp ((j : ℝ) * Real.log (p / p') + ((m : ℝ) - (j : ℝ)) * Real.log ((1 - p) / (1 - p'))) :=
+              mul_le_mul_of_nonneg_left (hratio_lb j hj hcl.1) (binomPMF_nonneg (m := m) hp'0.le hp'1.le j)
+      · simp only [hcl, ↓reduceIte, mul_zero]
+        by_cases hlow : j ≤ low
+        · simp only [hlow, ↓reduceIte, mul_one]
+          exact binomPMF_nonneg (m := m) hp0.le hp1.le j
+        · simp [hlow]
+    have hsum1 : (n : ℝ) ^ (-(1 / 8 : ℝ)) *
+        binomExp m p' (fun j => if c ≤ (j : ℝ) ∧ j ≤ low then 1 else 0) ≤
+        binomExp m p (fun j => if j ≤ low then 1 else 0) := by
+      unfold binomExp
       rw [Finset.mul_sum]
       refine Finset.sum_le_sum fun j hj => ?_
-      have hjm : j ≤ m := Nat.lt_succ_iff.1 (Finset.mem_range.1 hj)
-      simp only [zero_add]
-      split_ifs with hI hlo
-      · simp only [mul_one]
-        have habs := abs_le.1 hI
-        rw [hmq] at habs
-        have hl_j : (m : ℝ) * p - (j : ℝ) ≤ (11 / 2 : ℝ) * r := by rw [hmp]; linarith
-        have hexp_mon :
-            Real.exp (-(1 / 8 : ℝ) * Real.log (n : ℝ)) ≤
-            Real.exp (-(((m : ℝ) * p - (j : ℝ)) * t / (1 - p))) := by
-          refine Real.exp_le_exp.2 ?_
-          have h1 : ((m : ℝ) * p - (j : ℝ)) * t ≤ ((11 / 2 : ℝ) * r) * t :=
-            mul_le_mul_of_nonneg_right hl_j ht0.le
-          have h2 : ((11 / 2 : ℝ) * r) * t = 22 * (r ^ 2 / l) := by dsimp only [t]; ring
-          have h3 : r ^ 2 / l = Real.log (n : ℝ) / 256 := by
-            rw [hr_sq]; field_simp [hl_pos.ne']
-          rw [h2, h3] at h1
-          have hnum_nonneg : 0 ≤ 22 * (Real.log (n : ℝ) / 256) := by positivity
-          have h4 : ((m : ℝ) * p - (j : ℝ)) * t / (1 - p) ≤
-              (22 * (Real.log (n : ℝ) / 256)) / (3 / 4 : ℝ) :=
-            le_trans (div_le_div_of_nonneg_right h1 (by linarith))
-              (div_le_div_of_nonneg_left hnum_nonneg (by norm_num) h1mp_ge)
-          linarith
-        have hlr := likelihood_ratio_lower hp0 hp1 hq0 hq1 ht0 rfl hjm
-        have hch_nonneg : 0 ≤ (m.choose j : ℝ) := Nat.cast_nonneg _
-        have hpow_nonneg : 0 ≤ q ^ j * (1 - q) ^ (m - j) := by positivity
-        calc Real.exp (-(1 / 8 : ℝ) * Real.log (n : ℝ)) * ((m.choose j : ℝ) * q ^ j * (1 - q) ^ (m - j))
-            = (m.choose j : ℝ) * (Real.exp (-(1 / 8 : ℝ) * Real.log (n : ℝ)) * (q ^ j * (1 - q) ^ (m - j))) := by ring
-          _ ≤ (m.choose j : ℝ) * (Real.exp (-(((m : ℝ) * p - (j : ℝ)) * t / (1 - p))) * (q ^ j * (1 - q) ^ (m - j))) :=
-              mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right hexp_mon hpow_nonneg) hch_nonneg
-          _ ≤ (m.choose j : ℝ) * (p ^ j * (1 - p) ^ (m - j)) := mul_le_mul_of_nonneg_left hlr hch_nonneg
-          _ = (m.choose j : ℝ) * p ^ j * (1 - p) ^ (m - j) := by ring
-      · exfalso
-        have habs := abs_le.1 hI
-        rw [hmq] at habs
-        have hle : (j : ℝ) ≤ (low : ℝ) := by linarith
-        exact hlo (Nat.cast_le.1 hle)
-      · simp only [mul_zero, mul_one]
-        have : 0 ≤ 1 - p := sub_nonneg.2 hp1.le
-        positivity
-      · simp
-    have hmul := mul_le_mul_of_nonneg_left hq_prob (Real.exp_pos (-(1 / 8 : ℝ) * Real.log (n : ℝ))).le
+      have hj_le := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
+      simpa only [mul_assoc] using hpt1 j hj_le
+    have hrpow_pos : 0 ≤ (n : ℝ) ^ (-(1 / 8 : ℝ)) := by positivity
+    have h14 : (1 / 4 : ℝ) * (n : ℝ) ^ (-(1 / 8 : ℝ)) ≤
+        (n : ℝ) ^ (-(1 / 8 : ℝ)) * binomExp m p' (fun j => if c ≤ (j : ℝ) ∧ j ≤ low then 1 else 0) := by
+      rw [mul_comm (1 / 4 : ℝ)]
+      exact mul_le_mul_of_nonneg_left (by linarith only [hcheb_comp]) hrpow_pos
+    exact h14.trans hsum1
+  have hone_eq : BinExtremes.one n (BinExtremes.above low) m 0 =
+      1 - binomExp m p (fun j => if j ≤ low then 1 else 0) := by
+    rw [one_eq_binomExp (Nat.lt_of_lt_of_le (by norm_num) hn2)]
+    have hcongr : binomExp m p (fun j => BinExtremes.above low (0 + j)) =
+        binomExp m p (fun j => 1 - if j ≤ low then 1 else 0) := by
+      refine binomExp_congr fun j _ => ?_
+      simp only [zero_add, BinExtremes.above]
+      split_ifs with hlt hle <;> try omega
+      · norm_num
+      · norm_num
+    change binomExp m p (fun j => BinExtremes.above low (0 + j)) = _
+    rw [hcongr, binomExp_sub, binomExp_one]
+  have hone_nn : 0 ≤ BinExtremes.one n (BinExtremes.above low) m 0 := by
+    rw [one_eq_binomExp (Nat.lt_of_lt_of_le (by norm_num) hn2)]
+    refine binomExp_nonneg hp0.le hp1.le fun j _ => ?_
+    unfold BinExtremes.above; split_ifs <;> norm_num
+  have hone_le_exp : BinExtremes.one n (BinExtremes.above low) m 0 ≤
+      Real.exp (-((1 / 4 : ℝ) * (n : ℝ) ^ (-(1 / 8 : ℝ)))) := by
+    have hadd := Real.add_one_le_exp (-((1 / 4 : ℝ) * (n : ℝ) ^ (-(1 / 8 : ℝ))))
     linarith
-  have heq_sub : binomExpect p (BinExtremes.above low) m 0 = 1 - c := by dsimp only [c]; ring
-  rw [heq_sub]
-  exact one_sub_pow_le_exp hn_pos hc1 hc_ge
+  calc (BinExtremes.one n (BinExtremes.above low) m 0) ^ n
+      ≤ (Real.exp (-((1 / 4 : ℝ) * (n : ℝ) ^ (-(1 / 8 : ℝ))))) ^ n :=
+        pow_le_pow_left₀ hone_nn hone_le_exp n
+    _ = Real.exp ((n : ℝ) * (-((1 / 4 : ℝ) * (n : ℝ) ^ (-(1 / 8 : ℝ))))) :=
+        (Real.exp_nat_mul _ n).symm
+    _ = Real.exp (-((n : ℝ) ^ (7 / 8 : ℝ)) / 4) := by
+        congr 1
+        have hpow_mul : (n : ℝ) * (n : ℝ) ^ (-(1 / 8 : ℝ)) = (n : ℝ) ^ (7 / 8 : ℝ) := by
+          calc (n : ℝ) * (n : ℝ) ^ (-(1 / 8 : ℝ))
+              = (n : ℝ) ^ (1 : ℝ) * (n : ℝ) ^ (-(1 / 8 : ℝ)) := by rw [Real.rpow_one]
+            _ = (n : ℝ) ^ ((1 : ℝ) + -(1 / 8 : ℝ)) := (Real.rpow_add hn_pos _ _).symm
+            _ = (n : ℝ) ^ (7 / 8 : ℝ) := by norm_num
+        linarith
 
-private lemma part5 :
-    ∀ {m n k : ℕ}, 2 ≤ n → 2 * (k + 1) ≤ n → 256 ≤ Real.log (n : ℝ) →
-      Real.log (n : ℝ) ≤ (m : ℝ) / n → ∀ {ε : ℝ}, 0 < ε →
-      centralFailure m n k ε ≤ PivotalLimits.error n ((m : ℝ) / n) k (ε / 4) := by
-  intro m n k hn2 hkn hlogn hlm ε hε
-  classical
-  have hn_pos : 0 < n := by omega
-  have hn_real : (0 : ℝ) < (n : ℝ) := Nat.cast_pos.2 hn_pos
-  set l : ℝ := (m : ℝ) / n
-  set r : ℝ := PivotalLimits.radius l n
-  have hl_ge : (256 : ℝ) ≤ l := le_trans hlogn hlm
+private theorem part5 {m n k : ℕ} (hn2 : 2 ≤ n) (hk2 : 2 * (k + 1) ≤ n)
+    (hlogn : 256 ≤ Real.log (n : ℝ)) (hml : Real.log (n : ℝ) ≤ (m : ℝ) / (n : ℝ))
+    {ε : ℝ} (hε : 0 < ε) :
+    PivotalResult.centralFailure m n k ε ≤
+      PivotalLimits.error n ((m : ℝ) / (n : ℝ)) k (ε / 4) := by
+  let l : ℝ := (m : ℝ) / (n : ℝ)
+  let h : ℝ := PivotalLimits.radius l n
+  let low : ℕ := Nat.floor (l - 2 * h)
+  let high : ℕ := Nat.ceil (l + 2 * h)
+  have hl_ge : 256 ≤ l := hlogn.trans hml
   have hl_pos : 0 < l := by linarith
-  have hn_ge_257 : (257 : ℝ) ≤ (n : ℝ) := by
-    have := Real.log_le_sub_one_of_pos hn_real
-    linarith
-  have hr_ge_16 : (16 : ℝ) ≤ r := by
-    dsimp only [r, PivotalLimits.radius]
-    have hsq : (256 : ℝ) ^ 2 ≤ l * Real.log (n : ℝ) := by nlinarith
-    have hsqrt : (256 : ℝ) ≤ Real.sqrt (l * Real.log (n : ℝ)) := by
-      calc (256 : ℝ) = Real.sqrt ((256 : ℝ) ^ 2) := (Real.sqrt_sq (by norm_num)).symm
-        _ ≤ Real.sqrt (l * Real.log (n : ℝ)) := Real.sqrt_le_sqrt hsq
-    linarith
-  have hr_pos : 0 < r := by linarith
-  have hr_le_l16 : r ≤ l / 16 := by
-    dsimp only [r, PivotalLimits.radius]
-    have hsq : l * Real.log (n : ℝ) ≤ l ^ 2 := by nlinarith
-    have hsqrt : Real.sqrt (l * Real.log (n : ℝ)) ≤ l := by
-      calc Real.sqrt (l * Real.log (n : ℝ)) ≤ Real.sqrt (l ^ 2) := Real.sqrt_le_sqrt hsq
-        _ = l := Real.sqrt_sq hl_pos.le
-    linarith
-  have hr_sq : r ^ 2 = l * Real.log (n : ℝ) / 256 := by
-    dsimp only [r, PivotalLimits.radius]
-    rw [div_pow, Real.sq_sqrt (by positivity)]
+  have hh_sq : h ^ 2 = l * Real.log (n : ℝ) / 256 := by
+    dsimp [h, PivotalLimits.radius]
+    rw [div_pow, Real.sq_sqrt (mul_nonneg hl_pos.le (by linarith))]
     norm_num
-  set low : ℕ := Nat.floor (l - 2 * r)
-  set high : ℕ := Nat.ceil (l + 2 * r)
-  have hlow_le : (low : ℝ) ≤ l - 2 * r := Nat.floor_le (by linarith)
-  have hlow_gt : l - 2 * r - 1 < (low : ℝ) := by
-    have := Nat.lt_floor_add_one (l - 2 * r)
-    linarith
-  have hhigh_ge : l + 2 * r ≤ (high : ℝ) := Nat.le_ceil (l + 2 * r)
-  have hhigh_lt : (high : ℝ) < l + 2 * r + 1 := Nat.ceil_lt_add_one (by linarith)
-  have hcf_le_fp : centralFailure m n k ε ≤ failureProbability (m := m) (n := n) k low high r (ε / 4) := by
-    unfold centralFailure failureProbability
-    refine mean_mono fun ω => ?_
-    by_cases hw : windowGood k low high r (ε / 4) ω
-    · have hc : centralGood k ε ω := by
-        intro a b hab hmin hmax t ht
-        have habs := abs_le.1 ht
-        have ht1 : (k : ℝ) * l + (low : ℝ) + r ≤ (t : ℝ) := by linarith
-        have ht2 : (t : ℝ) ≤ (k : ℝ) * l + (high : ℝ) - r := by linarith
-        have hwg := hw a b hab hmin hmax t ht1 ht2
-        have hch := choose_le_four_mul_choose_sub_two hkn
-        nlinarith
-      rw [if_pos hc, if_pos hw]
+  have hh_le_l : h ≤ l / 16 := by
+    have hlog_le_l : Real.log (n : ℝ) ≤ l := hml
+    have hsq_le : h ^ 2 ≤ (l / 16) ^ 2 := by rw [hh_sq]; nlinarith
+    have hh_nn : 0 ≤ h := by dsimp [h, PivotalLimits.radius]; positivity
+    nlinarith
+  have hh_ge16 : 16 ≤ h := by
+    have hsq_ge : (16 : ℝ) ^ 2 ≤ h ^ 2 := by rw [hh_sq]; nlinarith
+    have hh_nn : 0 ≤ h := by dsimp [h, PivotalLimits.radius]; positivity
+    nlinarith
+  have hh_pos : 0 < h := by linarith
+  have hlow_le : (low : ℝ) ≤ l - 2 * h := Nat.floor_le (by linarith)
+  have hhigh_ge : l + 2 * h ≤ (high : ℝ) := Nat.le_ceil _
+  have hch_le : (n.choose k : ℝ) ≤ 4 * ((n - 2).choose k : ℝ) :=
+    choose_le_four_mul_choose hn2 hk2
+  have himp : ∀ ω : BinLoadMoments.Alloc m n,
+      PivotalResult.windowGood k low high h (ε / 4) ω → PivotalResult.centralGood k ε ω := by
+    intro ω hwin a b hab hmin hmax t ht
+    have habs := abs_le.mp ht
+    change -h ≤ (t : ℝ) - ((k : ℝ) + 1) * l ∧ (t : ℝ) - ((k : ℝ) + 1) * l ≤ h at habs
+    have htlo : (k : ℝ) * l + (low : ℝ) + h ≤ (t : ℝ) := by linarith only [habs.1, hlow_le]
+    have hthi : (t : ℝ) ≤ (k : ℝ) * l + (high : ℝ) - h := by linarith only [habs.2, hhigh_ge]
+    have hwg := hwin a b hab hmin hmax t htlo hthi
+    have hmul : (ε / 4) * (n.choose k : ℝ) ≤ ε * ((n - 2).choose k : ℝ) := by
+      have h1 : (ε / 4) * (n.choose k : ℝ) ≤ (ε / 4) * (4 * ((n - 2).choose k : ℝ)) :=
+        mul_le_mul_of_nonneg_left hch_le (by positivity)
+      linarith only [h1]
+    linarith only [hwg, hmul]
+  have hfail_le : PivotalResult.centralFailure m n k ε ≤
+      PivotalResult.failureProbability (m := m) (n := n) k low high h (ε / 4) := by
+    refine mean_le fun ω => ?_
+    by_cases hw : PivotalResult.windowGood k low high h (ε / 4) ω
+    · rw [if_pos hw, if_pos (himp ω hw)]
     · rw [if_neg hw]
       split_ifs <;> norm_num
-  have hfp := part4 (m := m) (n := n) (k := k) hn_pos (by omega) low high hr_pos (by linarith : 0 < ε / 4)
-  have hup := upper_tail_bound hn_pos hn_ge_257 hlogn hlm rfl hr_ge_16 hr_le_l16 hr_sq hhigh_lt
-  have hlo := lower_tail_bound hn_pos hn_ge_257 hlogn hlm rfl hr_ge_16 hr_le_l16 hr_sq hlow_gt
-  unfold PivotalLimits.error
-  linarith
+  have h4 := part4 (m := m) (n := n) (k := k) (by omega) (by omega) low high (h := h) (η := ε / 4) hh_pos (by positivity)
+  have hub := one_below_pow_le hn2 hlogn hml
+  have hlb := one_above_pow_le hn2 hlogn hml
+  dsimp only [l, h, high, low] at h4 hub hlb ⊢
+  calc PivotalResult.centralFailure m n k ε
+      ≤ PivotalResult.failureProbability (m := m) (n := n) k low high h (ε / 4) := hfail_le
+    _ ≤ (BinExtremes.one n (BinExtremes.below high) m 0) ^ n +
+          (BinExtremes.one n (BinExtremes.above low) m 0) ^ n +
+          ((k : ℝ) * ((m : ℝ) / (n : ℝ)) / h ^ 2) / (ε / 4) := h4
+    _ ≤ Real.exp (-((n : ℝ) ^ (7 / 8 : ℝ)) / 4) +
+          Real.exp (-((n : ℝ) ^ (7 / 8 : ℝ)) / 4) +
+          ((k : ℝ) * ((m : ℝ) / (n : ℝ)) / h ^ 2) / (ε / 4) :=
+        add_le_add (add_le_add hub hlb) le_rfl
+    _ = PivotalLimits.error n ((m : ℝ) / (n : ℝ)) k (ε / 4) := by
+        unfold PivotalLimits.error
+        dsimp only [l, h]
+        ring
 
-/-! ### Part 6: Convergence in the Dense Regime -/
+end TiltedBinomialAndPart5
 
-private lemma part6 :
-    ∀ (m k : ℕ → ℕ), (∀ᶠ n : ℕ in atTop, Real.log (n : ℝ) ≤ (m n : ℝ) / n) →
-      Tendsto (fun n => (k n : ℝ) / Real.log (n : ℝ)) atTop (𝓝 0) → ∀ ε : ℝ, 0 < ε →
-      Tendsto (fun n => centralFailure (m n) n (k n) ε) atTop (𝓝 0) := by
-  intro m k hm hk ε hε
-  classical
-  have hlog_top : Tendsto (fun n : ℕ => Real.log (n : ℝ)) atTop atTop :=
+section LimitAndMain
+
+private theorem part6 (m k : ℕ → ℕ)
+    (hm : ∀ᶠ n : ℕ in atTop, Real.log (n : ℝ) ≤ (m n : ℝ) / (n : ℝ))
+    (hk : Tendsto (fun n : ℕ => (k n : ℝ) / Real.log (n : ℝ)) atTop (𝓝 0))
+    (ε : ℝ) (hε : 0 < ε) :
+    Tendsto (fun n => PivotalResult.centralFailure (m n) n (k n) ε) atTop (𝓝 0) := by
+  have hlog_atTop : Tendsto (fun n : ℕ => Real.log (n : ℝ)) atTop atTop :=
     Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop
-  have hlog_ge : ∀ᶠ n : ℕ in atTop, (256 : ℝ) ≤ Real.log (n : ℝ) :=
-    hlog_top.eventually (Filter.eventually_ge_atTop 256)
-  have hk_small : ∀ᶠ n : ℕ in atTop, (k n : ℝ) / Real.log (n : ℝ) < 1 / 4 :=
-    hk.eventually (Iio_mem_nhds (by norm_num : (0 : ℝ) < 1 / 4))
-  have hn_ge : ∀ᶠ n : ℕ in atTop, 4 ≤ n := Filter.eventually_ge_atTop 4
-  -- Upper bound function tending to 0
-  let B : ℕ → ℝ := fun n =>
-    2 * Real.exp (-((n : ℝ) ^ (7 / 8 : ℝ)) / 4) + (1024 / ε) * ((k n : ℝ) / Real.log (n : ℝ))
-  have hB_tendsto : Tendsto B atTop (𝓝 0) := by
-    have hpow : Tendsto (fun n : ℕ => (n : ℝ) ^ (7 / 8 : ℝ)) atTop atTop :=
+  have hlog_ge256 : ∀ᶠ n : ℕ in atTop, 256 ≤ Real.log (n : ℝ) :=
+    (tendsto_atTop.mp hlog_atTop) 256
+  have hn_ge2 : ∀ᶠ n : ℕ in atTop, 2 ≤ n := eventually_ge_atTop 2
+  have hk_lt : ∀ᶠ n : ℕ in atTop, (k n : ℝ) / Real.log (n : ℝ) < 1 / 4 :=
+    (tendsto_order.mp hk).2 (1 / 4) (by norm_num)
+  have hle_err : ∀ᶠ n : ℕ in atTop,
+      PivotalResult.centralFailure (m n) n (k n) ε ≤
+        2 * Real.exp (-((n : ℝ) ^ (7 / 8 : ℝ)) / 4) +
+          (1024 / ε) * ((k n : ℝ) / Real.log (n : ℝ)) := by
+    filter_upwards [hn_ge2, hlog_ge256, hm, hk_lt] with n hn2 hlog256 hml hklt
+    have hn_pos : (0 : ℝ) < (n : ℝ) := by positivity
+    have hlog_pos : 0 < Real.log (n : ℝ) := by linarith
+    have hk_bound : 2 * (k n + 1) ≤ n := by
+      have h1 : (k n : ℝ) < (1 / 4) * Real.log (n : ℝ) := (div_lt_iff₀ hlog_pos).mp hklt
+      have h2 : Real.log (n : ℝ) ≤ (n : ℝ) - 1 := Real.log_le_sub_one_of_pos hn_pos
+      have h3 : (257 : ℝ) ≤ (n : ℝ) := by linarith
+      have hreal : (2 * (k n + 1) : ℝ) ≤ (n : ℝ) := by linarith
+      exact_mod_cast hreal
+    have h5 := part5 hn2 hk_bound hlog256 hml hε
+    have hl_pos : 0 < (m n : ℝ) / (n : ℝ) := lt_of_lt_of_le hlog_pos hml
+    have hrad : (PivotalLimits.radius ((m n : ℝ) / (n : ℝ)) n) ^ 2 =
+        ((m n : ℝ) / (n : ℝ)) * Real.log (n : ℝ) / 256 := by
+      rw [PivotalLimits.radius, div_pow, Real.sq_sqrt (mul_nonneg hl_pos.le hlog_pos.le)]
+      norm_num
+    have hm_pos : (0 : ℝ) < (m n : ℝ) := by
+      by_contra hle
+      have h0 : (m n : ℝ) = 0 := by
+        have := Nat.cast_nonneg (α := ℝ) (m n)
+        linarith
+      rw [h0, zero_div] at hl_pos
+      exact lt_irrefl 0 hl_pos
+    have herr_eq : PivotalLimits.error n ((m n : ℝ) / (n : ℝ)) (k n) (ε / 4) =
+        2 * Real.exp (-((n : ℝ) ^ (7 / 8 : ℝ)) / 4) +
+          (1024 / ε) * ((k n : ℝ) / Real.log (n : ℝ)) := by
+      rw [PivotalLimits.error, hrad]
+      field_simp [hl_pos.ne', hlog_pos.ne', hε.ne', hm_pos.ne', hn_pos.ne']
+      ring
+    linarith only [h5, herr_eq]
+  have hnn : ∀ᶠ n : ℕ in atTop, (0 : ℝ) ≤ PivotalResult.centralFailure (m n) n (k n) ε :=
+    Eventually.of_forall fun n => mean_nonneg fun ω => by split_ifs <;> norm_num
+  have hterm1 : Tendsto (fun n : ℕ => 2 * Real.exp (-((n : ℝ) ^ (7 / 8 : ℝ)) / 4)) atTop (𝓝 0) := by
+    have hrpow : Tendsto (fun n : ℕ => (n : ℝ) ^ (7 / 8 : ℝ)) atTop atTop :=
       (tendsto_rpow_atTop (by norm_num : (0 : ℝ) < 7 / 8)).comp tendsto_natCast_atTop_atTop
     have hneg : Tendsto (fun n : ℕ => -((n : ℝ) ^ (7 / 8 : ℝ)) / 4) atTop atBot := by
-      have hdiv : Tendsto (fun n : ℕ => (n : ℝ) ^ (7 / 8 : ℝ) / 4) atTop atTop :=
-        Filter.Tendsto.atTop_div_const (by norm_num : (0 : ℝ) < 4) hpow
-      have hneg' := Filter.tendsto_neg_atTop_atBot.comp hdiv
-      refine hneg'.congr fun n => by dsimp only [Function.comp_apply]; ring
-    have hexp0 : Tendsto (fun n : ℕ => 2 * Real.exp (-((n : ℝ) ^ (7 / 8 : ℝ)) / 4)) atTop (𝓝 0) := by
-      simpa using (Real.tendsto_exp_atBot.comp hneg).const_mul 2
-    have hlin0 : Tendsto (fun n : ℕ => (1024 / ε) * ((k n : ℝ) / Real.log (n : ℝ))) atTop (𝓝 0) := by
-      simpa using hk.const_mul (1024 / ε)
-    simpa [B] using hexp0.add hlin0
-  refine squeeze_zero' (Eventually.of_forall fun n => ?_) ?_ hB_tendsto
-  · unfold centralFailure
-    exact mean_nonneg fun ω => by split_ifs <;> norm_num
-  · filter_upwards [hm, hlog_ge, hk_small, hn_ge] with n hmn hlogn hks hn4
-    have hlog_pos : 0 < Real.log (n : ℝ) := by linarith
-    have hl_pos : 0 < (m n : ℝ) / n := by linarith
-    have hkn : 2 * (k n + 1) ≤ n := by
-      have hk_lt : (k n : ℝ) < (1 / 4 : ℝ) * Real.log (n : ℝ) := by
-        rwa [div_lt_iff₀ hlog_pos] at hks
-      have hlog_le_n : Real.log (n : ℝ) ≤ (n : ℝ) := by
-        have := Real.log_le_sub_one_of_pos (by positivity : (0 : ℝ) < (n : ℝ))
-        linarith
-      have hreal : ((2 * (k n + 1) : ℕ) : ℝ) ≤ (n : ℝ) := by
-        push_cast
-        have hn4' : (4 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn4
-        linarith
-      exact Nat.cast_le.1 hreal
-    have h5 := part5 (by omega : 2 ≤ n) hkn hlogn hmn hε
-    have herr : PivotalLimits.error n ((m n : ℝ) / n) (k n) (ε / 4) = B n := by
-      have hm_ne : (m n : ℝ) ≠ 0 := by
-        intro h0; rw [h0, zero_div] at hl_pos; exact lt_irrefl _ hl_pos
-      have hn_ne : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
-      dsimp only [PivotalLimits.error, PivotalLimits.radius, B]
-      rw [div_pow, Real.sq_sqrt (by positivity)]
-      field_simp [hm_ne, hn_ne, hlog_pos.ne', hε.ne']
-      ring
-    rwa [herr] at h5
+      have := (Filter.tendsto_neg_atTop_atBot.comp hrpow).atBot_div_const (by norm_num : (0 : ℝ) < 4)
+      simpa only [Function.comp_apply, neg_div] using this
+    simpa using (Real.tendsto_exp_atBot.comp hneg).const_mul 2
+  have hterm2 : Tendsto (fun n : ℕ => (1024 / ε) * ((k n : ℝ) / Real.log (n : ℝ))) atTop (𝓝 0) := by
+    simpa using hk.const_mul (1024 / ε)
+  have hsum : Tendsto (fun n : ℕ => 2 * Real.exp (-((n : ℝ) ^ (7 / 8 : ℝ)) / 4) +
+      (1024 / ε) * ((k n : ℝ) / Real.log (n : ℝ))) atTop (𝓝 0) := by
+    simpa using hterm1.add hterm2
+  exact tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hsum hnn hle_err
 
-end OMA.S_mo_132653_Proof
+end LimitAndMain
 
 theorem OMA.solution : type_of% @OMA.S_mo_132653.main :=
-  ⟨OMA.S_mo_132653_Proof.part1, OMA.S_mo_132653_Proof.part2, OMA.S_mo_132653_Proof.part3,
-   OMA.S_mo_132653_Proof.part4, OMA.S_mo_132653_Proof.part5, OMA.S_mo_132653_Proof.part6⟩
+  ⟨@part1, @part2, @part3, @part4, @part5, @part6⟩

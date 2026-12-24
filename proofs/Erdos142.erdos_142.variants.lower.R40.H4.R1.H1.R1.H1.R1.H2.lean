@@ -1,10 +1,10 @@
 import OMAReductions.R_Erdos142_erdos_142_variants_lower_R40_H4_R1_H1_R1_H1_R1
 import Mathlib
+open Real
 
 /-!
 # 16^t integer shifts of a set of density above 4^(-t) cover [1, 4^(2^t)]
 
-Step H2 of reduction R40.H4.R1.H1.R1.H1.R1 of Erdős 142 (reduction by @bennybuoy): for all large
 t, every S ⊆ [1, 4^(2^t)] with |S| > 4^(2^t) / 4^t has 16^t integer shifts b_j such that every x
 in [1, 4^(2^t)] has x + b_j in S for some j. Elementary (greedy covering).
 
@@ -25,46 +25,46 @@ theorem avg (N : ℕ) (A U : Finset ℕ) (hU : U ⊆ Finset.Icc 1 N) (hA : A ⊆
   push Not at h
   rcases Nat.eq_zero_or_pos N with hN | hN
   · have hU0 : U.card = 0 := by
-      rw [Finset.card_eq_zero]
-      apply Finset.subset_empty.mp
+      rw [card_eq_zero]
+      apply subset_empty.mp
       rw [hN] at hU
       simpa using hU
     have h0 := h 0
     rw [hU0] at h0
     simp at h0
-  · have hsum : ∑ t ∈ Finset.range (2 * N),
+  · have hsum : ∑ t ∈ range (2 * N),
         (U.filter (fun x => ∃ a ∈ A, x + t = a + N)).card = U.card * A.card := by
-      simp_rw [Finset.card_filter]
-      rw [Finset.sum_comm]
-      have hx : ∀ x ∈ U, ∑ t ∈ Finset.range (2 * N),
+      simp_rw [card_filter]
+      rw [sum_comm]
+      have hx : ∀ x ∈ U, ∑ t ∈ range (2 * N),
           (if ∃ a ∈ A, x + t = a + N then 1 else 0) = A.card := by
         intro x hxU
-        have hxb := Finset.mem_Icc.mp (hU hxU)
-        rw [← Finset.card_filter]
-        apply Finset.card_bij (fun t _ => x + t - N)
+        have hxb := mem_Icc.mp (hU hxU)
+        rw [← card_filter]
+        apply card_bij (fun t _ => x + t - N)
         · intro t ht
-          obtain ⟨a, ha, e⟩ := (Finset.mem_filter.mp ht).2
+          obtain ⟨a, ha, e⟩ := (mem_filter.mp ht).2
           rw [show x + t - N = a by omega]
           exact ha
         · intro t ht t' ht' hab
-          obtain ⟨a, ha, e⟩ := (Finset.mem_filter.mp ht).2
-          obtain ⟨a', ha', e'⟩ := (Finset.mem_filter.mp ht').2
+          obtain ⟨a, ha, e⟩ := (mem_filter.mp ht).2
+          obtain ⟨a', ha', e'⟩ := (mem_filter.mp ht').2
           have hab' : x + t - N = x + t' - N := hab
           omega
         · intro a ha
-          have hab := Finset.mem_Icc.mp (hA ha)
+          have hab := mem_Icc.mp (hA ha)
           refine ⟨a + N - x, ?_, ?_⟩
-          · rw [Finset.mem_filter, Finset.mem_range]
+          · rw [mem_filter, mem_range]
             exact ⟨by omega, a, ha, by omega⟩
           · show x + (a + N - x) - N = a
             omega
-      rw [Finset.sum_congr rfl hx]
+      rw [sum_congr rfl hx]
       simp
-    have hlt : ∑ t ∈ Finset.range (2 * N),
+    have hlt : ∑ t ∈ range (2 * N),
         (U.filter (fun x => ∃ a ∈ A, x + t = a + N)).card * (2 * N)
-        < ∑ _t ∈ Finset.range (2 * N), U.card * A.card :=
-      Finset.sum_lt_sum_of_nonempty (Finset.nonempty_range_iff.mpr (by omega)) (fun t _ => h t)
-    rw [← Finset.sum_mul, hsum, Finset.sum_const, Finset.card_range, smul_eq_mul, mul_comm]
+        < ∑ _t ∈ range (2 * N), U.card * A.card :=
+      sum_lt_sum_of_nonempty (nonempty_range_iff.mpr (by omega)) (fun t _ => h t)
+    rw [← sum_mul, hsum, sum_const, card_range, smul_eq_mul, mul_comm]
       at hlt
     exact lt_irrefl _ hlt
 
@@ -84,30 +84,30 @@ theorem greedy (N : ℕ) (hN : 0 < N) (A : Finset ℕ) (hA : A ⊆ Finset.Icc 1 
     rw [← hU] at ht
     have hUsub : U ⊆ Finset.Icc 1 N := by
       rw [hU]
-      exact Finset.filter_subset _ _
+      exact filter_subset _ _
     obtain ⟨t0, ht0⟩ := avg N A U hUsub hA
     refine ⟨Fin.cons t0 t, ?_⟩
     have hset : (Finset.Icc 1 N).filter
         (fun x => ∀ i : Fin (n + 1), ¬ ∃ a ∈ A, x + (Fin.cons t0 t : Fin (n + 1) → ℕ) i = a + N)
         = U.filter (fun x => ¬ ∃ a ∈ A, x + t0 = a + N) := by
       ext x
-      simp only [Finset.mem_filter, hU, Fin.forall_fin_succ, Fin.cons_zero, Fin.cons_succ]
+      simp only [mem_filter, hU, Fin.forall_fin_succ, Fin.cons_zero, Fin.cons_succ]
       tauto
     rw [hset]
-    have hsplit := Finset.card_filter_add_card_filter_not (s := U)
+    have hsplit := card_filter_add_card_filter_not (s := U)
       (fun x => ∃ a ∈ A, x + t0 = a + N)
-    have hNR : (0 : ℝ) < (N : ℝ) := by exact_mod_cast hN
+    have hNR : (0 : ℝ) < (N : ℝ) := mod_cast hN
     have hpR : (0 : ℝ) < 2 * (N : ℝ) := by linarith
     have h1 : (U.card : ℝ) * A.card
-        ≤ ((U.filter (fun x => ∃ a ∈ A, x + t0 = a + N)).card : ℝ) * (2 * (N : ℝ)) := by
-      exact_mod_cast ht0
+        ≤ ((U.filter (fun x => ∃ a ∈ A, x + t0 = a + N)).card : ℝ) * (2 * (N : ℝ)) :=
+      mod_cast ht0
     have h2 : ((U.filter (fun x => ∃ a ∈ A, x + t0 = a + N)).card : ℝ)
-        + ((U.filter (fun x => ¬ ∃ a ∈ A, x + t0 = a + N)).card : ℝ) = U.card := by
-      exact_mod_cast hsplit
+        + ((U.filter (fun x => ¬ ∃ a ∈ A, x + t0 = a + N)).card : ℝ) = U.card :=
+      mod_cast hsplit
     have hle : (A.card : ℝ) ≤ 2 * (N : ℝ) := by
-      have h := Finset.card_le_card hA
+      have h := card_le_card hA
       rw [Nat.card_Icc, Nat.add_sub_cancel] at h
-      have h' : (A.card : ℝ) ≤ N := by exact_mod_cast h
+      have h' : (A.card : ℝ) ≤ N := mod_cast h
       linarith
     have hr0 : 0 ≤ 1 - (A.card : ℝ) / (2 * (N : ℝ)) := by
       rw [sub_nonneg, div_le_one hpR]
@@ -140,13 +140,13 @@ theorem cover (j q : ℕ) (A : Finset ℕ) (hA : A ⊆ Finset.Icc 1 (4 ^ j))
     positivity
   obtain ⟨t, ht⟩ := greedy N hNpos A hA (4 * q * (j + 1))
   refine ⟨t, ?_⟩
-  have hNR : (0 : ℝ) < (N : ℝ) := by exact_mod_cast hNpos
+  have hNR : (0 : ℝ) < (N : ℝ) := mod_cast hNpos
   have hpR : (0 : ℝ) < 2 * (N : ℝ) := by linarith
-  have hqA : (N : ℝ) ≤ q * A.card := by exact_mod_cast hq
+  have hqA : (N : ℝ) ≤ q * A.card := mod_cast hq
   have hle : (A.card : ℝ) ≤ 2 * (N : ℝ) := by
-    have h := Finset.card_le_card hA
+    have h := card_le_card hA
     rw [Nat.card_Icc, Nat.add_sub_cancel] at h
-    have h' : (A.card : ℝ) ≤ N := by exact_mod_cast h
+    have h' : (A.card : ℝ) ≤ N := mod_cast h
     linarith
   have hr0 : 0 ≤ 1 - (A.card : ℝ) / (2 * (N : ℝ)) := by
     rw [sub_nonneg, div_le_one hpR]
@@ -163,53 +163,53 @@ theorem cover (j q : ℕ) (A : Finset ℕ) (hA : A ⊆ Finset.Icc 1 (4 ^ j))
     rw [hcast]
     have h := mul_le_mul_of_nonneg_left hρ hj0
     linarith
-  have e1 : (2 : ℝ) ≤ Real.exp 1 := by linarith [Real.add_one_le_exp (1 : ℝ)]
-  have e2 : (4 : ℝ) ≤ Real.exp 2 := by
-    have h : Real.exp 2 = Real.exp 1 * Real.exp 1 := by
-      rw [← Real.exp_add]
+  have e1 : (2 : ℝ) ≤ exp 1 := by linarith [add_one_le_exp (1 : ℝ)]
+  have e2 : (4 : ℝ) ≤ exp 2 := by
+    have h : exp 2 = exp 1 * exp 1 := by
+      rw [← exp_add]
       norm_num
     rw [h]
     nlinarith
   have hpow : (1 - (A.card : ℝ) / (2 * (N : ℝ))) ^ (4 * q * (j + 1))
-      ≤ Real.exp (-(2 * ((j : ℝ) + 1))) := by
+      ≤ exp (-(2 * ((j : ℝ) + 1))) := by
     calc (1 - (A.card : ℝ) / (2 * (N : ℝ))) ^ (4 * q * (j + 1))
-        ≤ Real.exp (-((A.card : ℝ) / (2 * (N : ℝ)))) ^ (4 * q * (j + 1)) :=
+        ≤ exp (-((A.card : ℝ) / (2 * (N : ℝ)))) ^ (4 * q * (j + 1)) :=
           pow_le_pow_left₀ hr0
-            (by linarith [Real.add_one_le_exp (-((A.card : ℝ) / (2 * (N : ℝ))))]) _
-      _ = Real.exp (((4 * q * (j + 1) : ℕ) : ℝ) * -((A.card : ℝ) / (2 * (N : ℝ)))) :=
-          (Real.exp_nat_mul _ _).symm
-      _ ≤ Real.exp (-(2 * ((j : ℝ) + 1))) := Real.exp_le_exp.mpr (by linarith)
-  have hN4 : (N : ℝ) ≤ Real.exp ((j : ℝ) * 2) := by
-    rw [hNr, Real.exp_nat_mul]
+            (by linarith [add_one_le_exp (-((A.card : ℝ) / (2 * (N : ℝ))))]) _
+      _ = exp (((4 * q * (j + 1) : ℕ) : ℝ) * -((A.card : ℝ) / (2 * (N : ℝ)))) :=
+          (exp_nat_mul _ _).symm
+      _ ≤ exp (-(2 * ((j : ℝ) + 1))) := exp_le_exp.mpr (by linarith)
+  have hN4 : (N : ℝ) ≤ exp ((j : ℝ) * 2) := by
+    rw [hNr, exp_nat_mul]
     exact pow_le_pow_left₀ (by norm_num) e2 j
   have hsmall : (((Finset.Icc 1 N).filter
       (fun x => ∀ i, ¬ ∃ a ∈ A, x + t i = a + N)).card : ℝ) < 1 := by
     calc (((Finset.Icc 1 N).filter (fun x => ∀ i, ¬ ∃ a ∈ A, x + t i = a + N)).card : ℝ)
         ≤ N * (1 - (A.card : ℝ) / (2 * (N : ℝ))) ^ (4 * q * (j + 1)) := ht
-      _ ≤ N * Real.exp (-(2 * ((j : ℝ) + 1))) := mul_le_mul_of_nonneg_left hpow hNR.le
-      _ ≤ Real.exp ((j : ℝ) * 2) * Real.exp (-(2 * ((j : ℝ) + 1))) :=
-          mul_le_mul_of_nonneg_right hN4 (Real.exp_pos _).le
-      _ = Real.exp (-2) := by
-          rw [← Real.exp_add]
+      _ ≤ N * exp (-(2 * ((j : ℝ) + 1))) := mul_le_mul_of_nonneg_left hpow hNR.le
+      _ ≤ exp ((j : ℝ) * 2) * exp (-(2 * ((j : ℝ) + 1))) :=
+          mul_le_mul_of_nonneg_right hN4 (exp_pos _).le
+      _ = exp (-2) := by
+          rw [← exp_add]
           congr 1
           ring
       _ < 1 := by
-          have h := Real.exp_lt_exp.mpr (show (-2 : ℝ) < 0 by norm_num)
-          rwa [Real.exp_zero] at h
+          have h := exp_lt_exp.mpr (show (-2 : ℝ) < 0 by norm_num)
+          rwa [exp_zero] at h
   have hzero : ((Finset.Icc 1 N).filter
       (fun x => ∀ i, ¬ ∃ a ∈ A, x + t i = a + N)).card = 0 := by
     have h : ((Finset.Icc 1 N).filter
-        (fun x => ∀ i, ¬ ∃ a ∈ A, x + t i = a + N)).card < 1 := by
-      exact_mod_cast hsmall
+        (fun x => ∀ i, ¬ ∃ a ∈ A, x + t i = a + N)).card < 1 :=
+      mod_cast hsmall
     omega
   intro x hx
   by_contra hno
   have hmem : x ∈ (Finset.Icc 1 N).filter (fun x => ∀ i, ¬ ∃ a ∈ A, x + t i = a + N) := by
-    rw [Finset.mem_filter]
+    rw [mem_filter]
     exact ⟨hx, fun i hi => hno ⟨i, hi⟩⟩
-  rw [Finset.card_eq_zero] at hzero
+  rw [card_eq_zero] at hzero
   rw [hzero] at hmem
-  exact absurd hmem (Finset.notMem_empty _)
+  exact absurd hmem (notMem_empty _)
 
 end OMACoverN
 

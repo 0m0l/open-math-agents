@@ -1,9 +1,14 @@
 import "server-only";
+import { ledgerStepIndex } from "@/lib/steps";
 import { env as cfEnv } from "cloudflare:workers";
 import { getProblem } from "@/lib/catalog";
 import { REPO } from "@/lib/site";
 import { edgeCache, inBackground, joinFlight, jsonCacheRequest, type Flight } from "@/lib/edgecache";
-import { computeWorld, LEDGER_SHARD, sameEntry, upsertEntry, type LedgerEntry, type World } from "@/lib/ledgercore";
+import { computeWorld, csCredits, ESCROW_FROM, LEDGER_SHARD, physicsCredits, sameEntry, upsertEntry, type Credit, type CsRecord, type LedgerEntry, type PhysicsBaseline, type PhysicsRecord, type World } from "@/lib/ledgercore";
+import physicsResults from "@/content/physics/results.json";
+import physicsBaselines from "@/content/physics/baselines.json";
+import csResults from "@/content/cs/results.json";
+import { COMPENSATION_FILES } from "@/lib/compensation";
 
 export * from "@/lib/ledgercore";
 
@@ -186,16 +191,39 @@ export function readLedger(): Promise<Ledger> {
 }
 
 let WORLD: { key: string; at: number; world: World } | null = null;
+// Physics credits: from content/physics/results.json and baselines.json, bundled at build time (written on main only;
+// the hourly deploy publishes a new record), the same for every request of a build. With them, the credits of the
+// computer-science answers (content/cs/results.json), from the day lib/points.ts CS_POINTS_FROM names.
+let PHYSICS: Credit[] | null = null;
+const physics = () =>
+  (PHYSICS ??= [...physicsCredits(
+    (physicsResults as unknown as { results: PhysicsRecord[] }).results,
+    (physicsBaselines as unknown as { baselines: Record<string, PhysicsBaseline> }).baselines,
+    REPO,
+  ), ...csCredits((csResults as unknown as { results: CsRecord[] }).results, REPO)]);
+
+// Compensation credits (lib/ledgercore.ts compensationRecords): the bundled files of lib/compensation.ts.
+const COMPENSATION = COMPENSATION_FILES;
 
 /** Credits computed from the ledger (lib/ledgercore.ts computeWorld), recomputed when the ledger changes. The
  * database's steps (a cached shared read) give the points of the steps it registered. */
-export async function getWorld(dbSteps: () => Promise<{ id: string; points: number; reduction: string }[]>): Promise<World> {
+export async function getWorld(dbSteps: () => Promise<Parameters<typeof ledgerStepIndex>[0]>): Promise<World> {
   const led = await readLedger();
   if (WORLD && WORLD.key === led.version && Date.now() - WORLD.at < 10 * TTL) return WORLD.world;
-  const steps = new Map((await dbSteps().catch(() => [])).map((s) => [s.id, { points: s.points, reduction: s.reduction }]));
-  const world = computeWorld(led.list, getProblem, steps, REPO);
+  const steps = ledgerStepIndex(await dbSteps().catch(() => []));
+  const world = computeWorld(led.list, getProblem, steps, REPO, ESCROW_FROM, physics(), COMPENSATION);
   WORLD = { key: led.version, at: Date.now(), world };
   return world;
+}
+
+/** Drops this isolate's ledger, shards and credits (about 150 MB), after the cron's renewal (lib/db.ts renewLedgerMerges):
+ * the next reader here reads them again, from the data centre's copies. Not while a read runs: it needs its shards. */
+export function releaseLedger(): void {
+  if (READING.size) return;
+  SHARDS.clear();
+  PROBED.clear(); // (a shard its meta does not list is looked for again, or it would be missed)
+  LEDGER = null;
+  WORLD = null;
 }
 
 let WRITING: Promise<unknown> = Promise.resolve();
@@ -249,4 +277,18 @@ async function write(entries: LedgerEntry[]): Promise<{ changed: number; total: 
     LEDGER = null;
   }
   return { changed, total: meta.count };
+}
+
+/** A single PR needs only its two shards. Undefined means the store was unavailable. */
+export async function creditForPr(pr: number) {
+  const store = kv();
+  if (!store) return undefined;
+  const k = Math.floor(pr / LEDGER_SHARD);
+  const [old, live] = await Promise.all([backfillShardKey(k), ledgerShardKey(k)].map(async key => {
+    const raw = await store.get(key, { type: "json", cacheTtl: 60 });
+    const shard = asShard(raw);
+    if (raw && !shard) throw new Error("Invalid ledger shard");
+    return shard?.list.find(e => e.pr === pr);
+  }));
+  return live ? upsertEntry(old, live) : old ?? null;
 }

@@ -1,645 +1,532 @@
 import OMAStatements.S_mo_287956
-import Mathlib
 
-namespace OMA.H287956
-open OMA.S_mo_287956 Matrix Filter Topology
+namespace OMA.P_mo_287956
+
+open Matrix Filter Topology OMA.S_mo_287956
+
+private lemma fixed_discriminant {q z : ℝ} (hz : z = q + z ^ 2) : 4 * q ≤ 1 := by
+  nlinarith [sq_nonneg (2 * z - 1)]
+
+private lemma root_facts {q : ℝ} (hq : 4 * q ≤ 1) :
+    low q = q + (low q) ^ 2 ∧ high q = q + (high q) ^ 2 ∧
+      low q ≤ high q ∧ 0 < high q := by
+  have hs := Real.sq_sqrt (show 0 ≤ 1 - 4 * q by linarith)
+  have hn := Real.sqrt_nonneg (1 - 4 * q)
+  unfold low high
+  exact ⟨by nlinarith, by nlinarith, by linarith, by linarith⟩
+
+private lemma root_factor {q : ℝ} (hq : 4 * q ≤ 1) (z : ℝ) :
+    (z - low q) * (z - high q) = q + z ^ 2 - z := by
+  have hl := (root_facts hq).1
+  have hsum : low q + high q = 1 := by
+    unfold low high
+    ring
+  have hprod : low q * high q = q := by nlinarith [congrArg (fun t => low q * t) hsum]
+  calc
+    _ = z ^ 2 - z * (low q + high q) + low q * high q := by ring
+    _ = _ := by
+      rw [hsum, hprod]
+      ring
+
+private lemma fixed_iff {q z : ℝ} (hq : 4 * q ≤ 1) :
+    z = q + z ^ 2 ↔ z = low q ∨ z = high q := by
+  rw [eq_comm (a := z), ← sub_eq_zero, ← root_factor hq, mul_eq_zero]
+  simp only [sub_eq_zero]
+
+private lemma advance_le {q u v : ℝ} (hu : 0 ≤ u) (huv : u ≤ v) :
+    q + u ^ 2 ≤ q + v ^ 2 := by
+  nlinarith [mul_nonneg (sub_nonneg.mpr huv) (show 0 ≤ v + u by linarith)]
+
+private lemma advance_lt {q u v : ℝ} (hu : 0 ≤ u) (huv : u < v) :
+    q + u ^ 2 < q + v ^ 2 := by
+  nlinarith [mul_pos (sub_pos.mpr huv) (show 0 < v + u by linarith)]
+
+private lemma tail_trajectory (q x : ℝ) (k : ℕ) :
+    trajectory q x (k + 1) = trajectory q (q + x ^ 2) k := by
+  induction k with
+  | zero => rfl
+  | succ k ih =>
+    change q + trajectory q x (k + 1) ^ 2 = q + trajectory q (q + x ^ 2) k ^ 2
+    rw [ih]
+
+private lemma tail_tendsto {α : Type*} [TopologicalSpace α] {u : ℕ → α} {z : α} :
+    Tendsto (fun k => u (k + 1)) atTop (𝓝 z) ↔ Tendsto u atTop (𝓝 z) :=
+  tendsto_add_atTop_iff_nat 1
+
+private lemma trajectory_fixed {q x z : ℝ} (hz : Tendsto (trajectory q x) atTop (𝓝 z)) :
+    z = q + z ^ 2 :=
+  tendsto_nhds_unique (tail_tendsto.mpr hz) ((hz.pow 2).const_add q)
+
+private lemma trajectory_nonneg {q y : ℝ} (hq : 0 ≤ q) (hy : 0 ≤ y) (k : ℕ) :
+    0 ≤ trajectory q y k := by
+  cases k with
+  | zero => exact hy
+  | succ k => exact add_nonneg hq (sq_nonneg _)
+
+private lemma trajectory_monotone {q y : ℝ} (hq : 0 ≤ q) (hy : 0 ≤ y)
+    (h : y ≤ q + y ^ 2) : Monotone (trajectory q y) := by
+  apply monotone_nat_of_le_succ
+  intro k
+  induction k with
+  | zero => exact h
+  | succ k ih => exact advance_le (trajectory_nonneg hq hy k) ih
+
+private lemma trajectory_antitone {q y : ℝ} (hq : 0 ≤ q) (hy : 0 ≤ y)
+    (h : q + y ^ 2 ≤ y) : Antitone (trajectory q y) := by
+  apply antitone_nat_of_succ_le
+  intro k
+  induction k with
+  | zero => exact h
+  | succ k ih => exact advance_le (trajectory_nonneg hq hy (k + 1)) ih
+
+private lemma trajectory_abs_bound {q x r : ℝ} (hq : 0 ≤ q) (hx : |x| ≤ r)
+    (hr : q + r ^ 2 ≤ r) (k : ℕ) : |trajectory q x k| ≤ r := by
+  induction k with
+  | zero => exact hx
+  | succ k ih =>
+    rw [trajectory, abs_of_nonneg (add_nonneg hq (sq_nonneg _)), ← sq_abs (trajectory q x k)]
+    exact (advance_le (abs_nonneg _) ih).trans hr
+
+private lemma bounded_trajectory_limit {q y r : ℝ} (hq : 0 ≤ q) (hy : 0 ≤ y)
+    (hb : ∀ k, trajectory q y k ≤ r) :
+    ∃ z, z ≤ r ∧ Tendsto (trajectory q y) atTop (𝓝 z) := by
+  have h : ∃ z, Tendsto (trajectory q y) atTop (𝓝 z) := by
+    rcases le_total y (q + y ^ 2) with hincr | hdecr
+    · exact ⟨_, tendsto_atTop_ciSup (trajectory_monotone hq hy hincr)
+          ⟨r, by rintro _ ⟨k, rfl⟩; exact hb k⟩⟩
+    · exact ⟨_, tendsto_atTop_ciInf (trajectory_antitone hq hy hdecr)
+          ⟨0, by rintro _ ⟨k, rfl⟩; exact trajectory_nonneg hq hy k⟩⟩
+  obtain ⟨z, hz⟩ := h
+  exact ⟨z, le_of_tendsto' hz hb, hz⟩
+
+private lemma trajectory_inside {q x : ℝ} (hq : 0 ≤ q) (hd : 4 * q ≤ 1)
+    (hx : |x| < high q) : Tendsto (trajectory q x) atTop (𝓝 (low q)) := by
+  obtain ⟨_, hh, hlh, _⟩ := root_facts hd
+  let y := q + x ^ 2
+  have hy : 0 ≤ y := add_nonneg hq (sq_nonneg _)
+  have hyh : y < high q := by
+    rw [hh]
+    simpa only [y, sq_abs] using advance_lt (q := q) (abs_nonneg x) hx
+  let r := max y (low q)
+  have hr : r ≤ high q := max_le hyh.le hlh
+  have hrs : q + r ^ 2 ≤ r := by
+    rw [← sub_nonpos, ← root_factor hd]
+    exact mul_nonpos_of_nonneg_of_nonpos
+      (sub_nonneg.mpr (le_max_right y (low q))) (sub_nonpos.mpr hr)
+  obtain ⟨z, hzr, hz⟩ := bounded_trajectory_limit hq hy (r := r)
+    (fun k => (le_abs_self _).trans
+      (trajectory_abs_bound hq (by rw [abs_of_nonneg hy]; exact le_max_left _ _) hrs k))
+  have hz' : Tendsto (trajectory q x) atTop (𝓝 z) :=
+    tail_tendsto.mp (by simpa only [tail_trajectory] using hz)
+  rcases (fixed_iff hd).mp (trajectory_fixed hz') with he | he
+  · simpa only [he] using hz'
+  · have hle : high q ≤ low q := by
+      rcases le_max_iff.mp (he ▸ hzr) with hy' | hl'
+      · exact (hyh.not_ge hy').elim
+      · exact hl'
+    simpa only [he, le_antisymm hle hlh] using hz'
+
+private lemma trajectory_boundary {q x : ℝ} (hd : 4 * q ≤ 1)
+    (hx : |x| = high q) (k : ℕ) : trajectory q x (k + 1) = high q := by
+  have hh := (root_facts hd).2.1
+  induction k with
+  | zero =>
+    change q + x ^ 2 = high q
+    rw [← sq_abs x, hx, ← hh]
+  | succ k ih => rw [trajectory, ih, ← hh]
+
+private lemma trajectory_basin {q x z : ℝ} (hq : 0 ≤ q) (hz : Tendsto (trajectory q x) atTop (𝓝 z)) :
+    4 * q ≤ 1 ∧ |x| ≤ high q := by
+  have hf := trajectory_fixed hz
+  have hd := fixed_discriminant hf
+  obtain ⟨_, hh, hlh, hp⟩ := root_facts hd
+  refine ⟨hd, ?_⟩
+  by_contra! hx
+  let y := q + x ^ 2
+  have hy : high q < y := by
+    rw [hh]
+    simpa only [y, sq_abs] using advance_lt (q := q) hp.le hx
+  have hzle : z ≤ high q := ((fixed_iff hd).mp hf).elim
+    (fun h => h ▸ hlh) (fun h => h.le)
+  have hyy : y ≤ q + y ^ 2 := by
+    rw [← sub_nonneg, ← root_factor hd]
+    exact mul_nonneg (sub_nonneg.mpr (hlh.trans hy.le)) (sub_nonneg.mpr hy.le)
+  have hm := trajectory_monotone hq (hp.le.trans hy.le) hyy
+  have ht : Tendsto (trajectory q y) atTop (𝓝 z) := by
+    simpa only [tail_trajectory] using tail_tendsto.mpr hz
+  have hyz : y ≤ z := ge_of_tendsto' ht (fun k => hm (Nat.zero_le k))
+  exact hy.not_ge (hyz.trans hzle)
+
+private lemma trajectory_supercritical {q : ℝ} (hd : 1 < 4 * q) :
+    Tendsto (trajectory q 0) atTop atTop := by
+  have hq : 0 ≤ q := by linarith
+  rcases tendsto_atTop_of_monotone (trajectory_monotone hq le_rfl (by simpa using hq)) with h | ⟨z, h⟩
+  · exact h
+  · exact (hd.not_ge (trajectory_basin hq h).1).elim
 
 variable {n : ℕ}
 
-lemma outer_mulVec (v w : Vec n) : outer v *ᵥ w = (v ⬝ᵥ w) • v := by
-  unfold outer; rw [vecMulVec_mulVec]; simp
+private lemma outer_symm (v : Vec n) : (outer v).IsSymm := by
+  unfold outer Matrix.IsSymm
+  rw [transpose_vecMulVec]
 
-lemma outer_isSymm (v : Vec n) : (outer v).IsSymm := by
-  unfold outer IsSymm; rw [transpose_vecMulVec]
+private lemma outer_mul_vec (v s : Vec n) :
+    outer v *ᵥ s = (v ⬝ᵥ s) • v := by
+  rw [outer, vecMulVec_mulVec, op_smul_eq_smul]
 
-lemma sandwich {C : Mat n} (hC : C.IsSymm) (s : Vec n) : C * outer s * C = outer (C *ᵥ s) := by
-  unfold outer
-  rw [mul_vecMulVec, vecMulVec_mul, ← mulVec_transpose, hC.eq]
-
-lemma outer_smul (c : ℝ) (v : Vec n) : outer (c • v) = c ^ 2 • outer v := by
-  unfold outer; ext i j; simp [vecMulVec_apply]; ring
-
-lemma outer_zero : outer (0 : Vec n) = 0 := by
-  unfold outer; ext i j; simp [vecMulVec_apply]
-
-lemma outer_sandwich (a s : Vec n) : outer a * outer s * outer a = (a ⬝ᵥ s) ^ 2 • outer a := by
-  rw [sandwich (outer_isSymm a), outer_mulVec, outer_smul]
-
-lemma quad_outer (v x : Vec n) : x ⬝ᵥ (outer v *ᵥ x) = (v ⬝ᵥ x) ^ 2 := by
-  rw [outer_mulVec, dotProduct_smul, smul_eq_mul, dotProduct_comm]; ring
-
-lemma solv_fwd {a s : Vec n} {C : Mat n} (h : Solvent a s C) :
-    C = -outer a - outer (C *ᵥ s) ∧
-      (1 + (C *ᵥ s) ⬝ᵥ s) • (C *ᵥ s) = -(a ⬝ᵥ s) • a := by
-  obtain ⟨hsym, heq⟩ := h
-  rw [sandwich hsym] at heq
-  have hC : C = -outer a - outer (C *ᵥ s) := by
-    rw [← sub_eq_zero]; rw [← heq]; abel
-  refine ⟨hC, ?_⟩
-  have hu : C *ᵥ s = -(a ⬝ᵥ s) • a - ((C *ᵥ s) ⬝ᵥ s) • (C *ᵥ s) := by
-    conv_lhs => rw [hC]
-    rw [sub_mulVec, neg_mulVec, outer_mulVec, outer_mulVec, neg_smul]
-  rw [add_smul, one_smul]
-  exact eq_sub_iff_add_eq.1 hu
-
-lemma part1 (a s : Vec n) (C : Mat n) : (Solvent a s C ∧ C.PosSemidef) ↔ a = 0 ∧ C = 0 := by
-  constructor
-  · rintro ⟨hS, hpsd⟩
-    obtain ⟨hC, -⟩ := solv_fwd hS
-    have hq : ∀ v : Vec n, v ⬝ᵥ (C *ᵥ v) = -((a ⬝ᵥ v) ^ 2) - ((C *ᵥ s) ⬝ᵥ v) ^ 2 := by
-      intro v
-      conv_lhs => rw [hC]
-      rw [sub_mulVec, neg_mulVec, dotProduct_sub, dotProduct_neg, quad_outer, quad_outer]
-    have hnn : ∀ v : Vec n, 0 ≤ v ⬝ᵥ (C *ᵥ v) := fun v => by
-      simpa using hpsd.dotProduct_mulVec_nonneg v
-    have ha : a = 0 := by
-      have h1 := hnn a
-      rw [hq a] at h1
-      have h2 : a ⬝ᵥ a = 0 := by nlinarith [sq_nonneg (a ⬝ᵥ a), sq_nonneg ((C *ᵥ s) ⬝ᵥ a)]
-      exact dotProduct_self_eq_zero.1 h2
-    have hu : C *ᵥ s = 0 := by
-      have h1 := hnn (C *ᵥ s)
-      rw [hq] at h1
-      have h2 : (C *ᵥ s) ⬝ᵥ (C *ᵥ s) = 0 := by
-        nlinarith [sq_nonneg (a ⬝ᵥ (C *ᵥ s)), sq_nonneg ((C *ᵥ s) ⬝ᵥ (C *ᵥ s))]
-      exact dotProduct_self_eq_zero.1 h2
-    refine ⟨ha, ?_⟩
-    rw [hC, hu, ha, outer_zero]; simp
-  · rintro ⟨rfl, rfl⟩
-    exact ⟨⟨isSymm_zero, by simp [outer_zero]⟩, PosSemidef.zero⟩
-
-lemma sqrt_sq' {q : ℝ} (hq : 4 * q ≤ 1) : Real.sqrt (1 - 4 * q) ^ 2 = 1 - 4 * q :=
-  Real.sq_sqrt (by linarith)
-
-lemma root_iff {q : ℝ} (hq : 4 * q ≤ 1) (z : ℝ) : z ^ 2 - z + q = 0 ↔ z = low q ∨ z = high q := by
-  have e : z ^ 2 - z + q = (z - low q) * (z - high q) := by
-    unfold low high; have h := sqrt_sq' hq; linear_combination (1 / 4 : ℝ) * h
-  rw [e, mul_eq_zero, sub_eq_zero, sub_eq_zero]
-
-lemma part2 (a s : Vec n) (C : Mat n) (hb : a ⬝ᵥ s ≠ 0) :
-    Solvent a s C ↔ 4 * (a ⬝ᵥ s) ^ 2 ≤ 1 ∧
-      (C = (-(low ((a ⬝ᵥ s) ^ 2) / (a ⬝ᵥ s) ^ 2)) • outer a ∨
-        C = (-(high ((a ⬝ᵥ s) ^ 2) / (a ⬝ᵥ s) ^ 2)) • outer a) := by
-  set b := a ⬝ᵥ s with hbdef
-  have hq0 : b ^ 2 ≠ 0 := pow_ne_zero 2 hb
-  constructor
-  · intro h
-    obtain ⟨hC, hu⟩ := solv_fwd h
-    set u := C *ᵥ s with hudef
-    have h1 : 1 + u ⬝ᵥ s ≠ 0 := by
-      intro h0
-      rw [h0, zero_smul] at hu
-      have ha : a = 0 := by
-        have := hu.symm
-        rw [neg_smul, neg_eq_zero, smul_eq_zero] at this
-        exact this.resolve_left hb
-      apply hb; rw [hbdef, ha, zero_dotProduct]
-    obtain ⟨l, hl⟩ : ∃ l : ℝ, l = -b / (1 + u ⬝ᵥ s) := ⟨_, rfl⟩
-    have hul : u = l • a := by
-      have := congrArg (fun w => (1 + u ⬝ᵥ s)⁻¹ • w) hu
-      simp only [smul_smul, inv_mul_cancel₀ h1, one_smul] at this
-      rw [this, hl, hbdef]
-      congr 1
-      ring
-    have hus : u ⬝ᵥ s = l * b := by rw [hul, smul_dotProduct, smul_eq_mul]
-    have hll : l * (1 + l * b) = -b := by
-      rw [← hus, hl]; field_simp
-    have hz : (-b * l) ^ 2 - (-b * l) + b ^ 2 = 0 := by linear_combination b * hll
-    have hq : 4 * b ^ 2 ≤ 1 := by nlinarith [sq_nonneg (2 * (-b * l) - 1)]
-    refine ⟨hq, ?_⟩
-    have hCe : C = (-((-b * l) / b ^ 2)) • outer a := by
-      rw [hC, hul, outer_smul]
-      have : -((-b * l) / b ^ 2) = -(1 + l ^ 2) := by
-        rw [neg_inj, div_eq_iff hq0]
-        linear_combination -b * hll
-      rw [this]
-      module
-    rcases (root_iff hq _).1 hz with e | e
-    · left; rw [hCe, e]
-    · right; rw [hCe, e]
-  · rintro ⟨hq, hC⟩
-    obtain ⟨z, hz, hCz⟩ : ∃ z, z ^ 2 - z + b ^ 2 = 0 ∧ C = (-(z / b ^ 2)) • outer a := by
-      rcases hC with e | e
-      · exact ⟨low (b ^ 2), (root_iff hq _).2 (Or.inl rfl), e⟩
-      · exact ⟨high (b ^ 2), (root_iff hq _).2 (Or.inr rfl), e⟩
-    refine ⟨by rw [hCz]; exact (outer_isSymm a).smul _, ?_⟩
-    have e : C * outer s * C + C + outer a =
-        ((-(z / b ^ 2)) * ((-(z / b ^ 2)) * b ^ 2) + (-(z / b ^ 2)) + 1) • outer a := by
-      rw [hCz, smul_mul_assoc, mul_smul_comm, smul_mul_assoc, outer_sandwich, ← hbdef]
-      module
-    have hc : (-(z / b ^ 2)) * ((-(z / b ^ 2)) * b ^ 2) + (-(z / b ^ 2)) + 1 = 0 := by
-      field_simp
-      linear_combination hz
-    rw [e, hc, zero_smul]
-
-lemma part3 (a s : Vec n) (C : Mat n) (hb : a ⬝ᵥ s = 0) :
-    Solvent a s C ↔ C = -outer a ∨ ∃ v : Vec n, v ⬝ᵥ s = -1 ∧ C = -outer a - outer v := by
-  constructor
-  · intro h
-    obtain ⟨hC, hu⟩ := solv_fwd h
-    rw [hb, neg_zero, zero_smul, smul_eq_zero] at hu
-    rcases hu with h0 | h0
-    · right; exact ⟨C *ᵥ s, by linarith, hC⟩
-    · left; rw [hC, h0, outer_zero, sub_zero]
-  · rintro (hC | ⟨v, hv, hC⟩)
-    · refine ⟨by rw [hC]; exact (outer_isSymm a).neg, ?_⟩
-      rw [sandwich (by rw [hC]; exact (outer_isSymm a).neg)]
-      have : C *ᵥ s = 0 := by rw [hC, neg_mulVec, outer_mulVec, hb, zero_smul, neg_zero]
-      rw [this, outer_zero, hC]; abel
-    · have hsym : C.IsSymm := by rw [hC]; exact (outer_isSymm a).neg.sub (outer_isSymm v)
-      refine ⟨hsym, ?_⟩
-      rw [sandwich hsym]
-      have : C *ᵥ s = v := by
-        rw [hC, sub_mulVec, neg_mulVec, outer_mulVec, outer_mulVec, hb, hv, zero_smul, neg_zero]
-        module
-      rw [this, hC]; abel
-
-lemma traj_succ (q x : ℝ) (k : ℕ) : trajectory q x (k + 1) = q + (trajectory q x k) ^ 2 := rfl
-
-lemma low_nonneg {q : ℝ} (h0 : 0 ≤ q) (hq : 4 * q ≤ 1) : 0 ≤ low q := by
-  unfold low
-  have : Real.sqrt (1 - 4 * q) ≤ 1 := by
-    rw [Real.sqrt_le_one]; linarith
-  linarith
-
-lemma low_le_high (q : ℝ) : low q ≤ high q := by
-  unfold low high; linarith [Real.sqrt_nonneg (1 - 4 * q)]
-
-lemma high_fix {q : ℝ} (hq : 4 * q ≤ 1) : q + high q ^ 2 = high q := by
-  have := (root_iff hq (high q)).2 (Or.inr rfl); linarith
-
-lemma low_fix {q : ℝ} (hq : 4 * q ≤ 1) : q + low q ^ 2 = low q := by
-  have := (root_iff hq (low q)).2 (Or.inl rfl); linarith
-
-lemma fix_low_high {q L : ℝ} (hq : 4 * q ≤ 1) (h : L = q + L ^ 2) : L = low q ∨ L = high q :=
-  (root_iff hq L).1 (by linarith)
-
-lemma fact_eq {q : ℝ} (hq : 4 * q ≤ 1) (y : ℝ) : q + y ^ 2 - y = (y - low q) * (y - high q) := by
-  unfold low high; have h2 := sqrt_sq' hq; linear_combination (1 / 4 : ℝ) * h2
-
-lemma traj_to_low {q x : ℝ} (h0 : 0 ≤ q) (hq : 4 * q ≤ 1) (hx : |x| < high q) :
-    Tendsto (trajectory q x) atTop (𝓝 (low q)) := by
-  have hl0 := low_nonneg h0 hq
-  have hlh := low_le_high q
-  have hhf := high_fix hq
-  have hlf := low_fix hq
-  set y1 := trajectory q x 1 with hy1
-  have hy1e : y1 = q + x ^ 2 := rfl
-  have hx2 : x ^ 2 < high q ^ 2 := by
-    rw [← sq_abs]; exact pow_lt_pow_left₀ hx (abs_nonneg x) two_ne_zero
-  have hy1h : y1 < high q := by linarith
-  have hy10 : 0 ≤ y1 := by rw [hy1e]; positivity
-  rw [← tendsto_add_atTop_iff_nat 1]
-  set w : ℕ → ℝ := fun k => trajectory q x (k + 1) with hw
-  have hw_succ : ∀ k, w (k + 1) = q + (w k) ^ 2 := fun k => rfl
-  have hfixL : ∀ L, Tendsto w atTop (𝓝 L) → L = q + L ^ 2 := by
-    intro L hL
-    have h1 : Tendsto (fun k => w (k + 1)) atTop (𝓝 L) := (tendsto_add_atTop_iff_nat 1).2 hL
-    have h2 : Tendsto (fun k => w (k + 1)) atTop (𝓝 (q + L ^ 2)) := by
-      simp only [hw_succ]; exact tendsto_const_nhds.add (hL.pow 2)
-    exact tendsto_nhds_unique h1 h2
-  rcases le_total y1 (low q) with hA | hB
-  · have hinv : ∀ k, 0 ≤ w k ∧ w k ≤ low q := by
-      intro k; induction k with
-      | zero => exact ⟨hy10, hA⟩
-      | succ k ih =>
-        rw [hw_succ]
-        constructor
-        · positivity
-        · nlinarith [ih.1, ih.2]
-    have hmono : Monotone w := by
-      apply monotone_nat_of_le_succ
-      intro k
-      rw [hw_succ]
-      obtain ⟨h1, h2⟩ := hinv k
-      have := fact_eq hq (w k)
-      have : 0 ≤ (w k - low q) * (w k - high q) :=
-        mul_nonneg_of_nonpos_of_nonpos (by linarith) (by linarith)
-      linarith
-    have hbdd : BddAbove (Set.range w) := ⟨low q, by rintro _ ⟨k, rfl⟩; exact (hinv k).2⟩
-    have hT := tendsto_atTop_ciSup hmono hbdd
-    have hL := hfixL _ hT
-    have hLle : (⨆ i, w i) ≤ low q := ciSup_le fun k => (hinv k).2
-    rcases fix_low_high hq hL with e | e
-    · rwa [e] at hT
-    · have : (⨆ i, w i) = low q := le_antisymm hLle (by rw [e]; exact hlh)
-      rwa [this] at hT
-  · have hinv : ∀ k, low q ≤ w k ∧ w k ≤ y1 := by
-      intro k; induction k with
-      | zero => exact ⟨hB, le_rfl⟩
-      | succ k ih =>
-        rw [hw_succ]
-        obtain ⟨h1, h2⟩ := ih
-        have hf := fact_eq hq (w k)
-        have : (w k - low q) * (w k - high q) ≤ 0 :=
-          mul_nonpos_of_nonneg_of_nonpos (by linarith) (by linarith)
-        constructor
-        · nlinarith
-        · linarith
-    have hanti : Antitone w := by
-      apply antitone_nat_of_succ_le
-      intro k
-      rw [hw_succ]
-      obtain ⟨h1, h2⟩ := hinv k
-      have hf := fact_eq hq (w k)
-      have : (w k - low q) * (w k - high q) ≤ 0 :=
-        mul_nonpos_of_nonneg_of_nonpos (by linarith) (by linarith)
-      linarith
-    have hbdd : BddBelow (Set.range w) := ⟨low q, by rintro _ ⟨k, rfl⟩; exact (hinv k).1⟩
-    have hT := tendsto_atTop_ciInf hanti hbdd
-    have hL := hfixL _ hT
-    have hLle : (⨅ i, w i) ≤ y1 := ciInf_le hbdd 0 |>.trans (hinv 0).2
-    rcases fix_low_high hq hL with e | e
-    · rwa [e] at hT
-    · exfalso; rw [e] at hLle; linarith
-
-lemma traj_unbdd {q x : ℝ} (h : 1 < 4 * q ∨ (4 * q ≤ 1 ∧ high q < |x|)) :
-    ¬ BddAbove (Set.range (trajectory q x)) := by
-  rintro ⟨M, hM⟩
-  have hM' : ∀ k, trajectory q x k ≤ M := fun k => hM ⟨k, rfl⟩
-  obtain ⟨y0, δ, hδ, hgrow⟩ : ∃ y0 δ : ℝ, 0 < δ ∧ ∀ k, y0 + k * δ ≤ trajectory q x (k + 1) := by
-    rcases h with h | ⟨hq, hx⟩
-    · refine ⟨q + x ^ 2, q - 1 / 4, by linarith, fun k => ?_⟩
-      induction k with
-      | zero => simp [traj_succ, trajectory]
-      | succ k ih =>
-        rw [traj_succ (k := k + 1)]
-        push_cast
-        nlinarith [sq_nonneg (trajectory q x (k + 1) - 1 / 2)]
-    · have hlh := low_le_high q
-      have hhf := high_fix hq
-      have hlf := low_fix hq
-      have hh0 : 0 ≤ high q := by unfold high; linarith [Real.sqrt_nonneg (1 - 4 * q)]
-      set y1 := q + x ^ 2 with hy1
-      have hy1h : high q < y1 := by
-        have : high q ^ 2 < x ^ 2 := by
-          rw [← sq_abs x]; exact pow_lt_pow_left₀ hx hh0 two_ne_zero
-        linarith
-      refine ⟨y1, (y1 - low q) * (y1 - high q), by nlinarith, fun k => ?_⟩
-      have key : ∀ k, y1 + k * ((y1 - low q) * (y1 - high q)) ≤ trajectory q x (k + 1) := by
-        intro k
-        induction k with
-        | zero => simp [traj_succ, hy1, trajectory]
-        | succ k ih =>
-          rw [traj_succ (k := k + 1)]
-          push_cast
-          have hge : y1 ≤ trajectory q x (k + 1) := by
-            have : 0 ≤ (k : ℝ) * ((y1 - low q) * (y1 - high q)) := by
-              apply mul_nonneg (Nat.cast_nonneg k); nlinarith
-            linarith
-          have e := fact_eq hq (trajectory q x (k + 1))
-          have hm : (y1 - low q) * (y1 - high q) ≤
-              (trajectory q x (k + 1) - low q) * (trajectory q x (k + 1) - high q) := by
-            apply mul_le_mul <;> linarith
-          linarith
-      exact key k
-  obtain ⟨k, hk⟩ := exists_nat_gt ((M - y0) / δ)
-  have h1 := hgrow k
-  have h2 := hM' (k + 1)
-  rw [div_lt_iff₀ hδ] at hk
-  linarith
-
-lemma lin_rec {c : ℕ → ℝ} {z d : ℝ} (hz : |z| < 1) (hc : Tendsto c atTop (𝓝 z))
-    (u : ℕ → ℝ) (hu : ∀ k, u (k + 1) = c k * u k + d) :
-    Tendsto u atTop (𝓝 (d / (1 - z))) := by
-  set L := d / (1 - z) with hL
-  have h1z : 1 - z ≠ 0 := by intro h; rw [abs_lt] at hz; linarith
-  set ρ := (1 + |z|) / 2 with hρ
-  have hρ1 : ρ < 1 := by rw [hρ]; linarith
-  have hρ0 : 0 ≤ ρ := by rw [hρ]; positivity
-  have he : ∀ k, u (k + 1) - L = c k * (u k - L) + (c k - z) * L := by
-    intro k
-    rw [hu k]
-    have : d = L * (1 - z) := by rw [hL]; field_simp
-    rw [this]; ring
-  rw [Metric.tendsto_atTop]
-  intro ε hε
-  have hev1 : ∀ᶠ k in atTop, |c k| ≤ ρ := by
-    have : Set.Iio ρ ∈ 𝓝 |z| := Iio_mem_nhds (by rw [hρ]; linarith)
-    filter_upwards [hc.abs this] with k hk
-    exact le_of_lt hk
-  have hev2 : ∀ᶠ k in atTop, |c k - z| * |L| ≤ ε * (1 - ρ) / 2 := by
-    have hc' : Tendsto (fun k => |c k - z| * |L|) atTop (𝓝 0) := by
-      have : Tendsto (fun k => |c k - z|) atTop (𝓝 0) := by
-        have := (hc.sub_const z).abs; simpa using this
-      simpa using this.mul_const |L|
-    have h1ρ : 0 < 1 - ρ := by linarith
-    exact hc'.eventually (ge_mem_nhds (by positivity))
-  obtain ⟨K, hK⟩ := (hev1.and hev2).exists_forall_of_atTop
-  have hbound : ∀ m, |u (K + m) - L| ≤ ρ ^ m * |u K - L| + ε / 2 := by
-    intro m
-    induction m with
-    | zero => simp; linarith
-    | succ m ih =>
-      obtain ⟨h1, h2⟩ := hK (K + m) (by omega)
-      rw [show K + (m + 1) = K + m + 1 by ring, he]
-      calc |c (K + m) * (u (K + m) - L) + (c (K + m) - z) * L|
-          ≤ |c (K + m)| * |u (K + m) - L| + |c (K + m) - z| * |L| := by
-            rw [← abs_mul, ← abs_mul]; exact abs_add_le _ _
-        _ ≤ ρ * (ρ ^ m * |u K - L| + ε / 2) + ε * (1 - ρ) / 2 := by
-            gcongr
-        _ = ρ ^ (m + 1) * |u K - L| + ε / 2 := by ring
-  have hpow : Tendsto (fun m => ρ ^ m * |u K - L|) atTop (𝓝 0) := by
-    simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one hρ0 hρ1).mul_const |u K - L|
-  obtain ⟨M, hM⟩ := (hpow.eventually (gt_mem_nhds (half_pos hε))).exists_forall_of_atTop
-  refine ⟨K + M, fun k hk => ?_⟩
-  obtain ⟨m, rfl⟩ : ∃ m, k = K + m := ⟨k - K, by omega⟩
-  rw [Real.dist_eq]
-  have := hbound m
-  have := hM m (by omega)
-  linarith
-
-lemma scalar_succ (q : ℝ) (k : ℕ) : scalar q (k + 1) = 1 + q * (scalar q k) ^ 2 := rfl
-
-lemma small_fix {q : ℝ} (h0 : 0 ≤ q) (hq : 4 * q ≤ 1) : 1 + q * smallRoot q ^ 2 = smallRoot q := by
-  unfold smallRoot
-  have hS := sqrt_sq' hq
-  have hS0 := Real.sqrt_nonneg (1 - 4 * q)
-  have hpos : 0 < 1 + Real.sqrt (1 - 4 * q) := by linarith
-  generalize Real.sqrt (1 - 4 * q) = S at *
-  field_simp
-  linarith
-
-lemma two_q_small {q : ℝ} (h0 : 0 ≤ q) (hq : 4 * q ≤ 1) : 2 * q * smallRoot q ≤ 1 := by
-  unfold smallRoot
-  have hS0 := Real.sqrt_nonneg (1 - 4 * q)
-  have hpos : 0 < 1 + Real.sqrt (1 - 4 * q) := by linarith
-  rw [mul_div_assoc', div_le_one hpos]
-  nlinarith
-
-lemma small_nonneg {q : ℝ} (hq : 4 * q ≤ 1) : 0 ≤ smallRoot q := by
-  unfold smallRoot
-  have hS0 := Real.sqrt_nonneg (1 - 4 * q)
-  positivity
-
-lemma scalar_to_small {q : ℝ} (h0 : 0 ≤ q) (hq : 4 * q ≤ 1) :
-    Tendsto (scalar q) atTop (𝓝 (smallRoot q)) := by
-  set r := smallRoot q with hr
-  have hfix := small_fix h0 hq
-  have h2qr := two_q_small h0 hq
-  have hr0 := small_nonneg hq
-  have hinv : ∀ k, 0 ≤ scalar q k ∧ scalar q k ≤ r := by
-    intro k; induction k with
-    | zero => exact ⟨le_rfl, hr0⟩
-    | succ k ih =>
-      rw [scalar_succ]
-      obtain ⟨h1, h2⟩ := ih
-      constructor
-      · positivity
-      · have : scalar q k ^ 2 ≤ r ^ 2 := pow_le_pow_left₀ h1 h2 2
-        nlinarith
-  have hmono : Monotone (scalar q) := by
-    apply monotone_nat_of_le_succ
-    intro k
-    rw [scalar_succ]
-    obtain ⟨h1, h2⟩ := hinv k
-    have e : 1 + q * scalar q k ^ 2 - scalar q k = (scalar q k - r) * (q * (scalar q k + r) - 1) := by
-      linear_combination hfix
-    have : 0 ≤ (scalar q k - r) * (q * (scalar q k + r) - 1) :=
-      mul_nonneg_of_nonpos_of_nonpos (by linarith) (by nlinarith)
-    linarith
-  have hbdd : BddAbove (Set.range (scalar q)) := ⟨r, by rintro _ ⟨k, rfl⟩; exact (hinv k).2⟩
-  have hT := tendsto_atTop_ciSup hmono hbdd
-  set L := ⨆ i, scalar q i with hLdef
-  have hLr : L ≤ r := ciSup_le fun k => (hinv k).2
-  have hL0 : 0 ≤ L := le_trans (hinv 0).1 (le_ciSup hbdd 0)
-  have hLfix : L = 1 + q * L ^ 2 := by
-    have h1 : Tendsto (fun k => scalar q (k + 1)) atTop (𝓝 L) := (tendsto_add_atTop_iff_nat 1).2 hT
-    have h2 : Tendsto (fun k => scalar q (k + 1)) atTop (𝓝 (1 + q * L ^ 2)) := by
-      simp only [scalar_succ]; exact tendsto_const_nhds.add ((hT.pow 2).const_mul q)
-    exact tendsto_nhds_unique h1 h2
-  have hLe : L = r := by
-    have e : (L - r) * (q * (L + r) - 1) = 0 := by linear_combination (-1 : ℝ) * hLfix - hfix
-    rcases mul_eq_zero.1 e with e | e
-    · linarith
-    · have : q * L = q * r := by nlinarith
-      rcases eq_or_lt_of_le h0 with hq0 | hq0
-      · rw [← hq0] at e; linarith
-      · exact mul_left_cancel₀ hq0.ne' this
-  rw [← hLe]; exact hT
-
-lemma scalar_atTop {q : ℝ} (hq : 1 < 4 * q) : Tendsto (scalar q) atTop atTop := by
-  have hq0 : 0 < q := by linarith
-  set δ := 1 - 1 / (4 * q) with hδ
-  have hδ0 : 0 < δ := by
-    rw [hδ, sub_pos, div_lt_one (by linarith)]; exact hq
-  have hstep : ∀ y : ℝ, δ ≤ 1 + q * y ^ 2 - y := by
-    intro y
-    have : 0 ≤ q * (y - 1 / (2 * q)) ^ 2 := by positivity
-    have e : q * (y - 1 / (2 * q)) ^ 2 = 1 + q * y ^ 2 - y - δ := by
-      rw [hδ]; field_simp; ring
-    linarith
-  have hgrow : ∀ k : ℕ, (k : ℝ) * δ ≤ scalar q k := by
-    intro k; induction k with
-    | zero => simp [S_mo_287956.scalar]
-    | succ k ih =>
-      rw [scalar_succ]; push_cast
-      have := hstep (scalar q k)
-      linarith
-  exact tendsto_atTop_mono hgrow (tendsto_natCast_atTop_atTop.atTop_mul_const hδ0)
-
-lemma orbit_zero (a s : Vec n) (k : ℕ) :
-    orbit a s 0 k = (-S_mo_287956.scalar ((a ⬝ᵥ s) ^ 2) k) • outer a := by
-  induction k with
-  | zero => simp [orbit, S_mo_287956.scalar]
-  | succ k ih =>
-    show step a s (orbit a s 0 k) = _
-    unfold step
-    rw [ih, scalar_succ, smul_mul_assoc, mul_smul_comm, smul_mul_assoc, outer_sandwich]
-    module
-
-section dyn
-variable {a s : Vec n} {C : Mat n}
-
-lemma orbit_succ' (k : ℕ) (hk : (orbit a s C k).IsSymm) :
-    orbit a s C (k + 1) = -outer a - outer (orbit a s C k *ᵥ s) := by
-  show step a s (orbit a s C k) = _
-  unfold step
-  rw [sandwich hk]
-
-lemma orbit_symm (hC : C.IsSymm) : ∀ k, (orbit a s C k).IsSymm := by
-  intro k; induction k with
-  | zero => exact hC
-  | succ k ih =>
-    rw [orbit_succ' k ih]
-    exact (outer_isSymm a).neg.sub (outer_isSymm _)
-
-lemma u_succ (hC : C.IsSymm) (k : ℕ) :
-    orbit a s C (k + 1) *ᵥ s = (-(a ⬝ᵥ s)) • a + state s (orbit a s C k) • (orbit a s C k *ᵥ s) := by
-  rw [orbit_succ' k (orbit_symm hC k), sub_mulVec, neg_mulVec, outer_mulVec, outer_mulVec]
-  unfold state
-  module
-
-lemma x_succ (hC : C.IsSymm) (k : ℕ) :
-    state s (orbit a s C (k + 1)) = (a ⬝ᵥ s) ^ 2 + (state s (orbit a s C k)) ^ 2 := by
-  have h := u_succ (a := a) (s := s) hC k
-  unfold state at h ⊢
-  rw [h, add_dotProduct, smul_dotProduct, smul_dotProduct, smul_eq_mul, smul_eq_mul]
+private lemma outer_scale (c : ℝ) (v : Vec n) :
+    outer (c • v) = c ^ 2 • outer v := by
+  ext i j
+  change (c * v i) * (c * v j) = c ^ 2 * (v i * v j)
   ring
 
-lemma x_traj (hC : C.IsSymm) (k : ℕ) :
+private lemma step_outer (a s : Vec n) {C : Mat n} (hC : C.IsSymm) :
+    step a s C = -outer a - outer (C *ᵥ s) := by
+  unfold step outer
+  have hv : s ᵥ* C = C *ᵥ s := by rw [← mulVec_transpose, hC.eq]
+  rw [mul_vecMulVec, vecMulVec_mul, hv]
+
+private lemma step_mul_vec (a s : Vec n) {C : Mat n} (hC : C.IsSymm) :
+    step a s C *ᵥ s = (-(a ⬝ᵥ s)) • a + state s C • (C *ᵥ s) := by
+  rw [step_outer a s hC, sub_mulVec, neg_mulVec, outer_mul_vec, outer_mul_vec, state,
+    neg_smul, neg_smul, sub_eq_add_neg]
+
+private lemma step_state (a s : Vec n) {C : Mat n} (hC : C.IsSymm) :
+    state s (step a s C) = (a ⬝ᵥ s) ^ 2 + (state s C) ^ 2 := by
+  rw [state, step_mul_vec a s hC, add_dotProduct, smul_dotProduct, smul_dotProduct, state]
+  simp only [smul_eq_mul]
+  ring
+
+private lemma solvent_iff_fixed (a s : Vec n) (C : Mat n) :
+    Solvent a s C ↔ C.IsSymm ∧ step a s C = C := by
+  unfold Solvent step
+  constructor
+  · rintro ⟨hs, he⟩
+    refine ⟨hs, ?_⟩
+    calc
+      _ = C - (C * outer s * C + C + outer a) := by abel
+      _ = C := by rw [he, sub_zero]
+  · rintro ⟨hs, he⟩
+    refine ⟨hs, ?_⟩
+    calc
+      _ = C - (-outer a - C * outer s * C) := by abel
+      _ = 0 := by rw [he, sub_self]
+
+private lemma psd_solvent (a s : Vec n) (C : Mat n) :
+    (Solvent a s C ∧ C.PosSemidef) ↔ a = 0 ∧ C = 0 := by
+  constructor
+  · rintro ⟨h, hp⟩
+    obtain ⟨hs, he⟩ := (solvent_iff_fixed a s C).mp h
+    rw [step_outer a s hs] at he
+    have hz (i : Fin n) : a i = 0 ∧ (C *ᵥ s) i = 0 := by
+      have hd := hp.diag_nonneg (i := i)
+      have hi := congrArg (fun M : Mat n => M i i) he
+      change -(a i * a i) - (C *ᵥ s) i * (C *ᵥ s) i = C i i at hi
+      have hsum : (a i) ^ 2 + ((C *ᵥ s) i) ^ 2 ≤ 0 := by linarith
+      exact ⟨by nlinarith [sq_nonneg ((C *ᵥ s) i)], by nlinarith [sq_nonneg (a i)]⟩
+    have ha : a = 0 := funext fun i => (hz i).1
+    have hv : C *ᵥ s = 0 := funext fun i => (hz i).2
+    exact ⟨ha, by simpa [ha, hv, outer] using he.symm⟩
+  · rintro ⟨rfl, rfl⟩
+    exact ⟨by simp [Solvent, outer, Matrix.IsSymm], Matrix.PosSemidef.zero⟩
+
+private lemma outer_ray_update (a : Vec n) {b : ℝ} (hb : b ≠ 0) (z : ℝ) :
+    -outer a - outer ((-(z / b)) • a) = (-((b ^ 2 + z ^ 2) / b ^ 2)) • outer a := by
+  rw [outer_scale]
+  ext i j
+  change -(a i * a j) - (-(z / b)) ^ 2 * (a i * a j) =
+    -((b ^ 2 + z ^ 2) / b ^ 2) * (a i * a j)
+  field_simp
+  ring
+
+private lemma step_ray (a s : Vec n) (b : ℝ) (hb : b = a ⬝ᵥ s) (h : b ≠ 0) (z : ℝ) :
+    step a s ((-(z / b ^ 2)) • outer a) = (-((b ^ 2 + z ^ 2) / b ^ 2)) • outer a := by
+  rw [step_outer a s ((outer_symm a).smul _), smul_mulVec, outer_mul_vec, ← hb, smul_smul]
+  have hc : -(z / b ^ 2) * b = -(z / b) := by
+    field_simp
+  rw [hc, outer_ray_update a h]
+
+private lemma nonorthogonal_solvent (a s : Vec n) (C : Mat n)
+    (b : ℝ) (hb : b = a ⬝ᵥ s) (hn : b ≠ 0) :
+    Solvent a s C ↔ 4 * b ^ 2 ≤ 1 ∧
+      (C = (-(low (b ^ 2) / b ^ 2)) • outer a ∨ C = (-(high (b ^ 2) / b ^ 2)) • outer a) := by
+  rw [solvent_iff_fixed]
+  constructor
+  · rintro ⟨hs, he⟩
+    let x := state s C
+    have hx : x = b ^ 2 + x ^ 2 := by
+      simpa only [he, ← hb] using step_state a s hs
+    have hd := fixed_discriminant hx
+    have hmul := step_mul_vec a s hs
+    rw [he, ← hb] at hmul
+    have hden : 1 - x ≠ 0 := by
+      intro h
+      have hb2 : 0 < b ^ 2 := sq_pos_of_ne_zero hn
+      nlinarith
+    have hv : C *ᵥ s = (-(x / b)) • a := by
+      funext i
+      have hi := congrFun hmul i
+      change (C *ᵥ s) i = -b * a i + x * (C *ᵥ s) i at hi
+      change (C *ᵥ s) i = -(x / b) * a i
+      have hxb : x * (1 - x) = b ^ 2 := by linarith
+      have hp : (b * (C *ᵥ s) i + x * a i) * (1 - x) = 0 := by
+        linear_combination b * hi + a i * hxb
+      have hz := (mul_eq_zero.mp hp).resolve_right hden
+      field_simp
+      linarith
+    have hC : C = (-(x / b ^ 2)) • outer a := by
+      rw [step_outer a s hs, hv, outer_ray_update a hn, ← hx] at he
+      exact he.symm
+    refine ⟨hd, ?_⟩
+    rcases (fixed_iff hd).mp hx with h | h <;> rw [h] at hC
+    · exact Or.inl hC
+    · exact Or.inr hC
+  · rintro ⟨hd, h⟩
+    obtain ⟨z, hz, rfl⟩ : ∃ z, z = b ^ 2 + z ^ 2 ∧ C = (-(z / b ^ 2)) • outer a := by
+      obtain ⟨hl, hh, _, _⟩ := root_facts hd
+      exact h.elim (fun h => ⟨_, hl, h⟩) (fun h => ⟨_, hh, h⟩)
+    exact ⟨(outer_symm a).smul _, by rw [step_ray a s b hb hn, ← hz]⟩
+
+private lemma orthogonal_solvent (a s : Vec n) (C : Mat n) (hb : a ⬝ᵥ s = 0) :
+    Solvent a s C ↔ C = -outer a ∨ ∃ v : Vec n, v ⬝ᵥ s = -1 ∧ C = -outer a - outer v := by
+  rw [solvent_iff_fixed]
+  constructor
+  · rintro ⟨hs, he⟩
+    have hc := (step_outer a s hs).symm.trans he
+    by_cases hv : C *ᵥ s = 0
+    · exact Or.inl (by simpa [hv, outer] using hc.symm)
+    · have hmul := step_mul_vec a s hs
+      rw [he, hb, neg_zero, zero_smul, zero_add] at hmul
+      obtain ⟨i, hi⟩ : ∃ i, (C *ᵥ s) i ≠ 0 := by
+        by_contra! h
+        exact hv (funext h)
+      have hi' := congrFun hmul i
+      change (C *ᵥ s) i = state s C * (C *ᵥ s) i at hi'
+      have hx : state s C = 1 := by
+        have hprod : (state s C - 1) * (C *ᵥ s) i = 0 := by linarith
+        exact sub_eq_zero.mp ((mul_eq_zero.mp hprod).resolve_right hi)
+      exact Or.inr ⟨C *ᵥ s, by simpa only [state, neg_eq_iff_eq_neg] using hx, hc.symm⟩
+  · rintro (rfl | ⟨v, hv, rfl⟩)
+    · refine ⟨(outer_symm a).neg, ?_⟩
+      rw [step_outer a s (outer_symm a).neg, neg_mulVec, outer_mul_vec, hb]
+      simp [outer]
+    · have hs := (outer_symm a).neg.sub (outer_symm v)
+      refine ⟨hs, ?_⟩
+      rw [step_outer a s hs]
+      simp only [sub_mulVec, neg_mulVec, outer_mul_vec, hb, hv, zero_smul, neg_zero,
+        neg_smul, one_smul, sub_neg_eq_add, zero_add]
+
+private lemma orbit_symm (a s : Vec n) {C : Mat n} (hs : C.IsSymm) (k : ℕ) :
+    (orbit a s C k).IsSymm := by
+  induction k with
+  | zero => exact hs
+  | succ k ih =>
+    rw [orbit, step_outer a s ih]
+    exact (outer_symm a).neg.sub (outer_symm _)
+
+private lemma orbit_state (a s : Vec n) {C : Mat n} (hs : C.IsSymm) (k : ℕ) :
     state s (orbit a s C k) = trajectory ((a ⬝ᵥ s) ^ 2) (state s C) k := by
   induction k with
   | zero => rfl
-  | succ k ih => rw [x_succ hC, ih]; rfl
+  | succ k ih => rw [orbit, step_state a s (orbit_symm a s hs k), trajectory, ih]
 
-lemma u_tendsto (hC : C.IsSymm) {z : ℝ} (hz : |z| < 1)
-    (hx : Tendsto (fun k => state s (orbit a s C k)) atTop (𝓝 z)) :
-    Tendsto (fun k => orbit a s C k *ᵥ s) atTop (𝓝 ((-(a ⬝ᵥ s) / (1 - z)) • a)) := by
-  rw [tendsto_pi_nhds]
-  intro i
-  have := lin_rec (d := -(a ⬝ᵥ s) * a i) hz hx (fun k => (orbit a s C k *ᵥ s) i) (fun k => by
-    rw [u_succ hC k]; simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]; ring)
-  simp only [Pi.smul_apply, smul_eq_mul]
-  convert this using 2
-  ring
+private lemma orbit_basin_necessary (a s : Vec n) {C B : Mat n} (hs : C.IsSymm)
+    (h : Tendsto (orbit a s C) atTop (𝓝 B)) :
+    4 * (a ⬝ᵥ s) ^ 2 ≤ 1 ∧ |state s C| ≤ high ((a ⬝ᵥ s) ^ 2) := by
+  have hc : Continuous (state s : Mat n → ℝ) :=
+    (continuous_id.matrix_mulVec (continuous_const (y := s))).dotProduct
+      (continuous_const (y := s)) |>.neg
+  apply trajectory_basin (sq_nonneg _) (z := state s B)
+  have ht : Tendsto (fun k => state s (orbit a s C k)) atTop (𝓝 (state s B)) :=
+    hc.continuousAt.tendsto.comp h
+  simpa only [orbit_state a s hs] using ht
 
-lemma orbit_lim (hC : C.IsSymm) {U : Vec n}
-    (hu : Tendsto (fun k => orbit a s C k *ᵥ s) atTop (𝓝 U)) :
-    Tendsto (orbit a s C) atTop (𝓝 (-outer a - outer U)) := by
-  rw [← tendsto_add_atTop_iff_nat 1]
-  have hcont : Continuous fun v : Vec n => -outer a - outer v := by
-    unfold outer
-    exact continuous_const.sub (continuous_id.matrix_vecMulVec continuous_id)
-  have := (hcont.tendsto U).comp hu
-  refine this.congr (fun k => ?_)
-  simp only [Function.comp]
-  rw [orbit_succ' k (orbit_symm hC k)]
-
-lemma high_zero : high 0 = 1 := by unfold high; simp
-lemma low_zero : low 0 = 0 := by unfold low; simp
-
-lemma part5 (hC : C.IsSymm) (hb : a ⬝ᵥ s ≠ 0) (hq : 4 * (a ⬝ᵥ s) ^ 2 ≤ 1)
-    (hx : |state s C| ≤ high ((a ⬝ᵥ s) ^ 2)) :
-    Tendsto (orbit a s C) atTop (𝓝 ((-(if |state s C| = high ((a ⬝ᵥ s) ^ 2) then
-      high ((a ⬝ᵥ s) ^ 2) else low ((a ⬝ᵥ s) ^ 2)) / (a ⬝ᵥ s) ^ 2) • outer a)) := by
-  set q := (a ⬝ᵥ s) ^ 2 with hqdef
-  set x := state s C with hxdef
-  have hq0 : 0 < q := lt_of_le_of_ne (sq_nonneg _) (Ne.symm (pow_ne_zero 2 hb))
-  have hhigh1 : high q < 1 := by
-    unfold high
-    have : Real.sqrt (1 - 4 * q) < 1 := by
-      rw [Real.sqrt_lt' one_pos]; linarith
-    linarith
-  have hl0 := low_nonneg hq0.le hq
-  have hlh := low_le_high q
-  set z := if |x| = high q then high q else low q with hzdef
-  have hzroot : z ^ 2 - z + q = 0 := by
-    rw [root_iff hq]; rw [hzdef]; split_ifs <;> simp
-  have hzabs : |z| < 1 := by
-    rw [hzdef]; split_ifs
-    · rw [abs_of_nonneg (by linarith)]; exact hhigh1
-    · rw [abs_of_nonneg hl0]; linarith
-  have hxt : Tendsto (fun k => state s (orbit a s C k)) atTop (𝓝 z) := by
-    simp_rw [x_traj hC]
-    rw [hzdef]
-    split_ifs with h
-    · rw [← tendsto_add_atTop_iff_nat 1]
-      have hc : ∀ k, trajectory q x (k + 1) = high q := by
-        intro k; induction k with
-        | zero =>
-          show q + x ^ 2 = high q
-          rw [← sq_abs, h]; exact high_fix hq
-        | succ k ih => rw [traj_succ, ih]; exact high_fix hq
-      exact tendsto_const_nhds.congr (fun k => (hc k).symm)
-    · exact traj_to_low hq0.le hq (lt_of_le_of_ne hx h)
-  have hlim := orbit_lim hC (u_tendsto hC hzabs hxt)
-  have hz0 : z ≠ 0 := by
-    intro e; rw [e] at hzroot; linarith
-  have h1z : 1 - z ≠ 0 := by
-    intro e; rw [abs_lt] at hzabs; linarith
-  have hcoef : -1 - (-(a ⬝ᵥ s) / (1 - z)) ^ 2 = -z / q := by
-    have hqz : q = z * (1 - z) := by linear_combination hzroot
-    rw [div_pow, neg_sq, ← hqdef, hqz]
-    field_simp
-    ring
-  have e : -outer a - outer ((-(a ⬝ᵥ s) / (1 - z)) • a) = (-z / q) • outer a := by
-    rw [outer_smul, ← hcoef]; module
-  rwa [e] at hlim
-
-lemma part6 (hC : C.IsSymm) (hb : a ⬝ᵥ s = 0) (hx : |state s C| < 1) :
-    Tendsto (orbit a s C) atTop (𝓝 (-outer a)) := by
-  have hxt : Tendsto (fun k => state s (orbit a s C k)) atTop (𝓝 0) := by
-    simp_rw [x_traj hC]
-    have e0 : (a ⬝ᵥ s) ^ 2 = 0 := by rw [hb]; norm_num
-    rw [e0]
-    have := traj_to_low (q := 0) (x := state s C) le_rfl (by norm_num)
-      (by rw [high_zero]; exact hx)
-    rw [low_zero] at this
-    exact this
-  have hlim := orbit_lim hC (u_tendsto hC (by simp) hxt)
-  rw [hb] at hlim
-  simpa [outer_zero] using hlim
-
-lemma part7 (hC : C.IsSymm) (hb : a ⬝ᵥ s = 0) (hx : |state s C| = 1) (k : ℕ) :
-    orbit a s C (k + 1) = -outer a - outer (C *ᵥ s) := by
-  have claim : ∀ k, outer (orbit a s C k *ᵥ s) = outer (C *ᵥ s) ∧ state s (orbit a s C k) ^ 2 = 1 := by
-    intro k; induction k with
-    | zero => exact ⟨rfl, by show state s C ^ 2 = 1; rw [← sq_abs, hx, one_pow]⟩
+private lemma tendsto_zero_of_uniform_factor {x w : ℕ → ℝ} {r : ℝ} (hr : r < 1)
+    (hx : ∀ k, |x k| ≤ r) (hw : ∀ k, w (k + 1) = x k * w k) :
+    Tendsto w atTop (𝓝 0) := by
+  have hr0 := (abs_nonneg _).trans (hx 0)
+  have hbound (k : ℕ) : |w k| ≤ r ^ k * |w 0| := by
+    induction k with
+    | zero => simp
     | succ k ih =>
-      constructor
-      · rw [u_succ hC, hb, neg_zero, zero_smul, zero_add, outer_smul, ih.2, one_smul, ih.1]
-      · rw [x_succ hC, hb, ih.2]; norm_num
-  rw [orbit_succ' k (orbit_symm hC k), (claim k).1]
+      rw [hw, abs_mul, pow_succ']
+      simpa only [mul_assoc] using mul_le_mul (hx k) ih (abs_nonneg _) hr0
+  rw [tendsto_zero_iff_abs_tendsto_zero]
+  have hlim : Tendsto (fun k => r ^ k * |w 0|) atTop (𝓝 0) := by
+    simpa only [zero_mul] using (tendsto_pow_atTop_nhds_zero_of_lt_one hr0 hr).mul_const |w 0|
+  exact tendsto_const_nhds.squeeze hlim (fun _ => abs_nonneg _) hbound
 
-lemma part4 (hC : C.IsSymm) :
-    (∃ B : Mat n, Tendsto (orbit a s C) atTop (𝓝 B)) ↔
-      4 * (a ⬝ᵥ s) ^ 2 ≤ 1 ∧ |state s C| ≤ high ((a ⬝ᵥ s) ^ 2) := by
+/-- Subtracting the component determined by the scalar state leaves a vector
+that is multiplied by the current state at each step. -/
+private lemma orbit_limit_of_contraction (a s : Vec n) {C : Mat n} (hC : C.IsSymm)
+    (b : ℝ) (hb : b = a ⬝ᵥ s) {r z : ℝ} (hr : r < 1)
+    (hx : ∀ k, |trajectory (b ^ 2) (state s C) k| ≤ r)
+    (hz : Tendsto (trajectory (b ^ 2) (state s C)) atTop (𝓝 z)) :
+    Tendsto (orbit a s C) atTop (𝓝 (-outer a - outer ((-(z / b)) • a))) := by
+  let x := trajectory (b ^ 2) (state s C)
+  let v (k : ℕ) := orbit a s C k *ᵥ s
+  have hv (k : ℕ) : v (k + 1) = (-b) • a + x k • v k := by
+    change step a s (orbit a s C k) *ᵥ s = _
+    rw [step_mul_vec a s (orbit_symm a s hC k), orbit_state a s hC, ← hb]
+  have hvec : Tendsto v atTop (𝓝 ((-(z / b)) • a)) := by
+    apply tendsto_pi_nhds.mpr
+    intro i
+    let w (k : ℕ) := v k i + (x k / b) * a i
+    have hw (k : ℕ) : w (k + 1) = x k * w k := by
+      have hh := congrFun (hv k) i
+      change v (k + 1) i = -b * a i + x k * v k i at hh
+      unfold w
+      rw [hh]
+      change -b * a i + x k * v k i + ((b ^ 2 + x k ^ 2) / b) * a i =
+        x k * (v k i + (x k / b) * a i)
+      by_cases h : b = 0
+      · simp [h]
+      · field_simp
+        ring
+    have hl := tendsto_zero_of_uniform_factor hr hx hw
+    have hd : Tendsto (fun k => (x k / b) * a i) atTop (𝓝 ((z / b) * a i)) :=
+      (hz.div_const b).mul_const (a i)
+    have ht := hl.sub hd
+    change Tendsto (fun k => v k i) atTop (𝓝 (-(z / b) * a i))
+    simpa only [w, add_sub_cancel_right, zero_sub, neg_mul] using ht
+  have hout : Continuous (outer : Vec n → Mat n) :=
+    continuous_id.matrix_vecMulVec continuous_id
+  apply tail_tendsto.mp
+  have hl := (tendsto_const_nhds (x := -outer a)).sub (hout.continuousAt.tendsto.comp hvec)
+  have he (k : ℕ) : orbit a s C (k + 1) = -outer a - outer (v k) :=
+    step_outer a s (orbit_symm a s hC k)
+  simpa only [Function.comp_apply, he] using hl
+
+private lemma orthogonal_boundary (a s : Vec n) {C : Mat n} (hC : C.IsSymm)
+    (hb : a ⬝ᵥ s = 0) (hx : |state s C| = 1) (k : ℕ) :
+    orbit a s C (k + 1) = -outer a - outer (C *ᵥ s) := by
+  have hv (j : ℕ) : orbit a s C (j + 1) *ᵥ s =
+      state s (orbit a s C j) • (orbit a s C j *ᵥ s) := by
+    rw [orbit, step_mul_vec a s (orbit_symm a s hC j), hb, neg_zero, zero_smul, zero_add]
+  have hstate (j : ℕ) : state s (orbit a s C (j + 1)) = 1 := by
+    rw [orbit_state a s hC, hb, zero_pow (by decide : 2 ≠ 0)]
+    simpa only [high, mul_zero, sub_zero, Real.sqrt_one, show (1 + 1:ℝ) / 2 = 1 by norm_num] using
+      trajectory_boundary (q := 0) (by norm_num) (by simpa [high] using hx) j
+  have houter (j : ℕ) : outer (orbit a s C j *ᵥ s) = outer (C *ᵥ s) := by
+    induction j with
+    | zero => rfl
+    | succ j ih =>
+      rw [hv, outer_scale, ih]
+      cases j with
+      | zero =>
+        change state s C ^ 2 • outer (C *ᵥ s) = _
+        rw [← sq_abs, hx, one_pow, one_smul]
+      | succ j => rw [hstate, one_pow, one_smul]
+  rw [orbit, step_outer a s (orbit_symm a s hC k), houter]
+
+private lemma nonorthogonal_limit (a s : Vec n) {C : Mat n} (hs : C.IsSymm)
+    (b : ℝ) (hb : b = a ⬝ᵥ s) (hn : b ≠ 0) (hd : 4 * b ^ 2 ≤ 1)
+    (hx : |state s C| ≤ high (b ^ 2)) :
+    let z := if |state s C| = high (b ^ 2) then high (b ^ 2) else low (b ^ 2)
+    Tendsto (orbit a s C) atTop (𝓝 ((-z / b ^ 2) • outer a)) := by
+  let z := if |state s C| = high (b ^ 2) then high (b ^ 2) else low (b ^ 2)
+  change Tendsto (orbit a s C) atTop (𝓝 ((-z / b ^ 2) • outer a))
+  have hq : 0 < b ^ 2 := sq_pos_of_ne_zero hn
+  have hr : high (b ^ 2) < 1 := by
+    have hh : Real.sqrt (1 - 4 * b ^ 2) < 1 :=
+      (Real.sqrt_lt' (by norm_num : (0:ℝ) < 1)).mpr (by nlinarith)
+    unfold high
+    linarith
+  have hh := (root_facts hd).2.1
+  have hbound := trajectory_abs_bound hq.le hx hh.ge
+  have hz : Tendsto (trajectory (b ^ 2) (state s C)) atTop (𝓝 z) := by
+    by_cases h : |state s C| = high (b ^ 2)
+    · rw [show z = high (b ^ 2) by simp [z, h]]
+      apply tail_tendsto.mp
+      simpa only [trajectory_boundary hd h] using
+        (tendsto_const_nhds (f := atTop) (x := high (b ^ 2)))
+    · simpa only [z, if_neg h] using trajectory_inside hq.le hd (lt_of_le_of_ne hx h)
+  have he : -outer a - outer ((-(z / b)) • a) = (-z / b ^ 2) • outer a := by
+    rw [outer_ray_update a hn, ← trajectory_fixed hz, neg_div]
+  rw [← he]
+  exact orbit_limit_of_contraction a s hs b hb hr hbound hz
+
+private lemma orthogonal_limit (a s : Vec n) {C : Mat n} (hs : C.IsSymm)
+    (hb : a ⬝ᵥ s = 0) (hx : |state s C| < 1) :
+    Tendsto (orbit a s C) atTop (𝓝 (-outer a)) := by
+  have hd : 4 * (0:ℝ) ^ 2 ≤ 1 := by norm_num
+  have hx' : |state s C| < high ((0:ℝ) ^ 2) := by
+    simpa [high] using hx
+  have hz := trajectory_inside (sq_nonneg (0:ℝ)) hd hx'
+  have hbnd : (0:ℝ) ^ 2+ |state s C| ^ 2 ≤ |state s C| := by
+    nlinarith [mul_nonneg (abs_nonneg (state s C)) (show 0 ≤ 1 - |state s C| by linarith)]
+  have ht := orbit_limit_of_contraction a s hs 0 hb.symm hx
+    (trajectory_abs_bound (sq_nonneg _) le_rfl hbnd) hz
+  simpa [outer] using ht
+
+private lemma zero_orbit_limit (a s : Vec n) (hd : 4 * (a ⬝ᵥ s) ^ 2 ≤ 1) :
+    Tendsto (orbit a s 0) atTop (𝓝 ((-smallRoot ((a ⬝ᵥ s) ^ 2)) • outer a)) := by
+  let b := a ⬝ᵥ s
+  have hx : state s (0 : Mat n) = 0 := by simp [state]
+  by_cases hb : b = 0
+  · have ht := orthogonal_limit a s isSymm_zero hb (by rw [hx]; norm_num)
+    have hroot : smallRoot (b ^ 2) = 1 := by norm_num [smallRoot, hb]
+    change Tendsto (orbit a s 0) atTop (𝓝 ((-smallRoot (b ^ 2)) • outer a))
+    simpa only [hroot, neg_smul, one_smul] using ht
+  · have hp := (root_facts hd).2.2.2
+    have hx' : |state s (0 : Mat n)| < high (b ^ 2) := by simpa only [hx, abs_zero] using hp
+    have ht := nonorthogonal_limit a s isSymm_zero b rfl hb hd hx'.le
+    have hroot : low (b ^ 2) / b ^ 2 = smallRoot (b ^ 2) := by
+      unfold low smallRoot
+      have hh := Real.sqrt_nonneg (1 - 4 * b ^ 2)
+      have hs := Real.sq_sqrt (show 0 ≤ 1 - 4 * b ^ 2 by linarith)
+      apply (div_eq_div_iff (pow_ne_zero _ hb) (by linarith)).2
+      nlinarith
+    simpa only [if_neg hx'.ne, neg_div, hroot] using ht
+
+private lemma zero_orbit_ray (a s : Vec n) (b : ℝ) (hb : b = a ⬝ᵥ s) (hn : b ≠ 0)
+    (k : ℕ) : orbit a s 0 k = (-(trajectory (b ^ 2) 0 k / b ^ 2)) • outer a := by
+  induction k with
+  | zero => simp [orbit, trajectory]
+  | succ k ih => rw [orbit, ih, step_ray a s b hb hn, trajectory]
+
+private lemma zero_orbit_diverges (a s : Vec n) (hd : 1 < 4 * (a ⬝ᵥ s) ^ 2) :
+    ∃ i, Tendsto (fun k => orbit a s 0 k i i) atTop atBot := by
+  let b := a ⬝ᵥ s
+  have hn : b ≠ 0 := by
+    intro h
+    change 1 < 4 * b ^ 2 at hd
+    norm_num [h] at hd
+  obtain ⟨i, hi⟩ : ∃ i, a i ≠ 0 := by
+    by_contra! h
+    have hz : a = 0 := funext h
+    exact hn (by simp [b, hz])
+  refine ⟨i, ?_⟩
+  have he (k : ℕ) : orbit a s 0 k i i =
+      (-(a i * a i) / b ^ 2) * trajectory (b ^ 2) 0 k := by
+    rw [zero_orbit_ray a s b rfl hn]
+    change -(trajectory (b ^ 2) 0 k / b ^ 2) * (a i * a i) = _
+    ring
+  simpa only [he] using
+    (trajectory_supercritical hd).const_mul_atTop_of_neg
+      (div_neg_of_neg_of_pos (neg_neg_of_pos (mul_self_pos.mpr hi)) (sq_pos_of_ne_zero hn))
+
+end OMA.P_mo_287956
+
+open Matrix Filter Topology OMA.S_mo_287956 OMA.P_mo_287956
+
+theorem OMA.solution : type_of% @OMA.S_mo_287956.main := by
+  intro n a s C
+  dsimp only
+  refine ⟨psd_solvent a s C, nonorthogonal_solvent a s C _ rfl, orthogonal_solvent a s C,
+    ?_, fun hs hn hd hx => nonorthogonal_limit a s hs _ rfl hn hd hx,
+    fun hs hb hx => orthogonal_limit a s hs hb hx,
+    fun hs hb hx k => orthogonal_boundary a s hs hb hx k, zero_orbit_limit a s,
+    zero_orbit_diverges a s⟩
+  intro hs
   constructor
   · rintro ⟨B, hB⟩
-    have hcont : Continuous (state s : Mat n → ℝ) := by
-      unfold state; fun_prop
-    have hx := (hcont.tendsto B).comp hB
-    have hbdd : BddAbove (Set.range (trajectory ((a ⬝ᵥ s) ^ 2) (state s C))) := by
-      have := hx.bddAbove_range
-      have e : (state s ∘ orbit a s C) = trajectory ((a ⬝ᵥ s) ^ 2) (state s C) := by
-        funext k; exact x_traj hC k
-      rwa [e] at this
-    by_contra hneg
-    apply traj_unbdd _ hbdd
-    by_cases h4 : 4 * (a ⬝ᵥ s) ^ 2 ≤ 1
-    · right; exact ⟨h4, lt_of_not_ge fun h => hneg ⟨h4, h⟩⟩
-    · left; linarith
-  · rintro ⟨hq, hx⟩
+    exact orbit_basin_necessary a s hs hB
+  · rintro ⟨hd, hx⟩
     by_cases hb : a ⬝ᵥ s = 0
-    · have hx1 : |state s C| ≤ 1 := by
-        rw [hb, show ((0 : ℝ) ^ 2) = 0 by norm_num, high_zero] at hx; exact hx
-      rcases lt_or_eq_of_le hx1 with h | h
-      · exact ⟨_, part6 hC hb h⟩
-      · refine ⟨-outer a - outer (C *ᵥ s), ?_⟩
-        rw [← tendsto_add_atTop_iff_nat 1]
-        exact tendsto_const_nhds.congr (fun k => (part7 hC hb h k).symm)
-    · exact ⟨_, part5 hC hb hq hx⟩
-
-end dyn
-
-lemma part8 (a s : Vec n) (hq : 4 * (a ⬝ᵥ s) ^ 2 ≤ 1) :
-    Tendsto (orbit a s 0) atTop (𝓝 ((-smallRoot ((a ⬝ᵥ s) ^ 2)) • outer a)) := by
-  have e : orbit a s 0 = fun k => (-S_mo_287956.scalar ((a ⬝ᵥ s) ^ 2) k) • outer a :=
-    funext (orbit_zero a s)
-  rw [e]
-  exact ((scalar_to_small (sq_nonneg _) hq).neg).smul_const (outer a)
-
-lemma part9 (a s : Vec n) (hq : 1 < 4 * (a ⬝ᵥ s) ^ 2) :
-    ∃ i, Tendsto (fun k => orbit a s 0 k i i) atTop atBot := by
-  have hb : a ⬝ᵥ s ≠ 0 := by intro h; rw [h] at hq; norm_num at hq
-  have ha : a ≠ 0 := by intro h; apply hb; rw [h, zero_dotProduct]
-  obtain ⟨i, hi⟩ := Function.ne_iff.1 ha
-  refine ⟨i, ?_⟩
-  have hpos : 0 < a i * a i := mul_self_pos.2 hi
-  have e : (fun k => orbit a s 0 k i i) =
-      fun k => -(S_mo_287956.scalar ((a ⬝ᵥ s) ^ 2) k * (a i * a i)) := by
-    funext k
-    rw [orbit_zero]
-    simp [outer, vecMulVec_apply]
-  rw [e]
-  exact tendsto_neg_atTop_atBot.comp ((scalar_atTop hq).atTop_mul_const hpos)
-
-end OMA.H287956
-
-open OMA.H287956 OMA.S_mo_287956 in
-theorem OMA.solution : type_of% @OMA.S_mo_287956.main := by
-  intro n a s C b q x
-  exact ⟨part1 a s C, fun hb => part2 a s C hb, fun hb => part3 a s C hb, fun hC => part4 hC,
-    fun hC hb hq hx => part5 hC hb hq hx, fun hC hb hx => part6 hC hb hx,
-    fun hC hb hx k => part7 hC hb hx k, fun hq => part8 a s hq, fun hq => part9 a s hq⟩
+    · have h1 : |state s C| ≤ 1 := by simpa [hb, high] using hx
+      rcases lt_or_eq_of_le h1 with hlt | he
+      · exact ⟨_, orthogonal_limit a s hs hb hlt⟩
+      · exact ⟨_, tail_tendsto.mp (by simpa only [orthogonal_boundary a s hs hb he] using
+          (tendsto_const_nhds (f := atTop) (x := -outer a - outer (C *ᵥ s))))⟩
+    · exact ⟨_, nonorthogonal_limit a s hs _ rfl hb hd hx⟩

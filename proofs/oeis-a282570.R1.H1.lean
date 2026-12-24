@@ -1,63 +1,74 @@
 import OMAReductions.R_oeis_a282570_R1
-import Mathlib
 
-namespace OMAFaddatA282570
+-- Step oeis-a282570.R1.H1: hypothesis H1 of reduction oeis-a282570.R1
+-- Credit: @mkahugu
+-- H1 := ∀ n : ℕ, 51 < n → n ≤ 1000 → 0 < a n
+-- Method: bit k of `mask` is set exactly for the multiplicatively perfect k ≤ 1000; every set bit is checked against the
+-- definition `MP` by kernel evaluation. Every n in 52..1000 is then i + (n - i) with i in `tList` and both bits set.
+
+namespace OMA.A282570H1Proof
 
 open OMA.S_oeis_a282570
 
-def mpB (k : ℕ) : Bool := decide (0 < k) && ((∏ d ∈ k.divisors, d) == k ^ 2)
+/-- Boolean form of `MP`. -/
+def mpb (k : ℕ) : Bool := decide (0 < k ∧ ∏ d ∈ k.divisors, d = k ^ 2)
 
-theorem mpB_sound (k : ℕ) (h : mpB k = true) : MP k := by
-  simp only [mpB, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at h
-  exact h
+/-- Bit k is set exactly when k ≤ 1000 is multiplicatively perfect (A007422). -/
+def mask : ℕ :=
+  0x4a22486020c8a088604e26022ca240c0a6400a0c488006a08c86a22c08c84a2602480a620c8ec2a284a84082000e24c0480020a4a820648682c6a0c0ac8262222642a40468e0200842a8884e846208244804a8c2ca8422ec8880440a48628028042ee26e040a860042c806e0622cc88400e8e42422468840ce0c60c542
 
-def good (n i : ℕ) : Bool := decide (i ≤ n) && mpB i && mpB (n - i)
+/-- Every set bit of `mask` below `s + m` and at least `s` is a multiplicatively perfect number. -/
+def maskOk (s m : ℕ) : Bool := (List.range' s m).all fun k => !mask.testBit k || mpb k
 
-theorem good_sound (n i : ℕ) (h : good n i = true) : 0 < a n := by
-  simp only [good, Bool.and_eq_true, decide_eq_true_eq] at h
-  obtain ⟨⟨h1, h2⟩, h3⟩ := h
-  unfold a
-  have hfin : {t : ℕ × ℕ | P n t.1 t.2}.Finite := by
-    apply Set.Finite.subset (Set.finite_Iic (n, n))
-    intro y hy
-    simp only [Set.mem_setOf_eq, P] at hy
-    simp only [Set.mem_Iic, Prod.le_def]
-    omega
-  exact (Set.ncard_pos hfin).mpr ⟨(i, n - i), by omega, mpB_sound _ h2, mpB_sound _ h3⟩
+theorem maskOk1 : maskOk 0 500 = true := by decide +kernel
+theorem maskOk2 : maskOk 500 205 = true := by decide +kernel
+theorem maskOk3 : maskOk 705 165 = true := by decide +kernel
+theorem maskOk4 : maskOk 870 131 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-def W : List ℕ := [1, 14, 8, 21, 1, 6, 1, 1, 14, 6, 27, 1, 6, 8, 1, 10, 6, 14, 1, 6, 10, 8, 35, 1, 14, 8, 1, 10, 6, 26, 8, 1, 10, 8, 1, 1, 1, 15, 8, 6, 1, 6, 1, 1, 1, 6, 21, 6, 6, 6, 8, 8, 10, 10, 15, 1, 14, 14, 15, 26, 1, 22, 8, 21, 1, 6, 27, 1, 1, 6, 27, 1, 1, 6, 1, 8, 6, 6, 1, 6, 10, 8, 1, 1, 14, 8, 15, 6, 6, 8, 1, 1, 1, 22, 1, 1, 6, 6, 8, 6, 6, 8, 8, 10, 1, 14, 15, 1, 1, 6, 1, 8, 6, 6, 8, 1, 10, 8, 15, 10, 6, 14, 8, 14, 10, 22, 1, 1, 14, 15, 21, 6, 1, 8, 1, 10, 1, 6, 35, 6, 14, 6, 33, 1, 35, 10, 15, 14, 6, 14, 1, 1, 1, 22, 1, 1, 6, 6, 1, 6, 6, 8, 1, 1, 1, 8, 1, 1, 1, 6, 1, 6, 6, 6, 8, 1, 10, 8, 15, 10, 6, 14, 8, 14, 1, 22, 1, 21, 14, 6, 21, 6, 26, 8, 27, 10, 1, 14, 1, 14, 15, 6, 1, 1, 21, 8, 21, 6, 1, 8, 8, 1, 10, 6, 1, 8, 1, 10, 8, 6, 10, 6, 15, 1, 14, 10, 57, 1, 6, 14, 8, 21, 6, 26, 8, 22, 1, 15, 55, 26, 1, 6, 27, 8, 1, 6, 33, 1, 1, 6, 1, 1, 1, 6, 1, 6, 6, 6, 1, 6, 10, 8, 15, 1, 14, 8, 15, 10, 1, 22, 1, 14, 1, 6, 21, 1, 1, 6, 1, 8, 6, 6, 8, 1, 1, 8, 15, 10, 1, 6, 1, 8, 1, 6, 27, 1, 14, 6, 15, 8, 6, 10, 8, 14, 1, 14, 15, 1, 14, 6, 21, 1, 6, 10, 1, 21, 6, 14, 8, 6, 1, 8, 33, 10, 14, 6, 1, 8, 15, 10, 1, 1, 22, 8, 15, 1, 6, 8, 8, 10, 1, 22, 1, 1, 1, 6, 21, 1, 6, 6, 8, 8, 1, 10, 8, 14, 1, 6, 15, 8, 1, 6, 1, 8, 1, 6, 1, 6, 22, 6, 15, 1, 21, 8, 15, 10, 1, 14, 8, 14, 10, 6, 21, 8, 14, 10, 1, 22, 27, 14, 15, 6, 22, 8, 1, 1, 1, 22, 33, 6, 1, 6, 1, 1, 10, 6, 21, 1, 6, 8, 8, 10, 6, 14, 8, 1, 10, 15, 1, 26, 1, 15, 1, 6, 10, 6, 27, 1, 14, 8, 1, 1, 6, 14, 1, 6, 6, 8, 1, 6, 10, 8, 1, 6, 14, 8, 1, 6, 15, 8, 1, 1, 15, 8, 1, 6, 6, 8, 8, 6, 1, 8, 21, 1, 1, 6, 1, 8, 1, 6, 8, 6, 10, 6, 15, 1, 1, 10, 15, 14, 6, 6, 1, 8, 1, 10, 1, 1, 14, 6, 15, 1, 1, 8, 1, 10, 6, 6, 8, 6, 1, 8, 1, 1, 14, 6, 15, 6, 1, 8, 8, 1, 10, 6, 1, 1, 6, 10, 8, 6, 6, 8, 1, 10, 10, 15, 27, 6, 1, 8, 1, 10, 1, 6, 21, 1, 15, 6, 1, 8, 1, 10, 8, 6, 10, 6, 1, 8, 14, 10, 21, 6, 15, 8, 15, 10, 22, 26, 21, 14, 1, 22, 33, 1, 27, 6, 21, 8, 6, 10, 8, 1, 1, 14, 15, 1, 6, 6, 1, 8, 6, 10, 1, 1, 1, 8, 15, 6, 6, 6, 8, 8, 10, 10, 35, 14, 14, 14, 1, 22, 26, 27, 21, 6, 1, 8, 35, 10, 26, 6, 27, 1, 15, 10, 33, 33, 1, 14, 1, 22, 1, 6, 39, 1, 14, 6, 55, 8, 1, 10, 1, 14, 10, 6, 1, 6, 1, 8, 1, 6, 21, 6, 15, 1, 1, 8, 1, 1, 1, 6, 8, 6, 1, 6, 8, 1, 1, 6, 15, 8, 6, 6, 1, 8, 10, 10, 1, 1, 14, 8, 1, 6, 1, 8, 8, 6, 10, 6, 27, 8, 1, 10, 21, 1, 15, 6, 1, 8, 6, 10, 8, 6, 10, 8, 1, 1, 14, 15, 1, 6, 6, 8, 1, 6, 1, 8, 21, 1, 14, 6, 39, 8, 1, 10, 8, 1, 1, 6, 15, 8, 1, 6, 8, 8, 10, 6, 15, 1, 1, 10, 1, 34, 6, 6, 1, 6, 10, 8, 1, 6, 1, 8, 1, 1, 15, 6, 27, 6, 1, 8, 8, 1, 1, 6, 15, 8, 1, 6, 8, 8, 10, 6, 1, 8, 1, 10, 1, 1, 21, 6, 15, 6, 6, 8, 8, 10, 10, 14, 15, 14, 1, 15, 21, 22, 1, 6, 21, 1, 22, 6, 27, 1, 1, 10, 8, 34, 6, 6, 1, 8, 1, 10, 39, 6, 14, 6, 15, 8, 22, 10, 27, 1, 15, 14, 1, 1, 6, 26, 1, 6, 1, 8, 8, 6, 10, 6, 27, 1, 1, 10, 33, 14, 6, 6, 8, 1, 10, 10, 1, 22, 6, 14, 1, 6, 1, 8, 27, 1, 1, 6, 1, 8, 6, 6, 1, 6, 10, 8, 15, 6, 14, 8, 1, 1, 15, 22, 1, 6, 6, 8, 1, 1, 1, 8, 21, 1, 6, 6, 8, 8, 6, 10, 1, 1, 10, 14, 15, 6, 1, 8, 8, 10, 1, 6, 33, 8, 14, 6, 1, 8, 1, 10, 15, 6, 1, 6, 15, 1, 1, 6, 39, 8, 6, 6, 1, 8, 10, 10, 15, 6, 14, 8, 1, 1, 21, 22, 27, 6, 1, 8, 8, 1, 10, 6, 1, 8, 6, 10, 1, 6, 10, 8, 1, 6, 1, 8, 33, 1, 15]
+theorem mp_of_maskOk {s m k : ℕ} (h : maskOk s m = true) (h1 : s ≤ k) (h2 : k < s + m) (hb : mask.testBit k = true) :
+    MP k := by
+  have hk := List.all_eq_true.1 h k (by simp only [List.mem_range'_1]; omega)
+  rw [hb] at hk
+  have hm : mpb k = true := by simpa using hk
+  exact (of_decide_eq_true hm : 0 < k ∧ ∏ d ∈ k.divisors, d = k ^ 2)
 
-def checkList : ℕ → List ℕ → Bool
-  | _, [] => true
-  | n, x :: xs => good n x && checkList (n + 1) xs
+theorem mp_of_bit {k : ℕ} (hk : k ≤ 1000) (hb : mask.testBit k = true) : MP k := by
+  by_cases c1 : k < 500
+  · exact mp_of_maskOk maskOk1 (by omega) (by omega) hb
+  by_cases c2 : k < 705
+  · exact mp_of_maskOk maskOk2 (by omega) (by omega) hb
+  by_cases c3 : k < 870
+  · exact mp_of_maskOk maskOk3 (by omega) (by omega) hb
+  · exact mp_of_maskOk maskOk4 (by omega) (by omega) hb
 
-theorem checkList_sound : ∀ (l : List ℕ) (n : ℕ), checkList n l = true →
-    ∀ i, i < l.length → ∃ x, good (n + i) x = true := by
-  intro l
-  induction l with
-  | nil => intro n _ i hi; simp at hi
-  | cons x xs ih =>
-    intro n h i hi
-    simp only [checkList, Bool.and_eq_true] at h
-    cases i with
-    | zero => exact ⟨x, by simpa using h.1⟩
-    | succ i =>
-      obtain ⟨y, hy⟩ := ih (n + 1) h.2 i (by simpa using hi)
-      exact ⟨y, by rw [show n + (i + 1) = n + 1 + i by omega]; exact hy⟩
+/-- First parts used for the decompositions. -/
+def tList : List ℕ := [38, 1, 143, 8, 33, 27, 106, 65, 26, 51, 129, 10, 35, 39]
 
-set_option maxRecDepth 100000 in
-theorem W_len : W.length = 949 := by decide +kernel
+/-- n has a decomposition i + (n - i) with i in `tList` and both bits of `mask` set. -/
+def goodN (n : ℕ) : Bool := tList.any (fun i => decide (i ≤ n) && mask.testBit i && mask.testBit (n - i))
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-theorem W_ok : checkList 52 W = true := by decide +kernel
+theorem cover1 : (List.range' 52 475).all goodN = true := by decide +kernel
+theorem cover2 : (List.range' 527 474).all goodN = true := by decide +kernel
 
-end OMAFaddatA282570
+theorem good_of {n : ℕ} (h1 : 51 < n) (h2 : n ≤ 1000) : goodN n = true := by
+  by_cases h : n < 527
+  · exact List.all_eq_true.1 cover1 n (by simp only [List.mem_range'_1]; omega)
+  · exact List.all_eq_true.1 cover2 n (by simp only [List.mem_range'_1]; omega)
 
-open OMAFaddatA282570 in
+end OMA.A282570H1Proof
+
+open OMA.A282570H1Proof in
 theorem OMA.solution : OMA.R_oeis_a282570_R1.H1 := by
   intro n h1 h2
-  obtain ⟨w, hw⟩ := checkList_sound W 52 W_ok (n - 52) (by rw [W_len]; omega)
-  rw [show 52 + (n - 52) = n by omega] at hw
-  exact good_sound n w hw
+  have hg := good_of h1 h2
+  simp only [goodN, List.any_eq_true, Bool.and_eq_true, decide_eq_true_eq] at hg
+  obtain ⟨i, -, ⟨hin, hib⟩, hjb⟩ := hg
+  have hfin : {t : ℕ × ℕ | OMA.S_oeis_a282570.P n t.1 t.2}.Finite := by
+    refine Set.Finite.subset (Finset.range (n + 1) ×ˢ Finset.range (n + 1)).finite_toSet ?_
+    intro t ht
+    simp only [Set.mem_ofPred_eq, OMA.S_oeis_a282570.P] at ht
+    simp only [Finset.coe_product, Set.mem_prod, Finset.mem_coe, Finset.mem_range]
+    omega
+  unfold OMA.S_oeis_a282570.a
+  rw [Set.ncard_pos hfin]
+  exact ⟨(i, n - i), by omega, mp_of_bit (by omega) hib, mp_of_bit (by omega) hjb⟩

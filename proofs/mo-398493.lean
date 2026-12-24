@@ -1,246 +1,210 @@
 import OMAStatements.S_mo_398493
 
-namespace OMA.X_mo_398493
-
 open OMA.S_mo_398493
 
-private abbrev natAlg : Arith ℕ := ⟨0,Nat.succ,Nat.add,Nat.mul⟩
+namespace OMA.P_mo_398493
 
-private abbrev standard : Model where
+def NA : Arith ℕ := ⟨0, Nat.succ, Nat.add, Nat.mul⟩
+
+def N : Model where
   W := Unit
   rel := fun _ _ => True
   refl := fun _ => trivial
   trans := fun _ _ => trivial
   D := fun _ => ℕ
-  ar := fun _ => natAlg
+  ar := fun _ => NA
   push := fun _ x => x
-  push_id := by intros; rfl
-  push_comp := by intros; rfl
-  push_zero := by intros; rfl
-  push_succ := by intros; rfl
-  push_add := by intros; rfl
-  push_mul := by intros; rfl
+  push_id := fun _ _ => rfl
+  push_comp := fun _ _ _ => rfl
+  push_zero := fun _ => rfl
+  push_succ := fun _ _ => rfl
+  push_add := fun _ _ _ => rfl
+  push_mul := fun _ _ _ => rfl
 
-private inductive Stage where
-  | base
-  | leaf (b : Bool)
-
-private abbrev rel : Stage → Stage → Prop
-  | .base, _ => True
-  | .leaf _, .base => False
-  | .leaf b, .leaf c => b = c
-
-private abbrev fibre : Stage → Type
-  | .base => Bool → ℕ
-  | .leaf _ => ℕ
-
-private abbrev ops : (w : Stage) → Arith (fibre w)
-  | .base => ⟨fun _ => 0, fun x i => (x i).succ, fun x y i => x i + y i,
-      fun x y i => x i * y i⟩
-  | .leaf _ => natAlg
-
-private abbrev send : {w v : Stage} → rel w v → fibre w → fibre v
-  | .base, .base, _, x => x
-  | .base, .leaf b, _, x => x b
-  | .leaf _, .base, h, _ => h.elim
-  | .leaf _, .leaf _, _, x => x
-
-private abbrev fork : Model where
-  W := Stage
-  rel := rel
-  refl := by intro w; cases w <;> simp [rel]
-  trans := by intro w v u; cases w <;> cases v <;> cases u <;> simp [rel]; exact Eq.trans
-  D := fibre
-  ar := ops
-  push := send
-  push_id := by intro w; cases w <;> intros <;> rfl
-  push_comp := by
-    intro w v u h k x
-    cases w <;> cases v <;> cases u <;> first | rfl | exact h.elim | exact k.elim | exact congrArg x k
-  push_zero := by intro w v h; cases w <;> cases v <;> first | rfl | exact h.elim
-  push_succ := by intro w v h x; cases w <;> cases v <;> first | rfl | exact h.elim
-  push_add := by intro w v h x y; cases w <;> cases v <;> first | rfl | exact h.elim
-  push_mul := by intro w v h x y; cases w <;> cases v <;> first | rfl | exact h.elim
-
-private def truth : Formula → (ℕ → ℕ) → Prop
-  | .eq s t, ρ => val natAlg ρ s = val natAlg ρ t
-  | .bot, _ => False
-  | .conj p q, ρ => truth p ρ ∧ truth q ρ
-  | .disj p q, ρ => truth p ρ ∨ truth q ρ
-  | .impl p q, ρ => truth p ρ → truth q ρ
-  | .all p, ρ => ∀ x, truth p (cons x ρ)
-  | .ex p, ρ => ∃ x, truth p (cons x ρ)
-
-private theorem stdIff (p : Formula) (ρ : ℕ → ℕ) :
-    Forces standard p () ρ ↔ truth p ρ := by
-  induction p generalizing ρ <;> simp [Forces,truth,standard, *,Function.comp_def]
-
-private theorem atLeaf (p : Formula) (b : Bool) (ρ : ℕ → ℕ) :
-    Forces fork p (.leaf b) ρ ↔ truth p ρ := by
-  induction p generalizing ρ with
-  | eq | bot => rfl
-  | conj p q ih jh => exact and_congr (ih _) (jh _)
-  | disj p q ih jh => exact or_congr (ih _) (jh _)
-  | ex p ih => exact exists_congr fun _ => ih _
-  | impl p q ih jh =>
-    constructor
-    · intro h ht
-      exact (jh _).mp (h (.leaf b) rfl ((ih _).mpr ht))
-    · intro h v k hp
-      cases v with
-      | base => exact k.elim
-      | leaf c =>
-        change b = c at k
-        subst c
-        exact (jh _).mpr (h ((ih _).mp hp))
-  | all p ih =>
-    constructor
-    · intro h x; exact (ih _).mp (h (.leaf b) rfl x)
-    · intro h v k x
-      cases v with
-      | base => exact k.elim
-      | leaf c =>
-        change b = c at k
-        subst c
-        exact (ih _).mpr (h x)
-
-private def coord (b : Bool) (ρ : ℕ → Bool → ℕ) := fun i => ρ i b
-
-private theorem coordCons (x : Bool → ℕ) (ρ : ℕ → Bool → ℕ) (b : Bool) :
-    coord b (cons x ρ) = cons (x b) (coord b ρ) := by
-  funext n; cases n <;> rfl
-
-private theorem coordVal (s : Term) (ρ : ℕ → Bool → ℕ) (b : Bool) :
-    val (ops .base) ρ s b = val natAlg (coord b ρ) s := by
-  induction s <;> simp [val,ops,natAlg,coord, *]
-
-private theorem atBase (p : Formula) (hd : NoOr p) (ρ : ℕ → Bool → ℕ) :
-    Forces fork p .base ρ ↔ ∀ b, truth p (coord b ρ) := by
-  induction p generalizing ρ with
-  | eq s t =>
-    change val (ops .base) ρ s = val (ops .base) ρ t ↔ _
-    constructor
-    · intro h b
-      exact (coordVal s ρ b).symm.trans ((congrFun h b).trans (coordVal t ρ b))
-    · intro h; exact funext fun b => (coordVal s ρ b).trans ((h b).trans (coordVal t ρ b).symm)
-  | bot => exact ⟨False.elim,fun h => h false⟩
-  | disj => exact hd.elim
-  | conj p q ih jh =>
-    exact ⟨fun h b => ⟨(ih hd.1 _).mp h.1 b,(jh hd.2 _).mp h.2 b⟩,
-      fun h => ⟨(ih hd.1 _).mpr fun b => (h b).1,(jh hd.2 _).mpr fun b => (h b).2⟩⟩
-  | impl p q ih jh =>
-    constructor
-    · intro h b hp
-      exact (atLeaf _ _ _).mp (h (.leaf b) trivial ((atLeaf _ _ _).mpr hp))
-    · intro h v k hp
-      cases v with
-      | base =>
-        exact (jh hd.2 _).mpr fun b => h b ((ih hd.1 _).mp hp b)
-      | leaf b =>
-        exact (atLeaf _ _ _).mpr (h b ((atLeaf _ _ _).mp hp))
-  | all p ih =>
-    constructor
-    · intro h b x
-      exact (atLeaf _ _ _).mp (h (.leaf b) trivial x)
-    · intro h v k x
-      cases v with
-      | base =>
-        apply (ih hd _).mpr
-        intro b; rw [coordCons]; exact h b (x b)
-      | leaf b => exact (atLeaf _ _ _).mpr (h b x)
-  | ex p ih =>
-    constructor
-    · rintro ⟨x,hx⟩ b
-      exact ⟨x b,coordCons x ρ b ▸ (ih hd _).mp hx b⟩
-    · intro h
-      choose x hx using (show ∀ b, ∃ n, truth p (cons n (coord b ρ)) from h)
-      refine ⟨x,(ih hd _).mpr ?_⟩
-      intro b; rw [coordCons]; exact hx b
-
-private theorem stdRob : Robinson standard := by
+def Nrob : Robinson N := by
   intro w
-  exact ⟨Nat.succ_injective,Nat.succ_ne_zero,
-    fun x h => ⟨x.pred,(Nat.succ_pred_eq_of_pos (Nat.pos_of_ne_zero (h w trivial))).symm⟩,
-    Nat.add_zero,Nat.add_succ,Nat.mul_zero,Nat.mul_succ⟩
+  refine ⟨fun _ _ h => Nat.succ.inj h, Nat.succ_ne_zero, ?_, Nat.add_zero, Nat.add_succ, Nat.mul_zero, Nat.mul_succ⟩
+  intro x h
+  cases x with
+  | zero => exact False.elim (h w trivial rfl)
+  | succ x => exact ⟨x, rfl⟩
 
-private theorem stdInd : Induction standard := by
-  intro p w ρ h₀ hs x
+def Nind : Induction N := by
+  intro P w ρ hz hs x
   induction x with
-  | zero => exact h₀
+  | zero => exact hz
   | succ x ih => exact hs w trivial x ih
 
-private theorem forkRob : Robinson fork := by
+def Idx (w : Option Bool) := {b : Bool // w = none ∨ w = some b}
+def Rel (w v : Option Bool) := w = none ∨ w = v
+def inc {w v : Option Bool} (h : Rel w v) (i : Idx v) : Idx w :=
+  ⟨i.val, h.elim Or.inl (fun e => e ▸ i.property)⟩
+
+def A (w : Option Bool) : Arith (Idx w → ℕ) :=
+  ⟨fun _ => 0, fun x i => Nat.succ (x i), fun x y i => x i + y i,
+    fun x y i => x i * y i⟩
+
+def K : Model where
+  W := Option Bool
+  rel := Rel
+  refl := fun _ => Or.inr rfl
+  trans := fun h k => h.elim Or.inl (fun e => e ▸ k)
+  D := fun w => Idx w → ℕ
+  ar := A
+  push := fun h x i => x (inc h i)
+  push_id := fun _ _ => rfl
+  push_comp := fun _ _ _ => rfl
+  push_zero := fun _ => rfl
+  push_succ := fun _ _ => rfl
+  push_add := fun _ _ _ => rfl
+  push_mul := fun _ _ _ => rfl
+
+def leaf (b : Bool) : Idx (some b) := ⟨b, Or.inr rfl⟩
+
+lemma leaf_unique (b : Bool) (i : Idx (some b)) : i = leaf b := by
+  apply Subtype.ext
+  rcases i.property with h|h
+  · contradiction
+  · exact (Option.some.inj h).symm
+
+lemma nonemptyIdx (w : Option Bool) : Nonempty (Idx w) := by
+  cases w with
+  | none => exact ⟨⟨false, Or.inl rfl⟩⟩
+  | some b => exact ⟨leaf b⟩
+
+def proj {w : Option Bool} (ρ : ℕ → K.D w) (i : Idx w) : ℕ → ℕ := fun n => ρ n i
+
+lemma proj_cons {w : Option Bool} (ρ : ℕ → K.D w) (x : K.D w) (i : Idx w) :
+    proj (cons x ρ) i = cons (x i) (proj ρ i) := by
+  funext n; cases n <;> rfl
+
+lemma val_proj {w : Option Bool} (ρ : ℕ → K.D w) (i : Idx w) (t : Term) :
+    val (A w) ρ t i = val NA (proj ρ i) t := by
+  induction t <;> simp_all [val, A, NA, proj]
+
+lemma nor (p : Formula) (hp : NoOr p) (w : Option Bool) (ρ : ℕ → K.D w) :
+    Forces K p w ρ ↔ ∀ i : Idx w, Forces N p () (proj ρ i) := by
+  induction p generalizing w with
+  | eq s t =>
+    change val (A w) ρ s = val (A w) ρ t ↔ _
+    simp only [Forces, N]
+    constructor
+    · intro h i; rw [← val_proj, ← val_proj, h]
+    · intro h; funext i; rw [val_proj, val_proj]; exact h i
+  | bot =>
+    change False ↔ ∀ i : Idx w, False
+    exact ⟨False.elim, fun h => let ⟨i⟩ := nonemptyIdx w; h i⟩
+  | disj p q => exact False.elim hp
+  | conj p q ip iq =>
+    simp only [NoOr] at hp
+    simp only [Forces, ip hp.1, iq hp.2]
+    exact ⟨fun h i => ⟨h.1 i, h.2 i⟩, fun h => ⟨fun i => (h i).1, fun i => (h i).2⟩⟩
+  | impl p q ip iq =>
+    simp only [NoOr] at hp
+    constructor
+    · intro h i _ _ hi
+      have hle : K.rel w (some i.val) := i.property
+      have ha : Forces K p (some i.val) (K.push hle ∘ ρ) := (ip hp.1 _ _).2 (fun j => by
+        rw [leaf_unique _ j]
+        exact hi)
+      exact (iq hp.2 _ _).1 (h _ hle ha) (leaf i.val)
+    · intro h v hv ha
+      apply (iq hp.2 _ _).2
+      intro i
+      exact h (inc hv i) () trivial ((ip hp.1 _ _).1 ha i)
+  | all p ip =>
+    constructor
+    · intro h i v hv x
+      cases v
+      have hle : K.rel w (some i.val) := i.property
+      have hh := (ip hp _ _).1 (h _ hle (fun _ => x)) (leaf i.val)
+      erw [proj_cons] at hh
+      exact hh
+    · intro h v hv x
+      apply (ip hp _ _).2
+      intro i
+      erw [proj_cons]
+      exact h (inc hv i) () trivial (x i)
+  | ex p ip =>
+    constructor
+    · intro ⟨x, hx⟩ i
+      refine ⟨x i, ?_⟩
+      have hh := (ip hp _ _).1 hx i
+      rwa [proj_cons] at hh
+    · intro h
+      choose x hx using h
+      refine ⟨x, (ip hp _ _).2 ?_⟩
+      intro i; erw [proj_cons]; exact hx i
+
+lemma Krob : Robinson K := by
   intro w
-  cases w with
-  | leaf b =>
-    exact ⟨Nat.succ_injective,Nat.succ_ne_zero,
-      fun x h => ⟨x.pred,(Nat.succ_pred_eq_of_pos (Nat.pos_of_ne_zero (h (.leaf b) rfl))).symm⟩,
-      Nat.add_zero,Nat.add_succ,Nat.mul_zero,Nat.mul_succ⟩
-  | base =>
-    refine ⟨fun _ _ h => funext fun b => Nat.succ_injective (congrFun h b),
-      fun x h => Nat.succ_ne_zero _ (congrFun h false), ?_, ?_, ?_, ?_, ?_⟩
-    · intro x h
-      exact ⟨fun b => (x b).pred,funext fun b =>
-        (Nat.succ_pred_eq_of_pos (Nat.pos_of_ne_zero (h (.leaf b) trivial))).symm⟩
-    · intro x; funext b; exact Nat.add_zero _
-    · intro x y; funext b; exact Nat.add_succ _ _
-    · intro x; funext b; exact Nat.mul_zero _
-    · intro x y; funext b; exact Nat.mul_succ _ _
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · intro x y h
+    funext i
+    exact Nat.succ.inj (congrFun h i)
+  · intro x h
+    obtain ⟨i⟩ := nonemptyIdx w
+    exact Nat.succ_ne_zero _ (congrFun h i)
+  · intro x h
+    refine ⟨fun i => x i - 1, ?_⟩
+    funext i
+    have hn : x i ≠ 0 := by
+      intro hz
+      apply h (some i.val) i.property
+      funext j
+      rw [leaf_unique _ j]
+      exact hz
+    change x i = Nat.succ (x i - 1)
+    omega
+  · intro x; funext i; exact Nat.add_zero _
+  · intro x y; funext i; exact Nat.add_succ _ _
+  · intro x; funext i; exact Nat.mul_zero _
+  · intro x y; funext i; exact Nat.mul_succ _ _
 
-private theorem forkStrong : StrongInduction fork := by
-  intro p w ρ step
-  have leafInd (b : Bool) (h : fork.rel w (.leaf b)) (m : ℕ) :
-      Forces fork p (.leaf b) (cons m (fork.push h ∘ ρ)) := by
-    induction m using Nat.strong_induction_on with
-    | h m ih =>
-      apply step (.leaf b) h m
+lemma Kstrong : StrongInduction K := by
+  intro P w ρ hs x
+  have H : ∀ n : ℕ, ∀ v (h : K.rel w v) (x : K.D v),
+      (∀ i, x i < n) → Forces K P v (cons x (K.push h ∘ ρ)) := by
+    intro n
+    induction n with
+    | zero =>
+      intro v h x hx
+      obtain ⟨i⟩ := nonemptyIdx v
+      exact False.elim (Nat.not_lt_zero _ (hx i))
+    | succ n ih =>
+      intro v h x hx
+      apply hs v h x
       intro u k y hy
-      cases u with
-      | base => exact k.elim
-      | leaf c =>
-        change b = c at k
-        subst c
-        obtain ⟨z,hz⟩ := hy
-        change y + z.succ = m at hz
-        exact ih y (hz ▸ Nat.lt_add_of_pos_right (Nat.succ_pos z))
-  cases w with
-  | leaf b => exact leafInd b rfl
-  | base =>
-    have aux (m : ℕ) : ∀ x : Bool → ℕ, x false = m → Forces fork p .base (cons x ρ) := by
-      induction m using Nat.strong_induction_on with
-      | h m ih =>
-        intro x hx
-        apply step .base trivial x
-        intro u k y hy
-        cases u with
-        | leaf b => exact leafInd b trivial y
-        | base =>
-          obtain ⟨z,hz⟩ := hy
-          have ht := congrFun hz false
-          change y false + (z false).succ = x false at ht
-          exact ih (y false) (by omega) y rfl
-    exact fun x => aux (x false) x rfl
+      apply ih u (K.trans h k) y
+      intro i
+      obtain ⟨z, hz⟩ := hy
+      have he : y i + Nat.succ (z i) = x (inc k i) := congrFun hz i
+      have := hx (inc k i)
+      omega
+  letI : Finite (Idx w) := Subtype.finite
+  obtain ⟨n, hn⟩ := Finite.exists_le x
+  exact H (n+1) w (K.refl w) x (fun i => Nat.lt_succ_of_le (hn i))
 
-private theorem forkNotInd : ¬ Induction fork := by
-  intro hi
-  let p := Formula.disj (.eq (.var 0) .zero) (.ex (.eq (.var 1) (.succ (.var 0))))
-  let x : Bool → ℕ := fun b => if b then 1 else 0
-  have h : x = (fun _ => 0) ∨ ∃ y : Bool → ℕ, x = (fun b => (y b).succ) :=
-    hi p .base (fun _ _ => 0) (Or.inl rfl) (fun _ _ v _ => Or.inr ⟨v,rfl⟩) x
-  rcases h with h | ⟨y,h⟩
-  · have he := congrFun h true; simp [x] at he
-  · have he := congrFun h false; simp [x] at he
+def P : Formula := .disj (.eq (.var 0) .zero) (.ex (.eq (.var 1) (.succ (.var 0))))
 
-end OMA.X_mo_398493
+lemma Knotind : ¬ Induction K := by
+  intro h
+  let ρ : ℕ → K.D none := fun _ _ => 0
+  let x : K.D none := fun i => if i.val then 1 else 0
+  have hh := h P none ρ (Or.inl rfl) (fun v hv y _ => Or.inr ⟨y, rfl⟩) x
+  rcases hh with he|⟨y, hy⟩
+  · have hz : (1 : ℕ) = 0 := congrFun he ⟨true, Or.inl rfl⟩
+    omega
+  · have hz : (0 : ℕ) = Nat.succ (y ⟨false, Or.inl rfl⟩) := congrFun hy ⟨false, Or.inl rfl⟩
+    omega
 
-open OMA.S_mo_398493 OMA.X_mo_398493 in
+end OMA.P_mo_398493
+
+open OMA.P_mo_398493
+
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_398493.main) := by
-  rintro ⟨Γ,free,hΓ⟩
-  have hs := ((hΓ standard).mpr ⟨stdRob,stdInd⟩).2.2
-  apply forkNotInd
-  apply ((hΓ fork).mp ⟨forkRob,forkStrong,?_⟩).2
+  rintro ⟨Γ, hn, he⟩
+  have hm := ((he N).2 ⟨Nrob, Nind⟩).2.2
+  apply Knotind ((he K).1 ⟨Krob, Kstrong, ?_⟩).2
   intro p hp w ρ
-  cases w with
-  | base => exact (atBase p (free p hp) ρ).mpr fun b => (stdIff _ _).mp (hs p hp () _)
-  | leaf b => exact (atLeaf _ _ _).mpr ((stdIff _ _).mp (hs p hp () _))
-
+  exact (nor p (hn p hp) w ρ).2 (fun i => hm p hp () (proj ρ i))

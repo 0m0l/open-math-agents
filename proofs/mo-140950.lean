@@ -1,109 +1,72 @@
 import OMAStatements.S_mo_140950
 import Mathlib
 
-namespace OMA.S_mo_140950_Proof
-
 open MeasureTheory TopologicalSpace
 
-lemma main_proof :
-    ∀ (V : Type) [NormedAddCommGroup V] [NormedSpace ℝ V]
-      (T : ℝ) (R : ℝ → (V →L[ℝ] ℝ)),
-      let μ := volume.restrict (Set.Icc 0 T)
-      (SeparableSpace V ∨ AEStronglyMeasurable R μ) →
-      ((∀ v : ℝ → V, MemLp v 2 μ → ∀ᵐ t ∂μ, R t (v t) = 0) ↔
-        ∃ N : Set ℝ, MeasurableSet N ∧ μ N = 0 ∧ ∀ t ∉ N, ∀ v : V, R t v = 0) := by
-  intro V _ _ T R μ hsep
-  have : IsFiniteMeasure μ := ⟨by simp [μ, Real.volume_Icc]⟩
+namespace Fab3
+
+theorem core {V : Type} [NormedAddCommGroup V] [NormedSpace ℝ V]
+    (μ : Measure ℝ) [IsFiniteMeasure μ] (R : ℝ → (V →L[ℝ] ℝ))
+    (H : ∀ v : ℝ → V, MemLp v 2 μ → ∀ᵐ t ∂μ, R t (v t) = 0)
+    {ι : Type} [Countable ι] (v : ι → V)
+    (hfam : ∀ᵐ t ∂μ, (∀ i, R t (v i) = 0) → R t = 0) :
+    ∃ N : Set ℝ, MeasurableSet N ∧ μ N = 0 ∧ ∀ t ∉ N, ∀ w : V, R t w = 0 := by
+  have h1 : ∀ i, ∀ᵐ t ∂μ, R t (v i) = 0 := fun i => H (fun _ => v i) (memLp_const _)
+  have h2 : ∀ᵐ t ∂μ, ∀ i, R t (v i) = 0 := ae_all_iff.mpr h1
+  have h3 : ∀ᵐ t ∂μ, R t = 0 := by
+    filter_upwards [h2, hfam] with t ht hf using hf ht
+  refine ⟨toMeasurable μ {t | ¬ R t = 0}, measurableSet_toMeasurable _ _, ?_, ?_⟩
+  · rw [measure_toMeasurable]; exact ae_iff.mp h3
+  · intro t ht w
+    have : R t = 0 := by
+      by_contra hne
+      exact ht (subset_toMeasurable _ _ hne)
+    rw [this]; rfl
+
+end Fab3
+
+theorem OMA.solution : type_of% @OMA.S_mo_140950.main := by
+  intro V _ _ T R μ hcase
   constructor
-  · intro hweak
-    have hconst : ∀ v₀ : V, ∀ᵐ t ∂μ, R t v₀ = 0 := fun v₀ =>
-      hweak (fun _ => v₀) (memLp_const v₀)
-    rcases hsep with hV | hR
-    · obtain ⟨D, hDc, hDd⟩ := TopologicalSpace.exists_countable_dense V
-      have hae : ∀ᵐ t ∂μ, ∀ d ∈ D, R t d = 0 :=
-        (ae_ball_iff hDc).mpr (fun d _ => hconst d)
-      obtain ⟨N, hN_sub, hN_meas, hN_null⟩ :=
-        exists_measurable_superset_of_null (ae_iff.mp hae)
-      refine ⟨N, hN_meas, hN_null, fun t htN v => ?_⟩
-      have ht_D : ∀ d ∈ D, R t d = 0 := by
-        by_contra h
-        exact htN (hN_sub h)
-      have heq : (R t : V → ℝ) = fun _ => (0 : ℝ) :=
-        Continuous.ext_on hDd (R t).continuous continuous_const (fun d hd => ht_D d hd)
-      exact congrFun heq v
-    · obtain ⟨R', hR'_sm, hR_ae⟩ := hR
-      have : SeparableSpace (Set.range R') := hR'_sm.isSeparable_range.separableSpace
-      obtain ⟨D, hDc, hDd⟩ := TopologicalSpace.exists_countable_dense (Set.range R')
-      have hex_wit : ∀ f : Set.range R', f.1 ≠ 0 →
-          ∃ v : V, (2 / 3 : ℝ) * ‖f.1‖ * ‖v‖ < ‖f.1 v‖ := by
-        intro f hf0
-        have hf_pos : 0 < ‖f.1‖ := norm_pos_iff.mpr hf0
-        by_contra hno
-        push Not at hno
-        have hle : ‖f.1‖ ≤ (2 / 3 : ℝ) * ‖f.1‖ :=
-          ContinuousLinearMap.opNorm_le_bound f.1 (by positivity) hno
-        linarith
-      let v_of : Set.range R' → V := fun f =>
-        by classical exact if h : f.1 ≠ 0 then Classical.choose (hex_wit f h) else 0
-      have hv_spec : ∀ f : Set.range R', f.1 ≠ 0 →
-          (2 / 3 : ℝ) * ‖f.1‖ * ‖v_of f‖ < ‖f.1 (v_of f)‖ := by
-        intro f hf0
-        classical
-        simp only [v_of, dif_pos hf0]
-        exact Classical.choose_spec (hex_wit f hf0)
-      have hae_D : ∀ᵐ t ∂μ, ∀ f ∈ D, R t (v_of f) = 0 :=
-        (ae_ball_iff hDc).mpr (fun f _ => hconst (v_of f))
-      have hae : ∀ᵐ t ∂μ, R t = R' t ∧ ∀ f ∈ D, R t (v_of f) = 0 :=
-        hR_ae.and hae_D
-      obtain ⟨N, hN_sub, hN_meas, hN_null⟩ :=
-        exists_measurable_superset_of_null (ae_iff.mp hae)
-      refine ⟨N, hN_meas, hN_null, fun t htN v => ?_⟩
-      have ht_ok : R t = R' t ∧ ∀ f ∈ D, R t (v_of f) = 0 := by
-        by_contra h
-        exact htN (hN_sub h)
-      suffices hzero : R t = 0 by
-        rw [hzero]
-        simp
-      by_contra hRt0
-      have hRt_pos : 0 < ‖R t‖ := norm_pos_iff.mpr hRt0
-      obtain ⟨f, hdist, hfD⟩ :=
-        Metric.dense_iff.mp hDd ⟨R' t, t, rfl⟩ (‖R t‖ / 4) (by positivity)
-      have hdist'' : ‖f.1 - R' t‖ < ‖R t‖ / 4 := by
-        simpa [Metric.mem_ball, Subtype.dist_eq, dist_eq_norm] using hdist
-      have hdist' : ‖f.1 - R t‖ < ‖R t‖ / 4 := by
-        rw [← ht_ok.1] at hdist''
-        exact hdist''
-      have hf_norm : (3 / 4 : ℝ) * ‖R t‖ < ‖f.1‖ := by
-        have htri := norm_add_le (R t - f.1) f.1
-        have hsub : ‖R t - f.1‖ = ‖f.1 - R t‖ := norm_sub_rev (R t) f.1
-        rw [sub_add_cancel, hsub] at htri
-        linarith
-      have hf0 : f.1 ≠ 0 := norm_pos_iff.mp (by linarith)
-      have hwit := hv_spec f hf0
-      have hRtv : R t (v_of f) = 0 := ht_ok.2 f hfD
-      have hfv_eq : f.1 (v_of f) = (f.1 - R t) (v_of f) := by
-        simp [hRtv]
-      have hfv_le : ‖f.1 (v_of f)‖ ≤ ‖f.1 - R t‖ * ‖v_of f‖ := by
-        rw [hfv_eq]
-        exact (f.1 - R t).le_opNorm (v_of f)
-      have hv_pos : 0 < ‖v_of f‖ := by
-        by_contra hv0
-        have hv0' : ‖v_of f‖ = 0 := le_antisymm (not_lt.mp hv0) (norm_nonneg _)
-        rw [hv0', norm_eq_zero.mp hv0', map_zero, norm_zero, mul_zero] at hwit
-        exact lt_irrefl 0 hwit
-      have hpos : 0 < ‖R t‖ * ‖v_of f‖ := mul_pos hRt_pos hv_pos
-      have h1 : (1 / 2 : ℝ) * ‖R t‖ * ‖v_of f‖ < (2 / 3 : ℝ) * ‖f.1‖ * ‖v_of f‖ := by
-        nlinarith
-      have h2 : ‖f.1 - R t‖ * ‖v_of f‖ < (1 / 4 : ℝ) * ‖R t‖ * ‖v_of f‖ := by
-        nlinarith
+  · intro H
+    rcases hcase with hsep | hmeas
+    · haveI := hsep
+      refine Fab3.core μ R H (denseSeq V) (Filter.Eventually.of_forall fun t hall => ?_)
+      have h : (R t : V → ℝ) = ((0 : V →L[ℝ] ℝ) : V → ℝ) :=
+        (denseRange_denseSeq V).equalizer (R t).continuous (0 : V →L[ℝ] ℝ).continuous
+          (funext fun k => by simpa using hall k)
+      exact DFunLike.coe_injective h
+    · obtain ⟨S, ⟨c, hc, hSc⟩, hae⟩ := hmeas.isSeparable_ae_range
+      have hx : ∀ φ : V →L[ℝ] ℝ, ∃ x : V, φ ≠ 0 → ‖φ‖ / 2 * ‖x‖ < ‖φ x‖ := by
+        intro φ
+        by_cases h : φ = 0
+        · exact ⟨0, fun h' => absurd h h'⟩
+        · have hpos := norm_pos_iff.mpr h
+          obtain ⟨x, hx⟩ := φ.exists_mul_lt_of_lt_opNorm (by linarith : (0 : ℝ) ≤ ‖φ‖ / 2)
+            (by linarith : ‖φ‖ / 2 < ‖φ‖)
+          exact ⟨x, fun _ => hx⟩
+      choose xf hxf using hx
+      haveI : Countable c := hc.to_subtype
+      refine Fab3.core μ R H (fun i : c => xf i.1) ?_
+      filter_upwards [hae] with t ht hall
+      by_contra hne
+      have hpos : 0 < ‖R t‖ := norm_pos_iff.mpr hne
+      obtain ⟨φ, hφc, hφ⟩ := Metric.mem_closure_iff.mp (hSc ht) (‖R t‖ / 4) (by linarith)
+      rw [dist_eq_norm] at hφ
+      have hn : ‖R t‖ ≤ ‖R t - φ‖ + ‖φ‖ := by
+        have := norm_add_le (R t - φ) φ
+        simpa using this
+      have hφ0 : φ ≠ 0 := by
+        intro h0; rw [h0, norm_zero] at hn; rw [h0] at hφ; simp at hφ; linarith
+      have h1 := hxf φ hφ0
+      have h2 : R t (xf φ) = 0 := hall ⟨φ, hφc⟩
+      have h3 : ‖φ (xf φ)‖ ≤ ‖R t - φ‖ * ‖xf φ‖ := by
+        have := (R t - φ).le_opNorm (xf φ)
+        rw [sub_apply, h2, zero_sub, norm_neg] at this
+        exact this
+      have hx0 := norm_nonneg (xf φ)
+      have hφn := norm_nonneg φ
       nlinarith
-  · rintro ⟨N, _, hN_null, hN_van⟩ v _
-    rw [ae_iff]
-    refine measure_mono_null (fun t ht => ?_) hN_null
-    by_contra htN
-    exact ht (hN_van t htN (v t))
-
-end OMA.S_mo_140950_Proof
-
-theorem OMA.solution : type_of% @OMA.S_mo_140950.main :=
-  OMA.S_mo_140950_Proof.main_proof
+  · rintro ⟨N, hN, hN0, hNz⟩ v _
+    have : ∀ᵐ t ∂μ, t ∉ N := (measure_eq_zero_iff_ae_notMem).mp hN0
+    filter_upwards [this] with t ht using hNz t ht (v t)

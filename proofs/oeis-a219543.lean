@@ -25,8 +25,8 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a219543.main := by
       have : ¬ 4 ∣ (2⁻¹ + r).den := fun h => ho (by obtain ⟨m, hm⟩ := h.trans h1; exact ⟨m, by omega⟩)
       omega
     · rcases k with _ | k
-      · simp [bernoulli_one, neg_div] at hn
+      · norm_num
       rw [bernoulli_eq_zero_of_odd ⟨k + 1, rfl⟩ (by omega)] at hn
       simp at hn
   intro i j hi hj
-  exact Nat.modEq_iff_dvd.mp (Nat.mod_lcm ((H i hi).trans (H j hj).symm) (hi.trans hj.symm))
+  grind

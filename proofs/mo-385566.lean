@@ -1,6 +1,7 @@
 import OMAStatements.S_mo_385566
 import Mathlib
 
+open Nat Finset Fintype Matrix
 namespace MO385566Aux
 
 open Matrix
@@ -20,7 +21,7 @@ def Good (p : MvPolynomial (Fin n) ℚ) : Prop :=
 theorem good_C (a : ℚ) : Good (MvPolynomial.C a : MvPolynomial (Fin n) ℚ) := by
   refine ⟨Unit, inferInstance, inferInstance, 1, fun _ => 1, fun _ => -MvPolynomial.C a,
     fun _ => -MvPolynomial.C a, ?_, ?_, ?_, by simp, by simp, ?_⟩
-  · intro i j; rw [Matrix.one_apply]; split_ifs <;> simp
+  · intro i j; rw [one_apply]; split_ifs <;> simp
   · intro i; simp
   · intro i; simp [MvPolynomial.totalDegree_neg]
   · simp [dotProduct]
@@ -28,49 +29,49 @@ theorem good_C (a : ℚ) : Good (MvPolynomial.C a : MvPolynomial (Fin n) ℚ) :=
 theorem good_add (p q : MvPolynomial (Fin n) ℚ) (hp : Good p) (hq : Good q) : Good (p + q) := by
   obtain ⟨ι, _, _, D, u, v, w, hD, hu, hv, hdet, hw, rfl⟩ := hp
   obtain ⟨κ, _, _, D', u', v', w', hD', hu', hv', hdet', hw', rfl⟩ := hq
-  refine ⟨ι ⊕ κ, inferInstance, inferInstance, Matrix.fromBlocks D 0 0 D', Sum.elim u u',
+  refine ⟨ι ⊕ κ, inferInstance, inferInstance, fromBlocks D 0 0 D', Sum.elim u u',
     Sum.elim v v', Sum.elim w w', ?_, ?_, ?_, ?_, ?_, ?_⟩
   · rintro (i | i) (j | j) <;> simp [hD, hD']
   · rintro (i | i) <;> simp [hu, hu']
   · rintro (i | i) <;> simp [hv, hv']
-  · rw [Matrix.det_fromBlocks_zero₂₁, hdet, hdet', one_mul]
-  · rw [Matrix.fromBlocks_mulVec]
+  · rw [det_fromBlocks_zero₂₁, hdet, hdet', one_mul]
+  · rw [fromBlocks_mulVec]
     ext (i | i) <;> simp [hw, hw']
-  · simp only [dotProduct, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr]
+  · simp only [dotProduct, sum_sum_type, Sum.elim_inl, Sum.elim_inr]
     ring
 
 theorem good_mul_X (p : MvPolynomial (Fin n) ℚ) (k : Fin n) (hp : Good p) :
     Good (p * MvPolynomial.X k) := by
   obtain ⟨ι, _, _, D, u, v, w, hD, hu, hv, hdet, hw, rfl⟩ := hp
   refine ⟨ι ⊕ Unit, inferInstance, inferInstance,
-    Matrix.fromBlocks D (Matrix.of fun i (_ : Unit) => v i * MvPolynomial.X k) 0 1,
+    fromBlocks D (of fun i (_ : Unit) => v i * MvPolynomial.X k) 0 1,
     Sum.elim u 0, Sum.elim 0 (fun _ => -1),
     Sum.elim (fun i => w i * MvPolynomial.X k) (fun _ => -1), ?_, ?_, ?_, ?_, ?_, ?_⟩
   · rintro (i | i) (j | j)
     · simp [hD]
-    · simp only [Matrix.fromBlocks_apply₁₂, Matrix.of_apply]
+    · simp only [fromBlocks_apply₁₂, of_apply]
       calc (v i * MvPolynomial.X k).totalDegree
           ≤ (v i).totalDegree + (MvPolynomial.X k : MvPolynomial (Fin n) ℚ).totalDegree :=
             MvPolynomial.totalDegree_mul _ _
-        _ ≤ 0 + 1 := add_le_add (hv i) (by simp)
+        _ ≤ 0 + 1 := _root_.add_le_add (hv i) (by simp)
         _ = 1 := by norm_num
     · simp
-    · simp [Matrix.one_apply]
+    · simp [one_apply]
   · rintro (i | i) <;> simp [hu]
   · rintro (i | i) <;> simp [MvPolynomial.totalDegree_neg]
-  · rw [Matrix.det_fromBlocks_zero₂₁, hdet, Matrix.det_one, one_mul]
-  · rw [Matrix.fromBlocks_mulVec]
+  · rw [det_fromBlocks_zero₂₁, hdet, det_one, one_mul]
+  · rw [fromBlocks_mulVec]
     funext x
     rcases x with i | i
     · have e := congrFun hw i
-      simp only [Matrix.mulVec, dotProduct] at e
-      simp [Matrix.mulVec, dotProduct, ← mul_assoc, ← Finset.sum_mul, e]
-    · simp [Matrix.mulVec, dotProduct]
-  · simp only [dotProduct, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr, Pi.zero_apply,
-      zero_mul, Finset.sum_const_zero, add_zero]
+      simp only [mulVec, dotProduct] at e
+      simp [mulVec, dotProduct, ← mul_assoc, ← Finset.sum_mul, e]
+    · simp [mulVec, dotProduct]
+  · simp only [dotProduct, sum_sum_type, Sum.elim_inl, Sum.elim_inr, Pi.zero_apply,
+      zero_mul, sum_const_zero, add_zero]
     rw [neg_mul, Finset.sum_mul]
     congr 1
-    exact Finset.sum_congr rfl fun j _ => by ring
+    exact sum_congr rfl fun j _ => by ring
 
 theorem good_all (p : MvPolynomial (Fin n) ℚ) : Good p :=
   MvPolynomial.induction_on p good_C good_add (fun p k hp => good_mul_X p k hp)
@@ -80,36 +81,36 @@ theorem part1 (p : MvPolynomial (Fin n) ℚ) :
       (∀ i j, (L i j).totalDegree ≤ 1) ∧ L.det = p := by
   obtain ⟨ι, _, _, D, u, v, w, hD, hu, hv, hdet, hw, rfl⟩ := good_all p
   let L : Matrix (ι ⊕ Unit) (ι ⊕ Unit) (MvPolynomial (Fin n) ℚ) :=
-    Matrix.fromBlocks D (Matrix.of fun i (_ : Unit) => v i) (Matrix.of fun (_ : Unit) j => u j) 0
+    fromBlocks D (of fun i (_ : Unit) => v i) (of fun (_ : Unit) j => u j) 0
   let K : Matrix (ι ⊕ Unit) (ι ⊕ Unit) (MvPolynomial (Fin n) ℚ) :=
-    Matrix.fromBlocks 1 (Matrix.of fun i (_ : Unit) => -w i) 0 1
+    fromBlocks 1 (of fun i (_ : Unit) => -w i) 0 1
   have hK : K.det = 1 := by
     simp only [K]
-    rw [Matrix.det_fromBlocks_zero₂₁, Matrix.det_one, Matrix.det_one, one_mul]
-  have hLK : L * K = Matrix.fromBlocks D 0 (Matrix.of fun (_ : Unit) j => u j)
-      (Matrix.of fun (_ : Unit) (_ : Unit) => -(u ⬝ᵥ w)) := by
-    simp only [L, K, Matrix.fromBlocks_multiply]
+    rw [det_fromBlocks_zero₂₁, det_one, det_one, one_mul]
+  have hLK : L * K = fromBlocks D 0 (of fun (_ : Unit) j => u j)
+      (of fun (_ : Unit) (_ : Unit) => -(u ⬝ᵥ w)) := by
+    simp only [L, K, fromBlocks_multiply]
     congr 1
     · simp
     · ext i x
       have e := congrFun hw i
-      simp only [Matrix.mulVec, dotProduct] at e
-      simp only [Matrix.add_apply, Matrix.mul_apply, Matrix.of_apply, Matrix.zero_apply,
-        Fintype.sum_unique, Matrix.one_apply_eq]
+      simp only [mulVec, dotProduct] at e
+      simp only [Matrix.add_apply, mul_apply, of_apply, Matrix.zero_apply,
+        sum_unique, one_apply_eq]
       rw [← e]
-      simp [Finset.sum_neg_distrib, mul_neg]
+      simp [sum_neg_distrib, mul_neg]
     · simp
     · ext x y
-      simp [Matrix.mul_apply, dotProduct, mul_neg, Finset.sum_neg_distrib]
+      simp [mul_apply, dotProduct, mul_neg, sum_neg_distrib]
   have hL : L.det = -(u ⬝ᵥ w) := by
     have h1 := congrArg Matrix.det hLK
-    rw [Matrix.det_mul, hK, mul_one, Matrix.det_fromBlocks_zero₁₂, hdet, one_mul] at h1
+    rw [det_mul, hK, mul_one, det_fromBlocks_zero₁₂, hdet, one_mul] at h1
     rw [h1]
-    simp [Matrix.det_unique]
-  let e := Fintype.equivFin (ι ⊕ Unit)
-  refine ⟨Fintype.card (ι ⊕ Unit), Matrix.reindex e e L, ?_, ?_⟩
+    simp [det_unique]
+  let e := equivFin (ι ⊕ Unit)
+  refine ⟨card (ι ⊕ Unit), reindex e e L, ?_, ?_⟩
   · intro i j
-    simp only [Matrix.reindex_apply, Matrix.submatrix_apply]
+    simp only [reindex_apply, submatrix_apply]
     rcases e.symm i with (a | a) <;> rcases e.symm j with (b | b)
     · simp [L, hD]
     · have := hv a
@@ -117,7 +118,7 @@ theorem part1 (p : MvPolynomial (Fin n) ℚ) :
     · have := hu b
       simp [L]; omega
     · simp [L]
-  · rw [Matrix.det_reindex_self, hL]
+  · rw [det_reindex_self, hL]
 
 end Part1
 
@@ -136,7 +137,7 @@ theorem Nm_pow (d n : ℕ) : ∀ (k : ℕ) (p q : Fin (d + 1) × Fin n),
   induction k with
   | zero =>
     intro p q
-    rw [pow_zero, Matrix.one_apply]
+    rw [pow_zero, one_apply]
     by_cases h : p = q
     · subst h; simp
     · rw [if_neg h, if_neg]
@@ -144,7 +145,7 @@ theorem Nm_pow (d n : ℕ) : ∀ (k : ℕ) (p q : Fin (d + 1) × Fin n),
       exact h (Prod.ext (Fin.ext (by omega)) h2)
   | succ k ih =>
     intro p q
-    rw [pow_succ, Matrix.mul_apply]
+    rw [pow_succ, mul_apply]
     simp_rw [ih]
     by_cases h : q.1.val = p.1.val + (k + 1) ∧ p.2 = q.2
     · rw [if_pos h]
@@ -156,7 +157,7 @@ theorem Nm_pow (d n : ℕ) : ∀ (k : ℕ) (p q : Fin (d + 1) × Fin n),
         rw [if_neg, zero_mul]
         rintro ⟨h1, h2⟩
         exact hr (Prod.ext (Fin.ext h1) h2.symm)
-      · intro hh; exact absurd (Finset.mem_univ _) hh
+      · intro hh; exact absurd (mem_univ _) hh
     · rw [if_neg h]
       apply Finset.sum_eq_zero
       intro r _
@@ -185,21 +186,21 @@ theorem part2 (n : ℕ) (P : Matrix (Fin n) (Fin n) R[X]) :
         (∀ i j, (D i j).natDegree ≤ 1) ∧
         D * E = 1 ∧ E * D = 1 ∧ -(B * E * C) = P := by
   classical
-  let d := Finset.univ.sup (fun ac : Fin n × Fin n => (P ac.1 ac.2).natDegree)
+  let d := univ.sup (fun ac : Fin n × Fin n => (P ac.1 ac.2).natDegree)
   have hdeg : ∀ a c, (P a c).natDegree ≤ d := fun a c =>
-    Finset.le_sup (f := fun ac : Fin n × Fin n => (P ac.1 ac.2).natDegree) (Finset.mem_univ (a, c))
+    le_sup (f := fun ac : Fin n × Fin n => (P ac.1 ac.2).natDegree) (mem_univ (a, c))
   let B : Matrix (Fin n) (Fin (d + 1) × Fin n) R[X] :=
     fun a q => if q.1.val = 0 ∧ a = q.2 then 1 else 0
   let C : Matrix (Fin (d + 1) × Fin n) (Fin n) R[X] :=
     fun q c => -(Polynomial.C ((P q.2 c).coeff q.1.val))
   let N := Nm (R := R) d n
-  refine ⟨d, B, C, 1 - N, ∑ k ∈ Finset.range (d + 1), N ^ k, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨d, B, C, 1 - N, ∑ k ∈ range (d + 1), N ^ k, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro i j; simp only [B]; split_ifs <;> simp
   · intro i j; simp [C]
   · intro i j
     rw [Matrix.sub_apply]
     refine (natDegree_sub_le _ _).trans (max_le ?_ ?_)
-    · rw [Matrix.one_apply]; split_ifs <;> simp
+    · rw [one_apply]; split_ifs <;> simp
     · simp only [N, Nm]; split_ifs
       · exact natDegree_X_le
       · simp
@@ -207,13 +208,13 @@ theorem part2 (n : ℕ) (P : Matrix (Fin n) (Fin n) R[X]) :
   · rw [geom_sum_mul_neg, Nm_nil, sub_zero]
   · refine Matrix.ext fun a c => ?_
     rw [Matrix.neg_apply, Matrix.mul_sum, Matrix.sum_mul, Matrix.sum_apply]
-    have hterm : ∀ k ∈ Finset.range (d + 1), (B * N ^ k * C) a c =
+    have hterm : ∀ k ∈ range (d + 1), (B * N ^ k * C) a c =
         X ^ k * -(Polynomial.C ((P a c).coeff k)) := by
       intro k hk
-      have hk' : k < d + 1 := Finset.mem_range.1 hk
-      rw [Matrix.mul_apply]
+      have hk' : k < d + 1 := mem_range.1 hk
+      rw [mul_apply]
       rw [Finset.sum_eq_single (⟨⟨k, hk'⟩, a⟩ : Fin (d + 1) × Fin n)]
-      · rw [Matrix.mul_apply, Finset.sum_eq_single (⟨⟨0, by omega⟩, a⟩ : Fin (d + 1) × Fin n)]
+      · rw [mul_apply, Finset.sum_eq_single (⟨⟨0, by omega⟩, a⟩ : Fin (d + 1) × Fin n)]
         · simp only [B, C, N, Nm_pow]
           simp
         · intro r _ hr
@@ -221,9 +222,9 @@ theorem part2 (n : ℕ) (P : Matrix (Fin n) (Fin n) R[X]) :
           rw [if_neg, zero_mul]
           rintro ⟨h1, h2⟩
           exact hr (Prod.ext (Fin.ext h1) h2.symm)
-        · intro hh; exact absurd (Finset.mem_univ _) hh
+        · intro hh; exact absurd (mem_univ _) hh
       · intro r _ hr
-        rw [Matrix.mul_apply, Finset.sum_eq_zero, zero_mul]
+        rw [mul_apply, Finset.sum_eq_zero, zero_mul]
         intro s _
         simp only [B, N, Nm_pow]
         split_ifs with h1 h2
@@ -232,11 +233,11 @@ theorem part2 (n : ℕ) (P : Matrix (Fin n) (Fin n) R[X]) :
         · simp
         · simp
         · simp
-      · intro hh; exact absurd (Finset.mem_univ _) hh
-    rw [Finset.sum_congr rfl hterm]
-    rw [← Finset.sum_neg_distrib]
-    conv_rhs => rw [as_sum_range' (P a c) (d + 1) (Nat.lt_succ_of_le (hdeg a c))]
-    refine Finset.sum_congr rfl fun k _ => ?_
+      · intro hh; exact absurd (mem_univ _) hh
+    rw [sum_congr rfl hterm]
+    rw [← sum_neg_distrib]
+    conv_rhs => rw [as_sum_range' (P a c) (d + 1) (lt_succ_of_le (hdeg a c))]
+    refine sum_congr rfl fun k _ => ?_
     rw [mul_neg, neg_neg, ← C_mul_X_pow_eq_monomial, ← X_pow_mul]
 
 end Part2

@@ -1,6 +1,10 @@
 import OMAStatements.S_mo_481912
 import Mathlib
 
+-- Credit: @xor2k, original Lean proof in #76175.
+-- Source: https://mathoverflow.net/questions/481912, equation (2) only.
+-- Henri Cohen conjectured this value numerically.
+
 namespace OMA.P481912
 
 open Filter Topology Finset
@@ -372,11 +376,9 @@ lemma lower_approx (M : ℕ) (hM : 1 ≤ M) : ∃ C : ℝ, ∀ n : ℕ, 2 * (M +
           v ((k : ℝ) / n)) / n) - ∑ m ∈ Icc 1 M, (Φv (min (1 / 2) (1 / (m : ℝ))) - Φv x)|
           ≤ M * ((Lv + 2 * Bv) / n) := by
     rw [← sum_sub_distrib]
-    calc _ ≤ ∑ m ∈ Icc 1 M, |(∑ k ∈ (range (n + 1)).filter
-        (fun k : ℕ => x < (k : ℝ) / n ∧ (k : ℝ) / n ≤ min (1 / 2) (1 / (m : ℝ))),
-          v ((k : ℝ) / n)) / n - (Φv (min (1 / 2) (1 / (m : ℝ))) - Φv x)| := abs_sum_le_sum_abs _ _
-      _ ≤ ∑ m ∈ Icc 1 M, (Lv + 2 * Bv) / n := sum_le_sum hRv
-      _ = M * ((Lv + 2 * Bv) / n) := by rw [sum_const, Nat.card_Icc, nsmul_eq_mul]; simp
+    refine (abs_sum_le_sum_abs _ _).trans ((sum_le_sum hRv).trans ?_)
+    rw [sum_const, Nat.card_Icc, nsmul_eq_mul]
+    simp
   -- assemble
   have hL : Lpart n = (∑ k ∈ B, u ((k : ℝ) / n)) / n -
       ∑ m ∈ Icc 1 M, (∑ k ∈ (range (n + 1)).filter
@@ -395,24 +397,13 @@ lemma lower_approx (M : ℕ) (hM : 1 ≤ M) : ∃ C : ℝ, ∀ n : ℕ, 2 * (M +
   have hC : ((Lu + 2 * Bu) + M * (Lv + 2 * Bv)) / n = (Lu + 2 * Bu) / n + M * ((Lv + 2 * Bv) / n) := by
     ring
   rw [hC]
-  set A1 := (∑ k ∈ B, u ((k : ℝ) / n)) / n - (Φu (1 / 2) - Φu x)
-  set A2 := (∑ m ∈ Icc 1 M, (∑ k ∈ (range (n + 1)).filter
-        (fun k : ℕ => x < (k : ℝ) / n ∧ (k : ℝ) / n ≤ min (1 / 2) (1 / (m : ℝ))),
-          v ((k : ℝ) / n)) / n) - ∑ m ∈ Icc 1 M, (Φv (min (1 / 2) (1 / (m : ℝ))) - Φv x)
-  set A3 := (1 / (n : ℝ)) * ∑ k ∈ S.filter (fun k : ℕ => ¬ x < (k : ℝ) / n), w n k
-  have e : (∑ k ∈ B, u ((k : ℝ) / n)) / n -
-      ∑ m ∈ Icc 1 M, (∑ k ∈ (range (n + 1)).filter
-        (fun k : ℕ => x < (k : ℝ) / n ∧ (k : ℝ) / n ≤ min (1 / 2) (1 / (m : ℝ))),
-          v ((k : ℝ) / n)) / n + A3 -
-      ((Φu (1 / 2) - Φu x) - ∑ m ∈ Icc 1 M, (Φv (min (1 / 2) (1 / (m : ℝ))) - Φv x)) =
-      A1 - A2 + A3 := by simp only [A1, A2]; ring
-  rw [e]
-  have h3 : |A3| ≤ 8 * x := by rw [abs_le]; constructor <;> linarith [hsmall.1, hsmall.2]
-  calc |A1 - A2 + A3| ≤ |A1| + |A2| + |A3| := by
-        calc _ ≤ |A1 - A2| + |A3| := abs_add_le _ _
-          _ ≤ _ := by gcongr; exact abs_sub _ _
-    _ ≤ _ := by gcongr
-
+  have tri (a b c d e : ℝ) :
+      |a - b + c - (d - e)| ≤ |a - d| + |b - e| + |c| := by
+    rw [show a - b + c - (d - e) = (a - d) - (b - e) + c by ring]
+    exact (abs_add_le _ _).trans (add_le_add (abs_sub _ _) le_rfl)
+  apply (tri _ _ _ _ _).trans
+  rw [abs_of_nonneg hsmall.1]
+  exact add_le_add (add_le_add hRu hRvsum) hsmall.2
 
 /-- The sums of 1/j^2 over j = 1, ..., N. -/
 noncomputable def S2 (N : ℕ) : ℝ := ∑ j ∈ range N, 1 / ((j : ℝ) + 1) ^ 2
@@ -490,89 +481,56 @@ lemma tendsto_Q : Tendsto (fun N : ℕ => Q (N + 1)) atTop
 lemma tendsto_Lpart : Tendsto Lpart atTop
     (𝓝 (-Real.eulerMascheroniConstant + 2 - (1 / 2) * (Real.pi ^ 2 / 6))) := by
   set J := -Real.eulerMascheroniConstant + 2 - (1 / 2) * (Real.pi ^ 2 / 6)
-  rw [Metric.tendsto_atTop]
+  rw [Metric.tendsto_nhds]
   intro ε hε
-  obtain ⟨N1, hN1⟩ := (Metric.tendsto_atTop.mp tendsto_Q) (ε / 3) (by positivity)
-  obtain ⟨N2, hN2⟩ := exists_nat_gt (24 / ε)
-  set N := max N1 N2
+  have hε' : 0 < ε / 3 := by positivity
+  -- First fix the cutoff so both the tail and the error in Q are small.
+  have h8 : Tendsto (fun k : ℕ => 8 / ((k : ℝ) + 1)) atTop (𝓝 0) := by
+    simpa only [Function.comp_def, Nat.cast_add, Nat.cast_one] using
+      (tendsto_const_div_atTop_nhds_zero_nat (8 : ℝ)).comp (tendsto_add_atTop_nat 1)
+  obtain ⟨N, hQ, hM⟩ := ((Metric.tendsto_nhds.mp tendsto_Q _ hε').and
+    ((h8.comp (tendsto_add_atTop_nat 1)).eventually_lt_const hε')).exists
+  change dist (Q (N + 1)) J < ε / 3 at hQ
+  change 8 / (((N + 1 : ℕ) : ℝ) + 1) < ε / 3 at hM
+  -- Now C is fixed, so its contribution tends to zero too.
   obtain ⟨C, hC⟩ := lower_approx (N + 1) (by omega)
-  obtain ⟨n0, hn0⟩ := exists_nat_gt (3 * |C| / ε)
-  refine ⟨max n0 (2 * (N + 1 + 1)) + 1, fun n hn => ?_⟩
-  have hn1 : 2 * (N + 1 + 1) ≤ n := by omega
-  have hnpos : (0 : ℝ) < n := by
-    have : 0 < n := by omega
-    exact_mod_cast this
-  have hnn0 : (n0 : ℝ) < n := by
-    have : n0 < n := by omega
-    exact_mod_cast this
-  have h1 := hC n hn1
-  have h2 := hN1 N (le_max_left _ _)
-  rw [Real.dist_eq] at h2 ⊢
-  have h3 : 8 / (((N + 1 : ℕ) : ℝ) + 1) < ε / 3 := by
-    have hN2' : (N2 : ℝ) ≤ N := by exact_mod_cast le_max_right N1 N2
-    rw [div_lt_iff₀ (by positivity)]
-    rw [div_lt_iff₀ hε] at hN2
-    push_cast
-    nlinarith
-  have h4 : C / n < ε / 3 := by
-    have : 3 * |C| / ε < n := lt_trans hn0 hnn0
-    rw [div_lt_iff₀ hε] at this
-    rw [div_lt_iff₀ hnpos]
-    nlinarith [le_abs_self C]
-  calc |Lpart n - J| ≤ |Lpart n - Q (N + 1)| + |Q (N + 1) - J| := abs_sub_le _ _ _
-    _ < ε := by linarith
+  filter_upwards [eventually_ge_atTop (2 * (N + 1 + 1)),
+    (tendsto_const_div_atTop_nhds_zero_nat C).eventually_lt_const hε'] with n hn hcn
+  rw [Real.dist_eq] at hQ ⊢
+  refine (abs_sub_le _ (Q (N + 1)) _).trans_lt ?_
+  linarith [hC n hn]
 
 lemma tail_bounds (N : ℕ) (hN : 1 ≤ N) :
     1 / ((N : ℝ) + 1) ≤ Real.pi ^ 2 / 6 - S2 N ∧ Real.pi ^ 2 / 6 - S2 N ≤ 1 / (N : ℝ) := by
-  have hN' : (1 : ℝ) ≤ N := by exact_mod_cast hN
-  have hup : ∀ K : ℕ, S2 (N + K) - S2 N ≤ 1 / (N : ℝ) - 1 / ((N : ℝ) + K) := by
-    intro K
-    induction K with
-    | zero => simp
-    | succ K ih =>
-      have e : S2 (N + (K + 1)) = S2 (N + K) + 1 / (((N + K : ℕ) : ℝ) + 1) ^ 2 := by
-        rw [← add_assoc, S2, sum_range_succ]; rfl
-      rw [e]
-      push_cast at ih ⊢
-      have hp : (0 : ℝ) < N + K := by positivity
-      have : 1 / ((N : ℝ) + K + 1) ^ 2 ≤ 1 / ((N : ℝ) + K) - 1 / ((N : ℝ) + (K + 1)) := by
-        rw [div_sub_div _ _ hp.ne' (by positivity), div_le_div_iff₀ (by positivity) (by positivity)]
-        nlinarith
-      linarith
-  have hlo : ∀ K : ℕ, 1 / ((N : ℝ) + 1) - 1 / ((N : ℝ) + K + 1) ≤ S2 (N + K) - S2 N := by
-    intro K
-    induction K with
-    | zero => simp
-    | succ K ih =>
-      have e : S2 (N + (K + 1)) = S2 (N + K) + 1 / (((N + K : ℕ) : ℝ) + 1) ^ 2 := by
-        rw [← add_assoc, S2, sum_range_succ]; rfl
-      rw [e]
-      push_cast at ih ⊢
-      have hp : (0 : ℝ) < N + K + 1 := by positivity
-      have : 1 / ((N : ℝ) + K + 1) - 1 / ((N : ℝ) + (K + 1) + 1) ≤ 1 / ((N : ℝ) + K + 1) ^ 2 := by
-        rw [div_sub_div _ _ hp.ne' (by positivity), div_le_div_iff₀ (by positivity) (by positivity)]
-        nlinarith
-      linarith
-  have hT : Tendsto (fun K : ℕ => S2 (N + K) - S2 N) atTop (𝓝 (Real.pi ^ 2 / 6 - S2 N)) := by
-    refine (tendsto_S2.comp ?_).sub_const _
-    exact tendsto_atTop_atTop_of_monotone (fun a b h => by omega) (fun b => ⟨b, by omega⟩)
-  constructor
-  · have hl : Tendsto (fun K : ℕ => 1 / ((N : ℝ) + 1) - 1 / ((N : ℝ) + K + 1)) atTop
-        (𝓝 (1 / ((N : ℝ) + 1) - 0)) := by
-      refine tendsto_const_nhds.sub ?_
-      have := (tendsto_one_div_add_atTop_nhds_zero_nat :
-          Tendsto (fun n : ℕ => 1 / ((n : ℝ) + 1)) atTop (𝓝 0)).comp
-        (tendsto_atTop_atTop_of_monotone (fun a b h => by omega) (fun b => ⟨b, by omega⟩) :
-          Tendsto (fun K : ℕ => N + K) atTop atTop)
-      refine this.congr (fun K => ?_)
-      simp
-    rw [sub_zero] at hl
-    exact le_of_tendsto_of_tendsto hl hT (Eventually.of_forall hlo)
-  · refine le_of_tendsto hT (Eventually.of_forall fun K => ?_)
-    have := hup K
-    have : 0 ≤ 1 / ((N : ℝ) + K) := by positivity
+  -- Adding the two reciprocal corrections gives sequences approaching ζ(2)
+  -- from opposite sides.
+  have hs (k : ℕ) : S2 (k + 1) = S2 k + 1 / ((k : ℝ) + 1) ^ 2 := by
+    rw [S2, sum_range_succ]; rfl
+  have hlo : Monotone (fun k : ℕ => S2 k + 1 / ((k : ℝ) + 1)) := by
+    apply monotone_nat_of_le_succ
+    intro k
+    simp only [hs, Nat.cast_succ]
+    have : 1 / ((k : ℝ) + 1) - 1 / ((k : ℝ) + 1 + 1) ≤ 1 / ((k : ℝ) + 1) ^ 2 := by
+      rw [div_sub_div _ _ (by positivity) (by positivity),
+        div_le_div_iff₀ (by positivity) (by positivity)]
+      nlinarith [Nat.cast_nonneg (α := ℝ) k]
     linarith
-
+  have hhi : AntitoneOn (fun k : ℕ => S2 k + 1 / (k : ℝ)) (Set.Ici 1) := by
+    apply antitoneOn_nat_Ici_of_succ_le
+    intro k hk
+    simp only [hs, Nat.cast_succ]
+    have hk' : (0 : ℝ) < k := Nat.cast_pos.mpr hk
+    have : 1 / ((k : ℝ) + 1) ^ 2 ≤ 1 / (k : ℝ) - 1 / ((k : ℝ) + 1) := by
+      rw [div_sub_div _ _ hk'.ne' (by positivity),
+        div_le_div_iff₀ (by positivity) (by positivity)]
+      nlinarith
+    linarith
+  have hl := hlo.ge_of_tendsto (tendsto_S2.add tendsto_one_div_add_atTop_nhds_zero_nat) N
+  have hu : Real.pi ^ 2 / 6 + 0 ≤ S2 N + 1 / (N : ℝ) := by
+    apply le_of_tendsto (tendsto_S2.add tendsto_one_div_atTop_nhds_zero_nat)
+    filter_upwards [eventually_ge_atTop N] with k hk
+    exact hhi hN (hN.trans hk) hk
+  constructor <;> linarith
 
 lemma up_term (n k : ℕ) (hk1 : 1 ≤ k) (hkn : k < n) (h2 : n < 2 * k) :
     (1 / (n : ℝ)) * w n k =

@@ -39,10 +39,7 @@ theorem OMA.radoWqo419671 (s : ℕ → ℕ × ℕ) :
     · exact not_lt.mp (hmin j1 hj1)
 
 /-- The star on `ℕ` with centre `0`. -/
-def OMA.star419671 : SimpleGraph ℕ where
-  Adj x y := (x = 0 ∧ y ≠ 0) ∨ (x ≠ 0 ∧ y = 0)
-  symm := ⟨fun _ _ h => h.elim (fun h => Or.inr ⟨h.2, h.1⟩) (fun h => Or.inl ⟨h.2, h.1⟩)⟩
-  loopless := ⟨fun _ h => h.elim (fun h => h.2 h.1) (fun h => h.1 h.2)⟩
+def OMA.star419671 : SimpleGraph ℕ := SimpleGraph.starGraph 0
 
 /-- After deleting the edge from a leaf `n` to the centre, the leaf does not reach the centre. -/
 theorem OMA.starLeaf419671 (n : ℕ) (hn : n ≠ 0) (e : Sym2 ℕ) (he : e = s(n, 0)) :
@@ -51,35 +48,25 @@ theorem OMA.starLeaf419671 (n : ℕ) (hn : n ≠ 0) (e : Sym2 ℕ) (he : e = s(n
   cases p with
   | nil => exact hn rfl
   | cons h q =>
-    rw [SimpleGraph.deleteEdges_adj] at h
-    obtain ⟨h1, h2⟩ := h
-    have h3 : (n = 0 ∧ _ ≠ 0) ∨ (n ≠ 0 ∧ _ = 0) := h1
-    rcases h3 with ⟨h3, -⟩ | ⟨-, h3⟩
-    · exact hn h3
-    · rw [h3] at h2
-      exact h2 he.symm
+    rw [SimpleGraph.deleteEdges_adj, OMA.star419671, SimpleGraph.starGraph_adj] at h
+    obtain ⟨⟨-, hcenter⟩, hnot⟩ := h
+    rcases hcenter with hcenter | hcenter
+    · exact hn hcenter
+    · subst_vars
+      apply hnot
+      simp
 
-theorem OMA.starTree419671 : OMA.star419671.IsTree := by
-  refine ⟨(SimpleGraph.connected_iff_exists_forall_reachable _).mpr ⟨0, fun w => ?_⟩, ?_⟩
-  · by_cases hw : w = 0
-    · rw [hw]
-    · exact SimpleGraph.Adj.reachable (Or.inl ⟨rfl, hw⟩)
-  · rw [SimpleGraph.isAcyclic_iff_forall_adj_isBridge]
-    intro v w hvw
-    rw [SimpleGraph.isBridge_iff]
-    have h : (v = 0 ∧ w ≠ 0) ∨ (v ≠ 0 ∧ w = 0) := hvw
-    rcases h with ⟨hv, hw⟩ | ⟨hv, hw⟩
-    · rw [hv]
-      exact fun hr => OMA.starLeaf419671 w hw _ Sym2.eq_swap hr.symm
-    · rw [hw]
-      exact OMA.starLeaf419671 v hv _ rfl
+theorem OMA.starTree419671 : OMA.star419671.IsTree :=
+  SimpleGraph.isTree_starGraph 0
 
 theorem OMA.starRayless419671 :
     ¬ ∃ p : ℕ → ℕ, Function.Injective p ∧ ∀ t, OMA.star419671.Adj (p t) (p (t + 1)) := by
   rintro ⟨p, hinj, hadj⟩
-  have h0 : (p 0 = 0 ∧ p 1 ≠ 0) ∨ (p 0 ≠ 0 ∧ p 1 = 0) := hadj 0
-  have h1 : (p 1 = 0 ∧ p 2 ≠ 0) ∨ (p 1 ≠ 0 ∧ p 2 = 0) := hadj 1
-  have h2 : (p 2 = 0 ∧ p 3 ≠ 0) ∨ (p 2 ≠ 0 ∧ p 3 = 0) := hadj 2
+  have h0 := hadj 0
+  have h1 := hadj 1
+  have h2 := hadj 2
+  simp only [OMA.star419671, SimpleGraph.starGraph_adj] at h0 h1 h2
+  norm_num at h0 h1 h2
   have e02 : p 0 ≠ p 2 := fun h => absurd (hinj h) (by norm_num)
   have e13 : p 1 ≠ p 3 := fun h => absurd (hinj h) (by norm_num)
   omega

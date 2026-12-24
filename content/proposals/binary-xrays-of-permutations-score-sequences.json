@@ -1,0 +1,25 @@
+{
+ "id": "binary-xrays-of-permutations-score-sequences",
+ "title": "Is every tournament score sequence realised by a binary X-ray of a permutation?",
+ "statement": "For a permutation $\\pi$ of $[n]=\\{1,\\dots,n\\}$, its X-ray is the sequence of antidiagonal sums of its permutation matrix, i.e. the multiset $\\{j+\\pi(j): j\\in[n]\\}$; it is binary when these $n$ values are pairwise distinct. A tournament score sequence is a nondecreasing sequence $d_1\\le\\dots\\le d_n$ of out-degrees of a tournament on $n$ vertices (equivalently, by Landau's theorem, $\\sum_{i\\le k} d_i\\ge\\binom k2$ for all $k$ with equality for $k=n$). Is it true that for every $n\\ge1$ and every tournament score sequence $d_1\\le\\dots\\le d_n$ there is a permutation $\\pi$ of $[n]$ with $\\{j+\\pi(j): j\\in[n]\\}=\\{d_i+i+1: i\\in[n]\\}$? Equivalently: is the number of binary X-rays of permutations of $[n]$ equal to the number of tournament score sequences on $n$ vertices (OEIS A000571)?",
+ "why_open": "Conjecture 5 of C. Bebeacua, T. Mansour, A. Postnikov and S. Severini, 'On the X-rays of permutations' (Electron. Notes Discrete Math. 20 (2005) 193-203; arXiv:math/0506334). They prove that binary X-rays inject into the lattice points of a polytope that are counted by the score sequences (Proposition 4: $b_n\\le s_n$), so only surjectivity is open. The conjecture is restated as Conjecture 1.2 by M. Davis and M. W. Schroeder (arXiv:2606.21532) and as Conjecture 1.5 by B. Li, Y. Liu and Y. Yao (arXiv:2608.01442). Bebeacua et al. note that it is equivalent to Conjecture 2.2 of the literature on extremal Skolem sequences and that its analogue for non-binary X-rays is false. A. Karpov and D. Karabekyan (arXiv:2612.15764, December 2026, Conjecture 2 and Section 10) state that it is still open, show that it implies their Conjecture 1 (every tournament score sequence is the score sequence of a three-voter majority tournament with no unanimous pair), and cite partial progress: Li et al. (2026) realise every admissible binary sequence as the X-ray of a doubly stochastic matrix, and Davis and Schroeder (2026) embed it in a more general conjecture with supporting computations. Independent check by the proposer: an exhaustive backtracking search finds a permutation for every score sequence with $n\\le 13$ (1, 1, 2, 4, 9, 22, 59, 167, 490, 1486, 4639, 14805 and 48107 sequences, matching A000571).",
+ "references": [
+  "https://arxiv.org/abs/math/0506334",
+  "https://doi.org/10.1016/j.endm.2005.05.063",
+  "https://arxiv.org/abs/2612.15764",
+  "https://oeis.org/A000571",
+  "https://arxiv.org/abs/2606.21532",
+  "https://arxiv.org/abs/2608.01442"
+ ],
+ "fields": [
+  "Combinatorics"
+ ],
+ "authors": [
+  "Cecilia Bebeacua",
+  "Toufik Mansour",
+  "Alexander Postnikov",
+  "Simone Severini"
+ ],
+ "year": 2005,
+ "proposer": "jswiergo"
+}

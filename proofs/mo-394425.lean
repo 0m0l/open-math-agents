@@ -9,7 +9,6 @@ theorem OMA.solution : type_of% @OMA.S_mo_394425.main := by
   let u : K[X] := X^p-X
   have ud : derivative u = -1 := by simp [u, derivative_pow]
   have un : u.natDegree = p := by
-    unfold u
     rw [natDegree_sub_eq_left_of_natDegree_lt] <;> simp <;> omega
   refine ⟨u, u^3 + C b, rfl, ?_, ?_, un, ?_, ?_⟩
   · rw [separable_def]
@@ -22,13 +21,10 @@ theorem OMA.solution : type_of% @OMA.S_mo_394425.main := by
     apply IsCoprime.mul_right
     · apply IsCoprime.mul_right
       · refine ⟨0, C (3:K)⁻¹, ?_⟩
-        rw [zero_mul, zero_add, ← C_mul]; simp [tc]
+        aesop
       · exact hc.pow_right
     · exact isCoprime_one_right.neg_right
-  · rw [natDegree_add_eq_left_of_natDegree_lt, natDegree_pow, un, Nat.mul_comm]
-    simp [un]; omega
+  · simp_all
   · intro a
     simpa [separable_def, ud] using (isCoprime_one_right (x := u-C a)).neg_right
-  · intro he
-    have hh := congrArg derivative he
-    simp [ud, derivative_pow] at hh
+  · aesop

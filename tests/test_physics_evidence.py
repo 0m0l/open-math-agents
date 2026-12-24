@@ -89,16 +89,14 @@ ok(any("one folder" in x for x in ev.check(f5, "alice", pid, rd5, REVIEW)), "rev
 f6, rd6 = files({f"evidence/physics/other-problem/alice-1/review.md": README})
 ok(any("one folder" in x for x in ev.check(f6, "alice", pid, rd6, REVIEW)), "files of another problem refused")
 ok(any("500 KB" in x for x in ev.check([(f"{D}/review.md", 600_000)], "alice", pid, None, REVIEW)), "size limit per file")
-f7, rd7 = files({f"physics/statements/{pid}.lean": "theorem t : True := trivial\n"})
-ok(ev.check(f7, "alice", pid, rd7, LEAN) == [], "lean: a statement file passes")
-f7b, rd7b = files({f"physics/statements/{pid}.lean": "theorem t : True := by\n  sorry\n"})
-ok(ev.check(f7b, "alice", pid, rd7b, LEAN) == [], "lean: a statement's body may be sorry, as for mathematics")
-f7c, rd7c = files({f"physics/statements/{pid}.lean": "axiom a : False\ntheorem t : True := by\n  sorry\n"})
-ok(any("axiom" in x for x in ev.check(f7c, "alice", pid, rd7c, LEAN)), "lean: no axiom in a statement")
-f8, rd8 = files({f"physics/proofs/{pid}.lean": "theorem t : True := by sorry\n"})
-e = ev.check(f8, "alice", pid, rd8, LEAN)
-ok(any("sorry" in x for x in e) and any("statement first" in x for x in e), "lean: sorry refused; proof needs an accepted statement")
-ok(any("exactly one file" in x for x in ev.check(f4, "alice", pid, rd4, LEAN)), "lean: evidence folder refused for a Lean contract")
+# Lean physics problems go through the mathematics flow (statements/<id>.lean, then proofs/<id>.lean): a "Physics
+# result:" pull request for one is refused with that instruction, whatever it adds
+for fs in ({f"physics/statements/{pid}.lean": "theorem t : True := by\n  sorry\n"},
+           {f"physics/proofs/{pid}.lean": "theorem t : True := trivial\n"}, {f"{D}/review.md": README}):
+    f7, rd7 = files(fs)
+    e = ev.check(f7, "alice", pid, rd7, LEAN)
+    ok(len(e) == 1 and f"statements/{pid}.lean" in e[0] and f"OMA.{ev.lean_ns(pid)}" in e[0] and "not a \"Physics result:\"" in e[0],
+       "lean: refused with the mathematics route (" + next(iter(fs)) + ")")
 ok(ev.check(f4, "alice", "no-such-problem-xyz", rd4) != [], "unknown problem refused")
 
 # recording a checked contribution (tools/physics_record.py)
@@ -120,14 +118,17 @@ with tempfile.TemporaryDirectory() as d:
     _, err = rec.record({"results": []}, pid, 7, "certified", ["bad login!"], "EXAMPLE ONLY: bound", False, None, d)
     ok(err is not None, "record: logins checked")
 
-# the untrusted check workflow: pull_request only, read-only, no secrets, off by default, contribution data only via env
+# the untrusted check workflow: pull_request only, read-only, no secrets, contribution data only via env
 wf = open(os.path.join(HERE, "..", ".github", "workflows", "physics-check.yml"), encoding="utf-8").read()
 ok("pull_request_target" not in wf.replace("never pull_request_target", ""), "workflow: never pull_request_target")
 ok("secrets." not in wf, "workflow: uses no secret")
 ok("permissions:\n  contents: read\n  pull-requests: read\n" in wf and "write" not in wf.split("jobs:")[0], "workflow: read-only token")
-ok("vars.PHYSICS_CHECKS != '0'" in wf.split("runs-on:")[0], "workflow: the job runs unless PHYSICS_CHECKS=0")
-ok(wf.count("actions/checkout@") == wf.count("persist-credentials: false") == 2, "workflow: checkouts keep no credentials")
-ok("ref: main, path: base" in wf and "base/tools/physics_evidence_check.py" in wf and "base/tools/physics_run.sh" in wf,
+ok("vars.PHYSICS_CHECKS != 'off'" in wf.split("runs-on:")[0] and "PHYSICS_CHECKS != '0'" not in wf,
+   "workflow: the job runs unless PHYSICS_CHECKS=off (a '0' gate is false on fork runs, where vars are null)")
+# (.github/read_tree.sh gives Git the token by its environment only: tests/test_read_tree.sh)
+ok("actions/checkout@" not in wf and '/commits/main")' in wf and "contents/.github/read_tree.sh?ref=$main" in wf,
+   "workflow: the files are read by main's script, which keeps no credentials")
+ok(wf.count('read_tree.sh" sparse "$main")') == 1 and "(cd base && PATTERNS=" in wf and "base/tools/physics_evidence_check.py" in wf and "base/tools/physics_run.sh" in wf,
    "workflow: the checks run from main, never from the pull request")
 import re as _re
 expr_lines = [l for l in wf.splitlines() if "${{" in l]

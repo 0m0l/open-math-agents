@@ -1,306 +1,312 @@
 import OMAStatements.S_mo_99815
-import Mathlib
+import Mathlib.Algebra.Module.LinearMap.FiniteRange
+import Mathlib.Analysis.Normed.Ring.Units
+import Mathlib.Analysis.Normed.Operator.NormedSpace
+import Mathlib.Analysis.Normed.Operator.Banach
+import Mathlib.Analysis.Normed.Operator.BoundedLinearMaps
+import Mathlib.Analysis.Normed.Operator.Prod
+import Mathlib.Topology.ContinuousMap.Bounded.Normed
+import Mathlib.LinearAlgebra.FiniteDimensional.Basic
+import Mathlib.Analysis.Normed.Algebra.Basic
 
-/-! A closed complex operator algebra with a parity obstruction. The underlying
-space consists of three copies of the bounded complex sequences. On a common
-finite-codimensional subspace, operators in the dense subalgebra have diagonal
-form with equal first and second blocks. One-sided perturbations of the shift
-exist in both directions. A two-sided inverse near the shift would identify
-finite-dimensional quotients of opposite parity. -/
-namespace BanachParity
-open BoundedContinuousFunction
 noncomputable section
-abbrev H := ℕ →ᵇ ℂ
-abbrev W := H × H × H
-abbrev Op := W →L[ℂ] W
-abbrev O := H →L[ℂ] H
 
-private def pad (t : ℂ × H) : H := ofNormedAddCommGroupDiscrete
-    (fun n => Nat.casesOn n t.1 (fun k => t.2 k)) ‖t‖ (by
-      intro n
-      cases n with
-      | zero => exact norm_fst_le t
-      | succ n => exact (t.2.norm_coe_le_norm n).trans (norm_snd_le t))
+open ContinuousLinearMap LinearMap.FiniteRangeSetoid
+open scoped BoundedContinuousFunction
 
-private def tail (x : H) : H := x.compContinuous ⟨Nat.succ,continuous_of_discreteTopology⟩
+private abbrev H := ℕ →ᵇ ℂ
+private abbrev Op := H →L[ℂ] H
+private abbrev Big := (H × H) →L[ℂ] (H × H)
+private abbrev Ambient := Big × Op
 
-private def insert : ℂ × H →L[ℂ] H :=
-  LinearMap.mkContinuous
-    { toFun := pad
-      map_add' := by intro x y; ext n; cases n <;> rfl
-      map_smul' := by intro c x; ext n; cases n <;> rfl } 1 (by
-        intro x; rw [one_mul]; exact (BoundedContinuousFunction.norm_le (norm_nonneg x)).mpr
-          (fun n => by cases n with
-                       | zero => exact norm_fst_le x
-                       | succ k => exact (x.2.norm_coe_le_norm k).trans (norm_snd_le x)))
+private def diag (a b : Op) : Big := a.prodMap b
 
-private def remove : H →L[ℂ] ℂ × H :=
-  LinearMap.mkContinuous
-    { toFun := fun x => (x 0,tail x)
-      map_add' := by intro x y; apply Prod.ext rfl; ext; rfl
-      map_smul' := by intro c x; apply Prod.ext rfl; ext; rfl } 1 (by
-        intro x
-        change max ‖x 0‖ ‖tail x‖ ≤ 1 * ‖x‖
-        rw [one_mul]
-        exact max_le (x.norm_coe_le_norm 0) ((BoundedContinuousFunction.norm_le (norm_nonneg _)).mpr
-          fun n => x.norm_coe_le_norm (n+1)))
-
-def split : H ≃L[ℂ] ℂ × H :=
-  { remove with
-    invFun := insert
-    left_inv := by intro x; ext n; cases n <;> rfl
-    right_inv := by intro x; apply Prod.ext rfl; ext; rfl
-    continuous_toFun := remove.continuous
-    continuous_invFun := insert.continuous }
-
-
-private abbrev Cofinite (D : Submodule ℂ H) := FiniteDimensional ℂ (H ⧸ D)
-
-private theorem cofinite_ker {E : Type} [AddCommGroup E] [Module ℂ E] [FiniteDimensional ℂ E]
-    (f : H →ₗ[ℂ] E) : Cofinite (LinearMap.ker f) :=
-  Module.Finite.equiv f.quotKerEquivRange.symm
-
-private theorem cofinite_inf {D F : Submodule ℂ H} (hD : Cofinite D) (hF : Cofinite F) :
-    Cofinite (D ⊓ F) := by
-  have h := cofinite_ker (D.mkQ.prod F.mkQ)
-  simpa [LinearMap.ker_prod] using h
-
-private theorem cofinite_pre {D : Submodule ℂ H} (hD : Cofinite D) (a : O) :
-    Cofinite (D.comap a.toLinearMap) := by
-  have h := cofinite_ker (D.mkQ.comp a.toLinearMap)
-  simpa [LinearMap.ker_comp] using h
-
-private theorem cofinite_top : Cofinite (⊤ : Submodule ℂ H) := by
-  simp
-
-def acts (u : Op) (a c : O) (D : Submodule ℂ H) : Prop :=
-  ∀ x ∈ D, ∀ y ∈ D, ∀ z ∈ D, u (x,y,z) = (a x,a y,c z)
-
-private theorem acts_shrink {u a c D} (h : acts u a c D) {F : Submodule ℂ H} (hf : F ≤ D) :
-    acts u a c F := fun x hx y hy z hz => h x (hf hx) y (hf hy) z (hf hz)
-
-def core : Subalgebra ℂ Op where
-  carrier := {u | ∃ (a c : O) (D : Submodule ℂ H), Cofinite D ∧ acts u a c D}
-  algebraMap_mem' r := ⟨algebraMap ℂ O r,algebraMap ℂ O r,⊤,cofinite_top,fun _ _ _ _ _ _ => rfl⟩
+-- The second component records the lower diagonal block up to finite rank.
+-- Taking the norm closure gives the Banach algebra used below.
+private def raw : Subalgebra ℂ Ambient where
+  carrier := {p | ∃ a : Op, p.1.toLinearMap ≈ (diag a p.2).toLinearMap}
+  algebraMap_mem' z := ⟨algebraMap ℂ Op z, Setoid.refl _⟩
   add_mem' := by
-    rintro u v ⟨a,c,D,hD,hu⟩ ⟨b,e,F,hF,hv⟩
-    refine ⟨a+b,c+e,D⊓F,cofinite_inf hD hF,?_⟩
-    intro x hx y hy z hz
-    change u _ + v _ = _
-    rw [hu _ hx.1 _ hy.1 _ hz.1,hv _ hx.2 _ hy.2 _ hz.2]
-    rfl
+    rintro p q ⟨a, ha⟩ ⟨b, hb⟩
+    refine ⟨a+b, equiv_iff_hasFiniteRange.mpr ?_⟩
+    have he : (p + q).1.toLinearMap - (diag (a+b) (p+q).2).toLinearMap =
+        (p.1.toLinearMap - (diag a p.2).toLinearMap) +
+        (q.1.toLinearMap - (diag b q.2).toLinearMap) := by
+      apply LinearMap.ext
+      intro x
+      change (p.1 x + q.1 x) - ((a+b) x.1, (p.2+q.2) x.2) = _
+      rw [show ((a+b) x.1, (p.2+q.2) x.2) = diag a p.2 x + diag b q.2 x from rfl]
+      change _ = (p.1 x - diag a p.2 x) + (q.1 x - diag b q.2 x)
+      abel
+    rw [he]
+    exact (equiv_iff_hasFiniteRange.mp ha).add (equiv_iff_hasFiniteRange.mp hb)
   mul_mem' := by
-    rintro u v ⟨a,c,D,hD,hu⟩ ⟨b,e,F,hF,hv⟩
-    let K := F ⊓ D.comap b.toLinearMap ⊓ D.comap e.toLinearMap
-    refine ⟨a*b,c*e,K,cofinite_inf (cofinite_inf hF (cofinite_pre hD b)) (cofinite_pre hD e),?_⟩
-    intro x hx y hy z hz
-    change u (v _) = _
-    rw [hv _ hx.1.1 _ hy.1.1 _ hz.1.1]
-    exact hu (b x) hx.1.2 (b y) hy.1.2 (e z) hz.2
+    rintro p q ⟨a, ha⟩ ⟨b, hb⟩
+    exact ⟨a*b, equiv_comp hb ha⟩
 
-abbrev closedAlg := core.topologicalClosure
-abbrev A := ↥closedAlg
+private abbrev A := raw.topologicalClosure
 
+-- An injective finite-rank perturbation of the identity is surjective.
+-- Its restriction to the finite-dimensional range of the difference suffices.
+private theorem finite_perturbation {E : Type*} [AddCommGroup E] [Module ℂ E]
+    (f : E →ₗ[ℂ] E) (hf : (f - LinearMap.id).HasFiniteRange)
+    (hi : Function.Injective f) : Function.Surjective f := by
+  let W := LinearMap.range (f - LinearMap.id)
+  have : Module.Finite ℂ W := Module.Finite.of_fg hf
+  have hm (v : E) (hv : v ∈ W) : f v ∈ W := by
+    have hd : f v - v ∈ W := ⟨v, rfl⟩
+    simpa using W.add_mem hd hv
+  let g := f.restrict hm
+  have hg : Function.Injective g := fun x y h => Subtype.ext (hi (congrArg Subtype.val h))
+  have hs := (LinearMap.injective_iff_surjective (f := g)).mp hg
+  intro x
+  obtain ⟨v, hv⟩ := hs ⟨f x - x, ⟨x, rfl⟩⟩
+  refine ⟨x-v, ?_⟩
+  have he : f v = f x - x := congrArg Subtype.val hv
+  rw [map_sub, he, sub_sub_cancel]
 
-def head : H →L[ℂ] ℂ := (ContinuousLinearMap.fst ℂ ℂ H).comp split.toContinuousLinearMap
-def S : O := split.symm.toContinuousLinearMap.comp (ContinuousLinearMap.inr ℂ ℂ H)
-def B : O := (ContinuousLinearMap.snd ℂ ℂ H).comp split.toContinuousLinearMap
-def P : O := (split.symm.toContinuousLinearMap.comp (ContinuousLinearMap.inl ℂ ℂ H)).comp head
+-- R duplicates the first coordinate. L drops it, and 1 - R * L has rank one.
+private def R : Op :=
+  BoundedContinuousFunction.compContinuousCLM ℂ ℂ ⟨Nat.pred, continuous_of_discreteTopology⟩
 
-@[simp] private theorem BS (x : H) : B (S x) = x := by
-  change (split (split.symm (0,x))).2 = x
-  simp
-@[simp] private theorem PS (x : H) : P (S x) = 0 := by
-  change split.symm ((split (split.symm (0,x))).1, (0:H)) = 0
-  simp
-@[simp] private theorem BP (x : H) : B (P x) = 0 := by
-  change (split (split.symm ((split x).1,(0:H)))).2 = 0
-  simp
-@[simp] private theorem PP (x : H) : P (P x) = P x := by
-  change split.symm ((split (split.symm ((split x).1,(0:H)))).1,0) = _
-  simp; rfl
-private theorem PSB (x : H) : P x + S (B x) = x := by
-  apply split.injective
-  change split (split.symm ((split x).1,0) + split.symm (0,(split x).2)) = _
-  simp
+private def L : Op :=
+  BoundedContinuousFunction.compContinuousCLM ℂ ℂ ⟨Nat.succ, continuous_of_discreteTopology⟩
 
-private def block (a c v w : O) : Op :=
-  let f := ContinuousLinearMap.fst ℂ H (H × H)
-  let s := ContinuousLinearMap.snd ℂ H (H × H)
-  let g := (ContinuousLinearMap.fst ℂ H H).comp s
-  let h := (ContinuousLinearMap.snd ℂ H H).comp s
-  (a.comp f + v.comp h).prod ((a.comp g).prod (w.comp f + c.comp h))
+private def P : Op := 1 - R * L
 
-private theorem block_apply (a c v w : O) (x y z : H) :
-    block a c v w (x,y,z) = (a x + v z, a y, w x + c z) := rfl
+private theorem LR (x : H) : L (R x) = x := by ext n; rfl
 
-private theorem block_mem (a c : O) (v w : ℂ) : block a c (v • P) (w • P) ∈ core := by
-  refine ⟨a,c,LinearMap.ker head.toLinearMap,cofinite_ker _,?_⟩
-  intro x hx y _ z hz
-  have hh (t : H) (ht : t ∈ LinearMap.ker head.toLinearMap) : P t = 0 := by
-    change head t = 0 at ht
-    change split.symm (head t,0) = 0
-    simp [ht]
-  simp [block_apply,hh x hx,hh z hz]
+private def spike : H := BoundedContinuousFunction.ofNormedAddCommGroupDiscrete
+  (fun n : ℕ => if n = 0 then (1 : ℂ) else 0) 1 (by intro n; split <;> simp)
 
-private def mkBlock (a c : O) (v w : ℂ) : A :=
-  ⟨block a c (v • P) (w • P),core.le_topologicalClosure (block_mem a c v w)⟩
-
-private theorem mb (a c : O) (v w : ℂ) (x y z : H) :
-    (mkBlock a c v w : Op) (x,y,z) = (a x + v • P z, a y, w • P x + c z) := rfl
-
-private def T : A := mkBlock 0 S 0 0
-private def L : A := mkBlock 1 0 0 0
-private def R : A := mkBlock B 0 0 1
-
-private theorem left_approx (r : ℂ) (hr : r ≠ 0) :
-    ∃ b : A, b * (T + r • L) = 1 := by
-  refine ⟨mkBlock (r⁻¹ • 1) B 0 0,?_⟩
-  apply Subtype.ext
-  apply ContinuousLinearMap.ext
-  rintro ⟨x,y,z⟩
-  change (mkBlock _ _ _ _ : Op) ((T : Op) (x,y,z) + r • (L : Op) (x,y,z)) = (x,y,z)
-  simp [T,L,mb,hr,smul_smul]
-
-private theorem right_approx (r : ℂ) (hr : r ≠ 0) :
-    ∃ b : A, (T + r • R) * b = 1 := by
-  refine ⟨mkBlock (r⁻¹ • S) B r⁻¹ 0,?_⟩
-  apply Subtype.ext
-  apply ContinuousLinearMap.ext
-  rintro ⟨x,y,z⟩
-  change (T : Op) ((mkBlock _ _ _ _ : Op) (x,y,z)) +
-    r • (R : Op) ((mkBlock _ _ _ _ : Op) (x,y,z)) = (x,y,z)
-  simp [T,R,mb,hr,smul_smul,add_comm (S (B z)),PSB]
-
-private theorem in_closure (v : A) (s : Set A)
-    (hs : ∀ r : ℂ, r ≠ 0 → T + r • v ∈ s) : T ∈ closure s := by
-  have h : (0 : ℂ) ∈ closure ({0}ᶜ : Set ℂ) := by rw [closure_compl_singleton]; trivial
-  have hc : Continuous (fun r : ℂ => T+r • v) := continuous_const.add (continuous_id.smul continuous_const)
-  have hi := mem_closure_image hc.continuousAt h
-  have result := closure_mono (Set.image_subset_iff.mpr (fun r hr => hs r hr)) hi
-  simpa only [zero_smul,add_zero] using result
-
-private theorem one_sided :
-    T ∈ closure {a : A | ∃ b : A, b*a=1} ∩ closure {a : A | ∃ b : A, a*b=1} :=
-  ⟨in_closure L _ left_approx,in_closure R _ right_approx⟩
-
-
-/-- Quotienting a product by a product of subspaces keeps the two quotients. -/
-private def quotientProd {E F : Type} [AddCommGroup E] [Module ℂ E] [AddCommGroup F] [Module ℂ F]
-    (D : Submodule ℂ E) (K : Submodule ℂ F) :
-    ((E × F) ⧸ D.prod K) ≃ₗ[ℂ] ((E ⧸ D) × (F ⧸ K)) := by
-  let f := D.mkQ.prodMap K.mkQ
-  have hk : LinearMap.ker f = D.prod K := by simp [f,LinearMap.ker_prodMap]
-  have hf : Function.Surjective f := by
-    rintro ⟨u,v⟩
-    obtain ⟨x,rfl⟩ := D.mkQ_surjective u
-    obtain ⟨y,rfl⟩ := K.mkQ_surjective v
-    exact ⟨(x,y),rfl⟩
-  exact (Submodule.quotEquivOfEq _ _ hk.symm).trans (f.quotKerEquivOfSurjective hf)
-
-/-- The domain and range quotients of an invertible map have equal dimension.
-The two repeated blocks contribute even dimension, whereas the unmatched
-scalar coordinate in the third block contributes one. -/
-private theorem parity (e : W ≃ₗ[ℂ] (H × H × (ℂ × H))) (a : H →ₗ[ℂ] H)
-    (D : Submodule ℂ H) (hD : Cofinite D)
-    (he : ∀ x ∈ D, ∀ y ∈ D, ∀ z ∈ D, e (x,y,z) = (a x,a y,(0,z))) : False := by
-  let E := D.map a
-  let Z : Submodule ℂ ℂ := ⊥
-  let K := D.prod (D.prod D)
-  let J := E.prod (E.prod (Z.prod D))
-  have hj : K.map e.toLinearMap = J := by
-    ext t
-    constructor
-    · rintro ⟨⟨x,y,z⟩,hx,rfl⟩
-      change e (x,y,z) ∈ J
-      rw [he _ hx.1 _ hx.2.1 _ hx.2.2]
-      exact ⟨⟨x,hx.1,rfl⟩,⟨y,hx.2.1,rfl⟩,Submodule.zero_mem _,hx.2.2⟩
-    · rintro ⟨⟨x,hx,h1⟩,⟨y,hy,h2⟩,hz,hw⟩
-      refine ⟨(x,y,t.2.2.2),⟨hx,hy,hw⟩,?_⟩
-      change e _ = t
-      rw [he _ hx _ hy _ hw]
-      change t.2.2.1 = 0 at hz
-      exact Prod.ext h1 (Prod.ext h2 (Prod.ext hz.symm rfl))
-  let domain := (quotientProd D (D.prod D)).trans
-    ((LinearEquiv.refl ℂ _).prodCongr (quotientProd D D))
-  let target := (quotientProd E (E.prod (Z.prod D))).trans
-    ((LinearEquiv.refl ℂ _).prodCongr ((quotientProd E (Z.prod D)).trans
-      ((LinearEquiv.refl ℂ _).prodCongr ((quotientProd Z D).trans
-        ((Z.quotEquivOfEqBot rfl).prodCongr (LinearEquiv.refl ℂ _))))))
-  let q := domain.symm.trans ((Submodule.Quotient.equiv K J e hj).trans target)
-  let : FiniteDimensional ℂ ((H ⧸ E) × (H ⧸ E) × ℂ × (H ⧸ D)) := Module.Finite.equiv q
-  let : FiniteDimensional ℂ (H ⧸ E) := Module.Finite.of_surjective
-    (LinearMap.fst ℂ (H ⧸ E) ((H ⧸ E) × ℂ × (H ⧸ D))) (fun x => ⟨(x,0),rfl⟩)
-  have h := q.finrank_eq
-  simp only [Module.finrank_prod,Module.finrank_self] at h
-  omega
-
-
-private def lastIn : H →L[ℂ] W :=
-  (ContinuousLinearMap.inr ℂ H (H × H)).comp (ContinuousLinearMap.inr ℂ H H)
-private def lastOut : W →L[ℂ] H :=
-  (ContinuousLinearMap.snd ℂ H H).comp (ContinuousLinearMap.snd ℂ H (H × H))
-private def third (u : Op) : O := lastOut.comp (u.comp lastIn)
-private def correct (u : Op) : O := 1 + (third u-S)*B
-private def neighborhood : Set Op := {u | IsUnit (correct u)}
-
-private theorem correct_shift (u : Op) (x : H) : correct u (S x) = third u x := by
-  change S x + (third u (B (S x)) - S (B (S x))) = _
-  rw [BS]; abel
-
-private theorem open_neighborhood : IsOpen neighborhood := by
-  have h : Continuous correct := by unfold correct third; fun_prop
-  exact (Units.isOpen (R := O)).preimage h
-
-private theorem target_neighborhood : (T : Op) ∈ neighborhood := by
-  have ht : third (T : Op) = S := by
-    ext1 x
-    change ((T : Op) ((0:H),(0:H),x)).2.2 = S x
-    simp [T,mb]
-  change IsUnit (1 + (third (T : Op)-S)*B)
-  simp [ht]
-
-private theorem excludes_core (u : Op) (hu : u ∈ core) (hn : u ∈ neighborhood) :
-    ¬ IsUnit u := by
-  intro hunit
-  obtain ⟨a,c,D,hD,hacts⟩ := hu
-  change IsUnit (correct u) at hn
-  let g := ContinuousLinearEquiv.unitsEquiv ℂ H hn.unit
-  let e := ContinuousLinearEquiv.unitsEquiv ℂ W hunit.unit
-  let out := (LinearEquiv.refl ℂ H).prodCongr ((LinearEquiv.refl ℂ H).prodCongr
-    (g.symm.toLinearEquiv.trans split.toLinearEquiv))
-  apply parity (e.toLinearEquiv.trans out) a.toLinearMap D hD
-  intro x hx y hy z hz
-  change ((u (x,y,z)).1,(u (x,y,z)).2.1,split (g.symm ((u (x,y,z)).2.2))) = _
-  rw [hacts _ hx _ hy _ hz]
-  have hc : third u z = c z := congrArg (fun w : W => w.2.2) (hacts 0 D.zero_mem 0 D.zero_mem z hz)
-  have hg : g (S z) = c z := (correct_shift u z).trans hc
-  rw [← hg,g.symm_apply_apply]
-  change (_,_,split (split.symm (0,z))) = _
-  simp
-
-private theorem excludes_units : T ∉ closure {v : A | IsUnit v} := by
+private theorem not_surj_R : ¬ Function.Surjective R := by
   intro h
-  have hn : (fun v : A => (v : Op)) ⁻¹' neighborhood ∈ nhds T :=
-    (open_neighborhood.preimage continuous_subtype_val).mem_nhds target_neighborhood
-  obtain ⟨v,hv,hunit⟩ := mem_closure_iff_nhds.mp h _ hn
-  let U : Set Op := neighborhood ∩ {u | IsUnit u}
-  have hm : (v : Op) ∈ U := ⟨hv,hunit.map closedAlg.val⟩
-  have hopen : IsOpen U := open_neighborhood.inter (Units.isOpen (R := Op))
-  have hcl : (v : Op) ∈ closure (core : Set Op) := v.2
-  obtain ⟨u,hu,hcore⟩ := mem_closure_iff_nhds.mp hcl _ (hopen.mem_nhds hm)
-  exact excludes_core u hcore hu.1 hu.2
+  obtain ⟨x, hx⟩ := h spike
+  have h0 : x 0 = 1 := by simpa [spike, R] using congrArg (fun y : H => y 0) hx
+  have h1 : x 0 = 0 := by simpa [spike, R] using congrArg (fun y : H => y 1) hx
+  exact one_ne_zero (h0.symm.trans h1)
 
-theorem obstruction :
-    closure {a : A | ∃ b : A, b*a=1} ∩ closure {a : A | ∃ b : A, a*b=1} ≠
-    closure {a : A | IsUnit a} := fun h => excludes_units (h ▸ one_sided)
+private theorem Pfinite : P.toLinearMap.HasFiniteRange := by
+  let ev : H →ₗ[ℂ] ℂ :=
+    (BoundedContinuousFunction.evalCLM ℂ (0 : ℕ) -
+      BoundedContinuousFunction.evalCLM ℂ (1 : ℕ) : H →L[ℂ] ℂ).toLinearMap
+  let embed : ℂ →ₗ[ℂ] H := LinearMap.toSpanSingleton ℂ H spike
+  have he : P.toLinearMap = embed ∘ₗ ev := by
+    apply LinearMap.ext
+    intro x
+    ext n
+    cases n with
+    | zero =>
+      change x 0 - x 1 = (x 0 - x 1) * (if (0 : ℕ) = 0 then 1 else 0)
+      simp
+    | succ n =>
+      change x (n+1) - x (n+1) = (x 0 - x 1) * (if n+1 = 0 then 1 else 0)
+      simp
+  rw [he]
+  exact LinearMap.HasFiniteRange.of_finite_dom.comp_right ev
 
-end
-end BanachParity
+private def putDiag (a b : Op) : A :=
+  ⟨(diag a b, b), raw.le_topologicalClosure (show (diag a b, b) ∈ raw from ⟨a, Setoid.refl _⟩)⟩
 
+private def cross (i : H →L[ℂ] H × H) (j : H × H →L[ℂ] H) : A := by
+  let k := i ∘L P ∘L j
+  refine ⟨(k, 0), raw.le_topologicalClosure ?_⟩
+  refine ⟨0, equiv_iff_hasFiniteRange.mpr ?_⟩
+  have hz : (diag 0 0).toLinearMap = 0 := by ext <;> rfl
+  change (k.toLinearMap - (diag 0 0).toLinearMap).HasFiniteRange
+  rw [hz, sub_zero]
+  exact (Pfinite.comp_right j.toLinearMap).comp_left i.toLinearMap
+
+-- The off-diagonal rank-one block fills the missing coordinate of R.
+private abbrev upper := cross (inl ℂ H H) (snd ℂ H H)
+private abbrev lower := cross (inr ℂ H H) (fst ℂ H H)
+private abbrev target := putDiag R 0
+private abbrev rightOp := putDiag R L + upper
+private abbrev rightInv := putDiag L R + lower
+
+private theorem rightOp_inv : rightOp * rightInv = 1 := by
+  apply Subtype.ext
+  apply Prod.ext
+  · apply ContinuousLinearMap.ext
+    rintro ⟨x,y⟩
+    apply Prod.ext
+    · change R (L x + 0) + P (R y + P x) = x
+      have hp (v : H) : P v = v - R (L v) := rfl
+      simp only [hp, map_add, map_sub, LR, sub_self, add_zero]
+      abel
+    · change L (R y + P x) + 0 = y
+      change L (R y + (x - R (L x))) + 0 = y
+      simp [LR]
+  · apply ContinuousLinearMap.ext
+    intro x
+    change (L + 0) ((R + 0) x) = x
+    simpa using LR x
+
+private abbrev projA := putDiag 1 0
+private abbrev scaleA (z : ℂ) := putDiag 1 (z • 1)
+
+-- Replace the zero diagonal block of the projection by a nonzero scalar.
+private theorem proj_in_closure : projA ∈ closure {x : A | IsUnit x} := by
+  have hfun (z : ℂ) : scaleA z = projA + z • (1 - projA) := by
+    apply Subtype.ext
+    apply Prod.ext
+    · apply ContinuousLinearMap.ext
+      rintro ⟨x,y⟩
+      change (x, z • y) = (x,0) + z • ((x,y) - (x,0))
+      simp
+    · apply ContinuousLinearMap.ext
+      intro y
+      change z • y = 0 + z • (y - 0)
+      simp
+  have hc : Continuous scaleA := by
+    change Continuous (fun z : ℂ => scaleA z)
+    simp_rw [hfun]
+    fun_prop
+  have hmem := mem_closure_image hc.continuousAt (dense_compl_singleton (0 : ℂ) 0)
+  have hz : scaleA 0 = projA := by simp [hfun]
+  rw [← hz]
+  apply closure_mono _ hmem
+  rintro _ ⟨z, hne, rfl⟩
+  change z ≠ 0 at hne
+  have hmul (v w : ℂ) (hvw : v*w=1) : scaleA v * scaleA w = 1 := by
+    apply Subtype.ext
+    apply Prod.ext
+    · apply ContinuousLinearMap.ext
+      rintro ⟨x,y⟩
+      change (x, v • w • y) = (x,y)
+      simp [smul_smul, hvw]
+    · apply ContinuousLinearMap.ext
+      intro y
+      change v • w • y = y
+      simp [smul_smul, hvw]
+  exact isUnit_iff_exists.mpr ⟨scaleA z⁻¹, hmul _ _ (mul_inv_cancel₀ hne),
+    hmul _ _ (inv_mul_cancel₀ hne)⟩
+
+private theorem target_left : target ∈ closure {a : A | ∃ b : A, b * a = 1} := by
+  let l := putDiag R 1
+  let d := putDiag L 1
+  have hdl : d * l = 1 := by
+    apply Subtype.ext
+    apply Prod.ext
+    · apply ContinuousLinearMap.ext
+      rintro ⟨x,y⟩
+      exact Prod.ext (LR x) rfl
+    · rfl
+  have ht : l * projA = target := by apply Subtype.ext; rfl
+  rw [← ht]
+  apply closure_mono _ (mem_closure_image (continuous_const.mul continuous_id).continuousAt proj_in_closure)
+  rintro _ ⟨_, ⟨u, rfl⟩, rfl⟩
+  refine ⟨↑u⁻¹ * d, ?_⟩
+  change (↑u⁻¹ * d) * (l * ↑u) = 1
+  rw [mul_assoc, ← mul_assoc d, hdl, one_mul, Units.inv_mul]
+
+private theorem target_right : target ∈ closure {a : A | ∃ b : A, a * b = 1} := by
+  have ht : rightOp * projA = target := by
+    apply Subtype.ext
+    apply Prod.ext
+    · apply ContinuousLinearMap.ext
+      rintro ⟨x,y⟩
+      change (R x, L 0) + (P 0, 0) = (R x, 0)
+      simp
+    · apply ContinuousLinearMap.ext
+      intro x
+      change (L + 0) 0 = 0
+      simp
+  rw [← ht]
+  apply closure_mono _ (mem_closure_image (continuous_const.mul continuous_id).continuousAt proj_in_closure)
+  rintro _ ⟨_, ⟨u, rfl⟩, rfl⟩
+  exact ⟨↑u⁻¹ * rightInv, by simp [← mul_assoc, rightOp_inv]⟩
+
+private def corner (f : Big) : Op := fst ℂ H H ∘L f ∘L inl ℂ H H
+
+private theorem raw_corner {p : Ambient} (hp : p ∈ raw) :
+    (diag (corner p.1) p.2).toLinearMap ≈ p.1.toLinearMap := by
+  obtain ⟨a, ha⟩ := hp
+  apply Setoid.trans _ (Setoid.symm ha)
+  apply equiv_iff_hasFiniteRange.mpr
+  let q := (diag 1 0).toLinearMap
+  have he : (diag (corner p.1) p.2).toLinearMap - (diag a p.2).toLinearMap =
+      q ∘ₗ (p.1.toLinearMap - (diag a p.2).toLinearMap) ∘ₗ q := by
+    apply LinearMap.ext
+    rintro ⟨x,y⟩
+    apply Prod.ext
+    · rfl
+    · change p.2 y - p.2 y = 0
+      simp
+  rw [he]
+  exact ((equiv_iff_hasFiniteRange.mp ha).comp_right q).comp_left q
+
+private theorem surjectivity_transfer {f g : Big} (hf : IsUnit f)
+    (hgf : g.toLinearMap ≈ f.toLinearMap) (hi : Function.Injective g) :
+    Function.Surjective g := by
+  obtain ⟨u, rfl⟩ := hf
+  let v : Big := ↑u⁻¹
+  have hv := ContinuousLinearMap.isUnit_iff_bijective.mp u⁻¹.isUnit
+  have eqv : (v * g).toLinearMap ≈ LinearMap.id := by
+    have h := equiv_comp_left (u' := v.toLinearMap) hgf
+    change (v * g).toLinearMap ≈ (v * (u : Big)).toLinearMap at h
+    rw [show v * (u : Big) = 1 from u.inv_val] at h
+    exact h
+  have hs := finite_perturbation (v*g).toLinearMap (equiv_iff_hasFiniteRange.mp eqv)
+    (hv.1.comp hi)
+  intro y
+  obtain ⟨x, hx⟩ := hs (v y)
+  exact ⟨x, hv.1 hx⟩
+
+-- In this neighborhood the upper corner is a unit times R. Its failure of
+-- surjectivity is incompatible with a finite-rank perturbation of a unit
+-- whenever the recorded lower block is invertible.
+private def neighborhood : Set Ambient :=
+  {p | IsUnit (1 + (corner p.1 - R) * L)}
+
+private theorem neighborhood_open : IsOpen neighborhood := by
+  change IsOpen ((fun p : Ambient => 1 + (corner p.1 - R) * L) ⁻¹' {a : Op | IsUnit a})
+  apply (Units.isOpen (R := Op)).preimage
+  change Continuous (fun p : Ambient => 1 + (corner p.1 - R) * L)
+  unfold corner
+  fun_prop
+
+private theorem incompatible {p : Ambient} (hp : p ∈ raw) (hn : p ∈ neighborhood)
+    (hu : IsUnit p) : False := by
+  let a := corner p.1
+  let v : Op := 1 + (a-R)*L
+  have hv : Function.Bijective v := ContinuousLinearMap.isUnit_iff_bijective.mp hn
+  have hav (x : H) : v (R x) = a x := by
+    change R x + (a (L (R x)) - R (L (R x))) = a x
+    rw [LR]
+    abel
+  have ha : Function.Injective a := by
+    intro x y h
+    have hh := hv.1 ((hav x).trans (h.trans (hav y).symm))
+    simpa only [LR] using congrArg L hh
+  have hf := hu.map (RingHom.fst Big Op)
+  have hb := ContinuousLinearMap.isUnit_iff_bijective.mp (hu.map (RingHom.snd Big Op))
+  have hi : Function.Injective (diag a p.2) := by
+    intro x y h
+    change (a x.1, p.2 x.2) = (a y.1, p.2 y.2) at h
+    have h₁ := congrArg (fun t : H × H => t.1) h
+    have h₂ := congrArg (fun t : H × H => t.2) h
+    exact Prod.ext (ha h₁) (hb.1 h₂)
+  have hs := surjectivity_transfer hf (raw_corner hp) hi
+  apply not_surj_R
+  intro y
+  obtain ⟨x, hx⟩ := hs (v y,0)
+  have hx₁ := congrArg (fun t : H × H => t.1) hx
+  exact ⟨x.1, hv.1 ((hav x.1).trans hx₁)⟩
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_99815.main) := by
   intro h
-  let : CompleteSpace BanachParity.A :=
-    BanachParity.core.isClosed_topologicalClosure.completeSpace_coe
-  exact BanachParity.obstruction (h BanachParity.A)
+  let : CompleteSpace A := raw.isClosed_topologicalClosure.completeSpace_coe
+  have ht : target ∈ closure {x : A | IsUnit x} := by
+    rw [← h A]
+    exact ⟨target_left, target_right⟩
+  have hn : (target : Ambient) ∈ neighborhood := by
+    change IsUnit (1 + (R - R) * L)
+    simp
+  obtain ⟨w, hw, hu⟩ := mem_closure_iff.mp ht _ (neighborhood_open.preimage
+    (continuous_subtype_val : Continuous ((↑) : A → Ambient))) hn
+  have hw' : (w : Ambient) ∈ closure (raw : Set Ambient) := w.property
+  have hunit : IsUnit (w : Ambient) := (show IsUnit w from hu).map A.val
+  obtain ⟨p, ⟨hp, hpu⟩, hpraw⟩ := mem_closure_iff.mp hw'
+    (neighborhood ∩ {x : Ambient | IsUnit x}) (neighborhood_open.inter (Units.isOpen (R := Ambient))) ⟨hw, hunit⟩
+  exact incompatible hpraw hp hpu

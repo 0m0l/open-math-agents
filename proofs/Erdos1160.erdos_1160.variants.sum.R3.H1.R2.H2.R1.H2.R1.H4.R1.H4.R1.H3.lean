@@ -12,12 +12,17 @@ import Mathlib.Data.Fintype.Perm
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Group
+open Finite renaming card_le_one_iff_subsingleton → 𝒥,one_lt_card → 𝓁,of_injective → 𝓂
+open Fintype renaming bijective_iff_injective_and_card → 𝒞,ofFinite → 𝒡,card → 𝒢,card_congr → 𝒧,card_sum → 𝒩,card_fin → 𝒪,card_perm → 𝒵,one_lt_card_iff_nontrivial → 𝒹,equivFinOfCardEq → 𝒺,card_unit → 𝒻,card_sigma → 𝒼,card_prod → 𝒽
+open Function renaming Injective → 𝒠,Bijective → 𝒤,Surjective → 𝒴,fixedPoints → 𝒸
+open Nat renaming card → 𝒜,card_eq_fintype_card → 𝒝,le_of_dvd → 𝒣,Prime → 𝒨,eq_zero_of_dvd_of_lt → 𝒬,dvd_antisymm → 𝒭,card_pos → 𝒯,add_sub_of_le → 𝒰,card_unique → 𝒲,card_congr → 𝒳,div_add_mod → 𝒶,mod_lt → 𝒷
+open Nat.Coprime renaming mul_dvd_of_dvd_of_dvd → 𝒦
+
 
 namespace OMA.Order360Cole
 
 lemma finite_sylow (S : Type*) [Group S] [Finite S] (p : ℕ) [Fact p.Prime] :
-    Finite (Sylow p S) :=
-  Finite.of_injective (fun P : Sylow p S => (P.toSubgroup : Set S))
+    Finite (Sylow p S) := 𝓂 (fun P : Sylow p S => (P.toSubgroup : Set S))
     (fun _ _ h => Sylow.ext (SetLike.coe_injective h))
 
 def permCongrMulEquiv {α β : Type*} (e : α ≃ β) : Equiv.Perm α ≃* Equiv.Perm β :=
@@ -31,14 +36,14 @@ lemma conj_pow_eq {G : Type*} [Group G] (a b : G) (n : ℕ) :
   | succ k ih => rw [pow_succ, ih, pow_succ]; group
 
 lemma subgroup_eq_of_le_of_card_eq {G : Type*} [Group G] [Finite G]
-    {H K : Subgroup G} (hle : H ≤ K) (hcard : Nat.card H = Nat.card K) : H = K := by
-  let _ : Fintype K := Fintype.ofFinite K
+    {H K : Subgroup G} (hle : H ≤ K) (hcard : 𝒜 H = 𝒜 K) : H = K := by
+  let _ : Fintype K := 𝒡 K
   let inc : H → K := fun x => ⟨x.1, hle x.2⟩
-  have hinc_inj : Function.Injective inc := fun a b h =>
+  have hinc_inj : 𝒠 inc := fun a b h =>
     Subtype.ext (congrArg (Subtype.val : K → G) h)
-  let _ : Fintype H := Fintype.ofFinite H
-  have hbij : Function.Bijective inc := (Fintype.bijective_iff_injective_and_card inc).mpr
-    ⟨hinc_inj, by rw [← Nat.card_eq_fintype_card, ← Nat.card_eq_fintype_card, hcard]⟩
+  let _ : Fintype H := 𝒡 H
+  have hbij : 𝒤 inc := (𝒞 inc).mpr
+    ⟨hinc_inj, by rw [← 𝒝, ← 𝒝, hcard]⟩
   apply le_antisymm hle
   intro x hx
   obtain ⟨y, hy⟩ := hbij.2 ⟨x, hx⟩
@@ -46,15 +51,14 @@ lemma subgroup_eq_of_le_of_card_eq {G : Type*} [Group G] [Finite G]
   exact hxy ▸ y.2
 
 lemma card_subgroupOf_eq {G : Type*} [Group G] {A B : Subgroup G} (h : A ≤ B) :
-    Nat.card (A.subgroupOf B) = Nat.card A :=
-  Nat.card_congr
+    𝒜 (A.subgroupOf B) = 𝒜 A := 𝒳
     { toFun := fun x => ⟨x.1.1, x.2⟩
       invFun := fun x => ⟨⟨x.1, h x.2⟩, x.2⟩
       left_inv := fun _ => rfl
       right_inv := fun _ => rfl }
 
 lemma card_dvd_of_le {G : Type*} [Group G] {A B : Subgroup G} (h : A ≤ B) :
-    Nat.card A ∣ Nat.card B := by
+    𝒜 A ∣ 𝒜 B := by
   rw [← card_subgroupOf_eq h]
   exact (A.subgroupOf B).card_subgroup_dvd_card
 
@@ -70,7 +74,7 @@ lemma isPGroup_subgroupOf_of_le {G : Type*} [Group G] {p : ℕ} {P A B : Subgrou
 
 lemma toPermHom_quotient_injective {S : Type*} [Group S] [IsSimpleGroup S]
     (H : Subgroup S) (hH : H ≠ ⊤) :
-    Function.Injective (MulAction.toPermHom S (S ⧸ H)) := by
+    𝒠 (MulAction.toPermHom S (S ⧸ H)) := by
   let φ : S →* Equiv.Perm (S ⧸ H) := MulAction.toPermHom S (S ⧸ H)
   have hker_ne_top : φ.ker ≠ ⊤ := by
     intro htop
@@ -91,23 +95,23 @@ lemma toPermHom_quotient_injective {S : Type*} [Group S] [IsSimpleGroup S]
 
 lemma two_mul_card_dvd_index_factorial {S : Type*} [Group S] [Finite S] [IsSimpleGroup S]
     (hnc : ¬ IsMulCommutative S) (H : Subgroup S) (hH : H ≠ ⊤) :
-    2 * Nat.card S ∣ H.index.factorial := by
+    2 * 𝒜 S ∣ H.index.factorial := by
   classical
-  let _ : Fintype S := Fintype.ofFinite S
-  let _ : Fintype (S ⧸ H) := Fintype.ofFinite (S ⧸ H)
+  let _ : Fintype S := 𝒡 S
+  let _ : Fintype (S ⧸ H) := 𝒡 (S ⧸ H)
   let m := H.index
-  have hcard_Q : Fintype.card (S ⧸ H) = m := by
-    rw [← Nat.card_eq_fintype_card, ← Subgroup.index_eq_card]
-  let eQ : S ⧸ H ≃ Fin m := Fintype.equivFinOfCardEq hcard_Q
+  have hcard_Q : 𝒢 (S ⧸ H) = m := by
+    rw [← 𝒝, ← Subgroup.index_eq_card]
+  let eQ : S ⧸ H ≃ Fin m := 𝒺 hcard_Q
   let φ₀ : S →* Equiv.Perm (S ⧸ H) := MulAction.toPermHom S (S ⧸ H)
-  have hφ₀_inj : Function.Injective φ₀ := toPermHom_quotient_injective H hH
+  have hφ₀_inj : 𝒠 φ₀ := toPermHom_quotient_injective H hH
   let φ : S →* Equiv.Perm (Fin m) := (permCongrMulEquiv eQ).toMonoidHom.comp φ₀
-  have hφ_inj : Function.Injective φ := (permCongrMulEquiv eQ).injective.comp hφ₀_inj
+  have hφ_inj : 𝒠 φ := (permCongrMulEquiv eQ).injective.comp hφ₀_inj
   let ψ : S →* ℤˣ := Equiv.Perm.sign.comp φ
   have hψ_top : ψ.ker = ⊤ := by
     rcases IsSimpleGroup.eq_bot_or_eq_top_of_normal ψ.ker inferInstance with hbot | htop
     · exfalso; apply hnc
-      have hψ_inj : Function.Injective ψ := (MonoidHom.ker_eq_bot_iff ψ).mp hbot
+      have hψ_inj : 𝒠 ψ := (MonoidHom.ker_eq_bot_iff ψ).mp hbot
       exact ⟨⟨fun a b => hψ_inj (by rw [map_mul, map_mul, mul_comm])⟩⟩
     · exact htop
   have hmem_alt : ∀ x : S, φ x ∈ alternatingGroup (Fin m) := fun x => by
@@ -117,55 +121,55 @@ lemma two_mul_card_dvd_index_factorial {S : Type*} [Group S] [Finite S] [IsSimpl
     { toFun := fun x => ⟨φ x, hmem_alt x⟩
       map_one' := Subtype.ext (map_one φ)
       map_mul' := fun a b => Subtype.ext (map_mul φ a b) }
-  have hφ_alt_inj : Function.Injective φ_alt := fun a b h => hφ_inj (congrArg Subtype.val h)
-  have hS_eq : Nat.card S = Nat.card φ_alt.range := Nat.card_congr (Equiv.ofInjective φ_alt hφ_alt_inj)
-  have hdvd_alt : Nat.card S ∣ Nat.card (alternatingGroup (Fin m)) :=
+  have hφ_alt_inj : 𝒠 φ_alt := fun a b h => hφ_inj (congrArg Subtype.val h)
+  have hS_eq : 𝒜 S = 𝒜 φ_alt.range := 𝒳 (Equiv.ofInjective φ_alt hφ_alt_inj)
+  have hdvd_alt : 𝒜 S ∣ 𝒜 (alternatingGroup (Fin m)) :=
     hS_eq ▸ φ_alt.range.card_subgroup_dvd_card
   have hm_ge2 : 2 ≤ m := by
     by_contra hm_lt2
     have hm1 : m ≤ 1 := by omega
-    have hperm_le1 : Nat.card (Equiv.Perm (Fin m)) ≤ 1 := by
-      rw [Nat.card_eq_fintype_card, Fintype.card_perm, Fintype.card_fin]
+    have hperm_le1 : 𝒜 (Equiv.Perm (Fin m)) ≤ 1 := by
+      rw [𝒝, 𝒵, 𝒪]
       interval_cases m <;> decide
-    have hS_le1 : Nat.card S ≤ 1 :=
+    have hS_le1 : 𝒜 S ≤ 1 :=
       (Nat.card_le_card_of_injective φ hφ_inj).trans hperm_le1
-    have hgt1 : 1 < Nat.card S := Finite.one_lt_card
+    have hgt1 : 1 < 𝒜 S := 𝓁
     omega
   have : Nontrivial (Fin m) := Fin.nontrivial_iff_two_le.mpr hm_ge2
-  have halt_mul : 2 * Nat.card (alternatingGroup (Fin m)) = m.factorial := by
-    rw [Nat.card_eq_fintype_card, two_mul_card_alternatingGroup, Fintype.card_perm, Fintype.card_fin]
+  have halt_mul : 2 * 𝒜 (alternatingGroup (Fin m)) = m.factorial := by
+    rw [𝒝, two_mul_card_alternatingGroup, 𝒵, 𝒪]
   obtain ⟨d, hd⟩ := hdvd_alt
   refine ⟨d, ?_⟩
   rw [← halt_mul, hd, mul_assoc]
 
 lemma two_le_card_sylow {S : Type*} [Group S] [Finite S] [IsSimpleGroup S]
-    (hnc : ¬ IsMulCommutative S) {p : ℕ} (hp : p.Prime) (hdvd : p ∣ Nat.card S) :
+    (hnc : ¬ IsMulCommutative S) {p : ℕ} (hp : p.Prime) (hdvd : p ∣ 𝒜 S) :
     haveI : Fact p.Prime := ⟨hp⟩
-    2 ≤ Nat.card (Sylow p S) := by
+    2 ≤ 𝒜 (Sylow p S) := by
   classical
   have : Fact p.Prime := ⟨hp⟩
   let _ : Finite (Sylow p S) := finite_sylow S p
   by_contra hlt
-  have hsub : Subsingleton (Sylow p S) := Finite.card_le_one_iff_subsingleton.mp (by omega)
+  have hsub : Subsingleton (Sylow p S) := 𝒥.mp (by omega)
   let P : Sylow p S := Classical.arbitrary (Sylow p S)
   have hnorm : P.toSubgroup.Normal := P.normal_of_subsingleton
-  have hfact_pos : 1 ≤ (Nat.card S).factorization p :=
-    hp.factorization_pos_of_dvd Nat.card_pos.ne' hdvd
-  have hcardP : Nat.card P = p ^ (Nat.card S).factorization p := P.card_eq_multiplicity
+  have hfact_pos : 1 ≤ (𝒜 S).factorization p :=
+    hp.factorization_pos_of_dvd 𝒯.ne' hdvd
+  have hcardP : 𝒜 P = p ^ (𝒜 S).factorization p := P.card_eq_multiplicity
   have hp_gt1 : 1 < p := hp.one_lt
-  have hP_gt1 : 1 < Nat.card P := by
+  have hP_gt1 : 1 < 𝒜 P := by
     rw [hcardP]
     calc 1 = p ^ 0 := (pow_zero p).symm
-      _ < p ^ (Nat.card S).factorization p := Nat.pow_lt_pow_right hp_gt1 hfact_pos
+      _ < p ^ (𝒜 S).factorization p := Nat.pow_lt_pow_right hp_gt1 hfact_pos
   have hne_bot : P.toSubgroup ≠ ⊥ := by
     intro hbot
-    change Nat.card P.toSubgroup > 1 at hP_gt1
+    change 𝒜 P.toSubgroup > 1 at hP_gt1
     rw [hbot, Subgroup.card_bot] at hP_gt1
     omega
   have htop : P.toSubgroup = ⊤ :=
     (IsSimpleGroup.eq_bot_or_eq_top_of_normal P.toSubgroup hnorm).resolve_left hne_bot
-  have hS_pow : Nat.card S = p ^ (Nat.card S).factorization p := by
-    change Nat.card P.toSubgroup = _ at hcardP
+  have hS_pow : 𝒜 S = p ^ (𝒜 S).factorization p := by
+    change 𝒜 P.toSubgroup = _ at hcardP
     rw [htop, Subgroup.card_top] at hcardP
     exact hcardP
   have hP_S : IsPGroup p S := IsPGroup.of_card hS_pow
@@ -178,9 +182,9 @@ lemma two_le_card_sylow {S : Type*} [Group S] [Finite S] [IsSimpleGroup S]
 
 lemma sylow_card_of_eq_pow_mul {G : Type*} [Group G] [Finite G]
     (p k m : ℕ) (hp : p.Prime) (hm_pos : 0 < m) (hndvd : ¬ p ∣ m)
-    (hcard : Nat.card G = p ^ k * m) :
+    (hcard : 𝒜 G = p ^ k * m) :
     haveI : Fact p.Prime := ⟨hp⟩
-    ∀ P : Sylow p G, Nat.card P = p ^ k := by
+    ∀ P : Sylow p G, 𝒜 P = p ^ k := by
   have : Fact p.Prime := ⟨hp⟩
   intro P
   rw [P.card_eq_multiplicity, hcard, Nat.factorization_mul (pow_pos hp.pos k).ne' hm_pos.ne',
@@ -189,19 +193,19 @@ lemma sylow_card_of_eq_pow_mul {G : Type*} [Group G] [Finite G]
 
 lemma not_normalizer_le_centralizer {S : Type*} [Group S] [Finite S] [IsSimpleGroup S]
     (hnc : ¬ IsMulCommutative S) {p : ℕ} (_hp : p.Prime) [Fact p.Prime]
-    (P : Sylow p S) (hP_gt1 : 1 < Nat.card P)
+    (P : Sylow p S) (hP_gt1 : 1 < 𝒜 P)
     (hNP : Subgroup.normalizer (P : Set S) ≤ Subgroup.centralizer (P : Set S)) : False := by
   let _ : P.toSubgroup.FiniteIndex := inferInstance
   let K := (MonoidHom.transferSylow P hNP).ker
   have hcomp : K.IsComplement' P := MonoidHom.ker_transferSylow_isComplement' P hNP
-  have hK_idx : K.index = Nat.card P := hcomp.symm.index_eq_card
+  have hK_idx : K.index = 𝒜 P := hcomp.symm.index_eq_card
   have hK_ne_top : K ≠ ⊤ := by
     intro htop; rw [htop, Subgroup.index_top] at hK_idx; omega
   have hK_bot : K = ⊥ :=
     (IsSimpleGroup.eq_bot_or_eq_top_of_normal K inferInstance).resolve_right hK_ne_top
   have hm := K.index_mul_card
   rw [hK_idx, hK_bot, Subgroup.card_bot, mul_one] at hm
-  have hS_pow : Nat.card S = p ^ (Nat.card S).factorization p :=
+  have hS_pow : 𝒜 S = p ^ (𝒜 S).factorization p :=
     hm.symm.trans P.card_eq_multiplicity
   have hP_S : IsPGroup p S := IsPGroup.of_card hS_pow
   have hbot_lt : ⊥ < Subgroup.center S := hP_S.bot_lt_center
@@ -542,20 +546,20 @@ lemma bad3_word_props :
 
 /-- Any group of order `12` with `4` Sylow `3`-subgroups has a unique (hence normal) Sylow `2`-subgroup. -/
 lemma unique_sylow2_of_card_12_sylow3_eq_4 {Q : Type*} [Group Q] [Finite Q]
-    (hQ12 : Nat.card Q = 12) :
-    haveI : Fact (Nat.Prime 3) := ⟨by decide⟩
-    haveI : Fact (Nat.Prime 2) := ⟨by decide⟩
-    Nat.card (Sylow 3 Q) = 4 → Subsingleton (Sylow 2 Q) := by
+    (hQ12 : 𝒜 Q = 12) :
+    haveI : Fact (𝒨 3) := ⟨by decide⟩
+    haveI : Fact (𝒨 2) := ⟨by decide⟩
+    𝒜 (Sylow 3 Q) = 4 → Subsingleton (Sylow 2 Q) := by
   classical
-  haveI : Fact (Nat.Prime 3) := ⟨by decide⟩
-  haveI : Fact (Nat.Prime 2) := ⟨by decide⟩
+  haveI : Fact (𝒨 3) := ⟨by decide⟩
+  haveI : Fact (𝒨 2) := ⟨by decide⟩
   intro hn3_eq4
-  let _ : Fintype Q := Fintype.ofFinite Q
+  let _ : Fintype Q := 𝒡 Q
   let _ : Finite (Sylow 3 Q) := finite_sylow Q 3
-  let _ : Fintype (Sylow 3 Q) := Fintype.ofFinite (Sylow 3 Q)
-  have hP3_card : ∀ P : Sylow 3 Q, Nat.card P = 3 :=
+  let _ : Fintype (Sylow 3 Q) := 𝒡 (Sylow 3 Q)
+  have hP3_card : ∀ P : Sylow 3 Q, 𝒜 P = 3 :=
     sylow_card_of_eq_pow_mul 3 1 4 (by decide) (by decide) (by decide) (by rw [pow_one]; exact hQ12)
-  have hV2_card : ∀ V : Sylow 2 Q, Nat.card V = 4 :=
+  have hV2_card : ∀ V : Sylow 2 Q, 𝒜 V = 4 :=
     sylow_card_of_eq_pow_mul 2 2 3 (by decide) (by decide) (by decide) hQ12
   refine ⟨fun V₀ V₁ => ?_⟩
   by_contra hneV
@@ -564,29 +568,29 @@ lemma unique_sylow2_of_card_12_sylow3_eq_4 {Q : Type*} [Group Q] [Finite Q]
   obtain ⟨y, hy1, hy0⟩ : ∃ y : Q, y ∈ V₁.toSubgroup ∧ y ∉ V₀.toSubgroup := by
     by_contra! hall; exact hnot_le hall
   let NonV0 := {q : Q // q ∉ V₀.toSubgroup}
-  have hcard_NonV0 : Fintype.card NonV0 = 8 := by
-    have hsum := Fintype.card_congr (Equiv.sumCompl (fun q : Q => q ∈ V₀.toSubgroup))
-    rw [Fintype.card_sum, ← Nat.card_eq_fintype_card, ← Nat.card_eq_fintype_card,
-      ← Nat.card_eq_fintype_card, hQ12] at hsum
-    have hV0_nat : Nat.card {q : Q // q ∈ V₀.toSubgroup} = 4 := hV2_card V₀
-    rw [hV0_nat, Nat.card_eq_fintype_card] at hsum
-    change 4 + Fintype.card NonV0 = 12 at hsum
+  have hcard_NonV0 : 𝒢 NonV0 = 8 := by
+    have hsum := 𝒧 (Equiv.sumCompl (fun q : Q => q ∈ V₀.toSubgroup))
+    rw [𝒩, ← 𝒝, ← 𝒝,
+      ← 𝒝, hQ12] at hsum
+    have hV0_nat : 𝒜 {q : Q // q ∈ V₀.toSubgroup} = 4 := hV2_card V₀
+    rw [hV0_nat, 𝒝] at hsum
+    change 4 + 𝒢 NonV0 = 12 at hsum
     omega
   let Src := Σ P : Sylow 3 Q, {x : P.toSubgroup // x.1 ≠ 1}
-  have hcard_Src : Fintype.card Src = 8 := by
-    rw [Fintype.card_sigma]
-    have hfib : ∀ P : Sylow 3 Q, Fintype.card {x : P.toSubgroup // x.1 ≠ 1} = 2 := fun P => by
-      have hsum := Fintype.card_congr (Equiv.sumCompl (fun x : P.toSubgroup => x.1 = 1))
-      rw [Fintype.card_sum, ← Nat.card_eq_fintype_card, ← Nat.card_eq_fintype_card,
-        ← Nat.card_eq_fintype_card, show Nat.card P.toSubgroup = 3 from hP3_card P] at hsum
-      have hone : Nat.card {x : P.toSubgroup // x.1 = 1} = 1 :=
-        @Nat.card_unique _ ⟨⟨1, rfl⟩⟩ ⟨fun ⟨⟨_, _⟩, hx⟩ ⟨⟨_, _⟩, hy⟩ => Subtype.ext (Subtype.ext (hx.trans hy.symm))⟩
-      rw [hone, Nat.card_eq_fintype_card] at hsum
-      change 1 + Fintype.card {x : P.toSubgroup // x.1 ≠ 1} = 3 at hsum
+  have hcard_Src : 𝒢 Src = 8 := by
+    rw [𝒼]
+    have hfib : ∀ P : Sylow 3 Q, 𝒢 {x : P.toSubgroup // x.1 ≠ 1} = 2 := fun P => by
+      have hsum := 𝒧 (Equiv.sumCompl (fun x : P.toSubgroup => x.1 = 1))
+      rw [𝒩, ← 𝒝, ← 𝒝,
+        ← 𝒝, show 𝒜 P.toSubgroup = 3 from hP3_card P] at hsum
+      have hone : 𝒜 {x : P.toSubgroup // x.1 = 1} = 1 :=
+        @𝒲 _ ⟨⟨1, rfl⟩⟩ ⟨fun ⟨⟨_, _⟩, hx⟩ ⟨⟨_, _⟩, hy⟩ => Subtype.ext (Subtype.ext (hx.trans hy.symm))⟩
+      rw [hone, 𝒝] at hsum
+      change 1 + 𝒢 {x : P.toSubgroup // x.1 ≠ 1} = 3 at hsum
       omega
-    have hcard4 : Fintype.card (Sylow 3 Q) = 4 := by
-      rw [← Nat.card_eq_fintype_card, hn3_eq4]
-    have hsum_eq : (∑ P : Sylow 3 Q, Fintype.card {x : P.toSubgroup // x.1 ≠ 1}) = ∑ _P : Sylow 3 Q, 2 :=
+    have hcard4 : 𝒢 (Sylow 3 Q) = 4 := by
+      rw [← 𝒝, hn3_eq4]
+    have hsum_eq : (∑ P : Sylow 3 Q, 𝒢 {x : P.toSubgroup // x.1 ≠ 1}) = ∑ _P : Sylow 3 Q, 2 :=
       Finset.sum_congr rfl fun P _ => hfib P
     rw [hsum_eq, Finset.sum_const, Finset.card_univ, hcard4]
     rfl
@@ -595,9 +599,9 @@ lemma unique_sylow2_of_card_12_sylow3_eq_4 {Q : Type*} [Group Q] [Finite Q]
       have hd := orderOf_dvd_natCard x
       have ho : orderOf x = orderOf x.1 :=
         (orderOf_injective P.toSubgroup.subtype Subtype.val_injective x).symm
-      have hp3 : Nat.card P.toSubgroup = 3 := hP3_card P
+      have hp3 : 𝒜 P.toSubgroup = 3 := hP3_card P
       rwa [ho, hp3] at hd
-    rcases (by decide : Nat.Prime 3).eq_one_or_self_of_dvd _ hdvd with h1 | h3
+    rcases (by decide : 𝒨 3).eq_one_or_self_of_dvd _ hdvd with h1 | h3
     · exact absurd (orderOf_eq_one_iff.mp h1) hx_ne1
     · exact h3
   let f : Src → NonV0 := fun s =>
@@ -606,29 +610,29 @@ lemma unique_sylow2_of_card_12_sylow3_eq_4 {Q : Type*} [Group Q] [Finite Q]
         have hd := orderOf_dvd_natCard (⟨s.2.1.1, hmem⟩ : V₀.toSubgroup)
         have ho : orderOf (⟨s.2.1.1, hmem⟩ : V₀.toSubgroup) = orderOf s.2.1.1 :=
           (orderOf_injective V₀.toSubgroup.subtype Subtype.val_injective ⟨s.2.1.1, hmem⟩).symm
-        have hv0 : Nat.card V₀.toSubgroup = 4 := hV2_card V₀
+        have hv0 : 𝒜 V₀.toSubgroup = 4 := hV2_card V₀
         rwa [ho, hv0] at hd
       rw [hord3_of_src s] at hdvd4
       exact absurd hdvd4 (by decide)⟩
-  have hf_inj : Function.Injective f := by
+  have hf_inj : 𝒠 f := by
     rintro ⟨P₁, ⟨x₁, hx₁⟩⟩ ⟨P₂, ⟨x₂, hx₂⟩⟩ hfeq
     have hval : x₁.1 = x₂.1 := congrArg Subtype.val hfeq
     have hP_eq : P₁ = P₂ := by
       have hx_inf : x₁.1 ∈ (P₁.toSubgroup ⊓ P₂.toSubgroup : Subgroup Q) :=
         ⟨x₁.2, hval ▸ x₂.2⟩
-      have h3_dvd : 3 ∣ Nat.card (P₁.toSubgroup ⊓ P₂.toSubgroup : Subgroup Q) := by
+      have h3_dvd : 3 ∣ 𝒜 (P₁.toSubgroup ⊓ P₂.toSubgroup : Subgroup Q) := by
         let z : (P₁.toSubgroup ⊓ P₂.toSubgroup : Subgroup Q) := ⟨x₁.1, hx_inf⟩
         have hd := orderOf_dvd_natCard z
         have ho : orderOf z = orderOf x₁.1 :=
           (orderOf_injective (P₁.toSubgroup ⊓ P₂.toSubgroup).subtype Subtype.val_injective z).symm
         rw [ho, hord3_of_src ⟨P₁, ⟨x₁, hx₁⟩⟩] at hd
         exact hd
-      have hcard3 : Nat.card (P₁.toSubgroup ⊓ P₂.toSubgroup : Subgroup Q) = 3 := by
-        have hdvd3 : Nat.card (P₁.toSubgroup ⊓ P₂.toSubgroup : Subgroup Q) ∣ 3 := by
+      have hcard3 : 𝒜 (P₁.toSubgroup ⊓ P₂.toSubgroup : Subgroup Q) = 3 := by
+        have hdvd3 : 𝒜 (P₁.toSubgroup ⊓ P₂.toSubgroup : Subgroup Q) ∣ 3 := by
           have hd := card_dvd_of_le (inf_le_left : P₁.toSubgroup ⊓ P₂.toSubgroup ≤ P₁.toSubgroup)
-          have hp1 : Nat.card P₁.toSubgroup = 3 := hP3_card P₁
+          have hp1 : 𝒜 P₁.toSubgroup = 3 := hP3_card P₁
           rwa [hp1] at hd
-        exact Nat.dvd_antisymm hdvd3 h3_dvd
+        exact 𝒭 hdvd3 h3_dvd
       have heq1 : (P₁.toSubgroup ⊓ P₂.toSubgroup : Subgroup Q) = P₁.toSubgroup :=
         subgroup_eq_of_le_of_card_eq inf_le_left (hcard3.trans (hP3_card P₁).symm)
       have heq2 : (P₁.toSubgroup ⊓ P₂.toSubgroup : Subgroup Q) = P₂.toSubgroup :=
@@ -637,7 +641,7 @@ lemma unique_sylow2_of_card_12_sylow3_eq_4 {Q : Type*} [Group Q] [Finite Q]
     subst hP_eq
     congr 1
     exact Subtype.ext (Subtype.ext hval)
-  have hf_bij : Function.Bijective f := (Fintype.bijective_iff_injective_and_card f).mpr
+  have hf_bij : 𝒤 f := (𝒞 f).mpr
     ⟨hf_inj, hcard_Src.trans hcard_NonV0.symm⟩
   obtain ⟨s, hs⟩ := hf_bij.2 ⟨y, hy0⟩
   have hys : s.2.1.1 = y := congrArg Subtype.val hs
@@ -646,7 +650,7 @@ lemma unique_sylow2_of_card_12_sylow3_eq_4 {Q : Type*} [Group Q] [Finite Q]
     have hd := orderOf_dvd_natCard (⟨y, hy1⟩ : V₁.toSubgroup)
     have ho : orderOf (⟨y, hy1⟩ : V₁.toSubgroup) = orderOf y :=
       (orderOf_injective V₁.toSubgroup.subtype Subtype.val_injective ⟨y, hy1⟩).symm
-    have hv1 : Nat.card V₁.toSubgroup = 4 := hV2_card V₁
+    have hv1 : 𝒜 V₁.toSubgroup = 4 := hV2_card V₁
     rwa [ho, hv1] at hd
   rw [hord_y3] at hdvd4
   exact absurd hdvd4 (by decide)
@@ -656,29 +660,29 @@ lemma fin10_cases (i : Fin 10) :
   revert i; decide
 
 lemma sylow3_disjoint_of_card_360 (S : Type*) [Group S] [Finite S] [IsSimpleGroup S]
-    (hnc : ¬ IsMulCommutative S) (hcard : Nat.card S = 360)
-    (hproper_le_60 : ∀ H : Subgroup S, H ≠ ⊤ → Nat.card H ≤ 60)
-    [Fact (Nat.Prime 2)] [Fact (Nat.Prime 3)]
-    (hP3_card : ∀ P : Sylow 3 S, Nat.card P = 9)
+    (hnc : ¬ IsMulCommutative S) (hcard : 𝒜 S = 360)
+    (hproper_le_60 : ∀ H : Subgroup S, H ≠ ⊤ → 𝒜 H ≤ 60)
+    [Fact (𝒨 2)] [Fact (𝒨 3)]
+    (hP3_card : ∀ P : Sylow 3 S, 𝒜 P = 9)
     (hP3_comm : ∀ (P : Sylow 3 S) (a b : P.toSubgroup), a * b = b * a)
     (Q₁ Q₂ : Sylow 3 S) (hQne : Q₁ ≠ Q₂) :
     (Q₁.toSubgroup ⊓ Q₂.toSubgroup : Subgroup S) = ⊥ := by
   classical
   by_contra hD_ne_bot
   let D : Subgroup S := Q₁.toSubgroup ⊓ Q₂.toSubgroup
-  have hD_dvd9 : Nat.card D ∣ 9 := (hP3_card Q₁) ▸ card_dvd_of_le inf_le_left
-  have hD_gt1 : 1 < Nat.card D := by
+  have hD_dvd9 : 𝒜 D ∣ 9 := (hP3_card Q₁) ▸ card_dvd_of_le inf_le_left
+  have hD_gt1 : 1 < 𝒜 D := by
     by_contra hle1
-    have hc1 : Nat.card D = 1 := le_antisymm (by omega) Nat.card_pos
+    have hc1 : 𝒜 D = 1 := le_antisymm (by omega) 𝒯
     exact hD_ne_bot (Subgroup.card_eq_one.mp hc1)
-  have hD_ne9 : Nat.card D ≠ 9 := by
+  have hD_ne9 : 𝒜 D ≠ 9 := by
     intro hc9
     have he1 := subgroup_eq_of_le_of_card_eq inf_le_left (hc9.trans (hP3_card Q₁).symm)
     have he2 := subgroup_eq_of_le_of_card_eq inf_le_right (hc9.trans (hP3_card Q₂).symm)
     exact hQne (Sylow.ext (he1.symm.trans he2))
-  have hD_card3 : Nat.card D = 3 := by
-    have hle9 := Nat.le_of_dvd (by decide) hD_dvd9
-    set cd := Nat.card D
+  have hD_card3 : 𝒜 D = 3 := by
+    have hle9 := 𝒣 (by decide) hD_dvd9
+    set cd := 𝒜 D
     change cd ∣ 9 at hD_dvd9; change 1 < cd at hD_gt1; change cd ≠ 9 at hD_ne9; change cd ≤ 9 at hle9
     interval_cases cd <;> omega
   let C : Subgroup S := Subgroup.centralizer (D : Set S)
@@ -699,28 +703,27 @@ lemma sylow3_disjoint_of_card_360 (S : Type*) [Group S] [Finite S] [IsSimpleGrou
     · exact hD_ne_bot (le_bot_iff.mp (hc_bot ▸ hD_center))
     · apply hnc
       exact ⟨⟨fun a b => Subgroup.mem_center_iff.mp (hc_top ▸ Subgroup.mem_top b) a⟩⟩
-  have hC_le60 : Nat.card C ≤ 60 := hproper_le_60 C hC_ne_top
-  have h9_dvd_C : 9 ∣ Nat.card C := (hP3_card Q₁) ▸ card_dvd_of_le hQ1_le_C
-  have hC_dvd_360 : Nat.card C ∣ 360 := hcard ▸ C.card_subgroup_dvd_card
+  have hC_le60 : 𝒜 C ≤ 60 := hproper_le_60 C hC_ne_top
+  have h9_dvd_C : 9 ∣ 𝒜 C := (hP3_card Q₁) ▸ card_dvd_of_le hQ1_le_C
+  have hC_dvd_360 : 𝒜 C ∣ 360 := hcard ▸ C.card_subgroup_dvd_card
   let _ : Finite (Sylow 3 C) := finite_sylow C 3
-  have hn3_C_ge2 : 2 ≤ Nat.card (Sylow 3 C) := by
+  have hn3_C_ge2 : 2 ≤ 𝒜 (Sylow 3 C) := by
     by_contra hlt2
-    have hsub : Subsingleton (Sylow 3 C) := Finite.card_le_one_iff_subsingleton.mp (by omega)
+    have hsub : Subsingleton (Sylow 3 C) := 𝒥.mp (by omega)
     obtain ⟨R₁, hR1⟩ := (isPGroup_subgroupOf_of_le Q₁.isPGroup' le_rfl hQ1_le_C).exists_le_sylow
     obtain ⟨R₂, hR2⟩ := (isPGroup_subgroupOf_of_le Q₂.isPGroup' le_rfl hQ2_le_C).exists_le_sylow
     have hR_eq : R₁ = R₂ := Subsingleton.elim R₁ R₂
-    have hR1_dvd9 : Nat.card R₁.toSubgroup ∣ 9 := by
+    have hR1_dvd9 : 𝒜 R₁.toSubgroup ∣ 9 := by
       obtain ⟨P_ext, hle_ext⟩ := (R₁.isPGroup'.map C.subtype).exists_le_sylow
-      have hcard_map : Nat.card (R₁.toSubgroup.map C.subtype) = Nat.card R₁.toSubgroup :=
+      have hcard_map : 𝒜 (R₁.toSubgroup.map C.subtype) = 𝒜 R₁.toSubgroup :=
         Subgroup.card_map_of_injective C.subtype_injective
       rw [← hcard_map]
       exact (hP3_card P_ext) ▸ card_dvd_of_le hle_ext
-    have hQ1C_card9 : Nat.card (Q₁.toSubgroup.subgroupOf C) = 9 :=
+    have hQ1C_card9 : 𝒜 (Q₁.toSubgroup.subgroupOf C) = 9 :=
       (card_subgroupOf_eq hQ1_le_C).trans (hP3_card Q₁)
-    have hQ2C_card9 : Nat.card (Q₂.toSubgroup.subgroupOf C) = 9 :=
+    have hQ2C_card9 : 𝒜 (Q₂.toSubgroup.subgroupOf C) = 9 :=
       (card_subgroupOf_eq hQ2_le_C).trans (hP3_card Q₂)
-    have hR1_card9 : Nat.card R₁.toSubgroup = 9 :=
-      Nat.dvd_antisymm hR1_dvd9 (hQ1C_card9 ▸ card_dvd_of_le hR1)
+    have hR1_card9 : 𝒜 R₁.toSubgroup = 9 := 𝒭 hR1_dvd9 (hQ1C_card9 ▸ card_dvd_of_le hR1)
     have heq1 : Q₁.toSubgroup.subgroupOf C = R₁.toSubgroup :=
       subgroup_eq_of_le_of_card_eq hR1 (hQ1C_card9.trans hR1_card9.symm)
     have heq2 : Q₂.toSubgroup.subgroupOf C = R₁.toSubgroup :=
@@ -735,56 +738,56 @@ lemma sylow3_disjoint_of_card_360 (S : Type*) [Group S] [Finite S] [IsSimpleGrou
         rw [heq2, ← heq1] at hxC; exact hxC
     exact hQne (Sylow.ext hQ1_eq_Q2)
   -- `9 ∣ |C|`, `|C| ≤ 60`, `|C| ∣ 360`, and `n_3(C) ≥ 2` forces `|C| = 36` and `n_3(C) = 4`
-  have hC_cases : Nat.card C = 9 ∨ Nat.card C = 18 ∨ Nat.card C = 36 ∨ Nat.card C = 45 := by
-    set cc := Nat.card C
+  have hC_cases : 𝒜 C = 9 ∨ 𝒜 C = 18 ∨ 𝒜 C = 36 ∨ 𝒜 C = 45 := by
+    set cc := 𝒜 C
     change cc ≤ 60 at hC_le60; change 9 ∣ cc at h9_dvd_C; change cc ∣ 360 at hC_dvd_360
     interval_cases cc <;> omega
-  have hC_card36 : Nat.card C = 36 := by
+  have hC_card36 : 𝒜 C = 36 := by
     let R₀ : Sylow 3 C := Classical.arbitrary (Sylow 3 C)
-    have hmod_C : Nat.card (Sylow 3 C) % 3 = 1 := card_sylow_modEq_one 3 C
+    have hmod_C : 𝒜 (Sylow 3 C) % 3 = 1 := card_sylow_modEq_one 3 C
     rcases hC_cases with hc9 | hc18 | hc36 | hc45
     · have hR0_9 := sylow_card_of_eq_pow_mul 3 2 1 (by decide) (by decide) (by decide) hc9 R₀
       have hidx1 : R₀.toSubgroup.index = 1 := by
         have hm := R₀.toSubgroup.index_mul_card
-        change R₀.toSubgroup.index * Nat.card R₀ = Nat.card C at hm
+        change R₀.toSubgroup.index * 𝒜 R₀ = 𝒜 C at hm
         rw [hR0_9, hc9] at hm; omega
-      have hdvd1 : Nat.card (Sylow 3 C) ∣ 1 := hidx1 ▸ Sylow.card_dvd_index R₀
-      have := Nat.le_of_dvd (by decide) hdvd1; omega
+      have hdvd1 : 𝒜 (Sylow 3 C) ∣ 1 := hidx1 ▸ Sylow.card_dvd_index R₀
+      have := 𝒣 (by decide) hdvd1; omega
     · have hR0_9 := sylow_card_of_eq_pow_mul 3 2 2 (by decide) (by decide) (by decide) hc18 R₀
       have hidx2 : R₀.toSubgroup.index = 2 := by
         have hm := R₀.toSubgroup.index_mul_card
-        change R₀.toSubgroup.index * Nat.card R₀ = Nat.card C at hm
+        change R₀.toSubgroup.index * 𝒜 R₀ = 𝒜 C at hm
         rw [hR0_9, hc18] at hm; omega
-      have hdvd2 : Nat.card (Sylow 3 C) ∣ 2 := hidx2 ▸ Sylow.card_dvd_index R₀
-      have hle2 := Nat.le_of_dvd (by decide) hdvd2
-      set n3c := Nat.card (Sylow 3 C)
+      have hdvd2 : 𝒜 (Sylow 3 C) ∣ 2 := hidx2 ▸ Sylow.card_dvd_index R₀
+      have hle2 := 𝒣 (by decide) hdvd2
+      set n3c := 𝒜 (Sylow 3 C)
       interval_cases n3c <;> omega
     · exact hc36
     · have hR0_9 := sylow_card_of_eq_pow_mul 3 2 5 (by decide) (by decide) (by decide) hc45 R₀
       have hidx5 : R₀.toSubgroup.index = 5 := by
         have hm := R₀.toSubgroup.index_mul_card
-        change R₀.toSubgroup.index * Nat.card R₀ = Nat.card C at hm
+        change R₀.toSubgroup.index * 𝒜 R₀ = 𝒜 C at hm
         rw [hR0_9, hc45] at hm; omega
-      have hdvd5 : Nat.card (Sylow 3 C) ∣ 5 := hidx5 ▸ Sylow.card_dvd_index R₀
-      have hle5 := Nat.le_of_dvd (by decide) hdvd5
-      set n3c := Nat.card (Sylow 3 C)
+      have hdvd5 : 𝒜 (Sylow 3 C) ∣ 5 := hidx5 ▸ Sylow.card_dvd_index R₀
+      have hle5 := 𝒣 (by decide) hdvd5
+      set n3c := 𝒜 (Sylow 3 C)
       interval_cases n3c <;> omega
-  have hn3_C_eq4 : Nat.card (Sylow 3 C) = 4 := by
+  have hn3_C_eq4 : 𝒜 (Sylow 3 C) = 4 := by
     let R₀ : Sylow 3 C := Classical.arbitrary (Sylow 3 C)
     have hR0_9 := sylow_card_of_eq_pow_mul 3 2 4 (by decide) (by decide) (by decide) hC_card36 R₀
     have hidx4 : R₀.toSubgroup.index = 4 := by
       have hm := R₀.toSubgroup.index_mul_card
-      change R₀.toSubgroup.index * Nat.card R₀ = Nat.card C at hm
+      change R₀.toSubgroup.index * 𝒜 R₀ = 𝒜 C at hm
       rw [hR0_9, hC_card36] at hm; omega
-    have hdvd4 : Nat.card (Sylow 3 C) ∣ 4 := hidx4 ▸ Sylow.card_dvd_index R₀
-    have hmod_C : Nat.card (Sylow 3 C) % 3 = 1 := card_sylow_modEq_one 3 C
-    have hle4 := Nat.le_of_dvd (by decide) hdvd4
-    set n3c := Nat.card (Sylow 3 C)
+    have hdvd4 : 𝒜 (Sylow 3 C) ∣ 4 := hidx4 ▸ Sylow.card_dvd_index R₀
+    have hmod_C : 𝒜 (Sylow 3 C) % 3 = 1 := card_sylow_modEq_one 3 C
+    have hle4 := 𝒣 (by decide) hdvd4
+    set n3c := 𝒜 (Sylow 3 C)
     interval_cases n3c <;> omega
   -- `D_C := D.subgroupOf C` is central (hence normal) in `C` of card `3`, quotient `Q := C ⧸ D_C` has card `12`
   have hD_le_C : D ≤ C := le_trans inf_le_left hQ1_le_C
   let D_C : Subgroup C := D.subgroupOf C
-  have hDC_card3 : Nat.card D_C = 3 := (card_subgroupOf_eq hD_le_C).trans hD_card3
+  have hDC_card3 : 𝒜 D_C = 3 := (card_subgroupOf_eq hD_le_C).trans hD_card3
   have hDC_central : ∀ z : C, z ∈ D_C → ∀ g : C, g * z = z * g := fun z hz g => by
     ext
     exact (Subgroup.mem_centralizer_iff.mp g.2 z.1 hz).symm
@@ -794,14 +797,14 @@ lemma sylow3_disjoint_of_card_360 (S : Type*) [Group S] [Finite S] [IsSimpleGrou
       have heq : g * z * g⁻¹ = z := by rw [hc]; group
       rwa [heq]⟩
   let Q := C ⧸ D_C
-  have hQ_card12 : Nat.card Q = 12 := by
+  have hQ_card12 : 𝒜 Q = 12 := by
     have hm := Subgroup.card_eq_card_quotient_mul_card_subgroup D_C
-    change Nat.card C = Nat.card Q * Nat.card D_C at hm
+    change 𝒜 C = 𝒜 Q * 𝒜 D_C at hm
     rw [hC_card36, hDC_card3] at hm; omega
   let mkQ : C →* Q := QuotientGroup.mk' D_C
-  have hmkQ_surj : Function.Surjective mkQ := QuotientGroup.mk'_surjective D_C
+  have hmkQ_surj : 𝒴 mkQ := QuotientGroup.mk'_surjective D_C
   -- Helper: for any subgroup `U ≤ Q`, `Nat.card (U.comap mkQ) = Nat.card U * 3`
-  have hcard_comap_mkQ : ∀ U : Subgroup Q, Nat.card (U.comap mkQ) = Nat.card U * 3 := fun U => by
+  have hcard_comap_mkQ : ∀ U : Subgroup Q, 𝒜 (U.comap mkQ) = 𝒜 U * 3 := fun U => by
     let M : Subgroup C := U.comap mkQ
     have hDC_le_M : D_C ≤ M := fun z hz => by
       change mkQ z ∈ U
@@ -810,12 +813,12 @@ lemma sylow3_disjoint_of_card_360 (S : Type*) [Group S] [Finite S] [IsSimpleGrou
     -- Use `Subgroup.card_eq_card_quotient_mul_card_subgroup (D_C.subgroupOf M)`
     let D_M : Subgroup M := D_C.subgroupOf M
     haveI : D_M.Normal := Subgroup.normal_subgroupOf
-    have hDM_card3 : Nat.card D_M = 3 := (card_subgroupOf_eq hDC_le_M).trans hDC_card3
+    have hDM_card3 : 𝒜 D_M = 3 := (card_subgroupOf_eq hDC_le_M).trans hDC_card3
     let ψ : M →* U :=
       { toFun := fun m => ⟨mkQ m.1, m.2⟩
         map_one' := Subtype.ext (map_one mkQ)
         map_mul' := fun a b => Subtype.ext (map_mul mkQ a.1 b.1) }
-    have hψ_surj : Function.Surjective ψ := fun u => by
+    have hψ_surj : 𝒴 ψ := fun u => by
       obtain ⟨c, hc⟩ := hmkQ_surj u.1
       exact ⟨⟨c, by change mkQ c ∈ U; rw [hc]; exact u.2⟩, Subtype.ext hc⟩
     have hψ_ker : ψ.ker = D_M := by
@@ -824,33 +827,33 @@ lemma sylow3_disjoint_of_card_360 (S : Type*) [Group S] [Finite S] [IsSimpleGrou
       rw [Subtype.ext_iff]
       change mkQ m.1 = 1 ↔ m.1 ∈ D_C
       rw [← MonoidHom.mem_ker, QuotientGroup.ker_mk']
-    have hquot_eq_U : Nat.card (M ⧸ D_M) = Nat.card U := by
+    have hquot_eq_U : 𝒜 (M ⧸ D_M) = 𝒜 U := by
       rw [← hψ_ker]
-      exact Nat.card_congr (QuotientGroup.quotientKerEquivOfSurjective ψ hψ_surj).toEquiv
+      exact 𝒳 (QuotientGroup.quotientKerEquivOfSurjective ψ hψ_surj).toEquiv
     have hm := Subgroup.card_eq_card_quotient_mul_card_subgroup D_M
     rw [hquot_eq_U, hDM_card3] at hm
     exact hm
   -- Show `Nat.card (Sylow 3 Q) = 4`
   let _ : Finite (Sylow 3 Q) := finite_sylow Q 3
-  have hn3_Q_eq4 : Nat.card (Sylow 3 Q) = 4 := by
+  have hn3_Q_eq4 : 𝒜 (Sylow 3 Q) = 4 := by
     let U₀ : Sylow 3 Q := Classical.arbitrary (Sylow 3 Q)
     have hU0_card3 := sylow_card_of_eq_pow_mul 3 1 4 (by decide) (by decide) (by decide)
       (by rw [pow_one]; exact hQ_card12) U₀
     have hU0_idx4 : U₀.toSubgroup.index = 4 := by
       have hm := U₀.toSubgroup.index_mul_card
-      change U₀.toSubgroup.index * Nat.card U₀ = Nat.card Q at hm
+      change U₀.toSubgroup.index * 𝒜 U₀ = 𝒜 Q at hm
       rw [hU0_card3, hQ_card12] at hm; omega
-    have hdvd4 : Nat.card (Sylow 3 Q) ∣ 4 := hU0_idx4 ▸ Sylow.card_dvd_index U₀
-    have hmod3 : Nat.card (Sylow 3 Q) % 3 = 1 := card_sylow_modEq_one 3 Q
-    have hn3_Q_ge2 : 2 ≤ Nat.card (Sylow 3 Q) := by
+    have hdvd4 : 𝒜 (Sylow 3 Q) ∣ 4 := hU0_idx4 ▸ Sylow.card_dvd_index U₀
+    have hmod3 : 𝒜 (Sylow 3 Q) % 3 = 1 := card_sylow_modEq_one 3 Q
+    have hn3_Q_ge2 : 2 ≤ 𝒜 (Sylow 3 Q) := by
       by_contra hlt2
-      have hsubQ : Subsingleton (Sylow 3 Q) := Finite.card_le_one_iff_subsingleton.mp (by omega)
+      have hsubQ : Subsingleton (Sylow 3 Q) := 𝒥.mp (by omega)
       have hU0_norm : U₀.toSubgroup.Normal := U₀.normal_of_subsingleton
       let M : Subgroup C := U₀.toSubgroup.comap mkQ
       have hM_norm : M.Normal := hU0_norm.comap mkQ
-      have hM_card9 : Nat.card M = 9 := by
-        change Nat.card (U₀.toSubgroup.comap mkQ) = 9
-        rw [hcard_comap_mkQ U₀.toSubgroup, show Nat.card U₀.toSubgroup = 3 from hU0_card3]
+      have hM_card9 : 𝒜 M = 9 := by
+        change 𝒜 (U₀.toSubgroup.comap mkQ) = 9
+        rw [hcard_comap_mkQ U₀.toSubgroup, show 𝒜 U₀.toSubgroup = 3 from hU0_card3]
       have hM_pg : IsPGroup 3 M := IsPGroup.of_card (n := 2) hM_card9
       obtain ⟨R_M, hM_le_RM⟩ := hM_pg.exists_le_sylow
       have hRM_card9 := sylow_card_of_eq_pow_mul 3 2 4 (by decide) (by decide) (by decide) hC_card36 R_M
@@ -873,30 +876,30 @@ lemma sylow3_disjoint_of_card_360 (S : Type*) [Group S] [Finite S] [IsSimpleGrou
             · rintro ⟨y, hy, rfl⟩; exact hRM_norm.conj_mem y hy c
             · intro hx; exact ⟨c⁻¹ * x * c, hRM_norm.conj_mem' x hx c, by simp [MulAut.conj_apply]; group⟩
           exact hA.trans hB.symm⟩
-      have hle1 : Nat.card (Sylow 3 C) ≤ 1 := Finite.card_le_one_iff_subsingleton.mpr hsubC
+      have hle1 : 𝒜 (Sylow 3 C) ≤ 1 := 𝒥.mpr hsubC
       omega
-    have hle4 := Nat.le_of_dvd (by decide) hdvd4
-    set n3q := Nat.card (Sylow 3 Q)
+    have hle4 := 𝒣 (by decide) hdvd4
+    set n3q := 𝒜 (Sylow 3 Q)
     interval_cases n3q <;> omega
   -- Apply `unique_sylow2_of_card_12_sylow3_eq_4` to `Q`
   haveI hsub2Q : Subsingleton (Sylow 2 Q) := unique_sylow2_of_card_12_sylow3_eq_4 hQ_card12 hn3_Q_eq4
   let V₀ : Sylow 2 Q := Classical.arbitrary (Sylow 2 Q)
   have hV0_norm : V₀.toSubgroup.Normal := V₀.normal_of_subsingleton
-  have hV0_card4 : Nat.card V₀ = 4 :=
+  have hV0_card4 : 𝒜 V₀ = 4 :=
     sylow_card_of_eq_pow_mul 2 2 3 (by decide) (by decide) (by decide) hQ_card12 V₀
   let K : Subgroup C := V₀.toSubgroup.comap mkQ
   have hK_norm : K.Normal := hV0_norm.comap mkQ
-  have hK_card12 : Nat.card K = 12 := by rw [hcard_comap_mkQ V₀.toSubgroup]; exact congrArg (· * 3) hV0_card4
+  have hK_card12 : 𝒜 K = 12 := by rw [hcard_comap_mkQ V₀.toSubgroup]; exact congrArg (· * 3) hV0_card4
   -- In `K` (`|K| = 12`), `D_K := D_C.subgroupOf K` (`|D_K| = 3`) is central, so `W_K : Sylow 2 K` (`|W_K| = 4`) is unique!
   have hDC_le_K : D_C ≤ K := fun z hz => by
     change mkQ z ∈ V₀.toSubgroup
     have hz0 : mkQ z = 1 := MonoidHom.mem_ker.mp ((QuotientGroup.ker_mk' D_C).symm ▸ hz)
     rw [hz0]; exact V₀.toSubgroup.one_mem
   let D_K : Subgroup K := D_C.subgroupOf K
-  have hDK_card3 : Nat.card D_K = 3 := (card_subgroupOf_eq hDC_le_K).trans hDC_card3
+  have hDK_card3 : 𝒜 D_K = 3 := (card_subgroupOf_eq hDC_le_K).trans hDC_card3
   let _ : Finite (Sylow 2 K) := finite_sylow K 2
   let W_K : Sylow 2 K := Classical.arbitrary (Sylow 2 K)
-  have hWK_card4 : Nat.card W_K = 4 :=
+  have hWK_card4 : 𝒜 W_K = 4 :=
     sylow_card_of_eq_pow_mul 2 2 3 (by decide) (by decide) (by decide) hK_card12 W_K
   have hDK_le_normWK : D_K ≤ Subgroup.normalizer (W_K : Set K) := fun d hd =>
     Subgroup.mem_normalizer_iff.mpr fun w => by
@@ -907,21 +910,20 @@ lemma sylow3_disjoint_of_card_360 (S : Type*) [Group S] [Finite S] [IsSimpleGrou
         rw [← hc]; group
       rw [heq]
   have hnormWK_top : Subgroup.normalizer (W_K : Set K) = ⊤ := by
-    have h4_dvd : 4 ∣ Nat.card (Subgroup.normalizer (W_K : Set K)) :=
+    have h4_dvd : 4 ∣ 𝒜 (Subgroup.normalizer (W_K : Set K)) :=
       hWK_card4 ▸ card_dvd_of_le W_K.le_normalizer
-    have h3_dvd : 3 ∣ Nat.card (Subgroup.normalizer (W_K : Set K)) :=
+    have h3_dvd : 3 ∣ 𝒜 (Subgroup.normalizer (W_K : Set K)) :=
       hDK_card3 ▸ card_dvd_of_le hDK_le_normWK
-    have h12_dvd : 12 ∣ Nat.card (Subgroup.normalizer (W_K : Set K)) :=
-      Nat.Coprime.mul_dvd_of_dvd_of_dvd (by decide) h4_dvd h3_dvd
-    have hdvd12 : Nat.card (Subgroup.normalizer (W_K : Set K)) ∣ 12 :=
+    have h12_dvd : 12 ∣ 𝒜 (Subgroup.normalizer (W_K : Set K)) := 𝒦 (by decide) h4_dvd h3_dvd
+    have hdvd12 : 𝒜 (Subgroup.normalizer (W_K : Set K)) ∣ 12 :=
       hK_card12 ▸ (Subgroup.normalizer (W_K : Set K)).card_subgroup_dvd_card
     exact subgroup_eq_of_le_of_card_eq le_top (by
       rw [Subgroup.card_top, hK_card12]
-      exact Nat.dvd_antisymm hdvd12 h12_dvd)
-  have hWK_unique : ∀ U : Subgroup K, IsPGroup 2 U → Nat.card U = 4 → U = W_K.toSubgroup := by
+      exact 𝒭 hdvd12 h12_dvd)
+  have hWK_unique : ∀ U : Subgroup K, IsPGroup 2 U → 𝒜 U = 4 → U = W_K.toSubgroup := by
     intro U hU_pg hU_4
     obtain ⟨T, hU_le_T⟩ := hU_pg.exists_le_sylow
-    have hT_4 : Nat.card T = 4 :=
+    have hT_4 : 𝒜 T = 4 :=
       sylow_card_of_eq_pow_mul 2 2 3 (by decide) (by decide) (by decide) hK_card12 T
     obtain ⟨k, rfl⟩ := MulAction.exists_smul_eq K W_K T
     have hk_norm : k ∈ Subgroup.normalizer (W_K : Set K) := hnormWK_top ▸ Subgroup.mem_top k
@@ -930,9 +932,9 @@ lemma sylow3_disjoint_of_card_360 (S : Type*) [Group S] [Finite S] [IsSimpleGrou
     exact subgroup_eq_of_le_of_card_eq hU_le_T (hU_4.trans hWK_card4.symm)
   -- Map `W_K` into `S` as `W` (`|W| = 4`), show `C ≤ N_S(W)` (`36 ∣ |N_S(W)|`) and `P2 ≤ N_S(W)` (`8 ∣ |N_S(W)|`), `72 ≤ 60`!
   let homKS : K →* S := C.subtype.comp K.subtype
-  have hhomKS_inj : Function.Injective homKS := C.subtype_injective.comp K.subtype_injective
+  have hhomKS_inj : 𝒠 homKS := C.subtype_injective.comp K.subtype_injective
   let W : Subgroup S := W_K.toSubgroup.map homKS
-  have hW_card4 : Nat.card W = 4 :=
+  have hW_card4 : 𝒜 W = 4 :=
     (Subgroup.card_map_of_injective hhomKS_inj).trans hWK_card4
   have hW_pg : IsPGroup 2 W := W_K.isPGroup'.map homKS
   have hC_le_NW : C ≤ Subgroup.normalizer (W : Set S) := by
@@ -947,7 +949,7 @@ lemma sylow3_disjoint_of_card_360 (S : Type*) [Group S] [Finite S] [IsSimpleGrou
         map_mul' := fun a b => by apply Subtype.ext; apply Subtype.ext; change c * (a.1.1 * b.1.1) * c⁻¹ = (c * a.1.1 * c⁻¹) * (c * b.1.1 * c⁻¹); group }
     let U : Subgroup K := W_K.toSubgroup.map conjK.toMonoidHom
     have hU_pg : IsPGroup 2 U := W_K.isPGroup'.map conjK.toMonoidHom
-    have hU_4 : Nat.card U = 4 :=
+    have hU_4 : 𝒜 U = 4 :=
       (Subgroup.card_map_of_injective conjK.injective).trans hWK_card4
     have hU_eq : U = W_K.toSubgroup := hWK_unique U hU_pg hU_4
     refine Subgroup.mem_normalizer_iff.mpr fun s => ⟨fun hs => ?_, fun hs => ?_⟩
@@ -965,12 +967,12 @@ lemma sylow3_disjoint_of_card_360 (S : Type*) [Group S] [Finite S] [IsSimpleGrou
       change c⁻¹ * (homKS w) * c = s
       rw [hw_eq]; group
   obtain ⟨P2_W, hW_le_P2W⟩ := hW_pg.exists_le_sylow
-  have hP2W_card8 : Nat.card P2_W = 8 :=
+  have hP2W_card8 : 𝒜 P2_W = 8 :=
     sylow_card_of_eq_pow_mul 2 3 45 (by decide) (by decide) (by decide) hcard P2_W
   let W_P2 : Subgroup P2_W.toSubgroup := W.subgroupOf P2_W.toSubgroup
   have hWP2_idx2 : W_P2.index = 2 := by
     have hm := W_P2.index_mul_card
-    rw [card_subgroupOf_eq hW_le_P2W, hW_card4, show Nat.card P2_W.toSubgroup = 8 from hP2W_card8] at hm
+    rw [card_subgroupOf_eq hW_le_P2W, hW_card4, show 𝒜 P2_W.toSubgroup = 8 from hP2W_card8] at hm
     omega
   have hWP2_norm : W_P2.Normal := Subgroup.normal_of_index_eq_two hWP2_idx2
   have hP2W_le_NW : P2_W.toSubgroup ≤ Subgroup.normalizer (W : Set S) := by
@@ -983,13 +985,12 @@ lemma sylow3_disjoint_of_card_360 (S : Type*) [Group S] [Finite S] [IsSimpleGrou
       change p⁻¹ * (p * s * p⁻¹) * (p⁻¹)⁻¹ ∈ W at hc
       have heq : p⁻¹ * (p * s * p⁻¹) * (p⁻¹)⁻¹ = s := by group
       rwa [heq] at hc
-  have h36_NW : 36 ∣ Nat.card (Subgroup.normalizer (W : Set S)) :=
+  have h36_NW : 36 ∣ 𝒜 (Subgroup.normalizer (W : Set S)) :=
     hC_card36 ▸ card_dvd_of_le hC_le_NW
-  have h8_NW : 8 ∣ Nat.card (Subgroup.normalizer (W : Set S)) :=
+  have h8_NW : 8 ∣ 𝒜 (Subgroup.normalizer (W : Set S)) :=
     hP2W_card8 ▸ card_dvd_of_le hP2W_le_NW
-  have h9_NW : 9 ∣ Nat.card (Subgroup.normalizer (W : Set S)) := dvd_trans (by decide : 9 ∣ 36) h36_NW
-  have h72_NW : 72 ∣ Nat.card (Subgroup.normalizer (W : Set S)) :=
-    Nat.Coprime.mul_dvd_of_dvd_of_dvd (by decide) h8_NW h9_NW
+  have h9_NW : 9 ∣ 𝒜 (Subgroup.normalizer (W : Set S)) := dvd_trans (by decide : 9 ∣ 36) h36_NW
+  have h72_NW : 72 ∣ 𝒜 (Subgroup.normalizer (W : Set S)) := 𝒦 (by decide) h8_NW h9_NW
   have hNW_ne_top : Subgroup.normalizer (W : Set S) ≠ ⊤ := by
     intro htop
     have hW_norm : W.Normal := Subgroup.normalizer_eq_top_iff.mp htop
@@ -997,18 +998,18 @@ lemma sylow3_disjoint_of_card_360 (S : Type*) [Group S] [Finite S] [IsSimpleGrou
     · rw [hbot, Subgroup.card_bot] at hW_card4; omega
     · rw [hWtop, Subgroup.card_top, hcard] at hW_card4; omega
   have hNW_le60 := hproper_le_60 _ hNW_ne_top
-  have h72_le := Nat.le_of_dvd Nat.card_pos h72_NW
+  have h72_le := 𝒣 𝒯 h72_NW
   omega
 
 theorem order_360_embed_model (S : Type*) [Group S] [Finite S] [IsSimpleGroup S]
-    (hnc : ¬ IsMulCommutative S) (hcard : Nat.card S = 360) :
+    (hnc : ¬ IsMulCommutative S) (hcard : 𝒜 S = 360) :
     Nonempty (S ≃* PSL2_9_Model) := by
   classical
-  haveI : Fact (Nat.Prime 2) := ⟨by decide⟩
-  haveI : Fact (Nat.Prime 3) := ⟨by decide⟩
-  let _ : Fintype S := Fintype.ofFinite S
+  haveI : Fact (𝒨 2) := ⟨by decide⟩
+  haveI : Fact (𝒨 3) := ⟨by decide⟩
+  let _ : Fintype S := 𝒡 S
   -- Step 1: Every proper subgroup `H < S` has `H.index ≥ 6` and `Nat.card H ≤ 60`
-  have hproper_le_60 : ∀ H : Subgroup S, H ≠ ⊤ → Nat.card H ≤ 60 := by
+  have hproper_le_60 : ∀ H : Subgroup S, H ≠ ⊤ → 𝒜 H ≤ 60 := by
     intro H hH
     have hdvd := two_mul_card_dvd_index_factorial hnc H hH
     rw [hcard] at hdvd
@@ -1024,23 +1025,23 @@ theorem order_360_embed_model (S : Type*) [Group S] [Finite S] [IsSimpleGroup S]
     nlinarith
   -- Step 2: Sylow 3-subgroups have card 9 (hence commutative), `n_3 = 10`, `|N3| = 36`
   let _ : Finite (Sylow 3 S) := finite_sylow S 3
-  have hP3_card : ∀ P : Sylow 3 S, Nat.card P = 9 :=
+  have hP3_card : ∀ P : Sylow 3 S, 𝒜 P = 9 :=
     sylow_card_of_eq_pow_mul 3 2 40 (by decide) (by decide) (by decide) hcard
   have hP3_comm : ∀ (P : Sylow 3 S) (a b : P.toSubgroup), a * b = b * a := fun P =>
     (IsPGroup.isMulCommutative_of_card_eq_prime_sq (p := 3) (hP3_card P)).is_comm.comm
   let P3 : Sylow 3 S := Classical.arbitrary (Sylow 3 S)
   let N3 : Subgroup S := Subgroup.normalizer (P3 : Set S)
-  have hn3_eq10 : Nat.card (Sylow 3 S) = 10 := by
-    have hn3_ge2 := two_le_card_sylow hnc (by decide : Nat.Prime 3) (by rw [hcard]; decide)
+  have hn3_eq10 : 𝒜 (Sylow 3 S) = 10 := by
+    have hn3_ge2 := two_le_card_sylow hnc (by decide : 𝒨 3) (by rw [hcard]; decide)
     have hidx40 : P3.toSubgroup.index = 40 := by
       have hm := P3.toSubgroup.index_mul_card
-      change P3.toSubgroup.index * Nat.card P3 = Nat.card S at hm
+      change P3.toSubgroup.index * 𝒜 P3 = 𝒜 S at hm
       rw [hP3_card P3, hcard] at hm; omega
-    have hdvd40 : Nat.card (Sylow 3 S) ∣ 40 := hidx40 ▸ Sylow.card_dvd_index P3
-    have hmod3 : Nat.card (Sylow 3 S) % 3 = 1 := card_sylow_modEq_one 3 S
-    have hle40 := Nat.le_of_dvd (by decide) hdvd40
-    have hcases : Nat.card (Sylow 3 S) = 4 ∨ Nat.card (Sylow 3 S) = 10 ∨ Nat.card (Sylow 3 S) = 40 := by
-      set c := Nat.card (Sylow 3 S)
+    have hdvd40 : 𝒜 (Sylow 3 S) ∣ 40 := hidx40 ▸ Sylow.card_dvd_index P3
+    have hmod3 : 𝒜 (Sylow 3 S) % 3 = 1 := card_sylow_modEq_one 3 S
+    have hle40 := 𝒣 (by decide) hdvd40
+    have hcases : 𝒜 (Sylow 3 S) = 4 ∨ 𝒜 (Sylow 3 S) = 10 ∨ 𝒜 (Sylow 3 S) = 40 := by
+      set c := 𝒜 (Sylow 3 S)
       change 2 ≤ c at hn3_ge2; change c ∣ 40 at hdvd40; change c % 3 = 1 at hmod3; change c ≤ 40 at hle40
       interval_cases c <;> omega
     rcases hcases with hc4 | hc10 | hc40
@@ -1052,7 +1053,7 @@ theorem order_360_embed_model (S : Type*) [Group S] [Finite S] [IsSimpleGroup S]
     · exact hc10
     · exfalso
       have hN3_idx40 : N3.index = 40 := (Sylow.card_eq_index_normalizer P3).symm.trans hc40
-      have hN3_card9 : Nat.card N3 = 9 := by
+      have hN3_card9 : 𝒜 N3 = 9 := by
         have hm := N3.index_mul_card; rw [hN3_idx40, hcard] at hm; omega
       have hN3_eq_P3 : N3 = P3.toSubgroup :=
         (subgroup_eq_of_le_of_card_eq P3.le_normalizer ((hP3_card P3).trans hN3_card9.symm)).symm
@@ -1063,7 +1064,7 @@ theorem order_360_embed_model (S : Type*) [Group S] [Finite S] [IsSimpleGroup S]
           congrArg Subtype.val (hP3_comm P3 ⟨x, hx⟩ ⟨g, hg⟩)
       exact not_normalizer_le_centralizer hnc (by decide) P3 (by rw [hP3_card P3]; decide) hNP_le
   have hN3_idx10 : N3.index = 10 := (Sylow.card_eq_index_normalizer P3).symm.trans hn3_eq10
-  have hN3_card36 : Nat.card N3 = 36 := by
+  have hN3_card36 : 𝒜 N3 = 36 := by
     have hm := N3.index_mul_card; rw [hN3_idx10, hcard] at hm; omega
   have hN3_ne_top : N3 ≠ ⊤ := by intro ht; rw [ht, Subgroup.index_top] at hN3_idx10; omega
   -- Step 3: Distinct Sylow 3-subgroups intersect trivially (`Q₁ ⊓ Q₂ = ⊥`)
@@ -1072,9 +1073,9 @@ theorem order_360_embed_model (S : Type*) [Group S] [Finite S] [IsSimpleGroup S]
     sylow3_disjoint_of_card_360 S hnc hcard hproper_le_60 hP3_card hP3_comm
   -- Step 4: Action on `X := S ⧸ N3` (`10` points), `P3` acts freely on `X \ {q1}`, `H2 ≤ N3` fixes `q₀ ≠ q1`
   let X := S ⧸ N3
-  let _ : Fintype X := Fintype.ofFinite X
-  have hcard_X : Fintype.card X = 10 := by
-    rw [← Nat.card_eq_fintype_card, ← Subgroup.index_eq_card, hN3_idx10]
+  let _ : Fintype X := 𝒡 X
+  have hcard_X : 𝒢 X = 10 := by
+    rw [← 𝒝, ← Subgroup.index_eq_card, hN3_idx10]
   let q1 : X := QuotientGroup.mk 1
   have hsmul_q1_eq_iff : ∀ g : S, g • q1 = q1 ↔ g ∈ N3 := fun g => by
     change QuotientGroup.mk (g * 1) = QuotientGroup.mk (1 : S) ↔ g ∈ N3
@@ -1099,15 +1100,15 @@ theorem order_360_embed_model (S : Type*) [Group S] [Finite S] [IsSimpleGroup S]
     -- `g⁻¹ * u * g` has 9-power order in `N3` (`|N3| = 36`), and `N3 ⧸ P3_N3` has card `4`, so `g⁻¹ * u * g ∈ P3`!
     let P3_N3 : Subgroup N3 := P3.toSubgroup.subgroupOf N3
     haveI : P3_N3.Normal := Subgroup.normal_in_normalizer
-    have hP3N3_card9 : Nat.card P3_N3 = 9 := (card_subgroupOf_eq P3.le_normalizer).trans (hP3_card P3)
-    have hquot4 : Nat.card (N3 ⧸ P3_N3) = 4 := by
+    have hP3N3_card9 : 𝒜 P3_N3 = 9 := (card_subgroupOf_eq P3.le_normalizer).trans (hP3_card P3)
+    have hquot4 : 𝒜 (N3 ⧸ P3_N3) = 4 := by
       have hm := Subgroup.card_eq_card_quotient_mul_card_subgroup P3_N3
       rw [hN3_card36, hP3N3_card9] at hm; omega
     let wN : N3 := ⟨g⁻¹ * u * g, hconj_N3⟩
     have hu9 : u ^ 9 = 1 := by
       have h1 : (⟨u, hu⟩ : P3.toSubgroup) ^ 9 = 1 := by
         have hp := pow_card_eq_one' (x := (⟨u, hu⟩ : P3.toSubgroup))
-        rwa [show Nat.card P3.toSubgroup = 9 from hP3_card P3] at hp
+        rwa [show 𝒜 P3.toSubgroup = 9 from hP3_card P3] at hp
       exact congrArg Subtype.val h1
     have hwN9 : wN ^ 9 = 1 := by
       apply Subtype.ext
@@ -1135,21 +1136,21 @@ theorem order_360_embed_model (S : Type*) [Group S] [Finite S] [IsSimpleGroup S]
     exact hg_not_N3 (Sylow.smul_eq_iff_mem_normalizer.mp hP3_eq.symm)
   let _ : Finite (Sylow 2 N3) := finite_sylow N3 2
   let H2_N3 : Sylow 2 N3 := Classical.arbitrary (Sylow 2 N3)
-  have hH2N3_card4 : Nat.card H2_N3 = 4 :=
+  have hH2N3_card4 : 𝒜 H2_N3 = 4 :=
     sylow_card_of_eq_pow_mul 2 2 9 (by decide) (by decide) (by decide) hN3_card36 H2_N3
   let H2 : Subgroup S := H2_N3.toSubgroup.map N3.subtype
   have hH2_le_N3 : H2 ≤ N3 := by rintro _ ⟨h, _, rfl⟩; exact h.2
-  have hH2_card4 : Nat.card H2 = 4 :=
+  have hH2_card4 : 𝒜 H2 = 4 :=
     (Subgroup.card_map_of_injective N3.subtype_injective).trans hH2N3_card4
   have hH2_pg : IsPGroup 2 H2 := H2_N3.isPGroup'.map N3.subtype
   let X_compl := {q : X // q ≠ q1}
-  have hcard_Xcompl : Fintype.card X_compl = 9 := by
-    have hsum := Fintype.card_congr (Equiv.sumCompl (fun q : X => q = q1))
-    rw [Fintype.card_sum, ← Nat.card_eq_fintype_card, ← Nat.card_eq_fintype_card, hcard_X] at hsum
+  have hcard_Xcompl : 𝒢 X_compl = 9 := by
+    have hsum := 𝒧 (Equiv.sumCompl (fun q : X => q = q1))
+    rw [𝒩, ← 𝒝, ← 𝒝, hcard_X] at hsum
     haveI : Unique {q : X // q = q1} := ⟨⟨⟨q1, rfl⟩⟩, fun ⟨_, h⟩ => Subtype.ext h⟩
-    have hone : Nat.card {q : X // q = q1} = 1 := Nat.card_unique
-    rw [hone, Nat.card_eq_fintype_card] at hsum
-    change 1 + Fintype.card X_compl = 10 at hsum
+    have hone : 𝒜 {q : X // q = q1} = 1 := 𝒲
+    rw [hone, 𝒝] at hsum
+    change 1 + 𝒢 X_compl = 10 at hsum
     omega
   -- `H2` acts on `X_compl`, and `9 ≡ |Fix(H2, X_compl)| [MOD 2]`, so `∃ q₀ ≠ q1` fixed by `H2`!
   let actH2 : MulAction H2 X_compl :=
@@ -1160,11 +1161,11 @@ theorem order_360_embed_model (S : Type*) [Group S] [Finite S] [IsSimpleGroup S]
       one_smul := fun q => Subtype.ext (one_smul S q.1)
       mul_smul := fun a b q => Subtype.ext (mul_smul a.1 b.1 q.1) }
   letI : MulAction H2 X_compl := actH2
-  have hfix_mod : Nat.card X_compl ≡ Nat.card (MulAction.fixedPoints H2 X_compl) [MOD 2] :=
+  have hfix_mod : 𝒜 X_compl ≡ 𝒜 (MulAction.fixedPoints H2 X_compl) [MOD 2] :=
     hH2_pg.card_modEq_card_fixedPoints X_compl
-  rw [Nat.card_eq_fintype_card, hcard_Xcompl] at hfix_mod
-  have hfix_pos : 0 < Nat.card (MulAction.fixedPoints H2 X_compl) := by
-    have hm : 9 % 2 = Nat.card (MulAction.fixedPoints H2 X_compl) % 2 := hfix_mod
+  rw [𝒝, hcard_Xcompl] at hfix_mod
+  have hfix_pos : 0 < 𝒜 (MulAction.fixedPoints H2 X_compl) := by
+    have hm : 9 % 2 = 𝒜 (MulAction.fixedPoints H2 X_compl) % 2 := hfix_mod
     omega
   haveI : Nonempty (MulAction.fixedPoints H2 X_compl) := (Nat.card_pos_iff.mp hfix_pos).1
   obtain ⟨⟨⟨q₀, hq₀_ne⟩, hq₀_H2⟩⟩ := ‹Nonempty (MulAction.fixedPoints H2 X_compl)›
@@ -1175,7 +1176,7 @@ theorem order_360_embed_model (S : Type*) [Group S] [Finite S] [IsSimpleGroup S]
       have h1 : u.1⁻¹ • (u.1 • q₀) = u.1⁻¹ • q1 := congrArg (u.1⁻¹ • ·) heq
       rw [inv_smul_smul, (hsmul_q1_eq_iff u.1⁻¹).mpr (N3.inv_mem (P3.le_normalizer u.2))] at h1
       exact h1)⟩
-  have horb_inj : Function.Injective orbMap := by
+  have horb_inj : 𝒠 orbMap := by
     intro u₁ u₂ heq
     have hsm : u₁.1 • q₀ = u₂.1 • q₀ := congrArg Subtype.val heq
     have hfix : (u₂.1⁻¹ * u₁.1) • q₀ = q₀ := by
@@ -1183,18 +1184,18 @@ theorem order_360_embed_model (S : Type*) [Group S] [Finite S] [IsSimpleGroup S]
     have hmem : u₂.1⁻¹ * u₁.1 ∈ P3.toSubgroup := P3.toSubgroup.mul_mem (P3.toSubgroup.inv_mem u₂.2) u₁.2
     have hone := hP3_free (u₂.1⁻¹ * u₁.1) hmem q₀ hq₀_ne hfix
     exact Subtype.ext (eq_of_inv_mul_eq_one hone).symm
-  let _ : Fintype P3.toSubgroup := Fintype.ofFinite P3.toSubgroup
-  have horb_bij : Function.Bijective orbMap := (Fintype.bijective_iff_injective_and_card orbMap).mpr
-    ⟨horb_inj, by rw [← Nat.card_eq_fintype_card, show Nat.card P3.toSubgroup = 9 from hP3_card P3, hcard_Xcompl]⟩
+  let _ : Fintype P3.toSubgroup := 𝒡 P3.toSubgroup
+  have horb_bij : 𝒤 orbMap := (𝒞 orbMap).mpr
+    ⟨horb_inj, by rw [← 𝒝, show 𝒜 P3.toSubgroup = 9 from hP3_card P3, hcard_Xcompl]⟩
   -- Step 5: Every involution `t' ∈ H2` inverts `P3`; `H2 = Subgroup.zpowers z` (`orderOf z = 4`)
   let φ₀ : S →* Equiv.Perm X := MulAction.toPermHom S X
-  have hφ₀_inj : Function.Injective φ₀ := toPermHom_quotient_injective N3 hN3_ne_top
+  have hφ₀_inj : 𝒠 φ₀ := toPermHom_quotient_injective N3 hN3_ne_top
   have hsign_φ₀ : ∀ g : S, Equiv.Perm.sign (φ₀ g) = 1 := by
     let ψ : S →* ℤˣ := Equiv.Perm.sign.comp φ₀
     have hψ_top : ψ.ker = ⊤ := by
       rcases IsSimpleGroup.eq_bot_or_eq_top_of_normal ψ.ker inferInstance with hbot | htop
       · exfalso; apply hnc
-        have hψ_inj : Function.Injective ψ := (MonoidHom.ker_eq_bot_iff ψ).mp hbot
+        have hψ_inj : 𝒠 ψ := (MonoidHom.ker_eq_bot_iff ψ).mp hbot
         exact ⟨⟨fun a b => hψ_inj (by rw [map_mul, map_mul, mul_comm])⟩⟩
       · exact htop
     intro g
@@ -1235,7 +1236,7 @@ theorem order_360_embed_model (S : Type*) [Group S] [Finite S] [IsSimpleGroup S]
         have heq := horb_inj (Subtype.ext h : orbMap ⟨t' * u.1 * t'⁻¹, htu_P3⟩ = orbMap u)
         exact congrArg Subtype.val heq
       · intro h; rw [h]
-    let FixX := Function.fixedPoints (φ₀ t')
+    let FixX := 𝒸 (φ₀ t')
     have hq1_fix : q1 ∈ FixX := (hsmul_q1_eq_iff t').mpr ht'_N3
     let eFix : Unit ⊕ C_t ≃ FixX :=
       { toFun := Sum.elim (fun _ => ⟨q1, hq1_fix⟩)
@@ -1260,15 +1261,15 @@ theorem order_360_embed_model (S : Type*) [Group S] [Finite S] [IsSimpleGroup S]
             apply Subtype.ext
             change Subtype.val ((Equiv.ofBijective orbMap horb_bij) ((Equiv.ofBijective orbMap horb_bij).symm ⟨q, h1⟩)) = q
             rw [Equiv.apply_symm_apply] }
-    have hcard_Fix : Fintype.card FixX = 1 + Nat.card C_t := by
-      rw [← Fintype.card_congr eFix, Fintype.card_sum, Fintype.card_unit, ← Nat.card_eq_fintype_card]
-    have hCt_dvd9 : Nat.card C_t ∣ 9 := by
+    have hcard_Fix : 𝒢 FixX = 1 + 𝒜 C_t := by
+      rw [← 𝒧 eFix, 𝒩, 𝒻, ← 𝒝]
+    have hCt_dvd9 : 𝒜 C_t ∣ 9 := by
       have hd := C_t.card_subgroup_dvd_card
-      rwa [show Nat.card P3.toSubgroup = 9 from hP3_card P3] at hd
-    have hCt_eq1 : Nat.card C_t = 1 := by
-      have hle9 := Nat.le_of_dvd (by decide) hCt_dvd9
-      have hCt_cases : Nat.card C_t = 1 ∨ Nat.card C_t = 3 ∨ Nat.card C_t = 9 := by
-        set cc := Nat.card C_t
+      rwa [show 𝒜 P3.toSubgroup = 9 from hP3_card P3] at hd
+    have hCt_eq1 : 𝒜 C_t = 1 := by
+      have hle9 := 𝒣 (by decide) hCt_dvd9
+      have hCt_cases : 𝒜 C_t = 1 ∨ 𝒜 C_t = 3 ∨ 𝒜 C_t = 9 := by
+        set cc := 𝒜 C_t
         change cc ∣ 9 at hCt_dvd9; change cc ≤ 9 at hle9
         interval_cases cc <;> omega
       rcases hCt_cases with hc1 | hc3 | hc9
@@ -1279,9 +1280,9 @@ theorem order_360_embed_model (S : Type*) [Group S] [Finite S] [IsSimpleGroup S]
         rw [hcard_X, hsign_φ₀ t', hcard_Fix, hc3] at hs
         exact absurd hs (by decide)
       · exfalso
-        have hFix10 : Fintype.card FixX = 10 := by rw [hcard_Fix, hc9]
-        have hbij_Fix : Function.Bijective (Subtype.val : FixX → X) :=
-          (Fintype.bijective_iff_injective_and_card _).mpr ⟨Subtype.val_injective, hFix10.trans hcard_X.symm⟩
+        have hFix10 : 𝒢 FixX = 10 := by rw [hcard_Fix, hc9]
+        have hbij_Fix : 𝒤 (Subtype.val : FixX → X) :=
+          (𝒞 _).mpr ⟨Subtype.val_injective, hFix10.trans hcard_X.symm⟩
         have hφ_one : φ₀ t' = 1 := Equiv.ext fun q => by
           obtain ⟨z, rfl⟩ := hbij_Fix.2 q; exact z.2
         exact ht'_ne1 (hφ₀_inj (hφ_one.trans (map_one φ₀).symm))
@@ -1312,24 +1313,24 @@ theorem order_360_embed_model (S : Type*) [Group S] [Finite S] [IsSimpleGroup S]
         have ho : orderOf (⟨h, hh⟩ : H2) = orderOf h :=
           (orderOf_injective H2.subtype Subtype.val_injective ⟨h, hh⟩).symm
         rw [ho, hH2_card4] at hd; exact hd
-      have hle4 := Nat.le_of_dvd (by decide) hdvd4
+      have hle4 := 𝒣 (by decide) hdvd4
       have hne1 : orderOf h ≠ 1 := fun h1 => hh_ne1 (orderOf_eq_one_iff.mp h1)
       have hne4 : orderOf h ≠ 4 := hall_ne4 h hh
       set oh := orderOf h
       change oh ∣ 4 at hdvd4; change oh ≤ 4 at hle4; change oh ≠ 1 at hne1; change oh ≠ 4 at hne4
       interval_cases oh <;> omega
     -- `|H2| = 4` => pick two distinct nontrivial elements `t₁ ≠ t₂` in `H2`
-    let _ : Fintype H2 := Fintype.ofFinite H2
-    have hcard_non1 : Fintype.card {h : H2 // h.1 ≠ 1} = 3 := by
-      have hsum := Fintype.card_congr (Equiv.sumCompl (fun h : H2 => h.1 = 1))
-      rw [Fintype.card_sum, ← Nat.card_eq_fintype_card, ← Nat.card_eq_fintype_card,
-        ← Nat.card_eq_fintype_card, hH2_card4] at hsum
-      have hone : Nat.card {h : H2 // h.1 = 1} = 1 :=
-        @Nat.card_unique _ ⟨⟨1, rfl⟩⟩ ⟨fun ⟨⟨_, _⟩, hx⟩ ⟨⟨_, _⟩, hy⟩ => Subtype.ext (Subtype.ext (hx.trans hy.symm))⟩
-      rw [hone, Nat.card_eq_fintype_card] at hsum
-      change 1 + Fintype.card {h : H2 // h.1 ≠ 1} = 4 at hsum
+    let _ : Fintype H2 := 𝒡 H2
+    have hcard_non1 : 𝒢 {h : H2 // h.1 ≠ 1} = 3 := by
+      have hsum := 𝒧 (Equiv.sumCompl (fun h : H2 => h.1 = 1))
+      rw [𝒩, ← 𝒝, ← 𝒝,
+        ← 𝒝, hH2_card4] at hsum
+      have hone : 𝒜 {h : H2 // h.1 = 1} = 1 :=
+        @𝒲 _ ⟨⟨1, rfl⟩⟩ ⟨fun ⟨⟨_, _⟩, hx⟩ ⟨⟨_, _⟩, hy⟩ => Subtype.ext (Subtype.ext (hx.trans hy.symm))⟩
+      rw [hone, 𝒝] at hsum
+      change 1 + 𝒢 {h : H2 // h.1 ≠ 1} = 4 at hsum
       omega
-    haveI : Nontrivial {h : H2 // h.1 ≠ 1} := Fintype.one_lt_card_iff_nontrivial.mp (by omega)
+    haveI : Nontrivial {h : H2 // h.1 ≠ 1} := 𝒹.mp (by omega)
     obtain ⟨a, b, hab_ne⟩ := exists_pair_ne {h : H2 // h.1 ≠ 1}
     let t₁ : S := a.1.1
     let t₂ : S := b.1.1
@@ -1375,21 +1376,21 @@ theorem order_360_embed_model (S : Type*) [Group S] [Finite S] [IsSimpleGroup S]
     hinv_P3_of_invol (z ^ 2) (H2.pow_mem hz_H2 2) hord_z2
   -- Bijection `pow4Map : Fin 4 → H2` (`i ↦ z ^ i.val`)
   let pow4Map (i : Fin 4) : H2 := ⟨z ^ i.val, H2.pow_mem hz_H2 i.val⟩
-  have hpow4_inj : Function.Injective pow4Map := by
+  have hpow4_inj : 𝒠 pow4Map := by
     intro i j hij
     wlog hle : i.val ≤ j.val generalizing i j
     · exact (this hij.symm (by omega)).symm
     have heq : z ^ i.val = z ^ j.val := congrArg Subtype.val hij
     have hsub : z ^ (j.val - i.val) = 1 := by
       apply mul_left_cancel (a := z ^ i.val)
-      rw [← pow_add, Nat.add_sub_of_le hle, heq, mul_one]
+      rw [← pow_add, 𝒰 hle, heq, mul_one]
     have hd : 4 ∣ j.val - i.val := by
       have hd0 := orderOf_dvd_of_pow_eq_one hsub
       rwa [hord_z] at hd0
-    exact Fin.ext (by have := Nat.eq_zero_of_dvd_of_lt hd (by omega); omega)
-  let _ : Fintype H2 := Fintype.ofFinite H2
-  have hpow4_bij : Function.Bijective pow4Map := (Fintype.bijective_iff_injective_and_card pow4Map).mpr
-    ⟨hpow4_inj, by rw [Fintype.card_fin, ← Nat.card_eq_fintype_card, hH2_card4]⟩
+    exact Fin.ext (by have := 𝒬 hd (by omega); omega)
+  let _ : Fintype H2 := 𝒡 H2
+  have hpow4_bij : 𝒤 pow4Map := (𝒞 pow4Map).mpr
+    ⟨hpow4_inj, by rw [𝒪, ← 𝒝, hH2_card4]⟩
   have hmem_H2_cases : ∀ h : S, h ∈ H2 → h = 1 ∨ h = z ∨ h = z ^ 2 ∨ h = z ^ 3 := fun h hh => by
     obtain ⟨k, hk⟩ := hpow4_bij.2 ⟨h, hh⟩
     have heq : h = z ^ k.val := (congrArg Subtype.val hk).symm
@@ -1406,10 +1407,10 @@ theorem order_360_embed_model (S : Type*) [Group S] [Finite S] [IsSimpleGroup S]
       have hd := orderOf_dvd_natCard (⟨u, hu⟩ : P3.toSubgroup)
       have ho : orderOf (⟨u, hu⟩ : P3.toSubgroup) = orderOf u :=
         (orderOf_injective P3.toSubgroup.subtype Subtype.val_injective ⟨u, hu⟩).symm
-      have hp3 : Nat.card P3.toSubgroup = 9 := hP3_card P3
+      have hp3 : 𝒜 P3.toSubgroup = 9 := hP3_card P3
       rwa [ho, hp3] at hd
     have hord9 : orderOf u = 9 := by
-      have hle9 := Nat.le_of_dvd (by decide) hdvd9
+      have hle9 := 𝒣 (by decide) hdvd9
       have hndvd3 : ¬ orderOf u ∣ 3 := fun ⟨d, hd⟩ => hu3_ne1 (by
         rw [hd, pow_mul, pow_orderOf_eq_one, one_pow])
       set ou := orderOf u
@@ -1417,20 +1418,20 @@ theorem order_360_embed_model (S : Type*) [Group S] [Finite S] [IsSimpleGroup S]
       interval_cases ou <;> omega
     have hu9 : u ^ 9 = 1 := hord9 ▸ pow_orderOf_eq_one u
     let pow9Map (i : Fin 9) : P3.toSubgroup := ⟨u ^ i.val, P3.toSubgroup.pow_mem hu i.val⟩
-    have hpow9_inj : Function.Injective pow9Map := by
+    have hpow9_inj : 𝒠 pow9Map := by
       intro i j hij
       wlog hle : i.val ≤ j.val generalizing i j
       · exact (this hij.symm (by omega)).symm
       have heq : u ^ i.val = u ^ j.val := congrArg Subtype.val hij
       have hsub : u ^ (j.val - i.val) = 1 := by
         apply mul_left_cancel (a := u ^ i.val)
-        rw [← pow_add, Nat.add_sub_of_le hle, heq, mul_one]
+        rw [← pow_add, 𝒰 hle, heq, mul_one]
       have hd : 9 ∣ j.val - i.val := by
         have hd0 := orderOf_dvd_of_pow_eq_one hsub
         rwa [hord9] at hd0
-      exact Fin.ext (by have := Nat.eq_zero_of_dvd_of_lt hd (by omega); omega)
-    have hpow9_bij : Function.Bijective pow9Map := (Fintype.bijective_iff_injective_and_card pow9Map).mpr
-      ⟨hpow9_inj, by rw [Fintype.card_fin, ← Nat.card_eq_fintype_card, show Nat.card P3.toSubgroup = 9 from hP3_card P3]⟩
+      exact Fin.ext (by have := 𝒬 hd (by omega); omega)
+    have hpow9_bij : 𝒤 pow9Map := (𝒞 pow9Map).mpr
+      ⟨hpow9_inj, by rw [𝒪, ← 𝒝, show 𝒜 P3.toSubgroup = 9 from hP3_card P3]⟩
     have hzu_P3 : z * u * z⁻¹ ∈ P3.toSubgroup :=
       (Subgroup.mem_normalizer_iff.mp (hH2_le_N3 hz_H2) u).mp hu
     obtain ⟨r, hr⟩ := hpow9_bij.2 ⟨z * u * z⁻¹, hzu_P3⟩
@@ -1444,20 +1445,20 @@ theorem order_360_embed_model (S : Type*) [Group S] [Finite S] [IsSimpleGroup S]
           _ = u ^ (r.val * r.val) := (pow_mul u r.val r.val).symm
       rw [hc2]
       have hmod_eq : u ^ (r.val * r.val) = u ^ ((r.val * r.val) % 9) := by
-        conv_lhs => rw [← Nat.div_add_mod (r.val * r.val) 9]
+        conv_lhs => rw [← 𝒶 (r.val * r.val) 9]
         rw [pow_add, pow_mul, hu9, one_pow, one_mul]
       exact hmod_eq
     have hz2_u8 : z ^ 2 * u * (z ^ 2)⁻¹ = u ^ 8 := by
       rw [hz2_inv_P3 u hu]
       apply mul_left_cancel (a := u)
       rw [mul_inv_cancel, ← pow_succ', hu9]
-    have hfin_eq : pow9Map ⟨(r.val * r.val) % 9, Nat.mod_lt _ (by decide)⟩ = pow9Map ⟨8, by decide⟩ :=
+    have hfin_eq : pow9Map ⟨(r.val * r.val) % 9, 𝒷 _ (by decide)⟩ = pow9Map ⟨8, by decide⟩ :=
       Subtype.ext (hz2_pow.symm.trans hz2_u8)
     have hmod8 : (r.val * r.val) % 9 = 8 := congrArg Fin.val (hpow9_inj hfin_eq)
     fin_cases r <;> revert hmod8 <;> decide
   -- Pick `1 ≠ x₁ ∈ P3` and `x₂ = z * x₁ * z⁻¹ ∈ P3` as plain free variables (not `let`s) so `group` simplifies powers
-  have h3_dvd_P3_fin : 3 ∣ Fintype.card P3.toSubgroup := by
-    rw [← Nat.card_eq_fintype_card, show Nat.card P3.toSubgroup = 9 from hP3_card P3]; decide
+  have h3_dvd_P3_fin : 3 ∣ 𝒢 P3.toSubgroup := by
+    rw [← 𝒝, show 𝒜 P3.toSubgroup = 9 from hP3_card P3]; decide
   obtain ⟨x₁_sub, hx₁_ord_sub⟩ := exists_prime_orderOf_dvd_card 3 h3_dvd_P3_fin
   obtain ⟨x₁, hx1_P3, hord_x1⟩ : ∃ x₁ : S, x₁ ∈ P3.toSubgroup ∧ orderOf x₁ = 3 :=
     ⟨x₁_sub.1, x₁_sub.2,
@@ -1504,7 +1505,7 @@ theorem order_360_embed_model (S : Type*) [Group S] [Finite S] [IsSimpleGroup S]
   let gridMap : Fin 9 → P3.toSubgroup := fun i =>
     ⟨x₁ ^ (i.val / 3) * x₂ ^ (i.val % 3),
       P3.toSubgroup.mul_mem (P3.toSubgroup.pow_mem hx1_P3 _) (P3.toSubgroup.pow_mem hx2_P3 _)⟩
-  have hgrid_inj : Function.Injective gridMap := by
+  have hgrid_inj : 𝒠 gridMap := by
     intro i j hij
     have heq : x₁ ^ (i.val / 3) * x₂ ^ (i.val % 3) = x₁ ^ (j.val / 3) * x₂ ^ (j.val % 3) :=
       congrArg Subtype.val hij
@@ -1549,9 +1550,9 @@ theorem order_360_embed_model (S : Type*) [Group S] [Finite S] [IsSimpleGroup S]
             _ = (x₁ ^ c.val) ^ 2 := by rw [hpow_b]
             _ = x₁ ^ (2 * c.val) := by rw [← pow_mul, mul_comm]
             _ = x₁ ^ ((2 * c.val) % 3) := by
-              conv_lhs => rw [← Nat.div_add_mod (2 * c.val) 3]
+              conv_lhs => rw [← 𝒶 (2 * c.val) 3]
               rw [pow_add, pow_mul, hx1_3, one_pow, one_mul]
-        exact hx2_not_pow_x1 ⟨(2 * c.val) % 3, Nat.mod_lt _ (by decide)⟩ hx2_eq
+        exact hx2_not_pow_x1 ⟨(2 * c.val) % 3, 𝒷 _ (by decide)⟩ hx2_eq
     have hdiv_eq : i.val / 3 = j.val / 3 := by
       wlog hle_a : i.val / 3 ≤ j.val / 3 generalizing i j
       · exact (this hij.symm heq.symm hmod_eq.symm (by omega)).symm
@@ -1559,14 +1560,14 @@ theorem order_360_embed_model (S : Type*) [Group S] [Finite S] [IsSimpleGroup S]
       have hx1_eq : x₁ ^ (i.val / 3) = x₁ ^ (j.val / 3) := mul_right_cancel heq
       have hsub : x₁ ^ (j.val / 3 - i.val / 3) = 1 := by
         apply mul_left_cancel (a := x₁ ^ (i.val / 3))
-        rw [← pow_add, Nat.add_sub_of_le hle_a, hx1_eq, mul_one]
+        rw [← pow_add, 𝒰 hle_a, hx1_eq, mul_one]
       have hd3 : 3 ∣ j.val / 3 - i.val / 3 := by
         have hd0 := orderOf_dvd_of_pow_eq_one hsub; rwa [hord_x1] at hd0
-      have := Nat.eq_zero_of_dvd_of_lt hd3 (by omega)
+      have := 𝒬 hd3 (by omega)
       omega
     exact Fin.ext (by omega)
-  have hgrid_bij : Function.Bijective gridMap := (Fintype.bijective_iff_injective_and_card gridMap).mpr
-    ⟨hgrid_inj, by rw [Fintype.card_fin, ← Nat.card_eq_fintype_card, show Nat.card P3.toSubgroup = 9 from hP3_card P3]⟩
+  have hgrid_bij : 𝒤 gridMap := (𝒞 gridMap).mpr
+    ⟨hgrid_inj, by rw [𝒪, ← 𝒝, show 𝒜 P3.toSubgroup = 9 from hP3_card P3]⟩
   -- Build `eLabel : Fin 10 ≃ X` (`0..8 ↦ orbMap (gridMap i)`, `9 ↦ q1`)
   let e9 : Fin 9 ≃ X_compl := (Equiv.ofBijective gridMap hgrid_bij).trans (Equiv.ofBijective orbMap horb_bij)
   let eLabel : Fin 10 ≃ X :=
@@ -1590,7 +1591,7 @@ theorem order_360_embed_model (S : Type*) [Group S] [Finite S] [IsSimpleGroup S]
           have hj : (e9.symm ⟨q, hq⟩).val < 9 := (e9.symm ⟨q, hq⟩).isLt
           simp only [hj, ↓reduceDIte, Fin.eta, Equiv.apply_symm_apply] }
   let φ : S →* Equiv.Perm (Fin 10) := (permCongrMulEquiv eLabel.symm).toMonoidHom.comp φ₀
-  have hφ_inj : Function.Injective φ := (permCongrMulEquiv eLabel.symm).injective.comp hφ₀_inj
+  have hφ_inj : 𝒠 φ := (permCongrMulEquiv eLabel.symm).injective.comp hφ₀_inj
   have hsign_φ : ∀ g : S, Equiv.Perm.sign (φ g) = 1 := fun g => by
     change Equiv.Perm.sign (eLabel.symm.permCongr (φ₀ g)) = 1
     rw [Equiv.Perm.sign_permCongr]
@@ -1718,7 +1719,7 @@ theorem order_360_embed_model (S : Type*) [Group S] [Finite S] [IsSimpleGroup S]
     -- `mulMap : P3.toSubgroup × H2 → N3` is bijective (`9 * 4 = 36`)
     let mulMap : P3.toSubgroup × H2 → N3 := fun uh =>
       ⟨uh.1.1 * uh.2.1, N3.mul_mem (P3.le_normalizer uh.1.2) (hH2_le_N3 uh.2.2)⟩
-    have hmul_inj : Function.Injective mulMap := by
+    have hmul_inj : 𝒠 mulMap := by
       rintro ⟨u₁, h₁⟩ ⟨u₂, h₂⟩ heq
       have hm : u₁.1 * h₁.1 = u₂.1 * h₂.1 := congrArg Subtype.val heq
       have hcommon : u₂.1⁻¹ * u₁.1 = h₂.1 * h₁.1⁻¹ := by
@@ -1731,7 +1732,7 @@ theorem order_360_embed_model (S : Type*) [Group S] [Finite S] [IsSimpleGroup S]
         have hd := orderOf_dvd_natCard (⟨u₂.1⁻¹ * u₁.1, memP3⟩ : P3.toSubgroup)
         have ho : orderOf (⟨u₂.1⁻¹ * u₁.1, memP3⟩ : P3.toSubgroup) = orderOf (u₂.1⁻¹ * u₁.1) :=
           (orderOf_injective P3.toSubgroup.subtype Subtype.val_injective _).symm
-        have hp3 : Nat.card P3.toSubgroup = 9 := hP3_card P3
+        have hp3 : 𝒜 P3.toSubgroup = 9 := hP3_card P3
         rwa [ho, hp3] at hd
       have hd4 : orderOf (u₂.1⁻¹ * u₁.1) ∣ 4 := by
         have hd := orderOf_dvd_natCard (⟨u₂.1⁻¹ * u₁.1, memH2⟩ : H2)
@@ -1746,11 +1747,11 @@ theorem order_360_embed_model (S : Type*) [Group S] [Finite S] [IsSimpleGroup S]
       rw [inv_mul_cancel] at hcommon
       have hh_eq : h₁ = h₂ := Subtype.ext (eq_of_mul_inv_eq_one hcommon.symm).symm
       exact Prod.ext rfl hh_eq
-    let _ : Fintype N3 := Fintype.ofFinite N3
-    have hmul_bij : Function.Bijective mulMap := (Fintype.bijective_iff_injective_and_card mulMap).mpr
+    let _ : Fintype N3 := 𝒡 N3
+    have hmul_bij : 𝒤 mulMap := (𝒞 mulMap).mpr
       ⟨hmul_inj, by
-        rw [Fintype.card_prod, ← Nat.card_eq_fintype_card, ← Nat.card_eq_fintype_card,
-          ← Nat.card_eq_fintype_card, show Nat.card P3.toSubgroup = 9 from hP3_card P3,
+        rw [𝒽, ← 𝒝, ← 𝒝,
+          ← 𝒝, show 𝒜 P3.toSubgroup = 9 from hP3_card P3,
           hH2_card4, hN3_card36]⟩
     have hw_q1 : w • q1 = q1 := by
       have h := congrArg eLabel hw9
@@ -1778,12 +1779,12 @@ theorem order_360_embed_model (S : Type*) [Group S] [Finite S] [IsSimpleGroup S]
     · right; right; right; rw [map_pow, hφ_z]
   -- Step 7: Extend `H2` (`|H2| = 4`) to `P2 : Sylow 2 S` (`|P2| = 8`), pick `s₀ ∈ P2 \ H2`, normalize to `s`
   obtain ⟨P2, hH2_le_P2⟩ := hH2_pg.exists_le_sylow
-  have hP2_card8 : Nat.card P2 = 8 :=
+  have hP2_card8 : 𝒜 P2 = 8 :=
     sylow_card_of_eq_pow_mul 2 3 45 (by decide) (by decide) (by decide) hcard P2
   let H2_P2 : Subgroup P2.toSubgroup := H2.subgroupOf P2.toSubgroup
   have hH2P2_idx2 : H2_P2.index = 2 := by
     have hm := H2_P2.index_mul_card
-    rw [card_subgroupOf_eq hH2_le_P2, hH2_card4, show Nat.card P2.toSubgroup = 8 from hP2_card8] at hm
+    rw [card_subgroupOf_eq hH2_le_P2, hH2_card4, show 𝒜 P2.toSubgroup = 8 from hP2_card8] at hm
     omega
   have hH2P2_norm : H2_P2.Normal := Subgroup.normal_of_index_eq_two hH2P2_idx2
   have hP2_norm_H2 : ∀ g : S, g ∈ P2.toSubgroup → ∀ h : S, h ∈ H2 → g * h * g⁻¹ ∈ H2 := by
@@ -1792,7 +1793,7 @@ theorem order_360_embed_model (S : Type*) [Group S] [Finite S] [IsSimpleGroup S]
   have hP2_sq_H2 : ∀ g : S, g ∈ P2.toSubgroup → g ^ 2 ∈ H2 := by
     intro g hg
     let bar_g : P2.toSubgroup ⧸ H2_P2 := QuotientGroup.mk' H2_P2 ⟨g, hg⟩
-    have hq2 : Nat.card (P2.toSubgroup ⧸ H2_P2) = 2 := by
+    have hq2 : 𝒜 (P2.toSubgroup ⧸ H2_P2) = 2 := by
       rw [← Subgroup.index_eq_card, hH2P2_idx2]
     have hbar2 : bar_g ^ 2 = 1 := by
       have hp := pow_card_eq_one' (x := bar_g)
@@ -1802,7 +1803,7 @@ theorem order_360_embed_model (S : Type*) [Group S] [Finite S] [IsSimpleGroup S]
     exact hmem
   have hP2_not_le_N3 : ¬ P2.toSubgroup ≤ N3 := fun hle => by
     have hd := card_dvd_of_le hle
-    have hp8 : Nat.card P2.toSubgroup = 8 := hP2_card8
+    have hp8 : 𝒜 P2.toSubgroup = 8 := hP2_card8
     rw [hp8, hN3_card36] at hd
     exact absurd hd (by decide)
   obtain ⟨s₀, hs0_P2, hs0_not_N3⟩ : ∃ s₀ : S, s₀ ∈ P2.toSubgroup ∧ s₀ ∉ N3 := by
@@ -1935,32 +1936,32 @@ theorem order_360_embed_model (S : Type*) [Group S] [Finite S] [IsSimpleGroup S]
       exact K.mul_mem (K.pow_mem hx1K _) (K.pow_mem hx2K _)
     have hH2_le_K : H2 ≤ K := by
       rw [← hzpow_z, Subgroup.zpowers_le]; exact hzK
-    have h9_K : 9 ∣ Nat.card K := (hP3_card P3) ▸ card_dvd_of_le hP3_le_K
-    have h4_K : 4 ∣ Nat.card K := hH2_card4 ▸ card_dvd_of_le hH2_le_K
-    have h36_K : 36 ∣ Nat.card K := Nat.Coprime.mul_dvd_of_dvd_of_dvd (by decide) h9_K h4_K
+    have h9_K : 9 ∣ 𝒜 K := (hP3_card P3) ▸ card_dvd_of_le hP3_le_K
+    have h4_K : 4 ∣ 𝒜 K := hH2_card4 ▸ card_dvd_of_le hH2_le_K
+    have h36_K : 36 ∣ 𝒜 K := 𝒦 (by decide) h9_K h4_K
     -- Wait: `s ∈ K` and `s ∉ N3` (`φ s 9 = 0 ≠ 9`), while `P3, H2 ≤ N3` generate a subgroup of `N3` of card 36 (`= N3`)!
     have hN3_le_K : N3 ≤ K := by
       let N3_sub : Subgroup S := P3.toSubgroup ⊔ H2
       have hsub_le_N3 : N3_sub ≤ N3 := sup_le P3.le_normalizer hH2_le_N3
-      have h9_sub : 9 ∣ Nat.card N3_sub := (hP3_card P3) ▸ card_dvd_of_le le_sup_left
-      have h4_sub : 4 ∣ Nat.card N3_sub := hH2_card4 ▸ card_dvd_of_le le_sup_right
-      have h36_sub : 36 ∣ Nat.card N3_sub := Nat.Coprime.mul_dvd_of_dvd_of_dvd (by decide) h9_sub h4_sub
-      have hdvd_36 : Nat.card N3_sub ∣ 36 := hN3_card36 ▸ card_dvd_of_le hsub_le_N3
+      have h9_sub : 9 ∣ 𝒜 N3_sub := (hP3_card P3) ▸ card_dvd_of_le le_sup_left
+      have h4_sub : 4 ∣ 𝒜 N3_sub := hH2_card4 ▸ card_dvd_of_le le_sup_right
+      have h36_sub : 36 ∣ 𝒜 N3_sub := 𝒦 (by decide) h9_sub h4_sub
+      have hdvd_36 : 𝒜 N3_sub ∣ 36 := hN3_card36 ▸ card_dvd_of_le hsub_le_N3
       have hN3_eq : N3_sub = N3 :=
-        subgroup_eq_of_le_of_card_eq hsub_le_N3 ((Nat.dvd_antisymm hdvd_36 h36_sub).trans hN3_card36.symm)
+        subgroup_eq_of_le_of_card_eq hsub_le_N3 ((𝒭 hdvd_36 h36_sub).trans hN3_card36.symm)
       rw [← hN3_eq]
       exact sup_le hP3_le_K hH2_le_K
     have hs_not_N3 : s ∉ N3 := by
       intro hsN3
       have h9 : φ s 9 = 9 := hφ_apply_eq s 9 9 (by rw [heLabel_9]; exact (hsmul_q1_eq_iff s).mpr hsN3)
       rw [hs_9] at h9; exact absurd h9 (by decide)
-    have hK_gt36 : 36 < Nat.card K := by
+    have hK_gt36 : 36 < 𝒜 K := by
       by_contra hle36
-      have hc36 : Nat.card K = 36 := le_antisymm (by omega) (Nat.le_of_dvd Nat.card_pos h36_K)
+      have hc36 : 𝒜 K = 36 := le_antisymm (by omega) (𝒣 𝒯 h36_K)
       have hN3_eq_K : N3 = K := subgroup_eq_of_le_of_card_eq hN3_le_K (hN3_card36.trans hc36.symm)
       exact hs_not_N3 (hN3_eq_K.symm ▸ hsK)
     have hK_le60 := hproper_le_60 K hK_ne_top
-    change 36 ∣ Nat.card K at h36_K
+    change 36 ∣ 𝒜 K at h36_K
     obtain ⟨m, hm⟩ := h36_K
     omega
   have hrange_eq : φ.range = PSL2_9_Model := by
@@ -1977,7 +1978,7 @@ theorem simple_order_360_unique
     (S₁ : Type*) [Group S₁] [Finite S₁] [IsSimpleGroup S₁]
     (S₂ : Type*) [Group S₂] [Finite S₂] [IsSimpleGroup S₂]
     (hnc₁ : ¬ IsMulCommutative S₁) (hnc₂ : ¬ IsMulCommutative S₂)
-    (h₁ : Nat.card S₁ = 360) (h₂ : Nat.card S₂ = 360) :
+    (h₁ : 𝒜 S₁ = 360) (h₂ : 𝒜 S₂ = 360) :
     Nonempty (S₁ ≃* S₂) := by
   obtain ⟨e₁⟩ := order_360_embed_model S₁ hnc₁ h₁
   obtain ⟨e₂⟩ := order_360_embed_model S₂ hnc₂ h₂
@@ -1985,7 +1986,7 @@ theorem simple_order_360_unique
 
 theorem simple_order_360_two_gen
     (S : Type*) [Group S] [Finite S] [IsSimpleGroup S]
-    (hnc : ¬ IsMulCommutative S) (hcard : Nat.card S = 360) :
+    (hnc : ¬ IsMulCommutative S) (hcard : 𝒜 S = 360) :
     ∃ u v : S, Subgroup.closure ({u, v} : Set S) = ⊤ := by
   obtain ⟨e⟩ := order_360_embed_model S hnc hcard
   obtain ⟨u, v, huv⟩ := psl2_9_model_two_gen

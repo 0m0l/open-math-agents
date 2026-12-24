@@ -25,15 +25,14 @@ private theorem restrictSat {W} (R : W → W → Prop) (a : Env W) (S : W → Pr
     constructor
     · intro f t ht
       let s : W → Prop := fun x => ∀ k : S x, t ⟨x,k⟩
-      have k : ∀ z : Subtype S, s z.val ↔ t z := fun z => ⟨fun b => b z.property, fun b _ => b⟩
+      have k : ∀ z : Subtype S, s z.val ↔ t z := fun z => ⟨(· z.property), fun b _ => b⟩
       apply (k v).mp
       apply f s
       intro x hx hxS
-      let z : Subtype S := ⟨x,hxS⟩
-      exact ht z ((ih _ _ (update_agree h k i) z).mp hx)
+      exact ht ⟨x,hxS⟩ ((ih _ _ (update_agree h k i) ⟨x,hxS⟩).mp hx)
     · intro f s hs
       let t : Subtype S → Prop := fun z => s z.val
-      have k : ∀ z : Subtype S, s z.val ↔ t z := fun _ => Iff.rfl
+      have k : ∀ z : Subtype S, s z.val ↔ t z := fun _ => .rfl
       apply f t
       intro z hz
       exact hs _ ((ih _ _ (update_agree h k i) z).mpr hz)
@@ -42,33 +41,28 @@ private theorem restrictSat {W} (R : W → W → Prop) (a : Env W) (S : W → Pr
     constructor
     · rintro ⟨s,sv,hs⟩
       let t : Subtype S → Prop := fun z => s z.val
-      have k : ∀ z : Subtype S, s z.val ↔ t z := fun _ => Iff.rfl
+      have k : ∀ z : Subtype S, s z.val ↔ t z := fun _ => .rfl
       exact ⟨t,sv,fun z hz => (ih _ _ (update_agree h k i) z).mp (hs _ hz)⟩
     · rintro ⟨t,tv,ht⟩
       let s : W → Prop := fun x => ∃ k : S x, t ⟨x,k⟩
       have k : ∀ z : Subtype S, s z.val ↔ t z := fun z => ⟨fun ⟨_,b⟩ => b, fun b => ⟨z.property,b⟩⟩
       refine ⟨s,(k v).mpr tv,?_⟩
       rintro x ⟨hx,b⟩
-      let z : Subtype S := ⟨x,hx⟩
-      exact (ih _ _ (update_agree h k i) z).mpr (ht z b)
+      exact (ih _ _ (update_agree h k i) ⟨x,hx⟩).mpr (ht ⟨x,hx⟩ b)
 end OMA.S_mo_369246
 open OMA.S_mo_369246 in
 theorem OMA.solution : type_of% @OMA.S_mo_369246.main := by
   constructor
   · intro p q
     constructor
-    · intro H W R a e w hw
-      obtain ⟨S,sw,hs⟩ := hw
-      have hc : ∀ x y, S x → R x y → S y := fun x y hx r => (hs x hx).2 y r
-      let T (f : F) := restrictSat R a S hc f e (fun i z => e i z.val) (fun _ _ => Iff.rfl)
+    · rintro H W R a e w ⟨S,sw,hs⟩
+      let T (f : F) := restrictSat R a S (fun x y hx r => (hs x hx).2 y r) f e _ (fun _ _ => .rfl)
       apply (T q ⟨w,sw⟩).mpr
       apply H
       intro v
       exact (T p v).mp (hs v.val v.property).1
     · intro H W R a e hp w
-      apply H W R a e w
-      exact ⟨fun _ => True, trivial, fun v _ => ⟨hp v,fun _ _ => trivial⟩⟩
+      exact H W R a e w ⟨fun _ => True, trivial, fun v _ => ⟨hp v,fun _ _ => trivial⟩⟩
   · intro h
-    have g : Global (.atom 0) (.box (.atom 0)) := fun _ _ _ _ ha _ v _ => ha v
-    have l := (h _ _).mp g Bool (fun _ _ => True) (fun _ b => b = true) (fun _ _ => True) true rfl
-    exact Bool.noConfusion (l false trivial)
+    have l := (h (.atom 0) (.box (.atom 0))).mp (fun _ _ _ _ ha _ v _ => ha v) Bool (fun _ _ => True) (fun _ b => b = true) (fun _ _ => True) true rfl
+    cases l false trivial

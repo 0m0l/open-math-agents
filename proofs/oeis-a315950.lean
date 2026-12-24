@@ -2,11 +2,6 @@ import OMAStatements.S_oeis_a315950
 
 namespace OMA.S_oeis_a315950
 
-
-
-
-
-
 /-- The vertex of class s in the cell (x, y) of the translation lattice is (x, y, s). -/
 abbrev V := ℤ × ℤ × Fin 24
 
@@ -65,23 +60,14 @@ theorem Bc_eq (i : Fin 6) : Bc i = (BcN i.val : ℤ) - 8 := rfl
 
 theorem Cc_eq (s : Fin 24) (i : Fin 6) : Cc s i = (CcN s.val i.val : ℤ) - 8 := rfl
 
-
 /-- The potential of facet i at v (facets in angular order around the growth polygon). -/
 def pot (v : V) (i : Fin 6) : ℤ := Ac i * v.1 + Bc i * v.2.1 + Cc v.2.2 i
 
 /-- The largest facet potential at v. -/
 def F (v : V) : ℤ := max (max (max (max (max (pot v 0) (pot v 1)) (pot v 2)) (pot v 3)) (pot v 4)) (pot v 5)
 
-theorem le_F0 (v : V) : pot v 0 ≤ F v := le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_refl _)))))
-theorem le_F1 (v : V) : pot v 1 ≤ F v := le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_max_right _ _))))
-theorem le_F2 (v : V) : pot v 2 ≤ F v := le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_max_right _ _)))
-theorem le_F3 (v : V) : pot v 3 ≤ F v := le_max_of_le_left (le_max_of_le_left (le_max_right _ _))
-theorem le_F4 (v : V) : pot v 4 ≤ F v := le_max_of_le_left (le_max_right _ _)
-theorem le_F5 (v : V) : pot v 5 ≤ F v := le_max_right _ _
-
 theorem le_F (v : V) (i : Fin 6) : pot v i ≤ F v := by
-  fin_cases i
-  exacts [le_F0 v, le_F1 v, le_F2 v, le_F3 v, le_F4 v, le_F5 v]
+  fin_cases i <;> simp only [F, le_max_iff, le_refl, or_true, true_or, Fin.reduceFinMk]
 
 theorem F_le (v : V) (t : ℤ) (h0 : pot v 0 ≤ t) (h1 : pot v 1 ≤ t) (h2 : pot v 2 ≤ t) (h3 : pot v 3 ≤ t) (h4 : pot v 4 ≤ t) (h5 : pot v 5 ≤ t) : F v ≤ t :=
   max_le (max_le (max_le (max_le (max_le (h0) h1) h2) h3) h4) h5
@@ -95,12 +81,6 @@ theorem max_ex {v : V} {a b : ℤ} (ha : ∃ i, a = pot v i) (hb : ∃ i, b = po
 
 theorem exists_F (v : V) : ∃ i, F v = pot v i :=
   max_ex (max_ex (max_ex (max_ex (max_ex (⟨0, rfl⟩) ⟨1, rfl⟩) ⟨2, rfl⟩) ⟨3, rfl⟩) ⟨4, rfl⟩) ⟨5, rfl⟩
-
-/-- A statement about every vertex class follows from the statements about each class. -/
-theorem cls (P : Fin 24 → Prop) (h0 : P 0) (h1 : P 1) (h2 : P 2) (h3 : P 3) (h4 : P 4) (h5 : P 5) (h6 : P 6) (h7 : P 7) (h8 : P 8) (h9 : P 9) (h10 : P 10) (h11 : P 11) (h12 : P 12) (h13 : P 13) (h14 : P 14) (h15 : P 15) (h16 : P 16) (h17 : P 17) (h18 : P 18) (h19 : P 19) (h20 : P 20) (h21 : P 21) (h22 : P 22) (h23 : P 23) : ∀ s, P s := by
-  intro s
-  fin_cases s
-  exacts [h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19, h20, h21, h22, h23]
 
 /-- The change of the potential of facet j along the edge e. -/
 def dl (e : Fin 24 × Fin 24 × ℤ × ℤ) (j : Fin 6) : ℤ := Ac j * e.2.2.1 + Bc j * e.2.2.2 + Cc e.2.1 j - Cc e.1 j
@@ -671,7 +651,6 @@ theorem dist_eq (v : V) : G.dist v0 v = (F v).toNat := by
     show (F w).toNat + 1 = (F v).toNat
     omega
 
-
 /-! ## Counting the spheres
 
 The sphere F = n splits into pieces: class s and the first facet i attaining the maximum. The
@@ -830,7 +809,6 @@ def cf3 (i : Fin 6) (j : Fin 6) : ℤ := cf3N (j.val + 6 * i.val)
 def cf0N (k : ℕ) : ℤ := ctab 115299258154841538960 2 0 k
 
 def cf0 (i : Fin 6) (j : Fin 6) : ℤ := cf0N (j.val + 6 * i.val)
-
 
 /-- The class-independent part of the certificate of (i, j): nonnegative multipliers whose
 combination of the gradients vanishes. -/
@@ -1451,52 +1429,6 @@ theorem a_eq_b (n : ℕ) : a n = b n := by
     rw [S_eq_b n h] at h1
     exact_mod_cast h1
 
-/-- The step a(n + 6) = a(n) + dv (n - 1) for n ≥ 1. -/
-theorem a_step (n : ℕ) (hn : 1 ≤ n) : a (n + 6) = a n + dv (n - 1) := by
-  rw [a_eq_b, a_eq_b]
-  exact b_step n hn
-
-/-- The closed form per residue of n mod 6, for n ≥ 1. -/
-theorem a_closed (k : ℕ) :
-    a (6 * k + 1) = 25 * k + 6 ∧
-    a (6 * k + 2) = 23 * k + 9 ∧
-    a (6 * k + 3) = 22 * k + 11 ∧
-    a (6 * k + 4) = 23 * k + 14 ∧
-    a (6 * k + 5) = 25 * k + 19 ∧
-    a (6 * k + 6) = 26 * k + 26 := by
-  simp only [a_eq_b]
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [b, if_neg (show ¬ (6 * k + 1 < 1) by omega),
-      show 6 * k + 1 - 1 = 6 * k by omega, dv, show (6 * k) / 6 = k by omega,
-      show (6 * k) % 6 = 0 by omega]
-    rfl
-  · rw [b, if_neg (show ¬ (6 * k + 2 < 1) by omega),
-      show 6 * k + 2 - 1 = 6 * k + 1 by omega, dv, show (6 * k + 1) / 6 = k by omega,
-      show (6 * k + 1) % 6 = 1 by omega]
-    rfl
-  · rw [b, if_neg (show ¬ (6 * k + 3 < 1) by omega),
-      show 6 * k + 3 - 1 = 6 * k + 2 by omega, dv, show (6 * k + 2) / 6 = k by omega,
-      show (6 * k + 2) % 6 = 2 by omega]
-    rfl
-  · rw [b, if_neg (show ¬ (6 * k + 4 < 1) by omega),
-      show 6 * k + 4 - 1 = 6 * k + 3 by omega, dv, show (6 * k + 3) / 6 = k by omega,
-      show (6 * k + 3) % 6 = 3 by omega]
-    rfl
-  · rw [b, if_neg (show ¬ (6 * k + 5 < 1) by omega),
-      show 6 * k + 5 - 1 = 6 * k + 4 by omega, dv, show (6 * k + 4) / 6 = k by omega,
-      show (6 * k + 4) % 6 = 4 by omega]
-    rfl
-  · rw [b, if_neg (show ¬ (6 * k + 6 < 1) by omega),
-      show 6 * k + 6 - 1 = 6 * k + 5 by omega, dv, show (6 * k + 5) / 6 = k by omega,
-      show (6 * k + 5) % 6 = 5 by omega]
-    rfl
-
-/-- Controls: the entry's data a(0..49). -/
-theorem controls : (List.range 50).map a =
-    [1, 6, 9, 11, 14, 19, 26, 31, 32, 33, 37, 44, 52, 56, 55, 55, 60, 69, 78, 81, 78, 77, 83, 94, 104, 106, 101, 99, 106, 119, 130, 131, 124, 121, 129, 144, 156, 156, 147, 143, 152, 169, 182, 181, 170, 165, 175, 194, 208, 206] := by
-  rw [show a = b from funext a_eq_b]
-  decide +kernel
-
 /-- The steps satisfy the recurrence, on one period of the residues. -/
 theorem drec_base : ∀ t : ℕ, t < 6 → (dv (t + 8) : ℤ) = 3 * (dv (t + 7) : ℤ) - 5 * (dv (t + 6) : ℤ) + 6 * (dv (t + 5) : ℤ) - 6 * (dv (t + 4) : ℤ) + 6 * (dv (t + 3) : ℤ) - 5 * (dv (t + 2) : ℤ) + 3 * (dv (t + 1) : ℤ) - (dv (t + 0) : ℤ) := by
   decide +kernel
@@ -1518,62 +1450,16 @@ theorem b_recur (q : ℕ) : (b (q + 9) : ℤ) = 3 * b (q + 8) - 5 * b (q + 7) + 
     · exact recur_base q hq
     · obtain ⟨v, rfl⟩ : ∃ v, q = v + 6 := ⟨q - 6, by omega⟩
       have h0 : (b (v + 9) : ℤ) = 3 * b (v + 8) - 5 * b (v + 7) + 6 * b (v + 6) - 6 * b (v + 5) + 6 * b (v + 4) - 5 * b (v + 3) + 3 * b (v + 2) - b (v + 1) := ih (v + 0) (by omega)
-      have s1 : b (v + 7) = b (v + 1) + dv (v + 0) := by
-        have h := b_step (v + 1) (by omega)
-        rw [show v + 1 + 6 = v + 7 by omega,
-          show v + 1 - 1 = v + 0 by omega] at h
-        exact h
-      have s2 : b (v + 8) = b (v + 2) + dv (v + 1) := by
-        have h := b_step (v + 2) (by omega)
-        rw [show v + 2 + 6 = v + 8 by omega,
-          show v + 2 - 1 = v + 1 by omega] at h
-        exact h
-      have s3 : b (v + 9) = b (v + 3) + dv (v + 2) := by
-        have h := b_step (v + 3) (by omega)
-        rw [show v + 3 + 6 = v + 9 by omega,
-          show v + 3 - 1 = v + 2 by omega] at h
-        exact h
-      have s4 : b (v + 10) = b (v + 4) + dv (v + 3) := by
-        have h := b_step (v + 4) (by omega)
-        rw [show v + 4 + 6 = v + 10 by omega,
-          show v + 4 - 1 = v + 3 by omega] at h
-        exact h
-      have s5 : b (v + 11) = b (v + 5) + dv (v + 4) := by
-        have h := b_step (v + 5) (by omega)
-        rw [show v + 5 + 6 = v + 11 by omega,
-          show v + 5 - 1 = v + 4 by omega] at h
-        exact h
-      have s6 : b (v + 12) = b (v + 6) + dv (v + 5) := by
-        have h := b_step (v + 6) (by omega)
-        rw [show v + 6 + 6 = v + 12 by omega,
-          show v + 6 - 1 = v + 5 by omega] at h
-        exact h
-      have s7 : b (v + 13) = b (v + 7) + dv (v + 6) := by
-        have h := b_step (v + 7) (by omega)
-        rw [show v + 7 + 6 = v + 13 by omega,
-          show v + 7 - 1 = v + 6 by omega] at h
-        exact h
-      have s8 : b (v + 14) = b (v + 8) + dv (v + 7) := by
-        have h := b_step (v + 8) (by omega)
-        rw [show v + 8 + 6 = v + 14 by omega,
-          show v + 8 - 1 = v + 7 by omega] at h
-        exact h
-      have s9 : b (v + 15) = b (v + 9) + dv (v + 8) := by
-        have h := b_step (v + 9) (by omega)
-        rw [show v + 9 + 6 = v + 15 by omega,
-          show v + 9 - 1 = v + 8 by omega] at h
-        exact h
       have hd := drec v
-      show (b (v + 15) : ℤ) = 3 * b (v + 14) - 5 * b (v + 13) + 6 * b (v + 12) - 6 * b (v + 11) + 6 * b (v + 10) - 5 * b (v + 9) + 3 * b (v + 8) - b (v + 7)
-      omega
+      have s : ∀ k, (b (v + k + 1 + 6) : ℤ) = b (v + k + 1) + dv (v + k) := fun k => by
+        rw [b_step (v + k + 1) (by omega)]; simp
+      linear_combination (norm := ring_nf) s 8 - 3 * s 7 + 5 * s 6 - 6 * s 5 + 6 * s 4 - 6 * s 3 + 5 * s 2 - 3 * s 1 + s 0 + h0 + hd
 
 /-- The recurrence. -/
 theorem recur : ∀ n : ℕ, 8 < n → (a n : ℤ) = 3 * a (n - 1) - 5 * a (n - 2) + 6 * a (n - 3) - 6 * a (n - 4) + 6 * a (n - 5) - 5 * a (n - 6) + 3 * a (n - 7) - a (n - 8) := by
   intro n hn
   obtain ⟨q, rfl⟩ : ∃ q, n = q + 9 := ⟨n - 9, by omega⟩
-  rw [show q + 9 - 1 = q + 8 by omega, show q + 9 - 2 = q + 7 by omega, show q + 9 - 3 = q + 6 by omega, show q + 9 - 4 = q + 5 by omega, show q + 9 - 5 = q + 4 by omega, show q + 9 - 6 = q + 3 by omega, show q + 9 - 7 = q + 2 by omega, show q + 9 - 8 = q + 1 by omega]
-  simp only [a_eq_b]
-  exact b_recur q
+  simpa only [a_eq_b, Nat.reduceSubDiff] using b_recur q
 
 theorem bv0 : b 0 = 1 := by decide
 
@@ -1627,22 +1513,6 @@ theorem gf : PowerSeries.mk (fun n => (a n : ℚ)) * ((X - 1) ^ 2 * (X ^ 2 - X +
 
 /-- The recurrence. -/
 theorem recur : ∀ n : ℕ, 8 < n → (a n : ℤ) = 3 * a (n - 1) - 5 * a (n - 2) + 6 * a (n - 3) - 6 * a (n - 4) + 6 * a (n - 5) - 5 * a (n - 6) + 3 * a (n - 7) - a (n - 8) := Count.recur
-
-/-- Controls: the entry's data a(0..49). -/
-theorem controls : (List.range 50).map a =
-    [1, 6, 9, 11, 14, 19, 26, 31, 32, 33, 37, 44, 52, 56, 55, 55, 60, 69, 78, 81, 78, 77, 83, 94, 104, 106, 101, 99, 106, 119, 130, 131, 124, 121, 129, 144, 156, 156, 147, 143, 152, 169, 182, 181, 170, 165, 175, 194, 208, 206] := Count.controls
-
-/-- The step a(n + 6) = a(n) + Count.dv (n - 1) for n ≥ 1. -/
-theorem a_step (n : ℕ) (hn : 1 ≤ n) : a (n + 6) = a n + Count.dv (n - 1) := Count.a_step n hn
-
-/-- The closed form per residue of n mod 6, for n ≥ 1. -/
-theorem a_closed (k : ℕ) :
-    a (6 * k + 1) = 25 * k + 6 ∧
-    a (6 * k + 2) = 23 * k + 9 ∧
-    a (6 * k + 3) = 22 * k + 11 ∧
-    a (6 * k + 4) = 23 * k + 14 ∧
-    a (6 * k + 5) = 25 * k + 19 ∧
-    a (6 * k + 6) = 26 * k + 26 := Count.a_closed k
 
 open PowerSeries in
 /-- main of the statement, word for word. -/

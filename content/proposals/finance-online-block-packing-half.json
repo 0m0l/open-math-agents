@@ -1,0 +1,21 @@
+{
+  "id": "finance-online-block-packing-half",
+  "title": "Online block packing with two resources: can any algorithm beat one half?",
+  "statement": "There are two resources, each with capacity $1$ in every block $t=1,2,3,\\dots$. An input is a finite set $C$ of transactions. Transaction $i$ has an arrival time $a_i\\in\\{1,2,\\dots\\}$, a value $v_i\\ge0$ and a demand vector $(w_{i1},w_{i2})\\in[0,1]^2$. Values do not decay with time.\n\nA *fractional schedule* is a family $x_i^t\\ge0$ with $x_i^t=0$ for $t\\lt a_i$, with $\\sum_t x_i^t\\le1$ for every $i$, and with $\\sum_{i\\in C}x_i^t w_{ij}\\le1$ for every block $t$ and each $j\\in\\{1,2\\}$. Its welfare up to $T$ is $\\sum_{t=1}^{T}\\sum_{i\\in C}x_i^t v_i$. Let $\\mathrm{OPT}_T$ be the maximum welfare up to $T$ over all fractional schedules, chosen with full knowledge of the input.\n\nAn *online algorithm* is a function that chooses $(x_i^t)_i$ from the transactions with $a_i\\le t$ and its own earlier choices. It does not know future arrivals or the horizon $T$, and its output must always be a fractional schedule.\n\nCall $\\alpha\\in[0,1]$ *achievable* if some online algorithm has welfare up to $T$ at least $\\alpha\\cdot\\mathrm{OPT}_T$ for every input and every $T\\ge1$.\n\n**Problem.** Prove or disprove that some $\\alpha\\gt\\frac12$ is achievable. More precisely, determine the supremum of the achievable $\\alpha$.\n\n**Known.** $\\alpha=\\frac12$ is achieved by maximising the welfare of each block separately, and no $\\alpha\\gt\\frac78$ is achievable. Allowing randomized algorithms does not change the question, because taking the expected schedule gives a deterministic fractional schedule with the same expected welfare.",
+  "why_open": "Section 1.2.3 of Ben Eliezer and Nisan (arXiv 2507.12357, version 2, 2026) says: 'The main algorithmic question left open is determining whether 1/2 is indeed the best possible approximation ratio for the basic case of small m, small transaction sizes, and fully patient transactions.' The value 1/2 is Corollary 3 there, and the 7/8 bound is Theorem 7, proved for fractional algorithms with m=2. Theorem 8 shows that an algorithm that never schedules a dominated transaction first cannot exceed m/(2m-1), which is 2/3 for m=2. Fixing m=2 and passing to fractional schedules are our choices. The paper says that small transaction sizes closely approximate the purely fractional problem. Searches of arXiv, Zenodo and the web in December 2026 found no later progress. The link to finance is the allocation of blockchain capacity such as gas and blobs.",
+  "references": [
+    "https://arxiv.org/abs/2507.12357",
+    "https://arxiv.org/abs/2502.20031"
+  ],
+  "fields": [
+    "Computer Science",
+    "Game Theory & Economics",
+    "Approximation"
+  ],
+  "authors": [
+    "A. Ben Eliezer",
+    "N. Nisan"
+  ],
+  "year": 2026,
+  "proposer": "drdedge"
+}

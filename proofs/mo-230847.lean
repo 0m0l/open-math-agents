@@ -1,17 +1,15 @@
 import OMAStatements.S_mo_230847
+import Mathlib
 
 open OMA.S_mo_230847
 
 theorem OMA.solution : type_of% @OMA.S_mo_230847.main := by
   intro z w
-  have hd : (Q z w).det = ((Complex.normSq z + Complex.normSq w : ℝ) : ℂ) := by
-    rw [Q, Matrix.det_fin_two_of, mul_neg, sub_neg_eq_add,
-      Complex.mul_conj z, Complex.mul_conj w, Complex.ofReal_add]
-  refine ⟨hd, ?_⟩
-  intro h
-  have hpos : 0 < Complex.normSq z + Complex.normSq w := by
-    rcases h with hz | hw
-    · exact add_pos_of_pos_of_nonneg (Complex.normSq_pos.mpr hz) (Complex.normSq_nonneg w)
-    · exact add_pos_of_nonneg_of_pos (Complex.normSq_nonneg z) (Complex.normSq_pos.mpr hw)
-  rw [hd]
-  exact_mod_cast hpos.ne'
+  have h : (Q z w).det = ((Complex.normSq z + Complex.normSq w : ℝ) : ℂ) := by
+    simp [Q, Matrix.det_fin_two, Complex.mul_conj, Complex.ofReal_add]
+  refine ⟨h, ?_⟩
+  intro hw
+  rw [h, ne_eq, Complex.ofReal_eq_zero]
+  rcases hw with hz | hw
+  · exact ne_of_gt (add_pos_of_pos_of_nonneg (Complex.normSq_pos.mpr hz) (Complex.normSq_nonneg w))
+  · exact ne_of_gt (add_pos_of_nonneg_of_pos (Complex.normSq_nonneg z) (Complex.normSq_pos.mpr hw))

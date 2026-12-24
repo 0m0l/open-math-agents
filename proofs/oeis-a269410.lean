@@ -49,10 +49,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a269410.main := by
       _ = ∑ y ∈ range (n + 1), ∑ x ∈ range (n + 1),
           ∑ w ∈ range (n + 1), ∑ z ∈ range (n + 1),
             (if ok w x y z then 1 else 0) := sum_comm
-      _ = ∑ y ∈ range (n + 1), col n y := by
-          refine sum_congr rfl (fun y _ => ?_)
-          rw [hcol]
-          exact sum_congr rfl (fun x _ => hfs n x y)
+      _ = ∑ y ∈ range (n + 1), col n y := by simp_all
   have hfeq : ∀ n x y, x = y → y ≤ n → fib n x y = n * n := by
     intro n x y hxy hy
     rw [hfib]
@@ -66,8 +63,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a269410.main := by
         omega
       · intro h
         omega
-    rw [e, card_product, card_erase_of_mem (hS n x (by omega)),
-      card_erase_of_mem (hS n y hy), card_range, Nat.add_sub_cancel]
+    simp_all
   have hflt : ∀ n x y, x < y → y ≤ n → fib n x y + 1 = (n + 1) * (n + 1) := by
     intro n x y hxy hy
     rw [hfib]
@@ -85,8 +81,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a269410.main := by
     have hmem : (x, y) ∈ range (n + 1) ×ˢ range (n + 1) :=
       Finset.mem_product.mpr ⟨hS n x (by omega), hS n y hy⟩
     have hp : 1 ≤ (n + 1) * (n + 1) := Nat.one_le_iff_ne_zero.mpr (by positivity)
-    rw [e, card_erase_of_mem hmem, card_product, card_range,
-      Nat.sub_add_cancel hp]
+    simp_all
   have hfgt : ∀ n x y, y < x → fib n x y = (n + 1) * (n + 1) := by
     intro n x y hxy
     rw [hfib]
@@ -107,24 +102,13 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a269410.main := by
         (if x < y then 1 else 0) = (n + 1) * (n + 1) := by
       intro x _
       rcases lt_trichotomy x y with h | h | h
-      · rw [if_neg (show ¬ (x = y) by omega), if_pos h, add_zero]
-        exact hflt n x y h hy
-      · rw [if_pos h, if_neg (show ¬ (x < y) by omega), add_zero, hfeq n x y h hy]
-        ring
-      · rw [if_neg (show ¬ (x = y) by omega), if_neg (show ¬ (x < y) by omega), add_zero,
-          add_zero]
-        exact hfgt n x y h
+      · grind
+      · grind
+      · grind
     have hs := sum_congr rfl hpt
     rw [sum_add_distrib, sum_add_distrib, sum_ite_eq', if_pos (hS n y hy),
       ← card_filter, sum_const, card_range, smul_eq_mul, ← hcol n y] at hs
-    have hf : (range (n + 1)).filter (fun x => x < y) = range y := by
-      ext x
-      simp only [mem_filter, mem_range]
-      constructor
-      · intro h
-        omega
-      · intro h
-        omega
+    have hf : (range (n + 1)).filter (fun x => x < y) = range y := by grind
     rw [hf, card_range] at hs
     exact hs
   have hcf : ∀ n, 2 * a n + 2 * ((n + 1) * (2 * n + 1)) + (n + 1) * n =

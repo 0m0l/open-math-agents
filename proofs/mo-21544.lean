@@ -1,3878 +1,2567 @@
 import OMAStatements.S_mo_21544
+import Mathlib
 
-universe u
+open Polynomial
 
-namespace OMA.Mo21544
+namespace MO21544
 
-open Matrix LinearMap Submodule Polynomial
+section Defs
+variable {F : Type} [Field F] {V : Type} [AddCommGroup V] [Module F V]
 
-/-! ## Module 1: Basic Equivalence & Structural Lemmas -/
+def Good (B : LinearMap.BilinForm F V) : Prop :=
+  ∃ P : V ≃ₗ[F] V, ∀ x y, B (P x) (P y) = B y x
 
-/-- A bilinear form `f` on `V` is equivalent to its transpose. -/
-def Good {F : Type*} [Field F] {V : Type*} [AddCommGroup V] [Module F V]
-    (f : LinearMap.BilinForm F V) : Prop :=
-  ∃ e : V ≃ₗ[F] V, ∀ x y : V, f (e x) (e y) = f y x
+def OrthSummand (B : LinearMap.BilinForm F V) (W W' : Submodule F V) : Prop :=
+  IsCompl W W' ∧ (∀ w ∈ W, ∀ w' ∈ W', B w w' = 0) ∧ (∀ w ∈ W, ∀ w' ∈ W', B w' w = 0)
 
-lemma good_of_equiv {F : Type*} [Field F]
-    {V W : Type*} [AddCommGroup V] [Module F V] [AddCommGroup W] [Module F W]
-    {f : LinearMap.BilinForm F V} {g : LinearMap.BilinForm F W}
-    (φ : V ≃ₗ[F] W) (hφ : ∀ x y, g (φ x) (φ y) = f x y) (hg : Good g) : Good f := by
-  obtain ⟨e, he⟩ := hg
-  refine ⟨φ.trans (e.trans φ.symm), fun x y => ?_⟩
-  simp only [LinearEquiv.trans_apply]
-  have h1 := hφ (φ.symm (e (φ x))) (φ.symm (e (φ y)))
-  simp only [LinearEquiv.apply_symm_apply] at h1
-  rw [← h1, he, hφ]
+def IsCosq (B : LinearMap.BilinForm F V) (σ : V ≃ₗ[F] V) : Prop :=
+  ∀ u v, B v u = B u (σ v)
 
-lemma good_of_symm {F : Type*} [Field F] {V : Type*} [AddCommGroup V] [Module F V]
-    {f : LinearMap.BilinForm F V} (hf : ∀ x y, f x y = f y x) : Good f :=
-  ⟨LinearEquiv.refl F V, fun x y => hf x y⟩
+def orbitSpan (σ : V ≃ₗ[F] V) (S : Set V) : Submodule F V :=
+  Submodule.span F {w | ∃ m : ℤ, ∃ s ∈ S, w = (σ ^ m) s}
 
-lemma good_of_isCompl {F : Type*} [Field F] {V : Type*} [AddCommGroup V] [Module F V]
-    {f : LinearMap.BilinForm F V} {U W : Submodule F V}
-    (hUW : IsCompl U W)
-    (horth : ∀ u ∈ U, ∀ w ∈ W, f u w = 0 ∧ f w u = 0)
-    (hU : Good (f.restrict U)) (hW : Good (f.restrict W)) : Good f := by
-  obtain ⟨eU, heU⟩ := hU
-  obtain ⟨eW, heW⟩ := hW
-  let φ : (U × W) ≃ₗ[F] V := Submodule.prodEquivOfIsCompl U W hUW
-  let eProd : (U × W) ≃ₗ[F] (U × W) := eU.prodCongr eW
-  have hφ_apply : ∀ p : U × W, φ p = (p.1 : V) + (p.2 : V) := fun _ => rfl
-  refine ⟨φ.symm.trans (eProd.trans φ), fun x y => ?_⟩
-  obtain ⟨⟨ux, wx⟩, rfl⟩ := φ.surjective x
-  obtain ⟨⟨uy, wy⟩, rfl⟩ := φ.surjective y
+noncomputable def pev (σ : V ≃ₗ[F] V) (f : F[X]) : V →ₗ[F] V :=
+  Polynomial.aeval (σ : Module.End F V) f
+
+end Defs
+-- END COMMON
+
+-- ===== part inf =====
+section InfHelpers
+variable {F : Type} [Field F] {V : Type} [AddCommGroup V] [Module F V]
+
+theorem inf_ext {ι : Type} (B : LinearMap.BilinForm F V) (b : Module.Basis ι F V)
+    (P : V →ₗ[F] V) (h : ∀ i j, B (P (b i)) (P (b j)) = B (b j) (b i)) (x y : V) :
+    B (P x) (P y) = B y x := by
+  have key : B.compl₁₂ P P = B.flip :=
+    LinearMap.BilinForm.ext_basis b (fun i j => by simpa using h i j)
+  have := congrArg (fun C : LinearMap.BilinForm F V => C x y) key
+  simpa using this
+
+theorem inf_isometry (B : LinearMap.BilinForm F V) (σ : V ≃ₗ[F] V) (hσ : IsCosq B σ)
+    (u v : V) : B (σ u) (σ v) = B u v := by
+  rw [← hσ (σ u) v, ← hσ v u]
+
+end InfHelpers
+
+section Infra
+variable {F : Type} [Field F] {V : Type} [AddCommGroup V] [Module F V]
+
+/-- I1 -/
+theorem good_of_basis_equiv {ι : Type} (B : LinearMap.BilinForm F V) (b : Module.Basis ι F V)
+    (P : V ≃ₗ[F] V) (h : ∀ i j, B (P (b i)) (P (b j)) = B (b j) (b i)) : Good B :=
+  ⟨P, fun x y => inf_ext B b (P : V →ₗ[F] V) h x y⟩
+
+/-- I2 -/
+theorem good_of_basis_nondeg [FiniteDimensional F V] {ι : Type} (B : LinearMap.BilinForm F V)
+    (hB : B.Nondegenerate) (b : Module.Basis ι F V)
+    (P : V →ₗ[F] V) (h : ∀ i j, B (P (b i)) (P (b j)) = B (b j) (b i)) : Good B := by
+  have hall := inf_ext B b P h
+  have hinj : Function.Injective P := by
+    rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]
+    intro u hu
+    rw [LinearMap.mem_ker] at hu
+    refine hB.1 u (fun v => ?_)
+    rw [← hall v u, hu, map_zero]
+  refine ⟨LinearEquiv.ofInjectiveEndo P hinj, fun x y => ?_⟩
+  rw [LinearEquiv.coe_ofInjectiveEndo]
+  exact hall x y
+
+/-- I4 -/
+theorem good_of_orthSummand (B : LinearMap.BilinForm F V) (W W' : Submodule F V)
+    (h : OrthSummand B W W') (h1 : Good (B.restrict W)) (h2 : Good (B.restrict W')) :
+    Good B := by
+  obtain ⟨hc, ho1, ho2⟩ := h
+  obtain ⟨P1, hP1⟩ := h1
+  obtain ⟨P2, hP2⟩ := h2
+  refine ⟨(Submodule.prodEquivOfIsCompl W W' hc).symm.trans
+    ((P1.prodCongr P2).trans (Submodule.prodEquivOfIsCompl W W' hc)), ?_⟩
+  intro x y
+  obtain ⟨⟨a, a'⟩, rfl⟩ := (Submodule.prodEquivOfIsCompl W W' hc).surjective x
+  obtain ⟨⟨c, c'⟩, rfl⟩ := (Submodule.prodEquivOfIsCompl W W' hc).surjective y
   simp only [LinearEquiv.trans_apply, LinearEquiv.symm_apply_apply]
-  simp only [eProd, LinearEquiv.prodCongr_apply, hφ_apply, map_add, LinearMap.add_apply]
-  have h1 := (horth (eU ux) (eU ux).2 (eW wy) (eW wy).2).1
-  have h2 := (horth (eU uy) (eU uy).2 (eW wx) (eW wx).2).2
-  have h3 := (horth uy uy.2 wx wx.2).1
-  have h4 := (horth ux ux.2 wy wy.2).2
-  have hUeq : f (eU ux) (eU uy) = f uy ux := heU ux uy
-  have hWeq : f (eW wx) (eW wy) = f wy wx := heW wx wy
-  rw [h1, h2, h3, h4, hUeq, hWeq]
+  simp only [LinearEquiv.prodCongr_apply, Submodule.coe_prodEquivOfIsCompl', map_add,
+    LinearMap.add_apply]
+  have e1 : B (P1 a) (P1 c) = B c a := hP1 a c
+  have e2 : B (P2 a') (P2 c') = B c' a' := hP2 a' c'
+  rw [e1, e2, ho1 _ (P1 a).2 _ (P2 c').2, ho2 _ (P1 c).2 _ (P2 a').2, ho1 _ c.2 _ a'.2,
+    ho2 _ a.2 _ c'.2]
 
-/-- A bilinear form on a space with a 0-Jordan basis is `Good` via reversal. -/
-lemma good_of_jordanBasis {F : Type*} [Field F] {V : Type*} [AddCommGroup V] [Module F V]
-    {f : LinearMap.BilinForm F V} {r : ℕ} (b : Module.Basis (Fin r) F V)
-    (hb : ∀ i j : Fin r, f (b i) (b j) = if i.val = j.val + 1 then 1 else 0) :
-    Good f := by
-  let rev : Fin r ≃ Fin r := Fin.revPerm
-  let e : V ≃ₗ[F] V := b.equiv b rev
-  refine ⟨e, fun x y => ?_⟩
-  rw [← b.sum_repr x, ← b.sum_repr y]
-  simp only [map_sum, map_smul, LinearMap.sum_apply, LinearMap.smul_apply, smul_eq_mul]
-  simp_rw [Finset.mul_sum]
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
-  have he_i : e (b i) = b (rev i) := b.equiv_apply i b rev
-  have he_j : e (b j) = b (rev j) := b.equiv_apply j b rev
-  rw [he_i, he_j, hb (rev i) (rev j), hb j i]
-  have hiff : (rev i).val = (rev j).val + 1 ↔ j.val = i.val + 1 := by
-    simp only [rev, Fin.revPerm_apply, Fin.val_rev]
-    omega
-  simp only [hiff]
-  ring
-
-/-- Bridge from `Good` on `BilinForm` to `OMA.S_mo_21544.main`. -/
-lemma matrix_good_of_bilin {F : Type*} [Field F] {n : ℕ} (A : Matrix (Fin n) (Fin n) F)
+/-- I6 -/
+theorem matrix_of_good {n : ℕ} (A : Matrix (Fin n) (Fin n) F)
     (h : Good (Matrix.toBilin' A)) :
     ∃ P : Matrix (Fin n) (Fin n) F, IsUnit P ∧ P.transpose * A * P = A.transpose := by
-  obtain ⟨e, he⟩ := h
-  let P : Matrix (Fin n) (Fin n) F := LinearMap.toMatrix' (e : (Fin n → F) →ₗ[F] (Fin n → F))
-  let Q : Matrix (Fin n) (Fin n) F := LinearMap.toMatrix' (e.symm : (Fin n → F) →ₗ[F] (Fin n → F))
-  have hPQ : P * Q = 1 := by
-    rw [← LinearMap.toMatrix'_comp]
-    have : (e : (Fin n → F) →ₗ[F] (Fin n → F)).comp (e.symm : (Fin n → F) →ₗ[F] (Fin n → F)) =
-        LinearMap.id := by ext x; simp
-    rw [this, LinearMap.toMatrix'_id]
-  have hQP : Q * P = 1 := by
-    rw [← LinearMap.toMatrix'_comp]
-    have : (e.symm : (Fin n → F) →ₗ[F] (Fin n → F)).comp (e : (Fin n → F) →ₗ[F] (Fin n → F)) =
-        LinearMap.id := by ext x; simp
-    rw [this, LinearMap.toMatrix'_id]
-  refine ⟨P, isUnit_iff_exists.mpr ⟨Q, hPQ, hQP⟩, ?_⟩
+  obtain ⟨P, hP⟩ := h
+  set M := LinearMap.toMatrix' (P : (Fin n → F) →ₗ[F] (Fin n → F)) with hM
+  set M' := LinearMap.toMatrix' (P.symm : (Fin n → F) →ₗ[F] (Fin n → F)) with hM'
+  have hMM' : M * M' = 1 := by
+    rw [hM, hM', ← LinearMap.toMatrix'_mul]
+    have : (P : (Fin n → F) →ₗ[F] (Fin n → F)) * (P.symm : (Fin n → F) →ₗ[F] (Fin n → F)) = 1 := by
+      apply LinearMap.ext
+      intro x
+      rw [Module.End.mul_apply]
+      simp
+    rw [this, LinearMap.toMatrix'_one]
+  have hM'M : M' * M = 1 := by
+    rw [hM, hM', ← LinearMap.toMatrix'_mul]
+    have : (P.symm : (Fin n → F) →ₗ[F] (Fin n → F)) * (P : (Fin n → F) →ₗ[F] (Fin n → F)) = 1 := by
+      apply LinearMap.ext
+      intro x
+      rw [Module.End.mul_apply]
+      simp
+    rw [this, LinearMap.toMatrix'_one]
+  refine ⟨M, ⟨⟨M, M', hMM', hM'M⟩, rfl⟩, ?_⟩
+  have hcomp := Matrix.toBilin'_comp A M M
+  rw [hM, Matrix.toLin'_toMatrix'] at hcomp
   ext i j
-  have h1 := he (Pi.single i 1) (Pi.single j 1)
-  simp only [Matrix.toBilin'_apply'] at h1
-  have hPvec : ∀ v : Fin n → F, e v = P.mulVec v := fun v => by
-    have := LinearMap.toMatrix'_mulVec (e : (Fin n → F) →ₗ[F] (Fin n → F)) v
-    exact this.symm
-  rw [hPvec (Pi.single i 1), hPvec (Pi.single j 1)] at h1
-  calc
-    (P.transpose * A * P) i j
-        = (Pi.single i (1 : F)) ⬝ᵥ (P.transpose * A * P).mulVec (Pi.single j 1) := by
-            simp [Matrix.mulVec_single]
-    _ = (P.mulVec (Pi.single i 1)) ⬝ᵥ (A.mulVec (P.mulVec (Pi.single j 1))) := by
-            rw [Matrix.mul_assoc, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec,
-              Matrix.dotProduct_mulVec, Matrix.vecMul_transpose]
-    _ = (Pi.single j (1 : F)) ⬝ᵥ A.mulVec (Pi.single i 1) := h1
-    _ = A.transpose i j := by
-            simp [Matrix.mulVec_single, Matrix.transpose_apply]
+  rw [← Matrix.toBilin'_single (M.transpose * A * M) i j, ← hcomp, Matrix.transpose_apply,
+    ← Matrix.toBilin'_single A j i, LinearMap.BilinForm.comp_apply]
+  exact hP _ _
 
-/-! ## Module 2: Nondegeneracy & Gabriel Decomposition (Singular Case) -/
-
-/-- Left nondegeneracy of a bilinear form. -/
-def Nondegenerate {F : Type*} [Field F] {V : Type*} [AddCommGroup V] [Module F V]
-    (f : LinearMap.BilinForm F V) : Prop :=
-  ∀ x : V, (∀ y : V, f x y = 0) → x = 0
-
-lemma nondegenerate_bijective {F : Type*} [Field F] {V : Type*} [AddCommGroup V] [Module F V]
-    [FiniteDimensional F V] {f : LinearMap.BilinForm F V} (hf : Nondegenerate f) :
-    Function.Bijective f := by
-  have hinj : Function.Injective f := by
-    rw [injective_iff_map_eq_zero]
-    intro x hx
-    exact hf x (fun y => by simpa using LinearMap.congr_fun hx y)
-  have hfin : Module.finrank F V = Module.finrank F (Module.Dual F V) :=
-    (Subspace.dual_finrank_eq).symm
-  exact ⟨hinj, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank hfin).mp hinj⟩
-
-lemma nondegenerate_flip {F : Type*} [Field F] {V : Type*} [AddCommGroup V] [Module F V]
-    [FiniteDimensional F V] {f : LinearMap.BilinForm F V} (hf : Nondegenerate f) :
-    Nondegenerate f.flip := by
-  have hsurj : Function.Surjective f := (nondegenerate_bijective hf).2
-  intro y hy
-  by_contra hy0
-  obtain ⟨φ, hφ⟩ : ∃ φ : Module.Dual F V, φ y ≠ 0 := by
-    let b := Module.Basis.ofVectorSpace F V
-    have hne : b.repr y ≠ 0 := by
-      intro h; exact hy0 (b.repr.injective (by simpa using h))
-    obtain ⟨i, hi⟩ : ∃ i, b.repr y i ≠ 0 := by
-      by_contra h; push Not at h; exact hne (by ext i; exact h i)
-    exact ⟨b.coord i, hi⟩
-  obtain ⟨x, hx⟩ := hsurj φ
-  have h0 : φ y = 0 := by
-    rw [← hx]
-    exact hy x
-  exact hφ h0
-
-lemma nondegenerate_flip_bijective {F : Type*} [Field F] {V : Type*} [AddCommGroup V] [Module F V]
-    [FiniteDimensional F V] {f : LinearMap.BilinForm F V} (hf : Nondegenerate f) :
-    Function.Bijective f.flip :=
-  nondegenerate_bijective (nondegenerate_flip hf)
-
-/-- Dimension-counting helper: if `W ⊔ U = ⊤` and their finranks are bounded by `a, b` summing to `finrank V`,
-then `IsCompl W U` and both finrank bounds are tight. -/
-lemma isCompl_of_sup_eq_top_of_finrank_le {F : Type*} [Field F] {V : Type*} [AddCommGroup V]
-    [Module F V] [FiniteDimensional F V] {W U : Submodule F V} {a b : ℕ}
-    (hsup : W ⊔ U = ⊤) (hW : Module.finrank F W ≤ a) (hU : Module.finrank F U ≤ b)
-    (hab : a + b = Module.finrank F V) :
-    IsCompl W U ∧ Module.finrank F W = a ∧ Module.finrank F U = b := by
-  have hadd := Submodule.finrank_sup_add_finrank_inf_eq W U
-  rw [hsup, finrank_top] at hadd
-  have hinf0 : Module.finrank F ↥(W ⊓ U) = 0 := by omega
-  have hW_eq : Module.finrank F W = a := by omega
-  have hU_eq : Module.finrank F U = b := by omega
-  have hbot : W ⊓ U = ⊥ := Submodule.finrank_eq_zero.mp hinf0
-  exact ⟨⟨disjoint_iff.mpr hbot, codisjoint_iff.mpr hsup⟩, hW_eq, hU_eq⟩
-
-/-- A 0-Jordan block inside `V` for the bilinear form `f`. -/
-structure JordanBlock {F : Type*} [Field F] {V : Type*} [AddCommGroup V] [Module F V]
-    (f : LinearMap.BilinForm F V) where
-  dim : ℕ
-  dim_pos : 0 < dim
-  vec : Fin dim → V
-  bilin_eq : ∀ i j : Fin dim, f (vec i) (vec j) = if i.val = j.val + 1 then 1 else 0
-
-/-- Orthogonal direct sum of 0-Jordan blocks and a nondegenerate subspace. -/
-structure GabrielDecomp {F : Type*} [Field F] {V : Type*} [AddCommGroup V] [Module F V]
-    (f : LinearMap.BilinForm F V) where
-  s : ℕ
-  blocks : Fin s → JordanBlock f
-  nondeg : Submodule F V
-  nondeg_nd : Nondegenerate (f.restrict nondeg)
-  orth_blocks : ∀ t₁ t₂ : Fin s, t₁ ≠ t₂ → ∀ i j,
-    f ((blocks t₁).vec i) ((blocks t₂).vec j) = 0
-  orth_nondeg : ∀ t i, ∀ c ∈ nondeg,
-    f ((blocks t).vec i) c = 0 ∧ f c ((blocks t).vec i) = 0
-  indep : LinearIndependent F
-    (fun p : (Σ t : Fin s, Fin (blocks t).dim) => (blocks p.1).vec p.2)
-  compl : IsCompl
-    (Submodule.span F (Set.range (fun p : (Σ t : Fin s, Fin (blocks t).dim) => (blocks p.1).vec p.2)))
-    nondeg
-
-/-- Reduction of `Good f` to `Good (f.restrict d.nondeg)` given a Gabriel decomposition. -/
-lemma good_of_gabrielDecomp {F : Type*} [Field F] {V : Type*} [AddCommGroup V] [Module F V]
-    {f : LinearMap.BilinForm F V} (d : GabrielDecomp f)
-    (hnd : Good (f.restrict d.nondeg)) : Good f := by
-  let ι := Σ t : Fin d.s, Fin (d.blocks t).dim
-  let v : ι → V := fun p => (d.blocks p.1).vec p.2
-  let U : Submodule F V := Submodule.span F (Set.range v)
-  have horth : ∀ u ∈ U, ∀ c ∈ d.nondeg, f u c = 0 ∧ f c u = 0 := by
-    intro u hu c hc
-    refine Submodule.span_induction ?_ ?_ ?_ ?_ hu
-    · rintro _ ⟨⟨t, i⟩, rfl⟩
-      exact d.orth_nondeg t i c hc
-    · simp
-    · intro x y _ _ hx hy
-      exact ⟨by simp [hx.1, hy.1], by simp [hx.2, hy.2]⟩
-    · intro a x _ hx
-      exact ⟨by simp [hx.1], by simp [hx.2]⟩
-  refine good_of_isCompl d.compl horth ?_ hnd
-  let b : Module.Basis ι F U := Module.Basis.span d.indep
-  let rev : ι ≃ ι :=
-    { toFun := fun p => ⟨p.1, Fin.revPerm p.2⟩
-      invFun := fun p => ⟨p.1, Fin.revPerm p.2⟩
-      left_inv := fun ⟨t, i⟩ => by simp
-      right_inv := fun ⟨t, i⟩ => by simp }
-  let e : U ≃ₗ[F] U := b.equiv b rev
-  refine ⟨e, fun x y => ?_⟩
-  rw [← b.sum_repr x, ← b.sum_repr y]
-  simp only [map_sum, map_smul, LinearMap.sum_apply, LinearMap.smul_apply, smul_eq_mul]
-  simp_rw [Finset.mul_sum]
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun p _ => Finset.sum_congr rfl fun q _ => ?_
-  have hep : e (b p) = b (rev p) := b.equiv_apply p b rev
-  have heq : e (b q) = b (rev q) := b.equiv_apply q b rev
-  rw [hep, heq]
-  have hbp : ∀ r : ι, ((b r : U) : V) = v r := fun r =>
-    congrArg Subtype.val (Module.Basis.span_apply d.indep r)
-  have hbil : ((f.restrict U) (b (rev p))) (b (rev q)) = ((f.restrict U) (b q)) (b p) := by
-    change f ((b (rev p) : U) : V) ((b (rev q) : U) : V) = f ((b q : U) : V) ((b p : U) : V)
-    rw [hbp, hbp, hbp, hbp]
-    rcases p with ⟨tp, ip⟩
-    rcases q with ⟨tq, iq⟩
-    by_cases htpq : tp = tq
-    · subst htpq
-      simp only [rev, Equiv.coe_fn_mk, v]
-      rw [(d.blocks tp).bilin_eq, (d.blocks tp).bilin_eq]
-      have hiff : (Fin.revPerm ip).val = (Fin.revPerm iq).val + 1 ↔ iq.val = ip.val + 1 := by
-        simp only [Fin.revPerm_apply, Fin.val_rev]
-        omega
-      simp only [hiff]
-    · simp only [rev, Equiv.coe_fn_mk, v]
-      rw [d.orth_blocks tp tq htpq, d.orth_blocks tq tp (Ne.symm htpq)]
-  rw [hbil]
-  ring
-
-def gabrielDecomp_of_nondegenerate {F : Type*} [Field F] {V : Type*} [AddCommGroup V] [Module F V]
-    {f : LinearMap.BilinForm F V} (hf : Nondegenerate f) : GabrielDecomp f where
-  s := 0
-  blocks := Fin.elim0
-  nondeg := ⊤
-  nondeg_nd := fun x hx => Subtype.ext (hf x.1 (fun y => hx ⟨y, trivial⟩))
-  orth_blocks := fun t => Fin.elim0 t
-  orth_nondeg := fun t => Fin.elim0 t
-  indep := linearIndependent_empty_type
-  compl := by
-    have hempty : Set.range (fun p : (Σ t : Fin 0, Fin (Fin.elim0 t : JordanBlock f).dim) =>
-        (Fin.elim0 p.1 : JordanBlock f).vec p.2) = ∅ := by
-      ext x; simp
-    rw [hempty, Submodule.span_empty]
-    exact isCompl_bot_top
-
-/-- A single Jordan block spanning all of `V`. -/
-def gabrielDecomp_single {F : Type*} [Field F] {V : Type*} [AddCommGroup V] [Module F V]
-    {f : LinearMap.BilinForm F V} (J : JordanBlock f)
-    (hJ_span : Submodule.span F (Set.range J.vec) = ⊤)
-    (hJ_indep : LinearIndependent F J.vec) : GabrielDecomp f where
-  s := 1
-  blocks := fun _ => J
-  nondeg := ⊥
-  nondeg_nd := fun x _ => Subtype.ext x.2
-  orth_blocks := fun t₁ t₂ hne => absurd (Subsingleton.elim t₁ t₂) hne
-  orth_nondeg := fun _ _ c hc => by rw [Submodule.mem_bot] at hc; subst hc; simp
-  indep := by
-    rw [Fintype.linearIndependent_iff]
-    intro g hsum p
-    rw [Fintype.sum_sigma, Fin.sum_univ_one] at hsum
-    have h0 := (Fintype.linearIndependent_iff.mp hJ_indep) (fun i => g ⟨0, i⟩) hsum
-    rcases p with ⟨t, i⟩
-    have ht : t = 0 := Subsingleton.elim t 0
-    subst ht
-    exact h0 i
-  compl := by
-    have hrange : Set.range (fun p : (Σ _ : Fin 1, Fin J.dim) => J.vec p.2) = Set.range J.vec := by
-      ext x
-      constructor
-      · rintro ⟨⟨_, i⟩, rfl⟩; exact ⟨i, rfl⟩
-      · rintro ⟨i, rfl⟩; exact ⟨⟨0, i⟩, rfl⟩
-    rw [hrange, hJ_span]
-    exact isCompl_top_bot
-
-/-- Lift a `JordanBlock` from a submodule `U` to `V`. -/
-def JordanBlock.lift {F : Type*} [Field F] {V : Type*} [AddCommGroup V] [Module F V]
-    {f : LinearMap.BilinForm F V} {U : Submodule F V}
-    (J : JordanBlock (f.restrict U)) : JordanBlock f where
-  dim := J.dim
-  dim_pos := J.dim_pos
-  vec := fun i => (J.vec i : V)
-  bilin_eq := J.bilin_eq
-
-/-- Prepend a single orthogonal Jordan block `J` spanning `W` to a Gabriel decomposition of `U`. -/
-def gabrielDecomp_prepend_block {F : Type*} [Field F] {V : Type*} [AddCommGroup V] [Module F V]
-    {f : LinearMap.BilinForm F V} {W U : Submodule F V}
-    (hWU : IsCompl W U)
-    (horth : ∀ w ∈ W, ∀ u ∈ U, f w u = 0 ∧ f u w = 0)
-    (J : JordanBlock f)
-    (hJ_span : Submodule.span F (Set.range J.vec) = W)
-    (hJ_indep : LinearIndependent F J.vec)
-    (d : GabrielDecomp (f.restrict U)) : GabrielDecomp f := by
-  let blocks' : Fin (d.s + 1) → JordanBlock f := Fin.cons J (fun t => (d.blocks t).lift)
-  let nondeg' : Submodule F V := d.nondeg.map U.subtype
-  have hJ_mem : ∀ i, J.vec i ∈ W := fun i => hJ_span ▸ Submodule.subset_span ⟨i, rfl⟩
-  have hd_mem : ∀ t i, ((d.blocks t).lift.vec i) ∈ U := fun t i => ((d.blocks t).vec i).2
-  have hspan_eq :
-      Submodule.span F (Set.range (fun p : (Σ t : Fin (d.s + 1), Fin (blocks' t).dim) =>
-        (blocks' p.1).vec p.2)) =
-      W ⊔ (Submodule.span F (Set.range (fun p : (Σ t : Fin d.s, Fin (d.blocks t).dim) =>
-        (d.blocks p.1).vec p.2))).map U.subtype := by
-    apply le_antisymm
-    · rw [Submodule.span_le]
-      rintro _ ⟨⟨t, i⟩, rfl⟩
-      refine Fin.cases ?_ ?_ t i
-      · intro i
-        exact Submodule.mem_sup_left (hJ_mem i)
-      · intro t i
-        refine Submodule.mem_sup_right ?_
-        exact ⟨(d.blocks t).vec i, Submodule.subset_span ⟨⟨t, i⟩, rfl⟩, rfl⟩
-    · refine sup_le ?_ ?_
-      · rw [← hJ_span, Submodule.span_le]
-        rintro _ ⟨i, rfl⟩
-        exact Submodule.subset_span ⟨⟨0, i⟩, rfl⟩
-      · rw [Submodule.map_span, Submodule.span_le]
-        rintro _ ⟨_, ⟨⟨t, i⟩, rfl⟩, rfl⟩
-        exact Submodule.subset_span ⟨⟨t.succ, i⟩, rfl⟩
-  refine
-    { s := d.s + 1
-      blocks := blocks'
-      nondeg := nondeg'
-      nondeg_nd := ?_
-      orth_blocks := ?_
-      orth_nondeg := ?_
-      indep := ?_
-      compl := ?_ }
-  · intro x hx
-    rcases x with ⟨x, hxmem⟩
-    rcases hxmem with ⟨u, hu, rfl⟩
-    have hu0 : u = 0 := by
-      have := d.nondeg_nd ⟨u, hu⟩ (fun y => hx ⟨(y.1 : V), ⟨y.1, y.2, rfl⟩⟩)
-      exact congrArg Subtype.val this
-    ext; simp [hu0]
-  · intro t₁ t₂
-    refine Fin.cases ?_ ?_ t₁ <;> refine Fin.cases ?_ ?_ t₂
-    · intro hne; exact absurd rfl hne
-    · intro t₂ _ i j
-      exact (horth _ (hJ_mem i) _ (hd_mem t₂ j)).1
-    · intro t₁ _ i j
-      exact (horth _ (hJ_mem j) _ (hd_mem t₁ i)).2
-    · intro t₂ t₁ hne i j
-      have hne' : t₁ ≠ t₂ := fun h => hne (congrArg Fin.succ h)
-      exact d.orth_blocks t₁ t₂ hne' i j
-  · intro t i c hc
-    rcases hc with ⟨u, hu, rfl⟩
-    refine Fin.cases ?_ ?_ t i
-    · intro i
-      exact horth _ (hJ_mem i) _ u.2
-    · intro t i
-      exact d.orth_nondeg t i u hu
-  · rw [Fintype.linearIndependent_iff]
-    intro g hsum
-    rw [Fintype.sum_sigma, Fin.sum_univ_succ] at hsum
-    have hmemW : (∑ i : Fin (blocks' 0).dim, g ⟨0, i⟩ • (blocks' 0).vec i) ∈ W :=
-      Submodule.sum_mem _ fun i _ => Submodule.smul_mem _ _ (hJ_mem i)
-    have hmemU : (∑ t : Fin d.s, ∑ i : Fin (blocks' t.succ).dim,
-        g ⟨t.succ, i⟩ • (blocks' t.succ).vec i) ∈ U :=
-      Submodule.sum_mem _ fun t _ => Submodule.sum_mem _ fun i _ =>
-        Submodule.smul_mem _ _ (hd_mem t i)
-    have hW0 : ∑ i : Fin (blocks' 0).dim, g ⟨0, i⟩ • (blocks' 0).vec i = 0 := by
-      have hmemWU : (∑ i : Fin (blocks' 0).dim, g ⟨0, i⟩ • (blocks' 0).vec i) ∈ W ⊓ U := by
-        refine ⟨hmemW, ?_⟩
-        have heq : (∑ i : Fin (blocks' 0).dim, g ⟨0, i⟩ • (blocks' 0).vec i) =
-            -(∑ t : Fin d.s, ∑ i : Fin (blocks' t.succ).dim,
-              g ⟨t.succ, i⟩ • (blocks' t.succ).vec i) := eq_neg_of_add_eq_zero_left hsum
-        rw [heq]
-        exact Submodule.neg_mem _ hmemU
-      rw [hWU.inf_eq_bot] at hmemWU
-      exact hmemWU
-    have hU0 : ∑ t : Fin d.s, ∑ i : Fin (blocks' t.succ).dim,
-        g ⟨t.succ, i⟩ • (blocks' t.succ).vec i = 0 := by
-      simpa [hW0] using hsum
-    intro ⟨t, i⟩
-    refine Fin.cases ?_ ?_ t i
-    · intro i
-      exact (Fintype.linearIndependent_iff.mp hJ_indep) (fun j => g ⟨0, j⟩) hW0 i
-    · intro t i
-      have hU0' : ∑ p : (Σ t : Fin d.s, Fin (d.blocks t).dim),
-          g ⟨p.1.succ, p.2⟩ • (d.blocks p.1).vec p.2 = 0 := by
-        apply Subtype.ext
-        rw [Submodule.coe_sum, ZeroMemClass.coe_zero, Fintype.sum_sigma]
-        exact hU0
-      exact (Fintype.linearIndependent_iff.mp d.indep) (fun p => g ⟨p.1.succ, p.2⟩) hU0' ⟨t, i⟩
-  · rw [hspan_eq]
-    let U_blk := Submodule.span F (Set.range (fun p : (Σ t : Fin d.s, Fin (d.blocks t).dim) =>
-      (d.blocks p.1).vec p.2))
-    have hU_sup : U_blk.map U.subtype ⊔ nondeg' = U := by
-      rw [← Submodule.map_sup, d.compl.sup_eq_top, Submodule.map_top, Submodule.range_subtype]
-    have hU_inf : U_blk.map U.subtype ⊓ nondeg' = ⊥ := by
-      rw [← Submodule.map_inf _ (Submodule.injective_subtype U), d.compl.inf_eq_bot, Submodule.map_bot]
+/-- I7: a `σ`-stable subspace on which `B` is nondegenerate is a two-sided orthogonal summand. -/
+theorem orthSummand_of_invariant [FiniteDimensional F V] (B : LinearMap.BilinForm F V)
+    (σ : V ≃ₗ[F] V) (hσ : IsCosq B σ) (W : Submodule F V)
+    (hW1 : ∀ w ∈ W, σ w ∈ W) (hW2 : ∀ w ∈ W, σ.symm w ∈ W)
+    (hnd : (B.restrict W).Nondegenerate) : ∃ W', OrthSummand B W W' := by
+  set f : V →ₗ[F] W →ₗ[F] F := B.flip.compl₂ W.subtype with hf
+  have hmem : ∀ v, v ∈ LinearMap.ker f ↔ ∀ w ∈ W, B w v = 0 := by
+    intro v
+    rw [LinearMap.mem_ker]
     constructor
-    · rw [disjoint_iff, Submodule.eq_bot_iff]
-      intro x ⟨hx1, hx2⟩
-      rcases Submodule.mem_sup.mp hx1 with ⟨w, hw, u, hu, rfl⟩
-      have huU : u ∈ U := Submodule.map_subtype_le U U_blk hu
-      have hwuU : w + u ∈ U := Submodule.map_subtype_le U d.nondeg hx2
-      have hwU : w ∈ U := by
-        have := U.sub_mem hwuU huU
-        simpa using this
-      have hw0 : w = 0 := by
-        have : w ∈ W ⊓ U := ⟨hw, hwU⟩
-        rw [hWU.inf_eq_bot] at this
-        exact this
-      rw [hw0, zero_add] at hx2 ⊢
-      have : u ∈ U_blk.map U.subtype ⊓ nondeg' := ⟨hu, hx2⟩
-      rw [hU_inf] at this
-      exact this
-    · rw [codisjoint_iff, sup_assoc, hU_sup, hWU.sup_eq_top]
-
-/-- Append an orthogonal nondegenerate subspace `C'` to a Gabriel decomposition of `U`. -/
-def gabrielDecomp_append_nondeg {F : Type*} [Field F] {V : Type*} [AddCommGroup V] [Module F V]
-    {f : LinearMap.BilinForm F V} {C' U : Submodule F V}
-    (hCU : IsCompl C' U)
-    (horth : ∀ c ∈ C', ∀ u ∈ U, f c u = 0 ∧ f u c = 0)
-    (hC'_nd : Nondegenerate (f.restrict C'))
-    (d : GabrielDecomp (f.restrict U)) : GabrielDecomp f := by
-  let blocks' : Fin d.s → JordanBlock f := fun t => (d.blocks t).lift
-  let nondeg' : Submodule F V := d.nondeg.map U.subtype ⊔ C'
-  let U_blk := Submodule.span F (Set.range (fun p : (Σ t : Fin d.s, Fin (d.blocks t).dim) =>
-    (d.blocks p.1).vec p.2))
-  have hspan_eq :
-      Submodule.span F (Set.range (fun p : (Σ t : Fin d.s, Fin (blocks' t).dim) =>
-        (blocks' p.1).vec p.2)) = U_blk.map U.subtype := by
-    rw [Submodule.map_span]
-    congr 1
-    ext x
-    constructor
-    · rintro ⟨⟨t, i⟩, rfl⟩
-      exact ⟨(d.blocks t).vec i, ⟨⟨t, i⟩, rfl⟩, rfl⟩
-    · rintro ⟨_, ⟨⟨t, i⟩, rfl⟩, rfl⟩
-      exact ⟨⟨t, i⟩, rfl⟩
-  refine
-    { s := d.s
-      blocks := blocks'
-      nondeg := nondeg'
-      nondeg_nd := ?_
-      orth_blocks := fun t₁ t₂ hne i j => d.orth_blocks t₁ t₂ hne i j
-      orth_nondeg := ?_
-      indep := d.indep.map' U.subtype (Submodule.ker_subtype U)
-      compl := ?_ }
-  · intro x hx
-    rcases x with ⟨x, hxmem⟩
-    rcases Submodule.mem_sup.mp hxmem with ⟨u, hu, c, hc, rfl⟩
-    rcases hu with ⟨u', hu', rfl⟩
-    have hu0 : u' = 0 := by
-      have := d.nondeg_nd ⟨u', hu'⟩ fun y => by
-        have hxy := hx ⟨(y.1 : V), Submodule.mem_sup_left ⟨y.1, y.2, rfl⟩⟩
-        change f ((u' : V) + c) (y.1 : V) = 0 at hxy
-        rw [map_add, LinearMap.add_apply, (horth c hc (y.1 : V) y.1.2).1, add_zero] at hxy
-        exact hxy
-      exact congrArg Subtype.val this
-    have hc0 : c = 0 := by
-      have := hC'_nd ⟨c, hc⟩ fun y => by
-        have hxy := hx ⟨y.1, Submodule.mem_sup_right y.2⟩
-        change f ((u' : V) + c) y.1 = 0 at hxy
-        rw [map_add, LinearMap.add_apply, (horth y.1 y.2 (u' : V) u'.2).2, zero_add] at hxy
-        exact hxy
-      exact congrArg Subtype.val this
-    ext; simp [hu0, hc0]
-  · intro t i x hx
-    rcases Submodule.mem_sup.mp hx with ⟨u, hu, c, hc, rfl⟩
-    rcases hu with ⟨u', hu', rfl⟩
-    have h1 := d.orth_nondeg t i u' hu'
-    have h2 := horth c hc ((d.blocks t).vec i : V) ((d.blocks t).vec i).2
-    have h1a : f ((d.blocks t).vec i : V) (u' : V) = 0 := h1.1
-    have h1b : f (u' : V) ((d.blocks t).vec i : V) = 0 := h1.2
-    exact ⟨by simp [blocks', JordanBlock.lift, h1a, h2.2],
-           by simp [blocks', JordanBlock.lift, h1b, h2.1]⟩
-  · rw [hspan_eq]
-    have hU_sup : U_blk.map U.subtype ⊔ d.nondeg.map U.subtype = U := by
-      rw [← Submodule.map_sup, d.compl.sup_eq_top, Submodule.map_top, Submodule.range_subtype]
-    have hU_inf : U_blk.map U.subtype ⊓ d.nondeg.map U.subtype = ⊥ := by
-      rw [← Submodule.map_inf _ (Submodule.injective_subtype U), d.compl.inf_eq_bot, Submodule.map_bot]
-    constructor
-    · rw [disjoint_iff, Submodule.eq_bot_iff]
-      intro x ⟨hx1, hx2⟩
-      rcases Submodule.mem_sup.mp hx2 with ⟨u, hu, c, hc, rfl⟩
-      have hxU : u + c ∈ U := Submodule.map_subtype_le U U_blk hx1
-      have huU : u ∈ U := Submodule.map_subtype_le U d.nondeg hu
-      have hcU : c ∈ U := by
-        have := U.sub_mem hxU huU
-        simpa using this
-      have hc0 : c = 0 := by
-        have : c ∈ C' ⊓ U := ⟨hc, hcU⟩
-        rw [hCU.inf_eq_bot] at this
-        exact this
-      rw [hc0, add_zero] at hx1 ⊢
-      have : u ∈ U_blk.map U.subtype ⊓ d.nondeg.map U.subtype := ⟨hx1, hu⟩
-      rw [hU_inf] at this
-      exact this
-    · rw [codisjoint_iff, ← sup_assoc, hU_sup, sup_comm, hCU.sup_eq_top]
-
-/-- Span of a finite family has finrank at most the cardinality of the index type. -/
-lemma finrank_span_range_le {F : Type*} [Field F] {V : Type*} [AddCommGroup V] [Module F V]
-    {ι : Type*} [Fintype ι] (v : ι → V) :
-    Module.finrank F (Submodule.span F (Set.range v)) ≤ Fintype.card ι := by
-  classical
-  have h1 : Module.finrank F (Submodule.span F (Set.range v)) ≤ (Set.range v).toFinset.card := by
-    simpa [Set.coe_toFinset] using finrank_span_le_card (R := F) (s := Set.range v)
-  have h2 : (Set.range v).toFinset.card ≤ Fintype.card ι := by
-    rw [Set.toFinset_range]
-    exact Finset.card_image_le
-  exact le_trans h1 h2
-
-/-- A finite family whose span has finrank equal to its cardinality is linearly independent. -/
-lemma linearIndependent_of_finrank_span_eq_card {F : Type*} [Field F] {V : Type*} [AddCommGroup V]
-    [Module F V] [FiniteDimensional F V] {ι : Type*} [Fintype ι] (v : ι → V)
-    (h : Module.finrank F (Submodule.span F (Set.range v)) = Fintype.card ι) :
-    LinearIndependent F v := by
-  let S := Submodule.span F (Set.range v)
-  let v' : ι → S := fun i => ⟨v i, Submodule.subset_span ⟨i, rfl⟩⟩
-  have htop : ⊤ ≤ Submodule.span F (Set.range v') := by
-    rw [top_le_iff]
-    apply Submodule.map_injective_of_injective (Submodule.injective_subtype S)
-    rw [Submodule.map_top, Submodule.range_subtype, Submodule.map_span]
-    congr 1
-    ext x
-    constructor
-    · rintro ⟨_, ⟨i, rfl⟩, rfl⟩; exact ⟨i, rfl⟩
-    · rintro ⟨i, rfl⟩; exact ⟨v' i, ⟨i, rfl⟩, rfl⟩
-  let L : (ι → F) →ₗ[F] S :=
-    { toFun := fun g => ∑ i, g i • v' i
-      map_add' := fun g₁ g₂ => by simp [add_smul, Finset.sum_add_distrib]
-      map_smul' := fun r g => by simp [Finset.smul_sum, mul_smul] }
-  have hsurj : Function.Surjective L := by
-    intro x
-    have hx : x ∈ Submodule.span F (Set.range v') := htop trivial
-    rw [Submodule.mem_span_range_iff_exists_fun] at hx
-    obtain ⟨g, hg⟩ := hx
-    exact ⟨g, hg⟩
-  have hfin : Module.finrank F (ι → F) = Module.finrank F S := by
-    rw [Module.finrank_pi, h]
-  have hinj : Function.Injective L :=
-    (LinearMap.injective_iff_surjective_of_finrank_eq_finrank hfin).mpr hsurj
-  have hind : LinearIndependent F v' := by
-    rw [Fintype.linearIndependent_iff]
-    intro g hg i
-    have h0 : L g = L 0 := by simpa [L] using hg
-    exact congrFun (hinj h0) i
-  exact hind.map' S.subtype (Submodule.ker_subtype S)
-
-/-- Subcase 2b of Gabriel decomposition: `W` is purely a sum of 0-Jordan blocks. -/
-lemma gabriel_case_nondeg_empty {F : Type*} [Field F] {V : Type u} [AddCommGroup V] [Module F V]
-    [FiniteDimensional F V] {f : LinearMap.BilinForm F V}
-    (ih : ∀ {W : Type u} [AddCommGroup W] [Module F W] [FiniteDimensional F W],
-      Module.finrank F W < Module.finrank F V →
-      ∀ g : LinearMap.BilinForm F W, Nonempty (GabrielDecomp g))
-    {v₀ v₁ : V} (hv₀ : ∀ y, f v₀ y = 0) (hv₁₀ : f v₁ v₀ = 1) (hv₁₁ : f v₁ v₁ = 0)
-    {s : ℕ} (B : Fin s → JordanBlock f)
-    (hB_orth : ∀ t₁ t₂ : Fin s, t₁ ≠ t₂ → ∀ i j, f ((B t₁).vec i) ((B t₂).vec j) = 0)
-    (hB_v₀ : ∀ t i, f ((B t).vec i) v₀ = 0)
-    (hB_v₁ : ∀ t i, f v₁ ((B t).vec i) = 0)
-    (hspan : Submodule.span F ({v₀, v₁} ∪ Set.range (fun p : (Σ t : Fin s, Fin (B t).dim) =>
-      (B p.1).vec p.2)) = ⊤)
-    (hcard : 2 + ∑ t : Fin s, (B t).dim = Module.finrank F V) :
-    Nonempty (GabrielDecomp f) := by
-  classical
-  -- Step 1: Kill u t i := f (B t .vec i) v₁ for i ≥ 1.
-  let u : (t : Fin s) → Fin (B t).dim → F := fun t i => f ((B t).vec i) v₁
-  let shift : V := ∑ t : Fin s, ∑ i : Fin (B t).dim,
-    if h : 1 ≤ i.val then u t i • (B t).vec ⟨i.val - 1, by omega⟩ else 0
-  let v₁' : V := v₁ - shift
-  let v₁'' : V := v₁' - (f v₁' v₁') • v₀
-  let b' : (t : Fin s) → Fin (B t).dim → V := fun t j =>
-    (B t).vec j + (if h : j.val + 2 < (B t).dim then u t ⟨j.val + 2, h⟩ else 0) • v₀
-  have hshift_v₀ : f shift v₀ = 0 := by
-    simp only [shift, map_sum, LinearMap.sum_apply]
-    refine Finset.sum_eq_zero fun t _ => Finset.sum_eq_zero fun i _ => ?_
-    split_ifs <;> simp [hB_v₀]
-  have hv₁'_v₀ : f v₁' v₀ = 1 := by
-    simp [v₁', hv₁₀, hshift_v₀]
-  have hv₁''_v₀ : f v₁'' v₀ = 1 := by
-    simp [v₁'', hv₁'_v₀, hv₀]
-  have hv₁''_v₁'' : f v₁'' v₁'' = 0 := by
-    simp only [v₁'', map_sub, map_smul, LinearMap.sub_apply, LinearMap.smul_apply, smul_eq_mul,
-      hv₀, hv₁'_v₀, mul_one, mul_zero, sub_zero, sub_self]
-  have hb'_v₀ : ∀ t j, f (b' t j) v₀ = 0 := fun t j => by
-    simp only [b', map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul,
-      hB_v₀, hv₀, mul_zero, add_zero]
-  have hb'_bilin : ∀ t₁ t₂ j₁ j₂, f (b' t₁ j₁) (b' t₂ j₂) = f ((B t₁).vec j₁) ((B t₂).vec j₂) := by
-    intro t₁ t₂ j₁ j₂
-    simp only [b', map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul,
-      hv₀, hB_v₀, mul_zero, add_zero]
-  have hshift_B : ∀ t j, f shift ((B t).vec j) =
-      if h : j.val + 2 < (B t).dim then u t ⟨j.val + 2, h⟩ else 0 := by
-    intro t j
-    simp only [shift, map_sum, LinearMap.sum_apply]
-    rw [Finset.sum_eq_single t]
-    · by_cases hj : j.val + 2 < (B t).dim
-      · rw [dif_pos hj, Finset.sum_eq_single ⟨j.val + 2, hj⟩]
-        · have h1 : 1 ≤ (⟨j.val + 2, hj⟩ : Fin (B t).dim).val := by simp
-          rw [dif_pos h1, map_smul, LinearMap.smul_apply, smul_eq_mul, (B t).bilin_eq]
-          simp
-        · intro i _ hne
-          split_ifs with h1
-          · rw [map_smul, LinearMap.smul_apply, smul_eq_mul, (B t).bilin_eq]
-            have hneq : ¬ (i.val - 1 = j.val + 1) := by
-              intro heq
-              apply hne
-              apply Fin.ext
-              simp; omega
-            rw [if_neg hneq, mul_zero]
-          · simp
-        · intro hmem; exact absurd (Finset.mem_univ _) hmem
-      · rw [dif_neg hj]
-        refine Finset.sum_eq_zero fun i _ => ?_
-        split_ifs with h1
-        · rw [map_smul, LinearMap.smul_apply, smul_eq_mul, (B t).bilin_eq]
-          have hneq : ¬ (i.val - 1 = j.val + 1) := by omega
-          rw [if_neg hneq, mul_zero]
-        · simp
-    · intro t' _ hne
-      refine Finset.sum_eq_zero fun i _ => ?_
-      split_ifs with h1
-      · simp [hB_orth t' t hne]
-      · simp
-    · intro hmem; exact absurd (Finset.mem_univ _) hmem
-  have hv₁''_b' : ∀ t j, f v₁'' (b' t j) = 0 := by
-    intro t j
-    simp only [v₁'', b', map_sub, map_add, map_smul, LinearMap.sub_apply, LinearMap.add_apply,
-      LinearMap.smul_apply, smul_eq_mul, hv₀, hv₁'_v₀]
-    simp only [v₁', map_sub, LinearMap.sub_apply, hB_v₁, hshift_B, hv₁₀, hshift_v₀]
-    ring
-  have hB_shift : ∀ t j, f ((B t).vec j) shift =
-      if 1 ≤ j.val then u t j else 0 := by
-    intro t j
-    simp only [shift, map_sum]
-    rw [Finset.sum_eq_single t]
-    · by_cases hj : 1 ≤ j.val
-      · rw [if_pos hj, Finset.sum_eq_single j]
-        · rw [dif_pos hj, map_smul, smul_eq_mul, (B t).bilin_eq]
-          have heq : j.val = j.val - 1 + 1 := by omega
-          rw [if_pos heq, mul_one]
-        · intro i _ hne
-          split_ifs with h1
-          · rw [map_smul, smul_eq_mul, (B t).bilin_eq]
-            have hneq : ¬ (j.val = i.val - 1 + 1) := by
-              intro heq; apply hne; apply Fin.ext; omega
-            rw [if_neg hneq, mul_zero]
-          · simp
-        · intro hmem; exact absurd (Finset.mem_univ _) hmem
-      · rw [if_neg hj]
-        refine Finset.sum_eq_zero fun i _ => ?_
-        split_ifs with h1
-        · rw [map_smul, smul_eq_mul, (B t).bilin_eq]
-          have hneq : ¬ (j.val = i.val - 1 + 1) := by omega
-          rw [if_neg hneq, mul_zero]
-        · simp
-    · intro t' _ hne
-      refine Finset.sum_eq_zero fun i _ => ?_
-      split_ifs with h1
-      · simp [hB_orth t t' (Ne.symm hne)]
-      · simp
-    · intro hmem; exact absurd (Finset.mem_univ _) hmem
-  have hb'_v₁'' : ∀ t j, f (b' t j) v₁'' = if j.val = 0 then u t j else 0 := by
-    intro t j
-    have h1 : f (b' t j) v₁'' = f ((B t).vec j) v₁'' := by
-      simp only [b', map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul,
-        hv₀, mul_zero, add_zero]
-    have h2 : f ((B t).vec j) v₁'' = f ((B t).vec j) v₁' := by
-      simp only [v₁'', map_sub, map_smul, smul_eq_mul, hB_v₀, mul_zero, sub_zero]
-    have h3 : f ((B t).vec j) v₁' = u t j - (if 1 ≤ j.val then u t j else 0) := by
-      simp only [v₁', map_sub, hB_shift]; rfl
-    rw [h1, h2, h3]
-    by_cases hj : j.val = 0
-    · have hj1 : ¬ (1 ≤ j.val) := by omega
-      simp [hj, hj1]
-    · have hj1 : 1 ≤ j.val := by omega
-      simp [hj, hj1]
-  have hspan' : Submodule.span F ({v₀, v₁''} ∪ Set.range (fun p : (Σ t : Fin s, Fin (B t).dim) =>
-      b' p.1 p.2)) = ⊤ := by
-    rw [eq_top_iff, ← hspan, Submodule.span_le]
-    let S' := Submodule.span F ({v₀, v₁''} ∪ Set.range (fun p : (Σ t : Fin s, Fin (B t).dim) =>
-      b' p.1 p.2))
-    have hv₀_mem : v₀ ∈ S' := Submodule.subset_span (Or.inl (Set.mem_insert _ _))
-    have hv₁''_mem : v₁'' ∈ S' := Submodule.subset_span (Or.inl (Set.mem_insert_of_mem _ rfl))
-    have hb'_mem : ∀ t j, b' t j ∈ S' := fun t j =>
-      Submodule.subset_span (Or.inr ⟨⟨t, j⟩, rfl⟩)
-    have hB_mem : ∀ t j, (B t).vec j ∈ S' := fun t j => by
-      have heq : (B t).vec j = b' t j -
-          (if h : j.val + 2 < (B t).dim then u t ⟨j.val + 2, h⟩ else 0) • v₀ := by
-        simp [b']
-      rw [heq]
-      exact S'.sub_mem (hb'_mem t j) (S'.smul_mem _ hv₀_mem)
-    have hshift_mem : shift ∈ S' := by
-      refine S'.sum_mem fun t _ => S'.sum_mem fun i _ => ?_
-      split_ifs
-      · exact S'.smul_mem _ (hB_mem t _)
-      · exact S'.zero_mem
-    have hv₁'_mem : v₁' ∈ S' := by
-      have heq : v₁' = v₁'' + (f v₁' v₁') • v₀ := by simp [v₁'']
-      rw [heq]
-      exact S'.add_mem hv₁''_mem (S'.smul_mem _ hv₀_mem)
-    have hv₁_mem : v₁ ∈ S' := by
-      have heq : v₁ = v₁' + shift := by simp [v₁']
-      rw [heq]
-      exact S'.add_mem hv₁'_mem hshift_mem
-    rintro x (hx | ⟨⟨t, j⟩, rfl⟩)
-    · rcases hx with rfl | rfl
-      · exact hv₀_mem
-      · exact hv₁_mem
-    · exact hB_mem t j
-  -- Helper: build a JordanBlock from b' t
-  let B' : Fin s → JordanBlock f := fun t =>
-    { dim := (B t).dim
-      dim_pos := (B t).dim_pos
-      vec := b' t
-      bilin_eq := fun i j => by rw [hb'_bilin, (B t).bilin_eq] }
-  -- Step 2: Case split on s and u t 0
-  by_cases hs0 : s = 0
-  · subst hs0
-    let J : JordanBlock f :=
-      { dim := 2
-        dim_pos := by omega
-        vec := ![v₀, v₁'']
-        bilin_eq := fun i j => by
-          fin_cases i <;> fin_cases j <;> simp [hv₀, hv₁''_v₀, hv₁''_v₁''] }
-    have hJ_span : Submodule.span F (Set.range J.vec) = ⊤ := by
-      rw [← hspan']
-      congr 1
-      ext x
-      simp [J]; tauto
-    have hJ_indep : LinearIndependent F J.vec := by
-      apply linearIndependent_of_finrank_span_eq_card
-      rw [hJ_span, finrank_top]
-      simpa using hcard.symm
-    exact ⟨gabrielDecomp_single J hJ_span hJ_indep⟩
-  by_cases hzero : ∃ t₀ : Fin s, u t₀ ⟨0, (B t₀).dim_pos⟩ = 0
-  · obtain ⟨t₀, ht₀⟩ := hzero
-    let W' : Submodule F V := Submodule.span F (Set.range (B' t₀).vec)
-    let ιU := Option (Option (Σ t : {t : Fin s // t ≠ t₀}, Fin (B t.1).dim))
-    let vU : ιU → V := fun x => match x with
-      | none => v₀
-      | some none => v₁''
-      | some (some p) => b' p.1.1 p.2
-    let U' : Submodule F V := Submodule.span F (Set.range vU)
-    have hsup : W' ⊔ U' = ⊤ := by
-      rw [eq_top_iff, ← hspan', Submodule.span_le]
-      rintro x ((rfl | rfl) | ⟨⟨t, j⟩, rfl⟩)
-      · exact Submodule.mem_sup_right (Submodule.subset_span ⟨none, rfl⟩)
-      · exact Submodule.mem_sup_right (Submodule.subset_span ⟨some none, rfl⟩)
-      · by_cases ht : t = t₀
-        · subst ht
-          exact Submodule.mem_sup_left (Submodule.subset_span ⟨j, rfl⟩)
-        · exact Submodule.mem_sup_right (Submodule.subset_span ⟨some (some ⟨⟨t, ht⟩, j⟩), rfl⟩)
-    have hW_le : Module.finrank F W' ≤ (B t₀).dim := by
-      simpa using finrank_span_range_le (B' t₀).vec
-    have hcard_U : Fintype.card ιU = 2 + ∑ t ∈ Finset.univ.erase t₀, (B t).dim := by
-      simp only [ιU, Fintype.card_option, Fintype.card_sigma, Fintype.card_fin]
-      have : ∑ t : {t : Fin s // t ≠ t₀}, (B t.1).dim = ∑ t ∈ Finset.univ.erase t₀, (B t).dim := by
-        rw [← Finset.sum_coe_sort (Finset.univ.erase t₀) (fun t => (B t).dim)]
-        refine Finset.sum_bij (fun x _ => ⟨x.1, Finset.mem_erase.mpr ⟨x.2, Finset.mem_univ _⟩⟩)
-          (fun _ _ => Finset.mem_univ _) (fun _ _ _ _ h => Subtype.ext (by simpa using congrArg Subtype.val h))
-          (fun y _ => ⟨⟨y.1, (Finset.mem_erase.mp y.2).1⟩, Finset.mem_univ _, rfl⟩) (fun _ _ => rfl)
+    · intro hv w hw
+      have := LinearMap.congr_fun hv ⟨w, hw⟩
+      simpa [hf] using this
+    · intro hv
+      ext ⟨w, hw⟩
+      simpa [hf] using hv w hw
+  refine ⟨LinearMap.ker f, ?_, ?_, ?_⟩
+  · have hdisj : W ⊓ LinearMap.ker f = ⊥ := by
+      rw [Submodule.eq_bot_iff]
+      intro v hv
+      obtain ⟨hvW, hvK⟩ := Submodule.mem_inf.mp hv
+      rw [hmem] at hvK
+      have : (⟨v, hvW⟩ : W) = 0 := by
+        refine hnd.2 ⟨v, hvW⟩ (fun w => ?_)
+        exact hvK w w.2
+      simpa using congrArg Subtype.val this
+    have hrank := LinearMap.finrank_range_add_finrank_ker f
+    have hrange : Module.finrank F (LinearMap.range f) ≤ Module.finrank F W := by
+      calc Module.finrank F (LinearMap.range f) ≤ Module.finrank F (W →ₗ[F] F) :=
+            Submodule.finrank_le _
+        _ = Module.finrank F W := Subspace.dual_finrank_eq
+    have hsup := Submodule.finrank_sup_add_finrank_inf_eq W (LinearMap.ker f)
+    rw [hdisj, finrank_bot] at hsup
+    have hcod : W ⊔ LinearMap.ker f = ⊤ := by
+      apply Submodule.eq_top_of_finrank_eq
+      apply le_antisymm (Submodule.finrank_le _)
       omega
-    have hU_le : Module.finrank F U' ≤ 2 + ∑ t ∈ Finset.univ.erase t₀, (B t).dim :=
-      hcard_U ▸ finrank_span_range_le vU
-    have hsum_dim : (B t₀).dim + (2 + ∑ t ∈ Finset.univ.erase t₀, (B t).dim) = Module.finrank F V := by
-      have hadd := Finset.add_sum_erase Finset.univ (fun t => (B t).dim) (Finset.mem_univ t₀)
-      omega
-    obtain ⟨hWU, hW_eq, hU_eq⟩ := isCompl_of_sup_eq_top_of_finrank_le hsup hW_le hU_le hsum_dim
-    have hJ_indep : LinearIndependent F (B' t₀).vec :=
-      linearIndependent_of_finrank_span_eq_card (B' t₀).vec (by simpa [W'] using hW_eq)
-    have horth : ∀ w ∈ W', ∀ y ∈ U', f w y = 0 ∧ f y w = 0 := by
-      intro w hw y hy
-      refine Submodule.span_induction ?_ ?_ ?_ ?_ hw
-      · rintro _ ⟨j, rfl⟩
-        refine Submodule.span_induction ?_ ?_ ?_ ?_ hy
-        · rintro _ ⟨q, rfl⟩
-          rcases q with _ | _ | ⟨⟨t, hne⟩, i⟩
-          · exact ⟨hb'_v₀ t₀ j, hv₀ _⟩
-          · refine ⟨?_, hv₁''_b' t₀ j⟩
-            rw [hb'_v₁'']
-            split_ifs with hj0
-            · have : j = ⟨0, (B t₀).dim_pos⟩ := Fin.ext hj0
-              rw [this, ht₀]
-            · rfl
-          · exact ⟨by rw [hb'_bilin, hB_orth t₀ t (Ne.symm hne)],
-                   by rw [hb'_bilin, hB_orth t t₀ hne]⟩
-        · simp
-        · intro a b _ _ ha hb; exact ⟨by simp [ha.1, hb.1], by simp [ha.2, hb.2]⟩
-        · intro c a _ ha; exact ⟨by simp [ha.1], by simp [ha.2]⟩
-      · simp
-      · intro a b _ _ ha hb; exact ⟨by simp [ha.1, hb.1], by simp [ha.2, hb.2]⟩
-      · intro c a _ ha; exact ⟨by simp [ha.1], by simp [ha.2]⟩
-    have hU_lt : Module.finrank F U' < Module.finrank F V := by
-      have hpos := (B t₀).dim_pos
-      omega
-    obtain ⟨dU⟩ := ih hU_lt (f.restrict U')
-    exact ⟨gabrielDecomp_prepend_block hWU horth (B' t₀) rfl hJ_indep dU⟩
-  push Not at hzero
-  by_cases hs1 : s = 1
-  · subst hs1
-    let a : F := u 0 ⟨0, (B 0).dim_pos⟩
-    have ha : a ≠ 0 := hzero 0
-    let k : ℕ := (B 0).dim
-    let J : JordanBlock f :=
-      { dim := k + 2
-        dim_pos := by omega
-        vec := fun i =>
-          if h0 : i.val = 0 then a • v₀
-          else if h1 : i.val = 1 then a⁻¹ • v₁''
-          else b' 0 ⟨i.val - 2, by omega⟩
-        bilin_eq := fun i j => by
-          by_cases hi0 : i.val = 0
-          · simp [hi0, hv₀]
-          by_cases hi1 : i.val = 1
-          · by_cases hj0 : j.val = 0
-            · simp [hi1, hj0, hv₁''_v₀, mul_inv_cancel₀ ha]
-            by_cases hj1 : j.val = 1
-            · simp [hi0, hi1, hj0, hj1, hv₁''_v₁'']
-            · have : ¬ (1 = j.val + 1) := by omega
-              simp [hi0, hi1, hj0, hj1, hv₁''_b', this]
-          · by_cases hj0 : j.val = 0
-            · have : ¬ (i.val = 0 + 1) := by omega
-              simp [hi0, hi1, hj0, hb'_v₀, this]
-            by_cases hj1 : j.val = 1
-            · rw [dif_neg hi0, dif_neg hi1, dif_neg hj0, dif_pos hj1]
-              rw [map_smul, smul_eq_mul, hb'_v₁'']
-              by_cases hi2 : i.val = 2
-              · have hsub : (⟨i.val - 2, by omega⟩ : Fin k).val = 0 := by simp [hi2]
-                have heq0 : (⟨i.val - 2, by omega⟩ : Fin k) = ⟨0, (B 0).dim_pos⟩ := Fin.ext hsub
-                rw [if_pos hsub, heq0]
-                have : i.val = j.val + 1 := by omega
-                simp [this, a, inv_mul_cancel₀ ha]
-              · have hsub : (⟨i.val - 2, by omega⟩ : Fin k).val ≠ 0 := by simp; omega
-                have : ¬ (i.val = j.val + 1) := by omega
-                simp [hsub, this]
-            · rw [dif_neg hi0, dif_neg hi1, dif_neg hj0, dif_neg hj1]
-              rw [hb'_bilin, (B 0).bilin_eq]
-              have hiff : i.val - 2 = j.val - 2 + 1 ↔ i.val = j.val + 1 := by omega
-              simp [hiff] }
-    have hJ_span : Submodule.span F (Set.range J.vec) = ⊤ := by
-      rw [eq_top_iff, ← hspan', Submodule.span_le]
-      let SJ := Submodule.span F (Set.range J.vec)
-      have hJdim : J.dim = k + 2 := rfl
-      have hv₀_mem : v₀ ∈ SJ := by
-        have h0 : J.vec ⟨0, by rw [hJdim]; omega⟩ = a • v₀ := by simp [J]
-        have : a⁻¹ • J.vec ⟨0, by rw [hJdim]; omega⟩ = v₀ := by rw [h0, smul_smul, inv_mul_cancel₀ ha, one_smul]
-        rw [← this]
-        exact SJ.smul_mem _ (Submodule.subset_span ⟨⟨0, by rw [hJdim]; omega⟩, rfl⟩)
-      have hv₁''_mem : v₁'' ∈ SJ := by
-        have h1 : J.vec ⟨1, by rw [hJdim]; omega⟩ = a⁻¹ • v₁'' := by simp [J]
-        have : a • J.vec ⟨1, by rw [hJdim]; omega⟩ = v₁'' := by rw [h1, smul_smul, mul_inv_cancel₀ ha, one_smul]
-        rw [← this]
-        exact SJ.smul_mem _ (Submodule.subset_span ⟨⟨1, by rw [hJdim]; omega⟩, rfl⟩)
-      rintro x ((rfl | rfl) | ⟨⟨t, j⟩, rfl⟩)
-      · exact hv₀_mem
-      · exact hv₁''_mem
-      · have ht : t = 0 := Subsingleton.elim t 0
-        subst ht
-        dsimp only
-        have hj : J.vec ⟨j.val + 2, by rw [hJdim]; have := j.isLt; omega⟩ = b' 0 j := by simp [J]
-        rw [← hj]
-        exact Submodule.subset_span ⟨⟨j.val + 2, by rw [hJdim]; have := j.isLt; omega⟩, rfl⟩
-    have hJ_indep : LinearIndependent F J.vec := by
-      apply linearIndependent_of_finrank_span_eq_card
-      rw [hJ_span, finrank_top]
-      simp only [J, Fintype.card_fin, k]
-      rw [← hcard, Fin.sum_univ_one]
-      omega
-    exact ⟨gabrielDecomp_single J hJ_span hJ_indep⟩
-  -- Remaining case: s ≥ 2 and ∀ t, u t 0 ≠ 0
-  have hs2 : 2 ≤ s := by omega
-  let i0 : Fin s := ⟨0, by omega⟩
-  let i1 : Fin s := ⟨1, by omega⟩
-  let t₁ : Fin s := if (B i0).dim ≤ (B i1).dim then i0 else i1
-  let t₂ : Fin s := if (B i0).dim ≤ (B i1).dim then i1 else i0
-  have ht12 : t₁ ≠ t₂ := by
-    simp only [t₁, t₂]
-    split_ifs <;> intro h <;> have := congrArg Fin.val h <;> simp [i0, i1] at this
-  have hdim_le : (B t₁).dim ≤ (B t₂).dim := by
-    simp only [t₁, t₂]
-    split_ifs with h <;> omega
-  let k₁ : ℕ := (B t₁).dim
-  let k₂ : ℕ := (B t₂).dim
-  let a₁ : F := u t₁ ⟨0, (B t₁).dim_pos⟩
-  let a₂ : F := u t₂ ⟨0, (B t₂).dim_pos⟩
-  have ha₁ : a₁ ≠ 0 := hzero t₁
-  have ha₂ : a₂ ≠ 0 := hzero t₂
-  by_cases hodd : k₁ % 2 = 1
-  · -- k₁ is odd: split off w₂ (of dimension k₂)
-    let c : F := a₂ / a₁
-    let w₁ : Fin k₁ → V := fun i =>
-      b' t₁ i + if i.val % 2 = 1 then c • b' t₂ ⟨i.val, by omega⟩ else 0
-    let w₂ : Fin k₂ → V := fun j =>
-      b' t₂ j - if h : j.val < k₁ ∧ j.val % 2 = 0 then c • b' t₁ ⟨j.val, h.1⟩ else 0
-    let J₂ : JordanBlock f :=
-      { dim := k₂
-        dim_pos := (B t₂).dim_pos
-        vec := w₂
-        bilin_eq := fun j₁ j₂ => by
-          simp only [w₂, map_sub, LinearMap.sub_apply]
-          have h12 : f (b' t₂ j₁) (if h : j₂.val < k₁ ∧ j₂.val % 2 = 0 then c • b' t₁ ⟨j₂.val, h.1⟩ else 0) = 0 := by
-            split_ifs
-            · simp [hb'_bilin, hB_orth t₂ t₁ (Ne.symm ht12)]
-            · simp
-          have h21 : f (if h : j₁.val < k₁ ∧ j₁.val % 2 = 0 then c • b' t₁ ⟨j₁.val, h.1⟩ else 0) (b' t₂ j₂) = 0 := by
-            split_ifs
-            · simp [hb'_bilin, hB_orth t₁ t₂ ht12]
-            · simp
-          have h22 : f (if h : j₁.val < k₁ ∧ j₁.val % 2 = 0 then c • b' t₁ ⟨j₁.val, h.1⟩ else 0)
-              (if h : j₂.val < k₁ ∧ j₂.val % 2 = 0 then c • b' t₁ ⟨j₂.val, h.1⟩ else 0) = 0 := by
-            split_ifs with h₁ h₂
-            · simp only [map_smul, LinearMap.smul_apply, smul_eq_mul, hb'_bilin, (B t₁).bilin_eq]
-              have : ¬ (j₁.val = j₂.val + 1) := by omega
-              simp [this]
-            · simp
-            · simp
-            · simp
-          rw [h12, h21, h22, hb'_bilin, (B t₂).bilin_eq]
-          ring }
-    let W' : Submodule F V := Submodule.span F (Set.range J₂.vec)
-    let ιU := Option (Option (Fin k₁ ⊕ (Σ t : {t : Fin s // t ≠ t₁ ∧ t ≠ t₂}, Fin (B t.1).dim)))
-    let vU : ιU → V := fun x => match x with
-      | none => v₀
-      | some none => v₁''
-      | some (some (Sum.inl i)) => w₁ i
-      | some (some (Sum.inr p)) => b' p.1.1 p.2
-    let U' : Submodule F V := Submodule.span F (Set.range vU)
-    have hsup : W' ⊔ U' = ⊤ := by
-      rw [eq_top_iff, ← hspan', Submodule.span_le]
-      have hw₁_mem : ∀ i, w₁ i ∈ W' ⊔ U' := fun i =>
-        Submodule.mem_sup_right (Submodule.subset_span ⟨some (some (Sum.inl i)), rfl⟩)
-      have hw₂_mem : ∀ j, w₂ j ∈ W' ⊔ U' := fun j =>
-        Submodule.mem_sup_left (Submodule.subset_span ⟨j, rfl⟩)
-      rintro x ((rfl | rfl) | ⟨⟨t, j⟩, rfl⟩)
-      · exact Submodule.mem_sup_right (Submodule.subset_span ⟨none, rfl⟩)
-      · exact Submodule.mem_sup_right (Submodule.subset_span ⟨some none, rfl⟩)
-      · by_cases ht1 : t = t₁
-        · subst ht1
-          dsimp only
-          by_cases hpar : j.val % 2 = 1
-          · have hj2 : w₂ ⟨j.val, by omega⟩ = b' t₂ ⟨j.val, by omega⟩ := by
-              have : ¬ (j.val < k₁ ∧ j.val % 2 = 0) := by omega
-              simp [w₂, this]
-            have heq : b' t₁ j = w₁ j - c • w₂ ⟨j.val, by omega⟩ := by
-              simp [w₁, hpar, hj2]
-            rw [heq]
-            exact (W' ⊔ U').sub_mem (hw₁_mem j) ((W' ⊔ U').smul_mem _ (hw₂_mem _))
-          · have heq : b' t₁ j = w₁ j := by simp [w₁, hpar]
-            rw [heq]; exact hw₁_mem j
-        · by_cases ht2 : t = t₂
-          · subst ht2
-            dsimp only
-            by_cases hlt : j.val < k₁ ∧ j.val % 2 = 0
-            · have hj1 : w₁ ⟨j.val, hlt.1⟩ = b' t₁ ⟨j.val, hlt.1⟩ := by
-                have : ¬ (j.val % 2 = 1) := by omega
-                simp [w₁, this]
-              have heq : b' t₂ j = w₂ j + c • w₁ ⟨j.val, hlt.1⟩ := by
-                simp [w₂, hlt, hj1]
-              rw [heq]
-              exact (W' ⊔ U').add_mem (hw₂_mem j) ((W' ⊔ U').smul_mem _ (hw₁_mem _))
-            · have heq : b' t₂ j = w₂ j := by simp [w₂, hlt]
-              rw [heq]; exact hw₂_mem j
-          · exact Submodule.mem_sup_right
-              (Submodule.subset_span ⟨some (some (Sum.inr ⟨⟨t, ht1, ht2⟩, j⟩)), rfl⟩)
-    have hW_le : Module.finrank F W' ≤ k₂ := by
-      simpa [J₂] using finrank_span_range_le J₂.vec
-    have hcard_U : Fintype.card ιU = 2 + k₁ + ∑ t ∈ (Finset.univ.erase t₁).erase t₂, (B t).dim := by
-      simp only [ιU, Fintype.card_option, Fintype.card_sum, Fintype.card_sigma, Fintype.card_fin]
-      have : ∑ t : {t : Fin s // t ≠ t₁ ∧ t ≠ t₂}, (B t.1).dim =
-          ∑ t ∈ (Finset.univ.erase t₁).erase t₂, (B t).dim := by
-        rw [← Finset.sum_coe_sort ((Finset.univ.erase t₁).erase t₂) (fun t => (B t).dim)]
-        refine Finset.sum_bij (fun x _ => ⟨x.1, Finset.mem_erase.mpr ⟨x.2.2,
-            Finset.mem_erase.mpr ⟨x.2.1, Finset.mem_univ _⟩⟩⟩)
-          (fun _ _ => Finset.mem_univ _) (fun _ _ _ _ h => Subtype.ext (by simpa using congrArg Subtype.val h))
-          (fun y _ => ⟨⟨y.1, (Finset.mem_erase.mp (Finset.mem_erase.mp y.2).2).1,
-            (Finset.mem_erase.mp y.2).1⟩, Finset.mem_univ _, rfl⟩) (fun _ _ => rfl)
-      omega
-    have hU_le : Module.finrank F U' ≤ 2 + k₁ + ∑ t ∈ (Finset.univ.erase t₁).erase t₂, (B t).dim :=
-      hcard_U ▸ finrank_span_range_le vU
-    have hsum_dim : k₂ + (2 + k₁ + ∑ t ∈ (Finset.univ.erase t₁).erase t₂, (B t).dim) =
-        Module.finrank F V := by
-      have h1 := Finset.add_sum_erase Finset.univ (fun t => (B t).dim) (Finset.mem_univ t₁)
-      have h2 := Finset.add_sum_erase (Finset.univ.erase t₁) (fun t => (B t).dim)
-        (Finset.mem_erase.mpr ⟨Ne.symm ht12, Finset.mem_univ t₂⟩)
-      change k₁ + ∑ t ∈ Finset.univ.erase t₁, (B t).dim = ∑ t : Fin s, (B t).dim at h1
-      change k₂ + ∑ t ∈ (Finset.univ.erase t₁).erase t₂, (B t).dim =
-        ∑ t ∈ Finset.univ.erase t₁, (B t).dim at h2
-      omega
-    obtain ⟨hWU, hW_eq, hU_eq⟩ := isCompl_of_sup_eq_top_of_finrank_le hsup hW_le hU_le hsum_dim
-    have hJ_indep : LinearIndependent F J₂.vec :=
-      linearIndependent_of_finrank_span_eq_card J₂.vec (by simpa [W', J₂] using hW_eq)
-    have horth : ∀ w ∈ W', ∀ y ∈ U', f w y = 0 ∧ f y w = 0 := by
-      intro w hw y hy
-      refine Submodule.span_induction ?_ ?_ ?_ ?_ hw
-      · rintro _ ⟨j, rfl⟩
-        refine Submodule.span_induction ?_ ?_ ?_ ?_ hy
-        · rintro _ ⟨q, rfl⟩
-          rcases q with _ | _ | i | ⟨⟨t, ht1, ht2⟩, i⟩ <;> dsimp only [vU]
-          · refine ⟨?_, hv₀ _⟩
-            simp only [J₂, w₂, map_sub, LinearMap.sub_apply, hb'_v₀]
-            split_ifs <;> simp [hb'_v₀]
-          · refine ⟨?_, ?_⟩
-            · simp only [J₂, w₂, map_sub, LinearMap.sub_apply, hb'_v₁'']
-              by_cases hj0 : j.val = 0
-              · have hcond : j.val < k₁ ∧ j.val % 2 = 0 := ⟨by have := (B t₁).dim_pos; omega, by omega⟩
-                rw [dif_pos hcond, map_smul, LinearMap.smul_apply, smul_eq_mul, hb'_v₁'']
-                have hj2_eq : j = ⟨0, (B t₂).dim_pos⟩ := Fin.ext hj0
-                have hj1_eq : (⟨j.val, hcond.1⟩ : Fin k₁) = ⟨0, (B t₁).dim_pos⟩ := Fin.ext hj0
-                simp only [hj0, ↓reduceIte, hj2_eq, hj1_eq]
-                change a₂ - (a₂ / a₁) * a₁ = 0
-                rw [div_mul_cancel₀ _ ha₁, sub_self]
-              · rw [if_neg hj0]
-                split_ifs with hcond
-                · simp [hb'_v₁'', hj0]
-                · simp
-            · simp only [J₂, w₂, map_sub, hv₁''_b']
-              split_ifs <;> simp [hv₁''_b']
-          · -- f (w₂ j) (w₁ i) = 0 and f (w₁ i) (w₂ j) = 0
-            constructor
-            · simp only [J₂, w₂, w₁, map_sub, map_add, LinearMap.sub_apply, LinearMap.add_apply]
-              have hA : f (b' t₂ j) (b' t₁ i) = 0 := by rw [hb'_bilin, hB_orth t₂ t₁ (Ne.symm ht12)]
-              have hB : f (if h : j.val < k₁ ∧ j.val % 2 = 0 then c • b' t₁ ⟨j.val, h.1⟩ else 0)
-                  (if i.val % 2 = 1 then c • b' t₂ ⟨i.val, by omega⟩ else 0) = 0 := by
-                split_ifs <;> simp [hb'_bilin, hB_orth t₁ t₂ ht12]
-              rw [hA, hB]; simp only [zero_add, zero_sub, add_zero, sub_zero]
-              by_cases hi : i.val % 2 = 1
-              · by_cases hj : j.val < k₁ ∧ j.val % 2 = 0
-                · rw [if_pos hi, dif_pos hj]
-                  simp only [map_smul, LinearMap.smul_apply, smul_eq_mul, hb'_bilin,
-                    (B t₂).bilin_eq, (B t₁).bilin_eq]
-                  ring
-                · rw [if_pos hi, dif_neg hj]
-                  simp only [map_smul, map_zero, LinearMap.zero_apply, smul_eq_mul, sub_zero,
-                    hb'_bilin, (B t₂).bilin_eq]
-                  have : ¬ (j.val = i.val + 1) := by omega
-                  simp [this]
-              · rw [if_neg hi, map_zero]; simp only [zero_add, zero_sub, add_zero, sub_zero, neg_zero]
-                split_ifs with hj
-                · simp only [map_smul, LinearMap.smul_apply, smul_eq_mul, hb'_bilin, (B t₁).bilin_eq]
-                  have : ¬ (j.val = i.val + 1) := by omega
-                  simp [this]
-                · simp
-            · simp only [J₂, w₂, w₁, map_sub, map_add, LinearMap.sub_apply, LinearMap.add_apply]
-              have hA : f (b' t₁ i) (b' t₂ j) = 0 := by rw [hb'_bilin, hB_orth t₁ t₂ ht12]
-              have hB : f (if i.val % 2 = 1 then c • b' t₂ ⟨i.val, by omega⟩ else 0)
-                  (if h : j.val < k₁ ∧ j.val % 2 = 0 then c • b' t₁ ⟨j.val, h.1⟩ else 0) = 0 := by
-                split_ifs <;> simp [hb'_bilin, hB_orth t₂ t₁ (Ne.symm ht12)]
-              rw [hA, hB]; simp only [zero_add, zero_sub, add_zero, sub_zero]
-              by_cases hi : i.val % 2 = 1
-              · by_cases hj : j.val < k₁ ∧ j.val % 2 = 0
-                · rw [if_pos hi, dif_pos hj]
-                  simp only [map_smul, LinearMap.smul_apply, smul_eq_mul, hb'_bilin,
-                    (B t₂).bilin_eq, (B t₁).bilin_eq]
-                  ring
-                · rw [if_pos hi, dif_neg hj]
-                  simp only [map_smul, map_zero, LinearMap.smul_apply, smul_eq_mul, neg_zero, zero_add,
-                    hb'_bilin, (B t₂).bilin_eq]
-                  have : ¬ (i.val = j.val + 1) := by omega
-                  simp [this]
-              · rw [if_neg hi, map_zero, LinearMap.zero_apply]; simp only [zero_add, zero_sub, add_zero, sub_zero, neg_zero]
-                split_ifs with hj
-                · simp only [map_smul, smul_eq_mul, hb'_bilin, (B t₁).bilin_eq]
-                  have : ¬ (i.val = j.val + 1) := by omega
-                  simp [this]
-                · simp
-          · constructor
-            · simp only [J₂, w₂, map_sub, LinearMap.sub_apply, hb'_bilin, hB_orth t₂ t (Ne.symm ht2)]
-              split_ifs <;> simp [hb'_bilin, hB_orth t₁ t (Ne.symm ht1)]
-            · simp only [J₂, w₂, map_sub, hb'_bilin, hB_orth t t₂ ht2]
-              split_ifs <;> simp [hb'_bilin, hB_orth t t₁ ht1]
-        · simp
-        · intro x y _ _ hx hy; exact ⟨by simp [hx.1, hy.1], by simp [hx.2, hy.2]⟩
-        · intro r x _ hx; exact ⟨by simp [hx.1], by simp [hx.2]⟩
-      · simp
-      · intro x y _ _ hx hy; exact ⟨by simp [hx.1, hy.1], by simp [hx.2, hy.2]⟩
-      · intro r x _ hx; exact ⟨by simp [hx.1], by simp [hx.2]⟩
-    have hU_lt : Module.finrank F U' < Module.finrank F V := by
-      have hpos := (B t₂).dim_pos
-      omega
-    obtain ⟨dU⟩ := ih hU_lt (f.restrict U')
-    exact ⟨gabrielDecomp_prepend_block hWU horth J₂ rfl hJ_indep dU⟩
-  · -- k₁ is even: split off w₁ (of dimension k₁)
-    have heven : k₁ % 2 = 0 := by omega
-    let c : F := a₁ / a₂
-    let w₁ : Fin k₁ → V := fun i =>
-      b' t₁ i - if i.val % 2 = 0 then c • b' t₂ ⟨i.val, by omega⟩ else 0
-    let w₂ : Fin k₂ → V := fun j =>
-      b' t₂ j + if h : j.val < k₁ ∧ j.val % 2 = 1 then c • b' t₁ ⟨j.val, h.1⟩ else 0
-    let J₁ : JordanBlock f :=
-      { dim := k₁
-        dim_pos := (B t₁).dim_pos
-        vec := w₁
-        bilin_eq := fun i₁ i₂ => by
-          simp only [w₁, map_sub, LinearMap.sub_apply]
-          have h12 : f (b' t₁ i₁) (if i₂.val % 2 = 0 then c • b' t₂ ⟨i₂.val, by omega⟩ else 0) = 0 := by
-            split_ifs
-            · simp [hb'_bilin, hB_orth t₁ t₂ ht12]
-            · simp
-          have h21 : f (if i₁.val % 2 = 0 then c • b' t₂ ⟨i₁.val, by omega⟩ else 0) (b' t₁ i₂) = 0 := by
-            split_ifs
-            · simp [hb'_bilin, hB_orth t₂ t₁ (Ne.symm ht12)]
-            · simp
-          have h22 : f (if i₁.val % 2 = 0 then c • b' t₂ ⟨i₁.val, by omega⟩ else 0)
-              (if i₂.val % 2 = 0 then c • b' t₂ ⟨i₂.val, by omega⟩ else 0) = 0 := by
-            split_ifs with h₁ h₂
-            · simp only [map_smul, LinearMap.smul_apply, smul_eq_mul, hb'_bilin, (B t₂).bilin_eq]
-              have : ¬ (i₁.val = i₂.val + 1) := by omega
-              simp [this]
-            · simp
-            · simp
-            · simp
-          rw [h12, h21, h22, hb'_bilin, (B t₁).bilin_eq]
-          ring }
-    let W' : Submodule F V := Submodule.span F (Set.range J₁.vec)
-    let ιU := Option (Option (Fin k₂ ⊕ (Σ t : {t : Fin s // t ≠ t₁ ∧ t ≠ t₂}, Fin (B t.1).dim)))
-    let vU : ιU → V := fun x => match x with
-      | none => v₀
-      | some none => v₁''
-      | some (some (Sum.inl j)) => w₂ j
-      | some (some (Sum.inr p)) => b' p.1.1 p.2
-    let U' : Submodule F V := Submodule.span F (Set.range vU)
-    have hsup : W' ⊔ U' = ⊤ := by
-      rw [eq_top_iff, ← hspan', Submodule.span_le]
-      have hw₁_mem : ∀ i, w₁ i ∈ W' ⊔ U' := fun i =>
-        Submodule.mem_sup_left (Submodule.subset_span ⟨i, rfl⟩)
-      have hw₂_mem : ∀ j, w₂ j ∈ W' ⊔ U' := fun j =>
-        Submodule.mem_sup_right (Submodule.subset_span ⟨some (some (Sum.inl j)), rfl⟩)
-      rintro x ((rfl | rfl) | ⟨⟨t, j⟩, rfl⟩)
-      · exact Submodule.mem_sup_right (Submodule.subset_span ⟨none, rfl⟩)
-      · exact Submodule.mem_sup_right (Submodule.subset_span ⟨some none, rfl⟩)
-      · by_cases ht1 : t = t₁
-        · subst ht1
-          dsimp only
-          by_cases hpar : j.val % 2 = 0
-          · have hj2 : w₂ ⟨j.val, by omega⟩ = b' t₂ ⟨j.val, by omega⟩ := by
-              have : ¬ (j.val < k₁ ∧ j.val % 2 = 1) := by omega
-              simp [w₂, this]
-            have heq : b' t₁ j = w₁ j + c • w₂ ⟨j.val, by omega⟩ := by
-              simp [w₁, hpar, hj2]
-            rw [heq]
-            exact (W' ⊔ U').add_mem (hw₁_mem j) ((W' ⊔ U').smul_mem _ (hw₂_mem _))
-          · have heq : b' t₁ j = w₁ j := by simp [w₁, hpar]
-            rw [heq]; exact hw₁_mem j
-        · by_cases ht2 : t = t₂
-          · subst ht2
-            dsimp only
-            by_cases hlt : j.val < k₁ ∧ j.val % 2 = 1
-            · have hj1 : w₁ ⟨j.val, hlt.1⟩ = b' t₁ ⟨j.val, hlt.1⟩ := by
-                have : ¬ (j.val % 2 = 0) := by omega
-                simp [w₁, this]
-              have heq : b' t₂ j = w₂ j - c • w₁ ⟨j.val, hlt.1⟩ := by
-                simp [w₂, hlt, hj1]
-              rw [heq]
-              exact (W' ⊔ U').sub_mem (hw₂_mem j) ((W' ⊔ U').smul_mem _ (hw₁_mem _))
-            · have heq : b' t₂ j = w₂ j := by simp [w₂, hlt]
-              rw [heq]; exact hw₂_mem j
-          · exact Submodule.mem_sup_right
-              (Submodule.subset_span ⟨some (some (Sum.inr ⟨⟨t, ht1, ht2⟩, j⟩)), rfl⟩)
-    have hW_le : Module.finrank F W' ≤ k₁ := by
-      simpa [J₁] using finrank_span_range_le J₁.vec
-    have hcard_U : Fintype.card ιU = 2 + k₂ + ∑ t ∈ (Finset.univ.erase t₁).erase t₂, (B t).dim := by
-      simp only [ιU, Fintype.card_option, Fintype.card_sum, Fintype.card_sigma, Fintype.card_fin]
-      have : ∑ t : {t : Fin s // t ≠ t₁ ∧ t ≠ t₂}, (B t.1).dim =
-          ∑ t ∈ (Finset.univ.erase t₁).erase t₂, (B t).dim := by
-        rw [← Finset.sum_coe_sort ((Finset.univ.erase t₁).erase t₂) (fun t => (B t).dim)]
-        refine Finset.sum_bij (fun x _ => ⟨x.1, Finset.mem_erase.mpr ⟨x.2.2,
-            Finset.mem_erase.mpr ⟨x.2.1, Finset.mem_univ _⟩⟩⟩)
-          (fun _ _ => Finset.mem_univ _) (fun _ _ _ _ h => Subtype.ext (by simpa using congrArg Subtype.val h))
-          (fun y _ => ⟨⟨y.1, (Finset.mem_erase.mp (Finset.mem_erase.mp y.2).2).1,
-            (Finset.mem_erase.mp y.2).1⟩, Finset.mem_univ _, rfl⟩) (fun _ _ => rfl)
-      omega
-    have hU_le : Module.finrank F U' ≤ 2 + k₂ + ∑ t ∈ (Finset.univ.erase t₁).erase t₂, (B t).dim :=
-      hcard_U ▸ finrank_span_range_le vU
-    have hsum_dim : k₁ + (2 + k₂ + ∑ t ∈ (Finset.univ.erase t₁).erase t₂, (B t).dim) =
-        Module.finrank F V := by
-      have h1 := Finset.add_sum_erase Finset.univ (fun t => (B t).dim) (Finset.mem_univ t₁)
-      have h2 := Finset.add_sum_erase (Finset.univ.erase t₁) (fun t => (B t).dim)
-        (Finset.mem_erase.mpr ⟨Ne.symm ht12, Finset.mem_univ t₂⟩)
-      change k₁ + ∑ t ∈ Finset.univ.erase t₁, (B t).dim = ∑ t : Fin s, (B t).dim at h1
-      change k₂ + ∑ t ∈ (Finset.univ.erase t₁).erase t₂, (B t).dim =
-        ∑ t ∈ Finset.univ.erase t₁, (B t).dim at h2
-      omega
-    obtain ⟨hWU, hW_eq, hU_eq⟩ := isCompl_of_sup_eq_top_of_finrank_le hsup hW_le hU_le hsum_dim
-    have hJ_indep : LinearIndependent F J₁.vec :=
-      linearIndependent_of_finrank_span_eq_card J₁.vec (by simpa [W', J₁] using hW_eq)
-    have horth : ∀ w ∈ W', ∀ y ∈ U', f w y = 0 ∧ f y w = 0 := by
-      intro w hw y hy
-      refine Submodule.span_induction ?_ ?_ ?_ ?_ hw
-      · rintro _ ⟨i, rfl⟩
-        refine Submodule.span_induction ?_ ?_ ?_ ?_ hy
-        · rintro _ ⟨q, rfl⟩
-          rcases q with _ | _ | j | ⟨⟨t, ht1, ht2⟩, j⟩ <;> dsimp only [vU]
-          · refine ⟨?_, hv₀ _⟩
-            simp only [J₁, w₁, map_sub, LinearMap.sub_apply, hb'_v₀]
-            split_ifs <;> simp [hb'_v₀]
-          · refine ⟨?_, ?_⟩
-            · simp only [J₁, w₁, map_sub, LinearMap.sub_apply, hb'_v₁'']
-              by_cases hi0 : i.val = 0
-              · have hcond : i.val % 2 = 0 := by omega
-                rw [if_pos hcond, map_smul, LinearMap.smul_apply, smul_eq_mul, hb'_v₁'']
-                have hi1_eq : i = ⟨0, (B t₁).dim_pos⟩ := Fin.ext hi0
-                have hi2_eq : (⟨i.val, by have := i.isLt; change i.val < k₁ at this; omega⟩ : Fin k₂) = ⟨0, (B t₂).dim_pos⟩ := Fin.ext hi0
-                simp only [hi0, ↓reduceIte, hi1_eq, hi2_eq]
-                change a₁ - (a₁ / a₂) * a₂ = 0
-                rw [div_mul_cancel₀ _ ha₂, sub_self]
-              · rw [if_neg hi0]
-                split_ifs with hcond
-                · simp [hb'_v₁'', hi0]
-                · simp
-            · simp only [J₁, w₁, map_sub, hv₁''_b']
-              split_ifs <;> simp [hv₁''_b']
-          · -- f (w₁ i) (w₂ j) = 0 and f (w₂ j) (w₁ i) = 0
-            constructor
-            · simp only [J₁, w₁, w₂, map_sub, map_add, LinearMap.sub_apply, LinearMap.add_apply]
-              have hA : f (b' t₁ i) (b' t₂ j) = 0 := by rw [hb'_bilin, hB_orth t₁ t₂ ht12]
-              have hi_lt : i.val < k₁ := i.isLt
-              have hB : f (if i.val % 2 = 0 then c • b' t₂ ⟨i.val, by omega⟩ else 0)
-                  (if h : j.val < k₁ ∧ j.val % 2 = 1 then c • b' t₁ ⟨j.val, h.1⟩ else 0) = 0 := by
-                split_ifs <;> simp [hb'_bilin, hB_orth t₂ t₁ (Ne.symm ht12)]
-              rw [hA, hB]; simp only [zero_add, zero_sub, add_zero, sub_zero]
-              by_cases hi : i.val % 2 = 0
-              · by_cases hj : j.val < k₁ ∧ j.val % 2 = 1
-                · rw [if_pos hi, dif_pos hj]
-                  simp only [map_smul, LinearMap.smul_apply, smul_eq_mul, hb'_bilin,
-                    (B t₂).bilin_eq, (B t₁).bilin_eq]
-                  ring
-                · rw [if_pos hi, dif_neg hj]
-                  simp only [map_smul, map_zero, LinearMap.smul_apply, smul_eq_mul, zero_sub,
-                    hb'_bilin, (B t₂).bilin_eq]
-                  have : ¬ (i.val = j.val + 1) := by omega
-                  simp [this]
-              · rw [if_neg hi, map_zero, LinearMap.zero_apply]; simp only [zero_add, zero_sub, add_zero, sub_zero, neg_zero]
-                split_ifs with hj
-                · simp only [map_smul, smul_eq_mul, hb'_bilin, (B t₁).bilin_eq]
-                  have : ¬ (i.val = j.val + 1) := by omega
-                  simp [this]
-                · simp
-            · simp only [J₁, w₁, w₂, map_sub, map_add, LinearMap.sub_apply, LinearMap.add_apply]
-              have hA : f (b' t₂ j) (b' t₁ i) = 0 := by rw [hb'_bilin, hB_orth t₂ t₁ (Ne.symm ht12)]
-              have hi_lt : i.val < k₁ := i.isLt
-              have hB : f (if h : j.val < k₁ ∧ j.val % 2 = 1 then c • b' t₁ ⟨j.val, h.1⟩ else 0)
-                  (if i.val % 2 = 0 then c • b' t₂ ⟨i.val, by omega⟩ else 0) = 0 := by
-                split_ifs <;> simp [hb'_bilin, hB_orth t₁ t₂ ht12]
-              rw [hA, hB]; simp only [zero_add, zero_sub, add_zero, sub_zero]
-              by_cases hi : i.val % 2 = 0
-              · by_cases hj : j.val < k₁ ∧ j.val % 2 = 1
-                · rw [if_pos hi, dif_pos hj]
-                  simp only [map_smul, LinearMap.smul_apply, smul_eq_mul, hb'_bilin,
-                    (B t₂).bilin_eq, (B t₁).bilin_eq]
-                  ring
-                · rw [if_pos hi, dif_neg hj]
-                  simp only [map_smul, map_zero, LinearMap.zero_apply, smul_eq_mul, add_zero,
-                    hb'_bilin, (B t₂).bilin_eq]
-                  have : ¬ (j.val = i.val + 1) := by omega
-                  simp [this]
-              · rw [if_neg hi, map_zero]; simp only [zero_add, zero_sub, add_zero, sub_zero, neg_zero]
-                split_ifs with hj
-                · simp only [map_smul, LinearMap.smul_apply, smul_eq_mul, hb'_bilin, (B t₁).bilin_eq]
-                  have : ¬ (j.val = i.val + 1) := by omega
-                  simp [this]
-                · simp
-          · constructor
-            · simp only [J₁, w₁, map_sub, LinearMap.sub_apply, hb'_bilin, hB_orth t₁ t (Ne.symm ht1)]
-              split_ifs <;> simp [hb'_bilin, hB_orth t₂ t (Ne.symm ht2)]
-            · simp only [J₁, w₁, map_sub, hb'_bilin, hB_orth t t₁ ht1]
-              split_ifs <;> simp [hb'_bilin, hB_orth t t₂ ht2]
-        · simp
-        · intro x y _ _ hx hy; exact ⟨by simp [hx.1, hy.1], by simp [hx.2, hy.2]⟩
-        · intro r x _ hx; exact ⟨by simp [hx.1], by simp [hx.2]⟩
-      · simp
-      · intro x y _ _ hx hy; exact ⟨by simp [hx.1, hy.1], by simp [hx.2, hy.2]⟩
-      · intro r x _ hx; exact ⟨by simp [hx.1], by simp [hx.2]⟩
-    have hU_lt : Module.finrank F U' < Module.finrank F V := by
-      have hpos := (B t₁).dim_pos
-      omega
-    obtain ⟨dU⟩ := ih hU_lt (f.restrict U')
-    exact ⟨gabrielDecomp_prepend_block hWU horth J₁ rfl hJ_indep dU⟩
-
-/-- Every bilinear form on a finite-dimensional vector space has a Gabriel decomposition. -/
-theorem exists_gabrielDecomp_aux {F : Type*} [Field F] :
-    ∀ (n : ℕ) {V : Type*} [AddCommGroup V] [Module F V] [FiniteDimensional F V],
-      Module.finrank F V ≤ n → ∀ f : LinearMap.BilinForm F V, Nonempty (GabrielDecomp f) := by
-  intro n
-  induction n using Nat.strong_induction_on with
-  | h n ih =>
-    intro V _ _ _ hfin f
-    by_cases hnd : Nondegenerate f
-    · exact ⟨gabrielDecomp_of_nondegenerate hnd⟩
-    unfold Nondegenerate at hnd
-    push Not at hnd
-    obtain ⟨v₀, hv₀, hv₀_ne⟩ := hnd
-    by_cases hright : ∀ x : V, f x v₀ = 0
-    · -- Case 1: v₀ ∈ L ∩ R
-      let L₀ : Submodule F V := Submodule.span F {v₀}
-      obtain ⟨W, hW⟩ := Submodule.exists_isCompl L₀
-      have hL₀_dim : Module.finrank F L₀ = 1 := finrank_span_singleton hv₀_ne
-      have hadd := Submodule.finrank_sup_add_finrank_inf_eq L₀ W
-      rw [hW.sup_eq_top, hW.inf_eq_bot, finrank_top, finrank_bot, hL₀_dim] at hadd
-      have hW_lt : Module.finrank F W < n := by omega
-      obtain ⟨dW⟩ := ih (Module.finrank F W) hW_lt le_rfl (f.restrict W)
-      let J₀ : JordanBlock f :=
-        { dim := 1
-          dim_pos := by omega
-          vec := fun _ => v₀
-          bilin_eq := fun i j => by
-            fin_cases i; fin_cases j; simp [hv₀] }
-      have hJ₀_span : Submodule.span F (Set.range J₀.vec) = L₀ := by
-        congr 1; ext x; simp [J₀]
-      have hJ₀_indep : LinearIndependent F J₀.vec := by
-        rw [Fintype.linearIndependent_iff]
-        intro g hsum i
-        rw [Fin.sum_univ_one] at hsum
-        have h0 : g 0 = 0 := (smul_eq_zero.mp hsum).resolve_right hv₀_ne
-        have hi : i = 0 := Subsingleton.elim i 0
-        subst hi; exact h0
-      have horth : ∀ w ∈ L₀, ∀ u ∈ W, f w u = 0 ∧ f u w = 0 := by
-        intro w hw u _
-        rcases Submodule.mem_span_singleton.mp hw with ⟨c, rfl⟩
-        exact ⟨by simp [hv₀], by simp [hright]⟩
-      exact ⟨gabrielDecomp_prepend_block hW horth J₀ hJ₀_span hJ₀_indep dW⟩
-    · -- Case 2: ∃ v₁', f v₁' v₀ ≠ 0
-      push Not at hright
-      obtain ⟨v₁', hv₁'⟩ := hright
-      let v₁'' : V := (f v₁' v₀)⁻¹ • v₁'
-      have hv₁''₀ : f v₁'' v₀ = 1 := by
-        simp [v₁'', inv_mul_cancel₀ hv₁']
-      let v₁ : V := v₁'' - (f v₁'' v₁'') • v₀
-      have hv₁₀ : f v₁ v₀ = 1 := by
-        simp [v₁, hv₁''₀, hv₀]
-      have hv₁₁ : f v₁ v₁ = 0 := by
-        simp [v₁, hv₁''₀, hv₀]
-      let P : Submodule F V := Submodule.span F ({v₀, v₁} : Set V)
-      let W : Submodule F V := (f.flip v₀).ker ⊓ (f v₁).ker
-      have hPW : IsCompl P W := by
-        constructor
-        · rw [disjoint_iff, Submodule.eq_bot_iff]
-          intro x ⟨hxP, hxW⟩
-          rcases Submodule.mem_span_pair.mp hxP with ⟨a, b, rfl⟩
-          have hx1 : f (a • v₀ + b • v₁) v₀ = 0 := hxW.1
-          have hx2 : f v₁ (a • v₀ + b • v₁) = 0 := hxW.2
-          simp only [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul,
-            hv₀, hv₁₀, hv₁₁, mul_zero, mul_one, zero_add, add_zero] at hx1 hx2
-          simp [hx1, hx2]
-        · rw [codisjoint_iff, eq_top_iff]
-          intro x _
-          let b : F := f x v₀
-          let a : F := f v₁ x
-          let w : V := x - a • v₀ - b • v₁
-          have hwW : w ∈ W := by
-            constructor
-            · change f w v₀ = 0
-              simp [w, hv₀, hv₁₀, b]
-            · change f v₁ w = 0
-              simp [w, hv₁₀, hv₁₁, a]
-          have hpP : a • v₀ + b • v₁ ∈ P :=
-            Submodule.mem_span_pair.mpr ⟨a, b, rfl⟩
-          have heq : (a • v₀ + b • v₁) + w = x := by simp [w]
-          rw [← heq]
-          exact Submodule.add_mem_sup hpP hwW
-      have hP_dim : Module.finrank F P = 2 := by
-        have hind : LinearIndependent F (![v₀, v₁] : Fin 2 → V) := by
-          rw [Fintype.linearIndependent_iff]
-          intro g hsum i
-          rw [Fin.sum_univ_two] at hsum
-          simp only [Matrix.cons_val_zero, Matrix.cons_val_one] at hsum
-          have h1 : f (g 0 • v₀ + g 1 • v₁) v₀ = 0 := by rw [hsum]; simp
-          have h2 : f v₁ (g 0 • v₀ + g 1 • v₁) = 0 := by rw [hsum]; simp
-          simp only [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul,
-            hv₀, hv₁₀, hv₁₁, mul_zero, mul_one, zero_add, add_zero] at h1 h2
-          fin_cases i <;> assumption
-        have hrange : Set.range (![v₀, v₁] : Fin 2 → V) = {v₀, v₁} := by
-          ext x; simp; tauto
-        have hfc := finrank_span_eq_card hind
-        rw [hrange] at hfc
-        simpa [P] using hfc
-      have hadd := Submodule.finrank_sup_add_finrank_inf_eq P W
-      rw [hPW.sup_eq_top, hPW.inf_eq_bot, finrank_top, finrank_bot, hP_dim] at hadd
-      have hW_lt : Module.finrank F W < n := by omega
-      obtain ⟨dW⟩ := ih (Module.finrank F W) hW_lt le_rfl (f.restrict W)
-      by_cases hCbot : dW.nondeg = ⊥
-      · -- Subcase 2b: dW.nondeg = ⊥
-        let B : Fin dW.s → JordanBlock f := fun t => (dW.blocks t).lift
-        have hW_span : Submodule.span F (Set.range (fun p : (Σ t : Fin dW.s, Fin (B t).dim) =>
-            (B p.1).vec p.2)) = W := by
-          have h1 := dW.compl.sup_eq_top
-          rw [hCbot, sup_bot_eq] at h1
-          have h2 := congrArg (Submodule.map W.subtype) h1
-          rw [Submodule.map_top, Submodule.range_subtype, Submodule.map_span] at h2
-          refine Eq.trans ?_ h2
-          congr 1; ext x
-          constructor
-          · rintro ⟨⟨t, i⟩, rfl⟩; exact ⟨(dW.blocks t).vec i, ⟨⟨t, i⟩, rfl⟩, rfl⟩
-          · rintro ⟨_, ⟨⟨t, i⟩, rfl⟩, rfl⟩; exact ⟨⟨t, i⟩, rfl⟩
-        have hspan : Submodule.span F ({v₀, v₁} ∪ Set.range (fun p : (Σ t : Fin dW.s, Fin (B t).dim) =>
-            (B p.1).vec p.2)) = ⊤ := by
-          rw [Submodule.span_union, hW_span]
-          exact hPW.sup_eq_top
-        have hcard : 2 + ∑ t : Fin dW.s, (B t).dim = Module.finrank F V := by
-          have hW_dim : Module.finrank F W = ∑ t : Fin dW.s, (B t).dim := by
-            have h1 := dW.compl.sup_eq_top
-            rw [hCbot, sup_bot_eq] at h1
-            have := finrank_span_eq_card dW.indep
-            rw [h1, finrank_top, Fintype.card_sigma] at this
-            simpa [B, JordanBlock.lift] using this
-          omega
-        exact gabriel_case_nondeg_empty
-          (fun {W'} _ _ _ hlt g => ih (Module.finrank F W') (by omega) le_rfl g)
-          hv₀ hv₁₀ hv₁₁ B
-          (fun t₁ t₂ hne i j => dW.orth_blocks t₁ t₂ hne i j)
-          (fun t i => ((dW.blocks t).vec i).2.1)
-          (fun t i => ((dW.blocks t).vec i).2.2)
-          hspan hcard
-      · -- Subcase 2a: dW.nondeg ≠ ⊥
-        let C : Submodule F V := dW.nondeg.map W.subtype
-        have hC_nd : Nondegenerate (f.restrict C) := by
-          intro x hx
-          rcases x with ⟨_, ⟨w, hw, rfl⟩⟩
-          have hw0 : w = 0 := congrArg Subtype.val (dW.nondeg_nd ⟨w, hw⟩ fun y =>
-            hx ⟨(y.1 : V), ⟨y.1, y.2, rfl⟩⟩)
-          ext; simp [hw0]
-        let φ : Module.Dual F C :=
-          { toFun := fun c => f c.1 v₁
-            map_add' := fun x y => by simp
-            map_smul' := fun r x => by simp }
-        obtain ⟨xC, hxC⟩ := (nondegenerate_flip_bijective hC_nd).2 φ
-        have hxC_eq : ∀ c ∈ C, f c xC.1 = f c v₁ := fun c hc => by
-          have := LinearMap.congr_fun hxC ⟨c, hc⟩
-          exact this
-        let ψ : C →ₗ[F] V :=
-          { toFun := fun c => c.1 + (f xC.1 c.1) • v₀
-            map_add' := fun a b => by simp [add_smul]; abel
-            map_smul' := fun r a => by simp [mul_smul] }
-        let C' : Submodule F V := LinearMap.range ψ
-        let U_blk : Submodule F V :=
-          (Submodule.span F (Set.range (fun p : (Σ t : Fin dW.s, Fin (dW.blocks t).dim) =>
-            (dW.blocks p.1).vec p.2))).map W.subtype
-        let U : Submodule F V := Submodule.span F ({v₀, v₁ - xC.1} : Set V) ⊔ U_blk
-        have hC_le_W : C ≤ W := Submodule.map_subtype_le W dW.nondeg
-        have hxC_W : xC.1 ∈ W := hC_le_W xC.2
-        have hUblk_le_W : U_blk ≤ W := Submodule.map_subtype_le W _
-        have hW_sup : U_blk ⊔ C = W := by
-          rw [← Submodule.map_sup, dW.compl.sup_eq_top, Submodule.map_top, Submodule.range_subtype]
-        have hW_inf : U_blk ⊓ C = ⊥ := by
-          rw [← Submodule.map_inf _ (Submodule.injective_subtype W), dW.compl.inf_eq_bot, Submodule.map_bot]
-        have hC_orth_Ublk : ∀ c ∈ C, ∀ u ∈ U_blk, f c u = 0 ∧ f u c = 0 := by
-          intro c hc u hu
-          rcases hc with ⟨wc, hwc, rfl⟩
-          rcases hu with ⟨wu, hwu, rfl⟩
-          refine Submodule.span_induction ?_ ?_ ?_ ?_ hwu
-          · rintro _ ⟨⟨t, i⟩, rfl⟩
-            exact ⟨(dW.orth_nondeg t i wc hwc).2, (dW.orth_nondeg t i wc hwc).1⟩
-          · simp
-          · intro a b _ _ ha hb
-            exact ⟨by rw [map_add, map_add, ha.1, hb.1, add_zero],
-                   by rw [map_add, map_add, LinearMap.add_apply, ha.2, hb.2, add_zero]⟩
-          · intro r a _ ha
-            exact ⟨by rw [map_smul, map_smul, smul_eq_mul, ha.1, mul_zero],
-                   by rw [map_smul, map_smul, LinearMap.smul_apply, smul_eq_mul, ha.2, mul_zero]⟩
-        have hC'_orth_U : ∀ c' ∈ C', ∀ u ∈ U, f c' u = 0 ∧ f u c' = 0 := by
-          rintro _ ⟨c, rfl⟩ u hu
-          have hcW : c.1 ∈ W := hC_le_W c.2
-          rcases Submodule.mem_sup.mp hu with ⟨p, hp, ub, hub, rfl⟩
-          rcases Submodule.mem_span_pair.mp hp with ⟨a, b, rfl⟩
-          have hubW : ub ∈ W := hUblk_le_W hub
-          have hcW1 : f c.1 v₀ = 0 := hcW.1
-          have hcW2 : f v₁ c.1 = 0 := hcW.2
-          have hxW1 : f xC.1 v₀ = 0 := hxC_W.1
-          have hubW1 : f ub v₀ = 0 := hubW.1
-          have h1 : f (ψ c) v₀ = 0 := by simp [ψ, hcW1, hv₀]
-          have h2 : f v₀ (ψ c) = 0 := hv₀ _
-          have h3 : f (ψ c) (v₁ - xC.1) = 0 := by
-            simp [ψ, hv₀, hxC_eq c.1 c.2]
-          have h4 : f (v₁ - xC.1) (ψ c) = 0 := by
-            simp [ψ, hcW2, hv₁₀, hxW1]
-          have h5 : f (ψ c) ub = 0 := by
-            simp [ψ, hv₀, (hC_orth_Ublk c.1 c.2 ub hub).1]
-          have h6 : f ub (ψ c) = 0 := by
-            simp [ψ, hubW1, (hC_orth_Ublk c.1 c.2 ub hub).2]
-          exact ⟨by simp [h1, h3, h5], by
-            rw [map_add, map_add, map_smul, map_smul, LinearMap.add_apply, LinearMap.add_apply,
-              LinearMap.smul_apply, LinearMap.smul_apply, h2, h4, h6]
-            simp⟩
-        have hC'_nd : Nondegenerate (f.restrict C') := by
-          intro y hy
-          rcases y with ⟨_, ⟨c, rfl⟩⟩
-          have hc0 : c = 0 := hC_nd c fun c₂ => by
-            have h1 := hy ⟨ψ c₂, ⟨c₂, rfl⟩⟩
-            change f (ψ c) (ψ c₂) = 0 at h1
-            have hcW1 : f c.1 v₀ = 0 := (hC_le_W c.2).1
-            simp [ψ, hv₀, hcW1] at h1
-            exact h1
-          ext; simp [hc0]
-        have hC'U : IsCompl C' U := by
-          constructor
-          · rw [disjoint_iff, Submodule.eq_bot_iff]
-            intro y ⟨hyC', hyU⟩
-            have hy0 : (⟨y, hyC'⟩ : C') = 0 := hC'_nd ⟨y, hyC'⟩ fun z =>
-              (hC'_orth_U z.1 z.2 y hyU).2
-            exact congrArg Subtype.val hy0
-          · rw [codisjoint_iff, eq_top_iff]
-            intro y _
-            have hyPW : y ∈ P ⊔ W := by rw [hPW.sup_eq_top]; trivial
-            rcases Submodule.mem_sup.mp hyPW with ⟨p, hp, w, hw, rfl⟩
-            rcases Submodule.mem_span_pair.mp hp with ⟨a, b, rfl⟩
-            have hw' : w ∈ U_blk ⊔ C := by rw [hW_sup]; exact hw
-            rcases Submodule.mem_sup.mp hw' with ⟨ub, hub, c, hc, rfl⟩
-            have hv₀U : v₀ ∈ U := Submodule.mem_sup_left (Submodule.mem_span_pair.mpr ⟨1, 0, by simp⟩)
-            have hv₁xU : v₁ - xC.1 ∈ U :=
-              Submodule.mem_sup_left (Submodule.mem_span_pair.mpr ⟨0, 1, by simp⟩)
-            have hubU : ub ∈ U := Submodule.mem_sup_right hub
-            have hcbC : b • xC.1 + c ∈ C := C.add_mem (C.smul_mem b xC.2) hc
-            have hpsiC' : ψ ⟨b • xC.1 + c, hcbC⟩ ∈ C' := ⟨⟨b • xC.1 + c, hcbC⟩, rfl⟩
-            have heq : a • v₀ + b • v₁ + (ub + c) =
-                ψ ⟨b • xC.1 + c, hcbC⟩ +
-                  ((a - f xC.1 (b • xC.1 + c)) • v₀ + b • (v₁ - xC.1) + ub) := by
-              change a • v₀ + b • v₁ + (ub + c) =
-                ((b • xC.1 + c) + (f xC.1 (b • xC.1 + c)) • v₀) +
-                  ((a - f xC.1 (b • xC.1 + c)) • v₀ + b • (v₁ - xC.1) + ub)
-              simp only [sub_smul, smul_sub]
-              abel
-            rw [heq]
-            refine Submodule.add_mem_sup hpsiC' ?_
-            exact U.add_mem (U.add_mem (U.smul_mem _ hv₀U) (U.smul_mem _ hv₁xU)) hubU
-        have hC'_pos : 0 < Module.finrank F C' := by
-          have hC_ne : C ≠ ⊥ := by
-            intro h
-            apply hCbot
-            rw [Submodule.eq_bot_iff]
-            intro w hw
-            have : (w : V) ∈ C := ⟨w, hw, rfl⟩
-            rw [h] at this
-            exact Subtype.ext this
-          have hC_pos : 0 < Module.finrank F C := Module.finrank_pos_iff_exists_ne_zero.mpr (by
-            rcases Submodule.exists_mem_ne_zero_of_ne_bot hC_ne with ⟨c, hc, hne⟩
-            exact ⟨⟨c, hc⟩, by simpa using hne⟩)
-          have hψ_inj : Function.Injective ψ := by
-            rw [injective_iff_map_eq_zero]
-            intro c hc
-            have hcW : c.1 ∈ W := hC_le_W c.2
-            have h0 : c.1 + (f xC.1 c.1) • v₀ = 0 := hc
-            have hmemPW : c.1 ∈ P ⊓ W := by
-              refine ⟨?_, hcW⟩
-              have : c.1 = -(f xC.1 c.1) • v₀ := by
-                rw [neg_smul]; exact eq_neg_of_add_eq_zero_left h0
-              rw [this]
-              exact Submodule.mem_span_pair.mpr ⟨-(f xC.1 c.1), 0, by simp⟩
-            rw [hPW.inf_eq_bot] at hmemPW
-            exact Subtype.ext hmemPW
-          have heq_dim : Module.finrank F C' = Module.finrank F C :=
-            LinearMap.finrank_range_of_inj hψ_inj
-          omega
-        have hadd' := Submodule.finrank_sup_add_finrank_inf_eq C' U
-        rw [hC'U.sup_eq_top, hC'U.inf_eq_bot, finrank_top, finrank_bot] at hadd'
-        have hU_lt : Module.finrank F U < n := by omega
-        obtain ⟨dU⟩ := ih (Module.finrank F U) hU_lt le_rfl (f.restrict U)
-        exact ⟨gabrielDecomp_append_nondeg hC'U hC'_orth_U hC'_nd dU⟩
-
-theorem exists_gabrielDecomp {F : Type*} [Field F] {V : Type*} [AddCommGroup V] [Module F V]
-    [FiniteDimensional F V] (f : LinearMap.BilinForm F V) : Nonempty (GabrielDecomp f) :=
-  exists_gabrielDecomp_aux (Module.finrank F V) le_rfl f
-
-
-/-! ## Module 3A: Asymmetry, Reciprocal Polynomials, and Orthogonal Splitting -/
-
-/-- The asymmetry automorphism `σ : V ≃ₗ[F] V` of a nondegenerate bilinear form `f`,
-satisfying `f x (σ y) = f y x`. -/
-noncomputable def asymm {F : Type*} [Field F] {V : Type*} [AddCommGroup V] [Module F V]
-    [FiniteDimensional F V] {f : LinearMap.BilinForm F V} (hf : Nondegenerate f) : V ≃ₗ[F] V :=
-  (LinearEquiv.ofBijective f (nondegenerate_bijective hf)).trans
-    (LinearEquiv.ofBijective f.flip (nondegenerate_flip_bijective hf)).symm
-
-lemma asymm_spec {F : Type*} [Field F] {V : Type*} [AddCommGroup V] [Module F V]
-    [FiniteDimensional F V] {f : LinearMap.BilinForm F V} (hf : Nondegenerate f) (x y : V) :
-    f x (asymm hf y) = f y x := by
-  have h := (LinearEquiv.ofBijective f.flip (nondegenerate_flip_bijective hf)).apply_symm_apply
-    ((LinearEquiv.ofBijective f (nondegenerate_bijective hf)) y)
-  have h2 := LinearMap.congr_fun h x
-  exact h2
-
-lemma asymm_isometry {F : Type*} [Field F] {V : Type*} [AddCommGroup V] [Module F V]
-    [FiniteDimensional F V] {f : LinearMap.BilinForm F V} (hf : Nondegenerate f) (x y : V) :
-    f (asymm hf x) (asymm hf y) = f x y := by
-  rw [asymm_spec, asymm_spec]
-
-lemma asymm_adj {F : Type*} [Field F] {V : Type*} [AddCommGroup V] [Module F V]
-    [FiniteDimensional F V] {f : LinearMap.BilinForm F V} (hf : Nondegenerate f) (x y : V) :
-    f (asymm hf x) y = f x ((asymm hf).symm y) := by
-  conv_lhs => rw [← (asymm hf).apply_symm_apply y]
-  exact asymm_isometry hf x ((asymm hf).symm y)
-
-lemma asymm_symm_adj {F : Type*} [Field F] {V : Type*} [AddCommGroup V] [Module F V]
-    [FiniteDimensional F V] {f : LinearMap.BilinForm F V} (hf : Nondegenerate f) (x y : V) :
-    f ((asymm hf).symm x) y = f x (asymm hf y) := by
-  have h := asymm_adj hf ((asymm hf).symm x) (asymm hf y)
-  simpa using h.symm
-
-lemma asymm_pow_adj {F : Type*} [Field F] {V : Type*} [AddCommGroup V] [Module F V]
-    [FiniteDimensional F V] {f : LinearMap.BilinForm F V} (hf : Nondegenerate f)
-    (k : ℕ) (x y : V) :
-    f (((asymm hf : Module.End F V) ^ k) x) y = f x ((((asymm hf).symm : Module.End F V) ^ k) y) := by
-  induction k generalizing x y with
-  | zero => simp
-  | succ k ih =>
-    rw [pow_succ', Module.End.mul_apply]
-    change f (asymm hf (((asymm hf : Module.End F V) ^ k) x)) y = _
-    rw [asymm_adj, ih, pow_succ, Module.End.mul_apply]; rfl
-
-lemma asymm_aeval_adj {F : Type*} [Field F] {V : Type*} [AddCommGroup V] [Module F V]
-    [FiniteDimensional F V] {f : LinearMap.BilinForm F V} (hf : Nondegenerate f)
-    (g : F[X]) (x y : V) :
-    f (Polynomial.aeval (asymm hf : Module.End F V) g x) y =
-      f x (Polynomial.aeval ((asymm hf).symm : Module.End F V) g y) := by
-  induction g using Polynomial.induction_on' with
-  | add p q hp hq =>
-    simp only [map_add, LinearMap.add_apply, hp, hq]
-  | monomial n a =>
-    simp only [Polynomial.aeval_monomial, Module.End.mul_apply, Algebra.algebraMap_eq_smul_one,
-      LinearMap.smul_apply, Module.End.one_apply, map_smul, smul_eq_mul]
-    rw [asymm_pow_adj]
-
-lemma asymm_aeval_symm_adj {F : Type*} [Field F] {V : Type*} [AddCommGroup V] [Module F V]
-    [FiniteDimensional F V] {f : LinearMap.BilinForm F V} (hf : Nondegenerate f)
-    (g : F[X]) (x y : V) :
-    f (Polynomial.aeval ((asymm hf).symm : Module.End F V) g x) y =
-      f x (Polynomial.aeval (asymm hf : Module.End F V) g y) := by
-  induction g using Polynomial.induction_on' with
-  | add p q hp hq =>
-    simp only [map_add, LinearMap.add_apply, hp, hq]
-  | monomial n a =>
-    simp only [Polynomial.aeval_monomial, Module.End.mul_apply, Algebra.algebraMap_eq_smul_one,
-      LinearMap.smul_apply, Module.End.one_apply, map_smul, smul_eq_mul]
-    have h := asymm_pow_adj hf n ((((asymm hf).symm : Module.End F V) ^ n) x)
-      (((asymm hf : Module.End F V) ^ n) y)
-    have hl : ∀ m (z : V), ((asymm hf : Module.End F V) ^ m)
-        ((((asymm hf).symm : Module.End F V) ^ m) z) = z := by
-      intro m
-      induction m with
-      | zero => intro z; simp
-      | succ m ihm =>
-        intro z
-        rw [pow_succ', pow_succ, Module.End.mul_apply, Module.End.mul_apply]
-        rw [ihm (((asymm hf).symm : Module.End F V) z)]
-        exact (asymm hf).apply_symm_apply z
-    have hr : ∀ m (z : V), ((((asymm hf).symm : Module.End F V) ^ m)
-        (((asymm hf : Module.End F V) ^ m) z)) = z := by
-      intro m
-      induction m with
-      | zero => intro z; simp
-      | succ m ihm =>
-        intro z
-        rw [pow_succ', pow_succ, Module.End.mul_apply, Module.End.mul_apply]
-        rw [ihm ((asymm hf : Module.End F V) z)]
-        exact (asymm hf).symm_apply_apply z
-    rw [hl, hr] at h
-    rw [h]
-
-lemma asymm_comm_symm {F : Type*} [Field F] {V : Type*} [AddCommGroup V] [Module F V]
-    [FiniteDimensional F V] {f : LinearMap.BilinForm F V} (hf : Nondegenerate f) :
-    Commute (asymm hf : Module.End F V) ((asymm hf).symm : Module.End F V) := by
-  ext x
-  simp [Module.End.mul_apply]
-
-lemma asymm_aeval_comm {F : Type*} [Field F] {V : Type*} [AddCommGroup V] [Module F V]
-    [FiniteDimensional F V] {f : LinearMap.BilinForm F V} (hf : Nondegenerate f)
-    (g h : F[X]) (x : V) :
-    Polynomial.aeval (asymm hf : Module.End F V) g
-      (Polynomial.aeval ((asymm hf).symm : Module.End F V) h x) =
-    Polynomial.aeval ((asymm hf).symm : Module.End F V) h
-      (Polynomial.aeval (asymm hf : Module.End F V) g x) := by
-  have hcomm : Commute (Polynomial.aeval (asymm hf : Module.End F V) g)
-      (Polynomial.aeval ((asymm hf).symm : Module.End F V) h) := by
-    induction g using Polynomial.induction_on' with
-    | add p q hp hq =>
-      rw [map_add]; exact hp.add_left hq
-    | monomial n a =>
-      rw [Polynomial.aeval_monomial]
-      have hc : Commute (asymm hf : Module.End F V)
-          (Polynomial.aeval ((asymm hf).symm : Module.End F V) h) := by
-        induction h using Polynomial.induction_on' with
-        | add p q hp hq => rw [map_add]; exact hp.add_right hq
-        | monomial m b =>
-          rw [Polynomial.aeval_monomial]
-          exact ((asymm_comm_symm hf).pow_right m).smul_right b
-      exact (hc.pow_left n).smul_left a
-  exact LinearMap.congr_fun hcomm x
-
-/-- Key identity connecting `Polynomial.reverse` and `aeval σ⁻¹`:
-`aeval σ (reverse g) = σ ^ (natDegree g) ∘ aeval σ⁻¹ g`. -/
-lemma aeval_reverse {F : Type*} [Field F] {V : Type*} [AddCommGroup V] [Module F V]
-    (e : V ≃ₗ[F] V) (g : F[X]) :
-    Polynomial.aeval (e : Module.End F V) g.reverse =
-      ((e : Module.End F V) ^ g.natDegree) * Polynomial.aeval (e.symm : Module.End F V) g := by
-  have hmul : (e : Module.End F V) * (e.symm : Module.End F V) = 1 := by
-    ext x; simp [Module.End.mul_apply]
-  have hcancel : ∀ k : ℕ, ((e : Module.End F V) ^ k) * ((e.symm : Module.End F V) ^ k) = 1 := by
-    intro k
-    induction k with
-    | zero => simp
-    | succ k ihk =>
-      rw [pow_succ, pow_succ', mul_assoc, ← mul_assoc (e : Module.End F V), hmul, one_mul, ihk]
-  have hpow : ∀ k ≤ g.natDegree,
-      ((e : Module.End F V) ^ g.natDegree) * ((e.symm : Module.End F V) ^ k) =
-        (e : Module.End F V) ^ (g.natDegree - k) := by
-    intro k hk
-    have hsub : g.natDegree = (g.natDegree - k) + k := by omega
-    conv_lhs => rw [hsub, pow_add, mul_assoc]
-    rw [hcancel k, mul_one]
-  conv_lhs => rw [Polynomial.as_sum_range_C_mul_X_pow g.reverse]
-  conv_rhs => arg 2; rw [Polynomial.as_sum_range_C_mul_X_pow g]
-  simp only [map_sum, map_mul, Polynomial.aeval_C, Polynomial.aeval_X_pow, Finset.mul_sum]
-  have hdeg_le : g.reverse.natDegree ≤ g.natDegree := Polynomial.reverse_natDegree_le g
-  have hlhs_pad : ∑ i ∈ Finset.range (g.reverse.natDegree + 1),
-      (algebraMap F (Module.End F V)) (g.reverse.coeff i) * (e : Module.End F V) ^ i =
-      ∑ i ∈ Finset.range (g.natDegree + 1),
-      (algebraMap F (Module.End F V)) (g.reverse.coeff i) * (e : Module.End F V) ^ i := by
-    refine Finset.sum_subset (Finset.range_mono (Nat.succ_le_succ hdeg_le)) fun i _ hi => ?_
-    have hgt : g.reverse.natDegree < i := by
-      rw [Finset.mem_range] at hi; omega
-    rw [Polynomial.coeff_eq_zero_of_natDegree_lt hgt, map_zero, zero_mul]
-  rw [hlhs_pad]
-  refine Finset.sum_bij (fun i _ => g.natDegree - i) ?_ ?_ ?_ ?_
-  · intro i hi
-    rw [Finset.mem_range] at hi ⊢; omega
-  · intro i₁ hi₁ i₂ hi₂ heq
-    rw [Finset.mem_range] at hi₁ hi₂; omega
-  · intro j hj
-    rw [Finset.mem_range] at hj
-    exact ⟨g.natDegree - j, Finset.mem_range.mpr (by omega), by omega⟩
-  · intro i hi
-    rw [Finset.mem_range] at hi
-    have hi_le : i ≤ g.natDegree := by omega
-    rw [Polynomial.coeff_reverse, Polynomial.revAt_le hi_le]
-    have hcomm : ((e : Module.End F V) ^ g.natDegree) *
-        ((algebraMap F (Module.End F V)) (g.coeff (g.natDegree - i)) *
-          (e.symm : Module.End F V) ^ (g.natDegree - i)) =
-        (algebraMap F (Module.End F V)) (g.coeff (g.natDegree - i)) *
-          (((e : Module.End F V) ^ g.natDegree) * (e.symm : Module.End F V) ^ (g.natDegree - i)) := by
-      rw [← mul_assoc, ← Algebra.commutes, mul_assoc]
-    rw [hcomm, hpow (g.natDegree - i) (by omega)]
-    have : g.natDegree - (g.natDegree - i) = i := by omega
-    rw [this]
-
-/-- Normalized monic reciprocal polynomial `p^* = (p.coeff 0)⁻¹ • p.reverse`. -/
-noncomputable def recip {F : Type*} [Field F] (g : F[X]) : F[X] :=
-  (g.coeff 0)⁻¹ • g.reverse
-
-lemma natDegree_smul_ne_zero {F : Type*} [Field F] {c : F} (hc : c ≠ 0) (g : F[X]) :
-    (c • g).natDegree = g.natDegree := by
-  rw [← Polynomial.C_mul', Polynomial.natDegree_C_mul hc]
-
-lemma reverse_natDegree_of_c0 {F : Type*} [Field F] {g : F[X]} (h0 : g.coeff 0 ≠ 0) :
-    g.reverse.natDegree = g.natDegree := by
-  rw [Polynomial.reverse_natDegree]
-  have ht : g.natTrailingDegree = 0 := Polynomial.natTrailingDegree_eq_zero.mpr (Or.inr h0)
-  rw [ht, Nat.sub_zero]
-
-lemma recip_natDegree {F : Type*} [Field F] {g : F[X]} (h0 : g.coeff 0 ≠ 0) :
-    (recip g).natDegree = g.natDegree := by
-  rw [recip, natDegree_smul_ne_zero (inv_ne_zero h0), reverse_natDegree_of_c0 h0]
-
-lemma recip_monic {F : Type*} [Field F] {g : F[X]} (h0 : g.coeff 0 ≠ 0) :
-    (recip g).Monic := by
-  rw [Polynomial.Monic, Polynomial.leadingCoeff, recip_natDegree h0, recip,
-    Polynomial.coeff_smul, smul_eq_mul, Polynomial.coeff_reverse,
-    Polynomial.revAt_le le_rfl, Nat.sub_self]
-  exact inv_mul_cancel₀ h0
-
-lemma reverse_smul_ne_zero {F : Type*} [Field F] {c : F} (hc : c ≠ 0) (g : F[X]) :
-    (c • g).reverse = c • g.reverse := by
-  ext n
-  by_cases hn : n ≤ g.natDegree
-  · rw [Polynomial.coeff_smul, Polynomial.coeff_reverse, Polynomial.coeff_reverse,
-      natDegree_smul_ne_zero hc, Polynomial.revAt_le hn, Polynomial.coeff_smul]
-  · have h1 : (c • g).reverse.natDegree < n := by
-      have := Polynomial.reverse_natDegree_le (c • g)
-      rw [natDegree_smul_ne_zero hc] at this; omega
-    have h2 : g.reverse.natDegree < n := by
-      have := Polynomial.reverse_natDegree_le g; omega
-    rw [Polynomial.coeff_eq_zero_of_natDegree_lt h1, Polynomial.coeff_smul,
-      Polynomial.coeff_eq_zero_of_natDegree_lt h2, smul_zero]
-
-lemma reverse_reverse_of_c0 {F : Type*} [Field F] {g : F[X]} (h0 : g.coeff 0 ≠ 0) :
-    g.reverse.reverse = g := by
-  have hdeg : g.reverse.natDegree = g.natDegree := reverse_natDegree_of_c0 h0
-  ext n
-  by_cases hn : n ≤ g.natDegree
-  · rw [Polynomial.coeff_reverse, hdeg, Polynomial.revAt_le hn,
-      Polynomial.coeff_reverse, Polynomial.revAt_le (by omega)]
-    have : g.natDegree - (g.natDegree - n) = n := by omega
-    rw [this]
-  · have h1 : g.reverse.reverse.natDegree < n := by
-      have := Polynomial.reverse_natDegree_le g.reverse
-      rw [hdeg] at this; omega
-    rw [Polynomial.coeff_eq_zero_of_natDegree_lt h1, Polynomial.coeff_eq_zero_of_natDegree_lt (by omega)]
-
-lemma recip_recip {F : Type*} [Field F] {g : F[X]} (hm : g.Monic) (h0 : g.coeff 0 ≠ 0) :
-    recip (recip g) = g := by
-  have hrev_rev : g.reverse.reverse = g := reverse_reverse_of_c0 h0
-  have hrc0 : (recip g).coeff 0 = (g.coeff 0)⁻¹ := by
-    rw [recip, Polynomial.coeff_smul, smul_eq_mul, Polynomial.coeff_zero_reverse,
-      hm.leadingCoeff, mul_one]
-  rw [recip, hrc0, inv_inv, recip, reverse_smul_ne_zero (inv_ne_zero h0), smul_smul,
-    mul_inv_cancel₀ h0, one_smul, hrev_rev]
-
-lemma recip_mul {F : Type*} [Field F] {p q : F[X]} :
-    recip (p * q) = recip p * recip q := by
-  simp only [recip, Polynomial.mul_coeff_zero, _root_.mul_inv_rev, Polynomial.reverse_mul_of_domain]
-  rw [smul_mul_smul_comm, mul_comm (q.coeff 0)⁻¹]
-
-lemma recip_pow {F : Type*} [Field F] (p : F[X]) (k : ℕ) :
-    recip (p ^ k) = (recip p) ^ k := by
-  induction k with
-  | zero => simp [recip, Polynomial.reverse, Polynomial.reflect_one]
-  | succ k ih => rw [pow_succ, pow_succ, recip_mul, ih]
-
-lemma recip_irreducible {F : Type*} [Field F] {p : F[X]} (hp : Irreducible p)
-    (hm : p.Monic) (h0 : p.coeff 0 ≠ 0) : Irreducible (recip p) := by
-  have hdeg : (recip p).natDegree = p.natDegree := recip_natDegree h0
-  have hpos : 0 < (recip p).natDegree := by rw [hdeg]; exact hp.natDegree_pos
-  refine ⟨fun hu => ?_, fun a b hab => ?_⟩
-  · have := Polynomial.natDegree_eq_zero_of_isUnit hu
-    omega
-  · have ha0 : a.coeff 0 ≠ 0 := by
-      intro h
-      have hrc0 : (recip p).coeff 0 = (p.coeff 0)⁻¹ := by
-        rw [recip, Polynomial.coeff_smul, smul_eq_mul, Polynomial.coeff_zero_reverse,
-          hm.leadingCoeff, mul_one]
-      have := congrArg (fun r => r.coeff 0) hab
-      rw [hrc0, Polynomial.mul_coeff_zero, h, zero_mul] at this
-      exact inv_ne_zero h0 this
-    have hb0 : b.coeff 0 ≠ 0 := by
-      intro h
-      have hrc0 : (recip p).coeff 0 = (p.coeff 0)⁻¹ := by
-        rw [recip, Polynomial.coeff_smul, smul_eq_mul, Polynomial.coeff_zero_reverse,
-          hm.leadingCoeff, mul_one]
-      have := congrArg (fun r => r.coeff 0) hab
-      rw [hrc0, Polynomial.mul_coeff_zero, h, mul_zero] at this
-      exact inv_ne_zero h0 this
-    have hmul : p = recip a * recip b := by
-      rw [← recip_recip hm h0, hab, recip_mul]
-    rcases hp.isUnit_or_isUnit hmul with hua | hub
-    · left
-      have ha_deg : a.natDegree = 0 := by
-        rw [← recip_natDegree ha0]
-        exact Polynomial.natDegree_eq_zero_of_isUnit hua
-      exact Polynomial.isUnit_iff_degree_eq_zero.mpr (by
-        rw [Polynomial.degree_eq_natDegree (fun h => ha0 (by simp [h])), ha_deg]; rfl)
-    · right
-      have hb_deg : b.natDegree = 0 := by
-        rw [← recip_natDegree hb0]
-        exact Polynomial.natDegree_eq_zero_of_isUnit hub
-      exact Polynomial.isUnit_iff_degree_eq_zero.mpr (by
-        rw [Polynomial.degree_eq_natDegree (fun h => hb0 (by simp [h])), hb_deg]; rfl)
-
-/-- Orthogonal complement splitting along a `σ`-invariant nondegenerate subspace. -/
-lemma split_of_invariant_nondegenerate {F : Type*} [Field F] {V : Type*} [AddCommGroup V]
-    [Module F V] [FiniteDimensional F V] {f : LinearMap.BilinForm F V} (hf : Nondegenerate f)
-    {U : Submodule F V}
-    (hU_inv : ∀ u ∈ U, asymm hf u ∈ U)
-    (hU_nd : Nondegenerate (f.restrict U)) :
-    let W : Submodule F V :=
-      { carrier := { w | ∀ u ∈ U, f u w = 0 }
-        add_mem' := fun ha hb u hu => by simp [ha u hu, hb u hu]
-        zero_mem' := fun u _ => by simp
-        smul_mem' := fun r _ hx u hu => by simp [hx u hu] }
-    IsCompl U W ∧ (∀ u ∈ U, ∀ w ∈ W, f u w = 0 ∧ f w u = 0) ∧ Nondegenerate (f.restrict W) := by
-  intro W
-  have hσU_bij : ∀ u ∈ U, ∃ u' ∈ U, asymm hf u' = u := by
-    let σU : U →ₗ[F] U :=
-      { toFun := fun u => ⟨asymm hf u.1, hU_inv u.1 u.2⟩
-        map_add' := fun a b => by ext; simp
-        map_smul' := fun r a => by ext; simp }
-    have hinj : Function.Injective σU := fun a b h => Subtype.ext ((asymm hf).injective (congrArg Subtype.val h))
-    have hsurj : Function.Surjective σU :=
-      (LinearMap.injective_iff_surjective_of_finrank_eq_finrank rfl).mp hinj
-    intro u hu
-    obtain ⟨u', hu'⟩ := hsurj ⟨u, hu⟩
-    exact ⟨u'.1, u'.2, congrArg Subtype.val hu'⟩
-  have horth : ∀ u ∈ U, ∀ w ∈ W, f u w = 0 ∧ f w u = 0 := by
-    intro u hu w hw
-    refine ⟨hw u hu, ?_⟩
-    obtain ⟨u', hu', rfl⟩ := hσU_bij u hu
-    rw [asymm_spec]
-    exact hw u' hu'
-  have hdisj : Disjoint U W := by
-    rw [disjoint_iff, Submodule.eq_bot_iff]
-    intro x ⟨hxU, hxW⟩
-    have hx0 : (⟨x, hxU⟩ : U) = 0 := hU_nd ⟨x, hxU⟩ fun y => (horth y.1 y.2 x hxW).2
-    exact congrArg Subtype.val hx0
-  have hsup : U ⊔ W = ⊤ := by
-    let φ : V →ₗ[F] Module.Dual F U :=
-      { toFun := fun v =>
-          { toFun := fun u => f u.1 v
-            map_add' := fun a b => by simp
-            map_smul' := fun r a => by simp }
-        map_add' := fun v₁ v₂ => by ext u; simp
-        map_smul' := fun r v => by ext u; simp }
-    have hker : LinearMap.ker φ = W := by
-      ext v
-      simp only [LinearMap.mem_ker, LinearMap.ext_iff, LinearMap.zero_apply]
-      constructor
-      · intro h u hu; exact h ⟨u, hu⟩
-      · intro h ⟨u, hu⟩; exact h u hu
-    have hrn := LinearMap.finrank_range_add_finrank_ker φ
-    rw [hker] at hrn
-    have hrle : Module.finrank F (LinearMap.range φ) ≤ Module.finrank F U := by
-      have h1 := Submodule.finrank_le (LinearMap.range φ)
-      rw [Subspace.dual_finrank_eq] at h1
-      exact h1
-    have hadd := Submodule.finrank_sup_add_finrank_inf_eq U W
-    rw [disjoint_iff.mp hdisj, finrank_bot, add_zero] at hadd
-    have hge : Module.finrank F V ≤ Module.finrank F ↥(U ⊔ W) := by omega
-    exact Submodule.eq_top_of_finrank_eq (le_antisymm (Submodule.finrank_le _) hge)
-  have hUW : IsCompl U W := ⟨hdisj, codisjoint_iff.mpr hsup⟩
-  refine ⟨hUW, horth, ?_⟩
-  intro w hw
-  apply Subtype.ext
-  apply hf w.1
-  intro y
-  have hy : y ∈ U ⊔ W := by rw [hsup]; trivial
-  rcases Submodule.mem_sup.mp hy with ⟨u, hu, w', hw', rfl⟩
-  rw [map_add, (horth u hu w.1 w.2).2, zero_add]
-  exact hw ⟨w', hw'⟩
-
-/-- Case B1 direct solution: if `V` is cyclic under `σ` with `g(σ) v = 0 ↔ g(σ⁻¹) v = 0`,
-then `Good f` holds via `g(σ) v ↦ g(σ⁻¹) v`. -/
-lemma good_of_cyclic_self {F : Type*} [Field F] {V : Type*} [AddCommGroup V] [Module F V]
-    [FiniteDimensional F V] {f : LinearMap.BilinForm F V} (hf : Nondegenerate f)
-    (v : V)
-    (hgen : ∀ x : V, ∃ g : F[X], Polynomial.aeval (asymm hf : Module.End F V) g v = x)
-    (hann : ∀ g : F[X], Polynomial.aeval (asymm hf : Module.End F V) g v = 0 ↔
-      Polynomial.aeval ((asymm hf).symm : Module.End F V) g v = 0) :
-    Good f := by
-  classical
-  let σ := asymm hf
-  have hwd : ∀ g₁ g₂ : F[X],
-      Polynomial.aeval (σ : Module.End F V) g₁ v = Polynomial.aeval (σ : Module.End F V) g₂ v →
-      Polynomial.aeval (σ.symm : Module.End F V) g₁ v = Polynomial.aeval (σ.symm : Module.End F V) g₂ v := by
-    intro g₁ g₂ h
-    have h0 : Polynomial.aeval (σ : Module.End F V) (g₁ - g₂) v = 0 := by
-      simp [h]
-    have h0' := (hann (g₁ - g₂)).mp h0
-    simp only [map_sub, LinearMap.sub_apply, sub_eq_zero] at h0'
-    exact h0'
-  let pick : V → F[X] := fun x => Classical.choose (hgen x)
-  have hpick : ∀ x, Polynomial.aeval (σ : Module.End F V) (pick x) v = x :=
-    fun x => Classical.choose_spec (hgen x)
-  let eFun : V → V := fun x => Polynomial.aeval (σ.symm : Module.End F V) (pick x) v
-  have he_eval : ∀ g : F[X], eFun (Polynomial.aeval (σ : Module.End F V) g v) =
-      Polynomial.aeval (σ.symm : Module.End F V) g v := fun g =>
-    hwd (pick (Polynomial.aeval (σ : Module.End F V) g v)) g (hpick _)
-  let eLin : V →ₗ[F] V :=
-    { toFun := eFun
-      map_add' := fun x y => by
-        obtain ⟨g₁, rfl⟩ := hgen x
-        obtain ⟨g₂, rfl⟩ := hgen y
-        have hsum : Polynomial.aeval (σ : Module.End F V) g₁ v +
-            Polynomial.aeval (σ : Module.End F V) g₂ v =
-            Polynomial.aeval (σ : Module.End F V) (g₁ + g₂) v := by simp
-        rw [hsum, he_eval, he_eval, he_eval, map_add, LinearMap.add_apply]
-      map_smul' := fun r x => by
-        obtain ⟨g, rfl⟩ := hgen x
-        have hsm : r • Polynomial.aeval (σ : Module.End F V) g v =
-            Polynomial.aeval (σ : Module.End F V) (r • g) v := by simp
-        rw [hsm, he_eval, he_eval, map_smul, LinearMap.smul_apply]
-        rfl }
-  have hinj : Function.Injective eLin := by
-    rw [injective_iff_map_eq_zero]
-    intro x hx
-    obtain ⟨g, rfl⟩ := hgen x
-    change eFun (Polynomial.aeval (σ : Module.End F V) g v) = 0 at hx
-    rw [he_eval] at hx
-    exact (hann g).mpr hx
-  let e : V ≃ₗ[F] V := LinearEquiv.ofBijective eLin
-    ⟨hinj, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank rfl).mp hinj⟩
-  refine ⟨e, fun x y => ?_⟩
-  obtain ⟨g, rfl⟩ := hgen x
-  obtain ⟨h, rfl⟩ := hgen y
-  change f (eFun (Polynomial.aeval (σ : Module.End F V) g v))
-    (eFun (Polynomial.aeval (σ : Module.End F V) h v)) =
-    f (Polynomial.aeval (σ : Module.End F V) h v) (Polynomial.aeval (σ : Module.End F V) g v)
-  rw [he_eval, he_eval, asymm_aeval_symm_adj, asymm_aeval_comm, ← asymm_aeval_adj]
-
-/-- Case A direct solution: if `V = S ⊕ T` with `S = F[σ]v`, `T = F[σ⁻¹]w`, `f(S,S) = f(T,T) = 0`,
-and `g(σ)v = 0 ↔ g(σ⁻¹)w = 0`, then `Good f` holds via `g(σ)v + h(σ⁻¹)w ↦ g(σ⁻¹)w + h(σ)v`. -/
-lemma good_of_cyclic_pair {F : Type*} [Field F] {V : Type*} [AddCommGroup V] [Module F V]
-    [FiniteDimensional F V] {f : LinearMap.BilinForm F V} (hf : Nondegenerate f)
-    {S T : Submodule F V} (hST : IsCompl S T)
-    (hSS : ∀ s₁ ∈ S, ∀ s₂ ∈ S, f s₁ s₂ = 0)
-    (hTT : ∀ t₁ ∈ T, ∀ t₂ ∈ T, f t₁ t₂ = 0)
-    (v w : V)
-    (hSgen : ∀ s ∈ S, ∃ g : F[X], Polynomial.aeval (asymm hf : Module.End F V) g v = s)
-    (hTgen : ∀ t ∈ T, ∃ h : F[X], Polynomial.aeval ((asymm hf).symm : Module.End F V) h w = t)
-    (hSmem : ∀ g : F[X], Polynomial.aeval (asymm hf : Module.End F V) g v ∈ S)
-    (hTmem : ∀ h : F[X], Polynomial.aeval ((asymm hf).symm : Module.End F V) h w ∈ T)
-    (hann : ∀ g : F[X], Polynomial.aeval (asymm hf : Module.End F V) g v = 0 ↔
-      Polynomial.aeval ((asymm hf).symm : Module.End F V) g w = 0) :
-    Good f := by
-  classical
-  let σ := asymm hf
-  have hwd1 : ∀ g₁ g₂ : F[X],
-      Polynomial.aeval (σ : Module.End F V) g₁ v = Polynomial.aeval (σ : Module.End F V) g₂ v →
-      Polynomial.aeval (σ.symm : Module.End F V) g₁ w = Polynomial.aeval (σ.symm : Module.End F V) g₂ w := by
-    intro g₁ g₂ h
-    have h0 : Polynomial.aeval (σ : Module.End F V) (g₁ - g₂) v = 0 := by simp [h]
-    have h0' := (hann (g₁ - g₂)).mp h0
-    simp only [map_sub, LinearMap.sub_apply, sub_eq_zero] at h0'
-    exact h0'
-  have hwd2 : ∀ g₁ g₂ : F[X],
-      Polynomial.aeval (σ.symm : Module.End F V) g₁ w = Polynomial.aeval (σ.symm : Module.End F V) g₂ w →
-      Polynomial.aeval (σ : Module.End F V) g₁ v = Polynomial.aeval (σ : Module.End F V) g₂ v := by
-    intro g₁ g₂ h
-    have h0 : Polynomial.aeval (σ.symm : Module.End F V) (g₁ - g₂) w = 0 := by simp [h]
-    have h0' := (hann (g₁ - g₂)).mpr h0
-    simp only [map_sub, LinearMap.sub_apply, sub_eq_zero] at h0'
-    exact h0'
-  let e1Fun : S → T := fun s =>
-    ⟨Polynomial.aeval (σ.symm : Module.End F V) (Classical.choose (hSgen s.1 s.2)) w, hTmem _⟩
-  let e2Fun : T → S := fun t =>
-    ⟨Polynomial.aeval (σ : Module.End F V) (Classical.choose (hTgen t.1 t.2)) v, hSmem _⟩
-  have he1 : ∀ g : F[X], (e1Fun ⟨Polynomial.aeval (σ : Module.End F V) g v, hSmem g⟩ : V) =
-      Polynomial.aeval (σ.symm : Module.End F V) g w := fun g =>
-    hwd1 _ g (Classical.choose_spec (hSgen _ (hSmem g)))
-  have he2 : ∀ h : F[X], (e2Fun ⟨Polynomial.aeval (σ.symm : Module.End F V) h w, hTmem h⟩ : V) =
-      Polynomial.aeval (σ : Module.End F V) h v := fun h =>
-    hwd2 _ h (Classical.choose_spec (hTgen _ (hTmem h)))
-  let e1 : S →ₗ[F] T :=
-    { toFun := e1Fun
-      map_add' := fun s₁ s₂ => by
-        obtain ⟨g₁, hg₁⟩ := hSgen s₁.1 s₁.2
-        obtain ⟨g₂, hg₂⟩ := hSgen s₂.1 s₂.2
-        have hs₁ : s₁ = ⟨Polynomial.aeval (σ : Module.End F V) g₁ v, hSmem g₁⟩ := Subtype.ext hg₁.symm
-        have hs₂ : s₂ = ⟨Polynomial.aeval (σ : Module.End F V) g₂ v, hSmem g₂⟩ := Subtype.ext hg₂.symm
-        have hs12 : s₁ + s₂ = ⟨Polynomial.aeval (σ : Module.End F V) (g₁ + g₂) v, hSmem (g₁ + g₂)⟩ := by
-          ext; simp [hs₁, hs₂]
-        apply Subtype.ext
-        rw [Submodule.coe_add, hs12, hs₁, hs₂, he1, he1, he1, map_add, LinearMap.add_apply]
-      map_smul' := fun r s => by
-        obtain ⟨g, hg⟩ := hSgen s.1 s.2
-        have hs : s = ⟨Polynomial.aeval (σ : Module.End F V) g v, hSmem g⟩ := Subtype.ext hg.symm
-        have hrs : r • s = ⟨Polynomial.aeval (σ : Module.End F V) (r • g) v, hSmem (r • g)⟩ := by
-          ext; simp [hs]
-        apply Subtype.ext
-        rw [RingHom.id_apply, Submodule.coe_smul, hrs, hs, he1, he1, map_smul, LinearMap.smul_apply] }
-  let e2 : T →ₗ[F] S :=
-    { toFun := e2Fun
-      map_add' := fun t₁ t₂ => by
-        obtain ⟨h₁, hh₁⟩ := hTgen t₁.1 t₁.2
-        obtain ⟨h₂, hh₂⟩ := hTgen t₂.1 t₂.2
-        have ht₁ : t₁ = ⟨Polynomial.aeval (σ.symm : Module.End F V) h₁ w, hTmem h₁⟩ := Subtype.ext hh₁.symm
-        have ht₂ : t₂ = ⟨Polynomial.aeval (σ.symm : Module.End F V) h₂ w, hTmem h₂⟩ := Subtype.ext hh₂.symm
-        have ht12 : t₁ + t₂ = ⟨Polynomial.aeval (σ.symm : Module.End F V) (h₁ + h₂) w, hTmem (h₁ + h₂)⟩ := by
-          ext; simp [ht₁, ht₂]
-        apply Subtype.ext
-        rw [Submodule.coe_add, ht12, ht₁, ht₂, he2, he2, he2, map_add, LinearMap.add_apply]
-      map_smul' := fun r t => by
-        obtain ⟨h, hh⟩ := hTgen t.1 t.2
-        have ht : t = ⟨Polynomial.aeval (σ.symm : Module.End F V) h w, hTmem h⟩ := Subtype.ext hh.symm
-        have hrt : r • t = ⟨Polynomial.aeval (σ.symm : Module.End F V) (r • h) w, hTmem (r • h)⟩ := by
-          ext; simp [ht]
-        apply Subtype.ext
-        rw [RingHom.id_apply, Submodule.coe_smul, hrt, ht, he2, he2, map_smul, LinearMap.smul_apply] }
-  let φ : (S × T) ≃ₗ[F] V := Submodule.prodEquivOfIsCompl S T hST
-  let swapST : (S × T) ≃ₗ[F] (S × T) :=
-    { toFun := fun p => (e2 p.2, e1 p.1)
-      invFun := fun p => (e2 p.2, e1 p.1)
-      map_add' := fun a b => by simp
-      map_smul' := fun r a => by simp
-      left_inv := fun ⟨s, t⟩ => by
-        obtain ⟨g, hg⟩ := hSgen s.1 s.2
-        obtain ⟨h, hh⟩ := hTgen t.1 t.2
-        have hs : s = ⟨Polynomial.aeval (σ : Module.End F V) g v, hSmem g⟩ := Subtype.ext hg.symm
-        have ht : t = ⟨Polynomial.aeval (σ.symm : Module.End F V) h w, hTmem h⟩ := Subtype.ext hh.symm
-        ext
-        · change (e2Fun (e1Fun s) : V) = s.1
-          rw [hs]
-          have h1 : e1Fun ⟨Polynomial.aeval (σ : Module.End F V) g v, hSmem g⟩ =
-              ⟨Polynomial.aeval (σ.symm : Module.End F V) g w, hTmem g⟩ := Subtype.ext (he1 g)
-          rw [h1, he2]
-        · change (e1Fun (e2Fun t) : V) = t.1
-          rw [ht]
-          have h2 : e2Fun ⟨Polynomial.aeval (σ.symm : Module.End F V) h w, hTmem h⟩ =
-              ⟨Polynomial.aeval (σ : Module.End F V) h v, hSmem h⟩ := Subtype.ext (he2 h)
-          rw [h2, he1]
-      right_inv := fun ⟨s, t⟩ => by
-        obtain ⟨g, hg⟩ := hSgen s.1 s.2
-        obtain ⟨h, hh⟩ := hTgen t.1 t.2
-        have hs : s = ⟨Polynomial.aeval (σ : Module.End F V) g v, hSmem g⟩ := Subtype.ext hg.symm
-        have ht : t = ⟨Polynomial.aeval (σ.symm : Module.End F V) h w, hTmem h⟩ := Subtype.ext hh.symm
-        ext
-        · change (e2Fun (e1Fun s) : V) = s.1
-          rw [hs]
-          have h1 : e1Fun ⟨Polynomial.aeval (σ : Module.End F V) g v, hSmem g⟩ =
-              ⟨Polynomial.aeval (σ.symm : Module.End F V) g w, hTmem g⟩ := Subtype.ext (he1 g)
-          rw [h1, he2]
-        · change (e1Fun (e2Fun t) : V) = t.1
-          rw [ht]
-          have h2 : e2Fun ⟨Polynomial.aeval (σ.symm : Module.End F V) h w, hTmem h⟩ =
-              ⟨Polynomial.aeval (σ : Module.End F V) h v, hSmem h⟩ := Subtype.ext (he2 h)
-          rw [h2, he1] }
-  have hφ_apply : ∀ p : S × T, φ p = (p.1 : V) + (p.2 : V) := fun _ => rfl
-  refine ⟨φ.symm.trans (swapST.trans φ), fun x y => ?_⟩
-  obtain ⟨⟨sx, tx⟩, rfl⟩ := φ.surjective x
-  obtain ⟨⟨sy, ty⟩, rfl⟩ := φ.surjective y
-  simp only [LinearEquiv.trans_apply, LinearEquiv.symm_apply_apply]
-  simp only [swapST, LinearEquiv.coe_mk, LinearMap.coe_mk, AddHom.coe_mk, hφ_apply, map_add,
-    LinearMap.add_apply]
-  rw [hSS (e2 tx).1 (e2 tx).2 (e2 ty).1 (e2 ty).2,
-      hTT (e1 sx).1 (e1 sx).2 (e1 sy).1 (e1 sy).2,
-      hSS sy.1 sy.2 sx.1 sx.2,
-      hTT ty.1 ty.2 tx.1 tx.2,
-      zero_add, add_zero, zero_add, add_zero]
-  have hcross1 : f (e2 tx).1 (e1 sy).1 = f sy.1 tx.1 := by
-    obtain ⟨gx, hgx⟩ := hTgen tx.1 tx.2
-    obtain ⟨gy, hgy⟩ := hSgen sy.1 sy.2
-    have htx : tx = ⟨Polynomial.aeval (σ.symm : Module.End F V) gx w, hTmem gx⟩ := Subtype.ext hgx.symm
-    have hsy : sy = ⟨Polynomial.aeval (σ : Module.End F V) gy v, hSmem gy⟩ := Subtype.ext hgy.symm
-    rw [htx, hsy]
-    change f (e2Fun _) (e1Fun _) = _
-    rw [he2, he1, asymm_aeval_adj]
-    have hcomm : Polynomial.aeval (σ.symm : Module.End F V) gx
-        (Polynomial.aeval (σ.symm : Module.End F V) gy w) =
-        Polynomial.aeval (σ.symm : Module.End F V) gy
-        (Polynomial.aeval (σ.symm : Module.End F V) gx w) := by
-      rw [← Module.End.mul_apply, ← map_mul, mul_comm, map_mul, Module.End.mul_apply]
-    rw [hcomm, ← asymm_aeval_adj]
-  have hcross2 : f (e1 sx).1 (e2 ty).1 = f ty.1 sx.1 := by
-    obtain ⟨gx, hgx⟩ := hSgen sx.1 sx.2
-    obtain ⟨gy, hgy⟩ := hTgen ty.1 ty.2
-    have hsx : sx = ⟨Polynomial.aeval (σ : Module.End F V) gx v, hSmem gx⟩ := Subtype.ext hgx.symm
-    have hty : ty = ⟨Polynomial.aeval (σ.symm : Module.End F V) gy w, hTmem gy⟩ := Subtype.ext hgy.symm
-    rw [hsx, hty]
-    change f (e1Fun _) (e2Fun _) = _
-    rw [he1, he2]
-    have hcomm : Polynomial.aeval (σ.symm : Module.End F V) gy
-        (σ (Polynomial.aeval (σ.symm : Module.End F V) gx w)) =
-        Polynomial.aeval (σ.symm : Module.End F V) gx
-        (σ (Polynomial.aeval (σ.symm : Module.End F V) gy w)) := by
-      have h1 := asymm_aeval_comm hf Polynomial.X gx w
-      have h2 := asymm_aeval_comm hf Polynomial.X gy w
-      simp only [Polynomial.aeval_X] at h1 h2
-      change Polynomial.aeval (σ.symm : Module.End F V) gy
-        ((asymm hf : Module.End F V) (Polynomial.aeval (σ.symm : Module.End F V) gx w)) = _
-      rw [h1]
-      change Polynomial.aeval (σ.symm : Module.End F V) gy
-        (Polynomial.aeval (σ.symm : Module.End F V) gx ((asymm hf : Module.End F V) w)) = _
-      rw [← Module.End.mul_apply, ← map_mul, mul_comm, map_mul, Module.End.mul_apply]
-      rw [← h2]; rfl
-    calc
-      f (Polynomial.aeval (σ.symm : Module.End F V) gx w) (Polynomial.aeval (σ : Module.End F V) gy v)
-          = f (Polynomial.aeval (σ : Module.End F V) gy v)
-              (σ (Polynomial.aeval (σ.symm : Module.End F V) gx w)) := (asymm_spec hf _ _).symm
-      _ = f v (Polynomial.aeval (σ.symm : Module.End F V) gy
-              (σ (Polynomial.aeval (σ.symm : Module.End F V) gx w))) := asymm_aeval_adj hf _ _ _
-      _ = f v (Polynomial.aeval (σ.symm : Module.End F V) gx
-              (σ (Polynomial.aeval (σ.symm : Module.End F V) gy w))) := by rw [hcomm]
-      _ = f (Polynomial.aeval (σ : Module.End F V) gx v)
-              (σ (Polynomial.aeval (σ.symm : Module.End F V) gy w)) := (asymm_aeval_adj hf _ _ _).symm
-      _ = f (Polynomial.aeval (σ.symm : Module.End F V) gy w)
-              (Polynomial.aeval (σ : Module.End F V) gx v) := asymm_spec hf _ _
-  rw [hcross1, hcross2, add_comm]
-
-/-! ## Module 3B: Quotient Ring Involution & Case B2 (Rank-2 Self-Reciprocal) -/
-
-/-- Existence of a generating functional `ψ` on `R = F[X] / (p^e)` with `ψ(c * r) = ψ(X * r̄)`
-and `c * c̄ = 1`, valid in every characteristic (including `char = 2` and `p = X + 1`). -/
-lemma exists_good_functional {F : Type*} [Field F] {p : F[X]}
-    (hp_irr : Irreducible p) (hp_mon : p.Monic) (hp0 : p.coeff 0 ≠ 0)
-    (hrec : recip p = p) {e : ℕ} (he : 0 < e) :
-    let I : Ideal F[X] := Ideal.span {p ^ e}
-    let R := F[X] ⧸ I
-    let mk : F[X] →+* R := Ideal.Quotient.mk I
-    ∃ (invR : R →ₐ[F] R) (c : R) (ψ : Module.Dual F R),
-      (∀ r : R, invR (invR r) = r) ∧
-      invR (mk Polynomial.X) * mk Polynomial.X = 1 ∧
-      c * invR c = 1 ∧
-      (∃ r₀ : R, ψ (mk (p ^ (e - 1)) * r₀) ≠ 0) ∧
-      (∀ r : R, ψ (c * r) = ψ (mk Polynomial.X * invR r)) := by
-  classical
-  intro I R mk
-  have hpe_mon : (p ^ e).Monic := hp_mon.pow e
-  have hpe0 : (p ^ e).coeff 0 ≠ 0 := by
-    rw [Polynomial.coeff_zero_eq_eval_zero, Polynomial.eval_pow, ← Polynomial.coeff_zero_eq_eval_zero]
-    exact pow_ne_zero e hp0
-  have hX_coprime : IsCoprime Polynomial.X (p ^ e) := by
-    have hndvd : ¬ (Polynomial.X ∣ p ^ e) := by
-      intro h
-      have := Polynomial.X_dvd_iff.mp h
-      exact hpe0 this
-    exact (Polynomial.irreducible_X.coprime_iff_not_dvd).mpr hndvd
-  obtain ⟨aX, bX, habX⟩ := hX_coprime
-  let Xbar : R := mk Polynomial.X
-  let Xinv : R := mk aX
-  have hXinv_mul : Xinv * Xbar = 1 := by
-    change mk aX * mk Polynomial.X = 1
-    rw [← map_mul]
-    have hdiff : aX * Polynomial.X - 1 = -(bX * p ^ e) := by
-      linear_combination habX
-    have hmem : aX * Polynomial.X - 1 ∈ I := by
-      rw [hdiff]
-      exact I.neg_mem (Ideal.mul_mem_left I bX (Ideal.subset_span rfl))
-    have h0 : mk (aX * Polynomial.X - 1) = 0 := Ideal.Quotient.eq_zero_iff_mem.mpr hmem
-    rw [map_sub, map_one, sub_eq_zero] at h0
-    exact h0
-  have hXbar_mul : Xbar * Xinv = 1 := by rw [mul_comm]; exact hXinv_mul
-  -- Evaluate polynomials at Xinv in R
-  have haeval_rev : ∀ g : F[X],
-      mk g.reverse = Xbar ^ g.natDegree * Polynomial.aeval Xinv g := by
-    intro g
-    have hcancel : ∀ k : ℕ, Xbar ^ k * Xinv ^ k = 1 := fun k => by
-      rw [← mul_pow, hXbar_mul, one_pow]
-    have hpow : ∀ k ≤ g.natDegree, Xbar ^ g.natDegree * Xinv ^ k = Xbar ^ (g.natDegree - k) := by
-      intro k hk
-      have hsub : g.natDegree = (g.natDegree - k) + k := by omega
-      conv_lhs => rw [hsub, pow_add, mul_assoc]
-      rw [hcancel k, mul_one]
-    conv_lhs => rw [Polynomial.as_sum_range_C_mul_X_pow g.reverse]
-    conv_rhs => arg 2; rw [Polynomial.as_sum_range_C_mul_X_pow g]
-    simp only [map_sum, map_mul, map_pow, Polynomial.aeval_C, Polynomial.aeval_X, Finset.mul_sum]
-    have hdeg_le : g.reverse.natDegree ≤ g.natDegree := Polynomial.reverse_natDegree_le g
-    have hlhs_pad : ∑ i ∈ Finset.range (g.reverse.natDegree + 1),
-        mk (Polynomial.C (g.reverse.coeff i)) * Xbar ^ i =
-        ∑ i ∈ Finset.range (g.natDegree + 1),
-        mk (Polynomial.C (g.reverse.coeff i)) * Xbar ^ i := by
-      refine Finset.sum_subset (Finset.range_mono (Nat.succ_le_succ hdeg_le)) fun i _ hi => ?_
-      have hgt : g.reverse.natDegree < i := by rw [Finset.mem_range] at hi; omega
-      rw [Polynomial.coeff_eq_zero_of_natDegree_lt hgt, map_zero, map_zero, zero_mul]
-    rw [hlhs_pad]
-    refine Finset.sum_bij (fun i _ => g.natDegree - i) ?_ ?_ ?_ ?_
-    · intro i hi; rw [Finset.mem_range] at hi ⊢; omega
-    · intro i₁ hi₁ i₂ hi₂ heq; rw [Finset.mem_range] at hi₁ hi₂; omega
-    · intro j hj; rw [Finset.mem_range] at hj
-      exact ⟨g.natDegree - j, Finset.mem_range.mpr (by omega), by omega⟩
-    · intro i hi
-      rw [Finset.mem_range] at hi
-      have hi_le : i ≤ g.natDegree := by omega
-      rw [Polynomial.coeff_reverse, Polynomial.revAt_le hi_le]
-      have hC : mk (Polynomial.C (g.coeff (g.natDegree - i))) =
-          algebraMap F R (g.coeff (g.natDegree - i)) := rfl
-      rw [hC]
-      calc
-        algebraMap F R (g.coeff (g.natDegree - i)) * Xbar ^ i
-            = algebraMap F R (g.coeff (g.natDegree - i)) *
-                (Xbar ^ g.natDegree * Xinv ^ (g.natDegree - i)) := by
-                rw [hpow (g.natDegree - i) (by omega)]
-                have : g.natDegree - (g.natDegree - i) = i := by omega
-                rw [this]
-        _ = Xbar ^ g.natDegree *
-              (algebraMap F R (g.coeff (g.natDegree - i)) * Xinv ^ (g.natDegree - i)) := by ring
-  have hpe_rev : Polynomial.aeval Xinv (p ^ e) = 0 := by
-    have hrec_pe : recip (p ^ e) = p ^ e := by rw [recip_pow, hrec]
-    have hrev_eq : (p ^ e).reverse = (p ^ e).coeff 0 • (p ^ e) := by
-      have := congrArg (fun g => (p ^ e).coeff 0 • g) hrec_pe
-      dsimp only [recip] at this
-      rw [smul_smul, mul_inv_cancel₀ hpe0, one_smul] at this
-      exact this
-    have hmk_pe : mk (p ^ e) = 0 := Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.subset_span rfl)
-    have hmk0 : mk (p ^ e).reverse = 0 := by
-      rw [hrev_eq, ← Polynomial.C_mul', map_mul, hmk_pe, mul_zero]
-    have h1 := haeval_rev (p ^ e)
-    rw [hmk0] at h1
-    have h2 := congrArg (fun z => Xinv ^ (p ^ e).natDegree * z) h1
-    simp only [mul_zero, ← mul_assoc, ← mul_pow, hXinv_mul, one_pow, one_mul] at h2
-    exact h2.symm
-  -- Lift aeval Xinv to an F-algebra endomorphism invR : R →ₐ[F] R
-  let invR : R →ₐ[F] R := Ideal.Quotient.liftₐ I (Polynomial.aeval Xinv) fun g hg => by
-    rw [Ideal.mem_span_singleton] at hg
-    obtain ⟨q, rfl⟩ := hg
-    rw [map_mul, hpe_rev, zero_mul]
-  have hinvR_mk : ∀ g : F[X], invR (mk g) = Polynomial.aeval Xinv g := fun g => rfl
-  have hinvR_X : invR Xbar = Xinv := by
-    change Polynomial.aeval Xinv Polynomial.X = Xinv
-    simp
-  have hinvR_Xinv : invR Xinv = Xbar := by
-    have h1 : invR Xinv * Xinv = 1 := by
-      calc
-        invR Xinv * Xinv = invR Xinv * invR Xbar := by rw [hinvR_X]
-        _ = invR (Xinv * Xbar) := (map_mul invR _ _).symm
-        _ = invR 1 := by rw [hXinv_mul]
-        _ = 1 := map_one invR
-    calc
-      invR Xinv = invR Xinv * (Xinv * Xbar) := by rw [hXinv_mul, mul_one]
-      _ = (invR Xinv * Xinv) * Xbar := by rw [mul_assoc]
-      _ = Xbar := by rw [h1, one_mul]
-  have hinvR_invol : ∀ r : R, invR (invR r) = r := by
-    intro r
-    obtain ⟨g, rfl⟩ := Ideal.Quotient.mk_surjective r
-    induction g using Polynomial.induction_on' with
-    | add g₁ g₂ hg₁ hg₂ => simp [hg₁, hg₂]
-    | monomial n a =>
-      have hmk_m : mk (Polynomial.monomial n a) = algebraMap F R a * Xbar ^ n := by
-        rw [← Polynomial.C_mul_X_pow_eq_monomial, map_mul, map_pow]; rfl
-      rw [hmk_m]
-      simp [hinvR_X, hinvR_Xinv]
-  -- Helper: given a ≠ 0 in R, pick φ : Dual F R with φ a ≠ 0
-  have exists_dual_ne : ∀ a : R, a ≠ 0 → ∃ φ : Module.Dual F R, φ a ≠ 0 := by
-    intro a ha
-    let b := Module.Basis.ofVectorSpace F R
-    have hne : b.repr a ≠ 0 := fun h => ha (b.repr.injective (by simpa using h))
-    obtain ⟨i, hi⟩ : ∃ i, b.repr a i ≠ 0 := by
-      by_contra h; push Not at h; exact hne (by ext i; exact h i)
-    exact ⟨b.coord i, hi⟩
-  -- Check mk (p ^ (e - 1)) ≠ 0
-  have hpe1_ne : mk (p ^ (e - 1)) ≠ 0 := by
-    intro h0
-    have hdvd : p ^ e ∣ p ^ (e - 1) := Ideal.mem_span_singleton.mp (Ideal.Quotient.eq_zero_iff_mem.mp h0)
-    have hle := Polynomial.natDegree_le_of_dvd hdvd (pow_ne_zero _ hp_mon.ne_zero)
-    rw [Polynomial.natDegree_pow, Polynomial.natDegree_pow] at hle
-    have hp_pos : 0 < p.natDegree := hp_irr.natDegree_pos
-    have hsub : e = (e - 1) + 1 := by omega
-    have hlt : (e - 1) * p.natDegree < e * p.natDegree := by
-      conv_rhs => rw [hsub, add_mul, one_mul]
-      omega
-    omega
-  -- Case 1: ∃ r₀, mk (p^(e-1)) * r₀ + invR (mk (p^(e-1)) * r₀) ≠ 0
-  by_cases hcase1 : ∃ r₀ : R, mk (p ^ (e - 1)) * r₀ + invR (mk (p ^ (e - 1)) * r₀) ≠ 0
-  · obtain ⟨r₀, hr₀⟩ := hcase1
-    obtain ⟨φ, hφ⟩ := exists_dual_ne _ hr₀
-    let ψ : Module.Dual F R := φ + φ.comp invR.toLinearMap
-    refine ⟨invR, Xinv, ψ, hinvR_invol, by rw [hinvR_X, hXinv_mul], by rw [hinvR_Xinv, hXinv_mul],
-      ⟨r₀, by simpa [ψ] using hφ⟩, fun r => ?_⟩
-    have hsym : ∀ z : R, ψ (invR z) = ψ z := fun z => by
-      simp only [ψ, LinearMap.add_apply, LinearMap.comp_apply, AlgHom.toLinearMap_apply, hinvR_invol]
-      ring
-    rw [← hsym (Xinv * r), map_mul, hinvR_Xinv]
-  push Not at hcase1
-  -- Case 2: (2 : F) ≠ 0
-  by_cases hchar2 : (2 : F) ≠ 0
-  · have hne2 : mk (p ^ (e - 1)) - invR (mk (p ^ (e - 1))) ≠ 0 := by
-      have hsum0 := hcase1 1
-      rw [mul_one] at hsum0
-      have hinv_eq : invR (mk (p ^ (e - 1))) = -mk (p ^ (e - 1)) :=
-        eq_neg_of_add_eq_zero_right hsum0
-      rw [hinv_eq, sub_neg_eq_add, ← two_smul F]
-      intro h0
-      exact hpe1_ne ((smul_eq_zero.mp h0).resolve_left hchar2)
-    obtain ⟨φ, hφ⟩ := exists_dual_ne _ hne2
-    let ψ : Module.Dual F R := φ - φ.comp invR.toLinearMap
-    refine ⟨invR, -Xinv, ψ, hinvR_invol, by rw [hinvR_X, hXinv_mul],
-      by rw [map_neg, hinvR_Xinv]; calc (-Xinv) * (-Xbar) = Xinv * Xbar := by ring
-        _ = 1 := hXinv_mul,
-      ⟨1, by simpa [ψ] using hφ⟩, fun r => ?_⟩
-    have hskew : ∀ z : R, ψ (invR z) = -ψ z := fun z => by
-      simp only [ψ, LinearMap.sub_apply, LinearMap.comp_apply, AlgHom.toLinearMap_apply, hinvR_invol]
-      ring
-    have h1 : ψ (-Xinv * r) = -ψ (Xinv * r) := by
-      have : (-Xinv) * r = -(Xinv * r) := by ring
-      rw [this, map_neg]
-    rw [h1, ← hskew (Xinv * r), map_mul, hinvR_Xinv]
-  -- Case 3: char F = 2 (i.e. (2 : F) = 0)
-  push Not at hchar2
-  have htwoR : ∀ z : R, z + z = 0 := fun z => by
-    rw [← two_smul F z, hchar2, zero_smul]
-  have hnegR : ∀ z : R, -z = z := fun z =>
-    (eq_neg_of_add_eq_zero_right (htwoR z)).symm
-  -- Subcase 3a: ∃ r₀, a + Xbar * invR a ≠ 0
-  by_cases hcase3a : ∃ r₀ : R,
-      mk (p ^ (e - 1)) * r₀ + Xbar * invR (mk (p ^ (e - 1)) * r₀) ≠ 0
-  · obtain ⟨r₀, hr₀⟩ := hcase3a
-    obtain ⟨φ, hφ⟩ := exists_dual_ne _ hr₀
-    let τ : R →ₗ[F] R :=
-      { toFun := fun r => Xbar * invR r
-        map_add' := fun a b => by simp [mul_add]
-        map_smul' := fun s a => by simp [mul_smul_comm] }
-    let ψ : Module.Dual F R := φ + φ.comp τ
-    refine ⟨invR, 1, ψ, hinvR_invol, by rw [hinvR_X, hXinv_mul], by simp,
-      ⟨r₀, by simpa [ψ, τ] using hφ⟩, fun r => ?_⟩
-    change φ (1 * r) + φ (Xbar * invR (1 * r)) =
-      φ (Xbar * invR r) + φ (Xbar * invR (Xbar * invR r))
-    rw [one_mul, map_mul invR, hinvR_X, hinvR_invol, ← mul_assoc, hXbar_mul, one_mul, add_comm]
-  -- Subcase 3b: p = X + 1 and char F = 2
-  push Not at hcase3a
-  have hp_eq : p = Polynomial.X + 1 := by
-    have h1 := hcase1 1
-    have h2 := hcase3a 1
-    rw [mul_one] at h1 h2
-    have hinv_eq : invR (mk (p ^ (e - 1))) = mk (p ^ (e - 1)) := by
-      rw [eq_neg_of_add_eq_zero_right h1, hnegR]
-    rw [hinv_eq] at h2
-    have hmul0 : mk ((Polynomial.X + 1) * p ^ (e - 1)) = 0 := by
-      rw [map_mul, map_add, map_one, add_mul, one_mul]
-      simpa [add_comm] using h2
-    have hdvd_e : p ^ e ∣ (Polynomial.X + 1) * p ^ (e - 1) :=
-      Ideal.mem_span_singleton.mp (Ideal.Quotient.eq_zero_iff_mem.mp hmul0)
-    have hpe_split : p ^ e = p * p ^ (e - 1) := by
-      conv_lhs => rw [show e = (e - 1) + 1 by omega, pow_succ']
-    rw [hpe_split] at hdvd_e
-    have hdvd_p : p ∣ Polynomial.X + 1 :=
-      (mul_dvd_mul_iff_right (pow_ne_zero (e - 1) hp_mon.ne_zero)).mp hdvd_e
-    have hX1_mon : (Polynomial.X + 1 : F[X]).Monic := Polynomial.monic_X_add_C 1
-    have hdeg_le : p.natDegree ≤ (Polynomial.X + 1 : F[X]).natDegree :=
-      Polynomial.natDegree_le_of_dvd hdvd_p hX1_mon.ne_zero
-    have hdeg_X1 : (Polynomial.X + 1 : F[X]).natDegree = 1 := Polynomial.natDegree_X_add_C 1
-    have hdeg_p : p.natDegree = 1 := by
-      have := hp_irr.natDegree_pos; omega
-    obtain ⟨q, hq⟩ := hdvd_p
-    have hq_deg : q.natDegree = 0 := by
-      have hq_ne : q ≠ 0 := fun h => by rw [h, mul_zero] at hq; exact hX1_mon.ne_zero hq
-      have := Polynomial.natDegree_mul hp_mon.ne_zero hq_ne
-      rw [← hq, hdeg_X1, hdeg_p] at this; omega
-    have hq_lc : q.leadingCoeff = 1 := by
-      have := congrArg Polynomial.leadingCoeff hq
-      rw [Polynomial.leadingCoeff_mul, hp_mon.leadingCoeff, hX1_mon.leadingCoeff, one_mul] at this
-      exact this.symm
-    have hq1 : q = 1 := by
-      rw [Polynomial.eq_C_of_natDegree_eq_zero hq_deg]
-      have hq0 : q.coeff 0 = 1 := by
-        rw [← hq_deg]; exact hq_lc
-      rw [hq0, map_one]
-    rw [hq, hq1, mul_one]
-  -- Now R = F[X] / ((X + 1)^e) in char 2!
-  let y : R := Xbar + 1
-  have hy_pow_e : y ^ e = 0 := by
-    have h1 : y = mk p := by simp [y, hp_eq, Xbar]
-    rw [h1, ← map_pow]
-    exact Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.subset_span rfl)
-  have hy_pow_e1_ne : y ^ (e - 1) ≠ 0 := by
-    have h1 : y = mk p := by simp [y, hp_eq, Xbar]
-    rw [h1, ← map_pow]
-    exact hpe1_ne
-  let t : R := Xbar + Xinv
-  have ht_eq : t = Xinv * y ^ 2 := by
-    have hy2 : y ^ 2 = Xbar ^ 2 + 1 := by
-      have : y ^ 2 = Xbar ^ 2 + (Xbar + Xbar) + 1 := by simp [y]; ring
-      rw [this, htwoR Xbar, add_zero]
-    rw [hy2, mul_add, mul_one]
-    calc
-      Xbar + Xinv = (Xinv * Xbar) * Xbar + Xinv := by rw [hXinv_mul, one_mul]
-      _ = Xinv * Xbar ^ 2 + Xinv := by ring
-  have hinvR_t : invR t = t := by
-    simp [t, hinvR_X, hinvR_Xinv, add_comm]
-  let b : Fin e → R := fun i =>
-    if i.val % 2 = 0 then t ^ (i.val / 2) else y * t ^ (i.val / 2)
-  have hb_formula : ∀ i : Fin e, b i = Xinv ^ (i.val / 2) * y ^ i.val := by
-    intro i
-    dsimp only [b]
-    split_ifs with hpar
-    · rw [ht_eq, mul_pow, ← pow_mul]
-      have : 2 * (i.val / 2) = i.val := by omega
+    exact ⟨disjoint_iff.mpr hdisj, codisjoint_iff.mpr hcod⟩
+  · intro w hw w' hw'
+    exact (hmem w').mp hw' w hw
+  · intro w hw w' hw'
+    have hsw : σ w' ∈ LinearMap.ker f := by
+      rw [hmem]
+      intro u hu
+      have := inf_isometry B σ hσ (σ.symm u) w'
+      rw [LinearEquiv.apply_symm_apply] at this
       rw [this]
-    · rw [ht_eq, mul_pow, ← pow_mul]
-      have : 2 * (i.val / 2) + 1 = i.val := by omega
-      calc
-        y * (Xinv ^ (i.val / 2) * y ^ (2 * (i.val / 2)))
-            = Xinv ^ (i.val / 2) * (y ^ (2 * (i.val / 2)) * y) := by ring
-        _ = Xinv ^ (i.val / 2) * y ^ (2 * (i.val / 2) + 1) := by rw [pow_succ]
-        _ = Xinv ^ (i.val / 2) * y ^ i.val := by rw [this]
-  have hb_indep : LinearIndependent F b := by
-    rw [Fintype.linearIndependent_iff]
-    intro g hsum
-    by_contra hne
-    push Not at hne
-    have hex : ∃ m : ℕ, ∃ hm : m < e, g ⟨m, hm⟩ ≠ 0 := by
-      obtain ⟨i, hi⟩ := hne; exact ⟨i.val, i.isLt, hi⟩
-    let m := Nat.find hex
-    obtain ⟨hm, hgm⟩ := Nat.find_spec hex
-    have hzero_lt : ∀ i : Fin e, i.val < m → g i = 0 := fun i hi => by
-      by_contra hgi
-      exact Nat.find_min hex hi ⟨i.isLt, hgi⟩
-    have hmul := congrArg (fun z => y ^ (e - 1 - m) * z) hsum
-    rw [mul_zero, Finset.mul_sum] at hmul
-    rw [Finset.sum_eq_single ⟨m, hm⟩] at hmul
-    · rw [mul_smul_comm, hb_formula ⟨m, hm⟩] at hmul
-      have hexp : (e - 1 - m) + m = e - 1 := by omega
-      have hterm : y ^ (e - 1 - m) * (Xinv ^ (m / 2) * y ^ m) = Xinv ^ (m / 2) * y ^ (e - 1) := by
-        calc
-          y ^ (e - 1 - m) * (Xinv ^ (m / 2) * y ^ m)
-              = Xinv ^ (m / 2) * (y ^ (e - 1 - m) * y ^ m) := by ring
-          _ = Xinv ^ (m / 2) * y ^ ((e - 1 - m) + m) := by rw [← pow_add]
-          _ = Xinv ^ (m / 2) * y ^ (e - 1) := by rw [hexp]
-      rw [hterm] at hmul
-      have hmulX := congrArg (fun z => Xbar ^ (m / 2) * z) hmul
-      rw [mul_zero, mul_smul_comm, ← mul_assoc, ← mul_pow, hXbar_mul, one_pow, one_mul] at hmulX
-      have hye1 : y ^ (e - 1) = 0 := by
-        have hinv := congrArg (fun z => (g ⟨m, hm⟩)⁻¹ • z) hmulX
-        rw [smul_zero, smul_smul, inv_mul_cancel₀ hgm, one_smul] at hinv
-        exact hinv
-      exact hy_pow_e1_ne hye1
-    · intro i _ hne_i
-      by_cases hlt : i.val < m
-      · rw [hzero_lt i hlt, zero_smul, mul_zero]
-      · have hgt : m < i.val := by
-          have : i.val ≠ m := fun heq => hne_i (Fin.ext heq)
-          omega
-        rw [mul_smul_comm, hb_formula i]
-        have hge : e ≤ (e - 1 - m) + i.val := by omega
-        have hpow0 : y ^ (e - 1 - m) * y ^ i.val = 0 := by
-          rw [← pow_add, show (e - 1 - m) + i.val = e + ((e - 1 - m) + i.val - e) by omega,
-            pow_add, hy_pow_e, zero_mul]
-        have : y ^ (e - 1 - m) * (Xinv ^ (i.val / 2) * y ^ i.val) = 0 := by
-          calc
-            y ^ (e - 1 - m) * (Xinv ^ (i.val / 2) * y ^ i.val)
-                = Xinv ^ (i.val / 2) * (y ^ (e - 1 - m) * y ^ i.val) := by ring
-            _ = 0 := by rw [hpow0, mul_zero]
-        rw [this, smul_zero]
-    · intro hmem; exact absurd (Finset.mem_univ _) hmem
-  -- Show R is spanned by {y^0, ..., y^(e-1)}, hence finrank F R ≤ e and b is a basis of R
-  let ypow : Fin e → R := fun i => y ^ i.val
-  have hyspan : Submodule.span F (Set.range ypow) = ⊤ := by
-    rw [eq_top_iff]
-    intro r _
-    obtain ⟨g, rfl⟩ := Ideal.Quotient.mk_surjective r
-    have hy_all : ∀ k : ℕ, y ^ k ∈ Submodule.span F (Set.range ypow) := fun k => by
-      by_cases hk : k < e
-      · exact Submodule.subset_span ⟨⟨k, hk⟩, rfl⟩
-      · have h0 : y ^ k = 0 := by
-          rw [show k = e + (k - e) by omega, pow_add, hy_pow_e, zero_mul]
-        rw [h0]; exact Submodule.zero_mem _
-    have hmul_y : ∀ z ∈ Submodule.span F (Set.range ypow), y * z ∈ Submodule.span F (Set.range ypow) := by
-      intro z hz
-      refine Submodule.span_induction ?_ ?_ ?_ ?_ hz
-      · rintro _ ⟨i, rfl⟩
-        dsimp only [ypow]
-        rw [← pow_succ']
-        exact hy_all (i.val + 1)
-      · rw [mul_zero]; exact Submodule.zero_mem _
-      · intro a₁ a₂ _ _ h₁ h₂; rw [mul_add]; exact Submodule.add_mem _ h₁ h₂
-      · intro c a _ ha; rw [mul_smul_comm]; exact Submodule.smul_mem _ c ha
-    have hXbar_eq : Xbar = y + 1 := by
-      simp only [y, add_assoc, htwoR 1, add_zero]
-    have hXpow : ∀ n : ℕ, Xbar ^ n ∈ Submodule.span F (Set.range ypow) := by
-      intro n
-      induction n with
-      | zero => simpa using hy_all 0
-      | succ n ihn =>
-        have hstep : Xbar ^ (n + 1) = y * Xbar ^ n + Xbar ^ n := by
-          rw [pow_succ', hXbar_eq, add_mul, one_mul]
-        rw [hstep]
-        exact Submodule.add_mem _ (hmul_y _ ihn) ihn
-    clear ‹_ ∈ ⊤›
-    induction g using Polynomial.induction_on' with
-    | add g₁ g₂ h₁ h₂ => rw [map_add]; exact Submodule.add_mem _ h₁ h₂
-    | monomial n a =>
-      rw [← Polynomial.C_mul_X_pow_eq_monomial, map_mul, map_pow]
-      have hC : mk (Polynomial.C a) * Xbar ^ n = a • Xbar ^ n :=
-        (Algebra.smul_def a (Xbar ^ n)).symm
-      rw [show mk Polynomial.X = Xbar from rfl, hC]
-      exact Submodule.smul_mem _ a (hXpow n)
-  have : FiniteDimensional F R := Module.Finite.of_fg_top (by
-    rw [← hyspan]; exact Submodule.fg_span (Set.finite_range ypow))
-  have hfin_le : Module.finrank F R ≤ e := by
-    have h1 : Module.finrank F (Submodule.span F (Set.range ypow)) ≤ (Set.range ypow).toFinset.card := by
-      simpa [Set.coe_toFinset] using finrank_span_le_card (R := F) (s := Set.range ypow)
-    rw [hyspan, finrank_top, Set.toFinset_range] at h1
-    exact le_trans h1 (by simpa using Finset.card_image_le (s := Finset.univ) (f := ypow))
-  have hb_span : Submodule.span F (Set.range b) = ⊤ := by
-    have hfin_b : Module.finrank F (Submodule.span F (Set.range b)) = e := by
-      simpa using finrank_span_eq_card hb_indep
-    exact Submodule.eq_top_of_finrank_eq (le_antisymm (Submodule.finrank_le _) (by omega))
-  let bBasis : Module.Basis (Fin e) F R := Module.Basis.mk hb_indep (le_of_eq hb_span.symm)
-  let last : Fin e := ⟨e - 1, by omega⟩
-  let ψ : Module.Dual F R := bBasis.coord last
-  have hψ_b : ∀ i : Fin e, ψ (b i) = if i = last then 1 else 0 := fun i => by
-    have hbi : b i = bBasis i := by simp [bBasis]
-    rw [hbi]
-    change bBasis.repr (bBasis i) last = _
-    rw [bBasis.repr_self, Finsupp.single_apply]
-  have hlast_mem : ∃ r₀ : R, ψ (mk (p ^ (e - 1)) * r₀) ≠ 0 := by
-    refine ⟨Xinv ^ ((e - 1) / 2), ?_⟩
-    have hmkp : mk (p ^ (e - 1)) = y ^ (e - 1) := by
-      rw [map_pow]; congr 1; simp [y, hp_eq, Xbar]
-    rw [hmkp, mul_comm, ← hb_formula last, hψ_b last, if_pos rfl]
-    exact one_ne_zero
-  by_cases heven : e % 2 = 0
-  · -- Even e: c = Xinv, ψ(invR r) = ψ r
-    have hsym_b : ∀ i : Fin e, ψ (invR (b i)) = ψ (b i) := by
-      intro i
-      by_cases hpar : i.val % 2 = 0
-      · have hbi : b i = t ^ (i.val / 2) := by simp [b, hpar]
-        rw [hbi, map_pow, hinvR_t]
-      · have hbi : b i = y * t ^ (i.val / 2) := by simp [b, hpar]
-        have hinv_y : invR y = y + t := by
-          simp only [y, t, map_add, map_one, hinvR_X]
-          have : Xbar + 1 + (Xbar + Xinv) = (Xbar + Xbar) + (Xinv + 1) := by ring
-          rw [this, htwoR Xbar, zero_add]
-        rw [hbi, map_mul, map_pow, hinvR_t, hinv_y, add_mul, map_add]
-        have ht_pow : t * t ^ (i.val / 2) = t ^ (i.val / 2 + 1) := by rw [pow_succ']
-        rw [ht_pow]
-        have hzero_t : ψ (t ^ (i.val / 2 + 1)) = 0 := by
-          by_cases hlt : i.val + 1 < e
-          · have heq : t ^ (i.val / 2 + 1) = b ⟨i.val + 1, hlt⟩ := by
-              have hp2 : (i.val + 1) % 2 = 0 := by omega
-              have hd2 : (i.val + 1) / 2 = i.val / 2 + 1 := by omega
-              simp [b, hp2, hd2]
-            rw [heq, hψ_b]
-            have hne : (⟨i.val + 1, hlt⟩ : Fin e) ≠ last := by
-              intro h; have := congrArg Fin.val h; dsimp [last] at this; omega
-            rw [if_neg hne]
-          · have hzero : t ^ (i.val / 2 + 1) = 0 := by
-              rw [ht_eq, mul_pow, ← pow_mul]
-              have hexp : 2 * (i.val / 2 + 1) = e := by omega
-              rw [hexp, hy_pow_e, mul_zero]
-            rw [hzero, map_zero]
-        rw [hzero_t, add_zero]
-    have hsym : ∀ r : R, ψ (invR r) = ψ r := by
-      intro r
-      rw [← bBasis.sum_repr r]
-      simp only [map_sum, map_smul]
-      refine Finset.sum_congr rfl fun i _ => ?_
-      congr 1
-      have hbi : bBasis i = b i := by simp [bBasis]
-      rw [hbi]
-      exact hsym_b i
-    refine ⟨invR, Xinv, ψ, hinvR_invol, by rw [hinvR_X, hXinv_mul], by rw [hinvR_Xinv, hXinv_mul],
-      hlast_mem, fun r => ?_⟩
-    rw [← hsym (Xinv * r), map_mul, hinvR_Xinv]
-  · -- Odd e: c = 1, ψ(Xbar * invR r) = ψ r
-    have hodd : e % 2 = 1 := by omega
-    have hsym_b : ∀ i : Fin e, ψ (Xbar * invR (b i)) = ψ (b i) := by
-      intro i
-      by_cases hpar : i.val % 2 = 0
-      · have hbi : b i = t ^ (i.val / 2) := by simp [b, hpar]
-        have hXbar_eq : Xbar = 1 + y := by
-          simp only [y]; calc Xbar = Xbar + (1 + 1) := by rw [htwoR 1, add_zero]
-            _ = 1 + (Xbar + 1) := by ring
-        rw [hbi, map_pow, hinvR_t, hXbar_eq, add_mul, one_mul, map_add]
-        have hzero_yt : ψ (y * t ^ (i.val / 2)) = 0 := by
-          by_cases hlt : i.val + 1 < e
-          · have heq : y * t ^ (i.val / 2) = b ⟨i.val + 1, hlt⟩ := by
-              have hp2 : (i.val + 1) % 2 ≠ 0 := by omega
-              have hd2 : (i.val + 1) / 2 = i.val / 2 := by omega
-              simp [b, hp2, hd2]
-            rw [heq, hψ_b]
-            have hne : (⟨i.val + 1, hlt⟩ : Fin e) ≠ last := by
-              intro h; have := congrArg Fin.val h; dsimp [last] at this; omega
-            rw [if_neg hne]
-          · have hzero : y * t ^ (i.val / 2) = 0 := by
-              rw [ht_eq, mul_pow, ← pow_mul]
-              have hexp : 2 * (i.val / 2) + 1 = e := by omega
-              calc
-                y * (Xinv ^ (i.val / 2) * y ^ (2 * (i.val / 2)))
-                    = Xinv ^ (i.val / 2) * (y ^ (2 * (i.val / 2)) * y) := by ring
-                _ = Xinv ^ (i.val / 2) * y ^ (2 * (i.val / 2) + 1) := by rw [pow_succ]
-                _ = Xinv ^ (i.val / 2) * y ^ e := by rw [hexp]
-                _ = 0 := by rw [hy_pow_e, mul_zero]
-            rw [hzero, map_zero]
-        rw [hzero_yt, add_zero]
-      · have hbi : b i = y * t ^ (i.val / 2) := by simp [b, hpar]
-        rw [hbi, map_mul invR, map_pow invR, hinvR_t, ← mul_assoc]
-        have hXy : Xbar * invR y = y := by
-          simp only [y, map_add, map_one, hinvR_X, mul_add, hXbar_mul, mul_one, add_comm]
-        rw [hXy]
-    have hsym : ∀ r : R, ψ (Xbar * invR r) = ψ r := by
-      intro r
-      rw [← bBasis.sum_repr r, map_sum invR, Finset.mul_sum, map_sum ψ, map_sum ψ]
-      refine Finset.sum_congr rfl fun i _ => ?_
-      rw [map_smul invR, mul_smul_comm, map_smul ψ, map_smul ψ]
-      congr 1
-      have hbi : bBasis i = b i := by simp [bBasis]
-      rw [hbi]
-      exact hsym_b i
-    refine ⟨invR, 1, ψ, hinvR_invol, by rw [hinvR_X, hXinv_mul], by simp,
-      hlast_mem, fun r => ?_⟩
-    rw [one_mul]
-    exact (hsym r).symm
+      exact (hmem w').mp hw' _ (hW2 u hu)
+    rw [hσ w w']
+    exact (hmem _).mp hsw w hw
 
-/-- Factor out the largest power of an irreducible polynomial `p` dividing `g` when `¬ (p^e ∣ g)`. -/
-lemma exists_pow_mul_coprime {F : Type*} [Field F] {p g : F[X]} (hp : Irreducible p)
-    {e : ℕ} (hndvd : ¬ (p ^ e ∣ g)) :
-    ∃ k < e, ∃ s : F[X], g = p ^ k * s ∧ IsCoprime s (p ^ e) := by
-  induction e generalizing g with
-  | zero => simp at hndvd
-  | succ e ih =>
-    by_cases hpg : p ∣ g
-    · obtain ⟨g', rfl⟩ := hpg
-      have hndvd' : ¬ (p ^ e ∣ g') := by
-        intro h
-        apply hndvd
-        rw [pow_succ']
-        exact mul_dvd_mul_left p h
-      obtain ⟨k, hk, s, hs, hcop⟩ := ih hndvd'
-      refine ⟨k + 1, by omega, s, ?_, ?_⟩
-      · rw [hs, pow_succ', mul_assoc]
-      · have hcop_p : IsCoprime s p := by
-          by_contra h
-          have hdvd : p ∣ s := by
-            rcases (hp.coprime_iff_not_dvd).not.mp (fun hc => h hc.symm) |> not_not.mp with hd
-            exact hd
-          have h1 : p ∣ p ^ e := dvd_pow_self p (by omega)
-          exact hp.not_isUnit (hcop.isUnit_of_dvd' hdvd h1)
-        exact hcop_p.pow_right
-    · refine ⟨0, by omega, g, by simp, ?_⟩
-      have hcop_p : IsCoprime g p := (hp.coprime_iff_not_dvd.mpr hpg).symm
-      exact hcop_p.pow_right
+/-- I8: existence of the cosquare. -/
+theorem exists_cosq [FiniteDimensional F V] (B : LinearMap.BilinForm F V)
+    (hB : B.Nondegenerate) : ∃ σ : V ≃ₗ[F] V, IsCosq B σ := by
+  refine ⟨(B.toDual hB).trans (B.flip.toDual hB.flip).symm, fun u v => ?_⟩
+  rw [LinearEquiv.trans_apply]
+  have := LinearMap.BilinForm.apply_toDual_symm_apply (hB := hB.flip) (B.toDual hB v) u
+  rw [LinearMap.BilinForm.toDual_def] at this
+  exact this.symm
 
-/-- Case B2 direct solution: `V = S ⊕ T` where `S = F[σ]v`, `T = F[σ]w` both have annihilator `(p^e)`
-with `p = recip p` irreducible, and `f (p^(e-1)(σ) v) w ≠ 0`. -/
-lemma good_of_rank2_self {F : Type*} [Field F] {V : Type*} [AddCommGroup V] [Module F V]
-    [FiniteDimensional F V] {f : LinearMap.BilinForm F V} (hf : Nondegenerate f)
-    {p : F[X]} (hp_irr : Irreducible p) (hp_mon : p.Monic) (hp0 : p.coeff 0 ≠ 0)
-    (hrec : recip p = p) {e : ℕ} (he : 0 < e)
-    {S T : Submodule F V} (hST : IsCompl S T)
-    (v w : V)
-    (hSgen : ∀ s ∈ S, ∃ g : F[X], Polynomial.aeval (asymm hf : Module.End F V) g v = s)
-    (hTgen : ∀ t ∈ T, ∃ h : F[X], Polynomial.aeval (asymm hf : Module.End F V) h w = t)
-    (hSmem : ∀ g : F[X], Polynomial.aeval (asymm hf : Module.End F V) g v ∈ S)
-    (hTmem : ∀ h : F[X], Polynomial.aeval (asymm hf : Module.End F V) h w ∈ T)
-    (hannS : ∀ g : F[X], Polynomial.aeval (asymm hf : Module.End F V) g v = 0 ↔ p ^ e ∣ g)
-    (hannT : ∀ g : F[X], Polynomial.aeval (asymm hf : Module.End F V) g w = 0 ↔ p ^ e ∣ g)
-    (hpair : f (Polynomial.aeval (asymm hf : Module.End F V) (p ^ (e - 1)) v) w ≠ 0) :
-    Good f := by
-  classical
-  let σ := asymm hf
-  let I : Ideal F[X] := Ideal.span {p ^ e}
-  let R := F[X] ⧸ I
-  let mk : F[X] →+* R := Ideal.Quotient.mk I
-  obtain ⟨invR, c, ψ, hinv_invol, hinv_X, hc_unit, ⟨r₀, hψ_ne⟩, hψ_sym⟩ :=
-    exists_good_functional hp_irr hp_mon hp0 hrec he
-  -- p^e(σ) vanishes on all of V = S ⊔ T
-  have hpe_vanish : Polynomial.aeval (σ : Module.End F V) (p ^ e) = 0 := by
-    ext x
-    have hx : x ∈ S ⊔ T := by rw [hST.sup_eq_top]; trivial
-    rcases Submodule.mem_sup.mp hx with ⟨s, hs, t, ht, rfl⟩
-    obtain ⟨gs, rfl⟩ := hSgen s hs
-    obtain ⟨gt, rfl⟩ := hTgen t ht
-    simp only [map_add, LinearMap.zero_apply]
-    have h1 : Polynomial.aeval (σ : Module.End F V) (p ^ e)
-        (Polynomial.aeval (σ : Module.End F V) gs v) = 0 := by
-      rw [← Module.End.mul_apply, ← map_mul, mul_comm, map_mul, Module.End.mul_apply,
-        (hannS (p ^ e)).mpr dvd_rfl, map_zero]
-    have h2 : Polynomial.aeval (σ : Module.End F V) (p ^ e)
-        (Polynomial.aeval (σ : Module.End F V) gt w) = 0 := by
-      rw [← Module.End.mul_apply, ← map_mul, mul_comm, map_mul, Module.End.mul_apply,
-        (hannT (p ^ e)).mpr dvd_rfl, map_zero]
-    rw [h1, h2, add_zero]
-  let act : R →ₐ[F] Module.End F V := Ideal.Quotient.liftₐ I (Polynomial.aeval (σ : Module.End F V))
-    fun g hg => by
-      rw [Ideal.mem_span_singleton] at hg
-      obtain ⟨q, rfl⟩ := hg
-      rw [map_mul, hpe_vanish, zero_mul]
-  have hact_mk : ∀ g : F[X], act (mk g) = Polynomial.aeval (σ : Module.End F V) g := fun _ => rfl
-  have hact_X : act (mk Polynomial.X) = (σ : Module.End F V) := by
-    rw [hact_mk, Polynomial.aeval_X]
-  have hact_invX : act (invR (mk Polynomial.X)) = (σ.symm : Module.End F V) := by
-    have h1 : act (invR (mk Polynomial.X)) * (σ : Module.End F V) = 1 := by
-      rw [← hact_X, ← map_mul, hinv_X, map_one]
-    ext x
-    have := LinearMap.congr_fun h1 (σ.symm x)
-    simpa [Module.End.mul_apply] using this
-  have hact_inv : ∀ g : F[X], act (invR (mk g)) = Polynomial.aeval (σ.symm : Module.End F V) g := by
-    intro g
-    induction g using Polynomial.induction_on' with
-    | add g₁ g₂ h₁ h₂ => simp [h₁, h₂]
-    | monomial n a =>
-      rw [← Polynomial.C_mul_X_pow_eq_monomial, map_mul, map_pow, map_mul, map_pow,
-        map_mul, map_pow, hact_invX]
-      have hC : mk (Polynomial.C a) = algebraMap F R a := rfl
-      rw [hC, AlgHom.commutes, AlgHom.commutes]
-      simp [Polynomial.aeval_C, Polynomial.aeval_X]
-  have hact_adj : ∀ (r : R) (x y : V), f (act r x) y = f x (act (invR r) y) := by
-    intro r x y
-    obtain ⟨g, rfl⟩ := Ideal.Quotient.mk_surjective r
-    rw [hact_mk, hact_inv]
-    exact asymm_aeval_adj hf g x y
-  -- Linear equivalences φS : R ≃ₗ[F] S and φT : R ≃ₗ[F] T
-  let φS_lin : R →ₗ[F] S :=
-    { toFun := fun r => ⟨act r v, by
-        obtain ⟨g, rfl⟩ := Ideal.Quotient.mk_surjective r
-        exact hSmem g⟩
-      map_add' := fun r₁ r₂ => by ext; simp
-      map_smul' := fun a r => by ext; simp }
-  have hφS_bij : Function.Bijective φS_lin := by
-    constructor
-    · rw [injective_iff_map_eq_zero]
-      intro r hr
-      obtain ⟨g, rfl⟩ := Ideal.Quotient.mk_surjective r
-      have h0 : Polynomial.aeval (σ : Module.End F V) g v = 0 := congrArg Subtype.val hr
-      exact Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.mem_span_singleton.mpr ((hannS g).mp h0))
-    · intro ⟨s, hs⟩
-      obtain ⟨g, hg⟩ := hSgen s hs
-      exact ⟨mk g, Subtype.ext hg⟩
-  let φS : R ≃ₗ[F] S := LinearEquiv.ofBijective φS_lin hφS_bij
-  have : FiniteDimensional F R := Module.Finite.equiv φS.symm
-  -- Φ : R →ₗ[F] Dual F R given by (Φ u) r = f v (act (u * r) w)
-  let Φ : R →ₗ[F] Module.Dual F R :=
-    { toFun := fun u =>
-        { toFun := fun r => f v (act (u * r) w)
-          map_add' := fun r₁ r₂ => by
-            rw [mul_add, map_add act, LinearMap.add_apply, map_add (f v)]
-          map_smul' := fun a r => by
-            rw [mul_smul_comm, map_smul act, LinearMap.smul_apply, map_smul (f v), RingHom.id_apply] }
-      map_add' := fun u₁ u₂ => LinearMap.ext fun r => by
-        change f v (act ((u₁ + u₂) * r) w) = f v (act (u₁ * r) w) + f v (act (u₂ * r) w)
-        rw [add_mul, map_add act, LinearMap.add_apply, map_add (f v)]
-      map_smul' := fun a u => LinearMap.ext fun r => by
-        change f v (act ((a • u) * r) w) = a • f v (act (u * r) w)
-        rw [smul_mul_assoc, map_smul act, LinearMap.smul_apply, map_smul (f v)] }
-  have hΦ_inj : Function.Injective Φ := by
-    rw [injective_iff_map_eq_zero]
-    intro u hu
-    by_contra hu0
-    obtain ⟨g, rfl⟩ := Ideal.Quotient.mk_surjective u
-    have hndvd : ¬ (p ^ e ∣ g) := fun h =>
-      hu0 (Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.mem_span_singleton.mpr h))
-    obtain ⟨k, hk, s, rfl, hcop⟩ := exists_pow_mul_coprime hp_irr hndvd
-    obtain ⟨a, b, hab⟩ := hcop
-    have ha_s : mk a * mk s = 1 := by
-      rw [← map_mul]
-      have hdiff : a * s - 1 = -(b * p ^ e) := by linear_combination hab
-      have h0 : mk (a * s - 1) = 0 := Ideal.Quotient.eq_zero_iff_mem.mpr
-        (by rw [hdiff]; exact I.neg_mem (Ideal.mul_mem_left I b (Ideal.subset_span rfl)))
-      rw [map_sub, map_one, sub_eq_zero] at h0; exact h0
-    have hu_mul : mk (p ^ k * s) * mk (a * p ^ (e - 1 - k)) = mk (p ^ (e - 1)) := by
-      calc
-        mk (p ^ k * s) * mk (a * p ^ (e - 1 - k))
-            = (mk a * mk s) * (mk (p ^ k) * mk (p ^ (e - 1 - k))) := by
-              simp only [map_mul]; ring
-        _ = mk (p ^ k * p ^ (e - 1 - k)) := by rw [ha_s, one_mul, map_mul]
-        _ = mk (p ^ (e - 1)) := by rw [← pow_add, show k + (e - 1 - k) = e - 1 by omega]
-    -- Also invR (mk (p^(e-1))) = c₀ * mk (p^(e-1)) for a unit c₀
-    have hpe1_0 : (p ^ (e - 1)).coeff 0 ≠ 0 := by
-      rw [Polynomial.coeff_zero_eq_eval_zero, Polynomial.eval_pow, ← Polynomial.coeff_zero_eq_eval_zero]
-      exact pow_ne_zero _ hp0
-    have hinv_pe1 : ∃ r' : R, invR (mk (p ^ (e - 1))) = mk (p ^ (e - 1)) * r' := by
-      have hrec1 : recip (p ^ (e - 1)) = p ^ (e - 1) := by rw [recip_pow, hrec]
-      have hrev_eq : (p ^ (e - 1)).reverse = (p ^ (e - 1)).coeff 0 • (p ^ (e - 1)) := by
-        have := congrArg (fun q => (p ^ (e - 1)).coeff 0 • q) hrec1
-        dsimp only [recip] at this
-        rw [smul_smul, mul_inv_cancel₀ hpe1_0, one_smul] at this
-        exact this
-      have haev := aeval_reverse σ (p ^ (e - 1))
-      have hact_rev : act (mk (p ^ (e - 1)).reverse) =
-          act (mk Polynomial.X ^ (p ^ (e - 1)).natDegree * invR (mk (p ^ (e - 1)))) := by
-        rw [hact_mk, haev, map_mul act, map_pow act, hact_X, hact_inv]
-      refine ⟨(p ^ (e - 1)).coeff 0 • (invR (mk Polynomial.X) ^ (p ^ (e - 1)).natDegree), ?_⟩
-      -- Show mk (p^(e-1)) * r' = invR (mk (p^(e-1))) using act on v? Even simpler: directly in R!
-      have hX_inv_pow : invR (mk Polynomial.X) ^ (p ^ (e - 1)).natDegree *
-          mk Polynomial.X ^ (p ^ (e - 1)).natDegree = 1 := by
-        rw [← mul_pow, hinv_X, one_pow]
-      have hmk_rev : mk (p ^ (e - 1)).reverse =
-          mk Polynomial.X ^ (p ^ (e - 1)).natDegree * invR (mk (p ^ (e - 1))) := by
-        -- Use φS injectivity on v!
-        apply φS.injective
-        apply Subtype.ext
-        change act (mk (p ^ (e - 1)).reverse) v =
-          act (mk Polynomial.X ^ (p ^ (e - 1)).natDegree * invR (mk (p ^ (e - 1)))) v
-        rw [hact_rev]
-      have h1 : mk (p ^ (e - 1)).reverse = (p ^ (e - 1)).coeff 0 • mk (p ^ (e - 1)) := by
-        have hC : mk (Polynomial.C ((p ^ (e - 1)).coeff 0)) = algebraMap F R ((p ^ (e - 1)).coeff 0) := rfl
-        rw [hrev_eq, ← Polynomial.C_mul', map_mul, hC, ← Algebra.smul_def]
-      rw [h1] at hmk_rev
-      have h2 := congrArg (fun z => invR (mk Polynomial.X) ^ (p ^ (e - 1)).natDegree * z) hmk_rev
-      rw [← mul_assoc, hX_inv_pow, one_mul] at h2
-      rw [← h2, mul_smul_comm, mul_comm, mul_smul_comm]
-    obtain ⟨r', hr'⟩ := hinv_pe1
-    have h0' : f v (act (mk (p ^ k * s) * (mk (a * p ^ (e - 1 - k)) * r')) w) = 0 := by
-      have := LinearMap.congr_fun hu (mk (a * p ^ (e - 1 - k)) * r')
-      simpa [Φ] using this
-    rw [← mul_assoc, hu_mul, ← hr', ← hact_adj, hact_mk] at h0'
-    exact hpair h0'
-  have hΦ_surj : Function.Surjective Φ :=
-    (LinearMap.injective_iff_surjective_of_finrank_eq_finrank (Subspace.dual_finrank_eq).symm).mp hΦ_inj
-  obtain ⟨u, hu⟩ := hΦ_surj ψ
-  have hu_spec : ∀ r : R, f v (act (u * r) w) = ψ r := fun r =>
-    LinearMap.congr_fun hu r
-  -- Show u is a unit in R
-  have hu_unit : ∃ uinv : R, u * uinv = 1 := by
-    obtain ⟨gu, rfl⟩ := Ideal.Quotient.mk_surjective u
-    have hndvd : ¬ (p ∣ gu) := by
-      intro hdvd
-      obtain ⟨q, rfl⟩ := hdvd
-      have hmul0 : mk (p * q) * mk (p ^ (e - 1)) = 0 := by
-        rw [← map_mul]
-        have heq : p * q * p ^ (e - 1) = p ^ e * q := by
-          have : p * p ^ (e - 1) = p ^ e := by
-            conv_rhs => rw [show e = (e - 1) + 1 by omega, pow_succ']
-          rw [← this]; ring
-        rw [heq]
-        exact Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.mul_mem_right q I (Ideal.subset_span rfl))
-      have h0 : ψ (mk (p ^ (e - 1)) * r₀) = 0 := by
-        rw [← hu_spec, ← mul_assoc, hmul0, zero_mul, map_zero, LinearMap.zero_apply, map_zero]
-      exact hψ_ne h0
-    have hcop : IsCoprime gu (p ^ e) := ((hp_irr.coprime_iff_not_dvd).mpr hndvd).symm.pow_right
-    obtain ⟨a, b, hab⟩ := hcop
-    refine ⟨mk a, ?_⟩
-    rw [← map_mul, mul_comm gu a]
-    have hdiff : a * gu - 1 = -(b * p ^ e) := by linear_combination hab
-    have h0 : mk (a * gu - 1) = 0 := Ideal.Quotient.eq_zero_iff_mem.mpr
-      (by rw [hdiff]; exact I.neg_mem (Ideal.mul_mem_left I b (Ideal.subset_span rfl)))
-    rw [map_sub, map_one, sub_eq_zero] at h0
-    exact h0
-  obtain ⟨uinv, huinv⟩ := hu_unit
-  let w' : V := act u w
-  have hw'_mem : ∀ r : R, act r w' ∈ T := fun r => by
-    obtain ⟨g, hg⟩ := Ideal.Quotient.mk_surjective (r * u)
-    have : act r w' = act (r * u) w := by simp [w', map_mul, Module.End.mul_apply]
-    rw [this, ← hg, hact_mk]
-    exact hTmem g
-  let φT_lin : R →ₗ[F] T :=
-    { toFun := fun r => ⟨act r w', hw'_mem r⟩
-      map_add' := fun r₁ r₂ => by ext; simp
-      map_smul' := fun a r => by ext; simp }
-  have hφT_bij : Function.Bijective φT_lin := by
-    constructor
-    · rw [injective_iff_map_eq_zero]
-      intro r hr
-      have h0 : act (r * u) w = 0 := by
-        have := congrArg Subtype.val hr
-        simpa [φT_lin, w', map_mul, Module.End.mul_apply] using this
-      obtain ⟨g, hg⟩ := Ideal.Quotient.mk_surjective (r * u)
-      rw [← hg, hact_mk] at h0
-      have hru0 : r * u = 0 := by
-        rw [← hg]
-        exact Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.mem_span_singleton.mpr ((hannT g).mp h0))
-      calc r = r * (u * uinv) := by rw [huinv, mul_one]
-        _ = (r * u) * uinv := by rw [mul_assoc]
-        _ = 0 := by rw [hru0, zero_mul]
-    · intro ⟨t, ht⟩
-      obtain ⟨g, hg⟩ := hTgen t ht
-      refine ⟨mk g * uinv, Subtype.ext ?_⟩
-      change act (mk g * uinv) (act u w) = t
-      rw [← Module.End.mul_apply, ← map_mul, mul_assoc, mul_comm uinv u, huinv, mul_one, hact_mk, hg]
-  let φT : R ≃ₗ[F] T := LinearEquiv.ofBijective φT_lin hφT_bij
-  -- Now construct e : V ≃ₗ[F] V via R × R ≃ₗ[F] S × T ≃ₗ[F] V
-  let invS : R ≃ₗ[F] R :=
-    { toFun := invR
-      invFun := invR
-      map_add' := map_add invR
-      map_smul' := fun a r => map_smul invR a r
-      left_inv := hinv_invol
-      right_inv := hinv_invol }
-  let invT : R ≃ₗ[F] R :=
-    { toFun := fun r => c * invR r
-      invFun := fun r => c * invR r
-      map_add' := fun a b => by simp [mul_add]
-      map_smul' := fun a r => by simp [mul_smul_comm]
-      left_inv := fun r => by
-        dsimp only; rw [map_mul invR, hinv_invol, ← mul_assoc, hc_unit, one_mul]
-      right_inv := fun r => by
-        dsimp only; rw [map_mul invR, hinv_invol, ← mul_assoc, hc_unit, one_mul] }
-  let ΦV : (R × R) ≃ₗ[F] V := (φS.prodCongr φT).trans (Submodule.prodEquivOfIsCompl S T hST)
-  have hΦV_apply : ∀ p : R × R, ΦV p = act p.1 v + act p.2 w' := fun _ => rfl
-  let eProd : (R × R) ≃ₗ[F] (R × R) := invS.prodCongr invT
-  refine ⟨ΦV.symm.trans (eProd.trans ΦV), fun x y => ?_⟩
-  obtain ⟨⟨r₁, r₂⟩, rfl⟩ := ΦV.surjective x
-  obtain ⟨⟨s₁, s₂⟩, rfl⟩ := ΦV.surjective y
-  simp only [LinearEquiv.trans_apply, LinearEquiv.symm_apply_apply]
-  simp only [eProd, LinearEquiv.prodCongr_apply, invS, invT, LinearEquiv.coe_mk, LinearMap.coe_mk,
-    AddHom.coe_mk, hΦV_apply, map_add, LinearMap.add_apply]
-  have hSS : f (act (invR r₁) v) (act (invR s₁) v) = f (act s₁ v) (act r₁ v) := by
-    rw [hact_adj, hinv_invol, ← Module.End.mul_apply, ← map_mul, mul_comm r₁ (invR s₁),
-      map_mul, Module.End.mul_apply, ← hact_adj]
-  have hTT : f (act (c * invR r₂) w') (act (c * invR s₂) w') = f (act s₂ w') (act r₂ w') := by
-    rw [hact_adj, map_mul, hinv_invol, ← Module.End.mul_apply, ← map_mul]
-    have hmul : invR c * r₂ * (c * invR s₂) = invR s₂ * r₂ := by
-      calc
-        invR c * r₂ * (c * invR s₂) = (c * invR c) * (invR s₂ * r₂) := by ring
-        _ = invR s₂ * r₂ := by rw [hc_unit, one_mul]
-    rw [hmul, map_mul, Module.End.mul_apply, ← hact_adj]
-  have hST_cross : f (act (invR r₁) v) (act (c * invR s₂) w') = f (act s₂ w') (act r₁ v) := by
-    have hψ_w' : ∀ r : R, f v (act r w') = ψ r := fun r => by
-      change f v (act r (act u w)) = ψ r
-      rw [← Module.End.mul_apply, ← map_mul, mul_comm r u]
-      exact hu_spec r
-    calc
-      f (act (invR r₁) v) (act (c * invR s₂) w')
-          = f v (act (r₁ * (c * invR s₂)) w') := by
-            rw [hact_adj, hinv_invol, ← Module.End.mul_apply, ← map_mul]
-      _ = ψ (c * (r₁ * invR s₂)) := by rw [hψ_w']; congr 1; ring
-      _ = ψ (mk Polynomial.X * invR (r₁ * invR s₂)) := hψ_sym _
-      _ = ψ (invR r₁ * (mk Polynomial.X * s₂)) := by
-            rw [map_mul invR, hinv_invol]; congr 1; ring
-      _ = f v (act (invR r₁ * (mk Polynomial.X * s₂)) w') := (hψ_w' _).symm
-      _ = f (act r₁ v) (act (mk Polynomial.X) (act s₂ w')) := by
-            rw [map_mul, Module.End.mul_apply, ← hact_adj, map_mul, Module.End.mul_apply]
-      _ = f (act s₂ w') (act r₁ v) := by rw [hact_X]; exact asymm_spec hf _ _
-  have hTS_cross : f (act (c * invR r₂) w') (act (invR s₁) v) = f (act s₁ v) (act r₂ w') := by
-    have hψ_w' : ∀ r : R, f v (act r w') = ψ r := fun r => by
-      change f v (act r (act u w)) = ψ r
-      rw [← Module.End.mul_apply, ← map_mul, mul_comm r u]
-      exact hu_spec r
-    have hsym2 : ψ (mk Polynomial.X * (c * (s₁ * invR r₂))) = ψ (invR s₁ * r₂) := by
-      have h1 := hψ_sym (invR c * (invR s₁ * r₂))
-      have hlhs : c * (invR c * (invR s₁ * r₂)) = invR s₁ * r₂ := by
-        rw [← mul_assoc, hc_unit, one_mul]
-      have hrhs : mk Polynomial.X * invR (invR c * (invR s₁ * r₂)) =
-          mk Polynomial.X * (c * (s₁ * invR r₂)) := by
-        rw [map_mul, map_mul, hinv_invol, hinv_invol]
-      rw [hlhs, hrhs] at h1
-      exact h1.symm
-    calc
-      f (act (c * invR r₂) w') (act (invR s₁) v)
-          = f (act (invR s₁) v) (act (mk Polynomial.X) (act (c * invR r₂) w')) := by
-            rw [hact_X]; exact (asymm_spec hf _ _).symm
-      _ = f v (act (s₁ * (mk Polynomial.X * (c * invR r₂))) w') := by
-            rw [hact_adj, hinv_invol, ← Module.End.mul_apply, ← map_mul act, ← Module.End.mul_apply, ← map_mul act, mul_assoc]
-      _ = ψ (mk Polynomial.X * (c * (s₁ * invR r₂))) := by rw [hψ_w']; congr 1; ring
-      _ = ψ (invR s₁ * r₂) := hsym2
-      _ = f v (act (invR s₁ * r₂) w') := (hψ_w' _).symm
-      _ = f (act s₁ v) (act r₂ w') := by rw [map_mul, Module.End.mul_apply, ← hact_adj]
-  rw [hSS, hTT, hST_cross, hTS_cross]
-  ring
+end Infra
 
-/-! ## Module 3C: Main Nondegenerate Theorem -/
-
-lemma aeval_recip_eq_zero_iff {F : Type*} [Field F] {V : Type*} [AddCommGroup V] [Module F V]
-    (e : V ≃ₗ[F] V) {g : F[X]} (h0 : g.coeff 0 ≠ 0) (x : V) :
-    Polynomial.aeval (e : Module.End F V) (recip g) x = 0 ↔
-      Polynomial.aeval (e.symm : Module.End F V) g x = 0 := by
-  have h1 : Polynomial.aeval (e : Module.End F V) (recip g) x =
-      (g.coeff 0)⁻¹ • (((e : Module.End F V) ^ g.natDegree)
-        (Polynomial.aeval (e.symm : Module.End F V) g x)) := by
-    rw [recip, ← Polynomial.C_mul', map_mul, Polynomial.aeval_C, aeval_reverse]
-    simp [Module.End.mul_apply, Algebra.algebraMap_eq_smul_one]
-  rw [h1, smul_eq_zero]
-  have hinv0 : (g.coeff 0)⁻¹ ≠ 0 := inv_ne_zero h0
-  have hinj : ∀ k : ℕ, Function.Injective ((e : Module.End F V) ^ k) := by
-    intro k
-    induction k with
-    | zero => intro a b h; simpa using h
-    | succ k ih =>
-      rw [pow_succ']
-      exact e.injective.comp ih
-  constructor
-  · intro h
-    have h2 : ((e : Module.End F V) ^ g.natDegree)
-        (Polynomial.aeval (e.symm : Module.End F V) g x) = 0 := h.resolve_left hinv0
-    exact hinj g.natDegree (by simpa using h2)
-  · intro h
-    right; simp [h]
-
-/-- If `g(σ) x = 0`, then `f x ((recip g)(σ) y) = 0`. -/
-lemma bilin_orth_recip {F : Type*} [Field F] {V : Type*} [AddCommGroup V] [Module F V]
-    [FiniteDimensional F V] {f : LinearMap.BilinForm F V} (hf : Nondegenerate f)
-    {g : F[X]} (_hg0 : g.coeff 0 ≠ 0) {x : V}
-    (hx : Polynomial.aeval (asymm hf : Module.End F V) g x = 0) (y : V) :
-    f x (Polynomial.aeval (asymm hf : Module.End F V) (recip g) y) = 0 := by
-  let σ := asymm hf
-  have h1 : Polynomial.aeval (σ : Module.End F V) (recip g) y =
-      (g.coeff 0)⁻¹ • (Polynomial.aeval (σ.symm : Module.End F V) g
-        (((σ : Module.End F V) ^ g.natDegree) y)) := by
-    rw [recip, ← Polynomial.C_mul', map_mul, Polynomial.aeval_C, aeval_reverse]
-    simp only [Module.End.mul_apply, Algebra.algebraMap_eq_smul_one, LinearMap.smul_apply,
-      Module.End.one_apply]
-    congr 1
-    have hc := asymm_aeval_comm hf (Polynomial.X ^ g.natDegree) g y
-    simpa [Polynomial.aeval_X_pow] using hc
-  rw [h1, map_smul, smul_eq_mul, ← asymm_aeval_adj hf, hx, map_zero, LinearMap.zero_apply, mul_zero]
-
-lemma exists_max_pow_dvd {F : Type*} [Field F] {p μ : F[X]}
-    (hp : Irreducible p) (hμ0 : μ ≠ 0) (hdvd : p ∣ μ) :
-    ∃ e : ℕ, 0 < e ∧ p ^ e ∣ μ ∧ ¬ (p ^ (e + 1) ∣ μ) := by
-  classical
-  have hex : ∃ k : ℕ, ¬ (p ^ (k + 1) ∣ μ) := by
-    refine ⟨μ.natDegree, fun h => ?_⟩
-    have hle := Polynomial.natDegree_le_of_dvd h hμ0
-    rw [Polynomial.natDegree_pow] at hle
-    have hp_pos : 0 < p.natDegree := hp.natDegree_pos
-    have : μ.natDegree + 1 ≤ (μ.natDegree + 1) * p.natDegree :=
-      Nat.le_mul_of_pos_right _ hp_pos
-    omega
-  let e := Nat.find hex
-  have hnot : ¬ (p ^ (e + 1) ∣ μ) := Nat.find_spec hex
-  have he_pos : 0 < e := by
-    by_contra h0
-    have he0 : e = 0 := by omega
-    rw [he0, zero_add, pow_one] at hnot
-    exact hnot hdvd
-  have he_dvd : p ^ e ∣ μ := by
-    have hlt : e - 1 < e := by omega
-    have hspec := Nat.find_min hex hlt
-    push Not at hspec
-    rwa [show e - 1 + 1 = e by omega] at hspec
-  exact ⟨e, he_pos, he_dvd, hnot⟩
-
-/-- A `σ`-invariant submodule is also `σ⁻¹`-invariant and `aeval σ⁻¹`-invariant. -/
-lemma inv_aeval_symm_of_inv {F : Type*} [Field F] {V : Type*} [AddCommGroup V] [Module F V]
-    [FiniteDimensional F V] (σ : V ≃ₗ[F] V) {U : Submodule F V}
-    (hU_inv : ∀ u ∈ U, σ u ∈ U) (h : F[X]) {u : V} (hu : u ∈ U) :
-    Polynomial.aeval (σ.symm : Module.End F V) h u ∈ U := by
-  have hU_symm : ∀ x ∈ U, σ.symm x ∈ U := by
-    let σU : U →ₗ[F] U :=
-      { toFun := fun x => ⟨σ x.1, hU_inv x.1 x.2⟩
-        map_add' := fun a b => by ext; simp
-        map_smul' := fun c a => by ext; simp }
-    have hinj : Function.Injective σU := fun a b hab =>
-      Subtype.ext (σ.injective (congrArg Subtype.val hab))
-    have hsurj : Function.Surjective σU :=
-      (LinearMap.injective_iff_surjective_of_finrank_eq_finrank rfl).mp hinj
-    intro x hx
-    obtain ⟨x', hx'⟩ := hsurj ⟨x, hx⟩
-    have heq : σ.symm x = x'.1 := by
-      apply σ.injective
-      rw [σ.apply_symm_apply]
-      exact (congrArg Subtype.val hx').symm
-    rw [heq]; exact x'.2
-  induction h using Polynomial.induction_on' with
-  | add a b ha hb => rw [map_add, LinearMap.add_apply]; exact U.add_mem ha hb
-  | monomial k a =>
-    rw [Polynomial.aeval_monomial, Module.End.mul_apply, Algebra.algebraMap_eq_smul_one,
-      LinearMap.smul_apply, Module.End.one_apply]
-    apply U.smul_mem
-    induction k with
-    | zero => simpa using hu
-    | succ k ihk => rw [pow_succ', Module.End.mul_apply]; exact hU_symm _ ihk
-
-/-- Cyclic submodule `{ g(T) v | g : F[X] }`. -/
-noncomputable def cyclicSubmodule {F : Type*} [Field F] {V : Type*} [AddCommGroup V] [Module F V]
-    (T : Module.End F V) (v : V) : Submodule F V :=
-  LinearMap.range
-    { toFun := fun g : F[X] => Polynomial.aeval T g v
-      map_add' := fun a b => by simp
-      map_smul' := fun c a => by rw [map_smul, LinearMap.smul_apply, RingHom.id_apply] }
-
-lemma mem_cyclicSubmodule {F : Type*} [Field F] {V : Type*} [AddCommGroup V] [Module F V]
-    (T : Module.End F V) (v x : V) :
-    x ∈ cyclicSubmodule T v ↔ ∃ g : F[X], Polynomial.aeval T g v = x := Iff.rfl
-
-/-- A Bézout identity lifts a vector in a primary cyclic submodule to its last nonzero layer. -/
-private lemma aeval_bezout_step {F : Type*} [Field F] {V : Type*} [AddCommGroup V] [Module F V]
-    {T : Module.End F V} {v : V} {p s a b : F[X]} {e k : ℕ}
-    (hk : k < e) (bezout : a * s + b * p ^ e = 1)
-    (annihilates : Polynomial.aeval T (p ^ e) v = 0) :
-    Polynomial.aeval T (a * p ^ (e - 1 - k)) (Polynomial.aeval T (p ^ k * s) v) =
-      Polynomial.aeval T (p ^ (e - 1)) v := by
-  rw [← Module.End.mul_apply, ← map_mul]
-  have hpow : p ^ (e - 1 - k) * p ^ k = p ^ (e - 1) := by
-    rw [← pow_add, show e - 1 - k + k = e - 1 by omega]
-  have hpoly : a * p ^ (e - 1 - k) * (p ^ k * s) =
-      p ^ (e - 1) - b * p ^ (e - 1) * p ^ e := by
-    calc
-      a * p ^ (e - 1 - k) * (p ^ k * s) = (a * s) * (p ^ (e - 1 - k) * p ^ k) := by ring
-      _ = (1 - b * p ^ e) * p ^ (e - 1) := by
-        rw [hpow]
-        linear_combination bezout * p ^ (e - 1)
-      _ = p ^ (e - 1) - b * p ^ (e - 1) * p ^ e := by ring
-  rw [hpoly, map_sub, LinearMap.sub_apply, map_mul, Module.End.mul_apply, annihilates, map_zero,
-    sub_zero]
-
-lemma good_of_nondegenerate_aux {F : Type*} [Field F] :
-    ∀ (n : ℕ) {V : Type*} [AddCommGroup V] [Module F V] [FiniteDimensional F V],
-      Module.finrank F V ≤ n →
-      ∀ {f : LinearMap.BilinForm F V}, Nondegenerate f → Good f := by
+/-- I5: the main induction. -/
+theorem good_induction {F : Type} [Field F]
+    (hex : ∀ (V : Type) [AddCommGroup V] [Module F V] [FiniteDimensional F V]
+      (B : LinearMap.BilinForm F V), Nontrivial V →
+      ∃ W W' : Submodule F V, W ≠ ⊥ ∧ OrthSummand B W W' ∧ Good (B.restrict W))
+    (V : Type) [AddCommGroup V] [Module F V] [FiniteDimensional F V]
+    (B : LinearMap.BilinForm F V) : Good B := by
+  suffices H : ∀ n : ℕ, ∀ (V : Type) [AddCommGroup V] [Module F V] [FiniteDimensional F V]
+      (B : LinearMap.BilinForm F V), Module.finrank F V = n → Good B from H _ V B rfl
   intro n
   induction n using Nat.strong_induction_on with
-  | h n ih =>
-    classical
-    intro V _ _ _ hfin f hf
-    by_cases hdim0 : Module.finrank F V = 0
-    · have : Subsingleton V := Module.finrank_zero_iff.mp hdim0
-      exact ⟨LinearEquiv.refl F V, fun x y => by rw [Subsingleton.elim x y]; rfl⟩
-    have hdim_pos : 0 < Module.finrank F V := by omega
-    let σ := asymm hf
-    -- Helper: if U is nonzero, proper, σ-invariant, and nondegenerate, split and finish by IH
-    have split_finish : ∀ U : Submodule F V, U ≠ ⊥ → U ≠ ⊤ →
-        (∀ u ∈ U, σ u ∈ U) → Nondegenerate (f.restrict U) → Good f := by
-      intro U hUbot hUtop hUinv hUnd
-      obtain ⟨hUW, horth, hWnd⟩ := split_of_invariant_nondegenerate hf hUinv hUnd
-      set W : Submodule F V :=
-        { carrier := { w | ∀ u ∈ U, f u w = 0 }
-          add_mem' := fun ha hb u hu => by simp [ha u hu, hb u hu]
-          zero_mem' := fun u _ => by simp
-          smul_mem' := fun r _ hx u hu => by simp [hx u hu] }
-      have hUpos : 0 < Module.finrank F U := Module.finrank_pos_iff_exists_ne_zero.mpr (by
-        rcases Submodule.exists_mem_ne_zero_of_ne_bot hUbot with ⟨u, hu, hne⟩
-        exact ⟨⟨u, hu⟩, by simpa using hne⟩)
-      have hWpos : 0 < Module.finrank F W := by
-        by_contra hW0
-        have hWbot : W = ⊥ := Submodule.finrank_eq_zero.mp (by omega)
-        have htop := hUW.sup_eq_top
-        rw [hWbot, sup_bot_eq] at htop
-        exact hUtop htop
-      have hadd := Submodule.finrank_sup_add_finrank_inf_eq U W
-      rw [hUW.sup_eq_top, hUW.inf_eq_bot, finrank_top, finrank_bot, add_zero] at hadd
-      have hU_lt : Module.finrank F U < n := by omega
-      have hW_lt : Module.finrank F W < n := by omega
-      exact good_of_isCompl hUW horth
-        (ih (Module.finrank F U) hU_lt le_rfl hUnd)
-        (ih (Module.finrank F W) hW_lt le_rfl hWnd)
-    -- Minimal polynomial of σ
-    let μ : F[X] := minpoly F (σ : Module.End F V)
-    have hσ_int : IsIntegral F (σ : Module.End F V) := Algebra.IsIntegral.isIntegral _
-    have hμ_mon : μ.Monic := minpoly.monic hσ_int
-    have hμ_ne : μ ≠ 0 := hμ_mon.ne_zero
-    have hμ_aeval : Polynomial.aeval (σ : Module.End F V) μ = 0 := minpoly.aeval F _
-    have hμ_deg : 0 < μ.natDegree := by
-      by_contra h0
-      have hd0 : μ.natDegree = 0 := by omega
-      have hμ1 : μ = 1 := by
-        rw [Polynomial.eq_C_of_natDegree_eq_zero hd0]
-        have : μ.coeff 0 = 1 := by rw [← hd0]; exact hμ_mon.leadingCoeff
-        rw [this, map_one]
-      rw [hμ1, map_one] at hμ_aeval
-      obtain ⟨x, hx⟩ : ∃ x : V, x ≠ 0 := Module.finrank_pos_iff_exists_ne_zero.mp hdim_pos
-      have := LinearMap.congr_fun hμ_aeval x
-      exact hx (by simpa using this)
-    have hμ_c0 : μ.coeff 0 ≠ 0 := by
-      intro hc0
-      have hdvd : Polynomial.X ∣ μ := Polynomial.X_dvd_iff.mpr hc0
-      obtain ⟨q, hq⟩ := hdvd
-      have hq_ne : q ≠ 0 := fun h => by rw [h, mul_zero] at hq; exact hμ_ne hq
-      have hq_aeval : Polynomial.aeval (σ : Module.End F V) q = 0 := by
-        ext x
-        have h1 : (σ : Module.End F V) (Polynomial.aeval (σ : Module.End F V) q x) = 0 := by
-          have := LinearMap.congr_fun hμ_aeval x
-          rw [hq, map_mul, Polynomial.aeval_X, Module.End.mul_apply] at this
-          exact this
-        exact σ.injective (by simpa using h1)
-      have hμ_dvd_q : μ ∣ q := minpoly.dvd F _ hq_aeval
-      have hle := Polynomial.natDegree_le_of_dvd hμ_dvd_q hq_ne
-      have hdeg_q : μ.natDegree = q.natDegree + 1 := by
-        rw [hq, Polynomial.natDegree_X_mul hq_ne]
-      omega
-    have hμ_rec : recip μ = μ := by
-      have haev_inv : Polynomial.aeval (σ.symm : Module.End F V) μ = 0 := by
-        ext y
-        apply nondegenerate_flip hf
-        intro x
-        change f x (Polynomial.aeval (σ.symm : Module.End F V) μ y) = 0
-        rw [← asymm_aeval_adj hf, hμ_aeval, LinearMap.zero_apply, map_zero, LinearMap.zero_apply]
-      have haev_rec : Polynomial.aeval (σ : Module.End F V) (recip μ) = 0 := by
-        ext x
-        exact (aeval_recip_eq_zero_iff σ hμ_c0 x).mpr (by rw [haev_inv]; rfl)
-      have hdvd : μ ∣ recip μ := minpoly.dvd F _ haev_rec
-      obtain ⟨q, hq⟩ := hdvd
-      have hrec_mon : (recip μ).Monic := recip_monic hμ_c0
-      have hrec_deg : (recip μ).natDegree = μ.natDegree := recip_natDegree hμ_c0
-      have hq_ne : q ≠ 0 := fun h => by rw [h, mul_zero] at hq; exact hrec_mon.ne_zero hq
-      have hq_deg : q.natDegree = 0 := by
-        have := Polynomial.natDegree_mul hμ_ne hq_ne
-        rw [← hq, hrec_deg] at this; omega
-      have hq_lc : q.leadingCoeff = 1 := by
-        have := congrArg Polynomial.leadingCoeff hq
-        rw [Polynomial.leadingCoeff_mul, hμ_mon.leadingCoeff, hrec_mon.leadingCoeff, one_mul] at this
-        exact this.symm
-      have hq1 : q = 1 := by
-        rw [Polynomial.eq_C_of_natDegree_eq_zero hq_deg]
-        have : q.coeff 0 = 1 := by rw [← hq_deg]; exact hq_lc
-        rw [this, map_one]
-      rw [hq, hq1, mul_one]
-    -- Pick a monic irreducible factor p of μ
-    obtain ⟨p', hp'_irr, hp'_dvd⟩ := Polynomial.exists_irreducible_of_natDegree_pos hμ_deg
-    have hp'_lc : p'.leadingCoeff ≠ 0 := Polynomial.leadingCoeff_ne_zero.mpr hp'_irr.ne_zero
-    let p : F[X] := (p'.leadingCoeff)⁻¹ • p'
-    have hp_mon : p.Monic := by
-      dsimp only [p]
-      rw [Polynomial.Monic, Polynomial.leadingCoeff, natDegree_smul_ne_zero (inv_ne_zero hp'_lc),
-        Polynomial.coeff_smul, smul_eq_mul, Polynomial.coeff_natDegree]
-      exact inv_mul_cancel₀ hp'_lc
-    have hp_irr : Irreducible p := by
-      have hu : IsUnit (Polynomial.C (p'.leadingCoeff)⁻¹ : F[X]) :=
-        Polynomial.isUnit_C.mpr (isUnit_iff_ne_zero.mpr (inv_ne_zero hp'_lc))
-      have heq : p = Polynomial.C (p'.leadingCoeff)⁻¹ * p' := (Polynomial.C_mul' _ _).symm
-      rw [heq]
-      exact (associated_unit_mul_left p' _ hu).symm.irreducible hp'_irr
-    have hp_dvd : p ∣ μ := by
-      obtain ⟨r, hr⟩ := hp'_dvd
-      refine ⟨p'.leadingCoeff • r, ?_⟩
-      dsimp only [p]
-      rw [hr, smul_mul_smul_comm, inv_mul_cancel₀ hp'_lc, one_smul]
-    have hp0 : p.coeff 0 ≠ 0 := by
-      intro h0
-      obtain ⟨r, hr⟩ := hp_dvd
-      have := congrArg (fun g => g.coeff 0) hr
-      rw [Polynomial.mul_coeff_zero, h0, zero_mul] at this
-      exact hμ_c0 this
-    obtain ⟨e, he_pos, hpe_dvd, hpe1_ndvd⟩ := exists_max_pow_dvd hp_irr hμ_ne hp_dvd
-    obtain ⟨q, hμ_eq⟩ := hpe_dvd
-    have hp_ndvd_q : ¬ (p ∣ q) := by
-      intro h
-      obtain ⟨q', rfl⟩ := h
-      apply hpe1_ndvd
-      refine ⟨q', ?_⟩
-      rw [hμ_eq, pow_succ, mul_assoc]
-    have hcop_pq : IsCoprime (p ^ e) q :=
-      ((hp_irr.coprime_iff_not_dvd).mpr hp_ndvd_q).pow_left
-    have hpe0 : (p ^ e).coeff 0 ≠ 0 := by
-      rw [Polynomial.coeff_zero_eq_eval_zero, Polynomial.eval_pow,
-        ← Polynomial.coeff_zero_eq_eval_zero]
-      exact pow_ne_zero e hp0
-    have hpe10 : (p ^ (e - 1)).coeff 0 ≠ 0 := by
-      rw [Polynomial.coeff_zero_eq_eval_zero, Polynomial.eval_pow,
-        ← Polynomial.coeff_zero_eq_eval_zero]
-      exact pow_ne_zero _ hp0
-    -- Helper: annihilator of any v with p^e(σ) v = 0 and p^(e-1)(σ) v ≠ 0 is exactly (p^e)
-    have ann_iff_pe : ∀ (v : V),
-        Polynomial.aeval (σ : Module.End F V) (p ^ e) v = 0 →
-        Polynomial.aeval (σ : Module.End F V) (p ^ (e - 1)) v ≠ 0 →
-        ∀ g : F[X], Polynomial.aeval (σ : Module.End F V) g v = 0 ↔ p ^ e ∣ g := by
-      intro v hv_e hv_e1 g
-      constructor
-      · intro hg0
-        by_contra hndvd
-        obtain ⟨k, hk, s, rfl, hcop⟩ := exists_pow_mul_coprime hp_irr hndvd
-        obtain ⟨a, b, hab⟩ := hcop
-        have h1 : Polynomial.aeval (σ : Module.End F V) (a * p ^ (e - 1 - k))
-            (Polynomial.aeval (σ : Module.End F V) (p ^ k * s) v) =
-            Polynomial.aeval (σ : Module.End F V) (p ^ (e - 1)) v := by
-          exact aeval_bezout_step hk hab hv_e
-        rw [hg0, map_zero] at h1
-        exact hv_e1 h1.symm
-      · rintro ⟨r, rfl⟩
-        rw [mul_comm, map_mul, Module.End.mul_apply, hv_e, map_zero]
-    -- Find v with p^e(σ) v = 0 and p^(e-1)(σ) v ≠ 0
-    have hex_v : ∃ v : V, Polynomial.aeval (σ : Module.End F V) (p ^ e) v = 0 ∧
-        Polynomial.aeval (σ : Module.End F V) (p ^ (e - 1)) v ≠ 0 := by
-      have hne_end : Polynomial.aeval (σ : Module.End F V) (p ^ (e - 1) * q) ≠ 0 := by
-        intro h0
-        have hdvd : μ ∣ p ^ (e - 1) * q := minpoly.dvd F _ h0
-        have hq_ne : q ≠ 0 := fun h => by rw [h, mul_zero] at hμ_eq; exact hμ_ne hμ_eq
-        have hle := Polynomial.natDegree_le_of_dvd hdvd
-          (mul_ne_zero (pow_ne_zero _ hp_mon.ne_zero) hq_ne)
-        rw [Polynomial.natDegree_mul (pow_ne_zero _ hp_mon.ne_zero) hq_ne,
-          Polynomial.natDegree_pow] at hle
-        rw [hμ_eq, Polynomial.natDegree_mul (pow_ne_zero _ hp_mon.ne_zero) hq_ne,
-          Polynomial.natDegree_pow] at hle
-        have hp_pos : 0 < p.natDegree := hp_irr.natDegree_pos
-        have hsub : e = (e - 1) + 1 := by omega
-        have hlt : (e - 1) * p.natDegree < e * p.natDegree := by
-          conv_rhs => rw [hsub, add_mul, one_mul]
+  | _ n ih =>
+    intro V _ _ _ B hn
+    by_cases hV : Nontrivial V
+    · obtain ⟨W, W', hW, hO, hG⟩ := hex V B hV
+      have hfin := Submodule.finrank_add_eq_of_isCompl hO.1
+      have hpos : Module.finrank F W ≠ 0 := fun h0 => hW (Submodule.finrank_eq_zero.mp h0)
+      exact good_of_orthSummand B W W' hO hG
+        (ih (Module.finrank F W') (by omega) W' (B.restrict W') rfl)
+    · rw [not_nontrivial_iff_subsingleton] at hV
+      refine ⟨LinearEquiv.refl F V, fun x y => ?_⟩
+      rw [Subsingleton.elim x 0, Subsingleton.elim y 0]
+      simp
+
+section NondegParts
+variable {F : Type} [Field F] {V : Type} [AddCommGroup V] [Module F V] [FiniteDimensional F V]
+
+/-- P0: `σ` is an isometry. -/
+theorem cosq_isometry (B : LinearMap.BilinForm F V) (σ : V ≃ₗ[F] V) (hσ : IsCosq B σ)
+    (u v : V) : B (σ u) (σ v) = B u v :=
+  inf_isometry B σ hσ u v
+
+end NondegParts
+
+-- ===== part cyc =====
+section cycInfra
+variable {F : Type} [Field F] {V : Type} [AddCommGroup V] [Module F V]
+
+theorem cyc_good_of_basis_equiv {ι : Type} (B : LinearMap.BilinForm F V)
+    (b : Module.Basis ι F V) (P : V ≃ₗ[F] V)
+    (h : ∀ i j, B (P (b i)) (P (b j)) = B (b j) (b i)) : Good B := by
+  refine ⟨P, ?_⟩
+  have key : (B.compl₁₂ (P : V →ₗ[F] V) (P : V →ₗ[F] V)) = B.flip := by
+    refine LinearMap.BilinForm.ext_basis b ?_
+    intro i j
+    simpa using h i j
+  intro x y
+  have := congrArg (fun f => f x y) key
+  simpa using this
+
+theorem cyc_shift {n : ℕ} (B : LinearMap.BilinForm F V) (b : Module.Basis (Fin n) F V)
+    (h : ∀ (i j : ℕ) (hi : i + 1 < n) (hj : j + 1 < n),
+      B (b ⟨i, by omega⟩) (b ⟨j, by omega⟩) = B (b ⟨i + 1, hi⟩) (b ⟨j + 1, hj⟩)) :
+    ∀ (k i j : ℕ) (hi : i + k < n) (hj : j + k < n),
+      B (b ⟨i, by omega⟩) (b ⟨j, by omega⟩) = B (b ⟨i + k, hi⟩) (b ⟨j + k, hj⟩) := by
+  intro k
+  induction k with
+  | zero => intro i j hi hj; rfl
+  | succ k ih =>
+    intro i j hi hj
+    rw [ih i j (by omega) (by omega), h (i + k) (j + k) (by omega) (by omega)]
+    rfl
+
+theorem cyc_gram {n : ℕ} (B : LinearMap.BilinForm F V) (b : Module.Basis (Fin n) F V)
+    (h : ∀ (i j : ℕ) (hi : i + 1 < n) (hj : j + 1 < n),
+      B (b ⟨i, by omega⟩) (b ⟨j, by omega⟩) = B (b ⟨i + 1, hi⟩) (b ⟨j + 1, hj⟩))
+    (a a' c c' : Fin n) (hac : (a : ℕ) + c' = c + a') :
+    B (b a) (b a') = B (b c) (b c') := by
+  obtain ⟨a, ha⟩ := a
+  obtain ⟨a', ha'⟩ := a'
+  obtain ⟨c, hc⟩ := c
+  obtain ⟨c', hc'⟩ := c'
+  simp only at hac
+  rcases le_total a c with hle | hle
+  · obtain ⟨k, hk⟩ := Nat.exists_eq_add_of_le hle
+    have hk' : c' = a' + k := by omega
+    subst hk hk'
+    exact cyc_shift B b h k a a' hc hc'
+  · obtain ⟨k, hk⟩ := Nat.exists_eq_add_of_le hle
+    have hk' : a' = c' + k := by omega
+    subst hk hk'
+    exact (cyc_shift B b h k c c' ha ha').symm
+
+end cycInfra
+
+section Infra
+variable {F : Type} [Field F] {V : Type} [AddCommGroup V] [Module F V]
+
+/-- I3 Toeplitz Gram matrix ⇒ Good (reversal of the basis). -/
+theorem good_of_toeplitz {n : ℕ} (B : LinearMap.BilinForm F V) (b : Module.Basis (Fin n) F V)
+    (h : ∀ (i j : ℕ) (hi : i + 1 < n) (hj : j + 1 < n),
+      B (b ⟨i, by omega⟩) (b ⟨j, by omega⟩) = B (b ⟨i + 1, hi⟩) (b ⟨j + 1, hj⟩)) :
+    Good B := by
+  apply cyc_good_of_basis_equiv B b (b.equiv b Fin.revPerm)
+  intro i j
+  rw [Module.Basis.equiv_apply, Module.Basis.equiv_apply]
+  apply cyc_gram B b h
+  have hi := i.isLt
+  have hj := j.isLt
+  simp only [Fin.revPerm_apply, Fin.val_rev]
+  omega
+
+end Infra
+
+section cycMech
+variable {F : Type} [Field F] {V : Type} [AddCommGroup V] [Module F V]
+
+theorem cyc_isometry (B : LinearMap.BilinForm F V) (σ : V ≃ₗ[F] V) (hσ : IsCosq B σ)
+    (u v : V) : B (σ u) (σ v) = B u v := by
+  rw [← hσ (σ u) v, ← hσ v u]
+
+end cycMech
+
+section Mech
+variable {F : Type} [Field F] {V : Type} [AddCommGroup V] [Module F V] [FiniteDimensional F V]
+
+/-- M1: cyclic subspaces are Good (Krylov basis has Toeplitz Gram matrix). -/
+theorem good_cyclic (B : LinearMap.BilinForm F V) (σ : V ≃ₗ[F] V) (hσ : IsCosq B σ) (z : V) :
+    Good (B.restrict (orbitSpan σ {z})) := by
+  classical
+  set v : ℕ → V := fun i => (σ ^ i) z with hv
+  let P : ℕ → Prop := fun k => LinearIndependent F (fun i : Fin k => v i)
+  have hex : ∃ k, ¬ P (k + 1) := by
+    refine ⟨Module.finrank F V, fun hli => ?_⟩
+    have := hli.fintype_card_le_finrank
+    simp at this
+  let k := Nat.find hex
+  have hk1 : ¬ P (k + 1) := Nat.find_spec hex
+  have hk0 : P k := by
+    rcases Nat.eq_zero_or_pos k with h0 | hpos
+    · rw [h0]; exact linearIndependent_empty_type
+    · obtain ⟨m, hm⟩ : ∃ m, k = m + 1 := ⟨k - 1, by omega⟩
+      have := Nat.find_min hex (show m < k by omega)
+      rw [hm]; exact not_not.mp this
+  set S := Submodule.span F (Set.range (fun i : Fin k => v i)) with hS
+  have hvk : v k ∈ S := by
+    by_contra hne
+    apply hk1
+    have : (fun i : Fin (k + 1) => v i) = Fin.snoc (fun i : Fin k => v i) (v k) := by
+      funext i
+      refine Fin.lastCases ?_ (fun j => ?_) i
+      · simp
+      · simp
+    show LinearIndependent F (fun i : Fin (k + 1) => v i)
+    rw [this]
+    exact linearIndependent_finSnoc.mpr ⟨hk0, hne⟩
+  have hvS : ∀ i, i ≤ k → v i ∈ S := by
+    intro i hi
+    rcases lt_or_eq_of_le hi with hlt | heq
+    · exact Submodule.subset_span ⟨⟨i, hlt⟩, rfl⟩
+    · rw [heq]; exact hvk
+  have hσS : ∀ s ∈ S, σ s ∈ S := by
+    intro s hs
+    have : S ≤ S.comap (σ : V →ₗ[F] V) := by
+      rw [hS, Submodule.span_le]
+      rintro _ ⟨i, rfl⟩
+      show σ (v i) ∈ S
+      have : σ (v i) = v (i + 1) := by simp [hv, pow_succ']
+      rw [this]; exact hvS _ (by omega)
+    exact this hs
+  have hσsymmS : ∀ s ∈ S, σ.symm s ∈ S := by
+    have hle : S.map (σ : V →ₗ[F] V) ≤ S := by
+      rintro _ ⟨t, ht, rfl⟩; exact hσS t ht
+    have heq : S.map (σ : V →ₗ[F] V) = S :=
+      Submodule.eq_of_le_of_finrank_eq hle (LinearEquiv.finrank_map_eq σ S)
+    intro s hs
+    rw [← heq] at hs
+    obtain ⟨t, ht, rfl⟩ := hs
+    simpa using ht
+  have hzpow : ∀ m : ℤ, ∀ s ∈ S, (σ ^ m) s ∈ S := by
+    intro m
+    induction m using Int.induction_on with
+    | zero => intro s hs; simpa using hs
+    | succ m ih =>
+      intro s hs
+      rw [zpow_add_one, LinearEquiv.mul_apply]
+      exact ih _ (hσS s hs)
+    | pred m ih =>
+      intro s hs
+      rw [zpow_sub_one, LinearEquiv.mul_apply, LinearEquiv.coe_inv]
+      exact ih _ (hσsymmS s hs)
+  have hzS : z ∈ S := by simpa [hv] using hvS 0 (Nat.zero_le _)
+  have hW : orbitSpan σ {z} = S := by
+    apply le_antisymm
+    · unfold orbitSpan
+      rw [Submodule.span_le]
+      rintro _ ⟨m, s, hs, rfl⟩
+      rw [Set.mem_singleton_iff] at hs
+      subst hs
+      exact hzpow m _ hzS
+    · rw [hS, Submodule.span_le]
+      rintro _ ⟨i, rfl⟩
+      unfold orbitSpan
+      exact Submodule.subset_span ⟨((i : ℕ) : ℤ), z, rfl, by simp [hv]⟩
+  let b0 := Module.Basis.span hk0
+  let b : Module.Basis (Fin k) F (orbitSpan σ {z}) := b0.map (LinearEquiv.ofEq _ _ hW.symm)
+  have hb : ∀ i, (b i : V) = v i := by intro i; simp [b, b0]
+  apply good_of_toeplitz (B.restrict (orbitSpan σ {z})) b
+  intro i j hi hj
+  change B (b ⟨i, by omega⟩ : V) (b ⟨j, by omega⟩ : V) = B (b ⟨i + 1, hi⟩ : V) (b ⟨j + 1, hj⟩ : V)
+  rw [hb, hb, hb, hb]
+  show B (v i) (v j) = B (v (i + 1)) (v (j + 1))
+  simp only [hv, pow_succ', LinearEquiv.mul_apply]
+  rw [cyc_isometry B σ hσ]
+
+end Mech
+
+-- ===== part tw =====
+section TwHelpers
+variable {F : Type} [Field F] {V : Type} [AddCommGroup V] [Module F V]
+
+theorem tw_one_apply (v : V) : (1 : V ≃ₗ[F] V) v = v := rfl
+
+theorem tw_iso (B : LinearMap.BilinForm F V) (σ : V ≃ₗ[F] V) (hσ : IsCosq B σ) (u v : V) :
+    B (σ u) (σ v) = B u v := by
+  rw [← hσ (σ u) v, hσ v u]
+
+theorem tw_iso_nat (B : LinearMap.BilinForm F V) (σ : V ≃ₗ[F] V) (hσ : IsCosq B σ) (n : ℕ)
+    (u v : V) : B ((σ ^ n) u) ((σ ^ n) v) = B u v := by
+  induction n generalizing u v with
+  | zero => simp
+  | succ n ih =>
+    rw [pow_succ, LinearEquiv.mul_apply, LinearEquiv.mul_apply, ih, tw_iso B σ hσ]
+
+theorem tw_iso_zpow (B : LinearMap.BilinForm F V) (σ : V ≃ₗ[F] V) (hσ : IsCosq B σ) (m : ℤ)
+    (u v : V) : B ((σ ^ m) u) ((σ ^ m) v) = B u v := by
+  rcases Int.eq_nat_or_neg m with ⟨n, rfl | rfl⟩
+  · rw [zpow_natCast, tw_iso_nat B σ hσ]
+  · rw [← tw_iso_nat B σ hσ n, ← LinearEquiv.mul_apply, ← LinearEquiv.mul_apply,
+      ← zpow_natCast, ← zpow_add, add_neg_cancel, zpow_zero, tw_one_apply, tw_one_apply]
+
+theorem tw_apply_zpow (σ : V ≃ₗ[F] V) (r s : ℤ) (v : V) :
+    (σ ^ r) ((σ ^ s) v) = (σ ^ (r + s)) v := by
+  rw [← LinearEquiv.mul_apply, ← zpow_add]
+
+theorem tw_gram (B : LinearMap.BilinForm F V) (σ : V ≃ₗ[F] V) (hσ : IsCosq B σ) (r s : ℤ)
+    (u v : V) : B ((σ ^ r) u) ((σ ^ s) v) = B u ((σ ^ (s - r)) v) := by
+  rw [← tw_iso_zpow B σ hσ (-r), tw_apply_zpow, tw_apply_zpow, neg_add_cancel, zpow_zero,
+    tw_one_apply]
+  congr 3
+  ring
+
+theorem tw_gram_left (B : LinearMap.BilinForm F V) (σ : V ≃ₗ[F] V) (hσ : IsCosq B σ) (r : ℤ)
+    (u v : V) : B ((σ ^ r) u) v = B u ((σ ^ (-r)) v) := by
+  have := tw_gram B σ hσ r 0 u v
+  rw [zpow_zero, tw_one_apply] at this
+  rw [this, zero_sub]
+
+theorem tw_flip (B : LinearMap.BilinForm F V) (σ : V ≃ₗ[F] V) (hσ : IsCosq B σ) (k : ℤ)
+    (u v : V) : B u ((σ ^ k) v) = B v ((σ ^ (1 - k)) u) := by
+  rw [hσ ((σ ^ k) v) u]
+  have h1 : σ u = (σ ^ (1 : ℤ)) u := by rw [zpow_one]
+  rw [h1, tw_gram B σ hσ k 1]
+
+theorem tw_orbit_stable (σ : V ≃ₗ[F] V) (S : Set V) (m : ℤ) (w : V)
+    (hw : w ∈ orbitSpan σ S) : (σ ^ m) w ∈ orbitSpan σ S := by
+  have hle : (orbitSpan σ S).map ((σ ^ m : V ≃ₗ[F] V) : V →ₗ[F] V) ≤ orbitSpan σ S := by
+    unfold orbitSpan
+    rw [Submodule.map_span_le]
+    rintro _ ⟨k, s, hs, rfl⟩
+    apply Submodule.subset_span
+    exact ⟨m + k, s, hs, by rw [LinearEquiv.coe_coe, tw_apply_zpow]⟩
+  exact hle ⟨w, hw, rfl⟩
+
+theorem tw_orbit_mem (σ : V ≃ₗ[F] V) (S : Set V) (m : ℤ) (s : V) (hs : s ∈ S) :
+    (σ ^ m) s ∈ orbitSpan σ S :=
+  Submodule.subset_span ⟨m, s, hs, rfl⟩
+
+theorem tw_pev_mem (σ : V ≃ₗ[F] V) (S : Set V) (f : F[X]) (w : V)
+    (hw : w ∈ orbitSpan σ S) : pev σ f w ∈ orbitSpan σ S := by
+  have hpow : ∀ n : ℕ, ∀ w ∈ orbitSpan σ S, ((σ : Module.End F V) ^ n) w ∈ orbitSpan σ S := by
+    intro n
+    induction n with
+    | zero => intro w hw; simpa using hw
+    | succ n ih =>
+      intro w hw
+      rw [pow_succ', Module.End.mul_apply]
+      have := tw_orbit_stable σ S 1 _ (ih w hw)
+      rwa [zpow_one] at this
+  unfold pev
+  induction f using Polynomial.induction_on' with
+  | add p q hp hq => rw [map_add, LinearMap.add_apply]; exact Submodule.add_mem _ hp hq
+  | monomial n c =>
+    rw [Polynomial.aeval_monomial, Module.End.mul_apply, Module.algebraMap_end_apply]
+    exact Submodule.smul_mem _ _ (hpow n w hw)
+
+theorem tw_core [FiniteDimensional F V] (B : LinearMap.BilinForm F V) (W : Submodule F V)
+    {ι : Type} (c d : ι → V) (hc : ∀ i, c i ∈ W) (hd : ∀ i, d i ∈ W)
+    (hli : LinearIndependent F c) (hsp : W ≤ Submodule.span F (Set.range c))
+    (hnd : (B.restrict W).Nondegenerate)
+    (h : ∀ u v, B (d u) (d v) = B (c v) (c u)) : Good (B.restrict W) := by
+  classical
+  let cW : ι → W := fun i => ⟨c i, hc i⟩
+  have hli' : LinearIndependent F cW := by
+    apply LinearIndependent.of_comp W.subtype
+    exact hli
+  have hsp' : ⊤ ≤ Submodule.span F (Set.range cW) := by
+    rintro ⟨w, hw⟩ -
+    have hw2 := hsp hw
+    have hmap : Submodule.span F (Set.range c) =
+        (Submodule.span F (Set.range cW)).map W.subtype := by
+      rw [Submodule.map_span, ← Set.range_comp]
+      rfl
+    rw [hmap] at hw2
+    obtain ⟨w', hw', hw'eq⟩ := hw2
+    have : w' = ⟨w, hw⟩ := Subtype.ext hw'eq
+    rw [← this]
+    exact hw'
+  let bW := Module.Basis.mk hli' hsp'
+  let P : W →ₗ[F] W := bW.constr F (fun i => ⟨d i, hd i⟩)
+  have hPb : ∀ i, P (bW i) = ⟨d i, hd i⟩ := fun i => bW.constr_basis F _ i
+  have hbW : ∀ i, bW i = cW i := fun i => Module.Basis.mk_apply hli' hsp' i
+  have hP : ∀ u v : W, B.restrict W (P u) (P v) = B.restrict W v u := by
+    have key : (B.restrict W).compl₁₂ P P = (B.restrict W).flip := by
+      apply LinearMap.ext_basis bW bW
+      intro i j
+      rw [LinearMap.compl₁₂_apply]
+      show B.restrict W (P (bW i)) (P (bW j)) = B.restrict W (bW j) (bW i)
+      rw [hPb, hPb, hbW, hbW]
+      exact h i j
+    intro u v
+    have := LinearMap.congr_fun₂ key u v
+    rw [LinearMap.compl₁₂_apply] at this
+    exact this
+  have hinj : Function.Injective P := by
+    rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
+    intro u hu
+    apply hnd.2 u
+    intro v
+    rw [← hP, hu, map_zero, LinearMap.zero_apply]
+  exact ⟨LinearEquiv.ofInjectiveEndo P hinj, fun u v => hP u v⟩
+
+end TwHelpers
+
+section Mech
+variable {F : Type} [Field F] {V : Type} [AddCommGroup V] [Module F V] [FiniteDimensional F V]
+
+/-- M2: twisted two-generator mechanism. -/
+theorem good_twisted (B : LinearMap.BilinForm F V) (σ : V ≃ₗ[F] V) (hσ : IsCosq B σ) (x y : V)
+    (a b : ℕ)
+    (hli : LinearIndependent F
+      (Sum.elim (fun i : Fin a => (σ ^ (i : ℤ)) x) (fun j : Fin b => (σ ^ (j : ℤ)) y)))
+    (hsp : orbitSpan σ {x, y} ≤ Submodule.span F (Set.range
+      (Sum.elim (fun i : Fin a => (σ ^ (i : ℤ)) x) (fun j : Fin b => (σ ^ (j : ℤ)) y))))
+    (hnd : (B.restrict (orbitSpan σ {x, y})).Nondegenerate)
+    (e : F[X])
+    (h1 : ∀ m : ℤ, B x ((σ ^ m) (pev σ e y)) = B y ((σ ^ m) x))
+    (h2 : ∀ m : ℤ, B (pev σ e y) ((σ ^ m) (pev σ e y)) = B y ((σ ^ m) y)) :
+    Good (B.restrict (orbitSpan σ {x, y})) := by
+  have hxS : x ∈ ({x, y} : Set V) := Set.mem_insert _ _
+  have hyS : y ∈ ({x, y} : Set V) := Set.mem_insert_of_mem _ rfl
+  have heW : pev σ e y ∈ orbitSpan σ {x, y} := by
+    apply tw_pev_mem
+    have := tw_orbit_mem σ {x, y} 0 y hyS
+    rwa [zpow_zero, tw_one_apply] at this
+  apply tw_core B _ _
+    (Sum.elim (fun i : Fin a => (σ ^ (-(i : ℤ))) x)
+      (fun j : Fin b => (σ ^ (-(j : ℤ))) (pev σ e y))) _ _ hli hsp hnd
+  · rintro (i | j) (i' | j')
+    · simp only [Sum.elim_inl]
+      rw [tw_gram B σ hσ, tw_gram B σ hσ]
+      congr 3
+      ring
+    · simp only [Sum.elim_inl, Sum.elim_inr]
+      rw [tw_gram B σ hσ, tw_gram B σ hσ, h1]
+      congr 3
+      ring
+    · simp only [Sum.elim_inl, Sum.elim_inr]
+      rw [tw_gram B σ hσ, tw_gram B σ hσ, tw_flip B σ hσ _ (pev σ e y), h1,
+        tw_flip B σ hσ _ y]
+      congr 3
+      ring
+    · simp only [Sum.elim_inr]
+      rw [tw_gram B σ hσ, tw_gram B σ hσ, h2]
+      congr 3
+      ring
+  · rintro (i | j)
+    · exact tw_orbit_mem σ _ _ _ hxS
+    · exact tw_orbit_mem σ _ _ _ hyS
+  · rintro (i | j)
+    · exact tw_orbit_mem σ _ _ _ hxS
+    · exact tw_orbit_stable σ _ _ _ heW
+
+/-- M3: swap mechanism for two isotropic cyclic pieces. -/
+theorem good_swap (B : LinearMap.BilinForm F V) (σ : V ≃ₗ[F] V) (hσ : IsCosq B σ) (x y : V)
+    (a b : ℕ)
+    (hli : LinearIndependent F
+      (Sum.elim (fun i : Fin a => (σ ^ (i : ℤ)) x) (fun j : Fin b => (σ ^ (j : ℤ)) y)))
+    (hsp : orbitSpan σ {x, y} ≤ Submodule.span F (Set.range
+      (Sum.elim (fun i : Fin a => (σ ^ (i : ℤ)) x) (fun j : Fin b => (σ ^ (j : ℤ)) y))))
+    (hnd : (B.restrict (orbitSpan σ {x, y})).Nondegenerate)
+    (hx : ∀ m : ℤ, B x ((σ ^ m) x) = 0) (hy : ∀ m : ℤ, B y ((σ ^ m) y) = 0) :
+    Good (B.restrict (orbitSpan σ {x, y})) := by
+  have hxS : x ∈ ({x, y} : Set V) := Set.mem_insert _ _
+  have hyS : y ∈ ({x, y} : Set V) := Set.mem_insert_of_mem _ rfl
+  apply tw_core B _ _
+    (Sum.elim (fun i : Fin a => (σ ^ (-(i : ℤ))) y)
+      (fun j : Fin b => (σ ^ (-(j : ℤ))) x)) _ _ hli hsp hnd
+  · rintro (i | j) (i' | j')
+    · simp only [Sum.elim_inl]
+      rw [tw_gram B σ hσ, tw_gram B σ hσ, hx, hy]
+    · simp only [Sum.elim_inl, Sum.elim_inr]
+      rw [tw_gram B σ hσ, tw_gram B σ hσ]
+      congr 3
+      ring
+    · simp only [Sum.elim_inl, Sum.elim_inr]
+      rw [tw_gram B σ hσ, tw_gram B σ hσ]
+      congr 3
+      ring
+    · simp only [Sum.elim_inr]
+      rw [tw_gram B σ hσ, tw_gram B σ hσ, hx, hy]
+  · rintro (i | j)
+    · exact tw_orbit_mem σ _ _ _ hxS
+    · exact tw_orbit_mem σ _ _ _ hyS
+  · rintro (i | j)
+    · exact tw_orbit_mem σ _ _ _ hyS
+    · exact tw_orbit_mem σ _ _ _ hxS
+
+end Mech
+
+-- ===== part sng =====
+section SngCS
+variable {F : Type} [Field F] {V : Type} [AddCommGroup V] [Module F V] [FiniteDimensional F V]
+
+/-- The two-sided orthogonal complement of a chain. -/
+def sng_chainCompl (B : LinearMap.BilinForm F V) (r : ℕ) (v : Fin (r + 2) → V) :
+    Submodule F V where
+  carrier := {u | (∀ i : Fin (r + 2), (i : ℕ) < r + 1 → B (v i) u = 0) ∧
+    (∀ j : Fin (r + 2), 1 ≤ (j : ℕ) → B u (v j) = 0)}
+  add_mem' := by
+    intro a b ha hb
+    refine ⟨fun i hi => ?_, fun j hj => ?_⟩
+    · rw [map_add, ha.1 i hi, hb.1 i hi, add_zero]
+    · rw [map_add, LinearMap.add_apply, ha.2 j hj, hb.2 j hj, add_zero]
+  zero_mem' := by
+    refine ⟨fun i _ => by simp, fun j _ => by simp⟩
+  smul_mem' := by
+    intro c a ha
+    refine ⟨fun i hi => ?_, fun j hj => ?_⟩
+    · rw [map_smul, ha.1 i hi, smul_zero]
+    · rw [map_smul, LinearMap.smul_apply, ha.2 j hj, smul_zero]
+
+omit [FiniteDimensional F V] in
+theorem sng_coeffs_zero (B : LinearMap.BilinForm F V) (r : ℕ) (v : Fin (r + 2) → V)
+    (hgram : ∀ i j : Fin (r + 2), B (v i) (v j) = if (j : ℕ) = (i : ℕ) + 1 then 1 else 0)
+    (c : Fin (r + 2) → F)
+    (h1 : ∀ i : Fin (r + 2), (i : ℕ) < r + 1 → B (v i) (∑ k, c k • v k) = 0)
+    (h2 : B (∑ k, c k • v k) (v 1) = 0) : ∀ k, c k = 0 := by
+  intro k
+  by_cases hk : (k : ℕ) = 0
+  · have : B (∑ k, c k • v k) (v 1) = c 0 := by
+      rw [map_sum, LinearMap.sum_apply]
+      simp_rw [map_smul, LinearMap.smul_apply, hgram]
+      rw [Finset.sum_eq_single 0]
+      · simp
+      · intro b _ hb
+        have : ¬ ((1 : Fin (r + 2)) : ℕ) = (b : ℕ) + 1 := by
+          intro h
+          apply hb
+          ext
+          simp at h
           omega
-        omega
-      have hex0 : ∃ v₀ : V, Polynomial.aeval (σ : Module.End F V) (p ^ (e - 1) * q) v₀ ≠ 0 := by
-        by_contra h; push Not at h; exact hne_end (LinearMap.ext h)
-      obtain ⟨v₀, hv₀⟩ := hex0
-      refine ⟨Polynomial.aeval (σ : Module.End F V) q v₀, ?_, ?_⟩
-      · rw [← Module.End.mul_apply, ← map_mul, ← hμ_eq, hμ_aeval, LinearMap.zero_apply]
-      · rw [← Module.End.mul_apply, ← map_mul]; exact hv₀
-    -- Now branch on whether recip p = p
-    by_cases hrec : recip p = p
-    · -- Case B: p = recip p
-      by_cases hB1 : ∃ v : V, Polynomial.aeval (σ : Module.End F V) (p ^ e) v = 0 ∧
-          ∃ r : F[X], f (Polynomial.aeval (σ : Module.End F V) (p ^ (e - 1)) v)
-            (Polynomial.aeval (σ : Module.End F V) r v) ≠ 0
-      · -- Subcase B1: cyclic nondegenerate subspace U = F[σ]v
-        obtain ⟨v, hv_e, r, hrv⟩ := hB1
-        have hv_e1 : Polynomial.aeval (σ : Module.End F V) (p ^ (e - 1)) v ≠ 0 := fun h0 => by
-          rw [h0, map_zero, LinearMap.zero_apply] at hrv; exact hrv rfl
-        have hann : ∀ g : F[X], Polynomial.aeval (σ : Module.End F V) g v = 0 ↔ p ^ e ∣ g :=
-          ann_iff_pe v hv_e hv_e1
-        let U : Submodule F V := cyclicSubmodule (σ : Module.End F V) v
-        have hU_inv : ∀ u ∈ U, σ u ∈ U := by
-          intro u hu
-          obtain ⟨g, rfl⟩ := (mem_cyclicSubmodule _ _ _).mp hu
-          exact (mem_cyclicSubmodule _ _ _).mpr ⟨Polynomial.X * g, by rw [map_mul, Polynomial.aeval_X, Module.End.mul_apply]; rfl⟩
-        have hU_nd : Nondegenerate (f.restrict U) := by
-          intro ⟨u, hu⟩ hux
-          obtain ⟨g, rfl⟩ := (mem_cyclicSubmodule _ _ _).mp hu
-          apply Subtype.ext
-          change Polynomial.aeval (σ : Module.End F V) g v = 0
-          by_contra hg0
-          have hndvd : ¬ (p ^ e ∣ g) := fun h => hg0 ((hann g).mpr h)
-          obtain ⟨k, hk, s, rfl, hcop⟩ := exists_pow_mul_coprime hp_irr hndvd
-          obtain ⟨a, b, hab⟩ := hcop
-          have hstep : Polynomial.aeval (σ : Module.End F V) (a * p ^ (e - 1 - k))
-              (Polynomial.aeval (σ : Module.End F V) (p ^ k * s) v) =
-              Polynomial.aeval (σ : Module.End F V) (p ^ (e - 1)) v := by
-            exact aeval_bezout_step hk hab hv_e
-          have hmem_rhs : Polynomial.aeval (σ.symm : Module.End F V) (a * p ^ (e - 1 - k))
-              (Polynomial.aeval (σ : Module.End F V) r v) ∈ U :=
-            inv_aeval_symm_of_inv σ hU_inv _ ⟨r, rfl⟩
-          have h0 := hux ⟨_, hmem_rhs⟩
-          change f (Polynomial.aeval (σ : Module.End F V) (p ^ k * s) v)
-            (Polynomial.aeval (σ.symm : Module.End F V) (a * p ^ (e - 1 - k))
-              (Polynomial.aeval (σ : Module.End F V) r v)) = 0 at h0
-          rw [← asymm_aeval_adj hf, hstep] at h0
-          exact hrv h0
-        have hU_ne_bot : U ≠ ⊥ := by
-          intro hbot
-          have hmem : Polynomial.aeval (σ : Module.End F V) (p ^ (e - 1)) v ∈ U := ⟨p ^ (e - 1), rfl⟩
-          rw [hbot, Submodule.mem_bot] at hmem
-          exact hv_e1 hmem
-        by_cases hU_top : U = ⊤
-        · refine good_of_cyclic_self hf v ?_ ?_
-          · intro x
-            have hx : x ∈ U := by rw [hU_top]; trivial
-            exact hx
-          · intro g
-            rw [hann g]
-            have hv_inv_e : Polynomial.aeval (σ.symm : Module.End F V) (p ^ e) v = 0 := by
-              rw [← aeval_recip_eq_zero_iff σ hpe0 v, recip_pow, hrec]
-              exact hv_e
-            have hv_inv_e1 : Polynomial.aeval (σ.symm : Module.End F V) (p ^ (e - 1)) v ≠ 0 := by
-              intro h0
-              have := (aeval_recip_eq_zero_iff σ hpe10 v).mpr h0
-              rw [recip_pow, hrec] at this
-              exact hv_e1 this
-            constructor
-            · rintro ⟨r, rfl⟩
-              rw [mul_comm, map_mul, Module.End.mul_apply, hv_inv_e, map_zero]
-            · intro hg0
-              by_contra hndvd
-              obtain ⟨k, hk, s, rfl, hcop⟩ := exists_pow_mul_coprime hp_irr hndvd
-              obtain ⟨a, b, hab⟩ := hcop
-              have h1 : Polynomial.aeval (σ.symm : Module.End F V) (a * p ^ (e - 1 - k))
-                  (Polynomial.aeval (σ.symm : Module.End F V) (p ^ k * s) v) =
-                  Polynomial.aeval (σ.symm : Module.End F V) (p ^ (e - 1)) v := by
-                exact aeval_bezout_step hk hab hv_inv_e
-              rw [hg0, map_zero] at h1
-              exact hv_inv_e1 h1.symm
-        · exact split_finish U hU_ne_bot hU_top hU_inv hU_nd
-      · -- Subcase B2: ∀ v' ∈ ker (p^e(σ)), ∀ r, f (p^(e-1)(σ) v') (r(σ) v') = 0
-        push Not at hB1
-        obtain ⟨v, hv_e, hv_e1⟩ := hex_v
-        have hannS : ∀ g : F[X], Polynomial.aeval (σ : Module.End F V) g v = 0 ↔ p ^ e ∣ g :=
-          ann_iff_pe v hv_e hv_e1
-        obtain ⟨w₀, hw₀⟩ : ∃ w₀ : V, f (Polynomial.aeval (σ : Module.End F V) (p ^ (e - 1)) v) w₀ ≠ 0 := by
-          by_contra h; push Not at h; exact hv_e1 (hf _ h)
-        obtain ⟨aq, bq, habq⟩ := hcop_pq
-        let w : V := Polynomial.aeval (σ : Module.End F V) (bq * q) w₀
-        have hw_e : Polynomial.aeval (σ : Module.End F V) (p ^ e) w = 0 := by
-          dsimp only [w]
-          rw [← Module.End.mul_apply, ← map_mul]
-          have : p ^ e * (bq * q) = bq * μ := by rw [hμ_eq]; ring
-          rw [this, map_mul, Module.End.mul_apply, hμ_aeval, LinearMap.zero_apply, map_zero]
-        have hpair : f (Polynomial.aeval (σ : Module.End F V) (p ^ (e - 1)) v) w ≠ 0 := by
-          have hw_diff : w₀ = Polynomial.aeval (σ : Module.End F V) (aq * p ^ e) w₀ + w := by
-            dsimp only [w]
-            rw [← LinearMap.add_apply, ← map_add, habq, map_one, Module.End.one_apply]
-          have horth_pe : f (Polynomial.aeval (σ : Module.End F V) (p ^ (e - 1)) v)
-              (Polynomial.aeval (σ : Module.End F V) (aq * p ^ e) w₀) = 0 := by
-            have hv_ann : Polynomial.aeval (σ : Module.End F V) (p ^ e)
-                (Polynomial.aeval (σ : Module.End F V) (p ^ (e - 1)) v) = 0 := by
-              rw [← Module.End.mul_apply, ← map_mul, mul_comm, map_mul, Module.End.mul_apply, hv_e, map_zero]
-            have hrec_pe : recip (p ^ e) = p ^ e := by rw [recip_pow, hrec]
-            rw [mul_comm aq (p ^ e), map_mul, Module.End.mul_apply, ← hrec_pe]
-            exact bilin_orth_recip hf hpe0 hv_ann _
-          rw [hw_diff, map_add, horth_pe, zero_add] at hw₀
-          exact hw₀
-        have hpair_w : ∃ r : F[X], f (Polynomial.aeval (σ : Module.End F V) (p ^ (e - 1)) w)
-            (Polynomial.aeval (σ : Module.End F V) r v) ≠ 0 := by
-          have hrec1 : recip (p ^ (e - 1)) = p ^ (e - 1) := by rw [recip_pow, hrec]
-          have hrev_eq : Polynomial.aeval (σ : Module.End F V) (p ^ (e - 1)) w =
-              ((p ^ (e - 1)).coeff 0)⁻¹ • (((σ : Module.End F V) ^ (p ^ (e - 1)).natDegree)
-                (Polynomial.aeval (σ.symm : Module.End F V) (p ^ (e - 1)) w)) := by
-            conv_lhs => rw [← hrec1]
-            rw [recip, ← Polynomial.C_mul', map_mul, Polynomial.aeval_C, aeval_reverse]
-            simp [Module.End.mul_apply, Algebra.algebraMap_eq_smul_one]
-          refine ⟨Polynomial.X ^ ((p ^ (e - 1)).natDegree + 1), ?_⟩
-          intro h0
-          rw [hrev_eq, map_smul, LinearMap.smul_apply, smul_eq_mul] at h0
-          have h1 : f (((σ : Module.End F V) ^ (p ^ (e - 1)).natDegree)
-              (Polynomial.aeval (σ.symm : Module.End F V) (p ^ (e - 1)) w))
-              (Polynomial.aeval (σ : Module.End F V) (Polynomial.X ^ ((p ^ (e - 1)).natDegree + 1)) v) = 0 :=
-            (mul_eq_zero.mp h0).resolve_left (inv_ne_zero hpe10)
-          rw [Polynomial.aeval_X_pow, pow_succ] at h1
-          -- Move σ^d from left to right and cancel via asymm_isometry!
-          have hiso : ∀ k (x y : V),
-              f (((σ : Module.End F V) ^ k) x) (((σ : Module.End F V) ^ k) y) = f x y := by
-            intro k
-            induction k with
-            | zero => intro x y; simp
-            | succ k ihk =>
-              intro x y
-              rw [pow_succ', Module.End.mul_apply, Module.End.mul_apply]
-              exact (asymm_isometry hf _ _).trans (ihk x y)
-          rw [Module.End.mul_apply, hiso] at h1
-          change f _ (asymm hf v) = 0 at h1
-          rw [asymm_spec hf, ← asymm_aeval_adj hf] at h1
-          exact hpair h1
-        have hw_e1 : Polynomial.aeval (σ : Module.End F V) (p ^ (e - 1)) w ≠ 0 := by
-          obtain ⟨r, hr⟩ := hpair_w
-          intro h0; rw [h0, map_zero, LinearMap.zero_apply] at hr; exact hr rfl
-        have hannT : ∀ g : F[X], Polynomial.aeval (σ : Module.End F V) g w = 0 ↔ p ^ e ∣ g :=
-          ann_iff_pe w hw_e hw_e1
-        let S : Submodule F V := cyclicSubmodule (σ : Module.End F V) v
-        let T : Submodule F V := cyclicSubmodule (σ : Module.End F V) w
-        have hS_inv : ∀ s ∈ S, σ s ∈ S := by
-          intro s hs; obtain ⟨g, rfl⟩ := (mem_cyclicSubmodule _ _ _).mp hs
-          exact (mem_cyclicSubmodule _ _ _).mpr ⟨Polynomial.X * g, by rw [map_mul, Polynomial.aeval_X, Module.End.mul_apply]; rfl⟩
-        have hT_inv : ∀ t ∈ T, σ t ∈ T := by
-          intro t ht; obtain ⟨g, rfl⟩ := (mem_cyclicSubmodule _ _ _).mp ht
-          exact (mem_cyclicSubmodule _ _ _).mpr ⟨Polynomial.X * g, by rw [map_mul, Polynomial.aeval_X, Module.End.mul_apply]; rfl⟩
-        have hST_disj : Disjoint S T := by
-          rw [disjoint_iff, Submodule.eq_bot_iff]
-          intro x ⟨hxS, hxT⟩
-          obtain ⟨g, rfl⟩ := (mem_cyclicSubmodule _ _ _).mp hxS
-          by_contra hg0
-          have hndvd : ¬ (p ^ e ∣ g) := fun h => hg0 ((hannS g).mpr h)
-          obtain ⟨k, hk, s, rfl, hcop⟩ := exists_pow_mul_coprime hp_irr hndvd
-          obtain ⟨a, b, hab⟩ := hcop
-          have hstep : Polynomial.aeval (σ : Module.End F V) (a * p ^ (e - 1 - k))
-              (Polynomial.aeval (σ : Module.End F V) (p ^ k * s) v) =
-              Polynomial.aeval (σ : Module.End F V) (p ^ (e - 1)) v := by
-            exact aeval_bezout_step hk hab hv_e
-          have hmemT : Polynomial.aeval (σ : Module.End F V) (p ^ (e - 1)) v ∈ T := by
-            obtain ⟨gt, hgt⟩ := (mem_cyclicSubmodule _ _ _).mp hxT
-            rw [← hstep, ← hgt, ← Module.End.mul_apply, ← map_mul]
-            exact ⟨_, rfl⟩
-          obtain ⟨r, hr⟩ := (mem_cyclicSubmodule _ _ _).mp hmemT
-          have hpr : p ^ e ∣ p * r := by
-            rw [← hannT (p * r), map_mul, Module.End.mul_apply, hr, ← Module.End.mul_apply, ← map_mul]
-            rw [show p * p ^ (e - 1) = p ^ e by conv_rhs => rw [show e = (e - 1) + 1 by omega, pow_succ']]
-            exact hv_e
-          have hr_dvd : p ^ (e - 1) ∣ r := by
-            have hpe_eq : p ^ e = p * p ^ (e - 1) := by
-              conv_lhs => rw [show e = (e - 1) + 1 by omega, pow_succ']
-            rw [hpe_eq] at hpr
-            exact (mul_dvd_mul_iff_left hp_mon.ne_zero).mp hpr
-          obtain ⟨r₀, rfl⟩ := hr_dvd
-          have hzero : f (Polynomial.aeval (σ : Module.End F V) (p ^ (e - 1)) v) w = 0 := by
-            rw [← hr, mul_comm (p ^ (e - 1)) r₀, map_mul, Module.End.mul_apply]
-            have hr₀_w : Polynomial.aeval (σ : Module.End F V) (p ^ e)
-                (Polynomial.aeval (σ : Module.End F V) r₀ w) = 0 := by
-              rw [← Module.End.mul_apply, ← map_mul, mul_comm, map_mul, Module.End.mul_apply, hw_e, map_zero]
-            have := hB1 w hw_e
-            -- Move r₀(σ) to right as r₀(σ⁻¹) and express r₀(σ⁻¹) w ∈ T as s(σ) w!
-            have hmemT2 : Polynomial.aeval (σ.symm : Module.End F V) r₀ w ∈ T :=
-              inv_aeval_symm_of_inv σ hT_inv r₀ ⟨1, by simp⟩
-            obtain ⟨r₁, hr₁⟩ := (mem_cyclicSubmodule _ _ _).mp hmemT2
-            rw [asymm_aeval_adj hf, ← hr₁]
-            exact hB1 w hw_e r₁
-          exact hpair hzero
-        let U : Submodule F V := S ⊔ T
-        have hU_inv : ∀ u ∈ U, σ u ∈ U := by
-          intro u hu
-          rcases Submodule.mem_sup.mp hu with ⟨s, hs, t, ht, rfl⟩
-          rw [map_add]
-          exact Submodule.add_mem_sup (hS_inv s hs) (hT_inv t ht)
-        have hU_nd : Nondegenerate (f.restrict U) := by
-          intro ⟨u, hu⟩ hux
-          rcases Submodule.mem_sup.mp hu with ⟨sx, hsx, tx, htx, rfl⟩
-          obtain ⟨g₁, rfl⟩ := (mem_cyclicSubmodule _ _ _).mp hsx
-          obtain ⟨g₂, rfl⟩ := (mem_cyclicSubmodule _ _ _).mp htx
-          apply Subtype.ext
-          change Polynomial.aeval (σ : Module.End F V) g₁ v + Polynomial.aeval (σ : Module.End F V) g₂ w = 0
-          by_contra hne0
-          -- At least one of g₁, g₂ is not divisible by p^e
-          have hnotboth : ¬ (p ^ e ∣ g₁ ∧ p ^ e ∣ g₂) := by
-            rintro ⟨h1, h2⟩
-            apply hne0
-            rw [(hannS g₁).mpr h1, (hannT g₂).mpr h2, add_zero]
-          -- Find minimum valuation m < e of (g₁, g₂)
-          have hex_m : ∃ m < e, ¬ (p ^ (m + 1) ∣ g₁) ∨ ¬ (p ^ (m + 1) ∣ g₂) := by
-            refine ⟨e - 1, by omega, ?_⟩
-            rw [show e - 1 + 1 = e by omega]
-            tauto
-          let m := Nat.find hex_m
-          have hm_spec := Nat.find_spec hex_m
-          have hm_lt : m < e := hm_spec.1
-          have hm_dvd1 : p ^ m ∣ g₁ := by
-            by_cases hm0 : m = 0
-            · rw [hm0, pow_zero]; exact one_dvd _
-            · have hlt : m - 1 < m := by omega
-              have hmin := Nat.find_min hex_m hlt
-              push Not at hmin
-              have h1 := (hmin (by omega)).1
-              rwa [show m - 1 + 1 = m by omega] at h1
-          have hm_dvd2 : p ^ m ∣ g₂ := by
-            by_cases hm0 : m = 0
-            · rw [hm0, pow_zero]; exact one_dvd _
-            · have hlt : m - 1 < m := by omega
-              have hmin := Nat.find_min hex_m hlt
-              push Not at hmin
-              have h2 := (hmin (by omega)).2
-              rwa [show m - 1 + 1 = m by omega] at h2
-          obtain ⟨u₁, hu₁⟩ := hm_dvd1
-          obtain ⟨u₂, hu₂⟩ := hm_dvd2
-          have hpm_mul : ∀ (h : F[X]) (y : V), y ∈ U →
-              f (Polynomial.aeval (σ : Module.End F V) h
-                (Polynomial.aeval (σ : Module.End F V) (p ^ m * u₁) v +
-                 Polynomial.aeval (σ : Module.End F V) (p ^ m * u₂) w)) y = 0 := by
-            intro h y hy
-            rw [← hu₁, ← hu₂, asymm_aeval_adj hf]
-            exact hux ⟨_, inv_aeval_symm_of_inv σ hU_inv h hy⟩
-          rcases hm_spec.2 with hnd1 | hnd2
-          · have hpu1 : ¬ (p ∣ u₁) := fun ⟨q₁, hq₁⟩ => hnd1 ⟨q₁, hu₁.trans (by rw [hq₁, pow_succ, mul_assoc])⟩
-            have hcop1 : IsCoprime u₁ (p ^ e) := ((hp_irr.coprime_iff_not_dvd).mpr hpu1).symm.pow_right
-            obtain ⟨a, b, hab⟩ := hcop1
-            have h0 := hpm_mul (a * p ^ (e - 1 - m)) w (Submodule.mem_sup_right ⟨1, by simp⟩)
-            rw [map_add, ← Module.End.mul_apply, ← map_mul, ← Module.End.mul_apply, ← map_mul,
-              map_add, LinearMap.add_apply] at h0
-            have hterm1 : Polynomial.aeval (σ : Module.End F V) (a * p ^ (e - 1 - m) * (p ^ m * u₁)) v =
-                Polynomial.aeval (σ : Module.End F V) (p ^ (e - 1)) v := by
-              have hpoly : a * p ^ (e - 1 - m) * (p ^ m * u₁) =
-                  p ^ (e - 1) - b * p ^ (e - 1) * p ^ e := by
-                have hpk : p ^ (e - 1 - m) * p ^ m = p ^ (e - 1) := by
-                  rw [← pow_add, show e - 1 - m + m = e - 1 by omega]
-                calc
-                  a * p ^ (e - 1 - m) * (p ^ m * u₁) = (a * u₁) * (p ^ (e - 1 - m) * p ^ m) := by ring
-                  _ = (1 - b * p ^ e) * p ^ (e - 1) := by rw [hpk]; linear_combination hab * p ^ (e - 1)
-                  _ = p ^ (e - 1) - b * p ^ (e - 1) * p ^ e := by ring
-              rw [hpoly, map_sub, LinearMap.sub_apply, map_mul, Module.End.mul_apply, hv_e, map_zero, sub_zero]
-            have hterm2 : f (Polynomial.aeval (σ : Module.End F V) (a * p ^ (e - 1 - m) * (p ^ m * u₂)) w) w = 0 := by
-              have hpoly : a * p ^ (e - 1 - m) * (p ^ m * u₂) = (a * u₂) * p ^ (e - 1) := by
-                have hpk : p ^ (e - 1 - m) * p ^ m = p ^ (e - 1) := by
-                  rw [← pow_add, show e - 1 - m + m = e - 1 by omega]
-                calc a * p ^ (e - 1 - m) * (p ^ m * u₂) = (a * u₂) * (p ^ (e - 1 - m) * p ^ m) := by ring
-                  _ = (a * u₂) * p ^ (e - 1) := by rw [hpk]
-              rw [hpoly, map_mul, Module.End.mul_apply, asymm_aeval_adj hf]
-              have hmemT : Polynomial.aeval (σ.symm : Module.End F V) (a * u₂) w ∈ T :=
-                inv_aeval_symm_of_inv σ hT_inv _ ⟨1, by simp⟩
-              obtain ⟨r₁, hr₁⟩ := (mem_cyclicSubmodule _ _ _).mp hmemT
-              rw [← hr₁]
-              exact hB1 w hw_e r₁
-            rw [hterm1, hterm2, add_zero] at h0
-            exact hpair h0
-          · have hpu2 : ¬ (p ∣ u₂) := fun ⟨q₂, hq₂⟩ => hnd2 ⟨q₂, hu₂.trans (by rw [hq₂, pow_succ, mul_assoc])⟩
-            have hcop2 : IsCoprime u₂ (p ^ e) := ((hp_irr.coprime_iff_not_dvd).mpr hpu2).symm.pow_right
-            obtain ⟨a, b, hab⟩ := hcop2
-            obtain ⟨rv, hrv⟩ := hpair_w
-            have h0 := hpm_mul (a * p ^ (e - 1 - m)) (Polynomial.aeval (σ : Module.End F V) rv v)
-              (Submodule.mem_sup_left ⟨rv, rfl⟩)
-            rw [map_add, ← Module.End.mul_apply, ← map_mul, ← Module.End.mul_apply, ← map_mul,
-              map_add, LinearMap.add_apply] at h0
-            have hterm2 : Polynomial.aeval (σ : Module.End F V) (a * p ^ (e - 1 - m) * (p ^ m * u₂)) w =
-                Polynomial.aeval (σ : Module.End F V) (p ^ (e - 1)) w := by
-              have hpoly : a * p ^ (e - 1 - m) * (p ^ m * u₂) =
-                  p ^ (e - 1) - b * p ^ (e - 1) * p ^ e := by
-                have hpk : p ^ (e - 1 - m) * p ^ m = p ^ (e - 1) := by
-                  rw [← pow_add, show e - 1 - m + m = e - 1 by omega]
-                calc
-                  a * p ^ (e - 1 - m) * (p ^ m * u₂) = (a * u₂) * (p ^ (e - 1 - m) * p ^ m) := by ring
-                  _ = (1 - b * p ^ e) * p ^ (e - 1) := by rw [hpk]; linear_combination hab * p ^ (e - 1)
-                  _ = p ^ (e - 1) - b * p ^ (e - 1) * p ^ e := by ring
-              rw [hpoly, map_sub, LinearMap.sub_apply, map_mul, Module.End.mul_apply, hw_e, map_zero, sub_zero]
-            have hterm1 : f (Polynomial.aeval (σ : Module.End F V) (a * p ^ (e - 1 - m) * (p ^ m * u₁)) v)
-                (Polynomial.aeval (σ : Module.End F V) rv v) = 0 := by
-              have hpoly : a * p ^ (e - 1 - m) * (p ^ m * u₁) = (a * u₁) * p ^ (e - 1) := by
-                have hpk : p ^ (e - 1 - m) * p ^ m = p ^ (e - 1) := by
-                  rw [← pow_add, show e - 1 - m + m = e - 1 by omega]
-                calc a * p ^ (e - 1 - m) * (p ^ m * u₁) = (a * u₁) * (p ^ (e - 1 - m) * p ^ m) := by ring
-                  _ = (a * u₁) * p ^ (e - 1) := by rw [hpk]
-              rw [hpoly, map_mul, Module.End.mul_apply, asymm_aeval_adj hf]
-              have hmemS : Polynomial.aeval (σ.symm : Module.End F V) (a * u₁)
-                  (Polynomial.aeval (σ : Module.End F V) rv v) ∈ S :=
-                inv_aeval_symm_of_inv σ hS_inv _ ⟨rv, rfl⟩
-              obtain ⟨r₁, hr₁⟩ := (mem_cyclicSubmodule _ _ _).mp hmemS
-              rw [← hr₁]
-              exact hB1 v hv_e r₁
-            rw [hterm1, hterm2, zero_add] at h0
-            exact hrv h0
-        have hU_ne_bot : U ≠ ⊥ := by
-          intro hbot
-          have hmem : Polynomial.aeval (σ : Module.End F V) (p ^ (e - 1)) v ∈ U :=
-            Submodule.mem_sup_left ⟨p ^ (e - 1), rfl⟩
-          rw [hbot, Submodule.mem_bot] at hmem
-          exact hv_e1 hmem
-        by_cases hU_top : U = ⊤
-        · have hST : IsCompl S T := ⟨hST_disj, codisjoint_iff.mpr hU_top⟩
-          exact good_of_rank2_self hf hp_irr hp_mon hp0 hrec he_pos hST v w
-            (fun s hs => hs) (fun t ht => ht) (fun g => ⟨g, rfl⟩) (fun h => ⟨h, rfl⟩)
-            hannS hannT hpair
-        · exact split_finish U hU_ne_bot hU_top hU_inv hU_nd
-    · -- Case A: recip p ≠ p
-      let p' : F[X] := recip p
-      have hp'_mon : p'.Monic := recip_monic hp0
-      have hp'_irr : Irreducible p' := recip_irreducible hp_irr hp_mon hp0
-      have hp'_c0 : p'.coeff 0 ≠ 0 := by
-        dsimp only [p']
-        rw [recip, Polynomial.coeff_smul, smul_eq_mul, Polynomial.coeff_zero_reverse,
-          hp_mon.leadingCoeff, mul_one]
-        exact inv_ne_zero hp0
-      have hp'_rec : recip p' = p := recip_recip hp_mon hp0
-      have hcop_pp' : IsCoprime p p' := by
-        have hndvd : ¬ (p ∣ p') := by
-          intro hdvd
-          obtain ⟨r, hr⟩ := hdvd
-          rcases hp'_irr.isUnit_or_isUnit hr with hup | hur
-          · exact hp_irr.not_isUnit hup
-          · have hr_deg : r.natDegree = 0 := Polynomial.natDegree_eq_zero_of_isUnit hur
-            have hr_lc : r.leadingCoeff = 1 := by
-              have := congrArg Polynomial.leadingCoeff hr
-              rw [Polynomial.leadingCoeff_mul, hp_mon.leadingCoeff, hp'_mon.leadingCoeff, one_mul] at this
-              exact this.symm
-            have hr1 : r = 1 := by
-              rw [Polynomial.eq_C_of_natDegree_eq_zero hr_deg]
-              have : r.coeff 0 = 1 := by rw [← hr_deg]; exact hr_lc
-              rw [this, map_one]
-            rw [hr1, mul_one] at hr
-            exact hrec hr
-        exact (hp_irr.coprime_iff_not_dvd).mpr hndvd
-      have hcop_pow : IsCoprime (p ^ e) (p' ^ e) := hcop_pp'.pow
-      have hp'e_dvd : p' ^ e ∣ μ := by
-        refine ⟨recip q, ?_⟩
-        rw [← hμ_rec, hμ_eq, recip_mul, recip_pow]
-      obtain ⟨q', hμ_eq'⟩ := hp'e_dvd
-      have hp'_ndvd_q' : ¬ (p' ∣ q') := by
+        rw [if_neg this, smul_zero]
+      · simp
+    have hk0 : k = 0 := Fin.ext hk
+    rw [hk0, ← this, h2]
+  · obtain ⟨m, hm⟩ : ∃ m, (k : ℕ) = m + 1 := ⟨(k : ℕ) - 1, by omega⟩
+    have hmlt : m < r + 2 := by have := k.isLt; omega
+    have := h1 ⟨m, hmlt⟩ (by have := k.isLt; simp; omega)
+    rw [map_sum] at this
+    simp_rw [map_smul, hgram] at this
+    rw [Finset.sum_eq_single k] at this
+    · simpa [hm] using this
+    · intro b _ hb
+      have : ¬ (b : ℕ) = m + 1 := by
+        intro h; apply hb; ext; omega
+      simp [this]
+    · simp
+
+theorem sng_chain_summand (B : LinearMap.BilinForm F V) (r : ℕ) (v : Fin (r + 2) → V)
+    (hgram : ∀ i j : Fin (r + 2), B (v i) (v j) = if (j : ℕ) = (i : ℕ) + 1 then 1 else 0)
+    (ha : ∀ u, B u (v 0) = 0) (hb : ∀ u, B (v (Fin.last (r + 1))) u = 0)
+    (hc : ∀ (i : Fin (r + 2)) (h : (i : ℕ) + 2 < r + 2) (u : V),
+      B (v i) u = B u (v ⟨i + 2, h⟩)) :
+    LinearIndependent F v ∧
+      OrthSummand B (Submodule.span F (Set.range v)) (sng_chainCompl B r v) := by
+  have hli : LinearIndependent F v := by
+    rw [Fintype.linearIndependent_iff]
+    intro c hc0
+    apply sng_coeffs_zero B r v hgram c
+    · intro i _; rw [hc0]; simp
+    · rw [hc0]; simp
+  refine ⟨hli, ?_, ?_, ?_⟩
+  · have hdis : Submodule.span F (Set.range v) ⊓ sng_chainCompl B r v = ⊥ := by
+      rw [eq_bot_iff]
+      intro u hu
+      obtain ⟨hu1, hu2⟩ := Submodule.mem_inf.mp hu
+      obtain ⟨c, rfl⟩ := (Submodule.mem_span_range_iff_exists_fun F).mp hu1
+      have hc0 := sng_coeffs_zero B r v hgram c hu2.1 (hu2.2 1 (by simp))
+      simp [hc0]
+    let φ : V →ₗ[F] (Fin (r + 2) → F) := LinearMap.pi (fun k : Fin (r + 2) =>
+      if (k : ℕ) = 0 then B (v ⟨r, by omega⟩) else B.flip (v k))
+    have hker : LinearMap.ker φ ≤ sng_chainCompl B r v := by
+      intro u hu
+      rw [LinearMap.mem_ker] at hu
+      have hcomp : ∀ k : Fin (r + 2), φ u k = 0 := fun k => by rw [hu]; rfl
+      have hj : ∀ j : Fin (r + 2), 1 ≤ (j : ℕ) → B u (v j) = 0 := by
+        intro j hj
+        have := hcomp j
+        simp only [φ, LinearMap.pi_apply] at this
+        rw [if_neg (by omega)] at this
+        simpa using this
+      refine ⟨fun i hi => ?_, hj⟩
+      by_cases hir : (i : ℕ) = r
+      · have := hcomp 0
+        simp only [φ, LinearMap.pi_apply] at this
+        rw [if_pos (by simp)] at this
+        have hi' : i = ⟨r, by omega⟩ := Fin.ext hir
+        rw [hi']; exact this
+      · rw [hc i (by omega) u]
+        exact hj _ (by simp)
+    have hrank : Module.finrank F V ≤ Module.finrank F (LinearMap.ker φ) + (r + 2) := by
+      have h1 := LinearMap.finrank_range_add_finrank_ker φ
+      have h2 : Module.finrank F (LinearMap.range φ) ≤ r + 2 := by
+        have := Submodule.finrank_le (LinearMap.range φ)
+        simpa using this
+      omega
+    have hspan : Module.finrank F (Submodule.span F (Set.range v)) = r + 2 := by
+      rw [finrank_span_eq_card hli]; simp
+    have hle := Submodule.finrank_mono hker
+    have hsum := Submodule.finrank_sup_add_finrank_inf_eq (Submodule.span F (Set.range v))
+      (sng_chainCompl B r v)
+    rw [hdis, finrank_bot] at hsum
+    have htop : Submodule.span F (Set.range v) ⊔ sng_chainCompl B r v = ⊤ := by
+      apply Submodule.eq_top_of_finrank_eq
+      have := Submodule.finrank_le (Submodule.span F (Set.range v) ⊔ sng_chainCompl B r v)
+      omega
+    exact ⟨disjoint_iff.mpr hdis, codisjoint_iff.mpr htop⟩
+  · intro w hw w' hw'
+    induction hw using Submodule.span_induction with
+    | mem x hx =>
+      obtain ⟨i, rfl⟩ := hx
+      by_cases hi : (i : ℕ) < r + 1
+      · exact hw'.1 i hi
+      · have : i = Fin.last (r + 1) := Fin.ext (by simp; omega)
+        rw [this]; exact hb w'
+    | zero => simp
+    | add x y _ _ hx hy => rw [map_add, LinearMap.add_apply, hx, hy, add_zero]
+    | smul a x _ hx => rw [map_smul, LinearMap.smul_apply, hx, smul_zero]
+  · intro w hw w' hw'
+    induction hw using Submodule.span_induction with
+    | mem x hx =>
+      obtain ⟨i, rfl⟩ := hx
+      by_cases hi : 1 ≤ (i : ℕ)
+      · exact hw'.2 i hi
+      · have : i = 0 := Fin.ext (by rw [Fin.val_zero]; omega)
+        rw [this]; exact ha w'
+    | zero => simp
+    | add x y _ _ hx hy => rw [map_add, hx, hy, add_zero]
+    | smul a x _ hx => rw [map_smul, hx, smul_zero]
+
+end SngCS
+
+section SngA
+variable {F : Type} [Field F]
+
+theorem sng_rep0 {X Y : Type} [AddCommGroup X] [Module F X] [FiniteDimensional F X]
+    [AddCommGroup Y] [Module F Y] (Ψ : Y →ₗ[F] Module.Dual F X) (φ : Module.Dual F Y)
+    (h : ∀ y, Ψ y = 0 → φ y = 0) : ∃ u : X, ∀ y, Ψ y u = φ y := by
+  have hmem : φ ∈ LinearMap.range Ψ.dualMap := by
+    rw [LinearMap.range_dualMap_eq_dualAnnihilator_ker, Submodule.mem_dualAnnihilator]
+    intro w hw
+    exact h w (LinearMap.mem_ker.mp hw)
+  obtain ⟨ξ, hξ⟩ := hmem
+  refine ⟨(Module.evalEquiv F X).symm ξ, fun y => ?_⟩
+  rw [← hξ, LinearMap.dualMap_apply]
+  have h2 : Module.evalEquiv F X ((Module.evalEquiv F X).symm ξ) = ξ :=
+    LinearEquiv.apply_symm_apply _ _
+  conv_rhs => rw [← h2]
+  rfl
+
+variable {V : Type} [AddCommGroup V] [Module F V] [FiniteDimensional F V]
+
+def sng_W0 (B : LinearMap.BilinForm F V) : Submodule F V where
+  carrier := {w | ∀ a, (∀ y, B a y = 0) → B w a = 0}
+  add_mem' := by
+    intro x y hx hy a ha
+    simp [hx a ha, hy a ha]
+  zero_mem' := by
+    intro a _
+    simp
+  smul_mem' := by
+    intro c x hx a ha
+    simp [hx a ha]
+
+theorem sng_E (B : LinearMap.BilinForm F V) (W1 : Submodule F V)
+    (hdec : ∀ w, (∀ a, (∀ y, B a y = 0) → B w a = 0) →
+      ∃ w1 ∈ W1, ∃ l, (∀ y, B l y = 0) ∧ w = w1 + l)
+    (p q : V) (hp : ∀ a, (∀ y, B a y = 0) → B p a = 0) (hq : ∀ w ∈ W1, B p w = B w q) :
+    ∃ ε, (∀ y, B ε y = 0) ∧ ∀ x, B p x = B x (q + ε) := by
+  let L := LinearMap.ker B
+  let Ψ : V →ₗ[F] Module.Dual F L := L.subtype.dualMap ∘ₗ B
+  obtain ⟨u, hu⟩ := sng_rep0 Ψ (B p - B.flip q) (by
+    intro w hw
+    have hw' : ∀ a, (∀ y, B a y = 0) → B w a = 0 := by
+      intro a ha
+      have ha' : a ∈ L := LinearMap.mem_ker.mpr (LinearMap.ext ha)
+      have := LinearMap.congr_fun hw ⟨a, ha'⟩
+      simpa [Ψ] using this
+    obtain ⟨w1, hw1, l, hl, rfl⟩ := hdec w hw'
+    have h1 := hq w1 hw1
+    have h2 := hp l hl
+    simp only [LinearMap.sub_apply, LinearMap.BilinForm.flip_apply, map_add, h1, h2, hl]
+    ring)
+  have huL : B (u : V) = 0 := LinearMap.mem_ker.mp u.2
+  refine ⟨u, fun y => by rw [huL]; rfl, fun x => ?_⟩
+  have := hu x
+  simp only [Ψ, LinearMap.coe_comp, Function.comp_apply, LinearMap.dualMap_apply,
+    Submodule.subtype_apply, LinearMap.sub_apply, LinearMap.BilinForm.flip_apply] at this
+  rw [map_add, this]
+  ring
+
+/-- Chain with the global criterion (indices `0..m`). -/
+def sng_Chain (B : LinearMap.BilinForm F V) (m : ℕ) (v : ℕ → V) : Prop :=
+  v 0 ≠ 0 ∧ (∀ i j, i ≤ m → j ≤ m → B (v i) (v j) = if j = i + 1 then 1 else 0) ∧
+  (∀ x, B x (v 0) = 0) ∧ (∀ x, B (v m) x = 0) ∧
+  (∀ i, i + 2 ≤ m → ∀ x, B (v i) x = B x (v (i + 2)))
+
+theorem sng_final (B : LinearMap.BilinForm F V) (m : ℕ) (v : ℕ → V) (h : sng_Chain B m v) :
+    ∃ (r : ℕ) (v : Fin (r + 1) → V) (W' : Submodule F V), LinearIndependent F v ∧
+      (∀ i j : Fin (r + 1), B (v i) (v j) = if (j : ℕ) = (i : ℕ) + 1 then 1 else 0) ∧
+      OrthSummand B (Submodule.span F (Set.range v)) W' := by
+  obtain ⟨h0, hG, hR, hL, hS⟩ := h
+  rcases m with _ | r
+  · obtain ⟨W', hW'⟩ :=
+      Submodule.exists_isCompl (Submodule.span F (Set.range (fun _ : Fin 1 => v 0)))
+    have hspan : ∀ w ∈ Submodule.span F (Set.range (fun _ : Fin 1 => v 0)),
+        ∃ c : F, w = c • v 0 := by
+      intro w hw
+      obtain ⟨c, hc⟩ := (Submodule.mem_span_range_iff_exists_fun F).mp hw
+      exact ⟨c 0, by rw [← hc]; simp⟩
+    refine ⟨0, fun _ => v 0, W', ?_, ?_, hW', ?_, ?_⟩
+    · have : LinearIndependent F (fun _ : Fin 1 => v 0) := by
+        rw [linearIndependent_unique_iff]; exact h0
+      exact this
+    · intro i j
+      simp [hL]
+    · intro w hw w' _
+      obtain ⟨c, rfl⟩ := hspan w hw
+      simp [hL]
+    · intro w hw w' _
+      obtain ⟨c, rfl⟩ := hspan w hw
+      simp [hR]
+  · have hgram : ∀ i j : Fin (r + 2),
+        B (v i) (v j) = if (j : ℕ) = (i : ℕ) + 1 then 1 else 0 :=
+      fun i j => hG i j (by have := i.isLt; omega) (by have := j.isLt; omega)
+    have hb : ∀ u, B (v ((Fin.last (r + 1) : Fin (r + 2)) : ℕ)) u = 0 := by
+      intro u; rw [Fin.val_last]; exact hL u
+    have hc : ∀ (i : Fin (r + 2)) (h : (i : ℕ) + 2 < r + 2) (u : V),
+        B (v i) u = B u (v ((⟨i + 2, h⟩ : Fin (r + 2)) : ℕ)) :=
+      fun i h u => hS i (by omega) u
+    obtain ⟨hli, hos⟩ := sng_chain_summand B r (fun i => v i) hgram hR hb hc
+    exact ⟨r + 1, fun i => v i, sng_chainCompl B r (fun i => v i), hli, hgram, hos⟩
+
+theorem sng_step (B : LinearMap.BilinForm F V)
+    (IH : ∀ W : Submodule F V, W ≠ ⊤ → ¬ (B.restrict W).Nondegenerate →
+      ∃ (m : ℕ) (t : ℕ → W), sng_Chain (B.restrict W) m t)
+    (hB : ¬ B.Nondegenerate) : ∃ (m : ℕ) (v : ℕ → V), sng_Chain B m v := by
+  obtain ⟨e0, he0L, he0⟩ : ∃ e0 : V, (∀ y, B e0 y = 0) ∧ e0 ≠ 0 := by
+    by_contra hcon
+    push Not at hcon
+    exact hB (LinearMap.BilinForm.Nondegenerate.ofSeparatingLeft hcon)
+  by_cases hA : ∃ x : V, x ≠ 0 ∧ (∀ y, B x y = 0) ∧ (∀ y, B y x = 0)
+  · obtain ⟨x, hx0, hxL, hxR⟩ := hA
+    refine ⟨0, fun _ => x, hx0, ?_, hxR, hxL, ?_⟩
+    · intro i j hi hj
+      have hi0 : i = 0 := by omega
+      have hj0 : j = 0 := by omega
+      subst hi0 hj0
+      simp [hxL]
+    · intro i hi; omega
+  have hLR : ∀ x : V, (∀ y, B x y = 0) → (∀ y, B y x = 0) → x = 0 := by
+    intro x h1 h2
+    by_contra hx
+    exact hA ⟨x, hx, h1, h2⟩
+  obtain ⟨C, hC⟩ := Submodule.exists_isCompl (LinearMap.ker B)
+  set W1 : Submodule F V := C ⊓ sng_W0 B with hW1def
+  have hW1a : ∀ w ∈ W1, ∀ a, (∀ y, B a y = 0) → B w a = 0 :=
+    fun w hw => (Submodule.mem_inf.mp hw).2
+  have hW1b : ∀ w ∈ W1, (∀ y, B w y = 0) → w = 0 := by
+    intro w hw hwL
+    have h1 : w ∈ C := (Submodule.mem_inf.mp hw).1
+    have h2 : w ∈ LinearMap.ker B := LinearMap.mem_ker.mpr (LinearMap.ext hwL)
+    exact (Submodule.disjoint_def.mp hC.disjoint) w h2 h1
+  have hdec : ∀ w, (∀ a, (∀ y, B a y = 0) → B w a = 0) →
+      ∃ w1 ∈ W1, ∃ l, (∀ y, B l y = 0) ∧ w = w1 + l := by
+    intro w hw
+    have hw' : w ∈ LinearMap.ker B ⊔ C := by rw [hC.sup_eq_top]; exact Submodule.mem_top
+    obtain ⟨l, hl, c, hc, hlc⟩ := Submodule.mem_sup.mp hw'
+    have hlL : ∀ y, B l y = 0 := fun y => by rw [LinearMap.mem_ker.mp hl]; rfl
+    have hcw : c = w - l := by rw [← hlc]; abel
+    refine ⟨c, Submodule.mem_inf.mpr ⟨hc, ?_⟩, l, hlL, by rw [hcw]; abel⟩
+    intro a ha
+    show B c a = 0
+    rw [hcw, map_sub, LinearMap.sub_apply, hw a ha, hlL a, sub_zero]
+  have hW1top : W1 ≠ ⊤ := by
+    intro htop
+    exact he0 (hW1b e0 (by rw [htop]; exact Submodule.mem_top) he0L)
+  by_cases hnd : (B.restrict W1).Nondegenerate
+  · -- the restriction to W1 is nondegenerate: a chain of length two
+    obtain ⟨x0, hx0⟩ : ∃ x0, B x0 e0 ≠ 0 := by
+      by_contra hcon; push Not at hcon; exact he0 (hLR e0 he0L hcon)
+    set x := (B x0 e0)⁻¹ • x0 with hx
+    have hxe : B x e0 = 1 := by
+      rw [hx, map_smul, LinearMap.smul_apply, smul_eq_mul, inv_mul_cancel₀ hx0]
+    obtain ⟨w, hw⟩ := sng_rep0 (X := W1) (B.restrict W1) ((B.flip x).comp W1.subtype) (by
+      intro y hy
+      have := hnd.1 y (fun z => by rw [hy]; rfl)
+      simp [this])
+    obtain ⟨ε, hεL, hε⟩ := sng_E B W1 hdec 0 (x - (w : V)) (fun a _ => by simp) (by
+      intro w' hw'
+      have := hw ⟨w', hw'⟩
+      change B w' w = B w' x at this
+      rw [map_sub, this]
+      simp)
+    set g := x - (w : V) + ε with hg
+    have hgR : ∀ y, B y g = 0 := fun y => by rw [hg, ← hε y]; simp
+    have hge : B g e0 = 1 := by
+      rw [hg, map_add, map_sub, LinearMap.add_apply, LinearMap.sub_apply, hxe,
+        hW1a w w.2 e0 he0L, hεL e0]
+      ring
+    refine ⟨1, fun i => if i = 0 then g else e0, ?_, ?_, ?_, ?_, ?_⟩
+    · dsimp only; rw [if_pos rfl]; intro hg0; rw [hg0] at hge; simp at hge
+    · intro i j hi hj
+      interval_cases i <;> interval_cases j <;> simp [hgR, hge, he0L]
+    · intro y; simp [hgR]
+    · intro y; simp [he0L]
+    · intro i hi; omega
+  · -- the restriction to W1 is degenerate: extend a chain of W1
+    obtain ⟨s, t, ht⟩ := IH W1 hW1top hnd
+    obtain ⟨ht0, htG, htR, htL, htS⟩ := ht
+    let T : ℕ → V := fun i => (t i : V)
+    have hTW : ∀ i, T i ∈ W1 := fun i => (t i).2
+    have hT0 : T 0 ≠ 0 := fun h => ht0 (Subtype.ext h)
+    have hTG : ∀ i j, i ≤ s → j ≤ s → B (T i) (T j) = if j = i + 1 then 1 else 0 := htG
+    have hTR : ∀ w ∈ W1, B w (T 0) = 0 := fun w hw => htR ⟨w, hw⟩
+    have hTL : ∀ w ∈ W1, B (T s) w = 0 := fun w hw => htL ⟨w, hw⟩
+    have hTS : ∀ i, i + 2 ≤ s → ∀ w ∈ W1, B (T i) w = B w (T (i + 2)) :=
+      fun i hi w hw => htS i hi ⟨w, hw⟩
+    have hTW0 : ∀ i a, (∀ y, B a y = 0) → B (T i) a = 0 :=
+      fun i a ha => hW1a _ (hTW i) a ha
+    obtain ⟨e', he'L, he'⟩ := sng_E B W1 hdec (T s) 0 (hTW0 s)
+      (fun w hw => by rw [hTL w hw]; simp)
+    have he'2 : ∀ x, B x e' = B (T s) x := fun x => by rw [he' x, zero_add]
+    have hε : ∀ j : ℕ, ∃ ε : V, (∀ y, B ε y = 0) ∧ (j = 0 → ∀ x, B x (T 0 + ε) = 0) ∧
+        (2 ≤ j → j ≤ s → ∀ x, B x (T j + ε) = B (T (j - 2)) x) := by
+      intro j
+      by_cases hj0 : j = 0
+      · obtain ⟨ε, hεL, hε⟩ := sng_E B W1 hdec 0 (T 0) (fun a _ => by simp)
+          (fun w hw => by rw [hTR w hw]; simp)
+        refine ⟨ε, hεL, fun _ x => by rw [← hε x]; simp, fun h => by omega⟩
+      · by_cases hj2 : 2 ≤ j ∧ j ≤ s
+        · obtain ⟨ε, hεL, hε⟩ := sng_E B W1 hdec (T (j - 2)) (T j) (hTW0 _) (fun w hw => by
+            have := hTS (j - 2) (by omega) w hw
+            rwa [show j - 2 + 2 = j by omega] at this)
+          exact ⟨ε, hεL, fun h => absurd h hj0, fun _ _ x => (hε x).symm⟩
+        · exact ⟨0, fun y => by simp, fun h => absurd h hj0, fun h1 h2 => absurd ⟨h1, h2⟩ hj2⟩
+    choose ε hεL hε0 hε2 using hε
+    rcases Nat.eq_zero_or_pos s with hs | hs
+    · -- s = 0
+      subst hs
+      obtain ⟨t0, ht0def⟩ : ∃ t0, t0 = T 0 + ε 0 := ⟨_, rfl⟩
+      have ht0R : ∀ x, B x t0 = 0 := by rw [ht0def]; exact hε0 0 rfl
+      have ht0L : ∀ x, B t0 x = B (T 0) x := fun x => by
+        rw [ht0def, map_add, LinearMap.add_apply, hεL 0 x, add_zero]
+      obtain ⟨g, hg⟩ : ∃ g, B (T 0) g ≠ 0 := by
+        by_contra hcon
+        push Not at hcon
+        have h1 : t0 = 0 := hLR t0 (fun y => by rw [ht0L, hcon]) ht0R
+        have h2 : T 0 = -ε 0 := by rw [ht0def] at h1; exact eq_neg_of_add_eq_zero_left h1
+        apply hT0
+        apply hW1b _ (hTW 0)
+        intro y
+        rw [h2, map_neg, LinearMap.neg_apply, hεL 0 y, neg_zero]
+      obtain ⟨g', hg'1⟩ : ∃ g', B (T 0) g' = 1 :=
+        ⟨(B (T 0) g)⁻¹ • g, by rw [map_smul, smul_eq_mul, inv_mul_cancel₀ hg]⟩
+      obtain ⟨f', hf'⟩ : ∃ f', f' = g' - B g' g' • t0 := ⟨_, rfl⟩
+      have ht0t0 : B t0 t0 = 0 := ht0R t0
+      have h0s : B t0 (B g' g' • t0) = 0 := by rw [map_smul, ht0t0, smul_zero]
+      have htf : B t0 f' = 1 := by
+        rw [hf', map_sub, h0s, sub_zero, ht0L, hg'1]
+      have hff : B f' f' = 0 := by
+        rw [hf']
+        simp only [map_sub, map_smul, LinearMap.sub_apply, LinearMap.smul_apply, ht0R,
+          smul_eq_mul]
+        rw [ht0L, hg'1]
+        ring
+      have hfe : B f' e' = 1 := by rw [he'2, ← ht0L, htf]
+      have ht0e : B t0 e' = 0 := by rw [ht0L]; exact hTW0 0 e' he'L
+      refine ⟨2, fun i => if i = 0 then t0 else if i = 1 then f' else e', ?_, ?_, ?_, ?_, ?_⟩
+      · dsimp only; rw [if_pos rfl]; intro h; rw [h] at htf; simp at htf
+      · intro i j hi hj
+        interval_cases i <;> interval_cases j <;>
+          simp [ht0t0, htf, ht0e, ht0R, hff, hfe, he'L]
+      · intro x; simp [ht0R]
+      · intro x; simp [he'L]
+      · intro i hi
+        have : i = 0 := by omega
+        subst this
+        intro x
+        simp [ht0L, he'2]
+    · -- s ≥ 1
+      obtain ⟨f', hf'⟩ := sng_rep0 (X := V) B (B (T (s - 1)))
+        (fun y hy => hTW0 _ y (fun z => by rw [hy]; rfl))
+      have hfe : B f' e' = 1 := by
+        rw [he'2, hf' (T s), hTG (s - 1) s (by omega) le_rfl, if_pos (by omega)]
+      let tt : ℕ → V := fun i => if i = 1 then T 1 - B f' (T 1) • e' else T i + ε i
+      have httL : ∀ i x, B (tt i) x = B (T i) x := by
+        intro i x
+        simp only [tt]
+        split_ifs with h
+        · subst h
+          rw [map_sub, map_smul, LinearMap.sub_apply, LinearMap.smul_apply, he'L, smul_zero,
+            sub_zero]
+        · rw [map_add, LinearMap.add_apply, hεL, add_zero]
+      have httW : ∀ i j, B (T i) (tt j) = B (T i) (T j) := by
+        intro i j
+        simp only [tt]
+        split_ifs with h
+        · subst h
+          rw [map_sub, map_smul, hTW0 i e' he'L, smul_zero, sub_zero]
+        · rw [map_add, hTW0 i _ (hεL j), add_zero]
+      have htt0 : ∀ x, B x (tt 0) = 0 := by
+        intro x
+        simp only [tt, if_neg (by omega : (0:ℕ) ≠ 1)]
+        exact hε0 0 rfl x
+      have htt2 : ∀ j, 2 ≤ j → j ≤ s → ∀ x, B x (tt j) = B (T (j - 2)) x := by
+        intro j hj1 hj2 x
+        simp only [tt, if_neg (by omega : j ≠ 1)]
+        exact hε2 j hj1 hj2 x
+      have hftt : ∀ j, j ≤ s → B f' (tt j) = 0 := by
+        intro j hj
+        rcases (by omega : j = 0 ∨ j = 1 ∨ 2 ≤ j) with h | h | h
+        · subst h; exact htt0 f'
+        · subst h
+          simp only [tt, if_pos rfl]
+          rw [map_sub, map_smul, smul_eq_mul, hfe, mul_one, sub_self]
+        · rw [htt2 j h hj f', hf', hTG (s - 1) (j - 2) (by omega) (by omega), if_neg (by omega)]
+      have hff : B f' f' = 0 := by
+        rw [hf' f', hf' (T (s - 1)), hTG (s - 1) (s - 1) (by omega) (by omega),
+          if_neg (by omega)]
+      refine ⟨s + 2, fun i => if i ≤ s then tt i else if i = s + 1 then f' else e',
+        ?_, ?_, ?_, ?_, ?_⟩
+      · simp only [if_pos (Nat.zero_le s)]
         intro h
-        obtain ⟨r, rfl⟩ := h
-        have hdvd1 : p ^ (e + 1) ∣ μ := by
-          refine ⟨recip r, ?_⟩
-          rw [← hμ_rec, hμ_eq', recip_mul, recip_mul, recip_pow, hp'_rec, pow_succ, mul_assoc]
-        exact hpe1_ndvd hdvd1
-      have hcop_p'q' : IsCoprime (p' ^ e) q' :=
-        ((hp'_irr.coprime_iff_not_dvd).mpr hp'_ndvd_q').pow_left
-      obtain ⟨v, hv_e, hv_e1⟩ := hex_v
-      have hannS : ∀ g : F[X], Polynomial.aeval (σ : Module.End F V) g v = 0 ↔ p ^ e ∣ g :=
-        ann_iff_pe v hv_e hv_e1
-      obtain ⟨w₀, hw₀⟩ : ∃ w₀ : V, f (Polynomial.aeval (σ : Module.End F V) (p ^ (e - 1)) v) w₀ ≠ 0 := by
-        by_contra h; push Not at h; exact hv_e1 (hf _ h)
-      obtain ⟨aq', bq', habq'⟩ := hcop_p'q'
-      let w : V := Polynomial.aeval (σ : Module.End F V) (bq' * q') w₀
-      have hw_e : Polynomial.aeval (σ : Module.End F V) (p' ^ e) w = 0 := by
-        dsimp only [w]
-        rw [← Module.End.mul_apply, ← map_mul]
-        have : p' ^ e * (bq' * q') = bq' * μ := by rw [hμ_eq']; ring
-        rw [this, map_mul, Module.End.mul_apply, hμ_aeval, LinearMap.zero_apply, map_zero]
-      have hw_inv_e : Polynomial.aeval (σ.symm : Module.End F V) (p ^ e) w = 0 := by
-        rw [← aeval_recip_eq_zero_iff σ hpe0 w, recip_pow]
-        exact hw_e
-      have hpair : f (Polynomial.aeval (σ : Module.End F V) (p ^ (e - 1)) v) w ≠ 0 := by
-        have hw_diff : w₀ = Polynomial.aeval (σ : Module.End F V) (aq' * p' ^ e) w₀ + w := by
-          dsimp only [w]
-          rw [← LinearMap.add_apply, ← map_add, habq', map_one, Module.End.one_apply]
-        have horth_p'e : f (Polynomial.aeval (σ : Module.End F V) (p ^ (e - 1)) v)
-            (Polynomial.aeval (σ : Module.End F V) (aq' * p' ^ e) w₀) = 0 := by
-          have hv_ann : Polynomial.aeval (σ : Module.End F V) (p ^ e)
-              (Polynomial.aeval (σ : Module.End F V) (p ^ (e - 1)) v) = 0 := by
-            rw [← Module.End.mul_apply, ← map_mul, mul_comm, map_mul, Module.End.mul_apply, hv_e, map_zero]
-          have hrec_pe : recip (p ^ e) = p' ^ e := recip_pow p e
-          rw [mul_comm aq' (p' ^ e), map_mul, Module.End.mul_apply, ← hrec_pe]
-          exact bilin_orth_recip hf hpe0 hv_ann _
-        rw [hw_diff, map_add, horth_p'e, zero_add] at hw₀
-        exact hw₀
-      have hw_inv_e1 : Polynomial.aeval (σ.symm : Module.End F V) (p ^ (e - 1)) w ≠ 0 := by
-        intro h0
-        have : f (Polynomial.aeval (σ : Module.End F V) (p ^ (e - 1)) v) w = 0 := by
-          rw [asymm_aeval_adj hf, h0, map_zero]
-        exact hpair this
-      have hannT : ∀ g : F[X], Polynomial.aeval (σ.symm : Module.End F V) g w = 0 ↔ p ^ e ∣ g := by
-        intro g
-        constructor
-        · intro hg0
-          by_contra hndvd
-          obtain ⟨k, hk, s, rfl, hcop⟩ := exists_pow_mul_coprime hp_irr hndvd
-          obtain ⟨a, b, hab⟩ := hcop
-          have h1 : Polynomial.aeval (σ.symm : Module.End F V) (a * p ^ (e - 1 - k))
-              (Polynomial.aeval (σ.symm : Module.End F V) (p ^ k * s) w) =
-              Polynomial.aeval (σ.symm : Module.End F V) (p ^ (e - 1)) w := by
-            exact aeval_bezout_step hk hab hw_inv_e
-          rw [hg0, map_zero] at h1
-          exact hw_inv_e1 h1.symm
-        · rintro ⟨r, rfl⟩
-          rw [mul_comm, map_mul, Module.End.mul_apply, hw_inv_e, map_zero]
-      let S : Submodule F V := cyclicSubmodule (σ : Module.End F V) v
-      let T : Submodule F V := cyclicSubmodule (σ.symm : Module.End F V) w
-      have hS_inv : ∀ s ∈ S, σ s ∈ S := by
-        intro s hs; obtain ⟨g, rfl⟩ := (mem_cyclicSubmodule _ _ _).mp hs
-        exact (mem_cyclicSubmodule _ _ _).mpr ⟨Polynomial.X * g, by rw [map_mul, Polynomial.aeval_X, Module.End.mul_apply]; rfl⟩
-      have hT_inv_symm : ∀ t ∈ T, σ.symm t ∈ T := by
-        intro t ht; obtain ⟨g, rfl⟩ := (mem_cyclicSubmodule _ _ _).mp ht
-        exact (mem_cyclicSubmodule _ _ _).mpr ⟨Polynomial.X * g, by rw [map_mul, Polynomial.aeval_X, Module.End.mul_apply]; rfl⟩
-      have hT_inv : ∀ t ∈ T, σ t ∈ T := by
-        intro t ht
-        have := inv_aeval_symm_of_inv σ.symm hT_inv_symm Polynomial.X ht
-        simpa [Polynomial.aeval_X] using this
-      have hS_ann : ∀ s ∈ S, Polynomial.aeval (σ : Module.End F V) (p ^ e) s = 0 := by
-        intro s hs; obtain ⟨g, rfl⟩ := (mem_cyclicSubmodule _ _ _).mp hs
-        rw [← Module.End.mul_apply, ← map_mul, mul_comm, map_mul, Module.End.mul_apply, hv_e, map_zero]
-      have hT_ann : ∀ t ∈ T, Polynomial.aeval (σ : Module.End F V) (p' ^ e) t = 0 := by
-        intro t ht; obtain ⟨g, rfl⟩ := (mem_cyclicSubmodule _ _ _).mp ht
-        have hc := asymm_aeval_comm hf (p' ^ e) g w
-        rw [hc, hw_e, map_zero]
-      have hST_disj : Disjoint S T := by
-        rw [disjoint_iff, Submodule.eq_bot_iff]
-        intro x ⟨hxS, hxT⟩
-        obtain ⟨a, b, hab⟩ := hcop_pow
-        have hx1 : Polynomial.aeval (σ : Module.End F V) (a * p ^ e + b * p' ^ e) x = x := by
-          rw [hab, map_one, Module.End.one_apply]
-        rw [map_add, LinearMap.add_apply, map_mul, map_mul, Module.End.mul_apply,
-          Module.End.mul_apply, hS_ann x hxS, hT_ann x hxT, map_zero, map_zero, add_zero] at hx1
-        exact hx1.symm
-      have hSS : ∀ s₁ ∈ S, ∀ s₂ ∈ S, f s₁ s₂ = 0 := by
-        intro s₁ hs₁ s₂ hs₂
-        obtain ⟨a, b, hab⟩ := hcop_pow
-        have hs₂_eq : s₂ = Polynomial.aeval (σ : Module.End F V) (p' ^ e)
-            (Polynomial.aeval (σ : Module.End F V) b s₂) := by
-          have h1 : Polynomial.aeval (σ : Module.End F V) (a * p ^ e + b * p' ^ e) s₂ = s₂ := by
-            rw [hab, map_one, Module.End.one_apply]
-          rw [map_add, LinearMap.add_apply, map_mul, Module.End.mul_apply, hS_ann s₂ hs₂,
-            map_zero, zero_add, mul_comm b (p' ^ e), map_mul, Module.End.mul_apply] at h1
-          exact h1.symm
-        rw [hs₂_eq, ← recip_pow p e]
-        exact bilin_orth_recip hf hpe0 (hS_ann s₁ hs₁) _
-      have hTT : ∀ t₁ ∈ T, ∀ t₂ ∈ T, f t₁ t₂ = 0 := by
-        intro t₁ ht₁ t₂ ht₂
-        obtain ⟨a, b, hab⟩ := hcop_pow
-        have hp'e0 : (p' ^ e).coeff 0 ≠ 0 := by
-          rw [Polynomial.coeff_zero_eq_eval_zero, Polynomial.eval_pow,
-            ← Polynomial.coeff_zero_eq_eval_zero]
-          exact pow_ne_zero e hp'_c0
-        have ht₂_eq : t₂ = Polynomial.aeval (σ : Module.End F V) (p ^ e)
-            (Polynomial.aeval (σ : Module.End F V) a t₂) := by
-          have h1 : Polynomial.aeval (σ : Module.End F V) (a * p ^ e + b * p' ^ e) t₂ = t₂ := by
-            rw [hab, map_one, Module.End.one_apply]
-          rw [map_add, LinearMap.add_apply, map_mul, map_mul, Module.End.mul_apply,
-            Module.End.mul_apply, hT_ann t₂ ht₂, map_zero, add_zero] at h1
-          have hcomm : Polynomial.aeval (σ : Module.End F V) a
-              (Polynomial.aeval (σ : Module.End F V) (p ^ e) t₂) =
-              Polynomial.aeval (σ : Module.End F V) (p ^ e)
-              (Polynomial.aeval (σ : Module.End F V) a t₂) := by
-            rw [← Module.End.mul_apply, ← map_mul, mul_comm, map_mul, Module.End.mul_apply]
-          rw [← hcomm]; exact h1.symm
-        have hrec_p'e : recip (p' ^ e) = p ^ e := by rw [recip_pow, hp'_rec]
-        rw [ht₂_eq, ← hrec_p'e]
-        exact bilin_orth_recip hf hp'e0 (hT_ann t₁ ht₁) _
-      let U : Submodule F V := S ⊔ T
-      have hU_inv : ∀ u ∈ U, σ u ∈ U := by
-        intro u hu
-        rcases Submodule.mem_sup.mp hu with ⟨s, hs, t, ht, rfl⟩
-        rw [map_add]
-        exact Submodule.add_mem_sup (hS_inv s hs) (hT_inv t ht)
-      have hU_nd : Nondegenerate (f.restrict U) := by
-        intro ⟨u, hu⟩ hux
-        rcases Submodule.mem_sup.mp hu with ⟨sx, hsx, tx, htx, rfl⟩
-        have hsx0 : sx = 0 := by
-          obtain ⟨g, rfl⟩ := (mem_cyclicSubmodule _ _ _).mp hsx
-          by_contra hg0
-          have hndvd : ¬ (p ^ e ∣ g) := fun h => hg0 ((hannS g).mpr h)
-          obtain ⟨k, hk, s, rfl, hcop⟩ := exists_pow_mul_coprime hp_irr hndvd
-          obtain ⟨a, b, hab⟩ := hcop
-          have hstep : Polynomial.aeval (σ : Module.End F V) (a * p ^ (e - 1 - k))
-              (Polynomial.aeval (σ : Module.End F V) (p ^ k * s) v) =
-              Polynomial.aeval (σ : Module.End F V) (p ^ (e - 1)) v := by
-            exact aeval_bezout_step hk hab hv_e
-          have hmemT : Polynomial.aeval (σ.symm : Module.End F V) (a * p ^ (e - 1 - k)) w ∈ T :=
-            ⟨a * p ^ (e - 1 - k), rfl⟩
-          have h0 := hux ⟨_, Submodule.mem_sup_right hmemT⟩
-          change f (Polynomial.aeval (σ : Module.End F V) (p ^ k * s) v + tx)
-            (Polynomial.aeval (σ.symm : Module.End F V) (a * p ^ (e - 1 - k)) w) = 0 at h0
-          rw [map_add, LinearMap.add_apply, hTT tx htx _ hmemT, add_zero, ← asymm_aeval_adj hf, hstep] at h0
-          exact hpair h0
-        have htx0 : tx = 0 := by
-          obtain ⟨g, rfl⟩ := (mem_cyclicSubmodule _ _ _).mp htx
-          by_contra hg0
-          have hndvd : ¬ (p ^ e ∣ g) := fun h => hg0 ((hannT g).mpr h)
-          obtain ⟨k, hk, s, rfl, hcop⟩ := exists_pow_mul_coprime hp_irr hndvd
-          obtain ⟨a, b, hab⟩ := hcop
-          have hstep : Polynomial.aeval (σ.symm : Module.End F V) (a * p ^ (e - 1 - k))
-              (Polynomial.aeval (σ.symm : Module.End F V) (p ^ k * s) w) =
-              Polynomial.aeval (σ.symm : Module.End F V) (p ^ (e - 1)) w := by
-            exact aeval_bezout_step hk hab hw_inv_e
-          have hmemS : Polynomial.aeval (σ : Module.End F V) (a * p ^ (e - 1 - k)) (σ v) ∈ S :=
-            (mem_cyclicSubmodule _ _ _).mpr ⟨a * p ^ (e - 1 - k) * Polynomial.X, by
-              rw [map_mul, Polynomial.aeval_X, Module.End.mul_apply]; rfl⟩
-          have h0 := hux ⟨_, Submodule.mem_sup_left hmemS⟩
-          change f (sx + Polynomial.aeval (σ.symm : Module.End F V) (p ^ k * s) w)
-            (Polynomial.aeval (σ : Module.End F V) (a * p ^ (e - 1 - k)) (σ v)) = 0 at h0
-          rw [hsx0, zero_add, ← asymm_aeval_symm_adj hf, hstep] at h0
-          have h1 : f v (Polynomial.aeval (σ.symm : Module.End F V) (p ^ (e - 1)) w) = 0 := by
-            rw [← asymm_spec hf, asymm_isometry hf] at h0
-            -- Wait: f (p^(e-1)(σ⁻¹) w) (σ v) = f v (p^(e-1)(σ⁻¹) w) directly by asymm_spec!
-            exact h0
-          rw [← asymm_aeval_adj hf] at h1
-          exact hpair h1
-        apply Subtype.ext
-        simp [hsx0, htx0]
-      have hU_ne_bot : U ≠ ⊥ := by
-        intro hbot
-        have hmem : Polynomial.aeval (σ : Module.End F V) (p ^ (e - 1)) v ∈ U :=
-          Submodule.mem_sup_left ⟨p ^ (e - 1), rfl⟩
-        rw [hbot, Submodule.mem_bot] at hmem
-        exact hv_e1 hmem
-      by_cases hU_top : U = ⊤
-      · have hST : IsCompl S T := ⟨hST_disj, codisjoint_iff.mpr hU_top⟩
-        exact good_of_cyclic_pair hf hST hSS hTT v w
-          (fun s hs => hs) (fun t ht => ht) (fun g => ⟨g, rfl⟩) (fun h => ⟨h, rfl⟩)
-          (fun g => by rw [hannS g, hannT g])
-      · exact split_finish U hU_ne_bot hU_top hU_inv hU_nd
+        have := httL 0 (tt 1)
+        rw [h, httW, hTG 0 1 (by omega) hs, if_pos rfl] at this
+        simp at this
+      · intro i j hi hj
+        by_cases hi1 : i ≤ s
+        · by_cases hj1 : j ≤ s
+          · simp only [if_pos hi1, if_pos hj1]
+            rw [httL, httW, hTG i j hi1 hj1]
+          · by_cases hj2 : j = s + 1
+            · simp only [if_pos hi1, if_neg hj1, if_pos hj2]
+              rw [httL, hf', hTG (s - 1) i (by omega) hi1]
+              by_cases his : i = s
+              · rw [if_pos (by omega), if_pos (by omega)]
+              · rw [if_neg (by omega), if_neg (by omega)]
+            · simp only [if_pos hi1, if_neg hj1, if_neg hj2]
+              rw [httL, hTW0 i e' he'L, if_neg (by omega)]
+        · by_cases hi2 : i = s + 1
+          · by_cases hj1 : j ≤ s
+            · simp only [if_neg hi1, if_pos hi2, if_pos hj1]
+              rw [hftt j hj1, if_neg (by omega)]
+            · by_cases hj2 : j = s + 1
+              · simp only [if_neg hi1, if_pos hi2, if_neg hj1, if_pos hj2]
+                rw [hff, if_neg (by omega)]
+              · simp only [if_neg hi1, if_pos hi2, if_neg hj1, if_neg hj2]
+                rw [hfe, if_pos (by omega)]
+          · simp only [if_neg hi1, if_neg hi2]
+            rw [he'L, if_neg (by omega)]
+      · intro x
+        simp only [if_pos (Nat.zero_le s)]
+        exact htt0 x
+      · intro x
+        simp only [if_neg (by omega : ¬ s + 2 ≤ s), if_neg (by omega : s + 2 ≠ s + 1)]
+        exact he'L x
+      · intro i hi x
+        simp only [if_pos (by omega : i ≤ s)]
+        rw [httL]
+        by_cases h1 : i + 2 ≤ s
+        · simp only [if_pos h1]
+          rw [htt2 (i + 2) (by omega) h1, show i + 2 - 2 = i by omega]
+        · by_cases h2 : i + 2 = s + 1
+          · simp only [if_neg h1, if_pos h2]
+            rw [hf' x, show s - 1 = i by omega]
+          · simp only [if_neg h1, if_neg h2]
+            rw [he'2 x, show s = i by omega]
 
-theorem good_of_nondegenerate {F : Type*} [Field F] {V : Type*} [AddCommGroup V] [Module F V]
-    [FiniteDimensional F V] {f : LinearMap.BilinForm F V} (hf : Nondegenerate f) : Good f :=
-  good_of_nondegenerate_aux (Module.finrank F V) le_rfl hf
+end SngA
 
+section Sing
+variable {F : Type} [Field F]
 
-/-- Every bilinear form on a finite-dimensional vector space over any field is equivalent to its transpose. -/
-theorem good_all {F : Type*} [Field F] {V : Type*} [AddCommGroup V] [Module F V]
-    [FiniteDimensional F V] (f : LinearMap.BilinForm F V) : Good f := by
-  obtain ⟨d⟩ := exists_gabrielDecomp f
-  exact good_of_gabrielDecomp d (good_of_nondegenerate d.nondeg_nd)
+theorem sng_exists (n : ℕ) : ∀ (V : Type) [AddCommGroup V] [Module F V] [FiniteDimensional F V]
+    (B : LinearMap.BilinForm F V), Module.finrank F V = n → ¬ B.Nondegenerate →
+    ∃ (m : ℕ) (v : ℕ → V), sng_Chain B m v := by
+  induction n using Nat.strong_induction_on with
+  | _ n ih =>
+    intro V _ _ _ B hn hB
+    apply sng_step B _ hB
+    intro W hW hWnd
+    exact ih (Module.finrank F W)
+      (by rw [← hn]; exact Submodule.finrank_lt hW) W (B.restrict W)
+      rfl hWnd
 
-end OMA.Mo21544
+/-- S: a degenerate form has a two-sided orthogonal summand with a nilpotent Jordan Gram matrix. -/
+theorem exists_jchain (n : ℕ) : ∀ (V : Type) [AddCommGroup V] [Module F V] [FiniteDimensional F V]
+    (B : LinearMap.BilinForm F V), Module.finrank F V = n → ¬ B.Nondegenerate →
+    ∃ (r : ℕ) (v : Fin (r + 1) → V) (W' : Submodule F V), LinearIndependent F v ∧
+      (∀ i j : Fin (r + 1), B (v i) (v j) = if (j : ℕ) = (i : ℕ) + 1 then 1 else 0) ∧
+      OrthSummand B (Submodule.span F (Set.range v)) W' := by
+  intro V _ _ _ B hn hB
+  obtain ⟨m, v, hv⟩ := sng_exists n V B hn hB
+  exact sng_final B m v hv
+
+end Sing
+
+-- ===== part nda =====
+section NdaBasic
+variable {F : Type} [Field F] {V : Type} [AddCommGroup V] [Module F V]
+
+theorem nda_iso (B : LinearMap.BilinForm F V) (σ : V ≃ₗ[F] V) (hσ : IsCosq B σ) (u v : V) :
+    B (σ u) (σ v) = B u v :=
+  ((hσ v u).trans (hσ (σ u) v)).symm
+
+theorem nda_iso_symm (B : LinearMap.BilinForm F V) (σ : V ≃ₗ[F] V) (hσ : IsCosq B σ)
+    (u v : V) : B (σ.symm u) (σ.symm v) = B u v := by
+  rw [← nda_iso B σ hσ (σ.symm u) (σ.symm v)]
+  simp
+
+theorem nda_end_pow (τ : V ≃ₗ[F] V) (n : ℕ) (v : V) :
+    ((τ : Module.End F V) ^ n) v = (τ ^ n) v := by
+  rw [Module.End.pow_apply, LinearEquiv.coe_pow]
+  rfl
+
+theorem nda_symm_pow_pow (σ : V ≃ₗ[F] V) (n : ℕ) (v : V) : (σ.symm ^ n) ((σ ^ n) v) = v := by
+  show ((σ⁻¹ ^ n) * σ ^ n) v = v
+  rw [inv_pow, inv_mul_cancel]
+  rfl
+
+theorem nda_pow_adj (B : LinearMap.BilinForm F V) (σ : V ≃ₗ[F] V) (hσ : IsCosq B σ) (n : ℕ) :
+    ∀ u v : V, B (((σ : Module.End F V) ^ n) u) v = B u (((σ.symm : Module.End F V) ^ n) v) := by
+  induction n with
+  | zero => intro u v; simp
+  | succ n ih =>
+    intro u v
+    rw [pow_succ, Module.End.mul_apply, ih, pow_succ', Module.End.mul_apply]
+    rw [← nda_iso B σ hσ u]
+    simp
+
+theorem nda_pev_adjoint (B : LinearMap.BilinForm F V) (σ : V ≃ₗ[F] V) (hσ : IsCosq B σ)
+    (f : F[X]) (u v : V) :
+    B (pev σ f u) v = B u (Polynomial.aeval (σ.symm : Module.End F V) f v) := by
+  unfold pev
+  induction f using Polynomial.induction_on' with
+  | add p q hp hq => simp only [map_add, LinearMap.add_apply, hp, hq]
+  | monomial n a =>
+    simp only [aeval_monomial, Module.End.mul_apply, Module.algebraMap_end_apply, map_smul,
+      LinearMap.smul_apply, nda_pow_adj B σ hσ n]
+
+theorem nda_aeval_symm_reverse (σ : V ≃ₗ[F] V) (f : F[X]) (v : V) :
+    Polynomial.aeval (σ.symm : Module.End F V) f v =
+      (σ.symm ^ f.natDegree) (pev σ f.reverse v) := by
+  unfold pev
+  rw [aeval_eq_sum_range,
+    aeval_eq_sum_range' (n := f.natDegree + 1) (Nat.lt_succ_of_le (reverse_natDegree_le f))]
+  simp only [LinearMap.sum_apply, LinearMap.smul_apply, map_sum, map_smul]
+  rw [← Finset.sum_range_reflect]
+  refine Finset.sum_congr rfl (fun i hi => ?_)
+  have hi' : i < f.natDegree + 1 := Finset.mem_range.mp hi
+  rw [coeff_reverse, revAt_le (by omega)]
+  have h1 : f.natDegree + 1 - 1 - i = f.natDegree - i := by omega
+  rw [h1]
+  congr 1
+  have h2 : f.natDegree = (f.natDegree - i) + i := by omega
+  conv_rhs => rw [h2, pow_add]
+  rw [nda_end_pow, nda_end_pow, LinearEquiv.mul_apply, nda_symm_pow_pow]
+
+theorem nda_pow_adj2 (B : LinearMap.BilinForm F V) (σ : V ≃ₗ[F] V) (hσ : IsCosq B σ) (n : ℕ) :
+    ∀ u v : V, B u (((σ : Module.End F V) ^ n) v) = B (((σ.symm : Module.End F V) ^ n) u) v := by
+  induction n with
+  | zero => intro u v; simp
+  | succ n ih =>
+    intro u v
+    rw [pow_succ, Module.End.mul_apply, ih, pow_succ', Module.End.mul_apply]
+    rw [← nda_iso B σ hσ _ v]
+    simp
+
+theorem nda_adj2 (B : LinearMap.BilinForm F V) (σ : V ≃ₗ[F] V) (hσ : IsCosq B σ)
+    (f : F[X]) (u v : V) :
+    B u (pev σ f v) = B (Polynomial.aeval (σ.symm : Module.End F V) f u) v := by
+  unfold pev
+  induction f using Polynomial.induction_on' with
+  | add p q hp hq => simp only [map_add, LinearMap.add_apply, hp, hq]
+  | monomial n a =>
+    simp only [aeval_monomial, Module.End.mul_apply, Module.algebraMap_end_apply, map_smul,
+      LinearMap.smul_apply, nda_pow_adj2 B σ hσ n]
+
+theorem nda_iso_symm_pow (B : LinearMap.BilinForm F V) (σ : V ≃ₗ[F] V) (hσ : IsCosq B σ)
+    (n : ℕ) : ∀ u v : V, B ((σ.symm ^ n) u) ((σ.symm ^ n) v) = B u v := by
+  induction n with
+  | zero => intro u v; rfl
+  | succ n ih =>
+    intro u v
+    rw [pow_succ, LinearEquiv.mul_apply, LinearEquiv.mul_apply, ih, nda_iso_symm B σ hσ]
+
+theorem nda_pev_pev (σ : V ≃ₗ[F] V) (f g : F[X]) (v : V) :
+    pev σ f (pev σ g v) = pev σ (f * g) v := by
+  simp [pev, map_mul, Module.End.mul_apply]
+
+theorem nda_pev_add (σ : V ≃ₗ[F] V) (f g : F[X]) (v : V) :
+    pev σ (f + g) v = pev σ f v + pev σ g v := by
+  simp [pev]
+
+theorem nda_pev_sub (σ : V ≃ₗ[F] V) (f g : F[X]) (v : V) :
+    pev σ (f - g) v = pev σ f v - pev σ g v := by
+  simp [pev]
+
+theorem nda_pev_zero (σ : V ≃ₗ[F] V) (v : V) : pev σ 0 v = 0 := by
+  simp [pev]
+
+theorem nda_pev_one (σ : V ≃ₗ[F] V) (v : V) : pev σ 1 v = v := by
+  simp [pev]
+
+theorem nda_pev_C_mul (σ : V ≃ₗ[F] V) (a : F) (f : F[X]) (v : V) :
+    pev σ (Polynomial.C a * f) v = a • pev σ f v := by
+  simp [pev, Module.End.mul_apply]
+
+theorem nda_pev_smul (σ : V ≃ₗ[F] V) (a : F) (f : F[X]) (v : V) :
+    pev σ (a • f) v = a • pev σ f v := by
+  simp [pev]
+
+theorem nda_pev_C (σ : V ≃ₗ[F] V) (a : F) (v : V) :
+    pev σ (Polynomial.C a) v = a • v := by
+  simp [pev]
+
+theorem nda_pev_comm (σ : V ≃ₗ[F] V) (f g : F[X]) (v : V) :
+    pev σ f (pev σ g v) = pev σ g (pev σ f v) := by
+  rw [nda_pev_pev, nda_pev_pev, mul_comm]
+
+theorem nda_pev_X (σ : V ≃ₗ[F] V) (v : V) : pev σ X v = σ v := by
+  simp [pev]
+
+theorem nda_pow_eq_pev (σ : V ≃ₗ[F] V) (n : ℕ) (v : V) : (σ ^ n) v = pev σ (X ^ n) v := by
+  rw [← nda_end_pow]
+  simp [pev]
+
+theorem nda_symm_pev_pow (σ : V ≃ₗ[F] V) (n : ℕ) (f : F[X]) (v : V) :
+    (σ.symm ^ n) (pev σ f ((σ ^ n) v)) = pev σ f v := by
+  rw [nda_pow_eq_pev σ n v, nda_pev_comm, ← nda_pow_eq_pev, nda_symm_pow_pow]
+
+theorem nda_rev_pow (p : F[X]) (c : F) (hrev : p.reverse = Polynomial.C c * p) (j : ℕ) :
+    (p ^ j).reverse = Polynomial.C (c ^ j) * p ^ j := by
+  induction j with
+  | zero => simpa using reverse_C (1 : F)
+  | succ j ih =>
+    rw [pow_succ, reverse_mul_of_domain, ih, hrev, pow_succ, C_mul]
+    ring
+
+theorem nda_adjP (B : LinearMap.BilinForm F V) (σ : V ≃ₗ[F] V) (hσ : IsCosq B σ)
+    (P : F[X]) (c : F) (hP : P.reverse = Polynomial.C c * P) (u v : V) :
+    B (pev σ P u) v = c * B u ((σ.symm ^ P.natDegree) (pev σ P v)) := by
+  rw [nda_pev_adjoint B σ hσ, nda_aeval_symm_reverse, hP]
+  have : pev σ (Polynomial.C c * P) v = c • pev σ P v := by
+    simp [pev, Module.End.mul_apply]
+  rw [this, map_smul, map_smul, smul_eq_mul]
+
+theorem nda_RL0 (σ : V ≃ₗ[F] V) (p : F[X]) (hp : Irreducible p) (k : ℕ) (hk : 1 ≤ k)
+    (v : V) (hv : pev σ (p ^ k) v = 0) (h : F[X]) (hh : ¬ p ∣ h) :
+    ∃ s : F[X], pev σ (s * h * p ^ (k - 1)) v = pev σ (p ^ (k - 1)) v := by
+  have hc : IsCoprime p h := (Irreducible.coprime_iff_not_dvd hp).mpr hh
+  obtain ⟨a, b, hab⟩ := hc
+  refine ⟨b, ?_⟩
+  have e : b * h * p ^ (k - 1) = p ^ (k - 1) - a * p ^ k := by
+    have : p ^ k = p * p ^ (k - 1) := by
+      rw [← pow_succ']
+      congr 1
+      omega
+    rw [this]
+    linear_combination (p ^ (k - 1)) * hab
+  rw [e, nda_pev_sub, ← nda_pev_pev σ a (p ^ k) v, hv, map_zero, sub_zero]
+
+theorem nda_RL (σ : V ≃ₗ[F] V) (p : F[X]) (hp : Irreducible p) (k : ℕ) (hk : 1 ≤ k)
+    (v : V) (hv : pev σ (p ^ k) v = 0) (w : F[X]) (hw : ¬ p ^ k ∣ w) :
+    ∃ g : F[X], pev σ (g * w) v = pev σ (p ^ (k - 1)) v := by
+  have hw0 : w ≠ 0 := by
+    rintro rfl
+    exact hw (dvd_zero _)
+  obtain ⟨j, w1, hw1, rfl⟩ := WfDvdMonoid.max_power_factor hw0 hp
+  have hj : j < k := by
+    by_contra hcon
+    push Not at hcon
+    exact hw (Dvd.dvd.mul_right (pow_dvd_pow p hcon) w1)
+  obtain ⟨s, hs⟩ := nda_RL0 σ p hp k hk v hv w1 hw1
+  refine ⟨s * p ^ (k - 1 - j), ?_⟩
+  have e : s * p ^ (k - 1 - j) * (p ^ j * w1) = s * w1 * p ^ (k - 1) := by
+    have : p ^ (k - 1) = p ^ (k - 1 - j) * p ^ j := by
+      rw [← pow_add]
+      congr 1
+      omega
+    rw [this]
+    ring
+  rw [e, hs]
+
+theorem nda_pev_dvd (σ : V ≃ₗ[F] V) (P f : F[X]) (v : V) (hv : pev σ P v = 0) (hf : P ∣ f) :
+    pev σ f v = 0 := by
+  obtain ⟨t, rfl⟩ := hf
+  rw [mul_comm, ← nda_pev_pev, hv, map_zero]
+
+theorem nda_pev_mod (σ : V ≃ₗ[F] V) (P f : F[X]) (v : V) (hv : pev σ P v = 0) :
+    pev σ f v = pev σ (f % P) v := by
+  conv_lhs => rw [← EuclideanDomain.mod_add_div f P]
+  rw [nda_pev_add, nda_pev_dvd σ P (P * (f / P)) v hv (dvd_mul_right _ _), add_zero]
+
+theorem nda_aeval_mem (T : Module.End F V) (W : Submodule F V) (hT : ∀ w ∈ W, T w ∈ W)
+    (f : F[X]) : ∀ w ∈ W, Polynomial.aeval T f w ∈ W := by
+  induction f using Polynomial.induction_on' with
+  | add p q hp hq =>
+    intro w hw
+    rw [map_add, LinearMap.add_apply]
+    exact W.add_mem (hp w hw) (hq w hw)
+  | monomial n a =>
+    intro w hw
+    rw [aeval_monomial, Module.End.mul_apply, Module.algebraMap_end_apply]
+    exact W.smul_mem a (Module.End.pow_apply_mem_of_forall_mem n hT w hw)
+
+theorem nda_orbit_zpow (σ : V ≃ₗ[F] V) (S : Set V) (j : ℤ) :
+    ∀ w ∈ orbitSpan σ S, (σ ^ j) w ∈ orbitSpan σ S := by
+  intro w hw
+  have hle : orbitSpan σ S ≤
+      (orbitSpan σ S).comap ((σ ^ j : V ≃ₗ[F] V) : V →ₗ[F] V) := by
+    refine Submodule.span_le.mpr ?_
+    rintro _ ⟨m, s, hs, rfl⟩
+    show (σ ^ j) ((σ ^ m) s) ∈ orbitSpan σ S
+    rw [← LinearEquiv.mul_apply, ← zpow_add]
+    exact Submodule.subset_span ⟨j + m, s, hs, rfl⟩
+  exact hle hw
+
+theorem nda_orbit_pev (σ : V ≃ₗ[F] V) (S : Set V) (f : F[X]) :
+    ∀ w ∈ orbitSpan σ S, pev σ f w ∈ orbitSpan σ S := by
+  refine nda_aeval_mem _ _ (fun w hw => ?_) f
+  have := nda_orbit_zpow σ S 1 w hw
+  rwa [zpow_one] at this
+
+theorem nda_orbit_symm (σ : V ≃ₗ[F] V) (S : Set V) (f : F[X]) :
+    ∀ w ∈ orbitSpan σ S, Polynomial.aeval (σ.symm : Module.End F V) f w ∈ orbitSpan σ S := by
+  refine nda_aeval_mem _ _ (fun w hw => ?_) f
+  have := nda_orbit_zpow σ S (-1) w hw
+  rwa [zpow_neg_one] at this
+
+theorem nda_orbit_self (σ : V ≃ₗ[F] V) (S : Set V) (s : V) (hs : s ∈ S) :
+    s ∈ orbitSpan σ S :=
+  Submodule.subset_span ⟨0, s, hs, by simp⟩
+
+theorem nda_rad_pev (B : LinearMap.BilinForm F V) (σ : V ≃ₗ[F] V) (hσ : IsCosq B σ)
+    (S : Set V) (u : V) (hu : ∀ w ∈ orbitSpan σ S, B u w = 0) (s : F[X]) :
+    ∀ w ∈ orbitSpan σ S, B (pev σ s u) w = 0 := by
+  intro w hw
+  rw [nda_pev_adjoint B σ hσ]
+  exact hu _ (nda_orbit_symm σ S s w hw)
+
+theorem nda_zpow_poly (σ : V ≃ₗ[F] V) (q : F[X]) (hq : ∀ v, σ.symm v = pev σ q v) (m : ℤ) :
+    ∃ r : F[X], ∀ v, (σ ^ m) v = pev σ r v := by
+  induction m using Int.induction_on with
+  | zero => exact ⟨1, fun v => by simp [pev]⟩
+  | succ n ih =>
+    obtain ⟨r, hr⟩ := ih
+    refine ⟨r * X, fun v => ?_⟩
+    rw [zpow_add_one, LinearEquiv.mul_apply, hr, ← nda_pev_X σ v, nda_pev_pev]
+  | pred n ih =>
+    obtain ⟨r, hr⟩ := ih
+    refine ⟨r * q, fun v => ?_⟩
+    rw [zpow_sub_one, LinearEquiv.mul_apply, hr]
+    show pev σ r (σ.symm v) = _
+    rw [hq, nda_pev_pev]
+
+theorem nda_symm_pow_poly (σ : V ≃ₗ[F] V) (q : F[X]) (hq : ∀ v, σ.symm v = pev σ q v)
+    (n : ℕ) (v : V) : (σ.symm ^ n) v = pev σ (q ^ n) v := by
+  induction n generalizing v with
+  | zero => simp [pev]
+  | succ n ih =>
+    rw [pow_succ, LinearEquiv.mul_apply, hq, ih, nda_pev_pev, pow_succ, mul_comm]
+
+theorem nda_aeval_symm_poly (σ : V ≃ₗ[F] V) (q : F[X]) (hq : ∀ v, σ.symm v = pev σ q v)
+    (f : F[X]) (v : V) :
+    Polynomial.aeval (σ.symm : Module.End F V) f v = pev σ (f.comp q) v := by
+  have hE : (σ.symm : Module.End F V) = Polynomial.aeval (σ : Module.End F V) q :=
+    LinearMap.ext (fun w => hq w)
+  rw [hE]
+  unfold pev
+  rw [aeval_comp]
+
+theorem nda_mem_orbit1 (σ : V ≃ₗ[F] V) (q : F[X]) (hq : ∀ v, σ.symm v = pev σ q v)
+    (z u : V) (hu : u ∈ orbitSpan σ {z}) : ∃ f : F[X], u = pev σ f z := by
+  induction hu using Submodule.span_induction with
+  | mem w hw =>
+    obtain ⟨m, s, hs, rfl⟩ := hw
+    rw [Set.mem_singleton_iff] at hs
+    subst hs
+    obtain ⟨r, hr⟩ := nda_zpow_poly σ q hq m
+    exact ⟨r, hr s⟩
+  | zero => exact ⟨0, (nda_pev_zero σ z).symm⟩
+  | add a b _ _ ha hb =>
+    obtain ⟨f, rfl⟩ := ha
+    obtain ⟨g, rfl⟩ := hb
+    exact ⟨f + g, by simp [pev]⟩
+  | smul c a _ ha =>
+    obtain ⟨f, rfl⟩ := ha
+    exact ⟨Polynomial.C c * f, by simp [pev, Module.End.mul_apply]⟩
+
+theorem nda_mem_orbit2 (σ : V ≃ₗ[F] V) (q : F[X]) (hq : ∀ v, σ.symm v = pev σ q v)
+    (x y u : V) (hu : u ∈ orbitSpan σ {x, y}) :
+    ∃ f g : F[X], u = pev σ f x + pev σ g y := by
+  induction hu using Submodule.span_induction with
+  | mem w hw =>
+    obtain ⟨m, s, hs, rfl⟩ := hw
+    obtain ⟨r, hr⟩ := nda_zpow_poly σ q hq m
+    rcases hs with rfl | hs
+    · exact ⟨r, 0, by rw [nda_pev_zero, add_zero, hr]⟩
+    · rw [Set.mem_singleton_iff] at hs
+      subst hs
+      exact ⟨0, r, by rw [nda_pev_zero, zero_add, hr]⟩
+  | zero => exact ⟨0, 0, by rw [nda_pev_zero, nda_pev_zero, add_zero]⟩
+  | add a b _ _ ha hb =>
+    obtain ⟨f, g, rfl⟩ := ha
+    obtain ⟨f', g', rfl⟩ := hb
+    exact ⟨f + f', g + g', by simp [pev]; abel⟩
+  | smul c a _ ha =>
+    obtain ⟨f, g, rfl⟩ := ha
+    exact ⟨Polynomial.C c * f, Polynomial.C c * g, by simp [pev, Module.End.mul_apply]⟩
+
+theorem nda_inv_poly [FiniteDimensional F V] (σ : V ≃ₗ[F] V) :
+    ∃ q : F[X], ∀ v, σ.symm v = pev σ q v := by
+  set μ := minpoly F (σ : Module.End F V) with hμdef
+  have h0 : μ.coeff 0 ≠ 0 := LinearMap.minpoly_coeff_zero_of_injective σ.injective
+  have hμ : Polynomial.aeval (σ : Module.End F V) μ = 0 := minpoly.aeval F _
+  have key : ∀ w, pev σ (-Polynomial.C (μ.coeff 0)⁻¹ * μ.divX) (σ w) = w := by
+    intro w
+    have e1 : pev σ μ w = 0 := by simp [pev, hμ]
+    rw [← divX_mul_X_add μ, nda_pev_add] at e1
+    have e2 : pev σ (Polynomial.C (μ.coeff 0)) w = (μ.coeff 0) • w := by simp [pev]
+    rw [e2] at e1
+    have e3 : pev σ (μ.divX * X) w = -((μ.coeff 0) • w) := eq_neg_of_add_eq_zero_left e1
+    rw [← nda_pev_X σ w, nda_pev_pev]
+    have e4 : -Polynomial.C (μ.coeff 0)⁻¹ * μ.divX * X =
+        Polynomial.C (-(μ.coeff 0)⁻¹) * (μ.divX * X) := by
+      simp only [map_neg]
+      ring
+    rw [e4]
+    have e5 : pev σ (Polynomial.C (-(μ.coeff 0)⁻¹) * (μ.divX * X)) w =
+        (-(μ.coeff 0)⁻¹) • pev σ (μ.divX * X) w := by
+      simp [pev, Module.End.mul_apply]
+    rw [e5, e3, smul_neg, neg_smul, neg_neg, smul_smul, inv_mul_cancel₀ h0, one_smul]
+  refine ⟨-Polynomial.C (μ.coeff 0)⁻¹ * μ.divX, fun v => ?_⟩
+  have := key (σ.symm v)
+  rw [LinearEquiv.apply_symm_apply] at this
+  exact this.symm
+
+theorem nda_pev_mem_span (σ : V ≃ₗ[F] V) (v : V) (N : ℕ) (f : F[X]) (hf : f.degree < N) :
+    pev σ f v ∈ Submodule.span F (Set.range (fun i : Fin N => (σ ^ (i : ℤ)) v)) := by
+  by_cases h0 : f = 0
+  · subst h0
+    rw [nda_pev_zero]
+    exact Submodule.zero_mem _
+  have hn : f.natDegree < N := (natDegree_lt_iff_degree_lt h0).mpr hf
+  unfold pev
+  rw [aeval_eq_sum_range' hn, LinearMap.sum_apply]
+  refine Submodule.sum_mem _ (fun i hi => ?_)
+  rw [LinearMap.smul_apply]
+  refine Submodule.smul_mem _ _ (Submodule.subset_span ⟨⟨i, Finset.mem_range.mp hi⟩, ?_⟩)
+  simp only [zpow_natCast]
+  rw [nda_end_pow]
+
+theorem nda_pev_sum_fin (σ : V ≃ₗ[F] V) (N : ℕ) (b : Fin N → F) (v : V) :
+    pev σ (∑ i : Fin N, Polynomial.C (b i) * X ^ (i : ℕ)) v = ∑ i : Fin N, b i • (σ ^ (i : ℤ)) v := by
+  unfold pev
+  rw [map_sum, LinearMap.sum_apply]
+  refine Finset.sum_congr rfl (fun i _ => ?_)
+  rw [map_mul, aeval_C, aeval_X_pow, Module.End.mul_apply, Module.algebraMap_end_apply,
+    nda_end_pow, zpow_natCast]
+
+theorem nda_nondeg_of_left (B : LinearMap.BilinForm F V) (σ : V ≃ₗ[F] V) (hσ : IsCosq B σ)
+    (S : Set V) (h : ∀ u ∈ orbitSpan σ S, (∀ w ∈ orbitSpan σ S, B u w = 0) → u = 0) :
+    (B.restrict (orbitSpan σ S)).Nondegenerate := by
+  refine ⟨?_, ?_⟩
+  · rintro ⟨u, hu⟩ hrad
+    exact Subtype.ext (h u hu (fun w hw => hrad ⟨w, hw⟩))
+  · rintro ⟨u, hu⟩ hrad
+    apply Subtype.ext
+    refine h u hu (fun w hw => ?_)
+    have hmem : σ.symm w ∈ orbitSpan σ S := by
+      have := nda_orbit_zpow σ S (-1) w hw
+      rwa [zpow_neg_one] at this
+    have h1 : B (σ.symm w) u = 0 := hrad ⟨σ.symm w, hmem⟩
+    rwa [hσ u (σ.symm w), LinearEquiv.apply_symm_apply] at h1
+
+end NdaBasic
+
+section NdaMain
+variable {F : Type} [Field F] {V : Type} [AddCommGroup V] [Module F V] [FiniteDimensional F V]
+
+/-- P1: adjoint of a polynomial in `σ`. -/
+theorem pev_adjoint (B : LinearMap.BilinForm F V) (σ : V ≃ₗ[F] V) (hσ : IsCosq B σ)
+    (f : F[X]) (u v : V) :
+    B (pev σ f u) v = B u (Polynomial.aeval (σ.symm : Module.End F V) f v) :=
+  nda_pev_adjoint B σ hσ f u v
+
+/-- P2: `f(σ⁻¹) = σ^{-deg f} ∘ (reverse f)(σ)`. -/
+theorem aeval_symm_reverse (σ : V ≃ₗ[F] V) (f : F[X]) (v : V) :
+    Polynomial.aeval (σ.symm : Module.End F V) f v =
+      (σ.symm ^ f.natDegree) (pev σ f.reverse v) :=
+  nda_aeval_symm_reverse σ f v
+
+/-- A1: self-reciprocal irreducible `p`, cyclic nondegenerate piece. -/
+theorem caseA1 (B : LinearMap.BilinForm F V) (hB : B.Nondegenerate) (σ : V ≃ₗ[F] V)
+    (hσ : IsCosq B σ) (p : F[X]) (hp : Irreducible p) (c : F) (hc : c ≠ 0)
+    (hrev : p.reverse = Polynomial.C c * p)
+    (k : ℕ) (hk : 1 ≤ k) (z : V) (hz : pev σ (p ^ k) z = 0) (g : F[X])
+    (hg : B z (pev σ (g * p ^ (k - 1)) z) ≠ 0) :
+    (B.restrict (orbitSpan σ {z})).Nondegenerate := by
+  obtain ⟨q, hq⟩ := nda_inv_poly σ
+  have hPrev := nda_rev_pow p c hrev (k - 1)
+  have hc' : c ^ (k - 1) ≠ 0 := pow_ne_zero _ hc
+  have hzW : z ∈ orbitSpan σ {z} := nda_orbit_self σ {z} z rfl
+  refine nda_nondeg_of_left B σ hσ {z} (fun u hu hrad' => ?_)
+  obtain ⟨f, rfl⟩ := nda_mem_orbit1 σ q hq z u hu
+  by_contra hne
+  have hf : ¬ p ^ k ∣ f := fun hdvd => hne (nda_pev_dvd σ (p ^ k) f z hz hdvd)
+  obtain ⟨g', hg'⟩ := nda_RL σ p hp k hk z hz f hf
+  have h1 : ∀ w ∈ orbitSpan σ {z}, B (pev σ (p ^ (k - 1)) z) w = 0 := by
+    intro w hw
+    rw [← hg', ← nda_pev_pev]
+    exact nda_rad_pev B σ hσ {z} _ hrad' g' w hw
+  have hmem : (σ ^ (p ^ (k - 1)).natDegree) (pev σ g z) ∈ orbitSpan σ {z} := by
+    have := nda_orbit_zpow σ {z} ((p ^ (k - 1)).natDegree : ℤ) _ (nda_orbit_pev σ {z} g z hzW)
+    rwa [zpow_natCast] at this
+  have h2 := h1 _ hmem
+  rw [nda_adjP B σ hσ _ _ hPrev, nda_symm_pev_pow, nda_pev_pev, mul_comm (p ^ (k - 1)) g] at h2
+  exact hg ((mul_eq_zero.mp h2).resolve_left hc')
+
+/-- A2: self-reciprocal irreducible `p`, alternating top layer: two-generator piece. -/
+theorem caseA2 (B : LinearMap.BilinForm F V) (hB : B.Nondegenerate) (σ : V ≃ₗ[F] V)
+    (hσ : IsCosq B σ) (p : F[X]) (hp : Irreducible p) (c : F) (hc : c ≠ 0)
+    (hrev : p.reverse = Polynomial.C c * p)
+    (k : ℕ) (hk : 1 ≤ k) (x y : V) (hx : pev σ (p ^ k) x = 0) (hy : pev σ (p ^ k) y = 0)
+    (hxy : B x (pev σ (p ^ (k - 1)) y) ≠ 0)
+    (hxx : ∀ g : F[X], B x (pev σ (g * p ^ (k - 1)) x) = 0)
+    (hyy : ∀ g : F[X], B y (pev σ (g * p ^ (k - 1)) y) = 0) :
+    ∃ (a b : ℕ) (e : F[X]),
+      LinearIndependent F
+        (Sum.elim (fun i : Fin a => (σ ^ (i : ℤ)) x) (fun j : Fin b => (σ ^ (j : ℤ)) y)) ∧
+      orbitSpan σ {x, y} ≤ Submodule.span F (Set.range
+        (Sum.elim (fun i : Fin a => (σ ^ (i : ℤ)) x) (fun j : Fin b => (σ ^ (j : ℤ)) y))) ∧
+      (B.restrict (orbitSpan σ {x, y})).Nondegenerate ∧
+      (∀ m : ℤ, B x ((σ ^ m) (pev σ e y)) = B y ((σ ^ m) x)) ∧
+      (∀ m : ℤ, B (pev σ e y) ((σ ^ m) (pev σ e y)) = B y ((σ ^ m) y)) := by
+  obtain ⟨q, hq⟩ := nda_inv_poly σ
+  have hPrev := nda_rev_pow p c hrev (k - 1)
+  have hc' : c ^ (k - 1) ≠ 0 := pow_ne_zero _ hc
+  have hxW : x ∈ orbitSpan σ {x, y} := nda_orbit_self σ _ x (Set.mem_insert x {y})
+  have hyW : y ∈ orbitSpan σ {x, y} :=
+    nda_orbit_self σ _ y (Set.mem_insert_of_mem x (Set.mem_singleton y))
+  have hσxW : σ x ∈ orbitSpan σ {x, y} := by
+    have := nda_orbit_zpow σ {x, y} 1 x hxW
+    rwa [zpow_one] at this
+  have hPp : p ^ (k - 1) * p = p ^ k := by
+    rw [← pow_succ]
+    congr 1
+    omega
+  have hpk0 : p ^ k ≠ 0 := pow_ne_zero k hp.ne_zero
+  -- moving `p^(k-1)` across `B`
+  have Lxx : ∀ h : F[X], B (pev σ (p ^ (k - 1) * h) x) (σ x) = 0 := by
+    intro h
+    rw [← nda_pev_pev, nda_adjP B σ hσ _ _ hPrev, nda_pev_adjoint B σ hσ, nda_aeval_symm_poly σ q hq,
+      nda_symm_pow_poly σ q hq, ← nda_pev_X σ x, nda_pev_pev, nda_pev_pev, nda_pev_pev,
+      show h.comp q * q ^ (p ^ (k - 1)).natDegree * p ^ (k - 1) * X =
+        (h.comp q * q ^ (p ^ (k - 1)).natDegree * X) * p ^ (k - 1) by ring, hxx, mul_zero]
+  have Lyx : B (pev σ (p ^ (k - 1)) y) (σ x) =
+      c ^ (k - 1) * (c ^ (k - 1) * B x (pev σ (p ^ (k - 1)) y)) := by
+    rw [nda_adjP B σ hσ _ _ hPrev, hσ _ y]
+    congr 1
+    rw [nda_symm_pow_poly σ q hq, nda_pev_comm σ (q ^ _) (p ^ (k - 1)),
+      ← nda_symm_pow_poly σ q hq, nda_adjP B σ hσ _ _ hPrev, nda_iso_symm_pow B σ hσ,
+      ← nda_pev_X σ y, nda_pev_comm, nda_pev_X, nda_iso B σ hσ]
+  have Lxy : B (pev σ (p ^ (k - 1)) x) ((σ ^ (p ^ (k - 1)).natDegree) y) =
+      c ^ (k - 1) * B x (pev σ (p ^ (k - 1)) y) := by
+    rw [nda_adjP B σ hσ _ _ hPrev, nda_symm_pev_pow]
+  -- top layer lemma
+  have TL : ∀ f0 g0 : F[X], (∀ w ∈ orbitSpan σ {x, y},
+      B (pev σ (p ^ (k - 1) * f0) x + pev σ (p ^ (k - 1) * g0) y) w = 0) → p ∣ f0 ∧ p ∣ g0 := by
+    intro f0 g0 hrad
+    by_cases hg0 : p ∣ g0
+    · refine ⟨?_, hg0⟩
+      by_contra hf0
+      obtain ⟨g1, rfl⟩ := hg0
+      have hy0 : pev σ (p ^ (k - 1) * (p * g1)) y = 0 :=
+        nda_pev_dvd σ (p ^ k) _ y hy ⟨g1, by rw [← mul_assoc, hPp]⟩
+      rw [hy0, add_zero] at hrad
+      obtain ⟨s, hs⟩ := nda_RL0 σ p hp k hk x hx f0 hf0
+      have hrad2 : ∀ w ∈ orbitSpan σ {x, y}, B (pev σ (p ^ (k - 1)) x) w = 0 := by
+        intro w hw
+        rw [← hs, show s * f0 * p ^ (k - 1) = s * (p ^ (k - 1) * f0) by ring, ← nda_pev_pev]
+        exact nda_rad_pev B σ hσ _ _ hrad s w hw
+      have hmem : (σ ^ (p ^ (k - 1)).natDegree) y ∈ orbitSpan σ {x, y} := by
+        have := nda_orbit_zpow σ {x, y} ((p ^ (k - 1)).natDegree : ℤ) y hyW
+        rwa [zpow_natCast] at this
+      have h3 := hrad2 _ hmem
+      rw [Lxy] at h3
+      exact hxy ((mul_eq_zero.mp h3).resolve_left hc')
+    · exfalso
+      obtain ⟨s, hs⟩ := nda_RL0 σ p hp k hk y hy g0 hg0
+      have hrad2 := nda_rad_pev B σ hσ _ _ hrad s (σ x) hσxW
+      have e1 : pev σ s (pev σ (p ^ (k - 1) * f0) x + pev σ (p ^ (k - 1) * g0) y) =
+          pev σ (p ^ (k - 1) * (s * f0)) x + pev σ (p ^ (k - 1)) y := by
+        rw [map_add, nda_pev_pev, nda_pev_pev, ← hs,
+          show s * (p ^ (k - 1) * f0) = p ^ (k - 1) * (s * f0) by ring,
+          show s * (p ^ (k - 1) * g0) = s * g0 * p ^ (k - 1) by ring]
+      rw [e1, map_add, LinearMap.add_apply, Lxx, Lyx, zero_add] at hrad2
+      rcases mul_eq_zero.mp hrad2 with h4 | h4
+      · exact hc' h4
+      rcases mul_eq_zero.mp h4 with h5 | h5
+      · exact hc' h5
+      · exact hxy h5
+  -- key lemma
+  have KL : ∀ i : ℕ, i ≤ k → ∀ f g : F[X], (∀ w ∈ orbitSpan σ {x, y},
+      B (pev σ f x + pev σ g y) w = 0) → p ^ i ∣ f ∧ p ^ i ∣ g := by
+    intro i
+    induction i with
+    | zero => intro _ f g _; simp
+    | succ i ih =>
+      intro hi f g hrad
+      obtain ⟨⟨f', rfl⟩, ⟨g', rfl⟩⟩ := ih (by omega) f g hrad
+      have hrad' := nda_rad_pev B σ hσ _ _ hrad (p ^ (k - 1 - i))
+      have e : pev σ (p ^ (k - 1 - i)) (pev σ (p ^ i * f') x + pev σ (p ^ i * g') y) =
+          pev σ (p ^ (k - 1) * f') x + pev σ (p ^ (k - 1) * g') y := by
+        have hpow : p ^ (k - 1) = p ^ (k - 1 - i) * p ^ i := by
+          rw [← pow_add]
+          congr 1
+          omega
+        rw [map_add, nda_pev_pev, nda_pev_pev, hpow, mul_assoc, mul_assoc]
+      rw [e] at hrad'
+      obtain ⟨⟨f'', rfl⟩, ⟨g'', rfl⟩⟩ := TL f' g' hrad'
+      exact ⟨⟨f'', by ring⟩, ⟨g'', by ring⟩⟩
+  have KLk := KL k le_rfl
+  set N := (p ^ k).natDegree with hNdef
+  have hdeg : (p ^ k).degree = N := degree_eq_natDegree hpk0
+  -- spanning
+  have hspan : orbitSpan σ {x, y} ≤ Submodule.span F (Set.range
+      (Sum.elim (fun i : Fin N => (σ ^ (i : ℤ)) x) (fun j : Fin N => (σ ^ (j : ℤ)) y))) := by
+    intro u hu
+    obtain ⟨f, g, rfl⟩ := nda_mem_orbit2 σ q hq x y u hu
+    rw [nda_pev_mod σ (p ^ k) f x hx, nda_pev_mod σ (p ^ k) g y hy]
+    refine Submodule.add_mem _ ?_ ?_
+    · refine Submodule.span_mono ?_
+        (nda_pev_mem_span σ x N _ (by rw [← hdeg]; exact degree_mod_lt f hpk0))
+      rintro _ ⟨i, rfl⟩
+      exact ⟨Sum.inl i, rfl⟩
+    · refine Submodule.span_mono ?_
+        (nda_pev_mem_span σ y N _ (by rw [← hdeg]; exact degree_mod_lt g hpk0))
+      rintro _ ⟨i, rfl⟩
+      exact ⟨Sum.inr i, rfl⟩
+  -- linear independence
+  have hli : LinearIndependent F
+      (Sum.elim (fun i : Fin N => (σ ^ (i : ℤ)) x) (fun j : Fin N => (σ ^ (j : ℤ)) y)) := by
+    rw [Fintype.linearIndependent_iff]
+    intro a ha
+    have h0 : pev σ (∑ i : Fin N, Polynomial.C (a (Sum.inl i)) * X ^ (i : ℕ)) x +
+        pev σ (∑ i : Fin N, Polynomial.C (a (Sum.inr i)) * X ^ (i : ℕ)) y = 0 := by
+      rw [nda_pev_sum_fin, nda_pev_sum_fin, ← ha, Fintype.sum_sum_type]
+      simp
+    have hrad0 : ∀ w ∈ orbitSpan σ {x, y},
+        B (pev σ (∑ i : Fin N, Polynomial.C (a (Sum.inl i)) * X ^ (i : ℕ)) x +
+          pev σ (∑ i : Fin N, Polynomial.C (a (Sum.inr i)) * X ^ (i : ℕ)) y) w = 0 := by
+      intro w _
+      rw [h0, map_zero, LinearMap.zero_apply]
+    obtain ⟨hdx, hdy⟩ := KLk _ _ hrad0
+    have hfx0 := eq_zero_of_dvd_of_degree_lt hdx (by rw [hdeg]; exact degree_sum_fin_lt _)
+    have hfy0 := eq_zero_of_dvd_of_degree_lt hdy (by rw [hdeg]; exact degree_sum_fin_lt _)
+    intro i
+    rcases i with i | i
+    · have := congrArg (fun f => Polynomial.coeff f i) hfx0
+      simpa [Fin.val_inj] using this
+    · have := congrArg (fun f => Polynomial.coeff f i) hfy0
+      simpa [Fin.val_inj] using this
+  -- nondegeneracy
+  have hnd : (B.restrict (orbitSpan σ {x, y})).Nondegenerate := by
+    refine nda_nondeg_of_left B σ hσ {x, y} (fun u hu hrad' => ?_)
+    obtain ⟨f, g, rfl⟩ := nda_mem_orbit2 σ q hq x y u hu
+    obtain ⟨hf, hg⟩ := KLk f g hrad'
+    rw [nda_pev_dvd σ _ f x hx hf, nda_pev_dvd σ _ g y hy hg, add_zero]
+  -- the twist
+  have NL : ∀ w : F[X], (∀ a : F[X], B x (pev σ (w * a) y) = 0) → p ^ k ∣ w := by
+    intro w hw
+    by_contra hcon
+    obtain ⟨g, hg⟩ := nda_RL σ p hp k hk y hy w hcon
+    apply hxy
+    rw [← hg, mul_comm]
+    exact hw g
+  have hred : ∀ e a : F[X], pev σ (e * a) y = pev σ (e * (a % p ^ k)) y := by
+    intro e a
+    rw [← nda_pev_pev, ← nda_pev_pev, ← nda_pev_mod σ (p ^ k) a y hy]
+  have hmemLT : ∀ a : F[X], a % p ^ k ∈ Polynomial.degreeLT F N := fun a => by
+    rw [Polynomial.mem_degreeLT, ← hdeg]
+    exact degree_mod_lt a hpk0
+  let Φ : Polynomial.degreeLT F N →ₗ[F] Polynomial.degreeLT F N →ₗ[F] F :=
+    LinearMap.mk₂ F (fun e g => B x (pev σ ((e : F[X]) * (g : F[X])) y))
+      (by intro e1 e2 g; simp [add_mul, nda_pev_add])
+      (by intro c e g; simp [nda_pev_smul])
+      (by intro e g1 g2; simp [mul_add, nda_pev_add])
+      (by intro c e g; simp [nda_pev_smul])
+  let ψ : Polynomial.degreeLT F N →ₗ[F] F :=
+    { toFun := fun g => B y (pev σ (g : F[X]) x)
+      map_add' := by intro g1 g2; simp [nda_pev_add]
+      map_smul' := by intro c g; simp [nda_pev_smul] }
+  have : FiniteDimensional F (Polynomial.degreeLT F N) :=
+    LinearEquiv.finiteDimensional (Polynomial.degreeLTEquiv F N).symm
+  have hfr : Module.finrank F (Polynomial.degreeLT F N) =
+      Module.finrank F (Polynomial.degreeLT F N →ₗ[F] F) := Subspace.dual_finrank_eq.symm
+  have hinj : Function.Injective Φ := by
+    rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
+    intro e he
+    have h1 : ∀ a : F[X], B x (pev σ ((e : F[X]) * a) y) = 0 := by
+      intro a
+      rw [hred]
+      have := LinearMap.congr_fun he ⟨a % p ^ k, hmemLT a⟩
+      rw [LinearMap.zero_apply] at this
+      exact this
+    have hdvd := NL _ h1
+    apply Subtype.ext
+    exact eq_zero_of_dvd_of_degree_lt hdvd (by rw [hdeg]; exact Polynomial.mem_degreeLT.mp e.2)
+  have hsurj : Function.Surjective Φ :=
+    (LinearMap.injective_iff_surjective_of_finrank_eq_finrank hfr).mp hinj
+  obtain ⟨e0, he0⟩ := hsurj ψ
+  have h1' : ∀ a : F[X], B x (pev σ ((e0 : F[X]) * a) y) = B y (pev σ a x) := by
+    intro a
+    rw [hred, nda_pev_mod σ (p ^ k) a x hx]
+    have := LinearMap.congr_fun he0 ⟨a % p ^ k, hmemLT a⟩
+    exact this
+  set e : F[X] := (e0 : F[X]) with hedef
+  have step : ∀ a : F[X], B x (pev σ (e * (e.comp q * a)) y) = B x (pev σ a y) := by
+    intro a
+    calc B x (pev σ (e * (e.comp q * a)) y)
+        = B y (pev σ (e.comp q * a) x) := h1' _
+      _ = B (pev σ (e.comp q * a) x) (σ y) := hσ _ y
+      _ = B (pev σ a x) (pev σ e (σ y)) := by
+        rw [← nda_pev_pev, ← nda_aeval_symm_poly σ q hq, ← nda_adj2 B σ hσ]
+      _ = B x (pev σ (e * (a.comp q * X)) y) := by
+        rw [nda_pev_adjoint B σ hσ, nda_aeval_symm_poly σ q hq, ← nda_pev_X σ y, nda_pev_pev,
+          nda_pev_pev, show a.comp q * e * X = e * (a.comp q * X) by ring]
+      _ = B y (pev σ (a.comp q * X) x) := h1' _
+      _ = B (pev σ (a.comp q * X) x) (σ y) := hσ _ y
+      _ = B (σ x) (pev σ a (σ y)) := by
+        rw [← nda_pev_pev, nda_pev_X, ← nda_aeval_symm_poly σ q hq, ← nda_adj2 B σ hσ]
+      _ = B x (pev σ a y) := by
+        rw [← nda_pev_X σ y, nda_pev_comm, nda_pev_X, nda_iso B σ hσ]
+  have hclaim : ∀ a : F[X], B x (pev σ ((e.comp q * e - 1) * a) y) = 0 := by
+    intro a
+    rw [show (e.comp q * e - 1) * a = e * (e.comp q * a) - a by ring, nda_pev_sub, map_sub, step,
+      sub_self]
+  have hinv : pev σ (e.comp q) (pev σ e y) = y := by
+    have h5 := nda_pev_dvd σ _ _ y hy (NL _ hclaim)
+    rw [nda_pev_sub, nda_pev_one, sub_eq_zero, ← nda_pev_pev] at h5
+    exact h5
+  refine ⟨N, N, e, hli, hspan, hnd, ?_, ?_⟩
+  · intro m
+    obtain ⟨r, hr⟩ := nda_zpow_poly σ q hq m
+    rw [hr, hr, nda_pev_pev, mul_comm, h1']
+  · intro m
+    obtain ⟨r, hr⟩ := nda_zpow_poly σ q hq m
+    rw [nda_pev_adjoint B σ hσ, nda_aeval_symm_poly σ q hq, hr, hr, nda_pev_comm σ (e.comp q) r, hinv]
+
+end NdaMain
+
+-- ===== part ndb =====
+section NdbBasic
+variable {F : Type} [Field F] {V : Type} [AddCommGroup V] [Module F V]
+
+theorem ndb_pow_apply (σ : V ≃ₗ[F] V) (n : ℕ) (w : V) :
+    ((σ : Module.End F V) ^ n) w = (σ ^ n) w := by
+  simp [Module.End.pow_apply, LinearEquiv.coe_pow]
+
+theorem ndb_pev_mul (σ : V ≃ₗ[F] V) (f g : F[X]) (w : V) :
+    pev σ (f * g) w = pev σ f (pev σ g w) := by
+  simp [pev, Module.End.mul_apply]
+
+theorem ndb_pev_add (σ : V ≃ₗ[F] V) (f g : F[X]) (w : V) :
+    pev σ (f + g) w = pev σ f w + pev σ g w := by
+  simp [pev]
+
+theorem ndb_pev_one (σ : V ≃ₗ[F] V) (w : V) : pev σ 1 w = w := by
+  simp [pev]
+
+theorem ndb_pev_X (σ : V ≃ₗ[F] V) (w : V) : pev σ X w = σ w := by
+  simp [pev]
+
+theorem ndb_pev_C (σ : V ≃ₗ[F] V) (r : F) (w : V) : pev σ (C r) w = r • w := by
+  simp [pev, Module.algebraMap_end_apply]
+
+theorem ndb_pev_X_pow (σ : V ≃ₗ[F] V) (n : ℕ) (w : V) : pev σ (X ^ n) w = (σ ^ n) w := by
+  simp [pev, Module.End.pow_apply, LinearEquiv.coe_pow]
+
+theorem ndb_pev_C_mul_X_pow (σ : V ≃ₗ[F] V) (r : F) (n : ℕ) (w : V) :
+    pev σ (C r * X ^ n) w = r • (σ ^ n) w := by
+  rw [ndb_pev_mul, ndb_pev_C, ndb_pev_X_pow]
+
+theorem ndb_pev_monomial (σ : V ≃ₗ[F] V) (r : F) (n : ℕ) (w : V) :
+    pev σ (monomial n r) w = r • (σ ^ n) w := by
+  rw [← C_mul_X_pow_eq_monomial, ndb_pev_C_mul_X_pow]
+
+theorem ndb_pev_pev (σ : V ≃ₗ[F] V) (f g : F[X]) (w : V) :
+    pev σ f (pev σ g w) = pev σ g (pev σ f w) := by
+  rw [← ndb_pev_mul, mul_comm, ndb_pev_mul]
+
+theorem ndb_pev_comm (σ : V ≃ₗ[F] V) (f : F[X]) (w : V) : pev σ f (σ w) = σ (pev σ f w) := by
+  rw [← ndb_pev_X σ w, ndb_pev_pev, ndb_pev_X]
+
+theorem ndb_pev_comm_pow (σ : V ≃ₗ[F] V) (f : F[X]) (n : ℕ) (w : V) :
+    pev σ f ((σ ^ n) w) = (σ ^ n) (pev σ f w) := by
+  rw [← ndb_pev_X_pow σ n w, ndb_pev_pev, ndb_pev_X_pow]
+
+theorem ndb_pev_comm_symm (σ : V ≃ₗ[F] V) (f : F[X]) (n : ℕ) (w : V) :
+    pev σ f ((σ ^ n).symm w) = (σ ^ n).symm (pev σ f w) := by
+  apply (σ ^ n).injective
+  rw [← ndb_pev_comm_pow]
+  simp
+
+theorem ndb_pev_comm_zpow (σ : V ≃ₗ[F] V) (f : F[X]) (m : ℤ) (w : V) :
+    pev σ f ((σ ^ m) w) = (σ ^ m) (pev σ f w) := by
+  cases m with
+  | ofNat n =>
+    rw [Int.ofNat_eq_natCast, zpow_natCast]
+    exact ndb_pev_comm_pow σ f n w
+  | negSucc n =>
+    rw [zpow_negSucc]
+    exact ndb_pev_comm_symm σ f (n + 1) w
+
+theorem ndb_iso (B : LinearMap.BilinForm F V) (σ : V ≃ₗ[F] V) (hσ : IsCosq B σ) (u v : V) :
+    B (σ u) (σ v) = B u v := by
+  rw [← hσ (σ u) v, ← hσ v u]
+
+theorem ndb_iso_pow (B : LinearMap.BilinForm F V) (σ : V ≃ₗ[F] V) (hσ : IsCosq B σ) (n : ℕ)
+    (u v : V) : B ((σ ^ n) u) ((σ ^ n) v) = B u v := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [pow_succ', LinearEquiv.mul_apply, LinearEquiv.mul_apply, ndb_iso B σ hσ, ih]
+
+theorem ndb_adjL (B : LinearMap.BilinForm F V) (σ : V ≃ₗ[F] V) (hσ : IsCosq B σ) (N : ℕ)
+    (f : F[X]) (hf : f.natDegree ≤ N) (a b : V) :
+    B (pev σ f a) ((σ ^ N) b) = B a (pev σ (reflect N f) b) := by
+  refine Polynomial.induction_with_natDegree_le
+    (fun f => B (pev σ f a) ((σ ^ N) b) = B a (pev σ (reflect N f) b)) N ?_ ?_ ?_ f hf
+  · simp [pev]
+  · intro n r _ hn
+    have hpow : σ ^ N = σ ^ n * σ ^ (N - n) := by rw [← pow_add, Nat.add_sub_cancel' hn]
+    rw [ndb_pev_C_mul_X_pow, reflect_C_mul_X_pow, revAt_le hn, ndb_pev_C_mul_X_pow, hpow,
+      LinearEquiv.mul_apply, map_smul, LinearMap.smul_apply, ndb_iso_pow B σ hσ, map_smul]
+  · intro f g _ _ hf hg
+    rw [ndb_pev_add, reflect_add, ndb_pev_add, map_add, LinearMap.add_apply, map_add, hf, hg]
+
+theorem ndb_adjR (B : LinearMap.BilinForm F V) (σ : V ≃ₗ[F] V) (hσ : IsCosq B σ) (N : ℕ)
+    (f : F[X]) (hf : f.natDegree ≤ N) (a b : V) :
+    B ((σ ^ N) a) (pev σ f b) = B (pev σ (reflect N f) a) b := by
+  refine Polynomial.induction_with_natDegree_le
+    (fun f => B ((σ ^ N) a) (pev σ f b) = B (pev σ (reflect N f) a) b) N ?_ ?_ ?_ f hf
+  · simp [pev]
+  · intro n r _ hn
+    have hpow : σ ^ N = σ ^ n * σ ^ (N - n) := by rw [← pow_add, Nat.add_sub_cancel' hn]
+    rw [ndb_pev_C_mul_X_pow, reflect_C_mul_X_pow, revAt_le hn, ndb_pev_C_mul_X_pow, hpow,
+      LinearEquiv.mul_apply, map_smul, ndb_iso_pow B σ hσ, map_smul, LinearMap.smul_apply]
+  · intro f g _ _ hf hg
+    rw [ndb_pev_add, reflect_add, ndb_pev_add, map_add, map_add, LinearMap.add_apply, hf, hg]
+
+theorem ndb_reflect_reflect (N : ℕ) (f : F[X]) : reflect N (reflect N f) = f := by
+  ext i
+  simp
+
+theorem ndb_reverse_pow (f : F[X]) (n : ℕ) : reverse (f ^ n) = (reverse f) ^ n := by
+  induction n with
+  | zero => simpa using reverse_C (1 : F)
+  | succ n ih => rw [pow_succ, reverse_mul_of_domain, ih, pow_succ]
+
+theorem ndb_natDegree_reverse (f : F[X]) (h0 : f.coeff 0 ≠ 0) :
+    (reverse f).natDegree = f.natDegree := by
+  rw [reverse_natDegree, natTrailingDegree_eq_zero.2 (Or.inr h0), Nat.sub_zero]
+
+theorem ndb_reverse_reverse (f : F[X]) (h0 : f.coeff 0 ≠ 0) : reverse (reverse f) = f := by
+  conv_lhs => rw [reverse, ndb_natDegree_reverse f h0]
+  exact ndb_reflect_reflect _ _
+
+theorem ndb_selfrec (B : LinearMap.BilinForm F V) (σ : V ≃ₗ[F] V) (hσ : IsCosq B σ) (p : F[X])
+    (c : F) (hrev : p.reverse = C c * p) (z : V) (hz : pev σ p z = 0) (w : V) :
+    B (pev σ p w) z = 0 := by
+  have h1 := ndb_adjL B σ hσ p.natDegree p le_rfl w ((σ ^ p.natDegree).symm z)
+  rw [LinearEquiv.apply_symm_apply] at h1
+  rw [h1]
+  have : reflect p.natDegree p = p.reverse := rfl
+  rw [this, hrev, ndb_pev_mul, ndb_pev_comm_symm, hz, map_zero, map_zero, map_zero]
+
+theorem ndb_fact (μ p : F[X]) (hμ : μ ≠ 0) (hp : Irreducible p) (hdvd : p ∣ μ) :
+    ∃ m r, 1 ≤ m ∧ μ = p ^ m * r ∧ ¬ p ∣ r := by
+  obtain ⟨n, a, hna, hμa⟩ := WfDvdMonoid.max_power_factor hμ hp
+  refine ⟨n, a, ?_, hμa, hna⟩
+  rcases Nat.eq_zero_or_pos n with h | h
+  · subst h
+    rw [pow_zero, one_mul] at hμa
+    exact absurd (hμa ▸ hdvd) hna
+  · exact h
+
+theorem ndb_unit_of_rev (a : F[X]) (ha0 : a.coeff 0 ≠ 0) (hu : IsUnit (reverse a)) :
+    IsUnit a := by
+  have h1 : (reverse a).natDegree = 0 := natDegree_eq_zero_of_isUnit hu
+  rw [ndb_natDegree_reverse a ha0] at h1
+  rw [eq_C_of_natDegree_eq_zero h1]
+  exact isUnit_C.2 (IsUnit.mk0 _ ha0)
+
+theorem ndb_rev_irred (p : F[X]) (hp : Irreducible p) (h0 : p.coeff 0 ≠ 0) :
+    Irreducible (reverse p) := by
+  have hdeg : (reverse p).natDegree = p.natDegree := ndb_natDegree_reverse p h0
+  have hq0 : (reverse p).coeff 0 ≠ 0 := by
+    rw [coeff_zero_reverse]
+    exact leadingCoeff_ne_zero.2 hp.ne_zero
+  refine irreducible_iff.2 ⟨?_, ?_⟩
+  · intro hu
+    have h1 := natDegree_eq_zero_of_isUnit hu
+    have h2 := hp.natDegree_pos
+    omega
+  · intro a b hab
+    have hpab : p = reverse a * reverse b := by
+      rw [← reverse_mul_of_domain, ← hab, ndb_reverse_reverse p h0]
+    have hc : a.coeff 0 * b.coeff 0 ≠ 0 := by
+      rw [← mul_coeff_zero, ← hab]
+      exact hq0
+    rcases hp.isUnit_or_isUnit hpab with h | h
+    · exact Or.inl (ndb_unit_of_rev a (left_ne_zero_of_mul hc) h)
+    · exact Or.inr (ndb_unit_of_rev b (right_ne_zero_of_mul hc) h)
+
+theorem ndb_gcd (σ : V ≃ₗ[F] V) (f : F[X]) (hf : Prime f) (j : ℕ) (z : V)
+    (hz : pev σ (f ^ (j + 1)) z = 0) (g : F[X]) :
+    f ^ (j + 1) ∣ g ∨ ∃ a : F[X], pev σ (a * g) z = pev σ (f ^ j) z := by
+  classical
+  obtain ⟨i, hi, hassoc⟩ :=
+    (dvd_prime_pow hf (j + 1)).1 (EuclideanDomain.gcd_dvd_right g (f ^ (j + 1)))
+  rcases Nat.lt_or_ge i (j + 1) with hij | hij
+  · right
+    obtain ⟨u, hu⟩ := hassoc
+    have hD := EuclideanDomain.gcd_eq_gcd_ab g (f ^ (j + 1))
+    refine ⟨f ^ (j - i) * ↑u * EuclideanDomain.gcdA g (f ^ (j + 1)), ?_⟩
+    have key : f ^ j = f ^ (j - i) * ↑u * EuclideanDomain.gcdA g (f ^ (j + 1)) * g +
+        (f ^ (j - i) * ↑u * EuclideanDomain.gcdB g (f ^ (j + 1))) * f ^ (j + 1) := by
+      calc f ^ j = f ^ (j - i) * f ^ i := by rw [← pow_add, Nat.sub_add_cancel (by omega)]
+        _ = f ^ (j - i) * (EuclideanDomain.gcd g (f ^ (j + 1)) * ↑u) := by rw [hu]
+        _ = _ := by rw [hD]; ring
+    rw [key, ndb_pev_add, ndb_pev_mul _ _ (f ^ (j + 1)), hz, map_zero, add_zero]
+  · left
+    have hi' : i = j + 1 := le_antisymm hi hij
+    subst hi'
+    exact hassoc.symm.dvd.trans (EuclideanDomain.gcd_dvd_left g _)
+
+theorem ndb_indL (B : LinearMap.BilinForm F V) (σ : V ≃ₗ[F] V) (hσ : IsCosq B σ) (u t : V)
+    (hu : ∀ m : ℤ, B u ((σ ^ m) t) = 0) (a : F[X]) (m : ℤ) :
+    B (pev σ a u) ((σ ^ m) t) = 0 := by
+  induction a using Polynomial.induction_on' with
+  | add f g hf hg => rw [ndb_pev_add, map_add, LinearMap.add_apply, hf, hg, add_zero]
+  | monomial n c =>
+    rw [ndb_pev_monomial, map_smul, LinearMap.smul_apply]
+    have : σ ^ m = σ ^ n * σ ^ (m - n) := by
+      rw [← zpow_natCast, ← zpow_add]
+      congr 1
+      ring
+    rw [this, LinearEquiv.mul_apply, ndb_iso_pow B σ hσ, hu, smul_zero]
+
+theorem ndb_genL (B : LinearMap.BilinForm F V) (σ : V ≃ₗ[F] V) (hσ : IsCosq B σ) (f : F[X])
+    (hf : Prime f) (j : ℕ) (z t : V) (hz : pev σ (f ^ (j + 1)) z = 0)
+    (hzt : ∃ m : ℤ, B (pev σ (f ^ j) z) ((σ ^ m) t) ≠ 0)
+    (g : F[X]) (hg : ∀ m : ℤ, B (pev σ g z) ((σ ^ m) t) = 0) : pev σ g z = 0 := by
+  rcases ndb_gcd σ f hf j z hz g with hdvd | ⟨a, ha⟩
+  · obtain ⟨c, rfl⟩ := hdvd
+    rw [mul_comm, ndb_pev_mul, hz, map_zero]
+  · exfalso
+    obtain ⟨m, hm⟩ := hzt
+    apply hm
+    rw [← ha, ndb_pev_mul]
+    exact ndb_indL B σ hσ _ t hg a m
+
+theorem ndb_orb (σ : V ≃ₗ[F] V) (f : F[X]) (hf0 : f.coeff 0 ≠ 0) (z : V)
+    (hz : pev σ f z = 0) (m : ℤ) : ∃ g : F[X], (σ ^ m) z = pev σ g z := by
+  obtain ⟨h, hh⟩ := X_dvd_sub_C (p := f)
+  have hinv : ∀ g : F[X], σ.symm (pev σ g z) = pev σ (C (-(f.coeff 0)⁻¹) * h * g) z := by
+    intro g
+    set w := pev σ g z with hwdef
+    have hw : pev σ f w = 0 := by rw [hwdef, ndb_pev_pev, hz, map_zero]
+    have hf : f = X * h + C (f.coeff 0) := by rw [← hh]; ring
+    have h2 : σ (pev σ h w) = -((f.coeff 0) • w) := by
+      rw [hf, ndb_pev_add, ndb_pev_mul, ndb_pev_X, ndb_pev_C] at hw
+      exact eq_neg_of_add_eq_zero_left hw
+    apply σ.injective
+    rw [LinearEquiv.apply_symm_apply, ndb_pev_mul, ← hwdef, ndb_pev_mul, ndb_pev_C, map_smul, h2,
+      smul_neg, neg_smul, neg_neg, smul_smul, inv_mul_cancel₀ hf0, one_smul]
+  refine Int.induction_on m ?_ ?_ ?_
+  · exact ⟨1, by simp [ndb_pev_one]⟩
+  · intro i ih
+    obtain ⟨g, hg⟩ := ih
+    refine ⟨X * g, ?_⟩
+    rw [add_comm, zpow_add, zpow_one, LinearEquiv.mul_apply, hg, ndb_pev_mul, ndb_pev_X]
+  · intro i ih
+    obtain ⟨g, hg⟩ := ih
+    refine ⟨C (-(f.coeff 0)⁻¹) * h * g, ?_⟩
+    rw [sub_eq_neg_add, zpow_add, zpow_neg_one, LinearEquiv.mul_apply, hg, ← hinv g]
+    rfl
+
+theorem ndb_wchar (σ : V ≃ₗ[F] V) (f g : F[X]) (hf0 : f.coeff 0 ≠ 0) (hg0 : g.coeff 0 ≠ 0)
+    (x y : V) (hx : pev σ f x = 0) (hy : pev σ g y = 0) (w : V)
+    (hw : w ∈ orbitSpan σ {x, y}) : ∃ a b : F[X], w = pev σ a x + pev σ b y := by
+  unfold orbitSpan at hw
+  induction hw using Submodule.span_induction with
+  | mem w hw =>
+    obtain ⟨m, s, hs, rfl⟩ := hw
+    rcases hs with hs | hs
+    · rw [hs]
+      obtain ⟨a, ha⟩ := ndb_orb σ f hf0 x hx m
+      exact ⟨a, 0, by rw [ha]; simp [pev]⟩
+    · rw [Set.mem_singleton_iff] at hs
+      rw [hs]
+      obtain ⟨b, hb⟩ := ndb_orb σ g hg0 y hy m
+      exact ⟨0, b, by rw [hb]; simp [pev]⟩
+  | zero => exact ⟨0, 0, by simp [pev]⟩
+  | add u v _ _ hu hv =>
+    obtain ⟨a1, b1, rfl⟩ := hu
+    obtain ⟨a2, b2, rfl⟩ := hv
+    exact ⟨a1 + a2, b1 + b2, by rw [ndb_pev_add, ndb_pev_add]; abel⟩
+  | smul c u _ hu =>
+    obtain ⟨a, b, rfl⟩ := hu
+    exact ⟨C c * a, C c * b, by rw [ndb_pev_mul, ndb_pev_mul, ndb_pev_C, ndb_pev_C, smul_add]⟩
+
+theorem ndb_kry (σ : V ≃ₗ[F] V) (z : V) (n : ℕ)
+    (h : ∀ g : F[X], g.natDegree < n → pev σ g z = 0 → g = 0) :
+    LinearIndependent F (fun i : Fin n => (σ ^ (i : ℤ)) z) := by
+  rw [Fintype.linearIndependent_iff]
+  intro c hc i
+  set g : F[X] := ∑ j : Fin n, C (c j) * X ^ (j : ℕ) with hgdef
+  have hpg : pev σ g z = ∑ j : Fin n, c j • (σ ^ (j : ℤ)) z := by
+    rw [hgdef]
+    simp only [pev, map_sum]
+    rw [LinearMap.sum_apply]
+    refine Finset.sum_congr rfl fun j _ => ?_
+    have := ndb_pev_C_mul_X_pow σ (c j) j z
+    rw [zpow_natCast]
+    exact this
+  have hdeg : g.natDegree < n := by
+    by_cases hg : g = 0
+    · rw [hg, natDegree_zero]
+      exact i.pos
+    · exact (natDegree_lt_iff_degree_lt hg).2 (degree_sum_fin_lt _)
+  have hg0 := h g hdeg (by rw [hpg, hc])
+  have := congrArg (fun p => Polynomial.coeff p i) hg0
+  simpa [hgdef, finsetSum_coeff, coeff_C_mul_X_pow, Fin.val_inj] using this
+
+theorem ndb_spanlem (σ : V ≃ₗ[F] V) (f : F[X]) (hf : f ≠ 0) (n : ℕ) (hn : f.natDegree = n)
+    (z : V) (hz : pev σ f z = 0) (g : F[X]) :
+    pev σ g z ∈ Submodule.span F (Set.range (fun i : Fin n => (σ ^ (i : ℤ)) z)) := by
+  subst hn
+  have hgm : pev σ g z = pev σ (g % f) z := by
+    conv_lhs => rw [← EuclideanDomain.div_add_mod g f]
+    rw [ndb_pev_add, mul_comm, ndb_pev_mul, hz, map_zero, zero_add]
+  rw [hgm]
+  by_cases hr : g % f = 0
+  · rw [hr]
+    simp [pev]
+  have hlt : (g % f).natDegree < f.natDegree :=
+    natDegree_lt_natDegree hr (degree_mod_lt g hf)
+  have hsum : pev σ (g % f) z =
+      ∑ i ∈ Finset.range f.natDegree, (g % f).coeff i • ((σ : Module.End F V) ^ i) z := by
+    simp only [pev]
+    rw [aeval_eq_sum_range' hlt]
+    simp
+  rw [hsum]
+  refine Submodule.sum_mem _ fun i hi => Submodule.smul_mem _ _
+    (Submodule.subset_span ⟨⟨i, Finset.mem_range.1 hi⟩, ?_⟩)
+  simp [ndb_pow_apply]
+
+theorem ndb_orth (B : LinearMap.BilinForm F V) (σ : V ≃ₗ[F] V) (hσ : IsCosq B σ) (f g : F[X])
+    (N : ℕ) (hN : g.natDegree ≤ N) (hcop : IsCoprime f (reflect N g)) (a b : V)
+    (ha : pev σ f a = 0) (hb : pev σ g b = 0) : B a b = 0 := by
+  obtain ⟨α, β, hab⟩ := hcop
+  have ha' : a = pev σ (reflect N g) (pev σ β a) := by
+    conv_lhs => rw [← ndb_pev_one σ a, ← hab]
+    rw [ndb_pev_add, ndb_pev_mul, ha, map_zero, zero_add, mul_comm, ndb_pev_mul]
+  rw [ha', ← ndb_adjR B σ hσ N g hN, hb, map_zero]
+
+end NdbBasic
+
+section NdbFin
+variable {F : Type} [Field F] {V : Type} [AddCommGroup V] [Module F V] [FiniteDimensional F V]
+
+theorem ndb_minpoly_ne_zero (σ : V ≃ₗ[F] V) : minpoly F (σ : Module.End F V) ≠ 0 :=
+  minpoly.ne_zero (Algebra.IsIntegral.isIntegral _)
+
+theorem ndb_pev_minpoly (σ : V ≃ₗ[F] V) (w : V) :
+    pev σ (minpoly F (σ : Module.End F V)) w = 0 := by
+  simp [pev, minpoly.aeval]
+
+theorem ndb_ker_ne (σ : V ≃ₗ[F] V) (p : F[X]) (hp : Irreducible p)
+    (hdvd : p ∣ minpoly F (σ : Module.End F V)) : ∃ v : V, v ≠ 0 ∧ pev σ p v = 0 := by
+  by_contra hcon
+  push_neg at hcon
+  obtain ⟨r, hr⟩ := hdvd
+  have hμ := ndb_minpoly_ne_zero σ
+  have hr0 : r ≠ 0 := by
+    rintro rfl
+    exact hμ (by rw [hr, mul_zero])
+  have hrz : Polynomial.aeval (σ : Module.End F V) r = 0 := by
+    refine LinearMap.ext fun w => ?_
+    rw [LinearMap.zero_apply]
+    by_contra hne
+    have := ndb_pev_minpoly σ w
+    rw [hr, ndb_pev_mul] at this
+    exact hcon _ hne this
+  have hdv := minpoly.dvd F (σ : Module.End F V) hrz
+  have h1 := Polynomial.natDegree_le_of_dvd hdv hr0
+  rw [hr, natDegree_mul hp.ne_zero hr0] at h1
+  have := hp.natDegree_pos
+  omega
+
+theorem ndb_exp (σ : V ≃ₗ[F] V) (p : F[X]) (hp : Irreducible p)
+    (hdvd : p ∣ minpoly F (σ : Module.End F V)) :
+    ∃ (m : ℕ) (r : F[X]) (j : ℕ) (x : V), 1 ≤ m ∧ minpoly F (σ : Module.End F V) = p ^ m * r ∧
+      ¬ p ∣ r ∧ (∀ v, pev σ (p ^ m) v = 0 → pev σ (p ^ (j + 1)) v = 0) ∧
+      pev σ (p ^ m) x = 0 ∧ pev σ (p ^ j) x ≠ 0 := by
+  classical
+  obtain ⟨m, r, hm, hμ, hr⟩ := ndb_fact _ p (ndb_minpoly_ne_zero σ) hp hdvd
+  have hex : ∃ i, ∀ v, pev σ (p ^ m) v = 0 → pev σ (p ^ i) v = 0 := ⟨m, fun v hv => hv⟩
+  obtain ⟨v0, hv0, hpv0⟩ := ndb_ker_ne σ p hp hdvd
+  have hv0m : pev σ (p ^ m) v0 = 0 := by
+    obtain ⟨m', rfl⟩ : ∃ m', m = m' + 1 := ⟨m - 1, by omega⟩
+    rw [pow_succ, ndb_pev_mul, hpv0, map_zero]
+  have hk1 : Nat.find hex ≠ 0 := by
+    intro h0
+    have := Nat.find_spec hex v0 hv0m
+    rw [h0, pow_zero, ndb_pev_one] at this
+    exact hv0 this
+  obtain ⟨j, hj⟩ : ∃ j, Nat.find hex = j + 1 := ⟨Nat.find hex - 1, by omega⟩
+  have hmin := Nat.find_min hex (show j < Nat.find hex by omega)
+  push_neg at hmin
+  obtain ⟨x, hxm, hxj⟩ := hmin
+  refine ⟨m, r, j, x, hm, hμ, hr, fun v hv => ?_, hxm, hxj⟩
+  have := Nat.find_spec hex v hv
+  rwa [hj] at this
+
+theorem ndb_coeff0 (σ : V ≃ₗ[F] V) (p : F[X]) (hp : Irreducible p)
+    (hdvd : p ∣ minpoly F (σ : Module.End F V)) : p.coeff 0 ≠ 0 := by
+  intro h0
+  obtain ⟨v, hv, hpv⟩ := ndb_ker_ne σ p hp hdvd
+  obtain ⟨h, hh⟩ := X_dvd_iff.2 h0
+  rcases hp.isUnit_or_isUnit hh with hX | hu
+  · exact not_isUnit_X hX
+  · obtain ⟨c, hc, rfl⟩ := Polynomial.isUnit_iff.1 hu
+    rw [hh, ndb_pev_mul, ndb_pev_C, ndb_pev_X] at hpv
+    have : c • v = 0 := by
+      apply σ.injective
+      rw [hpv, map_zero]
+    exact hv ((smul_eq_zero.1 this).resolve_left hc.ne_zero)
+
+theorem ndb_sel (B : LinearMap.BilinForm F V) (hB : B.Nondegenerate) (σ : V ≃ₗ[F] V)
+    (hσ : IsCosq B σ) (p q : F[X]) (hp : Irreducible p) (hq : Irreducible q)
+    (hdvd : p ∣ minpoly F (σ : Module.End F V)) (hpq : reverse p = q) (hqp : reverse q = p) :
+    ∃ (j : ℕ) (x y : V), pev σ (p ^ (j + 1)) x = 0 ∧ pev σ (q ^ (j + 1)) y = 0 ∧
+      B (pev σ (p ^ j) x) y ≠ 0 := by
+  obtain ⟨m, r, j, x, hm, hμ, hr, hK, hxm, hxj⟩ := ndb_exp σ p hp hdvd
+  have hx : pev σ (p ^ (j + 1)) x = 0 := hK x hxm
+  obtain ⟨v, hv⟩ : ∃ v, B (pev σ (p ^ j) x) v ≠ 0 := by
+    by_contra hcon
+    push_neg at hcon
+    exact hxj (hB.1 _ hcon)
+  have hΦ : ∀ w, B (pev σ (p ^ j) x) (pev σ q w) = 0 := by
+    intro w
+    have h1 := ndb_adjL B σ hσ p.natDegree p le_rfl (pev σ (p ^ j) x) w
+    have h2 : reflect p.natDegree p = q := hpq
+    rw [h2, ← ndb_pev_mul, ← pow_succ', hx, map_zero, LinearMap.zero_apply] at h1
+    exact h1.symm
+  have hqdvd : q ∣ minpoly F (σ : Module.End F V) := by
+    by_contra hnd
+    obtain ⟨a, b, hab⟩ := hq.coprime_iff_not_dvd.2 hnd
+    apply hv
+    have : v = pev σ q (pev σ a v) := by
+      conv_lhs => rw [← ndb_pev_one σ v, ← hab]
+      rw [ndb_pev_add, ndb_pev_mul σ b, ndb_pev_minpoly, map_zero, add_zero, mul_comm,
+        ndb_pev_mul]
+    rw [this]
+    exact hΦ _
+  obtain ⟨n, s, hn, hμs, hs⟩ := ndb_fact _ q (ndb_minpoly_ne_zero σ) hq hqdvd
+  obtain ⟨u', w', huw'⟩ := (hq.coprime_iff_not_dvd.2 hs).pow_left (m := n)
+  have hyn : pev σ (q ^ n) (pev σ (w' * s) v) = 0 := by
+    rw [← ndb_pev_mul, ← mul_assoc, mul_comm (q ^ n) w', mul_assoc, ← hμs, ndb_pev_mul,
+      ndb_pev_minpoly, map_zero]
+  have hvy : B (pev σ (p ^ j) x) (pev σ (w' * s) v) ≠ 0 := by
+    have hsplit : v = pev σ (u' * q ^ n) v + pev σ (w' * s) v := by
+      rw [← ndb_pev_add, huw', ndb_pev_one]
+    obtain ⟨n', rfl⟩ : ∃ n', n = n' + 1 := ⟨n - 1, by omega⟩
+    have h0 : B (pev σ (p ^ j) x) (pev σ (u' * q ^ (n' + 1)) v) = 0 := by
+      rw [show u' * q ^ (n' + 1) = q * (u' * q ^ n') by ring, ndb_pev_mul]
+      exact hΦ _
+    rwa [hsplit, map_add, h0, zero_add] at hv
+  refine ⟨j, x, pev σ (w' * s) v, hx, ?_, hvy⟩
+  set y := pev σ (w' * s) v with hydef
+  refine hB.2 _ fun w => ?_
+  obtain ⟨α, β, hαβ⟩ := (hp.coprime_iff_not_dvd.2 hr).pow_left (m := m)
+  have hsplit : w = pev σ (β * r) w + pev σ (α * p ^ m) w := by
+    rw [← ndb_pev_add, add_comm, hαβ, ndb_pev_one]
+  rw [hsplit, map_add, LinearMap.add_apply]
+  have hw1 : pev σ (p ^ m) (pev σ (β * r) w) = 0 := by
+    rw [← ndb_pev_mul, ← mul_assoc, mul_comm (p ^ m) β, mul_assoc, ← hμ, ndb_pev_mul,
+      ndb_pev_minpoly, map_zero]
+  have hw2 : pev σ r (pev σ (α * p ^ m) w) = 0 := by
+    rw [← ndb_pev_mul, ← mul_assoc, mul_comm r α, mul_assoc, mul_comm r, ← hμ, ndb_pev_mul,
+      ndb_pev_minpoly, map_zero]
+  have hrefl : reflect (p ^ (j + 1)).natDegree (p ^ (j + 1)) = q ^ (j + 1) := by
+    show reverse (p ^ (j + 1)) = _
+    rw [ndb_reverse_pow, hpq]
+  have e1 : B (pev σ (β * r) w) (pev σ (q ^ (j + 1)) y) = 0 := by
+    have := ndb_adjL B σ hσ (p ^ (j + 1)).natDegree (p ^ (j + 1)) le_rfl (pev σ (β * r) w) y
+    rw [hK _ hw1, map_zero, LinearMap.zero_apply, hrefl] at this
+    exact this.symm
+  have hreflq : reflect (q ^ n).natDegree (q ^ n) = p ^ n := by
+    show reverse (q ^ n) = _
+    rw [ndb_reverse_pow, hqp]
+  have e2 : B (pev σ (α * p ^ m) w) (pev σ (q ^ (j + 1)) y) = 0 := by
+    refine ndb_orth B σ hσ r (q ^ n) (q ^ n).natDegree le_rfl ?_ _ _ hw2 ?_
+    · rw [hreflq]
+      exact ((hp.coprime_iff_not_dvd.2 hr).symm).pow_right
+    · rw [ndb_pev_pev, hyn, map_zero]
+  rw [e1, e2, add_zero]
+
+theorem ndb_main (B : LinearMap.BilinForm F V) (σ : V ≃ₗ[F] V) (hσ : IsCosq B σ) (p q : F[X])
+    (hp : Prime p) (hq : Prime q) (hcop : IsCoprime p q) (hpq : reverse p = q)
+    (hqp : reverse q = p) (hdeg : q.natDegree = p.natDegree) (hp0 : p.coeff 0 ≠ 0)
+    (hq0 : q.coeff 0 ≠ 0) (j : ℕ) (x y : V) (hx : pev σ (p ^ (j + 1)) x = 0)
+    (hy : pev σ (q ^ (j + 1)) y = 0) (hxy : B (pev σ (p ^ j) x) y ≠ 0) :
+    ∃ (x y : V) (a b : ℕ), x ≠ 0 ∧
+      LinearIndependent F
+        (Sum.elim (fun i : Fin a => (σ ^ (i : ℤ)) x) (fun j : Fin b => (σ ^ (j : ℤ)) y)) ∧
+      orbitSpan σ {x, y} ≤ Submodule.span F (Set.range
+        (Sum.elim (fun i : Fin a => (σ ^ (i : ℤ)) x) (fun j : Fin b => (σ ^ (j : ℤ)) y))) ∧
+      (B.restrict (orbitSpan σ {x, y})).Nondegenerate ∧
+      (∀ m : ℤ, B x ((σ ^ m) x) = 0) ∧ (∀ m : ℤ, B y ((σ ^ m) y) = 0) := by
+  have hpk0 : p ^ (j + 1) ≠ 0 := pow_ne_zero _ hp.ne_zero
+  have hqk0 : q ^ (j + 1) ≠ 0 := pow_ne_zero _ hq.ne_zero
+  have hpk00 : (p ^ (j + 1)).coeff 0 ≠ 0 := by
+    rw [coeff_zero_eq_eval_zero, eval_pow, ← coeff_zero_eq_eval_zero]
+    exact pow_ne_zero _ hp0
+  have hqk00 : (q ^ (j + 1)).coeff 0 ≠ 0 := by
+    rw [coeff_zero_eq_eval_zero, eval_pow, ← coeff_zero_eq_eval_zero]
+    exact pow_ne_zero _ hq0
+  have hn0q : (q ^ (j + 1)).natDegree = (p ^ (j + 1)).natDegree := by
+    rw [natDegree_pow, natDegree_pow, hdeg]
+  have hcopk : IsCoprime (p ^ (j + 1)) (q ^ (j + 1)) := hcop.pow
+  have hreflp : reflect (p ^ (j + 1)).natDegree (p ^ (j + 1)) = q ^ (j + 1) := by
+    show reverse (p ^ (j + 1)) = _
+    rw [ndb_reverse_pow, hpq]
+  have hreflq : reflect (p ^ (j + 1)).natDegree (q ^ (j + 1)) = p ^ (j + 1) := by
+    rw [← hn0q]
+    show reverse (q ^ (j + 1)) = _
+    rw [ndb_reverse_pow, hqp]
+  have isop : ∀ a b : V, pev σ (p ^ (j + 1)) a = 0 → pev σ (p ^ (j + 1)) b = 0 → B a b = 0 :=
+    fun a b ha hb => ndb_orth B σ hσ _ _ _ le_rfl (by rw [hreflp]; exact hcopk) a b ha hb
+  have isoq : ∀ a b : V, pev σ (q ^ (j + 1)) a = 0 → pev σ (q ^ (j + 1)) b = 0 → B a b = 0 :=
+    fun a b ha hb => ndb_orth B σ hσ _ _ (p ^ (j + 1)).natDegree hn0q.le
+      (by rw [hreflq]; exact hcopk.symm) a b ha hb
+  have kz : ∀ (f : F[X]) (a : V) (m : ℤ), pev σ f a = 0 → pev σ f ((σ ^ m) a) = 0 :=
+    fun f a m ha => by rw [ndb_pev_comm_zpow, ha, map_zero]
+  have kp : ∀ (f g : F[X]) (a : V), pev σ f a = 0 → pev σ f (pev σ g a) = 0 :=
+    fun f g a ha => by rw [ndb_pev_pev, ha, map_zero]
+  have hinter : ∀ v : V, pev σ (p ^ (j + 1)) v = 0 → pev σ (q ^ (j + 1)) v = 0 → v = 0 := by
+    intro v h1 h2
+    obtain ⟨α, β, hαβ⟩ := hcopk
+    rw [← ndb_pev_one σ v, ← hαβ, ndb_pev_add, ndb_pev_mul, ndb_pev_mul, h1, h2, map_zero,
+      map_zero, add_zero]
+  have hxt : pev σ (p ^ j) x ≠ 0 := by
+    intro h
+    rw [h, map_zero, LinearMap.zero_apply] at hxy
+    exact hxy rfl
+  set M := (p ^ j).natDegree with hM
+  have hreflj : reflect M (p ^ j) = q ^ j := by
+    show reverse (p ^ j) = _
+    rw [ndb_reverse_pow, hpq]
+  have hadj : B (pev σ (p ^ j) x) y = B x (pev σ (q ^ j) ((σ ^ M).symm y)) := by
+    have := ndb_adjL B σ hσ M (p ^ j) le_rfl x ((σ ^ M).symm y)
+    rw [LinearEquiv.apply_symm_apply, hreflj] at this
+    exact this
+  have hyt : pev σ (q ^ j) y ≠ 0 := by
+    intro h
+    rw [hadj, ndb_pev_comm_symm, h, map_zero, map_zero] at hxy
+    exact hxy rfl
+  have hzt : ∃ m : ℤ, B (pev σ (q ^ j) y) ((σ ^ m) x) ≠ 0 := by
+    refine ⟨((M + 1 : ℕ) : ℤ), ?_⟩
+    rw [zpow_natCast, pow_succ', LinearEquiv.mul_apply, ← hσ]
+    rwa [← LinearEquiv.apply_symm_apply (σ ^ M) (pev σ (q ^ j) y), ndb_iso_pow B σ hσ,
+      ← ndb_pev_comm_symm, ← hadj]
+  have hgx : ∀ g : F[X], g.natDegree < (p ^ (j + 1)).natDegree → pev σ g x = 0 → g = 0 := by
+    intro g hg hgx'
+    by_contra hne
+    rcases ndb_gcd σ p hp j x hx g with hdvd | ⟨a, ha⟩
+    · have := natDegree_le_of_dvd hdvd hne
+      omega
+    · exact hxt (by rw [← ha, ndb_pev_mul, hgx', map_zero])
+  have hgy : ∀ g : F[X], g.natDegree < (p ^ (j + 1)).natDegree → pev σ g y = 0 → g = 0 := by
+    intro g hg hgy'
+    by_contra hne
+    rcases ndb_gcd σ q hq j y hy g with hdvd | ⟨a, ha⟩
+    · have := natDegree_le_of_dvd hdvd hne
+      rw [hn0q] at this
+      omega
+    · exact hyt (by rw [← ha, ndb_pev_mul, hgy', map_zero])
+  refine ⟨x, y, (p ^ (j + 1)).natDegree, (p ^ (j + 1)).natDegree, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · rintro rfl
+    exact hxt (map_zero _)
+  · refine LinearIndependent.sum_type (ndb_kry σ x _ hgx) (ndb_kry σ y _ hgy) ?_
+    rw [Submodule.disjoint_def]
+    intro v hv1 hv2
+    have k1 : Submodule.span F
+        (Set.range (fun i : Fin (p ^ (j + 1)).natDegree => (σ ^ (i : ℤ)) x))
+        ≤ LinearMap.ker (pev σ (p ^ (j + 1))) := by
+      rw [Submodule.span_le]
+      rintro _ ⟨i, rfl⟩
+      exact kz _ _ _ hx
+    have k2 : Submodule.span F
+        (Set.range (fun i : Fin (p ^ (j + 1)).natDegree => (σ ^ (i : ℤ)) y))
+        ≤ LinearMap.ker (pev σ (q ^ (j + 1))) := by
+      rw [Submodule.span_le]
+      rintro _ ⟨i, rfl⟩
+      exact kz _ _ _ hy
+    exact hinter v (k1 hv1) (k2 hv2)
+  · unfold orbitSpan
+    rw [Submodule.span_le]
+    rintro w ⟨m, s, hs, rfl⟩
+    rcases hs with hs | hs
+    · rw [hs]
+      obtain ⟨a, ha⟩ := ndb_orb σ (p ^ (j + 1)) hpk00 x hx m
+      rw [ha]
+      exact Submodule.span_mono (by rintro _ ⟨i, rfl⟩; exact ⟨Sum.inl i, rfl⟩)
+        (ndb_spanlem σ _ hpk0 _ rfl x hx a)
+    · rw [Set.mem_singleton_iff] at hs
+      rw [hs]
+      obtain ⟨b, hb⟩ := ndb_orb σ (q ^ (j + 1)) hqk00 y hy m
+      rw [hb]
+      exact Submodule.span_mono (by rintro _ ⟨i, rfl⟩; exact ⟨Sum.inr i, rfl⟩)
+        (ndb_spanlem σ _ hqk0 _ hn0q y hy b)
+  · refine LinearMap.BilinForm.Nondegenerate.ofSeparatingLeft ?_
+    intro w hw
+    obtain ⟨g, h, hgh⟩ := ndb_wchar σ (p ^ (j + 1)) (q ^ (j + 1)) hpk00 hqk00 x y hx hy w w.2
+    have h1 : ∀ m : ℤ, B (pev σ g x) ((σ ^ m) y) = 0 := by
+      intro m
+      have hmem : (σ ^ m) y ∈ orbitSpan σ {x, y} :=
+        Submodule.subset_span ⟨m, y, by simp, rfl⟩
+      have := hw ⟨_, hmem⟩
+      change B (w : V) ((σ ^ m) y) = 0 at this
+      rw [hgh, map_add, LinearMap.add_apply, isoq _ _ (kp _ _ _ hy) (kz _ _ _ hy),
+        add_zero] at this
+      exact this
+    have h2 : ∀ m : ℤ, B (pev σ h y) ((σ ^ m) x) = 0 := by
+      intro m
+      have hmem : (σ ^ m) x ∈ orbitSpan σ {x, y} :=
+        Submodule.subset_span ⟨m, x, by simp, rfl⟩
+      have := hw ⟨_, hmem⟩
+      change B (w : V) ((σ ^ m) x) = 0 at this
+      rw [hgh, map_add, LinearMap.add_apply, isop _ _ (kp _ _ _ hx) (kz _ _ _ hx),
+        zero_add] at this
+      exact this
+    have hg0 := ndb_genL B σ hσ p hp j x y hx ⟨0, by simpa using hxy⟩ g h1
+    have hh0 := ndb_genL B σ hσ q hq j y x hy hzt h h2
+    apply Subtype.ext
+    rw [hgh, hg0, hh0, add_zero]
+    rfl
+  · intro m
+    exact isop _ _ hx (kz _ _ _ hx)
+  · intro m
+    exact isoq _ _ hy (kz _ _ _ hy)
+
+end NdbFin
+
+section NondegParts
+variable {F : Type} [Field F] {V : Type} [AddCommGroup V] [Module F V] [FiniteDimensional F V]
+
+/-- FIND: for a self-reciprocal irreducible factor of the minimal polynomial, a top layer pair. -/
+theorem find_top (B : LinearMap.BilinForm F V) (hB : B.Nondegenerate) (σ : V ≃ₗ[F] V)
+    (hσ : IsCosq B σ) (p : F[X]) (hp : Irreducible p)
+    (hdvd : p ∣ minpoly F (σ : Module.End F V)) (c : F) (hc : c ≠ 0)
+    (hrev : p.reverse = Polynomial.C c * p) :
+    ∃ (k : ℕ) (x y : V), 1 ≤ k ∧ pev σ (p ^ k) x = 0 ∧ pev σ (p ^ k) y = 0 ∧
+      B x (pev σ (p ^ (k - 1)) y) ≠ 0 := by
+  obtain ⟨m, r, j, y, hm, hμ, hr, hK, hym, hyj⟩ := ndb_exp σ p hp hdvd
+  obtain ⟨x', hx'⟩ : ∃ x', B x' (pev σ (p ^ j) y) ≠ 0 := by
+    by_contra hcon
+    push_neg at hcon
+    exact hyj (hB.2 _ hcon)
+  obtain ⟨u, w, huw⟩ := (hp.coprime_iff_not_dvd.2 hr).pow_left (m := m)
+  refine ⟨j + 1, pev σ (w * r) x', y, by omega, ?_, hK y hym, ?_⟩
+  · apply hK
+    rw [← ndb_pev_mul, ← mul_assoc, mul_comm (p ^ m) w, mul_assoc, ← hμ, ndb_pev_mul,
+      ndb_pev_minpoly, map_zero]
+  · rw [Nat.add_sub_cancel]
+    have hsplit : x' = pev σ (u * p ^ m) x' + pev σ (w * r) x' := by
+      rw [← ndb_pev_add, huw, ndb_pev_one]
+    obtain ⟨m', rfl⟩ : ∃ m', m = m' + 1 := ⟨m - 1, by omega⟩
+    have hzero : B (pev σ (u * p ^ (m' + 1)) x') (pev σ (p ^ j) y) = 0 := by
+      rw [show u * p ^ (m' + 1) = p * (u * p ^ m') by ring, ndb_pev_mul]
+      refine ndb_selfrec B σ hσ p c hrev _ ?_ _
+      rw [← ndb_pev_mul, ← pow_succ']
+      exact hK y hym
+    rw [hsplit, map_add, LinearMap.add_apply, hzero, zero_add] at hx'
+    exact hx'
+
+/-- B: non-self-reciprocal irreducible factor: swap piece. -/
+theorem caseB (B : LinearMap.BilinForm F V) (hB : B.Nondegenerate) (σ : V ≃ₗ[F] V)
+    (hσ : IsCosq B σ) (p : F[X]) (hp : Irreducible p)
+    (hdvd : p ∣ minpoly F (σ : Module.End F V)) (hcop : IsCoprime p p.reverse) :
+    ∃ (x y : V) (a b : ℕ), x ≠ 0 ∧
+      LinearIndependent F
+        (Sum.elim (fun i : Fin a => (σ ^ (i : ℤ)) x) (fun j : Fin b => (σ ^ (j : ℤ)) y)) ∧
+      orbitSpan σ {x, y} ≤ Submodule.span F (Set.range
+        (Sum.elim (fun i : Fin a => (σ ^ (i : ℤ)) x) (fun j : Fin b => (σ ^ (j : ℤ)) y))) ∧
+      (B.restrict (orbitSpan σ {x, y})).Nondegenerate ∧
+      (∀ m : ℤ, B x ((σ ^ m) x) = 0) ∧ (∀ m : ℤ, B y ((σ ^ m) y) = 0) := by
+  have hp0 := ndb_coeff0 σ p hp hdvd
+  have hq0 : p.reverse.coeff 0 ≠ 0 := by
+    rw [coeff_zero_reverse]
+    exact leadingCoeff_ne_zero.2 hp.ne_zero
+  have hqirr : Irreducible p.reverse := ndb_rev_irred p hp hp0
+  have hqp : reverse p.reverse = p := ndb_reverse_reverse p hp0
+  have hdeg : p.reverse.natDegree = p.natDegree := ndb_natDegree_reverse p hp0
+  obtain ⟨j, x, y, hx, hy, hxy⟩ := ndb_sel B hB σ hσ p p.reverse hp hqirr hdvd rfl hqp
+  exact ndb_main B σ hσ p p.reverse hp.prime hqirr.prime hcop rfl hqp hdeg hp0 hq0 j x y hx hy
+    hxy
+
+end NondegParts
+
+-- ===== assembly =====
+section Assembly
+variable {F : Type} [Field F] {V : Type} [AddCommGroup V] [Module F V]
+
+theorem asm_mem_orbitSpan (σ : V ≃ₗ[F] V) (S : Set V) (m : ℤ) (s : V) (hs : s ∈ S) :
+    (σ ^ m) s ∈ orbitSpan σ S :=
+  Submodule.subset_span ⟨m, s, hs, rfl⟩
+
+theorem asm_orbitSpan_zpow (σ : V ≃ₗ[F] V) (S : Set V) (k : ℤ) :
+    ∀ w ∈ orbitSpan σ S, (σ ^ k) w ∈ orbitSpan σ S := by
+  intro w hw
+  induction hw using Submodule.span_induction with
+  | mem x hx =>
+    obtain ⟨m, s, hs, rfl⟩ := hx
+    have : (σ ^ k) ((σ ^ m) s) = (σ ^ (k + m)) s := by
+      rw [zpow_add, LinearEquiv.mul_apply]
+    rw [this]
+    exact asm_mem_orbitSpan σ S _ s hs
+  | zero => simp
+  | add x y _ _ hx hy => rw [map_add]; exact Submodule.add_mem _ hx hy
+  | smul a x _ hx => rw [map_smul]; exact Submodule.smul_mem _ a hx
+
+theorem asm_orbitSpan_σ (σ : V ≃ₗ[F] V) (S : Set V) :
+    ∀ w ∈ orbitSpan σ S, σ w ∈ orbitSpan σ S := by
+  intro w hw
+  have := asm_orbitSpan_zpow σ S 1 w hw
+  simpa using this
+
+theorem asm_orbitSpan_symm (σ : V ≃ₗ[F] V) (S : Set V) :
+    ∀ w ∈ orbitSpan σ S, σ.symm w ∈ orbitSpan σ S := by
+  intro w hw
+  have := asm_orbitSpan_zpow σ S (-1) w hw
+  have h2 : (σ ^ (-1 : ℤ)) w = σ.symm w := by
+    rw [zpow_neg_one]; rfl
+  rwa [h2] at this
+
+theorem asm_orbitSpan_ne_bot (σ : V ≃ₗ[F] V) (S : Set V) (x : V) (hx : x ∈ S) (hx0 : x ≠ 0) :
+    orbitSpan σ S ≠ ⊥ := by
+  intro h
+  have := asm_mem_orbitSpan σ S 0 x hx
+  rw [h, Submodule.mem_bot] at this
+  simp at this
+  exact hx0 this
+
+end Assembly
+
+theorem asm_E2 {F : Type} [Field F] {V : Type} [AddCommGroup V]
+    [Module F V] [FiniteDimensional F V] [Nontrivial V]
+    (B : LinearMap.BilinForm F V) (hB : B.Nondegenerate) :
+    ∃ W W' : Submodule F V, W ≠ ⊥ ∧ OrthSummand B W W' ∧ Good (B.restrict W) := by
+  obtain ⟨σ, hσ⟩ := exists_cosq B hB
+  set μ := minpoly F (σ : Module.End F V) with hμ
+  have hint : IsIntegral F (σ : Module.End F V) := Algebra.IsIntegral.isIntegral _
+  have hμ0 : μ ≠ 0 := minpoly.ne_zero hint
+  have hμu : ¬ IsUnit μ := by
+    intro hu
+    have h1 : 0 < μ.natDegree := minpoly.natDegree_pos hint
+    rw [Polynomial.natDegree_eq_zero_of_isUnit hu] at h1
+    exact lt_irrefl 0 h1
+  obtain ⟨p, hp, hpd⟩ := WfDvdMonoid.exists_irreducible_factor hμu hμ0
+  by_cases hself : p ∣ p.reverse
+  · -- self-reciprocal
+    obtain ⟨h, hh⟩ := hself
+    have hp0 : p ≠ 0 := hp.ne_zero
+    have hrev0 : p.reverse ≠ 0 := by
+      intro h0; exact hp0 (Polynomial.reverse_eq_zero.mp h0)
+    have hh0 : h ≠ 0 := by
+      rintro rfl; rw [mul_zero] at hh; exact hrev0 hh
+    have hdeg : h.natDegree = 0 := by
+      have h1 : p.reverse.natDegree ≤ p.natDegree := Polynomial.reverse_natDegree_le p
+      rw [hh, Polynomial.natDegree_mul hp0 hh0] at h1
+      omega
+    obtain ⟨c, hc⟩ : ∃ c, h = Polynomial.C c := ⟨h.coeff 0, Polynomial.eq_C_of_natDegree_eq_zero hdeg⟩
+    have hc0 : c ≠ 0 := by
+      rintro rfl; rw [hc, map_zero] at hh0; exact hh0 rfl
+    have hrev : p.reverse = Polynomial.C c * p := by rw [hh, hc, mul_comm]
+    obtain ⟨k, x, y, hk, hx, hy, hxy⟩ := find_top B hB σ hσ p hp hpd c hc0 hrev
+    by_cases hA1 : ∃ z : V, ∃ g : F[X], pev σ (p ^ k) z = 0 ∧ B z (pev σ (g * p ^ (k - 1)) z) ≠ 0
+    · obtain ⟨z, g, hz, hg⟩ := hA1
+      have hnd := caseA1 B hB σ hσ p hp c hc0 hrev k hk z hz g hg
+      obtain ⟨W', hW'⟩ := orthSummand_of_invariant B σ hσ (orbitSpan σ {z})
+        (asm_orbitSpan_σ σ _) (asm_orbitSpan_symm σ _) hnd
+      have hz0 : z ≠ 0 := by rintro rfl; simp at hg
+      exact ⟨_, W', asm_orbitSpan_ne_bot σ _ z (Set.mem_singleton z) hz0, hW',
+        good_cyclic B σ hσ z⟩
+    · push Not at hA1
+      have hxx : ∀ g : F[X], B x (pev σ (g * p ^ (k - 1)) x) = 0 := fun g => hA1 x g hx
+      have hyy : ∀ g : F[X], B y (pev σ (g * p ^ (k - 1)) y) = 0 := fun g => hA1 y g hy
+      obtain ⟨a, b, e, hli, hsp, hnd, h1, h2⟩ :=
+        caseA2 B hB σ hσ p hp c hc0 hrev k hk x y hx hy hxy hxx hyy
+      obtain ⟨W', hW'⟩ := orthSummand_of_invariant B σ hσ (orbitSpan σ {x, y})
+        (asm_orbitSpan_σ σ _) (asm_orbitSpan_symm σ _) hnd
+      have hx0 : x ≠ 0 := by rintro rfl; simp at hxy
+      exact ⟨_, W', asm_orbitSpan_ne_bot σ _ x (by simp) hx0, hW',
+        good_twisted B σ hσ x y a b hli hsp hnd e h1 h2⟩
+  · have hcop : IsCoprime p p.reverse := (Irreducible.coprime_iff_not_dvd hp).mpr hself
+    obtain ⟨x, y, a, b, hx0, hli, hsp, hnd, hx, hy⟩ := caseB B hB σ hσ p hp hpd hcop
+    obtain ⟨W', hW'⟩ := orthSummand_of_invariant B σ hσ (orbitSpan σ {x, y})
+      (asm_orbitSpan_σ σ _) (asm_orbitSpan_symm σ _) hnd
+    exact ⟨_, W', asm_orbitSpan_ne_bot σ _ x (by simp) hx0, hW',
+      good_swap B σ hσ x y a b hli hsp hnd hx hy⟩
+
+theorem asm_E1 {F : Type} [Field F] {V : Type} [AddCommGroup V]
+    [Module F V] [FiniteDimensional F V]
+    (B : LinearMap.BilinForm F V) (hB : ¬ B.Nondegenerate) :
+    ∃ W W' : Submodule F V, W ≠ ⊥ ∧ OrthSummand B W W' ∧ Good (B.restrict W) := by
+  obtain ⟨r, v, W', hli, hgram, hW'⟩ := exists_jchain (Module.finrank F V) V B rfl hB
+  refine ⟨_, W', ?_, hW', ?_⟩
+  · intro h
+    have h0 : v 0 ∈ Submodule.span F (Set.range v) := Submodule.subset_span ⟨0, rfl⟩
+    rw [h, Submodule.mem_bot] at h0
+    exact hli.ne_zero 0 h0
+  · let bW : Module.Basis (Fin (r + 1)) F (Submodule.span F (Set.range v)) := Module.Basis.span hli
+    apply good_of_toeplitz (B.restrict _) bW
+    intro i j hi hj
+    have e1 : ∀ a b : Fin (r + 1), (B.restrict (Submodule.span F (Set.range v))) (bW a) (bW b)
+        = B (v a) (v b) := by
+      intro a b
+      simp only [bW, Module.Basis.span_apply]
+      rfl
+    rw [e1, e1, hgram, hgram]
+    simp
+
+theorem asm_main {F : Type} [Field F] (n : ℕ) (A : Matrix (Fin n) (Fin n) F) :
+    ∃ P : Matrix (Fin n) (Fin n) F, IsUnit P ∧ P.transpose * A * P = A.transpose := by
+  apply matrix_of_good
+  apply good_induction
+  intro V _ _ _ B hV
+  by_cases hB : B.Nondegenerate
+  · exact asm_E2 B hB
+  · exact asm_E1 B hB
+
+end MO21544
 
 theorem OMA.solution : type_of% @OMA.S_mo_21544.main := by
   intro F _ n A
-  exact OMA.Mo21544.matrix_good_of_bilin A (OMA.Mo21544.good_all (Matrix.toBilin' A))
+  exact MO21544.asm_main n A

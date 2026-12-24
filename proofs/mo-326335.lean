@@ -1,45 +1,35 @@
 import OMAStatements.S_mo_326335
 import Mathlib
 
-theorem OMA.solution : type_of% @OMA.S_mo_326335.main := by
-  intro J z τ hτ
-  have key : ∀ (J : ℕ) (z : ℂ), OMA.S_mo_326335.truncated J z τ =
-      OMA.S_mo_326335.truncated 0 z τ + OMA.S_mo_326335.correction J z τ := by
-    intro J z
-    have hf : Summable (fun n : ℤ => jacobiTheta₂_term n z τ) :=
-      (summable_jacobiTheta₂_term_iff z τ).2 hτ
-    have hg : Summable (fun n : ℕ => jacobiTheta₂_term ((n : ℤ) - J) z τ) :=
-      hf.comp_injective (i := fun n : ℕ => (n : ℤ) - J) (fun a b h => Nat.cast_injective (sub_left_injective h))
-    unfold OMA.S_mo_326335.truncated OMA.S_mo_326335.correction
-    rw [← hg.sum_add_tsum_nat_add J, add_comm]
-    congr 1
-    refine tsum_congr fun n => ?_
-    rw [show ((n + J : ℕ) : ℤ) - J = (n : ℤ) - ((0 : ℕ) : ℤ) by push_cast; ring]
-  refine ⟨key J z, ?_⟩
-  rw [key J z, key J (-z)]
-  have hf : Summable (fun n : ℤ => jacobiTheta₂_term n z τ) :=
-    (summable_jacobiTheta₂_term_iff z τ).2 hτ
-  have hneg : ∀ n : ℤ, jacobiTheta₂_term n (-z) τ = jacobiTheta₂_term (-n) z τ := by
-    intro n
-    unfold jacobiTheta₂_term
-    congr 1
-    push_cast; ring
-  have h1 : Summable (fun n : ℕ => jacobiTheta₂_term (n : ℤ) z τ) :=
-    hf.comp_injective (i := fun n : ℕ => (n : ℤ)) Nat.cast_injective
-  have h2 : Summable (fun n : ℕ => jacobiTheta₂_term (-(n : ℤ)) z τ) :=
-    hf.comp_injective (i := fun n : ℕ => -(n : ℤ)) (fun a b h => Nat.cast_injective (neg_injective h))
-  have h3 : ∑' n : ℤ, jacobiTheta₂_term n z τ = (∑' n : ℕ, jacobiTheta₂_term (n : ℤ) z τ) +
-      (∑' n : ℕ, jacobiTheta₂_term (-(n : ℤ)) z τ) - jacobiTheta₂_term 0 z τ :=
-    Summable.tsum_of_nat_of_neg (f := fun n : ℤ => jacobiTheta₂_term n z τ) h1 h2
-  have h0 : jacobiTheta₂_term 0 z τ = 1 := by
-    rw [jacobiTheta₂_term]; simp
-  have e1 : OMA.S_mo_326335.truncated 0 z τ = ∑' n : ℕ, jacobiTheta₂_term (n : ℤ) z τ := by
-    unfold OMA.S_mo_326335.truncated
-    refine tsum_congr fun n => ?_
-    rw [Nat.cast_zero, sub_zero]
-  have e2 : OMA.S_mo_326335.truncated 0 (-z) τ = ∑' n : ℕ, jacobiTheta₂_term (-(n : ℤ)) z τ := by
-    unfold OMA.S_mo_326335.truncated
-    refine tsum_congr fun n => ?_
-    rw [Nat.cast_zero, sub_zero, hneg]
-  rw [e1, e2, jacobiTheta₂, h3, h0]
+namespace OMA.S_mo_326335
+private lemma shift (J : ℕ) (z τ : ℂ) (h : 0 < τ.im) :
+    truncated J z τ = truncated 0 z τ + correction J z τ := by
+  have hs : Summable (fun n : ℕ => jacobiTheta₂_term ((n : ℤ) - J) z τ) :=
+    (hasSum_jacobiTheta₂_term z h).summable.comp_injective (i := fun n : ℕ => (n : ℤ) - J) (by intro a b hab; dsimp at hab; omega)
+  simpa [truncated, correction, add_comm] using (hs.sum_add_tsum_nat_add J).symm
+
+private lemma flipTerm (n : ℤ) (z τ : ℂ) : jacobiTheta₂_term (-n) z τ = jacobiTheta₂_term n (-z) τ := by
+  unfold jacobiTheta₂_term
+  congr 1
+  push_cast
   ring
+end OMA.S_mo_326335
+
+open OMA.S_mo_326335 in
+theorem OMA.solution : type_of% @OMA.S_mo_326335.main := by
+  intro J z τ h
+  refine ⟨shift J z τ h, ?_⟩
+  rw [shift J z τ h, shift J (-z) τ h]
+  have hs (w : ℂ) : Summable (fun n : ℕ => jacobiTheta₂_term (n : ℤ) w τ) :=
+    (hasSum_jacobiTheta₂_term w h).summable.comp_injective Int.ofNat_injective
+  have ht := (hasSum_jacobiTheta₂_term z h).nat_add_neg_add_one.tsum_eq
+  simp only [flipTerm] at ht
+  have htail : Summable (fun n : ℕ => jacobiTheta₂_term ((n : ℤ) + 1) (-z) τ) :=
+    (hasSum_jacobiTheta₂_term (-z) h).summable.comp_injective (i := fun n : ℕ => (n : ℤ) + 1) (by intro a b hab; dsimp at hab; omega)
+  rw [Summable.tsum_add (hs z) htail] at ht
+  have hz := (hs (-z)).tsum_eq_zero_add
+  simp only [Nat.cast_zero, Nat.cast_add, Nat.cast_one] at hz
+  have hz0 : jacobiTheta₂_term 0 (-z) τ = 1 := by simp [jacobiTheta₂_term]
+  simp only [hz0] at hz
+  simp only [truncated, Nat.cast_zero, sub_zero]
+  linear_combination ht + hz

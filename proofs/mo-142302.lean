@@ -3,6 +3,7 @@ import Mathlib.Algebra.Group.Pointwise.Finset.Basic
 import Mathlib.Combinatorics.Hall.Basic
 import Mathlib.SetTheory.Cardinal.SchroederBernstein
 import Mathlib.Tactic.Ring
+open Finset Nat
 
 open scoped Pointwise
 
@@ -22,9 +23,9 @@ private theorem paradoxical_of_bounded_injection (K : Finset G) (f : Bool × G �
   let R (p : Bool × G) (x : G) := ∃ g ∈ insert 1 K, g * p.2 = x
   have hforward (p : Bool × G) : R p (f p) := by
     obtain ⟨g, hg, heq⟩ := hK p
-    exact ⟨g, Finset.mem_insert_of_mem hg, heq⟩
+    exact ⟨g, mem_insert_of_mem hg, heq⟩
   have hbackward (x : G) : R (includeFirst x) x :=
-    ⟨1, Finset.mem_insert_self _ _, one_mul x⟩
+    ⟨1, mem_insert_self _ _, one_mul x⟩
   obtain ⟨e, he, hR⟩ :=
     Function.Embedding.schroeder_bernstein_of_rel hf hinclude R hforward hbackward
   exact ⟨insert 1 K, Equiv.ofBijective e he, hR⟩
@@ -38,14 +39,14 @@ private theorem paradoxical_expansion (h : Paradoxical G) :
     ∃ K : Finset G, ∀ A : Finset G, 2 * A.card ≤ (K * A).card := by
   obtain ⟨K, f, hf⟩ := h
   refine ⟨K, fun A => ?_⟩
-  have hcard := Finset.card_le_card_of_injOn f
-    (s := (Finset.univ : Finset Bool) ×ˢ A) (t := K * A)
+  have hcard := card_le_card_of_injOn f
+    (s := (univ : Finset Bool) ×ˢ A) (t := K * A)
     (fun p hp => by
       obtain ⟨g, hg, heq⟩ := hf p
-      have hA := (Finset.mem_product.mp (Finset.mem_coe.mp hp)).2
-      exact Finset.mem_coe.mpr (heq ▸ Finset.mul_mem_mul hg hA))
+      have hA := (mem_product.mp (mem_coe.mp hp)).2
+      exact mem_coe.mpr (heq ▸ mul_mem_mul hg hA))
     f.injective.injOn
-  simpa [Finset.card_product] using hcard
+  simpa [card_product] using hcard
 
 /-- Hall's theorem produces two disjoint copies from uniform finite-set doubling. -/
 private theorem paradoxical_of_doubling (K : Finset G)
@@ -53,28 +54,28 @@ private theorem paradoxical_of_doubling (K : Finset G)
   let neighbors (p : Bool × G) := K.image fun g => g * p.2
   have hall (U : Finset (Bool × G)) : U.card ≤ (U.biUnion neighbors).card := by
     let A := U.image Prod.snd
-    have hsub : U ⊆ (Finset.univ : Finset Bool) ×ˢ A := by
+    have hsub : U ⊆ (univ : Finset Bool) ×ˢ A := by
       intro p hp
-      exact Finset.mem_product.mpr ⟨Finset.mem_univ _, Finset.mem_image_of_mem _ hp⟩
+      exact mem_product.mpr ⟨mem_univ _, mem_image_of_mem _ hp⟩
     have hcard : U.card ≤ 2 * A.card := by
-      simpa [Finset.card_product] using Finset.card_le_card hsub
+      simpa [card_product] using card_le_card hsub
     have hunion : U.biUnion neighbors = K * A := by
       ext x
       constructor
       · intro hx
-        obtain ⟨p, hp, hxp⟩ := Finset.mem_biUnion.mp hx
-        obtain ⟨g, hg, rfl⟩ := Finset.mem_image.mp hxp
-        exact Finset.mul_mem_mul hg (Finset.mem_image_of_mem _ hp)
+        obtain ⟨p, hp, hxp⟩ := mem_biUnion.mp hx
+        obtain ⟨g, hg, rfl⟩ := mem_image.mp hxp
+        exact mul_mem_mul hg (mem_image_of_mem _ hp)
       · intro hx
-        obtain ⟨g, hg, y, hy, rfl⟩ := Finset.mem_mul.mp hx
-        obtain ⟨p, hp, rfl⟩ := Finset.mem_image.mp hy
-        exact Finset.mem_biUnion.mpr ⟨p, hp, Finset.mem_image_of_mem _ hg⟩
+        obtain ⟨g, hg, y, hy, rfl⟩ := mem_mul.mp hx
+        obtain ⟨p, hp, rfl⟩ := mem_image.mp hy
+        exact mem_biUnion.mpr ⟨p, hp, mem_image_of_mem _ hg⟩
     rw [hunion]
     exact hcard.trans (hK A)
   obtain ⟨f, hf, hneighbors⟩ :=
-    (Finset.all_card_le_biUnion_card_iff_exists_injective neighbors).mp hall
+    (all_card_le_biUnion_card_iff_exists_injective neighbors).mp hall
   exact paradoxical_of_bounded_injection K f hf fun p =>
-    Finset.mem_image.mp (hneighbors p)
+    mem_image.mp (hneighbors p)
 
 /-- If every nonempty set expands by at least `4/3`, three products give doubling. -/
 private theorem exists_small_expansion (hG : ¬ Paradoxical G) (K : Finset G) :
@@ -82,8 +83,8 @@ private theorem exists_small_expansion (hG : ¬ Paradoxical G) (K : Finset G) :
   by_contra h
   have step (A : Finset G) : 4 * A.card ≤ 3 * (K * A).card := by
     by_cases hA : A.Nonempty
-    · exact Nat.le_of_not_gt fun hlt => h ⟨A, hA, hlt⟩
-    · simp [Finset.not_nonempty_iff_eq_empty.mp hA]
+    · exact le_of_not_gt fun hlt => h ⟨A, hA, hlt⟩
+    · simp [not_nonempty_iff_eq_empty.mp hA]
   apply hG
   apply paradoxical_of_doubling (K * (K * K))
   intro A
@@ -121,7 +122,7 @@ private theorem not_paradoxical_extension (N : Subgroup G) [N.Normal]
   let liftProduct (A : Finset (G ⧸ N)) (B : Finset N) := (A ×ˢ B).image liftPair
   have card_liftProduct (A : Finset (G ⧸ N)) (B : Finset N) :
       (liftProduct A B).card = A.card * B.card := by
-    simp only [liftProduct, Finset.card_image_of_injective _ hinj, Finset.card_product]
+    simp only [liftProduct, card_image_of_injective _ hinj, card_product]
   -- Left multiplication moves a quotient point and introduces a kernel correction.
   let correction (g : G) (q : G ⧸ N) : N :=
     ⟨(s (π g * q))⁻¹ * (g * s q), (QuotientGroup.eq_one_iff _).mp (by
@@ -138,16 +139,16 @@ private theorem not_paradoxical_extension (N : Subgroup G) [N.Normal]
   obtain ⟨B, hB, hKB⟩ := exists_small_expansion hN KN
   have hsub : K * liftProduct A B ⊆ liftProduct (KQ * A) (KN * B) := by
     intro x hx
-    obtain ⟨g, hg, y, hy, rfl⟩ := Finset.mem_mul.mp hx
-    obtain ⟨⟨q, b⟩, hp, rfl⟩ := Finset.mem_image.mp hy
-    obtain ⟨hq, hb⟩ := Finset.mem_product.mp hp
+    obtain ⟨g, hg, y, hy, rfl⟩ := mem_mul.mp hx
+    obtain ⟨⟨q, b⟩, hp, rfl⟩ := mem_image.mp hy
+    obtain ⟨hq, hb⟩ := mem_product.mp hp
     have hgq : π g * q ∈ KQ * A :=
-      Finset.mul_mem_mul (Finset.mem_image_of_mem π hg) hq
+      mul_mem_mul (mem_image_of_mem π hg) hq
     have hgb : correction g q * b ∈ KN * B :=
-      Finset.mul_mem_mul (Finset.mem_image_of_mem _ (Finset.mk_mem_product hg hq)) hb
-    exact Finset.mem_image.mpr
-      ⟨(π g * q, correction g q * b), Finset.mk_mem_product hgq hgb, hmove g q b⟩
-  have hlower := (hK (liftProduct A B)).trans (Finset.card_le_card hsub)
+      mul_mem_mul (mem_image_of_mem _ (mk_mem_product hg hq)) hb
+    exact mem_image.mpr
+      ⟨(π g * q, correction g q * b), mk_mem_product hgq hgb, hmove g q b⟩
+  have hlower := (hK (liftProduct A B)).trans (card_le_card hsub)
   rw [card_liftProduct, card_liftProduct] at hlower
   have hupper : 9 * ((KQ * A).card * (KN * B).card) ≤ 16 * (A.card * B.card) := calc
     9 * ((KQ * A).card * (KN * B).card) =
@@ -155,7 +156,7 @@ private theorem not_paradoxical_extension (N : Subgroup G) [N.Normal]
     _ ≤ (4 * A.card) * (4 * B.card) := Nat.mul_le_mul hKA.le hKB.le
     _ = 16 * (A.card * B.card) := by ring
   have hpos : 0 < A.card * B.card :=
-    Nat.mul_pos (Finset.card_pos.mpr hA) (Finset.card_pos.mpr hB)
+    mul_pos (card_pos.mpr hA) (card_pos.mpr hB)
   omega
 
 end OMA.S_mo_142302

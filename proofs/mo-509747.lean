@@ -1,102 +1,88 @@
 import OMAStatements.S_mo_509747
 import Mathlib
-namespace CE
-abbrev M (t : unitInterval) : Type := {x : Bool // x = false ∨ (1/2:ℝ) < t.1}
 
-noncomputable def cA (t : unitInterval) : OpenPartialHomeomorph (M t) (Fin 0 → ℝ) where
-  toFun _ := fun i => i.elim0
-  invFun _ := ⟨false, Or.inl rfl⟩
-  source := {x | x.1 = false}
-  target := Set.univ
-  map_source' := by intro x _; trivial
-  map_target' := by intro x _; rfl
-  left_inv' := by intro x hx; exact Subtype.ext hx.symm
-  right_inv' := by intro y _; exact Subsingleton.elim _ _
-  open_source := isOpen_discrete _
-  open_target := isOpen_univ
-  continuousOn_toFun := continuousOn_const
-  continuousOn_invFun := continuousOn_const
+namespace OMA.P509747
 
-noncomputable def cB (t : unitInterval) : OpenPartialHomeomorph (M t) (Fin 0 → ℝ) where
-  toFun _ := fun i => i.elim0
-  invFun _ := if h : (1/2:ℝ) < t.1 then ⟨true, Or.inr h⟩ else ⟨false, Or.inl rfl⟩
-  source := {x | x.1 = true}
-  target := {x | (1/2:ℝ) < t.1}
+/-- Two points for `t ≠ 1`, one point at `t = 1`. -/
+abbrev M (t : unitInterval) : Type := {b : Bool // b = true ∨ t ≠ 1}
+
+/-- The chart around the point `b` (empty at time 1 for `b = false`). -/
+noncomputable def chart (t : unitInterval) (b : Bool) :
+    OpenPartialHomeomorph (M t) (Fin 0 → ℝ) where
+  toFun := fun _ => 0
+  invFun := fun _ => if h : b = true ∨ t ≠ 1 then ⟨b, h⟩ else ⟨true, Or.inl rfl⟩
+  source := {x | x.1 = b}
+  target := {_y | b = true ∨ t ≠ 1}
   map_source' := by
-    intro x hx
-    have hx : x.1 = true := hx
-    rcases x.2 with h | h
-    · rw [h] at hx; exact absurd hx (by simp)
-    · exact h
-  map_target' := by intro x hx; have h : (1/2:ℝ) < t.1 := hx; change (dite _ _ _ : M t).1 = true; rw [dif_pos h]
+    rintro ⟨x, hx⟩ h
+    simp only [Set.mem_ofPred_eq] at h
+    subst h
+    exact hx
+  map_target' := by
+    intro y h
+    simp only [Set.mem_ofPred_eq] at h
+    simp [dif_pos h]
   left_inv' := by
-    intro x hx
-    have hx : x.1 = true := hx
-    have : (1/2:ℝ) < t.1 := by
-      rcases x.2 with h | h
-      · rw [h] at hx; exact absurd hx (by simp)
-      · exact h
-    simp only [this, dif_pos]; exact Subtype.ext hx.symm
-  right_inv' := by intro y _; exact Subsingleton.elim _ _
+    rintro ⟨x, hx⟩ h
+    simp only [Set.mem_ofPred_eq] at h
+    subst h
+    simp [dif_pos hx]
+  right_inv' := by
+    intro y _
+    exact Subsingleton.elim _ _
   open_source := isOpen_discrete _
   open_target := isOpen_const
   continuousOn_toFun := continuousOn_const
   continuousOn_invFun := continuousOn_const
 
-noncomputable def ph (t : unitInterval) (j : Bool) : OpenPartialHomeomorph (M t) (Fin 0 → ℝ) :=
-  if j then cB t else cA t
+end OMA.P509747
 
-end CE
-
-theorem CE.h1 : ∀ t (x : CE.M t), ∃ j, x ∈ (CE.ph t j).source := by
-  intro t x
-  by_cases hx : x.1 = false
-  · exact ⟨false, by simp [CE.ph, CE.cA, hx]⟩
-  · exact ⟨true, by simp [CE.ph, CE.cB] <;> simpa using hx⟩
-@[simp] theorem CE.symmA (t : unitInterval) (y : Fin 0 → ℝ) : (CE.cA t).symm y = ⟨false, Or.inl rfl⟩ := rfl
-@[simp] theorem CE.symmB (t : unitInterval) (y : Fin 0 → ℝ) : (CE.cB t).symm y =
-    if h : (1/2:ℝ) < t.1 then ⟨true, Or.inr h⟩ else ⟨false, Or.inl rfl⟩ := rfl
-@[simp] theorem CE.srcA (t : unitInterval) : (CE.cA t).source = {x | x.1 = false} := rfl
-@[simp] theorem CE.srcB (t : unitInterval) : (CE.cB t).source = {x | x.1 = true} := rfl
-@[simp] theorem CE.tgtA (t : unitInterval) : (CE.cA t).target = Set.univ := rfl
-@[simp] theorem CE.tgtB (t : unitInterval) : (CE.cB t).target = {x | (1/2:ℝ) < t.1} := rfl
-theorem CE.h2 : ∀ i j : Bool,
-    let S : Set ((Fin 0 → ℝ) × unitInterval) := {q | q.1 ∈ (CE.ph q.2 j).target ∧
-          (CE.ph q.2 j).symm q.1 ∈ (CE.ph q.2 i).source}
-    IsOpen S ∧ ContinuousOn
-      (fun q : (Fin 0 → ℝ) × unitInterval =>
-        ((CE.ph q.2 i) ((CE.ph q.2 j).symm q.1), q.2)) S := by
-  intro i j
-  dsimp only
-  refine ⟨?_, ?_⟩
-  · have hT : IsOpen {q : (Fin 0 → ℝ) × unitInterval | (1/2:ℝ) < q.2.1} :=
-      isOpen_lt continuous_const (continuous_subtype_val.comp continuous_snd)
-    cases i <;> cases j
-    · convert (isOpen_univ : IsOpen (Set.univ : Set ((Fin 0 → ℝ) × unitInterval))) using 1
-      ext q; simp [CE.ph]
-    · convert (isOpen_empty : IsOpen (∅ : Set ((Fin 0 → ℝ) × unitInterval))) using 1
-      ext q; by_cases h : (2⁻¹:ℝ) < q.2.1 <;> simp [CE.ph, h]
-    · convert (isOpen_empty : IsOpen (∅ : Set ((Fin 0 → ℝ) × unitInterval))) using 1
-      ext q; simp [CE.ph]
-    · convert hT using 1
-      ext q; by_cases h : (2⁻¹:ℝ) < q.2.1 <;> simp [CE.ph, h]
-  · have : (fun q : (Fin 0 → ℝ) × unitInterval => ((CE.ph q.2 i) ((CE.ph q.2 j).symm q.1), q.2)) = fun q => ((fun i => i.elim0 : Fin 0 → ℝ), q.2) := by
-      funext q; exact Prod.ext (Subsingleton.elim _ _) rfl
-    rw [this]
-    exact (continuous_const.prodMk continuous_snd).continuousOn
-
+open OMA.P509747 in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_509747.main) := by
-  intro H
-  have h1 := CE.h1
-  have h2 := CE.h2
-  obtain ⟨e⟩ := H 0 CE.M Bool CE.ph h1 h2
-  have z : ((0:unitInterval):ℝ) = 0 := rfl
-  have h0 : Subsingleton (CE.M 0) := ⟨fun a b => by
-    apply Subtype.ext
-    rcases a.2 with h | h <;> rcases b.2 with h' | h'
-    · rw [h, h']
-    · exfalso; rw [z] at h'; norm_num at h'
-    · exfalso; rw [z] at h; norm_num at h
-    · exfalso; rw [z] at h; norm_num at h⟩
-  have := e.symm.injective (Subsingleton.elim (e.symm (⟨false, Or.inl rfl⟩ : CE.M 1)) (e.symm (⟨true, Or.inr (by norm_num)⟩ : CE.M 1)))
-  exact absurd (congrArg (fun z : CE.M 1 => z.1) this) (by simp)
+  intro h
+  have key := h 0 M Bool chart ?_ ?_
+  · obtain ⟨e⟩ := key
+    have h01 : (0 : unitInterval) ≠ 1 := zero_ne_one
+    have hsub : ∀ x y : M 1, x = y := by
+      rintro ⟨x, hx⟩ ⟨y, hy⟩
+      have hx' : x = true := by simpa using hx
+      have hy' : y = true := by simpa using hy
+      subst hx' hy'
+      rfl
+    have := e.injective (hsub (e ⟨true, Or.inl rfl⟩) (e ⟨false, Or.inr h01⟩))
+    simp at this
+  · rintro t ⟨x, hx⟩
+    exact ⟨x, rfl⟩
+  · intro i j
+    dsimp only
+    have hS : {q : (Fin 0 → ℝ) × unitInterval | q.1 ∈ (chart q.2 j).target ∧
+        (chart q.2 j).symm q.1 ∈ (chart q.2 i).source} =
+        {q | (j = true ∨ q.2 ≠ 1) ∧ j = i} := by
+      ext q
+      simp only [Set.mem_ofPred_eq]
+      constructor
+      · rintro ⟨h1, h2⟩
+        refine ⟨h1, ?_⟩
+        have h1' : j = true ∨ q.2 ≠ 1 := h1
+        have h2' : (if h : j = true ∨ q.2 ≠ 1 then (⟨j, h⟩ : M q.2)
+            else ⟨true, Or.inl rfl⟩).1 = i := h2
+        rw [dif_pos h1'] at h2'
+        exact h2'
+      · rintro ⟨h1, h2⟩
+        refine ⟨h1, ?_⟩
+        show (if h : j = true ∨ q.2 ≠ 1 then (⟨j, h⟩ : M q.2)
+            else ⟨true, Or.inl rfl⟩).1 = i
+        rw [dif_pos h1]
+        exact h2
+    rw [hS]
+    refine ⟨?_, ?_⟩
+    · have ho : IsOpen {q : (Fin 0 → ℝ) × unitInterval | q.2 ≠ 1} :=
+        (isOpen_compl_singleton (x := (1 : unitInterval))).preimage continuous_snd
+      cases i <;> cases j
+      · simpa using ho
+      · simp
+      · simp
+      · simp
+    · apply Continuous.continuousOn
+      exact Continuous.prodMk
+        (continuous_of_const (fun _ _ => Subsingleton.elim _ _)) continuous_snd

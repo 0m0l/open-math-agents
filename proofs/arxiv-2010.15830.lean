@@ -1,152 +1,126 @@
 import OMAStatements.S_arxiv_2010_15830
 import Mathlib
 
+namespace OMA.S_arxiv_2010_15830
 open MeasureTheory
 open scoped ENNReal
 
-namespace OMA.X201015830
-
-open OMA.S_arxiv_2010_15830
-
-theorem msSite {d : ℕ} (s : Set (Site d)) : MeasurableSet s :=
-  Set.Countable.measurableSet (Set.to_countable s)
-
-theorem msAt {d : ℕ} (n : ℕ) (s : Set (Site d)) : MeasurableSet {p : Path d | p n ∈ s} :=
-  (measurable_pi_apply n) (msSite s)
-
-theorem msEscape {d : ℕ} (A : Finset (Site d)) : MeasurableSet (escape A) := by
-  have : escape A = ⋂ m : ℕ, {p : Path d | p (m + 1) ∈ ((A : Set (Site d))ᶜ)} := by
-    ext p; simp [escape]
-  rw [this]
-  exact MeasurableSet.iInter fun m => msAt (m + 1) _
-
-theorem msShift {d : ℕ} (n : ℕ) : Measurable (fun p : Path d => fun j => p (n + j)) :=
-  measurable_pi_lambda _ (fun j => measurable_pi_apply (n + j))
-
-def E {d : ℕ} (A : Finset (Site d)) (n : ℕ) (x : Site d) : Set (Path d) :=
-  {p | p n = x ∧ (fun j => p (n + j)) ∈ escape A}
-
-theorem msE {d : ℕ} (A : Finset (Site d)) (n : ℕ) (x : Site d) : MeasurableSet (E A n x) := by
-  have : E A n x = {p : Path d | p n ∈ ({x} : Set (Site d))} ∩
-      (fun p : Path d => fun j => p (n + j)) ⁻¹' escape A := by
-    ext p; simp [E]
-  rw [this]
-  exact (msAt n _).inter (msShift n (msEscape A))
-
-def F {d : ℕ} (A : Finset (Site d)) (n : ℕ) : Set (Path d) := ⋃ x ∈ A, E A n x
-
-theorem msF {d : ℕ} (A : Finset (Site d)) (n : ℕ) : MeasurableSet (F A n) :=
-  Finset.measurableSet_biUnion A (fun x _ => msE A n x)
-
-theorem disjE {d : ℕ} (A : Finset (Site d)) (n : ℕ) :
-    Set.PairwiseDisjoint (↑A : Set (Site d)) (E A n) := by
-  intro x _ y _ hxy
-  rw [Function.onFun, Set.disjoint_left]
-  rintro p ⟨h1, _⟩ ⟨h2, _⟩
-  exact hxy (h1.symm.trans h2)
-
-theorem memF {d : ℕ} {A : Finset (Site d)} {n : ℕ} {p : Path d} (h : p ∈ F A n) :
-    p n ∈ A ∧ ∀ m, p (n + (m + 1)) ∉ A := by
-  simp only [F, Set.mem_iUnion] at h
-  obtain ⟨x, hx, h1, h2⟩ := h
-  exact ⟨h1 ▸ hx, fun m => h2 m⟩
-
-theorem disjF {d : ℕ} (A : Finset (Site d)) :
-    Pairwise (Function.onFun Disjoint (F A)) := by
-  intro n n' hnn
-  rw [Function.onFun, Set.disjoint_left]
-  intro p h1 h2
-  have a1 := memF h1
-  have a2 := memF h2
-  rcases lt_or_gt_of_ne hnn with h | h
-  · apply a1.2 (n' - n - 1)
-    have : n + (n' - n - 1 + 1) = n' := by omega
-    rw [this]; exact a2.1
-  · apply a2.2 (n - n' - 1)
-    have : n' + (n - n' - 1 + 1) = n := by omega
-    rw [this]; exact a1.1
-
-theorem hitAe {d : ℕ} (X : Walk d) (z : Site d) (A : Finset (Site d)) :
-    hit A =ᵐ[X.law z] ⋃ n, F A n := by
-  rw [Filter.eventuallyEq_set]
-  filter_upwards [X.transient z A] with p hp
-  obtain ⟨N, hN⟩ := hp
-  constructor
-  · rintro ⟨t, ht⟩
-    have htN : t ≤ N := by
-      by_contra hc
-      exact hN t (by omega) ht
-    let m := Nat.findGreatest (fun k => p k ∈ A) N
-    have hm : p m ∈ A := Nat.findGreatest_spec (P := fun k => p k ∈ A) htN ht
-    have hmN : m ≤ N := Nat.findGreatest_le N
-    simp only [Set.mem_iUnion, F]
-    refine ⟨m, p m, hm, rfl, ?_⟩
-    intro k hk
-    by_cases hk2 : m + (k + 1) ≤ N
-    · exact Nat.findGreatest_is_greatest (P := fun k => p k ∈ A) (by omega) hk2 hk
-    · exact hN _ (by omega) hk
-  · intro h
-    simp only [Set.mem_iUnion] at h
-    obtain ⟨n, hn⟩ := h
-    exact ⟨n, (memF hn).1⟩
-
-theorem lastExit {d : ℕ} (X : Walk d) (z : Site d) (A : Finset (Site d)) :
-    X.law z (hit A) = ∑ x ∈ A, green X z x * X.law x (escape A) := by
-  rw [measure_congr (hitAe X z A), measure_iUnion (disjF A) (msF A)]
-  have h1 : ∀ n, X.law z (F A n) = ∑ x ∈ A, X.law z (atSite n x) * X.law x (escape A) := by
+lemma lastExit {d : ℕ} (X : Walk d) (A : Finset (Site d)) (y : Site d) :
+    X.law y (hit A) = ∑ x ∈ A, green X y x * X.law x (escape A) := by
+  classical
+  have hE : MeasurableSet (escape A) := by
+    have : escape A = ⋂ n : ℕ, (fun p : Path d => p (n+1)) ⁻¹' (↑A : Set (Site d))ᶜ := by
+      ext p; simp [escape]
+    rw [this]
+    exact MeasurableSet.iInter fun n => (measurable_pi_apply (n+1)) (A.measurableSet.compl)
+  let T : ℕ → Site d → Set (Path d) := fun n x =>
+    {p | p n = x ∧ (fun j => p (n+j)) ∈ escape A}
+  have hsh : ∀ n, Measurable (fun (p : Path d) (j : ℕ) => p (n+j)) := fun n =>
+    measurable_pi_lambda _ (fun j => measurable_pi_apply _)
+  have hT : ∀ n x, MeasurableSet (T n x) := by
+    intro n x
+    have h1 : MeasurableSet {p : Path d | p n = x} :=
+      (show MeasurableSet ((fun f : Path d => f n) ⁻¹' {x}) from
+        (measurable_pi_apply n) (measurableSet_singleton x))
+    have h2 : MeasurableSet {p : Path d | (fun j => p (n+j)) ∈ escape A} := (hsh n) hE
+    exact h1.inter h2
+  have hTm : ∀ n x, X.law y (T n x) = X.law y (atSite n x) * X.law x (escape A) :=
+    fun n x => X.markov y x n _ hE
+  let U : ℕ → Set (Path d) := fun n => ⋃ x ∈ A, T n x
+  have hU : ∀ n, MeasurableSet (U n) := fun n =>
+    Finset.measurableSet_biUnion A (fun x _ => hT n x)
+  have hUm : ∀ n, X.law y (U n) = ∑ x ∈ A, X.law y (T n x) := by
     intro n
-    rw [F, measure_biUnion_finset (disjE A n) (fun x _ => msE A n x)]
-    refine Finset.sum_congr rfl (fun x _ => ?_)
-    exact X.markov z x n (escape A) (msEscape A)
-  simp_rw [h1]
-  rw [Summable.tsum_finsetSum (fun i _ => ENNReal.summable)]
-  refine Finset.sum_congr rfl (fun x _ => ?_)
-  rw [ENNReal.tsum_mul_right]
-  rfl
+    apply measure_biUnion_finset _ (fun x _ => hT n x)
+    intro x _ x' _ hne
+    refine Set.disjoint_left.2 ?_
+    intro p h1 h2
+    exact hne (h1.1.symm.trans h2.1)
+  have hdis : ∀ n m, n < m → Disjoint (U n) (U m) := by
+    intro n m hnm
+    refine Set.disjoint_left.2 ?_
+    intro p hp hq
+    obtain ⟨x, hx, hpT⟩ := Set.mem_iUnion₂.1 hp
+    obtain ⟨x', hx', hq'⟩ := Set.mem_iUnion₂.1 hq
+    have h2 : n + (m - n - 1 + 1) = m := by omega
+    have h4 : p (n + (m - n - 1 + 1)) ∉ A := hpT.2 (m - n - 1)
+    rw [h2] at h4
+    exact h4 (hq'.1 ▸ hx')
+  have hUdisj : Pairwise (Function.onFun Disjoint U) := by
+    intro n m hnm
+    rcases lt_or_gt_of_ne hnm with h | h
+    · exact hdis n m h
+    · exact (hdis m n h).symm
+  have hae : hit A =ᵐ[X.law y] ⋃ n, U n := by
+    filter_upwards [X.transient y A] with p ⟨N, hN⟩
+    apply propext
+    constructor
+    · rintro ⟨m, hm⟩
+      have hmN : m ≤ N := by
+        by_contra h; exact hN m (by omega) hm
+      have hspec := Nat.findGreatest_spec (P := fun k => p k ∈ A) hmN hm
+      set n := Nat.findGreatest (fun k => p k ∈ A) N with hn
+      refine Set.mem_iUnion.2 ⟨n, Set.mem_iUnion₂.2 ⟨p n, hspec, rfl, ?_⟩⟩
+      intro k h
+      have hle : n + (k+1) ≤ N := by
+        by_contra h'; exact hN _ (by omega) h
+      have := Nat.le_findGreatest (P := fun k => p k ∈ A) hle h
+      omega
+    · intro hp
+      obtain ⟨n, hn⟩ := Set.mem_iUnion.1 hp
+      obtain ⟨x, hx, hpT⟩ := Set.mem_iUnion₂.1 hn
+      exact ⟨n, hpT.1 ▸ hx⟩
+  calc X.law y (hit A) = X.law y (⋃ n, U n) := measure_congr hae
+    _ = ∑' n, X.law y (U n) := measure_iUnion hUdisj hU
+    _ = ∑' n, ∑ x ∈ A, X.law y (atSite n x) * X.law x (escape A) := by
+        congr 1; funext n; rw [hUm]; exact Finset.sum_congr rfl (fun x _ => hTm n x)
+    _ = ∑ x ∈ A, ∑' n, X.law y (atSite n x) * X.law x (escape A) :=
+        Summable.tsum_finsetSum (fun _ _ => ENNReal.summable)
+    _ = ∑ x ∈ A, green X y x * X.law x (escape A) := by
+        refine Finset.sum_congr rfl (fun x _ => ?_)
+        rw [green, ENNReal.tsum_mul_right]
 
-theorem form1 {d : ℕ} (X : Walk d) (A B : Finset (Site d)) :
-    crossTerm X A B = (2 * (d : ℝ≥0∞)) * ∑ x ∈ A, X.law x (escape A) * X.law x (hit B) := by
-  rw [crossTerm]
-  congr 1
-  refine Finset.sum_congr rfl (fun x _ => ?_)
-  rw [lastExit, Finset.mul_sum]
-  refine Finset.sum_congr rfl (fun y _ => ?_)
-  ring
-
-theorem form2 {d : ℕ} (X : Walk d) (hs : ∀ x y, green X x y = green X y x)
+lemma cross1 {d : ℕ} (X : Walk d) (hs : ∀ x y, green X x y = green X y x)
     (A B : Finset (Site d)) :
     crossTerm X A B = (2 * (d : ℝ≥0∞)) * ∑ y ∈ B, X.law y (escape B) * X.law y (hit A) := by
-  rw [crossTerm]
+  unfold crossTerm
   congr 1
   rw [Finset.sum_comm]
   refine Finset.sum_congr rfl (fun y _ => ?_)
   rw [lastExit, Finset.mul_sum]
   refine Finset.sum_congr rfl (fun x _ => ?_)
-  rw [hs]
+  rw [hs x y]; ring
+
+lemma cross2 {d : ℕ} (X : Walk d) (A B : Finset (Site d)) :
+    crossTerm X A B = (2 * (d : ℝ≥0∞)) * ∑ x ∈ A, X.law x (escape A) * X.law x (hit B) := by
+  unfold crossTerm
+  congr 1
+  refine Finset.sum_congr rfl (fun x _ => ?_)
+  rw [lastExit, Finset.mul_sum]
+  refine Finset.sum_congr rfl (fun y _ => ?_)
   ring
 
-theorem hitMono {d : ℕ} {A A' : Finset (Site d)} (h : A ⊆ A') : hit A ⊆ hit A' := by
-  rintro p ⟨n, hn⟩
-  exact ⟨n, h hn⟩
+lemma hit_mono {d : ℕ} {A A' : Finset (Site d)} (h : A ⊆ A') : hit A ⊆ hit A' :=
+  fun p ⟨n, hn⟩ => ⟨n, h hn⟩
 
-end OMA.X201015830
+end OMA.S_arxiv_2010_15830
 
-open OMA.S_arxiv_2010_15830 OMA.X201015830 in
 theorem OMA.solution : type_of% @OMA.S_arxiv_2010_15830.main := by
   intro d X hs _ A A' B B' hA hB
-  have hp := X.probability
+  open OMA.S_arxiv_2010_15830 in
   have h1 : crossTerm X A B ≤ crossTerm X A' B := by
-    rw [form2 X hs, form2 X hs]
+    rw [cross1 X hs, cross1 X hs]
     gcongr with y hy
-    exact hitMono hA
+    exact hit_mono hA
+  open OMA.S_arxiv_2010_15830 in
   have h2 : crossTerm X A' B ≤ crossTerm X A' B' := by
-    rw [form1, form1]
-    gcongr with x hx
-    exact hitMono hB
+    rw [cross2 X, cross2 X]
+    gcongr with y hy
+    exact hit_mono hB
+  open OMA.S_arxiv_2010_15830 in
   have hfin : crossTerm X A' B' ≠ ⊤ := by
-    rw [form1]
-    refine ENNReal.mul_ne_top (ENNReal.mul_ne_top ENNReal.ofNat_ne_top (ENNReal.natCast_ne_top d)) ?_
-    refine ENNReal.sum_ne_top.2 (fun x _ => ENNReal.mul_ne_top ?_ ?_)
-    · exact measure_ne_top _ _
-    · exact measure_ne_top _ _
+    haveI := X.probability
+    rw [cross2 X]
+    refine ENNReal.mul_ne_top (ENNReal.mul_ne_top (by simp) (ENNReal.natCast_ne_top d)) (ENNReal.sum_lt_top.2 fun x _ => ?_).ne
+    exact (ENNReal.mul_ne_top (MeasureTheory.measure_ne_top _ _) (MeasureTheory.measure_ne_top _ _)).lt_top
   exact ENNReal.toReal_mono hfin (h1.trans h2)

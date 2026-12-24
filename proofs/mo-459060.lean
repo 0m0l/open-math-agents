@@ -1,187 +1,197 @@
 import OMAStatements.S_mo_459060
 import Mathlib
-namespace OMA.P459060
-open Matrix OMA.S_mo_459060
 
-def K (m : ℕ) : Matrix (Fin m) (Fin m) ℝ := fun i j => if i = j then 0 else 1
-
-lemma K_graph (m : ℕ) : IsWeightedGraph (K m) := by
-  refine ⟨fun i j => ?_, fun i j => ?_, fun i => ?_⟩ <;> simp only [K]
-  · by_cases h : i = j
-    · simp [h]
-    · simp [h, Ne.symm h]
-  · split_ifs <;> norm_num
-  · simp
-
-lemma rowsum (m : ℕ) (i : Fin m) (u : Fin m → ℝ) :
-    ∑ j, K m i j * u j = (∑ j, u j) - u i := by
-  have : ∀ j, K m i j * u j = u j - (if i = j then u j else 0) := by
-    intro j; simp only [K]; split_ifs <;> ring
-  simp only [this, Finset.sum_sub_distrib, Finset.sum_ite_eq, Finset.mem_univ, if_true]
-
-lemma lap (m : ℕ) (u : Fin m → ℝ) :
-    laplacian (K m) *ᵥ u = fun i => (m : ℝ) * u i - ∑ j, u j := by
-  ext i
-  have h1 := rowsum m i u
-  have h2 := rowsum m i (fun _ => 1)
-  simp only [mul_one, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] at h2
-  simp only [laplacian, Matrix.sub_mulVec, Matrix.mulVec_diagonal, Pi.sub_apply]
-  have h3 : (K m *ᵥ u) i = ∑ j, K m i j * u j := rfl
-  rw [h3, h1, h2]
-  ring
-
-lemma cut (m : ℕ) (x : Fin m → ℝ) (hx : IsSignVector x) :
-    cutValue (K m) x = (m : ℝ) ^ 2 - (∑ i, x i) ^ 2 := by
-  have : ∀ i j, K m i j * (1 - x i * x j) = 1 - x i * x j := by
-    intro i j
-    simp only [K]
-    split_ifs with h
-    · subst h; rcases hx i with h | h <;> rw [h] <;> ring
-    · ring
-  simp only [cutValue, this, Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ,
-    Fintype.card_fin, nsmul_eq_mul, mul_one, ← Finset.mul_sum, ← Finset.sum_mul]
-  ring
-
-lemma q2 : ¬ Question2 := by
-  rintro ⟨α, hα, h⟩
-  obtain ⟨k, hk⟩ := exists_nat_gt (2 / α)
-  have hk1 : (1 : ℝ) ≤ k := by
-    have : 0 < 2 / α := by positivity
-    have : (0 : ℝ) < k := by linarith
-    exact_mod_cast (Nat.one_le_cast.mpr (by exact_mod_cast this : 0 < k) : (1:ℝ) ≤ k)
-  have hkα : 2 < α * k := by
-    rw [div_lt_iff₀ hα] at hk; linarith
-  set m := 2 * k with hm
-  have hkpos : 0 < k := by exact_mod_cast (show (0:ℝ) < k by linarith)
-  have hm0 : 0 < m := by omega
-  let i0 : Fin m := ⟨0, hm0⟩
-  let v : Fin m → ℝ := fun i => if i = i0 then -((m : ℝ) - 1) else 1
-  have hmR : (m : ℝ) = 2 * k := by rw [hm]; push_cast; ring
-  have hsumv : ∑ i, v i = 0 := by
-    have : ∀ i, v i = 1 - (if i = i0 then (m : ℝ) else 0) := by
-      intro i; simp only [v]; split_ifs <;> ring
-    simp only [this, Finset.sum_sub_distrib, Finset.sum_ite_eq', Finset.mem_univ, if_true,
-      Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, mul_one]
-    ring
-  have hv0 : ∀ i, v i ≠ 0 := by
-    intro i; simp only [v]; split_ifs
-    · rw [hmR]; intro h; linarith
-    · norm_num
-  have hdom : IsDominantEigenvector (K m) v := by
-    refine ⟨fun h => hv0 i0 (congrFun h i0), (m : ℝ), ?_, ?_⟩
-    · rw [lap, hsumv]; ext i; simp
-    · intro ν u hu hνu
-      rw [lap] at hνu
-      by_contra hlt
-      push Not at hlt
-      have he : ∀ i, (m : ℝ) * u i - ∑ j, u j = ν * u i := fun i => by
-        have := congrFun hνu i; simpa using this
-      have hs : ∑ j, u j = 0 := by
-        have hsum := Finset.sum_congr rfl (fun i (_ : i ∈ Finset.univ) => he i)
-        rw [Finset.sum_sub_distrib, ← Finset.mul_sum, ← Finset.mul_sum] at hsum
-        simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] at hsum
-        have hν : 0 < ν := by
-          have : (0 : ℝ) ≤ m := by positivity
-          linarith
-        have : ν * ∑ j, u j = 0 := by linarith
-        rcases mul_eq_zero.mp this with h | h
-        · linarith
-        · exact h
-      apply hu; ext i
-      have := he i
-      rw [hs] at this
-      have : ((m : ℝ) - ν) * u i = 0 := by linarith
-      rcases mul_eq_zero.mp this with h | h
-      · linarith
-      · simpa using h
-  let y : Fin m → ℝ := fun i => (-1) ^ i.val
-  have hy : IsSignVector y := by
-    intro i; simp only [y]
-    rcases neg_one_pow_eq_or ℝ i.val with h | h <;> simp [h]
-  have hsumy : ∑ i, y i = 0 := by
-    simp only [y]
-    rw [Fin.sum_univ_eq_sum_range (fun i => (-1 : ℝ) ^ i) m, hm]
-    clear hk hkα hk1 hkpos hm hm0 i0 v hmR hsumv hv0 hdom hy
-    induction k with
-    | zero => simp
-    | succ n ih =>
-      rw [show 2 * (n + 1) = 2 * n + 1 + 1 by ring, Finset.sum_range_succ,
-        Finset.sum_range_succ, ih, pow_succ]
+open Matrix in
+open OMA.S_mo_459060 in
+theorem OMA.solution : type_of% @OMA.S_mo_459060.main := by
+  have hsumgen : ∀ m : ℕ, ∑ i ∈ Finset.range (2 * m + 2), (-1 : ℝ) ^ i = 0 := by
+    intro m
+    induction m with
+    | zero => simp [Finset.sum_range_succ]
+    | succ m ih =>
+      have : 2 * (m + 1) + 2 = (2 * m + 2) + 1 + 1 := by ring
+      rw [this, Finset.sum_range_succ, Finset.sum_range_succ, ih, pow_succ]
       ring
-  have hsr : signRound v = fun i => if i = i0 then -1 else 1 := by
-    ext i
-    simp only [signRound, v]
-    split_ifs with h1 h2 h2 <;> try rfl
-    · rw [hmR] at h2; linarith
-    · exact absurd (by norm_num : (0:ℝ) < 1) h2
-  have hsr2 : IsSignVector (signRound v) := by
-    intro i; rw [hsr]; simp only; split_ifs <;> simp
-  have hsums : ∑ i, signRound v i = (m : ℝ) - 2 := by
-    rw [hsr]
-    have : ∀ i, (if i = i0 then (-1 : ℝ) else 1) = 1 - (if i = i0 then (2 : ℝ) else 0) := by
-      intro i; split_ifs <;> ring
-    simp only [this, Finset.sum_sub_distrib, Finset.sum_ite_eq', Finset.mem_univ, if_true,
-      Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, mul_one]
-  have key := h m (K m) (K_graph m) v hdom hv0 y hy
-  rw [cut m y hy, cut m _ hsr2, hsumy, hsums, hmR] at key
-  nlinarith
-
-lemma q1 : Question1 := by
-  refine ⟨3, !![0, 1, 0; 1, 0, 1; 0, 1, 0], ?_, ?_⟩
-  · refine ⟨fun i j => ?_, fun i j => ?_, fun i => ?_⟩ <;> fin_cases i <;>
-      (try fin_cases j) <;> simp
-  · have hE : 9 ≤ eigenvalueBound !![(0:ℝ), 1, 0; 1, 0, 1; 0, 1, 0] := by
-      unfold eigenvalueBound
-      have hmem : (3 : ℝ) ∈ ((fun x : Fin 3 → ℝ => (x ⬝ᵥ (laplacian
-          !![(0:ℝ), 1, 0; 1, 0, 1; 0, 1, 0] *ᵥ x)) / (x ⬝ᵥ x)) '' {x | x ≠ 0}) := by
+  constructor
+  · -- Question 1: path on three vertices
+    refine ⟨3, !![0, 1, 0; 1, 0, 1; 0, 1, 0], ?_, ?_⟩
+    · refine ⟨?_, ?_, ?_⟩
+      · intro i j; fin_cases i <;> fin_cases j <;> simp
+      · intro i j; fin_cases i <;> fin_cases j <;> simp
+      · intro i; fin_cases i <;> simp
+    · set w : Matrix (Fin 3) (Fin 3) ℝ := !![0, 1, 0; 1, 0, 1; 0, 1, 0] with hw
+      have hR : ∀ x : Fin 3 → ℝ, x ⬝ᵥ (laplacian w *ᵥ x) = (x 0 - x 1) ^ 2 + (x 1 - x 2) ^ 2 := by
+        intro x
+        simp [laplacian, hw, dotProduct, Matrix.mulVec, Fin.sum_univ_three, Matrix.diagonal]
+        ring
+      have hN : ∀ x : Fin 3 → ℝ, x ⬝ᵥ x = x 0 ^ 2 + x 1 ^ 2 + x 2 ^ 2 := by
+        intro x
+        simp [dotProduct, Fin.sum_univ_three]
+        ring
+      have hb : BddAbove ((fun x : Fin 3 → ℝ => (x ⬝ᵥ (laplacian w *ᵥ x)) / (x ⬝ᵥ x)) ''
+          {x | x ≠ 0}) := by
+        refine ⟨3, ?_⟩
+        rintro _ ⟨x, -, rfl⟩
+        show (x ⬝ᵥ (laplacian w *ᵥ x)) / (x ⬝ᵥ x) ≤ 3
+        rw [hR, hN]
+        refine div_le_of_le_mul₀ (by positivity) (by norm_num) ?_
+        nlinarith [sq_nonneg (x 0 + x 1 + x 2), sq_nonneg (x 0 - x 2)]
+      have h3 : (3 : ℝ) ∈ ((fun x : Fin 3 → ℝ => (x ⬝ᵥ (laplacian w *ᵥ x)) / (x ⬝ᵥ x)) ''
+          {x | x ≠ 0}) := by
         refine ⟨![1, -2, 1], ?_, ?_⟩
-        · intro h; have := congrFun h 0; simp at this
-        · simp [laplacian, dotProduct, Fin.sum_univ_three, Matrix.mulVec, Matrix.diagonal]
+        · intro h
+          have := congrFun h 0
+          simp at this
+        · show (![1, -2, 1] ⬝ᵥ (laplacian w *ᵥ ![1, -2, 1])) / (![1, -2, 1] ⬝ᵥ ![1, -2, 1]) = (3 : ℝ)
+          rw [hR, hN]
+          have a0 : (![1, -2, 1] : Fin 3 → ℝ) 0 = 1 := rfl
+          have a1 : (![1, -2, 1] : Fin 3 → ℝ) 1 = -2 := rfl
+          have a2 : (![1, -2, 1] : Fin 3 → ℝ) 2 = 1 := rfl
+          rw [a0, a1, a2]
           norm_num
-      have hbdd : BddAbove ((fun x : Fin 3 → ℝ => (x ⬝ᵥ (laplacian
-          !![(0:ℝ), 1, 0; 1, 0, 1; 0, 1, 0] *ᵥ x)) / (x ⬝ᵥ x)) '' {x | x ≠ 0}) := by
-        refine ⟨4, ?_⟩
-        rintro _ ⟨x, hx, rfl⟩
-        have hp : 0 < x ⬝ᵥ x := by
-          simp only [dotProduct, Fin.sum_univ_three]
-          by_contra hc
-          apply hx
-          have h0 : x 0 = 0 := by nlinarith [sq_nonneg (x 0), sq_nonneg (x 1), sq_nonneg (x 2)]
-          have h1 : x 1 = 0 := by nlinarith [sq_nonneg (x 0), sq_nonneg (x 1), sq_nonneg (x 2)]
-          have h2 : x 2 = 0 := by nlinarith [sq_nonneg (x 0), sq_nonneg (x 1), sq_nonneg (x 2)]
-          ext i; fin_cases i <;> simp [h0, h1, h2]
-        simp only
-        rw [div_le_iff₀ hp]
-        simp only [laplacian, dotProduct, Fin.sum_univ_three, Matrix.mulVec, Matrix.diagonal,
-          Matrix.sub_apply, Matrix.of_apply] at hp ⊢
+      have he : 9 ≤ eigenvalueBound w := by
+        have := le_csSup hb h3
+        unfold eigenvalueBound
+        push_cast
+        linarith
+      have hsum : (∑ i, ∑ j, w i j) = 4 := by
+        simp [hw, Fin.sum_univ_three]
+        norm_num
+      have hinf : (-4 : ℝ) ≤ sInf ((fun X : Matrix (Fin 3) (Fin 3) ℝ => ∑ i, ∑ j, w i j * X i j) ''
+          {X | (∀ i, X i i = 1) ∧ X.PosSemidef}) := by
+        refine le_csInf ⟨_, 1, ⟨fun i => Matrix.one_apply_eq i, Matrix.PosSemidef.one⟩, rfl⟩ ?_
+        rintro _ ⟨X, ⟨hd, hX⟩, rfl⟩
+        have h1 := hX.dotProduct_mulVec_nonneg ![1, 1, 0]
+        have h2 := hX.dotProduct_mulVec_nonneg ![0, 1, 1]
+        simp [dotProduct, Matrix.mulVec, Fin.sum_univ_three, hd] at h1 h2
+        show (-4 : ℝ) ≤ ∑ i, ∑ j, w i j * X i j
+        simp [hw, Fin.sum_univ_three]
+        linarith
+      have hs : sdpBound w ≤ 8 := by
+        unfold sdpBound
+        rw [hsum]
+        linarith
+      intro h
+      linarith
+  · -- Question 2 fails: complete graphs
+    rintro ⟨α, hα, h⟩
+    obtain ⟨k, hk⟩ := exists_nat_gt (2 / α)
+    have hkα : 4 < α * (2 * (k : ℝ) + 2) := by
+      have : 2 < α * k := by
+        have := (div_lt_iff₀ hα).1 hk
+        linarith
+      linarith
+    set n : ℕ := 2 * k + 2 with hn
+    set w : Matrix (Fin n) (Fin n) ℝ := fun i j => if i = j then 0 else 1 with hw
+    have hG : IsWeightedGraph w := by
+      refine ⟨fun i j => ?_, fun i j => ?_, fun i => ?_⟩
+      · simp only [hw]; by_cases hij : i = j
+        · simp [hij]
+        · simp [hij, Ne.symm hij]
+      · simp only [hw]; split_ifs <;> norm_num
+      · simp [hw]
+    have e : ∀ i j : Fin n, (if i = j then (0 : ℝ) else 1) = 1 - (if i = j then 1 else 0) := by
+      intro i j; split_ifs <;> simp
+    have hL : ∀ (u : Fin n → ℝ) (i : Fin n),
+        (laplacian w *ᵥ u) i = (n : ℝ) * u i - ∑ j, u j := by
+      intro u i
+      have hdeg : ∑ j, w i j = (n : ℝ) - 1 := by
+        simp [hw, e, Finset.sum_sub_distrib]
+      have hwu : ∑ j, w i j * u j = ∑ j, u j - u i := by
+        simp [hw, e, sub_mul, Finset.sum_sub_distrib]
+      simp only [laplacian, Matrix.sub_mulVec, Pi.sub_apply, Matrix.mulVec_diagonal]
+      rw [hdeg]
+      have : (w *ᵥ u) i = ∑ j, w i j * u j := rfl
+      rw [this, hwu]
+      ring
+    have hcut : ∀ x : Fin n → ℝ, (∀ i, x i * x i = 1) →
+        cutValue w x = (n : ℝ) ^ 2 - (∑ i, x i) ^ 2 := by
+      intro x hx
+      unfold cutValue
+      have h1 : ∀ i, ∑ j, w i j * (1 - x i * x j) = ∑ j, (1 - x i * x j) := by
+        intro i
+        simp only [hw, e, sub_mul, one_mul, Finset.sum_sub_distrib]
+        simp [hx i]
+      simp only [h1, Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
+        ← Finset.mul_sum, ← Finset.sum_mul]
+      simp
+      ring
+    have hn2 : (n : ℝ) = 2 * (k : ℝ) + 2 := by simp [hn]
+    have hpos : 0 < n := by omega
+    set z : Fin n := ⟨0, hpos⟩ with hz
+    set v : Fin n → ℝ := fun i => if i = z then (n : ℝ) - 1 else -1 with hv
+    have ev : ∀ i : Fin n, v i = -1 + (if i = z then (n : ℝ) else 0) := by
+      intro i; simp only [hv]; split_ifs <;> ring
+    have hvsum : ∑ i, v i = 0 := by
+      simp [ev, Finset.sum_add_distrib]
+    have hvne : ∀ i, v i ≠ 0 := by
+      intro i
+      simp only [hv]
+      split_ifs
+      · rw [hn2]; have : (0 : ℝ) ≤ k := Nat.cast_nonneg k; linarith
+      · norm_num
+    have hdom : IsDominantEigenvector w v := by
+      refine ⟨fun h0 => hvne z (congrFun h0 z), (n : ℝ), ?_, ?_⟩
+      · funext i
+        rw [hL, hvsum]
         simp
-        nlinarith [sq_nonneg (x 0 + x 1), sq_nonneg (x 1 + x 2), sq_nonneg (x 0), sq_nonneg (x 2)]
-      have := le_csSup hbdd hmem
-      norm_num
-      linarith
-    have hS : sdpBound !![(0:ℝ), 1, 0; 1, 0, 1; 0, 1, 0] ≤ 8 := by
-      unfold sdpBound
-      have : -4 ≤ sInf ((fun X : Matrix (Fin 3) (Fin 3) ℝ => ∑ i, ∑ j,
-          !![(0:ℝ), 1, 0; 1, 0, 1; 0, 1, 0] i j * X i j) ''
-            {X | (∀ i, X i i = 1) ∧ X.PosSemidef}) := by
-        apply le_csInf
-        · exact ⟨_, ⟨1, ⟨fun i => by simp, Matrix.PosSemidef.one⟩, rfl⟩⟩
-        · rintro _ ⟨X, ⟨hd, hX⟩, rfl⟩
-          have h1 := hX.dotProduct_mulVec_nonneg ![1, 1, 0]
-          have h2 := hX.dotProduct_mulVec_nonneg ![0, 1, 1]
-          simp [dotProduct, Fin.sum_univ_three, Matrix.mulVec] at h1 h2 ⊢
-          have d0 := hd 0
-          have d1 := hd 1
-          have d2 := hd 2
+      · intro ν u hu hLu
+        by_contra hlt
+        push Not at hlt
+        apply hu
+        have hi : ∀ i, ((n : ℝ) - ν) * u i = ∑ j, u j := by
+          intro i
+          have := congrFun hLu i
+          rw [hL] at this
+          simp only [Pi.smul_apply, smul_eq_mul] at this
           linarith
-      have hw : (∑ i, ∑ j, !![(0:ℝ), 1, 0; 1, 0, 1; 0, 1, 0] i j) = 4 := by
-        simp [Fin.sum_univ_three]; norm_num
-      rw [hw]
-      linarith
-    intro h
-    linarith
-
-end OMA.P459060
-
-theorem OMA.solution : type_of% @OMA.S_mo_459060.main := ⟨OMA.P459060.q1, OMA.P459060.q2⟩
-
+        have hnν : (n : ℝ) - ν ≠ 0 := by linarith
+        have hc : ∀ i, u i = (∑ j, u j) / ((n : ℝ) - ν) := by
+          intro i
+          rw [eq_div_iff hnν, mul_comm]
+          exact hi i
+        have hS : ∑ j, u j = (n : ℝ) * ((∑ j, u j) / ((n : ℝ) - ν)) := by
+          conv_lhs => rw [Finset.sum_congr rfl (fun i _ => hc i)]
+          simp
+        have hS0 : ∑ j, u j = 0 := by
+          have h1 : (∑ j, u j) * ((n : ℝ) - ν) = (n : ℝ) * (∑ j, u j) := by
+            field_simp at hS
+            linarith
+          have h2 : ν * (∑ j, u j) = 0 := by linarith
+          have hν : ν ≠ 0 := by
+            have : (0 : ℝ) ≤ n := Nat.cast_nonneg n
+            linarith
+          exact (mul_eq_zero.1 h2).resolve_left hν
+        funext i
+        rw [hc i, hS0]
+        simp
+    set y : Fin n → ℝ := fun i => (-1 : ℝ) ^ (i : ℕ) with hy
+    have hysign : IsSignVector y := fun i => neg_one_pow_eq_or ℝ _
+    have hyy : ∀ i, y i * y i = 1 := by
+      intro i
+      rcases hysign i with h | h <;> rw [h] <;> norm_num
+    have hysum : ∑ i, y i = 0 := by
+      have h1 : ∑ i : Fin n, y i = ∑ i ∈ Finset.range n, (-1 : ℝ) ^ i :=
+        Fin.sum_univ_eq_sum_range (fun i => (-1 : ℝ) ^ i) n
+      rw [h1, hn]
+      exact hsumgen k
+    have hr : ∀ i, signRound v i = -1 + (if i = z then (2 : ℝ) else 0) := by
+      intro i
+      simp only [signRound, hv]
+      by_cases hiz : i = z
+      · have : (0 : ℝ) < (n : ℝ) - 1 := by
+          rw [hn2]; have : (0 : ℝ) ≤ k := Nat.cast_nonneg k; linarith
+        simp [hiz, this]
+        norm_num
+      · simp [hiz]
+    have hrr : ∀ i, signRound v i * signRound v i = 1 := by
+      intro i
+      rw [hr]
+      split_ifs <;> norm_num
+    have hrsum : ∑ i, signRound v i = 2 - (n : ℝ) := by
+      simp [hr, Finset.sum_add_distrib]
+      ring
+    have key := h n w hG v hdom hvne y hysign
+    rw [hcut y hyy, hcut _ hrr, hysum, hrsum, hn2] at key
+    have hk0 : (0 : ℝ) ≤ k := Nat.cast_nonneg k
+    nlinarith

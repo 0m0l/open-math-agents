@@ -17,11 +17,9 @@ theorem v79 (es : List ℕ) : ∀ p g, valid p g (F79 p g es) ∧ T79 p g (F79 p
   | cons e es ih =>
     intro p g
     obtain ⟨h1, h2, h3⟩ := ih (p + g + e + 1) (g + e + 1)
-    simp only [F79, T79, valid, List.sum_cons, List.length_cons, degree, triangular, tetra,
-      show p + g + e + 1 - p = g + e + 1 by omega, show g + e + 1 - g - 1 = e by omega, h2, h3]
-    refine ⟨⟨by omega, h1⟩, trivial, ?_⟩
-    simp only [Nat.mul_add, Nat.add_mul, Nat.mul_one, Nat.one_mul]
-    omega
+    simp [F79, T79, valid, degree, triangular, tetra, h1, h2, h3,
+      show p + g + e + 1 - p = g + e + 1 by omega, Nat.mul_add, Nat.add_mul]
+    <;> omega
 
 theorem w79 (qs : List ℕ) : ∀ p g, valid p g qs → F79 p g (T79 p g qs) = qs := by
   induction qs with

@@ -1,5 +1,8 @@
 import OMAStatements.S_mo_491333
 
+/- Following hdur's comment on MathOverflow 491333 and the proof in #71278,
+add one vertex on each side, decompose, then remove both new vertices. -/
+
 namespace OMA.S_mo_491333
 
 /-- Hall step: a matrix over ℕ with all line sums `k + 1` has a permutation in its support. -/
@@ -20,14 +23,14 @@ lemma hall_step {α : Type*} [Fintype α] [DecidableEq α] (B : α → α → �
       have h2 : ∑ i ∈ s, ∑ j ∈ N, B i j ≤ ∑ j ∈ N, ∑ i, B i j := by
         rw [Finset.sum_comm]
         exact Finset.sum_le_sum fun j _ => Finset.sum_le_sum_of_subset (Finset.subset_univ _)
-      have h3 : s.card * (k + 1) ≤ N.card * (k + 1) := by
-        have e1 : ∑ i ∈ s, ∑ j, B i j = s.card * (k + 1) := by
-          simp [hr]
-        have e2 : ∑ j ∈ N, ∑ i, B i j = N.card * (k + 1) := by
-          simp [hc]
-        omega
-      exact Nat.le_of_mul_le_mul_right h3 (Nat.succ_pos k))
+      refine Nat.le_of_mul_le_mul_right ?_ (Nat.succ_pos k)
+      simpa [hr, hc] using h1.trans_le h2)
   exact ⟨f, hf, fun i => by simpa using hmem i⟩
+
+/-- Every column of a permutation matrix sums to one. -/
+lemma column {α : Type*} [Fintype α] [DecidableEq α] (e : Equiv.Perm α) (j : α) :
+    (∑ i, if e i = j then 1 else 0) = 1 := by
+  simpa using Equiv.sum_comp e (fun y => if y = j then 1 else (0 : ℕ))
 
 /-- A matrix over ℕ with all line sums `k` is a sum of `k` permutation matrices. -/
 lemma decomp {α : Type*} [Fintype α] [DecidableEq α] : ∀ (k : ℕ) (B : α → α → ℕ),
@@ -40,12 +43,11 @@ lemma decomp {α : Type*} [Fintype α] [DecidableEq α] : ∀ (k : ℕ) (B : α 
   | k + 1, B, hr, hc => by
       obtain ⟨f, hf, hfB⟩ := hall_step B k hr hc
       let e : Equiv.Perm α := Equiv.ofBijective f (Finite.injective_iff_bijective.1 hf)
-      have he : ∀ i, e i = f i := fun i => rfl
       let B' : α → α → ℕ := fun i j => B i j - if e i = j then 1 else 0
       have hle : ∀ i j, (if e i = j then 1 else 0) ≤ B i j := by
         intro i j
         split_ifs with h
-        · rw [← h, he]; exact Nat.one_le_iff_ne_zero.2 (hfB i)
+        · rw [← h]; exact Nat.one_le_iff_ne_zero.2 (hfB i)
         · exact Nat.zero_le _
       have hr' : ∀ i, ∑ j, B' i j = k := by
         intro i
@@ -56,43 +58,22 @@ lemma decomp {α : Type*} [Fintype α] [DecidableEq α] : ∀ (k : ℕ) (B : α 
         intro j
         simp only [B']
         rw [Finset.sum_tsub_distrib _ (fun i _ => hle i j), hc j]
-        have : ∀ i, (e i = j) ↔ (i = e.symm j) := fun i => (Equiv.eq_symm_apply e).symm
-        simp only [this]
-        simp
+        rw [column, Nat.add_sub_cancel]
       obtain ⟨σ', hσ'⟩ := decomp k B' hr' hc'
       refine ⟨Fin.cons e σ', fun i j => ?_⟩
       rw [Fin.sum_univ_succ]
       simp only [Fin.cons_zero, Fin.cons_succ]
       rw [← hσ' i j]
-      have := hle i j
-      simp only [B']
-      omega
+      exact (Nat.add_sub_of_le (hle i j)).symm
 
-lemma row_count {n : ℕ} (E : Multiset (Fin n × Fin n)) (i : Fin n) :
-    E.countP (fun e => e.1 = i) = ∑ j, E.count (i, j) := by
-  induction E using Multiset.induction_on with
-  | empty => simp
-  | cons a E ih =>
-    rw [Multiset.countP_cons, ih]
-    simp only [Multiset.count_cons, Finset.sum_add_distrib]
-    congr 1
-    obtain ⟨a1, a2⟩ := a
-    by_cases h : a1 = i
-    · subst h; simp [Prod.ext_iff]
-    · simp [Prod.ext_iff, h, Ne.symm h]
-
-lemma col_count {n : ℕ} (E : Multiset (Fin n × Fin n)) (j : Fin n) :
-    E.countP (fun e => e.2 = j) = ∑ i, E.count (i, j) := by
-  induction E using Multiset.induction_on with
-  | empty => simp
-  | cons a E ih =>
-    rw [Multiset.countP_cons, ih]
-    simp only [Multiset.count_cons, Finset.sum_add_distrib]
-    congr 1
-    obtain ⟨a1, a2⟩ := a
-    by_cases h : a2 = j
-    · subst h; simp [Prod.ext_iff]
-    · simp [Prod.ext_iff, h, Ne.symm h]
+/-- Sum multiplicities over the edges satisfying a predicate.
+Taking the predicate on either endpoint gives its degree. -/
+lemma degree_sum {n : ℕ} (E : Multiset (Fin n × Fin n))
+    (p : Fin n × Fin n → Prop) [DecidablePred p] :
+    E.countP p = ∑ i, ∑ j, if p (i, j) then E.count (i, j) else 0 := by
+  rw [Multiset.countP_eq_card_filter, ← Multiset.sum_count_eq_card
+    (s := Finset.univ) (m := E.filter p) (fun a _ => Finset.mem_univ _), Fintype.sum_prod_type]
+  simp only [Multiset.count_filter]
 
 end OMA.S_mo_491333
 
@@ -119,7 +100,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_491333.main := by
       | none => simp [B, Fintype.sum_option]
       | some i =>
         have := hL i
-        rw [row_count] at this
+        rw [degree_sum, Finset.sum_comm] at this
+        simp at this
         simp [B, Fintype.sum_option, this]
         omega
     have hc : ∀ y, ∑ x, B x y = m + 1 := by
@@ -128,7 +110,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_491333.main := by
       | none => simp [B, Fintype.sum_option]
       | some j =>
         have := hU j
-        rw [col_count] at this
+        rw [degree_sum] at this
+        simp at this
         simp [B, Fintype.sum_option, this]
         omega
     obtain ⟨σ, hσ⟩ := decomp (m + 1) B hr hc
@@ -151,20 +134,12 @@ theorem OMA.solution : type_of% @OMA.S_mo_491333.main := by
         exact Prod.ext (Option.some_injective _ ((σ t).injective this)) h
     · rw [Finset.card_filter, Fintype.sum_prod_type]
       dsimp only
-      have h1 : ∀ x : Option (Fin (m + 1)), (∑ y, if σ t x = y then 1 else 0) = 1 := by
-        intro x
-        simp
-      have h2 : (∑ x, if σ t x = none then 1 else 0) = 1 := by
-        have : ∀ x, (σ t x = none) ↔ (x = (σ t).symm none) :=
-          fun x => (Equiv.eq_symm_apply _).symm
-        simp only [this]
-        simp
-      have h3 : ∀ i, (∑ j, if σ t (some i) = some j then 1 else 0) +
+      -- Exactly one real row loses its edge to the new column.
+      have h2 := column (σ t) none
+      have h3 (i : Fin (m + 1)) :
+          (∑ j, if σ t (some i) = some j then 1 else 0) +
           (if σ t (some i) = none then 1 else 0) = 1 := by
-        intro i
-        have := h1 (some i)
-        rw [Fintype.sum_option] at this
-        omega
+        cases h : σ t (some i) <;> simp
       rw [Fintype.sum_option] at h2
       simp only [hnone t, if_false, zero_add] at h2
       have h4 := Finset.sum_congr rfl (fun i (_ : i ∈ Finset.univ) => h3 i)

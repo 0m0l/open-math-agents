@@ -2,6 +2,8 @@ import OMAStatements.S_arxiv_2402_01006
 
 open scoped BigOperators
 
+open Finset
+
 namespace OMA.P_arxiv_2402_01006
 
 open OMA.S_arxiv_2402_01006
@@ -9,12 +11,12 @@ open OMA.S_arxiv_2402_01006
 section Construction
 
 /-- Target extremal number for `t`-matchings: `(t - 1) * (n - t + 1) + (t - 1).choose 2 + (t - 1)`. -/
-def targetM (t n : ℕ) : ℕ :=
+def q0 (t n : ℕ) : ℕ :=
   (t - 1) * (n - t + 1) + (t - 1).choose 2 + (t - 1)
 
 /-- Extremal graph `K_{t-1} + E_{n-t+1}` plus a `(t-1)`-star centered at `t - 1`
 with leaves `t, ..., 2t - 2`. -/
-def extGraph (t n : ℕ) : SimpleGraph (Fin n) where
+def q1 (t n : ℕ) : SimpleGraph (Fin n) where
   Adj x y :=
     x ≠ y ∧
       (x.val < t - 1 ∨ y.val < t - 1 ∨
@@ -29,29 +31,29 @@ def extGraph (t n : ℕ) : SimpleGraph (Fin n) where
     · exact Or.inr (Or.inr (Or.inl h4))⟩
   loopless := ⟨fun _ h => h.1 rfl⟩
 
-instance extGraph_decidableRel (t n : ℕ) : DecidableRel (extGraph t n).Adj := by
+instance extGraph_decidableRel (t n : ℕ) : DecidableRel (q1 t n).Adj := by
   intro x y
-  unfold extGraph
+  unfold q1
   infer_instance
 
-private lemma extGraph_card_edges (t n : ℕ) (ht : 3 ≤ t) (hn : 2 * t - 1 ≤ n) :
-    (extGraph t n).edgeSet.ncard = targetM t n := by
+private lemma q2 (t n : ℕ) (ht : 3 ≤ t) (hn : 2 * t - 1 ≤ n) :
+    (q1 t n).edgeSet.ncard = q0 t n := by
   classical
-  have hncard : (extGraph t n).edgeSet.ncard = (extGraph t n).edgeFinset.card := by
-    rw [← Set.ncard_coe_finset (extGraph t n).edgeFinset]
+  have hncard : (q1 t n).edgeSet.ncard = (q1 t n).edgeFinset.card := by
+    rw [← Set.ncard_coe_finset (q1 t n).edgeFinset]
     congr 1
-    exact (SimpleGraph.coe_edgeFinset (extGraph t n)).symm
+    exact (SimpleGraph.coe_edgeFinset (q1 t n)).symm
   rw [hncard]
   let E1 : Finset (Sym2 (Fin n)) :=
-    (extGraph t n).edgeFinset.filter fun e => ∀ x ∈ e, x.val < t - 1
+    (q1 t n).edgeFinset.filter fun e => ∀ x ∈ e, x.val < t - 1
   let E2 : Finset (Sym2 (Fin n)) :=
-    (extGraph t n).edgeFinset.filter fun e =>
+    (q1 t n).edgeFinset.filter fun e =>
       (∃ x ∈ e, x.val < t - 1) ∧ (∃ y ∈ e, t - 1 ≤ y.val)
   let E3 : Finset (Sym2 (Fin n)) :=
-    (extGraph t n).edgeFinset.filter fun e => ∀ x ∈ e, t - 1 ≤ x.val
-  have hpart : (extGraph t n).edgeFinset = E1 ∪ E2 ∪ E3 := by
+    (q1 t n).edgeFinset.filter fun e => ∀ x ∈ e, t - 1 ≤ x.val
+  have hpart : (q1 t n).edgeFinset = E1 ∪ E2 ∪ E3 := by
     ext e
-    simp only [E1, E2, E3, Finset.mem_union, Finset.mem_filter]
+    simp only [E1, E2, E3, mem_union, mem_filter]
     constructor
     · intro he
       by_cases h1 : ∀ x ∈ e, x.val < t - 1
@@ -64,85 +66,85 @@ private lemma extGraph_card_edges (t n : ℕ) (ht : 3 ≤ t) (hn : 2 * t - 1 ≤
           exact Or.inl (Or.inr ⟨he, ⟨x, hx, hxlt⟩, ⟨y, hy, hyge⟩⟩)
     · rintro ((⟨he, _⟩ | ⟨he, _⟩) | ⟨he, _⟩) <;> exact he
   have hdisj12 : Disjoint E1 E2 := by
-    rw [Finset.disjoint_left]
+    rw [disjoint_left]
     intro e he1 he2
-    obtain ⟨_, h1⟩ := Finset.mem_filter.mp he1
-    obtain ⟨_, _, y, hy, hyge⟩ := Finset.mem_filter.mp he2
+    obtain ⟨_, h1⟩ := mem_filter.mp he1
+    obtain ⟨_, _, y, hy, hyge⟩ := mem_filter.mp he2
     exact absurd (h1 y hy) (not_lt.mpr hyge)
   have hdisj123 : Disjoint (E1 ∪ E2) E3 := by
-    rw [Finset.disjoint_left]
+    rw [disjoint_left]
     intro e he12 he3
-    obtain ⟨_, h3⟩ := Finset.mem_filter.mp he3
-    rcases Finset.mem_union.mp he12 with he1 | he2
-    · obtain ⟨_, h1⟩ := Finset.mem_filter.mp he1
+    obtain ⟨_, h3⟩ := mem_filter.mp he3
+    rcases mem_union.mp he12 with he1 | he2
+    · obtain ⟨_, h1⟩ := mem_filter.mp he1
       induction e using Sym2.ind with
       | _ a b => exact absurd (h1 a (Sym2.mem_mk_left a b)) (not_lt.mpr (h3 a (Sym2.mem_mk_left a b)))
-    · obtain ⟨_, ⟨x, hx, hxlt⟩, _⟩ := Finset.mem_filter.mp he2
+    · obtain ⟨_, ⟨x, hx, hxlt⟩, _⟩ := mem_filter.mp he2
       exact absurd hxlt (not_lt.mpr (h3 x hx))
   have hcardE1 : E1.card = (t - 1).choose 2 := by
-    let U : Finset (Fin n) := Finset.univ.filter fun x : Fin n => x.val < t - 1
+    let U : Finset (Fin n) := univ.filter fun x : Fin n => x.val < t - 1
     have hUcard : U.card = t - 1 := by
       let f : Fin (t - 1) → Fin n := fun i => ⟨i.val, by omega⟩
-      have hUeq : U = Finset.univ.image f := by
+      have hUeq : U = univ.image f := by
         ext x
-        simp only [U, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image, f]
+        simp only [U, mem_filter, mem_univ, true_and, mem_image, f]
         constructor
         · intro hx; exact ⟨⟨x.val, hx⟩, Fin.ext rfl⟩
         · rintro ⟨i, rfl⟩; exact i.isLt
       have hf_inj : Function.Injective f := fun a b h => Fin.ext (congrArg (Fin.val : Fin n → ℕ) h)
-      rw [hUeq, Finset.card_image_of_injective Finset.univ hf_inj, Finset.card_fin]
+      rw [hUeq, card_image_of_injective univ hf_inj, card_fin]
     have hbij : E1.card = (U.powersetCard 2).card := by
-      refine Finset.card_bij (fun e _ => e.toFinset) ?_ ?_ ?_
+      refine card_bij (fun e _ => e.toFinset) ?_ ?_ ?_
       · intro e he
-        obtain ⟨heG, h1⟩ := Finset.mem_filter.mp he
+        obtain ⟨heG, h1⟩ := mem_filter.mp he
         rw [SimpleGraph.mem_edgeFinset] at heG
         induction e using Sym2.ind with
         | _ a b =>
-          have hab : a ≠ b := (extGraph t n).ne_of_adj heG
-          rw [Finset.mem_powersetCard]
+          have hab : a ≠ b := (q1 t n).ne_of_adj heG
+          rw [mem_powersetCard]
           refine ⟨?_, ?_⟩
           · intro z hz
             simp only [Sym2.mem_toFinset] at hz
-            exact Finset.mem_filter.mpr ⟨Finset.mem_univ z, h1 z hz⟩
-          · simp [Sym2.toFinset_mk_eq, Finset.card_pair hab]
+            exact mem_filter.mpr ⟨mem_univ z, h1 z hz⟩
+          · simp [Sym2.toFinset_mk_eq, card_pair hab]
       · intro e₁ he₁ e₂ he₂ hfeq
-        have h1 := (Finset.mem_filter.mp he₁).1
+        have h1 := (mem_filter.mp he₁).1
         rw [SimpleGraph.mem_edgeFinset] at h1
         induction e₁ using Sym2.ind with
         | _ a₁ b₁ =>
           induction e₂ using Sym2.ind with
           | _ a₂ b₂ =>
-            have hab1 : a₁ ≠ b₁ := (extGraph t n).ne_of_adj h1
+            have hab1 : a₁ ≠ b₁ := (q1 t n).ne_of_adj h1
             simp only [Sym2.toFinset_mk_eq] at hfeq
-            have ha1 : a₁ ∈ ({a₂, b₂} : Finset (Fin n)) := hfeq ▸ Finset.mem_insert_self a₁ _
+            have ha1 : a₁ ∈ ({a₂, b₂} : Finset (Fin n)) := hfeq ▸ mem_insert_self a₁ _
             have hb1 : b₁ ∈ ({a₂, b₂} : Finset (Fin n)) :=
-              hfeq ▸ Finset.mem_insert_of_mem (Finset.mem_singleton_self b₁)
-            simp only [Finset.mem_insert, Finset.mem_singleton] at ha1 hb1
+              hfeq ▸ mem_insert_of_mem (mem_singleton_self b₁)
+            simp only [mem_insert, mem_singleton] at ha1 hb1
             rcases ha1 with rfl | rfl <;> rcases hb1 with rfl | rfl
             · exact absurd rfl hab1
             · rfl
             · exact Sym2.eq_swap
             · exact absurd rfl hab1
       · intro s hs
-        rw [Finset.mem_powersetCard] at hs
+        rw [mem_powersetCard] at hs
         obtain ⟨hsub, hcard2⟩ := hs
-        obtain ⟨a, b, hab, rfl⟩ := Finset.card_eq_two.mp hcard2
-        have ha : a.val < t - 1 := (Finset.mem_filter.mp (hsub (by simp))).2
-        have hb : b.val < t - 1 := (Finset.mem_filter.mp (hsub (by simp))).2
+        obtain ⟨a, b, hab, rfl⟩ := card_eq_two.mp hcard2
+        have ha : a.val < t - 1 := (mem_filter.mp (hsub (by simp))).2
+        have hb : b.val < t - 1 := (mem_filter.mp (hsub (by simp))).2
         refine ⟨s(a, b), ?_, by simp [Sym2.toFinset_mk_eq]⟩
-        rw [Finset.mem_filter, SimpleGraph.mem_edgeFinset]
+        rw [mem_filter, SimpleGraph.mem_edgeFinset]
         refine ⟨⟨hab, Or.inl ha⟩, ?_⟩
         intro x hx
         rcases Sym2.mem_iff.mp hx with rfl | rfl <;> assumption
-    rw [hbij, Finset.card_powersetCard, hUcard]
+    rw [hbij, card_powersetCard, hUcard]
   have hcardE2 : E2.card = (t - 1) * (n - t + 1) := by
-    let P : Finset (Fin (t - 1) × Fin (n - (t - 1))) := Finset.univ
+    let P : Finset (Fin (t - 1) × Fin (n - (t - 1))) := univ
     have hbij : E2.card = P.card := by
       symm
-      refine Finset.card_bij
+      refine card_bij
         (fun p _ => s(⟨p.1.val, by omega⟩, ⟨(t - 1) + p.2.val, by omega⟩)) ?_ ?_ ?_
       · intro p _
-        rw [Finset.mem_filter, SimpleGraph.mem_edgeFinset]
+        rw [mem_filter, SimpleGraph.mem_edgeFinset]
         refine ⟨⟨fun h => by have := congrArg Fin.val h; dsimp at this; omega, Or.inl p.1.isLt⟩,
           ⟨⟨p.1.val, by omega⟩, Sym2.mem_mk_left _ _, p.1.isLt⟩,
           ⟨⟨(t - 1) + p.2.val, by omega⟩, Sym2.mem_mk_right _ _, by dsimp; omega⟩⟩
@@ -154,7 +156,7 @@ private lemma extGraph_card_edges (t n : ℕ) (ht : 3 ≤ t) (hn : 2 * t - 1 ≤
         · have hv1 := congrArg Fin.val h1; dsimp at hv1
           omega
       · intro e he
-        obtain ⟨_, ⟨x, hx, hxlt⟩, ⟨y, hy, hyge⟩⟩ := Finset.mem_filter.mp he
+        obtain ⟨_, ⟨x, hx, hxlt⟩, ⟨y, hy, hyge⟩⟩ := mem_filter.mp he
         have hxy : x ≠ y := fun h => by subst h; omega
         have he_eq : e = s(x, y) := by
           induction e using Sym2.ind with
@@ -165,19 +167,19 @@ private lemma extGraph_card_edges (t n : ℕ) (ht : 3 ≤ t) (hn : 2 * t - 1 ≤
             · rfl
             · exact Sym2.eq_swap
             · exact absurd rfl hxy
-        refine ⟨(⟨x.val, hxlt⟩, ⟨y.val - (t - 1), by omega⟩), Finset.mem_univ _, ?_⟩
+        refine ⟨(⟨x.val, hxlt⟩, ⟨y.val - (t - 1), by omega⟩), mem_univ _, ?_⟩
         rw [he_eq]
         congr 1 <;> exact Fin.ext (by dsimp; omega)
-    rw [hbij, Finset.card_univ, Fintype.card_prod, Fintype.card_fin, Fintype.card_fin]
+    rw [hbij, card_univ, Fintype.card_prod, Fintype.card_fin, Fintype.card_fin]
     congr 1
     omega
   have hcardE3 : E3.card = t - 1 := by
-    have hbij : E3.card = (Finset.univ : Finset (Fin (t - 1))).card := by
+    have hbij : E3.card = (univ : Finset (Fin (t - 1))).card := by
       symm
-      refine Finset.card_bij
+      refine card_bij
         (fun i _ => s(⟨t - 1, by omega⟩, ⟨t + i.val, by omega⟩)) ?_ ?_ ?_
       · intro i _
-        rw [Finset.mem_filter, SimpleGraph.mem_edgeFinset]
+        rw [mem_filter, SimpleGraph.mem_edgeFinset]
         refine ⟨⟨fun h => by have := congrArg Fin.val h; dsimp at this; omega,
           Or.inr (Or.inr (Or.inl ⟨rfl, by dsimp; omega, by dsimp; omega⟩))⟩, ?_⟩
         intro z hz
@@ -187,7 +189,7 @@ private lemma extGraph_card_edges (t n : ℕ) (ht : 3 ≤ t) (hn : 2 * t - 1 ≤
         · have := congrArg Fin.val h2; dsimp at this; exact Fin.ext (by omega)
         · have := congrArg Fin.val h1; dsimp at this; omega
       · intro e he
-        obtain ⟨heG, hge⟩ := Finset.mem_filter.mp he
+        obtain ⟨heG, hge⟩ := mem_filter.mp he
         rw [SimpleGraph.mem_edgeFinset] at heG
         induction e using Sym2.ind with
         | _ a b =>
@@ -197,20 +199,20 @@ private lemma extGraph_card_edges (t n : ℕ) (ht : 3 ≤ t) (hn : 2 * t - 1 ≤
           rcases heG.2 with h1 | h2 | ⟨h1, h2, h3⟩ | ⟨h1, h2, h3⟩
           · omega
           · omega
-          · refine ⟨⟨b.val - t, by omega⟩, Finset.mem_univ _, ?_⟩
+          · refine ⟨⟨b.val - t, by omega⟩, mem_univ _, ?_⟩
             congr 1 <;> exact Fin.ext (by dsimp; omega)
-          · refine ⟨⟨a.val - t, by omega⟩, Finset.mem_univ _, ?_⟩
+          · refine ⟨⟨a.val - t, by omega⟩, mem_univ _, ?_⟩
             rw [Sym2.eq_swap]
             congr 1 <;> exact Fin.ext (by dsimp; omega)
-    rw [hbij, Finset.card_fin]
-  rw [hpart, Finset.card_union_of_disjoint hdisj123, Finset.card_union_of_disjoint hdisj12,
-    hcardE1, hcardE2, hcardE3, targetM]
+    rw [hbij, card_fin]
+  rw [hpart, card_union_of_disjoint hdisj123, card_union_of_disjoint hdisj12,
+    hcardE1, hcardE2, hcardE3, q0]
   omega
 
 private lemma extGraph_attainable (t n : ℕ) (ht : 3 ≤ t) (hn : 2 * t - 1 ≤ n) :
-    targetM t n ∈ attainable t n := by
+    q0 t n ∈ attainable t n := by
   classical
-  let G := extGraph t n
+  let G := q1 t n
   let eA : G.edgeSet := ⟨s(⟨0, by omega⟩, ⟨1, by omega⟩),
     (SimpleGraph.mem_edgeSet (G := G)).mpr
       ⟨fun h => by have := congrArg Fin.val h; dsimp at this; omega, Or.inl (by dsimp; omega)⟩⟩
@@ -269,23 +271,23 @@ private lemma extGraph_attainable (t n : ℕ) (ht : 3 ≤ t) (hn : 2 * t - 1 ≤
       s(⟨t - 1, by omega⟩, ⟨t + x.val, by omega⟩)
     congr 1
     exact Fin.ext (by dsimp; omega)
-  refine ⟨G, f, extGraph_card_edges t n ht hn, hf_ne, ?_⟩
+  refine ⟨G, f, q2 t n ht hn, hf_ne, ?_⟩
   intro v hv
-  let cover : Finset (Fin n) := Finset.univ.filter fun z : Fin n => z.val < t
+  let cover : Finset (Fin n) := univ.filter fun z : Fin n => z.val < t
   have hcover_card : cover.card = t := by
     let g : Fin t → Fin n := fun i => ⟨i.val, by omega⟩
-    have hceq : cover = Finset.univ.image g := by
+    have hceq : cover = univ.image g := by
       ext z
-      simp only [cover, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image, g]
+      simp only [cover, mem_filter, mem_univ, true_and, mem_image, g]
       constructor
       · intro hz; exact ⟨⟨z.val, hz⟩, Fin.ext rfl⟩
       · rintro ⟨i, rfl⟩; exact i.isLt
     have hg_inj : Function.Injective g := fun a b h => Fin.ext (congrArg (Fin.val : Fin n → ℕ) h)
-    rw [hceq, Finset.card_image_of_injective Finset.univ hg_inj, Finset.card_fin]
+    rw [hceq, card_image_of_injective univ hg_inj, card_fin]
   have hhit : ∀ i : Fin t, v (i, false) ∈ cover ∨ v (i, true) ∈ cover := by
     intro i
     have hadj : G.Adj (v (i, false)) (v (i, true)) := hv i
-    simp only [cover, Finset.mem_filter, Finset.mem_univ, true_and]
+    simp only [cover, mem_filter, mem_univ, true_and]
     rcases hadj.2 with h1 | h2 | ⟨h1, _, _⟩ | ⟨h1, _, _⟩
     · exact Or.inl (by omega)
     · exact Or.inr (by omega)
@@ -302,15 +304,15 @@ private lemma extGraph_attainable (t n : ℕ) (ht : 3 ≤ t) (hn : 2 * t - 1 ≤
     dsimp only [pick] at hij
     split_ifs at hij <;> exact congrArg Prod.fst (v.injective hij)
   have hpick_surj : ∀ z ∈ cover, ∃ i : Fin t, pick i = z := by
-    have himg : Finset.univ.image pick = cover := by
-      refine Finset.eq_of_subset_of_card_le ?_ ?_
+    have himg : univ.image pick = cover := by
+      refine eq_of_subset_of_card_le ?_ ?_
       · intro z hz
-        obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hz
+        obtain ⟨i, _, rfl⟩ := mem_image.mp hz
         exact hpick_mem i
-      · rw [Finset.card_image_of_injective Finset.univ hpick_inj, Finset.card_fin, hcover_card]
+      · rw [card_image_of_injective univ hpick_inj, card_fin, hcover_card]
     intro z hz
     rw [← himg] at hz
-    obtain ⟨i, _, hi⟩ := Finset.mem_image.mp hz
+    obtain ⟨i, _, hi⟩ := mem_image.mp hz
     exact ⟨i, hi⟩
   have hnot_both : ∀ i : Fin t, ¬ (v (i, false) ∈ cover ∧ v (i, true) ∈ cover) := by
     intro i ⟨hf, ht_mem⟩
@@ -324,7 +326,7 @@ private lemma extGraph_attainable (t n : ℕ) (ht : 3 ≤ t) (hn : 2 * t - 1 ≤
     dsimp only [pick] at hj
     split_ifs at hj <;> exact hji (congrArg Prod.fst (v.injective hj))
   let c : Fin n := ⟨t - 1, by omega⟩
-  have hc_mem : c ∈ cover := Finset.mem_filter.mpr ⟨Finset.mem_univ c, by dsimp [c]; omega⟩
+  have hc_mem : c ∈ cover := mem_filter.mpr ⟨mem_univ c, by dsimp [c]; omega⟩
   obtain ⟨j, hj⟩ := hpick_surj c hc_mem
   have hc_in_j : c ∈ matchingEdge t n v j := by
     dsimp only [pick] at hj
@@ -340,7 +342,7 @@ private lemma extGraph_attainable (t n : ℕ) (ht : 3 ≤ t) (hn : 2 * t - 1 ≤
     rcases Sym2.mem_iff.mp hc_in_j with hcf | hct
     · have hnotc : v (j, true) ∉ cover := fun h => hnb ⟨hcf ▸ hc_mem, h⟩
       have hw_ge : t ≤ (v (j, true)).val := by
-        simp only [cover, Finset.mem_filter, Finset.mem_univ, true_and, not_lt] at hnotc
+        simp only [cover, mem_filter, mem_univ, true_and, not_lt] at hnotc
         exact hnotc
       rcases hadj.2 with h1 | h2 | ⟨_, h2, h3⟩ | ⟨h1, _, _⟩
       · rw [← hcf] at h1; dsimp [c] at h1; omega
@@ -350,7 +352,7 @@ private lemma extGraph_attainable (t n : ℕ) (ht : 3 ≤ t) (hn : 2 * t - 1 ≤
       · omega
     · have hnotc : v (j, false) ∉ cover := fun h => hnb ⟨h, hct ▸ hc_mem⟩
       have hw_ge : t ≤ (v (j, false)).val := by
-        simp only [cover, Finset.mem_filter, Finset.mem_univ, true_and, not_lt] at hnotc
+        simp only [cover, mem_filter, mem_univ, true_and, not_lt] at hnotc
         exact hnotc
       rcases hadj.2 with h1 | h2 | ⟨h1, _, _⟩ | ⟨_, h2, h3⟩
       · omega
@@ -360,7 +362,7 @@ private lemma extGraph_attainable (t n : ℕ) (ht : 3 ≤ t) (hn : 2 * t - 1 ≤
         rw [Sym2.eq_swap, ← hct]; congr 1; exact Fin.ext (by dsimp; omega)
   obtain ⟨r, hr, hj_eq⟩ := hj_star
   let ur : Fin n := ⟨r, by omega⟩
-  have hur_mem : ur ∈ cover := Finset.mem_filter.mpr ⟨Finset.mem_univ ur, by dsimp [ur]; omega⟩
+  have hur_mem : ur ∈ cover := mem_filter.mpr ⟨mem_univ ur, by dsimp [ur]; omega⟩
   obtain ⟨i, hi⟩ := hpick_surj ur hur_mem
   have hur_in_i : ur ∈ matchingEdge t n v i := by
     dsimp only [pick] at hi
@@ -374,12 +376,12 @@ private lemma extGraph_attainable (t n : ℕ) (ht : 3 ≤ t) (hn : 2 * t - 1 ≤
     rcases Sym2.mem_iff.mp hur_in_i with huf | hut
     · have hnotc : v (i, true) ∉ cover := fun h => hnb ⟨huf ▸ hur_mem, h⟩
       have hy_ge : t ≤ (v (i, true)).val := by
-        simp only [cover, Finset.mem_filter, Finset.mem_univ, true_and, not_lt] at hnotc
+        simp only [cover, mem_filter, mem_univ, true_and, not_lt] at hnotc
         exact hnotc
       exact ⟨v (i, true), by rw [huf], by omega⟩
     · have hnotc : v (i, false) ∉ cover := fun h => hnb ⟨h, hut ▸ hur_mem⟩
       have hy_ge : t ≤ (v (i, false)).val := by
-        simp only [cover, Finset.mem_filter, Finset.mem_univ, true_and, not_lt] at hnotc
+        simp only [cover, mem_filter, mem_univ, true_and, not_lt] at hnotc
         exact hnotc
       exact ⟨v (i, false), by rw [Sym2.eq_swap, hut], by omega⟩
   obtain ⟨y, hi_eq, hy_ge⟩ := hi_cross
@@ -394,18 +396,18 @@ section UpperBound
 variable {n : ℕ}
 
 /-- Two edges in `Sym2 (Fin n)` are vertex-disjoint. -/
-private def EdgeDisj (e₁ e₂ : Sym2 (Fin n)) : Prop :=
+private def q3 (e₁ e₂ : Sym2 (Fin n)) : Prop :=
   ∀ x : Fin n, x ∈ e₁ → x ∉ e₂
 
-private instance (e₁ e₂ : Sym2 (Fin n)) : Decidable (EdgeDisj e₁ e₂) := by
-  unfold EdgeDisj; infer_instance
+private instance (e₁ e₂ : Sym2 (Fin n)) : Decidable (q3 e₁ e₂) := by
+  unfold q3; infer_instance
 
-private lemma edgeDisj_symm {e₁ e₂ : Sym2 (Fin n)} (h : EdgeDisj e₁ e₂) : EdgeDisj e₂ e₁ :=
+private lemma q4 {e₁ e₂ : Sym2 (Fin n)} (h : q3 e₁ e₂) : q3 e₂ e₁ :=
   fun x hx2 hx1 => h x hx1 hx2
 
 /-- Convert an ordered tuple of `t` pairwise-disjoint edges of `H` into a `Fin t × Bool ↪ Fin n`. -/
-private lemma ordered_to_embedding {H : SimpleGraph (Fin n)} {t : ℕ}
-    (seq : Fin t → H.edgeSet) (hdisj : ∀ i j : Fin t, i ≠ j → EdgeDisj (seq i).val (seq j).val) :
+private lemma q5 {H : SimpleGraph (Fin n)} {t : ℕ}
+    (seq : Fin t → H.edgeSet) (hdisj : ∀ i j : Fin t, i ≠ j → q3 (seq i).val (seq j).val) :
     ∃ v : Fin t × Bool ↪ Fin n, ∀ i : Fin t, matchingEdge t n v i = (seq i).val := by
   classical
   have hex : ∀ i : Fin t, ∃ p : Fin n × Fin n, (seq i).val = s(p.1, p.2) ∧ p.1 ≠ p.2 := by
@@ -440,31 +442,31 @@ private lemma ordered_to_embedding {H : SimpleGraph (Fin n)} {t : ℕ}
   exact (Classical.choose_spec (hex i)).1.symm
 
 /-- A partial bad edge map on `H` (from restricting a bad edge map on a supergraph `G ≥ H`). -/
-private def PartialBadMap (t n : ℕ) (H : SimpleGraph (Fin n))
+private def q6 (t n : ℕ) (H : SimpleGraph (Fin n))
     (g : H.edgeSet → Option H.edgeSet) : Prop :=
   (∀ e, g e ≠ some e) ∧
     ∀ (seq : Fin t → H.edgeSet),
-      (∀ i j, i ≠ j → EdgeDisj (seq i).val (seq j).val) →
+      (∀ i j, i ≠ j → q3 (seq i).val (seq j).val) →
       ∃ i j : Fin t, g (seq i) = some (seq j)
 
-/-- Reduction from `G` with `m > targetM t n` edges to a subgraph `H` with `targetM t n + 1` edges
-and a `PartialBadMap`. -/
-private lemma reduce_to_exact_edges {t n : ℕ} {G : SimpleGraph (Fin n)}
+/-- Reduction from `G` with `m > q0 t n` edges to a subgraph `H` with `q0 t n + 1` edges
+and a `q6`. -/
+private lemma q7 {t n : ℕ} {G : SimpleGraph (Fin n)}
     {f : G.edgeSet → G.edgeSet} (hbad : BadEdgeMap t n G f)
-    (hm : targetM t n + 1 ≤ G.edgeSet.ncard) :
+    (hm : q0 t n + 1 ≤ G.edgeSet.ncard) :
     ∃ (H : SimpleGraph (Fin n)) (_ : DecidableRel H.Adj) (g : H.edgeSet → Option H.edgeSet),
-      H.edgeFinset.card = targetM t n + 1 ∧ PartialBadMap t n H g := by
+      H.edgeFinset.card = q0 t n + 1 ∧ q6 t n H g := by
   classical
-  have hGcard : targetM t n + 1 ≤ G.edgeFinset.card := by
+  have hGcard : q0 t n + 1 ≤ G.edgeFinset.card := by
     have hnc : G.edgeSet.ncard = G.edgeFinset.card := by
       rw [← Set.ncard_coe_finset G.edgeFinset, SimpleGraph.coe_edgeFinset]
     omega
-  obtain ⟨S, hSsub, hScard⟩ := Finset.exists_subset_card_eq hGcard
+  obtain ⟨S, hSsub, hScard⟩ := exists_subset_card_eq hGcard
   let H : SimpleGraph (Fin n) := SimpleGraph.fromEdgeSet (S : Set (Sym2 (Fin n)))
   let hDec : DecidableRel H.Adj := Classical.decRel H.Adj
   have hH_edges : ∀ e : Sym2 (Fin n), e ∈ H.edgeSet ↔ e ∈ S := by
     intro e
-    simp only [H, SimpleGraph.edgeSet_fromEdgeSet, Set.mem_sdiff, Finset.mem_coe]
+    simp only [H, SimpleGraph.edgeSet_fromEdgeSet, Set.mem_sdiff, mem_coe]
     constructor
     · exact fun h => h.1
     · intro heS
@@ -489,7 +491,7 @@ private lemma reduce_to_exact_edges {t n : ℕ} {G : SimpleGraph (Fin n)}
     have hval : (f (liftE e)).val = e.val := congrArg Subtype.val (Option.some.inj heq)
     exact hbad.1 (liftE e) (Subtype.ext hval)
   · intro seq hdisj
-    obtain ⟨v, hv_eq⟩ := ordered_to_embedding seq hdisj
+    obtain ⟨v, hv_eq⟩ := q5 seq hdisj
     have hvG : ∀ i : Fin t, matchingEdge t n v i ∈ G.edgeSet := fun i =>
       hH_sub_G _ (hv_eq i ▸ (seq i).2)
     obtain ⟨e, i, j, hei, hfej⟩ := hbad.2 v hvG
@@ -504,41 +506,41 @@ private lemma reduce_to_exact_edges {t n : ℕ} {G : SimpleGraph (Fin n)}
 
 /-- Bad ordered `t`-matchings count bound: at most `t^2 * |E(H)|^{t-1}` tuples `(e_0, ..., e_{t-1})`
 satisfy `∃ i j, g (e i) = some (e j)` when `∀ e, g e ≠ some e`. -/
-private lemma card_bad_tuples_le {H : SimpleGraph (Fin n)} [DecidableRel H.Adj]
+private lemma q8 {H : SimpleGraph (Fin n)} [DecidableRel H.Adj]
     (t : ℕ) (g : H.edgeSet → Option H.edgeSet) (hg : ∀ e, g e ≠ some e) :
-    (Finset.univ.filter (fun seq : Fin t → H.edgeSet =>
+    (univ.filter (fun seq : Fin t → H.edgeSet =>
       ∃ i j : Fin t, g (seq i) = some (seq j))).card ≤
       t * t * (H.edgeFinset.card) ^ (t - 1) := by
   classical
   have hcardE : Fintype.card H.edgeSet = H.edgeFinset.card :=
     (Set.toFinset_card H.edgeSet).symm
   let BadPair (p : Fin t × Fin t) : Finset (Fin t → H.edgeSet) :=
-    Finset.univ.filter fun seq => g (seq p.1) = some (seq p.2)
+    univ.filter fun seq => g (seq p.1) = some (seq p.2)
   have hsub :
-      (Finset.univ.filter (fun seq : Fin t → H.edgeSet =>
+      (univ.filter (fun seq : Fin t → H.edgeSet =>
         ∃ i j : Fin t, g (seq i) = some (seq j))) ⊆
-        Finset.univ.biUnion BadPair := by
+        univ.biUnion BadPair := by
     intro seq hseq
-    obtain ⟨i, j, hij⟩ := (Finset.mem_filter.mp hseq).2
-    exact Finset.mem_biUnion.mpr ⟨(i, j), Finset.mem_univ _,
-      Finset.mem_filter.mpr ⟨Finset.mem_univ _, hij⟩⟩
+    obtain ⟨i, j, hij⟩ := (mem_filter.mp hseq).2
+    exact mem_biUnion.mpr ⟨(i, j), mem_univ _,
+      mem_filter.mpr ⟨mem_univ _, hij⟩⟩
   have hpair_le : ∀ p : Fin t × Fin t, (BadPair p).card ≤ (Fintype.card H.edgeSet) ^ (t - 1) := by
     intro p
     by_cases hp12 : p.1 = p.2
     · have hempty : BadPair p = ∅ := by
-        rw [Finset.eq_empty_iff_forall_notMem]
+        rw [eq_empty_iff_forall_notMem]
         intro seq hseq
-        have h := (Finset.mem_filter.mp hseq).2
+        have h := (mem_filter.mp hseq).2
         rw [hp12] at h
         exact hg (seq p.2) h
-      rw [hempty, Finset.card_empty]
+      rw [hempty, card_empty]
       exact Nat.zero_le _
     · let proj : (Fin t → H.edgeSet) → ({k : Fin t // k ≠ p.2} → H.edgeSet) :=
         fun seq k => seq k.1
       have hinj : Set.InjOn proj (BadPair p : Set (Fin t → H.edgeSet)) := by
         intro s₁ hs₁ s₂ hs₂ hpeq
-        have h1 := (Finset.mem_filter.mp hs₁).2
-        have h2 := (Finset.mem_filter.mp hs₂).2
+        have h1 := (mem_filter.mp hs₁).2
+        have h2 := (mem_filter.mp hs₂).2
         funext k
         by_cases hk : k = p.2
         · subst hk
@@ -548,86 +550,86 @@ private lemma card_bad_tuples_le {H : SimpleGraph (Fin n)} [DecidableRel H.Adj]
         · exact congrFun hpeq ⟨k, hk⟩
       calc
         (BadPair p).card = ((BadPair p).image proj).card :=
-          (Finset.card_image_of_injOn hinj).symm
-        _ ≤ Fintype.card ({k : Fin t // k ≠ p.2} → H.edgeSet) := Finset.card_le_univ _
+          (card_image_of_injOn hinj).symm
+        _ ≤ Fintype.card ({k : Fin t // k ≠ p.2} → H.edgeSet) := card_le_univ _
         _ = (Fintype.card H.edgeSet) ^ (Fintype.card {k : Fin t // k ≠ p.2}) := Fintype.card_fun
         _ = (Fintype.card H.edgeSet) ^ (t - 1) := by
           congr 1
-          have hcard : Fintype.card {k : Fin t // k ≠ p.2} = (Finset.univ.erase p.2).card := by
+          have hcard : Fintype.card {k : Fin t // k ≠ p.2} = (univ.erase p.2).card := by
             rw [Fintype.card_subtype]
             congr 1; ext x; simp
-          rw [hcard, Finset.card_erase_of_mem (Finset.mem_univ p.2), Finset.card_fin]
+          rw [hcard, card_erase_of_mem (mem_univ p.2), card_fin]
   calc
-    (Finset.univ.filter (fun seq : Fin t → H.edgeSet =>
+    (univ.filter (fun seq : Fin t → H.edgeSet =>
         ∃ i j : Fin t, g (seq i) = some (seq j))).card
-      ≤ (Finset.univ.biUnion BadPair).card := Finset.card_le_card hsub
-    _ ≤ ∑ p : Fin t × Fin t, (BadPair p).card := Finset.card_biUnion_le
+      ≤ (univ.biUnion BadPair).card := card_le_card hsub
+    _ ≤ ∑ p : Fin t × Fin t, (BadPair p).card := card_biUnion_le
     _ ≤ ∑ _p : Fin t × Fin t, (Fintype.card H.edgeSet) ^ (t - 1) :=
-        Finset.sum_le_sum fun p _ => hpair_le p
+        sum_le_sum fun p _ => hpair_le p
     _ = (Fintype.card (Fin t × Fin t)) * (Fintype.card H.edgeSet) ^ (t - 1) := by
-        rw [Finset.sum_const, Finset.card_univ, smul_eq_mul]
+        rw [sum_const, card_univ, smul_eq_mul]
     _ = t * t * (H.edgeFinset.card) ^ (t - 1) := by
         rw [Fintype.card_prod, Fintype.card_fin, hcardE]
 
-/-- If there are strictly more ordered `t`-matchings than `t^2 * |E(H)|^{t-1}`, then `PartialBadMap`
+/-- If there are strictly more ordered `t`-matchings than `t^2 * |E(H)|^{t-1}`, then `q6`
 is impossible. -/
-private lemma not_partialBadMap_of_many_matchings {H : SimpleGraph (Fin n)} [DecidableRel H.Adj]
-    {t : ℕ} {g : H.edgeSet → Option H.edgeSet} (hbad : PartialBadMap t n H g)
+private lemma q9 {H : SimpleGraph (Fin n)} [DecidableRel H.Adj]
+    {t : ℕ} {g : H.edgeSet → Option H.edgeSet} (hbad : q6 t n H g)
     (hmany :
       t * t * (H.edgeFinset.card) ^ (t - 1) <
-        (Finset.univ.filter (fun seq : Fin t → H.edgeSet =>
-          ∀ i j : Fin t, i ≠ j → EdgeDisj (seq i).val (seq j).val)).card) :
+        (univ.filter (fun seq : Fin t → H.edgeSet =>
+          ∀ i j : Fin t, i ≠ j → q3 (seq i).val (seq j).val)).card) :
     False := by
   classical
   have hsub :
-      Finset.univ.filter (fun seq : Fin t → H.edgeSet =>
-        ∀ i j : Fin t, i ≠ j → EdgeDisj (seq i).val (seq j).val) ⊆
-      Finset.univ.filter (fun seq : Fin t → H.edgeSet =>
+      univ.filter (fun seq : Fin t → H.edgeSet =>
+        ∀ i j : Fin t, i ≠ j → q3 (seq i).val (seq j).val) ⊆
+      univ.filter (fun seq : Fin t → H.edgeSet =>
         ∃ i j : Fin t, g (seq i) = some (seq j)) := by
     intro seq hseq
-    rw [Finset.mem_filter] at hseq ⊢
-    exact ⟨Finset.mem_univ _, hbad.2 seq hseq.2⟩
-  have hle := Finset.card_le_card hsub
-  have hbad_le := card_bad_tuples_le (H := H) t g hbad.1
+    rw [mem_filter] at hseq ⊢
+    exact ⟨mem_univ _, hbad.2 seq hseq.2⟩
+  have hle := card_le_card hsub
+  have hbad_le := q8 (H := H) t g hbad.1
   omega
 
 /-- Partition of a finset by a predicate `p` and `¬ p`. -/
-private lemma card_filter_add_not {α : Type*} (s : Finset α) (p : α → Prop) [DecidablePred p] :
+private lemma q10 {α : Type*} (s : Finset α) (p : α → Prop) [DecidablePred p] :
     (s.filter p).card + (s.filter fun x => ¬ p x).card = s.card := by
   classical
   have hunion : s.filter p ∪ s.filter (fun x => ¬ p x) = s := by
-    ext x; simp only [Finset.mem_union, Finset.mem_filter]; tauto
+    ext x; simp only [mem_union, mem_filter]; tauto
   have hdisj : Disjoint (s.filter p) (s.filter fun x => ¬ p x) := by
-    rw [Finset.disjoint_left]
+    rw [disjoint_left]
     intro x h1 h2
-    exact (Finset.mem_filter.mp h2).2 (Finset.mem_filter.mp h1).2
-  rw [← Finset.card_union_of_disjoint hdisj, hunion]
+    exact (mem_filter.mp h2).2 (mem_filter.mp h1).2
+  rw [← card_union_of_disjoint hdisj, hunion]
 
 /-- Helper for rewriting `Fin a` to `Fin b` in ordered-matching counts. -/
-private lemma card_matchings_congr {H : SimpleGraph (Fin n)} [DecidableRel H.Adj]
+private lemma q11 {H : SimpleGraph (Fin n)} [DecidableRel H.Adj]
     {a b : ℕ} (hab : a = b) :
-    (Finset.univ.filter (fun seq : Fin a → H.edgeSet =>
-      ∀ i j : Fin a, i ≠ j → EdgeDisj (seq i).val (seq j).val)).card =
-    (Finset.univ.filter (fun seq : Fin b → H.edgeSet =>
-      ∀ i j : Fin b, i ≠ j → EdgeDisj (seq i).val (seq j).val)).card := by
+    (univ.filter (fun seq : Fin a → H.edgeSet =>
+      ∀ i j : Fin a, i ≠ j → q3 (seq i).val (seq j).val)).card =
+    (univ.filter (fun seq : Fin b → H.edgeSet =>
+      ∀ i j : Fin b, i ≠ j → q3 (seq i).val (seq j).val)).card := by
   subst hab; rfl
 
 /-- Number of edges of `H` incident to a given vertex `x` equals `H.degree x`. -/
-private lemma card_edges_incident_eq_degree (H : SimpleGraph (Fin n)) [DecidableRel H.Adj]
+private lemma q12 (H : SimpleGraph (Fin n)) [DecidableRel H.Adj]
     (x : Fin n) :
     (H.edgeFinset.filter fun e => x ∈ e).card = H.degree x := by
   have hbij : (H.edgeFinset.filter fun e => x ∈ e).card = (H.neighborFinset x).card := by
     symm
-    refine Finset.card_bij (fun y _ => s(x, y)) ?_ ?_ ?_
+    refine card_bij (fun y _ => s(x, y)) ?_ ?_ ?_
     · intro y hy
       rw [SimpleGraph.mem_neighborFinset] at hy
-      exact Finset.mem_filter.mpr ⟨SimpleGraph.mem_edgeFinset.mpr hy, Sym2.mem_mk_left x y⟩
+      exact mem_filter.mpr ⟨SimpleGraph.mem_edgeFinset.mpr hy, Sym2.mem_mk_left x y⟩
     · intro y₁ _ y₂ _ heq
       rcases Sym2.eq_iff.mp heq with ⟨_, h⟩ | ⟨h1, h2⟩
       · exact h
       · exact h2.trans h1
     · intro e he
-      obtain ⟨heH, hxe⟩ := Finset.mem_filter.mp he
+      obtain ⟨heH, hxe⟩ := mem_filter.mp he
       rw [SimpleGraph.mem_edgeFinset] at heH
       induction e using Sym2.ind with
       | _ a b =>
@@ -637,23 +639,23 @@ private lemma card_edges_incident_eq_degree (H : SimpleGraph (Fin n)) [Decidable
   rw [hbij, SimpleGraph.card_neighborFinset_eq_degree]
 
 /-- Number of edges of `H` hitting a vertex set `S` is at most `∑ x ∈ S, H.degree x`. -/
-private lemma card_edges_hitting_le_sum_deg (H : SimpleGraph (Fin n)) [DecidableRel H.Adj]
+private lemma q13 (H : SimpleGraph (Fin n)) [DecidableRel H.Adj]
     (S : Finset (Fin n)) :
     (H.edgeFinset.filter fun e => ∃ x ∈ S, x ∈ e).card ≤ ∑ x ∈ S, H.degree x := by
   have hsub :
       (H.edgeFinset.filter fun e => ∃ x ∈ S, x ∈ e) ⊆
         S.biUnion (fun x => H.edgeFinset.filter fun e => x ∈ e) := by
     intro e he
-    obtain ⟨heH, x, hxS, hxe⟩ := Finset.mem_filter.mp he
-    exact Finset.mem_biUnion.mpr ⟨x, hxS, Finset.mem_filter.mpr ⟨heH, hxe⟩⟩
+    obtain ⟨heH, x, hxS, hxe⟩ := mem_filter.mp he
+    exact mem_biUnion.mpr ⟨x, hxS, mem_filter.mpr ⟨heH, hxe⟩⟩
   calc
     (H.edgeFinset.filter fun e => ∃ x ∈ S, x ∈ e).card
-      ≤ (S.biUnion (fun x => H.edgeFinset.filter fun e => x ∈ e)).card := Finset.card_le_card hsub
-    _ ≤ ∑ x ∈ S, (H.edgeFinset.filter fun e => x ∈ e).card := Finset.card_biUnion_le
-    _ = ∑ x ∈ S, H.degree x := Finset.sum_congr rfl fun x _ => card_edges_incident_eq_degree H x
+      ≤ (S.biUnion (fun x => H.edgeFinset.filter fun e => x ∈ e)).card := card_le_card hsub
+    _ ≤ ∑ x ∈ S, (H.edgeFinset.filter fun e => x ∈ e).card := card_biUnion_le
+    _ = ∑ x ∈ S, H.degree x := sum_congr rfl fun x _ => q12 H x
 
 /-- Edges touching a set `T` is at most `T.card.choose 2 + T.card * (n - T.card)`. -/
-private lemma card_edges_touching_le_general (H : SimpleGraph (Fin n)) [DecidableRel H.Adj]
+private lemma q14 (H : SimpleGraph (Fin n)) [DecidableRel H.Adj]
     (T : Finset (Fin n)) :
     (H.edgeFinset.filter fun e => ∃ x ∈ T, x ∈ e).card ≤
       T.card.choose 2 + T.card * (n - T.card) := by
@@ -661,47 +663,47 @@ private lemma card_edges_touching_le_general (H : SimpleGraph (Fin n)) [Decidabl
   let E_cr := H.edgeFinset.filter fun e => (∃ x ∈ T, x ∈ e) ∧ (∃ y, y ∉ T ∧ y ∈ e)
   have hsub : (H.edgeFinset.filter fun e => ∃ x ∈ T, x ∈ e) ⊆ E_in ∪ E_cr := by
     intro e he
-    obtain ⟨heH, x, hxT, hxe⟩ := Finset.mem_filter.mp he
+    obtain ⟨heH, x, hxT, hxe⟩ := mem_filter.mp he
     by_cases hall : ∀ z ∈ e, z ∈ T
-    · exact Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨heH, hall⟩)
+    · exact mem_union_left _ (mem_filter.mpr ⟨heH, hall⟩)
     · push Not at hall
       obtain ⟨y, hye, hyT⟩ := hall
-      exact Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨heH, ⟨x, hxT, hxe⟩, ⟨y, hyT, hye⟩⟩)
+      exact mem_union_right _ (mem_filter.mpr ⟨heH, ⟨x, hxT, hxe⟩, ⟨y, hyT, hye⟩⟩)
   have hE_in : E_in.card ≤ T.card.choose 2 := by
-    rw [← Finset.card_powersetCard]
+    rw [← card_powersetCard]
     have hinj : Set.InjOn (fun e : Sym2 (Fin n) => e.toFinset) (E_in : Set (Sym2 (Fin n))) := by
       intro e₁ he₁ e₂ he₂ hfeq
-      have h1 := SimpleGraph.mem_edgeFinset.mp (Finset.mem_filter.mp he₁).1
+      have h1 := SimpleGraph.mem_edgeFinset.mp (mem_filter.mp he₁).1
       induction e₁ using Sym2.ind with
       | _ a₁ b₁ =>
         induction e₂ using Sym2.ind with
         | _ a₂ b₂ =>
           have hab1 : a₁ ≠ b₁ := H.ne_of_adj h1
           simp only [Sym2.toFinset_mk_eq] at hfeq
-          have ha1 : a₁ ∈ ({a₂, b₂} : Finset (Fin n)) := hfeq ▸ Finset.mem_insert_self a₁ _
+          have ha1 : a₁ ∈ ({a₂, b₂} : Finset (Fin n)) := hfeq ▸ mem_insert_self a₁ _
           have hb1 : b₁ ∈ ({a₂, b₂} : Finset (Fin n)) :=
-            hfeq ▸ Finset.mem_insert_of_mem (Finset.mem_singleton_self b₁)
-          simp only [Finset.mem_insert, Finset.mem_singleton] at ha1 hb1
+            hfeq ▸ mem_insert_of_mem (mem_singleton_self b₁)
+          simp only [mem_insert, mem_singleton] at ha1 hb1
           rcases ha1 with rfl | rfl <;> rcases hb1 with rfl | rfl
           · exact absurd rfl hab1
           · rfl
           · exact Sym2.eq_swap
           · exact absurd rfl hab1
-    rw [← Finset.card_image_of_injOn hinj]
-    refine Finset.card_le_card ?_
+    rw [← card_image_of_injOn hinj]
+    refine card_le_card ?_
     intro s hs
-    obtain ⟨e, he, rfl⟩ := Finset.mem_image.mp hs
-    obtain ⟨heH, hall⟩ := Finset.mem_filter.mp he
+    obtain ⟨e, he, rfl⟩ := mem_image.mp hs
+    obtain ⟨heH, hall⟩ := mem_filter.mp he
     rw [SimpleGraph.mem_edgeFinset] at heH
     induction e using Sym2.ind with
     | _ a b =>
-      rw [Finset.mem_powersetCard]
+      rw [mem_powersetCard]
       refine ⟨fun z hz => hall z (Sym2.mem_toFinset.mp hz), ?_⟩
-      simp [Sym2.toFinset_mk_eq, Finset.card_pair (H.ne_of_adj heH)]
+      simp [Sym2.toFinset_mk_eq, card_pair (H.ne_of_adj heH)]
   have hE_cr : E_cr.card ≤ T.card * (n - T.card) := by
-    have hsub_img : E_cr ⊆ (T ×ˢ (Finset.univ \ T)).image (fun p => s(p.1, p.2)) := by
+    have hsub_img : E_cr ⊆ (T ×ˢ (univ \ T)).image (fun p => s(p.1, p.2)) := by
       intro e he
-      obtain ⟨_, ⟨x, hxT, hxe⟩, ⟨y, hyT, hye⟩⟩ := Finset.mem_filter.mp he
+      obtain ⟨_, ⟨x, hxT, hxe⟩, ⟨y, hyT, hye⟩⟩ := mem_filter.mp he
       have hxy : x ≠ y := fun h => hyT (h ▸ hxT)
       have heq : s(x, y) = e := by
         induction e using Sym2.ind with
@@ -712,24 +714,24 @@ private lemma card_edges_touching_le_general (H : SimpleGraph (Fin n)) [Decidabl
           · rfl
           · exact Sym2.eq_swap
           · exact absurd rfl hxy
-      exact Finset.mem_image.mpr ⟨(x, y),
-        Finset.mem_product.mpr ⟨hxT, Finset.mem_sdiff.mpr ⟨Finset.mem_univ y, hyT⟩⟩, heq⟩
+      exact mem_image.mpr ⟨(x, y),
+        mem_product.mpr ⟨hxT, mem_sdiff.mpr ⟨mem_univ y, hyT⟩⟩, heq⟩
     calc
-      E_cr.card ≤ ((T ×ˢ (Finset.univ \ T)).image (fun p => s(p.1, p.2))).card :=
-        Finset.card_le_card hsub_img
-      _ ≤ (T ×ˢ (Finset.univ \ T)).card := Finset.card_image_le
-      _ = T.card * (Finset.univ \ T).card := Finset.card_product _ _
+      E_cr.card ≤ ((T ×ˢ (univ \ T)).image (fun p => s(p.1, p.2))).card :=
+        card_le_card hsub_img
+      _ ≤ (T ×ˢ (univ \ T)).card := card_image_le
+      _ = T.card * (univ \ T).card := card_product _ _
       _ = T.card * (n - T.card) := by
         congr 1
-        rw [Finset.card_sdiff, Finset.inter_univ, Finset.card_fin]
+        rw [card_sdiff, inter_univ, card_fin]
   calc
     (H.edgeFinset.filter fun e => ∃ x ∈ T, x ∈ e).card
-      ≤ (E_in ∪ E_cr).card := Finset.card_le_card hsub
-    _ ≤ E_in.card + E_cr.card := Finset.card_union_le _ _
+      ≤ (E_in ∪ E_cr).card := card_le_card hsub
+    _ ≤ E_in.card + E_cr.card := card_union_le _ _
     _ ≤ T.card.choose 2 + T.card * (n - T.card) := Nat.add_le_add hE_in hE_cr
 
 /-- Tighter bound when one designated vertex `ustar ∈ T` has degree `H.degree ustar`. -/
-private lemma card_edges_touching_le_with_min (H : SimpleGraph (Fin n)) [DecidableRel H.Adj]
+private lemma q15 (H : SimpleGraph (Fin n)) [DecidableRel H.Adj]
     (T : Finset (Fin n)) {ustar : Fin n} (hustar : ustar ∈ T) :
     (H.edgeFinset.filter fun e => ∃ x ∈ T, x ∈ e).card ≤
       T.card.choose 2 + (T.card - 1) * (n - T.card) + H.degree ustar := by
@@ -739,52 +741,52 @@ private lemma card_edges_touching_le_with_min (H : SimpleGraph (Fin n)) [Decidab
   let E_cr2 := H.edgeFinset.filter fun e => ustar ∈ e
   have hsub : (H.edgeFinset.filter fun e => ∃ x ∈ T, x ∈ e) ⊆ E_in ∪ E_cr1 ∪ E_cr2 := by
     intro e he
-    obtain ⟨heH, x, hxT, hxe⟩ := Finset.mem_filter.mp he
+    obtain ⟨heH, x, hxT, hxe⟩ := mem_filter.mp he
     by_cases hu : ustar ∈ e
-    · exact Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨heH, hu⟩)
+    · exact mem_union_right _ (mem_filter.mpr ⟨heH, hu⟩)
     · by_cases hall : ∀ z ∈ e, z ∈ T
-      · exact Finset.mem_union_left _ (Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨heH, hall⟩))
+      · exact mem_union_left _ (mem_union_left _ (mem_filter.mpr ⟨heH, hall⟩))
       · push Not at hall
         obtain ⟨y, hye, hyT⟩ := hall
         have hxu : x ≠ ustar := fun h => hu (h ▸ hxe)
-        exact Finset.mem_union_left _ (Finset.mem_union_right _ (Finset.mem_filter.mpr
-          ⟨heH, ⟨x, Finset.mem_erase.mpr ⟨hxu, hxT⟩, hxe⟩, ⟨y, hyT, hye⟩⟩))
+        exact mem_union_left _ (mem_union_right _ (mem_filter.mpr
+          ⟨heH, ⟨x, mem_erase.mpr ⟨hxu, hxT⟩, hxe⟩, ⟨y, hyT, hye⟩⟩))
   have hE_in : E_in.card ≤ T.card.choose 2 := by
-    rw [← Finset.card_powersetCard]
+    rw [← card_powersetCard]
     have hinj : Set.InjOn (fun e : Sym2 (Fin n) => e.toFinset) (E_in : Set (Sym2 (Fin n))) := by
       intro e₁ he₁ e₂ he₂ hfeq
-      have h1 := SimpleGraph.mem_edgeFinset.mp (Finset.mem_filter.mp he₁).1
+      have h1 := SimpleGraph.mem_edgeFinset.mp (mem_filter.mp he₁).1
       induction e₁ using Sym2.ind with
       | _ a₁ b₁ =>
         induction e₂ using Sym2.ind with
         | _ a₂ b₂ =>
           have hab1 : a₁ ≠ b₁ := H.ne_of_adj h1
           simp only [Sym2.toFinset_mk_eq] at hfeq
-          have ha1 : a₁ ∈ ({a₂, b₂} : Finset (Fin n)) := hfeq ▸ Finset.mem_insert_self a₁ _
+          have ha1 : a₁ ∈ ({a₂, b₂} : Finset (Fin n)) := hfeq ▸ mem_insert_self a₁ _
           have hb1 : b₁ ∈ ({a₂, b₂} : Finset (Fin n)) :=
-            hfeq ▸ Finset.mem_insert_of_mem (Finset.mem_singleton_self b₁)
-          simp only [Finset.mem_insert, Finset.mem_singleton] at ha1 hb1
+            hfeq ▸ mem_insert_of_mem (mem_singleton_self b₁)
+          simp only [mem_insert, mem_singleton] at ha1 hb1
           rcases ha1 with rfl | rfl <;> rcases hb1 with rfl | rfl
           · exact absurd rfl hab1
           · rfl
           · exact Sym2.eq_swap
           · exact absurd rfl hab1
-    rw [← Finset.card_image_of_injOn hinj]
-    refine Finset.card_le_card ?_
+    rw [← card_image_of_injOn hinj]
+    refine card_le_card ?_
     intro s hs
-    obtain ⟨e, he, rfl⟩ := Finset.mem_image.mp hs
-    obtain ⟨heH, hall⟩ := Finset.mem_filter.mp he
+    obtain ⟨e, he, rfl⟩ := mem_image.mp hs
+    obtain ⟨heH, hall⟩ := mem_filter.mp he
     rw [SimpleGraph.mem_edgeFinset] at heH
     induction e using Sym2.ind with
     | _ a b =>
-      rw [Finset.mem_powersetCard]
+      rw [mem_powersetCard]
       refine ⟨fun z hz => hall z (Sym2.mem_toFinset.mp hz), ?_⟩
-      simp [Sym2.toFinset_mk_eq, Finset.card_pair (H.ne_of_adj heH)]
+      simp [Sym2.toFinset_mk_eq, card_pair (H.ne_of_adj heH)]
   have hE_cr1 : E_cr1.card ≤ (T.card - 1) * (n - T.card) := by
-    have hsub_img : E_cr1 ⊆ ((T.erase ustar) ×ˢ (Finset.univ \ T)).image (fun p => s(p.1, p.2)) := by
+    have hsub_img : E_cr1 ⊆ ((T.erase ustar) ×ˢ (univ \ T)).image (fun p => s(p.1, p.2)) := by
       intro e he
-      obtain ⟨_, ⟨x, hxTe, hxe⟩, ⟨y, hyT, hye⟩⟩ := Finset.mem_filter.mp he
-      have hxT : x ∈ T := (Finset.mem_erase.mp hxTe).2
+      obtain ⟨_, ⟨x, hxTe, hxe⟩, ⟨y, hyT, hye⟩⟩ := mem_filter.mp he
+      have hxT : x ∈ T := (mem_erase.mp hxTe).2
       have hxy : x ≠ y := fun h => hyT (h ▸ hxT)
       have heq : s(x, y) = e := by
         induction e using Sym2.ind with
@@ -795,93 +797,93 @@ private lemma card_edges_touching_le_with_min (H : SimpleGraph (Fin n)) [Decidab
           · rfl
           · exact Sym2.eq_swap
           · exact absurd rfl hxy
-      exact Finset.mem_image.mpr ⟨(x, y),
-        Finset.mem_product.mpr ⟨hxTe, Finset.mem_sdiff.mpr ⟨Finset.mem_univ y, hyT⟩⟩, heq⟩
+      exact mem_image.mpr ⟨(x, y),
+        mem_product.mpr ⟨hxTe, mem_sdiff.mpr ⟨mem_univ y, hyT⟩⟩, heq⟩
     calc
-      E_cr1.card ≤ (((T.erase ustar) ×ˢ (Finset.univ \ T)).image (fun p => s(p.1, p.2))).card :=
-        Finset.card_le_card hsub_img
-      _ ≤ ((T.erase ustar) ×ˢ (Finset.univ \ T)).card := Finset.card_image_le
-      _ = (T.erase ustar).card * (Finset.univ \ T).card := Finset.card_product _ _
+      E_cr1.card ≤ (((T.erase ustar) ×ˢ (univ \ T)).image (fun p => s(p.1, p.2))).card :=
+        card_le_card hsub_img
+      _ ≤ ((T.erase ustar) ×ˢ (univ \ T)).card := card_image_le
+      _ = (T.erase ustar).card * (univ \ T).card := card_product _ _
       _ = (T.card - 1) * (n - T.card) := by
-        rw [Finset.card_erase_of_mem hustar, Finset.card_sdiff, Finset.inter_univ, Finset.card_fin]
-  have hE_cr2 : E_cr2.card = H.degree ustar := card_edges_incident_eq_degree H ustar
+        rw [card_erase_of_mem hustar, card_sdiff, inter_univ, card_fin]
+  have hE_cr2 : E_cr2.card = H.degree ustar := q12 H ustar
   calc
     (H.edgeFinset.filter fun e => ∃ x ∈ T, x ∈ e).card
-      ≤ (E_in ∪ E_cr1 ∪ E_cr2).card := Finset.card_le_card hsub
-    _ ≤ (E_in ∪ E_cr1).card + E_cr2.card := Finset.card_union_le _ _
-    _ ≤ E_in.card + E_cr1.card + E_cr2.card := Nat.add_le_add_right (Finset.card_union_le _ _) _
+      ≤ (E_in ∪ E_cr1 ∪ E_cr2).card := card_le_card hsub
+    _ ≤ (E_in ∪ E_cr1).card + E_cr2.card := card_union_le _ _
+    _ ≤ E_in.card + E_cr1.card + E_cr2.card := Nat.add_le_add_right (card_union_le _ _) _
     _ ≤ T.card.choose 2 + (T.card - 1) * (n - T.card) + H.degree ustar := by omega
 
 /-- Existence of a descending degree ordering `u : Fin n ≃ Fin n`. -/
-private lemma exists_deg_sorted (H : SimpleGraph (Fin n)) [DecidableRel H.Adj] :
+private lemma q16 (H : SimpleGraph (Fin n)) [DecidableRel H.Adj] :
     ∃ u : Fin n ≃ Fin n, ∀ i j : Fin n, i ≤ j → H.degree (u j) ≤ H.degree (u i) := by
   let key : Fin n → ℕᵒᵈ := fun x => OrderDual.toDual (H.degree x)
   let σ : Equiv.Perm (Fin n) := Tuple.sort key
   refine ⟨σ, fun i j hij => ?_⟩
   exact Tuple.monotone_sort key hij
 
-/-- Generic sequential extension counting lemma using `Finset.biUnion`. -/
-private lemma count_extend_by_high_deg (H : SimpleGraph (Fin n)) [DecidableRel H.Adj]
+/-- Generic sequential extension counting lemma using `biUnion`. -/
+private lemma q17 (H : SimpleGraph (Fin n)) [DecidableRel H.Adj]
     {k j B : ℕ}
     (U : Finset (Fin n)) (u : Fin j → Fin n) (hu_inj : Function.Injective u)
     (hu_mem : ∀ i : Fin j, u i ∈ U)
     (hdeg : ∀ i : Fin j, B + U.card + 2 * k + j ≤ H.degree (u i))
     (S : Finset (Fin k → H.edgeSet))
-    (hS_disj : ∀ s ∈ S, ∀ a b : Fin k, a ≠ b → EdgeDisj (s a).val (s b).val)
+    (hS_disj : ∀ s ∈ S, ∀ a b : Fin k, a ≠ b → q3 (s a).val (s b).val)
     (hS_avoid : ∀ s ∈ S, ∀ a : Fin k, ∀ x ∈ U, x ∉ (s a).val) :
     S.card * B ^ j ≤
-      (Finset.univ.filter (fun seq : Fin (k + j) → H.edgeSet =>
-        ∀ a b : Fin (k + j), a ≠ b → EdgeDisj (seq a).val (seq b).val)).card := by
+      (univ.filter (fun seq : Fin (k + j) → H.edgeSet =>
+        ∀ a b : Fin (k + j), a ≠ b → q3 (seq a).val (seq b).val)).card := by
   classical
   have hind : ∀ (r : ℕ) (hr : r ≤ j),
       S.card * B ^ r ≤
-        (Finset.univ.filter (fun seq : Fin (k + r) → H.edgeSet =>
+        (univ.filter (fun seq : Fin (k + r) → H.edgeSet =>
           (∃ s ∈ S, ∀ a : Fin k, seq ⟨a.val, by omega⟩ = s a) ∧
           (∀ i : Fin r, ∃ w : Fin n, w ∉ U ∧
             (seq ⟨k + i.val, by omega⟩).val = s(u ⟨i.val, by omega⟩, w)) ∧
-          (∀ a b : Fin (k + r), a ≠ b → EdgeDisj (seq a).val (seq b).val))).card := by
+          (∀ a b : Fin (k + r), a ≠ b → q3 (seq a).val (seq b).val))).card := by
     intro r
     induction r with
     | zero =>
       intro _
       simp only [pow_zero, mul_one, Nat.add_zero]
-      refine Finset.card_le_card ?_
+      refine card_le_card ?_
       intro s hs
-      rw [Finset.mem_filter]
-      refine ⟨Finset.mem_univ _, ⟨s, hs, fun _ => rfl⟩, fun i => Fin.elim0 i, hS_disj s hs⟩
+      rw [mem_filter]
+      refine ⟨mem_univ _, ⟨s, hs, fun _ => rfl⟩, fun i => Fin.elim0 i, hS_disj s hs⟩
     | succ r ih =>
       intro hr
       let Prev : Finset (Fin (k + r) → H.edgeSet) :=
-        Finset.univ.filter (fun seq : Fin (k + r) → H.edgeSet =>
+        univ.filter (fun seq : Fin (k + r) → H.edgeSet =>
           (∃ s ∈ S, ∀ a : Fin k, seq ⟨a.val, by omega⟩ = s a) ∧
           (∀ i : Fin r, ∃ w : Fin n, w ∉ U ∧
             (seq ⟨k + i.val, by omega⟩).val = s(u ⟨i.val, by omega⟩, w)) ∧
-          (∀ a b : Fin (k + r), a ≠ b → EdgeDisj (seq a).val (seq b).val))
+          (∀ a b : Fin (k + r), a ≠ b → q3 (seq a).val (seq b).val))
       let Next : Finset (Fin (k + (r + 1)) → H.edgeSet) :=
-        Finset.univ.filter (fun seq : Fin (k + (r + 1)) → H.edgeSet =>
+        univ.filter (fun seq : Fin (k + (r + 1)) → H.edgeSet =>
           (∃ s ∈ S, ∀ a : Fin k, seq ⟨a.val, by omega⟩ = s a) ∧
           (∀ i : Fin (r + 1), ∃ w : Fin n, w ∉ U ∧
             (seq ⟨k + i.val, by omega⟩).val = s(u ⟨i.val, by omega⟩, w)) ∧
-          (∀ a b : Fin (k + (r + 1)), a ≠ b → EdgeDisj (seq a).val (seq b).val))
+          (∀ a b : Fin (k + (r + 1)), a ≠ b → q3 (seq a).val (seq b).val))
       have hprev_card : S.card * B ^ r ≤ Prev.card := ih (by omega)
       let ur : Fin n := u ⟨r, by omega⟩
       let usedVerts (seq : Fin (k + r) → H.edgeSet) : Finset (Fin n) :=
-        U ∪ (Finset.univ : Finset (Fin (k + r))).biUnion (fun a => (seq a).val.toFinset)
+        U ∪ (univ : Finset (Fin (k + r))).biUnion (fun a => (seq a).val.toFinset)
       have hused_card : ∀ seq ∈ Prev, (usedVerts seq).card ≤ U.card + 2 * k + r := by
         intro seq hseq
-        obtain ⟨⟨s, _, hseq_s⟩, hseq_u, _⟩ := (Finset.mem_filter.mp hseq).2
+        obtain ⟨⟨s, _, hseq_s⟩, hseq_u, _⟩ := (mem_filter.mp hseq).2
         let W1 : Finset (Fin n) :=
-          (Finset.univ : Finset (Fin k)).biUnion (fun a => (s a).val.toFinset)
+          (univ : Finset (Fin k)).biUnion (fun a => (s a).val.toFinset)
         let W2 : Finset (Fin n) :=
-          (Finset.univ : Finset (Fin r)).image (fun i => Classical.choose (hseq_u i))
+          (univ : Finset (Fin r)).image (fun i => Classical.choose (hseq_u i))
         have hsub : usedVerts seq ⊆ U ∪ (W1 ∪ W2) := by
           intro x hx
-          rcases Finset.mem_union.mp hx with hxU | hxbi
-          · exact Finset.mem_union_left _ hxU
-          · obtain ⟨a, _, hxa⟩ := Finset.mem_biUnion.mp hxbi
+          rcases mem_union.mp hx with hxU | hxbi
+          · exact mem_union_left _ hxU
+          · obtain ⟨a, _, hxa⟩ := mem_biUnion.mp hxbi
             by_cases ha : a.val < k
-            · refine Finset.mem_union_right _ (Finset.mem_union_left _ ?_)
-              refine Finset.mem_biUnion.mpr ⟨⟨a.val, ha⟩, Finset.mem_univ _, ?_⟩
+            · refine mem_union_right _ (mem_union_left _ ?_)
+              refine mem_biUnion.mpr ⟨⟨a.val, ha⟩, mem_univ _, ?_⟩
               have haeq : a = ⟨a.val, by omega⟩ := Fin.ext rfl
               rw [haeq, hseq_s ⟨a.val, ha⟩] at hxa
               exact hxa
@@ -891,21 +893,21 @@ private lemma count_extend_by_high_deg (H : SimpleGraph (Fin n)) [DecidableRel H
               have hsp := Classical.choose_spec (hseq_u idx)
               rw [hsp.2, Sym2.mem_toFinset] at hxa
               rcases Sym2.mem_iff.mp hxa with rfl | rfl
-              · exact Finset.mem_union_left _ (hu_mem ⟨idx.val, by omega⟩)
-              · exact Finset.mem_union_right _ (Finset.mem_union_right _
-                  (Finset.mem_image.mpr ⟨idx, Finset.mem_univ _, rfl⟩))
+              · exact mem_union_left _ (hu_mem ⟨idx.val, by omega⟩)
+              · exact mem_union_right _ (mem_union_right _
+                  (mem_image.mpr ⟨idx, mem_univ _, rfl⟩))
         have hW1 : W1.card ≤ 2 * k := by
           calc
-            W1.card ≤ ∑ a : Fin k, (s a).val.toFinset.card := Finset.card_biUnion_le
-            _ ≤ ∑ _a : Fin k, 2 := Finset.sum_le_sum fun a _ => by
+            W1.card ≤ ∑ a : Fin k, (s a).val.toFinset.card := card_biUnion_le
+            _ ≤ ∑ _a : Fin k, 2 := sum_le_sum fun a _ => by
                 induction (s a).val using Sym2.ind with
-                | _ x y => simp only [Sym2.toFinset_mk_eq]; exact Finset.card_le_two
-            _ = 2 * k := by rw [Finset.sum_const, Finset.card_fin, smul_eq_mul, mul_comm]
-        have hW2 : W2.card ≤ r := Finset.card_image_le.trans (by rw [Finset.card_fin])
+                | _ x y => simp only [Sym2.toFinset_mk_eq]; exact card_le_two
+            _ = 2 * k := by rw [sum_const, card_fin, smul_eq_mul, mul_comm]
+        have hW2 : W2.card ≤ r := card_image_le.trans (by rw [card_fin])
         calc
-          (usedVerts seq).card ≤ (U ∪ (W1 ∪ W2)).card := Finset.card_le_card hsub
-          _ ≤ U.card + (W1 ∪ W2).card := Finset.card_union_le _ _
-          _ ≤ U.card + (W1.card + W2.card) := Nat.add_le_add_left (Finset.card_union_le _ _) _
+          (usedVerts seq).card ≤ (U ∪ (W1 ∪ W2)).card := card_le_card hsub
+          _ ≤ U.card + (W1 ∪ W2).card := card_union_le _ _
+          _ ≤ U.card + (W1.card + W2.card) := Nat.add_le_add_left (card_union_le _ _) _
           _ ≤ U.card + (2 * k + r) := Nat.add_le_add_left (Nat.add_le_add hW1 hW2) _
           _ = U.card + 2 * k + r := by omega
       let validNbrs (seq : Fin (k + r) → H.edgeSet) : Finset (Fin n) :=
@@ -915,19 +917,19 @@ private lemma count_extend_by_high_deg (H : SimpleGraph (Fin n)) [DecidableRel H
         have h1 := hused_card seq hseq
         have h2 : B + U.card + 2 * k + j ≤ H.degree ur := hdeg ⟨r, by omega⟩
         have h3 : (H.neighborFinset ur).card - (usedVerts seq).card ≤ (validNbrs seq).card :=
-          Finset.le_card_sdiff (usedVerts seq) (H.neighborFinset ur)
+          le_card_sdiff (usedVerts seq) (H.neighborFinset ur)
         rw [SimpleGraph.card_neighborFinset_eq_degree] at h3
         omega
       let extFn (seq : Fin (k + r) → H.edgeSet) (w : {x : Fin n // x ∈ validNbrs seq}) :
           Fin (k + (r + 1)) → H.edgeSet := fun a =>
         if ha : a.val < k + r then seq ⟨a.val, ha⟩
-        else ⟨s(ur, w.1), (SimpleGraph.mem_neighborFinset H ur w.1).mp (Finset.mem_sdiff.mp w.2).1⟩
+        else ⟨s(ur, w.1), (SimpleGraph.mem_neighborFinset H ur w.1).mp (mem_sdiff.mp w.2).1⟩
       let fib (seq : Fin (k + r) → H.edgeSet) : Finset (Fin (k + (r + 1)) → H.edgeSet) :=
         (validNbrs seq).attach.image (extFn seq)
       have hfib_card : ∀ seq, (fib seq).card = (validNbrs seq).card := by
         intro seq
-        rw [Finset.card_image_of_injective (validNbrs seq).attach]
-        · exact Finset.card_attach
+        rw [card_image_of_injective (validNbrs seq).attach]
+        · exact card_attach
         · intro w₁ w₂ heq
           have hlast := congrFun heq ⟨k + r, by omega⟩
           simp only [extFn, lt_irrefl, ↓reduceDIte] at hlast
@@ -938,10 +940,10 @@ private lemma count_extend_by_high_deg (H : SimpleGraph (Fin n)) [DecidableRel H
       have hfib_disj : Set.PairwiseDisjoint (Prev : Set _) fib := by
         intro s₁ _ s₂ _ hne
         show Disjoint (fib s₁) (fib s₂)
-        rw [Finset.disjoint_left]
+        rw [disjoint_left]
         intro seq h1 h2
-        obtain ⟨w₁, _, rfl⟩ := Finset.mem_image.mp h1
-        obtain ⟨w₂, _, heq⟩ := Finset.mem_image.mp h2
+        obtain ⟨w₁, _, rfl⟩ := mem_image.mp h1
+        obtain ⟨w₂, _, heq⟩ := mem_image.mp h2
         apply hne
         funext a
         have := congrFun heq ⟨a.val, by omega⟩
@@ -949,11 +951,11 @@ private lemma count_extend_by_high_deg (H : SimpleGraph (Fin n)) [DecidableRel H
         exact this.symm
       have hfib_sub : Prev.biUnion fib ⊆ Next := by
         intro seq hseq
-        obtain ⟨prev, hprev, hmem⟩ := Finset.mem_biUnion.mp hseq
-        obtain ⟨w, _, rfl⟩ := Finset.mem_image.mp hmem
-        obtain ⟨⟨s, hs, hprev_s⟩, hprev_u, hprev_disj⟩ := (Finset.mem_filter.mp hprev).2
-        have hw_not_used : w.1 ∉ usedVerts prev := (Finset.mem_sdiff.mp w.2).2
-        have hw_not_U : w.1 ∉ U := fun h => hw_not_used (Finset.mem_union_left _ h)
+        obtain ⟨prev, hprev, hmem⟩ := mem_biUnion.mp hseq
+        obtain ⟨w, _, rfl⟩ := mem_image.mp hmem
+        obtain ⟨⟨s, hs, hprev_s⟩, hprev_u, hprev_disj⟩ := (mem_filter.mp hprev).2
+        have hw_not_used : w.1 ∉ usedVerts prev := (mem_sdiff.mp w.2).2
+        have hw_not_U : w.1 ∉ U := fun h => hw_not_used (mem_union_left _ h)
         have hur_not_prev : ∀ a : Fin (k + r), ur ∉ (prev a).val := by
           intro a hur_mem
           by_cases ha : a.val < k
@@ -970,10 +972,10 @@ private lemma count_extend_by_high_deg (H : SimpleGraph (Fin n)) [DecidableRel H
             · exact hwiU (h2 ▸ hu_mem ⟨r, by omega⟩)
         have hw_not_prev : ∀ a : Fin (k + r), w.1 ∉ (prev a).val := by
           intro a hwa
-          exact hw_not_used (Finset.mem_union_right _
-            (Finset.mem_biUnion.mpr ⟨a, Finset.mem_univ _, Sym2.mem_toFinset.mpr hwa⟩))
-        rw [Finset.mem_filter]
-        refine ⟨Finset.mem_univ _, ⟨s, hs, fun a => ?_⟩, ?_, ?_⟩
+          exact hw_not_used (mem_union_right _
+            (mem_biUnion.mpr ⟨a, mem_univ _, Sym2.mem_toFinset.mpr hwa⟩))
+        rw [mem_filter]
+        refine ⟨mem_univ _, ⟨s, hs, fun a => ?_⟩, ?_, ?_⟩
         · simp only [extFn, show a.val < k + r by omega, ↓reduceDIte]
           exact hprev_s a
         · intro i
@@ -1005,93 +1007,93 @@ private lemma count_extend_by_high_deg (H : SimpleGraph (Fin n)) [DecidableRel H
       calc
         S.card * B ^ (r + 1) = (S.card * B ^ r) * B := by ring
         _ ≤ Prev.card * B := Nat.mul_le_mul_right B hprev_card
-        _ = ∑ _seq ∈ Prev, B := by rw [Finset.sum_const, smul_eq_mul]
-        _ ≤ ∑ seq ∈ Prev, (validNbrs seq).card := Finset.sum_le_sum hvalid_card
-        _ = ∑ seq ∈ Prev, (fib seq).card := Finset.sum_congr rfl fun seq _ => (hfib_card seq).symm
-        _ = (Prev.biUnion fib).card := (Finset.card_biUnion hfib_disj).symm
-        _ ≤ Next.card := Finset.card_le_card hfib_sub
-  refine (hind j le_rfl).trans (Finset.card_le_card ?_)
+        _ = ∑ _seq ∈ Prev, B := by rw [sum_const, smul_eq_mul]
+        _ ≤ ∑ seq ∈ Prev, (validNbrs seq).card := sum_le_sum hvalid_card
+        _ = ∑ seq ∈ Prev, (fib seq).card := sum_congr rfl fun seq _ => (hfib_card seq).symm
+        _ = (Prev.biUnion fib).card := (card_biUnion hfib_disj).symm
+        _ ≤ Next.card := card_le_card hfib_sub
+  refine (hind j le_rfl).trans (card_le_card ?_)
   intro seq hseq
-  rw [Finset.mem_filter] at hseq ⊢
-  exact ⟨Finset.mem_univ _, hseq.2.2.2⟩
+  rw [mem_filter] at hseq ⊢
+  exact ⟨mem_univ _, hseq.2.2.2⟩
 
 /-- Greedy low-degree matching count (Case 3):
 If every vertex outside `U` has degree `≤ Δ` in `H`, and at least `B + 2 * (k - 1) * Δ` edges of `H`
 avoid `U`, then there are at least `B ^ k` ordered `k`-matchings in `H` avoiding `U`. -/
-private lemma count_greedy_low_deg (H : SimpleGraph (Fin n)) [DecidableRel H.Adj]
+private lemma q18 (H : SimpleGraph (Fin n)) [DecidableRel H.Adj]
     {k B Δ : ℕ} (U : Finset (Fin n))
     (hΔ : ∀ x, x ∉ U → H.degree x ≤ Δ)
     (hE : B + 2 * (k - 1) * Δ ≤ (H.edgeFinset.filter fun e => ∀ x ∈ U, x ∉ e).card) :
     B ^ k ≤
-      (Finset.univ.filter (fun seq : Fin k → H.edgeSet =>
+      (univ.filter (fun seq : Fin k → H.edgeSet =>
         (∀ a : Fin k, ∀ x ∈ U, x ∉ (seq a).val) ∧
-        (∀ a b : Fin k, a ≠ b → EdgeDisj (seq a).val (seq b).val))).card := by
+        (∀ a b : Fin k, a ≠ b → q3 (seq a).val (seq b).val))).card := by
   let E_out : Finset (Sym2 (Fin n)) := H.edgeFinset.filter fun e => ∀ x ∈ U, x ∉ e
   have hind : ∀ (r : ℕ) (hr : r ≤ k),
       B ^ r ≤
-        (Finset.univ.filter (fun seq : Fin r → H.edgeSet =>
+        (univ.filter (fun seq : Fin r → H.edgeSet =>
           (∀ a : Fin r, ∀ x ∈ U, x ∉ (seq a).val) ∧
-          (∀ a b : Fin r, a ≠ b → EdgeDisj (seq a).val (seq b).val))).card := by
+          (∀ a b : Fin r, a ≠ b → q3 (seq a).val (seq b).val))).card := by
     intro r
     induction r with
     | zero =>
       intro _
       simp only [pow_zero]
-      exact Finset.card_pos.mpr ⟨Fin.elim0, Finset.mem_filter.mpr
-        ⟨Finset.mem_univ _, fun a => Fin.elim0 a, fun a => Fin.elim0 a⟩⟩
+      exact card_pos.mpr ⟨Fin.elim0, mem_filter.mpr
+        ⟨mem_univ _, fun a => Fin.elim0 a, fun a => Fin.elim0 a⟩⟩
     | succ r ih =>
       intro hr
       let Prev : Finset (Fin r → H.edgeSet) :=
-        Finset.univ.filter (fun seq : Fin r → H.edgeSet =>
+        univ.filter (fun seq : Fin r → H.edgeSet =>
           (∀ a : Fin r, ∀ x ∈ U, x ∉ (seq a).val) ∧
-          (∀ a b : Fin r, a ≠ b → EdgeDisj (seq a).val (seq b).val))
+          (∀ a b : Fin r, a ≠ b → q3 (seq a).val (seq b).val))
       let Next : Finset (Fin (r + 1) → H.edgeSet) :=
-        Finset.univ.filter (fun seq : Fin (r + 1) → H.edgeSet =>
+        univ.filter (fun seq : Fin (r + 1) → H.edgeSet =>
           (∀ a : Fin (r + 1), ∀ x ∈ U, x ∉ (seq a).val) ∧
-          (∀ a b : Fin (r + 1), a ≠ b → EdgeDisj (seq a).val (seq b).val))
+          (∀ a b : Fin (r + 1), a ≠ b → q3 (seq a).val (seq b).val))
       have hprev_card : B ^ r ≤ Prev.card := ih (by omega)
       let usedVerts (seq : Fin r → H.edgeSet) : Finset (Fin n) :=
-        (Finset.univ : Finset (Fin r)).biUnion (fun a => (seq a).val.toFinset)
+        (univ : Finset (Fin r)).biUnion (fun a => (seq a).val.toFinset)
       let validEdges (seq : Fin r → H.edgeSet) : Finset (Sym2 (Fin n)) :=
-        E_out.filter fun e => ∀ a : Fin r, EdgeDisj e (seq a).val
+        E_out.filter fun e => ∀ a : Fin r, q3 e (seq a).val
       have hvalid_card : ∀ seq ∈ Prev, B ≤ (validEdges seq).card := by
         intro seq hseq
-        obtain ⟨havoid, _⟩ := (Finset.mem_filter.mp hseq).2
+        obtain ⟨havoid, _⟩ := (mem_filter.mp hseq).2
         have hused_card : (usedVerts seq).card ≤ 2 * r := by
           calc
-            (usedVerts seq).card ≤ ∑ a : Fin r, (seq a).val.toFinset.card := Finset.card_biUnion_le
-            _ ≤ ∑ _a : Fin r, 2 := Finset.sum_le_sum fun a _ => by
+            (usedVerts seq).card ≤ ∑ a : Fin r, (seq a).val.toFinset.card := card_biUnion_le
+            _ ≤ ∑ _a : Fin r, 2 := sum_le_sum fun a _ => by
                 induction (seq a).val using Sym2.ind with
-                | _ x y => simp only [Sym2.toFinset_mk_eq]; exact Finset.card_le_two
-            _ = 2 * r := by rw [Finset.sum_const, Finset.card_fin, smul_eq_mul, mul_comm]
+                | _ x y => simp only [Sym2.toFinset_mk_eq]; exact card_le_two
+            _ = 2 * r := by rw [sum_const, card_fin, smul_eq_mul, mul_comm]
         have hused_out : ∀ x ∈ usedVerts seq, x ∉ U := by
           intro x hx hxU
-          obtain ⟨a, _, hxa⟩ := Finset.mem_biUnion.mp hx
+          obtain ⟨a, _, hxa⟩ := mem_biUnion.mp hx
           exact havoid a x hxU (Sym2.mem_toFinset.mp hxa)
         have hhit_le : (E_out \ validEdges seq).card ≤ 2 * r * Δ := by
           have hsub : E_out \ validEdges seq ⊆
               H.edgeFinset.filter fun e => ∃ x ∈ usedVerts seq, x ∈ e := by
             intro e he
-            obtain ⟨heOut, hnotv⟩ := Finset.mem_sdiff.mp he
-            have heH : e ∈ H.edgeFinset := (Finset.mem_filter.mp heOut).1
-            rw [Finset.mem_filter] at hnotv
+            obtain ⟨heOut, hnotv⟩ := mem_sdiff.mp he
+            have heH : e ∈ H.edgeFinset := (mem_filter.mp heOut).1
+            rw [mem_filter] at hnotv
             push Not at hnotv
             obtain ⟨a, ha⟩ := hnotv heOut
-            unfold EdgeDisj at ha
+            unfold q3 at ha
             push Not at ha
             obtain ⟨x, hxe, hxa⟩ := ha
-            exact Finset.mem_filter.mpr ⟨heH, x,
-              Finset.mem_biUnion.mpr ⟨a, Finset.mem_univ _, Sym2.mem_toFinset.mpr hxa⟩, hxe⟩
+            exact mem_filter.mpr ⟨heH, x,
+              mem_biUnion.mpr ⟨a, mem_univ _, Sym2.mem_toFinset.mpr hxa⟩, hxe⟩
           calc
             (E_out \ validEdges seq).card
               ≤ (H.edgeFinset.filter fun e => ∃ x ∈ usedVerts seq, x ∈ e).card :=
-                Finset.card_le_card hsub
-            _ ≤ ∑ x ∈ usedVerts seq, H.degree x := card_edges_hitting_le_sum_deg H _
-            _ ≤ ∑ _x ∈ usedVerts seq, Δ := Finset.sum_le_sum fun x hx => hΔ x (hused_out x hx)
-            _ = (usedVerts seq).card * Δ := by rw [Finset.sum_const, smul_eq_mul]
+                card_le_card hsub
+            _ ≤ ∑ x ∈ usedVerts seq, H.degree x := q13 H _
+            _ ≤ ∑ _x ∈ usedVerts seq, Δ := sum_le_sum fun x hx => hΔ x (hused_out x hx)
+            _ = (usedVerts seq).card * Δ := by rw [sum_const, smul_eq_mul]
             _ ≤ (2 * r) * Δ := Nat.mul_le_mul_right Δ hused_card
-        have hvsub : validEdges seq ⊆ E_out := Finset.filter_subset _ _
-        have hsplit := Finset.card_sdiff_add_card_eq_card hvsub
+        have hvsub : validEdges seq ⊆ E_out := filter_subset _ _
+        have hsplit := card_sdiff_add_card_eq_card hvsub
         have hrk : 2 * r * Δ ≤ 2 * (k - 1) * Δ :=
           Nat.mul_le_mul_right Δ (Nat.mul_le_mul_left 2 (by omega))
         have hE' : B + 2 * (k - 1) * Δ ≤ E_out.card := hE
@@ -1099,13 +1101,13 @@ private lemma count_greedy_low_deg (H : SimpleGraph (Fin n)) [DecidableRel H.Adj
       let extFn (seq : Fin r → H.edgeSet) (e : {e : Sym2 (Fin n) // e ∈ validEdges seq}) :
           Fin (r + 1) → H.edgeSet := fun a =>
         if ha : a.val < r then seq ⟨a.val, ha⟩
-        else ⟨e.1, SimpleGraph.mem_edgeFinset.mp (Finset.mem_filter.mp (Finset.mem_filter.mp e.2).1).1⟩
+        else ⟨e.1, SimpleGraph.mem_edgeFinset.mp (mem_filter.mp (mem_filter.mp e.2).1).1⟩
       let fib (seq : Fin r → H.edgeSet) : Finset (Fin (r + 1) → H.edgeSet) :=
         (validEdges seq).attach.image (extFn seq)
       have hfib_card : ∀ seq, (fib seq).card = (validEdges seq).card := by
         intro seq
-        rw [Finset.card_image_of_injective (validEdges seq).attach]
-        · exact Finset.card_attach
+        rw [card_image_of_injective (validEdges seq).attach]
+        · exact card_attach
         · intro e₁ e₂ heq
           have hlast := congrFun heq ⟨r, by omega⟩
           simp only [extFn, lt_irrefl, ↓reduceDIte] at hlast
@@ -1114,10 +1116,10 @@ private lemma count_greedy_low_deg (H : SimpleGraph (Fin n)) [DecidableRel H.Adj
       have hfib_disj : Set.PairwiseDisjoint (Prev : Set _) fib := by
         intro s₁ _ s₂ _ hne
         show Disjoint (fib s₁) (fib s₂)
-        rw [Finset.disjoint_left]
+        rw [disjoint_left]
         intro seq h1 h2
-        obtain ⟨e₁, _, rfl⟩ := Finset.mem_image.mp h1
-        obtain ⟨e₂, _, heq⟩ := Finset.mem_image.mp h2
+        obtain ⟨e₁, _, rfl⟩ := mem_image.mp h1
+        obtain ⟨e₂, _, heq⟩ := mem_image.mp h2
         apply hne
         funext a
         have := congrFun heq ⟨a.val, by omega⟩
@@ -1125,13 +1127,13 @@ private lemma count_greedy_low_deg (H : SimpleGraph (Fin n)) [DecidableRel H.Adj
         exact this.symm
       have hfib_sub : Prev.biUnion fib ⊆ Next := by
         intro seq hseq
-        obtain ⟨prev, hprev, hmem⟩ := Finset.mem_biUnion.mp hseq
-        obtain ⟨e, _, rfl⟩ := Finset.mem_image.mp hmem
-        obtain ⟨havoid, hdisj⟩ := (Finset.mem_filter.mp hprev).2
-        have he_out : ∀ x ∈ U, x ∉ e.1 := (Finset.mem_filter.mp (Finset.mem_filter.mp e.2).1).2
-        have he_disj : ∀ a : Fin r, EdgeDisj e.1 (prev a).val := (Finset.mem_filter.mp e.2).2
-        rw [Finset.mem_filter]
-        refine ⟨Finset.mem_univ _, ?_, ?_⟩
+        obtain ⟨prev, hprev, hmem⟩ := mem_biUnion.mp hseq
+        obtain ⟨e, _, rfl⟩ := mem_image.mp hmem
+        obtain ⟨havoid, hdisj⟩ := (mem_filter.mp hprev).2
+        have he_out : ∀ x ∈ U, x ∉ e.1 := (mem_filter.mp (mem_filter.mp e.2).1).2
+        have he_disj : ∀ a : Fin r, q3 e.1 (prev a).val := (mem_filter.mp e.2).2
+        rw [mem_filter]
+        refine ⟨mem_univ _, ?_, ?_⟩
         · intro a x hxU
           by_cases ha : a.val < r
           · simp only [extFn, ha, ↓reduceDIte]; exact havoid ⟨a.val, ha⟩ x hxU
@@ -1142,24 +1144,24 @@ private lemma count_greedy_low_deg (H : SimpleGraph (Fin n)) [DecidableRel H.Adj
             exact hdisj ⟨a.val, ha⟩ ⟨b.val, hb⟩
               (fun h => hab (Fin.ext (by have := congrArg Fin.val h; exact this)))
           · simp only [extFn, ha, hb, ↓reduceDIte]
-            exact edgeDisj_symm (he_disj ⟨a.val, ha⟩)
+            exact q4 (he_disj ⟨a.val, ha⟩)
           · simp only [extFn, ha, hb, ↓reduceDIte]
             exact he_disj ⟨b.val, hb⟩
           · exfalso; exact hab (Fin.ext (by omega))
       calc
         B ^ (r + 1) = B ^ r * B := by ring
         _ ≤ Prev.card * B := Nat.mul_le_mul_right B hprev_card
-        _ = ∑ _seq ∈ Prev, B := by rw [Finset.sum_const, smul_eq_mul]
-        _ ≤ ∑ seq ∈ Prev, (validEdges seq).card := Finset.sum_le_sum hvalid_card
-        _ = ∑ seq ∈ Prev, (fib seq).card := Finset.sum_congr rfl fun seq _ => (hfib_card seq).symm
-        _ = (Prev.biUnion fib).card := (Finset.card_biUnion hfib_disj).symm
-        _ ≤ Next.card := Finset.card_le_card hfib_sub
+        _ = ∑ _seq ∈ Prev, B := by rw [sum_const, smul_eq_mul]
+        _ ≤ ∑ seq ∈ Prev, (validEdges seq).card := sum_le_sum hvalid_card
+        _ = ∑ seq ∈ Prev, (fib seq).card := sum_congr rfl fun seq _ => (hfib_card seq).symm
+        _ = (Prev.biUnion fib).card := (card_biUnion hfib_disj).symm
+        _ ≤ Next.card := card_le_card hfib_sub
   exact hind k le_rfl
 
 /-- Unified heavy-target pigeonhole lemma for Case 2:
 Among `> k` candidate targets `B`, there is one targeted by at most `|S i| / 2` elements of each
 `S i` (`i : Fin k`). -/
-private lemma exists_non_heavy {α β : Type*} [DecidableEq α] [DecidableEq β]
+private lemma q19 {α β : Type*} [DecidableEq α] [DecidableEq β]
     {k : ℕ} (B : Finset α) (S : Fin k → Finset β) (g : β → Option α)
     (hB : k < B.card) :
     ∃ b ∈ B, ∀ i : Fin k, ((S i).filter fun e => g e = some b).card ≤ (S i).card / 2 := by
@@ -1169,46 +1171,46 @@ private lemma exists_non_heavy {α β : Type*} [DecidableEq α] [DecidableEq β]
     intro i
     by_contra hgt
     have h2 : 1 < (Bad i).card := by omega
-    obtain ⟨b₁, hb₁, b₂, hb₂, hne⟩ := Finset.one_lt_card.mp h2
-    have h1 := (Finset.mem_filter.mp hb₁).2
-    have h2' := (Finset.mem_filter.mp hb₂).2
+    obtain ⟨b₁, hb₁, b₂, hb₂, hne⟩ := one_lt_card.mp h2
+    have h1 := (mem_filter.mp hb₁).2
+    have h2' := (mem_filter.mp hb₂).2
     let F₁ := (S i).filter fun e => g e = some b₁
     let F₂ := (S i).filter fun e => g e = some b₂
     have hdisj : Disjoint F₁ F₂ := by
-      rw [Finset.disjoint_left]
+      rw [disjoint_left]
       intro e he1 he2
-      have g1 := (Finset.mem_filter.mp he1).2
-      have g2 := (Finset.mem_filter.mp he2).2
+      have g1 := (mem_filter.mp he1).2
+      have g2 := (mem_filter.mp he2).2
       exact hne (Option.some.inj (g1.symm.trans g2))
-    have hsub : F₁ ∪ F₂ ⊆ S i := Finset.union_subset (Finset.filter_subset _ _) (Finset.filter_subset _ _)
-    have hle := Finset.card_le_card hsub
-    rw [Finset.card_union_of_disjoint hdisj] at hle
+    have hsub : F₁ ∪ F₂ ⊆ S i := union_subset (filter_subset _ _) (filter_subset _ _)
+    have hle := card_le_card hsub
+    rw [card_union_of_disjoint hdisj] at hle
     have h1' : (S i).card / 2 < F₁.card := h1
     have h2'' : (S i).card / 2 < F₂.card := h2'
     omega
-  have hunion : (Finset.univ.biUnion Bad).card ≤ k := by
+  have hunion : (univ.biUnion Bad).card ≤ k := by
     calc
-      (Finset.univ.biUnion Bad).card ≤ ∑ i : Fin k, (Bad i).card := Finset.card_biUnion_le
-      _ ≤ ∑ _i : Fin k, 1 := Finset.sum_le_sum fun i _ => hBad_le i
-      _ = k := by rw [Finset.sum_const, Finset.card_fin, smul_eq_mul, mul_one]
-  have hdiff : (B \ Finset.univ.biUnion Bad).Nonempty := by
-    rw [Finset.nonempty_iff_ne_empty]
+      (univ.biUnion Bad).card ≤ ∑ i : Fin k, (Bad i).card := card_biUnion_le
+      _ ≤ ∑ _i : Fin k, 1 := sum_le_sum fun i _ => hBad_le i
+      _ = k := by rw [sum_const, card_fin, smul_eq_mul, mul_one]
+  have hdiff : (B \ univ.biUnion Bad).Nonempty := by
+    rw [nonempty_iff_ne_empty]
     intro hemp
-    have hsub : B ⊆ Finset.univ.biUnion Bad := Finset.sdiff_eq_empty_iff_subset.mp hemp
-    have := Finset.card_le_card hsub
+    have hsub : B ⊆ univ.biUnion Bad := sdiff_eq_empty_iff_subset.mp hemp
+    have := card_le_card hsub
     omega
   obtain ⟨b, hb⟩ := hdiff
-  obtain ⟨hbB, hbnot⟩ := Finset.mem_sdiff.mp hb
+  obtain ⟨hbB, hbnot⟩ := mem_sdiff.mp hb
   refine ⟨b, hbB, fun i => ?_⟩
   by_contra hgt
   push Not at hgt
-  exact hbnot (Finset.mem_biUnion.mpr ⟨i, Finset.mem_univ _, Finset.mem_filter.mpr ⟨hbB, hgt⟩⟩)
+  exact hbnot (mem_biUnion.mpr ⟨i, mem_univ _, mem_filter.mpr ⟨hbB, hgt⟩⟩)
 
 /-- Exact `ℕ` inductive selection for Case 2:
 From `m` stars `E i` centered at distinct vertices `u i` with all other endpoints outside `range u`
 and each `|E i| ≥ 2 ^ m * (m + 8) - 4`, greedily select `m` pairwise-disjoint, pairwise-`g`-free
 edges! -/
-private lemma case2_pick {H : SimpleGraph (Fin n)} (g : H.edgeSet → Option H.edgeSet)
+private lemma q20 {H : SimpleGraph (Fin n)} (g : H.edgeSet → Option H.edgeSet)
     (hg : ∀ e, g e ≠ some e) :
     ∀ (m : ℕ) (u : Fin m → Fin n) (_hu_inj : Function.Injective u)
       (E : Fin m → Finset H.edgeSet),
@@ -1217,7 +1219,7 @@ private lemma case2_pick {H : SimpleGraph (Fin n)} (g : H.edgeSet → Option H.e
       (∀ i : Fin m, 2 ^ m * (m + 8) - 4 ≤ (E i).card) →
       ∃ seq : Fin m → H.edgeSet,
         (∀ i : Fin m, seq i ∈ E i) ∧
-        (∀ i j : Fin m, i ≠ j → EdgeDisj (seq i).val (seq j).val) ∧
+        (∀ i j : Fin m, i ≠ j → q3 (seq i).val (seq j).val) ∧
         (∀ i j : Fin m, g (seq i) ≠ some (seq j)) := by
   classical
   intro m
@@ -1236,26 +1238,26 @@ private lemma case2_pick {H : SimpleGraph (Fin n)} (g : H.edgeSet → Option H.e
         have h1 : 2 * 1 ≤ 2 * 2 ^ m := Nat.mul_le_mul_left 2 hpow
         exact Nat.mul_le_mul h1 (by omega)
       omega
-    obtain ⟨e₀, he₀_mem, he₀_nh⟩ := exists_non_heavy (E 0) (fun i : Fin m => E i.succ) g hB
+    obtain ⟨e₀, he₀_mem, he₀_nh⟩ := q19 (E 0) (fun i : Fin m => E i.succ) g hB
     obtain ⟨x₀, hx₀_out, he₀_eq⟩ := hE_form 0 e₀ he₀_mem
     let E' : Fin m → Finset H.edgeSet := fun i =>
-      (E i.succ).filter fun e => EdgeDisj e₀.val e.val ∧ g e ≠ some e₀ ∧ g e₀ ≠ some e
+      (E i.succ).filter fun e => q3 e₀.val e.val ∧ g e ≠ some e₀ ∧ g e₀ ≠ some e
     have hE'_card : ∀ i : Fin m, 2 ^ m * (m + 8) - 4 ≤ (E' i).card := by
       intro i
-      let BadDisj := (E i.succ).filter fun e => ¬ EdgeDisj e₀.val e.val
+      let BadDisj := (E i.succ).filter fun e => ¬ q3 e₀.val e.val
       let BadIn := (E i.succ).filter fun e => g e = some e₀
       let BadOut := (E i.succ).filter fun e => g e₀ = some e
       have hBadDisj : BadDisj.card ≤ 1 := by
-        rw [Finset.card_le_one]
+        rw [card_le_one]
         intro a ha b hb
-        have haE := (Finset.mem_filter.mp ha).1
-        have haD := (Finset.mem_filter.mp ha).2
-        have hbE := (Finset.mem_filter.mp hb).1
-        have hbD := (Finset.mem_filter.mp hb).2
+        have haE := (mem_filter.mp ha).1
+        have haD := (mem_filter.mp ha).2
+        have hbE := (mem_filter.mp hb).1
+        have hbD := (mem_filter.mp hb).2
         obtain ⟨xa, hxa_out, ha_eq⟩ := hE_form i.succ a haE
         obtain ⟨xb, hxb_out, hb_eq⟩ := hE_form i.succ b hbE
         have hxa_eq : xa = x₀ := by
-          unfold EdgeDisj at haD; push Not at haD
+          unfold q3 at haD; push Not at haD
           obtain ⟨z, hz0, hza⟩ := haD
           rw [he₀_eq] at hz0; rw [ha_eq] at hza
           rcases Sym2.mem_iff.mp hz0 with rfl | rfl <;>
@@ -1265,7 +1267,7 @@ private lemma case2_pick {H : SimpleGraph (Fin n)} (g : H.edgeSet → Option H.e
           · exact absurd h1 (hx₀_out i.succ)
           · exact h2.symm
         have hxb_eq : xb = x₀ := by
-          unfold EdgeDisj at hbD; push Not at hbD
+          unfold q3 at hbD; push Not at hbD
           obtain ⟨z, hz0, hzb⟩ := hbD
           rw [he₀_eq] at hz0; rw [hb_eq] at hzb
           rcases Sym2.mem_iff.mp hz0 with rfl | rfl <;>
@@ -1278,33 +1280,33 @@ private lemma case2_pick {H : SimpleGraph (Fin n)} (g : H.edgeSet → Option H.e
         rw [ha_eq, hb_eq, hxa_eq, hxb_eq]
       have hBadIn : BadIn.card ≤ (E i.succ).card / 2 := he₀_nh i
       have hBadOut : BadOut.card ≤ 1 := by
-        rw [Finset.card_le_one]
+        rw [card_le_one]
         intro a ha b hb
-        have h1 := (Finset.mem_filter.mp ha).2
-        have h2 := (Finset.mem_filter.mp hb).2
+        have h1 := (mem_filter.mp ha).2
+        have h2 := (mem_filter.mp hb).2
         exact Option.some.inj (h1.symm.trans h2)
       have hsub : E i.succ \ E' i ⊆ BadDisj ∪ BadIn ∪ BadOut := by
         intro e he
-        obtain ⟨heE, hnot⟩ := Finset.mem_sdiff.mp he
-        simp only [E', Finset.mem_filter, not_and] at hnot
+        obtain ⟨heE, hnot⟩ := mem_sdiff.mp he
+        simp only [E', mem_filter, not_and] at hnot
         have hfail := hnot heE
-        by_cases h1 : EdgeDisj e₀.val e.val
+        by_cases h1 : q3 e₀.val e.val
         · by_cases h2 : g e = some e₀
-          · exact Finset.mem_union_left _ (Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨heE, h2⟩))
+          · exact mem_union_left _ (mem_union_right _ (mem_filter.mpr ⟨heE, h2⟩))
           · have h3 : g e₀ = some e := by
               by_contra hc; exact hfail h1 h2 hc
-            exact Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨heE, h3⟩)
-        · exact Finset.mem_union_left _ (Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨heE, h1⟩))
+            exact mem_union_right _ (mem_filter.mpr ⟨heE, h3⟩)
+        · exact mem_union_left _ (mem_union_left _ (mem_filter.mpr ⟨heE, h1⟩))
       have hsdiff_le : (E i.succ \ E' i).card ≤ (E i.succ).card / 2 + 2 := by
         calc
-          (E i.succ \ E' i).card ≤ (BadDisj ∪ BadIn ∪ BadOut).card := Finset.card_le_card hsub
-          _ ≤ (BadDisj ∪ BadIn).card + BadOut.card := Finset.card_union_le _ _
+          (E i.succ \ E' i).card ≤ (BadDisj ∪ BadIn ∪ BadOut).card := card_le_card hsub
+          _ ≤ (BadDisj ∪ BadIn).card + BadOut.card := card_union_le _ _
           _ ≤ BadDisj.card + BadIn.card + BadOut.card :=
-              Nat.add_le_add_right (Finset.card_union_le _ _) _
+              Nat.add_le_add_right (card_union_le _ _) _
           _ ≤ 1 + (E i.succ).card / 2 + 1 := by omega
           _ = (E i.succ).card / 2 + 2 := by omega
-      have hE'sub : E' i ⊆ E i.succ := Finset.filter_subset _ _
-      have hsplit := Finset.card_sdiff_add_card_eq_card hE'sub
+      have hE'sub : E' i ⊆ E i.succ := filter_subset _ _
+      have hsplit := card_sdiff_add_card_eq_card hE'sub
       have hEi := hE_card i.succ
       have hstep : 2 * (2 ^ m * (m + 8) - 4) + 4 ≤ 2 ^ (m + 1) * (m + 1 + 8) - 4 := by
         have hpow : 1 ≤ 2 ^ m := Nat.one_le_pow m 2 (by omega)
@@ -1323,24 +1325,24 @@ private lemma case2_pick {H : SimpleGraph (Fin n)} (g : H.edgeSet → Option H.e
     obtain ⟨seq', hseq'_mem, hseq'_disj, hseq'_g⟩ :=
       ih (fun i => u i.succ) (fun a b h => Fin.succ_injective _ (hu_inj h)) E'
         (fun i e he => by
-          obtain ⟨x, hx, heq⟩ := hE_form i.succ e (Finset.mem_filter.mp he).1
+          obtain ⟨x, hx, heq⟩ := hE_form i.succ e (mem_filter.mp he).1
           exact ⟨x, fun j => hx j.succ, heq⟩)
         hE'_card
     refine ⟨Fin.cons e₀ seq', ?_, ?_, ?_⟩
     · intro i
       refine Fin.cases ?_ ?_ i
       · simp only [Fin.cons_zero]; exact he₀_mem
-      · intro j; simp only [Fin.cons_succ]; exact (Finset.mem_filter.mp (hseq'_mem j)).1
+      · intro j; simp only [Fin.cons_succ]; exact (mem_filter.mp (hseq'_mem j)).1
     · intro i j
       refine Fin.cases ?_ ?_ i
       · refine Fin.cases ?_ ?_ j
         · intro hij; exact absurd rfl hij
         · intro b _; simp only [Fin.cons_zero, Fin.cons_succ]
-          exact (Finset.mem_filter.mp (hseq'_mem b)).2.1
+          exact (mem_filter.mp (hseq'_mem b)).2.1
       · intro a
         refine Fin.cases ?_ ?_ j
         · intro _; simp only [Fin.cons_zero, Fin.cons_succ]
-          exact edgeDisj_symm (Finset.mem_filter.mp (hseq'_mem a)).2.1
+          exact q4 (mem_filter.mp (hseq'_mem a)).2.1
         · intro b hij; simp only [Fin.cons_succ]
           exact hseq'_disj a b (fun h => hij (congrArg Fin.succ h))
     · intro i j
@@ -1348,24 +1350,24 @@ private lemma case2_pick {H : SimpleGraph (Fin n)} (g : H.edgeSet → Option H.e
       · refine Fin.cases ?_ ?_ j
         · simp only [Fin.cons_zero]; exact hg e₀
         · intro b; simp only [Fin.cons_zero, Fin.cons_succ]
-          exact (Finset.mem_filter.mp (hseq'_mem b)).2.2.2
+          exact (mem_filter.mp (hseq'_mem b)).2.2.2
       · intro a
         refine Fin.cases ?_ ?_ j
         · simp only [Fin.cons_zero, Fin.cons_succ]
-          exact (Finset.mem_filter.mp (hseq'_mem a)).2.2.1
+          exact (mem_filter.mp (hseq'_mem a)).2.2.1
         · intro b; simp only [Fin.cons_succ]; exact hseq'_g a b
 
-/-- Main upper bound: for `t ≥ 3` and `n ≥ n₀(t)`, no graph with `m ≥ targetM t n + 1` edges
+/-- Main upper bound: for `t ≥ 3` and `n ≥ n₀(t)`, no graph with `m ≥ q0 t n + 1` edges
 has a `BadEdgeMap`. -/
 private lemma upper_bound_aux (t : ℕ) (ht : 3 ≤ t) :
-    ∃ n₀ : ℕ, ∀ n : ℕ, n₀ ≤ n → ∀ m ∈ attainable t n, m ≤ targetM t n := by
+    ∃ n₀ : ℕ, ∀ n : ℕ, n₀ ≤ n → ∀ m ∈ attainable t n, m ≤ q0 t n := by
   let D : ℕ := 9 ^ t * t ^ (t + 1)
   let n₀ : ℕ := 100 * D + 2 ^ (t + 2) * (t + 8) + 100
   refine ⟨n₀, fun n hn m hm => ?_⟩
   by_contra hgt
   push Not at hgt
   obtain ⟨G, f, hcardG, hbadG⟩ := hm
-  obtain ⟨H, hDecH, g, hcardH, hbadH⟩ := reduce_to_exact_edges hbadG (by omega)
+  obtain ⟨H, hDecH, g, hcardH, hbadH⟩ := q7 hbadG (by omega)
   let : DecidableRel H.Adj := hDecH
   have hD_pos : 1 ≤ D := Nat.mul_pos (Nat.pow_pos (by omega)) (Nat.pow_pos (by omega))
   have ht2_le_D : t * t ≤ D := by
@@ -1380,7 +1382,7 @@ private lemma upper_bound_aux (t : ℕ) (ht : 3 ≤ t) :
     have : t ≤ t * t := Nat.le_mul_self t
     omega
   have hE_le_tn : H.edgeFinset.card ≤ t * n := by
-    rw [hcardH, targetM]
+    rw [hcardH, q0]
     have hch : (t - 1).choose 2 ≤ (t - 1) * (t - 1) := by
       have h := Nat.choose_two_right (t - 1)
       have h1 : (t - 1) * (t - 1 - 1) / 2 ≤ (t - 1) * (t - 1) := by
@@ -1427,7 +1429,7 @@ private lemma upper_bound_aux (t : ℕ) (ht : 3 ≤ t) :
       _ ≤ (9 ^ t * t ^ (t + 1)) * B ^ (t - 1) :=
           Nat.mul_le_mul_right _ (Nat.mul_le_mul_right _ h9)
       _ = D * B ^ (t - 1) := rfl
-  obtain ⟨u, hu_desc⟩ := exists_deg_sorted H
+  obtain ⟨u, hu_desc⟩ := q16 H
   have hB_pos : 0 < B ^ (t - 1) := Nat.pow_pos (by omega)
   by_cases hcase3 : H.degree (u ⟨t - 2, by omega⟩) ≤ n / 4
   · -- CASE 3: `d_{t-2} ≤ n / 4`
@@ -1449,9 +1451,9 @@ private lemma upper_bound_aux (t : ℕ) (ht : 3 ≤ t) :
     let uPrefix : Fin j → Fin n := fun i => u ⟨i.val, by omega⟩
     have huPrefix_inj : Function.Injective uPrefix := fun a b h =>
       Fin.ext (by have := congrArg Fin.val (u.injective h); exact this)
-    let U : Finset (Fin n) := Finset.univ.image uPrefix
+    let U : Finset (Fin n) := univ.image uPrefix
     have hU_card : U.card = j := by
-      rw [Finset.card_image_of_injective Finset.univ huPrefix_inj, Finset.card_fin]
+      rw [card_image_of_injective univ huPrefix_inj, card_fin]
     have hΔ : ∀ x : Fin n, x ∉ U → H.degree x ≤ n / 4 := by
       intro x hxU
       let idx : Fin n := u.symm x
@@ -1460,7 +1462,7 @@ private lemma upper_bound_aux (t : ℕ) (ht : 3 ≤ t) :
         by_contra hlt
         push Not at hlt
         apply hxU
-        exact Finset.mem_image.mpr ⟨⟨idx.val, hlt⟩, Finset.mem_univ _, hx_eq⟩
+        exact mem_image.mpr ⟨⟨idx.val, hlt⟩, mem_univ _, hx_eq⟩
       rw [← hx_eq]
       exact (hu_desc ⟨j, by omega⟩ idx hidx_ge).trans hj_deg
     have hE_out : B + 2 * (k - 1) * (n / 4) ≤
@@ -1468,26 +1470,26 @@ private lemma upper_bound_aux (t : ℕ) (ht : 3 ≤ t) :
       have htouch : (H.edgeFinset.filter fun e => ∃ x ∈ U, x ∈ e).card ≤ j * n := by
         calc
           (H.edgeFinset.filter fun e => ∃ x ∈ U, x ∈ e).card
-            ≤ ∑ x ∈ U, H.degree x := card_edges_hitting_le_sum_deg H U
-          _ ≤ ∑ _x ∈ U, n := Finset.sum_le_sum fun x _ => le_of_lt (by
+            ≤ ∑ x ∈ U, H.degree x := q13 H U
+          _ ≤ ∑ _x ∈ U, n := sum_le_sum fun x _ => le_of_lt (by
               rw [← SimpleGraph.card_neighborFinset_eq_degree]
-              have hsub : H.neighborFinset x ⊆ Finset.univ.erase x := by
+              have hsub : H.neighborFinset x ⊆ univ.erase x := by
                 intro y hy
                 rw [SimpleGraph.mem_neighborFinset] at hy
-                exact Finset.mem_erase.mpr ⟨(H.ne_of_adj hy).symm, Finset.mem_univ y⟩
-              have hlt := Finset.card_le_card hsub
-              rw [Finset.card_erase_of_mem (Finset.mem_univ x), Finset.card_fin] at hlt
+                exact mem_erase.mpr ⟨(H.ne_of_adj hy).symm, mem_univ y⟩
+              have hlt := card_le_card hsub
+              rw [card_erase_of_mem (mem_univ x), card_fin] at hlt
               omega)
-          _ = j * n := by rw [Finset.sum_const, hU_card, smul_eq_mul]
+          _ = j * n := by rw [sum_const, hU_card, smul_eq_mul]
       have hpart : (H.edgeFinset.filter fun e => ∀ x ∈ U, x ∉ e).card +
           (H.edgeFinset.filter fun e => ∃ x ∈ U, x ∈ e).card = H.edgeFinset.card := by
         have hcomp : H.edgeFinset.filter (fun e => ∃ x ∈ U, x ∈ e) =
             H.edgeFinset.filter (fun e => ¬ ∀ x ∈ U, x ∉ e) := by
           ext e; simp
         rw [hcomp]
-        exact card_filter_add_not H.edgeFinset (fun e => ∀ x ∈ U, x ∉ e)
+        exact q10 H.edgeFinset (fun e => ∀ x ∈ U, x ∉ e)
       have hH_lb : (k - 1) * n + j * n ≤ H.edgeFinset.card + t * t := by
-        rw [hcardH, targetM]
+        rw [hcardH, q0]
         have hkjn : (k - 1) * n + j * n = (t - 1) * n := by
           rw [← Nat.add_mul]; congr 1; omega
         have hmul : (t - 1) * (n - t + 1) + (t - 1) * (t - 1) = (t - 1) * n := by
@@ -1508,22 +1510,22 @@ private lemma upper_bound_aux (t : ℕ) (ht : 3 ≤ t) :
           _ ≤ (k - 1) * (n / 2) := Nat.mul_le_mul_right _ (by omega)
       omega
     let S : Finset (Fin k → H.edgeSet) :=
-      Finset.univ.filter fun seq : Fin k → H.edgeSet =>
+      univ.filter fun seq : Fin k → H.edgeSet =>
         (∀ a : Fin k, ∀ x ∈ U, x ∉ (seq a).val) ∧
-        (∀ a b : Fin k, a ≠ b → EdgeDisj (seq a).val (seq b).val)
-    have hS_card : B ^ k ≤ S.card := count_greedy_low_deg H U hΔ hE_out
+        (∀ a b : Fin k, a ≠ b → q3 (seq a).val (seq b).val)
+    have hS_card : B ^ k ≤ S.card := q18 H U hΔ hE_out
     have hhi_ext : ∀ i : Fin j, B + U.card + 2 * k + j ≤ H.degree (uPrefix i) := by
       intro i
       dsimp only [uPrefix]
       have hi := hhi_deg i
       have ht_le_D : t ≤ D := le_trans (Nat.le_mul_self t) ht2_le_D
       omega
-    have hext := count_extend_by_high_deg H U uPrefix huPrefix_inj
-      (fun i => Finset.mem_image.mpr ⟨i, Finset.mem_univ _, rfl⟩)
+    have hext := q17 H U uPrefix huPrefix_inj
+      (fun i => mem_image.mpr ⟨i, mem_univ _, rfl⟩)
       hhi_ext S
-      (fun s hs => (Finset.mem_filter.mp hs).2.2)
-      (fun s hs => (Finset.mem_filter.mp hs).2.1)
-    rw [card_matchings_congr (H := H) hkj] at hext
+      (fun s hs => (mem_filter.mp hs).2.2)
+      (fun s hs => (mem_filter.mp hs).2.1)
+    rw [q11 (H := H) hkj] at hext
     have hpow_eq : B ^ k * B ^ j = B ^ t := by rw [← pow_add, hkj]
     have hBt_gt : D * B ^ (t - 1) < B ^ t := by
       have hbt : B ^ t = B * B ^ (t - 1) := by
@@ -1534,22 +1536,22 @@ private lemma upper_bound_aux (t : ℕ) (ht : 3 ≤ t) :
       rw [hbt]
       exact Nat.mul_lt_mul_of_pos_right (by omega) hB_pos
     have hmany : t * t * H.edgeFinset.card ^ (t - 1) <
-        (Finset.univ.filter (fun seq : Fin t → H.edgeSet =>
-          ∀ a b : Fin t, a ≠ b → EdgeDisj (seq a).val (seq b).val)).card := by
+        (univ.filter (fun seq : Fin t → H.edgeSet =>
+          ∀ a b : Fin t, a ≠ b → q3 (seq a).val (seq b).val)).card := by
       calc
         t * t * H.edgeFinset.card ^ (t - 1) ≤ D * B ^ (t - 1) := hbad_bound
         _ < B ^ t := hBt_gt
         _ = B ^ k * B ^ j := hpow_eq.symm
         _ ≤ S.card * B ^ j := Nat.mul_le_mul_right _ hS_card
         _ ≤ _ := hext
-    exact not_partialBadMap_of_many_matchings hbadH hmany
+    exact q9 hbadH hmany
   · push Not at hcase3
     let uTop : Fin (t - 1) → Fin n := fun i => u ⟨i.val, by omega⟩
     have huTop_inj : Function.Injective uTop := fun a b h =>
       Fin.ext (by have := congrArg Fin.val (u.injective h); exact this)
-    let T : Finset (Fin n) := Finset.univ.image uTop
+    let T : Finset (Fin n) := univ.image uTop
     have hT_card : T.card = t - 1 := by
-      rw [Finset.card_image_of_injective Finset.univ huTop_inj, Finset.card_fin]
+      rw [card_image_of_injective univ huTop_inj, card_fin]
     have hT_deg : ∀ i : Fin (t - 1), n / 4 < H.degree (uTop i) := by
       intro i
       exact lt_of_lt_of_le hcase3 (hu_desc ⟨i.val, by omega⟩ ⟨t - 2, by omega⟩ (by
@@ -1561,12 +1563,12 @@ private lemma upper_bound_aux (t : ℕ) (ht : 3 ≤ t) :
           H.edgeFinset.filter (fun e => ¬ ∀ x ∈ T, x ∉ e) := by
         ext e; simp
       rw [hcomp]
-      exact card_filter_add_not H.edgeFinset (fun e => ∀ x ∈ T, x ∉ e)
+      exact q10 H.edgeFinset (fun e => ∀ x ∈ T, x ∉ e)
     by_cases hcase1 : H.degree (u ⟨t - 2, by omega⟩) ≤ n - D
     · -- CASE 1: `n / 4 < d_{t-2} ≤ n - D`
       have hustar : u ⟨t - 2, by omega⟩ ∈ T :=
-        Finset.mem_image.mpr ⟨⟨t - 2, by omega⟩, Finset.mem_univ _, rfl⟩
-      have htouch := card_edges_touching_le_with_min H T hustar
+        mem_image.mpr ⟨⟨t - 2, by omega⟩, mem_univ _, rfl⟩
+      have htouch := q15 H T hustar
       rw [hT_card] at htouch
       have hE_out_ge : D + 1 ≤ E_out.card := by
         have h1 : (t - 1 - 1) * (n - (t - 1)) + (n - D) + D =
@@ -1580,48 +1582,48 @@ private lemma upper_bound_aux (t : ℕ) (ht : 3 ≤ t) :
               _ = (t - 1 - 1 + 1) * (n - t + 1) := (Nat.add_mul _ _ _).symm
               _ = (t - 1) * (n - t + 1) := by congr 1; omega
           omega
-        rw [hcardH, targetM] at hpartT
+        rw [hcardH, q0] at hpartT
         omega
       let S : Finset (Fin 1 → H.edgeSet) :=
-        Finset.univ.filter fun seq : Fin 1 → H.edgeSet => ∀ x ∈ T, x ∉ (seq 0).val
+        univ.filter fun seq : Fin 1 → H.edgeSet => ∀ x ∈ T, x ∉ (seq 0).val
       have hS_card : S.card = E_out.card := by
-        refine Finset.card_bij (fun seq _ => (seq 0).val) ?_ ?_ ?_
+        refine card_bij (fun seq _ => (seq 0).val) ?_ ?_ ?_
         · intro seq hseq
-          exact Finset.mem_filter.mpr
-            ⟨SimpleGraph.mem_edgeFinset.mpr (seq 0).2, (Finset.mem_filter.mp hseq).2⟩
+          exact mem_filter.mpr
+            ⟨SimpleGraph.mem_edgeFinset.mpr (seq 0).2, (mem_filter.mp hseq).2⟩
         · intro s₁ _ s₂ _ heq
           funext a
           have ha : a = 0 := Fin.ext (by omega)
           rw [ha]
           exact Subtype.ext heq
         · intro e he
-          obtain ⟨heH, hav⟩ := Finset.mem_filter.mp he
+          obtain ⟨heH, hav⟩ := mem_filter.mp he
           exact ⟨fun _ => ⟨e, SimpleGraph.mem_edgeFinset.mp heH⟩,
-            Finset.mem_filter.mpr ⟨Finset.mem_univ _, hav⟩, rfl⟩
+            mem_filter.mpr ⟨mem_univ _, hav⟩, rfl⟩
       have hdeg_ext : ∀ i : Fin (t - 1),
           B + T.card + 2 * 1 + (t - 1) ≤ H.degree (uTop i) := by
         intro i
         have hi := hT_deg i
         have ht_le_D : t ≤ D := le_trans (Nat.le_mul_self t) ht2_le_D
         omega
-      have hext := count_extend_by_high_deg H T uTop huTop_inj
-        (fun i => Finset.mem_image.mpr ⟨i, Finset.mem_univ _, rfl⟩)
+      have hext := q17 H T uTop huTop_inj
+        (fun i => mem_image.mpr ⟨i, mem_univ _, rfl⟩)
         hdeg_ext S
         (fun _ _ a b hab => absurd (Fin.ext (by omega)) hab)
         (fun s hs a => by
           have ha : a = 0 := Fin.ext (by omega)
-          rw [ha]; exact (Finset.mem_filter.mp hs).2)
-      rw [card_matchings_congr (H := H) (show 1 + (t - 1) = t by omega)] at hext
+          rw [ha]; exact (mem_filter.mp hs).2)
+      rw [q11 (H := H) (show 1 + (t - 1) = t by omega)] at hext
       have hmany : t * t * H.edgeFinset.card ^ (t - 1) <
-          (Finset.univ.filter (fun seq : Fin t → H.edgeSet =>
-            ∀ a b : Fin t, a ≠ b → EdgeDisj (seq a).val (seq b).val)).card := by
+          (univ.filter (fun seq : Fin t → H.edgeSet =>
+            ∀ a b : Fin t, a ≠ b → q3 (seq a).val (seq b).val)).card := by
         calc
           t * t * H.edgeFinset.card ^ (t - 1) ≤ D * B ^ (t - 1) := hbad_bound
           _ < (D + 1) * B ^ (t - 1) := Nat.mul_lt_mul_of_pos_right (by omega) hB_pos
           _ ≤ E_out.card * B ^ (t - 1) := Nat.mul_le_mul_right _ hE_out_ge
           _ = S.card * B ^ (t - 1) := by rw [hS_card]
           _ ≤ _ := hext
-      exact not_partialBadMap_of_many_matchings hbadH hmany
+      exact q9 hbadH hmany
     · -- CASE 2: `n - D < d_{t-2}`
       classical
       push Not at hcase1
@@ -1629,46 +1631,46 @@ private lemma upper_bound_aux (t : ℕ) (ht : 3 ≤ t) :
         intro i
         exact lt_of_lt_of_le hcase1 (hu_desc ⟨i.val, by omega⟩ ⟨t - 2, by omega⟩ (by
           show i.val ≤ t - 2; omega))
-      have htouch := card_edges_touching_le_general H T
+      have htouch := q14 H T
       rw [hT_card] at htouch
       have hE_out_t : t ≤ E_out.card := by
         have hn1 : n - (t - 1) = n - t + 1 := by omega
         rw [hn1] at htouch
-        rw [hcardH, targetM] at hpartT
+        rw [hcardH, q0] at hpartT
         omega
-      obtain ⟨Spec, hSpec_sub, hSpec_card⟩ := Finset.exists_subset_card_eq hE_out_t
+      obtain ⟨Spec, hSpec_sub, hSpec_card⟩ := exists_subset_card_eq hE_out_t
       let liftSpec : {e : Sym2 (Fin n) // e ∈ Spec} → H.edgeSet := fun e =>
-        ⟨e.1, SimpleGraph.mem_edgeFinset.mp (Finset.mem_filter.mp (hSpec_sub e.2)).1⟩
+        ⟨e.1, SimpleGraph.mem_edgeFinset.mp (mem_filter.mp (hSpec_sub e.2)).1⟩
       let SpecE : Finset H.edgeSet := Spec.attach.image liftSpec
       have hSpecE_card : SpecE.card = t := by
         have hlift_inj : Function.Injective liftSpec := fun a b h =>
           Subtype.ext (congrArg (Subtype.val : H.edgeSet → Sym2 (Fin n)) h)
-        rw [Finset.card_image_of_injective Spec.attach hlift_inj, Finset.card_attach, hSpec_card]
+        rw [card_image_of_injective Spec.attach hlift_inj, card_attach, hSpec_card]
       let Vspec : Finset (Fin n) := Spec.biUnion (fun e => e.toFinset)
       have hVspec_card : Vspec.card ≤ 2 * t := by
         calc
-          Vspec.card ≤ ∑ e ∈ Spec, e.toFinset.card := Finset.card_biUnion_le
-          _ ≤ ∑ _e ∈ Spec, 2 := Finset.sum_le_sum fun e _ => by
+          Vspec.card ≤ ∑ e ∈ Spec, e.toFinset.card := card_biUnion_le
+          _ ≤ ∑ _e ∈ Spec, 2 := sum_le_sum fun e _ => by
               induction e using Sym2.ind with
-              | _ x y => simp only [Sym2.toFinset_mk_eq]; exact Finset.card_le_two
-          _ = 2 * t := by rw [Finset.sum_const, hSpec_card, smul_eq_mul, mul_comm]
+              | _ x y => simp only [Sym2.toFinset_mk_eq]; exact card_le_two
+          _ = 2 * t := by rw [sum_const, hSpec_card, smul_eq_mul, mul_comm]
       let Forb : Finset (Fin n) := T ∪ Vspec
       have hForb_card : Forb.card ≤ 3 * t := by
         calc
-          Forb.card ≤ T.card + Vspec.card := Finset.card_union_le _ _
+          Forb.card ≤ T.card + Vspec.card := card_union_le _ _
           _ ≤ (t - 1) + 2 * t := Nat.add_le_add (le_of_eq hT_card) hVspec_card
           _ ≤ 3 * t := by omega
       let E0 (i : Fin (t - 1)) : Finset H.edgeSet :=
         (H.neighborFinset (uTop i) \ Forb).attach.image fun x =>
           ⟨s(uTop i, x.1), (SimpleGraph.mem_edgeSet (G := H)).mpr
             ((SimpleGraph.mem_neighborFinset H (uTop i) x.1).mp
-              (Finset.mem_sdiff.mp x.2).1)⟩
+              (mem_sdiff.mp x.2).1)⟩
       have hE0_card : ∀ i : Fin (t - 1), n - D - 3 * t ≤ (E0 i).card := by
         intro i
         let mkE : {y // y ∈ H.neighborFinset (uTop i) \ Forb} → H.edgeSet := fun x =>
           ⟨s(uTop i, x.1), (SimpleGraph.mem_edgeSet (G := H)).mpr
             ((SimpleGraph.mem_neighborFinset H (uTop i) x.1).mp
-              (Finset.mem_sdiff.mp x.2).1)⟩
+              (mem_sdiff.mp x.2).1)⟩
         have hinj : Function.Injective mkE := by
           intro x₁ x₂ heq
           have hval : s(uTop i, x₁.1) = s(uTop i, x₂.1) := congrArg Subtype.val heq
@@ -1676,16 +1678,16 @@ private lemma upper_bound_aux (t : ℕ) (ht : 3 ≤ t) :
           · exact Subtype.ext h
           · exact Subtype.ext (h2.trans h1)
         change ((H.neighborFinset (uTop i) \ Forb).attach.image mkE).card ≥ _
-        rw [Finset.card_image_of_injective (H.neighborFinset (uTop i) \ Forb).attach hinj,
-          Finset.card_attach]
-        have hsdiff := Finset.le_card_sdiff Forb (H.neighborFinset (uTop i))
+        rw [card_image_of_injective (H.neighborFinset (uTop i) \ Forb).attach hinj,
+          card_attach]
+        have hsdiff := le_card_sdiff Forb (H.neighborFinset (uTop i))
         rw [SimpleGraph.card_neighborFinset_eq_degree] at hsdiff
         have hbig := hT_big i
         omega
       have hSpec_gt : t - 1 < SpecE.card := by omega
-      obtain ⟨a₀, ha₀_mem, ha₀_nh⟩ := exists_non_heavy SpecE E0 g hSpec_gt
+      obtain ⟨a₀, ha₀_mem, ha₀_nh⟩ := q19 SpecE E0 g hSpec_gt
       have ha₀_spec : a₀.val ∈ Spec := by
-        obtain ⟨e, _, heq⟩ := Finset.mem_image.mp ha₀_mem
+        obtain ⟨e, _, heq⟩ := mem_image.mp ha₀_mem
         rw [← congrArg Subtype.val heq]
         exact e.2
       let E1 (i : Fin (t - 1)) : Finset H.edgeSet :=
@@ -1696,24 +1698,24 @@ private lemma upper_bound_aux (t : ℕ) (ht : 3 ≤ t) :
         let BadOut := (E0 i).filter fun e => g a₀ = some e
         have hBadIn : BadIn.card ≤ (E0 i).card / 2 := ha₀_nh i
         have hBadOut : BadOut.card ≤ 1 := by
-          rw [Finset.card_le_one]
+          rw [card_le_one]
           intro a ha b hb
-          exact Option.some.inj ((Finset.mem_filter.mp ha).2.symm.trans (Finset.mem_filter.mp hb).2)
+          exact Option.some.inj ((mem_filter.mp ha).2.symm.trans (mem_filter.mp hb).2)
         have hsub : E0 i \ E1 i ⊆ BadIn ∪ BadOut := by
           intro e he
-          obtain ⟨he0, hnot⟩ := Finset.mem_sdiff.mp he
-          simp only [E1, Finset.mem_filter, not_and] at hnot
+          obtain ⟨he0, hnot⟩ := mem_sdiff.mp he
+          simp only [E1, mem_filter, not_and] at hnot
           by_cases h1 : g e = some a₀
-          · exact Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨he0, h1⟩)
+          · exact mem_union_left _ (mem_filter.mpr ⟨he0, h1⟩)
           · have h2 : g a₀ = some e := by by_contra hc; exact hnot he0 h1 hc
-            exact Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨he0, h2⟩)
+            exact mem_union_right _ (mem_filter.mpr ⟨he0, h2⟩)
         have hsdiff_le : (E0 i \ E1 i).card ≤ (E0 i).card / 2 + 1 := by
           calc
-            (E0 i \ E1 i).card ≤ (BadIn ∪ BadOut).card := Finset.card_le_card hsub
-            _ ≤ BadIn.card + BadOut.card := Finset.card_union_le _ _
+            (E0 i \ E1 i).card ≤ (BadIn ∪ BadOut).card := card_le_card hsub
+            _ ≤ BadIn.card + BadOut.card := card_union_le _ _
             _ ≤ (E0 i).card / 2 + 1 := by omega
         have hsplit : (E0 i \ E1 i).card + (E1 i).card = (E0 i).card :=
-          Finset.card_sdiff_add_card_eq_card (Finset.filter_subset _ (E0 i))
+          card_sdiff_add_card_eq_card (filter_subset _ (E0 i))
         have he0 := hE0_card i
         have hpow_le : 2 * (2 ^ (t - 1) * (t - 1 + 8)) ≤ 2 ^ (t + 2) * (t + 8) := by
           have h1 : 2 * 2 ^ (t - 1) ≤ 2 ^ (t + 2) := by
@@ -1727,34 +1729,34 @@ private lemma upper_bound_aux (t : ℕ) (ht : 3 ≤ t) :
       have hE1_form : ∀ (i : Fin (t - 1)) (e : H.edgeSet), e ∈ E1 i →
           ∃ x : Fin n, (∀ j : Fin (t - 1), x ≠ uTop j) ∧ e.val = s(uTop i, x) := by
         intro i e he
-        have he0 := (Finset.mem_filter.mp he).1
-        obtain ⟨x, _, rfl⟩ := Finset.mem_image.mp he0
-        have hxForb : x.1 ∉ Forb := (Finset.mem_sdiff.mp x.2).2
-        refine ⟨x.1, fun j hxj => hxForb (Finset.mem_union_left _
-          (Finset.mem_image.mpr ⟨j, Finset.mem_univ _, hxj.symm⟩)), rfl⟩
+        have he0 := (mem_filter.mp he).1
+        obtain ⟨x, _, rfl⟩ := mem_image.mp he0
+        have hxForb : x.1 ∉ Forb := (mem_sdiff.mp x.2).2
+        refine ⟨x.1, fun j hxj => hxForb (mem_union_left _
+          (mem_image.mpr ⟨j, mem_univ _, hxj.symm⟩)), rfl⟩
       obtain ⟨seq, hseq_mem, hseq_disj, hseq_g⟩ :=
-        case2_pick g hbadH.1 (t - 1) uTop huTop_inj E1 hE1_form hE1_card
-      have ha₀_disj : ∀ i : Fin (t - 1), EdgeDisj a₀.val (seq i).val := by
+        q20 g hbadH.1 (t - 1) uTop huTop_inj E1 hE1_form hE1_card
+      have ha₀_disj : ∀ i : Fin (t - 1), q3 a₀.val (seq i).val := by
         intro i x hxa hxs
-        have he0 := (Finset.mem_filter.mp (hseq_mem i)).1
-        obtain ⟨y, _, hyeq⟩ := Finset.mem_image.mp he0
-        have hyForb : y.1 ∉ Forb := (Finset.mem_sdiff.mp y.2).2
+        have he0 := (mem_filter.mp (hseq_mem i)).1
+        obtain ⟨y, _, hyeq⟩ := mem_image.mp he0
+        have hyForb : y.1 ∉ Forb := (mem_sdiff.mp y.2).2
         rw [← hyeq] at hxs
         rcases Sym2.mem_iff.mp hxs with rfl | rfl
-        · have huT : uTop i ∈ T := Finset.mem_image.mpr ⟨i, Finset.mem_univ _, rfl⟩
-          exact (Finset.mem_filter.mp (hSpec_sub ha₀_spec)).2 _ huT hxa
-        · exact hyForb (Finset.mem_union_right _
-            (Finset.mem_biUnion.mpr ⟨a₀.val, ha₀_spec, Sym2.mem_toFinset.mpr hxa⟩))
+        · have huT : uTop i ∈ T := mem_image.mpr ⟨i, mem_univ _, rfl⟩
+          exact (mem_filter.mp (hSpec_sub ha₀_spec)).2 _ huT hxa
+        · exact hyForb (mem_union_right _
+            (mem_biUnion.mpr ⟨a₀.val, ha₀_spec, Sym2.mem_toFinset.mpr hxa⟩))
       let fullSeq : Fin t → H.edgeSet := fun idx =>
         if h0 : idx.val = 0 then a₀ else seq ⟨idx.val - 1, by omega⟩
-      have hfull_disj : ∀ i j : Fin t, i ≠ j → EdgeDisj (fullSeq i).val (fullSeq j).val := by
+      have hfull_disj : ∀ i j : Fin t, i ≠ j → q3 (fullSeq i).val (fullSeq j).val := by
         intro i j hij
         by_cases hi : i.val = 0 <;> by_cases hj : j.val = 0
         · exfalso; exact hij (Fin.ext (by omega))
         · simp only [fullSeq, hi, hj, ↓reduceDIte]
           exact ha₀_disj ⟨j.val - 1, by omega⟩
         · simp only [fullSeq, hi, hj, ↓reduceDIte]
-          exact edgeDisj_symm (ha₀_disj ⟨i.val - 1, by omega⟩)
+          exact q4 (ha₀_disj ⟨i.val - 1, by omega⟩)
         · simp only [fullSeq, hi, hj, ↓reduceDIte]
           exact hseq_disj ⟨i.val - 1, by omega⟩ ⟨j.val - 1, by omega⟩
             (fun h => hij (Fin.ext (by have := congrArg Fin.val h; dsimp at this; omega)))
@@ -1763,9 +1765,9 @@ private lemma upper_bound_aux (t : ℕ) (ht : 3 ≤ t) :
       · simp only [fullSeq, hi, hj, ↓reduceDIte] at hij
         exact hbadH.1 a₀ hij
       · simp only [fullSeq, hi, hj, ↓reduceDIte] at hij
-        exact (Finset.mem_filter.mp (hseq_mem ⟨j.val - 1, by omega⟩)).2.2 hij
+        exact (mem_filter.mp (hseq_mem ⟨j.val - 1, by omega⟩)).2.2 hij
       · simp only [fullSeq, hi, hj, ↓reduceDIte] at hij
-        exact (Finset.mem_filter.mp (hseq_mem ⟨i.val - 1, by omega⟩)).2.1 hij
+        exact (mem_filter.mp (hseq_mem ⟨i.val - 1, by omega⟩)).2.1 hij
       · simp only [fullSeq, hi, hj, ↓reduceDIte] at hij
         exact hseq_g ⟨i.val - 1, by omega⟩ ⟨j.val - 1, by omega⟩ hij
 

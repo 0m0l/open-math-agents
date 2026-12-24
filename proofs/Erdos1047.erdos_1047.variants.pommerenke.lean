@@ -43,27 +43,26 @@ private theorem OMA.pommerenke_ratio_signs :
   have hlim (s : ℕ) (y : ℝ) :
       Real.exp (-2 * (s : ℝ)) * ((1 + (s : ℝ)) ^ 2 + y ^ 2) =
         ((1 + (s : ℝ)) ^ 2 + y ^ 2) / Real.exp 1 ^ (2 * s) := by
-    have he : 2 * (s : ℝ) = ((2 * s : ℕ) : ℝ) * 1 := by push_cast; ring
-    rw [neg_mul, he, Real.exp_neg, inv_mul_eq_div, Real.exp_nat_mul]
+    simp [← Real.exp_nat_mul, Real.exp_neg, div_eq_mul_inv, mul_comm]
   have h₁ : Real.exp (-2 * (1 : ℝ)) * ((1 + 1) ^ 2 + 0 ^ 2) < 1 := by
     have he := hlim 1 0
-    simp only [Nat.cast_one] at he
+    norm_num only at he ⊢
     rw [he, div_lt_one (by positivity)]
-    have h := pow_lt_pow_left₀ Real.exp_one_gt_two (by norm_num : (0 : ℝ) ≤ 2) (by decide : 2 ≠ 0)
-    convert h using 1
-    norm_num
+    nlinarith [Real.exp_one_gt_two, sq_nonneg (Real.exp 1 - 2)]
   have h₂ : Real.exp (-2 * (3 : ℝ)) * ((1 + 3) ^ 2 + 16 ^ 2) < 1 := by
-    change Real.exp (-2 * ↑(3 : ℕ)) * ((1 + ↑(3 : ℕ)) ^ 2 + 16 ^ 2) < 1
-    rw [hlim 3 16, div_lt_one (by positivity)]
-    have hlow : (8 / 3 : ℝ) < Real.exp 1 := by linarith [Real.exp_one_gt_d9]
-    have h := pow_lt_pow_left₀ hlow (by norm_num : (0 : ℝ) ≤ 8 / 3) (by decide : 6 ≠ 0)
-    exact (show (1 + (3 : ℝ)) ^ 2 + 16 ^ 2 < (8 / 3 : ℝ) ^ 6 by norm_num).trans h
+    have he := hlim 3 16
+    norm_num only at he ⊢
+    rw [he, div_lt_one (by positivity)]
+    exact (by norm_num : (272 : ℝ) < (8 / 3 : ℝ) ^ 6).trans
+      (pow_lt_pow_left₀ (show (8 / 3 : ℝ) < Real.exp 1 by linarith [Real.exp_one_gt_d9])
+        (by norm_num) (by decide))
   have h₃ : 1 < Real.exp (-2 * (2 : ℝ)) * ((1 + 2) ^ 2 + 8 ^ 2) := by
-    change 1 < Real.exp (-2 * ↑(2 : ℕ)) * ((1 + ↑(2 : ℕ)) ^ 2 + 8 ^ 2)
-    rw [hlim 2 8, one_lt_div (by positivity)]
-    have hupp : Real.exp 1 < (11 / 4 : ℝ) := by linarith [Real.exp_one_lt_d9]
-    have h := pow_lt_pow_left₀ hupp (Real.exp_pos _).le (by decide : 4 ≠ 0)
-    exact h.trans (show (11 / 4 : ℝ) ^ 4 < (1 + (2 : ℝ)) ^ 2 + 8 ^ 2 by norm_num)
+    have he := hlim 2 8
+    norm_num only at he ⊢
+    rw [he, one_lt_div (by positivity)]
+    exact (pow_lt_pow_left₀
+      (show Real.exp 1 < (11 / 4 : ℝ) by linarith [Real.exp_one_lt_d9]) (Real.exp_pos _).le
+      (by decide : 4 ≠ 0)).trans (by norm_num : (11 / 4 : ℝ) ^ 4 < 73)
   filter_upwards [(tendsto_pommerenkeRatio 1 0).eventually_lt_const h₁,
     (tendsto_pommerenkeRatio 3 16).eventually_lt_const h₂,
     (tendsto_pommerenkeRatio 2 8).eventually_const_lt h₃] with k h₁ h₂ h₃
@@ -157,11 +156,9 @@ private theorem OMA.pommerenke_component_has_root (p : ℂ[X]) (hdeg : 0 < p.nat
   let Z := F ⁻¹' {0}
   have hF : Continuous F := p.continuous.comp continuous_subtype_val
   have hmap : IsOpenMap p.eval := by
-    have han : AnalyticOnNhd ℂ p.eval univ := fun w _ => p.differentiable.analyticAt w
-    rcases han.is_constant_or_isOpenMap with ⟨w, heq⟩ | hopen
-    · have hpconst : p = C w := Polynomial.funext (fun v => by simpa using heq v)
-      rw [hpconst, natDegree_C] at hdeg
-      omega
+    rcases (AnalyticOnNhd.eval_polynomial p).is_constant_or_isOpenMap with ⟨w, heq⟩ | hopen
+    · have hpconst : p = C w := Polynomial.funext (by simpa using heq)
+      simp [hpconst] at hdeg
     · exact hopen
   -- Every clopen neighborhood in the compact sublevel set has a point of minimum modulus.
   -- Open mapping forces that minimum to be zero.
@@ -199,27 +196,16 @@ private def OMA.pommerenkeSet (k : ℕ) (a : ℝ) : Set ℂ :=
 private theorem OMA.pommerenke_mem_sq (k : ℕ) (a : ℝ) (z : ℂ) :
     z ∈ pommerenkeSet k a ↔ ‖(pommerenkePoly k a).eval z‖ ^ 2 ≤ 1 := by
   change ‖(pommerenkePoly k a).eval z‖ ≤ 1 ↔ _
-  have h := pow_le_pow_iff_left₀ (norm_nonneg ((pommerenkePoly k a).eval z))
-    (by norm_num : (0 : ℝ) ≤ 1) (by decide : (2 : ℕ) ≠ 0)
-  simpa only [one_pow] using h.symm
+  constructor <;> intro h <;> nlinarith [norm_nonneg ((pommerenkePoly k a).eval z)]
 
-private theorem OMA.pommerenke_compact (k : ℕ) {a : ℝ} (ha : 0 < a) :
+private theorem OMA.pommerenke_compact (k : ℕ) (a : ℝ) :
     IsCompact (pommerenkeSet k a) := by
-  refine Metric.isCompact_of_isClosed_isBounded
-    (isClosed_le (pommerenkePoly k a).continuous.norm continuous_const)
-    (Metric.isBounded_ball.subset (t := Metric.ball (0 : ℂ) (a + 2)) ?_)
-  intro z hz
-  rw [Metric.mem_ball, dist_zero_right]
-  by_contra! hn
-  have hdist := norm_add_le (z - (a : ℂ)) (a : ℂ)
-  rw [sub_add_cancel, Complex.norm_real, Real.norm_of_nonneg ha.le] at hdist
-  have hn₁ : 1 ≤ ‖z‖ := by linarith
-  have hn₂ : 2 ≤ ‖z - (a : ℂ)‖ := by linarith
-  have hp : 2 ≤ ‖(pommerenkePoly k a).eval z‖ := by
-    simp only [pommerenkePoly, eval_mul, eval_pow, eval_X, eval_sub, eval_C, norm_mul, norm_pow]
-    exact hn₂.trans (le_mul_of_one_le_left (by positivity) (one_le_pow₀ hn₁))
-  change ‖(pommerenkePoly k a).eval z‖ ≤ 1 at hz
-  linarith
+  simpa only [pommerenkeSet, Erdos1047.sublevelSet, Metric.closedBall,
+    dist_zero_right, preimage_setOf_eq] using
+    ((pommerenkePoly k a).isProperMap_eval (by
+      simp [pommerenkePoly, degree_mul, degree_pow]
+      positivity)).isCompact_preimage
+        (isCompact_closedBall (0 : ℂ) 1)
 
 private theorem OMA.pommerenke_barrier (k : ℕ) (hk : 0 < k) {a : ℝ}
     (ha : pommerenkeCritical k < a) (z : ℂ) (hz : z ∈ pommerenkeSet k a) :
@@ -285,7 +271,7 @@ private theorem OMA.pommerenke_two_components (k : ℕ) (hk : 0 < k) {a : ℝ}
     intro hEq
     have h0V : (0 : ℂ) ∈ V := hEq ▸ mem_connectedComponentIn h0
     exact (not_lt_of_ge h0re.le) (hVright 0 h0V)
-  have hScompact : IsCompact S := pommerenke_compact k ha₀
+  have hScompact : IsCompact S := pommerenke_compact k a
   have hcomponents : Erdos1047.componentsIn S = {U, V} := by
     ext C
     constructor

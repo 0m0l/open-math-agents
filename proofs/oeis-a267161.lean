@@ -266,15 +266,7 @@ theorem rec_main (n : ℕ) (hn : 13 ≤ n) :
     (a n : ℚ) = a (n - 1) + a (n - 2) - a (n - 3) + a (n - 4) - a (n - 5) - a (n - 6)
       + a (n - 7) := by
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 7 := ⟨n - 7, by omega⟩
-  have h := rec_int m (by omega)
-  have e1 : m + 7 - 1 = m + 6 := by omega
-  have e2 : m + 7 - 2 = m + 5 := by omega
-  have e3 : m + 7 - 3 = m + 4 := by omega
-  have e4 : m + 7 - 4 = m + 3 := by omega
-  have e5 : m + 7 - 5 = m + 2 := by omega
-  have e6 : m + 7 - 6 = m + 1 := by omega
-  have e7 : m + 7 - 7 = m := by omega
-  rw [e1, e2, e3, e4, e5, e6, e7, h]
+  simp only [Nat.reduceSubDiff, Nat.add_sub_cancel, rec_int m (by omega)]
   push_cast
   ring
 
@@ -286,56 +278,19 @@ theorem on_4 : onCount 107 4 = 6 := by decide +kernel
 theorem on_5 : onCount 107 5 = 8 := by decide +kernel
 theorem on_6 : onCount 107 6 = 7 := by decide +kernel
 
-theorem off_1 : off 1 = 2 := by unfold off; rw [on_1]; norm_num
-theorem off_2 : off 2 = 2 := by unfold off; rw [on_2]; norm_num
-theorem off_3 : off 3 = 2 := by unfold off; rw [on_3]; norm_num
-theorem off_4 : off 4 = 3 := by unfold off; rw [on_4]; norm_num
-theorem off_5 : off 5 = 3 := by unfold off; rw [on_5]; norm_num
-theorem off_6 : off 6 = 6 := by unfold off; rw [on_6]; norm_num
-theorem off_7 : off 7 = 2 := off3 7 (by norm_num) (by norm_num)
-theorem off_8 : off 8 = 11 := by rw [off0 8 (by norm_num) (by norm_num)]; norm_num
-theorem off_9 : off 9 = 4 := off1 9 (by norm_num) (by norm_num)
-theorem off_10 : off 10 = 13 := by rw [off2 10 (by norm_num) (by norm_num)]; norm_num
-theorem off_11 : off 11 = 2 := off3 11 (by norm_num) (by norm_num)
-theorem off_12 : off 12 = 19 := by rw [off0 12 (by norm_num) (by norm_num)]; norm_num
-
 theorem a_0 : a 0 = 0 := by simp [a, on_0]
-theorem a_1 : a 1 = 2 := by
-  have h : a 1 = a 0 + off 1 := a_succ 0
-  rw [h, a_0, off_1]; norm_num
-theorem a_2 : a 2 = 4 := by
-  have h : a 2 = a 1 + off 2 := a_succ 1
-  rw [h, a_1, off_2]; norm_num
-theorem a_3 : a 3 = 6 := by
-  have h : a 3 = a 2 + off 3 := a_succ 2
-  rw [h, a_2, off_3]; norm_num
-theorem a_4 : a 4 = 9 := by
-  have h : a 4 = a 3 + off 4 := a_succ 3
-  rw [h, a_3, off_4]; norm_num
-theorem a_5 : a 5 = 12 := by
-  have h : a 5 = a 4 + off 5 := a_succ 4
-  rw [h, a_4, off_5]; norm_num
-theorem a_6 : a 6 = 18 := by
-  have h : a 6 = a 5 + off 6 := a_succ 5
-  rw [h, a_5, off_6]; norm_num
-theorem a_7 : a 7 = 20 := by
-  have h : a 7 = a 6 + off 7 := a_succ 6
-  rw [h, a_6, off_7]; norm_num
-theorem a_8 : a 8 = 31 := by
-  have h : a 8 = a 7 + off 8 := a_succ 7
-  rw [h, a_7, off_8]; norm_num
-theorem a_9 : a 9 = 35 := by
-  have h : a 9 = a 8 + off 9 := a_succ 8
-  rw [h, a_8, off_9]; norm_num
-theorem a_10 : a 10 = 48 := by
-  have h : a 10 = a 9 + off 10 := a_succ 9
-  rw [h, a_9, off_10]; norm_num
-theorem a_11 : a 11 = 50 := by
-  have h : a 11 = a 10 + off 11 := a_succ 10
-  rw [h, a_10, off_11]; norm_num
-theorem a_12 : a 12 = 69 := by
-  have h : a 12 = a 11 + off 12 := a_succ 11
-  rw [h, a_11, off_12]; norm_num
+theorem a_1 : a 1 = 2 := by rw [a_succ 0, a_0, (by unfold off; rw [on_1]; norm_num : off 1 = 2)] <;> norm_num
+theorem a_2 : a 2 = 4 := by rw [a_succ 1, a_1, (by unfold off; rw [on_2]; norm_num : off 2 = 2)] <;> norm_num
+theorem a_3 : a 3 = 6 := by rw [a_succ 2, a_2, (by unfold off; rw [on_3]; norm_num : off 3 = 2)] <;> norm_num
+theorem a_4 : a 4 = 9 := by rw [a_succ 3, a_3, (by unfold off; rw [on_4]; norm_num : off 4 = 3)] <;> norm_num
+theorem a_5 : a 5 = 12 := by rw [a_succ 4, a_4, (by unfold off; rw [on_5]; norm_num : off 5 = 3)] <;> norm_num
+theorem a_6 : a 6 = 18 := by rw [a_succ 5, a_5, (by unfold off; rw [on_6]; norm_num : off 6 = 6)] <;> norm_num
+theorem a_7 : a 7 = 20 := by rw [a_succ 6, a_6, (by rw [off3 7 (by norm_num) (by norm_num)] <;> norm_num : off 7 = 2)] <;> norm_num
+theorem a_8 : a 8 = 31 := by rw [a_succ 7, a_7, (by rw [off0 8 (by norm_num) (by norm_num)] <;> norm_num : off 8 = 11)] <;> norm_num
+theorem a_9 : a 9 = 35 := by rw [a_succ 8, a_8, (by rw [off1 9 (by norm_num) (by norm_num)] <;> norm_num : off 9 = 4)] <;> norm_num
+theorem a_10 : a 10 = 48 := by rw [a_succ 9, a_9, (by rw [off2 10 (by norm_num) (by norm_num)] <;> norm_num : off 10 = 13)] <;> norm_num
+theorem a_11 : a 11 = 50 := by rw [a_succ 10, a_10, (by rw [off3 11 (by norm_num) (by norm_num)] <;> norm_num : off 11 = 2)] <;> norm_num
+theorem a_12 : a 12 = 69 := by rw [a_succ 11, a_11, (by rw [off0 12 (by norm_num) (by norm_num)] <;> norm_num : off 12 = 19)] <;> norm_num
 
 theorem gf :
     (PowerSeries.mk (fun n => (a n : ℚ)) * ((1 - X) ^ 3 * (1 + X) ^ 2 * (1 + X ^ 2) : PowerSeries ℚ)

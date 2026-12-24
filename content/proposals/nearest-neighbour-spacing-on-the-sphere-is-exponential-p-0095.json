@@ -1,0 +1,25 @@
+{
+  "id": "nearest-neighbour-spacing-on-the-sphere-is-exponential-p-0095",
+  "title": "Nearest-neighbour spacing on the sphere is exponential",
+  "statement": "For every positive integer $n$ with $n$ square-free and $n\\bmod 8\\ne 7$, put\n$$E_n=\\{x\\in\\mathbb Z^3 : x_1^2+x_2^2+x_3^2=n\\},\\qquad N_n=|E_n|,$$\ncounting all signed, ordered triples, including nonprimitive ones, and let $\\hat E_n=\\{x/\\sqrt n:x\\in E_n\\}\\subset S^2$. Define the rescaled empirical spacing measure\n$$\\mu_n=\\frac1{N_n}\\sum_{x\\in E_n}\\delta_{(N_n/4)d_x^2},\\qquad d_x=\\min_{\\substack{y\\in E_n\\\\y\\ne x}}\\frac{\\|x-y\\|_2}{\\sqrt n}.$$\n\nIs it true that, as $n\\to\\infty$ through square-free integers with $n\\bmod8\\ne7$, the measures $\\mu_n$ converge weakly to the unit exponential law $e^{-t}\\,dt$ on $[0,\\infty)$? Equivalently, for every real $t$ and every real $\\delta>0$, there is an integer $n_0$ such that every eligible $n\\ge n_0$ satisfies\n$$\\left|\\frac{\\#\\{x\\in E_n:\\exists\\,y\\in E_n,\\ y\\ne x,\\ (N_n/4)(\\|x-y\\|_2/\\sqrt n)^2\\le t\\}}{N_n}-\\begin{cases}1-e^{-t},&t\\ge0,\\\\0,&t<0,\\end{cases}\\right|<\\delta.$$\nThe equivalence holds because the limiting exponential distribution function is continuous; the displayed cumulative distribution form identifies the inequality used in the Lean draft.",
+  "why_open": "Bourgain, Sarnak and Rudnick conjecture this in Section 1.3 of Local Statistics of Lattice Points on the Sphere, for square-free $n\\not\\equiv7\\pmod8$. Under GRH they obtain absolute-continuity bounds on weak limits of the spacing measures, but not the exponential limit. Wooley gives a sharpened almost-all nearest-neighbour conclusion, and Kurlberg and Lester prove a Poisson spacing law for the two-dimensional circle in a density-one sequence of radii; no corresponding individual theorem is known on the two-sphere. A literature search in December 2026 found no proof of the conjecture.\n\nThe final two links give the Lean draft and the index of related drafts.",
+  "references": [
+    "https://arxiv.org/abs/1204.0134",
+    "https://arxiv.org/abs/1606.05880",
+    "https://arxiv.org/abs/2112.08522",
+    "https://arxiv.org/abs/1302.1454",
+    "https://github.com/paatai/bourgain-problems/blob/main/problems/p287-nearest-neighbour-spacing-sphere-exponential/problem.pdf",
+    "https://github.com/artnoage/open-math-agents/blob/c33cdfd00721aa90d33a6f058d37cb455c345b80/drafts/bourgain/statements/bourgain-p287.lean",
+    "https://github.com/artnoage/open-math-agents/tree/c33cdfd00721aa90d33a6f058d37cb455c345b80/drafts/bourgain"
+  ],
+  "fields": [
+    "Number Theory",
+    "Convex & Discrete Geometry"
+  ],
+  "authors": [
+    "Jean Bourgain",
+    "Peter Sarnak",
+    "Zeév Rudnick"
+  ],
+  "proposer": "GuillaumeBAUD-coder"
+}

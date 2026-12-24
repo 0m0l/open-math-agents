@@ -1,0 +1,23 @@
+{
+  "id": "translation-invariant-l1-isomorphs-complemented-p-0100",
+  "title": "Translation-invariant L¹-isomorphs: complemented?",
+  "statement": "Let $G$ be an uncountable compact Hausdorff abelian group, let $\\mu$ be a Haar measure on $G$, and let $E$ be a complex-linear subspace of $L^1(G;\\mathbb C)=L^1(\\mu)$ that is invariant under every translation $f\\mapsto f(g+\\cdot)$ ($g\\in G$). If $E$ is isomorphic as a complex topological vector space to $L^1(G;\\mathbb C)$ (with the subspace topology), must $E$ be complemented in $L^1(G;\\mathbb C)$?",
+  "why_open": "Bourgain asks Problem 5 in Section 3 (\"Remarks and Questions\", item 4), p. 142, of Compositio Math. 43 (1981). The paper does not name the scalar field; we use complex scalars, the standard convention for compact abelian groups and their characters (Rosenthal's memoir, listed in Bourgain's bibliography, and Kalton–Pełczyński, Math. Ann. 309 (1997), §0 and §5). The complex and real readings are equivalent over all groups. Kalton–Pełczyński, Math. Ann. 309 (1997), §0 and Cor. 5.1, settle only Problem 6 negatively and leave Problem 5 open. Searches through December 2026 (arXiv, web, Left to Solve, public proposal and PR searches) found no solution or duplicate.\n\nThe final two links give the Lean draft and the index of related drafts.",
+  "references": [
+    "https://numdam.org/item/CM_1981__43_1_133_0.pdf#page=11",
+    "https://arxiv.org/abs/math/9610211",
+    "https://github.com/paatai/bourgain-problems/pull/4",
+    "https://github.com/artnoage/bourgain-problems/blob/docs/scope-clarifications/notes/scope-clarifications.md",
+    "https://github.com/paatai/bourgain-problems/blob/main/problems/p010-translation-invariant-l1-isomorphs-complemented/problem.pdf",
+    "https://github.com/artnoage/open-math-agents/blob/e7e68ec1977b5d70f97b0d7096c543da2ff6f3fe/drafts/bourgain/statements/bourgain-p010.lean",
+    "https://github.com/artnoage/open-math-agents/tree/e7e68ec1977b5d70f97b0d7096c543da2ff6f3fe/drafts/bourgain"
+  ],
+  "fields": [
+    "Functional Analysis",
+    "Harmonic Analysis"
+  ],
+  "authors": [
+    "Jean Bourgain"
+  ],
+  "proposer": "GuillaumeBAUD-coder"
+}

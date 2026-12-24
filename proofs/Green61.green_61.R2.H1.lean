@@ -1,81 +1,66 @@
 import OMAReductions.R_Green61_green_61_R2
-import Mathlib
 
-/-! The integer power bounds imply the asymptotic cardinality bound in Green's Problem 61. -/
-
-open scoped Pointwise Topology
+open scoped Pointwise Topology Classical
 open Filter
 
-theorem OMA.solution : OMA.R_Green61_green_61_R2.H1 := by
-  classical
-  unfold OMA.R_Green61_green_61_R2.H1
+theorem OMA.solution :
+    OMA.R_Green61_green_61_R2.H1 := by
   intro hcore
-  let squares (n : ℕ) : Finset ℕ := (Finset.Icc 1 n).image (· ^ 2)
-  let covers (n : ℕ) (A : Finset ℕ) : Prop := squares n ⊆ A + A
-  have hexists (n : ℕ) : ∃ k : ℕ, ∃ A : Finset ℕ, A.card = k ∧ covers n A := by
-    let A := insert 0 (squares n)
-    refine ⟨A.card, A, rfl, ?_⟩
-    intro x hx
-    exact Finset.mem_add.mpr
-      ⟨0, Finset.mem_insert_self _ _, x, Finset.mem_insert_of_mem hx, zero_add x⟩
-  let m (n : ℕ) : ℕ := Nat.find (hexists n)
-  have hattain (n : ℕ) : ∃ A : Finset ℕ, A.card = m n ∧ covers n A :=
-    Nat.find_spec (hexists n)
-  have hmin (n : ℕ) (A : Finset ℕ) (hA : covers n A) : m n ≤ A.card :=
-    Nat.find_min' (hexists n) ⟨A, rfl, hA⟩
-  -- The square 1 forces every covering set to be nonempty (Green61.green_61.R1.H2).
-  have hcard {n : ℕ} (hn : 1 ≤ n) {A : Finset ℕ} (hA : covers n A) : 1 ≤ A.card := by
-    have hone : 1 ∈ A + A :=
-      hA (Finset.mem_image.mpr ⟨1, Finset.mem_Icc.mpr ⟨le_rfl, hn⟩, by norm_num⟩)
-    obtain ⟨a, ha, _⟩ := Finset.mem_add.mp hone
-    exact Finset.card_pos.mpr ⟨a, ha⟩
-  have hmpos {n : ℕ} (hn : 1 ≤ n) : (0 : ℝ) < m n := by
-    obtain ⟨A, hsize, hA⟩ := hattain n
-    exact_mod_cast hsize ▸ hcard hn hA
-  let f (n : ℕ) : ℝ := max 0 (1 - Real.log (m n) / Real.log n)
+  choose N hN using hcore
+  let P : ℕ → ℕ → Prop := fun n j => j = 0 ∨ N j ≤ n
+  let g : ℕ → ℕ := fun n => Nat.findGreatest (P n) n
+  let f : ℕ → ℝ := fun n => if g n = 0 then 1 else 1 / ((g n : ℝ) + 1)
   refine ⟨f, ?_, ?_⟩
-  · refine Metric.tendsto_nhds.mpr ?_
+  · rw [Metric.tendsto_atTop]
     intro ε hε
-    obtain ⟨j, hj⟩ := exists_nat_one_div_lt hε
-    obtain ⟨N, hN⟩ := hcore j
-    filter_upwards [eventually_ge_atTop (max N 2)] with n hn
-    have hnN : N ≤ n := (le_max_left _ _).trans hn
-    have hn2 : 2 ≤ n := (le_max_right _ _).trans hn
-    have hnReal : (1 : ℝ) < n := by exact_mod_cast (show 1 < n by omega)
-    have hlogn := Real.log_pos hnReal
-    have hjpos : (0 : ℝ) < (j : ℝ) + 1 := by positivity
-    obtain ⟨A, hsize, hA⟩ := hattain n
-    have hpow : (n : ℝ) ^ j ≤ (m n : ℝ) ^ (j + 1) := by
-      rw [← hsize]
-      exact_mod_cast hN n hnN A hA
-    have hlogs := Real.log_le_log (pow_pos (zero_lt_one.trans hnReal) _) hpow
-    rw [Real.log_pow, Real.log_pow, Nat.cast_add, Nat.cast_one, mul_comm _ (Real.log (m n))] at hlogs
-    have hratio : (j : ℝ) / (j + 1) ≤ Real.log (m n) / Real.log n :=
-      (div_le_div_iff₀ hjpos hlogn).mpr hlogs
-    have hf : f n ≤ 1 / (j + 1 : ℝ) := by
-      apply max_le (by positivity)
-      calc
-        1 - Real.log (m n) / Real.log n ≤ 1 - (j : ℝ) / (j + 1) :=
-          sub_le_sub_left hratio 1
-        _ = 1 / (j + 1) := by
-          field_simp
-          ring
-    rw [Real.dist_eq, sub_zero, abs_of_nonneg (le_max_left _ _)]
-    exact hf.trans_lt hj
-  · intro n hn A hA
-    by_cases hn1 : n = 1
-    · subst n
-      rw [Nat.cast_one, Real.one_rpow]
-      exact_mod_cast hcard hn hA
-    have hnReal : (1 : ℝ) < n := by exact_mod_cast (show 1 < n by omega)
-    have hnpos := zero_lt_one.trans hnReal
-    have hexponent : 1 - f n ≤ Real.log (m n) / Real.log n := by
-      have h := le_max_right 0 (1 - Real.log (m n) / Real.log n)
-      change 1 - Real.log (m n) / Real.log n ≤ f n at h
+    obtain ⟨j0, hj0⟩ := exists_nat_gt (1 / ε)
+    set j : ℕ := max j0 1
+    have hj1 : 1 ≤ j := le_max_right _ _
+    have hj_pos : (0 : ℝ) < (j : ℝ) + 1 := by positivity
+    refine ⟨max j (N j), fun n hn => ?_⟩
+    have hjn : j ≤ n := le_trans (le_max_left _ _) hn
+    have hNj : N j ≤ n := le_trans (le_max_right _ _) hn
+    have hle : j ≤ g n := Nat.le_findGreatest hjn (Or.inr hNj)
+    have hgn_ne : g n ≠ 0 := by omega
+    simp only [f, hgn_ne, ↓reduceIte, Real.dist_eq, sub_zero]
+    rw [abs_of_pos (by positivity)]
+    have h1 : 1 / ((g n : ℝ) + 1) ≤ 1 / ((j : ℝ) + 1) :=
+      one_div_le_one_div_of_le hj_pos (by exact_mod_cast Nat.add_le_add_right hle 1)
+    have h2 : 1 / ((j : ℝ) + 1) < ε := by
+      rw [div_lt_iff₀ hj_pos]
+      have hj0' : 1 / ε < (j : ℝ) := lt_of_lt_of_le hj0 (by exact_mod_cast le_max_left j0 1)
+      have := (div_lt_iff₀ hε).mp hj0'
       linarith
-    calc
-      (n : ℝ) ^ (1 - f n) ≤ (m n : ℝ) := by
-        apply (Real.log_le_log_iff (Real.rpow_pos_of_pos hnpos _) (hmpos hn)).mp
-        rw [Real.log_rpow hnpos]
-        exact (le_div_iff₀ (Real.log_pos hnReal)).mp hexponent
-      _ ≤ A.card := by exact_mod_cast hmin n A hA
+    exact lt_of_le_of_lt h1 h2
+  · intro n hn1 A hsub
+    by_cases hgn0 : g n = 0
+    · simp only [f, hgn0, ↓reduceIte, sub_self, Real.rpow_zero]
+      have h1mem : 1 ^ 2 ∈ (Finset.Icc 1 n).image (· ^ 2) :=
+        Finset.mem_image_of_mem _ (Finset.mem_Icc.mpr ⟨le_rfl, hn1⟩)
+      have hne : (A + A).Nonempty := ⟨1 ^ 2, hsub h1mem⟩
+      have hAne : A.Nonempty := by
+        by_contra hAempty
+        rw [Finset.not_nonempty_iff_eq_empty] at hAempty
+        rw [hAempty] at hne
+        simp at hne
+      exact_mod_cast Finset.one_le_card.mpr hAne
+    · simp only [f, hgn0, ↓reduceIte]
+      have hspec : P n (g n) :=
+        Nat.findGreatest_spec (Nat.zero_le n) (Or.inl rfl)
+      have hNgn : N (g n) ≤ n := hspec.resolve_left hgn0
+      have hnat := hN (g n) n hNgn A hsub
+      have hreal : (n : ℝ) ^ (g n : ℝ) ≤ (A.card : ℝ) ^ ((g n + 1 : ℕ) : ℝ) := by
+        rw [Real.rpow_natCast, Real.rpow_natCast]
+        exact_mod_cast hnat
+      have hgn1_pos : (0 : ℝ) < ((g n + 1 : ℕ) : ℝ) := by positivity
+      have hroot := Real.rpow_le_rpow (Real.rpow_nonneg (Nat.cast_nonneg _) _) hreal
+        (by positivity : (0 : ℝ) ≤ 1 / ((g n + 1 : ℕ) : ℝ))
+      rw [← Real.rpow_mul (Nat.cast_nonneg _), ← Real.rpow_mul (Nat.cast_nonneg _),
+        mul_one_div_cancel hgn1_pos.ne', Real.rpow_one] at hroot
+      have hexp : (g n : ℝ) * (1 / ((g n + 1 : ℕ) : ℝ)) = 1 - 1 / ((g n : ℝ) + 1) := by
+        push_cast
+        have hp : (0 : ℝ) < (g n : ℝ) + 1 := by positivity
+        field_simp [hp.ne']
+        ring
+      rw [hexp] at hroot
+      exact hroot

@@ -1,0 +1,23 @@
+{
+ "direction": "below",
+ "id": "matmul-rank-334",
+ "limits": {
+  "cpu_seconds": 60,
+  "max_bytes": 1048576,
+  "max_line": 65536,
+  "memory_mb": 512
+ },
+ "max_denominator_bits": 512,
+ "max_rank": 36,
+ "measure": "rank",
+ "not_checked": "lower bounds; schemes over Q(i), other number fields or F2 (the parser reads rationals only)",
+ "program": "matmul",
+ "record": 29,
+ "shape": [
+  3,
+  3,
+  4
+ ],
+ "statement_sha256": "84232c09bf9b1df5737375e6a214e07f1391ba7e86ee4aee77009813491a615e",
+ "title": "Multiply 3x3 by 3x4 matrices with fewer than 29 multiplications"
+}

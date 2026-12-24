@@ -1,942 +1,804 @@
 import OMAStatements.S_mo_481910
-import Mathlib.LinearAlgebra.Trace
-import Mathlib.LinearAlgebra.Dual.Defs
-import Mathlib.LinearAlgebra.Dual.Lemmas
+import Mathlib.Analysis.SpecialFunctions.Complex.Log
 import Mathlib.LinearAlgebra.Basis.VectorSpace
-import Mathlib.LinearAlgebra.FiniteDimensional.Defs
+import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.Matrix.ToLin
-import Mathlib.LinearAlgebra.Quotient.Basic
-import Mathlib.Analysis.Complex.Polynomial.Basic
-import Mathlib.FieldTheory.IsAlgClosed.Basic
-
-/-!
-# Proof of mo-481910: Avoiding Cartan subalgebras in sl_n(C)
-
-Source: https://mathoverflow.net/questions/481910
-
-Strategy:
-1. For the upper bound (optimality), `finrank C (sl n) = n^2 - 1`. By Grassmann's
-   dimension formula, any subspace `U <= sl n` of dimension `> n^2 - n` intersects
-   every `(n - 1)`-dimensional subspace `t <= sl n` nontrivially.
-2. For the lower bound, let `U <= sl n` have `finrank C U <= n^2 - n`. Using the
-   trace pairing `(B, A) |-> tr(B A)` on `sl n`, the orthogonal complement `U^perp`
-   has dimension at least `n - 1`, so we pick an `(n - 1)`-dimensional subspace
-   `W <= End_C(C^n)` of traceless endomorphisms orthogonal to `U`.
-3. By induction on `n >= 2` (stated coordinate-freely for any `n`-dimensional complex
-   vector space `V` and `(n - 1)`-dimensional subspace `W <= End_C(V)` of traceless
-   endomorphisms), there exists a basis `b : Fin n -> V` such that the diagonal-entry
-   map `B |-> (i |-> b.repr (B (b i)) i)` is injective on `W`.
-4. Rescaling the resulting change-of-basis matrix `P in GL_n(C)` by an `n`-th root of
-   `det P` yields `g in SL_n(C)` such that `B |-> diag(g^{-1} B g)` maps `W`
-   surjectively onto the `(n - 1)`-dimensional hyperplane `{v : Fin n -> C | sum v = 0}`.
-   Hence any `A = g D g^{-1} in U ∩ conjCartan g` satisfies `sum v_i D_{ii} = 0`
-   for all zero-sum `v`, forcing `D = 0` and `A = 0`.
--/
-
-namespace OMA.S_mo_481910_Proof
+import Mathlib.LinearAlgebra.Trace
 
 open OMA.S_mo_481910
 
-/-- Extend a nonzero vector `v` in an `(m' + 1)`-dimensional complex vector space `E`
-to a basis `b : Fin (m' + 1) → E` with `b 0 = v`. -/
-private lemma exists_basis_first {E : Type*} [AddCommGroup E] [Module ℂ E]
-    [FiniteDimensional ℂ E] {m' : ℕ} (hm : Module.finrank ℂ E = m' + 1)
-    {v : E} (hv0 : v ≠ 0) :
-    ∃ b : Module.Basis (Fin (m' + 1)) ℂ E, b 0 = v := by
-  let S : Submodule ℂ E := Submodule.span ℂ {v}
-  obtain ⟨T, hT⟩ := Submodule.exists_isCompl S
-  have hdimS : Module.finrank ℂ S = 1 := finrank_span_singleton hv0
-  have hsum : Module.finrank ℂ S + Module.finrank ℂ T = Module.finrank ℂ E :=
-    Submodule.finrank_add_eq_of_isCompl hT
-  have hdimT : Module.finrank ℂ T = m' := by omega
-  let bT : Module.Basis (Fin m') ℂ T := Module.finBasisOfFinrankEq ℂ T hdimT
-  let f : Fin (m' + 1) → E := Fin.cases v (fun i => (bT i).1)
-  have hf_lin : LinearIndependent ℂ f := by
-    rw [Fintype.linearIndependent_iff]
-    intro c hc
-    rw [Fin.sum_univ_succ] at hc
-    have hS_mem : c 0 • v ∈ S :=
-      Submodule.smul_mem S (c 0) (Submodule.subset_span (Set.mem_singleton v))
-    have hT_mem : (∑ i : Fin m', c i.succ • (bT i).1) ∈ T := by
-      have : (∑ i : Fin m', c i.succ • (bT i).1) = (∑ i : Fin m', c i.succ • bT i : T).1 := by
-        simp [Submodule.coe_sum]
-      rw [this]
-      exact (∑ i : Fin m', c i.succ • bT i).2
-    have hneg : c 0 • v = -(∑ i : Fin m', c i.succ • (bT i).1) := eq_neg_of_add_eq_zero_left hc
-    have hST : c 0 • v ∈ S ⊓ T := ⟨hS_mem, hneg ▸ T.neg_mem hT_mem⟩
-    have hbot : c 0 • v = 0 := (Submodule.mem_bot ℂ).mp (hT.disjoint.eq_bot ▸ hST)
-    have h0 : c 0 = 0 := (smul_eq_zero.mp hbot).resolve_right hv0
-    rw [h0, zero_smul, zero_add] at hc
-    have hsub : ∑ i : Fin m', c i.succ • bT i = 0 := by
-      apply Subtype.ext; simpa [Submodule.coe_sum, f] using hc
-    have hrest := Fintype.linearIndependent_iff.mp bT.linearIndependent (fun i => c i.succ) hsub
-    exact fun k => Fin.cases h0 hrest k
-  have hf_span : ⊤ ≤ Submodule.span ℂ (Set.range f) := by
-    have hcard_eq : Module.finrank ℂ (Submodule.span ℂ (Set.range f)) = Module.finrank ℂ E := by
-      rw [finrank_span_eq_card hf_lin, Fintype.card_fin, hm]
-    exact le_of_eq (Submodule.eq_top_of_finrank_eq hcard_eq).symm
-  refine ⟨Module.Basis.mk hf_lin hf_span, ?_⟩
-  simp [f]
+namespace OMA.P_mo_481910
 
-/-- Over `ℂ`, any finite-dimensional vector space admits a basis avoiding two given proper
-subspaces `H₁` and `H₂`. -/
-private lemma exists_basis_avoid_two {E : Type*} [AddCommGroup E] [Module ℂ E]
-    [FiniteDimensional ℂ E] {m : ℕ} (hm : Module.finrank ℂ E = m)
-    (H₁ H₂ : Submodule ℂ E) (hH₁ : H₁ ≠ ⊤) (hH₂ : H₂ ≠ ⊤) :
-    ∃ b : Module.Basis (Fin m) ℂ E, ∀ i : Fin m, b i ∉ H₁ ∧ b i ∉ H₂ := by
-  cases m with
-  | zero =>
-    have hE0 : ∀ x : E, x = 0 := by
-      intro x
-      have hsub : Module.finrank ℂ (⊤ : Submodule ℂ E) = 0 := by
-        rw [finrank_top, hm]
-      have htop : (⊤ : Submodule ℂ E) = ⊥ := Submodule.finrank_eq_zero.mp hsub
-      exact (Submodule.mem_bot ℂ).mp (htop ▸ Submodule.mem_top)
-    exfalso
-    apply hH₁
-    ext x
-    simp [hE0 x]
-  | succ m' =>
-    have hex1 : ∃ x : E, x ∉ H₁ := by
-      by_contra h; push Not at h; exact hH₁ (eq_top_iff.mpr fun x _ => h x)
-    have hex2 : ∃ y : E, y ∉ H₂ := by
-      by_contra h; push Not at h; exact hH₂ (eq_top_iff.mpr fun y _ => h y)
-    rcases hex1 with ⟨x, hx1⟩
-    rcases hex2 with ⟨y, hy2⟩
-    have hex0 : ∃ v : E, v ∉ H₁ ∧ v ∉ H₂ := by
-      by_cases hx2 : x ∉ H₂
-      · exact ⟨x, hx1, hx2⟩
-      · push Not at hx2
-        by_cases hy1 : y ∉ H₁
-        · exact ⟨y, hy1, hy2⟩
-        · push Not at hy1
-          refine ⟨x + y, ?_, ?_⟩
-          · intro hxy; exact hx1 (by simpa using H₁.sub_mem hxy hy1)
-          · intro hxy; exact hy2 (by simpa using H₂.sub_mem hxy hx2)
-    rcases hex0 with ⟨v, hv1, hv2⟩
-    have hv0 : v ≠ 0 := fun h => hv1 (h ▸ H₁.zero_mem)
-    obtain ⟨b1, hb1_0⟩ := exists_basis_first hm hv0
-    have hchoose : ∀ i : Fin (m' + 1), ∃ c : ℂ,
-        (i = 0 → c = 0) ∧ b1 i + c • b1 0 ∉ H₁ ∧ b1 i + c • b1 0 ∉ H₂ := by
-      intro i
-      by_cases hi : i = 0
-      · subst hi
-        exact ⟨0, fun _ => rfl, by simpa [hb1_0] using hv1, by simpa [hb1_0] using hv2⟩
-      · have hnot_all : ∃ c ∈ ({(0 : ℂ), 1, 2} : Finset ℂ),
-            b1 i + c • v ∉ H₁ ∧ b1 i + c • v ∉ H₂ := by
-          by_contra hall
-          push Not at hall
-          have huniq : ∀ (H : Submodule ℂ E), v ∉ H → ∀ c₁ c₂ : ℂ,
-              b1 i + c₁ • v ∈ H → b1 i + c₂ • v ∈ H → c₁ = c₂ := by
-            intro H hvH c₁ c₂ h1 h2
-            by_contra hne
-            have hdiff : (c₁ - c₂) • v ∈ H := by
-              have := H.sub_mem h1 h2
-              rwa [add_sub_add_left_eq_sub, ← sub_smul] at this
-            have hinv : v ∈ H := by
-              have := H.smul_mem (c₁ - c₂)⁻¹ hdiff
-              rwa [smul_smul, inv_mul_cancel₀ (sub_ne_zero.mpr hne), one_smul] at this
-            exact hvH hinv
-          have h0 := hall 0 (by simp)
-          have h1 := hall 1 (by simp)
-          have h2 := hall 2 (by simp)
-          by_cases h01 : b1 i + (0 : ℂ) • v ∈ H₁
-          · have h1n : b1 i + (1 : ℂ) • v ∉ H₁ := fun h => by
-              have := huniq H₁ hv1 0 1 h01 h; norm_num at this
-            have h2n : b1 i + (2 : ℂ) • v ∉ H₁ := fun h => by
-              have := huniq H₁ hv1 0 2 h01 h; norm_num at this
-            have h12 : b1 i + (1 : ℂ) • v ∈ H₂ := h1 h1n
-            have h22 : b1 i + (2 : ℂ) • v ∈ H₂ := h2 h2n
-            have := huniq H₂ hv2 1 2 h12 h22
-            norm_num at this
-          · have h02 : b1 i + (0 : ℂ) • v ∈ H₂ := h0 h01
-            have h1n : b1 i + (1 : ℂ) • v ∉ H₂ := fun h => by
-              have := huniq H₂ hv2 0 1 h02 h; norm_num at this
-            have h2n : b1 i + (2 : ℂ) • v ∉ H₂ := fun h => by
-              have := huniq H₂ hv2 0 2 h02 h; norm_num at this
-            have h11 : b1 i + (1 : ℂ) • v ∈ H₁ := by by_contra hn; exact h1n (h1 hn)
-            have h21 : b1 i + (2 : ℂ) • v ∈ H₁ := by by_contra hn; exact h2n (h2 hn)
-            have := huniq H₁ hv1 1 2 h11 h21
-            norm_num at this
-        rcases hnot_all with ⟨c, _, hc1, hc2⟩
-        exact ⟨c, fun h => absurd h hi, by rwa [hb1_0], by rwa [hb1_0]⟩
-    choose c hc0 hc1 hc2 using hchoose
-    let f : Fin (m' + 1) → E := fun i => b1 i + c i • b1 0
-    have hf_lin : LinearIndependent ℂ f := by
-      rw [Fintype.linearIndependent_iff]
-      intro g hg
-      have h0 : ∑ i : Fin (m' + 1), g i • b1 i +
-          (∑ i : Fin (m' + 1), (g i * c i)) • b1 0 = 0 := by
-        calc ∑ i, g i • b1 i + (∑ i, g i * c i) • b1 0
-            = ∑ i, g i • b1 i + ∑ i, (g i * c i) • b1 0 := by rw [Finset.sum_smul]
-          _ = ∑ i, (g i • b1 i + (g i * c i) • b1 0) := by rw [← Finset.sum_add_distrib]
-          _ = ∑ i, g i • f i := by
-              refine Finset.sum_congr rfl fun i _ => ?_
-              simp [f, smul_add, smul_smul]
-          _ = 0 := hg
-      let g' : Fin (m' + 1) → ℂ := fun i =>
-        if i = 0 then g 0 + ∑ j : Fin (m' + 1), g j * c j else g i
-      have hg' : ∑ i : Fin (m' + 1), g' i • b1 i = 0 := by
-        have hsplit : ∑ i : Fin (m' + 1), g' i • b1 i =
-            ∑ i : Fin (m' + 1), g i • b1 i + (∑ j : Fin (m' + 1), g j * c j) • b1 0 := by
-          rw [← Finset.add_sum_erase Finset.univ (fun i => g' i • b1 i) (Finset.mem_univ (0 : Fin (m' + 1))),
-              ← Finset.add_sum_erase Finset.univ (fun i => g i • b1 i) (Finset.mem_univ (0 : Fin (m' + 1)))]
-          have hrest : ∑ i ∈ Finset.univ.erase (0 : Fin (m' + 1)), g' i • b1 i =
-              ∑ i ∈ Finset.univ.erase (0 : Fin (m' + 1)), g i • b1 i := by
-            refine Finset.sum_congr rfl fun i hi => ?_
-            simp [g', Finset.ne_of_mem_erase hi]
-          rw [hrest]
-          simp only [g', ↓reduceIte, add_smul]
+-- Avoiding 2 proper submodules over any field
+lemma exists_not_mem_union_two {V : Type*} [AddCommGroup V] [Module ℂ V]
+    (S₁ S₂ : Submodule ℂ V) (h₁ : S₁ ≠ ⊤) (h₂ : S₂ ≠ ⊤) :
+    ∃ x : V, x ∉ S₁ ∧ x ∉ S₂ := by
+  have h1' : ∃ a : V, a ∉ S₁ := by
+    by_contra h
+    push_neg at h
+    exact h₁ (eq_top_iff.mpr fun x _ => h x)
+  have h2' : ∃ b : V, b ∉ S₂ := by
+    by_contra h
+    push_neg at h
+    exact h₂ (eq_top_iff.mpr fun x _ => h x)
+  obtain ⟨a, ha⟩ := h1'
+  obtain ⟨b, hb⟩ := h2'
+  by_cases ha2 : a ∉ S₂
+  · exact ⟨a, ha, ha2⟩
+  · push_neg at ha2
+    by_cases hb1 : b ∉ S₁
+    · exact ⟨b, hb1, hb⟩
+    · push_neg at hb1
+      refine ⟨a + b, ?_, ?_⟩
+      · intro h
+        have : a = (a + b) - b := by abel
+        rw [this] at ha
+        exact ha (S₁.sub_mem h hb1)
+      · intro h
+        have : b = (a + b) - a := by abel
+        rw [this] at hb
+        exact hb (S₂.sub_mem h ha2)
+
+-- Avoiding 3 proper submodules over ℂ
+lemma exists_not_mem_union_three {V : Type*} [AddCommGroup V] [Module ℂ V]
+    (S₁ S₂ S₃ : Submodule ℂ V) (h₁ : S₁ ≠ ⊤) (h₂ : S₂ ≠ ⊤) (h₃ : S₃ ≠ ⊤) :
+    ∃ x : V, x ∉ S₁ ∧ x ∉ S₂ ∧ x ∉ S₃ := by
+  obtain ⟨a, ha1, ha2⟩ := exists_not_mem_union_two S₁ S₂ h₁ h₂
+  by_cases ha3 : a ∉ S₃
+  · exact ⟨a, ha1, ha2, ha3⟩
+  · push_neg at ha3
+    have h3' : ∃ b : V, b ∉ S₃ := by
+      by_contra h
+      push_neg at h
+      exact h₃ (eq_top_iff.mpr fun x _ => h x)
+    obtain ⟨b, hb3⟩ := h3'
+    have huniq : ∀ (S : Submodule ℂ V), a ∉ S →
+        ∀ c₁ c₂ : ℂ, a + c₁ • b ∈ S → a + c₂ • b ∈ S → c₁ = c₂ := by
+      intro S haS c₁ c₂ hc1 hc2
+      by_contra hne
+      have hsub : (c₁ - c₂) • b ∈ S := by
+        have : (c₁ - c₂) • b = (a + c₁ • b) - (a + c₂ • b) := by
+          rw [sub_smul]
           abel
-        rw [hsplit, h0]
-      have hall0 := Fintype.linearIndependent_iff.mp b1.linearIndependent g' hg'
-      have hne0 : ∀ i : Fin (m' + 1), i ≠ 0 → g i = 0 := fun i hi => by
-        have := hall0 i; simpa [g', hi] using this
-      intro i
-      by_cases hi : i = 0
-      · subst hi
-        have hsum0 : ∑ j : Fin (m' + 1), g j * c j = 0 := by
-          refine Finset.sum_eq_zero fun j _ => ?_
-          by_cases hj : j = 0
-          · subst hj; simp [hc0 0 rfl]
-          · simp [hne0 j hj]
-        have := hall0 0
-        simpa [g', hsum0] using this
-      · exact hne0 i hi
-    have hf_span : ⊤ ≤ Submodule.span ℂ (Set.range f) := by
-      have hcard_eq : Module.finrank ℂ (Submodule.span ℂ (Set.range f)) = Module.finrank ℂ E := by
-        rw [finrank_span_eq_card hf_lin, Fintype.card_fin, hm]
-      exact le_of_eq (Submodule.eq_top_of_finrank_eq hcard_eq).symm
-    exact ⟨Module.Basis.mk hf_lin hf_span, fun i => by
-      simp only [Module.Basis.coe_mk]
-      exact ⟨hc1 i, hc2 i⟩⟩
+        rw [this]
+        exact S.sub_mem hc1 hc2
+      have hbS : b ∈ S := by
+        have hne' : c₁ - c₂ ≠ 0 := sub_ne_zero.mpr hne
+        have : b = (c₁ - c₂)⁻¹ • ((c₁ - c₂) • b) := by
+          rw [smul_smul, inv_mul_cancel₀ hne', one_smul]
+        rw [this]
+        exact S.smul_mem _ hsub
+      have : a = (a + c₁ • b) - c₁ • b := by abel
+      rw [this] at haS
+      exact haS (S.sub_mem hc1 (S.smul_mem c₁ hbS))
+    have hnot3 : ∀ c : ℂ, c ≠ 0 → a + c • b ∉ S₃ := by
+      intro c hc hmem
+      have hcb : c • b ∈ S₃ := by
+        have : c • b = (a + c • b) - a := by abel
+        rw [this]
+        exact S₃.sub_mem hmem ha3
+      have : b = c⁻¹ • (c • b) := by
+        rw [smul_smul, inv_mul_cancel₀ hc, one_smul]
+      rw [this] at hb3
+      exact hb3 (S₃.smul_mem _ hcb)
+    by_cases h11 : a + (1 : ℂ) • b ∉ S₁ ∧ a + (1 : ℂ) • b ∉ S₂
+    · exact ⟨a + (1 : ℂ) • b, h11.1, h11.2, hnot3 1 one_ne_zero⟩
+    · by_cases h22 : a + (2 : ℂ) • b ∉ S₁ ∧ a + (2 : ℂ) • b ∉ S₂
+      · exact ⟨a + (2 : ℂ) • b, h22.1, h22.2, hnot3 2 (by norm_num)⟩
+      · refine ⟨a + (3 : ℂ) • b, ?_, ?_, hnot3 3 (by norm_num)⟩
+        · intro h31
+          have h1not1 : a + (1 : ℂ) • b ∉ S₁ := by
+            intro h
+            have := huniq S₁ ha1 1 3 h h31
+            norm_num at this
+          have h2not1 : a + (2 : ℂ) • b ∉ S₁ := by
+            intro h
+            have := huniq S₁ ha1 2 3 h h31
+            norm_num at this
+          have h1in2 : a + (1 : ℂ) • b ∈ S₂ := by
+            by_contra h
+            exact h11 ⟨h1not1, h⟩
+          have h2in2 : a + (2 : ℂ) • b ∈ S₂ := by
+            by_contra h
+            exact h22 ⟨h2not1, h⟩
+          have := huniq S₂ ha2 1 2 h1in2 h2in2
+          norm_num at this
+        · intro h32
+          have h1not2 : a + (1 : ℂ) • b ∉ S₂ := by
+            intro h
+            have := huniq S₂ ha2 1 3 h h32
+            norm_num at this
+          have h2not2 : a + (2 : ℂ) • b ∉ S₂ := by
+            intro h
+            have := huniq S₂ ha2 2 3 h h32
+            norm_num at this
+          have h1in1 : a + (1 : ℂ) • b ∈ S₁ := by
+            by_contra h
+            exact h11 ⟨h, h1not2⟩
+          have h2in1 : a + (2 : ℂ) • b ∈ S₁ := by
+            by_contra h
+            exact h22 ⟨h, h2not2⟩
+          have := huniq S₁ ha1 1 2 h1in1 h2in1
+          norm_num at this
 
-/-- Existence of a basis of `V` for which the diagonal-entry linear map is injective on a
-given `(n - 1)`-dimensional subspace `W <= End_C(V)` of traceless endomorphisms,
-proved by induction on `n >= 2`. -/
-private lemma exists_basis_diag_injective :
-    ∀ (n : ℕ), 2 ≤ n →
-      ∀ (V : Type*) [AddCommGroup V] [Module ℂ V] [FiniteDimensional ℂ V],
-        Module.finrank ℂ V = n →
-        ∀ (W : Submodule ℂ (Module.End ℂ V)),
-          (∀ B ∈ W, LinearMap.trace ℂ V B = 0) →
-          Module.finrank ℂ W = n - 1 →
-          ∃ b : Module.Basis (Fin n) ℂ V,
-            ∀ B ∈ W, (∀ i : Fin n, b.repr (B (b i)) i = 0) → B = 0 := by
+-- Projection onto ker w along v where w v = 1
+def projKer {V : Type*} [AddCommGroup V] [Module ℂ V]
+    (w : Module.Dual ℂ V) (v : V) (hwv : w v = 1) : V →ₗ[ℂ] LinearMap.ker w where
+  toFun x := ⟨x - w x • v, by
+    rw [LinearMap.mem_ker, map_sub, map_smul, hwv, smul_eq_mul, mul_one, sub_self]⟩
+  map_add' x y := by
+    ext
+    simp [add_smul]
+    abel
+  map_smul' c x := by
+    ext
+    simp [smul_sub, smul_smul]
+
+-- Restriction/projection of an endomorphism to ker w
+def restrictEnd {V : Type*} [AddCommGroup V] [Module ℂ V]
+    (w : Module.Dual ℂ V) (v : V) (hwv : w v = 1) :
+    (V →ₗ[ℂ] V) →ₗ[ℂ] (LinearMap.ker w →ₗ[ℂ] LinearMap.ker w) where
+  toFun A := (projKer w v hwv).comp (A.comp (LinearMap.ker w).subtype)
+  map_add' A B := by
+    ext h
+    simp [projKer, add_smul]
+    abel
+  map_smul' c A := by
+    ext h
+    simp [projKer, smul_sub, smul_smul]
+
+-- Extending a basis of ker w by v (with w v = 1)
+lemma exists_extendBasis {V : Type*} [AddCommGroup V] [Module ℂ V] {n : ℕ}
+    (w : Module.Dual ℂ V) (v : V) (hwv : w v = 1)
+    (bH : Module.Basis (Fin n) ℂ (LinearMap.ker w)) :
+    ∃ b : Module.Basis (Fin (n + 1)) ℂ V,
+      (∀ i : Fin n, b (Fin.castSucc i) = (bH i : V)) ∧
+      b (Fin.last n) = v ∧
+      (∀ x : V, ∀ i : Fin n, b.repr x (Fin.castSucc i) = bH.repr (projKer w v hwv x) i) ∧
+      (∀ x : V, b.repr x (Fin.last n) = w x) := by
+  let e : V ≃ₗ[ℂ] (LinearMap.ker w × ℂ) :=
+    { toFun := fun x => (projKer w v hwv x, w x)
+      map_add' := fun x y => by ext <;> simp
+      map_smul' := fun c x => by ext <;> simp
+      invFun := fun p => (p.1 : V) + p.2 • v
+      left_inv := fun x => by
+        change (x - w x • v) + w x • v = x
+        abel
+      right_inv := fun ⟨⟨h, hh⟩, c⟩ => by
+        ext
+        · change (h + c • v) - w (h + c • v) • v = h
+          rw [map_add, map_smul, LinearMap.mem_ker.mp hh, hwv, smul_eq_mul, mul_one, zero_add]
+          abel
+        · change w (h + c • v) = c
+          rw [map_add, map_smul, LinearMap.mem_ker.mp hh, hwv, smul_eq_mul, mul_one, zero_add] }
+  let bProd : Module.Basis (Fin n ⊕ Fin 1) ℂ (LinearMap.ker w × ℂ) :=
+    bH.prod (Module.Basis.singleton (Fin 1) ℂ)
+  let b : Module.Basis (Fin (n + 1)) ℂ V :=
+    (bProd.map e.symm).reindex finSumFinEquiv
+  refine ⟨b, ?_, ?_, ?_, ?_⟩
+  · intro i
+    have h1 : finSumFinEquiv (Sum.inl i) = Fin.castSucc i := by
+      ext
+      simp [finSumFinEquiv_apply_left]
+    rw [← h1]
+    simp [b, bProd, e]
+  · have h2 : finSumFinEquiv (Sum.inr (0 : Fin 1)) = Fin.last n := by
+      ext
+      simp [finSumFinEquiv_apply_right, Fin.last]
+    rw [← h2]
+    simp [b, bProd, e]
+  · intro x i
+    have h1 : finSumFinEquiv.symm (Fin.castSucc i) = Sum.inl i := by
+      apply finSumFinEquiv.injective
+      ext
+      simp [finSumFinEquiv_apply_left]
+    simp [b, bProd, e, h1]
+  · intro x
+    have h2 : finSumFinEquiv.symm (Fin.last n) = Sum.inr (0 : Fin 1) := by
+      apply finSumFinEquiv.injective
+      ext
+      simp [finSumFinEquiv_apply_right, Fin.last]
+    simp [b, bProd, e, h2]
+
+-- Trace decomposition for restrictEnd
+lemma trace_eq_trace_restrictEnd_add {V : Type*} [AddCommGroup V] [Module ℂ V]
+    [FiniteDimensional ℂ V] {n : ℕ}
+    (w : Module.Dual ℂ V) (v : V) (hwv : w v = 1)
+    (bH : Module.Basis (Fin n) ℂ (LinearMap.ker w)) (A : V →ₗ[ℂ] V) :
+    LinearMap.trace ℂ V A =
+      LinearMap.trace ℂ (LinearMap.ker w) (restrictEnd w v hwv A) + w (A v) := by
+  obtain ⟨b, hb_cast, hb_last, hrepr_cast, hrepr_last⟩ := exists_extendBasis w v hwv bH
+  rw [LinearMap.trace_eq_matrix_trace ℂ b, LinearMap.trace_eq_matrix_trace ℂ bH]
+  simp only [Matrix.trace, Matrix.diag, LinearMap.toMatrix_apply]
+  rw [Fin.sum_univ_castSucc]
+  congr 1
+  · refine Finset.sum_congr rfl fun i _ => ?_
+    rw [hb_cast i, hrepr_cast]
+    rfl
+  · rw [hb_last, hrepr_last]
+
+-- Core inductive theorem: coordinate-free version
+lemma exists_basis_avoiding_zero_diag :
+    ∀ n : ℕ, 1 ≤ n →
+    ∀ (V : Type*) [AddCommGroup V] [Module ℂ V] [FiniteDimensional ℂ V],
+      Module.finrank ℂ V = n →
+      ∀ W : Submodule ℂ (V →ₗ[ℂ] V),
+        (∀ A ∈ W, LinearMap.trace ℂ V A = 0) →
+        Module.finrank ℂ W = n - 1 →
+        ∃ b : Module.Basis (Fin n) ℂ V,
+          ∀ A ∈ W, (∀ i : Fin n, b.repr (A (b i)) i = 0) → A = 0 := by
   intro n
   induction n with
-  | zero => intro h; omega
-  | succ n ih =>
-    intro hn V _ _ _ hdimV W hW_tr hdimW
-    by_cases hn2 : n + 1 = 2
-    · -- Base case: dim V = 2, dim W = 1
-      have hW1 : Module.finrank ℂ W = 1 := by omega
-      have hW_ne : W ≠ ⊥ := by
-        intro hbot; rw [hbot, finrank_bot] at hW1; omega
-      obtain ⟨B, hBW, hB0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hW_ne
-      have hv_ex : ∃ v : V, B v ≠ 0 := by
-        by_contra h; push Not at h; exact hB0 (LinearMap.ext h)
-      rcases hv_ex with ⟨v, hBv⟩
-      have hv0 : v ≠ 0 := fun h => hBv (by simp [h])
-      have hW_span : ∀ C ∈ W, ∃ α : ℂ, C = α • B := by
-        intro C hCW
-        have hsub : Submodule.span ℂ ({B} : Set (Module.End ℂ V)) ≤ W :=
-          Submodule.span_le.mpr (Set.singleton_subset_iff.mpr hBW)
-        have hfr : Module.finrank ℂ (Submodule.span ℂ ({B} : Set (Module.End ℂ V))) =
-            Module.finrank ℂ W := by
-          rw [finrank_span_singleton hB0, hW1]
-        have heq : Submodule.span ℂ ({B} : Set (Module.End ℂ V)) = W :=
-          Submodule.eq_of_le_of_finrank_eq hsub hfr
-        rcases Submodule.mem_span_singleton.mp (heq.symm ▸ hCW) with ⟨α, rfl⟩
-        exact ⟨α, rfl⟩
-      have hbasis_ex : ∃ b : Module.Basis (Fin (n + 1)) ℂ V, b.repr (B (b 0)) 0 ≠ 0 := by
-        by_cases hdep : ∃ c : ℂ, B v = c • v
-        · rcases hdep with ⟨c, hc⟩
-          have hc0 : c ≠ 0 := fun h => hBv (by simp [hc, h])
-          obtain ⟨b, hb0⟩ := exists_basis_first hdimV hv0
-          refine ⟨b, ?_⟩
-          rw [hb0, hc, ← hb0, map_smul, b.repr_self]
-          simp [hc0]
-        · push Not at hdep
-          have hn1 : n = 1 := by omega
-          subst hn1
-          let f : Fin 2 → V := ![v, B v - v]
-          have hf_lin : LinearIndependent ℂ f := by
-            rw [Fintype.linearIndependent_iff]
-            intro g hg
-            simp only [Fin.sum_univ_two, f, Matrix.cons_val_zero, Matrix.cons_val_one,
-              smul_sub] at hg
-            have h1 : g 1 = 0 := by
-              by_contra hg1
-              have h2 : g 1 • B v = (g 1 - g 0) • v := by
-                rw [sub_smul]
-                have hsub : g 1 • B v - (g 1 • v - g 0 • v) =
-                    g 0 • v + (g 1 • B v - g 1 • v) := by abel
-                exact eq_of_sub_eq_zero (by rw [hsub, hg])
-              have hEq : B v = ((g 1 - g 0) / g 1) • v := by
-                calc B v = (g 1)⁻¹ • (g 1 • B v) := by
-                        rw [smul_smul, inv_mul_cancel₀ hg1, one_smul]
-                  _ = (g 1)⁻¹ • ((g 1 - g 0) • v) := by rw [h2]
-                  _ = ((g 1 - g 0) / g 1) • v := by rw [smul_smul, div_eq_inv_mul]
-              exact hdep ((g 1 - g 0) / g 1) hEq
-            have h0 : g 0 = 0 := by
-              rw [h1, zero_smul, zero_smul, sub_zero, add_zero] at hg
-              exact (smul_eq_zero.mp hg).resolve_right hv0
-            intro i
-            fin_cases i
-            · exact h0
-            · exact h1
-          have hf_span : ⊤ ≤ Submodule.span ℂ (Set.range f) := by
-            have hcard_eq : Module.finrank ℂ (Submodule.span ℂ (Set.range f)) =
-                Module.finrank ℂ V := by
-              rw [finrank_span_eq_card hf_lin, Fintype.card_fin, hdimV]
-            exact le_of_eq (Submodule.eq_top_of_finrank_eq hcard_eq).symm
-          let b : Module.Basis (Fin 2) ℂ V := Module.Basis.mk hf_lin hf_span
-          refine ⟨b, ?_⟩
-          have hb0 : b 0 = v := by simp [b, f]
-          have hb1 : b 1 = B v - v := by simp [b, f]
-          have hBv_eq : B (b 0) = b 0 + b 1 := by rw [hb0, hb1]; abel
-          rw [hBv_eq, map_add, b.repr_self, b.repr_self]
-          simp
-      rcases hbasis_ex with ⟨b, hbB⟩
-      refine ⟨b, fun C hCW hCdiag => ?_⟩
-      rcases hW_span C hCW with ⟨α, rfl⟩
-      have h0 := hCdiag 0
-      simp only [LinearMap.smul_apply, map_smul, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul] at h0
-      have hα : α = 0 := (mul_eq_zero.mp h0).resolve_right hbB
-      simp [hα]
-    · -- Inductive step: dim V = n + 1 >= 3, dim W = n >= 2
-      have hn_ge2 : 2 ≤ n := by omega
-      -- Step A: Find a basis `e` of `V` avoiding `K_W = ⋂_{B in W} ker B`
-      let KW : Submodule ℂ V := ⨅ B : W, LinearMap.ker B.1
-      have hKW_ne_top : KW ≠ ⊤ := by
-        have hW_ne : W ≠ ⊥ := by
-          intro hbot; rw [hbot, finrank_bot] at hdimW; omega
-        obtain ⟨B, hBW, hB0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hW_ne
+  | zero =>
+    intro h
+    omega
+  | succ m ih =>
+    intro _ V _ _ _ hdimV W hW_tr hW_dim
+    by_cases hm : m = 0
+    · subst hm
+      have hW_bot : W = ⊥ := Submodule.finrank_eq_zero.mp hW_dim
+      refine ⟨Module.finBasisOfFinrankEq ℂ V hdimV, fun A hA _ => ?_⟩
+      rw [hW_bot] at hA
+      exact hA
+    · have hm1 : 1 ≤ m := Nat.pos_of_ne_zero hm
+      have hW_dim' : Module.finrank ℂ W = m := by simpa using hW_dim
+      -- Step 1: Pick a nonzero A₀ ∈ W
+      have hW_ne_bot : W ≠ ⊥ := by
+        intro hbot
+        rw [hbot, finrank_bot] at hW_dim'
+        omega
+      obtain ⟨A₀, hA₀W, hA₀_ne⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hW_ne_bot
+      -- Step 2: T₁ = span {v | ∃ A ∈ W, A ≠ 0 ∧ ∀ x, A x ∈ ℂ ∙ v} is proper
+      let S_vec : Set V := { v : V | ∃ A ∈ W, A ≠ 0 ∧ ∀ x : V, ∃ c : ℂ, A x = c • v }
+      let T₁ : Submodule ℂ V := Submodule.span ℂ S_vec
+      have hT₁_ne_top : T₁ ≠ ⊤ := by
         intro htop
-        apply hB0
-        ext v
-        have hv : v ∈ KW := htop ▸ Submodule.mem_top
-        exact (Submodule.mem_iInf _).mp hv ⟨B, hBW⟩
-      obtain ⟨e, he_avoid⟩ := exists_basis_avoid_two hdimV KW KW hKW_ne_top hKW_ne_top
-      -- Step B: Find `i_v` such that no nonzero `B in W` has `range B <= C • e i_v`
-      have hex_i : ∃ i : Fin (n + 1),
-          ∀ B ∈ W, LinearMap.range B ≤ Submodule.span ℂ {e i} → B = 0 := by
-        by_contra hall
-        push Not at hall
-        choose Bs hBsW hBsRng hBs0 using hall
-        have hBs_lin : LinearIndependent ℂ Bs := by
-          rw [Fintype.linearIndependent_iff]
-          intro c hc i
-          have hex_v : ∃ v : V, Bs i v ≠ 0 := by
-            by_contra hv; push Not at hv; exact hBs0 i (LinearMap.ext hv)
-          rcases hex_v with ⟨v, hv⟩
-          have hcoeff : ∀ j : Fin (n + 1), ∃ a : ℂ, Bs j v = a • e j := fun j => by
-            rcases Submodule.mem_span_singleton.mp (hBsRng j ⟨v, rfl⟩) with ⟨a, ha⟩
-            exact ⟨a, ha.symm⟩
-          choose a ha using hcoeff
-          have hlin_v : ∑ j : Fin (n + 1), (c j * a j) • e j = 0 := by
-            have h0 := congrArg (fun f : Module.End ℂ V => f v) hc
-            simp only [LinearMap.sum_apply, LinearMap.smul_apply, LinearMap.zero_apply] at h0
-            rw [← h0]
-            refine Finset.sum_congr rfl fun j _ => ?_
-            rw [ha j, smul_smul]
-          have hca := Fintype.linearIndependent_iff.mp e.linearIndependent
-            (fun j => c j * a j) hlin_v i
-          have hai0 : a i ≠ 0 := fun h => hv (by simp [ha i, h])
-          exact (mul_eq_zero.mp hca).resolve_right hai0
-        have hspan_le : Submodule.span ℂ (Set.range Bs) ≤ W := by
-          rw [Submodule.span_le]; rintro _ ⟨i, rfl⟩; exact hBsW i
-        have hle := Submodule.finrank_mono hspan_le
-        rw [finrank_span_eq_card hBs_lin, Fintype.card_fin, hdimW] at hle
-        omega
-      rcases hex_i with ⟨i_v, hv1_rng⟩
-      let v1 : V := e i_v
-      have hv1_ne : v1 ≠ 0 := e.ne_zero i_v
-      have hv1_notKW : v1 ∉ KW := (he_avoid i_v).1
-      have hex_B0 : ∃ B0 ∈ W, B0 v1 ≠ 0 := by
-        by_contra h
-        push Not at h
-        apply hv1_notKW
-        exact (Submodule.mem_iInf _).mpr fun ⟨B, hBW⟩ => h B hBW
-      rcases hex_B0 with ⟨B0, hB0W, hB0v1⟩
-      -- Step C: Find a basis `f` of `Dual ℂ V` avoiding `{u | u v1 = 0}` and `{u | u (B0 v1) = 0}`
-      let evalEquiv : V ≃ₗ[ℂ] Module.Dual ℂ (Module.Dual ℂ V) := Module.evalEquiv ℂ V
-      let H1 : Submodule ℂ (Module.Dual ℂ V) :=
-        LinearMap.ker (LinearMap.applyₗ (R := ℂ) v1)
-      let H2 : Submodule ℂ (Module.Dual ℂ V) :=
-        LinearMap.ker (LinearMap.applyₗ (R := ℂ) (B0 v1))
-      have hH1_ne : H1 ≠ ⊤ := by
-        intro htop
-        have h0 : evalEquiv v1 = 0 := by
-          ext u; exact LinearMap.mem_ker.mp (htop ▸ Submodule.mem_top : u ∈ H1)
-        exact hv1_ne (evalEquiv.injective (by rw [h0, map_zero]))
-      have hH2_ne : H2 ≠ ⊤ := by
-        intro htop
-        have h0 : evalEquiv (B0 v1) = 0 := by
-          ext u; exact LinearMap.mem_ker.mp (htop ▸ Submodule.mem_top : u ∈ H2)
-        exact hB0v1 (evalEquiv.injective (by rw [h0, map_zero]))
-      have hdimDual : Module.finrank ℂ (Module.Dual ℂ V) = n + 1 := by
-        rw [Subspace.dual_finrank_eq, hdimV]
-      obtain ⟨f, hf_avoid⟩ := exists_basis_avoid_two hdimDual H1 H2 hH1_ne hH2_ne
-      let x : Module.Basis (Fin (n + 1)) ℂ V := f.dualBasis.map evalEquiv.symm
-      have hfx : ∀ i j : Fin (n + 1), f i (x j) = if i = j then 1 else 0 := by
-        intro i j
-        have h1 : evalEquiv (x j) (f i) = f i (x j) := rfl
-        rw [← h1]
-        simp only [x, Module.Basis.map_apply, LinearEquiv.apply_symm_apply]
-        have h2 := f.dualBasis_apply_self j i
-        by_cases hij : i = j
-        · subst hij; simp [h2]
-        · have hji : j ≠ i := Ne.symm hij
-          simp [hij, hji, h2]
-      let spanV1 : Submodule ℂ V := Submodule.span ℂ {v1}
-      let q : V →ₗ[ℂ] (V ⧸ spanV1) := spanV1.mkQ
-      have hex_iu : ∃ i : Fin (n + 1),
-          ∀ B ∈ W, (∀ y : V, f i y = 0 → B y ∈ spanV1) → B = 0 := by
-        by_contra hall
-        push Not at hall
-        choose Cs hCsW hCsMap hCs0 using hall
-        have hCs_lin : LinearIndependent ℂ Cs := by
-          rw [Fintype.linearIndependent_iff]
-          intro c hc j
-          have hq_diag_ne : q (Cs j (x j)) ≠ 0 := by
-            intro hq0
-            have hker_all : ∀ k : Fin (n + 1), q (Cs j (x k)) = 0 := by
-              intro k
-              by_cases hkj : k = j
-              · subst hkj; exact hq0
-              · have hfk : f j (x k) = 0 := by rw [hfx j k, if_neg (Ne.symm hkj)]
-                exact (Submodule.Quotient.mk_eq_zero spanV1).mpr (hCsMap j (x k) hfk)
-            have hq_zero : q.comp (Cs j) = 0 := x.ext hker_all
-            have hrng : LinearMap.range (Cs j) ≤ spanV1 := by
-              rintro _ ⟨y, rfl⟩
-              exact (Submodule.Quotient.mk_eq_zero spanV1).mp (LinearMap.congr_fun hq_zero y)
-            exact hCs0 j (hv1_rng (Cs j) (hCsW j) hrng)
-          have hsum_q : q ((∑ i : Fin (n + 1), c i • Cs i) (x j)) = 0 := by
-            rw [hc, LinearMap.zero_apply, map_zero]
-          simp only [LinearMap.sum_apply, LinearMap.smul_apply, map_sum, map_smul] at hsum_q
-          have hsingle : ∑ i : Fin (n + 1), c i • q (Cs i (x j)) = c j • q (Cs j (x j)) := by
-            refine Finset.sum_eq_single j ?_ (fun h => absurd (Finset.mem_univ j) h)
-            intro i _ hij
-            have hfij : f i (x j) = 0 := by rw [hfx i j, if_neg hij]
-            have hq0 : q (Cs i (x j)) = 0 :=
-              (Submodule.Quotient.mk_eq_zero spanV1).mpr (hCsMap i (x j) hfij)
-            rw [hq0, smul_zero]
-          rw [hsingle] at hsum_q
-          exact (smul_eq_zero.mp hsum_q).resolve_right hq_diag_ne
-        have hspan_le : Submodule.span ℂ (Set.range Cs) ≤ W := by
-          rw [Submodule.span_le]; rintro _ ⟨i, rfl⟩; exact hCsW i
-        have hle := Submodule.finrank_mono hspan_le
-        rw [finrank_span_eq_card hCs_lin, Fintype.card_fin, hdimW] at hle
-        omega
-      rcases hex_iu with ⟨i_u, hu_inj⟩
-      have hfv1_ne : f i_u v1 ≠ 0 := fun h => (hf_avoid i_u).1 (LinearMap.mem_ker.mpr h)
-      have hfB0_ne : f i_u (B0 v1) ≠ 0 := fun h => (hf_avoid i_u).2 (LinearMap.mem_ker.mpr h)
-      let u1 : Module.Dual ℂ V := (f i_u v1)⁻¹ • f i_u
-      have hu1_v1 : u1 v1 = 1 := by simp [u1, inv_mul_cancel₀ hfv1_ne]
-      have hu1_B0 : u1 (B0 v1) ≠ 0 := by simp [u1, inv_ne_zero hfv1_ne, hfB0_ne]
-      have hu1_ker : ∀ y : V, u1 y = 0 ↔ f i_u y = 0 := fun y => by
-        simp [u1, inv_ne_zero hfv1_ne]
-      -- Step D: Restrict to `V' = ker u1` and `W' = {B in W | u1 (B v1) = 0}`
-      let V' : Submodule ℂ V := LinearMap.ker u1
-      have hu1_surj : Function.Surjective u1 := fun c => ⟨c • v1, by simp [hu1_v1]⟩
-      have hdimV' : Module.finrank ℂ V' = n := by
-        have hrn := LinearMap.finrank_range_add_finrank_ker u1
-        rw [LinearMap.range_eq_top.mpr hu1_surj, finrank_top, Module.finrank_self, hdimV] at hrn
-        change 1 + Module.finrank ℂ V' = n + 1 at hrn
-        omega
-      let π : V →ₗ[ℂ] V' :=
-        { toFun := fun y => ⟨y - u1 y • v1, by
-            simp [V', LinearMap.mem_ker, map_sub, map_smul, hu1_v1]⟩
-          map_add' := fun y₁ y₂ => by
-            apply Subtype.ext
-            simp only [Submodule.coe_add, map_add, add_smul]
-            abel
-          map_smul' := fun c y => by
-            apply Subtype.ext
-            simp only [SetLike.val_smul, map_smul, RingHom.id_apply, smul_sub, smul_smul,
-              smul_eq_mul] }
-      have hπ_v1 : π v1 = 0 := by apply Subtype.ext; simp [π, hu1_v1]
-      have hπ_mem : ∀ y : V', π y.1 = y := fun y => by
-        apply Subtype.ext; have hy : u1 y.1 = 0 := y.2; simp [π, hy]
-      let evalW : W →ₗ[ℂ] ℂ :=
-        { toFun := fun B => u1 (B.1 v1)
-          map_add' := fun B₁ B₂ => by simp [map_add]
-          map_smul' := fun c B => by simp [map_smul] }
-      have hevalW_surj : Function.Surjective evalW := by
-        intro c
-        refine ⟨(c * (u1 (B0 v1))⁻¹) • ⟨B0, hB0W⟩, ?_⟩
-        simp [evalW, mul_assoc, inv_mul_cancel₀ hu1_B0]
-      let W'ker : Submodule ℂ W := LinearMap.ker evalW
-      have hdimW'ker : Module.finrank ℂ W'ker = n - 1 := by
-        have hrn := LinearMap.finrank_range_add_finrank_ker evalW
-        rw [LinearMap.range_eq_top.mpr hevalW_surj, finrank_top, Module.finrank_self, hdimW] at hrn
-        change 1 + Module.finrank ℂ W'ker = n + 1 - 1 at hrn
-        omega
-      let Φ : W'ker →ₗ[ℂ] Module.End ℂ V' :=
-        { toFun := fun B => π.comp (B.1.1.comp V'.subtype)
-          map_add' := fun B₁ B₂ => by ext y; simp [map_add]
-          map_smul' := fun c B => by ext y; simp [map_smul] }
-      have hΦ_trace : ∀ B : W'ker, LinearMap.trace ℂ V' (Φ B) = 0 := by
-        intro B
-        let bV' : Module.Basis (Fin n) ℂ V' := Module.finBasisOfFinrankEq ℂ V' hdimV'
-        let fExt : Fin (n + 1) → V := Fin.cases v1 (fun i => (bV' i).1)
-        have hfExt_lin : LinearIndependent ℂ fExt := by
-          rw [Fintype.linearIndependent_iff]
-          intro c hc
-          rw [Fin.sum_univ_succ] at hc
-          have h0 : c 0 = 0 := by
-            have hu := congrArg u1 hc
-            simp only [map_add, map_smul, map_sum, fExt, Fin.cases_zero, Fin.cases_succ,
-              hu1_v1, smul_eq_mul, mul_one, map_zero] at hu
-            have hsum0 : ∑ i : Fin n, c i.succ * u1 (bV' i).1 = 0 :=
-              Finset.sum_eq_zero fun i _ => by rw [(bV' i).2, mul_zero]
-            rw [hsum0, add_zero] at hu
-            exact hu
-          rw [h0, zero_smul, zero_add] at hc
-          have hsub : ∑ i : Fin n, c i.succ • bV' i = 0 := by
-            apply Subtype.ext; simpa [Submodule.coe_sum, fExt] using hc
-          have hrest := Fintype.linearIndependent_iff.mp bV'.linearIndependent (fun i => c i.succ) hsub
-          exact fun k => Fin.cases h0 hrest k
-        have hfExt_span : ⊤ ≤ Submodule.span ℂ (Set.range fExt) := by
-          have hcard_eq : Module.finrank ℂ (Submodule.span ℂ (Set.range fExt)) =
-              Module.finrank ℂ V := by
-            rw [finrank_span_eq_card hfExt_lin, Fintype.card_fin, hdimV]
-          exact le_of_eq (Submodule.eq_top_of_finrank_eq hcard_eq).symm
-        let bExt : Module.Basis (Fin (n + 1)) ℂ V := Module.Basis.mk hfExt_lin hfExt_span
-        have hbExt_0 : ∀ y : V, bExt.repr y 0 = u1 y := by
-          intro y
-          have hu := congrArg u1 (bExt.sum_repr y)
-          rw [Fin.sum_univ_succ] at hu
-          simp only [map_add, map_smul, map_sum, bExt, Module.Basis.coe_mk, fExt,
-            Fin.cases_zero, Fin.cases_succ, hu1_v1, smul_eq_mul, mul_one] at hu
-          have hsum0 : ∑ i : Fin n, (bExt.repr y i.succ) * u1 (bV' i).1 = 0 :=
-            Finset.sum_eq_zero fun i _ => by rw [(bV' i).2, mul_zero]
-          rw [hsum0, add_zero] at hu
-          exact hu
-        have hbExt_succ : ∀ (y : V) (i : Fin n), bExt.repr y i.succ = bV'.repr (π y) i := by
-          intro y i
-          have hdecomp : π y = ∑ j : Fin n, bExt.repr y j.succ • bV' j := by
-            have hπy := congrArg π (bExt.sum_repr y)
-            rw [Fin.sum_univ_succ] at hπy
-            simp only [map_add, map_smul, map_sum, bExt, Module.Basis.coe_mk, fExt,
-              Fin.cases_zero, Fin.cases_succ, hπ_v1, smul_zero, zero_add, hπ_mem] at hπy
-            exact hπy.symm
-          rw [hdecomp, map_sum]
-          simp [bV'.repr_self, Finsupp.single_apply]
-        have htrV : LinearMap.trace ℂ V B.1.1 = 0 := hW_tr B.1.1 B.1.2
-        rw [LinearMap.trace_eq_matrix_trace ℂ bExt] at htrV
-        rw [LinearMap.trace_eq_matrix_trace ℂ bV']
-        change ∑ k : Fin (n + 1), LinearMap.toMatrix bExt bExt B.1.1 k k = 0 at htrV
-        change ∑ i : Fin n, LinearMap.toMatrix bV' bV' (Φ B) i i = 0
-        rw [Fin.sum_univ_succ] at htrV
-        have h0_term : LinearMap.toMatrix bExt bExt B.1.1 0 0 = 0 := by
-          rw [LinearMap.toMatrix_apply]
-          have : bExt 0 = v1 := by simp [bExt, fExt]
-          rw [this, hbExt_0]
-          exact B.2
-        have hsucc_eq : ∀ i : Fin n,
-            LinearMap.toMatrix bExt bExt B.1.1 i.succ i.succ =
-            LinearMap.toMatrix bV' bV' (Φ B) i i := by
+        obtain ⟨bset, hbsub, hbspan, hbli⟩ := exists_linearIndependent ℂ S_vec
+        have hbspan_top : Submodule.span ℂ bset = ⊤ := by rw [hbspan]; exact htop
+        let bV : Module.Basis bset ℂ V :=
+          Module.Basis.mk hbli (by rw [Subtype.range_coe]; exact le_of_eq hbspan_top.symm)
+        have hfin : Finite bset := Module.Finite.finite_basis bV
+        letI : Fintype bset := Fintype.ofFinite bset
+        have hcard : Fintype.card bset = m + 1 := by
+          rw [← Module.finrank_eq_card_basis bV, hdimV]
+        have hA_exists : ∀ i : bset, ∃ A : W, (A : V →ₗ[ℂ] V) ≠ 0 ∧
+            ∀ x : V, ∃ c : ℂ, (A : V →ₗ[ℂ] V) x = c • (i : V) := by
           intro i
-          rw [LinearMap.toMatrix_apply, LinearMap.toMatrix_apply]
-          have : bExt i.succ = (bV' i).1 := by simp [bExt, fExt]
-          rw [this, hbExt_succ]
-          rfl
-        simp only [h0_term, zero_add, hsucc_eq] at htrV
-        exact htrV
-      have hΦ_inj : Function.Injective Φ := by
+          obtain ⟨A, hAW, hAne, hAx⟩ := hbsub i.2
+          exact ⟨⟨A, hAW⟩, hAne, hAx⟩
+        choose A_fam hA_ne hA_im using hA_exists
+        have hA_li : LinearIndependent ℂ A_fam := by
+          rw [Fintype.linearIndependent_iff]
+          intro g hg i
+          have hzero : ∀ x : V, (∑ j : bset, g j • (A_fam j : V →ₗ[ℂ] V) x) = 0 := by
+            intro x
+            have h1 := congr_arg (fun (f : W) => (f : V →ₗ[ℂ] V) x) hg
+            simpa [LinearMap.sum_apply, LinearMap.smul_apply] using h1
+          have hcoef : ∀ x : V, g i • (A_fam i : V →ₗ[ℂ] V) x = 0 := by
+            intro x
+            choose c hc using fun j => hA_im j x
+            have hsum : ∑ j : bset, (g j * c j) • (j : V) = 0 := by
+              convert hzero x using 1
+              refine Finset.sum_congr rfl fun j _ => ?_
+              rw [hc j, smul_smul]
+            have hgi := (Fintype.linearIndependent_iff.mp hbli) (fun j => g j * c j) hsum i
+            rw [hc i, smul_smul, hgi, zero_smul]
+          have hgiA : g i • (A_fam i : V →ₗ[ℂ] V) = 0 := by
+            ext x
+            exact hcoef x
+          rcases smul_eq_zero.mp hgiA with h | h
+          · exact h
+          · exact absurd h (hA_ne i)
+        have hle := hA_li.fintype_card_le_finrank
+        omega
+      -- Step 3: ker A₀ is proper
+      have hker_ne_top : LinearMap.ker A₀ ≠ ⊤ := by
+        intro htop
+        apply hA₀_ne
+        ext x
+        have : x ∈ LinearMap.ker A₀ := by rw [htop]; trivial
+        exact this
+      -- Step 4: Pick v ∉ T₁ ∪ ker A₀
+      obtain ⟨v, hvT₁, hvker⟩ := exists_not_mem_union_two T₁ (LinearMap.ker A₀) hT₁_ne_top hker_ne_top
+      have hv_ne : v ≠ 0 := by
+        intro h
+        subst h
+        exact hvker (Submodule.zero_mem _)
+      have hA₀v_ne : A₀ v ≠ 0 := by
+        intro h
+        exact hvker h
+      -- Step 5: Three proper submodules in Dual ℂ V
+      let S₁ : Submodule ℂ (Module.Dual ℂ V) := LinearMap.ker (Module.Dual.eval ℂ V v)
+      let S₃ : Submodule ℂ (Module.Dual ℂ V) := LinearMap.ker (Module.Dual.eval ℂ V (A₀ v))
+      let S_dual : Set (Module.Dual ℂ V) :=
+        { w | ∃ A ∈ W, A ≠ 0 ∧ ∀ x : V, w x = 0 → ∃ c : ℂ, A x = c • v }
+      let S₂ : Submodule ℂ (Module.Dual ℂ V) := Submodule.span ℂ S_dual
+      have hS₁_ne_top : S₁ ≠ ⊤ := by
+        intro htop
+        let b0 := Module.finBasis ℂ V
+        have hrepr : b0.repr v ≠ 0 := by
+          intro h
+          exact hv_ne (b0.repr.injective (by rw [h, map_zero]))
+        obtain ⟨i, hi⟩ : ∃ i, b0.repr v i ≠ 0 := by
+          by_contra h
+          push_neg at h
+          apply hrepr
+          ext i
+          exact h i
+        have hmem : b0.coord i ∈ S₁ := by rw [htop]; trivial
+        exact hi hmem
+      have hS₃_ne_top : S₃ ≠ ⊤ := by
+        intro htop
+        let b0 := Module.finBasis ℂ V
+        have hrepr : b0.repr (A₀ v) ≠ 0 := by
+          intro h
+          exact hA₀v_ne (b0.repr.injective (by rw [h, map_zero]))
+        obtain ⟨i, hi⟩ : ∃ i, b0.repr (A₀ v) i ≠ 0 := by
+          by_contra h
+          push_neg at h
+          apply hrepr
+          ext i
+          exact h i
+        have hmem : b0.coord i ∈ S₃ := by rw [htop]; trivial
+        exact hi hmem
+      have hS₂_ne_top : S₂ ≠ ⊤ := by
+        classical
+        intro htop
+        obtain ⟨bset, hbsub, hbspan, hbli⟩ := exists_linearIndependent ℂ S_dual
+        have hbspan_top : Submodule.span ℂ bset = ⊤ := by rw [hbspan]; exact htop
+        let bw : Module.Basis bset ℂ (Module.Dual ℂ V) :=
+          Module.Basis.mk hbli (by rw [Subtype.range_coe]; exact le_of_eq hbspan_top.symm)
+        have hfin : Finite bset := Module.Finite.finite_basis bw
+        letI : Fintype bset := Fintype.ofFinite bset
+        have hcard : Fintype.card bset = m + 1 := by
+          rw [← Module.finrank_eq_card_basis bw, Subspace.dual_finrank_eq, hdimV]
+        -- Dual vectors z : bset → V with w_i (z j) = δ_{ij}
+        let z : bset → V := fun j => (Module.evalEquiv ℂ V).symm (bw.dualBasis j)
+        have hwz : ∀ i j : bset, (i : Module.Dual ℂ V) (z j) = if j = i then 1 else 0 := by
+          intro i j
+          have h1 : Module.evalEquiv ℂ V (z j) (bw i) = bw.dualBasis j (bw i) := by
+            simp [z]
+          have h2 : bw.dualBasis j (bw i) = if i = j then 1 else 0 :=
+            bw.dualBasis_apply_self j i
+          have h3 : Module.evalEquiv ℂ V (z j) (bw i) = (i : Module.Dual ℂ V) (z j) := by
+            simp [Module.evalEquiv, bw]
+          rw [← h3, h1, h2]
+          by_cases hij : j = i
+          · subst hij; simp
+          · have : i ≠ j := Ne.symm hij
+            simp [hij, this]
+        have hA_exists : ∀ i : bset, ∃ A : W, (A : V →ₗ[ℂ] V) ≠ 0 ∧
+            ∀ x : V, (i : Module.Dual ℂ V) x = 0 → ∃ c : ℂ, (A : V →ₗ[ℂ] V) x = c • v := by
+          intro i
+          obtain ⟨A, hAW, hAne, hAx⟩ := hbsub i.2
+          exact ⟨⟨A, hAW⟩, hAne, hAx⟩
+        choose A_fam hA_ne hA_ker using hA_exists
+        have hAz_not_col : ∀ j : bset, ¬ ∃ c : ℂ, (A_fam j : V →ₗ[ℂ] V) (z j) = c • v := by
+          intro j ⟨cj, hcj⟩
+          apply hvT₁
+          apply Submodule.subset_span
+          refine ⟨(A_fam j : V →ₗ[ℂ] V), (A_fam j).2, hA_ne j, fun x => ?_⟩
+          have hker_mem : (j : Module.Dual ℂ V) (x - (j : Module.Dual ℂ V) x • z j) = 0 := by
+            rw [map_sub, map_smul, hwz j j, if_pos rfl, smul_eq_mul, mul_one, sub_self]
+          obtain ⟨cx, hcx⟩ := hA_ker j (x - (j : Module.Dual ℂ V) x • z j) hker_mem
+          refine ⟨cx + (j : Module.Dual ℂ V) x * cj, ?_⟩
+          have h1 : (A_fam j : V →ₗ[ℂ] V) x =
+              (A_fam j : V →ₗ[ℂ] V) (x - (j : Module.Dual ℂ V) x • z j) +
+              (j : Module.Dual ℂ V) x • (A_fam j : V →ₗ[ℂ] V) (z j) := by
+            rw [map_sub, map_smul]
+            abel
+          rw [h1, hcx, hcj, smul_smul, add_smul]
+        have hA_li : LinearIndependent ℂ A_fam := by
+          rw [Fintype.linearIndependent_iff]
+          intro g hg j
+          by_contra hgj
+          have hzero : (∑ i : bset, g i • (A_fam i : V →ₗ[ℂ] V) (z j)) = 0 := by
+            have h1 := congr_arg (fun (f : W) => (f : V →ₗ[ℂ] V) (z j)) hg
+            simpa [LinearMap.sum_apply, LinearMap.smul_apply] using h1
+          have hrest : ∀ i : bset, i ≠ j → ∃ c : ℂ, (A_fam i : V →ₗ[ℂ] V) (z j) = c • v := by
+            intro i hij
+            apply hA_ker i (z j)
+            rw [hwz i j, if_neg (Ne.symm hij)]
+          have hsum_erase : ∃ c : ℂ,
+              (∑ i ∈ Finset.univ.erase j, g i • (A_fam i : V →ₗ[ℂ] V) (z j)) = c • v := by
+            have : ∀ i ∈ Finset.univ.erase j,
+                ∃ c : ℂ, g i • (A_fam i : V →ₗ[ℂ] V) (z j) = c • v := by
+              intro i hi
+              obtain ⟨ci, hci⟩ := hrest i (Finset.ne_of_mem_erase hi)
+              exact ⟨g i * ci, by rw [hci, smul_smul]⟩
+            choose c_fun hc_fun using this
+            refine ⟨∑ i ∈ Finset.univ.erase j, if h : i ∈ Finset.univ.erase j then c_fun i h else 0, ?_⟩
+            rw [Finset.sum_smul]
+            refine Finset.sum_congr rfl fun i hi => ?_
+            rw [dif_pos hi, hc_fun i hi]
+          obtain ⟨c, hc⟩ := hsum_erase
+          have hsplit := Finset.add_sum_erase Finset.univ
+            (fun i => g i • (A_fam i : V →ₗ[ℂ] V) (z j)) (Finset.mem_univ j)
+          rw [hzero, hc] at hsplit
+          apply hAz_not_col j
+          refine ⟨-(g j)⁻¹ * c, ?_⟩
+          have hgj_eq : g j • (A_fam j : V →ₗ[ℂ] V) (z j) = (-c) • v := by
+            rw [neg_smul]
+            exact eq_neg_of_add_eq_zero_left hsplit
+          have h1 : (A_fam j : V →ₗ[ℂ] V) (z j) = (g j)⁻¹ • (g j • (A_fam j : V →ₗ[ℂ] V) (z j)) := by
+            rw [smul_smul, inv_mul_cancel₀ hgj, one_smul]
+          rw [h1, hgj_eq, smul_smul]
+          ring_nf
+        have hle := hA_li.fintype_card_le_finrank
+        omega
+      -- Step 6: Pick w ∉ S₁ ∪ S₂ ∪ S₃ and scale so w v = 1
+      obtain ⟨w₀, hw₀1, hw₀2, hw₀3⟩ := exists_not_mem_union_three S₁ S₂ S₃ hS₁_ne_top hS₂_ne_top hS₃_ne_top
+      have hw₀v_ne : w₀ v ≠ 0 := hw₀1
+      let w : Module.Dual ℂ V := (w₀ v)⁻¹ • w₀
+      have hwv : w v = 1 := by
+        simp [w, inv_mul_cancel₀ hw₀v_ne]
+      have hwA₀v : w (A₀ v) ≠ 0 := by
+        simp only [w, LinearMap.smul_apply, smul_eq_mul, ne_eq, mul_eq_zero, inv_eq_zero, not_or]
+        exact ⟨hw₀v_ne, hw₀3⟩
+      have hw_not_S₂ : w ∉ S₂ := by
+        intro hw2
+        apply hw₀2
+        have : w₀ = (w₀ v) • w := by
+          simp [w, smul_smul, mul_inv_cancel₀ hw₀v_ne]
+        rw [this]
+        exact S₂.smul_mem _ hw2
+      -- Step 7: H = ker w has finrank m
+      have hw_surj : Function.Surjective w := by
+        intro c
+        exact ⟨c • v, by rw [map_smul, hwv, smul_eq_mul, mul_one]⟩
+      have hH_dim : Module.finrank ℂ (LinearMap.ker w) = m := by
+        have hrn := LinearMap.finrank_range_add_finrank_ker w
+        have hrange : LinearMap.range w = ⊤ := LinearMap.range_eq_top.mpr hw_surj
+        rw [hrange, finrank_top, Module.finrank_self, hdimV] at hrn
+        omega
+      -- Step 8: ℓ : W →ₗ[ℂ] ℂ, A ↦ w (A v)
+      let ell : W →ₗ[ℂ] ℂ :=
+        { toFun := fun A => w ((A : V →ₗ[ℂ] V) v)
+          map_add' := fun A B => by simp
+          map_smul' := fun c A => by simp }
+      have hell_surj : Function.Surjective ell := by
+        intro c
+        refine ⟨(c * (w (A₀ v))⁻¹) • ⟨A₀, hA₀W⟩, ?_⟩
+        simp only [ell, LinearMap.coe_mk, AddHom.coe_mk, Submodule.coe_smul_of_tower,
+          LinearMap.smul_apply, map_smul, smul_eq_mul]
+        rw [mul_assoc, inv_mul_cancel₀ hwA₀v, mul_one]
+      have hker_ell_dim : Module.finrank ℂ (LinearMap.ker ell) = m - 1 := by
+        have hrn := LinearMap.finrank_range_add_finrank_ker ell
+        have hrange : LinearMap.range ell = ⊤ := LinearMap.range_eq_top.mpr hell_surj
+        rw [hrange, finrank_top, Module.finrank_self, hW_dim'] at hrn
+        omega
+      -- Step 9: Φ : ker ell →ₗ[ℂ] (H →ₗ[ℂ] H)
+      let Phi : LinearMap.ker ell →ₗ[ℂ] (LinearMap.ker w →ₗ[ℂ] LinearMap.ker w) :=
+        (restrictEnd w v hwv).comp ((W.subtype).comp (LinearMap.ker ell).subtype)
+      have hPhi_inj : Function.Injective Phi := by
         rw [injective_iff_map_eq_zero]
-        intro B hB
-        have hmap : ∀ y : V, f i_u y = 0 → B.1.1 y ∈ spanV1 := by
-          intro y hfy
-          have hyV' : y ∈ V' := (hu1_ker y).mpr hfy
-          have h0 : Φ B ⟨y, hyV'⟩ = 0 := by
-            have := congrArg (fun g : Module.End ℂ V' => g ⟨y, hyV'⟩) hB
-            simpa using this
-          have hsub : B.1.1 y - u1 (B.1.1 y) • v1 = 0 := congrArg Subtype.val h0
-          rw [sub_eq_zero.mp hsub]
-          exact Submodule.smul_mem _ _ (Submodule.subset_span (Set.mem_singleton v1))
-        have hB0 : B.1.1 = 0 := hu_inj B.1.1 B.1.2 hmap
-        exact Subtype.ext (Subtype.ext hB0)
-      let W' : Submodule ℂ (Module.End ℂ V') := LinearMap.range Φ
-      have hW'_tr : ∀ C ∈ W', LinearMap.trace ℂ V' C = 0 := by
-        rintro _ ⟨B, rfl⟩; exact hΦ_trace B
-      have hdimW' : Module.finrank ℂ W' = n - 1 := by
-        rw [LinearMap.finrank_range_of_inj hΦ_inj, hdimW'ker]
-      -- Step E: Apply IH to `(V', W')` and prepend `v1`
-      obtain ⟨b', hb'_inj⟩ := ih hn_ge2 V' hdimV' W' hW'_tr hdimW'
-      let fTot : Fin (n + 1) → V := Fin.cases v1 (fun i => (b' i).1)
-      have hfTot_lin : LinearIndependent ℂ fTot := by
-        rw [Fintype.linearIndependent_iff]
-        intro c hc
-        rw [Fin.sum_univ_succ] at hc
-        have h0 : c 0 = 0 := by
-          have hu := congrArg u1 hc
-          simp only [map_add, map_smul, map_sum, fTot, Fin.cases_zero, Fin.cases_succ,
-            hu1_v1, smul_eq_mul, mul_one, map_zero] at hu
-          have hsum0 : ∑ i : Fin n, c i.succ * u1 (b' i).1 = 0 :=
-            Finset.sum_eq_zero fun i _ => by rw [(b' i).2, mul_zero]
-          rw [hsum0, add_zero] at hu
-          exact hu
-        rw [h0, zero_smul, zero_add] at hc
-        have hsub : ∑ i : Fin n, c i.succ • b' i = 0 := by
-          apply Subtype.ext; simpa [Submodule.coe_sum, fTot] using hc
-        have hrest := Fintype.linearIndependent_iff.mp b'.linearIndependent (fun i => c i.succ) hsub
-        exact fun k => Fin.cases h0 hrest k
-      have hfTot_span : ⊤ ≤ Submodule.span ℂ (Set.range fTot) := by
-        have hcard_eq : Module.finrank ℂ (Submodule.span ℂ (Set.range fTot)) =
-            Module.finrank ℂ V := by
-          rw [finrank_span_eq_card hfTot_lin, Fintype.card_fin, hdimV]
-        exact le_of_eq (Submodule.eq_top_of_finrank_eq hcard_eq).symm
-      let b : Module.Basis (Fin (n + 1)) ℂ V := Module.Basis.mk hfTot_lin hfTot_span
-      have hb_0 : ∀ y : V, b.repr y 0 = u1 y := by
-        intro y
-        have hu := congrArg u1 (b.sum_repr y)
-        rw [Fin.sum_univ_succ] at hu
-        simp only [map_add, map_smul, map_sum, b, Module.Basis.coe_mk, fTot,
-          Fin.cases_zero, Fin.cases_succ, hu1_v1, smul_eq_mul, mul_one] at hu
-        have hsum0 : ∑ i : Fin n, (b.repr y i.succ) * u1 (b' i).1 = 0 :=
-          Finset.sum_eq_zero fun i _ => by rw [(b' i).2, mul_zero]
-        rw [hsum0, add_zero] at hu
-        exact hu
-      have hb_succ : ∀ (y : V) (i : Fin n), b.repr y i.succ = b'.repr (π y) i := by
-        intro y i
-        have hdecomp : π y = ∑ j : Fin n, b.repr y j.succ • b' j := by
-          have hπy := congrArg π (b.sum_repr y)
-          rw [Fin.sum_univ_succ] at hπy
-          simp only [map_add, map_smul, map_sum, b, Module.Basis.coe_mk, fTot,
-            Fin.cases_zero, Fin.cases_succ, hπ_v1, smul_zero, zero_add, hπ_mem] at hπy
-          exact hπy.symm
-        rw [hdecomp, map_sum]
-        simp [b'.repr_self, Finsupp.single_apply]
-      refine ⟨b, fun B hBW hBdiag => ?_⟩
-      have hB_ker : u1 (B v1) = 0 := by
-        have h0 := hBdiag 0
-        have hb0_eq : b 0 = v1 := by simp [b, fTot]
-        rwa [hb0_eq, hb_0] at h0
-      let B' : W'ker := ⟨⟨B, hBW⟩, hB_ker⟩
-      have hΦB_diag : ∀ i : Fin n, b'.repr (Φ B' (b' i)) i = 0 := by
+        intro A hA
+        by_contra hAne
+        have hA_ne_lin : ((A : W) : V →ₗ[ℂ] V) ≠ 0 := by
+          intro h
+          apply hAne
+          ext x
+          exact congr_arg (fun f : V →ₗ[ℂ] V => f x) h
+        apply hw_not_S₂
+        apply Submodule.subset_span
+        refine ⟨((A : W) : V →ₗ[ℂ] V), (A : W).2, hA_ne_lin, fun x hx => ?_⟩
+        have h1 : Phi A ⟨x, hx⟩ = 0 := by rw [hA]; rfl
+        have h2 : (((A : W) : V →ₗ[ℂ] V) x) - w (((A : W) : V →ₗ[ℂ] V) x) • v = 0 :=
+          congr_arg Subtype.val h1
+        exact ⟨w (((A : W) : V →ₗ[ℂ] V) x), sub_eq_zero.mp h2⟩
+      have hPhi_dim : Module.finrank ℂ (LinearMap.range Phi) = m - 1 := by
+        rw [LinearMap.finrank_range_of_inj hPhi_inj, hker_ell_dim]
+      have hPhi_tr : ∀ B ∈ LinearMap.range Phi, LinearMap.trace ℂ (LinearMap.ker w) B = 0 := by
+        rintro B ⟨A, rfl⟩
+        let bH0 : Module.Basis (Fin m) ℂ (LinearMap.ker w) :=
+          Module.finBasisOfFinrankEq ℂ (LinearMap.ker w) hH_dim
+        have htr := trace_eq_trace_restrictEnd_add w v hwv bH0 ((A : W) : V →ₗ[ℂ] V)
+        have htr0 : LinearMap.trace ℂ V ((A : W) : V →ₗ[ℂ] V) = 0 := hW_tr _ (A : W).2
+        have hell0 : w (((A : W) : V →ₗ[ℂ] V) v) = 0 := A.2
+        rw [htr0, hell0, add_zero] at htr
+        exact htr.symm
+      -- Step 10: Induction hypothesis on H
+      obtain ⟨bH, hbH⟩ := ih hm1 (LinearMap.ker w) hH_dim (LinearMap.range Phi) hPhi_tr hPhi_dim
+      obtain ⟨b, hb_cast, hb_last, hrepr_cast, hrepr_last⟩ := exists_extendBasis w v hwv bH
+      refine ⟨b, fun A hAW hdiag => ?_⟩
+      have hellA : ell ⟨A, hAW⟩ = 0 := by
+        have h := hdiag (Fin.last m)
+        rw [hb_last, hrepr_last] at h
+        exact h
+      let A' : LinearMap.ker ell := ⟨⟨A, hAW⟩, hellA⟩
+      have hPhiA' : Phi A' = 0 := by
+        apply hbH (Phi A') ⟨A', rfl⟩
         intro i
-        have hi := hBdiag i.succ
-        have hbi : b i.succ = (b' i).1 := by simp [b, fTot]
-        rw [hbi, hb_succ] at hi
-        exact hi
-      have hΦB_zero : Φ B' = 0 := hb'_inj (Φ B') ⟨B', rfl⟩ hΦB_diag
-      have hB'_zero : B' = 0 := hΦ_inj (by rw [hΦB_zero, map_zero])
-      exact congrArg (fun z : W'ker => z.1.1) hB'_zero
+        have h := hdiag (Fin.castSucc i)
+        rw [hb_cast i, hrepr_cast] at h
+        exact h
+      have hA'0 : A' = 0 := hPhi_inj (by rw [hPhiA', map_zero])
+      exact congr_arg (fun x : LinearMap.ker ell => ((x : W) : V →ₗ[ℂ] V)) hA'0
 
-/-- `finrank ℂ (sl n) = n^2 - 1` for `n ≥ 1`. -/
-private lemma finrank_sl (n : ℕ) (hn : 1 ≤ n) : Module.finrank ℂ (sl n) = n ^ 2 - 1 := by
+-- Dimension of sl n is n^2 - 1 for n ≥ 1
+lemma finrank_sl {n : ℕ} (hn : 1 ≤ n) : Module.finrank ℂ (sl n) = n ^ 2 - 1 := by
   have hsurj : Function.Surjective (Matrix.traceLinearMap (Fin n) ℂ ℂ) := by
     intro c
     let i0 : Fin n := ⟨0, by omega⟩
     refine ⟨Matrix.single i0 i0 c, ?_⟩
-    simp [Matrix.traceLinearMap_apply, Matrix.trace, Matrix.diag, Matrix.single]
+    simp [Matrix.traceLinearMap, Matrix.trace, Matrix.diag, Matrix.single]
   have hrn := LinearMap.finrank_range_add_finrank_ker (Matrix.traceLinearMap (Fin n) ℂ ℂ)
-  rw [LinearMap.range_eq_top.mpr hsurj, finrank_top, Module.finrank_self,
-      Module.finrank_matrix, Fintype.card_fin, Module.finrank_self, mul_one] at hrn
-  change 1 + Module.finrank ℂ (sl n) = n * n at hrn
-  have hsq : n ^ 2 = n * n := sq n
+  have hrange : LinearMap.range (Matrix.traceLinearMap (Fin n) ℂ ℂ) = ⊤ :=
+    LinearMap.range_eq_top.mpr hsurj
+  rw [hrange, finrank_top, Module.finrank_self, Module.finrank_matrix, Fintype.card_fin,
+    Module.finrank_self, mul_one] at hrn
+  change Module.finrank ℂ (LinearMap.ker (Matrix.traceLinearMap (Fin n) ℂ ℂ)) = n ^ 2 - 1
+  have : n * n = n ^ 2 := by ring
   omega
 
-/-- Any subspace `W` of dimension `≥ k` contains a subspace of dimension `k`. -/
-private lemma exists_subspace_of_le_finrank {E : Type*} [AddCommGroup E] [Module ℂ E]
-    [FiniteDimensional ℂ E] (W : Submodule ℂ E) (k : ℕ) (hk : k ≤ Module.finrank ℂ W) :
-    ∃ W0 : Submodule ℂ E, W0 ≤ W ∧ Module.finrank ℂ W0 = k := by
-  let b := Module.finBasis ℂ W
-  let emb : Fin k ↪ Fin (Module.finrank ℂ W) :=
-    ⟨fun i => ⟨i.1, lt_of_lt_of_le i.2 hk⟩, fun i j h =>
-      Fin.ext (congrArg (Fin.val : Fin (Module.finrank ℂ W) → ℕ) h)⟩
-  let f : Fin k → W := fun i => b (emb i)
-  have hf_linW : LinearIndependent ℂ f := b.linearIndependent.comp emb emb.injective
-  have hf_linE : LinearIndependent ℂ (fun i => (f i : E)) :=
-    hf_linW.map' W.subtype W.ker_subtype
-  refine ⟨Submodule.span ℂ (Set.range (fun i => (f i : E))), ?_, ?_⟩
-  · rw [Submodule.span_le]
-    rintro _ ⟨i, rfl⟩
-    exact (f i).2
-  · rw [finrank_span_eq_card hf_linE, Fintype.card_fin]
+-- Helper: submodule of traceless vectors in Fin n → ℂ
+def tracelessVec (n : ℕ) : Submodule ℂ (Fin n → ℂ) :=
+  LinearMap.ker (Fintype.linearCombination ℂ (fun _ : Fin n => (1 : ℂ)))
 
-/-- Extract an `(n - 1)`-dimensional subspace `W0 ≤ End_C(C^n)` of traceless endomorphisms
-whose matrices are orthogonal to `U` under the trace pairing. -/
-private lemma exists_perp_end_subspace {n : ℕ} (hn : 2 ≤ n) (U : Submodule ℂ (sl n))
-    (hU : Module.finrank ℂ U ≤ n ^ 2 - n) :
-    ∃ W0 : Submodule ℂ (Module.End ℂ (Fin n → ℂ)),
-      Module.finrank ℂ W0 = n - 1 ∧
-      (∀ f ∈ W0, LinearMap.trace ℂ (Fin n → ℂ) f = 0) ∧
-      (∀ f ∈ W0, ∀ A ∈ U, (LinearMap.toMatrix' f * A.1).trace = 0) := by
-  have hfin_sl : Module.finrank ℂ (sl n) = n ^ 2 - 1 := finrank_sl n (by omega)
-  haveI : Module.Free ℂ U := Module.Free.of_divisionRing ℂ U
-  let bU := Module.finBasis ℂ U
-  let pairMap : sl n →ₗ[ℂ] (Fin (Module.finrank ℂ U) → ℂ) :=
-    { toFun := fun B i => (B.1 * (bU i).1.1).trace
+lemma mem_tracelessVec {n : ℕ} (d : Fin n → ℂ) :
+    d ∈ tracelessVec n ↔ ∑ i : Fin n, d i = 0 := by
+  simp [tracelessVec, Fintype.linearCombination_apply]
+
+lemma finrank_tracelessVec {n : ℕ} (hn : 1 ≤ n) :
+    Module.finrank ℂ (tracelessVec n) = n - 1 := by
+  let f : (Fin n → ℂ) →ₗ[ℂ] ℂ := Fintype.linearCombination ℂ (fun _ : Fin n => (1 : ℂ))
+  have hsurj : Function.Surjective f := by
+    intro c
+    let i0 : Fin n := ⟨0, by omega⟩
+    refine ⟨Pi.single i0 c, ?_⟩
+    simp [f, Fintype.linearCombination_apply]
+  have hrn := LinearMap.finrank_range_add_finrank_ker f
+  have hrange : LinearMap.range f = ⊤ := LinearMap.range_eq_top.mpr hsurj
+  rw [hrange, finrank_top, Module.finrank_self, Module.finrank_pi, Fintype.card_fin] at hrn
+  change Module.finrank ℂ (LinearMap.ker f) = n - 1
+  omega
+
+-- Existence of a submodule of given finrank ≤ finrank M
+lemma exists_submodule_finrank_eq {M : Type*} [AddCommGroup M] [Module ℂ M]
+    [FiniteDimensional ℂ M] {k : ℕ} (hk : k ≤ Module.finrank ℂ M) :
+    ∃ N : Submodule ℂ M, Module.finrank ℂ N = k := by
+  let b := Module.finBasis ℂ M
+  let f : Fin k → M := fun i => b ⟨i.val, lt_of_lt_of_le i.2 hk⟩
+  have hli : LinearIndependent ℂ f :=
+    b.linearIndependent.comp (fun i : Fin k => (⟨i.val, lt_of_lt_of_le i.2 hk⟩ : Fin (Module.finrank ℂ M)))
+      (fun i j h => Fin.ext (by simpa using congr_arg Fin.val h))
+  refine ⟨Submodule.span ℂ (Set.range f), ?_⟩
+  rw [finrank_span_eq_card hli, Fintype.card_fin]
+
+-- Part 1
+lemma part1 (n : ℕ) (hn : 2 ≤ n) (U : Submodule ℂ (sl n)) (hU : Module.finrank ℂ U ≤ n ^ 2 - n) :
+    ∃ g : Matrix.SpecialLinearGroup (Fin n) ℂ, U ⊓ conjCartan g = ⊥ := by
+  have hn1 : 1 ≤ n := by omega
+  letI : AddCommGroup ↥U := @Submodule.addCommGroup ℂ ↥(sl n) _ (sl n).addCommGroup _ U
+  have hsl_dim : Module.finrank ℂ (sl n) = n ^ 2 - 1 := finrank_sl hn1
+  -- Map sl n →ₗ[ℂ] Dual ℂ U via B ↦ (A ↦ tr(A B))
+  let pairing : sl n →ₗ[ℂ] Module.Dual ℂ U :=
+    { toFun := fun B =>
+        { toFun := fun A => (A.1.1 * B.1).trace
+          map_add' := fun A₁ A₂ => by
+            show ((A₁.1.1 + A₂.1.1) * B.1).trace = (A₁.1.1 * B.1).trace + (A₂.1.1 * B.1).trace
+            rw [add_mul, Matrix.trace_add]
+          map_smul' := fun c A => by
+            show ((c • A.1.1) * B.1).trace = c • (A.1.1 * B.1).trace
+            rw [Matrix.smul_mul, Matrix.trace_smul] }
       map_add' := fun B₁ B₂ => by
-        ext i
-        show ((B₁.1 + B₂.1) * (bU i).1.1).trace =
-          (B₁.1 * (bU i).1.1).trace + (B₂.1 * (bU i).1.1).trace
-        rw [add_mul, Matrix.trace_add]
+        ext A
+        show (A.1.1 * (B₁.1 + B₂.1)).trace = (A.1.1 * B₁.1).trace + (A.1.1 * B₂.1).trace
+        rw [mul_add, Matrix.trace_add]
       map_smul' := fun c B => by
-        ext i
-        show ((c • B.1) * (bU i).1.1).trace = c • (B.1 * (bU i).1.1).trace
-        rw [Matrix.smul_mul, Matrix.trace_smul] }
-  let Wperp : Submodule ℂ (sl n) := LinearMap.ker pairMap
-  have hdimWperp : n - 1 ≤ Module.finrank ℂ Wperp := by
-    have hrn := LinearMap.finrank_range_add_finrank_ker pairMap
-    have hrng_le : Module.finrank ℂ (LinearMap.range pairMap) ≤ Module.finrank ℂ U := by
-      calc Module.finrank ℂ (LinearMap.range pairMap)
-          ≤ Module.finrank ℂ (Fin (Module.finrank ℂ U) → ℂ) := Submodule.finrank_le _
-        _ = Module.finrank ℂ U := by rw [Module.finrank_pi, Fintype.card_fin]
-    rw [hfin_sl] at hrn
-    change Module.finrank ℂ (LinearMap.range pairMap) + Module.finrank ℂ Wperp = n ^ 2 - 1 at hrn
+        ext A
+        show (A.1.1 * (c • B.1)).trace = c • (A.1.1 * B.1).trace
+        rw [Matrix.mul_smul, Matrix.trace_smul] }
+  have hker_dim : n - 1 ≤ Module.finrank ℂ (LinearMap.ker pairing) := by
+    haveI : FiniteDimensional ℂ (Module.Dual ℂ U) :=
+      Module.Finite.of_basis (Module.finBasis ℂ U).dualBasis
+    have hrn := LinearMap.finrank_range_add_finrank_ker pairing
+    have hrange_le : Module.finrank ℂ (LinearMap.range pairing) ≤ Module.finrank ℂ U := by
+      calc Module.finrank ℂ (LinearMap.range pairing)
+          ≤ Module.finrank ℂ (Module.Dual ℂ U) := Submodule.finrank_le _
+        _ = Module.finrank ℂ U := Subspace.dual_finrank_eq
+    rw [hsl_dim] at hrn
     have hsq : n ≤ n ^ 2 := by nlinarith
     omega
-  obtain ⟨W_mat, hW_le, hdimW_mat⟩ := exists_subspace_of_le_finrank Wperp (n - 1) hdimWperp
-  let toEnd : sl n →ₗ[ℂ] Module.End ℂ (Fin n → ℂ) :=
-    Matrix.toLin'.toLinearMap.comp (sl n).subtype
-  have htoEnd_inj : Function.Injective toEnd :=
-    Matrix.toLin'.injective.comp Subtype.val_injective
-  let W0 : Submodule ℂ (Module.End ℂ (Fin n → ℂ)) := W_mat.map toEnd
-  refine ⟨W0, ?_, ?_, ?_⟩
-  · have hcomp_inj : Function.Injective (toEnd.comp W_mat.subtype) :=
-      htoEnd_inj.comp Subtype.val_injective
-    have hrng : LinearMap.range (toEnd.comp W_mat.subtype) = W0 := by
-      ext f; simp [W0]
-    rw [← hrng, LinearMap.finrank_range_of_inj hcomp_inj, hdimW_mat]
-  · rintro _ ⟨B, _, rfl⟩
-    rw [LinearMap.trace_eq_matrix_trace ℂ (Pi.basisFun ℂ (Fin n))]
-    change (LinearMap.toMatrix' (Matrix.toLin' B.1)).trace = 0
-    rw [LinearMap.toMatrix'_toLin']
-    exact B.2
-  · rintro _ ⟨B, hBW, rfl⟩ A hAU
-    change (LinearMap.toMatrix' (Matrix.toLin' B.1) * A.1).trace = 0
-    rw [LinearMap.toMatrix'_toLin']
-    have hBi : ∀ i : Fin (Module.finrank ℂ U), (B.1 * (bU i).1.1).trace = 0 := fun i =>
-      congrFun (LinearMap.mem_ker.mp (hW_le hBW)) i
-    have hA_repr : (⟨A, hAU⟩ : U) = ∑ i : Fin (Module.finrank ℂ U), bU.repr ⟨A, hAU⟩ i • bU i :=
-      (bU.sum_repr ⟨A, hAU⟩).symm
-    have hA_val : A.1 = ∑ i : Fin (Module.finrank ℂ U), bU.repr ⟨A, hAU⟩ i • (bU i).1.1 := by
-      have h1 := congrArg (fun x : U => x.1.1) hA_repr
-      simp only [Submodule.coe_sum, SetLike.val_smul] at h1
-      exact h1
-    rw [hA_val, Matrix.mul_sum, Matrix.trace_sum]
-    refine Finset.sum_eq_zero fun i _ => ?_
-    rw [Matrix.mul_smul, Matrix.trace_smul, hBi i, smul_zero]
-
-/-- Given a basis `b` of `ℂ^n` for which the diagonal-entry map is injective on an
-`(n - 1)`-dimensional traceless subspace `W0 ≤ End_C(C^n)`, construct `g ∈ SL_n(C)`
-such that `f ↦ diag(g⁻¹ * toMatrix' f * g)` surjects onto `{v : Fin n → ℂ | ∑ i, v i = 0}`. -/
-private lemma exists_sl_diag_surj {n : ℕ} (hn : 2 ≤ n)
-    (W0 : Submodule ℂ (Module.End ℂ (Fin n → ℂ)))
-    (hdimW0 : Module.finrank ℂ W0 = n - 1)
-    (hW0_tr : ∀ f ∈ W0, LinearMap.trace ℂ (Fin n → ℂ) f = 0)
-    (b : Module.Basis (Fin n) ℂ (Fin n → ℂ))
-    (hb_inj : ∀ f ∈ W0, (∀ i : Fin n, b.repr (f (b i)) i = 0) → f = 0) :
-    ∃ g : Matrix.SpecialLinearGroup (Fin n) ℂ,
-      ∀ v : Fin n → ℂ, (∑ i : Fin n, v i) = 0 →
-        ∃ f ∈ W0, ∀ i : Fin n, ((g⁻¹).1 * LinearMap.toMatrix' f * g.1) i i = v i := by
-  let P : Matrix (Fin n) (Fin n) ℂ := (Pi.basisFun ℂ (Fin n)).toMatrix b
-  let Pinv : Matrix (Fin n) (Fin n) ℂ := b.toMatrix (Pi.basisFun ℂ (Fin n))
-  have hPPinv : P * Pinv = 1 := (Pi.basisFun ℂ (Fin n)).toMatrix_mul_toMatrix_flip b
-  have hdetP_ne : P.det ≠ 0 := by
+  letI : AddCommGroup ↥(LinearMap.ker pairing) :=
+    @Submodule.addCommGroup ℂ ↥(sl n) _ (sl n).addCommGroup _ (LinearMap.ker pairing)
+  obtain ⟨W₀, hW₀_dim⟩ := exists_submodule_finrank_eq (M := LinearMap.ker pairing) hker_dim
+  -- Embed W₀ into End(Fin n → ℂ) via Matrix.toLin'
+  let emb : LinearMap.ker pairing →ₗ[ℂ] ((Fin n → ℂ) →ₗ[ℂ] (Fin n → ℂ)) :=
+    (Matrix.toLin' : Matrix (Fin n) (Fin n) ℂ ≃ₗ[ℂ] _).toLinearMap.comp
+      ((sl n).subtype.comp (LinearMap.ker pairing).subtype)
+  have hemb_inj : Function.Injective emb := by
+    intro x y hxy
+    have h1 : (x.1.1 : Matrix (Fin n) (Fin n) ℂ) = y.1.1 :=
+      (Matrix.toLin' : Matrix (Fin n) (Fin n) ℂ ≃ₗ[ℂ] _).injective hxy
+    exact Subtype.ext (Subtype.ext h1)
+  let embW₀ : W₀ →ₗ[ℂ] ((Fin n → ℂ) →ₗ[ℂ] (Fin n → ℂ)) := emb.comp W₀.subtype
+  have hembW₀_inj : Function.Injective embW₀ := hemb_inj.comp Subtype.val_injective
+  let W_end : Submodule ℂ ((Fin n → ℂ) →ₗ[ℂ] (Fin n → ℂ)) := LinearMap.range embW₀
+  have hW_end_dim : Module.finrank ℂ W_end = n - 1 := by
+    rw [LinearMap.finrank_range_of_inj hembW₀_inj, hW₀_dim]
+  have hW_end_tr : ∀ A ∈ W_end, LinearMap.trace ℂ (Fin n → ℂ) A = 0 := by
+    rintro A ⟨B, rfl⟩
+    change LinearMap.trace ℂ (Fin n → ℂ) B.1.1.1.toLin' = 0
+    rw [Matrix.trace_toLin'_eq]
+    exact B.1.1.2
+  have hdim_pi : Module.finrank ℂ (Fin n → ℂ) = n := by
+    rw [Module.finrank_pi, Fintype.card_fin]
+  obtain ⟨b, hb⟩ := exists_basis_avoiding_zero_diag n hn1 (Fin n → ℂ) hdim_pi W_end hW_end_tr hW_end_dim
+  let e : Module.Basis (Fin n) ℂ (Fin n → ℂ) := Pi.basisFun ℂ (Fin n)
+  let P : Matrix (Fin n) (Fin n) ℂ := LinearMap.toMatrix b e LinearMap.id
+  let Q : Matrix (Fin n) (Fin n) ℂ := LinearMap.toMatrix e b LinearMap.id
+  have hQP : Q * P = 1 := by
+    change LinearMap.toMatrix e b LinearMap.id * LinearMap.toMatrix b e LinearMap.id = 1
+    rw [← LinearMap.toMatrix_comp b e b, LinearMap.comp_id, LinearMap.toMatrix_id]
+  have hPQ : P * Q = 1 := by
+    change LinearMap.toMatrix b e LinearMap.id * LinearMap.toMatrix e b LinearMap.id = 1
+    rw [← LinearMap.toMatrix_comp e b e, LinearMap.comp_id, LinearMap.toMatrix_id]
+  have hPdet : P.det ≠ 0 := by
     intro h0
-    have h1 : (P * Pinv).det = 1 := by rw [hPPinv, Matrix.det_one]
+    have h1 : (P * Q).det = 1 := by rw [hPQ, Matrix.det_one]
     rw [Matrix.det_mul, h0, zero_mul] at h1
     exact zero_ne_one h1
-  obtain ⟨c, hc⟩ := IsAlgClosed.exists_pow_nat_eq P.det (by omega : 0 < n)
-  have hc_ne : c ≠ 0 := by
-    intro hc0; rw [hc0, zero_pow (by omega : n ≠ 0)] at hc; exact hdetP_ne hc.symm
-  let gMat : Matrix (Fin n) (Fin n) ℂ := c⁻¹ • P
-  have hgdet : gMat.det = 1 := by
-    simp only [gMat, Matrix.det_smul, Fintype.card_fin, inv_pow, hc]
-    exact inv_mul_cancel₀ hdetP_ne
-  let g : Matrix.SpecialLinearGroup (Fin n) ℂ := ⟨gMat, hgdet⟩
-  have hmul_ginv_g : (g⁻¹).1 * g.1 = 1 := by
-    rw [← Matrix.SpecialLinearGroup.coe_mul, inv_mul_cancel, Matrix.SpecialLinearGroup.coe_one]
-  have hmul_g_ginv : g.1 * (g⁻¹).1 = 1 := by
-    rw [← Matrix.SpecialLinearGroup.coe_mul, mul_inv_cancel, Matrix.SpecialLinearGroup.coe_one]
-  have hginv : (g⁻¹).1 = c • Pinv := by
-    have hmul : g.1 * (c • Pinv) = 1 := by
-      show (c⁻¹ • P) * (c • Pinv) = 1
-      rw [Matrix.smul_mul, Matrix.mul_smul, smul_smul, inv_mul_cancel₀ hc_ne, one_smul, hPPinv]
+  let c : ℂ := Complex.exp (-(Complex.log P.det) / (n : ℂ))
+  have hc_ne : c ≠ 0 := Complex.exp_ne_zero _
+  have hc_pow : c ^ n = P.det⁻¹ := by
+    rw [← Complex.exp_nat_mul]
+    have hn_ne : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
+    have h1 : (n : ℂ) * (-(Complex.log P.det) / (n : ℂ)) = -Complex.log P.det := by
+      field_simp [hn_ne]
+    rw [h1, Complex.exp_neg, Complex.exp_log hPdet]
+  let g : Matrix.SpecialLinearGroup (Fin n) ℂ :=
+    ⟨c • P, by rw [Matrix.det_smul, Fintype.card_fin, hc_pow, inv_mul_cancel₀ hPdet]⟩
+  have hg_inv : (g⁻¹).1 = c⁻¹ • Q := by
+    have hmul : g.1 * (c⁻¹ • Q) = 1 := by
+      show (c • P) * (c⁻¹ • Q) = 1
+      rw [Matrix.smul_mul, Matrix.mul_smul, smul_smul, mul_inv_cancel₀ hc_ne, one_smul, hPQ]
+    have hinv_g : (g⁻¹).1 * g.1 = 1 := by
+      have := mul_inv_cancel g
+      exact congr_arg Subtype.val (inv_mul_cancel g)
     calc (g⁻¹).1 = (g⁻¹).1 * 1 := (Matrix.mul_one _).symm
-      _ = (g⁻¹).1 * (g.1 * (c • Pinv)) := by rw [hmul]
-      _ = ((g⁻¹).1 * g.1) * (c • Pinv) := (Matrix.mul_assoc _ _ _).symm
-      _ = c • Pinv := by rw [hmul_ginv_g, Matrix.one_mul]
-  let sumZero : Submodule ℂ (Fin n → ℂ) :=
-    LinearMap.ker (Fintype.linearCombination ℂ (fun _ : Fin n => (1 : ℂ)))
-  have hdim_sumZero : Module.finrank ℂ sumZero = n - 1 := by
-    let L : (Fin n → ℂ) →ₗ[ℂ] ℂ := Fintype.linearCombination ℂ (fun _ : Fin n => (1 : ℂ))
-    have hLsurj : Function.Surjective L := by
-      intro a
-      let i0 : Fin n := ⟨0, by omega⟩
-      refine ⟨Pi.single i0 a, ?_⟩
-      simp [L, Fintype.linearCombination_apply, Pi.single_apply]
-    have hrn := LinearMap.finrank_range_add_finrank_ker L
-    rw [LinearMap.range_eq_top.mpr hLsurj, finrank_top, Module.finrank_self,
-        Module.finrank_pi, Fintype.card_fin] at hrn
-    change 1 + Module.finrank ℂ sumZero = n at hrn
-    omega
-  let diagMap : W0 →ₗ[ℂ] sumZero :=
-    { toFun := fun f => ⟨fun i => ((g⁻¹).1 * LinearMap.toMatrix' f.1 * g.1) i i, by
-        rw [LinearMap.mem_ker, Fintype.linearCombination_apply]
-        simp only [smul_eq_mul, mul_one]
-        have htr : ((g⁻¹).1 * LinearMap.toMatrix' f.1 * g.1).trace = 0 := by
-          rw [Matrix.trace_mul_cycle, hmul_g_ginv, Matrix.one_mul]
-          have hf := hW0_tr f.1 f.2
-          rw [LinearMap.trace_eq_matrix_trace ℂ (Pi.basisFun ℂ (Fin n))] at hf
-          exact hf
-        exact htr⟩
-      map_add' := fun f₁ f₂ => by
-        apply Subtype.ext; ext i
-        show ((g⁻¹).1 * LinearMap.toMatrix' (f₁.1 + f₂.1) * g.1) i i = _
-        rw [map_add, mul_add, add_mul]; rfl
-      map_smul' := fun α f => by
-        apply Subtype.ext; ext i
-        show ((g⁻¹).1 * LinearMap.toMatrix' (α • f.1) * g.1) i i =
-          α * ((g⁻¹).1 * LinearMap.toMatrix' f.1 * g.1) i i
-        rw [map_smul, Matrix.mul_smul (g⁻¹).1 α (LinearMap.toMatrix' f.1),
-            Matrix.smul_mul α ((g⁻¹).1 * LinearMap.toMatrix' f.1) g.1,
-            Matrix.smul_apply, smul_eq_mul] }
+      _ = (g⁻¹).1 * (g.1 * (c⁻¹ • Q)) := by rw [hmul]
+      _ = ((g⁻¹).1 * g.1) * (c⁻¹ • Q) := (Matrix.mul_assoc _ _ _).symm
+      _ = 1 * (c⁻¹ • Q) := by rw [hinv_g]
+      _ = c⁻¹ • Q := Matrix.one_mul _
+  have hconj_eq : ∀ M : Matrix (Fin n) (Fin n) ℂ,
+      (g⁻¹).1 * M * g.1 = LinearMap.toMatrix b b M.toLin' := by
+    intro M
+    have h1 : (g⁻¹).1 * M * g.1 = Q * M * P := by
+      rw [hg_inv]
+      show (c⁻¹ • Q) * M * (c • P) = Q * M * P
+      rw [Matrix.smul_mul, Matrix.smul_mul, Matrix.mul_smul, smul_smul, mul_comm c⁻¹ c,
+        mul_inv_cancel₀ hc_ne, one_smul]
+    rw [h1]
+    have h2 : Q * M * P = LinearMap.toMatrix e b LinearMap.id *
+        LinearMap.toMatrix e e M.toLin' * LinearMap.toMatrix b e LinearMap.id := by
+      congr 2
+      exact (LinearMap.toMatrix'_toLin' M).symm
+    rw [h2, ← LinearMap.toMatrix_comp e e b, ← LinearMap.toMatrix_comp b e b]
+    simp
+  -- Map W₀ →ₗ[ℂ] tracelessVec n sending B ↦ diag ((g⁻¹).1 * B * g.1)
+  let diagMap : W₀ →ₗ[ℂ] tracelessVec n :=
+    { toFun := fun B =>
+        ⟨fun i => ((g⁻¹).1 * B.1.1.1 * g.1) i i, by
+          rw [mem_tracelessVec]
+          change ((g⁻¹).1 * B.1.1.1 * g.1).trace = 0
+          rw [Matrix.trace_mul_cycle, Matrix.mul_assoc]
+          have hg1 : g.1 * (g⁻¹).1 = 1 := congr_arg Subtype.val (mul_inv_cancel g)
+          rw [← Matrix.mul_assoc, Matrix.trace_mul_comm, hg1, Matrix.mul_one]
+          exact B.1.1.2⟩
+      map_add' := fun B₁ B₂ => by
+        ext i
+        change ((g⁻¹).1 * (B₁.1.1.1 + B₂.1.1.1) * g.1) i i =
+          ((g⁻¹).1 * B₁.1.1.1 * g.1) i i + ((g⁻¹).1 * B₂.1.1.1 * g.1) i i
+        rw [Matrix.mul_add, Matrix.add_mul, Matrix.add_apply]
+      map_smul' := fun r B => by
+        ext i
+        change ((g⁻¹).1 * (r • B.1.1.1) * g.1) i i = r • ((g⁻¹).1 * B.1.1.1 * g.1) i i
+        rw [Matrix.mul_smul (g⁻¹).1 r B.1.1.1, Matrix.smul_mul, Matrix.smul_apply] }
   have hdiag_inj : Function.Injective diagMap := by
-    rw [injective_iff_map_eq_zero]
-    intro f hf
-    have hf_diag : ∀ i : Fin n, b.repr (f.1 (b i)) i = 0 := by
+    intro B₁ B₂ hB
+    let Bdiff : W₀ := B₁ + (-1 : ℂ) • B₂
+    have hdiag0 : ∀ i : Fin n, b.repr (Bdiff.1.1.1.toLin' (b i)) i = 0 := by
       intro i
-      have hi : ((g⁻¹).1 * LinearMap.toMatrix' f.1 * g.1) i i = 0 :=
-        congrFun (congrArg Subtype.val hf) i
-      have hconj : (g⁻¹).1 * LinearMap.toMatrix' f.1 * g.1 =
-          Pinv * LinearMap.toMatrix' f.1 * P := by
-        rw [hginv]
-        show (c • Pinv) * LinearMap.toMatrix' f.1 * (c⁻¹ • P) = Pinv * LinearMap.toMatrix' f.1 * P
-        rw [Matrix.smul_mul, Matrix.smul_mul, Matrix.mul_smul, smul_smul,
-            mul_inv_cancel₀ hc_ne, one_smul]
-      rw [hconj] at hi
-      have hmat : LinearMap.toMatrix b b f.1 = Pinv * LinearMap.toMatrix' f.1 * P := by
-        have h1 := LinearMap.toMatrix_comp b (Pi.basisFun ℂ (Fin n)) (Pi.basisFun ℂ (Fin n))
-          (LinearMap.id : Module.End ℂ (Fin n → ℂ)) f.1
-        have h2 := LinearMap.toMatrix_comp b (Pi.basisFun ℂ (Fin n)) b
-          (f.1.comp LinearMap.id) (LinearMap.id : Module.End ℂ (Fin n → ℂ))
-        have hid1 : LinearMap.toMatrix (Pi.basisFun ℂ (Fin n)) b
-            (LinearMap.id : Module.End ℂ (Fin n → ℂ)) = Pinv :=
-          LinearMap.toMatrix_id_eq_basis_toMatrix (Pi.basisFun ℂ (Fin n)) b
-        have hid2 : LinearMap.toMatrix b (Pi.basisFun ℂ (Fin n))
-            (LinearMap.id : Module.End ℂ (Fin n → ℂ)) = P :=
-          LinearMap.toMatrix_id_eq_basis_toMatrix b (Pi.basisFun ℂ (Fin n))
-        have hcomp : LinearMap.toMatrix b b f.1 =
-            LinearMap.toMatrix (Pi.basisFun ℂ (Fin n)) b
-              (LinearMap.id : Module.End ℂ (Fin n → ℂ)) *
-            LinearMap.toMatrix (Pi.basisFun ℂ (Fin n)) (Pi.basisFun ℂ (Fin n)) f.1 *
-            LinearMap.toMatrix b (Pi.basisFun ℂ (Fin n))
-              (LinearMap.id : Module.End ℂ (Fin n → ℂ)) := by
-          rw [← LinearMap.toMatrix_comp (v₁ := Pi.basisFun ℂ (Fin n))
-                (v₂ := Pi.basisFun ℂ (Fin n)) (v₃ := b),
-              ← LinearMap.toMatrix_comp (v₁ := b) (v₂ := Pi.basisFun ℂ (Fin n)) (v₃ := b)]
-          simp
-        rw [hcomp, hid1, hid2]
-        rfl
-      have hentry : b.repr (f.1 (b i)) i = (Pinv * LinearMap.toMatrix' f.1 * P) i i := by
-        rw [← hmat, LinearMap.toMatrix_apply]
-      rw [hentry, hi]
-    exact Subtype.ext (hb_inj f.1 f.2 hf_diag)
+      have hBdiff : diagMap Bdiff = 0 := by
+        simp only [Bdiff, map_add, map_smul, hB]
+        ext j
+        change (diagMap B₂).1 j + (-1 : ℂ) * (diagMap B₂).1 j = 0
+        ring
+      have hi : ((g⁻¹).1 * Bdiff.1.1.1 * g.1) i i = 0 :=
+        congr_fun (congr_arg Subtype.val hBdiff) i
+      rw [hconj_eq Bdiff.1.1.1, LinearMap.toMatrix_apply] at hi
+      exact hi
+    have hlin0 : embW₀ Bdiff = 0 := hb (embW₀ Bdiff) ⟨Bdiff, rfl⟩ hdiag0
+    have hmat0 : Bdiff.1.1.1 = 0 :=
+      (Matrix.toLin' : Matrix (Fin n) (Fin n) ℂ ≃ₗ[ℂ] _).injective (by rw [map_zero]; exact hlin0)
+    have hmat_eq : B₁.1.1.1 = B₂.1.1.1 := by
+      have h1 : B₁.1.1.1 + (-1 : ℂ) • B₂.1.1.1 = 0 := hmat0
+      rw [neg_one_smul, ← sub_eq_add_neg, sub_eq_zero] at h1
+      exact h1
+    exact Subtype.ext (Subtype.ext (Subtype.ext hmat_eq))
   have hdiag_surj : Function.Surjective diagMap := by
     rw [← LinearMap.range_eq_top]
     apply Submodule.eq_top_of_finrank_eq
-    rw [LinearMap.finrank_range_of_inj hdiag_inj, hdimW0, hdim_sumZero]
-  refine ⟨g, fun v hv => ?_⟩
-  have hv_mem : v ∈ sumZero := by
-    rw [LinearMap.mem_ker, Fintype.linearCombination_apply]
-    simpa [smul_eq_mul, mul_one] using hv
-  obtain ⟨f, hfv⟩ := hdiag_surj ⟨v, hv_mem⟩
-  exact ⟨f.1, f.2, fun i => congrFun (congrArg Subtype.val hfv) i⟩
-
-/-- A traceless diagonal matrix orthogonal to every zero-sum vector is zero. -/
-private lemma diag_sl_eq_zero_of_orth {n : ℕ} (hn : 2 ≤ n) (D : sl n)
-    (hDdiag : ∀ i j : Fin n, i ≠ j → D.1 i j = 0)
-    (hD_orth : ∀ v : Fin n → ℂ, (∑ i : Fin n, v i) = 0 → ∑ i : Fin n, v i * D.1 i i = 0) :
-    D.1 = 0 := by
-  have hD_eq : ∀ i j : Fin n, D.1 i i = D.1 j j := by
-    intro i j
+    rw [LinearMap.finrank_range_of_inj hdiag_inj, hW₀_dim, finrank_tracelessVec hn1]
+  refine ⟨g, ?_⟩
+  rw [eq_bot_iff]
+  rintro A ⟨hAU, hAg⟩
+  obtain ⟨D, hD_diag, hA_eq⟩ := hAg
+  let dStar : tracelessVec n :=
+    ⟨fun i => star (D.1 i i), by
+      rw [mem_tracelessVec, ← star_sum]
+      have htr : ∑ i : Fin n, D.1 i i = 0 := D.2
+      rw [htr, star_zero]⟩
+  obtain ⟨B, hB⟩ := hdiag_surj dStar
+  have hpair0 : (A.1 * B.1.1.1).trace = 0 := by
+    have hker : pairing B.1.1 = 0 := B.1.2
+    have := congr_arg (fun f : Module.Dual ℂ U => f ⟨A, hAU⟩) hker
+    exact this
+  have htr_eq : (A.1 * B.1.1.1).trace = ∑ i : Fin n, D.1 i i * star (D.1 i i) := by
+    have htr2 : (D.1 * ((g⁻¹).1 * B.1.1.1 * g.1)).trace =
+        ∑ i : Fin n, D.1 i i * ((g⁻¹).1 * B.1.1.1 * g.1) i i := by
+      simp only [Matrix.trace, Matrix.diag, Matrix.mul_apply]
+      refine Finset.sum_congr rfl fun i _ => ?_
+      rw [Finset.sum_eq_single i]
+      · intro j _ hji
+        rw [hD_diag i j (Ne.symm hji), zero_mul]
+      · intro hi
+        exact absurd (Finset.mem_univ i) hi
+    calc (A.1 * B.1.1.1).trace
+        = (g.1 * (D.1 * ((g⁻¹).1 * B.1.1.1))).trace := by
+            rw [hA_eq, Matrix.mul_assoc, Matrix.mul_assoc]
+      _ = (D.1 * ((g⁻¹).1 * B.1.1.1) * g.1).trace := Matrix.trace_mul_comm _ _
+      _ = (D.1 * ((g⁻¹).1 * B.1.1.1 * g.1)).trace := by rw [Matrix.mul_assoc]
+      _ = ∑ i : Fin n, D.1 i i * ((g⁻¹).1 * B.1.1.1 * g.1) i i := htr2
+      _ = ∑ i : Fin n, D.1 i i * star (D.1 i i) := by
+          refine Finset.sum_congr rfl fun i _ => ?_
+          have hi : ((g⁻¹).1 * B.1.1.1 * g.1) i i = star (D.1 i i) :=
+            congr_fun (congr_arg Subtype.val hB) i
+          rw [hi]
+  rw [htr_eq] at hpair0
+  have hre0 : ∑ i : Fin n, Complex.normSq (D.1 i i) = 0 := by
+    have h := congr_arg Complex.re hpair0
+    simp only [Complex.zero_re, Complex.re_sum] at h
+    convert h using 1
+    refine Finset.sum_congr rfl fun i _ => ?_
+    change Complex.normSq (D.1 i i) = (D.1 i i * (starRingEnd ℂ) (D.1 i i)).re
+    rw [Complex.mul_conj, Complex.ofReal_re]
+  have hD_diag0 : ∀ i : Fin n, D.1 i i = 0 := by
+    intro i
+    have hns : Complex.normSq (D.1 i i) = 0 :=
+      (Finset.sum_eq_zero_iff_of_nonneg (fun j _ => Complex.normSq_nonneg _)).mp hre0 i
+        (Finset.mem_univ i)
+    exact Complex.normSq_eq_zero.mp hns
+  have hD0 : D.1 = 0 := by
+    ext i j
     by_cases hij : i = j
-    · subst hij; rfl
-    · let v : Fin n → ℂ := Pi.single i 1 - Pi.single j 1
-      have hv0 : ∑ k : Fin n, v k = 0 := by
-        simp [v, Finset.sum_sub_distrib, Pi.single_apply]
-      have h0 := hD_orth v hv0
-      have hcalc : ∑ k : Fin n, v k * D.1 k k = D.1 i i - D.1 j j := by
-        simp only [v, Pi.sub_apply, sub_mul, Finset.sum_sub_distrib, Pi.single_apply,
-          ite_mul, one_mul, zero_mul, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
-      rw [hcalc, sub_eq_zero] at h0
-      exact h0
-  let i0 : Fin n := ⟨0, by omega⟩
-  have hDi0 : D.1 i0 i0 = 0 := by
-    have htrD : D.1.trace = 0 := D.2
-    have hsum : D.1.trace = (n : ℂ) * D.1 i0 i0 := by
-      change ∑ i : Fin n, D.1 i i = (n : ℂ) * D.1 i0 i0
-      calc ∑ i : Fin n, D.1 i i = ∑ _i : Fin n, D.1 i0 i0 :=
-              Finset.sum_congr rfl fun i _ => hD_eq i i0
-        _ = (n : ℂ) * D.1 i0 i0 := by simp
-    rw [hsum] at htrD
-    exact (mul_eq_zero.mp htrD).resolve_left (Nat.cast_ne_zero.mpr (by omega))
-  ext i j
-  by_cases hij : i = j
-  · subst hij; rw [hD_eq i i0, hDi0]; rfl
-  · rw [hDdiag i j hij]; rfl
+    · subst hij; exact hD_diag0 i
+    · exact hD_diag i j hij
+  have hA0 : A.1 = 0 := by
+    rw [hA_eq, hD0, Matrix.mul_zero, Matrix.zero_mul]
+  exact Subtype.ext hA0
 
-end OMA.S_mo_481910_Proof
+-- Part 2
+lemma part2 (n : ℕ) (hn : 2 ≤ n) (U : Submodule ℂ (sl n)) (hU : n ^ 2 - n < Module.finrank ℂ U)
+    (t : Submodule ℂ (sl n)) (ht : Module.finrank ℂ t = n - 1) : U ⊓ t ≠ ⊥ := by
+  have hn1 : 1 ≤ n := by omega
+  letI : AddCommGroup ↥U := @Submodule.addCommGroup ℂ ↥(sl n) _ (sl n).addCommGroup _ U
+  have hsl_dim : Module.finrank ℂ (sl n) = n ^ 2 - 1 := finrank_sl hn1
+  have hgrass := @Submodule.finrank_sup_add_finrank_inf_eq ℂ ↥(sl n) _ (sl n).addCommGroup _ U t _ _
+  have hsup_le : Module.finrank ℂ (U ⊔ t : Submodule ℂ (sl n)) ≤ n ^ 2 - 1 := by
+    rw [← hsl_dim]
+    exact Submodule.finrank_le _
+  have hinf_pos : 0 < Module.finrank ℂ (U ⊓ t : Submodule ℂ (sl n)) := by
+    have hsq : n ≤ n ^ 2 := by nlinarith
+    omega
+  intro hbot
+  rw [hbot, finrank_bot] at hinf_pos
+  omega
+
+end OMA.P_mo_481910
 
 theorem OMA.solution : type_of% @OMA.S_mo_481910.main := by
   intro n hn
-  have hfin_sl : Module.finrank ℂ (OMA.S_mo_481910.sl n) = n ^ 2 - 1 :=
-    OMA.S_mo_481910_Proof.finrank_sl n (by omega)
-  constructor
-  · -- Part 1: Every subspace U <= sl n with finrank U <= n^2 - n avoids some conjCartan g
-    intro U hU
-    obtain ⟨W0, hdimW0, hW0_tr, hW0_orth⟩ :=
-      OMA.S_mo_481910_Proof.exists_perp_end_subspace hn U hU
-    have hdimFn : Module.finrank ℂ (Fin n → ℂ) = n := by
-      rw [Module.finrank_pi, Fintype.card_fin]
-    obtain ⟨b, hb_inj⟩ :=
-      OMA.S_mo_481910_Proof.exists_basis_diag_injective n hn (Fin n → ℂ) hdimFn W0 hW0_tr hdimW0
-    obtain ⟨g, hsurj⟩ :=
-      OMA.S_mo_481910_Proof.exists_sl_diag_surj hn W0 hdimW0 hW0_tr b hb_inj
-    refine ⟨g, ?_⟩
-    rw [eq_bot_iff]
-    rintro A ⟨hAU, ⟨D, hDdiag, hAeq⟩⟩
-    rw [Submodule.mem_bot]
-    have hD0 : D.1 = 0 := OMA.S_mo_481910_Proof.diag_sl_eq_zero_of_orth hn D hDdiag fun v hv => by
-      obtain ⟨f, hfW0, hfv⟩ := hsurj v hv
-      have htr0 : (LinearMap.toMatrix' f * A.1).trace = 0 := hW0_orth f hfW0 A hAU
-      have htr_eq : (LinearMap.toMatrix' f * A.1).trace =
-          ∑ i : Fin n, ((g⁻¹).1 * LinearMap.toMatrix' f * g.1) i i * D.1 i i := by
-        rw [hAeq]
-        have hcyc : (LinearMap.toMatrix' f * (g.1 * D.1 * (g⁻¹).1)).trace =
-            ((g⁻¹).1 * LinearMap.toMatrix' f * g.1 * D.1).trace := by
-          calc (LinearMap.toMatrix' f * (g.1 * D.1 * (g⁻¹).1)).trace
-              = ((LinearMap.toMatrix' f * g.1 * D.1) * (g⁻¹).1).trace := by
-                  simp only [Matrix.mul_assoc]
-            _ = ((g⁻¹).1 * (LinearMap.toMatrix' f * g.1 * D.1)).trace :=
-                  Matrix.trace_mul_comm _ _
-            _ = ((g⁻¹).1 * LinearMap.toMatrix' f * g.1 * D.1).trace := by
-                  simp only [Matrix.mul_assoc]
-        rw [hcyc]
-        change ∑ i : Fin n, ((g⁻¹).1 * LinearMap.toMatrix' f * g.1 * D.1) i i = _
-        refine Finset.sum_congr rfl fun i _ => ?_
-        rw [Matrix.mul_apply, Finset.sum_eq_single i]
-        · intro j _ hji; rw [hDdiag j i hji, mul_zero]
-        · intro h; exact absurd (Finset.mem_univ i) h
-      rw [htr_eq] at htr0
-      simpa only [hfv] using htr0
-    apply Subtype.ext
-    rw [hAeq, hD0, Matrix.mul_zero, Matrix.zero_mul]; rfl
-  · -- Part 2: Optimality — any subspace U with finrank U > n^2 - n intersects every (n - 1)-dim t
-    intro U hU t ht hbot
-    have hgrass := Submodule.finrank_sup_add_finrank_inf_eq U t
-    rw [hbot, finrank_bot, add_zero] at hgrass
-    have hle : Module.finrank ℂ (U ⊔ t : Submodule ℂ (OMA.S_mo_481910.sl n)) ≤
-        Module.finrank ℂ (OMA.S_mo_481910.sl n) := Submodule.finrank_le _
-    rw [hgrass, ht, hfin_sl] at hle
-    have hsq : n ≤ n ^ 2 := by nlinarith
-    omega
+  exact ⟨OMA.P_mo_481910.part1 n hn, OMA.P_mo_481910.part2 n hn⟩

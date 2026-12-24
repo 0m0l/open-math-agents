@@ -3,36 +3,38 @@ import Mathlib
 
 namespace A143132
 
+open Finset OMA.S_oeis_a143132
+
 /-- The five surviving terms of the binomial transform. -/
 def g (m : ℕ) : ℕ :=
   m.choose 0 * 1 + m.choose 1 * 5 + m.choose 2 * 15 + m.choose 3 * 35 + m.choose 4 * 70
 
-lemma a_eq_g (m : ℕ) : OMA.S_oeis_a143132.a (m + 1) = g m := by
-  unfold OMA.S_oeis_a143132.a g
+lemma a_eq_g (m : ℕ) : a (m + 1) = g m := by
+  unfold a g
   rw [Nat.add_sub_cancel]
-  have h1 : ∑ k ∈ Finset.range (m + 1), m.choose k * OMA.S_oeis_a143132.b k =
-      ∑ k ∈ Finset.range (m + 6), m.choose k * OMA.S_oeis_a143132.b k := by
-    apply Finset.sum_subset
+  have h1 : ∑ k ∈ range (m + 1), m.choose k * b k =
+      ∑ k ∈ range (m + 6), m.choose k * b k := by
+    apply sum_subset
     · intro k hk
-      simp only [Finset.mem_range] at hk ⊢
+      simp only [mem_range] at hk ⊢
       omega
     · intro k _ hk
-      simp only [Finset.mem_range] at hk
+      simp only [mem_range] at hk
       rw [Nat.choose_eq_zero_of_lt (by omega), zero_mul]
-  have h2 : ∑ k ∈ Finset.range 5, m.choose k * OMA.S_oeis_a143132.b k =
-      ∑ k ∈ Finset.range (m + 6), m.choose k * OMA.S_oeis_a143132.b k := by
-    apply Finset.sum_subset
+  have h2 : ∑ k ∈ range 5, m.choose k * b k =
+      ∑ k ∈ range (m + 6), m.choose k * b k := by
+    apply sum_subset
     · intro k hk
-      simp only [Finset.mem_range] at hk ⊢
+      simp only [mem_range] at hk ⊢
       omega
     · intro k _ hk
-      simp only [Finset.mem_range] at hk
-      have : OMA.S_oeis_a143132.b k = 0 := by
-        unfold OMA.S_oeis_a143132.b
+      simp only [mem_range] at hk
+      have : b k = 0 := by
+        unfold b
         rw [if_neg (by omega)]
       rw [this, mul_zero]
   rw [h1, ← h2]
-  simp [Finset.sum_range_succ, OMA.S_oeis_a143132.b, Nat.choose]
+  simp [sum_range_succ, b, Nat.choose]
 
 lemma g_period (m : ℕ) : g (m + 4) % 10 = g m % 10 := by
   unfold g
@@ -66,3 +68,4 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a143132.main := by
   · rw [if_neg (by omega), hm, h]; exact h1
   · rw [if_neg (by omega), hm, h]; exact h2
   · rw [if_neg (by omega), hm, h]; exact h3
+

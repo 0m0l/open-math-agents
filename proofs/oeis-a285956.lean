@@ -1,4 +1,5 @@
 import OMAStatements.S_oeis_a285956
+open Finset Nat
 
 namespace OMA.S_oeis_a285956
 
@@ -21,42 +22,42 @@ theorem card_lt_pairs (S : Finset ℕ) :
     ((S ×ˢ S).filter (fun q => q.1 < q.2)).card = S.card.choose 2 := by
   have h1 : S.offDiag = (S ×ˢ S).filter (fun q => q.1 < q.2) ∪ (S ×ˢ S).filter (fun q => q.2 < q.1) := by
     ext ⟨p, q⟩
-    simp only [Finset.mem_offDiag, Finset.mem_union, Finset.mem_filter, Finset.mem_product]
+    simp only [mem_offDiag, mem_union, mem_filter, mem_product]
     constructor
     · rintro ⟨hp, hq, hpq⟩
-      rcases Nat.lt_or_gt_of_ne hpq with h | h
+      rcases lt_or_gt_of_ne hpq with h | h
       · exact Or.inl ⟨⟨hp, hq⟩, h⟩
       · exact Or.inr ⟨⟨hp, hq⟩, h⟩
     · rintro (⟨⟨hp, hq⟩, h⟩ | ⟨⟨hp, hq⟩, h⟩)
       · exact ⟨hp, hq, by omega⟩
       · exact ⟨hp, hq, by omega⟩
   have h2 : Disjoint ((S ×ˢ S).filter (fun q => q.1 < q.2)) ((S ×ˢ S).filter (fun q => q.2 < q.1)) := by
-    rw [Finset.disjoint_filter]
+    rw [disjoint_filter]
     intro q _ h h'
     omega
   have h3 : ((S ×ˢ S).filter (fun q => q.2 < q.1)).card =
       ((S ×ˢ S).filter (fun q => q.1 < q.2)).card := by
-    apply Finset.card_bij (fun q _ => (q.2, q.1))
+    apply card_bij (fun q _ => (q.2, q.1))
     · intro q hq
-      simp only [Finset.mem_filter, Finset.mem_product] at hq ⊢
+      simp only [mem_filter, mem_product] at hq ⊢
       exact ⟨⟨hq.1.2, hq.1.1⟩, hq.2⟩
     · intro q₁ _ q₂ _ h
       simp only [Prod.mk.injEq] at h
       exact Prod.ext h.2 h.1
     · intro q hq
       refine ⟨(q.2, q.1), ?_, rfl⟩
-      simp only [Finset.mem_filter, Finset.mem_product] at hq ⊢
+      simp only [mem_filter, mem_product] at hq ⊢
       exact ⟨⟨hq.1.2, hq.1.1⟩, hq.2⟩
-  have h4 := Finset.offDiag_card S
-  rw [h1, Finset.card_union_of_disjoint h2, h3] at h4
-  rw [Nat.choose_two_right, Nat.mul_sub_one, ← h4]
+  have h4 := offDiag_card S
+  rw [h1, card_union_of_disjoint h2, h3] at h4
+  rw [choose_two_right, mul_sub_one, ← h4]
   omega
 
-theorem a_sum (n : ℕ) : a n = ∑ x ∈ Finset.range n, ∑ y ∈ Finset.range n,
-    ∑ u ∈ Finset.range n, ∑ v ∈ Finset.range n, if good n x y u v then 1 else 0 := by
+theorem a_sum (n : ℕ) : a n = ∑ x ∈ range n, ∑ y ∈ range n,
+    ∑ u ∈ range n, ∑ v ∈ range n, if good n x y u v then 1 else 0 := by
   unfold a
-  rw [Finset.card_filter]
-  simp only [Finset.sum_product]
+  rw [card_filter]
+  simp only [sum_product]
 
 theorem good_iff {n x y u v : ℕ} (hxy : x < y) :
     good n x y u v ↔ avoid n x y u ∧ avoid n x y v ∧ u < v := by
@@ -70,187 +71,187 @@ theorem good_iff {n x y u v : ℕ} (hxy : x < y) :
 /-- For x < y the rectangles with these x-coordinates are the pairs u < v of coordinates that
 avoid T = {x, y, n-1-x, n-1-y}. -/
 theorem inner_eq (n x y : ℕ) :
-    (∑ u ∈ Finset.range n, ∑ v ∈ Finset.range n, if good n x y u v then 1 else 0) =
-      if x < y then ((Finset.range n).filter (fun c => avoid n x y c)).card.choose 2 else 0 := by
+    (∑ u ∈ range n, ∑ v ∈ range n, if good n x y u v then 1 else 0) =
+      if x < y then ((range n).filter (fun c => avoid n x y c)).card.choose 2 else 0 := by
   split_ifs with hxy
-  · rw [← card_lt_pairs, Finset.card_filter, Finset.sum_product, Finset.sum_filter]
-    refine Finset.sum_congr rfl (fun u _ => ?_)
-    rw [Finset.sum_filter]
+  · rw [← card_lt_pairs, card_filter, sum_product, sum_filter]
+    refine sum_congr rfl (fun u _ => ?_)
+    rw [sum_filter]
     split_ifs with hu
-    · refine Finset.sum_congr rfl (fun v _ => ?_)
+    · refine sum_congr rfl (fun v _ => ?_)
       by_cases hv : avoid n x y v <;> by_cases huv : u < v <;> simp [good_iff hxy, hu, hv, huv]
-    · refine Finset.sum_eq_zero (fun v _ => ?_)
+    · refine sum_eq_zero (fun v _ => ?_)
       simp [good_iff hxy, hu]
-  · refine Finset.sum_eq_zero (fun u _ => Finset.sum_eq_zero (fun v _ => ?_))
+  · refine sum_eq_zero (fun u _ => sum_eq_zero (fun v _ => ?_))
     simp only [good, hxy, false_and, if_false]
 
 /-- The number of coordinates avoiding T, by the coincidences in T. -/
 theorem card_S (n x y : ℕ) (hxy : x < y) (hy : y < n) :
-    ((Finset.range n).filter (fun c => avoid n x y c)).card + 4 = n + 2 * (if x + y + 1 = n then 1 else 0) +
+    ((range n).filter (fun c => avoid n x y c)).card + 4 = n + 2 * (if x + y + 1 = n then 1 else 0) +
       (if 2 * x + 1 = n then 1 else 0) + (if 2 * y + 1 = n then 1 else 0) := by
-  have hs := Finset.card_filter_add_card_filter_not (s := Finset.range n) (fun c => avoid n x y c)
-  rw [Finset.card_range] at hs
+  have hs := card_filter_add_card_filter_not (s := range n) (fun c => avoid n x y c)
+  rw [card_range] at hs
   by_cases h1 : x + y + 1 = n
-  · have hT : (Finset.range n).filter (fun c => ¬ avoid n x y c) = {x, y} := by
+  · have hT : (range n).filter (fun c => ¬ avoid n x y c) = {x, y} := by
       ext c
-      rw [Finset.mem_filter, Finset.mem_range]
-      simp only [avoid, Finset.mem_insert, Finset.mem_singleton]
+      rw [mem_filter, mem_range]
+      simp only [avoid, mem_insert, mem_singleton]
       omega
-    rw [hT, Finset.card_pair (by omega)] at hs
+    rw [hT, card_pair (by omega)] at hs
     simp only [h1, if_true, show ¬ 2 * x + 1 = n by omega, show ¬ 2 * y + 1 = n by omega, if_false]
     omega
   · by_cases h2 : 2 * x + 1 = n
-    · have hT : (Finset.range n).filter (fun c => ¬ avoid n x y c) = {x, y, n - 1 - y} := by
+    · have hT : (range n).filter (fun c => ¬ avoid n x y c) = {x, y, n - 1 - y} := by
         ext c
-        rw [Finset.mem_filter, Finset.mem_range]
-        simp only [avoid, Finset.mem_insert, Finset.mem_singleton]
+        rw [mem_filter, mem_range]
+        simp only [avoid, mem_insert, mem_singleton]
         omega
-      rw [hT, Finset.card_insert_of_notMem (by simp only [Finset.mem_insert, Finset.mem_singleton]; omega),
-        Finset.card_pair (by omega)] at hs
+      rw [hT, card_insert_of_notMem (by simp only [mem_insert, mem_singleton]; omega),
+        card_pair (by omega)] at hs
       simp only [h1, h2, if_true, show ¬ 2 * y + 1 = n by omega, if_false]
       omega
     · by_cases h3 : 2 * y + 1 = n
-      · have hT : (Finset.range n).filter (fun c => ¬ avoid n x y c) = {x, y, n - 1 - x} := by
+      · have hT : (range n).filter (fun c => ¬ avoid n x y c) = {x, y, n - 1 - x} := by
           ext c
-          rw [Finset.mem_filter, Finset.mem_range]
-          simp only [avoid, Finset.mem_insert, Finset.mem_singleton]
+          rw [mem_filter, mem_range]
+          simp only [avoid, mem_insert, mem_singleton]
           omega
-        rw [hT, Finset.card_insert_of_notMem (by simp only [Finset.mem_insert, Finset.mem_singleton]; omega),
-          Finset.card_pair (by omega)] at hs
+        rw [hT, card_insert_of_notMem (by simp only [mem_insert, mem_singleton]; omega),
+          card_pair (by omega)] at hs
         simp only [h1, h2, h3, if_true, if_false]
         omega
-      · have hT : (Finset.range n).filter (fun c => ¬ avoid n x y c) = {x, y, n - 1 - x, n - 1 - y} := by
+      · have hT : (range n).filter (fun c => ¬ avoid n x y c) = {x, y, n - 1 - x, n - 1 - y} := by
           ext c
-          rw [Finset.mem_filter, Finset.mem_range]
-          simp only [avoid, Finset.mem_insert, Finset.mem_singleton]
+          rw [mem_filter, mem_range]
+          simp only [avoid, mem_insert, mem_singleton]
           omega
-        rw [hT, Finset.card_insert_of_notMem (by simp only [Finset.mem_insert, Finset.mem_singleton]; omega),
-          Finset.card_insert_of_notMem (by simp only [Finset.mem_insert, Finset.mem_singleton]; omega),
-          Finset.card_pair (by omega)] at hs
+        rw [hT, card_insert_of_notMem (by simp only [mem_insert, mem_singleton]; omega),
+          card_insert_of_notMem (by simp only [mem_insert, mem_singleton]; omega),
+          card_pair (by omega)] at hs
         simp only [h1, h2, h3, if_false]
         omega
 
 /-- The count of one pair x < y, as a polynomial in n and the indicators of the coincidences. -/
 theorem pair_val (n x y : ℕ) (hxy : x < y) (hy : y < n) (hn : 4 ≤ n) :
-    ((((Finset.range n).filter (fun c => avoid n x y c)).card.choose 2 : ℕ) : ℚ) =
+    ((((range n).filter (fun c => avoid n x y c)).card.choose 2 : ℕ) : ℚ) =
       ((n : ℚ) - 4) * (n - 5) / 2 + (2 * n - 7) * (if x + y + 1 = n then 1 else 0) +
         (n - 4) * ((if 2 * x + 1 = n then 1 else 0) + (if 2 * y + 1 = n then 1 else 0)) := by
   have hc := card_S n x y hxy hy
-  rw [Nat.cast_choose_two]
+  rw [cast_choose_two]
   by_cases h1 : x + y + 1 = n
   · have h2 : ¬ 2 * x + 1 = n := by omega
     have h3 : ¬ 2 * y + 1 = n := by omega
     simp only [h1, h2, h3, if_true, if_false] at hc ⊢
-    have : ((Finset.range n).filter (fun c => avoid n x y c)).card = n - 2 := by omega
-    rw [this, Nat.cast_sub (by omega)]
+    have : ((range n).filter (fun c => avoid n x y c)).card = n - 2 := by omega
+    rw [this, cast_sub (by omega)]
     push_cast
     ring
   · by_cases h2 : 2 * x + 1 = n
     · have h3 : ¬ 2 * y + 1 = n := by omega
       simp only [h1, h2, h3, if_true, if_false] at hc ⊢
-      have : ((Finset.range n).filter (fun c => avoid n x y c)).card = n - 3 := by omega
-      rw [this, Nat.cast_sub (by omega)]
+      have : ((range n).filter (fun c => avoid n x y c)).card = n - 3 := by omega
+      rw [this, cast_sub (by omega)]
       push_cast
       ring
     · by_cases h3 : 2 * y + 1 = n
       · simp only [h1, h2, h3, if_true, if_false] at hc ⊢
-        have : ((Finset.range n).filter (fun c => avoid n x y c)).card = n - 3 := by omega
-        rw [this, Nat.cast_sub (by omega)]
+        have : ((range n).filter (fun c => avoid n x y c)).card = n - 3 := by omega
+        rw [this, cast_sub (by omega)]
         push_cast
         ring
       · simp only [h1, h2, h3, if_false] at hc ⊢
-        have : ((Finset.range n).filter (fun c => avoid n x y c)).card = n - 4 := by omega
-        rw [this, Nat.cast_sub (by omega)]
+        have : ((range n).filter (fun c => avoid n x y c)).card = n - 4 := by omega
+        rw [this, cast_sub (by omega)]
         push_cast
         ring
 
 theorem P1 (n : ℕ) :
-    (∑ x ∈ Finset.range n, ∑ y ∈ Finset.range n, if x < y then 1 else 0) = n.choose 2 := by
-  have h := card_lt_pairs (Finset.range n)
-  rw [Finset.card_range] at h
-  rw [← h, Finset.card_filter, Finset.sum_product]
+    (∑ x ∈ range n, ∑ y ∈ range n, if x < y then 1 else 0) = n.choose 2 := by
+  have h := card_lt_pairs (range n)
+  rw [card_range] at h
+  rw [← h, card_filter, sum_product]
 
 theorem P2 (n : ℕ) :
-    (∑ x ∈ Finset.range n, ∑ y ∈ Finset.range n, if x < y ∧ x + y + 1 = n then 1 else 0) = n / 2 := by
-  have h : ∀ x ∈ Finset.range n, (∑ y ∈ Finset.range n, if x < y ∧ x + y + 1 = n then 1 else 0) =
+    (∑ x ∈ range n, ∑ y ∈ range n, if x < y ∧ x + y + 1 = n then 1 else 0) = n / 2 := by
+  have h : ∀ x ∈ range n, (∑ y ∈ range n, if x < y ∧ x + y + 1 = n then 1 else 0) =
       if 2 * x + 2 ≤ n then 1 else 0 := by
     intro x hx
-    rw [Finset.mem_range] at hx
-    rw [Finset.sum_eq_single (n - 1 - x)]
+    rw [mem_range] at hx
+    rw [sum_eq_single (n - 1 - x)]
     · split_ifs <;> omega
     · intro y _ hy
       rw [if_neg]
       omega
     · intro h
-      exact absurd (Finset.mem_range.2 (by omega)) h
-  rw [Finset.sum_congr rfl h, Finset.sum_boole, Nat.cast_id]
-  have : (Finset.range n).filter (fun x => 2 * x + 2 ≤ n) = Finset.range (n / 2) := by
+      exact absurd (mem_range.2 (by omega)) h
+  rw [sum_congr rfl h, sum_boole, cast_id]
+  have : (range n).filter (fun x => 2 * x + 2 ≤ n) = range (n / 2) := by
     ext x
-    simp only [Finset.mem_filter, Finset.mem_range]
+    simp only [mem_filter, mem_range]
     omega
-  rw [this, Finset.card_range]
+  rw [this, card_range]
 
 theorem P3 (n : ℕ) :
-    (∑ x ∈ Finset.range n, ∑ y ∈ Finset.range n, if x < y ∧ 2 * x + 1 = n then 1 else 0) =
+    (∑ x ∈ range n, ∑ y ∈ range n, if x < y ∧ 2 * x + 1 = n then 1 else 0) =
       if n % 2 = 1 then n - 1 - n / 2 else 0 := by
-  have h : ∀ x ∈ Finset.range n, (∑ y ∈ Finset.range n, if x < y ∧ 2 * x + 1 = n then 1 else 0) =
+  have h : ∀ x ∈ range n, (∑ y ∈ range n, if x < y ∧ 2 * x + 1 = n then 1 else 0) =
       if 2 * x + 1 = n then n - 1 - x else 0 := by
     intro x hx
-    rw [Finset.mem_range] at hx
+    rw [mem_range] at hx
     split_ifs with hx1
     · simp only [hx1, and_true]
-      rw [Finset.sum_boole, Nat.cast_id]
-      have : (Finset.range n).filter (fun y => x < y) = Finset.Ioo x n := by
+      rw [sum_boole, cast_id]
+      have : (range n).filter (fun y => x < y) = Finset.Ioo x n := by
         ext y
-        simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_Ioo]
+        simp only [mem_filter, mem_range, mem_Ioo]
         omega
-      rw [this, Nat.card_Ioo]
+      rw [this, card_Ioo]
       omega
-    · refine Finset.sum_eq_zero (fun y _ => ?_)
+    · refine sum_eq_zero (fun y _ => ?_)
       rw [if_neg]
       tauto
-  rw [Finset.sum_congr rfl h]
+  rw [sum_congr rfl h]
   split_ifs with hn
-  · rw [Finset.sum_eq_single (n / 2)]
+  · rw [sum_eq_single (n / 2)]
     · rw [if_pos (by omega)]
     · intro x _ hx
       rw [if_neg]
       omega
     · intro h
-      exact absurd (Finset.mem_range.2 (by omega)) h
-  · refine Finset.sum_eq_zero (fun x _ => ?_)
+      exact absurd (mem_range.2 (by omega)) h
+  · refine sum_eq_zero (fun x _ => ?_)
     rw [if_neg]
     omega
 
 theorem P4 (n : ℕ) :
-    (∑ x ∈ Finset.range n, ∑ y ∈ Finset.range n, if x < y ∧ 2 * y + 1 = n then 1 else 0) =
+    (∑ x ∈ range n, ∑ y ∈ range n, if x < y ∧ 2 * y + 1 = n then 1 else 0) =
       if n % 2 = 1 then n / 2 else 0 := by
-  rw [Finset.sum_comm]
-  have h : ∀ y ∈ Finset.range n, (∑ x ∈ Finset.range n, if x < y ∧ 2 * y + 1 = n then 1 else 0) =
+  rw [sum_comm]
+  have h : ∀ y ∈ range n, (∑ x ∈ range n, if x < y ∧ 2 * y + 1 = n then 1 else 0) =
       if 2 * y + 1 = n then y else 0 := by
     intro y hy
-    rw [Finset.mem_range] at hy
+    rw [mem_range] at hy
     split_ifs with hy1
     · simp only [hy1, and_true]
-      rw [Finset.sum_boole, Nat.cast_id]
-      have : (Finset.range n).filter (fun x => x < y) = Finset.range y := by
+      rw [sum_boole, cast_id]
+      have : (range n).filter (fun x => x < y) = range y := by
         ext x
-        simp only [Finset.mem_filter, Finset.mem_range]
+        simp only [mem_filter, mem_range]
         omega
-      rw [this, Finset.card_range]
-    · refine Finset.sum_eq_zero (fun x _ => ?_)
+      rw [this, card_range]
+    · refine sum_eq_zero (fun x _ => ?_)
       rw [if_neg]
       tauto
-  rw [Finset.sum_congr rfl h]
+  rw [sum_congr rfl h]
   split_ifs with hn
-  · rw [Finset.sum_eq_single (n / 2)]
+  · rw [sum_eq_single (n / 2)]
     · rw [if_pos (by omega)]
     · intro x _ hx
       rw [if_neg]
       omega
     · intro h
-      exact absurd (Finset.mem_range.2 (by omega)) h
-  · refine Finset.sum_eq_zero (fun x _ => ?_)
+      exact absurd (mem_range.2 (by omega)) h
+  · refine sum_eq_zero (fun x _ => ?_)
     rw [if_neg]
     omega
 
@@ -261,22 +262,22 @@ theorem a_formula (n : ℕ) (hn : 4 ≤ n) :
       (n - 4) * ((if n % 2 = 1 then n - 1 - n / 2 else 0 : ℕ) : ℚ) +
       (n - 4) * ((if n % 2 = 1 then n / 2 else 0 : ℕ) : ℚ) := by
   have q1 : ((n.choose 2 : ℕ) : ℚ) =
-      ∑ x ∈ Finset.range n, ∑ y ∈ Finset.range n, if x < y then (1 : ℚ) else 0 := by
+      ∑ x ∈ range n, ∑ y ∈ range n, if x < y then (1 : ℚ) else 0 := by
     exact_mod_cast (P1 n).symm
   have q2 : ((n / 2 : ℕ) : ℚ) =
-      ∑ x ∈ Finset.range n, ∑ y ∈ Finset.range n, if x < y ∧ x + y + 1 = n then (1 : ℚ) else 0 := by
+      ∑ x ∈ range n, ∑ y ∈ range n, if x < y ∧ x + y + 1 = n then (1 : ℚ) else 0 := by
     exact_mod_cast (P2 n).symm
   have q3 : ((if n % 2 = 1 then n - 1 - n / 2 else 0 : ℕ) : ℚ) =
-      ∑ x ∈ Finset.range n, ∑ y ∈ Finset.range n, if x < y ∧ 2 * x + 1 = n then (1 : ℚ) else 0 := by
+      ∑ x ∈ range n, ∑ y ∈ range n, if x < y ∧ 2 * x + 1 = n then (1 : ℚ) else 0 := by
     exact_mod_cast (P3 n).symm
   have q4 : ((if n % 2 = 1 then n / 2 else 0 : ℕ) : ℚ) =
-      ∑ x ∈ Finset.range n, ∑ y ∈ Finset.range n, if x < y ∧ 2 * y + 1 = n then (1 : ℚ) else 0 := by
+      ∑ x ∈ range n, ∑ y ∈ range n, if x < y ∧ 2 * y + 1 = n then (1 : ℚ) else 0 := by
     exact_mod_cast (P4 n).symm
   rw [q1, q2, q3, q4, a_sum]
-  simp only [inner_eq, Nat.cast_sum, Nat.cast_ite, Nat.cast_zero]
-  simp only [Finset.mul_sum, Finset.sum_mul, ← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl (fun x hx => Finset.sum_congr rfl (fun y hy => ?_))
-  rw [Finset.mem_range] at hx hy
+  simp only [inner_eq, cast_sum, cast_ite, cast_zero]
+  simp only [mul_sum, sum_mul, ← sum_add_distrib]
+  refine sum_congr rfl (fun x hx => sum_congr rfl (fun y hy => ?_))
+  rw [mem_range] at hx hy
   by_cases hxy : x < y
   · rw [if_pos hxy, pair_val n x y hxy hy hn]
     simp only [hxy, true_and, if_true]
@@ -290,13 +291,13 @@ theorem small (n : ℕ) (hn : n < 4) : a n = 0 := by
 /-- Barker's formula for even n. -/
 theorem even_form (m : ℕ) : (a (2 * m) : ℚ) = (((2 * m : ℕ) : ℚ) ^ 4 - 10 * ((2 * m : ℕ) : ℚ) ^ 3 +
     33 * ((2 * m : ℕ) : ℚ) ^ 2 - 34 * ((2 * m : ℕ) : ℚ)) / 4 := by
-  rcases Nat.lt_or_ge m 2 with hm | hm
+  rcases lt_or_ge m 2 with hm | hm
   · interval_cases m
     · rw [small 0 (by norm_num)]
       norm_num
     · rw [small 2 (by norm_num)]
       norm_num
-  · rw [a_formula _ (by omega), Nat.cast_choose_two]
+  · rw [a_formula _ (by omega), cast_choose_two]
     have h1 : 2 * m / 2 = m := by omega
     have h2 : ¬ (2 * m) % 2 = 1 := by omega
     rw [h1]
@@ -307,13 +308,13 @@ theorem even_form (m : ℕ) : (a (2 * m) : ℚ) = (((2 * m : ℕ) : ℚ) ^ 4 - 1
 /-- Barker's formula for odd n. -/
 theorem odd_form (m : ℕ) : (a (2 * m + 1) : ℚ) = (((2 * m + 1 : ℕ) : ℚ) ^ 4 -
     10 * ((2 * m + 1 : ℕ) : ℚ) ^ 3 + 37 * ((2 * m + 1 : ℕ) : ℚ) ^ 2 - 58 * ((2 * m + 1 : ℕ) : ℚ) + 30) / 4 := by
-  rcases Nat.lt_or_ge m 2 with hm | hm
+  rcases lt_or_ge m 2 with hm | hm
   · interval_cases m
     · rw [small 1 (by norm_num)]
       norm_num
     · rw [small 3 (by norm_num)]
       norm_num
-  · rw [a_formula _ (by omega), Nat.cast_choose_two]
+  · rw [a_formula _ (by omega), cast_choose_two]
     have h1 : (2 * m + 1) / 2 = m := by omega
     have h2 : (2 * m + 1) % 2 = 1 := by omega
     have h3 : 2 * m + 1 - 1 - m = m := by omega
@@ -339,7 +340,7 @@ theorem recurrence (n : ℕ) (hn : 7 < n) :
       2 * a (n - 7) + a (n - 8) := by
   have key : (a n : ℚ) = 2 * a (n - 1) + 2 * a (n - 2) - 6 * a (n - 3) + 6 * a (n - 5) - 2 * a (n - 6) -
       2 * a (n - 7) + a (n - 8) := by
-    rcases Nat.even_or_odd' n with ⟨m, rfl | rfl⟩
+    rcases even_or_odd' n with ⟨m, rfl | rfl⟩
     · obtain ⟨j, rfl⟩ : ∃ j, m = j + 4 := ⟨m - 4, by omega⟩
       rw [show 2 * (j + 4) - 1 = 2 * (j + 3) + 1 by omega, show 2 * (j + 4) - 2 = 2 * (j + 3) by omega,
         show 2 * (j + 4) - 3 = 2 * (j + 2) + 1 by omega, show 2 * (j + 4) - 5 = 2 * (j + 1) + 1 by omega,
@@ -393,7 +394,7 @@ theorem gf : PowerSeries.mk (fun n => (a n : ℤ)) * ((1 - X) ^ 5 * (1 + X) ^ 3)
   have v1 := small 1 (by norm_num)
   have v2 := small 2 (by norm_num)
   have v3 := small 3 (by norm_num)
-  rcases Nat.lt_or_ge n 8 with hn | hn
+  rcases lt_or_ge n 8 with hn | hn
   · interval_cases n <;> simp [v0, v1, v2, v3, v4, v5, v6, v7]
   · obtain ⟨q, rfl⟩ : ∃ q, n = q + 8 := ⟨n - 8, by omega⟩
     have h := recurrence (q + 8) (by omega)

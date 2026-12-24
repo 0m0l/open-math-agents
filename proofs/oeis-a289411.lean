@@ -2,23 +2,17 @@ import OMAStatements.S_oeis_a289411
 
 open OMA.S_oeis_a289411 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a289411.main := by
-  have ds (q d : ℕ) (hd : d < 10) : A007953 (10 * q + d) = A007953 q + d := by
+  have ds (n : ℕ) : A007953 n = n % 10 + A007953 (n / 10) := by
     unfold A007953
-    rcases Nat.eq_zero_or_pos (10 * q + d) with h | h
-    · obtain ⟨rfl, rfl⟩ : q = 0 ∧ d = 0 := by omega
-      simp
-    · rw [Nat.digits_def' (b := 10) (by norm_num) h, show (10 * q + d) % 10 = d by omega,
-        show (10 * q + d) / 10 = q by omega, List.sum_cons]; omega
+    rcases Nat.eq_zero_or_pos n with h | h
+    · simp [h]
+    · rw [Nat.digits_def' (b := 10) (by decide) h, List.sum_cons]
   let g (n : ℕ) : ℤ := (A007953 (5 * n) : ℤ) - A007953 n
-  have gs (q d : ℕ) (hd : d < 10) : g (10 * q + d) = g q + ((d / 2 : ℕ) : ℤ) + 5 * ((d % 2 : ℕ) : ℤ) - d := by
-    have ds5 (q e : ℕ) (he : e ≤ 4) : A007953 (5 * q + e) = A007953 (5 * q) + e := by
-      have e1 := ds (5 * q / 10) ((5 * q) % 10 + e) (by omega)
-      have e2 := ds (5 * q / 10) ((5 * q) % 10) (by omega)
-      rw [show 10 * (5 * q / 10) + ((5 * q) % 10 + e) = 5 * q + e by omega] at e1
-      rw [show 10 * (5 * q / 10) + (5 * q) % 10 = 5 * q by omega] at e2; omega
+  have gs (n : ℕ) : g n = g (n/10) + ↑(n%10/2) + 5 * ↑(n%2) - ↑(n%10) := by
     dsimp only [g]
-    rw [show 5 * (10 * q + d) = 10 * (5 * q + d / 2) + 5 * (d % 2) by omega,
-      ds _ _ (by omega), ds5 _ _ (by omega), ds _ _ hd]; omega
+    rw [ds (5*n), ds n, ds (5*n/10), ds (5*(n/10)),
+      show 5*n/10/10 = 5*(n/10)/10 by omega]
+    omega
   have gc : ∀ k j, j < 10 ^ k → g (10 ^ k - 1 - j) = -g j := fun k => by
     induction k with
     | zero =>
@@ -29,11 +23,9 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a289411.main := by
       intro j hj
       have hP : 10 ^ (k + 1) = 10 * 10 ^ k := by ring
       rw [hP] at hj ⊢
-      have s1 := gs (10 ^ k - 1 - j / 10) (9 - j % 10) (by omega)
-      have s2 := gs (j / 10) (j % 10) (by omega)
-      rw [show 10 * (10 ^ k - 1 - j / 10) + (9 - j % 10) = 10 * 10 ^ k - 1 - j by omega] at s1
-      rw [show 10 * (j / 10) + j % 10 = j by omega] at s2
-      have := ih (j / 10) (by omega); omega
+      rw [gs (10 * 10^k - 1 - j), gs j,
+        show (10 * 10^k - 1 - j)/10 = 10^k - 1 - j/10 by omega, ih _ (by omega)]
+      omega
   have asuc (n : ℕ) : a (n + 1) = a n + Int.sign (g (n + 1)) := Finset.sum_range_succ _ _
   intro k hk
   obtain ⟨m, rfl⟩ : ∃ m, k = m + 1 := ⟨k - 1, by omega⟩

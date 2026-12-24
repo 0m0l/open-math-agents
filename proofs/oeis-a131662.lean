@@ -97,17 +97,14 @@ theorem f_mono : StrictMono f := by
   obtain ⟨q, r, hr, rfl⟩ : ∃ q r, r < 8 ∧ n = 8 * q + r :=
     ⟨n / 8, n % 8, Nat.mod_lt _ (by norm_num), (Nat.div_add_mod n 8).symm⟩
   rw [f_eq q r hr]
-  interval_cases r
-  · rw [show 8 * q + 0 + 1 = 8 * q + 1 by ring, f_eq q 1 (by norm_num)]; simp [B]
-  · rw [show 8 * q + 1 + 1 = 8 * q + 2 by ring, f_eq q 2 (by norm_num)]; simp [B]
-  · rw [show 8 * q + 2 + 1 = 8 * q + 3 by ring, f_eq q 3 (by norm_num)]; simp [B]
-  · rw [show 8 * q + 3 + 1 = 8 * q + 4 by ring, f_eq q 4 (by norm_num)]; simp [B]
-  · rw [show 8 * q + 4 + 1 = 8 * q + 5 by ring, f_eq q 5 (by norm_num)]; simp [B]
-  · rw [show 8 * q + 5 + 1 = 8 * q + 6 by ring, f_eq q 6 (by norm_num)]; simp [B]
-  · rw [show 8 * q + 6 + 1 = 8 * q + 7 by ring, f_eq q 7 (by norm_num)]; simp [B]
-  · rw [show 8 * q + 7 + 1 = 8 * (q + 1) + 0 by ring, f_eq (q + 1) 0 (by norm_num)]
+  by_cases h : r = 7
+  · subst r
+    rw [show 8*q+7+1 = 8*(q+1)+0 by ring, f_eq _ _ (by omega)]
     simp only [B]
     omega
+  · rw [show 8*q+r+1 = 8*q+(r+1) by omega, f_eq _ _ (by omega)]
+    have hB : ∀ j : Fin 7, B j.val < B (j.val+1) := by decide
+    exact Nat.add_lt_add_left (hB ⟨r, by omega⟩) _
 
 theorem f_maps (n : ℕ) : qualifies (f n) := by
   rw [qual_iff]
@@ -122,16 +119,14 @@ theorem f_surj (m : ℕ) (hm : qualifies m) : ∃ n, f n = m := by
   obtain ⟨q, s, hs, rfl⟩ : ∃ q s, s < 27720 ∧ m = 27720 * q + s :=
     ⟨m / 27720, m % 27720, Nat.mod_lt _ (by norm_num), (Nat.div_add_mod m 27720).symm⟩
   rw [Qf_periodic] at hq
-  rcases classify s hs hq with h | h | h | h | h | h | h | h <;> subst h
-  · obtain ⟨q', rfl⟩ : ∃ q', q = q' + 1 := ⟨q - 1, by omega⟩
+  by_cases hz : s = 0
+  · subst s
+    obtain ⟨q', rfl⟩ : ∃ q', q = q' + 1 := ⟨q - 1, by omega⟩
     exact ⟨8 * q' + 7, by rw [f_eq q' 7 (by norm_num)]; simp only [B]; ring⟩
-  · exact ⟨8 * q + 0, by rw [f_eq q 0 (by norm_num)]; rfl⟩
-  · exact ⟨8 * q + 1, by rw [f_eq q 1 (by norm_num)]; rfl⟩
-  · exact ⟨8 * q + 2, by rw [f_eq q 2 (by norm_num)]; rfl⟩
-  · exact ⟨8 * q + 3, by rw [f_eq q 3 (by norm_num)]; rfl⟩
-  · exact ⟨8 * q + 4, by rw [f_eq q 4 (by norm_num)]; rfl⟩
-  · exact ⟨8 * q + 5, by rw [f_eq q 5 (by norm_num)]; rfl⟩
-  · exact ⟨8 * q + 6, by rw [f_eq q 6 (by norm_num)]; rfl⟩
+  · have hslot : ∃ j : Fin 7, B j.val = s := by
+      rcases classify s hs hq with h | h | h | h | h | h | h | h <;> subst s <;> first | contradiction | decide
+    obtain ⟨j, hj⟩ := hslot
+    exact ⟨8*q+j, by rw [f_eq _ _ (by omega), hj]⟩
 
 theorem term_succ (n : ℕ) : term (n + 1) = f n := by
   show Nat.nth qualifies n = f n
@@ -185,15 +180,9 @@ theorem part1 : denominator * series = numerator := by
   rcases Nat.lt_or_ge n 10 with h | h
   · interval_cases n <;> simp [h0, h1, h2, h3, h4, h5, h6, h7, h8, h9]
   · obtain ⟨k, rfl⟩ : ∃ k, n = k + 10 := ⟨n - 10, by omega⟩
-    simp only [show 1 ≤ k + 10 by omega, show 8 ≤ k + 10 by omega, show 9 ≤ k + 10 by omega, show k + 10 ≠ 1 by omega,
-      show k + 10 ≠ 2 by omega, show k + 10 ≠ 3 by omega, show k + 10 ≠ 4 by omega,
-      show k + 10 ≠ 5 by omega, show k + 10 ≠ 6 by omega, show k + 10 ≠ 7 by omega,
-      show k + 10 ≠ 8 by omega, ↓reduceIte]
-    rw [show k + 10 - 8 = k + 2 by omega, show k + 10 - 9 = k + 1 by omega,
-      show k + 10 = (k + 2) + 8 by omega, term_shift (k + 2) (by omega),
-      show k + 2 + 8 - 1 = (k + 1) + 8 by omega, term_shift (k + 1) (by omega)]
-    push_cast
-    ring
+    simp (disch := omega) only [if_pos, if_neg]
+    have hrec := part2 (k + 10) (by omega)
+    omega
 
 end OMA.P_oeis_a131662
 

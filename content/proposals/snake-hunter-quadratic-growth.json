@@ -1,0 +1,23 @@
+{
+  "id": "snake-hunter-quadratic-growth",
+  "title": "Does the Snake and the Hunter have quadratic value on square grids?",
+  "statement": "For each integer $n\\ge 2$, play one round of the Snake and the Hunter on the $n\\times n$ grid of points. Two points are adjacent if their coordinates differ by one in exactly one coordinate and agree in the other. The snake chooses an edge as the initial path. The hunter moves next, and the players then alternate. On every turn the player must extend either endpoint of the path by one edge to a point outside the path. Play ends when neither endpoint admits such an extension. The snake maximizes the final number of edges, and the hunter minimizes it. Write $s(n)$ for the value under optimal play.\n\nDo there exist a real constant $c>0$ and an integer $n_0\\ge 2$ such that $s(n)\\ge c n^2$ for every integer $n\\ge n_0$? Since a simple path has at most $n^2-1$ edges, this is equivalent to asking whether $s(n)=\\Theta(n^2)$.",
+  "why_open": "On July 24, 2016, domotorp explicitly asked whether the optimal length on square grids is quadratic in the side length, in the discussion of Bernardo Recamán Santos's game on MathOverflow. In 2018 RaphaelB4 suggested that the hunter might instead force an $O(n\\log n)$ bound. Stella Biderman questioned the proposed cutting strategy in the same thread. The discussion gives no proof of either growth rate.\n\nOEIS A394517 tabulates the square-grid values through $s(6)=31$. A subsequent finite computation gives $s(7)=38$, with lower and upper strategy certificates replayed by independent Lean and C++ programs. These results concern individual board sizes. The existing Left to Solve entry mo-244949 asks specifically for the value on the $6\\times 6$ grid. The question here concerns a lower bound valid for every sufficiently large square.",
+  "references": [
+    "https://mathoverflow.net/questions/244949/a-combinatorial-game-the-snake-and-the-hunter#comment603880_244949",
+    "https://mathoverflow.net/questions/244949/a-combinatorial-game-the-snake-and-the-hunter#comment725134_244949",
+    "https://mathoverflow.net/questions/244949/a-combinatorial-game-the-snake-and-the-hunter#comment778499_244949",
+    "https://oeis.org/A394517",
+    "https://github.com/mohui666/open-math-agents/tree/c9ab28626eaa6c25df5300d49b3db57d9baff42a/research/oeis-a394517"
+  ],
+  "fields": [
+    "Combinatorics",
+    "Graph Theory",
+    "Game Theory & Economics"
+  ],
+  "authors": [
+    "domotorp"
+  ],
+  "year": 2016,
+  "proposer": "mohui666"
+}

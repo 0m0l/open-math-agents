@@ -13,7 +13,7 @@ private theorem smallCertificate :
       (x.val + y.val + z.val = 8 ∨ x.val + y.val + z.val = 9 ∨
         x.val + y.val + z.val = 25) →
       ¬ (x.val + y.val + z.val) ∣ x.val * y.val * z.val := by
-  decide +kernel
+  decide
 
 private theorem smallExcluded {n x y z : Nat}
     (hn : n = 8 ∨ n = 9 ∨ n = 25)
@@ -21,22 +21,20 @@ private theorem smallExcluded {n x y z : Nat}
     (hxy : x ≠ y) (hxz : x ≠ z) (hyz : y ≠ z)
     (hsum : x + y + z = n) (hdvd : n ∣ x * y * z) : False := by
   have h := smallCertificate ⟨x, by omega⟩ ⟨y, by omega⟩ ⟨z, by omega⟩
-    hx hy hz hxy hxz hyz (by change x + y + z = 8 ∨ x + y + z = 9 ∨ x + y + z = 25; omega)
-  exact h (hsum ▸ hdvd)
+  grind
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a343311.main := by
   intro n
   constructor
   · rintro ⟨x, y, z, hx, hy, hz, hxy, hxz, hyz, hsum, hdvd⟩
-    have hn6 : 6 ≤ n := by omega
     refine ⟨by omega, ?_, by omega, ?_, ?_, ?_⟩
     · intro hp
       have hdiv : n ∣ x ∨ n ∣ y ∨ n ∣ z := by
         rcases hp.dvd_mul.mp hdvd with hxy' | hz'
         · rcases hp.dvd_mul.mp hxy' with hx' | hy'
-          · exact Or.inl hx'
-          · exact Or.inr (Or.inl hy')
-        · exact Or.inr (Or.inr hz')
+          · omega
+          · omega
+        · omega
       rcases hdiv with h | h | h
       · have := Nat.le_of_dvd hx h; omega
       · have := Nat.le_of_dvd hy h; omega
@@ -51,20 +49,15 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a343311.main := by
     rcases Nat.mod_two_eq_zero_or_one n with hn2 | hn2
     · have hn_ne2 : n ≠ 2 := by
         rintro rfl
-        exact hprime Nat.prime_two
+        tauto
       set k := n / 2
       have hk : 2 * k = n := by omega
-      have hk3 : 3 ≤ k := by omega
-      have hk4 : k ≠ 4 := by omega
       exact ⟨2, k, k - 2, by omega, by omega, by omega, by omega, by omega, by omega,
         by omega, by rw [← hk]; exact dvd_mul_right _ _⟩
     · set p := n.minFac
       have hp : p.Prime := Nat.minFac_prime (by omega)
       have hpn : p ∣ n := Nat.minFac_dvd n
-      have hp2 : p ≠ 2 := by
-        rintro hp2eq
-        rw [hp2eq] at hpn
-        omega
+      have hp2 : p ≠ 2 := by aesop
       have hp3 : 3 ≤ p := by
         have := hp.two_le
         omega
@@ -72,15 +65,13 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a343311.main := by
       have hnb : p * b = n := Nat.mul_div_cancel' hpn
       have hsq : p * p ≤ n := by
         simpa [sq] using Nat.minFac_sq_le_self (by omega) hprime
-      have hpb_le : p ≤ b := by
-        have : p * p ≤ p * b := by omega
-        exact Nat.le_of_mul_le_mul_left this hp.pos
+      have hpb_le : p ≤ b := by nlinarith
       by_cases hpb : p = b
       · have hnp : n = p * p := by rw [← hnb, hpb]
         have hp7 : 7 ≤ p := by
           by_contra hlt
           have hcases : p = 3 ∨ p = 4 ∨ p = 5 ∨ p = 6 := by omega
-          rcases hcases with h | h | h | h <;> (rw [h] at hnp; omega)
+          grind
         have hlt : 5 * p < n := by nlinarith
         refine ⟨p, 2 * p, n - 3 * p, by omega, by omega, by omega,
           by omega, by omega, by omega, by omega, ?_⟩
@@ -93,4 +84,4 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a343311.main := by
         refine ⟨p, b, n - p - b, by omega, by omega, by omega,
           by omega, by omega, by omega, by omega, ?_⟩
         rw [← hnb]
-        exact dvd_mul_right _ _
+        simp

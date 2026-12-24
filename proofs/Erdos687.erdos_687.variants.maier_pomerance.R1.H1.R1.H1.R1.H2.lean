@@ -1,0 +1,4 @@
+import OMAReductions.R_Erdos687_erdos_687_variants_maier_pomerance_R1_H1_R1_H1_R1
+
+theorem OMA.solution : OMA.R_Erdos687_erdos_687_variants_maier_pomerance_R1_H1_R1_H1_R1.H2 := by
+  exact OMA.R_Erdos687_erdos_687_variants_maier_pomerance_R1_H1_R1_H1_R1.capacity

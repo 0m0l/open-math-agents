@@ -1,0 +1,16 @@
+{
+  "id": "one-empty-stack-ball-sorting-does-the-normalised-saving-conv-p-0026",
+  "title": "One-empty-stack ball sorting: does the normalised saving converge?",
+  "statement": "Let $n\\ge 1$ be an integer. There are $n+1$ stacks, each of capacity $n+1$. Initially one stack is empty and each of the other $n$ stacks contains the same sequence of ball colors $(1,2,\\ldots,n+1)$ from bottom to top. A move takes one ball from the top of a nonempty stack and places it on top of a different stack with room for it. There is no color restriction on a move. The goal is to have exactly $n$ balls of one color on each stack, with each color on exactly one stack. Any assignment of colors to stacks is allowed. Let $T(n)$ be the minimum number of moves to reach this goal.\n\nFor $n\\ge 2$ put $S(n)=4n^2-T(n)$, $G(n)=n^{7009/3716}(\\ln n)^{303/3716}$ and $R_n=S(n)/G(n)$, where $\\ln$ is the natural logarithm.\n\n**Question.** Does $R_n$ converge to a limit $c\\in(0,\\infty)$ as $n$ tends to infinity through all integers?\n\nA positive answer is a proof that the limit exists, is finite and is positive (its value is not asked). A negative answer is a proof that $R_n$ has no such limit, for example because $\\liminf R_n\\lt\\limsup R_n$, or because $R_n$ tends to $0$ or is unbounded.",
+  "why_open": "The normalisation $G(n)$ comes from AI-assisted research drafts of the linked project (December 2026), which give arguments for $T(n)\\sim 4n^2$ and $S(n)=\\Theta(G(n))$. These drafts have not been independently reviewed, so the order $G(n)$ is itself unverified: a proof that it is wrong would also answer the question, in the negative. If the drafts are right, $R_n$ is bounded above and away from zero, which does not imply convergence.\n\nFor example, write $m=n+1$ for the stack capacity. For each fixed integer $q\\ge 2$, the replication draft gives $S(qm-1)\\ge qS(m-1)-O_q(m^{7/4}\\sqrt{\\ln m})$. A positive finite limit for $R_n$ would require $S(qm-1)/S(m-1)\\to q^{7009/3716}$. The gap between these factors persists even for $q=2$. The proposer knows of no proof of convergence or nonconvergence.",
+  "references": [
+    "https://github.com/test27818/ball-sort-asymptotics/blob/e6323f6d2c172b7c1622e734b780ac7a85a1d704/PROBLEM.md",
+    "https://github.com/test27818/ball-sort-asymptotics/blob/e6323f6d2c172b7c1622e734b780ac7a85a1d704/notes/README.md",
+    "https://github.com/test27818/ball-sort-asymptotics/blob/e6323f6d2c172b7c1622e734b780ac7a85a1d704/notes/11/01-replication.txt"
+  ],
+  "fields": [
+    "Combinatorics",
+    "Computer Science"
+  ],
+  "proposer": "GuillaumeBAUD-coder"
+}

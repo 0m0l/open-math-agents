@@ -1,370 +1,216 @@
 import OMAStatements.S_mo_259673
 
-open OMA.S_mo_259673 Set Filter Topology
-open scoped BoundedContinuousFunction
+open OMA.S_mo_259673
+open Set Filter Function Metric
+open scoped NNReal ENNReal Topology
 
-namespace MO259673
+namespace OMA.P_mo_259673
 
-lemma reparam {E : Type*} [MetricSpace E] (γ : ℝ → E) (hc : ContinuousOn γ (Icc 0 1))
-    (hv : eVariationOn γ (Icc 0 1) ≠ ⊤) :
-    ∃ δ : ℝ → E, LipschitzOnWith (eVariationOn γ (Icc 0 1)).toNNReal δ (Icc 0 1) ∧
-      δ '' Icc 0 1 = γ '' Icc 0 1 := by
-  set S : Set ℝ := Icc 0 1 with hS
-  have h01 : (0:ℝ) ∈ S := ⟨le_rfl, zero_le_one⟩
-  have h11 : (1:ℝ) ∈ S := ⟨zero_le_one, le_rfl⟩
-  have hLBV : LocallyBoundedVariationOn γ S := by
-    intro a b ha hb
-    exact ne_top_of_le_ne_top hv (eVariationOn.mono γ inter_subset_left)
-  set V : ℝ → ℝ := variationOnFromTo γ S 0 with hV
-  set K : NNReal := (eVariationOn γ S).toNNReal with hK
-  have hV1 : V 1 = (K : ℝ) := by
-    simp only [hV, variationOnFromTo, K]
-    have : S ∩ Icc 0 1 = S := by simp [hS]
-    rw [if_pos zero_le_one, this]
-    rfl
-  have hVmono : MonotoneOn V S := variationOnFromTo.monotoneOn hLBV h01
-  have hV0 : V 0 = 0 := variationOnFromTo.self _ _ _
-  have hVcont : ContinuousOn V S := by
+abbrev E := EuclideanSpace ℝ (Fin 3)
+abbrev U := Icc (0:ℝ) 1
+abbrev T := unitInterval
+abbrev B := BoundedContinuousFunction T E
+
+lemma zU : (0:ℝ) ∈ U := by norm_num
+lemma oU : (1:ℝ) ∈ U := by norm_num
+
+lemma rep (f : ℝ → E) (hc : ContinuousOn f U) (hv : BoundedVariationOn f U) :
+    ∃ g : ℝ → E, LipschitzOnWith (eVariationOn f U).toNNReal g U ∧ g '' U = f '' U := by
+  let v := variationOnFromTo f U 0
+  let L := (eVariationOn f U).toReal
+  have hloc := hv.locallyBoundedVariationOn
+  have hm : MonotoneOn v U := variationOnFromTo.monotoneOn hloc zU
+  have h0 : v 0 = 0 := variationOnFromTo.self _ _ _
+  have h1 : v 1 = L := by
+    dsimp [v, L]
+    rw [variationOnFromTo.eq_of_le _ _ zero_le_one, inter_self]
+  have hc' : ContinuousOn v U := by
     intro b hb
-    have hl : Tendsto V (𝓝[S ∩ Iio b] b) (𝓝 (V b)) := by
-      have := variationOnFromTo.tendsto_left (s := S) (f := γ) (a := 0) (l := γ b) h01 hb hLBV
-        ((hc b hb).mono inter_subset_left)
-      simpa using this
-    have hr : Tendsto V (𝓝[S ∩ Ioi b] b) (𝓝 (V b)) := by
-      have := variationOnFromTo.tendsto_right (s := S) (f := γ) (a := 0) (l := γ b) h01 hb hLBV
-        ((hc b hb).mono inter_subset_left)
-      simpa using this
-    have hsub : S ⊆ (S ∩ Iio b) ∪ ({b} ∪ (S ∩ Ioi b)) := by
-      intro x hx
-      rcases lt_trichotomy x b with h | h | h
-      · exact Or.inl ⟨hx, h⟩
-      · exact Or.inr (Or.inl h)
-      · exact Or.inr (Or.inr ⟨hx, h⟩)
-    refine ContinuousWithinAt.mono ?_ hsub
-    refine ContinuousWithinAt.union hl ?_
-    exact (continuousWithinAt_singleton).union hr
-  have hVimg : V '' S = Icc 0 (K : ℝ) := by
-    apply Subset.antisymm
-    · rintro _ ⟨t, ht, rfl⟩
-      refine ⟨?_, ?_⟩
-      · simpa [hV0] using hVmono h01 ht ht.1
-      · simpa [hV1] using hVmono ht h11 ht.2
-    · intro r hr
-      have := intermediate_value_Icc (zero_le_one' ℝ) hVcont
-      rw [hV0, hV1] at this
-      exact this hr
-  set p := naturalParameterization γ S 0 with hp
-  have hunit := has_unit_speed_naturalParameterization γ hLBV h01
-  rw [← hV, hVimg] at hunit
-  have hpLip : LipschitzOnWith 1 p (Icc 0 (K : ℝ)) := by
-    apply LipschitzOnWith.of_dist_le_mul
+    rw [continuousWithinAt_iff_continuous_left'_right']
+    constructor
+    · simpa [v, ContinuousWithinAt] using variationOnFromTo.tendsto_left zU hb hloc
+        ((hc b hb).mono inter_subset_left : ContinuousWithinAt f (U ∩ Iio b) b)
+    · simpa [v, ContinuousWithinAt] using variationOnFromTo.tendsto_right zU hb hloc
+        ((hc b hb).mono inter_subset_left : ContinuousWithinAt f (U ∩ Ioi b) b)
+  have hi : v '' U = Icc 0 L := by
+    apply subset_antisymm
+    · rintro x ⟨t, ht, rfl⟩
+      exact ⟨by simpa [h0] using hm zU ht ht.1, by simpa [h1] using hm ht oU ht.2⟩
+    · simpa only [h0, h1] using intermediate_value_Icc zero_le_one hc'
+  let p := naturalParameterization f U 0
+  have hp : HasUnitSpeedOn p (Icc 0 L) := by
+    rw [← hi]
+    exact has_unit_speed_naturalParameterization f hloc zU
+  have hpe : ∀ t ∈ U, p (v t) = f t := fun t ht =>
+    edist_eq_zero.mp (edist_naturalParameterization_eq_zero hloc zU ht)
+  have hpl : LipschitzOnWith 1 p (Icc 0 L) := by
     intro x hx y hy
+    rw [ENNReal.coe_one, one_mul]
     wlog hxy : x ≤ y generalizing x y
-    · rw [dist_comm, dist_comm x y]
-      simpa using this y hy x hx (le_of_not_ge hxy)
-    have h1 := hunit hx hy
-    have h2 : edist (p x) (p y) ≤ eVariationOn p (Icc 0 (K:ℝ) ∩ Icc x y) :=
-      eVariationOn.edist_le p ⟨hx, le_rfl, hxy⟩ ⟨hy, hxy, le_rfl⟩
-    rw [h1] at h2
-    rw [dist_edist, Real.dist_eq, abs_of_nonpos (by linarith)]
-    have h3 := ENNReal.toReal_mono ENNReal.ofReal_ne_top h2
-    rw [ENNReal.toReal_ofReal (by simp; linarith)] at h3
-    simpa using h3
-  refine ⟨fun s => p (K * s), ?_, ?_⟩
-  · have hlin : LipschitzOnWith K (fun s : ℝ => (K : ℝ) * s) S := by
-      apply LipschitzOnWith.of_dist_le_mul
-      intro x _ y _
-      rw [Real.dist_eq, Real.dist_eq, ← mul_sub, abs_mul, NNReal.abs_eq]
-    have hmaps : MapsTo (fun s : ℝ => (K : ℝ) * s) S (Icc 0 (K : ℝ)) := by
-      intro s hs
-      exact ⟨by nlinarith [hs.1, K.2], by nlinarith [hs.2, K.2]⟩
-    have := hpLip.comp hlin hmaps
-    rw [one_mul] at this
-    exact this
-  · have h1 : (fun s : ℝ => (K : ℝ) * s) '' S = Icc 0 (K : ℝ) := by
-      apply Subset.antisymm
-      · rintro _ ⟨s, hs, rfl⟩
-        exact ⟨by nlinarith [hs.1, K.2], by nlinarith [hs.2, K.2]⟩
-      · intro r hr
-        by_cases hK0 : (K : ℝ) = 0
-        · refine ⟨0, h01, ?_⟩
-          have : r = 0 := le_antisymm (by simpa [hK0] using hr.2) hr.1
-          simp [hK0, this]
-        · have hKp : 0 < (K : ℝ) := lt_of_le_of_ne K.2 (Ne.symm hK0)
-          refine ⟨r / K, ⟨div_nonneg hr.1 K.2, (div_le_one hKp).2 hr.2⟩, ?_⟩
-          field_simp
-    have h2 : (fun s : ℝ => p (K * s)) '' S = p '' Icc 0 (K : ℝ) := by
-      rw [← h1, image_image]
-    rw [h2, ← hVimg, image_image]
-    apply image_congr
-    intro t ht
-    have := edist_naturalParameterization_eq_zero hLBV h01 ht
-    exact edist_eq_zero.1 this
+    · rw [edist_comm (p x), edist_comm x]
+      exact this hy hx (le_of_not_ge hxy)
+    calc
+      edist (p x) (p y) ≤ eVariationOn p (Icc 0 L ∩ Icc x y) :=
+        eVariationOn.edist_le _ ⟨hx, le_rfl, hxy⟩ ⟨hy, hxy, le_rfl⟩
+      _ = edist x y := by
+        rw [hp hx hy, NNReal.coe_one, one_mul, edist_dist, Real.dist_eq, abs_of_nonpos (sub_nonpos.mpr hxy)]
+        congr 1
+        ring
+  let g := fun t : ℝ => p (L*t)
+  have hL : 0 ≤ L := ENNReal.toReal_nonneg
+  have hmap : MapsTo (fun t : ℝ => L*t) U (Icc 0 L) := fun t ht =>
+    ⟨mul_nonneg hL ht.1, by nlinarith [mul_le_mul_of_nonneg_left ht.2 hL]⟩
+  refine ⟨g, ?_, ?_⟩
+  · rw [lipschitzOnWith_iff_dist_le_mul] at hpl ⊢
+    intro x hx y hy
+    calc
+      dist (g x) (g y) ≤ 1 * dist (L*x) (L*y) := hpl _ (hmap hx) _ (hmap hy)
+      _ = _ := by simp [L, Real.dist_eq, ← mul_sub, abs_mul, abs_of_nonneg hL, ENNReal.coe_toNNReal_eq_toReal]
+  · have hscale : (fun t : ℝ => L*t) '' U = Icc 0 L := by
+      refine subset_antisymm (image_subset_iff.mpr hmap) ?_
+      intro t ht
+      by_cases hz : L = 0
+      · exact ⟨0, zU, by linarith [ht.1, ht.2]⟩
+      · refine ⟨t/L, ⟨div_nonneg ht.1 hL, (div_le_iff₀ (lt_of_le_of_ne hL (Ne.symm hz))).2 (by simpa using ht.2)⟩, ?_⟩
+        field_simp
+    change (fun t : ℝ => p (L*t)) '' U = f '' U
+    rw [← Set.image_image p (fun t : ℝ => L*t) U, hscale, ← hi, Set.image_image]
+    exact EqOn.image_eq hpe
 
+lemma bvTrans {a b c : E} (p : Path a b) (q : Path b c)
+    (hp : BoundedVariationOn p.extend U) (hq : BoundedVariationOn q.extend U) :
+    BoundedVariationOn (p.trans q).extend U := by
+  have hl : eVariationOn (p.trans q).extend (Icc 0 (1/2:ℝ)) ≤ eVariationOn p.extend U := by
+    rw [eVariationOn.eq_of_eqOn (f' := p.extend ∘ (fun t : ℝ => 2*t))]
+    · exact eVariationOn.comp_le_of_monotoneOn _ _ (fun x _ y _ h => by linarith)
+        (fun t ht => ⟨by linarith [ht.1], by linarith [ht.2]⟩)
+    · exact fun t ht => Path.extend_trans_of_le_half p q ht.2
+  have hr : eVariationOn (p.trans q).extend (Icc (1/2:ℝ) 1) ≤ eVariationOn q.extend U := by
+    rw [eVariationOn.eq_of_eqOn (f' := q.extend ∘ (fun t : ℝ => 2*t-1))]
+    · exact eVariationOn.comp_le_of_monotoneOn _ _ (fun x _ y _ h => by linarith)
+        (fun t ht => ⟨by linarith [ht.1], by linarith [ht.2]⟩)
+    · exact fun t ht => Path.extend_trans_of_half_le p q ht.1
+  have he := eVariationOn.union (p.trans q).extend (isGreatest_Icc (by norm_num : (0:ℝ) ≤ 1/2))
+    (isLeast_Icc (by norm_num : (1/2:ℝ) ≤ 1))
+  rw [Icc_union_Icc_eq_Icc (by norm_num) (by norm_num)] at he
+  exact ne_top_of_le_ne_top (ENNReal.add_ne_top.mpr ⟨hp, hq⟩) (he ▸ add_le_add hl hr)
 
-lemma lsc_var {E : Type*} [MetricSpace E] (f : ℕ → ℝ → E) (g : ℝ → E) (s : Set ℝ)
-    (c : ℕ → ENNReal) (C : ENNReal) (hc : Tendsto c atTop (𝓝 C))
-    (hf : ∀ k, eVariationOn (f k) s ≤ c k)
-    (hlim : ∀ t ∈ s, Tendsto (fun k => f k t) atTop (𝓝 (g t))) :
-    eVariationOn g s ≤ C := by
-  apply iSup_le
-  rintro ⟨n, u, hu, us⟩
-  have h1 : Tendsto (fun k => ∑ i ∈ Finset.range n, edist (f k (u (i + 1))) (f k (u i)))
-      atTop (𝓝 (∑ i ∈ Finset.range n, edist (g (u (i + 1))) (g (u i)))) := by
-    apply tendsto_finsetSum
-    intro i _
-    exact (hlim _ (us _)).edist (hlim _ (us _))
-  exact le_of_tendsto_of_tendsto' h1 hc fun k => (eVariationOn.sum_le hu us).trans (hf k)
-
-lemma var_le_of_lip {E : Type*} [MetricSpace E] (δ : ℝ → E) (c : ENNReal) (hc : c ≠ ⊤)
-    (h : LipschitzOnWith c.toNNReal δ (Icc 0 1)) : eVariationOn δ (Icc 0 1) ≤ c := by
-  have h1 := h.comp_eVariationOn_le (g := fun x : ℝ => x) (s := Icc 0 1) (fun x hx => hx)
-  have h2 : eVariationOn (fun x : ℝ => x) (Icc 0 1) ≤ 1 := by
-    have := MonotoneOn.eVariationOn_eq (f := fun x : ℝ => x) (s := Icc (0:ℝ) 1)
-      (fun x _ y _ hxy => hxy) (a := 0) (b := 1) ⟨le_rfl, zero_le_one⟩ ⟨zero_le_one, le_rfl⟩
-    simpa using this.le
-  calc eVariationOn δ (Icc 0 1) ≤ c.toNNReal * eVariationOn (fun x : ℝ => x) (Icc 0 1) := h1
-    _ ≤ c.toNNReal * 1 := by gcongr
-    _ = c := by simp [ENNReal.coe_toNNReal hc]
-
-
-abbrev E3 := EuclideanSpace ℝ (Fin 3)
-
-lemma concat (γ η : ℝ → E3) (hγ : ContinuousOn γ (Icc 0 1)) (hη : ContinuousOn η (Icc 0 1))
-    (h : γ 1 = η 0) (vγ : eVariationOn γ (Icc 0 1) ≠ ⊤) (vη : eVariationOn η (Icc 0 1) ≠ ⊤) :
-    ∃ c : ℝ → E3, ContinuousOn c (Icc 0 1) ∧
-      (∀ t ∈ Icc (0:ℝ) 1, (∃ s ∈ Icc (0:ℝ) 1, c t = γ s) ∨ (∃ s ∈ Icc (0:ℝ) 1, c t = η s)) ∧
-      (∀ s ∈ Icc (0:ℝ) 1, ∃ t ∈ Icc (0:ℝ) 1, c t = γ s) ∧
-      (∀ s ∈ Icc (0:ℝ) 1, ∃ t ∈ Icc (0:ℝ) 1, c t = η s) ∧
-      eVariationOn c (Icc 0 1) ≠ ⊤ := by
-  set c : ℝ → E3 := fun t => if t ≤ 1/2 then γ (2*t) else η (2*t-1) with hc
-  have hcl : ∀ t : ℝ, t ≤ 1/2 → c t = γ (2*t) := fun t h1 => by
-    show (if t ≤ 1/2 then γ (2*t) else η (2*t-1)) = _
-    rw [if_pos h1]
-  have hcr : ∀ t : ℝ, ¬ t ≤ 1/2 → c t = η (2*t-1) := fun t h1 => by
-    show (if t ≤ 1/2 then γ (2*t) else η (2*t-1)) = _
-    rw [if_neg h1]
-  have eqA : EqOn c (fun t => γ (2*t)) (Icc 0 (1/2)) := fun t ht => hcl t ht.2
-  have eqB : EqOn c (fun t => η (2*t-1)) (Icc (1/2) 1) := fun t ht => by
-    by_cases h1 : t ≤ 1/2
-    · have : t = 1/2 := le_antisymm h1 ht.1
-      subst this
-      rw [hcl _ le_rfl]
-      show γ (2 * (1/2)) = η (2 * (1/2) - 1)
-      have e1 : (2:ℝ) * (1/2) = 1 := by norm_num
-      rw [e1, h]
-      norm_num
-    · exact hcr t h1
-  have hA : ContinuousOn (fun t : ℝ => γ (2*t)) (Icc 0 (1/2)) := by
-    refine hγ.comp (continuous_const.mul continuous_id).continuousOn ?_
-    intro t ht; exact ⟨by linarith [ht.1], by linarith [ht.2]⟩
-  have hB : ContinuousOn (fun t : ℝ => η (2*t-1)) (Icc (1/2) 1) := by
-    refine hη.comp ((continuous_const.mul continuous_id).sub continuous_const).continuousOn ?_
-    intro t ht; exact ⟨by linarith [ht.1], by linarith [ht.2]⟩
-  have hcont : ContinuousOn c (Icc 0 1) := by
-    have := (hA.congr eqA).union_of_isClosed (hB.congr eqB) isClosed_Icc isClosed_Icc
-    refine this.mono ?_
-    intro t ht
-    rcases le_total t (1/2) with h1 | h1
-    · exact Or.inl ⟨ht.1, h1⟩
-    · exact Or.inr ⟨h1, ht.2⟩
-  have imA : (fun t : ℝ => 2*t) '' Icc 0 (1/2) = Icc 0 1 := by
-    ext y; constructor
-    · rintro ⟨t, ht, rfl⟩; exact ⟨by linarith [ht.1], by linarith [ht.2]⟩
-    · intro hy; exact ⟨y/2, ⟨by linarith [hy.1], by linarith [hy.2]⟩, by ring⟩
-  have imB : (fun t : ℝ => 2*t-1) '' Icc (1/2) 1 = Icc 0 1 := by
-    ext y; constructor
-    · rintro ⟨t, ht, rfl⟩; exact ⟨by linarith [ht.1], by linarith [ht.2]⟩
-    · intro hy; exact ⟨(y+1)/2, ⟨by linarith [hy.1], by linarith [hy.2]⟩, by ring⟩
-  have vA : eVariationOn c (Icc 0 (1/2)) = eVariationOn γ (Icc 0 1) := by
-    rw [eVariationOn.eq_of_eqOn eqA]
-    have := eVariationOn.comp_eq_of_monotoneOn γ (fun t : ℝ => 2*t) (t := Icc 0 (1/2))
-      (fun a _ b _ hab => by simp only; linarith)
-    rw [imA] at this
-    exact this
-  have vB : eVariationOn c (Icc (1/2) 1) = eVariationOn η (Icc 0 1) := by
-    rw [eVariationOn.eq_of_eqOn eqB]
-    have := eVariationOn.comp_eq_of_monotoneOn η (fun t : ℝ => 2*t-1) (t := Icc (1/2) 1)
-      (fun a _ b _ hab => by simp only; linarith)
-    rw [imB] at this
-    exact this
-  refine ⟨c, hcont, ?_, ?_, ?_, ?_⟩
-  · intro t ht
-    by_cases h1 : t ≤ 1/2
-    · left
-      exact ⟨2*t, ⟨by linarith [ht.1], by linarith⟩, hcl t h1⟩
-    · right
-      exact ⟨2*t-1, ⟨by linarith, by linarith [ht.2]⟩, hcr t h1⟩
-  · intro s hs
-    exact ⟨s/2, ⟨by linarith [hs.1], by linarith [hs.2]⟩, by
-      have : s/2 ≤ 1/2 := by linarith [hs.2]
-      rw [hcl _ this]
-      congr 1; ring⟩
-  · intro s hs
-    by_cases h1 : (s+1)/2 ≤ 1/2
-    · have hs0 : s = 0 := le_antisymm (by linarith) hs.1
-      subst hs0
-      refine ⟨(0+1)/2, ⟨by norm_num, by norm_num⟩, ?_⟩
-      rw [hcl _ h1, ← h]; congr 1; norm_num
-    · refine ⟨(s+1)/2, ⟨by linarith [hs.1], by linarith [hs.2]⟩, ?_⟩
-      rw [hcr _ h1]
-      congr 1; ring
-  · have h1 := eVariationOn.Icc_add_Icc c (s := Set.univ) (a := 0) (b := 1/2) (c := 1)
-      (by norm_num) (by norm_num) (mem_univ _)
-    simp only [univ_inter] at h1
-    rw [vA, vB] at h1
-    rw [← h1]
-    exact ENNReal.add_ne_top.2 ⟨vγ, vη⟩
-
-lemma chain (M : Set E3) (hne : M.Nonempty)
-    (hconn : ∀ x ∈ M, ∀ y ∈ M, ∃ γ : ℝ → E3,
-      ContinuousOn γ (Icc 0 1) ∧ (∀ t ∈ Icc (0:ℝ) 1, γ t ∈ M) ∧ γ 0 = x ∧ γ 1 = y ∧
-        eVariationOn γ (Icc 0 1) ≠ ⊤) (F : Finset E3) (hF : ∀ p ∈ F, p ∈ M) :
-    ∃ γ : ℝ → E3, ContinuousOn γ (Icc 0 1) ∧ (∀ t ∈ Icc (0:ℝ) 1, γ t ∈ M) ∧
-      eVariationOn γ (Icc 0 1) ≠ ⊤ ∧ ∀ p ∈ F, ∃ t ∈ Icc (0:ℝ) 1, γ t = p := by
+lemma initial (M : Set E) (hc : IsCompact M) (hn : M.Nonempty)
+    (h : ∀ x ∈ M, ∀ y ∈ M, ∃ γ : ℝ → E, ContinuousOn γ U ∧
+      MapsTo γ U M ∧ γ 0 = x ∧ γ 1 = y ∧ BoundedVariationOn γ U)
+    (ε : ℝ) (he : 0 < ε) : ∃ f, Admissible M ε f := by
   classical
-  induction F using Finset.induction_on with
-  | empty =>
-    obtain ⟨x, hx⟩ := hne
-    refine ⟨fun _ => x, continuousOn_const, fun _ _ => hx, ?_, by simp⟩
-    have hsub : ((fun _ : ℝ => x) '' Icc (0:ℝ) 1).Subsingleton := by
-      intro a ha b hb
-      obtain ⟨_, _, rfl⟩ := ha
-      obtain ⟨_, _, rfl⟩ := hb
-      rfl
-    rw [eVariationOn.constant_on hsub]
-    exact ENNReal.zero_ne_top
-  | insert a F ha ih =>
-    obtain ⟨γ, h1, h2, h3, h4⟩ := ih (fun p hp => hF p (Finset.mem_insert_of_mem hp))
-    obtain ⟨η, k1, k2, k3, k4, k5⟩ := hconn (γ 1) (h2 1 ⟨zero_le_one, le_rfl⟩) a
-      (hF a (Finset.mem_insert_self _ _))
-    obtain ⟨c, c1, c2, c3, c4, c5⟩ := concat γ η h1 k1 k3.symm h3 k5
-    refine ⟨c, c1, ?_, c5, ?_⟩
-    · intro t ht
-      rcases c2 t ht with ⟨s, hs, hts⟩ | ⟨s, hs, hts⟩
-      · rw [hts]; exact h2 s hs
-      · rw [hts]; exact k2 s hs
-    · intro p hp
-      rcases Finset.mem_insert.1 hp with rfl | hp
-      · obtain ⟨t, ht, hts⟩ := c4 1 ⟨zero_le_one, le_rfl⟩
-        exact ⟨t, ht, hts.trans k4⟩
-      · obtain ⟨s, hs, hsp⟩ := h4 p hp
-        obtain ⟨t, ht, hts⟩ := c3 s hs
-        exact ⟨t, ht, hts.trans hsp⟩
+  obtain ⟨s, hs, hf, hcover⟩ := finite_cover_balls_of_compact hc he
+  obtain ⟨a, ha⟩ := hn
+  have aux : ∀ t : Finset E, (↑t : Set E) ⊆ M →
+      ∃ b, b ∈ M ∧ ∃ p : Path a b, range p ⊆ M ∧ BoundedVariationOn p.extend U ∧ (↑t : Set E) ⊆ range p := by
+    intro t
+    induction t using Finset.induction_on with
+    | empty =>
+      intro _
+      exact ⟨a, ha, Path.refl a, by simpa, by rw [BoundedVariationOn, Path.refl_extend, eVariationOn.constant_on]; simp; exact fun _ ⟨_,_,hx⟩ _ ⟨_,_,hy⟩ => hx.symm.trans hy, by simp⟩
+    | @insert x t hxt ih =>
+      intro ht
+      obtain ⟨b, hb, p, hp, hv, hpoints⟩ := ih (by intro y hy; apply ht; simp_all)
+      obtain ⟨f, fc, fm, f0, f1, fv⟩ := h b hb x (ht (by simp))
+      let q : Path b x := ⟨⟨fun t => f t, continuousOn_iff_continuous_restrict.mp fc⟩, f0, f1⟩
+      have hq : EqOn q.extend f U := fun t ht => q.extend_apply ht
+      refine ⟨x, ht (by simp), p.trans q, ?_, bvTrans p q hv (by rwa [BoundedVariationOn, eVariationOn.eq_of_eqOn hq]), ?_⟩
+      · rw [Path.trans_range]
+        exact union_subset hp (by rintro _ ⟨t,rfl⟩; exact fm t.2)
+      · rw [Path.trans_range, Finset.coe_insert]
+        exact insert_subset_iff.mpr ⟨Or.inr q.target_mem_range, hpoints.trans subset_union_left⟩
+  obtain ⟨b, hb, p, hp, hv, hs'⟩ := aux hf.toFinset (by simpa)
+  refine ⟨p.extend, p.continuous_extend.continuousOn, ?_, hv, ?_⟩
+  · exact fun t ht => hp ⟨⟨t,ht⟩, (p.extend_apply ht).symm⟩
+  · intro x hx
+    obtain ⟨y, hy, hxy⟩ := mem_iUnion₂.mp (hcover hx)
+    obtain ⟨t, ht⟩ := hs' (by simpa using hy)
+    exact ⟨t, t.2, by rw [p.extend_extends', ht, dist_comm]; exact (mem_ball.mp hxy).le⟩
 
-lemma exists_adm (M : Set E3) (hM : IsCompact M) (hne : M.Nonempty)
-    (hconn : ∀ x ∈ M, ∀ y ∈ M, ∃ γ : ℝ → E3,
-      ContinuousOn γ (Icc 0 1) ∧ (∀ t ∈ Icc (0:ℝ) 1, γ t ∈ M) ∧ γ 0 = x ∧ γ 1 = y ∧
-        eVariationOn γ (Icc 0 1) ≠ ⊤) (ε : ℝ) (hε : 0 < ε) :
-    ∃ γ, Admissible M ε γ := by
-  obtain ⟨T, hTM, hTfin, hcov⟩ := hM.finite_cover_balls hε
-  obtain ⟨γ, h1, h2, h3, h4⟩ := chain M hne hconn hTfin.toFinset
-    (fun p hp => hTM (hTfin.mem_toFinset.1 hp))
-  refine ⟨γ, h1, h2, h3, ?_⟩
-  intro x hx
-  have := hcov hx
-  simp only [mem_iUnion] at this
-  obtain ⟨p, hp, hxp⟩ := this
-  obtain ⟨t, ht, htp⟩ := h4 p (hTfin.mem_toFinset.2 hp)
-  refine ⟨t, ht, ?_⟩
-  rw [htp, dist_comm]
-  exact (Metric.mem_ball.1 hxp).le
+lemma var_le {f : ℝ → E} {K : ℝ≥0} (h : LipschitzOnWith K f U) :
+    eVariationOn f U ≤ (K : ℝ≥0∞) := by
+  simpa [eVariationOn_id_Icc] using h.comp_eVariationOn_le (g := id) (mapsTo_id U)
 
-lemma exists_min (M : Set E3) (hM : IsCompact M) (ε : ℝ)
-    (hfeas : ∃ γ, Admissible M ε γ) :
-    ∃ γ : ℝ → E3, Admissible M ε γ ∧
-      ∀ γ' : ℝ → E3, Admissible M ε γ' →
-        eVariationOn γ (Icc 0 1) ≤ eVariationOn γ' (Icc 0 1) := by
-  obtain ⟨γ0, hγ0⟩ := hfeas
-  set S : Set ENNReal := (fun γ => eVariationOn γ (Icc 0 1)) '' {γ | Admissible M ε γ} with hS
-  have hSne : S.Nonempty := ⟨_, γ0, hγ0, rfl⟩
-  obtain ⟨u, hanti, hlim, hmem⟩ := exists_seq_tendsto_sInf hSne (OrderBot.bddBelow S)
-  choose γn hγnA hγnu using hmem
-  have hγn : ∀ n, Admissible M ε (γn n) := fun n => hγnA n
-  have hu_ne : ∀ n, u n ≠ ⊤ := fun n => by
-    rw [← hγnu n]
-    obtain ⟨_, _, h3, _⟩ := hγn n
-    exact h3
-  have hδ : ∀ n, ∃ δ : ℝ → E3, LipschitzOnWith (u n).toNNReal δ (Icc 0 1) ∧
-      δ '' Icc 0 1 = γn n '' Icc 0 1 := fun n => by
-    obtain ⟨h1, _, h3, _⟩ := hγn n
-    have := reparam (γn n) h1 h3
-    have hh : eVariationOn (γn n) (Icc 0 1) = u n := hγnu n
-    rw [hh] at this
-    exact this
-  choose δ hδL hδR using hδ
-  have hδM : ∀ n t, t ∈ Icc (0:ℝ) 1 → δ n t ∈ M := by
-    intro n t ht
-    have : δ n t ∈ γn n '' Icc 0 1 := by rw [← hδR n]; exact ⟨t, ht, rfl⟩
-    obtain ⟨s, hs, hsd⟩ := this
-    obtain ⟨_, h2, _, _⟩ := hγn n
-    rw [← hsd]; exact h2 s hs
-  have hLip0 : ∀ n, LipschitzOnWith (u 0).toNNReal (δ n) (Icc 0 1) := fun n =>
-    (hδL n).weaken (ENNReal.toNNReal_mono (hu_ne 0) (hanti (Nat.zero_le n)))
-  let F : ℕ → C(Icc (0:ℝ) 1, E3) := fun n => ⟨(Icc (0:ℝ) 1).domRestrict (δ n),
-    (hδL n).to_restrict.continuous⟩
-  let f : ℕ → (Icc (0:ℝ) 1 →ᵇ E3) := fun n => BoundedContinuousFunction.mkOfCompact (F n)
-  have hfapp : ∀ n (x : Icc (0:ℝ) 1), f n x = δ n x := fun n x => rfl
-  have hfLip : ∀ n, LipschitzWith (u 0).toNNReal (f n) := fun n => (hLip0 n).to_restrict
-  have hec : Equicontinuous ((↑) : Set.range f → Icc (0:ℝ) 1 → E3) := by
-    have := LipschitzWith.uniformEquicontinuous
-      (fun a : Set.range f => ((a : Icc (0:ℝ) 1 →ᵇ E3) : Icc (0:ℝ) 1 → E3)) (u 0).toNNReal
-      (by rintro ⟨_, n, rfl⟩; exact hfLip n)
-    exact this.equicontinuous
-  have hcpt : IsCompact (closure (Set.range f)) :=
-    BoundedContinuousFunction.arzela_ascoli M hM (Set.range f)
-      (by rintro g x ⟨n, rfl⟩; rw [hfapp]; exact hδM n x x.2) hec
-  obtain ⟨g, -, φ, hφ, hlimφ⟩ := hcpt.tendsto_subseq
-    (fun n => subset_closure ⟨n, rfl⟩ : ∀ n, f n ∈ closure (Set.range f))
-  have hev : ∀ x, Tendsto (fun k => f (φ k) x) atTop (𝓝 (g x)) := fun x =>
-    ((BoundedContinuousFunction.lipschitz_eval_const x).continuous.tendsto g).comp hlimφ
-  set γ : ℝ → E3 := fun t => g (Set.projIcc 0 1 zero_le_one t) with hγ
-  have hγc : Continuous γ := g.continuous.comp continuous_projIcc
-  have hγt : ∀ t (ht : t ∈ Icc (0:ℝ) 1), γ t = g ⟨t, ht⟩ := fun t ht => by
-    simp [hγ, Set.projIcc_of_mem _ ht]
-  have hlimt : ∀ t ∈ Icc (0:ℝ) 1, Tendsto (fun k => δ (φ k) t) atTop (𝓝 (γ t)) := by
-    intro t ht
-    rw [hγt t ht]
-    exact hev ⟨t, ht⟩
-  have hLle : ∀ γ', Admissible M ε γ' → sInf S ≤ eVariationOn γ' (Icc 0 1) := fun γ' h' =>
-    sInf_le ⟨γ', h', rfl⟩
-  have hLu0 : sInf S ≤ u 0 := sInf_le ⟨γn 0, hγnA 0, hγnu 0⟩
-  have hvar : eVariationOn γ (Icc 0 1) ≤ sInf S :=
-    lsc_var (fun k => δ (φ k)) γ (Icc 0 1) (fun k => u (φ k)) (sInf S)
-      (hlim.comp hφ.tendsto_atTop)
-      (fun k => var_le_of_lip _ _ (hu_ne _) (hδL _)) hlimt
-  have hadm : Admissible M ε γ := by
-    refine ⟨?_, ?_, ?_, ?_⟩
-    · exact hγc.continuousOn
-    · intro t ht
-      rw [hγt t ht]
-      exact hM.isClosed.mem_of_tendsto (hev ⟨t, ht⟩)
-        (Eventually.of_forall fun k => by rw [hfapp]; exact hδM _ _ ht)
-    · exact ne_top_of_le_ne_top (hu_ne 0) (hvar.trans hLu0)
-    · intro x hx
-      obtain ⟨t0, ht0, hmin⟩ := isCompact_Icc.exists_isMinOn (⟨0, le_rfl, zero_le_one⟩ :
-        (Icc (0:ℝ) 1).Nonempty)
-        (hγc.dist continuous_const).continuousOn
-      refine ⟨t0, ht0, ?_⟩
-      apply le_of_forall_pos_le_add
-      intro η hη
-      obtain ⟨k, hk⟩ := ((Metric.tendsto_nhds.1 hlimφ) η hη).exists
-      obtain ⟨_, _, _, h4⟩ := hγn (φ k)
-      obtain ⟨t, ht, hdt⟩ := h4 x hx
-      have : γn (φ k) t ∈ δ (φ k) '' Icc 0 1 := by rw [hδR]; exact ⟨t, ht, rfl⟩
-      obtain ⟨s, hs, hsd⟩ := this
-      have h1 : dist (γ s) (δ (φ k) s) < η := by
-        rw [hγt s hs, dist_comm, ← hfapp (φ k) ⟨s, hs⟩]
-        exact lt_of_le_of_lt (BoundedContinuousFunction.dist_coe_le_dist _) hk
-      have h2 : dist (δ (φ k) s) x ≤ ε := by rw [hsd]; exact hdt
-      have h3 : dist (γ t0) x ≤ dist (γ s) x := isMinOn_iff.1 hmin s hs
-      calc dist (γ t0) x ≤ dist (γ s) x := h3
-        _ ≤ dist (γ s) (δ (φ k) s) + dist (δ (φ k) s) x := dist_triangle _ _ _
-        _ ≤ ε + η := by linarith
-  exact ⟨γ, hadm, fun γ' h' => hvar.trans (hLle γ' h')⟩
+noncomputable def extF (f : B) : ℝ → E := fun t => f (projIcc 0 1 zero_le_one t)
 
-end MO259673
+lemma extLip {f : B} {K : ℝ≥0} (h : LipschitzWith K f) :
+    LipschitzWith K (extF f) := by
+  change LipschitzWith K ((⇑f) ∘ projIcc 0 1 zero_le_one)
+  simpa only [mul_one] using h.comp (LipschitzWith.projIcc (a := 0) (b := 1) zero_le_one)
+
+end OMA.P_mo_259673
+
+open OMA.P_mo_259673
 
 theorem OMA.solution : type_of% @OMA.S_mo_259673.main := by
-  intro M hM hne hconn ε hε
-  exact MO259673.exists_min M hM ε (MO259673.exists_adm M hM hne hconn ε hε)
+  classical
+  intro M hc hn hh ε he
+  obtain ⟨f, hf⟩ := initial M hc hn hh ε he
+  let K := (eVariationOn f U).toNNReal
+  let A : Set B := {g | LipschitzWith K g ∧ (∀ t, g t ∈ M) ∧ ∀ x ∈ M, ∃ t : T, dist (g t) x ≤ ε}
+  have mk : ∀ f' : ℝ → E, Admissible M ε f' → eVariationOn f' U ≤ eVariationOn f U →
+      ∃ g ∈ A, eVariationOn (extF g) U ≤ eVariationOn f' U := by
+    intro f' hf' hle
+    obtain ⟨p, hl, hr⟩ := rep f' hf'.1 hf'.2.2.1
+    let g : B := BoundedContinuousFunction.mkOfCompact ⟨fun (t : T) => p t, continuousOn_iff_continuous_restrict.mp hl.continuousOn⟩
+    have hgl : LipschitzWith (eVariationOn f' U).toNNReal g := fun (x y : T) => hl x.2 y.2
+    refine ⟨g, ⟨hgl.weaken (ENNReal.toNNReal_mono hf.2.2.1 hle), ?_, ?_⟩, ?_⟩
+    · intro t
+      obtain ⟨u, hu, eq⟩ := hr ▸ (show p t ∈ p '' U from ⟨t, t.2, rfl⟩)
+      change p t ∈ M
+      rw [← eq]
+      exact hf'.2.1 u hu
+    · intro x hx
+      obtain ⟨t, ht, hd⟩ := hf'.2.2.2 x hx
+      obtain ⟨u, hu, eq⟩ := hr.symm ▸ (show f' t ∈ f' '' U from ⟨t, ht, rfl⟩)
+      exact ⟨⟨u,hu⟩, by change dist (p u) x ≤ ε; rwa [eq]⟩
+    · exact (var_le (extLip hgl).lipschitzOnWith).trans_eq (ENNReal.coe_toNNReal hf'.2.2.1)
+  have hne : A.Nonempty := by
+    obtain ⟨g, hg, _⟩ := mk f hf le_rfl
+    exact ⟨g,hg⟩
+  have hclosed : IsClosed A := by
+    have H (x : E) : IsClosed {g : B | ∃ t : T, dist (g t) x ≤ ε} := by
+      convert isClosedMap_fst_of_compactSpace (X := B) (Y := T)
+        {p : B × T | dist (p.1 p.2) x ≤ ε}
+        (isClosed_le (continuous_eval.dist continuous_const) continuous_const) using 1
+      ext g
+      simp
+    have H' : IsClosed {g : B | ∀ t : T, g t ∈ M} := by
+      convert isClosed_iInter (fun t : T => hc.isClosed.preimage (continuous_eval_const (F := B) t)) using 1
+      ext g
+      simp
+    have H'' : IsClosed {g : B | LipschitzWith K g} := by
+      simp only [lipschitzWith_iff_dist_le_mul, setOf_forall]
+      exact isClosed_iInter fun x => isClosed_iInter fun y =>
+        isClosed_le ((continuous_eval_const x).dist (continuous_eval_const y)) continuous_const
+    have Hd : IsClosed {g : B | ∀ x ∈ M, ∃ t : T, dist (g t) x ≤ ε} := by
+      convert (isClosed_iInter fun x => isClosed_iInter fun _ : x ∈ M => H x) using 1
+      ext g
+      simp
+    exact H''.inter (H'.inter Hd)
+  have hcompact : IsCompact A := by
+    apply BoundedContinuousFunction.arzela_ascoli₂ M hc A hclosed (fun g t hg => hg.2.1 t)
+    apply UniformEquicontinuous.equicontinuous
+    rw [Metric.uniformEquicontinuous_iff]
+    intro δ hδ
+    refine ⟨δ / ((K:ℝ)+1), by positivity, ?_⟩
+    intro x y hxy g
+    have h := g.2.1.dist_le_mul x y
+    exact h.trans_lt (by have := (lt_div_iff₀ (by positivity : 0 < (K:ℝ)+1)).mp hxy; nlinarith [dist_nonneg (x := x) (y := y)])
+  have hlsc : LowerSemicontinuous (fun g : B => eVariationOn (extF g) U) := by
+    intro g
+    apply eVariationOn.lowerSemicontinuous_aux
+    intro x hx
+    exact (continuous_eval_const (projIcc 0 1 zero_le_one x)).continuousAt
+  obtain ⟨g, hg, hmin⟩ := (hlsc.lowerSemicontinuousOn A).exists_isMinOn hne hcompact
+  have hval := var_le (extLip hg.1).lipschitzOnWith
+  refine ⟨extF g, ⟨(extLip hg.1).continuous.continuousOn, fun t _ => hg.2.1 _, ne_top_of_le_ne_top ENNReal.coe_ne_top hval, ?_⟩, ?_⟩
+  · intro x hx
+    obtain ⟨t, ht⟩ := hg.2.2 x hx
+    exact ⟨t, t.2, by simpa [extF, projIcc_val] using ht⟩
+  · intro f' hf'
+    by_cases h : eVariationOn f' U ≤ eVariationOn f U
+    · obtain ⟨g', hg', hv⟩ := mk f' hf' h
+      exact (hmin hg').trans hv
+    · exact hval.trans ((ENNReal.coe_toNNReal hf.2.2.1).le.trans (le_of_not_ge h))

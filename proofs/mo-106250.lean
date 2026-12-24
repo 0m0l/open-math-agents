@@ -1,4 +1,11 @@
 import OMAStatements.S_mo_106250
+open Complex renaming measurableEquivRealProd → 𝒩,smul_re → 𝒬,smul_im → 𝒯,ofReal_im → 𝒱,continuous_im → 𝒴,ext → 𝒵,ofReal_re → 𝒷,add_re → 𝒸,add_im → 𝒻,volume_preserving_equiv_real_prod → 𝒿,finrank_real_complex → 𝓂,sub_im → 𝓆,dist_eq_re_im → 𝓇,continuous_re → 𝓈,sub_re → 𝓉,mul_re → 𝓊,normSq_apply → 𝓌,ofReal_sin → 𝓐,ofReal_cos → 𝓑,sq_norm → 𝓙,mul_im → 𝓚,exp → 𝓣,conjLIE → 𝓧,orientation → 𝓫,inner → 𝓬,exp_mul_I → 𝓲,rotation → 𝓵,isPrimitiveRoot_exp → 𝓹,reLm → 𝓾,imLm → 𝓿,re_le_norm → 𝔄,polarCoord → 𝔅,basisOneI → 𝔈,zero_re → 𝔍,zero_im → 𝔎,conj_re → 𝔏,conj_im → 𝔐,I_re → 𝔗,I_im → 𝔘,im → 𝔡,volume_closedBall → 𝔴,real_smul → 𝔵,re → 𝔶,polarCoord_symm_apply → 𝔷,ofReal_add → 𝔸,norm_real → 𝔹,norm_cos_add_sin_mul_I → 𝔾,neg_re → 𝕀,neg_im → 𝕁,integral_comp_polarCoord_symm → 𝕂,exp_nat_mul → 𝕃,exp_add → 𝕄,I_mul_re → 𝕆,I_mul_im → 𝕊
+open ENNReal renaming toReal_ofReal → 𝒢,ofReal → 𝒶,toReal_pos_iff → 𝒽,toReal_pow → 𝓏,ofReal_lt_top → 𝓖,toReal_mul → 𝓜,mul_ne_top → 𝓠,toReal_pos → 𝓮,toReal_div → 𝓯,one_ne_top → 𝓰,toReal_sub_of_le → 𝓽,toReal_mono → 𝔂,toReal_top → 𝔨,toReal_one → 𝔩,toReal_nonneg → 𝔪,toReal → 𝔫,tendsto_toReal → 𝔬,sum_ne_top → 𝔭,one_lt_top → 𝔮,ofReal_ne_top → 𝔯,ofReal_lt_iff_lt_toReal → 𝔰,le_div_iff_mul_le → 𝔱,inv_mul_cancel → 𝔲,add_ne_top → 𝔳
+open Function renaming uncurry → 𝒲,iterate_succ_apply' → 𝓁,comp → 𝓪,Periodic → 𝓱,iterate_succ → 𝔥,comp_apply → 𝔦,Surjective → 𝔧
+open Nat renaming cast_pos → 𝓗,cast_nonneg → 𝓼,sub_add_cancel → 𝔒,mod_eq_of_lt → 𝔖,succ_pos → 𝔤
+open Real renaming sin → 𝒜,cos → 𝒞,sin_pos_of_pos_of_lt_pi → 𝒥,sqrt → 𝒦,pi_pos → 𝒪,norm_eq_abs → 𝒰,exp → 𝒳,rpow_pos_of_pos → 𝒹,sin_sq_add_cos_sq → 𝒾,cos_pos_of_mem_Ioo → 𝓃,sqrt_eq_zero_of_nonpos → 𝓅,sqrt_eq_rpow → 𝓋,sin_nonpos_of_nonpos_of_neg_pi_le → 𝓍,sqrt_mul → 𝓒,sqrt_le_left → 𝓔,add_one_le_exp → 𝓛,Gamma → 𝓢,rpow_two → 𝓥,sin_two_mul → 𝓦,Gamma_one_half_eq → 𝓨,volume_Ioo → 𝓩,cos_nonpos_of_pi_div_two_le_of_le → 𝓭,Gamma_add_one → 𝓴,sin_neg → 𝓶,sqrt_nonneg → 𝓷,exp_nat_mul → 𝓸,volume_Ico → 𝓺,volume_Icc → 𝓻,rpow_neg → 𝔀,cos_neg → 𝔁,strictAntiOn_cos → 𝔃,cos_two_pi_sub → 𝔉,Angle → 𝔊,rpow_neg_one → 𝔑,rpow_nonneg → 𝔓,cos_two_mul → 𝔔,sqrt_pos → 𝔙,sqrt_inv → 𝔚,rpow_one → 𝔛,rpow_mul → 𝔜,rpow_add → 𝔞,mul_rpow → 𝔟,sin_sub → 𝔢,sin_add → 𝔣,tendsto_one_add_pow_exp_of_tendsto → 𝕒,tendsto_exp_neg_atTop_nhds_zero → 𝕓,strictMonoOn_sin → 𝕔,sqrt_sq → 𝕕,sqrt_mul' → 𝕖,sqrt_le_sqrt → 𝕗,sq_sqrt → 𝕘,sq_le → 𝕙,sin_two_pi_sub → 𝕚,sin_nonneg_of_nonneg_of_le_pi → 𝕛,exp_add → 𝕞,cos_sub → 𝕟,continuous_sin → 𝕠,continuous_cos → 𝕡
+open Set renaming indicator_of_mem → 𝓎,indicator_of_notMem → 𝓓,disjoint_left → 𝓘,indicator → 𝓳,preimage_image_eq → 𝔇
+
 
 -- Problem: Area of union of random circles in a plane
 -- Upstream: formal-conjectures statements/mo-106250.lean:0 (declaration OMA.S_mo_106250.main)
@@ -14,7 +21,7 @@ open OMA.S_mo_106250 OMA.S_mo_106250.CoverageLaw
 lemma centerLaw_isProb (S : Set ℂ) (h0 : volume S ≠ 0) (ht : volume S ≠ ∞) :
     IsProbabilityMeasure (centerLaw S) := by
   constructor
-  simp [centerLaw, ENNReal.inv_mul_cancel h0 ht]
+  simp [centerLaw, 𝔲                      h0 ht]
 
 lemma centerLaw_closedBall (S : Set ℂ) (r : ℝ) (x : ℂ) :
     centerLaw S (closedBall x r) = overlap S r x := by
@@ -70,7 +77,7 @@ theorem part1 (S : Set ℂ) (h0 : volume S ≠ 0) (ht : volume S ≠ ∞) (n : �
 
 
 lemma integrableOn_exp_neg_mul_rpow' {p c : ℝ} (hp : 0 < p) (hc : 0 < c) :
-    IntegrableOn (fun u : ℝ => Real.exp (-c * u ^ p)) (Ioi 0) volume := by
+    IntegrableOn (fun u : ℝ => 𝒳        (-c * u ^ p)) (Ioi 0) volume := by
   have := integrableOn_rpow_mul_exp_neg_mul_rpow (s := 0) (by norm_num) hp hc
   simpa using this
 
@@ -78,9 +85,9 @@ lemma integrableOn_exp_neg_mul_rpow' {p c : ℝ} (hp : 0 < p) (hc : 0 < c) :
 theorem laplace_core {Θ : Type*} [MeasurableSpace Θ] (ν : Measure Θ) [IsFiniteMeasure ν]
     (p T M c : ℝ) (hp : 0 < p) (hT : 0 < T) (hc : 0 < c) (hM : 0 ≤ M)
     (G w : Θ → ℝ → ℝ) (L : Θ → ℝ → ℝ)
-    (hGm : Measurable (Function.uncurry G)) (hwm : Measurable (Function.uncurry w))
+    (hGm : Measurable (𝒲                G)) (hwm : Measurable (𝒲                w))
     (hG0 : ∀ θ, ∀ t ∈ Ioo 0 T, 0 ≤ G θ t)
-    (hGc : ∀ θ, ∀ t ∈ Ioo 0 T, G θ t ≤ Real.exp (-c * t ^ p))
+    (hGc : ∀ θ, ∀ t ∈ Ioo 0 T, G θ t ≤ 𝒳        (-c * t ^ p))
     (hwM : ∀ θ, ∀ t ∈ Ioo 0 T, |w θ t| ≤ M)
     (hL : ∀ᵐ θ ∂ν, ∀ u, 0 < u → Tendsto (fun n : ℕ =>
         G θ ((n:ℝ) ^ (-(1/p)) * u) ^ n * w θ ((n:ℝ) ^ (-(1/p)) * u)) atTop (𝓝 (L θ u))) :
@@ -91,7 +98,7 @@ theorem laplace_core {Θ : Type*} [MeasurableSpace Θ] (ν : Measure Θ) [IsFini
   have hA : ∀ n : ℕ, 0 < n → ∀ θ, (n:ℝ) ^ (1/p) * ∫ t in Ioo 0 T, (G θ t) ^ n * w θ t
       = ∫ u in Ioi 0, H n θ u := by
     intro n hn θ
-    have hs : (0:ℝ) < (n:ℝ) ^ (-(1/p)) := Real.rpow_pos_of_pos (Nat.cast_pos.mpr hn) _
+    have hs : (0:ℝ) < (n:ℝ) ^ (-(1/p)) := 𝒹                    (𝓗.mpr            hn) _
     have h1 := integral_comp_mul_left_Ioi
       (fun t => (Ioo 0 T).indicator (fun t => G θ t ^ n * w θ t) t) 0 hs
     simp only [mul_zero] at h1
@@ -99,40 +106,40 @@ theorem laplace_core {Θ : Type*} [MeasurableSpace Θ] (ν : Measure Θ) [IsFini
     rw [h1, integral_indicator measurableSet_Ioo, Measure.restrict_restrict measurableSet_Ioo]
     have h2 : Ioo 0 T ∩ Ioi 0 = Ioo 0 T := by
       ext x; simp only [mem_inter_iff, mem_Ioo, mem_Ioi]; tauto
-    rw [h2, Real.rpow_neg (Nat.cast_nonneg n), inv_inv, smul_eq_mul]
-  have hbound : ∀ n : ℕ, 0 < n → ∀ θ u, 0 < u → |H n θ u| ≤ M * Real.exp (-c * u ^ p) := by
+    rw [h2, 𝔀             (𝓼               n), inv_inv, smul_eq_mul]
+  have hbound : ∀ n : ℕ, 0 < n → ∀ θ u, 0 < u → |H n θ u| ≤ M * 𝒳        (-c * u ^ p) := by
     intro n hn θ u hu
-    have hn' : (0:ℝ) < n := Nat.cast_pos.mpr hn
-    have hs : (0:ℝ) < (n:ℝ) ^ (-(1/p)) := Real.rpow_pos_of_pos hn' _
+    have hn' : (0:ℝ) < n := 𝓗.mpr            hn
+    have hs : (0:ℝ) < (n:ℝ) ^ (-(1/p)) := 𝒹                    hn' _
     simp only [hH]
     by_cases ht : (n:ℝ) ^ (-(1/p)) * u ∈ Ioo 0 T
-    · rw [Set.indicator_of_mem ht, abs_mul, abs_pow, abs_of_nonneg (hG0 θ _ ht), mul_comm]
-      have h1 : G θ ((n:ℝ) ^ (-(1/p)) * u) ^ n ≤ Real.exp (-c * u ^ p) := by
+    · rw [𝓎                    ht, abs_mul, abs_pow, abs_of_nonneg (hG0 θ _ ht), mul_comm]
+      have h1 : G θ ((n:ℝ) ^ (-(1/p)) * u) ^ n ≤ 𝒳        (-c * u ^ p) := by
         calc G θ ((n:ℝ) ^ (-(1/p)) * u) ^ n
-            ≤ (Real.exp (-c * ((n:ℝ) ^ (-(1/p)) * u) ^ p)) ^ n :=
+            ≤ (𝒳        (-c * ((n:ℝ) ^ (-(1/p)) * u) ^ p)) ^ n :=
               pow_le_pow_left₀ (hG0 θ _ ht) (hGc θ _ ht) n
-          _ = Real.exp (-c * u ^ p) := by
-              rw [← Real.exp_nat_mul, Real.mul_rpow hs.le hu.le, ← Real.rpow_mul hn'.le]
+          _ = 𝒳        (-c * u ^ p) := by
+              rw [← 𝓸               , 𝔟             hs.le hu.le, ← 𝔜             hn'.le]
               have h3 : -(1/p) * p = -1 := by field_simp
-              rw [h3, Real.rpow_neg_one]
+              rw [h3, 𝔑                ]
               congr 1
               field_simp
       exact mul_le_mul (hwM θ _ ht) h1 (pow_nonneg (hG0 θ _ ht) n) hM
-    · rw [Set.indicator_of_notMem ht, abs_zero]
+    · rw [𝓓                       ht, abs_zero]
       positivity
-  have hHm : ∀ n : ℕ, Measurable (Function.uncurry (H n)) := by
+  have hHm : ∀ n : ℕ, Measurable (𝒲                (H n)) := by
     intro n
     have h1 : Measurable (fun q : Θ × ℝ => (q.1, (n:ℝ) ^ (-(1/p)) * q.2)) := by fun_prop
-    have h2 : Measurable (fun q : Θ × ℝ => Function.uncurry G q ^ n * Function.uncurry w q) :=
+    have h2 : Measurable (fun q : Θ × ℝ => 𝒲                G q ^ n * 𝒲                w q) :=
       (hGm.pow_const n).mul hwm
     have h3 : MeasurableSet {q : Θ × ℝ | q.2 ∈ Ioo 0 T} := measurableSet_Ioo.preimage measurable_snd
     have h4 := (h2.indicator h3).comp h1
     convert h4 using 1
     ext ⟨θ, u⟩
     by_cases hm : (n:ℝ) ^ (-(1/p)) * u ∈ Ioo 0 T
-    · simp [hH, Function.uncurry, Set.indicator]
-    · simp [hH, Function.uncurry, Set.indicator]
-  set J : ℝ := ∫ u in Ioi 0, Real.exp (-c * u ^ p) with hJ
+    · simp [hH, 𝒲               , 𝓳            ]
+    · simp [hH, 𝒲               , 𝓳            ]
+  set J : ℝ := ∫ u in Ioi 0, 𝒳        (-c * u ^ p) with hJ
   have hint := integrableOn_exp_neg_mul_rpow' hp hc
   -- inner convergence
   have hinner : ∀ᵐ θ ∂ν, Tendsto (fun n : ℕ => ∫ u in Ioi 0, H n θ u) atTop
@@ -140,13 +147,13 @@ theorem laplace_core {Θ : Type*} [MeasurableSpace Θ] (ν : Measure Θ) [IsFini
     filter_upwards [hL] with θ hθ
     have key := tendsto_integral_of_dominated_convergence (μ := volume.restrict (Ioi 0))
       (F := fun n u => H (n+1) θ u) (f := fun u => L θ u)
-      (fun u => M * Real.exp (-c * u ^ p))
+      (fun u => M * 𝒳        (-c * u ^ p))
       (fun n => ((hHm (n+1)).comp (measurable_prodMk_left (x := θ))).aestronglyMeasurable)
       (hint.const_mul M)
       (fun n => by
         filter_upwards [ae_restrict_mem measurableSet_Ioi] with u hu
-        rw [Real.norm_eq_abs]
-        exact hbound (n+1) (Nat.succ_pos n) θ u hu)
+        rw [𝒰               ]
+        exact hbound (n+1) (𝔤            n) θ u hu)
       (by
         filter_upwards [ae_restrict_mem measurableSet_Ioi] with u hu
         have h1 := (hθ u hu).comp (tendsto_add_atTop_nat 1)
@@ -158,9 +165,9 @@ theorem laplace_core {Θ : Type*} [MeasurableSpace Θ] (ν : Measure Θ) [IsFini
         have h3 := (h2.comp (tendsto_add_atTop_nat 1)).eventually (Iio_mem_nhds hT)
         filter_upwards [h3] with n hn
         · have hpos : 0 < ((n+1 : ℕ):ℝ) ^ (-(1/p)) * u :=
-            mul_pos (Real.rpow_pos_of_pos (by positivity) _) hu
-          simp only [hH, Function.comp]
-          rw [Set.indicator_of_mem (show _ ∈ Ioo 0 T from ⟨hpos, hn⟩)])
+            mul_pos (𝒹                    (by positivity) _) hu
+          simp only [hH, 𝓪            ]
+          rw [𝓎                    (show _ ∈ Ioo 0 T from ⟨hpos, hn⟩)])
     exact (tendsto_add_atTop_iff_nat 1).mp key
   have houter := tendsto_integral_of_dominated_convergence (μ := ν)
       (F := fun n θ => ∫ u in Ioi 0, H (n+1) θ u) (f := fun θ => ∫ u in Ioi 0, L θ u)
@@ -172,8 +179,8 @@ theorem laplace_core {Θ : Type*} [MeasurableSpace Θ] (ν : Measure Θ) [IsFini
         rw [hJ, ← integral_const_mul]
         refine norm_integral_le_of_norm_le (hint.const_mul M) ?_
         filter_upwards [ae_restrict_mem measurableSet_Ioi] with u hu
-        rw [Real.norm_eq_abs]
-        exact hbound (n+1) (Nat.succ_pos n) θ u hu)
+        rw [𝒰               ]
+        exact hbound (n+1) (𝔤            n) θ u hu)
       (by filter_upwards [hinner] with θ hθ; exact hθ.comp (tendsto_add_atTop_nat 1))
   have h5 := (tendsto_add_atTop_iff_nat (f := fun n : ℕ => ∫ θ, (∫ u in Ioi 0, H n θ u) ∂ν) 1).mp houter
   refine h5.congr' ?_
@@ -190,45 +197,45 @@ lemma tendsto_scale {p u : ℝ} (hp : 0 < p) (hu : 0 < u) :
         tendsto_natCast_atTop_atTop).mul_const u
     simpa using h2
   · filter_upwards [eventually_gt_atTop 0] with n hn
-    exact mul_pos (Real.rpow_pos_of_pos (Nat.cast_pos.mpr hn) _) hu
+    exact mul_pos (𝒹                    (𝓗.mpr            hn) _) hu
 
 lemma scale_rpow {p u : ℝ} (hp : 0 < p) (hu : 0 < u) {n : ℕ} (hn : 0 < n) :
     ((n:ℝ) ^ (-(1/p)) * u) ^ p = (n:ℝ)⁻¹ * u ^ p := by
-  have hn' : (0:ℝ) < n := Nat.cast_pos.mpr hn
-  rw [Real.mul_rpow (Real.rpow_pos_of_pos hn' _).le hu.le, ← Real.rpow_mul hn'.le]
+  have hn' : (0:ℝ) < n := 𝓗.mpr            hn
+  rw [𝔟             (𝒹                    hn' _).le hu.le, ← 𝔜             hn'.le]
   have h3 : -(1/p) * p = -1 := by field_simp
-  rw [h3, Real.rpow_neg_one]
+  rw [h3, 𝔑                ]
 
 /-- Laplace method, finite local coefficient `b θ`. -/
 theorem laplace_main {Θ : Type*} [MeasurableSpace Θ] (ν : Measure Θ) [IsFiniteMeasure ν]
     (p T M c : ℝ) (hp : 0 < p) (hT : 0 < T) (hc : 0 < c) (hM : 0 ≤ M)
     (G w : Θ → ℝ → ℝ) (b w₀ : Θ → ℝ)
-    (hGm : Measurable (Function.uncurry G)) (hwm : Measurable (Function.uncurry w))
+    (hGm : Measurable (𝒲                G)) (hwm : Measurable (𝒲                w))
     (hG0 : ∀ θ, ∀ t ∈ Ioo 0 T, 0 ≤ G θ t)
-    (hGc : ∀ θ, ∀ t ∈ Ioo 0 T, G θ t ≤ Real.exp (-c * t ^ p))
+    (hGc : ∀ θ, ∀ t ∈ Ioo 0 T, G θ t ≤ 𝒳        (-c * t ^ p))
     (hwM : ∀ θ, ∀ t ∈ Ioo 0 T, |w θ t| ≤ M)
     (hGb : ∀ᵐ θ ∂ν, Tendsto (fun t => (1 - G θ t) / t ^ p) (𝓝[>] 0) (𝓝 (b θ)))
     (hw0 : ∀ᵐ θ ∂ν, Tendsto (w θ) (𝓝[>] 0) (𝓝 (w₀ θ))) :
     Tendsto (fun n : ℕ => (n:ℝ) ^ (1/p) * ∫ θ, (∫ t in Ioo 0 T, (G θ t) ^ n * w θ t) ∂ν)
-      atTop (𝓝 (∫ θ, (∫ u in Ioi 0, Real.exp (-(b θ) * u ^ p) * w₀ θ) ∂ν)) := by
+      atTop (𝓝 (∫ θ, (∫ u in Ioi 0, 𝒳        (-(b θ) * u ^ p) * w₀ θ) ∂ν)) := by
   refine laplace_core ν p T M c hp hT hc hM G w _ hGm hwm hG0 hGc hwM ?_
   filter_upwards [hGb, hw0] with θ h1 h2 u hu
   have ht := tendsto_scale hp hu
   have hG := h1.comp ht
   have hw := h2.comp ht
-  have hup : 0 < u ^ p := Real.rpow_pos_of_pos hu p
+  have hup : 0 < u ^ p := 𝒹                    hu p
   have h3 : Tendsto (fun n : ℕ => (n:ℝ) * (G θ ((n:ℝ) ^ (-(1/p)) * u) - 1)) atTop
       (𝓝 (-(b θ) * u ^ p)) := by
     have h4 := (hG.mul_const (u ^ p)).neg
     rw [← neg_mul] at h4
     refine h4.congr' ?_
     filter_upwards [eventually_gt_atTop 0] with n hn
-    have hn' : (0:ℝ) < n := Nat.cast_pos.mpr hn
-    simp only [Function.comp]
+    have hn' : (0:ℝ) < n := 𝓗.mpr            hn
+    simp only [𝓪            ]
     rw [scale_rpow hp hu hn]
     field_simp
     ring
-  have h5 := Real.tendsto_one_add_pow_exp_of_tendsto h3
+  have h5 := 𝕒                                       h3
   simp only [add_sub_cancel] at h5
   exact h5.mul hw
 
@@ -236,9 +243,9 @@ theorem laplace_main {Θ : Type*} [MeasurableSpace Θ] (ν : Measure Θ) [IsFini
 theorem laplace_zero {Θ : Type*} [MeasurableSpace Θ] (ν : Measure Θ) [IsFiniteMeasure ν]
     (p T M c : ℝ) (hp : 0 < p) (hT : 0 < T) (hc : 0 < c) (hM : 0 ≤ M)
     (G w : Θ → ℝ → ℝ)
-    (hGm : Measurable (Function.uncurry G)) (hwm : Measurable (Function.uncurry w))
+    (hGm : Measurable (𝒲                G)) (hwm : Measurable (𝒲                w))
     (hG0 : ∀ θ, ∀ t ∈ Ioo 0 T, 0 ≤ G θ t)
-    (hGc : ∀ θ, ∀ t ∈ Ioo 0 T, G θ t ≤ Real.exp (-c * t ^ p))
+    (hGc : ∀ θ, ∀ t ∈ Ioo 0 T, G θ t ≤ 𝒳        (-c * t ^ p))
     (hwM : ∀ θ, ∀ t ∈ Ioo 0 T, |w θ t| ≤ M)
     (hGb : ∀ᵐ θ ∂ν, Tendsto (fun t => (1 - G θ t) / t ^ p) (𝓝[>] 0) atTop) :
     Tendsto (fun n : ℕ => (n:ℝ) ^ (1/p) * ∫ θ, (∫ t in Ioo 0 T, (G θ t) ^ n * w θ t) ∂ν)
@@ -248,31 +255,31 @@ theorem laplace_zero {Θ : Type*} [MeasurableSpace Θ] (ν : Measure Θ) [IsFini
   filter_upwards [hGb] with θ h1 u hu
   have ht := tendsto_scale hp hu
   have hG := h1.comp ht
-  have hup : 0 < u ^ p := Real.rpow_pos_of_pos hu p
+  have hup : 0 < u ^ p := 𝒹                    hu p
   have h3 : Tendsto (fun n : ℕ => (n:ℝ) * (1 - G θ ((n:ℝ) ^ (-(1/p)) * u))) atTop atTop := by
     have h4 := hG.atTop_mul_const hup
     refine h4.congr' ?_
     filter_upwards [eventually_gt_atTop 0] with n hn
-    have hn' : (0:ℝ) < n := Nat.cast_pos.mpr hn
-    simp only [Function.comp]
+    have hn' : (0:ℝ) < n := 𝓗.mpr            hn
+    simp only [𝓪            ]
     rw [scale_rpow hp hu hn]
     field_simp
-  have h6 : Tendsto (fun n : ℕ => M * Real.exp (-((n:ℝ) * (1 - G θ ((n:ℝ) ^ (-(1/p)) * u)))))
+  have h6 : Tendsto (fun n : ℕ => M * 𝒳        (-((n:ℝ) * (1 - G θ ((n:ℝ) ^ (-(1/p)) * u)))))
       atTop (𝓝 (M * 0)) :=
-    (Real.tendsto_exp_neg_atTop_nhds_zero.comp h3).const_mul M
+    (𝕓.comp                                    h3).const_mul M
   rw [mul_zero] at h6
   refine squeeze_zero_norm' ?_ h6
   have h7 := (tendsto_nhdsWithin_iff.mp ht).1.eventually (Iio_mem_nhds hT)
   filter_upwards [h7, eventually_gt_atTop 0] with n hn hn0
   have hmem : (n:ℝ) ^ (-(1/p)) * u ∈ Ioo 0 T :=
-    ⟨mul_pos (Real.rpow_pos_of_pos (Nat.cast_pos.mpr hn0) _) hu, hn⟩
-  rw [Real.norm_eq_abs, abs_mul, abs_pow, abs_of_nonneg (hG0 θ _ hmem), mul_comm]
+    ⟨mul_pos (𝒹                    (𝓗.mpr            hn0) _) hu, hn⟩
+  rw [𝒰               , abs_mul, abs_pow, abs_of_nonneg (hG0 θ _ hmem), mul_comm]
   refine mul_le_mul (hwM θ _ hmem) ?_ (pow_nonneg (hG0 θ _ hmem) n) hM
   calc G θ ((n:ℝ) ^ (-(1/p)) * u) ^ n
-      ≤ (Real.exp (G θ ((n:ℝ) ^ (-(1/p)) * u) - 1)) ^ n :=
-        pow_le_pow_left₀ (hG0 θ _ hmem) (by linarith [Real.add_one_le_exp (G θ ((n:ℝ) ^ (-(1/p)) * u) - 1)]) n
-    _ = Real.exp (-((n:ℝ) * (1 - G θ ((n:ℝ) ^ (-(1/p)) * u)))) := by
-        rw [← Real.exp_nat_mul]; congr 1; ring
+      ≤ (𝒳        (G θ ((n:ℝ) ^ (-(1/p)) * u) - 1)) ^ n :=
+        pow_le_pow_left₀ (hG0 θ _ hmem) (by linarith [𝓛                   (G θ ((n:ℝ) ^ (-(1/p)) * u) - 1)]) n
+    _ = 𝒳        (-((n:ℝ) * (1 - G θ ((n:ℝ) ^ (-(1/p)) * u)))) := by
+        rw [← 𝓸               ]; congr 1; ring
 
 
 open OMA.S_mo_106250 OMA.S_mo_106250.CoverageLaw in
@@ -284,11 +291,11 @@ lemma overlap_le_one (S : Set ℂ) (h0 : volume S ≠ 0) (ht : volume S ≠ ∞)
   have := centerLaw_isProb S h0 ht
   rw [← centerLaw_closedBall]; exact prob_le_one
 
-lemma fr_nonneg (S : Set ℂ) (r : ℝ) (x : ℂ) : 0 ≤ fr S r x := ENNReal.toReal_nonneg
+lemma fr_nonneg (S : Set ℂ) (r : ℝ) (x : ℂ) : 0 ≤ fr S r x := 𝔪                    
 
 lemma fr_le_one (S : Set ℂ) (h0 : volume S ≠ 0) (ht : volume S ≠ ∞) (r : ℝ) (x : ℂ) :
     fr S r x ≤ 1 := by
-  have := ENNReal.toReal_mono ENNReal.one_ne_top (overlap_le_one S h0 ht r x)
+  have := 𝔂                   𝓰                  (overlap_le_one S h0 ht r x)
   simpa [fr] using this
 
 lemma measurable_overlap {S : Set ℂ} (hS : MeasurableSet S) (r : ℝ) :
@@ -317,14 +324,14 @@ lemma region_deficit {S : Set ℂ} (hS : MeasurableSet S) (h0 : volume S ≠ 0) 
       = volume X - ∫⁻ x in X, (1 - overlap S r x) ^ n := by
     rw [lintegral_sub hm (ne_top_of_le_ne_top hXf hfin) (ae_of_all _ hle)]
     simp
-  rw [h1, ENNReal.toReal_sub_of_le hfin hXf]
+  rw [h1, 𝓽                        hfin hXf]
   congr 1
   rw [← integral_toReal hm.aemeasurable
-    (ae_of_all _ fun x => lt_of_le_of_lt (hle x) ENNReal.one_lt_top)]
+    (ae_of_all _ fun x => lt_of_le_of_lt (hle x) 𝔮                 )]
   refine integral_congr_ae (ae_of_all _ fun x => ?_)
   simp only [fr]
-  rw [ENNReal.toReal_pow, ENNReal.toReal_sub_of_le (overlap_le_one S h0 ht r x) ENNReal.one_ne_top,
-    ENNReal.toReal_one]
+  rw [𝓏                 , 𝓽                        (overlap_le_one S h0 ht r x) 𝓰                 ,
+    𝔩                 ]
 
 lemma deficit {S K : Set ℂ} (hS : MeasurableSet S) (h0 : volume S ≠ 0) (ht : volume S ≠ ∞)
     (r : ℝ) (hK : MeasurableSet K) (hKf : volume K ≠ ∞)
@@ -336,8 +343,8 @@ lemma deficit {S K : Set ℂ} (hS : MeasurableSet S) (h0 : volume S ≠ 0) (ht :
     rw [← lintegral_indicator hK]
     refine lintegral_congr fun x => ?_
     by_cases hx : x ∈ K
-    · rw [Set.indicator_of_mem hx]
-    · rw [Set.indicator_of_notMem hx, hout x hx]; simp
+    · rw [𝓎                    hx]
+    · rw [𝓓                       hx, hout x hx]; simp
   rw [h1, region_deficit hS h0 ht r n hKf]
   ring
 
@@ -345,7 +352,7 @@ lemma deficit {S K : Set ℂ} (hS : MeasurableSet S) (h0 : volume S ≠ 0) (ht :
 lemma overlap_ge_of_convex {S : Set ℂ} (hc : Convex ℝ S) (h0 : volume S ≠ 0) (ht : volume S ≠ ∞)
     {v x : ℂ} {r t D : ℝ} (hv : v ∈ S) (hD : 0 < D) (hSD : S ⊆ closedBall v D)
     (ht0 : 0 ≤ t) (htD : t ≤ D) (hx : dist x v ≤ r - t) :
-    ENNReal.ofReal ((t / D) ^ 2) ≤ overlap S r x := by
+    𝒶              ((t / D) ^ 2) ≤ overlap S r x := by
   have hl0 : 0 ≤ t / D := div_nonneg ht0 hD.le
   have hl1 : t / D ≤ 1 := (div_le_one hD).mpr htD
   have hsub : (AffineMap.homothety v (t / D)) '' S ⊆ closedBall x r ∩ S := by
@@ -356,7 +363,7 @@ lemma overlap_ge_of_convex {S : Set ℂ} (hc : Convex ℝ S) (h0 : volume S ≠ 
     refine ⟨?_, hc.add_smul_sub_mem hv hs ⟨hl0, hl1⟩⟩
     rw [mem_closedBall]
     have h1 : dist (v + (t / D) • (s - v)) v ≤ t := by
-      rw [dist_eq_norm, add_sub_cancel_left, norm_smul, Real.norm_eq_abs, abs_of_nonneg hl0,
+      rw [dist_eq_norm, add_sub_cancel_left, norm_smul, 𝒰               , abs_of_nonneg hl0,
         ← dist_eq_norm]
       have := hSD hs
       rw [mem_closedBall] at this
@@ -367,9 +374,9 @@ lemma overlap_ge_of_convex {S : Set ℂ} (hc : Convex ℝ S) (h0 : volume S ≠ 
       _ ≤ t + (r - t) := add_le_add h1 (by rw [dist_comm]; exact hx)
       _ = r := by ring
   have hvol := Measure.addHaar_image_homothety (volume : Measure ℂ) v (t / D) S
-  rw [Complex.finrank_real_complex, abs_of_nonneg (by positivity)] at hvol
+  rw [𝓂                           , abs_of_nonneg (by positivity)] at hvol
   unfold overlap
-  rw [ENNReal.le_div_iff_mul_le (Or.inl h0) (Or.inl ht), ← hvol]
+  rw [𝔱                         (Or.inl h0) (Or.inl ht), ← hvol]
   exact measure_mono hsub
 
 lemma fr_ge_of_convex {S : Set ℂ} (hc : Convex ℝ S) (h0 : volume S ≠ 0) (ht : volume S ≠ ∞)
@@ -377,12 +384,12 @@ lemma fr_ge_of_convex {S : Set ℂ} (hc : Convex ℝ S) (h0 : volume S ≠ 0) (h
     (ht0 : 0 ≤ t) (htD : t ≤ D) (hx : dist x v ≤ r - t) :
     (t / D) ^ 2 ≤ fr S r x := by
   have h1 := overlap_ge_of_convex hc h0 ht hv hD hSD ht0 htD hx
-  have h2 := ENNReal.toReal_mono
-    (ne_top_of_le_ne_top ENNReal.one_ne_top (overlap_le_one S h0 ht r x)) h1
-  rwa [ENNReal.toReal_ofReal (by positivity)] at h2
+  have h2 := 𝔂                  
+    (ne_top_of_le_ne_top 𝓰                  (overlap_le_one S h0 ht r x)) h1
+  rwa [𝒢                     (by positivity)] at h2
 
 /-- The point with polar coordinates `(ρ, θ)` around `v`. -/
-noncomputable def pol (v : ℂ) (ρ θ : ℝ) : ℂ := v + ρ * (Real.cos θ + Real.sin θ * Complex.I)
+noncomputable def pol (v : ℂ) (ρ θ : ℝ) : ℂ := v + ρ * (𝒞        θ + 𝒜        θ * Complex.I)
 
 lemma continuous_pol (v : ℂ) : Continuous (fun q : ℝ × ℝ => pol v q.2 q.1) := by
   unfold pol
@@ -394,8 +401,8 @@ theorem polar_gen (F : ℂ → ℝ) (hF : Measurable F) (C : ℝ) (hC : ∀ z, |
     (ρ₀ : ℝ) (hIs : I ⊆ Ioc 0 ρ₀) (hJs : J ⊆ Ioo (-Real.pi) Real.pi)
     (hchar : ∀ ρ θ, 0 < ρ → θ ∈ Ioo (-Real.pi) Real.pi → (pol v ρ θ ∈ A ↔ ρ ∈ I ∧ θ ∈ J)) :
     ∫ z in A, F z = ∫ θ in J, (∫ ρ in I, ρ * F (pol v ρ θ)) := by
-  have hsymm : ∀ p : ℝ × ℝ, Complex.polarCoord.symm p + v = pol v p.1 p.2 := by
-    intro p; rw [Complex.polarCoord_symm_apply, pol, add_comm]
+  have hsymm : ∀ p : ℝ × ℝ, 𝔅.symm                  p + v = pol v p.1 p.2 := by
+    intro p; rw [𝔷                            , pol, add_comm]
   have hsub : I ×ˢ J ∩ polarCoord.target = I ×ˢ J := by
     rw [polarCoord_target]
     apply inter_eq_left.mpr
@@ -404,18 +411,18 @@ theorem polar_gen (F : ℂ → ℝ) (hF : Measurable F) (C : ℝ) (hC : ∀ z, |
       (volume.prod volume) := by
     refine Measure.integrableOn_of_bounded (M := ρ₀ * C) ?_ ?_ ?_
     · rw [Measure.prod_prod]
-      refine ENNReal.mul_ne_top ?_ ?_
+      refine 𝓠                  ?_ ?_
       · exact ne_top_of_le_ne_top (by simp) (measure_mono hJs)
       · exact ne_top_of_le_ne_top (by simp) (measure_mono hIs)
     · exact (measurable_snd.mul (hF.comp (continuous_pol v).measurable)).aestronglyMeasurable
     · filter_upwards [ae_restrict_mem (hJ.prod hI)] with q hq
       have h2 := hIs hq.2
-      rw [Real.norm_eq_abs, abs_mul, abs_of_pos h2.1]
+      rw [𝒰               , abs_mul, abs_of_pos h2.1]
       exact mul_le_mul h2.2 (hC _) (abs_nonneg _) (h2.1.le.trans h2.2)
   calc ∫ z in A, F z = ∫ z, A.indicator F z := (integral_indicator hA).symm
     _ = ∫ z, A.indicator F (z + v) := (integral_add_right_eq_self _ v).symm
-    _ = ∫ p in polarCoord.target, p.1 • A.indicator F (Complex.polarCoord.symm p + v) :=
-        (Complex.integral_comp_polarCoord_symm (fun z => A.indicator F (z + v))).symm
+    _ = ∫ p in polarCoord.target, p.1 • A.indicator F (𝔅.symm                  p + v) :=
+        (𝕂                                     (fun z => A.indicator F (z + v))).symm
     _ = ∫ p in polarCoord.target,
           (I ×ˢ J).indicator (fun p : ℝ × ℝ => p.1 * F (pol v p.1 p.2)) p := by
         refine setIntegral_congr_fun
@@ -425,9 +432,9 @@ theorem polar_gen (F : ℂ → ℝ) (hF : Measurable F) (C : ℝ) (hC : ∀ z, |
         simp only [hsymm, smul_eq_mul]
         by_cases h : pol v p.1 p.2 ∈ A
         · have := (hchar p.1 p.2 hp.1 hp.2).mp h
-          rw [Set.indicator_of_mem h, Set.indicator_of_mem (show p ∈ I ×ˢ J from this)]
+          rw [𝓎                    h, 𝓎                    (show p ∈ I ×ˢ J from this)]
         · have : p ∉ I ×ˢ J := fun hh => h ((hchar p.1 p.2 hp.1 hp.2).mpr hh)
-          rw [Set.indicator_of_notMem h, Set.indicator_of_notMem this, mul_zero]
+          rw [𝓓                       h, 𝓓                       this, mul_zero]
     _ = ∫ p in I ×ˢ J, p.1 * F (pol v p.1 p.2) := by
         rw [integral_indicator (hI.prod hJ), Measure.restrict_restrict (hI.prod hJ), hsub]
     _ = ∫ q in J ×ˢ I, q.2 * F (pol v q.2 q.1) :=
@@ -457,33 +464,33 @@ theorem polar_flip (F : ℂ → ℝ) (hF : Measurable F) (C : ℝ) (hC : ∀ z, 
   exact radial_flip (fun ρ => F (pol v ρ θ)) T hT
 lemma volume_by_vertical_slices (A : Set ℂ) (hA : MeasurableSet A) :
     volume A = ∫⁻ x, volume {y : ℝ | (⟨x, y⟩ : ℂ) ∈ A} := by
-  have h1 := MeasurePreserving.symm Complex.measurableEquivRealProd
-    Complex.volume_preserving_equiv_real_prod
+  have h1 := MeasurePreserving.symm 𝒩                              
+    𝒿                                        
   have h2 := h1.measure_preimage hA.nullMeasurableSet
   rw [← h2, Measure.volume_eq_prod,
-    Measure.prod_apply (Complex.measurableEquivRealProd.symm.measurable hA)]
+    Measure.prod_apply (𝒩.symm.measurable                               hA)]
   rfl
 
 noncomputable def sliceHeight (R r d x : ℝ) : ℝ :=
-  Real.sqrt (min (R^2 - x^2) (r^2 - (x-d)^2))
+  𝒦         (min (R^2 - x^2) (r^2 - (x-d)^2))
 
 lemma vertical_lens_volume (R r d : ℝ) (hR : 0 ≤ R) (hr : 0 ≤ r) :
     volume (closedBall (d : ℂ) r ∩ closedBall 0 R)
-      = ∫⁻ x, ENNReal.ofReal (2 * sliceHeight R r d x) := by
+      = ∫⁻ x, 𝒶              (2 * sliceHeight R r d x) := by
   rw [volume_by_vertical_slices _ (measurableSet_closedBall.inter measurableSet_closedBall)]
   refine lintegral_congr fun x => ?_
   let m := min (R^2 - x^2) (r^2 - (x-d)^2)
   have he (y : ℝ) : (⟨x,y⟩ : ℂ) ∈ closedBall (d:ℂ) r ∩ closedBall 0 R ↔ y^2 ≤ m := by
-    simp only [mem_inter_iff, mem_closedBall, Complex.dist_eq_re_im, Real.sqrt_le_left hr,
-      Real.sqrt_le_left hR, Complex.zero_re, Complex.zero_im, Complex.ofReal_re, Complex.ofReal_im,
+    simp only [mem_inter_iff, mem_closedBall, 𝓇                    , 𝓔                 hr,
+      𝓔                 hR, 𝔍              , 𝔎              , 𝒷                , 𝒱                ,
       sub_zero, m, le_min_iff]
     constructor <;> rintro ⟨h1,h2⟩ <;> constructor <;> linarith
   by_cases hm : 0 ≤ m
   · have hset : {y : ℝ | (⟨x,y⟩ : ℂ) ∈ closedBall (d:ℂ) r ∩ closedBall 0 R} =
-        Icc (-Real.sqrt m) (Real.sqrt m) := by
+        Icc (-𝒦         m) (𝒦         m) := by
       ext y
-      simpa only [mem_ofPred_eq, he, mem_Icc] using (Real.sq_le hm (x := y))
-    rw [hset, Real.volume_Icc]
+      simpa only [mem_ofPred_eq, he, mem_Icc] using (𝕙          hm (x := y))
+    rw [hset, 𝓻              ]
     unfold sliceHeight
     congr 1
     dsimp [m]
@@ -493,23 +500,23 @@ lemma vertical_lens_volume (R r d : ℝ) (hR : 0 ≤ R) (hr : 0 ≤ r) :
       simpa only [mem_ofPred_eq, he, mem_empty_iff_false, iff_false] using
         (show ¬ y^2 ≤ m by linarith [sq_nonneg y])
     rw [hset, measure_empty]
-    change 0 = ENNReal.ofReal (2 * Real.sqrt m)
-    simp [Real.sqrt_eq_zero_of_nonpos (le_of_not_ge hm)]
+    change 0 = 𝒶              (2 * 𝒦         m)
+    simp [𝓅                           (le_of_not_ge hm)]
 
 noncomputable def lensProfile (R r t u : ℝ) : ℝ :=
-  2 * Real.sqrt (min (2*R*u - t*u^2) (2*r*(1-u) - t*(1-u)^2))
+  2 * 𝒦         (min (2*R*u - t*u^2) (2*r*(1-u) - t*(1-u)^2))
 
 lemma lens_rescale {R r t : ℝ} (ht : 0 ≤ t) (u : ℝ) :
-    2 * sliceHeight R r (R+r-t) (R-t*u) = Real.sqrt t * lensProfile R r t u := by
+    2 * sliceHeight R r (R+r-t) (R-t*u) = 𝒦         t * lensProfile R r t u := by
   unfold sliceHeight lensProfile
   have e1 : R^2 - (R-t*u)^2 = t*(2*R*u - t*u^2) := by ring
   have e2 : r^2 - (R-t*u-(R+r-t))^2 = t*(2*r*(1-u) - t*(1-u)^2) := by ring
-  rw [e1, e2, ← mul_min_of_nonneg _ _ ht, Real.sqrt_mul ht]
+  rw [e1, e2, ← mul_min_of_nonneg _ _ ht, 𝓒             ht]
   ring
 
 lemma sliceHeight_zero_outside {R r t x : ℝ} (hR : 0 ≤ R) (hr : 0 ≤ r)
     (hx : x ∉ Ioc (R-t) R) : sliceHeight R r (R+r-t) x = 0 := by
-  apply Real.sqrt_eq_zero_of_nonpos
+  apply 𝓅                          
   by_cases h : x ≤ R-t
   · apply (min_le_right _ _).trans
     nlinarith [mul_nonneg (show 0 ≤ R-t-x by linarith) (show 0 ≤ R-t-x+2*r by linarith)]
@@ -524,14 +531,14 @@ lemma continuous_lensProfile (R r : ℝ) :
 
 lemma lens_real_rescaled {R r t : ℝ} (hR : 0 ≤ R) (hr : 0 ≤ r) (ht : 0 < t) :
     (volume (closedBall ((R+r-t : ℝ) : ℂ) r ∩ closedBall 0 R)).toReal
-      = t * Real.sqrt t * ∫ u in (0:ℝ)..1, lensProfile R r t u := by
+      = t * 𝒦         t * ∫ u in (0:ℝ)..1, lensProfile R r t u := by
   let f := fun x => 2 * sliceHeight R r (R+r-t) x
   have hf : Continuous f := by unfold f sliceHeight; fun_prop
   rw [vertical_lens_volume R r _ hR hr, ← integral_toReal (hf.measurable.ennreal_ofReal.aemeasurable)
-    (ae_of_all _ fun _ => ENNReal.ofReal_lt_top)]
-  have hnn (x : ℝ) : 0 ≤ 2 * sliceHeight R r (R+r-t) x := mul_nonneg (by norm_num) (Real.sqrt_nonneg _)
-  change (∫ x, (ENNReal.ofReal (2 * sliceHeight R r (R+r-t) x)).toReal) = _
-  simp_rw [ENNReal.toReal_ofReal (hnn _)]
+    (ae_of_all _ fun _ => 𝓖                    )]
+  have hnn (x : ℝ) : 0 ≤ 2 * sliceHeight R r (R+r-t) x := mul_nonneg (by norm_num) (𝓷                _)
+  change (∫ x, (𝒶              (2 * sliceHeight R r (R+r-t) x)).toReal) = _
+  simp_rw [𝒢                     (hnn _)]
   change ∫ x, f x = _
   have hout : ∀ x ∉ Ioc (R-t) R, f x = 0 := by
     intro x hx
@@ -544,7 +551,7 @@ lemma lens_real_rescaled {R r t : ℝ} (hR : 0 ≤ R) (hr : 0 ≤ r) (ht : 0 < t
   rw [← he]
   have he' := intervalIntegral.integral_comp_mul_left (fun x => f (R-x)) ht.ne' (a := 0) (b := 1)
   simp only [mul_zero, mul_one, smul_eq_mul] at he'
-  have he'' : ∫ u in (0:ℝ)..1, f (R-t*u) = Real.sqrt t * ∫ u in (0:ℝ)..1, lensProfile R r t u := by
+  have he'' : ∫ u in (0:ℝ)..1, f (R-t*u) = 𝒦         t * ∫ u in (0:ℝ)..1, lensProfile R r t u := by
     rw [← intervalIntegral.integral_const_mul]
     exact intervalIntegral.integral_congr fun u _ => lens_rescale ht.le u
   rw [he''] at he'
@@ -552,17 +559,17 @@ lemma lens_real_rescaled {R r t : ℝ} (hR : 0 ≤ R) (hr : 0 ≤ r) (ht : 0 < t
   linarith
 
 lemma integral_linear_cap {a b : ℝ} (hb : 0 < b) :
-    ∫ u in (0:ℝ)..b, 2 * Real.sqrt (a*u) = b * (2 * Real.sqrt (a*b)) * (2/3) := by
-  have he := intervalIntegral.integral_comp_mul_left (fun u => 2 * Real.sqrt (a*u)) hb.ne' (a:=0) (b:=1)
+    ∫ u in (0:ℝ)..b, 2 * 𝒦         (a*u) = b * (2 * 𝒦         (a*b)) * (2/3) := by
+  have he := intervalIntegral.integral_comp_mul_left (fun u => 2 * 𝒦         (a*u)) hb.ne' (a:=0) (b:=1)
   simp only [mul_zero, mul_one, smul_eq_mul] at he
-  have hrw : (∫ x in (0:ℝ)..1, 2 * Real.sqrt (a*(b*x))) =
-      (2 * Real.sqrt (a*b)) * ∫ x in (0:ℝ)..1, x^(1/2:ℝ) := by
+  have hrw : (∫ x in (0:ℝ)..1, 2 * 𝒦         (a*(b*x))) =
+      (2 * 𝒦         (a*b)) * ∫ x in (0:ℝ)..1, x^(1/2:ℝ) := by
     rw [← intervalIntegral.integral_const_mul]
     apply intervalIntegral.integral_congr
     intro x hx
     rw [uIcc_of_le zero_le_one] at hx
     dsimp only
-    rw [← mul_assoc, Real.sqrt_mul' _ hx.1, ← Real.sqrt_eq_rpow]
+    rw [← mul_assoc, 𝕖              _ hx.1, ← 𝓋                ]
     ring
   rw [hrw, integral_rpow (Or.inl (by norm_num))] at he
   norm_num at he
@@ -572,7 +579,7 @@ lemma integral_linear_cap {a b : ℝ} (hb : 0 < b) :
 
 lemma integral_lensProfile_zero {R r : ℝ} (hR : 0 < R) (hr : 0 < r) :
     ∫ u in (0:ℝ)..1, lensProfile R r 0 u =
-      4 * Real.sqrt 2 / 3 * Real.sqrt (R*r/(R+r)) := by
+      4 * 𝒦         2 / 3 * 𝒦         (R*r/(R+r)) := by
   let b := r/(R+r)
   have hsum : 0 < R+r := by linarith
   have hb : 0 < b := div_pos hr hsum
@@ -582,13 +589,13 @@ lemma integral_lensProfile_zero {R r : ℝ} (hR : 0 < R) (hr : 0 < r) :
   have hf : Continuous (lensProfile R r 0) :=
     (continuous_lensProfile R r).comp (continuous_const.prodMk continuous_id)
   rw [← intervalIntegral.integral_add_adjacent_intervals (hf.intervalIntegrable 0 b) (hf.intervalIntegrable b 1)]
-  have he1 : (∫ u in (0:ℝ)..b, lensProfile R r 0 u) = ∫ u in (0:ℝ)..b, 2 * Real.sqrt (2*R*u) := by
+  have he1 : (∫ u in (0:ℝ)..b, lensProfile R r 0 u) = ∫ u in (0:ℝ)..b, 2 * 𝒦         (2*R*u) := by
     refine intervalIntegral.integral_congr fun u hu => ?_
     rw [uIcc_of_le hb.le] at hu
     have := mul_le_mul_of_nonneg_left hu.2 hsum.le
     simp [lensProfile, min_eq_left (show 2*R*u ≤ 2*r*(1-u) by linarith)]
-  have he2 : (∫ u in b..1, lensProfile R r 0 u) = ∫ u in (0:ℝ)..(1-b), 2 * Real.sqrt (2*r*u) := by
-    have he := intervalIntegral.integral_comp_sub_left (fun u => 2 * Real.sqrt (2*r*u)) 1 (a:=b) (b:=1)
+  have he2 : (∫ u in b..1, lensProfile R r 0 u) = ∫ u in (0:ℝ)..(1-b), 2 * 𝒦         (2*r*u) := by
+    have he := intervalIntegral.integral_comp_sub_left (fun u => 2 * 𝒦         (2*r*u)) 1 (a:=b) (b:=1)
     rw [sub_self] at he
     rw [← he]
     refine intervalIntegral.integral_congr fun u hu => ?_
@@ -597,12 +604,12 @@ lemma integral_lensProfile_zero {R r : ℝ} (hR : 0 < R) (hr : 0 < r) :
     simp [lensProfile, min_eq_right (show 2*r*(1-u) ≤ 2*R*u by linarith)]
   rw [he1, he2, integral_linear_cap hb, integral_linear_cap (sub_pos.mpr hb'), hrw]
   have hrad : 2*R*b = 2*(R*r/(R+r)) := by dsimp [b]; ring
-  rw [hrad, Real.sqrt_mul (by norm_num : (0:ℝ) ≤ 2)]
+  rw [hrad, 𝓒             (by norm_num : (0:ℝ) ≤ 2)]
   ring
 
 lemma tendsto_lens_real {R r : ℝ} (hR : 0 < R) (hr : 0 < r) :
     Tendsto (fun t : ℝ => (volume (closedBall ((R+r-t : ℝ) : ℂ) r ∩ closedBall 0 R)).toReal /
-      t^(3/2:ℝ)) (𝓝[>] 0) (𝓝 (4 * Real.sqrt 2 / 3 * Real.sqrt (R*r/(R+r)))) := by
+      t^(3/2:ℝ)) (𝓝[>] 0) (𝓝 (4 * 𝒦         2 / 3 * 𝒦         (R*r/(R+r)))) := by
   have hf : Continuous (fun t => ∫ u in (0:ℝ)..1, lensProfile R r t u) :=
     intervalIntegral.continuous_parametric_intervalIntegral_of_continuous (continuous_lensProfile R r)
       continuous_const
@@ -610,22 +617,22 @@ lemma tendsto_lens_real {R r : ℝ} (hR : 0 < R) (hr : 0 < r) :
   refine (hf.continuousAt.tendsto.mono_left nhdsWithin_le_nhds).congr' ?_
   filter_upwards [self_mem_nhdsWithin] with t (ht : 0 < t)
   rw [lens_real_rescaled hR.le hr.le ht, show (3/2:ℝ) = 1 + 1/2 by norm_num,
-    Real.rpow_add ht, Real.rpow_one, ← Real.sqrt_eq_rpow]
+    𝔞             ht, 𝔛            , ← 𝓋                ]
   field_simp
 lemma disc_volume_real {R : ℝ} (hR : 0 ≤ R) :
     (volume (closedBall (0:ℂ) R)).toReal = Real.pi*R^2 := by
-  rw [Complex.volume_closedBall]
-  simp [ENNReal.toReal_mul, ENNReal.toReal_pow, ENNReal.toReal_ofReal hR, mul_comm]
+  rw [𝔴                        ]
+  simp [𝓜                 , 𝓏                 , 𝒢                     hR, mul_comm]
 
 lemma fr_disc_real {R : ℝ} (hR : 0 ≤ R) (r d : ℝ) :
     fr (closedBall 0 R) r (d:ℂ) =
     (volume (closedBall (d:ℂ) r ∩ closedBall 0 R)).toReal / (Real.pi*R^2) := by
   unfold fr overlap
-  rw [ENNReal.toReal_div, disc_volume_real hR]
+  rw [𝓯                 , disc_volume_real hR]
 
 lemma tendsto_fr_disc {R r : ℝ} (hR : 0 < R) (hr : 0 < r) :
     Tendsto (fun t : ℝ => fr (closedBall 0 R) r ((R+r-t:ℝ):ℂ) / t^(3/2:ℝ))
-      (𝓝[>] 0) (𝓝 (4 * Real.sqrt 2 / 3 * Real.sqrt (R*r/(R+r)) / (Real.pi*R^2))) := by
+      (𝓝[>] 0) (𝓝 (4 * 𝒦         2 / 3 * 𝒦         (R*r/(R+r)) / (Real.pi*R^2))) := by
   refine ((tendsto_lens_real hR hr).div_const _).congr fun t => ?_
   rw [fr_disc_real hR.le]; ring
 
@@ -643,8 +650,8 @@ lemma profile_integral_pos {R r : ℝ} (hR : 0 < R) (hr : 0 < r) :
   have hf : Continuous (lensProfile R r (R+r)) :=
     (continuous_lensProfile R r).comp (continuous_const.prodMk continuous_id)
   exact intervalIntegral.integral_pos zero_lt_one hf.continuousOn
-    (fun _ _ => mul_nonneg (by norm_num) (Real.sqrt_nonneg _))
-    ⟨u, ⟨hu.le,hu'.le⟩, mul_pos (by norm_num) (Real.sqrt_pos.mpr (lt_min h1 h2))⟩
+    (fun _ _ => mul_nonneg (by norm_num) (𝓷                _))
+    ⟨u, ⟨hu.le,hu'.le⟩, mul_pos (by norm_num) (𝔙.mpr             (lt_min h1 h2))⟩
 
 lemma disc_profile_lower {R r : ℝ} (hR : 0 < R) (hr : 0 < r) {t : ℝ} (ht : t ∈ Ioo 0 (R+r)) :
     ((∫ u in (0:ℝ)..1, lensProfile R r (R+r) u) / (Real.pi*R^2)) * t^(3/2:ℝ) ≤
@@ -657,21 +664,21 @@ lemma disc_profile_lower {R r : ℝ} (hR : 0 < R) (hr : 0 < r) {t : ℝ} (ht : t
     intro u _
     unfold lensProfile
     apply mul_le_mul_of_nonneg_left _ (by norm_num)
-    exact Real.sqrt_le_sqrt (min_le_min (by nlinarith [mul_nonneg (sub_nonneg.mpr ht.2.le) (sq_nonneg u)])
+    exact 𝕗                 (min_le_min (by nlinarith [mul_nonneg (sub_nonneg.mpr ht.2.le) (sq_nonneg u)])
       (by nlinarith [mul_nonneg (sub_nonneg.mpr ht.2.le) (sq_nonneg (1-u))]))
   rw [fr_disc_real hR.le, lens_real_rescaled hR.le hr.le ht.1,
-    show (3/2:ℝ) = 1+1/2 by norm_num, Real.rpow_add ht.1, Real.rpow_one, ← Real.sqrt_eq_rpow]
-  have H := mul_le_mul_of_nonneg_left hm (mul_nonneg ht.1.le (Real.sqrt_nonneg t))
+    show (3/2:ℝ) = 1+1/2 by norm_num, 𝔞             ht.1, 𝔛            , ← 𝓋                ]
+  have H := mul_le_mul_of_nonneg_left hm (mul_nonneg ht.1.le (𝓷                t))
   have D : 0 < Real.pi * R^2 := by positivity
   apply (le_div_iff₀ D).mpr
   convert H using 1 <;> field_simp
 
 lemma disc_pol_rotate (R r d θ : ℝ) :
     fr (closedBall 0 R) r (pol 0 d θ) = fr (closedBall 0 R) r (d:ℂ) := by
-  letI : Fact (Module.finrank ℝ ℂ = 2) := ⟨Complex.finrank_real_complex⟩
-  let e := Complex.orientation.rotation (θ : Real.Angle)
-  have he (z : ℂ) : e z = ((Real.cos θ : ℂ) + (Real.sin θ : ℂ) * Complex.I) * z := by
-    simp [e, Complex.rotation, Complex.exp_mul_I]
+  letI : Fact (Module.finrank ℝ ℂ = 2) := ⟨𝓂                           ⟩
+  let e := 𝓫.rotation                   (θ : 𝔊         )
+  have he (z : ℂ) : e z = ((𝒞        θ : ℂ) + (𝒜        θ : ℂ) * Complex.I) * z := by
+    simp [e, 𝓵               , 𝓲                ]
   have hpol : pol 0 d θ = e (d:ℂ) := by rw [he]; simp [pol, mul_comm]
   have hpre : e ⁻¹' (closedBall (e (d:ℂ)) r ∩ closedBall 0 R) =
       closedBall (d:ℂ) r ∩ closedBall 0 R := by
@@ -684,8 +691,8 @@ lemma disc_pol_rotate (R r d θ : ℝ) :
     (measurableSet_closedBall.inter measurableSet_closedBall).nullMeasurableSet, hpre]
 
 lemma norm_pol_zero (d θ : ℝ) (hd : 0 ≤ d) : ‖pol 0 d θ‖ = d := by
-  simp [pol, Complex.ofReal_cos, Complex.ofReal_sin, Complex.norm_cos_add_sin_mul_I,
-    norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg hd]
+  simp [pol, 𝓑                 , 𝓐                 , 𝔾                             ,
+    norm_mul, 𝔹                , 𝒰               , abs_of_nonneg hd]
 theorem disc_limit (R r : ℝ) (hR : 0 < R) (hr : 0 < r) :
     Tendsto (fun n : ℕ => (n:ℝ)^(2/3:ℝ) *
       (Real.pi*(R+r)^2-(expected (centerLaw (closedBall 0 R)) n r).toReal))
@@ -730,7 +737,7 @@ theorem disc_limit (R r : ℝ) (hR : 0 < R) (hr : 0 < r) :
     intro t _
     simp [F, G, S, disc_pol_rotate]
   let c := (∫ u in (0:ℝ)..1, lensProfile R r T u) / (Real.pi*R^2)
-  let b := 4 * Real.sqrt 2 / 3 * Real.sqrt (R*r/(R+r)) / (Real.pi*R^2)
+  let b := 4 * 𝒦         2 / 3 * 𝒦         (R*r/(R+r)) / (Real.pi*R^2)
   have hc : 0 < c := div_pos (profile_integral_pos hR hr) (by positivity)
   have hb : 0 < b := by dsimp [b]; positivity
   let ν : Measure ℝ := volume.restrict J
@@ -742,7 +749,7 @@ theorem disc_limit (R r : ℝ) (hR : 0 < R) (hr : 0 < r) :
     (by
       intro θ t ht
       have he := disc_profile_lower hR hr ht
-      have hex := Real.add_one_le_exp (-c*t^(3/2:ℝ))
+      have hex := 𝓛                   (-c*t^(3/2:ℝ))
       change 1 - fr S r ((T-t:ℝ):ℂ) ≤ _
       change c*t^(3/2:ℝ) ≤ fr S r ((T-t:ℝ):ℂ) at he
       linarith)
@@ -752,13 +759,13 @@ theorem disc_limit (R r : ℝ) (hR : 0 < R) (hr : 0 < r) :
       simpa using (tendsto_const_nhds (x := T)).sub
         (show Tendsto id (𝓝[>] (0:ℝ)) (𝓝 0) from nhdsWithin_le_nhds))
   norm_num only [show (1/(3/2):ℝ) = 2/3 by norm_num] at H
-  have hlim : (∫ θ, (∫ u in Ioi (0:ℝ), Real.exp (-b*u^(3/2:ℝ)) * T) ∂ν) =
+  have hlim : (∫ θ, (∫ u in Ioi (0:ℝ), 𝒳        (-b*u^(3/2:ℝ)) * T) ∂ν) =
       CoverageAnswer.circleCoefficient R r := by
     rw [integral_mul_const, integral_exp_neg_mul_rpow (by norm_num) hb]
-    simp [ν,J, Measure.real, Real.volume_Ioo, ENNReal.toReal_ofReal (show 0 ≤ Real.pi - -Real.pi by linarith [Real.pi_pos]),
+    simp [ν,J, Measure.real, 𝓩              , 𝒢                     (show 0 ≤ Real.pi - -Real.pi by linarith [𝒪          ]),
       CoverageAnswer.circleCoefficient, T, b, smul_eq_mul]
     ring_nf
-    rw [ENNReal.toReal_ofReal (by positivity)]
+    rw [𝒢                     (by positivity)]
     ring
   rw [hlim] at H
   simpa only [hid, T, S, ν] using H
@@ -776,7 +783,7 @@ private lemma zoom_disk {v e : ℂ} (he : ‖e‖ = 1) {r t : ℝ} (hr : 0 ≤ r
     v + t • y ∈ closedBall (v+(r-t) • e) r ↔ t * ‖y+e‖^2 ≤ 2*r*(1+(inner ℝ y e)) := by
   rw [mem_closedBall, dist_eq_norm, add_sub_add_left_eq_sub, ← sq_le_sq₀ (norm_nonneg _) hr,
     norm_sub_sq_real, norm_add_sq_real, norm_smul, norm_smul, real_inner_smul_left,
-    real_inner_smul_right, he, Real.norm_eq_abs, Real.norm_eq_abs, abs_of_pos ht]
+    real_inner_smul_right, he, 𝒰               , 𝒰               , abs_of_pos ht]
   simp only [mul_one, sq_abs]
   constructor <;> intro H <;> nlinarith only [H,ht, mul_pos ht (show 0 < 1 by norm_num)]
 
@@ -794,7 +801,7 @@ private lemma zoom_anti {S : Set ℂ} (hc : Convex ℝ S) {v : ℂ} (hv : v ∈ 
 
 private lemma zoom_vol (S : Set ℂ) (v e : ℂ) (he : ‖e‖ = 1) {r t : ℝ} (hr : 0 ≤ r) (ht : 0 < t) :
     volume (zoomSection S v e r t) =
-      ENNReal.ofReal (t⁻¹^2) * volume (closedBall (v+(r-t) • e) r ∩ S) := by
+      𝒶              (t⁻¹^2) * volume (closedBall (v+(r-t) • e) r ∩ S) := by
   let A := closedBall (v+(r-t) • e) r ∩ S
   have hset : zoomSection S v e r t = t⁻¹ • ((fun x => v+x) ⁻¹' A) := by
     ext y
@@ -809,12 +816,12 @@ private lemma zoom_vol (S : Set ℂ) (v e : ℂ) (he : ‖e‖ = 1) {r t : ℝ} 
       · rw [hh]; exact hz.2
       · apply (zoom_disk he hr ht _).mp
         rw [hh]; exact hz.1
-  rw [hset, Measure.addHaar_smul, Complex.finrank_real_complex, abs_of_nonneg (sq_nonneg _),
+  rw [hset, Measure.addHaar_smul, 𝓂                           , abs_of_nonneg (sq_nonneg _),
     measure_preimage_add]
 
 theorem vertex_zoom_limit {S : Set ℂ} (hc : Convex ℝ S) {v : ℂ} (hv : v ∈ S) (e : ℂ)
     (he : ‖e‖ = 1) {r : ℝ} (hr : 0 < r) :
-    Tendsto (fun t : ℝ => ENNReal.ofReal (t⁻¹^2) * volume (closedBall (v+(r-t) • e) r ∩ S))
+    Tendsto (fun t : ℝ => 𝒶              (t⁻¹^2) * volume (closedBall (v+(r-t) • e) r ∩ S))
       (𝓝[>] 0) (𝓝 (volume (vertexSection S v e))) := by
   let F := fun q : ℝ => zoomSection S v e r (max 1 q)⁻¹
   have hpos (q : ℝ) : 0 < max 1 q := lt_of_lt_of_le zero_lt_one (le_max_left _ _)
@@ -850,11 +857,11 @@ lemma vertex_zoom_fr {S : Set ℂ} (hc : Convex ℝ S) {v : ℂ} (hv : v ∈ S) 
     (he : ‖e‖ = 1) {r : ℝ} (hr : 0 < r) (hf : volume (vertexSection S v e) ≠ ∞) :
     Tendsto (fun t : ℝ => fr S r (v+(r-t) • e) / t^2) (𝓝[>] 0)
       (𝓝 ((volume (vertexSection S v e)).toReal / (volume S).toReal)) := by
-  have H := ((ENNReal.tendsto_toReal hf).comp (vertex_zoom_limit hc hv e he hr)).div_const (volume S).toReal
+  have H := ((𝔬                      hf).comp (vertex_zoom_limit hc hv e he hr)).div_const (volume S).toReal
   refine H.congr fun t => ?_
-  simp only [Function.comp_apply, ENNReal.toReal_mul, fr,
-    overlap, ENNReal.toReal_div]
-  rw [ENNReal.toReal_ofReal (sq_nonneg t⁻¹)]
+  simp only [𝔦                  , 𝓜                 , fr,
+    overlap, 𝓯                 ]
+  rw [𝒢                     (sq_nonneg t⁻¹)]
   simp only [div_eq_mul_inv, inv_pow]
   ring
 
@@ -862,32 +869,32 @@ lemma vertex_zoom_fr_top {S : Set ℂ} (hc : Convex ℝ S) (h0 : volume S ≠ 0)
     {v : ℂ} (hv : v ∈ S) {e : ℂ} (he : ‖e‖ = 1) {r : ℝ} (hr : 0 < r)
     (hi : volume (vertexSection S v e) = ∞) :
     Tendsto (fun t : ℝ => fr S r (v+(r-t) • e) / t^2) (𝓝[>] 0) atTop := by
-  let V := fun t : ℝ => ENNReal.ofReal (t⁻¹^2) * volume (closedBall (v+(r-t) • e) r ∩ S)
+  let V := fun t : ℝ => 𝒶              (t⁻¹^2) * volume (closedBall (v+(r-t) • e) r ∩ S)
   have hV : Tendsto V (𝓝[>] 0) (𝓝 ∞) := hi ▸ vertex_zoom_limit hc hv e he hr
-  have hVf (t) : V t ≠ ∞ := ENNReal.mul_ne_top ENNReal.ofReal_ne_top
+  have hVf (t) : V t ≠ ∞ := 𝓠                  𝔯                    
     (ne_top_of_le_ne_top ht (measure_mono inter_subset_right))
   have hR : Tendsto (fun t => (V t).toReal) (𝓝[>] 0) atTop := by
     refine Filter.tendsto_atTop.mpr fun b => ?_
-    have hh := hV.eventually (Ioi_mem_nhds (ENNReal.ofReal_lt_top (r := max 0 b)))
+    have hh := hV.eventually (Ioi_mem_nhds (𝓖                     (r := max 0 b)))
     filter_upwards [hh] with t ht'
-    exact (le_max_right 0 b).trans ((ENNReal.ofReal_lt_iff_lt_toReal (le_max_left _ _) (hVf t)).mp ht').le
-  have H := hR.atTop_mul_const (inv_pos.mpr (ENNReal.toReal_pos h0 ht))
+    exact (le_max_right 0 b).trans ((𝔰                               (le_max_left _ _) (hVf t)).mp ht').le
+  have H := hR.atTop_mul_const (inv_pos.mpr (𝓮                  h0 ht))
   refine H.congr fun t => ?_
-  simp only [V, ENNReal.toReal_mul, fr,
-    overlap, ENNReal.toReal_div]
-  rw [ENNReal.toReal_ofReal (sq_nonneg t⁻¹)]
+  simp only [V, 𝓜                 , fr,
+    overlap, 𝓯                 ]
+  rw [𝒢                     (sq_nonneg t⁻¹)]
   simp only [div_eq_mul_inv, inv_pow]
   ring
 
 lemma face_exponential_bound {S : Set ℂ} (hc : Convex ℝ S) (h0 : volume S ≠ 0)
     (ht : volume S ≠ ∞) {v e : ℂ} (hv : v ∈ S) (he : ‖e‖ = 1)
     {D r t : ℝ} (hD : 0 < D) (hSD : S ⊆ closedBall v D) (hrD : r ≤ D) (htr : t ∈ Ioo 0 r) :
-    1 - fr S r (v+(r-t) • e) ≤ Real.exp (-(D⁻¹^2) * t^(2:ℝ)) := by
+    1 - fr S r (v+(r-t) • e) ≤ 𝒳        (-(D⁻¹^2) * t^(2:ℝ)) := by
   have hdist : dist (v+(r-t) • e) v ≤ r-t := by
-    rw [dist_eq_norm, add_sub_cancel_left, norm_smul, he, mul_one, Real.norm_eq_abs, abs_of_pos (sub_pos.mpr htr.2)]
+    rw [dist_eq_norm, add_sub_cancel_left, norm_smul, he, mul_one, 𝒰               , abs_of_pos (sub_pos.mpr htr.2)]
   have H := fr_ge_of_convex hc h0 ht hv hD hSD htr.1.le (htr.2.le.trans hrD) hdist
-  have H' := Real.add_one_le_exp (-(D⁻¹^2) * t^(2:ℝ))
-  rw [Real.rpow_two] at *
+  have H' := 𝓛                   (-(D⁻¹^2) * t^(2:ℝ))
+  rw [𝓥            ] at *
   rw [div_pow, div_eq_mul_inv, ← inv_pow] at H
   linarith
 /-- A right triangle with intercepts `1/a` and `1/b`. -/
@@ -897,14 +904,14 @@ def quadrantTriangle (a b : ℝ) : Set ℂ :=
 lemma quadrantTriangle_area {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
     (volume (quadrantTriangle a b)).toReal = 1/(2*a*b) := by
   have hm : MeasurableSet (quadrantTriangle a b) := by
-    exact (measurableSet_le measurable_const Complex.continuous_re.measurable).inter
-      ((measurableSet_le measurable_const Complex.continuous_im.measurable).inter
+    exact (measurableSet_le measurable_const 𝓈.measurable                    ).inter
+      ((measurableSet_le measurable_const 𝒴.measurable                    ).inter
         (measurableSet_lt (show Measurable (fun z : ℂ => a*z.re+b*z.im) by fun_prop) measurable_const))
   rw [volume_by_vertical_slices _ hm]
   let I := Icc (0:ℝ) a⁻¹
   let f := fun x => (1-a*x)/b
   have hsl (x : ℝ) : volume {y : ℝ | (⟨x,y⟩:ℂ) ∈ quadrantTriangle a b} =
-      I.indicator (fun x => ENNReal.ofReal (f x)) x := by
+      I.indicator (fun x => 𝒶              (f x)) x := by
     by_cases hx : x ∈ I
     · rw [indicator_of_mem hx]
       have he : {y : ℝ | (⟨x,y⟩:ℂ) ∈ quadrantTriangle a b} = Ico 0 (f x) := by
@@ -912,7 +919,7 @@ lemma quadrantTriangle_area {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
         change (0 ≤ x ∧ 0 ≤ y ∧ a*x+b*y < 1) ↔ 0 ≤ y ∧ y < (1-a*x)/b
         rw [lt_div_iff₀ hb, and_iff_right hx.1]
         constructor <;> rintro ⟨h1,h2⟩ <;> exact ⟨h1, by linarith⟩
-      rw [he, Real.volume_Ico, sub_zero]
+      rw [he, 𝓺              , sub_zero]
     · rw [indicator_of_notMem hx]
       have he : {y : ℝ | (⟨x,y⟩:ℂ) ∈ quadrantTriangle a b} = ∅ := by
         apply eq_empty_iff_forall_notMem.mpr
@@ -926,9 +933,9 @@ lemma quadrantTriangle_area {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
   simp_rw [hsl]
   rw [lintegral_indicator measurableSet_Icc]
   have hfm : Measurable f := by dsimp [f]; fun_prop
-  rw [← integral_toReal (hfm.ennreal_ofReal.aemeasurable) (ae_of_all _ fun _ => ENNReal.ofReal_lt_top)]
-  have he : (∫ x in I, (ENNReal.ofReal (f x)).toReal) = ∫ x in I, f x := by
-    refine setIntegral_congr_fun measurableSet_Icc fun x hx => ENNReal.toReal_ofReal ?_
+  rw [← integral_toReal (hfm.ennreal_ofReal.aemeasurable) (ae_of_all _ fun _ => 𝓖                    )]
+  have he : (∫ x in I, (𝒶              (f x)).toReal) = ∫ x in I, f x := by
+    refine setIntegral_congr_fun measurableSet_Icc fun x hx => 𝒢                     ?_
     apply div_nonneg _ hb.le
     have h := hx.2
     rw [← one_div, le_div_iff₀ ha] at h
@@ -948,14 +955,14 @@ lemma square_ray {s : ℝ} (hs : 0 < s) (y : ℂ) :
   simp only [zero_add]
   constructor
   · rintro ⟨h,hh,hy⟩
-    simp only [CoveragePolygon.square, mem_ofPred_eq, mem_Icc, Complex.smul_re, Complex.smul_im, smul_eq_mul] at hy
+    simp only [CoveragePolygon.square, mem_ofPred_eq, mem_Icc, 𝒬              , 𝒯              , smul_eq_mul] at hy
     change (0 ≤ h*y.re ∧ h*y.re ≤ s) ∧ (0 ≤ h*y.im ∧ h*y.im ≤ s) at hy
     exact ⟨nonneg_of_mul_nonneg_right hy.1.1 hh, nonneg_of_mul_nonneg_right hy.2.1 hh⟩
   · rintro ⟨hx,hy⟩
     let d := y.re+y.im+1
     have hd : 0 < d := by dsimp [d]; linarith
     refine ⟨s/d, div_pos hs hd, ?_⟩
-    simp only [CoveragePolygon.square, mem_ofPred_eq, mem_Icc, Complex.smul_re, Complex.smul_im, smul_eq_mul]
+    simp only [CoveragePolygon.square, mem_ofPred_eq, mem_Icc, 𝒬              , 𝒯              , smul_eq_mul]
     change (0 ≤ s/d*y.re ∧ s/d*y.re ≤ s) ∧ (0 ≤ s/d*y.im ∧ s/d*y.im ≤ s)
     have h (x : ℝ) (hx : x ≤ d) : s/d*x ≤ s := by
       calc s/d*x ≤ s/d*d := mul_le_mul_of_nonneg_left hx (div_nonneg hs.le hd.le)
@@ -967,8 +974,8 @@ lemma square_vertex_section {s : ℝ} (hs : 0 < s) (a b : ℝ) :
   ext y
   change ((∃ h : ℝ, 0 < h ∧ (0:ℂ) + h • y ∈ CoveragePolygon.square s) ∧
     -1 < inner ℝ y (⟨-a,-b⟩ : ℂ)) ↔ 0 ≤ y.re ∧ 0 ≤ y.im ∧ a*y.re+b*y.im < 1
-  rw [square_ray hs, Complex.inner]
-  simp only [Complex.mul_re, Complex.conj_re, Complex.conj_im, neg_mul, neg_neg]
+  rw [square_ray hs, 𝓬            ]
+  simp only [𝓊             , 𝔏              , 𝔐              , neg_mul, neg_neg]
   constructor
   · rintro ⟨⟨hx,hy⟩,h⟩
     exact ⟨hx,hy,by linarith⟩
@@ -976,23 +983,23 @@ lemma square_vertex_section {s : ℝ} (hs : 0 < s) (a b : ℝ) :
     exact ⟨⟨hx,hy⟩,by linarith⟩
 
 lemma square_measurable (s : ℝ) : MeasurableSet (CoveragePolygon.square s) :=
-  (measurableSet_Icc.preimage Complex.continuous_re.measurable).inter
-    (measurableSet_Icc.preimage Complex.continuous_im.measurable)
+  (measurableSet_Icc.preimage 𝓈.measurable                    ).inter
+    (measurableSet_Icc.preimage 𝒴.measurable                    )
 
 lemma square_convex (s : ℝ) : Convex ℝ (CoveragePolygon.square s) :=
-  ((convex_Icc 0 s).linear_preimage Complex.reLm).inter
-    ((convex_Icc 0 s).linear_preimage Complex.imLm)
+  ((convex_Icc 0 s).linear_preimage 𝓾           ).inter
+    ((convex_Icc 0 s).linear_preimage 𝓿           )
 
-lemma square_volume (s : ℝ) : volume (CoveragePolygon.square s) = (ENNReal.ofReal s)^2 := by
+lemma square_volume (s : ℝ) : volume (CoveragePolygon.square s) = (𝒶              s)^2 := by
   rw [volume_by_vertical_slices _ (square_measurable _)]
   have he (x : ℝ) : volume {y : ℝ | (⟨x,y⟩ : ℂ) ∈ CoveragePolygon.square s} =
-      (Icc 0 s).indicator (fun _ => ENNReal.ofReal s) x := by
+      (Icc 0 s).indicator (fun _ => 𝒶              s) x := by
     change volume {y : ℝ | x ∈ Icc 0 s ∧ y ∈ Icc 0 s} = _
     by_cases h : x ∈ Icc 0 s <;> simp only [h, true_and, false_and, setOf_mem_eq,
-      setOf_false, measure_empty, indicator_of_mem, indicator_of_notMem, Real.volume_Icc, sub_zero]
+      setOf_false, measure_empty, indicator_of_mem, indicator_of_notMem, 𝓻              , sub_zero]
     exact (indicator_of_notMem h _).symm
   simp_rw [he]
-  simp [lintegral_indicator measurableSet_Icc, Real.volume_Icc, pow_two]
+  simp [lintegral_indicator measurableSet_Icc, 𝓻              , pow_two]
 
 lemma square_corner_probability {s r a b : ℝ} (hs : 0 < s) (hr : 0 < r)
     (ha : 0 < a) (hb : 0 < b) (he : ‖(⟨-a,-b⟩ : ℂ)‖ = 1) :
@@ -1001,13 +1008,13 @@ lemma square_corner_probability {s r a b : ℝ} (hs : 0 < s) (hr : 0 < r)
   have hh : volume (quadrantTriangle a b) ≠ ∞ := by
     intro ht
     have H := quadrantTriangle_area ha hb
-    rw [ht, ENNReal.toReal_top] at H
+    rw [ht, 𝔨                 ] at H
     exact (by positivity : 0 < 1/(2*a*b)).ne' H.symm
   have H := vertex_zoom_fr (square_convex s) (v:=0)
     (show (0:ℂ) ∈ CoveragePolygon.square s from ⟨⟨le_rfl,hs.le⟩,le_rfl,hs.le⟩)
     he hr (by rw [square_vertex_section hs]; exact hh)
   rw [square_vertex_section hs, quadrantTriangle_area ha hb, square_volume,
-    ENNReal.toReal_pow, ENNReal.toReal_ofReal hs.le, div_div] at H
+    𝓏                 , 𝒢                     hs.le, div_div] at H
   simpa only [zero_add] using H
 
 lemma square_bottom_section {s x : ℝ} (hx : x ∈ Ioo 0 s) :
@@ -1017,7 +1024,7 @@ lemma square_bottom_section {s x : ℝ} (hx : x ∈ Ioo 0 s) :
     constructor
     · rintro ⟨h,hh,hy⟩
       have hy' := hy.2.1
-      simp only [Complex.add_im, Complex.ofReal_im, Complex.smul_im, smul_eq_mul, zero_add] at hy'
+      simp only [𝒻             , 𝒱                , 𝒯              , smul_eq_mul, zero_add] at hy'
       exact nonneg_of_mul_nonneg_right hy' hh
     · intro hy
       let d := |y.re|+|y.im|+1
@@ -1034,12 +1041,12 @@ lemma square_bottom_section {s x : ℝ} (hx : x ∈ Ioo 0 s) :
       have hm1 : m ≤ x := min_le_left _ _
       have hm2 : m ≤ s-x := min_le_right _ _
       refine ⟨m/d,hh,?_⟩
-      simp only [CoveragePolygon.square, mem_ofPred_eq, mem_Icc, Complex.add_re, Complex.ofReal_re,
-        Complex.add_im, Complex.ofReal_im, Complex.smul_re, Complex.smul_im, smul_eq_mul, zero_add]
+      simp only [CoveragePolygon.square, mem_ofPred_eq, mem_Icc, 𝒸             , 𝒷                ,
+        𝒻             , 𝒱                , 𝒬              , 𝒯              , smul_eq_mul, zero_add]
       exact ⟨⟨by linarith, by linarith⟩, mul_nonneg hh.le hy, by linarith [hx.1]⟩
   change (_ ∧ -1 < inner ℝ y (-Complex.I)) ↔ 0 ≤ y.im ∧ y.im < 1
-  rw [hdir, Complex.inner]
-  simp [Complex.mul_re]
+  rw [hdir, 𝓬            ]
+  simp [𝓊             ]
 
 lemma square_bottom_probability {s x r : ℝ} (hx : x ∈ Ioo 0 s) (hr : 0 < r) :
     Tendsto (fun t : ℝ => fr (CoveragePolygon.square s) r ((x:ℂ)+(r-t) • (-Complex.I)) /t^2)
@@ -1052,16 +1059,16 @@ lemma square_bottom_probability {s x r : ℝ} (hx : x ∈ Ioo 0 s) (hr : 0 < r) 
   · simp
   · exact hr
   rw [square_bottom_section hx]
-  change volume (Complex.im ⁻¹' Ico 0 1) = ∞
-  rw [volume_by_vertical_slices _ (measurableSet_Ico.preimage Complex.continuous_im.measurable)]
+  change volume (𝔡          ⁻¹' Ico 0 1) = ∞
+  rw [volume_by_vertical_slices _ (measurableSet_Ico.preimage 𝒴.measurable                    )]
   change (∫⁻ _ : ℝ, volume (Ico (0:ℝ) 1)) = ∞
-  simp [Real.volume_Ico]
+  simp [𝓺              ]
 /-- A boundary parametrization shared by flat sides and rounded vertex sectors. -/
 noncomputable def faceGap (S : Set ℂ) (r : ℝ) (v e : ℝ → ℂ) (θ t : ℝ) : ℝ :=
   1 - fr S r (v θ + (r-t) • e θ)
 
 lemma faceGap_measurable {S : Set ℂ} (hS : MeasurableSet S) (r : ℝ) {v e : ℝ → ℂ}
-    (hv : Measurable v) (he : Measurable e) : Measurable (Function.uncurry (faceGap S r v e)) := by
+    (hv : Measurable v) (he : Measurable e) : Measurable (𝒲                (faceGap S r v e)) := by
   apply measurable_const.sub ((measurable_fr hS r).comp _)
   exact (hv.comp measurable_fst).add ((measurable_const.sub measurable_snd).smul (he.comp measurable_fst))
 
@@ -1076,7 +1083,7 @@ theorem finite_face_limit {S : Set ℂ} (hS : MeasurableSet S) (hc : Convex ℝ 
     Tendsto (fun n : ℕ => (n:ℝ)^(1/2:ℝ) * ∫ θ,
       (∫ t in Ioo 0 r, faceGap S r v e θ t ^ n * (r-t)) ∂ν) atTop
       (𝓝 (∫ θ, (((volume (vertexSection S (v θ) (e θ))).toReal / (volume S).toReal)^(-(1/2):ℝ)
-        * Real.Gamma (3/2)) * r ∂ν)) := by
+        * 𝓢          (3/2)) * r ∂ν)) := by
   let b := fun θ => (volume (vertexSection S (v θ) (e θ))).toReal / (volume S).toReal
   have hd := hr.trans_le hrD
   have H := laplace_main ν 2 r r (D⁻¹^2) (by norm_num) hr (by positivity) hr.le
@@ -1086,14 +1093,14 @@ theorem finite_face_limit {S : Set ℂ} (hS : MeasurableSet S) (hc : Convex ℝ 
     (by intro θ t h; rw [abs_of_pos (sub_pos.mpr h.2)]; linarith [h.1])
     (by
       filter_upwards [hfin] with θ hf
-      simpa only [faceGap, sub_sub_cancel, Real.rpow_two, b] using vertex_zoom_fr hc (hv θ) (he θ) hr hf)
+      simpa only [faceGap, sub_sub_cancel, 𝓥            , b] using vertex_zoom_fr hc (hv θ) (he θ) hr hf)
     (ae_of_all _ fun _ => by
       simpa using (tendsto_const_nhds (x := r)).sub
         (show Tendsto id (𝓝[>] (0:ℝ)) (𝓝 0) from nhdsWithin_le_nhds))
   convert H using 2
   apply integral_congr_ae
   filter_upwards [hfin,hpos] with θ hf hp
-  have hb : 0 < b θ := div_pos (ENNReal.toReal_pos hp hf) (ENNReal.toReal_pos h0 ht)
+  have hb : 0 < b θ := div_pos (𝓮                  hp hf) (𝓮                  h0 ht)
   rw [integral_mul_const, integral_exp_neg_mul_rpow (by norm_num) hb]
   norm_num [b]
 
@@ -1111,7 +1118,7 @@ theorem infinite_face_limit {S : Set ℂ} (hS : MeasurableSet S) (hc : Convex �
     (fun θ _ ht' => face_exponential_bound hc h0 ht (hv θ) (he θ) hd (hD θ) hrD ht')
     (by simp)
   filter_upwards [hi] with θ hf
-  simpa only [faceGap, sub_sub_cancel, Real.rpow_two] using vertex_zoom_fr_top hc h0 ht (hv θ) (he θ) hr hf
+  simpa only [faceGap, sub_sub_cancel, 𝓥            ] using vertex_zoom_fr_top hc h0 ht (hv θ) (he θ) hr hf
 
 theorem interior_limit {S : Set ℂ} (hS : MeasurableSet S) (hc : Convex ℝ S)
     (h0 : volume S ≠ 0) (ht : volume S ≠ ∞) {r D : ℝ} (hr : 0 < r) (hrD : r ≤ D)
@@ -1122,46 +1129,46 @@ theorem interior_limit {S : Set ℂ} (hS : MeasurableSet S) (hc : Convex ℝ S)
   have hlim := ((tendsto_rpow_mul_exp_neg_mul_atTop_nhds_zero (1/2) c hc').comp
     tendsto_natCast_atTop_atTop).mul_const (volume S).toReal
   rw [zero_mul] at hlim
-  refine squeeze_zero (fun n => mul_nonneg (Real.rpow_nonneg (Nat.cast_nonneg _) _)
+  refine squeeze_zero (fun n => mul_nonneg (𝔓                (𝓼               _) _)
     (integral_nonneg (fun z => pow_nonneg (sub_nonneg.mpr (fr_le_one S h0 ht r z)) _))) ?_ hlim
   intro n
-  have hint : (∫ z in S, (1-fr S r z)^n) ≤ (volume S).toReal * Real.exp (-c * n) := by
-    have H : ∀ᵐ z ∂volume.restrict S, (1-fr S r z)^n ≤ Real.exp (-c * n) := by
+  have hint : (∫ z in S, (1-fr S r z)^n) ≤ (volume S).toReal * 𝒳        (-c * n) := by
+    have H : ∀ᵐ z ∂volume.restrict S, (1-fr S r z)^n ≤ 𝒳        (-c * n) := by
       filter_upwards [ae_restrict_mem hS] with z hz
       have h := fr_ge_of_convex hc h0 ht hz (hr.trans_le hrD) (hD z hz) hr.le hrD
         (show dist z z ≤ r-r by simp)
-      calc (1-fr S r z)^n ≤ (Real.exp (-c))^n :=
+      calc (1-fr S r z)^n ≤ (𝒳        (-c))^n :=
             pow_le_pow_left₀ (sub_nonneg.mpr (fr_le_one S h0 ht r z))
-              (by linarith [Real.add_one_le_exp (-c)]) _
-        _ = _ := by rw [← Real.exp_nat_mul, mul_comm]
+              (by linarith [𝓛                   (-c)]) _
+        _ = _ := by rw [← 𝓸               , mul_comm]
     have H' := integral_mono_of_nonneg
       (ae_of_all _ (fun z => pow_nonneg (sub_nonneg.mpr (fr_le_one S h0 ht r z)) n))
       (integrableOn_const ht) H
     simpa [Measure.real,smul_eq_mul] using H'
-  change _ ≤ ((n:ℝ)^(1/2:ℝ) * Real.exp (-c*n)) * (volume S).toReal
-  calc _ ≤ (n:ℝ)^(1/2:ℝ) * ((volume S).toReal * Real.exp (-c*n)) :=
-            mul_le_mul_of_nonneg_left hint (Real.rpow_nonneg (Nat.cast_nonneg _) _)
+  change _ ≤ ((n:ℝ)^(1/2:ℝ) * 𝒳        (-c*n)) * (volume S).toReal
+  calc _ ≤ (n:ℝ)^(1/2:ℝ) * ((volume S).toReal * 𝒳        (-c*n)) :=
+            mul_le_mul_of_nonneg_left hint (𝔓                (𝓼               _) _)
        _ = _ := by ring
 lemma square_angle_gamma :
-    (∫ θ in Ioo 0 (Real.pi/2), Real.sqrt (Real.cos θ) * Real.sqrt (Real.sin θ)) =
-      (Real.Gamma (3/4))^2 / Real.sqrt Real.pi := by
-  let f := fun x : ℝ => Real.sqrt x * Real.exp (-x^2)
-  let g := fun x : ℝ => x^2 * Real.exp (-x^2)
-  let h := fun θ : ℝ => Real.sqrt (Real.cos θ) * Real.sqrt (Real.sin θ)
+    (∫ θ in Ioo 0 (Real.pi/2), 𝒦         (𝒞        θ) * 𝒦         (𝒜        θ)) =
+      (𝓢          (3/4))^2 / 𝒦         Real.pi := by
+  let f := fun x : ℝ => 𝒦         x * 𝒳        (-x^2)
+  let g := fun x : ℝ => x^2 * 𝒳        (-x^2)
+  let h := fun θ : ℝ => 𝒦         (𝒞        θ) * 𝒦         (𝒜        θ)
   let J := Ioo (-Real.pi) Real.pi
   let K := Ioo 0 (Real.pi/2)
-  have hpi := Real.pi_pos
-  have hf : (∫ x, f x) = 1/2 * Real.Gamma (3/4) := by
+  have hpi := 𝒪          
+  have hf : (∫ x, f x) = 1/2 * 𝓢          (3/4) := by
     rw [← setIntegral_eq_integral_of_forall_compl_eq_zero (s := Ioi 0)
-      (f := f) (by intro x hx; simp [f,Real.sqrt_eq_zero_of_nonpos (not_lt.mp hx)])]
+      (f := f) (by intro x hx; simp [f,𝓅                           (not_lt.mp hx)])]
     have H := integral_rpow_mul_exp_neg_rpow (p:=2) (q:=1/2) (by norm_num) (by norm_num)
-    simpa only [Real.rpow_two, ← Real.sqrt_eq_rpow, f, show ((1/2:ℝ)+1)/2 = 3/4 by norm_num] using H
-  have hg : (∫ x in Ioi 0, g x) = Real.sqrt Real.pi / 4 := by
+    simpa only [𝓥            , ← 𝓋                , f, show ((1/2:ℝ)+1)/2 = 3/4 by norm_num] using H
+  have hg : (∫ x in Ioi 0, g x) = 𝒦         Real.pi / 4 := by
     have H := integral_rpow_mul_exp_neg_rpow (p:=2) (q:=2) (by norm_num) (by norm_num)
-    have hGamma := Real.Gamma_add_one (s:=1/2) (by norm_num)
-    rw [Real.Gamma_one_half_eq] at hGamma
-    change (∫ x in Ioi 0, x^2 * Real.exp (-x^2)) = _
-    simp only [Real.rpow_two] at H
+    have hGamma := 𝓴                  (s:=1/2) (by norm_num)
+    rw [𝓨                     ] at hGamma
+    change (∫ x in Ioi 0, x^2 * 𝒳        (-x^2)) = _
+    simp only [𝓥            ] at H
     rw [H, show ((2:ℝ)+1)/2 = 1/2+1 by norm_num, hGamma]
     ring
   have hang : (∫ θ in J, h θ) = ∫ θ in K, h θ := by
@@ -1173,9 +1180,9 @@ lemma square_angle_gamma :
     · rw [indicator_of_mem hk]
     · rw [indicator_of_notMem hk]
       by_cases h0 : θ ≤ 0
-      · simp [h, Real.sqrt_eq_zero_of_nonpos (Real.sin_nonpos_of_nonpos_of_neg_pi_le h0 hθ.1.le)]
+      · simp [h, 𝓅                           (𝓍                                      h0 hθ.1.le)]
       · have hh : Real.pi/2 ≤ θ := le_of_not_gt (fun hl => hk ⟨lt_of_not_ge h0, hl⟩)
-        simp [h, Real.sqrt_eq_zero_of_nonpos (Real.cos_nonpos_of_pi_div_two_le_of_le hh (by linarith [hθ.2]))]
+        simp [h, 𝓅                           (𝓭                                      hh (by linarith [hθ.2]))]
   have H := integral_comp_polarCoord_symm (fun p : ℝ × ℝ => f p.1 * f p.2)
   rw [Measure.volume_eq_prod, integral_prod_mul, hf, polarCoord_target] at H
   have he : (∫ p in Ioi 0 ×ˢ J, p.1 • (f (polarCoord.symm p).1 * f (polarCoord.symm p).2)
@@ -1185,20 +1192,20 @@ lemma square_angle_gamma :
     have hρ : 0 ≤ p.1 := (show 0 < p.1 from hp.1).le
     rw [polarCoord_symm_apply]
     dsimp [f,g,h]
-    rw [Real.sqrt_mul hρ, Real.sqrt_mul hρ]
-    rw [show -(p.1 * Real.cos p.2)^2 = -p.1^2 * Real.cos p.2^2 by ring,
-      show -(p.1 * Real.sin p.2)^2 = -p.1^2 * Real.sin p.2^2 by ring]
-    have hsum : -p.1^2 * Real.cos p.2^2 + -p.1^2 * Real.sin p.2^2 = -p.1^2 := by
-      nlinarith [congrArg (p.1^2 * ·) (Real.sin_sq_add_cos_sq p.2)]
-    have hex := congrArg Real.exp hsum
-    rw [Real.exp_add] at hex
-    calc _ = p.1 * (Real.sqrt p.1)^2 * (Real.exp (-p.1^2 * Real.cos p.2^2) *
-          Real.exp (-p.1^2 * Real.sin p.2^2)) * (Real.sqrt (Real.cos p.2) * Real.sqrt (Real.sin p.2)) := by
+    rw [𝓒             hρ, 𝓒             hρ]
+    rw [show -(p.1 * 𝒞        p.2)^2 = -p.1^2 * 𝒞        p.2^2 by ring,
+      show -(p.1 * 𝒜        p.2)^2 = -p.1^2 * 𝒜        p.2^2 by ring]
+    have hsum : -p.1^2 * 𝒞        p.2^2 + -p.1^2 * 𝒜        p.2^2 = -p.1^2 := by
+      nlinarith [congrArg (p.1^2 * ·) (𝒾                      p.2)]
+    have hex := congrArg 𝒳        hsum
+    rw [𝕞           ] at hex
+    calc _ = p.1 * (𝒦         p.1)^2 * (𝒳        (-p.1^2 * 𝒞        p.2^2) *
+          𝒳        (-p.1^2 * 𝒜        p.2^2)) * (𝒦         (𝒞        p.2) * 𝒦         (𝒜        p.2)) := by
             ring
-      _ = _ := by rw [Real.sq_sqrt hρ,hex]; ring
+      _ = _ := by rw [𝕘            hρ,hex]; ring
   rw [he,hg,hang] at H
-  apply (eq_div_iff (Real.sqrt_pos.mpr hpi).ne').mpr
-  change (∫ θ in K, h θ) * Real.sqrt Real.pi = _
+  apply (eq_div_iff (𝔙.mpr             hpi).ne').mpr
+  change (∫ θ in K, h θ) * 𝒦         Real.pi = _
   linarith
 lemma square_radius {s D : ℝ} (hs : 0 < s) (hD : 2*s ≤ D) {v : ℂ}
     (hv : v ∈ CoveragePolygon.square s) : CoveragePolygon.square s ⊆ closedBall v D := by
@@ -1208,21 +1215,21 @@ lemma square_radius {s D : ℝ} (hs : 0 < s) (hD : 2*s ≤ D) {v : ℂ}
       (show 0 ≤ s+(a-b) by linarith [ha.1,hb.2])
     nlinarith
   apply closedBall_subset_closedBall hD
-  rw [mem_closedBall,Complex.dist_eq_re_im,Real.sqrt_le_left (by positivity)]
+  rw [mem_closedBall,𝓇                    ,𝓔                 (by positivity)]
   nlinarith [H z.re v.re hz.1 hv.1,H z.im v.im hz.2 hv.2,sq_nonneg s]
 
-noncomputable def lowerCornerDir (θ : ℝ) : ℂ := ⟨-Real.cos θ,-Real.sin θ⟩
+noncomputable def lowerCornerDir (θ : ℝ) : ℂ := ⟨-𝒞        θ,-𝒜        θ⟩
 
 lemma lowerCornerDir_norm (θ : ℝ) : ‖lowerCornerDir θ‖ = 1 := by
-  have H := Complex.sq_norm (lowerCornerDir θ)
-  rw [Complex.normSq_apply] at H
+  have H := 𝓙               (lowerCornerDir θ)
+  rw [𝓌                   ] at H
   dsimp [lowerCornerDir] at H ⊢
-  nlinarith [Real.sin_sq_add_cos_sq θ,norm_nonneg (⟨-Real.cos θ,-Real.sin θ⟩ : ℂ)]
+  nlinarith [𝒾                      θ,norm_nonneg (⟨-𝒞        θ,-𝒜        θ⟩ : ℂ)]
 
 lemma square_corner_limit {s r : ℝ} (hs : 0 < s) (hr : 0 < r) :
     Tendsto (fun n : ℕ => (n:ℝ)^(1/2:ℝ) * ∫ θ in Ioo 0 (Real.pi/2), ∫ t in Ioo 0 r,
       (1-fr (CoveragePolygon.square s) r ((r-t) • lowerCornerDir θ))^n * (r-t))
-      atTop (𝓝 (Real.sqrt 2 * r * s * (Real.Gamma (3/4))^2 / 2)) := by
+      atTop (𝓝 (𝒦         2 * r * s * (𝓢          (3/4))^2 / 2)) := by
   let S := CoveragePolygon.square s
   let ν : Measure ℝ := volume.restrict (Ioo 0 (Real.pi/2))
   haveI : IsFiniteMeasure ν := ⟨by simp [ν]⟩
@@ -1230,46 +1237,46 @@ lemma square_corner_limit {s r : ℝ} (hs : 0 < s) (hr : 0 < r) :
   have ht : volume S ≠ ∞ := by rw [square_volume]; finiteness
   have hv : (0:ℂ) ∈ S := ⟨⟨le_rfl,hs.le⟩,le_rfl,hs.le⟩
   have hD (θ : ℝ) : S ⊆ closedBall (0:ℂ) (r+2*s) := square_radius hs (by linarith) hv
-  have ha (θ : ℝ) (hθ : θ ∈ Ioo 0 (Real.pi/2)) : 0 < Real.cos θ :=
-    Real.cos_pos_of_mem_Ioo ⟨by linarith [hθ.1, Real.pi_pos],hθ.2⟩
-  have hb (θ : ℝ) (hθ : θ ∈ Ioo 0 (Real.pi/2)) : 0 < Real.sin θ :=
-    Real.sin_pos_of_pos_of_lt_pi hθ.1 (by linarith [hθ.2,Real.pi_pos])
+  have ha (θ : ℝ) (hθ : θ ∈ Ioo 0 (Real.pi/2)) : 0 < 𝒞        θ :=
+    𝓃                       ⟨by linarith [hθ.1, 𝒪          ],hθ.2⟩
+  have hb (θ : ℝ) (hθ : θ ∈ Ioo 0 (Real.pi/2)) : 0 < 𝒜        θ :=
+    𝒥                            hθ.1 (by linarith [hθ.2,𝒪          ])
   have hvol (θ) (hθ : θ ∈ Ioo 0 (Real.pi/2)) :
-      (volume (vertexSection S 0 (lowerCornerDir θ))).toReal = 1/(2*Real.cos θ*Real.sin θ) := by
+      (volume (vertexSection S 0 (lowerCornerDir θ))).toReal = 1/(2*𝒞        θ*𝒜        θ) := by
     rw [show vertexSection S 0 (lowerCornerDir θ) = _ from square_vertex_section hs _ _]
     exact quadrantTriangle_area (ha θ hθ) (hb θ hθ)
   have he (θ) (hθ : θ ∈ Ioo 0 (Real.pi/2)) :
       0 < (volume (vertexSection S 0 (lowerCornerDir θ))).toReal := by
     rw [hvol θ hθ]; exact one_div_pos.mpr (mul_pos (mul_pos (by norm_num) (ha θ hθ)) (hb θ hθ))
   have hm : Measurable lowerCornerDir := by
-    exact Complex.measurableEquivRealProd.symm.measurable.comp
-      ((Real.continuous_cos.neg.measurable).prodMk (Real.continuous_sin.neg.measurable))
+    exact 𝒩.symm.measurable.comp                              
+      ((𝕡.neg.measurable                  ).prodMk (𝕠.neg.measurable                  ))
   have H := finite_face_limit (square_measurable s) (square_convex s) h0 ht hr
     (show r ≤ r+2*s by linarith) ν (fun _ => 0) lowerCornerDir measurable_const hm (fun _ => hv)
     lowerCornerDir_norm hD
     (by filter_upwards [ae_restrict_mem (μ:=volume) (measurableSet_Ioo (a:=(0:ℝ)) (b:=Real.pi/2))]
-          with θ hθ; exact (ENNReal.toReal_pos_iff.mp (he θ hθ)).2.ne)
+          with θ hθ; exact (𝒽.mp                      (he θ hθ)).2.ne)
     (by filter_upwards [ae_restrict_mem (μ:=volume) (measurableSet_Ioo (a:=(0:ℝ)) (b:=Real.pi/2))]
-          with θ hθ; exact (ENNReal.toReal_pos_iff.mp (he θ hθ)).1.ne')
+          with θ hθ; exact (𝒽.mp                      (he θ hθ)).1.ne')
   simp only [faceGap, zero_add] at H
   convert H using 2
-  have hΓ := Real.Gamma_add_one (s:=1/2) (by norm_num)
-  rw [Real.Gamma_one_half_eq] at hΓ
+  have hΓ := 𝓴                  (s:=1/2) (by norm_num)
+  rw [𝓨                     ] at hΓ
   have hcalc : (∫ θ, ((volume (vertexSection S 0 (lowerCornerDir θ))).toReal / (volume S).toReal)^(-(1/2):ℝ)
-          * Real.Gamma (3/2) * r ∂ν) =
-      ((Real.sqrt 2*s)*(Real.sqrt Real.pi/2)*r) * ∫ θ in Ioo 0 (Real.pi/2),
-        Real.sqrt (Real.cos θ) * Real.sqrt (Real.sin θ) := by
+          * 𝓢          (3/2) * r ∂ν) =
+      ((𝒦         2*s)*(𝒦         Real.pi/2)*r) * ∫ θ in Ioo 0 (Real.pi/2),
+        𝒦         (𝒞        θ) * 𝒦         (𝒜        θ) := by
     rw [← integral_const_mul]
     apply setIntegral_congr_fun measurableSet_Ioo
     intro θ hθ
     dsimp only
     have hcθ := ha θ hθ
     have hsθ := hb θ hθ
-    rw [hvol θ hθ,show (volume S).toReal = _ from congrArg ENNReal.toReal (square_volume s),ENNReal.toReal_pow,ENNReal.toReal_ofReal hs.le,
-      Real.rpow_neg (by positivity : 0 ≤ 1/(2*Real.cos θ*Real.sin θ)/s^2), ← Real.sqrt_eq_rpow,
+    rw [hvol θ hθ,show (volume S).toReal = _ from congrArg 𝔫              (square_volume s),𝓏                 ,𝒢                     hs.le,
+      𝔀             (by positivity : 0 ≤ 1/(2*𝒞        θ*𝒜        θ)/s^2), ← 𝓋                ,
       show (3/2:ℝ) = 1/2+1 by norm_num,hΓ]
-    rw [div_div,one_div,Real.sqrt_inv,inv_inv,Real.sqrt_mul (by positivity : 0 ≤ 2*Real.cos θ*Real.sin θ),
-      Real.sqrt_mul (by positivity : 0 ≤ 2*Real.cos θ),Real.sqrt_mul (by norm_num),Real.sqrt_sq hs.le]
+    rw [div_div,one_div,𝔚            ,inv_inv,𝓒             (by positivity : 0 ≤ 2*𝒞        θ*𝒜        θ),
+      𝓒             (by positivity : 0 ≤ 2*𝒞        θ),𝓒             (by norm_num),𝕕            hs.le]
     ring
   rw [hcalc, square_angle_gamma]
   field_simp
@@ -1291,10 +1298,10 @@ lemma square_edge_limit {s r : ℝ} (hs : 0 < s) (hr : 0 < r) :
     (by simp) (fun θ => square_radius hs (by linarith) (hv θ)) (by
       filter_upwards [ae_restrict_mem (μ:=volume) (measurableSet_Ioo (a:=(0:ℝ)) (b:=s))] with x hx
       rw [hv' x hx,square_bottom_section hx]
-      change volume (Complex.im ⁻¹' Ico 0 1) = ∞
-      rw [volume_by_vertical_slices _ (measurableSet_Ico.preimage Complex.continuous_im.measurable)]
+      change volume (𝔡          ⁻¹' Ico 0 1) = ∞
+      rw [volume_by_vertical_slices _ (measurableSet_Ico.preimage 𝒴.measurable                    )]
       change (∫⁻ _ : ℝ, volume (Ico (0:ℝ) 1)) = ∞
-      simp [Real.volume_Ico])
+      simp [𝓺              ])
   apply H.congr fun n => ?_
   congr 1
   apply setIntegral_congr_fun measurableSet_Ioo
@@ -1305,7 +1312,7 @@ noncomputable def squareTurn (s : ℝ) (z : ℂ) : ℂ := ⟨s-z.im,z.re⟩
 lemma squareTurn_isometry (s : ℝ) : Isometry (squareTurn s) := by
   apply Isometry.of_dist_eq
   intro z w
-  rw [Complex.dist_eq_re_im,Complex.dist_eq_re_im]
+  rw [𝓇                    ,𝓇                    ]
   unfold squareTurn
   congr 1
   dsimp only
@@ -1315,17 +1322,17 @@ lemma squareTurn_iter_iso (s : ℝ) (n : ℕ) : Isometry ((squareTurn s)^[n]) :=
   induction n with
   | zero => exact isometry_id
   | succ n ih =>
-    rw [Function.iterate_succ]
+    rw [𝔥                    ]
     exact ih.comp (squareTurn_isometry s)
 
 lemma squareTurn_preserving (s : ℝ) : MeasurePreserving (squareTurn s) := by
-  letI : Fact (Module.finrank ℝ ℂ = 2) := ⟨Complex.finrank_real_complex⟩
-  let e := Complex.orientation.rotation ((Real.pi/2 : ℝ) : Real.Angle)
+  letI : Fact (Module.finrank ℝ ℂ = 2) := ⟨𝓂                           ⟩
+  let e := 𝓫.rotation                   ((Real.pi/2 : ℝ) : 𝔊         )
   have he (z : ℂ) : e z = Complex.I*z := by
-    simp [e, Complex.rotation, Complex.exp_mul_I, ← Complex.ofReal_cos, ← Complex.ofReal_sin]
+    simp [e, 𝓵               , 𝓲                , ← 𝓑                 , ← 𝓐                 ]
   have h : squareTurn s = (fun z : ℂ => (s:ℂ)+z) ∘ e := by
     funext z
-    apply Complex.ext <;> simp [squareTurn,he, Function.comp, Complex.I_mul_re, Complex.I_mul_im,sub_eq_add_neg]
+    apply 𝒵           <;> simp [squareTurn,he, 𝓪            , 𝕆               , 𝕊               ,sub_eq_add_neg]
   rw [h]
   exact (measurePreserving_add_left volume (s:ℂ)).comp e.measurePreserving
 
@@ -1360,20 +1367,20 @@ lemma squareShell_dir {s r : ℝ} (hs : 0 ≤ s) (j : Fin 4) {z : ℂ} (hz : z �
 lemma squareShell_disjoint {s r : ℝ} (hs : 0 ≤ s) :
     Pairwise (fun i j => Disjoint (squareShell s r i) (squareShell s r j)) := by
   intro i j hij
-  rw [Set.disjoint_left]
+  rw [𝓘                ]
   intro z hi hj
   have h1 := squareShell_dir hs i hi
   have h2 := squareShell_dir hs j hj
-  fin_cases i <;> fin_cases j <;> norm_num [Function.iterate_succ_apply',squareTurn] at h1 h2 hij <;> grind
+  fin_cases i <;> fin_cases j <;> norm_num [𝓁                           ,squareTurn] at h1 h2 hij <;> grind
 
 lemma squareShell_base_disjoint {s r : ℝ} (hs : 0 ≤ s) :
     Disjoint (CoveragePolygon.square s) (⋃ j, squareShell s r j) := by
-  rw [Set.disjoint_left]
+  rw [𝓘                ]
   intro z hz hzz
   obtain ⟨j,hj⟩ := mem_iUnion.mp hzz
   have h1 := squareShell_dir hs j hj
   change (0 ≤ z.re ∧ z.re ≤ s) ∧ (0 ≤ z.im ∧ z.im ≤ s) at hz
-  fin_cases j <;> norm_num [Function.iterate_succ_apply',squareTurn] at h1 <;> grind
+  fin_cases j <;> norm_num [𝓁                           ,squareTurn] at h1 <;> grind
 
 lemma square_covered_subset {s r : ℝ} (hr : 0 ≤ r) {z w : ℂ} (hw : w ∈ CoveragePolygon.square s)
     (hz : dist z w ≤ r) : z ∈ roundedSquare s r := by
@@ -1386,7 +1393,7 @@ lemma square_covered_subset {s r : ℝ} (hr : 0 ≤ r) {z w : ℂ} (hw : w ∈ C
     have H1 := hno 1
     have H2 := hno 2
     have H3 := hno 3
-    norm_num [Function.iterate_succ_apply',squareTurn] at H0 H1 H2 H3
+    norm_num [𝓁                           ,squareTurn] at H0 H1 H2 H3
     change ¬ ((0 ≤ z.re ∧ z.re ≤ s) ∧ (0 ≤ z.im ∧ z.im ≤ s)) at h
     have hs := hw.1.1.trans hw.1.2
     grind
@@ -1399,9 +1406,9 @@ lemma square_covered_subset {s r : ℝ} (hr : 0 ≤ r) {z w : ℂ} (hw : w ∈ C
     intro n
     induction n with
     | zero => exact hw
-    | succ n ih => rw [Function.iterate_succ_apply',squareTurn_mem]; exact ih
+    | succ n ih => rw [𝓁                           ,squareTurn_mem]; exact ih
   have hd : dist Z W ≤ r := by simpa only [Z,W,(squareTurn_iter_iso s j.val).dist_eq] using hz
-  rw [Complex.dist_eq_re_im,Real.sqrt_le_left hr] at hd
+  rw [𝓇                    ,𝓔                 hr] at hd
   change Z.im < 0 ∧ Z.re ≤ s at hj
   change Z ∈ bottomStrip s r ∪ cornerDisk r
   by_cases hZ : 0 ≤ Z.re
@@ -1411,19 +1418,19 @@ lemma square_covered_subset {s r : ℝ} (hr : 0 ≤ r) {z w : ℂ} (hw : w ∈ C
     nlinarith [sq_nonneg (Z.re-W.re),sq_nonneg W.im,mul_nonpos_of_nonpos_of_nonneg hj.1.le hw0]
   · right
     refine ⟨lt_of_not_ge hZ,hj.1,?_⟩
-    rw [← sq_le_sq₀ (norm_nonneg _) hr,Complex.sq_norm,Complex.normSq_apply]
+    rw [← sq_le_sq₀ (norm_nonneg _) hr,𝓙              ,𝓌                   ]
     have hw0 : 0 ≤ W.im := hW.2.1
     have hw1 : 0 ≤ W.re := hW.1.1
     nlinarith [sq_nonneg W.im,sq_nonneg W.re,mul_nonpos_of_nonpos_of_nonneg hj.1.le hw0,
       mul_nonpos_of_nonpos_of_nonneg (le_of_not_ge hZ) hw1]
 
 lemma bottomStrip_measurable (s r : ℝ) : MeasurableSet (bottomStrip s r) :=
-  (measurableSet_Icc.preimage Complex.continuous_re.measurable).inter
-    (measurableSet_Ico.preimage Complex.continuous_im.measurable)
+  (measurableSet_Icc.preimage 𝓈.measurable                    ).inter
+    (measurableSet_Ico.preimage 𝒴.measurable                    )
 
 lemma cornerDisk_measurable (r : ℝ) : MeasurableSet (cornerDisk r) :=
-  (measurableSet_lt Complex.continuous_re.measurable measurable_const).inter
-    ((measurableSet_lt Complex.continuous_im.measurable measurable_const).inter
+  (measurableSet_lt 𝓈.measurable                     measurable_const).inter
+    ((measurableSet_lt 𝒴.measurable                     measurable_const).inter
       (measurableSet_le continuous_norm.measurable measurable_const))
 
 lemma bottomCell_measurable (s r : ℝ) : MeasurableSet (bottomCell s r) :=
@@ -1442,7 +1449,7 @@ lemma bottom_finite {s r : ℝ} (hs : 0 < s) (hr : 0 < r) : volume (bottomCell s
   rcases hz with h | h
   · have hx : z.re ∈ Icc 0 s := h.1
     have hy : z.im ∈ Ico (-r) 0 := h.2
-    rw [← sq_le_sq₀ (norm_nonneg _) (add_nonneg hs.le hr.le),Complex.sq_norm, Complex.normSq_apply]
+    rw [← sq_le_sq₀ (norm_nonneg _) (add_nonneg hs.le hr.le),𝓙              , 𝓌                   ]
     nlinarith [mul_nonneg (sub_nonneg.mpr hx.2) (add_nonneg hs.le hx.1),
       mul_nonneg (show 0 ≤ r+z.im by linarith [hy.1]) (show 0 ≤ r-z.im by linarith [hy.2]),mul_pos hs hr]
   · linarith [h.2.2]
@@ -1462,21 +1469,21 @@ lemma cornerDisk_integral {r : ℝ} (hr : 0 < r) (F : ℂ → ℝ) (hF : Measura
   change (∫ z in A, F (-z)) = _ at hpre
   rw [← hpre]
   let J := Ioo 0 (Real.pi/2)
-  have hpi := Real.pi_pos
+  have hpi := 𝒪          
   have hchar (ρ θ : ℝ) (hρ : 0 < ρ) (hθ : θ ∈ Ioo (-Real.pi) Real.pi) :
       pol 0 ρ θ ∈ A ↔ ρ ∈ Ioc 0 r ∧ θ ∈ J := by
     change ((-(pol 0 ρ θ)).re < 0 ∧ (-(pol 0 ρ θ)).im < 0 ∧ ‖-(pol 0 ρ θ)‖ ≤ r) ↔ _
     rw [norm_neg,norm_pol_zero ρ θ hρ.le]
-    simp only [pol, zero_add,Complex.neg_re,Complex.neg_im,Complex.mul_re,Complex.mul_im,
-      Complex.ofReal_re,Complex.ofReal_im,Complex.add_re,Complex.add_im,Complex.I_re,Complex.I_im,
+    simp only [pol, zero_add,𝕀             ,𝕁             ,𝓊             ,𝓚             ,
+      𝒷                ,𝒱                ,𝒸             ,𝒻             ,𝔗           ,𝔘           ,
       zero_mul,mul_zero,mul_one,add_zero,zero_add,sub_zero,neg_lt_zero,mul_pos_iff_of_pos_left hρ]
-    change (0 < Real.cos θ ∧ 0 < Real.sin θ ∧ ρ ≤ r) ↔ (0 < ρ ∧ ρ ≤ r) ∧ 0 < θ ∧ θ < Real.pi/2
+    change (0 < 𝒞        θ ∧ 0 < 𝒜        θ ∧ ρ ≤ r) ↔ (0 < ρ ∧ ρ ≤ r) ∧ 0 < θ ∧ θ < Real.pi/2
     constructor
     · rintro ⟨hc,hs,h⟩
-      exact ⟨⟨hρ,h⟩,lt_of_not_ge (fun hh => hs.not_ge (Real.sin_nonpos_of_nonpos_of_neg_pi_le hh hθ.1.le)),
-        lt_of_not_ge (fun hh => hc.not_ge (Real.cos_nonpos_of_pi_div_two_le_of_le hh (by linarith [hθ.2])))⟩
+      exact ⟨⟨hρ,h⟩,lt_of_not_ge (fun hh => hs.not_ge (𝓍                                      hh hθ.1.le)),
+        lt_of_not_ge (fun hh => hc.not_ge (𝓭                                      hh (by linarith [hθ.2])))⟩
     · rintro ⟨⟨_,h⟩,hs,hc⟩
-      exact ⟨Real.cos_pos_of_mem_Ioo ⟨by linarith,hc⟩,Real.sin_pos_of_pos_of_lt_pi hs (by linarith),h⟩
+      exact ⟨𝓃                       ⟨by linarith,hc⟩,𝒥                            hs (by linarith),h⟩
   rw [polar_flip (fun z => F (-z)) (hF.comp measurable_neg) C (fun z => hC _) 0 A hm J
     measurableSet_Ioo r hr.le (fun θ hθ => ⟨by linarith [hθ.1],by linarith [hθ.2]⟩) hchar]
   apply setIntegral_congr_fun measurableSet_Ioo
@@ -1484,7 +1491,7 @@ lemma cornerDisk_integral {r : ℝ} (hr : 0 < r) (F : ℂ → ℝ) (hF : Measura
   apply setIntegral_congr_fun measurableSet_Ioo
   intro t _
   have he : -(pol 0 (r-t) θ) = (r-t) • lowerCornerDir θ := by
-    apply Complex.ext <;> simp [pol,lowerCornerDir,Complex.mul_re,Complex.mul_im,← Complex.ofReal_cos,← Complex.ofReal_sin] <;> ring
+    apply 𝒵           <;> simp [pol,lowerCornerDir,𝓊             ,𝓚             ,← 𝓑                 ,← 𝓐                 ] <;> ring
   dsimp only
   rw [he]
 
@@ -1492,21 +1499,21 @@ lemma bottomStrip_integral {s r : ℝ} (hs : 0 < s) (hr : 0 < r) (F : ℂ → �
     (C : ℝ) (hC : ∀ z, |F z| ≤ C) :
     ∫ z in bottomStrip s r, F z =
       ∫ x in Ioo 0 s, ∫ t in Ioo 0 r, F ((x:ℂ)+(r-t) • (-Complex.I)) := by
-  let e := Complex.measurableEquivRealProd.symm
-  have H := (MeasurePreserving.symm Complex.measurableEquivRealProd Complex.volume_preserving_equiv_real_prod).setIntegral_preimage_emb
+  let e := 𝒩.symm                              
+  have H := (MeasurePreserving.symm 𝒩                               𝒿                                        ).setIntegral_preimage_emb
     e.measurableEmbedding F (bottomStrip s r)
   change (∫ p in Icc 0 s ×ˢ Ico (-r) 0, F (e p)) = _ at H
   rw [← H, Measure.volume_eq_prod]
   have hi : IntegrableOn (fun p : ℝ × ℝ => F (e p)) (Icc 0 s ×ˢ Ico (-r) 0) (volume.prod volume) := by
     apply Measure.integrableOn_of_bounded (M:=C)
-    · rw [Measure.prod_prod]; exact ENNReal.mul_ne_top (by simp) (by simp)
+    · rw [Measure.prod_prod]; exact 𝓠                  (by simp) (by simp)
     · exact (hF.comp e.measurable).aestronglyMeasurable
-    · exact ae_of_all _ (fun z => (Real.norm_eq_abs _).symm ▸ hC _)
+    · exact ae_of_all _ (fun z => (𝒰                _).symm ▸ hC _)
   rw [setIntegral_prod _ hi,integral_Icc_eq_integral_Ioc,integral_Ioc_eq_integral_Ioo]
   apply setIntegral_congr_fun measurableSet_Ioo
   intro x _
   have he (t : ℝ) : (x:ℂ)+(r-t) • (-Complex.I) = e (x,t+(-r)) := by
-    apply Complex.ext <;> simp [e,Complex.smul_re,Complex.smul_im,smul_eq_mul] <;> ring
+    apply 𝒵           <;> simp [e,𝒬              ,𝒯              ,smul_eq_mul] <;> ring
   simp_rw [he]
   rw [← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le hr.le,
     intervalIntegral.integral_comp_add_right (fun y => F (e (x,y))) (-r),
@@ -1515,11 +1522,11 @@ lemma bottomStrip_integral {s r : ℝ} (hs : 0 < s) (hr : 0 < r) (F : ℂ → �
   exact integral_Ico_eq_integral_Ioc
 
 lemma squareShells_finite {s r : ℝ} (hs : 0 < s) (hr : 0 < r) : volume (⋃ j, squareShell s r j) ≠ ∞ :=
-  ne_top_of_le_ne_top (ENNReal.sum_ne_top.mpr (fun j _ => shell_finite hs hr j))
+  ne_top_of_le_ne_top (𝔭.mpr                  (fun j _ => shell_finite hs hr j))
     (measure_iUnion_fintype_le volume _)
 
 lemma rounded_finite {s r : ℝ} (hs : 0 < s) (hr : 0 < r) : volume (roundedSquare s r) ≠ ∞ :=
-  ne_top_of_le_ne_top (ENNReal.add_ne_top.mpr ⟨by rw [square_volume]; finiteness,squareShells_finite hs hr⟩)
+  ne_top_of_le_ne_top (𝔳.mpr                  ⟨by rw [square_volume]; finiteness,squareShells_finite hs hr⟩)
     (measure_union_le _ _)
 
 lemma rounded_integral {s r : ℝ} (hs : 0 < s) (hr : 0 < r) (F : ℂ → ℝ) (hF : Measurable F)
@@ -1528,16 +1535,16 @@ lemma rounded_integral {s r : ℝ} (hs : 0 < s) (hr : 0 < r) (F : ℂ → ℝ) (
       4*((∫ x in Ioo 0 s, ∫ t in Ioo 0 r, F ((x:ℂ)+(r-t) • (-Complex.I))) +
       ∫ θ in Ioo 0 (Real.pi/2), ∫ t in Ioo 0 r, F ((r-t) • lowerCornerDir θ) * (r-t)) := by
   have hi {A : Set ℂ} (ha : volume A ≠ ∞) : IntegrableOn F A := Measure.integrableOn_of_bounded ha
-    hF.aestronglyMeasurable (ae_of_all _ fun z => (Real.norm_eq_abs _).symm ▸ hC z)
+    hF.aestronglyMeasurable (ae_of_all _ fun z => (𝒰                _).symm ▸ hC z)
   have he (n : ℕ) (z : ℂ) : F ((squareTurn s)^[n] z) = F z := by
     induction n with
     | zero => rfl
-    | succ n ih => rw [Function.iterate_succ_apply',hturn,ih]
+    | succ n ih => rw [𝓁                           ,hturn,ih]
   have hcell (j : Fin 4) : (∫ z in squareShell s r j, F z) = ∫ z in bottomCell s r, F z := by
     have H := ((squareTurn_preserving s).iterate j.val).setIntegral_preimage_emb
       (squareTurn_iter_iso s j.val).isClosedEmbedding.measurableEmbedding F (bottomCell s r)
     simpa only [he,squareShell] using H
-  have hdis : Disjoint (bottomStrip s r) (cornerDisk r) := Set.disjoint_left.mpr
+  have hdis : Disjoint (bottomStrip s r) (cornerDisk r) := 𝓘.mpr                
     (fun z hz hc => (not_lt.mpr hz.1.1) hc.1)
   have hbot : (∫ z in bottomCell s r, F z) = (∫ z in bottomStrip s r, F z) + ∫ z in cornerDisk r, F z :=
     setIntegral_union hdis (cornerDisk_measurable r)
@@ -1559,15 +1566,15 @@ lemma rounded_area {s r : ℝ} (hs : 0 < s) (hr : 0 < r) :
       intervalIntegral.integral_sub (f:=fun _ => r) (g:=fun t => t) (continuous_const.intervalIntegrable _ _)
         (continuous_id.intervalIntegrable _ _), intervalIntegral.integral_const, integral_id]
     simp [smul_eq_mul]; ring
-  simp only [one_mul,ht, setIntegral_const,smul_eq_mul,Measure.real,square_volume,Real.volume_Ioo,
-    ENNReal.toReal_pow,sub_zero,ENNReal.toReal_ofReal hs.le,ENNReal.toReal_ofReal hr.le,
-    ENNReal.toReal_ofReal (show 0 ≤ Real.pi / 2 by positivity),mul_one] at H
+  simp only [one_mul,ht, setIntegral_const,smul_eq_mul,Measure.real,square_volume,𝓩              ,
+    𝓏                 ,sub_zero,𝒢                     hs.le,𝒢                     hr.le,
+    𝒢                     (show 0 ≤ Real.pi / 2 by positivity),mul_one] at H
   rw [H]; ring
 
 theorem square_limit (s r : ℝ) (hs : 0 < s) (hr : 0 < r) :
     Tendsto (fun n : ℕ => (n:ℝ)^(1/2:ℝ) *
       (s^2+4*s*r+Real.pi*r^2-(expected (centerLaw (CoveragePolygon.square s)) n r).toReal))
-      atTop (𝓝 (2*Real.sqrt 2*r*s*(Real.Gamma (3/4))^2)) := by
+      atTop (𝓝 (2*𝒦         2*r*s*(𝓢          (3/4))^2)) := by
   let S := CoveragePolygon.square s
   have h0 : volume S ≠ 0 := by rw [square_volume]; positivity
   have ht : volume S ≠ ∞ := by rw [square_volume]; finiteness
@@ -1599,25 +1606,25 @@ lemma regular_angle {k : ℕ} (hk : 3 ≤ k) : 0 < angle k ∧ angle k < Real.pi
   have hk' : (2:ℝ) < k := by exact_mod_cast (show 2 < k by omega)
   have hk0 : (0:ℝ) < k := by linarith
   constructor
-  · exact div_pos Real.pi_pos hk0
+  · exact div_pos 𝒪           hk0
   · rw [angle,div_lt_div_iff₀ hk0 (by norm_num)]
-    nlinarith [mul_pos (show 0 < (k:ℝ)-2 by linarith) Real.pi_pos]
+    nlinarith [mul_pos (show 0 < (k:ℝ)-2 by linarith) 𝒪          ]
 
-lemma regular_dir_exp (t : ℝ) : direction t = Complex.exp ((t:ℂ)*Complex.I) := by
-  rw [Complex.exp_mul_I,← Complex.ofReal_cos,← Complex.ofReal_sin]
-  apply Complex.ext <;> simp only [direction,Complex.add_re,Complex.add_im,Complex.mul_re,Complex.mul_im,Complex.ofReal_re,Complex.ofReal_im,Complex.I_re,Complex.I_im] <;> ring
+lemma regular_dir_exp (t : ℝ) : direction t = 𝓣           ((t:ℂ)*Complex.I) := by
+  rw [𝓲                ,← 𝓑                 ,← 𝓐                 ]
+  apply 𝒵           <;> simp only [direction,𝒸             ,𝒻             ,𝓊             ,𝓚             ,𝒷                ,𝒱                ,𝔗           ,𝔘           ] <;> ring
 
 lemma regular_vertex_pow {k : ℕ} (R : ℝ) (j : Fin k) :
-    vertex k R j = (R:ℂ) * Complex.exp (2*(Real.pi:ℂ)*Complex.I/k)^j.val := by
-  rw [vertex,regular_dir_exp,← Complex.exp_nat_mul]
+    vertex k R j = (R:ℂ) * 𝓣           (2*(Real.pi:ℂ)*Complex.I/k)^j.val := by
+  rw [vertex,regular_dir_exp,← 𝕃                  ]
   change (R:ℂ) * _ = _
   congr 2
   push_cast [angle]
   ring
 
 lemma regular_zero_mem {k : ℕ} (hk : 3 ≤ k) (R : ℝ) : (0:ℂ) ∈ polygon k R := by
-  let ζ := Complex.exp (2*(Real.pi:ℂ)*Complex.I/k)
-  have hζ := Complex.isPrimitiveRoot_exp k (by omega)
+  let ζ := 𝓣           (2*(Real.pi:ℂ)*Complex.I/k)
+  have hζ := 𝓹                           k (by omega)
   have hsum : ∑ j : Fin k, vertex k R j = 0 := by
     simp_rw [regular_vertex_pow]
     rw [← Finset.mul_sum,Fin.sum_univ_eq_sum_range,hζ.geom_sum_eq_zero (by omega),mul_zero]
@@ -1634,16 +1641,16 @@ lemma regular_vertex_zero {k : ℕ} (hk : 3 ≤ k) (R : ℝ) :
 
 lemma regular_halfplane {k : ℕ} (hk : 3 ≤ k) {R : ℝ} (hR : 0 ≤ R) {z : ℂ}
     (hz : z ∈ polygon k R) :
-    Real.cos (angle k)*z.re + Real.sin (angle k)*z.im ≤ R*Real.cos (angle k) := by
+    𝒞        (angle k)*z.re + 𝒜        (angle k)*z.im ≤ R*𝒞        (angle k) := by
   let a := angle k
-  let P := {z : ℂ | Real.cos a*z.re + Real.sin a*z.im ≤ R*Real.cos a}
+  let P := {z : ℂ | 𝒞        a*z.re + 𝒜        a*z.im ≤ R*𝒞        a}
   have hconv : Convex ℝ P :=
-    (convex_Iic (R*Real.cos a)).linear_preimage ((Real.cos a) • Complex.reLm + (Real.sin a) • Complex.imLm)
+    (convex_Iic (R*𝒞        a)).linear_preimage ((𝒞        a) • 𝓾            + (𝒜        a) • 𝓿           )
   apply (convexHull_min (t:=P) _ hconv) hz
   rintro _ ⟨j,rfl⟩
   have ha := regular_angle hk
   have hka : (k:ℝ)*a = Real.pi := by dsimp [a,angle]; field_simp
-  have hangle : Real.cos (2*((j.val:ℝ)*a)-a) ≤ Real.cos a := by
+  have hangle : 𝒞        (2*((j.val:ℝ)*a)-a) ≤ 𝒞        a := by
     by_cases hj : j.val = 0
     · simp [hj]
     have hj0 : (1:ℝ) ≤ j.val := by exact_mod_cast (show 1 ≤ j.val by omega)
@@ -1653,23 +1660,23 @@ lemma regular_halfplane {k : ℕ} (hk : 3 ≤ k) {R : ℝ} (hR : 0 ≤ R) {z : �
     let u := 2*((j.val:ℝ)*a)-a
     have hu : a ≤ u := by dsimp [u]; nlinarith [mul_le_mul_of_nonneg_right hj0 ha.1.le]
     have hu' : u ≤ 2*Real.pi-a := by dsimp [u]; nlinarith [mul_le_mul_of_nonneg_right hj1 ha.1.le]
-    change Real.cos u ≤ Real.cos a
+    change 𝒞        u ≤ 𝒞        a
     by_cases h : u ≤ Real.pi
-    · exact Real.strictAntiOn_cos.antitoneOn ⟨ha.1.le,by linarith [ha.2,Real.pi_pos]⟩ ⟨ha.1.le.trans hu,h⟩ hu
-    · rw [← Real.cos_two_pi_sub u]
-      apply Real.strictAntiOn_cos.antitoneOn
-      · exact ⟨ha.1.le,by linarith [ha.2,Real.pi_pos]⟩
+    · exact 𝔃.antitoneOn                     ⟨ha.1.le,by linarith [ha.2,𝒪          ]⟩ ⟨ha.1.le.trans hu,h⟩ hu
+    · rw [← 𝔉                   u]
+      apply 𝔃.antitoneOn                    
+      · exact ⟨ha.1.le,by linarith [ha.2,𝒪          ]⟩
       · constructor <;> linarith [show 0<a from ha.1]
       · linarith
-  rw [Real.cos_sub] at hangle
-  change Real.cos a*(vertex k R j).re + Real.sin a*(vertex k R j).im ≤ R*Real.cos a
-  simp only [vertex, Complex.smul_re,Complex.smul_im,smul_eq_mul,direction]
-  change Real.cos a*(R*Real.cos (2*((j.val:ℝ)*a))) + Real.sin a*(R*Real.sin (2*((j.val:ℝ)*a))) ≤ _
+  rw [𝕟           ] at hangle
+  change 𝒞        a*(vertex k R j).re + 𝒜        a*(vertex k R j).im ≤ R*𝒞        a
+  simp only [vertex, 𝒬              ,𝒯              ,smul_eq_mul,direction]
+  change 𝒞        a*(R*𝒞        (2*((j.val:ℝ)*a))) + 𝒜        a*(R*𝒜        (2*((j.val:ℝ)*a))) ≤ _
   nlinarith [mul_le_mul_of_nonneg_left hangle hR]
 
 lemma regular_conj_mem {k : ℕ} (hk : 3 ≤ k) (R : ℝ) {z : ℂ} (hz : z ∈ polygon k R) :
     (starRingEnd ℂ) z ∈ polygon k R := by
-  let f := Complex.conjLIE.toLinearEquiv.toLinearMap
+  let f := 𝓧.toLinearEquiv.toLinearMap              
   have H : f '' (polygon k R) ⊆ polygon k R := by
     rw [polygon,f.image_convexHull]
     apply convexHull_min _ (convex_convexHull _ _)
@@ -1687,34 +1694,34 @@ lemma regular_conj_mem {k : ℕ} (hk : 3 ≤ k) (R : ℝ) {z : ℂ} (hz : z ∈ 
       rw [Nat.cast_sub j.isLt.le]
       field_simp
     change (starRingEnd ℂ) (vertex k R j) = vertex k R l
-    apply Complex.ext <;> simp only [vertex,Complex.smul_re,Complex.smul_im,smul_eq_mul,direction,
-      Complex.conj_re,Complex.conj_im,hangle,Real.cos_two_pi_sub,Real.sin_two_pi_sub] <;> ring
+    apply 𝒵           <;> simp only [vertex,𝒬              ,𝒯              ,smul_eq_mul,direction,
+      𝔏              ,𝔐              ,hangle,𝔉                  ,𝕚                  ] <;> ring
   exact H (mem_image_of_mem f hz)
 
 lemma regular_halfplane_neg {k : ℕ} (hk : 3 ≤ k) {R : ℝ} (hR : 0 ≤ R) {z : ℂ}
     (hz : z ∈ polygon k R) :
-    Real.cos (angle k)*z.re - Real.sin (angle k)*z.im ≤ R*Real.cos (angle k) := by
+    𝒞        (angle k)*z.re - 𝒜        (angle k)*z.im ≤ R*𝒞        (angle k) := by
   simpa [sub_eq_add_neg] using regular_halfplane hk hR (regular_conj_mem hk R hz)
 
 lemma regular_neighbour {k : ℕ} (hk : 3 ≤ k) (R : ℝ) :
-    (⟨R*Real.cos (2*angle k), R*Real.sin (2*angle k)⟩:ℂ) ∈ polygon k R := by
+    (⟨R*𝒞        (2*angle k), R*𝒜        (2*angle k)⟩:ℂ) ∈ polygon k R := by
   have h := subset_convexHull ℝ (range (vertex k R)) (mem_range_self (⟨1,by omega⟩ : Fin k))
   convert h using 1 <;> try rfl
-  apply Complex.ext <;> simp [vertex,direction]
+  apply 𝒵           <;> simp [vertex,direction]
 
 lemma regular_neighbour_neg {k : ℕ} (hk : 3 ≤ k) (R : ℝ) :
-    (⟨R*Real.cos (2*angle k), -(R*Real.sin (2*angle k))⟩:ℂ) ∈ polygon k R :=
+    (⟨R*𝒞        (2*angle k), -(R*𝒜        (2*angle k))⟩:ℂ) ∈ polygon k R :=
   regular_conj_mem hk R (regular_neighbour hk R)
 /-- A linear image of the positive quadrant gives coordinates along the two rays of a vertex. -/
 noncomputable def rayMap (u w : ℂ) : ℂ →ₗ[ℝ] ℂ :=
-  Complex.reLm.smulRight u + Complex.imLm.smulRight w
+  𝓾.smulRight            u + 𝓿.smulRight            w
 
 lemma rayMap_apply (u w z : ℂ) : rayMap u w z = z.re • u + z.im • w := rfl
 
 lemma rayMap_det (u w : ℂ) :
     (rayMap u w).det = u.re*w.im - u.im*w.re := by
-  rw [← LinearMap.det_toMatrix Complex.basisOneI,Matrix.det_fin_two]
-  simp [LinearMap.toMatrix_apply, rayMap, Complex.basisOneI, mul_comm]
+  rw [← LinearMap.det_toMatrix 𝔈                ,Matrix.det_fin_two]
+  simp [LinearMap.toMatrix_apply, rayMap, 𝔈                , mul_comm]
 
 lemma two_ray_entry {S : Set ℂ} (hc : Convex ℝ S) {v u w : ℂ}
     (hv : v ∈ S) {d : ℝ} (hd : 0 < d) (hu : v+d • u ∈ S) (hw : v+d • w ∈ S)
@@ -1732,8 +1739,8 @@ lemma two_ray_entry {S : Set ℂ} (hc : Convex ℝ S) {v u w : ℂ}
   refine ⟨d/m,div_pos hd hm,?_⟩
   convert h4 using 1
   rw [rayMap_apply]
-  apply Complex.ext <;> simp only [Complex.add_re,Complex.add_im,Complex.sub_re,Complex.sub_im,
-    Complex.smul_re,Complex.smul_im,smul_eq_mul,a,b]
+  apply 𝒵           <;> simp only [𝒸             ,𝒻             ,𝓉             ,𝓆             ,
+    𝒬              ,𝒯              ,smul_eq_mul,a,b]
   all_goals field_simp; dsimp [m]; ring
 
 lemma raySection_image {S : Set ℂ} (hc : Convex ℝ S) {v u w e : ℂ} (hv : v ∈ S)
@@ -1747,7 +1754,7 @@ lemma raySection_image {S : Set ℂ} (hc : Convex ℝ S) {v u w e : ℂ} (hv : v
     rw [add_sub_cancel_left] at h
     refine ⟨t⁻¹ • p,?_,?_⟩
     · change 0 ≤ (t⁻¹ • p).re ∧ 0 ≤ (t⁻¹ • p).im ∧ _ < 1
-      simp only [Complex.smul_re,Complex.smul_im,smul_eq_mul]
+      simp only [𝒬              ,𝒯              ,smul_eq_mul]
       refine ⟨mul_nonneg (inv_nonneg.mpr ht.le) hp,mul_nonneg (inv_nonneg.mpr ht.le) hq,?_⟩
       have hh := congrArg (fun z => inner ℝ z e) h
       simp only [rayMap_apply, real_inner_smul_left,inner_add_left] at hh
@@ -1759,87 +1766,87 @@ lemma raySection_image {S : Set ℂ} (hc : Convex ℝ S) {v u w e : ℂ} (hv : v
     rw [rayMap_apply,inner_add_left,real_inner_smul_left,real_inner_smul_left]
     linarith [hp.2.2]
 
-noncomputable def edgeUp (a : ℝ) : ℂ := ⟨-Real.sin a,Real.cos a⟩
-noncomputable def edgeDown (a : ℝ) : ℂ := ⟨-Real.sin a,-Real.cos a⟩
+noncomputable def edgeUp (a : ℝ) : ℂ := ⟨-𝒜        a,𝒞        a⟩
+noncomputable def edgeDown (a : ℝ) : ℂ := ⟨-𝒜        a,-𝒞        a⟩
 
 lemma regular_ray_image {k : ℕ} (hk : 3 ≤ k) {R : ℝ} (hR : 0 < R) (θ : ℝ) :
     vertexSection (polygon k R) (R:ℂ) (direction θ) =
     rayMap (edgeUp (angle k)) (edgeDown (angle k)) ''
-      quadrantTriangle (Real.sin (angle k-θ)) (Real.sin (angle k+θ)) := by
+      quadrantTriangle (𝒜        (angle k-θ)) (𝒜        (angle k+θ)) := by
   let a := angle k
   have ha := regular_angle hk
-  have hs : 0 < Real.sin a := Real.sin_pos_of_pos_of_lt_pi ha.1 (by linarith [ha.2,Real.pi_pos])
-  have hc : 0 < Real.cos a := Real.cos_pos_of_mem_Ioo ⟨by linarith [ha.1,Real.pi_pos],ha.2⟩
-  let d := 2*R*Real.sin a
+  have hs : 0 < 𝒜        a := 𝒥                            ha.1 (by linarith [ha.2,𝒪          ])
+  have hc : 0 < 𝒞        a := 𝓃                       ⟨by linarith [ha.1,𝒪          ],ha.2⟩
+  let d := 2*R*𝒜        a
   have hd : 0 < d := by dsimp [d]; positivity
   have hUp : (R:ℂ)+d • edgeUp a ∈ polygon k R := by
     convert regular_neighbour hk R using 1
-    apply Complex.ext <;> simp only [edgeUp, d,Complex.add_re,Complex.add_im,Complex.smul_re,Complex.smul_im,
-      smul_eq_mul,Complex.ofReal_re, Complex.ofReal_im,zero_add,Real.sin_two_mul,Real.cos_two_mul] <;>
-      dsimp only [a] at * <;> nlinarith [congrArg (R * ·) (Real.sin_sq_add_cos_sq (angle k))]
+    apply 𝒵           <;> simp only [edgeUp, d,𝒸             ,𝒻             ,𝒬              ,𝒯              ,
+      smul_eq_mul,𝒷                , 𝒱                ,zero_add,𝓦               ,𝔔               ] <;>
+      dsimp only [a] at * <;> nlinarith [congrArg (R * ·) (𝒾                      (angle k))]
   have hDown : (R:ℂ)+d • edgeDown a ∈ polygon k R := by
     convert regular_neighbour_neg hk R using 1
-    apply Complex.ext <;> simp only [edgeDown,d,Complex.add_re,Complex.add_im,Complex.smul_re,Complex.smul_im,
-      smul_eq_mul,Complex.ofReal_re,Complex.ofReal_im,zero_add,Real.sin_two_mul,Real.cos_two_mul] <;>
-      dsimp only [a] at * <;> nlinarith [congrArg (R * ·) (Real.sin_sq_add_cos_sq (angle k))]
+    apply 𝒵           <;> simp only [edgeDown,d,𝒸             ,𝒻             ,𝒬              ,𝒯              ,
+      smul_eq_mul,𝒷                ,𝒱                ,zero_add,𝓦               ,𝔔               ] <;>
+      dsimp only [a] at * <;> nlinarith [congrArg (R * ·) (𝒾                      (angle k))]
   have hA := raySection_image (convex_convexHull ℝ _) (regular_vertex_zero hk R) (e:=direction θ)
     hd hUp hDown (by
       intro z hz
       have hp := regular_halfplane hk hR.le hz
       have hm := regular_halfplane_neg hk hR.le hz
-      let x := ((R-z.re)/Real.sin a + z.im/Real.cos a)/2
-      let y := ((R-z.re)/Real.sin a - z.im/Real.cos a)/2
+      let x := ((R-z.re)/𝒜        a + z.im/𝒞        a)/2
+      let y := ((R-z.re)/𝒜        a - z.im/𝒞        a)/2
       refine ⟨⟨x,y⟩,?_,?_,?_⟩
-      · change 0 ≤ ((R-z.re)/Real.sin a + z.im/Real.cos a)/2
+      · change 0 ≤ ((R-z.re)/𝒜        a + z.im/𝒞        a)/2
         apply div_nonneg _ (by norm_num)
         rw [div_add_div _ _ hs.ne' hc.ne']
         apply div_nonneg _ (mul_pos hs hc).le
-        change Real.cos a*z.re - Real.sin a*z.im ≤ R*Real.cos a at hm
+        change 𝒞        a*z.re - 𝒜        a*z.im ≤ R*𝒞        a at hm
         linarith
-      · change 0 ≤ ((R-z.re)/Real.sin a - z.im/Real.cos a)/2
+      · change 0 ≤ ((R-z.re)/𝒜        a - z.im/𝒞        a)/2
         apply div_nonneg _ (by norm_num)
         rw [div_sub_div _ _ hs.ne' hc.ne']
         apply div_nonneg _ (mul_pos hs hc).le
-        change Real.cos a*z.re + Real.sin a*z.im ≤ R*Real.cos a at hp
+        change 𝒞        a*z.re + 𝒜        a*z.im ≤ R*𝒞        a at hp
         linarith
-      · apply Complex.ext <;> simp only [rayMap_apply,Complex.sub_re,Complex.sub_im,Complex.ofReal_re,Complex.ofReal_im,
-          Complex.add_re,Complex.add_im,Complex.smul_re,Complex.smul_im,smul_eq_mul,edgeUp,edgeDown,x,y]
+      · apply 𝒵           <;> simp only [rayMap_apply,𝓉             ,𝓆             ,𝒷                ,𝒱                ,
+          𝒸             ,𝒻             ,𝒬              ,𝒯              ,smul_eq_mul,edgeUp,edgeDown,x,y]
         all_goals field_simp; ring)
   unfold polygon
   rw [hA]
-  congr 2 <;> simp [Complex.inner,Complex.mul_re,edgeUp,edgeDown,direction,Real.sin_sub,Real.sin_add,a] <;> ring
+  congr 2 <;> simp [𝓬            ,𝓊             ,edgeUp,edgeDown,direction,𝔢           ,𝔣           ,a] <;> ring
 
 lemma regular_vertex_area {k : ℕ} (hk : 3 ≤ k) {R θ : ℝ} (hR : 0 < R) (hθ : θ ∈ Ioo 0 (angle k)) :
     (volume (vertexSection (polygon k R) (R:ℂ) (direction θ))).toReal =
-    Real.sin (2*angle k)/(2*(Real.sin (angle k)^2-Real.sin θ^2)) := by
+    𝒜        (2*angle k)/(2*(𝒜        (angle k)^2-𝒜        θ^2)) := by
   let a := angle k
   have ha := regular_angle hk
-  have h1 : 0 < Real.sin (angle k-θ) := Real.sin_pos_of_pos_of_lt_pi (sub_pos.mpr hθ.2)
-    (by linarith [ha.2,hθ.1,Real.pi_pos])
-  have h2 : 0 < Real.sin (angle k+θ) := Real.sin_pos_of_pos_of_lt_pi (add_pos ha.1 hθ.1)
+  have h1 : 0 < 𝒜        (angle k-θ) := 𝒥                            (sub_pos.mpr hθ.2)
+    (by linarith [ha.2,hθ.1,𝒪          ])
+  have h2 : 0 < 𝒜        (angle k+θ) := 𝒥                            (add_pos ha.1 hθ.1)
     (by linarith [ha.2,hθ.2])
-  have hs : 0 < Real.sin a := Real.sin_pos_of_pos_of_lt_pi ha.1 (by linarith [ha.2,Real.pi_pos])
-  have hc : 0 < Real.cos a := Real.cos_pos_of_mem_Ioo ⟨by linarith [ha.1,Real.pi_pos],ha.2⟩
-  rw [regular_ray_image hk hR,Measure.addHaar_image_linearMap,rayMap_det,ENNReal.toReal_mul,
-    ENNReal.toReal_ofReal (abs_nonneg _),quadrantTriangle_area h1 h2]
-  change |(-Real.sin a)*(-Real.cos a)-(Real.cos a)*(-Real.sin a)| * (1/(2*Real.sin (a-θ)*Real.sin (a+θ))) =
-    Real.sin (2*a)/(2*(Real.sin a^2-Real.sin θ^2))
-  have hid : Real.sin (a-θ)*Real.sin (a+θ) = Real.sin a^2-Real.sin θ^2 := by
-    rw [Real.sin_add,Real.sin_sub]
-    nlinarith [congrArg (Real.sin a^2 * ·) (Real.sin_sq_add_cos_sq θ),
-      congrArg (· * Real.sin θ^2) (Real.sin_sq_add_cos_sq a)]
-  rw [← hid,Real.sin_two_mul,abs_of_nonneg (by nlinarith [mul_pos hs hc])]
+  have hs : 0 < 𝒜        a := 𝒥                            ha.1 (by linarith [ha.2,𝒪          ])
+  have hc : 0 < 𝒞        a := 𝓃                       ⟨by linarith [ha.1,𝒪          ],ha.2⟩
+  rw [regular_ray_image hk hR,Measure.addHaar_image_linearMap,rayMap_det,𝓜                 ,
+    𝒢                     (abs_nonneg _),quadrantTriangle_area h1 h2]
+  change |(-𝒜        a)*(-𝒞        a)-(𝒞        a)*(-𝒜        a)| * (1/(2*𝒜        (a-θ)*𝒜        (a+θ))) =
+    𝒜        (2*a)/(2*(𝒜        a^2-𝒜        θ^2))
+  have hid : 𝒜        (a-θ)*𝒜        (a+θ) = 𝒜        a^2-𝒜        θ^2 := by
+    rw [𝔣           ,𝔢           ]
+    nlinarith [congrArg (𝒜        a^2 * ·) (𝒾                      θ),
+      congrArg (· * 𝒜        θ^2) (𝒾                      a)]
+  rw [← hid,𝓦               ,abs_of_nonneg (by nlinarith [mul_pos hs hc])]
   ring
 noncomputable def rot (θ : ℝ) : ℂ ≃ₗᵢ[ℝ] ℂ :=
-  letI : Fact (Module.finrank ℝ ℂ = 2) := ⟨Complex.finrank_real_complex⟩
-  Complex.orientation.rotation (θ : Real.Angle)
+  letI : Fact (Module.finrank ℝ ℂ = 2) := ⟨𝓂                           ⟩
+  𝓫.rotation                   (θ : 𝔊         )
 
 lemma rot_mul (θ : ℝ) (z : ℂ) : rot θ z = direction θ * z := by
   rw [regular_dir_exp]
-  simp [rot,Complex.rotation]
+  simp [rot,𝓵               ]
 
 lemma dir_add (a b : ℝ) : direction (a+b) = direction a * direction b := by
-  simp only [regular_dir_exp,Complex.ofReal_add,add_mul,Complex.exp_add]
+  simp only [regular_dir_exp,𝔸                 ,add_mul,𝕄              ]
 
 lemma rot_add (a b : ℝ) (z : ℂ) : rot (a+b) z = rot a (rot b z) := by
   simp only [rot_mul,dir_add,mul_assoc]
@@ -1847,27 +1854,27 @@ lemma rot_add (a b : ℝ) (z : ℂ) : rot (a+b) z = rot a (rot b z) := by
 lemma dir_zero : direction 0 = 1 := by simp [regular_dir_exp]
 
 lemma dir_neg (a : ℝ) : direction (-a) = (starRingEnd ℂ) (direction a) := by
-  apply Complex.ext <;> simp [direction]
+  apply 𝒵           <;> simp [direction]
 
 lemma pol_dir (ρ θ : ℝ) : pol 0 ρ θ = ρ • direction θ := by
-  apply Complex.ext <;> simp [pol,direction,Complex.mul_re,Complex.mul_im,← Complex.ofReal_cos,← Complex.ofReal_sin]
+  apply 𝒵           <;> simp [pol,direction,𝓊             ,𝓚             ,← 𝓑                 ,← 𝓐                 ]
 
 lemma regular_rotation_image {k : ℕ} (hk : 3 ≤ k) (R : ℝ) :
     rot (2*angle k) '' polygon k R = polygon k R := by
   let e := rot (2*angle k)
-  let ζ := Complex.exp (2*(Real.pi:ℂ)*Complex.I/k)
+  let ζ := 𝓣           (2*(Real.pi:ℂ)*Complex.I/k)
   have he (z) : e z = ζ*z := by
     rw [show e z = direction (2*angle k)*z from rot_mul _ _,regular_dir_exp]
     congr 2
     push_cast [angle]
     ring
-  have hz : ζ^k = 1 := (Complex.isPrimitiveRoot_exp k (by omega)).pow_eq_one
+  have hz : ζ^k = 1 := (𝓹                           k (by omega)).pow_eq_one
   have hk0 : k ≠ 0 := by omega
   have hstep (i j : Fin k) (h : j.val = (i.val+1)%k) : e (vertex k R i) = vertex k R j := by
     simp only [he,regular_vertex_pow]
     change ζ * ((R:ℂ)*ζ^i.val) = (R:ℂ)*ζ^j.val
     by_cases hlt : i.val+1 < k
-    · rw [h,Nat.mod_eq_of_lt hlt,pow_succ]; ring
+    · rw [h,𝔖                hlt,pow_succ]; ring
     · have heq : i.val+1 = k := by omega
       rw [h,heq,Nat.mod_self,pow_zero,mul_one]
       calc _ = (R:ℂ)*ζ^(i.val+1) := by rw [pow_succ]; ring
@@ -1881,8 +1888,8 @@ lemma regular_rotation_image {k : ℕ} (hk : 3 ≤ k) (R : ℝ) :
       let i : Fin k := ⟨if j.val = 0 then k-1 else j.val-1, by split <;> omega⟩
       refine ⟨vertex k R i,mem_range_self _,hstep _ _ ?_⟩
       by_cases hj : j.val = 0
-      · simp [i,hj,Nat.sub_add_cancel (by omega : 1 ≤ k)]
-      · simp [i,hj,Nat.sub_add_cancel (by omega : 1 ≤ j.val),Nat.mod_eq_of_lt j.isLt]
+      · simp [i,hj,𝔒                  (by omega : 1 ≤ k)]
+      · simp [i,hj,𝔒                  (by omega : 1 ≤ j.val),𝔖                j.isLt]
   change e.toLinearEquiv.toLinearMap '' convexHull ℝ _ = convexHull ℝ _
   rw [LinearMap.image_convexHull]
   exact congrArg (convexHull ℝ) himg
@@ -1893,7 +1900,7 @@ lemma regular_fr_rotation {k : ℕ} (hk : 3 ≤ k) (R r : ℝ) (z : ℂ) :
   have hm : MeasurableSet (polygon k R) := ((finite_range _).isCompact_convexHull ℝ).measurableSet
   have hp : e ⁻¹' polygon k R = polygon k R := by
     conv_lhs => rw [← regular_rotation_image hk R]
-    exact Set.preimage_image_eq _ e.injective
+    exact 𝔇                     _ e.injective
   have hpre : e ⁻¹' (closedBall (e z) r ∩ polygon k R) = closedBall z r ∩ polygon k R := by
     rw [preimage_inter,hp]
     congr 1
@@ -1905,7 +1912,7 @@ lemma regular_fr_rotation {k : ℕ} (hk : 3 ≤ k) (R r : ℝ) (z : ℂ) :
 
 lemma regular_fr_conj {k : ℕ} (hk : 3 ≤ k) (R r : ℝ) (z : ℂ) :
     fr (polygon k R) r ((starRingEnd ℂ) z) = fr (polygon k R) r z := by
-  let e := Complex.conjLIE
+  let e := 𝓧              
   have hm : MeasurableSet (polygon k R) := ((finite_range _).isCompact_convexHull ℝ).measurableSet
   have hp : e ⁻¹' polygon k R = polygon k R := by
     ext y
@@ -1924,8 +1931,8 @@ lemma regular_fr_conj {k : ℕ} (hk : 3 ≤ k) (R r : ℝ) (z : ℂ) :
 def halfWedge (k : ℕ) : Set ℂ := {z | 0 < z.im ∧ (rot (-(angle k)) z).im < 0}
 
 lemma halfWedge_measurable (k : ℕ) : MeasurableSet (halfWedge k) :=
-  (measurableSet_lt measurable_const Complex.continuous_im.measurable).inter
-    (measurableSet_lt (Complex.continuous_im.measurable.comp (rot _).continuous.measurable) measurable_const)
+  (measurableSet_lt measurable_const 𝒴.measurable                    ).inter
+    (measurableSet_lt (𝒴.measurable.comp                     (rot _).continuous.measurable) measurable_const)
 
 lemma rot_pol (a ρ θ : ℝ) : rot a (pol 0 ρ θ) = pol 0 ρ (a+θ) := by
   simp only [pol_dir,map_smul,rot_mul,dir_add]
@@ -1938,24 +1945,24 @@ lemma halfWedge_pol {k : ℕ} (hk : 3 ≤ k) {ρ θ : ℝ} (hρ : 0 < ρ) (hθ :
     constructor
     · intro H; exact lt_of_not_ge (fun hx => H.not_ge (mul_nonneg hρ.le hx))
     · exact mul_neg_of_pos_of_neg hρ
-  simp only [direction,Complex.smul_im,smul_eq_mul,mul_pos_iff_of_pos_left hρ,hneg]
+  simp only [direction,𝒯              ,smul_eq_mul,mul_pos_iff_of_pos_left hρ,hneg]
   have ha := regular_angle hk
   constructor
   · rintro ⟨hs,hd⟩
-    have hpos : 0 < θ := lt_of_not_ge (fun hh => hs.not_ge (Real.sin_nonpos_of_nonpos_of_neg_pi_le hh hθ.1.le))
-    refine ⟨hpos,lt_of_not_ge fun hh => hd.not_ge (Real.sin_nonneg_of_nonneg_of_le_pi (by linarith) (by linarith [hθ.2,ha.1]))⟩
+    have hpos : 0 < θ := lt_of_not_ge (fun hh => hs.not_ge (𝓍                                      hh hθ.1.le))
+    refine ⟨hpos,lt_of_not_ge fun hh => hd.not_ge (𝕛                                  (by linarith) (by linarith [hθ.2,ha.1]))⟩
   · intro h
-    refine ⟨Real.sin_pos_of_pos_of_lt_pi h.1 hθ.2,?_⟩
-    rw [show -(angle k)+θ = -(angle k-θ) by ring,Real.sin_neg]
-    exact neg_neg_of_pos (Real.sin_pos_of_pos_of_lt_pi (sub_pos.mpr h.2) (by linarith [ha.2,h.1,Real.pi_pos]))
+    refine ⟨𝒥                            h.1 hθ.2,?_⟩
+    rw [show -(angle k)+θ = -(angle k-θ) by ring,𝓶           ]
+    exact neg_neg_of_pos (𝒥                            (sub_pos.mpr h.2) (by linarith [ha.2,h.1,𝒪          ]))
 
 lemma angle_fold {k : ℕ} (hk : 3 ≤ k) (g : ℝ → ℝ) (hi : ∀ a b, IntervalIntegrable g volume a b)
-    (hp : Function.Periodic g (2*angle k)) (he : ∀ θ, g (-θ) = g θ) :
+    (hp : 𝓱                 g (2*angle k)) (he : ∀ θ, g (-θ) = g θ) :
     (∫ θ in Ioo (-Real.pi) Real.pi, g θ) = 2*(k:ℝ)*∫ θ in Ioo 0 (angle k), g θ := by
   let a := angle k
   have ha := (regular_angle hk).1
   have hka : (k:ℝ)*(2*a) = 2*Real.pi := by dsimp [a,angle]; field_simp
-  have hper : Function.Periodic g (2*Real.pi) := by
+  have hper : 𝓱                 g (2*Real.pi) := by
     rw [← hka]
     simpa only [nsmul_eq_mul] using hp.nsmul k
   have hseg (n : ℕ) : (∫ θ in (0:ℝ)..(n:ℝ)*(2*a), g θ) = n*∫ θ in (0:ℝ)..2*a, g θ := by
@@ -1972,7 +1979,7 @@ lemma angle_fold {k : ℕ} (hk : 3 ≤ k) (g : ℝ → ℝ) (hi : ∀ a b, Inter
     have H' := intervalIntegral.integral_comp_neg g (a:=0) (b:=a)
     simp only [neg_zero,he] at H'
     linarith
-  rw [← integral_Ioc_eq_integral_Ioo,← intervalIntegral.integral_of_le (by linarith [Real.pi_pos]),
+  rw [← integral_Ioc_eq_integral_Ioo,← intervalIntegral.integral_of_le (by linarith [𝒪          ]),
     ← integral_Ioc_eq_integral_Ioo,← intervalIntegral.integral_of_le ha.le]
   have H := hper.intervalIntegral_add_eq (-Real.pi) 0
   rw [show -Real.pi+2*Real.pi = Real.pi by ring,zero_add] at H
@@ -1992,13 +1999,13 @@ lemma regular_fundamental_integral {k : ℕ} (hk : 3 ≤ k) {B : ℝ} (hB : 0 < 
   have hb (θ) : ‖g θ‖ ≤ (volume I).toReal*(B*C) := by
     have H := norm_integral_le_of_norm_le (f:=fun ρ => ρ * F (pol 0 ρ θ)) (integrableOn_const (μ:=volume) (s:=I) (C:=B*C) (by simp [I])) (by
       filter_upwards [ae_restrict_mem (μ:=volume) (show MeasurableSet I from measurableSet_Ioc)] with ρ hρ
-      rw [Real.norm_eq_abs,abs_mul,abs_of_pos hρ.1]
+      rw [𝒰               ,abs_mul,abs_of_pos hρ.1]
       exact mul_le_mul hρ.2 (hC (pol 0 ρ θ)) (abs_nonneg _) hB.le)
     simpa [Measure.real,smul_eq_mul] using H
   have hi (a b) : IntervalIntegrable g volume a b := by
     rw [intervalIntegrable_iff]
     exact Measure.integrableOn_of_bounded (by simp) hg.aestronglyMeasurable (ae_of_all _ hb)
-  have hp : Function.Periodic g (2*angle k) := by
+  have hp : 𝓱                 g (2*angle k) := by
     intro θ
     dsimp [g]
     apply setIntegral_congr_fun measurableSet_Ioc
@@ -2011,8 +2018,8 @@ lemma regular_fundamental_integral {k : ℕ} (hk : 3 ≤ k) {B : ℝ} (hB : 0 < 
     have hc : pol 0 ρ (-θ) = (starRingEnd ℂ) (pol 0 ρ θ) := by
       rw [pol_dir,pol_dir,dir_neg]; simp
     simp only [hc,hconj]
-  have hu : Ioo (0:ℝ) (angle k) ⊆ Ioo (-Real.pi) Real.pi := fun _ h => ⟨by linarith [h.1,Real.pi_pos],
-    by linarith [h.2,(regular_angle hk).2,Real.pi_pos]⟩
+  have hu : Ioo (0:ℝ) (angle k) ⊆ Ioo (-Real.pi) Real.pi := fun _ h => ⟨by linarith [h.1,𝒪          ],
+    by linarith [h.2,(regular_angle hk).2,𝒪          ]⟩
   rw [polar_gen F hF C hC 0 _ measurableSet_closedBall I (Ioo (-Real.pi) Real.pi)
     measurableSet_Ioc measurableSet_Ioo B subset_rfl subset_rfl
     (by intro ρ θ hρ hθ; simp [mem_closedBall,dist_zero_right,norm_pol_zero _ _ hρ.le,I,hρ,hθ]),
@@ -2028,11 +2035,11 @@ lemma rot_zero (z : ℂ) : rot 0 z = z := by rw [rot_mul,dir_zero,one_mul]
 lemma rot_cancel (a : ℝ) (z : ℂ) : rot a (rot (-a) z) = z := by rw [← rot_add,add_neg_cancel,rot_zero]
 lemma rot_cancel' (a : ℝ) (z : ℂ) : rot (-a) (rot a z) = z := by rw [← rot_add,neg_add_cancel,rot_zero]
 
-lemma rot_re (a : ℝ) (z : ℂ) : (rot a z).re = Real.cos a*z.re - Real.sin a*z.im := by
-  rw [rot_mul,Complex.mul_re]; rfl
+lemma rot_re (a : ℝ) (z : ℂ) : (rot a z).re = 𝒞        a*z.re - 𝒜        a*z.im := by
+  rw [rot_mul,𝓊             ]; rfl
 
-lemma rot_im (a : ℝ) (z : ℂ) : (rot a z).im = Real.sin a*z.re + Real.cos a*z.im := by
-  rw [rot_mul,Complex.mul_im]; dsimp [direction]; ring
+lemma rot_im (a : ℝ) (z : ℂ) : (rot a z).im = 𝒜        a*z.re + 𝒞        a*z.im := by
+  rw [rot_mul,𝓚             ]; dsimp [direction]; ring
 
 /-- The polygon expressed in coordinates where its first side is vertical. -/
 def sideFrame (k : ℕ) (R : ℝ) : Set ℂ := rot (angle k) ⁻¹' polygon k R
@@ -2045,21 +2052,21 @@ lemma frame_zero {k : ℕ} (hk : 3 ≤ k) (R : ℝ) : (0:ℂ) ∈ sideFrame k R 
   rw [map_zero]; exact regular_zero_mem hk R
 
 lemma frame_right {k : ℕ} (hk : 3 ≤ k) {R : ℝ} (hR : 0 ≤ R) {p : ℂ} (hp : p ∈ sideFrame k R) :
-    p.re ≤ R*Real.cos (angle k) := by
+    p.re ≤ R*𝒞        (angle k) := by
   have H := regular_halfplane hk hR hp
   rw [rot_re,rot_im] at H
-  nlinarith [congrArg (p.re * ·) (Real.sin_sq_add_cos_sq (angle k))]
+  nlinarith [congrArg (p.re * ·) (𝒾                      (angle k))]
 
 lemma frame_endpoints {k : ℕ} (hk : 3 ≤ k) (R : ℝ) :
-    (⟨R*Real.cos (angle k),-(R*Real.sin (angle k))⟩ : ℂ) ∈ sideFrame k R ∧
-    (⟨R*Real.cos (angle k),R*Real.sin (angle k)⟩ : ℂ) ∈ sideFrame k R := by
-  have hh (t : ℝ) : R • direction t = (⟨R*Real.cos t,R*Real.sin t⟩ : ℂ) := by
-    apply Complex.ext <;> simp only [direction,Complex.smul_re,Complex.smul_im,smul_eq_mul]
+    (⟨R*𝒞        (angle k),-(R*𝒜        (angle k))⟩ : ℂ) ∈ sideFrame k R ∧
+    (⟨R*𝒞        (angle k),R*𝒜        (angle k)⟩ : ℂ) ∈ sideFrame k R := by
+  have hh (t : ℝ) : R • direction t = (⟨R*𝒞        t,R*𝒜        t⟩ : ℂ) := by
+    apply 𝒵           <;> simp only [direction,𝒬              ,𝒯              ,smul_eq_mul]
   have hmap (u : ℝ) : rot (angle k) (R • direction u) = R • direction (angle k+u) := by rw [map_smul,rot_dir]
   constructor
   · have H := hmap (-(angle k))
     rw [add_neg_cancel,dir_zero,hh] at H
-    simp only [Real.cos_neg,Real.sin_neg,mul_neg,Complex.real_smul, mul_one] at H
+    simp only [𝔁           ,𝓶           ,mul_neg,𝔵                , mul_one] at H
     change rot (angle k) _ ∈ polygon k R
     rw [H]
     exact regular_vertex_zero hk R
@@ -2068,35 +2075,35 @@ lemma frame_endpoints {k : ℕ} (hk : 3 ≤ k) (R : ℝ) :
     exact regular_neighbour hk R
 
 lemma frame_vertical {k : ℕ} (hk : 3 ≤ k) {R : ℝ} (hR : 0 < R) {y : ℝ}
-    (hy : |y| ≤ R*Real.sin (angle k)) :
-    (⟨R*Real.cos (angle k),y⟩ : ℂ) ∈ sideFrame k R := by
-  let h := R*Real.cos (angle k)
-  let l := R*Real.sin (angle k)
-  have hl : 0 < l := mul_pos hR (Real.sin_pos_of_pos_of_lt_pi (regular_angle hk).1 (by linarith [(regular_angle hk).2,Real.pi_pos]))
+    (hy : |y| ≤ R*𝒜        (angle k)) :
+    (⟨R*𝒞        (angle k),y⟩ : ℂ) ∈ sideFrame k R := by
+  let h := R*𝒞        (angle k)
+  let l := R*𝒜        (angle k)
+  have hl : 0 < l := mul_pos hR (𝒥                            (regular_angle hk).1 (by linarith [(regular_angle hk).2,𝒪          ]))
   have hmin := (abs_le.mp hy).1
   have hmax := (abs_le.mp hy).2
   have hc := (frame_convex k R).add_smul_sub_mem (frame_endpoints hk R).1 (frame_endpoints hk R).2
     (t:=(y+l)/(2*l)) ⟨div_nonneg (by dsimp [l]; linarith) (by positivity),
       (div_le_one (by positivity)).mpr (by change y+l ≤ 2*l; change y ≤ l at hmax; linarith)⟩
   convert hc using 1
-  apply Complex.ext <;> simp only [Complex.add_re,Complex.add_im,Complex.smul_re,Complex.smul_im,Complex.sub_re,
-    Complex.sub_im,sub_self,smul_eq_mul,mul_zero,add_zero]
+  apply 𝒵           <;> simp only [𝒸             ,𝒻             ,𝒬              ,𝒯              ,𝓉             ,
+    𝓆             ,sub_self,smul_eq_mul,mul_zero,add_zero]
   change y = -l + (y+l)/(2*l)*(l- -l)
   field_simp; ring
 
 lemma frame_triangle {k : ℕ} (hk : 3 ≤ k) {R : ℝ} (hR : 0 < R) {p : ℂ} (hx : 0 < p.re)
-    (hx' : p.re ≤ R*Real.cos (angle k)) (hy : |p.im| *(R*Real.cos (angle k)) ≤ p.re*(R*Real.sin (angle k))) :
+    (hx' : p.re ≤ R*𝒞        (angle k)) (hy : |p.im| *(R*𝒞        (angle k)) ≤ p.re*(R*𝒜        (angle k))) :
     p ∈ sideFrame k R := by
-  let h := R*Real.cos (angle k)
-  have hh : 0 < h := mul_pos hR (Real.cos_pos_of_mem_Ioo ⟨by linarith [(regular_angle hk).1,Real.pi_pos],(regular_angle hk).2⟩)
+  let h := R*𝒞        (angle k)
+  have hh : 0 < h := mul_pos hR (𝓃                       ⟨by linarith [(regular_angle hk).1,𝒪          ],(regular_angle hk).2⟩)
   have hz := frame_vertical hk hR (y:=p.im*h/p.re) (by
     rw [abs_div,abs_mul,abs_of_pos hh,abs_of_pos hx,div_le_iff₀ hx]
     simpa [mul_comm] using hy)
   have H := (frame_convex k R).add_smul_sub_mem (frame_zero hk R) hz
     (t:=p.re/h) ⟨div_nonneg hx.le hh.le,(div_le_one hh).mpr hx'⟩
   convert H using 1
-  apply Complex.ext <;> simp only [Complex.add_re,Complex.add_im,Complex.smul_re,Complex.smul_im,Complex.sub_re,
-      Complex.sub_im,Complex.zero_re,Complex.zero_im,sub_zero,smul_eq_mul,zero_add]
+  apply 𝒵           <;> simp only [𝒸             ,𝒻             ,𝒬              ,𝒯              ,𝓉             ,
+      𝓆             ,𝔍              ,𝔎              ,sub_zero,smul_eq_mul,zero_add]
   · change p.re = p.re/h*h
     field_simp
   · field_simp
@@ -2106,24 +2113,24 @@ lemma regular_compact (k : ℕ) (R : ℝ) : IsCompact (polygon k R) :=
 lemma regular_bounded {k : ℕ} {R : ℝ} (hR : 0 ≤ R) : polygon k R ⊆ closedBall 0 R := by
   apply convexHull_min _ (convex_closedBall _ _)
   rintro _ ⟨j,rfl⟩
-  rw [mem_closedBall,dist_zero_right,vertex,norm_smul,Real.norm_eq_abs,abs_of_nonneg hR]
+  rw [mem_closedBall,dist_zero_right,vertex,norm_smul,𝒰               ,abs_of_nonneg hR]
   have hu (t : ℝ) : ‖direction t‖ = 1 := by rw [regular_dir_exp]; simp
   rw [hu,mul_one]
 
 lemma reg_angle_data {k : ℕ} (hk : 3 ≤ k) :
-    0 < Real.sin (angle k) ∧ 0 < Real.cos (angle k) := by
+    0 < 𝒜        (angle k) ∧ 0 < 𝒞        (angle k) := by
   have ha := regular_angle hk
-  exact ⟨Real.sin_pos_of_pos_of_lt_pi ha.1 (by linarith [ha.2,Real.pi_pos]),
-    Real.cos_pos_of_mem_Ioo ⟨by linarith [ha.1,Real.pi_pos],ha.2⟩⟩
+  exact ⟨𝒥                            ha.1 (by linarith [ha.2,𝒪          ]),
+    𝓃                       ⟨by linarith [ha.1,𝒪          ],ha.2⟩⟩
 
 lemma framed_wedge {k : ℕ} (p : ℂ) :
-    rot (angle k) p ∈ halfWedge k ↔ 0 < Real.sin (angle k)*p.re+Real.cos (angle k)*p.im ∧ p.im < 0 := by
+    rot (angle k) p ∈ halfWedge k ↔ 0 < 𝒜        (angle k)*p.re+𝒞        (angle k)*p.im ∧ p.im < 0 := by
   change _ ∧ _ ↔ _
   rw [rot_cancel',rot_im]
 
 lemma frame_wedge_mem {k : ℕ} (hk : 3 ≤ k) {R : ℝ} (hR : 0 < R) {p : ℂ}
     (hw : rot (angle k) p ∈ halfWedge k) :
-    p ∈ sideFrame k R ↔ p.re ≤ R*Real.cos (angle k) := by
+    p ∈ sideFrame k R ↔ p.re ≤ R*𝒞        (angle k) := by
   obtain ⟨h1,h2⟩ := (framed_wedge p).mp hw
   obtain ⟨hs,hc⟩ := reg_angle_data hk
   have hx : 0 < p.re := by
@@ -2135,22 +2142,22 @@ lemma frame_wedge_mem {k : ℕ} (hk : 3 ≤ k) {R : ℝ} (hR : 0 < R) {p : ℂ}
 
 lemma fundamental_triangle_area {k : ℕ} (hk : 3 ≤ k) {R : ℝ} (hR : 0 < R) :
     (volume (polygon k R ∩ halfWedge k)).toReal =
-      R^2*Real.cos (angle k)*Real.sin (angle k)/2 := by
+      R^2*𝒞        (angle k)*𝒜        (angle k)/2 := by
   let a := angle k
-  let H := R*Real.cos a
+  let H := R*𝒞        a
   obtain ⟨hs,hc⟩ := reg_angle_data hk
   have hH : 0 < H := mul_pos hR hc
   have hm := (regular_compact k R).measurableSet.inter (halfWedge_measurable k)
   rw [← (rot a).measurePreserving.measure_preimage hm.nullMeasurableSet,
     volume_by_vertical_slices _ (hm.preimage (rot a).continuous.measurable)]
-  let f := fun x => x * (Real.sin a/Real.cos a)
+  let f := fun x => x * (𝒜        a/𝒞        a)
   have he (x : ℝ) : volume {y : ℝ | (⟨x,y⟩ : ℂ) ∈ (rot a) ⁻¹' (polygon k R ∩ halfWedge k)} =
-      (Ioc 0 H).indicator (fun x => ENNReal.ofReal (f x)) x := by
+      (Ioc 0 H).indicator (fun x => 𝒶              (f x)) x := by
     have hmem (y : ℝ) : (⟨x,y⟩:ℂ) ∈ (rot a) ⁻¹' (polygon k R ∩ halfWedge k) ↔
-        x ≤ H ∧ -(x*(Real.sin a/Real.cos a)) < y ∧ y < 0 := by
+        x ≤ H ∧ -(x*(𝒜        a/𝒞        a)) < y ∧ y < 0 := by
       change ((⟨x,y⟩:ℂ) ∈ sideFrame k R ∧ rot a _ ∈ halfWedge k) ↔ _
-      have hiff : 0 < Real.sin a*x+Real.cos a*y ↔ -(x*(Real.sin a/Real.cos a)) < y := by
-        rw [show -(x*(Real.sin a/Real.cos a)) = -(x*Real.sin a)/Real.cos a by ring,div_lt_iff₀ hc]
+      have hiff : 0 < 𝒜        a*x+𝒞        a*y ↔ -(x*(𝒜        a/𝒞        a)) < y := by
+        rw [show -(x*(𝒜        a/𝒞        a)) = -(x*𝒜        a)/𝒞        a by ring,div_lt_iff₀ hc]
         constructor <;> intro h <;> linarith
       constructor
       · rintro ⟨hp,hw⟩
@@ -2162,7 +2169,7 @@ lemma fundamental_triangle_area {k : ℕ} (hk : 3 ≤ k) {R : ℝ} (hR : 0 < R) 
     by_cases hx : x ∈ Ioc 0 H
     · have hset : {y : ℝ | (⟨x,y⟩:ℂ) ∈ (rot a) ⁻¹' (polygon k R ∩ halfWedge k)} = Ioo (-(f x)) 0 := by
         ext y; simp only [mem_ofPred_eq,hmem,and_iff_right hx.2,mem_Ioo,f]
-      rw [hset,Real.volume_Ioo,zero_sub,neg_neg,indicator_of_mem hx]
+      rw [hset,𝓩              ,zero_sub,neg_neg,indicator_of_mem hx]
     · have hset : {y : ℝ | (⟨x,y⟩:ℂ) ∈ (rot a) ⁻¹' (polygon k R ∩ halfWedge k)} = ∅ := by
         apply eq_empty_iff_forall_notMem.mpr
         intro y hy
@@ -2175,9 +2182,9 @@ lemma fundamental_triangle_area {k : ℕ} (hk : 3 ≤ k) {R : ℝ} (hR : 0 < R) 
   simp_rw [he]
   rw [lintegral_indicator measurableSet_Ioc]
   have hf : Measurable f := by dsimp [f]; fun_prop
-  rw [← integral_toReal (hf.ennreal_ofReal.aemeasurable) (ae_of_all _ fun _ => ENNReal.ofReal_lt_top)]
-  have he' : (∫ x in Ioc 0 H, (ENNReal.ofReal (f x)).toReal) = ∫ x in Ioc 0 H, f x := by
-    refine setIntegral_congr_fun measurableSet_Ioc fun x hx => ENNReal.toReal_ofReal ?_
+  rw [← integral_toReal (hf.ennreal_ofReal.aemeasurable) (ae_of_all _ fun _ => 𝓖                    )]
+  have he' : (∫ x in Ioc 0 H, (𝒶              (f x)).toReal) = ∫ x in Ioc 0 H, f x := by
+    refine setIntegral_congr_fun measurableSet_Ioc fun x hx => 𝒢                     ?_
     exact mul_nonneg hx.1.le (div_nonneg hs.le hc.le)
   rw [he',← intervalIntegral.integral_of_le hH.le]
   unfold f
@@ -2204,8 +2211,8 @@ lemma symmetric_region_integral {k : ℕ} (hk : 3 ≤ k) {B : ℝ} (hB : 0 < B)
   have hC0 := (abs_nonneg _).trans (hC 0)
   have H := regular_fundamental_integral hk hB (A.indicator F) (hF.indicator hA) C
     (by intro z; by_cases h : z ∈ A <;> simp [h,hC,hC0])
-    (by intro z; by_cases hz : z ∈ A <;> simp [Set.indicator,(hinv z).1,hz,hrot])
-    (by intro z; by_cases hz : z ∈ A <;> simp [Set.indicator,(hinv z).2,hz,hconj])
+    (by intro z; by_cases hz : z ∈ A <;> simp [𝓳            ,(hinv z).1,hz,hrot])
+    (by intro z; by_cases hz : z ∈ A <;> simp [𝓳            ,(hinv z).2,hz,hconj])
   simp only [integral_indicator hA,Measure.restrict_restrict hA,inter_eq_left.mpr hb,← inter_assoc] at H
   simpa only [inter_eq_left.mpr hb] using H
 
@@ -2215,12 +2222,12 @@ lemma regular_volume {k : ℕ} (hk : 3 ≤ k) {R : ℝ} (hR : 0 < R) :
     (regular_closed_invariant hk R) (fun _ => 1) measurable_const 1 (by simp) (by simp) (by simp)
   simp only [setIntegral_const,Measure.real,smul_eq_mul,mul_one,fundamental_triangle_area hk hR] at H
   rw [H]
-  simp only [CoverageRegularAnswer.polyArea,Real.sin_two_mul]
+  simp only [CoverageRegularAnswer.polyArea,𝓦               ]
   ring
 lemma reg_den_pos {k : ℕ} (hk : 3 ≤ k) {R : ℝ} (hR : 0 < R) :
     0 < CoverageRegularAnswer.polyArea k R := by
   have ha := regular_angle hk
-  have H := Real.sin_pos_of_pos_of_lt_pi (show 0 < 2*angle k by linarith [ha.1]) (by linarith [ha.2])
+  have H := 𝒥                            (show 0 < 2*angle k by linarith [ha.1]) (by linarith [ha.2])
   have hk' : (0:ℝ) < k := by exact_mod_cast (show 0 < k by omega)
   unfold CoverageRegularAnswer.polyArea
   positivity
@@ -2235,35 +2242,35 @@ lemma reg_D {k : ℕ} {R r : ℝ} (hR : 0 < R) (hr : 0 < r) {v : ℂ} (hv : v �
 lemma regular_corner_limit {k : ℕ} (hk : 3 ≤ k) {R r : ℝ} (hR : 0 < R) (hr : 0 < r) :
     Tendsto (fun n : ℕ => (n:ℝ)^(1/2:ℝ) * ∫ θ in Ioo 0 (angle k), ∫ t in Ioo 0 r,
       (1-fr (polygon k R) r ((R:ℂ)+(r-t) • direction θ))^n * (r-t))
-      atTop (𝓝 (r*Real.sqrt Real.pi/2 * ∫ θ in Ioo 0 (angle k),
-        Real.sqrt (2*CoverageRegularAnswer.polyArea k R*(Real.sin (angle k)^2-Real.sin θ^2)/
-          Real.sin (2*angle k)))) := by
+      atTop (𝓝 (r*𝒦         Real.pi/2 * ∫ θ in Ioo 0 (angle k),
+        𝒦         (2*CoverageRegularAnswer.polyArea k R*(𝒜        (angle k)^2-𝒜        θ^2)/
+          𝒜        (2*angle k)))) := by
   let S := polygon k R
   let ν : Measure ℝ := volume.restrict (Ioo 0 (angle k))
   haveI : IsFiniteMeasure ν := ⟨by simp [ν]⟩
   have hv := regular_vertex_zero hk R
   have hV := regular_volume hk hR
   have hpos := reg_den_pos hk hR
-  have hVpos := ENNReal.toReal_pos_iff.mp (hV.symm ▸ hpos)
+  have hVpos := 𝒽.mp                      (hV.symm ▸ hpos)
   have ha := regular_angle hk
-  have hn : 0 < Real.sin (2*angle k) := Real.sin_pos_of_pos_of_lt_pi (by linarith [ha.1]) (by linarith [ha.2])
-  have Hden (θ) (hθ : θ ∈ Ioo 0 (angle k)) : 0 < Real.sin (angle k)^2-Real.sin θ^2 := by
-    have hex : Real.sin θ < Real.sin (angle k) := Real.strictMonoOn_sin
-      ⟨by linarith [hθ.1,Real.pi_pos],by linarith [hθ.2,ha.2]⟩
-      ⟨by linarith [ha.1,Real.pi_pos],ha.2.le⟩ hθ.2
-    have hθs := Real.sin_pos_of_pos_of_lt_pi hθ.1 (by linarith [hθ.2,ha.2,Real.pi_pos])
-    nlinarith [mul_pos (sub_pos.mpr hex) (show 0 < Real.sin (angle k)+Real.sin θ by linarith)]
+  have hn : 0 < 𝒜        (2*angle k) := 𝒥                            (by linarith [ha.1]) (by linarith [ha.2])
+  have Hden (θ) (hθ : θ ∈ Ioo 0 (angle k)) : 0 < 𝒜        (angle k)^2-𝒜        θ^2 := by
+    have hex : 𝒜        θ < 𝒜        (angle k) := 𝕔                    
+      ⟨by linarith [hθ.1,𝒪          ],by linarith [hθ.2,ha.2]⟩
+      ⟨by linarith [ha.1,𝒪          ],ha.2.le⟩ hθ.2
+    have hθs := 𝒥                            hθ.1 (by linarith [hθ.2,ha.2,𝒪          ])
+    nlinarith [mul_pos (sub_pos.mpr hex) (show 0 < 𝒜        (angle k)+𝒜        θ by linarith)]
   have he (θ) (hθ : θ ∈ Ioo 0 (angle k)) : 0 < (volume (vertexSection S R (direction θ))).toReal := by
     rw [regular_vertex_area hk hR hθ]; exact div_pos hn (mul_pos (by norm_num) (Hden θ hθ))
   have H := finite_face_limit (regular_compact k R).measurableSet (convex_convexHull ℝ _)
     hVpos.1.ne' hVpos.2.ne hr (show r ≤ r+2*R by linarith) ν (fun _ => (R:ℂ)) direction measurable_const
-    (by simpa only [show direction = fun θ : ℝ => Complex.exp ((θ:ℂ)*Complex.I) from funext regular_dir_exp]
-          using (show Measurable (fun θ : ℝ => Complex.exp ((θ:ℂ)*Complex.I)) by fun_prop))
+    (by simpa only [show direction = fun θ : ℝ => 𝓣           ((θ:ℂ)*Complex.I) from funext regular_dir_exp]
+          using (show Measurable (fun θ : ℝ => 𝓣           ((θ:ℂ)*Complex.I)) by fun_prop))
     (fun _ => hv) (fun θ => by rw [regular_dir_exp]; simp) (fun _ => reg_D hR hr hv)
     (by filter_upwards [ae_restrict_mem (μ:=volume) (measurableSet_Ioo (a:=(0:ℝ)) (b:=angle k))]
-          with θ hθ; exact (ENNReal.toReal_pos_iff.mp (he θ hθ)).2.ne)
+          with θ hθ; exact (𝒽.mp                      (he θ hθ)).2.ne)
     (by filter_upwards [ae_restrict_mem (μ:=volume) (measurableSet_Ioo (a:=(0:ℝ)) (b:=angle k))]
-          with θ hθ; exact (ENNReal.toReal_pos_iff.mp (he θ hθ)).1.ne')
+          with θ hθ; exact (𝒽.mp                      (he θ hθ)).1.ne')
   simp only [faceGap] at H
   convert H using 2
   rw [← integral_const_mul]
@@ -2272,31 +2279,31 @@ lemma regular_corner_limit {k : ℕ} (hk : 3 ≤ k) {R r : ℝ} (hR : 0 < R) (hr
   dsimp only
   rw [regular_vertex_area hk hR hθ,hV]
   have hd := Hden θ hθ
-  have hΓ := Real.Gamma_add_one (s:=1/2) (by norm_num)
-  rw [Real.Gamma_one_half_eq] at hΓ
-  rw [Real.rpow_neg (by positivity),← Real.sqrt_eq_rpow,← Real.sqrt_inv,
+  have hΓ := 𝓴                  (s:=1/2) (by norm_num)
+  rw [𝓨                     ] at hΓ
+  rw [𝔀             (by positivity),← 𝓋                ,← 𝔚            ,
     show (3/2:ℝ) = 1/2+1 by norm_num,hΓ]
-  have hx : (Real.sin (2*angle k)/(2*(Real.sin (angle k)^2-Real.sin θ^2))/
+  have hx : (𝒜        (2*angle k)/(2*(𝒜        (angle k)^2-𝒜        θ^2))/
       CoverageRegularAnswer.polyArea k R)⁻¹ = 2*CoverageRegularAnswer.polyArea k R*
-      (Real.sin (angle k)^2-Real.sin θ^2)/Real.sin (2*angle k) := by simp only [inv_div,div_div_eq_mul_div]; ring
+      (𝒜        (angle k)^2-𝒜        θ^2)/𝒜        (2*angle k) := by simp only [inv_div,div_div_eq_mul_div]; ring
   rw [hx]; ring
 
 lemma frame_flat_top {k : ℕ} (hk : 3 ≤ k) {R y : ℝ} (hR : 0 < R)
-    (hy : y ∈ Ioo (-(R*Real.sin (angle k))) 0) :
-    volume (vertexSection (polygon k R) (rot (angle k) ⟨R*Real.cos (angle k),y⟩)
+    (hy : y ∈ Ioo (-(R*𝒜        (angle k))) 0) :
+    volume (vertexSection (polygon k R) (rot (angle k) ⟨R*𝒞        (angle k),y⟩)
       (direction (angle k))) = ∞ := by
   let a := angle k
-  let H := R*Real.cos a
-  let L := R*Real.sin a
+  let H := R*𝒞        a
+  let L := R*𝒜        a
   have hh : 0 < H := mul_pos hR (reg_angle_data hk).2
   have hl : 0 < L := mul_pos hR (reg_angle_data hk).1
   let v : ℂ := ⟨H,y⟩
-  let U := Complex.re ⁻¹' Ioo (-1:ℝ) 0
-  have hm : MeasurableSet U := measurableSet_Ioo.preimage Complex.continuous_re.measurable
+  let U := 𝔶          ⁻¹' Ioo (-1:ℝ) 0
+  have hm : MeasurableSet U := measurableSet_Ioo.preimage 𝓈.measurable                    
   have hvU : volume U = ∞ := by
-    have he := Complex.volume_preserving_equiv_real_prod.measure_preimage
+    have he := 𝒿.measure_preimage                                        
       ((measurableSet_Ioo (a:=(-1:ℝ)) (b:=0)).prod (MeasurableSet.univ : MeasurableSet (univ : Set ℝ))).nullMeasurableSet
-    have hu : Complex.measurableEquivRealProd ⁻¹' (Ioo (-1:ℝ) 0 ×ˢ (univ : Set ℝ)) = U := by
+    have hu : 𝒩                               ⁻¹' (Ioo (-1:ℝ) 0 ×ˢ (univ : Set ℝ)) = U := by
       ext z; change (z.re ∈ Ioo (-1:ℝ) 0 ∧ z.im ∈ (univ : Set ℝ)) ↔ z.re ∈ Ioo (-1:ℝ) 0
       simp
     rw [hu] at he
@@ -2315,32 +2322,32 @@ lemma frame_flat_top {k : ℕ} (hk : 3 ≤ k) {R y : ℝ} (hR : 0 < R)
     have ht' : 0 < t := ht
     have hvz : v+t • z ∈ sideFrame k R := by
       apply frame_triangle hk hR
-      · simpa only [v,Complex.add_re,Complex.smul_re,smul_eq_mul] using htx
-      · simp only [v,Complex.add_re,Complex.smul_re,smul_eq_mul]
+      · simpa only [v,𝒸             ,𝒬              ,smul_eq_mul] using htx
+      · simp only [v,𝒸             ,𝒬              ,smul_eq_mul]
         change H+t*z.re ≤ H
         linarith [mul_nonpos_of_nonneg_of_nonpos ht'.le hz.2.le]
-      · simp only [v,Complex.add_re,Complex.smul_re,Complex.add_im,Complex.smul_im,smul_eq_mul]
+      · simp only [v,𝒸             ,𝒬              ,𝒻             ,𝒯              ,smul_eq_mul]
         change |y+t*z.im| * H ≤ (H+t*z.re)*L
         linarith
     refine ⟨⟨t,ht',?_⟩,?_⟩
     · change rot a (v+t • z) ∈ polygon k R at hvz
       rwa [map_add,map_smul] at hvz
     · have hOne : direction a = rot a 1 := by rw [rot_mul,mul_one]
-      rw [hOne,(rot a).inner_map_map,Complex.inner]
+      rw [hOne,(rot a).inner_map_map,𝓬            ]
       simpa using hz.1
   have h := measure_mono (μ:=(volume : Measure ℂ)) hsub
   have he := (rot a).measurePreserving.measure_preimage
     (((rot a).isometry.isClosedEmbedding.measurableEmbedding.measurableSet_image.mpr hm).nullMeasurableSet)
-  rw [Set.preimage_image_eq _ (rot a).injective,hvU] at he
+  rw [𝔇                     _ (rot a).injective,hvU] at he
   exact top_unique (he.trans_le h)
 
 lemma regular_edge_limit {k : ℕ} (hk : 3 ≤ k) {R r : ℝ} (hR : 0 < R) (hr : 0 < r) :
-    Tendsto (fun n : ℕ => (n:ℝ)^(1/2:ℝ) * ∫ y in Ioo (-(R*Real.sin (angle k))) 0, ∫ t in Ioo 0 r,
-      (1-fr (polygon k R) r (rot (angle k) (⟨R*Real.cos (angle k)+(r-t),y⟩:ℂ)))^n)
+    Tendsto (fun n : ℕ => (n:ℝ)^(1/2:ℝ) * ∫ y in Ioo (-(R*𝒜        (angle k))) 0, ∫ t in Ioo 0 r,
+      (1-fr (polygon k R) r (rot (angle k) (⟨R*𝒞        (angle k)+(r-t),y⟩:ℂ)))^n)
       atTop (𝓝 0) := by
   let a := angle k
-  let L := R*Real.sin a
-  let H := R*Real.cos a
+  let L := R*𝒜        a
+  let H := R*𝒞        a
   let ν : Measure ℝ := volume.restrict (Ioo (-L) 0)
   let u := fun y => max (-L) (min 0 y)
   let v := fun y => rot a (⟨H,u y⟩:ℂ)
@@ -2351,9 +2358,9 @@ lemma regular_edge_limit {k : ℕ} (hk : 3 ≤ k) {R r : ℝ} (hR : 0 < R) (hr :
     ⟨le_max_left _ _,max_le (by linarith) ((min_le_left _ _).trans hl.le)⟩)
   have hpos := reg_den_pos hk hR
   have Hvol := regular_volume hk hR
-  have h0 := ENNReal.toReal_pos_iff.mp (Hvol.symm ▸ hpos)
+  have h0 := 𝒽.mp                      (Hvol.symm ▸ hpos)
   have hvm : Measurable v := (rot a).continuous.measurable.comp
-    (Complex.measurableEquivRealProd.symm.measurable.comp
+    (𝒩.symm.measurable.comp                              
       (measurable_const.prodMk (show Measurable u by dsimp [u]; fun_prop)))
   have key := infinite_face_limit (regular_compact k R).measurableSet (convex_convexHull ℝ _)
     h0.1.ne' h0.2.ne hr (show r ≤ r+2*R by linarith) ν v (fun _ => direction a) hvm measurable_const hv
@@ -2373,7 +2380,7 @@ lemma regular_edge_limit {k : ℕ} (hk : 3 ≤ k) {R r : ℝ} (hR : 0 < R) (hr :
     dsimp only [v]
     rw [hu y hy,hdir,← map_smul,← map_add]
     congr 1
-    apply Complex.ext <;> simp [Complex.smul_re,Complex.smul_im]
+    apply 𝒵           <;> simp [𝒬              ,𝒯              ]
   simp only [faceGap,he,mul_one,a,H]
 open scoped Pointwise
 
@@ -2387,7 +2394,7 @@ lemma parallel_mem {S : Set ℂ} {r : ℝ} {z : ℂ} :
   · rintro ⟨w,hw,h⟩
     exact ⟨w,hw,z-w,by simpa [mem_closedBall,dist_eq_norm] using h,by abel⟩
 
-lemma parallel_isometry_mem {S : Set ℂ} {f : ℂ → ℂ} (hi : Isometry f) (hs : Function.Surjective f)
+lemma parallel_isometry_mem {S : Set ℂ} {f : ℂ → ℂ} (hi : Isometry f) (hs : 𝔧                   f)
     (hinv : ∀ z, f z ∈ S ↔ z ∈ S) (r : ℝ) (z : ℂ) :
     f z ∈ parallelRegion S r ↔ z ∈ parallelRegion S r := by
   simp only [parallel_mem]
@@ -2405,22 +2412,22 @@ lemma regular_parallel_bound {k : ℕ} {R r : ℝ} (hR : 0 ≤ R) :
   exact (norm_add_le _ _).trans (add_le_add (by simpa using regular_bounded hR hw) (by simpa using hq))
 
 noncomputable def regStrip (k : ℕ) (R r : ℝ) : Set ℂ :=
-  (fun z => rot (-(angle k)) z) ⁻¹' {p | p.re ∈ Ioc (R*Real.cos (angle k)) (R*Real.cos (angle k)+r) ∧
-    p.im ∈ Ico (-(R*Real.sin (angle k))) 0}
+  (fun z => rot (-(angle k)) z) ⁻¹' {p | p.re ∈ Ioc (R*𝒞        (angle k)) (R*𝒞        (angle k)+r) ∧
+    p.im ∈ Ico (-(R*𝒜        (angle k))) 0}
 
 noncomputable def regCorner (k : ℕ) (R r : ℝ) : Set ℂ :=
   {z | z-(R:ℂ) ∈ halfWedge k ∧ ‖z-(R:ℂ)‖ ≤ r}
 
 lemma regStrip_measurable (k : ℕ) (R r : ℝ) : MeasurableSet (regStrip k R r) :=
-  (((measurableSet_Ioc.preimage Complex.continuous_re.measurable).inter
-    (measurableSet_Ico.preimage Complex.continuous_im.measurable))).preimage (rot _).continuous.measurable
+  (((measurableSet_Ioc.preimage 𝓈.measurable                    ).inter
+    (measurableSet_Ico.preimage 𝒴.measurable                    ))).preimage (rot _).continuous.measurable
 
 lemma regCorner_measurable (k : ℕ) (R r : ℝ) : MeasurableSet (regCorner k R r) :=
   ((halfWedge_measurable k).preimage (measurable_id.sub measurable_const)).inter
     (measurableSet_le ((continuous_id.sub continuous_const).norm.measurable) measurable_const)
 
-lemma aligned_vertex (a R : ℝ) : rot (-a) (R:ℂ) = ⟨R*Real.cos a,-(R*Real.sin a)⟩ := by
-  apply Complex.ext <;> simp only [rot_re,rot_im,Real.cos_neg,Real.sin_neg,Complex.ofReal_re,Complex.ofReal_im] <;> ring
+lemma aligned_vertex (a R : ℝ) : rot (-a) (R:ℂ) = ⟨R*𝒞        a,-(R*𝒜        a)⟩ := by
+  apply 𝒵           <;> simp only [rot_re,rot_im,𝔁           ,𝓶           ,𝒷                ,𝒱                ] <;> ring
 
 lemma wedge_normal_pos {k : ℕ} (hk : 3 ≤ k) {q : ℂ} (hq : q ∈ halfWedge k) :
     0 < (rot (-(angle k)) q).re := by
@@ -2434,28 +2441,28 @@ lemma corner_nearest {k : ℕ} (hk : 3 ≤ k) {R : ℝ} (hR : 0 < R) {z w : ℂ}
     ‖z-(R:ℂ)‖ ≤ dist z w := by
   obtain ⟨hs,hc⟩ := reg_angle_data hk
   have h1 := regular_halfplane hk hR.le hw
-  have h2 : w.re ≤ R := (Complex.re_le_norm _).trans (by simpa using regular_bounded hR.le hw)
-  have hy : 0 < z.im := by simpa only [Complex.sub_im,Complex.ofReal_im,sub_zero] using hq.1
+  have h2 : w.re ≤ R := (𝔄                  _).trans (by simpa using regular_bounded hR.le hw)
+  have hy : 0 < z.im := by simpa only [𝓆             ,𝒱                ,sub_zero] using hq.1
   have hq' := hq.2
-  rw [rot_im,Real.sin_neg,Real.cos_neg,Complex.sub_im,Complex.ofReal_im,Complex.sub_re,
-    Complex.ofReal_re,sub_zero] at hq'
+  rw [rot_im,𝓶           ,𝔁           ,𝓆             ,𝒱                ,𝓉             ,
+    𝒷                ,sub_zero] at hq'
   have hold : (w.re-R)*(z.re-R)+w.im*z.im ≤ 0 := by
     by_contra! hpos
     have hp := mul_pos hs hpos
-    nlinarith [mul_nonpos_of_nonpos_of_nonneg (show Real.cos (angle k)*(w.re-R)+Real.sin (angle k)*w.im ≤ 0 by linarith) hy.le,
+    nlinarith [mul_nonpos_of_nonpos_of_nonneg (show 𝒞        (angle k)*(w.re-R)+𝒜        (angle k)*w.im ≤ 0 by linarith) hy.le,
       mul_nonpos_of_nonpos_of_nonneg (sub_nonpos.mpr h2)
-        (show 0 ≤ Real.sin (angle k)*(z.re-R)-Real.cos (angle k)*z.im by linarith)]
-  rw [dist_eq_norm,← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _),Complex.sq_norm,Complex.sq_norm,
-    Complex.normSq_apply,Complex.normSq_apply]
-  simp only [Complex.sub_re,Complex.sub_im,Complex.ofReal_re,Complex.ofReal_im,sub_zero]
+        (show 0 ≤ 𝒜        (angle k)*(z.re-R)-𝒞        (angle k)*z.im by linarith)]
+  rw [dist_eq_norm,← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _),𝓙              ,𝓙              ,
+    𝓌                   ,𝓌                   ]
+  simp only [𝓉             ,𝓆             ,𝒷                ,𝒱                ,sub_zero]
   nlinarith [sq_nonneg (w.re-R),sq_nonneg w.im]
 
 lemma regular_partition {k : ℕ} (hk : 3 ≤ k) {R r : ℝ} (hR : 0 < R) (hr : 0 < r) :
     parallelRegion (polygon k R) r ∩ halfWedge k =
       (polygon k R ∩ halfWedge k) ∪ regStrip k R r ∪ regCorner k R r := by
   let a := angle k
-  let H := R*Real.cos a
-  let L := R*Real.sin a
+  let H := R*𝒞        a
+  let L := R*𝒜        a
   obtain ⟨hs,hc⟩ := reg_angle_data hk
   have hl : 0 < L := mul_pos hR hs
   ext z
@@ -2463,7 +2470,7 @@ lemma regular_partition {k : ℕ} (hk : 3 ≤ k) {R r : ℝ} (hR : 0 < R) (hr : 
   have hp : rot a p = z := rot_cancel _ _
   have hv := regular_vertex_zero hk R
   have hq : (rot (-a) (z-(R:ℂ))).im = p.im+L := by
-    rw [map_sub,aligned_vertex,Complex.sub_im]; dsimp [p,L]; ring
+    rw [map_sub,aligned_vertex,𝓆             ]; dsimp [p,L]; ring
   have hq' : (z-(R:ℂ)).im = z.im := by simp
   constructor
   · rintro ⟨hz,hw⟩
@@ -2476,8 +2483,8 @@ lemma regular_partition {k : ℕ} (hk : 3 ≤ k) {R r : ℝ} (hR : 0 < R) (hr : 
       have hwp : rot (-a) w ∈ sideFrame k R := by
         change rot a (rot (-a) w) ∈ polygon k R; rwa [rot_cancel]
       have h1 := frame_right hk hR.le hwp
-      have h2 := (Complex.re_le_norm (p-rot (-a) w))
-      rw [Complex.sub_re,← dist_eq_norm,(rot (-a)).dist_map] at h2
+      have h2 := (𝔄                  (p-rot (-a) w))
+      rw [𝓉             ,← dist_eq_norm,(rot (-a)).dist_map] at h2
       exact ⟨⟨lt_of_not_ge h,by dsimp [H,a]; linarith⟩,hy,((framed_wedge _).mp hw').2⟩
     · right
       have Hq : z-(R:ℂ) ∈ halfWedge k := ⟨hq' ▸ hw.1,hq ▸ (by linarith : p.im+L < 0)⟩
@@ -2488,7 +2495,7 @@ lemma regular_partition {k : ℕ} (hk : 3 ≤ k) {R r : ℝ} (hR : 0 < R) (hr : 
       let u : ℂ := ⟨H,p.im⟩
       have hu : u ∈ sideFrame k R := frame_vertical hk hR (abs_le.mpr ⟨hs'.2.1,hs'.2.2.le.trans hl.le⟩)
       have hd : dist p u ≤ r := by
-        rw [Complex.dist_eq_re_im,Real.sqrt_le_left hr.le]
+        rw [𝓇                    ,𝓔                 hr.le]
         change (p.re-H)^2+(p.im-p.im)^2 ≤ r^2
         nlinarith [mul_nonneg (show 0 ≤ r-(p.re-H) by linarith [hs'.1.2])
           (show 0 ≤ r+(p.re-H) by linarith [hs'.1.1])]
@@ -2514,19 +2521,19 @@ lemma regCorner_integral {k : ℕ} (hk : 3 ≤ k) (R : ℝ) {r : ℝ} (hr : 0 < 
     change _ ↔ (0 < ρ ∧ ρ ≤ r) ∧ _
     tauto
   rw [polar_flip F hF C hC (R:ℂ) _ (regCorner_measurable k R r) _ measurableSet_Ioo r hr.le
-    (fun θ hθ => ⟨by linarith [hθ.1,Real.pi_pos],by linarith [hθ.2,ha.2,Real.pi_pos]⟩) hc]
+    (fun θ hθ => ⟨by linarith [hθ.1,𝒪          ],by linarith [hθ.2,ha.2,𝒪          ]⟩) hc]
   have he (t θ : ℝ) : pol R t θ = (R:ℂ)+t • direction θ := by
     rw [← pol_dir]; simp [pol]
   simp only [he]
 
 lemma regStrip_integral (k : ℕ) (R : ℝ) {r : ℝ} (hr : 0 < r)
     (F : ℂ → ℝ) (hF : Measurable F) (C : ℝ) (hC : ∀ z, |F z| ≤ C) :
-    ∫ z in regStrip k R r, F z = ∫ y in Ioo (-(R*Real.sin (angle k))) 0, ∫ t in Ioo 0 r,
-      F (rot (angle k) (⟨R*Real.cos (angle k)+(r-t),y⟩ : ℂ)) := by
+    ∫ z in regStrip k R r, F z = ∫ y in Ioo (-(R*𝒜        (angle k))) 0, ∫ t in Ioo 0 r,
+      F (rot (angle k) (⟨R*𝒞        (angle k)+(r-t),y⟩ : ℂ)) := by
   let a := angle k
-  let H := R*Real.cos a
-  let L := R*Real.sin a
-  let e := Complex.measurableEquivRealProd.symm
+  let H := R*𝒞        a
+  let L := R*𝒜        a
+  let e := 𝒩.symm                              
   let f := fun p : ℝ × ℝ => F (rot a (e p))
   let I := Ioc H (H+r)
   let J := Ico (-L) 0
@@ -2537,16 +2544,16 @@ lemma regStrip_integral (k : ℕ) (R : ℝ) {r : ℝ} (hr : 0 < r)
     change ((rot (-a) (rot a p)).re ∈ I ∧ (rot (-a) (rot a p)).im ∈ J) ↔ _
     rw [rot_cancel']; rfl
   rw [← h1,hpre]
-  have h2 := (MeasurePreserving.symm Complex.measurableEquivRealProd Complex.volume_preserving_equiv_real_prod).setIntegral_preimage_emb
+  have h2 := (MeasurePreserving.symm 𝒩                               𝒿                                        ).setIntegral_preimage_emb
     e.measurableEmbedding (fun z => F (rot a z)) {p : ℂ | p.re ∈ I ∧ p.im ∈ J}
   rw [← h2]
   change ∫ p in I ×ˢ J, f p = _
   rw [Measure.volume_eq_prod,← setIntegral_prod_swap]
   have hi : IntegrableOn (fun p : ℝ × ℝ => f p.swap) (J ×ˢ I) (volume.prod volume) := by
     apply Measure.integrableOn_of_bounded (M:=C)
-    · rw [Measure.prod_prod]; exact ENNReal.mul_ne_top (by simp [J]) (by simp [I])
+    · rw [Measure.prod_prod]; exact 𝓠                  (by simp [J]) (by simp [I])
     · exact (hF.comp ((rot a).continuous.measurable.comp (e.measurable.comp measurable_swap))).aestronglyMeasurable
-    · exact ae_of_all _ (fun z => (Real.norm_eq_abs _).symm ▸ hC _)
+    · exact ae_of_all _ (fun z => (𝒰                _).symm ▸ hC _)
   rw [setIntegral_prod _ hi,integral_Ico_eq_integral_Ioc,integral_Ioc_eq_integral_Ioo]
   apply setIntegral_congr_fun measurableSet_Ioo
   intro y _
@@ -2563,28 +2570,28 @@ lemma regCell_disjoint {k : ℕ} (hk : 3 ≤ k) {R r : ℝ} (hR : 0 < R) :
     Disjoint (polygon k R ∩ halfWedge k) (regStrip k R r) ∧
     Disjoint ((polygon k R ∩ halfWedge k) ∪ regStrip k R r) (regCorner k R r) := by
   let a := angle k
-  have hp (z : ℂ) (hz : z ∈ polygon k R) : (rot (-a) z).re ≤ R*Real.cos a := by
+  have hp (z : ℂ) (hz : z ∈ polygon k R) : (rot (-a) z).re ≤ R*𝒞        a := by
     apply frame_right hk hR.le
     change rot a (rot (-a) z) ∈ polygon k R
     rwa [rot_cancel]
   constructor
-  · exact Set.disjoint_left.mpr (fun z hz h => h.1.1.not_ge (hp z hz.1))
-  · apply Set.disjoint_left.mpr
+  · exact 𝓘.mpr                 (fun z hz h => h.1.1.not_ge (hp z hz.1))
+  · apply 𝓘.mpr                
     intro z hz h
     rcases hz with hh | hh
     · have hq := wedge_normal_pos hk h.1
-      rw [map_sub,aligned_vertex,Complex.sub_re] at hq
+      rw [map_sub,aligned_vertex,𝓉             ] at hq
       linarith [hp z hh.1]
     · have hq := h.1.2
-      rw [map_sub,aligned_vertex,Complex.sub_im] at hq
+      rw [map_sub,aligned_vertex,𝓆             ] at hq
       exact (not_lt.mpr hh.2.1) (by linarith)
 
 lemma regular_parallel_integral {k : ℕ} (hk : 3 ≤ k) {R r : ℝ} (hR : 0 < R) (hr : 0 < r)
     (F : ℂ → ℝ) (hF : Measurable F) (C : ℝ) (hC : ∀ z, |F z| ≤ C)
     (hrot : ∀ z, F (rot (2*angle k) z) = F z) (hconj : ∀ z, F ((starRingEnd ℂ) z) = F z) :
     (∫ z in parallelRegion (polygon k R) r, F z) = (∫ z in polygon k R, F z) +
-      2*(k:ℝ)*((∫ y in Ioo (-(R*Real.sin (angle k))) 0, ∫ t in Ioo 0 r,
-        F (rot (angle k) (⟨R*Real.cos (angle k)+(r-t),y⟩ : ℂ))) +
+      2*(k:ℝ)*((∫ y in Ioo (-(R*𝒜        (angle k))) 0, ∫ t in Ioo 0 r,
+        F (rot (angle k) (⟨R*𝒞        (angle k)+(r-t),y⟩ : ℂ))) +
         ∫ θ in Ioo 0 (angle k), ∫ t in Ioo 0 r, F ((R:ℂ)+(r-t) • direction θ)*(r-t)) := by
   let P := polygon k R
   let K := parallelRegion P r
@@ -2594,10 +2601,10 @@ lemma regular_parallel_integral {k : ℕ} (hk : 3 ≤ k) {R r : ℝ} (hR : 0 < R
   have hbd : K ⊆ closedBall 0 (R+r) := regular_parallel_bound hR.le
   have hi {A : Set ℂ} (ha : A ⊆ K) : IntegrableOn F A := Measure.integrableOn_of_bounded
     (ne_top_of_le_ne_top hKc.measure_lt_top.ne (measure_mono ha)) hF.aestronglyMeasurable
-    (ae_of_all _ fun z => (Real.norm_eq_abs _).symm ▸ hC z)
+    (ae_of_all _ fun z => (𝒰                _).symm ▸ hC z)
   have hI : ∀ z, ((rot (2*angle k) z ∈ K) ↔ z ∈ K) ∧ ((starRingEnd ℂ) z ∈ K ↔ z ∈ K) := fun z =>
     ⟨parallel_isometry_mem (rot _).isometry (rot _).surjective (fun z => (regular_closed_invariant hk R z).1) r z,
-     parallel_isometry_mem Complex.conjLIE.isometry Complex.conjLIE.surjective (fun z => (regular_closed_invariant hk R z).2) r z⟩
+     parallel_isometry_mem 𝓧.isometry               𝓧.surjective               (fun z => (regular_closed_invariant hk R z).2) r z⟩
   have h1 := symmetric_region_integral hk (add_pos hR hr) hKc.measurableSet hbd hI F hF C hC hrot hconj
   have h2 := symmetric_region_integral hk hR hPm (regular_bounded hR.le) (regular_closed_invariant hk R) F hF C hC hrot hconj
   have hsplit : K ∩ W = (P ∩ W) ∪ regStrip k R r ∪ regCorner k R r := regular_partition hk hR hr
@@ -2612,7 +2619,7 @@ lemma regular_parallel_integral {k : ℕ} (hk : 3 ≤ k) {R r : ℝ} (hR : 0 < R
 
 lemma regular_parallel_area {k : ℕ} (hk : 3 ≤ k) {R r : ℝ} (hR : 0 < R) (hr : 0 < r) :
     (volume (parallelRegion (polygon k R) r)).toReal =
-      CoverageRegularAnswer.polyArea k R + 2*k*R*Real.sin (angle k)*r + Real.pi*r^2 := by
+      CoverageRegularAnswer.polyArea k R + 2*k*R*𝒜        (angle k)*r + Real.pi*r^2 := by
   have H := regular_parallel_integral hk hR hr (fun _ => 1) measurable_const 1 (by simp) (by simp) (by simp)
   have ht : (∫ t in Ioo 0 r, r-t) = r^2/2 := by
     rw [← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le hr.le,
@@ -2620,8 +2627,8 @@ lemma regular_parallel_area {k : ℕ} (hk : 3 ≤ k) {R r : ℝ} (hR : 0 < R) (h
         (continuous_id.intervalIntegrable _ _), intervalIntegral.integral_const, integral_id]
     simp [smul_eq_mul]; ring
   have hl := mul_pos hR (reg_angle_data hk).1
-  simp only [one_mul,ht, setIntegral_const,smul_eq_mul,Measure.real,Real.volume_Ioo,sub_zero,zero_sub,neg_neg,
-    ENNReal.toReal_ofReal (regular_angle hk).1.le,ENNReal.toReal_ofReal hl.le,ENNReal.toReal_ofReal hr.le,
+  simp only [one_mul,ht, setIntegral_const,smul_eq_mul,Measure.real,𝓩              ,sub_zero,zero_sub,neg_neg,
+    𝒢                     (regular_angle hk).1.le,𝒢                     hl.le,𝒢                     hr.le,
     regular_volume hk hR,mul_one] at H
   rw [H]
   have hka : (k:ℝ)*angle k = Real.pi := by unfold angle; field_simp
@@ -2629,7 +2636,7 @@ lemma regular_parallel_area {k : ℕ} (hk : 3 ≤ k) {R r : ℝ} (hR : 0 < R) (h
 
 theorem regular_limit (k : ℕ) (R r : ℝ) (hk : 3 ≤ k) (hR : 0 < R) (hr : 0 < r) :
     Tendsto (fun n : ℕ => (n:ℝ)^(1/2:ℝ) *
-      (CoverageRegularAnswer.polyArea k R + 2*k*R*Real.sin (angle k)*r
+      (CoverageRegularAnswer.polyArea k R + 2*k*R*𝒜        (angle k)*r
         + Real.pi*r^2 - (expected (centerLaw (polygon k R)) n r).toReal))
       atTop (𝓝 (CoverageRegularAnswer.constant k R r)) := by
   let S := polygon k R
@@ -2637,12 +2644,12 @@ theorem regular_limit (k : ℕ) (R r : ℝ) (hk : 3 ≤ k) (hR : 0 < R) (hr : 0 
   have hKc : IsCompact K := (regular_compact k R).add (isCompact_closedBall _ _)
   have Hvol := regular_volume hk hR
   have hpos := reg_den_pos hk hR
-  have hVpos := ENNReal.toReal_pos_iff.mp (Hvol.symm ▸ hpos)
+  have hVpos := 𝒽.mp                      (Hvol.symm ▸ hpos)
   have hi := interior_limit (regular_compact k R).measurableSet (convex_convexHull ℝ _)
     hVpos.1.ne' hVpos.2.ne hr (show r ≤ r+2*R by linarith) (fun _ hv => reg_D hR hr hv)
   have H := hi.add (((regular_edge_limit hk hR hr).add (regular_corner_limit hk hR hr)).const_mul (2*(k:ℝ)))
   convert H.congr (f₂ := fun n : ℕ => (n:ℝ)^(1/2:ℝ) *
-      (CoverageRegularAnswer.polyArea k R + 2*k*R*Real.sin (angle k)*r + Real.pi*r^2 -
+      (CoverageRegularAnswer.polyArea k R + 2*k*R*𝒜        (angle k)*r + Real.pi*r^2 -
       (expected (centerLaw S) n r).toReal)) (fun n => ?_) using 2
   · simp [CoverageRegularAnswer.constant]
   · have hout (z : ℂ) (hz : z ∉ K) : overlap S r z = 0 := by
@@ -2672,13 +2679,13 @@ theorem part2 (R r : ℝ) (hR : 0 < R) (hr : 0 < r) :
 theorem part3 (s r : ℝ) (hs : 0 < s) (hr : 0 < r) :
     Tendsto (fun n : ℕ => (n:ℝ)^(1/2:ℝ) *
       (s^2+4*s*r+Real.pi*r^2-(expected (centerLaw (CoveragePolygon.square s)) n r).toReal))
-      atTop (𝓝 (2*Real.sqrt 2*r*s*(Real.Gamma (3/4))^2)) := by
+      atTop (𝓝 (2*𝒦         2*r*s*(𝓢          (3/4))^2)) := by
   exact square_limit s r hs hr
 
 /-- Conjunct 4 (regular k-gon). -/
 theorem part4 (k : ℕ) (R r : ℝ) (hk : 3 ≤ k) (hR : 0 < R) (hr : 0 < r) :
     Tendsto (fun n : ℕ => (n:ℝ)^(1/2:ℝ) *
-      (CoverageRegularAnswer.polyArea k R + 2*k*R*Real.sin (CoverageRegularPolygon.angle k)*r
+      (CoverageRegularAnswer.polyArea k R + 2*k*R*𝒜        (CoverageRegularPolygon.angle k)*r
         + Real.pi*r^2 -
         (expected (centerLaw (CoverageRegularPolygon.polygon k R)) n r).toReal))
       atTop (𝓝 (CoverageRegularAnswer.constant k R r)) := by

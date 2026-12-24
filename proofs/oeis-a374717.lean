@@ -8,11 +8,9 @@ private lemma P_prime (i : ℕ) : (P i).Prime :=
   Nat.nth_mem_of_infinite Nat.infinite_setOfPred_prime (2 ^ i - 1)
 
 private lemma P_zero : P 0 = 2 := by
-  have hcount : Nat.count Nat.Prime 2 = 0 := by
-    rw [Nat.count_eq_card_filter_range]
-    decide
+  have hcount : Nat.count Nat.Prime 2 = 0 := by rfl
   rw [P, show (2 : ℕ) ^ 0 - 1 = 0 by norm_num, ← hcount]
-  exact Nat.nth_count Nat.prime_two
+  simp_all
 
 private lemma P_strictMono : StrictMono P := by
   intro i j hij
@@ -29,7 +27,7 @@ private lemma list_le_foldr_max (L : List ℕ) : ∀ x ∈ L, x ≤ L.foldr max 
     simp only [List.foldr_cons]
     rcases hx with rfl | hx
     · exact le_max_left _ _
-    · exact le_trans (ih x hx) (le_max_right _ _)
+    · grind
 
 private lemma exists_P_mul_notMem (L : List ℕ) {u : ℕ} (hu : 0 < u) :
     ∃ i, P i * u ∉ L := by
@@ -60,7 +58,7 @@ private lemma vals_getD_of_lt {m n k : ℕ} (hkm : k < m) (hmn : m ≤ n) :
       rw [List.getD_eq_getElem _ _ hkn']
       have heq : (vals (n + 1))[k]'hkn' = (vals n)[k]'hkn := by
         simp only [vals]
-        exact List.getElem_append_left hkn
+        grind
       rw [heq, ← List.getD_eq_getElem _ _ hkn]
       exact ih hmn'
 
@@ -165,14 +163,8 @@ private lemma mem_InA318400_and_inj (n : ℕ) :
           have h2r_le_prev : 2 ^ r ≤ 2 ^ (j - 1) :=
             Nat.pow_le_pow_right (by omega) (by omega)
           have hk1 : 1 ≤ k := by omega
-          have hk_lt_prev : k < 2 ^ (j - 1) := by
-            have : 2 ^ (r + 1) = 2 * 2 ^ r := pow_succ' 2 r
-            omega
-          have hprev_le_n : 2 ^ (j - 1) ≤ n := by
-            have h2j : 2 ^ j = 2 * 2 ^ (j - 1) := by
-              conv_lhs => rw [show j = (j - 1) + 1 by omega, pow_succ']
-            have hpos : 1 ≤ 2 ^ (j - 1) := Nat.one_le_pow _ 2 (by omega)
-            omega
+          have hk_lt_prev : k < 2 ^ (j - 1) := by omega
+          have hprev_le_n : 2 ^ (j - 1) ≤ n := by grind
           have hak_pos : 0 < a k := (ihA k hk1 (by omega)).1
           have hS_ne : ({v : ℕ | (∃ i, v = P i * a k) ∧ v ∉ vals (m - 1)}).Nonempty := by
             obtain ⟨i, hi⟩ := exists_P_mul_notMem (vals (m - 1)) hak_pos
@@ -190,7 +182,7 @@ private lemma mem_InA318400_and_inj (n : ℕ) :
             rw [hPi_2, h2j] at hi
             omega
           have hcontra : a k = a (2 ^ (j - 1)) := by rw [hak_eq, a_pow_two]
-          exact ihInj k (2 ^ (j - 1)) hk1 hk_lt_prev hprev_le_n hcontra
+          grind
       · set k := (n + 1) - 2 ^ Nat.log 2 (n + 1)
         have hle : 2 ^ Nat.log 2 (n + 1) ≤ n + 1 := Nat.pow_log_le_self 2 (by omega)
         have hpos : 1 ≤ 2 ^ Nat.log 2 (n + 1) := Nat.one_le_pow _ 2 (by omega)
@@ -210,16 +202,8 @@ private lemma mem_InA318400_and_inj (n : ℕ) :
         rw [mem_vals_iff]
         exact ⟨m, hm1, hmn, hmeq⟩
     refine ⟨fun m hm1 hmn => ?_, fun m₁ m₂ hm1 hlt hmn => ?_⟩
-    · by_cases h : m ≤ n
-      · exact ihA m hm1 h
-      · have hmeq : m = n + 1 := by omega
-        subst hmeq
-        exact hstep.1
-    · by_cases h : m₂ ≤ n
-      · exact ihInj m₁ m₂ hm1 hlt h
-      · have hmeq : m₂ = n + 1 := by omega
-        subst hmeq
-        exact hstep.2 m₁ hm1 (by omega)
+    · grind
+    · grind
 
 private lemma a_inj {n m : ℕ} (hn : 1 ≤ n) (hm : 1 ≤ m) (h : a n = a m) : n = m := by
   by_contra hne
@@ -236,8 +220,7 @@ private lemma exists_a_eq_of_InA318400 : ∀ v, InA318400 v → ∃ n, 1 ≤ n �
   | ind v ih =>
     intro hv
     by_cases hv1 : v = 1
-    · subst hv1
-      exact ⟨1, le_rfl, by simpa using a_pow_two 0⟩
+    · tauto
     · have hp_prime : v.minFac.Prime := Nat.minFac_prime hv1
       have hp_dvd : v.minFac ∣ v := Nat.minFac_dvd v
       have hp_mem : v.minFac ∈ v.primeFactors :=
@@ -292,10 +275,7 @@ private lemma exists_a_eq_of_InA318400 : ∀ v, InA318400 v → ∃ n, 1 ≤ n �
         have hexp_eq : k + t₁ = k + t₂ :=
           Nat.pow_right_injective (by omega : 2 ≤ 2) hpow_eq
         omega
-      have hsub_fin : (Finset.range (v + 2)).image (fun t => a (idx t)) ⊆ Finset.range (v + 1) := by
-        intro x hx
-        rcases Finset.mem_image.mp hx with ⟨t, _, rfl⟩
-        exact Finset.mem_range.mpr (Nat.lt_succ_of_le (hle_v t))
+      have hsub_fin : (Finset.range (v + 2)).image (fun t => a (idx t)) ⊆ Finset.range (v + 1) := by grind
       have hcard := Finset.card_le_card hsub_fin
       rw [Finset.card_image_of_injective _ hf_inj, Finset.card_range, Finset.card_range] at hcard
       omega

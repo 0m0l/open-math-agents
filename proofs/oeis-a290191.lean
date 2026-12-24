@@ -1,5 +1,4 @@
 import OMAStatements.S_oeis_a290191
-open OMA.S_oeis_a290191
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a290191.main) := by
   intro h
   obtain ⟨m, h1, h2⟩ := h 2

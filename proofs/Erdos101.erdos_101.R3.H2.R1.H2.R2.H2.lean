@@ -1,0 +1,9085 @@
+import OMAReductions.R_Erdos101_erdos_101_R3_H2_R1_H2_R2
+import Mathlib
+open Complex renaming ofRealHom → 𝒳,ofReal_injective → 𝓁,ofReal → 𝕷,reAddGroupHom → 𝖄,imAddGroupHom → 𝖅,ext → 𝖆,re → 𝖍,norm_real → 𝖑,zero_re → 𝖝,mul_re → ā,mul_im → Ă
+open Filter renaming eventually_all → 𝓜
+open Finite renaming surjective_of_injective → 𝔁
+open Finset renaming mem_filter → 𝒞,mem_image → 𝒪,mem_product → 𝒱,card_image_of_injective → 𝒾,sum_le_sum → 𝓇,eq_empty_iff_forall_notMem → 𝓊,univ → 𝓛,card_le_card_of_injOn → 𝓣,mem_image_of_mem → 𝓦,card_eq_sum_card_fiberwise → 𝓩,card_image_of_injOn → 𝓪,mem_univ → 𝓲,card_le_card → 𝓳,sum_add_distrib → 𝔅,mem_union_right → 𝔇,mem_union_left → 𝔉,card_filter_add_card_filter_not → 𝔔,mem_sigma → 𝔗,mem_biUnion → 𝔞,prod_ne_zero_iff → 𝔟,sup_le_iff → 𝔤,sum_congr → 𝔧,card_union_le → 𝔨,card_image_le → 𝔩,prod_eq_zero → 𝔯,range → 𝕆,card_biUnion_le → 𝕎,mul_sum → 𝕖,sum_eq_single → 𝕘,card_product → 𝕛,sup_le → 𝕟,card_sigma → 𝕣,mem_range → 𝕪,mem_insert_of_mem → 𝖀,mem_insert_self → 𝖃,filter_eq_self → 𝖇,sum_filter → 𝖘,mem_insert → 𝖙,card_univ → 𝖜,mem_def → Ą
+open Fintype renaming card → 𝔡,card_coe → 𝕁
+open Function renaming Injective → 𝒦,update_self → 𝔎,comp_apply → 𝕗,update_of_ne → 𝖂,comp_def → 𝖐,update → 𝖗
+open Int renaming units_eq_one_or → 𝔵
+open Matrix renaming of_apply → 𝓡,cons_val_zero → 𝔒,det_apply → 𝔖,cons_val_one → 𝔘
+open Multiset renaming mem_toFinset → 𝒬,toFinset_card_le → 𝓎,card → Ā
+open MvPolynomial renaming eval → 𝒜,finSuccEquiv → 𝒩,aeval → 𝒴,totalDegree_mul → 𝒻,uniqueAlgEquiv → 𝓋,natDegree_finSuccEquiv → 𝓌,aeval_monomial → 𝓍,totalDegree_sub → 𝓏,map → 𝓐,le_totalDegree → 𝓑,C → 𝓔,ringHom_ext → 𝓘,totalDegree_le_of_dvd_of_isDomain → 𝓙,pderiv → 𝓧,totalDegree_mul_of_isDomain → 𝓫,totalDegree_finsetSum_le → 𝓭,mem_support_iff → 𝓮,rename → 𝓰,algebraMap_eq → 𝓴,eval_eq_eval_mv_eval' → 𝓵,renameEquiv → 𝓹,eval_rename → 𝓺,algHom_ext → 𝓻,totalDegree_pow → 𝓿,totalDegree_add → 𝔀,totalDegree_eq_zero_iff_eq_C → 𝔂,induction_on → 𝔊,funext → 𝔍,totalDegree_finsetProd → 𝔓,X → 𝔛,totalDegree_coeff_finSuccEquiv_add_le → 𝔪,isUnit_iff_totalDegree_of_isReduced → 𝔮,mem_vars_iff_degreeOf_ne_zero → 𝔹,degreeOf_rename_of_injective → 𝔾,support_map_of_injective → 𝕄,totalDegree_renameEquiv → 𝕐,degreeOf_le_totalDegree → 𝕒,totalDegree_finsetSum → 𝕔,comp_aeval_apply → 𝕠,map_injective → 𝕧,aeval_eq_eval → 𝕨,totalDegree → 𝕭,coeff_map → 𝕴,vars_sub_subset → Ď,vars_rename → ď,vars_eq_empty_iff_eq_C → Đ,totalDegree_smul_le → đ,totalDegree_neg → Ē,totalDegree_monomial_le → ē,totalDegree_X → Ĕ,totalDegree_C → ĕ,support_nonempty → Ė,schwartz_zippel_totalDegree → ė,rename_injective → Ę,notMem_support_iff → ę,monomial_mul → Ě,monomial_eq → ě,monomial → Ĝ,map_mapRange_eq_iff → ĝ,map_map → Ğ,map_id → ğ,map_eval → Ġ,irreducible_of_totalDegree_eq_one → ġ,funext_set → Ģ,finSuccEquiv_apply → ģ,finSuccEquiv_X_succ → Ĥ,eval_monomial → ĥ,eval_X → Ħ,eval_C → ħ,degreeOf_mul_eq → Ĩ,continuous_eval → ĩ,coeff_uniqueAlgEquiv → Ī,coeff_pderiv → ī,X_ne_zero → Ĭ,X_injective → ĭ
+open Nat renaming mul_le_mul_right → 𝒰,mul_le_mul_left → 𝒹,add_le_add → 𝓂,mul_le_mul → 𝓆,add_le_add_right → 𝓽,mul_comm → 𝔚,le_add_right → 𝔬,cast_nonneg → 𝔲,add_le_add_left → 𝔴,le_add_left → 𝕕,add_mul → 𝕞,mul_assoc → 𝕢,pos_of_ne_zero → 𝕩,succ_ne_zero → 𝕶,mul_one → 𝕹,add_comm → 𝖌,eq_zero_of_le_zero → 𝖏,zero_le → 𝖔,cast_le → 𝖕,pow_le_pow_left → 𝖚,div_mul_le_self → 𝖛,lt_succ_self → ą,lt_one_iff → ć,cast_zero → Ĉ,add_zero → Ċ,one_mul → Č
+open Polynomial renaming evalRingHom → 𝒢,C → 𝒥,leadingCoeff_ne_zero → 𝒯,mem_roots → 𝒲,X → 𝒵,map_evalRingHom_eval → 𝒶,coeff_natDegree → 𝒷,eval → 𝒸,natDegree_map_le → 𝒿,coeff_map → 𝓀,natDegree_sum_le_of_forall_le → 𝓅,algebraMap_eq → 𝓈,natDegree_C_mul_le → 𝓉,natDegree_map_eq_of_injective → 𝓒,finsetSum_coeff → 𝓖,coeff_C_mul → 𝓗,coeff_zero → 𝓚,le_natDegree_of_ne_zero → 𝓠,sylvester → 𝓢,exists_mul_add_mul_eq_C_resultant → 𝓥,IsRoot → 𝓨,coeff_eq_zero_of_natDegree_lt → 𝓬,coe_aevalAeval_eq_evalEval → 𝓯,eq_C_of_natDegree_eq_zero → 𝓱,natDegree_pow_le_of_le → 𝓶,natDegree_zero → 𝓷,coeff_monomial → 𝓸,monomial → 𝓼,card_roots' → 𝓾,resultant_map_map → 𝔃,evalEval_C → 𝔄,eval_zero → 𝔈,isUnit_C → 𝔏,eval_mul → 𝔐,eval_map → 𝔑,C_mul_X_pow_eq_monomial → 𝔙,eval_C → 𝔜,aevalAeval → 𝔢,resultant → 𝔥,eq_zero_of_natDegree_lt_card_of_eval_eq_zero' → 𝔦,map_map → 𝔭,eval_finsetSum → 𝔰,natDegree_map_of_leadingCoeff_ne_zero → 𝔱,eval_X → 𝔳,induction_on' → 𝔶,natDegree_eq_of_le_of_coeff_ne_zero → 𝔷,leadingCoeff → 𝔸,isPrimitive_iff_isUnit_of_C_dvd → 𝕀,natDegree_le_iff_coeff_eq_zero → 𝕂,card_le_degree_of_subset_roots → 𝕃,map → 𝕌,coeff_add → 𝕍,natDegree_eq_zero_of_isUnit → 𝕏,natDegree_mul_le_of_le → 𝕙,natDegree_add_le_of_le → 𝕚,natDegree_monomial_le → 𝕝,C_dvd_iff_dvd_coeff → 𝕡,resultant_ne_zero → 𝕤,natDegree_prod_le → 𝕥,eval_eq_sum_range → 𝕦,natDegree_C_mul → 𝕫,evalEvalRingHom → 𝕬,natDegree_X_le → 𝕯,dvd_iff_isRoot → 𝕰,derivative_map → 𝕱,eval_monomial → 𝕲,coe_mapAlgHom → 𝕳,evalEval_mul → 𝕸,cauchyBound → 𝕺,C_injective → 𝕼,natDegree → 𝕽,mapAlgHom → 𝕾,aeval_def → 𝕿,aeval → 𝖊,C_mul → 𝖋,sum → Į,ringHom_ext → į,resultant_eq_zero_iff → İ,resultant_add_right_deg → ı,one_lt_rootMultiplicity_iff_isRoot → Ĳ,not_isUnit_X_sub_C → ĳ,notMem_support_iff → Ĵ,natDegree_sum_le → ĵ,natDegree_sub_le → Ķ,natDegree_smul_le → ķ,natDegree_prod → ĸ,natDegree_pos_iff_degree_pos → Ĺ,natDegree_neg → ĺ,natDegree_mul_le → Ļ,natDegree_map_eq_iff → ļ,natDegree_le_pred → Ľ,natDegree_le_of_dvd → ľ,natDegree_le_iff_degree_le → Ŀ,natDegree_derivative_lt → ŀ,natDegree_X_pow → Ł,monic_of_natDegree_le_of_coeff_eq_one → ł,monic_C_mul_of_mul_leadingCoeff_eq_one → Ń,mem_support_iff → ń,map_injective → Ņ,map_C → ņ,mapRingHom → Ň,mapEquiv → ň,mapAlgEquiv → ŉ,isRoot_of_mem_roots → Ŋ,isCoprime_iff_aeval_ne_zero_of_isAlgClosed → ŋ,funext → Ō,finite_setOfPred_isRoot → ō,exists_eq_X_add_C_of_natDegree_le_one → Ŏ,eval_pow → ŏ,eval_map_apply → Ő,eval_eq_sum → ő,evalEval_pow → Œ,evalEval_add → œ,evalEval_X → Ŕ,evalEval → ŕ,eq_zero_of_natDegree_lt_card_of_eval_eq_zero → Ŗ,eq_X_add_C_of_degree_eq_one → ŗ,eq_C_of_derivative_eq_zero → Ř,derivative_ne_zero → ř,derivative_mul → Ś,derivative_X_sub_C → ś,degree_le_iff_coeff_zero → Ŝ,count_roots → ŝ,coeff_zero_eq_eval_zero → Ş,coeff_sub → ş,coeff_pow_of_natDegree_le → Š
+open Polynomial.Bivariate renaming swap → 𝒽,pderiv_one_equivMvPolynomial → 𝔣,equivMvPolynomial → 𝖞,aevalAeval_swap → 𝖟
+open Polynomial.IsPrimitive renaming irreducible_iff_irreducible_map_fraction_map → 𝖒,dvd_of_fraction_map_dvd_fraction_map → 𝖓
+open Real renaming sqrt → 𝓃,sqrt_mul → 𝔫,sqrt_nonneg → 𝕊,sqrt_sq → 𝕓,sq_sqrt → 𝖈,dist_eq → 𝖉,le_sqrt_of_sq_le → 𝖎,norm_eq_abs → ă
+open Set renaming InjOn → 𝓓,mem_ofPred_eq → 𝕮,Ioo_infinite → 𝕵,mem_iUnion → 𝖁,mem_prod → ĉ,mem_Icc → ċ
+
+
+/-! References.
+* O. E. Raz, M. Sharir, F. de Zeeuw, Polynomials vanishing on Cartesian products: The Elekes-Szabo theorem revisited,
+  Duke Math. J. 165 (2016), no. 18, 3517-3566, doi:10.1215/00127094-3674103, arXiv:1504.05012.
+  The proper collinear triple bound used here is a self-contained proof of the qualitative real-sample form of that theorem. -/
+
+/-! Use the H3 campaign's real triple or affine intersection bound. -/
+namespace OMA.P_Erdos101_erdos_101_R3_H2_R1_H2_R2_H2
+namespace H3ElekesSzabo
+open MvPolynomial Finset
+open scoped Polynomial Polynomial.Bivariate
+private def p33 (m : Fin 2 →₀ ℕ) : ℕ := m 0 + m 1
+private theorem p80 (m : Fin 2 →₀ ℕ) :
+    p33 m = m.sum (fun _ e => e) := by
+  rw [Finsupp.sum_fintype _ (fun (_ : Fin 2) (e : ℕ) => e) (fun _ => rfl),
+    Fin.sum_univ_two]
+  rfl
+noncomputable def p8 {R : Type*} [CommRing R] (a v : R) : R[X] :=
+  𝒥            a + 𝒥            v * 𝒵           
+private theorem p73 {R : Type*} [CommRing R] (a v : R) :
+    (p8 a v).natDegree ≤ 1 := by
+  unfold p8
+  exact (𝕚                                 (m := 0) (by simp)
+    ((𝓉                             v 𝒵           ).trans 𝕯                        )).trans
+      (by simp)
+private theorem p284 {R : Type*} [CommRing R] (a v : R) :
+    (p8 a v).coeff 1 = v := by
+  simp [p8]
+noncomputable def p38 {R : Type*} [CommRing R]
+    (f : MvPolynomial (Fin 2) R) (a v : Fin 2 → R) : R[X] :=
+  𝒴                  (fun i => p8 (a i) (v i)) f
+theorem p217 {R S : Type*} [CommRing R] [CommRing S]
+    (φ : R →+* S) (f : MvPolynomial (Fin 2) R) (a v : Fin 2 → R) (t : S) :
+    (p38 f a v).eval₂ φ t =
+      MvPolynomial.eval₂ φ (fun i => φ (a i) + φ (v i) * t) f := by
+  let e : MvPolynomial (Fin 2) R →ₐ[R] R[X] :=
+    𝒴                  (fun i => p8 (a i) (v i))
+  have he : (Polynomial.eval₂RingHom φ t).comp e.toRingHom =
+      MvPolynomial.eval₂Hom φ (fun i => φ (a i) + φ (v i) * t) := by
+    apply 𝓘                       
+    · intro c
+      simp [e, 𝓈                       ]
+    · intro i
+      simp [e, p8]
+  exact RingHom.congr_fun he f
+private theorem p248 {R : Type*} [CommRing R] (a v : Fin 2 → R)
+    (m : Fin 2 →₀ ℕ) :
+    ((p8 (a 0) (v 0)) ^ m 0 *
+      (p8 (a 1) (v 1)) ^ m 1).natDegree ≤ p33 m := by
+  apply 𝕙                                
+  · simpa using 𝓶                                 (m 0) (p73 (a 0) (v 0))
+  · simpa using 𝓶                                 (m 1) (p73 (a 1) (v 1))
+private theorem p441 {R : Type*} [CommRing R] (a v : Fin 2 → R)
+    (m : Fin 2 →₀ ℕ) :
+    ((p8 (a 0) (v 0)) ^ m 0 *
+      (p8 (a 1) (v 1)) ^ m 1).coeff (p33 m) =
+        v 0 ^ m 0 * v 1 ^ m 1 := by
+  have h₀ : ((p8 (a 0) (v 0)) ^ m 0).natDegree ≤ m 0 := by
+    simpa using 𝓶                                 (m 0) (p73 (a 0) (v 0))
+  have h₁ : ((p8 (a 1) (v 1)) ^ m 1).natDegree ≤ m 1 := by
+    simpa using 𝓶                                 (m 1) (p73 (a 1) (v 1))
+  rw [p33, Polynomial.coeff_mul_add_eq_of_natDegree_le h₀ h₁]
+  have h (i : Fin 2) : ((p8 (a i) (v i)) ^ m i).coeff (m i) = v i ^ m i := by
+    simpa [p284] using
+      (Š                                    (m := m i) (p73 (a i) (v i)))
+  rw [h 0, h 1]
+theorem p249 {R : Type*} [CommRing R]
+    (f : MvPolynomial (Fin 2) R) (a v : Fin 2 → R) :
+    (p38 f a v).natDegree ≤ f.totalDegree := by
+  unfold p38
+  conv_lhs => rw [f.as_sum, map_sum]
+  apply 𝓅                                       
+  intro m hm
+  rw [𝓍                          ,
+    Finsupp.prod_fintype _ _ (fun _ => pow_zero _), Fin.prod_univ_two,
+    𝓈                       ]
+  exact (𝓉                             _ _).trans ((p248 a v m).trans
+    (by rw [p80]; exact 𝓑                           hm))
+theorem p131 {R : Type*} [CommRing R]
+    (f : MvPolynomial (Fin 2) R) (a v : Fin 2 → R) :
+    (p38 f a v).coeff f.totalDegree =
+      ∑ m ∈ f.support.filter (fun m => p33 m = f.totalDegree),
+        f.coeff m * (v 0 ^ m 0 * v 1 ^ m 1) := by
+  have hsum : p38 f a v = ∑ m ∈ f.support,
+      𝒴                  (fun i => p8 (a i) (v i)) (monomial m (f.coeff m)) := by
+    unfold p38
+    conv_lhs => rw [f.as_sum, map_sum]
+  rw [hsum, 𝓖                         , 𝖘                ]
+  apply 𝔧                rfl
+  intro m hm
+  rw [𝓍                          ,
+    Finsupp.prod_fintype _ _ (fun _ => pow_zero _), Fin.prod_univ_two,
+    𝓈                       , 𝓗                     ]
+  by_cases h : p33 m = f.totalDegree
+  · rw [if_pos h, ← h, p441]
+  · rw [if_neg h]
+    have hle : p33 m ≤ f.totalDegree := by
+      rw [p80]
+      exact 𝓑                           hm
+    rw [𝓬                                        ((p248 a v m).trans_lt
+      (lt_of_le_of_ne hle h)), mul_zero]
+noncomputable def p43 {K : Type*} [Field K] (f : MvPolynomial (Fin 2) K) : K[X] :=
+  ∑ m ∈ f.support.filter (fun m => p33 m = f.totalDegree),
+    𝓼                   (m 0) (f.coeff m * (-1) ^ m 0)
+theorem p487 {K : Type*} [Field K]
+    {f : MvPolynomial (Fin 2) K} (hn : f ≠ 0) :
+    p43 f ≠ 0 := by
+  obtain ⟨m, hm, hmax⟩ := Finset.exists_mem_eq_sup f.support
+    (Ė.mpr                             hn) (fun d => d.sum (fun _ e => e))
+  have hmax' : p33 m = f.totalDegree := by
+    rw [p80, 𝕭                       ]
+    exact hmax.symm
+  have hmem : m ∈ f.support.filter (fun j => p33 j = f.totalDegree) :=
+    𝒞.mpr                 ⟨hm, hmax'⟩
+  have hcoeff : (p43 f).coeff (m 0) = f.coeff m * (-1) ^ m 0 := by
+    rw [p43, 𝓖                         , 𝕘                    m]
+    · simp
+    · intro j hj hne
+      have hj0 : j 0 ≠ m 0 := by
+        intro he
+        have hjMax := (𝒞.mp                 hj).2
+        apply hne
+        ext i
+        fin_cases i
+        · exact he
+        · change j 1 = m 1
+          dsimp only [p33] at hjMax hmax'
+          omega
+      simp [𝓸                        , hj0]
+    · exact fun h => False.elim (h hmem)
+  intro h
+  rw [h, 𝓚                    ] at hcoeff
+  exact (mul_ne_zero (𝓮.mp                            hm) (pow_ne_zero _ (by simp))) hcoeff.symm
+noncomputable def p60 {K : Type*} [Field K]
+    (f : MvPolynomial (Fin 2) K) (s : K) : K[X][Y] :=
+  p38 (𝓐                𝒥            f) ![𝒵           , 0] ![𝒥            (-s), 1]
+theorem p349 {K : Type*} [Field K]
+    (f : MvPolynomial (Fin 2) K) (s x y : K) :
+    (p60 f s).evalEval x y = 𝒜                 ![x - s * y, y] f := by
+  rw [← Polynomial.eval₂_evalRingHom, p60, p217,
+    MvPolynomial.eval₂_eq_eval_map, Ğ                   ]
+  have hC : (𝒢                      x).comp 𝒥            = RingHom.id K := by
+    apply RingHom.ext
+    intro c
+    simp
+  rw [hC, ğ                  ]
+  have hargs : (fun i : Fin 2 => (𝒢                      x) (![𝒵           , 0] i) +
+      (𝒢                      x) (![𝒥            (-s), 1] i) * y) = ![x - s * y, y] := by
+    funext i
+    fin_cases i
+    · simp [sub_eq_add_neg]
+    · simp
+  rw [hargs]
+private theorem p121 {K : Type*} [Field K] (f : MvPolynomial (Fin 2) K) :
+    (𝓐                𝒥            f).totalDegree = f.totalDegree := by
+  simp only [𝕭                       , 𝕄                                     _ 𝕼                     ]
+theorem p316 {K : Type*} [Field K] (f : MvPolynomial (Fin 2) K) (s : K) :
+    (p60 f s).coeff f.totalDegree = 𝒥            ((p43 f).eval s) := by
+  unfold p60
+  nth_rw 1 [← p121 f]
+  rw [p131, p121,
+    𝕄                                     _ 𝕼                     , p43,
+    𝔰                        , map_sum]
+  apply 𝔧                rfl
+  intro m _
+  simp only [𝕴                     , 𝔒                   , 𝔘                  , one_pow, mul_one,
+    𝕲                       , ← map_pow, ← map_mul]
+  rw [← neg_one_mul s, mul_pow, mul_assoc]
+private theorem p193 {K : Type*} [Field K] {p q : K[X][Y]} {a b : ℕ}
+    (hp : ∀ i, (p.coeff i).natDegree ≤ a) (hq : ∀ i, (q.coeff i).natDegree ≤ b)
+    (j : ℕ) : ((p * q).coeff j).natDegree ≤ a + b := by
+  rw [Polynomial.coeff_mul]
+  exact 𝓅                                        _ _ fun i _ =>
+    𝕙                                 (hp i.1) (hq i.2)
+private theorem p194 {K : Type*} [Field K] {p : K[X][Y]} {a : ℕ}
+    (hp : ∀ i, (p.coeff i).natDegree ≤ a) (k : ℕ) (j : ℕ) :
+    ((p ^ k).coeff j).natDegree ≤ k * a := by
+  induction k generalizing j with
+  | zero =>
+    rw [pow_zero, Nat.zero_mul, Polynomial.coeff_one]
+    split_ifs <;> simp
+  | succ k ih =>
+    rw [pow_succ, Nat.succ_mul]
+    exact p193 ih hp j
+theorem p442 {K : Type*} [Field K]
+    (f : MvPolynomial (Fin 2) K) (s : K) (j : ℕ) :
+    ((p60 f s).coeff j).natDegree ≤ f.totalDegree := by
+  let v₀ : K[X][Y] := p8 (𝒵            : K[X]) (𝒥            (-s))
+  let v₁ : K[X][Y] := p8 0 1
+  have h₀ (i : ℕ) : (v₀.coeff i).natDegree ≤ 1 := by
+    simp only [v₀, p8, 𝕍                   , Polynomial.coeff_C, Polynomial.coeff_C_mul_X]
+    split_ifs <;> simp_all
+  have h₁ (i : ℕ) : (v₁.coeff i).natDegree ≤ 0 := by
+    simp only [v₁, p8, map_zero, map_one, zero_add, one_mul, Polynomial.coeff_X]
+    split_ifs <;> simp
+  let F := 𝓐                𝒥            f
+  change ((p38 F ![𝒵           , 0] ![𝒥            (-s), 1]).coeff j).natDegree ≤ _
+  unfold p38
+  conv_lhs => rw [F.as_sum, map_sum, 𝓖                         ]
+  apply 𝓅                                       
+  intro m hm
+  rw [𝓍                          , Finsupp.prod_fintype _ _ (fun _ => pow_zero _),
+    Fin.prod_univ_two, 𝓈                       , 𝓗                     ]
+  change ((F.coeff m) * (v₀ ^ m 0 * v₁ ^ m 1).coeff j).natDegree ≤ _
+  rw [show F.coeff m = 𝒥            (f.coeff m) from 𝕴                      ..]
+  have hm' : m 0 + m 1 ≤ f.totalDegree := by
+    have ht := 𝓑                           hm
+    rw [show F.totalDegree = f.totalDegree from p121 f, ← p80] at ht
+    exact ht
+  refine (𝓉                             _ _).trans ?_
+  have hprod := p193 (p194 h₀ (m 0)) (p194 h₁ (m 1)) j
+  simp only [Nat.mul_zero, 𝕹          , Ċ           ] at hprod
+  omega
+theorem p384 {K : Type*} [Field K] (f : MvPolynomial (Fin 2) K)
+    (s : K) (hs : (p43 f).eval s ≠ 0) :
+    ∃ P : K[X][Y], P.Monic ∧ P.natDegree = f.totalDegree ∧
+      (∀ j, (P.coeff j).natDegree ≤ f.totalDegree) ∧
+      ∀ x y, P.evalEval x y = 0 ↔ 𝒜                 ![x - s * y, y] f = 0 := by
+  let a := (p43 f).eval s
+  let P := 𝒥            (𝒥            a⁻¹) * p60 f s
+  have hle : P.natDegree ≤ f.totalDegree := by
+    apply (𝓉                             _ _).trans
+    unfold p60
+    rw [← p121 f]
+    exact p249 _ _ _
+  have hcoeff : P.coeff f.totalDegree = 1 := by
+    dsimp only [P]
+    rw [𝓗                     , p316]
+    change 𝒥            a⁻¹ * 𝒥            a = 1
+    rw [← map_mul, inv_mul_cancel₀ hs, map_one]
+  refine ⟨P, ł                                                _ hle hcoeff,
+    𝔷                                              hle (by rw [hcoeff]; exact one_ne_zero), ?_, ?_⟩
+  · intro j
+    dsimp only [P]
+    rw [𝓗                     ]
+    exact (𝓉                             _ _).trans (p442 f s j)
+  · intro x y
+    change (𝕬                          x y) P = 0 ↔ _
+    simp [P, p349, a, hs, mul_eq_zero]
+theorem p410 {K : Type*} [Field K]
+    (F : Finset (MvPolynomial (Fin 2) K)) (hF : ∀ f ∈ F, f ≠ 0) :
+    {s : K | ∃ f ∈ F, (p43 f).eval s = 0}.Finite := by
+  classical
+  let B := F.biUnion (fun f => (p43 f).roots.toFinset)
+  refine B.finite_toSet.subset ?_
+  rintro s ⟨f, hf, hs⟩
+  exact 𝔞.mpr                  ⟨f, hf, 𝒬.mpr                    
+    ((𝒲                    (p487 (hF f hf))).mpr hs)⟩
+private noncomputable def p30 {K : Type*} [Field K] (s : K) :
+    MvPolynomial (Fin 2) K →ₐ[K] MvPolynomial (Fin 2) K :=
+  𝒴                  ![X 0 - C s * X 1, X 1]
+private theorem p171 {K : Type*} [Field K] (s : K) :
+    (p30 (-s)).comp (p30 s) = AlgHom.id K (MvPolynomial (Fin 2) K) := by
+  apply 𝓻                      
+  intro i
+  fin_cases i
+  · simp [p30]
+  · simp [p30]
+noncomputable def p170 {K : Type*} [Field K] (s : K) :
+    MvPolynomial (Fin 2) K ≃ₐ[K] MvPolynomial (Fin 2) K :=
+  AlgEquiv.ofAlgHom (p30 s) (p30 (-s))
+    (by simpa only [neg_neg] using p171 (-s)) (p171 s)
+private theorem p273 {K : Type*} [Field K]
+    (s : K) (f : MvPolynomial (Fin 2) K) :
+    (p30 s f).totalDegree ≤ f.totalDegree := by
+  let v : Fin 2 → MvPolynomial (Fin 2) K := ![X 0 - C s * X 1, X 1]
+  have hv (i : Fin 2) : (v i).totalDegree ≤ 1 := by
+    fin_cases i
+    · change (X 0 - C s * X 1 : MvPolynomial (Fin 2) K).totalDegree ≤ 1
+      exact (𝓏                            _ _).trans (max_le (by simp)
+        ((𝒻                            _ _).trans (by simp)))
+    · simp [v]
+  change (𝒴                  v f).totalDegree ≤ _
+  conv_lhs => rw [f.as_sum, map_sum]
+  apply 𝓭                                    
+  intro m hm
+  rw [𝓍                          , Finsupp.prod_fintype _ _ (fun _ => pow_zero _), Fin.prod_univ_two,
+    𝓴                         ]
+  have hp (i : Fin 2) : ((v i) ^ m i).totalDegree ≤ m i :=
+    (𝓿                            _ _).trans (by simpa using 𝒹                   (m i) (hv i))
+  refine (𝒻                            _ _).trans ?_
+  rw [ĕ                         , zero_add]
+  exact (𝒻                            _ _).trans
+    ((add_le_add (hp 0) (hp 1)).trans (by
+      rw [show m 0 + m 1 = p33 m from rfl, p80]
+      exact 𝓑                           hm))
+theorem p176 {K : Type*} [Field K] (s : K)
+    (f : MvPolynomial (Fin 2) K) : (p170 s f).totalDegree = f.totalDegree := by
+  apply le_antisymm (p273 s f)
+  have h := p273 (-s) (p30 s f)
+  have e := AlgHom.congr_fun (p171 s) f
+  change p30 (-s) (p30 s f) = f at e
+  rwa [e] at h
+theorem p360 {K : Type*} [Field K] (s x y : K) (f : MvPolynomial (Fin 2) K) :
+    𝒜                 ![x, y] (p170 s f) =
+      𝒜                 ![x - s * y, y] f := by
+  have h : (𝒜                 ![x, y]).comp (p30 s).toRingHom =
+      𝒜                 ![x - s * y, y] := by
+    apply 𝓘                       
+    · intro c
+      simp [p30]
+    · intro i
+      fin_cases i <;> simp [p30]
+  exact RingHom.congr_fun h f
+end H3ElekesSzabo
+namespace H3ElekesSzabo
+open AffineSubspace
+open scoped Affine
+variable {K : Type*} [Field K]
+def area (p q r : Fin 2 → K) : K :=
+  (q 0 - p 0) * (r 1 - p 1) - (q 1 - p 1) * (r 0 - p 0)
+theorem p246 {p q r : Fin 2 → K} (hne : p ≠ q) :
+    r ∈ line[K, p, q] ↔ area p q r = 0 := by
+  rw [mem_affineSpan_pair_iff_exists_lineMap_eq]
+  constructor
+  · rintro ⟨s, rfl⟩
+    simp [area, AffineMap.lineMap_apply, vsub_eq_sub, vadd_eq_add, Pi.sub_apply,
+      Pi.smul_apply, smul_eq_mul]
+    ring
+  · intro hz
+    have hz' := sub_eq_zero.mp hz
+    have hcoord (s : K) (h0 : s * (q 0 - p 0) = r 0 - p 0)
+        (h1 : s * (q 1 - p 1) = r 1 - p 1) :
+        AffineMap.lineMap p q s = r := by
+      funext i
+      have hi : s * (q i - p i) = r i - p i := by
+        fin_cases i
+        · exact h0
+        · exact h1
+      simp only [AffineMap.lineMap_apply, vsub_eq_sub, vadd_eq_add, Pi.sub_apply,
+        Pi.add_apply, Pi.smul_apply, smul_eq_mul, hi, sub_add_cancel]
+    by_cases h : q 0 - p 0 = 0
+    · have h1 : q 1 - p 1 ≠ 0 := by
+        intro h1
+        apply hne
+        funext i
+        fin_cases i
+        · exact (sub_eq_zero.mp h).symm
+        · exact (sub_eq_zero.mp h1).symm
+      have hr0 : r 0 - p 0 = 0 := by
+        have := hz'.symm
+        rw [h, zero_mul] at this
+        exact (mul_eq_zero.mp this).resolve_left h1
+      exact ⟨(r 1 - p 1) / (q 1 - p 1), hcoord _ (by rw [h, hr0, mul_zero])
+        ((div_mul_cancel₀ _ h1))⟩
+    · refine ⟨(r 0 - p 0) / (q 0 - p 0), hcoord _ (div_mul_cancel₀ _ h) ?_⟩
+      rw [div_mul_eq_mul_div]
+      apply (div_eq_iff h).2
+      linear_combination -hz'
+theorem p409 {p q : Fin 2 → K} (hne : p ≠ q) {D : ℕ}
+    (f : MvPolynomial (Fin 2) K)
+    (h : ∀ B : Finset (Fin 2 → K),
+      (∀ r ∈ B, r ∈ line[K, p, q] ∧ 𝒜                 r f = 0) → B.card ≤ D) :
+    {r : Fin 2 → K | 𝒜                 r f = 0 ∧ area p q r = 0}.Finite := by
+  classical
+  let S : Set (Fin 2 → K) := {r | 𝒜                 r f = 0 ∧ area p q r = 0}
+  change S.Finite
+  by_contra hn
+  have : Infinite S := Set.infinite_coe_iff.mpr hn
+  obtain ⟨B, hB⟩ := Finset.exists_card_eq (α := S) (D + 1)
+  have hbound := h (B.image Subtype.val) (by
+    intro r hr
+    obtain ⟨s, _, rfl⟩ := 𝒪.mp                hr
+    exact ⟨(p246 hne).mpr s.property.2, s.property.1⟩)
+  rw [𝒾                              _ Subtype.val_injective, hB] at hbound
+  omega
+theorem p396 [Infinite K] (S : Finset (Fin 2 → K)) (B : Finset K) :
+    ∃ s : K, s ∉ B ∧ 𝓓         (fun p : Fin 2 → K => p 0 + s * p 1) (S : Set (Fin 2 → K)) := by
+  classical
+  let bad := (S ×ˢ S).image (fun p => (p.2 0 - p.1 0) / (p.1 1 - p.2 1))
+  obtain ⟨s, hs⟩ := Infinite.exists_notMem_finset (bad ∪ B)
+  refine ⟨s, fun hsB => hs (𝔇                      _ hsB), ?_⟩
+  intro p hp q hq e
+  change p 0 + s * p 1 = q 0 + s * q 1 at e
+  by_contra hn
+  have hy : p 1 - q 1 ≠ 0 := by
+    intro hy
+    have h₁ := sub_eq_zero.mp hy
+    rw [h₁, add_left_inj] at e
+    apply hn
+    funext i
+    fin_cases i
+    · exact e
+    · exact h₁
+  apply hs
+  apply 𝔉                    
+  refine 𝒪.mpr                ⟨(p, q), 𝒱.mpr                  ⟨hp, hq⟩, ?_⟩
+  apply (div_eq_iff hy).2
+  linear_combination -e
+end H3ElekesSzabo
+namespace H3ElekesSzabo
+open Polynomial Finset
+open scoped Polynomial.Bivariate
+variable {K : Type*} [Field K]
+theorem p443 {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (M : Matrix ι ι K[X]) (D : ℕ) (hM : ∀ i j, (M i j).natDegree ≤ D) :
+    M.det.natDegree ≤ 𝔡            ι * D := by
+  rw [𝔖               ]
+  apply 𝓅                                       
+  intro σ _
+  have hprod : (∏ i, M (σ i) i).natDegree ≤ 𝔡            ι * D := by
+    refine (𝕥                            _ _).trans ?_
+    simpa using (𝓇                 (fun i (_ : i ∈ 𝓛          ) => hM (σ i) i))
+  rcases 𝔵                   (Equiv.Perm.sign σ) with h | h
+  · simpa only [h, one_smul] using hprod
+  · simpa only [h, Units.neg_smul, one_smul, ĺ                       ] using hprod
+theorem p113 (f g : K[X][Y]) (m n D : ℕ)
+    (hf : ∀ i, (f.coeff i).natDegree ≤ D) (hg : ∀ i, (g.coeff i).natDegree ≤ D) :
+    (f.resultant g m n).natDegree ≤ (m + n) * D := by
+  unfold 𝔥                   
+  refine (p443 _ D ?_).trans_eq (by simp)
+  intro i j
+  induction j using Fin.addCases with
+  | left j =>
+    simp only [𝓢                   , 𝓡              , Fin.addCases_left]
+    split_ifs <;> simp [hg]
+  | right j =>
+    simp only [𝓢                   , 𝓡              , Fin.addCases_right]
+    split_ifs <;> simp [hf]
+theorem p359 {f g : K[X][Y]} {x y : K}
+    {m n : ℕ} (hm : f.natDegree ≤ m) (hn : g.natDegree ≤ n)
+    (hpos : m ≠ 0 ∨ n ≠ 0) (hf : f.evalEval x y = 0) (hg : g.evalEval x y = 0) :
+    (f.resultant g m n).eval x = 0 := by
+  obtain ⟨a, b, _, _, hab⟩ := 𝓥                                            f g hm hn hpos
+  have h := congrArg (𝕬                          x y) hab
+  simpa [map_add, map_mul, hf, hg, 𝔄                    ] using h.symm
+theorem p483 [IsAlgClosed K] {f g : K[X]} {n : ℕ}
+    (hf : f.natDegree ≠ 0) (hn : g.natDegree ≤ n) :
+    f.resultant g f.natDegree n = 0 ↔ ∃ x : K, f.eval x = 0 ∧ g.eval x = 0 := by
+  have hf₀ : f ≠ 0 := fun h => hf (by simp [h])
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hn
+  rw [ı                                  _ _ _ _ _ le_rfl,
+    𝒷                         , mul_eq_zero,
+    or_iff_right (pow_ne_zero _ (𝒯.mpr                               hf₀)),
+    İ                               , and_iff_right (Or.inl hf₀),
+    ŋ                                                     K K f g]
+  push Not
+  simp [𝕿                   ]
+theorem p111 [IsAlgClosed K] {R : Type*} [CommRing R]
+    (φ : R →+* K) {f g : R[X]} {m n : ℕ}
+    (hm : (f.map φ).natDegree = m) (hm₀ : m ≠ 0) (hn : g.natDegree ≤ n) :
+    φ (f.resultant g m n) = 0 ↔
+      ∃ x : K, (f.map φ).eval x = 0 ∧ (g.map φ).eval x = 0 := by
+  rw [← 𝔃                           , ← hm]
+  exact p483 (hm.trans_ne hm₀) (𝒿.trans                           hn)
+noncomputable def p28 {k : ℕ} (f g : MvPolynomial (Fin (k + 1)) K) (m n : ℕ) :
+    MvPolynomial (Fin k) K :=
+  (𝒩                         K k f).resultant (𝒩                         K k g) m n
+theorem p148 [IsAlgClosed K] {k m n : ℕ}
+    {f g : MvPolynomial (Fin (k + 1)) K}
+    (hf : f.degreeOf 0 ≤ m) (hg : g.degreeOf 0 ≤ n) (hm : m ≠ 0)
+    (a : Fin k → K)
+    (hl : 𝒜                 a ((𝒩                         K k f).coeff m) ≠ 0) :
+    𝒜                 a (p28 f g m n) = 0 ↔
+      ∃ t : K, 𝒜                 (Fin.cons t a) f = 0 ∧
+        𝒜                 (Fin.cons t a) g = 0 := by
+  let F := 𝒩                         K k f
+  let G := 𝒩                         K k g
+  have hF : F.natDegree ≤ m := by simpa [F, 𝓌                                  ] using hf
+  have hG : G.natDegree ≤ n := by simpa [G, 𝓌                                  ] using hg
+  have hFm : (F.map (𝒜                 a)).natDegree = m := by
+    apply le_antisymm (𝒿.trans                           hF)
+    apply 𝓠                                 
+    simpa only [𝓀                   ] using hl
+  simp only [𝓵                                 , p28]
+  exact p111 (𝒜                 a) hFm hm hG
+theorem p501 {σ ι : Type*} [Fintype ι] [DecidableEq ι]
+    (M : Matrix ι ι (MvPolynomial σ K)) (D : ℕ)
+    (hM : ∀ i j, (M i j).totalDegree ≤ D) :
+    M.det.totalDegree ≤ 𝔡            ι * D := by
+  rw [𝔖               ]
+  apply 𝓭                                    
+  intro π _
+  have hprod : (∏ i, M (π i) i).totalDegree ≤ 𝔡            ι * D := by
+    refine (𝔓                                   _ _).trans ?_
+    simpa using (𝓇                 (fun i (_ : i ∈ 𝓛          ) => hM (π i) i))
+  rcases 𝔵                   (Equiv.Perm.sign π) with h | h
+  · simpa only [h, one_smul] using hprod
+  · simpa only [h, Units.neg_smul, one_smul, Ē                           ] using hprod
+theorem p122 {σ : Type*} (f g : Polynomial (MvPolynomial σ K)) (m n D : ℕ)
+    (hf : ∀ i, (f.coeff i).totalDegree ≤ D) (hg : ∀ i, (g.coeff i).totalDegree ≤ D) :
+    (f.resultant g m n).totalDegree ≤ (m + n) * D := by
+  unfold 𝔥                   
+  refine (p501 _ D ?_).trans_eq (by simp)
+  intro i j
+  induction j using Fin.addCases with
+  | left j =>
+      simp only [𝓢                   , 𝓡              , Fin.addCases_left]
+      split_ifs <;> simp [hg]
+  | right j =>
+      simp only [𝓢                   , 𝓡              , Fin.addCases_right]
+      split_ifs <;> simp [hf]
+theorem p44 {k : ℕ} (p : MvPolynomial (Fin (k + 1)) K) (i : ℕ) :
+    ((𝒩                         K k p).coeff i).totalDegree ≤ p.totalDegree := by
+  by_cases h : (𝒩                         K k p).coeff i = 0
+  · simp [h]
+  · exact (𝔬                _ _).trans (𝔪                                                  p i h)
+theorem p269 {k : ℕ} (f g : MvPolynomial (Fin (k + 1)) K)
+    (m n : ℕ) :
+    (p28 f g m n).totalDegree ≤ (m + n) * max f.totalDegree g.totalDegree := by
+  exact p122 _ _ m n _
+    (fun i => (p44 f i).trans (le_max_left _ _))
+    (fun i => (p44 g i).trans (le_max_right _ _))
+theorem p118 {R : Type*} [CommRing R] [IsDomain R] [IsGCDMonoid R]
+    {f g : R[X]}
+    (hf : Irreducible f) (hdeg : f.natDegree ≠ 0) (hfg : ¬ f ∣ g) :
+    f.resultant g ≠ 0 := by
+  let L := FractionRing R
+  let φ := algebraMap R L
+  have hp := hf.isPrimitive hdeg
+  have hi : Irreducible (f.map φ) :=
+    hp.irreducible_iff_irreducible_map_fraction_map.mp hf
+  have hc : IsCoprime (f.map φ) (g.map φ) :=
+    hi.coprime_iff_not_dvd.mpr (fun h => hfg (hp.dvd_of_fraction_map_dvd_fraction_map h))
+  have hz : (f.map φ).resultant (g.map φ) ≠ 0 := 𝕤                            _ _ hc
+  have hφ : 𝒦                  φ := IsFractionRing.injective _ _
+  rw [𝓒                                        hφ,
+    𝓒                                        hφ, 𝔃                           ] at hz
+  exact fun e => hz (by simp [e])
+theorem p146 {k : ℕ} {f g : MvPolynomial (Fin (k + 1)) K}
+    (hf : Irreducible f) (hdeg : f.degreeOf 0 ≠ 0) (hg : g ≠ 0)
+    (hl : g.totalDegree < f.totalDegree) :
+    p28 f g (f.degreeOf 0) (g.degreeOf 0) ≠ 0 := by
+  let e := 𝒩                         K k
+  have hfe : Irreducible (e f) := (MulEquiv.irreducible_iff e.toMulEquiv).mpr hf
+  have hfg : ¬ e f ∣ e g := by
+    intro h
+    have hd : f ∣ g := by simpa using map_dvd e.symm h
+    exact hl.not_ge (𝓙                                              hd hg)
+  have hdeg' : (e f).natDegree ≠ 0 := by
+    simpa [e, 𝓌                                  ] using hdeg
+  simpa only [e, 𝓌                                  , p28] using
+    p118 hfe hdeg' hfg
+theorem p266 {f : K[X][Y]}
+    (hf : Irreducible f) (hdeg : f.natDegree ≠ 0) (x : K) :
+    f.map (𝒢                      x) ≠ 0 := by
+  intro h
+  have hdiv : C (X - C x) ∣ f := by
+    rw [𝕡                             ]
+    intro i
+    rw [𝕰                        , 𝓨                ]
+    simpa using congrArg (fun p : K[X] => p.coeff i) h
+  obtain ⟨q, hq⟩ := hdiv
+  have huv := hf.isUnit_or_isUnit hq
+  have hconst : ¬ IsUnit (C (X - C x) : K[X][Y]) := by
+    simpa only [𝔏                  ] using ĳ                             x
+  have hq0 := 𝕏                                      (huv.resolve_left hconst)
+  have hx : X - C x ≠ 0 := Polynomial.X_sub_C_ne_zero x
+  exact hdeg (by rw [hq, 𝕫                          hx, hq0])
+theorem p293 [DecidableEq K] {f g : K[X][Y]}
+    (hf : Irreducible f) (hdeg : f.natDegree ≠ 0) (hfg : ¬ f ∣ g)
+    (D : ℕ) (hfD : ∀ i, (f.coeff i).natDegree ≤ D) (hgD : ∀ i, (g.coeff i).natDegree ≤ D)
+    (S : Finset (K × K))
+    (hS : ∀ p ∈ S, f.evalEval p.1 p.2 = 0 ∧ g.evalEval p.1 p.2 = 0) :
+    (S.image Prod.fst).card ≤ (f.natDegree + g.natDegree) * D := by
+  classical
+  have hRes := p118 hf hdeg hfg
+  refine (𝕃                                         ?_).trans
+    (p113 _ _ _ _ _ hfD hgD)
+  intro x hx
+  obtain ⟨p, hp, rfl⟩ := 𝒪.mp                (Ą.mpr              hx)
+  exact (𝒲                    hRes).mpr
+    (p359 le_rfl le_rfl (Or.inl hdeg)
+      (hS p hp).1 (hS p hp).2)
+theorem p295 {f g : K[X][Y]}
+    (hf : Irreducible f) (hdeg : f.natDegree ≠ 0) (hfg : ¬ f ∣ g)
+    (D : ℕ) (hfD : ∀ i, (f.coeff i).natDegree ≤ D) (hgD : ∀ i, (g.coeff i).natDegree ≤ D)
+    (S : Finset (K × K))
+    (hS : ∀ p ∈ S, f.evalEval p.1 p.2 = 0 ∧ g.evalEval p.1 p.2 = 0) :
+    S.card ≤ (f.natDegree + g.natDegree) * D * f.natDegree := by
+  classical
+  have hbound (x : K) : (S.filter (fun p => p.1 = x)).card ≤ f.natDegree := by
+    let T := S.filter (fun p => p.1 = x)
+    have hinj : 𝓓         Prod.snd (T : Set (K × K)) := by
+      intro p hp q hq h
+      exact Prod.ext ((𝒞.mp                 hp).2.trans (𝒞.mp                 hq).2.symm) h
+    change T.card ≤ _
+    rw [← 𝓪                          hinj]
+    have hne := p266 hf hdeg x
+    refine (𝕃                                         (p := f.map (𝒢                      x))
+      ?_).trans 𝒿                          
+    intro y hy
+    obtain ⟨p, hp, rfl⟩ := 𝒪.mp                (Ą.mpr              hy)
+    have ⟨hmem, hx⟩ := 𝒞.mp                 hp
+    apply (𝒲                    hne).mpr
+    rw [𝓨                , 𝒶                              , ← hx]
+    exact (hS p hmem).1
+  calc
+    S.card = ∑ x ∈ S.image Prod.fst, (S.filter (fun p => p.1 = x)).card :=
+      𝓩                                 (fun _ => 𝓦                       Prod.fst)
+    _ ≤ (S.image Prod.fst).card * f.natDegree := by
+      simpa using 𝓇                 fun x (_ : x ∈ S.image Prod.fst) => hbound x
+    _ ≤ _ := 𝒰                    _ (p293 hf hdeg hfg D hfD hgD S hS)
+noncomputable def bivariate (K : Type*) [Field K] : MvPolynomial (Fin 2) K ≃+* K[X][Y] :=
+  (𝒩                         K 1).toRingEquiv.trans
+    (ň                   (𝓋                           K (Fin 1)).toRingEquiv)
+theorem p39 (f : MvPolynomial (Fin 2) K) (x y : K) :
+    (bivariate K f).evalEval x y = 𝒜                 ![y, x] f := by
+  let e := 𝓋                           K (Fin 1)
+  have he : (𝒢                      x).comp e.toRingEquiv.toRingHom =
+      𝒜                 (fun _ : Fin 1 => x) := by
+    apply RingHom.ext
+    intro p
+    change (e p).eval x = 𝒜                 (fun _ : Fin 1 => x) p
+    simpa only [e, Polynomial.eval₂_id, MvPolynomial.eval₂_id] using
+      (MvPolynomial.eval₂_uniqueAlgEquiv (φ := RingHom.id K)
+        (a := fun _ : Fin 1 => x) (f := p))
+  change (𝕌              e.toRingEquiv.toRingHom (𝒩                         K 1 f)).evalEval x y =
+    𝒜                 ![y, x] f
+  rw [← 𝒶                              , 𝔭                 , he, ← 𝓵                                 ]
+  have h : Fin.cons y (fun _ : Fin 1 => x) = ![y, x] := by
+    funext i
+    fin_cases i <;> rfl
+  rw [h]
+theorem p68 (f : MvPolynomial (Fin 2) K) :
+    (bivariate K f).natDegree = f.degreeOf 0 := by
+  change (𝕌              (𝓋                           K (Fin 1)).toRingEquiv.toRingHom
+    (𝒩                         K 1 f)).natDegree = f.degreeOf 0
+  rw [𝓒                                        (𝓋                           K (Fin 1)).injective,
+    𝓌                                  ]
+theorem p53 (f : MvPolynomial (Fin 2) K) (i : ℕ) :
+    ((bivariate K f).coeff i).natDegree ≤ f.totalDegree := by
+  let p := (𝒩                         K 1 f).coeff i
+  have hp : p.totalDegree ≤ f.totalDegree := by
+    by_cases e : p = 0
+    · simp [e]
+    · exact (𝔬                _ _).trans (𝔪                                                  f i e)
+  change ((𝕌              (𝓋                           K (Fin 1)).toRingEquiv.toRingHom
+    (𝒩                         K 1 f)).coeff i).natDegree ≤ f.totalDegree
+  rw [𝓀                   ]
+  refine le_trans ?_ hp
+  rw [Ŀ                                    , Ŝ                                  ]
+  intro j hj
+  change ((𝓋                           K (Fin 1)) p).coeff j = 0
+  rw [Ī                                ]
+  by_contra h
+  have hle := 𝓑                           (𝓮.mpr                            h)
+  rw [Finsupp.sum_single_index (h := fun _ n => n) rfl] at hle
+  exact (not_lt_of_ge hle) (by exact_mod_cast hj)
+theorem p186 {f g : MvPolynomial (Fin 2) K}
+    (hf : Irreducible f) (hy : f.degreeOf 0 ≠ 0) (hfg : ¬ f ∣ g)
+    (S : Finset (Fin 2 → K)) (hS : ∀ p ∈ S, 𝒜                 p f = 0 ∧ 𝒜                 p g = 0) :
+    S.card ≤ (f.totalDegree + g.totalDegree) * max f.totalDegree g.totalDegree * f.totalDegree := by
+  classical
+  let proj := fun p : Fin 2 → K => (p 1, p 0)
+  have hinj : 𝒦                  proj := by
+    intro p q h
+    funext i
+    fin_cases i
+    · exact congrArg Prod.snd h
+    · exact congrArg Prod.fst h
+  let e := bivariate K
+  have hf' : Irreducible (e f) := (MulEquiv.irreducible_iff e.toMulEquiv).mpr hf
+  have hd : (e f).natDegree ≠ 0 := (p68 f) ▸ hy
+  have hfg' : ¬ e f ∣ e g := by
+    intro h
+    apply hfg
+    simpa using map_dvd e.symm h
+  have hfD (i : ℕ) : ((e f).coeff i).natDegree ≤ max f.totalDegree g.totalDegree :=
+    (p53 f i).trans (le_max_left ..)
+  have hgD (i : ℕ) : ((e g).coeff i).natDegree ≤ max f.totalDegree g.totalDegree :=
+    (p53 g i).trans (le_max_right ..)
+  have heval : ∀ p ∈ S.image proj, (e f).evalEval p.1 p.2 = 0 ∧ (e g).evalEval p.1 p.2 = 0 := by
+    intro p hp
+    obtain ⟨q, hq, rfl⟩ := 𝒪.mp                hp
+    have eq : ![q 0, q 1] = q := by
+      funext i
+      fin_cases i <;> rfl
+    simpa only [proj, e, p39, eq] using hS q hq
+  have h := p295 hf' hd hfg' _ hfD hgD (S.image proj) heval
+  rw [𝒾                              _ hinj] at h
+  refine h.trans ?_
+  rw [show (e f).natDegree = f.degreeOf 0 from p68 f,
+    show (e g).natDegree = g.degreeOf 0 from p68 g]
+  gcongr <;> exact 𝕒                                    _ _
+private theorem p251 (c : K) :
+    ¬ Irreducible (𝓔              c : MvPolynomial (Fin 2) K) := by
+  intro h
+  have hc : c ≠ 0 := by
+    intro e
+    exact h.ne_zero (by simp [e])
+  exact h.not_isUnit ((isUnit_iff_ne_zero.mpr hc).map 𝓔             )
+theorem p127 {f g : MvPolynomial (Fin 2) K}
+    (hf : Irreducible f) (hfg : ¬ f ∣ g)
+    (S : Finset (Fin 2 → K)) (hS : ∀ p ∈ S, 𝒜                 p f = 0 ∧ 𝒜                 p g = 0) :
+    S.card ≤ (f.totalDegree + g.totalDegree) * max f.totalDegree g.totalDegree * f.totalDegree := by
+  classical
+  by_cases h0 : f.degreeOf 0 = 0
+  · have h1 : f.degreeOf 1 ≠ 0 := by
+      intro h1
+      have hv : f.vars = ∅ := by
+        apply 𝓊.mpr                                
+        intro i hi
+        have h := 𝔹.mp                                          hi
+        fin_cases i
+        · exact h h0
+        · exact h h1
+      have he := Đ.mp                                   hv
+      exact p251 (f.coeff 0) (he ▸ hf)
+    let σ := Equiv.swap (0 : Fin 2) 1
+    let e := 𝓹                        K σ
+    have hf' : Irreducible (e f) := (MulEquiv.irreducible_iff e.toMulEquiv).mpr hf
+    have hfg' : ¬ e f ∣ e g := by
+      intro h
+      apply hfg
+      simpa using map_dvd e.symm h
+    have h1' : (e f).degreeOf 0 ≠ 0 := by
+      have h := 𝔾                                         (p := f) σ.injective 1
+      simpa [e, σ] using h.trans_ne h1
+    let swapPoint := fun p : Fin 2 → K => p ∘ σ
+    have hinj : 𝒦                  swapPoint := by
+      intro p q h
+      funext i
+      obtain ⟨j, rfl⟩ := σ.surjective i
+      exact congrFun h j
+    have heval (p : Fin 2 → K) (F : MvPolynomial (Fin 2) K) :
+        𝒜                 (swapPoint p) (e F) = 𝒜                 p F := by
+      rw [show e F = 𝓰                   σ F from rfl, 𝓺                       ]
+      suffices swapPoint p ∘ σ = p by rw [this]
+      funext i
+      simp [swapPoint, σ]
+    have hS' : ∀ p ∈ S.image swapPoint, 𝒜                 p (e f) = 0 ∧
+        𝒜                 p (e g) = 0 := by
+      intro p hp
+      obtain ⟨q, hq, rfl⟩ := 𝒪.mp                hp
+      simpa only [heval] using hS q hq
+    have h := p186 hf' h1' hfg' _ hS'
+    simpa only [𝒾                              _ hinj, e, 𝕐                                   ] using h
+  · exact p186 hf h0 hfg S hS
+theorem p128 (f : MvPolynomial (Fin 2) K)
+    (D : ℕ) (hf : f ≠ 0) (hd : f.totalDegree ≤ D)
+    (family : Finset (MvPolynomial (Fin 2) K)) (hfamily : ∀ g ∈ family, g.totalDegree ≤ D)
+    (S : Finset (Fin 2 → K)) (hF : ∀ p ∈ S, 𝒜                 p f = 0)
+    (hS : ∀ g ∈ family, ∀ p ∈ S, 𝒜                 p g = 0)
+    (havoid : ∀ q : MvPolynomial (Fin 2) K, Irreducible q → q ∣ f →
+      (∀ g ∈ family, q ∣ g) → ∀ p ∈ S, 𝒜                 p q ≠ 0) :
+    S.card ≤ f.totalDegree * (2 * D ^ 3) := by
+  classical
+  by_cases hu : IsUnit f
+  · have hempty := 𝓊.mpr                                
+      (fun p hp => (hu.map (𝒜                 p)).ne_zero (hF p hp))
+    simp [hempty]
+  obtain ⟨q, hq, r, hqr⟩ := WfDvdMonoid.exists_irreducible_factor hu hf
+  have hr : r ≠ 0 := by
+    intro e
+    exact hf (by simp [hqr, e])
+  have hdegree : f.totalDegree = q.totalDegree + r.totalDegree := by
+    rw [hqr, 𝓫                                        hq.ne_zero hr]
+  have hqpos : 1 ≤ q.totalDegree := by
+    by_contra! h
+    have he := 𝔂.mp                                         (show q.totalDegree = 0 by omega)
+    exact p251 (q.coeff 0) (he ▸ hq)
+  let T := S.filter (fun p => 𝒜                 p q = 0)
+  let U := S.filter (fun p => 𝒜                 p q ≠ 0)
+  have hT : T.card ≤ 2 * D ^ 3 := by
+    by_cases hshared : ∀ g ∈ family, q ∣ g
+    · have hT0 : T = ∅ := 𝓊.mpr                                 (by
+        intro p hp
+        obtain ⟨hpS, hpq⟩ := 𝒞.mp                 hp
+        exact havoid q hq ⟨r, hqr⟩ hshared p hpS hpq)
+      simp [hT0]
+    · push Not at hshared
+      obtain ⟨g, hg, hn⟩ := hshared
+      have hb := p127 hq hn T (by
+        intro p hp
+        obtain ⟨hpS, hpq⟩ := 𝒞.mp                 hp
+        exact ⟨hpq, hS g hg p hpS⟩)
+      have hqD : q.totalDegree ≤ D := by omega
+      have hgD := hfamily g hg
+      have hbound : (q.totalDegree + g.totalDegree) * max q.totalDegree g.totalDegree *
+          q.totalDegree ≤ (D + D) * D * D :=
+        𝓆              (𝓆              (𝓂              hqD hgD) (max_le hqD hgD)) hqD
+      exact hb.trans (hbound.trans_eq (by ring))
+  have hU : U.card ≤ r.totalDegree * (2 * D ^ 3) :=
+    p128 r D hr (by omega) family hfamily U
+      (by
+        intro p hp
+        obtain ⟨hpS, hpq⟩ := 𝒞.mp                 hp
+        have hz := hF p hpS
+        rw [hqr, map_mul] at hz
+        exact (mul_eq_zero.mp hz).resolve_left hpq)
+      (fun g hg p hp => hS g hg p (𝒞.mp                 hp).1)
+      (fun Q hQ hQr hcommon p hp =>
+        havoid Q hQ (hQr.trans (hqr ▸ dvd_mul_left r q)) hcommon p (𝒞.mp                 hp).1)
+  have hc : T.card + U.card = S.card := 𝔔                                      _
+  rw [← hc, hdegree, 𝕞          ]
+  exact 𝓂              (hT.trans (Nat.le_mul_of_pos_left _ hqpos)) hU
+termination_by f.totalDegree
+decreasing_by omega
+end H3ElekesSzabo
+namespace H3ElekesSzabo
+open MvPolynomial Finset
+open scoped Polynomial Polynomial.Bivariate
+variable {K : Type*} [Field K]
+private noncomputable def p49 {k : ℕ} (i : Fin k) :
+    K[X] →+* MvPolynomial (Fin k) K :=
+  Polynomial.eval₂RingHom 𝓔              (X i)
+private theorem p350 {k : ℕ} (i : Fin k) (a : Fin k → K) :
+    (𝒜                 a).comp (p49 i) = 𝒢                      (a i) := by
+  apply į                     
+  · intro c
+    simp [p49]
+  · simp [p49]
+private theorem p503 {k : ℕ} (i : Fin k) (p : K[X]) :
+    (p49 i p).totalDegree ≤ p.natDegree := by
+  conv_lhs => rw [p.as_sum_support, map_sum]
+  apply 𝓭                                    
+  intro m hm
+  have hd : m ≤ p.natDegree :=
+    𝓠                                  (ń.mp                          hm)
+  rw [show p49 i (𝓼                   m (p.coeff m)) =
+    C (p.coeff m) * X i ^ m by simp [p49, Polynomial.eval₂_monomial]]
+  refine (𝒻                            _ _).trans ?_
+  simpa using (𝓿                            (X i : MvPolynomial (Fin k) K) m).trans
+    (by simpa using hd)
+noncomputable def p59 {k : ℕ}
+    (F : K[X][Y]) (g : MvPolynomial (Fin (k + 1)) K) (i : Fin k) : MvPolynomial (Fin k) K :=
+  (F.map (p49 i)).resultant (𝒩                         K k g) F.natDegree g.totalDegree
+theorem p149 [IsAlgClosed K] {k : ℕ} {F : K[X][Y]}
+    (hF : F.Monic) (hF₀ : F.natDegree ≠ 0)
+    (g : MvPolynomial (Fin (k + 1)) K) (i : Fin k) (a : Fin k → K) :
+    𝒜                 a (p59 F g i) = 0 ↔
+      ∃ t : K, F.evalEval (a i) t = 0 ∧ 𝒜                 (Fin.cons t a) g = 0 := by
+  have hm : ((F.map (p49 i)).map (𝒜                 a)).natDegree = F.natDegree := by
+    rw [𝔭                 ]
+    exact hF.natDegree_map _
+  have hn : (𝒩                         K k g).natDegree ≤ g.totalDegree := by
+    rw [𝓌                                  ]
+    exact 𝕒                                    _ _
+  have h := p111 (𝒜                 a) hm hF₀ hn
+  simpa only [p59, 𝔭                 , p350,
+    𝒶                              , ← 𝓵                                 ] using h
+def p25 (d m : ℕ) : ℕ := (d + m) * max d m
+theorem p174 {k d : ℕ} {F : K[X][Y]}
+    (hdeg : F.natDegree ≤ d) (hcoeff : ∀ j, (F.coeff j).natDegree ≤ d)
+    (g : MvPolynomial (Fin (k + 1)) K) (i : Fin k) :
+    (p59 F g i).totalDegree ≤ p25 d g.totalDegree := by
+  unfold p59 p25
+  have hf (j : ℕ) : ((F.map (p49 i)).coeff j).totalDegree ≤ max d g.totalDegree := by
+    rw [𝓀                   ]
+    exact (p503 _ _).trans ((hcoeff j).trans (le_max_left _ _))
+  have hg (j : ℕ) : ((𝒩                         K k g).coeff j).totalDegree ≤ max d g.totalDegree :=
+    (p44 _ _).trans (le_max_right _ _)
+  exact (p122 _ _ _ _ _ hf hg).trans
+    (𝒰                    _ (𝓽                    hdeg _))
+private noncomputable def p95 : MvPolynomial (Fin 6) K :=
+  (X 4 - X 3) * (X 2 - X 0) - (X 1 - X 0) * (X 5 - X 3)
+private theorem p317 : (p95 (K := K)).totalDegree ≤ 2 := by
+  have h (i j : Fin 6) : (X i - X j : MvPolynomial (Fin 6) K).totalDegree ≤ 1 :=
+    (𝓏                            ..).trans (by simp)
+  have hm (a b c d : Fin 6) :
+      ((X a - X b) * (X c - X d) : MvPolynomial (Fin 6) K).totalDegree ≤ 2 :=
+    (𝒻                            ..).trans (add_le_add (h a b) (h c d))
+  exact (𝓏                            ..).trans (max_le (hm 4 3 2 0) (hm 1 0 5 3))
+theorem p387 [IsAlgClosed K] (d : ℕ)
+    (F₀ F₁ F₂ : K[X][Y])
+    (hm₀ : F₀.Monic) (hm₁ : F₁.Monic) (hm₂ : F₂.Monic)
+    (hp₀ : F₀.natDegree ≠ 0) (hp₁ : F₁.natDegree ≠ 0) (hp₂ : F₂.natDegree ≠ 0)
+    (hd₀ : F₀.natDegree ≤ d) (hd₁ : F₁.natDegree ≤ d) (hd₂ : F₂.natDegree ≤ d)
+    (hc₀ : ∀ j, (F₀.coeff j).natDegree ≤ d) (hc₁ : ∀ j, (F₁.coeff j).natDegree ≤ d)
+    (hc₂ : ∀ j, (F₂.coeff j).natDegree ≤ d) :
+    ∃ g : MvPolynomial (Fin 3) K,
+      g.totalDegree ≤ p25 d (p25 d (p25 d 2)) ∧
+      ∀ x y z : K, 𝒜                 ![x, y, z] g = 0 ↔
+        ∃ a b c : K, F₀.evalEval x a = 0 ∧ F₁.evalEval y b = 0 ∧ F₂.evalEval z c = 0 ∧
+          (y - x) * (c - a) - (b - a) * (z - x) = 0 := by
+  let g₀ := p59 F₀ p95 2
+  let g₁ := p59 F₁ g₀ 2
+  let g₂ := p59 F₂ g₁ 2
+  have hmono : Monotone (p25 d) := fun _ _ h =>
+    𝓆              (𝔴                   h _) (max_le_max le_rfl h)
+  have h₀ : g₀.totalDegree ≤ p25 d 2 :=
+    (p174 hd₀ hc₀ _ _).trans (hmono p317)
+  have h₁ : g₁.totalDegree ≤ p25 d (p25 d 2) :=
+    (p174 hd₁ hc₁ _ _).trans (hmono h₀)
+  have h₂ := (p174 hd₂ hc₂ g₁ 2).trans (hmono h₁)
+  refine ⟨g₂, h₂, ?_⟩
+  intro x y z
+  simp only [g₂, g₁, g₀, p149 hm₂ hp₂,
+    p149 hm₁ hp₁, p149 hm₀ hp₀]
+  have hdet (a b c : K) : 𝒜                 (Fin.cons a (Fin.cons b (Fin.cons c ![x, y, z])))
+      p95 = (y - x) * (c - a) - (b - a) * (z - x) := by
+    have hargs : Fin.cons a (Fin.cons b (Fin.cons c ![x, y, z])) = ![a, b, c, x, y, z] := by
+      funext i
+      fin_cases i <;> rfl
+    rw [hargs]
+    simp [p95]
+  simp only [hdet]
+  constructor
+  · rintro ⟨c, hc, b, hb, a, ha, he⟩
+    exact ⟨a, b, c, ha, hb, hc, he⟩
+  · rintro ⟨a, b, c, ha, hb, hc, he⟩
+    exact ⟨c, hc, b, hb, a, ha, he⟩
+private theorem p230 (F : K[X][Y]) (hm : F.Monic) (x : K) :
+    {y : K | F.evalEval x y = 0}.Finite := by
+  have h := (hm.map (𝒢                      x)).ne_zero
+  simpa only [𝓨                , 𝒶                              ] using
+    (ō                                  h)
+theorem p466 [Infinite K] {F₀ F₁ F₂ : K[X][Y]}
+    (hm₀ : F₀.Monic) (hm₁ : F₁.Monic)
+    (g : MvPolynomial (Fin 3) K)
+    (hg : ∀ x y z : K, 𝒜                 ![x, y, z] g = 0 →
+      ∃ a b c : K, F₀.evalEval x a = 0 ∧ F₁.evalEval y b = 0 ∧ F₂.evalEval z c = 0 ∧
+        (y - x) * (c - a) - (b - a) * (z - x) = 0)
+    (hline : ∀ a b : K, F₀.evalEval 0 a = 0 → F₁.evalEval 1 b = 0 →
+      {z : K | F₂.evalEval z ((b - a) * z + a) = 0}.Finite) : g ≠ 0 := by
+  let A : Set K := {a | F₀.evalEval 0 a = 0}
+  let B : Set K := {b | F₁.evalEval 1 b = 0}
+  let bad : Set K := ⋃ a ∈ A, ⋃ b ∈ B, {z | F₂.evalEval z ((b - a) * z + a) = 0}
+  have hA : A.Finite := p230 F₀ hm₀ 0
+  have hB : B.Finite := p230 F₁ hm₁ 1
+  have hbad : bad.Finite := hA.biUnion (fun a ha => hB.biUnion (fun b hb => hline a b ha hb))
+  obtain ⟨z, hz⟩ := hbad.exists_notMem
+  intro h
+  obtain ⟨a, b, c, ha, hb, hc, hd⟩ := hg 0 1 z (by simp [h])
+  have hce : c = (b - a) * z + a := by linear_combination hd
+  subst c
+  apply hz
+  simp only [bad, 𝖁             , 𝕮                ]
+  exact ⟨a, ha, b, hb, hc⟩
+theorem p389 (S : Finset (Fin 2 → ℝ)) (d : ℕ)
+    (F : Fin 3 → MvPolynomial (Fin 2) ℂ) (hpos : ∀ i, 0 < (F i).totalDegree)
+    (hdeg : ∀ i, (F i).totalDegree ≤ d)
+    (hline : ∀ p q : Fin 2 → ℂ, p ≠ q → ∀ B : Finset (Fin 2 → ℂ),
+      (∀ r ∈ B, r ∈ line[ℂ, p, q] ∧ 𝒜                 r (F 2) = 0) →
+      B.card ≤ (F 2).totalDegree) :
+    ∃ s : ℝ, 𝓓         (fun p : Fin 2 → ℝ => p 0 + s * p 1) S ∧
+      ∃ g : MvPolynomial (Fin 3) ℂ, g ≠ 0 ∧
+        g.totalDegree ≤ p25 d (p25 d (p25 d 2)) ∧
+        ∀ x y z : ℂ, 𝒜                 ![x, y, z] g = 0 ↔
+          ∃ a b c : ℂ,
+            𝒜                 ![x - (s : ℂ) * a, a] (F 0) = 0 ∧
+            𝒜                 ![y - (s : ℂ) * b, b] (F 1) = 0 ∧
+            𝒜                 ![z - (s : ℂ) * c, c] (F 2) = 0 ∧
+            (y - x) * (c - a) - (b - a) * (z - x) = 0 := by
+  classical
+  let curves : Finset (MvPolynomial (Fin 2) ℂ) := 𝓛.image           F
+  have hf : ∀ f ∈ curves, f ≠ 0 := by
+    intro f hf hz
+    obtain ⟨i, _, rfl⟩ := 𝒪.mp                hf
+    simpa [hz] using hpos i
+  have hfinite := p410 curves hf
+  have hreal := hfinite.preimage 𝓁.injOn                       
+  obtain ⟨s, hbad, hsep⟩ := p396 S hreal.toFinset
+  have hs (i : Fin 3) : (p43 (F i)).eval (s : ℂ) ≠ 0 :=
+    fun hz => hbad (hreal.mem_toFinset.mpr
+      ⟨F i, 𝓦                       F (𝓲               i), hz⟩)
+  choose P hm hnat hc hval using fun i => p384 (F i) (s : ℂ) (hs i)
+  have hP (i : Fin 3) : (P i).natDegree ≠ 0 := by rw [hnat i]; exact (hpos i).ne'
+  have hd (i : Fin 3) : (P i).natDegree ≤ d := (hnat i).le.trans (hdeg i)
+  have hcoeff (i : Fin 3) (j : ℕ) : ((P i).coeff j).natDegree ≤ d := (hc i j).trans (hdeg i)
+  obtain ⟨g, hdegree, hg⟩ := p387 d
+    (P 0) (P 1) (P 2) (hm 0) (hm 1) (hm 2) (hP 0) (hP 1) (hP 2)
+    (hd 0) (hd 1) (hd 2) (hcoeff 0) (hcoeff 1) (hcoeff 2)
+  have hne : g ≠ 0 := by
+    apply p466 (hm 0) (hm 1) g (fun x y z => (hg x y z).mp)
+    intro a b _ _
+    let p : Fin 2 → ℂ := ![-(s : ℂ) * a, a]
+    let q : Fin 2 → ℂ := ![1 - (s : ℂ) * b, b]
+    let project := fun r : Fin 2 → ℂ => r 0 + (s : ℂ) * r 1
+    have hpq : p ≠ q := by
+      intro e
+      have h := congrArg project e
+      simp [project, p, q] at h
+    apply ((p409 hpq (F 2) (hline p q hpq)).image project).subset
+    intro z hz
+    let c := (b - a) * z + a
+    let r : Fin 2 → ℂ := ![z - (s : ℂ) * c, c]
+    refine ⟨r, ⟨(hval 2 z c).mp hz, ?_⟩, ?_⟩
+    · simp [area, p, q, r, c]
+      ring
+    · simp [project, r]
+  refine ⟨s, hsep, g, hne, hdegree, fun x y z => ?_⟩
+  simp only [hg x y z, hval]
+end H3ElekesSzabo
+namespace H3ElekesSzabo
+variable {K : Type*}
+theorem p116 [CommRing K] (ax ay bx by_ cx cy dx dy : K) :
+    (!![ax, 0, ay, 0; bx, 0, 0, by_; 0, cx, cy, 0; 0, dx, 0, dy] :
+      Matrix (Fin 4) (Fin 4) K).det = ay * bx * cx * dy - ax * by_ * cy * dx := by
+  rw [Matrix.det_succ_row_zero, Fin.sum_univ_four]
+  simp [Matrix.det_fin_three, Matrix.submatrix_apply,
+    show (2 : Fin 4).succAbove (1 : Fin 3) = 1 by decide,
+    show (2 : Fin 4).succAbove (2 : Fin 3) = 3 by decide]
+  ring
+theorem p468 [Field K] {ax ay bx by_ cx cy dx dy : K}
+    (hay : ay ≠ 0) (hby : by_ ≠ 0) (hcy : cy ≠ 0) (hdx : dx ≠ 0)
+    (ht : (!![ax, 0, ay, 0; bx, 0, 0, by_; 0, cx, cy, 0; 0, dx, 0, dy] :
+      Matrix (Fin 4) (Fin 4) K).det = 0) :
+    ax / ay = (bx / by_) * (cx / cy) / (dx / dy) := by
+  rw [p116, sub_eq_zero] at ht
+  field_simp [hay, hby, hcy, hdx]
+  linear_combination -ht
+theorem p474 [Field K]
+    {ax ay bx by_ cx cy dx dy slope h₁ h₂ : K} (hs : slope ≠ 0)
+    (hb₁ : bx = h₁ * ax) (hb₂ : by_ * slope = h₁ * ay)
+    (hd₁ : dx = h₂ * cx) (hd₂ : dy * slope = h₂ * cy) :
+    (!![ax, 0, ay, 0; bx, 0, 0, by_; 0, cx, cy, 0; 0, dx, 0, dy] :
+      Matrix (Fin 4) (Fin 4) K).det = 0 := by
+  rw [p116, hb₁, hd₁]
+  apply (mul_right_cancel₀ hs)
+  rw [zero_mul]
+  linear_combination ay * (h₁ * ax) * cx * hd₂ - ax * cy * (h₂ * cx) * hb₂
+end H3ElekesSzabo
+namespace H3ElekesSzabo
+open Set
+theorem p155 {X I : Type*} [TopologicalSpace X]
+    (indices : Finset I) (branch : I → Set X) {U : Set X}
+    (hclosed : ∀ i ∈ indices, IsClosed (branch i)) (hopen : IsOpen U) (hne : U.Nonempty)
+    (hcover : ∀ x ∈ U, ∃ i ∈ indices, x ∈ branch i) :
+    ∃ i ∈ indices, ∃ V : Set X, IsOpen V ∧ V.Nonempty ∧ V ⊆ U ∩ branch i := by
+  classical
+  induction indices using Finset.induction_on generalizing U with
+  | empty =>
+    obtain ⟨x, hx⟩ := hne
+    obtain ⟨i, hi, _⟩ := hcover x hx
+    exact (Finset.notMem_empty i hi).elim
+  | insert i s hi ih =>
+    by_cases hiV : ∃ V : Set X, IsOpen V ∧ V.Nonempty ∧ V ⊆ U ∩ branch i
+    · exact ⟨i, 𝖃                      i s, hiV⟩
+    have hw : (U \ branch i).Nonempty := by
+      by_contra hw
+      apply hiV
+      exact ⟨U, hopen, hne, fun x hx => ⟨hx, not_not.mp (fun h => hw ⟨x, hx, h⟩)⟩⟩
+    have hcw : ∀ x ∈ U \ branch i, ∃ j ∈ s, x ∈ branch j := by
+      intro x hx
+      obtain ⟨j, hj, hxj⟩ := hcover x hx.1
+      rcases 𝖙.mp                 hj with hji | hj
+      · exact (hx.2 (hji ▸ hxj)).elim
+      · exact ⟨j, hj, hxj⟩
+    obtain ⟨j, hj, V, hv, hn, hsub⟩ := ih
+      (fun j hj => hclosed j (𝖀                        hj))
+      (hopen.sdiff (hclosed i (𝖃                      i s))) hw hcw
+    exact ⟨j, 𝖀                        hj, V, hv, hn, fun x hx =>
+      ⟨(hsub hx).1.1, (hsub hx).2⟩⟩
+theorem p347 {g : ℂ × ℂ → ℂ}
+    {D : Set (ℂ × ℂ)} (hDopen : IsOpen D) (hD : Convex ℝ D)
+    (dg : ℂ × ℂ → (ℂ × ℂ →L[ℂ] ℂ))
+    (hg : ∀ z ∈ D, HasFDerivAt g (dg z) z)
+    (hz : ∀ z ∈ D, dg z (1, -1) = 0)
+    {p q : ℂ × ℂ} (hp : p ∈ D) (hq : q ∈ D) (hs : p.1 + p.2 = q.1 + q.2) :
+    g p = g q := by
+  let u := p.1 + p.2
+  let S : Set ℂ := {x | (x, u - x) ∈ D}
+  let f : ℂ → ℂ := fun x => g (x, u - x)
+  have hS : Convex ℝ S := by
+    intro x hx y hy a b ha hb hab
+    have hmem := hD (show (x, u - x) ∈ D from hx) (show (y, u - y) ∈ D from hy) ha hb hab
+    change (a • x + b • y, u - (a • x + b • y)) ∈ D
+    have hcomb : a • (x, u - x) + b • (y, u - y) =
+        (a • x + b • y, u - (a • x + b • y)) := by
+      apply Prod.ext
+      · rfl
+      · change a • (u - x) + b • (u - y) = u - (a • x + b • y)
+        rw [smul_sub, smul_sub, sub_add_sub_comm, ← add_smul, hab, one_smul]
+    exact hcomb ▸ hmem
+  have hSopen : IsOpen S :=
+    hDopen.preimage (continuous_id.prodMk (continuous_const.sub continuous_id))
+  have hf (x : ℂ) (hx : x ∈ S) : HasDerivAt f 0 x := by
+    have hi : HasDerivAt (id : ℂ → ℂ) 1 x := hasDerivAt_id x
+    have hφ : HasDerivAt (fun x : ℂ => (x, u - x)) (1, -1) x :=
+      hi.prodMk (hi.const_sub u)
+    have h := HasFDerivAt.comp_hasDerivAt x (hg (x, u - x) hx) hφ
+    rw [hz (x, u - x) hx] at h
+    exact h
+  have hpu : u - p.1 = p.2 := by dsimp [u]; abel
+  have hqu : u - q.1 = q.2 := by dsimp [u]; rw [hs]; abel
+  have hpS : p.1 ∈ S := by simpa [S, hpu] using hp
+  have hqS : q.1 ∈ S := by simpa [S, hqu] using hq
+  have h := hSopen.is_const_of_deriv_eq_zero hS.isPreconnected
+    (fun x hx => (hf x hx).differentiableAt.differentiableWithinAt)
+    (fun x hx => (hf x hx).deriv) hpS hqS
+  simpa [f, hpu, hqu] using h
+theorem p348 {g : ℂ × ℂ → ℂ} {a b : ℂ} {r : ℝ}
+    (hr : 0 < r) (dg : ℂ × ℂ → (ℂ × ℂ →L[ℂ] ℂ))
+    (hg : ∀ z ∈ Metric.ball a r ×ˢ Metric.ball b r, HasFDerivAt g (dg z) z)
+    (hz : ∀ z ∈ Metric.ball a r ×ˢ Metric.ball b r, dg z (1, -1) = 0)
+    {x y : ℂ} (hx : x ∈ Metric.ball a (r / 2)) (hy : y ∈ Metric.ball b (r / 2)) :
+    g (x, y) = g (a, x + y - a) := by
+  have hp : (x, y) ∈ Metric.ball a r ×ˢ Metric.ball b r :=
+    ⟨Metric.ball_subset_ball (by linarith) hx, Metric.ball_subset_ball (by linarith) hy⟩
+  have hq : (a, x + y - a) ∈ Metric.ball a r ×ˢ Metric.ball b r := by
+    refine ⟨Metric.mem_ball_self hr, ?_⟩
+    rw [Metric.mem_ball, dist_eq_norm]
+    have hx' : ‖x - a‖ < r / 2 := by simpa [Metric.mem_ball, dist_eq_norm] using hx
+    have hy' : ‖y - b‖ < r / 2 := by simpa [Metric.mem_ball, dist_eq_norm] using hy
+    rw [show x + y - a - b = (x - a) + (y - b) by abel]
+    exact (norm_add_le _ _).trans_lt (by linarith)
+  exact p347 (Metric.isOpen_ball.prod Metric.isOpen_ball)
+    ((convex_ball a r).prod (convex_ball b r))
+    dg hg hz hp hq (by change x + y = a + (x + y - a); abel)
+end H3ElekesSzabo
+namespace H3ElekesSzabo
+open Finset MvPolynomial
+private def p62 : Fin 10 → ℕ × ℕ :=
+  ![(0, 0), (1, 0), (0, 1), (2, 0), (1, 1), (0, 2),
+    (3, 0), (2, 1), (1, 2), (0, 3)]
+private noncomputable def cubicIndex (i : Fin 10) : Fin 2 →₀ ℕ :=
+  Finsupp.single 0 (p62 i).1 + Finsupp.single 1 (p62 i).2
+private lemma p328 : 𝒦                  cubicIndex := by
+  have hp : ∀ i j : Fin 10, p62 i = p62 j → i = j := by decide
+  intro i j e
+  apply hp
+  apply Prod.ext
+  · simpa [cubicIndex, Finsupp.single_apply] using congrArg (fun d : Fin 2 →₀ ℕ => d 0) e
+  · simpa [cubicIndex, Finsupp.single_apply] using congrArg (fun d : Fin 2 →₀ ℕ => d 1) e
+private lemma p327 (i : Fin 10) : (cubicIndex i).sum (fun _ e => e) ≤ 3 := by
+  have hp : ∀ j : Fin 10, (p62 j).1 + (p62 j).2 ≤ 3 := by decide
+  rw [Finsupp.sum_fintype _ (fun (_ : Fin 2) (e : ℕ) => e) (fun _ => rfl), Fin.sum_univ_two]
+  simpa only [
+    cubicIndex, Finsupp.add_apply, Finsupp.single_eq_same,
+    Finsupp.single_eq_of_ne (show (0 : Fin 2) ≠ 1 by decide),
+    Finsupp.single_eq_of_ne (show (1 : Fin 2) ≠ 0 by decide), zero_add, add_zero] using hp i
+theorem p372 {K : Type*} [Field K] (p : Fin 9 → (Fin 2 → K)) :
+    ∃ F : MvPolynomial (Fin 2) K, F ≠ 0 ∧ F.totalDegree ≤ 3 ∧ ∀ i, eval (p i) F = 0 := by
+  classical
+  let M : Matrix (Fin 9) (Fin 10) K := fun i j => eval (p i) (monomial (cubicIndex j) 1)
+  have hker : LinearMap.ker M.mulVecLin ≠ ⊥ :=
+    LinearMap.ker_ne_bot_of_finrank_lt (by simp)
+  obtain ⟨v, hv, hv₀⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hker
+  let F : MvPolynomial (Fin 2) K := ∑ j, monomial (cubicIndex j) (v j)
+  refine ⟨F, ?_, ?_, ?_⟩
+  · intro h
+    apply hv₀
+    funext i
+    have e := congrArg (coeff (cubicIndex i)) h
+    simpa [F, coeff_sum, coeff_monomial, p328.eq_iff] using e
+  · apply (totalDegree_finsetSum _ _).trans
+    exact 𝕟             fun j _ =>
+      (totalDegree_monomial_le _ _).trans (p327 j)
+  · intro i
+    have e := congrFun (LinearMap.mem_ker.mp hv) i
+    rw [Matrix.mulVecLin_apply] at e
+    simpa [M, F, Matrix.mulVec, dotProduct, eval_monomial, mul_comm]
+      using e
+def CubicSeed (A B C : ℤ → Prop) (a b : ℤ) : Prop :=
+  (∀ i : ℤ, 0 ≤ i → i ≤ 2 → A (a + i)) ∧
+  (∀ i : ℤ, 0 ≤ i → i ≤ 2 → B (b + i)) ∧
+  (∀ i : ℤ, -4 ≤ i → i ≤ -2 → C (-a - b + i))
+theorem p200 {A B C : ℤ → Prop} {a b : ℤ}
+    (h : CubicSeed A B C a b) (ha : A (a + 3)) (hb : B (b + 3))
+    (hc : C (-a - b - 5)) :
+    CubicSeed A B C (a + 1) b ∧ CubicSeed A B C a (b + 1) := by
+  have nextLabel (P : ℤ → Prop) (s : ℤ)
+      (hp : ∀ i : ℤ, 0 ≤ i → i ≤ 2 → P (s + i)) (he : P (s + 3)) :
+      ∀ i : ℤ, 0 ≤ i → i ≤ 2 → P (s + 1 + i) := by
+    intro i hi hlo
+    by_cases h2 : i = 2
+    · convert he using 1; omega
+    · convert hp (1 + i) (by omega) (by omega) using 1; omega
+  have nextC : ∀ i : ℤ, -4 ≤ i → i ≤ -2 → C (-a - b - 1 + i) := by
+    intro i hlo hhi
+    by_cases h4 : i = -4
+    · convert hc using 1; omega
+    · convert h.2.2 (i - 1) (by omega) (by omega) using 1; omega
+  refine ⟨⟨nextLabel A a h.1 ha, h.2.1, ?_⟩, ⟨h.1, nextLabel B b h.2.1 hb, ?_⟩⟩
+  · intro i hlo hhi
+    convert nextC i hlo hhi using 1; omega
+  · intro i hlo hhi
+    convert nextC i hlo hhi using 1; omega
+theorem p331 {A B C : ℤ → Prop} (N : ℕ)
+    (hseed : CubicSeed A B C 0 0)
+    (hstep : ∀ a b : ℕ, a + b < N → CubicSeed A B C a b →
+      A ((a : ℤ) + 3) ∧ B ((b : ℤ) + 3) ∧ C (-(a : ℤ) - b - 5)) :
+    ∀ k : ℕ, k ≤ N → CubicSeed A B C k 0 ∧ CubicSeed A B C 0 k := by
+  intro k
+  induction k with
+  | zero => exact fun _ => ⟨hseed, hseed⟩
+  | succ k ih =>
+    intro hk
+    obtain ⟨hA, hB⟩ := ih (by omega)
+    obtain ⟨ha, hb, hc⟩ := hstep k 0 (by omega) hA
+    obtain ⟨ha', hb', hc'⟩ := hstep 0 k (by omega) hB
+    exact ⟨by simpa using (p200 hA ha hb hc).1,
+      by simpa using (p200 hB ha' hb' hc').2⟩
+structure p55 where
+  label : Fin 3 → Fin 3 → Fin 3 × ℤ
+  distinct : 𝒦                  (fun ij : Fin 3 × Fin 3 => label ij.1 ij.2)
+  rowColors : ∀ i, 𝒦                  (fun j => (label i j).1)
+  columnColors : ∀ j, 𝒦                  (fun i => (label i j).1)
+  rowSum : ∀ i, (∑ j, (label i j).2) = 0
+  columnSum : ∀ j, (∑ i, (label i j).2) = 0
+private def p55.translate (G : p55) (t : Fin 3 → ℤ)
+    (ht : (∑ i, t i) = 0) : p55 where
+  label i j := ((G.label i j).1, t (G.label i j).1 + (G.label i j).2)
+  distinct := by
+    intro a b h
+    have h₁ := congrArg Prod.fst h
+    have h₂ := congrArg Prod.snd h
+    dsimp only at h₁ h₂
+    rw [h₁] at h₂
+    exact G.distinct (Prod.ext h₁ (add_left_cancel h₂))
+  rowColors := G.rowColors
+  columnColors := G.columnColors
+  rowSum i := by
+    change (∑ j : Fin 3, (t (G.label i j).1 + (G.label i j).2)) = 0
+    let e := Equiv.ofBijective _ ⟨G.rowColors i, 𝔁                              (G.rowColors i)⟩
+    rw [𝔅                     , G.rowSum, add_zero]
+    exact (Equiv.sum_comp e t).trans ht
+  columnSum j := by
+    change (∑ i : Fin 3, (t (G.label i j).1 + (G.label i j).2)) = 0
+    let e := Equiv.ofBijective _ ⟨G.columnColors j, 𝔁                              (G.columnColors j)⟩
+    rw [𝔅                     , G.columnSum, add_zero]
+    exact (Equiv.sum_comp e t).trans ht
+private def p21 : Fin 3 → Fin 3 → Fin 3 → Fin 3 × ℤ :=
+  ![
+    ![![(0, 1), (2, -2), (1, 1)], ![(1, 2), (0, 2), (2, -4)], ![(2, -3), (1, 0), (0, 3)]],
+    ![![(2, -2), (1, 2), (0, 0)], ![(1, 1), (0, 2), (2, -3)], ![(0, 1), (2, -4), (1, 3)]],
+    ![![(0, 0), (2, -2), (1, 2)], ![(2, -3), (1, 0), (0, 3)], ![(1, 3), (0, 2), (2, -5)]]
+  ]
+private def p401 (k : Fin 3) : p55 where
+  label := p21 k
+  distinct :=
+    (show ∀ k (a b : Fin 3 × Fin 3), p21 k a.1 a.2 = p21 k b.1 b.2 → a = b
+      by decide) k
+  rowColors :=
+    (show ∀ k i j l, (p21 k i j).1 = (p21 k i l).1 → j = l
+      by decide) k
+  columnColors :=
+    (show ∀ k j i l, (p21 k i j).1 = (p21 k l j).1 → i = l
+      by decide) k
+  rowSum := (show ∀ k i, (∑ j, (p21 k i j).2) = 0 by decide) k
+  columnSum := (show ∀ k j, (∑ i, (p21 k i j).2) = 0 by decide) k
+def p140 (a b : ℤ) (k : Fin 3) : p55 :=
+  (p401 k).translate ![a, b, -a-b] (by simp [Fin.sum_univ_three])
+theorem p326 {a b N : ℕ} (h : a + b ≤ N) (k i j : Fin 3) :
+    ((p140 a b k).label i j).2 ∈ Set.Icc (-(N : ℤ) - 5) ((N : ℤ) + 5) := by
+  have hs : ∀ k i j : Fin 3, -5 ≤ (p21 k i j).2 ∧ (p21 k i j).2 ≤ 3 := by decide
+  have ht (l : Fin 3) : -(N : ℤ) ≤ ![(a : ℤ), (b : ℤ), -(a : ℤ) - b] l ∧
+      ![(a : ℤ), (b : ℤ), -(a : ℤ) - b] l ≤ (N : ℤ) := by
+    fin_cases l <;> simp <;> omega
+  obtain ⟨hlo, hhi⟩ := hs k i j
+  obtain ⟨htlo, hthi⟩ := ht (p21 k i j).1
+  change -(N : ℤ) - 5 ≤ ![(a : ℤ), (b : ℤ), -(a : ℤ) - b] (p21 k i j).1 +
+      (p21 k i j).2 ∧
+    ![(a : ℤ), (b : ℤ), -(a : ℤ) - b] (p21 k i j).1 +
+      (p21 k i j).2 ≤ (N : ℤ) + 5
+  constructor <;> omega
+def p124 (P : Fin 3 × ℤ → Prop) (G : p55) : Prop :=
+  (∀ i j, i ≠ 2 ∨ j ≠ 2 → P (G.label i j)) → P (G.label 2 2)
+theorem p329 {A B C : ℤ → Prop} {a b : ℤ}
+    (h : CubicSeed A B C a b)
+    (hgrid : ∀ k, p124 (fun p => ![A, B, C] p.1 p.2) (p140 a b k)) :
+    A (a + 3) ∧ B (b + 3) ∧ C (-a - b - 5) := by
+  have ha : A (a + 3) := by
+    apply hgrid 0
+    intro i j hij
+    fin_cases i <;> fin_cases j
+    · exact h.1 1 (by decide) (by decide)
+    · exact h.2.2 (-2) (by decide) (by decide)
+    · exact h.2.1 1 (by decide) (by decide)
+    · exact h.2.1 2 (by decide) (by decide)
+    · exact h.1 2 (by decide) (by decide)
+    · exact h.2.2 (-4) (by decide) (by decide)
+    · exact h.2.2 (-3) (by decide) (by decide)
+    · exact h.2.1 0 (by decide) (by decide)
+    · exact False.elim (hij.elim (fun h => h rfl) (fun h => h rfl))
+  have hb : B (b + 3) := by
+    apply hgrid 1
+    intro i j hij
+    fin_cases i <;> fin_cases j
+    · exact h.2.2 (-2) (by decide) (by decide)
+    · exact h.2.1 2 (by decide) (by decide)
+    · exact h.1 0 (by decide) (by decide)
+    · exact h.2.1 1 (by decide) (by decide)
+    · exact h.1 2 (by decide) (by decide)
+    · exact h.2.2 (-3) (by decide) (by decide)
+    · exact h.1 1 (by decide) (by decide)
+    · exact h.2.2 (-4) (by decide) (by decide)
+    · exact False.elim (hij.elim (fun h => h rfl) (fun h => h rfl))
+  refine ⟨ha, hb, ?_⟩
+  apply hgrid 2
+  intro i j hij
+  fin_cases i <;> fin_cases j
+  · exact h.1 0 (by decide) (by decide)
+  · exact h.2.2 (-2) (by decide) (by decide)
+  · exact h.2.1 2 (by decide) (by decide)
+  · exact h.2.2 (-3) (by decide) (by decide)
+  · exact h.2.1 0 (by decide) (by decide)
+  · exact ha
+  · exact hb
+  · exact h.1 2 (by decide) (by decide)
+  · exact False.elim (hij.elim (fun h => h rfl) (fun h => h rfl))
+end H3ElekesSzabo
+namespace H3ElekesSzabo
+open MvPolynomial Finset
+open scoped Polynomial
+variable {K : Type*} [Field K]
+private theorem p346 {p q : K[X]} {d : ℕ}
+    (hp : p.natDegree ≤ d) (hq : q.natDegree = d) (hq₀ : q ≠ 0) (hd : 0 < d)
+    (S : Finset K) (hS : d ≤ S.card)
+    (hz : ∀ x ∈ S, p.eval x = 0 ∧ q.eval x = 0) :
+    ∃ c : K, p = 𝒥            c * q := by
+  let c := p.coeff d / q.coeff d
+  have hc : q.coeff d ≠ 0 := by
+    rw [← hq, 𝒷                         ]
+    exact 𝒯.mpr                               hq₀
+  have hh : (p - 𝒥            c * q).coeff d = 0 := by
+    rw [ş                   , 𝓗                     , div_mul_cancel₀ _ hc, sub_self]
+  have hdeg : (p - 𝒥            c * q).natDegree ≤ d := by
+    refine (Ķ                           _ _).trans (max_le hp ?_)
+    exact (𝓉                             _ _).trans_eq hq
+  have hcard : (p - 𝒥            c * q).natDegree < S.card :=
+    (Ľ                            hdeg hh).trans_lt (by omega)
+  have hz₀ := 𝔦                                                       
+    (p - 𝒥            c * q) S (fun x hx => by simp [(hz x hx).1, (hz x hx).2]) hcard
+  exact ⟨c, sub_eq_zero.mp hz₀⟩
+def p4 (l : K × K) (x : K) : K := l.1 * x + l.2
+private noncomputable def graphLine (l : K × K) : MvPolynomial (Fin 2) K :=
+  X 1 - (C l.2 + C l.1 * X 0)
+private noncomputable def p10 (l : K × K) :
+    MvPolynomial (Fin 2) K →ₐ[K] K[X] :=
+  𝒴                  ![𝒵           , p8 l.2 l.1]
+private theorem p108 (l : K × K) (f : MvPolynomial (Fin 2) K) :
+    p10 l f = p38 f ![0, l.2] ![1, l.1] := by
+  unfold p10 p38
+  congr 2
+  funext i
+  fin_cases i
+  · simp [p8]
+  · rfl
+private theorem p78 (l : K × K) (f : MvPolynomial (Fin 2) K) (x : K) :
+    (p10 l f).eval x = 𝒜                 ![x, p4 l x] f := by
+  rw [p108, ← Polynomial.eval₂_id, p217, MvPolynomial.eval₂_id]
+  have h : (fun i : Fin 2 => (RingHom.id K) (![0, l.2] i) +
+      (RingHom.id K) (![1, l.1] i) * x) = ![x, p4 l x] := by
+    funext i
+    fin_cases i
+    · simp
+    · simp [p4, add_comm]
+  rw [h]
+private theorem p63 (l : K × K) (p : Fin 2 → K) :
+    𝒜                 p (graphLine l) = p 1 - p4 l (p 0) := by
+  simp [graphLine, p4, add_comm]
+private theorem p81 (l : K × K) : (graphLine l).totalDegree = 1 := by
+  have hle : (graphLine l).totalDegree ≤ 1 := by
+    unfold graphLine
+    refine (𝓏                            _ _).trans (max_le (by simp) ?_)
+    refine (𝔀                            _ _).trans (max_le (by simp) ?_)
+    exact (𝒻                            _ _).trans (by simp)
+  have h₀ : graphLine l ≠ 0 := by
+    intro h
+    have e := congrArg (𝒜                 (![0, l.2 + 1] : Fin 2 → K)) h
+    simp [p63, p4] at e
+  have h₁ : ¬ IsUnit (graphLine l) := by
+    intro hu
+    exact ((hu.map (𝒜                 ![0, l.2])).ne_zero)
+      (by simp [p63, p4])
+  by_contra! h
+  have hc := 𝔂.mp                                         (show (graphLine l).totalDegree = 0 by omega)
+  have hc₀ : (graphLine l).coeff 0 ≠ 0 := by
+    intro e
+    exact h₀ (hc.trans (by rw [e, map_zero]))
+  exact h₁ (hc ▸ (isUnit_iff_ne_zero.mpr hc₀).map 𝓔             )
+private theorem p236 (l : K × K) : Irreducible (graphLine l) := by
+  apply ġ                                              (p81 l)
+  intro c h
+  apply isUnit_iff_ne_zero.mpr
+  intro hc
+  have hzero : graphLine l = 0 := by
+    ext i
+    exact zero_dvd_iff.mp (hc ▸ h i)
+  simpa [hzero] using p81 l
+private theorem p415 (l : K × K) (f : MvPolynomial (Fin 2) K)
+    (h : p10 l f = 0) : graphLine l ∣ f := by
+  let a : MvPolynomial (Fin 2) K →ₐ[K] MvPolynomial (Fin 2) K :=
+    𝒴                  ![X 0, C l.2 + C l.1 * X 0]
+  let lift : K[X] →+* MvPolynomial (Fin 2) K :=
+    Polynomial.eval₂RingHom 𝓔              (X 0)
+  have hcomp : lift.comp (p10 l).toRingHom = a.toRingHom := by
+    apply 𝓘                       
+    · intro c
+      simp [a, p10, lift, 𝓈                       ]
+    · intro i
+      fin_cases i <;> simp [a, lift, p10, p8]
+  have ha : a f = 0 := by
+    have e := RingHom.congr_fun hcomp f
+    simpa [h] using e.symm
+  have hdiv : graphLine l ∣ f - a f := by
+    clear h ha
+    induction f using 𝔊                         with
+    | C c => simp [a]
+    | add p q hp hq =>
+        rw [map_add, add_sub_add_comm]
+        exact dvd_add hp hq
+    | mul_X p i hp =>
+        have hi : graphLine l ∣ X i - a (X i) := by
+          fin_cases i <;> simp [graphLine, a]
+        rw [map_mul, show p * X i - a p * a (X i) =
+          (p - a p) * X i + a p * (X i - a (X i)) by ring]
+        exact dvd_add (dvd_mul_of_dvd_left hp _) (dvd_mul_of_dvd_right hi _)
+  simpa [ha] using hdiv
+private theorem p107 (l : K × K) (f : MvPolynomial (Fin 2) K) :
+    (p10 l f).natDegree ≤ f.totalDegree := by
+  rw [p108]
+  exact p249 _ _ _
+private theorem p237 (l m : K × K)
+    (hslope : l.1 = m.1) (f : MvPolynomial (Fin 2) K) (d : ℕ) (hd : f.totalDegree ≤ d) :
+    (p10 l f).coeff d = (p10 m f).coeff d := by
+  rcases hd.lt_or_eq with hlt | he
+  · rw [𝓬                                        ((p107 l f).trans_lt hlt),
+      𝓬                                        ((p107 m f).trans_lt hlt)]
+  · rw [← he, p108, p108,
+      p131, p131, hslope]
+structure p61 (K : Type*) [Field K] where
+  row : Fin 3 → K × K
+  column : Fin 3 → K × K
+  abscissa : Fin 3 → Fin 3 → K
+  meet : ∀ i j, p4 (row i) (abscissa i j) = p4 (column j) (abscissa i j)
+  crossSlope : ∀ i j, (row i).1 ≠ (column j).1
+  distinct : 𝒦                  (fun ij : Fin 3 × Fin 3 =>
+    (abscissa ij.1 ij.2, p4 (row ij.1) (abscissa ij.1 ij.2)))
+def p61.point (G : p61 K) (i j : Fin 3) : Fin 2 → K :=
+  ![G.abscissa i j, p4 (G.row i) (G.abscissa i j)]
+namespace p61
+variable (G : p61 K)
+private theorem unique_abscissa (i j : Fin 3) (x : K)
+    (hx : p4 (G.row i) x = p4 (G.column j) x) :
+    x = G.abscissa i j := by
+  apply mul_left_cancel₀ (sub_ne_zero.mpr (G.crossSlope i j))
+  have hm := G.meet i j
+  dsimp only [p4] at hx hm
+  linear_combination hx - hm
+private theorem abscissa_injective (i : Fin 3) : 𝒦                  (G.abscissa i) := by
+  intro j k h
+  have hij : (i, j) = (i, k) := G.distinct (Prod.ext h (congrArg (p4 (G.row i)) h))
+  exact congrArg Prod.snd hij
+private theorem row_nonzero_at_other_row {i i' : Fin 3} (hne : i ≠ i') (j : Fin 3) :
+    𝒜                 (G.point i' j) (graphLine (G.row i)) ≠ 0 := by
+  intro h
+  have he : p4 (G.row i') (G.abscissa i' j) = p4 (G.row i) (G.abscissa i' j) :=
+    sub_eq_zero.mp (by simpa [p63, point] using h)
+  have hx := G.unique_abscissa i j _ (he.symm.trans (G.meet i' j))
+  have hp : (i', j) = (i, j) := G.distinct
+    (Prod.ext hx (he.trans (congrArg (p4 (G.row i)) hx)))
+  exact hne (congrArg Prod.fst hp).symm
+private noncomputable def columnProduct : MvPolynomial (Fin 2) K := ∏ j, graphLine (G.column j)
+private theorem columnProduct_degree : G.columnProduct.totalDegree ≤ 3 := by
+  unfold columnProduct
+  exact (𝔓                                   _ _).trans (by simp [p81])
+private theorem columnProduct_zero (i j : Fin 3) : 𝒜                 (G.point i j) G.columnProduct = 0 := by
+  unfold columnProduct
+  rw [map_prod]
+  apply 𝔯                   (𝓲               j)
+  simpa [p63, point] using sub_eq_zero.mpr (G.meet i j)
+private theorem p417 (l m : K × K) :
+    p10 l (graphLine m) = p8 (l.2 - m.2) (l.1 - m.1) := by
+  simp [p10, graphLine, p8, 𝓈                       ]
+  ring
+private theorem section_columnProduct_degree (i : Fin 3) :
+    (p10 (G.row i) G.columnProduct).natDegree = 3 := by
+  have hdeg (j : Fin 3) :
+      (p10 (G.row i) (graphLine (G.column j))).natDegree = 1 := by
+    rw [p417]
+    apply 𝔷                                             
+    · unfold p8
+      exact (𝕚                                 (m := 0) (by simp)
+        ((𝓉                             _ _).trans 𝕯                        )).trans (by simp)
+    · simp [p8, sub_ne_zero.mpr (G.crossSlope i j)]
+  unfold columnProduct
+  rw [map_prod, ĸ                        ]
+  · simp [hdeg]
+  · intro j _ h
+    have h' := hdeg j
+    simp [h] at h'
+private theorem two_full_rows_same_scale (f : MvPolynomial (Fin 2) K) (hf : f.totalDegree ≤ 3)
+    (hzero : ∀ i j, i ≠ 2 ∨ j ≠ 2 → 𝒜                 (G.point i j) f = 0) :
+    ∃ c : K, ∀ i : Fin 3, i ≠ 2 →
+      p10 (G.row i) f = 𝒥            c * p10 (G.row i) G.columnProduct := by
+  classical
+  have propRow (i : Fin 3) (hi : i ≠ 2) :
+      ∃ c : K, p10 (G.row i) f =
+        𝒥            c * p10 (G.row i) G.columnProduct := by
+    let S := 𝓛.image           (G.abscissa i)
+    have hcard : S.card = 3 := by simp [S, 𝒾                              _ (G.abscissa_injective i)]
+    have hn : p10 (G.row i) G.columnProduct ≠ 0 := by
+      intro h
+      have hd := G.section_columnProduct_degree i
+      simp [h] at hd
+    refine p346 ((p107 _ f).trans hf)
+      (G.section_columnProduct_degree i) hn (by omega) S hcard.ge ?_
+    intro x hx
+    obtain ⟨j, _, rfl⟩ := 𝒪.mp                hx
+    simp only [p78]
+    exact ⟨hzero i j (Or.inl hi), G.columnProduct_zero i j⟩
+  obtain ⟨c₀, hc₀⟩ := propRow 0 (by decide)
+  obtain ⟨c₁, hc₁⟩ := propRow 1 (by decide)
+  have he : c₀ = c₁ := by
+    by_cases h : (G.row 0).1 = (G.row 1).1
+    · have hf3 := p237 _ _ h f 3 hf
+      have hb3 := p237 _ _ h G.columnProduct 3 G.columnProduct_degree
+      have hn : (p10 (G.row 1) G.columnProduct).coeff 3 ≠ 0 := by
+        have hd := G.section_columnProduct_degree 1
+        have hn' : p10 (G.row 1) G.columnProduct ≠ 0 := by
+          intro h
+          simp [h] at hd
+        simpa only [← 𝒷                         , hd] using 𝒯.mpr                               hn'
+      have e₀ := congrArg (fun p : K[X] => p.coeff 3) hc₀
+      have e₁ := congrArg (fun p : K[X] => p.coeff 3) hc₁
+      simp only [𝓗                     ] at e₀ e₁
+      apply mul_right_cancel₀ hn
+      calc
+        _ = (p10 (G.row 0) f).coeff 3 := by rw [e₀, hb3]
+        _ = (p10 (G.row 1) f).coeff 3 := hf3
+        _ = _ := e₁
+    · let x := ((G.row 1).2 - (G.row 0).2) / ((G.row 0).1 - (G.row 1).1)
+      let p : Fin 2 → K := ![x, p4 (G.row 0) x]
+      have hx : p4 (G.row 0) x = p4 (G.row 1) x := by
+        have hx' := div_mul_cancel₀ ((G.row 1).2 - (G.row 0).2) (sub_ne_zero.mpr h)
+        dsimp only [p4]
+        change x * ((G.row 0).1 - (G.row 1).1) = (G.row 1).2 - (G.row 0).2 at hx'
+        linear_combination hx'
+      have hn : 𝒜                 p G.columnProduct ≠ 0 := by
+        rw [columnProduct, map_prod]
+        apply 𝔟.mpr                      
+        intro j _ hj
+        have hz : p4 (G.row 0) x = p4 (G.column j) x :=
+          sub_eq_zero.mp (by simpa [p63, p] using hj)
+        have ha := G.unique_abscissa 0 j x hz
+        have hb := G.unique_abscissa 1 j x (hx.symm.trans hz)
+        have he' : ((0, j) : Fin 3 × Fin 3) = (1, j) :=
+          G.distinct (Prod.ext (ha.symm.trans hb)
+            ((congrArg (p4 (G.row 0)) ha.symm).trans
+              (hx.trans (congrArg (p4 (G.row 1)) hb))))
+        exact (by decide : (0 : Fin 3) ≠ 1) (congrArg Prod.fst he')
+      have e₀ : 𝒜                 p f = c₀ * 𝒜                 p G.columnProduct := by
+        have eq := congrArg (𝒸               x) hc₀
+        simpa [𝔐                  , p78, p] using eq
+      have e₁ : 𝒜                 p f = c₁ * 𝒜                 p G.columnProduct := by
+        have eq := congrArg (𝒸               x) hc₁
+        simpa [𝔐                  , p78, p, ← hx] using eq
+      exact mul_right_cancel₀ hn (e₀.symm.trans e₁)
+  refine ⟨c₀, ?_⟩
+  intro i hi
+  fin_cases i
+  · exact hc₀
+  · exact he.symm ▸ hc₁
+  · exact False.elim (hi rfl)
+theorem ninth_of_eight (f : MvPolynomial (Fin 2) K) (hf : f.totalDegree ≤ 3)
+    (hzero : ∀ i j, i ≠ 2 ∨ j ≠ 2 → 𝒜                 (G.point i j) f = 0) :
+    𝒜                 (G.point 2 2) f = 0 := by
+  classical
+  obtain ⟨c, hc⟩ := G.two_full_rows_same_scale f hf hzero
+  let D := f - C c * G.columnProduct
+  have hd : D.totalDegree ≤ 3 := by
+    refine (𝓏                            _ _).trans (max_le hf ?_)
+    exact (𝒻                            _ _).trans (by simpa using G.columnProduct_degree)
+  have hD (i : Fin 3) (hi : i ≠ 2) : graphLine (G.row i) ∣ D := by
+    apply p415
+    simp [D, hc i hi, 𝓈                       ]
+  obtain ⟨R, hR⟩ := hD 0 (by decide)
+  have hndvd : ¬ graphLine (G.row 1) ∣ graphLine (G.row 0) := by
+    intro h
+    have hz := map_dvd (𝒜                 (G.point 1 0)) h
+    have hz' : 𝒜                 (G.point 1 0) (graphLine (G.row 1)) = 0 := by
+      simp [p63, point]
+    rw [hz', zero_dvd_iff] at hz
+    exact G.row_nonzero_at_other_row (by decide : (0 : Fin 3) ≠ 1) 0 hz
+  have hp : Prime (graphLine (G.row 1)) := (p236 _).prime
+  obtain ⟨Q, hQ⟩ := (hp.dvd_mul.mp (hR ▸ hD 1 (by decide))).resolve_left hndvd
+  have hform : D = graphLine (G.row 0) * (graphLine (G.row 1) * Q) := by rw [hR, hQ]
+  have hq : Q.totalDegree ≤ 1 := by
+    by_cases h : Q = 0
+    · simp [h]
+    · have hu (i : Fin 3) : graphLine (G.row i) ≠ 0 := (p236 _).ne_zero
+      rw [hform, 𝓫                                        (hu 0) (mul_ne_zero (hu 1) h),
+        𝓫                                        (hu 1) h, p81, p81] at hd
+      omega
+  have hknown (j : Fin 3) (hj : j ≠ 2) : (p10 (G.row 2) Q).eval (G.abscissa 2 j) = 0 := by
+    rw [p78]
+    have he : 𝒜                 (G.point 2 j) D = 0 := by
+      simp [D, hzero _ _ (Or.inr hj), G.columnProduct_zero _ _]
+    rw [hform, map_mul, map_mul] at he
+    have hz := (mul_eq_zero.mp he).resolve_left (G.row_nonzero_at_other_row (by decide) j)
+    exact (mul_eq_zero.mp hz).resolve_left (G.row_nonzero_at_other_row (by decide) j)
+  have hsection : p10 (G.row 2) Q = 0 := by
+    apply 𝔦                                                        _
+      {G.abscissa 2 0, G.abscissa 2 1}
+    · intro x hx
+      simp only [𝖙                , Finset.mem_singleton] at hx
+      rcases hx with rfl | rfl
+      · exact hknown 0 (by decide)
+      · exact hknown 1 (by decide)
+    · have hne := (G.abscissa_injective 2).ne (show (0 : Fin 3) ≠ 1 by decide)
+      rw [Finset.card_insert_of_notMem (by simpa using hne), Finset.card_singleton]
+      exact ((p107 _ _).trans hq).trans_lt (by decide)
+  have hz : 𝒜                 (G.point 2 2) Q = 0 := by
+    have e := congrArg (𝒸               (G.abscissa 2 2)) hsection
+    simpa [point, p78] using e
+  have hDz : 𝒜                 (G.point 2 2) D = 0 := by simp [hform, hz]
+  simpa [D, G.columnProduct_zero _ _] using hDz
+end p61
+end H3ElekesSzabo
+namespace H3ElekesSzabo
+open MvPolynomial Finset
+open scoped BigOperators
+variable {K : Type*} [Field K]
+def p16 (l : K × K) (p : Fin 2 → K) : Prop :=
+  p4 l (p 0) = p 1
+def p50 (p : (Fin 3 × ℤ) → Fin 2 → K) (L : Set (Fin 3 × ℤ)) : Prop :=
+  ∀ a ∈ L, ∀ b ∈ L, ∀ c ∈ L, a.1 ≠ b.1 → a.1 ≠ c.1 → b.1 ≠ c.1 →
+    ((∃ l, p16 l (p a) ∧ p16 l (p b) ∧ p16 l (p c)) ↔
+      a.2 + b.2 + c.2 = 0)
+private theorem p161 {p : (Fin 3 × ℤ) → Fin 2 → K} {L : Set (Fin 3 × ℤ)}
+    (h : p50 p L) (f : Fin 3 → Fin 3 × ℤ)
+    (hm : ∀ i, f i ∈ L) (hi : 𝒦                  fun i => (f i).1) :
+    (∃ l, ∀ i, p16 l (p (f i))) ↔ (∑ i, (f i).2) = 0 := by
+  rw [Fin.sum_univ_three]
+  refine Iff.trans ?_ (h _ (hm 0) _ (hm 1) _ (hm 2)
+    (hi.ne (by decide)) (hi.ne (by decide)) (hi.ne (by decide)))
+  constructor
+  · rintro ⟨l, hl⟩
+    exact ⟨l, hl 0, hl 1, hl 2⟩
+  · rintro ⟨l, h₀, h₁, h₂⟩
+    refine ⟨l, ?_⟩
+    intro i
+    fin_cases i
+    · exact h₀
+    · exact h₁
+    · exact h₂
+theorem p412 {p : (Fin 3 × ℤ) → Fin 2 → K} {L : Set (Fin 3 × ℤ)}
+    (h : p50 p L) (hsep : 𝓓         (fun a => p a 0) L)
+    (G : p55) (hm : ∀ i j, G.label i j ∈ L)
+    (f : MvPolynomial (Fin 2) K) (hf : f.totalDegree ≤ 3) :
+    p124 (fun a => 𝒜                 (p a) f = 0) G := by
+  classical
+  have hr (i : Fin 3) : ∃ l, ∀ j, p16 l (p (G.label i j)) :=
+    (p161 h _ (hm i) (G.rowColors i)).mpr (G.rowSum i)
+  have hc (j : Fin 3) : ∃ l, ∀ i, p16 l (p (G.label i j)) :=
+    (p161 h _ (fun i => hm i j) (G.columnColors j)).mpr (G.columnSum j)
+  choose row hrow using hr
+  choose col hcol using hc
+  have hcross (i j : Fin 3) : (row i).1 ≠ (col j).1 := by
+    intro hs
+    have he : row i = col j := by
+      apply Prod.ext hs
+      have hmatch := (hrow i j).trans (hcol j i).symm
+      simpa only [p4, hs, add_right_inj] using hmatch
+    let i' : Fin 3 := if i = 0 then 1 else 0
+    have hi' : i' ≠ i := by
+      dsimp [i']
+      split_ifs with hi
+      · simp [hi]
+      · exact Ne.symm hi
+    let v := G.label i' j
+    obtain ⟨j', hj'⟩ := 𝔁                              (G.rowColors i) v.1
+    let labels := fun k : Fin 3 => if k = j' then v else G.label i k
+    have hcolors (k : Fin 3) : (labels k).1 = (G.label i k).1 := by
+      by_cases hk : k = j'
+      · subst k
+        simpa [labels] using hj'.symm
+      · simp [labels, hk]
+    have hli : 𝒦                  (fun k => (labels k).1) := by
+      intro u w h
+      exact G.rowColors i ((hcolors u).symm.trans (h.trans (hcolors w)))
+    have hlm (k : Fin 3) : labels k ∈ L := by
+      by_cases hk : k = j'
+      · simpa [labels, hk, v] using hm i' j
+      · simpa [labels, hk] using hm i k
+    have hl (k : Fin 3) : p16 (row i) (p (labels k)) := by
+      by_cases hk : k = j'
+      · simpa [labels, hk, he, v] using hcol j i'
+      · simpa [labels, hk] using hrow i k
+    have hadd := (p161 h labels hlm hli).mp ⟨row i, hl⟩
+    have hsub : (∑ k, ((labels k).2 - (G.label i k).2)) = 0 := by
+      rw [Finset.sum_sub_distrib, hadd, G.rowSum, sub_self]
+    rw [𝕘                    j'] at hsub
+    · have hv : v.2 = (G.label i j').2 := sub_eq_zero.mp (by simpa [labels] using hsub)
+      have hidx : (i', j) = (i, j') := G.distinct (Prod.ext hj'.symm hv)
+      exact hi' (congrArg Prod.fst hidx)
+    · intro k _ hk
+      simp [labels, hk]
+    · simp
+  let grid : p61 K := {
+    row := row
+    column := col
+    abscissa := fun i j => p (G.label i j) 0
+    meet := fun i j => (hrow i j).trans (hcol j i).symm
+    crossSlope := hcross
+    distinct := by
+      intro i j hij
+      exact G.distinct (hsep (hm i.1 i.2) (hm j.1 j.2) (congrArg Prod.fst hij)) }
+  have hpoint (i j : Fin 3) : grid.point i j = p (G.label i j) := by
+    funext k
+    fin_cases k
+    · rfl
+    · exact hrow i j
+  intro hzero
+  rw [← hpoint]
+  exact grid.ninth_of_eight f hf (fun i j hij => hpoint i j |>.symm ▸ hzero i j hij)
+def p12 (n : ℕ) : Set (Fin 3 × ℤ) :=
+  {a | a.2 ∈ Set.Icc (-(n : ℤ) - 5) ((n : ℤ) + 5)}
+theorem p330 {d n : ℕ} (hlarge : (d + 3) * max d 3 * d < n)
+    (p : (Fin 3 × ℤ) → Fin 2 → K)
+    (hchart : p50 p (p12 n))
+    (hsep : 𝓓         (fun a => p a 0) (p12 n))
+    (G : Fin 3 → MvPolynomial (Fin 2) K)
+    (hirr : ∀ i, Irreducible (G i)) (hd : ∀ i, (G i).totalDegree ≤ d)
+    (hcurve : ∀ a ∈ p12 n, 𝒜                 (p a) (G a.1) = 0) :
+    ∃ f : MvPolynomial (Fin 2) K, f ≠ 0 ∧ f.totalDegree ≤ 3 ∧ ∀ i, G i ∣ f := by
+  classical
+  let seeds : Fin 9 → Fin 3 × ℤ :=
+    ![(0, 0), (0, 1), (0, 2), (1, 0), (1, 1), (1, 2), (2, -4), (2, -3), (2, -2)]
+  obtain ⟨f, hf₀, hf₃, hfseed⟩ := p372 (p ∘ seeds)
+  let A (v : ℤ) : Prop := 𝒜                 (p (0, v)) f = 0
+  let B (v : ℤ) : Prop := 𝒜                 (p (1, v)) f = 0
+  let C (v : ℤ) : Prop := 𝒜                 (p (2, v)) f = 0
+  have seed : CubicSeed A B C 0 0 := by
+    refine ⟨?_, ?_, ?_⟩
+    · intro v hv hv'
+      interval_cases v
+      · exact hfseed 0
+      · exact hfseed 1
+      · exact hfseed 2
+    · intro v hv hv'
+      interval_cases v
+      · exact hfseed 3
+      · exact hfseed 4
+      · exact hfseed 5
+    · intro v hv hv'
+      interval_cases v
+      · exact hfseed 6
+      · exact hfseed 7
+      · exact hfseed 8
+  have hP (a : Fin 3 × ℤ) : ![A, B, C] a.1 a.2 = (𝒜                 (p a) f = 0) := by
+    obtain ⟨i, v⟩ := a
+    fin_cases i <;> rfl
+  have run := p331 n seed (fun a b hab hseed => p329 hseed
+    (fun k => by
+      simp only [p124, hP]
+      exact p412 hchart hsep (p140 a b k)
+        (fun i j => p326 hab.le k i j) f hf₃))
+  let label (i : Fin 3) (k : ℕ) : Fin 3 × ℤ := (i, if i = 2 then -(k : ℤ) - 4 else k)
+  have hmem (i : Fin 3) {k : ℕ} (hk : k ≤ n) : label i k ∈ p12 n := by
+    simp only [label, p12, 𝕮                , ċ          ]
+    split_ifs <;> constructor <;> omega
+  have hzero (i : Fin 3) {k : ℕ} (hk : k ≤ n) : 𝒜                 (p (label i k)) f = 0 := by
+    obtain ⟨ha, hb⟩ := run k hk
+    fin_cases i
+    · simpa [label, A] using ha.1 0 le_rfl (by decide)
+    · simpa [label, B] using hb.2.1 0 le_rfl (by decide)
+    · simpa [label, C, sub_eq_add_neg] using ha.2.2 (-4) le_rfl (by decide)
+  refine ⟨f, hf₀, hf₃, ?_⟩
+  intro i
+  by_contra hn
+  let S := (𝕆            n).image (fun k => p (label i k))
+  have hcard : S.card = n := by
+    have hinj : 𝓓         (fun k => p (label i k)) (𝕆            n : Set ℕ) := by
+      intro a ha b hb h
+      have ha' : a < n := 𝕪.mp                ha
+      have hb' : b < n := 𝕪.mp                hb
+      have e := hsep (hmem i ha'.le) (hmem i hb'.le) (congrFun h 0)
+      have ev := congrArg Prod.snd e
+      simp only [label] at ev
+      split_ifs at ev <;> omega
+    dsimp only [S]
+    rw [𝓪                          hinj, Finset.card_range]
+  have hc := p127 (hirr i) hn S (by
+    intro q hq
+    obtain ⟨k, hk, rfl⟩ := 𝒪.mp                hq
+    have hk' := (𝕪.mp                hk).le
+    exact ⟨hcurve _ (hmem i hk'), hzero i hk'⟩)
+  rw [hcard] at hc
+  have hb : (G i).totalDegree + f.totalDegree ≤ d + 3 := 𝓂              (hd i) hf₃
+  have hm := max_le_max (hd i) hf₃
+  exact hlarge.not_ge (hc.trans (𝓆              (𝓆              hb hm) (hd i)))
+theorem p447 {d n : ℕ} (hlarge : (d + 3) * max d 3 * d < n)
+    (p : (Fin 3 × ℤ) → Fin 2 → K)
+    (hchart : p50 p (p12 n))
+    (hsep : 𝓓         (fun a => p a 0) (p12 n))
+    (G : Fin 3 → MvPolynomial (Fin 2) K)
+    (hirr : ∀ i, Irreducible (G i)) (hd : ∀ i, (G i).totalDegree ≤ d)
+    (hmin : ∀ i, 2 ≤ (G i).totalDegree)
+    (hcurve : ∀ a ∈ p12 n, 𝒜                 (p a) (G a.1) = 0)
+    (heligible : ¬ Associated (G 0) (G 1) ∨ 4 ≤ (G 0).totalDegree) : False := by
+  obtain ⟨f, hf₀, hf₃, hdiv⟩ := p330 hlarge p hchart hsep G hirr hd hcurve
+  rcases heligible with hn | h₄
+  · obtain ⟨q, hq⟩ := hdiv 0
+    have hndvd : ¬ G 1 ∣ G 0 := fun e => hn ((hirr 1).associated_of_dvd (hirr 0) e).symm
+    obtain ⟨r, hr⟩ := ((hirr 1).prime.dvd_mul.mp (hq ▸ hdiv 1)).resolve_left hndvd
+    have hprod : G 0 * G 1 ∣ f := ⟨r, by rw [hq, hr, mul_assoc]⟩
+    have h := 𝓙                                              hprod hf₀
+    rw [𝓫                                        (hirr 0).ne_zero (hirr 1).ne_zero] at h
+    have h₀ := hmin 0
+    have h₁ := hmin 1
+    omega
+  · have h := 𝓙                                              (hdiv 0) hf₀
+    omega
+end H3ElekesSzabo
+namespace H3ElekesSzabo
+open AffineSubspace MvPolynomial
+open scoped Affine Classical
+def RealSample (S : Finset (Fin 2 → ℂ)) : Prop :=
+  ∀ p ∈ S, ∀ i, (p i).im = 0
+theorem p470 {α : Type*} (S : Finset α) (f : α → Fin 2 → ℝ) :
+    RealSample (S.image (fun p i => (f p i : ℂ))) := by
+  intro p hp i
+  obtain ⟨q, _, rfl⟩ := 𝒪.mp                hp
+  exact Complex.ofReal_im _
+def H3Real : Prop :=
+  ∀ (d : ℕ) (ε : ℝ), 0 < ε → ∃ N : ℕ, ∀ n ≥ N,
+    ∀ (G H I : MvPolynomial (Fin 2) ℂ),
+      Irreducible G → Irreducible H → Irreducible I →
+      2 ≤ G.totalDegree → 2 ≤ H.totalDegree → 2 ≤ I.totalDegree →
+      G.totalDegree ≤ d → H.totalDegree ≤ d → I.totalDegree ≤ d →
+      (¬ Associated G H ∨ 4 ≤ G.totalDegree) →
+      ∀ (U V W : Finset (Fin 2 → ℂ)),
+        U.card ≤ n → V.card ≤ n → W.card ≤ n →
+        (∀ p ∈ U, eval p G = 0) → (∀ p ∈ V, eval p H = 0) →
+        (∀ p ∈ W, eval p I = 0) →
+        RealSample U → RealSample V → RealSample W →
+        (((U ×ˢ (V ×ˢ W)).filter (fun t =>
+          t.1 ≠ t.2.1 ∧ t.1 ≠ t.2.2 ∧ t.2.1 ≠ t.2.2 ∧
+          t.2.2 ∈ line[ℂ, t.1, t.2.1])).card : ℝ) ≤ ε * (n : ℝ) ^ 2
+end H3ElekesSzabo
+namespace H3ElekesSzabo
+open MvPolynomial Finset
+theorem p395
+    {K σ V : Type*} [Field K] [AddCommGroup V] [Module K V]
+    (M : Finset (σ →₀ ℕ)) (c : (σ →₀ ℕ) → V) (d : ℕ)
+    (hd : ∀ m ∈ M, m.sum (fun _ n => n) ≤ d) :
+    ∃ Q : Finset (MvPolynomial σ K), (∀ q ∈ Q, q.totalDegree ≤ d) ∧
+      ∀ x : σ → K, (∑ m ∈ M, (m.prod fun i n => x i ^ n) • c m) = 0 ↔
+        ∀ q ∈ Q, 𝒜                 x q = 0 := by
+  classical
+  let J := Module.Free.ChooseBasisIndex K V
+  let b : Module.Basis J K V := Module.Free.chooseBasis K V
+  let I : Finset J := M.biUnion (fun m => (b.repr (c m)).support)
+  let q (j : J) : MvPolynomial σ K := ∑ m ∈ M, monomial m (b.repr (c m) j)
+  refine ⟨I.image q, ?_, ?_⟩
+  · intro p hp
+    obtain ⟨j, _, rfl⟩ := 𝒪.mp                hp
+    exact 𝓭                                     fun m hm =>
+      (ē                                    _ _).trans (hd m hm)
+  · intro x
+    let w : V := ∑ m ∈ M, (m.prod fun i n => x i ^ n) • c m
+    have heval (j : J) : 𝒜                 x (q j) = b.repr w j := by
+      simp [q, w, eval_monomial, mul_comm]
+    change w = 0 ↔ _
+    constructor
+    · intro hw p hp
+      obtain ⟨j, _, rfl⟩ := 𝒪.mp                hp
+      simp [heval, hw]
+    · intro h
+      apply b.repr.injective
+      ext j
+      rw [map_zero, Finsupp.zero_apply, ← heval]
+      by_cases hj : j ∈ I
+      · exact h (q j) (𝓦                       q hj)
+      · have hz (m : σ →₀ ℕ) (hm : m ∈ M) : b.repr (c m) j = 0 :=
+          Finsupp.notMem_support_iff.mp (fun hn => hj (𝔞.mpr                  ⟨m, hm, hn⟩))
+        simp only [q, map_sum, eval_monomial]
+        exact Finset.sum_eq_zero fun m hm => by rw [hz m hm, zero_mul]
+theorem p394
+    {K R σ : Type*} [Field K] [CommRing R] [Algebra K R]
+    (f : R) (G : MvPolynomial σ R) :
+    ∃ Q : Finset (MvPolynomial σ K), (∀ q ∈ Q, q.totalDegree ≤ G.totalDegree) ∧
+      ∀ x : σ → K, f ∣ 𝒜                 (fun i => algebraMap K R (x i)) G ↔
+        ∀ q ∈ Q, 𝒜                 x q = 0 := by
+  let I : Ideal R := Ideal.span {f}
+  let p : R →ₐ[K] R ⧸ I := Ideal.Quotient.mkₐ K I
+  obtain ⟨Q, hd, hQ⟩ := p395 (K := K) G.support
+    (fun m => p (G.coeff m)) G.totalDegree (fun _ hm => 𝓑                           hm)
+  refine ⟨Q, hd, fun x => ?_⟩
+  rw [← Ideal.mem_span_singleton, ← Ideal.Quotient.eq_zero_iff_mem]
+  change p (𝒜                 (fun i => algebraMap K R (x i)) G) = 0 ↔ _
+  rw [← hQ x]
+  suffices h : p (𝒜                 (fun i => algebraMap K R (x i)) G) =
+      ∑ m ∈ G.support, (m.prod fun i n => x i ^ n) • p (G.coeff m) by rw [h]
+  conv_lhs => rw [G.as_sum, map_sum, map_sum]
+  apply 𝔧                rfl
+  intro m _
+  rw [ĥ                         , map_mul, map_finsuppProd, Algebra.smul_def,
+    map_finsuppProd, mul_comm]
+  simp only [map_pow, AlgHom.commutes]
+end H3ElekesSzabo
+namespace Erdos101Incidence
+open Polynomial Finset
+open scoped Classical
+variable {K : Type*} [Field K]
+theorem p113 (f g : Polynomial (Polynomial K)) (m n a b : ℕ)
+    (hf : ∀ i, (f.coeff i).natDegree ≤ a) (hg : ∀ i, (g.coeff i).natDegree ≤ b) :
+    (f.resultant g m n).natDegree ≤ m * b + n * a := by
+  rw [𝔥                   , 𝔖               ]
+  apply 𝓅                                       
+  intro σ _
+  refine (ķ                            _ _).trans ((𝕥                            _ _).trans ?_)
+  let B (j : Fin (m + n)) : ℕ := j.addCases (fun _ => b) (fun _ => a)
+  calc
+    _ ≤ ∑ j : Fin (m + n), B j := by
+      apply 𝓇                
+      intro j _
+      refine Fin.addCases ?_ ?_ j
+      · intro i
+        simp only [𝓢                   , 𝓡              , Fin.addCases_left, B]
+        split
+        · exact hg _
+        · simp
+      · intro i
+        simp only [𝓢                   , 𝓡              , Fin.addCases_right, B]
+        split
+        · exact hf _
+        · simp
+    _ = _ := by simp [B, Fin.sum_univ_add]
+theorem p122 {σ : Type*}
+    (f g : Polynomial (MvPolynomial σ K)) (m n a b : ℕ)
+    (hf : ∀ i, (f.coeff i).totalDegree ≤ a) (hg : ∀ i, (g.coeff i).totalDegree ≤ b) :
+    (f.resultant g m n).totalDegree ≤ m * b + n * a := by
+  rw [𝔥                   , 𝔖               ]
+  apply (𝕔                                  _ _).trans
+  refine 𝔤.mpr                 (fun τ _ => (đ                                _ _).trans ?_)
+  refine (𝔓                                   _ _).trans ?_
+  let B (j : Fin (m + n)) : ℕ := j.addCases (fun _ => b) (fun _ => a)
+  calc
+    _ ≤ ∑ j : Fin (m + n), B j := by
+      apply 𝓇                
+      intro j _
+      refine Fin.addCases ?_ ?_ j
+      · intro i
+        simp only [𝓢                   , 𝓡              , Fin.addCases_left, B]
+        split
+        · exact hg _
+        · simp
+      · intro i
+        simp only [𝓢                   , 𝓡              , Fin.addCases_right, B]
+        split
+        · exact hf _
+        · simp
+    _ = _ := by simp [B, Fin.sum_univ_add]
+theorem p438 {A B : Type*} [CommRing A] [CommRing B]
+    (φ : A →+* B) (f g : Polynomial A) {m n : ℕ}
+    (hf : f.natDegree ≤ m) (hg : g.natDegree ≤ n) (hdeg : m ≠ 0 ∨ n ≠ 0)
+    {y : B} (hF : f.eval₂ φ y = 0) (hG : g.eval₂ φ y = 0) :
+    φ (f.resultant g m n) = 0 := by
+  obtain ⟨p, q, _, _, h⟩ := 𝓥                                            f g hf hg hdeg
+  have he := congrArg (Polynomial.eval₂RingHom φ y) h
+  simpa only [map_add, map_mul, Polynomial.coe_eval₂RingHom, Polynomial.eval₂_C,
+    hF, hG, zero_mul, add_zero, eq_comm] using he
+theorem p358 (f g : Polynomial (Polynomial K))
+    {m n : ℕ} (hf : f.natDegree ≤ m) (hg : g.natDegree ≤ n) (hdeg : m ≠ 0 ∨ n ≠ 0)
+    {x y : K} (hF : f.evalEval x y = 0) (hG : g.evalEval x y = 0) :
+    (f.resultant g m n).eval x = 0 := by
+  exact p438 (𝒢                      x) f g hf hg hdeg
+    (Polynomial.eval₂_evalRingHom x ▸ hF) (Polynomial.eval₂_evalRingHom x ▸ hG)
+theorem p465 {A : Type*} [CommRing A] [IsDomain A]
+    {f : Polynomial A} (hf : Irreducible f) (hd : f.natDegree ≠ 0) : f.IsPrimitive := by
+  rw [𝕀                                         ]
+  intro r hr
+  obtain ⟨q, heq⟩ := hr
+  obtain h | h := hf.isUnit_or_isUnit heq
+  · exact 𝔏.mp                   h
+  · exfalso
+    apply hd
+    rw [heq]
+    have hle := Ļ                           (p := 𝒥            r) (q := q)
+    simpa [𝕏                                      h] using hle
+theorem p482 {A : Type*} [CommRing A] [IsDomain A] [IsGCDMonoid A]
+    (f g : Polynomial A)
+    (hf : Irreducible f) (hp : f.IsPrimitive) (hfg : ¬ f ∣ g) :
+    f.resultant g ≠ 0 := by
+  let L := FractionRing A
+  let ι : A →+* L := algebraMap A L
+  have hi : 𝒦                  ι := IsFractionRing.injective _ _
+  have hfi : Irreducible (f.map ι) :=
+    (𝖒                                                                   (K := L) hp).mp hf
+  have hc : IsCoprime (f.map ι) (g.map ι) := by
+    refine isCoprime_of_irreducible_dvd (fun h => hfi.ne_zero h.1) ?_
+    intro p hp' hpf hpg
+    have hd : f.map ι ∣ g.map ι := (hp'.associated_of_dvd hfi hpf).dvd'.trans hpg
+    exact hfg (𝖓                                                           (K := L) hp hd)
+  intro hz
+  have hr := 𝕤                            (f.map ι) (g.map ι) hc
+  rw [𝓒                                        hi,
+    𝓒                                        hi, 𝔃                           , hz, map_zero] at hr
+  exact hr rfl
+theorem p296 (f g : Polynomial (Polynomial K))
+    (hf : Irreducible f) (hp : f.IsPrimitive)
+    (hfg : ¬ f ∣ g) (hdeg : f.natDegree ≠ 0 ∨ g.natDegree ≠ 0)
+    (a b : ℕ) (ha : ∀ i, (f.coeff i).natDegree ≤ a) (hb : ∀ i, (g.coeff i).natDegree ≤ b)
+    (S : Finset (K × K)) (hs : 𝓓         Prod.fst (S : Set (K × K)))
+    (hz : ∀ p ∈ S, f.evalEval p.1 p.2 = 0 ∧ g.evalEval p.1 p.2 = 0) :
+    S.card ≤ f.natDegree * b + g.natDegree * a := by
+  classical
+  have hres := p482 f g hf hp hfg
+  have hsub : S.image Prod.fst ⊆ (f.resultant g).roots.toFinset := by
+    intro x hx
+    obtain ⟨p, hpS, rfl⟩ := 𝒪.mp                hx
+    obtain ⟨hF, hG⟩ := hz p hpS
+    exact 𝒬.mpr                     ((𝒲                    hres).mpr
+      (p358 f g le_rfl le_rfl hdeg hF hG))
+  calc
+    S.card = (S.image Prod.fst).card := (𝓪                          hs).symm
+    _ ≤ (f.resultant g).roots.toFinset.card := 𝓳                   hsub
+    _ ≤ (f.resultant g).roots.card := 𝓎                         _
+    _ ≤ (f.resultant g).natDegree := 𝓾                      _
+    _ ≤ _ := p113 f g _ _ a b ha hb
+end Erdos101Incidence
+namespace Erdos101Incidence
+open Finset MvPolynomial
+open scoped Classical
+section Coordinates
+variable {K : Type*} [Field K]
+theorem p380 [Infinite K] (S : Finset (Fin 2 → K)) :
+    ∃ a : K, 𝓓         (fun p : Fin 2 → K => p 0 + a * p 1) ↑S := by
+  classical
+  let bad := ((S ×ˢ S).filter (fun t => t.1 1 ≠ t.2 1)).image
+    (fun t => (t.2 0 - t.1 0) / (t.1 1 - t.2 1))
+  obtain ⟨a, ha⟩ := Infinite.exists_notMem_finset bad
+  refine ⟨a, fun p hp q hq he => ?_⟩
+  change p 0 + a * p 1 = q 0 + a * q 1 at he
+  by_cases h1 : p 1 = q 1
+  · have h0 : p 0 = q 0 := by rw [h1] at he; exact add_right_cancel he
+    funext i
+    fin_cases i
+    · exact h0
+    · exact h1
+  · exfalso
+    apply ha
+    refine 𝒪.mpr                ⟨(p, q), ?_, ?_⟩
+    · exact 𝒞.mpr                 ⟨𝒱.mpr                  ⟨hp, hq⟩, h1⟩
+    · exact (div_eq_iff (sub_ne_zero.mpr h1)).mpr (by linear_combination -he)
+end Coordinates
+end Erdos101Incidence
+namespace Erdos101Incidence
+open Finset MvPolynomial
+open scoped Classical
+variable {K : Type*} [Field K]
+private abbrev Biv (K : Type*) [CommRing K] := Polynomial (Polynomial K)
+noncomputable abbrev p24 :
+    MvPolynomial (Fin 2) K ≃ₐ[K] Biv K :=
+  (𝖞                                      K).symm
+noncomputable abbrev bivariate (F : MvPolynomial (Fin 2) K) : Biv K :=
+  p24 F
+private lemma p185 (m : Fin 2 →₀ ℕ) (r : K) :
+    bivariate (monomial m r) =
+      𝓼                   (m 1) (𝓼                   (m 0) r) := by
+  rw [ě                       , Finsupp.prod_fintype _ _ (fun i => pow_zero (X i)),
+    Fin.prod_univ_two]
+  simp [bivariate, p24, ← 𝔙                                 , mul_assoc]
+theorem p39 (F : MvPolynomial (Fin 2) K) (x y : K) :
+    (bivariate F).evalEval x y = eval ![x, y] F := by
+  let e : MvPolynomial (Fin 2) K ≃ₐ[K] Biv K := p24
+  have h : (𝔢                     x y).comp e.toAlgHom =
+      𝒴                  ![x, y] := by
+    ext i
+    fin_cases i <;> simp [e, p24]
+  simpa only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, 𝓯                                    ,
+    𝕨                         , e, bivariate] using DFunLike.congr_fun h F
+theorem p139 {F : MvPolynomial (Fin 2) K} {m : Fin 2 →₀ ℕ}
+    (hm : m ∈ F.support) : m 0 + m 1 ≤ F.totalDegree := by
+  simpa [Finsupp.sum_fintype, Fin.sum_univ_two] using le_totalDegree hm
+theorem p163 (F : MvPolynomial (Fin 2) K) :
+    (bivariate F).natDegree ≤ F.totalDegree := by
+  have heq : bivariate F = ∑ m ∈ F.support, bivariate (monomial m (coeff m F)) :=
+    (congrArg bivariate F.as_sum).trans (map_sum p24 _ _)
+  rw [heq]
+  refine 𝓅                                        _ _ (fun m hm => ?_)
+  rw [p185]
+  exact 𝕝                                _ |>.trans (by have := p139 hm; omega)
+theorem p53 (F : MvPolynomial (Fin 2) K) (i : ℕ) :
+    ((bivariate F).coeff i).natDegree ≤ F.totalDegree := by
+  have heq : bivariate F = ∑ m ∈ F.support, bivariate (monomial m (coeff m F)) :=
+    (congrArg bivariate F.as_sum).trans (map_sum p24 _ _)
+  rw [heq, 𝓖                         ]
+  refine 𝓅                                        _ _ (fun m hm => ?_)
+  rw [p185, 𝓸                        ]
+  split
+  · exact 𝕝                                _ |>.trans (by have := p139 hm; omega)
+  · simp
+private lemma p500 (F : MvPolynomial (Fin 2) K)
+    (v : Fin 2 → MvPolynomial (Fin 2) K) (hv : ∀ i, (v i).totalDegree ≤ 1) :
+    (aeval v F).totalDegree ≤ F.totalDegree := by
+  nth_rewrite 1 [F.as_sum]
+  rw [map_sum]
+  apply (totalDegree_finsetSum _ _).trans
+  apply 𝔤.mpr                
+  intro m hm
+  rw [aeval_monomial, Finsupp.prod_fintype _ _ (fun i => pow_zero (v i)), Fin.prod_univ_two]
+  refine (totalDegree_mul _ _).trans ?_
+  simp only [𝓴                         , totalDegree_C, zero_add]
+  refine (totalDegree_mul _ _).trans ?_
+  calc
+    _ ≤ m 0 * (v 0).totalDegree + m 1 * (v 1).totalDegree :=
+      𝓂              (totalDegree_pow _ _) (totalDegree_pow _ _)
+    _ ≤ m 0 * 1 + m 1 * 1 := by gcongr <;> exact hv _
+    _ ≤ _ := by simpa using p139 hm
+private noncomputable def p86 (a : K) :
+    MvPolynomial (Fin 2) K ≃ₐ[K] MvPolynomial (Fin 2) K :=
+  AlgEquiv.ofAlgHom (aeval ![X 0 - C a * X 1, X 1]) (aeval ![X 0 + C a * X 1, X 1])
+    (by ext i; fin_cases i <;> simp)
+    (by ext i; fin_cases i <;> simp)
+private lemma p361 (a : K) (F : MvPolynomial (Fin 2) K) (p : Fin 2 → K) :
+    eval ![p 0 + a * p 1, p 1] (p86 a F) = eval p F := by
+  change aeval ![p 0 + a * p 1, p 1] (aeval ![X 0 - C a * X 1, X 1] F) = aeval p F
+  rw [𝕠                            ]
+  have he : (fun i => aeval ![p 0 + a * p 1, p 1] (![X 0 - C a * X 1, X 1] i)) = p := by
+    funext i
+    fin_cases i <;> simp
+  rw [he]
+private lemma p272 (a : K) (F : MvPolynomial (Fin 2) K) :
+    (p86 a F).totalDegree ≤ F.totalDegree := by
+  apply p500
+  intro i
+  fin_cases i
+  · have h := totalDegree_mul (C a : MvPolynomial (Fin 2) K) (X 1)
+    exact (totalDegree_sub _ _).trans (max_le (by simp) (by simpa using h))
+  · simp
+theorem p189 [Infinite K] {F G : MvPolynomial (Fin 2) K}
+    (hf : Irreducible F) (hfg : ¬ F ∣ G) (hg : 0 < G.totalDegree)
+    (S : Finset (Fin 2 → K)) (hz : ∀ p ∈ S, eval p F = 0 ∧ eval p G = 0) :
+    S.card ≤ 2 * F.totalDegree * G.totalDegree := by
+  classical
+  obtain ⟨a, ha⟩ := p380 S
+  let coords (p : Fin 2 → K) : K × K := (p 0 + a * p 1, p 1)
+  let T := S.image coords
+  let F' := p86 a F
+  let G' := p86 a G
+  let f := bivariate F'
+  let g := bivariate G'
+  have hi : 𝓓         coords (S : Set (Fin 2 → K)) :=
+    fun p hp q hq h => ha hp hq (congrArg Prod.fst h)
+  have ht : 𝓓         Prod.fst (T : Set (K × K)) := by
+    intro p hp q hq hpq
+    obtain ⟨p₀, hp₀, rfl⟩ := 𝒪.mp                hp
+    obtain ⟨q₀, hq₀, rfl⟩ := 𝒪.mp                hq
+    exact congrArg coords (ha hp₀ hq₀ hpq)
+  have hz' : ∀ p ∈ T, f.evalEval p.1 p.2 = 0 ∧ g.evalEval p.1 p.2 = 0 := by
+    intro q hq
+    obtain ⟨p, hp, rfl⟩ := 𝒪.mp                hq
+    simp only [f, g, F', G', coords, p39, p361]
+    exact hz p hp
+  rw [← 𝓪                          hi]
+  change T.card ≤ _
+  have hfi : Irreducible f :=
+    (MulEquiv.irreducible_iff p24).mpr
+      ((MulEquiv.irreducible_iff (p86 a)).mpr hf)
+  have hfd := p272 a F
+  have hgd := p272 a G
+  by_cases hfdeg : f.natDegree = 0
+  · have heq : f = 𝒥            (f.coeff 0) := 𝓱                                    hfdeg
+    have hf0 : f.coeff 0 ≠ 0 := by
+      intro h
+      exact hfi.ne_zero (by simpa [h] using heq)
+    have hsub : T.image Prod.fst ⊆ (f.coeff 0).roots.toFinset := by
+      intro x hx
+      obtain ⟨p, hp, rfl⟩ := 𝒪.mp                hx
+      have he := (hz' p hp).1
+      nth_rewrite 1 [heq] at he
+      rw [𝔄                    ] at he
+      exact 𝒬.mpr                     ((𝒲                    hf0).mpr he)
+    calc
+      T.card = (T.image Prod.fst).card := (𝓪                          ht).symm
+      _ ≤ (f.coeff 0).roots.toFinset.card := 𝓳                   hsub
+      _ ≤ ((f.coeff 0).roots).card := 𝓎                         _
+      _ ≤ (f.coeff 0).natDegree := 𝓾                      _
+      _ ≤ F.totalDegree := (p53 F' 0).trans hfd
+      _ ≤ F.totalDegree * G.totalDegree := by
+        simpa using 𝒹                   F.totalDegree hg
+      _ ≤ _ := by rw [𝕢            ]; omega
+  · have hndvd : ¬ f ∣ g := by
+      simpa only [f, g, F', G', bivariate, map_dvd_iff] using hfg
+    have hbound := p296 f g hfi
+      (p465 hfi hfdeg) hndvd (Or.inl hfdeg)
+      F.totalDegree G.totalDegree
+      (fun i => (p53 F' i).trans hfd)
+      (fun i => (p53 G' i).trans hgd) T ht hz'
+    calc
+      T.card ≤ f.natDegree * G.totalDegree + g.natDegree * F.totalDegree := hbound
+      _ ≤ F.totalDegree * G.totalDegree + G.totalDegree * F.totalDegree :=
+        𝓂             
+          (𝒰                    _ ((p163 F').trans hfd))
+          (𝒰                    _ ((p163 G').trans hgd))
+      _ = _ := by ring
+end Erdos101Incidence
+namespace Erdos101Incidence
+open Polynomial Finset
+open scoped Classical
+variable {K : Type*} [Field K]
+theorem p315 (P : Polynomial (Polynomial K)) (i j : ℕ) :
+    ((Bivariate.swap P).coeff i).coeff j = (P.coeff j).coeff i := by
+  induction P using 𝔶                        with
+  | add P Q hP hQ => simp only [map_add, 𝕍                   , hP, hQ]
+  | monomial n p =>
+    induction p using 𝔶                        with
+    | add p q hp hq =>
+      rw [map_add]
+      simp only [map_add, 𝕍                   , hp, hq]
+    | monomial m c =>
+      rw [Bivariate.swap_monomial_monomial]
+      by_cases hi : m = i <;> by_cases hj : n = j <;>
+        simp [𝓸                        , hi, hj]
+end Erdos101Incidence
+namespace Erdos101Incidence
+open Filter Set
+open scoped Topology Classical
+private lemma p383 {a x : ℝ} (ha : a < x) {P : ℝ → Prop}
+    (hP : ∀ᶠ t in 𝓝 x, P t) : ∃ t ∈ Ioo a x, P t := by
+  obtain ⟨δ, hδ, h⟩ := Metric.eventually_nhds_iff.mp hP
+  let η := min δ (x - a) / 2
+  have hη : 0 < η := by
+    dsimp [η]
+    positivity
+  have hl := min_le_right δ (x - a)
+  have hr := min_le_left δ (x - a)
+  refine ⟨x - η, ⟨?_, by linarith⟩, h ?_⟩
+  · change a < x - min δ (x - a) / 2
+    linarith
+  · rw [𝖉           , abs_lt]
+    dsimp [η] at hη ⊢
+    constructor <;> linarith
+private lemma p381 {f : ℝ × ℝ → ℝ} (hf : Continuous f)
+    {a x y₀ y₁ : ℝ} (ha : a < x) (hy : y₀ ≤ y₁)
+    (h₀ : f (x, y₀) < 0) (h₁ : 0 < f (x, y₁)) :
+    ∃ u ∈ Ioo a x, ∃ v ∈ Icc y₀ y₁, f (u, v) = 0 := by
+  have hc (y : ℝ) : Continuous (fun t : ℝ => f (t, y)) :=
+    hf.comp (continuous_id.prodMk continuous_const)
+  have h₀' := (hc y₀).continuousAt.eventually (eventually_lt_nhds h₀)
+  have h₁' := (hc y₁).continuousAt.eventually (eventually_gt_nhds h₁)
+  obtain ⟨u, hu, hu₀, hu₁⟩ := p383 ha (h₀'.and h₁')
+  have hh : Continuous (fun t : ℝ => f (u, t)) :=
+    hf.comp (continuous_const.prodMk continuous_id)
+  obtain ⟨v, hv, hv0⟩ := intermediate_value_Icc hy hh.continuousOn
+    (show (0 : ℝ) ∈ Icc (f (u, y₀)) (f (u, y₁)) from ⟨hu₀.le, hu₁.le⟩)
+  exact ⟨u, hu, v, hv, hv0⟩
+private lemma p382 {f : ℝ × ℝ → ℝ} (hf : Continuous f)
+    {g : ℝ → ℝ} (hg : Continuous g) {a x c y d : ℝ}
+    (ha : a < x) (hyc : c < y) (hyd : y < d)
+    (hfac : ∀ t, f (x, t) = (t - y) * g t) (hgn : g y ≠ 0) :
+    ∃ u ∈ Ioo a x, ∃ v ∈ Ioo c d, f (u, v) = 0 := by
+  have hpos : 0 < g y * g y := mul_self_pos.mpr hgn
+  have hcont : Continuous (fun t : ℝ => g y * g t) := continuous_const.mul hg
+  obtain ⟨δ, hδ, H⟩ := Metric.eventually_nhds_iff.mp
+    (hcont.continuousAt.eventually (eventually_gt_nhds hpos))
+  let η := min δ (min (y - c) (d - y)) / 2
+  have he : 0 < η := by
+    dsimp [η]
+    positivity
+  have hc := (min_le_right δ (min (y - c) (d - y))).trans (min_le_left _ _)
+  have hd := (min_le_right δ (min (y - c) (d - y))).trans (min_le_right _ _)
+  have hδ' := min_le_left δ (min (y - c) (d - y))
+  have hminus : g y * g (y - η) > 0 := H (by
+    rw [𝖉           , abs_lt]
+    dsimp [η] at he ⊢
+    constructor <;> linarith)
+  have hplus : g y * g (y + η) > 0 := H (by
+    rw [𝖉           , abs_lt]
+    dsimp [η] at he ⊢
+    constructor <;> linarith)
+  have h₀ : g y * f (x, y - η) < 0 := by
+    rw [hfac, mul_left_comm]
+    exact mul_neg_of_neg_of_pos (by linarith) hminus
+  have h₁ : 0 < g y * f (x, y + η) := by
+    rw [hfac, mul_left_comm]
+    exact mul_pos (by linarith) hplus
+  obtain ⟨u, hu, v, hv, hz⟩ := p381 (continuous_const.mul hf)
+    ha (show y - η ≤ y + η by linarith) h₀ h₁
+  refine ⟨u, hu, v, ⟨?_, ?_⟩, (mul_eq_zero.mp hz).resolve_left hgn⟩
+  · dsimp [η] at he hv
+    linarith [hv.1]
+  · dsimp [η] at he hv
+    linarith [hv.2]
+private abbrev RealBiv := Polynomial (Polynomial ℝ)
+private lemma p197 (F : RealBiv) :
+    Continuous (fun p : ℝ × ℝ => F.evalEval p.1 p.2) := by
+  induction F using 𝔶                        with
+  | add p q hp hq =>
+    have h : Continuous (fun r : ℝ × ℝ => p.evalEval r.1 r.2 + q.evalEval r.1 r.2) :=
+      hp.add hq
+    simpa only [œ                      ] using h
+  | monomial n p =>
+    simp only [← 𝔙                                 , 𝕸                      ,
+      𝔄                    , Œ                      , Ŕ                    ]
+    exact (p.continuous.comp continuous_fst).mul (continuous_snd.pow _)
+theorem p477 (F : RealBiv) {a b c d : ℝ}
+    (h : ∃ p ∈ Icc a b ×ˢ Icc c d, F.evalEval p.1 p.2 = 0) :
+    ∃ p ∈ Icc a b ×ˢ Icc c d, F.evalEval p.1 p.2 = 0 ∧
+      (p ∉ Ioo a b ×ˢ Ioo c d ∨ F.derivative.evalEval p.1 p.2 = 0) := by
+  let Z := (Icc a b ×ˢ Icc c d) ∩ {p : ℝ × ℝ | F.evalEval p.1 p.2 = 0}
+  have hcompact : IsCompact Z :=
+    (isCompact_Icc.prod isCompact_Icc).inter_right
+      (isClosed_eq (p197 F) continuous_const)
+  have hnonempty : Z.Nonempty := by
+    obtain ⟨p, hp, hz⟩ := h
+    exact ⟨p, hp, hz⟩
+  obtain ⟨p, hp, hmin⟩ := hcompact.exists_isMinOn hnonempty continuous_fst.continuousOn
+  refine ⟨p, hp.1, hp.2, ?_⟩
+  by_cases hinside : p ∈ Ioo a b ×ˢ Ioo c d
+  · right
+    by_contra! hderiv
+    let q := F.map (𝒢                      p.1)
+    have hq : q.eval p.2 = 0 := by
+      simpa only [q, 𝔑                  , Polynomial.eval₂_evalRingHom, 𝕮                ] using hp.2
+    obtain ⟨r, hr⟩ := 𝕰.mpr                         hq
+    have hrne : r.eval p.2 ≠ 0 := by
+      have he : q.derivative.eval p.2 = r.eval p.2 := by
+        rw [hr, Ś                        , ś                            ]
+        simp
+      rw [← he]
+      simpa only [q, 𝕱                        , 𝔑                  ,
+        Polynomial.eval₂_evalRingHom] using hderiv
+    have hfactor (t : ℝ) : F.evalEval p.1 t = (t - p.2) * r.eval t := by
+      calc
+        _ = q.eval t := by rw [𝔑                  , Polynomial.eval₂_evalRingHom]
+        _ = _ := by rw [hr]; simp
+    obtain ⟨u, hu, v, hv, hz⟩ := p382
+      (p197 F) r.continuous hinside.1.1 hinside.2.1 hinside.2.2 hfactor hrne
+    have hmem : (u, v) ∈ Z :=
+      ⟨⟨⟨hu.1.le, (hu.2.trans hinside.1.2).le⟩, ⟨hv.1.le, hv.2.le⟩⟩, hz⟩
+    exact (not_lt_of_ge (hmin hmem)) hu.2
+  · exact Or.inl hinside
+def p36 (lower upper : ℝ × ℝ) : Set (ℝ × ℝ) :=
+  Icc lower.1 upper.1 ×ˢ Icc lower.2 upper.2
+def p29 (lower upper : ℝ × ℝ) : Set (ℝ × ℝ) :=
+  Ioo lower.1 upper.1 ×ˢ Ioo lower.2 upper.2
+private lemma p288 {l u p : ℝ × ℝ}
+    (h₁ : p ∈ p36 l u) (h₂ : p ∉ p29 l u) :
+    p.1 = l.1 ∨ p.1 = u.1 ∨ p.2 = l.2 ∨ p.2 = u.2 := by
+  by_contra! h
+  exact h₂ ⟨⟨lt_of_le_of_ne h₁.1.1 h.1.symm, lt_of_le_of_ne h₁.1.2 h.2.1⟩,
+    ⟨lt_of_le_of_ne h₁.2.1 h.2.2.1.symm, lt_of_le_of_ne h₁.2.2 h.2.2.2⟩⟩
+private lemma p201 (f : Polynomial ℝ) (d : ℕ) (h : f.natDegree ≤ d)
+    {α : Type*} [DecidableEq α] (p : ℝ → α) : (f.roots.toFinset.image p).card ≤ d :=
+  𝔩.trans                    ((𝓎                         _).trans
+    ((𝓾                      _).trans h))
+theorem p222 (F : RealBiv) (hF : F ≠ 0) :
+    ∃ B : Finset ℝ, ∀ x ∉ B, F.map (𝒢                      x) ≠ 0 := by
+  classical
+  refine ⟨F.leadingCoeff.roots.toFinset, fun x hx hzero => ?_⟩
+  apply hx
+  apply 𝒬.mpr                    
+  apply (𝒲                    (𝒯.mpr                               hF)).mpr
+  have h := congrArg (fun q : Polynomial ℝ => q.coeff F.natDegree) hzero
+  simpa [𝓀                   , 𝒷                         ] using h
+theorem p305 {ι : Type*} [Fintype ι]
+    (F : RealBiv) (d k : ℕ)
+    (hFx : F.natDegree ≤ d) (hFy : (𝒽                         F).natDegree ≤ d)
+    (cutsX cutsY : Finset ℝ) (lower upper : ι → ℝ × ℝ)
+    (hX : ∀ x ∈ cutsX, F.map (𝒢                      x) ≠ 0)
+    (hY : ∀ y ∈ cutsY, (𝒽                         F).map (𝒢                      y) ≠ 0)
+    (hcuts : ∀ i, (lower i).1 ∈ cutsX ∧ (upper i).1 ∈ cutsX ∧
+      (lower i).2 ∈ cutsY ∧ (upper i).2 ∈ cutsY)
+    (hclosed : ∀ p, ((𝓛           : Finset ι).filter
+      (fun i => p ∈ p36 (lower i) (upper i))).card ≤ 4)
+    (hopen : ∀ {p i j}, p ∈ p29 (lower i) (upper i) →
+      p ∈ p29 (lower j) (upper j) → i = j)
+    (hcrit : ∀ A : Finset (ℝ × ℝ), (∀ p ∈ A, F.evalEval p.1 p.2 = 0 ∧
+      F.derivative.evalEval p.1 p.2 = 0) → A.card ≤ k)
+    (hhit : ∀ i, ∃ p ∈ p36 (lower i) (upper i), F.evalEval p.1 p.2 = 0) :
+    𝔡            ι ≤ 4 * d * (cutsX.card + cutsY.card) + k := by
+  classical
+  let V (x : ℝ) := ((F.map (𝒢                      x)).roots.toFinset).image (fun y => (x, y))
+  let H (y : ℝ) := (((𝒽                         F).map (𝒢                      y)).roots.toFinset).image
+    (fun x => (x, y))
+  let B := (cutsX.biUnion V) ∪ (cutsY.biUnion H)
+  have hv (x : ℝ) : (V x).card ≤ d :=
+    p201 _ _ (𝒿.trans                           hFx) _
+  have hh (y : ℝ) : (H y).card ≤ d :=
+    p201 _ _ (𝒿.trans                           hFy) _
+  have hbnd : B.card ≤ d * (cutsX.card + cutsY.card) := by
+    calc
+      _ ≤ (cutsX.biUnion V).card + (cutsY.biUnion H).card := 𝔨                    _ _
+      _ ≤ (∑ x ∈ cutsX, (V x).card) + ∑ y ∈ cutsY, (H y).card :=
+        𝓂              𝕎                      𝕎                     
+      _ ≤ (∑ _x ∈ cutsX, d) + ∑ _y ∈ cutsY, d :=
+        𝓂              (𝓇                 (fun x _ => hv x)) (𝓇                 (fun y _ => hh y))
+      _ = _ := by simp [Nat.mul_add, 𝔚           ]
+  have memV (p : ℝ × ℝ) (hp : p.1 ∈ cutsX) (hz : F.evalEval p.1 p.2 = 0) : p ∈ B := by
+    refine 𝔉                     _ (𝔞.mpr                  ⟨p.1, hp, ?_⟩)
+    refine 𝒪.mpr                ⟨p.2, 𝒬.mpr                    
+      ((𝒲                    (hX _ hp)).mpr ?_), rfl⟩
+    simpa only [𝓨.def                , 𝔑                  , Polynomial.eval₂_evalRingHom] using hz
+  have memH (p : ℝ × ℝ) (hp : p.2 ∈ cutsY) (hz : F.evalEval p.1 p.2 = 0) : p ∈ B := by
+    refine 𝔇                      _ (𝔞.mpr                  ⟨p.2, hp, ?_⟩)
+    refine 𝒪.mpr                ⟨p.1, 𝒬.mpr                    
+      ((𝒲                    (hY _ hp)).mpr ?_), rfl⟩
+    have he := 𝖟                                    (R := ℝ) p.2 p.1 F
+    rw [𝓯                                    , 𝓯                                    ] at he
+    simpa only [𝓨.def                , 𝔑                  , Polynomial.eval₂_evalRingHom, he] using hz
+  have hw (i : ι) : ∃ p ∈ p36 (lower i) (upper i), F.evalEval p.1 p.2 = 0 ∧
+      (p ∉ p29 (lower i) (upper i) ∨ F.derivative.evalEval p.1 p.2 = 0) :=
+    p477 F (hhit i)
+  choose z hzclosed hzF hzclass using hw
+  let inside (i : ι) := z i ∈ p29 (lower i) (upper i)
+  let A := (𝓛           : Finset ι).filter inside
+  let D := (𝓛           : Finset ι).filter (fun i => ¬ inside i)
+  have hzB (i) (hi : i ∈ D) : z i ∈ B := by
+    have h := (𝒞.mp                 hi).2
+    obtain ⟨lx, ux, ly, uy⟩ := hcuts i
+    rcases p288 (hzclosed i) h with h | h | h | h
+    · exact memV _ (h.symm ▸ lx) (hzF i)
+    · exact memV _ (h.symm ▸ ux) (hzF i)
+    · exact memH _ (h.symm ▸ ly) (hzF i)
+    · exact memH _ (h.symm ▸ uy) (hzF i)
+  have hD : D.card ≤ 4 * B.card := by
+    rw [𝓩                                 hzB]
+    refine (𝓇                 (g := fun _ => 4) (fun p _ => ?_)).trans (by simp [𝔚           ])
+    refine (𝓳                   (t := 𝓛.filter          
+      (fun i => p ∈ p36 (lower i) (upper i))) ?_).trans (hclosed p)
+    intro i hi
+    exact 𝒞.mpr                 ⟨𝓲               _, (𝒞.mp                 hi).2 ▸ hzclosed i⟩
+  have hinj : 𝓓         z (A : Set ι) := by
+    intro i hi j hj he
+    exact hopen (𝒞.mp                 hi).2
+      (he.symm ▸ (𝒞.mp                 hj).2)
+  have hA : A.card ≤ k := by
+    rw [← 𝓪                          hinj]
+    refine hcrit _ (fun p hp => ?_)
+    obtain ⟨i, hi, rfl⟩ := 𝒪.mp                hp
+    exact ⟨hzF i, (hzclass i).resolve_left (not_not.mpr (𝒞.mp                 hi).2)⟩
+  rw [← 𝖜               , ← 𝔔                                      (p := inside)]
+  calc
+    A.card + D.card ≤ k + 4 * B.card := 𝓂              hA hD
+    _ ≤ _ := by
+      calc
+        _ ≤ k + 4 * (d * (cutsX.card + cutsY.card)) := 𝔴                   (𝒹                   4 hbnd) k
+        _ = _ := by ring
+private lemma p502 {K : Type*} [Field K]
+    {F : MvPolynomial (Fin 2) K} (i : Fin 2) (h : 𝓧                   i F ≠ 0) :
+    (𝓧                   i F).totalDegree < F.totalDegree := by
+  have hstep (m : Fin 2 →₀ ℕ) (hm : m ∈ (𝓧                   i F).support) :
+      m.sum (fun _ e => e) + 1 ≤ F.totalDegree := by
+    have hm' := 𝓮.mp                            hm
+    rw [ī                        ] at hm'
+    have hmF : m + Finsupp.single i 1 ∈ F.support :=
+      𝓮.mpr                            (fun hzero => hm' (by rw [hzero, zero_mul]))
+    have hsum : (m + Finsupp.single i 1).sum (fun _ e => e) =
+        m.sum (fun _ e => e) + 1 := by
+      rw [Finsupp.sum_add_index' (fun _ => rfl) (fun _ _ _ => rfl)]
+      simp
+    exact hsum ▸ 𝓑                           hmF
+  obtain ⟨m, hm⟩ : (𝓧                   i F).support.Nonempty := by simpa using h
+  have hpos := hstep m hm
+  have hd : (𝓧                   i F).totalDegree ≤ F.totalDegree - 1 := by
+    apply 𝔤.mpr                
+    intro n hn
+    have hbound := hstep n hn
+    omega
+  omega
+theorem p304 (F : MvPolynomial (Fin 2) ℝ)
+    (hF : Irreducible F) (hD : 𝓧                   1 F ≠ 0)
+    (A : Finset (ℝ × ℝ))
+    (hA : ∀ p ∈ A, (bivariate F).evalEval p.1 p.2 = 0 ∧
+      (bivariate F).derivative.evalEval p.1 p.2 = 0) :
+    A.card ≤ 2 * F.totalDegree ^ 2 := by
+  let D := 𝓧                   1 F
+  have hd := p502 1 hD
+  have hndvd : ¬ F ∣ D := fun h =>
+    (not_le_of_gt hd) (𝓙                                              h hD)
+  have he : D = p24.symm (bivariate F).derivative := by
+    simpa [D, bivariate, p24] using
+      𝔣                                                 (bivariate F)
+  have hbiv : bivariate D = (bivariate F).derivative := by
+    rw [he]
+    exact AlgEquiv.apply_symm_apply _ _
+  let φ (p : ℝ × ℝ) : Fin 2 → ℝ := ![p.1, p.2]
+  have hi : 𝒦                  φ := by
+    intro p q hpq
+    exact Prod.ext (congrFun hpq 0) (congrFun hpq 1)
+  have hz (p) (hp : p ∈ A) : 𝒜                 (φ p) F = 0 ∧ 𝒜                 (φ p) D = 0 := by
+    change 𝒜                 ![p.1, p.2] F = 0 ∧ 𝒜                 ![p.1, p.2] D = 0
+    simp only [← p39, hbiv]
+    exact hA p hp
+  by_cases hpos : 0 < D.totalDegree
+  · have h := p189 hF hndvd hpos (A.image φ) (by
+      intro p hp
+      obtain ⟨q, hq, rfl⟩ := 𝒪.mp                hp
+      exact hz q hq)
+    rw [𝒾                              _ hi] at h
+    exact h.trans (by simpa only [pow_two, 𝕢            ] using
+      𝒹                   (2 * F.totalDegree) hd.le)
+  · have hconst : D = 𝓔              (D.coeff 0) :=
+      𝔂.mp                                         (Nat.eq_zero_of_not_pos hpos)
+    have hzero : A = ∅ := by
+      apply 𝓊.mpr                                
+      intro p hp
+      have h := (hz p hp).2
+      nth_rewrite 1 [hconst] at h
+      rw [ħ                  ] at h
+      exact hD (hconst.trans (by simp [h]))
+    simp [hzero]
+theorem p306 {ι : Type*} [Fintype ι]
+    (F : MvPolynomial (Fin 2) ℝ) (hf : Irreducible F) (hD : 𝓧                   1 F ≠ 0)
+    (cutsX cutsY : Finset ℝ) (lower upper : ι → ℝ × ℝ)
+    (hX : ∀ x ∈ cutsX, (bivariate F).map (𝒢                      x) ≠ 0)
+    (hY : ∀ y ∈ cutsY, (𝒽                         (bivariate F)).map (𝒢                      y) ≠ 0)
+    (hcuts : ∀ i, (lower i).1 ∈ cutsX ∧ (upper i).1 ∈ cutsX ∧
+      (lower i).2 ∈ cutsY ∧ (upper i).2 ∈ cutsY)
+    (hclosed : ∀ p, ((𝓛           : Finset ι).filter
+      (fun i => p ∈ p36 (lower i) (upper i))).card ≤ 4)
+    (hopen : ∀ {p i j}, p ∈ p29 (lower i) (upper i) →
+      p ∈ p29 (lower j) (upper j) → i = j)
+    (hhit : ∀ i, ∃ p ∈ p36 (lower i) (upper i), (bivariate F).evalEval p.1 p.2 = 0) :
+    𝔡            ι ≤ 4 * F.totalDegree * (cutsX.card + cutsY.card) + 2 * F.totalDegree ^ 2 := by
+  have hy : (𝒽                         (bivariate F)).natDegree ≤ F.totalDegree := by
+    apply 𝕂.mpr                                        
+    intro j hj
+    ext i
+    rw [p315, 𝓚                    ]
+    exact 𝓬                                        ((p53 F i).trans_lt hj)
+  exact p305 _ _ _ (p163 F) hy
+    cutsX cutsY lower upper hX hY hcuts hclosed hopen
+    (p304 F hf hD) hhit
+end Erdos101Incidence
+namespace Erdos101Incidence
+open scoped BigOperators Classical
+open Finset
+variable {α β κ : Type*}
+theorem p173 (s : Finset α) (f : α → ℝ) :
+    (∑ a ∈ s, f a) ^ 2 ≤ (s.card : ℝ) * ∑ a ∈ s, (f a) ^ 2 := by
+  simpa using (Finset.sum_mul_sq_le_sq_mul_sq s (fun _ => (1 : ℝ)) f)
+theorem p345 (s : Finset α) (row : α → Finset β) (d : ℕ)
+    (hfiber : ∀ b, (s.filter (fun a => b ∈ row a)).card ≤ d) :
+    let E := s.sigma (fun a => row a ×ˢ row a)
+    let Q := E.image Sigma.snd
+    (∑ a ∈ s, (row a).card) ^ 2 ≤ s.card * d * Q.card := by
+  classical
+  let E : Finset (Σ _ : α, β × β) := s.sigma (fun a => row a ×ˢ row a)
+  let Q := E.image Sigma.snd
+  change (∑ a ∈ s, (row a).card) ^ 2 ≤ s.card * d * Q.card
+  have hE : E.card = ∑ a ∈ s, (row a).card ^ 2 := by
+    simp [E, 𝕣                , 𝕛                  , pow_two]
+  have hf (b : β × β) : (E.filter (fun t => t.2 = b)).card ≤ d := by
+    refine (𝓣                            (fun t : Σ _ : α, β × β => t.1) ?_ ?_).trans
+      (hfiber b.1)
+    · intro t ht
+      obtain ⟨ht, he⟩ := 𝒞.mp                 ht
+      obtain ⟨ha, hrow⟩ := 𝔗.mp                ht
+      exact 𝒞.mpr                 ⟨ha, he ▸ (𝒱.mp                  hrow).1⟩
+    · intro t ht r hr he
+      exact Sigma.ext he (heq_of_eq ((𝒞.mp                 ht).2.trans
+        (𝒞.mp                 hr).2.symm))
+  have hQ : E.card ≤ d * Q.card := by
+    rw [𝓩                                
+      (fun t ht => 𝓦                       (f := Sigma.snd) ht)]
+    simpa [𝔚           ] using (𝓇                 (s := Q) (fun b _ => hf b))
+  have hcs := p173 s (fun a => ((row a).card : ℝ))
+  have hnat : (∑ a ∈ s, (row a).card) ^ 2 ≤
+      s.card * ∑ a ∈ s, (row a).card ^ 2 := by
+    exact_mod_cast hcs
+  rw [← hE] at hnat
+  exact hnat.trans (by simpa only [𝕢            ] using 𝒹                   s.card hQ)
+theorem p450 (P : Finset α) (Q : Finset β) (row : β → Finset α)
+    (bad : α → Finset α) (μ a : ℕ)
+    (hrow : ∀ b ∈ Q, row b ⊆ P) (hbad : ∀ x ∈ P, (bad x).card ≤ a)
+    (hgood : ∀ x ∈ P, ∀ y ∈ P, y ∉ bad x →
+      (Q.filter (fun b => x ∈ row b ∧ y ∈ row b)).card ≤ μ) :
+    (∑ b ∈ Q, (row b).card ^ 2) ≤ a * (∑ b ∈ Q, (row b).card) + μ * P.card ^ 2 := by
+  classical
+  let E : Finset (Σ _ : β, α × α) := Q.sigma (fun b => row b ×ˢ row b)
+  let Ebad := E.filter (fun t => t.2.2 ∈ bad t.2.1)
+  let Egood := E.filter (fun t => t.2.2 ∉ bad t.2.1)
+  have he : E.card = ∑ b ∈ Q, (row b).card ^ 2 := by
+    simp [E, 𝕣                , 𝕛                  , pow_two]
+  have hbad_fiber (b : β) (hb : b ∈ Q) :
+      (Ebad.filter (fun t => t.1 = b)).card ≤ (row b).card * a := by
+    let B := (row b).sigma bad
+    have hmap : (Ebad.filter (fun t => t.1 = b)).card ≤ B.card := by
+      apply 𝓣                            (fun t : Σ _ : β, α × α => ⟨t.2.1, t.2.2⟩)
+      · intro t ht
+        obtain ⟨ht, heq⟩ := 𝒞.mp                 ht
+        obtain ⟨ht, hbad⟩ := 𝒞.mp                 ht
+        have hfirst := (𝒱.mp                  (𝔗.mp                ht).2).1
+        exact 𝔗.mpr                ⟨heq ▸ hfirst, hbad⟩
+      · intro t ht r hr heq
+        have htr := (𝒞.mp                 ht).2.trans (𝒞.mp                 hr).2.symm
+        have hfst : t.2.1 = r.2.1 := congrArg Sigma.fst heq
+        have hsnd : t.2.2 = r.2.2 := congrArg Sigma.snd heq
+        exact Sigma.ext htr (heq_of_eq (Prod.ext hfst hsnd))
+    refine hmap.trans ?_
+    rw [𝕣                ]
+    simpa only [Finset.sum_const, Nat.nsmul_eq_mul] using
+      (𝓇                 (s := row b) (fun x hx => hbad x (hrow b hb hx)))
+  have hb : Ebad.card ≤ a * ∑ b ∈ Q, (row b).card := by
+    rw [𝓩                                 (f := Sigma.fst)
+      (fun _ ht => (𝔗.mp                (𝒞.mp                 ht).1).1)]
+    simpa only [Finset.sum_mul, 𝔚            a] using
+      (𝓇                 (s := Q) hbad_fiber)
+  have hgood_fiber (p : α × α) (hp : p ∈ P ×ˢ P) :
+      (Egood.filter (fun t => t.2 = p)).card ≤ μ := by
+    by_cases hgood' : p.2 ∈ bad p.1
+    · have hzero : Egood.filter (fun t => t.2 = p) = ∅ := by
+        apply 𝓊.mpr                                
+        intro t ht
+        obtain ⟨ht, heq⟩ := 𝒞.mp                 ht
+        exact (𝒞.mp                 ht).2 (heq.symm ▸ hgood')
+      simp [hzero]
+    · obtain ⟨hx, hy⟩ := 𝒱.mp                  hp
+      refine (𝓣                            (fun t : Σ _ : β, α × α => t.1) ?_ ?_).trans
+        (hgood p.1 hx p.2 hy hgood')
+      · intro t ht
+        obtain ⟨ht, heq⟩ := 𝒞.mp                 ht
+        obtain ⟨hb, hp⟩ := 𝔗.mp                (𝒞.mp                 ht).1
+        exact 𝒞.mpr                 ⟨hb, heq ▸ 𝒱.mp                  hp⟩
+      · intro t ht r hr htr
+        exact Sigma.ext htr (heq_of_eq
+          ((𝒞.mp                 ht).2.trans (𝒞.mp                 hr).2.symm))
+  have hg : Egood.card ≤ μ * P.card ^ 2 := by
+    rw [𝓩                                 (f := Sigma.snd) (t := P ×ˢ P) (s := Egood) (by
+      intro t ht
+      obtain ⟨hb, hp⟩ := 𝔗.mp                (𝒞.mp                 ht).1
+      obtain ⟨hx, hy⟩ := 𝒱.mp                  hp
+      exact 𝒱.mpr                  ⟨hrow _ hb hx, hrow _ hb hy⟩)]
+    simpa [𝕛                  , pow_two, 𝔚            μ] using
+      (𝓇                 (s := P ×ˢ P) hgood_fiber)
+  rw [← he, ← 𝔔                                      (p := fun t => t.2.2 ∈ bad t.2.1)]
+  exact 𝓂              hb hg
+theorem p433 {m a b : ℝ}
+    (ha : 0 ≤ a) (hb : 0 ≤ b) (h : m ^ 2 ≤ a * m + b) :
+    m ≤ a + 𝓃         b := by
+  by_contra! hbad
+  have hd : 𝓃         b < m - a := by linarith
+  have hm : 0 ≤ m - a := (𝕊                b).trans hd.le
+  have hsq : b < (m - a) ^ 2 := by
+    rw [← 𝖈            hb]
+    exact pow_lt_pow_left₀ hd (𝕊                _) (by decide)
+  nlinarith [mul_nonneg ha hm]
+theorem p308 (q : Finset β) (f : β → ℝ) (a B : ℝ)
+    (ha : 0 ≤ a) (hB : 0 ≤ B)
+    (hpair : ∑ b ∈ q, (f b) ^ 2 ≤ a * (∑ b ∈ q, f b) + B) :
+    (∑ b ∈ q, f b) ≤ a * q.card + 𝓃         (B * q.card) := by
+  apply p433 (by positivity) (by positivity)
+  calc
+    _ ≤ (q.card : ℝ) * ∑ b ∈ q, (f b) ^ 2 := p173 q f
+    _ ≤ (q.card : ℝ) * (a * (∑ b ∈ q, f b) + B) :=
+      mul_le_mul_of_nonneg_left hpair (by positivity)
+    _ = _ := by ring
+theorem p424 (cells : Finset κ) (m q : κ → ℝ) (a b : ℝ)
+    (hq : ∀ c ∈ cells, 0 ≤ q c) (hb : 0 ≤ b)
+    (hcell : ∀ c ∈ cells, m c ≤ a * q c + b * 𝓃         (q c)) :
+    (∑ c ∈ cells, m c) ≤
+      a * (∑ c ∈ cells, q c) + b * 𝓃         ((cells.card : ℝ) * ∑ c ∈ cells, q c) := by
+  have hsqrt : (∑ c ∈ cells, 𝓃         (q c)) ≤
+      𝓃         ((cells.card : ℝ) * ∑ c ∈ cells, q c) := by
+    apply 𝖎                    
+    have heq : (∑ c ∈ cells, 𝓃         (q c) ^ 2) = ∑ c ∈ cells, q c :=
+      𝔧                rfl (fun c hc => 𝖈            (hq c hc))
+    rw [← heq]
+    exact p173 cells (fun c => 𝓃         (q c))
+  calc
+    _ ≤ ∑ c ∈ cells, (a * q c + b * 𝓃         (q c)) := 𝓇                 hcell
+    _ = a * (∑ c ∈ cells, q c) + b * (∑ c ∈ cells, 𝓃         (q c)) := by
+      rw [𝔅                     , 𝕖             , 𝕖             ]
+    _ ≤ _ := add_le_add_right (mul_le_mul_of_nonneg_left hsqrt hb) _
+theorem p365 (A B ε : ℝ) (hε : 0 < ε) :
+    ∃ N : ℕ, ∀ n ≥ N, ∀ Q : ℝ,
+      (∀ s : ℕ, 1 ≤ s → s ≤ n →
+        Q ≤ A * s * (n : ℝ) ^ 2 + B * (n : ℝ) ^ 3 / 𝓃         s) →
+      Q ≤ ε * (n : ℝ) ^ 3 := by
+  obtain ⟨k, hk⟩ := exists_nat_gt (max 1 (2 * B / ε))
+  have hk₁ : (1 : ℝ) < k := (le_max_left ..).trans_lt hk
+  have hk₀ : (0 : ℝ) < k := zero_lt_one.trans hk₁
+  let s := k ^ 2
+  have hs₁ : 1 ≤ s := by
+    have hk' : 1 ≤ k := by exact_mod_cast hk₁.le
+    simpa only [s, one_pow] using 𝖚                   hk' 2
+  have hsqrt : 𝓃         (s : ℝ) = k := by
+    simp only [s, Nat.cast_pow, 𝕓            (𝔲               k)]
+  obtain ⟨m, hm⟩ := exists_nat_gt (2 * A * s / ε)
+  refine ⟨max s m, ?_⟩
+  intro n hn Q hQ
+  have hsn : s ≤ n := (le_max_left ..).trans hn
+  have hmn : (m : ℝ) ≤ n := by exact_mod_cast (le_max_right s m).trans hn
+  have hB : B / (k : ℝ) ≤ ε / 2 := by
+    apply (div_le_iff₀ hk₀).mpr
+    have h := (div_lt_iff₀ hε).mp ((le_max_right (1 : ℝ) _).trans_lt hk)
+    linarith
+  have hA : A * (s : ℝ) ≤ ε / 2 * n := by
+    have h := (div_lt_iff₀ hε).mp hm
+    linarith [mul_le_mul_of_nonneg_right hmn hε.le]
+  calc
+    Q ≤ A * s * (n : ℝ)^2 + B * (n : ℝ)^3 / 𝓃         s := hQ s hs₁ hsn
+    _ = (A * s) * (n : ℝ)^2 + (B / (k : ℝ)) * (n : ℝ)^3 := by rw [hsqrt]; ring
+    _ ≤ (ε / 2 * n) * (n : ℝ)^2 + (ε / 2) * (n : ℝ)^3 :=
+      add_le_add (mul_le_mul_of_nonneg_right hA (by positivity))
+        (mul_le_mul_of_nonneg_right hB (by positivity))
+    _ = _ := by ring
+theorem p366 (d A B ε : ℝ) (hd : 0 < d) (hε : 0 < ε) :
+    ∃ N : ℕ, ∀ n ≥ N, ∀ M Q : ℝ, M ^ 2 ≤ d * n * Q →
+      (∀ s : ℕ, 1 ≤ s → s ≤ n →
+        Q ≤ A * s * (n : ℝ) ^ 2 + B * (n : ℝ) ^ 3 / 𝓃         s) →
+      M ≤ ε * (n : ℝ) ^ 2 := by
+  obtain ⟨N, hN⟩ := p365 A B (ε ^ 2 / d) (by positivity)
+  refine ⟨N, ?_⟩
+  intro n hn M Q hMQ hQ
+  have hsq : M ^ 2 ≤ (ε * (n : ℝ) ^ 2) ^ 2 := by
+    calc
+      _ ≤ d * n * Q := hMQ
+      _ ≤ d * n * (ε ^ 2 / d * (n : ℝ) ^ 3) :=
+        mul_le_mul_of_nonneg_left (hN n hn Q hQ) (by positivity)
+      _ = _ := by field_simp
+  simpa only [𝕓            (by positivity : 0 ≤ ε * (n : ℝ) ^ 2)] using
+    𝖎                     hsq
+end Erdos101Incidence
+namespace Erdos101.Hypergraph
+open Finset SimpleGraph
+variable {α : Type*} [Fintype α] [DecidableEq α]
+end Erdos101.Hypergraph
+namespace Erdos101.Hypergraph
+open Finset SimpleGraph
+open scoped Classical
+variable {A B C P : Type*}
+variable [DecidableEq A] [DecidableEq B] [DecidableEq C] [DecidableEq P]
+variable [Fintype A] [Fintype B] [Fintype C]
+def p23 (T : Finset (A × B × C)) (D : ℕ) : Prop :=
+  (∀ a b, (T.filter fun t => t.1 = a ∧ t.2.1 = b).card ≤ D) ∧
+  (∀ a c, (T.filter fun t => t.1 = a ∧ t.2.2 = c).card ≤ D) ∧
+  (∀ b c, (T.filter fun t => t.2.1 = b ∧ t.2.2 = c).card ≤ D)
+end Erdos101.Hypergraph
+namespace Erdos101.Hypergraph
+open Finset
+open scoped Classical
+abbrev Point := Fin 2 → ℂ
+def Proper (p q r : Point) : Prop :=
+  p ≠ q ∧ p ≠ r ∧ q ≠ r ∧ r ∈ line[ℂ, p, q]
+theorem Proper.rotate {p q r : Point} (h : Proper p q r) : Proper q r p := by
+  obtain ⟨hpq, hpr, hqr, hr⟩ := h
+  have hline := affineSpan_pair_eq_of_mem_of_mem_of_ne
+    (right_mem_affineSpan_pair (k := ℂ) p q) hr hqr
+  exact ⟨hqr, hpq.symm, hpr.symm, hline ▸ left_mem_affineSpan_pair (k := ℂ) p q⟩
+theorem Proper.swapLast {p q r : Point} (h : Proper p q r) : Proper p r q := by
+  obtain ⟨hpq, hpr, hqr, hr⟩ := h
+  have hline := affineSpan_pair_eq_of_mem_of_mem_of_ne
+    (left_mem_affineSpan_pair (k := ℂ) p q) hr hpr
+  exact ⟨hpr, hpq, hqr.symm, hline ▸ right_mem_affineSpan_pair (k := ℂ) p q⟩
+noncomputable def p6 (U V W : Finset Point) : Finset (U × V × W) :=
+  univ.filter fun t => Proper t.1 t.2.1 t.2.2
+theorem p47 {U V W : Finset Point} {t : U × V × W} :
+    t ∈ p6 U V W ↔ Proper t.1 t.2.1 t.2.2 := by
+  simp [p6]
+theorem p301 (U V W : Finset Point) :
+    (p6 U V W).card =
+      ((U ×ˢ (V ×ˢ W)).filter fun t => Proper t.1 t.2.1 t.2.2).card := by
+  let f (t : U × V × W) : Point × Point × Point := (t.1, t.2.1, t.2.2)
+  have hf : 𝒦                  f := by
+    rintro ⟨a, b, c⟩ ⟨a', b', c'⟩ h
+    exact Prod.ext (Subtype.ext (congrArg Prod.fst h)) (Prod.ext
+      (Subtype.ext (congrArg (fun t => t.2.1) h)) (Subtype.ext (congrArg (fun t => t.2.2) h)))
+  have himage : (p6 U V W).image f =
+      (U ×ˢ (V ×ˢ W)).filter (fun t => Proper t.1 t.2.1 t.2.2) := by
+    ext t
+    constructor
+    · rintro ht
+      obtain ⟨⟨a, b, c⟩, htr, rfl⟩ := mem_image.mp ht
+      exact mem_filter.mpr ⟨mem_product.mpr ⟨a.2, mem_product.mpr ⟨b.2, c.2⟩⟩,
+        p47.mp htr⟩
+    · rintro ht
+      obtain ⟨⟨ha, hbc⟩, hz⟩ := (mem_filter.mp ht).imp_left mem_product.mp
+      obtain ⟨hb, hc⟩ := mem_product.mp hbc
+      exact mem_image.mpr ⟨(⟨t.1, ha⟩, ⟨t.2.1, hb⟩, ⟨t.2.2, hc⟩),
+        p47.mpr hz, rfl⟩
+  rw [← himage, card_image_of_injective _ hf]
+def LineBound (U : Finset Point) (d : ℕ) : Prop :=
+  ∀ p q : Point, p ≠ q → (U.filter fun r => r ∈ line[ℂ, p, q]).card ≤ d
+theorem p467 {U V W : Finset Point} {d : ℕ}
+    (hU : LineBound U d) (hV : LineBound V d) (hW : LineBound W d) :
+    p23 (p6 U V W) d := by
+  refine ⟨?_, ?_, ?_⟩
+  · intro a b
+    by_cases hab : (a : Point) = b
+    · have he : ((p6 U V W).filter fun t => t.1 = a ∧ t.2.1 = b) = ∅ := by
+        apply eq_empty_iff_forall_notMem.mpr
+        intro t ht
+        obtain ⟨htr, h₁, h₂⟩ := mem_filter.mp ht
+        have h := (p47.mp htr).1
+        exact h (by simpa only [h₁, h₂] using hab)
+      simp [he]
+    · refine le_trans ?_ (hW a b hab)
+      apply card_le_card_of_injOn (fun t : U × V × W => (t.2.2 : Point))
+      · intro t ht
+        obtain ⟨htr, h₁, h₂⟩ := mem_filter.mp ht
+        exact mem_filter.mpr ⟨t.2.2.2, by
+          simpa only [h₁, h₂] using (p47.mp htr).2.2.2⟩
+      · intro t ht t' ht' he
+        obtain ⟨_, rfl, rfl⟩ := mem_filter.mp ht
+        obtain ⟨_, h₁, h₂⟩ := mem_filter.mp ht'
+        exact Prod.ext h₁.symm (Prod.ext h₂.symm (Subtype.ext he))
+  · intro a c
+    by_cases hac : (a : Point) = c
+    · have he : ((p6 U V W).filter fun t => t.1 = a ∧ t.2.2 = c) = ∅ := by
+        apply eq_empty_iff_forall_notMem.mpr
+        intro t ht
+        obtain ⟨htr, h₁, h₂⟩ := mem_filter.mp ht
+        have h := (p47.mp htr).2.1
+        exact h (by simpa only [h₁, h₂] using hac)
+      simp [he]
+    · refine le_trans ?_ (hV a c hac)
+      apply card_le_card_of_injOn (fun t : U × V × W => (t.2.1 : Point))
+      · intro t ht
+        obtain ⟨htr, h₁, h₂⟩ := mem_filter.mp ht
+        exact mem_filter.mpr ⟨t.2.1.2, by
+          simpa only [h₁, h₂] using (p47.mp htr).swapLast.2.2.2⟩
+      · intro t ht t' ht' he
+        obtain ⟨_, rfl, rfl⟩ := mem_filter.mp ht
+        obtain ⟨_, h₁, h₂⟩ := mem_filter.mp ht'
+        exact Prod.ext h₁.symm (Prod.ext (Subtype.ext he) h₂.symm)
+  · intro b c
+    by_cases hbc : (b : Point) = c
+    · have he : ((p6 U V W).filter fun t => t.2.1 = b ∧ t.2.2 = c) = ∅ := by
+        apply eq_empty_iff_forall_notMem.mpr
+        intro t ht
+        obtain ⟨htr, h₁, h₂⟩ := mem_filter.mp ht
+        have h := (p47.mp htr).2.2.1
+        exact h (by simpa only [h₁, h₂] using hbc)
+      simp [he]
+    · refine le_trans ?_ (hU b c hbc)
+      apply card_le_card_of_injOn (fun t : U × V × W => (t.1 : Point))
+      · intro t ht
+        obtain ⟨htr, h₁, h₂⟩ := mem_filter.mp ht
+        exact mem_filter.mpr ⟨t.1.2, by
+          simpa only [h₁, h₂] using (p47.mp htr).rotate.2.2.2⟩
+      · intro t ht t' ht' he
+        obtain ⟨_, rfl, rfl⟩ := mem_filter.mp ht
+        obtain ⟨_, h₁, h₂⟩ := mem_filter.mp ht'
+        exact Prod.ext (Subtype.ext he) (Prod.ext h₁.symm h₂.symm)
+end Erdos101.Hypergraph
+namespace Erdos101.Hypergraph
+open Polynomial Finset
+open scoped Classical
+variable {K : Type*} [Field K]
+theorem p357 {f g : Polynomial (K[X])}
+    (hdeg : f.natDegree ≠ 0 ∨ g.natDegree ≠ 0) {x y : K}
+    (hf : f.evalEval x y = 0) (hg : g.evalEval x y = 0) :
+    (f.resultant g).eval x = 0 := by
+  obtain ⟨u, v, _, _, h⟩ := exists_mul_add_mul_eq_C_resultant f g le_rfl le_rfl hdeg
+  have h' := congrArg (evalEval x y) h
+  simpa only [evalEval_add, evalEval_mul, hf, hg, zero_mul, add_zero, evalEval_C] using h'.symm
+theorem p113 {f g : Polynomial (K[X])} {D m n : ℕ}
+    (hf : ∀ i, (f.coeff i).natDegree ≤ D) (hg : ∀ i, (g.coeff i).natDegree ≤ D) :
+    (f.resultant g m n).natDegree ≤ (m + n) * D := by
+  have hb (i j : Fin (m + n)) : (f.sylvester g m n i j).natDegree ≤ D := by
+    induction j using Fin.addCases <;>
+      simp only [sylvester, 𝓡              , Fin.addCases_left, Fin.addCases_right] <;>
+      split_ifs <;> first | exact hf _ | exact hg _ | simp
+  rw [resultant, 𝔖               ]
+  apply natDegree_sum_le_of_forall_le
+  intro σ _
+  have hterm := natDegree_prod_le (univ : Finset (Fin (m + n)))
+    (fun i => f.sylvester g m n (σ i) i)
+  have hsum : (∑ i : Fin (m + n), (f.sylvester g m n (σ i) i).natDegree) ≤ (m + n) * D := by
+    calc
+      _ ≤ ∑ _i : Fin (m + n), D := sum_le_sum fun i _ => hb (σ i) i
+      _ = _ := by simp
+  obtain hs | hs := 𝔵                   (Equiv.Perm.sign σ)
+  · simpa only [hs, one_smul] using hterm.trans hsum
+  · simpa only [hs, Units.neg_smul, one_smul, natDegree_neg] using hterm.trans hsum
+theorem p445 {f g : Polynomial (K[X])} {m n : ℕ}
+    (hf : ∀ i, f.coeff i ≠ 0 → (f.coeff i).natDegree + i ≤ m)
+    (hg : ∀ i, g.coeff i ≠ 0 → (g.coeff i).natDegree + i ≤ n) :
+    (f.resultant g m n).natDegree ≤ m * n := by
+  let w (j : Fin (m + n)) : ℕ := if (j : ℕ) < m then n else 0
+  have hentry (i j : Fin (m + n)) (hne : f.sylvester g m n i j ≠ 0) :
+      (f.sylvester g m n i j).natDegree + (i : ℕ) ≤ (j : ℕ) + w j := by
+    induction j using Fin.addCases with
+    | left j =>
+      simp only [sylvester, 𝓡              , Fin.addCases_left] at hne ⊢
+      have hj : (j : ℕ) < m := j.isLt
+      simp only [w, Fin.val_castAdd, if_pos hj]
+      split_ifs at hne ⊢ with h
+      · have hi : (j : ℕ) ≤ i := h.1
+        have hd := hg ((i : ℕ) - j) hne
+        omega
+      · exact (hne rfl).elim
+    | right j =>
+      simp only [sylvester, 𝓡              , Fin.addCases_right] at hne ⊢
+      have hj : ¬ m + (j : ℕ) < m := by omega
+      simp only [w, Fin.val_natAdd, if_neg hj, add_zero]
+      split_ifs at hne ⊢ with h
+      · have hi : (j : ℕ) ≤ i := h.1
+        have hd := hf ((i : ℕ) - j) hne
+        omega
+      · exact (hne rfl).elim
+  have hweight : (∑ j, w j) = m * n := by
+    rw [Fin.sum_univ_add]
+    have hw₁ (j : Fin m) : w (j.castAdd n) = n := by simp [w, j.isLt]
+    have hw₂ (j : Fin n) : w (j.natAdd m) = 0 := by
+      have h : ¬ m + (j : ℕ) < m := by omega
+      simp [w, h]
+    simp [hw₁, hw₂]
+  rw [resultant, 𝔖               ]
+  apply natDegree_sum_le_of_forall_le
+  intro σ _
+  let a (j : Fin (m + n)) : K[X] := f.sylvester g m n (σ j) j
+  have hprod : (∏ j, a j).natDegree ≤ m * n := by
+    by_cases hz : ∃ j, a j = 0
+    · obtain ⟨j, h⟩ := hz
+      rw [𝔯                   (mem_univ j) h, natDegree_zero]
+      exact 𝖔           _
+    · push Not at hz
+      apply (natDegree_prod_le _ a).trans
+      have hsum := sum_le_sum (s := (univ : Finset (Fin (m + n))))
+        (fun j _ => hentry (σ j) j (hz j))
+      simp only [sum_add_distrib, hweight, Equiv.sum_comp σ (fun j : Fin (m + n) => (j : ℕ))] at hsum
+      exact Nat.le_of_add_le_add_right (hsum.trans_eq (𝖌            _ _))
+  obtain hs | hs := 𝔵                   (Equiv.Perm.sign σ)
+  · simpa only [hs, one_smul, a] using hprod
+  · simpa only [hs, Units.neg_smul, one_smul, natDegree_neg, a] using hprod
+theorem p481 {f g : Polynomial (K[X])}
+    (hf : f.Monic) (hg : g.Monic) (hfi : Irreducible f) (hgi : Irreducible g) (hne : f ≠ g) :
+    f.resultant g ≠ 0 := by
+  let a := algebraMap K[X] (FractionRing K[X])
+  have hA : 𝒦                  a := IsFractionRing.injective _ _
+  have hfi' : Irreducible (f.map a) := (hf.irreducible_iff_irreducible_map_fraction_map).mp hfi
+  have hgi' : Irreducible (g.map a) := (hg.irreducible_iff_irreducible_map_fraction_map).mp hgi
+  have hc : IsCoprime (f.map a) (g.map a) := hfi'.coprime_iff_not_dvd.mpr fun hd => by
+    have he := eq_of_monic_of_associated (hf.map a) (hg.map a) (hfi'.associated_of_dvd hgi' hd)
+    exact hne (Ņ                        _ hA he)
+  have hn := resultant_ne_zero _ _ hc
+  rw [hf.natDegree_map, hg.natDegree_map] at hn
+  intro hz
+  apply hn
+  simp [hz]
+theorem p292 {f g : Polynomial (K[X])} {S : Finset (K × K)}
+    (hf : f.Monic) (hg : g.Monic) (hfi : Irreducible f) (hgi : Irreducible g) (hne : f ≠ g)
+    (hfc : ∀ i, f.coeff i ≠ 0 → (f.coeff i).natDegree + i ≤ f.natDegree)
+    (hgc : ∀ i, g.coeff i ≠ 0 → (g.coeff i).natDegree + i ≤ g.natDegree)
+    (hS : ∀ p ∈ S, f.evalEval p.1 p.2 = 0 ∧ g.evalEval p.1 p.2 = 0)
+    (hinj : 𝓓         Prod.fst (S : Set (K × K))) :
+    S.card ≤ f.natDegree * g.natDegree := by
+  have hn : f.natDegree ≠ 0 := fun h => hfi.not_isUnit (by simp [eq_one_of_monic_natDegree_zero hf h])
+  have hR := p481 hf hg hfi hgi hne
+  have hi : S.image Prod.fst ⊆ (f.resultant g).roots.toFinset := by
+    intro x hx
+    obtain ⟨p, hp, rfl⟩ := mem_image.mp hx
+    obtain ⟨hfz, hgz⟩ := hS p hp
+    exact 𝒬.mpr                     ((mem_roots hR).mpr
+      (p357 (Or.inl hn) hfz hgz))
+  calc
+    S.card = (S.image Prod.fst).card := (card_image_of_injOn hinj).symm
+    _ ≤ (f.resultant g).roots.toFinset.card := card_le_card hi
+    _ ≤ (f.resultant g).natDegree := (𝓎                         _).trans (card_roots' _)
+    _ ≤ _ := p445 hfc hgc
+end Erdos101.Hypergraph
+namespace Erdos101.Hypergraph
+open MvPolynomial Finset
+open scoped Classical
+variable {K : Type*} [Field K]
+private abbrev Plane (K : Type*) [Field K] := MvPolynomial (Fin 2) K
+private noncomputable def shearHom (t : K) : Plane K →ₐ[K] Plane K :=
+  aeval ![X 0, X 1 + C t * X 0]
+noncomputable def planeShear (t : K) : Plane K ≃ₐ[K] Plane K :=
+  AlgEquiv.ofAlgHom (shearHom t) (shearHom (-t))
+    (by ext i; fin_cases i <;> simp [shearHom, add_assoc])
+    (by ext i; fin_cases i <;> simp [shearHom, add_assoc])
+private theorem p258 (t : K) (p : Plane K) : planeShear t p = shearHom t p := rfl
+theorem p356 (t u v : K) (p : Plane K) :
+    eval ![v, u] (planeShear t p) = eval ![v, u + t * v] p := by
+  have h : (aeval ![v, u]).comp (shearHom t) = (aeval ![v, u + t * v] :
+      Plane K →ₐ[K] K) := by
+    ext i
+    fin_cases i <;> simp [shearHom]
+  exact DFunLike.congr_fun h p
+private theorem degree_two (m : Fin 2 →₀ ℕ) : m.degree = m 0 + m 1 := by
+  simp [Finsupp.degree_eq_sum, Fin.sum_univ_two]
+theorem p175 (t : K) (p : Plane K) :
+    (planeShear t p).totalDegree ≤ p.totalDegree := by
+  let a : Plane K := X 1 + C t * X 0
+  have ha : a.totalDegree ≤ 1 :=
+    (totalDegree_add _ _).trans (max_le (by simp) ((totalDegree_mul _ _).trans (by simp)))
+  rw [p258]
+  conv_lhs => rw [← p.support_sum_monomial_coeff, map_sum]
+  apply totalDegree_finsetSum_le
+  intro m hm
+  change (aeval ![X 0, a] (monomial m (p.coeff m))).totalDegree ≤ _
+  rw [aeval_monomial, algebraMap_eq, Finsupp.prod_fintype _ _ (by simp), Fin.prod_univ_two]
+  change (C (p.coeff m) * (X 0 ^ m 0 * a ^ m 1)).totalDegree ≤ _
+  refine (totalDegree_mul _ _).trans ?_
+  simp only [totalDegree_C, zero_add]
+  refine (totalDegree_mul _ _).trans ?_
+  have h₁ : ((X (R := K) (0 : Fin 2)) ^ m 0).totalDegree ≤ m 0 := by simp
+  have h₂ : (a ^ m 1).totalDegree ≤ m 1 :=
+    (totalDegree_pow _ _).trans (by simpa using 𝒹                   (m 1) ha)
+  exact (add_le_add h₁ h₂).trans (by
+    rw [← degree_two, Finsupp.degree_apply]
+    exact le_totalDegree hm)
+noncomputable def p11 (K : Type*) [Field K] :
+    Plane K ≃ₐ[K] Polynomial (Polynomial K) :=
+  (finSuccEquiv K 1).trans (ŉ                      (uniqueAlgEquiv K (Fin 1)))
+@[simp] private theorem p519 :
+    p11 K (X 0) = 𝒵            := by
+  simp [p11, finSuccEquiv_X_zero]
+@[simp] private theorem p518 :
+    p11 K (X 1) = 𝒥            𝒵            := by
+  change 𝕌              (uniqueAlgEquiv K (Fin 1)).toRingEquiv.toRingHom
+    (finSuccEquiv K 1 (X ((0 : Fin 1).succ))) = _
+  rw [finSuccEquiv_X_succ, ņ               ]
+  simp [uniqueAlgEquiv]
+@[simp] private theorem p517 (c : K) :
+    p11 K (C c) = 𝒥            (𝒥            c) := by
+  simpa only [𝓴                         , Polynomial.coe_algebraMap_eq_CC] using
+    (p11 K).commutes c
+private theorem p362 (u v : K) (p : Plane K) :
+    (p11 K p).evalEval u v = eval ![v, u] p := by
+  have h : (𝔢                     u v).comp (p11 K).toAlgHom =
+      (aeval ![v, u] : Plane K →ₐ[K] K) := by
+    ext i
+    fin_cases i
+    · change 𝔢                     u v (p11 K (X 0)) = aeval ![v, u] (X 0)
+      simp
+    · change 𝔢                     u v (p11 K (X 1)) = aeval ![v, u] (X 1)
+      simp
+  simpa only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, 𝓯                                    ,
+    aeval_eq_eval] using DFunLike.congr_fun h p
+private theorem p446 (p : MvPolynomial (Fin 1) K) :
+    (uniqueAlgEquiv K (Fin 1) p).natDegree ≤ p.totalDegree := by
+  apply 𝕂.mpr                                        
+  intro i hi
+  rw [coeff_uniqueAlgEquiv]
+  by_contra hn
+  have h := le_totalDegree (mem_support_iff.mpr hn)
+  simpa using hi.not_ge (by simpa using h)
+theorem p164 (p : Plane K) (i : ℕ)
+    (hi : (p11 K p).coeff i ≠ 0) :
+    ((p11 K p).coeff i).natDegree + i ≤ p.totalDegree := by
+  have hc : (p11 K p).coeff i =
+      uniqueAlgEquiv K (Fin 1) ((finSuccEquiv K 1 p).coeff i) := by
+    simp [p11, 𝓀                   ]
+  have hn : (finSuccEquiv K 1 p).coeff i ≠ 0 := by
+    intro hz
+    apply hi
+    simp [hc, hz]
+  rw [hc]
+  exact (𝓽                    (p446 _) _).trans
+    (totalDegree_coeff_finSuccEquiv_add_le p i hn)
+theorem p363 (t u v : K) (p : Plane K) :
+    (p11 K (planeShear t p)).evalEval (u - t * v) v = eval ![v, u] p := by
+  rw [p362, p356]
+  simp
+private noncomputable def topSlope (p : Plane K) : Polynomial K :=
+  ∑ m ∈ p.support with m.degree = p.totalDegree, 𝓼                   (m 1) (p.coeff m)
+private theorem p268 {p : Plane K} (hp : p ≠ 0) : topSlope p ≠ 0 := by
+  obtain ⟨m, hm, hdeg⟩ := exists_mem_eq_sup p.support (support_nonempty.mpr hp) Finsupp.degree
+  change p.totalDegree = m.degree at hdeg
+  have hm' : m ∈ p.support.filter (fun m => m.degree = p.totalDegree) := mem_filter.mpr ⟨hm, hdeg.symm⟩
+  have hc : (topSlope p).coeff (m 1) = p.coeff m := by
+    rw [topSlope, 𝓖                         , sum_eq_single m]
+    · simp
+    · intro q hq hne
+      have hdiff : q 1 ≠ m 1 := by
+        intro he
+        have h := (mem_filter.mp hq).2.trans hdeg
+        rw [degree_two, degree_two] at h
+        apply hne
+        ext i
+        fin_cases i
+        · change q 0 = m 0
+          omega
+        · exact he
+      simp [𝓸                        , hdiff]
+    · exact fun h => (h hm').elim
+  intro hz
+  rw [hz, 𝓚                    ] at hc
+  exact (mem_support_iff.mp hm) hc.symm
+private theorem p508 (t : K) (p : Plane K) :
+    (p11 K (planeShear t p)).map (𝒢                      0) =
+      aeval ![𝒵           , 𝒥            t * 𝒵           ] p := by
+  let φ := (𝕾                    (𝖊                (0 : K))).comp (p11 K).toAlgHom
+  have h : φ.comp (shearHom t) = (aeval ![𝒵           , 𝒥            t * 𝒵           ] :
+      Plane K →ₐ[K] Polynomial K) := by
+    apply 𝓻                      
+    intro i
+    fin_cases i
+    · change φ (shearHom t (X 0)) =
+        aeval ![𝒵           , 𝒥            t * 𝒵           ] (X (R := K) (0 : Fin 2))
+      simp [φ, shearHom]
+    · change φ (shearHom t (X 1)) =
+        aeval ![𝒵           , 𝒥            t * 𝒵           ] (X (R := K) (1 : Fin 2))
+      simp [φ, shearHom]
+  simpa [φ, p258, 𝕿                   ] using DFunLike.congr_fun h p
+private theorem p509 (t : K) (m : Fin 2 →₀ ℕ) (a : K) :
+    aeval ![𝒵           , 𝒥            t * 𝒵           ] (monomial m a) =
+      𝓼                   m.degree (a * t ^ m 1) := by
+  rw [aeval_monomial, Finsupp.prod_fintype _ _ (by simp), Fin.prod_univ_two]
+  change 𝒥            a * (𝒵            ^ m 0 * (𝒥            t * 𝒵           ) ^ m 1) = _
+  rw [mul_pow, ← 𝔙                                 , degree_two, pow_add, 𝖋               ,
+    Polynomial.C_pow, mul_left_comm (𝒵            ^ m 0), mul_assoc]
+private theorem p267 (t : K) (p : Plane K) :
+    ((p11 K (planeShear t p)).coeff p.totalDegree).coeff 0 = (topSlope p).eval t := by
+  have hc : ((p11 K (planeShear t p)).map (𝒢                      0)).coeff p.totalDegree =
+      ((p11 K (planeShear t p)).coeff p.totalDegree).coeff 0 := by
+    rw [𝓀                   ]
+    change 𝒸               (0 : K) _ = _
+    exact (Ş                                  _).symm
+  rw [← hc, p508]
+  conv_lhs => rw [← p.support_sum_monomial_coeff, map_sum]
+  simp only [p509, 𝓖                         , topSlope, 𝔰                        ,
+    𝖘                , 𝓸                        ]
+  apply sum_congr rfl
+  intro m _
+  rw [p.support_sum_monomial_coeff]
+  by_cases h : m.degree = p.totalDegree
+  · simp only [h, if_true, 𝕲                       ]
+  · simp only [h, if_false, 𝔈                   ]
+private theorem p488 {p : Plane K} (t : K) (h : (topSlope p).eval t ≠ 0) :
+    (p11 K (planeShear t p)).natDegree = p.totalDegree ∧
+    (p11 K (planeShear t p)).leadingCoeff = 𝒥            ((topSlope p).eval t) := by
+  let q := p11 K (planeShear t p)
+  have hc : q.coeff p.totalDegree ≠ 0 := fun hz => h (by simpa [q, hz] using (p267 t p).symm)
+  have hq : q ≠ 0 := fun hz => hc (by simp [hz])
+  have hd₁ := (p164 (planeShear t p) q.natDegree
+    (by simpa [q] using 𝒯.mpr                               hq)).trans (p175 t p)
+  have hd₂ := 𝓠                                  hc
+  have hd : q.natDegree = p.totalDegree := by omega
+  refine ⟨hd, ?_⟩
+  have hconst : (q.coeff p.totalDegree).natDegree + p.totalDegree ≤ p.totalDegree :=
+    (p164 (planeShear t p) p.totalDegree hc).trans
+      (p175 t p)
+  have hz : (q.coeff p.totalDegree).natDegree = 0 := by omega
+  change q.leadingCoeff = _
+  rw [𝔸                      , hd, 𝓱                                    hz, p267]
+private theorem p378 [Infinite K] {f g : Plane K} (hf : f ≠ 0) (hg : g ≠ 0)
+    (S : Finset (Fin 2 → K)) :
+    ∃ t : K, (topSlope f).eval t ≠ 0 ∧ (topSlope g).eval t ≠ 0 ∧
+      𝓓         (fun p => p 1 - t * p 0) (S : Set (Fin 2 → K)) := by
+  let ratio (pair : (Fin 2 → K) × (Fin 2 → K)) : K :=
+    (pair.1 1 - pair.2 1) / (pair.1 0 - pair.2 0)
+  let bad := S.offDiag.image ratio
+  let rootsF := (topSlope f).roots.toFinset
+  let rootsG := (topSlope g).roots.toFinset
+  obtain ⟨t, ht⟩ := (bad ∪ rootsF ∪ rootsG).exists_notMem
+  rw [mem_union, mem_union, not_or, not_or] at ht
+  refine ⟨t, ?_, ?_, ?_⟩
+  · exact fun h => ht.1.2 (𝒬.mpr                     ((𝒲                    (p268 hf)).mpr h))
+  · exact fun h => ht.2 (𝒬.mpr                     ((𝒲                    (p268 hg)).mpr h))
+  intro p hp q hq he
+  have he' : p 1 - q 1 = t * (p 0 - q 0) := by linear_combination he
+  by_cases hpq : p 0 = q 0
+  · have h : p 1 = q 1 := sub_eq_zero.mp (by simpa only [hpq, sub_self, mul_zero] using he')
+    funext i
+    fin_cases i
+    · exact hpq
+    · exact h
+  · exfalso
+    have hneq : p ≠ q := fun h => hpq (congrFun h 0)
+    have hv : ratio (p, q) = t := (div_eq_iff (sub_ne_zero.mpr hpq)).mpr he'
+    exact ht.1.1 (mem_image.mpr ⟨(p, q), mem_offDiag.mpr ⟨hp, hq, hneq⟩, hv⟩)
+private theorem p250 {p : Plane K} (t : K) (h : (topSlope p).eval t ≠ 0) :
+    ∃ q : Polynomial (Polynomial K),
+      Associated (p11 K (planeShear t p)) q ∧ q.Monic ∧ q.natDegree = p.totalDegree ∧
+      (∀ i, q.coeff i ≠ 0 → (q.coeff i).natDegree + i ≤ q.natDegree) ∧
+      ∀ u v, eval ![v, u] p = 0 → q.evalEval (u - t * v) v = 0 := by
+  let r := p11 K (planeShear t p)
+  let a := (topSlope p).eval t
+  let q := 𝒥            (𝒥            a⁻¹) * r
+  obtain ⟨hdeg, hlead⟩ := p488 t h
+  have ha : a⁻¹ ≠ 0 := inv_ne_zero h
+  have hC : 𝒥            a⁻¹ ≠ 0 := Polynomial.C_ne_zero.mpr ha
+  have hdegq : q.natDegree = p.totalDegree := (𝕫                          hC).trans hdeg
+  have hm : q.Monic := Ń                                                 (by
+    change 𝒥            a⁻¹ * r.leadingCoeff = 1
+    rw [hlead, ← 𝖋               , inv_mul_cancel₀ h, Polynomial.C_1])
+  have hassoc : Associated r q :=
+    (associated_unit_mul_left _ _ (((isUnit_iff_ne_zero.mpr ha).map 𝒥           ).map 𝒥           )).symm
+  refine ⟨q, hassoc, hm, hdegq, ?_, ?_⟩
+  · intro i hi
+    have hr : r.coeff i ≠ 0 := fun hz => hi (by simp [q, 𝓗                     , hz])
+    have hc : (q.coeff i).natDegree ≤ (r.coeff i).natDegree := by
+      dsimp [q]
+      rw [𝓗                     ]
+      exact 𝓉                             _ _
+    rw [hdegq]
+    exact (𝓽                    hc i).trans
+      ((p164 (planeShear t p) i hr).trans
+        (p175 t p))
+  · intro u v hz
+    have hr : r.evalEval (u - t * v) v = 0 := (p363 t u v p).trans hz
+    rw [show q = 𝒥            (𝒥            a⁻¹) * r from rfl, 𝕸                      , hr, mul_zero]
+theorem p188 [Infinite K] {f g : Plane K}
+    (hf : Irreducible f) (hg : Irreducible g) (hne : ¬ Associated f g)
+    (S : Finset (Fin 2 → K)) (hS : ∀ z ∈ S, eval z f = 0 ∧ eval z g = 0) :
+    S.card ≤ f.totalDegree * g.totalDegree := by
+  obtain ⟨t, ht, ht', hinj⟩ := p378 hf.ne_zero hg.ne_zero S
+  obtain ⟨F, hF, hFm, hFd, hFc, hFe⟩ := p250 t ht
+  obtain ⟨G, hG, hGm, hGd, hGc, hGe⟩ := p250 t ht'
+  let e := (planeShear t).trans (p11 K)
+  have hFi : Irreducible F := hF.irreducible_iff.mp (hf.map e.toMulEquiv)
+  have hGi : Irreducible G := hG.irreducible_iff.mp (hg.map e.toMulEquiv)
+  have hFG : F ≠ G := by
+    intro he
+    have h : Associated (e f) (e g) := hF.trans (he ▸ hG.symm)
+    exact hne (by simpa using h.map e.symm.toRingEquiv.toMonoidHom)
+  let point (z : Fin 2 → K) : K × K := (z 1 - t * z 0, z 0)
+  have hp : 𝓓         point (S : Set (Fin 2 → K)) :=
+    fun _ ha _ hb h => hinj ha hb (congrArg Prod.fst h)
+  have hpi : 𝓓         Prod.fst (S.image point : Set (K × K)) := by
+    intro a ha b hb h
+    obtain ⟨x, hx, rfl⟩ := mem_image.mp (show a ∈ S.image point from ha)
+    obtain ⟨y, hy, rfl⟩ := mem_image.mp (show b ∈ S.image point from hb)
+    exact congrArg point (hinj hx hy h)
+  have hz : ∀ z ∈ S.image point, F.evalEval z.1 z.2 = 0 ∧ G.evalEval z.1 z.2 = 0 := by
+    intro z hz
+    obtain ⟨w, hw, rfl⟩ := mem_image.mp hz
+    have he : ![w 0, w 1] = w := by funext i; fin_cases i <;> rfl
+    exact ⟨hFe _ _ (he ▸ (hS w hw).1), hGe _ _ (he ▸ (hS w hw).2)⟩
+  simpa only [card_image_of_injOn hp, hFd, hGd] using
+    p292 hFm hGm hFi hGi hFG hFc hGc hz hpi
+end Erdos101.Hypergraph
+namespace H3Polynomial
+open scoped Classical
+variable {K : Type*} [Field K]
+theorem p178 {P : MvPolynomial (Fin 2) K} (hP : P ≠ 0) (A B : Finset K) :
+    ((A ×ˢ B).filter (fun z => 𝒜                 ![z.1, z.2] P = 0)).card ≤
+      P.totalDegree * (A.card + B.card) := by
+  classical
+  let S := A ∪ B
+  let Z := (Fintype.piFinset (fun _ : Fin 2 => S)).filter (fun z => 𝒜                 z P = 0)
+  have hZ : Z.card ≤ P.totalDegree * S.card := by
+    rcases S.eq_empty_or_nonempty with hs | hs
+    · simp [Z, hs, Fintype.piFinset_empty]
+    · have ht : (0 : ℚ≥0) < S.card := by
+        exact_mod_cast hs.card_pos
+      have hb := ė                                        hP S
+      change (Z.card : ℚ≥0) / (S.card : ℚ≥0)^2 ≤ P.totalDegree / (S.card : ℚ≥0) at hb
+      have hcross := (div_le_div_iff₀ (pow_pos ht 2) ht).mp hb
+      have hmul : (Z.card : ℚ≥0) * S.card ≤ (P.totalDegree * (S.card : ℚ≥0)) * S.card := by
+        simpa [pow_two, mul_assoc] using hcross
+      exact_mod_cast (le_of_mul_le_mul_right hmul ht)
+  have hsrc : ((A ×ˢ B).filter (fun z => 𝒜                 ![z.1, z.2] P = 0)).card ≤
+      Z.card := by
+    apply 𝓣                            (fun z : K × K => ![z.1, z.2])
+    · intro z hz
+      obtain ⟨hAB, hPz⟩ := 𝒞.mp                 hz
+      obtain ⟨hA, hB⟩ := 𝒱.mp                  hAB
+      change (![z.1, z.2] : Fin 2 → K) ∈ Z
+      dsimp only [Z]
+      rw [𝒞                ]
+      refine ⟨?_, hPz⟩
+      apply Fintype.mem_piFinset.mpr
+      intro i
+      fin_cases i
+      · exact 𝔉                     _ hA
+      · exact 𝔇                      _ hB
+    · intro z _ w _ he
+      exact Prod.ext (congrFun he 0) (congrFun he 1)
+  exact hsrc.trans (hZ.trans (𝒹                   _ (𝔨                    A B)))
+end H3Polynomial
+namespace H3LineSection
+open EuclideanGeometry Finset MvPolynomial
+open scoped Classical
+private lemma p228 (d : Fin 2 →₀ ℕ) : d.sum (fun _ e => e) = d 0 + d 1 := by
+  rw [Finsupp.sum_fintype _ _ (fun _ => rfl), Fin.sum_univ_two]
+private lemma p203 {f : Fin 2 → MvPolynomial (Fin 2) ℂ}
+    (hf : ∀ i, (f i).totalDegree ≤ 1) (P : MvPolynomial (Fin 2) ℂ) :
+    (𝒴                  f P).totalDegree ≤ P.totalDegree := by
+  conv_lhs => rw [P.as_sum, map_sum]
+  refine (𝕔                                  _ _).trans ?_
+  apply 𝕟            
+  intro d hd
+  rw [𝓍                          ]
+  have h1 : ((algebraMap ℂ (MvPolynomial (Fin 2) ℂ)) (coeff d P) * d.prod fun i e => f i ^ e).totalDegree
+      ≤ (d.prod fun i e => f i ^ e).totalDegree := by
+    have hc : (algebraMap ℂ (MvPolynomial (Fin 2) ℂ) (coeff d P)).totalDegree = 0 := by
+      simp [𝓴                         ]
+    exact (𝒻                            _ _).trans (by omega)
+  refine h1.trans ?_
+  rw [Finsupp.prod_fintype _ _ (fun _ => pow_zero _), Fin.prod_univ_two]
+  have hp0 : (f 0 ^ d 0).totalDegree ≤ d 0 :=
+    (𝓿                            _ _).trans ((𝒹                   (d 0) (hf 0)).trans_eq (𝕹           _))
+  have hp1 : (f 1 ^ d 1).totalDegree ≤ d 1 :=
+    (𝓿                            _ _).trans ((𝒹                   (d 1) (hf 1)).trans_eq (𝕹           _))
+  have hmul := (𝒻                            (f 0 ^ d 0) (f 1 ^ d 1)).trans (add_le_add hp0 hp1)
+  refine hmul.trans ?_
+  simpa only [p228] using le_totalDegree hd
+private lemma p418 {G : MvPolynomial (Fin 2) ℂ} (hG : Irreducible G)
+    (hdeg2 : 2 ≤ G.totalDegree) {α β : ℂ} {T : Finset (Fin 2 → ℂ)}
+    (hcard : G.totalDegree < T.card)
+    (hT_line : ∀ p ∈ T, p 1 = α * p 0 + β)
+    (hT_zero : ∀ p ∈ T, 𝒜                 (fun i => p i) G = 0) : False := by
+  let f : Fin 2 → MvPolynomial (Fin 2) ℂ := ![X 0, X 1 + C α * X 0 + C β]
+  let g : Fin 2 → MvPolynomial (Fin 2) ℂ := ![X 0, X 1 - C α * X 0 - C β]
+  let φ : MvPolynomial (Fin 2) ℂ →ₐ[ℂ] MvPolynomial (Fin 2) ℂ := 𝒴                  f
+  let ψ : MvPolynomial (Fin 2) ℂ →ₐ[ℂ] MvPolynomial (Fin 2) ℂ := 𝒴                  g
+  have hgf : ∀ P, ψ (φ P) = P := by
+    intro P
+    have hcomp : ψ.comp φ = AlgHom.id ℂ (MvPolynomial (Fin 2) ℂ) := by
+      apply 𝓻                      
+      intro i; fin_cases i
+      · simp [φ, ψ, f, g]
+      · simp [φ, ψ, f, g]; ring
+    exact AlgHom.congr_fun hcomp P
+  have hfg : ∀ P, φ (ψ P) = P := by
+    intro P
+    have hcomp : φ.comp ψ = AlgHom.id ℂ (MvPolynomial (Fin 2) ℂ) := by
+      apply 𝓻                      
+      intro i; fin_cases i
+      · simp [φ, ψ, f, g]
+      · simp [φ, ψ, f, g]; ring
+    exact AlgHom.congr_fun hcomp P
+  let e : MvPolynomial (Fin 2) ℂ ≃ₐ[ℂ] MvPolynomial (Fin 2) ℂ :=
+    AlgEquiv.ofAlgHom φ ψ (AlgHom.ext hfg) (AlgHom.ext hgf)
+  let H : MvPolynomial (Fin 2) ℂ := φ G
+  have hH_irr : Irreducible H := (MulEquiv.irreducible_iff e.toMulEquiv).mpr hG
+  have hf_deg : ∀ i, (f i).totalDegree ≤ 1 := by
+    intro i; fin_cases i
+    · simp [f]
+    · change (X 1 + C α * X 0 + C β : MvPolynomial (Fin 2) ℂ).totalDegree ≤ 1
+      refine (𝔀                            _ _).trans (max_le ?_ (by simp))
+      refine (𝔀                            _ _).trans (max_le (by simp) ?_)
+      exact (𝒻                            _ _).trans (by simp)
+  have hg_deg : ∀ i, (g i).totalDegree ≤ 1 := by
+    intro i; fin_cases i
+    · simp [g]
+    · change (X 1 - C α * X 0 - C β : MvPolynomial (Fin 2) ℂ).totalDegree ≤ 1
+      refine (𝓏                            _ _).trans (max_le ?_ (by simp))
+      refine (𝓏                            _ _).trans (max_le (by simp) ?_)
+      exact (𝒻                            _ _).trans (by simp)
+  have hH_deg : H.totalDegree = G.totalDegree := by
+    apply le_antisymm (p203 hf_deg G)
+    have h1 := p203 hg_deg H
+    rwa [show ψ H = G from hgf G] at h1
+  let h : Polynomial ℂ := 𝒴                  ![𝒵           , (0 : Polynomial ℂ)] H
+  have hh_deg : h.natDegree ≤ H.totalDegree := by
+    change (𝒴                  ![𝒵           , (0 : Polynomial ℂ)] H).natDegree ≤ H.totalDegree
+    conv_lhs => rw [H.as_sum, map_sum]
+    refine (ĵ                           _ _).trans ?_
+    apply 𝕟            
+    intro d hd
+    dsimp only [𝕗                  ]
+    rw [𝓍                          , Finsupp.prod_fintype _ _ (fun _ => pow_zero _), Fin.prod_univ_two]
+    simp only [𝔒                   , 𝔘                  ]
+    by_cases hd1 : d 1 = 0
+    · rw [hd1, pow_zero, mul_one, 𝓈                       ]
+      refine (𝓉                             _ _).trans ?_
+      rw [Ł                         ]
+      have hle : d 0 + d 1 ≤ H.totalDegree := by
+        simpa only [p228] using le_totalDegree hd
+      omega
+    · rw [zero_pow hd1, mul_zero, mul_zero, 𝓷                        ]
+      exact 𝖔           _
+  have hh_eval : ∀ x : ℂ, 𝒸               x h = 𝒜                 ![x, α * x + β] G := by
+    intro x
+    have h1 : 𝒸               x h = 𝒜                 ![x, 0] H := by
+      have : (𝒢                      x).comp (𝒴                  ![𝒵           , (0 : Polynomial ℂ)]).toRingHom =
+          𝒜                 ![x, 0] := by
+        apply 𝓘                       
+        · intro r; simp
+        · intro i; fin_cases i <;> simp
+      exact RingHom.congr_fun this H
+    rw [h1]
+    have h2 : (𝒜                 ![x, 0]).comp φ.toRingHom = 𝒜                 ![x, α * x + β] := by
+      apply 𝓘                       
+      · intro r; simp
+      · intro i; fin_cases i <;> simp [φ, f]
+    exact RingHom.congr_fun h2 G
+  have hT_inj : 𝒦                  (fun p : T => (p : (Fin 2 → ℂ)) 0) := by
+    intro p q hpq
+    dsimp only at hpq
+    apply Subtype.ext
+    ext i; fin_cases i
+    · exact hpq
+    · change (p : (Fin 2 → ℂ)) 1 = (q : (Fin 2 → ℂ)) 1
+      rw [hT_line p.1 p.2, hT_line q.1 q.2, hpq]
+  have hh_roots : ∀ p : T, 𝒸               ((p : (Fin 2 → ℂ)) 0) h = 0 := by
+    intro p
+    rw [hh_eval]
+    have heq : ![(p : (Fin 2 → ℂ)) 0, α * (p : (Fin 2 → ℂ)) 0 + β] = (fun i => (p : (Fin 2 → ℂ)) i) := by
+      ext i; fin_cases i
+      · simp
+      · change α * (p : (Fin 2 → ℂ)) 0 + β = (p : (Fin 2 → ℂ)) 1
+        exact (hT_line p.1 p.2).symm
+    rw [heq]
+    exact hT_zero p.1 p.2
+  have hh_zero : h = 0 := by
+    apply Ŗ                                                       h hT_inj hh_roots
+    rw [𝕁               ]
+    omega
+  have hcoeff_zero : ∀ d : Fin 2 →₀ ℕ, d 1 = 0 → H.coeff d = 0 := by
+    intro d hd1
+    have hcoeff_h : h.coeff (d 0) = H.coeff d := by
+      change (𝒴                  ![𝒵           , (0 : Polynomial ℂ)] H).coeff (d 0) = H.coeff d
+      conv_lhs => rw [H.as_sum, map_sum, 𝓖                         ]
+      have hterm : ((𝒴                  ![𝒵           , (0 : Polynomial ℂ)]) (monomial d (coeff d H))).coeff (d 0) =
+          coeff d H := by
+        rw [𝓍                          , Finsupp.prod_fintype _ _ (fun _ => pow_zero _), Fin.prod_univ_two]
+        simp [hd1, 𝓈                       ]
+      rw [𝕘                    d]
+      · exact hterm
+      · intro e _ hed
+        rw [𝓍                          , Finsupp.prod_fintype _ _ (fun _ => pow_zero _), Fin.prod_univ_two]
+        simp only [𝔒                   , 𝔘                  ]
+        by_cases he1 : e 1 = 0
+        · rw [he1, pow_zero, mul_one, 𝓈                       , Polynomial.coeff_C_mul_X_pow]
+          split_ifs with he0
+          · exfalso; apply hed
+            ext i; fin_cases i
+            · exact (by omega : e 0 = d 0)
+            · exact (by omega : e 1 = d 1)
+          · rfl
+        · simp [zero_pow he1]
+      · intro hd_not
+        rw [hterm]
+        exact ę.mp                               hd_not
+    rw [← hcoeff_h, hh_zero, 𝓚                    ]
+  have hdvd : X (1 : Fin 2) ∣ H := by
+    refine ⟨∑ d ∈ H.support, Ĝ                     (d - Finsupp.single 1 1) (H.coeff d), ?_⟩
+    rw [𝕖             ]
+    conv_lhs => rw [H.as_sum]
+    apply 𝔧                rfl
+    intro d hd
+    have hd1_pos : 1 ≤ d 1 := by
+      by_contra h0
+      exact 𝓮.mp                            hd (hcoeff_zero d (by omega))
+    rw [𝔛             , Ě                        , one_mul]
+    have hadd : Finsupp.single (1 : Fin 2) 1 + (d - Finsupp.single 1 1) = d := by
+      ext i; fin_cases i
+      · simp
+      · simp; omega
+    rw [hadd]
+  have hX1_not_unit : ¬ IsUnit (X (1 : Fin 2) : MvPolynomial (Fin 2) ℂ) := by
+    intro hu
+    have := (𝔮.mp                                                hu).2
+    simp at this
+  obtain ⟨Q, hQ⟩ := hdvd
+  have hQ_unit : IsUnit Q := (hH_irr.isUnit_or_isUnit hQ).resolve_left hX1_not_unit
+  have h1 : H.totalDegree = 1 := by
+    rw [hQ, totalDegree_mul_of_isDomain (Ĭ                      1) hQ_unit.ne_zero,
+      (𝔮.mp                                                hQ_unit).2, Ĕ                         , add_zero]
+  omega
+theorem prove_H2 :
+  ∀ (G : MvPolynomial (Fin 2) ℂ) (p q : Fin 2 → ℂ) (B : Finset (Fin 2 → ℂ)),
+    Irreducible G → 2 ≤ G.totalDegree → p ≠ q →
+    (∀ r ∈ B, r ∈ line[ℂ, p, q] ∧ eval r G = 0) → B.card ≤ G.totalDegree := by
+  intro G p q B hG hdeg hpq hB
+  by_contra! hcard
+  obtain ⟨σ, hdir⟩ : ∃ σ : Fin 2 ≃ Fin 2, q (σ 0) - p (σ 0) ≠ 0 := by
+    by_cases h : q 0 = p 0
+    · refine ⟨Equiv.swap 0 1, ?_⟩
+      rw [Equiv.swap_apply_left, sub_ne_zero]
+      intro he
+      apply hpq
+      ext i
+      fin_cases i
+      · exact h.symm
+      · exact he.symm
+    · exact ⟨Equiv.refl _, sub_ne_zero.mpr h⟩
+  let flip (r : Fin 2 → ℂ) : Fin 2 → ℂ := fun i => r (σ i)
+  have hflip : 𝒦                  flip := fun r s h => by
+    funext i
+    simpa [flip] using congrFun h (σ.symm i)
+  let G' := 𝓹                        ℂ σ.symm G
+  have hG' : Irreducible G' := (MulEquiv.irreducible_iff
+    (𝓹                        ℂ σ.symm).toMulEquiv).mpr hG
+  have hdeg' : G'.totalDegree = G.totalDegree := 𝕐                                    _ _
+  let α := (q (σ 1) - p (σ 1)) / (q (σ 0) - p (σ 0))
+  let β := p (σ 1) - α * p (σ 0)
+  apply p418 hG' (hdeg' ▸ hdeg) (α := α) (β := β)
+    (T := B.image flip) (by simpa [hdeg', 𝒾                              _ hflip])
+  · intro r hr
+    obtain ⟨x, hx, rfl⟩ := 𝒪.mp                hr
+    obtain ⟨t, ht⟩ := mem_affineSpan_pair_iff_exists_lineMap_eq.mp (hB x hx).1
+    have hx' (i) : x i = t * (q i - p i) + p i := by
+      simpa [AffineMap.lineMap_apply, vsub_eq_sub, vadd_eq_add] using congrFun ht.symm i
+    change x (σ 1) = α * x (σ 0) + β
+    rw [hx' (σ 1), hx' (σ 0)]
+    dsimp only [α, β]
+    field_simp
+    ring
+  · intro r hr
+    obtain ⟨x, hx, rfl⟩ := 𝒪.mp                hr
+    change 𝒜                 (flip x) (𝓰                   σ.symm G) = 0
+    rw [𝓺                       ]
+    simpa [flip, 𝖐                ] using (hB x hx).2
+end H3LineSection
+namespace H3Campaign
+noncomputable section
+open Finset MvPolynomial H3ElekesSzabo Erdos101.Hypergraph
+open scoped Classical BigOperators
+abbrev PlanePoly := MvPolynomial (Fin 2) ℂ
+abbrev Tripoly := MvPolynomial (Fin 3) ℂ
+abbrev FourPoly := MvPolynomial (Fin 4) ℂ
+abbrev Triple := ℝ × ℝ × ℝ
+abbrev Pair := ℝ × ℝ
+def p41 (d : ℕ) : ℕ :=
+  p25 d (p25 d (p25 d 2))
+def eval3 (F : Tripoly) (x y z : ℂ) : ℂ :=
+  eval ![x, y, z] F
+def eval2 (F : PlanePoly) (p : ℂ × ℂ) : ℂ :=
+  eval ![p.1, p.2] F
+def eval4 (F : FourPoly) (p q : ℂ × ℂ) : ℂ :=
+  eval ![p.1, p.2, q.1, q.2] F
+def p1 (p : Pair) : ℂ × ℂ :=
+  (p.1, p.2)
+def p45 (F : Tripoly) (t : Triple) : Prop :=
+  eval3 F t.1 t.2.1 t.2.2 = 0
+structure p13 (d n : ℕ) where
+  curves : Fin 3 → PlanePoly
+  irreducible : ∀ i, Irreducible (curves i)
+  minDegree : ∀ i, 2 ≤ (curves i).totalDegree
+  maxDegree : ∀ i, (curves i).totalDegree ≤ d
+  eligible : ¬ Associated (curves 0) (curves 1) ∨ 4 ≤ (curves 0).totalDegree
+  A : Finset ℝ
+  B : Finset ℝ
+  C : Finset ℝ
+  cardA : A.card ≤ n
+  cardB : B.card ≤ n
+  cardC : C.card ≤ n
+  triples : Finset Triple
+  inProduct : triples ⊆ A ×ˢ (B ×ˢ C)
+  pairFibres : p23 triples d
+  projection : Tripoly
+  projection_ne : projection ≠ 0
+  degree_projection : projection.totalDegree ≤ p41 d
+  onProjection : ∀ t ∈ triples, p45 projection t
+  exactProjection : ∀ x y z : ℂ, eval3 projection x y z = 0 ↔
+    ∃ a b c : ℂ, eval ![x, a] (curves 0) = 0 ∧ eval ![y, b] (curves 1) = 0 ∧
+      eval ![z, c] (curves 2) = 0 ∧ (y - x) * (c - a) - (b - a) * (z - x) = 0
+def p3 (F : Tripoly) : Prop :=
+  Irreducible F ∧ ∀ i : Fin 3, 0 < degreeOf i F
+def Active {d n : ℕ} (p : p13 d n) (F : Tripoly) (T : Finset Triple) : Prop :=
+  p3 F ∧ F ∣ p.projection ∧ F.totalDegree ≤ p41 d ∧
+    T ⊆ p.triples ∧ ∀ t ∈ T, p45 F t
+def p89 : Prop :=
+  ∀ d : ℕ, ∃ K : ℕ, ∀ (n : ℕ) (p : p13 d n),
+    ∃ (factors : Finset Tripoly) (rows : Tripoly → Finset Triple),
+      factors.card ≤ K ∧ (∀ F ∈ factors, Active p F (rows F)) ∧
+      p.triples.card ≤ K * n + ∑ F ∈ factors, (rows F).card
+def p5 (F : Tripoly) (x y z : ℂ) : Prop :=
+  eval3 F x y z = 0 ∧ ∀ i : Fin 3, eval3 (pderiv i F) x y z ≠ 0
+def p46 (F : Tripoly) (a b : ℂ × ℂ) (w : Fin 4 → ℂ) : Prop :=
+  let u i x y j := eval3 (pderiv i F) x y (w j)
+  u 1 a.1 b.1 0 * u 0 a.1 b.2 1 * u 0 a.2 b.1 2 * u 1 a.2 b.2 3 =
+    u 0 a.1 b.1 0 * u 1 a.1 b.2 1 * u 1 a.2 b.1 2 * u 0 a.2 b.2 3
+def FourRoots (F : Tripoly) (a b : ℂ × ℂ) (w : Fin 4 → ℂ) : Prop :=
+  p5 F a.1 b.1 (w 0) ∧ p5 F a.1 b.2 (w 1) ∧
+    p5 F a.2 b.1 (w 2) ∧ p5 F a.2 b.2 (w 3)
+def p72 (F : Tripoly) (J : FourPoly) : Prop :=
+  ∀ a b w, FourRoots F a b w → p46 F a b w → eval4 J a b = 0
+def Slice (J : FourPoly) (a : ℂ × ℂ) (E : PlanePoly) : Prop :=
+  ∀ b, eval2 E b = eval4 J a b
+structure p31 (F : Tripoly) (J : FourPoly) (K : ℕ) where
+  guard : PlanePoly
+  guard_ne : guard ≠ 0
+  forward : p72 F J
+  regular : ∀ x y z, eval2 guard (x, y) ≠ 0 → eval3 F x y z = 0 → p5 F x y z
+  reverse : ∀ a b : ℂ × ℂ,
+    eval2 guard (a.1, b.1) ≠ 0 → eval2 guard (a.1, b.2) ≠ 0 →
+    eval2 guard (a.2, b.1) ≠ 0 → eval2 guard (a.2, b.2) ≠ 0 →
+    eval4 J a b = 0 → ∃ w, FourRoots F a b w ∧ p46 F a b w
+  slice : J ≠ 0 → ∃ a E, E ≠ 0 ∧ E.totalDegree ≤ K ∧ Slice J a E
+def p92 : Prop :=
+  ∀ D : ℕ, ∃ K : ℕ, ∀ F : Tripoly, p3 F → F.totalDegree ≤ D →
+    ∃ J : FourPoly, J.totalDegree ≤ K ∧ Nonempty (p31 F J K)
+structure p15 (F : Tripoly) where
+  radius : ℝ
+  positive : 0 < radius
+  coord : Fin 3 → ℂ → ℂ
+  continuous : ∀ i, ContinuousOn (coord i) (Metric.ball 0 radius)
+  injective : ∀ i, 𝓓         (coord i) (Metric.ball 0 radius)
+  equation : ∀ u ∈ Metric.ball (0 : ℂ) radius, ∀ v ∈ Metric.ball (0 : ℂ) radius,
+    ∀ w ∈ Metric.ball (0 : ℂ) radius,
+    eval3 F (coord 0 u) (coord 1 v) (coord 2 w) = 0 ↔ u + v + w = 0
+def p69 : Prop :=
+  ∀ (F : Tripoly) (J : FourPoly) (K : ℕ),
+    p3 F → p31 F J K → J = 0 → Nonempty (p15 F)
+def p71 : Prop :=
+  ∀ (d n : ℕ) (p : p13 d n) (F : Tripoly), p3 F → F ∣ p.projection →
+    p15 F → ∀ m : ℕ, ∃ q : (Fin 3 × ℤ) → Point,
+      p50 q (p12 m) ∧
+      𝓓         (fun a => q a 0) (p12 m) ∧
+      ∀ a ∈ p12 m, eval (q a) (p.curves a.1) = 0
+structure p7 (F : Tripoly) (K : ℕ) where
+  equation : FourPoly
+  degree : equation.totalDegree ≤ K
+  guard : PlanePoly
+  guard_ne : guard ≠ 0
+  badY : Finset ℂ
+  badZ : Finset ℂ
+  regular : ∀ x y z, eval2 guard (y, z) ≠ 0 → eval3 F x y z = 0 → p5 F x y z
+  exact : ∀ b c : ℂ × ℂ, eval2 guard (b.1, c.1) ≠ 0 → eval2 guard (b.2, c.2) ≠ 0 →
+    (eval4 equation b c = 0 ↔
+      ∃ x, p5 F x b.1 c.1 ∧ p5 F x b.2 c.2)
+  goodY : ∀ y ∉ badY, (∃ z, eval2 guard (y, z) ≠ 0) ∧ ∀ x, ∃ z, eval3 F x y z ≠ 0
+  goodZ : ∀ z ∉ badZ, (∃ y, eval2 guard (y, z) ≠ 0) ∧ ∀ x, ∃ y, eval3 F x y z ≠ 0
+  primal : ℂ × ℂ → PlanePoly
+  primal_eval : ∀ b c, eval2 (primal b) c = eval4 equation b c
+  primal_degree : ∀ b, (primal b).totalDegree ≤ K
+  primal_ne : ∀ b : ℂ × ℂ, b.1 ∉ badY → b.2 ∉ badY → primal b ≠ 0
+  dual : ℂ × ℂ → PlanePoly
+  dual_eval : ∀ b c, eval2 (dual c) b = eval4 equation b c
+  dual_degree : ∀ c, (dual c).totalDegree ≤ K
+  dual_ne : ∀ c : ℂ × ℂ, c.1 ∉ badZ → c.2 ∉ badZ → dual c ≠ 0
+def Admissible {F : Tripoly} {K : ℕ} (w : p7 F K) (T : Finset Triple) : Prop :=
+  ∀ t ∈ T, p45 F t ∧ (t.2.1 : ℂ) ∉ w.badY ∧ (t.2.2 : ℂ) ∉ w.badZ ∧
+    eval2 w.guard (t.2.1, t.2.2) ≠ 0
+def p88 : Prop :=
+  ∀ D : ℕ, ∃ K : ℕ, ∀ F : Tripoly, p3 F → F.totalDegree ≤ D →
+    ∃ w : p7 F K,
+      ∀ (d n : ℕ) (A B C : Finset ℝ) (T : Finset Triple),
+        A.card ≤ n → B.card ≤ n → C.card ≤ n → T ⊆ A ×ˢ (B ×ˢ C) →
+        p23 T d → (∀ t ∈ T, p45 F t) →
+        ∃ S ⊆ T, T.card ≤ K * d * n + S.card ∧ Admissible w S
+def NonAxis (P : PlanePoly) : Prop :=
+  Irreducible P ∧ 0 < degreeOf 0 P ∧ 0 < degreeOf 1 P
+def p56 {F : Tripoly} {K : ℕ} (w : p7 F K)
+    (E : PlanePoly) : Prop :=
+  ∀ γ δ : PlanePoly, NonAxis γ → NonAxis δ →
+    (∀ b c, eval2 γ b = 0 → eval2 δ c = 0 → eval4 w.equation b c = 0) → γ ∣ E
+def p93 : Prop :=
+  ∀ (F : Tripoly) (K : ℕ) (w : p7 F K) (J : FourPoly),
+    p3 F → p72 F J → ∀ a E, Slice J a E → p56 w E
+noncomputable def p14 (A C : Finset ℝ) (T : Finset Triple) (b : Pair) : Finset Pair :=
+  (C ×ˢ C).filter fun c => ∃ x ∈ A, (x, b.1, c.1) ∈ T ∧ (x, b.2, c.2) ∈ T
+def incidences (B : Finset Pair) (row : Pair → Finset Pair) : ℕ :=
+  ∑ b ∈ B, (row b).card
+def p51 (B : Finset ℝ) (E : PlanePoly) : Finset Pair :=
+  (B ×ˢ B).filter fun b => eval2 E (p1 b) ≠ 0
+def p70 (B P : Finset Pair) (row : Pair → Finset Pair) (a μ : ℕ) : Prop :=
+  ∃ bad : Pair → Finset Pair,
+    (∀ c ∈ P, (bad c).card ≤ a) ∧
+    ∀ c ∈ P, ∀ c' ∈ P, c' ∉ bad c →
+      (B.filter fun b => c ∈ row b ∧ c' ∈ row b).card ≤ μ
+def p91 : Prop :=
+  ∀ d K L : ℕ, ∃ a μ loss : ℕ,
+    ∀ (F : Tripoly) (w : p7 F K) (E : PlanePoly),
+      E ≠ 0 → E.totalDegree ≤ L → p56 w E →
+      ∀ (n : ℕ) (A B C : Finset ℝ) (T : Finset Triple),
+        A.card ≤ n → B.card ≤ n → C.card ≤ n → T ⊆ A ×ˢ (B ×ˢ C) →
+        p23 T d → Admissible w T →
+        let row := p14 A C T
+        p70 (p51 B E) (C ×ˢ C) row a μ ∧
+          incidences (B ×ˢ B) row ≤ loss * n ^ 2 + incidences (p51 B E) row
+def p90 : Prop :=
+  ∀ K a μ : ℕ, ∃ u v : ℝ, 0 ≤ u ∧ 0 ≤ v ∧
+    ∀ (n s : ℕ) (B C : Finset ℝ) (I : Finset Pair) (row : Pair → Finset Pair),
+      1 ≤ s → s ≤ n → B.card ≤ n → C.card ≤ n → I ⊆ B ×ˢ B →
+      (∀ b ∈ I, row b ⊆ C ×ˢ C) →
+      (∀ b ∈ I, ∃ P : PlanePoly, P ≠ 0 ∧ P.totalDegree ≤ K ∧
+        ∀ c ∈ row b, eval2 P (p1 c) = 0) →
+      p70 I (C ×ˢ C) row a μ →
+      (incidences I row : ℝ) ≤ u * s * (n : ℝ)^2 + v * (n : ℝ)^3 / 𝓃         s
+def p181 : Prop :=
+  ∀ (d : ℕ) (ε : ℝ), 0 < ε → ∃ N : ℕ, ∀ n ≥ N,
+    ∀ (p : p13 d n) (F : Tripoly) (T : Finset Triple),
+      Active p F T → (T.card : ℝ) ≤ ε * (n : ℝ)^2
+def p182 : Prop :=
+  ∀ (d : ℕ) (ε : ℝ), 0 < ε → ∃ N : ℕ, ∀ n ≥ N,
+    ∀ p : p13 d n, (p.triples.card : ℝ) ≤ ε * (n : ℝ)^2
+def p280 : Prop :=
+  ∀ {d n K : ℕ} (p : p13 d n) (F : Tripoly) (J : FourPoly),
+    p3 F → F ∣ p.projection → p31 F J K → J ≠ 0
+set_option maxHeartbeats 1200000 in
+theorem p479 (hadd : p69) (hlift : p71) :
+    p280 := by
+  intro d n K p F J hF hdiv cert hJ
+  obtain ⟨chart⟩ := hadd F J K hF cert hJ
+  let m := (d + 3) * max d 3 * d + 1
+  obtain ⟨q, hq, hsep, hzero⟩ := hlift d n p F hF hdiv chart m
+  exact p447 (ą                _) q hq hsep
+    p.curves p.irreducible p.maxDegree p.minDegree hzero p.eligible
+set_option maxHeartbeats 1200000 in
+private theorem p255 {α β γ : Type*} {S T : Finset (α × β × γ)} {d : ℕ}
+    (hS : S ⊆ T) (hT : p23 T d) : p23 S d := by
+  exact ⟨fun a b => (card_le_card (filter_subset_filter _ hS)).trans (hT.1 a b),
+    fun a c => (card_le_card (filter_subset_filter _ hS)).trans (hT.2.1 a c),
+    fun b c => (card_le_card (filter_subset_filter _ hS)).trans (hT.2.2 b c)⟩
+set_option maxHeartbeats 1200000 in
+private theorem p58 {α : Type*} (s : Finset α) {p q : α → Prop}
+    [DecidablePred p] [DecidablePred q] {d : ℕ} (h : ∀ t ∈ s, p t ↔ q t)
+    (hq : (s.filter q).card ≤ d) : (s.filter p).card ≤ d := by
+  rw [filter_congr h]
+  exact hq
+def p278 : Prop :=
+  ∀ {A B C : Finset ℝ} {T : Finset Triple} {d : ℕ},
+    T ⊆ A ×ˢ (B ×ˢ C) → p23 T d →
+    T.card ^ 2 ≤ A.card * d * incidences (B ×ˢ B) (p14 A C T)
+set_option maxHeartbeats 1200000 in
+theorem p319 : p278 := by
+  classical
+  intro A B C T d hT hf
+  let row (x : ℝ) : Finset Pair := (B ×ˢ C).filter fun p => (x, p.1, p.2) ∈ T
+  have hrow (p : Pair) : (A.filter (fun x => p ∈ row x)).card ≤ d := by
+    apply le_trans _ (hf.2.2 p.1 p.2)
+    apply card_le_card_of_injOn (fun x => (x, p.1, p.2))
+    · intro x hx
+      have hm := (mem_filter.mp (mem_filter.mp hx).2).2
+      simp [hm]
+    · intro x _ y _ h
+      exact congrArg Prod.fst h
+  have hsum : ∑ x ∈ A, (row x).card = T.card := by
+    let f : (Σ _ : ℝ, Pair) → Triple := fun t => (t.1, t.2)
+    have hi : 𝒦                  f := by
+      rintro ⟨a, p⟩ ⟨a', p'⟩ h
+      cases h
+      rfl
+    have he : (A.sigma row).image f = T := by
+      ext t
+      constructor
+      · intro ht
+        obtain ⟨p, hp, rfl⟩ := mem_image.mp ht
+        exact (mem_filter.mp (mem_sigma.mp hp).2).2
+      · intro ht
+        obtain ⟨ha, hp⟩ := mem_product.mp (hT ht)
+        exact mem_image.mpr ⟨⟨t.1, t.2⟩, mem_sigma.mpr ⟨ha, mem_filter.mpr ⟨hp, ht⟩⟩, rfl⟩
+    rw [← card_sigma, ← card_image_of_injective _ hi, he]
+  let Q := @Finset.image _ (Pair × Pair)
+    (@instDecidableEqProd Pair Pair (fun _ _ => Classical.propDecidable _)
+      (fun _ _ => Classical.propDecidable _))
+    Sigma.snd (A.sigma fun x => row x ×ˢ row x)
+  have hQ : Q.card ≤ incidences (B ×ˢ B) (p14 A C T) := by
+    rw [incidences, ← card_sigma]
+    apply card_le_card_of_injOn
+      (fun p : Pair × Pair => (⟨(p.1.1, p.2.1), (p.1.2, p.2.2)⟩ : Σ _ : Pair, Pair))
+    · intro p hp
+      obtain ⟨⟨x, q⟩, hq, rfl⟩ :=
+        (@mem_image _ _ (@instDecidableEqProd Pair Pair (fun _ _ => Classical.propDecidable _)
+          (fun _ _ => Classical.propDecidable _)) _ _ _).mp hp
+      obtain ⟨hx, hq⟩ := mem_sigma.mp hq
+      obtain ⟨h₁, h₂⟩ := mem_product.mp hq
+      obtain ⟨h₁, ht₁⟩ := mem_filter.mp h₁
+      obtain ⟨h₂, ht₂⟩ := mem_filter.mp h₂
+      exact mem_sigma.mpr ⟨mem_product.mpr ⟨(mem_product.mp h₁).1, (mem_product.mp h₂).1⟩,
+        mem_filter.mpr ⟨mem_product.mpr ⟨(mem_product.mp h₁).2, (mem_product.mp h₂).2⟩,
+          x, hx, ht₁, ht₂⟩⟩
+    · rintro ⟨⟨a, b⟩, ⟨c, e⟩⟩ _ ⟨⟨a', b'⟩, ⟨c', e'⟩⟩ _ h
+      cases h
+      rfl
+  have henergy : (∑ x ∈ A, (row x).card) ^ 2 ≤ A.card * d * Q.card := by
+    apply Erdos101Incidence.p345 A row d
+    exact fun p => @p58 ℝ A _ _
+      (fun x => @Finset.decidableMem Pair (fun _ _ => Classical.propDecidable _) p (row x))
+      _ d (fun _ _ => Iff.rfl) (hrow p)
+  rw [hsum] at henergy
+  exact henergy.trans (𝒹                   _ hQ)
+set_option maxHeartbeats 1200000 in
+theorem p67 {A C : Finset ℝ} {T : Finset Triple} {b c : Pair} :
+    c ∈ p14 A C T b ↔
+      c ∈ C ×ˢ C ∧ ∃ x ∈ A, (x, b.1, c.1) ∈ T ∧ (x, b.2, c.2) ∈ T := by
+  exact mem_filter
+set_option maxHeartbeats 1200000 in
+theorem p195 {F : Tripoly} {K : ℕ} (w : p7 F K)
+    {A C : Finset ℝ} {T : Finset Triple} (hT : Admissible w T) {b : Pair}
+    (hb : (p14 A C T b).Nonempty) :
+    ∃ P : PlanePoly, P ≠ 0 ∧ P.totalDegree ≤ K ∧
+      ∀ c ∈ p14 A C T b, eval2 P (p1 c) = 0 := by
+  obtain ⟨c, hc⟩ := hb
+  obtain ⟨_, x, _, h₁, h₂⟩ := p67.mp hc
+  refine ⟨w.primal (p1 b),
+    w.primal_ne _ (hT (x, b.1, c.1) h₁).2.1 (hT (x, b.2, c.2) h₂).2.1,
+    w.primal_degree _, ?_⟩
+  intro c hc
+  obtain ⟨_, x, _, h₁, h₂⟩ := p67.mp hc
+  have h₁' := hT (x, b.1, c.1) h₁
+  have h₂' := hT (x, b.2, c.2) h₂
+  rw [w.primal_eval]
+  exact (w.exact (p1 b) (p1 c) h₁'.2.2.2 h₂'.2.2.2).mpr
+    ⟨(x : ℂ), w.regular x b.1 c.1 h₁'.2.2.2 h₁'.1,
+      w.regular x b.2 c.2 h₂'.2.2.2 h₂'.1⟩
+set_option maxHeartbeats 1200000 in
+private theorem p218 (k : ℕ) {ε : ℝ} (hε : 0 < ε) :
+    ∃ N : ℕ, ∀ n ≥ N, (k : ℝ) * n ≤ ε * (n : ℝ)^2 := by
+  obtain ⟨N, hN⟩ := exists_nat_gt ((k : ℝ) / ε)
+  refine ⟨N, fun n hn => ?_⟩
+  have hkn : (k : ℝ) ≤ ε * n := by
+    have hn' : (N : ℝ) ≤ n := by exact_mod_cast hn
+    have h := (div_lt_iff₀ hε).mp (hN.trans_le hn')
+    linarith
+  simpa only [pow_two, mul_assoc] using mul_le_mul_of_nonneg_right hkn (𝔲               n)
+set_option maxHeartbeats 1200000 in
+theorem p493 (hrect : p92)
+    (hadd : p69) (hlift : p71)
+    (hcollision : p88) (hshare : p93)
+    (hpopular : p91) (hgrid : p90) : p181 := by
+  intro d ε hε
+  obtain ⟨L, hL⟩ := hrect (p41 d)
+  obtain ⟨K, hK⟩ := hcollision (p41 d)
+  obtain ⟨a, μ, loss, hcode⟩ := hpopular d K L
+  obtain ⟨u, v, _, _, hgrid⟩ := hgrid K a μ
+  obtain ⟨N₁, hN₁⟩ := Erdos101Incidence.p366
+    ((d : ℝ) + 1) (u + loss) v (ε / 2) (by positivity) (by positivity)
+  obtain ⟨N₂, hN₂⟩ := p218 (K * d) (show 0 < ε / 2 by positivity)
+  refine ⟨max N₁ N₂, fun n hn p F T hT => ?_⟩
+  obtain ⟨hF, hdiv, hdeg, hsub, hz⟩ := hT
+  obtain ⟨J, _, ⟨rect⟩⟩ := hL F hF hdeg
+  obtain ⟨fixed, E, hE, hEL, hs⟩ := rect.slice (p479 hadd hlift p F J hF hdiv rect)
+  obtain ⟨w, hw⟩ := hK F hF hdeg
+  have hpr := p.inProduct.trans' hsub
+  have hpairs := p255 hsub p.pairFibres
+  obtain ⟨S, hST, hdel, hS⟩ := hw d n p.A p.B p.C T p.cardA p.cardB p.cardC hpr hpairs hz
+  have hSpr := hST.trans hpr
+  have hSf := p255 hST hpairs
+  let row := p14 p.A p.C S
+  let I := p51 p.B E
+  obtain ⟨hc, hloss⟩ := hcode F w E hE hEL (hshare F K w J hF rect.forward fixed E hs)
+    n p.A p.B p.C S p.cardA p.cardB p.cardC hSpr hSf hS
+  have hQ : (S.card : ℝ)^2 ≤ ((d : ℝ) + 1) * n * (incidences (p.B ×ˢ p.B) row : ℝ) := by
+    have h := p319 hSpr hSf
+    have hb : (S.card : ℝ)^2 ≤ (p.A.card : ℝ) * d * (incidences (p.B ×ˢ p.B) row : ℝ) := by
+      exact_mod_cast h
+    have ha : (p.A.card : ℝ) ≤ n := by exact_mod_cast p.cardA
+    have hd : (d : ℝ) ≤ (d : ℝ) + 1 := by linarith
+    calc
+      _ ≤ _ := hb
+      _ = (d : ℝ) * p.A.card * (incidences (p.B ×ˢ p.B) row : ℝ) := by ring
+      _ ≤ _ := by gcongr
+  have hSb := hN₁ n ((le_max_left N₁ N₂).trans hn)
+    (S.card : ℝ) (incidences (p.B ×ˢ p.B) row : ℝ) hQ (by
+      intro s hs₁ hsn
+      have hi := hgrid n s p.B p.C I row hs₁ hsn p.cardB p.cardC (filter_subset ..)
+        (fun b _ => filter_subset ..) (by
+          intro b _
+          by_cases hb : (row b).Nonempty
+          · exact p195 w hS hb
+          · exact ⟨1, one_ne_zero, by simp, fun c hc => (hb ⟨c, hc⟩).elim⟩) hc
+      have hreal : (incidences (p.B ×ˢ p.B) row : ℝ) ≤
+          (loss : ℝ) * (n : ℝ)^2 + (incidences I row : ℝ) := by
+        exact_mod_cast hloss
+      have hs' : (1 : ℝ) ≤ s := by exact_mod_cast hs₁
+      have hln : (loss : ℝ) * (n : ℝ)^2 ≤ (loss : ℝ) * s * (n : ℝ)^2 := by
+        calc
+          _ = (loss : ℝ) * 1 * (n : ℝ)^2 := by ring
+          _ ≤ _ := by gcongr
+      linarith [show (u + (loss : ℝ)) * s * (n : ℝ)^2 =
+        u * s * (n : ℝ)^2 + (loss : ℝ) * s * (n : ℝ)^2 by ring])
+  have hdel' : (T.card : ℝ) ≤ ((K * d : ℕ) : ℝ) * n + S.card := by exact_mod_cast hdel
+  linarith [hN₂ n ((le_max_right N₁ N₂).trans hn)]
+set_option maxHeartbeats 1200000 in
+theorem p494 (hcover : p89) (hsmall : p181) :
+    p182 := by
+  intro d ε hε
+  obtain ⟨K, hK⟩ := hcover d
+  let η := ε / (2 * ((K : ℝ) + 1))
+  have hη : 0 < η := by dsimp [η]; positivity
+  obtain ⟨N₁, hN₁⟩ := hsmall d η hη
+  obtain ⟨N₂, hN₂⟩ := p218 K (show 0 < ε / 2 by positivity)
+  refine ⟨max N₁ N₂, fun n hn p => ?_⟩
+  obtain ⟨fs, rows, hcard, hrow, hsum⟩ := hK n p
+  have hsum' : (p.triples.card : ℝ) ≤ (K : ℝ) * n + ∑ F ∈ fs, ((rows F).card : ℝ) := by
+    exact_mod_cast hsum
+  have hcard' : (fs.card : ℝ) ≤ K := by exact_mod_cast hcard
+  have hηK : (K : ℝ) * η ≤ ε / 2 := by
+    have heq : ((K : ℝ) + 1) * η = ε / 2 := by dsimp [η]; field_simp
+    linarith
+  have hrows : ∑ F ∈ fs, ((rows F).card : ℝ) ≤ (ε / 2) * (n : ℝ)^2 := by
+    calc
+      _ ≤ ∑ _F ∈ fs, η * (n : ℝ)^2 :=
+        sum_le_sum (fun F hF => hN₁ n ((le_max_left N₁ N₂).trans hn) p F (rows F) (hrow F hF))
+      _ = (fs.card : ℝ) * η * (n : ℝ)^2 := by simp [mul_assoc]
+      _ ≤ (K : ℝ) * η * (n : ℝ)^2 := by gcongr
+      _ ≤ _ := mul_le_mul_of_nonneg_right hηK (by positivity)
+  linarith [hN₂ n ((le_max_right N₁ N₂).trans hn)]
+set_option maxHeartbeats 1200000 in
+private theorem p158 {α β ι κ : Type*}
+    [DecidableEq β] [DecidableEq ι] [DecidableEq κ] (S : Finset α) (f : α → β)
+    (q : β → κ) (key : α → ι) (g : ι → κ) (hg : 𝒦                  g)
+    (hcomp : ∀ x, q (f x) = g (key x)) (d : ℕ)
+    (hS : ∀ i, (S.filter (fun x => key x = i)).card ≤ d) (k : κ) :
+    ((S.image f).filter (fun y => q y = k)).card ≤ d := by
+  classical
+  have hf : (S.image f).filter (fun y => q y = k) =
+      (S.filter (fun x => q (f x) = k)).image f := by
+    ext y
+    simp only [mem_filter, mem_image]
+    constructor
+    · rintro ⟨⟨x, hx, rfl⟩, hk⟩
+      exact ⟨x, ⟨hx, hk⟩, rfl⟩
+    · rintro ⟨x, ⟨hx, hk⟩, rfl⟩
+      exact ⟨⟨x, hx, rfl⟩, hk⟩
+  rw [hf]
+  apply card_image_le.trans
+  by_cases h : ∃ x ∈ S, q (f x) = k
+  · obtain ⟨x, _, hx⟩ := h
+    apply le_trans (card_le_card ?_) (hS (key x))
+    intro y hy
+    obtain ⟨hy, hky⟩ := mem_filter.mp hy
+    exact mem_filter.mpr ⟨hy, hg ((hcomp y).symm.trans (hky.trans (hx.symm.trans (hcomp x))))⟩
+  · have he : S.filter (fun x => q (f x) = k) = ∅ :=
+      eq_empty_iff_forall_notMem.mpr (fun x hx => h ⟨x, (mem_filter.mp hx).1, (mem_filter.mp hx).2⟩)
+    simp [he]
+set_option maxHeartbeats 1200000 in
+private theorem p430 {α β γ α' β' γ' : Type*}
+    [DecidableEq α] [DecidableEq β] [DecidableEq γ]
+    [DecidableEq α'] [DecidableEq β'] [DecidableEq γ'] (S : Finset (α × β × γ))
+    (f : α → α') (g : β → β') (h : γ → γ')
+    (hf : 𝒦                  f) (hg : 𝒦                  g) (hh : 𝒦                  h)
+    {d : ℕ} (hS : p23 S d) :
+    p23 (S.image (fun t => (f t.1, g t.2.1, h t.2.2))) d := by
+  classical
+  let mapTriple (t : α × β × γ) : α' × β' × γ' := (f t.1, g t.2.1, h t.2.2)
+  refine ⟨?_, ?_, ?_⟩
+  · intro a b
+    refine p58 _ (q := fun t => (t.1, t.2.1) = (a, b))
+      (fun _ _ => by rw [Prod.mk.injEq]) ?_
+    exact p158 S mapTriple
+      (fun t => (t.1, t.2.1)) (fun t => (t.1, t.2.1)) (Prod.map f g)
+      (fun _ _ e => Prod.ext (hf (congrArg Prod.fst e)) (hg (congrArg Prod.snd e)))
+      (fun _ => rfl) d
+      (fun ⟨a, b⟩ => p58 S (fun _ _ => by rw [Prod.mk.injEq]) (hS.1 a b)) (a, b)
+  · intro a c
+    refine p58 _ (q := fun t => (t.1, t.2.2) = (a, c))
+      (fun _ _ => by rw [Prod.mk.injEq]) ?_
+    exact p158 S mapTriple
+      (fun t => (t.1, t.2.2)) (fun t => (t.1, t.2.2)) (Prod.map f h)
+      (fun _ _ e => Prod.ext (hf (congrArg Prod.fst e)) (hh (congrArg Prod.snd e)))
+      (fun _ => rfl) d
+      (fun ⟨a, c⟩ => p58 S (fun _ _ => by rw [Prod.mk.injEq]) (hS.2.1 a c)) (a, c)
+  · intro b c
+    refine p58 _ (q := fun t => t.2 = (b, c))
+      (fun _ _ => ⟨fun e => Prod.ext e.1 e.2, fun e => ⟨congrArg Prod.fst e, congrArg Prod.snd e⟩⟩) ?_
+    exact p158 S mapTriple
+      Prod.snd Prod.snd (Prod.map g h)
+      (fun _ _ e => Prod.ext (hg (congrArg Prod.fst e)) (hh (congrArg Prod.snd e)))
+      (fun _ => rfl) d
+      (fun ⟨b, c⟩ => p58 S
+        (fun _ _ => ⟨fun e => ⟨congrArg Prod.fst e, congrArg Prod.snd e⟩, fun e => Prod.ext e.1 e.2⟩)
+        (hS.2.2 b c))
+      (b, c)
+set_option maxHeartbeats 1200000 in
+open scoped Affine in
+theorem p429 (hsmall : p182) : H3Real := by
+  classical
+  intro d ε hε
+  obtain ⟨N, hN⟩ := hsmall d ε hε
+  refine ⟨N, fun n hn G H I hiG hiH hiI hlG hlH hlI huG huH huI he
+    U V W hU hV hW hzU hzV hzW hrU hrV hrW => ?_⟩
+  let curves : Fin 3 → PlanePoly := ![G, H, I]
+  have hi (i : Fin 3) : Irreducible (curves i) := by
+    fin_cases i <;> assumption
+  have hl (i : Fin 3) : 2 ≤ (curves i).totalDegree := by
+    fin_cases i <;> assumption
+  have hu (i : Fin 3) : (curves i).totalDegree ≤ d := by
+    fin_cases i <;> assumption
+  let realPart (p : Point) : Fin 2 → ℝ := fun i => (p i).re
+  let S := (U ∪ V ∪ W).image realPart
+  obtain ⟨s, hsep, P, hP, hdP, hexact⟩ :=
+    p389 S d curves (fun i => by have := hl i; omega) hu
+      (fun p q hpq B hB => H3LineSection.prove_H2 I p q B hiI hlI hpq hB)
+  let φ (p : Point) : ℝ := (p 0).re + s * (p 1).re
+  have hreal : RealSample (U ∪ V ∪ W) := by
+    intro p hp i
+    rcases mem_union.mp hp with huv | hw
+    · rcases mem_union.mp huv with hu | hv
+      · exact hrU p hu i
+      · exact hrV p hv i
+    · exact hrW p hw i
+  have hproj : 𝓓         φ (↑(U ∪ V ∪ W) : Set Point) := by
+    intro p hp q hq hpq
+    have h := hsep (mem_image_of_mem realPart hp) (mem_image_of_mem realPart hq) hpq
+    funext i
+    exact 𝖆           (congrFun h i) ((hreal p hp i).trans (hreal q hq i).symm)
+  have hcast (p : Point) (hp : p ∈ U ∪ V ∪ W) :
+      (φ p : ℂ) = p 0 + (s : ℂ) * p 1 := by
+    apply 𝖆           <;> simp [φ, Complex.add_re, Complex.add_im, ā             , Ă             , hreal p hp]
+  have hUS : U ⊆ U ∪ V ∪ W := subset_union_left.trans subset_union_left
+  have hVS : V ⊆ U ∪ V ∪ W := subset_union_right.trans subset_union_left
+  have hWS : W ⊆ U ∪ V ∪ W := subset_union_right
+  have hφ (X : Finset Point) (hX : X ⊆ U ∪ V ∪ W) :
+      𝒦                  (fun x : X => φ x) :=
+    fun p q e => Subtype.ext (hproj (hX p.2) (hX q.2) e)
+  let f (t : U × V × W) : Triple := (φ t.1, φ t.2.1, φ t.2.2)
+  have hf : 𝒦                  f := by
+    intro a b e
+    exact Prod.ext (hφ U hUS (congrArg Prod.fst e))
+      (Prod.ext (hφ V hVS (congrArg (fun t : Triple => t.2.1) e))
+        (hφ W hWS (congrArg (fun t : Triple => t.2.2) e)))
+  let T := (p6 U V W).image f
+  have lineBound (X : Finset Point) (F : PlanePoly) (hF : Irreducible F)
+      (h₁ : 2 ≤ F.totalDegree) (h₂ : F.totalDegree ≤ d)
+      (hX : ∀ p ∈ X, eval p F = 0) : LineBound X d := by
+    intro p q hpq
+    exact (H3LineSection.prove_H2 F p q _ hF h₁ hpq
+      (fun r hr => ⟨(mem_filter.mp hr).2, hX r (mem_filter.mp hr).1⟩)).trans h₂
+  let σ := p170 (s : ℂ)
+  let p : p13 d n := {
+    curves := fun i => σ (curves i)
+    irreducible := fun i => (hi i).map σ.toMulEquiv
+    minDegree := fun i => (p176 (s : ℂ) (curves i)).symm ▸ hl i
+    maxDegree := fun i => (p176 (s : ℂ) (curves i)).symm ▸ hu i
+    eligible := by
+      rcases he with hne | h₄
+      · left
+        intro e
+        apply hne
+        simpa [σ, curves] using e.map σ.symm.toRingEquiv.toMonoidHom
+      · right
+        rw [p176]
+        exact h₄
+    A := U.image φ
+    B := V.image φ
+    C := W.image φ
+    cardA := card_image_le.trans hU
+    cardB := card_image_le.trans hV
+    cardC := card_image_le.trans hW
+    triples := T
+    inProduct := by
+      intro z hz
+      obtain ⟨t, _, rfl⟩ := mem_image.mp hz
+      exact mem_product.mpr ⟨mem_image_of_mem φ t.1.2,
+        mem_product.mpr ⟨mem_image_of_mem φ t.2.1.2, mem_image_of_mem φ t.2.2.2⟩⟩
+    pairFibres := p430 (p6 U V W) _ _ _ (hφ U hUS) (hφ V hVS) (hφ W hWS)
+      (p467 (lineBound U G hiG hlG huG hzU)
+        (lineBound V H hiH hlH huH hzV) (lineBound W I hiI hlI huI hzW))
+    projection := P
+    projection_ne := hP
+    degree_projection := hdP
+    onProjection := by
+      intro z hz
+      obtain ⟨t, ht, rfl⟩ := mem_image.mp hz
+      have hproper := p47.mp ht
+      have hdet := (p246 hproper.1).mp hproper.2.2.2
+      have ha := hcast t.1 (hUS t.1.2)
+      have hb := hcast t.2.1 (hVS t.2.1.2)
+      have hc := hcast t.2.2 (hWS t.2.2.2)
+      change eval3 P (φ t.1) (φ t.2.1) (φ t.2.2) = 0
+      refine (hexact _ _ _).mpr ⟨t.1.val 1, t.2.1.val 1, t.2.2.val 1, ?_, ?_, ?_, ?_⟩
+      · rw [ha, add_sub_cancel_right]
+        rw [show ![t.1.val 0, t.1.val 1] = t.1.val by funext i; fin_cases i <;> rfl]
+        exact hzU t.1 t.1.2
+      · rw [hb, add_sub_cancel_right]
+        rw [show ![t.2.1.val 0, t.2.1.val 1] = t.2.1.val by funext i; fin_cases i <;> rfl]
+        exact hzV t.2.1 t.2.1.2
+      · rw [hc, add_sub_cancel_right]
+        rw [show ![t.2.2.val 0, t.2.2.val 1] = t.2.2.val by funext i; fin_cases i <;> rfl]
+        exact hzW t.2.2 t.2.2.2
+      · rw [ha, hb, hc]
+        dsimp [area] at hdet
+        linear_combination hdet
+    exactProjection := by
+      intro x y z
+      simpa only [eval3, σ, p360] using hexact x y z }
+  have hbound := hN n hn p
+  change (T.card : ℝ) ≤ ε * (n : ℝ)^2 at hbound
+  rw [show T.card = (p6 U V W).card from card_image_of_injective _ hf,
+    p301] at hbound
+  have hfilter : ((U ×ˢ (V ×ˢ W)).filter fun t => Proper t.1 t.2.1 t.2.2) =
+      ((U ×ˢ (V ×ˢ W)).filter fun t =>
+        t.1 ≠ t.2.1 ∧ t.1 ≠ t.2.2 ∧ t.2.1 ≠ t.2.2 ∧ t.2.2 ∈ line[ℂ, t.1, t.2.1]) :=
+    filter_congr (fun _ _ => Iff.rfl)
+  rwa [hfilter] at hbound
+set_option maxHeartbeats 1200000 in
+theorem assembly :
+    (p89 ∧ p92 ∧ p69 ∧ p71 ∧
+      p88 ∧ p93 ∧ p91 ∧
+      p90) → H3ElekesSzabo.H3Real := by
+  rintro ⟨h₁, h₂, h₃, h₄, h₅, h₆, h₇, h₈⟩
+  exact p429
+    (p494 h₁ (p493 h₂ h₃ h₄ h₅ h₆ h₇ h₈))
+end
+end H3Campaign
+namespace H3Campaign.T01
+open Finset MvPolynomial UniqueFactorizationMonoid Erdos101.Hypergraph
+open scoped Classical BigOperators
+noncomputable local instance : StrongNormalizationMonoid Tripoly :=
+  UniqueFactorizationMonoid.strongNormalizationMonoid
+private theorem p298 (s : Multiset Tripoly)
+    (hs : ∀ F ∈ s, Irreducible F) : s.card ≤ s.prod.totalDegree := by
+  induction s using Multiset.induction_on with
+  | empty => simp
+  | cons F s ih =>
+    have hF := hs F (Multiset.mem_cons_self _ _)
+    have hs' : ∀ G ∈ s, Irreducible G :=
+      fun G hG => hs G (Multiset.mem_cons_of_mem hG)
+    have hprod : s.prod ≠ 0 := Multiset.prod_ne_zero fun h => (hs' 0 h).ne_zero rfl
+    have hdeg : 1 ≤ F.totalDegree := by
+      by_contra! h
+      have heq := totalDegree_eq_zero_iff_eq_C.mp (ć.mp              h)
+      have hc : F.coeff 0 ≠ 0 := by
+        intro hc
+        exact hF.ne_zero (by simpa [hc] using heq)
+      exact hF.not_isUnit (isUnit_iff_totalDegree_of_isReduced.mpr
+        ⟨isUnit_iff_ne_zero.mpr hc, ć.mp              h⟩)
+    rw [Multiset.card_cons, Multiset.prod_cons, totalDegree_mul_of_isDomain hF.ne_zero hprod]
+    simpa [𝖌           ] using 𝓂              hdeg (ih hs')
+private theorem p402 {P : Tripoly} (hP : P ≠ 0) :
+    (normalizedFactors P).toFinset.card ≤ P.totalDegree := by
+  refine (𝓎                         _).trans ((p298 _
+    irreducible_of_normalized_factor).trans ?_)
+  obtain ⟨u, hu⟩ := prod_normalizedFactors hP
+  have hprod : (normalizedFactors P).prod ≠ 0 := fun h => hP (by rw [← hu, h, zero_mul])
+  have hdeg := congrArg totalDegree hu
+  rw [totalDegree_mul_of_isDomain hprod u.isUnit.ne_zero,
+    (isUnit_iff_totalDegree_of_isReduced.mp u.isUnit).2, Ċ           ] at hdeg
+  exact hdeg.le
+private theorem p507 {P : Tripoly} (hP : P ≠ 0) {t : Triple}
+    (ht : p45 P t) :
+    ∃ F ∈ (normalizedFactors P).toFinset, p45 F t := by
+  let e : Tripoly →+* ℂ := eval ![(t.1 : ℂ), (t.2.1 : ℂ), (t.2.2 : ℂ)]
+  obtain ⟨u, hu⟩ := prod_normalizedFactors hP
+  change e P = 0 at ht
+  rw [← hu, map_mul] at ht
+  have hz : e (normalizedFactors P).prod = 0 :=
+    (mul_eq_zero.mp ht).resolve_right (u.isUnit.map e).ne_zero
+  rw [map_multiset_prod, Multiset.prod_eq_zero_iff, Multiset.mem_map] at hz
+  obtain ⟨F, hF, hz⟩ := hz
+  exact ⟨F, 𝒬.mpr                     hF, hz⟩
+private theorem p440 {F : Tripoly} {i : Fin 3}
+    (hi : degreeOf i F = 0) :
+    ∃ Q : PlanePoly, rename i.succAbove Q = F ∧ Q.totalDegree ≤ F.totalDegree := by
+  have hvars : ↑F.vars ⊆ Set.range i.succAbove := by
+    rw [Fin.range_succAbove]
+    intro j hj
+    change j ∈ F.vars at hj
+    change j ≠ i
+    intro hji
+    subst j
+    obtain ⟨m, hm, hmi⟩ := (mem_vars_iff_mem_support i).mp hj
+    exact (Finsupp.mem_support_iff.mp hmi)
+      (𝖏                      (hi ▸ monomial_le_degreeOf i hm))
+  obtain ⟨Q, hQ⟩ := exists_rename_eq_of_vars_subset_range F i.succAbove
+    Fin.succAbove_right_injective hvars
+  let inverse := Function.invFun i.succAbove
+  have hleft : inverse ∘ i.succAbove = id :=
+    (Function.leftInverse_invFun Fin.succAbove_right_injective).comp_eq_id
+  refine ⟨Q, hQ, ?_⟩
+  have hback : rename inverse F = Q := by
+    rw [← hQ, rename_rename, hleft, rename_id_apply]
+  simpa only [hback] using totalDegree_rename_le inverse F
+private def pairOf (i : Fin 3) (t : Triple) : Pair :=
+  let x : Fin 3 → ℝ := ![t.1, t.2.1, t.2.2]
+  (x (i.succAbove 0), x (i.succAbove 1))
+private theorem p355 {i : Fin 3} {Q : PlanePoly} {F : Tripoly}
+    (hQ : rename i.succAbove Q = F) (t : Triple) :
+    eval2 Q (p1 (pairOf i t)) = eval3 F t.1 t.2.1 t.2.2 := by
+  rw [← hQ, eval3, eval_rename, eval2]
+  have hcoords : ![(p1 (pairOf i t)).1, (p1 (pairOf i t)).2] =
+      ![(t.1 : ℂ), (t.2.1 : ℂ), (t.2.2 : ℂ)] ∘ i.succAbove := by
+    funext j
+    fin_cases j <;> fin_cases i <;> rfl
+  rw [hcoords]
+private theorem p94 {Q : PlanePoly} (hQ : Q ≠ 0) (A B : Finset ℝ) :
+    ((A ×ˢ B).filter (fun b => eval2 Q (p1 b) = 0)).card ≤
+      Q.totalDegree * (A.card + B.card) := by
+  let cast : ℝ ↪ ℂ := ⟨𝕷             , 𝓁                       ⟩
+  have hcast : ((A ×ˢ B).filter (fun b => eval2 Q (p1 b) = 0)).card ≤
+      (((A.map cast) ×ˢ (B.map cast)).filter (fun b => eval ![b.1, b.2] Q = 0)).card := by
+    apply card_le_card_of_injOn p1
+    · intro b hb
+      obtain ⟨hAB, hzero⟩ := mem_filter.mp hb
+      obtain ⟨hA, hB⟩ := mem_product.mp hAB
+      exact mem_filter.mpr ⟨mem_product.mpr
+        ⟨mem_map.mpr ⟨b.1, hA, rfl⟩, mem_map.mpr ⟨b.2, hB, rfl⟩⟩, hzero⟩
+    · intro a _ b _ hab
+      exact Prod.ext (cast.injective (congrArg Prod.fst hab))
+        (cast.injective (congrArg Prod.snd hab))
+  exact hcast.trans (by simpa using H3Polynomial.p178 hQ (A.map cast) (B.map cast))
+private theorem p452 {d n : ℕ} (p : p13 d n)
+    (i : Fin 3) (b : Pair) :
+    (p.triples.filter (fun t => pairOf i t = b)).card ≤ d := by
+  fin_cases i
+  · change (p.triples.filter fun t => (t.2.1, t.2.2) = (b.1, b.2)).card ≤ d
+    simpa only [Prod.mk.injEq] using p.pairFibres.2.2 b.1 b.2
+  · change (p.triples.filter fun t => (t.1, t.2.2) = (b.1, b.2)).card ≤ d
+    simpa only [Prod.mk.injEq] using p.pairFibres.2.1 b.1 b.2
+  · change (p.triples.filter fun t => (t.1, t.2.1) = (b.1, b.2)).card ≤ d
+    simpa only [Prod.mk.injEq] using p.pairFibres.1 b.1 b.2
+private theorem p439 {d n : ℕ} (p : p13 d n) {F : Tripoly}
+    (hF : F ≠ 0) (hdeg : F.totalDegree ≤ p41 d) {i : Fin 3}
+    (hi : degreeOf i F = 0) :
+    (p.triples.filter (p45 F)).card ≤ 2 * d * p41 d * n := by
+  obtain ⟨Q, hQ, hdQ⟩ := p440 hi
+  have hQne : Q ≠ 0 := by
+    rintro rfl
+    exact hF (by simpa using hQ.symm)
+  let axes : Fin 3 → Finset ℝ := ![p.A, p.B, p.C]
+  let A := axes (i.succAbove 0)
+  let B := axes (i.succAbove 1)
+  let Z := (A ×ˢ B).filter fun b => eval2 Q (p1 b) = 0
+  let S := p.triples.filter (p45 F)
+  have haxes (j : Fin 3) : (axes j).card ≤ n := by
+    fin_cases j
+    · exact p.cardA
+    · exact p.cardB
+    · exact p.cardC
+  have hZ : Z.card ≤ p41 d * (n + n) :=
+    (p94 hQne A B).trans
+      (𝓆              (hdQ.trans hdeg) (𝓂              (haxes _) (haxes _)))
+  have hmap : ∀ t ∈ S, pairOf i t ∈ Z := by
+    intro t ht
+    obtain ⟨hp, hz⟩ := mem_filter.mp ht
+    obtain ⟨ha, hbc⟩ := mem_product.mp (p.inProduct hp)
+    obtain ⟨hb, hc⟩ := mem_product.mp hbc
+    refine mem_filter.mpr ⟨mem_product.mpr ?_, (p355 hQ t).trans hz⟩
+    fin_cases i
+    · exact ⟨hb, hc⟩
+    · exact ⟨ha, hc⟩
+    · exact ⟨ha, hb⟩
+  change S.card ≤ _
+  calc
+    S.card = ∑ b ∈ Z, (S.filter (fun t => pairOf i t = b)).card :=
+      card_eq_sum_card_fiberwise hmap
+    _ ≤ ∑ _b ∈ Z, d := by
+      refine sum_le_sum fun b _ => ?_
+      exact (card_le_card (filter_subset_filter _ (filter_subset _ _))).trans
+        (p452 p i b)
+    _ = Z.card * d := by simp
+    _ ≤ p41 d * (n + n) * d := 𝒰                    _ hZ
+    _ = 2 * d * p41 d * n := by ring
+theorem proof : p89 := by
+  unfold p89
+  intro d
+  let D := p41 d
+  let K := D + 2 * d * D ^ 2
+  refine ⟨K, ?_⟩
+  intro n p
+  let all := (normalizedFactors p.projection).toFinset
+  let good := all.filter fun F => ∀ i : Fin 3, 0 < degreeOf i F
+  let bad := all.filter fun F => ¬ ∀ i : Fin 3, 0 < degreeOf i F
+  let rows := fun F => p.triples.filter (p45 F)
+  have hall : all.card ≤ D := (p402 p.projection_ne).trans p.degree_projection
+  have hfactor (F : Tripoly) (hF : F ∈ all) :
+      Irreducible F ∧ F ∣ p.projection ∧ F.totalDegree ≤ D := by
+    have hm := 𝒬.mp                     hF
+    have hdvd := dvd_of_mem_normalizedFactors hm
+    exact ⟨irreducible_of_normalized_factor _ hm, hdvd,
+      (totalDegree_le_of_dvd_of_isDomain hdvd p.projection_ne).trans p.degree_projection⟩
+  refine ⟨good, rows, ?_, ?_, ?_⟩
+  · exact (card_le_card (filter_subset _ _)).trans (hall.trans (𝔬                _ _))
+  · intro F hF
+    obtain ⟨hm, hs⟩ := mem_filter.mp hF
+    obtain ⟨hirr, hdvd, hdeg⟩ := hfactor F hm
+    exact ⟨⟨hirr, hs⟩, hdvd, hdeg, filter_subset _ _, fun t ht => (mem_filter.mp ht).2⟩
+  have hcover : p.triples.card ≤ ∑ F ∈ all, (rows F).card := by
+    refine (card_le_card (t := all.biUnion rows) ?_).trans card_biUnion_le
+    intro t ht
+    obtain ⟨F, hF, hz⟩ := p507 p.projection_ne (p.onProjection t ht)
+    exact mem_biUnion.mpr ⟨F, hF, mem_filter.mpr ⟨ht, hz⟩⟩
+  have hbad : ∑ F ∈ bad, (rows F).card ≤ (2 * d * D ^ 2) * n := by
+    calc
+      ∑ F ∈ bad, (rows F).card ≤ ∑ _F ∈ bad, 2 * d * D * n := by
+        refine sum_le_sum fun F hF => ?_
+        obtain ⟨hm, hmissing⟩ := mem_filter.mp hF
+        push Not at hmissing
+        obtain ⟨i, hi⟩ := hmissing
+        obtain ⟨hirr, _, hdeg⟩ := hfactor F hm
+        exact p439 p hirr.ne_zero hdeg (𝖏                      hi)
+      _ = bad.card * (2 * d * D * n) := by simp
+      _ ≤ D * (2 * d * D * n) :=
+        𝒰                    _ ((card_le_card (filter_subset _ _)).trans hall)
+      _ = (2 * d * D ^ 2) * n := by ring
+  have hsplit : (∑ F ∈ good, (rows F).card) + ∑ F ∈ bad, (rows F).card =
+      ∑ F ∈ all, (rows F).card := sum_filter_add_sum_filter_not all _ _
+  rw [← hsplit] at hcover
+  have hloss : (2 * d * D ^ 2) * n ≤ K * n :=
+    𝒰                    _ (𝕕               _ _)
+  exact hcover.trans ((𝔴                   (hbad.trans hloss) _).trans_eq (𝖌            _ _))
+end H3Campaign.T01
+namespace H3Campaign.T02
+open MvPolynomial H3ElekesSzabo
+open scoped Classical BigOperators
+noncomputable section
+private theorem p461 {F : Tripoly} {i : Fin 3}
+    (hi : 0 < F.degreeOf i) : pderiv i F ≠ 0 := by
+  rw [degreeOf_eq_sup, Finset.lt_sup_iff] at hi
+  obtain ⟨s, hs, hsi⟩ := hi
+  let t := s - Finsupp.single i 1
+  have ht : t + Finsupp.single i 1 = s := Finsupp.sub_add_single_one_cancel hsi.ne'
+  intro h
+  have hz := coeff_pderiv (i := i) F t
+  rw [h, coeff_zero, ht] at hz
+  exact (mul_ne_zero (mem_support_iff.mp hs) (by exact_mod_cast 𝕶                (t i))) hz.symm
+private theorem p257 {F : Tripoly} {i : Fin 3} (hi : 0 < F.degreeOf i) :
+    (pderiv i F).totalDegree < F.totalDegree := by
+  have hF : 0 < F.totalDegree := hi.trans_le (degreeOf_le_totalDegree F i)
+  rw [totalDegree, Finset.sup_lt_iff hF]
+  intro s hs
+  have hmem : s + Finsupp.single i 1 ∈ F.support := by
+    apply mem_support_iff.mpr
+    intro hz
+    exact (mem_support_iff.mp hs) (by rw [coeff_pderiv, hz, zero_mul])
+  have hsum := le_totalDegree hmem
+  simp [Finsupp.sum_add_index'] at hsum
+  omega
+private theorem p460 (F : Tripoly) (i : Fin 3) :
+    (pderiv i F).totalDegree ≤ F.totalDegree := by
+  by_cases h : 0 < F.degreeOf i
+  · exact (p257 h).le
+  · have hn : i ∉ F.vars := mt mem_vars_iff_degreeOf_ne_zero.mp (by omega)
+    simp [pderiv_eq_zero_of_notMem_vars hn]
+private def p18 (F : Tripoly) : Tripoly := rename (finRotate 3) F
+private def p17 (F : Tripoly) : ℕ := (p18 F).degreeOf 0
+private def leading (F : Tripoly) : PlanePoly :=
+  (finSuccEquiv ℂ 2 (p18 F)).coeff (p17 F)
+private theorem p451 (F : Tripoly) : p17 F = F.degreeOf 2 := by
+  exact degreeOf_rename_of_injective (finRotate 3).injective 2
+private theorem p84 {F : Tripoly} (hF : p3 F) : p17 F ≠ 0 := by
+  rw [p451]
+  exact (hF.2 2).ne'
+private theorem p151 (F : Tripoly) (x y z : ℂ) :
+    eval (Fin.cons z (![x, y] : Fin 2 → ℂ)) (p18 F) = eval3 F x y z := by
+  rw [p18, eval_rename, eval3]
+  apply congrArg (fun v => eval v F)
+  funext i
+  fin_cases i <;> rfl
+private theorem p211 {k m n : ℕ}
+    {f g : MvPolynomial (Fin (k + 1)) ℂ}
+    (hf : f.degreeOf 0 ≤ m) (hg : g.degreeOf 0 ≤ n) (hm : m ≠ 0)
+    {a : Fin k → ℂ} {t : ℂ}
+    (hfz : eval (Fin.cons t a) f = 0) (hgz : eval (Fin.cons t a) g = 0) :
+    eval a (p28 f g m n) = 0 := by
+  let f₁ := (finSuccEquiv ℂ k f).map (eval a)
+  let g₁ := (finSuccEquiv ℂ k g).map (eval a)
+  have hf₁ : f₁.natDegree ≤ m :=
+    𝒿.trans                           (by rwa [natDegree_finSuccEquiv])
+  have hg₁ : g₁.natDegree ≤ n :=
+    𝒿.trans                           (by rwa [natDegree_finSuccEquiv])
+  obtain ⟨u, v, _, _, h⟩ :=
+    𝓥                                            f₁ g₁ hf₁ hg₁ (Or.inl hm)
+  rw [eval_eq_eval_mv_eval'] at hfz hgz
+  change f₁.eval t = 0 at hfz
+  change g₁.eval t = 0 at hgz
+  have he := congrArg (𝒢                      t) h
+  have hz : f₁.resultant g₁ m n = 0 := by simpa [hfz, hgz] using he.symm
+  simpa only [f₁, g₁, p28, 𝔃                           ] using hz
+private def p82 (F : Tripoly) (i : Fin 3) : PlanePoly :=
+  p28 (p18 F) (p18 (pderiv i F))
+    (p17 F) (p17 (pderiv i F))
+private def guard (F : Tripoly) : PlanePoly :=
+  leading F * ∏ i : Fin 3, p82 F i
+private theorem p427 {F : Tripoly} (hF : p3 F) (i : Fin 3) :
+    p82 F i ≠ 0 := by
+  let e := renameEquiv ℂ (finRotate 3)
+  have hf : Irreducible (p18 F) :=
+    (MulEquiv.irreducible_iff e.toMulEquiv).mpr hF.1
+  have hg : p18 (pderiv i F) ≠ 0 :=
+    fun h => p461 (hF.2 i) (e.injective (h.trans e.map_zero.symm))
+  have hd : (p18 (pderiv i F)).totalDegree < (p18 F).totalDegree := by
+    change (e (pderiv i F)).totalDegree < (e F).totalDegree
+    rw [totalDegree_renameEquiv, totalDegree_renameEquiv]
+    exact p257 (hF.2 i)
+  exact p146 hf (p84 hF) hg hd
+private theorem guard_ne {F : Tripoly} (hF : p3 F) : guard F ≠ 0 := by
+  have hF' : p18 F ≠ 0 := by
+    intro hz
+    exact p84 hF (by simp [p17, hz])
+  have hl : leading F ≠ 0 := by
+    rw [leading, p17, ← natDegree_finSuccEquiv, 𝒷                         ]
+    apply 𝒯.mpr                              
+    intro hz
+    exact hF' ((finSuccEquiv ℂ 2).injective (hz.trans (map_zero (finSuccEquiv ℂ 2)).symm))
+  exact mul_ne_zero hl (𝔟.mpr                       fun i _ => p427 hF i)
+private theorem p428 {F : Tripoly} {x y : ℂ} (h : eval2 (guard F) (x, y) ≠ 0) :
+    eval2 (leading F) (x, y) ≠ 0 :=
+  (mul_ne_zero_iff.mp (by simpa only [eval2, guard, map_mul] using h)).1
+private theorem p83 {F : Tripoly} (hF : p3 F) {x y z : ℂ}
+    (hg : eval2 (guard F) (x, y) ≠ 0) (hz : eval3 F x y z = 0) : p5 F x y z := by
+  refine ⟨hz, fun i hi => ?_⟩
+  have hr : eval2 (p82 F i) (x, y) = 0 :=
+    p211 le_rfl le_rfl (p84 hF)
+      ((p151 F x y z).trans hz) ((p151 (pderiv i F) x y z).trans hi)
+  have hp : ∀ i : Fin 3, eval2 (p82 F i) (x, y) ≠ 0 := by
+    have hprod : (∏ j : Fin 3, eval2 (p82 F j) (x, y)) ≠ 0 :=
+      (mul_ne_zero_iff.mp (by simpa only [eval2, guard, map_mul, map_prod] using hg)).2
+    exact fun j => 𝔟.mp                       hprod j (𝓲               j)
+  exact hp i hr
+private abbrev Corner := Fin 4 × Fin 4
+private def point : (k : ℕ) → (Fin 4 → ℂ) → (Fin k → ℂ) → Fin (4 + k) → ℂ
+  | 0, a, _ => a
+  | k + 1, a, w => Fin.cons (w 0) (point k a (Fin.tail w))
+private theorem point_base (k : ℕ) (a : Fin 4 → ℂ) (w : Fin k → ℂ) (i : Fin 4) :
+    point k a w (i.addNat k) = a i := by
+  induction k with
+  | zero => rfl
+  | succ k ih =>
+    change (Fin.cons (w 0) (point k a (Fin.tail w)) : Fin ((4 + k) + 1) → ℂ)
+      (i.addNat k).succ = a i
+    exact ih (Fin.tail w)
+private def outputVar {k : ℕ} : Fin k → Fin (4 + k) :=
+  Fin.castLE (𝕕               k 4)
+private theorem p462 (k : ℕ) (a : Fin 4 → ℂ) (w : Fin k → ℂ) (i : Fin k) :
+    point k a w (outputVar i) = w i := by
+  induction k with
+  | zero => exact Fin.elim0 i
+  | succ k ih =>
+    refine Fin.cases ?_ (fun j => ?_) i
+    · rfl
+    · change (Fin.cons (w 0) (point k a (Fin.tail w)) : Fin ((4 + k) + 1) → ℂ)
+        (outputVar j).succ = w j.succ
+      exact ih (Fin.tail w) j
+private def liftBase (k : ℕ) (c : Corner) (j : Fin 2) : Fin (4 + k) :=
+  (![c.1, c.2] : Fin 2 → Fin 4) j |>.addNat k
+private def liftCorner (F : Tripoly) (k : ℕ) (c : Corner) :
+    MvPolynomial (Fin (4 + (k + 1))) ℂ :=
+  rename (Fin.cons 0 (fun j => (liftBase k c j).succ)) (p18 F)
+private theorem p260 (k : ℕ) (a : Fin 4 → ℂ) (w : Fin k → ℂ) (c : Corner) :
+    point k a w ∘ liftBase k c = ![a c.1, a c.2] := by
+  funext j
+  fin_cases j <;> exact point_base k a w _
+private theorem p213 (F : Tripoly) (k : ℕ) (a : Fin 4 → ℂ)
+    (w : Fin k → ℂ) (c : Corner) (t : ℂ) :
+    eval (Fin.cons t (point k a w)) (liftCorner F k c) = eval3 F (a c.1) (a c.2) t := by
+  rw [liftCorner, eval_rename, ← p151]
+  apply congrArg (fun v => eval v (p18 F))
+  funext j
+  refine Fin.cases rfl (fun i => ?_) j
+  simpa only [𝕗                  , Fin.cons_succ] using congrFun (p260 k a w c) i
+private theorem p229 (F : Tripoly) (k : ℕ) (c : Corner) :
+    finSuccEquiv ℂ (4 + k) (liftCorner F k c) =
+      (finSuccEquiv ℂ 2 (p18 F)).map (rename (liftBase k c)).toRingHom := by
+  let f : Fin 3 → Fin (4 + (k + 1)) := Fin.cons 0 (fun j => (liftBase k c j).succ)
+  have h :
+      (finSuccEquiv ℂ (4 + k)).toAlgHom.comp (rename f) =
+        (𝕾                    (rename (liftBase k c))).comp (finSuccEquiv ℂ 2).toAlgHom := by
+    apply 𝓻                      
+    intro j
+    refine Fin.cases ?_ (fun i => ?_) j
+    · simp [f, finSuccEquiv_X_zero, 𝕳                       ]
+    · simp [f, finSuccEquiv_X_succ, 𝕳                       ]
+  exact DFunLike.congr_fun h (p18 F)
+private theorem p243 (F : Tripoly) (k : ℕ) (c : Corner) :
+    (liftCorner F k c).degreeOf 0 ≤ p17 F := by
+  calc
+    (liftCorner F k c).degreeOf 0 =
+        (finSuccEquiv ℂ (4 + k) (liftCorner F k c)).natDegree :=
+      (natDegree_finSuccEquiv _).symm
+    _ = ((finSuccEquiv ℂ 2 (p18 F)).map (rename (liftBase k c)).toRingHom).natDegree :=
+      congrArg 𝕽                    (p229 F k c)
+    _ ≤ (finSuccEquiv ℂ 2 (p18 F)).natDegree := 𝒿                          
+    _ = p17 F := natDegree_finSuccEquiv _
+private theorem p434 (F : Tripoly) (k : ℕ) (c : Corner) :
+    (liftCorner F k c).totalDegree ≤ F.totalDegree :=
+  (totalDegree_rename_le _ _).trans (totalDegree_rename_le _ _)
+private theorem p353 (F : Tripoly) (k : ℕ) (a : Fin 4 → ℂ)
+    (w : Fin k → ℂ) (c : Corner) :
+    eval (point k a w) ((finSuccEquiv ℂ (4 + k) (liftCorner F k c)).coeff (p17 F)) =
+      eval2 (leading F) (a c.1, a c.2) := by
+  rw [p229, 𝓀                   ]
+  change eval (point k a w) (rename (liftBase k c) (leading F)) = _
+  rw [eval_rename, p260]
+  rfl
+private def nextBound (D B : ℕ) : ℕ := (D + B) * max D B
+private def finalBound (D : ℕ) : ℕ → ℕ → ℕ
+  | 0, B => B
+  | k + 1, B => finalBound D k (nextBound D B)
+private def p77 (F : Tripoly) (D : ℕ) :
+    (cs : List Corner) → ℕ → MvPolynomial (Fin (4 + cs.length)) ℂ → FourPoly
+  | [], _, P => P
+  | c :: cs, B, P =>
+    p77 F D cs (nextBound D B)
+      (p28 (liftCorner F cs.length c) P (p17 F) B)
+private theorem p147 {F : Tripoly} {D B k : ℕ} (c : Corner)
+    {P : MvPolynomial (Fin (4 + (k + 1))) ℂ}
+    (hF : F.totalDegree ≤ D) (hP : P.totalDegree ≤ B) :
+    (p28 (liftCorner F k c) P (p17 F) B).totalDegree ≤ nextBound D B := by
+  have hm : p17 F ≤ D :=
+    (degreeOf_le_totalDegree _ _).trans ((totalDegree_rename_le _ _).trans hF)
+  exact (p269 _ _ _ _).trans
+    (𝓆              (𝓽                    hm B)
+      (max_le_max ((p434 F k c).trans hF) hP))
+private theorem p342 {F : Tripoly} {D : ℕ} (hF : F.totalDegree ≤ D)
+    (cs : List Corner) (B : ℕ) (P : MvPolynomial (Fin (4 + cs.length)) ℂ)
+    (hP : P.totalDegree ≤ B) :
+    (p77 F D cs B P).totalDegree ≤ finalBound D cs.length B := by
+  induction cs generalizing B with
+  | nil => exact hP
+  | cons c cs ih => exact ih _ _ (p147 c hF hP)
+private def p98 (F : Tripoly) (a : Fin 4 → ℂ) :
+    (cs : List Corner) → (Fin cs.length → ℂ) → Prop
+  | [], _ => True
+  | c :: cs, w => eval3 F (a c.1) (a c.2) (w 0) = 0 ∧ p98 F a cs (Fin.tail w)
+private def p157 (F : Tripoly) (a : Fin 4 → ℂ) : List Corner → Prop
+  | [] => True
+  | c :: cs => eval2 (guard F) (a c.1, a c.2) ≠ 0 ∧ p157 F a cs
+private theorem p343 {F : Tripoly} {D : ℕ}
+    (hm : p17 F ≠ 0) (hF : F.totalDegree ≤ D) (a : Fin 4 → ℂ)
+    (cs : List Corner) (B : ℕ) (P : MvPolynomial (Fin (4 + cs.length)) ℂ)
+    (hP : P.totalDegree ≤ B) (w : Fin cs.length → ℂ)
+    (hw : p98 F a cs w) (hz : eval (point cs.length a w) P = 0) :
+    eval a (p77 F D cs B P) = 0 := by
+  induction cs generalizing B with
+  | nil => exact hz
+  | cons c cs ih =>
+    obtain ⟨hc, hcs⟩ := hw
+    have hstep : eval (point cs.length a (Fin.tail w))
+        (p28 (liftCorner F cs.length c) P (p17 F) B) = 0 :=
+      p211 (k := 4 + cs.length)
+        (p243 F cs.length c) ((degreeOf_le_totalDegree P 0).trans hP)
+        hm ((p213 F cs.length a (Fin.tail w) c (w 0)).trans hc) hz
+    exact ih _ _ (p147 c hF hP) (Fin.tail w) hcs hstep
+private theorem p344 {F : Tripoly} {D : ℕ}
+    (hm : p17 F ≠ 0) (hF : F.totalDegree ≤ D) (a : Fin 4 → ℂ)
+    (cs : List Corner) (B : ℕ) (P : MvPolynomial (Fin (4 + cs.length)) ℂ)
+    (hP : P.totalDegree ≤ B) (hg : p157 F a cs)
+    (hz : eval a (p77 F D cs B P) = 0) :
+    ∃ w, p98 F a cs w ∧ eval (point cs.length a w) P = 0 := by
+  induction cs generalizing B with
+  | nil => exact ⟨Fin.elim0, trivial, hz⟩
+  | cons c cs ih =>
+    obtain ⟨hc, hcs⟩ := hg
+    obtain ⟨w, hw, hres⟩ := ih _ _ (p147 c hF hP) hcs hz
+    have hl : eval (point cs.length a w)
+        ((finSuccEquiv ℂ (4 + cs.length) (liftCorner F cs.length c)).coeff (p17 F)) ≠ 0 :=
+      (p353 F cs.length a w c).trans_ne (p428 hc)
+    obtain ⟨t, ht, htP⟩ := (p148 (k := 4 + cs.length)
+      (p243 F cs.length c) ((degreeOf_le_totalDegree P 0).trans hP)
+      hm (point cs.length a w) hl).mp hres
+    refine ⟨Fin.cons t w, ⟨?_, ?_⟩, ?_⟩
+    · exact (p213 F cs.length a w c t).symm.trans ht
+    · simpa only [Fin.tail_cons] using hw
+    · simpa only [List.length_cons, point, Fin.cons_zero, Fin.tail_cons] using htP
+private def corners : List Corner := [(0, 2), (0, 3), (1, 2), (1, 3)]
+private def corner (j : Fin 4) : Corner := corners.get j
+private def p97 (F : Tripoly) (i : Fin 3) (j : Fin 4) :
+    MvPolynomial (Fin 8) ℂ :=
+  rename ![(corner j).1.addNat 4, (corner j).2.addNat 4, outputVar j] (pderiv i F)
+private theorem p352 (F : Tripoly) (i : Fin 3) (j : Fin 4) (a w : Fin 4 → ℂ) :
+    eval (point 4 a w) (p97 F i j) =
+      eval3 (pderiv i F) (a (corner j).1) (a (corner j).2) (w j) := by
+  rw [p97, eval_rename, eval3]
+  apply congrArg (fun v => eval v (pderiv i F))
+  funext l
+  fin_cases l
+  · exact point_base 4 a w _
+  · exact point_base 4 a w _
+  · exact p462 4 a w j
+private def p74 (F : Tripoly) : MvPolynomial (Fin 8) ℂ :=
+  let u := p97 F
+  u 1 0 * u 0 1 * u 0 2 * u 1 3 - u 0 0 * u 1 1 * u 1 2 * u 0 3
+private theorem p270 {D : ℕ} {p q r s : MvPolynomial (Fin 8) ℂ}
+    (hp : p.totalDegree ≤ D) (hq : q.totalDegree ≤ D)
+    (hr : r.totalDegree ≤ D) (hs : s.totalDegree ≤ D) :
+    (p * q * r * s).totalDegree ≤ 4 * D := by
+  have h₁ := totalDegree_mul p q
+  have h₂ := totalDegree_mul (p * q) r
+  have h₃ := totalDegree_mul (p * q * r) s
+  omega
+private theorem p130 {F : Tripoly} {D : ℕ} (hF : F.totalDegree ≤ D) :
+    (p74 F).totalDegree ≤ 4 * D := by
+  have h (i : Fin 3) (j : Fin 4) : (p97 F i j).totalDegree ≤ D :=
+    (totalDegree_rename_le _ _).trans ((p460 F i).trans hF)
+  rw [p74, sub_eq_add_neg]
+  apply (totalDegree_add _ _).trans
+  apply max_le
+  · exact p270 (h _ _) (h _ _) (h _ _) (h _ _)
+  · rw [totalDegree_neg]
+    exact p270 (h _ _) (h _ _) (h _ _) (h _ _)
+private def basePoint (a b : ℂ × ℂ) : Fin 4 → ℂ := ![a.1, a.2, b.1, b.2]
+private theorem p210 (F : Tripoly) (a b : ℂ × ℂ) (w : Fin 4 → ℂ) :
+    eval (point 4 (basePoint a b) w) (p74 F) = 0 ↔
+      p46 F a b w := by
+  simp only [p74, map_sub, map_mul, p352, sub_eq_zero]
+  rfl
+private theorem p199 (F : Tripoly) (a b : ℂ × ℂ) (w : Fin 4 → ℂ) :
+    p98 F (basePoint a b) corners w ↔
+      eval3 F a.1 b.1 (w 0) = 0 ∧ eval3 F a.1 b.2 (w 1) = 0 ∧
+      eval3 F a.2 b.1 (w 2) = 0 ∧ eval3 F a.2 b.2 (w 3) = 0 := by
+  change (_ ∧ _ ∧ _ ∧ _ ∧ True) ↔ _
+  rw [and_true]
+  rfl
+private theorem p414 (F : Tripoly) (a b : ℂ × ℂ)
+    (h₀ : eval2 (guard F) (a.1, b.1) ≠ 0) (h₁ : eval2 (guard F) (a.1, b.2) ≠ 0)
+    (h₂ : eval2 (guard F) (a.2, b.1) ≠ 0) (h₃ : eval2 (guard F) (a.2, b.2) ≠ 0) :
+    p157 F (basePoint a b) corners :=
+  ⟨h₀, h₁, h₂, h₃, trivial⟩
+private def rectangle (F : Tripoly) (D : ℕ) : FourPoly :=
+  p77 F D corners (4 * D) (p74 F)
+private theorem p475 {F : Tripoly} {D : ℕ} (hF : p3 F)
+    (hD : F.totalDegree ≤ D) : p72 F (rectangle F D) := by
+  intro a b w hw hs
+  obtain ⟨h₀, h₁, h₂, h₃⟩ := hw
+  exact p343 (p84 hF) hD (basePoint a b) corners _ _
+    (p130 hD) w ((p199 F a b w).mpr ⟨h₀.1, h₁.1, h₂.1, h₃.1⟩)
+    ((p210 F a b w).mpr hs)
+private theorem p480 {F : Tripoly} {D : ℕ} (hF : p3 F)
+    (hD : F.totalDegree ≤ D) (a b : ℂ × ℂ)
+    (h₀ : eval2 (guard F) (a.1, b.1) ≠ 0) (h₁ : eval2 (guard F) (a.1, b.2) ≠ 0)
+    (h₂ : eval2 (guard F) (a.2, b.1) ≠ 0) (h₃ : eval2 (guard F) (a.2, b.2) ≠ 0)
+    (hz : eval4 (rectangle F D) a b = 0) :
+    ∃ w, FourRoots F a b w ∧ p46 F a b w := by
+  obtain ⟨w, hw, hP⟩ := p344 (p84 hF) hD (basePoint a b)
+    corners _ _ (p130 hD) (p414 F a b h₀ h₁ h₂ h₃) hz
+  obtain ⟨hw₀, hw₁, hw₂, hw₃⟩ := (p199 F a b w).mp hw
+  exact ⟨w, ⟨p83 hF h₀ hw₀, p83 hF h₁ hw₁,
+    p83 hF h₂ hw₂, p83 hF h₃ hw₃⟩, (p210 F a b w).mp hP⟩
+private def fixFirst {k : ℕ} (F : MvPolynomial (Fin (k + 1)) ℂ) (x : ℂ) :
+    MvPolynomial (Fin k) ℂ :=
+  (finSuccEquiv ℂ k F).eval (C x)
+private theorem p212 {k : ℕ} (F : MvPolynomial (Fin (k + 1)) ℂ)
+    (x : ℂ) (a : Fin k → ℂ) : eval a (fixFirst F x) = eval (Fin.cons x a) F := by
+  rw [fixFirst, eval_eq_eval_mv_eval']
+  simpa only [eval_C] using
+    (Ő                         (p := finSuccEquiv ℂ k F) (f := eval a) (C x)).symm
+private theorem p234 {k : ℕ} (F : MvPolynomial (Fin (k + 1)) ℂ) (x : ℂ) :
+    (fixFirst F x).totalDegree ≤ F.totalDegree := by
+  rw [fixFirst, ő                     , Į             ]
+  apply totalDegree_finsetSum_le
+  intro i _
+  rw [← map_pow]
+  exact (totalDegree_mul _ _).trans (by
+    rw [totalDegree_C, add_zero]
+    exact p44 F i)
+private theorem p491 {J : FourPoly} {K : ℕ} (hK : J.totalDegree ≤ K) (hJ : J ≠ 0) :
+    ∃ a E, E ≠ 0 ∧ E.totalDegree ≤ K ∧ Slice J a E := by
+  have h : ∃ p : Fin 4 → ℂ, eval p J ≠ 0 := by
+    by_contra! hz
+    exact hJ (𝔍                   (fun p => (hz p).trans (map_zero _).symm))
+  obtain ⟨p, hp⟩ := h
+  let a := (p 0, p 1)
+  let E := fixFirst (fixFirst J a.1) a.2
+  have hE : Slice J a E := by
+    intro b
+    rw [eval2, eval4, show E = fixFirst (fixFirst J a.1) a.2 from rfl,
+      p212, p212]
+    rfl
+  have hp' : eval4 J a (p 2, p 3) ≠ 0 := by
+    have he : basePoint a (p 2, p 3) = p := by
+      funext i
+      fin_cases i <;> rfl
+    exact (congrArg (fun v => eval v J) he).trans_ne hp
+  refine ⟨a, E, ?_, (p234 _ _).trans ((p234 _ _).trans hK), hE⟩
+  intro hz
+  exact hp' ((hE (p 2, p 3)).symm.trans (by simp [eval2, hz]))
+theorem proof : H3Campaign.p92 := by
+  unfold H3Campaign.p92
+  intro D
+  refine ⟨finalBound D 4 (4 * D), fun F hF hD => ?_⟩
+  have hJ : (rectangle F D).totalDegree ≤ finalBound D 4 (4 * D) :=
+    p342 hD corners _ _ (p130 hD)
+  exact ⟨rectangle F D, hJ, ⟨{
+    guard := guard F
+    guard_ne := guard_ne hF
+    forward := p475 hF hD
+    regular := fun _ _ _ => p83 hF
+    reverse := p480 hF hD
+    slice := p491 hJ
+  }⟩⟩
+end
+end H3Campaign.T02
+namespace H3Campaign.T03
+noncomputable section
+open MvPolynomial Set Filter Metric H3ElekesSzabo
+open scoped Topology NNReal
+private abbrev Base := ℂ × ℂ
+private abbrev Space := Base × ℂ
+private def value (F : Tripoly) (p : Space) : ℂ :=
+  eval3 F p.1.1 p.1.2 p.2
+private def p2 (F : Tripoly) (i : Fin 3) (p : Space) : ℂ :=
+  value (pderiv i F) p
+private def linear₂ (a b : ℂ) : Base →L[ℂ] ℂ :=
+  a • ContinuousLinearMap.fst ℂ ℂ ℂ + b • ContinuousLinearMap.snd ℂ ℂ ℂ
+@[simp] private theorem p245 (a b : ℂ) (v : Base) :
+    linear₂ a b v = a * v.1 + b * v.2 := by
+  simp [linear₂, smul_eq_mul]
+private def p27 (F : Tripoly) (p : Space) : Space →L[ℂ] ℂ :=
+  (linear₂ (p2 F 0 p) (p2 F 1 p)).comp (ContinuousLinearMap.fst ℂ Base ℂ) +
+    p2 F 2 p • ContinuousLinearMap.snd ℂ Base ℂ
+@[simp] private theorem p515 (F : Tripoly) (p v : Space) :
+    p27 F p v =
+      p2 F 0 p * v.1.1 + p2 F 1 p * v.1.2 + p2 F 2 p * v.2 := by
+  simp [p27, smul_eq_mul]
+private def axis (i : Fin 3) : Space →L[ℂ] ℂ :=
+  ![(ContinuousLinearMap.fst ℂ ℂ ℂ).comp (ContinuousLinearMap.fst ℂ Base ℂ),
+    (ContinuousLinearMap.snd ℂ ℂ ℂ).comp (ContinuousLinearMap.fst ℂ Base ℂ),
+    ContinuousLinearMap.snd ℂ Base ℂ] i
+@[simp] private theorem value_X (i : Fin 3) (p : Space) :
+    value (X i) p = axis i p := by
+  fin_cases i <;> simp [value, eval3, axis]
+private theorem p240 (F : Tripoly) (p : Space) :
+    HasStrictFDerivAt (value F) (p27 F p) p := by
+  induction F using 𝔊                         with
+  | C a =>
+    have hd : p27 (C a) p = 0 := by
+      apply ContinuousLinearMap.ext
+      intro v
+      simp [p2, value, eval3]
+    rw [hd, show value (C a) = fun _ => a by funext q; simp [value, eval3]]
+    exact hasStrictFDerivAt_const a p
+  | add F G hF hG =>
+    have hd : p27 (F + G) p = p27 F p + p27 G p := by
+      apply ContinuousLinearMap.ext
+      intro v
+      simp [p2, value, eval3, add_mul]
+      ring
+    rw [hd, show value (F + G) = value F + value G by
+      funext q
+      simp [value, eval3]]
+    exact hF.add hG
+  | mul_X F i hF =>
+    have hd : p27 (F * X i) p =
+        value F p • axis i + value (X i) p • p27 F p := by
+      apply ContinuousLinearMap.ext
+      intro v
+      fin_cases i <;> simp [p2, value, eval3, pderiv_X, axis, smul_eq_mul] <;> ring
+    have hi : HasStrictFDerivAt (value (X i)) (axis i) p := by
+      rw [show value (X i) = axis i by funext q; exact value_X i q]
+      exact (axis i).hasStrictFDerivAt
+    rw [hd, show value (F * X i) = value F * value (X i) by
+      funext q
+      simp [value, eval3]]
+    exact hF.mul hi
+private theorem p101 (F : Tripoly) : Differentiable ℂ (value F) :=
+  fun p => (p240 F p).hasFDerivAt.differentiableAt
+private theorem p205 (F : PlanePoly) : Differentiable ℂ (eval2 F) := by
+  let ι : Fin 2 → Fin 3 := fun i => i.castSucc
+  have he (p : Base) : value (rename ι F) (p, 0) = eval2 F p := by
+    unfold value eval3 eval2
+    rw [eval_rename]
+    rw [show (![p.1, p.2, (0 : ℂ)] ∘ ι) = ![p.1, p.2] by
+      funext i
+      fin_cases i <;> rfl]
+  rw [show eval2 F = value (rename ι F) ∘ (fun p : Base => (p, 0)) by
+    funext p
+    exact (he p).symm]
+  exact (p101 (rename ι F)).comp
+    (differentiable_id.prodMk (differentiable_const (0 : ℂ)))
+private def inZ (F : Tripoly) : Polynomial PlanePoly :=
+  finSuccEquiv ℂ 2 (rename (finRotate 3) F)
+private theorem p444 (F : Tripoly) : (inZ F).natDegree = degreeOf 2 F := by
+  rw [inZ, natDegree_finSuccEquiv, ← show finRotate 3 2 = 0 by decide]
+  exact degreeOf_rename_of_injective (finRotate 3).injective 2
+private def specialize (F : Tripoly) (p : Base) : Polynomial ℂ :=
+  (inZ F).map (eval ![p.1, p.2])
+@[simp] private theorem p265 (F : Tripoly) (p : Base) (z : ℂ) :
+    (specialize F p).eval z = value F (p, z) := by
+  rw [specialize, inZ, ← eval_eq_eval_mv_eval', eval_rename]
+  congr 1
+  exact congrArg eval (by
+    funext i
+    fin_cases i <;> rfl :
+    Fin.cons z ![p.1, p.2] ∘ finRotate 3 = ![p.1, p.2, z])
+@[simp] private theorem p172 (F : Tripoly) (p : Base) (i : ℕ) :
+    (specialize F p).coeff i = eval2 ((inZ F).coeff i) p :=
+  𝓀                    _ _
+private theorem p495 {F : Tripoly} {p : Base}
+    (h : eval2 (inZ F).leadingCoeff p ≠ 0) :
+    (specialize F p).natDegree = (inZ F).natDegree :=
+  𝔱                                                _ h
+private theorem p385 {G : PlanePoly} (hG : G ≠ 0) :
+    ∃ p : Base, eval2 G p ≠ 0 := by
+  by_contra! h
+  apply hG
+  apply 𝔍                  
+  intro f
+  rw [map_zero, ← h (f 0, f 1)]
+  unfold eval2
+  rw [show ![f 0, f 1] = f by funext i; fin_cases i <;> rfl]
+private theorem p377 {F : Tripoly} {J : FourPoly} {K : ℕ}
+    (hF : p3 F) (rect : p31 F J K) :
+    ∃ p : Base, eval2 rect.guard p ≠ 0 ∧ eval2 (inZ F).leadingCoeff p ≠ 0 := by
+  have hdeg : 0 < (inZ F).natDegree := p444 F ▸ hF.2 2
+  have hlead : (inZ F).leadingCoeff ≠ 0 :=
+    𝒯.mpr                               (fun h => by simp [h] at hdeg)
+  obtain ⟨p, hp⟩ := p385 (mul_ne_zero rect.guard_ne hlead)
+  change eval ![p.1, p.2] (rect.guard * (inZ F).leadingCoeff) ≠ 0 at hp
+  rw [map_mul] at hp
+  exact ⟨p, (mul_ne_zero_iff.mp hp).1, (mul_ne_zero_iff.mp hp).2⟩
+private def graphX (F : Tripoly) (p : Space) : ℂ :=
+  -p2 F 0 p / p2 F 2 p
+private def graphY (F : Tripoly) (p : Space) : ℂ :=
+  -p2 F 1 p / p2 F 2 p
+private theorem p206 (F : Tripoly) (u : Space) (v : ℂ) :
+    ((p27 F u).comp (ContinuousLinearMap.inr ℂ Base ℂ)) v =
+      p2 F 2 u * v := by
+  simp
+private theorem p334 {F : Tripoly} {u : Space}
+    (hz : p2 F 2 u ≠ 0) :
+    ((p27 F u).comp (ContinuousLinearMap.inr ℂ Base ℂ)).IsInvertible := by
+  refine ⟨ContinuousLinearEquiv.unitsEquivAut ℂ (Units.mk0 _ hz), ?_⟩
+  apply ContinuousLinearMap.ext
+  intro v
+  rw [p206, ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.unitsEquivAut_apply]
+  exact mul_comm _ _
+private theorem p241 {F : Tripoly} {u : Space} (hzero : value F u = 0)
+    (hz : p2 F 2 u ≠ 0) :
+    ∃ g : Base → ℂ,
+      HasStrictFDerivAt g (linear₂ (graphX F u) (graphY F u)) u.1 ∧
+      Tendsto g (𝓝 u.1) (𝓝 u.2) ∧
+      (∀ᶠ v in 𝓝 u, value F v = 0 ↔ g v.1 = v.2) ∧
+      (∀ᶠ p in 𝓝 u.1, value F (p, g p) = 0) := by
+  let h := p240 F u
+  let hzInv := p334 hz
+  let L := (p27 F u).comp (ContinuousLinearMap.inr ℂ Base ℂ)
+  have hi (c : ℂ) : L.inverse c = c / p2 F 2 u := by
+    apply hzInv.inverse_apply_eq.mpr
+    rw [p206]
+    field_simp
+  have hder :
+      (-L.inverse).comp ((p27 F u).comp (ContinuousLinearMap.inl ℂ Base ℂ)) =
+        linear₂ (graphX F u) (graphY F u) := by
+    apply ContinuousLinearMap.ext
+    intro v
+    simp [hi, L, graphX, graphY, div_eq_mul_inv]
+    ring
+  refine ⟨h.implicitFunctionOfProdDomain hzInv, ?_,
+    h.tendsto_implicitFunctionOfProdDomain hzInv, ?_, ?_⟩
+  · rw [← hder]
+    exact h.hasStrictFDerivAt_implicitFunctionOfProdDomain hzInv
+  · simpa only [hzero] using h.eventually_apply_eq_iff_implicitFunctionOfProdDomain hzInv
+  · simpa only [hzero] using h.eventually_apply_implicitFunctionOfProdDomain hzInv
+private structure RootChart (F : Tripoly) (center : Base) (root : ℂ) where
+  g : Base → ℂ
+  U : Set Base
+  W : Set ℂ
+  openU : IsOpen U
+  openW : IsOpen W
+  center_mem : center ∈ U
+  root_mem : root ∈ W
+  memW : ∀ p ∈ U, g p ∈ W
+  equation : ∀ p ∈ U, ∀ z ∈ W, value F (p, z) = 0 ↔ g p = z
+private theorem RootChart.zero {F : Tripoly} {p : Base} {z : ℂ} (c : RootChart F p z)
+    {q : Base} (hq : q ∈ c.U) : value F (q, c.g q) = 0 :=
+  (c.equation q hq _ (c.memW q hq)).2 rfl
+private theorem RootChart.hasStrictFDerivAt {F : Tripoly} {p : Base} {z : ℂ}
+    (c : RootChart F p z) {q : Base} (hq : q ∈ c.U)
+    (hz : p2 F 2 (q, c.g q) ≠ 0) :
+    HasStrictFDerivAt c.g (linear₂ (graphX F (q, c.g q)) (graphY F (q, c.g q))) q := by
+  obtain ⟨g, hder, hlim, _, hzero⟩ := p241 (c.zero hq) hz
+  apply hder.congr_of_eventuallyEq
+  filter_upwards [c.openU.mem_nhds hq, hlim (c.openW.mem_nhds (c.memW q hq)), hzero]
+    with q' hq' hw hqzero
+  exact ((c.equation q' hq' _ hw).mp hqzero).symm
+private theorem p390 {F : Tripoly} {p : Base} {z : ℂ}
+    (h : p5 F p.1 p.2 z) : Nonempty (RootChart F p z) := by
+  obtain ⟨g, _, hlim, hgraph, _⟩ := p241 (F := F) (u := (p, z)) h.1 (h.2 2)
+  obtain ⟨r, hr, hball⟩ := Metric.mem_nhds_iff.mp hgraph
+  have hW : ∀ᶠ q in 𝓝 p, g q ∈ ball z r := hlim (ball_mem_nhds z hr)
+  have hbase : ∀ᶠ q in 𝓝 p, q ∈ ball p r := ball_mem_nhds p hr
+  obtain ⟨U, hU, hUopen, hp⟩ := _root_.mem_nhds_iff.mp (hbase.and hW)
+  refine ⟨⟨g, U, ball z r, hUopen, isOpen_ball, hp, mem_ball_self hr,
+    fun q hq => (hU hq).2, ?_⟩⟩
+  intro q hq w hw
+  apply hball
+  rw [← ball_prod_same]
+  exact ⟨(hU hq).1, hw⟩
+private theorem p153 {G : PlanePoly} {p : Base} (h : eval2 G p ≠ 0) :
+    ∀ᶠ q in 𝓝 p, eval2 G q ≠ 0 :=
+  (isClosed_eq (p205 G).continuous continuous_const).isOpen_compl.mem_nhds h
+private theorem p506 {F : Tripoly} {p : Base}
+    (hlead : eval2 (inZ F).leadingCoeff p ≠ 0) :
+    ∃ R : ℝ, ∀ᶠ q in 𝓝 p, ∀ z, value F (q, z) = 0 → z ∈ closedBall (0 : ℂ) R := by
+  let n := (inZ F).natDegree
+  let c (i : ℕ) (q : Base) := ‖eval2 ((inZ F).coeff i) q‖₊
+  let bound (q : Base) : ℝ≥0 := (𝕆            n).sup (fun i => c i q) / c n q + 1
+  have hc (i : ℕ) : Continuous (c i) := (p205 _).continuous.nnnorm
+  have hn : c n p ≠ 0 := by simpa [c, n, 𝒷                         ] using hlead
+  have hb : ContinuousAt bound p :=
+    ((ContinuousAt.finset_sup_apply (fun i _ => (hc i).continuousAt)).div
+      (hc n).continuousAt hn).add continuousAt_const
+  let R : ℝ≥0 := bound p + 1
+  have hR : bound p < R := lt_add_of_pos_right _ zero_lt_one
+  have hev : ∀ᶠ q in 𝓝 p, bound q < R := hb (Iio_mem_nhds hR)
+  refine ⟨R, ?_⟩
+  filter_upwards [p153 hlead, hev] with q hq hqR z hz
+  have hd := p495 hq
+  have hne : specialize F q ≠ 0 := by
+    intro he
+    have hcoeff := p172 F q n
+    rw [he, 𝓚                    , 𝒷                         ] at hcoeff
+    exact hq hcoeff.symm
+  have hroot : (specialize F q).IsRoot z := (p265 F q z).trans hz
+  have hidentity : (specialize F q).cauchyBound = bound q := by
+    simp only [𝕺                     , 𝔸                      , hd, p172, bound, n, c]
+  have hlt := hroot.norm_lt_cauchyBound hne
+  rw [hidentity] at hlt
+  exact mem_closedBall_zero_iff.mpr (hlt.trans hqR).le
+private theorem p364 {F : Tripoly} {p : Base}
+    (hlead : eval2 (inZ F).leadingCoeff p ≠ 0) {W : Set ℂ} (hW : IsOpen W)
+    (hroots : ∀ z, value F (p, z) = 0 → z ∈ W) :
+    ∀ᶠ q in 𝓝 p, ∀ z, value F (q, z) = 0 → z ∈ W := by
+  obtain ⟨R, hR⟩ := p506 hlead
+  let S := closedBall (0 : ℂ) R \ W
+  have hS : IsCompact S := (isCompact_closedBall _ _).inter_right hW.isClosed_compl
+  let : CompactSpace S := isCompact_iff_compactSpace.mp hS
+  let Z : Set (Base × S) := {q | value F (q.1, q.2.1) = 0}
+  have hZ : IsClosed Z :=
+    isClosed_eq ((p101 F).continuous.comp
+      (continuous_fst.prodMk (continuous_subtype_val.comp continuous_snd))) continuous_const
+  have hbad : IsClosed (Prod.fst '' Z) := isClosedMap_fst_of_compactSpace Z hZ
+  have hp : p ∉ Prod.fst '' Z := by
+    rintro ⟨⟨q, z⟩, hq, rfl⟩
+    exact z.2.2 (hroots z hq)
+  filter_upwards [hR, hbad.isOpen_compl.mem_nhds hp] with q hq hqbad z hz
+  by_contra hzW
+  exact hqbad ⟨(q, ⟨z, hq z hz, hzW⟩), hz, rfl⟩
+private structure RootFamily (F : Tripoly) (guard : PlanePoly) where
+  center : Base
+  roots : Finset ℂ
+  chart : ∀ i : roots, RootChart F center i
+  U : Set Base
+  openU : IsOpen U
+  center_mem : center ∈ U
+  good : ∀ q ∈ U, eval2 guard q ≠ 0 ∧ eval2 (inZ F).leadingCoeff q ≠ 0
+  sub : ∀ i : roots, U ⊆ (chart i).U
+  exhaustive : ∀ q ∈ U, ∀ z, value F (q, z) = 0 → ∃ i : roots, (chart i).g q = z
+private theorem p391 {F : Tripoly} {J : FourPoly} {K : ℕ}
+    (hF : p3 F) (rect : p31 F J K) :
+    Nonempty (RootFamily F rect.guard) := by
+  classical
+  obtain ⟨p, hp, hl⟩ := p377 hF rect
+  have hne : specialize F p ≠ 0 := by
+    intro he
+    apply hl
+    rw [← 𝒷                         , ← p172, he, 𝓚                    ]
+  let roots := (specialize F p).roots.toFinset
+  have hroots (z : ℂ) : z ∈ roots ↔ value F (p, z) = 0 := by
+    rw [show roots = (specialize F p).roots.toFinset from rfl,
+      𝒬                    , 𝒲                    hne]
+    exact p265 F p z ▸ Iff.rfl
+  let c (i : roots) : RootChart F p i :=
+    Classical.choice (p390 (rect.regular p.1 p.2 i hp ((hroots i).mp i.2)))
+  let W := ⋃ i : roots, (c i).W
+  have hW : IsOpen W := isOpen_iUnion (fun i => (c i).openW)
+  have he := p364 hl hW (fun z hz =>
+    mem_iUnion.mpr ⟨⟨z, (hroots z).mpr hz⟩, (c ⟨z, (hroots z).mpr hz⟩).root_mem⟩)
+  have hc : ∀ᶠ q in 𝓝 p, ∀ i : roots, q ∈ (c i).U :=
+    𝓜.mpr                     fun i => (c i).openU.mem_nhds (c i).center_mem
+  have hg := (p153 hp).and (p153 hl)
+  obtain ⟨U, hU, ho, hcent⟩ := _root_.mem_nhds_iff.mp (hg.and (hc.and he))
+  refine ⟨⟨p, roots, c, U, ho, hcent, fun q hq => (hU hq).1,
+    fun i q hq => (hU hq).2.1 i, ?_⟩⟩
+  intro q hq z hz
+  obtain ⟨i, hi⟩ := mem_iUnion.mp ((hU hq).2.2 z hz)
+  exact ⟨i, ((c i).equation q ((hU hq).2.1 i) z hi).mp hz⟩
+private theorem RootFamily.regular {F : Tripoly} {J : FourPoly} {K : ℕ}
+    (rect : p31 F J K) (family : RootFamily F rect.guard) (i : family.roots)
+    {q : Base} (hq : q ∈ family.U) : p5 F q.1 q.2 ((family.chart i).g q) :=
+  rect.regular q.1 q.2 _ (family.good q hq).1 ((family.chart i).zero (family.sub i hq))
+private theorem RootFamily.differentiableOn {F : Tripoly} {J : FourPoly} {K : ℕ}
+    (rect : p31 F J K) (family : RootFamily F rect.guard) (i : family.roots) :
+    DifferentiableOn ℂ (family.chart i).g family.U := by
+  intro q hq
+  exact ((family.chart i).hasStrictFDerivAt (family.sub i hq)
+    ((family.regular rect i hq).2 2)).hasFDerivAt.differentiableAt.differentiableWithinAt
+private abbrev RectSpace := Base × Base
+private def corner (i : Fin 4) (q : RectSpace) : Base :=
+  ![(q.1.1, q.2.1), (q.1.1, q.2.2), (q.1.2, q.2.1), (q.1.2, q.2.2)] i
+private theorem p196 (i : Fin 4) : Continuous (corner i) := by
+  fin_cases i
+  · exact continuous_fst.fst.prodMk continuous_snd.fst
+  · exact continuous_fst.fst.prodMk continuous_snd.snd
+  · exact continuous_fst.snd.prodMk continuous_snd.fst
+  · exact continuous_fst.snd.prodMk continuous_snd.snd
+private def p54 {F : Tripoly} {G : PlanePoly} (family : RootFamily F G)
+    (select : Fin 4 → family.roots) (q : RectSpace) : Fin 4 → ℂ :=
+  fun i => (family.chart (select i)).g (corner i q)
+private theorem p397 {F : Tripoly} {J : FourPoly} {K : ℕ}
+    (rect : p31 F J K) (hJ : J = 0) (family : RootFamily F rect.guard) :
+    ∃ (select : Fin 4 → family.roots) (V : Set RectSpace), IsOpen V ∧ V.Nonempty ∧
+      ∀ q ∈ V, (∀ i, corner i q ∈ family.U) ∧
+        p46 F q.1 q.2 (p54 family select q) := by
+  classical
+  let U : Set RectSpace := ⋂ i : Fin 4, corner i ⁻¹' family.U
+  have hU : IsOpen U := isOpen_iInter_of_finite (fun i =>
+    family.openU.preimage (p196 i))
+  have hu (q : U) (i : Fin 4) : corner i q.1 ∈ family.U :=
+    mem_iInter.mp q.2 i
+  let q₀ : U := ⟨((family.center.1, family.center.1), (family.center.2, family.center.2)),
+    mem_iInter.mpr (fun i => by
+      fin_cases i <;> exact family.center_mem)⟩
+  let locus (select : Fin 4 → family.roots) : Set U := {q |
+    p46 F q.1.1 q.1.2 (p54 family select q.1)}
+  have hclosed (select : Fin 4 → family.roots) : IsClosed (locus select) := by
+    let a (i : Fin 3) (j : Fin 4) (q : U) : ℂ :=
+      p2 F i (corner j q.1, p54 family select q.1 j)
+    have ha (i : Fin 3) (j : Fin 4) : Continuous (a i j) := by
+      have hj : Continuous (fun q : U => corner j q.1) :=
+        (p196 j).comp continuous_subtype_val
+      have hg : Continuous (fun q : U => p54 family select q.1 j) :=
+        (family.differentiableOn rect (select j)).continuousOn.comp_continuous hj
+          (fun q => hu q j)
+      exact (p101 (pderiv i F)).continuous.comp (hj.prodMk hg)
+    change IsClosed {q | a 1 0 q * a 0 1 q * a 0 2 q * a 1 3 q =
+      a 0 0 q * a 1 1 q * a 1 2 q * a 0 3 q}
+    exact isClosed_eq (((ha 1 0).mul (ha 0 1)).mul (ha 0 2) |>.mul (ha 1 3))
+      (((ha 0 0).mul (ha 1 1)).mul (ha 1 2) |>.mul (ha 0 3))
+  have hcover (q : U) : ∃ select : Fin 4 → family.roots, q ∈ locus select := by
+    have hguard (i : Fin 4) := (family.good _ (hu q i)).1
+    obtain ⟨w, hw, hs⟩ := rect.reverse q.1.1 q.1.2
+      (hguard 0) (hguard 1) (hguard 2) (hguard 3) (by simp [hJ, eval4])
+    have hz (i : Fin 4) : value F (corner i q.1, w i) = 0 := by
+      fin_cases i
+      · exact hw.1.1
+      · exact hw.2.1.1
+      · exact hw.2.2.1.1
+      · exact hw.2.2.2.1
+    choose select hselect using fun i => family.exhaustive _ (hu q i) _ (hz i)
+    have eqw : p54 family select q.1 = w := funext hselect
+    exact ⟨select, show p46 F q.1.1 q.1.2 _ by rw [eqw]; exact hs⟩
+  obtain ⟨select, _, V, ho, hn, hsub⟩ := p155
+    𝓛           locus (fun select _ => hclosed select) isOpen_univ
+    ⟨q₀, mem_univ q₀⟩ (fun q _ => by
+      obtain ⟨select, h⟩ := hcover q
+      exact ⟨select, 𝓲               _, h⟩)
+  refine ⟨select, Subtype.val '' V, hU.isOpenMap_subtype_val V ho, hn.image _, ?_⟩
+  rintro _ ⟨q, hq, rfl⟩
+  exact ⟨hu q, (hsub hq).2⟩
+private def p35 {F : Tripoly} {G : PlanePoly} (family : RootFamily F G)
+    (i : family.roots) (q : Base) : ℂ :=
+  p2 F 0 (q, (family.chart i).g q) / p2 F 1 (q, (family.chart i).g q)
+private theorem RootFamily.ratio_ne {F : Tripoly} {J : FourPoly} {K : ℕ}
+    (rect : p31 F J K) (family : RootFamily F rect.guard) (i : family.roots)
+    {q : Base} (hq : q ∈ family.U) : p35 family i q ≠ 0 :=
+  div_ne_zero ((family.regular rect i hq).2 0) ((family.regular rect i hq).2 1)
+private theorem RootFamily.ratio_differentiableOn {F : Tripoly} {J : FourPoly} {K : ℕ}
+    (rect : p31 F J K) (family : RootFamily F rect.guard) (i : family.roots) :
+    DifferentiableOn ℂ (p35 family i) family.U := by
+  intro q hq
+  have hg := ((family.differentiableOn rect i) q hq).differentiableAt (family.openU.mem_nhds hq)
+  have hp := differentiableAt_id.prodMk hg
+  have hpart (j : Fin 3) :
+      DifferentiableAt ℂ (fun q => p2 F j (q, (family.chart i).g q)) q :=
+    ((p101 (pderiv j F)) _).comp q hp
+  apply DifferentiableAt.differentiableWithinAt
+  change DifferentiableAt ℂ (fun t : Base =>
+    p2 F 0 (t, (family.chart i).g t) / p2 F 1 (t, (family.chart i).g t)) q
+  simp only [div_eq_mul_inv]
+  exact (hpart 0).mul ((hpart 1).inv (by exact (family.regular rect i hq).2 1))
+private theorem p469 {F : Tripoly} {J : FourPoly} {K : ℕ}
+    (rect : p31 F J K) (family : RootFamily F rect.guard)
+    (select : Fin 4 → family.roots) (q : RectSpace) (hq : ∀ i, corner i q ∈ family.U)
+    (hs : p46 F q.1 q.2 (p54 family select q)) :
+    p35 family (select 0) (corner 0 q) =
+      p35 family (select 1) (corner 1 q) * p35 family (select 2) (corner 2 q) /
+        p35 family (select 3) (corner 3 q) := by
+  let a (i : Fin 3) (j : Fin 4) :=
+    p2 F i (corner j q, p54 family select q j)
+  have hne (i : Fin 3) (j : Fin 4) : a i j ≠ 0 :=
+    (family.regular rect (select j) (hq j)).2 i
+  exact p468 (hne 1 0) (hne 1 1) (hne 1 2) (hne 0 3) (by
+    rw [p116, sub_eq_zero]
+    exact hs)
+private structure p180 (F : Tripoly) where
+  a : ℂ
+  b : ℂ
+  r : ℝ
+  r_pos : 0 < r
+  g : Base → ℂ
+  W : Set ℂ
+  openW : IsOpen W
+  memW : ∀ q ∈ ball a r ×ˢ ball b r, g q ∈ W
+  equation : ∀ q ∈ ball a r ×ˢ ball b r, ∀ z ∈ W, value F (q, z) = 0 ↔ g q = z
+  dx : Base → ℂ
+  dy : Base → ℂ
+  derivative : ∀ q ∈ ball a r ×ˢ ball b r, HasStrictFDerivAt g (linear₂ (dx q) (dy q)) q
+  dy_ne : ∀ q ∈ ball a r ×ˢ ball b r, dy q ≠ 0
+  P : ℂ → ℂ
+  Q : ℂ → ℂ
+  P_diff : DifferentiableOn ℂ P (ball a r)
+  Q_diff : DifferentiableOn ℂ Q (ball b r)
+  P_ne : ∀ x ∈ ball a r, P x ≠ 0
+  Q_ne : ∀ y ∈ ball b r, Q y ≠ 0
+  separate : ∀ q ∈ ball a r ×ˢ ball b r, dx q / dy q = P q.1 * Q q.2
+private theorem p413 {F : Tripoly} {J : FourPoly} {K : ℕ}
+    (rect : p31 F J K) (family : RootFamily F rect.guard)
+    (select : Fin 4 → family.roots) {V : Set RectSpace} (hV : IsOpen V) (hne : V.Nonempty)
+    (hvs : ∀ q ∈ V, (∀ i, corner i q ∈ family.U) ∧
+      p46 F q.1 q.2 (p54 family select q)) :
+    Nonempty (p180 F) := by
+  obtain ⟨v, hv⟩ := hne
+  let a := v.1.1
+  let b := v.2.1
+  let embed (q : Base) : RectSpace := ((q.1, v.1.2), (q.2, v.2.2))
+  have he : Continuous embed := by fun_prop
+  have hab : (a, b) ∈ embed ⁻¹' V := by simpa [a, b, embed] using hv
+  obtain ⟨r, hr, hball⟩ := Metric.mem_nhds_iff.mp ((hV.preimage he).mem_nhds hab)
+  let D := ball a r ×ˢ ball b r
+  have hD : D ⊆ embed ⁻¹' V := by rwa [show D = ball (a, b) r from ball_prod_same ..]
+  have hcorners (q : Base) (hq : q ∈ D) (i : Fin 4) := (hvs _ (hD hq)).1 i
+  have hfirst (q : Base) (hq : q ∈ D) : q ∈ family.U := hcorners q hq 0
+  have hleft (x : ℂ) (hx : x ∈ ball a r) : (x, v.2.2) ∈ family.U :=
+    hcorners (x, b) ⟨hx, mem_ball_self hr⟩ 1
+  have hright (y : ℂ) (hy : y ∈ ball b r) : (v.1.2, y) ∈ family.U :=
+    hcorners (a, y) ⟨mem_ball_self hr, hy⟩ 2
+  let c := family.chart (select 0)
+  let d := p35 family (select 3) (corner 3 v)
+  have hd : d ≠ 0 := family.ratio_ne rect (select 3) ((hvs v hv).1 3)
+  let P (x : ℂ) := p35 family (select 1) (x, v.2.2)
+  let Q (y : ℂ) := p35 family (select 2) (v.1.2, y) / d
+  have hP : DifferentiableOn ℂ P (ball a r) :=
+    (family.ratio_differentiableOn rect (select 1)).comp
+      (differentiable_id.prodMk (differentiable_const v.2.2)).differentiableOn hleft
+  have hQ : DifferentiableOn ℂ Q (ball b r) :=
+    ((family.ratio_differentiableOn rect (select 2)).comp
+      ((differentiable_const v.1.2).prodMk differentiable_id).differentiableOn hright).div_const d
+  have hs (q : Base) (hq : q ∈ D) := family.regular rect (select 0) (hfirst q hq)
+  have hc (q : Base) (hq : q ∈ D) : q ∈ c.U := family.sub (select 0) (hfirst q hq)
+  refine ⟨⟨a, b, r, hr, c.g, c.W, c.openW, fun q hq => c.memW q (hc q hq),
+    fun q hq => c.equation q (hc q hq),
+    fun q => graphX F (q, c.g q), fun q => graphY F (q, c.g q),
+    fun q hq => c.hasStrictFDerivAt (hc q hq) ((hs q hq).2 2), ?_,
+    P, Q, hP, hQ, fun x hx => family.ratio_ne rect (select 1) (hleft x hx),
+    fun y hy => div_ne_zero (family.ratio_ne rect (select 2) (hright y hy)) hd, ?_⟩⟩
+  · intro q hq
+    have hn : p2 F 1 (q, c.g q) ≠ 0 := (hs q hq).2 1
+    exact div_ne_zero (neg_ne_zero.mpr hn) ((hs q hq).2 2)
+  · intro q hq
+    have hz : p2 F 2 (q, c.g q) ≠ 0 := (hs q hq).2 2
+    have hy : p2 F 1 (q, c.g q) ≠ 0 := (hs q hq).2 1
+    have hratio : graphX F (q, c.g q) / graphY F (q, c.g q) =
+        p35 family (select 0) q := by
+      change (-p2 F 0 (q, c.g q) / p2 F 2 (q, c.g q)) /
+        (-p2 F 1 (q, c.g q) / p2 F 2 (q, c.g q)) =
+          p2 F 0 (q, c.g q) / p2 F 1 (q, c.g q)
+      field_simp
+    rw [hratio]
+    have h := p469 rect family select (embed q)
+      (hcorners q hq) (hvs _ (hD hq)).2
+    change p35 family (select 0) q = P q.1 * (p35 family (select 2) (v.1.2, q.2)) / d at h
+    simpa only [Q, div_eq_mul_inv, mul_assoc] using h
+private structure p125 (f : ℂ → ℂ) (a : ℂ) (r : ℝ) where
+  inv : ℂ → ℂ
+  radius : ℝ
+  positive : 0 < radius
+  mapsTo : MapsTo inv (ball 0 radius) (ball a r)
+  injective : InjOn inv (ball 0 radius)
+  derivative : ∀ u ∈ ball 0 radius, HasStrictDerivAt inv (f (inv u))⁻¹ u
+private theorem p125.continuousOn {f : ℂ → ℂ} {a : ℂ} {r : ℝ}
+    (c : p125 f a r) : ContinuousOn c.inv (ball 0 c.radius) :=
+  fun t ht => (c.derivative t ht).hasStrictFDerivAt.continuousAt.continuousWithinAt
+private theorem p242 {f : ℂ → ℂ} {a : ℂ} {r : ℝ} (hr : 0 < r)
+    (hf : DifferentiableOn ℂ f (ball a r)) (hn : ∀ t ∈ ball a r, f t ≠ 0) :
+    Nonempty (p125 f a r) := by
+  obtain ⟨primitive, hzero, hder⟩ := hf.isExactOn_ball.with_val_at a 0
+  have hdiff : DifferentiableOn ℂ primitive (ball a r) :=
+    fun t ht => (hder t ht).differentiableAt.differentiableWithinAt
+  have hstrict (t : ℂ) (ht : t ∈ ball a r) : HasStrictDerivAt primitive (f t) t := by
+    have h := (hdiff.analyticAt (isOpen_ball.mem_nhds ht)).hasStrictDerivAt
+    rwa [(hder t ht).deriv] at h
+  have ha : a ∈ ball a r := mem_ball_self hr
+  let hs := (hstrict a ha).hasStrictFDerivAt_equiv (hn a ha)
+  let e := hs.toOpenPartialHomeomorph primitive
+  have he₀ : a ∈ e.source := hs.mem_toOpenPartialHomeomorph_source
+  have ht₀ : (0 : ℂ) ∈ e.target := hzero ▸ hs.image_mem_toOpenPartialHomeomorph_target
+  have hsym : e.symm 0 = a := by
+    rw [← hzero]
+    exact e.left_inv he₀
+  have htarget : ∀ᶠ u in 𝓝 (0 : ℂ), u ∈ e.target := e.open_target.mem_nhds ht₀
+  have hmap : ∀ᶠ u in 𝓝 (0 : ℂ), e.symm u ∈ ball a r :=
+    (e.continuousAt_symm ht₀) (hsym ▸ ball_mem_nhds a hr)
+  obtain ⟨s, hs, hsub⟩ := Metric.mem_nhds_iff.mp (htarget.and hmap)
+  refine ⟨⟨e.symm, s, hs, fun _ hu => (hsub hu).2,
+    e.symm.injOn.mono (fun _ hu => (hsub hu).1), ?_⟩⟩
+  intro u hu
+  have ht : u ∈ e.target := (hsub hu).1
+  have hsource : e.symm u ∈ e.source := e.map_target ht
+  have hmem : e.symm u ∈ ball a r := (hsub hu).2
+  have hl : ∀ᶠ t in 𝓝 (e.symm u), e.symm (primitive t) = t :=
+    e.eventually_left_inverse hsource
+  have heq : primitive (e.symm u) = u := e.right_inv ht
+  simpa only [heq] using (hstrict _ hmem).to_local_left_inverse (hn _ hmem) hl
+private theorem p497 {g : Base → ℂ} {X Y : ℂ → ℂ}
+    {p : Base} {a b dx dy : ℂ}
+    (hg : HasStrictFDerivAt g (linear₂ a b) (X p.1, Y p.2))
+    (hx : HasStrictDerivAt X dx p.1) (hy : HasStrictDerivAt Y dy p.2) :
+    HasStrictFDerivAt (fun q : Base => g (X q.1, Y q.2)) (linear₂ (a * dx) (b * dy)) p := by
+  let A := (ContinuousLinearMap.toSpanSingleton ℂ dx).comp (ContinuousLinearMap.fst ℂ ℂ ℂ)
+  let B := (ContinuousLinearMap.toSpanSingleton ℂ dy).comp (ContinuousLinearMap.snd ℂ ℂ ℂ)
+  have hx' : HasStrictFDerivAt (fun q : Base => X q.1) A p :=
+    hx.hasStrictFDerivAt.comp p (ContinuousLinearMap.fst ℂ ℂ ℂ).hasStrictFDerivAt
+  have hy' : HasStrictFDerivAt (fun q : Base => Y q.2) B p :=
+    hy.hasStrictFDerivAt.comp p (ContinuousLinearMap.snd ℂ ℂ ℂ).hasStrictFDerivAt
+  have heq : (linear₂ a b).comp (A.prod B) = linear₂ (a * dx) (b * dy) := by
+    apply ContinuousLinearMap.ext
+    intro v
+    simp [A, B, ContinuousLinearMap.toSpanSingleton_apply, smul_eq_mul]
+    ring
+  rw [← heq]
+  exact hg.comp p (hx'.prodMk hy')
+private theorem p311 {F : Tripoly} {r : ℝ} (hr : 0 < r)
+    {X Y sectionMap : ℂ → ℂ} {W : Set ℂ} (hW : IsOpen W)
+    (hX : ContinuousOn X (ball 0 (r / 2))) (hY : ContinuousOn Y (ball 0 (r / 2)))
+    (hiX : InjOn X (ball 0 (r / 2))) (hiY : InjOn Y (ball 0 (r / 2)))
+    (hcenter : sectionMap 0 ∈ W) {d : ℂ} (hsection : HasStrictDerivAt sectionMap d 0) (hd : d ≠ 0)
+    (hzero : ∀ u ∈ ball (0 : ℂ) (r / 2), ∀ v ∈ ball (0 : ℂ) (r / 2), ∀ z ∈ W,
+      eval3 F (X u) (Y v) z = 0 ↔ sectionMap (u + v) = z) :
+    Nonempty (p15 F) := by
+  let hs := hsection.hasStrictFDerivAt_equiv hd
+  let e := hs.toOpenPartialHomeomorph sectionMap
+  have hmem : ∀ᶠ t in 𝓝 (0 : ℂ), t ∈ e.source := e.open_source.mem_nhds
+    hs.mem_toOpenPartialHomeomorph_source
+  have hval : ∀ᶠ t in 𝓝 (0 : ℂ), sectionMap t ∈ W :=
+    hsection.hasStrictFDerivAt.continuousAt (hW.mem_nhds hcenter)
+  obtain ⟨s, hs_pos, hs_sub⟩ := Metric.mem_nhds_iff.mp (hmem.and hval)
+  let ρ := min (r / 2) (s / 2)
+  have hρ : 0 < ρ := lt_min (half_pos hr) (half_pos hs_pos)
+  have hρr : ball (0 : ℂ) ρ ⊆ ball 0 (r / 2) := ball_subset_ball (min_le_left ..)
+  have hρs : ρ ≤ s / 2 := min_le_right ..
+  have hneg : MapsTo (fun w : ℂ => -w) (ball 0 ρ) (ball 0 s) := by
+    intro w hw
+    rw [mem_ball_zero_iff] at hw ⊢
+    rw [norm_neg]
+    linarith
+  have hsum {u v : ℂ} (hu : u ∈ ball (0 : ℂ) ρ) (hv : v ∈ ball (0 : ℂ) ρ) :
+      u + v ∈ ball (0 : ℂ) s := by
+    rw [mem_ball_zero_iff] at hu hv ⊢
+    exact (norm_add_le u v).trans_lt (by linarith)
+  have hi : InjOn sectionMap (ball 0 s) := e.injOn.mono (fun _ ht => (hs_sub ht).1)
+  have hc : ContinuousOn sectionMap (ball 0 s) :=
+    e.continuousOn.mono (fun _ ht => (hs_sub ht).1)
+  let Z (w : ℂ) := sectionMap (-w)
+  let coord : Fin 3 → ℂ → ℂ := ![X, Y, Z]
+  refine ⟨⟨ρ, hρ, coord, ?_, ?_, ?_⟩⟩
+  · intro i
+    fin_cases i
+    · exact hX.mono hρr
+    · exact hY.mono hρr
+    · exact hc.comp continuous_neg.continuousOn hneg
+  · intro i
+    fin_cases i
+    · exact hiX.mono hρr
+    · exact hiY.mono hρr
+    · exact hi.comp (fun _ _ _ _ h => neg_injective h) hneg
+  · intro u hu v hv w hw
+    change eval3 F (X u) (Y v) (sectionMap (-w)) = 0 ↔ u + v + w = 0
+    rw [hzero u (hρr hu) v (hρr hv) _ (hs_sub (hneg hw)).2]
+    constructor
+    · intro h
+      rw [hi (hsum hu hv) (hneg hw) h, neg_add_cancel]
+    · intro h
+      rw [eq_neg_of_add_eq_zero_left h]
+private theorem p310 {F : Tripoly} {r : ℝ} (hr : 0 < r)
+    {X Y : ℂ → ℂ} {k : Base → ℂ} {dk : Base → (Base →L[ℂ] ℂ)} {W : Set ℂ}
+    (hW : IsOpen W) (hX : ContinuousOn X (ball 0 r)) (hY : ContinuousOn Y (ball 0 r))
+    (hiX : InjOn X (ball 0 r)) (hiY : InjOn Y (ball 0 r)) (hcenter : k (0, 0) ∈ W)
+    (hvertical : dk (0, 0) (0, 1) ≠ 0)
+    (hder : ∀ p ∈ ball (0 : ℂ) r ×ˢ ball (0 : ℂ) r, HasStrictFDerivAt k (dk p) p)
+    (hdiff : ∀ p ∈ ball (0 : ℂ) r ×ˢ ball (0 : ℂ) r, dk p (1, -1) = 0)
+    (hzero : ∀ p ∈ ball (0 : ℂ) r ×ˢ ball (0 : ℂ) r, ∀ z ∈ W,
+      eval3 F (X p.1) (Y p.2) z = 0 ↔ k p = z) :
+    Nonempty (p15 F) := by
+  let sectionMap (t : ℂ) := k (0, t)
+  have h0 : (0, 0) ∈ ball (0 : ℂ) r ×ˢ ball (0 : ℂ) r := ⟨mem_ball_self hr, mem_ball_self hr⟩
+  have hv : HasStrictDerivAt (fun t : ℂ => ((0 : ℂ), t)) (0, 1) 0 :=
+    (hasStrictDerivAt_const 0 0).prodMk (hasStrictDerivAt_id 0)
+  have hd : HasStrictDerivAt sectionMap (dk (0, 0) (0, 1)) 0 :=
+    (hder (0, 0) h0).comp_hasStrictDerivAt 0 hv
+  have hsub : ball (0 : ℂ) (r / 2) ⊆ ball 0 r := ball_subset_ball (half_le_self hr.le)
+  refine p311 hr hW (hX.mono hsub) (hY.mono hsub) (hiX.mono hsub)
+    (hiY.mono hsub) hcenter hd hvertical ?_
+  intro u hu v hv' z hz
+  have hsection := p348 (a := (0 : ℂ)) (b := (0 : ℂ)) hr dk
+    (fun p hp => (hder p hp).hasFDerivAt) hdiff hu hv'
+  have hsum : k (u, v) = sectionMap (u + v) := by
+    simpa only [sub_zero, sectionMap] using hsection
+  rw [← hsum]
+  exact hzero (u, v) ⟨hsub hu, hsub hv'⟩ z hz
+private theorem straighten {F : Tripoly} (s : p180 F) : Nonempty (p15 F) := by
+  obtain ⟨cx⟩ := p242 s.r_pos s.P_diff s.P_ne
+  obtain ⟨cy⟩ := p242 (f := fun t => (s.Q t)⁻¹) s.r_pos
+    (s.Q_diff.inv s.Q_ne) (fun t ht => inv_ne_zero (s.Q_ne t ht))
+  let X := cx.inv
+  let Y := cy.inv
+  let r := min cx.radius cy.radius
+  have hr : 0 < r := lt_min cx.positive cy.positive
+  have hbx : ball (0 : ℂ) r ⊆ ball 0 cx.radius := ball_subset_ball (min_le_left ..)
+  have hby : ball (0 : ℂ) r ⊆ ball 0 cy.radius := ball_subset_ball (min_le_right ..)
+  let old (p : Base) : Base := (X p.1, Y p.2)
+  have hold {p : Base} (hp : p ∈ ball 0 r ×ˢ ball 0 r) :
+      old p ∈ ball s.a s.r ×ˢ ball s.b s.r :=
+    ⟨cx.mapsTo (hbx hp.1), cy.mapsTo (hby hp.2)⟩
+  let k := s.g ∘ old
+  let dk (p : Base) := linear₂ (s.dx (old p) * (s.P (X p.1))⁻¹)
+    (s.dy (old p) * s.Q (Y p.2))
+  have hk (p : Base) (hp : p ∈ ball 0 r ×ˢ ball 0 r) : HasStrictFDerivAt k (dk p) p :=
+    p497 (s.derivative _ (hold hp)) (cx.derivative _ (hbx hp.1))
+      (by simpa only [inv_inv] using cy.derivative _ (hby hp.2))
+  have hs (p : Base) (hp : p ∈ ball 0 r ×ˢ ball 0 r) : dk p (1, -1) = 0 := by
+    have hsep := (div_eq_iff (s.dy_ne _ (hold hp))).mp (s.separate _ (hold hp))
+    have hpne : s.P (X p.1) ≠ 0 := s.P_ne _ (hold hp).1
+    change s.dx (old p) = s.P (X p.1) * s.Q (Y p.2) * s.dy (old p) at hsep
+    simp only [dk, p245, mul_one, mul_neg, add_neg_eq_zero]
+    rw [hsep]
+    field_simp [hpne]
+  have h0 : (0, 0) ∈ ball (0 : ℂ) r ×ˢ ball (0 : ℂ) r := ⟨mem_ball_self hr, mem_ball_self hr⟩
+  have hver : dk (0, 0) (0, 1) ≠ 0 := by
+    simp only [dk, p245, mul_zero, mul_one, zero_add]
+    exact mul_ne_zero (s.dy_ne _ (hold h0)) (s.Q_ne _ (hold h0).2)
+  refine p310 (F := F) (X := X) (Y := Y) (k := k) (dk := dk) hr s.openW
+    (cx.continuousOn.mono hbx) (cy.continuousOn.mono hby) (cx.injective.mono hbx)
+    (cy.injective.mono hby) (s.memW (old (0, 0)) (hold h0)) hver hk hs ?_
+  intro p hp z hz
+  exact s.equation _ (hold hp) z hz
+theorem proof : p69 := by
+  unfold p69
+  intro F J K hF rect hJ
+  obtain ⟨family⟩ := p391 hF rect
+  obtain ⟨select, V, hV, hne, hsingular⟩ := p397 rect hJ family
+  obtain ⟨patch⟩ := p413 rect family select hV hne hsingular
+  exact straighten patch
+end
+end H3Campaign.T03
+namespace H3Campaign.T04
+open H3ElekesSzabo Filter Set MvPolynomial
+open scoped Polynomial.Bivariate Topology ContDiff BigOperators
+noncomputable section
+private theorem p496 {F P : Tripoly} (hF : Irreducible F) (hP : P ≠ 0)
+    (hdiv : F ∣ P) :
+    ∃ k : ℕ, 0 < k ∧ ∃ Q : Tripoly, ¬ F ∣ Q ∧ P = F ^ k * Q := by
+  obtain ⟨k, Q, hQ, h⟩ := WfDvdMonoid.max_power_factor hP hF
+  have hk : k ≠ 0 := by
+    rintro rfl
+    apply hQ
+    simpa [h] using hdiv
+  exact ⟨k, 𝕩                  hk, Q, hQ, h⟩
+private theorem p208 {F P Q : Tripoly} {k : ℕ}
+    (hk : 0 < k) (h : P = F ^ k * Q) {x y z : ℂ} (hQ : eval3 Q x y z ≠ 0) :
+    eval3 P x y z = 0 ↔ eval3 F x y z = 0 := by
+  simp only [eval3] at *
+  rw [h, map_mul, map_pow, mul_eq_zero, or_iff_left hQ]
+  exact ⟨eq_zero_of_pow_eq_zero, fun hz => by rw [hz, zero_pow hk.ne']⟩
+private theorem p65 {s : Set ℂ} (hs : s.Infinite)
+    {p : Polynomial ℂ} (hp : p ≠ 0) :
+    ∃ x ∈ s, p.eval x ≠ 0 := by
+  by_contra! h
+  exact hp (p.eq_zero_of_infinite_isRoot (hs.mono h))
+private theorem p373 {s t : Set ℂ} (hs : s.Infinite) (ht : t.Infinite)
+    {B : PlanePoly} (hB : B ≠ 0) :
+    ∃ x ∈ s, ∃ y ∈ t, eval2 B (x, y) ≠ 0 := by
+  let b := bivariate ℂ B
+  have hb : b ≠ 0 := by simpa only [map_zero] using (bivariate ℂ).injective.ne hB
+  obtain ⟨y, hy, hl⟩ := p65 ht (𝒯.mpr                               hb)
+  let g := b.map (𝒢                      y)
+  have hg : g ≠ 0 := by
+    intro hg
+    apply hl
+    simpa [g, 𝓀                   , 𝒷                         ] using
+      congrArg (fun p : Polynomial ℂ => p.coeff b.natDegree) hg
+  obtain ⟨x, hx, hxg⟩ := p65 hs hg
+  refine ⟨x, hx, y, hy, ?_⟩
+  rwa [eval2, ← p39, ← 𝒶                              ]
+private theorem p367 {F B : Tripoly} (hF : p3 F)
+    (hB : ¬ F ∣ B) :
+    ∃ E : PlanePoly, E ≠ 0 ∧ ∀ x y z,
+      eval3 F x y z = 0 → eval3 B x y z = 0 → eval2 E (x, y) = 0 := by
+  let perm : Equiv.Perm (Fin 3) := Equiv.addRight 1
+  let e := (𝓹                        ℂ perm).trans (𝒩                         ℂ 2)
+  let f := e F
+  let b := e B
+  have hf : Irreducible f := (MulEquiv.irreducible_iff e.toMulEquiv).mpr hF.1
+  have hdf : f.natDegree ≠ 0 := by
+    have he := 𝔾                                         (p := F) perm.injective 2
+    change (𝓰                   perm F).degreeOf 0 = F.degreeOf 2 at he
+    change ((𝒩                         ℂ 2) (𝓰                   perm F)).natDegree ≠ 0
+    rw [𝓌                                  , he]
+    exact (hF.2 2).ne'
+  have hnd : ¬ f ∣ b := by
+    intro h
+    exact hB (by simpa [f, b] using map_dvd e.symm h)
+  refine ⟨f.resultant b, p118 hf hdf hnd, ?_⟩
+  intro x y z hx hb
+  obtain ⟨a, c, _, _, hac⟩ :=
+    𝓥                                            f b le_rfl le_rfl (Or.inl hdf)
+  let ev := 𝒢                      z |>.comp (Ň                     (𝒜                 ![x, y]))
+  have hev (P : Tripoly) : ev (e P) = eval3 P x y z := by
+    change (((𝒩                         ℂ 2) (𝓰                   perm P)).map
+      (𝒜                 ![x, y])).eval z = _
+    rw [← 𝓵                                 , 𝓺                       ]
+    have hp : Fin.cons z ![x, y] ∘ perm = ![x, y, z] := by
+      funext i
+      fin_cases i <;> rfl
+    rw [hp, eval3]
+  have h := congrArg ev hac
+  simpa [map_mul, map_add, f, b, hev, hx, hb, ev, eval2] using h.symm
+private theorem p286 {F B : Tripoly} (hF : p3 F)
+    (hB : ¬ F ∣ B) (c : p15 F) :
+    ∃ t : Fin 3 → ℂ, (∀ i, t i ∈ Metric.ball 0 c.radius) ∧
+      t 0 + t 1 + t 2 = 0 ∧
+      eval3 B (c.coord 0 (t 0)) (c.coord 1 (t 1)) (c.coord 2 (t 2)) ≠ 0 := by
+  obtain ⟨E, hE, heval⟩ := p367 hF hB
+  let T := Metric.ball (0 : ℂ) (c.radius / 2)
+  have hr : 0 < c.radius / 2 := half_pos c.positive
+  have ht : T.Infinite := infinite_of_mem_nhds _ (Metric.ball_mem_nhds _ hr)
+  have hsub : T ⊆ Metric.ball 0 c.radius := Metric.ball_subset_ball (by linarith [c.positive])
+  have hinf (i : Fin 3) : (c.coord i '' T).Infinite :=
+    ht.image (c.injective i |>.mono hsub)
+  obtain ⟨_, ⟨u, hu, rfl⟩, _, ⟨v, hv, rfl⟩, hz⟩ :=
+    p373 (hinf 0) (hinf 1) hE
+  let w := -(u + v)
+  have hw : w ∈ Metric.ball 0 c.radius := by
+    have hu' : ‖u‖ < c.radius / 2 := by simpa [T, Metric.mem_ball, dist_zero_right] using hu
+    have hv' : ‖v‖ < c.radius / 2 := by simpa [T, Metric.mem_ball, dist_zero_right] using hv
+    rw [Metric.mem_ball, dist_zero_right, show w = -(u + v) by rfl, norm_neg]
+    exact (norm_add_le _ _).trans_lt (by linarith)
+  have hs : u + v + w = 0 := add_neg_cancel _
+  have hzF := (c.equation u (hsub hu) v (hsub hv) w hw).mpr hs
+  refine ⟨![u, v, w], ?_, hs, fun hb => hz (heval _ _ _ hzF hb)⟩
+  intro i
+  fin_cases i
+  · exact hsub hu
+  · exact hsub hv
+  · exact hw
+private def p34 : PlanePoly ≃+* ℂ[X][Y] :=
+  (𝓹                        ℂ (Equiv.swap (0 : Fin 2) 1)).toRingEquiv.trans (bivariate ℂ)
+private theorem p253 {G : PlanePoly} (h : Irreducible G) :
+    Irreducible (p34 G) :=
+  (MulEquiv.irreducible_iff p34.toMulEquiv).mpr h
+private theorem p354 (G : PlanePoly) (x y : ℂ) :
+    (p34 G).evalEval x y = 𝒜                 ![x, y] G := by
+  change (bivariate ℂ (𝓰                   (Equiv.swap (0 : Fin 2) 1) G)).evalEval x y = _
+  have h : ![y, x] ∘ Equiv.swap (0 : Fin 2) 1 = ![x, y] := by
+    funext i
+    fin_cases i <;> rfl
+  rw [p39, 𝓺                       , h]
+private theorem p432 {g : Polynomial ℂ} (h : Irreducible (𝒥            g)) :
+    Irreducible g := by
+  refine ⟨fun hu => h.not_isUnit (hu.map 𝒥           ), ?_⟩
+  intro a b hab
+  have he : 𝒥            g = 𝒥            a * 𝒥            b := by rw [hab, map_mul]
+  exact (h.isUnit_or_isUnit he).imp 𝔏.mp                   𝔏.mp                  
+private theorem p254 (G : PlanePoly) (hG : Irreducible G)
+    (hd : 2 ≤ G.totalDegree) : (p34 G).natDegree ≠ 0 := by
+  intro hz
+  let g := (p34 G).coeff 0
+  have he : p34 G = 𝒥            g := 𝓱                                    hz
+  have hg : Irreducible g := p432 (he ▸ p253 hG)
+  have hdeg : g.natDegree = 1 := (IsAlgClosed.splits g).natDegree_eq_one_of_irreducible hg
+  obtain ⟨a, b, hab⟩ := Ŏ                                                hdeg.le
+  have he' : p34 (𝓔              a * 𝔛              0 + 𝓔              b) =
+      𝒥            g := by
+    rw [hab]
+    have hX : (𝒩                         ℂ 1) (𝔛              (1 : Fin 2)) =
+        𝒥            (𝔛              (0 : Fin 1)) :=
+      Ĥ                                (j := (0 : Fin 1))
+    have hC (z : ℂ) : 𝒩                         ℂ 1 (𝓔              z) =
+        𝒥            (𝓔              z) := by simp [ģ                              ]
+    simp [p34, bivariate, hX, hC, 𝓋                          ]
+  have hGe := p34.injective (he.trans he'.symm)
+  have hbound : (𝓔              a * 𝔛              (0 : Fin 2) + 𝓔              b).totalDegree ≤ 1 :=
+    (𝔀                            _ _).trans (max_le
+      ((𝒻                            _ _).trans (by simp)) (by simp))
+  rw [hGe] at hd
+  omega
+private def fibre (g : ℂ[X][Y]) (x : ℂ) : Polynomial ℂ :=
+  g.map (𝒢                      x)
+private theorem eval_fibre (g : ℂ[X][Y]) (x y : ℂ) :
+    (fibre g x).eval y = g.evalEval x y :=
+  𝒶                               x y g
+private def fibreGuard (g : ℂ[X][Y]) : Polynomial ℂ :=
+  g.leadingCoeff * g.resultant g.derivative
+private theorem p403 {G : PlanePoly} (hG : Irreducible G) (hd : 2 ≤ G.totalDegree) :
+    fibreGuard (p34 G) ≠ 0 := by
+  let g := p34 G
+  have hg : Irreducible g := p253 hG
+  have hdeg : g.natDegree ≠ 0 := p254 G hG hd
+  have hnd : ¬ g ∣ g.derivative := by
+    intro h
+    have hl := ľ                              h (ř.mpr                             hdeg)
+    exact (ŀ                                  hdeg).not_ge hl
+  exact mul_ne_zero (𝒯.mpr                               hg.ne_zero)
+    (p118 hg hdeg hnd)
+private theorem good_fibre {g : ℂ[X][Y]} {x : ℂ} (h : (fibreGuard g).eval x ≠ 0)
+    (hdeg : g.natDegree ≠ 0) :
+    (fibre g x).natDegree = g.natDegree ∧
+      ∀ y, (fibre g x).IsRoot y → ¬ (fibre g x).derivative.IsRoot y := by
+  rw [fibreGuard, 𝔐                  , mul_ne_zero_iff] at h
+  have hdeg' : (fibre g x).natDegree = g.natDegree := by
+    refine le_antisymm 𝒿                           (𝓠                                  ?_)
+    simpa [fibre, 𝓀                   , 𝒷                         ] using h.1
+  refine ⟨hdeg', fun y hy hy' => h.2 ?_⟩
+  exact (p111 (𝒢                      x) hdeg' hdeg le_rfl).mpr
+    ⟨y, hy, by simpa only [𝓨                , fibre, 𝕱                        ] using hy'⟩
+private theorem p209 (P : Tripoly) (a : Fin 3 → ℂ) :
+    eval3 P (a 0) (a 1) (a 2) = 𝒜                 a P := by
+  have he : ![a 0, a 1, a 2] = a := by
+    funext i
+    fin_cases i <;> rfl
+  simp only [eval3, he]
+private def coordGuard (i : Fin 3) (g : Polynomial ℂ) : Tripoly :=
+  𝓰                   (fun _ : Fin 1 => i) ((𝓋                           ℂ (Fin 1)).symm g)
+private theorem p351 (a : Fin 3 → ℂ) (i : Fin 3) (g : Polynomial ℂ) :
+    𝒜                 a (coordGuard i g) = g.eval (a i) := by
+  rw [coordGuard, 𝓺                       , 𝖐                ]
+  simpa only [MvPolynomial.eval₂_id, Polynomial.eval₂_id] using
+    (MvPolynomial.eval₂_const_uniqueAlgEquiv_symm (φ := RingHom.id ℂ) (f := g) (a := a i))
+private theorem p247 {F H : Tripoly} (hF : p3 F) (hH : H ≠ 0)
+    {i : Fin 3} (hi : i ∉ H.vars) : ¬ F ∣ H := by
+  classical
+  rintro ⟨R, rfl⟩
+  have hz : (F * R).degreeOf i = 0 := by
+    by_contra hn
+    exact hi (𝔹.mpr                                          hn)
+  rw [Ĩ                            hF.1.ne_zero (right_ne_zero_of_mul hH)] at hz
+  have hpos := hF.2 i
+  omega
+private theorem p325 {F : Tripoly} (hF : p3 F)
+    (i : Fin 3) {g : Polynomial ℂ} (hg : g ≠ 0) : ¬ F ∣ coordGuard i g := by
+  classical
+  let j : Fin 3 := if i = 0 then 1 else 0
+  have hji : j ≠ i := by
+    dsimp [j]
+    split_ifs with h
+    · simp [h]
+    · exact Ne.symm h
+  have hne : coordGuard i g ≠ 0 := by
+    let e := (𝓋                           ℂ (Fin 1)).symm
+    have hinj : 𝒦                  (fun _ : Fin 1 => i) := fun _ _ _ => Subsingleton.elim _ _
+    have h := (Ę                             _ hinj).comp e.injective
+    simpa only [coordGuard, 𝕗                  , e, map_zero] using h.ne hg
+  apply p247 hF hne (i := j)
+  intro h
+  obtain ⟨_, _, hi⟩ := 𝒪.mp                (ď                        _ _ h)
+  exact hji hi.symm
+private def xcoord (i : Fin 3) : Tripoly := 𝔛              i
+private theorem p143 {F : Tripoly} (hF : p3 F) {i j k : Fin 3}
+    (hij : i ≠ j) (hki : k ≠ i) (hkj : k ≠ j) : ¬ F ∣ xcoord i - xcoord j := by
+  classical
+  have hne : xcoord i - xcoord j ≠ 0 := sub_ne_zero.mpr (ĭ.ne                        hij)
+  apply p247 hF hne (i := k)
+  intro hk
+  have hm := Ď                            (xcoord i) hk
+  simp [xcoord, hki, hkj] at hm
+private theorem p312 {F Q : Tripoly} (hF : p3 F)
+    (hQ : ¬ F ∣ Q) (c : p15 F) (g : Fin 3 → Polynomial ℂ) (hg : ∀ i, g i ≠ 0) :
+    ∃ t : Fin 3 → ℂ, (∀ i, t i ∈ Metric.ball 0 c.radius) ∧
+      t 0 + t 1 + t 2 = 0 ∧
+      let a := fun i => c.coord i (t i)
+      𝒦                  a ∧ 𝒜                 a Q ≠ 0 ∧ ∀ i, (g i).eval (a i) ≠ 0 := by
+  classical
+  let D₀₁ := xcoord 0 - xcoord 1
+  let D₀₂ := xcoord 0 - xcoord 2
+  let D₁₂ := xcoord 1 - xcoord 2
+  let Q' := if Q.totalDegree = 0 then 1 else Q
+  have hQ' : ¬ F ∣ Q' := by
+    dsimp [Q']
+    split_ifs
+    · exact fun h => hF.1.not_isUnit (isUnit_of_dvd_one h)
+    · exact hQ
+  let B := Q' * (D₀₁ * (D₀₂ * D₁₂)) * ∏ i, coordGuard i (g i)
+  have h₀₁ : ¬ F ∣ D₀₁ := p143 hF (k := 2) (by decide) (by decide) (by decide)
+  have h₀₂ : ¬ F ∣ D₀₂ := p143 hF (k := 1) (by decide) (by decide) (by decide)
+  have h₁₂ : ¬ F ∣ D₁₂ := p143 hF (k := 0) (by decide) (by decide) (by decide)
+  have hp := hF.1.prime
+  have hB : ¬ F ∣ B := by
+    simp only [B, hp.dvd_mul, hp.dvd_finsetProd_iff, hQ', h₀₁, h₀₂, h₁₂, false_or]
+    exact fun ⟨i, _, hi⟩ => p325 hF i (hg i) hi
+  obtain ⟨t, ht, hs, htB⟩ := p286 hF hB c
+  let a := fun i => c.coord i (t i)
+  have ht' : 𝒜                 a B ≠ 0 :=
+    (p209 B a) ▸ htB
+  simp only [B, D₀₁, D₀₂, D₁₂, map_mul, map_sub, xcoord, Ħ                  ,
+    mul_ne_zero_iff, map_prod, 𝔟                      , p351, 𝓲              ,
+    true_implies, sub_ne_zero] at ht'
+  obtain ⟨⟨hQval, h01, h02, h12⟩, hg'⟩ := ht'
+  have hQne : eval a Q ≠ 0 := by
+    by_cases h : Q.totalDegree = 0
+    · have hc := totalDegree_eq_zero_iff_eq_C.mp h
+      have hcoef : Q.coeff 0 ≠ 0 := by
+        intro hz
+        apply hQ
+        rw [hc, hz, map_zero]
+        exact dvd_zero _
+      rwa [hc, eval_C]
+    · simpa only [Q', if_neg h] using hQval
+  have ha : 𝒦                  a := by
+    intro i j h
+    fin_cases i <;> fin_cases j
+    all_goals first | rfl | exact (h01 h).elim | exact (h01 h.symm).elim |
+      exact (h02 h).elim | exact (h02 h.symm).elim |
+      exact (h12 h).elim | exact (h12 h.symm).elim
+  exact ⟨t, ht, hs, ha, hQne, hg'⟩
+private theorem p137 (g : Polynomial ℂ) (n : ℕ∞ω) :
+    ContDiff ℂ n g.eval := by
+  simp only [𝕦                           ]
+  exact ContDiff.sum (fun i _ => contDiff_const.mul (contDiff_id.pow i))
+private theorem p138 (g : ℂ[X][Y]) (n : ℕ∞ω) :
+    ContDiff ℂ n (fun p : ℂ × ℂ => g.evalEval p.1 p.2) := by
+  have he (p : ℂ × ℂ) : g.evalEval p.1 p.2 =
+      ∑ i ∈ 𝕆            (g.natDegree + 1), (g.coeff i).eval p.1 * p.2 ^ i := by
+    simp only [ŕ                  , 𝕦                            (p := g), 𝔰                        ,
+      𝔐                  , ŏ                  , 𝔜                ]
+  simp only [he]
+  refine ContDiff.sum (fun i _ => ?_)
+  exact ((p137 (g.coeff i) n).comp contDiff_fst).mul (contDiff_snd.pow i)
+private theorem p406 (g : ℂ[X][Y]) (x y : ℂ) :
+    fderiv ℂ (fun p : ℂ × ℂ => g.evalEval p.1 p.2) (x, y) (0, 1) =
+      (fibre g x).derivative.eval y := by
+  let f := fun p : ℂ × ℂ => g.evalEval p.1 p.2
+  have hdf : DifferentiableAt ℂ f (x, y) :=
+    (p138 g 1).differentiable (by decide) _
+  have hdy : HasDerivAt (fun t : ℂ => (x, t)) (0, 1) y :=
+    (hasDerivAt_const y x).prodMk (hasDerivAt_id y)
+  have h := hdf.hasFDerivAt.comp_hasDerivAt y hdy
+  have he : f ∘ (fun t : ℂ => (x, t)) = (fibre g x).eval := by
+    funext t
+    exact (𝒶                               x t g).symm
+  rw [he] at h
+  exact h.unique ((fibre g x).hasDerivAt y)
+private theorem p407 {g : ℂ[X][Y]} {x y : ℂ}
+    (h : ¬ (fibre g x).derivative.IsRoot y) :
+    (fderiv ℂ (fun p : ℂ × ℂ => g.evalEval p.1 p.2) (x, y) ∘L
+      ContinuousLinearMap.inr ℂ ℂ ℂ).IsInvertible := by
+  let l := fderiv ℂ (fun p : ℂ × ℂ => g.evalEval p.1 p.2) (x, y) ∘L
+    ContinuousLinearMap.inr ℂ ℂ ℂ
+  have hl : l 1 = (fibre g x).derivative.eval y := p406 g x y
+  have hn : l 1 ≠ 0 := hl.trans_ne h
+  refine ⟨ContinuousLinearEquiv.unitsEquivAut ℂ (Units.mk0 (l 1) hn), ?_⟩
+  apply ContinuousLinearMap.ext
+  intro t
+  change t * l 1 = l t
+  simpa using (l.map_smul t (1 : ℂ)).symm
+private theorem p489 {g : ℂ[X][Y]} {x y : ℂ}
+    (hy : (fibre g x).IsRoot y) (hs : ¬ (fibre g x).derivative.IsRoot y) :
+    ∃ b : ℂ → ℂ,
+      (∀ᶠ t in 𝓝 x, ContinuousAt b t ∧ (fibre g t).IsRoot (b t)) ∧
+      (∀ᶠ z : ℂ × ℂ in 𝓝 (x, y), (fibre g z.1).IsRoot z.2 ↔ b z.1 = z.2) := by
+  let h := (p138 g (1 : ℕ∞ω)).contDiffAt (x := (x, y))
+  let hi := p407 hs
+  have h0 : (1 : ℕ∞ω) ≠ 0 := by decide
+  let b := h.implicitFunction h0 hi
+  have hval : g.evalEval x y = 0 := (𝒶                               x y g).symm.trans hy
+  have hcont := (h.contDiffAt_implicitFunction h0 hi).eventually (by decide)
+  have hb := h.eventually_apply_implicitFunction h0 hi
+  refine ⟨b, ?_, ?_⟩
+  · filter_upwards [hcont, hb] with t ht ht'
+    refine ⟨ht.continuousAt, ?_⟩
+    exact (𝒶                               t (b t) g).trans (ht'.trans hval)
+  · filter_upwards [h.eventually_apply_eq_iff_implicitFunction h0 hi] with z hz
+    simpa only [hval, b, 𝓨                , fibre, 𝒶                              ] using hz
+private theorem p405 (g : ℂ[X][Y]) (x : ℂ)
+    (hdeg : g.natDegree ≠ 0)
+    (hstable : ∀ᶠ t in 𝓝 x, (fibre g t).natDegree = g.natDegree) :
+    ∃ R : ℝ, ∀ᶠ t in 𝓝 x, ∀ y, (fibre g t).IsRoot y → y ∈ Metric.closedBall 0 R := by
+  let n := g.natDegree
+  let B := fun t : ℂ =>
+    (𝕆            n).sup (fun i => ‖(g.coeff i).eval t‖₊) / ‖g.leadingCoeff.eval t‖₊ + 1
+  have hnonzero : fibre g x ≠ 0 := by
+    intro he
+    exact hdeg (hstable.self_of_nhds.symm.trans (by rw [he, 𝓷                        ]))
+  have hlead : g.leadingCoeff.eval x ≠ 0 := by
+    have h := 𝒯.mpr                               hnonzero
+    rwa [← 𝒷                         , hstable.self_of_nhds, fibre, 𝓀                   ,
+      𝒷                         ] at h
+  have hn (p : Polynomial ℂ) : Continuous (fun t : ℂ => ‖p.eval t‖₊) :=
+    (p137 p 1).continuous.nnnorm
+  have hc : ContinuousAt B x :=
+    ((Continuous.finset_sup_apply (fun i _ => hn (g.coeff i))).continuousAt.div
+      (hn g.leadingCoeff).continuousAt (nnnorm_ne_zero_iff.mpr hlead)).add continuousAt_const
+  have hlt : ∀ᶠ t in 𝓝 x, B t < B x + 1 :=
+    hc.eventually_lt continuousAt_const (by simp)
+  refine ⟨((B x + 1 : NNReal) : ℝ), ?_⟩
+  filter_upwards [hstable, hlt] with t ht hlt
+  intro y hy
+  have hne : fibre g t ≠ 0 := by
+    intro he
+    exact hdeg (ht.symm.trans (by rw [he, 𝓷                        ]))
+  have he : (fibre g t).cauchyBound = B t := by
+    rw [𝕺                     , ← 𝒷                         , ht]
+    simp only [fibre, 𝓀                   , 𝒷                         , B, n]
+    rfl
+  have hy' := (hy.norm_lt_cauchyBound hne).trans (show (fibre g t).cauchyBound < B x + 1 by rwa [he])
+  rw [Metric.mem_closedBall, dist_zero_right]
+  exact_mod_cast hy'.le
+private theorem p404 (g : ℂ[X][Y]) (x : ℂ) (hdeg : g.natDegree ≠ 0)
+    (hstable : ∀ᶠ t in 𝓝 x, (fibre g t).natDegree = g.natDegree)
+    (hsimple : ∀ y, (fibre g x).IsRoot y → ¬ (fibre g x).derivative.IsRoot y) :
+    ∃ (I : Finset ℂ) (b : I → ℂ → ℂ) (r : ℝ), 0 < r ∧
+      (∀ i, ContinuousOn (b i) (Metric.ball x r)) ∧
+      ∀ t ∈ Metric.ball x r, ∀ y : ℂ, (fibre g t).IsRoot y ↔ ∃ i, b i t = y := by
+  classical
+  let I := (fibre g x).roots.toFinset
+  have hne : fibre g x ≠ 0 := by
+    intro he
+    exact hdeg (hstable.self_of_nhds.symm.trans (by rw [he, 𝓷                        ]))
+  have hmem (y : ℂ) : y ∈ I ↔ (fibre g x).IsRoot y := by
+    simp [I, 𝒲                    hne]
+  have hbranches (a : I) := p489 ((hmem a).mp a.2) (hsimple a ((hmem a).mp a.2))
+  choose b hcont heq using hbranches
+  have hbox (a : I) : ∃ r > 0, ∀ z ∈ Metric.ball (x, (a : ℂ)) r,
+      (fibre g z.1).IsRoot z.2 ↔ b a z.1 = z.2 :=
+    Metric.eventually_nhds_iff_ball.mp (heq a)
+  choose r hr hball using hbox
+  let V := ⋃ a : I, Metric.ball (a : ℂ) (r a)
+  have hV : IsOpen V := isOpen_iUnion (fun _ => Metric.isOpen_ball)
+  obtain ⟨R, hR⟩ := p405 g x hdeg hstable
+  let K := Metric.closedBall (0 : ℂ) R \ V
+  have hK : IsCompact K := (isCompact_closedBall _ _).diff hV
+  have hnonroot (y : ℂ) (hy : y ∈ K) : ¬ (fibre g x).IsRoot y := by
+    intro h
+    let a : I := ⟨y, (hmem y).mpr h⟩
+    exact hy.2 (𝖁.mpr              ⟨a, Metric.mem_ball_self (hr a)⟩)
+  have hnear : ∀ᶠ t in 𝓝 x, ∀ y ∈ K, ¬ (fibre g t).IsRoot y := by
+    apply hK.eventually_forall_of_forall_eventually
+    intro y hy
+    have hc := (p138 g 1).continuous.continuousAt (x := (x, y))
+    have hn' : g.evalEval x y ≠ 0 := by
+      simpa only [𝓨                , fibre, 𝒶                              ] using hnonroot y hy
+    simpa only [𝓨                , fibre, 𝒶                              ] using hc.eventually_ne hn'
+  have hlocal := 𝓜.mpr                     hcont
+  have hsmall : ∀ᶠ t in 𝓝 x, ∀ a : I, t ∈ Metric.ball x (r a) :=
+    𝓜.mpr                     (fun a => Metric.ball_mem_nhds x (hr a))
+  obtain ⟨s, hs, hall⟩ := Metric.eventually_nhds_iff_ball.mp
+    (hlocal.and (hsmall.and (hR.and hnear)))
+  refine ⟨I, b, s, hs, fun a t ht => ((hall t ht).1 a).1.continuousWithinAt, ?_⟩
+  intro t ht y
+  obtain ⟨hc, hm, hbound, hout⟩ := hall t ht
+  constructor
+  · intro hy
+    have hV' : y ∈ V := by
+      by_contra hn'
+      exact hout y ⟨hbound y hy, hn'⟩ hy
+    obtain ⟨a, ha⟩ := 𝖁.mp              hV'
+    have ha' : (t, y) ∈ Metric.ball (x, (a : ℂ)) (r a) := by
+      rw [Metric.mem_ball, Prod.dist_eq, max_lt_iff]
+      exact ⟨hm a, ha⟩
+    exact ⟨a, (hball a (t, y) ha').mp hy⟩
+  · rintro ⟨a, rfl⟩
+    exact (hc a).2
+private def p32 (a b c : Fin 2 → ℂ) : ℂ :=
+  (b 0 - a 0) * (c 1 - a 1) - (b 1 - a 1) * (c 0 - a 0)
+private theorem p416 {a b c : (Fin 2 → ℂ)} (hab : a 0 ≠ b 0) :
+    (∃ l, p16 l a ∧ p16 l b ∧ p16 l c) ↔
+      p32 a b c = 0 := by
+  constructor
+  · rintro ⟨⟨s, t⟩, ha, hb, hc⟩
+    unfold p16 p4 at ha hb hc
+    unfold p32
+    rw [← ha, ← hb, ← hc]
+    ring
+  · intro hh
+    let s := (b 1 - a 1) / (b 0 - a 0)
+    have h₁ : s * (b 0 - a 0) = b 1 - a 1 :=
+      div_mul_cancel₀ _ (sub_ne_zero.mpr hab.symm)
+    have h₂ : s * (c 0 - a 0) = c 1 - a 1 := by
+      dsimp [s]
+      field_simp [sub_ne_zero.mpr hab.symm]
+      unfold p32 at hh
+      linear_combination -hh
+    refine ⟨(s, a 1 - s * a 0), ?_, ?_, ?_⟩ <;> unfold p16 p4 <;> dsimp
+    · ring
+    · linear_combination h₁
+    · linear_combination h₂
+private theorem p235 {P : Fin 3 → Prop} : (∀ i, P i) ↔ P 0 ∧ P 1 ∧ P 2 := by
+  constructor
+  · intro h
+    exact ⟨h 0, h 1, h 2⟩
+  · rintro ⟨h₀, h₁, h₂⟩ i
+    fin_cases i
+    · exact h₀
+    · exact h₁
+    · exact h₂
+private theorem p499 {i j k : Fin 3} (hij : i ≠ j) (hik : i ≠ k) (hjk : j ≠ k) :
+    𝒦                  ![i, j, k] := by
+  intro a b hab
+  fin_cases a <;> fin_cases b
+  all_goals first | rfl | exact (hij hab).elim | exact (hij hab.symm).elim |
+    exact (hik hab).elim | exact (hik hab.symm).elim |
+    exact (hjk hab).elim | exact (hjk hab.symm).elim
+private theorem p283 {q : (Fin 3 × ℤ) → (Fin 2 → ℂ)}
+    {L : Set (Fin 3 × ℤ)}
+    (h : ∀ x y z : ℤ, ((0, x) : Fin 3 × ℤ) ∈ L → ((1, y) : Fin 3 × ℤ) ∈ L →
+      ((2, z) : Fin 3 × ℤ) ∈ L →
+      ((∃ l, p16 l (q (0, x)) ∧ p16 l (q (1, y)) ∧
+        p16 l (q (2, z))) ↔ x + y + z = 0)) :
+    p50 q L := by
+  intro a ha b hb c hc hab hac hbc
+  let f : Fin 3 → Fin 3 × ℤ := ![a, b, c]
+  have hm : ∀ i, f i ∈ L := p235.mpr ⟨ha, hb, hc⟩
+  have hcol : (fun i => (f i).1) = ![a.1, b.1, c.1] := by
+    funext i
+    fin_cases i <;> rfl
+  have hi : 𝒦                  (fun i => (f i).1) := hcol ▸ p499 hab hac hbc
+  let e := Equiv.ofBijective (fun i => (f i).1) ⟨hi, 𝔁                              hi⟩
+  let j : Fin 3 → ℤ := fun i => (f (e.symm i)).2
+  have hj (i : Fin 3) : (i, j i) = f (e.symm i) :=
+    Prod.ext (e.apply_symm_apply i).symm rfl
+  have hjm (i : Fin 3) : (i, j i) ∈ L := hj i ▸ hm (e.symm i)
+  have hlines : (∃ l, ∀ i, p16 l (q (f i))) ↔
+      ∃ l, ∀ i, p16 l (q (i, j i)) := by
+    constructor
+    · rintro ⟨l, hl⟩
+      exact ⟨l, fun i => hj i ▸ hl (e.symm i)⟩
+    · rintro ⟨l, hl⟩
+      refine ⟨l, fun i => ?_⟩
+      obtain ⟨k, rfl⟩ := e.symm.surjective i
+      exact hj k ▸ hl k
+  have hs : j 0 + j 1 + j 2 = a.2 + b.2 + c.2 := by
+    have he := e.symm.sum_comp (fun i => (f i).2)
+    rw [Fin.sum_univ_three, Fin.sum_univ_three] at he
+    exact he
+  have hl := h (j 0) (j 1) (j 2) (hjm 0) (hjm 1) (hjm 2)
+  simp only [p235] at hlines
+  exact hlines.trans (hs ▸ hl)
+private theorem p448 (m : ℕ) {a : Fin 3 × ℤ} (ha : a ∈ p12 m) :
+    ‖(a.2 : ℂ)‖ ≤ (m : ℝ) + 5 := by
+  change -(m : ℤ) - 5 ≤ a.2 ∧ a.2 ≤ (m : ℤ) + 5 at ha
+  rw [← Complex.ofReal_intCast, 𝖑                , ă               , abs_le]
+  constructor
+  · have h : -((m : ℝ) + 5) ≤ (a.2 : ℝ) := by exact_mod_cast (show -((m : ℤ) + 5) ≤ a.2 by omega)
+    exact h
+  · exact_mod_cast ha.2
+private theorem p431 (m : ℕ) {r : ℝ} (hr : 0 < r) :
+    ∃ δ : ℂ, δ ≠ 0 ∧ ∀ a ∈ p12 m, (a.2 : ℂ) * δ ∈ Metric.ball 0 r := by
+  let t : ℝ := r / ((m : ℝ) + 6)
+  have ht : 0 < t := by dsimp [t]; positivity
+  refine ⟨(t : ℂ), by exact_mod_cast ht.ne', fun a ha => ?_⟩
+  rw [Metric.mem_ball, dist_zero_right, norm_mul, 𝖑                , ă               , abs_of_pos ht]
+  calc
+    ‖(a.2 : ℂ)‖ * t ≤ ((m : ℝ) + 5) * t := mul_le_mul_of_nonneg_right (p448 m ha) ht.le
+    _ < ((m : ℝ) + 6) * t := mul_lt_mul_of_pos_right (by linarith) ht
+    _ = r := by dsimp [t]; field_simp
+private theorem p510 (G : Fin 3 → MvPolynomial (Fin 2) ℂ)
+    {r : ℝ} (hr : 0 < r) (p : Fin 3 → ℂ → (Fin 2 → ℂ))
+    (hsep : 𝓓         (fun a : Fin 3 × ℂ => p a.1 a.2 0) {a | a.2 ∈ Metric.ball 0 r})
+    (hcurve : ∀ i u, u ∈ Metric.ball 0 r → eval (p i u) (G i) = 0)
+    (hdet : ∀ u ∈ Metric.ball 0 r, ∀ v ∈ Metric.ball 0 r, ∀ w ∈ Metric.ball 0 r,
+      p32 (p 0 u) (p 1 v) (p 2 w) = 0 ↔ u + v + w = 0) (m : ℕ) :
+    ∃ q : (Fin 3 × ℤ) → (Fin 2 → ℂ), p50 q (p12 m) ∧
+      𝓓         (fun a => q a 0) (p12 m) ∧
+      ∀ a ∈ p12 m, eval (q a) (G a.1) = 0 := by
+  obtain ⟨δ, hδ, hstep⟩ := p431 m hr
+  let label (a : Fin 3 × ℤ) : Fin 3 × ℂ := (a.1, (a.2 : ℂ) * δ)
+  let q (a : Fin 3 × ℤ) : (Fin 2 → ℂ) := p (label a).1 (label a).2
+  have hq : 𝓓         (fun a => q a 0) (p12 m) := by
+    intro a ha b hb heq
+    have he : label a = label b := hsep (hstep a ha) (hstep b hb) heq
+    refine Prod.ext (congrArg (fun a : Fin 3 × ℂ => a.1) he) ?_
+    have hh := mul_right_cancel₀ hδ (congrArg (fun a : Fin 3 × ℂ => a.2) he)
+    exact_mod_cast hh
+  refine ⟨q, p283 ?_, hq, fun a ha => hcurve a.1 _ (hstep a ha)⟩
+  intro x y z hx hy hz
+  have hxy : q (0, x) 0 ≠ q (1, y) 0 := by
+    intro he
+    have hh : (0 : Fin 3) = 1 := congrArg Prod.fst (hq hx hy he)
+    exact (by decide : (0 : Fin 3) ≠ 1) hh
+  rw [p416 hxy]
+  change p32 (p 0 ((x : ℂ) * δ)) (p 1 ((y : ℂ) * δ)) (p 2 ((z : ℂ) * δ)) = 0 ↔ _
+  rw [hdet _ (hstep (0, x) hx) _ (hstep (1, y) hy) _ (hstep (2, z) hz),
+    ← add_mul, ← add_mul, mul_eq_zero, or_iff_left hδ]
+  norm_cast
+private def p19 (z : ℂ × ℂ) : Fin 3 → ℂ := ![z.1, z.2, -(z.1 + z.2)]
+private theorem p198 (i : Fin 3) :
+    Continuous (fun z : ℂ × ℂ => p19 z i) := by
+  fin_cases i
+  · exact continuous_fst
+  · exact continuous_snd
+  · exact (continuous_fst.add continuous_snd).neg
+private theorem p256 (z : ℂ × ℂ) :
+    p19 z 0 + p19 z 1 + p19 z 2 = 0 := by
+  change z.1 + z.2 + -(z.1 + z.2) = 0
+  exact add_neg_cancel _
+private theorem p454 {a : Fin 3 → ℂ} (ha : a 0 + a 1 + a 2 = 0) :
+    p19 (a 0, a 1) = a := by
+  funext i
+  fin_cases i
+  · rfl
+  · rfl
+  · change -(a 0 + a 1) = a 2
+    linear_combination -ha
+private theorem p370 {I : Fin 3 → Type} [∀ i, Fintype (I i)]
+    {t : Fin 3 → ℂ} {r : ℝ} (hr : 0 < r) (ht : t 0 + t 1 + t 2 = 0)
+    (p : ∀ i, I i → ℂ → (Fin 2 → ℂ))
+    (hcont : ∀ i j, ContinuousOn (p i j) (Metric.ball (t i) r))
+    (hcover : ∀ a : Fin 3 → ℂ, (∀ i, a i ∈ Metric.ball (t i) r) →
+      a 0 + a 1 + a 2 = 0 → ∃ j : ∀ i, I i,
+        p32 (p 0 (j 0) (a 0)) (p 1 (j 1) (a 1)) (p 2 (j 2) (a 2)) = 0) :
+    ∃ (j : ∀ i, I i) (U : Set (ℂ × ℂ)), IsOpen U ∧ U.Nonempty ∧ ∀ z ∈ U,
+      (∀ i, p19 z i ∈ Metric.ball (t i) r) ∧
+      p32 (p 0 (j 0) z.1) (p 1 (j 1) z.2) (p 2 (j 2) (-(z.1 + z.2))) = 0 := by
+  classical
+  let D : Set (ℂ × ℂ) := {z | ∀ i, p19 z i ∈ Metric.ball (t i) r}
+  have hD : IsOpen D := by
+    suffices D = ⋂ i, (fun z => p19 z i) ⁻¹' Metric.ball (t i) r by
+      rw [this]
+      exact isOpen_iInter_of_finite
+        (fun i => Metric.isOpen_ball.preimage (p198 i))
+    ext z
+    simp [D]
+  have hbase : (t 0, t 1) ∈ D := by
+    change ∀ i, p19 (t 0, t 1) i ∈ Metric.ball (t i) r
+    rw [p454 ht]
+    exact fun i => Metric.mem_ball_self hr
+  let v (j : ∀ i, I i) (i : Fin 3) (z : D) := p i (j i) (p19 z.1 i)
+  have hv (j : ∀ i, I i) (i : Fin 3) (k : Fin 2) : Continuous (fun z => v j i z k) := by
+    apply (continuous_apply k).comp
+    exact (hcont i (j i)).comp_continuous
+      ((p198 i).comp continuous_subtype_val) (fun z => z.2 i)
+  let branch (j : ∀ i, I i) : Set D := {z | p32 (v j 0 z) (v j 1 z) (v j 2 z) = 0}
+  have hclosed (j : ∀ i, I i) : IsClosed (branch j) := by
+    apply isClosed_eq _ continuous_const
+    unfold p32
+    exact (((hv j 1 0).sub (hv j 0 0)).mul ((hv j 2 1).sub (hv j 0 1))).sub
+      (((hv j 1 1).sub (hv j 0 1)).mul ((hv j 2 0).sub (hv j 0 0)))
+  have hc : ∀ z ∈ (univ : Set D), ∃ j ∈ (𝓛           : Finset (∀ i, I i)), z ∈ branch j := by
+    intro z _
+    obtain ⟨j, hj⟩ := hcover (p19 z.1) z.2 (p256 z.1)
+    exact ⟨j, 𝓲               j, hj⟩
+  obtain ⟨j, _, W, hW, hWne, hsub⟩ :=
+    p155 𝓛           branch (fun j _ => hclosed j)
+      isOpen_univ ⟨⟨(t 0, t 1), hbase⟩, trivial⟩ hc
+  refine ⟨j, Subtype.val '' W, hD.isOpenMap_subtype_val _ hW, hWne.image _, ?_⟩
+  rintro _ ⟨z, hz, rfl⟩
+  exact ⟨z.2, (hsub hz).2⟩
+private structure p26 {d n : ℕ} (p : p13 d n)
+    {F : Tripoly} (c : p15 F) (Q : Tripoly) where
+  center : Fin 3 → ℂ
+  sum_center : center 0 + center 1 + center 2 = 0
+  radius : ℝ
+  positive : 0 < radius
+  labels : Fin 3 → Finset ℂ
+  ordinate : ∀ i, labels i → ℂ → ℂ
+  continuous : ∀ i j, ContinuousOn (ordinate i j) (Metric.ball (center i) radius)
+  chart : ∀ i, Metric.ball (center i) radius ⊆ Metric.ball 0 c.radius
+  cofactor : ∀ a : Fin 3 → ℂ, (∀ i, a i ∈ Metric.ball (center i) radius) →
+    eval3 Q (c.coord 0 (a 0)) (c.coord 1 (a 1)) (c.coord 2 (a 2)) ≠ 0
+  separates : ∀ a : Fin 3 → ℂ, (∀ i, a i ∈ Metric.ball (center i) radius) →
+    𝒦                  (fun i => c.coord i (a i))
+  roots : ∀ i u, u ∈ Metric.ball (center i) radius → ∀ y : ℂ,
+    eval ![c.coord i u, y] (p.curves i) = 0 ↔ ∃ j, ordinate i j u = y
+private theorem chart_box {F Q : Tripoly} (c : p15 F)
+    {t : Fin 3 → ℂ} (ht : ∀ i, t i ∈ Metric.ball 0 c.radius)
+    (hsep : 𝒦                  (fun i => c.coord i (t i)))
+    (hQ : eval (fun i => c.coord i (t i)) Q ≠ 0)
+    (s : Fin 3 → ℝ) (hs : ∀ i, 0 < s i) :
+    ∃ r > 0, (∀ i, Metric.ball (t i) r ⊆ Metric.ball 0 c.radius) ∧
+      (∀ i u, u ∈ Metric.ball (t i) r → c.coord i u ∈ Metric.ball (c.coord i (t i)) (s i)) ∧
+      ∀ a : Fin 3 → ℂ, (∀ i, a i ∈ Metric.ball (t i) r) →
+        eval (fun i => c.coord i (a i)) Q ≠ 0 ∧ 𝒦                  (fun i => c.coord i (a i)) := by
+  let ab (a : Fin 3 → ℂ) (i : Fin 3) := c.coord i (a i)
+  have hc (i : Fin 3) : ContinuousAt (c.coord i) (t i) :=
+    (c.continuous i (t i) (ht i)).continuousAt (Metric.isOpen_ball.mem_nhds (ht i))
+  have hv (i : Fin 3) : ContinuousAt (fun a => ab a i) t :=
+    (hc i).comp' (f := fun a : Fin 3 → ℂ => a i) (continuous_apply i).continuousAt
+  have hab : ContinuousAt ab t := continuousAt_pi.mpr hv
+  have hq := ((ĩ                            Q).continuousAt.comp hab).eventually_ne hQ
+  have hn : ∀ᶠ a in 𝓝 t, ∀ i j, i ≠ j → ab a i ≠ ab a j := by
+    refine 𝓜.mpr                     (fun i => 𝓜.mpr                     (fun j => ?_))
+    by_cases h : i = j
+    · exact Filter.Eventually.of_forall (fun _ hn => (hn h).elim)
+    · have hne := ((hv i).sub (hv j)).eventually_ne (sub_ne_zero.mpr (hsep.ne h))
+      filter_upwards [hne] with a ha _
+      exact sub_ne_zero.mp ha
+  have he₁ : ∀ᶠ a in 𝓝 t, ∀ i, a i ∈ Metric.ball 0 c.radius :=
+    𝓜.mpr                     (fun i => (continuous_apply i).continuousAt.eventually_mem
+      (Metric.isOpen_ball.mem_nhds (ht i)))
+  have he₂ : ∀ᶠ a in 𝓝 t, ∀ i, ab a i ∈ Metric.ball (ab t i) (s i) :=
+    𝓜.mpr                     (fun i => (hv i).eventually_mem (Metric.ball_mem_nhds _ (hs i)))
+  obtain ⟨r, hr, hm⟩ := Metric.eventually_nhds_iff_ball.mp (he₁.and (he₂.and (hq.and hn)))
+  have hbox (a : Fin 3 → ℂ) (ha : ∀ i, a i ∈ Metric.ball (t i) r) : a ∈ Metric.ball t r :=
+    (dist_pi_lt_iff hr).mpr ha
+  have hu (i : Fin 3) {u : ℂ} (hu : u ∈ Metric.ball (t i) r) :
+      𝖗               t i u ∈ Metric.ball t r := by
+    apply hbox
+    intro j
+    by_cases h : j = i
+    · subst j
+      simpa only [𝔎                   ] using hu
+    · rw [𝖂                     h]
+      exact Metric.mem_ball_self hr
+  refine ⟨r, hr, ?_, ?_, fun a ha => ?_⟩
+  · intro i u huh
+    simpa only [𝔎                   ] using (hm _ (hu i huh)).1 i
+  · intro i u huh
+    simpa only [ab, 𝔎                   ] using (hm _ (hu i huh)).2.1 i
+  · obtain ⟨_, _, hq', hn'⟩ := hm a (hbox a ha)
+    exact ⟨hq', fun i j he => not_ne_iff.mp (fun h => hn' i j h he)⟩
+private theorem p399 {d n : ℕ} (p : p13 d n)
+    {F Q : Tripoly} (c : p15 F) (hF : p3 F) (hQ : ¬ F ∣ Q) :
+    Nonempty (p26 p c Q) := by
+  let g := fun i => p34 (p.curves i)
+  let guard := fun i => fibreGuard (g i)
+  have hg (i : Fin 3) : (g i).natDegree ≠ 0 :=
+    p254 _ (p.irreducible i) (p.minDegree i)
+  have hguard (i : Fin 3) : guard i ≠ 0 := p403 (p.irreducible i) (p.minDegree i)
+  obtain ⟨t, ht, hsum, hsep, hq, hx⟩ := p312 hF hQ c guard hguard
+  let x := fun i => c.coord i (t i)
+  have hbranch (i : Fin 3) :
+      ∃ (I : Finset ℂ) (b : I → ℂ → ℂ) (s : ℝ), 0 < s ∧
+        (∀ j, ContinuousOn (b j) (Metric.ball (x i) s)) ∧
+        ∀ u ∈ Metric.ball (x i) s, ∀ y : ℂ, (fibre (g i) u).IsRoot y ↔ ∃ j, b j u = y := by
+    have hstable : ∀ᶠ u in 𝓝 (x i), (fibre (g i) u).natDegree = (g i).natDegree := by
+      filter_upwards [(p137 (guard i) 1).continuous.continuousAt.eventually_ne (hx i)]
+        with u hu
+      exact (good_fibre hu (hg i)).1
+    exact p404 (g i) (x i) (hg i) hstable (good_fibre (hx i) (hg i)).2
+  choose I b s hs hb hroots using hbranch
+  obtain ⟨r, hr, hchart, hbox, hgood⟩ := chart_box c ht hsep hq s hs
+  refine ⟨⟨t, hsum, r, hr, I, fun i j u => b i j (c.coord i u), ?_, hchart, ?_, ?_, ?_⟩⟩
+  · intro i j
+    exact (hb i j).comp ((c.continuous i).mono (hchart i)) (hbox i)
+  · intro a ha
+    exact (p209 Q (fun i => c.coord i (a i))) ▸ (hgood a ha).1
+  · exact fun a ha => (hgood a ha).2
+  · intro i u hu y
+    rw [← p354, ← eval_fibre]
+    exact hroots i _ (hbox i u hu) y
+private def p26.point {d n : ℕ} {p : p13 d n} {F Q : Tripoly}
+  {c : p15 F} (b : p26 p c Q) (i : Fin 3) (j : b.labels i)
+  (u : ℂ) : Fin 2 → ℂ := ![c.coord i u, b.ordinate i j u]
+private theorem p26.point_continuous {d n : ℕ} {p : p13 d n}
+    {F Q : Tripoly} {c : p15 F} (b : p26 p c Q)
+    (i : Fin 3) (j : b.labels i) : ContinuousOn (b.point i j) (Metric.ball (b.center i) b.radius) := by
+  apply continuousOn_pi.mpr
+  intro k
+  fin_cases k
+  · exact (c.continuous i).mono (b.chart i)
+  · exact b.continuous i j
+private theorem p26.point_on_curve {d n : ℕ} {p : p13 d n}
+    {F Q : Tripoly} {c : p15 F} (b : p26 p c Q)
+    (i : Fin 3) (j : b.labels i) {u : ℂ} (hu : u ∈ Metric.ball (b.center i) b.radius) :
+    eval (b.point i j u) (p.curves i) = 0 :=
+  (b.roots i u hu (b.ordinate i j u)).mpr ⟨j, rfl⟩
+private theorem p26.distinct_abscissae {d n : ℕ} {p : p13 d n}
+    {F Q : Tripoly} {c : p15 F} (b : p26 p c Q)
+    {i j : Fin 3} (hij : i ≠ j) {u v : ℂ} (hu : u ∈ Metric.ball (b.center i) b.radius)
+    (hv : v ∈ Metric.ball (b.center j) b.radius) : c.coord i u ≠ c.coord j v := by
+  classical
+  let a (k : Fin 3) := if k = i then u else if k = j then v else b.center k
+  have hmem (k : Fin 3) : a k ∈ Metric.ball (b.center k) b.radius := by
+    dsimp [a]
+    split_ifs with hi hj
+    · exact hi.symm ▸ hu
+    · exact hj.symm ▸ hv
+    · exact Metric.mem_ball_self b.positive
+  simpa only [a, if_pos rfl, if_neg hij.symm, if_true] using (b.separates a hmem).ne hij
+private theorem p26.determinant_cover {d n : ℕ} {p : p13 d n}
+    {F Q : Tripoly} {k : ℕ} {c : p15 F} (b : p26 p c Q)
+    (hk : 0 < k) (hfactor : p.projection = F ^ k * Q)
+    (a : Fin 3 → ℂ) (ha : ∀ i, a i ∈ Metric.ball (b.center i) b.radius)
+    (hs : a 0 + a 1 + a 2 = 0) : ∃ j : ∀ i, b.labels i,
+      p32 (b.point 0 (j 0) (a 0)) (b.point 1 (j 1) (a 1)) (b.point 2 (j 2) (a 2)) = 0 := by
+  let x (i : Fin 3) := c.coord i (a i)
+  have hF := (c.equation _ (b.chart 0 (ha 0)) _ (b.chart 1 (ha 1)) _
+    (b.chart 2 (ha 2))).mpr hs
+  have hP : eval3 p.projection (x 0) (x 1) (x 2) = 0 :=
+    (p208 hk hfactor (b.cofactor a ha)).mpr hF
+  obtain ⟨y₀, y₁, y₂, h₀, h₁, h₂, hdet⟩ := (p.exactProjection _ _ _).mp hP
+  let y : Fin 3 → ℂ := ![y₀, y₁, y₂]
+  have hy (i : Fin 3) : eval ![x i, y i] (p.curves i) = 0 := by
+    fin_cases i
+    · exact h₀
+    · exact h₁
+    · exact h₂
+  choose j hj using fun i => (b.roots i _ (ha i) _).mp (hy i)
+  refine ⟨j, ?_⟩
+  change (x 1 - x 0) * (b.ordinate 2 (j 2) (a 2) - b.ordinate 0 (j 0) (a 0)) -
+    (b.ordinate 1 (j 1) (a 1) - b.ordinate 0 (j 0) (a 0)) * (x 2 - x 0) = 0
+  rw [hj 0, hj 1, hj 2]
+  exact hdet
+private theorem p26.sum_of_determinant {d n : ℕ} {p : p13 d n}
+    {F Q : Tripoly} {k : ℕ} {c : p15 F} (b : p26 p c Q)
+    (hk : 0 < k) (hfactor : p.projection = F ^ k * Q) (j : ∀ i, b.labels i)
+    (a : Fin 3 → ℂ) (ha : ∀ i, a i ∈ Metric.ball (b.center i) b.radius)
+    (hdet : p32 (b.point 0 (j 0) (a 0)) (b.point 1 (j 1) (a 1))
+      (b.point 2 (j 2) (a 2)) = 0) : a 0 + a 1 + a 2 = 0 := by
+  have hP := (p.exactProjection (c.coord 0 (a 0)) (c.coord 1 (a 1)) (c.coord 2 (a 2))).mpr
+    ⟨_, _, _, b.point_on_curve 0 (j 0) (ha 0), b.point_on_curve 1 (j 1) (ha 1),
+      b.point_on_curve 2 (j 2) (ha 2), hdet⟩
+  have hF := (p208 hk hfactor (b.cofactor a ha)).mp hP
+  exact (c.equation _ (b.chart 0 (ha 0)) _ (b.chart 1 (ha 1)) _ (b.chart 2 (ha 2))).mp hF
+private theorem patch_box {t : Fin 3 → ℂ} {r : ℝ} {U : Set (ℂ × ℂ)} (hU : IsOpen U)
+    {z : ℂ × ℂ} (hz : z ∈ U) (hb : ∀ i, p19 z i ∈ Metric.ball (t i) r) :
+    ∃ s > 0, ∀ a : Fin 3 → ℂ, (∀ i, a i ∈ Metric.ball (p19 z i) s) →
+      (∀ i, a i ∈ Metric.ball (t i) r) ∧ (a 0, a 1) ∈ U := by
+  have he₁ : ∀ᶠ a : Fin 3 → ℂ in 𝓝 (p19 z), ∀ i, a i ∈ Metric.ball (t i) r :=
+    𝓜.mpr                     (fun i => (continuous_apply i).continuousAt.eventually_mem
+      (Metric.isOpen_ball.mem_nhds (hb i)))
+  have hp : Continuous (fun a : Fin 3 → ℂ => (a 0, a 1)) :=
+    (continuous_apply 0).prodMk (continuous_apply 1)
+  have he₂ : ∀ᶠ a : Fin 3 → ℂ in 𝓝 (p19 z), (a 0, a 1) ∈ U :=
+    hp.continuousAt.eventually_mem (hU.mem_nhds (show (z.1, z.2) ∈ U from hz))
+  obtain ⟨s, hs, he⟩ := Metric.eventually_nhds_iff_ball.mp (he₁.and he₂)
+  exact ⟨s, hs, fun a ha => he a ((dist_pi_lt_iff hs).mpr ha)⟩
+private theorem p275 {a u : ℂ} {s : ℝ} (h : u ∈ Metric.ball 0 s) :
+    a + u ∈ Metric.ball a s := by
+  rw [Metric.mem_ball, dist_eq_norm, add_sub_cancel_left]
+  simpa only [Metric.mem_ball, dist_zero_right] using h
+private theorem p511 {d n : ℕ} {p : p13 d n}
+    {F Q : Tripoly} {k : ℕ} {c : p15 F} (b : p26 p c Q)
+    (hk : 0 < k) (hfactor : p.projection = F ^ k * Q)
+    (j : ∀ i, b.labels i) {U : Set (ℂ × ℂ)} (hU : IsOpen U) (hne : U.Nonempty)
+    (hpatch : ∀ z ∈ U, (∀ i, p19 z i ∈ Metric.ball (b.center i) b.radius) ∧
+      p32 (b.point 0 (j 0) z.1) (b.point 1 (j 1) z.2)
+        (b.point 2 (j 2) (-(z.1 + z.2))) = 0) (m : ℕ) :
+    ∃ q : (Fin 3 × ℤ) → (Fin 2 → ℂ), p50 q (p12 m) ∧
+      𝓓         (fun a => q a 0) (p12 m) ∧
+      ∀ a ∈ p12 m, eval (q a) (p.curves a.1) = 0 := by
+  obtain ⟨z, hz⟩ := hne
+  let t := p19 z
+  obtain ⟨s, hs, hsmall⟩ := patch_box hU hz (hpatch z hz).1
+  let P (i : Fin 3) (u : ℂ) := b.point i (j i) (t i + u)
+  have hmem (i : Fin 3) {u : ℂ} (hu : u ∈ Metric.ball 0 s) :
+      t i + u ∈ Metric.ball (b.center i) b.radius := by
+    let a := 𝖗               t i (t i + u)
+    have ha (k : Fin 3) : a k ∈ Metric.ball (t k) s := by
+      by_cases h : k = i
+      · subst k
+        simpa only [a, 𝔎                   ] using p275 (a := t i) hu
+      · simpa only [a, 𝖂                     h] using Metric.mem_ball_self (x := t k) hs
+    simpa only [a, 𝔎                   ] using (hsmall a ha).1 i
+  refine p510 p.curves hs P ?_ (fun i _ hu => b.point_on_curve i (j i) (hmem i hu)) ?_ m
+  · intro a ha a' ha' he
+    have h := hmem a.1 ha
+    have h' := hmem a'.1 ha'
+    have hi : a.1 = a'.1 := by
+      by_contra hn
+      exact b.distinct_abscissae hn h h' he
+    refine Prod.ext hi ?_
+    change c.coord a.1 (t a.1 + a.2) = c.coord a'.1 (t a'.1 + a'.2) at he
+    have hh : c.coord a.1 (t a.1 + a.2) = c.coord a.1 (t a.1 + a'.2) := by
+      simpa only [hi] using he
+    have h'' : t a.1 + a'.2 ∈ Metric.ball (b.center a.1) b.radius := by
+      simpa only [hi] using h'
+    exact add_left_cancel (c.injective a.1 (b.chart _ h) (b.chart _ h'') hh)
+  · intro u hu v hv w hw
+    let a : Fin 3 → ℂ := fun i => t i + ![u, v, w] i
+    have ha (i : Fin 3) : a i ∈ Metric.ball (t i) s := by
+      apply p275
+      fin_cases i
+      · exact hu
+      · exact hv
+      · exact hw
+    have hsum : a 0 + a 1 + a 2 = u + v + w := by
+      change (t 0 + u) + (t 1 + v) + (t 2 + w) = u + v + w
+      linear_combination p256 z
+    obtain ⟨hbox, hpair⟩ := hsmall a ha
+    constructor
+    · intro hd
+      exact hsum ▸ b.sum_of_determinant hk hfactor j a hbox hd
+    · intro hadd
+      have he : a 0 + a 1 + a 2 = 0 := hsum.trans hadd
+      have h := (hpatch (a 0, a 1) hpair).2
+      have hthird : -(a 0 + a 1) = a 2 := by linear_combination -he
+      rw [hthird] at h
+      exact h
+theorem proof : H3Campaign.p71 := by
+  unfold H3Campaign.p71
+  intro d n p F hF hdiv c m
+  obtain ⟨k, hk, Q, hQ, hfactor⟩ := p496 hF.1 p.projection_ne hdiv
+  obtain ⟨b⟩ := p399 p c hF hQ
+  obtain ⟨j, U, hU, hne, hpatch⟩ := p370 b.positive b.sum_center b.point
+    b.point_continuous (b.determinant_cover hk hfactor)
+  exact p511 b hk hfactor j hU hne hpatch m
+end
+end H3Campaign.T04
+namespace H3Campaign.T05
+noncomputable section
+open Finset MvPolynomial H3ElekesSzabo Erdos101.Hypergraph
+open scoped Classical BigOperators
+private def p22 {n : ℕ} (P : MvPolynomial (Fin (n + 1)) ℂ)
+    (a : Fin n → ℂ) : Polynomial ℂ :=
+  (finSuccEquiv ℂ n P).map (eval a)
+private theorem p64 {n : ℕ} (P : MvPolynomial (Fin (n + 1)) ℂ)
+    (a : Fin n → ℂ) (t : ℂ) :
+    (p22 P a).eval t = eval (Fin.cons t a) P :=
+  (eval_eq_eval_mv_eval' a t P).symm
+private theorem p160 {n : ℕ} {P : MvPolynomial (Fin (n + 1)) ℂ}
+    (hP : P ≠ 0) :
+    (finSuccEquiv ℂ n P).coeff (P.degreeOf 0) ≠ 0 := by
+  rw [← natDegree_finSuccEquiv, 𝒷                         ]
+  exact 𝒯.mpr                               ((finSuccEquiv ℂ n).injective.ne (by simpa using hP))
+private theorem p264 {n : ℕ} {P : MvPolynomial (Fin (n + 1)) ℂ}
+    {a : Fin n → ℂ}
+    (ha : eval a ((finSuccEquiv ℂ n P).coeff (P.degreeOf 0)) ≠ 0) :
+    (p22 P a).natDegree = P.degreeOf 0 := by
+  apply le_antisymm (𝒿.trans_eq                           (natDegree_finSuccEquiv P))
+  apply 𝓠                                 
+  simpa only [p22, 𝓀                   ] using ha
+private theorem pderiv_ne {F : Tripoly} {i : Fin 3} (hi : 0 < F.degreeOf i) :
+    pderiv i F ≠ 0 := by
+  obtain ⟨m, hm, hmi⟩ := (mem_vars_iff_mem_support i).mp
+    (mem_vars_iff_degreeOf_ne_zero.mpr hi.ne')
+  have hmi' := Finsupp.mem_support_iff.mp hmi
+  intro he
+  have h := congrArg (coeff (m - Finsupp.single i 1)) he
+  rw [coeff_pderiv, Finsupp.sub_add_single_one_cancel hmi', coeff_zero] at h
+  let m' : Fin 3 →₀ ℕ := m - Finsupp.single i 1
+  have hfactor : (m' i : ℂ) + 1 ≠ 0 := by exact_mod_cast (𝕶                (m' i))
+  exact (mul_ne_zero (mem_support_iff.mp hm) hfactor) h
+private theorem p271 {F : Tripoly} {i : Fin 3} (hi : 0 < F.degreeOf i) :
+    (pderiv i F).totalDegree < F.totalDegree := by
+  have hF : 0 < F.totalDegree := hi.trans_le (degreeOf_le_totalDegree F i)
+  apply (Nat.lt_of_le_pred hF)
+  rw [totalDegree, 𝔤                ]
+  intro m hm
+  have hm' : m + Finsupp.single i 1 ∈ F.support := by
+    apply mem_support_iff.mpr
+    intro h
+    exact (mem_support_iff.mp hm) (by rw [coeff_pderiv, h, zero_mul])
+  have h := le_totalDegree hm'
+  change (m + Finsupp.single i 1).degree ≤ F.totalDegree at h
+  rw [map_add, Finsupp.degree_single] at h
+  change m.degree ≤ F.totalDegree - 1
+  omega
+private def xLeading (F : Tripoly) : PlanePoly :=
+  (finSuccEquiv ℂ 2 F).coeff (F.degreeOf 0)
+private def p167 (F : Tripoly) (i : Fin 3) : PlanePoly :=
+  p28 F (pderiv i F) (F.degreeOf 0) ((pderiv i F).degreeOf 0)
+private def p9 (F : Tripoly) : PlanePoly :=
+  xLeading F * ∏ i : Fin 3, p167 F i
+private def p117 (D : ℕ) : ℕ := (D + D) * D
+private def guardBound (D : ℕ) : ℕ := D + 3 * p117 D
+private theorem p134 {F : Tripoly} (hF : p3 F) :
+    p9 F ≠ 0 := by
+  refine mul_ne_zero (p160 hF.1.ne_zero) (prod_ne_zero_iff.mpr ?_)
+  intro i _
+  exact p146 hF.1 (hF.2 0).ne'
+    (pderiv_ne (hF.2 i)) (p271 (hF.2 i))
+private theorem p457 {F : Tripoly} {D : ℕ} (hF : p3 F)
+    (hD : F.totalDegree ≤ D) (i : Fin 3) :
+    (p167 F i).totalDegree ≤ p117 D := by
+  have hi : (pderiv i F).totalDegree ≤ D := (p271 (hF.2 i)).le.trans hD
+  refine (p269 _ _ _ _).trans ?_
+  exact 𝓆             
+    (𝓂              ((degreeOf_le_totalDegree F 0).trans hD)
+      ((degreeOf_le_totalDegree (pderiv i F) 0).trans hi)) (max_le hD hi)
+private theorem p133 {F : Tripoly} {D : ℕ} (hF : p3 F)
+    (hD : F.totalDegree ≤ D) :
+    (p9 F).totalDegree ≤ guardBound D := by
+  refine (totalDegree_mul _ _).trans (𝓂             
+    ((p44 F _).trans hD) ?_)
+  refine (totalDegree_finsetProd _ _).trans ?_
+  simpa [guardBound] using (𝓇                
+    (fun i (_ : i ∈ (𝓛           : Finset (Fin 3))) => p457 hF hD i))
+private theorem p150 {F : Tripoly} {y z : ℂ}
+    (hg : eval2 (p9 F) (y, z) ≠ 0) :
+    eval ![y, z] (xLeading F) ≠ 0 := by
+  intro h
+  exact hg (by simp [eval2, p9, h])
+private theorem p135 {F : Tripoly} (hF : p3 F) {x y z : ℂ}
+    (hg : eval2 (p9 F) (y, z) ≠ 0) (hx : eval3 F x y z = 0) :
+    p5 F x y z := by
+  refine ⟨hx, fun i hi => hg ?_⟩
+  have hz : eval ![y, z] (p167 F i) = 0 :=
+    (p148 le_rfl le_rfl (hF.2 0).ne' ![y, z]
+      (p150 hg)).mpr ⟨x, hx, hi⟩
+  unfold eval2 p9
+  rw [map_mul, map_prod,
+    𝔯                   (𝓲               i) hz, mul_zero]
+private def liftPair (f : Fin 2 → Fin 4) (F : Tripoly) : Polynomial FourPoly :=
+  (finSuccEquiv ℂ 2 F).map (rename f).toRingHom
+private def p20 (F : Tripoly) : FourPoly :=
+  (liftPair ![0, 2] F).resultant (liftPair ![1, 3] F) (F.degreeOf 0) (F.degreeOf 0)
+private theorem p318 {F : Tripoly} {D : ℕ} (hD : F.totalDegree ≤ D) :
+    (p20 F).totalDegree ≤ p117 D := by
+  have hc (f : Fin 2 → Fin 4) (i : ℕ) : ((liftPair f F).coeff i).totalDegree ≤ D := by
+    rw [liftPair, 𝓀                   ]
+    exact (totalDegree_rename_le _ _).trans ((p44 F i).trans hD)
+  refine (p122 _ _ _ _ D (hc _) (hc _)).trans ?_
+  exact 𝒰                    D (𝓂             
+    ((degreeOf_le_totalDegree F 0).trans hD) ((degreeOf_le_totalDegree F 0).trans hD))
+private theorem p162 (F : Tripoly) (f : Fin 2 → Fin 4) (p : Fin 4 → ℂ) :
+    (liftPair f F).map (eval p) = p22 F (p ∘ f) := by
+  simp only [liftPair, p22, 𝔭                 ]
+  congr 1
+  exact RingHom.ext (fun q => eval_rename _ _ _)
+private theorem p132 {F : Tripoly} (hF : p3 F) (b c : ℂ × ℂ)
+    (h₁ : eval2 (p9 F) (b.1, c.1) ≠ 0)
+    (h₂ : eval2 (p9 F) (b.2, c.2) ≠ 0) :
+    eval4 (p20 F) b c = 0 ↔
+      ∃ x, p5 F x b.1 c.1 ∧ p5 F x b.2 c.2 := by
+  let p : Fin 4 → ℂ := ![b.1, b.2, c.1, c.2]
+  have hp₁ : p ∘ ![0, 2] = ![b.1, c.1] := by funext i; fin_cases i <;> rfl
+  have hp₂ : p ∘ ![1, 3] = ![b.2, c.2] := by funext i; fin_cases i <;> rfl
+  have hm : ((liftPair ![0, 2] F).map (eval p)).natDegree = F.degreeOf 0 := by
+    rw [p162, hp₁]
+    exact p264 (p150 h₁)
+  have hn : (liftPair ![1, 3] F).natDegree ≤ F.degreeOf 0 :=
+    𝒿.trans_eq                           (natDegree_finSuccEquiv F)
+  have he := p111 (eval p) hm (hF.2 0).ne' hn
+  rw [p162, p162, hp₁, hp₂] at he
+  simp only [p64] at he
+  change eval4 (p20 F) b c = 0 ↔
+    ∃ x, p5 F x b.1 c.1 ∧ p5 F x b.2 c.2
+  change eval4 (p20 F) b c = 0 ↔
+    (∃ x, eval3 F x b.1 c.1 = 0 ∧ eval3 F x b.2 c.2 = 0) at he
+  exact he.trans ⟨fun ⟨x, hx, hy⟩ => ⟨x, p135 hF h₁ hx,
+    p135 hF h₂ hy⟩, fun ⟨x, hx, hy⟩ => ⟨x, hx.1, hy.1⟩⟩
+private theorem p65 {P : Polynomial ℂ} (hP : P ≠ 0) :
+    ∃ t, P.eval t ≠ 0 := by
+  by_contra! h
+  exact hP (Ō                 (fun t => by simpa using h t))
+private def p99 (D : ℕ) : ℕ := D * (2 * D ^ 3)
+private theorem p202 {P : Tripoly} {D : ℕ} (hP : Irreducible P)
+    (hpos : 0 < P.degreeOf 0) (hD : P.totalDegree ≤ D)
+    (S : Finset (Fin 2 → ℂ)) (hS : ∀ a ∈ S, p22 P a = 0) :
+    S.card ≤ p99 D := by
+  let Q := finSuccEquiv ℂ 2 P
+  let family := Q.support.image Q.coeff
+  have hQ : Irreducible Q := hP.map (finSuccEquiv ℂ 2).toMulEquiv
+  have hprim : Q.IsPrimitive := hQ.isPrimitive (by simpa [Q, natDegree_finSuccEquiv] using hpos.ne')
+  have hcoeff (a : Fin 2 → ℂ) (ha : a ∈ S) (i : ℕ) : eval a (Q.coeff i) = 0 := by
+    simpa only [p22, 𝓀                   , 𝓚                    , Q] using
+      congrArg (fun p : Polynomial ℂ => p.coeff i) (hS a ha)
+  have hbound := p128 (xLeading P) D
+    (p160 hP.ne_zero) ((p44 P _).trans hD)
+    family ?_ S (fun a ha => hcoeff a ha _) ?_ ?_
+  · exact hbound.trans (𝒰                    _ ((p44 P _).trans hD))
+  · intro g hg
+    obtain ⟨i, _, rfl⟩ := mem_image.mp hg
+    exact (p44 P _).trans hD
+  · intro g hg a ha
+    obtain ⟨i, _, rfl⟩ := mem_image.mp hg
+    exact hcoeff a ha i
+  · intro q hq _ hall
+    exfalso
+    apply hq.not_isUnit
+    apply 𝕀.mp                                          hprim q
+    rw [𝕡                             ]
+    intro i
+    by_cases hi : i ∈ Q.support
+    · exact hall _ (mem_image_of_mem Q.coeff hi)
+    · rw [Ĵ.mp                             hi]
+      exact dvd_zero q
+private theorem p221 {P : Tripoly} {D : ℕ} (hP : Irreducible P)
+    (hpos : 0 < P.degreeOf 0) (hD : P.totalDegree ≤ D) (i : Fin 2) :
+    ∃ E : Finset ℂ, E.card ≤ p99 D ∧
+      ∀ a : Fin 2 → ℂ, a i ∉ E → ∃ t, eval (Fin.cons t a) P ≠ 0 := by
+  let W : Set (Fin 2 → ℂ) := {a | p22 P a = 0}
+  have hW : W.Finite := by
+    by_contra! hinf
+    obtain ⟨U, hU, hc⟩ := hinf.exists_subset_card_eq (p99 D + 1)
+    have hh := p202 hP hpos hD U (fun a ha => hU ha)
+    omega
+  refine ⟨hW.toFinset.image (fun a => a i), card_image_le.trans
+    (p202 hP hpos hD _ (fun a ha => hW.mem_toFinset.mp ha)), ?_⟩
+  intro a ha
+  have hnonzero : p22 P a ≠ 0 := fun hz =>
+    ha (mem_image_of_mem _ (hW.mem_toFinset.mpr hz))
+  obtain ⟨t, ht⟩ := p65 hnonzero
+  exact ⟨t, by simpa only [p64] using ht⟩
+private theorem p332 (P : MvPolynomial (Fin 1) ℂ) :
+    (p22 P Fin.elim0).natDegree ≤ P.totalDegree :=
+  𝒿.trans                           ((natDegree_finSuccEquiv P).le.trans
+    (degreeOf_le_totalDegree P 0))
+private theorem p215 (P : MvPolynomial (Fin 1) ℂ) (t : ℂ) :
+    (p22 P Fin.elim0).eval t = eval ![t] P :=
+  p64 P Fin.elim0 t
+private theorem p225 {G : PlanePoly} (hG : G ≠ 0) :
+    ∃ E : Finset ℂ, E.card ≤ G.totalDegree ∧
+      ∀ z ∉ E, ∃ y, eval2 G (y, z) ≠ 0 := by
+  let Q := (finSuccEquiv ℂ 1 G).coeff (G.degreeOf 0)
+  let R := p22 Q Fin.elim0
+  have hR : R ≠ 0 := by
+    intro hz
+    apply p160 hG
+    apply 𝔍                  
+    intro a
+    have ha : ![a 0] = a := by funext i; fin_cases i; rfl
+    have he := p215 Q (a 0)
+    rw [ha, show p22 Q Fin.elim0 = 0 from hz, 𝔈                   ] at he
+    simpa only [map_zero] using he.symm
+  refine ⟨R.roots.toFinset, (𝓎                         _).trans
+    ((𝓾                      R).trans ((p332 Q).trans
+      (p44 G _))), ?_⟩
+  intro z hz
+  have hQz : eval ![z] Q ≠ 0 := by
+    intro he
+    apply hz
+    exact 𝒬.mpr                     ((𝒲                    hR).mpr
+      ((p215 Q z).trans he))
+  have hnonzero : p22 G ![z] ≠ 0 := by
+    intro hzero
+    have h := congrArg (fun p : Polynomial ℂ => p.coeff (G.degreeOf 0)) hzero
+    exact hQz (by simpa only [p22, 𝓀                   , 𝓚                    ] using h)
+  obtain ⟨y, hy⟩ := p65 hnonzero
+  refine ⟨y, ?_⟩
+  rw [eval2, ← show Fin.cons y ![z] = ![y, z] by funext i; fin_cases i <;> rfl,
+    ← p64]
+  exact hy
+private def p57 (D : ℕ) : ℕ := p99 D + guardBound D
+private theorem p375 {F : Tripoly} {D : ℕ} (hF : p3 F)
+    (hD : F.totalDegree ≤ D) :
+    ∃ B : Finset ℂ, B.card ≤ p57 D ∧ ∀ y ∉ B,
+      (∃ z, eval2 (p9 F) (y, z) ≠ 0) ∧ ∀ x, ∃ z, eval3 F x y z ≠ 0 := by
+  let σ : Fin 3 ≃ Fin 3 := Equiv.swap 0 2
+  let τ : Fin 2 ≃ Fin 2 := Equiv.swap 0 1
+  let P := renameEquiv ℂ σ F
+  let G := renameEquiv ℂ τ (p9 F)
+  have hP : Irreducible P := hF.1.map (renameEquiv ℂ σ).toMulEquiv
+  have hd : 0 < P.degreeOf 0 := by
+    have he := degreeOf_rename_of_injective (p := F) σ.injective 2
+    rw [show σ 2 = 0 from rfl] at he
+    exact he.symm ▸ hF.2 2
+  obtain ⟨E, hE, hgood⟩ := p221 hP hd
+    ((totalDegree_renameEquiv σ F).le.trans hD) 0
+  have hG : G ≠ 0 := (renameEquiv ℂ τ).injective.ne (by simpa using p134 hF)
+  obtain ⟨U, hU, hguard⟩ := p225 hG
+  refine ⟨E ∪ U, (card_union_le _ _).trans (𝓂              hE
+    (hU.trans ((totalDegree_renameEquiv τ (p9 F)).le.trans (p133 hF hD)))),
+    ?_⟩
+  intro y hy
+  have hEy : y ∉ E := fun h => hy (mem_union_left _ h)
+  have hUy : y ∉ U := fun h => hy (mem_union_right _ h)
+  constructor
+  · obtain ⟨z, hz⟩ := hguard y hUy
+    refine ⟨z, ?_⟩
+    change eval ![z, y] (rename τ (p9 F)) ≠ 0 at hz
+    rwa [eval_rename, show ![z, y] ∘ τ = ![y, z] by funext i; fin_cases i <;> rfl] at hz
+  · intro x
+    obtain ⟨z, hz⟩ := hgood ![y, x] hEy
+    refine ⟨z, ?_⟩
+    change eval ![z, y, x] (rename σ F) ≠ 0 at hz
+    rwa [eval_rename, show ![z, y, x] ∘ σ = ![x, y, z] by funext i; fin_cases i <;> rfl] at hz
+private theorem p376 {F : Tripoly} {D : ℕ} (hF : p3 F)
+    (hD : F.totalDegree ≤ D) :
+    ∃ B : Finset ℂ, B.card ≤ p57 D ∧ ∀ z ∉ B,
+      (∃ y, eval2 (p9 F) (y, z) ≠ 0) ∧ ∀ x, ∃ y, eval3 F x y z ≠ 0 := by
+  let σ : Fin 3 ≃ Fin 3 := Equiv.swap 0 1
+  let P := renameEquiv ℂ σ F
+  have hP : Irreducible P := hF.1.map (renameEquiv ℂ σ).toMulEquiv
+  have hd : 0 < P.degreeOf 0 := by
+    have he := degreeOf_rename_of_injective (p := F) σ.injective 1
+    rw [show σ 1 = 0 from rfl] at he
+    exact he.symm ▸ hF.2 1
+  obtain ⟨E, hE, hgood⟩ := p221 hP hd
+    ((totalDegree_renameEquiv σ F).le.trans hD) 1
+  obtain ⟨U, hU, hguard⟩ := p225 (p134 hF)
+  refine ⟨E ∪ U, (card_union_le _ _).trans (𝓂              hE
+    (hU.trans (p133 hF hD))), ?_⟩
+  intro z hz
+  refine ⟨hguard z (fun h => hz (mem_union_right _ h)), fun x => ?_⟩
+  have hEz : z ∉ E := fun h => hz (mem_union_left _ h)
+  obtain ⟨y, hy⟩ := hgood ![x, z] hEz
+  refine ⟨y, ?_⟩
+  change eval ![y, x, z] (rename σ F) ≠ 0 at hy
+  rwa [eval_rename, show ![y, x, z] ∘ σ = ![x, y, z] by funext i; fin_cases i <;> rfl] at hy
+private theorem p274 {σ τ : Type*} (P : MvPolynomial σ ℂ)
+    (v : σ → MvPolynomial τ ℂ) (hv : ∀ i, (v i).totalDegree ≤ 1) :
+    (aeval v P).totalDegree ≤ P.totalDegree := by
+  nth_rewrite 1 [P.as_sum]
+  rw [map_sum]
+  apply (totalDegree_finsetSum _ _).trans
+  apply 𝔤.mpr                
+  intro m hm
+  rw [aeval_monomial, 𝓴                         ]
+  refine (totalDegree_mul _ _).trans ?_
+  rw [totalDegree_C, zero_add]
+  change (∏ i ∈ m.support, v i ^ m i).totalDegree ≤ P.totalDegree
+  refine (totalDegree_finsetProd _ _).trans ?_
+  refine (𝓇                 (fun i _ => ?_)).trans (le_totalDegree hm)
+  exact (totalDegree_pow _ _).trans (by simpa using 𝒹                   (m i) (hv i))
+private def p168 (b : ℂ × ℂ) : Fin 4 → PlanePoly :=
+  ![C b.1, C b.2, X 0, X 1]
+private def p145 (c : ℂ × ℂ) : Fin 4 → PlanePoly :=
+  ![X 0, X 1, C c.1, C c.2]
+private def p85 (F : Tripoly) (b : ℂ × ℂ) : PlanePoly :=
+  aeval (p168 b) (p20 F)
+private def dualSlice (F : Tripoly) (c : ℂ × ℂ) : PlanePoly :=
+  aeval (p145 c) (p20 F)
+private theorem p216 {σ τ : Type*} (P : MvPolynomial σ ℂ)
+    (v : σ → MvPolynomial τ ℂ) (a : τ → ℂ) :
+    eval a (aeval v P) = eval (fun i => eval a (v i)) P := by
+  exact 𝕠                             (aeval a : MvPolynomial τ ℂ →ₐ[ℂ] ℂ) (f := v) P
+private theorem p262 (F : Tripoly) (b c : ℂ × ℂ) :
+    eval2 (p85 F b) c = eval4 (p20 F) b c := by
+  rw [eval2, eval4, p85, p216]
+  apply congrArg (fun a => eval a (p20 F))
+  funext i
+  fin_cases i <;> simp [p168]
+private theorem p207 (F : Tripoly) (b c : ℂ × ℂ) :
+    eval2 (dualSlice F c) b = eval4 (p20 F) b c := by
+  rw [eval2, eval4, dualSlice, p216]
+  apply congrArg (fun a => eval a (p20 F))
+  funext i
+  fin_cases i <;> simp [p145]
+private theorem p463 (F : Tripoly) (b : ℂ × ℂ) :
+    (p85 F b).totalDegree ≤ (p20 F).totalDegree :=
+  p274 _ _ (by intro i; fin_cases i <;> simp [p168])
+private theorem p336 (F : Tripoly) (c : ℂ × ℂ) :
+    (dualSlice F c).totalDegree ≤ (p20 F).totalDegree :=
+  p274 _ _ (by intro i; fin_cases i <;> simp [p145])
+private theorem p219 {P G : Polynomial ℂ} (Q : ℂ → Polynomial ℂ)
+    (hP : P ≠ 0) (hG : G ≠ 0) (hQ : ∀ x, Q x ≠ 0) :
+    ∃ t, G.eval t ≠ 0 ∧ ∀ x, P.eval x = 0 → (Q x).eval t ≠ 0 := by
+  let S := P.roots.toFinset
+  have hprod : ∏ x ∈ S, Q x ≠ 0 := prod_ne_zero_iff.mpr (fun x _ => hQ x)
+  obtain ⟨t, ht⟩ := p65 (mul_ne_zero hG hprod)
+  change (G * ∏ x ∈ S, Q x).eval t ≠ 0 at ht
+  simp only [𝔐                  , mul_ne_zero_iff] at ht
+  refine ⟨t, ht.1, fun x hx hqx => ht.2 ?_⟩
+  have hxS : x ∈ S := 𝒬.mpr                     ((𝒲                    hP).mpr hx)
+  change 𝒢                      t (∏ x ∈ S, Q x) = 0
+  rw [map_prod]
+  exact 𝔯                   hxS hqx
+private theorem p103 {σ : Type*} (P : MvPolynomial σ ℂ)
+    (v : σ → Polynomial ℂ) (t : ℂ) :
+    (aeval v P).eval t = eval (fun i => (v i).eval t) P := by
+  simpa only [Polynomial.coe_aeval_eq_eval, 𝕨                         ] using
+    (comp_aeval_apply (𝖊                t) (f := v) P)
+private theorem p276 {F : Tripoly} (hF : p3 F) {y z : ℂ}
+    (hg : eval2 (p9 F) (y, z) ≠ 0) :
+    p22 F ![y, z] ≠ 0 := by
+  intro h
+  have he := p264 (p150 hg)
+  rw [h, 𝓷                        ] at he
+  exact (hF.2 0).ne' he.symm
+private theorem p464 {F : Tripoly} (hF : p3 F) (b : ℂ × ℂ)
+    (h₁ : ∃ z, eval2 (p9 F) (b.1, z) ≠ 0)
+    (h₂ : ∃ z, eval2 (p9 F) (b.2, z) ≠ 0)
+    (hfree : ∀ x, ∃ z, eval3 F x b.2 z ≠ 0) :
+    p85 F b ≠ 0 := by
+  let G : Polynomial ℂ := aeval ![𝒥            b.2, 𝒵           ] (p9 F)
+  let Q (x : ℂ) : Polynomial ℂ := aeval ![𝒥            x, 𝒥            b.2, 𝒵           ] F
+  have hG (t : ℂ) : G.eval t = eval2 (p9 F) (b.2, t) := by
+    dsimp only [G]
+    rw [p103, eval2]
+    apply congrArg (fun a => eval a (p9 F))
+    funext i
+    fin_cases i <;> simp
+  have hQ (x t : ℂ) : (Q x).eval t = eval3 F x b.2 t := by
+    dsimp only [Q]
+    rw [p103, eval3]
+    apply congrArg (fun a => eval a (F))
+    funext i
+    fin_cases i <;> simp
+  obtain ⟨z, hz⟩ := h₁
+  obtain ⟨t, ht⟩ := h₂
+  have hG₀ : G ≠ 0 := fun h => ht (by simpa [h] using (hG t).symm)
+  have hQ₀ (x : ℂ) : Q x ≠ 0 := by
+    obtain ⟨u, hu⟩ := hfree x
+    exact fun h => hu (by simpa [h] using (hQ x u).symm)
+  obtain ⟨u, hu, havoid⟩ := p219 Q (p276 hF hz) hG₀ hQ₀
+  intro hs
+  have he : eval4 (p20 F) b (z, u) = 0 := by
+    rw [← p262, hs, eval2, map_zero]
+  obtain ⟨x, hx, hx'⟩ := (p132 hF b (z, u) hz ((hG u) ▸ hu)).mp he
+  exact havoid x ((p64 F _ x).trans hx.1) ((hQ x u).trans hx'.1)
+private theorem p337 {F : Tripoly} (hF : p3 F) (c : ℂ × ℂ)
+    (h₁ : ∃ y, eval2 (p9 F) (y, c.1) ≠ 0)
+    (h₂ : ∃ y, eval2 (p9 F) (y, c.2) ≠ 0)
+    (hfree : ∀ x, ∃ y, eval3 F x y c.2 ≠ 0) :
+    dualSlice F c ≠ 0 := by
+  let G : Polynomial ℂ := aeval ![𝒵           , 𝒥            c.2] (p9 F)
+  let Q (x : ℂ) : Polynomial ℂ := aeval ![𝒥            x, 𝒵           , 𝒥            c.2] F
+  have hG (t : ℂ) : G.eval t = eval2 (p9 F) (t, c.2) := by
+    dsimp only [G]
+    rw [p103, eval2]
+    apply congrArg (fun a => eval a (p9 F))
+    funext i
+    fin_cases i <;> simp
+  have hQ (x t : ℂ) : (Q x).eval t = eval3 F x t c.2 := by
+    dsimp only [Q]
+    rw [p103, eval3]
+    apply congrArg (fun a => eval a (F))
+    funext i
+    fin_cases i <;> simp
+  obtain ⟨y, hy⟩ := h₁
+  obtain ⟨t, ht⟩ := h₂
+  have hG₀ : G ≠ 0 := fun h => ht (by simpa [h] using (hG t).symm)
+  have hQ₀ (x : ℂ) : Q x ≠ 0 := by
+    obtain ⟨u, hu⟩ := hfree x
+    exact fun h => hu (by simpa [h] using (hQ x u).symm)
+  obtain ⟨u, hu, havoid⟩ := p219 Q (p276 hF hy) hG₀ hQ₀
+  intro hs
+  have he : eval4 (p20 F) (y, u) c = 0 := by
+    rw [← p207, hs, eval2, map_zero]
+  obtain ⟨x, hx, hx'⟩ := (p132 hF (y, u) c hy ((hG u) ▸ hu)).mp he
+  exact havoid x ((p64 F _ x).trans hx.1) ((hQ x u).trans hx'.1)
+private def p100 (D : ℕ) : ℕ :=
+  p57 D + p57 D + (guardBound D + guardBound D)
+private def pairKey (t : Triple) : ℂ × ℂ :=
+  (t.2.1, t.2.2)
+private theorem p300 {T U : Finset Triple} {d : ℕ}
+    (hUT : U ⊆ T) (hfib : p23 T d) (p : ℂ × ℂ) :
+    (U.filter fun t => pairKey t = p).card ≤ d := by
+  by_cases h : ∃ t ∈ U, pairKey t = p
+  · obtain ⟨t, _, ht⟩ := h
+    refine (card_le_card ?_).trans (hfib.2.2 t.2.1 t.2.2)
+    intro s hs
+    obtain ⟨hsU, hsp⟩ := mem_filter.mp hs
+    have e := hsp.trans ht.symm
+    exact mem_filter.mpr ⟨hUT hsU, 𝓁                        (congrArg Prod.fst e),
+      𝓁                        (congrArg Prod.snd e)⟩
+  · have he : (U.filter fun t => pairKey t = p) = ∅ := by
+      apply eq_empty_iff_forall_notMem.mpr
+      intro t ht
+      exact h ⟨t, (mem_filter.mp ht).1, (mem_filter.mp ht).2⟩
+    simp [he]
+private theorem p408 {F : Tripoly} {K D : ℕ} (w : p7 F K)
+    (hY : w.badY.card ≤ p57 D) (hZ : w.badZ.card ≤ p57 D)
+    (hG : w.guard.totalDegree ≤ guardBound D) (hK : p100 D ≤ K)
+    (d n : ℕ) (A B C : Finset ℝ) (T : Finset Triple)
+    (hB : B.card ≤ n) (hC : C.card ≤ n) (hprod : T ⊆ A ×ˢ (B ×ˢ C))
+    (hfib : p23 T d) (hF : ∀ t ∈ T, p45 F t) :
+    ∃ S ⊆ T, T.card ≤ K * d * n + S.card ∧ Admissible w S := by
+  let good (t : Triple) : Prop := (t.2.1 : ℂ) ∉ w.badY ∧ (t.2.2 : ℂ) ∉ w.badZ ∧
+    eval2 w.guard (pairKey t) ≠ 0
+  let S := T.filter good
+  let U := T.filter fun t => ¬ good t
+  let Bc := B.image ((↑) : ℝ → ℂ)
+  let Cc := C.image ((↑) : ℝ → ℂ)
+  let Z := (Bc ×ˢ Cc).filter fun p => eval2 w.guard p = 0
+  let V := ((w.badY ×ˢ Cc) ∪ (Bc ×ˢ w.badZ)) ∪ Z
+  have hBc : Bc.card ≤ n := card_image_le.trans hB
+  have hCc : Cc.card ≤ n := card_image_le.trans hC
+  have hZc : Z.card ≤ (guardBound D + guardBound D) * n := by
+    refine (H3Polynomial.p178 w.guard_ne Bc Cc).trans ?_
+    calc
+      _ ≤ guardBound D * (n + n) :=
+        𝓆              hG (𝓂              hBc hCc)
+      _ = _ := by ring
+  have hV : V.card ≤ p100 D * n := by
+    refine (card_union_le _ _).trans (𝓂              (card_union_le _ _) le_rfl) |>.trans ?_
+    rw [card_product, card_product, p100, 𝕞          , 𝕞           (p57 D)]
+    exact 𝓂              (𝓂              (𝓆              hY hCc) (by
+      rw [𝔚            Bc.card]
+      exact 𝓆              hZ hBc)) hZc
+  have hmap (t : Triple) (ht : t ∈ U) : pairKey t ∈ V := by
+    obtain ⟨htT, hbad⟩ := mem_filter.mp ht
+    obtain ⟨hy, hz⟩ := mem_product.mp (mem_product.mp (hprod htT)).2
+    have hyc : (t.2.1 : ℂ) ∈ Bc := mem_image_of_mem _ hy
+    have hzc : (t.2.2 : ℂ) ∈ Cc := mem_image_of_mem _ hz
+    change ¬ ((t.2.1 : ℂ) ∉ w.badY ∧ (t.2.2 : ℂ) ∉ w.badZ ∧
+      eval2 w.guard (pairKey t) ≠ 0) at hbad
+    by_cases hybad : (t.2.1 : ℂ) ∈ w.badY
+    · exact mem_union_left _ (mem_union_left _ (mem_product.mpr ⟨hybad, hzc⟩))
+    by_cases hzbad : (t.2.2 : ℂ) ∈ w.badZ
+    · exact mem_union_left _ (mem_union_right _ (mem_product.mpr ⟨hyc, hzbad⟩))
+    have hguard : eval2 w.guard (pairKey t) = 0 := by
+      by_contra hn
+      exact hbad ⟨hybad, hzbad, hn⟩
+    exact mem_union_right _ (mem_filter.mpr ⟨mem_product.mpr ⟨hyc, hzc⟩, hguard⟩)
+  have hU : U.card ≤ K * d * n := by
+    refine (card_le_mul_card_image_of_maps_to hmap d (fun p _ =>
+      p300 (filter_subset _ _) hfib p)).trans ?_
+    calc
+      _ ≤ d * (K * n) := 𝒹                   _ (hV.trans (𝒰                    _ hK))
+      _ = _ := by ring
+  refine ⟨S, filter_subset _ _, ?_, fun t ht => ?_⟩
+  · have hc : S.card + U.card = T.card := card_filter_add_card_filter_not good
+    omega
+  · obtain ⟨htT, htgood⟩ := mem_filter.mp ht
+    exact ⟨hF t htT, htgood⟩
+theorem proof : p88 := by
+  unfold p88
+  intro D
+  let K := p117 D + p100 D
+  refine ⟨K, fun F hF hD => ?_⟩
+  obtain ⟨badY, hY, goodY⟩ := p375 hF hD
+  obtain ⟨badZ, hZ, goodZ⟩ := p376 hF hD
+  have hdeg : (p20 F).totalDegree ≤ K :=
+    (p318 hD).trans (𝔬                _ _)
+  let w : p7 F K := {
+    equation := p20 F
+    degree := hdeg
+    guard := p9 F
+    guard_ne := p134 hF
+    badY := badY
+    badZ := badZ
+    regular := fun _ _ _ => p135 hF
+    exact := p132 hF
+    goodY := goodY
+    goodZ := goodZ
+    primal := p85 F
+    primal_eval := p262 F
+    primal_degree := fun b => (p463 F b).trans hdeg
+    primal_ne := fun b h₁ h₂ =>
+      p464 hF b (goodY b.1 h₁).1 (goodY b.2 h₂).1 (goodY b.2 h₂).2
+    dual := dualSlice F
+    dual_eval := p207 F
+    dual_degree := fun c => (p336 F c).trans hdeg
+    dual_ne := fun c h₁ h₂ =>
+      p337 hF c (goodZ c.1 h₁).1 (goodZ c.2 h₂).1 (goodZ c.2 h₂).2
+  }
+  exact ⟨w, fun d n A B C T _ =>
+    p408 w hY hZ (p133 hF hD) (𝕕               _ _) d n A B C T⟩
+end
+end H3Campaign.T05
+namespace H3Campaign.T06
+open Set Filter MvPolynomial
+open scoped Topology BigOperators ContDiff
+noncomputable section
+private theorem p115 {σ E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℂ E] {n : ℕ∞ω} (P : MvPolynomial σ ℂ) (v : σ → E → ℂ)
+    (hv : ∀ i, ContDiff ℂ n (v i)) :
+    ContDiff ℂ n (fun t => eval (fun i => v i t) P) := by
+  induction P using 𝔊                         with
+  | C a => simpa using (contDiff_const (c := a) : ContDiff ℂ n (fun _ : E => a))
+  | add P Q hP hQ => simpa only [map_add, Pi.add_def] using hP.add hQ
+  | mul_X P i hP => simpa only [map_mul, eval_X, Pi.mul_def] using hP.mul (hv i)
+private theorem p261 {σ : Type*} [Fintype σ] (P : MvPolynomial σ ℂ)
+    {v : σ → ℂ → ℂ} {v' : σ → ℂ} {t : ℂ}
+    (hv : ∀ i, HasDerivAt (v i) (v' i) t) :
+    HasDerivAt (fun s => eval (fun i => v i s) P)
+      (∑ i, eval (fun j => v j t) (pderiv i P) * v' i) t := by
+  classical
+  induction P using 𝔊                         with
+  | C a => simpa using (hasDerivAt_const t a)
+  | add P Q hP hQ =>
+    simpa only [map_add, add_mul, 𝔅                     , Pi.add_def] using hP.add hQ
+  | mul_X P i hP =>
+    have h (j : σ) :
+        eval (fun k => v k t) (pderiv j (P * X i)) * v' j =
+          v i t * (eval (fun k => v k t) (pderiv j P) * v' j) +
+            (if j = i then eval (fun k => v k t) P * v' i else 0) := by
+      by_cases e : j = i
+      · subst j
+        simp
+        ring
+      · simp [e]
+        ring
+    simp_rw [h, 𝔅                     , ← 𝕖             ]
+    simpa [Pi.mul_def, mul_comm, add_comm] using hP.mul (hv i)
+private theorem p226 {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    [CompleteSpace E] {f : E × ℂ → ℂ} {u : E} {v b : ℂ}
+    (hf : ContDiff ℂ 1 f) (hb : b ≠ 0)
+    (hd : HasDerivAt (fun t => f (u, t)) b v) :
+    ∃ (g : E → ℂ) (U : Set E), IsOpen U ∧ u ∈ U ∧ g u = v ∧
+      ∀ p ∈ U, ContDiffAt ℂ 1 g p ∧ f (p, g p) = f (u, v) := by
+  let u' : E × ℂ := (u, v)
+  have hc : ContDiffAt ℂ 1 f u' := hf.contDiffAt
+  have hcomp : fderiv ℂ f u' ∘L ContinuousLinearMap.inr ℂ E ℂ =
+      ContinuousLinearMap.toSpanSingleton ℂ b := by
+    have hparam : HasFDerivAt (fun t : ℂ => (u, t)) (ContinuousLinearMap.inr ℂ E ℂ) v := by
+      simpa [ContinuousLinearMap.inr] using
+        (hasFDerivAt_const (𝕜 := ℂ) u v).prodMk (hasFDerivAt_id (𝕜 := ℂ) v)
+    exact ((hc.differentiableAt one_ne_zero).hasFDerivAt.comp v hparam).unique hd.hasFDerivAt
+  have hi : (fderiv ℂ f u' ∘L ContinuousLinearMap.inr ℂ E ℂ).IsInvertible := by
+    rw [hcomp]
+    refine ⟨ContinuousLinearEquiv.smulLeft (R₁ := ℂ) (M₁ := ℂ) (Units.mk0 b hb), ?_⟩
+    ext
+    simp [mul_comm]
+  let g := hc.implicitFunction one_ne_zero hi
+  have hs : g u = v := hc.implicitFunction_apply_self one_ne_zero hi
+  have he := hc.eventually_apply_implicitFunction one_ne_zero hi
+  have hg := (hc.contDiffAt_implicitFunction one_ne_zero hi).eventually (by simp)
+  obtain ⟨U, hU, hUopen, hu⟩ := mem_nhds_iff.mp (he.and hg)
+  refine ⟨g, U, hUopen, hu, hs, fun p hp => ?_⟩
+  exact ⟨(hU hp).2, (hU hp).1⟩
+private def p66 {n : ℕ} (P : MvPolynomial (Fin (n + 1)) ℂ)
+    (a : Fin n → ℂ) : Polynomial ℂ :=
+  (finSuccEquiv ℂ n P).map (eval a)
+private theorem p232 {n : ℕ} (P : MvPolynomial (Fin (n + 1)) ℂ)
+    (a : Fin n → ℂ) (t : ℂ) :
+    (p66 P a).eval t = eval (Fin.cons t a) P :=
+  (eval_eq_eval_mv_eval' a t P).symm
+private def p40 {n : ℕ} (P : MvPolynomial (Fin (n + 1)) ℂ) :
+    MvPolynomial (Fin n) ℂ :=
+  (finSuccEquiv ℂ n P).leadingCoeff
+private theorem p231 {n : ℕ} {P : MvPolynomial (Fin (n + 1)) ℂ}
+    (hP : P ≠ 0) : p40 P ≠ 0 := by
+  apply 𝒯.mpr                              
+  intro hz
+  exact hP ((finSuccEquiv ℂ n).injective (hz.trans (map_zero _).symm))
+private theorem p233 {n : ℕ} {P : MvPolynomial (Fin (n + 1)) ℂ}
+    {a : Fin n → ℂ} (h : eval a (p40 P) ≠ 0) :
+    (p66 P a).natDegree = P.degreeOf 0 := by
+  rw [p66, 𝔱                                                _ h,
+    natDegree_finSuccEquiv]
+private theorem p458 {σ : Type*} {P : MvPolynomial σ ℂ} {i : σ}
+    (h : 0 < P.degreeOf i) : pderiv i P ≠ 0 := by
+  classical
+  obtain ⟨m, hm, hmi⟩ : ∃ m ∈ P.support, 0 < m i := by
+    by_contra! hn
+    exact h.not_ge (degreeOf_le_iff.mpr (by simpa using hn))
+  have hle : Finsupp.single i 1 ≤ m := by
+    intro j
+    by_cases hji : j = i
+    · subst j
+      simpa using Nat.succ_le_of_lt hmi
+    · simp [hji]
+  let a := m - Finsupp.single i 1
+  have ha : a + Finsupp.single i 1 = m := tsub_add_cancel_of_le hle
+  have hn : coeff a (pderiv i P) ≠ 0 := by
+    rw [coeff_pderiv, ha]
+    exact mul_ne_zero (mem_support_iff.mp hm) (by exact_mod_cast 𝕶                (a i))
+  exact fun hp => hn (by simp [hp])
+private theorem p459 {σ : Type*} {P : MvPolynomial σ ℂ} {i : σ}
+    (h : 0 < P.degreeOf i) : (pderiv i P).totalDegree < P.totalDegree := by
+  classical
+  have hpos := h.trans_le (degreeOf_le_totalDegree P i)
+  rw [totalDegree_eq]
+  apply lt_of_le_of_lt (𝕟             (f := fun m => Ā             (Finsupp.toMultiset m)) ?_)
+    (Nat.sub_lt hpos Nat.one_pos)
+  intro m hm
+  have hc : coeff (m + Finsupp.single i 1) P ≠ 0 := by
+    intro hc
+    exact (mem_support_iff.mp hm) (by simp [coeff_pderiv, hc])
+  have hd : (Finsupp.toMultiset (m + Finsupp.single i 1)).card ≤ P.totalDegree :=
+    (Finsupp.card_toMultiset _).trans_le (le_totalDegree (mem_support_iff.mpr hc))
+  rw [Finsupp.toMultiset_add, Multiset.card_add,
+    Finsupp.toMultiset_single] at hd
+  simpa using (Nat.le_sub_of_add_le (by simpa using hd) :
+    Ā             (Finsupp.toMultiset m) ≤ P.totalDegree - 1)
+private theorem p159 {f : ℂ → ℂ} {x d : ℂ} {U : Set ℂ}
+    (h : HasDerivAt f d x) (hd : d ≠ 0) (hU : U ∈ 𝓝 x) : (f '' U).Infinite := by
+  intro hf
+  have hn : ∀ᶠ t in 𝓝[≠] x, f t ∉ f '' U :=
+    h.eventually_notMem hd _ (fun ha => Set.Infinite.of_accPt ha hf)
+  have hu : ∀ᶠ t in 𝓝[≠] x, t ∈ U := nhdsWithin_le_nhds hU
+  obtain ⟨t, ht, hn⟩ := (hu.and hn).exists
+  exact hn ⟨t, ht, rfl⟩
+private theorem p76 (P : PlanePoly) : Continuous (eval2 P) := by
+  apply (p115 (n := 1) P (fun i (p : ℂ × ℂ) => ![p.1, p.2] i) ?_).continuous
+  intro i
+  fin_cases i
+  · exact contDiff_fst
+  · exact contDiff_snd
+private theorem p324 (F : Tripoly) :
+    Continuous (fun p : ℂ × ℂ × ℂ => eval3 F p.1 p.2.1 p.2.2) := by
+  apply (p115 (n := 1) F
+    (fun i (p : ℂ × ℂ × ℂ) => ![p.1, p.2.1, p.2.2] i) ?_).continuous
+  intro i
+  fin_cases i
+  · exact contDiff_fst
+  · exact contDiff_fst.comp contDiff_snd
+  · exact contDiff_snd.comp contDiff_snd
+private theorem p239 (P : PlanePoly) {a b : ℂ → ℂ} {x da db : ℂ}
+    (ha : HasDerivAt a da x) (hb : HasDerivAt b db x) :
+    HasDerivAt (fun t => eval2 P (a t, b t))
+      (eval2 (pderiv 0 P) (a x, b x) * da + eval2 (pderiv 1 P) (a x, b x) * db) x := by
+  have h (i : Fin 2) : HasDerivAt (fun t => ![a t, b t] i) (![da, db] i) x := by
+    fin_cases i
+    · exact ha
+    · exact hb
+  simpa only [Fin.sum_univ_two, 𝔒                   , 𝔘                  , eval2] using
+    p261 P h
+private theorem p109 (F : Tripoly) {a b c : ℂ → ℂ} {x da db dc : ℂ}
+    (ha : HasDerivAt a da x) (hb : HasDerivAt b db x) (hc : HasDerivAt c dc x) :
+    HasDerivAt (fun t => eval3 F (a t) (b t) (c t))
+      (eval3 (pderiv 0 F) (a x) (b x) (c x) * da +
+        eval3 (pderiv 1 F) (a x) (b x) (c x) * db +
+        eval3 (pderiv 2 F) (a x) (b x) (c x) * dc) x := by
+  have h (i : Fin 3) : HasDerivAt (fun t => ![a t, b t, c t] i) (![da, db, dc] i) x := by
+    fin_cases i
+    · exact ha
+    · exact hb
+    · exact hc
+  have htwo : ![da, db, dc] (2 : Fin 3) = dc := rfl
+  simpa only [Fin.sum_univ_three, htwo, 𝔒                   , 𝔘                  ,
+    Matrix.cons_val_two, add_assoc, eval3] using p261 F h
+private theorem p252 {U : Set (ℂ × ℂ)} (hU : IsOpen U) (hne : U.Nonempty) :
+    ∃ V W : Set ℂ, IsOpen V ∧ IsOpen W ∧ V.Nonempty ∧ W.Nonempty ∧ V ×ˢ W ⊆ U := by
+  obtain ⟨⟨x, y⟩, hp⟩ := hne
+  obtain ⟨V, W, hVo, hx, hWo, hy, hsub⟩ := mem_nhds_prod_iff'.mp (hU.mem_nhds hp)
+  exact ⟨V, W, hVo, hWo, ⟨x, hx⟩, ⟨y, hy⟩, hsub⟩
+private theorem p166 {U : Set ℂ} (ho : IsOpen U) (hn : U.Nonempty) :
+    U.Infinite := by
+  obtain ⟨x, hx⟩ := hn
+  exact infinite_of_mem_nhds x (ho.mem_nhds hx)
+private theorem p165 {P : PlanePoly} (hP : P ≠ 0) {U V : Set ℂ}
+    (hU : U.Infinite) (hV : V.Infinite) :
+    ∃ x ∈ U, ∃ y ∈ V, eval2 P (x, y) ≠ 0 := by
+  classical
+  by_contra! h
+  apply hP
+  let S : Fin 2 → Set ℂ := ![U, V]
+  have hs (i : Fin 2) : (S i).Infinite := by
+    fin_cases i
+    · exact hU
+    · exact hV
+  apply Ģ                       S hs
+  intro p hp
+  have he : ![p 0, p 1] = p := by
+    funext i
+    fin_cases i <;> rfl
+  rw [map_zero, ← he]
+  exact h (p 0) (hp 0 (mem_univ _)) (p 1) (hp 1 (mem_univ _))
+private theorem p411 {n : ℕ} {P : MvPolynomial (Fin (n + 1)) ℂ}
+    {a : Fin n → ℂ} (h : eval a (p40 P) ≠ 0) (hd : 0 < P.degreeOf 0) :
+    ∃ x, eval (Fin.cons x a) P = 0 := by
+  have hpos : 0 < (p66 P a).natDegree := (p233 h).symm ▸ hd
+  obtain ⟨x, hx⟩ := IsAlgClosed.exists_root (p66 P a)
+    (Ĺ.mp                                       hpos).ne'
+  exact ⟨x, (p232 P a x).symm.trans hx⟩
+private theorem p398 {P : PlanePoly} (hP : NonAxis P) :
+    ∃ a : ℂ × ℂ, eval2 P a = 0 ∧ ∀ i : Fin 2, eval2 (pderiv i P) a ≠ 0 := by
+  let R (i : Fin 2) := H3ElekesSzabo.p28 P (pderiv i P)
+    (P.degreeOf 0) ((pderiv i P).degreeOf 0)
+  have hp (i : Fin 2) : 0 < P.degreeOf i := by
+    fin_cases i
+    · exact hP.2.1
+    · exact hP.2.2
+  have hR (i : Fin 2) : R i ≠ 0 :=
+    H3ElekesSzabo.p146 hP.1 (hp 0).ne'
+      (p458 (hp i)) (p459 (hp i))
+  have hQ : p40 P * R 0 * R 1 ≠ 0 :=
+    mul_ne_zero (mul_ne_zero (p231 hP.1.ne_zero) (hR 0)) (hR 1)
+  obtain ⟨a, ha⟩ : ∃ a : Fin 1 → ℂ, eval a (p40 P * R 0 * R 1) ≠ 0 := by
+    by_contra! h
+    exact hQ (𝔍                   (by simpa using h))
+  rw [map_mul, map_mul, mul_ne_zero_iff, mul_ne_zero_iff] at ha
+  obtain ⟨x, hx⟩ := p411 ha.1.1 (hp 0)
+  have he : Fin.cons x a = ![x, a 0] := by
+    funext i
+    fin_cases i <;> rfl
+  refine ⟨(x, a 0), by simpa [eval2, he] using hx, fun i hi => ?_⟩
+  have hlead : eval a ((finSuccEquiv ℂ 1 P).coeff (P.degreeOf 0)) ≠ 0 := by
+    simpa [p40, 𝔸                      , natDegree_finSuccEquiv] using ha.1.1
+  have hz : eval a (R i) = 0 :=
+    (H3ElekesSzabo.p148 le_rfl le_rfl (hp 0).ne' a hlead).mpr
+      ⟨x, hx, by simpa [eval2, he] using hi⟩
+  fin_cases i
+  · exact ha.1.2 hz
+  · exact ha.2 hz
+private theorem p227 {P : PlanePoly} (hP : NonAxis P) :
+    ∃ (U : Set ℂ) (g : ℂ → ℂ), IsOpen U ∧ U.Nonempty ∧
+      ∀ y ∈ U, eval2 P (y, g y) = 0 ∧ ∃ d ≠ 0, HasDerivAt g d y := by
+  obtain ⟨⟨a, b⟩, hroot, hregular⟩ := p398 hP
+  have hd : HasDerivAt (fun t => eval2 P (a, t)) (eval2 (pderiv 1 P) (a, b)) b := by
+    simpa using p239 P (hasDerivAt_const b a) (hasDerivAt_id b)
+  obtain ⟨g, U, hU, ha, hg, hchart⟩ :=
+    p226 ((p115 (n := 1) P
+      (fun i (p : ℂ × ℂ) => ![p.1, p.2] i) (fun i => by
+        fin_cases i
+        · exact contDiff_fst
+        · exact contDiff_snd))) (hregular 1) hd
+  have hc : ContinuousAt (fun y => (y, g y)) a :=
+    continuousAt_id.prodMk (hchart a ha).1.continuousAt
+  have hn (i : Fin 2) : ∀ᶠ y in 𝓝 a, eval2 (pderiv i P) (y, g y) ≠ 0 :=
+    ((p76 (pderiv i P)).continuousAt.comp hc).eventually_ne
+      (by simpa [hg] using hregular i)
+  have hu : ∀ᶠ y in 𝓝 a, y ∈ U := hU.mem_nhds ha
+  obtain ⟨V, hsub, hV, haV⟩ := mem_nhds_iff.mp (hu.and ((hn 0).and (hn 1)))
+  refine ⟨V, g, hV, ⟨a, haV⟩, fun y hy => ?_⟩
+  have hyU : y ∈ U := (hsub hy).1
+  have hgy : HasDerivAt g (deriv g y) y :=
+    ((hchart y hyU).1.differentiableAt one_ne_zero).hasDerivAt
+  have hgzero (t : ℂ) (ht : t ∈ U) : eval2 P (t, g t) = 0 :=
+    (hchart t ht).2.trans hroot
+  have hderiv := p239 P (hasDerivAt_id y) hgy
+  have heq : (fun t => eval2 P (t, g t)) =ᶠ[𝓝 y] fun _ => 0 := by
+    filter_upwards [hU.mem_nhds hyU] with t ht
+    exact hgzero t ht
+  have he := hderiv.unique ((hasDerivAt_const y (0 : ℂ)).congr_of_eventuallyEq heq)
+  refine ⟨hgzero y hyU, deriv g y, ?_, hgy⟩
+  intro hz
+  exact (hsub hy).2.1 (by simpa [hz] using he)
+private theorem p490 (p : Polynomial ℂ) (hp : p ≠ 0)
+    (hs : ∀ x, p.IsRoot x → p.derivative.eval x ≠ 0) :
+    p.roots.toFinset.card = p.natDegree := by
+  classical
+  have hn : p.roots.Nodup := Multiset.nodup_iff_count_le_one.mpr fun x => by
+    rw [ŝ                     ]
+    by_contra! h
+    obtain ⟨h₀, h₁⟩ := (Ĳ                                             hp).mp h
+    exact hs x h₀ h₁
+  rw [Multiset.toFinset_card_of_nodup hn, IsAlgClosed.card_roots_eq_natDegree]
+private theorem p392 {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    [CompleteSpace E] (P : E → Polynomial ℂ) {u : E} {n : ℕ}
+    (hdegree : ∀ᶠ p in 𝓝 u, (P p).natDegree = n) (hn : 0 < n)
+    (hf : ContDiff ℂ 1 (fun q : E × ℂ => (P q.1).eval q.2))
+    (hs : ∀ x, (P u).IsRoot x → (P u).derivative.eval x ≠ 0) :
+    ∃ (R : Finset ℂ) (g : R → E → ℂ) (U : Set E), IsOpen U ∧ u ∈ U ∧
+      ∀ p ∈ U, (∀ i, ContDiffAt ℂ 1 (g i) p ∧ (P p).IsRoot (g i p)) ∧
+        ∀ x, (P p).IsRoot x → ∃ i, g i p = x := by
+  classical
+  let R := (P u).roots.toFinset
+  have hne {q : E} (hq : (P q).natDegree = n) : P q ≠ 0 := by
+    intro hz
+    exact hn.ne' (by simpa [hz] using hq.symm)
+  have hcard : R.card = n :=
+    (p490 _ (hne hdegree.self_of_nhds) hs).trans hdegree.self_of_nhds
+  have hR (i : R) : (P u).IsRoot i :=
+    Ŋ                              (𝒬.mp                     i.property)
+  choose g V hVo hVu hgu hV using fun i : R =>
+    p226 hf (hs i (hR i)) ((P u).hasDerivAt i)
+  have hnear : ∀ᶠ p in 𝓝 u, ∀ i, ContDiffAt ℂ 1 (g i) p ∧ (P p).IsRoot (g i p) :=
+    eventually_all.mpr fun i => by
+      filter_upwards [(hVo i).mem_nhds (hVu i)] with p hp
+      exact ⟨(hV i p hp).1, (hV i p hp).2.trans (hR i)⟩
+  have hinj : ∀ᶠ p in 𝓝 u, 𝒦                  (fun i : R => g i p) := by
+    apply eventually_all.mpr
+    intro i
+    apply eventually_all.mpr
+    intro j
+    by_cases e : i = j
+    · exact Eventually.of_forall (fun _ _ => e)
+    · have hcont (k : R) := (hV k u (hVu k)).1.continuousAt
+      have hd : g i u ≠ g j u := by
+        rw [hgu, hgu]
+        exact fun h => e (Subtype.ext h)
+      filter_upwards [((hcont i).ne_iff_eventually_ne (hcont j)).mp hd] with p hp he
+      exact (hp he).elim
+  obtain ⟨U, hsub, hUo, hUu⟩ := mem_nhds_iff.mp (hdegree.and (hnear.and hinj))
+  refine ⟨R, g, U, hUo, hUu, fun p hp => ⟨(hsub hp).2.1, fun x hx => ?_⟩⟩
+  let T := 𝓛.image           fun i : R => g i p
+  have hcT : T.card = n := by
+    rw [𝒾                              _ (hsub hp).2.2, 𝖜               ,
+      𝕁               , hcard]
+  have hT : T ⊆ (P p).roots.toFinset := by
+    intro t ht
+    obtain ⟨i, _, rfl⟩ := 𝒪.mp                ht
+    exact 𝒬.mpr                    
+      ((𝒲                    (hne (hsub hp).1)).mpr ((hsub hp).2.1 i).2)
+  have he : T = (P p).roots.toFinset := Finset.eq_of_subset_of_card_le hT (by
+    simpa only [hcT, ← (hsub hp).1, IsAlgClosed.card_roots_eq_natDegree] using
+      (𝓎                         (P p).roots))
+  have hm : x ∈ T := he.symm ▸ 𝒬.mpr                    
+    ((𝒲                    (hne (hsub hp).1)).mpr hx)
+  obtain ⟨i, _, hi⟩ := 𝒪.mp                hm
+  exact ⟨i, hi⟩
+private def xSection (F : Tripoly) (p : ℂ × ℂ) : Polynomial ℂ :=
+  p66 F ![p.1, p.2]
+private theorem p87 (F : Tripoly) (p : ℂ × ℂ) (x : ℂ) :
+    (xSection F p).eval x = eval3 F x p.1 p.2 := by
+  rw [xSection, p232]
+  rfl
+private theorem p512 (F : Tripoly) :
+    ContDiff ℂ 1 (fun q : (ℂ × ℂ) × ℂ => (xSection F q.1).eval q.2) := by
+  simp only [p87]
+  apply p115 F
+  intro i
+  fin_cases i
+  · exact contDiff_snd
+  · exact contDiff_fst.comp contDiff_fst
+  · exact contDiff_snd.comp contDiff_fst
+private theorem p513 (F : Tripoly) (p : ℂ × ℂ) (x : ℂ) :
+    (xSection F p).derivative.eval x = eval3 (pderiv 0 F) x p.1 p.2 := by
+  have h₁ : HasDerivAt (fun s => eval3 F s p.1 p.2) ((xSection F p).derivative.eval x) x :=
+    by simpa only [p87] using (xSection F p).hasDerivAt x
+  have h₂ : HasDerivAt (fun s => eval3 F s p.1 p.2) (eval3 (pderiv 0 F) x p.1 p.2) x :=
+    by
+      simpa using p109 F (hasDerivAt_id x) (hasDerivAt_const x p.1)
+        (hasDerivAt_const x p.2)
+  exact h₁.unique h₂
+private theorem p379 {F : Tripoly} {K : ℕ} (w : p7 F K)
+    (hF : F ≠ 0) {U V : Set ℂ} {ρ h : ℂ → ℂ}
+    (hU : IsOpen U) (hV : IsOpen V) (hUn : U.Nonempty) (hVn : V.Nonempty)
+    (hρ : ∀ y ∈ U, ∃ d ≠ 0, HasDerivAt ρ d y)
+    (hh : ∀ z ∈ V, ∃ d ≠ 0, HasDerivAt h d z) :
+    ∃ p ∈ U ×ˢ V, eval2 (p40 F) p ≠ 0 ∧
+      eval2 w.guard p ≠ 0 ∧ eval2 w.guard (ρ p.1, h p.2) ≠ 0 := by
+  let G := p40 F * w.guard
+  obtain ⟨y, hy, z, hz, hG⟩ := p165
+    (mul_ne_zero (p231 hF) w.guard_ne) (p166 hU hUn) (p166 hV hVn)
+  let S := (U ×ˢ V) ∩ {p | eval2 G p ≠ 0}
+  have hSo : IsOpen S := (hU.prod hV).inter
+    ((p76 G).isOpen_preimage _ isOpen_compl_singleton)
+  obtain ⟨A, B, hA, hB, hAn, hBn, hAB⟩ := p252 hSo ⟨(y, z), ⟨hy, hz⟩, hG⟩
+  obtain ⟨a, ha⟩ := hAn
+  obtain ⟨b, hb⟩ := hBn
+  have hab := hAB (show (a, b) ∈ A ×ˢ B from ⟨ha, hb⟩)
+  obtain ⟨d, hd, had⟩ := hρ a hab.1.1
+  obtain ⟨e, he, hbe⟩ := hh b hab.1.2
+  obtain ⟨_, ⟨y', hy', rfl⟩, _, ⟨z', hz', rfl⟩, hg₂⟩ :=
+    p165 w.guard_ne (p159 had hd (hA.mem_nhds ha))
+      (p159 hbe he (hB.mem_nhds hb))
+  have hp := hAB (show (y', z') ∈ A ×ˢ B from ⟨hy', hz'⟩)
+  have hgood : eval2 (p40 F) (y', z') ≠ 0 ∧ eval2 w.guard (y', z') ≠ 0 := by
+    have hne : eval2 G (y', z') ≠ 0 := hp.2
+    simpa only [G, eval2, map_mul, mul_ne_zero_iff] using hne
+  exact ⟨(y', z'), hp.1, hgood.1, hgood.2, hg₂⟩
+private theorem p400 {X I : Type*} [TopologicalSpace X] [Fintype I]
+    {U : Set X} (hU : IsOpen U) (hne : U.Nonempty) (f : I → X → ℂ)
+    (hc : ∀ i, ContinuousOn (f i) U) (hcover : ∀ p ∈ U, ∃ i, f i p = 0) :
+    ∃ (i : I) (V : Set X), IsOpen V ∧ V.Nonempty ∧ V ⊆ U ∧ ∀ p ∈ V, f i p = 0 := by
+  classical
+  let zeroSet (i : I) : Set U := {p | f i p = 0}
+  have hclosed (i : I) : IsClosed (zeroSet i) :=
+    isClosed_eq (continuousOn_iff_continuous_domRestrict.mp (hc i)) continuous_const
+  have hcov (p : U) (_ : p ∈ (univ : Set U)) :
+      ∃ i ∈ (𝓛           : Finset I), p ∈ zeroSet i := by
+    obtain ⟨i, hi⟩ := hcover p p.property
+    exact ⟨i, 𝓲               _, hi⟩
+  obtain ⟨p, hp⟩ := hne
+  obtain ⟨i, _, W, hWo, hWn, hsub⟩ :=
+    H3ElekesSzabo.p155 𝓛           zeroSet
+      (fun i _ => hclosed i) isOpen_univ ⟨⟨p, hp⟩, mem_univ _⟩ hcov
+  refine ⟨i, Subtype.val '' W, hU.isOpenMap_subtype_val _ hWo, hWn.image _, ?_, ?_⟩
+  · rintro _ ⟨q, _, rfl⟩
+    exact q.property
+  · rintro _ ⟨q, hq, rfl⟩
+    exact (hsub hq).2
+private theorem p323 {F : Tripoly} {U : Set (ℂ × ℂ)}
+    {g : ℂ × ℂ → ℂ} {ρ h : ℂ → ℂ} (hg : ContinuousOn g U)
+    (hp : ContinuousOn (fun q : ℂ × ℂ => (ρ q.1, h q.2)) U) :
+    ContinuousOn (fun q : ℂ × ℂ => eval3 F (g q) (ρ q.1) (h q.2)) U := by
+  let combine (q : ℂ × ℂ) : ℂ × ℂ × ℂ := (g q, (ρ q.1, h q.2))
+  change ContinuousOn ((fun p : ℂ × ℂ × ℂ => eval3 F p.1 p.2.1 p.2.2) ∘ combine) U
+  exact (p324 F).comp_continuousOn (hg.prodMk hp)
+private theorem p371 {F : Tripoly} {K : ℕ} (w : p7 F K)
+    (hF : p3 F) {U V : Set ℂ} {ρ h : ℂ → ℂ}
+    (hU : IsOpen U) (hV : IsOpen V) (hUn : U.Nonempty) (hVn : V.Nonempty)
+    (hρ : ∀ y ∈ U, ∃ d ≠ 0, HasDerivAt ρ d y)
+    (hh : ∀ z ∈ V, ∃ d ≠ 0, HasDerivAt h d z)
+    (hcollision : ∀ q ∈ U ×ˢ V, eval4 w.equation (q.1, ρ q.1) (q.2, h q.2) = 0) :
+    ∃ (S : Set (ℂ × ℂ)) (g : ℂ × ℂ → ℂ), IsOpen S ∧ S.Nonempty ∧ S ⊆ U ×ˢ V ∧
+      ∀ q ∈ S, ContDiffAt ℂ 1 g q ∧ p5 F (g q) q.1 q.2 ∧
+        p5 F (g q) (ρ q.1) (h q.2) := by
+  obtain ⟨p, hp, hleading, hguard, hguard'⟩ :=
+    p379 w hF.1.ne_zero hU hV hUn hVn hρ hh
+  have hdegree : ∀ᶠ q in 𝓝 p, (xSection F q).natDegree = F.degreeOf 0 := by
+    filter_upwards [(p76 (p40 F)).continuousAt.eventually_ne hleading]
+      with q hq
+    exact p233 hq
+  have hsimple (x : ℂ) (hx : (xSection F p).IsRoot x) :
+      (xSection F p).derivative.eval x ≠ 0 := by
+    have hz : eval3 F x p.1 p.2 = 0 := (p87 F p x).symm.trans hx
+    rw [p513]
+    exact (w.regular _ _ _ hguard hz).2 0
+  obtain ⟨R, g, W, hW, hpW, hlist⟩ :=
+    p392 (xSection F) hdegree (hF.2 0) (p512 F) hsimple
+  have hcρ : ContinuousOn ρ U := fun y hy => by
+    obtain ⟨d, _, hd⟩ := hρ y hy
+    exact hd.continuousAt.continuousWithinAt
+  have hch : ContinuousOn h V := fun z hz => by
+    obtain ⟨d, _, hd⟩ := hh z hz
+    exact hd.continuousAt.continuousWithinAt
+  let B := ((U ×ˢ V) ∩ W) ∩ {q | eval2 w.guard q ≠ 0}
+  have hB : IsOpen B := ((hU.prod hV).inter hW).inter
+    ((p76 w.guard).isOpen_preimage _ isOpen_compl_singleton)
+  let A := B ∩ {q | eval2 w.guard (ρ q.1, h q.2) ≠ 0}
+  have hpair : ContinuousOn (fun q : ℂ × ℂ => (ρ q.1, h q.2)) (U ×ˢ V) :=
+    hcρ.prodMap hch
+  have hAc : ContinuousOn (fun q => eval2 w.guard (ρ q.1, h q.2)) B :=
+    ((p76 w.guard).comp_continuousOn hpair).mono fun _ hq => hq.1.1
+  have hAo : IsOpen A := hAc.isOpen_inter_preimage hB isOpen_compl_singleton
+  have hpA : p ∈ A := ⟨⟨⟨hp, hpW⟩, hguard⟩, hguard'⟩
+  let test (i : R) (q : ℂ × ℂ) := eval3 F (g i q) (ρ q.1) (h q.2)
+  have hc (i : R) : ContinuousOn (test i) A := by
+    have hcg : ContinuousOn (g i) A :=
+      fun p hp => ((hlist p hp.1.1.2).1 i).1.continuousAt.continuousWithinAt
+    have hpairA : ContinuousOn (fun q : ℂ × ℂ => (ρ q.1, h q.2)) A :=
+      hpair.mono fun _ hq => hq.1.1.1
+    exact p323 (F := F) hcg hpairA
+  have hcover (q : ℂ × ℂ) (hq : q ∈ A) : ∃ i, test i q = 0 := by
+    obtain ⟨x, hx, hx'⟩ := (w.exact (q.1, ρ q.1) (q.2, h q.2) hq.1.2 hq.2).mp
+      (hcollision q hq.1.1.1)
+    have hx0 : (xSection F q).IsRoot x := (p87 F q x).trans hx.1
+    obtain ⟨i, hi⟩ := (hlist q hq.1.1.2).2 x hx0
+    exact ⟨i, by simpa [test, hi] using hx'.1⟩
+  obtain ⟨i, S, hS, hSn, hSA, htest⟩ := p400 hAo ⟨p, hpA⟩ test hc hcover
+  refine ⟨S, g i, hS, hSn, fun q hq => (hSA hq).1.1.1, fun q hq => ?_⟩
+  have hqA := hSA hq
+  obtain ⟨hcont, hz⟩ := (hlist q hqA.1.1.2).1 i
+  refine ⟨hcont, w.regular _ _ _ hqA.1.2 ?_, w.regular _ _ _ hqA.2 (htest q hq)⟩
+  exact (p87 F q (g i q)).symm.trans hz
+private theorem p142 {f : ℂ → ℂ} {d x : ℂ}
+    (hf : HasDerivAt f d x) (hz : f =ᶠ[𝓝 x] fun _ => 0) : d = 0 :=
+  hf.unique ((hasDerivAt_const x (0 : ℂ)).congr_of_eventuallyEq hz)
+private theorem p453 {F : Tripoly} {g ρ : ℂ → ℂ} {y z z' d : ℂ}
+    (hg : DifferentiableAt ℂ g y) (hρ : HasDerivAt ρ d y)
+    (hr : ∀ᶠ t in 𝓝 y, p5 F (g t) t z ∧ p5 F (g t) (ρ t) z') :
+    eval3 (pderiv 1 F) (g y) (ρ y) z' / eval3 (pderiv 0 F) (g y) (ρ y) z' * d =
+      eval3 (pderiv 1 F) (g y) y z / eval3 (pderiv 0 F) (g y) y z := by
+  have h₁ := p142
+    (p109 F hg.hasDerivAt (hasDerivAt_id y) (hasDerivAt_const y z))
+    (hr.mono fun _ h => h.1.1)
+  have h₂ := p142
+    (p109 F hg.hasDerivAt hρ (hasDerivAt_const y z'))
+    (hr.mono fun _ h => h.2.1)
+  simp only [id_eq, mul_one, mul_zero, add_zero] at h₁ h₂
+  have hReg := hr.self_of_nhds
+  field_simp [hReg.1.2 0, hReg.2.2 0]
+  linear_combination eval3 (pderiv 0 F) (g y) y z * h₂ -
+    eval3 (pderiv 0 F) (g y) (ρ y) z' * h₁
+private theorem p484 {F : Tripoly} {g : ℂ → ℂ} {V : Set ℂ} {y z : ℂ}
+    (hg : DifferentiableAt ℂ g z) (hV : V ∈ 𝓝 z)
+    (hr : ∀ t ∈ V, p5 F (g t) y t) :
+    (g '' V).Infinite := by
+  have hz : (fun t => eval3 F (g t) y t) =ᶠ[𝓝 z] fun _ => 0 := by
+    filter_upwards [hV] with t ht
+    exact (hr t ht).1
+  have hd := p142
+    (p109 F hg.hasDerivAt (hasDerivAt_const z y) (hasDerivAt_id z))
+    hz
+  apply p159 hg.hasDerivAt _ hV
+  intro hzero
+  exact (hr z (mem_of_mem_nhds hV)).2 2 (by simpa [hzero] using hd)
+private theorem p313 {ax ay bx by_ cx cy dx dy d : ℂ}
+    (hd : d ≠ 0) (hax : ax ≠ 0) (hbx : bx ≠ 0) (hcx : cx ≠ 0) (hdx : dx ≠ 0)
+    (hb : by_ / bx * d = ay / ax) (he : dy / dx * d = cy / cx) :
+    ay * bx * cx * dy = ax * by_ * cy * dx := by
+  have hdet := H3ElekesSzabo.p474
+    (ax := 1) (bx := 1) (cx := 1) (dx := 1) (h₁ := 1) (h₂ := 1)
+    hd (by simp) (by simpa using hb) (by simp) (by simpa using he)
+  rw [H3ElekesSzabo.p116, sub_eq_zero] at hdet
+  simp only [one_mul, mul_one] at hdet
+  field_simp [hax, hbx, hcx, hdx] at hdet
+  linear_combination hdet
+private theorem p476 {F : Tripoly} {J : FourPoly}
+    (hforward : p72 F J) {x x' y y' z z' t t' d : ℂ} (hd : d ≠ 0)
+    (ha : p5 F x y z) (hb : p5 F x y' z')
+    (hc : p5 F x' y t) (he : p5 F x' y' t')
+    (hs : eval3 (pderiv 1 F) x y' z' / eval3 (pderiv 0 F) x y' z' * d =
+      eval3 (pderiv 1 F) x y z / eval3 (pderiv 0 F) x y z)
+    (hs' : eval3 (pderiv 1 F) x' y' t' / eval3 (pderiv 0 F) x' y' t' * d =
+      eval3 (pderiv 1 F) x' y t / eval3 (pderiv 0 F) x' y t) :
+    eval4 J (x, x') (y, y') = 0 := by
+  apply hforward (x, x') (y, y') (![z, z', t, t'])
+  · exact ⟨ha, hb, hc, he⟩
+  · exact p313 hd (ha.2 0) (hb.2 0) (hc.2 0) (he.2 0) hs hs'
+private theorem p277 (J : FourPoly) (p b : ℂ × ℂ) :
+    eval2 (eval₂ C (![X 0, X 1, C b.1, C b.2] : Fin 4 → PlanePoly) J) p = eval4 J p b := by
+  unfold eval2 eval4
+  rw [eval_eval₂]
+  have hc : (eval ![p.1, p.2]).comp (C : ℂ →+* PlanePoly) = RingHom.id ℂ := by ext; simp
+  rw [hc, eval₂_id]
+  have he : (fun i : Fin 4 => eval ![p.1, p.2] (![X 0, X 1, C b.1, C b.2] i)) =
+      ![p.1, p.2, b.1, b.2] := by
+    funext i
+    fin_cases i
+    · exact eval_X _
+    · exact eval_X _
+    · exact eval_C _
+    · exact eval_C _
+  rw [he]
+private theorem p478 {J : FourPoly} {T : Set ℂ} (hT : T.Infinite) {b : ℂ × ℂ}
+    (hz : ∀ x ∈ T, ∀ x' ∈ T, eval4 J (x, x') b = 0) :
+    ∀ a, eval4 J a b = 0 := by
+  let P : PlanePoly := eval₂ C (![X 0, X 1, C b.1, C b.2] : Fin 4 → PlanePoly) J
+  have hP : P = 0 := by
+    by_contra hn
+    obtain ⟨x, hx, x', hx', hne⟩ := p165 hn hT hT
+    exact hne ((p277 J (x, x') b).trans (hz x hx x' hx'))
+  intro a
+  rw [← p277, show eval₂ C (![X 0, X 1, C b.1, C b.2] : Fin 4 → PlanePoly) J = P from rfl,
+    hP, eval2, map_zero]
+private theorem arc_dvd {P E : PlanePoly} {U : Set ℂ} {ρ : ℂ → ℂ}
+    (hP : Irreducible P) (hU : U.Infinite)
+    (hz : ∀ y ∈ U, eval2 P (y, ρ y) = 0 ∧ eval2 E (y, ρ y) = 0) : P ∣ E := by
+  classical
+  by_contra hn
+  let m := (P.totalDegree + E.totalDegree) * max P.totalDegree E.totalDegree * P.totalDegree
+  let point (y : ℂ) : Fin 2 → ℂ := ![y, ρ y]
+  have hi : 𝒦                  point := fun x y h => congrFun h 0
+  obtain ⟨S, hS, hcard⟩ := (hU.image hi.injOn).exists_subset_card_eq (m + 1)
+  have hb := H3ElekesSzabo.p127 hP hn S (by
+    intro p hp
+    obtain ⟨y, hy, rfl⟩ := hS hp
+    exact hz y hy)
+  change S.card ≤ m at hb
+  omega
+private theorem p492 {F : Tripoly} {J : FourPoly} {E : PlanePoly}
+    {a : ℂ × ℂ} (hforward : p72 F J) (hslice : Slice J a E)
+    {U V : Set ℂ} {ρ h : ℂ → ℂ} {g : ℂ × ℂ → ℂ}
+    (hU : IsOpen U) (hV : IsOpen V) (hVn : V.Nonempty)
+    (hρ : ∀ y ∈ U, ∃ d ≠ 0, HasDerivAt ρ d y)
+    (hg : ∀ y ∈ U, ∀ z ∈ V, ContDiffAt ℂ 1 g (y, z) ∧
+      p5 F (g (y, z)) y z ∧ p5 F (g (y, z)) (ρ y) (h z)) :
+    ∀ y ∈ U, eval2 E (y, ρ y) = 0 := by
+  intro y hy
+  obtain ⟨z₀, hz₀⟩ := hVn
+  have hparam₁ : DifferentiableAt ℂ (fun t : ℂ => (y, t)) z₀ := by fun_prop
+  have hdiff₁ : DifferentiableAt ℂ (fun t => g (y, t)) z₀ :=
+    ((hg y hy z₀ hz₀).1.differentiableAt one_ne_zero).comp z₀ hparam₁
+  have hi : ((fun t => g (y, t)) '' V).Infinite :=
+    p484 hdiff₁ (hV.mem_nhds hz₀) (fun z hz => (hg y hy z hz).2.1)
+  obtain ⟨d, hd, hdy⟩ := hρ y hy
+  have hs (z : ℂ) (hz : z ∈ V) :
+      eval3 (pderiv 1 F) (g (y, z)) (ρ y) (h z) / eval3 (pderiv 0 F) (g (y, z)) (ρ y) (h z) * d =
+        eval3 (pderiv 1 F) (g (y, z)) y z / eval3 (pderiv 0 F) (g (y, z)) y z := by
+    have hparam₂ : DifferentiableAt ℂ (fun t : ℂ => (t, z)) y := by fun_prop
+    have hdiff₂ : DifferentiableAt ℂ (fun t => g (t, z)) y :=
+      ((hg y hy z hz).1.differentiableAt one_ne_zero).comp y hparam₂
+    apply p453 hdiff₂ hdy
+    filter_upwards [hU.mem_nhds hy] with t ht
+    exact (hg t ht z hz).2
+  rw [hslice (y, ρ y)]
+  apply p478 hi
+  rintro _ ⟨z, hz, rfl⟩ _ ⟨t, ht, rfl⟩
+  exact p476 hforward hd
+    (hg y hy z hz).2.1 (hg y hy z hz).2.2 (hg y hy t ht).2.1 (hg y hy t ht).2.2
+    (hs z hz) (hs t ht)
+theorem proof : H3Campaign.p93 := by
+  unfold p93 p56
+  intro F K w J hF hforward a E hslice γ δ hγ hδ hproduct
+  obtain ⟨U, ρ, hU, hUn, hρ⟩ := p227 hγ
+  obtain ⟨V, h, hV, hVn, hh⟩ := p227 hδ
+  have hcollision (p : ℂ × ℂ) (hp : p ∈ U ×ˢ V) :
+      eval4 w.equation (p.1, ρ p.1) (p.2, h p.2) = 0 :=
+    hproduct _ _ (hρ p.1 hp.1).1 (hh p.2 hp.2).1
+  obtain ⟨S, g, hS, hSn, hSsub, hg⟩ := p371 w hF hU hV hUn hVn
+    (fun y hy => (hρ y hy).2) (fun z hz => (hh z hz).2) hcollision
+  obtain ⟨U', V', hU', hV', hU'n, hV'n, hsub⟩ := p252 hS hSn
+  obtain ⟨z₀, hz₀⟩ := hV'n
+  have hy_mem (y : ℂ) (hy : y ∈ U') : y ∈ U :=
+    (hSsub (hsub (show (y, z₀) ∈ U' ×ˢ V' from ⟨hy, hz₀⟩))).1
+  have hEg := p492 hforward hslice hU' hV' ⟨z₀, hz₀⟩
+    (fun y hy => (hρ y (hy_mem y hy)).2)
+    (fun y hy z hz => hg (y, z) (hsub (show (y, z) ∈ U' ×ˢ V' from ⟨hy, hz⟩)))
+  exact arc_dvd hγ.1 (p166 hU' hU'n)
+    (fun y hy => ⟨(hρ y (hy_mem y hy)).1, hEg y hy⟩)
+end
+end H3Campaign.T06
+namespace H3Campaign.T07
+open Finset MvPolynomial H3ElekesSzabo Erdos101.Hypergraph
+open scoped Classical BigOperators Polynomial Polynomial.Bivariate
+noncomputable section
+private theorem p136 : 𝒦                  p1 := by
+  intro a b h
+  exact Prod.ext (𝓁                        (congrArg Prod.fst h))
+    (𝓁                        (congrArg Prod.snd h))
+private def coords (p : ℂ × ℂ) : Fin 2 → ℂ := ![p.1, p.2]
+private theorem p96 : 𝒦                  coords := by
+  intro p q h
+  exact Prod.ext (congrFun h 0) (congrFun h 1)
+private theorem p259 {P Q : PlanePoly} (h : ∀ p, eval2 P p = eval2 Q p) :
+    P = Q := by
+  apply 𝔍                  
+  intro v
+  have hv : coords (v 0, v 1) = v := by funext i; fin_cases i <;> rfl
+  have he := h (v 0, v 1)
+  change eval (coords (v 0, v 1)) P = eval (coords (v 0, v 1)) Q at he
+  rwa [hv] at he
+private theorem p102 {P Q : PlanePoly} {p : ℂ × ℂ}
+    (h : P ∣ Q) (hp : eval2 P p = 0) : eval2 Q p = 0 := by
+  obtain ⟨R, rfl⟩ := h
+  change eval (coords p) P = 0 at hp
+  change eval (coords p) (P * R) = 0
+  rw [map_mul, hp, zero_mul]
+private theorem p94 {P : PlanePoly} (hP : P ≠ 0)
+    (B : Finset ℝ) (S : Finset Pair) (hS : S ⊆ B ×ˢ B)
+    (hz : ∀ b ∈ S, eval2 P (p1 b) = 0) :
+    S.card ≤ P.totalDegree * (B.card + B.card) := by
+  classical
+  let D := B.image 𝕷             
+  have hd : D.card = B.card := card_image_of_injective _ 𝓁                       
+  rw [← hd]
+  refine (card_le_card_of_injOn p1 ?_ p136.injOn).trans
+    (H3Polynomial.p178 hP D D)
+  intro b hb
+  have hb' := mem_product.mp (hS hb)
+  exact mem_filter.mpr
+    ⟨mem_product.mpr ⟨mem_image_of_mem _ hb'.1, mem_image_of_mem _ hb'.2⟩, hz b hb⟩
+theorem p333 {F : Tripoly} {K L n : ℕ} (w : p7 F K)
+    (E : PlanePoly) (hE : E ≠ 0) (hEL : E.totalDegree ≤ L)
+    {A B C : Finset ℝ} {T : Finset Triple} (hB : B.card ≤ n) (hC : C.card ≤ n)
+    (hT : Admissible w T) :
+    incidences (B ×ˢ B) (p14 A C T) ≤
+      (4 * L * K) * n ^ 2 + incidences (p51 B E) (p14 A C T) := by
+  classical
+  let row := p14 A C T
+  let deleted := (B ×ˢ B).filter fun b => eval2 E (p1 b) = 0
+  have hcount : deleted.card ≤ L * (n + n) :=
+    (p94 hE B deleted (filter_subset ..)
+      (fun _ hb => (mem_filter.mp hb).2)).trans
+      (𝓆              hEL (𝓂              hB hB))
+  have hrow (b : Pair) : (row b).card ≤ K * (n + n) := by
+    rcases (row b).eq_empty_or_nonempty with he | hn
+    · simp [he]
+    obtain ⟨P, hP, hPd, hz⟩ := p195 w hT hn
+    exact (p94 hP C (row b)
+      (fun _ hc => (p67.mp hc).1) hz).trans
+      (𝓆              hPd (𝓂              hC hC))
+  have hsplit : incidences deleted row + incidences (p51 B E) row =
+      incidences (B ×ˢ B) row := by
+    exact sum_filter_add_sum_filter_not (B ×ˢ B)
+      (fun b => eval2 E (p1 b) = 0) (fun b => (row b).card)
+  rw [← hsplit]
+  apply 𝓽                   
+  calc
+    incidences deleted row ≤ ∑ _b ∈ deleted, K * (n + n) :=
+      sum_le_sum (fun b _ => hrow b)
+    _ = deleted.card * (K * (n + n)) := by simp
+    _ ≤ (L * (n + n)) * (K * (n + n)) := 𝒰                    _ hcount
+    _ = (4 * L * K) * n ^ 2 := by ring
+private theorem p187 {T : Finset Triple} {d : ℕ}
+    (hf : p23 T d) (S : Finset ℝ) (y z zp : ℝ)
+    (hS : ∀ yp ∈ S, ∃ x, (x, y, z) ∈ T ∧ (x, yp, zp) ∈ T) :
+    S.card ≤ d ^ 2 := by
+  classical
+  let X := (T.filter fun t => t.2.1 = y ∧ t.2.2 = z).image Prod.fst
+  let fibre (x : ℝ) := (T.filter fun t => t.1 = x ∧ t.2.2 = zp).image fun t => t.2.1
+  have hX : X.card ≤ d := card_image_le.trans (hf.2.2 y z)
+  have hsub : S ⊆ X.biUnion fibre := by
+    intro yp hyp
+    obtain ⟨x, hx, hxp⟩ := hS yp hyp
+    exact mem_biUnion.mpr ⟨x, mem_image_of_mem _ (mem_filter.mpr ⟨hx, rfl, rfl⟩),
+      mem_image_of_mem _ (mem_filter.mpr ⟨hxp, rfl, rfl⟩)⟩
+  calc
+    S.card ≤ (X.biUnion fibre).card := card_le_card hsub
+    _ ≤ X.card * d := card_biUnion_le_card_mul _ _ _ (fun x _ =>
+      card_image_le.trans (hf.2.1 x zp))
+    _ ≤ d ^ 2 := by simpa only [pow_two] using 𝒰                    d hX
+theorem p291 {A C : Finset ℝ} {T : Finset Triple} {d : ℕ}
+    (hf : p23 T d) (S : Finset Pair) (c : Pair)
+    (hrow : ∀ b ∈ S, c ∈ p14 A C T b) :
+    (∀ y : ℂ, (∀ b ∈ S, (b.1 : ℂ) = y) → S.card ≤ d ^ 2) ∧
+      (∀ y : ℂ, (∀ b ∈ S, (b.2 : ℂ) = y) → S.card ≤ d ^ 2) := by
+  classical
+  rcases S.eq_empty_or_nonempty with he | ⟨b₀, hb₀⟩
+  · simp [he]
+  constructor
+  · intro y hy
+    have hfix (b : Pair) (hb : b ∈ S) : b.1 = b₀.1 :=
+      𝓁                        ((hy b hb).trans (hy b₀ hb₀).symm)
+    rw [← card_image_of_injOn (f := Prod.snd) (s := S)
+      (fun b hb b' hb' e => Prod.ext ((hfix b hb).trans (hfix b' hb').symm) e)]
+    apply p187 hf _ b₀.1 c.1 c.2
+    intro yp hyp
+    obtain ⟨b, hb, rfl⟩ := mem_image.mp hyp
+    obtain ⟨_, x, _, h₁, h₂⟩ := p67.mp (hrow b hb)
+    exact ⟨x, hfix b hb ▸ h₁, h₂⟩
+  · intro y hy
+    have hfix (b : Pair) (hb : b ∈ S) : b.2 = b₀.2 :=
+      𝓁                        ((hy b hb).trans (hy b₀ hb₀).symm)
+    rw [← card_image_of_injOn (f := Prod.fst) (s := S)
+      (fun b hb b' hb' e => Prod.ext e ((hfix b hb).trans (hfix b' hb').symm))]
+    apply p187 hf _ b₀.2 c.2 c.1
+    intro yp hyp
+    obtain ⟨b, hb, rfl⟩ := mem_image.mp hyp
+    obtain ⟨_, x, _, h₁, h₂⟩ := p67.mp (hrow b hb)
+    exact ⟨x, hfix b hb ▸ h₂, h₁⟩
+private theorem p75 {F : Tripoly} {K : ℕ} (w : p7 F K)
+    {A C : Finset ℝ} {T : Finset Triple} (hT : Admissible w T) {b c : Pair}
+    (hc : c ∈ p14 A C T b) :
+    (p1 c).1 ∉ w.badZ ∧ (p1 c).2 ∉ w.badZ ∧
+      eval2 (w.dual (p1 c)) (p1 b) = 0 := by
+  obtain ⟨_, x, _, h₁, h₂⟩ := p67.mp hc
+  have h₁' := hT (x, b.1, c.1) h₁
+  have h₂' := hT (x, b.2, c.2) h₂
+  refine ⟨h₁'.2.2.1, h₂'.2.2.1, ?_⟩
+  rw [w.dual_eval]
+  exact (w.exact (p1 b) (p1 c) h₁'.2.2.2 h₂'.2.2.2).mpr
+    ⟨(x : ℂ), w.regular x b.1 c.1 h₁'.2.2.2 h₁'.1,
+      w.regular x b.2 c.2 h₂'.2.2.2 h₂'.1⟩
+private def swapPlane : PlanePoly ≃ₐ[ℂ] PlanePoly :=
+  renameEquiv ℂ (Equiv.swap 0 1)
+private theorem p105 (P : PlanePoly) (x y : ℂ) :
+    eval2 (swapPlane P) (x, y) = eval2 P (y, x) := by
+  change eval (coords (x, y)) (rename (Equiv.swap 0 1) P) = eval (coords (y, x)) P
+  rw [eval_rename]
+  have h : coords (x, y) ∘ Equiv.swap 0 1 = coords (y, x) := by
+    funext i
+    fin_cases i <;> rfl
+  rw [h]
+private theorem p141 (P : PlanePoly) :
+    (swapPlane P).degreeOf 0 = P.degreeOf 1 := by
+  have h := degreeOf_rename_of_injective (p := P) (Equiv.swap (0 : Fin 2) 1).injective 1
+  exact h
+private def sectionX (P : PlanePoly) (y : ℂ) : ℂ[X] :=
+  (bivariate ℂ P).map (𝒢                      y)
+private theorem p79 (P : PlanePoly) (x y : ℂ) :
+    (sectionX P y).eval x = eval2 P (x, y) := by
+  exact (𝒶                               y x (bivariate ℂ P)).trans (p39 P y x)
+private theorem p485 {P : PlanePoly} (hP : Irreducible P)
+    (hd : P.degreeOf 0 ≠ 0) (y : ℂ) : sectionX P y ≠ 0 :=
+  p266 (hP.map (bivariate ℂ).toMulEquiv)
+    ((p68 P).trans_ne hd) y
+private theorem p104 {p : ℂ[X]} (hp : p ≠ 0) {x : ℂ}
+    (hx : x ∉ p.roots.toFinset) : p.eval x ≠ 0 :=
+  fun h => hx (𝒬.mpr                     ((𝒲                    hp).mpr h))
+theorem p220 {P : PlanePoly} (hP : NonAxis P) (S U : Finset ℂ) :
+    ∃ b : ℂ × ℂ, eval2 P b = 0 ∧ b.1 ∉ S ∧ b.2 ∉ U := by
+  classical
+  let p := bivariate ℂ P
+  have hd : p.natDegree ≠ 0 := (p68 P).trans_ne hP.2.1.ne'
+  let q := sectionX (swapPlane P)
+  have hq (x : ℂ) : q x ≠ 0 :=
+    p485 (hP.1.map swapPlane.toMulEquiv)
+      ((p141 P).trans_ne hP.2.2.ne') x
+  let bad := (U ∪ p.leadingCoeff.roots.toFinset) ∪ S.biUnion fun x => (q x).roots.toFinset
+  obtain ⟨y, hy⟩ := bad.finite_toSet.exists_notMem
+  have hp : p ≠ 0 := (hP.1.map (bivariate ℂ).toMulEquiv).ne_zero
+  have hlead : p.leadingCoeff.eval y ≠ 0 := p104
+    (𝒯.mpr                               hp)
+    (fun hy' => hy (mem_union_left _ (mem_union_right _ hy')))
+  have hdegree : (sectionX P y).natDegree = p.natDegree :=
+    ļ.mpr                               (Or.inl hlead)
+  have hdegree' : (sectionX P y).degree ≠ 0 := by
+    intro h
+    exact hd (hdegree.symm.trans (by simp [𝕽                   , h]))
+  obtain ⟨x, hx⟩ := IsAlgClosed.exists_root (sectionX P y) hdegree'
+  have hz : eval2 P (x, y) = 0 := (p79 P x y).symm.trans hx
+  refine ⟨(x, y), hz, ?_, fun hy' => hy (mem_union_left _ (mem_union_left _ hy'))⟩
+  intro hxS
+  have hx' : (q x).eval y = 0 :=
+    (p79 (swapPlane P) y x).trans ((p105 P y x).trans hz)
+  exact hy (mem_union_right _
+    (mem_biUnion.mpr ⟨x, hxS, 𝒬.mpr                     ((𝒲                    (hq x)).mpr hx')⟩))
+private theorem p183 {P : PlanePoly} (hi : Irreducible P)
+    (hd : P.degreeOf 0 = 0) : ∃ y : ℂ, ∀ b : ℂ × ℂ, eval2 P b = 0 ↔ b.2 = y := by
+  let p := bivariate ℂ P
+  let q := p.coeff 0
+  have he : p = 𝒥            q :=
+    𝓱                                    ((p68 P).trans hd)
+  have hp : Irreducible (𝒥            q) := he ▸ hi.map (bivariate ℂ).toMulEquiv
+  have hq : Irreducible q := by
+    refine ⟨fun hu => hp.not_isUnit (hu.map 𝒥           ), ?_⟩
+    intro a b hab
+    have h : 𝒥            q = 𝒥            a * 𝒥            b := by rw [← map_mul, hab]
+    simpa only [𝔏                  ] using hp.isUnit_or_isUnit h
+  have hs (x y : ℂ) : eval2 P (x, y) = q.eval y := by
+    change eval ![x, y] P = q.eval y
+    rw [← p39 P y x]
+    change p.evalEval y x = _
+    rw [he, 𝔄                    ]
+  refine ⟨-(q.coeff 0) / q.leadingCoeff, fun b => ?_⟩
+  have hlead := 𝒯.mpr                               hq.ne_zero
+  have hlin : q.eval b.2 = q.leadingCoeff * b.2 + q.coeff 0 := by
+    conv_lhs => rw [ŗ                                      (IsAlgClosed.degree_eq_one_of_irreducible ℂ hq)]
+    simp
+  rw [show b = (b.1, b.2) from rfl, hs, hlin, eq_div_iff hlead]
+  constructor <;> intro h <;> linear_combination h
+theorem p190 {P : PlanePoly} (hi : Irreducible P) (ha : ¬ NonAxis P) :
+    (∃ y : ℂ, ∀ b : ℂ × ℂ, eval2 P b = 0 ↔ b.1 = y) ∨
+    (∃ y : ℂ, ∀ b : ℂ × ℂ, eval2 P b = 0 ↔ b.2 = y) := by
+  by_cases h : P.degreeOf 0 = 0
+  · exact Or.inr (p183 hi h)
+  have hd : P.degreeOf 1 = 0 := by
+    by_contra hn
+    exact ha ⟨hi, 𝕩                  h, 𝕩                  hn⟩
+  obtain ⟨y, hy⟩ := p183 (P := swapPlane P) (hi.map swapPlane.toMulEquiv)
+    ((p141 P).trans hd)
+  exact Or.inl ⟨y, fun b => by simpa only [p105] using hy (b.2, b.1)⟩
+private def p114 : Fin 4 → MvPolynomial (Fin 2) PlanePoly :=
+  ![C (X 0), C (X 1), X 0, X 1]
+private def p48 : FourPoly →+* MvPolynomial (Fin 2) PlanePoly :=
+  eval₂Hom (C.comp C) p114
+private theorem p455 (P : FourPoly) :
+    (p48 P).totalDegree ≤ P.totalDegree := by
+  have hv (i : Fin 4) : (p114 i).totalDegree ≤ 1 := by
+    fin_cases i <;> simp [p114]
+  conv_lhs => rw [P.as_sum, map_sum]
+  apply totalDegree_finsetSum_le
+  intro m hm
+  rw [p48, eval₂Hom_monomial, RingHom.comp_apply]
+  refine (totalDegree_mul _ _).trans ?_
+  rw [totalDegree_C, zero_add, Finsupp.prod]
+  refine (totalDegree_finsetProd _ _).trans ((sum_le_sum ?_).trans (le_totalDegree hm))
+  intro i _
+  exact (totalDegree_pow _ _).trans (by simpa using 𝒹                   (m i) (hv i))
+private theorem p456 (P : FourPoly) (b c : ℂ × ℂ) :
+    eval2 (eval (fun i => C (coords c i)) (p48 P)) b = eval4 P b c := by
+  let φ : FourPoly →+* ℂ :=
+    (eval (coords b)).comp ((eval (fun i => C (coords c i))).comp p48)
+  have hφ : φ = eval ![b.1, b.2, c.1, c.2] := by
+    apply 𝓘                       
+    · intro r
+      simp [φ, p48]
+    · intro i
+      fin_cases i <;> simp [φ, p48, p114, coords]
+  exact RingHom.congr_fun hφ P
+private theorem p340 {F : Tripoly} {K : ℕ} (w : p7 F K)
+    (c : ℂ × ℂ) :
+    eval (fun i => C (coords c i)) (p48 w.equation) = w.dual c := by
+  apply p259
+  intro b
+  exact (p456 w.equation b c).trans (w.dual_eval b c).symm
+private theorem p338 {F : Tripoly} {K : ℕ} (w : p7 F K)
+    (γ : PlanePoly) :
+    ∃ Q : Finset PlanePoly, (∀ q ∈ Q, q.totalDegree ≤ K) ∧
+      ∀ c : ℂ × ℂ, (γ ∣ w.dual c) ↔ ∀ q ∈ Q, eval2 q c = 0 := by
+  obtain ⟨Q, hdeg, hQ⟩ :=
+    p394 (K := ℂ) γ (p48 w.equation)
+  refine ⟨Q, fun q hq => (hdeg q hq).trans ((p455 w.equation).trans w.degree), ?_⟩
+  intro c
+  have hc := hQ (coords c)
+  change (γ ∣ eval (fun i => C (coords c i)) (p48 w.equation)) ↔
+    ∀ q ∈ Q, eval2 q c = 0 at hc
+  rwa [p340] at hc
+private theorem p386 {F : Tripoly} {K : ℕ} (w : p7 F K)
+    {γ : PlanePoly} (hγ : NonAxis γ) (Q : Finset PlanePoly)
+    (hQ : ∀ c, (γ ∣ w.dual c) ↔ ∀ q ∈ Q, eval2 q c = 0) :
+    ∃ q ∈ Q, q ≠ 0 := by
+  by_contra! h
+  obtain ⟨b, hb, hy, hyp⟩ := p220 hγ w.badY w.badY
+  apply w.primal_ne b hy hyp
+  apply p259
+  intro c
+  have hdvd : γ ∣ w.dual c := (hQ c).mpr (fun q hq => by simp [h q hq, eval2])
+  rw [w.primal_eval, ← w.dual_eval, p102 hdvd hb]
+  exact (map_zero (eval (coords c))).symm
+private theorem p514 {F : Tripoly} {K : ℕ} (w : p7 F K)
+    {γ δ : PlanePoly} {Q : Finset PlanePoly}
+    (hQ : ∀ c, (γ ∣ w.dual c) ↔ ∀ q ∈ Q, eval2 q c = 0)
+    (hδ : ∀ q ∈ Q, δ ∣ q) :
+    ∀ b c, eval2 γ b = 0 → eval2 δ c = 0 → eval4 w.equation b c = 0 := by
+  intro b c hb hc
+  have hd : γ ∣ w.dual c :=
+    (hQ c).mpr (fun q hq => p102 (hδ q hq) hc)
+  rw [← w.dual_eval]
+  exact p102 hd hb
+private theorem p106 (F : Tripoly) (p q r : ℂ[X]) (t : ℂ) :
+    (𝒴                  ![p, q, r] F).eval t = eval3 F (p.eval t) (q.eval t) (r.eval t) := by
+  let φ : Tripoly →+* ℂ :=
+    (𝒢                      t).comp (𝒴                  ![p, q, r]).toRingHom
+  have hφ : φ = eval ![p.eval t, q.eval t, r.eval t] := by
+    apply 𝓘                       
+    · intro a
+      simp [φ, 𝓈                       ]
+    · intro i
+      fin_cases i <;> simp [φ]
+  exact RingHom.congr_fun hφ F
+private theorem p223 {F : Tripoly} {K : ℕ}
+    (w : p7 F K) {γ : PlanePoly} (hγ : NonAxis γ) (z : ℂ) (hz : z ∉ w.badZ) :
+    ∃ b : ℂ × ℂ, eval2 γ b = 0 ∧ b.2 ∉ w.badY ∧ eval2 w.guard (b.1, z) ≠ 0 ∧
+      (𝒴                  ![𝒵           , 𝒥            b.1, 𝒥            z] F : ℂ[X]) ≠ 0 := by
+  classical
+  let g := sectionX w.guard z
+  let p : ℂ[X] := 𝒴                  ![𝒥            (0 : ℂ), 𝒵           , 𝒥            z] F
+  have hg : g ≠ 0 := by
+    obtain ⟨y, hy⟩ := (w.goodZ z hz).1
+    intro h
+    apply hy
+    rw [← p79]
+    change g.eval y = 0
+    simp [h]
+  have hp : p ≠ 0 := by
+    obtain ⟨y, hy⟩ := (w.goodZ z hz).2 0
+    intro h
+    have hh : p.eval y = 0 := by simp [h]
+    exact hy (by simpa only [p, p106, 𝔳                , 𝔜                ] using hh)
+  obtain ⟨b, hb, hbf, hby⟩ := p220 hγ
+    (w.badY ∪ (g.roots.toFinset ∪ p.roots.toFinset)) w.badY
+  have hg' : g.eval b.1 ≠ 0 :=
+    p104 hg (fun h => hbf (mem_union_right _ (mem_union_left _ h)))
+  have hp' : p.eval b.1 ≠ 0 :=
+    p104 hp (fun h => hbf (mem_union_right _ (mem_union_right _ h)))
+  refine ⟨b, hb, hby, (p79 w.guard b.1 z) ▸ hg', ?_⟩
+  intro h
+  apply hp'
+  have hh := congrArg (𝒸               (0 : ℂ)) h
+  simpa only [p, p106, 𝔳                , 𝔜                , 𝔈                   ]
+    using hh
+private theorem p224 {F : Tripoly} {K : ℕ}
+    (w : p7 F K) (b : ℂ × ℂ) (hy : b.2 ∉ w.badY) (z : ℂ)
+    (hx : (𝒴                  ![𝒵           , 𝒥            b.1, 𝒥            z] F : ℂ[X]) ≠ 0) :
+    ∃ zp : ℂ, eval2 w.guard (b.2, zp) ≠ 0 ∧
+      ¬ ∃ x, eval3 F x b.1 z = 0 ∧ eval3 F x b.2 zp = 0 := by
+  classical
+  let p : ℂ[X] := 𝒴                  ![𝒵           , 𝒥            b.1, 𝒥            z] F
+  let q (x : ℂ) : ℂ[X] := 𝒴                  ![𝒥            x, 𝒥            b.2, 𝒵           ] F
+  let g := sectionX (swapPlane w.guard) b.2
+  have hg_eval (zp : ℂ) : g.eval zp = eval2 w.guard (b.2, zp) :=
+    (p79 _ _ _).trans (p105 _ _ _)
+  have hg : g ≠ 0 := by
+    obtain ⟨zp, hzp⟩ := (w.goodY b.2 hy).1
+    intro h
+    apply hzp
+    rw [← hg_eval, h, 𝔈                   ]
+  have hq_eval (x zp : ℂ) : (q x).eval zp = eval3 F x b.2 zp := by
+    simp only [q, p106, 𝔳                , 𝔜                ]
+  have hq (x : ℂ) : q x ≠ 0 := by
+    obtain ⟨zp, hzp⟩ := (w.goodY b.2 hy).2 x
+    intro h
+    apply hzp
+    rw [← hq_eval, h, 𝔈                   ]
+  let S := g.roots.toFinset ∪ p.roots.toFinset.biUnion (fun x => (q x).roots.toFinset)
+  obtain ⟨zp, hzp⟩ := S.finite_toSet.exists_notMem
+  refine ⟨(zp : ℂ), hg_eval zp ▸ p104 hg
+    (fun h => hzp (mem_union_left _ h)), ?_⟩
+  rintro ⟨x, h₁, h₂⟩
+  have hr₁ : p.eval x = 0 := by
+    simpa only [p, p106, 𝔳                , 𝔜                ] using h₁
+  have hr₂ : (q x).eval zp = 0 := (hq_eval x zp).trans h₂
+  exact hzp (mem_union_right _ (mem_biUnion.mpr ⟨x,
+    𝒬.mpr                     ((𝒲                    hx).mpr hr₁),
+    𝒬.mpr                     ((𝒲                    (hq x)).mpr hr₂)⟩))
+theorem p184 {F : Tripoly} {K : ℕ} (w : p7 F K)
+    {γ : PlanePoly} (hγ : NonAxis γ) (z : ℂ) (hz : z ∉ w.badZ) :
+    (∃ b zp, eval2 γ b = 0 ∧ eval4 w.equation b (z, zp) ≠ 0) ∧
+    (∃ b zp, eval2 γ b = 0 ∧ eval4 w.equation b (zp, z) ≠ 0) := by
+  constructor
+  · obtain ⟨b, hb, hy, hg, hf⟩ := p223 w hγ z hz
+    obtain ⟨zp, hgp, hn⟩ := p224 w b hy z hf
+    refine ⟨b, zp, hb, fun he => hn ?_⟩
+    obtain ⟨x, hx, hxp⟩ := (w.exact b (z, zp) hg hgp).mp he
+    exact ⟨x, hx.1, hxp.1⟩
+  · have hswap : NonAxis (swapPlane γ) := by
+      refine ⟨hγ.1.map swapPlane.toMulEquiv, (p141 γ).symm ▸ hγ.2.2, ?_⟩
+      have e := degreeOf_rename_of_injective (p := γ) (Equiv.swap (0 : Fin 2) 1).injective 0
+      change (swapPlane γ).degreeOf 1 = γ.degreeOf 0 at e
+      exact e.symm ▸ hγ.2.1
+    obtain ⟨b, hb, hy, hg, hf⟩ := p223 w hswap z hz
+    obtain ⟨zp, hgp, hn⟩ := p224 w b hy z hf
+    refine ⟨(b.2, b.1), zp, ?_, fun he => hn ?_⟩
+    · rw [p105] at hb
+      exact hb
+    obtain ⟨x, hxp, hx⟩ := (w.exact (b.2, b.1) (zp, z) hgp hg).mp he
+    exact ⟨x, hx.1, hxp.1⟩
+private theorem p285 {F : Tripoly} {K : ℕ} (w : p7 F K)
+    {E γ δ : PlanePoly} (hsep : p56 w E) (hγ : NonAxis γ) (hne : ¬ γ ∣ E)
+    {Q : Finset PlanePoly} (hQ : ∀ c, (γ ∣ w.dual c) ↔ ∀ q ∈ Q, eval2 q c = 0)
+    (hi : Irreducible δ) (hδ : ∀ q ∈ Q, δ ∣ q) (c : ℂ × ℂ)
+    (hc₁ : c.1 ∉ w.badZ) (hc₂ : c.2 ∉ w.badZ) :
+    eval2 δ c ≠ 0 := by
+  intro hc
+  have hprod := p514 w hQ hδ
+  by_cases hδa : NonAxis δ
+  · exact hne (hsep γ δ hγ hδa hprod)
+  rcases p190 hi hδa with ⟨z, hz⟩ | ⟨z, hz⟩
+  · have hzgood : z ∉ w.badZ := (hz c).mp hc ▸ hc₁
+    obtain ⟨b, zp, hb, he⟩ := (p184 w hγ z hzgood).1
+    exact he (hprod b (z, zp) hb ((hz (z, zp)).mpr rfl))
+  · have hzgood : z ∉ w.badZ := (hz c).mp hc ▸ hc₂
+    obtain ⟨b, zp, hb, he⟩ := (p184 w hγ z hzgood).2
+    exact he (hprod b (zp, z) hb ((hz (zp, z)).mpr rfl))
+theorem p290 {F : Tripoly} {K : ℕ} (w : p7 F K)
+    {E γ : PlanePoly} (hsep : p56 w E) (hγ : NonAxis γ) (hne : ¬ γ ∣ E)
+    (S : Finset Pair)
+    (hS : ∀ c ∈ S, (p1 c).1 ∉ w.badZ ∧ (p1 c).2 ∉ w.badZ ∧
+      γ ∣ w.dual (p1 c)) :
+    S.card ≤ K * (2 * K ^ 3) := by
+  classical
+  obtain ⟨Q, hd, hQ⟩ := p338 w γ
+  obtain ⟨q, hq, hqn⟩ := p386 w hγ Q hQ
+  let f := coords ∘ p1
+  let V := S.image f
+  have hzero (g : PlanePoly) (hg : g ∈ Q) (v : Fin 2 → ℂ) (hv : v ∈ V) : eval v g = 0 := by
+    obtain ⟨c, hc, rfl⟩ := mem_image.mp hv
+    exact ((hQ _).mp (hS c hc).2.2) g hg
+  have hbound := p128 q K hqn (hd q hq) Q hd V
+    (hzero q hq) hzero (by
+      intro δ hi _ hdiv v hv
+      obtain ⟨c, hc, rfl⟩ := mem_image.mp hv
+      exact p285 w hsep hγ hne hQ hi hdiv (p1 c)
+        (hS c hc).1 (hS c hc).2.1)
+  rw [show V.card = S.card from
+    card_image_of_injective _ (p96.comp p136)] at hbound
+  exact hbound.trans (𝒰                    _ (hd q hq))
+private theorem p154 (P : PlanePoly) (hP : P ≠ 0) :
+    ∃ fs : Finset PlanePoly, fs.card ≤ P.totalDegree ∧
+      (∀ q ∈ fs, Irreducible q ∧ q ∣ P) ∧
+      ∀ p : ℂ × ℂ, eval2 P p = 0 → ∃ q ∈ fs, eval2 q p = 0 := by
+  classical
+  by_cases hu : IsUnit P
+  · refine ⟨∅, by simp, by simp, ?_⟩
+    intro p hp
+    exact ((hu.map (eval (coords p))).ne_zero hp).elim
+  obtain ⟨q, hq, R, hPR⟩ := WfDvdMonoid.exists_irreducible_factor hu hP
+  have hR : R ≠ 0 := fun h => hP (by simp [hPR, h])
+  have hd : P.totalDegree = q.totalDegree + R.totalDegree := by
+    rw [hPR, totalDegree_mul_of_isDomain hq.ne_zero hR]
+  have hpos : 0 < q.totalDegree := by
+    by_contra! hn
+    have he := totalDegree_eq_zero_iff_eq_C.mp (show q.totalDegree = 0 by omega)
+    apply hq.not_isUnit
+    rw [he]
+    apply IsUnit.map (𝓔              : ℂ →+* PlanePoly)
+    rw [isUnit_iff_ne_zero]
+    intro hc
+    exact hq.ne_zero (he.trans (by rw [hc, map_zero]))
+  obtain ⟨fs, hcard, hfs, hz⟩ := p154 R hR
+  refine ⟨insert q fs, (card_insert_le _ _).trans (by omega), ?_, ?_⟩
+  · intro f hf
+    rcases mem_insert.mp hf with rfl | hf'
+    · exact ⟨hq, R, hPR⟩
+    exact ⟨(hfs f hf').1, (hfs f hf').2.trans (hPR ▸ dvd_mul_left R q)⟩
+  intro p hp
+  change eval (coords p) P = 0 at hp
+  rw [hPR, map_mul] at hp
+  rcases mul_eq_zero.mp hp with hqp | hRp
+  · exact ⟨q, mem_insert_self _ _, hqp⟩
+  obtain ⟨f, hf, hfp⟩ := hz p hRp
+  exact ⟨f, mem_insert_of_mem hf, hfp⟩
+termination_by P.totalDegree
+decreasing_by omega
+private theorem p302 {P Q : PlanePoly} {K : ℕ} (hP : Irreducible P)
+    (hQ : Irreducible Q) (hne : ¬ Associated P Q) (hPd : P.totalDegree ≤ K)
+    (hQd : Q.totalDegree ≤ K)
+    (S : Finset Pair)
+    (hS : ∀ b ∈ S, eval2 P (p1 b) = 0 ∧ eval2 Q (p1 b) = 0) :
+    S.card ≤ K * K := by
+  classical
+  let f := coords ∘ p1
+  have h := p188 hP hQ hne (S.image f) (by
+    intro v hv
+    obtain ⟨b, hb, rfl⟩ := mem_image.mp hv
+    exact hS b hb)
+  rw [card_image_of_injective _ (p96.comp p136)] at h
+  exact h.trans (𝓆              hPd hQd)
+private theorem p303 {P Q : PlanePoly} {K : ℕ} (hP : Irreducible P)
+    (hQ : Q ≠ 0) (hdiv : ¬ P ∣ Q) (hPd : P.totalDegree ≤ K) (hQd : Q.totalDegree ≤ K)
+    (S : Finset Pair)
+    (hS : ∀ b ∈ S, eval2 P (p1 b) = 0 ∧ eval2 Q (p1 b) = 0) :
+    S.card ≤ K ^ 3 := by
+  classical
+  obtain ⟨fs, hcount, hfs, hcover⟩ := p154 Q hQ
+  let hits (q : PlanePoly) := S.filter fun b => eval2 q (p1 b) = 0
+  have hsub : S ⊆ fs.biUnion hits := by
+    intro b hb
+    obtain ⟨q, hq, hqb⟩ := hcover (p1 b) (hS b hb).2
+    exact mem_biUnion.mpr ⟨q, hq, mem_filter.mpr ⟨hb, hqb⟩⟩
+  have hhits (q : PlanePoly) (hq : q ∈ fs) : (hits q).card ≤ K * K := by
+    obtain ⟨hi, hdvd⟩ := hfs q hq
+    have hne : ¬ Associated P q := fun ha => hdiv (ha.dvd.trans hdvd)
+    have hqd := (totalDegree_le_of_dvd_of_isDomain hdvd hQ).trans hQd
+    apply p302 hP hi hne hPd hqd (hits q)
+    intro b hb
+    obtain ⟨hbS, hbq⟩ := mem_filter.mp hb
+    exact ⟨(hS b hbS).1, hbq⟩
+  calc
+    S.card ≤ (fs.biUnion hits).card := card_le_card hsub
+    _ ≤ fs.card * (K * K) := card_biUnion_le_card_mul _ _ _ hhits
+    _ ≤ K ^ 3 := by
+      simpa only [pow_succ, pow_zero, one_mul, mul_assoc] using
+        𝒰                    (K * K) (hcount.trans hQd)
+private theorem p339 {F : Tripoly} {K : ℕ} (w : p7 F K) (c : Pair) :
+    ∃ fs : Finset PlanePoly, fs.card ≤ K ∧ (∀ γ ∈ fs, Irreducible γ ∧ γ.totalDegree ≤ K) ∧
+      (w.dual (p1 c) ≠ 0 → ∀ b, eval2 (w.dual (p1 c)) b = 0 →
+        ∃ γ ∈ fs, eval2 γ b = 0) := by
+  by_cases h : w.dual (p1 c) = 0
+  · exact ⟨∅, by simp, by simp, fun hn => (hn h).elim⟩
+  obtain ⟨fs, hc, hfs, hz⟩ := p154 _ h
+  refine ⟨fs, hc.trans (w.dual_degree _), ?_, fun _ => hz⟩
+  intro γ hγ
+  obtain ⟨hi, hd⟩ := hfs γ hγ
+  exact ⟨hi, (totalDegree_le_of_dvd_of_isDomain hd h).trans (w.dual_degree _)⟩
+private def p169 {F : Tripoly} {K : ℕ} (w : p7 F K) (E : PlanePoly)
+    (I P : Finset Pair) (row : Pair → Finset Pair) (γ : PlanePoly) : Finset Pair :=
+  P.filter fun c => NonAxis γ ∧ ¬ γ ∣ E ∧ (∃ b ∈ I, c ∈ row b) ∧ γ ∣ w.dual (p1 c)
+private theorem p307 {F : Tripoly} {K : ℕ} (w : p7 F K)
+    {E : PlanePoly} (hsep : p56 w E) {A C : Finset ℝ} {T : Finset Triple}
+    (hT : Admissible w T) (I : Finset Pair) (γ : PlanePoly) :
+    (p169 w E I (C ×ˢ C) (p14 A C T) γ).card ≤ K * (2 * K ^ 3) := by
+  classical
+  let S := p169 w E I (C ×ˢ C) (p14 A C T) γ
+  rcases S.eq_empty_or_nonempty with he | ⟨c, hc⟩
+  · change S.card ≤ _
+    simp [he]
+  obtain ⟨_, hγ, hne, _, _⟩ := mem_filter.mp hc
+  refine p290 w hsep hγ hne S ?_
+  intro c' hc'
+  obtain ⟨_, _, _, ⟨b, _, hb⟩, hd⟩ := mem_filter.mp hc'
+  obtain ⟨hz₁, hz₂, _⟩ := p75 w hT hb
+  exact ⟨hz₁, hz₂, hd⟩
+private theorem p297 {F : Tripoly} {K d : ℕ} (w : p7 F K)
+    {E γ : PlanePoly} (hγ : Irreducible γ) (hdeg : γ.totalDegree ≤ K)
+    {A B C : Finset ℝ} {T : Finset Triple} (hf : p23 T d)
+    (hT : Admissible w T) (S : Finset Pair) (c cp : Pair)
+    (hS : ∀ b ∈ S, b ∈ p51 B E ∧ c ∈ p14 A C T b ∧
+      cp ∈ p14 A C T b ∧ eval2 γ (p1 b) = 0)
+    (hshare : NonAxis γ → (¬ γ ∣ E) → ¬ γ ∣ w.dual (p1 cp)) :
+    S.card ≤ d ^ 2 + K ^ 3 := by
+  classical
+  by_cases he : γ ∣ E
+  · have hS0 : S = ∅ := by
+      apply eq_empty_iff_forall_notMem.mpr
+      intro b hb
+      have h := hS b hb
+      exact (mem_filter.mp h.1).2 (p102 he h.2.2.2)
+    simp [hS0]
+  by_cases ha : NonAxis γ
+  · rcases S.eq_empty_or_nonempty with hS0 | ⟨b₀, hb₀⟩
+    · simp [hS0]
+    obtain ⟨hz₁, hz₂, _⟩ := p75 w hT (hS b₀ hb₀).2.2.1
+    have hn := w.dual_ne (p1 cp) hz₁ hz₂
+    apply le_trans ?_ (𝕕               _ _)
+    apply p303 hγ hn (hshare ha he) hdeg (w.dual_degree _) S
+    intro b hb
+    have h := hS b hb
+    exact ⟨h.2.2.2, (p75 w hT h.2.2.1).2.2⟩
+  have haxis := p291 hf S c (fun b hb => (hS b hb).2.1)
+  apply le_trans ?_ (𝔬                _ _)
+  rcases p190 hγ ha with ⟨y, hy⟩ | ⟨y, hy⟩
+  · exact haxis.1 y (fun b hb => (hy _).mp (hS b hb).2.2.2)
+  · exact haxis.2 y (fun b hb => (hy _).mp (hS b hb).2.2.2)
+theorem p289 {F : Tripoly} {K d : ℕ} (w : p7 F K)
+    {E : PlanePoly} (hsep : p56 w E)
+    {A B C : Finset ℝ} {T : Finset Triple} (hf : p23 T d) (hT : Admissible w T) :
+    p70 (p51 B E) (C ×ˢ C) (p14 A C T)
+      (K * (K * (2 * K ^ 3)) + 1) (K * (d ^ 2 + K ^ 3)) := by
+  classical
+  let I := p51 B E
+  let P := C ×ˢ C
+  let row := p14 A C T
+  choose factors hcount hfactors hcover using p339 w
+  let sharing := p169 w E I P row
+  let bad (c : Pair) := insert c ((factors c).biUnion sharing)
+  refine ⟨bad, ?_, ?_⟩
+  · intro c _
+    have h := card_biUnion_le_card_mul (factors c) sharing (K * (2 * K ^ 3))
+      (fun γ _ => p307 w hsep hT I γ)
+    exact (card_insert_le _ _).trans (𝓽                   
+      (h.trans (𝒰                    _ (hcount c))) _)
+  intro c _ cp hcp hbad
+  let S := I.filter fun b => c ∈ row b ∧ cp ∈ row b
+  change S.card ≤ _
+  rcases S.eq_empty_or_nonempty with hS | ⟨b₀, hb₀⟩
+  · simp [hS]
+  obtain ⟨hb₀I, hc₀, hcp₀⟩ := mem_filter.mp hb₀
+  obtain ⟨hz₁, hz₂, _⟩ := p75 w hT hc₀
+  have hdual := w.dual_ne (p1 c) hz₁ hz₂
+  let hits (γ : PlanePoly) := S.filter fun b => eval2 γ (p1 b) = 0
+  have hSsub : S ⊆ (factors c).biUnion hits := by
+    intro b hb
+    have h := (p75 w hT (mem_filter.mp hb).2.1).2.2
+    obtain ⟨γ, hγ, hγb⟩ := hcover c hdual (p1 b) h
+    exact mem_biUnion.mpr ⟨γ, hγ, mem_filter.mpr ⟨hb, hγb⟩⟩
+  have hhit (γ : PlanePoly) (hγ : γ ∈ factors c) :
+      (hits γ).card ≤ d ^ 2 + K ^ 3 := by
+    refine p297 (E := E) (A := A) (B := B) (C := C)
+      w (hfactors c γ hγ).1 (hfactors c γ hγ).2
+      hf hT (hits γ) c cp ?_ ?_
+    · intro b hb
+      obtain ⟨hbS, hbγ⟩ := mem_filter.mp hb
+      obtain ⟨hbI, hbc, hbcp⟩ := mem_filter.mp hbS
+      exact ⟨hbI, hbc, hbcp, hbγ⟩
+    · intro hna hne hd
+      apply hbad
+      exact mem_insert_of_mem (mem_biUnion.mpr ⟨γ, hγ,
+        mem_filter.mpr ⟨hcp, hna, hne, ⟨b₀, hb₀I, hcp₀⟩, hd⟩⟩)
+  exact (card_le_card hSsub).trans ((card_biUnion_le_card_mul _ _ _ hhit).trans
+    (𝒰                    _ (hcount c)))
+theorem proof : p91 := by
+  unfold p91
+  intro d K L
+  refine ⟨K * (K * (2 * K ^ 3)) + 1, K * (d ^ 2 + K ^ 3), 4 * L * K, ?_⟩
+  intro F w E hE hEL hsep n A B C T _ hB hC _ hf hT
+  exact ⟨p289 w hsep hf hT, p333 w E hE hEL hB hC hT⟩
+end
+end H3Campaign.T07
+namespace H3Campaign.T08
+noncomputable section
+open Finset MvPolynomial Erdos101Incidence
+open scoped Classical BigOperators
+abbrev RealPoly := MvPolynomial (Fin 2) ℝ
+def realEval (F : RealPoly) (p : Pair) : ℝ := eval ![p.1, p.2] F
+def coeffPart (f : ℂ →+ ℝ) (P : PlanePoly) : RealPoly :=
+  AddMonoidAlgebra.map f P
+lemma p192 (f : ℂ →+ ℝ) (P : PlanePoly) :
+    (coeffPart f P).totalDegree ≤ P.totalDegree := by
+  apply Finset.sup_mono
+  intro m hm
+  rw [mem_support_iff] at hm ⊢
+  intro hz
+  exact hm (by simp [coeffPart, hz])
+lemma p314 (P : PlanePoly) :
+    P = 𝓐                𝒳                 (coeffPart 𝖄                     P) +
+      C Complex.I * 𝓐                𝒳                 (coeffPart 𝖅                     P) := by
+  ext m
+  apply 𝖆           <;>
+    simp [coeffPart, coeff_map, ā             , Ă             ]
+lemma p214 (F : RealPoly) (p : Pair) :
+    eval2 (𝓐                𝒳                 F) (p1 p) =
+      (realEval F p : ℂ) := by
+  unfold eval2 realEval
+  change _ = 𝒳                 (eval ![p.1, p.2] F)
+  rw [map_eval]
+  have hv : ![(p1 p).1, (p1 p).2] =
+      𝒳                 ∘ ![p.1, p.2] := by
+    funext i
+    fin_cases i <;> rfl
+  rw [hv]
+lemma p156 (P : PlanePoly) (hP : P ≠ 0) :
+    ∃ F : RealPoly, F ≠ 0 ∧ F.totalDegree ≤ P.totalDegree ∧
+      ∀ p : Pair, eval2 P (p1 p) = 0 → realEval F p = 0 := by
+  let R := coeffPart 𝖄                     P
+  let J := coeffPart 𝖅                     P
+  have he : P = 𝓐                𝒳                 R +
+      C Complex.I * 𝓐                𝒳                 J := p314 P
+  have hz (p : Pair) (hp : eval2 P (p1 p) = 0) :
+      realEval R p = 0 ∧ realEval J p = 0 := by
+    rw [he] at hp
+    simp only [eval2, map_add, map_mul, eval_C] at hp
+    change eval2 (𝓐                𝒳                 R) (p1 p) +
+      Complex.I * eval2 (𝓐                𝒳                 J) (p1 p) = 0 at hp
+    rw [p214, p214] at hp
+    exact ⟨by simpa using congrArg 𝖍          hp, by simpa using congrArg Complex.im hp⟩
+  by_cases hR : R = 0
+  · have hJ : J ≠ 0 := by
+      intro hJ
+      exact hP (by rw [he, hR, hJ]; simp)
+    exact ⟨J, hJ, p192 _ _, fun p hp => (hz p hp).2⟩
+  · exact ⟨R, hR, p192 _ _, fun p hp => (hz p hp).1⟩
+lemma p374 (F : RealPoly) (hF : F ≠ 0) :
+    ∃ factors : Finset RealPoly, (∀ G ∈ factors, Irreducible G) ∧
+      (∑ G ∈ factors, G.totalDegree) ≤ F.totalDegree ∧
+      ∀ p : Pair, realEval F p = 0 → ∃ G ∈ factors, realEval G p = 0 := by
+  induction F using WfDvdMonoid.induction_on_irreducible with
+  | zero => exact (hF rfl).elim
+  | unit F hu =>
+    refine ⟨∅, by simp, by simp, fun p hp => ?_⟩
+    exact ((hu.map (eval ![p.1, p.2])).ne_zero hp).elim
+  | mul F G hF' hG ih =>
+    obtain ⟨factors, hirr, hdeg, hcover⟩ := ih hF'
+    refine ⟨insert G factors, ?_, ?_, ?_⟩
+    · intro P hP
+      rcases mem_insert.mp hP with rfl | hP
+      · exact hG
+      · exact hirr _ hP
+    · rw [totalDegree_mul_of_isDomain hG.ne_zero hF']
+      by_cases hmem : G ∈ factors
+      · rw [insert_eq_of_mem hmem]
+        omega
+      · rw [sum_insert hmem]
+        omega
+    · intro p hp
+      change eval ![p.1, p.2] (G * F) = 0 at hp
+      rw [map_mul, mul_eq_zero] at hp
+      rcases hp with h | h
+      · exact ⟨G, mem_insert_self _ _, h⟩
+      · obtain ⟨P, hP, hp⟩ := hcover p h
+        exact ⟨P, mem_insert_of_mem hP, hp⟩
+def gridBucket {r : ℕ} (C : Finset ℝ) (cut : Fin (r + 1) → ℝ) (i : Fin r) :
+  Finset ℝ := C.filter fun x => x ∈ Set.Ioo (cut i.castSucc) (cut i.succ)
+lemma p388 {k : ℕ} (hk : 0 < k) (x : Fin k ↪o ℝ) (bad : Finset ℝ) (m : ℕ) :
+    ∃ z ∉ bad, (∀ j : Fin k, j.val < m → x j < z) ∧
+      ∀ j : Fin k, m ≤ j.val → z < x j := by
+  by_cases hm : m < k
+  · let right : Fin k := ⟨m, hm⟩
+    by_cases hp : m = 0
+    · obtain ⟨z, hz, hb⟩ := (𝕵                (sub_lt_self (x right) zero_lt_one)).exists_notMem_finset bad
+      refine ⟨z, hb, fun j hj => by omega, fun j hj => hz.2.trans_le (x.monotone ?_)⟩
+      exact hj
+    · let left : Fin k := ⟨m - 1, by omega⟩
+      have hlt : left < right := by
+        change m - 1 < m
+        omega
+      obtain ⟨z, hz, hb⟩ := (𝕵                (x.strictMono hlt)).exists_notMem_finset bad
+      refine ⟨z, hb, fun j hj => (x.monotone ?_).trans_lt hz.1,
+        fun j hj => hz.2.trans_le (x.monotone ?_)⟩
+      · change j.val ≤ m - 1
+        omega
+      · exact hj
+  · let left : Fin k := ⟨k - 1, by omega⟩
+    obtain ⟨z, hz, hb⟩ := (𝕵                (lt_add_of_pos_right (x left) zero_lt_one)).exists_notMem_finset bad
+    refine ⟨z, hb, fun j _ => (x.monotone ?_).trans_lt hz.1, fun j hj => by omega⟩
+    change j.val ≤ k - 1
+    have := j.isLt
+    omega
+lemma p126 {r : ℕ} {cut : Fin (r + 1) → ℝ}
+    (hcut : StrictMono cut) {x : ℝ} {i j : Fin r}
+    (hi : x ∈ Set.Ioo (cut i.castSucc) (cut i.succ))
+    (hj : x ∈ Set.Ioo (cut j.castSucc) (cut j.succ)) : i = j := by
+  rcases lt_trichotomy i j with h | h | h
+  · have hle : i.succ ≤ j.castSucc := by
+      change i.val + 1 ≤ j.val
+      exact h
+    exact (not_lt_of_ge (hcut.monotone hle)) (hj.1.trans hi.2) |>.elim
+  · exact h
+  · have hle : j.succ ≤ i.castSucc := by
+      change j.val + 1 ≤ i.val
+      exact h
+    exact (not_lt_of_ge (hcut.monotone hle)) (hi.1.trans hj.2) |>.elim
+lemma p287 {n s : ℕ} (hs : 1 ≤ s) (hsn : s ≤ n) :
+    ∃ w : ℕ, 0 < w ∧ n ≤ w * s ∧ w * s ≤ 2 * n := by
+  let w := (n - 1) / s + 1
+  have hn : 0 < n := hs.trans hsn
+  have hdiv := Nat.div_add_mod' (n - 1) s
+  have hrem := Nat.mod_lt (n - 1) (show 0 < s from hs)
+  refine ⟨w, Nat.succ_pos _, ?_, ?_⟩ <;>
+    dsimp [w] <;> rw [𝕞          ] <;> simp only [Č          ] <;> omega
+lemma p369 {s w : ℕ} (hw : 0 < w) (C bad : Finset ℝ)
+    (hC : C.Nonempty) (hsize : C.card ≤ s * w) :
+    ∃ (r : ℕ) (cut : Fin (r + 1) → ℝ),
+      r ≤ s ∧ StrictMono cut ∧ (∀ i, cut i ∉ bad) ∧
+      (∀ i, (gridBucket C cut i).card ≤ w) ∧
+      (∀ x ∈ C, ∃ i, x ∈ gridBucket C cut i) := by
+  have hk := card_pos.mpr hC
+  let r := (C.card - 1) / w + 1
+  have hr (i : ℕ) : i < r ↔ i * w < C.card := by
+    change i < (C.card - 1) / w + 1 ↔ _
+    rw [Nat.lt_succ_iff, Nat.le_div_iff_mul_le hw]
+    omega
+  have hrs : r ≤ s := by
+    by_contra! h
+    exact (not_lt_of_ge hsize) ((hr s).mp h)
+  let x := C.orderEmbOfFin rfl
+  choose cut hbad hleft hright using
+    fun i : Fin (r + 1) => p388 hk x bad (i.val * w)
+  have hc : StrictMono cut := by
+    intro i j hij
+    have hi : i.val < r := by
+      have h := j.isLt
+      change i.val < j.val at hij
+      omega
+    let k : Fin C.card := ⟨i.val * w, (hr i.val).mp hi⟩
+    have hkj : k.val < j.val * w := Nat.mul_lt_mul_of_pos_right hij hw
+    exact (hright i k le_rfl).trans (hleft j k hkj)
+  have hmem (i : Fin r) (j : Fin C.card) :
+      x j ∈ gridBucket C cut i ↔ i.val * w ≤ j.val ∧ j.val < (i.val + 1) * w := by
+    have hj : x j ∈ C := Finset.orderEmbOfFin_mem _ _ _
+    change x j ∈ C.filter _ ↔ _
+    rw [mem_filter]
+    refine ⟨fun h => ⟨?_, ?_⟩, fun h => ⟨hj, hright i.castSucc j h.1, hleft i.succ j h.2⟩⟩
+    · by_contra! h'
+      exact (not_lt_of_ge (hleft i.castSucc j h').le) h.2.1
+    · by_contra! h'
+      exact (not_lt_of_ge (hright i.succ j h').le) h.2.2
+  let rank (z : ℝ) : Fin C.card := if hz : z ∈ C then (C.orderIsoOfFin rfl).symm ⟨z, hz⟩ else ⟨0, hk⟩
+  have hrank (z : ℝ) (hz : z ∈ C) : x (rank z) = z := by
+    rw [show rank z = (C.orderIsoOfFin rfl).symm ⟨z, hz⟩ from dif_pos hz]
+    exact congrArg Subtype.val ((C.orderIsoOfFin rfl).apply_symm_apply ⟨z, hz⟩)
+  refine ⟨r, cut, hrs, hc, hbad, fun i => ?_, fun z hz => ?_⟩
+  · have hcard : (gridBucket C cut i).card ≤
+        (Finset.Ico (i.val * w) ((i.val + 1) * w)).card := by
+      apply card_le_card_of_injOn (fun z => (rank z).val)
+      · intro z hz
+        have h := hrank z (mem_filter.mp hz).1
+        exact Finset.mem_Ico.mpr ((hmem i (rank z)).mp (h.symm ▸ hz))
+      · intro u hu v hv huv
+        rw [← hrank u (mem_filter.mp hu).1, ← hrank v (mem_filter.mp hv).1, Fin.ext huv]
+    rwa [Nat.card_Ico, 𝕞          , Č          , Nat.add_sub_cancel_left] at hcard
+  · let j := rank z
+    have hi : j.val / w < r := (hr _).mpr
+      ((𝖛                   _ _).trans_lt j.isLt)
+    let i : Fin r := ⟨j.val / w, hi⟩
+    have hm : x j ∈ gridBucket C cut i := (hmem i j).mpr
+      ⟨𝖛                   _ _, (Nat.div_lt_iff_lt_mul hw).mp (ą                _)⟩
+    exact ⟨i, hrank z hz ▸ hm⟩
+abbrev Cell (r : ℕ) := Fin r × Fin r
+def gridLower {r : ℕ} (cut : Fin (r + 1) → ℝ) (i : Cell r) : Pair :=
+  (cut i.1.castSucc, cut i.2.castSucc)
+def gridUpper {r : ℕ} (cut : Fin (r + 1) → ℝ) (i : Cell r) : Pair :=
+  (cut i.1.succ, cut i.2.succ)
+def gridCuts {r : ℕ} (cut : Fin (r + 1) → ℝ) : Finset ℝ := univ.image cut
+lemma p238 {r : ℕ} {cut : Fin (r + 1) → ℝ} (hcut : StrictMono cut)
+    {p : Pair} {i j : Cell r}
+    (hi : p ∈ p29 (gridLower cut i) (gridUpper cut i))
+    (hj : p ∈ p29 (gridLower cut j) (gridUpper cut j)) : i = j :=
+  Prod.ext (p126 hcut hi.1 hj.1)
+    (p126 hcut hi.2 hj.2)
+lemma p191 {r : ℕ} {cut : Fin (r + 1) → ℝ}
+    (hcut : StrictMono cut) (x : ℝ) :
+    (univ.filter fun i : Fin r => x ∈ Set.Icc (cut i.castSucc) (cut i.succ)).card ≤ 2 := by
+  let S := univ.filter fun i : Fin r => x ∈ Set.Icc (cut i.castSucc) (cut i.succ)
+  change S.card ≤ 2
+  rcases S.eq_empty_or_nonempty with he | hS
+  · simp [he]
+  let first := S.min' hS
+  have hfirst := (mem_filter.mp (S.min'_mem hS)).2
+  have hj (j : Fin r) (h : j ∈ S) : first.val ≤ j.val ∧ j.val ≤ first.val + 1 := by
+    refine ⟨S.min'_le j h, ?_⟩
+    by_contra! hn
+    have hs : first.succ < j.castSucc := hn
+    exact (not_lt_of_ge ((mem_filter.mp h).2.1.trans hfirst.2)) (hcut hs)
+  calc
+    S.card ≤ (range 2).card := by
+      apply card_le_card_of_injOn (fun j => j.val - first.val)
+      · intro j h
+        have hle := (hj j h).2
+        apply mem_range.mpr
+        change j.val - first.val < 2
+        omega
+      · intro i hi j hmem e
+        have h₁ := (hj i hi).1
+        have h₂ := (hj j hmem).1
+        change i.val - first.val = j.val - first.val at e
+        apply Fin.ext
+        omega
+    _ = 2 := card_range _
+lemma p419 {r : ℕ} {cut : Fin (r + 1) → ℝ} (hcut : StrictMono cut) (p : Pair) :
+    (univ.filter fun i : Cell r => p ∈ p36 (gridLower cut i) (gridUpper cut i)).card ≤ 4 := by
+  have he :
+      (univ.filter fun i : Cell r => p ∈ p36 (gridLower cut i) (gridUpper cut i)) =
+      (univ.filter fun i : Fin r => p.1 ∈ Set.Icc (cut i.castSucc) (cut i.succ)) ×ˢ
+      (univ.filter fun i : Fin r => p.2 ∈ Set.Icc (cut i.castSucc) (cut i.succ)) := by
+    ext i
+    simp only [mem_filter, mem_product, mem_univ, true_and, p36,
+      ĉ           , ċ          , gridLower, gridUpper]
+  rw [he, card_product]
+  exact 𝓆              (p191 hcut p.1) (p191 hcut p.2)
+lemma p420 {r : ℕ} {cut : Fin (r + 1) → ℝ}
+    (hcut : StrictMono cut) (S : Finset (Cell r)) (p : Pair) :
+    (univ.filter fun i : S => p ∈
+      p36 (gridLower cut i.val) (gridUpper cut i.val)).card ≤ 4 := by
+  refine (card_le_card_of_injOn Subtype.val ?_ (fun _ _ _ _ e => Subtype.ext e)).trans
+    (p419 hcut p)
+  intro i hi
+  exact mem_filter.mpr ⟨mem_univ _, (mem_filter.mp hi).2⟩
+def gridHits {r : ℕ} (cut : Fin (r + 1) → ℝ) (F : RealPoly) : Finset (Cell r) :=
+  univ.filter fun i => ∃ p ∈ p29 (gridLower cut i) (gridUpper cut i), realEval F p = 0
+lemma p368 (factors : Finset RealPoly) (hirr : ∀ F ∈ factors, Irreducible F) :
+    ∃ bad : Finset ℝ, ∀ F ∈ factors, ∀ x ∉ bad,
+      (bivariate F).map (𝒢                      x) ≠ 0 ∧
+      (𝒽                         (bivariate F)).map (𝒢                      x) ≠ 0 := by
+  have h (F : RealPoly) : ∃ bad : Finset ℝ, F ∉ factors ∨ (∀ x ∉ bad,
+      (bivariate F).map (𝒢                      x) ≠ 0 ∧
+      (𝒽                         (bivariate F)).map (𝒢                      x) ≠ 0) := by
+    by_cases hm : F ∈ factors
+    · have hb : bivariate F ≠ 0 := fun hzero =>
+        (hirr F hm).ne_zero (p24.injective (hzero.trans (map_zero _).symm))
+      have hswap : 𝒽                         (bivariate F) ≠ 0 := fun hzero =>
+        hb (𝒽.injective                         (hzero.trans (map_zero _).symm))
+      obtain ⟨V, hV⟩ := p222 _ hb
+      obtain ⟨H, hH⟩ := p222 _ hswap
+      exact ⟨V ∪ H, Or.inr (fun x hx => ⟨hV x (fun hv => hx (mem_union_left _ hv)),
+        hH x (fun hh => hx (mem_union_right _ hh))⟩)⟩
+    · exact ⟨∅, Or.inl hm⟩
+  choose B hB using h
+  exact ⟨factors.biUnion B, fun F hF x hx => (hB F).resolve_left (fun hn => hn hF) x
+    (fun h => hx (mem_biUnion.mpr ⟨F, hF, h⟩))⟩
+lemma p423 {r : ℕ} {cut : Fin (r + 1) → ℝ}
+    (hcut : StrictMono cut) (F : RealPoly) (hF : F ≠ 0) (hD : pderiv 1 F = 0) :
+    (gridHits cut F).card ≤ F.totalDegree * r := by
+  have hderiv : (bivariate F).derivative = 0 := by
+    have he := 𝔣                                                 (bivariate F)
+    change pderiv 1 (p24.symm (bivariate F)) =
+      p24.symm (bivariate F).derivative at he
+    rw [p24.symm_apply_apply, hD] at he
+    exact p24.symm.injective (he.symm.trans (map_zero _).symm)
+  let f := (bivariate F).coeff 0
+  have he : bivariate F = 𝒥            f := Ř                                     hderiv
+  have hf : f ≠ 0 := by
+    intro h
+    have hz : bivariate F = 0 := by simpa [h] using he
+    exact hF (p24.injective (hz.trans (map_zero _).symm))
+  have hhit (i : Cell r) (hi : i ∈ gridHits cut F) :
+      ∃ p ∈ p29 (gridLower cut i) (gridUpper cut i), f.IsRoot p.1 := by
+    obtain ⟨p, hp, hz⟩ := (mem_filter.mp hi).2
+    refine ⟨p, hp, ?_⟩
+    change f.eval p.1 = 0
+    rw [← 𝔄                     _ p.2, ← he, p39]
+    exact hz
+  choose p hp hz using hhit
+  let witness (i : gridHits cut F) : ℝ × Fin r := ((p i.val i.property).1, i.val.2)
+  have hw : (gridHits cut F).card ≤ (f.roots.toFinset ×ˢ (univ : Finset (Fin r))).card := by
+    rw [← 𝕁               , ← card_univ]
+    apply card_le_card_of_injOn witness
+    · intro i _
+      exact mem_product.mpr ⟨𝒬.mpr                     ((𝒲                    hf).mpr
+        (hz i.val i.property)), mem_univ _⟩
+    · intro i _ j _ hij
+      have hx := congrArg Prod.fst hij
+      have hy := congrArg Prod.snd hij
+      apply Subtype.ext
+      exact Prod.ext (p126 hcut (hp i.val i.property).1
+        (hx.symm ▸ (hp j.val j.property).1)) hy
+  rw [card_product, card_fin] at hw
+  exact hw.trans (𝒰                    _ ((𝓎                         _).trans
+    ((𝓾                      _).trans (p53 F 0))))
+lemma p422 {r : ℕ} {cut : Fin (r + 1) → ℝ}
+    (hcut : StrictMono cut) (F : RealPoly) (hF : Irreducible F) (hD : pderiv 1 F ≠ 0)
+    (hX : ∀ x ∈ gridCuts cut, (bivariate F).map (𝒢                      x) ≠ 0)
+    (hY : ∀ x ∈ gridCuts cut,
+      (𝒽                         (bivariate F)).map (𝒢                      x) ≠ 0) :
+    (gridHits cut F).card ≤ 4 * F.totalDegree * (2 * (r + 1)) + 2 * F.totalDegree ^ 2 := by
+  have h := p306 (ι := gridHits cut F)
+    F hF hD (gridCuts cut) (gridCuts cut)
+    (fun i => gridLower cut i.val) (fun i => gridUpper cut i.val) hX hY
+    (fun i => ⟨mem_image_of_mem _ (mem_univ _), mem_image_of_mem _ (mem_univ _),
+      mem_image_of_mem _ (mem_univ _), mem_image_of_mem _ (mem_univ _)⟩)
+    (p420 hcut _)
+    (fun hi hj => Subtype.ext (p238 hcut hi hj))
+    (fun i => by
+      obtain ⟨p, hp, hz⟩ := (mem_filter.mp i.property).2
+      refine ⟨p, ⟨⟨hp.1.1.le, hp.1.2.le⟩, ⟨hp.2.1.le, hp.2.2.le⟩⟩, ?_⟩
+      exact (p39 F _ _).trans hz)
+  rw [𝕁               ] at h
+  have hc : (gridCuts cut).card ≤ r + 1 := card_image_le.trans (by simp)
+  exact h.trans (by gcongr; omega)
+lemma p421 {r s K : ℕ} {cut : Fin (r + 1) → ℝ}
+    (hs : 1 ≤ s) (hrs : r ≤ s) (hcut : StrictMono cut)
+    (factors : Finset RealPoly) (hirr : ∀ F ∈ factors, Irreducible F)
+    (hdeg : ∑ F ∈ factors, F.totalDegree ≤ K)
+    (hgood : ∀ F ∈ factors, ∀ x ∈ gridCuts cut,
+      (bivariate F).map (𝒢                      x) ≠ 0 ∧
+      (𝒽                         (bivariate F)).map (𝒢                      x) ≠ 0) :
+    (factors.biUnion (gridHits cut)).card ≤ (16 + 2 * K) * K * s := by
+  have hfactor (F : RealPoly) (hF : F ∈ factors) :
+      (gridHits cut F).card ≤ (16 + 2 * K) * F.totalDegree * s := by
+    let d := F.totalDegree
+    have hd : d ≤ K := (single_le_sum (f := totalDegree) (fun _ _ => 𝖔           _) hF).trans hdeg
+    by_cases hD : pderiv 1 F = 0
+    · calc
+        _ ≤ d * r := p423 hcut F (hirr F hF).ne_zero hD
+        _ ≤ d * s := 𝒹                   _ hrs
+        _ ≤ _ := by
+          have h := 𝒰                    (d * s) (show 1 ≤ 16 + 2 * K by omega)
+          simpa only [one_mul, 𝕢            ] using h
+    · have hhit := p422 hcut F (hirr F hF) hD
+        (fun x hx => (hgood F hF x hx).1) (fun x hx => (hgood F hF x hx).2)
+      have hcuts : 2 * (r + 1) ≤ 4 * s := by omega
+      have hsq : d ^ 2 ≤ K * d := by
+        rw [pow_two]
+        exact 𝒰                    _ hd
+      calc
+        _ ≤ 4 * d * (2 * (r + 1)) + 2 * d ^ 2 := hhit
+        _ ≤ 4 * d * (4 * s) + 2 * (K * d) := by gcongr
+        _ ≤ 4 * d * (4 * s) + 2 * (K * d) * s := by
+          exact 𝔴                   (Nat.le_mul_of_pos_right _ hs) _
+        _ = _ := by ring
+  calc
+    _ ≤ ∑ F ∈ factors, (gridHits cut F).card := card_biUnion_le
+    _ ≤ ∑ F ∈ factors, (16 + 2 * K) * F.totalDegree * s := sum_le_sum hfactor
+    _ = (16 + 2 * K) * (∑ F ∈ factors, F.totalDegree) * s := by rw [mul_sum, sum_mul]
+    _ ≤ _ := by gcongr
+lemma p393 (I : Finset Pair) (row : Pair → Finset Pair) (K : ℕ)
+    (hcover : ∀ b ∈ I, ∃ P : PlanePoly, P ≠ 0 ∧ P.totalDegree ≤ K ∧
+      ∀ p ∈ row b, eval2 P (p1 p) = 0) :
+    ∃ factors : Pair → Finset RealPoly, ∀ b ∈ I,
+      (∀ F ∈ factors b, Irreducible F) ∧
+      (∑ F ∈ factors b, F.totalDegree) ≤ K ∧
+      ∀ p ∈ row b, ∃ F ∈ factors b, realEval F p = 0 := by
+  have h (b : Pair) : ∃ factors : Finset RealPoly, b ∉ I ∨ (
+      (∀ F ∈ factors, Irreducible F) ∧
+      (∑ F ∈ factors, F.totalDegree) ≤ K ∧
+      ∀ p ∈ row b, ∃ F ∈ factors, realEval F p = 0) := by
+    by_cases hb : b ∈ I
+    · obtain ⟨P, hP, hK, hp⟩ := hcover b hb
+      obtain ⟨F, hF, hdeg, hreal⟩ := p156 P hP
+      obtain ⟨factors, hirr, hsum, hzero⟩ := p374 F hF
+      exact ⟨factors, Or.inr ⟨hirr, hsum.trans (hdeg.trans hK),
+        fun p hp' => hzero p (hreal p (hp p hp'))⟩⟩
+    · exact ⟨∅, Or.inl hb⟩
+  choose factors hf using h
+  exact ⟨factors, fun b hb => (hf b).resolve_left (fun hn => hn hb)⟩
+def gridPoints {r : ℕ} (C : Finset ℝ) (cut : Fin (r + 1) → ℝ) (i : Cell r) :
+  Finset Pair := gridBucket C cut i.1 ×ˢ gridBucket C cut i.2
+lemma p112 {r : ℕ} {C : Finset ℝ} {cut : Fin (r + 1) → ℝ}
+    {i : Cell r} {p : Pair} :
+    p ∈ gridPoints C cut i ↔
+      p ∈ C ×ˢ C ∧ p ∈ p29 (gridLower cut i) (gridUpper cut i) := by
+  simp only [gridPoints, gridBucket, mem_product, mem_filter, p29,
+    ĉ           , gridLower, gridUpper]
+  tauto
+lemma p425 {r : ℕ} {C : Finset ℝ} {cut : Fin (r + 1) → ℝ}
+    (hcut : StrictMono cut) (hcover : ∀ x ∈ C, ∃ i, x ∈ gridBucket C cut i)
+    (p : Pair) (hp : p ∈ C ×ˢ C) : ∃! i, p ∈ gridPoints C cut i := by
+  obtain ⟨i, hi⟩ := hcover p.1 (mem_product.mp hp).1
+  obtain ⟨j, hj⟩ := hcover p.2 (mem_product.mp hp).2
+  have hm : p ∈ gridPoints C cut (i, j) := mem_product.mpr ⟨hi, hj⟩
+  exact ⟨(i, j), hm, fun k hk =>
+    p238 hcut (p112.mp hk).2 (p112.mp hm).2⟩
+def p42 {ι : Type*} (points : ι → Finset Pair) (row : Pair → Finset Pair)
+  (i : ι) (b : Pair) : Finset Pair := (row b).filter (· ∈ points i)
+def activeRows {ι : Type*} (I : Finset Pair) (points : ι → Finset Pair)
+    (row : Pair → Finset Pair) (i : ι) : Finset Pair :=
+  I.filter fun b => (p42 points row i b).Nonempty
+lemma p282 {ι : Type*} [Fintype ι] (I : Finset Pair)
+    (points : ι → Finset Pair) (row : Pair → Finset Pair) :
+    ∑ i, (activeRows I points row i).card =
+      ∑ b ∈ I, (univ.filter fun i => (p42 points row i b).Nonempty).card := by
+  simp only [activeRows, card_eq_sum_ones, sum_filter]
+  exact sum_comm
+lemma p498 {ι : Type*} [Fintype ι] (I P : Finset Pair)
+    (points : ι → Finset Pair) (row : Pair → Finset Pair)
+    (hrow : ∀ b ∈ I, row b ⊆ P) (hpart : ∀ p ∈ P, ∃! i, p ∈ points i) :
+    (∑ i, incidences (activeRows I points row i) (p42 points row i)) =
+      incidences I row := by
+  have hlocal (i : ι) : incidences (activeRows I points row i) (p42 points row i) =
+      ∑ b ∈ I, (p42 points row i b).card := by
+    unfold incidences activeRows
+    rw [sum_filter]
+    refine sum_congr rfl fun b _ => ?_
+    split_ifs with h
+    · rfl
+    · exact (card_eq_zero.mpr (not_nonempty_iff_eq_empty.mp h)).symm
+  simp only [hlocal]
+  rw [sum_comm]
+  unfold incidences
+  refine sum_congr rfl fun b hb => ?_
+  have hunion : univ.biUnion (fun i => p42 points row i b) = row b := by
+    ext p
+    constructor
+    · rintro hp
+      obtain ⟨i, _, hi⟩ := mem_biUnion.mp hp
+      exact (mem_filter.mp hi).1
+    · intro hp
+      obtain ⟨i, hi, _⟩ := hpart p (hrow b hb hp)
+      exact mem_biUnion.mpr ⟨i, mem_univ _, mem_filter.mpr ⟨hp, hi⟩⟩
+  have hdisj : ((univ : Finset ι) : Set ι).PairwiseDisjoint
+      (fun i => p42 points row i b) := by
+    intro i _ j _ hij
+    refine disjoint_left.mpr fun p hp hq => hij ?_
+    obtain ⟨_, _, hu⟩ := hpart p (hrow b hb (mem_filter.mp hp).1)
+    exact (hu i (mem_filter.mp hp).2).trans (hu j (mem_filter.mp hq).2).symm
+  rw [← card_biUnion hdisj, hunion]
+lemma p281 {r s K : ℕ} {cut : Fin (r + 1) → ℝ}
+    (hs : 1 ≤ s) (hrs : r ≤ s) (hcut : StrictMono cut)
+    (I : Finset Pair) (C : Finset ℝ) (row : Pair → Finset Pair)
+    (factors : Pair → Finset RealPoly)
+    (hirr : ∀ b ∈ I, ∀ F ∈ factors b, Irreducible F)
+    (hdeg : ∀ b ∈ I, (∑ F ∈ factors b, F.totalDegree) ≤ K)
+    (hcover : ∀ b ∈ I, ∀ p ∈ row b, ∃ F ∈ factors b, realEval F p = 0)
+    (hgood : ∀ b ∈ I, ∀ F ∈ factors b, ∀ x ∈ gridCuts cut,
+      (bivariate F).map (𝒢                      x) ≠ 0 ∧
+      (𝒽                         (bivariate F)).map (𝒢                      x) ≠ 0) :
+    (∑ i, (activeRows I (gridPoints C cut) row i).card) ≤ (16 + 2 * K) * K * s * I.card := by
+  rw [p282]
+  calc
+    _ ≤ ∑ _b ∈ I, (16 + 2 * K) * K * s := by
+      refine sum_le_sum fun b hb => le_trans (card_le_card ?_)
+        (p421 hs hrs hcut _ (hirr b hb) (hdeg b hb) (hgood b hb))
+      intro i hi
+      obtain ⟨p, hp⟩ := (mem_filter.mp hi).2
+      obtain ⟨F, hF, hzero⟩ := hcover b hb p (mem_filter.mp hp).1
+      exact mem_biUnion.mpr ⟨F, hF, mem_filter.mpr ⟨mem_univ _,
+        p, (p112.mp (mem_filter.mp hp).2).2, hzero⟩⟩
+    _ = _ := by simp [𝔚           ]
+lemma p309 {ι : Type*} (I P : Finset Pair) (points : ι → Finset Pair)
+    (row : Pair → Finset Pair) (i : ι) (a μ : ℕ) (hpoints : points i ⊆ P)
+    (hcodeg : p70 I P row a μ) :
+    (incidences (activeRows I points row i) (p42 points row i) : ℝ) ≤
+      (a : ℝ) * (activeRows I points row i).card +
+        𝓃         μ * (points i).card * 𝓃         (activeRows I points row i).card := by
+  obtain ⟨bad, hbad, hgood⟩ := hcodeg
+  let Q := activeRows I points row i
+  let R := p42 points row i
+  have hrow (b : Pair) (_ : b ∈ Q) : R b ⊆ points i :=
+    fun _ hp => (mem_filter.mp hp).2
+  have hm := p450 (points i) Q R bad μ a hrow
+    (fun p hp => hbad p (hpoints hp)) (by
+      intro p hp q hq hne
+      refine (card_le_card ?_).trans (hgood p (hpoints hp) q (hpoints hq) hne)
+      intro b hb
+      rw [Finset.filter_congr_decidable Q (fun c => p ∈ R c ∧ q ∈ R c) _] at hb
+      obtain ⟨hbQ, hpR, hqR⟩ := mem_filter.mp hb
+      exact mem_filter.mpr ⟨(mem_filter.mp hbQ).1, (mem_filter.mp hpR).1, (mem_filter.mp hqR).1⟩)
+  have hmR : (∑ b ∈ Q, ((R b).card : ℝ) ^ 2) ≤
+      (a : ℝ) * (∑ b ∈ Q, ((R b).card : ℝ)) + (μ : ℝ) * ((points i).card : ℝ) ^ 2 := by
+    exact_mod_cast hm
+  calc
+    (incidences Q R : ℝ) ≤
+        (a : ℝ) * Q.card + 𝓃         ((μ : ℝ) * ((points i).card : ℝ) ^ 2 * Q.card) := by
+      simpa only [incidences, Nat.cast_sum] using
+        (p308 Q (fun b => ((R b).card : ℝ)) a
+          ((μ : ℝ) * ((points i).card : ℝ) ^ 2) (by positivity) (by positivity) hmR)
+    _ = _ := by
+      rw [𝔫             (by positivity : 0 ≤ (μ : ℝ) * ((points i).card : ℝ) ^ 2),
+        𝔫             (by positivity : 0 ≤ (μ : ℝ)), 𝕓            (by positivity)]
+lemma p426 (μ L n s : ℝ) (hμ : 0 ≤ μ) (hL : 0 ≤ L) (hn : 0 ≤ n) (hs : 0 < s) :
+    𝓃         μ * (2 * n / s) ^ 2 * 𝓃         (s ^ 2 * (L * s * n ^ 2)) =
+      4 * 𝓃         (μ * L) * n ^ 3 / 𝓃         s := by
+  rw [𝔫             hμ, 𝔫             (sq_nonneg s), 𝕓            hs.le,
+    𝔫             (mul_nonneg hL hs.le), 𝔫             hL, 𝕓            hn]
+  have hsqrt := Real.sqrt_pos.2 hs
+  have hratio : 𝓃         s / s = 1 / 𝓃         s := by
+    apply (div_eq_div_iff hs.ne' hsqrt.ne').mpr
+    rw [one_mul, ← pow_two, 𝖈            hs.le]
+  calc
+    _ = (4 * (𝓃         μ * 𝓃         L) * n ^ 3) * (𝓃         s / s) := by
+      field_simp
+      ring
+    _ = _ := by rw [hratio, div_eq_mul_inv, div_eq_mul_inv, one_mul]
+lemma grid_count {ι : Type*} [Fintype ι] {n s L a μ : ℕ} (hs : 1 ≤ s)
+    (I P : Finset Pair) (points : ι → Finset Pair) (row : Pair → Finset Pair)
+    (hrow : ∀ b ∈ I, row b ⊆ P) (hpoints : ∀ i, points i ⊆ P)
+    (hpart : ∀ p ∈ P, ∃! i, p ∈ points i)
+    (hcodeg : p70 I P row a μ)
+    (hsize : 𝔡            ι ≤ s ^ 2)
+    (hcap : ∀ i, ((points i).card : ℝ) ≤ (2 * (n : ℝ) / s) ^ 2)
+    (hactive : ∑ i, (activeRows I points row i).card ≤ L * s * n ^ 2) :
+    (incidences I row : ℝ) ≤
+      ((a : ℝ) * L) * s * (n : ℝ) ^ 2 + (4 * 𝓃         ((μ : ℝ) * L)) * (n : ℝ) ^ 3 / 𝓃         s := by
+  let q (i : ι) : ℝ := (activeRows I points row i).card
+  let m (i : ι) : ℝ := incidences (activeRows I points row i) (p42 points row i)
+  let b := 𝓃         μ * (2 * (n : ℝ) / s) ^ 2
+  have hcell (i : ι) : m i ≤ (a : ℝ) * q i + b * 𝓃         (q i) := by
+    refine (p309 I P points row i a μ (hpoints i) hcodeg).trans ?_
+    exact add_le_add (le_refl ((a : ℝ) * q i)) (mul_le_mul_of_nonneg_right
+      (mul_le_mul_of_nonneg_left (hcap i) (𝕊                (μ : ℝ))) (𝕊                (q i)))
+  have hsum : (∑ i, m i) = (incidences I row : ℝ) := by
+    dsimp only [m]
+    exact_mod_cast (p498 I P points row hrow hpart)
+  have hq : (∑ i, q i) ≤ (L : ℝ) * s * (n : ℝ) ^ 2 := by
+    dsimp only [q]
+    exact_mod_cast hactive
+  have hc : (((univ : Finset ι).card : ℕ) : ℝ) ≤ (s : ℝ) ^ 2 := by
+    exact_mod_cast (show (univ : Finset ι).card ≤ s ^ 2 by simpa using hsize)
+  have hsR : 0 < (s : ℝ) := by exact_mod_cast (show 0 < s from hs)
+  calc
+    (incidences I row : ℝ) ≤
+        (a : ℝ) * (∑ i, q i) +
+          b * 𝓃         (((univ : Finset ι).card : ℝ) * ∑ i, q i) := by
+      rw [← hsum]
+      exact p424 univ m q a b (fun _ _ => by dsimp [q]; positivity)
+        (by dsimp [b]; positivity) (fun i _ => hcell i)
+    _ ≤ (a : ℝ) * ((L : ℝ) * s * (n : ℝ) ^ 2) +
+        b * 𝓃         ((s : ℝ) ^ 2 * ((L : ℝ) * s * (n : ℝ) ^ 2)) := by
+      have hb : 0 ≤ b := by dsimp [b]; positivity
+      have hqn : 0 ≤ ∑ i, q i := sum_nonneg fun _ _ => 𝔲               _
+      exact add_le_add (mul_le_mul_of_nonneg_left hq (𝔲               _))
+        (mul_le_mul_of_nonneg_left (Real.sqrt_le_sqrt
+          (mul_le_mul hc hq hqn (sq_nonneg _))) hb)
+    _ = _ := by
+      rw [show (a : ℝ) * ((L : ℝ) * s * (n : ℝ) ^ 2) =
+        ((a : ℝ) * L) * s * (n : ℝ) ^ 2 by ring]
+      unfold b
+      rw [p426 _ _ _ _ (by positivity) (by positivity) (by positivity) hsR]
+theorem proof : H3Campaign.p90 := by
+  unfold p90
+  intro K a μ
+  let L := (16 + 2 * K) * K
+  refine ⟨(a : ℝ) * L, 4 * 𝓃         ((μ : ℝ) * L), by positivity, by positivity, ?_⟩
+  intro n s B C I row hs hsn hB hC hI hrow hcover hcodeg
+  rcases C.eq_empty_or_nonempty with hCempty | hCnonempty
+  · have hz : incidences I row = 0 := by
+      unfold incidences
+      refine sum_eq_zero fun b hb => card_eq_zero.mpr ?_
+      exact subset_empty.mp (by simpa [hCempty] using hrow b hb)
+    rw [hz, Ĉ            ]
+    positivity
+  obtain ⟨w, hw, hwn, hws⟩ := p287 hs hsn
+  obtain ⟨factors, hfactors⟩ := p393 I row K hcover
+  obtain ⟨bad, hbad⟩ := p368 (I.biUnion factors) (by
+    intro F hF
+    obtain ⟨b, hb, hF⟩ := mem_biUnion.mp hF
+    exact (hfactors b hb).1 F hF)
+  obtain ⟨r, cut, hrs, hcut, hnotbad, hbucket, hbucketCover⟩ :=
+    p369 (s := s) hw C bad hCnonempty (by
+      rw [𝔚            s w]
+      exact hC.trans hwn)
+  have hcuts (b : Pair) (hb : b ∈ I) (F : RealPoly) (hF : F ∈ factors b)
+      (x : ℝ) (hx : x ∈ gridCuts cut) :
+      (bivariate F).map (𝒢                      x) ≠ 0 ∧
+      (𝒽                         (bivariate F)).map (𝒢                      x) ≠ 0 := by
+    obtain ⟨i, _, rfl⟩ := mem_image.mp hx
+    exact hbad F (mem_biUnion.mpr ⟨b, hb, hF⟩) (cut i) (hnotbad i)
+  have hactive := p281 hs hrs hcut I C row factors
+    (fun b hb => (hfactors b hb).1) (fun b hb => (hfactors b hb).2.1)
+    (fun b hb => (hfactors b hb).2.2) hcuts
+  have hIcard : I.card ≤ n ^ 2 :=
+    (card_le_card hI).trans (by simpa only [card_product, pow_two] using 𝓆              hB hB)
+  have hsR : 0 < (s : ℝ) := by exact_mod_cast (show 0 < s from hs)
+  have hwidth : (w : ℝ) ≤ 2 * (n : ℝ) / s := by
+    apply (le_div_iff₀ hsR).mpr
+    exact_mod_cast hws
+  refine grid_count hs I (C ×ˢ C) (gridPoints C cut) row hrow
+    (fun _ _ hp => (p112.mp hp).1) (p425 hcut hbucketCover)
+    hcodeg (by simpa [Cell, pow_two] using 𝓆              hrs hrs) ?_
+    (hactive.trans (𝒹                   (L * s) hIcard))
+  intro i
+  rw [gridPoints, card_product, Nat.cast_mul]
+  calc
+    _ ≤ (w : ℝ) * w := mul_le_mul (𝖕.mpr           (hbucket i.1))
+      (𝖕.mpr           (hbucket i.2)) (by positivity) (by positivity)
+    _ ≤ _ := by rw [← pow_two]; gcongr
+end
+end H3Campaign.T08
+theorem p279 : H3ElekesSzabo.H3Real :=
+  H3Campaign.assembly
+    ⟨H3Campaign.T01.proof, H3Campaign.T02.proof, H3Campaign.T03.proof, H3Campaign.T04.proof,
+      H3Campaign.T05.proof, H3Campaign.T06.proof, H3Campaign.T07.proof, H3Campaign.T08.proof⟩
+namespace RSDZGreen
+open scoped Classical Finset
+open AffineSubspace Finset MvPolynomial
+noncomputable section
+abbrev Point := ℝ × ℝ
+abbrev RealPoly := MvPolynomial (Fin 2) ℝ
+abbrev p123 := MvPolynomial (Fin 2) ℂ
+def coords (p : Point) : Fin 2 → ℝ := ![p.1, p.2]
+def lift (p : Point) : Fin 2 → ℂ := fun i => (coords p i : ℂ)
+def unlift (p : Fin 2 → ℂ) : Point := ((p 0).re, (p 1).re)
+@[simp] lemma p516 (p : Point) : unlift (lift p) = p := by
+  rcases p with ⟨a, b⟩
+  rfl
+lemma p96 : 𝒦                  coords := by
+  intro p q h
+  exact Prod.ext (congrFun h 0) (congrFun h 1)
+def complexify (G : RealPoly) : p123 := 𝓐                𝒳                 G
+lemma p37 (G : RealPoly) : (complexify G).totalDegree = G.totalDegree := by
+  classical
+  change (𝓐                𝒳                 G).totalDegree = _
+  unfold totalDegree
+  rw [support_map_of_injective _ 𝓁                       ]
+lemma p321 {G : RealPoly} (hG : G ≠ 0) : complexify G ≠ 0 := by
+  simpa only [complexify, map_zero] using
+    (𝕧                          𝒳                 𝓁                       ).ne hG
+lemma p320 (G : RealPoly) (p : Point) :
+    eval (lift p) (complexify G) = (eval (coords p) G : ℂ) := by
+  change eval (𝒳                 ∘ coords p) (map 𝒳                 G) =
+    𝒳                 (eval (coords p) G)
+  exact (map_eval 𝒳                 (coords p) G).symm
+lemma lift_eval (F : p123) (p : Point) :
+    eval (lift p) F = H3Campaign.eval2 F (H3Campaign.p1 p) := by
+  unfold H3Campaign.eval2 H3Campaign.p1
+  have h : lift p = ![(p.1 : ℂ), (p.2 : ℂ)] := by
+    funext i
+    fin_cases i <;> rfl
+  rw [h]
+def trace (B : Finset Point) (G : RealPoly) : Finset Point :=
+  B.filter fun p => eval (coords p) G = 0
+lemma p152 {B : Finset Point} {G : RealPoly} {x : Point}
+    (hx : x ∈ trace B G) : eval (coords x) G = 0 :=
+  (𝒞.mp                 hx).2
+lemma p263 {G F : RealPoly} (hG : Irreducible G) (hF : F ≠ 0)
+    (hdeg : F.totalDegree < G.totalDegree) (S : Finset Point)
+    (hz : ∀ p ∈ S, eval (coords p) G = 0 ∧ eval (coords p) F = 0) :
+    S.card ≤ 2 * G.totalDegree * F.totalDegree := by
+  by_cases hFdegree : 0 < F.totalDegree
+  · have hnd : ¬ G ∣ F := fun h => hdeg.not_ge (totalDegree_le_of_dvd_of_isDomain h hF)
+    have h := Erdos101Incidence.p189 hG hnd hFdegree
+      (S.image coords) (by
+        intro q hq
+        obtain ⟨p, hp, rfl⟩ := 𝒪.mp                hq
+        exact hz p hp)
+    simpa only [𝒾                              _ p96] using h
+  · have he : F = C (F.coeff 0) := totalDegree_eq_zero_iff_eq_C.mp (by omega)
+    have hn : F.coeff 0 ≠ 0 := by
+      intro h
+      exact hF (by rw [he, h, map_zero])
+    have hs : S = ∅ := 𝓊.mpr                                 fun p hp => by
+      have hpF := (hz p hp).2
+      nth_rewrite 1 [he] at hpF
+      exact hn (by simpa only [eval_C] using hpF)
+    simp [hs]
+lemma p204 {F : p123} (hn : F ≠ 0) (hu : ¬ IsUnit F) :
+    0 < F.totalDegree := by
+  by_contra! h
+  have he : F = C (F.coeff 0) := totalDegree_eq_zero_iff_eq_C.mp (by omega)
+  have hc : F.coeff 0 ≠ 0 := by
+    intro hz
+    exact hn (by rw [he, hz, map_zero])
+  exact hu (he ▸ ((isUnit_iff_ne_zero.mpr hc).map C))
+lemma p504 {B : Finset Point} {G : RealPoly}
+    (hG : Irreducible G) (hred : ¬ Irreducible (complexify G)) :
+    (trace B G).card ≤ 4 * G.totalDegree ^ 2 := by
+  have hp0 := p321 hG.ne_zero
+  have hpdeg : 0 < G.totalDegree := by
+    by_contra! hd
+    have he : G = C (G.coeff 0) := totalDegree_eq_zero_iff_eq_C.mp (by omega)
+    have hc : G.coeff 0 ≠ 0 := by
+      intro hz
+      exact hG.ne_zero (by rw [he, hz, map_zero])
+    exact hG.not_isUnit (he ▸ ((isUnit_iff_ne_zero.mpr hc).map C))
+  have hnunit : ¬ IsUnit (complexify G) := fun h => hpdeg.ne'
+    (by simpa only [p37] using (isUnit_iff_totalDegree_of_isReduced.mp h).2)
+  rw [irreducible_iff] at hred
+  push Not at hred
+  obtain ⟨A, D, he, hA, hD⟩ := hred hnunit
+  have hA0 : A ≠ 0 := left_ne_zero_of_mul (he ▸ hp0)
+  have hD0 : D ≠ 0 := right_ne_zero_of_mul (he ▸ hp0)
+  have hsum : G.totalDegree = A.totalDegree + D.totalDegree := by
+    rw [← p37 G, he, totalDegree_mul_of_isDomain hA0 hD0]
+  have hAdeg := p204 hA0 hA
+  have hDdeg := p204 hD0 hD
+  obtain ⟨U, hU0, hUd, hUz⟩ := H3Campaign.T08.p156 A hA0
+  obtain ⟨V, hV0, hVd, hVz⟩ := H3Campaign.T08.p156 D hD0
+  let P := (trace B G).filter fun p => eval (coords p) U = 0
+  let Q := (trace B G).filter fun p => eval (coords p) V = 0
+  have hcov : trace B G ⊆ P ∪ Q := by
+    intro p hp
+    have hz : eval (lift p) (A * D) = 0 := by
+      rw [← he, p320, p152 hp, Complex.ofReal_zero]
+    rw [map_mul, mul_eq_zero] at hz
+    rcases hz with hz | hz
+    · exact 𝔉                     _ (𝒞.mpr                 ⟨hp, hUz p ((lift_eval A p) ▸ hz)⟩)
+    · exact 𝔇                      _ (𝒞.mpr                 ⟨hp, hVz p ((lift_eval D p) ▸ hz)⟩)
+  have hP := p263 hG hU0 (by omega) P (by
+    intro p hp
+    obtain ⟨hpG, hpU⟩ := 𝒞.mp                 hp
+    exact ⟨p152 hpG, hpU⟩)
+  have hQ := p263 hG hV0 (by omega) Q (by
+    intro p hp
+    obtain ⟨hpG, hpV⟩ := 𝒞.mp                 hp
+    exact ⟨p152 hpG, hpV⟩)
+  calc
+    (trace B G).card ≤ P.card + Q.card :=
+      (𝓳                   hcov).trans (𝔨                    _ _)
+    _ ≤ 2 * G.totalDegree * U.totalDegree + 2 * G.totalDegree * V.totalDegree := add_le_add hP hQ
+    _ ≤ 4 * G.totalDegree ^ 2 := by
+      have hu : U.totalDegree ≤ G.totalDegree := by omega
+      have hv : V.totalDegree ≤ G.totalDegree := by omega
+      calc
+        _ ≤ 2 * G.totalDegree * G.totalDegree + 2 * G.totalDegree * G.totalDegree :=
+          add_le_add (𝒹                   _ hu) (𝒹                   _ hv)
+        _ = _ := by ring
+end
+end RSDZGreen
+namespace RSDZDescent
+open MvPolynomial
+open scoped ComplexConjugate
+lemma p322 (G : MvPolynomial (Fin 2) ℝ) :
+    map (starRingEnd ℂ) (map 𝒳                 G) = map 𝒳                 G := by
+  ext m
+  simp [coeff_map]
+lemma conj_twice (P : MvPolynomial (Fin 2) ℂ) :
+    map (starRingEnd ℂ) (map (starRingEnd ℂ) P) = P := by
+  ext m
+  simp [coeff_map]
+lemma p471 {P : MvPolynomial (Fin 2) ℂ}
+    (hP : map (starRingEnd ℂ) P = P) :
+    ∃ R : MvPolynomial (Fin 2) ℝ, map 𝒳                 R = P := by
+  refine ⟨.ofCoeff (Finsupp.mapRange 𝖍          𝖝               (AddMonoidAlgebra.coeff P)), ?_⟩
+  apply (ĝ                                𝒳                 𝖍          𝖝               P).mpr
+  intro m
+  apply Complex.conj_eq_iff_re.mp
+  simpa only [coeff_map] using congrArg (coeff m) hP
+lemma p341 {A B : MvPolynomial (Fin 2) ℝ}
+    (h : map 𝒳                 A ∣ map 𝒳                 B) : A ∣ B := by
+  obtain ⟨Q, hQ⟩ := h
+  have hQ' := congrArg (map (starRingEnd ℂ)) hQ
+  simp only [map_mul, p322] at hQ'
+  obtain ⟨S, hS⟩ := p471 (P := Q + map (starRingEnd ℂ) Q) (by
+    rw [map_add, conj_twice, add_comm])
+  have hsum : B + B = A * S := by
+    apply 𝕧                          𝒳                 𝓁                       
+    rw [map_add, map_mul, hS, mul_add, ← hQ, ← hQ']
+  refine ⟨C ((2 : ℝ)⁻¹) * S, ?_⟩
+  calc
+    B = C ((2 : ℝ)⁻¹) * (B + B) := by
+      rw [← two_mul, ← map_ofNat C, ← mul_assoc, ← map_mul]
+      norm_num
+    _ = A * (C ((2 : ℝ)⁻¹) * S) := by rw [hsum]; ring
+end RSDZDescent
+namespace RSDZAbsolute
+open MvPolynomial
+end RSDZAbsolute
+namespace RSDZErdos
+open EuclideanGeometry AffineSubspace Finset MvPolynomial
+open scoped Classical Finset ComplexConjugate
+noncomputable section
+abbrev RealPoly := MvPolynomial (Fin 2) ℝ
+def xy (p : ℝ²) : Fin 2 → ℝ := fun i => p i
+def liftPoint (p : ℝ²) : Fin 2 → ℂ := fun i => (p i : ℂ)
+lemma p179 : 𝒦                  xy := by
+  intro p q h
+  ext i
+  exact congrFun h i
+lemma p52 : 𝒦                  liftPoint := by
+  intro p q h
+  ext i
+  exact 𝓁                        (congrFun h i)
+lemma p244 {p q r : ℝ²} (hr : r ∈ line[ℝ, p, q]) :
+    liftPoint r ∈ line[ℂ, liftPoint p, liftPoint q] := by
+  obtain ⟨t, ht⟩ := mem_affineSpan_pair_iff_exists_lineMap_eq.mp hr
+  refine mem_affineSpan_pair_iff_exists_lineMap_eq.mpr ⟨(t : ℂ), ?_⟩
+  ext i
+  have hi := congrArg (fun a : ℝ² => a i) ht
+  simpa [liftPoint, AffineMap.lineMap_apply, vsub_eq_sub, vadd_eq_add, PiLp.add_apply,
+    PiLp.sub_apply, PiLp.smul_apply, Pi.add_apply, Pi.sub_apply, Pi.smul_apply]
+    using congrArg 𝕷              (show t * (q i - p i) + p i = r i from by
+      simpa [AffineMap.lineMap_apply, vsub_eq_sub, vadd_eq_add, PiLp.add_apply,
+        PiLp.sub_apply, PiLp.smul_apply] using hi)
+lemma p110 {S : Finset ℝ²} {F : RealPoly}
+    (hS : ∀ p ∈ S, eval (xy p) F = 0) :
+    ∀ p ∈ S.image liftPoint, eval p (RSDZGreen.complexify F) = 0 := by
+  intro z hz
+  obtain ⟨p, hp, rfl⟩ := 𝒪.mp                hz
+  change eval (𝒳                 ∘ xy p) (map 𝒳                 F) = 0
+  rw [← Ġ                    , hS p hp, map_zero]
+lemma p120 {S : Finset ℝ²} {F : RealPoly}
+    (hi : Irreducible F) (hr : ¬ Irreducible (RSDZGreen.complexify F))
+    (hz : ∀ p ∈ S, eval (xy p) F = 0) : S.card ≤ 4 * F.totalDegree ^ 2 := by
+  let f (p : ℝ²) : ℝ × ℝ := (p 0, p 1)
+  have hc (p : ℝ²) : RSDZGreen.coords (f p) = xy p := by
+    funext i
+    fin_cases i <;> rfl
+  have hf : 𝒦                  f := fun p q e =>
+    p179 (by rw [← hc p, ← hc q, e])
+  have htrace : RSDZGreen.trace (S.image f) F = S.image f := by
+    apply 𝖇.mpr                    
+    intro p hp
+    obtain ⟨q, hq, rfl⟩ := 𝒪.mp                hp
+    rw [hc]
+    exact hz q hq
+  simpa only [htrace, 𝒾                              _ hf] using
+    RSDZGreen.p504 (B := S.image f) hi hr
+lemma p294 {F : RealPoly} (hF : Irreducible F) (P : RealPoly)
+    (hP : P ≠ 0) (hnd : ¬ F ∣ P) (S : Finset ℝ²)
+    (hz : ∀ p ∈ S, eval (xy p) F = 0 ∧ eval (xy p) P = 0) :
+    S.card ≤ F.totalDegree * P.totalDegree := by
+  induction P using WfDvdMonoid.induction_on_irreducible generalizing S with
+  | zero => exact (hP rfl).elim
+  | unit P hu =>
+    have he : S = ∅ := 𝓊.mpr                                 fun p hp =>
+      (hu.map (eval (xy p))).ne_zero (hz p hp).2
+    simp [he]
+  | mul P Q hP0 hQ ih =>
+    have hnQ : ¬ F ∣ Q := fun h => hnd (dvd_mul_of_dvd_left h P)
+    have hnP : ¬ F ∣ P := fun h => hnd (dvd_mul_of_dvd_right h Q)
+    let T := S.filter fun p => eval (xy p) Q = 0
+    let U := S.filter fun p => eval (xy p) P = 0
+    have hcover : S ⊆ T ∪ U := by
+      intro p hp
+      have h := (hz p hp).2
+      rw [map_mul, mul_eq_zero] at h
+      rcases h with h | h
+      · exact 𝔉                     _ (𝒞.mpr                 ⟨hp, h⟩)
+      · exact 𝔇                      _ (𝒞.mpr                 ⟨hp, h⟩)
+    have hT0 : ∀ p ∈ T, eval (xy p) F = 0 ∧ eval (xy p) Q = 0 := by
+      intro p hp
+      obtain ⟨hpS, hpQ⟩ := 𝒞.mp                 hp
+      exact ⟨(hz p hpS).1, hpQ⟩
+    have hT := Erdos101.Hypergraph.p188 hF hQ
+      (fun h => hnQ h.dvd) (T.image xy) (by
+        intro p hp
+        obtain ⟨q, hq, rfl⟩ := 𝒪.mp                hp
+        exact hT0 q hq)
+    rw [𝒾                              _ p179] at hT
+    have hU := ih hP0 hnP U (by
+      intro p hp
+      obtain ⟨hpS, hpP⟩ := 𝒞.mp                 hp
+      exact ⟨(hz p hpS).1, hpP⟩)
+    calc
+      S.card ≤ T.card + U.card :=
+        (𝓳                   hcover).trans (𝔨                    _ _)
+      _ ≤ F.totalDegree * Q.totalDegree + F.totalDegree * P.totalDegree := add_le_add hT hU
+      _ = F.totalDegree * (Q * P).totalDegree := by
+        rw [totalDegree_mul_of_isDomain hQ.ne_zero hP0, mul_add]
+def p6 (S T U : Finset ℝ²) : Finset (ℝ² × ℝ² × ℝ²) :=
+  (S ×ˢ T ×ˢ U).filter fun e =>
+    e.1 ≠ e.2.1 ∧ e.1 ≠ e.2.2 ∧ e.2.1 ≠ e.2.2 ∧ e.2.2 ∈ line[ℝ, e.1, e.2.1]
+lemma p435 (S T U : Finset ℝ²) :
+    (p6 S T U).card ≤
+    (((S.image liftPoint ×ˢ (T.image liftPoint ×ˢ U.image liftPoint)).filter fun t =>
+      t.1 ≠ t.2.1 ∧ t.1 ≠ t.2.2 ∧ t.2.1 ≠ t.2.2 ∧ t.2.2 ∈ line[ℂ, t.1, t.2.1])).card := by
+  apply 𝓣                            (fun t => (liftPoint t.1, liftPoint t.2.1, liftPoint t.2.2))
+  · intro t ht
+    obtain ⟨ht, hpq, hpr, hqr, hline⟩ := 𝒞.mp                 ht
+    obtain ⟨hp, hq, hr⟩ := (𝒱.mp                  ht).imp_right 𝒱.mp                 
+    exact 𝒞.mpr                 ⟨𝒱.mpr                  ⟨𝓦                       _ hp,
+      𝒱.mpr                  ⟨𝓦                       _ hq, 𝓦                       _ hr⟩⟩,
+      p52.ne hpq, p52.ne hpr,
+      p52.ne hqr, p244 hline⟩
+  · rintro ⟨p, q, r⟩ _ ⟨p', q', r'⟩ _ hh
+    have hp := p52 (congrArg Prod.fst hh)
+    have hq := p52 (congrArg (fun t => t.2.1) hh)
+    have hr := p52 (congrArg (fun t => t.2.2) hh)
+    exact Prod.ext hp (Prod.ext hq hr)
+lemma p119 (S T U : Finset ℝ²) :
+    (p6 S T U).card ≤ (p6 T U S).card := by
+  apply 𝓣                            (fun t => (t.2.1, t.2.2, t.1))
+  · intro t ht
+    obtain ⟨ht, hpq, hpr, hqr, hline⟩ := 𝒞.mp                 ht
+    obtain ⟨hp, hq, hr⟩ := (𝒱.mp                  ht).imp_right 𝒱.mp                 
+    have heq := affineSpan_pair_eq_of_mem_of_mem_of_ne
+      (right_mem_affineSpan_pair ℝ t.1 t.2.1) hline hqr
+    exact 𝒞.mpr                 ⟨𝒱.mpr                  ⟨hq, 𝒱.mpr                  ⟨hr, hp⟩⟩,
+      hqr, hpq.symm, hpr.symm, heq.symm ▸ left_mem_affineSpan_pair ℝ t.1 t.2.1⟩
+  · rintro ⟨p, q, r⟩ _ ⟨p', q', r'⟩ _ hh
+    change (q, r, p) = (q', r', p') at hh
+    have hp : p = p' := congrArg (fun t => t.2.2) hh
+    have hq : q = q' := congrArg Prod.fst hh
+    have hr : r = r' := congrArg (fun t => t.2.1) hh
+    exact Prod.ext hp (Prod.ext hq hr)
+lemma p177 (S T U : Finset ℝ²) (D : ℕ)
+    (hU : ∀ p q : ℝ², p ≠ q → (U.filter (fun r => r ∈ line[ℝ, p, q])).card ≤ D) :
+    (p6 S T U).card ≤ S.card * T.card * D := by
+  let fibers (p : ℝ² × ℝ²) :=
+    (U.filter (fun r => p.1 ≠ p.2 ∧ r ∈ line[ℝ, p.1, p.2])).image (fun r => (p.1, p.2, r))
+  calc
+    _ ≤ ((S ×ˢ T).biUnion fibers).card := by
+      apply 𝓳                  
+      intro t ht
+      obtain ⟨ht, hpq, _, _, hl⟩ := 𝒞.mp                 ht
+      obtain ⟨hp, hq, hr⟩ := (𝒱.mp                  ht).imp_right 𝒱.mp                 
+      exact 𝔞.mpr                  ⟨(t.1, t.2.1), 𝒱.mpr                  ⟨hp, hq⟩,
+        𝒪.mpr                ⟨t.2.2, 𝒞.mpr                 ⟨hr, hpq, hl⟩, rfl⟩⟩
+    _ ≤ ∑ p ∈ S ×ˢ T, (fibers p).card := 𝕎                     
+    _ ≤ ∑ _p ∈ S ×ˢ T, D := by
+      apply 𝓇                
+      intro p _
+      by_cases h : p.1 = p.2
+      · simp [fibers, h]
+      · simpa [fibers, h] using
+          (𝔩                    (f := fun r => (p.1, p.2, r))).trans (hU _ _ h)
+    _ = _ := by simp
+lemma p486 (S : Finset ℝ²) {F : RealPoly} (hF : Irreducible F) (h2 : 2 ≤ F.totalDegree)
+    (hS : ∀ p ∈ S, eval (xy p) F = 0) {p q : ℝ²} (hneq : p ≠ q) :
+    (S.filter (· ∈ line[ℝ, p, q])).card ≤ max F.totalDegree (4 * F.totalDegree ^ 2) := by
+  by_cases habs : Irreducible (RSDZGreen.complexify F)
+  · let T := S.filter (· ∈ line[ℝ, p, q])
+    have hzero := p110 (S := T) (F := F) (fun r hr => hS r (𝒞.mp                 hr).1)
+    have hdeg : 2 ≤ (RSDZGreen.complexify F).totalDegree := by
+      rwa [RSDZGreen.p37]
+    have hb := H3LineSection.prove_H2 _ (liftPoint p) (liftPoint q) (T.image liftPoint)
+      habs hdeg (p52.ne hneq) (by
+        intro r hr
+        refine ⟨?_, hzero r hr⟩
+        obtain ⟨u, hu, rfl⟩ := 𝒪.mp                hr
+        exact p244 (𝒞.mp                 hu).2)
+    rw [𝒾                              _ p52, RSDZGreen.p37] at hb
+    exact hb.trans (le_max_left _ _)
+  · exact (Finset.card_filter_le _ _).trans
+      ((p120 hF habs hS).trans (le_max_right _ _))
+lemma p299 {A : Finset (AffineSubspace ℝ ℝ²)} {S T U : Finset ℝ²}
+    (hA : ∀ L ∈ A, ∃ x ∈ S, ∃ y ∈ T, ∃ z ∈ U,
+      x ≠ y ∧ x ≠ z ∧ y ≠ z ∧ L = line[ℝ, x, y] ∧ z ∈ L) :
+    A.card ≤ (p6 S T U).card := by
+  let f : ℝ² × ℝ² × ℝ² → AffineSubspace ℝ ℝ² := fun t => line[ℝ, t.1, t.2.1]
+  have hsub : A ⊆ (p6 S T U).image f := by
+    intro L hL
+    obtain ⟨x, hx, y, hy, z, hz, hxy, hxz, hyz, rfl, hline⟩ := hA L hL
+    exact 𝒪.mpr                ⟨(x,y,z),
+      𝒞.mpr                 ⟨𝒱.mpr                  ⟨hx, 𝒱.mpr                  ⟨hy, hz⟩⟩,
+        hxy, hxz, hyz, hline⟩, rfl⟩
+  exact (𝓳                   hsub).trans 𝔩                   
+theorem p472 (d : ℕ) (ε : ℝ) (hε : 0 < ε) :
+    ∃ N : ℕ, 1 ≤ N ∧ ∀ n ≥ N,
+    ∀ S T U : Finset ℝ², S.card ≤ n → T.card ≤ n → U.card ≤ n →
+    ∀ F G H : RealPoly, Irreducible F → Irreducible G → Irreducible H →
+      2 ≤ F.totalDegree → 2 ≤ G.totalDegree → 2 ≤ H.totalDegree →
+      F.totalDegree ≤ d → G.totalDegree ≤ d → H.totalDegree ≤ d →
+      (¬ Associated (RSDZGreen.complexify F) (RSDZGreen.complexify G) ∨ 4 ≤ F.totalDegree) →
+      (∀ p ∈ S, eval (xy p) F = 0) → (∀ p ∈ T, eval (xy p) G = 0) →
+      (∀ p ∈ U, eval (xy p) H = 0) →
+      ((p6 S T U).card : ℝ) ≤ ε * (n : ℝ) ^ 2 := by
+  let M := max d (4 * d ^ 2)
+  obtain ⟨N₁, hN₁⟩ := p279 d ε hε
+  obtain ⟨N₂, hN₂⟩ := exists_nat_ge ((4 * d ^ 2 * M : ℕ) / ε)
+  refine ⟨max 1 (max N₁ N₂), by omega, ?_⟩
+  intro n hn S T U hS hT hU F G H hF hG hH hF2 hG2 hH2 hFd hGd hHd helig hSF hTG hUH
+  have hpow {a : ℕ} (ha : a ≤ d) : 4 * a ^ 2 ≤ 4 * d ^ 2 :=
+    𝒹                   _ (𝖚                   ha _)
+  have hsection (Z : Finset ℝ²) (J : RealPoly) (hi : Irreducible J) (h2 : 2 ≤ J.totalDegree)
+      (hd : J.totalDegree ≤ d) (hz : ∀ p ∈ Z, eval (xy p) J = 0)
+      (p q : ℝ²) (hpq : p ≠ q) :
+      (Z.filter (· ∈ line[ℝ, p, q])).card ≤ M :=
+    (p486 Z hi h2 hz hpq).trans (max_le_max hd (hpow hd))
+  have hUpair := p177 S T U M (hsection U H hH hH2 hHd hUH)
+  have hSpair := p177 T U S M (hsection S F hF hF2 hFd hSF)
+  have hTpair := p177 U S T M (hsection T G hG hG2 hGd hTG)
+  have hnum : ((4 * d ^ 2 * M : ℕ) : ℝ) ≤ ε * n := by
+    have hN : (N₂ : ℝ) ≤ n := by exact_mod_cast (show N₂ ≤ n by omega)
+    simpa only [mul_comm] using (div_le_iff₀ hε).mp (hN₂.trans hN)
+  have hlinear (h : (p6 S T U).card ≤ 4 * d ^ 2 * n * M) :
+      ((p6 S T U).card : ℝ) ≤ ε * (n : ℝ) ^ 2 := by
+    calc
+      _ ≤ ((4 * d ^ 2 * M : ℕ) : ℝ) * n := by
+        exact_mod_cast (show (p6 S T U).card ≤ (4 * d ^ 2 * M) * n from
+          h.trans_eq (by ac_rfl))
+      _ ≤ (ε * n) * n := mul_le_mul_of_nonneg_right hnum (𝔲               _)
+      _ = _ := by ring
+  by_cases hFa : Irreducible (RSDZGreen.complexify F)
+  swap
+  · exact hlinear (hUpair.trans (𝒰                    _
+      (𝓆              ((p120 hF hFa hSF).trans (hpow hFd)) hT)))
+  by_cases hGa : Irreducible (RSDZGreen.complexify G)
+  swap
+  · exact hlinear (((p119 S T U).trans hSpair).trans (𝒰                    _
+      (𝓆              ((p120 hG hGa hTG).trans (hpow hGd)) hU)))
+  by_cases hHa : Irreducible (RSDZGreen.complexify H)
+  swap
+  · exact hlinear (((p119 S T U).trans ((p119 T U S).trans hTpair)).trans
+      (𝒰                    _ (𝓆              ((p120 hH hHa hUH).trans (hpow hHd)) hS)))
+  have hI (Z : Finset ℝ²) (hz : Z.card ≤ n) : (Z.image liftPoint).card ≤ n :=
+    𝔩.trans                    hz
+  have hR (Z : Finset ℝ²) : H3ElekesSzabo.RealSample (Z.image liftPoint) :=
+    H3ElekesSzabo.p470 Z xy
+  have h := hN₁ n (by omega) _ _ _ hFa hGa hHa
+    (by rwa [RSDZGreen.p37]) (by rwa [RSDZGreen.p37])
+    (by rwa [RSDZGreen.p37]) (by rwa [RSDZGreen.p37])
+    (by rwa [RSDZGreen.p37]) (by rwa [RSDZGreen.p37])
+    (by rwa [RSDZGreen.p37])
+    _ _ _ (hI S hS) (hI T hT) (hI U hU) (p110 hSF) (p110 hTG)
+    (p110 hUH) (hR S) (hR T) (hR U)
+  exact (show ((p6 S T U).card : ℝ) ≤ _ by
+    exact_mod_cast p435 S T U).trans h
+end
+end RSDZErdos
+namespace RSDZErdos
+open EuclideanGeometry AffineSubspace Finset MvPolynomial
+open scoped Classical Finset ComplexConjugate
+noncomputable section
+lemma p449 {F G : RealPoly} (hF : Irreducible F) (hG : Irreducible G)
+    (h : ¬ Associated F G) :
+    ¬ Associated (RSDZGreen.complexify F) (RSDZGreen.complexify G) := by
+  intro ha
+  exact h (hF.associated_of_dvd hG (RSDZDescent.p341 ha.dvd))
+lemma p473 (d : ℕ) (ε : ℝ) (hε : 0 < ε) :
+    ∃ N : ℕ, 1 ≤ N ∧ ∀ n ≥ N,
+    ∀ S T U : Finset ℝ², S.card ≤ n → T.card ≤ n → U.card ≤ n →
+    ∀ F G H : RealPoly, Irreducible F → Irreducible G → Irreducible H →
+      2 ≤ F.totalDegree → 2 ≤ G.totalDegree → 2 ≤ H.totalDegree →
+      F.totalDegree ≤ d → G.totalDegree ≤ d → H.totalDegree ≤ d →
+      (¬ Associated F G ∨ 4 ≤ F.totalDegree) →
+      (∀ p ∈ S, eval (xy p) F = 0) → (∀ p ∈ T, eval (xy p) G = 0) →
+      (∀ p ∈ U, eval (xy p) H = 0) →
+      ((p6 S T U).card : ℝ) ≤ ε * (n : ℝ) ^ 2 := by
+  obtain ⟨N, hNpos, hN⟩ := p472 d ε hε
+  refine ⟨N, hNpos, ?_⟩
+  intro n hn S T U hS hT hU F G H hF hG hH hF2 hG2 hH2 hFd hGd hHd helig
+  exact hN n hn S T U hS hT hU F G H hF hG hH hF2 hG2 hH2 hFd hGd hHd
+    (helig.imp (p449 hF hG) id)
+lemma p129 {n a b : ℕ} {c : ℝ} (hc : 0 < c) (hn : 1 ≤ n)
+    (hab : a ≤ b) (hbound : (b : ℝ) ≤ (c / 2) * (n : ℝ) ^ 2) :
+    (a : ℝ) < c * (n : ℝ) ^ 2 := by
+  have hab' : (a : ℝ) ≤ b := by exact_mod_cast hab
+  have hn' : (0 : ℝ) < n := by exact_mod_cast (show 0 < n by omega)
+  have hp : 0 < c * (n : ℝ) ^ 2 := by positivity
+  linarith [hab'.trans hbound]
+end
+end RSDZErdos
+namespace RSDZErdos
+open EuclideanGeometry AffineSubspace Finset MvPolynomial
+open scoped Classical Finset
+noncomputable section
+lemma p437 (S : Finset ℝ²) {F : RealPoly} (hF : Irreducible F) (hF2 : 2 ≤ F.totalDegree)
+    (hz : ∀ x ∈ S, eval (xy x) F = 0) {p q : ℝ²} (hpq : p ≠ q) :
+    (S.filter (· ∈ line[ℝ, p, q])).card ≤ F.totalDegree := by
+  let dx := q 0 - p 0
+  let dy := q 1 - p 1
+  let L : RealPoly := C dx * (X 1 - C (p 1)) - C dy * (X 0 - C (p 0))
+  have hL : L ≠ 0 := by
+    intro h
+    have he (a b : ℝ) : dx * (b - p 1) - dy * (a - p 0) = 0 := by
+      simpa [L] using congrArg (fun P : RealPoly => eval ![a, b] P) h
+    have hx := he (p 0) (p 1 + 1)
+    have hy := he (p 0 + 1) (p 1)
+    ring_nf at hx hy
+    dsimp [dx, dy] at hx hy
+    apply hpq
+    apply p179
+    funext i
+    fin_cases i
+    · change p 0 = q 0
+      linarith
+    · change p 1 = q 1
+      linarith
+  have hdegree (i : Fin 2) (a b : ℝ) :
+      (C a * (X i - C b) : RealPoly).totalDegree ≤ 1 := by
+    have hx : (X i - C b : RealPoly).totalDegree ≤ 1 :=
+      (totalDegree_sub _ _).trans (max_le (by simp) (by simp))
+    exact (totalDegree_mul _ _).trans (by simpa only [totalDegree_C, zero_add] using hx)
+  have hL1 : L.totalDegree ≤ 1 :=
+    (totalDegree_sub _ _).trans (max_le (hdegree 1 _ _) (hdegree 0 _ _))
+  have hnd : ¬ F ∣ L := fun hd => by
+    have h := totalDegree_le_of_dvd_of_isDomain hd hL
+    omega
+  have h := p294 hF L hL hnd (S.filter (· ∈ line[ℝ, p, q])) (by
+    intro z hz'
+    obtain ⟨hS, hline⟩ := 𝒞.mp                 hz'
+    refine ⟨hz z hS, ?_⟩
+    obtain ⟨t, rfl⟩ := mem_affineSpan_pair_iff_exists_lineMap_eq.mp hline
+    simp [xy, L, dx, dy, AffineMap.lineMap_apply, vsub_eq_sub, vadd_eq_add,
+      PiLp.add_apply, PiLp.sub_apply, PiLp.smul_apply]
+    ring)
+  exact h.trans ((𝒹                   _ hL1).trans_eq (𝕹           _))
+lemma p436 {S : Finset ℝ²} {F : RealPoly} (hF : Irreducible F)
+    (hF2 : 2 ≤ F.totalDegree) {p q : ℝ²} (hpq : p ≠ q)
+    (hl : ∀ r ∈ S, r ∈ line[ℝ, p, q]) (hz : ∀ r ∈ S, eval (xy r) F = 0) :
+    S.card ≤ F.totalDegree := by
+  simpa only [𝖇.mpr                     hl] using p437 S hF hF2 hz hpq
+lemma p505 {S T U : Finset ℝ²} {F : RealPoly} (hF : Irreducible F)
+    (hF2 : F.totalDegree = 2)
+    (hS : ∀ p ∈ S, eval (xy p) F = 0) (hT : ∀ p ∈ T, eval (xy p) F = 0)
+    (hU : ∀ p ∈ U, eval (xy p) F = 0) :
+    (p6 S T U).card = 0 := by
+  apply Finset.card_eq_zero.mpr
+  apply 𝓊.mpr                                
+  intro t ht
+  obtain ⟨hm, hxy, hxz, hyz, hline⟩ := 𝒞.mp                 ht
+  obtain ⟨hx, hy, hz⟩ := (𝒱.mp                  hm).imp_right 𝒱.mp                 
+  let A : Finset ℝ² := {t.1, t.2.1, t.2.2}
+  have hA : ∀ p ∈ A, p ∈ line[ℝ, t.1, t.2.1] := by
+    intro p hp
+    simp [A] at hp
+    rcases hp with rfl | rfl | rfl
+    · exact left_mem_affineSpan_pair _ _ _
+    · exact right_mem_affineSpan_pair _ _ _
+    · exact hline
+  have hAz : ∀ p ∈ A, eval (xy p) F = 0 := by
+    intro p hp
+    simp [A] at hp
+    rcases hp with rfl | rfl | rfl
+    · exact hS _ hx
+    · exact hT _ hy
+    · exact hU _ hz
+  have h := p436 hF hF2.ge hxy hA hAz
+  dsimp only [A] at h
+  simp [hxy, hxz, hyz, hF2] at h
+theorem rigid (d : ℕ) (ε : ℝ) (hε : 0 < ε) :
+    ∃ N : ℕ, 1 ≤ N ∧ ∀ n ≥ N,
+    ∀ S T U : Finset ℝ², S.card ≤ n → T.card ≤ n → U.card ≤ n →
+    ∀ F G H : RealPoly, Irreducible F → Irreducible G → Irreducible H →
+    2 ≤ F.totalDegree → 2 ≤ G.totalDegree → 2 ≤ H.totalDegree →
+    F.totalDegree ≤ d → G.totalDegree ≤ d → H.totalDegree ≤ d →
+    (∀ p ∈ S, eval (xy p) F = 0) → (∀ p ∈ T, eval (xy p) G = 0) →
+    (∀ p ∈ U, eval (xy p) H = 0) →
+    ε * (n : ℝ) ^ 2 ≤ (p6 S T U).card →
+    Associated F G ∧ Associated F H ∧ F.totalDegree = 3 := by
+  obtain ⟨N, hNpos, hN⟩ := p473 d (ε / 2) (by positivity)
+  refine ⟨N, hNpos, ?_⟩
+  intro n hn S T U hS hT hU F G H hF hG hH hF2 hG2 hH2 hFd hGd hHd hSF hTG hUH hlarge
+  have hn' : 1 ≤ n := hNpos.trans hn
+  have hFG : Associated F G := by
+    by_contra hne
+    exact (not_lt_of_ge hlarge) (p129 hε hn' le_rfl
+      (hN n hn S T U hS hT hU F G H hF hG hH hF2 hG2 hH2 hFd hGd hHd (Or.inl hne)
+        hSF hTG hUH))
+  have hFH : Associated F H := by
+    by_contra hne
+    have hGH : ¬ Associated G H := fun h => hne (hFG.trans h)
+    exact (not_lt_of_ge hlarge) (p129 hε hn' (p119 S T U)
+      (hN n hn T U S hT hU hS G H F hG hH hF hG2 hH2 hF2 hGd hHd hFd (Or.inl hGH)
+        hTG hUH hSF))
+  refine ⟨hFG, hFH, ?_⟩
+  by_cases hhigh : 4 ≤ F.totalDegree
+  · exact ((not_lt_of_ge hlarge) (p129 hε hn' le_rfl
+      (hN n hn S T U hS hT hU F G H hF hG hH hF2 hG2 hH2 hFd hGd hHd (Or.inr hhigh)
+        hSF hTG hUH))).elim
+  by_contra hne
+  have hz := p505 hF (by omega) hSF
+    (fun p hp => ((hFG.map (eval (xy p))).eq_zero_iff).mpr (hTG p hp))
+    (fun p hp => ((hFH.map (eval (xy p))).eq_zero_iff).mpr (hUH p hp))
+  have hp : 0 < ε * (n : ℝ) ^ 2 := by
+    have hnR : (0 : ℝ) < n := by exact_mod_cast (show 0 < n by omega)
+    positivity
+  simp only [hz, Ĉ            ] at hlarge
+  linarith
+end
+end RSDZErdos
+namespace RSDZErdos
+open EuclideanGeometry AffineSubspace Finset MvPolynomial
+open scoped Classical Finset
+noncomputable section
+lemma p144 {U V : Finset ℝ²} (hUV : Disjoint U V)
+    {p q : ℝ²} (hp : p ∈ U) (hq : q ∈ V) : p ≠ q :=
+  fun e => Finset.disjoint_left.mp hUV hp (e ▸ hq)
+lemma p335 {A : Finset (AffineSubspace ℝ ℝ²)} {U V W : Finset ℝ²}
+    (huv : Disjoint U V) (huw : Disjoint U W) (hvw : Disjoint V W)
+    (hA : ∀ L ∈ A, ∃ x ∈ U, ∃ y ∈ V, ∃ z ∈ W, L = line[ℝ, x, y] ∧ z ∈ L) :
+    A.card ≤ (p6 U V W).card := by
+  apply p299
+  intro L hL
+  obtain ⟨x, hx, y, hy, z, hz, hline, hzL⟩ := hA L hL
+  exact ⟨x, hx, y, hy, z, hz, p144 huv hx hy, p144 huw hx hz,
+    p144 hvw hy hz, hline, hzL⟩
+end
+end RSDZErdos
+open RSDZErdos EuclideanGeometry AffineSubspace Finset MvPolynomial
+open scoped Classical Finset
+theorem solve : OMA.R_Erdos101_erdos_101_R3_H2_R1_H2_R2.H2 := by
+  intro d c hc
+  obtain ⟨N, _, hN⟩ := rigid d c hc
+  refine ⟨N, ?_⟩
+  intro n hn F G H hF hG hH hF2 hFd hG2 hGd hH2 hHd hnot U V W hU hV hW
+    hUV hUW hVW hzF hzG hzH A hA
+  by_contra! hlarge
+  exact hnot (hN n hn U V W hU hV hW F G H hF hG hH hF2 hG2 hH2 hFd hGd hHd hzF hzG hzH
+    (hlarge.trans (𝖕.mpr           (p335 hUV hUW hVW hA))))
+end OMA.P_Erdos101_erdos_101_R3_H2_R1_H2_R2_H2
+theorem OMA.solution : OMA.R_Erdos101_erdos_101_R3_H2_R1_H2_R2.H2 := OMA.P_Erdos101_erdos_101_R3_H2_R1_H2_R2_H2.solve

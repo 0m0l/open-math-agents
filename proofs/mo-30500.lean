@@ -6,10 +6,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_30500.main := by
   let p0 : C(OMA.S_mo_30500.Interval, ℝ) := ⟨fun t => 3 * t.val - 1, by fun_prop⟩
   refine ⟨Set.Iio 1, Set.Ioi 0, fun f => if f = p0 then 1 else 0, fun _ => 0,
     isOpen_Iio, isOpen_Ioi, ?_, ?_, ?_, ?_⟩
-  · ext x; simp only [Set.mem_union, Set.mem_Iio, Set.mem_Ioi, Set.mem_univ, iff_true]
-    by_cases hx : x < 1
-    · exact Or.inl hx
-    · exact Or.inr (by linarith)
+  · grind
   · intro h
     have := congrFun h p0
     simp at this

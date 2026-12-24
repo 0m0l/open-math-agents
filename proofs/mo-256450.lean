@@ -1,8 +1,6 @@
 import OMAStatements.S_mo_256450
 import Mathlib
 
-namespace OMA.P_mo_256450
-
 open OMA.S_mo_256450
 
 /-- The indicator sequence of the even integers. -/
@@ -24,9 +22,7 @@ lemma y0_ne_y1 : y0 ≠ y1 := by
   have := congrFun h 0
   simp [y0, y1] at this
 
-end OMA.P_mo_256450
 
-open OMA.S_mo_256450 OMA.P_mo_256450 in
 theorem OMA.solution : type_of% @OMA.S_mo_256450.main := by
   intro h
   obtain ⟨f, -, hf, hcomm⟩ := h Unit (fun _ => {y0, y1})
@@ -45,3 +41,4 @@ theorem OMA.solution : type_of% @OMA.S_mo_256450.main := by
   · rw [Set.mem_singleton_iff] at h0
     rw [h0, shift_y1] at h1
     exact y0_ne_y1 h1.symm
+

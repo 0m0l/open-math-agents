@@ -123,31 +123,22 @@ theorem aval (n : ℕ) : (a n : ℚ) = (7 - 2 ^ (4 + n) + 3 ^ (3 + n) + (2 + 2 ^
 end P250899
 
 open P250899 in
+open PowerSeries in
 theorem OMA.solution : type_of% @OMA.S_oeis_a250899.main := by
-  refine ⟨?_, ?_, ?_⟩
-  · intro n hn
-    obtain ⟨k, rfl⟩ : ∃ k, n = k + 6 := ⟨n - 6, by omega⟩
-    rw [show k + 6 - 1 = k + 5 by omega, show k + 6 - 2 = k + 4 by omega, show k + 6 - 3 = k + 3 by omega, show k + 6 - 4 = k + 2 by omega, show k + 6 - 5 = k + 1 by omega]
-    apply Int.cast_injective (α := ℚ)
-    push_cast
-    simp only [aval]
+  refine ⟨fun n hn => ?_, ?_, fun n _ => aval n⟩
+  · obtain ⟨k, rfl⟩ : ∃ k, n = k + 6 := ⟨n - 6, by omega⟩
+    qify
+    simp only [Nat.reduceSubDiff, aval]
     push_cast
     ring
-  · have hm : PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) * ((1 - PowerSeries.X) ^ 2 * (1 - 2 * PowerSeries.X) ^ 2 * (1 - 3 * PowerSeries.X)) = PowerSeries.X * (37 - 206 * PowerSeries.X + 407 * PowerSeries.X ^ 2 - 348 * PowerSeries.X ^ 3 + 108 * PowerSeries.X ^ 4) := by
-      have hq : ∀ F : PowerSeries ℚ, F * ((1 - PowerSeries.X) ^ 2 * (1 - 2 * PowerSeries.X) ^ 2 * (1 - 3 * PowerSeries.X)) = F - C (9 : ℚ) * (F * X ^ 1) + C (31 : ℚ) * (F * X ^ 2) - C (51 : ℚ) * (F * X ^ 3) + C (40 : ℚ) * (F * X ^ 4) - C (12 : ℚ) * (F * X ^ 5) := by
-        intro F; simp only [map_ofNat, map_one, pow_one, map_neg]; ring
-      have hr : (PowerSeries.X * (37 - 206 * PowerSeries.X + 407 * PowerSeries.X ^ 2 - 348 * PowerSeries.X ^ 3 + 108 * PowerSeries.X ^ 4) : PowerSeries ℚ) = C (37 : ℚ) * X ^ 1 - C (206 : ℚ) * X ^ 2 + C (407 : ℚ) * X ^ 3 - C (348 : ℚ) * X ^ 4 + C (108 : ℚ) * X ^ 5 := by
-        simp only [map_ofNat, map_one, pow_one, map_neg]; ring
-      rw [hq, hr]
-      ext n
-      simp only [map_add, map_sub, map_neg, coeff_mul_X_pow', coeff_C_mul, coeff_mk, coeff_C, coeff_X_pow, coeff_one]
-      by_cases hn : n < 6
-      · interval_cases n <;> simp [aval] <;> norm_num
-      · obtain ⟨m, rfl⟩ : ∃ m, n = m + 6 := ⟨n - 6, by omega⟩
-        simp only [show m + 6 - 1 = m + 5 by omega, show m + 6 - 2 = m + 4 by omega, show m + 6 - 3 = m + 3 by omega, show m + 6 - 4 = m + 2 by omega, show m + 6 - 5 = m + 1 by omega, show 1 ≤ m + 6 by omega, show 2 ≤ m + 6 by omega, show 3 ≤ m + 6 by omega, show 4 ≤ m + 6 by omega, show 5 ≤ m + 6 by omega, show m + 6 ≠ 0 by omega, show m + 6 ≠ 1 by omega, show m + 6 ≠ 2 by omega, show m + 6 ≠ 3 by omega, show m + 6 ≠ 4 by omega, show m + 6 ≠ 5 by omega, show m + 6 ≠ 0 by omega, show m + 5 ≠ 0 by omega, show m + 4 ≠ 0 by omega, show m + 3 ≠ 0 by omega, show m + 2 ≠ 0 by omega, show m + 1 ≠ 0 by omega, if_true, if_false, aval]
-        push_cast
-        ring
-    have hd : constantCoeff ((1 - PowerSeries.X) ^ 2 * (1 - 2 * PowerSeries.X) ^ 2 * (1 - 3 * PowerSeries.X) : PowerSeries ℚ) ≠ 0 := by simp
-    rw [G, ← hm, mul_assoc, PowerSeries.mul_inv_cancel _ hd, mul_one]
-  · intro n _
-    rw [aval]
+  · rw [G, eq_mul_inv_iff_mul_eq (by simp), show ((1 - X) ^ 2 * (1 - 2 * X) ^ 2 * (1 - 3 * X) : ℚ⟦X⟧) = 1 - 9 * X ^ 1 + 31 * X ^ 2 - 51 * X ^ 3 + 40 * X ^ 4 - 12 * X ^ 5 by ring,
+      show (X * (37 - 206 * X + 407 * X ^ 2 - 348 * X ^ 3 + 108 * X ^ 4) : ℚ⟦X⟧) = 37 * X ^ 1 - 206 * X ^ 2 + 407 * X ^ 3 - 348 * X ^ 4 + 108 * X ^ 5 by ring]
+    ext n
+    simp only [mul_sub, mul_add, mul_one, ← map_ofNat (C (R := ℚ)), map_add, map_sub, coeff_C_mul,
+      mul_left_comm _ (C _), coeff_mul_X_pow', coeff_X_pow, coeff_C, coeff_one, coeff_mk]
+    rcases Nat.lt_or_ge n 6 with hn | hn
+    · interval_cases n <;> simp [aval] <;> norm_num
+    · obtain ⟨m, rfl⟩ : ∃ m, n = m + 6 := ⟨n - 6, by omega⟩
+      simp (disch := omega) only [Nat.reduceSubDiff, if_pos, if_neg, aval]
+      push_cast
+      ring

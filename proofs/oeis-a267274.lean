@@ -1,7 +1,6 @@
 import OMAStatements.S_oeis_a267274
 -- Credit: @LordMike. Shortened from the proof by @0xeriic.
 
-namespace OMA.A267274Proof
 open OMA.S_oeis_a267274 PowerSeries
 
 def P (r t : ℕ) (x : ℤ) : Bool :=
@@ -39,32 +38,17 @@ theorem R (n : ℕ) (hn : 5 < n) : (a n : ℤ) = 17 * a (n - 2) - 16 * a (n - 4)
 
 theorem G : A = (1 + 3 * X + 7 * X ^ 2 - 20 * X ^ 3 - 8 * X ^ 4 + 32 * X ^ 5) *
       ((1 - X) * (1 + X) * (1 - 4 * X) * (1 + 4 * X))⁻¹ := by
-  have hd : constantCoeff (((1 - X) * (1 + X) * (1 - 4 * X) * (1 + 4 * X)) : ℚ⟦X⟧) ≠ 0 := by simp
-  have k : A * ((1 - X) * (1 + X) * (1 - 4 * X) * (1 + 4 * X)) = 1 + 3 * X + 7 * X ^ 2 - 20 * X ^ 3 - 8 * X ^ 4 + 32 * X ^ 5 := by
-    rw [show A * ((1 - X) * (1 + X) * (1 - 4 * X) * (1 + 4 * X)) = C (1 : ℚ) * A + C (-17 : ℚ) * (A * X ^ 2) + C (16 : ℚ) * (A * X ^ 4) by
-      simp only [map_neg, map_ofNat, map_one]; ring,
-      show (1 + 3 * X + 7 * X ^ 2 - 20 * X ^ 3 - 8 * X ^ 4 + 32 * X ^ 5 : ℚ⟦X⟧) = C (1 : ℚ) + C (3 : ℚ) * X ^ 1 + C (7 : ℚ) * X ^ 2 + C (-20 : ℚ) * X ^ 3 + C (-8 : ℚ) * X ^ 4 + C (32 : ℚ) * X ^ 5 by
-      simp only [map_neg, map_ofNat, map_one]; ring]
-    ext n
-    simp only [map_add, coeff_C_mul, coeff_mul_X_pow', A, coeff_mk, coeff_C]
-    rcases Nat.lt_or_ge n 6 with hn | hn
-    · have a0 : a 0 = 1 := rfl
-      have a1 : a 1 = 3 := by decide
-      interval_cases n <;> norm_num [a0, a1, V]
-    · have := R n (by omega)
-      have h2 : ((a n : ℤ) : ℚ) = 17 * a (n - 2) - 16 * a (n - 4) := by exact_mod_cast this
-      simp only [show 1 ≤ n by omega, show 2 ≤ n by omega, show 3 ≤ n by omega, show 4 ≤ n by omega, show 5 ≤ n by omega,
-        show n ≠ 0 by omega, show n - 1 ≠ 0 by omega, show n - 2 ≠ 0 by omega, show n - 3 ≠ 0 by omega,
-        show n - 4 ≠ 0 by omega, show n - 5 ≠ 0 by omega, ↓reduceIte]
-      push_cast at h2
-      linear_combination h2
-  rw [← k, mul_assoc, PowerSeries.mul_inv_cancel _ hd, mul_one]
+  rw [eq_mul_inv_iff_mul_eq (by simp), show (1 - X) * (1 + X) * (1 - 4 * X) * (1 + 4 * X) = (1 - 17 * X ^ 2 + 16 * X ^ 4 : ℚ⟦X⟧) by ring]
+  ext n
+  simp [mul_sub, mul_add, ← map_ofNat (C (R := ℚ)), coeff_C_mul, mul_left_comm _ (C _), coeff_mul_X_pow', coeff_X, A]
+  rcases (show n < 6 ∨ 6 ≤ n by omega) with h | h
+  · interval_cases n <;> norm_num [V, show a 0 = 1 from rfl, show a 1 = 3 by decide]
+  · obtain ⟨m, rfl⟩ : ∃ m, n = m + 6 := ⟨n - 6, by omega⟩
+    have := R (m + 6) (by omega)
+    simp at this ⊢
+    qify at this
+    linarith
 
-theorem M : type_of% @OMA.S_oeis_a267274.main := by
+theorem OMA.solution : type_of% @OMA.S_oeis_a267274.main := by
   refine ⟨V, fun n hn => ?_, R, G⟩
-  have e : ∀ x, P 117 n x = P 81 n x := fun x => by simp [P, show n ≠ 0 by omega, show n ≠ 1 by omega]
-  simp only [a, b, rowValue, S 117 (by norm_num), S 81 (by norm_num), e]
-
-end OMA.A267274Proof
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a267274.main := OMA.A267274Proof.M
+  simp [a, b, rowValue, S 117 (by norm_num), S 81 (by norm_num), P, show n ≠ 0 by omega, show n ≠ 1 by omega]

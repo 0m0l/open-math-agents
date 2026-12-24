@@ -1,87 +1,65 @@
 import OMAStatements.S_mo_138353
 import Mathlib
 
-namespace OMA.P_mo_138353
-
 open OMA.S_mo_138353
 
-variable {D n : ℕ} (M : Fin n → Matrix (Fin D) (Fin D) ℂ)
+lemma OMA.aux_mono {D n : ℕ} (M : Fin n → Matrix (Fin D) (Fin D) ℂ) {N N' : ℕ} (h : N ≤ N') :
+    span_upto M N ≤ span_upto M N' := by
+  apply Submodule.span_mono
+  rintro P ⟨l, h1, h2, h3⟩
+  exact ⟨l, h1, by omega, h3⟩
 
-lemma mono {a b : ℕ} (h : a ≤ b) : span_upto M a ≤ span_upto M b :=
-  Submodule.span_mono fun _ ⟨l, h1, h2, hP⟩ => ⟨l, h1, h2.trans h, hP⟩
+lemma OMA.aux_mul {D n : ℕ} (M : Fin n → Matrix (Fin D) (Fin D) ℂ) (N : ℕ) (i : Fin n)
+    (P : Matrix (Fin D) (Fin D) ℂ) (hP : P ∈ span_upto M N) : M i * P ∈ span_upto M (N+1) := by
+  have : (span_upto M N).map (LinearMap.mulLeft ℂ (M i)) ≤ span_upto M (N+1) := by
+    unfold span_upto
+    rw [Submodule.map_span_le]
+    rintro Q ⟨l, h1, h2, h3⟩
+    apply Submodule.subset_span
+    refine ⟨i :: l, by simp, by simp; omega, ?_⟩
+    simp [h3]
+  exact this (Submodule.mem_map_of_mem hP)
 
-lemma word_mem {N : ℕ} (l : List (Fin n)) (h1 : 1 ≤ l.length) (h2 : l.length ≤ N) :
-    (l.map M).prod ∈ span_upto M N :=
-  Submodule.subset_span ⟨l, h1, h2, rfl⟩
+lemma OMA.aux_stab {D n : ℕ} (M : Fin n → Matrix (Fin D) (Fin D) ℂ) (N : ℕ)
+    (h : span_upto M N = span_upto M (N+1)) :
+    ∀ k, ∀ l : List (Fin n), l.length = k → 1 ≤ k → (l.map M).prod ∈ span_upto M N := by
+  intro k
+  induction k using Nat.strong_induction_on with
+  | _ k ih =>
+    intro l hl hk
+    by_cases hkN : k ≤ N + 1
+    · have : (l.map M).prod ∈ span_upto M (N+1) :=
+        Submodule.subset_span ⟨l, by omega, by omega, rfl⟩
+      rwa [← h] at this
+    · cases l with
+      | nil => simp at hl; omega
+      | cons i t =>
+        simp only [List.length_cons] at hl
+        have := ih (k-1) (by omega) t (by omega) (by omega)
+        rw [List.map_cons, List.prod_cons]
+        have h2 := OMA.aux_mul M N i _ this
+        rwa [← h] at h2
 
-lemma mul_mem (i : Fin n) {k : ℕ} {x : Matrix (Fin D) (Fin D) ℂ} (hx : x ∈ span_upto M k) :
-    M i * x ∈ span_upto M (k + 1) := by
-  induction hx using Submodule.span_induction with
-  | mem P hP =>
-    obtain ⟨l, h1, h2, rfl⟩ := hP
-    have := word_mem M (N := k + 1) (i :: l) (by simp) (by simp; omega)
-    simpa using this
-  | zero => simp
-  | add x y _ _ hx hy => rw [Matrix.mul_add]; exact add_mem hx hy
-  | smul a x _ hx => rw [Matrix.mul_smul]; exact Submodule.smul_mem _ a hx
-
-lemma step {k : ℕ} (h : span_upto M (k + 1) ≤ span_upto M k) :
-    span_upto M (k + 2) ≤ span_upto M (k + 1) := by
-  apply Submodule.span_le.mpr
-  rintro P ⟨l, h1, h2, rfl⟩
-  cases l with
-  | nil => simp at h1
-  | cons i l' =>
-    by_cases hl : l'.length = 0
-    · exact word_mem M _ (by simp) (by simp [hl])
-    · have h3 : (l'.map M).prod ∈ span_upto M (k + 1) :=
-        word_mem M l' (by omega) (by simp at h2; omega)
-      have h4 := mul_mem M i (h h3)
-      simpa using h4
-
-lemma stable {k : ℕ} (h : span_upto M (k + 1) ≤ span_upto M k) :
-    ∀ j, span_upto M (k + j) ≤ span_upto M k := by
-  have hs : ∀ j, span_upto M (k + j + 1) ≤ span_upto M (k + j) := by
-    intro j
-    induction j with
-    | zero => simpa using h
-    | succ j ih =>
-      have := step M (k := k + j) ih
-      simpa [add_assoc] using this
-  intro j
-  induction j with
-  | zero => simp
-  | succ j ih => exact (hs j).trans ih
-
-end OMA.P_mo_138353
-
-open OMA.P_mo_138353 OMA.S_mo_138353 in
 theorem OMA.solution : type_of% @OMA.S_mo_138353.main := by
   intro D n M l hl
-  by_cases hL : l.length ≤ D ^ 2
-  · exact word_mem M l hl hL
-  push Not at hL
-  -- find a stabilization index `k ≤ D²`
-  obtain ⟨k, hk, hstab⟩ : ∃ k ≤ D ^ 2, span_upto M (k + 1) ≤ span_upto M k := by
-    by_contra hcon
-    push Not at hcon
-    have hrank : ∀ k ≤ D ^ 2 + 1, k ≤ Module.finrank ℂ (span_upto M k) := by
-      intro k
-      induction k with
-      | zero => intro _; exact Nat.zero_le _
-      | succ k ih =>
-        intro hk
-        have hlt : span_upto M k < span_upto M (k + 1) :=
-          lt_of_le_not_ge (mono M (Nat.le_succ k)) (hcon k (by omega))
-        have := Submodule.finrank_lt_finrank_of_lt hlt
+  have hex : ∃ N, N ≤ D^2 ∧ span_upto M N = span_upto M (N+1) := by
+    by_contra hne
+    push_neg at hne
+    have hlt : ∀ N, N ≤ D^2+1 → N ≤ Module.finrank ℂ (span_upto M N) := by
+      intro N
+      induction N with
+      | zero => intro _; simp
+      | succ N ih =>
+        intro hN
+        show N + 1 ≤ Module.finrank ℂ (span_upto M (N+1))
+        have hlt := lt_of_le_of_ne (OMA.aux_mono M (by omega : N ≤ N + 1)) (hne N (by omega))
+        have h3 := Submodule.finrank_lt_finrank_of_lt hlt
         have := ih (by omega)
         omega
-    have h1 := hrank (D ^ 2 + 1) le_rfl
-    have h2 := Submodule.finrank_le (span_upto M (D ^ 2 + 1))
-    rw [Module.finrank_matrix, Fintype.card_fin, Module.finrank_self, mul_one] at h2
-    nlinarith
-  have hw : (l.map M).prod ∈ span_upto M l.length := word_mem M l hl le_rfl
-  have hle : span_upto M l.length ≤ span_upto M k := by
-    have := stable M hstab (l.length - k)
-    rwa [show k + (l.length - k) = l.length by omega] at this
-  exact mono M hk (hle hw)
+    have h1 := hlt (D^2+1) le_rfl
+    have h2 := Submodule.finrank_le (span_upto M (D^2+1))
+    rw [Module.finrank_matrix] at h2
+    simp at h2
+    nlinarith [h1, h2]
+  obtain ⟨N, hN, h⟩ := hex
+  exact OMA.aux_mono M hN (OMA.aux_stab M N h l.length l rfl hl)

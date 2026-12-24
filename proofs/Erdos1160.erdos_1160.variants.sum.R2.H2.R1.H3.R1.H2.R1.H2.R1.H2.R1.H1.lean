@@ -135,8 +135,6 @@ The modular research replay instead uses its explicit copied definition.
 
 
 
-namespace Erdos1160.CentralLifts
-end Erdos1160.CentralLifts
 namespace Erdos1160.SylowActions
 end Erdos1160.SylowActions
 
@@ -178,12 +176,6 @@ end BinaryFactor
 end
 
 /- BinaryDescent -/
-section
-namespace BinaryFactor.Cocycle
-open BinaryFactor
-variable {G : Type*} [Group G] (c : Cocycle G)
-end BinaryFactor.Cocycle
-end
 
 /- BinaryInflation -/
 section
@@ -238,12 +230,6 @@ def d₂Linear : (normalTwo G) →ₗ[Bit] C₃ G where
 abbrev boundaries₃ := LinearMap.range (d₂Linear G)
 abbrev cycles₂ := LinearMap.ker (d₂Linear G)
 variable {G} (c : Cocycle G)
-def rawObstruction : (characters G × Bit) →ₗ[Bit] C₃ G where
-  toFun := fun a x y w => a.1.val x*c.val y w+a.2*c.bock x y w
-  map_add' a b := by funext x y w;dsimp;ring
-  map_smul' k a := by funext x y w;dsimp;ring
-def obstructionLinear : (characters G × Bit) →ₗ[Bit] ((C₃ G) ⧸ boundaries₃ G) :=
-  (boundaries₃ G).mkQ.comp (rawObstruction c)
 end BinaryFactor
 end
 
@@ -275,36 +261,12 @@ instance : Group c.Twist where
     ring_nf
     simp [show (2:Bit)=0 by decide]
 instance [Finite G] : Finite c.Twist := inferInstanceAs (Finite (G×Bit))
-def projTwist : c.Twist →* G where
-  toFun := Prod.fst
-  map_one' := rfl
-  map_mul' _ _ := rfl
-theorem projTwist_onto : Function.Surjective c.projTwist := fun x => ⟨base x,rfl⟩
-theorem projTwist_central : c.projTwist.ker ≤ Subgroup.center c.Twist := by
-  rintro ⟨x,j⟩ (hx : x=1)
-  subst x
-  apply Subgroup.mem_center_iff.mpr
-  rintro ⟨y,k⟩
-  change c.prod (y,k) (1,j) = c.prod (1,j) (y,k)
-  simp [prod,c.norm_left,c.norm_right,add_comm]
 end BinaryFactor.Cocycle
 end
 
 /- BinaryMarks -/
-section
-namespace BinaryFactor.Cocycle
-open BinaryFactor
-variable {G : Type*} [Group G] (c : Cocycle G)
-end BinaryFactor.Cocycle
-end
 
 /- BinaryGauges -/
-section
-namespace BinaryFactor.Cocycle
-open BinaryFactor
-variable {G : Type*} [Group G] (c : Cocycle G)
-end BinaryFactor.Cocycle
-end
 
 /- BinaryBetti -/
 section
@@ -319,8 +281,6 @@ def boundaryLinear : normalOne G →ₗ[Bit] cycles₂ G :=
     rw [mul_assoc]
     ring_nf <;> simp [show (2:Bit)=0 by decide])
 abbrev H₂ := (cycles₂ G) ⧸ LinearMap.range (boundaryLinear G)
-noncomputable abbrev r₂ := Module.finrank Bit (H₂ G)
-noncomputable abbrev r₁ := Module.finrank Bit (characters G)
 variable {G} (c : Cocycle G)
 end BinaryFactor
 end
@@ -376,10 +336,6 @@ end Erdos1160Growth
 end
 
 /- SharpSlots -/
-section
-namespace Erdos1160Growth.SharpFamily
-end Erdos1160Growth.SharpFamily
-end
 
 /- LowerTriangularUpper -/
 section
@@ -924,23 +880,8 @@ end Erdos1160Growth.LowerTriangularUpper
 end
 
 /- BinaryRecurrence -/
-section
-namespace BinaryFactor
-open Cocycle
-variable {G : Type*} [Group G] (c : Cocycle G)
-def cupObstruction : (characters G) →ₗ[Bit] (C₃ G ⧸ boundaries₃ G) :=
-  (obstructionLinear c).comp (LinearMap.inl Bit _ _)
-abbrev cupAnn := LinearMap.ker (cupObstruction c)
-end BinaryFactor
-end
 
 /- InflationMap -/
-section
-namespace BinaryFactor
-open Cocycle
-variable {G H J : Type*} [Group G] [Group H] [Group J]
-end BinaryFactor
-end
 
 /- CochainAlternation -/
 section
@@ -953,19 +894,8 @@ end BinaryFactor
 end
 
 /- TwistRealization -/
-section
-namespace BinaryFactor
-variable {E G : Type*} [Group E] [Group G]
-end BinaryFactor
-end
 
 /- GenuineInflation -/
-section
-namespace BinaryFactor
-open Cocycle
-variable {E G H : Type*} [Group E] [Group G] [Group H]
-end BinaryFactor
-end
 
 /- CupFunctor -/
 section
@@ -1005,13 +935,9 @@ section
 namespace BinaryFactor
 open Cocycle
 variable {G : Type*} [Group G]
-def Cocycle.asCycle (c : Cocycle G) : cycles₂ G :=
-  ⟨⟨c.val,c.norm_left,c.norm_right⟩,by funext x y z; exact c.condition x y z⟩
 def ofCycle (z : cycles₂ G) : Cocycle G :=
   ⟨z.val.val,z.val.property.1,z.val.property.2,
     fun x y w => congrFun (congrFun (congrFun z.property x) y) w⟩
-noncomputable def classCocycle (x : H₂ G) : Cocycle G :=
-  ofCycle ((Submodule.Quotient.mk_surjective (LinearMap.range (boundaryLinear G))) x).choose
 end BinaryFactor
 end
 
@@ -1074,147 +1000,16 @@ namespace BinaryFactor.Elementary
 open Erdos1160Growth.LowerTriangularUpper
 open BinaryFactor
 abbrev Vectors (d : ℕ) := Multiplicative (Fin d → Bit)
-abbrev Coeffs (d : ℕ) := Slot d → Bit
-def expand {d : ℕ} (u : Coeffs d) : P d 1 := fun l _ => u l
-def bilCycle {d : ℕ} (B : V d →+ V d →+ V 1) : cycles₂ (Vectors d) :=
-  ⟨⟨fun x y => B x.toAdd y.toAdd 0,
-    fun y => by change B 0 y.toAdd 0=0; simp,
-    fun x => by change B x.toAdd 0 0=0; simp⟩,by
-    funext x y z
-    change B y.toAdd z.toAdd 0+B (x.toAdd+y.toAdd) z.toAdd 0+
-      B x.toAdd (y.toAdd+z.toAdd) 0+B x.toAdd y.toAdd 0=0
-    simp only [map_add,AddMonoidHom.add_apply,Pi.add_apply]
-    ring_nf <;> simp [show (2:Bit)=0 by decide]⟩
-def coeffCycles (d : ℕ) : Coeffs d →ₗ[Bit] cycles₂ (Vectors d) where
-  toFun u := bilCycle (form (expand u))
-  map_add' u v := by
-    apply Subtype.ext;apply Subtype.ext;funext x y
-    change form (expand u+expand v) x.toAdd y.toAdd 0=_
-    rw [form_add];rfl
-  map_smul' a u := by
-    rcases bit_cases a with rfl|rfl
-    · simp only [zero_smul,map_zero]
-      apply Subtype.ext; apply Subtype.ext; funext x y
-      change form (0: P d 1) x.toAdd y.toAdd 0=0
-      simp [form]
-    · simp
-def coeffMap (d : ℕ) : Coeffs d →ₗ[Bit] H₂ (Vectors d) :=
-  (LinearMap.range (boundaryLinear (Vectors d))).mkQ.comp (coeffCycles d)
-theorem coeffMap_inj (d : ℕ) : Function.Injective (coeffMap d) := by
-  apply LinearMap.ker_eq_bot.mp
-  apply le_bot_iff.mp
-  intro u hu
-  obtain ⟨g,hg⟩ := (Submodule.Quotient.mk_eq_zero _).mp (show coeffMap d u=0 from hu)
-  let C (x y : V d) : Bit := form (expand u) x y 0
-  have eq (x y : V d) : g.val (.ofAdd y) + g.val (.ofAdd (x+y)) + g.val (.ofAdd x)=C x y :=
-    congrArg (fun z : cycles₂ (Vectors d) => z.val.val (.ofAdd x) (.ofAdd y)) hg
-  have sym (x y : V d) : C x y=C y x := by
-    rw [←eq,←eq y x,add_comm y x]
-    abel
-  have diag (x : V d) : C x x=0 := by
-    rw [←eq,two_copies_zero]
-    rw [show g.val (.ofAdd 0)=0 from g.property,add_zero,add_self]
-  change u=0
-  funext l
-  rcases l with p | i
-  · let k := (Sum.inl p : Slot d)
-    have hlt : col k < row k := p.2.isLt
-    calc
-      u (.inl p) = C (bit (row k)) (bit (col k)) := (congrFun (form_at_slot (expand u) k) 0).symm
-      _ = C (bit (col k)) (bit (row k)) := sym _ _
-      _ = 0 := congrFun (form_above (expand u) _ _ hlt) 0
-  · exact (congrFun (form_at_slot (expand u) (.inr i)) 0).symm.trans (diag (bit i))
 end BinaryFactor.Elementary
 end
 
 /- ElementaryH2 -/
-section
-namespace BinaryFactor.Elementary
-open Erdos1160Growth.LowerTriangularUpper
-open BinaryFactor Cocycle
-private def kernelMap {d : ℕ} (c : Cocycle (Vectors d)) : Multiplicative (V 1) →* c.Twist where
-  toFun w := (1,w.toAdd 0)
-  map_one' := rfl
-  map_mul' u v := by
-    change ((1 : Vectors d),u.toAdd 0+v.toAdd 0) = c.prod (1,u.toAdd 0) (1,v.toAdd 0)
-    simp [prod,c.norm_left]
-private def data {d : ℕ} (c : Cocycle (Vectors d)) : CentralData c.Twist d 1 where
-  incl := kernelMap c
-  proj := c.projTwist
-  incl_inj := by
-    intro w z h
-    have eq : w.toAdd 0=z.toAdd 0 := congrArg Prod.snd h
-    apply Multiplicative.toAdd.injective; funext j
-    exact (Subsingleton.elim j (0:Fin 1)) ▸ eq
-  proj_onto := c.projTwist_onto
-  exact_ker := by
-    ext z
-    constructor
-    · intro h
-      refine ⟨.ofAdd (fun _=>z.2),?_⟩
-      exact Prod.ext (show 1=z.1 from h.symm) rfl
-    · rintro ⟨w,rfl⟩; rfl
-  central w x := (Subgroup.mem_center_iff.mp (c.projTwist_central (show kernelMap c w ∈ c.projTwist.ker from rfl)) x).symm
-private theorem factor_equation {d : ℕ} (c : Cocycle (Vectors d)) :
-    ∃ (B : V d →+ V d →+ V 1) (u : C₁ (Vectors d)), u 1=0 ∧
-      ∀ x y : Vectors d, u x + u y + c.val x y = B x.toAdd y.toAdd 0 + u (x*y) := by
-  obtain ⟨σ,B,hπ,hm⟩ := (data c).exists_bilinear_section
-  refine ⟨B,fun x => (σ x.toAdd).2,congrArg Prod.snd (CentralData.section_zero (data c) σ B hm),?_⟩
-  intro x y
-  have h := congrArg Prod.snd (hm x.toAdd y.toAdd)
-  have hx (a : Vectors d) : (σ a.toAdd).1=a := congrArg Multiplicative.ofAdd (hπ a.toAdd)
-  change (σ x.toAdd).2+(σ y.toAdd).2+c.val (σ x.toAdd).1 (σ y.toAdd).1 =
-    B x.toAdd y.toAdd 0+(σ (x.toAdd+y.toAdd)).2+c.val 1 (σ (x.toAdd+y.toAdd)).1 at h
-  rw [hx,hx,c.norm_left,add_zero] at h
-  exact h
-theorem coeffMap_surj (d : ℕ) : Function.Surjective (coeffMap d) := by
-  intro z
-  obtain ⟨b,rfl⟩ := Submodule.Quotient.mk_surjective (LinearMap.range (boundaryLinear (Vectors d))) z
-  let c := ofCycle b
-  obtain ⟨B,u,hu,he⟩ := factor_equation c
-  let U := form (upperArray B)
-  let T := lowerArray B+upperArray B
-  let t : Coeffs d := fun l => T l 0
-  have het : expand t=T := by
-    funext l i
-    exact congrArg (T l) (Subsingleton.elim (0:Fin 1) i)
-  refine ⟨t,(Submodule.Quotient.eq _).mpr ?_⟩
-  let f : normalOne (Vectors d) := ⟨fun x => u x+U x.toAdd x.toAdd 0,by
-    change u 1+U 0 0 0=0; rw [hu,U.map_zero];rfl⟩
-  refine ⟨f,Subtype.ext (Subtype.ext (funext (fun x => funext (fun y => ?_))))⟩
-  have split := congrArg (fun Z : V d →+ V d →+ V 1 => Z x.toAdd y.toAdd 0) (split_matrix B)
-  change B x.toAdd y.toAdd 0=form (lowerArray B) x.toAdd y.toAdd 0+U y.toAdd x.toAdd 0 at split
-  have h := he x y
-  change (u y+U y.toAdd y.toAdd 0)+(u (x*y)+U (x.toAdd+y.toAdd) (x.toAdd+y.toAdd) 0)+
-    (u x+U x.toAdd x.toAdd 0)=form (expand t) x.toAdd y.toAdd 0 - c.val x y
-  rw [het,show form T=form (lowerArray B)+U from form_add ..]
-  simp only [map_add,AddMonoidHom.add_apply,Pi.add_apply]
-  linear_combination (norm := (ring_nf <;> simp [show (2:Bit)=0 by decide])) h + split
-noncomputable def coordinateEquiv (d : ℕ) : Coeffs d ≃ₗ[Bit] H₂ (Vectors d) :=
-  LinearEquiv.ofBijective (coeffMap d) ⟨coeffMap_inj d,coeffMap_surj d⟩
-end BinaryFactor.Elementary
-end
 
 /- ElementaryDimension -/
-section
-namespace BinaryFactor.Elementary
-open Erdos1160Growth.LowerTriangularUpper
-end BinaryFactor.Elementary
-end
 
 /- CharacterBasis -/
-section
-namespace BinaryFactor.Elementary
-open Erdos1160Growth.LowerTriangularUpper
-end BinaryFactor.Elementary
-end
 
 /- AdaptedCoordinates -/
-section
-namespace BinaryFactor.Elementary
-open Erdos1160Growth.LowerTriangularUpper
-end BinaryFactor.Elementary
-end
 
 /- OrbitUp -/
 section
@@ -1456,22 +1251,10 @@ end OrbitUp
 end
 
 /- RectangleRank -/
-section
-namespace OrbitUp
-end OrbitUp
-end
 
 /- RankMinor -/
-section
-namespace OrbitUp
-end OrbitUp
-end
 
 /- CoordinateSupport -/
-section
-namespace OrbitUp
-end OrbitUp
-end
 
 /- ExteriorSupport -/
 section
@@ -1484,8 +1267,6 @@ end
 section
 namespace BinaryFactor.Elementary
 open OrbitUp Cocycle Erdos1160Growth.LowerTriangularUpper
-abbrev Pairs (d : ℕ) := Face (Fin d) 2 → Bit
-abbrev Triples (d : ℕ) := Face (Fin d) 3 → Bit
 structure TripleRep {d : ℕ} (s : Face (Fin d) 3) where
   i : Fin d
   j : Fin d
@@ -1498,41 +1279,14 @@ end BinaryFactor.Elementary
 end
 
 /- FixedCupDirections -/
-section
-namespace BinaryFactor.Elementary
-open OrbitUp Cocycle
-variable {Y : Type} [Group Y] [Finite Y] {d r : ℕ}
-end BinaryFactor.Elementary
-end
 
 /- FixedAffineCup -/
-section
-namespace BinaryFactor.Elementary
-open Cocycle
-variable {Y : Type} [Group Y] [Finite Y] {d r : ℕ}
-end BinaryFactor.Elementary
-end
 
 /- CupRegular -/
-section
-namespace BinaryFactor.Elementary
-open Cocycle Erdos1160Growth.LowerTriangularUpper
-end BinaryFactor.Elementary
-end
 
 /- AdmissibleAffine -/
-section
-namespace BinaryFactor.Elementary
-open Cocycle
-end BinaryFactor.Elementary
-end
 
 /- CupSingle -/
-section
-namespace BinaryFactor.Elementary
-open Cocycle
-end BinaryFactor.Elementary
-end
 
 /- Erdos1160Tables -/
 section
@@ -1616,27 +1370,6 @@ end Erdos1160.CentralLifts
 end
 
 /- RealizeLift -/
-section
-namespace Erdos1160.CentralLifts
-open scoped commutatorElement
-variable {I J : Type} {p : ℕ}
-theorem normal_zpowers_of_central {G : Type} [Group G] (u : G) (hz : u ∈ Subgroup.center G) :
-    (Subgroup.zpowers u).Normal where
-  conj_mem n hn g := by
-    have hc := Subgroup.mem_center_iff.mp ((Subgroup.zpowers_le.mpr hz) hn) g
-    rwa [hc,mul_inv_cancel_right]
-theorem card_quotient_prime {G : Type} [Group G] {u : G}
-    [_n : (Subgroup.zpowers u).Normal] {p k : ℕ} (hp : 0 < p)
-    (ho : orderOf u = p) (h : Nat.card G = p^(k+1)) :
-    Nat.card (G ⧸ Subgroup.zpowers u) = p^k := by
-  apply Nat.mul_left_cancel hp
-  calc
-    p * Nat.card (G ⧸ Subgroup.zpowers u) = Nat.card (Subgroup.zpowers u) * (Subgroup.zpowers u).index := by
-      rw [Nat.card_zpowers, ho, Subgroup.index_eq_card]
-    _ = Nat.card G := Subgroup.card_mul_index _
-    _ = p*p^k := by rw [h, pow_succ, mul_comm]
-end Erdos1160.CentralLifts
-end
 
 /- LiftCodes -/
 section
@@ -1647,12 +1380,6 @@ def Gen : ℕ → Type
 def Rel : ℕ → Type
   | 0 => Empty
   | k + 1 => Unit ⊕ (Gen k ⊕ Rel k)
-def Codes (p : ℕ) : ℕ → Type
-  | 0 => Unit
-  | k + 1 => Codes p k × (Rel k → Fin p)
-def relations {p : ℕ} : {k : ℕ} → Codes p k → Rel k → FreeGroup (Gen k)
-  | 0, _, r => nomatch r
-  | k + 1, c, r => newRel (relations (k := k) c.1) c.2 r
 instance genFinite (k : ℕ) : Finite (Gen k) := by
   induction k with
   | zero => exact inferInstanceAs (Finite Empty)
@@ -1665,78 +1392,16 @@ end Erdos1160.CentralLifts
 end
 
 /- PrimePowerUpper -/
-section
-namespace Erdos1160.CentralLifts
-open CategoryTheory
-abbrev Model {p k : ℕ} (c : Codes p k) := Grp (relations c)
-end Erdos1160.CentralLifts
-end
 
 /- QuotientFiber -/
-section
-namespace Erdos1160.CentralLifts
-open CategoryTheory
-variable {p m : ℕ} {G Q : Type} [Group G] [Group Q] [Finite G] [Finite Q]
-theorem central_prime_in_normal (hp : p.Prime) (hG : IsPGroup p G)
-    (N : Subgroup G) [N.Normal] (hd : p ∣ Nat.card N) :
-    ∃ u : G, u ∈ N ∧ u ∈ Subgroup.center G ∧ orderOf u = p := by
-  let _ : Fact p.Prime := ⟨hp⟩
-  have hp' := hG.of_equiv ConjAct.toConjAct
-  have hone : (1 : N) ∈ MulAction.fixedPoints (ConjAct G) N := fun _ => smul_one _
-  obtain ⟨b,hb,hb1⟩ := hp'.exists_fixed_point_of_prime_dvd_card_of_fixed_point N hd hone
-  let C := N ⊓ Subgroup.center G
-  have hc : (b : G) ∈ Subgroup.center G := by
-    apply Subgroup.mem_center_iff.mpr
-    intro g
-    have h := congrArg ((↑) : N → G) (hb (ConjAct.toConjAct g))
-    change g * (b:G) * g⁻¹ = b at h
-    exact mul_inv_eq_iff_eq_mul.mp h
-  have hn : Nontrivial C := (Subgroup.nontrivial_iff_exists_ne_one C).mpr
-    ⟨b,⟨b.property,hc⟩,fun e => hb1 (Subtype.ext e.symm)⟩
-  obtain ⟨k,hk,hC⟩ := (hG.to_subgroup C).nontrivial_iff_card.mp hn
-  obtain ⟨u,hu⟩ := exists_prime_orderOf_dvd_card' (G := C) p (hC ▸ dvd_pow_self _ (Nat.ne_of_gt hk))
-  exact ⟨u,u.property.1,u.property.2,(Subgroup.orderOf_coe u).trans hu⟩
-omit [Finite G] [Finite Q] in
-theorem ker_card_of_epi (hp : p.Prime) {e : ℕ} (hG : Nat.card G = p^(m+e))
-    (hQ : Nat.card Q = p^m) (f : G →* Q) (hf : Function.Surjective f) :
-    Nat.card f.ker = p^e := by
-  apply Nat.mul_left_cancel (n := p^m) (pow_pos hp.pos _)
-  calc
-    p^m * Nat.card f.ker = f.ker.index * Nat.card f.ker := by
-      rw [Subgroup.index_ker,MonoidHom.range_eq_top_of_surjective f hf]
-      simp [hQ]
-    _ = Nat.card G := f.ker.index_mul_card
-    _ = p^m * p^e := hG.trans (pow_add _ _ _)
-end Erdos1160.CentralLifts
-end
 
 /- InflationTower -/
-section
-namespace BinaryFactor
-open Erdos1160.CentralLifts
-end BinaryFactor
-end
 
 /- FixedFrattiniCup -/
-section
-namespace BinaryFactor.Elementary
-open Cocycle
-end BinaryFactor.Elementary
-end
 
 /- IndependentFrames -/
-section
-namespace BinaryFactor
-end BinaryFactor
-end
 
 /- FrameIncidence -/
-section
-namespace BinaryFactor
-open Finset
-abbrev numFrames (k r : ℕ) := ∏i : Fin r,(2^k-2^i.val)
-end BinaryFactor
-end
 
 /- CupAnnihilator -/
 section
@@ -1764,11 +1429,6 @@ end BinaryFactor
 end
 
 /- CupUnion -/
-section
-namespace BinaryFactor.Elementary
-open Cocycle
-end BinaryFactor.Elementary
-end
 
 /- SuXia55 -/
 section
@@ -1780,73 +1440,17 @@ end BinaryFactor.Elementary
 end
 
 /- CollapseLift -/
-section
-namespace Erdos1160.CentralLifts
-variable {I J : Type} {p : ℕ}
-def substitute (w : FreeGroup I) : FreeGroup (Option I) →* FreeGroup I :=
-  FreeGroup.lift (fun o => o.elim w FreeGroup.of)
-def reducedRel (R : J → FreeGroup I) (c : J → Fin p) (w : FreeGroup I) :
-    Unit ⊕ (I ⊕ J) → FreeGroup I := fun r => substitute w (newRel R c r)
-end Erdos1160.CentralLifts
-end
 
 /- TrimRelators -/
 section
 namespace Erdos1160.CentralLifts.Survival
 abbrev Twist (r : ℕ) := {c : Fin r → Fin 2 // c ≠ 0}
-theorem exists_one {r : ℕ} (c : Twist r) : ∃ j, (c.val j).val=1 := by
-  by_contra! h
-  apply c.property
-  funext j
-  apply Fin.ext
-  change (c.val j).val=0
-  have := h j
-  have := (c.val j).isLt
-  omega
-noncomputable def pivot {r : ℕ} (c : Twist r) : Fin r := (exists_one c).choose
-abbrev Kept (d : ℕ) {r : ℕ} (c : Twist r) := Unit ⊕ (Fin d ⊕ {j : Fin r // j ≠ pivot c})
-theorem kept_card (d : ℕ) {r : ℕ} (c : Twist r) : Fintype.card (Kept d c) = r+d := by
-  classical
-  have h := (pivot c).isLt
-  change Fintype.card (Unit ⊕ (Fin d ⊕ {j : Fin r // ¬j=pivot c}))=_
-  rw [Fintype.card_sum,Fintype.card_sum,Fintype.card_subtype_compl]
-  simp only [Fintype.card_unit,Fintype.card_fin,Fintype.card_subtype_eq]
-  omega
-def intoFull {d r : ℕ} (c : Twist r) : Kept d c → Unit ⊕ (Fin d ⊕ Fin r)
-  | .inl u => .inl u
-  | .inr (.inl i) => .inr (.inl i)
-  | .inr (.inr j) => .inr (.inr j.val)
-noncomputable def shortRel {d r : ℕ} (R : Fin r → FreeGroup (Fin d)) (c : Twist r) :
-    Fin (r+d) → FreeGroup (Fin d) := fun j =>
-  reducedRel R c.val (R (pivot c)) (intoFull c ((Fintype.equivFinOfCardEq (kept_card d c)).symm j))
 end Erdos1160.CentralLifts.Survival
 end
 
 /- ScalarChild -/
-section
-namespace Erdos1160.CentralLifts.Survival
-open scoped commutatorElement
-variable {G H : Type} [Group G] [Group H] [Finite G] [Finite H] {d r : ℕ}
-end Erdos1160.CentralLifts.Survival
-end
 
 /- DescendantCount -/
-section
-namespace Erdos1160.CentralLifts.Survival
-open CategoryTheory
-def RelDim (d r : ℕ) : ℕ → ℕ
-  | 0 => r
-  | j+1 => RelDim d r j+d
-def ChildCodes (d r : ℕ) : ℕ → Type
-  | 0 => Unit
-  | j+1 => ChildCodes d r j × Twist (RelDim d r j)
-noncomputable def run {d r : ℕ} (R : Fin r → FreeGroup (Fin d)) :
-    {j : ℕ} → ChildCodes d r j → Fin (RelDim d r j) → FreeGroup (Fin d)
-  | 0, _ => R
-  | _+1,c => shortRel (run R c.1) c.2
-variable {d r m : ℕ} {Q G : Type} [Group Q] [Group G] [Finite Q] [Finite G]
-end Erdos1160.CentralLifts.Survival
-end
 
 /- JacobiCount -/
 section
@@ -1860,53 +1464,12 @@ abbrev Array (q n s : ℕ) := (Old q n → W q s) × (Pair n → W q s)
 abbrev Code (q n s : ℕ) := (Old q n → W q s) × (Pair n → V s)
 variable {q n s : ℕ}
 def encode (a : Array q n s) : Code q n s := (a.1, fun ij => (a.2 ij).2)
-def mixed (a : Array q n s) (c : Fin q) (i : Fin n) : W q s := a.1 (.inr (c,i))
-def low (ij : Pair n) : Fin n := ⟨ij.2.val, lt_trans ij.2.isLt ij.1.isLt⟩
-def compatible (core : W q s →+ V q) (outside : Fin n → W q s →+ Bit)
-    (a : Array q n s) : Prop :=
-  ∀ ij : Pair n, ∀ c : Fin q, core (a.2 ij) c =
-    outside ij.1 (mixed a c (low ij)) - outside (low ij) (mixed a c ij.1)
-lemma pivot_separates (core : W q s →+ V q)
-    (h : Function.Injective (fun v : V q => core (v,0)))
-    {u v : W q s} (hs : u.2 = v.2) (hc : core u = core v) : u = v := by
-  apply Prod.ext _ hs
-  apply h
-  have hu : u = (u.1,0) + (0,u.2) := by simp
-  have hv : v = (v.1,0) + (0,v.2) := by simp
-  calc
-    core (u.1,0) = core u - core (0,u.2) := by conv => rhs; rw [hu,map_add]; simp
-    _ = core v - core (0,v.2) := by rw [hc,hs]
-    _ = core (v.1,0) := by conv => lhs; rw [hv,map_add]; simp
-theorem recover (core : W q s →+ V q) (outside : Fin n → W q s →+ Bit)
-    (h : Function.Injective (fun v : V q => core (v,0)))
-    {a b : Array q n s} (ha : compatible core outside a) (hb : compatible core outside b)
-    (e : encode a = encode b) : a = b := by
-  have hOld : a.1 = b.1 := congrArg (fun w : Code q n s => w.1) e
-  have hRest : ∀ ij, (a.2 ij).2 = (b.2 ij).2 := congrFun (congrArg (fun w : Code q n s => w.2) e)
-  apply Prod.ext hOld
-  funext ij
-  apply pivot_separates core h (hRest ij)
-  funext c
-  rw [ha ij c, hb ij c]
-  simp only [mixed,hOld]
 end Erdos1160.DeepJacobi
 end
 
 /- ClassThreeJacobi -/
-section
-namespace Erdos1160.DeepJacobi
-open scoped commutatorElement
-variable {G : Type*} [Group G]
-end Erdos1160.DeepJacobi
-end
 
 /- DetectedTriple -/
-section
-namespace Erdos1160.DeepJacobi
-open scoped commutatorElement
-variable {G : Type*} [Group G]
-end Erdos1160.DeepJacobi
-end
 
 /- IntrinsicTensor -/
 section
@@ -1920,11 +1483,6 @@ end Erdos1160.DeepJacobi
 end
 
 /- TerminalAlgebra -/
-section
-namespace FrattiniSurvival
-open scoped commutatorElement
-end FrattiniSurvival
-end
 
 /- JacobiTerminal -/
 section
@@ -1936,33 +1494,12 @@ end Erdos1160.DeepJacobi
 end
 
 /- DerivedThird -/
-section
-namespace ThirdLowerCentral
-end ThirdLowerCentral
-end
 
 /- CentralCode -/
-section
-namespace CentralKernelCount
-open scoped commutatorElement
-end CentralKernelCount
-end
 
 /- CentralCoordinates -/
-section
-namespace CentralKernelCount
-open scoped commutatorElement
-abbrev BitGroup (d : ℕ) := Multiplicative (Fin d → ZMod 2)
-def bit {d : ℕ} (i : Fin d) : BitGroup d := Multiplicative.ofAdd (Pi.single i 1)
-end CentralKernelCount
-end
 
 /- PresentationCount -/
-section
-namespace Erdos1160.PresentationCount
-open CategoryTheory
-end Erdos1160.PresentationCount
-end
 
 /- CentralQuotient -/
 section
@@ -2003,34 +1540,13 @@ lemma binaryThird_map {G H : Type*} [Group G] [Group H] (q : G →* H) (hq : Fun
 instance {G : Type*} [Group G] : (binaryThird G).Characteristic :=
   Subgroup.characteristic_iff_map_le.mpr fun e => binaryThird_map e.toMonoidHom e.surjective
 variable {G Q : Type} [Group G] [Group Q] [Finite G] [Finite Q] {m : ℕ}
-omit [Finite Q] in
-theorem one_step_factor (hQ : Nat.card Q=2^m) (j : ℕ) (hG : Nat.card G=2^(m+(j+1)))
-    (f : G →* Q) (hf : Function.Surjective f) :
-    ∃ (Y : FiniteGrp.{0}) (q : G →* Y) (k : Y →* Q), Function.Surjective q ∧
-      Function.Surjective k ∧ k.comp q=f ∧ Nat.card Y=2^(m+1) := by
-  induction j generalizing G with
-  | zero => exact ⟨FiniteGrp.of G,MonoidHom.id G,f,Function.surjective_id,hf,rfl,hG⟩
-  | succ j ih =>
-    have hcard := ker_card_of_epi Nat.prime_two hG hQ f hf
-    obtain ⟨u,hu,hz,ho⟩ := central_prime_in_normal Nat.prime_two (IsPGroup.of_card hG) f.ker
-      (hcard ▸ dvd_pow_self 2 (Nat.succ_ne_zero _))
-    let N := Subgroup.zpowers u
-    let _ : N.Normal := normal_zpowers_of_central u hz
-    let π := QuotientGroup.mk' N
-    let F := QuotientGroup.lift N f (Subgroup.zpowers_le.mpr hu)
-    have ontoF : Function.Surjective F := fun y => by
-      obtain ⟨x,rfl⟩ := hf y
-      exact ⟨π x,rfl⟩
-    obtain ⟨Y,q,k,hq,hk,he,hY⟩ := ih (card_quotient_prime (by decide : 0 < 2) ho (k := m+(j+1)) hG) F ontoF
-    exact ⟨Y,q.comp π,k,hq.comp (QuotientGroup.mk'_surjective N),hk,
-      by rw [←MonoidHom.comp_assoc,he];rfl,hY⟩
 end Erdos1160.DeepJacobi
 end
 
 /- RelationCharacters -/
 section
 namespace Erdos1160.CentralLifts.Survival
-open Erdos1160.DeepJacobi (C₂ one_step_factor)
+open Erdos1160.DeepJacobi (C₂)
 variable {F Q : Type} [Group F] [Group Q]
 def conjugateRelation (π : F →* Q) (g : F) (r : π.ker) : π.ker :=
   ⟨g*r.val*g⁻¹,(inferInstance : π.ker.Normal).conj_mem _ r.property _⟩
@@ -2068,12 +1584,6 @@ end Erdos1160.CentralLifts.Survival
 end
 
 /- MultiplicatorCount -/
-section
-namespace Erdos1160.CentralLifts.Survival
-open Erdos1160.DeepJacobi (C₂)
-variable {d m : ℕ} {Q : Type} [Group Q] [Finite Q]
-end Erdos1160.CentralLifts.Survival
-end
 
 /- UniversalTwoCover -/
 section
@@ -2104,7 +1614,6 @@ instance (π : FreeGroup (Fin d) →* Q) : (universalKernel π).Normal where
     have h := congrArg (fun v : Multiplicative (Adual π) => v.toAdd a)
       (show evalHom π w=1 from hw)
     exact (congrArg Multiplicative.toAdd (a.toMul.property g w)).trans h
-abbrev Cover (π : FreeGroup (Fin d) →*Q) := FreeGroup (Fin d) ⧸ universalKernel π
 end Erdos1160.CentralLifts.Survival
 end
 
@@ -2180,20 +1689,8 @@ end Erdos1160.CentralLifts.Survival
 end
 
 /- ExtensionClasses -/
-section
-namespace BinaryFactor
-open CategoryTheory
-end BinaryFactor
-end
 
 /- TreeMoments -/
-section
-namespace Erdos1160.DescendantTree
-def leaves {X : Type*} (ch : ℕ → X → Finset X) : ℕ → ℕ → X → ℕ
-  | 0, _, _ => 1
-  | k+1, i, x => ∑ y ∈ ch i x, leaves ch k (i+1) y
-end Erdos1160.DescendantTree
-end
 
 /- ActualTree -/
 section
@@ -2210,33 +1707,12 @@ structure Vertex (Q : Type) [Group Q] (m : ℕ) where
   gain : ℕ
   exceptional : Bool
 variable {Q : Type} [Group Q] {m : ℕ}
-abbrev Allowed (x : Vertex Q m) :=
-  {z : H₂ x.group // (classCocycle z).projTwist.ker ≤ binaryThird (classCocycle z).Twist}
-noncomputable def terminals {X T : Type*} [DecidableEq T] (labels : X→T) (ch : ℕ→X→Finset X) :
-    ℕ→ℕ→X→Finset T
-  | 0,_,x => {labels x}
-  | k+1,i,x => (ch i x).biUnion (fun y=>terminals labels ch k (i+1) y)
-abbrev IsoClass := Quotient (isIsomorphicSetoid FiniteGrp.{0})
 end Erdos1160.DescendantTree.Actual
 end
 
 /- MinimalCharacters -/
-section
-namespace Erdos1160.CentralLifts.Survival
-open Erdos1160Growth.LowerTriangularUpper
-end Erdos1160.CentralLifts.Survival
-end
 
 /- FrattiniTransgression -/
-section
-namespace Erdos1160.CentralLifts.Survival
-open Erdos1160.DeepJacobi (C₂ binaryThird)
-open Erdos1160Growth.LowerTriangularUpper
-open BinaryFactor
-open scoped commutatorElement
-variable {Y V : Type} [Group Y] [Group V] (p : Y →* V) (hk : p.ker = squareCore Y)
-end Erdos1160.CentralLifts.Survival
-end
 
 /- InflationTransgression -/
 section
@@ -2274,20 +1750,8 @@ end OrbitUp
 end
 
 /- AllowableDimension -/
-section
-namespace Erdos1160.CentralLifts.Survival
-open BinaryFactor Erdos1160Growth.LowerTriangularUpper
-open Erdos1160.DeepJacobi (binaryThird)
-end Erdos1160.CentralLifts.Survival
-end
 
 /- SuXia53 -/
-section
-namespace BinaryFactor.Elementary
-open Cocycle
-variable {Y : Type} [Group Y] [Finite Y]
-end BinaryFactor.Elementary
-end
 
 /- ActualNodes -/
 section
@@ -2303,33 +1767,10 @@ end Erdos1160.DescendantTree.Actual
 end
 
 /- BitLifts -/
-section
-namespace Erdos1160.CentralLifts.Survival
-open BinaryFactor BinaryFactor.Cocycle
-open Erdos1160Growth.LowerTriangularUpper
-open Erdos1160.DeepJacobi (binaryThird)
-variable {Y V : Type} [Group Y] [Group V] (p : Y→*V) (c : Cocycle Y)
-end Erdos1160.CentralLifts.Survival
-end
 
 /- BitKeyDetection -/
-section
-namespace Erdos1160.CentralLifts.Survival
-open BinaryFactor Erdos1160Growth.LowerTriangularUpper
-open Erdos1160.DeepJacobi (binaryThird)
-variable {E Y V : Type} [Group E] [Group Y] [Group V]
-end Erdos1160.CentralLifts.Survival
-end
 
 /- AllowableBit -/
-section
-namespace Erdos1160.CentralLifts.Survival
-open BinaryFactor BinaryFactor.Cocycle
-open Erdos1160Growth.LowerTriangularUpper
-open Erdos1160.DeepJacobi (binaryThird)
-variable {Y V : Type} [Group Y] [Group V] [Finite Y]
-end Erdos1160.CentralLifts.Survival
-end
 
 /- TreeTails -/
 section
@@ -2339,16 +1780,8 @@ end Erdos1160.DescendantTree
 end
 
 /- GaussianTails -/
-section
-namespace Erdos1160.DescendantTree
-end Erdos1160.DescendantTree
-end
 
 /- DescendantTreeBound -/
-section
-namespace Erdos1160.DescendantTree
-end Erdos1160.DescendantTree
-end
 
 /- ActualTails -/
 section
@@ -2365,83 +1798,26 @@ structure Root (d s : ℕ) where
   deep_trivial : binaryThird group=⊥
   width : Nat.card (squareCore group)=2^s
 variable {d s : ℕ} (R : Root d s)
-abbrev Layer := Vertex R.group (d+s)
-abbrev b₀ (d s : ℕ) := d*(d+1)/2-s
 end Erdos1160.DescendantTree.Actual
 end
 
 /- SubgroupCriterion -/
-section
-namespace BinaryCapacity
-open Erdos1160.DeepJacobi Erdos1160.CentralLifts Erdos1160.CentralLifts.Survival
-open Erdos1160Growth.LowerTriangularUpper CentralKernelCount
-open scoped commutatorElement
-end BinaryCapacity
-end
 
 /- ThirdCriterion -/
-section
-namespace BinaryCapacity
-open Erdos1160.DeepJacobi Erdos1160.CentralLifts Erdos1160.CentralLifts.Survival
-open Erdos1160Growth.LowerTriangularUpper
-open scoped commutatorElement
-end BinaryCapacity
-end
 
 /- PullThird -/
-section
-namespace BinaryCapacity
-open Erdos1160.DeepJacobi Erdos1160.CentralLifts.Survival Erdos1160Growth.LowerTriangularUpper CentralKernelCount
-open BinaryFactor BinaryFactor.Cocycle
-end BinaryCapacity
-end
 
 /- BracketGenerators -/
-section
-namespace Erdos1160.DeepJacobi
-open scoped commutatorElement
-end Erdos1160.DeepJacobi
-end
 
 /- ElementaryKernel -/
-section
-namespace Erdos1160.ChiefFactors
-end Erdos1160.ChiefFactors
-end
 
 /- SmallSubgroup -/
-section
-namespace Erdos1160.CohomCapacity
-open Erdos1160.DeepJacobi Erdos1160Growth.LowerTriangularUpper
-end Erdos1160.CohomCapacity
-end
 
 /- RestrictDimension -/
-section
-namespace BinaryCapacity
-open Erdos1160.DeepJacobi (binaryThird)
-open Erdos1160.CentralLifts.Survival Erdos1160Growth.LowerTriangularUpper
-open BinaryFactor BinaryFactor.Cocycle BinaryFactor.Elementary
-open CentralKernelCount
-end BinaryCapacity
-end
 
 /- UnrestrictedCapacity -/
-section
-namespace BinaryCapacity
-open Erdos1160.DeepJacobi (binaryThird)
-open Erdos1160.CentralLifts.Survival Erdos1160Growth.LowerTriangularUpper
-open BinaryFactor BinaryFactor.Elementary
-end BinaryCapacity
-end
 
 /- ChartSize -/
-section
-namespace Erdos1160.DeepJacobi
-lemma double_pairs (d : ℕ) : 2*(d*(d-1)/2) = d*(d-1) := by
-  rw [mul_comm 2,Nat.div_two_mul_two_of_even (Nat.even_mul_pred_self d)]
-end Erdos1160.DeepJacobi
-end
 
 /- JointOrbit -/
 section
@@ -2494,65 +1870,14 @@ end Erdos1160Growth.LowerTriangularUpper
 end
 
 /- FreeBinaryRoot -/
-section
-namespace Erdos1160.CentralLifts.Survival
-open Erdos1160Growth Erdos1160Growth.LowerTriangularUpper Erdos1160.DeepJacobi
-open scoped commutatorElement
-private lemma slot_card (d : ℕ) : Fintype.card (Slot d)=d*(d+1)/2 := by
-  classical
-  change Fintype.card (((i : Fin d) × Fin i.val) ⊕ Fin d)=_
-  rw [Fintype.card_sum,Fintype.card_sigma]
-  simp only [Fintype.card_fin]
-  rw [Fin.sum_univ_eq_sum_range (fun i : ℕ => i) d,Finset.sum_range_id]
-  have h := Erdos1160.DeepJacobi.double_pairs d
-  cases d with
-  | zero => decide
-  | succ n =>
-    simp only [Nat.add_sub_cancel] at h ⊢
-    have h' := Erdos1160.DeepJacobi.double_pairs (n+2)
-    have : n+2-1=n+1 := by omega
-    rw [this,Nat.mul_comm (n+2) (n+1)] at h'
-    change (n+1)*n/2+(n+1)=(n+1)*(n+2)/2
-    nlinarith only [h,h']
-private noncomputable def slots (d : ℕ) : Slot d ≃ Fin (d*(d+1)/2) :=
-  Fintype.equivFinOfCardEq (slot_card d)
-noncomputable def freeArray (d : ℕ) : P d (d*(d+1)/2) := fun l => bit ((slots d) l)
-abbrev FreeRoot (d : ℕ) := G (freeArray d)
-variable (d : ℕ)
-end Erdos1160.CentralLifts.Survival
-end
 
 /- ClassTwoCoverSize -/
-section
-namespace Erdos1160.DeepJacobi
-open scoped commutatorElement
-end Erdos1160.DeepJacobi
-end
 
 /- SpecialCoverSize -/
-section
-namespace Erdos1160.DeepJacobi
-open scoped commutatorElement
-end Erdos1160.DeepJacobi
-end
 
 /- CohomologyMultiplicator -/
-section
-namespace Erdos1160.CentralLifts.Survival
-open BinaryFactor
-open Erdos1160.DeepJacobi (C₂)
-variable {d : ℕ} {Q : Type} [Group Q]
-variable (π : FreeGroup (Fin d) →* Q)
-end Erdos1160.CentralLifts.Survival
-end
 
 /- ExactRootInequality -/
-section
-namespace Erdos1160.CentralLifts.Survival
-open Erdos1160.DeepJacobi Erdos1160Growth.LowerTriangularUpper
-variable {d s m : ℕ} {Q : Type} [Group Q] [Finite Q]
-end Erdos1160.CentralLifts.Survival
-end
 
 /- MultiplicatorGrowth -/
 section
@@ -2569,57 +1894,16 @@ end Erdos1160.CentralLifts.Survival
 end
 
 /- TransgressionEquality -/
-section
-namespace Erdos1160.CentralLifts.Survival
-open BinaryFactor
-open Erdos1160.DeepJacobi (C₂)
-variable {d m : ℕ} {Q : Type} [Group Q] [Finite Q]
-end Erdos1160.CentralLifts.Survival
-end
 
 /- FreeRootQuotient -/
-section
-namespace Erdos1160.CentralLifts.Survival
-open Erdos1160Growth Erdos1160Growth.LowerTriangularUpper Erdos1160.DeepJacobi
-variable {d m : ℕ} {Q : Type} [Group Q] [Finite Q]
-end Erdos1160.CentralLifts.Survival
-end
 
 /- StripOptimization -/
-section
-namespace Erdos1160.DescendantTree
-end Erdos1160.DescendantTree
-end
 
 /- Actual56 -/
-section
-namespace Erdos1160.DescendantTree.Actual
-open BinaryFactor BinaryFactor.Cocycle BinaryFactor.Elementary CategoryTheory
-open Erdos1160.DeepJacobi (binaryThird binaryThird_map)
-open Erdos1160.CentralLifts Erdos1160.CentralLifts.Survival Erdos1160Growth.LowerTriangularUpper
-variable {d s : ℕ} (R : Root d s)
-end Erdos1160.DescendantTree.Actual
-end
 
 /- ActualSmall -/
-section
-namespace Erdos1160.DescendantTree.Actual
-open BinaryFactor BinaryFactor.Cocycle BinaryFactor.Elementary CategoryTheory
-open Erdos1160.DeepJacobi (binaryThird)
-open Erdos1160.CentralLifts Erdos1160.CentralLifts.Survival Erdos1160Growth.LowerTriangularUpper
-open scoped commutatorElement
-end Erdos1160.DescendantTree.Actual
-end
 
 /- BoundedWidthPopulation -/
-section
-namespace Erdos1160.DescendantTree.Actual
-open CategoryTheory
-open Erdos1160.DeepJacobi (binaryThird)
-open Erdos1160Growth.LowerTriangularUpper (squareCore)
-open Erdos1160.CentralLifts.Survival (binaryThird_le_squares)
-end Erdos1160.DescendantTree.Actual
-end
 
 /- KernelAutomorphisms -/
 section
@@ -3598,12 +2882,6 @@ end Erdos1160.OuterExtensions
 end
 
 /- MomentAsymptotics89 -/
-section
-namespace Erdos1160.Paper89
-open Filter
-
-end Erdos1160.Paper89
-end
 
 /- NonrootProfiles85 -/
 section
@@ -3628,26 +2906,13 @@ end Erdos1160.Paper85
 end
 
 /- WeightedRanks -/
-section
-namespace Erdos1160.DescendantTree
-end Erdos1160.DescendantTree
-end
 
 /- ThirdChart -/
-section
-namespace Erdos1160.DeepJacobi
-open CentralKernelCount
-open scoped commutatorElement
-variable {G : Type*} [Group G] {q n s : ℕ}
-def coreMark (i : Fin q) : Fin (n+q) := Fin.natAdd n i
-def outMark (i : Fin n) : Fin (n+q) := Fin.castAdd q i
-end Erdos1160.DeepJacobi
-end
 
 /- JacobiCoordinates -/
 section
 namespace OrbitUp
-open Erdos1160.DeepJacobi (W coreMark outMark)
+open Erdos1160.DeepJacobi (W)
 open scoped Matrix
 def jacobiPair {d t : ℕ} (M : Matrix (Fin d) (Fin t) K) (x : V d) (w : V t) : K :=
   x ⬝ᵥ M.mulVec w
@@ -3658,25 +2923,10 @@ end OrbitUp
 end
 
 /- PolarChart -/
-section
-namespace OrbitUp
-open Erdos1160.DeepJacobi (W Array Pair Old low coreMark outMark)
-end OrbitUp
-end
 
 /- FixedJacobi -/
-section
-namespace OrbitUp
-open Erdos1160.DeepJacobi (W Array compatible coreMark outMark low)
-end OrbitUp
-end
 
 /- RareJacobiBudget -/
-section
-namespace OrbitUp
-abbrev ProbeMat (d t : ℕ) := Matrix (Fin d) (Fin t) K
-end OrbitUp
-end
 
 /- WeightedOrbits19 -/
 section
@@ -3706,51 +2956,18 @@ end Erdos1160.Paper85
 end
 
 /- LabelledRanks -/
-section
-namespace Erdos1160.DescendantTree
-open OrbitUp MulAction
-open scoped Classical
-end Erdos1160.DescendantTree
-end
 
 /- LabelledMargin -/
-section
-namespace Erdos1160.DescendantTree
-end Erdos1160.DescendantTree
-end
 
 /- RankSensitivePolar -/
-section
-namespace OrbitUp
-end OrbitUp
-end
 
 /- UniformPolarLoss -/
-section
-namespace OrbitUp
-end OrbitUp
-end
 
 /- SmallInputMoment -/
-section
-namespace OrbitUp.Moment
-open Erdos1160.Paper85 Finset
-open scoped Classical
-end OrbitUp.Moment
-end
 
 /- SmallJointMoment -/
-section
-namespace OrbitUp.Moment
-end OrbitUp.Moment
-end
 
 /- SmallOutput83 -/
-section
-namespace OrbitUp.Moment
-open Erdos1160.Paper85
-end OrbitUp.Moment
-end
 
 /- JacobiNaturality -/
 section
@@ -3779,23 +2996,8 @@ end OrbitUp
 end
 
 /- RootPairing -/
-section
-namespace OrbitUp
-open scoped Matrix
-open Erdos1160.DeepJacobi (C₂)
-variable {d t : ℕ}
-end OrbitUp
-end
 
 /- RootDetection -/
-section
-namespace OrbitUp
-open Erdos1160Growth Erdos1160Growth.LowerTriangularUpper
-open Erdos1160.DeepJacobi
-open scoped commutatorElement
-variable {d t : ℕ} (B : V d →+ V d →+ V t)
-end OrbitUp
-end
 
 /- JacobiRankDimension -/
 section
@@ -3861,8 +3063,6 @@ section
 namespace Erdos1160.DescendantTree
 open OrbitUp MulAction Erdos1160.Paper85
 open scoped Classical
-abbrev exponentH (k : ℕ) := (k+1)*1000
-abbrev threshold84 (k : ℕ) := max 10000 (max (Moment.threshold (2*exponentH k) 1 (exponentH k)) (32*(2*exponentH k)))
 noncomputable abbrev stabilizerSize {d s : ℕ} (q : Q d s) := Nat.card (stabilizer (Change d s) q)
 end Erdos1160.DescendantTree
 end
@@ -3942,64 +3142,6 @@ end
 
 namespace Erdos1160.ClassTwoMoments
 
-/-- The cubic maximum and a quadratic saving absorb every fixed automorphism moment. -/
-theorem root_polynomial_budget (d s k : ℤ) (hd : 0 ≤ d) (hs : 0 ≤ s) (hk : 0 ≤ k) :
-    27 * (2*k*d*s + 2 + s*(d^2+d)) + 16*(d+s)^2 ≤
-      54*(d^2-d+s^2-s) + 4*(d+s)^3 + 12*k*(d+s)^2 +
-        200*(k+1)^2*(d+s+1) := by
-  have hquad : 0 ≤ 38*d^2 + 38*s^2 - 59*d*s := by
-    nlinarith [sq_nonneg (d-s), sq_nonneg d, sq_nonneg s]
-  have hconst : 0 ≤ 200*(k+1)^2-36*k^2-54 := by
-    nlinarith [sq_nonneg k]
-  have hpad := mul_nonneg hconst (show 0 ≤ d+s+1 by omega)
-  by_cases hdelta : 0 ≤ d-2*s
-  · have hA : 0 ≤ 4*d+s := by omega
-    have hB : 0 ≤ 2*d-s := by omega
-    have hcubic := mul_nonneg (sq_nonneg (d-2*s)) hA
-    have hlinear := mul_nonneg (mul_nonneg (mul_nonneg (show (0:ℤ) ≤ 6 by decide) hk) hB) hdelta
-    have hcost := mul_nonneg (mul_nonneg (show (0:ℤ) ≤ 36 by decide) (sq_nonneg k))
-      (show 0 ≤ d+s+1 by omega)
-    nlinarith only [hquad, hpad, hcubic, hlinear, hcost]
-  · have hA : 0 ≤ 4*d+s := by omega
-    have hy := mul_nonneg (sq_nonneg (d-2*s+3*k)) hA
-    have hcross := mul_nonpos_of_nonneg_of_nonpos
-      (mul_nonneg (mul_nonneg (show (0:ℤ) ≤ 12 by decide) hk) (show 0 ≤ d+s by omega))
-      (show d-2*s ≤ 0 by omega)
-    have hcost := mul_le_mul_of_nonneg_left (show 4*d+s ≤ 4*(d+s) by omega)
-      (show 0 ≤ 9*k^2 by positivity)
-    have hremaining := mul_nonneg (show (0:ℤ) ≤ 36 by decide) (sq_nonneg k)
-    nlinarith only [hquad, hpad, hy, hcross, hcost, hremaining]
-
-theorem root_nat_budget (d s k a : ℕ) (ha : 2*a = d^2+d) :
-    27*(k*d*s+1+s*a)+8*(d+s)^2 ≤
-      27*(d*(d-1)+s*(s-1))+2*(d+s)^3+6*k*(d+s)^2+
-        100*(k+1)^2*(d+s+1) := by
-  have h := root_polynomial_budget (d:ℤ) (s:ℤ) (k:ℤ)
-    (by positivity) (by positivity) (by positivity)
-  have hd : (d:ℤ)*((d-1:ℕ):ℤ) = (d:ℤ)^2-d := by
-    cases d with
-    | zero => norm_num
-    | succ d => push_cast; ring
-  have hs : (s:ℤ)*((s-1:ℕ):ℤ) = (s:ℤ)^2-s := by
-    cases s with
-    | zero => norm_num
-    | succ s => push_cast; ring
-  have ha' : (2:ℤ)*a = (d:ℤ)^2+d := by exact_mod_cast ha
-  have hsa := congrArg (fun z : ℤ => (s:ℤ)*z) ha'
-  have hz : ((27*(k*d*s+1+s*a)+8*(d+s)^2:ℕ):ℤ) ≤
-      ((27*(d*(d-1)+s*(s-1))+2*(d+s)^3+6*k*(d+s)^2+
-        100*(k+1)^2*(d+s+1):ℕ):ℤ) := by
-    push_cast
-    rw [hd, hs]
-    nlinarith only [h, hsa]
-  exact_mod_cast hz
-
-end Erdos1160.ClassTwoMoments
-
-
-
-namespace Erdos1160.ClassTwoMoments
-
 open CategoryTheory
 open Erdos1160.OuterExtensions Erdos1160.Paper85
 open Erdos1160Growth Erdos1160Growth.LowerTriangularUpper
@@ -4070,32 +3212,6 @@ theorem root_profile_scaled_le (d s k : ℕ) (hds : d ≤ 3*s) (hsd : s ≤ d)
       rw [Nat.mul_assoc, Nat.card_eq_fintype_card (α := Change d s), hw]
     _ ≤ 2^(k*d*s) * (2 * Fintype.card (Q d s)) := Nat.mul_le_mul_left _ hm
     _ = _ := by rw [Nat.pow_succ, Nat.card_eq_fintype_card (α := Q d s)]; ring
-
-/-- A sharp weighted estimate for the actual isomorphism classes at each root dimension. -/
-theorem root_profile_power_bound (d s k : ℕ) (hds : d ≤ 3*s) (hsd : s ≤ d)
-    (hd : max (Moment.threshold 3 1 (k+1)) (32*3) ≤ d) :
-    (profileMoment (d+s) d s k)^27 * 2^(8*(d+s)^2) ≤
-      2^(2*(d+s)^3+6*k*(d+s)^2+100*(k+1)^2*(d+s+1)) := by
-  let A := d*(d-1)+s*(s-1)
-  let B := k*d*s+1+s*slotsN d
-  have lower : 2^A ≤ Nat.card (Change d s) := by
-    rw [Nat.card_prod, Nat.pow_add]
-    exact Nat.mul_le_mul (gl_lower d) (gl_lower s)
-  have scaled : profileMoment (d+s) d s k * 2^A ≤ 2^B := by
-    have h := root_profile_scaled_le d s k hds hsd hd
-    rw [card_forms_exact, ← Nat.pow_add] at h
-    exact (Nat.mul_le_mul_left _ lower).trans h
-  have budget := root_nat_budget d s k (slotsN d) (twice_slots d)
-  apply Nat.le_of_mul_le_mul_right (c := 2^(27*A)) _ (Nat.two_pow_pos _)
-  calc
-    _ = (profileMoment (d+s) d s k * 2^A)^27 * 2^(8*(d+s)^2) := by
-      rw [Nat.mul_pow, ← Nat.pow_mul]; ring_nf
-    _ ≤ (2^B)^27 * 2^(8*(d+s)^2) :=
-      Nat.mul_le_mul_right _ (Nat.pow_le_pow_left scaled _)
-    _ = 2^(27*B+8*(d+s)^2) := by rw [← Nat.pow_mul, ← Nat.pow_add]; congr 1; ring
-    _ ≤ 2^(27*A+(2*(d+s)^3+6*k*(d+s)^2+100*(k+1)^2*(d+s+1))) :=
-      Nat.pow_le_pow_right (by decide) (by simpa only [A,B,Nat.add_assoc] using budget)
-    _ = _ := by rw [Nat.pow_add]; ring
 
 end Erdos1160.ClassTwoMoments
 
@@ -4169,68 +3285,6 @@ theorem root_actors_le_profiles (m k : ℕ) :
     exact congrArg decode he
   have h := Nat.card_le_card_of_injective code hinj
   simpa only [Family, Nat.card_sigma, Nat.card_fun, Nat.card_fin, profileMoment] using h
-
-theorem large_root_actor_bound (m k : ℕ)
-    (hm : 2 * max (OrbitUp.Moment.threshold 3 1 (k+1)) (32*3) ≤ m) :
-    (Nat.card (RootActors m k))^27 * 2^(8*m^2) ≤
-      2^(2*m^3+6*k*m^2+(100*(k+1)^2+27)*(m+1)) := by
-  classical
-  let D := {d : Fin (m+1) // inCentralStrip m d.val}
-  let r (d : D) := profileMoment m d.val.val (m-d.val.val) k
-  have hcount := root_actors_le_profiles m k
-  change Nat.card (RootActors m k) ≤ ∑ d : D, r d at hcount
-  by_cases hD : Nonempty D
-  · letI := hD
-    obtain ⟨dmax, _, hmax⟩ := Finset.exists_max_image Finset.univ r Finset.univ_nonempty
-    have hcD : Fintype.card D ≤ m+1 := by
-      simpa using Fintype.card_le_of_injective (fun d : D => d.val) Subtype.val_injective
-    have hsum := Finset.sum_le_card_nsmul Finset.univ r (r dmax) hmax
-    rw [Finset.card_univ, nsmul_eq_mul] at hsum
-    have hcode : Nat.card (RootActors m k) ≤ 2^m * r dmax :=
-      hcount.trans (hsum.trans ((Nat.mul_le_mul_right _ hcD).trans
-        (Nat.mul_le_mul_right _ Nat.lt_two_pow_self)))
-    let d := dmax.val.val
-    have hd : d ≤ m := Nat.le_of_lt_succ dmax.val.isLt
-    have hstrip := dmax.property
-    change inCentralStrip m d at hstrip
-    unfold inCentralStrip at hstrip
-    have ratio₁ : d ≤ 3*(m-d) := by omega
-    have ratio₂ : m-d ≤ d := by omega
-    have hlarge : max (OrbitUp.Moment.threshold 3 1 (k+1)) (32*3) ≤ d := by omega
-    have base := root_profile_power_bound d (m-d) k ratio₁ ratio₂ hlarge
-    rw [Nat.add_sub_of_le hd] at base
-    change (r dmax)^27 * 2^(8*m^2) ≤ _ at base
-    calc
-      _ ≤ (2^m * r dmax)^27 * 2^(8*m^2) :=
-        Nat.mul_le_mul_right _ (Nat.pow_le_pow_left hcode _)
-      _ = 2^(27*m) * ((r dmax)^27 * 2^(8*m^2)) := by
-        rw [Nat.mul_pow, ← Nat.pow_mul]; ring_nf
-      _ ≤ 2^(27*m) * 2^(2*m^3+6*k*m^2+100*(k+1)^2*(m+1)) :=
-        Nat.mul_le_mul_left _ base
-      _ = 2^(27*m+(2*m^3+6*k*m^2+100*(k+1)^2*(m+1))) := by rw [← Nat.pow_add]
-      _ ≤ _ := Nat.pow_le_pow_right (by decide) (by nlinarith)
-  · letI : IsEmpty D := not_nonempty_iff.mp hD
-    have hz : Nat.card (RootActors m k) = 0 := by simpa using hcount
-    simp [hz]
-
-/-- The finite prefix is absorbed into the permitted linear error term. -/
-theorem root_actor_moment_bound : ∀ k : ℕ, ∃ C : ℕ, ∀ m : ℕ,
-    (Nat.card (RootActors m k))^27 * 2^(8*m^2) ≤ 2^(2*m^3+6*k*m^2+C*(m+1)) := by
-  intro k
-  let N := 2 * max (OrbitUp.Moment.threshold 3 1 (k+1)) (32*3)
-  let f (m : ℕ) := (Nat.card (RootActors m k))^27 * 2^(8*m^2)
-  let C := max (100*(k+1)^2+27) (∑ m ∈ Finset.range N, f m)
-  refine ⟨C, ?_⟩
-  intro m
-  by_cases hm : N ≤ m
-  · exact (large_root_actor_bound m k hm).trans
-      (Nat.pow_le_pow_right (by decide) (Nat.add_le_add_left
-        (Nat.mul_le_mul_right _ (le_max_left ..)) _))
-  · have hsmall : f m ≤ ∑ i ∈ Finset.range N, f i :=
-      Finset.single_le_sum (fun i _ => Nat.zero_le (f i)) (Finset.mem_range.mpr (by omega))
-    have hfC : f m ≤ C := hsmall.trans (le_max_right ..)
-    have hC : C ≤ 2*m^3+6*k*m^2+C*(m+1) := by nlinarith
-    exact hfC.trans (Nat.lt_two_pow_self.le.trans (Nat.pow_le_pow_right (by decide) hC))
 
 end Erdos1160.ClassTwoMoments
 

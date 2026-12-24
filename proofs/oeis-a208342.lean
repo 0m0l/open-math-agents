@@ -1,5 +1,5 @@
 import OMAStatements.S_oeis_a208342
-import Mathlib
+
 
 /-! Closed form for the coefficients of u: a two-step recurrence for u, Fibonacci on the diagonal,
 and a Pascal-type identity for the binomial sums elsewhere. -/
@@ -16,14 +16,11 @@ lemma z (I : ℕ) : g I 0 = Nat.fib (I + 1) := by
   rw [Nat.fib_succ_eq_sum_choose, ← Nat.sum_antidiagonal_swap, Nat.sum_antidiagonal_eq_sum_range_succ_mk]
   simp [g]
 
-lemma e (I E : ℕ) : g (I + 1) E =
-    ∑ j ∈ range (I + 1), ((I - j).choose (j + 1) : ℤ) * (E + j + 1).choose (j + 1) + 1 := by
-  simp [g, sum_range_succ' _ (I + 1), add_assoc]
-
 lemma L (I E : ℕ) : g (I + 1) (E + 1) - g (I + 1) E =
     ∑ j ∈ range (I + 1), ((I - j).choose (j + 1) : ℤ) * (E + 1 + j).choose j := by
-  rw [e, e, add_sub_add_right_eq_sub, ← sum_sub_distrib]
+  simp [g, sum_range_succ' _ (I + 1), ← sum_sub_distrib]
   refine sum_congr rfl fun j _ => ?_
+  simp only [← Nat.add_assoc]
   rw [Nat.add_right_comm E 1, Nat.choose_succ_succ' (E + j + 1)]
   push_cast; ring
 

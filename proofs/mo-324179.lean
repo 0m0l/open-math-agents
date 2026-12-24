@@ -1,6 +1,4 @@
 import OMAStatements.S_mo_324179
-import Mathlib
-open OMA.S_mo_324179 in
 theorem OMA.solution : type_of% @OMA.S_mo_324179.main := by
   intro X Y _ _ _ _ f hf ⟨s, hs, hsf⟩ d hX ι _ U hU hcov
   obtain ⟨k, V, hVo, hVcov, hVref, hVmul⟩ :=

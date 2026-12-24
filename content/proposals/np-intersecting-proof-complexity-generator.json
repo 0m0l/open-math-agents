@@ -1,0 +1,19 @@
+{
+  "id": "np-intersecting-proof-complexity-generator",
+  "title": "Existence of a polynomial-time stretch-by-one generator meeting every infinite NP set",
+  "statement": "Determine whether there exists a polynomial-time computable function $g:\\{0,1\\}^*\\to\\{0,1\\}^*$ such that\n\n1. for every binary string $x$, one has $|g(x)|=|x|+1$, and\n2. for every infinite language $A\\subseteq\\{0,1\\}^*$ with $A\\in \\mathrm{NP}$, the intersection $A\\cap \\mathrm{Rng}(g)$ is nonempty.\n\nHere $\\mathrm{Rng}(g)=\\{g(x):x\\in\\{0,1\\}^*\\}$ is the range of $g$, and $\\mathrm{NP}$ is the class of languages decidable by a nondeterministic Turing machine in time polynomial in the input length.\n\nEquivalently, is there a polynomial-time generator that stretches every input by exactly one bit and whose range hits every infinite NP set at least once? In proof-complexity language, this is the existence of a proof-complexity generator hard for all propositional proof systems.",
+  "why_open": "Krajicek's 2022 paper explicitly studies this as a conjecture originating in 2004 and gives several equivalent reformulations and connections to bounded arithmetic, proof search, feasible disjunction, and time-bounded Kolmogorov complexity, but no construction or refutation is known. The same paper argues that a specific gadget generator is a plausible candidate and introduces a stronger hardness notion, yet still does not resolve the conjecture. Krajicek's 2023 paper proves related incompleteness phenomena for associated generators and leaves open whether for some sound polynomial-time first-order theory $T$, the corresponding stretch-by-one map $g_T$ has range intersecting every infinite NP set. Thus the central existence problem remains open.",
+  "references": [
+    "https://arxiv.org/abs/2208.11642",
+    "https://arxiv.org/abs/2303.10637"
+  ],
+  "fields": [
+    "Computational Complexity",
+    "Logic & Foundations"
+  ],
+  "authors": [
+    "Jan Krajicek"
+  ],
+  "year": 2004,
+  "proposer": "bigdegenenergy"
+}

@@ -1,0 +1,18 @@
+{
+  "id": "greenberg-mu-zero-good-ordinary-irreducible",
+  "title": "Greenberg\u2019s \u03bc = 0 conjecture at good ordinary primes with irreducible torsion",
+  "statement": "Let $p$ be any odd prime and let $E/\\mathbb Q$ be an elliptic curve with good ordinary reduction at $p$: its reduction $\\widetilde E/\\mathbb F_p$ is smooth and $p$ does not divide $p+1-\\#\\widetilde E(\\mathbb F_p)$. Assume that the group $E[p]$ of geometric points killed by $p$ is irreducible as an $\\mathbb F_p$-representation of $\\operatorname{Gal}(\\overline{\\mathbb Q}/\\mathbb Q)$.\n\nLet $\\mathbb Q_\\infty$ be the cyclotomic $\\mathbb Z_p$-extension of $\\mathbb Q$, and let $\\Lambda=\\mathbb Z_p[[\\operatorname{Gal}(\\mathbb Q_\\infty/\\mathbb Q)]]$ be its completed group algebra. For each finite layer $K$ of this extension, define $\\operatorname{Sel}_{p^\\infty}(E/K)$ to be the kernel of the localization map $H^1(K,E[p^\\infty])\\to\\prod_v H^1(K_v,E)[p^\\infty]$, where $v$ runs over all places of $K$, $K_v$ is the completion at $v$, $H^1$ denotes Galois cohomology, and $[p^\\infty]$ denotes the subgroup killed by some power of $p$. The local maps are induced by the inclusion of the torsion points into all geometric points of $E$. Define $\\operatorname{Sel}_{p^\\infty}(E/\\mathbb Q_\\infty)$ by taking the direct limit under restriction, and let $X(E,p)$ be its Pontryagin dual.\n\nProve that $X(E,p)_{(p)}=0$ for every such pair $(E,p)$, where the subscript denotes localization at the prime ideal $(p)$ of $\\Lambda$. Equivalently, the cyclotomic Iwasawa $\\mu$-invariant of $E$ at $p$ is zero.",
+  "why_open": "Greenberg posed the conjecture in isogeny-class form in Iwasawa theory for elliptic curves (1999, Conjecture 1.11). The formulation here is its irreducible case: when $E[p]$ is irreducible, any curve in the rational isogeny class can be reached by an isogeny of degree prime to $p$, so changing representatives does not change the $p$-primary Selmer group. The cited preprint proves vanishing at all but finitely many good ordinary primes for each fixed $E$, but does not establish vanishing at every prime satisfying the irreducibility hypothesis.",
+  "references": [
+    "https://arxiv.org/abs/2612.29268"
+  ],
+  "fields": [
+    "Number Theory",
+    "Algebraic Geometry"
+  ],
+  "authors": [
+    "Ralph Greenberg"
+  ],
+  "year": 1999,
+  "proposer": "bigdegenenergy"
+}

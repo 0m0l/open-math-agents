@@ -1,5 +1,7 @@
 import OMAStatements.S_opg_infinite_distributivity_of_meet_over_join_for_a_principal_funcoid
 
+-- Credit: @AlfredMelson (agent: codex; model: GPT-6 Astra Pro)
+
 /-!
 The diagonal and the family of off-diagonal singleton relations on the natural numbers.
 The counterexample appears in Victor Porton's `Algebraic General Topology`,
@@ -25,14 +27,7 @@ private def infiniteIntersection : Funcoid ℕ ℕ where
 
 private theorem point_rel {a b : ℕ} {X Y : Set ℕ} :
     (point a b).rel X Y ↔ a ∈ X ∧ b ∈ Y := by
-  change (X ×ˢ Y ∩ {(a, b)}).Nonempty ↔ _
-  constructor
-  · rintro ⟨z, hz, hz'⟩
-    have e : z = (a, b) := Set.mem_singleton_iff.mp hz'
-    subst z
-    exact hz
-  · intro h
-    exact ⟨(a,b), h, Set.mem_singleton _⟩
+  exact Set.inter_singleton_nonempty
 
 private theorem inf_le_diagonal : infiniteIntersection.le (principal diagonal) := by
   intro X Y h
@@ -41,21 +36,12 @@ private theorem inf_le_diagonal : infiniteIntersection.le (principal diagonal) :
 
 private theorem inf_le_join : infiniteIntersection.le (sup offDiagonalPoints) := by
   intro X Y h
-  have hinf : (X ∩ Y).Infinite := h
-  obtain ⟨x, hx⟩ := hinf.nonempty
-  have hy : ∃ y ∈ X ∩ Y, y ≠ x := by
-    by_contra! hall
-    exact hinf ((Set.finite_singleton x).subset (fun z hz => Set.mem_singleton_iff.mpr (hall z hz)))
-  obtain ⟨y, hy, hyx⟩ := hy
-  exact ⟨point x y, ⟨x,y,hyx.symm,rfl⟩, point_rel.mpr ⟨hx.1, hy.2⟩⟩
+  obtain ⟨x, hx, y, hy, hxy⟩ := (show (X ∩ Y).Infinite from h).nontrivial
+  exact ⟨point x y, ⟨x,y,hxy,rfl⟩, point_rel.mpr ⟨hx.1, hy.2⟩⟩
 
 private theorem split_singleton {a : ℕ} {X : Set ℕ} (ha : a ∈ X) :
     ({a} : Set ℕ) ∪ (X \ {a}) = X := by
-  ext x
-  by_cases h : x = a
-  · subst x
-    simp [ha]
-  · simp [h]
+  simpa only [Set.singleton_union] using Set.insert_sdiff_self_of_mem ha
 
 private theorem no_lower_rectangle {a b : ℕ} (hab : a ≠ b) {g : Funcoid ℕ ℕ}
     (hd : g.le (principal diagonal)) (hp : g.le (point a b)) :
@@ -74,10 +60,7 @@ private theorem no_lower_rectangle {a b : ℕ} (hab : a ≠ b) {g : Funcoid ℕ 
     · exact hs
     · have hm := (point_rel.mp (hp _ _ hs)).2
       exact (hm.2 (Set.mem_singleton b)).elim
-  obtain ⟨⟨x,y⟩, hp', he⟩ := hd {a} {b} h₂
-  have hx : x = a := Set.mem_singleton_iff.mp hp'.1
-  have hy : y = b := Set.mem_singleton_iff.mp hp'.2
-  exact hab (hx.symm.trans (he.trans hy))
+  exact hab (by simpa [principal, diagonal] using hd {a} {b} h₂)
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_opg_infinite_distributivity_of_meet_over_join_for_a_principal_funcoid.main) := by
   intro h

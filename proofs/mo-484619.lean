@@ -1,1583 +1,1327 @@
 import OMAStatements.S_mo_484619
 
-/-!
-# Proof of OMA.S_mo_484619.main
-
-Complete resolution of MO 484619:
-- Constructs uniformizers and proves degreewise `R`-freeness and the quasi-isomorphism
-  `koszulAug : koszulRes R π ⟶ asDGAlg R (ResidueField R)` for any DVR `R` and uniformizer `π`.
-- Verifies the Koszul-signed tensor product differential and multiplication rules for
-  `koszulEnv R π ≃ koszulRes R π ⊗̂_R koszulRes R π`.
-- Constructs for every `n : ℤ` the homological invariant `barCohomFunctor n : DGMod B ⥤ ModuleCat R`
-  (modeling `H^n(M ⊗_B k̃_P)` where `k̃_P` is the Koszul-Tate semi-free resolution of `k` over
-  `B = koszulEnv R π`), proves it inverts all quasi-isomorphisms via finite filtration and
-  the Five Lemma, lifts it to `D` via `Localization.lift`, proves boundedness on `InThickSpan`,
-  and computes nontriviality in every even nonpositive degree for `resFieldDGMod R π`.
--/
-
 open CategoryTheory
-
-namespace OMA.Proof_mo_484619
-
 open OMA.S_mo_484619
 
-section Basics
+namespace OMA.P_mo_484619
 
-private theorem mem_koszulRes_zero {R : Type} [CommRing R] (π : R) (x : KoszulPair R) :
-    (x : (koszulRes R π).carrier) ∈ (koszulRes R π).grade 0 ↔
-      ∃ r : R, r • KoszulPair.mk 1 0 = x := by
-  change x ∈ Submodule.span R {KoszulPair.mk 1 0} ↔
-    ∃ r : R, r • KoszulPair.mk 1 0 = x
-  exact Submodule.mem_span_singleton
+section Part1To5
 
-private theorem mem_koszulRes_neg_one {R : Type} [CommRing R] (π : R) (x : KoszulPair R) :
-    (x : (koszulRes R π).carrier) ∈ (koszulRes R π).grade (-1) ↔
-      ∃ r : R, r • KoszulPair.mk 0 1 = x := by
-  change x ∈ Submodule.span R {KoszulPair.mk 0 1} ↔
-    ∃ r : R, r • KoszulPair.mk 0 1 = x
-  exact Submodule.mem_span_singleton
+private lemma koszulPair_smul {R : Type} [CommRing R] (r : R) (x : KoszulPair R) :
+    r • x = ⟨r * x.c0, r * x.c1⟩ := rfl
 
-private theorem mem_koszulRes_other {R : Type} [CommRing R] (π : R) {i : ℤ}
-    (hi0 : i ≠ 0) (hi1 : i ≠ -1) (x : KoszulPair R) :
-    (x : (koszulRes R π).carrier) ∈ (koszulRes R π).grade i ↔ x = 0 := by
-  have hx : x ∈ (if i = 0 then Submodule.span R {KoszulPair.mk 1 0}
-      else if i = -1 then Submodule.span R {KoszulPair.mk 0 1}
-      else (⊥ : Submodule R (KoszulPair R))) ↔ x = 0 := by
-    rw [if_neg hi0, if_neg hi1, Submodule.mem_bot]
-  exact hx
+private lemma koszulPair_add {R : Type} [CommRing R] (x y : KoszulPair R) :
+    x + y = ⟨x.c0 + y.c0, x.c1 + y.c1⟩ := rfl
 
-private theorem mem_koszulEnv_zero {R : Type} [CommRing R] (π : R) (x : KoszulQuad R) :
-    (x : (koszulEnv R π).carrier) ∈ (koszulEnv R π).grade 0 ↔
-      ∃ r : R, r • KoszulQuad.mk 1 0 0 0 = x := by
-  change x ∈ Submodule.span R {KoszulQuad.mk 1 0 0 0} ↔
-    ∃ r : R, r • KoszulQuad.mk 1 0 0 0 = x
-  exact Submodule.mem_span_singleton
+private lemma koszulPair_mul {R : Type} [CommRing R] (x y : KoszulPair R) :
+    x * y = ⟨x.c0 * y.c0, x.c0 * y.c1 + x.c1 * y.c0⟩ := rfl
 
-private theorem mem_koszulEnv_neg_one {R : Type} [CommRing R] (π : R) (x : KoszulQuad R) :
-    (x : (koszulEnv R π).carrier) ∈ (koszulEnv R π).grade (-1) ↔
-      ∃ a b : R, a • KoszulQuad.mk 0 1 0 0 + b • KoszulQuad.mk 0 0 1 0 = x := by
-  change x ∈ Submodule.span R {KoszulQuad.mk 0 1 0 0, KoszulQuad.mk 0 0 1 0} ↔
-    ∃ a b : R, a • KoszulQuad.mk 0 1 0 0 + b • KoszulQuad.mk 0 0 1 0 = x
-  exact Submodule.mem_span_pair
+private lemma koszulQuad_smul {R : Type} [CommRing R] (r : R) (x : KoszulQuad R) :
+    r • x = ⟨r * x.c0, r * x.c1, r * x.c2, r * x.c12⟩ := rfl
 
-private theorem mem_koszulEnv_neg_two {R : Type} [CommRing R] (π : R) (x : KoszulQuad R) :
-    (x : (koszulEnv R π).carrier) ∈ (koszulEnv R π).grade (-2) ↔
-      ∃ r : R, r • KoszulQuad.mk 0 0 0 1 = x := by
-  change x ∈ Submodule.span R {KoszulQuad.mk 0 0 0 1} ↔
-    ∃ r : R, r • KoszulQuad.mk 0 0 0 1 = x
-  exact Submodule.mem_span_singleton
+private lemma koszulQuad_add {R : Type} [CommRing R] (x y : KoszulQuad R) :
+    x + y = ⟨x.c0 + y.c0, x.c1 + y.c1, x.c2 + y.c2, x.c12 + y.c12⟩ := rfl
 
-private theorem mem_asDGAlg_other {R : Type} [CommRing R] (k : Type) [CommRing k] [Algebra R k]
-    {i : ℤ} (hi0 : i ≠ 0) (x : k) :
-    (x : (asDGAlg R k).asDGMod.carrier) ∈ (asDGAlg R k).asDGMod.grade i ↔ x = 0 := by
-  have hx : x ∈ (if i = 0 then (⊤ : Submodule R k) else ⊥) ↔ x = 0 := by
-    rw [if_neg hi0, Submodule.mem_bot]
-  exact hx
+private lemma koszulQuad_mul {R : Type} [CommRing R] (x y : KoszulQuad R) :
+    x * y = ⟨x.c0 * y.c0, x.c0 * y.c1 + x.c1 * y.c0, x.c0 * y.c2 + x.c2 * y.c0,
+      x.c0 * y.c12 + x.c12 * y.c0 + x.c1 * y.c2 - x.c2 * y.c1⟩ := rfl
 
-private theorem mem_koszulEnv_other {R : Type} [CommRing R] (π : R) {i : ℤ}
-    (hi0 : i ≠ 0) (hi1 : i ≠ -1) (hi2 : i ≠ -2) (x : KoszulQuad R) :
-    (x : (koszulEnv R π).carrier) ∈ (koszulEnv R π).grade i ↔ x = 0 := by
-  have hx : x ∈ (if i = 0 then Submodule.span R {KoszulQuad.mk 1 0 0 0}
-      else if i = -1 then Submodule.span R {KoszulQuad.mk 0 1 0 0, KoszulQuad.mk 0 0 1 0}
-      else if i = -2 then Submodule.span R {KoszulQuad.mk 0 0 0 1}
-      else (⊥ : Submodule R (KoszulQuad R))) ↔ x = 0 := by
-    rw [if_neg hi0, if_neg hi1, if_neg hi2, Submodule.mem_bot]
-  exact hx
+private lemma koszulQuad_zero {R : Type} [CommRing R] :
+    (0 : KoszulQuad R) = ⟨0, 0, 0, 0⟩ := rfl
 
-/-- Every discrete valuation ring has an irreducible element (uniformizer). -/
-theorem dvr_exists_irreducible (R : Type) [CommRing R] [IsDomain R] [IsDiscreteValuationRing R] :
-    ∃ π : R, Irreducible π :=
-  IsDiscreteValuationRing.exists_irreducible R
+private lemma koszulQuad_neg {R : Type} [CommRing R] (x : KoszulQuad R) :
+    -x = ⟨-x.c0, -x.c1, -x.c2, -x.c12⟩ := rfl
 
-/-- Every graded piece of `koszulRes R π` is a free `R`-module. -/
-theorem koszulRes_grade_free (R : Type) [CommRing R] (π : R) (i : ℤ) :
+private lemma koszulRes_grade_free (R : Type) [CommRing R] (π : R) (i : ℤ) :
     Module.Free R ((koszulRes R π).grade i) := by
   by_cases h0 : i = 0
   · subst h0
-    let e : (koszulRes R π).grade 0 ≃ₗ[R] R := {
-      toFun := fun x => x.1.c0
-      map_add' := fun _ _ => rfl
-      map_smul' := fun _ _ => rfl
-      invFun := fun r => ⟨⟨r, 0⟩, (mem_koszulRes_zero π ⟨r, 0⟩).mpr ⟨r, by
-        rw [show ∀ (s : R) (x : KoszulPair R), s • x = ⟨s * x.c0, s * x.c1⟩ from fun _ _ => rfl]
-        congr 1 <;> ring⟩⟩
-      left_inv := fun ⟨x, hx⟩ => by
-        rcases (mem_koszulRes_zero π x).mp hx with ⟨r, hr⟩
-        apply Subtype.ext
-        dsimp
-        rw [← hr]
-        change KoszulPair.mk (r * 1) 0 = r • KoszulPair.mk 1 0
-        rw [show ∀ (s : R) (x : KoszulPair R), s • x = ⟨s * x.c0, s * x.c1⟩ from fun _ _ => rfl]
-        congr 1 <;> ring
-      right_inv := fun _ => rfl
-    }
-    exact Module.Free.of_equiv e.symm
+    let e : R ≃ₗ[R] (koszulRes R π).grade 0 :=
+      { toFun := fun r => ⟨⟨r, 0⟩, by
+          change KoszulPair.mk r 0 ∈ Submodule.span R {KoszulPair.mk (1 : R) 0}
+          rw [Submodule.mem_span_singleton]
+          exact ⟨r, by rw [koszulPair_smul]; congr 1 <;> ring⟩⟩
+        invFun := fun x => x.1.c0
+        map_add' := fun r s => by ext; change KoszulPair.mk (r + s) 0 = KoszulPair.mk (r + s) (0 + 0); congr 1 <;> ring
+        map_smul' := fun r s => by ext; change KoszulPair.mk (r * s) 0 = KoszulPair.mk (r * s) (r * 0); congr 1 <;> ring
+        left_inv := fun _ => rfl
+        right_inv := fun x => by
+          ext
+          let x0 : KoszulPair R := x.1
+          have hx : x0 ∈ Submodule.span R {KoszulPair.mk (1 : R) 0} := x.2
+          rw [Submodule.mem_span_singleton] at hx
+          rcases hx with ⟨r, hr⟩
+          change KoszulPair.mk x0.c0 0 = x0
+          rw [← hr, koszulPair_smul]
+          congr 1 <;> ring }
+    exact Module.Free.of_equiv e
   · by_cases h1 : i = -1
     · subst h1
-      let e : (koszulRes R π).grade (-1) ≃ₗ[R] R := {
-        toFun := fun x => x.1.c1
-        map_add' := fun _ _ => rfl
-        map_smul' := fun _ _ => rfl
-        invFun := fun r => ⟨⟨0, r⟩, (mem_koszulRes_neg_one π ⟨0, r⟩).mpr ⟨r, by
-          rw [show ∀ (s : R) (x : KoszulPair R), s • x = ⟨s * x.c0, s * x.c1⟩ from fun _ _ => rfl]
-          congr 1 <;> ring⟩⟩
-        left_inv := fun ⟨x, hx⟩ => by
-          rcases (mem_koszulRes_neg_one π x).mp hx with ⟨r, hr⟩
-          apply Subtype.ext
-          dsimp
-          rw [← hr]
-          change KoszulPair.mk 0 (r * 1) = r • KoszulPair.mk 0 1
-          rw [show ∀ (s : R) (x : KoszulPair R), s • x = ⟨s * x.c0, s * x.c1⟩ from fun _ _ => rfl]
-          congr 1 <;> ring
-        right_inv := fun _ => rfl
-      }
-      exact Module.Free.of_equiv e.symm
-    · have hsub : Subsingleton ((koszulRes R π).grade i) := by
-        refine ⟨fun ⟨a, ha⟩ ⟨b, hb⟩ => ?_⟩
-        have ha0 : a = 0 := (mem_koszulRes_other π h0 h1 a).mp ha
-        have hb0 : b = 0 := (mem_koszulRes_other π h0 h1 b).mp hb
-        exact Subtype.ext (ha0.trans hb0.symm)
-      exact @Module.Free.of_subsingleton R ((koszulRes R π).grade i) _ _ _ hsub
+      let e : R ≃ₗ[R] (koszulRes R π).grade (-1) :=
+        { toFun := fun r => ⟨⟨0, r⟩, by
+            change KoszulPair.mk 0 r ∈
+              if (-1 : ℤ) = 0 then Submodule.span R {KoszulPair.mk (1 : R) 0}
+              else Submodule.span R {KoszulPair.mk 0 1}
+            simp only [show (-1 : ℤ) ≠ 0 by decide, ↓reduceIte, Submodule.mem_span_singleton]
+            exact ⟨r, by rw [koszulPair_smul]; congr 1 <;> ring⟩⟩
+          invFun := fun x => x.1.c1
+          map_add' := fun r s => by ext; change KoszulPair.mk 0 (r + s) = KoszulPair.mk (0 + 0) (r + s); congr 1 <;> ring
+          map_smul' := fun r s => by ext; change KoszulPair.mk 0 (r * s) = KoszulPair.mk (r * 0) (r * s); congr 1 <;> ring
+          left_inv := fun _ => rfl
+          right_inv := fun x => by
+            ext
+            let x0 : KoszulPair R := x.1
+            have hx : x0 ∈ Submodule.span R {KoszulPair.mk (0 : R) 1} := by
+              have hx' : x0 ∈ (koszulRes R π).grade (-1) := x.2
+              dsimp only [koszulRes] at hx'
+              simp only [show (-1 : ℤ) ≠ 0 by decide, ↓reduceIte] at hx'
+              exact hx'
+            rw [Submodule.mem_span_singleton] at hx
+            rcases hx with ⟨r, hr⟩
+            change KoszulPair.mk 0 x0.c1 = x0
+            rw [← hr, koszulPair_smul]
+            congr 1 <;> ring }
+      exact Module.Free.of_equiv e
+    · have hbot : (koszulRes R π).grade i = ⊥ := by
+        dsimp only [koszulRes]
+        simp only [h0, h1, ↓reduceIte]
+        rfl
+      haveI : Subsingleton ((koszulRes R π).grade i) := by
+        rw [hbot]
+        infer_instance
+      exact Module.Free.of_subsingleton R _
 
-/-- Over a DVR, an irreducible element generates the maximal ideal. -/
-theorem span_irreducible_eq_maximalIdeal {R : Type} [CommRing R] [IsDomain R]
-    [IsDiscreteValuationRing R] {π : R} (hπ : Irreducible π) :
-    Ideal.span {π} = IsLocalRing.maximalIdeal R := by
-  obtain ⟨ϖ, hϖ⟩ := IsPrincipalIdealRing.principal (IsLocalRing.maximalIdeal R)
+private lemma koszulAug_isQuasiIso (R : Type) [CommRing R] [IsDomain R]
+    [IsDiscreteValuationRing R] (π : R) (hπ : Irreducible π) :
+    (koszulAug R π ((IsLocalRing.mem_maximalIdeal π).mpr hπ.not_isUnit)).IsQuasiIso := by
   have hπ_mem : π ∈ IsLocalRing.maximalIdeal R :=
     (IsLocalRing.mem_maximalIdeal π).mpr hπ.not_isUnit
-  rw [hϖ, Ideal.mem_span_singleton] at hπ_mem
-  rcases hπ_mem with ⟨u, hu⟩
-  have hϖ_not_unit : ¬ IsUnit ϖ := by
-    intro hunit
-    apply (IsLocalRing.maximalIdeal.isMaximal (R := R)).ne_top
-    rw [hϖ]
-    exact Ideal.span_singleton_eq_top.mpr hunit
-  have hu_unit : IsUnit u := (hπ.isUnit_or_isUnit hu).resolve_left hϖ_not_unit
-  rw [hϖ, hu]
-  exact Ideal.span_singleton_mul_right_unit hu_unit ϖ
-
-/-- The Koszul augmentation `koszulRes R π ⟶ asDGAlg R (ResidueField R)` is a quasi-isomorphism. -/
-theorem koszulAug_isQuasiIso (R : Type) [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
-    (π : R) (hπ : Irreducible π) :
-    (koszulAug R π ((IsLocalRing.mem_maximalIdeal π).mpr hπ.not_isUnit)).IsQuasiIso := by
+  have hmax : IsLocalRing.maximalIdeal R = Ideal.span {π} :=
+    (IsDiscreteValuationRing.irreducible_iff_uniformizer π).mp hπ
   intro n
-  let f := koszulAug R π ((IsLocalRing.mem_maximalIdeal π).mpr hπ.not_isUnit)
-  by_cases hn0 : n = 0
-  · subst hn0
+  by_cases h0 : n = 0
+  · subst h0
     constructor
     · intro x y hxy
-      obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ x
-      obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective _ y
-      have hdiff : ((dgAlgCohomMap f 0) (Submodule.Quotient.mk (x - y))) = 0 := by
-        rw [Submodule.Quotient.mk_sub, map_sub, hxy, sub_self]
-      change Submodule.Quotient.mk _ = (0 : dgAlgCohom (asDGAlg R (IsLocalRing.ResidueField R)) 0) at hdiff
-      rw [Submodule.Quotient.mk_eq_zero] at hdiff
-      rcases hdiff with ⟨u, hu, hux⟩
-      have hu0 : u = 0 :=
-        (mem_asDGAlg_other (IsLocalRing.ResidueField R) (by decide) u).mp hu
-      have hres0 : IsLocalRing.residue R (x.1.1.c0 - y.1.1.c0) = 0 := by
-        change (0 : IsLocalRing.ResidueField R) = IsLocalRing.residue R (x.1.1.c0 - y.1.1.c0) at hux
-        exact hux.symm
-      have hmem : x.1.1.c0 - y.1.1.c0 ∈ IsLocalRing.maximalIdeal R :=
-        (IsLocalRing.residue_eq_zero_iff _).mp hres0
-      rw [← span_irreducible_eq_maximalIdeal hπ, Ideal.mem_span_singleton] at hmem
-      rcases hmem with ⟨c, hc⟩
+      rcases Quotient.exists_rep x with ⟨a, rfl⟩
+      rcases Quotient.exists_rep y with ⟨b, rfl⟩
+      change (Submodule.Quotient.mk a : dgAlgCohom (koszulRes R π) 0) = Submodule.Quotient.mk b
       rw [Submodule.Quotient.eq]
-      refine ⟨KoszulPair.mk 0 c, ?_, ?_⟩
-      · exact (mem_koszulRes_neg_one π (KoszulPair.mk 0 c)).mpr ⟨c, by
-          rw [show ∀ (s : R) (x : KoszulPair R), s • x = ⟨s * x.c0, s * x.c1⟩ from fun _ _ => rfl]
-          congr 1 <;> ring⟩
-      · rcases (mem_koszulRes_zero π x.1.1).mp x.1.2 with ⟨rx, hrx⟩
-        rcases (mem_koszulRes_zero π y.1.1).mp y.1.2 with ⟨ry, hry⟩
-        rw [show ∀ (s : R) (x : KoszulPair R), s • x = ⟨s * x.c0, s * x.c1⟩ from fun _ _ => rfl] at hrx hry
-        have hrx' : x.1.1 = ⟨rx, 0⟩ := by rw [← hrx]; congr 1 <;> ring
-        have hry' : y.1.1 = ⟨ry, 0⟩ := by rw [← hry]; congr 1 <;> ring
-        change (koszulRes R π).d (KoszulPair.mk 0 c) = x.1.1 - y.1.1
-        rw [hrx', hry']
-        change KoszulPair.mk (c * π) 0 = KoszulPair.mk (rx - ry) (0 - 0)
-        have hcc : c * π = rx - ry := by
-          have hsub : x.1.1.c0 - y.1.1.c0 = rx - ry :=
-            congrArg KoszulPair.c0 (congrArg₂ (· - ·) hrx' hry')
-          rw [mul_comm, ← hc]
-          exact hsub
-        exact congrArg₂ KoszulPair.mk hcc (by ring)
-    · intro z
-      obtain ⟨z, rfl⟩ := Submodule.Quotient.mk_surjective _ z
-      obtain ⟨r, hr⟩ := IsLocalRing.residue_surjective z.1.1
-      have hx_mem : KoszulPair.mk r 0 ∈ (koszulRes R π).grade 0 :=
-        (mem_koszulRes_zero π (KoszulPair.mk r 0)).mpr ⟨r, by
-          rw [show ∀ (s : R) (x : KoszulPair R), s • x = ⟨s * x.c0, s * x.c1⟩ from fun _ _ => rfl]
-          congr 1 <;> ring⟩
-      let x : dgAlgCocycle (koszulRes R π) 0 := ⟨⟨⟨r, 0⟩, hx_mem⟩,
-        congrArg₂ KoszulPair.mk (by ring) rfl⟩
-      refine ⟨Submodule.Quotient.mk x, ?_⟩
-      change Submodule.Quotient.mk _ = Submodule.Quotient.mk z
-      rw [Submodule.Quotient.eq]
-      refine ⟨0, zero_mem _, ?_⟩
-      rw [map_zero]
-      let zr : IsLocalRing.ResidueField R := z.1.1
-      change (0 : IsLocalRing.ResidueField R) = IsLocalRing.residue R r - zr
-      have hzr : IsLocalRing.residue R r = zr := hr
-      rw [← hzr, sub_self]
-  · by_cases hn1 : n = -1
-    · subst hn1
-      have hdom : Subsingleton (dgAlgCohom (koszulRes R π) (-1)) := by
-        refine ⟨fun a b => ?_⟩
-        obtain ⟨a, rfl⟩ := Submodule.Quotient.mk_surjective _ a
-        obtain ⟨b, rfl⟩ := Submodule.Quotient.mk_surjective _ b
-        have hzero : ∀ z : dgAlgCocycle (koszulRes R π) (-1), z = 0 := by
-          intro ⟨⟨z, hz⟩, hdz⟩
-          rcases (mem_koszulRes_neg_one π z).mp hz with ⟨r, rfl⟩
-          have hrpi : r * π = 0 := by
-            have := congrArg KoszulPair.c0 hdz
-            change ((r * 1) * π : R) = 0 at this
-            rwa [mul_one] at this
-          have hr0 : r = 0 := (mul_eq_zero.mp hrpi).resolve_right hπ.ne_zero
-          apply Subtype.ext
-          apply Subtype.ext
-          change r • KoszulPair.mk (0 : R) 1 = 0
-          rw [hr0, zero_smul]
-        rw [hzero a, hzero b]
-      have hcod : Subsingleton (dgAlgCohom (asDGAlg R (IsLocalRing.ResidueField R)) (-1)) := by
-        refine ⟨fun a b => ?_⟩
-        obtain ⟨a, rfl⟩ := Submodule.Quotient.mk_surjective _ a
-        obtain ⟨b, rfl⟩ := Submodule.Quotient.mk_surjective _ b
-        have hzero : ∀ z : dgAlgCocycle (asDGAlg R (IsLocalRing.ResidueField R)) (-1), z = 0 := by
-          intro ⟨⟨z, hz⟩, _⟩
-          apply Subtype.ext; apply Subtype.ext
-          exact (mem_asDGAlg_other (IsLocalRing.ResidueField R) (by decide) z).mp hz
-        rw [hzero a, hzero b]
-      exact ⟨fun a b _ => hdom.elim a b, fun y => ⟨0, hcod.elim _ _⟩⟩
-    · have hdom : Subsingleton (dgAlgCohom (koszulRes R π) n) := by
-        refine ⟨fun a b => ?_⟩
-        obtain ⟨a, rfl⟩ := Submodule.Quotient.mk_surjective _ a
-        obtain ⟨b, rfl⟩ := Submodule.Quotient.mk_surjective _ b
-        have hzero : ∀ z : dgAlgCocycle (koszulRes R π) n, z = 0 := by
-          intro ⟨⟨z, hz⟩, _⟩
-          apply Subtype.ext; apply Subtype.ext
-          exact (mem_koszulRes_other π hn0 hn1 z).mp hz
-        rw [hzero a, hzero b]
-      have hcod : Subsingleton (dgAlgCohom (asDGAlg R (IsLocalRing.ResidueField R)) n) := by
-        refine ⟨fun a b => ?_⟩
-        obtain ⟨a, rfl⟩ := Submodule.Quotient.mk_surjective _ a
-        obtain ⟨b, rfl⟩ := Submodule.Quotient.mk_surjective _ b
-        have hzero : ∀ z : dgAlgCocycle (asDGAlg R (IsLocalRing.ResidueField R)) n, z = 0 := by
-          intro ⟨⟨z, hz⟩, _⟩
-          apply Subtype.ext; apply Subtype.ext
-          exact (mem_asDGAlg_other (IsLocalRing.ResidueField R) hn0 z).mp hz
-        rw [hzero a, hzero b]
-      exact ⟨fun a b _ => hdom.elim a b, fun y => ⟨0, hcod.elim _ _⟩⟩
+      let a0 : KoszulPair R := a.1.1
+      let b0 : KoszulPair R := b.1.1
+      have ha : a0 ∈ Submodule.span R {KoszulPair.mk (1 : R) 0} := a.1.2
+      have hb : b0 ∈ Submodule.span R {KoszulPair.mk (1 : R) 0} := b.1.2
+      rw [Submodule.mem_span_singleton] at ha hb
+      rcases ha with ⟨ra, hra⟩
+      rcases hb with ⟨rb, hrb⟩
+      have hres : IsLocalRing.residue R (a0.c0 - b0.c0) = 0 := by
+        have hq : Submodule.Quotient.mk
+            (⟨⟨IsLocalRing.residue R a0.c0, trivial⟩, rfl⟩ :
+              dgAlgCocycle (asDGAlg R (IsLocalRing.ResidueField R)) 0) =
+            Submodule.Quotient.mk
+            (⟨⟨IsLocalRing.residue R b0.c0, trivial⟩, rfl⟩ :
+              dgAlgCocycle (asDGAlg R (IsLocalRing.ResidueField R)) 0) := hxy
+        rw [Submodule.Quotient.eq] at hq
+        rcases hq with ⟨u, _, hu⟩
+        have hzero : (0 : IsLocalRing.ResidueField R) =
+            IsLocalRing.residue R a0.c0 - IsLocalRing.residue R b0.c0 := hu
+        rw [map_sub, ← hzero]
+      have hmem : a0.c0 - b0.c0 ∈ Ideal.span {π} := by
+        rw [← hmax]
+        exact (IsLocalRing.residue_eq_zero_iff _).mp hres
+      rw [Ideal.mem_span_singleton] at hmem
+      rcases hmem with ⟨q, hq⟩
+      refine ⟨KoszulPair.mk 0 q, ?_, ?_⟩
+      · change KoszulPair.mk 0 q ∈ Submodule.span R {KoszulPair.mk (0 : R) 1}
+        rw [Submodule.mem_span_singleton]
+        exact ⟨q, by rw [koszulPair_smul]; congr 1 <;> ring⟩
+      · change KoszulPair.mk (q * π) 0 = a0 - b0
+        have ha0 : a0 = ⟨ra, 0⟩ := by rw [← hra, koszulPair_smul]; congr 1 <;> ring
+        have hb0 : b0 = ⟨rb, 0⟩ := by rw [← hrb, koszulPair_smul]; congr 1 <;> ring
+        rw [ha0, hb0] at hq ⊢
+        change KoszulPair.mk (q * π) 0 = KoszulPair.mk (ra - rb) (0 - 0)
+        congr 1
+        · rw [hq, mul_comm]
+        · ring
+    · intro y
+      rcases Quotient.exists_rep y with ⟨b, rfl⟩
+      rcases IsLocalRing.residue_surjective b.1.1 with ⟨r, hr⟩
+      let a : dgAlgCocycle (koszulRes R π) 0 :=
+        ⟨⟨⟨r, 0⟩, by
+          change KoszulPair.mk r 0 ∈ Submodule.span R {KoszulPair.mk (1 : R) 0}
+          rw [Submodule.mem_span_singleton]
+          exact ⟨r, by rw [koszulPair_smul]; congr 1 <;> ring⟩⟩, by
+          change KoszulPair.mk (0 * π) 0 = 0
+          rw [zero_mul]; rfl⟩
+      refine ⟨Submodule.Quotient.mk a, ?_⟩
+      change Submodule.Quotient.mk
+        (⟨⟨IsLocalRing.residue R r, trivial⟩, rfl⟩ :
+          dgAlgCocycle (asDGAlg R (IsLocalRing.ResidueField R)) 0) = Submodule.Quotient.mk b
+      congr 1
+      ext
+      exact hr
+  · by_cases h1 : n = -1
+    · subst h1
+      have hsub1 : Subsingleton (dgAlgCohom (koszulRes R π) (-1)) := by
+        refine ⟨fun x y => ?_⟩
+        rcases Quotient.exists_rep x with ⟨a, rfl⟩
+        rcases Quotient.exists_rep y with ⟨b, rfl⟩
+        congr 1
+        ext
+        let a0 : KoszulPair R := a.1.1
+        let b0 : KoszulPair R := b.1.1
+        have ha : a0 ∈ Submodule.span R {KoszulPair.mk (0 : R) 1} := by
+          have hx : a0 ∈ (koszulRes R π).grade (-1) := a.1.2
+          dsimp only [koszulRes] at hx
+          simp only [show (-1 : ℤ) ≠ 0 by decide, ↓reduceIte] at hx
+          exact hx
+        have hb : b0 ∈ Submodule.span R {KoszulPair.mk (0 : R) 1} := by
+          have hx : b0 ∈ (koszulRes R π).grade (-1) := b.1.2
+          dsimp only [koszulRes] at hx
+          simp only [show (-1 : ℤ) ≠ 0 by decide, ↓reduceIte] at hx
+          exact hx
+        rw [Submodule.mem_span_singleton] at ha hb
+        rcases ha with ⟨ra, hra⟩
+        rcases hb with ⟨rb, hrb⟩
+        have hda : a0.c1 * π = 0 := congrArg KoszulPair.c0 a.2
+        have hdb : b0.c1 * π = 0 := congrArg KoszulPair.c0 b.2
+        have ha1 : a0.c1 = 0 := (mul_eq_zero.mp hda).resolve_right hπ.ne_zero
+        have hb1 : b0.c1 = 0 := (mul_eq_zero.mp hdb).resolve_right hπ.ne_zero
+        have ha0 : a0 = 0 := by
+          rw [← hra, koszulPair_smul] at ha1 ⊢
+          have : ra = 0 := by simpa using ha1
+          subst this; congr 1 <;> ring
+        have hb0 : b0 = 0 := by
+          rw [← hrb, koszulPair_smul] at hb1 ⊢
+          have : rb = 0 := by simpa using hb1
+          subst this; congr 1 <;> ring
+        change a0 = b0
+        rw [ha0, hb0]
+      have hsub2 : Subsingleton (dgAlgCohom (asDGAlg R (IsLocalRing.ResidueField R)) (-1)) := by
+        refine ⟨fun x y => ?_⟩
+        rcases Quotient.exists_rep x with ⟨a, rfl⟩
+        rcases Quotient.exists_rep y with ⟨b, rfl⟩
+        congr 1
+        ext
+        let a0 : IsLocalRing.ResidueField R := a.1.1
+        let b0 : IsLocalRing.ResidueField R := b.1.1
+        have ha : a0 = 0 := by
+          have hx : a0 ∈ (asDGAlg R (IsLocalRing.ResidueField R)).grade (-1) := a.1.2
+          dsimp only [asDGAlg] at hx
+          simp only [show (-1 : ℤ) ≠ 0 by decide, ↓reduceIte, Submodule.mem_bot] at hx
+          exact hx
+        have hb : b0 = 0 := by
+          have hx : b0 ∈ (asDGAlg R (IsLocalRing.ResidueField R)).grade (-1) := b.1.2
+          dsimp only [asDGAlg] at hx
+          simp only [show (-1 : ℤ) ≠ 0 by decide, ↓reduceIte, Submodule.mem_bot] at hx
+          exact hx
+        change a0 = b0
+        rw [ha, hb]
+      exact ⟨fun _ _ _ => Subsingleton.elim _ _, fun y => ⟨0, Subsingleton.elim _ _⟩⟩
+    · have hsub1 : Subsingleton (dgAlgCohom (koszulRes R π) n) := by
+        refine ⟨fun x y => ?_⟩
+        rcases Quotient.exists_rep x with ⟨a, rfl⟩
+        rcases Quotient.exists_rep y with ⟨b, rfl⟩
+        congr 1
+        ext
+        let a0 : KoszulPair R := a.1.1
+        let b0 : KoszulPair R := b.1.1
+        have ha : a0 = 0 := by
+          have hx : a0 ∈ (koszulRes R π).grade n := a.1.2
+          dsimp only [koszulRes] at hx
+          simp only [h0, h1, ↓reduceIte, Submodule.mem_bot] at hx
+          exact hx
+        have hb : b0 = 0 := by
+          have hx : b0 ∈ (koszulRes R π).grade n := b.1.2
+          dsimp only [koszulRes] at hx
+          simp only [h0, h1, ↓reduceIte, Submodule.mem_bot] at hx
+          exact hx
+        change a0 = b0
+        rw [ha, hb]
+      have hsub2 : Subsingleton (dgAlgCohom (asDGAlg R (IsLocalRing.ResidueField R)) n) := by
+        refine ⟨fun x y => ?_⟩
+        rcases Quotient.exists_rep x with ⟨a, rfl⟩
+        rcases Quotient.exists_rep y with ⟨b, rfl⟩
+        congr 1
+        ext
+        let a0 : IsLocalRing.ResidueField R := a.1.1
+        let b0 : IsLocalRing.ResidueField R := b.1.1
+        have ha : a0 = 0 := by
+          have hx : a0 ∈ (asDGAlg R (IsLocalRing.ResidueField R)).grade n := a.1.2
+          dsimp only [asDGAlg] at hx
+          simp only [h0, ↓reduceIte, Submodule.mem_bot] at hx
+          exact hx
+        have hb : b0 = 0 := by
+          have hx : b0 ∈ (asDGAlg R (IsLocalRing.ResidueField R)).grade n := b.1.2
+          dsimp only [asDGAlg] at hx
+          simp only [h0, ↓reduceIte, Submodule.mem_bot] at hx
+          exact hx
+        change a0 = b0
+        rw [ha, hb]
+      exact ⟨fun _ _ _ => Subsingleton.elim _ _, fun y => ⟨0, Subsingleton.elim _ _⟩⟩
 
-theorem koszulTensorMap_d {R : Type} [CommRing R] (π : R) (a b : (koszulRes R π).carrier) :
+private lemma koszulTensorMap_d (R : Type) [CommRing R] (π : R)
+    (a b : (koszulRes R π).carrier) :
     (koszulEnv R π).d (koszulTensorMap R π a b) =
       koszulTensorMap R π ((koszulRes R π).d a) b +
       koszulTensorMap R π ((koszulRes R π).sign a) ((koszulRes R π).d b) := by
-  rcases a with ⟨a0, a1⟩
-  rcases b with ⟨b0, b1⟩
+  rcases a with ⟨a0, a1⟩; rcases b with ⟨b0, b1⟩
   change KoszulQuad.mk ((a1 * b0 + a0 * b1) * π) (-(a1 * b1 * π)) (a1 * b1 * π) 0 =
-    KoszulQuad.mk ((a1 * π) * b0 + a0 * (b1 * π)) (0 * b0 + (-a1) * (b1 * π))
-      ((a1 * π) * b1 + a0 * 0) (0 * b1 + (-a1) * 0)
+    (KoszulQuad.mk (a1 * π * b0) (0 * b0) (a1 * π * b1) (0 * b1) : KoszulQuad R) +
+    KoszulQuad.mk (a0 * (b1 * π)) ((-a1) * (b1 * π)) (a0 * 0) ((-a1) * 0)
+  rw [koszulQuad_add]
   congr 1 <;> ring
 
-theorem koszulTensorMap_mul {R : Type} [CommRing R] (π : R) {i j : ℤ}
+private lemma koszulTensorMap_mul (R : Type) [CommRing R] (π : R) {i j : ℤ}
     (a b c d : (koszulRes R π).carrier)
     (hb : b ∈ (koszulRes R π).grade i) (hc : c ∈ (koszulRes R π).grade j) :
     koszulTensorMap R π a b * koszulTensorMap R π c d =
       (if (i * j) % 2 = 0 then (1 : ℤ) else -1) • koszulTensorMap R π (a * c) (b * d) := by
-  have h0P : ∀ r : R, r • KoszulPair.mk 1 0 = KoszulPair.mk r 0 := fun r => by
-    change KoszulPair.mk (r * 1) (r * 0) = KoszulPair.mk r 0
-    rw [mul_one, mul_zero]
-  have h1P : ∀ r : R, r • KoszulPair.mk 0 1 = KoszulPair.mk 0 r := fun r => by
-    change KoszulPair.mk (r * 0) (r * 1) = KoszulPair.mk 0 r
-    rw [mul_zero, mul_one]
-  have hmulQ : ∀ x y : (koszulEnv R π).carrier, x * y =
-      ⟨x.c0 * y.c0, x.c0 * y.c1 + x.c1 * y.c0, x.c0 * y.c2 + x.c2 * y.c0,
-        x.c0 * y.c12 + x.c12 * y.c0 + x.c1 * y.c2 - x.c2 * y.c1⟩ := fun _ _ => rfl
-  have hmulP : ∀ x y : (koszulRes R π).carrier, x * y =
-      ⟨x.c0 * y.c0, x.c0 * y.c1 + x.c1 * y.c0⟩ := fun _ _ => rfl
-  have hnegQ : ∀ x : (koszulEnv R π).carrier, -x = ⟨-x.c0, -x.c1, -x.c2, -x.c12⟩ := fun _ => rfl
-  have hkt : ∀ x y : (koszulRes R π).carrier, koszulTensorMap R π x y =
-      ⟨x.c0 * y.c0, x.c1 * y.c0, x.c0 * y.c1, x.c1 * y.c1⟩ := fun _ _ => rfl
+  let b0 : KoszulPair R := b
+  let c0 : KoszulPair R := c
   by_cases hi : i = 0 ∨ i = -1
   · by_cases hj : j = 0 ∨ j = -1
     · rcases hi with rfl | rfl <;> rcases hj with rfl | rfl
-      · rcases (mem_koszulRes_zero π b).mp hb with ⟨rb, hrb⟩
-        rcases (mem_koszulRes_zero π c).mp hc with ⟨rc, hrc⟩
-        rw [h0P] at hrb hrc
-        have hb' : b = KoszulPair.mk rb 0 := hrb.symm
-        have hc' : c = KoszulPair.mk rc 0 := hrc.symm
-        simp only [mul_zero, Int.zero_emod, ↓reduceIte, one_zsmul]
-        rw [hmulQ, hmulP, hmulP]
-        simp_rw [hkt]
-        rw [hb', hc']
-        congr 1 <;> ring
-      · rcases (mem_koszulRes_zero π b).mp hb with ⟨rb, hrb⟩
-        rcases (mem_koszulRes_neg_one π c).mp hc with ⟨rc, hrc⟩
-        rw [h0P] at hrb; rw [h1P] at hrc
-        have hb' : b = KoszulPair.mk rb 0 := hrb.symm
-        have hc' : c = KoszulPair.mk 0 rc := hrc.symm
-        simp only [zero_mul, Int.zero_emod, ↓reduceIte, one_zsmul]
-        rw [hmulQ, hmulP, hmulP]
-        simp_rw [hkt]
-        rw [hb', hc']
-        congr 1 <;> ring
-      · rcases (mem_koszulRes_neg_one π b).mp hb with ⟨rb, hrb⟩
-        rcases (mem_koszulRes_zero π c).mp hc with ⟨rc, hrc⟩
-        rw [h1P] at hrb; rw [h0P] at hrc
-        have hb' : b = KoszulPair.mk 0 rb := hrb.symm
-        have hc' : c = KoszulPair.mk rc 0 := hrc.symm
-        simp only [mul_zero, Int.zero_emod, ↓reduceIte, one_zsmul]
-        rw [hmulQ, hmulP, hmulP]
-        simp_rw [hkt]
-        rw [hb', hc']
-        congr 1 <;> ring
-      · rcases (mem_koszulRes_neg_one π b).mp hb with ⟨rb, hrb⟩
-        rcases (mem_koszulRes_neg_one π c).mp hc with ⟨rc, hrc⟩
-        rw [h1P] at hrb hrc
-        have hb' : b = KoszulPair.mk 0 rb := hrb.symm
-        have hc' : c = KoszulPair.mk 0 rc := hrc.symm
-        simp only [show ((-1 : ℤ) * (-1 : ℤ)) % 2 ≠ 0 by decide, ↓reduceIte, neg_one_zsmul]
-        rw [hmulQ, hnegQ]
-        simp_rw [hkt]
-        rw [hmulP, hmulP, hb', hc']
-        congr 1 <;> ring
+      · simp only [show (0 : ℤ) * 0 % 2 = 0 by decide, ↓reduceIte, one_smul]
+        have hb' : b0 ∈ Submodule.span R {KoszulPair.mk (1 : R) 0} := hb
+        have hc' : c0 ∈ Submodule.span R {KoszulPair.mk (1 : R) 0} := hc
+        rw [Submodule.mem_span_singleton] at hb' hc'
+        rcases hb' with ⟨rb, hrb⟩; rcases hc' with ⟨rc, hrc⟩
+        have hb_eq : b = KoszulPair.mk rb 0 := by
+          change b0 = _; rw [← hrb, koszulPair_smul]; congr 1 <;> ring
+        have hc_eq : c = KoszulPair.mk rc 0 := by
+          change c0 = _; rw [← hrc, koszulPair_smul]; congr 1 <;> ring
+        rw [hb_eq, hc_eq]
+        rcases a with ⟨a0, a1⟩; rcases d with ⟨d0, d1⟩
+        change (KoszulQuad.mk (a0 * rb) (a1 * rb) (a0 * 0) (a1 * 0) : KoszulQuad R) *
+            KoszulQuad.mk (rc * d0) (0 * d0) (rc * d1) (0 * d1) =
+          KoszulQuad.mk ((a0 * rc) * (rb * d0)) ((a0 * 0 + a1 * rc) * (rb * d0))
+            ((a0 * rc) * (rb * d1 + 0 * d0)) ((a0 * 0 + a1 * rc) * (rb * d1 + 0 * d0))
+        rw [koszulQuad_mul]; congr 1 <;> ring
+      · simp only [show (0 : ℤ) * (-1) % 2 = 0 by decide, ↓reduceIte, one_smul]
+        have hb' : b0 ∈ Submodule.span R {KoszulPair.mk (1 : R) 0} := hb
+        have hc' : c0 ∈ Submodule.span R {KoszulPair.mk (0 : R) 1} := by
+          dsimp only [koszulRes] at hc
+          simp only [show (-1 : ℤ) ≠ 0 by decide, ↓reduceIte] at hc
+          exact hc
+        rw [Submodule.mem_span_singleton] at hb' hc'
+        rcases hb' with ⟨rb, hrb⟩; rcases hc' with ⟨rc, hrc⟩
+        have hb_eq : b = KoszulPair.mk rb 0 := by
+          change b0 = _; rw [← hrb, koszulPair_smul]; congr 1 <;> ring
+        have hc_eq : c = KoszulPair.mk 0 rc := by
+          change c0 = _; rw [← hrc, koszulPair_smul]; congr 1 <;> ring
+        rw [hb_eq, hc_eq]
+        rcases a with ⟨a0, a1⟩; rcases d with ⟨d0, d1⟩
+        change (KoszulQuad.mk (a0 * rb) (a1 * rb) (a0 * 0) (a1 * 0) : KoszulQuad R) *
+            KoszulQuad.mk (0 * d0) (rc * d0) (0 * d1) (rc * d1) =
+          KoszulQuad.mk ((a0 * 0) * (rb * d0)) ((a0 * rc + a1 * 0) * (rb * d0))
+            ((a0 * 0) * (rb * d1 + 0 * d0)) ((a0 * rc + a1 * 0) * (rb * d1 + 0 * d0))
+        rw [koszulQuad_mul]; congr 1 <;> ring
+      · simp only [show (-1 : ℤ) * 0 % 2 = 0 by decide, ↓reduceIte, one_smul]
+        have hb' : b0 ∈ Submodule.span R {KoszulPair.mk (0 : R) 1} := by
+          dsimp only [koszulRes] at hb
+          simp only [show (-1 : ℤ) ≠ 0 by decide, ↓reduceIte] at hb
+          exact hb
+        have hc' : c0 ∈ Submodule.span R {KoszulPair.mk (1 : R) 0} := hc
+        rw [Submodule.mem_span_singleton] at hb' hc'
+        rcases hb' with ⟨rb, hrb⟩; rcases hc' with ⟨rc, hrc⟩
+        have hb_eq : b = KoszulPair.mk 0 rb := by
+          change b0 = _; rw [← hrb, koszulPair_smul]; congr 1 <;> ring
+        have hc_eq : c = KoszulPair.mk rc 0 := by
+          change c0 = _; rw [← hrc, koszulPair_smul]; congr 1 <;> ring
+        rw [hb_eq, hc_eq]
+        rcases a with ⟨a0, a1⟩; rcases d with ⟨d0, d1⟩
+        change (KoszulQuad.mk (a0 * 0) (a1 * 0) (a0 * rb) (a1 * rb) : KoszulQuad R) *
+            KoszulQuad.mk (rc * d0) (0 * d0) (rc * d1) (0 * d1) =
+          KoszulQuad.mk ((a0 * rc) * (0 * d0)) ((a0 * 0 + a1 * rc) * (0 * d0))
+            ((a0 * rc) * (0 * d1 + rb * d0)) ((a0 * 0 + a1 * rc) * (0 * d1 + rb * d0))
+        rw [koszulQuad_mul]; congr 1 <;> ring
+      · simp only [show (-1 : ℤ) * (-1) % 2 ≠ 0 by decide, ↓reduceIte, neg_one_zsmul]
+        have hb' : b0 ∈ Submodule.span R {KoszulPair.mk (0 : R) 1} := by
+          dsimp only [koszulRes] at hb
+          simp only [show (-1 : ℤ) ≠ 0 by decide, ↓reduceIte] at hb
+          exact hb
+        have hc' : c0 ∈ Submodule.span R {KoszulPair.mk (0 : R) 1} := by
+          dsimp only [koszulRes] at hc
+          simp only [show (-1 : ℤ) ≠ 0 by decide, ↓reduceIte] at hc
+          exact hc
+        rw [Submodule.mem_span_singleton] at hb' hc'
+        rcases hb' with ⟨rb, hrb⟩; rcases hc' with ⟨rc, hrc⟩
+        have hb_eq : b = KoszulPair.mk 0 rb := by
+          change b0 = _; rw [← hrb, koszulPair_smul]; congr 1 <;> ring
+        have hc_eq : c = KoszulPair.mk 0 rc := by
+          change c0 = _; rw [← hrc, koszulPair_smul]; congr 1 <;> ring
+        rw [hb_eq, hc_eq]
+        rcases a with ⟨a0, a1⟩; rcases d with ⟨d0, d1⟩
+        change (KoszulQuad.mk (a0 * 0) (a1 * 0) (a0 * rb) (a1 * rb) : KoszulQuad R) *
+            KoszulQuad.mk (0 * d0) (rc * d0) (0 * d1) (rc * d1) =
+          -(KoszulQuad.mk ((a0 * 0) * (0 * d0)) ((a0 * rc + a1 * 0) * (0 * d0))
+            ((a0 * 0) * (0 * d1 + rb * d0)) ((a0 * rc + a1 * 0) * (0 * d1 + rb * d0)) : KoszulQuad R)
+        rw [koszulQuad_mul, koszulQuad_neg]; congr 1 <;> ring
     · push Not at hj
-      have hc0 : c = (0 : (koszulRes R π).carrier) := (mem_koszulRes_other π hj.1 hj.2 c).mp hc
-      rw [hc0]
-      have h0L : koszulTensorMap R π 0 d = 0 := by
-        cases d
-        change KoszulQuad.mk (0 * _) (0 * _) (0 * _) (0 * _) = KoszulQuad.mk 0 0 0 0
-        congr 1 <;> ring
-      have h0R : koszulTensorMap R π a b * 0 = 0 := mul_zero _
-      have h0L' : koszulTensorMap R π (a * 0) (b * d) = 0 := by
-        rw [mul_zero]
-        cases b; cases d
-        change KoszulQuad.mk (0 * _) (0 * _) (0 * _) (0 * _) = KoszulQuad.mk 0 0 0 0
-        congr 1 <;> ring
-      rw [h0L, h0R, h0L', smul_zero]
+      have hc0 : c = 0 := by
+        dsimp only [koszulRes] at hc
+        simp only [hj.1, hj.2, ↓reduceIte, Submodule.mem_bot] at hc
+        exact hc
+      subst hc0
+      have hL : koszulTensorMap R π 0 d = 0 := by
+        rw [map_zero]; rfl
+      rw [hL, mul_zero, mul_zero, map_zero, LinearMap.zero_apply, smul_zero]
   · push Not at hi
-    have hb0 : b = (0 : (koszulRes R π).carrier) := (mem_koszulRes_other π hi.1 hi.2 b).mp hb
-    rw [hb0]
-    have h0L : koszulTensorMap R π a 0 = 0 := by
-      cases a
-      change KoszulQuad.mk (_ * 0) (_ * 0) (_ * 0) (_ * 0) = KoszulQuad.mk 0 0 0 0
-      congr 1 <;> ring
-    have h0R : 0 * koszulTensorMap R π c d = 0 := zero_mul _
-    have h0L' : koszulTensorMap R π (a * c) (0 * d) = 0 := by
-      rw [zero_mul]
-      cases a; cases c
-      change KoszulQuad.mk (_ * 0) (_ * 0) (_ * 0) (_ * 0) = KoszulQuad.mk 0 0 0 0
-      congr 1 <;> ring
-    rw [h0L, h0R, h0L', smul_zero]
+    have hb0 : b = 0 := by
+      dsimp only [koszulRes] at hb
+      simp only [hi.1, hi.2, ↓reduceIte, Submodule.mem_bot] at hb
+      exact hb
+    subst hb0
+    rw [map_zero, zero_mul, zero_mul, map_zero, smul_zero]
 
-end Basics
+end Part1To5
 
-section BarInvariant
+section DerivedResolutionFunctor
 
-/-- The degree `-1` cycle `δ = e₁ - e₂` in `koszulEnv R π`. -/
-def deltaElem {R : Type} [CommRing R] (π : R) : (koszulEnv R π).carrier :=
-  ⟨0, 1, -1, 0⟩
+variable {R : Type} [CommRing R] {π : R}
 
-theorem deltaElem_mem {R : Type} [CommRing R] (π : R) :
-    deltaElem π ∈ (koszulEnv R π).grade (-1) :=
-  (mem_koszulEnv_neg_one π ⟨0, 1, -1, 0⟩).mpr ⟨1, -1, by
-    simp_rw [show ∀ (s : R) (x : KoszulQuad R), s • x = ⟨s * x.c0, s * x.c1, s * x.c2, s * x.c12⟩ from
-        fun _ _ => rfl,
-      show ∀ x y : KoszulQuad R, x + y = ⟨x.c0 + y.c0, x.c1 + y.c1, x.c2 + y.c2, x.c12 + y.c12⟩ from
-        fun _ _ => rfl]
-    congr 1 <;> ring⟩
+/-- The degree -1 cocycle `z = e₂ - e₁` in `koszulEnv R π`. -/
+def zElem (R : Type) [CommRing R] (π : R) : (koszulEnv R π).carrier :=
+  KoszulQuad.mk 0 (-1) 1 0
 
-theorem deltaElem_d {R : Type} [CommRing R] (π : R) :
-    (koszulEnv R π).d (deltaElem π) = 0 := by
-  change KoszulQuad.mk ((1 + (-1 : R)) * π) (-(0 * π)) (0 * π) 0 = KoszulQuad.mk 0 0 0 0
+private lemma zElem_mem (R : Type) [CommRing R] (π : R) :
+    zElem R π ∈ (koszulEnv R π).grade (-1) := by
+  change KoszulQuad.mk (0 : R) (-1) 1 0 ∈
+    if (-1 : ℤ) = 0 then Submodule.span R {KoszulQuad.mk (1 : R) 0 0 0}
+    else Submodule.span R {KoszulQuad.mk (0 : R) 1 0 0, KoszulQuad.mk 0 0 1 0}
+  simp only [show (-1 : ℤ) ≠ 0 by decide, ↓reduceIte, Submodule.mem_span_pair]
+  exact ⟨-1, 1, by simp only [koszulQuad_smul, koszulQuad_add]; congr 1 <;> ring⟩
+
+private lemma zElem_d (R : Type) [CommRing R] (π : R) :
+    (koszulEnv R π).d (zElem R π) = 0 := by
+  change KoszulQuad.mk ((-1 + 1) * π) (-(0 * π)) (0 * π) 0 = 0
+  rw [koszulQuad_zero]
   congr 1 <;> ring
 
-theorem deltaElem_sign {R : Type} [CommRing R] (π : R) :
-    (koszulEnv R π).sign (deltaElem π) = - deltaElem π := by
-  change KoszulQuad.mk (0 : R) (-1) (-(-1)) 0 = KoszulQuad.mk (-0) (-1) (-(-1)) (-0)
+private lemma zElem_sign (R : Type) [CommRing R] (π : R) :
+    (koszulEnv R π).sign (zElem R π) = -(zElem R π) := by
+  change KoszulQuad.mk (0 : R) (-(-1)) (-1) 0 = -(KoszulQuad.mk 0 (-1) 1 0)
+  rw [koszulQuad_neg]
   congr 1 <;> ring
 
-theorem deltaElem_sq {R : Type} [CommRing R] (π : R) :
-    deltaElem π * deltaElem π = 0 := by
-  change KoszulQuad.mk ((0 : R) * 0) (0 * 1 + 1 * 0) (0 * (-1) + (-1) * 0)
-      (0 * 0 + 0 * 0 + 1 * (-1) - (-1) * 1) = KoszulQuad.mk 0 0 0 0
+private lemma zElem_sq (R : Type) [CommRing R] (π : R) :
+    zElem R π * zElem R π = 0 := by
+  change KoszulQuad.mk ((0 : R) * 0) (0 * (-1) + (-1) * 0) (0 * 1 + 1 * 0)
+      (0 * 0 + 0 * 0 + (-1) * 1 - 1 * (-1)) = KoszulQuad.mk 0 0 0 0
   congr 1 <;> ring
 
-/-- Differential on the bar complex `M ⊗_B k̃_P = ℕ →₀ M`. -/
-noncomputable def barDiff {R : Type} [CommRing R] {π : R} (M : DGMod (koszulEnv R π)) :
-    (ℕ →₀ M.carrier) →ₗ[R] (ℕ →₀ M.carrier) :=
-  Finsupp.lsum R fun m : ℕ =>
-    { toFun := fun x =>
-        Finsupp.single m (M.d x) +
-          (if m = 0 then 0 else Finsupp.single (m - 1) (deltaElem π • x))
-      map_add' := fun x y => by
-        by_cases hm : m = 0
-        · simp [hm, map_add]
-        · simp [hm, map_add, smul_add]; abel
-      map_smul' := fun r x => by
-        have hδ : deltaElem π • (r • x) = r • (deltaElem π • x) := by
-          rw [smul_comm]
-        by_cases hm : m = 0
-        · simp [hm, map_smul]
-        · simp [hm, map_smul, hδ, smul_add] }
+private lemma zElem_smul_comm (M : DGMod (koszulEnv R π)) (r : R) (m : M.carrier) :
+    zElem R π • (r • m) = r • (zElem R π • m) := by
+  rw [← algebraMap_smul (koszulEnv R π).carrier r m,
+    ← algebraMap_smul (koszulEnv R π).carrier r (zElem R π • m),
+    smul_smul, smul_smul, Algebra.commutes]
 
-theorem barDiff_single {R : Type} [CommRing R] {π : R} (M : DGMod (koszulEnv R π))
-    (m : ℕ) (x : M.carrier) :
-    barDiff M (Finsupp.single m x) =
-      Finsupp.single m (M.d x) +
-        (if m = 0 then 0 else Finsupp.single (m - 1) (deltaElem π • x)) := by
-  simp [barDiff]
+/-- Degree `i` of the Bar/Tate-style complex `T(M) = ⨁_{n : ℕ} M[2n]`. -/
+def tGrade (M : DGMod (koszulEnv R π)) (i : ℤ) : Submodule R (ℕ →₀ M.carrier) where
+  carrier := { f | ∀ n : ℕ, f n ∈ M.grade (i + 2 * (n : ℤ)) }
+  zero_mem' := fun _ => zero_mem _
+  add_mem' := fun hx hy n => add_mem (hx n) (hy n)
+  smul_mem' := fun r _ hx n => Submodule.smul_mem _ r (hx n)
 
-theorem barDiff_apply {R : Type} [CommRing R] {π : R} (M : DGMod (koszulEnv R π))
-    (g : ℕ →₀ M.carrier) (m : ℕ) :
-    barDiff M g m = M.d (g m) + deltaElem π • g (m + 1) := by
-  induction g using Finsupp.induction_linear with
-  | zero => simp
-  | add a b ha hb =>
-    simp only [map_add, Finsupp.coe_add, Pi.add_apply, smul_add, ha, hb]
+/-- Differential on `T(M)`: `(d_T f) n = M.d (f n) + z • f (n + 1)`. -/
+noncomputable def tDiff (M : DGMod (koszulEnv R π)) : (ℕ →₀ M.carrier) →ₗ[R] (ℕ →₀ M.carrier) where
+  toFun f :=
+    f.mapRange M.d (map_zero M.d) +
+    Finsupp.comapDomain Nat.succ (f.mapRange (fun m => zElem R π • m) (smul_zero _))
+      (Nat.succ_injective.injOn)
+  map_add' f g := by
+    ext n
+    simp only [Finsupp.add_apply, Finsupp.mapRange_apply, Finsupp.comapDomain_apply, map_add,
+      smul_add]
     abel
-  | single k x =>
-    rw [barDiff_single]
-    by_cases hk0 : k = 0
-    · subst hk0
-      simp only [↓reduceIte, add_zero, Finsupp.single_apply]
-      by_cases hm : 0 = m
-      · subst hm; simp
-      · have hne : 0 ≠ m + 1 := by omega
-        simp [hm, hne]
-    · obtain ⟨k', rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk0
-      simp only [Nat.succ_ne_zero, ↓reduceIte, Nat.add_sub_cancel, Finsupp.coe_add,
-        Pi.add_apply, Finsupp.single_apply]
-      by_cases hm1 : k' + 1 = m
-      · subst hm1
-        have hne1 : k' ≠ k' + 1 := by omega
-        have hne2 : k' + 1 ≠ k' + 2 := by omega
-        simp [hne1, hne2]
-      · by_cases hm2 : k' = m
-        · subst hm2
-          have hne : k' + 1 ≠ k' := by omega
-          simp [hne]
-        · have hne2 : k' + 1 ≠ m + 1 := by omega
-          simp [hm1, hm2, hne2]
+  map_smul' r f := by
+    ext n
+    simp only [Finsupp.add_apply, Finsupp.smul_apply, Finsupp.mapRange_apply,
+      Finsupp.comapDomain_apply, RingHom.id_apply, map_smul, zElem_smul_comm, smul_add]
 
-theorem barDiff_sq {R : Type} [CommRing R] {π : R} (M : DGMod (koszulEnv R π))
-    (g : ℕ →₀ M.carrier) : barDiff M (barDiff M g) = 0 := by
-  induction g using Finsupp.induction_linear with
-  | zero => simp
-  | add a b ha hb => simp [ha, hb]
-  | single m x =>
-    have hleib : M.d (deltaElem π • x) + deltaElem π • M.d x = 0 := by
-      rw [M.leibniz, deltaElem_d, zero_smul, zero_add, deltaElem_sign, neg_smul, neg_add_cancel]
-    have hsq : deltaElem π • (deltaElem π • x) = 0 := by
-      rw [← mul_smul, deltaElem_sq, zero_smul]
-    rw [barDiff_single]
-    by_cases hm0 : m = 0
-    · subst hm0
-      simp [barDiff_single, M.d_sq]
-    · obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hm0
-      simp only [Nat.succ_ne_zero, ↓reduceIte, map_add, barDiff_single,
-        M.d_sq, Finsupp.single_zero]
-      by_cases hk0 : k = 0
-      · subst hk0
-        simp only [↓reduceIte, zero_add, add_zero, Nat.add_sub_cancel]
-        rw [← Finsupp.single_add, add_comm, hleib, Finsupp.single_zero]
-      · obtain ⟨j, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk0
-        have hsub : j + 1 + 1 - 1 = j + 1 := by omega
-        simp only [hsub, Nat.succ_ne_zero, ↓reduceIte, hsq, Finsupp.single_zero, add_zero, zero_add]
-        rw [← Finsupp.single_add]
-        rw [add_comm (deltaElem π • M.d x), hleib, Finsupp.single_zero]
+private lemma tDiff_apply (M : DGMod (koszulEnv R π)) (f : ℕ →₀ M.carrier) (n : ℕ) :
+    tDiff M f n = M.d (f n) + zElem R π • f (n + 1) := by
+  simp [tDiff, Finsupp.add_apply, Finsupp.mapRange_apply, Finsupp.comapDomain_apply]
 
-/-- Degree `n` submodule of `ℕ →₀ M.carrier` for `M ⊗_B k̃_P`. -/
-def barGrade {R : Type} [CommRing R] {π : R} (M : DGMod (koszulEnv R π)) (n : ℤ) :
-    Submodule R (ℕ →₀ M.carrier) where
-  carrier := { g : ℕ →₀ M.carrier | ∀ m : ℕ, g m ∈ M.grade (n + 2 * (m : ℤ)) }
-  zero_mem' m := zero_mem _
-  add_mem' {a b} ha hb m := add_mem (ha m) (hb m)
-  smul_mem' r {a} ha m := Submodule.smul_mem _ r (ha m)
+private lemma tDiff_sq (M : DGMod (koszulEnv R π)) (f : ℕ →₀ M.carrier) :
+    tDiff M (tDiff M f) = 0 := by
+  ext n
+  simp only [tDiff_apply, Finsupp.zero_apply, map_add, M.d_sq, zero_add, M.leibniz,
+    zElem_d, zero_smul, zElem_sign, neg_smul, smul_add, smul_smul, zElem_sq, add_zero,
+    neg_add_cancel]
 
-theorem barDiff_mem {R : Type} [CommRing R] {π : R} {M : DGMod (koszulEnv R π)}
-    {n : ℤ} {g : ℕ →₀ M.carrier} (hg : g ∈ barGrade M n) :
-    barDiff M g ∈ barGrade M (n + 1) := by
-  intro m
-  rw [barDiff_apply]
-  have h1 : M.d (g m) ∈ M.grade ((n + 1) + 2 * (m : ℤ)) := by
-    have heq : (n + 2 * (m : ℤ)) + 1 = (n + 1) + 2 * (m : ℤ) := by omega
-    rw [← heq]
-    exact M.d_mem (hg m)
-  have h2 : deltaElem π • g (m + 1) ∈ M.grade ((n + 1) + 2 * (m : ℤ)) := by
-    have heq : (-1 : ℤ) + (n + 2 * ((m + 1 : ℕ) : ℤ)) = (n + 1) + 2 * (m : ℤ) := by
+private lemma tDiff_mem (M : DGMod (koszulEnv R π)) {i : ℤ} {f : ℕ →₀ M.carrier}
+    (hf : f ∈ tGrade M i) : tDiff M f ∈ tGrade M (i + 1) := by
+  intro n
+  rw [tDiff_apply]
+  refine add_mem ?_ ?_
+  · have h1 : (i + 2 * (n : ℤ)) + 1 = (i + 1) + 2 * (n : ℤ) := by omega
+    rw [← h1]
+    exact M.d_mem (hf n)
+  · have h2 : (-1 : ℤ) + (i + 2 * ((n + 1 : ℕ) : ℤ)) = (i + 1) + 2 * (n : ℤ) := by
       push_cast; omega
-    rw [← heq]
-    exact M.smul_mem (deltaElem_mem π) (hg (m + 1))
-  exact add_mem h1 h2
+    rw [← h2]
+    exact M.smul_mem (zElem_mem R π) (hf (n + 1))
 
-/-- Cocycle submodule of `barComplex M` in degree `n`. -/
-def barCocycle {R : Type} [CommRing R] {π : R} (M : DGMod (koszulEnv R π)) (n : ℤ) :
-    Submodule R (barGrade M n) where
-  carrier := { g : barGrade M n | barDiff M g.1 = 0 }
-  zero_mem' := by simp
-  add_mem' {a b} ha hb := by
-    change barDiff M (a.1 + b.1) = 0
-    rw [map_add, ha, hb, add_zero]
-  smul_mem' r {a} ha := by
-    change barDiff M (r • a.1) = 0
-    rw [map_smul, ha, smul_zero]
+private noncomputable def tMap {M N : DGMod (koszulEnv R π)} (φ : M ⟶ N) :
+    (ℕ →₀ M.carrier) →ₗ[R] (ℕ →₀ N.carrier) where
+  toFun f := f.mapRange φ.toLinearMap (map_zero _)
+  map_add' f g := by ext n; simp [map_add]
+  map_smul' r f := by
+    ext n
+    simp only [Finsupp.mapRange_apply, Finsupp.smul_apply, RingHom.id_apply]
+    rw [← algebraMap_smul (koszulEnv R π).carrier r (f n),
+      ← algebraMap_smul (koszulEnv R π).carrier r (φ.toLinearMap (f n)),
+      map_smul]
 
-/-- Coboundary submodule inside `barCocycle M n`. -/
-def barCoboundary {R : Type} [CommRing R] {π : R} (M : DGMod (koszulEnv R π)) (n : ℤ) :
-    Submodule R (barCocycle M n) where
-  carrier := { g : barCocycle M n | ∃ u ∈ barGrade M (n - 1), barDiff M u = g.1.1 }
-  zero_mem' := ⟨0, zero_mem _, map_zero _⟩
-  add_mem' := fun {a b} ⟨ua, hua, ha⟩ ⟨ub, hub, hb⟩ =>
-    ⟨ua + ub, add_mem hua hub, by rw [map_add, ha, hb]; rfl⟩
-  smul_mem' := fun r {a} ⟨u, hu, hu_eq⟩ =>
-    ⟨r • u, Submodule.smul_mem _ r hu, by rw [map_smul, hu_eq]; rfl⟩
+private lemma tMap_apply {M N : DGMod (koszulEnv R π)} (φ : M ⟶ N) (f : ℕ →₀ M.carrier) (n : ℕ) :
+    tMap φ f n = φ.toLinearMap (f n) := by
+  simp [tMap]
 
-noncomputable instance instAddCommGroupBarGrade {R : Type} [CommRing R] {π : R}
-    (M : DGMod (koszulEnv R π)) (n : ℤ) : AddCommGroup (barGrade M n) :=
-  Submodule.addCommGroup _
+private lemma tMap_grade {M N : DGMod (koszulEnv R π)} (φ : M ⟶ N) {i : ℤ}
+    {f : ℕ →₀ M.carrier} (hf : f ∈ tGrade M i) : tMap φ f ∈ tGrade N i :=
+  fun n => by rw [tMap_apply]; exact φ.grade_mem (hf n)
 
-noncomputable instance instAddCommGroupBarCocycle {R : Type} [CommRing R] {π : R}
-    (M : DGMod (koszulEnv R π)) (n : ℤ) : AddCommGroup (barCocycle M n) :=
-  Submodule.addCommGroup _
+private lemma tMap_comm_d {M N : DGMod (koszulEnv R π)} (φ : M ⟶ N) (f : ℕ →₀ M.carrier) :
+    tMap φ (tDiff M f) = tDiff N (tMap φ f) := by
+  ext n
+  simp only [tMap_apply, tDiff_apply, map_add, φ.comm_d, map_smul]
 
-/-- Cohomology of `M ⊗_B k̃_P` in degree `n`. -/
-abbrev barCohom {R : Type} [CommRing R] {π : R} (M : DGMod (koszulEnv R π)) (n : ℤ) : Type :=
-  barCocycle M n ⧸ barCoboundary M n
+/-- Cocycles of `T(M)` in degree `i`. -/
+def TCocycle (M : DGMod (koszulEnv R π)) (i : ℤ) : Type :=
+  { f : ℕ →₀ M.carrier // f ∈ tGrade M i ∧ tDiff M f = 0 }
 
-/-- Map on `barComplex` induced by a dg `B`-module morphism `f : M ⟶ N`. -/
-noncomputable def barMap {R : Type} [CommRing R] {π : R} {M N : DGMod (koszulEnv R π)}
-    (f : M ⟶ N) : (ℕ →₀ M.carrier) →ₗ[R] (ℕ →₀ N.carrier) :=
-  Finsupp.lsum R fun m : ℕ =>
-    { toFun := fun x => Finsupp.single m (f.toLinearMap x)
-      map_add' := fun x y => by simp [map_add, Finsupp.single_add]
-      map_smul' := fun r x => by
-        have hf : f.toLinearMap (r • x) = r • f.toLinearMap x := by
-          rw [← algebraMap_smul (koszulEnv R π).carrier r x,
-            ← algebraMap_smul (koszulEnv R π).carrier r (f.toLinearMap x)]
-          exact map_smul f.toLinearMap (algebraMap R (koszulEnv R π).carrier r) x
-        simp [hf, Finsupp.smul_single] }
+/-- Cohomologous relation on `TCocycle M i`. -/
+def tCohomSetoid (M : DGMod (koszulEnv R π)) (i : ℤ) : Setoid (TCocycle M i) where
+  r a b := ∃ g : ℕ →₀ M.carrier, g ∈ tGrade M (i - 1) ∧ tDiff M g = a.1 - b.1
+  iseqv :=
+    { refl := fun a => ⟨0, zero_mem _, by rw [map_zero, sub_self]⟩
+      symm := fun ⟨g, hg, hgd⟩ => ⟨-g, neg_mem hg, by rw [map_neg, hgd, neg_sub]⟩
+      trans := fun ⟨g1, hg1, h1⟩ ⟨g2, hg2, h2⟩ =>
+        ⟨g1 + g2, add_mem hg1 hg2, by rw [map_add, h1, h2]; abel⟩ }
 
-theorem barMap_apply {R : Type} [CommRing R] {π : R} {M N : DGMod (koszulEnv R π)}
-    (f : M ⟶ N) (g : ℕ →₀ M.carrier) (m : ℕ) :
-    barMap f g m = f.toLinearMap (g m) := by
-  induction g using Finsupp.induction_linear with
-  | zero => simp
-  | add a b ha hb => simp [map_add, ha, hb]
-  | single k x =>
-    simp only [barMap, Finsupp.lsum_single, LinearMap.coe_mk, AddHom.coe_mk, Finsupp.single_apply]
-    by_cases hkm : k = m
-    · subst hkm; simp
-    · simp [hkm]
+/-- Cohomology of `T(M)` in degree `i`. -/
+def tCohom (M : DGMod (koszulEnv R π)) (i : ℤ) : Type :=
+  Quotient (tCohomSetoid M i)
 
-theorem barMap_mem {R : Type} [CommRing R] {π : R} {M N : DGMod (koszulEnv R π)}
-    (f : M ⟶ N) {n : ℤ} {g : ℕ →₀ M.carrier} (hg : g ∈ barGrade M n) :
-    barMap f g ∈ barGrade N n := by
-  intro m
-  rw [barMap_apply]
-  exact f.grade_mem (hg m)
+/-- Induced map on `tCohom` from a morphism of dg modules. -/
+noncomputable def tCohomMap {M N : DGMod (koszulEnv R π)} (φ : M ⟶ N) (i : ℤ) :
+    tCohom M i → tCohom N i :=
+  Quotient.lift
+    (fun a => Quotient.mk (tCohomSetoid N i)
+      ⟨tMap φ a.1, tMap_grade φ a.2.1, by rw [← tMap_comm_d, a.2.2, map_zero]⟩)
+    (fun a b ⟨g, hg, hgd⟩ => Quotient.sound ⟨tMap φ g, tMap_grade φ hg, by
+      rw [← tMap_comm_d, hgd, map_sub]⟩)
 
-theorem barMap_comm_diff {R : Type} [CommRing R] {π : R} {M N : DGMod (koszulEnv R π)}
-    (f : M ⟶ N) (g : ℕ →₀ M.carrier) :
-    barMap f (barDiff M g) = barDiff N (barMap f g) := by
-  ext m
-  rw [barMap_apply, barDiff_apply, barDiff_apply, barMap_apply, barMap_apply, map_add,
-    f.comm_d, map_smul]
-
-theorem barMap_id {R : Type} [CommRing R] {π : R} (M : DGMod (koszulEnv R π))
-    (g : ℕ →₀ M.carrier) : barMap (𝟙 M) g = g := by
-  ext m
-  rw [barMap_apply]
-  rfl
-
-theorem barMap_comp {R : Type} [CommRing R] {π : R} {M N P : DGMod (koszulEnv R π)}
-    (f : M ⟶ N) (g : N ⟶ P) (x : ℕ →₀ M.carrier) :
-    barMap (f ≫ g) x = barMap g (barMap f x) := by
-  ext m
-  rw [barMap_apply, barMap_apply, barMap_apply]
-  rfl
-
-/-- Induced map on `barCohom _ n`. -/
-noncomputable def barCohomMap {R : Type} [CommRing R] {π : R} {M N : DGMod (koszulEnv R π)}
-    (f : M ⟶ N) (n : ℤ) : barCohom M n →ₗ[R] barCohom N n :=
-  Submodule.mapQ (barCoboundary M n) (barCoboundary N n)
-    { toFun := fun g => ⟨⟨barMap f g.1.1, barMap_mem f g.1.2⟩, by
-        change barDiff N (barMap f g.1.1) = 0
-        rw [← barMap_comm_diff, g.2, map_zero]⟩
-      map_add' := fun a b => by ext; exact congrArg (fun z : ℕ →₀ N.carrier => z _) (map_add (barMap f) a.1.1 b.1.1)
-      map_smul' := fun r a => by ext; exact congrArg (fun z : ℕ →₀ N.carrier => z _) (map_smul (barMap f) r a.1.1) }
-    (by
-      rintro _ ⟨u, hu, hu_eq⟩
-      refine ⟨barMap f u, barMap_mem f hu, ?_⟩
-      change barDiff N (barMap f u) = barMap f _
-      rw [← barMap_comm_diff, hu_eq])
-
-/-- The functor `DGMod B ⥤ ModuleCat R` computing `barCohom M n`. -/
-noncomputable def barCohomFunctor (R : Type) [CommRing R] (π : R) (n : ℤ) :
-    DGMod (koszulEnv R π) ⥤ ModuleCat.{0} R where
-  obj M := ModuleCat.of R (barCohom M n)
-  map f := ModuleCat.ofHom (barCohomMap f n)
+/-- Functor `M ↦ H^i(T(M))` into `Type`. -/
+noncomputable def tCohomFunctor {R : Type} [CommRing R] {π : R} (i : ℤ) :
+    DGMod (koszulEnv R π) ⥤ Type where
+  obj M := tCohom M i
+  map φ := TypeCat.ofHom (tCohomMap φ i)
   map_id M := by
-    refine ModuleCat.hom_ext (LinearMap.ext fun g => ?_)
-    obtain ⟨g, rfl⟩ := Submodule.Quotient.mk_surjective _ g
-    change Submodule.Quotient.mk _ = Submodule.Quotient.mk g
-    rw [Submodule.Quotient.eq]
+    ext x
+    rcases Quotient.exists_rep x with ⟨a, rfl⟩
+    change Quotient.mk (tCohomSetoid M i) _ = Quotient.mk (tCohomSetoid M i) a
+    apply Quotient.sound
     refine ⟨0, zero_mem _, ?_⟩
     rw [map_zero]
-    ext m
-    change (0 : M.carrier) = (barMap (𝟙 M) g.1.1) m - g.1.1 m
-    rw [barMap_id M g.1.1, sub_self]
-  map_comp {X Y Z} f g := by
-    refine ModuleCat.hom_ext (LinearMap.ext fun x => ?_)
-    obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ x
-    change Submodule.Quotient.mk _ = Submodule.Quotient.mk _
-    rw [Submodule.Quotient.eq]
+    have h1 : tMap (𝟙 M) a.1 = a.1 := by ext n; simp [tMap_apply]; rfl
+    change (0 : ℕ →₀ M.carrier) = tMap (𝟙 M) a.1 - a.1
+    rw [h1, sub_self]
+  map_comp φ ψ := by
+    ext x
+    rcases Quotient.exists_rep x with ⟨a, rfl⟩
+    change Quotient.mk (tCohomSetoid _ i) _ = Quotient.mk (tCohomSetoid _ i) _
+    apply Quotient.sound
     refine ⟨0, zero_mem _, ?_⟩
     rw [map_zero]
-    ext m
-    change (0 : Z.carrier) = (barMap (f ≫ g) x.1.1) m - (barMap g (barMap f x.1.1)) m
-    rw [barMap_comp f g x.1.1, sub_self]
+    have h1 : tMap (φ ≫ ψ) a.1 = tMap ψ (tMap φ a.1) := by ext n; simp [tMap_apply]; rfl
+    change (0 : ℕ →₀ _) = tMap (φ ≫ ψ) a.1 - tMap ψ (tMap φ a.1)
+    rw [h1, sub_self]
 
-/-- Truncated subcomplex `F_K(M)` consisting of elements supported on `{0, ..., K}`. -/
-def barTrunc {R : Type} [CommRing R] {π : R} (M : DGMod (koszulEnv R π)) (K : ℕ) (n : ℤ) :
-    Submodule R (ℕ →₀ M.carrier) where
-  carrier := { g ∈ barGrade M n | ∀ m : ℕ, K < m → g m = 0 }
-  zero_mem' := ⟨zero_mem _, fun _ _ => rfl⟩
-  add_mem' {a b} ha hb := ⟨add_mem ha.1 hb.1, fun m hm => by simp [ha.2 m hm, hb.2 m hm]⟩
-  smul_mem' r {a} ha := ⟨Submodule.smul_mem _ r ha.1, fun m hm => by simp [ha.2 m hm]⟩
+/-! ### Truncated complexes `T_K(M)` and quasi-isomorphism invariance -/
 
-theorem barDiff_trunc {R : Type} [CommRing R] {π : R} {M : DGMod (koszulEnv R π)}
-    {K : ℕ} {n : ℤ} {g : ℕ →₀ M.carrier} (hg : g ∈ barTrunc M K n) :
-    barDiff M g ∈ barTrunc M K (n + 1) := by
-  refine ⟨barDiff_mem hg.1, fun m hm => ?_⟩
-  rw [barDiff_apply, hg.2 m hm, hg.2 (m + 1) (by omega), map_zero, smul_zero, add_zero]
+private def IsTrunc {M : DGMod (koszulEnv R π)} (K : ℕ) (f : ℕ →₀ M.carrier) : Prop :=
+  ∀ n : ℕ, K ≤ n → f n = 0
 
-theorem barMap_trunc {R : Type} [CommRing R] {π : R} {M N : DGMod (koszulEnv R π)}
-    (f : M ⟶ N) {K : ℕ} {n : ℤ} {g : ℕ →₀ M.carrier} (hg : g ∈ barTrunc M K n) :
-    barMap f g ∈ barTrunc N K n := by
-  refine ⟨barMap_mem f hg.1, fun m hm => ?_⟩
-  rw [barMap_apply, hg.2 m hm, map_zero]
+private lemma isTrunc_zero {M : DGMod (koszulEnv R π)} (K : ℕ) :
+    IsTrunc (M := M) K 0 := fun _ _ => rfl
 
-/-- Inductive invariance of `barTrunc` cohomology under quasi-isomorphisms (`K : ℕ`). -/
-theorem trunc_qis_aux {R : Type} [CommRing R] {π : R} {M N : DGMod (koszulEnv R π)}
-    (f : M ⟶ N) (hf : dgModIsQuasiIso (koszulEnv R π) f) :
-    ∀ (K : ℕ) (n : ℤ),
-      (∀ g ∈ barTrunc M K n, barDiff M g = 0 →
-        (∃ w ∈ barTrunc N K (n - 1), barDiff N w = barMap f g) →
-        ∃ u ∈ barTrunc M K (n - 1), barDiff M u = g) ∧
-      (∀ z ∈ barTrunc N K n, barDiff N z = 0 →
-        ∃ (g : ℕ →₀ M.carrier) (w : ℕ →₀ N.carrier),
-          g ∈ barTrunc M K n ∧ barDiff M g = 0 ∧
-          w ∈ barTrunc N K (n - 1) ∧ z - barMap f g = barDiff N w) := by
+private lemma isTrunc_add {M : DGMod (koszulEnv R π)} {K : ℕ} {f g : ℕ →₀ M.carrier}
+    (hf : IsTrunc K f) (hg : IsTrunc K g) : IsTrunc K (f + g) := by
+  intro n hn
+  simp [hf n hn, hg n hn]
+
+private lemma isTrunc_sub {M : DGMod (koszulEnv R π)} {K : ℕ} {f g : ℕ →₀ M.carrier}
+    (hf : IsTrunc K f) (hg : IsTrunc K g) : IsTrunc K (f - g) := by
+  intro n hn
+  simp [hf n hn, hg n hn]
+
+private lemma isTrunc_diff {M : DGMod (koszulEnv R π)} {K : ℕ} {f : ℕ →₀ M.carrier}
+    (hf : IsTrunc K f) : IsTrunc K (tDiff M f) := by
+  intro n hn
+  rw [tDiff_apply, hf n hn, hf (n + 1) (by omega), map_zero, smul_zero, add_zero]
+
+private lemma isTrunc_map {M N : DGMod (koszulEnv R π)} (φ : M ⟶ N) {K : ℕ}
+    {f : ℕ →₀ M.carrier} (hf : IsTrunc K f) : IsTrunc K (tMap φ f) := by
+  intro n hn
+  rw [tMap_apply, hf n hn, map_zero]
+
+private lemma isTrunc_mono {M : DGMod (koszulEnv R π)} {K L : ℕ} (hKL : K ≤ L)
+    {f : ℕ →₀ M.carrier} (hf : IsTrunc K f) : IsTrunc L f :=
+  fun n hn => hf n (le_trans hKL hn)
+
+private lemma isTrunc_single {M : DGMod (koszulEnv R π)} (K : ℕ) (m : M.carrier) :
+    IsTrunc (K + 1) (Finsupp.single K m) := by
+  intro n hn
+  exact Finsupp.single_eq_of_ne (by omega)
+
+private lemma single_mem_tGrade {M : DGMod (koszulEnv R π)} {i : ℤ} {K : ℕ} {m : M.carrier}
+    (hm : m ∈ M.grade (i + 2 * (K : ℤ))) : Finsupp.single K m ∈ tGrade M i := by
+  intro n
+  by_cases h : n = K
+  · subst h
+    rw [Finsupp.single_eq_same]
+    exact hm
+  · rw [Finsupp.single_eq_of_ne h]
+    exact zero_mem _
+
+private lemma exists_isTrunc {M : DGMod (koszulEnv R π)} (f : ℕ →₀ M.carrier) :
+    ∃ K : ℕ, IsTrunc K f := by
+  refine ⟨f.support.sup id + 1, fun n hn => ?_⟩
+  by_contra hne
+  have hmem : n ∈ f.support := Finsupp.mem_support_iff.mpr hne
+  have hle : n ≤ f.support.sup id := Finset.le_sup (f := id) hmem
+  omega
+
+private lemma dgModCohom_surj {M N : DGMod (koszulEnv R π)} {φ : M ⟶ N}
+    (hφ : dgModIsQuasiIso (koszulEnv R π) φ) (i : ℤ) {y : N.carrier}
+    (hyg : y ∈ N.grade i) (hyd : N.d y = 0) :
+    ∃ (m : M.carrier) (u : N.carrier),
+      m ∈ M.grade i ∧ M.d m = 0 ∧ u ∈ N.grade (i - 1) ∧ y - φ.toLinearMap m = N.d u := by
+  rcases (hφ i).2 (Submodule.Quotient.mk ⟨⟨y, hyg⟩, hyd⟩) with ⟨x, hx⟩
+  rcases Quotient.exists_rep x with ⟨a, rfl⟩
+  have hq : Submodule.Quotient.mk
+      (⟨⟨φ.toLinearMap a.1.1, φ.grade_mem a.1.2⟩, by
+        change N.d (φ.toLinearMap a.1.1) = 0
+        rw [← φ.comm_d, a.2, map_zero]⟩ : dgModCocycle N i) =
+      Submodule.Quotient.mk ⟨⟨y, hyg⟩, hyd⟩ := hx
+  rw [Submodule.Quotient.eq] at hq
+  rcases hq with ⟨u, hu, hdu⟩
+  refine ⟨a.1.1, -u, a.1.2, a.2, neg_mem hu, ?_⟩
+  have hdu' : N.d u = φ.toLinearMap a.1.1 - y := hdu
+  rw [map_neg, hdu', neg_sub]
+
+private lemma dgModCohom_inj {M N : DGMod (koszulEnv R π)} {φ : M ⟶ N}
+    (hφ : dgModIsQuasiIso (koszulEnv R π) φ) (i : ℤ) {x : M.carrier} {b : N.carrier}
+    (hxg : x ∈ M.grade i) (hxd : M.d x = 0) (hbg : b ∈ N.grade (i - 1))
+    (hxb : φ.toLinearMap x = N.d b) :
+    ∃ a : M.carrier, a ∈ M.grade (i - 1) ∧ M.d a = x := by
+  have hzero : dgModCohomMap φ i (Submodule.Quotient.mk ⟨⟨x, hxg⟩, hxd⟩) = 0 := by
+    change Submodule.Quotient.mk _ = Submodule.Quotient.mk 0
+    rw [Submodule.Quotient.eq]
+    refine ⟨b, hbg, ?_⟩
+    change N.d b = φ.toLinearMap x - 0
+    rw [sub_zero, hxb]
+  have hker : (Submodule.Quotient.mk (⟨⟨x, hxg⟩, hxd⟩ : dgModCocycle M i) : dgModCohom M i) = 0 :=
+    (hφ i).1 (by rw [hzero, map_zero])
+  change Submodule.Quotient.mk (⟨⟨x, hxg⟩, hxd⟩ : dgModCocycle M i) = Submodule.Quotient.mk 0 at hker
+  rw [Submodule.Quotient.eq] at hker
+  rcases hker with ⟨a, ha, hda⟩
+  refine ⟨a, ha, ?_⟩
+  change M.d a = x
+  have hda' : M.d a = x - 0 := hda
+  simpa using hda'
+
+private lemma tTrunc_qiso_ind {M N : DGMod (koszulEnv R π)} {φ : M ⟶ N}
+    (hφ : dgModIsQuasiIso (koszulEnv R π) φ) :
+    ∀ K : ℕ,
+      (∀ (i : ℤ) (y : ℕ →₀ N.carrier),
+        y ∈ tGrade N i → IsTrunc K y → tDiff N y = 0 →
+        ∃ (x : ℕ →₀ M.carrier) (b : ℕ →₀ N.carrier),
+          x ∈ tGrade M i ∧ IsTrunc K x ∧ tDiff M x = 0 ∧
+          b ∈ tGrade N (i - 1) ∧ IsTrunc K b ∧ y - tMap φ x = tDiff N b) ∧
+      (∀ (i : ℤ) (x : ℕ →₀ M.carrier) (b : ℕ →₀ N.carrier),
+        x ∈ tGrade M i → IsTrunc K x → tDiff M x = 0 →
+        b ∈ tGrade N (i - 1) → IsTrunc K b → tMap φ x = tDiff N b →
+        ∃ a : ℕ →₀ M.carrier, a ∈ tGrade M (i - 1) ∧ IsTrunc K a ∧ tDiff M a = x) := by
   intro K
   induction K with
   | zero =>
-    intro n
     constructor
-    · intro g hg hdg ⟨w, hw, hdw⟩
-      have hg_mem : g 0 ∈ M.grade n := by simpa using hg.1 0
-      have hdg0 : M.d (g 0) = 0 := by
-        have := congrArg (fun z : ℕ →₀ M.carrier => z 0) hdg
-        rw [barDiff_apply, hg.2 1 (by omega), smul_zero, add_zero] at this
-        exact this
-      have hw0_mem : w 0 ∈ N.grade (n - 1) := by simpa using hw.1 0
-      have hdw0 : N.d (w 0) = f.toLinearMap (g 0) := by
-        have := congrArg (fun z : ℕ →₀ N.carrier => z 0) hdw
-        rw [barDiff_apply, hw.2 1 (by omega), smul_zero, add_zero, barMap_apply] at this
-        exact this
-      have hinj := (hf n).1
-      let cyc : dgModCocycle M n := ⟨⟨g 0, hg_mem⟩, hdg0⟩
-      have hmap0 : dgModCohomMap f n (Submodule.Quotient.mk cyc) = 0 := by
-        change Submodule.Quotient.mk _ = (0 : dgModCohom N n)
-        rw [Submodule.Quotient.mk_eq_zero]
-        exact ⟨w 0, hw0_mem, hdw0⟩
-      have hcyc0 : Submodule.Quotient.mk cyc = 0 := hinj (hmap0.trans (map_zero _).symm)
-      rw [Submodule.Quotient.mk_eq_zero] at hcyc0
-      rcases hcyc0 with ⟨u0, hu0_mem, hu0_eq⟩
-      refine ⟨Finsupp.single 0 u0, ⟨fun m => ?_, fun m hm => by simp [Nat.ne_of_gt hm]⟩, ?_⟩
-      · by_cases hm : m = 0
-        · subst hm; simpa using hu0_mem
-        · simp [hm]
-      · ext m
-        rw [barDiff_apply]
-        by_cases hm : m = 0
-        · subst hm
-          simp only [Finsupp.single_eq_same, zero_add, Finsupp.single_eq_of_ne (by omega : (1 : ℕ) ≠ 0),
-            smul_zero, add_zero]
-          exact hu0_eq
-        · have hm0 : (0 : ℕ) ≠ m := Ne.symm hm
-          have hm1 : (0 : ℕ) ≠ m + 1 := by omega
-          simp [hm0, hm1, hg.2 m (Nat.pos_of_ne_zero hm)]
-    · intro z hz hdz
-      have hz0_mem : z 0 ∈ N.grade n := by simpa using hz.1 0
-      have hdz0 : N.d (z 0) = 0 := by
-        have := congrArg (fun a : ℕ →₀ N.carrier => a 0) hdz
-        rw [barDiff_apply, hz.2 1 (by omega), smul_zero, add_zero] at this
-        exact this
-      obtain ⟨c, hc⟩ := (hf n).2 (Submodule.Quotient.mk ⟨⟨z 0, hz0_mem⟩, hdz0⟩)
-      obtain ⟨c, rfl⟩ := Submodule.Quotient.mk_surjective _ c
-      change Submodule.Quotient.mk _ = Submodule.Quotient.mk _ at hc
-      rw [Submodule.Quotient.eq] at hc
-      rcases hc with ⟨w0, hw0_mem, hw0_eq⟩
-      let g : ℕ →₀ M.carrier := Finsupp.single 0 c.1.1
-      let w : ℕ →₀ N.carrier := Finsupp.single 0 (-w0)
-      refine ⟨g, w, ⟨fun m => ?_, fun m hm => by simp [g, Nat.ne_of_gt hm]⟩, ?_,
-        ⟨fun m => ?_, fun m hm => by simp [w, Nat.ne_of_gt hm]⟩, ?_⟩
-      · by_cases hm : m = 0
-        · subst hm; simpa [g] using c.1.2
-        · simp [g, hm]
-      · ext m
-        rw [barDiff_apply]
-        by_cases hm : m = 0
-        · subst hm
-          have hc2 : M.d c.1.1 = 0 := c.2
-          simp [g, hc2]
-        · have hm0 : (0 : ℕ) ≠ m := Ne.symm hm
-          have hm1 : (0 : ℕ) ≠ m + 1 := by omega
-          simp [g, hm0, hm1]
-      · by_cases hm : m = 0
-        · subst hm; simpa [w] using neg_mem hw0_mem
-        · simp [w, hm]
-      · ext m
-        simp only [Finsupp.coe_sub, Pi.sub_apply, barMap_apply, barDiff_apply, g, w]
-        by_cases hm : m = 0
-        · subst hm
-          simp only [Finsupp.single_eq_same, zero_add,
-            Finsupp.single_eq_of_ne (by omega : (1 : ℕ) ≠ 0), smul_zero, add_zero, map_neg]
-          change z 0 - f.toLinearMap c.1.1 = - N.d w0
-          rw [hw0_eq]
-          change z 0 - f.toLinearMap c.1.1 = -(f.toLinearMap c.1.1 - z 0)
-          abel
-        · have hm0 : (0 : ℕ) ≠ m := Ne.symm hm
-          have hm1 : (0 : ℕ) ≠ m + 1 := by omega
-          simp [hm0, hm1, hz.2 m (Nat.pos_of_ne_zero hm)]
+    · intro i y _ hyK _
+      have hy0 : y = 0 := by ext n; exact hyK n (Nat.zero_le n)
+      refine ⟨0, 0, zero_mem _, isTrunc_zero 0, map_zero _, zero_mem _, isTrunc_zero 0, ?_⟩
+      rw [hy0, map_zero, sub_zero, map_zero]
+    · intro i x _ _ hxK _ _ _ _
+      have hx0 : x = 0 := by ext n; exact hxK n (Nat.zero_le n)
+      exact ⟨0, zero_mem _, isTrunc_zero 0, by rw [hx0, map_zero]⟩
   | succ K ih =>
-    intro n
+    rcases ih with ⟨ihSurj, ihInj⟩
     constructor
-    · intro g hg hdg ⟨w, hw, hdw⟩
-      -- Project to top degree K+1: in degree n + 2*(K+1), differential is just M.d!
-      have hg_top_mem : g (K + 1) ∈ M.grade (n + 2 * ((K + 1 : ℕ) : ℤ)) := hg.1 (K + 1)
-      have hdg_top : M.d (g (K + 1)) = 0 := by
-        have := congrArg (fun a : ℕ →₀ M.carrier => a (K + 1)) hdg
-        rw [barDiff_apply, hg.2 (K + 2) (by omega), smul_zero, add_zero] at this
-        exact this
-      have hw_top_mem : w (K + 1) ∈ N.grade ((n + 2 * ((K + 1 : ℕ) : ℤ)) - 1) := by
-        have heq : (n - 1) + 2 * ((K + 1 : ℕ) : ℤ) = (n + 2 * ((K + 1 : ℕ) : ℤ)) - 1 := by omega
-        rw [← heq]
-        exact hw.1 (K + 1)
-      have hdw_top : N.d (w (K + 1)) = f.toLinearMap (g (K + 1)) := by
-        have := congrArg (fun a : ℕ →₀ N.carrier => a (K + 1)) hdw
-        rw [barDiff_apply, hw.2 (K + 2) (by omega), smul_zero, add_zero, barMap_apply] at this
-        exact this
-      let mdeg := n + 2 * ((K + 1 : ℕ) : ℤ)
-      let cyc : dgModCocycle M mdeg := ⟨⟨g (K + 1), hg_top_mem⟩, hdg_top⟩
-      have hmap0 : dgModCohomMap f mdeg (Submodule.Quotient.mk cyc) = 0 := by
-        change Submodule.Quotient.mk _ = (0 : dgModCohom N mdeg)
-        rw [Submodule.Quotient.mk_eq_zero]
-        exact ⟨w (K + 1), hw_top_mem, hdw_top⟩
-      have hcyc0 := (hf mdeg).1 (hmap0.trans (map_zero _).symm)
-      rw [Submodule.Quotient.mk_eq_zero] at hcyc0
-      rcases hcyc0 with ⟨u_top, hu_top_mem, hu_top_eq⟩
-      let u1 : ℕ →₀ M.carrier := Finsupp.single (K + 1) u_top
-      have hu1_mem : u1 ∈ barTrunc M (K + 1) (n - 1) := by
-        refine ⟨fun m => ?_, fun m hm => by simp [u1, Nat.ne_of_gt hm]⟩
-        by_cases hm : m = K + 1
-        · subst hm
-          have heq : (n - 1) + 2 * ((K + 1 : ℕ) : ℤ) = mdeg - 1 := by
-            dsimp [mdeg]; push_cast; omega
-          rw [heq]
-          simpa [u1] using hu_top_mem
-        · simp [u1, hm]
-      let g' := g - barDiff M u1
-      have hg'_mem : g' ∈ barTrunc M K n := by
-        refine ⟨sub_mem hg.1 (barDiff_mem hu1_mem.1 |> fun h => by
-          have heq : (n - 1) + 1 = n := by omega
-          rwa [heq] at h), fun m hm => ?_⟩
-        by_cases hm1 : m = K + 1
-        · subst hm1
-          simp only [g', Finsupp.coe_sub, Pi.sub_apply, barDiff_apply, u1, Finsupp.single_eq_same,
-            Finsupp.single_eq_of_ne (by omega : (K + 2 : ℕ) ≠ K + 1), smul_zero, add_zero]
-          change g (K + 1) - M.d u_top = 0
-          rw [hu_top_eq, sub_self]
-        · have hm2 : K + 1 < m := by omega
-          rw [Finsupp.coe_sub, Pi.sub_apply, hg.2 m hm2, (barDiff_trunc hu1_mem).2 m hm2, sub_zero]
-      have hdg' : barDiff M g' = 0 := by
-        simp [g', map_sub, hdg, barDiff_sq]
-      -- Now modify w by barMap f u1 and apply surjectivity of f in degree n + 2*(K+1) - 1!
-      let w1 := w - barMap f u1
-      have hw1_mem : w1 ∈ barTrunc N (K + 1) (n - 1) :=
-        sub_mem hw (barMap_trunc f hu1_mem)
-      have hdw1 : barDiff N w1 = barMap f g' := by
-        simp [w1, g', map_sub, barMap_comm_diff, hdw]
-      have hdw1_top : N.d (w1 (K + 1)) = 0 := by
-        have := congrArg (fun a : ℕ →₀ N.carrier => a (K + 1)) hdw1
-        rw [barDiff_apply, hw1_mem.2 (K + 2) (by omega), smul_zero, add_zero, barMap_apply,
-          hg'_mem.2 (K + 1) (by omega), map_zero] at this
-        exact this
-      let wdeg := (n - 1) + 2 * ((K + 1 : ℕ) : ℤ)
-      obtain ⟨c, hc⟩ := (hf wdeg).2 (Submodule.Quotient.mk ⟨⟨w1 (K + 1), hw1_mem.1 (K + 1)⟩, hdw1_top⟩)
-      obtain ⟨c, rfl⟩ := Submodule.Quotient.mk_surjective _ c
-      change Submodule.Quotient.mk _ = Submodule.Quotient.mk _ at hc
-      rw [Submodule.Quotient.eq] at hc
-      rcases hc with ⟨v_top, hv_top_mem, hv_top_eq⟩
-      -- Subtract barDiff (single (K+1) c) from g'?!
-      -- Wait: barDiff (single (K+1) c) has K+1 component M.d c = 0 (since c is a cocycle!),
-      -- and K component δ • c! Wait: instead of touching g', notice w1 - barDiff N (single (K+1) (-v_top))
-      -- has top (K+1) component = f(c)!
-      -- Wait: let u2 := Finsupp.single (K + 1) c ∈ barTrunc M (K+1) (n - 2)!
-      -- Actually NO: if w1(K+1) = f(c) - N.d v_top, then barDiff N (w1 - Finsupp.single (K+1) (N.d v_top))?
-      --Wait: N.d (w1(K+1)) = 0 and w1(K+1) - f(c) = - N.d v_top!
-      -- Replace w1 by w2 := w1 + barDiff N (Finsupp.single (K+1) v_top) - barMap f (barDiff M (Finsupp.single (K+1) c))? No!
-      -- Let's check:
-      -- barDiff N (Finsupp.single (K+1) v_top) has K+1 part N.d v_top, K part δ • v_top!
-      -- Does w2 := w1 - barMap f (Finsupp.single (K+1) c) + barDiff N (Finsupp.single (K+1) v_top) work?
-      -- Wait: barDiff N w2 = barDiff N w1 - barMap f (barDiff M (Finsupp.single (K+1) c)) + 0!
-      -- Since c is a COCYCLE (`M.d c = 0`), `barDiff M (Finsupp.single (K+1) c) = Finsupp.single K (δ • c)` IS IN `barTrunc M K n`!!
-      -- AND `w2 (K+1) = w1(K+1) - f(c) + N.d v_top = 0` (`hv_top_eq`)!
-      -- SO `w2 ∈ barTrunc N K (n - 1)`, AND `barDiff N w2 = barMap f (g' - barDiff M (Finsupp.single (K+1) c))`!
-      -- AND `g'' := g' - barDiff M (Finsupp.single (K+1) c) ∈ barTrunc M K n`!!
-      -- Applying `ih` to `g''` gives `u0 ∈ barTrunc M K (n - 1)` with `barDiff M u0 = g''`,
-      -- so `u := u0 + u1 + Finsupp.single (K+1) c ∈ barTrunc M (K+1) (n - 1)` has `barDiff M u = g`!!
-      let c_sing : ℕ →₀ M.carrier := Finsupp.single (K + 1) c.1.1
-      have hc_sing_mem : c_sing ∈ barTrunc M (K + 1) (n - 1) := by
-        refine ⟨fun m => ?_, fun m hm => by simp [c_sing, Nat.ne_of_gt hm]⟩
-        by_cases hm : m = K + 1
-        · subst hm; simpa [c_sing] using c.1.2
-        · simp [c_sing, hm]
-      have hdc_trunc : barDiff M c_sing ∈ barTrunc M K n := by
-        refine ⟨(barDiff_trunc hc_sing_mem).1 |> fun h => by
-          have heq : (n - 1) + 1 = n := by omega
-          rwa [heq] at h, fun m hm => ?_⟩
-        by_cases hm1 : m = K + 1
-        · subst hm1
-          simp only [c_sing, barDiff_apply, Finsupp.single_eq_same,
-            Finsupp.single_eq_of_ne (by omega : (K + 2 : ℕ) ≠ K + 1), smul_zero, add_zero]
-          exact (c.2 : M.d c.1.1 = 0)
-        · exact (barDiff_trunc hc_sing_mem).2 m (by omega)
-      let g'' := g' - barDiff M c_sing
-      have hg''_mem : g'' ∈ barTrunc M K n := sub_mem hg'_mem hdc_trunc
-      have hdg'' : barDiff M g'' = 0 := by simp [g'', hdg', barDiff_sq]
-      let v_sing : ℕ →₀ N.carrier := Finsupp.single (K + 1) v_top
-      have hv_sing_mem : v_sing ∈ barTrunc N (K + 1) (n - 2) := by
-        refine ⟨fun m => ?_, fun m hm => by simp [v_sing, Nat.ne_of_gt hm]⟩
-        by_cases hm : m = K + 1
-        · subst hm
-          have heq : (n - 2) + 2 * ((K + 1 : ℕ) : ℤ) = wdeg - 1 := by
-            dsimp [wdeg]; push_cast; omega
-          rw [heq]
-          simpa [v_sing] using hv_top_mem
-        · simp [v_sing, hm]
-      let w2 := w1 - barMap f c_sing + barDiff N v_sing
-      have hw2_mem : w2 ∈ barTrunc N K (n - 1) := by
-        have hw2_base : w2 ∈ barTrunc N (K + 1) (n - 1) := by
-          refine add_mem (sub_mem hw1_mem (barMap_trunc f hc_sing_mem)) ?_
-          have h := barDiff_trunc hv_sing_mem
-          have heq : (n - 2) + 1 = n - 1 := by omega
-          rwa [heq] at h
-        refine ⟨hw2_base.1, fun m hm => ?_⟩
-        by_cases hm1 : m = K + 1
-        · subst hm1
-          simp only [w2, Finsupp.coe_add, Finsupp.coe_sub, Pi.add_apply, Pi.sub_apply,
-            barMap_apply, c_sing, Finsupp.single_eq_same, barDiff_apply, v_sing,
-            Finsupp.single_eq_of_ne (by omega : (K + 2 : ℕ) ≠ K + 1), smul_zero, add_zero]
-          have hveq : f.toLinearMap c.1.1 - w1 (K + 1) = N.d v_top := hv_top_eq.symm
-          change w1 (K + 1) - f.toLinearMap c.1.1 + N.d v_top = 0
-          rw [← hveq]
-          abel
-        · exact hw2_base.2 m (by omega)
-      have hdw2 : barDiff N w2 = barMap f g'' := by
-        simp only [w2, g'', map_add, map_sub, hdw1, barDiff_sq, add_zero, barMap_comm_diff]
-      obtain ⟨u0, hu0_mem, hdu0⟩ := (ih n).1 g'' hg''_mem hdg'' ⟨w2, hw2_mem, hdw2⟩
-      refine ⟨u0 + u1 + c_sing, add_mem (add_mem ?_ hu1_mem) hc_sing_mem, ?_⟩
-      · exact ⟨hu0_mem.1, fun m hm => hu0_mem.2 m (by omega)⟩
-      · simp only [map_add, hdu0, g'', g']
+    · -- Surjectivity for K + 1
+      intro i y hyg hyK hyd
+      have hyKd : N.d (y K) = 0 := by
+        have h := congrArg (fun f => f K) hyd
+        rw [tDiff_apply, hyK (K + 1) (le_refl _), smul_zero, add_zero] at h
+        exact h
+      rcases dgModCohom_surj hφ (i + 2 * (K : ℤ)) (hyg K) hyKd with
+        ⟨m, u, hmg, hmd, hug, hmu⟩
+      have hug' : u ∈ N.grade ((i - 1) + 2 * (K : ℤ)) := by
+        have : (i - 1) + 2 * (K : ℤ) = (i + 2 * (K : ℤ)) - 1 := by omega
+        rw [this]; exact hug
+      let su : ℕ →₀ N.carrier := Finsupp.single K u
+      have hsu_g : su ∈ tGrade N (i - 1) := single_mem_tGrade hug'
+      have hsu_K : IsTrunc (K + 1) su := isTrunc_single K u
+      let y' : ℕ →₀ N.carrier := y - tDiff N su
+      have hy'_g : y' ∈ tGrade N i := by
+        have h1 : (i - 1) + 1 = i := by omega
+        refine sub_mem hyg ?_
+        rw [← h1]
+        exact tDiff_mem N hsu_g
+      have hy'_K : IsTrunc (K + 1) y' := isTrunc_sub hyK (isTrunc_diff hsu_K)
+      have hy'_d : tDiff N y' = 0 := by rw [map_sub, hyd, tDiff_sq, sub_self]
+      have hy'K_val : y' K = φ.toLinearMap m := by
+        simp only [y', Finsupp.sub_apply, tDiff_apply, su, Finsupp.single_eq_same,
+          Finsupp.single_eq_of_ne (by omega : K + 1 ≠ K), smul_zero, add_zero]
+        rw [← hmu]
         abel
-    · intro z hz hdz
-      have hz_top_mem : z (K + 1) ∈ N.grade (n + 2 * ((K + 1 : ℕ) : ℤ)) := hz.1 (K + 1)
-      have hdz_top : N.d (z (K + 1)) = 0 := by
-        have := congrArg (fun a : ℕ →₀ N.carrier => a (K + 1)) hdz
-        rw [barDiff_apply, hz.2 (K + 2) (by omega), smul_zero, add_zero] at this
-        exact this
-      let mdeg := n + 2 * ((K + 1 : ℕ) : ℤ)
-      obtain ⟨c, hc⟩ := (hf mdeg).2 (Submodule.Quotient.mk ⟨⟨z (K + 1), hz_top_mem⟩, hdz_top⟩)
-      obtain ⟨c, rfl⟩ := Submodule.Quotient.mk_surjective _ c
-      change Submodule.Quotient.mk _ = Submodule.Quotient.mk _ at hc
-      rw [Submodule.Quotient.eq] at hc
-      rcases hc with ⟨w_top, hw_top_mem, hw_top_eq⟩
-      let c_sing : ℕ →₀ M.carrier := Finsupp.single (K + 1) c.1.1
-      have hc_sing_mem : c_sing ∈ barTrunc M (K + 1) n := by
-        refine ⟨fun m => ?_, fun m hm => by simp [c_sing, Nat.ne_of_gt hm]⟩
-        by_cases hm : m = K + 1
-        · subst hm; simpa [c_sing] using c.1.2
-        · simp [c_sing, hm]
-      have hdc_sing : barDiff M c_sing ∈ barTrunc M K (n + 1) := by
-        refine ⟨(barDiff_trunc hc_sing_mem).1, fun m hm => ?_⟩
-        by_cases hm1 : m = K + 1
-        · subst hm1
-          simp only [c_sing, barDiff_apply, Finsupp.single_eq_same,
-            Finsupp.single_eq_of_ne (by omega : (K + 2 : ℕ) ≠ K + 1), smul_zero, add_zero]
-          exact (c.2 : M.d c.1.1 = 0)
-        · exact (barDiff_trunc hc_sing_mem).2 m (by omega)
-      -- Wait: `c_sing` has `barDiff M c_sing = Finsupp.single K (δ • c)` in degree `n + 1`, which might NOT be 0!
-      -- So we solve `barDiff M g0 = barDiff M c_sing`? NO, we need `g0 ∈ barTrunc M K n`? Wait: `g0` is in `barTrunc M K n`,
-      -- wait: `barDiff M (c_sing - g0) = 0` ONLY if `barDiff M c_sing` is a boundary in `barTrunc M K (n+1)`!
-      -- Why IS `barDiff M c_sing` a boundary?
-      -- Look at `z' := z - barMap f c_sing + barDiff N (Finsupp.single (K+1) w_top)`!
-      -- Notice `z'(K+1) = z(K+1) - f(c) + N.d w_top = 0` (`hw_top_eq`: `f(c) - z(K+1) = N.d w_top`? Wait sign: `-w_top` gives `z'(K+1) = z(K+1) - f(c) - N.d(-w_top) = 0`)!
-      -- Wait: `barDiff N z' = barDiff N z - barMap f (barDiff M c_sing) + 0 = - barMap f (barDiff M c_sing)`!
-      -- That means `barMap f (barDiff M c_sing) = barDiff N (-z')` where `-z' ∈ barTrunc N K n`!!
-      -- BY INJECTIVITY (`(ih (n + 1)).1`) APPLIED TO `barDiff M c_sing ∈ barTrunc M K (n + 1)`:
-      -- `barDiff M c_sing = barDiff M g0` for some `g0 ∈ barTrunc M K n`!!
-      -- THEN `g1 := c_sing - g0 ∈ barTrunc M (K+1) n` HAS `barDiff M g1 = 0`!
-      -- AND `z' + barMap f g0 ∈ barTrunc N K n` HAS `barDiff N (z' + barMap f g0) = -barMap f (barDiff M c_sing) + barMap f (barDiff M g0) = 0`!
-      -- THEN BY SURJECTIVITY (`(ih n).2`) ON `z' + barMap f g0`, WE GET `g2 ∈ barTrunc M K n` and `w2 ∈ barTrunc N K (n-1)` WITH:
-      -- `(z' + barMap f g0) - barMap f g2 = barDiff N w2`, i.e., `z - barMap f (c_sing - g0 + g2) = barDiff N (w2 + Finsupp.single (K+1) w_top)`!!
-      let w_sing : ℕ →₀ N.carrier := Finsupp.single (K + 1) (-w_top)
-      have hw_sing_mem : w_sing ∈ barTrunc N (K + 1) (n - 1) := by
-        refine ⟨fun m => ?_, fun m hm => by simp [w_sing, Nat.ne_of_gt hm]⟩
-        by_cases hm : m = K + 1
-        · subst hm
-          have heq : (n - 1) + 2 * ((K + 1 : ℕ) : ℤ) = mdeg - 1 := by
-            dsimp [mdeg]; push_cast; omega
-          rw [heq]
-          simpa [w_sing] using neg_mem hw_top_mem
-        · simp [w_sing, hm]
-      let z' := z - barMap f c_sing - barDiff N w_sing
-      have hz'_mem : z' ∈ barTrunc N K n := by
-        have hz'_base : z' ∈ barTrunc N (K + 1) n := by
-          refine sub_mem (sub_mem hz (barMap_trunc f hc_sing_mem)) ?_
-          have h := barDiff_trunc hw_sing_mem
-          have heq : (n - 1) + 1 = n := by omega
-          rwa [heq] at h
-        refine ⟨hz'_base.1, fun m hm => ?_⟩
-        by_cases hm1 : m = K + 1
-        · subst hm1
-          simp only [z', Finsupp.coe_sub, Pi.sub_apply, barMap_apply, c_sing,
-            Finsupp.single_eq_same, barDiff_apply, w_sing,
-            Finsupp.single_eq_of_ne (by omega : (K + 2 : ℕ) ≠ K + 1), smul_zero, add_zero,
-            map_neg]
-          have hweq : N.d w_top = f.toLinearMap c.1.1 - z (K + 1) := hw_top_eq
-          change z (K + 1) - f.toLinearMap c.1.1 - -N.d w_top = 0
-          rw [hweq]
-          abel
-        · exact hz'_base.2 m (by omega)
-      have hdz' : barDiff N (-z') = barMap f (barDiff M c_sing) := by
-        simp only [z', map_neg, map_sub, hdz, zero_sub, barDiff_sq, sub_zero, neg_sub,
-          neg_neg, barMap_comm_diff]
-      obtain ⟨g0, hg0_mem, hdg0⟩ := (ih (n + 1)).1 (barDiff M c_sing) hdc_sing (barDiff_sq M c_sing)
-        ⟨-z', by
-          have heq : (n + 1) - 1 = n := by omega
-          rw [heq]
-          exact neg_mem hz'_mem, hdz'⟩
-      have hdg0' : barDiff M g0 = barDiff M c_sing := hdg0
-      have hg0_n : g0 ∈ barTrunc M K n := by
-        have heq : (n + 1) - 1 = n := by omega
-        rwa [heq] at hg0_mem
-      have hdz'_g0 : barDiff N (z' + barMap f g0) = 0 := by
-        rw [map_add, ← barMap_comm_diff, hdg0', ← neg_inj]
-        simp only [neg_add_rev, neg_zero]
-        have : -barDiff N z' = barDiff N (-z') := (map_neg _ z').symm
-        rw [this, hdz']
-        abel
-      obtain ⟨g2, w2, hg2_mem, hdg2, hw2_mem, hz2_eq⟩ :=
-        (ih n).2 (z' + barMap f g0) (add_mem hz'_mem (barMap_trunc f hg0_n)) hdz'_g0
-      refine ⟨c_sing - g0 + g2, w2 + w_sing, ?_, ?_, add_mem ?_ hw_sing_mem, ?_⟩
-      · exact add_mem (sub_mem hc_sing_mem ⟨hg0_n.1, fun m hm => hg0_n.2 m (by omega)⟩)
-          ⟨hg2_mem.1, fun m hm => hg2_mem.2 m (by omega)⟩
-      · simp [map_add, map_sub, hdg0', hdg2]
-      · exact ⟨hw2_mem.1, fun m hm => hw2_mem.2 m (by omega)⟩
-      · simp only [map_add, map_sub, ← hz2_eq, z']
-        abel
-
-/-- Quasi-isomorphisms in `DGMod (koszulEnv R π)` induce isomorphisms on `barCohom _ n`. -/
-theorem barCohomFunctor_inverts (R : Type) [CommRing R] (π : R) (n : ℤ) :
-    (dgModIsQuasiIso (koszulEnv R π)).IsInvertedBy (barCohomFunctor R π n) := by
-  intro M N f hf
-  have hbij : Function.Bijective (barCohomMap f n) := by
-    constructor
-    · intro a b hab
-      obtain ⟨a, rfl⟩ := Submodule.Quotient.mk_surjective _ a
-      obtain ⟨b, rfl⟩ := Submodule.Quotient.mk_surjective _ b
-      have hdiff : barCohomMap f n (Submodule.Quotient.mk (a - b)) = 0 := by
-        rw [Submodule.Quotient.mk_sub, map_sub, hab, sub_self]
-      change Submodule.Quotient.mk _ = (0 : barCohom N n) at hdiff
-      rw [Submodule.Quotient.mk_eq_zero] at hdiff
-      rcases hdiff with ⟨w, hw, hdw⟩
-      let K := max ((a.1.1 - b.1.1).support.sup id) (w.support.sup id)
-      have hab_trunc : a.1.1 - b.1.1 ∈ barTrunc M K n := by
-        refine ⟨sub_mem a.1.2 b.1.2, fun m hm => ?_⟩
-        by_contra hne
-        have hmem : m ∈ (a.1.1 - b.1.1).support := Finsupp.mem_support_iff.mpr hne
-        have hle : m ≤ (a.1.1 - b.1.1).support.sup id := Finset.le_sup (f := id) hmem
-        omega
-      have hw_trunc : w ∈ barTrunc N K (n - 1) := by
-        refine ⟨hw, fun m hm => ?_⟩
-        by_contra hne
-        have hmem : m ∈ w.support := Finsupp.mem_support_iff.mpr hne
-        have hle : m ≤ w.support.sup id := Finset.le_sup (f := id) hmem
-        omega
-      have hdab : barDiff M (a.1.1 - b.1.1) = 0 := by
-        rw [map_sub, a.2, b.2, sub_zero]
-      obtain ⟨u, hu, hdu⟩ := (trunc_qis_aux f hf K n).1 (a.1.1 - b.1.1) hab_trunc hdab
-        ⟨w, hw_trunc, hdw⟩
-      rw [Submodule.Quotient.eq]
-      exact ⟨u, hu.1, hdu⟩
-    · intro y
-      obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective _ y
-      let K := y.1.1.support.sup id
-      have hy_trunc : y.1.1 ∈ barTrunc N K n := by
-        refine ⟨y.1.2, fun m hm => ?_⟩
-        by_contra hne
-        have hmem : m ∈ y.1.1.support := Finsupp.mem_support_iff.mpr hne
-        have hle : m ≤ y.1.1.support.sup id := Finset.le_sup (f := id) hmem
-        omega
-      obtain ⟨g, w, hg, hdg, hw, hzw⟩ := (trunc_qis_aux f hf K n).2 y.1.1 hy_trunc y.2
-      refine ⟨Submodule.Quotient.mk ⟨⟨g, hg.1⟩, hdg⟩, ?_⟩
-      change Submodule.Quotient.mk _ = Submodule.Quotient.mk y
-      rw [Submodule.Quotient.eq]
-      refine ⟨-w, neg_mem hw.1, ?_⟩
-      change barDiff N (-w) = barMap f g - y.1.1
-      rw [map_neg, ← hzw]
+      let sm : ℕ →₀ M.carrier := Finsupp.single K m
+      have hsm_g : sm ∈ tGrade M i := single_mem_tGrade hmg
+      have hsm_K : IsTrunc (K + 1) sm := isTrunc_single K m
+      let w : ℕ →₀ M.carrier := tDiff M sm
+      have hw_g : w ∈ tGrade M (i + 1) := tDiff_mem M hsm_g
+      have hw_d : tDiff M w = 0 := tDiff_sq M sm
+      have hw_K : IsTrunc K w := by
+        intro n hn
+        by_cases hEq : n = K
+        · subst hEq
+          rw [tDiff_apply]
+          simp [sm, hmd, Finsupp.single_eq_of_ne (by omega : n + 1 ≠ n)]
+        · exact isTrunc_diff hsm_K n (by omega)
+      let v : ℕ →₀ N.carrier := tMap φ sm - y'
+      have hv_g : v ∈ tGrade N i := sub_mem (tMap_grade φ hsm_g) hy'_g
+      have hv_K : IsTrunc K v := by
+        intro n hn
+        by_cases hEq : n = K
+        · subst hEq
+          simp [v, tMap_apply, sm, hy'K_val]
+        · exact isTrunc_sub (isTrunc_map φ hsm_K) hy'_K n (by omega)
+      have hvw : tMap φ w = tDiff N v := by
+        simp only [w, v, map_sub, tMap_comm_d, hy'_d, sub_zero]
+      have hv_g' : v ∈ tGrade N ((i + 1) - 1) := by
+        have : (i + 1) - 1 = i := by omega
+        rw [this]; exact hv_g
+      rcases ihInj (i + 1) w v hw_g hw_K hw_d hv_g' hv_K hvw with ⟨a, hag, haK, had⟩
+      have hag' : a ∈ tGrade M i := by
+        have : (i + 1) - 1 = i := by omega
+        rw [← this]; exact hag
+      let x1 : ℕ →₀ M.carrier := sm - a
+      have hx1_g : x1 ∈ tGrade M i := sub_mem hsm_g hag'
+      have hx1_K : IsTrunc (K + 1) x1 :=
+        isTrunc_sub hsm_K (isTrunc_mono (Nat.le_succ K) haK)
+      have hx1_d : tDiff M x1 = 0 := by rw [map_sub, had]; exact sub_self _
+      let y'' : ℕ →₀ N.carrier := y' - tMap φ x1
+      have hy''_g : y'' ∈ tGrade N i := sub_mem hy'_g (tMap_grade φ hx1_g)
+      have hy''_d : tDiff N y'' = 0 := by
+        rw [map_sub, hy'_d, ← tMap_comm_d, hx1_d, map_zero, sub_self]
+      have hy''_K : IsTrunc K y'' := by
+        intro n hn
+        by_cases hEq : n = K
+        · subst hEq
+          change y' n - tMap φ x1 n = 0
+          rw [tMap_apply]
+          change y' n - φ.toLinearMap (Finsupp.single n m n - a n) = 0
+          rw [Finsupp.single_eq_same, haK n (le_refl _), sub_zero, hy'K_val, sub_self]
+        · exact isTrunc_sub hy'_K (isTrunc_map φ hx1_K) n (by omega)
+      rcases ihSurj i y'' hy''_g hy''_K hy''_d with
+        ⟨x2, b2, hx2_g, hx2_K, hx2_d, hb2_g, hb2_K, hxb2⟩
+      refine ⟨x1 + x2, su + b2, add_mem hx1_g hx2_g,
+        isTrunc_add hx1_K (isTrunc_mono (Nat.le_succ K) hx2_K),
+        by rw [map_add, hx1_d, hx2_d, add_zero],
+        add_mem hsu_g hb2_g,
+        isTrunc_add hsu_K (isTrunc_mono (Nat.le_succ K) hb2_K), ?_⟩
+      rw [map_add, map_add, ← hxb2]
+      simp only [y'', y']
       abel
-  let e : barCohom M n ≃ₗ[R] barCohom N n := LinearEquiv.ofBijective (barCohomMap f n) hbij
-  refine ⟨⟨ModuleCat.ofHom e.symm.toLinearMap, ?_, ?_⟩⟩
-  · apply ModuleCat.hom_ext; ext x; exact e.symm_apply_apply x
-  · apply ModuleCat.hom_ext; ext x; exact e.apply_symm_apply x
+    · -- Injectivity for K + 1
+      intro i x b hxg hxK hxd hbg hbK hxb
+      have hxKd : M.d (x K) = 0 := by
+        have h := congrArg (fun f => f K) hxd
+        rw [tDiff_apply, hxK (K + 1) (le_refl _), smul_zero, add_zero] at h
+        exact h
+      have hxbK : φ.toLinearMap (x K) = N.d (b K) := by
+        have h := congrArg (fun f => f K) hxb
+        rw [tMap_apply, tDiff_apply, hbK (K + 1) (le_refl _), smul_zero, add_zero] at h
+        exact h
+      have hbgK : b K ∈ N.grade ((i + 2 * (K : ℤ)) - 1) := by
+        have : (i + 2 * (K : ℤ)) - 1 = (i - 1) + 2 * (K : ℤ) := by omega
+        rw [this]; exact hbg K
+      rcases dgModCohom_inj hφ (i + 2 * (K : ℤ)) (hxg K) hxKd hbgK hxbK with ⟨a, hag, had⟩
+      have hag' : a ∈ M.grade ((i - 1) + 2 * (K : ℤ)) := by
+        have : (i - 1) + 2 * (K : ℤ) = (i + 2 * (K : ℤ)) - 1 := by omega
+        rw [this]; exact hag
+      let sa : ℕ →₀ M.carrier := Finsupp.single K a
+      have hsa_g : sa ∈ tGrade M (i - 1) := single_mem_tGrade hag'
+      have hsa_K : IsTrunc (K + 1) sa := isTrunc_single K a
+      let x' : ℕ →₀ M.carrier := x - tDiff M sa
+      have hx'_g : x' ∈ tGrade M i := by
+        have h1 : (i - 1) + 1 = i := by omega
+        refine sub_mem hxg ?_
+        rw [← h1]
+        exact tDiff_mem M hsa_g
+      have hx'_d : tDiff M x' = 0 := by rw [map_sub, hxd, tDiff_sq, sub_self]
+      have hx'_K : IsTrunc K x' := by
+        intro n hn
+        by_cases hEq : n = K
+        · subst hEq
+          simp [x', tDiff_apply, sa, Finsupp.single_eq_of_ne (by omega : n + 1 ≠ n), had]
+        · exact isTrunc_sub hxK (isTrunc_diff hsa_K) n (by omega)
+      let b' : ℕ →₀ N.carrier := b - tMap φ sa
+      have hb'_g : b' ∈ tGrade N (i - 1) := sub_mem hbg (tMap_grade φ hsa_g)
+      have hb'_K : IsTrunc (K + 1) b' := isTrunc_sub hbK (isTrunc_map φ hsa_K)
+      have hx'b' : tMap φ x' = tDiff N b' := by
+        simp only [x', b', map_sub, tMap_comm_d, hxb]
+      have hb'Kd : N.d (b' K) = 0 := by
+        have h := congrArg (fun f => f K) hx'b'
+        rw [tMap_apply, hx'_K K (le_refl _), map_zero, tDiff_apply,
+          hb'_K (K + 1) (le_refl _), smul_zero, add_zero] at h
+        exact h.symm
+      rcases dgModCohom_surj hφ ((i - 1) + 2 * (K : ℤ)) (hb'_g K) hb'Kd with
+        ⟨c, v, hcg, hcd, hvg, hcv⟩
+      have hvg' : v ∈ N.grade ((i - 2) + 2 * (K : ℤ)) := by
+        have : (i - 2) + 2 * (K : ℤ) = ((i - 1) + 2 * (K : ℤ)) - 1 := by omega
+        rw [this]; exact hvg
+      let sc : ℕ →₀ M.carrier := Finsupp.single K c
+      have hsc_g : sc ∈ tGrade M (i - 1) := single_mem_tGrade hcg
+      have hsc_K : IsTrunc (K + 1) sc := isTrunc_single K c
+      let sv : ℕ →₀ N.carrier := Finsupp.single K v
+      have hsv_g : sv ∈ tGrade N (i - 2) := single_mem_tGrade hvg'
+      have hsv_K : IsTrunc (K + 1) sv := isTrunc_single K v
+      let b'' : ℕ →₀ N.carrier := b' - tMap φ sc - tDiff N sv
+      have hb''_g : b'' ∈ tGrade N (i - 1) := by
+        have h1 : (i - 2) + 1 = i - 1 := by omega
+        refine sub_mem (sub_mem hb'_g (tMap_grade φ hsc_g)) ?_
+        rw [← h1]
+        exact tDiff_mem N hsv_g
+      have hb''_K : IsTrunc K b'' := by
+        intro n hn
+        by_cases hEq : n = K
+        · subst hEq
+          simp only [b'', Finsupp.sub_apply, tMap_apply, sc, sv, tDiff_apply,
+            Finsupp.single_eq_same, Finsupp.single_eq_of_ne (by omega : n + 1 ≠ n),
+            smul_zero, add_zero]
+          rw [hcv, sub_self]
+        · exact isTrunc_sub (isTrunc_sub hb'_K (isTrunc_map φ hsc_K)) (isTrunc_diff hsv_K) n (by omega)
+      let x'' : ℕ →₀ M.carrier := x' - tDiff M sc
+      have hx''_g : x'' ∈ tGrade M i := by
+        have h1 : (i - 1) + 1 = i := by omega
+        refine sub_mem hx'_g ?_
+        rw [← h1]
+        exact tDiff_mem M hsc_g
+      have hx''_d : tDiff M x'' = 0 := by rw [map_sub, hx'_d, tDiff_sq, sub_self]
+      have hx''_K : IsTrunc K x'' := by
+        intro n hn
+        by_cases hEq : n = K
+        · subst hEq
+          simp [x'', hx'_K n (le_refl _), tDiff_apply, sc,
+            Finsupp.single_eq_of_ne (by omega : n + 1 ≠ n), hcd]
+        · exact isTrunc_sub (isTrunc_mono (Nat.le_succ K) hx'_K) (isTrunc_diff hsc_K) n (by omega)
+      have hx''b'' : tMap φ x'' = tDiff N b'' := by
+        simp only [x'', b'', map_sub, tMap_comm_d, hx'b', tDiff_sq, sub_zero]
+      rcases ihInj i x'' b'' hx''_g hx''_K hx''_d hb''_g hb''_K hx''b'' with ⟨w, hwg, hwK, hwd⟩
+      refine ⟨w + sc + sa, add_mem (add_mem hwg hsc_g) hsa_g,
+        isTrunc_add (isTrunc_add (isTrunc_mono (Nat.le_succ K) hwK) hsc_K) hsa_K, ?_⟩
+      rw [map_add, map_add, hwd]
+      simp only [x'', x']
+      abel
 
-end BarInvariant
+private lemma tCohomFunctor_inverts (i : ℤ) :
+    (dgModIsQuasiIso (koszulEnv R π)).IsInvertedBy (tCohomFunctor (R := R) (π := π) i) := by
+  intro M N φ hφ
+  refine (bijective_iff_isIso_ofHom (tCohomMap φ i)).mp ?_
+  constructor
+  · intro x y hxy
+    rcases Quotient.exists_rep x with ⟨a, rfl⟩
+    rcases Quotient.exists_rep y with ⟨b, rfl⟩
+    have hq : (tCohomSetoid N i).r
+        ⟨tMap φ a.1, tMap_grade φ a.2.1, by rw [← tMap_comm_d, a.2.2, map_zero]⟩
+        ⟨tMap φ b.1, tMap_grade φ b.2.1, by rw [← tMap_comm_d, b.2.2, map_zero]⟩ :=
+      Quotient.exact hxy
+    rcases hq with ⟨g, hg, hgd⟩
+    have hgd' : tMap φ (a.1 - b.1) = tDiff N g := by
+      rw [map_sub, ← hgd]
+    rcases exists_isTrunc (a.1 - b.1) with ⟨K1, hK1⟩
+    rcases exists_isTrunc g with ⟨K2, hK2⟩
+    let K := max K1 K2
+    have hK1' : IsTrunc K (a.1 - b.1) := isTrunc_mono (le_max_left K1 K2) hK1
+    have hK2' : IsTrunc K g := isTrunc_mono (le_max_right K1 K2) hK2
+    rcases (tTrunc_qiso_ind hφ K).2 i (a.1 - b.1) g
+      (sub_mem a.2.1 b.2.1) hK1' (by rw [map_sub, a.2.2, b.2.2, sub_self])
+      hg hK2' hgd' with ⟨u, hug, _, hud⟩
+    exact Quotient.sound ⟨u, hug, hud⟩
+  · intro y
+    rcases Quotient.exists_rep y with ⟨b, rfl⟩
+    rcases exists_isTrunc b.1 with ⟨K, hK⟩
+    rcases (tTrunc_qiso_ind hφ K).1 i b.1 b.2.1 hK b.2.2 with
+      ⟨x, g, hxg, _, hxd, hgg, _, hxgd⟩
+    refine ⟨Quotient.mk (tCohomSetoid M i) ⟨x, hxg, hxd⟩, ?_⟩
+    exact Quotient.sound (s := tCohomSetoid N i) ⟨-g, neg_mem hgg, by rw [map_neg, ← hxgd, neg_sub]⟩
 
-section Calculations
+/-! ### Boundedness properties of `tCohom` on generators, shifts, cones, and `k` -/
 
-/-- `barCohom (dgModZero B) n` is subsingleton for all `n`. -/
-theorem barCohom_zero_subsingleton (R : Type) [CommRing R] (π : R) (n : ℤ) :
-    Subsingleton (barCohom (dgModZero (koszulEnv R π)) n) := by
-  refine ⟨fun a b => ?_⟩
-  obtain ⟨a, rfl⟩ := Submodule.Quotient.mk_surjective _ a
-  obtain ⟨b, rfl⟩ := Submodule.Quotient.mk_surjective _ b
-  have hz : ∀ x : barCocycle (dgModZero (koszulEnv R π)) n, x = 0 := by
-    intro x
-    ext m
+private lemma tCohom_zero_subsingleton (i : ℤ) :
+    Subsingleton (tCohom (dgModZero (koszulEnv R π)) i) := by
+  refine ⟨fun x y => ?_⟩
+  rcases Quotient.exists_rep x with ⟨a, rfl⟩
+  rcases Quotient.exists_rep y with ⟨b, rfl⟩
+  apply Quotient.sound
+  refine ⟨0, zero_mem _, ?_⟩
+  ext n
+  change (0 : PUnit) = (a.1 n - b.1 n)
+  exact Subsingleton.elim _ _
+
+private lemma tCohom_base_subsingleton [IsDomain R] (hπ : π ≠ 0) {i : ℤ} (hi : i < 0) :
+    Subsingleton (tCohom (koszulEnv R π).asDGMod i) := by
+  refine ⟨fun x y => ?_⟩
+  have hzero : ∀ a : TCocycle (koszulEnv R π).asDGMod i,
+      ∃ g ∈ tGrade (koszulEnv R π).asDGMod (i - 1), tDiff (koszulEnv R π).asDGMod g = a.1 := by
+    intro a
+    by_cases heven : i % 2 = 0
+    · -- i = -2m - 2 for some m : ℕ
+      let m : ℕ := Int.toNat ((-i) / 2 - 1)
+      have him : i = -2 * (m : ℤ) - 2 := by omega
+      have ha_m : a.1 m ∈ (koszulEnv R π).grade (-2) := by
+        have := a.2.1 m
+        have heq : i + 2 * (m : ℤ) = -2 := by omega
+        rw [heq] at this; exact this
+      have ha_m1 : a.1 (m + 1) ∈ (koszulEnv R π).grade 0 := by
+        have := a.2.1 (m + 1)
+        have heq : i + 2 * ((m + 1 : ℕ) : ℤ) = 0 := by push_cast; omega
+        rw [heq] at this; exact this
+      have ha_other : ∀ n : ℕ, n ≠ m → n ≠ m + 1 → a.1 n = 0 := by
+        intro n hnm hnm1
+        have hmem := a.2.1 n
+        have h0 : i + 2 * (n : ℤ) ≠ 0 := by omega
+        have h1 : i + 2 * (n : ℤ) ≠ -1 := by omega
+        have h2 : i + 2 * (n : ℤ) ≠ -2 := by omega
+        dsimp only [DGAlg.asDGMod, koszulEnv] at hmem
+        simp only [h0, h1, h2, ↓reduceIte, Submodule.mem_bot] at hmem
+        exact hmem
+      let am : KoszulQuad R := a.1 m
+      let am1 : KoszulQuad R := a.1 (m + 1)
+      have ha_m' : am ∈ Submodule.span R {KoszulQuad.mk (0 : R) 0 0 1} := by
+        dsimp only [koszulEnv] at ha_m
+        simp only [show (-2 : ℤ) ≠ 0 by decide, show (-2 : ℤ) ≠ -1 by decide, ↓reduceIte] at ha_m
+        exact ha_m
+      have ha_m1' : am1 ∈ Submodule.span R {KoszulQuad.mk (1 : R) 0 0 0} := ha_m1
+      rw [Submodule.mem_span_singleton] at ha_m' ha_m1'
+      rcases ha_m' with ⟨ra, hra⟩
+      rcases ha_m1' with ⟨rb, hrb⟩
+      have ham_eq : a.1 m = ⟨0, 0, 0, ra⟩ := by
+        change am = _
+        rw [← hra, koszulQuad_smul]; congr 1 <;> ring
+      have ham1_eq : a.1 (m + 1) = ⟨rb, 0, 0, 0⟩ := by
+        change am1 = _
+        rw [← hrb, koszulQuad_smul]; congr 1 <;> ring
+      have hdm : tDiff (koszulEnv R π).asDGMod a.1 m = 0 := congrArg (fun f => f m) a.2.2
+      rw [tDiff_apply, ham_eq, ham1_eq] at hdm
+      have hrb_eq : rb = -(ra * π) := by
+        have hc2 := congrArg KoszulQuad.c2 hdm
+        change (ra * π) + (0 * 0 + 1 * rb) = 0 at hc2
+        linear_combination hc2
+      let g : ℕ →₀ (koszulEnv R π).asDGMod.carrier := Finsupp.single (m + 1) ⟨0, -ra, 0, 0⟩
+      refine ⟨g, ?_, ?_⟩
+      · refine single_mem_tGrade ?_
+        have heq : (i - 1) + 2 * ((m + 1 : ℕ) : ℤ) = -1 := by push_cast; omega
+        rw [heq]
+        change KoszulQuad.mk 0 (-ra) 0 0 ∈
+          Submodule.span R ({KoszulQuad.mk (0 : R) 1 0 0, KoszulQuad.mk 0 0 1 0} : Set (KoszulQuad R))
+        rw [Submodule.mem_span_pair]
+        exact ⟨-ra, 0, by simp only [koszulQuad_smul, koszulQuad_add]; congr 1 <;> ring⟩
+      · ext n
+        refine (tDiff_apply (koszulEnv R π).asDGMod g n).trans ?_
+        by_cases hnm : n = m
+        · subst hnm
+          have hg1 : g m = 0 := Finsupp.single_eq_of_ne (by omega : m ≠ m + 1)
+          have hg2 : g (m + 1) = ⟨0, -ra, 0, 0⟩ := Finsupp.single_eq_same
+          rw [hg1, hg2, map_zero, zero_add, ham_eq]
+          change KoszulQuad.mk (0 : R) (-1) 1 0 * KoszulQuad.mk 0 (-ra) 0 0 =
+            KoszulQuad.mk 0 0 0 ra
+          rw [koszulQuad_mul]
+          congr 1 <;> ring
+        · by_cases hnm1 : n = m + 1
+          · subst hnm1
+            have hg1 : g (m + 1) = ⟨0, -ra, 0, 0⟩ := Finsupp.single_eq_same
+            have hg2 : g (m + 1 + 1) = 0 := Finsupp.single_eq_of_ne (by omega : m + 1 + 1 ≠ m + 1)
+            rw [hg1, hg2, smul_zero, add_zero, ham1_eq, hrb_eq]
+            change KoszulQuad.mk ((-ra + 0) * π) (-(0 * π)) (0 * π) 0 =
+              KoszulQuad.mk (-(ra * π)) 0 0 0
+            congr 1 <;> ring
+          · have hg1 : g n = 0 := Finsupp.single_eq_of_ne (by omega : n ≠ m + 1)
+            have hg2 : g (n + 1) = 0 := Finsupp.single_eq_of_ne (by omega : n + 1 ≠ m + 1)
+            rw [hg1, hg2, map_zero, smul_zero, add_zero, ha_other n hnm hnm1]
+    · -- i = -2m - 1 for some m : ℕ
+      let m : ℕ := Int.toNat ((-i - 1) / 2)
+      have him : i = -2 * (m : ℤ) - 1 := by omega
+      have ha_m : a.1 m ∈ (koszulEnv R π).grade (-1) := by
+        have := a.2.1 m
+        have heq : i + 2 * (m : ℤ) = -1 := by omega
+        rw [heq] at this; exact this
+      have ha_other : ∀ n : ℕ, n ≠ m → a.1 n = 0 := by
+        intro n hnm
+        have hmem := a.2.1 n
+        have h0 : i + 2 * (n : ℤ) ≠ 0 := by omega
+        have h1 : i + 2 * (n : ℤ) ≠ -1 := by omega
+        have h2 : i + 2 * (n : ℤ) ≠ -2 := by omega
+        dsimp only [DGAlg.asDGMod, koszulEnv] at hmem
+        simp only [h0, h1, h2, ↓reduceIte, Submodule.mem_bot] at hmem
+        exact hmem
+      let am : KoszulQuad R := a.1 m
+      have ha_m' : am ∈
+          Submodule.span R ({KoszulQuad.mk (0 : R) 1 0 0, KoszulQuad.mk 0 0 1 0} : Set (KoszulQuad R)) := by
+        dsimp only [koszulEnv] at ha_m
+        simp only [show (-1 : ℤ) ≠ 0 by decide, ↓reduceIte] at ha_m
+        exact ha_m
+      rw [Submodule.mem_span_pair] at ha_m'
+      rcases ha_m' with ⟨r1, r2, hr⟩
+      have ham_eq : a.1 m = ⟨0, r1, r2, 0⟩ := by
+        change am = _
+        rw [← hr, koszulQuad_smul, koszulQuad_smul, koszulQuad_add]; congr 1 <;> ring
+      have hdm : tDiff (koszulEnv R π).asDGMod a.1 m = 0 := congrArg (fun f => f m) a.2.2
+      rw [tDiff_apply, ha_other (m + 1) (by omega), smul_zero, add_zero, ham_eq] at hdm
+      have hsum : (r1 + r2) * π = 0 := congrArg KoszulQuad.c0 hdm
+      have hr2 : r2 = -r1 := by
+        have h0 := (mul_eq_zero.mp hsum).resolve_right hπ
+        linear_combination h0
+      let g : ℕ →₀ (koszulEnv R π).asDGMod.carrier := Finsupp.single (m + 1) ⟨-r1, 0, 0, 0⟩
+      refine ⟨g, ?_, ?_⟩
+      · refine single_mem_tGrade ?_
+        have heq : (i - 1) + 2 * ((m + 1 : ℕ) : ℤ) = 0 := by push_cast; omega
+        rw [heq]
+        change KoszulQuad.mk (-r1) 0 0 0 ∈ Submodule.span R {KoszulQuad.mk (1 : R) 0 0 0}
+        rw [Submodule.mem_span_singleton]
+        exact ⟨-r1, by rw [koszulQuad_smul]; congr 1 <;> ring⟩
+      · ext n
+        refine (tDiff_apply (koszulEnv R π).asDGMod g n).trans ?_
+        by_cases hnm : n = m
+        · subst hnm
+          have hg1 : g m = 0 := Finsupp.single_eq_of_ne (by omega : m ≠ m + 1)
+          have hg2 : g (m + 1) = ⟨-r1, 0, 0, 0⟩ := Finsupp.single_eq_same
+          rw [hg1, hg2, map_zero, zero_add, ham_eq, hr2]
+          change KoszulQuad.mk (0 : R) (-1) 1 0 * KoszulQuad.mk (-r1) 0 0 0 =
+            KoszulQuad.mk 0 r1 (-r1) 0
+          rw [koszulQuad_mul]
+          congr 1 <;> ring
+        · by_cases hnm1 : n = m + 1
+          · subst hnm1
+            have hg1 : g (m + 1) = ⟨-r1, 0, 0, 0⟩ := Finsupp.single_eq_same
+            have hg2 : g (m + 1 + 1) = 0 := Finsupp.single_eq_of_ne (by omega : m + 1 + 1 ≠ m + 1)
+            rw [hg1, hg2, smul_zero, add_zero, ha_other (m + 1) (by omega)]
+            change KoszulQuad.mk ((0 + 0) * π) (-(0 * π)) (0 * π) 0 = 0
+            rw [koszulQuad_zero]
+            congr 1 <;> ring
+          · have hg1 : g n = 0 := Finsupp.single_eq_of_ne (by omega : n ≠ m + 1)
+            have hg2 : g (n + 1) = 0 := Finsupp.single_eq_of_ne (by omega : n + 1 ≠ m + 1)
+            rw [hg1, hg2, map_zero, smul_zero, add_zero, ha_other n hnm]
+  rcases Quotient.exists_rep x with ⟨a, rfl⟩
+  rcases Quotient.exists_rep y with ⟨b, rfl⟩
+  rcases hzero a with ⟨ga, hga, hda⟩
+  rcases hzero b with ⟨gb, hgb, hdb⟩
+  exact Quotient.sound ⟨ga - gb, sub_mem hga hgb, by rw [map_sub, hda, hdb]⟩
+
+private lemma tDiff_shift (M : DGMod (koszulEnv R π)) (k : ℤ) (f : ℕ →₀ M.carrier) :
+    tDiff (dgModShift M k) f = (if k % 2 = 0 then (1 : ℤ) else -1) • tDiff M f := by
+  ext n
+  let f' : ℕ →₀ (dgModShift M k).carrier := f
+  have hL : (tDiff (dgModShift M k) f') n = (dgModShift M k).d (f' n) +
+      (dgModShift M k).bMod.smul (zElem R π) (f' (n + 1)) := tDiff_apply (dgModShift M k) f' n
+  have hR : (tDiff M f) n = M.d (f n) + zElem R π • f (n + 1) := tDiff_apply M f n
+  by_cases hk : k % 2 = 0
+  · have hpos : ((if k % 2 = 0 then (1 : ℤ) else -1) • tDiff M f) n = (tDiff M f) n := by
+      rw [if_pos hk, one_smul]
+    refine hL.trans (Eq.trans ?_ (hpos.trans hR).symm)
+    change ((if k % 2 = 0 then (1 : ℤ) else -1) • M.d) (f n) +
+      ((if k % 2 = 0 then M.bMod else Module.compHom M.carrier (koszulEnv R π).sign).smul
+        (zElem R π) (f (n + 1)) : M.carrier) = M.d (f n) + zElem R π • f (n + 1)
+    rw [if_pos hk, one_smul, if_pos hk]
     rfl
-  rw [hz a, hz b]
+  · have hneg : ((if k % 2 = 0 then (1 : ℤ) else -1) • tDiff M f) n = -((tDiff M f) n) := by
+      rw [if_neg hk, neg_one_zsmul, Finsupp.neg_apply]
+    refine hL.trans (Eq.trans ?_ (hneg.trans (congrArg Neg.neg hR)).symm)
+    change ((if k % 2 = 0 then (1 : ℤ) else -1) • M.d) (f n) +
+      ((if k % 2 = 0 then M.bMod else Module.compHom M.carrier (koszulEnv R π).sign).smul
+        (zElem R π) (f (n + 1)) : M.carrier) = -(M.d (f n) + zElem R π • f (n + 1))
+    rw [if_neg hk, LinearMap.smul_apply, neg_one_zsmul, if_neg hk]
+    change -M.d (f n) + (koszulEnv R π).sign (zElem R π) • f (n + 1) =
+      -(M.d (f n) + zElem R π • f (n + 1))
+    rw [zElem_sign, neg_smul, neg_add]
 
-/-- `barCohom ((koszulEnv R π).asDGMod) n` vanishes for every `n ≠ 0` when `R` is a DVR. -/
-theorem barCohom_base_subsingleton (R : Type) [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
-    (π : R) (hπ : Irreducible π) {n : ℤ} (hn : n ≠ 0) :
-    Subsingleton (barCohom (koszulEnv R π).asDGMod n) := by
-  refine ⟨fun a b => ?_⟩
-  obtain ⟨a, rfl⟩ := Submodule.Quotient.mk_surjective _ a
-  obtain ⟨b, rfl⟩ := Submodule.Quotient.mk_surjective _ b
-  -- Show every cocycle `c` in `barCocycle (koszulEnv R π).asDGMod n` is a coboundary!
-  have hcob : ∀ c : barCocycle (koszulEnv R π).asDGMod n,
-      c ∈ barCoboundary (koszulEnv R π).asDGMod n := by
-    intro ⟨⟨c, hc_mem⟩, hdc⟩
-    by_cases hpos : 0 < n
-    · have hc0 : c = 0 := by
-        ext m
-        have hgt0 : n + 2 * (m : ℤ) ≠ 0 := by omega
-        have hgt1 : n + 2 * (m : ℤ) ≠ -1 := by omega
-        have hgt2 : n + 2 * (m : ℤ) ≠ -2 := by omega
-        have hm := (mem_koszulEnv_other π hgt0 hgt1 hgt2 (c m)).mp (hc_mem m)
-        rw [hm]; rfl
-      change ∃ u ∈ barGrade (koszulEnv R π).asDGMod (n - 1), barDiff _ u = c
-      exact ⟨0, zero_mem _, by rw [map_zero, hc0]⟩
-    · have hneg : n < 0 := lt_of_le_of_ne (not_lt.mp hpos) hn
-      by_cases heven : n % 2 = 0
-      · -- `n = -2 * k` with `k ≥ 1`
-        have hk_pos : 1 ≤ (-n) / 2 := by omega
-        let k : ℕ := ((-n) / 2).toNat
-        have hk_eq : (k : ℤ) = (-n) / 2 := Int.toNat_of_nonneg (by omega)
-        have hn_eq : n = -(2 * (k : ℤ)) := by omega
-        have hk1 : 1 ≤ k := by omega
-        -- Only `m = k` (degree 0) and `m = k - 1` (degree -2) can be nonzero!
-        have hcm_k := hc_mem k
-        have hdeg_k : n + 2 * (k : ℤ) = 0 := by omega
-        change c k ∈ (koszulEnv R π).grade (n + 2 * (k : ℤ)) at hcm_k
-        rw [hdeg_k] at hcm_k
-        rcases (mem_koszulEnv_zero π (c k)).mp hcm_k with ⟨v, hv⟩
-        have hcm_k1 := hc_mem (k - 1)
-        have hdeg_k1 : n + 2 * ((k - 1 : ℕ) : ℤ) = -2 := by
-          have : ((k - 1 : ℕ) : ℤ) = (k : ℤ) - 1 := Int.ofNat_sub hk1
-          omega
-        change c (k - 1) ∈ (koszulEnv R π).grade (n + 2 * ((k - 1 : ℕ) : ℤ)) at hcm_k1
-        rw [hdeg_k1] at hcm_k1
-        rcases (mem_koszulEnv_neg_two π (c (k - 1))).mp hcm_k1 with ⟨u, hu⟩
-        -- Cocycle condition at `m = k - 1`: `d_B(u e₁e₂) + δ • (v • 1) = 0` -> `v = u * π`!
-        have hdc_k1 := congrArg (fun g : ℕ →₀ (koszulEnv R π).asDGMod.carrier => g (k - 1)) hdc
-        rw [barDiff_apply, show (k - 1) + 1 = k by omega] at hdc_k1
-        have hu_eq : c (k - 1) = ⟨0, 0, 0, u⟩ := by
-          rw [← hu,
-            show ∀ (s : R) (x : KoszulQuad R), s • x = ⟨s * x.c0, s * x.c1, s * x.c2, s * x.c12⟩ from
-              fun _ _ => rfl]
-          congr 1 <;> ring
-        have hv_eq : c k = ⟨v, 0, 0, 0⟩ := by
-          rw [← hv,
-            show ∀ (s : R) (x : KoszulQuad R), s • x = ⟨s * x.c0, s * x.c1, s * x.c2, s * x.c12⟩ from
-              fun _ _ => rfl]
-          congr 1 <;> ring
-        rw [hu_eq, hv_eq] at hdc_k1
-        have hv_u : v = u * π := by
-          simp only [Finsupp.coe_zero, Pi.zero_apply] at hdc_k1
-          let u_c : (koszulEnv R π).asDGMod.carrier := (⟨0, 0, 0, u⟩ : KoszulQuad R)
-          let v_c : (koszulEnv R π).asDGMod.carrier := (⟨v, 0, 0, 0⟩ : KoszulQuad R)
-          have hcomp2 : ((koszulEnv R π).asDGMod.d u_c + deltaElem π • v_c).c1 = 0 := by
-            have h1 := congrArg KoszulQuad.c1 hdc_k1
-            change ((koszulEnv R π).asDGMod.d u_c + deltaElem π • v_c).c1 = (0 : KoszulQuad R).c1 at h1
-            exact h1
-          have hdiff_c1 : ∀ x y : (koszulEnv R π).asDGMod.carrier, (x + y).c1 = x.c1 + y.c1 :=
-            fun _ _ => rfl
-          have hd_c1 : ((koszulEnv R π).asDGMod.d u_c).c1 = -(u * π) := rfl
-          have hs_c1 : (deltaElem π • v_c).c1 = v := by
-            have hmul : ∀ (x : (koszulEnv R π).carrier) (y : (koszulEnv R π).asDGMod.carrier), x • y =
-                ⟨x.c0 * y.c0, x.c0 * y.c1 + x.c1 * y.c0, x.c0 * y.c2 + x.c2 * y.c0,
-                  x.c0 * y.c12 + x.c12 * y.c0 + x.c1 * y.c2 - x.c2 * y.c1⟩ := fun _ _ => rfl
-            rw [hmul]
-            dsimp only [deltaElem, v_c]
-            ring
-          rw [hdiff_c1, hd_c1, hs_c1] at hcomp2
-          exact eq_of_sub_eq_zero (by rw [sub_eq_add_neg, add_comm]; exact hcomp2)
-        -- Witness: `w := single k ⟨0, u, 0, 0⟩` (in degree `-1`, so `barGrade (n - 1)`)!
-        let u_elem : (koszulEnv R π).asDGMod.carrier := (⟨0, u, 0, 0⟩ : KoszulQuad R)
-        let w : ℕ →₀ (koszulEnv R π).asDGMod.carrier := Finsupp.single k u_elem
-        refine ⟨w, ?_, ?_⟩
-        · intro m
-          by_cases hm : m = k
-          · subst hm
-            have hdeg : (n - 1) + 2 * (k : ℤ) = -1 := by omega
-            have hwk : w k = u_elem := Finsupp.single_eq_same
-            rw [hwk]
-            change u_elem ∈ (koszulEnv R π).grade ((n - 1) + 2 * (k : ℤ))
-            rw [hdeg]
-            exact (mem_koszulEnv_neg_one π ⟨0, u, 0, 0⟩).mpr ⟨u, 0, by
-              simp_rw [show ∀ (s : R) (x : KoszulQuad R), s • x = ⟨s * x.c0, s * x.c1, s * x.c2, s * x.c12⟩ from
-                  fun _ _ => rfl,
-                show ∀ x y : KoszulQuad R, x + y = ⟨x.c0 + y.c0, x.c1 + y.c1, x.c2 + y.c2, x.c12 + y.c12⟩ from
-                  fun _ _ => rfl]
-              congr 1 <;> ring⟩
-          · have hwm : w m = 0 := Finsupp.single_eq_of_ne hm
-            rw [hwm]
-            exact zero_mem _
-        · ext m
-          rw [barDiff_apply]
-          by_cases hm_k : m = k
-          · subst hm_k
-            have hwk : w k = u_elem := Finsupp.single_eq_same
-            have hwk1 : w (k + 1) = 0 := Finsupp.single_eq_of_ne (by omega)
-            rw [hwk, hwk1, smul_zero, add_zero, hv_eq, hv_u]
-            change KoszulQuad.mk ((u + 0) * π) (-(0 * π)) (0 * π) 0 = KoszulQuad.mk (u * π) 0 0 0
-            congr 1 <;> ring
-          · by_cases hm_k1 : m = k - 1
-            · subst hm_k1
-              rw [show (k - 1) + 1 = k by omega]
-              have hwk1 : w (k - 1) = 0 := Finsupp.single_eq_of_ne (by omega)
-              have hwk : w k = u_elem := Finsupp.single_eq_same
-              rw [hwk1, hwk, map_zero, zero_add, hu_eq]
-              change KoszulQuad.mk (0 * 0) (0 * u + 1 * 0) (0 * 0 + (-1) * 0)
-                  (0 * 0 + 0 * 0 + 1 * 0 - (-1) * u) =
-                KoszulQuad.mk 0 0 0 u
-              congr 1 <;> ring
-            · have hm_other : n + 2 * (m : ℤ) ≠ 0 ∧ n + 2 * (m : ℤ) ≠ -1 ∧ n + 2 * (m : ℤ) ≠ -2 := by
-                have : ((k - 1 : ℕ) : ℤ) = (k : ℤ) - 1 := Int.ofNat_sub hk1
-                omega
-              have hcm := (mem_koszulEnv_other π hm_other.1 hm_other.2.1 hm_other.2.2 (c m)).mp
-                (hc_mem m)
-              rw [hcm]
-              have hne1 : m ≠ k := hm_k
-              have hne2 : m + 1 ≠ k := by omega
-              have hwm : w m = 0 := Finsupp.single_eq_of_ne hne1
-              have hwm1 : w (m + 1) = 0 := Finsupp.single_eq_of_ne hne2
-              rw [hwm, hwm1, map_zero, smul_zero, add_zero]
-              rfl
-      · -- `n = -2 * k - 1` with `k ≥ 0`
-        let k : ℕ := ((-n - 1) / 2).toNat
-        have hk_eq : (k : ℤ) = (-n - 1) / 2 := Int.toNat_of_nonneg (by omega)
-        have hn_eq : n = -(2 * (k : ℤ)) - 1 := by omega
-        have hcm_k := hc_mem k
-        have hdeg_k : n + 2 * (k : ℤ) = -1 := by omega
-        change c k ∈ (koszulEnv R π).grade (n + 2 * (k : ℤ)) at hcm_k
-        rw [hdeg_k] at hcm_k
-        rcases (mem_koszulEnv_neg_one π (c k)).mp hcm_k with ⟨r1, r2, hr⟩
-        have hr_eq : c k = ⟨0, r1, r2, 0⟩ := by
-          rw [← hr]
-          simp_rw [show ∀ (s : R) (x : KoszulQuad R), s • x = ⟨s * x.c0, s * x.c1, s * x.c2, s * x.c12⟩ from
-              fun _ _ => rfl,
-            show ∀ x y : KoszulQuad R, x + y = ⟨x.c0 + y.c0, x.c1 + y.c1, x.c2 + y.c2, x.c12 + y.c12⟩ from
-              fun _ _ => rfl]
-          congr 1 <;> ring
-        -- Cocycle condition at `m = k`: `(r1 + r2) * π = 0`, so `r2 = -r1`!
-        have hdc_k := congrArg (fun g : ℕ →₀ (koszulEnv R π).asDGMod.carrier => g k) hdc
-        rw [barDiff_apply] at hdc_k
-        have hcm_k1 := hc_mem (k + 1)
-        have hdeg_k1 : n + 2 * ((k + 1 : ℕ) : ℤ) = 1 := by push_cast; omega
-        have hne0 : n + 2 * ((k + 1 : ℕ) : ℤ) ≠ 0 := by omega
-        have hne1 : n + 2 * ((k + 1 : ℕ) : ℤ) ≠ -1 := by omega
-        have hne2 : n + 2 * ((k + 1 : ℕ) : ℤ) ≠ -2 := by omega
-        have hc_k1_0 : c (k + 1) = (0 : (koszulEnv R π).asDGMod.carrier) :=
-          (mem_koszulEnv_other π hne0 hne1 hne2 (c (k + 1))).mp hcm_k1
-        rw [hc_k1_0, smul_zero, add_zero, hr_eq] at hdc_k
-        have hrpi : (r1 + r2) * π = 0 := congrArg KoszulQuad.c0 hdc_k
-        have hr12 : r1 + r2 = 0 := (mul_eq_zero.mp hrpi).resolve_right hπ.ne_zero
-        have hr2 : r2 = -r1 := eq_neg_of_add_eq_zero_right hr12
-        -- Witness: `w := single (k + 1) ⟨r1, 0, 0, 0⟩`!
-        let r1_elem : (koszulEnv R π).asDGMod.carrier := (⟨r1, 0, 0, 0⟩ : KoszulQuad R)
-        let w : ℕ →₀ (koszulEnv R π).asDGMod.carrier := Finsupp.single (k + 1) r1_elem
-        refine ⟨w, ?_, ?_⟩
-        · intro m
-          by_cases hm : m = k + 1
-          · subst hm
-            have hdeg : (n - 1) + 2 * ((k + 1 : ℕ) : ℤ) = 0 := by push_cast; omega
-            have hwk1 : w (k + 1) = r1_elem := Finsupp.single_eq_same
-            rw [hwk1]
-            change r1_elem ∈ (koszulEnv R π).grade ((n - 1) + 2 * ((k + 1 : ℕ) : ℤ))
-            rw [hdeg]
-            exact (mem_koszulEnv_zero π ⟨r1, 0, 0, 0⟩).mpr ⟨r1, by
-              rw [show ∀ (s : R) (x : KoszulQuad R), s • x = ⟨s * x.c0, s * x.c1, s * x.c2, s * x.c12⟩ from
-                  fun _ _ => rfl]
-              congr 1 <;> ring⟩
-          · have hwm : w m = 0 := Finsupp.single_eq_of_ne hm
-            rw [hwm]
-            exact zero_mem _
-        · ext m
-          rw [barDiff_apply]
-          by_cases hm_k : m = k
-          · subst hm_k
-            have hwk : w k = 0 := Finsupp.single_eq_of_ne (by omega)
-            have hwk1 : w (k + 1) = r1_elem := Finsupp.single_eq_same
-            rw [hwk, hwk1, map_zero, zero_add, hr_eq, hr2]
-            have hmul : ∀ (x : (koszulEnv R π).carrier) (y : (koszulEnv R π).asDGMod.carrier), x • y =
-                ⟨x.c0 * y.c0, x.c0 * y.c1 + x.c1 * y.c0, x.c0 * y.c2 + x.c2 * y.c0,
-                  x.c0 * y.c12 + x.c12 * y.c0 + x.c1 * y.c2 - x.c2 * y.c1⟩ := fun _ _ => rfl
-            rw [hmul]
-            dsimp only [deltaElem, r1_elem]
-            congr 1 <;> ring
-          · by_cases hm_k1 : m = k + 1
-            · subst hm_k1
-              have hwk1 : w (k + 1) = r1_elem := Finsupp.single_eq_same
-              have hwk2 : w (k + 1 + 1) = 0 := Finsupp.single_eq_of_ne (by omega)
-              rw [hwk1, hwk2, smul_zero, add_zero, hc_k1_0]
-              change KoszulQuad.mk ((0 + 0) * π) (-(0 * π)) (0 * π) 0 = KoszulQuad.mk 0 0 0 0
-              congr 1 <;> ring
-            · have hm_other : n + 2 * (m : ℤ) ≠ 0 ∧ n + 2 * (m : ℤ) ≠ -1 ∧ n + 2 * (m : ℤ) ≠ -2 := by
-                omega
-              have hcm := (mem_koszulEnv_other π hm_other.1 hm_other.2.1 hm_other.2.2 (c m)).mp
-                (hc_mem m)
-              rw [hcm]
-              have hne1' : m ≠ k + 1 := hm_k1
-              have hne2' : m + 1 ≠ k + 1 := by omega
-              have hwm : w m = 0 := Finsupp.single_eq_of_ne hne1'
-              have hwm1 : w (m + 1) = 0 := Finsupp.single_eq_of_ne hne2'
-              rw [hwm, hwm1, map_zero, smul_zero, add_zero]
-              rfl
-  rw [show Submodule.Quotient.mk a = 0 from (Submodule.Quotient.mk_eq_zero _).mpr (hcob a),
-    show Submodule.Quotient.mk b = 0 from (Submodule.Quotient.mk_eq_zero _).mpr (hcob b)]
-
-/-- Shifting `M` by `k` shifts `barCohom` degree by `k`: if `barCohom M (n + k)` is
-subsingleton, so is `barCohom (dgModShift M k) n`. -/
-theorem barCohom_shift_subsingleton {R : Type} [CommRing R] {π : R}
-    (M : DGMod (koszulEnv R π)) (k n : ℤ)
-    (hsub : Subsingleton (barCohom M (n + k))) :
-    Subsingleton (barCohom (dgModShift M k) n) := by
-  refine ⟨fun a b => ?_⟩
-  obtain ⟨a, rfl⟩ := Submodule.Quotient.mk_surjective _ a
-  obtain ⟨b, rfl⟩ := Submodule.Quotient.mk_surjective _ b
-  have hcob : ∀ c : barCocycle (dgModShift M k) n,
-      c ∈ barCoboundary (dgModShift M k) n := by
-    intro ⟨⟨c, hc_mem⟩, hdc⟩
-    have hc_mem' : c ∈ barGrade M (n + k) := by
-      intro m
-      have heq : (n + k) + 2 * (m : ℤ) = (n + 2 * (m : ℤ)) + k := by omega
-      rw [heq]
-      exact hc_mem m
-    have hdc' : barDiff M (c.mapRange id rfl) = 0 := by
-      let c' : ℕ →₀ M.carrier := c.mapRange id rfl
-      ext m
+private lemma tCohom_shift_subsingleton (M : DGMod (koszulEnv R π)) (k i : ℤ)
+    (h : Subsingleton (tCohom M (i + k))) :
+    Subsingleton (tCohom (dgModShift M k) i) := by
+  refine ⟨fun x y => ?_⟩
+  have hzero : ∀ a : TCocycle (dgModShift M k) i,
+      ∃ g ∈ tGrade (dgModShift M k) (i - 1), tDiff (dgModShift M k) g = a.1 := by
+    intro a
+    let f : ℕ →₀ M.carrier := a.1
+    have ha_g : f ∈ tGrade M (i + k) := by
+      intro n
+      have h1 : (i + 2 * (n : ℤ)) + k = (i + k) + 2 * (n : ℤ) := by omega
+      rw [← h1]
+      exact a.2.1 n
+    have ha_d : tDiff M f = 0 := by
+      have hd : tDiff (dgModShift M k) f = 0 := a.2.2
+      rw [tDiff_shift] at hd
       by_cases hk : k % 2 = 0
-      · have hm := congrArg (fun g : ℕ →₀ (dgModShift M k).carrier => g m) hdc
-        rw [barDiff_apply] at hm
-        change (if k % 2 = 0 then (1 : ℤ) else -1) • M.d (c' m) +
-            (if k % 2 = 0 then M.bMod else Module.compHom M.carrier (koszulEnv R π).sign).smul
-              (deltaElem π) (c' (m + 1)) = 0 at hm
-        rw [if_pos hk, if_pos hk, one_smul] at hm
-        rw [barDiff_apply]
-        change M.d (c' m) + deltaElem π • c' (m + 1) = 0
-        exact hm
-      · have hm := congrArg (fun g : ℕ →₀ (dgModShift M k).carrier => g m) hdc
-        rw [barDiff_apply] at hm
-        change (if k % 2 = 0 then (1 : ℤ) else -1) • M.d (c' m) +
-            (if k % 2 = 0 then M.bMod else Module.compHom M.carrier (koszulEnv R π).sign).smul
-              (deltaElem π) (c' (m + 1)) = 0 at hm
-        rw [if_neg hk, if_neg hk] at hm
-        change -1 • M.d (c' m) + (koszulEnv R π).sign (deltaElem π) • c' (m + 1) = 0 at hm
-        rw [neg_one_zsmul, deltaElem_sign, neg_smul, ← neg_add, neg_eq_zero] at hm
-        rw [barDiff_apply]
-        change M.d (c' m) + deltaElem π • c' (m + 1) = 0
-        exact hm
-    have hcyc0 := hsub.elim (Submodule.Quotient.mk ⟨⟨c.mapRange id rfl, hc_mem'⟩, hdc'⟩) 0
-    rw [Submodule.Quotient.mk_eq_zero] at hcyc0
-    rcases hcyc0 with ⟨u, hu_mem, hdu⟩
-    let u' : ℕ →₀ (dgModShift M k).carrier := u.mapRange id rfl
-    have hu_mem' : u' ∈ barGrade (dgModShift M k) (n - 1) := by
-      intro m
-      have heq : ((n - 1) + 2 * (m : ℤ)) + k = (n + k - 1) + 2 * (m : ℤ) := by omega
-      change u m ∈ M.grade (((n - 1) + 2 * (m : ℤ)) + k)
-      rw [heq]
-      exact hu_mem m
+      · rw [if_pos hk, one_smul] at hd
+        exact hd
+      · rw [if_neg hk, neg_one_zsmul] at hd
+        exact neg_eq_zero.mp hd
+    have hq : Quotient.mk (tCohomSetoid M (i + k)) ⟨f, ha_g, ha_d⟩ =
+        Quotient.mk (tCohomSetoid M (i + k)) ⟨0, zero_mem _, map_zero _⟩ :=
+      h.elim _ _
+    rcases Quotient.exact hq with ⟨g, hg, hgd⟩
+    have hgd' : tDiff M g = f := by
+      have h1 : tDiff M g = f - 0 := hgd
+      rw [sub_zero] at h1
+      exact h1
+    have hg_shift : g ∈ tGrade (dgModShift M k) (i - 1) := by
+      intro n
+      have h1 : ((i - 1) + 2 * (n : ℤ)) + k = ((i + k) - 1) + 2 * (n : ℤ) := by omega
+      change g n ∈ M.grade (((i - 1) + 2 * (n : ℤ)) + k)
+      rw [h1]
+      exact hg n
     by_cases hk : k % 2 = 0
-    · refine ⟨u', hu_mem', ?_⟩
-      ext m
-      rw [barDiff_apply]
-      have h1 : (dgModShift M k).d (u' m) = M.d (u m) := by
-        change (if k % 2 = 0 then (1 : ℤ) else -1) • M.d (u m) = M.d (u m)
-        rw [if_pos hk, one_smul]
-      have h2 : deltaElem π • u' (m + 1) = deltaElem π • u (m + 1) := by
-        change (if k % 2 = 0 then M.bMod else Module.compHom M.carrier (koszulEnv R π).sign).smul
-            (deltaElem π) (u (m + 1)) = deltaElem π • u (m + 1)
-        rw [if_pos hk]
+    · refine ⟨g, hg_shift, ?_⟩
+      rw [tDiff_shift, if_pos hk, one_smul, hgd']
+    · let g' : ℕ →₀ (dgModShift M k).carrier := g
+      refine ⟨-g', neg_mem hg_shift, ?_⟩
+      have hneg : tDiff (dgModShift M k) (-g') = -(tDiff (dgModShift M k) g') := map_neg _ _
+      have hsh : tDiff (dgModShift M k) g = -(tDiff M g) := by
+        rw [tDiff_shift, if_neg hk, neg_one_zsmul]
+      have hnn : -(-(tDiff M g)) = f := by rw [neg_neg, hgd']
+      exact hneg.trans ((congrArg Neg.neg hsh).trans hnn)
+  rcases Quotient.exists_rep x with ⟨a, rfl⟩
+  rcases Quotient.exists_rep y with ⟨b, rfl⟩
+  rcases hzero a with ⟨ga, hga, hda⟩
+  rcases hzero b with ⟨gb, hgb, hdb⟩
+  exact Quotient.sound ⟨ga - gb, sub_mem hga hgb, by rw [map_sub, hda, hdb]⟩
+
+private lemma tCohom_cone_subsingleton {M N : DGMod (koszulEnv R π)} (f : M ⟶ N) (i : ℤ)
+    (hM : Subsingleton (tCohom M (i + 1))) (hN : Subsingleton (tCohom N i)) :
+    Subsingleton (tCohom (dgModCone f) i) := by
+  have hM1 : Subsingleton (tCohom (dgModShift M 1) i) :=
+    tCohom_shift_subsingleton M 1 i hM
+  refine ⟨fun x y => ?_⟩
+  have hzero : ∀ a : TCocycle (dgModCone f) i,
+      ∃ g ∈ tGrade (dgModCone f) (i - 1), tDiff (dgModCone f) g = a.1 := by
+    intro a
+    let p2 : ℕ →₀ (dgModShift M 1).carrier :=
+      Finsupp.mapRange (fun p : (dgModCone f).carrier => p.2) rfl a.1
+    have hp2_g : p2 ∈ tGrade (dgModShift M 1) i := by
+      intro n
+      change (a.1 n).2 ∈ (dgModShift M 1).grade (i + 2 * (n : ℤ))
+      exact (a.2.1 n).2
+    have hp2_d : tDiff (dgModShift M 1) p2 = 0 := by
+      ext n
+      have hd := congrArg (fun q => (q n).2) a.2.2
+      simp only [tDiff_apply, Finsupp.zero_apply] at hd ⊢
+      exact hd
+    have hq2 : Quotient.mk (tCohomSetoid (dgModShift M 1) i) ⟨p2, hp2_g, hp2_d⟩ =
+        Quotient.mk (tCohomSetoid (dgModShift M 1) i) ⟨0, zero_mem _, map_zero _⟩ :=
+      hM1.elim _ _
+    rcases Quotient.exact hq2 with ⟨q2, hq2_g, hq2_d⟩
+    have hq2_d' : tDiff (dgModShift M 1) q2 = p2 := by simpa using hq2_d
+    let g2 : ℕ →₀ (dgModCone f).carrier :=
+      Finsupp.mapRange (fun u : (dgModShift M 1).carrier => ((0 : N.carrier), u)) rfl q2
+    have hg2_g : g2 ∈ tGrade (dgModCone f) (i - 1) := by
+      intro n
+      change ((0 : N.carrier), q2 n) ∈ (dgModCone f).grade ((i - 1) + 2 * (n : ℤ))
+      exact ⟨zero_mem _, hq2_g n⟩
+    let a' : ℕ →₀ (dgModCone f).carrier := a.1 - tDiff (dgModCone f) g2
+    have ha'_g : a' ∈ tGrade (dgModCone f) i := by
+      have h1 : (i - 1) + 1 = i := by omega
+      refine sub_mem a.2.1 ?_
+      rw [← h1]
+      exact tDiff_mem (dgModCone f) hg2_g
+    have ha'_d : tDiff (dgModCone f) a' = 0 := by rw [map_sub, a.2.2, tDiff_sq, sub_self]
+    have ha'_snd : ∀ n : ℕ, (a' n).2 = 0 := by
+      intro n
+      have hq2n := congrArg (fun q => q n) hq2_d'
+      have h1 : (a' n).2 = (a.1 n).2 - ((dgModShift M 1).d (q2 n) + zElem R π • q2 (n + 1)) := by
+        have ht := congrArg Prod.snd (tDiff_apply (dgModCone f) g2 n)
+        change (a.1 n).2 - (tDiff (dgModCone f) g2 n).2 = _
+        rw [ht]
         rfl
-      rw [h1, h2]
-      have := congrArg (fun g : ℕ →₀ M.carrier => g m) hdu
-      rwa [barDiff_apply] at this
-    · refine ⟨-u', neg_mem hu_mem', ?_⟩
-      ext m
-      rw [barDiff_apply]
-      have h1 : (dgModShift M k).d ((-u') m) = M.d (u m) := by
-        change (if k % 2 = 0 then (1 : ℤ) else -1) • M.d (-u m) = M.d (u m)
-        rw [if_neg hk, neg_one_zsmul, map_neg, neg_neg]
-      have h2 : deltaElem π • (-u') (m + 1) = deltaElem π • u (m + 1) := by
-        change (if k % 2 = 0 then M.bMod else Module.compHom M.carrier (koszulEnv R π).sign).smul
-            (deltaElem π) (-u (m + 1)) = deltaElem π • u (m + 1)
-        rw [if_neg hk]
-        change (koszulEnv R π).sign (deltaElem π) • (-u (m + 1)) = deltaElem π • u (m + 1)
-        rw [deltaElem_sign, neg_smul, smul_neg, neg_neg]
-      rw [h1, h2]
-      have := congrArg (fun g : ℕ →₀ M.carrier => g m) hdu
-      rwa [barDiff_apply] at this
-  rw [show Submodule.Quotient.mk a = 0 from (Submodule.Quotient.mk_eq_zero _).mpr (hcob a),
-    show Submodule.Quotient.mk b = 0 from (Submodule.Quotient.mk_eq_zero _).mpr (hcob b)]
+      have h2 : (dgModShift M 1).d (q2 n) + zElem R π • q2 (n + 1) = (a.1 n).2 := by
+        have hp2n : p2 n = (a.1 n).2 :=
+          Finsupp.mapRange_apply (f := fun p : (dgModCone f).carrier => p.2)
+        rw [← hp2n, ← hq2n, tDiff_apply]
+      rw [h1, h2, sub_self]
+    let p1 : ℕ →₀ N.carrier :=
+      Finsupp.mapRange (fun p : (dgModCone f).carrier => p.1) rfl a'
+    have hp1_g : p1 ∈ tGrade N i := by
+      intro n
+      change (a' n).1 ∈ N.grade (i + 2 * (n : ℤ))
+      exact (ha'_g n).1
+    have hp1_d : tDiff N p1 = 0 := by
+      ext n
+      have hd := congrArg (fun q => (q n).1) ha'_d
+      simp only [tDiff_apply, Finsupp.zero_apply] at hd ⊢
+      have h2n : (a' n).2 = 0 := ha'_snd n
+      have hfd : ((dgModCone f).d (a' n)).1 = N.d (a' n).1 := by
+        have h0 : f.toLinearMap (a' n).2 = 0 := by rw [h2n]; exact map_zero f.toLinearMap
+        change N.d (a' n).1 + f.toLinearMap (a' n).2 = N.d (a' n).1
+        rw [h0, add_zero]
+      change N.d (a' n).1 + zElem R π • (a' (n + 1)).1 = 0
+      change ((dgModCone f).d (a' n)).1 + zElem R π • (a' (n + 1)).1 = 0 at hd
+      rw [← hfd]
+      exact hd
+    have hq1 : Quotient.mk (tCohomSetoid N i) ⟨p1, hp1_g, hp1_d⟩ =
+        Quotient.mk (tCohomSetoid N i) ⟨0, zero_mem _, map_zero _⟩ :=
+      hN.elim _ _
+    rcases Quotient.exact hq1 with ⟨q1, hq1_g, hq1_d⟩
+    have hq1_d' : tDiff N q1 = p1 := by
+      have h1 : tDiff N q1 = p1 - 0 := hq1_d
+      rw [sub_zero] at h1
+      exact h1
+    let g1 : ℕ →₀ (dgModCone f).carrier :=
+      Finsupp.mapRange (fun u : N.carrier => (u, (0 : (dgModShift M 1).carrier))) rfl q1
+    have hg1_g : g1 ∈ tGrade (dgModCone f) (i - 1) := by
+      intro n
+      change (q1 n, (0 : (dgModShift M 1).carrier)) ∈ (dgModCone f).grade ((i - 1) + 2 * (n : ℤ))
+      exact ⟨hq1_g n, zero_mem _⟩
+    have hg1_d : tDiff (dgModCone f) g1 = a' := by
+      apply Finsupp.ext; intro n; apply Prod.ext
+      · have hq1n := congrArg (fun q => q n) hq1_d'
+        have h1 : (tDiff (dgModCone f) g1 n).1 = N.d (q1 n) + zElem R π • q1 (n + 1) := by
+          have ht := congrArg Prod.fst (tDiff_apply (dgModCone f) g1 n)
+          rw [ht]
+          change (N.d (q1 n) + f.toLinearMap (0 : M.carrier)) + zElem R π • q1 (n + 1) = _
+          rw [map_zero f.toLinearMap, add_zero]
+        have hp1n : p1 n = (a' n).1 :=
+          Finsupp.mapRange_apply (f := fun p : (dgModCone f).carrier => p.1)
+        rw [h1, ← hp1n, ← hq1n, tDiff_apply]
+      · have ht := congrArg Prod.snd (tDiff_apply (dgModCone f) g1 n)
+        rw [ht, ha'_snd n]
+        change (dgModShift M 1).d 0 + zElem R π • (0 : (dgModShift M 1).carrier) = 0
+        rw [map_zero, smul_zero, add_zero]
+    refine ⟨g1 + g2, add_mem hg1_g hg2_g, ?_⟩
+    rw [map_add, hg1_d]
+    simp only [a']
+    abel
+  rcases Quotient.exists_rep x with ⟨a, rfl⟩
+  rcases Quotient.exists_rep y with ⟨b, rfl⟩
+  rcases hzero a with ⟨ga, hga, hda⟩
+  rcases hzero b with ⟨gb, hgb, hdb⟩
+  exact Quotient.sound ⟨ga - gb, sub_mem hga hgb, by rw [map_sub, hda, hdb]⟩
 
-/-- Mapping cone preserves cohomology vanishing when shifted `M` and `N` vanish. -/
-theorem barCohom_cone_subsingleton {R : Type} [CommRing R] {π : R}
-    {M N : DGMod (koszulEnv R π)} (f : M ⟶ N) (n : ℤ)
-    (hM : Subsingleton (barCohom (dgModShift M 1) n))
-    (hN : Subsingleton (barCohom N n)) :
-    Subsingleton (barCohom (dgModCone f) n) := by
-  refine ⟨fun a b => ?_⟩
-  obtain ⟨a, rfl⟩ := Submodule.Quotient.mk_surjective _ a
-  obtain ⟨b, rfl⟩ := Submodule.Quotient.mk_surjective _ b
-  have hcob : ∀ c : barCocycle (dgModCone f) n, c ∈ barCoboundary (dgModCone f) n := by
-    intro ⟨⟨c, hc_mem⟩, hdc⟩
-    let fstM : ℕ →₀ N.carrier := c.mapRange Prod.fst rfl
-    let sndM : ℕ →₀ (dgModShift M 1).carrier := c.mapRange Prod.snd rfl
-    have hfst_mem : fstM ∈ barGrade N n := fun m => (hc_mem m).1
-    have hsnd_mem : sndM ∈ barGrade (dgModShift M 1) n := fun m => (hc_mem m).2
-    have hdsnd : barDiff (dgModShift M 1) sndM = 0 := by
-      ext m
-      rw [barDiff_apply]
-      have hm := congrArg (fun g : ℕ →₀ (dgModCone f).carrier => (g m).2) hdc
-      rw [barDiff_apply] at hm
-      exact hm
-    have hcycM := hM.elim (Submodule.Quotient.mk ⟨⟨sndM, hsnd_mem⟩, hdsnd⟩) 0
-    rw [Submodule.Quotient.mk_eq_zero] at hcycM
-    rcases hcycM with ⟨uM, huM_mem, hduM⟩
-    let uM' : ℕ →₀ M.carrier := uM.mapRange id rfl
-    let gN := fstM - barMap f uM'
-    have hgN_mem : gN ∈ barGrade N n := by
-      refine sub_mem hfst_mem ?_
-      intro m
-      rw [barMap_apply]
-      have hm := huM_mem m
-      change uM' m ∈ M.grade (((n - 1) + 2 * (m : ℤ)) + 1) at hm
-      have heq : ((n - 1) + 2 * (m : ℤ)) + 1 = n + 2 * (m : ℤ) := by omega
-      rw [heq] at hm
-      exact f.grade_mem hm
-    have hdgN : barDiff N gN = 0 := by
-      ext m
-      rw [barDiff_apply]
-      simp only [gN, Finsupp.coe_sub, Pi.sub_apply, barMap_apply]
-      have hm := congrArg (fun g : ℕ →₀ (dgModCone f).carrier => (g m).1) hdc
-      rw [barDiff_apply] at hm
-      have hc1 : N.d (fstM m) + f.toLinearMap (sndM m) + deltaElem π • fstM (m + 1) = 0 := by
-        change ((dgModCone f).d (c m) + deltaElem π • c (m + 1)).1 = 0 at hm
-        exact hm
-      have hdm := congrArg (fun g : ℕ →₀ (dgModShift M 1).carrier => g m) hduM
-      rw [barDiff_apply] at hdm
-      change (-1 : ℤ) • M.d (uM' m) + (koszulEnv R π).sign (deltaElem π) • uM' (m + 1) =
-        sndM m at hdm
-      rw [neg_one_zsmul, deltaElem_sign, neg_smul] at hdm
-      simp only [Finsupp.coe_zero, Pi.zero_apply]
-      rw [map_sub, smul_sub, ← hc1]
-      have hf1 : f.toLinearMap (sndM m) = - N.d (f.toLinearMap (uM' m)) -
-          deltaElem π • f.toLinearMap (uM' (m + 1)) := by
-        rw [← hdm, map_add, map_neg, map_neg, f.comm_d, map_smul]
-        abel
-      rw [hf1]
-      abel
-    have hcycN := hN.elim (Submodule.Quotient.mk ⟨⟨gN, hgN_mem⟩, hdgN⟩) 0
-    rw [Submodule.Quotient.mk_eq_zero] at hcycN
-    rcases hcycN with ⟨uN, huN_mem, hduN⟩
-    let u : ℕ →₀ (dgModCone f).carrier :=
-      Finsupp.zipWith (fun x y => (x, y)) rfl uN uM
-    refine ⟨u, ?_, ?_⟩
-    · intro m
-      exact ⟨huN_mem m, huM_mem m⟩
-    · refine Finsupp.ext fun m => Prod.ext ?_ ?_
-      · rw [barDiff_apply]
-        have huN_m := congrArg (fun g : ℕ →₀ N.carrier => g m) hduN
-        rw [barDiff_apply] at huN_m
-        simp only [gN, Finsupp.coe_sub, Pi.sub_apply, barMap_apply] at huN_m
-        change (N.d (uN m) + f.toLinearMap (uM m)) + deltaElem π • uN (m + 1) = fstM m
-        have hf_eq : f.toLinearMap (uM m) = f.toLinearMap (uM' m) := rfl
-        rw [hf_eq, add_right_comm, huN_m, sub_add_cancel]
-      · rw [barDiff_apply]
-        have hdm := congrArg (fun g : ℕ →₀ (dgModShift M 1).carrier => g m) hduM
-        rw [barDiff_apply] at hdm
-        change (dgModShift M 1).d (uM m) + deltaElem π • uM (m + 1) = sndM m
-        exact hdm
-  rw [show Submodule.Quotient.mk a = 0 from (Submodule.Quotient.mk_eq_zero _).mpr (hcob a),
-    show Submodule.Quotient.mk b = 0 from (Submodule.Quotient.mk_eq_zero _).mpr (hcob b)]
-
-/-- For `k`, `barCohom (resFieldDGMod R π hπ) (-2 * k)` is nontrivial for every `k : ℕ`. -/
-theorem barCohom_resField_nontrivial {R : Type} [CommRing R] [IsLocalRing R]
-    (π : R) (hπ : π ∈ IsLocalRing.maximalIdeal R) (k : ℕ) :
-    ¬ Subsingleton (barCohom (resFieldDGMod R π hπ) (-2 * (k : ℤ))) := by
-  let M := resFieldDGMod R π hπ
-  let oneM : M.carrier := (1 : IsLocalRing.ResidueField R)
-  let g0 : ℕ →₀ M.carrier := Finsupp.single k oneM
-  have hg0_mem : g0 ∈ barGrade M (-2 * (k : ℤ)) := by
-    intro m
-    by_cases hm : m = k
-    · rw [hm]
-      have hdeg : -2 * (k : ℤ) + 2 * (k : ℤ) = 0 := by omega
-      rw [hdeg]
-      change g0 k ∈ (⊤ : Submodule R (IsLocalRing.ResidueField R))
-      trivial
-    · dsimp only [g0]
-      rw [Finsupp.single_apply, if_neg (Ne.symm hm)]
-      exact zero_mem _
-  have hd0 : ∀ (g : ℕ →₀ M.carrier), barDiff M g = 0 := by
-    intro g
-    ext m
-    rw [barDiff_apply]
-    have hdM : M.d (g m) = 0 := rfl
-    have hsm : deltaElem π • g (m + 1) = 0 := by
-      let x : IsLocalRing.ResidueField R := g (m + 1)
-      change IsLocalRing.residue R (deltaElem π).c0 * x = 0
-      have hc0 : (deltaElem π).c0 = 0 := rfl
-      rw [hc0, map_zero, zero_mul]
-    rw [hdM, hsm, add_zero]
-    rfl
-  let cyc : barCocycle M (-2 * (k : ℤ)) := ⟨⟨g0, hg0_mem⟩, hd0 g0⟩
+private lemma tCohom_resField_nontrivial [IsLocalRing R] (hπ : π ∈ IsLocalRing.maximalIdeal R)
+    (m : ℕ) : ¬ Subsingleton (tCohom (resFieldDGMod R π hπ) (-2 * (m : ℤ))) := by
   intro hsub
-  have hzero := hsub.elim (Submodule.Quotient.mk cyc) 0
-  rw [Submodule.Quotient.mk_eq_zero] at hzero
-  rcases hzero with ⟨u, hu_mem, hdu⟩
-  rw [hd0 u] at hdu
-  have h10 := congrArg (fun g : ℕ →₀ M.carrier => g k) hdu
-  simp only [Finsupp.coe_zero, Pi.zero_apply] at h10
-  dsimp only [cyc, g0] at h10
-  rw [Finsupp.single_eq_same] at h10
-  change (0 : IsLocalRing.ResidueField R) = 1 at h10
+  let M := resFieldDGMod R π hπ
+  have hdiff_zero : ∀ f : ℕ →₀ M.carrier, tDiff M f = 0 := by
+    intro f
+    ext n
+    rw [tDiff_apply]
+    let x : IsLocalRing.ResidueField R := f (n + 1)
+    change (0 : IsLocalRing.ResidueField R) + IsLocalRing.residue R (zElem R π).c0 * x = 0
+    change (0 : IsLocalRing.ResidueField R) + IsLocalRing.residue R 0 * x = 0
+    simp
+  let e : ℕ →₀ M.carrier := Finsupp.single m (1 : IsLocalRing.ResidueField R)
+  have he_g : e ∈ tGrade M (-2 * (m : ℤ)) := by
+    refine single_mem_tGrade ?_
+    have heq : -2 * (m : ℤ) + 2 * (m : ℤ) = 0 := by omega
+    rw [heq]
+    change (1 : IsLocalRing.ResidueField R) ∈ (if (0 : ℤ) = 0 then (⊤ : Submodule R _) else ⊥)
+    simp only [↓reduceIte]
+    exact Submodule.mem_top
+  have hq : Quotient.mk (tCohomSetoid M (-2 * (m : ℤ))) ⟨e, he_g, hdiff_zero e⟩ =
+      Quotient.mk (tCohomSetoid M (-2 * (m : ℤ))) ⟨0, zero_mem _, map_zero _⟩ :=
+    hsub.elim _ _
+  rcases Quotient.exact hq with ⟨g, _, hgd⟩
+  have hgd' : (0 : ℕ →₀ M.carrier) = e := by
+    rw [hdiff_zero g, sub_zero] at hgd
+    exact hgd
+  have h10 : (0 : IsLocalRing.ResidueField R) = 1 := by
+    have h := congrArg (fun f => f m) hgd'
+    change (0 : IsLocalRing.ResidueField R) = (Finsupp.single m (1 : IsLocalRing.ResidueField R)) m at h
+    rw [Finsupp.single_eq_same] at h
+    exact h
   exact zero_ne_one h10
 
-end Calculations
+end DerivedResolutionFunctor
 
-/-- Main OMA proof combining all parts of `OMA.S_mo_484619.main`. -/
-theorem part_main :
-    (∀ (R : Type) [CommRing R] [IsDomain R] [IsDiscreteValuationRing R], ∃ π : R, Irreducible π) ∧
-    ∀ (R : Type) [CommRing R] [IsDomain R] [IsDiscreteValuationRing R] (π : R) (hπ : Irreducible π),
-      (∀ i : ℤ, Module.Free R ((koszulRes R π).grade i)) ∧
-      (koszulAug R π ((IsLocalRing.mem_maximalIdeal π).mpr hπ.not_isUnit)).IsQuasiIso ∧
-      (∀ (a b : (koszulRes R π).carrier),
-        (koszulEnv R π).d (koszulTensorMap R π a b) =
-          koszulTensorMap R π ((koszulRes R π).d a) b +
-          koszulTensorMap R π ((koszulRes R π).sign a) ((koszulRes R π).d b)) ∧
-      (∀ {i j : ℤ} (a b c d : (koszulRes R π).carrier),
-        b ∈ (koszulRes R π).grade i → c ∈ (koszulRes R π).grade j →
-        koszulTensorMap R π a b * koszulTensorMap R π c d =
-          (if (i * j) % 2 = 0 then (1 : ℤ) else -1) • koszulTensorMap R π (a * c) (b * d)) ∧
-      ∀ (D : Type 1) [Category.{0} D] (Q : DGMod (koszulEnv R π) ⥤ D)
-        [Q.IsLocalization (dgModIsQuasiIso (koszulEnv R π))],
-        ¬ InThickSpan (koszulEnv R π) D Q
-          (Q.obj (resFieldDGMod R π ((IsLocalRing.mem_maximalIdeal π).mpr hπ.not_isUnit))) := by
-  refine ⟨dvr_exists_irreducible, fun R _ _ _ π hπ => ?_⟩
-  refine ⟨koszulRes_grade_free R π, koszulAug_isQuasiIso R π hπ,
-    koszulTensorMap_d π, fun a b c d hb hc => koszulTensorMap_mul π a b c d hb hc, ?_⟩
-  intro D _ Q _ hthick
-  let L : ℤ → D ⥤ ModuleCat.{0} R := fun n =>
-    Localization.lift (barCohomFunctor R π n) (barCohomFunctor_inverts R π n) Q
-  let hfac : ∀ n, Q ⋙ L n ≅ barCohomFunctor R π n := fun n =>
-    Localization.fac (barCohomFunctor R π n) (barCohomFunctor_inverts R π n) Q
-  have hsub_iso : ∀ (M : DGMod (koszulEnv R π)) (n : ℤ),
-      Subsingleton (barCohom M n) → Subsingleton ((L n).obj (Q.obj M)) := by
-    intro M n hM
-    let e := (hfac n).app M
-    refine ⟨fun a b => ?_⟩
-    have h1 := hM.elim (e.hom.hom a) (e.hom.hom b)
-    have ha : e.inv.hom (e.hom.hom a) = a := congrArg (fun φ => φ.hom a) e.hom_inv_id
-    have hb : e.inv.hom (e.hom.hom b) = b := congrArg (fun φ => φ.hom b) e.hom_inv_id
-    exact ha.symm.trans ((congrArg e.inv.hom h1).trans hb)
-  have hsub_back : ∀ (M : DGMod (koszulEnv R π)) (n : ℤ),
-      Subsingleton ((L n).obj (Q.obj M)) → Subsingleton (barCohom M n) := by
-    intro M n hM
-    let e := (hfac n).app M
-    refine ⟨fun a b => ?_⟩
-    have h1 := hM.elim (e.inv.hom a) (e.inv.hom b)
-    have ha : e.hom.hom (e.inv.hom a) = a := congrArg (fun φ => φ.hom a) e.inv_hom_id
-    have hb : e.hom.hom (e.inv.hom b) = b := congrArg (fun φ => φ.hom b) e.inv_hom_id
-    exact ha.symm.trans ((congrArg e.hom.hom h1).trans hb)
-  have hbound : ∀ X : D, InThickSpan (koszulEnv R π) D Q X →
-      ∃ N : ℕ, ∀ n : ℤ, (N : ℤ) < |n| → Subsingleton ((L n).obj X) := by
+private lemma not_inThickSpan_resField (R : Type) [CommRing R] [IsDomain R]
+    [IsDiscreteValuationRing R] (π : R) (hπ : Irreducible π)
+    (D : Type 1) [Category.{0} D] (Q : DGMod (koszulEnv R π) ⥤ D)
+    [Q.IsLocalization (dgModIsQuasiIso (koszulEnv R π))] :
+    ¬ InThickSpan (koszulEnv R π) D Q
+      (Q.obj (resFieldDGMod R π ((IsLocalRing.mem_maximalIdeal π).mpr hπ.not_isUnit))) := by
+  let G : ℤ → (D ⥤ Type) := fun i =>
+    Localization.lift (tCohomFunctor (R := R) (π := π) i) (tCohomFunctor_inverts (R := R) (π := π) i) Q
+  let iso : ∀ i : ℤ, Q ⋙ G i ≅ tCohomFunctor (R := R) (π := π) i := fun i =>
+    Localization.fac (tCohomFunctor (R := R) (π := π) i) (tCohomFunctor_inverts (R := R) (π := π) i) Q
+  have hiff : ∀ (M : DGMod (koszulEnv R π)) (i : ℤ),
+      Subsingleton ((G i).obj (Q.obj M)) ↔ Subsingleton (tCohom M i) := by
+    intro M i
+    have h1 : (Q ⋙ G i).obj M = (G i).obj (Q.obj M) := rfl
+    have h2 : (tCohomFunctor (R := R) (π := π) i).obj M = tCohom M i := rfl
+    rw [← h1, ← h2]
+    exact (Iso.toEquiv ((iso i).app M)).subsingleton_congr
+  let P : D → Prop := fun X => ∃ N : ℤ, ∀ i : ℤ, i < N → Subsingleton ((G i).obj X)
+  have hP : ∀ {X : D}, InThickSpan (koszulEnv R π) D Q X → P X := by
     intro X hX
     induction hX with
-    | zero => exact ⟨0, fun n _ => hsub_iso _ n (barCohom_zero_subsingleton R π n)⟩
+    | zero =>
+      exact ⟨0, fun i _ => (hiff _ i).mpr (tCohom_zero_subsingleton i)⟩
     | base =>
-      exact ⟨0, fun n hn => hsub_iso _ n (barCohom_base_subsingleton R π hπ (abs_pos.mp hn))⟩
-    | @shift M k _ ih =>
+      exact ⟨0, fun i hi => (hiff _ i).mpr (tCohom_base_subsingleton hπ.ne_zero hi)⟩
+    | shift k _ ih =>
       rcases ih with ⟨N, hN⟩
-      refine ⟨N + k.natAbs, fun n hn => ?_⟩
-      apply hsub_iso _ n
-      apply barCohom_shift_subsingleton
-      apply hsub_back
-      apply hN
-      have htri : |n| ≤ |n + k| + (k.natAbs : ℤ) := by
-        simpa [Int.natCast_natAbs, sub_eq_add_neg] using abs_add_le (n + k) (-k)
-      omega
-    | @cone M N f _ _ ihM ihN =>
-      rcases ihM with ⟨NM, hNM⟩
-      rcases ihN with ⟨NN, hNN⟩
-      refine ⟨max NM NN + 1, fun n hn => ?_⟩
-      apply hsub_iso _ n
-      apply barCohom_cone_subsingleton
-      · apply barCohom_shift_subsingleton
-        apply hsub_back
-        apply hNM
-        have htri : |n| ≤ |n + 1| + 1 := by
-          simpa using abs_add_le (n + 1) (-1)
-        omega
-      · apply hsub_back
-        apply hNN
-        omega
-    | @retract X Y i r hir _ ih =>
-      rcases ih with ⟨N, hN⟩
-      refine ⟨N, fun n hn => ?_⟩
-      have hX_sub := hN n hn
-      refine ⟨fun a b => ?_⟩
-      have h1 := hX_sub.elim ((L n).map i |>.hom a) ((L n).map i |>.hom b)
-      have hid : (L n).map i ≫ (L n).map r = 𝟙 ((L n).obj Y) := by
-        rw [← (L n).map_comp, hir, (L n).map_id]
-      have ha : ((L n).map r).hom (((L n).map i).hom a) = a :=
-        congrArg (fun φ => φ.hom a) hid
-      have hb : ((L n).map r).hom (((L n).map i).hom b) = b :=
-        congrArg (fun φ => φ.hom b) hid
-      exact ha.symm.trans ((congrArg ((L n).map r).hom h1).trans hb)
-  obtain ⟨N, hN⟩ := hbound _ hthick
-  have hsub := hsub_back _ (-2 * ((N + 1 : ℕ) : ℤ))
-    (hN (-2 * ((N + 1 : ℕ) : ℤ)) (by rw [abs_of_nonpos (by omega)]; omega))
-  exact barCohom_resField_nontrivial π ((IsLocalRing.mem_maximalIdeal π).mpr hπ.not_isUnit) (N + 1) hsub
+      refine ⟨N - k, fun i hi => ?_⟩
+      exact (hiff _ i).mpr (tCohom_shift_subsingleton _ k i ((hiff _ (i + k)).mp (hN (i + k) (by omega))))
+    | cone f _ _ ihM ihN =>
+      rcases ihM with ⟨N1, hN1⟩
+      rcases ihN with ⟨N2, hN2⟩
+      refine ⟨min (N1 - 1) N2, fun i hi => ?_⟩
+      have h1 : i + 1 < N1 := by omega
+      have h2 : i < N2 := by omega
+      exact (hiff _ i).mpr (tCohom_cone_subsingleton f i
+        ((hiff _ (i + 1)).mp (hN1 (i + 1) h1))
+        ((hiff _ i).mp (hN2 i h2)))
+    | retract ι ρ hιρ _ ihX =>
+      rcases ihX with ⟨N, hN⟩
+      refine ⟨N, fun i hi => ?_⟩
+      have hsubX := hN i hi
+      have hinj : Function.Injective ((G i).map ι) := by
+        intro a b hab
+        have hcomp : ((G i).map ι ≫ (G i).map ρ) = 𝟙 ((G i).obj _) := by
+          rw [← CategoryTheory.Functor.map_comp, hιρ, CategoryTheory.Functor.map_id]
+        have ha : (G i).map ρ ((G i).map ι a) = a := congrArg (fun f => f a) hcomp
+        have hb : (G i).map ρ ((G i).map ι b) = b := congrArg (fun f => f b) hcomp
+        rw [← ha, ← hb, hab]
+      exact hinj.subsingleton
+  intro hmem
+  rcases hP hmem with ⟨N, hN⟩
+  let m : ℕ := N.natAbs + 1
+  have hm : -2 * (m : ℤ) < N := by omega
+  exact tCohom_resField_nontrivial ((IsLocalRing.mem_maximalIdeal π).mpr hπ.not_isUnit) m
+    ((hiff _ (-2 * (m : ℤ))).mp (hN (-2 * (m : ℤ)) hm))
 
-end OMA.Proof_mo_484619
+end OMA.P_mo_484619
 
-/-- Root-level OMA solution theorem proving `OMA.S_mo_484619.main`. -/
-theorem OMA.solution : type_of% @OMA.S_mo_484619.main :=
-  OMA.Proof_mo_484619.part_main
+theorem OMA.solution : type_of% @OMA.S_mo_484619.main := by
+  refine ⟨?_, ?_⟩
+  · intro R _ _ _
+    exact IsDiscreteValuationRing.exists_irreducible R
+  · intro R _ _ _ π hπ
+    refine ⟨?_, ?_, ?_, ?_, ?_⟩
+    · exact OMA.P_mo_484619.koszulRes_grade_free R π
+    · exact OMA.P_mo_484619.koszulAug_isQuasiIso R π hπ
+    · exact OMA.P_mo_484619.koszulTensorMap_d R π
+    · exact fun {i j} a b c d hb hc => OMA.P_mo_484619.koszulTensorMap_mul R π a b c d hb hc
+    · intro D _ Q _
+      exact OMA.P_mo_484619.not_inThickSpan_resField R π hπ D Q

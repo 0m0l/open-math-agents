@@ -1,13 +1,10 @@
 import OMAStatements.S_arxiv_2412_12530
-import Mathlib
-
-open OMA.S_arxiv_2412_12530 in
+open OMA.S_arxiv_2412_12530
 lemma oma2412_hk (lam : ℝ) :
     kink lam = fun y => lam * (Real.sinh (lam * y) / Real.cosh (lam * y)) := by
   funext y
   simp [kink, Real.tanh_eq_sinh_div_cosh]
 
-open OMA.S_arxiv_2412_12530 in
 lemma oma2412_hd (lam x : ℝ) :
     HasDerivAt (kink lam) (lam ^ 2 / Real.cosh (lam * x) ^ 2) x := by
   have hl : HasDerivAt (fun y : ℝ => lam * y) lam x := by
@@ -23,7 +20,6 @@ lemma oma2412_hd (lam x : ℝ) :
       Real.sinh (lam * x) * (Real.sinh (lam * x) * lam) = lam by linear_combination lam * hcs]
   ring
 
-open OMA.S_arxiv_2412_12530 in
 theorem OMA.solution : type_of% @OMA.S_arxiv_2412_12530.main := by
   intro lam hlam
   constructor

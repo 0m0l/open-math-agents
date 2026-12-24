@@ -1,0 +1,886 @@
+import OMAReductions.R_oeis_a157656_R1
+
+/-!
+# The unary labyrinth upper bound through 19 rooms
+
+For each one-letter transition relation on at most 19 nonempty rooms, the
+singleton-start reachable sets take at most (n-1)^2+2 distinct values.
+The quadratic estimate also holds for cyclic starts at every graph size.
+
+Rustem Aidagulov proposed the equality classification in OEIS A157656.
+Sudharsan Rajendiran formalized the statement. The SCC argument and
+finite cyclicity-budget enumeration follow diptobiswas's mathematical proof
+and certificate for the upper bounds in reduction #159348. We give a direct
+short-cycle argument for primitive starts instead of importing a bound for
+powers of Boolean matrices. The profile check uses h*(N-b) for a component
+of size h and cyclicity b and needs no separate universal transient bound.
+
+https://oeis.org/A157656
+https://github.com/lefttosolve2/open-math-agents/pull/159348
+https://github.com/diptobiswas/open-math-agents/blob/6529f1453ae96cc8021fdbc4aa0b70da94c172f3/research/unary-labyrinth-equality-sizes/Research.md
+-/
+
+namespace UnaryLabyrinth
+
+open OMA.S_oeis_a157656
+
+variable {n : ℕ} (E : Fin n → Fin n → Prop)
+
+theorem reach_add (s v : Fin n) (i j : ℕ) :
+    v ∈ reach E s (i + j) ↔ ∃ u ∈ reach E s i, v ∈ reach E u j := by
+  induction j generalizing v with
+  | zero => simp [reach]
+  | succ j ih =>
+    change (∃ w ∈ reach E s (i + j), E w v) ↔
+      ∃ u ∈ reach E s i, ∃ w ∈ reach E u j, E w v
+    constructor
+    · rintro ⟨w, hw, hv⟩
+      obtain ⟨u, hu, hwu⟩ := (ih w).mp hw
+      exact ⟨u, hu, w, hwu, hv⟩
+    · rintro ⟨u, hu, w, hw, hv⟩
+      exact ⟨w, (ih w).mpr ⟨u, hu, hw⟩, hv⟩
+
+theorem extend_eq (s : Fin n) {i j : ℕ} (h : reach E s i = reach E s j) (k : ℕ) :
+    reach E s (i + k) = reach E s (j + k) := by
+  ext v
+  simp only [reach_add, h]
+
+theorem bound_of_equal (s : Fin n) {i j : ℕ} (hlt : i < j)
+    (heq : reach E s i = reach E s j) : numDistinct E s ≤ j := by
+  classical
+  have repr (k : ℕ) : ∃ t < j, reach E s t = reach E s k := by
+    induction k using Nat.strong_induction_on with
+    | h k ih =>
+      by_cases hk : k < j
+      · exact ⟨k, hk, rfl⟩
+      · obtain ⟨t, ht, h⟩ := ih (i + (k - j)) (by omega)
+        have e := extend_eq E s heq (k - j)
+        rw [show j + (k - j) = k by omega] at e
+        exact ⟨t, ht, h.trans e⟩
+  have sub : Set.range (reach E s) ⊆ (Finset.range j).image (reach E s) := by
+    rintro _ ⟨k,rfl⟩
+    obtain ⟨t, ht, h⟩ := repr k
+    exact Finset.mem_image.mpr ⟨t, Finset.mem_range.mpr ht, h⟩
+  calc
+    numDistinct E s ≤ _ := Set.ncard_le_ncard sub
+    _ = ((Finset.range j).image (reach E s)).card := Set.ncard_coe_finset _
+    _ ≤ (Finset.range j).card := Finset.card_image_le
+    _ = j := Finset.card_range j
+
+theorem nested (s : Fin n) {d : ℕ} (h : s ∈ reach E s d) (t : ℕ) :
+    reach E s (t * d) ⊆ reach E s ((t + 1) * d) := by
+  rw [Nat.add_mul, Nat.one_mul, Nat.add_comm]
+  intro v hv
+  exact (reach_add E s v d (t*d)).mpr ⟨s, h, hv⟩
+
+theorem bounded_chain (s : Fin n) {d B : ℕ} (hr : s ∈ reach E s d)
+    (cap : ∀ t, (reach E s (t*d)).ncard ≤ B) :
+    ∃ t < B, reach E s (t*d) = reach E s ((t+1)*d) := by
+  by_contra! bad
+  have growth (t : ℕ) (ht : t ≤ B) : t + 1 ≤ (reach E s (t*d)).ncard := by
+    induction t with
+    | zero => simp [reach]
+    | succ t ih =>
+      have a := ih (by omega)
+      have b := Set.ncard_lt_ncard (Set.ssubset_iff_subset_ne.mpr
+        ⟨nested E s hr t, bad t (by omega)⟩)
+      omega
+  have := growth B le_rfl
+  have := cap B
+  omega
+
+theorem cyclic_bound (s : Fin n) {d : ℕ} (hd : 0 < d) (hr : s ∈ reach E s d) :
+    numDistinct E s ≤ n*d := by
+  obtain ⟨t,ht,h⟩ := bounded_chain E s hr
+    (B := n) (fun t => by simpa using Set.ncard_le_card (reach E s (t*d)))
+  exact (bound_of_equal E s (Nat.mul_lt_mul_of_pos_right (Nat.lt_succ_self t) hd) h).trans
+    (Nat.mul_le_mul_right _ ht)
+
+theorem short_return (s : Fin n) {d : ℕ} (hd : 0 < d) (hdn : d + 2 ≤ n)
+    (hr : s ∈ reach E s d) : numDistinct E s ≤ (n-1)^2+2 := by
+  have h := cyclic_bound E s hd hr
+  obtain ⟨k, hk⟩ := Nat.exists_eq_add_of_le hdn
+  apply h.trans
+  rw [hk]
+  have hn : d+2+k-1 = d+1+k := by omega
+  rw [hn]
+  nlinarith [Nat.zero_le (d*k), Nat.zero_le k]
+
+end UnaryLabyrinth
+
+namespace UnaryLabyrinth
+open OMA.S_oeis_a157656
+
+variable {n : ℕ} (E : Fin n → Fin n → Prop)
+
+/-- A period of the row orbit, after the initial segment of length t. -/
+def Repeats (s : Fin n) (t p : ℕ) : Prop := reach E s t = reach E s (t+p)
+
+def TailPeriod (s : Fin n) (p : ℕ) : Prop := ∃ t, Repeats E s t p
+
+def Cyclic (s : Fin n) : Prop := ∃ d, 0 < d ∧ s ∈ reach E s d
+
+theorem repeats_later (s : Fin n) {t p : ℕ} (h : Repeats E s t p)
+    {u : ℕ} (hu : t ≤ u) : Repeats E s u p := by
+  have e := extend_eq E s h (u-t)
+  unfold Repeats
+  simpa only [show t + (u-t) = u by omega, show t+p+(u-t) = u+p by omega] using e
+
+theorem repeats_multiple (s : Fin n) {t d : ℕ} (h : Repeats E s t d) (k : ℕ) :
+    Repeats E s t (k*d) := by
+  induction k with
+  | zero => simp [Repeats]
+  | succ k ih =>
+    have e := repeats_later E s h (show t ≤ t+k*d by omega)
+    unfold Repeats at *
+    rw [Nat.succ_mul, ← Nat.add_assoc]
+    exact ih.trans e
+
+theorem tail_from_repeat (s : Fin n) {t d p : ℕ} (hd : 0 < d)
+    (h : Repeats E s t d) (hp : TailPeriod E s p) : Repeats E s t p := by
+  obtain ⟨u, hu⟩ := hp
+  have b : u ≤ t + u*d := by nlinarith
+  have e := repeats_later E s hu b
+  have h₁ := repeats_multiple E s h u
+  have h₂ := extend_eq E s h₁ p
+  exact h₁.trans (e.trans h₂.symm)
+
+theorem closed_tail (s : Fin n) {d : ℕ} (hr : s ∈ reach E s d) : TailPeriod E s d := by
+  obtain ⟨t, _, h⟩ := bounded_chain E s hr
+    (B := n) (fun i => by simpa using Set.ncard_le_card (reach E s (i*d)))
+  exact ⟨t*d, by simpa [Repeats, Nat.succ_mul] using h⟩
+
+theorem tail_sub (s : Fin n) {p q : ℕ} (hq : q ≤ p)
+    (hp : TailPeriod E s p) (hl : TailPeriod E s q) : TailPeriod E s (p-q) := by
+  obtain ⟨t, ht⟩ := hp
+  obtain ⟨u, hu⟩ := hl
+  have a := repeats_later E s ht (show t ≤ max t u by omega)
+  have b := repeats_later E s hu (show u ≤ max t u+(p-q) by omega)
+  refine ⟨max t u, ?_⟩
+  unfold Repeats at *
+  rw [show max t u+(p-q)+q = max t u+p by omega] at b
+  exact a.trans b.symm
+
+noncomputable def period (s : Fin n) : ℕ := sInf {d | 0 < d ∧ TailPeriod E s d}
+
+theorem period_spec (s : Fin n) (hc : Cyclic E s) :
+    0 < period E s ∧ TailPeriod E s (period E s) := by
+  obtain ⟨d, hd, hr⟩ := hc
+  exact Nat.sInf_mem (show ({k | 0 < k ∧ TailPeriod E s k} : Set ℕ).Nonempty from
+    ⟨d, hd, closed_tail E s hr⟩)
+
+theorem period_dvd_tail (s : Fin n) (hc : Cyclic E s) (q : ℕ) (hq : TailPeriod E s q) :
+    period E s ∣ q := by
+  obtain ⟨hp, ht⟩ := period_spec E s hc
+  induction q using Nat.strong_induction_on with
+  | h q ih =>
+    by_cases hq0 : q = 0
+    · simp [hq0]
+    have hle : period E s ≤ q := Nat.sInf_le (show q ∈ {k | 0 < k ∧ TailPeriod E s k} from
+      ⟨by omega, hq⟩)
+    have hdiv := ih (q-period E s) (by omega) (tail_sub E s hle hq ht)
+    simpa only [Nat.sub_add_cancel hle] using dvd_add hdiv (dvd_refl (period E s))
+
+theorem return_multiple (s : Fin n) {d : ℕ} (hr : s ∈ reach E s d) (k : ℕ) :
+    s ∈ reach E s (k*d) := by
+  induction k with
+  | zero => simp [reach]
+  | succ k ih =>
+    rw [Nat.succ_mul, reach_add]
+    exact ⟨s, ih, hr⟩
+
+theorem common_return_dvd_tail (s : Fin n) (hc : Cyclic E s) {b q : ℕ}
+    (hb : ∀ k, s ∈ reach E s k → b ∣ k) (hq : TailPeriod E s q) : b ∣ q := by
+  obtain ⟨t, ht⟩ := hq
+  obtain ⟨d, hd, h⟩ := hc
+  have hmul := return_multiple E s h t
+  have eqn := repeats_later E s ht (show t ≤ t*d by nlinarith)
+  have hfinal : s ∈ reach E s (t*d+q) := eqn ▸ hmul
+  exact (Nat.dvd_add_iff_right (hb _ hmul)).mpr (hb _ hfinal)
+
+end UnaryLabyrinth
+
+namespace UnaryLabyrinth
+open OMA.S_oeis_a157656
+
+variable {n : ℕ} (E : Fin n → Fin n → Prop)
+
+def CanReach (v w : Fin n) : Prop := ∃ t, w ∈ reach E v t
+
+theorem join_walk {u v w : Fin n} {i j : ℕ} (h : v ∈ reach E u i)
+    (k : w ∈ reach E v j) : w ∈ reach E u (i+j) :=
+  (reach_add E u w i j).mpr ⟨v,h,k⟩
+
+theorem can_refl (v : Fin n) : CanReach E v v := ⟨0,by simp [reach]⟩
+
+theorem can_trans {u v w : Fin n} (a : CanReach E u v) (b : CanReach E v w) :
+    CanReach E u w := by
+  obtain ⟨i,hi⟩ := a
+  obtain ⟨j,hj⟩ := b
+  exact ⟨_,join_walk E hi hj⟩
+
+def component (s : Fin n) : Set (Fin n) := {v | CanReach E s v ∧ CanReach E v s}
+
+theorem component_self (s : Fin n) : s ∈ component E s := ⟨can_refl E s,can_refl E s⟩
+
+theorem component_eq {s v : Fin n} (h : v ∈ component E s) : component E v = component E s := by
+  obtain ⟨a,b⟩ := h
+  ext w
+  exact ⟨fun ⟨c,d⟩ => ⟨can_trans E a c,can_trans E d b⟩,
+    fun ⟨c,d⟩ => ⟨can_trans E b c,can_trans E d a⟩⟩
+
+theorem cyclic_of_mutual {s v : Fin n} (h : v ∈ component E s) (hc : Cyclic E s) :
+    Cyclic E v := by
+  obtain ⟨⟨a,ha⟩,⟨b,hb⟩⟩ := h
+  obtain ⟨d,hd,hr⟩ := hc
+  exact ⟨b+d+a,by omega,join_walk E (join_walk E hb hr) ha⟩
+
+theorem period_dvd_closed {s : Fin n} (hc : Cyclic E s) {k : ℕ} (h : s ∈ reach E s k) :
+    period E s ∣ k := period_dvd_tail E s hc k (closed_tail E s h)
+
+theorem period_dvd_mutual {s v : Fin n} (h : v ∈ component E s) (hc : Cyclic E s) :
+    period E s ∣ period E v := by
+  have hv := cyclic_of_mutual E h hc
+  obtain ⟨⟨a,ha⟩,⟨b,hb⟩⟩ := h
+  apply common_return_dvd_tail E v hv _ (period_spec E v hv).2
+  intro k hk
+  have first := period_dvd_closed E hc (join_walk E ha hb)
+  have second := period_dvd_closed E hc (join_walk E (join_walk E ha hk) hb)
+  apply (Nat.dvd_add_iff_right first).mpr
+  simpa only [Nat.add_assoc,Nat.add_comm k b] using second
+
+theorem period_component {s v : Fin n} (h : v ∈ component E s) (hc : Cyclic E s) :
+    period E s = period E v :=
+  Nat.dvd_antisymm (period_dvd_mutual E h hc)
+    (period_dvd_mutual E ⟨h.2,h.1⟩ (cyclic_of_mutual E h hc))
+
+noncomputable def cycleLength (s : Fin n) : ℕ := sInf {k | 0 < k ∧ s ∈ reach E s k}
+
+theorem cycle_spec {s : Fin n} (h : Cyclic E s) :
+    0 < cycleLength E s ∧ s ∈ reach E s (cycleLength E s) := Nat.sInf_mem h
+
+theorem cycle_min {s : Fin n} {d : ℕ} (hd : 0 < d) (h : s ∈ reach E s d) :
+    cycleLength E s ≤ d := Nat.sInf_le (show d ∈ {k | 0 < k ∧ s ∈ reach E s k} from ⟨hd,h⟩)
+
+theorem cycle_positions {s : Fin n} (h : Cyclic E s) :
+    ∃ f : Fin (cycleLength E s) → Fin n, Function.Injective f ∧
+      ∀ i : Fin (cycleLength E s), f i ∈ reach E s i ∧ s ∈ reach E (f i) (cycleLength E s-i) := by
+  classical
+  let d := cycleLength E s
+  obtain ⟨hd,hr⟩ := cycle_spec E h
+  have split (i : Fin d) : ∃ v ∈ reach E s i, s ∈ reach E v (d-i) := by
+    apply (reach_add E s s i (d-i)).mp
+    simpa only [Nat.add_sub_of_le (Nat.le_of_lt i.isLt)] using hr
+  choose f hf hg using split
+  refine ⟨f, ?_, fun i => ⟨hf i,hg i⟩⟩
+  suffices strict : ∀ i j : Fin d, i < j → f i ≠ f j by
+    intro i j e
+    rcases lt_trichotomy i j with h|h|h
+    · exact False.elim (strict i j h e)
+    · exact h
+    · exact False.elim (strict j i h e.symm)
+  intro i j hij e
+  have a := hf i
+  rw [e] at a
+  have walk := join_walk E a (hg j)
+  have lt : i.val < j.val := hij
+  have hj := j.isLt
+  have shorter := cycle_min E (by omega : 0 < i.val + (d-j.val)) walk
+  change d ≤ _ at shorter
+  omega
+
+theorem cycle_le_component {s : Fin n} (h : Cyclic E s) :
+    cycleLength E s ≤ (component E s).ncard := by
+  obtain ⟨f,inj,prop⟩ := cycle_positions E h
+  let g (i : Fin (cycleLength E s)) : component E s :=
+    ⟨f i, ⟨_,(prop i).1⟩, ⟨_,(prop i).2⟩⟩
+  have hi : Function.Injective g := fun _ _ e => inj (congrArg Subtype.val e)
+  simpa only [Nat.card_fin,Nat.card_coe_set_eq] using Nat.card_le_card_of_injective g hi
+
+end UnaryLabyrinth
+
+namespace UnaryLabyrinth
+open OMA.S_oeis_a157656
+
+variable {n : ℕ} (E : Fin n → Fin n → Prop)
+
+theorem missing_classes {s : Fin n} (hc : Cyclic E s) (U : Set (Fin n))
+    (hU : ∀ k, reach E s k ⊆ U) (t : ℕ) :
+    (reach E s (t*cycleLength E s)).ncard ≤ U.ncard - period E s + 1 := by
+  let d := cycleLength E s
+  let b := period E s
+  have hd : 0 < d := (cycle_spec E hc).1
+  have hb : 0 < b := (period_spec E s hc).1
+  have bd : b ∣ d := period_dvd_closed E hc (cycle_spec E hc).2
+  have ble := Nat.le_of_dvd hd bd
+  obtain ⟨f, inj, spec⟩ := cycle_positions E hc
+  let pos (i : Fin (b-1)) : Fin d := ⟨i.val+1, by have := i.isLt; omega⟩
+  have outside (i : Fin (b-1)) : f (pos i) ∉ reach E s (t*d) := by
+    intro h
+    have walk := join_walk E h (spec (pos i)).2
+    have bw := period_dvd_closed E hc walk
+    have bt : b ∣ t*d+d := dvd_add (dvd_mul_of_dvd_right bd t) bd
+    have sub := Nat.dvd_sub bt bw
+    change b ∣ t*d+d-(t*d+(d-(i.val+1))) at sub
+    have hi := i.isLt
+    rw [show t*d+d-(t*d+(d-(i.val+1))) = i.val+1 by omega] at sub
+    have := Nat.le_of_dvd (by omega : 0 < i.val+1) sub
+    omega
+  let g (i : Fin (b-1)) : ↑(U \ reach E s (t*d)) :=
+    ⟨f (pos i), hU _ (spec (pos i)).1, outside i⟩
+  have hi : Function.Injective g := by
+    intro i j e
+    have ee : pos i = pos j := inj (congrArg Subtype.val e)
+    exact Fin.ext (by have eq := congrArg Fin.val ee; simpa [pos] using eq)
+  have lo := Nat.card_le_card_of_injective g hi
+  rw [Nat.card_coe_set_eq, Set.ncard_sdiff (hU _), Nat.card_fin] at lo
+  have le := Set.ncard_le_ncard (hU (t*d))
+  change (reach E s (t*d)).ncard ≤ U.ncard-b+1
+  omega
+
+theorem component_clock {s : Fin n} (hc : Cyclic E s) (U : Set (Fin n))
+    (hU : ∀ k, reach E s k ⊆ U) :
+    Repeats E s ((U.ncard-period E s)*cycleLength E s) (period E s) := by
+  obtain ⟨t,ht,he⟩ := bounded_chain E s (cycle_spec E hc).2 (missing_classes E hc U hU)
+  have rep : Repeats E s (t*cycleLength E s) (cycleLength E s) := by
+    simpa only [Repeats,Nat.succ_mul] using he
+  have a := tail_from_repeat E s (cycle_spec E hc).1 rep (period_spec E s hc).2
+  exact repeats_later E s a (Nat.mul_le_mul_right _ (by omega))
+
+theorem cyclic_count {s : Fin n} (hc : Cyclic E s) :
+    numDistinct E s ≤ (n-period E s)*cycleLength E s + period E s := by
+  have p := (period_spec E s hc).1
+  have h := component_clock E hc Set.univ (fun _ => Set.subset_univ _)
+  simp only [Set.ncard_univ,Nat.card_fin] at h
+  exact bound_of_equal E s (by omega) h
+
+theorem bound_of_period_two {s : Fin n} (hc : Cyclic E s) (hb : 2 ≤ period E s) :
+    numDistinct E s ≤ (n-1)^2+2 := by
+  have d := (cycle_spec E hc).1
+  have bd := Nat.le_of_dvd d (period_dvd_closed E hc (cycle_spec E hc).2)
+  have dn := (cycle_le_component E hc).trans (by simpa using Set.ncard_le_card (component E s))
+  apply (cyclic_count E hc).trans
+  have ab := Nat.mul_le_mul_left (n-period E s) dn
+  have hh : (n-period E s)+period E s=n := Nat.sub_add_cancel (bd.trans dn)
+  have h1 : n-1+1=n := by omega
+  have pos : 0 ≤ (period E s-2)*(n-1) := Nat.zero_le _
+  have h2 : period E s-2+2=period E s := by omega
+  nlinarith [Nat.mul_sub_left_distrib n (period E s) 2,
+    congrArg (fun a => a*(n-1)) h2, congrArg (fun a => a*n) hh,
+    congrArg (fun a => a*(period E s)) h1]
+
+end UnaryLabyrinth
+
+namespace UnaryLabyrinth
+open OMA.S_oeis_a157656
+
+variable {n : ℕ} (E : Fin n → Fin n → Prop)
+
+theorem trace_of_walk {u v : Fin n} {t : ℕ} (h : v ∈ reach E u t) :
+    ∃ f : ℕ → Fin n, f 0 = u ∧ f t = v ∧ ∀ i < t, E (f i) (f (i+1)) := by
+  induction t generalizing v with
+  | zero =>
+    have eq : v=u := by simpa [reach] using h
+    exact ⟨fun _ => u, rfl, eq.symm, by omega⟩
+  | succ t ih =>
+    obtain ⟨w,hw,he⟩ := h
+    obtain ⟨f,hu,hv,steps⟩ := ih hw
+    let g (i : ℕ) := if i=t+1 then v else f i
+    refine ⟨g,by simpa [g] using hu,by simp [g],?_⟩
+    intro i hi
+    by_cases a : i=t
+    · subst i
+      simpa [g,hv] using he
+    · simpa [g,a,show i≠t+1 by omega,show i+1≠t+1 by omega] using steps i (by omega)
+
+theorem trace_segment (f : ℕ → Fin n) {t : ℕ} (steps : ∀ i<t, E (f i) (f (i+1)))
+    (l k : ℕ) (h : l+k ≤ t) : f (l+k) ∈ reach E (f l) k := by
+  induction k with
+  | zero => simp [reach]
+  | succ k ih =>
+    exact ⟨f (l+k),ih (by omega),steps (l+k) (by omega)⟩
+
+theorem trace_injective_until (f : ℕ → Fin n) {t : ℕ} (steps : ∀ i<t, E (f i) (f (i+1)))
+    {k : ℕ} (hk : k ≤ t+1) (hacyclic : ∀ i<k, ¬ Cyclic E (f i)) :
+    Function.Injective (fun i : Fin k => f i) := by
+  suffices strict : ∀ i j : Fin k, i<j → f i ≠ f j by
+    intro i j e
+    rcases lt_trichotomy i j with h|h|h
+    · exact False.elim (strict i j h e)
+    · exact h
+    · exact False.elim (strict j i h e.symm)
+  intro i j h eqn
+  have hi : i.val < j.val := h
+  have hj := j.isLt
+  have w := trace_segment E f steps i (j-i) (by omega)
+  rw [show i.val+(j.val-i.val)=j.val by omega,←eqn] at w
+  exact hacyclic i i.isLt ⟨_,by omega,w⟩
+
+def acyclicVertices : Set (Fin n) := {v | ¬ Cyclic E v}
+
+theorem first_entry {s v : Fin n} {k : ℕ} (h : v ∈ reach E s k)
+    (hk : (acyclicVertices E).ncard ≤ k) :
+    ∃ j ≤ (acyclicVertices E).ncard, ∃ u, u ∈ reach E s j ∧ Cyclic E u ∧
+      v ∈ reach E u (k-j) := by
+  classical
+  obtain ⟨f,hs,hv,steps⟩ := trace_of_walk E h
+  let z := (acyclicVertices E).ncard
+  have ex : ∃ j ≤ z, Cyclic E (f j) := by
+    by_contra! bad
+    let g (i : Fin (z+1)) : acyclicVertices E := ⟨f i,bad i (by have := i.isLt; omega)⟩
+    have hf := trace_injective_until E f steps (k:=z+1) (by dsimp [z]; omega)
+      (fun i hi => bad i (by omega))
+    have hg : Function.Injective g := fun i j e => hf (congrArg Subtype.val e)
+    have lo := Nat.card_le_card_of_injective g hg
+    rw [Nat.card_fin,Nat.card_coe_set_eq] at lo
+    change z+1 ≤ z at lo
+    omega
+  obtain ⟨j,hj,hc⟩ := ex
+  have first := trace_segment E f steps 0 j (by dsimp [z] at hj; omega)
+  have last := trace_segment E f steps j (k-j) (by omega)
+  have jk : j ≤ k := hj.trans hk
+  refine ⟨j,hj,f j,?_,hc,?_⟩
+  · simpa [hs] using first
+  · simpa only [show j+(k-j)=k by omega,hv] using last
+
+end UnaryLabyrinth
+
+namespace UnaryLabyrinth
+open OMA.S_oeis_a157656
+
+variable {n : ℕ} (E : Fin n → Fin n → Prop)
+
+theorem full_from_steady {s : Fin n} {T d : ℕ} (hs : Repeats E s T 1)
+    (hd : 0 < d) (hr : s ∈ reach E s d) {v : Fin n} (hw : CanReach E s v) :
+    v ∈ reach E s T := by
+  obtain ⟨j,hj⟩ := hw
+  have w := join_walk E (return_multiple E s hr T) hj
+  have le : T ≤ T*d+j := by nlinarith
+  have eqn := repeats_multiple E s hs (T*d+j-T)
+  unfold Repeats at eqn
+  rw [Nat.mul_one,show T+(T*d+j-T)=T*d+j by omega] at eqn
+  exact eqn.symm ▸ w
+
+theorem primitive_via_cycle {s v : Fin n} (hc : Cyclic E s) (hp : period E s=1)
+    (hall : ∀ w, w ∈ component E s) {j e : ℕ} (prefixWalk : v ∈ reach E s j)
+    (he : 0 < e) (loopWalk : v ∈ reach E v e) :
+    numDistinct E s ≤ j+(n-1)*e+1 := by
+  have hvc := cyclic_of_mutual E (hall v) hc
+  have hper : period E v = 1 := (period_component E (hall v) hc).symm.trans hp
+  obtain ⟨k,kh,rep⟩ := bounded_chain E v loopWalk
+    (B:=n) (fun t => by simpa using Set.ncard_le_card (reach E v (t*e)))
+  have hr : Repeats E v (k*e) e := by simpa [Repeats,Nat.succ_mul] using rep
+  have one := (period_spec E v hvc).2
+  rw [hper] at one
+  have steady := tail_from_repeat E v he hr one
+  let T := (n-1)*e
+  have st : Repeats E v T 1 := repeats_later E v steady (Nat.mul_le_mul_right _ (by omega))
+  have allw (w : Fin n) : CanReach E v w := can_trans E (hall v).2 (hall w).1
+  have full (k : ℕ) (hk : T ≤ k) : reach E s (j+k) = Set.univ := by
+    apply Set.eq_univ_of_forall
+    intro w
+    exact join_walk E prefixWalk (full_from_steady E (repeats_later E v st hk) he loopWalk (allw w))
+  apply bound_of_equal E s (i:=j+T) (by omega)
+  rw [full T le_rfl, Nat.add_assoc, full (T+1) (by omega)]
+
+theorem primitive_long {s : Fin n} (hc : Cyclic E s) (hp : period E s=1)
+    (hd : cycleLength E s=n) : numDistinct E s ≤ (n-1)^2+2 := by
+  classical
+  have hn : 0 < n := by have := (cycle_spec E hc).1; omega
+  have closed : s ∈ reach E s n := by simpa only [hd] using (cycle_spec E hc).2
+  obtain ⟨f, fz, fn, steps⟩ := trace_of_walk E closed
+  have seg (i j : ℕ) (hij : i≤j) (hj : j≤n) : f j ∈ reach E (f i) (j-i) := by
+    simpa only [Nat.add_sub_of_le hij] using trace_segment E f steps i (j-i) (by omega)
+  have pre (i : ℕ) (hi : i≤n) : f i ∈ reach E s i := by simpa [fz] using seg 0 i (by omega) hi
+  have suf (i : ℕ) (hi : i≤n) : s ∈ reach E (f i) (n-i) := by simpa only [fn] using seg i n hi le_rfl
+  let g (i : Fin n) := f i
+  have different (i j : Fin n) (lt : i<j) : g i≠g j := by
+    intro eqn
+    have a := pre i (Nat.le_of_lt i.isLt)
+    change f i=f j at eqn
+    rw [eqn] at a
+    have l : i.val<j.val := lt
+    have jl := j.isLt
+    have short := cycle_min E (by omega : 0 < i.val+(n-j.val))
+      (join_walk E a (suf j (by omega)))
+    omega
+  have inj : Function.Injective g := by
+    intro i j e
+    rcases lt_trichotomy i j with h|h|h
+    · exact False.elim (different i j h e)
+    · exact h
+    · exact False.elim (different j i h e.symm)
+  have sur : Function.Surjective g := Finite.surjective_of_injective inj
+  have hall (w : Fin n) : w ∈ component E s := by
+    obtain ⟨i,rfl⟩ := sur w
+    exact ⟨⟨_,pre i (by omega)⟩,⟨_,suf i (by omega)⟩⟩
+  by_cases extra : ∃ (i j : Fin n), E (g i) (g j) ∧
+      j.val ≠ i.val+1 ∧ ¬(i.val+1=n ∧ j.val=0)
+  · obtain ⟨i,j,edge,hsucc,hwrap⟩ := extra
+    have il := i.isLt
+    have jl := j.isLt
+    have unit : f j ∈ reach E (f i) 1 := ⟨f i,by simp [reach],edge⟩
+    have epos : 0 < i.val+1+(n-j.val) := by omega
+    have min := cycle_min E epos (join_walk E (join_walk E (pre i (by omega)) unit) (suf j (by omega)))
+    have ji : j.val ≤ i.val := by omega
+    let e := i.val-j.val+1
+    have lp : f j ∈ reach E (f j) e := join_walk E (seg j i ji (by omega)) unit
+    have en : e≤n-1 := by dsimp [e]; omega
+    have je : j.val+e≤n := by dsimp [e]; omega
+    have ans := primitive_via_cycle E hc hp hall (pre j (by omega)) (show 0<e by dsimp [e];omega) lp
+    have lb : j.val+(n-1)*e+1 ≤ (n-1)^2+2 := by
+      by_cases h : n=1
+      · omega
+      have hmul := Nat.mul_le_mul_left (n-2) en
+      have h1 : n-1=(n-2)+1 := by omega
+      calc
+        j.val+(n-1)*e+1 = (j.val+e)+(n-2)*e+1 := by rw [h1]; ring
+        _ ≤ n+(n-2)*(n-1)+1 := by omega
+        _ = (n-1)^2+2 := by rw [h1]; nlinarith only [show n=n-2+2 by omega]
+    exact ans.trans lb
+  · have singleton (k : ℕ) (hk : k≤n) : reach E s k = {f k} := by
+      induction k with
+      | zero => simp [reach,fz]
+      | succ k ih =>
+        let i : Fin n := ⟨k,by omega⟩
+        ext w
+        change (∃ u ∈ reach E s k, E u w) ↔ w=f (k+1)
+        rw [ih (by omega)]
+        simp only [Set.mem_singleton_iff, exists_eq_left]
+        constructor
+        · intro edge
+          obtain ⟨j,eqn⟩ := sur w
+          subst w
+          have alt : j.val=k+1 ∨ (k+1=n ∧ j.val=0) := by
+            by_contra! no
+            exact extra ⟨i,j,edge,no.1,fun z => no.2 z.1 z.2⟩
+          rcases alt with a|⟨a,b⟩
+          · exact congrArg f a
+          · change f j=f (k+1)
+            rw [b,a,fn,fz]
+        · rintro rfl
+          exact steps k (by omega)
+    have repeats : reach E s 0 = reach E s n := by rw [singleton n le_rfl,fn]; rfl
+    have bound := bound_of_equal E s hn repeats
+    apply bound.trans
+    have hpred : n-1+1=n := by omega
+    by_cases hn1 : n=1
+    · omega
+    have ht : 1 ≤ n-1 := by omega
+    nlinarith [Nat.mul_le_mul_left (n-1) ht]
+
+/-- Every cyclic starting room satisfies the quadratic bound at every size. -/
+theorem cyclic_room {s : Fin n} (hc : Cyclic E s) : numDistinct E s ≤ (n-1)^2+2 := by
+  have hp := (period_spec E s hc).1
+  by_cases h : 2 ≤ period E s
+  · exact bound_of_period_two E hc h
+  have one : period E s = 1 := by omega
+  have bound := cyclic_count E hc
+  rw [one] at bound
+  have dn := (cycle_le_component E hc).trans (by simpa using Set.ncard_le_card (component E s))
+  by_cases full : cycleLength E s=n
+  · exact primitive_long E hc one full
+  have le := Nat.mul_le_mul_left (n-1) (show cycleLength E s ≤ n-1 by omega)
+  nlinarith
+
+end UnaryLabyrinth
+
+namespace UnaryLabyrinth
+open OMA.S_oeis_a157656
+
+variable {n : ℕ} (E : Fin n → Fin n → Prop)
+
+noncomputable def blocks : Finset (Set (Fin n)) := by
+  classical
+  exact (Finset.univ.filter (Cyclic E)).image (component E)
+
+theorem mem_blocks {C : Set (Fin n)} :
+    C ∈ blocks E ↔ ∃ v, Cyclic E v ∧ component E v=C := by
+  classical
+  simp [blocks]
+
+noncomputable def blockPeriod (C : Set (Fin n)) : ℕ := by
+  classical
+  exact if h : ∃ v, Cyclic E v ∧ component E v=C then period E h.choose else 1
+
+theorem same_block_period {s : Fin n} (hc : Cyclic E s) :
+    blockPeriod E (component E s)=period E s := by
+  classical
+  let good : ∃ v, Cyclic E v ∧ component E v=component E s := ⟨s,hc,rfl⟩
+  simp only [blockPeriod,dif_pos good]
+  have mem := component_self E good.choose
+  rw [good.choose_spec.2] at mem
+  exact (period_component E mem hc).symm
+
+theorem block_properties {C : Set (Fin n)} (h : C∈blocks E) :
+    0 < blockPeriod E C ∧ blockPeriod E C ≤ C.ncard := by
+  obtain ⟨s,hc,rfl⟩ := (mem_blocks E).mp h
+  rw [same_block_period E hc]
+  exact ⟨(period_spec E s hc).1,(Nat.le_of_dvd (cycle_spec E hc).1
+    (period_dvd_closed E hc (cycle_spec E hc).2)).trans (cycle_le_component E hc)⟩
+
+theorem blocks_budget : (acyclicVertices E).ncard + ∑ C ∈ blocks E, C.ncard ≤ n := by
+  classical
+  let fin (C : Set (Fin n)) := C.toFinset
+  have dis : ((blocks E : Finset (Set (Fin n))) : Set _).PairwiseDisjoint fin := by
+    intro C hC D hD hne
+    apply Finset.disjoint_left.mpr
+    intro v hv hw
+    obtain ⟨s,hs,rfl⟩ := (mem_blocks E).mp hC
+    obtain ⟨t,ht,rfl⟩ := (mem_blocks E).mp hD
+    have a : v∈component E s := by simpa [fin] using hv
+    have b : v∈component E t := by simpa [fin] using hw
+    exact hne ((component_eq E a).symm.trans (component_eq E b))
+  have subset : (blocks E).biUnion fin ⊆ ((acyclicVertices E)ᶜ).toFinset := by
+    intro v hv
+    obtain ⟨C,hm,hin⟩ := Finset.mem_biUnion.mp hv
+    obtain ⟨s,hs,rfl⟩ := (mem_blocks E).mp hm
+    have h : v ∈ component E s := by simpa [fin] using hin
+    apply Set.mem_toFinset.mpr
+    exact fun hv => hv (cyclic_of_mutual E h hs)
+  have cnt := Finset.card_le_card subset
+  rw [Finset.card_biUnion dis] at cnt
+  simp only [fin, ← Set.ncard_eq_toFinset_card'] at cnt
+  have comp := Set.ncard_compl (acyclicVertices E)
+  simp only [Nat.card_fin] at comp
+  have ac := Set.ncard_le_card (acyclicVertices E)
+  simp only [Nat.card_fin] at ac
+  omega
+
+theorem rest_budget {C : Set (Fin n)} (h : C∈blocks E) :
+    ((((blocks E).erase C).toList.map (blockPeriod E)).sum +
+      C.ncard + (acyclicVertices E).ncard ≤ n) := by
+  classical
+  rw [Finset.sum_map_toList]
+  have hle := Finset.sum_le_sum (s:=(blocks E).erase C)
+    (fun x hx => (block_properties E (Finset.mem_of_mem_erase hx)).2)
+  calc
+    _ ≤ ((blocks E).erase C).sum Set.ncard + C.ncard + (acyclicVertices E).ncard :=
+      Nat.add_le_add_right (Nat.add_le_add_right hle _) _
+    _ = (acyclicVertices E).ncard + (blocks E).sum Set.ncard := by
+      rw [(blocks E).sum_erase_add Set.ncard h,Nat.add_comm]
+    _ ≤ n := blocks_budget E
+
+theorem fold_positive (ds : List ℕ) (h : ∀ x ∈ ds, 0<x) : 0 < ds.foldr Nat.lcm 1 := by
+  induction ds with
+  | nil => decide
+  | cons d ds ih =>
+    exact Nat.lcm_pos (h d (by simp)) (ih (fun x hx => h x (by simp [hx])))
+
+theorem dvd_fold {d : ℕ} (ds : List ℕ) (hd : d∈ds) : d ∣ ds.foldr Nat.lcm 1 := by
+  induction ds with
+  | nil => simp at hd
+  | cons x xs ih =>
+    rcases List.mem_cons.mp hd with rfl | h
+    · exact Nat.dvd_lcm_left _ _
+    · exact (ih h).trans (Nat.dvd_lcm_right _ _)
+
+end UnaryLabyrinth
+
+namespace UnaryLabyrinth
+
+def admittedPeriods : ℕ → List ℕ
+  | 0 => [1]
+  | 1 => [1]
+  | 2 => [1, 2]
+  | 3 => [1, 2, 3]
+  | 4 => [1, 2, 3, 4]
+  | 5 => [1, 2, 3, 4, 5, 6]
+  | 6 => [1, 2, 3, 4, 5, 6]
+  | 7 => [1, 2, 3, 4, 5, 6, 7, 10, 12]
+  | 8 => [1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 15]
+  | 9 => [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14, 15, 20]
+  | 10 => [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14, 15, 20, 21, 30]
+  | 11 => [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 14, 15, 18, 20, 21, 24, 28, 30]
+  | 12 => [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 14, 15, 18, 20, 21, 24, 28, 30, 35, 42, 60]
+  | 13 => [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 18, 20, 21, 22, 24, 28, 30, 35, 36, 40, 42, 60]
+  | 14 => [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 18, 20, 21, 22, 24, 28, 30, 33, 35, 36, 40, 42, 45, 60, 70, 84]
+  | 15 => [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 18, 20, 21, 22, 24, 26, 28, 30, 33, 35, 36, 40, 42, 44, 45, 56, 60, 70, 84, 105]
+  | 16 => [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 20, 21, 22, 24, 26, 28, 30, 33, 35, 36, 39, 40, 42, 44, 45, 55, 56, 60, 63, 66, 70, 84, 90, 105, 120, 140]
+  | 17 => [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20, 21, 22, 24, 26, 28, 30, 33, 35, 36, 39, 40, 42, 44, 45, 52, 55, 56, 60, 63, 66, 70, 72, 84, 90, 105, 120, 140, 210]
+  | 18 => [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20, 21, 22, 24, 26, 28, 30, 33, 35, 36, 39, 40, 42, 44, 45, 52, 55, 56, 60, 63, 65, 66, 70, 72, 77, 78, 84, 90, 105, 110, 120, 126, 132, 140, 168, 180, 210]
+  | 19 => [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 24, 26, 28, 30, 33, 34, 35, 36, 39, 40, 42, 44, 45, 48, 52, 55, 56, 60, 63, 65, 66, 70, 72, 77, 78, 84, 88, 90, 105, 110, 120, 126, 132, 140, 165, 168, 180, 210, 420]
+  | 20 => [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 24, 26, 28, 30, 33, 34, 35, 36, 39, 40, 42, 44, 45, 48, 51, 52, 55, 56, 60, 63, 65, 66, 70, 72, 77, 78, 84, 88, 90, 91, 99, 105, 110, 120, 126, 130, 132, 140, 154, 156, 165, 168, 180, 210, 220, 252, 280, 420]
+  | 21 => [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 24, 26, 28, 30, 33, 34, 35, 36, 38, 39, 40, 42, 44, 45, 48, 51, 52, 55, 56, 60, 63, 65, 66, 68, 70, 72, 77, 78, 80, 84, 88, 90, 91, 99, 104, 105, 110, 120, 126, 130, 132, 140, 154, 156, 165, 168, 180, 195, 210, 220, 231, 252, 280, 315, 330, 420]
+  | 22 => [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 24, 26, 28, 30, 33, 34, 35, 36, 38, 39, 40, 42, 44, 45, 48, 51, 52, 55, 56, 57, 60, 63, 65, 66, 68, 70, 72, 77, 78, 80, 84, 85, 88, 90, 91, 99, 102, 104, 105, 110, 117, 120, 126, 130, 132, 140, 154, 156, 165, 168, 180, 182, 195, 198, 210, 220, 231, 252, 260, 264, 280, 308, 315, 330, 360, 420]
+  | _ => []
+
+private theorem one_admitted (k : Fin 23) : 1 ∈ admittedPeriods k := by
+  revert k
+  decide +kernel
+
+private theorem closure_cert : ((List.range 23).all fun k =>
+    (List.range (k+1)).all fun d => (admittedPeriods (k-d)).all fun p =>
+      decide (d=0) || (admittedPeriods k).contains (Nat.lcm d p)) = true := by
+  decide +kernel
+
+theorem periods_admitted (ds : List ℕ) (positive : ∀ x ∈ ds, 0 < x)
+    (k : ℕ) (h : ds.sum ≤ k) (hk : k ≤ 22) :
+    ds.foldr Nat.lcm 1 ∈ admittedPeriods k := by
+  induction ds generalizing k with
+  | nil => exact one_admitted ⟨k,by omega⟩
+  | cons d ds ih =>
+    have hd := positive d (by simp)
+    have hh : d + ds.sum ≤ k := by simpa using h
+    have a := ih (fun x hx => positive x (by simp [hx])) (k-d) (by omega) (by omega)
+    have b := List.all_eq_true.mp closure_cert k (List.mem_range.mpr (by omega))
+    have c := List.all_eq_true.mp b d (List.mem_range.mpr (by omega))
+    have e := List.all_eq_true.mp c _ a
+    simpa [show d ≠ 0 by omega] using e
+
+private def admissibleCounts (N z h b : ℕ) (P : ℕ) : Bool :=
+  decide (z + h*(N-b) + Nat.lcm b P ≤ N*N+1) ||
+    (decide (N=21 ∨ N=22) && decide (Nat.lcm b P = 420))
+
+private theorem profile_cert : (([1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,21,22] : List ℕ).all fun N =>
+    (List.range N).all fun z => (List.range (N-z)).all fun h' =>
+      (List.range (h'+1)).all fun b' => (admittedPeriods (N-z-(h'+1))).all fun P =>
+        admissibleCounts N z (h'+1) (b'+1) P) = true := by decide +kernel
+
+theorem profile_bound {N z h b : ℕ} (hN : 1 ≤ N ∧ (N ≤ 18 ∨ N = 21 ∨ N = 22))
+    (hb : 0 < b) (hbh : b ≤ h) (hcost : z+h ≤ N)
+    (ds : List ℕ) (hpos : ∀ x ∈ ds, 0 < x) (hds : ds.sum ≤ N-z-h) :
+    z + h*(N-b) + Nat.lcm b (ds.foldr Nat.lcm 1) ≤ N*N+1 ∨
+      ((N=21 ∨ N=22) ∧ Nat.lcm b (ds.foldr Nat.lcm 1) = 420) := by
+  have hm : N ∈ ([1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,21,22] : List ℕ) := by
+    simp only [List.mem_cons,List.not_mem_nil,or_false]
+    omega
+  obtain ⟨h',rfl⟩ : ∃ i, h = i+1 := ⟨h-1,by omega⟩
+  obtain ⟨b',rfl⟩ : ∃ i, b = i+1 := ⟨b-1,by omega⟩
+  have c₀ := List.all_eq_true.mp profile_cert N hm
+  have c₁ := List.all_eq_true.mp c₀ z (List.mem_range.mpr (by omega))
+  have c₂ := List.all_eq_true.mp c₁ h' (List.mem_range.mpr (by omega))
+  have c₃ := List.all_eq_true.mp c₂ b' (List.mem_range.mpr (by omega))
+  have p := periods_admitted ds hpos _ hds (by omega)
+  simpa [admissibleCounts] using List.all_eq_true.mp c₃ _ p
+
+end UnaryLabyrinth
+
+namespace UnaryLabyrinth
+open OMA.S_oeis_a157656
+
+variable {n : ℕ} (E : Fin n → Fin n → Prop)
+
+theorem union_clock (s : Fin n) {S P : ℕ}
+    (hyp : ∀ u, CanReach E s u → Cyclic E u → Repeats E u S P) :
+    Repeats E s ((acyclicVertices E).ncard+S) P := by
+  let z := (acyclicVertices E).ncard
+  let T := z+S
+  have expand (k : ℕ) (hk : z ≤ k) (v : Fin n) :
+      v ∈ reach E s k ↔ ∃ j ≤ z, ∃ u, u ∈ reach E s j ∧ Cyclic E u ∧ v ∈ reach E u (k-j) := by
+    refine ⟨fun h => first_entry E h hk,?_⟩
+    rintro ⟨j,hj,u,hu,_,hv⟩
+    simpa only [Nat.add_sub_of_le (hj.trans hk)] using join_walk E hu hv
+  have by_row (j : ℕ) (hj : j≤z) (u : Fin n) (hu : u ∈ reach E s j) (hc : Cyclic E u) :
+      reach E u (T-j) = reach E u (T+P-j) := by
+    obtain eqn := repeats_later E u (hyp u ⟨j,hu⟩ hc) (show S ≤ T-j by dsimp [T];omega)
+    unfold Repeats at eqn
+    simpa only [show T-j+P=T+P-j by dsimp [T];omega] using eqn
+  change reach E s T = reach E s (T+P)
+  ext v
+  rw [expand T (by dsimp [T];omega),expand (T+P) (by dsimp [T];omega)]
+  constructor
+  · rintro ⟨j,hj,u,hu,hc,hv⟩
+    exact ⟨j,hj,u,hu,hc,by rwa [← by_row j hj u hu hc]⟩
+  · rintro ⟨j,hj,u,hu,hc,hv⟩
+    exact ⟨j,hj,u,hu,hc,by rwa [by_row j hj u hu hc]⟩
+
+theorem clock_excluding_start {s u : Fin n} (hs : ¬ Cyclic E s) (h : CanReach E s u)
+    (hc : Cyclic E u) :
+    Repeats E u ((n-1-period E u)*cycleLength E u) (period E u) := by
+  have outside : ∀ k, reach E u k ⊆ ({s} : Set (Fin n))ᶜ := by
+    intro k v hv hvs
+    have eq : v=s := hvs
+    subst v
+    exact hs (cyclic_of_mutual E (show s ∈ component E u from ⟨⟨k,hv⟩,h⟩) hc)
+  have card := Set.ncard_compl ({s} : Set (Fin n))
+  simp only [Set.ncard_singleton,Nat.card_fin] at card
+  simpa only [card] using component_clock E hc _ outside
+
+theorem no_cyclic_count {s : Fin n} (hex : ∀ u, ¬ Cyclic E u) :
+    numDistinct E s ≤ (n-1)^2+2 := by
+  have e := union_clock E s (S:=0) (P:=1) (fun u _ h => False.elim (hex u h))
+  have le : (acyclicVertices E).ncard ≤ n := by simpa using Set.ncard_le_card (acyclicVertices E)
+  have hn := s.isLt
+  have hlt : 0 < n := by omega
+  have out := bound_of_equal E s (Nat.lt_succ_self _) e
+  apply out.trans
+  simp only [Nat.add_zero]
+  by_cases small : n ≤ 2
+  · interval_cases n <;> omega
+  have h1 : n-1+1=n := by omega
+  nlinarith [Nat.mul_le_mul_left (n-1) (show 1 ≤ n-1 by omega)]
+
+end UnaryLabyrinth
+
+namespace UnaryLabyrinth
+open OMA.S_oeis_a157656
+
+variable {n : ℕ} (E : Fin n → Fin n → Prop)
+
+theorem small_acyclic {s : Fin n} (hs : ¬ Cyclic E s) (hn : n ≤ 19) :
+    numDistinct E s ≤ (n-1)^2+2 := by
+  classical
+  by_cases exists_cycle : ∃ u, Cyclic E u
+  · obtain ⟨v,hv⟩ := exists_cycle
+    let N := n-1
+    let Z := (acyclicVertices E).ncard
+    have zpos : 0<Z := (Set.ncard_pos (Set.toFinite _)).mpr ⟨s,hs⟩
+    have nonempty : (blocks E).Nonempty := ⟨component E v,(mem_blocks E).mpr ⟨v,hv,rfl⟩⟩
+    let delay (C : Set (Fin n)) := (N-blockPeriod E C)*C.ncard
+    obtain ⟨C,hC,slow⟩ := (blocks E).exists_max_image delay nonempty
+    let b := blockPeriod E C
+    let h := C.ncard
+    let ds := ((blocks E).erase C).toList.map (blockPeriod E)
+    let P := Nat.lcm b (ds.foldr Nat.lcm 1)
+    obtain ⟨hb,hbh⟩ := block_properties E hC
+    change 0<b at hb
+    change b≤h at hbh
+    have cost : ds.sum + h + Z ≤ n := rest_budget E hC
+    have pos : ∀ x∈ds, 0<x := by
+      intro x hx
+      obtain ⟨D,hm,rfl⟩ := List.mem_map.mp hx
+      have mem : D∈(blocks E).erase C := Finset.mem_toList.mp hm
+      exact (block_properties E (Finset.mem_of_mem_erase mem)).1
+    have ppos : 0<P := Nat.lcm_pos hb (fold_positive ds pos)
+    have share (u : Fin n) (hu : Cyclic E u) : period E u ∣ P := by
+      rw [← same_block_period E hu]
+      by_cases eqn : component E u=C
+      · rw [eqn]
+        exact Nat.dvd_lcm_left _ _
+      · have mem : component E u ∈ (blocks E).erase C := Finset.mem_erase.mpr
+          ⟨eqn,(mem_blocks E).mpr ⟨u,hu,rfl⟩⟩
+        exact (dvd_fold ds (List.mem_map.mpr ⟨_,Finset.mem_toList.mpr mem,rfl⟩)).trans
+          (Nat.dvd_lcm_right _ _)
+    have clock (u : Fin n) (r : CanReach E s u) (hu : Cyclic E u) : Repeats E u (delay C) P := by
+      have hclock := clock_excluding_start E hs r hu
+      have hm := slow (component E u) ((mem_blocks E).mpr ⟨u,hu,rfl⟩)
+      have ctime : (N-period E u)*cycleLength E u ≤ delay C := by
+        apply le_trans (Nat.mul_le_mul_left _ (cycle_le_component E hu))
+        simpa only [delay,same_block_period E hu] using hm
+      have pclock := repeats_later E u hclock ctime
+      obtain ⟨k,hk⟩ := share u hu
+      rw [hk,Nat.mul_comm]
+      exact repeats_multiple E u pclock k
+    have step := union_clock E s clock
+    have count := bound_of_equal E s (i:=Z+delay C) (Nat.lt_add_of_pos_right ppos) step
+    have prof := profile_bound (N:=N) (z:=Z-1) (h:=h) (b:=b)
+      (by dsimp [N];omega) hb hbh (by dsimp [N];omega) ds pos (by dsimp [N];omega)
+    have small : N≤18 := by dsimp [N];omega
+    have finite : Z-1 + h*(N-b) + P ≤ N*N+1 := prof.resolve_right (by omega)
+    change numDistinct E s ≤ N^2+2
+    change numDistinct E s ≤ Z + ((N-b)*h) + P at count
+    rw [Nat.mul_comm (N-b) h] at count
+    rw [pow_two]
+    omega
+  · exact no_cyclic_count E (by simpa using exists_cycle)
+
+theorem small_rooms : OMA.R_oeis_a157656_R1.H1 := by
+  intro n hn E s
+  by_cases h : Cyclic E s
+  · exact cyclic_room E h
+  · exact small_acyclic E h (Finset.mem_Icc.mp hn).2
+
+end UnaryLabyrinth
+
+theorem OMA.solution : OMA.R_oeis_a157656_R1.H1 := UnaryLabyrinth.small_rooms

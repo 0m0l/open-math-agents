@@ -3,7 +3,7 @@ import Mathlib
 
 namespace OMA.P_oeis_a372205
 
-open OMA.S_oeis_a372205
+open OMA.S_oeis_a372205 Nat PowerSeries
 
 private lemma padicValNat_two_mul_odd (r k : ℕ) :
     padicValNat 2 (2 ^ r * (2 * k + 1)) = r := by
@@ -26,7 +26,7 @@ private lemma a372205_pow2_odd (r : ℕ) :
     have h2 : (2 * (2 * k + 1) - 1) / 2 = 2 * k := by omega
     have hneg : (-1 : ℤ) ^ (2 * k + 1) = -1 := by
       rw [pow_succ, pow_mul]; norm_num
-    simp only [hv, pow_zero, one_mul, Nat.cast_zero]
+    simp only [hv, pow_zero, one_mul, cast_zero]
     rw [h1, h2, hneg]
     ring
   | succ r ih =>
@@ -45,7 +45,7 @@ private lemma a372205_pow2_odd (r : ℕ) :
       have : 2 * (2 ^ (r + 1) * (2 * k + 1)) - 2 ^ (r + 1) = 2 * (2 ^ r * (2 * (2 * k) + 1)) := by
         apply Nat.sub_eq_of_eq_add
         rw [pow_succ']; ring
-      rw [this, Nat.mul_div_right _ (by omega : 0 < 2)]
+      rw [this, mul_div_right _ (by omega : 0 < 2)]
     have hev : (-1 : ℤ) ^ (2 ^ (r + 1) * (2 * k + 1)) = 1 := by
       have h2m : 2 ^ (r + 1) * (2 * k + 1) = 2 * (2 ^ r * (2 * k + 1)) := by
         rw [pow_succ']; ring
@@ -72,38 +72,38 @@ private lemma U_succ (n r : ℕ) :
   rw [h2n, a372205_pow2_odd]
   ring
 
-private lemma deriv_expSeries : PowerSeries.derivative ℚ expSeries = expSeries := by
+private lemma deriv_expSeries : derivative ℚ expSeries = expSeries := by
   ext n
-  rw [PowerSeries.coeff_derivative]
-  simp only [expSeries, PowerSeries.coeff_mk, Nat.factorial_succ, Nat.cast_mul, mul_inv]
+  rw [coeff_derivative]
+  simp only [expSeries, coeff_mk, factorial_succ, cast_mul, mul_inv]
   have hn1 : ((n : ℚ) + 1) ≠ 0 := by positivity
   push_cast
   field_simp [hn1]
 
-private lemma expSeries_coeff_zero : PowerSeries.coeff 0 expSeries = 1 := by
+private lemma expSeries_coeff_zero : coeff 0 expSeries = 1 := by
   simp [expSeries]
 
 private theorem main_proved :
     ∀ B : PowerSeries ℚ,
-      PowerSeries.coeff 0 B = 1 →
-      PowerSeries.derivative ℚ B = (expSeries - 1) * B →
+      coeff 0 B = 1 →
+      derivative ℚ B = (expSeries - 1) * B →
       ∀ n : ℕ,
-        ((n.factorial : ℚ) * PowerSeries.coeff n B) = (a372205 (2 ^ n - 1) : ℚ) := by
+        ((n.factorial : ℚ) * coeff n B) = (a372205 (2 ^ n - 1) : ℚ) := by
   intro B hB0 hBd
   have hGr : ∀ n r : ℕ,
-      ((n.factorial : ℚ) * PowerSeries.coeff n (expSeries ^ r * B)) = (U n r : ℚ) := by
+      ((n.factorial : ℚ) * coeff n (expSeries ^ r * B)) = (U n r : ℚ) := by
     intro n
     induction n with
     | zero =>
       intro r
-      rw [U_zero, Nat.factorial_zero, Nat.cast_one, one_mul, Int.cast_one]
-      rw [PowerSeries.coeff_zero_eq_constantCoeff, map_mul, map_pow,
-        ← PowerSeries.coeff_zero_eq_constantCoeff, expSeries_coeff_zero, hB0, one_pow, one_mul]
+      rw [U_zero, factorial_zero, cast_one, one_mul, Int.cast_one]
+      rw [coeff_zero_eq_constantCoeff, map_mul, map_pow,
+        ← coeff_zero_eq_constantCoeff, expSeries_coeff_zero, hB0, one_pow, one_mul]
     | succ n ih =>
       intro r
-      have hd : PowerSeries.derivative ℚ (expSeries ^ r * B) =
-          (expSeries ^ (r + 1) * B) + PowerSeries.C ((r : ℚ) - 1) * (expSeries ^ r * B) := by
-        rw [Derivation.leibniz, PowerSeries.derivative_pow, deriv_expSeries, hBd, smul_eq_mul, smul_eq_mul]
+      have hd : derivative ℚ (expSeries ^ r * B) =
+          (expSeries ^ (r + 1) * B) + C ((r : ℚ) - 1) * (expSeries ^ r * B) := by
+        rw [Derivation.leibniz, derivative_pow, deriv_expSeries, hBd, smul_eq_mul, smul_eq_mul]
         have hpow : (r : PowerSeries ℚ) * expSeries ^ (r - 1) * expSeries = (r : PowerSeries ℚ) * expSeries ^ r := by
           cases r with
           | zero => simp
@@ -113,11 +113,11 @@ private theorem main_proved :
             = expSeries ^ r * ((expSeries - 1) * B) + B * ((r : PowerSeries ℚ) * expSeries ^ r) := by rw [hpow]
           _ = (expSeries ^ r * expSeries * B) + ((r : PowerSeries ℚ) - 1) * (expSeries ^ r * B) := by ring
           _ = (expSeries ^ (r + 1) * B) + ((r : PowerSeries ℚ) - 1) * (expSeries ^ r * B) := by rw [pow_succ]
-      have hc := congr_arg (PowerSeries.coeff n) hd
-      rw [PowerSeries.coeff_derivative, map_add, PowerSeries.coeff_C_mul] at hc
-      have hmul : ((n + 1).factorial : ℚ) * PowerSeries.coeff (n + 1) (expSeries ^ r * B) =
-          (n.factorial : ℚ) * (PowerSeries.coeff (n + 1) (expSeries ^ r * B) * ((n : ℚ) + 1)) := by
-        rw [Nat.factorial_succ, Nat.cast_mul]; push_cast; ring
+      have hc := congr_arg (coeff n) hd
+      rw [coeff_derivative, map_add, coeff_C_mul] at hc
+      have hmul : ((n + 1).factorial : ℚ) * coeff (n + 1) (expSeries ^ r * B) =
+          (n.factorial : ℚ) * (coeff (n + 1) (expSeries ^ r * B) * ((n : ℚ) + 1)) := by
+        rw [factorial_succ, cast_mul]; push_cast; ring
       rw [hmul, hc, mul_add, ih (r + 1), ← mul_assoc, mul_comm (n.factorial : ℚ) ((r : ℚ) - 1), mul_assoc, ih r]
       rw [U_succ]
       push_cast

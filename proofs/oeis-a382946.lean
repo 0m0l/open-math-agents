@@ -1,5 +1,4 @@
 import OMAStatements.S_oeis_a382946
-import Mathlib
 
 open OMA.S_oeis_a382946
 
@@ -22,21 +21,15 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a382946.main := by
       omega
     · intro _
       simp [hL]
-  have ek : Nat.ofDigits (m + 3) L = (m + 2) * Nat.ofDigits (m + 3) L.reverse := by
-    simp only [hL, List.reverse_cons, List.reverse_nil, List.nil_append, List.cons_append,
-      Nat.ofDigits_cons, Nat.ofDigits_nil]
-    push_cast
+  have ek : Nat.ofDigits (m + 3) L = (m + 2) * Nat.ofDigits (m + 3) L.reverse ∧
+      0 < Nat.ofDigits (m + 3) L.reverse := by
+    simp [hL, Nat.ofDigits_cons]
     ring
-  have dpos : 0 < Nat.ofDigits (m + 3) L.reverse := by
-    simp only [hL, List.reverse_cons, List.reverse_nil, List.nil_append, List.cons_append,
-      Nat.ofDigits_cons, Nat.ofDigits_nil]
-    push_cast
-    positivity
+  replace ⟨ek, dpos⟩ := ek
   have mem : Nat.ofDigits (m + 3) L ∈ {k : ℕ | ∃ d, P (m + 3) k d} := by
     refine ⟨Nat.ofDigits (m + 3) L.reverse, ⟨m + 2, by rw [ek]; ring⟩, ?_, ?_⟩
     · rw [ek]; nlinarith
     · rw [hk, hd]; exact (List.reverse_perm L).symm
-  have hne : ({k : ℕ | ∃ d, P (m + 3) k d}).Nonempty := ⟨_, mem⟩
-  obtain ⟨d, hd1, hd2, _⟩ := Nat.sInf_mem hne
+  obtain ⟨d, hd1, hd2, _⟩ := Nat.sInf_mem ⟨_, mem⟩
   unfold a_val
   omega

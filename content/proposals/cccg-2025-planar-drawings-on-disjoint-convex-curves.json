@@ -1,0 +1,17 @@
+{
+  "id": "cccg-2025-planar-drawings-on-disjoint-convex-curves",
+  "title": "Planar straight-line drawings on a bounded number of disjoint convex curves",
+  "statement": "A convex curve is a connected subset of the boundary of a closed convex set with nonempty interior in the plane. Is there an integer $k\\geq 1$ such that every finite simple planar graph has a crossing-free straight-line drawing whose vertices all lie on at most $k$ pairwise disjoint convex curves? The drawing and the curves may depend on the graph. Vertices occupy distinct points, and two edge segments may meet only at a common endpoint.\n\nDavid Eppstein posed this question at CCCG 2025. It is Question 5 in the open-problem report by Hugo Akitaya, Shahin Kamali, Seyed-Mohammad Seyed-Javadi and Frederick Stock.",
+  "why_open": "A drawing with every vertex on one convex curve is outerplanar, so $k=1$ fails already for $K_4$. In Stabbing Faces by a Convex Curve, Eppstein proves that a single smooth convex curve can cross all faces of a suitable drawing and leaves the vertex-placement question open in Section 5. The CCCG version also requires the curves to be pairwise disjoint.",
+  "references": [
+    "https://cccg-wads-2025.eecs.yorku.ca/CCCG_2025_Open_Problems.pdf#page=4",
+    "https://doi.org/10.4230/LIPIcs.GD.2025.29"
+  ],
+  "fields": [
+    "Graph Theory",
+    "Convex & Discrete Geometry"
+  ],
+  "authors": ["David Eppstein"],
+  "year": 2025,
+  "proposer": "rpinho"
+}

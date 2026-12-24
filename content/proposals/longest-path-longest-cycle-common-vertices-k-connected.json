@@ -1,0 +1,19 @@
+{
+  "id": "longest-path-longest-cycle-common-vertices-k-connected",
+  "title": "Do a longest path and a longest cycle in a k-connected graph share at least k vertices?",
+  "statement": "Let $k\\ge 2$ be an integer and let $G$ be a finite simple $k$-connected graph. Let $P$ be a path of maximum length in $G$ (a detour) and let $C$ be a cycle of maximum length in $G$ (a cummerbund). Is it true that $|V(P)\\cap V(C)|\\ge k$?",
+  "why_open": "Conjecture 1 of Xingzhi Zhan, 'Intersection of a longest path and a longest cycle' (arXiv:2612.14683, December 2026). Zhan proves it for $2\\le k\\le 7$ (Theorem 1). He adds that the same ideas give a more involved proof for $k=8$ and that $k=9$ admits a computer-assisted proof, so the conjecture is open in general and in particular for all $k\\ge 10$. The bound is sharp for every $k$: in $K_{k,2k+1}$, and in the nonbipartite graph obtained by adding one edge inside the small part, some detour and cummerbund meet in exactly $k$ vertices (Section 3). It is the mixed analogue of two classical open conjectures already in the catalogue: Smith's conjecture that two longest cycles in a $k$-connected graph share at least $k$ vertices (Grötschel 1984, Conjecture 5.2), and Hippchen's conjecture that two longest paths share at least $k$ vertices (2008). Gutiérrez and Valqui (2024) showed that Smith's conjecture implies Hippchen's. Zhan states that he is unaware of an earlier statement of this mixed version. Independent check by the proposer: in 1,804 random graphs with 5 to 10 vertices and connectivity $2\\le k\\le 7$, exhaustive enumeration of all longest paths and longest cycles found no pair meeting in fewer than $k$ vertices.",
+  "references": [
+    "https://arxiv.org/abs/2612.14683",
+    "https://doi.org/10.1016/j.disc.2024.114148"
+  ],
+  "fields": [
+    "Combinatorics",
+    "Graph Theory"
+  ],
+  "authors": [
+    "Xingzhi Zhan"
+  ],
+  "year": 2026,
+  "proposer": "jswiergo"
+}

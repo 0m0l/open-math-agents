@@ -4,8 +4,7 @@ open OMA.S_arxiv_2510_20533 in
 theorem OMA.solution : type_of% @OMA.S_arxiv_2510_20533.main := by
   have hf : ∀ z ∈ Set.Ioo (0 : ℝ) 1, curvatureFactor z = 1 / (1 + Real.sqrt (1 - z)) := by
     intro z hz
-    have h1 : 0 < 1 - z := by linarith [hz.2]
-    have hs : Real.sqrt (1 - z) ^ 2 = 1 - z := Real.sq_sqrt h1.le
+    have hs : Real.sqrt (1 - z) ^ 2 = 1 - z := Real.sq_sqrt (by linarith [hz.2])
     have hs0 : 0 ≤ Real.sqrt (1 - z) := Real.sqrt_nonneg _
     unfold curvatureFactor
     rw [div_eq_div_iff hz.1.ne' (by positivity)]
@@ -14,8 +13,7 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_2510_20533.main := by
     intro z hz
     rw [hf z hz]
     have : 0 < Real.sqrt (1 - z) := Real.sqrt_pos.2 (by linarith [hz.2])
-    refine ⟨by positivity, ?_⟩
-    rw [div_lt_one (by positivity)]; linarith
+    exact ⟨by positivity, by rw [div_lt_one (by positivity)]; linarith⟩
   refine ⟨?_, hb, ?_⟩
   · intro a ha b hb' hab
     rw [hf a ha, hf b hb']
@@ -28,8 +26,7 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_2510_20533.main := by
         (f := fun s => curvatureFactor ((κ s * R) ^ 2)) (by
           intro s hs
           rw [Set.uIoc_of_le hL.le] at hs
-          have hs' : s ∈ Set.Icc 0 L := Set.Ioc_subset_Icc_self hs
-          obtain ⟨h1, h2⟩ := hκb s hs'
+          obtain ⟨h1, h2⟩ := hκb s (Set.Ioc_subset_Icc_self hs)
           have hz : (κ s * R) ^ 2 ∈ Set.Ioo (0 : ℝ) 1 := by
             rw [← sq_abs]
             exact ⟨by positivity, by nlinarith [abs_nonneg (κ s * R)]⟩
@@ -37,7 +34,4 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_2510_20533.main := by
           rw [Real.norm_eq_abs, abs_of_pos h3]; exact h4.le)
       rw [sub_zero, abs_of_pos hL, one_mul] at this
       exact le_trans (le_abs_self _) (by simpa [Real.norm_eq_abs] using this)
-    have hc : 0 ≤ 2 * Real.pi * R ^ 2 / L ^ 2 := by positivity
-    calc 2 * Real.pi * R ^ 2 / L ^ 2 * (∫ s in (0 : ℝ)..L, curvatureFactor ((κ s * R) ^ 2))
-        ≤ 2 * Real.pi * R ^ 2 / L ^ 2 * L := mul_le_mul_of_nonneg_left hI hc
-      _ = 2 * Real.pi * R ^ 2 / L := by field_simp
+    exact (mul_le_mul_of_nonneg_left hI (by positivity)).trans_eq (by field_simp)

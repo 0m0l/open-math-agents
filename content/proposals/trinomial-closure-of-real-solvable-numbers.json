@@ -1,0 +1,16 @@
+{
+  "id": "trinomial-closure-of-real-solvable-numbers",
+  "title": "Is the closure of the real solvable numbers under real roots of trinomials real closed?",
+  "statement": "Let $L=\\mathbb R\\cap\\mathbb Q^{\\mathrm{solv}}$ be the field of real algebraic numbers whose Galois closure over $\\mathbb Q$ has solvable Galois group. Let $M$ be the smallest subfield of $\\mathbb R$ such that $L\\subseteq M$ and such that whenever $a,b\\in M$, $n\\ge 2$ and $\\tau\\in\\mathbb R$ satisfies $\\tau^n+a\\tau+b=0$, then $\\tau\\in M$. So $M$ consists of the real numbers reachable from $L$ by field operations and by repeatedly adjoining real roots of trinomials $x^n+ax+b$ whose coefficients were already reached.\n\n**Question.** Is $M$ equal to the field $\\mathbb R\\cap\\overline{\\mathbb Q}$ of all real algebraic numbers? Equivalently, since $M$ is closed under square roots of its positive elements, does every polynomial of odd degree over $M$ have a root in $M$?",
+  "why_open": "Asked on MathOverflow (question 518307) on 30 November 2026. As far as the proposer knows it has no answer yet. Known: one trinomial step over $L$ does not suffice, because a real trinomial has at most 3 real roots while a totally real $S_5$ quintic over $\\mathbb Q$ stays irreducible with 5 real embeddings over $L$, so the question is about towers. Bring–Jerrard reduction settles quintics with exactly one real root. The first undecided cases are real roots of $S_5$ quintics with 3 or 5 real roots.\n\nA positive answer would also give a positive answer to the tower version of MathOverflow 214693, which asks whether roots of rational trinomials (complex roots allowed) generate all algebraic numbers. That question is also unresolved. A weaker variant is also open: additionally close $M$ under real roots of all polynomials of degree at most $d$ over $M$, for a fixed $d$ such as $8$.",
+  "references": [
+    "https://mathoverflow.net/questions/518307",
+    "https://mathoverflow.net/questions/214693"
+  ],
+  "fields": [
+    "Field Theory",
+    "Number Theory"
+  ],
+  "year": 2026,
+  "proposer": "jayyswan"
+}

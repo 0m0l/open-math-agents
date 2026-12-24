@@ -1,41 +1,31 @@
 import OMAStatements.S_arxiv_2207_03642
-import Mathlib
 
-namespace OMA.P_arxiv_2207_03642
-
-open OMA.S_arxiv_2207_03642
-
-theorem solution_main : type_of% @OMA.S_arxiv_2207_03642.main := by
+open OMA.S_arxiv_2207_03642 in
+theorem OMA.solution : type_of% @OMA.S_arxiv_2207_03642.main := by
   intro M J _ _ _ _ _ action σ τ hσ
-  obtain ⟨hσc, hσm⟩ := hσ
+  obtain ⟨hc, hs⟩ := hσ
   refine ⟨?_, ?_⟩
   · constructor
-    · rintro ⟨hτc, hτm⟩
-      refine ⟨hτc.mul hσc, fun g h => ?_⟩
-      simp only [twist] at hτm
-      simp only [] at hσm ⊢
-      rw [hτm g h, hσm g h, map_mul]
+    · rintro ⟨hτ, h⟩
+      refine ⟨hτ.mul hc, fun g h' => ?_⟩
+      have h1 := h g h'
+      simp only [OMA.S_arxiv_2207_03642.twist] at h1
+      simp only [map_mul]
+      rw [hs g h', h1]
       group
-    · rintro ⟨hc, hm⟩
-      refine ⟨?_, fun g h => ?_⟩
-      · have : τ = fun g => (τ g * σ g) * (σ g)⁻¹ := by
-          funext g; group
+    · rintro ⟨hc2, h⟩
+      have hτ : Continuous τ := by
+        have : τ = fun g => (τ g * σ g) * (σ g)⁻¹ := by
+          funext g; simp
         rw [this]
-        exact hc.mul hσc.inv
-      · simp only [twist]
-        have e := hm g h
-        simp only [] at hσm e
-        rw [hσm g h, map_mul] at e
-        have e2 : τ (g * h) = τ g * σ g * (action g) (τ h) * (σ g)⁻¹ := by
-          calc τ (g * h) = (τ (g * h) * (σ g * (action g) (σ h))) *
-                ((action g) (σ h))⁻¹ * (σ g)⁻¹ := by group
-            _ = _ := by rw [e]; group
-        rw [e2]; group
+        exact hc2.mul hc.inv
+      refine ⟨hτ, fun g h' => ?_⟩
+      have h1 := h g h'
+      simp only [map_mul] at h1
+      rw [hs g h'] at h1
+      simp only [OMA.S_arxiv_2207_03642.twist]
+      rw [← mul_left_inj (σ g * (action g) (σ h')), h1]
+      group
   · funext g x
-    simp only [twist]
+    simp only [OMA.S_arxiv_2207_03642.twist]
     group
-
-end OMA.P_arxiv_2207_03642
-
-theorem OMA.solution : type_of% @OMA.S_arxiv_2207_03642.main :=
-  OMA.P_arxiv_2207_03642.solution_main

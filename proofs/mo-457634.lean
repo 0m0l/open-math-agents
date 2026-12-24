@@ -3,25 +3,16 @@ import Mathlib
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_457634.main) := by
   intro h
-  let x : Fin 8 → ℝ := fun i => if i = 0 then (-2 : ℝ) else 0
-  have hxE8 : x ∈ OMA.S_mo_457634.E8 := by
-    refine ⟨Or.inl ?_, -1, ?_⟩
+  have key := h (![-1, 1, 0, 0, 0, 0, 0, 0] : Fin 8 → ℝ) (by
+    refine ⟨Or.inl ?_, 0, ?_⟩
     · intro i
-      by_cases hi : i = 0
-      · exact ⟨-2, by simp [x, hi]⟩
-      · exact ⟨0, by simp [x, hi]⟩
-    · simp [x]
-  have hxnorm : ∑ i : Fin 8, x i ^ 2 ≤ 10 := by
-    have hsum : ∑ i : Fin 8, x i ^ 2 = 4 := by
-      simp [x]
-      norm_num
-    linarith
-  have heven := h x hxE8 hxnorm
-  have hfilt : Finset.univ.filter (fun i : Fin 8 => x i < 0) = {0} := by
+      fin_cases i
+      · exact ⟨-1, by simp⟩
+      · exact ⟨1, by simp⟩
+      all_goals exact ⟨0, by simp⟩
+    · simp [Fin.sum_univ_succ]) (by simp [Fin.sum_univ_succ]; norm_num)
+  have : (Finset.univ.filter (fun i : Fin 8 => (![-1, 1, 0, 0, 0, 0, 0, 0] : Fin 8 → ℝ) i < 0)) = {0} := by
     ext i
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton, x]
-    by_cases hi : i = 0
-    · simp [hi]
-    · simp [hi]
-  rw [hfilt, Finset.card_singleton] at heven
-  exact Nat.not_even_one heven
+    fin_cases i <;> simp
+  rw [this] at key
+  simp at key

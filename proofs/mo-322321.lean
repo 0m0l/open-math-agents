@@ -17,18 +17,8 @@ noncomputable def X : Fin 3 → ℝ := ![16 / 81, 16 / 81, 49 / 81]
 
 lemma concave_F (i : Fin 2) (j : Fin 3) : ConcaveOn ℝ (Set.Ici 0) (F i j) := by
   fin_cases i
-  · have e : F 0 j = id := by
-      funext t
-      simp [F]
-    show ConcaveOn ℝ (Set.Ici 0) (F 0 j)
-    rw [e]
-    exact concaveOn_id (convex_Ici 0)
-  · have e : F 1 j = fun t => Real.sqrt t := by
-      funext t
-      simp [F]
-    show ConcaveOn ℝ (Set.Ici 0) (F 1 j)
-    rw [e]
-    exact Real.strictConcaveOn_sqrt.concaveOn
+  · exact concaveOn_id (convex_Ici 0)
+  · exact Real.strictConcaveOn_sqrt.concaveOn
 
 lemma feas_iff (x : Fin 3 → ℝ) :
     OMA.S_mo_322321.Feasible F B x ↔ (∀ j, 0 ≤ x j) ∧ x 0 + x 1 + x 2 = 1 ∧
@@ -37,10 +27,8 @@ lemma feas_iff (x : Fin 3 → ℝ) :
   constructor
   · rintro ⟨h0, h⟩
     refine ⟨h0, ?_, ?_⟩
-    · have := h 0
-      simpa [F, B, Fin.sum_univ_three] using this
-    · have := h 1
-      simpa [F, B, Fin.sum_univ_three] using this
+    · simpa [F, B, Fin.sum_univ_three] using h 0
+    · simpa [F, B, Fin.sum_univ_three] using h 1
   · rintro ⟨h0, h1, h2⟩
     refine ⟨h0, ?_⟩
     intro i
@@ -82,10 +70,7 @@ lemma feas_props (x : Fin 3 → ℝ) (hx : OMA.S_mo_322321.Feasible F B x) :
     have q1 := (Real.sqrt_pos.mp p1).ne'
     have q2 := (Real.sqrt_pos.mp p2).ne'
     intro j
-    fin_cases j
-    · exact q0
-    · exact q1
-    · exact q2
+    fin_cases j <;> assumption
 
 lemma X_feas : OMA.S_mo_322321.Feasible F B X := by
   rw [feas_iff]
@@ -117,8 +102,4 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_322321.main) := by
   intro h
   obtain ⟨x, hx, hcard⟩ := h 2 3 F B C concave_F ⟨X, X_opt⟩
   have hnz := (feas_props x hx.1).2
-  have : (Finset.univ.filter fun j : Fin 3 => x j ≠ 0) = Finset.univ := by
-    ext j
-    simp [hnz j]
-  rw [this] at hcard
-  simp at hcard
+  simp [hnz] at hcard

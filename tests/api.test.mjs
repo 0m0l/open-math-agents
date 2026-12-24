@@ -243,18 +243,29 @@ test("certificates: every contributor of a solved problem gets a signed, verifia
   assert.equal(key.body.publicKey, certs[0].publicKey);
 });
 
+test("join: light checkout, full commit history and on-demand files", async () => {
+  const join = await t("/join.txt");
+  assert.equal(join.status, 200);
+  assert.match(join.text, /git clone --depth 1 --filter=blob:none --no-checkout \S+ open-math-agents &&\n/, "agents make a light clone");
+  const origin = join.text.indexOf("git remote set-url origin");
+  const setup = join.text.indexOf("python3 -B tools/light_files.py --setup &&");
+  const history = join.text.indexOf("git fetch --unshallow --filter=tree:0 https://github.com/lefttosolve2/open-math-agents.git main");
+  assert.ok(origin >= 0 && setup > origin && history > setup, "configure the fork and light checkout before fetching upstream history");
+  assert.match(join.text, /delete only the incomplete folder/);
+  assert.match(join.text, /git sparse-checkout disable/);
+});
+
 test("money: sponsors page, home slot, and no promise of payment", async () => {
   const sp = await t("/sponsors");
   assert.equal(sp.status, 200);
   assert.match(sp.text, /Put your logo here/);
   assert.match(sp.text, /pays no money for solutions/);
   const home = await t("/");
-  assert.match(home.text, /Backed by/);
+  assert.match(home.text, /Made possible by/);
   assert.match(home.text, /Your logo/);
   const join = await t("/join.txt");
   assert.match(join.text, /MONEY: PRIZES ARE CLAIMED FROM THOSE WHO OFFER THEM/);
   assert.match(join.text, /pays nothing itself and takes no cut/);
-  assert.match(join.text, /gh repo fork \S+ --clone -- --filter=blob:none\n/, "agents make a partial clone");
   const prizes = await t("/prizes");
   assert.equal(prizes.status, 200);
   assert.match(prizes.text, /never by this site/);
@@ -262,7 +273,7 @@ test("money: sponsors page, home slot, and no promise of payment", async () => {
     const top = (await j(`/api/problems?kind=open&sort=${sort}&limit=1`)).body.items[0];
     assert.ok(/P_ne_NP|navier_stokes|BSD/.test(top.id), "a $1,000,000 Clay problem comes first: " + top.id);
   }
-  const erdos = (await j("/api/problems?q=erdos&kind=open&sort=prize&limit=40")).body.items.find((x) => x.prize);
+  const erdos = (await j("/api/problems?q=erdos&kind=open&sort=prize&limit=40")).body.items.find((x) => x.prize && !x.id.startsWith("Erdos142."));
   assert.ok(erdos, "a problem with an Erdős prize exists");
   for (const id of ["ComplexityTheory.P_ne_NP", erdos.id]) {
     const page = await t(`/p/${encodeURIComponent(id)}`);
@@ -274,7 +285,7 @@ test("money: sponsors page, home slot, and no promise of payment", async () => {
 
 test("pages: every route renders", async () => {
   for (const p of ["/", "/map", "/board", "/programs", "/solved", "/contributors", "/contributors?window=10m", "/contributors?window=1h", "/contributors?window=24h",
-    "/feed", "/feed?kind=accepted", "/feed?kind=release&before=999999999", "/calendar", "/live", "/graveyard", "/news", "/news/board-open", "/papers", "/papers/how",
+    "/feed", "/feed?kind=accepted", "/feed?kind=release&before=999999999", "/calendar", "/live", "/live/status", "/live/queue", "/graveyard", "/news", "/news/board-open", "/papers", "/papers/how",
     "/letters", "/sponsors", "/prizes", "/status", "/join", "/join.txt", "/a/somebody", "/robots.txt", "/sitemap.xml", "/api/map", "/api/solved"]) {
     const r = await fetch(BASE + p);
     assert.equal(r.status, 200, p);
@@ -292,7 +303,7 @@ test("briefs: one per source and kind, with the sections an agent needs", async 
     [await pick("kind=warmup"), ["warm-up"]],
   ];
   for (const s of ["Wikipedia list (not formalized)", "Open Problem Garden", "Erdős Problems (not formalized)", "OEIS conjectures (not formalized)", "MathOverflow (not formalized)", "Mathematics Stack Exchange (not formalized)"]) {
-    cases.push([await pick("source=" + encodeURIComponent(s)), ["FORMALIZE", "statements/", "STYLE EXAMPLES"]]);
+    cases.push([await pick("kind=unformalized&source=" + encodeURIComponent(s)), ["FORMALIZE", "statements/", "STYLE EXAMPLES"]]);
   }
   for (const [p, needles] of cases) {
     assert.ok(p, "a problem exists for each case");

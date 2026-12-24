@@ -1,5 +1,6 @@
 import OMAStatements.S_mo_243869
 
+-- Sextic and polynomial certificate from the proof in #46313.
 namespace OMA.S_mo_243869
 
 open Polynomial Real
@@ -30,10 +31,6 @@ lemma profile_derivs (f : ℝ[X]) (hp : ∀ t : ℝ, 0 < t → 0 < f.eval t) :
     dsimp [F,H]
     ring
 
-end OMA.S_mo_243869
-
-namespace OMA.S_mo_243869
-
 lemma strict_of_one_zero (g : ℝ → ℝ) (hg : Differentiable ℝ g)
     (hg' : Differentiable ℝ (deriv g)) (hpos : ∀ x : ℝ, x ≠ 0 → 0 < deriv (deriv g) x) :
     StrictConvexOn ℝ Set.univ g := by
@@ -44,19 +41,7 @@ lemma strict_of_one_zero (g : ℝ → ℝ) (hg : Differentiable ℝ g)
   have hr : StrictMonoOn (deriv g) (Set.Ici 0) :=
     strictMonoOn_of_deriv_pos (convex_Ici _) hg'.continuous.continuousOn fun x hx ↦
       hpos x (by rw [interior_Ici] at hx; exact ne_of_gt hx)
-  intro x y hxy
-  by_cases hy : y ≤ 0
-  · exact hl (le_trans hxy.le hy) hy hxy
-  by_cases hx : 0 ≤ x
-  · exact hr hx (le_trans hx hxy.le) hxy
-  exact (hl (le_of_not_ge hx) (show (0:ℝ) ≤ 0 by rfl) (lt_of_not_ge hx)).trans
-    (hr (show (0:ℝ) ≤ 0 by rfl) (le_of_not_ge hy) (lt_of_not_ge hy))
-
-end OMA.S_mo_243869
-
-namespace OMA.S_mo_243869
-
-open Polynomial
+  exact hl.Iic_union_Ici hr
 
 noncomputable def sextic : ℝ[X] := (X-1)^6 + 7*X*(X-1)^4 + 100*X^3
 
@@ -79,12 +64,6 @@ lemma certificate (t : ℝ) :
   simp [sextic,Polynomial.derivative_pow,Polynomial.derivative_mul]
   ring
 
-lemma cert_pos (t : ℝ) (ht : 0 < t) (ht1 : t ≠ 1) :
-    0 < 8400*t^5*(t-1)^2 + 5800*t^4*(t-1)^4 +
-      263*t^3*(t-1)^6 + t*(t-1)^6*((t-1)^2-21*t)^2 := by
-  have hx := sq_pos_of_ne_zero (sub_ne_zero.mpr ht1)
-  positivity
-
 end OMA.S_mo_243869
 
 open OMA.S_mo_243869
@@ -95,8 +74,11 @@ theorem OMA.solution : type_of% @OMA.S_mo_243869.main := by
   have hstrict := strict_of_one_zero (profile sextic) h1 h2 (by
     intro x hx
     rw [hformula,certificate]
-    apply div_pos (cert_pos _ (Real.exp_pos x) (by simpa using hx))
-    exact sq_pos_of_pos (sextic_positive _ (Real.exp_pos x).le))
+    have ht := Real.exp_pos x
+    have ht1 : Real.exp x ≠ 1 := by simpa using hx
+    have hs := sq_pos_of_ne_zero (sub_ne_zero.mpr ht1)
+    have hp := sextic_positive _ ht.le
+    positivity)
   have hzero := hall sextic sextic_monic sextic_positive hstrict 0
-  rw [hformula,certificate,Real.exp_zero] at hzero
+  rw [hformula, certificate] at hzero
   norm_num at hzero

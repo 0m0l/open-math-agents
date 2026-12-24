@@ -7,7 +7,7 @@ is compatible with all relevant interior supports. Together the two pairs
 use every remaining possible partner of a third medium line. -/
 namespace MarkedExteriorPairs
 open Finset
-open private layout representativeRow markedMiddle column Valid HasLayout Recorded from OMAReductions.R_Erdos723_erdos_723_variants_leq_11_R1_H2_R2_H4_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R1
+open private layout representativeRow markedMiddle Valid from OMAReductions.R_Erdos723_erdos_723_variants_leq_11_R1_H2_R2_H4_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R1
 
 abbrev R := Fin 6 ⊕ (Fin 37 ⊕ Fin 68)
 abbrev P := Fin 19 ⊕ Fin 92
@@ -43,20 +43,11 @@ theorem unique_mate {M : Model} (h : Valid M) {a b c d} (bc : b≠c) (bd : b≠d
     (j₁ : Join M a b c) (j₂ : Join M a b d) : c=d := by
   obtain ⟨q,hA,hB,hC⟩:=j₁
   obtain ⟨q',hA',hB',hD⟩:=j₂
-  have same := unique_intersection h (l:=heavy a) (k:=med b) (by simp) hA hB hA' hB'
-  have eq : q=q' := Sum.inr.inj same
-  subst q'
+  obtain rfl : q=q' := Sum.inr.inj (unique_intersection h (by simp) hA hB hA' hB')
   by_contra cd
   let T:=univ.filter fun k : Fin 37 => M (med k) (.inr q) = true
   have small : T.card=2 := two h hA hB
-  have sub : ({b,c,d} : Finset (Fin 37)) ⊆ T := by
-    intro k hk
-    rcases mem_insert.mp hk with rfl|hk
-    · exact mem_filter.mpr ⟨mem_univ _,hB⟩
-    rcases mem_insert.mp hk with rfl|hk
-    · exact mem_filter.mpr ⟨mem_univ _,hC⟩
-    rw [mem_singleton.mp hk]
-    exact mem_filter.mpr ⟨mem_univ _,hD⟩
+  have sub : ({b,c,d} : Finset (Fin 37)) ⊆ T := by simp [T, insert_subset_iff, hB, hC, hD]
   have := card_le_card sub
   have size : ({b,c,d} : Finset (Fin 37)).card = 3 := by simp [bc,bd,cd]
   omega
@@ -67,13 +58,14 @@ structure Witness where
   v : Fin 37
   x : Fin 37
   y : Fin 37
-  deriving DecidableEq, Inhabited
 
-def witness : Fin 14 → Witness :=
-  ![⟨30,14,32,20,26⟩,⟨35,13,20,14,24⟩,⟨30,14,32,20,26⟩,⟨30,14,32,20,26⟩,
-    ⟨22,13,26,24,32⟩,⟨22,13,26,24,32⟩,⟨30,14,32,20,26⟩,⟨32,14,30,22,24⟩,
-    ⟨26,13,22,20,30⟩,⟨26,13,22,20,30⟩,⟨30,14,32,20,26⟩,⟨32,14,30,22,24⟩,
-    ⟨22,13,26,24,32⟩,⟨22,13,26,24,32⟩]
+def witness (i : Fin 14) : Witness :=
+  let d : Fin 37 × Fin 37 × Fin 37 × Fin 37 :=
+      if i.val = 1 then (13,20,14,24) else
+      if i.val ∈ ([4,5,12,13] : List Nat) then (13,26,24,32) else
+      if i.val ∈ ([7,11] : List Nat) then (14,30,22,24) else
+      if i.val ∈ ([8,9] : List Nat) then (13,22,20,30) else (14,32,20,26)
+  ⟨![30,35,30,30,22,22,30,32,26,26,30,32,22,22] i, d.1, d.2.1, d.2.2.1, d.2.2.2⟩
 abbrev idx (i : Fin 14) : Fin 50 := ⟨14 + i.val,by omega⟩
 
 set_option maxRecDepth 16000 in
@@ -149,17 +141,6 @@ theorem forbidden_pairs {M : Model} (valid : Valid M) (i : Fin 14)
 
 end MarkedExteriorPairs
 
-private theorem witness_lookup : ∀ i : Fin 14,
-    let d : Fin 37 × Fin 37 × Fin 37 × Fin 37 :=
-      if i.val = 1 then (13,20,14,24) else
-      if i.val ∈ ([4,5,12,13] : List Nat) then (13,26,24,32) else
-      if i.val ∈ ([7,11] : List Nat) then (14,30,22,24) else
-      if i.val ∈ ([8,9] : List Nat) then (13,22,20,30) else (14,32,20,26)
-    let w := MarkedExteriorPairs.witness i
-    d = (w.u,w.v,w.x,w.y) := by decide +kernel
-
 theorem OMA.solution : OMA.R_Erdos723_erdos_723_variants_leq_11_R1_H2_R2_H4_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R1_H4_R1.H1 := by
   intro M i hl move rows middle hm ht
-  dsimp only
-  rw [witness_lookup i]
   exact MarkedExteriorPairs.forbidden_pairs hl.1 i move rows middle hm ht

@@ -23,8 +23,7 @@ theorem mex_rules (R : ℕ → ℕ → Prop) (tab : ℕ → List ℕ)
     | succ n ih =>
       by_cases hi : i = n
       · subst i; rfl
-      · rw [step n, List.getD_append _ _ _ _ (by rw [len]; omega)]
-        exact ih (by omega)
+      · grind
   have rules (j : ℕ) :
       (∀ i < j, R i j → (tab (i+1)).getD i 0 ≠ (tab (j+1)).getD j 0) ∧
       (∀ m < (tab (j+1)).getD j 0, ∃ i < j, R i j ∧ (tab (i+1)).getD i 0 = m) := by
@@ -34,13 +33,7 @@ theorem mex_rules (R : ℕ → ℕ → Prop) (tab : ℕ → List ℕ)
       intro k hk _
       have hle := Finset.le_sup (f := fun b => (tab j).getD b 0) (Finset.mem_range.mpr hk)
       omega
-    have endval : (tab (j+1)).getD j 0 = sInf S := by
-      rw [step, List.getD_eq_getElem?_getD]
-      change ((tab j ++ [sInf S])[j]?).getD 0 = _
-      have hl := List.getElem?_concat_length (l := tab j) (a := sInf S)
-      rw [len] at hl
-      rw [hl]
-      rfl
+    have endval : (tab (j+1)).getD j 0 = sInf S := by grind
     rw [endval]
     constructor
     · intro i hi hr
@@ -48,10 +41,7 @@ theorem mex_rules (R : ℕ → ℕ → Prop) (tab : ℕ → List ℕ)
       exact (show sInf S ∈ S from Nat.sInf_mem hex) i hi hr
     · intro m hm
       by_contra! hn
-      have good : m ∈ S := by
-        intro i hi hr
-        rw [stable i j hi]
-        exact hn i hi hr
+      have good : m ∈ S := by grind
       exact (Nat.not_lt_of_ge (Nat.sInf_le good)) hm
   exact ⟨fun i j hi hr => (rules j).1 i hi hr, fun j => (rules j).2⟩
 
@@ -68,9 +58,9 @@ theorem unique_iff_hits (R : ℕ → ℕ → Prop) (tab : ℕ → List ℕ)
   refine ⟨i, ⟨hi,hm⟩, ?_⟩
   rintro j ⟨hj,hv⟩
   rcases lt_trichotomy j i with h | h | h
-  · exact False.elim (diff j i h (related j i hj hi) (hv.trans hm.symm))
+  · grind
   · exact h
-  · exact False.elim (diff i j h (related i j hi hj) (hm.trans hv.symm))
+  · grind
 
 end Spoke
 
@@ -127,17 +117,12 @@ theorem heavy_interval (m : ℕ) : ∃ K : ℕ,
   let B := 6*m+1
   let K := 2*B
   let T := Finset.Icc (B:ℤ) (K:ℤ)
-  have sub : T ⊆ Finset.Icc (-(K:ℤ)) (K:ℤ) := by
-    intro z hz
-    simp only [T,Finset.mem_Icc] at hz ⊢
-    omega
+  have sub : T ⊆ Finset.Icc (-(K:ℤ)) (K:ℤ) := by grind
   have card : T.card = B+1 := by simp [T,K,Int.card_Icc]; omega
   have lower : B*(B+1) ≤ ∑ z ∈ T,z.natAbs := by
     calc
       _ = ∑ _z ∈ T,B := by simp [card,Nat.mul_comm]
-      _ ≤ _ := Finset.sum_le_sum fun z hz => by
-        have := (Finset.mem_Icc.mp hz).1
-        omega
+      _ ≤ _ := Finset.sum_le_sum fun z hz => by grind
   have le := Finset.sum_le_sum_of_subset_of_nonneg (f := Int.natAbs) sub (by intros; omega)
   refine ⟨K,?_⟩
   dsimp [K,B] at *
@@ -159,16 +144,7 @@ theorem cover (x y : ℕ → ℤ) (c : ℕ → ℕ)
   classical
   by_contra! missing
   choose v vx vy using visit
-  have eqidx {i j} (hr : aligned x y i j) (hc : c i = c j) : i=j := by
-    rcases lt_trichotomy i j with h|h|h
-    · exact False.elim (apart i j h hr hc)
-    · exact h
-    · have rev : aligned x y j i := by
-        rcases hr with h|h|h
-        · exact Or.inl h.symm
-        · exact Or.inr (Or.inl h.symm)
-        · exact Or.inr (Or.inr h.symm)
-      exact False.elim (apart j i h rev hc.symm)
+  have eqidx {i j} (hr : aligned x y i j) (hc : c i = c j) : i=j := by grind
   obtain ⟨K,heavy⟩ := heavy_interval m
   let D := Finset.Icc (-(K:ℤ)) (K:ℤ)
   let A := D.filter fun t => m < c (v t)
@@ -181,23 +157,21 @@ theorem cover (x y : ℕ → ℤ) (c : ℕ → ℕ)
       obtain ⟨hd,ha⟩ := Finset.mem_sdiff.mp ht
       have hc := missing (v t) (vy t)
       have hsmall : ¬ m < c (v t) := fun h => ha (Finset.mem_filter.mpr ⟨hd,h⟩)
-      exact Finset.mem_range.mpr (show c (v t) < m by omega)
+      grind
     · intro a _ b _ he
       have h := eqidx (i := v a) (j := v b) (Or.inr (Or.inl ((vy a).trans (vy b).symm))) he
-      simpa only [vx] using congrArg x h
+      grind
   have has (t : ℤ) (ht : t ∈ A) : ∃ j < v t, aligned x y j (v t) ∧ c j = m :=
     blocked (v t) m (Finset.mem_filter.mp ht).2
   let w (t : ℤ) := if ht : t ∈ A then (has t ht).choose else 0
-  have spec (t : ℤ) (ht : t ∈ A) : w t < v t ∧ aligned x y (w t) (v t) ∧ c (w t)=m := by
-    simpa [w,ht] using (has t ht).choose_spec
+  have spec (t : ℤ) (ht : t ∈ A) : w t < v t ∧ aligned x y (w t) (v t) ∧ c (w t)=m := by grind
   have data' (t : ℤ) (ht : t ∈ A) :
       (x (w t) = t ∨ x (w t)+y (w t) = t) ∧ radius (x (w t)) (y (w t)) = t.natAbs := by
     obtain ⟨h,hr,hc⟩ := spec t ht
     have hn : y (w t) ≠ 0 := fun hy => missing _ hy hc
     have radial := order h.le
     simp only [vx,vy,add_zero,radius,Int.natAbs_zero,zero_le, max_eq_right] at radial
-    have side : x (w t) = t ∨ x (w t)+y (w t) = t := by
-      simpa [aligned,vx,vy,hn] using hr
+    have side : x (w t) = t ∨ x (w t)+y (w t) = t := by grind
     refine ⟨side,?_⟩
     unfold radius at *
     rcases side with h|h <;> omega
@@ -206,7 +180,7 @@ theorem cover (x y : ℕ → ℤ) (c : ℕ → ℕ)
     obtain ⟨sb,rb⟩ := data' b hb
     rw [he] at sa ra
     unfold radius at ra rb
-    rcases sa with h|h <;> rcases sb with k|k <;> omega
+    omega
   let X := fun t => x (w t)
   let Y := fun t => y (w t)
   let Z := fun t => x (w t) + y (w t)
@@ -366,8 +340,7 @@ theorem result : type_of% @OMA.S_oeis_a296346.main := by
       refine ⟨(moves k).length+(k+3*(k+1)), ?_⟩
       simp [X,Y,(corner k).2.2.2.1] <;> omega
   have ord : Monotone fun i => Spoke.radius (X i) (Y i) := by
-    have ident (i : ℕ) : Spoke.radius (X i) (Y i) = rad (pos i) := by
-      dsimp [Spoke.radius,rad,X,Y] <;> omega
+    have ident (i : ℕ) : Spoke.radius (X i) (Y i) = rad (pos i) := by rfl
     intro i j hij
     change Spoke.radius (X i) (Y i) ≤ Spoke.radius (X j) (Y j)
     rw [ident,ident]

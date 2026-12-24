@@ -1,5 +1,16 @@
 import OMAReductions.R_Arxiv_2610_08796_exists_isPolyTime_bayesNash_R2_H2_R1_H2_R1
 import Mathlib.Tactic
+open Bool renaming cond_false → zm,cond_true → zn,toNat → xn,false_eq_true → q8,toNat_false → qt,toNat_true → qw
+open Finset renaming sum_congr → xj,prod_congr → qf,mem_univ → qg,sum_neg_distrib → qj,mul_prod_erase → qk,univ → qm
+open Function renaming iterate_succ_apply → z0,update → z1,update_of_ne → z2,iterate_one → z4,update_self → zp,iterate_zero_apply → x5
+open Int renaming cast_one → qc,cast_neg → qd
+open List renaming length_cons → z3,singleton_append → z5,length_append → z6,length_nil → z8,append_assoc → za,range → zb,reverse_cons → zc,append_nil → zf,head?_cons → zj,tail_cons → zl,replicate → zq,mem_append_left → zr,reverse_reverse → zt,map → zu,cons_append → zv,nil_append → zw,length_reverse → zz,foldl_cons → x0,head?_nil → x1,tail_nil → x3,cons_ne_nil → x4,mem_append_right → x7,reverse_nil → x8,mem_flatMap → x9,map_id → xa,length_map → xd,replicate_succ → xe,mem_range → xf,mem_singleton → xh,map_cons → xl,mem_cons_of_mem → xp,foldl_nil → xq,mem_cons_self → xr,map_singleton → xt,flatMap_cons → xu,sum_cons → xv,mem_cons → xw,getElem?_eq_getElem → xx,not_mem_nil → xy,flatMap_singleton → q1,range_succ → q2,map_append → q3,length_singleton → q4,length_replicate → q5,flatMap_append → q7,mem_map → qb,length_pos_iff → qo,foldl_append → qq,flatMap_map → qs,mem_append → qv
+open Nat renaming mul_pos → x6,mul_le_mul_right → xb,cast_ne_zero → xg,succ_mul → xi,lt_two_pow_self → xk,pow_succ → xm,pow_le_pow_right → xo,zero_max → xz,max_zero → q0,add_le_add_right → q6,cast_pos → q9,add_comm → qa,succ_max_succ → qe,pow_lt_pow_iff_right → qh,pow_add → ql,pos_of_ne_zero → qp,le_add_right → qr
+open Option renaming getD_some → zg,isSome_some → zx,isSome_none → zy,map_some → qu
+open Option.some renaming injEq → z7
+open Polynomial renaming C → z9,X → ze,eval_add → zh,eval_X → zi,eval_C → zk,eval_mul → zo,eval_eq_sum → qi,eval_comp → qn
+open Rat renaming num_div_den → xc
+
 
 /-!
 Proof of Arxiv.2610.08796.exists_isPolyTime_bayesNash.R2.H2.R1.H2.R1.H2:
@@ -23,7 +34,7 @@ private lemma iterate_bind_none {σ : Type*} (step : σ → Option σ) (t : ℕ)
   induction t with
   | zero => rfl
   | succ t ih =>
-    rw [Function.iterate_succ_apply]
+    rw [z0]
     exact ih
 
 private lemma flip_bind_some {σ : Type*} (step : σ → Option σ) (x : σ) :
@@ -44,25 +55,25 @@ private lemma stepAux_stk_length_le {K : Type*} [DecidableEq K] {Γ : K → Type
   induction q generalizing v S with
   | push k' f q ih =>
     simp only [TM2.stepAux, stmtPushes]
-    have h1 := ih v (Function.update S k' (f v :: S k'))
+    have h1 := ih v (z1 S k' (f v :: S k'))
     by_cases hk : k = k'
     · subst hk
-      simp only [Function.update_self, List.length_cons] at h1
+      simp only [zp, z3] at h1
       omega
-    · simp only [Function.update_of_ne hk] at h1
+    · simp only [z2 hk] at h1
       omega
   | peek k' f q ih =>
     simp only [TM2.stepAux, stmtPushes]
     exact ih _ S
   | pop k' f q ih =>
     simp only [TM2.stepAux, stmtPushes]
-    have h1 := ih (f v (S k').head?) (Function.update S k' (S k').tail)
+    have h1 := ih (f v (S k').head?) (z1 S k' (S k').tail)
     by_cases hk : k = k'
     · subst hk
-      simp only [Function.update_self] at h1
+      simp only [zp] at h1
       have htail : (S k).tail.length ≤ (S k).length := by cases S k <;> simp
       omega
-    · simp only [Function.update_of_ne hk] at h1
+    · simp only [z2 hk] at h1
       exact h1
   | load a q ih =>
     simp only [TM2.stepAux, stmtPushes]
@@ -70,10 +81,10 @@ private lemma stepAux_stk_length_le {K : Type*} [DecidableEq K] {Γ : K → Type
   | branch p q₁ q₂ ih₁ ih₂ =>
     simp only [TM2.stepAux, stmtPushes]
     cases p v
-    · simp only [Bool.cond_false]
+    · simp only [zm]
       have h2 := ih₂ v S
       omega
-    · simp only [Bool.cond_true]
+    · simp only [zn]
       have h1 := ih₁ v S
       omega
   | goto _ =>
@@ -82,17 +93,17 @@ private lemma stepAux_stk_length_le {K : Type*} [DecidableEq K] {Γ : K → Type
     simp [stmtPushes]
 
 private def maxPushes (tm : FinTM2) : ℕ :=
-  Finset.univ.sup fun l : tm.Λ => stmtPushes (tm.m l)
+  qm.sup fun l : tm.Λ => stmtPushes (tm.m l)
 
 private lemma evals_stk_length_le (tm : FinTM2) (s : ℕ) (c c' : tm.Cfg)
     (heval : (flip bind tm.step)^[s] (some c) = some c') (k : tm.K) :
     (c'.stk k).length ≤ (c.stk k).length + s * maxPushes tm := by
   induction s generalizing c with
   | zero =>
-    simp only [Function.iterate_zero_apply, Option.some.injEq, zero_mul, add_zero] at heval ⊢
+    simp only [x5, z7, zero_mul, add_zero] at heval ⊢
     rw [heval]
   | succ s ih =>
-    rw [Function.iterate_succ_apply, flip_bind_some] at heval
+    rw [z0, flip_bind_some] at heval
     rcases c with ⟨l_opt, v, S⟩
     rcases l_opt with _ | l
     · change (flip bind tm.step)^[s] none = some c' at heval
@@ -102,9 +113,9 @@ private lemma evals_stk_length_le (tm : FinTM2) (s : ℕ) (c c' : tm.Cfg)
       have hrec := ih (TM2.stepAux (tm.m l) v S) heval
       have hstep := stepAux_stk_length_le (tm.m l) v S k
       have hle : stmtPushes (tm.m l) ≤ maxPushes tm :=
-        Finset.le_sup (f := fun l : tm.Λ => stmtPushes (tm.m l)) (Finset.mem_univ l)
+        Finset.le_sup (f := fun l : tm.Λ => stmtPushes (tm.m l)) (qg l)
       dsimp only
-      rw [Nat.succ_mul]
+      rw [xi]
       omega
 
 private lemma initList_stk_length_le (tm : FinTM2) (L : List (tm.Γ tm.k₀)) (k : tm.K) :
@@ -120,7 +131,7 @@ private lemma haltList_stk_k1 (tm : FinTM2) (L : List (tm.Γ tm.k₁)) :
 
 private lemma poly_eval_mono (P : Polynomial ℕ) {a b : ℕ} (hab : a ≤ b) :
     P.eval a ≤ P.eval b := by
-  rw [Polynomial.eval_eq_sum, Polynomial.eval_eq_sum]
+  rw [qi, qi]
   apply Finset.sum_le_sum
   intro i _
   exact Nat.mul_le_mul_left _ (Nat.pow_le_pow_left hab i)
@@ -140,8 +151,8 @@ private lemma delimitRevAux_reverse (L acc : List Bool) :
   induction L with
   | nil => rfl
   | cons b l ih =>
-    simp only [List.reverse_cons, delimitRevAux_append, ih, delimitRevAux, delimit,
-      List.cons_append]
+    simp only [zc, delimitRevAux_append, ih, delimitRevAux, delimit,
+      zv]
 
 /- ### 1. Composition `x ↦ g (f x)` -/
 
@@ -239,9 +250,9 @@ private lemma comp_stepAux_liftF (C : CompData) (next : C.CΛ) (v1 : Option Bool
   induction q generalizing vf Sf with
   | push kf f q ih =>
     simp only [CompData.liftF, TM2.stepAux]
-    have hupd : Function.update (C.mergeF Sf) (Sum.inr (Sum.inl kf))
+    have hupd : z1 (C.mergeF Sf) (Sum.inr (Sum.inl kf))
         (f vf :: C.mergeF Sf (Sum.inr (Sum.inl kf))) =
-        C.mergeF (Function.update Sf kf (f vf :: Sf kf)) := by
+        C.mergeF (z1 Sf kf (f vf :: Sf kf)) := by
       funext k; rcases k with (_ | k' | _)
       · simp
       · by_cases hk : k' = kf
@@ -252,9 +263,9 @@ private lemma comp_stepAux_liftF (C : CompData) (next : C.CΛ) (v1 : Option Bool
   | peek _ _ _ ih => simp only [CompData.liftF, TM2.stepAux, CompData.mergeF]; exact ih _ Sf
   | pop kf f q ih =>
     simp only [CompData.liftF, TM2.stepAux]
-    have hupd : Function.update (C.mergeF Sf) (Sum.inr (Sum.inl kf))
+    have hupd : z1 (C.mergeF Sf) (Sum.inr (Sum.inl kf))
         (C.mergeF Sf (Sum.inr (Sum.inl kf))).tail =
-        C.mergeF (Function.update Sf kf (Sf kf).tail) := by
+        C.mergeF (z1 Sf kf (Sf kf).tail) := by
       funext k; rcases k with (_ | k' | _)
       · simp
       · by_cases hk : k' = kf
@@ -266,8 +277,8 @@ private lemma comp_stepAux_liftF (C : CompData) (next : C.CΛ) (v1 : Option Bool
   | branch p _ _ ih₁ ih₂ =>
     simp only [CompData.liftF, TM2.stepAux]
     cases p vf
-    · simp only [Bool.cond_false]; exact ih₂ vf Sf
-    · simp only [Bool.cond_true]; exact ih₁ vf Sf
+    · simp only [zm]; exact ih₂ vf Sf
+    · simp only [zn]; exact ih₁ vf Sf
   | goto _ => rfl
   | halt => rfl
 
@@ -278,10 +289,10 @@ private lemma comp_sim_tmF (C : CompData) (v1 : Option Bool) (v3 : C.tmG.σ)
       some (C.embedF (Sum.inl 0) v1 v3 c') := by
   induction s generalizing c with
   | zero =>
-    simp only [Function.iterate_zero_apply, Option.some.injEq] at heval ⊢
+    simp only [x5, z7] at heval ⊢
     rw [heval]
   | succ s ih =>
-    rw [Function.iterate_succ_apply, flip_bind_some] at heval ⊢
+    rw [z0, flip_bind_some] at heval ⊢
     rcases c with ⟨_ | lf, vf, Sf⟩
     · change (flip bind C.tmF.step)^[s] none = some c' at heval
       rw [iterate_bind_none] at heval; cases heval
@@ -308,9 +319,9 @@ private lemma comp_stepAux_liftG (C : CompData) (v1 : Option Bool) (v2 : C.tmF.�
   induction q generalizing vg Sg with
   | push kg f q ih =>
     simp only [CompData.liftG, TM2.stepAux]
-    have hupd : Function.update (C.mergeG Sg) (Sum.inr (Sum.inr kg))
+    have hupd : z1 (C.mergeG Sg) (Sum.inr (Sum.inr kg))
         (f vg :: C.mergeG Sg (Sum.inr (Sum.inr kg))) =
-        C.mergeG (Function.update Sg kg (f vg :: Sg kg)) := by
+        C.mergeG (z1 Sg kg (f vg :: Sg kg)) := by
       funext k; rcases k with (_ | _ | k')
       · simp
       · simp
@@ -321,9 +332,9 @@ private lemma comp_stepAux_liftG (C : CompData) (v1 : Option Bool) (v2 : C.tmF.�
   | peek _ _ _ ih => simp only [CompData.liftG, TM2.stepAux, CompData.mergeG]; exact ih _ Sg
   | pop kg f q ih =>
     simp only [CompData.liftG, TM2.stepAux]
-    have hupd : Function.update (C.mergeG Sg) (Sum.inr (Sum.inr kg))
+    have hupd : z1 (C.mergeG Sg) (Sum.inr (Sum.inr kg))
         (C.mergeG Sg (Sum.inr (Sum.inr kg))).tail =
-        C.mergeG (Function.update Sg kg (Sg kg).tail) := by
+        C.mergeG (z1 Sg kg (Sg kg).tail) := by
       funext k; rcases k with (_ | _ | k')
       · simp
       · simp
@@ -335,8 +346,8 @@ private lemma comp_stepAux_liftG (C : CompData) (v1 : Option Bool) (v2 : C.tmF.�
   | branch p _ _ ih₁ ih₂ =>
     simp only [CompData.liftG, TM2.stepAux]
     cases p vg
-    · simp only [Bool.cond_false]; exact ih₂ vg Sg
-    · simp only [Bool.cond_true]; exact ih₁ vg Sg
+    · simp only [zm]; exact ih₂ vg Sg
+    · simp only [zn]; exact ih₁ vg Sg
   | goto _ => rfl
   | halt => rfl
 
@@ -347,10 +358,10 @@ private lemma comp_sim_tmG (C : CompData) (v1 : Option Bool) (v2 : C.tmF.σ)
       some (C.embedG v1 v2 c') := by
   induction s generalizing c with
   | zero =>
-    simp only [Function.iterate_zero_apply, Option.some.injEq] at heval ⊢
+    simp only [x5, z7] at heval ⊢
     rw [heval]
   | succ s ih =>
-    rw [Function.iterate_succ_apply, flip_bind_some] at heval ⊢
+    rw [z0, flip_bind_some] at heval ⊢
     rcases c with ⟨_ | lg, vg, Sg⟩
     · change (flip bind C.tmG.step)^[s] none = some c' at heval
       rw [iterate_bind_none] at heval; cases heval
@@ -371,16 +382,16 @@ private lemma comp_phase0 (C : CompData) (ws : List Bool)
       ∀ k, k ≠ Sum.inr (Sum.inl C.tmF.k₁) → k ≠ Sum.inl () → S₁ k = S k := by
   induction ws generalizing S with
   | nil =>
-    refine ⟨Function.update S (Sum.inr (Sum.inl C.tmF.k₁)) [], ?_, by simp, by simp, ?_⟩
-    · rw [List.length_nil, zero_add, Function.iterate_one, flip_bind_some]
+    refine ⟨z1 S (Sum.inr (Sum.inl C.tmF.k₁)) [], ?_, by simp, by simp, ?_⟩
+    · rw [z8, zero_add, z4, flip_bind_some]
       change TM2.step C.cStmt ⟨some (Sum.inl 0), C.initVar, S⟩ =
-        some ⟨some (Sum.inl 1), C.initVar, Function.update S (Sum.inr (Sum.inl C.tmF.k₁)) []⟩
+        some ⟨some (Sum.inl 1), C.initVar, z1 S (Sum.inr (Sum.inl C.tmF.k₁)) []⟩
       simp [CompData.cStmt, hw]
     · intro k hkf1 _
-      exact Function.update_of_ne hkf1 _ _
+      exact z2 hkf1 _ _
   | cons b ws ih =>
-    let S' : ∀ k : C.CK, List (C.cΓ k) := Function.update
-      (Function.update S (Sum.inr (Sum.inl C.tmF.k₁)) (ws.map C.outF.invFun))
+    let S' : ∀ k : C.CK, List (C.cΓ k) := z1
+      (z1 S (Sum.inr (Sum.inl C.tmF.k₁)) (ws.map C.outF.invFun))
       (Sum.inl ()) (b :: S (Sum.inl ()))
     have hstep : C.cTM.step (C.mkCfg (some (Sum.inl 0)) C.initVar S) =
         some (C.mkCfg (some (Sum.inl 0)) C.initVar S') := by
@@ -391,11 +402,11 @@ private lemma comp_phase0 (C : CompData) (ws : List Bool)
     have hS'0 : S' (Sum.inl ()) = b :: S (Sum.inl ()) := by simp [S']
     obtain ⟨S₁, heval, h1kf1, h10, h1other⟩ := ih S' hS'kf1
     refine ⟨S₁, ?_, h1kf1, ?_, ?_⟩
-    · rw [List.length_cons, Function.iterate_succ_apply, flip_bind_some, hstep]; exact heval
-    · rw [h10, hS'0, List.reverse_cons, List.append_assoc, List.singleton_append]
+    · rw [z3, z0, flip_bind_some, hstep]; exact heval
+    · rw [h10, hS'0, zc, za, z5]
     · intro k hkf1 hk0
       rw [h1other k hkf1 hk0]
-      simp [S', Function.update_of_ne hk0, Function.update_of_ne hkf1]
+      simp [S', z2 hk0, z2 hkf1]
 
 private lemma comp_phase1 (C : CompData) (zs : List Bool)
     (S : ∀ k : C.CK, List (C.cΓ k))
@@ -409,16 +420,16 @@ private lemma comp_phase1 (C : CompData) (zs : List Bool)
       ∀ k, k ≠ Sum.inl () → k ≠ Sum.inr (Sum.inr C.tmG.k₀) → S₂ k = S k := by
   induction zs generalizing S with
   | nil =>
-    refine ⟨Function.update S (Sum.inl ()) [], ?_, by simp, by simp, ?_⟩
-    · rw [List.length_nil, zero_add, Function.iterate_one, flip_bind_some]
+    refine ⟨z1 S (Sum.inl ()) [], ?_, by simp, by simp, ?_⟩
+    · rw [z8, zero_add, z4, flip_bind_some]
       change TM2.step C.cStmt ⟨some (Sum.inl 1), C.initVar, S⟩ =
-        some ⟨some (Sum.inr (Sum.inr C.tmG.main)), C.initVar, Function.update S (Sum.inl ()) []⟩
+        some ⟨some (Sum.inr (Sum.inr C.tmG.main)), C.initVar, z1 S (Sum.inl ()) []⟩
       simp [CompData.cStmt, hz]
     · intro k hk0 _
-      exact Function.update_of_ne hk0 _ _
+      exact z2 hk0 _ _
   | cons b zs ih =>
-    let S' : ∀ k : C.CK, List (C.cΓ k) := Function.update
-      (Function.update S (Sum.inl ()) zs)
+    let S' : ∀ k : C.CK, List (C.cΓ k) := z1
+      (z1 S (Sum.inl ()) zs)
       (Sum.inr (Sum.inr C.tmG.k₀))
       (C.inG.invFun b :: S (Sum.inr (Sum.inr C.tmG.k₀)))
     have hstep : C.cTM.step (C.mkCfg (some (Sum.inl 1)) C.initVar S) =
@@ -431,12 +442,12 @@ private lemma comp_phase1 (C : CompData) (zs : List Bool)
         C.inG.invFun b :: S (Sum.inr (Sum.inr C.tmG.k₀)) := by simp [S']
     obtain ⟨S₂, heval, h20, h2kg0, h2other⟩ := ih S' hS'0
     refine ⟨S₂, ?_, h20, ?_, ?_⟩
-    · rw [List.length_cons, Function.iterate_succ_apply, flip_bind_some, hstep]; exact heval
-    · rw [h2kg0, hS'kg0, List.reverse_cons, List.map_append, List.append_assoc, List.map_singleton,
-        List.singleton_append]
+    · rw [z3, z0, flip_bind_some, hstep]; exact heval
+    · rw [h2kg0, hS'kg0, zc, q3, za, xt,
+        z5]
     · intro k hk0 hkg0
       rw [h2other k hk0 hkg0]
-      simp [S', Function.update_of_ne hkg0, Function.update_of_ne hk0]
+      simp [S', z2 hkg0, z2 hk0]
 
 theorem isPolyTime_comp {α β γ : Type}
     [BitstringEncoding α] [BitstringEncoding β] [BitstringEncoding γ]
@@ -452,12 +463,12 @@ theorem isPolyTime_comp {α β γ : Type}
     inG := Mg.inputAlphabet
   }
   let Bf : ℕ := maxPushes C.tmF
-  let polyY : Polynomial ℕ := Polynomial.X + Mf.time * Polynomial.C Bf
+  let polyY : Polynomial ℕ := ze + Mf.time * z9 Bf
   let totalTime : Polynomial ℕ :=
-    Mf.time + Polynomial.C 2 * polyY + Polynomial.C 2 + Mg.time.comp polyY
+    Mf.time + z9 2 * polyY + z9 2 + Mg.time.comp polyY
   have hout : ∀ x : α, Nonempty (TM2OutputsInTime C.cTM
-      (List.map Mf.inputAlphabet.invFun ((BitstringEncoding.toEncoding (α := α)).encode x))
-      (some (List.map Mg.outputAlphabet.invFun
+      (zu Mf.inputAlphabet.invFun ((BitstringEncoding.toEncoding (α := α)).encode x))
+      (some (zu Mg.outputAlphabet.invFun
         ((BitstringEncoding.toEncoding (α := γ)).encode (g (f x)))))
       (totalTime.eval ((BitstringEncoding.toEncoding (α := α)).encode x).length)) := fun x => by
     let L : List Bool := bitEncode x
@@ -471,18 +482,18 @@ theorem isPolyTime_comp {α β γ : Type}
         (some (Z.map Mg.outputAlphabet.invFun)) (Mg.time.eval Y.length) := Mg.outputsFun (f x)
     have hY_len : Y.length ≤ L.length + hMf_out.steps * Bf := by
       have hlen1 := evals_stk_length_le C.tmF hMf_out.steps _ _ hMf_out.evals_in_steps C.tmF.k₁
-      rw [haltList_stk_k1, List.length_map] at hlen1
+      rw [haltList_stk_k1, xd] at hlen1
       have hlen0 := initList_stk_length_le C.tmF (L.map Mf.inputAlphabet.invFun) C.tmF.k₁
-      rw [List.length_map] at hlen0
-      exact le_trans hlen1 (Nat.add_le_add_right hlen0 _)
+      rw [xd] at hlen0
+      exact le_trans hlen1 (q6 hlen0 _)
     have hY_poly : Y.length ≤ polyY.eval L.length := by
       have h1 : hMf_out.steps * Bf ≤ Mf.time.eval L.length * Bf :=
-        Nat.mul_le_mul_right Bf hMf_out.steps_le_m
-      simp only [polyY, Polynomial.eval_add, Polynomial.eval_X, Polynomial.eval_mul,
-        Polynomial.eval_C]
+        xb Bf hMf_out.steps_le_m
+      simp only [polyY, zh, zi, zo,
+        zk]
       omega
     have hMg_steps_le : hMg_out.steps ≤ (Mg.time.comp polyY).eval L.length := by
-      rw [Polynomial.eval_comp]
+      rw [qn]
       exact le_trans hMg_out.steps_le_m (poly_eval_mono Mg.time hY_poly)
     have hinit_eq : initList C.cTM (L.map Mf.inputAlphabet.invFun) =
         C.embedF (Sum.inl 0) none C.tmG.initialState
@@ -502,11 +513,11 @@ theorem isPolyTime_comp {α β γ : Type}
       dsimp [c1, CompData.embedF]; simp [haltList]
     obtain ⟨S₁, hp1, hS1_kf1, hS1_0, hS1_other⟩ := comp_phase0 C Y c1.stk hc1_kf1
     have hc1_0 : c1.stk (Sum.inl ()) = [] := rfl
-    rw [hc1_0, List.append_nil] at hS1_0
+    rw [hc1_0, zf] at hS1_0
     obtain ⟨S₂, hp2, hS2_0, hS2_kg0, hS2_other⟩ := comp_phase1 C Y.reverse S₁ hS1_0
     have hS1_kg0 : S₁ (Sum.inr (Sum.inr C.tmG.k₀)) = [] := by
       rw [hS1_other _ (by simp) (by simp)]; rfl
-    rw [List.reverse_reverse, hS1_kg0, List.append_nil] at hS2_kg0
+    rw [zt, hS1_kg0, zf] at hS2_kg0
     have hcfg3_eq : C.mkCfg (some (Sum.inr (Sum.inr C.tmG.main))) C.initVar S₂ =
         C.embedG none C.tmF.initialState (initList C.tmG (Y.map C.inG.invFun)) := by
       dsimp [CompData.embedG, CompData.mkCfg, CompData.initVar, initList]
@@ -548,8 +559,8 @@ theorem isPolyTime_comp {α β γ : Type}
     refine ⟨⟨eAll, ?_⟩⟩
     dsimp only [eAll, e0, e1, e2, EvalsTo.trans]
     have hMf_le := hMf_out.steps_le_m
-    simp only [List.length_reverse, totalTime, Polynomial.eval_add, Polynomial.eval_mul,
-      Polynomial.eval_C]
+    simp only [zz, totalTime, zh, zo,
+      zk]
     omega
   exact ⟨{
     tm := C.cTM
@@ -668,9 +679,9 @@ private lemma pairId_stepAux_liftF (D : PairIdData) (next : D.PΛ) (v1 : Option 
   induction q generalizing vf Sf with
   | push kf f q ih =>
     simp only [PairIdData.liftF, TM2.stepAux]
-    have hupd : Function.update (D.mergeF baseStk Sf) (Sum.inr kf)
+    have hupd : z1 (D.mergeF baseStk Sf) (Sum.inr kf)
         (f vf :: D.mergeF baseStk Sf (Sum.inr kf)) =
-        D.mergeF baseStk (Function.update Sf kf (f vf :: Sf kf)) := by
+        D.mergeF baseStk (z1 Sf kf (f vf :: Sf kf)) := by
       funext k; rcases k with (_ | k')
       · simp
       · by_cases hk : k' = kf
@@ -680,9 +691,9 @@ private lemma pairId_stepAux_liftF (D : PairIdData) (next : D.PΛ) (v1 : Option 
   | peek _ _ _ ih => simp only [PairIdData.liftF, TM2.stepAux, PairIdData.mergeF]; exact ih _ Sf
   | pop kf f q ih =>
     simp only [PairIdData.liftF, TM2.stepAux]
-    have hupd : Function.update (D.mergeF baseStk Sf) (Sum.inr kf)
+    have hupd : z1 (D.mergeF baseStk Sf) (Sum.inr kf)
         (D.mergeF baseStk Sf (Sum.inr kf)).tail =
-        D.mergeF baseStk (Function.update Sf kf (Sf kf).tail) := by
+        D.mergeF baseStk (z1 Sf kf (Sf kf).tail) := by
       funext k; rcases k with (_ | k')
       · simp
       · by_cases hk : k' = kf
@@ -693,8 +704,8 @@ private lemma pairId_stepAux_liftF (D : PairIdData) (next : D.PΛ) (v1 : Option 
   | branch p _ _ ih₁ ih₂ =>
     simp only [PairIdData.liftF, TM2.stepAux]
     cases p vf
-    · simp only [Bool.cond_false]; exact ih₂ vf Sf
-    · simp only [Bool.cond_true]; exact ih₁ vf Sf
+    · simp only [zm]; exact ih₂ vf Sf
+    · simp only [zn]; exact ih₁ vf Sf
   | goto _ => rfl
   | halt => rfl
 
@@ -706,10 +717,10 @@ private lemma pairId_sim_tmF (D : PairIdData) (v1 : Option Bool)
       some (D.embedF (Sum.inl 2) v1 baseStk c') := by
   induction s generalizing c with
   | zero =>
-    simp only [Function.iterate_zero_apply, Option.some.injEq] at heval ⊢
+    simp only [x5, z7] at heval ⊢
     rw [heval]
   | succ s ih =>
-    rw [Function.iterate_succ_apply, flip_bind_some] at heval ⊢
+    rw [z0, flip_bind_some] at heval ⊢
     rcases c with ⟨_ | lf, vf, Sf⟩
     · change (flip bind D.tmF.step)^[s] none = some c' at heval
       rw [iterate_bind_none] at heval; cases heval
@@ -730,17 +741,17 @@ private lemma pairId_p0 (D : PairIdData) (xs : List Bool)
       ∀ k, k ≠ Sum.inl 0 → k ≠ Sum.inl 1 → k ≠ Sum.inl 2 → S₁ k = S k := by
   induction xs generalizing S with
   | nil =>
-    refine ⟨Function.update S (Sum.inl 0) [], ?_, by simp, by simp, by simp, ?_⟩
-    · rw [List.length_nil, zero_add, Function.iterate_one, flip_bind_some]
+    refine ⟨z1 S (Sum.inl 0) [], ?_, by simp, by simp, by simp, ?_⟩
+    · rw [z8, zero_add, z4, flip_bind_some]
       change TM2.step D.pStmt ⟨some (Sum.inl 0), D.initVar, S⟩ =
-        some ⟨some (Sum.inl 1), D.initVar, Function.update S (Sum.inl 0) []⟩
+        some ⟨some (Sum.inl 1), D.initVar, z1 S (Sum.inl 0) []⟩
       simp [PairIdData.pStmt, h0]
     · intro k hk0 _ _
-      exact Function.update_of_ne hk0 _ _
+      exact z2 hk0 _ _
   | cons b xs ih =>
     let S' : ∀ k : D.PK, List (D.pΓ k) :=
-      Function.update
-        (Function.update (Function.update S (Sum.inl 0) xs) (Sum.inl 1) (b :: S (Sum.inl 1)))
+      z1
+        (z1 (z1 S (Sum.inl 0) xs) (Sum.inl 1) (b :: S (Sum.inl 1)))
         (Sum.inl 2) (b :: S (Sum.inl 2))
     have hstep : D.pTM.step (D.mkCfg (some (Sum.inl 0)) D.initVar S) =
         some (D.mkCfg (some (Sum.inl 0)) D.initVar S') := by
@@ -752,12 +763,12 @@ private lemma pairId_p0 (D : PairIdData) (xs : List Bool)
     have hS'2 : S' (Sum.inl 2) = b :: S (Sum.inl 2) := by simp [S']
     obtain ⟨S₁, heval, h10, h11, h12, h1other⟩ := ih S' hS'0
     refine ⟨S₁, ?_, h10, ?_, ?_, ?_⟩
-    · rw [List.length_cons, Function.iterate_succ_apply, flip_bind_some, hstep]; exact heval
-    · rw [h11, hS'1, List.reverse_cons, List.append_assoc, List.singleton_append]
-    · rw [h12, hS'2, List.reverse_cons, List.append_assoc, List.singleton_append]
+    · rw [z3, z0, flip_bind_some, hstep]; exact heval
+    · rw [h11, hS'1, zc, za, z5]
+    · rw [h12, hS'2, zc, za, z5]
     · intro k hk0 hk1 hk2
       rw [h1other k hk0 hk1 hk2]
-      simp [S', Function.update_of_ne hk2, Function.update_of_ne hk1, Function.update_of_ne hk0]
+      simp [S', z2 hk2, z2 hk1, z2 hk0]
 
 private lemma pairId_p1 (D : PairIdData) (ys : List Bool)
     (S : ∀ k : D.PK, List (D.pΓ k)) (h1 : S (Sum.inl 1) = ys) :
@@ -769,16 +780,16 @@ private lemma pairId_p1 (D : PairIdData) (ys : List Bool)
       ∀ k, k ≠ Sum.inl 1 → k ≠ Sum.inr D.tmF.k₀ → S₂ k = S k := by
   induction ys generalizing S with
   | nil =>
-    refine ⟨Function.update S (Sum.inl 1) [], ?_, by simp, by simp, ?_⟩
-    · rw [List.length_nil, zero_add, Function.iterate_one, flip_bind_some]
+    refine ⟨z1 S (Sum.inl 1) [], ?_, by simp, by simp, ?_⟩
+    · rw [z8, zero_add, z4, flip_bind_some]
       change TM2.step D.pStmt ⟨some (Sum.inl 1), D.initVar, S⟩ =
-        some ⟨some (Sum.inr D.tmF.main), D.initVar, Function.update S (Sum.inl 1) []⟩
+        some ⟨some (Sum.inr D.tmF.main), D.initVar, z1 S (Sum.inl 1) []⟩
       simp [PairIdData.pStmt, h1]
     · intro k hk1 _
-      exact Function.update_of_ne hk1 _ _
+      exact z2 hk1 _ _
   | cons b ys ih =>
-    let S' : ∀ k : D.PK, List (D.pΓ k) := Function.update
-      (Function.update S (Sum.inl 1) ys)
+    let S' : ∀ k : D.PK, List (D.pΓ k) := z1
+      (z1 S (Sum.inl 1) ys)
       (Sum.inr D.tmF.k₀) (D.inF.invFun b :: S (Sum.inr D.tmF.k₀))
     have hstep : D.pTM.step (D.mkCfg (some (Sum.inl 1)) D.initVar S) =
         some (D.mkCfg (some (Sum.inl 1)) D.initVar S') := by
@@ -789,12 +800,12 @@ private lemma pairId_p1 (D : PairIdData) (ys : List Bool)
     have hS'kf : S' (Sum.inr D.tmF.k₀) = D.inF.invFun b :: S (Sum.inr D.tmF.k₀) := by simp [S']
     obtain ⟨S₂, heval, h21, h2kf, h2other⟩ := ih S' hS'1
     refine ⟨S₂, ?_, h21, ?_, ?_⟩
-    · rw [List.length_cons, Function.iterate_succ_apply, flip_bind_some, hstep]; exact heval
-    · rw [h2kf, hS'kf, List.reverse_cons, List.map_append, List.append_assoc, List.map_singleton,
-        List.singleton_append]
+    · rw [z3, z0, flip_bind_some, hstep]; exact heval
+    · rw [h2kf, hS'kf, zc, q3, za, xt,
+        z5]
     · intro k hk1 hkf
       rw [h2other k hk1 hkf]
-      simp [S', Function.update_of_ne hkf, Function.update_of_ne hk1]
+      simp [S', z2 hkf, z2 hk1]
 
 private lemma pairId_p2 (D : PairIdData) (ws : List Bool)
     (S : ∀ k : D.PK, List (D.pΓ k)) (hw : S (Sum.inr D.tmF.k₁) = ws.map D.outF.invFun) :
@@ -806,16 +817,16 @@ private lemma pairId_p2 (D : PairIdData) (ws : List Bool)
       ∀ k, k ≠ Sum.inr D.tmF.k₁ → k ≠ Sum.inl 1 → S₄ k = S k := by
   induction ws generalizing S with
   | nil =>
-    refine ⟨Function.update S (Sum.inr D.tmF.k₁) [], ?_, by simp, by simp, ?_⟩
-    · rw [List.length_nil, zero_add, Function.iterate_one, flip_bind_some]
+    refine ⟨z1 S (Sum.inr D.tmF.k₁) [], ?_, by simp, by simp, ?_⟩
+    · rw [z8, zero_add, z4, flip_bind_some]
       change TM2.step D.pStmt ⟨some (Sum.inl 2), D.initVar, S⟩ =
-        some ⟨some (Sum.inl 3), D.initVar, Function.update S (Sum.inr D.tmF.k₁) []⟩
+        some ⟨some (Sum.inl 3), D.initVar, z1 S (Sum.inr D.tmF.k₁) []⟩
       simp [PairIdData.pStmt, hw]
     · intro k hkf1 _
-      exact Function.update_of_ne hkf1 _ _
+      exact z2 hkf1 _ _
   | cons b ws ih =>
-    let S' : ∀ k : D.PK, List (D.pΓ k) := Function.update
-      (Function.update S (Sum.inr D.tmF.k₁) (ws.map D.outF.invFun))
+    let S' : ∀ k : D.PK, List (D.pΓ k) := z1
+      (z1 S (Sum.inr D.tmF.k₁) (ws.map D.outF.invFun))
       (Sum.inl 1) (b :: S (Sum.inl 1))
     have hstep : D.pTM.step (D.mkCfg (some (Sum.inl 2)) D.initVar S) =
         some (D.mkCfg (some (Sum.inl 2)) D.initVar S') := by
@@ -826,11 +837,11 @@ private lemma pairId_p2 (D : PairIdData) (ws : List Bool)
     have hS'1 : S' (Sum.inl 1) = b :: S (Sum.inl 1) := by simp [S']
     obtain ⟨S₄, heval, h4kf1, h41, h4other⟩ := ih S' hS'kf1
     refine ⟨S₄, ?_, h4kf1, ?_, ?_⟩
-    · rw [List.length_cons, Function.iterate_succ_apply, flip_bind_some, hstep]; exact heval
-    · rw [h41, hS'1, List.reverse_cons, List.append_assoc, List.singleton_append]
+    · rw [z3, z0, flip_bind_some, hstep]; exact heval
+    · rw [h41, hS'1, zc, za, z5]
     · intro k hkf1 hk1
       rw [h4other k hkf1 hk1]
-      simp [S', Function.update_of_ne hk1, Function.update_of_ne hkf1]
+      simp [S', z2 hk1, z2 hkf1]
 
 private lemma pairId_p3 (D : PairIdData) (zs : List Bool)
     (S : ∀ k : D.PK, List (D.pΓ k)) (hz : S (Sum.inl 1) = zs) :
@@ -842,19 +853,19 @@ private lemma pairId_p3 (D : PairIdData) (zs : List Bool)
       ∀ k, k ≠ Sum.inl 1 → k ≠ Sum.inl 3 → S₅ k = S k := by
   induction zs generalizing S with
   | nil =>
-    let S₅ : ∀ k : D.PK, List (D.pΓ k) := Function.update
-      (Function.update S (Sum.inl 1) [])
+    let S₅ : ∀ k : D.PK, List (D.pΓ k) := z1
+      (z1 S (Sum.inl 1) [])
       (Sum.inl 3) (false :: S (Sum.inl 3))
     refine ⟨S₅, ?_, by simp [S₅], by simp [S₅], ?_⟩
-    · rw [List.length_nil, zero_add, Function.iterate_one, flip_bind_some]
+    · rw [z8, zero_add, z4, flip_bind_some]
       change TM2.step D.pStmt ⟨some (Sum.inl 3), D.initVar, S⟩ =
         some ⟨some (Sum.inl 4), D.initVar, S₅⟩
       simp [PairIdData.pStmt, hz, S₅]
     · intro k hk1 hk3
-      simp [S₅, Function.update_of_ne hk3, Function.update_of_ne hk1]
+      simp [S₅, z2 hk3, z2 hk1]
   | cons b zs ih =>
-    let S' : ∀ k : D.PK, List (D.pΓ k) := Function.update
-      (Function.update S (Sum.inl 1) zs)
+    let S' : ∀ k : D.PK, List (D.pΓ k) := z1
+      (z1 S (Sum.inl 1) zs)
       (Sum.inl 3) (b :: S (Sum.inl 3))
     have hstep : D.pTM.step (D.mkCfg (some (Sum.inl 3)) D.initVar S) =
         some (D.mkCfg (some (Sum.inl 3)) D.initVar S') := by
@@ -865,11 +876,11 @@ private lemma pairId_p3 (D : PairIdData) (zs : List Bool)
     have hS'3 : S' (Sum.inl 3) = b :: S (Sum.inl 3) := by simp [S']
     obtain ⟨S₅, heval, h51, h53, h5other⟩ := ih S' hS'1
     refine ⟨S₅, ?_, h51, ?_, ?_⟩
-    · rw [List.length_cons, Function.iterate_succ_apply, flip_bind_some, hstep]; exact heval
-    · rw [h53, hS'3, List.reverse_cons, List.append_assoc, List.singleton_append]
+    · rw [z3, z0, flip_bind_some, hstep]; exact heval
+    · rw [h53, hS'3, zc, za, z5]
     · intro k hk1 hk3
       rw [h5other k hk1 hk3]
-      simp [S', Function.update_of_ne hk3, Function.update_of_ne hk1]
+      simp [S', z2 hk3, z2 hk1]
 
 private lemma pairId_p4 (D : PairIdData) (rs acc : List Bool)
     (S : ∀ k : D.PK, List (D.pΓ k))
@@ -882,16 +893,16 @@ private lemma pairId_p4 (D : PairIdData) (rs acc : List Bool)
       ∀ k, k ≠ Sum.inl 2 → k ≠ Sum.inl 3 → S₆ k = S k := by
   induction rs generalizing acc S with
   | nil =>
-    refine ⟨Function.update S (Sum.inl 2) [], ?_, by simp, by simp [delimitRevAux, hacc], ?_⟩
-    · rw [List.length_nil, zero_add, Function.iterate_one, flip_bind_some]
+    refine ⟨z1 S (Sum.inl 2) [], ?_, by simp, by simp [delimitRevAux, hacc], ?_⟩
+    · rw [z8, zero_add, z4, flip_bind_some]
       change TM2.step D.pStmt ⟨some (Sum.inl 4), D.initVar, S⟩ =
-        some ⟨none, D.initVar, Function.update S (Sum.inl 2) []⟩
+        some ⟨none, D.initVar, z1 S (Sum.inl 2) []⟩
       simp [PairIdData.pStmt, hr]
     · intro k hk2 _
-      exact Function.update_of_ne hk2 _ _
+      exact z2 hk2 _ _
   | cons b rs ih =>
-    let S' : ∀ k : D.PK, List (D.pΓ k) := Function.update
-      (Function.update S (Sum.inl 2) rs)
+    let S' : ∀ k : D.PK, List (D.pΓ k) := z1
+      (z1 S (Sum.inl 2) rs)
       (Sum.inl 3) (true :: b :: S (Sum.inl 3))
     have hstep : D.pTM.step (D.mkCfg (some (Sum.inl 4)) D.initVar S) =
         some (D.mkCfg (some (Sum.inl 4)) D.initVar S') := by
@@ -902,10 +913,10 @@ private lemma pairId_p4 (D : PairIdData) (rs acc : List Bool)
     have hS'3 : S' (Sum.inl 3) = true :: b :: acc := by simp [S', hacc]
     obtain ⟨S₆, heval, h62, h63, h6other⟩ := ih (true :: b :: acc) S' hS'2 hS'3
     refine ⟨S₆, ?_, h62, h63, ?_⟩
-    · rw [List.length_cons, Function.iterate_succ_apply, flip_bind_some, hstep]; exact heval
+    · rw [z3, z0, flip_bind_some, hstep]; exact heval
     · intro k hk2 hk3
       rw [h6other k hk2 hk3]
-      simp [S', Function.update_of_ne hk3, Function.update_of_ne hk2]
+      simp [S', z2 hk3, z2 hk2]
 
 theorem isPolyTime_pairId {α β : Type}
     [BitstringEncoding α] [BitstringEncoding β]
@@ -918,35 +929,35 @@ theorem isPolyTime_pairId {α β : Type}
     outF := Mf.outputAlphabet
   }
   let Bf : ℕ := maxPushes D.tmF
-  let polyY : Polynomial ℕ := Polynomial.X + Mf.time * Polynomial.C Bf
+  let polyY : Polynomial ℕ := ze + Mf.time * z9 Bf
   let totalTime : Polynomial ℕ :=
-    Polynomial.C 3 * Polynomial.X + Polynomial.C 5 + Mf.time + Polynomial.C 2 * polyY
+    z9 3 * ze + z9 5 + Mf.time + z9 2 * polyY
   have hout : ∀ x : α, Nonempty (TM2OutputsInTime D.pTM
-      (List.map (Equiv.refl Bool).invFun ((BitstringEncoding.toEncoding (α := α)).encode x))
-      (some (List.map (Equiv.refl Bool).invFun
+      (zu (Equiv.refl Bool).invFun ((BitstringEncoding.toEncoding (α := α)).encode x))
+      (some (zu (Equiv.refl Bool).invFun
         ((BitstringEncoding.toEncoding (α := α × β)).encode (x, f x))))
       (totalTime.eval ((BitstringEncoding.toEncoding (α := α)).encode x).length)) := fun x => by
     let L : List Bool := bitEncode x
     let Y : List Bool := bitEncode (f x)
-    change Nonempty (TM2OutputsInTime D.pTM (List.map (Equiv.refl Bool).invFun L)
-      (some (List.map (Equiv.refl Bool).invFun (delimit L ++ Y))) (totalTime.eval L.length))
-    have hmapL : List.map (Equiv.refl Bool).invFun L = L := by simp [Equiv.refl]
-    have hmapP : List.map (Equiv.refl Bool).invFun (delimit L ++ Y) = delimit L ++ Y := by
+    change Nonempty (TM2OutputsInTime D.pTM (zu (Equiv.refl Bool).invFun L)
+      (some (zu (Equiv.refl Bool).invFun (delimit L ++ Y))) (totalTime.eval L.length))
+    have hmapL : zu (Equiv.refl Bool).invFun L = L := by simp [Equiv.refl]
+    have hmapP : zu (Equiv.refl Bool).invFun (delimit L ++ Y) = delimit L ++ Y := by
       simp [Equiv.refl]
     rw [hmapL, hmapP]
     have hMf_out : TM2OutputsInTime D.tmF (L.map D.inF.invFun)
         (some (Y.map D.outF.invFun)) (Mf.time.eval L.length) := Mf.outputsFun x
     have hY_len : Y.length ≤ L.length + hMf_out.steps * Bf := by
       have hlen1 := evals_stk_length_le D.tmF hMf_out.steps _ _ hMf_out.evals_in_steps D.tmF.k₁
-      rw [haltList_stk_k1, List.length_map] at hlen1
+      rw [haltList_stk_k1, xd] at hlen1
       have hlen0 := initList_stk_length_le D.tmF (L.map D.inF.invFun) D.tmF.k₁
-      rw [List.length_map] at hlen0
-      exact le_trans hlen1 (Nat.add_le_add_right hlen0 _)
+      rw [xd] at hlen0
+      exact le_trans hlen1 (q6 hlen0 _)
     have hY_poly : Y.length ≤ polyY.eval L.length := by
       have h1 : hMf_out.steps * Bf ≤ Mf.time.eval L.length * Bf :=
-        Nat.mul_le_mul_right Bf hMf_out.steps_le_m
-      simp only [polyY, Polynomial.eval_add, Polynomial.eval_X, Polynomial.eval_mul,
-        Polynomial.eval_C]
+        xb Bf hMf_out.steps_le_m
+      simp only [polyY, zh, zi, zo,
+        zk]
       omega
     let c0 := initList D.pTM L
     have hc0_eq : c0 = D.mkCfg (some (Sum.inl 0)) D.initVar c0.stk := rfl
@@ -954,12 +965,12 @@ theorem isPolyTime_pairId {α β : Type}
     have hc0_other : ∀ k : D.PK, k ≠ Sum.inl 0 → c0.stk k = [] := by
       intro k hk; simp [c0, PairIdData.pTM, initList, hk]
     obtain ⟨S₁, hp0, hS1_0, hS1_1, hS1_2, hS1_other⟩ := pairId_p0 D L c0.stk hc0_in
-    rw [hc0_other (Sum.inl 1) (by simp), List.append_nil] at hS1_1
-    rw [hc0_other (Sum.inl 2) (by simp), List.append_nil] at hS1_2
+    rw [hc0_other (Sum.inl 1) (by simp), zf] at hS1_1
+    rw [hc0_other (Sum.inl 2) (by simp), zf] at hS1_2
     obtain ⟨S₂, hp1, hS2_1, hS2_kf0, hS2_other⟩ := pairId_p1 D L.reverse S₁ hS1_1
     have hS1_kf0 : S₁ (Sum.inr D.tmF.k₀) = [] := by
       rw [hS1_other _ (by simp) (by simp) (by simp)]; exact hc0_other _ (by simp)
-    rw [List.reverse_reverse, hS1_kf0, List.append_nil] at hS2_kf0
+    rw [zt, hS1_kf0, zf] at hS2_kf0
     have hcfg2_eq : D.mkCfg (some (Sum.inr D.tmF.main)) D.initVar S₂ =
         D.embedF (Sum.inl 2) none S₂ (initList D.tmF (L.map D.inF.invFun)) := by
       dsimp [PairIdData.embedF, PairIdData.mkCfg, PairIdData.initVar, initList]
@@ -978,14 +989,14 @@ theorem isPolyTime_pairId {α β : Type}
     obtain ⟨S₄, hp3, hS4_kf1, hS4_1, hS4_other⟩ := pairId_p2 D Y c3.stk hc3_kf1
     have hc3_1 : c3.stk (Sum.inl 1) = [] := by
       dsimp [c3, PairIdData.embedF]; exact hS2_1
-    rw [hc3_1, List.append_nil] at hS4_1
+    rw [hc3_1, zf] at hS4_1
     obtain ⟨S₅, hp4, hS5_1, hS5_3, hS5_other⟩ := pairId_p3 D Y.reverse S₄ hS4_1
     have hS4_3 : S₄ (Sum.inl 3) = [] := by
       rw [hS4_other _ (by simp) (by simp)]
       dsimp [c3, PairIdData.embedF]
       rw [hS2_other _ (by simp) (by simp), hS1_other _ (by simp) (by simp) (by simp),
         hc0_other _ (by simp)]
-    rw [List.reverse_reverse, hS4_3, List.append_nil] at hS5_3
+    rw [zt, hS4_3, zf] at hS5_3
     have hS5_2 : S₅ (Sum.inl 2) = L.reverse := by
       rw [hS5_other _ (by simp) (by simp), hS4_other _ (by simp) (by simp)]
       dsimp [c3, PairIdData.embedF]
@@ -1028,8 +1039,8 @@ theorem isPolyTime_pairId {α β : Type}
     refine ⟨⟨eAll, ?_⟩⟩
     dsimp only [eAll, e0, e1, e2, e3, EvalsTo.trans]
     have hMf_le := hMf_out.steps_le_m
-    simp only [List.length_reverse, totalTime, Polynomial.eval_add, Polynomial.eval_mul,
-      Polynomial.eval_C, Polynomial.eval_X]
+    simp only [zz, totalTime, zh, zo,
+      zk, zi]
     omega
   exact ⟨{
     tm := D.pTM
@@ -1080,63 +1091,63 @@ private lemma fst_phase0 (xs rest acc : List Bool) :
       some (mkFstCfg (some 1) none rest (xs.reverse ++ acc)) := by
   induction xs generalizing acc with
   | nil =>
-    rw [List.length_nil, zero_add, Function.iterate_one, flip_bind_some]
+    rw [z8, zero_add, z4, flip_bind_some]
     change TM2.step fstTM.m ⟨some 0, none, _⟩ = some ⟨some 1, none, _⟩
-    simp only [fstTM, delimit, List.singleton_append, TM2.step, TM2.stepAux, ↓reduceIte,
-      List.head?_cons, Option.getD_some, Bool.cond_false, List.tail_cons, Option.some.injEq,
+    simp only [fstTM, delimit, z5, TM2.step, TM2.stepAux, ↓reduceIte,
+      zj, zg, zm, zl, z7,
       TM2.Cfg.mk.injEq, true_and]
     funext i; fin_cases i <;> simp
   | cons b xs ih =>
     have hstep : fstTM.step (mkFstCfg (some 0) none (delimit (b :: xs) ++ rest) acc) =
         some (mkFstCfg (some 0) none (delimit xs ++ rest) (b :: acc)) := by
       change TM2.step fstTM.m ⟨some 0, none, _⟩ = some ⟨some 0, none, _⟩
-      simp only [fstTM, delimit, List.cons_append, TM2.step, TM2.stepAux, ↓reduceIte,
-        List.head?_cons, Option.getD_some, Bool.cond_true, List.tail_cons, Function.update_self,
-        Option.some.injEq, TM2.Cfg.mk.injEq, true_and]
+      simp only [fstTM, delimit, zv, TM2.step, TM2.stepAux, ↓reduceIte,
+        zj, zg, zn, zl, zp,
+        z7, TM2.Cfg.mk.injEq, true_and]
       funext i; fin_cases i <;> simp
-    rw [List.length_cons, Function.iterate_succ_apply, flip_bind_some, hstep, ih,
-      List.reverse_cons, List.append_assoc, List.singleton_append]
+    rw [z3, z0, flip_bind_some, hstep, ih,
+      zc, za, z5]
 
 private lemma fst_phase1 (rest s1 : List Bool) :
     (flip bind fstTM.step)^[rest.length + 1] (some (mkFstCfg (some 1) none rest s1)) =
       some (mkFstCfg (some 2) none [] s1) := by
   induction rest with
   | nil =>
-    rw [List.length_nil, zero_add, Function.iterate_one, flip_bind_some]
+    rw [z8, zero_add, z4, flip_bind_some]
     change TM2.step fstTM.m ⟨some 1, none, _⟩ = some ⟨some 2, none, _⟩
-    simp only [fstTM, TM2.step, TM2.stepAux, ↓reduceIte, List.head?_nil, Option.isSome_none,
-      Bool.cond_false, List.tail_nil, Option.some.injEq, TM2.Cfg.mk.injEq, true_and]
+    simp only [fstTM, TM2.step, TM2.stepAux, ↓reduceIte, x1, zy,
+      zm, x3, z7, TM2.Cfg.mk.injEq, true_and]
     funext i; fin_cases i <;> simp
   | cons b rest ih =>
     have hstep : fstTM.step (mkFstCfg (some 1) none (b :: rest) s1) =
         some (mkFstCfg (some 1) none rest s1) := by
       change TM2.step fstTM.m ⟨some 1, none, _⟩ = some ⟨some 1, none, _⟩
-      simp only [fstTM, TM2.step, TM2.stepAux, ↓reduceIte, List.head?_cons, Option.isSome_some,
-        Bool.cond_true, List.tail_cons, Option.some.injEq, TM2.Cfg.mk.injEq, true_and]
+      simp only [fstTM, TM2.step, TM2.stepAux, ↓reduceIte, zj, zx,
+        zn, zl, z7, TM2.Cfg.mk.injEq, true_and]
       funext i; fin_cases i <;> simp
-    rw [List.length_cons, Function.iterate_succ_apply, flip_bind_some, hstep, ih]
+    rw [z3, z0, flip_bind_some, hstep, ih]
 
 private lemma fst_phase2 (zs acc : List Bool) :
     (flip bind fstTM.step)^[zs.length + 1] (some (mkFstCfg (some 2) none acc zs)) =
       some (mkFstCfg none none (zs.reverse ++ acc) []) := by
   induction zs generalizing acc with
   | nil =>
-    rw [List.length_nil, zero_add, Function.iterate_one, flip_bind_some]
+    rw [z8, zero_add, z4, flip_bind_some]
     change TM2.step fstTM.m ⟨some 2, none, _⟩ = some ⟨none, none, _⟩
     simp only [fstTM, TM2.step, TM2.stepAux, show (1 : Fin 2) ≠ 0 by decide, ↓reduceIte,
-      List.head?_nil, Option.isSome_none, Bool.cond_false, List.tail_nil, List.reverse_nil,
-      List.nil_append, Option.some.injEq, TM2.Cfg.mk.injEq, true_and]
+      x1, zy, zm, x3, x8,
+      zw, z7, TM2.Cfg.mk.injEq, true_and]
     funext i; fin_cases i <;> simp
   | cons b zs ih =>
     have hstep : fstTM.step (mkFstCfg (some 2) none acc (b :: zs)) =
         some (mkFstCfg (some 2) none (b :: acc) zs) := by
       change TM2.step fstTM.m ⟨some 2, none, _⟩ = some ⟨some 2, none, _⟩
       simp only [fstTM, TM2.step, TM2.stepAux, show (1 : Fin 2) ≠ 0 by decide, ↓reduceIte,
-        List.head?_cons, Option.isSome_some, Bool.cond_true, List.tail_cons, Option.getD_some,
-        Option.some.injEq, TM2.Cfg.mk.injEq, true_and]
+        zj, zx, zn, zl, zg,
+        z7, TM2.Cfg.mk.injEq, true_and]
       funext i; fin_cases i <;> simp
-    rw [List.length_cons, Function.iterate_succ_apply, flip_bind_some, hstep, ih,
-      List.reverse_cons, List.append_assoc, List.singleton_append]
+    rw [z3, z0, flip_bind_some, hstep, ih,
+      zc, za, z5]
 
 theorem isPolyTime_fst {α β : Type} [BitstringEncoding α] [BitstringEncoding β] :
     IsPolyTime (Prod.fst : α × β → α) := by
@@ -1144,22 +1155,22 @@ theorem isPolyTime_fst {α β : Type} [BitstringEncoding α] [BitstringEncoding 
     tm := fstTM
     inputAlphabet := Equiv.refl Bool
     outputAlphabet := Equiv.refl Bool
-    time := Polynomial.X + Polynomial.C 2
+    time := ze + z9 2
     outputsFun := fun p => ?_
   }⟩
   let X : List Bool := bitEncode p.1
   let U : List Bool := bitEncode p.2
-  change TM2OutputsInTime fstTM (List.map (Equiv.refl Bool).invFun (delimit X ++ U))
-    (some (List.map (Equiv.refl Bool).invFun X))
-    ((Polynomial.X + Polynomial.C 2).eval (delimit X ++ U).length)
-  simp only [Equiv.refl, List.map_id]
+  change TM2OutputsInTime fstTM (zu (Equiv.refl Bool).invFun (delimit X ++ U))
+    (some (zu (Equiv.refl Bool).invFun X))
+    ((ze + z9 2).eval (delimit X ++ U).length)
+  simp only [Equiv.refl, xa]
   have hinit : initList fstTM (delimit X ++ U) = mkFstCfg (some 0) none (delimit X ++ U) [] := rfl
   have hhalt : mkFstCfg none none X [] = haltList fstTM X := rfl
   have hp0 := fst_phase0 X U []
-  rw [List.append_nil] at hp0
+  rw [zf] at hp0
   have hp1 := fst_phase1 U X.reverse
   have hp2 := fst_phase2 X.reverse []
-  rw [List.reverse_reverse, List.append_nil, hhalt] at hp2
+  rw [zt, zf, hhalt] at hp2
   let e0 : EvalsTo fstTM.step (initList fstTM (delimit X ++ U))
       (some (mkFstCfg (some 1) none U X.reverse)) := ⟨X.length + 1, by rw [hinit]; exact hp0⟩
   let e1 : EvalsTo fstTM.step (mkFstCfg (some 1) none U X.reverse)
@@ -1169,8 +1180,8 @@ theorem isPolyTime_fst {α β : Type} [BitstringEncoding α] [BitstringEncoding 
   let eAll := EvalsTo.trans fstTM.step _ _ _ e0 (EvalsTo.trans fstTM.step _ _ _ e1 e2)
   refine ⟨eAll, ?_⟩
   dsimp only [eAll, e0, e1, e2, EvalsTo.trans]
-  rw [List.length_reverse, List.length_append, length_delimit]
-  simp only [Polynomial.eval_add, Polynomial.eval_X, Polynomial.eval_C]
+  rw [zz, z6, length_delimit]
+  simp only [zh, zi, zk]
   omega
 
 private abbrev dropFirstTM : FinTM2 where
@@ -1201,22 +1212,22 @@ private lemma dropFirst_eval (xs u v : List Bool) :
       some (mkDropCfg none (delimit u ++ v)) := by
   induction xs with
   | nil =>
-    rw [List.length_nil, zero_add, Function.iterate_one, flip_bind_some]
+    rw [z8, zero_add, z4, flip_bind_some]
     change TM2.step dropFirstTM.m ⟨some (), none, _⟩ = some ⟨none, none, _⟩
-    simp only [dropFirstTM, delimit, List.cons_append, TM2.step,
-      TM2.stepAux, Function.update_self, List.head?_cons, List.tail_cons, Option.getD_some,
-      Bool.cond_false, Option.some.injEq, TM2.Cfg.mk.injEq, true_and]
+    simp only [dropFirstTM, delimit, zv, TM2.step,
+      TM2.stepAux, zp, zj, zl, zg,
+      zm, z7, TM2.Cfg.mk.injEq, true_and]
     funext u'; cases u'; rfl
   | cons b xs ih =>
     have hstep : dropFirstTM.step
         (mkDropCfg (some ()) (delimit (delimit (b :: xs) ++ u) ++ v)) =
         some (mkDropCfg (some ()) (delimit (delimit xs ++ u) ++ v)) := by
       change TM2.step dropFirstTM.m ⟨some (), none, _⟩ = some ⟨some (), none, _⟩
-      simp only [dropFirstTM, delimit, List.cons_append, TM2.step, TM2.stepAux,
-        Function.update_self, List.head?_cons, List.tail_cons, Option.getD_some, Bool.cond_true,
-        Option.some.injEq, TM2.Cfg.mk.injEq, true_and]
+      simp only [dropFirstTM, delimit, zv, TM2.step, TM2.stepAux,
+        zp, zj, zl, zg, zn,
+        z7, TM2.Cfg.mk.injEq, true_and]
       funext u'; cases u'; rfl
-    rw [List.length_cons, Function.iterate_succ_apply, flip_bind_some, hstep, ih]
+    rw [z3, z0, flip_bind_some, hstep, ih]
 
 theorem isPolyTime_dropFirst {α β γ : Type}
     [BitstringEncoding α] [BitstringEncoding β] [BitstringEncoding γ] :
@@ -1225,23 +1236,23 @@ theorem isPolyTime_dropFirst {α β γ : Type}
     tm := dropFirstTM
     inputAlphabet := Equiv.refl Bool
     outputAlphabet := Equiv.refl Bool
-    time := Polynomial.X + Polynomial.C 1
+    time := ze + z9 1
     outputsFun := fun p => ?_
   }⟩
   let X : List Bool := bitEncode p.1.1
   let U : List Bool := bitEncode p.1.2
   let V : List Bool := bitEncode p.2
   change TM2OutputsInTime dropFirstTM
-    (List.map (Equiv.refl Bool).invFun (delimit (delimit X ++ U) ++ V))
-    (some (List.map (Equiv.refl Bool).invFun (delimit U ++ V)))
-    ((Polynomial.X + Polynomial.C 1).eval (delimit (delimit X ++ U) ++ V).length)
-  simp only [Equiv.refl, List.map_id]
+    (zu (Equiv.refl Bool).invFun (delimit (delimit X ++ U) ++ V))
+    (some (zu (Equiv.refl Bool).invFun (delimit U ++ V)))
+    ((ze + z9 1).eval (delimit (delimit X ++ U) ++ V).length)
+  simp only [Equiv.refl, xa]
   have hinit : initList dropFirstTM (delimit (delimit X ++ U) ++ V) =
       mkDropCfg (some ()) (delimit (delimit X ++ U) ++ V) := rfl
   have hhalt : mkDropCfg none (delimit U ++ V) = haltList dropFirstTM (delimit U ++ V) := rfl
-  refine ⟨⟨X.length + 1, by rw [hinit, Option.map_some, ← hhalt]; exact dropFirst_eval X U V⟩, ?_⟩
-  simp only [List.length_append, length_delimit, Polynomial.eval_add, Polynomial.eval_X,
-    Polynomial.eval_C]
+  refine ⟨⟨X.length + 1, by rw [hinit, qu, ← hhalt]; exact dropFirst_eval X U V⟩, ?_⟩
+  simp only [z6, length_delimit, zh, zi,
+    zk]
   omega
 
 theorem isPolyTime_pair {α β γ : Type}
@@ -1273,8 +1284,8 @@ private lemma delimit2RevAux_reverse (A B G : List Bool) :
   induction A with
   | nil => rfl
   | cons b l ih =>
-    simp only [List.reverse_cons, delimit2RevAux_append, ih, delimit2RevAux, delimit,
-      List.cons_append]
+    simp only [zc, delimit2RevAux_append, ih, delimit2RevAux, delimit,
+      zv]
 
 lemma bitEncode_pair {α β : Type} [BitstringEncoding α] [BitstringEncoding β]
     (a : α) (b : β) :
@@ -1296,14 +1307,14 @@ lemma bitEncode_append {α : Type} [BitstringEncoding α] (xs ys : List α) :
     bitEncode (xs ++ ys) = bitEncode xs ++ bitEncode ys := by
   induction xs with
   | nil => rfl
-  | cons a xs ih => simp only [List.cons_append, bitEncode_cons, ih, List.append_assoc]
+  | cons a xs ih => simp only [zv, bitEncode_cons, ih, za]
 
 lemma list_length_le_bitEncode_length {α : Type} [BitstringEncoding α] (xs : List α) :
     xs.length ≤ (bitEncode xs).length := by
   induction xs with
   | nil => simp [bitEncode_nil]
   | cons a xs ih =>
-    rw [bitEncode_cons, List.length_append, length_delimit, List.length_cons]
+    rw [bitEncode_cons, z6, length_delimit, z3]
     omega
 
 lemma elem_bitEncode_le_list_bitEncode {α : Type} [BitstringEncoding α]
@@ -1312,8 +1323,8 @@ lemma elem_bitEncode_le_list_bitEncode {α : Type} [BitstringEncoding α]
   induction xs with
   | nil => cases ha
   | cons x xs ih =>
-    rw [bitEncode_cons, List.length_append, length_delimit]
-    rcases List.mem_cons.mp ha with rfl | hmem
+    rw [bitEncode_cons, z6, length_delimit]
+    rcases xw.mp ha with rfl | hmem
     · omega
     · have h1 := ih hmem; omega
 
@@ -1345,21 +1356,21 @@ private lemma snd_eval (xs u : List Bool) :
       some (mkSndCfg none u) := by
   induction xs with
   | nil =>
-    rw [List.length_nil, zero_add, Function.iterate_one, flip_bind_some]
+    rw [z8, zero_add, z4, flip_bind_some]
     change TM2.step sndTM.m ⟨some (), none, _⟩ = some ⟨none, none, _⟩
-    simp only [sndTM, delimit, List.singleton_append, TM2.step, TM2.stepAux, Function.update_self,
-      List.head?_cons, List.tail_cons, Option.getD_some, Bool.cond_false, Option.some.injEq,
+    simp only [sndTM, delimit, z5, TM2.step, TM2.stepAux, zp,
+      zj, zl, zg, zm, z7,
       TM2.Cfg.mk.injEq, true_and]
     funext u'; cases u'; rfl
   | cons b xs ih =>
     have hstep : sndTM.step (mkSndCfg (some ()) (delimit (b :: xs) ++ u)) =
         some (mkSndCfg (some ()) (delimit xs ++ u)) := by
       change TM2.step sndTM.m ⟨some (), none, _⟩ = some ⟨some (), none, _⟩
-      simp only [sndTM, delimit, List.cons_append, TM2.step, TM2.stepAux, Function.update_self,
-        List.head?_cons, List.tail_cons, Option.getD_some, Bool.cond_true, Option.some.injEq,
+      simp only [sndTM, delimit, zv, TM2.step, TM2.stepAux, zp,
+        zj, zl, zg, zn, z7,
         TM2.Cfg.mk.injEq, true_and]
       funext u'; cases u'; rfl
-    rw [List.length_cons, Function.iterate_succ_apply, flip_bind_some, hstep, ih]
+    rw [z3, z0, flip_bind_some, hstep, ih]
 
 theorem isPolyTime_snd {α β : Type} [BitstringEncoding α] [BitstringEncoding β] :
     IsPolyTime (Prod.snd : α × β → β) := by
@@ -1367,20 +1378,20 @@ theorem isPolyTime_snd {α β : Type} [BitstringEncoding α] [BitstringEncoding 
     tm := sndTM
     inputAlphabet := Equiv.refl Bool
     outputAlphabet := Equiv.refl Bool
-    time := Polynomial.X + Polynomial.C 1
+    time := ze + z9 1
     outputsFun := fun p => ?_
   }⟩
   let X : List Bool := bitEncode p.1
   let U : List Bool := bitEncode p.2
-  change TM2OutputsInTime sndTM (List.map (Equiv.refl Bool).invFun (delimit X ++ U))
-    (some (List.map (Equiv.refl Bool).invFun U))
-    ((Polynomial.X + Polynomial.C 1).eval (delimit X ++ U).length)
-  simp only [Equiv.refl, List.map_id]
+  change TM2OutputsInTime sndTM (zu (Equiv.refl Bool).invFun (delimit X ++ U))
+    (some (zu (Equiv.refl Bool).invFun U))
+    ((ze + z9 1).eval (delimit X ++ U).length)
+  simp only [Equiv.refl, xa]
   have hinit : initList sndTM (delimit X ++ U) = mkSndCfg (some ()) (delimit X ++ U) := rfl
   have hhalt : mkSndCfg none U = haltList sndTM U := rfl
-  refine ⟨⟨X.length + 1, by rw [hinit, Option.map_some, ← hhalt]; exact snd_eval X U⟩, ?_⟩
-  simp only [List.length_append, length_delimit, Polynomial.eval_add, Polynomial.eval_X,
-    Polynomial.eval_C]
+  refine ⟨⟨X.length + 1, by rw [hinit, qu, ← hhalt]; exact snd_eval X U⟩, ?_⟩
+  simp only [z6, length_delimit, zh, zi,
+    zk]
   omega
 
 private def pushFoldrStmt (zs : List Bool) :
@@ -1391,12 +1402,12 @@ private lemma stepAux_pushFoldr (zs : List Bool) (S : Unit → List Bool) :
     TM2.stepAux (pushFoldrStmt zs) none S = ⟨none, none, fun _ => zs.reverse ++ S ()⟩ := by
   induction zs generalizing S with
   | nil =>
-    simp only [pushFoldrStmt, List.foldr_nil, TM2.stepAux, List.reverse_nil, List.nil_append]
+    simp only [pushFoldrStmt, List.foldr_nil, TM2.stepAux, x8, zw]
   | cons b zs ih =>
     rw [pushFoldrStmt, List.foldr_cons]
     change TM2.stepAux (.push () (fun _ => b) (pushFoldrStmt zs)) none S = _
     rw [TM2.stepAux, ih]
-    simp only [Function.update_self, List.reverse_cons, List.append_assoc, List.singleton_append]
+    simp only [zp, zc, za, z5]
 
 private abbrev constTM (w : List Bool) : FinTM2 where
   K := Unit
@@ -1424,19 +1435,19 @@ private lemma constTM_drain (w xs : List Bool) :
       some (mkConstCfg w (some 1) []) := by
   induction xs with
   | nil =>
-    rw [List.length_nil, zero_add, Function.iterate_one, flip_bind_some]
+    rw [z8, zero_add, z4, flip_bind_some]
     change TM2.step (constTM w).m ⟨some 0, none, _⟩ = some ⟨some 1, none, _⟩
-    simp only [constTM, TM2.step, TM2.stepAux, List.head?_nil, Option.isSome_none,
-      Bool.cond_false, List.tail_nil, Option.some.injEq, TM2.Cfg.mk.injEq, true_and]
+    simp only [constTM, TM2.step, TM2.stepAux, x1, zy,
+      zm, x3, z7, TM2.Cfg.mk.injEq, true_and]
     funext u; cases u; rfl
   | cons b xs ih =>
     have hstep : (constTM w).step (mkConstCfg w (some 0) (b :: xs)) =
         some (mkConstCfg w (some 0) xs) := by
       change TM2.step (constTM w).m ⟨some 0, none, _⟩ = some ⟨some 0, none, _⟩
-      simp only [constTM, TM2.step, TM2.stepAux, List.head?_cons, Option.isSome_some,
-        Bool.cond_true, List.tail_cons, Option.some.injEq, TM2.Cfg.mk.injEq, true_and]
+      simp only [constTM, TM2.step, TM2.stepAux, zj, zx,
+        zn, zl, z7, TM2.Cfg.mk.injEq, true_and]
       funext u; cases u; rfl
-    rw [List.length_cons, Function.iterate_succ_apply, flip_bind_some, hstep, ih]
+    rw [z3, z0, flip_bind_some, hstep, ih]
 
 theorem isPolyTime_const {α β : Type} [BitstringEncoding α] [BitstringEncoding β] (c : β) :
     IsPolyTime (fun _ : α => c) := by
@@ -1445,28 +1456,28 @@ theorem isPolyTime_const {α β : Type} [BitstringEncoding α] [BitstringEncodin
     tm := constTM W
     inputAlphabet := Equiv.refl Bool
     outputAlphabet := Equiv.refl Bool
-    time := Polynomial.X + Polynomial.C 2
+    time := ze + z9 2
     outputsFun := fun x => ?_
   }⟩
   let L : List Bool := bitEncode x
-  change TM2OutputsInTime (constTM W) (List.map (Equiv.refl Bool).invFun L)
-    (some (List.map (Equiv.refl Bool).invFun W))
-    ((Polynomial.X + Polynomial.C 2).eval L.length)
-  simp only [Equiv.refl, List.map_id]
+  change TM2OutputsInTime (constTM W) (zu (Equiv.refl Bool).invFun L)
+    (some (zu (Equiv.refl Bool).invFun W))
+    ((ze + z9 2).eval L.length)
+  simp only [Equiv.refl, xa]
   have hinit : initList (constTM W) L = mkConstCfg W (some 0) L := rfl
   have hhalt : mkConstCfg W none W = haltList (constTM W) W := rfl
   have hp0 := constTM_drain W L
   rw [← hinit] at hp0
   have hp1 : (flip bind (constTM W).step)^[1] (some (mkConstCfg W (some 1) [])) =
       some (haltList (constTM W) W) := by
-    rw [Function.iterate_one, flip_bind_some]
+    rw [z4, flip_bind_some]
     change some (TM2.stepAux (pushFoldrStmt W.reverse) none (fun _ => [])) = _
-    rw [stepAux_pushFoldr, List.reverse_reverse, List.append_nil]
+    rw [stepAux_pushFoldr, zt, zf]
     exact congrArg some hhalt
   let eAll := EvalsTo.trans (constTM W).step _ _ _ ⟨L.length + 1, hp0⟩ ⟨1, hp1⟩
   refine ⟨eAll, ?_⟩
   dsimp only [eAll, EvalsTo.trans]
-  simp only [Polynomial.eval_add, Polynomial.eval_X, Polynomial.eval_C]
+  simp only [zh, zi, zk]
   omega
 
 private abbrev selectTM : FinTM2 where
@@ -1520,84 +1531,84 @@ private lemma sel_p1 (xs rest acc : List Bool) :
       some (mkSelCfg (some 2) rest (xs.reverse ++ acc)) := by
   induction xs generalizing acc with
   | nil =>
-    rw [List.length_nil, zero_add, Function.iterate_one, flip_bind_some]
+    rw [z8, zero_add, z4, flip_bind_some]
     change TM2.step selectTM.m ⟨some 1, none, _⟩ = some ⟨some 2, none, _⟩
-    simp only [selectTM, delimit, List.singleton_append, TM2.step, TM2.stepAux, ↓reduceIte,
-      List.head?_cons, Option.getD_some, Bool.cond_false, List.tail_cons, Option.some.injEq,
+    simp only [selectTM, delimit, z5, TM2.step, TM2.stepAux, ↓reduceIte,
+      zj, zg, zm, zl, z7,
       TM2.Cfg.mk.injEq, true_and]
     funext i; fin_cases i <;> simp
   | cons b xs ih =>
     have hstep : selectTM.step (mkSelCfg (some 1) (delimit (b :: xs) ++ rest) acc) =
         some (mkSelCfg (some 1) (delimit xs ++ rest) (b :: acc)) := by
       change TM2.step selectTM.m ⟨some 1, none, _⟩ = some ⟨some 1, none, _⟩
-      simp only [selectTM, delimit, List.cons_append, TM2.step, TM2.stepAux, ↓reduceIte,
-        List.head?_cons, Option.getD_some, Bool.cond_true, List.tail_cons, Function.update_self,
-        Option.some.injEq, TM2.Cfg.mk.injEq, true_and]
+      simp only [selectTM, delimit, zv, TM2.step, TM2.stepAux, ↓reduceIte,
+        zj, zg, zn, zl, zp,
+        z7, TM2.Cfg.mk.injEq, true_and]
       funext i; fin_cases i <;> simp
-    rw [List.length_cons, Function.iterate_succ_apply, flip_bind_some, hstep, ih,
-      List.reverse_cons, List.append_assoc, List.singleton_append]
+    rw [z3, z0, flip_bind_some, hstep, ih,
+      zc, za, z5]
 
 private lemma sel_p2 (rest s1 : List Bool) :
     (flip bind selectTM.step)^[rest.length + 1] (some (mkSelCfg (some 2) rest s1)) =
       some (mkSelCfg (some 3) [] s1) := by
   induction rest with
   | nil =>
-    rw [List.length_nil, zero_add, Function.iterate_one, flip_bind_some]
+    rw [z8, zero_add, z4, flip_bind_some]
     change TM2.step selectTM.m ⟨some 2, none, _⟩ = some ⟨some 3, none, _⟩
-    simp only [selectTM, TM2.step, TM2.stepAux, ↓reduceIte, List.head?_nil, Option.isSome_none,
-      Bool.cond_false, List.tail_nil, Option.some.injEq, TM2.Cfg.mk.injEq, true_and]
+    simp only [selectTM, TM2.step, TM2.stepAux, ↓reduceIte, x1, zy,
+      zm, x3, z7, TM2.Cfg.mk.injEq, true_and]
     funext i; fin_cases i <;> simp
   | cons b rest ih =>
     have hstep : selectTM.step (mkSelCfg (some 2) (b :: rest) s1) =
         some (mkSelCfg (some 2) rest s1) := by
       change TM2.step selectTM.m ⟨some 2, none, _⟩ = some ⟨some 2, none, _⟩
-      simp only [selectTM, TM2.step, TM2.stepAux, ↓reduceIte, List.head?_cons, Option.isSome_some,
-        Bool.cond_true, List.tail_cons, Option.some.injEq, TM2.Cfg.mk.injEq, true_and]
+      simp only [selectTM, TM2.step, TM2.stepAux, ↓reduceIte, zj, zx,
+        zn, zl, z7, TM2.Cfg.mk.injEq, true_and]
       funext i; fin_cases i <;> simp
-    rw [List.length_cons, Function.iterate_succ_apply, flip_bind_some, hstep, ih]
+    rw [z3, z0, flip_bind_some, hstep, ih]
 
 private lemma sel_p3 (zs acc : List Bool) :
     (flip bind selectTM.step)^[zs.length + 1] (some (mkSelCfg (some 3) acc zs)) =
       some (mkSelCfg none (zs.reverse ++ acc) []) := by
   induction zs generalizing acc with
   | nil =>
-    rw [List.length_nil, zero_add, Function.iterate_one, flip_bind_some]
+    rw [z8, zero_add, z4, flip_bind_some]
     change TM2.step selectTM.m ⟨some 3, none, _⟩ = some ⟨none, none, _⟩
     simp only [selectTM, TM2.step, TM2.stepAux, show (1 : Fin 2) ≠ 0 by decide, ↓reduceIte,
-      List.head?_nil, Option.isSome_none, Bool.cond_false, List.tail_nil, List.reverse_nil,
-      List.nil_append, Option.some.injEq, TM2.Cfg.mk.injEq, true_and]
+      x1, zy, zm, x3, x8,
+      zw, z7, TM2.Cfg.mk.injEq, true_and]
     funext i; fin_cases i <;> simp
   | cons b zs ih =>
     have hstep : selectTM.step (mkSelCfg (some 3) acc (b :: zs)) =
         some (mkSelCfg (some 3) (b :: acc) zs) := by
       change TM2.step selectTM.m ⟨some 3, none, _⟩ = some ⟨some 3, none, _⟩
       simp only [selectTM, TM2.step, TM2.stepAux, show (1 : Fin 2) ≠ 0 by decide, ↓reduceIte,
-        List.head?_cons, Option.isSome_some, Bool.cond_true, List.tail_cons, Option.getD_some,
-        Option.some.injEq, TM2.Cfg.mk.injEq, true_and]
+        zj, zx, zn, zl, zg,
+        z7, TM2.Cfg.mk.injEq, true_and]
       funext i; fin_cases i <;> simp
-    rw [List.length_cons, Function.iterate_succ_apply, flip_bind_some, hstep, ih,
-      List.reverse_cons, List.append_assoc, List.singleton_append]
+    rw [z3, z0, flip_bind_some, hstep, ih,
+      zc, za, z5]
 
 private lemma sel_p4 (xs u : List Bool) :
     (flip bind selectTM.step)^[xs.length + 1] (some (mkSelCfg (some 4) (delimit xs ++ u) [])) =
       some (mkSelCfg none u []) := by
   induction xs with
   | nil =>
-    rw [List.length_nil, zero_add, Function.iterate_one, flip_bind_some]
+    rw [z8, zero_add, z4, flip_bind_some]
     change TM2.step selectTM.m ⟨some 4, none, _⟩ = some ⟨none, none, _⟩
-    simp only [selectTM, delimit, List.singleton_append, TM2.step, TM2.stepAux, ↓reduceIte,
-      List.head?_cons, List.tail_cons, Option.getD_some, Bool.cond_false, Option.some.injEq,
+    simp only [selectTM, delimit, z5, TM2.step, TM2.stepAux, ↓reduceIte,
+      zj, zl, zg, zm, z7,
       TM2.Cfg.mk.injEq, true_and]
     funext i; fin_cases i <;> simp
   | cons b xs ih =>
     have hstep : selectTM.step (mkSelCfg (some 4) (delimit (b :: xs) ++ u) []) =
         some (mkSelCfg (some 4) (delimit xs ++ u) []) := by
       change TM2.step selectTM.m ⟨some 4, none, _⟩ = some ⟨some 4, none, _⟩
-      simp only [selectTM, delimit, List.cons_append, TM2.step, TM2.stepAux, Function.update_self,
-        ↓reduceIte, List.head?_cons, List.tail_cons, Option.getD_some, Bool.cond_true,
-        Option.some.injEq, TM2.Cfg.mk.injEq, true_and]
+      simp only [selectTM, delimit, zv, TM2.step, TM2.stepAux, zp,
+        ↓reduceIte, zj, zl, zg, zn,
+        z7, TM2.Cfg.mk.injEq, true_and]
       funext i; fin_cases i <;> simp
-    rw [List.length_cons, Function.iterate_succ_apply, flip_bind_some, hstep, ih]
+    rw [z3, z0, flip_bind_some, hstep, ih]
 
 theorem isPolyTime_select {β : Type} [BitstringEncoding β] :
     IsPolyTime (fun p : Bool × (β × β) => if p.1 then p.2.1 else p.2.2) := by
@@ -1605,27 +1616,27 @@ theorem isPolyTime_select {β : Type} [BitstringEncoding β] :
     tm := selectTM
     inputAlphabet := Equiv.refl Bool
     outputAlphabet := Equiv.refl Bool
-    time := Polynomial.X + Polynomial.C 4
+    time := ze + z9 4
     outputsFun := fun p => ?_
   }⟩
   rcases p with ⟨b, u, v⟩
   let U : List Bool := bitEncode u
   let V : List Bool := bitEncode v
   let inp : List Bool := true :: b :: false :: (delimit U ++ V)
-  change TM2OutputsInTime selectTM (List.map (Equiv.refl Bool).invFun inp)
-    (some (List.map (Equiv.refl Bool).invFun (bitEncode (if b then u else v))))
-    ((Polynomial.X + Polynomial.C 4).eval inp.length)
-  simp only [Equiv.refl, List.map_id]
+  change TM2OutputsInTime selectTM (zu (Equiv.refl Bool).invFun inp)
+    (some (zu (Equiv.refl Bool).invFun (bitEncode (if b then u else v))))
+    ((ze + z9 4).eval inp.length)
+  simp only [Equiv.refl, xa]
   have hinit : initList selectTM inp = mkSelCfg (some 0) inp [] := rfl
   cases b
-  · simp only [Bool.false_eq_true, ↓reduceIte]
+  · simp only [q8, ↓reduceIte]
     have hhalt : mkSelCfg none V [] = haltList selectTM V := rfl
     have hp0 : (flip bind selectTM.step)^[1] (some (mkSelCfg (some 0) inp [])) =
         some (mkSelCfg (some 4) (delimit U ++ V) []) := by
-      rw [Function.iterate_one, flip_bind_some]
+      rw [z4, flip_bind_some]
       change TM2.step selectTM.m ⟨some 0, none, _⟩ = some ⟨some 4, none, _⟩
-      simp only [selectTM, inp, TM2.step, TM2.stepAux, Function.update_self, ↓reduceIte,
-        List.head?_cons, List.tail_cons, Option.getD_some, Bool.cond_false, Option.some.injEq,
+      simp only [selectTM, inp, TM2.step, TM2.stepAux, zp, ↓reduceIte,
+        zj, zl, zg, zm, z7,
         TM2.Cfg.mk.injEq, true_and]
       funext i; fin_cases i <;> simp
     rw [← hinit] at hp0
@@ -1634,32 +1645,32 @@ theorem isPolyTime_select {β : Type} [BitstringEncoding β] :
     let eAll := EvalsTo.trans selectTM.step _ _ _ ⟨1, hp0⟩ ⟨U.length + 1, hp4⟩
     refine ⟨eAll, ?_⟩
     dsimp only [eAll, EvalsTo.trans]
-    simp only [inp, List.length_cons, List.length_append, length_delimit, Polynomial.eval_add,
-      Polynomial.eval_X, Polynomial.eval_C]
+    simp only [inp, z3, z6, length_delimit, zh,
+      zi, zk]
     omega
   · simp only [↓reduceIte]
     have hhalt : mkSelCfg none U [] = haltList selectTM U := rfl
     have hp0 : (flip bind selectTM.step)^[1] (some (mkSelCfg (some 0) inp [])) =
         some (mkSelCfg (some 1) (delimit U ++ V) []) := by
-      rw [Function.iterate_one, flip_bind_some]
+      rw [z4, flip_bind_some]
       change TM2.step selectTM.m ⟨some 0, none, _⟩ = some ⟨some 1, none, _⟩
-      simp only [selectTM, inp, TM2.step, TM2.stepAux, Function.update_self, ↓reduceIte,
-        List.head?_cons, List.tail_cons, Option.getD_some, Bool.cond_true, Option.some.injEq,
+      simp only [selectTM, inp, TM2.step, TM2.stepAux, zp, ↓reduceIte,
+        zj, zl, zg, zn, z7,
         TM2.Cfg.mk.injEq, true_and]
       funext i; fin_cases i <;> simp
     rw [← hinit] at hp0
     have hp1 := sel_p1 U V []
-    rw [List.append_nil] at hp1
+    rw [zf] at hp1
     have hp2 := sel_p2 V U.reverse
     have hp3 := sel_p3 U.reverse []
-    rw [List.reverse_reverse, List.append_nil, hhalt] at hp3
+    rw [zt, zf, hhalt] at hp3
     let e01 := EvalsTo.trans selectTM.step _ _ _ ⟨1, hp0⟩ ⟨U.length + 1, hp1⟩
     let e23 := EvalsTo.trans selectTM.step _ _ _ ⟨V.length + 1, hp2⟩ ⟨U.reverse.length + 1, hp3⟩
     let eAll := EvalsTo.trans selectTM.step _ _ _ e01 e23
     refine ⟨eAll, ?_⟩
     dsimp only [eAll, e01, e23, EvalsTo.trans]
-    simp only [inp, List.length_reverse, List.length_cons, List.length_append, length_delimit,
-      Polynomial.eval_add, Polynomial.eval_X, Polynomial.eval_C]
+    simp only [inp, zz, z3, z6, length_delimit,
+      zh, zi, zk]
     omega
 
 theorem isPolyTime_ite {α β : Type} [BitstringEncoding α] [BitstringEncoding β]
@@ -1701,43 +1712,43 @@ private lemma sing_p0 (xs acc : List Bool) :
       some (mkSingCfg (some 1) [false] (xs.reverse ++ acc)) := by
   induction xs generalizing acc with
   | nil =>
-    rw [List.length_nil, zero_add, Function.iterate_one, flip_bind_some]
+    rw [z8, zero_add, z4, flip_bind_some]
     change TM2.step singletonTM.m ⟨some 0, none, _⟩ = some ⟨some 1, none, _⟩
-    simp only [singletonTM, TM2.step, TM2.stepAux, ↓reduceIte, List.head?_nil, Option.isSome_none,
-      Bool.cond_false, List.tail_nil, List.reverse_nil, List.nil_append, Option.some.injEq,
+    simp only [singletonTM, TM2.step, TM2.stepAux, ↓reduceIte, x1, zy,
+      zm, x3, x8, zw, z7,
       TM2.Cfg.mk.injEq, true_and]
     funext i; fin_cases i <;> simp
   | cons b xs ih =>
     have hstep : singletonTM.step (mkSingCfg (some 0) (b :: xs) acc) =
         some (mkSingCfg (some 0) xs (b :: acc)) := by
       change TM2.step singletonTM.m ⟨some 0, none, _⟩ = some ⟨some 0, none, _⟩
-      simp only [singletonTM, TM2.step, TM2.stepAux, ↓reduceIte, List.head?_cons,
-        Option.isSome_some, Bool.cond_true, List.tail_cons, Option.getD_some, Option.some.injEq,
+      simp only [singletonTM, TM2.step, TM2.stepAux, ↓reduceIte, zj,
+        zx, zn, zl, zg, z7,
         TM2.Cfg.mk.injEq, true_and]
       funext i; fin_cases i <;> simp
-    rw [List.length_cons, Function.iterate_succ_apply, flip_bind_some, hstep, ih,
-      List.reverse_cons, List.append_assoc, List.singleton_append]
+    rw [z3, z0, flip_bind_some, hstep, ih,
+      zc, za, z5]
 
 private lemma sing_p1 (rs acc : List Bool) :
     (flip bind singletonTM.step)^[rs.length + 1] (some (mkSingCfg (some 1) acc rs)) =
       some (mkSingCfg none (delimitRevAux rs acc) []) := by
   induction rs generalizing acc with
   | nil =>
-    rw [List.length_nil, zero_add, Function.iterate_one, flip_bind_some]
+    rw [z8, zero_add, z4, flip_bind_some]
     change TM2.step singletonTM.m ⟨some 1, none, _⟩ = some ⟨none, none, _⟩
     simp only [singletonTM, TM2.step, TM2.stepAux, show (1 : Fin 2) ≠ 0 by decide, ↓reduceIte,
-      List.head?_nil, Option.isSome_none, Bool.cond_false, List.tail_nil, delimitRevAux,
-      Option.some.injEq, TM2.Cfg.mk.injEq, true_and]
+      x1, zy, zm, x3, delimitRevAux,
+      z7, TM2.Cfg.mk.injEq, true_and]
     funext i; fin_cases i <;> simp
   | cons b rs ih =>
     have hstep : singletonTM.step (mkSingCfg (some 1) acc (b :: rs)) =
         some (mkSingCfg (some 1) (true :: b :: acc) rs) := by
       change TM2.step singletonTM.m ⟨some 1, none, _⟩ = some ⟨some 1, none, _⟩
       simp only [singletonTM, TM2.step, TM2.stepAux, show (1 : Fin 2) ≠ 0 by decide, ↓reduceIte,
-        List.head?_cons, Option.isSome_some, Bool.cond_true, List.tail_cons, Option.getD_some,
-        Option.some.injEq, TM2.Cfg.mk.injEq, true_and]
+        zj, zx, zn, zl, zg,
+        z7, TM2.Cfg.mk.injEq, true_and]
       funext i; fin_cases i <;> simp
-    rw [List.length_cons, Function.iterate_succ_apply, flip_bind_some, hstep, ih, delimitRevAux]
+    rw [z3, z0, flip_bind_some, hstep, ih, delimitRevAux]
 
 theorem isPolyTime_singleton {α : Type} [BitstringEncoding α] :
     IsPolyTime (fun x : α => [x]) := by
@@ -1745,26 +1756,26 @@ theorem isPolyTime_singleton {α : Type} [BitstringEncoding α] :
     tm := singletonTM
     inputAlphabet := Equiv.refl Bool
     outputAlphabet := Equiv.refl Bool
-    time := Polynomial.C 2 * Polynomial.X + Polynomial.C 2
+    time := z9 2 * ze + z9 2
     outputsFun := fun x => ?_
   }⟩
   let X : List Bool := bitEncode x
-  change TM2OutputsInTime singletonTM (List.map (Equiv.refl Bool).invFun X)
-    (some (List.map (Equiv.refl Bool).invFun (bitEncode [x])))
-    ((Polynomial.C 2 * Polynomial.X + Polynomial.C 2).eval X.length)
+  change TM2OutputsInTime singletonTM (zu (Equiv.refl Bool).invFun X)
+    (some (zu (Equiv.refl Bool).invFun (bitEncode [x])))
+    ((z9 2 * ze + z9 2).eval X.length)
   rw [bitEncode_singleton]
-  simp only [Equiv.refl, List.map_id]
+  simp only [Equiv.refl, xa]
   have hinit : initList singletonTM X = mkSingCfg (some 0) X [] := rfl
   have hhalt : mkSingCfg none (delimit X) [] = haltList singletonTM (delimit X) := rfl
   have hp0 := sing_p0 X []
-  rw [List.append_nil, ← hinit] at hp0
+  rw [zf, ← hinit] at hp0
   have hp1 := sing_p1 X.reverse [false]
-  rw [delimitRevAux_reverse, List.append_nil, hhalt] at hp1
+  rw [delimitRevAux_reverse, zf, hhalt] at hp1
   let eAll := EvalsTo.trans singletonTM.step _ _ _ ⟨X.length + 1, hp0⟩ ⟨X.reverse.length + 1, hp1⟩
   refine ⟨eAll, ?_⟩
   dsimp only [eAll, EvalsTo.trans]
-  simp only [List.length_reverse, Polynomial.eval_add, Polynomial.eval_mul, Polynomial.eval_C,
-    Polynomial.eval_X]
+  simp only [zz, zh, zo, zk,
+    zi]
   omega
 
 private abbrev appendTM : FinTM2 where
@@ -1801,44 +1812,44 @@ private lemma app_p0 (xs rest acc : List Bool) :
       some (mkAppCfg (some 1) rest (xs.reverse ++ acc)) := by
   induction xs generalizing acc with
   | nil =>
-    rw [List.length_nil, zero_add, Function.iterate_one, flip_bind_some]
+    rw [z8, zero_add, z4, flip_bind_some]
     change TM2.step appendTM.m ⟨some 0, none, _⟩ = some ⟨some 1, none, _⟩
-    simp only [appendTM, delimit, List.singleton_append, TM2.step, TM2.stepAux, ↓reduceIte,
-      List.head?_cons, Option.getD_some, Bool.cond_false, List.tail_cons, Option.some.injEq,
+    simp only [appendTM, delimit, z5, TM2.step, TM2.stepAux, ↓reduceIte,
+      zj, zg, zm, zl, z7,
       TM2.Cfg.mk.injEq, true_and]
     funext i; fin_cases i <;> simp
   | cons b xs ih =>
     have hstep : appendTM.step (mkAppCfg (some 0) (delimit (b :: xs) ++ rest) acc) =
         some (mkAppCfg (some 0) (delimit xs ++ rest) (b :: acc)) := by
       change TM2.step appendTM.m ⟨some 0, none, _⟩ = some ⟨some 0, none, _⟩
-      simp only [appendTM, delimit, List.cons_append, TM2.step, TM2.stepAux, ↓reduceIte,
-        List.head?_cons, Option.getD_some, Bool.cond_true, List.tail_cons, Function.update_self,
-        Option.some.injEq, TM2.Cfg.mk.injEq, true_and]
+      simp only [appendTM, delimit, zv, TM2.step, TM2.stepAux, ↓reduceIte,
+        zj, zg, zn, zl, zp,
+        z7, TM2.Cfg.mk.injEq, true_and]
       funext i; fin_cases i <;> simp
-    rw [List.length_cons, Function.iterate_succ_apply, flip_bind_some, hstep, ih,
-      List.reverse_cons, List.append_assoc, List.singleton_append]
+    rw [z3, z0, flip_bind_some, hstep, ih,
+      zc, za, z5]
 
 private lemma app_p1 (zs acc : List Bool) :
     (flip bind appendTM.step)^[zs.length + 1] (some (mkAppCfg (some 1) acc zs)) =
       some (mkAppCfg none (zs.reverse ++ acc) []) := by
   induction zs generalizing acc with
   | nil =>
-    rw [List.length_nil, zero_add, Function.iterate_one, flip_bind_some]
+    rw [z8, zero_add, z4, flip_bind_some]
     change TM2.step appendTM.m ⟨some 1, none, _⟩ = some ⟨none, none, _⟩
     simp only [appendTM, TM2.step, TM2.stepAux, show (1 : Fin 2) ≠ 0 by decide, ↓reduceIte,
-      List.head?_nil, Option.isSome_none, Bool.cond_false, List.tail_nil, List.reverse_nil,
-      List.nil_append, Option.some.injEq, TM2.Cfg.mk.injEq, true_and]
+      x1, zy, zm, x3, x8,
+      zw, z7, TM2.Cfg.mk.injEq, true_and]
     funext i; fin_cases i <;> simp
   | cons b zs ih =>
     have hstep : appendTM.step (mkAppCfg (some 1) acc (b :: zs)) =
         some (mkAppCfg (some 1) (b :: acc) zs) := by
       change TM2.step appendTM.m ⟨some 1, none, _⟩ = some ⟨some 1, none, _⟩
       simp only [appendTM, TM2.step, TM2.stepAux, show (1 : Fin 2) ≠ 0 by decide, ↓reduceIte,
-        List.head?_cons, Option.isSome_some, Bool.cond_true, List.tail_cons, Option.getD_some,
-        Option.some.injEq, TM2.Cfg.mk.injEq, true_and]
+        zj, zx, zn, zl, zg,
+        z7, TM2.Cfg.mk.injEq, true_and]
       funext i; fin_cases i <;> simp
-    rw [List.length_cons, Function.iterate_succ_apply, flip_bind_some, hstep, ih,
-      List.reverse_cons, List.append_assoc, List.singleton_append]
+    rw [z3, z0, flip_bind_some, hstep, ih,
+      zc, za, z5]
 
 theorem isPolyTime_append {α : Type} [BitstringEncoding α] :
     IsPolyTime (fun p : List α × List α => p.1 ++ p.2) := by
@@ -1846,27 +1857,27 @@ theorem isPolyTime_append {α : Type} [BitstringEncoding α] :
     tm := appendTM
     inputAlphabet := Equiv.refl Bool
     outputAlphabet := Equiv.refl Bool
-    time := Polynomial.X + Polynomial.C 2
+    time := ze + z9 2
     outputsFun := fun p => ?_
   }⟩
   let X : List Bool := bitEncode p.1
   let Y : List Bool := bitEncode p.2
-  change TM2OutputsInTime appendTM (List.map (Equiv.refl Bool).invFun (delimit X ++ Y))
-    (some (List.map (Equiv.refl Bool).invFun (bitEncode (p.1 ++ p.2))))
-    ((Polynomial.X + Polynomial.C 2).eval (delimit X ++ Y).length)
+  change TM2OutputsInTime appendTM (zu (Equiv.refl Bool).invFun (delimit X ++ Y))
+    (some (zu (Equiv.refl Bool).invFun (bitEncode (p.1 ++ p.2))))
+    ((ze + z9 2).eval (delimit X ++ Y).length)
   rw [bitEncode_append]
-  simp only [Equiv.refl, List.map_id]
+  simp only [Equiv.refl, xa]
   have hinit : initList appendTM (delimit X ++ Y) = mkAppCfg (some 0) (delimit X ++ Y) [] := rfl
   have hhalt : mkAppCfg none (X ++ Y) [] = haltList appendTM (X ++ Y) := rfl
   have hp0 := app_p0 X Y []
-  rw [List.append_nil, ← hinit] at hp0
+  rw [zf, ← hinit] at hp0
   have hp1 := app_p1 X.reverse Y
-  rw [List.reverse_reverse, hhalt] at hp1
+  rw [zt, hhalt] at hp1
   let eAll := EvalsTo.trans appendTM.step _ _ _ ⟨X.length + 1, hp0⟩ ⟨X.reverse.length + 1, hp1⟩
   refine ⟨eAll, ?_⟩
   dsimp only [eAll, EvalsTo.trans]
-  simp only [List.length_reverse, List.length_append, length_delimit, Polynomial.eval_add,
-    Polynomial.eval_X, Polynomial.eval_C]
+  simp only [zz, z6, length_delimit, zh,
+    zi, zk]
   omega
 
 /- ### 5. Bounded contextual list fold `isPolyTime_foldlCtx` and list combinators -/
@@ -2049,9 +2060,9 @@ private lemma fold_stepAux_liftI (C : FoldData) (next : C.FΛ) (v1 : Option Bool
   induction q generalizing vi Si with
   | push ki f q ih =>
     simp only [FoldData.liftI, TM2.stepAux]
-    have hupd : Function.update (C.mergeI baseStk Si) (Sum.inr (Sum.inl ki))
+    have hupd : z1 (C.mergeI baseStk Si) (Sum.inr (Sum.inl ki))
         (f vi :: C.mergeI baseStk Si (Sum.inr (Sum.inl ki))) =
-        C.mergeI baseStk (Function.update Si ki (f vi :: Si ki)) := by
+        C.mergeI baseStk (z1 Si ki (f vi :: Si ki)) := by
       funext k; rcases k with (_ | k' | _)
       · simp
       · by_cases hk : k' = ki
@@ -2062,9 +2073,9 @@ private lemma fold_stepAux_liftI (C : FoldData) (next : C.FΛ) (v1 : Option Bool
   | peek _ _ _ ih => simp only [FoldData.liftI, TM2.stepAux, FoldData.mergeI]; exact ih _ Si
   | pop ki f q ih =>
     simp only [FoldData.liftI, TM2.stepAux]
-    have hupd : Function.update (C.mergeI baseStk Si) (Sum.inr (Sum.inl ki))
+    have hupd : z1 (C.mergeI baseStk Si) (Sum.inr (Sum.inl ki))
         (C.mergeI baseStk Si (Sum.inr (Sum.inl ki))).tail =
-        C.mergeI baseStk (Function.update Si ki (Si ki).tail) := by
+        C.mergeI baseStk (z1 Si ki (Si ki).tail) := by
       funext k; rcases k with (_ | k' | _)
       · simp
       · by_cases hk : k' = ki
@@ -2076,8 +2087,8 @@ private lemma fold_stepAux_liftI (C : FoldData) (next : C.FΛ) (v1 : Option Bool
   | branch p _ _ ih₁ ih₂ =>
     simp only [FoldData.liftI, TM2.stepAux]
     cases p vi
-    · simp only [Bool.cond_false]; exact ih₂ vi Si
-    · simp only [Bool.cond_true]; exact ih₁ vi Si
+    · simp only [zm]; exact ih₂ vi Si
+    · simp only [zn]; exact ih₁ vi Si
   | goto _ => rfl
   | halt => rfl
 
@@ -2088,10 +2099,10 @@ private lemma fold_sim_tmI (C : FoldData) (v1 : Option Bool) (v3 : C.tmS.σ)
       some (C.embedI (Sum.inl 2) v1 v3 baseStk c') := by
   induction s generalizing c with
   | zero =>
-    simp only [Function.iterate_zero_apply, Option.some.injEq] at heval ⊢
+    simp only [x5, z7] at heval ⊢
     rw [heval]
   | succ s ih =>
-    rw [Function.iterate_succ_apply, flip_bind_some] at heval ⊢
+    rw [z0, flip_bind_some] at heval ⊢
     rcases c with ⟨_ | li, vi, Si⟩
     · change (flip bind C.tmI.step)^[s] none = some c' at heval
       rw [iterate_bind_none] at heval; cases heval
@@ -2125,9 +2136,9 @@ private lemma fold_stepAux_liftS (C : FoldData) (next : C.FΛ) (v1 : Option Bool
   induction q generalizing vs Ss with
   | push ks f q ih =>
     simp only [FoldData.liftS, TM2.stepAux]
-    have hupd : Function.update (C.mergeS baseStk Ss) (Sum.inr (Sum.inr ks))
+    have hupd : z1 (C.mergeS baseStk Ss) (Sum.inr (Sum.inr ks))
         (f vs :: C.mergeS baseStk Ss (Sum.inr (Sum.inr ks))) =
-        C.mergeS baseStk (Function.update Ss ks (f vs :: Ss ks)) := by
+        C.mergeS baseStk (z1 Ss ks (f vs :: Ss ks)) := by
       funext k; rcases k with (_ | _ | k')
       · simp
       · simp
@@ -2138,9 +2149,9 @@ private lemma fold_stepAux_liftS (C : FoldData) (next : C.FΛ) (v1 : Option Bool
   | peek _ _ _ ih => simp only [FoldData.liftS, TM2.stepAux, FoldData.mergeS]; exact ih _ Ss
   | pop ks f q ih =>
     simp only [FoldData.liftS, TM2.stepAux]
-    have hupd : Function.update (C.mergeS baseStk Ss) (Sum.inr (Sum.inr ks))
+    have hupd : z1 (C.mergeS baseStk Ss) (Sum.inr (Sum.inr ks))
         (C.mergeS baseStk Ss (Sum.inr (Sum.inr ks))).tail =
-        C.mergeS baseStk (Function.update Ss ks (Ss ks).tail) := by
+        C.mergeS baseStk (z1 Ss ks (Ss ks).tail) := by
       funext k; rcases k with (_ | _ | k')
       · simp
       · simp
@@ -2152,8 +2163,8 @@ private lemma fold_stepAux_liftS (C : FoldData) (next : C.FΛ) (v1 : Option Bool
   | branch p _ _ ih₁ ih₂ =>
     simp only [FoldData.liftS, TM2.stepAux]
     cases p vs
-    · simp only [Bool.cond_false]; exact ih₂ vs Ss
-    · simp only [Bool.cond_true]; exact ih₁ vs Ss
+    · simp only [zm]; exact ih₂ vs Ss
+    · simp only [zn]; exact ih₁ vs Ss
   | goto _ => rfl
   | halt => rfl
 
@@ -2164,10 +2175,10 @@ private lemma fold_sim_tmS (C : FoldData) (v1 : Option Bool) (v2 : C.tmI.σ)
       some (C.embedS (Sum.inl 9) v1 v2 baseStk c') := by
   induction s generalizing c with
   | zero =>
-    simp only [Function.iterate_zero_apply, Option.some.injEq] at heval ⊢
+    simp only [x5, z7] at heval ⊢
     rw [heval]
   | succ s ih =>
-    rw [Function.iterate_succ_apply, flip_bind_some] at heval ⊢
+    rw [z0, flip_bind_some] at heval ⊢
     rcases c with ⟨_ | ls, vs, Ss⟩
     · change (flip bind C.tmS.step)^[s] none = some c' at heval
       rw [iterate_bind_none] at heval; cases heval
@@ -2199,18 +2210,18 @@ private lemma fold_p0 (C : FoldData) (xs rest : List Bool)
       ∀ k, k ≠ Sum.inl 0 → k ≠ Sum.inl 1 → k ≠ Sum.inl 4 → S₁ k = S k := by
   induction xs generalizing S with
   | nil =>
-    refine ⟨Function.update S (Sum.inl 0) rest, ?_, by simp, by simp, by simp, ?_⟩
-    · rw [List.length_nil, zero_add, Function.iterate_one, flip_bind_some]
+    refine ⟨z1 S (Sum.inl 0) rest, ?_, by simp, by simp, by simp, ?_⟩
+    · rw [z8, zero_add, z4, flip_bind_some]
       change TM2.step C.fStmt ⟨some (Sum.inl 0), C.initVar, S⟩ =
-        some ⟨some (Sum.inl 1), C.initVar, Function.update S (Sum.inl 0) rest⟩
+        some ⟨some (Sum.inl 1), C.initVar, z1 S (Sum.inl 0) rest⟩
       simp [FoldData.fStmt, h0, delimit]
     · intro k hk0 _ _
-      exact Function.update_of_ne hk0 _ _
+      exact z2 hk0 _ _
   | cons b xs ih =>
     let S' : ∀ k : C.FK, List (C.fΓ k) :=
-      Function.update
-        (Function.update
-          (Function.update S (Sum.inl 0) (delimit xs ++ rest))
+      z1
+        (z1
+          (z1 S (Sum.inl 0) (delimit xs ++ rest))
           (Sum.inl 1) (b :: S (Sum.inl 1)))
         (Sum.inl 4) (b :: S (Sum.inl 4))
     have hstep : C.fTM.step (C.mkCfg (some (Sum.inl 0)) C.initVar S) =
@@ -2220,14 +2231,14 @@ private lemma fold_p0 (C : FoldData) (xs rest : List Bool)
       simp [FoldData.fStmt, h0, delimit, S']
     obtain ⟨S₁, heval, h10, h11, h14, h1other⟩ := ih S' (by simp [S'])
     refine ⟨S₁, ?_, h10, ?_, ?_, ?_⟩
-    · rw [List.length_cons, Function.iterate_succ_apply, flip_bind_some, hstep]; exact heval
-    · rw [h11, show S' (Sum.inl 1) = b :: S (Sum.inl 1) by simp [S'], List.reverse_cons,
-        List.append_assoc, List.singleton_append]
-    · rw [h14, show S' (Sum.inl 4) = b :: S (Sum.inl 4) by simp [S'], List.reverse_cons,
-        List.append_assoc, List.singleton_append]
+    · rw [z3, z0, flip_bind_some, hstep]; exact heval
+    · rw [h11, show S' (Sum.inl 1) = b :: S (Sum.inl 1) by simp [S'], zc,
+        za, z5]
+    · rw [h14, show S' (Sum.inl 4) = b :: S (Sum.inl 4) by simp [S'], zc,
+        za, z5]
     · intro k hk0 hk1 hk4
       rw [h1other k hk0 hk1 hk4]
-      simp [S', Function.update_of_ne hk4, Function.update_of_ne hk1, Function.update_of_ne hk0]
+      simp [S', z2 hk4, z2 hk1, z2 hk0]
 
 private lemma fold_p1 (C : FoldData) (ys : List Bool)
     (S : ∀ k : C.FK, List (C.fΓ k)) (h4 : S (Sum.inl 4) = ys) :
@@ -2240,15 +2251,15 @@ private lemma fold_p1 (C : FoldData) (ys : List Bool)
       ∀ k, k ≠ Sum.inl 4 → k ≠ Sum.inr (Sum.inl C.tmI.k₀) → S₂ k = S k := by
   induction ys generalizing S with
   | nil =>
-    refine ⟨Function.update S (Sum.inl 4) [], ?_, by simp, by simp, ?_⟩
-    · rw [List.length_nil, zero_add, Function.iterate_one, flip_bind_some]
+    refine ⟨z1 S (Sum.inl 4) [], ?_, by simp, by simp, ?_⟩
+    · rw [z8, zero_add, z4, flip_bind_some]
       change TM2.step C.fStmt ⟨some (Sum.inl 1), C.initVar, S⟩ =
-        some ⟨some (Sum.inr (Sum.inl C.tmI.main)), C.initVar, Function.update S (Sum.inl 4) []⟩
+        some ⟨some (Sum.inr (Sum.inl C.tmI.main)), C.initVar, z1 S (Sum.inl 4) []⟩
       simp [FoldData.fStmt, h4]
-    · intro k hk4 _; exact Function.update_of_ne hk4 _ _
+    · intro k hk4 _; exact z2 hk4 _ _
   | cons b ys ih =>
-    let S' : ∀ k : C.FK, List (C.fΓ k) := Function.update
-      (Function.update S (Sum.inl 4) ys)
+    let S' : ∀ k : C.FK, List (C.fΓ k) := z1
+      (z1 S (Sum.inl 4) ys)
       (Sum.inr (Sum.inl C.tmI.k₀))
       (C.inI.invFun b :: S (Sum.inr (Sum.inl C.tmI.k₀)))
     have hstep : C.fTM.step (C.mkCfg (some (Sum.inl 1)) C.initVar S) =
@@ -2260,12 +2271,12 @@ private lemma fold_p1 (C : FoldData) (ys : List Bool)
     have hS'ki : S' (Sum.inr (Sum.inl C.tmI.k₀)) =
         C.inI.invFun b :: S (Sum.inr (Sum.inl C.tmI.k₀)) := by simp [S']
     refine ⟨S₂, ?_, h24, ?_, ?_⟩
-    · rw [List.length_cons, Function.iterate_succ_apply, flip_bind_some, hstep]; exact heval
-    · rw [h2ki, hS'ki, List.reverse_cons,
-        List.map_append, List.append_assoc, List.map_singleton, List.singleton_append]
+    · rw [z3, z0, flip_bind_some, hstep]; exact heval
+    · rw [h2ki, hS'ki, zc,
+        q3, za, xt, z5]
     · intro k hk4 hki
       rw [h2other k hk4 hki]
-      simp [S', Function.update_of_ne hki, Function.update_of_ne hk4]
+      simp [S', z2 hki, z2 hk4]
 
 private lemma fold_p2 (C : FoldData) (ws : List Bool)
     (S : ∀ k : C.FK, List (C.fΓ k))
@@ -2278,15 +2289,15 @@ private lemma fold_p2 (C : FoldData) (ws : List Bool)
       ∀ k, k ≠ Sum.inr (Sum.inl C.tmI.k₁) → k ≠ Sum.inl 2 → S₃ k = S k := by
   induction ws generalizing S with
   | nil =>
-    refine ⟨Function.update S (Sum.inr (Sum.inl C.tmI.k₁)) [], ?_, by simp, by simp, ?_⟩
-    · rw [List.length_nil, zero_add, Function.iterate_one, flip_bind_some]
+    refine ⟨z1 S (Sum.inr (Sum.inl C.tmI.k₁)) [], ?_, by simp, by simp, ?_⟩
+    · rw [z8, zero_add, z4, flip_bind_some]
       change TM2.step C.fStmt ⟨some (Sum.inl 2), C.initVar, S⟩ =
-        some ⟨some (Sum.inl 3), C.initVar, Function.update S (Sum.inr (Sum.inl C.tmI.k₁)) []⟩
+        some ⟨some (Sum.inl 3), C.initVar, z1 S (Sum.inr (Sum.inl C.tmI.k₁)) []⟩
       simp [FoldData.fStmt, hw]
-    · intro k hki1 _; exact Function.update_of_ne hki1 _ _
+    · intro k hki1 _; exact z2 hki1 _ _
   | cons b ws ih =>
-    let S' : ∀ k : C.FK, List (C.fΓ k) := Function.update
-      (Function.update S (Sum.inr (Sum.inl C.tmI.k₁)) (ws.map C.outI.invFun))
+    let S' : ∀ k : C.FK, List (C.fΓ k) := z1
+      (z1 S (Sum.inr (Sum.inl C.tmI.k₁)) (ws.map C.outI.invFun))
       (Sum.inl 2) (b :: S (Sum.inl 2))
     have hstep : C.fTM.step (C.mkCfg (some (Sum.inl 2)) C.initVar S) =
         some (C.mkCfg (some (Sum.inl 2)) C.initVar S') := by
@@ -2295,12 +2306,12 @@ private lemma fold_p2 (C : FoldData) (ws : List Bool)
       simp [FoldData.fStmt, hw, S']
     obtain ⟨S₃, heval, h3ki1, h32, h3other⟩ := ih S' (by simp [S'])
     refine ⟨S₃, ?_, h3ki1, ?_, ?_⟩
-    · rw [List.length_cons, Function.iterate_succ_apply, flip_bind_some, hstep]; exact heval
-    · rw [h32, show S' (Sum.inl 2) = b :: S (Sum.inl 2) by simp [S'], List.reverse_cons,
-        List.append_assoc, List.singleton_append]
+    · rw [z3, z0, flip_bind_some, hstep]; exact heval
+    · rw [h32, show S' (Sum.inl 2) = b :: S (Sum.inl 2) by simp [S'], zc,
+        za, z5]
     · intro k hki1 hk2
       rw [h3other k hki1 hk2]
-      simp [S', Function.update_of_ne hk2, Function.update_of_ne hki1]
+      simp [S', z2 hk2, z2 hki1]
 
 private lemma fold_p4 (C : FoldData) (gs rest : List Bool)
     (S : ∀ k : C.FK, List (C.fΓ k)) (h0 : S (Sum.inl 0) = delimit gs ++ rest) :
@@ -2312,15 +2323,15 @@ private lemma fold_p4 (C : FoldData) (gs rest : List Bool)
       ∀ k, k ≠ Sum.inl 0 → k ≠ Sum.inl 3 → S₁ k = S k := by
   induction gs generalizing S with
   | nil =>
-    refine ⟨Function.update S (Sum.inl 0) rest, ?_, by simp, by simp, ?_⟩
-    · rw [List.length_nil, zero_add, Function.iterate_one, flip_bind_some]
+    refine ⟨z1 S (Sum.inl 0) rest, ?_, by simp, by simp, ?_⟩
+    · rw [z8, zero_add, z4, flip_bind_some]
       change TM2.step C.fStmt ⟨some (Sum.inl 4), C.initVar, S⟩ =
-        some ⟨some (Sum.inl 5), C.initVar, Function.update S (Sum.inl 0) rest⟩
+        some ⟨some (Sum.inl 5), C.initVar, z1 S (Sum.inl 0) rest⟩
       simp [FoldData.fStmt, h0, delimit]
-    · intro k hk0 _; exact Function.update_of_ne hk0 _ _
+    · intro k hk0 _; exact z2 hk0 _ _
   | cons b gs ih =>
-    let S' : ∀ k : C.FK, List (C.fΓ k) := Function.update
-      (Function.update S (Sum.inl 0) (delimit gs ++ rest))
+    let S' : ∀ k : C.FK, List (C.fΓ k) := z1
+      (z1 S (Sum.inl 0) (delimit gs ++ rest))
       (Sum.inl 3) (b :: S (Sum.inl 3))
     have hstep : C.fTM.step (C.mkCfg (some (Sum.inl 4)) C.initVar S) =
         some (C.mkCfg (some (Sum.inl 4)) C.initVar S') := by
@@ -2329,12 +2340,12 @@ private lemma fold_p4 (C : FoldData) (gs rest : List Bool)
       simp [FoldData.fStmt, h0, delimit, S']
     obtain ⟨S₁, heval, h10, h13, h1other⟩ := ih S' (by simp [S'])
     refine ⟨S₁, ?_, h10, ?_, ?_⟩
-    · rw [List.length_cons, Function.iterate_succ_apply, flip_bind_some, hstep]; exact heval
-    · rw [h13, show S' (Sum.inl 3) = b :: S (Sum.inl 3) by simp [S'], List.reverse_cons,
-        List.append_assoc, List.singleton_append]
+    · rw [z3, z0, flip_bind_some, hstep]; exact heval
+    · rw [h13, show S' (Sum.inl 3) = b :: S (Sum.inl 3) by simp [S'], zc,
+        za, z5]
     · intro k hk0 hk3
       rw [h1other k hk0 hk3]
-      simp [S', Function.update_of_ne hk3, Function.update_of_ne hk0]
+      simp [S', z2 hk3, z2 hk0]
 
 private lemma fold_p5 (C : FoldData) (zs : List Bool)
     (S : ∀ k : C.FK, List (C.fΓ k)) (hz : S (Sum.inl 3) = zs) :
@@ -2347,20 +2358,20 @@ private lemma fold_p5 (C : FoldData) (zs : List Bool)
       ∀ k, k ≠ Sum.inl 3 → k ≠ Sum.inr (Sum.inr C.tmS.k₀) → S₁ k = S k := by
   induction zs generalizing S with
   | nil =>
-    let S₁ : ∀ k : C.FK, List (C.fΓ k) := Function.update
-      (Function.update S (Sum.inl 3) [])
+    let S₁ : ∀ k : C.FK, List (C.fΓ k) := z1
+      (z1 S (Sum.inl 3) [])
       (Sum.inr (Sum.inr C.tmS.k₀))
       (C.inS.invFun false :: S (Sum.inr (Sum.inr C.tmS.k₀)))
     refine ⟨S₁, ?_, by simp [S₁], by simp [S₁], ?_⟩
-    · rw [List.length_nil, zero_add, Function.iterate_one, flip_bind_some]
+    · rw [z8, zero_add, z4, flip_bind_some]
       change TM2.step C.fStmt ⟨some (Sum.inl 5), C.initVar, S⟩ =
         some ⟨some (Sum.inl 6), C.initVar, S₁⟩
       simp [FoldData.fStmt, hz, S₁]
     · intro k hk3 hks0
-      simp [S₁, Function.update_of_ne hks0, Function.update_of_ne hk3]
+      simp [S₁, z2 hks0, z2 hk3]
   | cons b zs ih =>
-    let S' : ∀ k : C.FK, List (C.fΓ k) := Function.update
-      (Function.update S (Sum.inl 3) zs)
+    let S' : ∀ k : C.FK, List (C.fΓ k) := z1
+      (z1 S (Sum.inl 3) zs)
       (Sum.inr (Sum.inr C.tmS.k₀))
       (C.inS.invFun b :: S (Sum.inr (Sum.inr C.tmS.k₀)))
     have hstep : C.fTM.step (C.mkCfg (some (Sum.inl 5)) C.initVar S) =
@@ -2372,12 +2383,12 @@ private lemma fold_p5 (C : FoldData) (zs : List Bool)
     have hS'ks : S' (Sum.inr (Sum.inr C.tmS.k₀)) =
         C.inS.invFun b :: S (Sum.inr (Sum.inr C.tmS.k₀)) := by simp [S']
     refine ⟨S₁, ?_, h13, ?_, ?_⟩
-    · rw [List.length_cons, Function.iterate_succ_apply, flip_bind_some, hstep]; exact heval
-    · rw [h1ks0, hS'ks, List.reverse_cons,
-        List.map_append, List.append_assoc, List.map_singleton, List.singleton_append]
+    · rw [z3, z0, flip_bind_some, hstep]; exact heval
+    · rw [h1ks0, hS'ks, zc,
+        q3, za, xt, z5]
     · intro k hk3 hks0
       rw [h1other k hk3 hks0]
-      simp [S', Function.update_of_ne hks0, Function.update_of_ne hk3]
+      simp [S', z2 hks0, z2 hk3]
 
 private lemma fold_p6 (C : FoldData) (rs acc : List Bool)
     (S : ∀ k : C.FK, List (C.fΓ k))
@@ -2392,20 +2403,20 @@ private lemma fold_p6 (C : FoldData) (rs acc : List Bool)
       ∀ k, k ≠ Sum.inl 2 → k ≠ Sum.inr (Sum.inr C.tmS.k₀) → S₁ k = S k := by
   induction rs generalizing acc S with
   | nil =>
-    let S₁ : ∀ k : C.FK, List (C.fΓ k) := Function.update
-      (Function.update S (Sum.inl 2) [])
+    let S₁ : ∀ k : C.FK, List (C.fΓ k) := z1
+      (z1 S (Sum.inl 2) [])
       (Sum.inr (Sum.inr C.tmS.k₀))
       (C.inS.invFun true :: C.inS.invFun false :: S (Sum.inr (Sum.inr C.tmS.k₀)))
     refine ⟨S₁, ?_, by simp [S₁], by simp [S₁, delimitRevAux, hacc], ?_⟩
-    · rw [List.length_nil, zero_add, Function.iterate_one, flip_bind_some]
+    · rw [z8, zero_add, z4, flip_bind_some]
       change TM2.step C.fStmt ⟨some (Sum.inl 6), C.initVar, S⟩ =
         some ⟨some (Sum.inl 7), C.initVar, S₁⟩
       simp [FoldData.fStmt, hr, S₁]
     · intro k hk2 hks0
-      simp [S₁, Function.update_of_ne hks0, Function.update_of_ne hk2]
+      simp [S₁, z2 hks0, z2 hk2]
   | cons b rs ih =>
-    let S' : ∀ k : C.FK, List (C.fΓ k) := Function.update
-      (Function.update S (Sum.inl 2) rs)
+    let S' : ∀ k : C.FK, List (C.fΓ k) := z1
+      (z1 S (Sum.inl 2) rs)
       (Sum.inr (Sum.inr C.tmS.k₀))
       (C.inS.invFun true :: C.inS.invFun b :: S (Sum.inr (Sum.inr C.tmS.k₀)))
     have hstep : C.fTM.step (C.mkCfg (some (Sum.inl 6)) C.initVar S) =
@@ -2416,10 +2427,10 @@ private lemma fold_p6 (C : FoldData) (rs acc : List Bool)
     obtain ⟨S₁, heval, h12, h1ks0, h1other⟩ :=
       ih (true :: b :: acc) S' (by simp [S']) (by simp [S', hacc])
     refine ⟨S₁, ?_, h12, h1ks0, ?_⟩
-    · rw [List.length_cons, Function.iterate_succ_apply, flip_bind_some, hstep]; exact heval
+    · rw [z3, z0, flip_bind_some, hstep]; exact heval
     · intro k hk2 hks0
       rw [h1other k hk2 hks0]
-      simp [S', Function.update_of_ne hks0, Function.update_of_ne hk2]
+      simp [S', z2 hks0, z2 hk2]
 
 private lemma fold_p7 (C : FoldData) (rs acc : List Bool)
     (S : ∀ k : C.FK, List (C.fΓ k))
@@ -2434,18 +2445,18 @@ private lemma fold_p7 (C : FoldData) (rs acc : List Bool)
       ∀ k, k ≠ Sum.inl 1 → k ≠ Sum.inl 4 → k ≠ Sum.inr (Sum.inr C.tmS.k₀) → S₁ k = S k := by
   induction rs generalizing acc S with
   | nil =>
-    refine ⟨Function.update S (Sum.inl 1) [], ?_, by simp, by simp,
+    refine ⟨z1 S (Sum.inl 1) [], ?_, by simp, by simp,
       by simp [delimit2RevAux, hacc], ?_⟩
-    · rw [List.length_nil, zero_add, Function.iterate_one, flip_bind_some]
+    · rw [z8, zero_add, z4, flip_bind_some]
       change TM2.step C.fStmt ⟨some (Sum.inl 7), C.initVar, S⟩ =
-        some ⟨some (Sum.inl 8), C.initVar, Function.update S (Sum.inl 1) []⟩
+        some ⟨some (Sum.inl 8), C.initVar, z1 S (Sum.inl 1) []⟩
       simp [FoldData.fStmt, hr]
-    · intro k hk1 _ _; exact Function.update_of_ne hk1 _ _
+    · intro k hk1 _ _; exact z2 hk1 _ _
   | cons b rs ih =>
     let S' : ∀ k : C.FK, List (C.fΓ k) :=
-      Function.update
-        (Function.update
-          (Function.update S (Sum.inl 1) rs)
+      z1
+        (z1
+          (z1 S (Sum.inl 1) rs)
           (Sum.inl 4) (b :: S (Sum.inl 4)))
         (Sum.inr (Sum.inr C.tmS.k₀))
         (C.inS.invFun true :: C.inS.invFun true :: C.inS.invFun true :: C.inS.invFun b ::
@@ -2458,12 +2469,12 @@ private lemma fold_p7 (C : FoldData) (rs acc : List Bool)
     obtain ⟨S₁, heval, h11, h14, h1ks0, h1other⟩ :=
       ih (true :: true :: true :: b :: acc) S' (by simp [S']) (by simp [S', hacc])
     refine ⟨S₁, ?_, h11, ?_, h1ks0, ?_⟩
-    · rw [List.length_cons, Function.iterate_succ_apply, flip_bind_some, hstep]; exact heval
-    · rw [h14, show S' (Sum.inl 4) = b :: S (Sum.inl 4) by simp [S'], List.reverse_cons,
-        List.append_assoc, List.singleton_append]
+    · rw [z3, z0, flip_bind_some, hstep]; exact heval
+    · rw [h14, show S' (Sum.inl 4) = b :: S (Sum.inl 4) by simp [S'], zc,
+        za, z5]
     · intro k hk1 hk4 hks0
       rw [h1other k hk1 hk4 hks0]
-      simp [S', Function.update_of_ne hks0, Function.update_of_ne hk4, Function.update_of_ne hk1]
+      simp [S', z2 hks0, z2 hk4, z2 hk1]
 
 private lemma fold_p8 (C : FoldData) (ys : List Bool)
     (S : ∀ k : C.FK, List (C.fΓ k)) (h4 : S (Sum.inl 4) = ys) :
@@ -2475,15 +2486,15 @@ private lemma fold_p8 (C : FoldData) (ys : List Bool)
       ∀ k, k ≠ Sum.inl 4 → k ≠ Sum.inl 1 → S₁ k = S k := by
   induction ys generalizing S with
   | nil =>
-    refine ⟨Function.update S (Sum.inl 4) [], ?_, by simp, by simp, ?_⟩
-    · rw [List.length_nil, zero_add, Function.iterate_one, flip_bind_some]
+    refine ⟨z1 S (Sum.inl 4) [], ?_, by simp, by simp, ?_⟩
+    · rw [z8, zero_add, z4, flip_bind_some]
       change TM2.step C.fStmt ⟨some (Sum.inl 8), C.initVar, S⟩ =
-        some ⟨some (Sum.inr (Sum.inr C.tmS.main)), C.initVar, Function.update S (Sum.inl 4) []⟩
+        some ⟨some (Sum.inr (Sum.inr C.tmS.main)), C.initVar, z1 S (Sum.inl 4) []⟩
       simp [FoldData.fStmt, h4]
-    · intro k hk4 _; exact Function.update_of_ne hk4 _ _
+    · intro k hk4 _; exact z2 hk4 _ _
   | cons b ys ih =>
-    let S' : ∀ k : C.FK, List (C.fΓ k) := Function.update
-      (Function.update S (Sum.inl 4) ys)
+    let S' : ∀ k : C.FK, List (C.fΓ k) := z1
+      (z1 S (Sum.inl 4) ys)
       (Sum.inl 1) (b :: S (Sum.inl 1))
     have hstep : C.fTM.step (C.mkCfg (some (Sum.inl 8)) C.initVar S) =
         some (C.mkCfg (some (Sum.inl 8)) C.initVar S') := by
@@ -2492,12 +2503,12 @@ private lemma fold_p8 (C : FoldData) (ys : List Bool)
       simp [FoldData.fStmt, h4, S']
     obtain ⟨S₁, heval, h14, h11, h1other⟩ := ih S' (by simp [S'])
     refine ⟨S₁, ?_, h14, ?_, ?_⟩
-    · rw [List.length_cons, Function.iterate_succ_apply, flip_bind_some, hstep]; exact heval
-    · rw [h11, show S' (Sum.inl 1) = b :: S (Sum.inl 1) by simp [S'], List.reverse_cons,
-        List.append_assoc, List.singleton_append]
+    · rw [z3, z0, flip_bind_some, hstep]; exact heval
+    · rw [h11, show S' (Sum.inl 1) = b :: S (Sum.inl 1) by simp [S'], zc,
+        za, z5]
     · intro k hk4 hk1
       rw [h1other k hk4 hk1]
-      simp [S', Function.update_of_ne hk1, Function.update_of_ne hk4]
+      simp [S', z2 hk1, z2 hk4]
 
 private lemma fold_p9 (C : FoldData) (ws : List Bool)
     (S : ∀ k : C.FK, List (C.fΓ k))
@@ -2510,15 +2521,15 @@ private lemma fold_p9 (C : FoldData) (ws : List Bool)
       ∀ k, k ≠ Sum.inr (Sum.inr C.tmS.k₁) → k ≠ Sum.inl 2 → S₁ k = S k := by
   induction ws generalizing S with
   | nil =>
-    refine ⟨Function.update S (Sum.inr (Sum.inr C.tmS.k₁)) [], ?_, by simp, by simp, ?_⟩
-    · rw [List.length_nil, zero_add, Function.iterate_one, flip_bind_some]
+    refine ⟨z1 S (Sum.inr (Sum.inr C.tmS.k₁)) [], ?_, by simp, by simp, ?_⟩
+    · rw [z8, zero_add, z4, flip_bind_some]
       change TM2.step C.fStmt ⟨some (Sum.inl 9), C.initVar, S⟩ =
-        some ⟨some (Sum.inl 3), C.initVar, Function.update S (Sum.inr (Sum.inr C.tmS.k₁)) []⟩
+        some ⟨some (Sum.inl 3), C.initVar, z1 S (Sum.inr (Sum.inr C.tmS.k₁)) []⟩
       simp [FoldData.fStmt, hw]
-    · intro k hks1 _; exact Function.update_of_ne hks1 _ _
+    · intro k hks1 _; exact z2 hks1 _ _
   | cons b ws ih =>
-    let S' : ∀ k : C.FK, List (C.fΓ k) := Function.update
-      (Function.update S (Sum.inr (Sum.inr C.tmS.k₁)) (ws.map C.outS.invFun))
+    let S' : ∀ k : C.FK, List (C.fΓ k) := z1
+      (z1 S (Sum.inr (Sum.inr C.tmS.k₁)) (ws.map C.outS.invFun))
       (Sum.inl 2) (b :: S (Sum.inl 2))
     have hstep : C.fTM.step (C.mkCfg (some (Sum.inl 9)) C.initVar S) =
         some (C.mkCfg (some (Sum.inl 9)) C.initVar S') := by
@@ -2527,12 +2538,12 @@ private lemma fold_p9 (C : FoldData) (ws : List Bool)
       simp [FoldData.fStmt, hw, S']
     obtain ⟨S₁, heval, h1ks1, h12, h1other⟩ := ih S' (by simp [S'])
     refine ⟨S₁, ?_, h1ks1, ?_, ?_⟩
-    · rw [List.length_cons, Function.iterate_succ_apply, flip_bind_some, hstep]; exact heval
-    · rw [h12, show S' (Sum.inl 2) = b :: S (Sum.inl 2) by simp [S'], List.reverse_cons,
-        List.append_assoc, List.singleton_append]
+    · rw [z3, z0, flip_bind_some, hstep]; exact heval
+    · rw [h12, show S' (Sum.inl 2) = b :: S (Sum.inl 2) by simp [S'], zc,
+        za, z5]
     · intro k hks1 hk2
       rw [h1other k hks1 hk2]
-      simp [S', Function.update_of_ne hk2, Function.update_of_ne hks1]
+      simp [S', z2 hk2, z2 hks1]
 
 private lemma fold_p10 (C : FoldData) (ys : List Bool)
     (S : ∀ k : C.FK, List (C.fΓ k)) (h1 : S (Sum.inl 1) = ys) :
@@ -2543,14 +2554,14 @@ private lemma fold_p10 (C : FoldData) (ys : List Bool)
       ∀ k, k ≠ Sum.inl 1 → S₁ k = S k := by
   induction ys generalizing S with
   | nil =>
-    refine ⟨Function.update S (Sum.inl 1) [], ?_, by simp, ?_⟩
-    · rw [List.length_nil, zero_add, Function.iterate_one, flip_bind_some]
+    refine ⟨z1 S (Sum.inl 1) [], ?_, by simp, ?_⟩
+    · rw [z8, zero_add, z4, flip_bind_some]
       change TM2.step C.fStmt ⟨some (Sum.inl 10), C.initVar, S⟩ =
-        some ⟨some (Sum.inl 11), C.initVar, Function.update S (Sum.inl 1) []⟩
+        some ⟨some (Sum.inl 11), C.initVar, z1 S (Sum.inl 1) []⟩
       simp [FoldData.fStmt, h1]
-    · intro k hk1; exact Function.update_of_ne hk1 _ _
+    · intro k hk1; exact z2 hk1 _ _
   | cons b ys ih =>
-    let S' : ∀ k : C.FK, List (C.fΓ k) := Function.update S (Sum.inl 1) ys
+    let S' : ∀ k : C.FK, List (C.fΓ k) := z1 S (Sum.inl 1) ys
     have hstep : C.fTM.step (C.mkCfg (some (Sum.inl 10)) C.initVar S) =
         some (C.mkCfg (some (Sum.inl 10)) C.initVar S') := by
       change TM2.step C.fStmt ⟨some (Sum.inl 10), C.initVar, S⟩ =
@@ -2558,10 +2569,10 @@ private lemma fold_p10 (C : FoldData) (ys : List Bool)
       simp [FoldData.fStmt, h1, S']
     obtain ⟨S₁, heval, h11, h1other⟩ := ih S' (by simp [S'])
     refine ⟨S₁, ?_, h11, ?_⟩
-    · rw [List.length_cons, Function.iterate_succ_apply, flip_bind_some, hstep]; exact heval
+    · rw [z3, z0, flip_bind_some, hstep]; exact heval
     · intro k hk1
       rw [h1other k hk1]
-      exact Function.update_of_ne hk1 _ _
+      exact z2 hk1 _ _
 
 private lemma fold_p11 (C : FoldData) (zs : List Bool)
     (S : ∀ k : C.FK, List (C.fΓ k)) (h2 : S (Sum.inl 2) = zs) :
@@ -2573,15 +2584,15 @@ private lemma fold_p11 (C : FoldData) (zs : List Bool)
       ∀ k, k ≠ Sum.inl 2 → k ≠ Sum.inl 0 → S₁ k = S k := by
   induction zs generalizing S with
   | nil =>
-    refine ⟨Function.update S (Sum.inl 2) [], ?_, by simp, by simp, ?_⟩
-    · rw [List.length_nil, zero_add, Function.iterate_one, flip_bind_some]
+    refine ⟨z1 S (Sum.inl 2) [], ?_, by simp, by simp, ?_⟩
+    · rw [z8, zero_add, z4, flip_bind_some]
       change TM2.step C.fStmt ⟨some (Sum.inl 11), C.initVar, S⟩ =
-        some ⟨none, C.initVar, Function.update S (Sum.inl 2) []⟩
+        some ⟨none, C.initVar, z1 S (Sum.inl 2) []⟩
       simp [FoldData.fStmt, h2]
-    · intro k hk2 _; exact Function.update_of_ne hk2 _ _
+    · intro k hk2 _; exact z2 hk2 _ _
   | cons b zs ih =>
-    let S' : ∀ k : C.FK, List (C.fΓ k) := Function.update
-      (Function.update S (Sum.inl 2) zs)
+    let S' : ∀ k : C.FK, List (C.fΓ k) := z1
+      (z1 S (Sum.inl 2) zs)
       (Sum.inl 0) (b :: S (Sum.inl 0))
     have hstep : C.fTM.step (C.mkCfg (some (Sum.inl 11)) C.initVar S) =
         some (C.mkCfg (some (Sum.inl 11)) C.initVar S') := by
@@ -2590,12 +2601,12 @@ private lemma fold_p11 (C : FoldData) (zs : List Bool)
       simp [FoldData.fStmt, h2, S']
     obtain ⟨S₁, heval, h12, h10, h1other⟩ := ih S' (by simp [S'])
     refine ⟨S₁, ?_, h12, ?_, ?_⟩
-    · rw [List.length_cons, Function.iterate_succ_apply, flip_bind_some, hstep]; exact heval
-    · rw [h10, show S' (Sum.inl 0) = b :: S (Sum.inl 0) by simp [S'], List.reverse_cons,
-        List.append_assoc, List.singleton_append]
+    · rw [z3, z0, flip_bind_some, hstep]; exact heval
+    · rw [h10, show S' (Sum.inl 0) = b :: S (Sum.inl 0) by simp [S'], zc,
+        za, z5]
     · intro k hk2 hk0
       rw [h1other k hk2 hk0]
-      simp [S', Function.update_of_ne hk0, Function.update_of_ne hk2]
+      simp [S', z2 hk0, z2 hk2]
 
 private lemma fold_one_iter (C : FoldData) (ps : Polynomial ℕ) (N M : ℕ)
     (A G rem B B' : List Bool)
@@ -2608,18 +2619,18 @@ private lemma fold_one_iter (C : FoldData) (ps : Polynomial ℕ) (N M : ℕ)
       (4 * N + 2 * M + 8 + ps.eval (5 * N + 2 * M + 3))) := by
   have hp3 : (flip bind C.fTM.step)^[1] (some (C.loopCfg A (delimit G ++ rem) B)) =
       some (C.mkCfg (some (Sum.inl 4)) C.initVar (C.loopStk A (delimit G ++ rem) B)) := by
-    rw [Function.iterate_one, flip_bind_some]
+    rw [z4, flip_bind_some]
     change TM2.step C.fStmt ⟨some (Sum.inl 3), C.initVar, _⟩ = _
     cases G <;> (simp [FoldData.fStmt, delimit, FoldData.loopStk]; rfl)
   obtain ⟨S₄, hp4, hS4_0, hS4_3, hS4_other⟩ :=
     fold_p4 C G rem (C.loopStk A (delimit G ++ rem) B) rfl
-  simp only [FoldData.loopStk, List.append_nil] at hS4_3
+  simp only [FoldData.loopStk, zf] at hS4_3
   obtain ⟨S₅, hp5, hS5_3, hS5_ks0, hS5_other⟩ := fold_p5 C G.reverse S₄ hS4_3
   have hS4_ks0 : S₄ (Sum.inr (Sum.inr C.tmS.k₀)) = [] := by
     rw [hS4_other _ (by simp) (by simp)]; rfl
-  rw [List.reverse_reverse, hS4_ks0, List.append_nil] at hS5_ks0
+  rw [zt, hS4_ks0, zf] at hS5_ks0
   have hS5_ks0' : S₅ (Sum.inr (Sum.inr C.tmS.k₀)) = (false :: G).map C.inS.invFun := by
-    simpa only [List.map_cons] using hS5_ks0
+    simpa only [xl] using hS5_ks0
   have hS5_2 : S₅ (Sum.inl 2) = B.reverse := by
     rw [hS5_other _ (by simp) (by simp), hS4_other _ (by simp) (by simp)]; rfl
   obtain ⟨S₆, hp6, hS6_2, hS6_ks0, hS6_other⟩ := fold_p6 C B.reverse (false :: G) S₅ hS5_2 hS5_ks0'
@@ -2633,9 +2644,9 @@ private lemma fold_one_iter (C : FoldData) (ps : Polynomial ℕ) (N M : ℕ)
   have hS6_4 : S₆ (Sum.inl 4) = [] := by
     rw [hS6_other _ (by simp) (by simp), hS5_other _ (by simp) (by simp),
       hS4_other _ (by simp) (by simp)]; rfl
-  rw [List.reverse_reverse, hS6_4, List.append_nil] at hS7_4
+  rw [zt, hS6_4, zf] at hS7_4
   obtain ⟨S₈, hp8, hS8_4, hS8_1, hS8_other⟩ := fold_p8 C A S₇ hS7_4
-  rw [hS7_1, List.append_nil] at hS8_1
+  rw [hS7_1, zf] at hS8_1
   let inpS := delimit (delimit A ++ B) ++ G
   have hcfg8 : C.mkCfg (some (Sum.inr (Sum.inr C.tmS.main))) C.initVar S₈ =
       C.embedS (Sum.inl 9) none C.tmI.initialState S₈ (initList C.tmS (inpS.map C.inS.invFun)) := by
@@ -2663,7 +2674,7 @@ private lemma fold_one_iter (C : FoldData) (ps : Polynomial ℕ) (N M : ℕ)
     dsimp [c9, FoldData.embedS]
     rw [hS8_other _ (by simp) (by simp), hS7_other _ (by simp) (by simp) (by simp)]
     exact hS6_2
-  rw [hc9_2, List.append_nil] at hS9_2
+  rw [hc9_2, zf] at hS9_2
   have hcfg9 : C.mkCfg (some (Sum.inl 3)) C.initVar S₉ = C.loopCfg A rem B' := by
     dsimp [FoldData.loopCfg, FoldData.mkCfg]
     congr 1; funext k; rcases k with (i | ki | ks)
@@ -2703,7 +2714,7 @@ private lemma fold_one_iter (C : FoldData) (ps : Polynomial ℕ) (N M : ℕ)
         dsimp [c9, FoldData.embedS, haltList]
         simp [hks1]
   have hinpS_len : inpS.length ≤ 5 * N + 2 * M + 3 := by
-    simp only [inpS, List.length_append, length_delimit]
+    simp only [inpS, z6, length_delimit]
     omega
   have hMs_le : hMs.steps ≤ ps.eval (5 * N + 2 * M + 3) :=
     le_trans hMs.steps_le_m (poly_eval_mono ps hinpS_len)
@@ -2718,7 +2729,7 @@ private lemma fold_one_iter (C : FoldData) (ps : Polynomial ℕ) (N M : ℕ)
     (EvalsTo.trans C.fTM.step _ _ _ e78 eS9)
   refine ⟨⟨eAll, ?_⟩⟩
   dsimp only [eAll, e34, e56, e78, eS9, EvalsTo.trans]
-  simp only [List.length_reverse]
+  simp only [zz]
   omega
 
 theorem isPolyTime_foldlCtx {α β γ : Type}
@@ -2740,15 +2751,15 @@ theorem isPolyTime_foldlCtx {α β γ : Type}
     inS := Ms.inputAlphabet
     outS := Ms.outputAlphabet
   }
-  let polySIn : Polynomial ℕ := Polynomial.C 5 * Polynomial.X + Polynomial.C 2 * B + Polynomial.C 3
+  let polySIn : Polynomial ℕ := z9 5 * ze + z9 2 * B + z9 3
   let polyIter : Polynomial ℕ :=
-    Polynomial.C 4 * Polynomial.X + Polynomial.C 2 * B + Polynomial.C 8 + Ms.time.comp polySIn
+    z9 4 * ze + z9 2 * B + z9 8 + Ms.time.comp polySIn
   let totalTime : Polynomial ℕ :=
-    Polynomial.C 3 * Polynomial.X + Polynomial.C 2 * B + Polynomial.C 6 +
-      Mi.time + Polynomial.X * polyIter
+    z9 3 * ze + z9 2 * B + z9 6 +
+      Mi.time + ze * polyIter
   have hout : ∀ p : α × List γ, Nonempty (TM2OutputsInTime C.fTM
-      (List.map (Equiv.refl Bool).invFun ((BitstringEncoding.toEncoding (α := α × List γ)).encode p))
-      (some (List.map (Equiv.refl Bool).invFun
+      (zu (Equiv.refl Bool).invFun ((BitstringEncoding.toEncoding (α := α × List γ)).encode p))
+      (some (zu (Equiv.refl Bool).invFun
         ((BitstringEncoding.toEncoding (α := β)).encode
           (p.2.foldl (fun b g => step ((p.1, b), g)) (init p.1)))))
       (totalTime.eval ((BitstringEncoding.toEncoding (α := α × List γ)).encode p).length)) :=
@@ -2759,11 +2770,11 @@ theorem isPolyTime_foldlCtx {α β γ : Type}
       let M : ℕ := B.eval N
       let fStep := fun (b : β) (g : γ) => step ((a, b), g)
       let res : β := gs.foldl fStep (init a)
-      change Nonempty (TM2OutputsInTime C.fTM (List.map (Equiv.refl Bool).invFun (delimit A ++ GS))
-        (some (List.map (Equiv.refl Bool).invFun (bitEncode res))) (totalTime.eval N))
-      simp only [Equiv.refl, List.map_id]
-      have hA_le : A.length ≤ N := by simp only [N, List.length_append, length_delimit]; omega
-      have hGS_le : GS.length ≤ N := by simp only [N, List.length_append]; omega
+      change Nonempty (TM2OutputsInTime C.fTM (zu (Equiv.refl Bool).invFun (delimit A ++ GS))
+        (some (zu (Equiv.refl Bool).invFun (bitEncode res))) (totalTime.eval N))
+      simp only [Equiv.refl, xa]
+      have hA_le : A.length ≤ N := by simp only [N, z6, length_delimit]; omega
+      have hGS_le : GS.length ≤ N := by simp only [N, z6]; omega
       have hgs_len : gs.length ≤ N := le_trans (list_length_le_bitEncode_length gs) hGS_le
       let c0 := initList C.fTM (delimit A ++ GS)
       have hc0_eq : c0 = C.mkCfg (some (Sum.inl 0)) C.initVar c0.stk := rfl
@@ -2771,12 +2782,12 @@ theorem isPolyTime_foldlCtx {α β γ : Type}
       have hc0_other : ∀ k : C.FK, k ≠ Sum.inl 0 → c0.stk k = [] := by
         intro k hk; simp [c0, FoldData.fTM, initList, hk]
       obtain ⟨S₁, hp0, hS1_0, hS1_1, hS1_4, hS1_other⟩ := fold_p0 C A GS c0.stk hc0_in
-      rw [hc0_other (Sum.inl 1) (by simp), List.append_nil] at hS1_1
-      rw [hc0_other (Sum.inl 4) (by simp), List.append_nil] at hS1_4
+      rw [hc0_other (Sum.inl 1) (by simp), zf] at hS1_1
+      rw [hc0_other (Sum.inl 4) (by simp), zf] at hS1_4
       obtain ⟨S₂, hp1, hS2_4, hS2_ki0, hS2_other⟩ := fold_p1 C A.reverse S₁ hS1_4
       have hS1_ki0 : S₁ (Sum.inr (Sum.inl C.tmI.k₀)) = [] := by
         rw [hS1_other _ (by simp) (by simp) (by simp)]; exact hc0_other _ (by simp)
-      rw [List.reverse_reverse, hS1_ki0, List.append_nil] at hS2_ki0
+      rw [zt, hS1_ki0, zf] at hS2_ki0
       have hMi_out : TM2OutputsInTime C.tmI (A.map C.inI.invFun)
           (some ((bitEncode (init a)).map C.outI.invFun)) (Mi.time.eval A.length) :=
         Mi.outputsFun a
@@ -2805,7 +2816,7 @@ theorem isPolyTime_foldlCtx {α β γ : Type}
         dsimp [c2, FoldData.embedI]
         rw [hS2_other _ (by simp) (by simp), hS1_other _ (by simp) (by simp) (by simp),
           hc0_other _ (by simp)]
-      rw [hc2_2, List.append_nil] at hS3_2
+      rw [hc2_2, zf] at hS3_2
       have hcfg3 : C.mkCfg (some (Sum.inl 3)) C.initVar S₃ = C.loopCfg A GS B₀ := by
         dsimp [FoldData.loopCfg, FoldData.mkCfg]
         congr 1; funext k; rcases k with (i | ki | ks)
@@ -2839,7 +2850,7 @@ theorem isPolyTime_foldlCtx {α β γ : Type}
             hc0_other _ (by simp)]
       have hB0_le : B₀.length ≤ M := by
         have h1 := hB a [] gs
-        rw [List.nil_append, List.foldl_nil] at h1
+        rw [zw, xq] at h1
         exact h1
       let stepBound := 4 * N + 2 * M + 8 + Ms.time.eval (5 * N + 2 * M + 3)
       have hLoop : ∀ (rem done : List γ), done ++ rem = gs →
@@ -2851,9 +2862,9 @@ theorem isPolyTime_foldlCtx {α β γ : Type}
         induction rem with
         | nil =>
           intro done hdone
-          rw [List.append_nil] at hdone
+          rw [zf] at hdone
           subst hdone
-          simp only [bitEncode_nil, List.length_nil, zero_mul]
+          simp only [bitEncode_nil, z8, zero_mul]
           exact ⟨EvalsToInTime.refl _ _⟩
         | cons g rem' ih =>
           intro done hdone
@@ -2862,14 +2873,14 @@ theorem isPolyTime_foldlCtx {α β γ : Type}
           have hacc' : acc' = step ((a, acc), g) := by
             simp [acc', acc, fStep]
           have hG_mem : g ∈ gs := by
-            rw [← hdone]; exact List.mem_append_right _ List.mem_cons_self
+            rw [← hdone]; exact x7 _ xr
           have hG_le : (bitEncode g).length ≤ N :=
             le_trans (elem_bitEncode_le_list_bitEncode hG_mem) hGS_le
           have hB_cur : (bitEncode acc).length ≤ M := by
             have h1 := hB a done (g :: rem')
             rw [hdone] at h1; exact h1
           have hdone' : (done ++ [g]) ++ rem' = gs := by
-            rw [List.append_assoc, List.singleton_append]; exact hdone
+            rw [za, z5]; exact hdone
           have hB_nxt : (bitEncode acc').length ≤ M := by
             have h1 := hB a (done ++ [g]) rem'
             rw [hdone'] at h1; exact h1
@@ -2886,16 +2897,16 @@ theorem isPolyTime_foldlCtx {α β γ : Type}
           have hcomb := EvalsToInTime.trans C.fTM.step _ _ _ _ _ hone hrest
           refine ⟨evalsInTime_mono hcomb ?_⟩
           have hmul : (g :: rem').length * stepBound = rem'.length * stepBound + stepBound := by
-            rw [List.length_cons]; ring
+            rw [z3]; ring
           rw [hmul]
-      obtain ⟨hLoop0⟩ := hLoop gs [] (List.nil_append gs)
+      obtain ⟨hLoop0⟩ := hLoop gs [] (zw gs)
       let B_fin := bitEncode res
       have hBfin_le : B_fin.length ≤ M := by
         have h1 := hB a gs []
-        rw [List.append_nil] at h1; exact h1
+        rw [zf] at h1; exact h1
       have hpEnd0 : (flip bind C.fTM.step)^[1] (some (C.loopCfg A [] B_fin)) =
           some (C.mkCfg (some (Sum.inl 10)) C.initVar (C.loopStk A [] B_fin)) := by
-        rw [Function.iterate_one, flip_bind_some]
+        rw [z4, flip_bind_some]
         change TM2.step C.fStmt ⟨some (Sum.inl 3), C.initVar, _⟩ = _
         simp [FoldData.fStmt, FoldData.loopStk]; rfl
       obtain ⟨S₁₀, hp10, hS10_1, hS10_other⟩ := fold_p10 C A.reverse (C.loopStk A [] B_fin) rfl
@@ -2904,7 +2915,7 @@ theorem isPolyTime_foldlCtx {α β γ : Type}
       obtain ⟨S₁₁, hp11, hS11_2, hS11_0, hS11_other⟩ := fold_p11 C B_fin.reverse S₁₀ hS10_2
       have hS10_0 : S₁₀ (Sum.inl 0) = [] := by
         rw [hS10_other _ (by simp)]; rfl
-      rw [List.reverse_reverse, hS10_0, List.append_nil] at hS11_0
+      rw [zt, hS10_0, zf] at hS11_0
       have hhalt : C.mkCfg none C.initVar S₁₁ = haltList C.fTM B_fin := by
         dsimp [FoldData.mkCfg, FoldData.initVar, haltList, FoldData.fTM]
         congr 1; funext k; rcases k with (i | ki | ks)
@@ -2926,22 +2937,22 @@ theorem isPolyTime_foldlCtx {α β γ : Type}
           (2 * N + M + 3 + Mi.time.eval N) :=
         ⟨EvalsTo.trans C.fTM.step _ _ _ eInit0 eInit1, by
           dsimp only [eInit0, eInit1, EvalsTo.trans]
-          simp only [List.length_reverse]; omega⟩
+          simp only [zz]; omega⟩
       let eEnd0 := EvalsTo.trans C.fTM.step _ _ _ ⟨1, hpEnd0⟩ ⟨A.reverse.length + 1, hp10⟩
       let eEnd : EvalsToInTime C.fTM.step (C.loopCfg A [] B_fin) (some (haltList C.fTM B_fin))
           (N + M + 3) :=
         ⟨EvalsTo.trans C.fTM.step _ _ _ eEnd0 ⟨B_fin.reverse.length + 1, hp11⟩,
-          by dsimp only [eEnd0, EvalsTo.trans]; simp only [List.length_reverse]; omega⟩
+          by dsimp only [eEnd0, EvalsTo.trans]; simp only [zz]; omega⟩
       let eAll := EvalsToInTime.trans C.fTM.step _ _ _ _ _
         (EvalsToInTime.trans C.fTM.step _ _ _ _ _ eInit hLoop0) eEnd
       refine ⟨evalsInTime_mono eAll ?_⟩
       have hLoopBound : gs.length * stepBound ≤ N * polyIter.eval N := by
         refine Nat.mul_le_mul hgs_len ?_
-        simp only [stepBound, polyIter, polySIn, M, Polynomial.eval_add, Polynomial.eval_mul,
-          Polynomial.eval_C, Polynomial.eval_X, Polynomial.eval_comp]
+        simp only [stepBound, polyIter, polySIn, M, zh, zo,
+          zk, zi, qn]
         omega
-      simp only [totalTime, M, Polynomial.eval_add, Polynomial.eval_mul, Polynomial.eval_C,
-        Polynomial.eval_X]
+      simp only [totalTime, M, zh, zo, zk,
+        zi]
       omega
   exact ⟨{
     tm := C.fTM
@@ -2956,7 +2967,7 @@ private lemma foldl_append_flatMap {γ δ : Type} (h : γ → List δ) (xs : Lis
   induction xs generalizing acc with
   | nil => simp
   | cons g xs ih =>
-    simp only [List.foldl_cons, List.flatMap_cons, ih, List.append_assoc]
+    simp only [x0, xu, ih, za]
 
 theorem isPolyTime_flatMap {γ δ : Type} [BitstringEncoding γ] [BitstringEncoding δ]
     {h : γ → List δ} (hh : IsPolyTime h) :
@@ -2964,8 +2975,8 @@ theorem isPolyTime_flatMap {γ δ : Type} [BitstringEncoding γ] [BitstringEncod
   rcases hh with ⟨Mh⟩
   have hh' : IsPolyTime h := ⟨Mh⟩
   let Bh : ℕ := maxPushes Mh.tm
-  let polyH : Polynomial ℕ := Polynomial.X + Mh.time * Polynomial.C Bh
-  let B : Polynomial ℕ := Polynomial.X * polyH
+  let polyH : Polynomial ℕ := ze + Mh.time * z9 Bh
+  let B : Polynomial ℕ := ze * polyH
   have hStep : IsPolyTime (fun p : (Bool × List δ) × γ => p.1.2 ++ h p.2) :=
     isPolyTime_comp
       (isPolyTime_pair
@@ -2976,31 +2987,31 @@ theorem isPolyTime_flatMap {γ δ : Type} [BitstringEncoding γ] [BitstringEncod
       (fun p : Bool × List γ => p.2.foldl (fun b g => b ++ h g) ([] : List δ)) := by
     refine isPolyTime_foldlCtx (isPolyTime_const []) hStep B ?_
     intro a done rem
-    rw [foldl_append_flatMap, List.nil_append]
+    rw [foldl_append_flatMap, zw]
     let N := (bitEncode (a, done ++ rem)).length
     have hrem_le : (bitEncode (done ++ rem)).length ≤ N := by
-      simp only [N, bitEncode_pair, List.length_append]; omega
+      simp only [N, bitEncode_pair, z6]; omega
     have hdone_len : done.length ≤ N := by
       have h1 := list_length_le_bitEncode_length (done ++ rem)
-      rw [List.length_append] at h1; omega
+      rw [z6] at h1; omega
     have helem : ∀ g ∈ done, (bitEncode (h g)).length ≤ polyH.eval N := by
       intro g hg
-      have hg_mem : g ∈ done ++ rem := List.mem_append_left _ hg
+      have hg_mem : g ∈ done ++ rem := zr _ hg
       have hg_len : (bitEncode g).length ≤ N :=
         le_trans (elem_bitEncode_le_list_bitEncode hg_mem) hrem_le
       have hout := Mh.outputsFun g
       have h1 := evals_stk_length_le Mh.tm hout.steps _ _ hout.evals_in_steps Mh.tm.k₁
-      rw [haltList_stk_k1, List.length_map] at h1
+      rw [haltList_stk_k1, xd] at h1
       have h0 := initList_stk_length_le Mh.tm
         ((bitEncode g).map Mh.inputAlphabet.invFun) Mh.tm.k₁
-      rw [List.length_map] at h0
+      rw [xd] at h0
       have h2 : (bitEncode (h g)).length ≤ (bitEncode g).length + hout.steps * Bh :=
-        le_trans h1 (Nat.add_le_add_right h0 _)
+        le_trans h1 (q6 h0 _)
       have h3 : hout.steps ≤ Mh.time.eval N :=
         le_trans hout.steps_le_m (poly_eval_mono Mh.time hg_len)
-      have h4 : hout.steps * Bh ≤ Mh.time.eval N * Bh := Nat.mul_le_mul_right Bh h3
-      simp only [polyH, Polynomial.eval_add, Polynomial.eval_X, Polynomial.eval_mul,
-        Polynomial.eval_C]
+      have h4 : hout.steps * Bh ≤ Mh.time.eval N * Bh := xb Bh h3
+      simp only [polyH, zh, zi, zo,
+        zk]
       omega
     have hsum : ∀ sub : List γ, (∀ g ∈ sub, (bitEncode (h g)).length ≤ polyH.eval N) →
         (bitEncode (sub.flatMap h)).length ≤ sub.length * polyH.eval N := by
@@ -3008,21 +3019,21 @@ theorem isPolyTime_flatMap {γ δ : Type} [BitstringEncoding γ] [BitstringEncod
       induction sub with
       | nil => simp [bitEncode_nil]
       | cons g sub ih =>
-        rw [List.flatMap_cons, bitEncode_append, List.length_append, List.length_cons,
-          Nat.succ_mul]
-        have hg1 := hsub g List.mem_cons_self
-        have hg2 := ih (fun x hx => hsub x (List.mem_cons_of_mem _ hx))
+        rw [xu, bitEncode_append, z6, z3,
+          xi]
+        have hg1 := hsub g xr
+        have hg2 := ih (fun x hx => hsub x (xp _ hx))
         omega
     have hbound := hsum done helem
     have hmul : done.length * polyH.eval N ≤ N * polyH.eval N :=
-      Nat.mul_le_mul_right _ hdone_len
-    simp only [B, Polynomial.eval_mul, Polynomial.eval_X]
+      xb _ hdone_len
+    simp only [B, zo, zi]
     exact le_trans hbound hmul
   have hPair : IsPolyTime (fun xs : List γ => (false, xs)) :=
     isPolyTime_pair (isPolyTime_const false) isPolyTime_id
   have hComp := isPolyTime_comp hPair hFold
   have heq : (fun xs : List γ => xs.foldl (fun b g => b ++ h g) []) = (fun xs => xs.flatMap h) := by
-    funext xs; rw [foldl_append_flatMap, List.nil_append]
+    funext xs; rw [foldl_append_flatMap, zw]
   exact heq ▸ hComp
 
 theorem isPolyTime_map {α β : Type} [BitstringEncoding α] [BitstringEncoding β]
@@ -3030,7 +3041,7 @@ theorem isPolyTime_map {α β : Type} [BitstringEncoding α] [BitstringEncoding 
     IsPolyTime (fun xs : List α => xs.map g) := by
   have h1 : IsPolyTime (fun xs : List α => xs.flatMap (fun a => [g a])) :=
     isPolyTime_flatMap (isPolyTime_comp hg isPolyTime_singleton)
-  have heq : (fun xs : List α => xs.flatMap (fun a => [g a])) = List.map g := by
+  have heq : (fun xs : List α => xs.flatMap (fun a => [g a])) = zu g := by
     funext xs; induction xs with
     | nil => rfl
     | cons a xs ih => simp [ih]
@@ -3045,7 +3056,7 @@ theorem isPolyTime_filter {α : Type} [BitstringEncoding α]
     funext xs; induction xs with
     | nil => rfl
     | cons a xs ih =>
-      simp only [List.flatMap_cons, List.filter_cons, ih]
+      simp only [xu, List.filter_cons, ih]
       cases p a <;> simp
   exact heq ▸ h1
 
@@ -3053,13 +3064,13 @@ private lemma foldl_append_mapPair {α β : Type} (a : α) (xs : List β) (acc :
     xs.foldl (fun b g => b ++ [(a, g)]) acc = acc ++ xs.map (fun g => (a, g)) := by
   induction xs generalizing acc with
   | nil => simp
-  | cons g xs ih => simp only [List.foldl_cons, List.map_cons, ih, List.append_assoc,
-      List.singleton_append]
+  | cons g xs ih => simp only [x0, xl, ih, za,
+      z5]
 
 theorem isPolyTime_distribRight {α β : Type} [BitstringEncoding α] [BitstringEncoding β] :
     IsPolyTime (fun p : α × List β => p.2.map (fun b => (p.1, b))) := by
   let B : Polynomial ℕ :=
-    Polynomial.X * (Polynomial.C 6 * Polynomial.X + Polynomial.C 3)
+    ze * (z9 6 * ze + z9 3)
   have hStep : IsPolyTime (fun q : (α × List (α × β)) × β => q.1.2 ++ [(q.1.1, q.2)]) :=
     isPolyTime_comp
       (isPolyTime_pair
@@ -3071,37 +3082,37 @@ theorem isPolyTime_distribRight {α β : Type} [BitstringEncoding α] [Bitstring
   have hFold := isPolyTime_foldlCtx (isPolyTime_const ([] : List (α × β))) hStep B ?_
   · have heq : (fun p : α × List β => p.2.foldl (fun b g => b ++ [(p.1, g)]) []) =
         (fun p : α × List β => p.2.map (fun b => (p.1, b))) := by
-      funext ⟨a, xs⟩; rw [foldl_append_mapPair, List.nil_append]
+      funext ⟨a, xs⟩; rw [foldl_append_mapPair, zw]
     exact heq ▸ hFold
   · intro a done rem
-    rw [foldl_append_mapPair, List.nil_append]
+    rw [foldl_append_mapPair, zw]
     let N := (bitEncode (a, done ++ rem)).length
     have hA_le : (bitEncode a).length ≤ N := by
-      simp only [N, bitEncode_pair, List.length_append, length_delimit]; omega
+      simp only [N, bitEncode_pair, z6, length_delimit]; omega
     have hrem_le : (bitEncode (done ++ rem)).length ≤ N := by
-      simp only [N, bitEncode_pair, List.length_append]; omega
+      simp only [N, bitEncode_pair, z6]; omega
     have hdone_len : done.length ≤ N := by
       have h1 := list_length_le_bitEncode_length (done ++ rem)
-      rw [List.length_append] at h1; omega
+      rw [z6] at h1; omega
     have hsum : ∀ sub : List β, (∀ g ∈ sub, (bitEncode g).length ≤ N) →
         (bitEncode (sub.map (fun g => (a, g)))).length ≤ sub.length * (6 * N + 3) := by
       intro sub hsub
       induction sub with
       | nil => simp [bitEncode_nil]
       | cons g sub ih =>
-        rw [List.map_cons, bitEncode_cons, List.length_append, length_delimit, bitEncode_pair,
-          List.length_append, length_delimit]
+        rw [xl, bitEncode_cons, z6, length_delimit, bitEncode_pair,
+          z6, length_delimit]
         have hmul : (g :: sub).length * (6 * N + 3) = sub.length * (6 * N + 3) + (6 * N + 3) := by
-          rw [List.length_cons]; ring
+          rw [z3]; ring
         rw [hmul]
-        have hg1 := hsub g List.mem_cons_self
-        have hg2 := ih (fun x hx => hsub x (List.mem_cons_of_mem _ hx))
+        have hg1 := hsub g xr
+        have hg2 := ih (fun x hx => hsub x (xp _ hx))
         omega
     have hbound := hsum done (fun g hg =>
-      le_trans (elem_bitEncode_le_list_bitEncode (List.mem_append_left _ hg)) hrem_le)
+      le_trans (elem_bitEncode_le_list_bitEncode (zr _ hg)) hrem_le)
     have hmul : done.length * (6 * N + 3) ≤ N * (6 * N + 3) :=
-      Nat.mul_le_mul_right _ hdone_len
-    simp only [B, Polynomial.eval_mul, Polynomial.eval_add, Polynomial.eval_C, Polynomial.eval_X]
+      xb _ hdone_len
+    simp only [B, zo, zh, zk, zi]
     exact le_trans hbound hmul
 
 /- ### 6. Canonical little-endian binary encoding of `ℕ` and arithmetic combinators -/
@@ -3194,7 +3205,7 @@ private lemma ofBitsLE_inj_canonical {xs ys : List Bool}
       change 0 = ofBitsLE ys at heq
       omega
   | cons a xs ih =>
-    have hxl : (a :: xs).getLast? = some true := hx.resolve_left (List.cons_ne_nil _ _)
+    have hxl : (a :: xs).getLast? = some true := hx.resolve_left (x4 _ _)
     rcases hy with rfl | hyl
     · exfalso
       have hpos := ofBitsLE_pos_of_getLast_true hxl
@@ -3226,7 +3237,7 @@ lemma ofBitsLE_lt_two_pow (bs : List Bool) : ofBitsLE bs < 2 ^ bs.length := by
   | nil => simp [ofBitsLE]
   | cons b bs ih =>
     have hb : b.toNat ≤ 1 := by cases b <;> decide
-    simp only [ofBitsLE, List.length_cons, Nat.pow_succ]
+    simp only [ofBitsLE, z3, xm]
     omega
 
 lemma two_pow_pred_le_of_getLast_true {bs : List Bool} (h : bs.getLast? = some true) :
@@ -3241,8 +3252,8 @@ lemma two_pow_pred_le_of_getLast_true {bs : List Bool} (h : bs.getLast? = some t
       · simp [ofBitsLE]
     | cons c cs =>
       have h1 := ih h
-      simp only [List.length_cons, Nat.add_sub_cancel, ofBitsLE] at h1 ⊢
-      rw [Nat.pow_succ]
+      simp only [z3, Nat.add_sub_cancel, ofBitsLE] at h1 ⊢
+      rw [xm]
       omega
 
 lemma encodeNat_length_le_of_lt_two_pow (n m : ℕ) (h : n < 2 ^ m) :
@@ -3252,18 +3263,18 @@ lemma encodeNat_length_le_of_lt_two_pow (n m : ℕ) (h : n < 2 ^ m) :
   · have h1 := two_pow_pred_le_of_getLast_true hlast
     rw [ofBitsLE_encodeNat] at h1
     have hne : (encodeNat n).length ≠ 0 :=
-      List.length_pos_iff.mpr (getLast?_ne_nil hlast) |> Nat.ne_of_gt
+      qo.mpr (getLast?_ne_nil hlast) |> Nat.ne_of_gt
     have hlt : (encodeNat n).length - 1 < m :=
-      (Nat.pow_lt_pow_iff_right (by decide : 1 < 2)).mp (lt_of_le_of_lt h1 h)
+      (qh (by decide : 1 < 2)).mp (lt_of_le_of_lt h1 h)
     omega
 
 private lemma ofBitsLE_replicate_false_append (k : ℕ) (bs : List Bool) :
-    ofBitsLE (List.replicate k false ++ bs) = 2 ^ k * ofBitsLE bs := by
+    ofBitsLE (zq k false ++ bs) = 2 ^ k * ofBitsLE bs := by
   induction k with
   | zero => simp
   | succ k ih =>
-    simp only [List.replicate_succ, List.cons_append, ofBitsLE, Bool.toNat_false, zero_add, ih,
-      Nat.pow_succ]
+    simp only [xe, zv, ofBitsLE, qt, zero_add, ih,
+      xm]
     ring
 
 private lemma getLast?_append_of_ne_nil {α : Type*} (xs : List α) {ys : List α} (hys : ys ≠ []) :
@@ -3271,10 +3282,10 @@ private lemma getLast?_append_of_ne_nil {α : Type*} (xs : List α) {ys : List �
   induction xs with
   | nil => rfl
   | cons a xs ih =>
-    rw [List.cons_append, getLast?_cons_nonempty _ (List.append_ne_nil_of_right_ne_nil xs hys), ih]
+    rw [zv, getLast?_cons_nonempty _ (List.append_ne_nil_of_right_ne_nil xs hys), ih]
 
 private lemma encodeNat_pos_decomp {n : ℕ} (hn : n ≠ 0) :
-    encodeNat n = List.replicate (padicValNat 2 n) false ++ encodeNat (n.divMaxPow 2) ∧
+    encodeNat n = zq (padicValNat 2 n) false ++ encodeNat (n.divMaxPow 2) ∧
       ∃ tail, encodeNat (n.divMaxPow 2) = true :: tail := by
   let v := padicValNat 2 n
   let u := n.divMaxPow 2
@@ -3299,7 +3310,7 @@ private lemma encodeNat_pos_decomp {n : ℕ} (hn : n ≠ 0) :
     refine ⟨?_, tail, rfl⟩
     apply encodeNat_eq_of_ofBitsLE
     · right
-      rw [getLast?_append_of_ne_nil _ (List.cons_ne_nil _ _)]
+      rw [getLast?_append_of_ne_nil _ (x4 _ _)]
       exact hulast
     · rw [ofBitsLE_replicate_false_append, ofBitsLE, hb_val]
       exact hfac
@@ -3313,11 +3324,11 @@ private lemma encodeNat_divMaxPow2 (n : ℕ) :
     induction (padicValNat 2 n) with
     | zero => rfl
     | succ k ih =>
-      rw [List.replicate_succ, List.cons_append]
+      rw [xe, zv]
       dsimp only [List.dropWhile]
       exact ih
 
-private lemma encodeNat_ones (m : ℕ) : encodeNat (2 ^ m - 1) = List.replicate m true := by
+private lemma encodeNat_ones (m : ℕ) : encodeNat (2 ^ m - 1) = zq m true := by
   apply encodeNat_eq_of_ofBitsLE
   · cases m with
     | zero => exact Or.inl rfl
@@ -3326,12 +3337,12 @@ private lemma encodeNat_ones (m : ℕ) : encodeNat (2 ^ m - 1) = List.replicate 
       induction k with
       | zero => rfl
       | succ k ih =>
-        rw [List.replicate_succ, getLast?_cons_nonempty _ (by simp)]
+        rw [xe, getLast?_cons_nonempty _ (by simp)]
         exact ih
   · induction m with
     | zero => rfl
     | succ k ih =>
-      rw [List.replicate_succ, ofBitsLE, Bool.toNat_true, ih, Nat.pow_succ]
+      rw [xe, ofBitsLE, qw, ih, xm]
       have hpos : 1 ≤ 2 ^ k := Nat.one_le_pow k 2 (by decide)
       omega
 
@@ -3377,18 +3388,18 @@ private lemma addBits_getLast_true (c : Bool) (xs ys : List Bool)
       · contradiction
       · contradiction
     | cons y ys ihy =>
-      have hyl : (y :: ys).getLast? = some true := hy.resolve_left (List.cons_ne_nil _ _)
+      have hyl : (y :: ys).getLast? = some true := hy.resolve_left (x4 _ _)
       cases ys with
       | nil =>
         have hy_true : y = true := by cases y; cases hyl; rfl
         subst hy_true
         cases c <;> simp [addBits]
       | cons y2 ys2 =>
-        have hrec := ihy (y && c) (Or.inr (Or.inr (List.cons_ne_nil _ _))) (Or.inr hyl)
+        have hrec := ihy (y && c) (Or.inr (Or.inr (x4 _ _))) (Or.inr hyl)
         rw [addBits, getLast?_cons_nonempty _ (getLast?_ne_nil hrec)]
         exact hrec
   | cons x xs ihx =>
-    have hxl : (x :: xs).getLast? = some true := hx.resolve_left (List.cons_ne_nil _ _)
+    have hxl : (x :: xs).getLast? = some true := hx.resolve_left (x4 _ _)
     cases ys with
     | nil =>
       cases xs with
@@ -3397,12 +3408,12 @@ private lemma addBits_getLast_true (c : Bool) (xs ys : List Bool)
         subst hx_true
         cases c <;> simp [addBits]
       | cons x2 xs2 =>
-        have hrec := ihx (x && c) [] (Or.inr (Or.inl (List.cons_ne_nil _ _)))
+        have hrec := ihx (x && c) [] (Or.inr (Or.inl (x4 _ _)))
           (Or.inr hxl) (Or.inl rfl)
         rw [addBits, getLast?_cons_nonempty _ (getLast?_ne_nil hrec)]
         exact hrec
     | cons y ys =>
-      have hyl : (y :: ys).getLast? = some true := hy.resolve_left (List.cons_ne_nil _ _)
+      have hyl : (y :: ys).getLast? = some true := hy.resolve_left (x4 _ _)
       cases xs with
       | nil =>
         cases ys with
@@ -3413,12 +3424,12 @@ private lemma addBits_getLast_true (c : Bool) (xs ys : List Bool)
           cases c <;> simp [addBits]
         | cons y2 ys2 =>
           have hrec := ihx ((x && y) || (x && c) || (y && c)) (y2 :: ys2)
-            (Or.inr (Or.inr (List.cons_ne_nil _ _))) (Or.inl rfl) (Or.inr hyl)
+            (Or.inr (Or.inr (x4 _ _))) (Or.inl rfl) (Or.inr hyl)
           rw [addBits, getLast?_cons_nonempty _ (getLast?_ne_nil hrec)]
           exact hrec
       | cons x2 xs2 =>
         have hrec := ihx ((x && y) || (x && c) || (y && c)) ys
-          (Or.inr (Or.inl (List.cons_ne_nil _ _))) (Or.inr hxl) (tail_canonical hyl)
+          (Or.inr (Or.inl (x4 _ _))) (Or.inr hxl) (tail_canonical hyl)
         rw [addBits, getLast?_cons_nonempty _ (getLast?_ne_nil hrec)]
         exact hrec
 
@@ -3434,7 +3445,7 @@ private lemma encodeNat_add (a b : ℕ) :
     apply encodeNat_eq_of_ofBitsLE
     · exact Or.inr (addBits_getLast_true false _ _ hne
         (encodeNat_canonical a) (encodeNat_canonical b))
-    · rw [ofBitsLE_addBits, Bool.toNat_false, zero_add, ofBitsLE_encodeNat, ofBitsLE_encodeNat]
+    · rw [ofBitsLE_addBits, qt, zero_add, ofBitsLE_encodeNat, ofBitsLE_encodeNat]
 
 private abbrev addNatTM : FinTM2 where
   K := Fin 3
@@ -3491,44 +3502,44 @@ private lemma add_p0 (xs rest acc : List Bool) :
       some (mkAddCfg (some 1) false rest (xs.reverse ++ acc) []) := by
   induction xs generalizing acc with
   | nil =>
-    rw [List.length_nil, zero_add, Function.iterate_one, flip_bind_some]
+    rw [z8, zero_add, z4, flip_bind_some]
     change TM2.step addNatTM.m ⟨some 0, _, _⟩ = some ⟨some 1, _, _⟩
-    simp only [addNatTM, delimit, List.singleton_append, TM2.step, TM2.stepAux, ↓reduceIte,
-      List.head?_cons, Option.getD_some, Bool.cond_false, List.tail_cons, Option.some.injEq,
+    simp only [addNatTM, delimit, z5, TM2.step, TM2.stepAux, ↓reduceIte,
+      zj, zg, zm, zl, z7,
       TM2.Cfg.mk.injEq, true_and]
     funext i; fin_cases i <;> simp
   | cons b xs ih =>
     have hstep : addNatTM.step (mkAddCfg (some 0) false (delimit (b :: xs) ++ rest) acc []) =
         some (mkAddCfg (some 0) false (delimit xs ++ rest) (b :: acc) []) := by
       change TM2.step addNatTM.m ⟨some 0, _, _⟩ = some ⟨some 0, _, _⟩
-      simp only [addNatTM, delimit, List.cons_append, TM2.step, TM2.stepAux, Function.update_self,
-        ↓reduceIte, List.head?_cons, Option.getD_some, Bool.cond_true, List.tail_cons,
-        Option.some.injEq, TM2.Cfg.mk.injEq, true_and]
+      simp only [addNatTM, delimit, zv, TM2.step, TM2.stepAux, zp,
+        ↓reduceIte, zj, zg, zn, zl,
+        z7, TM2.Cfg.mk.injEq, true_and]
       funext i; fin_cases i <;> simp
-    rw [List.length_cons, Function.iterate_succ_apply, flip_bind_some, hstep, ih,
-      List.reverse_cons, List.append_assoc, List.singleton_append]
+    rw [z3, z0, flip_bind_some, hstep, ih,
+      zc, za, z5]
 
 private lemma add_p1 (zs s0 acc : List Bool) :
     (flip bind addNatTM.step)^[zs.length + 1] (some (mkAddCfg (some 1) false s0 zs acc)) =
       some (mkAddCfg (some 2) false s0 [] (zs.reverse ++ acc)) := by
   induction zs generalizing acc with
   | nil =>
-    rw [List.length_nil, zero_add, Function.iterate_one, flip_bind_some]
+    rw [z8, zero_add, z4, flip_bind_some]
     change TM2.step addNatTM.m ⟨some 1, _, _⟩ = some ⟨some 2, _, _⟩
     simp only [addNatTM, TM2.step, TM2.stepAux, show (1 : Fin 3) ≠ 0 by decide, ↓reduceIte,
-      List.head?_nil, Option.isSome_none, Bool.cond_false, List.tail_nil, List.reverse_nil,
-      List.nil_append, Option.some.injEq, TM2.Cfg.mk.injEq, true_and]
+      x1, zy, zm, x3, x8,
+      zw, z7, TM2.Cfg.mk.injEq, true_and]
     funext i; fin_cases i <;> simp
   | cons b zs ih =>
     have hstep : addNatTM.step (mkAddCfg (some 1) false s0 (b :: zs) acc) =
         some (mkAddCfg (some 1) false s0 zs (b :: acc)) := by
       change TM2.step addNatTM.m ⟨some 1, _, _⟩ = some ⟨some 1, _, _⟩
       simp only [addNatTM, TM2.step, TM2.stepAux, show (1 : Fin 3) ≠ 0 by decide, ↓reduceIte,
-        List.head?_cons, Option.isSome_some, Bool.cond_true, List.tail_cons, Option.getD_some,
-        Option.some.injEq, TM2.Cfg.mk.injEq, true_and]
+        zj, zx, zn, zl, zg,
+        z7, TM2.Cfg.mk.injEq, true_and]
       funext i; fin_cases i <;> simp
-    rw [List.length_cons, Function.iterate_succ_apply, flip_bind_some, hstep, ih,
-      List.reverse_cons, List.append_assoc, List.singleton_append]
+    rw [z3, z0, flip_bind_some, hstep, ih,
+      zc, za, z5]
 
 private lemma add_p2 (c : Bool) (xs ys acc : List Bool) :
     (flip bind addNatTM.step)^[max xs.length ys.length + 1]
@@ -3538,7 +3549,7 @@ private lemma add_p2 (c : Bool) (xs ys acc : List Bool) :
   | nil =>
     induction ys generalizing c acc with
     | nil =>
-      rw [List.length_nil, max_self, zero_add, Function.iterate_one, flip_bind_some]
+      rw [z8, max_self, zero_add, z4, flip_bind_some]
       cases c <;>
         (change TM2.step addNatTM.m ⟨some 2, _, _⟩ = some ⟨some 3, _, _⟩
          simp [addNatTM, addBits, TM2.step, TM2.stepAux]
@@ -3549,11 +3560,11 @@ private lemma add_p2 (c : Bool) (xs ys acc : List Bool) :
         change TM2.step addNatTM.m ⟨some 2, _, _⟩ = some ⟨some 2, _, _⟩
         simp [addNatTM, TM2.step, TM2.stepAux]
         funext i; fin_cases i <;> simp
-      rw [List.length_nil, List.length_cons, Nat.zero_max, Function.iterate_succ_apply,
+      rw [z8, z3, xz, z0,
         flip_bind_some, hstep]
       have hrec := ihy (y && c) (xor y c :: acc)
-      rw [List.length_nil, Nat.zero_max] at hrec
-      rw [hrec, addBits, List.reverse_cons, List.append_assoc, List.singleton_append]
+      rw [z8, xz] at hrec
+      rw [hrec, addBits, zc, za, z5]
   | cons x xs ihx =>
     cases ys with
     | nil =>
@@ -3562,11 +3573,11 @@ private lemma add_p2 (c : Bool) (xs ys acc : List Bool) :
         change TM2.step addNatTM.m ⟨some 2, _, _⟩ = some ⟨some 2, _, _⟩
         simp [addNatTM, TM2.step, TM2.stepAux]
         funext i; fin_cases i <;> simp
-      rw [List.length_cons, List.length_nil, Nat.max_zero, Function.iterate_succ_apply,
+      rw [z3, z8, q0, z0,
         flip_bind_some, hstep]
       have hrec := ihx (x && c) [] (xor x c :: acc)
-      rw [List.length_nil, Nat.max_zero] at hrec
-      rw [hrec, addBits, List.reverse_cons, List.append_assoc, List.singleton_append]
+      rw [z8, q0] at hrec
+      rw [hrec, addBits, zc, za, z5]
     | cons y ys =>
       have hstep : addNatTM.step (mkAddCfg (some 2) c (y :: ys) acc (x :: xs)) =
           some (mkAddCfg (some 2) ((x && y) || (x && c) || (y && c)) ys
@@ -3574,31 +3585,31 @@ private lemma add_p2 (c : Bool) (xs ys acc : List Bool) :
         change TM2.step addNatTM.m ⟨some 2, _, _⟩ = some ⟨some 2, _, _⟩
         simp [addNatTM, TM2.step, TM2.stepAux]
         funext i; fin_cases i <;> simp
-      rw [List.length_cons, List.length_cons, Nat.succ_max_succ, Function.iterate_succ_apply,
-        flip_bind_some, hstep, ihx, addBits, List.reverse_cons, List.append_assoc,
-        List.singleton_append]
+      rw [z3, z3, qe, z0,
+        flip_bind_some, hstep, ihx, addBits, zc, za,
+        z5]
 
 private lemma add_p3 (zs acc : List Bool) :
     (flip bind addNatTM.step)^[zs.length + 1] (some (mkAddCfg (some 3) false acc zs [])) =
       some (mkAddCfg none false (zs.reverse ++ acc) [] []) := by
   induction zs generalizing acc with
   | nil =>
-    rw [List.length_nil, zero_add, Function.iterate_one, flip_bind_some]
+    rw [z8, zero_add, z4, flip_bind_some]
     change TM2.step addNatTM.m ⟨some 3, _, _⟩ = some ⟨none, _, _⟩
     simp only [addNatTM, TM2.step, TM2.stepAux, show (1 : Fin 3) ≠ 0 by decide, ↓reduceIte,
-      List.head?_nil, Option.isSome_none, Bool.cond_false, List.tail_nil, List.reverse_nil,
-      List.nil_append, Option.some.injEq, TM2.Cfg.mk.injEq, true_and]
+      x1, zy, zm, x3, x8,
+      zw, z7, TM2.Cfg.mk.injEq, true_and]
     funext i; fin_cases i <;> simp
   | cons b zs ih =>
     have hstep : addNatTM.step (mkAddCfg (some 3) false acc (b :: zs) []) =
         some (mkAddCfg (some 3) false (b :: acc) zs []) := by
       change TM2.step addNatTM.m ⟨some 3, _, _⟩ = some ⟨some 3, _, _⟩
       simp only [addNatTM, TM2.step, TM2.stepAux, show (1 : Fin 3) ≠ 0 by decide, ↓reduceIte,
-        List.head?_cons, Option.isSome_some, Bool.cond_true, List.tail_cons, Option.getD_some,
-        Option.some.injEq, TM2.Cfg.mk.injEq, true_and]
+        zj, zx, zn, zl, zg,
+        z7, TM2.Cfg.mk.injEq, true_and]
       funext i; fin_cases i <;> simp
-    rw [List.length_cons, Function.iterate_succ_apply, flip_bind_some, hstep, ih,
-      List.reverse_cons, List.append_assoc, List.singleton_append]
+    rw [z3, z0, flip_bind_some, hstep, ih,
+      zc, za, z5]
 
 private lemma addBits_length_le (c : Bool) (xs ys : List Bool) :
     (addBits c xs ys).length ≤ max xs.length ys.length + 1 := by
@@ -3608,17 +3619,17 @@ private lemma addBits_length_le (c : Bool) (xs ys : List Bool) :
     | nil => cases c <;> simp [addBits]
     | cons y ys ihy =>
       have h1 := ihy (y && c)
-      simp only [addBits, List.length_nil, List.length_cons, Nat.zero_max] at h1 ⊢
+      simp only [addBits, z8, z3, xz] at h1 ⊢
       omega
   | cons x xs ihx =>
     cases ys with
     | nil =>
       have h1 := ihx (x && c) []
-      simp only [addBits, List.length_cons, List.length_nil, Nat.max_zero] at h1 ⊢
+      simp only [addBits, z3, z8, q0] at h1 ⊢
       omega
     | cons y ys =>
       have h1 := ihx ((x && y) || (x && c) || (y && c)) ys
-      simp only [addBits, List.length_cons, Nat.succ_max_succ]
+      simp only [addBits, z3, qe]
       omega
 
 theorem isPolyTime_addNat : IsPolyTime (fun p : ℕ × ℕ => p.1 + p.2) := by
@@ -3626,29 +3637,29 @@ theorem isPolyTime_addNat : IsPolyTime (fun p : ℕ × ℕ => p.1 + p.2) := by
     tm := addNatTM
     inputAlphabet := Equiv.refl Bool
     outputAlphabet := Equiv.refl Bool
-    time := Polynomial.C 4 * Polynomial.X + Polynomial.C 5
+    time := z9 4 * ze + z9 5
     outputsFun := fun ⟨a, b⟩ => ?_
   }⟩
   let A := encodeNat a
   let B := encodeNat b
   let S := addBits false A B
-  change TM2OutputsInTime addNatTM (List.map (Equiv.refl Bool).invFun (delimit A ++ B))
-    (some (List.map (Equiv.refl Bool).invFun (encodeNat (a + b))))
-    ((Polynomial.C 4 * Polynomial.X + Polynomial.C 5).eval (delimit A ++ B).length)
+  change TM2OutputsInTime addNatTM (zu (Equiv.refl Bool).invFun (delimit A ++ B))
+    (some (zu (Equiv.refl Bool).invFun (encodeNat (a + b))))
+    ((z9 4 * ze + z9 5).eval (delimit A ++ B).length)
   rw [encodeNat_add]
-  simp only [Equiv.refl, List.map_id]
+  simp only [Equiv.refl, xa]
   have hinit : initList addNatTM (delimit A ++ B) = mkAddCfg (some 0) false (delimit A ++ B) [] [] := by
     dsimp [initList, mkAddCfg, addNatTM]; congr 1; funext i; fin_cases i <;> rfl
   have hhalt : mkAddCfg none false S [] [] = haltList addNatTM S := by
     dsimp [haltList, mkAddCfg, addNatTM]; congr 1; funext i; fin_cases i <;> rfl
   have hp0 := add_p0 A B []
-  rw [List.append_nil, ← hinit] at hp0
+  rw [zf, ← hinit] at hp0
   have hp1 := add_p1 A.reverse B []
-  rw [List.reverse_reverse, List.append_nil] at hp1
+  rw [zt, zf] at hp1
   have hp2 := add_p2 false A B []
-  rw [List.append_nil] at hp2
+  rw [zf] at hp2
   have hp3 := add_p3 S.reverse []
-  rw [List.reverse_reverse, List.append_nil, hhalt] at hp3
+  rw [zt, zf, hhalt] at hp3
   let e01 := EvalsTo.trans addNatTM.step _ _ _
     ⟨A.length + 1, hp0⟩ ⟨A.reverse.length + 1, hp1⟩
   let e23 := EvalsTo.trans addNatTM.step _ _ _
@@ -3657,8 +3668,8 @@ theorem isPolyTime_addNat : IsPolyTime (fun p : ℕ × ℕ => p.1 + p.2) := by
   refine ⟨eAll, ?_⟩
   dsimp only [eAll, e01, e23, EvalsTo.trans]
   have hSlen : S.length ≤ max A.length B.length + 1 := addBits_length_le false A B
-  simp only [List.length_reverse, List.length_append, length_delimit, Polynomial.eval_add,
-    Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_X]
+  simp only [zz, z6, length_delimit, zh,
+    zo, zk, zi]
   omega
 
 /- #### 6b. `bitsMSB` and `isPolyTime_mulNat` -/
@@ -3690,22 +3701,22 @@ private lemma msb_eval (xs : List Bool) (acc : List Bool) :
       some (mkMSB none [] (bitEncode xs.reverse ++ acc)) := by
   induction xs generalizing acc with
   | nil =>
-    rw [List.length_nil, zero_add, Function.iterate_one, flip_bind_some]
+    rw [z8, zero_add, z4, flip_bind_some]
     change TM2.step bitsMSBTM.m ⟨some (), none, _⟩ = some ⟨none, none, _⟩
-    simp only [bitsMSBTM, TM2.step, TM2.stepAux, ↓reduceIte, List.head?_nil, Option.isSome_none,
-      Bool.cond_false, List.tail_nil, List.reverse_nil, bitEncode_nil, List.nil_append,
-      Option.some.injEq, TM2.Cfg.mk.injEq, true_and]
+    simp only [bitsMSBTM, TM2.step, TM2.stepAux, ↓reduceIte, x1, zy,
+      zm, x3, x8, bitEncode_nil, zw,
+      z7, TM2.Cfg.mk.injEq, true_and]
     funext i; fin_cases i <;> simp
   | cons b xs ih =>
     have hstep : bitsMSBTM.step (mkMSB (some ()) (b :: xs) acc) =
         some (mkMSB (some ()) xs ([true, b, false] ++ acc)) := by
       change TM2.step bitsMSBTM.m ⟨some (), none, _⟩ = some ⟨some (), none, _⟩
-      simp only [bitsMSBTM, TM2.step, TM2.stepAux, ↓reduceIte, List.head?_cons, Option.isSome_some,
-        Bool.cond_true, List.tail_cons, Option.getD_some, List.cons_append, List.nil_append,
-        Option.some.injEq, TM2.Cfg.mk.injEq, true_and]
+      simp only [bitsMSBTM, TM2.step, TM2.stepAux, ↓reduceIte, zj, zx,
+        zn, zl, zg, zv, zw,
+        z7, TM2.Cfg.mk.injEq, true_and]
       funext i; fin_cases i <;> simp
-    rw [List.length_cons, Function.iterate_succ_apply, flip_bind_some, hstep, ih,
-      List.reverse_cons, bitEncode_append, List.append_assoc, bitEncode_singleton]
+    rw [z3, z0, flip_bind_some, hstep, ih,
+      zc, bitEncode_append, za, bitEncode_singleton]
     rfl
 
 theorem isPolyTime_bitsMSB : IsPolyTime (fun n : ℕ => (encodeNat n).reverse) := by
@@ -3713,21 +3724,21 @@ theorem isPolyTime_bitsMSB : IsPolyTime (fun n : ℕ => (encodeNat n).reverse) :
     tm := bitsMSBTM
     inputAlphabet := Equiv.refl Bool
     outputAlphabet := Equiv.refl Bool
-    time := Polynomial.X + Polynomial.C 1
+    time := ze + z9 1
     outputsFun := fun n => ?_
   }⟩
   let X := encodeNat n
-  change TM2OutputsInTime bitsMSBTM (List.map (Equiv.refl Bool).invFun X)
-    (some (List.map (Equiv.refl Bool).invFun (bitEncode X.reverse)))
-    ((Polynomial.X + Polynomial.C 1).eval X.length)
-  simp only [Equiv.refl, List.map_id]
+  change TM2OutputsInTime bitsMSBTM (zu (Equiv.refl Bool).invFun X)
+    (some (zu (Equiv.refl Bool).invFun (bitEncode X.reverse)))
+    ((ze + z9 1).eval X.length)
+  simp only [Equiv.refl, xa]
   have hinit : initList bitsMSBTM X = mkMSB (some ()) X [] := rfl
   have hhalt : mkMSB none [] (bitEncode X.reverse) = haltList bitsMSBTM (bitEncode X.reverse) := by
     dsimp [haltList, mkMSB, bitsMSBTM]; congr 1; funext i; fin_cases i <;> rfl
   have hp := msb_eval X []
-  rw [List.append_nil, hhalt] at hp
+  rw [zf, hhalt] at hp
   refine ⟨⟨X.length + 1, by rw [hinit]; exact hp⟩, ?_⟩
-  simp only [Polynomial.eval_add, Polynomial.eval_X, Polynomial.eval_C]
+  simp only [zh, zi, zk]
   omega
 
 private def ofBitsMSB (bs : List Bool) : ℕ :=
@@ -3739,7 +3750,7 @@ private lemma foldl_horner_mul (a : ℕ) (bs : List Bool) (q : ℕ) :
   induction bs generalizing q with
   | nil => rfl
   | cons bit bs ih =>
-    simp only [List.foldl_cons]
+    simp only [x0]
     have hstep : (a * q + a * q) + (if bit then a else 0) = a * (2 * q + bit.toNat) := by
       cases bit <;> simp <;> ring
     rw [hstep, ih]
@@ -3749,7 +3760,7 @@ private lemma ofBitsMSB_reverse (bs : List Bool) : ofBitsMSB bs.reverse = ofBits
   induction bs with
   | nil => rfl
   | cons b bs ih =>
-    rw [List.reverse_cons, List.foldl_append, List.foldl_cons, List.foldl_nil, ih, ofBitsLE]
+    rw [zc, qq, x0, xq, ih, ofBitsLE]
     omega
 
 private lemma ofBitsMSB_lt_two_pow (bs : List Bool) : ofBitsMSB bs < 2 ^ bs.length := by
@@ -3764,9 +3775,9 @@ private lemma ofBitsMSB_lt_two_pow (bs : List Bool) : ofBitsMSB bs < 2 ^ bs.leng
       | nil => intro k q hq; simpa using hq
       | cons b ys ih =>
         intro k q hq
-        simp only [List.foldl_cons, List.length_cons]
+        simp only [x0, z3]
         have hb : b.toNat ≤ 1 := by cases b <;> decide
-        have hq' : 2 * q + b.toNat < 2 ^ (k + 1) := by rw [Nat.pow_succ]; omega
+        have hq' : 2 * q + b.toNat < 2 ^ (k + 1) := by rw [xm]; omega
         have hrec := ih (k + 1) (2 * q + b.toNat) hq'
         have heq : k + 1 + ys.length = k + (ys.length + 1) := by omega
         rwa [heq] at hrec
@@ -3790,7 +3801,7 @@ theorem isPolyTime_mulNat : IsPolyTime (fun p : ℕ × ℕ => p.1 * p.2) := by
     isPolyTime_comp (isPolyTime_pair hAcc2 hAddA) isPolyTime_addNat
   have hFold : IsPolyTime (fun p : ℕ × List Bool =>
       p.2.foldl (fun acc bit => (acc + acc) + (if bit then p.1 else 0)) 0) := by
-    refine isPolyTime_foldlCtx (isPolyTime_const 0) hStep Polynomial.X ?_
+    refine isPolyTime_foldlCtx (isPolyTime_const 0) hStep ze ?_
     intro a done rem
     let N := (bitEncode (a, done ++ rem)).length
     have hval : done.foldl (fun acc bit => (acc + acc) + (if bit then a else 0)) 0 =
@@ -3798,20 +3809,20 @@ theorem isPolyTime_mulNat : IsPolyTime (fun p : ℕ × ℕ => p.1 * p.2) := by
       simpa [ofBitsMSB] using foldl_horner_mul a done 0
     rw [hval, bitEncode_nat_eq]
     apply encodeNat_length_le_of_lt_two_pow
-    simp only [Polynomial.eval_X]
+    simp only [zi]
     have ha : a < 2 ^ (encodeNat a).length := by
       have h1 := ofBitsLE_lt_two_pow (encodeNat a)
       rwa [ofBitsLE_encodeNat] at h1
     have hd : ofBitsMSB done < 2 ^ done.length := ofBitsMSB_lt_two_pow done
     have hmul : a * ofBitsMSB done < 2 ^ ((encodeNat a).length + done.length) := by
-      rw [Nat.pow_add]
+      rw [ql]
       exact Nat.mul_lt_mul'' ha hd
     have hlen : (encodeNat a).length + done.length ≤ N := by
       have h1 := list_length_le_bitEncode_length (done ++ rem)
-      rw [List.length_append] at h1
-      simp only [N, bitEncode_pair, bitEncode_nat_eq, List.length_append, length_delimit]
+      rw [z6] at h1
+      simp only [N, bitEncode_pair, bitEncode_nat_eq, z6, length_delimit]
       omega
-    exact lt_of_lt_of_le hmul (Nat.pow_le_pow_right (by decide : 0 < 2) hlen)
+    exact lt_of_lt_of_le hmul (xo (by decide : 0 < 2) hlen)
   have hMSB2 := isPolyTime_comp (isPolyTime_snd (α := ℕ) (β := ℕ)) isPolyTime_bitsMSB
   have hPrep : IsPolyTime (fun p : ℕ × ℕ => (p.1, (encodeNat p.2).reverse)) :=
     isPolyTime_pair isPolyTime_fst hMSB2
@@ -3845,10 +3856,10 @@ private lemma leBits_spec (xs ys : List Bool) :
       obtain ⟨ht, hf⟩ := ihy
       cases y
       · rw [leBits, leBits]; change leBits true [] ys = _ ∧ leBits false [] ys = _; rw [ht, hf]
-        dsimp only [ofBitsLE, Bool.toNat, cond]
+        dsimp only [ofBitsLE, xn, cond]
         exact ⟨decide_eq_decide.mpr (by omega), decide_eq_decide.mpr (by omega)⟩
       · rw [leBits, leBits]; change leBits true [] ys = _ ∧ leBits true [] ys = _; rw [ht]
-        dsimp only [ofBitsLE, Bool.toNat, cond]
+        dsimp only [ofBitsLE, xn, cond]
         exact ⟨decide_eq_decide.mpr (by omega), decide_eq_decide.mpr (by omega)⟩
   | cons x xs ihx =>
     cases ys with
@@ -3856,25 +3867,25 @@ private lemma leBits_spec (xs ys : List Bool) :
       obtain ⟨ht, hf⟩ := ihx []
       cases x
       · rw [leBits, leBits]; change leBits true xs [] = _ ∧ leBits false xs [] = _; rw [ht, hf]
-        dsimp only [ofBitsLE, Bool.toNat, cond]
+        dsimp only [ofBitsLE, xn, cond]
         exact ⟨decide_eq_decide.mpr (by omega), decide_eq_decide.mpr (by omega)⟩
       · rw [leBits, leBits]; change leBits false xs [] = _ ∧ leBits false xs [] = _; rw [hf]
-        dsimp only [ofBitsLE, Bool.toNat, cond]
+        dsimp only [ofBitsLE, xn, cond]
         exact ⟨decide_eq_decide.mpr (by omega), decide_eq_decide.mpr (by omega)⟩
     | cons y ys =>
       obtain ⟨ht, hf⟩ := ihx ys
       cases x <;> cases y
       · rw [leBits, leBits]; change leBits true xs ys = _ ∧ leBits false xs ys = _; rw [ht, hf]
-        dsimp only [ofBitsLE, Bool.toNat, cond]
+        dsimp only [ofBitsLE, xn, cond]
         exact ⟨decide_eq_decide.mpr (by omega), decide_eq_decide.mpr (by omega)⟩
       · rw [leBits, leBits]; change leBits true xs ys = _ ∧ leBits true xs ys = _; rw [ht]
-        dsimp only [ofBitsLE, Bool.toNat, cond]
+        dsimp only [ofBitsLE, xn, cond]
         exact ⟨decide_eq_decide.mpr (by omega), decide_eq_decide.mpr (by omega)⟩
       · rw [leBits, leBits]; change leBits false xs ys = _ ∧ leBits false xs ys = _; rw [hf]
-        dsimp only [ofBitsLE, Bool.toNat, cond]
+        dsimp only [ofBitsLE, xn, cond]
         exact ⟨decide_eq_decide.mpr (by omega), decide_eq_decide.mpr (by omega)⟩
       · rw [leBits, leBits]; change leBits true xs ys = _ ∧ leBits false xs ys = _; rw [ht, hf]
-        dsimp only [ofBitsLE, Bool.toNat, cond]
+        dsimp only [ofBitsLE, xn, cond]
         exact ⟨decide_eq_decide.mpr (by omega), decide_eq_decide.mpr (by omega)⟩
 
 private abbrev leNatTM : FinTM2 where
@@ -3922,44 +3933,44 @@ private lemma le_p0 (xs rest acc : List Bool) :
       some (mkLeCfg (some 1) true rest (xs.reverse ++ acc) []) := by
   induction xs generalizing acc with
   | nil =>
-    rw [List.length_nil, zero_add, Function.iterate_one, flip_bind_some]
+    rw [z8, zero_add, z4, flip_bind_some]
     change TM2.step leNatTM.m ⟨some 0, _, _⟩ = some ⟨some 1, _, _⟩
-    simp only [leNatTM, delimit, List.singleton_append, TM2.step, TM2.stepAux, ↓reduceIte,
-      List.head?_cons, Option.getD_some, Bool.cond_false, List.tail_cons, Option.some.injEq,
+    simp only [leNatTM, delimit, z5, TM2.step, TM2.stepAux, ↓reduceIte,
+      zj, zg, zm, zl, z7,
       TM2.Cfg.mk.injEq, true_and]
     funext i; fin_cases i <;> simp
   | cons b xs ih =>
     have hstep : leNatTM.step (mkLeCfg (some 0) true (delimit (b :: xs) ++ rest) acc []) =
         some (mkLeCfg (some 0) true (delimit xs ++ rest) (b :: acc) []) := by
       change TM2.step leNatTM.m ⟨some 0, _, _⟩ = some ⟨some 0, _, _⟩
-      simp only [leNatTM, delimit, List.cons_append, TM2.step, TM2.stepAux, Function.update_self,
-        ↓reduceIte, List.head?_cons, Option.getD_some, Bool.cond_true, List.tail_cons,
-        Option.some.injEq, TM2.Cfg.mk.injEq, true_and]
+      simp only [leNatTM, delimit, zv, TM2.step, TM2.stepAux, zp,
+        ↓reduceIte, zj, zg, zn, zl,
+        z7, TM2.Cfg.mk.injEq, true_and]
       funext i; fin_cases i <;> simp
-    rw [List.length_cons, Function.iterate_succ_apply, flip_bind_some, hstep, ih,
-      List.reverse_cons, List.append_assoc, List.singleton_append]
+    rw [z3, z0, flip_bind_some, hstep, ih,
+      zc, za, z5]
 
 private lemma le_p1 (zs s0 acc : List Bool) :
     (flip bind leNatTM.step)^[zs.length + 1] (some (mkLeCfg (some 1) true s0 zs acc)) =
       some (mkLeCfg (some 2) true s0 [] (zs.reverse ++ acc)) := by
   induction zs generalizing acc with
   | nil =>
-    rw [List.length_nil, zero_add, Function.iterate_one, flip_bind_some]
+    rw [z8, zero_add, z4, flip_bind_some]
     change TM2.step leNatTM.m ⟨some 1, _, _⟩ = some ⟨some 2, _, _⟩
     simp only [leNatTM, TM2.step, TM2.stepAux, show (1 : Fin 3) ≠ 0 by decide, ↓reduceIte,
-      List.head?_nil, Option.isSome_none, Bool.cond_false, List.tail_nil, List.reverse_nil,
-      List.nil_append, Option.some.injEq, TM2.Cfg.mk.injEq, true_and]
+      x1, zy, zm, x3, x8,
+      zw, z7, TM2.Cfg.mk.injEq, true_and]
     funext i; fin_cases i <;> simp
   | cons b zs ih =>
     have hstep : leNatTM.step (mkLeCfg (some 1) true s0 (b :: zs) acc) =
         some (mkLeCfg (some 1) true s0 zs (b :: acc)) := by
       change TM2.step leNatTM.m ⟨some 1, _, _⟩ = some ⟨some 1, _, _⟩
       simp only [leNatTM, TM2.step, TM2.stepAux, show (1 : Fin 3) ≠ 0 by decide, ↓reduceIte,
-        List.head?_cons, Option.isSome_some, Bool.cond_true, List.tail_cons, Option.getD_some,
-        Option.some.injEq, TM2.Cfg.mk.injEq, true_and]
+        zj, zx, zn, zl, zg,
+        z7, TM2.Cfg.mk.injEq, true_and]
       funext i; fin_cases i <;> simp
-    rw [List.length_cons, Function.iterate_succ_apply, flip_bind_some, hstep, ih,
-      List.reverse_cons, List.append_assoc, List.singleton_append]
+    rw [z3, z0, flip_bind_some, hstep, ih,
+      zc, za, z5]
 
 private lemma le_p2 (res : Bool) (xs ys : List Bool) :
     (flip bind leNatTM.step)^[max xs.length ys.length + 1]
@@ -3969,7 +3980,7 @@ private lemma le_p2 (res : Bool) (xs ys : List Bool) :
   | nil =>
     induction ys generalizing res with
     | nil =>
-      rw [List.length_nil, max_self, zero_add, Function.iterate_one, flip_bind_some]
+      rw [z8, max_self, zero_add, z4, flip_bind_some]
       change TM2.step leNatTM.m ⟨some 2, _, _⟩ = some ⟨none, _, _⟩
       simp [leNatTM, leBits, TM2.step, TM2.stepAux]
       funext i; fin_cases i <;> simp
@@ -3979,10 +3990,10 @@ private lemma le_p2 (res : Bool) (xs ys : List Bool) :
         change TM2.step leNatTM.m ⟨some 2, _, _⟩ = some ⟨some 2, _, _⟩
         simp [leNatTM, TM2.step, TM2.stepAux]
         funext i; fin_cases i <;> simp
-      rw [List.length_nil, List.length_cons, Nat.zero_max, Function.iterate_succ_apply,
+      rw [z8, z3, xz, z0,
         flip_bind_some, hstep]
       have hrec := ihy (if false == y then res else y)
-      rw [List.length_nil, Nat.zero_max] at hrec
+      rw [z8, xz] at hrec
       rw [hrec, leBits]
   | cons x xs ihx =>
     cases ys with
@@ -3992,10 +4003,10 @@ private lemma le_p2 (res : Bool) (xs ys : List Bool) :
         change TM2.step leNatTM.m ⟨some 2, _, _⟩ = some ⟨some 2, _, _⟩
         simp [leNatTM, TM2.step, TM2.stepAux]
         funext i; fin_cases i <;> simp
-      rw [List.length_cons, List.length_nil, Nat.max_zero, Function.iterate_succ_apply,
+      rw [z3, z8, q0, z0,
         flip_bind_some, hstep]
       have hrec := ihx (if x == false then res else false) []
-      rw [List.length_nil, Nat.max_zero] at hrec
+      rw [z8, q0] at hrec
       rw [hrec, leBits]
     | cons y ys =>
       have hstep : leNatTM.step (mkLeCfg (some 2) res (y :: ys) [] (x :: xs)) =
@@ -4003,7 +4014,7 @@ private lemma le_p2 (res : Bool) (xs ys : List Bool) :
         change TM2.step leNatTM.m ⟨some 2, _, _⟩ = some ⟨some 2, _, _⟩
         simp [leNatTM, TM2.step, TM2.stepAux]
         funext i; fin_cases i <;> simp
-      rw [List.length_cons, List.length_cons, Nat.succ_max_succ, Function.iterate_succ_apply,
+      rw [z3, z3, qe, z0,
         flip_bind_some, hstep, ihx, leBits]
 
 theorem isPolyTime_leNat : IsPolyTime (fun p : ℕ × ℕ => decide (p.1 ≤ p.2)) := by
@@ -4011,15 +4022,15 @@ theorem isPolyTime_leNat : IsPolyTime (fun p : ℕ × ℕ => decide (p.1 ≤ p.2
     tm := leNatTM
     inputAlphabet := Equiv.refl Bool
     outputAlphabet := Equiv.refl Bool
-    time := Polynomial.C 3 * Polynomial.X + Polynomial.C 3
+    time := z9 3 * ze + z9 3
     outputsFun := fun ⟨a, b⟩ => ?_
   }⟩
   let A := encodeNat a
   let B := encodeNat b
-  change TM2OutputsInTime leNatTM (List.map (Equiv.refl Bool).invFun (delimit A ++ B))
-    (some (List.map (Equiv.refl Bool).invFun [decide (a ≤ b)]))
-    ((Polynomial.C 3 * Polynomial.X + Polynomial.C 3).eval (delimit A ++ B).length)
-  simp only [Equiv.refl, List.map_id]
+  change TM2OutputsInTime leNatTM (zu (Equiv.refl Bool).invFun (delimit A ++ B))
+    (some (zu (Equiv.refl Bool).invFun [decide (a ≤ b)]))
+    ((z9 3 * ze + z9 3).eval (delimit A ++ B).length)
+  simp only [Equiv.refl, xa]
   have hspec : leBits true A B = decide (a ≤ b) := by
     rw [(leBits_spec A B).1, ofBitsLE_encodeNat, ofBitsLE_encodeNat]
   rw [← hspec]
@@ -4028,17 +4039,17 @@ theorem isPolyTime_leNat : IsPolyTime (fun p : ℕ × ℕ => decide (p.1 ≤ p.2
   have hhalt : mkLeCfg none true [leBits true A B] [] [] = haltList leNatTM [leBits true A B] := by
     dsimp [haltList, mkLeCfg, leNatTM]; congr 1; funext i; fin_cases i <;> rfl
   have hp0 := le_p0 A B []
-  rw [List.append_nil, ← hinit] at hp0
+  rw [zf, ← hinit] at hp0
   have hp1 := le_p1 A.reverse B []
-  rw [List.reverse_reverse, List.append_nil] at hp1
+  rw [zt, zf] at hp1
   have hp2 := le_p2 true A B
   rw [hhalt] at hp2
   let e01 := EvalsTo.trans leNatTM.step _ _ _ ⟨A.length + 1, hp0⟩ ⟨A.reverse.length + 1, hp1⟩
   let eAll := EvalsTo.trans leNatTM.step _ _ _ e01 ⟨max A.length B.length + 1, hp2⟩
   refine ⟨eAll, ?_⟩
   dsimp only [eAll, e01, EvalsTo.trans]
-  simp only [List.length_reverse, List.length_append, length_delimit, Polynomial.eval_add,
-    Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_X]
+  simp only [zz, z6, length_delimit, zh,
+    zo, zk, zi]
   omega
 
 /- #### 6d. `listSum`, `listLength`, unary `pow2`, and binary-search `Nat.sqrt` -/
@@ -4048,11 +4059,11 @@ private lemma foldl_add_eq_sum (xs : List ℕ) (acc : ℕ) :
   induction xs generalizing acc with
   | nil => simp
   | cons x xs ih =>
-    simp only [List.foldl_cons, List.sum_cons, ih]
+    simp only [x0, xv, ih]
     omega
 
 theorem isPolyTime_listSum : IsPolyTime (fun xs : List ℕ => xs.sum) := by
-  let B : Polynomial ℕ := Polynomial.C 2 * Polynomial.X
+  let B : Polynomial ℕ := z9 2 * ze
   have hStep : IsPolyTime (fun q : (Bool × ℕ) × ℕ => q.1.2 + q.2) :=
     isPolyTime_comp
       (isPolyTime_pair (isPolyTime_comp isPolyTime_fst isPolyTime_snd) isPolyTime_snd)
@@ -4063,33 +4074,33 @@ theorem isPolyTime_listSum : IsPolyTime (fun xs : List ℕ => xs.sum) := by
     rw [foldl_add_eq_sum, zero_add, bitEncode_nat_eq]
     let N := (bitEncode (a, done ++ rem)).length
     apply encodeNat_length_le_of_lt_two_pow
-    simp only [B, Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_X]
+    simp only [B, zo, zk, zi]
     have hrem_le : (bitEncode (done ++ rem)).length ≤ N := by
-      simp only [N, bitEncode_pair, List.length_append]; omega
+      simp only [N, bitEncode_pair, z6]; omega
     have hdone_len : done.length ≤ N := by
       have h1 := list_length_le_bitEncode_length (done ++ rem)
-      rw [List.length_append] at h1; omega
+      rw [z6] at h1; omega
     have hsum_le : ∀ sub : List ℕ, (∀ g ∈ sub, g < 2 ^ N) → sub.sum ≤ sub.length * 2 ^ N := by
       intro sub hsub
       induction sub with
       | nil => simp
       | cons g sub ih =>
-        rw [List.sum_cons, List.length_cons, Nat.succ_mul]
-        have hg1 := hsub g List.mem_cons_self
-        have hg2 := ih (fun x hx => hsub x (List.mem_cons_of_mem _ hx))
+        rw [xv, z3, xi]
+        have hg1 := hsub g xr
+        have hg2 := ih (fun x hx => hsub x (xp _ hx))
         omega
     have helem : ∀ g ∈ done, g < 2 ^ N := by
       intro g hg
       have hg_len : (encodeNat g).length ≤ N :=
-        le_trans (elem_bitEncode_le_list_bitEncode (List.mem_append_left _ hg)) hrem_le
+        le_trans (elem_bitEncode_le_list_bitEncode (zr _ hg)) hrem_le
       have hg_lt := ofBitsLE_lt_two_pow (encodeNat g)
       rw [ofBitsLE_encodeNat] at hg_lt
-      exact lt_of_lt_of_le hg_lt (Nat.pow_le_pow_right (by decide : 0 < 2) hg_len)
+      exact lt_of_lt_of_le hg_lt (xo (by decide : 0 < 2) hg_len)
     have h1 : done.sum ≤ done.length * 2 ^ N := hsum_le done helem
-    have h2 : done.length < 2 ^ N := lt_of_le_of_lt hdone_len Nat.lt_two_pow_self
+    have h2 : done.length < 2 ^ N := lt_of_le_of_lt hdone_len xk
     have h3 : done.length * 2 ^ N < 2 ^ N * 2 ^ N :=
       Nat.mul_lt_mul_of_pos_right h2 (Nat.pow_pos (by decide : 0 < 2))
-    rw [show 2 * N = N + N by omega, Nat.pow_add]
+    rw [show 2 * N = N + N by omega, ql]
     exact lt_of_le_of_lt h1 h3
   have hPair : IsPolyTime (fun xs : List ℕ => (false, xs)) :=
     isPolyTime_pair (isPolyTime_const false) isPolyTime_id
@@ -4106,7 +4117,7 @@ theorem isPolyTime_listLength {α : Type} [BitstringEncoding α] :
     funext xs
     induction xs with
     | nil => rfl
-    | cons _ xs ih => simp only [List.map_cons, List.sum_cons, List.length_cons, ih]; omega
+    | cons _ xs ih => simp only [xl, xv, z3, ih]; omega
   exact heq ▸ h1
 
 private def unaryBlocks : ℕ → List Bool
@@ -4114,11 +4125,11 @@ private def unaryBlocks : ℕ → List Bool
   | m + 1 => true :: true :: false :: unaryBlocks m
 
 private lemma bitEncode_replicate_true (m : ℕ) :
-    bitEncode (List.replicate m true) = unaryBlocks m := by
+    bitEncode (zq m true) = unaryBlocks m := by
   induction m with
   | zero => rfl
   | succ m ih =>
-    rw [List.replicate_succ, bitEncode_cons, ih]
+    rw [xe, bitEncode_cons, ih]
     rfl
 
 private abbrev unarySuccTM : FinTM2 where
@@ -4151,39 +4162,39 @@ private lemma unarySucc_eval (xs : List Bool) (k : ℕ) :
       some (mkUSCfg none [] (unaryBlocks (xs.length + 1 + k))) := by
   induction xs generalizing k with
   | nil =>
-    rw [List.length_nil, zero_add, Function.iterate_one, flip_bind_some]
+    rw [z8, zero_add, z4, flip_bind_some]
     change TM2.step unarySuccTM.m ⟨some (), none, _⟩ = some ⟨none, none, _⟩
-    simp only [unarySuccTM, TM2.step, TM2.stepAux, ↓reduceIte, List.head?_nil, Option.isSome_none,
-      Bool.cond_false, List.tail_nil, Nat.add_comm 1 k, unaryBlocks, Option.some.injEq,
+    simp only [unarySuccTM, TM2.step, TM2.stepAux, ↓reduceIte, x1, zy,
+      zm, x3, qa 1 k, unaryBlocks, z7,
       TM2.Cfg.mk.injEq, true_and]
     funext i; fin_cases i <;> simp
   | cons b xs ih =>
     have hstep : unarySuccTM.step (mkUSCfg (some ()) (b :: xs) (unaryBlocks k)) =
         some (mkUSCfg (some ()) xs (unaryBlocks (k + 1))) := by
       change TM2.step unarySuccTM.m ⟨some (), none, _⟩ = some ⟨some (), none, _⟩
-      simp only [unarySuccTM, TM2.step, TM2.stepAux, ↓reduceIte, List.head?_cons,
-        Option.isSome_some, Bool.cond_true, List.tail_cons, unaryBlocks, Option.some.injEq,
+      simp only [unarySuccTM, TM2.step, TM2.stepAux, ↓reduceIte, zj,
+        zx, zn, zl, unaryBlocks, z7,
         TM2.Cfg.mk.injEq, true_and]
       funext i; fin_cases i <;> simp
-    rw [List.length_cons, Function.iterate_succ_apply, flip_bind_some, hstep, ih (k + 1)]
+    rw [z3, z0, flip_bind_some, hstep, ih (k + 1)]
     have heq : xs.length + 1 + (k + 1) = xs.length + 1 + 1 + k := by omega
     rw [heq]
 
 theorem isPolyTime_unaryBitLenSucc {α : Type} [BitstringEncoding α] :
-    IsPolyTime (fun x : α => List.replicate ((bitEncode x).length + 1) true) := by
+    IsPolyTime (fun x : α => zq ((bitEncode x).length + 1) true) := by
   refine ⟨{
     tm := unarySuccTM
     inputAlphabet := Equiv.refl Bool
     outputAlphabet := Equiv.refl Bool
-    time := Polynomial.X + Polynomial.C 1
+    time := ze + z9 1
     outputsFun := fun x => ?_
   }⟩
   let L := bitEncode x
-  change TM2OutputsInTime unarySuccTM (List.map (Equiv.refl Bool).invFun L)
-    (some (List.map (Equiv.refl Bool).invFun (bitEncode (List.replicate (L.length + 1) true))))
-    ((Polynomial.X + Polynomial.C 1).eval L.length)
+  change TM2OutputsInTime unarySuccTM (zu (Equiv.refl Bool).invFun L)
+    (some (zu (Equiv.refl Bool).invFun (bitEncode (zq (L.length + 1) true))))
+    ((ze + z9 1).eval L.length)
   rw [bitEncode_replicate_true]
-  simp only [Equiv.refl, List.map_id]
+  simp only [Equiv.refl, xa]
   have hinit : initList unarySuccTM L = mkUSCfg (some ()) L (unaryBlocks 0) := rfl
   have hhalt : mkUSCfg none [] (unaryBlocks (L.length + 1)) =
       haltList unarySuccTM (unaryBlocks (L.length + 1)) := by
@@ -4191,16 +4202,16 @@ theorem isPolyTime_unaryBitLenSucc {α : Type} [BitstringEncoding α] :
   have hp := unarySucc_eval L 0
   rw [Nat.add_zero, ← hinit, hhalt] at hp
   refine ⟨⟨L.length + 1, hp⟩, ?_⟩
-  simp only [Polynomial.eval_add, Polynomial.eval_X, Polynomial.eval_C]
+  simp only [zh, zi, zk]
   omega
 
 private lemma encodeNat_two_pow (m : ℕ) :
-    encodeNat (2 ^ m) = List.replicate m false ++ [true] := by
+    encodeNat (2 ^ m) = zq m false ++ [true] := by
   apply encodeNat_eq_of_ofBitsLE
   · right
-    rw [getLast?_append_of_ne_nil _ (List.cons_ne_nil _ _)]
+    rw [getLast?_append_of_ne_nil _ (x4 _ _)]
     rfl
-  · rw [ofBitsLE_replicate_false_append, ofBitsLE, ofBitsLE, Bool.toNat_true, mul_zero, add_zero,
+  · rw [ofBitsLE_replicate_false_append, ofBitsLE, ofBitsLE, qw, mul_zero, add_zero,
       mul_one]
 
 private abbrev pow2LenTM : FinTM2 where
@@ -4228,28 +4239,28 @@ private abbrev mkPow2Cfg (l : Option (Fin 2)) (s0 s1 : List Bool) : pow2LenTM.Cf
 
 private lemma pow2Len_p1 (us : List Bool) (k : ℕ) :
     (flip bind pow2LenTM.step)^[us.length + 1]
-      (some (mkPow2Cfg (some 1) (bitEncode us) (List.replicate k false ++ [true]))) =
-      some (mkPow2Cfg none [] (List.replicate (us.length + k) false ++ [true])) := by
+      (some (mkPow2Cfg (some 1) (bitEncode us) (zq k false ++ [true]))) =
+      some (mkPow2Cfg none [] (zq (us.length + k) false ++ [true])) := by
   induction us generalizing k with
   | nil =>
-    rw [List.length_nil, zero_add, Function.iterate_one, flip_bind_some]
+    rw [z8, zero_add, z4, flip_bind_some]
     change TM2.step pow2LenTM.m ⟨some 1, none, _⟩ = some ⟨none, none, _⟩
-    simp only [pow2LenTM, bitEncode_nil, TM2.step, TM2.stepAux, ↓reduceIte, List.head?_nil,
-      Option.isSome_none, Bool.cond_false, List.tail_nil, Option.some.injEq, TM2.Cfg.mk.injEq,
+    simp only [pow2LenTM, bitEncode_nil, TM2.step, TM2.stepAux, ↓reduceIte, x1,
+      zy, zm, x3, z7, TM2.Cfg.mk.injEq,
       true_and]
     funext i; fin_cases i <;> simp
   | cons b us ih =>
     have hstep : pow2LenTM.step
-        (mkPow2Cfg (some 1) (bitEncode (b :: us)) (List.replicate k false ++ [true])) =
-        some (mkPow2Cfg (some 1) (bitEncode us) (List.replicate (k + 1) false ++ [true])) := by
+        (mkPow2Cfg (some 1) (bitEncode (b :: us)) (zq k false ++ [true])) =
+        some (mkPow2Cfg (some 1) (bitEncode us) (zq (k + 1) false ++ [true])) := by
       change TM2.step pow2LenTM.m ⟨some 1, none, _⟩ = some ⟨some 1, none, _⟩
       have hcons : bitEncode (b :: us) = true :: b :: false :: bitEncode us := rfl
       rw [hcons]
-      simp only [pow2LenTM, TM2.step, TM2.stepAux, Function.update_self, ↓reduceIte,
-        List.head?_cons, Option.isSome_some, Bool.cond_true, List.tail_cons, List.replicate_succ,
-        List.cons_append, Option.some.injEq, TM2.Cfg.mk.injEq, true_and]
+      simp only [pow2LenTM, TM2.step, TM2.stepAux, zp, ↓reduceIte,
+        zj, zx, zn, zl, xe,
+        zv, z7, TM2.Cfg.mk.injEq, true_and]
       funext i; fin_cases i <;> simp
-    rw [List.length_cons, Function.iterate_succ_apply, flip_bind_some, hstep, ih (k + 1)]
+    rw [z3, z0, flip_bind_some, hstep, ih (k + 1)]
     have heq : us.length + (k + 1) = us.length + 1 + k := by omega
     rw [heq]
 
@@ -4258,24 +4269,24 @@ theorem isPolyTime_pow2Len : IsPolyTime (fun us : List Bool => 2 ^ us.length) :=
     tm := pow2LenTM
     inputAlphabet := Equiv.refl Bool
     outputAlphabet := Equiv.refl Bool
-    time := Polynomial.X + Polynomial.C 2
+    time := ze + z9 2
     outputsFun := fun us => ?_
   }⟩
   let U := bitEncode us
-  change TM2OutputsInTime pow2LenTM (List.map (Equiv.refl Bool).invFun U)
-    (some (List.map (Equiv.refl Bool).invFun (encodeNat (2 ^ us.length))))
-    ((Polynomial.X + Polynomial.C 2).eval U.length)
+  change TM2OutputsInTime pow2LenTM (zu (Equiv.refl Bool).invFun U)
+    (some (zu (Equiv.refl Bool).invFun (encodeNat (2 ^ us.length))))
+    ((ze + z9 2).eval U.length)
   rw [encodeNat_two_pow]
-  simp only [Equiv.refl, List.map_id]
+  simp only [Equiv.refl, xa]
   have hp0 : (flip bind pow2LenTM.step)^[1] (some (initList pow2LenTM U)) =
-      some (mkPow2Cfg (some 1) U (List.replicate 0 false ++ [true])) := by
-    rw [Function.iterate_one, flip_bind_some]
+      some (mkPow2Cfg (some 1) U (zq 0 false ++ [true])) := by
+    rw [z4, flip_bind_some]
     change TM2.step pow2LenTM.m (initList pow2LenTM U) = _
     simp [pow2LenTM, initList, TM2.step, TM2.stepAux]
     dsimp [mkPow2Cfg]; congr 1; congr 1; funext i; fin_cases i <;> simp
   have hp1 := pow2Len_p1 us 0
-  have hhalt : mkPow2Cfg none [] (List.replicate us.length false ++ [true]) =
-      haltList pow2LenTM (List.replicate us.length false ++ [true]) := by
+  have hhalt : mkPow2Cfg none [] (zq us.length false ++ [true]) =
+      haltList pow2LenTM (zq us.length false ++ [true]) := by
     dsimp [haltList, mkPow2Cfg, pow2LenTM]; congr 1; funext i; fin_cases i <;> rfl
   simp only [add_zero] at hp1
   rw [hhalt] at hp1
@@ -4283,35 +4294,35 @@ theorem isPolyTime_pow2Len : IsPolyTime (fun us : List Bool => 2 ^ us.length) :=
   refine ⟨eAll, ?_⟩
   dsimp only [eAll, EvalsTo.trans]
   have hlen : us.length ≤ U.length := list_length_le_bitEncode_length us
-  simp only [Polynomial.eval_add, Polynomial.eval_X, Polynomial.eval_C]
+  simp only [zh, zi, zk]
   omega
 
 private lemma replicate_flatMap_replicate (a b : ℕ) :
-    (List.replicate a true).flatMap (fun _ => List.replicate b true) =
-      List.replicate (a * b) true := by
+    (zq a true).flatMap (fun _ => zq b true) =
+      zq (a * b) true := by
   induction a with
   | zero => simp
   | succ a ih =>
-    rw [List.replicate_succ, List.flatMap_cons, ih, ← List.replicate_add, Nat.succ_mul,
-      Nat.add_comm]
+    rw [xe, xu, ih, ← List.replicate_add, xi,
+      qa]
 
 theorem isPolyTime_unaryPowSucc {α : Type} [BitstringEncoding α] (d : ℕ) :
-    IsPolyTime (fun x : α => List.replicate (((bitEncode x).length + 1) ^ (d + 1)) true) := by
+    IsPolyTime (fun x : α => zq (((bitEncode x).length + 1) ^ (d + 1)) true) := by
   induction d with
   | zero =>
     simpa only [zero_add, pow_one] using (isPolyTime_unaryBitLenSucc (α := α))
   | succ d ih =>
-    have hBase : IsPolyTime (fun x : α => List.replicate ((bitEncode x).length + 1) true) :=
+    have hBase : IsPolyTime (fun x : α => zq ((bitEncode x).length + 1) true) :=
       isPolyTime_unaryBitLenSucc
     have hMul := isPolyTime_comp
       (isPolyTime_comp (isPolyTime_pair ih hBase) isPolyTime_distribRight)
       (isPolyTime_flatMap isPolyTime_fst)
     have heq : (fun x : α =>
-        ((List.replicate ((bitEncode x).length + 1) true).map (fun b =>
-          (List.replicate (((bitEncode x).length + 1) ^ (d + 1)) true, b))).flatMap Prod.fst) =
-        (fun x : α => List.replicate (((bitEncode x).length + 1) ^ (d + 2)) true) := by
+        ((zq ((bitEncode x).length + 1) true).map (fun b =>
+          (zq (((bitEncode x).length + 1) ^ (d + 1)) true, b))).flatMap Prod.fst) =
+        (fun x : α => zq (((bitEncode x).length + 1) ^ (d + 2)) true) := by
       funext x
-      rw [List.flatMap_map, replicate_flatMap_replicate]
+      rw [qs, replicate_flatMap_replicate]
       congr 1; ring
     exact heq ▸ hMul
 
@@ -4319,9 +4330,9 @@ theorem isPolyTime_pow2BitLenPow {α : Type} [BitstringEncoding α] (d : ℕ) :
     IsPolyTime (fun x : α => 2 ^ (((bitEncode x).length + 1) ^ (d + 1))) := by
   have h1 := isPolyTime_comp (isPolyTime_unaryPowSucc (α := α) d) isPolyTime_pow2Len
   have heq : (fun x : α =>
-      2 ^ (List.replicate (((bitEncode x).length + 1) ^ (d + 1)) true).length) =
+      2 ^ (zq (((bitEncode x).length + 1) ^ (d + 1)) true).length) =
       (fun x : α => 2 ^ (((bitEncode x).length + 1) ^ (d + 1))) := by
-    funext x; rw [List.length_replicate]
+    funext x; rw [q5]
   exact heq ▸ h1
 
 /- #### 6e. Binary-search `isPolyTime_sqrtNat` -/
@@ -4336,8 +4347,8 @@ private lemma foldl_build_revPows (bs : List Bool) :
   induction bs using List.reverseRecOn with
   | nil => rfl
   | append_singleton xs b ih =>
-    rw [List.foldl_append, List.foldl_cons, List.foldl_nil, ih, List.length_append,
-      List.length_singleton, revPows, List.singleton_append, Nat.pow_succ]
+    rw [qq, x0, xq, ih, z6,
+      q4, revPows, z5, xm]
     congr 1
     omega
 
@@ -4346,15 +4357,15 @@ private lemma bitEncode_revPows_len (k N : ℕ) (hk : k ≤ N) :
   induction k with
   | zero => simp [revPows, bitEncode_nil]
   | succ k ih =>
-    rw [revPows, bitEncode_cons, List.length_append, length_delimit, bitEncode_nat_eq,
-      encodeNat_two_pow, List.length_append, List.length_replicate, List.length_singleton,
-      Nat.succ_mul]
+    rw [revPows, bitEncode_cons, z6, length_delimit, bitEncode_nat_eq,
+      encodeNat_two_pow, z6, q5, q4,
+      xi]
     have h1 := ih (by omega)
     nlinarith
 
 theorem isPolyTime_powersDesc : IsPolyTime (fun n : ℕ => revPows (encodeNat n).length) := by
   let B : Polynomial ℕ :=
-    (Polynomial.X + Polynomial.C 1) * (Polynomial.C 2 * Polynomial.X + Polynomial.C 3)
+    (ze + z9 1) * (z9 2 * ze + z9 3)
   have hDouble : IsPolyTime (fun q : (Bool × (ℕ × List ℕ)) × Bool => q.1.2.1 + q.1.2.1) :=
     isPolyTime_comp
       (isPolyTime_pair
@@ -4375,18 +4386,18 @@ theorem isPolyTime_powersDesc : IsPolyTime (fun n : ℕ => revPows (encodeNat n)
     refine isPolyTime_foldlCtx (isPolyTime_const ((1 : ℕ), ([] : List ℕ))) hStep B ?_
     intro a done rem
     let N := (bitEncode (a, done ++ rem)).length
-    rw [foldl_build_revPows, bitEncode_pair, List.length_append, length_delimit, bitEncode_nat_eq,
-      encodeNat_two_pow, List.length_append, List.length_replicate, List.length_singleton]
+    rw [foldl_build_revPows, bitEncode_pair, z6, length_delimit, bitEncode_nat_eq,
+      encodeNat_two_pow, z6, q5, q4]
     have hdone_len : done.length ≤ N := by
       have h1 := list_length_le_bitEncode_length (done ++ rem)
-      rw [List.length_append] at h1
+      rw [z6] at h1
       have h2 : (bitEncode (done ++ rem)).length ≤ N := by
-        simp only [N, bitEncode_pair, List.length_append]; omega
+        simp only [N, bitEncode_pair, z6]; omega
       omega
     have hrev := bitEncode_revPows_len done.length N hdone_len
     have hmul : done.length * (2 * N + 3) ≤ N * (2 * N + 3) :=
-      Nat.mul_le_mul_right _ hdone_len
-    simp only [B, Polynomial.eval_mul, Polynomial.eval_add, Polynomial.eval_C, Polynomial.eval_X]
+      xb _ hdone_len
+    simp only [B, zo, zh, zk, zi]
     nlinarith
   have hPrep : IsPolyTime (fun n : ℕ => (false, (encodeNat n).reverse)) :=
     isPolyTime_pair (isPolyTime_const false) isPolyTime_bitsMSB
@@ -4396,7 +4407,7 @@ theorem isPolyTime_powersDesc : IsPolyTime (fun n : ℕ => revPows (encodeNat n)
         ((1 : ℕ), ([] : List ℕ))).2) =
       (fun n : ℕ => revPows (encodeNat n).length) := by
     funext n
-    rw [foldl_build_revPows, List.length_reverse]
+    rw [foldl_build_revPows, zz]
   exact heq ▸ hComp
 
 
@@ -4473,7 +4484,7 @@ theorem isPolyTime_flatMapCtx {α β γ : Type}
     isPolyTime_comp h2 (isPolyTime_flatMap hh)
   have heq : (fun x => ((f x).map fun b => (x, b)).flatMap h) =
       (fun x => (f x).flatMap fun b => h (x, b)) := by
-    funext x; simp [List.flatMap_map]
+    funext x; simp [qs]
   exact heq ▸ h3
 
 /- ### 2. Boolean and equality combinators -/
@@ -4528,9 +4539,9 @@ lemma encodeNat_length_mono {m n : ℕ} (h : m ≤ n) :
     have h2 := ofBitsLE_lt_two_pow (encodeNat n)
     rw [ofBitsLE_encodeNat] at h2
     have hne : (encodeNat m).length ≠ 0 :=
-      Nat.ne_of_gt (List.length_pos_iff.mpr (getLast?_ne_nil hmlast))
+      Nat.ne_of_gt (qo.mpr (getLast?_ne_nil hmlast))
     have hlt : (encodeNat m).length - 1 < (encodeNat n).length :=
-      (Nat.pow_lt_pow_iff_right (by decide : 1 < 2)).mp (lt_of_le_of_lt (le_trans h1 h) h2)
+      (qh (by decide : 1 < 2)).mp (lt_of_le_of_lt (le_trans h1 h) h2)
     omega
 
 private def subStep (ab : ℕ × ℕ) (r p : ℕ) : ℕ :=
@@ -4541,7 +4552,7 @@ private lemma foldl_subStep_le (ab : ℕ × ℕ) (xs : List ℕ) (r : ℕ) (hr :
   induction xs generalizing r with
   | nil => exact hr
   | cons p xs ih =>
-    simp only [List.foldl_cons]
+    simp only [x0]
     apply ih
     dsimp only [subStep]
     by_cases h : ab.2 + (r + p) ≤ ab.1 <;> simp [h, hr]; omega
@@ -4551,7 +4562,7 @@ private lemma foldl_subStep_gt (ab : ℕ × ℕ) (xs : List ℕ) (hgt : ab.1 < a
   induction xs with
   | nil => rfl
   | cons p xs ih =>
-    simp only [List.foldl_cons, subStep]
+    simp only [x0, subStep]
     have hnot : ¬ (ab.2 + (0 + p) ≤ ab.1) := by omega
     simp only [Nat.zero_add]
     have hnot' : ¬ (ab.2 + p ≤ ab.1) := by omega
@@ -4562,17 +4573,17 @@ private lemma foldl_subStep_le_spec (ab : ℕ × ℕ) (hle : ab.2 ≤ ab.1) (k r
     (revPows k).foldl (subStep ab) r = ab.1 - ab.2 := by
   induction k generalizing r with
   | zero =>
-    simp only [revPows, List.foldl_nil]
+    simp only [revPows, xq]
     omega
   | succ k ih =>
-    rw [revPows, List.foldl_cons]
+    rw [revPows, x0]
     dsimp only [subStep]
     by_cases h : ab.2 + (r + 2 ^ k) ≤ ab.1
     · simp only [h, decide_true, ↓reduceIte]
       apply ih (r + 2 ^ k) (by omega)
-      rw [Nat.pow_succ] at hhi
+      rw [xm] at hhi
       omega
-    · simp only [h, decide_false, Bool.false_eq_true, ↓reduceIte]
+    · simp only [h, decide_false, q8, ↓reduceIte]
       exact ih r hlo (by omega)
 
 theorem isPolyTime_subNat : IsPolyTime (fun p : ℕ × ℕ => p.1 - p.2) := by
@@ -4590,7 +4601,7 @@ theorem isPolyTime_subNat : IsPolyTime (fun p : ℕ × ℕ => p.1 - p.2) := by
   have hStep : IsPolyTime (fun q : ((ℕ × ℕ) × ℕ) × ℕ => subStep q.1.1 q.1.2 q.2) :=
     isPolyTime_ite hCond hCand (isPolyTime_comp isPolyTime_fst isPolyTime_snd)
   have hFold : IsPolyTime (fun p : (ℕ × ℕ) × List ℕ => p.2.foldl (subStep p.1) 0) := by
-    refine isPolyTime_foldlCtx (isPolyTime_const 0) hStep Polynomial.X ?_
+    refine isPolyTime_foldlCtx (isPolyTime_const 0) hStep ze ?_
     intro ab done rem
     let N := (bitEncode (ab, done ++ rem)).length
     have hfold_eq : done.foldl (fun b g => subStep ab b g) 0 = done.foldl (subStep ab) 0 := rfl
@@ -4599,10 +4610,10 @@ theorem isPolyTime_subNat : IsPolyTime (fun p : ℕ × ℕ => p.1 - p.2) := by
     have hlen1 : (bitEncode (done.foldl (subStep ab) 0)).length ≤ (encodeNat ab.1).length := by
       rw [bitEncode_nat_eq]; exact encodeNat_length_mono hle
     have hlen2 : (encodeNat ab.1).length ≤ (bitEncode ab).length := by
-      rw [bitEncode_pair, bitEncode_nat_eq, List.length_append, length_delimit]; omega
+      rw [bitEncode_pair, bitEncode_nat_eq, z6, length_delimit]; omega
     have hlen3 : (bitEncode ab).length ≤ N := by
-      simp only [N, bitEncode_pair, List.length_append, length_delimit]; omega
-    simp only [Polynomial.eval_X]
+      simp only [N, bitEncode_pair, z6, length_delimit]; omega
+    simp only [zi]
     omega
   have hPows : IsPolyTime (fun ab : ℕ × ℕ => revPows (encodeNat ab.1).length) :=
     isPolyTime_comp (f := Prod.fst) (g := fun n : ℕ => revPows (encodeNat n).length)
@@ -4766,34 +4777,34 @@ theorem isPolyTime_negRat : IsPolyTime (fun q : ℚ => -q) := by
 
 private lemma foldl_indices_spec {α : Type*} (xs : List α) (k : ℕ) (acc : List ℕ) :
     xs.foldl (fun (st : List ℕ × ℕ) (_ : α) => (st.1 ++ [st.2], st.2 + 1)) (acc, k) =
-      (acc ++ (List.range xs.length).map (k + ·), k + xs.length) := by
+      (acc ++ (zb xs.length).map (k + ·), k + xs.length) := by
   induction xs generalizing k acc with
   | nil => simp
   | cons _ xs ih =>
-    simp only [List.foldl_cons, ih, List.length_cons, List.range_succ_eq_map, List.map_cons,
-      List.map_map, List.append_assoc, List.singleton_append, Function.comp_def, Nat.add_zero]
+    simp only [x0, ih, z3, List.range_succ_eq_map, xl,
+      List.map_map, za, z5, Function.comp_def, Nat.add_zero]
     refine Prod.ext ?_ (by omega)
-    have hmap : List.map (fun x => k + 1 + x) (List.range xs.length) =
-        List.map ((fun x => k + x) ∘ Nat.succ) (List.range xs.length) :=
-      List.map_congr_left fun i _ => by simp [Nat.add_assoc, Nat.add_comm 1 i]
+    have hmap : zu (fun x => k + 1 + x) (zb xs.length) =
+        zu ((fun x => k + x) ∘ Nat.succ) (zb xs.length) :=
+      List.map_congr_left fun i _ => by simp [Nat.add_assoc, qa 1 i]
     rw [hmap]
     rfl
 
 private lemma bitEncode_range_len (k N : ℕ) (hk : k ≤ N) :
-    (bitEncode (List.range k)).length ≤ k * (2 * N + 1) := by
+    (bitEncode (zb k)).length ≤ k * (2 * N + 1) := by
   induction k with
   | zero => simp [bitEncode_nil]
   | succ k ih =>
-    rw [List.range_succ, bitEncode_append, List.length_append, bitEncode_singleton, length_delimit,
-      Nat.succ_mul]
+    rw [q2, bitEncode_append, z6, bitEncode_singleton, length_delimit,
+      xi]
     have h1 := ih (by omega)
-    have hlt : k < 2 ^ N := lt_trans hk (Nat.lt_two_pow_self (n := N))
+    have hlt : k < 2 ^ N := lt_trans hk (xk (n := N))
     have hlen : (bitEncode k).length ≤ N := by
       rw [bitEncode_nat_eq]; exact encodeNat_length_le_of_lt_two_pow k N hlt
     nlinarith
 
 theorem isPolyTime_listIndices {α : Type} [BitstringEncoding α] :
-    IsPolyTime (fun xs : List α => List.range xs.length) := by
+    IsPolyTime (fun xs : List α => zb xs.length) := by
   have hAcc : IsPolyTime (fun q : (Bool × (List ℕ × ℕ)) × α => q.1.2.1 ++ [q.1.2.2]) :=
     isPolyTime_comp
       (isPolyTime_pair
@@ -4811,7 +4822,7 @@ theorem isPolyTime_listIndices {α : Type} [BitstringEncoding α] :
         (isPolyTime_const (1 : ℕ)))
       isPolyTime_addNat
   have hStep := isPolyTime_pair hAcc hK
-  let B : Polynomial ℕ := Polynomial.C 4 * Polynomial.X * Polynomial.X + Polynomial.C 3 * Polynomial.X + Polynomial.C 1
+  let B : Polynomial ℕ := z9 4 * ze * ze + z9 3 * ze + z9 1
   have hFold : IsPolyTime (fun p : Bool × List α =>
       p.2.foldl (fun (st : List ℕ × ℕ) (_ : α) => (st.1 ++ [st.2], st.2 + 1)) (([] : List ℕ), (0 : ℕ))) := by
     refine isPolyTime_foldlCtx (isPolyTime_const (([] : List ℕ), (0 : ℕ))) hStep B ?_
@@ -4819,24 +4830,24 @@ theorem isPolyTime_listIndices {α : Type} [BitstringEncoding α] :
     let N := (bitEncode (a, done ++ rem)).length
     have hfold_eq : done.foldl (fun b _ => (b.1 ++ [b.2], b.2 + 1)) (([] : List ℕ), (0 : ℕ)) =
         done.foldl (fun (st : List ℕ × ℕ) (_ : α) => (st.1 ++ [st.2], st.2 + 1)) (([] : List ℕ), (0 : ℕ)) := rfl
-    rw [hfold_eq, foldl_indices_spec, List.nil_append, zero_add]
-    have heq_map : (List.range done.length).map (0 + ·) = List.range done.length := by
+    rw [hfold_eq, foldl_indices_spec, zw, zero_add]
+    have heq_map : (zb done.length).map (0 + ·) = zb done.length := by
       simp
     rw [heq_map]
     have hdone_len : done.length ≤ N := by
       have h1 := list_length_le_bitEncode_length (done ++ rem)
-      rw [List.length_append] at h1
+      rw [z6] at h1
       have h2 : (bitEncode (done ++ rem)).length ≤ N := by
-        simp only [N, bitEncode_pair, List.length_append]; omega
+        simp only [N, bitEncode_pair, z6]; omega
       omega
     have hrange := bitEncode_range_len done.length N hdone_len
     have hlen_k : (encodeNat done.length).length ≤ N := by
-      have hlt : done.length < 2 ^ N := lt_of_le_of_lt hdone_len Nat.lt_two_pow_self
+      have hlt : done.length < 2 ^ N := lt_of_le_of_lt hdone_len xk
       exact encodeNat_length_le_of_lt_two_pow done.length N hlt
-    rw [bitEncode_pair, List.length_append, length_delimit, bitEncode_nat_eq]
+    rw [bitEncode_pair, z6, length_delimit, bitEncode_nat_eq]
     have hmul : done.length * (2 * N + 1) ≤ N * (2 * N + 1) :=
-      Nat.mul_le_mul_right _ hdone_len
-    simp only [B, Polynomial.eval_add, Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_X]
+      xb _ hdone_len
+    simp only [B, zh, zo, zk, zi]
     nlinarith
   have hPrep : IsPolyTime (fun xs : List α => (false, xs)) :=
     isPolyTime_pair (isPolyTime_const false) isPolyTime_id
@@ -4844,7 +4855,7 @@ theorem isPolyTime_listIndices {α : Type} [BitstringEncoding α] :
   have heq : (fun xs : List α =>
       (xs.foldl (fun (st : List ℕ × ℕ) (_ : α) => (st.1 ++ [st.2], st.2 + 1))
         (([] : List ℕ), (0 : ℕ))).1) =
-      (fun xs : List α => List.range xs.length) := by
+      (fun xs : List α => zb xs.length) := by
     funext xs; rw [foldl_indices_spec]; simp
   exact heq ▸ hComp
 
@@ -4855,7 +4866,7 @@ private lemma foldl_getD_spec {α : Type*} (i : ℕ) (xs : List α) (k : ℕ) (c
   induction xs generalizing k cur with
   | nil => simp
   | cons x xs ih =>
-    simp only [List.foldl_cons, List.length_cons]
+    simp only [x0, z3]
     rw [ih]
     by_cases hki : k = i
     · subst hki
@@ -4864,7 +4875,7 @@ private lemma foldl_getD_spec {α : Type*} (i : ℕ) (xs : List α) (k : ℕ) (c
       have hyes : k ≤ k ∧ k < k + (xs.length + 1) := by omega
       rw [if_neg hnot, if_pos hyes]
       simp
-    · simp only [hki, decide_false, Bool.false_eq_true, ↓reduceIte]
+    · simp only [hki, decide_false, q8, ↓reduceIte]
       by_cases hle : k + 1 ≤ i ∧ i < k + 1 + xs.length
       · have hle' : k ≤ i ∧ i < k + (xs.length + 1) := by omega
         rw [if_pos hle, if_pos hle']
@@ -4881,7 +4892,7 @@ private lemma foldl_getD_inv {α : Type*} (i : ℕ) (xs : List α) (k : ℕ) (cu
   induction xs generalizing k cur with
   | nil => simp
   | cons x xs ih =>
-    simp only [List.foldl_cons, List.length_cons]
+    simp only [x0, z3]
     have h1 := ih (k + 1) (if decide (k = i) then x else cur)
     refine ⟨by omega, ?_⟩
     rcases h1.2 with heq | hmem
@@ -4889,7 +4900,7 @@ private lemma foldl_getD_inv {α : Type*} (i : ℕ) (xs : List α) (k : ℕ) (cu
       by_cases h : k = i
       · simp [h]
       · simp [h]
-    · exact Or.inr (List.mem_cons_of_mem _ hmem)
+    · exact Or.inr (xp _ hmem)
 
 theorem isPolyTime_listGetD {α : Type} [BitstringEncoding α] (d : α) :
     IsPolyTime (fun p : List α × ℕ => p.1[p.2]?.getD d) := by
@@ -4913,7 +4924,7 @@ theorem isPolyTime_listGetD {α : Type} [BitstringEncoding α] (d : α) :
       (isPolyTime_comp (isPolyTime_comp isPolyTime_fst isPolyTime_snd) isPolyTime_snd)
   have hStep := isPolyTime_pair hK hCur
   let D : ℕ := (bitEncode d).length
-  let B : Polynomial ℕ := Polynomial.C 3 * Polynomial.X + Polynomial.C (D + 1)
+  let B : Polynomial ℕ := z9 3 * ze + z9 (D + 1)
   have hFold : IsPolyTime (fun p : ℕ × List α =>
       p.2.foldl (fun (st : ℕ × α) (x : α) =>
         (st.1 + 1, if decide (st.1 = p.1) then x else st.2)) ((0 : ℕ), d)) := by
@@ -4928,22 +4939,22 @@ theorem isPolyTime_listGetD {α : Type} [BitstringEncoding α] (d : α) :
     rw [zero_add] at hk
     have hdone_len : done.length ≤ N := by
       have h1 := list_length_le_bitEncode_length (done ++ rem)
-      rw [List.length_append] at h1
+      rw [z6] at h1
       have h2 : (bitEncode (done ++ rem)).length ≤ N := by
-        simp only [N, bitEncode_pair, List.length_append]; omega
+        simp only [N, bitEncode_pair, z6]; omega
       omega
     have hk_len : (encodeNat done.length).length ≤ N :=
-      encodeNat_length_le_of_lt_two_pow done.length N (lt_of_le_of_lt hdone_len Nat.lt_two_pow_self)
+      encodeNat_length_le_of_lt_two_pow done.length N (lt_of_le_of_lt hdone_len xk)
     have hcur_len : (bitEncode (done.foldl (fun (st : ℕ × α) (x : α) =>
         (st.1 + 1, if decide (st.1 = i) then x else st.2)) (0, d)).2).length ≤ D + N := by
       rcases hmem with heq | hmem
       · rw [heq]; omega
-      · have h1 := elem_bitEncode_le_list_bitEncode (List.mem_append_left rem hmem)
+      · have h1 := elem_bitEncode_le_list_bitEncode (zr rem hmem)
         have h2 : (bitEncode (done ++ rem)).length ≤ N := by
-          simp only [N, bitEncode_pair, List.length_append]; omega
+          simp only [N, bitEncode_pair, z6]; omega
         omega
-    rw [bitEncode_pair, List.length_append, length_delimit, bitEncode_nat_eq, hk]
-    simp only [B, Polynomial.eval_add, Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_X]
+    rw [bitEncode_pair, z6, length_delimit, bitEncode_nat_eq, hk]
+    simp only [B, zh, zo, zk, zi]
     omega
   have hPrep : IsPolyTime (fun p : List α × ℕ => (p.2, p.1)) :=
     isPolyTime_pair isPolyTime_snd isPolyTime_fst
@@ -5012,11 +5023,11 @@ def gainRow (g : GameInput) (lam : ℚ) (t : ℕ) (sgn : ℤ) : List ℚ :=
   let n := g.2.2.length
   let dt := g.2.1[t]?.getD ((0 : ℚ), (0 : ℚ))
   let delta : ℤ := dt.2.num * (dt.1.den : ℤ) - dt.1.num * (dt.2.den : ℤ)
-  (List.range n).flatMap fun θ =>
+  (zb n).flatMap fun θ =>
     let prNum := (g.2.2[θ]?.getD ((0 : ℚ), [])).1.num
     let pSkip := priorDenProdSkip g.2.2 θ
     let coeff : ℚ := ((sgn * ((pSkip : ℤ) * prNum * delta * (lam.den : ℤ)) : ℤ) : ℚ)
-    (List.range m).map fun j => if decide (j = t) then coeff else 0
+    (zb m).map fun j => if decide (j = t) then coeff else 0
 
 def bP (inp : (GameInput × ℚ) × List ℚ) : ℕ × List (List ℚ × ℚ) :=
   let g := inp.1.1
@@ -5024,8 +5035,8 @@ def bP (inp : (GameInput × ℚ) × List ℚ) : ℕ × List (List ℚ × ℚ) :=
   let x := inp.2
   let m := g.2.1.length
   let n := g.2.2.length
-  let idcsM := List.range m
-  let idcsN := List.range n
+  let idcsM := zb m
+  let idcsN := zb n
   let idcsNM := idcsN.flatMap fun θ => idcsM.map fun t => θ * m + t
   let P := priorDenProdSkip g.2.2 n
   let pBounds : List (List ℚ × ℚ) :=
@@ -5059,41 +5070,41 @@ def bP (inp : (GameInput × ℚ) × List ℚ) : ℕ × List (List ℚ × ℚ) :=
   (n * m, pBounds ++ pBR ++ pSum ++ pGain)
 
 lemma flatMap_range_mul_eq (n m : ℕ) :
-    ((List.range n).flatMap fun θ => (List.range m).map fun t => θ * m + t) =
-      List.range (n * m) := by
+    ((zb n).flatMap fun θ => (zb m).map fun t => θ * m + t) =
+      zb (n * m) := by
   induction n with
   | zero => simp
   | succ n ih =>
-    rw [List.range_succ, List.flatMap_append, List.flatMap_singleton, ih, Nat.succ_mul,
+    rw [q2, q7, q1, ih, xi,
       List.range_add]
 
 lemma getElem?_map_range {α : Type*} (len : ℕ) (f : ℕ → α) (j : ℕ) (hj : j < len) :
-    ((List.range len).map f)[j]? = some (f j) := by
+    ((zb len).map f)[j]? = some (f j) := by
   rw [List.getElem?_map, List.getElem?_range hj]
   rfl
 
 lemma flatMap_map_range_length {α : Type*} (n m : ℕ) (f : ℕ → ℕ → α) :
-    ((List.range n).flatMap fun θ' => (List.range m).map fun t' => f θ' t').length = n * m := by
+    ((zb n).flatMap fun θ' => (zb m).map fun t' => f θ' t').length = n * m := by
   induction n with
   | zero => simp
   | succ k ih =>
-    rw [List.range_succ, List.flatMap_append, List.flatMap_singleton, List.length_append, ih,
-      List.length_map, List.length_range, Nat.succ_mul]
+    rw [q2, q7, q1, z6, ih,
+      xd, List.length_range, xi]
 
 lemma getElem?_flatMap_map_range {α : Type*} (n m : ℕ) (f : ℕ → ℕ → α)
     {θ t : ℕ} (hθ : θ < n) (ht : t < m) :
-    ((List.range n).flatMap fun θ' => (List.range m).map fun t' => f θ' t')[θ * m + t]? =
+    ((zb n).flatMap fun θ' => (zb m).map fun t' => f θ' t')[θ * m + t]? =
       some (f θ t) := by
   induction n generalizing θ with
   | zero => omega
   | succ k ih =>
-    rw [List.range_succ, List.flatMap_append, List.flatMap_singleton]
+    rw [q2, q7, q1]
     rcases Nat.lt_or_eq_of_le (Nat.lt_succ_iff.mp hθ) with hlt | hkeq
     · have hbound : θ * m + t < k * m := by nlinarith
       rw [List.getElem?_append_left (by rw [flatMap_map_range_length]; exact hbound)]
       exact ih hlt
     · subst hkeq
-      have hbound : θ * m ≤ θ * m + t := Nat.le_add_right _ _
+      have hbound : θ * m ≤ θ * m + t := qr _ _
       rw [List.getElem?_append_right (by rw [flatMap_map_range_length]; exact hbound),
         flatMap_map_range_length, Nat.add_sub_cancel_left]
       exact getElem?_map_range m (f θ) t ht
@@ -5107,14 +5118,14 @@ lemma sum_fin_ite_val {len : ℕ} (idx : ℕ) (hidx : idx < len) (c : ℚ) :
   simp
 
 lemma sum_basisVec {len : ℕ} (idx : ℕ) (hidx : idx < len) (c : ℚ) (v : List ℚ) :
-    (∑ j : Fin len, (basisVec (List.range len) idx c)[j.val]?.getD 0 * v[j.val]?.getD 0) =
+    (∑ j : Fin len, (basisVec (zb len) idx c)[j.val]?.getD 0 * v[j.val]?.getD 0) =
       c * v[idx]?.getD 0 := by
   have hterm : ∀ j : Fin len,
-      (basisVec (List.range len) idx c)[j.val]?.getD 0 * v[j.val]?.getD 0 =
+      (basisVec (zb len) idx c)[j.val]?.getD 0 * v[j.val]?.getD 0 =
         if j.val = idx then c * v[idx]?.getD 0 else 0 := by
     intro j
     rw [basisVec, getElem?_map_range len _ j.val j.isLt]
-    dsimp only [Option.getD_some]
+    dsimp only [zg]
     by_cases h : j.val = idx
     · subst h; simp
     · simp [h]
@@ -5125,48 +5136,48 @@ lemma sum_fin_mul (n m : ℕ) (f : ℕ → ℚ) :
     (∑ j : Fin (n * m), f j.val) = ∑ θ : Fin n, ∑ t : Fin m, f (θ.val * m + t.val) := by
   rw [← Fintype.sum_prod_type']
   refine (Fintype.sum_equiv finProdFinEquiv _ _ fun p => ?_).symm
-  simp [finProdFinEquiv, Nat.mul_comm, Nat.add_comm]
+  simp [finProdFinEquiv, Nat.mul_comm, qa]
 
 lemma sum_flatMap_row (n m : ℕ) (f : ℕ → ℕ → ℚ) (y : List ℚ) :
     (∑ j : Fin (n * m),
-      ((List.range n).flatMap fun θ => (List.range m).map fun t => f θ t)[j.val]?.getD 0 *
+      ((zb n).flatMap fun θ => (zb m).map fun t => f θ t)[j.val]?.getD 0 *
         y[j.val]?.getD 0) =
       ∑ θ : Fin n, ∑ t : Fin m, f θ.val t.val * y[θ.val * m + t.val]?.getD 0 := by
   rw [sum_fin_mul n m (fun k =>
-    ((List.range n).flatMap fun θ => (List.range m).map fun t => f θ t)[k]?.getD 0 *
+    ((zb n).flatMap fun θ => (zb m).map fun t => f θ t)[k]?.getD 0 *
       y[k]?.getD 0)]
-  refine Finset.sum_congr rfl fun θ _ => Finset.sum_congr rfl fun t _ => ?_
+  refine xj rfl fun θ _ => xj rfl fun t _ => ?_
   rw [getElem?_flatMap_map_range n m f θ.isLt t.isLt]
   rfl
 
 lemma attackerPayoff_eq (g : GameInput) (θ : Fin g.numTypes) (t : Fin g.numTargets) :
     g.attackerPayoff θ t =
       ((g.2.2[θ.val]?.getD ((0 : ℚ), [])).2)[t.val]?.getD ((0 : ℚ), (0 : ℚ)) := by
-  simp only [GameInput.attackerPayoff, GameInput.attackerPayoffs, List.getElem?_eq_getElem θ.isLt,
-    Option.getD_some]
+  simp only [GameInput.attackerPayoff, GameInput.attackerPayoffs, xx θ.isLt,
+    zg]
   rfl
 
 lemma defenderPayoff_eq (g : GameInput) (t : Fin g.numTargets) :
     g.defenderPayoff t = g.2.1[t.val]?.getD ((0 : ℚ), (0 : ℚ)) := by
-  simp only [GameInput.defenderPayoff, List.getElem?_eq_getElem t.isLt, Option.getD_some]
+  simp only [GameInput.defenderPayoff, xx t.isLt, zg]
   rfl
 
 lemma prior_eq (g : GameInput) (θ : Fin g.numTypes) :
     g.prior θ = (g.2.2[θ.val]?.getD ((0 : ℚ), [])).1 := by
-  simp only [GameInput.prior, List.getElem?_eq_getElem θ.isLt, Option.getD_some]
+  simp only [GameInput.prior, xx θ.isLt, zg]
   rfl
 
 lemma uADen_pos (c u v : ℚ) : 0 < uADen c u v :=
-  Nat.mul_pos (Nat.mul_pos c.den_pos u.den_pos) v.den_pos
+  x6 (x6 c.den_pos u.den_pos) v.den_pos
 
 lemma uANum_div_uADen (c u v : ℚ) :
     (uANum c u v : ℚ) / (uADen c u v : ℚ) = (1 - c) * u + c * v := by
-  have hc : (c.den : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr c.den_nz
-  have hu : (u.den : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr u.den_nz
-  have hv : (v.den : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr v.den_nz
-  have h1 : c = (c.num : ℚ) / (c.den : ℚ) := (Rat.num_div_den c).symm
-  have h2 : u = (u.num : ℚ) / (u.den : ℚ) := (Rat.num_div_den u).symm
-  have h3 : v = (v.num : ℚ) / (v.den : ℚ) := (Rat.num_div_den v).symm
+  have hc : (c.den : ℚ) ≠ 0 := xg.mpr c.den_nz
+  have hu : (u.den : ℚ) ≠ 0 := xg.mpr u.den_nz
+  have hv : (v.den : ℚ) ≠ 0 := xg.mpr v.den_nz
+  have h1 : c = (c.num : ℚ) / (c.den : ℚ) := (xc c).symm
+  have h2 : u = (u.num : ℚ) / (u.den : ℚ) := (xc u).symm
+  have h3 : v = (v.num : ℚ) / (v.den : ℚ) := (xc v).symm
   conv_rhs => rw [h1, h2, h3]
   dsimp only [uANum, uADen]
   push_cast
@@ -5175,8 +5186,8 @@ lemma uANum_div_uADen (c u v : ℚ) :
 lemma uALt_iff (c1 u1 v1 c2 u2 v2 : ℚ) :
     uALt c1 u1 v1 c2 u2 v2 = true ↔ (1 - c1) * u1 + c1 * v1 < (1 - c2) * u2 + c2 * v2 := by
   rw [← uANum_div_uADen c1 u1 v1, ← uANum_div_uADen c2 u2 v2]
-  have hd1 : (0 : ℚ) < (uADen c1 u1 v1 : ℚ) := Nat.cast_pos.mpr (uADen_pos c1 u1 v1)
-  have hd2 : (0 : ℚ) < (uADen c2 u2 v2 : ℚ) := Nat.cast_pos.mpr (uADen_pos c2 u2 v2)
+  have hd1 : (0 : ℚ) < (uADen c1 u1 v1 : ℚ) := q9.mpr (uADen_pos c1 u1 v1)
+  have hd2 : (0 : ℚ) < (uADen c2 u2 v2 : ℚ) := q9.mpr (uADen_pos c2 u2 v2)
   rw [div_lt_div_iff₀ hd1 hd2]
   dsimp only [uALt]
   simp only [Bool.not_eq_true', decide_eq_false_iff_not, not_le]
@@ -5185,8 +5196,8 @@ lemma uALt_iff (c1 u1 v1 c2 u2 v2 : ℚ) :
   · intro h; exact_mod_cast h
 
 lemma pos_iff_one_le_num_toNat (q : ℚ) : 0 < q ↔ 1 ≤ q.num.toNat := by
-  have hden : (0 : ℚ) < (q.den : ℚ) := Nat.cast_pos.mpr q.den_pos
-  have hq : q = (q.num : ℚ) / (q.den : ℚ) := (Rat.num_div_den q).symm
+  have hden : (0 : ℚ) < (q.den : ℚ) := q9.mpr q.den_pos
+  have hq : q = (q.num : ℚ) / (q.den : ℚ) := (xc q).symm
   have h1 : 0 < q ↔ 0 < q.num := by
     conv_lhs => rw [hq]
     rw [div_pos_iff_of_pos_right hden]
@@ -5197,8 +5208,8 @@ lemma pos_iff_one_le_num_toNat (q : ℚ) : 0 < q ↔ 1 ≤ q.num.toNat := by
   omega
 
 lemma lt_one_iff_not_den_le_num_toNat (q : ℚ) : q < 1 ↔ ¬ (q.den ≤ q.num.toNat) := by
-  have hden : (0 : ℚ) < (q.den : ℚ) := Nat.cast_pos.mpr q.den_pos
-  have hq : q = (q.num : ℚ) / (q.den : ℚ) := (Rat.num_div_den q).symm
+  have hden : (0 : ℚ) < (q.den : ℚ) := q9.mpr q.den_pos
+  have hq : q = (q.num : ℚ) / (q.den : ℚ) := (xc q).symm
   have h1 : q < 1 ↔ q.num < (q.den : ℤ) := by
     conv_lhs => rw [hq]
     rw [div_lt_one hden]
@@ -5217,12 +5228,12 @@ lemma priorDenProdSkip_foldl (types : List (ℚ × List PayoffPair)) (skip k acc
   induction types generalizing k acc with
   | nil => simp
   | cons e ts ih =>
-    simp only [List.foldl_cons, List.length_cons, Fin.prod_univ_succ]
+    simp only [x0, z3, Fin.prod_univ_succ]
     rw [ih]
     refine Prod.ext (by omega) ?_
     have hprod : (∏ i : Fin ts.length, if k + 1 + i.val = skip then 1 else (ts.get i).1.den) =
         ∏ i : Fin ts.length, if k + (i.val + 1) = skip then 1 else ((e :: ts).get i.succ).1.den := by
-      refine Finset.prod_congr rfl fun i _ => ?_
+      refine qf rfl fun i _ => ?_
       have hadd : k + 1 + i.val = k + (i.val + 1) := by omega
       rw [hadd]; rfl
     rw [hprod]
@@ -5248,16 +5259,16 @@ lemma priorDenProdSkip_mul_den (types : List (ℚ × List PayoffPair)) (θ : Fin
   rw [one_mul, one_mul]
   have hfull : (∏ i : Fin types.length, if 0 + i.val = types.length then 1 else (types.get i).1.den) =
       ∏ i : Fin types.length, (types.get i).1.den :=
-    Finset.prod_congr rfl fun i _ => by simp [Nat.ne_of_lt i.isLt]
-  rw [hfull, ← Finset.mul_prod_erase Finset.univ (fun i : Fin types.length => (types.get i).1.den)
-    (Finset.mem_univ θ)]
+    qf rfl fun i _ => by simp [Nat.ne_of_lt i.isLt]
+  rw [hfull, ← qk qm (fun i : Fin types.length => (types.get i).1.den)
+    (qg θ)]
   rw [mul_comm (types.get θ).1.den]
   congr 1
-  rw [← Finset.mul_prod_erase Finset.univ
+  rw [← qk qm
     (fun i : Fin types.length => if 0 + i.val = θ.val then 1 else (types.get i).1.den)
-    (Finset.mem_univ θ)]
+    (qg θ)]
   simp only [zero_add, ↓reduceIte, one_mul]
-  exact Finset.prod_congr rfl fun i hi => by
+  exact qf rfl fun i hi => by
     have hne : i.val ≠ θ.val := fun h => (Finset.mem_erase.mp hi).1 (Fin.ext h)
     simp [hne]
 
@@ -5282,10 +5293,10 @@ lemma sum_gainRow (g : GameInput) (lam : ℚ) (t : Fin g.numTargets) (y : List �
   have hdt : g.2.1[t.val]?.getD ((0 : ℚ), (0 : ℚ)) = dt := (defenderPayoff_eq g t).symm
   have hdelta : ((dt.2.num * (dt.1.den : ℤ) - dt.1.num * (dt.2.den : ℤ) : ℤ) : ℚ) =
       (dt.2 - dt.1) * (dt.2.den : ℚ) * (dt.1.den : ℚ) := by
-    have h1 : (dt.1.den : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr dt.1.den_nz
-    have h2 : (dt.2.den : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr dt.2.den_nz
-    have eq1 : (dt.1.num : ℚ) / (dt.1.den : ℚ) = dt.1 := Rat.num_div_den dt.1
-    have eq2 : (dt.2.num : ℚ) / (dt.2.den : ℚ) = dt.2 := Rat.num_div_den dt.2
+    have h1 : (dt.1.den : ℚ) ≠ 0 := xg.mpr dt.1.den_nz
+    have h2 : (dt.2.den : ℚ) ≠ 0 := xg.mpr dt.2.den_nz
+    have eq1 : (dt.1.num : ℚ) / (dt.1.den : ℚ) = dt.1 := xc dt.1
+    have eq2 : (dt.2.num : ℚ) / (dt.2.den : ℚ) = dt.2 := xc dt.2
     calc ((dt.2.num * (dt.1.den : ℤ) - dt.1.num * (dt.2.den : ℤ) : ℤ) : ℚ)
         = ((dt.2.num : ℚ) / (dt.2.den : ℚ) - (dt.1.num : ℚ) / (dt.1.den : ℚ)) *
             (dt.2.den : ℚ) * (dt.1.den : ℚ) := by
@@ -5330,9 +5341,9 @@ lemma sum_gainRow (g : GameInput) (lam : ℚ) (t : Fin g.numTargets) (y : List �
     have hmulP : (priorDenProdSkip g.2.2 θ.val : ℚ) * ((g.prior θ).num : ℚ) =
         (P : ℚ) * g.prior θ := by
       have hpden : (g.prior θ).den ≠ 0 := (g.prior θ).den_nz
-      have hpden_q : ((g.prior θ).den : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hpden
+      have hpden_q : ((g.prior θ).den : ℚ) ≠ 0 := xg.mpr hpden
       have hpr_eq : ((g.prior θ).num : ℚ) / ((g.prior θ).den : ℚ) = g.prior θ :=
-        Rat.num_div_den (g.prior θ)
+        xc (g.prior θ)
       have hmul_nat : priorDenProdSkip g.2.2 θ.val * (g.prior θ).den = P :=
         priorDenProdSkip_mul_den g.2.2 θ
       have hmul_q : (priorDenProdSkip g.2.2 θ.val : ℚ) * ((g.prior θ).den : ℚ) = (P : ℚ) := by
@@ -5367,8 +5378,8 @@ lemma rhs_gain_eq (g : GameInput) (lam : ℚ) (t : Fin g.numTargets) :
     let D : ℚ := ((P * dt.2.den * dt.1.den * lam.den : ℕ) : ℚ)
     ((((P * dt.2.den * dt.1.den : ℕ) : ℤ) * lam.num : ℤ) : ℚ) = D * lam := by
   intro P dt D
-  have hlam_den : (lam.den : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr lam.den_nz
-  have hlam : (lam.num : ℚ) / (lam.den : ℚ) = lam := Rat.num_div_den lam
+  have hlam_den : (lam.den : ℚ) ≠ 0 := xg.mpr lam.den_nz
+  have hlam : (lam.num : ℚ) / (lam.den : ℚ) = lam := xc lam
   calc ((((P * dt.2.den * dt.1.den : ℕ) : ℤ) * lam.num : ℤ) : ℚ)
       = D * ((lam.num : ℚ) / (lam.den : ℚ)) := by
         dsimp only [D]; push_cast; field_simp [hlam_den]
@@ -5408,26 +5419,26 @@ theorem bP_spec (g : GameInput) (lam : ℚ) (x : List ℚ) (_hg : g.Valid) :
     intro r hr
     dsimp only [lp, bP] at hr ⊢
     rw [hm_def, hn_def] at hr ⊢
-    simp only [List.mem_append, List.mem_flatMap, List.mem_map, List.mem_range, List.mem_cons,
-      List.not_mem_nil, or_false] at hr
+    simp only [qv, x9, qb, xf, xw,
+      xy, or_false] at hr
     rcases hr with (((⟨θ, _, t, _, rfl⟩ | ⟨θ, _, t, _, s, _, hbr⟩) | ⟨θ, _, rfl | rfl⟩) | ⟨t, _, hlo | hhi⟩)
     · dsimp only [basisVec]
-      rw [List.length_map, flatMap_map_range_length]
+      rw [xd, flatMap_map_range_length]
     · split_ifs at hbr with hlt
-      · simp only [List.mem_singleton] at hbr
+      · simp only [xh] at hbr
         subst hbr
         dsimp only [basisVec]
-        rw [List.length_map, flatMap_map_range_length]
+        rw [xd, flatMap_map_range_length]
       · simp at hbr
     · exact flatMap_map_range_length n m _
     · exact flatMap_map_range_length n m _
     · split_ifs at hlo with hpos
-      · simp only [List.mem_singleton] at hlo
+      · simp only [xh] at hlo
         subst hlo
         exact gainRow_length g lam t (-1)
       · simp at hlo
     · split_ifs at hhi with hlt1
-      · simp only [List.mem_singleton] at hhi
+      · simp only [xh] at hhi
         subst hhi
         exact gainRow_length g lam t 1
       · simp at hhi
@@ -5435,23 +5446,23 @@ theorem bP_spec (g : GameInput) (lam : ℚ) (x : List ℚ) (_hg : g.Valid) :
     by_cases hnm : n * m = 0
     · exact Or.inl hnm
     · right
-      have hn0 : 0 < n := Nat.pos_of_ne_zero (fun h => hnm (by simp [h]))
-      have hm0 : 0 < m := Nat.pos_of_ne_zero (fun h => hnm (by simp [h]))
+      have hn0 : 0 < n := qp (fun h => hnm (by simp [h]))
+      have hm0 : 0 < m := qp (fun h => hnm (by simp [h]))
       intro hemp
-      have hmem : (basisVec ((List.range n).flatMap fun θ => (List.range m).map fun t => θ * m + t)
+      have hmem : (basisVec ((zb n).flatMap fun θ => (zb m).map fun t => θ * m + t)
           (0 * m + 0) (-1), (0 : ℚ)) ∈ lp.2 := by
         dsimp only [lp, bP]
         rw [hm_def, hn_def]
-        apply List.mem_append_left
-        apply List.mem_append_left
-        apply List.mem_append_left
-        simp only [List.mem_flatMap, List.mem_map, List.mem_range]
+        apply zr
+        apply zr
+        apply zr
+        simp only [x9, qb, xf]
         exact ⟨0, hn0, 0, hm0, rfl⟩
       rw [hemp] at hmem
       simp at hmem
   · -- Completeness
     rintro ⟨atk, hatk_sim, hatk_br, hatk_lo, hatk_hi⟩
-    let y : List ℚ := (List.range n).flatMap fun θ => (List.range m).map fun t =>
+    let y : List ℚ := (zb n).flatMap fun θ => (zb m).map fun t =>
       if hθ : θ < n then if ht : t < m then atk ⟨θ, hθ⟩ ⟨t, ht⟩ else 0 else 0
     have hy_len : y.length = n * m := flatMap_map_range_length n m _
     have hy_get : ∀ (θ : Fin n) (t : Fin m), y[θ.val * m + t.val]?.getD 0 = atk θ t := by
@@ -5464,8 +5475,8 @@ theorem bP_spec (g : GameInput) (lam : ℚ) (x : List ℚ) (_hg : g.Valid) :
     change (∑ j : Fin (n * m), r.1[j.val]?.getD 0 * y[j.val]?.getD 0) ≤ r.2
     dsimp only [lp, bP] at hr
     rw [hm_def, hn_def] at hr
-    simp only [List.mem_append, List.mem_flatMap, List.mem_map, List.mem_range, List.mem_cons,
-      List.not_mem_nil, or_false] at hr
+    simp only [qv, x9, qb, xf, xw,
+      xy, or_false] at hr
     rcases hr with (((⟨θ, hθ, t, ht, rfl⟩ | ⟨θ, hθ, t, ht, s, hs, hbr⟩) | ⟨θ, hθ, rfl | rfl⟩) | ⟨t, ht, hlo | hhi⟩)
     · -- pBounds: -y_{θ,t} ≤ 0
       dsimp only
@@ -5475,7 +5486,7 @@ theorem bP_spec (g : GameInput) (lam : ℚ) (x : List ℚ) (_hg : g.Valid) :
       linarith
     · -- pBR: uA θ t < uA θ s → y_{θ,t} ≤ 0
       split_ifs at hbr with hlt
-      · simp only [List.mem_singleton] at hbr
+      · simp only [xh] at hbr
         subst hbr
         dsimp only
         rw [flatMap_range_mul_eq n m, sum_basisVec (θ * m + t) (by nlinarith) 1 y,
@@ -5501,7 +5512,7 @@ theorem bP_spec (g : GameInput) (lam : ℚ) (x : List ℚ) (_hg : g.Valid) :
         · have hfin : θ' = ⟨θ, hθ⟩ := Fin.ext h
           subst hfin
           simp only [decide_true, ↓reduceIte, one_mul]
-          exact Finset.sum_congr rfl fun t _ => hy_get ⟨θ, hθ⟩ t
+          exact xj rfl fun t _ => hy_get ⟨θ, hθ⟩ t
         · simp [h]
       simp_rw [hterm]
       rw [sum_fin_ite_val θ hθ, (hatk_sim ⟨θ, hθ⟩).1]
@@ -5515,15 +5526,15 @@ theorem bP_spec (g : GameInput) (lam : ℚ) (x : List ℚ) (_hg : g.Valid) :
         by_cases h : θ'.val = θ
         · have hfin : θ' = ⟨θ, hθ⟩ := Fin.ext h
           subst hfin
-          simp only [decide_true, ↓reduceIte, neg_mul, one_mul, Finset.sum_neg_distrib]
+          simp only [decide_true, ↓reduceIte, neg_mul, one_mul, qj]
           congr 1
-          exact Finset.sum_congr rfl fun t _ => hy_get ⟨θ, hθ⟩ t
+          exact xj rfl fun t _ => hy_get ⟨θ, hθ⟩ t
         · simp [h]
       simp_rw [hterm]
       rw [sum_fin_ite_val θ hθ, (hatk_sim ⟨θ, hθ⟩).1]
     · -- pGain lo: 0 < cov t → -D * gain ≤ -D * lam
       split_ifs at hlo with hpos
-      · simp only [List.mem_singleton] at hlo
+      · simp only [xh] at hlo
         subst hlo
         dsimp only
         let tf : Fin m := ⟨t, ht⟩
@@ -5536,26 +5547,26 @@ theorem bP_spec (g : GameInput) (lam : ℚ) (x : List ℚ) (_hg : g.Valid) :
             (g.defenderPayoff tf).1.den : ℕ) : ℤ) * lam.num) : ℤ) : ℚ) =
             -(((priorDenProdSkip g.2.2 n * (g.defenderPayoff tf).2.den *
               (g.defenderPayoff tf).1.den * lam.den : ℕ) : ℚ) * lam) := by
-          rw [Int.cast_neg, rhs_gain_eq g lam tf]
+          rw [qd, rhs_gain_eq g lam tf]
         rw [hrhs]
         have hsum_eq : (∑ θ : Fin n, g.prior θ * y[θ.val * m + t]?.getD 0) *
             ((g.defenderPayoff tf).2 - (g.defenderPayoff tf).1) = gain atk tf := by
           dsimp only [gain]
           congr 1
-          exact Finset.sum_congr rfl fun θ _ => by rw [hy_get θ tf]
+          exact xj rfl fun θ _ => by rw [hy_get θ tf]
         rw [hsum_eq]
         have hDpos : (0 : ℚ) < ((priorDenProdSkip g.2.2 g.numTypes * (g.defenderPayoff tf).2.den *
             (g.defenderPayoff tf).1.den * lam.den : ℕ) : ℚ) := by
-          exact_mod_cast Nat.mul_pos (Nat.mul_pos (Nat.mul_pos
+          exact_mod_cast x6 (x6 (x6
             (priorDenProdSkip_pos g.2.2 g.numTypes) (g.defenderPayoff tf).2.den_pos)
             (g.defenderPayoff tf).1.den_pos) lam.den_pos
         dsimp only [n]
-        simp only [Int.cast_neg, Int.cast_one]
+        simp only [qd, qc]
         nlinarith
       · simp at hlo
     · -- pGain hi: cov t < 1 → D * gain ≤ D * lam
       split_ifs at hhi with hlt1
-      · simp only [List.mem_singleton] at hhi
+      · simp only [xh] at hhi
         subst hhi
         dsimp only
         let tf : Fin m := ⟨t, ht⟩
@@ -5570,14 +5581,14 @@ theorem bP_spec (g : GameInput) (lam : ℚ) (x : List ℚ) (_hg : g.Valid) :
             ((g.defenderPayoff tf).2 - (g.defenderPayoff tf).1) = gain atk tf := by
           dsimp only [gain]
           congr 1
-          exact Finset.sum_congr rfl fun θ _ => by rw [hy_get θ tf]
+          exact xj rfl fun θ _ => by rw [hy_get θ tf]
         rw [hsum_eq]
         have hDpos : (0 : ℚ) < ((priorDenProdSkip g.2.2 g.numTypes * (g.defenderPayoff tf).2.den *
             (g.defenderPayoff tf).1.den * lam.den : ℕ) : ℚ) := by
-          exact_mod_cast Nat.mul_pos (Nat.mul_pos (Nat.mul_pos
+          exact_mod_cast x6 (x6 (x6
             (priorDenProdSkip_pos g.2.2 g.numTypes) (g.defenderPayoff tf).2.den_pos)
             (g.defenderPayoff tf).1.den_pos) lam.den_pos
-        simp only [Int.cast_one]
+        simp only [qc]
         nlinarith
       · simp at hhi
   · -- Soundness
@@ -5589,31 +5600,31 @@ theorem bP_spec (g : GameInput) (lam : ℚ) (x : List ℚ) (_hg : g.Valid) :
       intro θ
       have hnonneg : ∀ t : Fin m, 0 ≤ atk θ t := by
         intro t
-        have hmem : (basisVec ((List.range n).flatMap fun θ' => (List.range m).map fun t' => θ' * m + t')
+        have hmem : (basisVec ((zb n).flatMap fun θ' => (zb m).map fun t' => θ' * m + t')
             (θ.val * m + t.val) (-1), (0 : ℚ)) ∈ lp.2 := by
           dsimp only [lp, bP]
           rw [hm_def, hn_def]
-          apply List.mem_append_left; apply List.mem_append_left; apply List.mem_append_left
-          simp only [List.mem_flatMap, List.mem_map, List.mem_range]
+          apply zr; apply zr; apply zr
+          simp only [x9, qb, xf]
           exact ⟨θ.val, θ.isLt, t.val, t.isLt, rfl⟩
         have hle := hsat' _ hmem
         dsimp only at hle
         rw [flatMap_range_mul_eq n m, sum_basisVec (θ.val * m + t.val) (by nlinarith [θ.isLt, t.isLt]) (-1) y] at hle
         dsimp only [atk]
         linarith
-      have hpos_mem : ((List.range n).flatMap fun θ' => (List.range m).map fun _ =>
+      have hpos_mem : ((zb n).flatMap fun θ' => (zb m).map fun _ =>
           if decide (θ' = θ.val) then (1 : ℚ) else 0, (1 : ℚ)) ∈ lp.2 := by
         dsimp only [lp, bP]
         rw [hm_def, hn_def]
-        apply List.mem_append_left; apply List.mem_append_right
-        simp only [List.mem_flatMap, List.mem_range, List.mem_cons, List.not_mem_nil, or_false]
+        apply zr; apply x7
+        simp only [x9, xf, xw, xy, or_false]
         exact ⟨θ.val, θ.isLt, Or.inl rfl⟩
-      have hneg_mem : ((List.range n).flatMap fun θ' => (List.range m).map fun _ =>
+      have hneg_mem : ((zb n).flatMap fun θ' => (zb m).map fun _ =>
           if decide (θ' = θ.val) then (-1 : ℚ) else 0, (-1 : ℚ)) ∈ lp.2 := by
         dsimp only [lp, bP]
         rw [hm_def, hn_def]
-        apply List.mem_append_left; apply List.mem_append_right
-        simp only [List.mem_flatMap, List.mem_range, List.mem_cons, List.not_mem_nil, or_false]
+        apply zr; apply x7
+        simp only [x9, xf, xw, xy, or_false]
         exact ⟨θ.val, θ.isLt, Or.inr rfl⟩
       have hle1 := hsat' _ hpos_mem
       have hge1 := hsat' _ hneg_mem
@@ -5641,7 +5652,7 @@ theorem bP_spec (g : GameInput) (lam : ℚ) (x : List ℚ) (_hg : g.Valid) :
           intro θ'
           by_cases h : θ'.val = θ.val
           · have hfin : θ' = θ := Fin.ext h
-            subst hfin; simp [atk, m, Finset.sum_neg_distrib]
+            subst hfin; simp [atk, m, qj]
           · simp [h]
         simp_rw [hterm]
         exact sum_fin_ite_val θ.val θ.isLt _
@@ -5660,12 +5671,12 @@ theorem bP_spec (g : GameInput) (lam : ℚ) (x : List ℚ) (_hg : g.Valid) :
           (((g.2.2[θ.val]?.getD ((0 : ℚ), [])).2)[s.val]?.getD ((0 : ℚ), (0 : ℚ))).2 = true := by
         rw [uALt_iff]
         simpa only [uA, cov, attackerPayoff_eq] using hlt
-      have hmem : (basisVec ((List.range n).flatMap fun θ' => (List.range m).map fun t' => θ' * m + t')
+      have hmem : (basisVec ((zb n).flatMap fun θ' => (zb m).map fun t' => θ' * m + t')
           (θ.val * m + t.val) (1 : ℚ), (0 : ℚ)) ∈ lp.2 := by
         dsimp only [lp, bP]
         rw [hm_def, hn_def]
-        apply List.mem_append_left; apply List.mem_append_left; apply List.mem_append_right
-        simp only [List.mem_flatMap, List.mem_range]
+        apply zr; apply zr; apply x7
+        simp only [x9, xf]
         refine ⟨θ.val, θ.isLt, t.val, t.isLt, s.val, s.isLt, ?_⟩
         simp [hualt]
       have hle := hsat' _ hmem
@@ -5683,10 +5694,10 @@ theorem bP_spec (g : GameInput) (lam : ℚ) (x : List ℚ) (_hg : g.Valid) :
       have hmem : (gainRow g lam t.val (-1), ((-rhsZ : ℤ) : ℚ)) ∈ lp.2 := by
         dsimp only [lp, bP]
         rw [hm_def, hn_def]
-        apply List.mem_append_right
-        simp only [List.mem_flatMap, List.mem_range]
+        apply x7
+        simp only [x9, xf]
         refine ⟨t.val, t.isLt, ?_⟩
-        apply List.mem_append_left
+        apply zr
         have hdt : g.2.1[t.val]?.getD ((0 : ℚ), (0 : ℚ)) = dt := (defenderPayoff_eq g t).symm
         simp [hdec, hdt, rhsZ, P]
       have hle := hsat' _ hmem
@@ -5694,15 +5705,15 @@ theorem bP_spec (g : GameInput) (lam : ℚ) (x : List ℚ) (_hg : g.Valid) :
       rw [sum_gainRow g lam t y (-1)] at hle
       have hrhs : ((-rhsZ : ℤ) : ℚ) = -(((P * dt.2.den * dt.1.den * lam.den : ℕ) : ℚ) * lam) := by
         dsimp only [rhsZ]
-        rw [Int.cast_neg, rhs_gain_eq g lam t]
+        rw [qd, rhs_gain_eq g lam t]
       rw [hrhs] at hle
       have hDpos : (0 : ℚ) < ((P * dt.2.den * dt.1.den * lam.den : ℕ) : ℚ) := by
-        exact_mod_cast Nat.mul_pos (Nat.mul_pos (Nat.mul_pos
+        exact_mod_cast x6 (x6 (x6
           (priorDenProdSkip_pos g.2.2 n) dt.2.den_pos) dt.1.den_pos) lam.den_pos
       have hge_mul : ((P * dt.2.den * dt.1.den * lam.den : ℕ) : ℚ) * lam ≤
           ((P * dt.2.den * dt.1.den * lam.den : ℕ) : ℚ) * gain atk t := by
         dsimp only [gain, atk, dt, P, n] at hle ⊢
-        simp only [Int.cast_neg, Int.cast_one] at hle
+        simp only [qd, qc] at hle
         linarith
       exact le_of_mul_le_mul_left hge_mul hDpos
     · -- Gain upper bound: cov t < 1 → gain atk t ≤ lam
@@ -5717,10 +5728,10 @@ theorem bP_spec (g : GameInput) (lam : ℚ) (x : List ℚ) (_hg : g.Valid) :
       have hmem : (gainRow g lam t.val 1, (rhsZ : ℚ)) ∈ lp.2 := by
         dsimp only [lp, bP]
         rw [hm_def, hn_def]
-        apply List.mem_append_right
-        simp only [List.mem_flatMap, List.mem_range]
+        apply x7
+        simp only [x9, xf]
         refine ⟨t.val, t.isLt, ?_⟩
-        apply List.mem_append_right
+        apply x7
         have hdt : g.2.1[t.val]?.getD ((0 : ℚ), (0 : ℚ)) = dt := (defenderPayoff_eq g t).symm
         rw [if_pos hdec]
         simp [hdt, rhsZ, P]
@@ -5731,12 +5742,12 @@ theorem bP_spec (g : GameInput) (lam : ℚ) (x : List ℚ) (_hg : g.Valid) :
         rhs_gain_eq g lam t
       rw [hrhs] at hle
       have hDpos : (0 : ℚ) < ((P * dt.2.den * dt.1.den * lam.den : ℕ) : ℚ) := by
-        exact_mod_cast Nat.mul_pos (Nat.mul_pos (Nat.mul_pos
+        exact_mod_cast x6 (x6 (x6
           (priorDenProdSkip_pos g.2.2 n) dt.2.den_pos) dt.1.den_pos) lam.den_pos
       have hle_mul : ((P * dt.2.den * dt.1.den * lam.den : ℕ) : ℚ) * gain atk t ≤
           ((P * dt.2.den * dt.1.den * lam.den : ℕ) : ℚ) * lam := by
         dsimp only [gain, atk, dt, P, n] at hle ⊢
-        simp only [Int.cast_one] at hle
+        simp only [qc] at hle
         linarith
       exact le_of_mul_le_mul_left hle_mul hDpos
 
@@ -5859,10 +5870,10 @@ private lemma pt_uALt {α : Type} [BitstringEncoding α] {c1 u1 v1 c2 u2 v2 : α
 private lemma len_den_le_bitEncode_entry (e : TypeEntry) :
     (encodeNat e.1.den).length ≤ (bitEncode e).length := by
   have h1 : (bitEncode e).length = 2 * (bitEncode e.1).length + 1 + (bitEncode e.2).length := by
-    rw [bitEncode_pair, List.length_append, length_delimit]
+    rw [bitEncode_pair, z6, length_delimit]
   have h2 : (bitEncode e.1).length = 2 * (bitEncode e.1.num).length + 1 + (encodeNat e.1.den).length := by
     change (bitEncode (e.1.num, e.1.den)).length = _
-    rw [bitEncode_pair, List.length_append, length_delimit, bitEncode_nat_eq]
+    rw [bitEncode_pair, z6, length_delimit, bitEncode_nat_eq]
   omega
 
 private lemma sum_len_den_le_bitEncode (xs : List TypeEntry) :
@@ -5870,7 +5881,7 @@ private lemma sum_len_den_le_bitEncode (xs : List TypeEntry) :
   induction xs with
   | nil => simp [bitEncode_nil]
   | cons e xs ih =>
-    rw [List.map_cons, List.sum_cons, bitEncode_cons, List.length_append, length_delimit]
+    rw [xl, xv, bitEncode_cons, z6, length_delimit]
     have h1 := len_den_le_bitEncode_entry e
     omega
 
@@ -5881,18 +5892,18 @@ private lemma priorDenProdSkip_foldl_bound (xs : List TypeEntry) (skip k acc S :
     res.1 = k + xs.length ∧ res.2 < 2 ^ (S + (xs.map fun e => (encodeNat e.1.den).length).sum) := by
   induction xs generalizing k acc S with
   | nil =>
-    simp only [List.foldl_nil, List.length_nil, List.map_nil, List.sum_nil, add_zero]
+    simp only [xq, z8, List.map_nil, List.sum_nil, add_zero]
     exact ⟨trivial, hacc⟩
   | cons e xs ih =>
-    simp only [List.foldl_cons, List.length_cons, List.map_cons, List.sum_cons]
+    simp only [x0, z3, xl, xv]
     have hacc' : (if decide (k = skip) then acc else acc * e.1.den) <
         2 ^ (S + (encodeNat e.1.den).length) := by
       split_ifs
-      · exact lt_of_lt_of_le hacc (Nat.pow_le_pow_right (by decide : 0 < 2) (Nat.le_add_right _ _))
+      · exact lt_of_lt_of_le hacc (xo (by decide : 0 < 2) (qr _ _))
       · have hden : e.1.den < 2 ^ (encodeNat e.1.den).length := by
           have h := ofBitsLE_lt_two_pow (encodeNat e.1.den)
           rwa [ofBitsLE_encodeNat] at h
-        rw [Nat.pow_add]
+        rw [ql]
         exact Nat.mul_lt_mul_of_lt_of_lt hacc hden
     have h1 := ih (k + 1) _ (S + (encodeNat e.1.den).length) hacc'
     refine ⟨by omega, ?_⟩
@@ -5908,7 +5919,7 @@ private lemma isPolyTime_priorDenProdSkip :
   have hStep : IsPolyTime (fun q : (ℕ × (ℕ × ℕ)) × TypeEntry =>
       (q.1.2.1 + 1, if decide (q.1.2.1 = q.1.1) then q.1.2.2 else q.1.2.2 * q.2.1.den)) :=
     isPolyTime_pair hK hNext
-  let B : Polynomial ℕ := Polynomial.C 3 * Polynomial.X + Polynomial.C 2
+  let B : Polynomial ℕ := z9 3 * ze + z9 2
   have hFold : IsPolyTime (fun p : ℕ × List TypeEntry =>
       p.2.foldl (fun (st : ℕ × ℕ) (entry : TypeEntry) =>
         (st.1 + 1, if decide (st.1 = p.1) then st.2 else st.2 * entry.1.den)) ((0 : ℕ), (1 : ℕ))) := by
@@ -5924,25 +5935,25 @@ private lemma isPolyTime_priorDenProdSkip :
     rw [zero_add] at hk
     have hdone_bits : (bitEncode done).length ≤ N := by
       have h1 : (bitEncode done).length ≤ (bitEncode (done ++ rem)).length := by
-        rw [bitEncode_append, List.length_append]; omega
+        rw [bitEncode_append, z6]; omega
       have h2 : (bitEncode (done ++ rem)).length ≤ N := by
-        simp only [N, bitEncode_pair, List.length_append]; omega
+        simp only [N, bitEncode_pair, z6]; omega
       omega
     have hdone_len : done.length ≤ N :=
       le_trans (list_length_le_bitEncode_length done) hdone_bits
     have hk_len : (encodeNat done.length).length ≤ N :=
-      encodeNat_length_le_of_lt_two_pow done.length N (lt_of_le_of_lt hdone_len Nat.lt_two_pow_self)
+      encodeNat_length_le_of_lt_two_pow done.length N (lt_of_le_of_lt hdone_len xk)
     have hsum_le : (done.map fun e => (encodeNat e.1.den).length).sum ≤ N :=
       le_trans (sum_len_den_le_bitEncode done) hdone_bits
     have hval_lt : (done.foldl (fun (st : ℕ × ℕ) (entry : TypeEntry) =>
         (st.1 + 1, if decide (st.1 = skip) then st.2 else st.2 * entry.1.den)) (0, 1)).2 <
         2 ^ (1 + N) :=
-      lt_of_lt_of_le hval (Nat.pow_le_pow_right (by decide : 0 < 2) (by omega))
+      lt_of_lt_of_le hval (xo (by decide : 0 < 2) (by omega))
     have hv_len : (encodeNat (done.foldl (fun (st : ℕ × ℕ) (entry : TypeEntry) =>
         (st.1 + 1, if decide (st.1 = skip) then st.2 else st.2 * entry.1.den)) (0, 1)).2).length ≤ 1 + N :=
       encodeNat_length_le_of_lt_two_pow _ (1 + N) hval_lt
-    rw [bitEncode_pair, List.length_append, length_delimit, bitEncode_nat_eq, bitEncode_nat_eq, hk]
-    simp only [B, Polynomial.eval_add, Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_X]
+    rw [bitEncode_pair, z6, length_delimit, bitEncode_nat_eq, bitEncode_nat_eq, hk]
+    simp only [B, zh, zo, zk, zi]
     omega
   have hPrep : IsPolyTime (fun p : List TypeEntry × ℕ => (p.2, p.1)) :=
     isPolyTime_pair isPolyTime_snd isPolyTime_fst
@@ -5954,13 +5965,13 @@ private lemma pt_priorDenProdSkip {α : Type} [BitstringEncoding α]
   isPolyTime_comp (β := List TypeEntry × ℕ) (isPolyTime_pair hf hs) isPolyTime_priorDenProdSkip
 
 private lemma isPolyTime_idcsM :
-    IsPolyTime (fun x : Inp => List.range x.1.1.2.1.length) :=
+    IsPolyTime (fun x : Inp => zb x.1.1.2.1.length) :=
   isPolyTime_comp (β := List PayoffPair)
     (pt_fst (pt_snd (pt_fst (pt_fst (isPolyTime_id (α := Inp))))))
     isPolyTime_listIndices
 
 private lemma isPolyTime_idcsN :
-    IsPolyTime (fun x : Inp => List.range x.1.1.2.2.length) :=
+    IsPolyTime (fun x : Inp => zb x.1.1.2.2.length) :=
   isPolyTime_comp (β := List TypeEntry)
     (pt_snd (pt_snd (pt_fst (pt_fst (isPolyTime_id (α := Inp))))))
     isPolyTime_listIndices
@@ -5996,14 +6007,14 @@ private lemma pt_basisVec {α : Type} [BitstringEncoding α]
 
 private lemma isPolyTime_idcsNM :
     IsPolyTime (fun x : Inp =>
-      (List.range x.1.1.2.2.length).flatMap fun θ =>
-        (List.range x.1.1.2.1.length).map fun t => θ * x.1.1.2.1.length + t) := by
+      (zb x.1.1.2.2.length).flatMap fun θ =>
+        (zb x.1.1.2.1.length).map fun t => θ * x.1.1.2.1.length + t) := by
   have hR : IsPolyTime (fun r : (Inp × ℕ) × ℕ => r) := isPolyTime_id
   have hm := isPolyTime_comp (β := Inp) (pt_fst (pt_fst hR)) isPolyTime_lenM
   have hMapStep : IsPolyTime (fun r : (Inp × ℕ) × ℕ => r.1.2 * r.1.1.1.1.2.1.length + r.2) :=
     pt_addNat (pt_mulNat (pt_snd (pt_fst hR)) hm) (pt_snd hR)
   have hMid : IsPolyTime (fun p : Inp × ℕ =>
-      (List.range p.1.1.1.2.1.length).map fun t => p.2 * p.1.1.1.2.1.length + t) :=
+      (zb p.1.1.1.2.1.length).map fun t => p.2 * p.1.1.1.2.1.length + t) :=
     isPolyTime_mapCtx (isPolyTime_comp (β := Inp) (isPolyTime_fst (α := Inp) (β := ℕ)) isPolyTime_idcsM)
       hMapStep
   exact isPolyTime_flatMapCtx isPolyTime_idcsN hMid
@@ -6011,8 +6022,8 @@ private lemma isPolyTime_idcsNM :
 private lemma isPolyTime_pBounds :
     IsPolyTime (fun x : Inp =>
       let m := x.1.1.2.1.length
-      let idcsM := List.range m
-      let idcsN := List.range x.1.1.2.2.length
+      let idcsM := zb m
+      let idcsN := zb x.1.1.2.2.length
       let idcsNM := idcsN.flatMap fun θ => idcsM.map fun t => θ * m + t
       idcsN.flatMap fun θ =>
         idcsM.map fun t =>
@@ -6025,13 +6036,13 @@ private lemma isPolyTime_pBounds :
   have hIdx := pt_addNat (pt_mulNat hTheta (isPolyTime_comp (β := Inp) hInp isPolyTime_lenM)) hT
   have hStep : IsPolyTime (fun q : (Inp × ℕ) × ℕ =>
       let m := q.1.1.1.1.2.1.length
-      let idcsNM := (List.range q.1.1.1.1.2.2.length).flatMap fun θ => (List.range m).map fun t => θ * m + t
+      let idcsNM := (zb q.1.1.1.1.2.2.length).flatMap fun θ => (zb m).map fun t => θ * m + t
       (basisVec idcsNM (q.1.2 * m + q.2) (-1), (0 : ℚ))) :=
     isPolyTime_pair (pt_basisVec hIdcsNM hIdx (isPolyTime_const (-1 : ℚ))) (isPolyTime_const (0 : ℚ))
   have hMid : IsPolyTime (fun p : Inp × ℕ =>
       let m := p.1.1.1.2.1.length
-      let idcsNM := (List.range p.1.1.1.2.2.length).flatMap fun θ => (List.range m).map fun t => θ * m + t
-      (List.range m).map fun t =>
+      let idcsNM := (zb p.1.1.1.2.2.length).flatMap fun θ => (zb m).map fun t => θ * m + t
+      (zb m).map fun t =>
         (basisVec idcsNM (p.2 * m + t) (-1), (0 : ℚ))) :=
     isPolyTime_mapCtx (isPolyTime_comp (β := Inp) (isPolyTime_fst (α := Inp) (β := ℕ)) isPolyTime_idcsM)
       hStep
@@ -6040,8 +6051,8 @@ private lemma isPolyTime_pBounds :
 private lemma isPolyTime_pBR :
     IsPolyTime (fun x : Inp =>
       let m := x.1.1.2.1.length
-      let idcsM := List.range m
-      let idcsN := List.range x.1.1.2.2.length
+      let idcsM := zb m
+      let idcsN := zb x.1.1.2.2.length
       let idcsNM := idcsN.flatMap fun θ => idcsM.map fun t => θ * m + t
       idcsN.flatMap fun θ =>
         let payRow := (x.1.1.2.2[θ]?.getD ((0 : ℚ), [])).2
@@ -6070,7 +6081,7 @@ private lemma isPolyTime_pBR :
   have hRow := pt_singleton (isPolyTime_pair (pt_basisVec hIdcsNM hIdx (isPolyTime_const (1 : ℚ))) (isPolyTime_const (0 : ℚ)))
   have hStepS : IsPolyTime (fun r : ((Inp × ℕ) × ℕ) × ℕ =>
       let m := r.1.1.1.1.1.2.1.length
-      let idcsNM := (List.range r.1.1.1.1.1.2.2.length).flatMap fun θ => (List.range m).map fun t => θ * m + t
+      let idcsNM := (zb r.1.1.1.1.1.2.2.length).flatMap fun θ => (zb m).map fun t => θ * m + t
       let payRow := (r.1.1.1.1.1.2.2[r.1.1.2]?.getD ((0 : ℚ), [])).2
       let ct := r.1.1.1.2[r.1.2]?.getD (0 : ℚ)
       let pt := payRow[r.1.2]?.getD ((0 : ℚ), (0 : ℚ))
@@ -6082,11 +6093,11 @@ private lemma isPolyTime_pBR :
     isPolyTime_ite hCond hRow (isPolyTime_const ([] : List Row))
   have hStepT : IsPolyTime (fun q : (Inp × ℕ) × ℕ =>
       let m := q.1.1.1.1.2.1.length
-      let idcsNM := (List.range q.1.1.1.1.2.2.length).flatMap fun θ => (List.range m).map fun t => θ * m + t
+      let idcsNM := (zb q.1.1.1.1.2.2.length).flatMap fun θ => (zb m).map fun t => θ * m + t
       let payRow := (q.1.1.1.1.2.2[q.1.2]?.getD ((0 : ℚ), [])).2
       let ct := q.1.1.2[q.2]?.getD (0 : ℚ)
       let pt := payRow[q.2]?.getD ((0 : ℚ), (0 : ℚ))
-      (List.range m).flatMap fun s =>
+      (zb m).flatMap fun s =>
         let cs := q.1.1.2[s]?.getD (0 : ℚ)
         let ps := payRow[s]?.getD ((0 : ℚ), (0 : ℚ))
         if uALt ct pt.1 pt.2 cs ps.1 ps.2 then
@@ -6097,12 +6108,12 @@ private lemma isPolyTime_pBR :
       hStepS
   have hStepTheta : IsPolyTime (fun p : Inp × ℕ =>
       let m := p.1.1.1.2.1.length
-      let idcsNM := (List.range p.1.1.1.2.2.length).flatMap fun θ => (List.range m).map fun t => θ * m + t
+      let idcsNM := (zb p.1.1.1.2.2.length).flatMap fun θ => (zb m).map fun t => θ * m + t
       let payRow := (p.1.1.1.2.2[p.2]?.getD ((0 : ℚ), [])).2
-      (List.range m).flatMap fun t =>
+      (zb m).flatMap fun t =>
         let ct := p.1.2[t]?.getD (0 : ℚ)
         let pt := payRow[t]?.getD ((0 : ℚ), (0 : ℚ))
-        (List.range m).flatMap fun s =>
+        (zb m).flatMap fun s =>
           let cs := p.1.2[s]?.getD (0 : ℚ)
           let ps := payRow[s]?.getD ((0 : ℚ), (0 : ℚ))
           if uALt ct pt.1 pt.2 cs ps.1 ps.2 then
@@ -6115,22 +6126,22 @@ private lemma isPolyTime_pBR :
 
 private lemma isPolyTime_pSum :
     IsPolyTime (fun x : Inp =>
-      let idcsM := List.range x.1.1.2.1.length
-      let idcsN := List.range x.1.1.2.2.length
+      let idcsM := zb x.1.1.2.1.length
+      let idcsN := zb x.1.1.2.2.length
       idcsN.flatMap fun θ =>
         let posRow := idcsN.flatMap fun θ' => idcsM.map fun _ => if decide (θ' = θ) then (1 : ℚ) else 0
         let negRow := idcsN.flatMap fun θ' => idcsM.map fun _ => if decide (θ' = θ) then (-1 : ℚ) else 0
         [(posRow, (1 : ℚ)), (negRow, (-1 : ℚ))]) := by
   have hRow (c : ℚ) : IsPolyTime (fun p : Inp × ℕ =>
-      (List.range p.1.1.1.2.2.length).flatMap fun θ' =>
-        (List.range p.1.1.1.2.1.length).map fun _ => if decide (θ' = p.2) then c else (0 : ℚ)) := by
+      (zb p.1.1.1.2.2.length).flatMap fun θ' =>
+        (zb p.1.1.1.2.1.length).map fun _ => if decide (θ' = p.2) then c else (0 : ℚ)) := by
     have hW : IsPolyTime (fun w : ((Inp × ℕ) × ℕ) × ℕ => w) := isPolyTime_id
     have hEq := pt_eqNat (pt_snd (pt_fst hW)) (pt_snd (pt_fst (pt_fst hW)))
     have hMapStep : IsPolyTime (fun w : ((Inp × ℕ) × ℕ) × ℕ =>
         if decide (w.1.2 = w.1.1.2) then c else (0 : ℚ)) :=
       isPolyTime_ite hEq (isPolyTime_const c) (isPolyTime_const (0 : ℚ))
     have hMid : IsPolyTime (fun q : (Inp × ℕ) × ℕ =>
-        (List.range q.1.1.1.1.2.1.length).map fun _ => if decide (q.2 = q.1.2) then c else (0 : ℚ)) :=
+        (zb q.1.1.1.1.2.1.length).map fun _ => if decide (q.2 = q.1.2) then c else (0 : ℚ)) :=
       isPolyTime_mapCtx
         (isPolyTime_comp (β := Inp) (pt_fst (pt_fst (isPolyTime_id (α := (Inp × ℕ) × ℕ)))) isPolyTime_idcsM)
         hMapStep
@@ -6139,8 +6150,8 @@ private lemma isPolyTime_pSum :
   have hPos := isPolyTime_pair (hRow 1) (isPolyTime_const (1 : ℚ))
   have hNeg := isPolyTime_pair (hRow (-1)) (isPolyTime_const (-1 : ℚ))
   have hStep : IsPolyTime (fun p : Inp × ℕ =>
-      let idcsM := List.range p.1.1.1.2.1.length
-      let idcsN := List.range p.1.1.1.2.2.length
+      let idcsM := zb p.1.1.1.2.1.length
+      let idcsN := zb p.1.1.1.2.2.length
       let posRow := idcsN.flatMap fun θ' => idcsM.map fun _ => if decide (θ' = p.2) then (1 : ℚ) else 0
       let negRow := idcsN.flatMap fun θ' => idcsM.map fun _ => if decide (θ' = p.2) then (-1 : ℚ) else 0
       [(posRow, (1 : ℚ)), (negRow, (-1 : ℚ))]) :=
@@ -6184,7 +6195,7 @@ private lemma isPolyTime_gainRow (sgn : ℤ) :
       let prNum := (g.2.2[q.2]?.getD ((0 : ℚ), [])).1.num
       let pSkip := priorDenProdSkip g.2.2 q.2
       let coeff : ℚ := ((sgn * ((pSkip : ℤ) * prNum * delta * (lam.den : ℤ)) : ℤ) : ℚ)
-      (List.range g.2.1.length).map fun j => if decide (j = q.1.2) then coeff else 0) :=
+      (zb g.2.1.length).map fun j => if decide (j = q.1.2) then coeff else 0) :=
     isPolyTime_mapCtx
       (isPolyTime_comp (β := Inp) (pt_fst (pt_fst (isPolyTime_id (α := (Inp × ℕ) × ℕ)))) isPolyTime_idcsM)
       hMapStep
@@ -6198,7 +6209,7 @@ private lemma isPolyTime_pGain :
       let m := g.2.1.length
       let n := g.2.2.length
       let P := priorDenProdSkip g.2.2 n
-      (List.range m).flatMap fun t =>
+      (zb m).flatMap fun t =>
         let ct := x.2[t]?.getD (0 : ℚ)
         let dt := g.2.1[t]?.getD ((0 : ℚ), (0 : ℚ))
         let rhsZ : ℤ := ((P * dt.2.den * dt.1.den : ℕ) : ℤ) * lam.num

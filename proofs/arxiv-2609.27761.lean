@@ -1,45 +1,25 @@
 import OMAStatements.S_arxiv_2609_27761
 import Mathlib
 
-open OMA.S_arxiv_2609_27761 in
+open OMA.S_arxiv_2609_27761
+
+private lemma movInv {m n : ℕ} (T : Matrix (Fin m) (Fin n) ℂ) (X : Square n) (Y : Square m) (e : T * X = Y * T) (hx : IsUnit X.det) (hy : IsUnit Y.det) : T * X⁻¹ = Y⁻¹ * T := by
+  calc
+    T * X⁻¹ = (Y⁻¹ * Y) * (T * X⁻¹) := by rw [Matrix.nonsing_inv_mul Y hy, Matrix.one_mul]
+    _ = Y⁻¹ * ((Y * T) * X⁻¹) := by simp only [Matrix.mul_assoc]
+    _ = Y⁻¹ * T := by rw [← e, Matrix.mul_assoc, Matrix.mul_nonsing_inv X hx, Matrix.mul_one]
+
 theorem OMA.solution : type_of% @OMA.S_arxiv_2609_27761.main := by
-  intro m n h A B A' B' T hA hB h1 h1' h2 h2'
-  have iadd : ∀ {X Y : Square n} {X' Y' : Square m}, T * X = X' * T → T * Y = Y' * T →
-      T * (X + Y) = (X' + Y') * T := by
-    intro X Y X' Y' hX hY; rw [Matrix.mul_add, Matrix.add_mul, hX, hY]
-  have isub : ∀ {X Y : Square n} {X' Y' : Square m}, T * X = X' * T → T * Y = Y' * T →
-      T * (X - Y) = (X' - Y') * T := by
-    intro X Y X' Y' hX hY; rw [Matrix.mul_sub, Matrix.sub_mul, hX, hY]
-  have imul : ∀ {X Y : Square n} {X' Y' : Square m}, T * X = X' * T → T * Y = Y' * T →
-      T * (X * Y) = (X' * Y') * T := by
-    intro X Y X' Y' hX hY; rw [← Matrix.mul_assoc, hX, Matrix.mul_assoc, hY, Matrix.mul_assoc]
-  have ismul : ∀ (c : ℝ) {X : Square n} {X' : Square m}, T * X = X' * T →
-      T * (c • X) = (c • X') * T := by
-    intro c X X' hX; rw [Matrix.mul_smul, Matrix.smul_mul, hX]
-  have ione : T * (1 : Square n) = (1 : Square m) * T := by
-    rw [Matrix.mul_one, Matrix.one_mul]
-  have iinv : ∀ {X : Square n} {X' : Square m}, IsUnit X.det → IsUnit X'.det →
-      T * X = X' * T → T * X⁻¹ = X'⁻¹ * T := by
-    intro X X' hu hu' hX
-    calc T * X⁻¹ = X'⁻¹ * (X' * T) * X⁻¹ := by
-          rw [← Matrix.mul_assoc, Matrix.nonsing_inv_mul _ hu', Matrix.one_mul]
-      _ = X'⁻¹ * (T * X) * X⁻¹ := by rw [hX]
-      _ = X'⁻¹ * T := by
-          rw [Matrix.mul_assoc, Matrix.mul_assoc, Matrix.mul_nonsing_inv _ hu, Matrix.mul_one]
-  have hAB := iadd hA hB
-  have hML : T * midpointLeft h A B = midpointLeft h A' B' * T := by
-    unfold midpointLeft
-    exact iadd (isub ione (ismul _ hB)) (ismul _ (imul hB hAB))
-  have hMR : T * midpointRight h A B = midpointRight h A' B' * T := by
-    unfold midpointRight
-    exact iadd (iadd ione (ismul _ hA)) (ismul _ (imul hA hAB))
-  have hFL : T * finalLeft h A B = finalLeft h A' B' * T := by
-    unfold finalLeft
-    exact iadd (isub ione (ismul _ hB)) (ismul _ (imul hB hAB))
-  have hM : T * OMA.S_arxiv_2609_27761.midpoint h A B = OMA.S_arxiv_2609_27761.midpoint h A' B' * T := by
-    unfold OMA.S_arxiv_2609_27761.midpoint
-    exact imul (iinv h1 h1' hML) hMR
-  unfold step
-  exact imul (iinv h2 h2' hFL)
-    (iadd (iadd (iadd ione (ismul _ hA)) (ismul _ (imul hA hAB)))
-      (ismul _ (imul (imul (isub hA hB) hAB) hM)))
+  intro m n h A B A' B' T a b hm hm' hf hf'
+  let P := fun (X : Square n) (Y : Square m) => T * X = Y * T
+  have add {X Y U V} (i : P X Y) (j : P U V) : P (X+U) (Y+V) := by simpa only [P, Matrix.mul_add, Matrix.add_mul, i, j] using (show T * X + T * U = Y * T + V * T from congrArg₂ (·+·) i j)
+  have sub {X Y U V} (i : P X Y) (j : P U V) : P (X-U) (Y-V) := by simpa only [P, Matrix.mul_sub, Matrix.sub_mul] using congrArg₂ (·-·) i j
+  have mul {X Y U V} (i : P X Y) (j : P U V) : P (X*U) (Y*V) := by
+    change T * (X * U) = (Y * V) * T
+    rw [← Matrix.mul_assoc, i, Matrix.mul_assoc, j, Matrix.mul_assoc]
+  have sm (r : ℝ) {X Y} (i : P X Y) : P (r • X) (r • Y) := by simpa only [P, Matrix.mul_smul, Matrix.smul_mul] using congrArg (r • ·) i
+  have one : P 1 1 := by simp [P]
+  have L : P (midpointLeft h A B) (midpointLeft h A' B') := add (sub one (sm _ b)) (sm _ (mul b (add a b)))
+  have M : P (OMA.S_arxiv_2609_27761.midpoint h A B) (OMA.S_arxiv_2609_27761.midpoint h A' B') := mul (movInv T _ _ L hm hm') (add (add one (sm _ a)) (sm _ (mul a (add a b))))
+  have F : P (finalLeft h A B) (finalLeft h A' B') := add (sub one (sm _ b)) (sm _ (mul b (add a b)))
+  exact mul (movInv T _ _ F hf hf') (add (add (add one (sm _ a)) (sm _ (mul a (add a b)))) (sm _ (mul (mul (sub a b) (add a b)) M)))

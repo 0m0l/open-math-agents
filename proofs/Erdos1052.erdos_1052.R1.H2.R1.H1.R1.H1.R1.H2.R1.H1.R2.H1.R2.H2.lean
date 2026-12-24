@@ -625,50 +625,54 @@ theorem chunk_sound {m : ℕ} {P : Finset ℕ} (C : Ctx P m) (holes : List (List
         · exact chunk_sound C holes hh fuel X (N :: Y) N hstep.2 (excl hs hy)
 
 
+section
+
+variable {m : ℕ} {P : Finset ℕ}
+
 -- Chunk 0: 465 search states, depth 57.
-private def chunkX0 : List ℕ := [8191, 5843, 487, 127, 107, 73, 61, 37, 31, 23, 19, 11, 5]
-private def chunkY0 : List ℕ := [4817, 2207, 2111, 1523, 1471, 1283, 1103, 761, 641, 383, 367, 263, 191, 137, 131, 71, 53, 47, 43, 3, 7, 17, 67, 83, 331, 661]
+def chunkX0 := [8191, 5843, 487, 127, 107, 73, 61, 37, 31, 23, 19, 11, 5]
+def chunkY0 := [4817, 2207, 2111, 1523, 1471, 1283, 1103, 761, 641, 383, 367, 263, 191, 137, 131, 71, 53, 47, 43, 3, 7, 17, 67, 83, 331, 661]
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 4096 in
-private theorem chunkChecked0 : chunkSearch [] 128 chunkX0 chunkY0 9343 = true := by
+theorem chunkChecked0 : chunkSearch [] 128 chunkX0 chunkY0 9343 = true := by
   decide +kernel
-private theorem chunkKill0 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
+theorem chunkKill0 (C : Ctx P m) :
     St P chunkX0 chunkY0 9343 → False := by
   apply chunk_sound C [] ?_ 128 chunkX0 chunkY0 9343 chunkChecked0
-  exact fun _ _ _ h => (List.not_mem_nil h).elim
+  simp
 
 -- Chunk 1: 312 search states, depth 45.
-private def chunkX1 : List ℕ := [9343, 8191, 487, 127, 107, 73, 61, 37, 31, 23, 19, 11, 5]
-private def chunkY1 : List ℕ := [12143, 10271, 8831, 8447, 6143, 5843, 4817, 2207, 2111, 1523, 1471, 1283, 1103, 761, 641, 383, 367, 263, 191, 137, 131, 71, 53, 47, 43, 3, 7, 17, 67, 83, 331, 661]
+def chunkX1 := [9343, 8191, 487, 127, 107, 73, 61, 37, 31, 23, 19, 11, 5]
+def chunkY1 := [12143, 10271, 8831, 8447, 6143, 5843, 4817, 2207, 2111, 1523, 1471, 1283, 1103, 761, 641, 383, 367, 263, 191, 137, 131, 71, 53, 47, 43, 3, 7, 17, 67, 83, 331, 661]
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 4096 in
-private theorem chunkChecked1 : chunkSearch [] 128 chunkX1 chunkY1 15583 = true := by
+theorem chunkChecked1 : chunkSearch [] 128 chunkX1 chunkY1 15583 = true := by
   decide +kernel
-private theorem chunkKill1 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
+theorem chunkKill1 (C : Ctx P m) :
     St P chunkX1 chunkY1 15583 → False := by
   apply chunk_sound C [] ?_ 128 chunkX1 chunkY1 15583 chunkChecked1
-  exact fun _ _ _ h => (List.not_mem_nil h).elim
+  simp
 
 -- Chunk 2: 432 search states, depth 41.
-private def chunkX2 : List ℕ := [8191, 487, 127, 107, 73, 61, 37, 31, 23, 19, 11, 5]
-private def chunkY2 : List ℕ := [12143, 10271, 9343, 8831, 8447, 6143, 5843, 4817, 2207, 2111, 1523, 1471, 1283, 1103, 761, 641, 383, 367, 263, 191, 137, 131, 71, 53, 47, 43, 3, 7, 17, 67, 83, 331, 661]
+def chunkX2 := [8191, 487, 127, 107, 73, 61, 37, 31, 23, 19, 11, 5]
+def chunkY2 := [12143, 10271, 9343, 8831, 8447, 6143, 5843, 4817, 2207, 2111, 1523, 1471, 1283, 1103, 761, 641, 383, 367, 263, 191, 137, 131, 71, 53, 47, 43, 3, 7, 17, 67, 83, 331, 661]
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 4096 in
-private theorem chunkChecked2 : chunkSearch [] 128 chunkX2 chunkY2 15583 = true := by
+theorem chunkChecked2 : chunkSearch [] 128 chunkX2 chunkY2 15583 = true := by
   decide +kernel
-private theorem chunkKill2 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
+theorem chunkKill2 (C : Ctx P m) :
     St P chunkX2 chunkY2 15583 → False := by
   apply chunk_sound C [] ?_ 128 chunkX2 chunkY2 15583 chunkChecked2
-  exact fun _ _ _ h => (List.not_mem_nil h).elim
+  simp
 
 -- Chunk 3: 270 search states, depth 43.
-private def chunkX3 : List ℕ := [487, 127, 107, 73, 61, 37, 31, 23, 19, 11, 5]
-private def chunkY3 : List ℕ := [6143, 5843, 4817, 2207, 2111, 1523, 1471, 1283, 1103, 761, 641, 383, 367, 263, 191, 137, 131, 71, 53, 47, 43, 3, 7, 17, 67, 83, 331, 661]
+def chunkX3 := [487, 127, 107, 73, 61, 37, 31, 23, 19, 11, 5]
+def chunkY3 := [6143, 5843, 4817, 2207, 2111, 1523, 1471, 1283, 1103, 761, 641, 383, 367, 263, 191, 137, 131, 71, 53, 47, 43, 3, 7, 17, 67, 83, 331, 661]
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 4096 in
-private theorem chunkChecked3 : chunkSearch [(chunkX1, chunkY1, 15583), (chunkX2, chunkY2, 15583)] 128 chunkX3 chunkY3 8191 = true := by
+theorem chunkChecked3 : chunkSearch [(chunkX1, chunkY1, 15583), (chunkX2, chunkY2, 15583)] 128 chunkX3 chunkY3 8191 = true := by
   decide +kernel
-private theorem chunkKill3 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
+theorem chunkKill3 (C : Ctx P m) :
     St P chunkX3 chunkY3 8191 → False := by
   apply chunk_sound C [(chunkX1, chunkY1, 15583), (chunkX2, chunkY2, 15583)] ?_ 128 chunkX3 chunkY3 8191 chunkChecked3
   intro X Y N h
@@ -678,25 +682,25 @@ private theorem chunkKill3 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
   · exact chunkKill2 C
 
 -- Chunk 4: 283 search states, depth 40.
-private def chunkX4 : List ℕ := [131071, 1951, 1471, 761, 127, 107, 73, 61, 37, 31, 23, 19, 11, 5]
-private def chunkY4 : List ℕ := [162853, 149503, 109567, 85843, 37663, 16741, 15607, 9343, 8191, 641, 487, 383, 367, 263, 191, 137, 131, 71, 53, 47, 43, 3, 7, 17, 67, 83, 331, 661]
+def chunkX4 := [131071, 1951, 1471, 761, 127, 107, 73, 61, 37, 31, 23, 19, 11, 5]
+def chunkY4 := [162853, 149503, 109567, 85843, 37663, 16741, 15607, 9343, 8191, 641, 487, 383, 367, 263, 191, 137, 131, 71, 53, 47, 43, 3, 7, 17, 67, 83, 331, 661]
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 4096 in
-private theorem chunkChecked4 : chunkSearch [] 128 chunkX4 chunkY4 249727 = true := by
+theorem chunkChecked4 : chunkSearch [] 128 chunkX4 chunkY4 249727 = true := by
   decide +kernel
-private theorem chunkKill4 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
+theorem chunkKill4 (C : Ctx P m) :
     St P chunkX4 chunkY4 249727 → False := by
   apply chunk_sound C [] ?_ 128 chunkX4 chunkY4 249727 chunkChecked4
-  exact fun _ _ _ h => (List.not_mem_nil h).elim
+  simp
 
 -- Chunk 5: 300 search states, depth 46.
-private def chunkX5 : List ℕ := [1471, 761, 127, 107, 73, 61, 37, 31, 23, 19, 11, 5]
-private def chunkY5 : List ℕ := [641, 487, 383, 367, 263, 191, 137, 131, 71, 53, 47, 43, 3, 7, 17, 67, 83, 331, 661]
+def chunkX5 := [1471, 761, 127, 107, 73, 61, 37, 31, 23, 19, 11, 5]
+def chunkY5 := [641, 487, 383, 367, 263, 191, 137, 131, 71, 53, 47, 43, 3, 7, 17, 67, 83, 331, 661]
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 4096 in
-private theorem chunkChecked5 : chunkSearch [(chunkX4, chunkY4, 249727)] 128 chunkX5 chunkY5 1951 = true := by
+theorem chunkChecked5 : chunkSearch [(chunkX4, chunkY4, 249727)] 128 chunkX5 chunkY5 1951 = true := by
   decide +kernel
-private theorem chunkKill5 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
+theorem chunkKill5 (C : Ctx P m) :
     St P chunkX5 chunkY5 1951 → False := by
   apply chunk_sound C [(chunkX4, chunkY4, 249727)] ?_ 128 chunkX5 chunkY5 1951 chunkChecked5
   intro X Y N h
@@ -705,25 +709,25 @@ private theorem chunkKill5 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
   exact chunkKill4 C
 
 -- Chunk 6: 357 search states, depth 30.
-private def chunkX6 : List ℕ := [127, 107, 73, 61, 37, 31, 23, 19, 11, 5]
-private def chunkY6 : List ℕ := [1283, 1103, 761, 641, 487, 383, 367, 263, 191, 137, 131, 71, 53, 47, 43, 3, 7, 17, 67, 83, 331, 661]
+def chunkX6 := [127, 107, 73, 61, 37, 31, 23, 19, 11, 5]
+def chunkY6 := [1283, 1103, 761, 641, 487, 383, 367, 263, 191, 137, 131, 71, 53, 47, 43, 3, 7, 17, 67, 83, 331, 661]
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 4096 in
-private theorem chunkChecked6 : chunkSearch [] 128 chunkX6 chunkY6 1471 = true := by
+theorem chunkChecked6 : chunkSearch [] 128 chunkX6 chunkY6 1471 = true := by
   decide +kernel
-private theorem chunkKill6 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
+theorem chunkKill6 (C : Ctx P m) :
     St P chunkX6 chunkY6 1471 → False := by
   apply chunk_sound C [] ?_ 128 chunkX6 chunkY6 1471 chunkChecked6
-  exact fun _ _ _ h => (List.not_mem_nil h).elim
+  simp
 
 -- Chunk 7: 297 search states, depth 38.
-private def chunkX7 : List ℕ := [127, 107, 73, 61, 37, 31, 23, 19, 11, 5]
-private def chunkY7 : List ℕ := [383, 367, 263, 191, 137, 131, 71, 53, 47, 43, 3, 7, 17, 67, 83, 331, 661]
+def chunkX7 := [127, 107, 73, 61, 37, 31, 23, 19, 11, 5]
+def chunkY7 := [383, 367, 263, 191, 137, 131, 71, 53, 47, 43, 3, 7, 17, 67, 83, 331, 661]
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 4096 in
-private theorem chunkChecked7 : chunkSearch [(chunkX0, chunkY0, 9343), (chunkX3, chunkY3, 8191), (chunkX5, chunkY5, 1951), (chunkX6, chunkY6, 1471)] 128 chunkX7 chunkY7 487 = true := by
+theorem chunkChecked7 : chunkSearch [(chunkX0, chunkY0, 9343), (chunkX3, chunkY3, 8191), (chunkX5, chunkY5, 1951), (chunkX6, chunkY6, 1471)] 128 chunkX7 chunkY7 487 = true := by
   decide +kernel
-private theorem chunkKill7 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
+theorem chunkKill7 (C : Ctx P m) :
     St P chunkX7 chunkY7 487 → False := by
   apply chunk_sound C [(chunkX0, chunkY0, 9343), (chunkX3, chunkY3, 8191), (chunkX5, chunkY5, 1951), (chunkX6, chunkY6, 1471)] ?_ 128 chunkX7 chunkY7 487 chunkChecked7
   intro X Y N h
@@ -735,49 +739,49 @@ private theorem chunkKill7 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
   · exact chunkKill6 C
 
 -- Chunk 8: 381 search states, depth 45.
-private def chunkX8 : List ℕ := [487, 137, 127, 73, 61, 37, 31, 23, 19, 11, 5]
-private def chunkY8 : List ℕ := [593, 547, 431, 383, 263, 197, 191, 131, 107, 71, 53, 47, 43, 3, 7, 17, 67, 83, 331, 661]
+def chunkX8 := [487, 137, 127, 73, 61, 37, 31, 23, 19, 11, 5]
+def chunkY8 := [593, 547, 431, 383, 263, 197, 191, 131, 107, 71, 53, 47, 43, 3, 7, 17, 67, 83, 331, 661]
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 4096 in
-private theorem chunkChecked8 : chunkSearch [] 128 chunkX8 chunkY8 761 = true := by
+theorem chunkChecked8 : chunkSearch [] 128 chunkX8 chunkY8 761 = true := by
   decide +kernel
-private theorem chunkKill8 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
+theorem chunkKill8 (C : Ctx P m) :
     St P chunkX8 chunkY8 761 → False := by
   apply chunk_sound C [] ?_ 128 chunkX8 chunkY8 761 chunkChecked8
-  exact fun _ _ _ h => (List.not_mem_nil h).elim
+  simp
 
 -- Chunk 9: 339 search states, depth 31.
-private def chunkX9 : List ℕ := [367, 127, 73, 61, 37, 31, 23, 19, 11, 5]
-private def chunkY9 : List ℕ := [431, 383, 263, 197, 191, 137, 131, 107, 71, 53, 47, 43, 3, 7, 17, 67, 83, 331, 661]
+def chunkX9 := [367, 127, 73, 61, 37, 31, 23, 19, 11, 5]
+def chunkY9 := [431, 383, 263, 197, 191, 137, 131, 107, 71, 53, 47, 43, 3, 7, 17, 67, 83, 331, 661]
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 4096 in
-private theorem chunkChecked9 : chunkSearch [] 128 chunkX9 chunkY9 487 = true := by
+theorem chunkChecked9 : chunkSearch [] 128 chunkX9 chunkY9 487 = true := by
   decide +kernel
-private theorem chunkKill9 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
+theorem chunkKill9 (C : Ctx P m) :
     St P chunkX9 chunkY9 487 → False := by
   apply chunk_sound C [] ?_ 128 chunkX9 chunkY9 487 chunkChecked9
-  exact fun _ _ _ h => (List.not_mem_nil h).elim
+  simp
 
 -- Chunk 10: 260 search states, depth 29.
-private def chunkX10 : List ℕ := [127, 73, 61, 37, 31, 23, 19, 11, 5]
-private def chunkY10 : List ℕ := [431, 383, 367, 263, 197, 191, 137, 131, 107, 71, 53, 47, 43, 3, 7, 17, 67, 83, 331, 661]
+def chunkX10 := [127, 73, 61, 37, 31, 23, 19, 11, 5]
+def chunkY10 := [431, 383, 367, 263, 197, 191, 137, 131, 107, 71, 53, 47, 43, 3, 7, 17, 67, 83, 331, 661]
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 4096 in
-private theorem chunkChecked10 : chunkSearch [] 128 chunkX10 chunkY10 487 = true := by
+theorem chunkChecked10 : chunkSearch [] 128 chunkX10 chunkY10 487 = true := by
   decide +kernel
-private theorem chunkKill10 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
+theorem chunkKill10 (C : Ctx P m) :
     St P chunkX10 chunkY10 487 → False := by
   apply chunk_sound C [] ?_ 128 chunkX10 chunkY10 487 chunkChecked10
-  exact fun _ _ _ h => (List.not_mem_nil h).elim
+  simp
 
 -- Chunk 11: 417 search states, depth 51.
-private def chunkX11 : List ℕ := [73, 61, 37, 31, 23, 19, 11, 5]
-private def chunkY11 : List ℕ := [107, 71, 53, 47, 43, 3, 7, 17, 67, 83, 331, 661]
+def chunkX11 := [73, 61, 37, 31, 23, 19, 11, 5]
+def chunkY11 := [107, 71, 53, 47, 43, 3, 7, 17, 67, 83, 331, 661]
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 4096 in
-private theorem chunkChecked11 : chunkSearch [(chunkX8, chunkY8, 761), (chunkX9, chunkY9, 487), (chunkX10, chunkY10, 487)] 128 chunkX11 chunkY11 127 = true := by
+theorem chunkChecked11 : chunkSearch [(chunkX8, chunkY8, 761), (chunkX9, chunkY9, 487), (chunkX10, chunkY10, 487)] 128 chunkX11 chunkY11 127 = true := by
   decide +kernel
-private theorem chunkKill11 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
+theorem chunkKill11 (C : Ctx P m) :
     St P chunkX11 chunkY11 127 → False := by
   apply chunk_sound C [(chunkX8, chunkY8, 761), (chunkX9, chunkY9, 487), (chunkX10, chunkY10, 487)] ?_ 128 chunkX11 chunkY11 127 chunkChecked11
   intro X Y N h
@@ -788,37 +792,37 @@ private theorem chunkKill11 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
   · exact chunkKill10 C
 
 -- Chunk 12: 271 search states, depth 33.
-private def chunkX12 : List ℕ := [107, 61, 37, 31, 23, 19, 11, 5]
-private def chunkY12 : List ℕ := [73, 71, 53, 47, 43, 3, 7, 17, 67, 83, 331, 661]
+def chunkX12 := [107, 61, 37, 31, 23, 19, 11, 5]
+def chunkY12 := [73, 71, 53, 47, 43, 3, 7, 17, 67, 83, 331, 661]
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 4096 in
-private theorem chunkChecked12 : chunkSearch [] 128 chunkX12 chunkY12 127 = true := by
+theorem chunkChecked12 : chunkSearch [] 128 chunkX12 chunkY12 127 = true := by
   decide +kernel
-private theorem chunkKill12 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
+theorem chunkKill12 (C : Ctx P m) :
     St P chunkX12 chunkY12 127 → False := by
   apply chunk_sound C [] ?_ 128 chunkX12 chunkY12 127 chunkChecked12
-  exact fun _ _ _ h => (List.not_mem_nil h).elim
+  simp
 
 -- Chunk 13: 252 search states, depth 27.
-private def chunkX13 : List ℕ := [127, 61, 37, 31, 23, 19, 11, 5]
-private def chunkY13 : List ℕ := [191, 137, 131, 107, 73, 71, 53, 47, 43, 3, 7, 17, 67, 83, 331, 661]
+def chunkX13 := [127, 61, 37, 31, 23, 19, 11, 5]
+def chunkY13 := [191, 137, 131, 107, 73, 71, 53, 47, 43, 3, 7, 17, 67, 83, 331, 661]
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 4096 in
-private theorem chunkChecked13 : chunkSearch [] 128 chunkX13 chunkY13 197 = true := by
+theorem chunkChecked13 : chunkSearch [] 128 chunkX13 chunkY13 197 = true := by
   decide +kernel
-private theorem chunkKill13 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
+theorem chunkKill13 (C : Ctx P m) :
     St P chunkX13 chunkY13 197 → False := by
   apply chunk_sound C [] ?_ 128 chunkX13 chunkY13 197 chunkChecked13
-  exact fun _ _ _ h => (List.not_mem_nil h).elim
+  simp
 
 -- Chunk 14: 264 search states, depth 37.
-private def chunkX14 : List ℕ := [61, 37, 31, 23, 19, 11, 5]
-private def chunkY14 : List ℕ := [107, 73, 71, 53, 47, 43, 3, 7, 17, 67, 83, 331, 661]
+def chunkX14 := [61, 37, 31, 23, 19, 11, 5]
+def chunkY14 := [107, 73, 71, 53, 47, 43, 3, 7, 17, 67, 83, 331, 661]
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 4096 in
-private theorem chunkChecked14 : chunkSearch [(chunkX13, chunkY13, 197)] 128 chunkX14 chunkY14 127 = true := by
+theorem chunkChecked14 : chunkSearch [(chunkX13, chunkY13, 197)] 128 chunkX14 chunkY14 127 = true := by
   decide +kernel
-private theorem chunkKill14 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
+theorem chunkKill14 (C : Ctx P m) :
     St P chunkX14 chunkY14 127 → False := by
   apply chunk_sound C [(chunkX13, chunkY13, 197)] ?_ 128 chunkX14 chunkY14 127 chunkChecked14
   intro X Y N h
@@ -827,25 +831,25 @@ private theorem chunkKill14 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
   exact chunkKill13 C
 
 -- Chunk 15: 311 search states, depth 35.
-private def chunkX15 : List ℕ := [73, 37, 31, 23, 19, 11, 5]
-private def chunkY15 : List ℕ := [71, 61, 53, 47, 43, 3, 7, 17, 67, 83, 331, 661]
+def chunkX15 := [73, 37, 31, 23, 19, 11, 5]
+def chunkY15 := [71, 61, 53, 47, 43, 3, 7, 17, 67, 83, 331, 661]
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 4096 in
-private theorem chunkChecked15 : chunkSearch [] 128 chunkX15 chunkY15 107 = true := by
+theorem chunkChecked15 : chunkSearch [] 128 chunkX15 chunkY15 107 = true := by
   decide +kernel
-private theorem chunkKill15 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
+theorem chunkKill15 (C : Ctx P m) :
     St P chunkX15 chunkY15 107 → False := by
   apply chunk_sound C [] ?_ 128 chunkX15 chunkY15 107 chunkChecked15
-  exact fun _ _ _ h => (List.not_mem_nil h).elim
+  simp
 
 -- Chunk 16: 398 search states, depth 35.
-private def chunkX16 : List ℕ := [37, 31, 23, 19, 11, 5]
-private def chunkY16 : List ℕ := [53, 47, 43, 3, 7, 17, 67, 83, 331, 661]
+def chunkX16 := [37, 31, 23, 19, 11, 5]
+def chunkY16 := [53, 47, 43, 3, 7, 17, 67, 83, 331, 661]
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 4096 in
-private theorem chunkChecked16 : chunkSearch [(chunkX7, chunkY7, 487), (chunkX11, chunkY11, 127), (chunkX12, chunkY12, 127), (chunkX14, chunkY14, 127), (chunkX15, chunkY15, 107)] 128 chunkX16 chunkY16 61 = true := by
+theorem chunkChecked16 : chunkSearch [(chunkX7, chunkY7, 487), (chunkX11, chunkY11, 127), (chunkX12, chunkY12, 127), (chunkX14, chunkY14, 127), (chunkX15, chunkY15, 107)] 128 chunkX16 chunkY16 61 = true := by
   decide +kernel
-private theorem chunkKill16 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
+theorem chunkKill16 (C : Ctx P m) :
     St P chunkX16 chunkY16 61 → False := by
   apply chunk_sound C [(chunkX7, chunkY7, 487), (chunkX11, chunkY11, 127), (chunkX12, chunkY12, 127), (chunkX14, chunkY14, 127), (chunkX15, chunkY15, 107)] ?_ 128 chunkX16 chunkY16 61 chunkChecked16
   intro X Y N h
@@ -858,85 +862,85 @@ private theorem chunkKill16 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
   · exact chunkKill15 C
 
 -- Chunk 17: 298 search states, depth 25.
-private def chunkX17 : List ℕ := [61, 31, 23, 19, 11, 5]
-private def chunkY17 : List ℕ := [107, 71, 53, 47, 43, 37, 3, 7, 17, 67, 83, 331, 661]
+def chunkX17 := [61, 31, 23, 19, 11, 5]
+def chunkY17 := [107, 71, 53, 47, 43, 37, 3, 7, 17, 67, 83, 331, 661]
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 4096 in
-private theorem chunkChecked17 : chunkSearch [] 128 chunkX17 chunkY17 113 = true := by
+theorem chunkChecked17 : chunkSearch [] 128 chunkX17 chunkY17 113 = true := by
   decide +kernel
-private theorem chunkKill17 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
+theorem chunkKill17 (C : Ctx P m) :
     St P chunkX17 chunkY17 113 → False := by
   apply chunk_sound C [] ?_ 128 chunkX17 chunkY17 113 chunkChecked17
-  exact fun _ _ _ h => (List.not_mem_nil h).elim
+  simp
 
 -- Chunk 18: 258 search states, depth 21.
-private def chunkX18 : List ℕ := [31, 23, 19, 11, 5]
-private def chunkY18 : List ℕ := [71, 61, 53, 47, 43, 37, 3, 7, 17, 67, 83, 331, 661]
+def chunkX18 := [31, 23, 19, 11, 5]
+def chunkY18 := [71, 61, 53, 47, 43, 37, 3, 7, 17, 67, 83, 331, 661]
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 4096 in
-private theorem chunkChecked18 : chunkSearch [] 128 chunkX18 chunkY18 107 = true := by
+theorem chunkChecked18 : chunkSearch [] 128 chunkX18 chunkY18 107 = true := by
   decide +kernel
-private theorem chunkKill18 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
+theorem chunkKill18 (C : Ctx P m) :
     St P chunkX18 chunkY18 107 → False := by
   apply chunk_sound C [] ?_ 128 chunkX18 chunkY18 107 chunkChecked18
-  exact fun _ _ _ h => (List.not_mem_nil h).elim
+  simp
 
 -- Chunk 19: 315 search states, depth 27.
-private def chunkX19 : List ℕ := [23, 19, 11, 5]
-private def chunkY19 : List ℕ := [31, 3, 7, 17, 67, 83, 331, 661]
+def chunkX19 := [23, 19, 11, 5]
+def chunkY19 := [31, 3, 7, 17, 67, 83, 331, 661]
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 4096 in
-private theorem chunkChecked19 : chunkSearch [] 128 chunkX19 chunkY19 37 = true := by
+theorem chunkChecked19 : chunkSearch [] 128 chunkX19 chunkY19 37 = true := by
   decide +kernel
-private theorem chunkKill19 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
+theorem chunkKill19 (C : Ctx P m) :
     St P chunkX19 chunkY19 37 → False := by
   apply chunk_sound C [] ?_ 128 chunkX19 chunkY19 37 chunkChecked19
-  exact fun _ _ _ h => (List.not_mem_nil h).elim
+  simp
 
 -- Chunk 20: 251 search states, depth 23.
-private def chunkX20 : List ℕ := [61, 43, 37, 31, 19, 11, 5]
-private def chunkY20 : List ℕ := [53, 47, 23, 3, 7, 17, 67, 83, 331, 661]
+def chunkX20 := [61, 43, 37, 31, 19, 11, 5]
+def chunkY20 := [53, 47, 23, 3, 7, 17, 67, 83, 331, 661]
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 4096 in
-private theorem chunkChecked20 : chunkSearch [] 128 chunkX20 chunkY20 71 = true := by
+theorem chunkChecked20 : chunkSearch [] 128 chunkX20 chunkY20 71 = true := by
   decide +kernel
-private theorem chunkKill20 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
+theorem chunkKill20 (C : Ctx P m) :
     St P chunkX20 chunkY20 71 → False := by
   apply chunk_sound C [] ?_ 128 chunkX20 chunkY20 71 chunkChecked20
-  exact fun _ _ _ h => (List.not_mem_nil h).elim
+  simp
 
 -- Chunk 21: 283 search states, depth 29.
-private def chunkX21 : List ℕ := [61, 47, 37, 31, 19, 11, 5]
-private def chunkY21 : List ℕ := [71, 53, 43, 23, 3, 7, 17, 67, 83, 331, 661]
+def chunkX21 := [61, 47, 37, 31, 19, 11, 5]
+def chunkY21 := [71, 53, 43, 23, 3, 7, 17, 67, 83, 331, 661]
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 4096 in
-private theorem chunkChecked21 : chunkSearch [] 128 chunkX21 chunkY21 73 = true := by
+theorem chunkChecked21 : chunkSearch [] 128 chunkX21 chunkY21 73 = true := by
   decide +kernel
-private theorem chunkKill21 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
+theorem chunkKill21 (C : Ctx P m) :
     St P chunkX21 chunkY21 73 → False := by
   apply chunk_sound C [] ?_ 128 chunkX21 chunkY21 73 chunkChecked21
-  exact fun _ _ _ h => (List.not_mem_nil h).elim
+  simp
 
 -- Chunk 22: 394 search states, depth 23.
-private def chunkX22 : List ℕ := [37, 31, 19, 11, 5]
-private def chunkY22 : List ℕ := [53, 47, 43, 23, 3, 7, 17, 67, 83, 331, 661]
+def chunkX22 := [37, 31, 19, 11, 5]
+def chunkY22 := [53, 47, 43, 23, 3, 7, 17, 67, 83, 331, 661]
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 4096 in
-private theorem chunkChecked22 : chunkSearch [] 128 chunkX22 chunkY22 61 = true := by
+theorem chunkChecked22 : chunkSearch [] 128 chunkX22 chunkY22 61 = true := by
   decide +kernel
-private theorem chunkKill22 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
+theorem chunkKill22 (C : Ctx P m) :
     St P chunkX22 chunkY22 61 → False := by
   apply chunk_sound C [] ?_ 128 chunkX22 chunkY22 61 chunkChecked22
-  exact fun _ _ _ h => (List.not_mem_nil h).elim
+  simp
 
 -- Chunk 23: 290 search states, depth 31.
-private def chunkX23 : List ℕ := [37, 31, 19, 11, 5]
-private def chunkY23 : List ℕ := [23, 3, 7, 17, 67, 83, 331, 661]
+def chunkX23 := [37, 31, 19, 11, 5]
+def chunkY23 := [23, 3, 7, 17, 67, 83, 331, 661]
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 4096 in
-private theorem chunkChecked23 : chunkSearch [(chunkX20, chunkY20, 71), (chunkX21, chunkY21, 73), (chunkX22, chunkY22, 61)] 128 chunkX23 chunkY23 43 = true := by
+theorem chunkChecked23 : chunkSearch [(chunkX20, chunkY20, 71), (chunkX21, chunkY21, 73), (chunkX22, chunkY22, 61)] 128 chunkX23 chunkY23 43 = true := by
   decide +kernel
-private theorem chunkKill23 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
+theorem chunkKill23 (C : Ctx P m) :
     St P chunkX23 chunkY23 43 → False := by
   apply chunk_sound C [(chunkX20, chunkY20, 71), (chunkX21, chunkY21, 73), (chunkX22, chunkY22, 61)] ?_ 128 chunkX23 chunkY23 43 chunkChecked23
   intro X Y N h
@@ -947,37 +951,37 @@ private theorem chunkKill23 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
   · exact chunkKill22 C
 
 -- Chunk 24: 288 search states, depth 25.
-private def chunkX24 : List ℕ := [47, 31, 19, 11, 5]
-private def chunkY24 : List ℕ := [53, 43, 37, 23, 3, 7, 17, 67, 83, 331, 661]
+def chunkX24 := [47, 31, 19, 11, 5]
+def chunkY24 := [53, 43, 37, 23, 3, 7, 17, 67, 83, 331, 661]
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 4096 in
-private theorem chunkChecked24 : chunkSearch [] 128 chunkX24 chunkY24 61 = true := by
+theorem chunkChecked24 : chunkSearch [] 128 chunkX24 chunkY24 61 = true := by
   decide +kernel
-private theorem chunkKill24 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
+theorem chunkKill24 (C : Ctx P m) :
     St P chunkX24 chunkY24 61 → False := by
   apply chunk_sound C [] ?_ 128 chunkX24 chunkY24 61 chunkChecked24
-  exact fun _ _ _ h => (List.not_mem_nil h).elim
+  simp
 
 -- Chunk 25: 322 search states, depth 21.
-private def chunkX25 : List ℕ := [31, 19, 11, 5]
-private def chunkY25 : List ℕ := [53, 47, 43, 37, 23, 3, 7, 17, 67, 83, 331, 661]
+def chunkX25 := [31, 19, 11, 5]
+def chunkY25 := [53, 47, 43, 37, 23, 3, 7, 17, 67, 83, 331, 661]
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 4096 in
-private theorem chunkChecked25 : chunkSearch [] 128 chunkX25 chunkY25 61 = true := by
+theorem chunkChecked25 : chunkSearch [] 128 chunkX25 chunkY25 61 = true := by
   decide +kernel
-private theorem chunkKill25 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
+theorem chunkKill25 (C : Ctx P m) :
     St P chunkX25 chunkY25 61 → False := by
   apply chunk_sound C [] ?_ 128 chunkX25 chunkY25 61 chunkChecked25
-  exact fun _ _ _ h => (List.not_mem_nil h).elim
+  simp
 
 -- Chunk 26: 251 search states, depth 27.
-private def chunkX26 : List ℕ := [31, 19, 11, 5]
-private def chunkY26 : List ℕ := [23, 3, 7, 17, 67, 83, 331, 661]
+def chunkX26 := [31, 19, 11, 5]
+def chunkY26 := [23, 3, 7, 17, 67, 83, 331, 661]
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 4096 in
-private theorem chunkChecked26 : chunkSearch [(chunkX23, chunkY23, 43), (chunkX24, chunkY24, 61), (chunkX25, chunkY25, 61)] 128 chunkX26 chunkY26 37 = true := by
+theorem chunkChecked26 : chunkSearch [(chunkX23, chunkY23, 43), (chunkX24, chunkY24, 61), (chunkX25, chunkY25, 61)] 128 chunkX26 chunkY26 37 = true := by
   decide +kernel
-private theorem chunkKill26 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
+theorem chunkKill26 (C : Ctx P m) :
     St P chunkX26 chunkY26 37 → False := by
   apply chunk_sound C [(chunkX23, chunkY23, 43), (chunkX24, chunkY24, 61), (chunkX25, chunkY25, 61)] ?_ 128 chunkX26 chunkY26 37 chunkChecked26
   intro X Y N h
@@ -988,49 +992,49 @@ private theorem chunkKill26 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
   · exact chunkKill25 C
 
 -- Chunk 27: 298 search states, depth 23.
-private def chunkX27 : List ℕ := [19, 11, 5]
-private def chunkY27 : List ℕ := [31, 23, 3, 7, 17, 67, 83, 331, 661]
+def chunkX27 := [19, 11, 5]
+def chunkY27 := [31, 23, 3, 7, 17, 67, 83, 331, 661]
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 4096 in
-private theorem chunkChecked27 : chunkSearch [] 128 chunkX27 chunkY27 37 = true := by
+theorem chunkChecked27 : chunkSearch [] 128 chunkX27 chunkY27 37 = true := by
   decide +kernel
-private theorem chunkKill27 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
+theorem chunkKill27 (C : Ctx P m) :
     St P chunkX27 chunkY27 37 → False := by
   apply chunk_sound C [] ?_ 128 chunkX27 chunkY27 37 chunkChecked27
-  exact fun _ _ _ h => (List.not_mem_nil h).elim
+  simp
 
 -- Chunk 28: 401 search states, depth 25.
-private def chunkX28 : List ℕ := [31, 23, 11, 5]
-private def chunkY28 : List ℕ := [59, 53, 47, 43, 29, 19, 3, 7, 17, 67, 83, 331, 661]
+def chunkX28 := [31, 23, 11, 5]
+def chunkY28 := [59, 53, 47, 43, 29, 19, 3, 7, 17, 67, 83, 331, 661]
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 4096 in
-private theorem chunkChecked28 : chunkSearch [] 128 chunkX28 chunkY28 61 = true := by
+theorem chunkChecked28 : chunkSearch [] 128 chunkX28 chunkY28 61 = true := by
   decide +kernel
-private theorem chunkKill28 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
+theorem chunkKill28 (C : Ctx P m) :
     St P chunkX28 chunkY28 61 → False := by
   apply chunk_sound C [] ?_ 128 chunkX28 chunkY28 61 chunkChecked28
-  exact fun _ _ _ h => (List.not_mem_nil h).elim
+  simp
 
 -- Chunk 29: 326 search states, depth 25.
-private def chunkX29 : List ℕ := [31, 11, 5]
-private def chunkY29 : List ℕ := [43, 29, 23, 19, 3, 7, 17, 67, 83, 331, 661]
+def chunkX29 := [31, 11, 5]
+def chunkY29 := [43, 29, 23, 19, 3, 7, 17, 67, 83, 331, 661]
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 4096 in
-private theorem chunkChecked29 : chunkSearch [] 128 chunkX29 chunkY29 47 = true := by
+theorem chunkChecked29 : chunkSearch [] 128 chunkX29 chunkY29 47 = true := by
   decide +kernel
-private theorem chunkKill29 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
+theorem chunkKill29 (C : Ctx P m) :
     St P chunkX29 chunkY29 47 → False := by
   apply chunk_sound C [] ?_ 128 chunkX29 chunkY29 47 chunkChecked29
-  exact fun _ _ _ h => (List.not_mem_nil h).elim
+  simp
 
 -- Chunk 30: 302 search states, depth 27.
-private def chunkX30 : List ℕ := [11, 5]
-private def chunkY30 : List ℕ := [23, 19, 3, 7, 17, 67, 83, 331, 661]
+def chunkX30 := [11, 5]
+def chunkY30 := [23, 19, 3, 7, 17, 67, 83, 331, 661]
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 4096 in
-private theorem chunkChecked30 : chunkSearch [(chunkX29, chunkY29, 47)] 128 chunkX30 chunkY30 29 = true := by
+theorem chunkChecked30 : chunkSearch [(chunkX29, chunkY29, 47)] 128 chunkX30 chunkY30 29 = true := by
   decide +kernel
-private theorem chunkKill30 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
+theorem chunkKill30 (C : Ctx P m) :
     St P chunkX30 chunkY30 29 → False := by
   apply chunk_sound C [(chunkX29, chunkY29, 47)] ?_ 128 chunkX30 chunkY30 29 chunkChecked30
   intro X Y N h
@@ -1039,13 +1043,13 @@ private theorem chunkKill30 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
   exact chunkKill29 C
 
 -- Chunk 31: 323 search states, depth 41.
-private def chunkX31 : List ℕ := [11, 5]
-private def chunkY31 : List ℕ := [3, 7, 17, 67, 83, 331, 661]
+def chunkX31 := [11, 5]
+def chunkY31 := [3, 7, 17, 67, 83, 331, 661]
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 4096 in
-private theorem chunkChecked31 : chunkSearch [(chunkX16, chunkY16, 61), (chunkX17, chunkY17, 113), (chunkX18, chunkY18, 107), (chunkX19, chunkY19, 37), (chunkX26, chunkY26, 37), (chunkX27, chunkY27, 37), (chunkX28, chunkY28, 61), (chunkX30, chunkY30, 29)] 128 chunkX31 chunkY31 19 = true := by
+theorem chunkChecked31 : chunkSearch [(chunkX16, chunkY16, 61), (chunkX17, chunkY17, 113), (chunkX18, chunkY18, 107), (chunkX19, chunkY19, 37), (chunkX26, chunkY26, 37), (chunkX27, chunkY27, 37), (chunkX28, chunkY28, 61), (chunkX30, chunkY30, 29)] 128 chunkX31 chunkY31 19 = true := by
   decide +kernel
-private theorem chunkKill31 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
+theorem chunkKill31 (C : Ctx P m) :
     St P chunkX31 chunkY31 19 → False := by
   apply chunk_sound C [(chunkX16, chunkY16, 61), (chunkX17, chunkY17, 113), (chunkX18, chunkY18, 107), (chunkX19, chunkY19, 37), (chunkX26, chunkY26, 37), (chunkX27, chunkY27, 37), (chunkX28, chunkY28, 61), (chunkX30, chunkY30, 29)] ?_ 128 chunkX31 chunkY31 19 chunkChecked31
   intro X Y N h
@@ -1061,25 +1065,25 @@ private theorem chunkKill31 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
   · exact chunkKill30 C
 
 -- Chunk 32: 429 search states, depth 25.
-private def chunkX32 : List ℕ := [19, 5]
-private def chunkY32 : List ℕ := [11, 3, 7, 17, 67, 83, 331, 661]
+def chunkX32 := [19, 5]
+def chunkY32 := [11, 3, 7, 17, 67, 83, 331, 661]
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 4096 in
-private theorem chunkChecked32 : chunkSearch [] 128 chunkX32 chunkY32 23 = true := by
+theorem chunkChecked32 : chunkSearch [] 128 chunkX32 chunkY32 23 = true := by
   decide +kernel
-private theorem chunkKill32 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
+theorem chunkKill32 (C : Ctx P m) :
     St P chunkX32 chunkY32 23 → False := by
   apply chunk_sound C [] ?_ 128 chunkX32 chunkY32 23 chunkChecked32
-  exact fun _ _ _ h => (List.not_mem_nil h).elim
+  simp
 
 -- Chunk 33: 208 search states, depth 28.
-private def chunkX33 : List ℕ := [5]
-private def chunkY33 : List ℕ := [3, 7, 17, 67, 83, 331, 661]
+def chunkX33 := [5]
+def chunkY33 := [3, 7, 17, 67, 83, 331, 661]
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 4096 in
-private theorem chunkChecked33 : chunkSearch [(chunkX31, chunkY31, 19), (chunkX32, chunkY32, 23)] 128 chunkX33 chunkY33 3 = true := by
+theorem chunkChecked33 : chunkSearch [(chunkX31, chunkY31, 19), (chunkX32, chunkY32, 23)] 128 chunkX33 chunkY33 3 = true := by
   decide +kernel
-private theorem chunkKill33 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
+theorem chunkKill33 (C : Ctx P m) :
     St P chunkX33 chunkY33 3 → False := by
   apply chunk_sound C [(chunkX31, chunkY31, 19), (chunkX32, chunkY32, 23)] ?_ 128 chunkX33 chunkY33 3 chunkChecked33
   intro X Y N h
@@ -1087,6 +1091,8 @@ private theorem chunkKill33 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
   rcases h with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩
   · exact chunkKill31 C
   · exact chunkKill32 C
+end
+
 /-- Complete finite search with no remaining arithmetic branch. -/
 theorem forest_contradiction {m : ℕ} {P : Finset ℕ} (C : Ctx P m)
     (h5 : 5 ∈ P)

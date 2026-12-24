@@ -1,249 +1,177 @@
 import OMAStatements.S_mo_303921
-import Mathlib
 
-open OMA.S_mo_303921
+open OMA.S_mo_303921 Polynomial TrivSqZeroExt
 
-namespace OMA.Aux_mo303921
-open Polynomial
+private theorem hasse_id {A : Type*} [CommRing A] (b : A) (h : (2 : A) = 0) :
+    displayHasse b = (1-b)*scale b := by
+  calc
+    _ = (1-b)*scale b + 2*(b^7+b^5+b^4+b^2+b) := by unfold displayHasse cubic scale; ring
+    _ = _ := by rw [h, zero_mul, add_zero]
 
-theorem part1 : displayHasse (X : P) = (1 - X) * scale X := by
-  have h2 : (2 : P) = 0 := CharP.cast_eq_zero P 2
-  unfold displayHasse cubic scale
-  linear_combination (X^7+X^5+X^4+X^2+X : P) * h2
+private theorem compatible {A B : Type} [CommRing A] [CommRing B] (g : A →+* B)
+    {m n : ℕ} (hmn : m ≤ n) :
+    (Ideal.Quotient.factorPow (twoIdeal B) hmn).comp (completedStage g n) =
+      completedStage g m := by
+  apply RingHom.ext
+  intro x
+  induction x using AdicCompletion.induction_on with
+  | h a =>
+    simp only [RingHom.comp_apply, completedStage, AlgHom.toRingHom_eq_coe,
+      AlgHom.coe_toRingHom, AdicCompletion.evalₐ_mk, atTwoStage,
+      Ideal.quotientMap_mk]
+    change Ideal.Quotient.mk _ (g (a.val n)) = Ideal.Quotient.mk _ (g (a.val m))
+    have h := a.property hmn
+    rw [SModEq.sub_mem] at h
+    have h' : Ideal.Quotient.mk ((twoIdeal A)^m) (a.val n) =
+        Ideal.Quotient.mk ((twoIdeal A)^m) (a.val m) := by
+      apply (Ideal.Quotient.eq).2
+      simpa [smul_eq_mul] using (Submodule.neg_mem _ h)
+    exact congrArg (atTwoStage g m) h'
 
-theorem part2 : denominator.eval 1 ≠ 0 ∧ (displayHasse (X : P)).eval 1 = 0 ∧
-      (derivative (displayHasse (X : P))).eval 1 = 1 := by
-  refine ⟨?_, ?_, ?_⟩
-  · simp [denominator, disc, scale]; decide
-  · simp [displayHasse, cubic]; decide
-  · simp [displayHasse, cubic, derivative_mul, derivative_pow]; decide
+private abbrev K := AlgebraicClosure (ZMod 2)
+private abbrev D := TrivSqZeroExt K K
+private abbrev CA := AdicCompletion (twoIdeal IntegralPolynomial) IntegralPolynomial
+private abbrev CB := AdicCompletion (twoIdeal IntegralChart) IntegralChart
 
-theorem evalₐ_factor {A : Type} [CommRing A] (I : Ideal A) {m n : ℕ} (hle : m ≤ n)
-    (x : AdicCompletion I A) :
-    Ideal.Quotient.factorPow I hle (AdicCompletion.evalₐ I n x) = AdicCompletion.evalₐ I m x := by
-  induction x using AdicCompletion.induction_on with | _ s
-  have h := (s.2 hle)
-  rw [SModEq.sub_mem] at h
-  simp only [smul_eq_mul, Ideal.mul_top] at h
-  simp only [AdicCompletion.evalₐ_mk]
-  rw [Ideal.Quotient.factorPow, Ideal.Quotient.factor_mk, Ideal.Quotient.eq]
-  have := neg_mem h
-  simpa using this
-
-theorem atTwo_factor {A B : Type} [CommRing A] [CommRing B] (f : A →+* B) {m n : ℕ} (hle : m ≤ n)
-    (y : A ⧸ (twoIdeal A)^n) :
-    Ideal.Quotient.factorPow (twoIdeal B) hle (atTwoStage f n y) =
-      atTwoStage f m (Ideal.Quotient.factorPow (twoIdeal A) hle y) := by
-  induction y using Quotient.inductionOn' with | _ a
-  rfl
-
-theorem liftF_compat {m n : ℕ} (hle : m ≤ n) :
-    (Ideal.Quotient.factorPow (twoIdeal IntegralChart) hle).comp
-        (completedStage integralCoordinate n) =
-      completedStage integralCoordinate m := by
-  ext x
-  simp only [completedStage, RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
-  rw [atTwo_factor, evalₐ_factor]
-
-noncomputable def liftF :
-    AdicCompletion (twoIdeal IntegralPolynomial) IntegralPolynomial →+*
-      AdicCompletion (twoIdeal IntegralChart) IntegralChart :=
-  AdicCompletion.liftRingHom (twoIdeal IntegralChart)
-    (fun n => completedStage integralCoordinate n) liftF_compat
-
-theorem liftF_spec (n : ℕ) (x) :
-    AdicCompletion.evalₐ (twoIdeal IntegralChart) n (liftF x) =
-      completedStage integralCoordinate n x :=
-  AdicCompletion.evalₐ_liftRingHom _ _ liftF_compat _ _
-
-
-theorem key {R S C D : Type} [CommRing R] [CommRing S] [CommRing C] [CommRing D] [Algebra R S]
-    [Algebra.FormallyUnramified R S] (F : C →+* D) (hF : IsNilpotent (RingHom.ker F))
-    (ψ0 ψ1 : S →+* C) (h : ∀ r, ψ0 (algebraMap R S r) = ψ1 (algebraMap R S r))
-    (h' : ∀ s, F (ψ0 s) = F (ψ1 s)) : ψ0 = ψ1 := by
-  letI : Algebra R C := (ψ0.comp (algebraMap R S)).toAlgebra
-  let g0 : S →ₐ[R] C := { ψ0 with commutes' := fun r => rfl }
-  let g1 : S →ₐ[R] C := { ψ1 with commutes' := fun r => (h r).symm }
-  have := Algebra.FormallyUnramified.ext' F hF g0 g1 h'
-  ext s
-  exact AlgHom.congr_fun this s
-
-theorem isUnit_add_sq {R : Type*} [CommRing R] {a m : R} (ha : IsUnit a) (hm : m ^ 2 = 0) :
-    IsUnit (a + m) := by
-  obtain ⟨u, rfl⟩ := ha
-  exact IsUnit.of_mul_eq_one ((↑u⁻¹ : R) - (↑u⁻¹ : R) ^ 2 * m)
-    (by linear_combination (1 - (↑u⁻¹ : R) * m) * u.mul_inv - (↑u⁻¹ : R) ^ 2 * hm)
-
-noncomputable abbrev cc : (ZMod 2)[X] := X ^ 3 + X + 1
-abbrev Q := AdjoinRoot cc
-abbrev Cc := DualNumber Q
-
-noncomputable def rt : Q := AdjoinRoot.root cc
-noncomputable def ρ : Cc := algebraMap Q Cc rt
-
-theorem hρ : ρ ^ 3 + ρ + 1 = 0 := by
-  have h : rt ^ 3 + rt + 1 = 0 := by
-    have := AdjoinRoot.eval₂_root cc
-    simpa [cc, rt] using this
-  have : algebraMap Q Cc (rt ^ 3 + rt + 1) = 0 := by rw [h, map_zero]
-  simpa [ρ, map_add, map_pow] using this
-
-theorem h2 : (2 : Cc) = 0 := by
+private theorem twoK : (2 : K) = 0 := by
   have h : (2 : ZMod 2) = 0 := by decide
-  calc (2 : Cc) = algebraMap (ZMod 2) Cc 2 := (map_ofNat _ 2).symm
-    _ = 0 := by rw [h, map_zero]
+  simpa only [map_ofNat, map_zero] using congrArg (algebraMap (ZMod 2) K) h
 
-theorem heps : (DualNumber.eps : Cc) ^ 2 = 0 := DualNumber.eps_pow_two
+private theorem den_unit (b : D) (a : K) (hb : b.fst = a) (ha : cubic a = 0) :
+    IsUnit ((eval₂RingHom (Int.castRingHom D) b) integralDenominator) := by
+  have h0 : a ≠ 0 := by intro h; simp [cubic, h] at ha
+  have hq : a^2 - 11*a - 1 ≠ 0 := by
+    intro h
+    have h' : a^2+a+1 = 0 := by
+      linear_combination h + (6*a+1)*twoK
+    have hs : a^2 = 1 := by
+      unfold cubic at ha
+      linear_combination a*h' - ha
+    have hz : a = 0 := by linear_combination h' - hs - twoK
+    exact h0 hz
+  have hs : scale a ≠ 0 := by
+    have h := hasse_id a twoK
+    rw [displayHasse, ha, zero_pow (by decide : 2 ≠ 0), mul_zero, add_zero] at h
+    intro hs
+    rw [hs, mul_zero] at h
+    exact one_ne_zero h
+  rw [isUnit_iff_isUnit_fst, isUnit_iff_ne_zero]
+  change ((fstHom K K K).toRingHom ((eval₂RingHom (Int.castRingHom D) b) integralDenominator)) ≠ 0
+  simp only [integralDenominator, disc, scale, map_mul, map_pow, map_sub, map_add,
+    map_one, map_ofNat, coe_eval₂RingHom, eval₂_X, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom,
+    fstHom_apply, hb]
+  exact mul_ne_zero (mul_ne_zero (pow_ne_zero _ h0) hq) hs
 
-noncomputable def gHom (t : Cc) : ℤ[X] →+* Cc := eval₂RingHom (Int.castRingHom Cc) t
+private theorem hasse_at (b : D) (a : K) (hb : b.fst = a) (ha : cubic a = 0) :
+    displayHasse b = 1 := by
+  have hc : (cubic b).fst = 0 := by
+    change (fstHom K K K) (cubic b) = 0
+    simpa only [cubic, map_add, map_pow, map_one, fstHom_apply, hb] using ha
+  have hsq : cubic b ^ 2 = 0 := by
+    ext <;> simp [pow_two, fst_mul, DualNumber.snd_mul, hc]
+  simp [displayHasse, hsq]
 
-theorem unit0 : IsUnit (gHom ρ integralDenominator) := by
-  have e1 : ρ * (ρ^2+1) = 1 := by linear_combination hρ - h2
-  have e2 : (ρ^2 - 11*ρ - 1) * ρ^2 = 1 := by
-    linear_combination (ρ-11)*hρ + (-ρ^2+5*ρ+5)*h2
-  have e3 : (ρ^6+ρ^5+ρ^4+ρ^3+1) * ρ^3 = 1 := by
-    linear_combination (3+ρ-ρ^2-ρ^3+ρ^5+ρ^6)*hρ + (-2-2*ρ)*h2
-  have : gHom ρ integralDenominator =
-      ρ^5 * (ρ^2 - 11*ρ - 1) * (ρ^6+ρ^5+ρ^4+ρ^3+1) := by
-    simp [gHom, integralDenominator, disc, scale]
-  rw [this]
-  exact (((IsUnit.of_mul_eq_one _ e1).pow 5).mul (IsUnit.of_mul_eq_one _ e2)).mul
-    (IsUnit.of_mul_eq_one _ e3)
+private noncomputable def chartMap (b : D) (h : IsUnit ((eval₂RingHom (Int.castRingHom D) b) integralDenominator)) :
+    IntegralChart →+* D := IsLocalization.Away.lift integralDenominator h
 
-theorem unit1 : IsUnit (gHom (ρ + DualNumber.eps) integralDenominator) := by
-  have hq := unit0
-  simp only [gHom, coe_eval₂RingHom] at hq ⊢
-  rw [← eval_map] at hq ⊢
-  rw [eval_add_of_sq_eq_zero _ _ _ heps]
-  refine isUnit_add_sq hq ?_
-  rw [mul_pow, heps, mul_zero]
+private theorem twoD : (2 : D) = 0 := by
+  simpa only [map_ofNat, map_zero] using congrArg (inlHom K K) twoK
 
-noncomputable def phi (t : Cc) (hu : IsUnit (gHom t integralDenominator)) :
-    IntegralChart →+* Cc :=
-  IsLocalization.Away.lift integralDenominator hu
+private noncomputable def quotientAt (g : IntegralChart →+* D) :
+    IntegralChart ⧸ (twoIdeal IntegralChart)^1 →+* D :=
+  Ideal.Quotient.lift _ g (by
+    rw [pow_one, twoIdeal]
+    change Ideal.span _ ≤ RingHom.ker g
+    rw [Ideal.span_le]
+    rw [Set.singleton_subset_iff]
+    change g 2 = 0
+    rw [map_ofNat, twoD])
 
-theorem phi_alg (t : Cc) (hu : IsUnit (gHom t integralDenominator)) (a : IntegralPolynomial) :
-    phi t hu (algebraMap IntegralPolynomial IntegralChart a) = gHom t a :=
-  IsLocalization.Away.lift_eq _ _ _
-
-noncomputable def psi (t : Cc) (hu : IsUnit (gHom t integralDenominator)) :
-    AdicCompletion (twoIdeal IntegralChart) IntegralChart →+* Cc :=
-  (Ideal.Quotient.lift ((twoIdeal IntegralChart) ^ 1) (phi t hu) (by
-    intro a ha
-    rw [pow_one, twoIdeal, Ideal.mem_span_singleton'] at ha
-    obtain ⟨k, rfl⟩ := ha
-    rw [map_mul, map_ofNat, h2, mul_zero])).comp (AdicCompletion.evalₐ (twoIdeal IntegralChart) 1).toRingHom
-
-theorem psi_of_mk (t : Cc) (hu : IsUnit (gHom t integralDenominator))
-    (s : AdicCompletion (twoIdeal IntegralChart) IntegralChart) (b : IntegralChart)
-    (hb : AdicCompletion.evalₐ (twoIdeal IntegralChart) 1 s = Ideal.Quotient.mk _ b) :
-    psi t hu s = phi t hu b := by
-  simp [psi, hb]
-
-theorem gH (t : Cc) : gHom t (displayHasse (X : ℤ[X])) = 1 + t * (t ^ 3 + t + 1) ^ 2 := by
-  simp [gHom, displayHasse, cubic, eval₂_pow, eval₂_add]
-
-theorem gH_eq : gHom ρ (displayHasse (X : ℤ[X])) =
-    gHom (ρ + DualNumber.eps) (displayHasse (X : ℤ[X])) := by
-  have hc1 : (ρ + DualNumber.eps) ^ 3 + (ρ + DualNumber.eps) + 1
-      = DualNumber.eps * (3 * ρ ^ 2 + 1) := by
-    linear_combination hρ + (3 * ρ + DualNumber.eps) * heps
-  rw [gH, gH, hc1, hρ]
-  linear_combination (-((ρ + DualNumber.eps) * (3 * ρ ^ 2 + 1) ^ 2)) * heps
-
-theorem comp_eq (t0 t1 : Cc) (h : gHom t0 (displayHasse (X : ℤ[X])) =
-    gHom t1 (displayHasse (X : ℤ[X]))) (p : ℤ[X]) :
-    gHom t0 (eval₂ C (displayHasse (X : ℤ[X])) p) = gHom t1 (eval₂ C (displayHasse (X : ℤ[X])) p) := by
-  have : (gHom t0).comp (eval₂RingHom C (displayHasse (X : ℤ[X]))) =
-      (gHom t1).comp (eval₂RingHom C (displayHasse (X : ℤ[X]))) := by
-    apply Polynomial.ringHom_ext
-    · intro a
-      simp [gHom]
-    · simpa using h
-  exact congrArg (fun F => F p) this
-
-
-theorem fst_phi (b : IntegralChart) :
-    TrivSqZeroExt.fst (phi ρ unit0 b) =
-      TrivSqZeroExt.fst (phi (ρ + DualNumber.eps) unit1 b) := by
-  have : (TrivSqZeroExt.fstHom Q Q Q : Cc →+* Q).comp (phi ρ unit0) =
-      (TrivSqZeroExt.fstHom Q Q Q : Cc →+* Q).comp (phi (ρ + DualNumber.eps) unit1) := by
-    apply IsLocalization.ringHom_ext (Submonoid.powers integralDenominator)
-    apply Polynomial.ringHom_ext
-    · intro a
-      simp [phi_alg, gHom]
-    · simp [phi_alg, gHom, ρ]
-      rfl
-  exact congrArg (fun F => F b) this
-
-theorem agree (f : AdicCompletion (twoIdeal IntegralPolynomial) IntegralPolynomial →+*
-      AdicCompletion (twoIdeal IntegralChart) IntegralChart)
-    (hf : ∀ n x, AdicCompletion.evalₐ (twoIdeal IntegralChart) n (f x) =
-      completedStage integralCoordinate n x) (x) :
-    psi ρ unit0 (f x) = psi (ρ + DualNumber.eps) unit1 (f x) := by
-  obtain ⟨p, hp⟩ := Ideal.Quotient.mk_surjective
-    (AdicCompletion.evalₐ (twoIdeal IntegralPolynomial) 1 x)
-  have hb : AdicCompletion.evalₐ (twoIdeal IntegralChart) 1 (f x) =
-      Ideal.Quotient.mk _ (integralCoordinate p) := by
-    rw [hf]
-    simp only [completedStage, RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
-    rw [← hp]
-    simp [atTwoStage]
-  rw [psi_of_mk _ _ _ _ hb, psi_of_mk _ _ _ _ hb]
-  have : integralCoordinate p = algebraMap IntegralPolynomial IntegralChart
-      (eval₂ C (displayHasse (X : ℤ[X])) p) := rfl
-  rw [this, phi_alg, phi_alg]
-  exact comp_eq _ _ gH_eq p
-
-theorem not_unram (f : AdicCompletion (twoIdeal IntegralPolynomial) IntegralPolynomial →+*
-      AdicCompletion (twoIdeal IntegralChart) IntegralChart)
-    (hf : ∀ n x, AdicCompletion.evalₐ (twoIdeal IntegralChart) n (f x) =
-      completedStage integralCoordinate n x) :
-    ¬ f.range.subtype.FormallyUnramified := by
-  intro h
-  unfold RingHom.FormallyUnramified at h
-  letI := f.range.subtype.toAlgebra
-  haveI : Algebra.FormallyUnramified f.range
-      (AdicCompletion (twoIdeal IntegralChart) IntegralChart) := h
-  have hker : IsNilpotent (RingHom.ker (TrivSqZeroExt.fstHom Q Q Q : Cc →+* Q)) :=
-    ⟨2, TrivSqZeroExt.kerIdeal_sq Q Q⟩
-  have hψ := key (R := f.range) (TrivSqZeroExt.fstHom Q Q Q : Cc →+* Q) hker
-    (psi ρ unit0) (psi (ρ + DualNumber.eps) unit1) (by
-      intro r
-      obtain ⟨x, hx⟩ := r.2
-      have : algebraMap f.range (AdicCompletion (twoIdeal IntegralChart) IntegralChart) r
-          = f x := hx.symm
-      rw [this]
-      exact agree f hf x) (by
-      intro s
-      obtain ⟨b, hb⟩ := Ideal.Quotient.mk_surjective
-        (AdicCompletion.evalₐ (twoIdeal IntegralChart) 1 s)
-      rw [psi_of_mk _ _ _ _ hb.symm, psi_of_mk _ _ _ _ hb.symm]
-      exact fst_phi b)
-  have hz := congrArg (fun F => F (AdicCompletion.of (twoIdeal IntegralChart) IntegralChart
-    (algebraMap IntegralPolynomial IntegralChart X))) hψ
-  have hb : AdicCompletion.evalₐ (twoIdeal IntegralChart) 1
-      (AdicCompletion.of (twoIdeal IntegralChart) IntegralChart
-        (algebraMap IntegralPolynomial IntegralChart X)) =
-      Ideal.Quotient.mk _ (algebraMap IntegralPolynomial IntegralChart X) := by simp
-  rw [psi_of_mk _ _ _ _ hb, psi_of_mk _ _ _ _ hb, phi_alg, phi_alg] at hz
-  simp only [gHom, coe_eval₂RingHom, eval₂_X] at hz
-  have h0 : (DualNumber.eps : Cc) = 0 := by
-    have := congrArg (fun y => y - ρ) hz
-    simpa using this.symm
-  haveI : Nontrivial Q := AdjoinRoot.nontrivial cc (by
-    have h3 : cc.degree = 3 := by
-      simp only [cc]
-      compute_degree!
-    rw [h3]
-    norm_num)
-  have := congrArg TrivSqZeroExt.snd h0
-  simp at this
-
-end OMA.Aux_mo303921
-
-theorem OMA.solution : type_of% @OMA.S_mo_303921.main :=
-  ⟨OMA.Aux_mo303921.part1,
-    ⟨OMA.Aux_mo303921.liftF, OMA.Aux_mo303921.liftF_spec,
-      OMA.Aux_mo303921.not_unram _ OMA.Aux_mo303921.liftF_spec⟩,
-    OMA.Aux_mo303921.part2⟩
+set_option maxHeartbeats 2000000 in
+theorem OMA.solution : type_of% @OMA.S_mo_303921.main := by
+  have hp : (2 : P) = 0 := by
+    simpa only [map_ofNat, map_zero] using congrArg (C : ZMod 2 →+* P) (by decide : (2 : ZMod 2) = 0)
+  refine ⟨hasse_id X hp, ?_, ?_, ?_, ?_⟩
+  · let f : CA →+* CB := AdicCompletion.liftRingHom _ (completedStage integralCoordinate)
+        (compatible integralCoordinate)
+    have hf : ∀ n x, AdicCompletion.evalₐ (twoIdeal IntegralChart) n (f x) =
+        completedStage integralCoordinate n x := fun n x => AdicCompletion.evalₐ_liftRingHom _ _ _ n x
+    refine ⟨f, hf, ?_⟩
+    obtain ⟨a, ha⟩ := IsAlgClosed.exists_root (cubic (X : Polynomial K)) (by
+      have h : (3 : WithBot ℕ) ≤ (cubic (X : Polynomial K)).degree :=
+        le_degree_of_ne_zero (by simp [cubic, coeff_add, coeff_X_pow, coeff_X, coeff_one])
+      exact fun he => by rw [he] at h; norm_num at h)
+    have ha' : cubic a = 0 := by simpa [IsRoot, cubic] using ha
+    let b₀ : D := ⟨a, 0⟩
+    let b₁ : D := ⟨a, 1⟩
+    let g₀ := chartMap b₀ (den_unit b₀ a rfl ha')
+    let g₁ := chartMap b₁ (den_unit b₁ a rfl ha')
+    let l₀ := (quotientAt g₀).comp (AdicCompletion.evalₐ (twoIdeal IntegralChart) 1).toRingHom
+    let l₁ := (quotientAt g₁).comp (AdicCompletion.evalₐ (twoIdeal IntegralChart) 1).toRingHom
+    have hg (b : D) (h : IsUnit ((eval₂RingHom (Int.castRingHom D) b) integralDenominator)) (p : IntegralPolynomial) :
+        chartMap b h (algebraMap IntegralPolynomial IntegralChart p) = eval₂RingHom (Int.castRingHom D) b p :=
+      IsLocalization.Away.lift_eq _ _ _
+    have he : g₀.comp integralCoordinate = g₁.comp integralCoordinate := by
+      apply Polynomial.ringHom_ext
+      · intro z
+        simp [integralCoordinate, g₀, g₁, hg]
+      · change g₀ ((algebraMap IntegralPolynomial IntegralChart) ((eval₂RingHom C (displayHasse X)) X)) =
+          g₁ ((algebraMap IntegralPolynomial IntegralChart) ((eval₂RingHom C (displayHasse X)) X))
+        simp only [coe_eval₂RingHom, eval₂_X]
+        dsimp only [g₀, g₁]
+        rw [hg, hg]
+        simp only [displayHasse, cubic, map_add, map_mul, map_pow, map_one, coe_eval₂RingHom, eval₂_X]
+        change displayHasse b₀ = displayHasse b₁
+        rw [hasse_at b₀ a rfl ha', hasse_at b₁ a rfl ha']
+    have hl : ∀ x, l₀ (f x) = l₁ (f x) := by
+      intro x
+      obtain ⟨p, hp⟩ := Ideal.Quotient.mk_surjective (AdicCompletion.evalₐ (twoIdeal IntegralPolynomial) 1 x)
+      simpa [l₀, l₁, hf, completedStage, ← hp, atTwoStage, quotientAt] using RingHom.congr_fun he p
+    have hfst : (fstHom K K K).toRingHom.comp g₀ = (fstHom K K K).toRingHom.comp g₁ := by
+      apply IsLocalization.ringHom_ext (Submonoid.powers integralDenominator)
+      apply Polynomial.ringHom_ext
+      · intro z
+        simp [g₀, g₁, hg]
+      · change (g₀ (algebraMap IntegralPolynomial IntegralChart X)).fst =
+          (g₁ (algebraMap IntegralPolynomial IntegralChart X)).fst
+        dsimp only [g₀, g₁]
+        rw [hg, hg]
+        simp only [coe_eval₂RingHom, eval₂_X]
+        rfl
+    intro h
+    letI : Algebra f.range CB := f.range.subtype.toAlgebra
+    letI : Algebra f.range D := (l₀.comp f.range.subtype).toAlgebra
+    letI : Algebra.FormallyUnramified f.range CB := h
+    let u : CB →ₐ[f.range] D := { l₀ with commutes' := fun _ => rfl }
+    have hv (y : f.range) : l₁ y.val = l₀ y.val := by
+      obtain ⟨x, hx⟩ := y.property
+      change f x = y.val at hx
+      rw [← hx]
+      exact (hl x).symm
+    let v : CB →ₐ[f.range] D := ⟨l₁, hv⟩
+    have huv := Algebra.FormallyUnramified.ext' (fstHom K K K).toRingHom
+      (show IsNilpotent (RingHom.ker (fstHom K K K).toRingHom) from ⟨2, kerIdeal_sq K K⟩)
+      (g₁ := u) (g₂ := v) (by
+        intro x
+        obtain ⟨p, hp⟩ := Ideal.Quotient.mk_surjective (AdicCompletion.evalₐ (twoIdeal IntegralChart) 1 x)
+        simpa [u, v, l₀, l₁, ← hp, quotientAt] using RingHom.congr_fun hfst p)
+    have hn := AlgHom.congr_fun huv (AdicCompletion.of _ IntegralChart (algebraMap IntegralPolynomial IntegralChart X))
+    have hb : b₀ = b₁ := by
+      change l₀ (AdicCompletion.of _ IntegralChart (algebraMap IntegralPolynomial IntegralChart X)) =
+        l₁ (AdicCompletion.of _ IntegralChart (algebraMap IntegralPolynomial IntegralChart X)) at hn
+      change quotientAt g₀ (AdicCompletion.evalₐ (twoIdeal IntegralChart) 1
+        (AdicCompletion.of _ IntegralChart (algebraMap IntegralPolynomial IntegralChart X))) =
+        quotientAt g₁ (AdicCompletion.evalₐ (twoIdeal IntegralChart) 1
+        (AdicCompletion.of _ IntegralChart (algebraMap IntegralPolynomial IntegralChart X))) at hn
+      rw [AdicCompletion.evalₐ_of] at hn
+      change g₀ (algebraMap IntegralPolynomial IntegralChart X) =
+        g₁ (algebraMap IntegralPolynomial IntegralChart X) at hn
+      dsimp only [g₀, g₁] at hn
+      rw [hg, hg] at hn
+      simpa only [coe_eval₂RingHom, eval₂_X] using hn
+    exact zero_ne_one (congrArg TrivSqZeroExt.snd hb)
+  · norm_num [denominator, disc, scale] <;> decide
+  · norm_num [displayHasse, cubic] <;> decide
+  · rw [displayHasse, derivative_add, derivative_one, zero_add, derivative_mul, derivative_X, one_mul,
+      derivative_pow]
+    norm_num [cubic] <;> decide

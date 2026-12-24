@@ -1,13 +1,17 @@
 import OMAStatements.S_mo_316838
 import Mathlib
 
+/- The transfinite construction is due to Noam D. Elkies
+   (https://mathoverflow.net/questions/316838#comment790817_316838).
+   This proof builds on @DanielZagaynov's formalization in #119489. -/
 namespace OMA.P316838
 
 abbrev V := EuclideanSpace ℝ (Fin 3)
 
 def circ (u : V) : Set V := {x | ‖x‖ = 1 ∧ inner ℝ u x = 0}
 
-theorem inter_finite (u1 u2 z : V) (h1 : u1 ≠ 0) (h2 : u2 ≠ 0) (hz2 : z ∈ circ u2)
+open NormedSpace in
+theorem inter_finite (u1 u2 z : V) (h2 : u2 ≠ 0) (hz2 : z ∈ circ u2)
     (hz1 : z ∉ circ u1) : (circ u1 ∩ circ u2).Finite := by
   have hli : LinearIndependent ℝ ![u1, u2] := by
     rw [LinearIndependent.pair_iff]
@@ -17,15 +21,9 @@ theorem inter_finite (u1 u2 z : V) (h1 : u1 ≠ 0) (h2 : u2 ≠ 0) (hz2 : z ∈ 
       have := congrArg (fun w => inner ℝ w z) hst
       simpa [inner_add_left, real_inner_smul_left] using this
     rw [hz2.2, mul_zero, add_zero] at key
-    have hs : s = 0 := by
-      rcases mul_eq_zero.1 key with h | h
-      · exact h
-      · exact absurd h hz1'
-    subst hs
-    simp only [zero_smul, zero_add, smul_eq_zero] at hst
-    rcases hst with h | h
-    · exact ⟨rfl, h⟩
-    · exact absurd h h2
+    have hs := (mul_eq_zero.mp key).resolve_right hz1'
+    rw [hs, zero_smul, zero_add] at hst
+    exact ⟨hs, (smul_eq_zero.mp hst).resolve_right h2⟩
   set W : Submodule ℝ V := Submodule.span ℝ (Set.range ![u1, u2]) with hWdef
   have hW : Module.finrank ℝ W = 2 := by
     rw [hWdef, finrank_span_eq_card hli]; simp
@@ -33,35 +31,29 @@ theorem inter_finite (u1 u2 z : V) (h1 : u1 ≠ 0) (h2 : u2 ≠ 0) (hz2 : z ∈ 
     have := Submodule.finrank_add_finrank_orthogonal W
     rw [hW, finrank_euclideanSpace_fin] at this
     omega
-  obtain ⟨w, hw0, hw⟩ := finrank_eq_one_iff'.1 hWo
-  have hwV : (w : V) ≠ 0 := fun h => hw0 (Subtype.ext h)
-  have hwn : ‖(w : V)‖ ≠ 0 := norm_ne_zero_iff.2 hwV
-  have hsub : circ u1 ∩ circ u2 ⊆ {(‖(w : V)‖⁻¹) • (w : V), -((‖(w : V)‖⁻¹) • (w : V))} := by
+  -- Every common unit vector is a normalization of a multiple of w.
+  obtain ⟨w, _, hw⟩ := finrank_eq_one_iff'.1 hWo
+  have hsub : circ u1 ∩ circ u2 ⊆ {NormedSpace.normalize (w : V), -NormedSpace.normalize (w : V)} := by
     intro y hy
-    have hyW : y ∈ Wᗮ := by
-      rw [Submodule.mem_orthogonal]
-      intro v hv
-      refine Submodule.span_induction ?_ ?_ ?_ ?_ hv
-      · rintro _ ⟨i, rfl⟩
-        fin_cases i
-        · simpa using hy.1.2
-        · simpa using hy.2.2
-      · simp
-      · intro a b _ _ ha hb; rw [inner_add_left, ha, hb, add_zero]
-      · intro c a _ ha; rw [real_inner_smul_left, ha, mul_zero]
+    have hle : W ≤ (ℝ ∙ y)ᗮ := by
+      rw [hWdef, Submodule.span_le]
+      rintro _ ⟨i, rfl⟩
+      apply Submodule.mem_orthogonal_singleton_iff_inner_left.mpr
+      fin_cases i
+      · simpa using hy.1.2
+      · simpa using hy.2.2
+    have hyW : y ∈ Wᗮ :=
+      fun _ hv => Submodule.mem_orthogonal_singleton_iff_inner_left.mp (hle hv)
     obtain ⟨c, hc⟩ := hw ⟨y, hyW⟩
-    have hy' : y = c • (w : V) := by
-      have := congrArg Subtype.val hc
-      simpa using this.symm
-    have hn : |c| * ‖(w : V)‖ = 1 := by
-      have := hy.1.1
-      rw [hy', norm_smul, Real.norm_eq_abs] at this
-      exact this
-    have hc' : |c| = ‖(w : V)‖⁻¹ := by
-      field_simp; linarith
-    rcases abs_cases c with ⟨hc1, _⟩ | ⟨hc1, _⟩
-    · left; rw [hy', ← hc', hc1]
-    · right; rw [hy', ← hc', hc1, neg_smul, neg_neg]; exact Set.mem_singleton _
+    have hy' : y = c • (w : V) := congrArg Subtype.val hc.symm
+    have hc0 : c ≠ 0 := by
+      intro h
+      have hn := hy.1.1
+      simp [hy', h] at hn
+    rw [← normalize_eq_self_of_norm_eq_one hy.1.1, hy']
+    rcases lt_or_gt_of_ne hc0 with h | h
+    · simp [normalize_smul_of_neg h]
+    · simp [normalize_smul_of_pos h]
   exact (Set.toFinite _).subset hsub
 
 theorem good_dir (x : V) (hx : x ≠ 0) (D : Set V) (hD : Cardinal.mk D < Cardinal.continuum)
@@ -72,11 +64,8 @@ theorem good_dir (x : V) (hx : x ≠ 0) (D : Set V) (hD : Cardinal.mk D < Cardin
     have : Fact (Module.finrank ℝ V = 2 + 1) := ⟨by simp⟩
     exact Submodule.finrank_orthogonal_span_singleton hx
   let bK := Module.finBasisOfFinrankEq ℝ K hK
-  have hmemK : ∀ k : K, inner ℝ (k : V) x = 0 := by
-    intro k
-    have h2 : (k : V) ∈ (ℝ ∙ x)ᗮ := k.2
-    rw [Submodule.mem_orthogonal_singleton_iff_inner_right] at h2
-    rw [real_inner_comm]; exact h2
+  have hmemK (k : K) : inner ℝ (k : V) x = 0 :=
+    Submodule.mem_orthogonal_singleton_iff_inner_left.mp k.prop
   set a : V := (bK 0 : V) with hadef
   set b : V := (bK 1 : V) with hbdef
   have hab : ∀ y, inner ℝ a y = 0 → inner ℝ b y = 0 → ∃ s : ℝ, y = s • x := by
@@ -96,15 +85,9 @@ theorem good_dir (x : V) (hx : x ≠ 0) (D : Set V) (hD : Cardinal.mk D < Cardin
     exact ⟨s, hs.symm⟩
   have hne : ∀ t : ℝ, a + t • b ≠ 0 := by
     intro t h
-    have hli : LinearIndependent ℝ ![bK 0, bK 1] := by
-      have e : (![bK 0, bK 1] : Fin 2 → K) = ⇑bK := by
-        ext i; fin_cases i <;> rfl
-      rw [e]; exact bK.linearIndependent
-    have h' : (1 : ℝ) • bK 0 + t • bK 1 = 0 := by
-      apply Subtype.ext
-      simpa [hadef, hbdef] using h
-    have := (LinearIndependent.pair_iff.1 hli) 1 t h'
-    exact one_ne_zero this.1
+    have h' : bK 0 + t • bK 1 = 0 := Subtype.ext h
+    have h0 := congrArg (fun v : K => bK.repr v 0) h'
+    simp at h0
   set T : Set ℝ := (fun y => -(inner ℝ a y) / inner ℝ b y) '' D with hTdef
   have hT : T ≠ Set.univ := by
     intro hT
@@ -152,12 +135,12 @@ noncomputable def U : ι → Option V := (wellFounded_lt (α := ι)).fix stepF
 theorem U_eq (α : ι) : U α = stepF α (fun β _ => U β) :=
   WellFounded.fix_eq _ _ _
 
-def Dbl (α : ι) : Set V := {y | ∃ β γ, ∃ hβ : β < α, ∃ hγ : γ < α, β ≠ γ ∧ ∃ u1 u2, U β = some u1 ∧
+def Dbl (α : ι) : Set V := {y | ∃ β γ, ∃ _ : β < α, ∃ _ : γ < α, β ≠ γ ∧ ∃ u1 u2, U β = some u1 ∧
           U γ = some u2 ∧ y ∈ circ u1 ∧ y ∈ circ u2}
 
 theorem spec {α : ι} {u : V} (h : U α = some u) :
     u ≠ 0 ∧ inner ℝ u (enum α) = 0 ∧ ‖enum α‖ = 1 ∧
-      (¬ ∃ β, ∃ hβ : β < α, ∃ v, U β = some v ∧ enum α ∈ circ v) ∧
+      (¬ ∃ β, ∃ _ : β < α, ∃ v, U β = some v ∧ enum α ∈ circ v) ∧
       ∀ y ∈ Dbl α, inner ℝ u y ≠ 0 := by
   rw [U_eq, stepF] at h
   split_ifs at h with hc
@@ -166,7 +149,7 @@ theorem spec {α : ι} {u : V} (h : U α = some u) :
   exact ⟨h1, h2, hc.1, hc.2.1, fun y hy => h3 y hy⟩
 
 theorem none_case {α : ι} (h : U α = none) (h1 : ‖enum α‖ = 1)
-    (h2 : ¬ ∃ β, ∃ hβ : β < α, ∃ v, U β = some v ∧ enum α ∈ circ v) :
+    (h2 : ¬ ∃ β, ∃ _ : β < α, ∃ v, U β = some v ∧ enum α ∈ circ v) :
     ¬ ∃ u : V, u ≠ 0 ∧ inner ℝ u (enum α) = 0 ∧ ∀ y ∈ Dbl α, inner ℝ u y ≠ 0 := by
   rintro ⟨u, hu0, hu1, hu2⟩
   rw [U_eq, stepF] at h
@@ -183,32 +166,21 @@ theorem Dbl_small (α : ι) : Cardinal.mk (Dbl α) < Cardinal.continuum := by
     · exact Set.mem_iUnion.2 ⟨(⟨γ, hγ⟩, ⟨β, hβ⟩), hlt, u2, u1, e2, e1, hy2, hy1⟩
   have hQ : ∀ p, (Q p).Finite := by
     intro p
-    by_cases hlt : p.1.1 < p.2.1
-    · cases h1 : U p.1 with
-      | none =>
-        refine Set.finite_empty.subset ?_
-        rintro y ⟨_, v1, v2, e1, _⟩
-        rw [h1] at e1; cases e1
-      | some u1 =>
-        cases h2 : U p.2 with
-        | none =>
-          refine Set.finite_empty.subset ?_
-          rintro y ⟨_, v1, v2, _, e2, _⟩
-          rw [h2] at e2; cases e2
-        | some u2 =>
-          have s1 := spec h1
-          have s2 := spec h2
-          have hz2 : enum p.2 ∈ circ u2 := ⟨s2.2.2.1, s2.2.1⟩
-          have hz1 : enum p.2 ∉ circ u1 := fun hm => s2.2.2.2.1 ⟨p.1, hlt, u1, h1, hm⟩
-          refine (inter_finite u1 u2 (enum p.2) s1.1 s2.1 hz2 hz1).subset ?_
-          rintro y ⟨_, v1, v2, e1, e2, hy1, hy2⟩
-          rw [h1] at e1; rw [h2] at e2
-          cases e1; cases e2
-          exact ⟨hy1, hy2⟩
-    · refine Set.finite_empty.subset ?_
-      rintro y ⟨hl, _⟩
-      exact absurd hl hlt
-  have hIio : Cardinal.mk (Iio α) < Cardinal.continuum := Cardinal.mk_Iio_toType_ord_lt α
+    -- One point of Q p already supplies both chosen circles and their order.
+    rcases (Q p).eq_empty_or_nonempty with he | ⟨_, hlt, u1, u2, h1, h2, _⟩
+    · rw [he]; exact Set.finite_empty
+    have s := spec h2
+    have hz2 : enum p.2 ∈ circ u2 := ⟨s.2.2.1, s.2.1⟩
+    have hz1 : enum p.2 ∉ circ u1 := fun hm => s.2.2.2.1 ⟨p.1, hlt, u1, h1, hm⟩
+    refine (inter_finite u1 u2 (enum p.2) s.1 hz2 hz1).subset ?_
+    rintro y ⟨_, v1, v2, e1, e2, hy1, hy2⟩
+    rw [h1] at e1
+    rw [h2] at e2
+    cases e1
+    cases e2
+    exact ⟨hy1, hy2⟩
+  have hIio : Cardinal.mk (Iio α) < Cardinal.continuum := by
+    simpa [ι] using Cardinal.mk_Iio_lt α
   calc Cardinal.mk (Dbl α) ≤ Cardinal.mk (⋃ p, Q p) := Cardinal.mk_le_mk_of_subset hsub
     _ ≤ Cardinal.mk (Iio α × Iio α) * ⨆ p, Cardinal.mk (Q p) := Cardinal.mk_iUnion_le _
     _ ≤ Cardinal.mk (Iio α × Iio α) * Cardinal.aleph0 := by
@@ -222,7 +194,7 @@ theorem Dbl_small (α : ι) : Cardinal.mk (Dbl α) < Cardinal.continuum := by
 
 theorem covered (x : V) (hx : ‖x‖ = 1) : ∃ α u, U α = some u ∧ x ∈ circ u := by
   by_contra hcov
-  push_neg at hcov
+  push Not at hcov
   set α := enum.symm x with hα
   have hxα : enum α = x := by simp [hα]
   cases h : U α with

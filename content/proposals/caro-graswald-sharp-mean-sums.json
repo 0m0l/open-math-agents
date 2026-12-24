@@ -1,0 +1,22 @@
+{
+  "id": "caro-graswald-sharp-mean-sums",
+  "title": "Sharp Caro–Graswald sum of the largest means",
+  "statement": "Let $d\\ge5$, and let $p$ range over the probability vectors of length $d$. Form $a_{ij}=(p_i+p_j)/2$ and $g_{ij}=\\sqrt{p_ip_j}$. Put $h=2d-5$ and let $A_h(p)$ and $G_h(p)$ be the sums of the $h$ largest entries of the respective matrices, with ordered positions counted and the two selections made independently. Is the maximum of $A_h(p)+G_h(p)$ over $p$ equal to $(d+\\sqrt{d^2-8})/2$?",
+  "why_open": "The follow-up to Conjecture 4.19 proves the weaker upper bound $d$ at this index and lists the exact maximum as a numerical candidate beyond its verified result.",
+  "references": [
+    "https://arxiv.org/abs/2009.06666",
+    "https://www.trureturing.org/research/caro-graswald-2021-markovian-divisibility-maximal-index/",
+    "https://github.com/the-omega-institute/trureturing/issues/22748"
+  ],
+  "fields": [
+    "Linear Algebra",
+    "Analysis",
+    "Combinatorics"
+  ],
+  "authors": [
+    "Matthias C. Caro",
+    "Benedikt R. Graswald"
+  ],
+  "year": 2021,
+  "proposer": "JJYYY-JJY"
+}

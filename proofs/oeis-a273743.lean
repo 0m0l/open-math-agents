@@ -1,5 +1,7 @@
 import OMAStatements.S_oeis_a273743
 
+open PowerSeries
+
 /-!
 Proof of the three conjectures of OEIS A273743 (Rule 901, 5-celled von Neumann neighbourhood).
 
@@ -84,25 +86,25 @@ theorem a273743_rec (n : ℕ) (hn : 4 < n) :
 coefficient: coefficients 0..4 from a(0..4) = 1, 8, 25, 49, 81, and coefficient k >= 5 from
 the closed form. -/
 theorem a273743_gf :
-    PowerSeries.mk (fun n => (a n : ℤ)) * (1 - PowerSeries.X) ^ 3 =
-      1 + 5 * PowerSeries.X + 4 * PowerSeries.X ^ 2 - 3 * PowerSeries.X ^ 3
-        + PowerSeries.X ^ 4 := by
-  set p : PowerSeries ℤ := PowerSeries.mk (fun n => (a n : ℤ)) with hp
-  have e1 : p * (1 - PowerSeries.X) ^ 3 =
-      p - PowerSeries.C (3 : ℤ) * (p * PowerSeries.X ^ 1)
-        + PowerSeries.C (3 : ℤ) * (p * PowerSeries.X ^ 2) - p * PowerSeries.X ^ 3 := by
+    mk (fun n => (a n : ℤ)) * (1 - X) ^ 3 =
+      1 + 5 * X + 4 * X ^ 2 - 3 * X ^ 3
+        + X ^ 4 := by
+  set p : PowerSeries ℤ := mk (fun n => (a n : ℤ)) with hp
+  have e1 : p * (1 - X) ^ 3 =
+      p - C (3 : ℤ) * (p * X ^ 1)
+        + C (3 : ℤ) * (p * X ^ 2) - p * X ^ 3 := by
     rw [map_ofNat]
     ring
-  have e2 : (1 + 5 * PowerSeries.X + 4 * PowerSeries.X ^ 2 - 3 * PowerSeries.X ^ 3
-        + PowerSeries.X ^ 4 : PowerSeries ℤ) =
-      1 + PowerSeries.C (5 : ℤ) * PowerSeries.X ^ 1 + PowerSeries.C (4 : ℤ) * PowerSeries.X ^ 2
-        - PowerSeries.C (3 : ℤ) * PowerSeries.X ^ 3
-        + PowerSeries.C (1 : ℤ) * PowerSeries.X ^ 4 := by
+  have e2 : (1 + 5 * X + 4 * X ^ 2 - 3 * X ^ 3
+        + X ^ 4 : PowerSeries ℤ) =
+      1 + C (5 : ℤ) * X ^ 1 + C (4 : ℤ) * X ^ 2
+        - C (3 : ℤ) * X ^ 3
+        + C (1 : ℤ) * X ^ 4 := by
     simp only [map_ofNat, map_one, pow_one, one_mul]
   rw [e1, e2]
   ext k
-  simp only [map_add, map_sub, PowerSeries.coeff_C_mul_X_pow, PowerSeries.coeff_one]
-  simp only [PowerSeries.coeff_C_mul, PowerSeries.coeff_mul_X_pow', hp, PowerSeries.coeff_mk]
+  simp only [map_add, map_sub, coeff_C_mul_X_pow, coeff_one]
+  simp only [coeff_C_mul, coeff_mul_X_pow', hp, coeff_mk]
   by_cases hk : k < 5
   · interval_cases k <;>
       simp [a273743_zero, a273743_one, a273743_two, a273743_three, a273743_four]

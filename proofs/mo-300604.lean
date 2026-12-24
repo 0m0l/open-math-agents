@@ -1,145 +1,92 @@
+/-
+SPDX-License-Identifier: Apache-2.0
+Formal statement by @JeremyDevs, based on MathOverflow question 300604.
+Proof adapted from @Interne52105110, lefttosolve2/open-math-agents PR #228867.
+Source head: 2bd0c324b19d5a332fec4c7b446b88ef18b21ef5.
+Changes: added attribution and normalized line endings.
+-/
+
 import OMAStatements.S_mo_300604
 import Mathlib
 
+/-!
+Project onto a rational Hamel coordinate and color by parity of the dyadic valuation.
+On the progression with parameters zero, one, two, and four, either the middle colors
+differ or the endpoint colors agree. Both types of allowed maps preserve this pattern.
+-/
+
 theorem OMA.solution : type_of% @OMA.S_mo_300604.main := by
+  classical
   intro d hd h
-  obtain ⟨φ, hφ⟩ := LinearMap.exists_leftInverse_of_injective (Algebra.linearMap ℚ ℝ) (by
-    rw [LinearMap.ker_eq_bot]; exact (algebraMap ℚ ℝ).injective)
-  have hφ1 : φ 1 = 1 := by
-    have := congrArg (fun L => L (1 : ℚ)) hφ
-    simpa using this
-  have hs2 : Real.sqrt 2 * Real.sqrt 2 = 2 := Real.mul_self_sqrt (by norm_num)
-  have hs2lt : Real.sqrt 2 < 2 := by
-    nlinarith [Real.sqrt_nonneg 2]
-  have hs2gt : 1 < Real.sqrt 2 := by
-    nlinarith [Real.sqrt_nonneg 2]
-  let g : ℝ → ℝ := fun x => (φ (Real.sqrt 2 * x) : ℝ) - Real.sqrt 2 * (φ x : ℝ)
-  have hadd : ∀ x y, g (x + y) = g x + g y := by
-    intro x y
-    simp only [g, mul_add, map_add]
-    push_cast
-    ring
-  have hsub : ∀ x y, g (x - y) = g x - g y := by
-    intro x y
-    have := hadd (x - y) y
-    rw [sub_add_cancel] at this
-    linarith
-  have hneg : ∀ x, g (-x) = - g x := by
-    intro x
-    have h0 := hsub x x
-    have h1 := hsub 0 x
-    simp only [sub_self, zero_sub] at h0 h1
-    rw [h1, h0]; ring
-  have hmul : ∀ x, g ((2 + Real.sqrt 2) * x) = (2 - Real.sqrt 2) * g x := by
-    intro x
-    have e1 : Real.sqrt 2 * ((2 + Real.sqrt 2) * x)
-        = (Real.sqrt 2 * x + Real.sqrt 2 * x) + (x + x) := by
-      have : Real.sqrt 2 * ((2 + Real.sqrt 2) * x)
-          = 2 * (Real.sqrt 2 * x) + (Real.sqrt 2 * Real.sqrt 2) * x := by ring
-      rw [this, hs2]; ring
-    have e2 : (2 + Real.sqrt 2) * x = (x + x) + Real.sqrt 2 * x := by ring
-    simp only [g]
-    rw [e1, e2]
-    simp only [map_add]
-    push_cast
-    linear_combination (-(φ x : ℝ)) * hs2
-  have hg1 : g 1 ≠ 0 := by
-    intro h0
-    simp only [g, mul_one, hφ1] at h0
-    have hirr : Irrational (Real.sqrt 2) := irrational_sqrt_two
-    apply hirr
-    refine ⟨φ (Real.sqrt 2), ?_⟩
-    push_cast at h0
-    linarith
-  let i₀ : Fin d := ⟨0, hd⟩
-  let e : EuclideanSpace ℝ (Fin d) := EuclideanSpace.single i₀ (1 : ℝ)
-  have he0 : e i₀ = 1 := by simp [e]
-  have hne : ‖e‖ = 1 := by simp [e]
-  let c : EuclideanSpace ℝ (Fin d) → Fin 2 := fun x => if 0 < g (x i₀) then 1 else 0
-  have hc1 : ∀ x, 0 < g (x i₀) → c x = 1 := fun x hx => by simp [c, hx]
-  have hc0 : ∀ x, ¬ 0 < g (x i₀) → c x = 0 := fun x hx => by simp [c, hx]
-  have h10 : (1 : Fin 2) ≠ 0 := by decide
-  have hnonmono : ∃ x y, c x ≠ c y := by
-    refine ⟨e, -e, ?_⟩
-    have hme : (-e) i₀ = -1 := by simp [e]
-    rcases lt_or_gt_of_ne hg1 with hlt | hgt
-    · rw [hc0 e (by rw [he0]; linarith), hc1 (-e) (by rw [hme, hneg]; linarith)]
-      exact h10.symm
-    · rw [hc1 e (by rw [he0]; exact hgt), hc0 (-e) (by rw [hme, hneg]; linarith)]
-      exact h10
-  set t : ℝ := 2 + Real.sqrt 2 with ht
-  have hnotin : t • e ∉ convexHull ℝ
-      (((({0, e} : Finset (EuclideanSpace ℝ (Fin d))) : Finset (EuclideanSpace ℝ (Fin d))) :
-        Set (EuclideanSpace ℝ (Fin d)))) := by
-    rw [Finset.coe_pair, convexHull_pair]
-    rintro ⟨a, b, ha, hb, hab, habe⟩
-    have := congrArg (fun x : EuclideanSpace ℝ (Fin d) => x i₀) habe
-    simp [he0] at this
-    linarith
-  obtain ⟨f, hf, hmono, hdiff⟩ := h 2 c hnonmono {0, e} (t • e) hnotin
-  have hkey : f (t • e) = f 0 + t • (f e - f 0) := by
-    rcases hf with ⟨a, ha, b, hab⟩ | hiso
-    · rw [hab, hab, hab]
-      simp only [smul_zero, zero_add, add_sub_cancel_right]
-      rw [smul_comm, add_comm]
-    · have hu : ‖f e - f 0‖ = 1 := by
-        rw [← dist_eq_norm, hiso.dist_eq, dist_eq_norm, sub_zero, hne]
-      have hw : ‖f (t • e) - f 0‖ = t := by
-        rw [← dist_eq_norm, hiso.dist_eq, dist_eq_norm, sub_zero, norm_smul, hne, mul_one,
-          Real.norm_eq_abs, abs_of_pos (by linarith)]
-      have hwu : ‖(f (t • e) - f 0) - (f e - f 0)‖ = t - 1 := by
-        have : (f (t • e) - f 0) - (f e - f 0) = f (t • e) - f e := by abel
-        rw [this, ← dist_eq_norm, hiso.dist_eq, dist_eq_norm]
-        have : t • e - e = (t - 1) • e := by rw [sub_smul, one_smul]
-        rw [this, norm_smul, hne, mul_one, Real.norm_eq_abs, abs_of_pos (by linarith)]
-      have h1 := norm_sub_sq_real (f (t • e) - f 0) (f e - f 0)
-      have h2 := norm_sub_sq_real (f (t • e) - f 0) (t • (f e - f 0))
-      rw [inner_smul_right, norm_smul, hu, hw, Real.norm_eq_abs,
-        abs_of_pos (by linarith : (0:ℝ) < t)] at h2
-      rw [hu, hw, hwu] at h1
-      have h3 : ‖f (t • e) - f 0 - t • (f e - f 0)‖ ^ 2 = 0 := by
-        rw [h2]; nlinarith
-      have h4 : f (t • e) - f 0 - t • (f e - f 0) = 0 := by
-        rwa [sq_eq_zero_iff, norm_eq_zero] at h3
-      have h5 : f (t • e) = f 0 + t • (f e - f 0) := by
-        rw [sub_sub, sub_eq_zero] at h4
-        exact h4
-      exact h5
-  have hcoord : g ((f (t • e)) i₀) =
-      (1 - (2 - Real.sqrt 2)) * g ((f 0) i₀) + (2 - Real.sqrt 2) * g ((f e) i₀) := by
-    rw [hkey]
-    have : (f 0 + t • (f e - f 0)) i₀ = (f 0) i₀ + t * ((f e) i₀ - (f 0) i₀) := by
-      simp
-    rw [this, hadd, hmul, hsub]
-    ring
-  have h0S : (0 : EuclideanSpace ℝ (Fin d)) ∈ ({0, e} : Finset (EuclideanSpace ℝ (Fin d))) := by
-    simp
-  have heS : e ∈ ({0, e} : Finset (EuclideanSpace ℝ (Fin d))) := by
-    simp
-  have hm := hmono 0 h0S e heS
-  have hd0 := hdiff 0 h0S
-  by_cases hpos : 0 < g ((f 0) i₀)
-  · have hc := hc1 _ hpos
-    have hpos' : 0 < g ((f e) i₀) := by
-      by_contra hcon
-      rw [hc, hc0 _ hcon] at hm
-      exact h10 hm
-    have : 0 < g ((f (t • e)) i₀) := by
-      rw [hcoord]
-      have h1 : 0 < (1 - (2 - Real.sqrt 2)) * g ((f 0) i₀) := mul_pos (by linarith) hpos
-      have h2 : 0 < (2 - Real.sqrt 2) * g ((f e) i₀) := mul_pos (by linarith) hpos'
-      linarith
-    exact hd0 (by rw [hc1 _ this, hc])
-  · have hc := hc0 _ hpos
-    have hpos' : ¬ 0 < g ((f e) i₀) := by
-      intro hcon
-      rw [hc, hc1 _ hcon] at hm
-      exact h10 hm.symm
-    have : ¬ 0 < g ((f (t • e)) i₀) := by
-      rw [hcoord]
-      have h1 : (1 - (2 - Real.sqrt 2)) * g ((f 0) i₀) ≤ 0 :=
-        mul_nonpos_of_nonneg_of_nonpos (by linarith) (not_lt.mp hpos)
-      have h2 : (2 - Real.sqrt 2) * g ((f e) i₀) ≤ 0 :=
-        mul_nonpos_of_nonneg_of_nonpos (by linarith) (not_lt.mp hpos')
-      linarith
-    exact hd0 (by rw [hc0 _ this, hc])
+  let _ : Nonempty (Fin d) := ⟨⟨0, by omega⟩⟩
+  let E := EuclideanSpace ℝ (Fin d)
+  obtain ⟨v, hv⟩ := exists_ne (0 : E)
+  obtain ⟨L, hL⟩ := Module.Projective.exists_dual_eq_one ℚ hv
+  obtain ⟨R, hR⟩ := Module.Projective.exists_dual_eq_one ℝ hv
+  let paint (q : ℚ) : Fin 2 := if padicValRat 2 q % 2 = 0 then 0 else 1
+  have two : padicValRat 2 2 = 1 := padicValRat.self (p := 2) (by decide)
+  have twice (a : ℚ) (ha : a ≠ 0) : padicValRat 2 (2*a) = 1 + padicValRat 2 a := by
+    rw [padicValRat.mul (by norm_num : (2 : ℚ) ≠ 0) ha, two]
+  have diff (a : ℚ) (ha : a ≠ 0) : paint a ≠ paint (2*a) := by
+    dsimp only [paint]
+    rw [twice a ha]
+    split_ifs <;> omega
+  have small (x y : ℚ) (hx : x ≠ 0) (hy : y ≠ 0) (hlt : padicValRat 2 x < padicValRat 2 y) :
+      padicValRat 2 (x+y) = padicValRat 2 x := by
+    have hne : x + y ≠ 0 := by
+      intro he
+      have hyx : y = -x := by linarith
+      rw [hyx, padicValRat.neg] at hlt
+      exact lt_irrefl _ hlt
+    rw [padicValRat.add_eq_min hne hx hy hlt.ne, min_eq_left hlt.le]
+  have pattern (b a : ℚ) (hc : paint (b+a) = paint (b+2*a)) : paint b = paint (b+4*a) := by
+    by_cases ha : a = 0
+    · simp [ha]
+    by_cases hb : b = 0
+    · exact False.elim (diff a ha (by simpa [hb] using hc))
+    have h2 : (2 : ℚ)*a ≠ 0 := mul_ne_zero (by norm_num) ha
+    have h4 : padicValRat 2 (4*a) = 2 + padicValRat 2 a := by
+      rw [show 4*a = 2*(2*a) by ring, twice _ h2, twice _ ha]
+      omega
+    by_cases hlt : padicValRat 2 b < padicValRat 2 (4*a)
+    · simp only [paint, small b (4*a) hb (mul_ne_zero (by norm_num) ha) hlt]
+    have h1b : padicValRat 2 a < padicValRat 2 b := by omega
+    have h2b : padicValRat 2 (2*a) < padicValRat 2 b := by rw [twice _ ha]; omega
+    apply False.elim (diff a ha ?_)
+    simpa only [paint, add_comm b a, add_comm b (2*a), small a b ha hb h1b, small (2*a) b h2 hb h2b] using hc
+  let S : Finset E := {v, v+v, (v+v)+(v+v)}
+  have hvs : v ∈ S := by simp [S]
+  have ht : v+v ∈ S := by simp [S]
+  have hq : (v+v)+(v+v) ∈ S := by simp [S]
+  have hout : (0 : E) ∉ convexHull ℝ (S : Set E) := by
+    have hhalf : (S : Set E) ⊆ {x | 0 < R x} := by
+      intro x hx
+      simp only [S, Finset.mem_coe, Finset.mem_insert, Finset.mem_singleton] at hx
+      rcases hx with rfl | rfl | rfl <;> change 0 < R _ <;> simp [hR]
+    intro hz
+    have hz' : 0 < R 0 := convexHull_min hhalf (convex_halfSpace_gt R.isLinear 0) hz
+    simp at hz'
+  have nonconst : ∃ x y : E, paint (L x) ≠ paint (L y) := by
+    refine ⟨v, v+v, ?_⟩
+    simpa only [map_add, ← two_mul] using (diff (L v) (by simp [hL]))
+  obtain ⟨f, hf, same, other⟩ := h 2 (fun x => paint (L x)) nonconst S 0 hout
+  have dbl (x : E) : f (x+x) = f x + f x - f 0 := by
+    rcases hf with ⟨a, _, b, hab⟩ | hiso
+    · simp only [hab, smul_add, smul_zero, zero_add]
+      abel
+    · let F := hiso.affineIsometryOfStrictConvexSpace.toAffineMap
+      have he (y : E) : f y = F.linear y + f 0 := congrFun F.decomp y
+      rw [he (x+x), map_add, he x]
+      abel
+  let b := L (f 0)
+  let a := L (f v) - b
+  have e1 : L (f v) = b+a := by dsimp [a]; ring
+  have e2 : L (f (v+v)) = b+2*a := by rw [dbl, map_sub, map_add, e1]; change b+a+(b+a)-b = _; ring
+  have e4 : L (f ((v+v)+(v+v))) = b+4*a := by rw [dbl, map_sub, map_add, e2]; change b+2*a+(b+2*a)-b = _; ring
+  have h12 := same v hvs (v+v) ht
+  change paint (L (f v)) = paint (L (f (v+v))) at h12
+  rw [e1, e2] at h12
+  apply other _ hq
+  change paint b = paint (L (f ((v+v)+(v+v))))
+  rw [e4]
+  exact pattern b a h12

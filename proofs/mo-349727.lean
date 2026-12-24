@@ -1,49 +1,26 @@
 import OMAStatements.S_mo_349727
-
-namespace OMA.P_mo_349727
+/- References:
+aceituna and HJRW, Can a non-compact manifold become compact by cutting it?, 2020, https://mathoverflow.net/questions/349727
+-/
 
 open OMA.S_mo_349727
 
-/-- The gluing map on the disjoint union: the identity on `V ∖ Σ` and `τ` on both collars. -/
-def glueFun {V S : Type} (τ : S × ℝ → V) : CutPre τ → V :=
-  Sum.elim Subtype.val
-    (Sum.elim (fun p : S × Set.Iic (0 : ℝ) => τ (p.1, p.2.1))
-      (fun p : S × Set.Ici (0 : ℝ) => τ (p.1, p.2.1)))
-
-/-- The gluing map respects the gluing relation, so it descends to the cut. -/
-theorem glueFun_resp {V S : Type} (τ : S × ℝ → V) :
-    ∀ a b, CutRel τ a b → glueFun τ a = glueFun τ b := by
-  intro a b h
-  rcases a with v | ⟨s, t⟩ | ⟨s, t⟩ <;> rcases b with w | ⟨s', t'⟩ | ⟨s', t'⟩ <;>
-    simp_all [CutRel, glueFun]
-
-/-- The gluing map is continuous on the disjoint union as soon as `τ` is. -/
-theorem glueFun_continuous {V S : Type} [TopologicalSpace V] [TopologicalSpace S]
-    (τ : S × ℝ → V) (hτ : Continuous τ) : Continuous (glueFun τ) := by
-  refine Continuous.sumElim continuous_subtype_val (Continuous.sumElim ?_ ?_)
-  · exact hτ.comp (continuous_fst.prodMk (continuous_subtype_val.comp continuous_snd))
-  · exact hτ.comp (continuous_fst.prodMk (continuous_subtype_val.comp continuous_snd))
-
-/-- Every point of `V` is hit: points off `Σ` by `V ∖ Σ`, points of `Σ` by the left boundary. -/
-theorem glueFun_surjective {V S : Type} (τ : S × ℝ → V) : Function.Surjective (glueFun τ) := by
-  intro v
-  by_cases hv : v ∈ hypersurface τ
-  · obtain ⟨s, rfl⟩ := hv
-    exact ⟨Sum.inr (Sum.inl (s, ⟨0, Set.mem_Iic.mpr le_rfl⟩)), rfl⟩
-  · exact ⟨Sum.inl ⟨v, hv⟩, rfl⟩
-
-/-- `V` is a continuous image of its cut: the cut being compact makes `V` compact. -/
-theorem cut_compact_imp {V S : Type} [TopologicalSpace V] [TopologicalSpace S]
-    (τ : S × ℝ → V) (hτ : Continuous τ) (h : CompactSpace (CutSpace τ)) : CompactSpace V := by
-  refine Function.Surjective.compactSpace
-    (f := (Quot.lift (glueFun τ) (glueFun_resp τ) : CutSpace τ → V))
-    (continuous_quot_lift _ (glueFun_continuous τ hτ)) ?_
-  intro v
-  obtain ⟨a, ha⟩ := glueFun_surjective τ v
-  exact ⟨Quot.mk _ a, ha⟩
-
-end OMA.P_mo_349727
-
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_349727.main) := by
-  rintro ⟨n, V, tV, cV, S, tS, cS, τ, ⟨_, _, _, hVnc⟩, _, hτ, _, hcpt⟩
-  exact hVnc (OMA.P_mo_349727.cut_compact_imp τ hτ.continuous hcpt)
+  rintro ⟨n, V, tV, cV, S, tS, cS, τ, hV, _, hτ, _, hcut⟩
+  let forget : CutPre τ → V := Sum.elim Subtype.val
+    (Sum.elim (fun p => τ (p.1, p.2.val)) (fun p => τ (p.1, p.2.val)))
+  have hcont : Continuous forget :=
+    continuous_subtype_val.sumElim
+      ((hτ.continuous.comp (continuous_fst.prodMk (continuous_subtype_val.comp continuous_snd))).sumElim
+       (hτ.continuous.comp (continuous_fst.prodMk (continuous_subtype_val.comp continuous_snd))))
+  have respects : ∀ a b, CutRel τ a b → forget a = forget b := by
+    rintro (a | (⟨s, t⟩ | ⟨s, t⟩)) (b | (⟨s', t'⟩ | ⟨s', t'⟩)) h <;>
+      first | exact h.symm | exact False.elim h
+  let reglue : CutSpace τ → V := Quot.lift forget respects
+  have onto : Function.Surjective reglue := by
+    intro v
+    by_cases hv : v ∈ hypersurface τ
+    · obtain ⟨s, rfl⟩ := hv
+      exact ⟨Quot.mk _ (.inr (.inl (s, ⟨0, (le_refl (0 : ℝ))⟩))), rfl⟩
+    · exact ⟨Quot.mk _ (.inl ⟨v, hv⟩), rfl⟩
+  exact hV.2.2.2 (Function.Surjective.compactSpace (continuous_quot_lift respects hcont) onto)

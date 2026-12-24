@@ -1,4 +1,17 @@
 import FormalConjectures.ErdosProblems.«254»
+open Complex renaming real_smul → 𝓋,normSq_eq_norm_sq → 𝓙,abs_re_le_norm → 𝓠,mul_conj → 𝓲,continuous_re → 𝓿,ofRealCLM → 𝔎,reCLM → 𝔚,re → 𝔤,ofReal_sum → 𝕁,ofReal_mul → 𝕂,ofReal_div → 𝕃,ofRealCLM_apply → 𝕄,norm_real → 𝕆,norm_natCast → 𝕊,continuous_ofReal → 𝕌
+open ENNReal renaming ofReal → 𝓫,toReal_zero → 𝔶,toReal_ofReal → 𝔷,ofReal_sum_of_nonneg → 𝔸,ofReal_one → 𝔹,ofReal_le_ofReal → 𝔾,ofReal_le_iff_le_toReal → 𝕀
+open Filter renaming atTop → 𝒯,tendsto_atTop → 𝕷,le_limsup_of_frequently_le → 𝕸,eventually_gt_atTop → 𝕹,eventually_ge_atTop → 𝕺,eventually_atTop → 𝕻
+open Filter.Eventually renaming of_forall → 𝒦
+open Finset renaming mem_filter → 𝒜,range → 𝒞,sum_congr → 𝒢,sum_le_sum_of_subset_of_nonneg → 𝒥,mem_Ioc → 𝒩,mem_Icc → 𝒪,univ → 𝒬,Icc → 𝒰,sum_le_sum → 𝒳,mem_range → 𝒴,mem_image → 𝒵,disjoint_left → 𝒷,sum_nonneg → 𝒸,sum_insert → 𝒹,sum_le_sum_of_subset → 𝒻,mem_sdiff → 𝒽,single_le_sum → 𝒾,Ico → 𝒿,mul_sum → 𝓀,sum_comm → 𝓁,mem_erase → 𝓂,sum_mul → 𝓌,mem_Ico → 𝓍,sum_union → 𝓏,sum_const → 𝓐,subset_insert → 𝓑,card_sdiff_of_subset → 𝓗,mem_map → 𝓘,induction → 𝓚,mem_powersetCard → 𝓛,sum_add_distrib → 𝓣,card_pos → 𝓨,card_image_iff → 𝓩,filter_subset → 𝓬,Ioc → 𝓯,mem_union → 𝓳,mem_univ → 𝓶,sum_div → 𝓷,sum_le_card_nsmul → 𝓹,mem_insert_of_mem → 𝓺,card_nsmul_le_sum → 𝓻,exists_max_image → 𝓼,mem_insert_self → 𝓾,sum_range_add → 𝔁,insert_subset → 𝔂,card_le_card → 𝔇,sum_ite_mem → 𝔉,mem_product → 𝔊,card_filter → 𝔍,sum_filter → 𝔐,card_range → 𝔑,mem_Iio → 𝔙,card → 𝔣,union_sdiff_of_subset → 𝕍,sum_subtype → 𝕎,sum_subset → 𝕏,sum_sdiff_eq_sub → 𝕐,sum_sdiff → 𝕒,sum_range_succ → 𝕓,sum_neg_distrib → 𝕔,sum_image → 𝕕,sum_filter_add_sum_filter_not → 𝕖,sum_erase_add → 𝕗,sum_eq_zero → 𝕘,sum_eq_single → 𝕙,sum_coe_sort → 𝕚,sum_biUnion → 𝕛,strongInductionOn → 𝕜,prod_mul_distrib → 𝕝,prod_insert → 𝕞,prod_congr → 𝕟,powersetCard_nonempty → 𝕠,nonempty_iff_ne_empty → 𝕡,min'_mem → 𝕢,min'_le → 𝕣,mem_of_mem_erase → 𝕤,mem_insert → 𝕥,mem_coe → 𝕦,mem_biUnion → 𝕧,max'_mem → 𝕨,le_sup → 𝕩,le_max' → 𝕪,insert_erase → 𝕫,gcd_insert → 𝕬,gcd_dvd → 𝕭,exists_ne_zero_of_sum_ne_zero → 𝕮,eventually_all → 𝕯,erase_ssubset → 𝕰,disjoint_sdiff → 𝕱,card_product → 𝕲,card_insert_of_notMem → 𝕳,card_erase_of_mem → 𝕴,Iio → 𝕵
+open Fintype renaming card → 𝓉,card_le_of_injective → 𝓵
+open Function renaming Injective → 𝓇,support → 𝔳,mem_support → 𝔴,comp_apply → 𝔵
+open Int renaming fract → 𝒶,fract_lt_one → 𝓖,fract_nonneg → 𝓧,fract_add_floor → 𝓱,cast_natCast → 𝔜,cast_neg → 𝔬
+open Nat renaming pow_le_pow_right → 𝓅,mul_le_mul_right → 𝓆,sub_add_cancel → 𝓊,lt_of_not_ge → 𝓓,le_of_not_gt → 𝓔,add_assoc → 𝓜,le_add_right → 𝓦,mul_comm → 𝓪,le_div_iff_mul_le → 𝓮,add_le_add_left → 𝓰,cast_nonneg → 𝓸,le_of_lt → 𝔄,add_comm → 𝔅,zero_le → 𝔏,mul_le_mul_left → 𝔒,lt_mul_div_succ → 𝔓,one_le_two_pow → 𝔔,mul_left_comm → 𝔖,gcd_eq_gcd_ab → 𝔗,add_sub_of_le → 𝔘,le_add_left → 𝔞,ceil → 𝔟,mul_le_mul → 𝔡,cast_ofNat → 𝔢,mul_assoc → 𝔦,cast_pow → 𝔪,cast_add → 𝔫,le_sqrt → 𝔮,gcdB → 𝔲
+open Real renaming norm_eq_abs → 𝓢,tendsto_log_atTop → 𝔀,log → 𝔈,dist_eq → 𝖃
+open Set renaming disjoint_left → 𝒱,mem_iInter → 𝒲,mem_iUnion → 𝓃,range → 𝓒,univ → 𝓥,mem_singleton_iff → 𝓭,infinite_of_forall_exists_gt → 𝓴,diagonal → 𝔃,InjOn → 𝔛,mem_sdiff → 𝔥,mem_univ → 𝔨
+open ZMod renaming toCircle → 𝓈,val_natCast_of_lt → 𝓎,toAddCircle_natCast → 𝓽,val → 𝔯,val_lt → 𝕼,toAddCircle → 𝕽,natCast_zmod_val → 𝕾,natCast_mod → 𝕿,injective_toCircle → 𝖀,dft_apply_zero → 𝖁
+
 
 /-!
 # Cassels’ sufficient condition for additive completeness
@@ -62,15 +75,15 @@ lemma representable_add_of_disjoint {B C : Set ℕ} (hBC : Disjoint B C)
   obtain ⟨s, hsB, rfl⟩ := hm
   obtain ⟨t, htC, rfl⟩ := hn
   have hst : Disjoint s t := by
-    rw [Finset.disjoint_left]
+    rw [𝒷                   ]
     intro x hxs hxt
-    exact Set.disjoint_left.mp hBC (hsB x hxs) (htC x hxt)
+    exact 𝒱.mp                 hBC (hsB x hxs) (htC x hxt)
   refine ⟨s ∪ t, ?_, ?_⟩
   · intro x hx
-    rcases Finset.mem_union.mp hx with hxs | hxt
+    rcases 𝓳.mp                hx with hxs | hxt
     · exact Or.inl (hsB x hxs)
     · exact Or.inr (htC x hxt)
-  · rw [Finset.sum_union hst]
+  · rw [𝓏                hst]
 
 /-- A one-sided set is thick if it contains intervals of every finite length. -/
 def IsThick (T : Set ℕ) : Prop :=
@@ -99,7 +112,7 @@ theorem correction_cover_makes_union_thick
   have hqM : q ≤ M := by
     calc
       q = ∑ x ∈ ({q} : Finset ℕ), x := by simp
-      _ ≤ ∑ x ∈ Q, x := Finset.sum_le_sum_of_subset (by simpa using hqQ)
+      _ ≤ ∑ x ∈ Q, x := 𝒻                           (by simpa using hqQ)
   have hJmem : n - q ∈ J := by
     have heq : n - q = a + (N₀ + M + k - q) := by omega
     rw [heq]
@@ -109,7 +122,7 @@ theorem correction_cover_makes_union_thick
   have hrep := representable_add_of_disjoint hBC hrepB (hQ q hqQ)
   have hnq : n - q + q = n := by omega
   rw [hnq] at hrep
-  simpa [n, Nat.add_assoc] using hrep
+  simpa [n, 𝓜            ] using hrep
 
 /-- Adding a syndetic distinct-subset-sum set to a thick representability set
 makes all sufficiently large integers representable, with disjointness ensuring
@@ -177,12 +190,12 @@ noncomputable section
 /-- Distance from a real number to the nearest integer.  Since
 `Int.fract x ∈ [0,1)`, the two candidates are the floor and the next integer. -/
 def nearestIntegerDistance (x : ℝ) : ℝ :=
-  min (Int.fract x) (1 - Int.fract x)
+  min (𝒶         x) (1 - 𝒶         x)
 
 /-- Number of members of `A` in the integer interval `[1,x]`. -/
 def countingFunction (A : Set ℕ) (x : ℕ) : ℕ := by
   classical
-  exact ((Finset.Icc 1 x).filter (fun n => n ∈ A)).card
+  exact ((𝒰          1 x).filter (fun n => n ∈ A)).card
 
 /-- The cardinality difference in the first hypothesis. -/
 def dyadicIncrement (A : Set ℕ) (x : ℕ) : ℕ :=
@@ -192,7 +205,7 @@ def dyadicIncrement (A : Set ℕ) (x : ℕ) : ℕ :=
 Problem 254. -/
 def phasePartialSum (A : Set ℕ) (θ : ℝ) (N : ℕ) : ℝ := by
   classical
-  exact ∑ n ∈ (Finset.Icc 1 N).filter (fun n => n ∈ A),
+  exact ∑ n ∈ (𝒰          1 N).filter (fun n => n ∈ A),
     nearestIntegerDistance (θ * (n : ℝ))
 
 /-- Every sufficiently large natural number is a sum of distinct members of
@@ -253,7 +266,7 @@ theorem finite_correction_cover
       change x - (x - n₀ • a) ∈ U
       simpa only [sub_sub_cancel] using hn₀U
     obtain ⟨q, hqC, hqO⟩ := hcorr (x - n₀ • a) hyH O hOopen hyO
-    exact Set.mem_iUnion.mpr ⟨⟨q, hqC⟩, hqO⟩
+    exact 𝓃.mpr              ⟨⟨q, hqC⟩, hqO⟩
   obtain ⟨F, hFcover⟩ := hHclosed.isCompact.elim_finite_subcover
     V hVopen hcover
   let Q : Finset ℕ := F.map ⟨Subtype.val, Subtype.val_injective⟩
@@ -261,7 +274,7 @@ theorem finite_correction_cover
   refine ⟨Q, N₀, ?_, ?_⟩
   · intro q hqQ
     change q ∈ F.map ⟨Subtype.val, Subtype.val_injective⟩ at hqQ
-    rw [Finset.mem_map] at hqQ
+    rw [𝓘             ] at hqQ
     obtain ⟨r, hrF, rfl⟩ := hqQ
     exact r.2
   · intro n hn
@@ -269,18 +282,18 @@ theorem finite_correction_cover
     obtain ⟨r, hrF, hnr⟩ := Set.mem_iUnion₂.mp (hFcover hnH)
     have hrQ : r.1 ∈ Q := by
       change r.1 ∈ F.map ⟨Subtype.val, Subtype.val_injective⟩
-      exact Finset.mem_map.mpr ⟨r, hrF, rfl⟩
+      exact 𝓘.mpr              ⟨r, hrF, rfl⟩
     have hrN : r.1 ≤ N₀ := by
       calc
         r.1 = ∑ q ∈ ({r.1} : Finset ℕ), q := by simp
-        _ ≤ ∑ q ∈ Q, q := Finset.sum_le_sum_of_subset (by simpa using hrQ)
+        _ ≤ ∑ q ∈ Q, q := 𝒻                           (by simpa using hrQ)
     have hrn : r.1 ≤ n := hrN.trans hn
     refine ⟨r.1, hrQ, hrn, ?_⟩
     have hphase : (n - r.1) • a = n • a - r.1 • a := by
       apply eq_sub_iff_add_eq.mpr
       rw [← add_nsmul]
       congr 1
-      exact Nat.sub_add_cancel hrn
+      exact 𝓊                  hrn
     rw [hphase]
     exact hnr
 
@@ -334,12 +347,12 @@ noncomputable section
 /-- The elements of `s` whose positions in the increasing enumeration are
 congruent to `c` modulo four. -/
 def balancedPart (s : Finset ℕ) (c : ℕ) : Finset ℕ :=
-  ((Finset.univ.filter fun i : Fin s.card => i.val % 4 = c).map
+  ((𝒬.filter           fun i : Fin s.card => i.val % 4 = c).map
     (s.orderEmbOfFin rfl).toEmbedding)
 
 lemma balancedPart_subset (s : Finset ℕ) (c : ℕ) : balancedPart s c ⊆ s := by
   intro n hn
-  rw [balancedPart, Finset.mem_map] at hn
+  rw [balancedPart, 𝓘             ] at hn
   obtain ⟨i, _, rfl⟩ := hn
   exact s.orderEmbOfFin_mem rfl i
 
@@ -355,69 +368,69 @@ lemma balancedPart_card_ge (s : Finset ℕ) (c K : ℕ) (hc : c < 4)
         have hval := congrArg Fin.val hij
         dsimp at hval
         omega⟩
-  have hsub : Finset.univ.map e ⊆
-      (Finset.univ.filter fun i : Fin s.card => i.val % 4 = c) := by
+  have hsub : 𝒬.map           e ⊆
+      (𝒬.filter           fun i : Fin s.card => i.val % 4 = c) := by
     intro i hi
-    rw [Finset.mem_map] at hi
+    rw [𝓘             ] at hi
     obtain ⟨j, _, rfl⟩ := hi
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+    simp only [𝒜                , 𝓶              , true_and]
     change (c + 4 * (j : ℕ)) % 4 = c
     simp [Nat.add_mod, Nat.mod_eq_of_lt hc]
   calc
-    K = (Finset.univ.map e).card := by simp
-    _ ≤ (Finset.univ.filter fun i : Fin s.card => i.val % 4 = c).card :=
-      Finset.card_le_card hsub
+    K = (𝒬.map           e).card := by simp
+    _ ≤ (𝒬.filter           fun i : Fin s.card => i.val % 4 = c).card :=
+      𝔇                   hsub
     _ = (balancedPart s c).card := by simp [balancedPart]
 
 lemma balancedPart_pairwise_disjoint (s : Finset ℕ) {c d : ℕ} (hcd : c ≠ d) :
     Disjoint (balancedPart s c) (balancedPart s d) := by
-  rw [Finset.disjoint_left]
+  rw [𝒷                   ]
   intro n hnc hnd
-  rw [balancedPart, Finset.mem_map] at hnc hnd
+  rw [balancedPart, 𝓘             ] at hnc hnd
   obtain ⟨i, hi, hin⟩ := hnc
   obtain ⟨j, hj, hjn⟩ := hnd
   have hij : i = j := (s.orderEmbOfFin rfl).injective (hin.trans hjn.symm)
   subst j
-  have hic : i.val % 4 = c := (Finset.mem_filter.mp hi).2
-  have hid : i.val % 4 = d := (Finset.mem_filter.mp hj).2
+  have hic : i.val % 4 = c := (𝒜.mp                 hi).2
+  have hid : i.val % 4 = d := (𝒜.mp                 hj).2
   exact hcd (hic.symm.trans hid)
 
 def powerShell (A : Set ℕ) (j : ℕ) : Finset ℕ := by
   classical
-  exact (Finset.Ioc (2 ^ j) (2 ^ (j + 1))).filter (fun n => n ∈ A)
+  exact (𝓯          (2 ^ j) (2 ^ (j + 1))).filter (fun n => n ∈ A)
 
 def countingFunction (A : Set ℕ) (x : ℕ) : ℕ := by
   classical
-  exact ((Finset.Icc 1 x).filter (fun n => n ∈ A)).card
+  exact ((𝒰          1 x).filter (fun n => n ∈ A)).card
 
 def dyadicIncrement (A : Set ℕ) (x : ℕ) : ℕ :=
   countingFunction A (2 * x) - countingFunction A x
 
 def shellCount (A : Set ℕ) (x : ℕ) : ℕ := by
   classical
-  exact ((Finset.Ioc x (2 * x)).filter (fun n => n ∈ A)).card
+  exact ((𝓯          x (2 * x)).filter (fun n => n ∈ A)).card
 
 lemma dyadicIncrement_eq_shellCard (A : Set ℕ) (x : ℕ) :
     dyadicIncrement A x = shellCount A x := by
   classical
-  let s := (Finset.Icc 1 x).filter (fun n => n ∈ A)
-  let t := (Finset.Icc 1 (2 * x)).filter (fun n => n ∈ A)
+  let s := (𝒰          1 x).filter (fun n => n ∈ A)
+  let t := (𝒰          1 (2 * x)).filter (fun n => n ∈ A)
   have hst : s ⊆ t := by
     intro n hn
-    simp only [s, t, Finset.mem_filter, Finset.mem_Icc] at hn ⊢
+    simp only [s, t, 𝒜                , 𝒪             ] at hn ⊢
     exact ⟨⟨hn.1.1, hn.1.2.trans (by omega)⟩, hn.2⟩
   rw [dyadicIncrement, countingFunction, countingFunction]
   change t.card - s.card = _
-  rw [← Finset.card_sdiff_of_subset hst]
-  apply congrArg Finset.card
+  rw [← 𝓗                           hst]
+  apply congrArg 𝔣          
   ext n
-  simp only [t, s, Finset.mem_sdiff, Finset.mem_filter,
-    Finset.mem_Icc, Finset.mem_Ioc]
+  simp only [t, s, 𝒽               , 𝒜                ,
+    𝒪             , 𝒩             ]
   constructor
   · rintro ⟨⟨hlo, hA⟩, hnot⟩
     refine ⟨⟨?_, hlo.2⟩, hA⟩
     by_contra hnx
-    exact hnot ⟨⟨hlo.1, Nat.le_of_not_gt hnx⟩, hA⟩
+    exact hnot ⟨⟨hlo.1, 𝓔                hnx⟩, hA⟩
   · rintro ⟨⟨hxn, hn2x⟩, hA⟩
     refine ⟨⟨⟨by omega, hn2x⟩, hA⟩, ?_⟩
     rintro ⟨⟨_, hnx⟩, _⟩
@@ -438,16 +451,16 @@ theorem previous_balancedPart_covers_next
   have hlower : ∀ m ∈ balancedPart (powerShell A j) c, 2 ^ j + 1 ≤ m := by
     intro m hm
     have hmshell := hpartsub hm
-    simp only [powerShell, Finset.mem_filter, Finset.mem_Ioc] at hmshell
+    simp only [powerShell, 𝒜                , 𝒩             ] at hmshell
     omega
   have hsum : (2 ^ j + 1) * (balancedPart (powerShell A j) c).card ≤
       ∑ m ∈ balancedPart (powerShell A j) c, m := by
     simpa [nsmul_eq_mul, mul_comm] using
-      (Finset.card_nsmul_le_sum (balancedPart (powerShell A j) c)
+      (𝓻                        (balancedPart (powerShell A j) c)
         (fun m => m) (2 ^ j + 1) hlower)
   have hnupper : n ≤ 2 ^ (j + 2) := by
-    simp only [powerShell, Finset.mem_filter, Finset.mem_Ioc] at hn
-    simpa [Nat.add_assoc] using hn.1.2
+    simp only [powerShell, 𝒜                , 𝒩             ] at hn
+    simpa [𝓜            ] using hn.1.2
   calc
     n ≤ 2 ^ (j + 2) := hnupper
     _ ≤ (2 ^ j + 1) * (balancedPart (powerShell A j) c).card := by
@@ -455,7 +468,7 @@ theorem previous_balancedPart_covers_next
       calc
         4 * 2 ^ j ≤ (2 ^ j + 1) * 4 := by omega
         _ ≤ (2 ^ j + 1) * (balancedPart (powerShell A j) c).card :=
-          Nat.mul_le_mul_left (2 ^ j + 1) hpartcard
+          𝔒                   (2 ^ j + 1) hpartcard
     _ ≤ ∑ m ∈ balancedPart (powerShell A j) c, m := hsum
 
 /-- The global color class obtained by applying `balancedPart` independently
@@ -465,19 +478,19 @@ def colorClass (A : Set ℕ) (c : ℕ) : Set ℕ :=
 
 lemma powerShell_index_unique (A : Set ℕ) {j k n : ℕ}
     (hj : n ∈ powerShell A j) (hk : n ∈ powerShell A k) : j = k := by
-  simp only [powerShell, Finset.mem_filter, Finset.mem_Ioc] at hj hk
+  simp only [powerShell, 𝒜                , 𝒩             ] at hj hk
   rcases lt_trichotomy j k with hjk | rfl | hkj
   · have hp : 2 ^ (j + 1) ≤ 2 ^ k :=
-      Nat.pow_le_pow_right (by decide) (by omega)
+      𝓅                    (by decide) (by omega)
     omega
   · rfl
   · have hp : 2 ^ (k + 1) ≤ 2 ^ j :=
-      Nat.pow_le_pow_right (by decide) (by omega)
+      𝓅                    (by decide) (by omega)
     omega
 
 lemma colorClass_pairwise_disjoint (A : Set ℕ) {c d : ℕ} (hcd : c ≠ d) :
     Disjoint (colorClass A c) (colorClass A d) := by
-  rw [Set.disjoint_left]
+  rw [𝒱                ]
   intro n hnc hnd
   obtain ⟨j, hj⟩ := hnc
   obtain ⟨k, hk⟩ := hnd
@@ -485,12 +498,12 @@ lemma colorClass_pairwise_disjoint (A : Set ℕ) {c d : ℕ} (hcd : c ≠ d) :
   have hks := balancedPart_subset (powerShell A k) d hk
   have hjk : j = k := powerShell_index_unique A hjs hks
   subst k
-  exact Finset.disjoint_left.mp (balancedPart_pairwise_disjoint (powerShell A j) hcd)
+  exact 𝒷.mp                    (balancedPart_pairwise_disjoint (powerShell A j) hcd)
     hj hk
 
 def prefixFinset (B : Set ℕ) (n : ℕ) : Finset ℕ := by
   classical
-  exact (Finset.Iio n).filter (fun m => m ∈ B)
+  exact (𝕵          n).filter (fun m => m ∈ B)
 
 def prefixSum (B : Set ℕ) (n : ℕ) : ℕ :=
   ∑ m ∈ prefixFinset B n, m
@@ -501,8 +514,8 @@ lemma balancedPart_subset_prefix (A : Set ℕ) (j c n : ℕ)
       prefixFinset (colorClass A c) n := by
   intro m hm
   have hms := balancedPart_subset (powerShell A j) c hm
-  simp only [powerShell, Finset.mem_filter, Finset.mem_Ioc] at hms hn
-  simp only [prefixFinset, Finset.mem_filter, Finset.mem_Iio]
+  simp only [powerShell, 𝒜                , 𝒩             ] at hms hn
+  simp only [prefixFinset, 𝒜                , 𝔙             ]
   refine ⟨?_, ⟨j, hm⟩⟩
   omega
 
@@ -512,30 +525,30 @@ lemma colorClass_growth_of_shell_card (A : Set ℕ) (j c n : ℕ) (hc : c < 4)
     n ≤ prefixSum (colorClass A c) n := by
   classical
   apply (previous_balancedPart_covers_next A j c n hc hcard hn).trans
-  exact Finset.sum_le_sum_of_subset (balancedPart_subset_prefix A j c n hn)
+  exact 𝒻                           (balancedPart_subset_prefix A j c n hn)
 
 /-- Once all sufficiently late shells have sixteen points, each global color
 class satisfies the subset-sum growth inequality eventually. -/
 theorem colorClass_eventual_growth (A : Set ℕ) (c : ℕ) (hc : c < 4)
-    (hshell : ∀ᶠ j : ℕ in Filter.atTop, 16 ≤ (powerShell A j).card) :
+    (hshell : ∀ᶠ j : ℕ in 𝒯           , 16 ≤ (powerShell A j).card) :
     ∃ N₀ : ℕ, ∀ n : ℕ, N₀ ≤ n → n ∈ colorClass A c →
       n ≤ prefixSum (colorClass A c) n := by
   classical
-  obtain ⟨J, hJ⟩ := Filter.eventually_atTop.1 hshell
+  obtain ⟨J, hJ⟩ := 𝕻.1                       hshell
   refine ⟨2 ^ (J + 1) + 1, ?_⟩
   intro n hnlarge hnc
   obtain ⟨k, hnkpart⟩ := hnc
   have hnkshell := balancedPart_subset (powerShell A k) c hnkpart
   have hkgt : J < k := by
     by_contra hnot
-    have hkle : k ≤ J := Nat.le_of_not_gt hnot
+    have hkle : k ≤ J := 𝓔                hnot
     have hnupper : n ≤ 2 ^ (k + 1) := by
-      exact (Finset.mem_Ioc.mp (Finset.mem_filter.mp hnkshell).1).2
+      exact (𝒩.mp              (𝒜.mp                 hnkshell).1).2
     have hp : 2 ^ (k + 1) ≤ 2 ^ (J + 1) :=
-      Nat.pow_le_pow_right (by decide) (by omega)
+      𝓅                    (by decide) (by omega)
     omega
   let j := k - 1
-  have hjk : j + 1 = k := Nat.sub_add_cancel (by omega)
+  have hjk : j + 1 = k := 𝓊                  (by omega)
   have hcard : 16 ≤ (powerShell A j).card := hJ j (by omega)
   apply colorClass_growth_of_shell_card A j c n hc hcard
   rwa [hjk]
@@ -570,21 +583,21 @@ lemma insert_hasSubsetSumGapsAtMost {s : Finset ℕ} {a K : ℕ} (ha : a ∉ s)
     (haBound : a ≤ (∑ x ∈ s, x) + K) :
     HasSubsetSumGapsAtMost (insert a s) K := by
   intro n hn
-  rw [Finset.sum_insert ha] at hn
+  rw [𝒹                 ha] at hn
   by_cases hnold : n ≤ ∑ x ∈ s, x
   · obtain ⟨t, hts, htlo, hthi⟩ := hs n hnold
-    exact ⟨t, hts.trans (Finset.subset_insert a s), htlo, hthi⟩
+    exact ⟨t, hts.trans (𝓑                    a s), htlo, hthi⟩
   by_cases han : a ≤ n
   · have htarget : n - a ≤ ∑ x ∈ s, x := by omega
     obtain ⟨t, hts, htlo, hthi⟩ := hs (n - a) htarget
     refine ⟨insert a t, ?_, ?_, ?_⟩
-    · exact Finset.insert_subset (Finset.mem_insert_self _ _) <|
-        hts.trans (Finset.subset_insert a s)
-    · rw [Finset.sum_insert (fun hat => ha (hts hat))]
+    · exact 𝔂                    (𝓾                      _ _) <|
+        hts.trans (𝓑                    a s)
+    · rw [𝒹                 (fun hat => ha (hts hat))]
       omega
-    · rw [Finset.sum_insert (fun hat => ha (hts hat))]
+    · rw [𝒹                 (fun hat => ha (hts hat))]
       omega
-  · refine ⟨s, Finset.subset_insert a s, Nat.le_of_not_ge hnold, ?_⟩
+  · refine ⟨s, 𝓑                    a s, Nat.le_of_not_ge hnold, ?_⟩
     omega
 
 /-- If every coin is at most `K` plus the sum of the smaller coins, then all
@@ -593,34 +606,34 @@ theorem finite_prefix_bound_gives_bounded_gaps (s : Finset ℕ) (K : ℕ)
     (hgrowth : ∀ a ∈ s, a ≤ (∑ x ∈ s.filter (fun x => x < a), x) + K) :
     HasSubsetSumGapsAtMost s K := by
   classical
-  induction s using Finset.strongInductionOn
+  induction s using 𝕜                       
   rename_i s ih
   by_cases hs0 : s = ∅
   · subst s
     exact empty_hasSubsetSumGapsAtMost K
-  · let a := s.max' (Finset.nonempty_iff_ne_empty.mpr hs0)
+  · let a := s.max' (𝕡.mpr                            hs0)
     let r := s.erase a
-    have haS : a ∈ s := Finset.max'_mem s _
+    have haS : a ∈ s := 𝕨               s _
     have har : a ∉ r := by simp [r]
-    have hrs : r ⊂ s := Finset.erase_ssubset haS
+    have hrs : r ⊂ s := 𝕰                    haS
     have hless : ∀ x ∈ r, x < a := by
       intro x hxr
-      have hxS : x ∈ s := (Finset.mem_erase.mp hxr).2
-      have hxle : x ≤ a := Finset.le_max' s x hxS
-      have hxne : x ≠ a := (Finset.mem_erase.mp hxr).1
+      have hxS : x ∈ s := (𝓂.mp                hxr).2
+      have hxle : x ≤ a := 𝕪              s x hxS
+      have hxne : x ≠ a := (𝓂.mp                hxr).1
       omega
     have hfilter : s.filter (fun x => x < a) = r := by
       ext x
-      simp only [Finset.mem_filter]
+      simp only [𝒜                ]
       change (x ∈ s ∧ x < a) ↔ x ∈ s.erase a
-      rw [Finset.mem_erase]
+      rw [𝓂               ]
       constructor
       · rintro ⟨hxS, hxa⟩
         exact ⟨by omega, hxS⟩
       · rintro ⟨hxa, hxS⟩
         have hxr : x ∈ r := by
           change x ∈ s.erase a
-          exact Finset.mem_erase.mpr ⟨hxa, hxS⟩
+          exact 𝓂.mpr                ⟨hxa, hxS⟩
         exact ⟨hxS, hless x hxr⟩
     have haBound : a ≤ (∑ x ∈ r, x) + K := by
       rw [← hfilter]
@@ -628,12 +641,12 @@ theorem finite_prefix_bound_gives_bounded_gaps (s : Finset ℕ) (K : ℕ)
     have hgrowthR : ∀ b ∈ r,
         b ≤ (∑ x ∈ r.filter (fun x => x < b), x) + K := by
       intro b hb
-      have hbS : b ∈ s := (Finset.mem_erase.mp hb).2
+      have hbS : b ∈ s := (𝓂.mp                hb).2
       have hfilters : r.filter (fun x => x < b) = s.filter (fun x => x < b) := by
         ext x
-        simp only [Finset.mem_filter]
+        simp only [𝒜                ]
         change (x ∈ s.erase a ∧ x < b) ↔ (x ∈ s ∧ x < b)
-        rw [Finset.mem_erase]
+        rw [𝓂               ]
         constructor
         · rintro ⟨⟨hxa, hxS⟩, hxb⟩
           exact ⟨hxS, hxb⟩
@@ -645,7 +658,7 @@ theorem finite_prefix_bound_gives_bounded_gaps (s : Finset ℕ) (K : ℕ)
       exact hgrowth b hbS
     have hcoverR : HasSubsetSumGapsAtMost r K := ih r hrs hgrowthR
     have hins := insert_hasSubsetSumGapsAtMost har hcoverR haBound
-    simpa [r, Finset.insert_erase haS] using hins
+    simpa [r, 𝕫                   haS] using hins
 
 end LocalCassels.FiniteCoinCover
 end
@@ -661,12 +674,12 @@ noncomputable section
 /-- Positive members of `B` not exceeding `M`. -/
 def coinsUpTo (B : Set ℕ) (M : ℕ) : Finset ℕ := by
   classical
-  exact (Finset.Icc 1 M).filter (fun b => b ∈ B)
+  exact (𝒰          1 M).filter (fun b => b ∈ B)
 
 /-- Positive members of `B` strictly smaller than `b`. -/
 def smallerCoins (B : Set ℕ) (b : ℕ) : Finset ℕ := by
   classical
-  exact (Finset.Ico 1 b).filter (fun x => x ∈ B)
+  exact (𝒿          1 b).filter (fun x => x ∈ B)
 
 lemma coinsUpTo_filter_lt {B : Set ℕ} {M b : ℕ} (hbM : b ≤ M) :
     (coinsUpTo B M).filter (fun x => x < b) = smallerCoins B b := by
@@ -674,16 +687,16 @@ lemma coinsUpTo_filter_lt {B : Set ℕ} {M b : ℕ} (hbM : b ≤ M) :
   ext x
   constructor
   · intro hx
-    have hxOuter := Finset.mem_filter.mp hx
-    have hxCoin := Finset.mem_filter.mp hxOuter.1
-    exact Finset.mem_filter.mpr ⟨
-      Finset.mem_Ico.mpr ⟨(Finset.mem_Icc.mp hxCoin.1).1, hxOuter.2⟩,
+    have hxOuter := 𝒜.mp                 hx
+    have hxCoin := 𝒜.mp                 hxOuter.1
+    exact 𝒜.mpr                 ⟨
+      𝓍.mpr              ⟨(𝒪.mp              hxCoin.1).1, hxOuter.2⟩,
       hxCoin.2⟩
   · intro hx
-    have hxSmall := Finset.mem_filter.mp hx
-    have hxIco := Finset.mem_Ico.mp hxSmall.1
-    apply Finset.mem_filter.mpr
-    refine ⟨Finset.mem_filter.mpr ⟨Finset.mem_Icc.mpr ⟨hxIco.1, ?_⟩,
+    have hxSmall := 𝒜.mp                 hx
+    have hxIco := 𝓍.mp              hxSmall.1
+    apply 𝒜.mpr                
+    refine ⟨𝒜.mpr                 ⟨𝒪.mpr              ⟨hxIco.1, ?_⟩,
       hxSmall.2⟩, hxIco.2⟩
     exact hxIco.2.le.trans hbM
 
@@ -695,13 +708,13 @@ lemma infinite_prefixSum_unbounded {B : Set ℕ} (hB : B.Infinite) :
   obtain ⟨b, hbB, hnb⟩ := hB.exists_gt n
   refine ⟨b, ?_⟩
   have hbmem : b ∈ coinsUpTo B b := by
-    simp only [coinsUpTo, Finset.mem_filter, Finset.mem_Icc]
+    simp only [coinsUpTo, 𝒜                , 𝒪             ]
     exact ⟨⟨by omega, le_rfl⟩, hbB⟩
   calc
-    n ≤ b := Nat.le_of_lt hnb
+    n ≤ b := 𝔄            hnb
     _ = ∑ x ∈ ({b} : Finset ℕ), x := by simp
     _ ≤ ∑ x ∈ coinsUpTo B b, x :=
-      Finset.sum_le_sum_of_subset (by simpa using hbmem)
+      𝒻                           (by simpa using hbmem)
 
 /-- The Burr--Erdős prefix-growth condition implies that the distinct subset
 sums are syndetic (in the one-sided, downward-gap formulation). -/
@@ -729,7 +742,7 @@ theorem infinite_prefix_growth_gives_syndetic_subsetSums
   intro b hbt
   have hbs : b ∈ s := hts hbt
   change b ∈ coinsUpTo B M at hbs
-  exact (Finset.mem_filter.mp hbs).2
+  exact (𝒜.mp                 hbs).2
 
 end
 
@@ -749,36 +762,36 @@ lemma colorClass_elements_gt_one (A : Set ℕ) (c : ℕ) {n : ℕ}
   classical
   obtain ⟨j, hj⟩ := hn
   have hjs := balancedPart_subset (powerShell A j) c hj
-  have hlo := (Finset.mem_Ioc.mp (Finset.mem_filter.mp hjs).1).1
-  have hp : 1 ≤ 2 ^ j := Nat.one_le_two_pow
+  have hlo := (𝒩.mp              (𝒜.mp                 hjs).1).1
+  have hp : 1 ≤ 2 ^ j := 𝔔                 
   omega
 
 lemma colorClass_infinite (A : Set ℕ) (c : ℕ) (hc : c < 4)
-    (hshell : ∀ᶠ j : ℕ in Filter.atTop, 16 ≤ (powerShell A j).card) :
+    (hshell : ∀ᶠ j : ℕ in 𝒯           , 16 ≤ (powerShell A j).card) :
     (colorClass A c).Infinite := by
   classical
-  apply Set.infinite_of_forall_exists_gt
+  apply 𝓴                               
   intro x
-  have hp : ∀ᶠ j : ℕ in Filter.atTop, x < 2 ^ j :=
+  have hp : ∀ᶠ j : ℕ in 𝒯           , x < 2 ^ j :=
     (tendsto_pow_atTop_atTop_of_one_lt (r := (2 : ℕ)) (by decide)).eventually
-      (Filter.eventually_gt_atTop x)
+      (𝕹                          x)
   obtain ⟨j, hcard, hxj⟩ := (hshell.and hp).exists
   have hpartcard : 4 ≤ (balancedPart (powerShell A j) c).card := by
     exact balancedPart_card_ge (powerShell A j) c 4 hc (by omega)
   have hne : (balancedPart (powerShell A j) c).Nonempty :=
-    Finset.card_pos.mp (by omega)
+    𝓨.mp               (by omega)
   obtain ⟨n, hn⟩ := hne
   refine ⟨n, ⟨j, hn⟩, ?_⟩
   have hns := balancedPart_subset (powerShell A j) c hn
-  have hjn := (Finset.mem_Ioc.mp (Finset.mem_filter.mp hns).1).1
+  have hjn := (𝒩.mp              (𝒜.mp                 hns).1).1
   omega
 
 lemma smallerCoins_colorClass_eq_prefixFinset (A : Set ℕ) (c b : ℕ) :
     smallerCoins (colorClass A c) b = prefixFinset (colorClass A c) b := by
   classical
   ext x
-  simp only [smallerCoins, prefixFinset, Finset.mem_filter, Finset.mem_Ico,
-    Finset.mem_Iio]
+  simp only [smallerCoins, prefixFinset, 𝒜                , 𝓍             ,
+    𝔙             ]
   constructor
   · rintro ⟨⟨hx1, hxb⟩, hxC⟩
     exact ⟨hxb, hxC⟩
@@ -808,7 +821,7 @@ lemma reserveSet_subset {A : Set ℕ} {R : ℕ → Finset ℕ}
   classical
   intro n hn
   obtain ⟨j, hnj⟩ := hn
-  exact (Finset.mem_filter.mp (hsub j hnj)).2
+  exact (𝒜.mp                 (hsub j hnj)).2
 
 lemma previous_reserve_covers_next {A : Set ℕ} {R : ℕ → Finset ℕ}
     (hsub : ∀ j, R j ⊆ powerShell A j) (j n : ℕ)
@@ -818,21 +831,21 @@ lemma previous_reserve_covers_next {A : Set ℕ} {R : ℕ → Finset ℕ}
   have hlower : ∀ m ∈ R j, 2 ^ j + 1 ≤ m := by
     intro m hm
     have hms := hsub j hm
-    simp only [powerShell, Finset.mem_filter, Finset.mem_Ioc] at hms
+    simp only [powerShell, 𝒜                , 𝒩             ] at hms
     omega
   have hsum : (2 ^ j + 1) * (R j).card ≤ ∑ m ∈ R j, m := by
     simpa [nsmul_eq_mul, mul_comm] using
-      (Finset.card_nsmul_le_sum (R j) (fun m => m) (2 ^ j + 1) hlower)
+      (𝓻                        (R j) (fun m => m) (2 ^ j + 1) hlower)
   have hnupper : n ≤ 2 ^ (j + 2) := by
-    simp only [powerShell, Finset.mem_filter, Finset.mem_Ioc] at hn
-    simpa [Nat.add_assoc] using hn.1.2
+    simp only [powerShell, 𝒜                , 𝒩             ] at hn
+    simpa [𝓜            ] using hn.1.2
   calc
     n ≤ 2 ^ (j + 2) := hnupper
     _ ≤ (2 ^ j + 1) * (R j).card := by
       rw [show 2 ^ (j + 2) = 4 * 2 ^ j by ring]
       calc
         4 * 2 ^ j ≤ (2 ^ j + 1) * 4 := by omega
-        _ ≤ (2 ^ j + 1) * (R j).card := Nat.mul_le_mul_left _ hcard
+        _ ≤ (2 ^ j + 1) * (R j).card := 𝔒                   _ hcard
     _ ≤ _ := hsum
 
 lemma reserve_subset_prefix {A : Set ℕ} {R : ℕ → Finset ℕ}
@@ -842,8 +855,8 @@ lemma reserve_subset_prefix {A : Set ℕ} {R : ℕ → Finset ℕ}
   classical
   intro m hm
   have hms := hsub j hm
-  simp only [powerShell, Finset.mem_filter, Finset.mem_Ioc] at hms hn
-  simp only [smallerCoins, Finset.mem_filter, Finset.mem_Ico]
+  simp only [powerShell, 𝒜                , 𝒩             ] at hms hn
+  simp only [smallerCoins, 𝒜                , 𝓍             ]
   exact ⟨⟨by omega, by omega⟩, ⟨j, hm⟩⟩
 
 lemma reserveSet_infinite {A : Set ℕ} {R : ℕ → Finset ℕ}
@@ -851,7 +864,7 @@ lemma reserveSet_infinite {A : Set ℕ} {R : ℕ → Finset ℕ}
     (hcard : Tendsto (fun j => (R j).card) atTop atTop) :
     (reserveSet R).Infinite := by
   classical
-  apply Set.infinite_of_forall_exists_gt
+  apply 𝓴                               
   intro x
   have hp : ∀ᶠ j : ℕ in atTop, x < 2 ^ j :=
     (tendsto_pow_atTop_atTop_of_one_lt (r := (2 : ℕ)) (by decide)).eventually
@@ -859,11 +872,11 @@ lemma reserveSet_infinite {A : Set ℕ} {R : ℕ → Finset ℕ}
   have hc : ∀ᶠ j : ℕ in atTop, 1 ≤ (R j).card :=
     (tendsto_atTop.1 hcard 1)
   obtain ⟨j, hxj, hcj⟩ := (hp.and hc).exists
-  have hne : (R j).Nonempty := Finset.card_pos.mp (by omega)
+  have hne : (R j).Nonempty := 𝓨.mp               (by omega)
   obtain ⟨n, hn⟩ := hne
   refine ⟨n, ⟨j, hn⟩, ?_⟩
   have hns := hsub j hn
-  have hjn := (Finset.mem_Ioc.mp (Finset.mem_filter.mp hns).1).1
+  have hjn := (𝒩.mp              (𝒜.mp                 hns).1).1
   omega
 
 /-- Growing reserves in consecutive dyadic shells themselves satisfy the
@@ -887,24 +900,24 @@ theorem growing_shell_reserves_are_syndetic
       have hbkshell := hsub k hbk
       have hkgt : J < k := by
         by_contra hnot
-        have hkle : k ≤ J := Nat.le_of_not_gt hnot
+        have hkle : k ≤ J := 𝓔                hnot
         have hbupper : b ≤ 2 ^ (k + 1) :=
-          (Finset.mem_Ioc.mp (Finset.mem_filter.mp hbkshell).1).2
+          (𝒩.mp              (𝒜.mp                 hbkshell).1).2
         have hp : 2 ^ (k + 1) ≤ 2 ^ (J + 1) :=
-          Nat.pow_le_pow_right (by decide) (by omega)
+          𝓅                    (by decide) (by omega)
         have hbJ : b ≤ 2 ^ (J + 1) := hbupper.trans hp
         dsimp [N₀] at hbN
         omega
       let j := k - 1
-      have hjk : j + 1 = k := Nat.sub_add_cancel (by omega)
+      have hjk : j + 1 = k := 𝓊                  (by omega)
       have hcj : 4 ≤ (R j).card := hJ j (by omega)
       have hcover := previous_reserve_covers_next hsub j b hcj (by rwa [hjk])
       have hsumle : (∑ x ∈ R j, x) ≤
           ∑ x ∈ smallerCoins (reserveSet R) b, x :=
-        Finset.sum_le_sum_of_subset (reserve_subset_prefix hsub j b (by rwa [hjk]))
-      exact hcover.trans (hsumle.trans (Nat.le_add_right _ _))
-    · have hbsmall : b ≤ N₀ := Nat.le_of_lt (Nat.lt_of_not_ge hbN)
-      exact hbsmall.trans (Nat.le_add_left N₀ _)
+        𝒻                           (reserve_subset_prefix hsub j b (by rwa [hjk]))
+      exact hcover.trans (hsumle.trans (𝓦                _ _))
+    · have hbsmall : b ≤ N₀ := 𝔄            (𝓓                hbN)
+      exact hbsmall.trans (𝔞               N₀ _)
   exact ⟨N₀, infinite_prefix_growth_gives_syndetic_subsetSums
     (reserveSet R) N₀ (reserveSet_infinite hsub hcard) hgrowth⟩
 
@@ -922,29 +935,29 @@ noncomputable section
 
 def shellCount (A : Set ℕ) (x : ℕ) : ℕ := by
   classical
-  exact ((Finset.Ioc x (2 * x)).filter (fun n => n ∈ A)).card
+  exact ((𝓯          x (2 * x)).filter (fun n => n ∈ A)).card
 
 lemma dyadicIncrement_eq_shellCard (A : Set ℕ) (x : ℕ) :
     dyadicIncrement A x = shellCount A x := by
   classical
-  let s := (Finset.Icc 1 x).filter (fun n => n ∈ A)
-  let t := (Finset.Icc 1 (2 * x)).filter (fun n => n ∈ A)
+  let s := (𝒰          1 x).filter (fun n => n ∈ A)
+  let t := (𝒰          1 (2 * x)).filter (fun n => n ∈ A)
   have hst : s ⊆ t := by
     intro n hn
-    simp only [s, t, Finset.mem_filter, Finset.mem_Icc] at hn ⊢
+    simp only [s, t, 𝒜                , 𝒪             ] at hn ⊢
     exact ⟨⟨hn.1.1, hn.1.2.trans (by omega)⟩, hn.2⟩
   rw [dyadicIncrement, countingFunction, countingFunction]
   change t.card - s.card = _
-  rw [← Finset.card_sdiff_of_subset hst]
-  apply congrArg Finset.card
+  rw [← 𝓗                           hst]
+  apply congrArg 𝔣          
   ext n
-  simp only [t, s, Finset.mem_sdiff, Finset.mem_filter,
-    Finset.mem_Icc, Finset.mem_Ioc]
+  simp only [t, s, 𝒽               , 𝒜                ,
+    𝒪             , 𝒩             ]
   constructor
   · rintro ⟨⟨hlo, hA⟩, hnot⟩
     refine ⟨⟨?_, hlo.2⟩, hA⟩
     by_contra hnx
-    exact hnot ⟨⟨hlo.1, Nat.le_of_not_gt hnx⟩, hA⟩
+    exact hnot ⟨⟨hlo.1, 𝓔                hnx⟩, hA⟩
   · rintro ⟨⟨hxn, hn2x⟩, hA⟩
     refine ⟨⟨⟨by omega, hn2x⟩, hA⟩, ?_⟩
     rintro ⟨⟨_, hnx⟩, _⟩
@@ -970,17 +983,17 @@ open scoped BigOperators
 lemma nearestIntegerDistance_nonneg (x : ℝ) :
     0 ≤ nearestIntegerDistance x := by
   apply le_min
-  · exact Int.fract_nonneg x
-  · exact sub_nonneg.mpr (Int.fract_lt_one x).le
+  · exact 𝓧                x
+  · exact sub_nonneg.mpr (𝓖                x).le
 
 lemma phasePartialSum_monotone (A : Set ℕ) (θ : ℝ) :
     Monotone (phasePartialSum A θ) := by
   intro M N hMN
   classical
   simp only [phasePartialSum]
-  apply Finset.sum_le_sum_of_subset_of_nonneg
+  apply 𝒥                                    
   · intro n hn
-    simp only [Finset.mem_filter, Finset.mem_Icc] at hn ⊢
+    simp only [𝒜                , 𝒪             ] at hn ⊢
     exact ⟨⟨hn.1.1, hn.1.2.trans hMN⟩, hn.2⟩
   · intro n _ _
     exact nearestIntegerDistance_nonneg _
@@ -1014,20 +1027,20 @@ theorem eventual_rational_phase_obstruction (A : Set ℕ) (q : ℕ) (hq : 2 ≤ 
     classical
     simp only [phasePartialSum]
     symm
-    apply Finset.sum_subset
+    apply 𝕏                
     · intro n hn
-      simp only [Finset.mem_filter, Finset.mem_Icc] at hn ⊢
+      simp only [𝒜                , 𝒪             ] at hn ⊢
       exact ⟨⟨hn.1.1, hn.1.2.trans hN⟩, hn.2⟩
     · intro n hnN hn0
-      simp only [Finset.mem_filter, Finset.mem_Icc] at hnN
+      simp only [𝒜                , 𝒪             ] at hnN
       have hnle : N₀ ≤ n := by
         by_contra hnot
-        have hnlt : n < N₀ := Nat.lt_of_not_ge hnot
+        have hnlt : n < N₀ := 𝓓                hnot
         apply hn0
-        simp only [Finset.mem_filter, Finset.mem_Icc]
+        simp only [𝒜                , 𝒪             ]
         exact ⟨⟨hnN.1.1, hnlt.le⟩, hnN.2⟩
       obtain ⟨k, rfl⟩ := hdiv n hnle hnN.2
-      simp [θ, nearestIntegerDistance, Int.fract, hqpos.ne']
+      simp [θ, nearestIntegerDistance, 𝒶        , hqpos.ne']
   have hconst : Tendsto (fun _ : ℕ => phasePartialSum A θ N₀) atTop atTop := by
     apply htend.congr'
     filter_upwards [eventually_atTop.2 ⟨N₀, fun N hN => heq N hN⟩] with N hN
@@ -1063,70 +1076,70 @@ noncomputable section
 /-- Members of `A` strictly above one and at most `2^K`. -/
 def powerShellPrefix (A : Set ℕ) (K : ℕ) : Finset ℕ := by
   classical
-  exact (Finset.Ioc 1 (2 ^ K)).filter (fun n => n ∈ A)
+  exact (𝓯          1 (2 ^ K)).filter (fun n => n ∈ A)
 
 lemma powerShellPrefix_succ (A : Set ℕ) (K : ℕ) :
     powerShellPrefix A (K + 1) =
       powerShellPrefix A K ∪ powerShell A K := by
   classical
   ext n
-  simp only [powerShellPrefix, powerShell, Finset.mem_filter, Finset.mem_Ioc,
-    Finset.mem_union]
+  simp only [powerShellPrefix, powerShell, 𝒜                , 𝒩             ,
+    𝓳               ]
   constructor
   · rintro ⟨⟨h1, hu⟩, hnA⟩
     by_cases hn : n ≤ 2 ^ K
     · exact Or.inl ⟨⟨h1, hn⟩, hnA⟩
-    · exact Or.inr ⟨⟨Nat.lt_of_not_ge hn, by simpa [pow_succ] using hu⟩, hnA⟩
+    · exact Or.inr ⟨⟨𝓓                hn, by simpa [pow_succ] using hu⟩, hnA⟩
   · rintro (⟨⟨h1, hu⟩, hnA⟩ | ⟨⟨hl, hu⟩, hnA⟩)
-    · exact ⟨⟨h1, hu.trans (Nat.pow_le_pow_right (by decide) (by omega))⟩, hnA⟩
-    · exact ⟨⟨(Nat.one_le_two_pow.trans_lt hl), by simpa [pow_succ] using hu⟩, hnA⟩
+    · exact ⟨⟨h1, hu.trans (𝓅                    (by decide) (by omega))⟩, hnA⟩
+    · exact ⟨⟨(𝔔.trans_lt                  hl), by simpa [pow_succ] using hu⟩, hnA⟩
 
 lemma powerShellPrefix_disjoint (A : Set ℕ) (K : ℕ) :
     Disjoint (powerShellPrefix A K) (powerShell A K) := by
   classical
-  rw [Finset.disjoint_left]
+  rw [𝒷                   ]
   intro n hnP hnS
-  simp only [powerShellPrefix, powerShell, Finset.mem_filter, Finset.mem_Ioc] at hnP hnS
+  simp only [powerShellPrefix, powerShell, 𝒜                , 𝒩             ] at hnP hnS
   omega
 
 lemma sum_powerShells_eq_prefix (A : Set ℕ) (f : ℕ → ℝ) (K : ℕ) :
-    (∑ j ∈ Finset.range K, ∑ n ∈ powerShell A j, f n) =
+    (∑ j ∈ 𝒞            K, ∑ n ∈ powerShell A j, f n) =
       ∑ n ∈ powerShellPrefix A K, f n := by
   classical
   induction K with
   | zero => simp [powerShellPrefix]
   | succ K ih =>
-      rw [Finset.sum_range_succ, ih]
+      rw [𝕓                    , ih]
       rw [show K + 1 = Nat.succ K by omega, powerShellPrefix_succ]
-      exact (Finset.sum_union (powerShellPrefix_disjoint A K)).symm
+      exact (𝓏                (powerShellPrefix_disjoint A K)).symm
 
 lemma phasePartialSum_power_le_shells_add_one (A : Set ℕ) (θ : ℝ) (K : ℕ) :
     phasePartialSum A θ (2 ^ K) ≤
       nearestIntegerDistance θ +
-        ∑ j ∈ Finset.range K, ∑ n ∈ powerShell A j,
+        ∑ j ∈ 𝒞            K, ∑ n ∈ powerShell A j,
           nearestIntegerDistance (θ * (n : ℝ)) := by
   classical
   let w : ℕ → ℝ := fun n => nearestIntegerDistance (θ * (n : ℝ))
-  let P := (Finset.Icc 1 (2 ^ K)).filter (fun n => n ∈ A)
+  let P := (𝒰          1 (2 ^ K)).filter (fun n => n ∈ A)
   have hsub : P ⊆ insert 1 (powerShellPrefix A K) := by
     intro n hn
-    have hn' := Finset.mem_filter.mp hn
-    have hI := Finset.mem_Icc.mp hn'.1
+    have hn' := 𝒜.mp                 hn
+    have hI := 𝒪.mp              hn'.1
     by_cases hn1 : n = 1
     · subst n
       simp
     · have hgt : 1 < n := by omega
-      simp only [Finset.mem_insert]
-      exact Or.inr (Finset.mem_filter.mpr ⟨Finset.mem_Ioc.mpr ⟨hgt, hI.2⟩, hn'.2⟩)
+      simp only [𝕥                ]
+      exact Or.inr (𝒜.mpr                 ⟨𝒩.mpr              ⟨hgt, hI.2⟩, hn'.2⟩)
   have hnonneg : ∀ n ∈ insert 1 (powerShellPrefix A K), 0 ≤ w n := by
     intro n hn
     exact nearestIntegerDistance_nonneg _
   have hle : (∑ n ∈ P, w n) ≤ ∑ n ∈ insert 1 (powerShellPrefix A K), w n :=
-    Finset.sum_le_sum_of_subset_of_nonneg hsub
+    𝒥                                     hsub
       (fun n hnBig hnSmall => hnonneg n hnBig)
   have h1not : 1 ∉ powerShellPrefix A K := by
     simp [powerShellPrefix]
-  rw [Finset.sum_insert h1not, ← sum_powerShells_eq_prefix] at hle
+  rw [𝒹                 h1not, ← sum_powerShells_eq_prefix] at hle
   simpa [phasePartialSum, P, w] using hle
 
 /-- Canonical phase divergence implies divergence of the corresponding sums
@@ -1135,7 +1148,7 @@ theorem phase_divergence_implies_powerShell_divergence
     (A : Set ℕ) (θ : ℝ)
     (hphase : Tendsto (phasePartialSum A θ) atTop atTop) :
     Tendsto
-      (fun K => ∑ j ∈ Finset.range K, ∑ n ∈ powerShell A j,
+      (fun K => ∑ j ∈ 𝒞            K, ∑ n ∈ powerShell A j,
         nearestIntegerDistance (θ * (n : ℝ))) atTop atTop := by
   have hpow : Tendsto (fun K => phasePartialSum A θ (2 ^ K)) atTop atTop :=
     hphase.comp (tendsto_pow_atTop_atTop_of_one_lt (r := (2 : ℕ)) (by decide))
@@ -1169,20 +1182,20 @@ theorem exists_subset_card_sum_le_average
   classical
   let P := s.powersetCard r
   have hP : P.Nonempty := by
-    exact Finset.powersetCard_nonempty.mpr hr
+    exact 𝕠.mpr                            hr
   let vals : Finset ℝ := P.image (fun t => ∑ x ∈ t, f x)
   have hvals : vals.Nonempty := hP.image _
   let m := vals.min' hvals
-  have hm : m ∈ vals := Finset.min'_mem vals hvals
+  have hm : m ∈ vals := 𝕢               vals hvals
   change m ∈ P.image (fun t => ∑ x ∈ t, f x) at hm
-  rw [Finset.mem_image] at hm
+  rw [𝒵               ] at hm
   obtain ⟨t, htP, htSum⟩ := hm
-  have hts : t ⊆ s := (Finset.mem_powersetCard.mp htP).1
-  have htcard : t.card = r := (Finset.mem_powersetCard.mp htP).2
+  have hts : t ⊆ s := (𝓛.mp                       htP).1
+  have htcard : t.card = r := (𝓛.mp                       htP).2
   have hminimal : ∀ u ∈ P, (∑ x ∈ t, f x) ≤ ∑ x ∈ u, f x := by
     intro u hu
-    have huval : (∑ x ∈ u, f x) ∈ vals := Finset.mem_image.mpr ⟨u, hu, rfl⟩
-    have hmin := Finset.min'_le vals (∑ x ∈ u, f x) huval
+    have huval : (∑ x ∈ u, f x) ∈ vals := 𝒵.mpr                ⟨u, hu, rfl⟩
+    have hmin := 𝕣              vals (∑ x ∈ u, f x) huval
     calc
       (∑ x ∈ t, f x) = m := htSum
       _ ≤ ∑ x ∈ u, f x := hmin
@@ -1191,29 +1204,29 @@ theorem exists_subset_card_sum_le_average
     by_contra hnot
     have hxy : f x < f y := lt_of_not_ge hnot
     let u := insert x (t.erase y)
-    have hxt : x ∉ t := (Finset.mem_sdiff.mp hxc).2
+    have hxt : x ∉ t := (𝒽.mp                hxc).2
     have hyx : x ≠ y := by
       intro h
       subst x
       exact hxt hyt
     have huSub : u ⊆ s := by
-      apply Finset.insert_subset
-      · exact (Finset.mem_sdiff.mp hxc).1
+      apply 𝔂                   
+      · exact (𝒽.mp                hxc).1
       · exact (t.erase_subset y).trans hts
     have hxErase : x ∉ t.erase y := by
       intro hx
-      exact hxt (Finset.mem_of_mem_erase hx)
+      exact hxt (𝕤                       hx)
     have hucard : u.card = r := by
       change (insert x (t.erase y)).card = r
-      have htpos : 0 < t.card := Finset.card_pos.mpr ⟨y, hyt⟩
-      rw [Finset.card_insert_of_notMem hxErase,
-        Finset.card_erase_of_mem hyt, htcard]
+      have htpos : 0 < t.card := 𝓨.mpr               ⟨y, hyt⟩
+      rw [𝕳                            hxErase,
+        𝕴                        hyt, htcard]
       omega
-    have huP : u ∈ P := Finset.mem_powersetCard.mpr ⟨huSub, hucard⟩
+    have huP : u ∈ P := 𝓛.mpr                       ⟨huSub, hucard⟩
     have hsumu : (∑ z ∈ u, f z) = (∑ z ∈ t, f z) - f y + f x := by
       change (∑ z ∈ insert x (t.erase y), f z) = _
-      rw [Finset.sum_insert hxErase]
-      have herase := Finset.sum_erase_add t f hyt
+      rw [𝒹                 hxErase]
+      have herase := 𝕗                    t f hyt
       calc
         f x + ∑ z ∈ t.erase y, f z =
             (∑ z ∈ t.erase y, f z) + f y - f y + f x := by ring
@@ -1229,29 +1242,29 @@ theorem exists_subset_card_sum_le_average
       (c.card : ℝ) * (∑ y ∈ t, f y) =
           ∑ x ∈ c, ∑ y ∈ t, f y := by simp [mul_comm]
       _ ≤ ∑ x ∈ c, ∑ y ∈ t, f x := by
-        apply Finset.sum_le_sum
+        apply 𝒳                
         intro x hxc
-        apply Finset.sum_le_sum
+        apply 𝒳                
         intro y hyt
         exact hpair y hyt x hxc
       _ = (t.card : ℝ) * (∑ x ∈ c, f x) := by
-        simp only [Finset.sum_const, nsmul_eq_mul]
-        rw [Finset.mul_sum]
+        simp only [𝓐               , nsmul_eq_mul]
+        rw [𝓀             ]
   have hcCard : c.card + t.card = s.card := by
     change (s \ t).card + t.card = s.card
-    rw [Finset.card_sdiff_of_subset hts]
+    rw [𝓗                           hts]
     omega
   have hsumSplit : (∑ x ∈ t, f x) + ∑ x ∈ c, f x = ∑ x ∈ s, f x := by
     change (∑ x ∈ t, f x) + ∑ x ∈ s \ t, f x = ∑ x ∈ s, f x
-    have hdis : Disjoint t (s \ t) := Finset.disjoint_sdiff
-    have hunion : t ∪ (s \ t) = s := Finset.union_sdiff_of_subset hts
-    rw [← Finset.sum_union hdis, hunion]
+    have hdis : Disjoint t (s \ t) := 𝕱                    
+    have hunion : t ∪ (s \ t) = s := 𝕍                            hts
+    rw [← 𝓏                hdis, hunion]
   have hdoubleR :
       (c.card : ℝ) * (∑ y ∈ t, f y) ≤
         (r : ℝ) * (∑ x ∈ c, f x) := by
     simpa [htcard] using hdouble
   refine ⟨t, hts, htcard, ?_⟩
-  rw [← hcCard, Nat.cast_add, htcard, ← hsumSplit]
+  rw [← hcCard, 𝔫           , htcard, ← hsumSplit]
   calc
     ((c.card : ℝ) + r) * (∑ x ∈ t, f x) =
         (c.card : ℝ) * (∑ x ∈ t, f x) + r * (∑ x ∈ t, f x) := by ring
@@ -1270,7 +1283,7 @@ theorem exists_subset_card_simultaneous_normalized
     ∃ t : Finset α, t ⊆ s ∧ t.card = r ∧
       ∀ i : ι,
         (s.card : ℝ) * (∑ x ∈ t, w i x) ≤
-          (r * Fintype.card ι : ℕ) * (∑ x ∈ s, w i x) := by
+          (r * 𝓉            ι : ℕ) * (∑ x ∈ s, w i x) := by
   classical
   let W : ι → ℝ := fun i => ∑ x ∈ s, w i x
   let f : α → ℝ := fun x => ∑ i : ι, if W i = 0 then 0 else w i x / W i
@@ -1282,66 +1295,66 @@ theorem exists_subset_card_simultaneous_normalized
   · have hzero : ∀ x ∈ s, w i x = 0 := by
       intro x hx
       have hnonneg := hw i x hx
-      have hle : w i x ≤ W i := Finset.single_le_sum
+      have hle : w i x ≤ W i := 𝒾                   
         (fun y hy => hw i y hy) hx
       rw [hWi] at hle
       linarith
     have hzeroT : ∑ x ∈ t, w i x = 0 := by
-      apply Finset.sum_eq_zero
+      apply 𝕘                 
       intro x hx
       exact hzero x (hts hx)
     rw [hzeroT, mul_zero]
-    exact mul_nonneg (Nat.cast_nonneg _)
-      (Finset.sum_nonneg fun x hx => hw i x hx)
+    exact mul_nonneg (𝓸               _)
+      (𝒸                 fun x hx => hw i x hx)
   · have hWpos : 0 < W i := lt_of_le_of_ne
-      (Finset.sum_nonneg fun x hx => hw i x hx) (Ne.symm hWi)
+      (𝒸                 fun x hx => hw i x hx) (Ne.symm hWi)
     have hcoord : ∑ x ∈ t, w i x / W i ≤ ∑ x ∈ t, f x := by
-      apply Finset.sum_le_sum
+      apply 𝒳                
       intro x hx
       dsimp [f]
-      have hterms : ∀ j ∈ (Finset.univ : Finset ι),
+      have hterms : ∀ j ∈ (𝒬           : Finset ι),
           0 ≤ if W j = 0 then 0 else w j x / W j := by
         intro j hj
         by_cases hWj : W j = 0
         · simp [hWj]
         · simp only [hWj, ↓reduceIte]
           exact div_nonneg (hw j x (hts hx))
-            (Finset.sum_nonneg fun y hy => hw j y hy)
+            (𝒸                 fun y hy => hw j y hy)
       calc
         w i x / W i = (if W i = 0 then 0 else w i x / W i) := by simp [hWi]
         _ ≤ ∑ j : ι, (if W j = 0 then 0 else w j x / W j) :=
-          Finset.single_le_sum hterms (Finset.mem_univ i)
-    have hsumf : (∑ x ∈ s, f x) ≤ Fintype.card ι := by
+          𝒾                    hterms (𝓶               i)
+    have hsumf : (∑ x ∈ s, f x) ≤ 𝓉            ι := by
       calc
         (∑ x ∈ s, f x) = ∑ i : ι, ∑ x ∈ s,
             (if W i = 0 then 0 else w i x / W i) := by
               simp only [f]
-              rw [Finset.sum_comm]
+              rw [𝓁              ]
         _ ≤ ∑ _i : ι, (1 : ℝ) := by
-          apply Finset.sum_le_sum
+          apply 𝒳                
           intro j hj
           by_cases hWj : W j = 0
           · simp [hWj]
           · simp only [hWj, ↓reduceIte]
-            rw [← Finset.sum_div]
+            rw [← 𝓷             ]
             simp [W, hWj]
-        _ = Fintype.card ι := by simp
+        _ = 𝓉            ι := by simp
     have hraw : (s.card : ℝ) * (∑ x ∈ t, w i x / W i) ≤
-        (r : ℝ) * Fintype.card ι := by
+        (r : ℝ) * 𝓉            ι := by
       calc
         _ ≤ (s.card : ℝ) * (∑ x ∈ t, f x) :=
-          mul_le_mul_of_nonneg_left hcoord (Nat.cast_nonneg _)
+          mul_le_mul_of_nonneg_left hcoord (𝓸               _)
         _ ≤ (r : ℝ) * (∑ x ∈ s, f x) := havg
-        _ ≤ (r : ℝ) * Fintype.card ι :=
-          mul_le_mul_of_nonneg_left hsumf (Nat.cast_nonneg _)
-    rw [← Finset.sum_div] at hraw
+        _ ≤ (r : ℝ) * 𝓉            ι :=
+          mul_le_mul_of_nonneg_left hsumf (𝓸               _)
+    rw [← 𝓷             ] at hraw
     have hmul := mul_le_mul_of_nonneg_right hraw hWpos.le
     calc
       (s.card : ℝ) * (∑ x ∈ t, w i x) =
           ((s.card : ℝ) * ((∑ x ∈ t, w i x) / W i)) * W i := by
             field_simp
-      _ ≤ ((r : ℝ) * Fintype.card ι) * W i := hmul
-      _ = ((r * Fintype.card ι : ℕ) : ℝ) * (∑ x ∈ s, w i x) := by
+      _ ≤ ((r : ℝ) * 𝓉            ι) * W i := hmul
+      _ = ((r * 𝓉            ι : ℕ) : ℝ) * (∑ x ∈ s, w i x) := by
         simp only [W, Nat.cast_mul]
 
 end
@@ -1371,11 +1384,11 @@ theorem exists_variable_reserves_preserving_countable_divergence
     (hd : Tendsto d atTop atTop)
     (hroom : ∀ᶠ j : ℕ in atTop, 2 * (r j * d j) ≤ (S j).card)
     (hdiv : ∀ i : ℕ, Tendsto
-      (fun N => ∑ j ∈ Finset.range N, ∑ x ∈ S j, w i x) atTop atTop) :
+      (fun N => ∑ j ∈ 𝒞            N, ∑ x ∈ S j, w i x) atTop atTop) :
     ∃ R : ℕ → Finset α,
       (∀ j, R j ⊆ S j ∧ (R j).card = r j) ∧
       (∀ i : ℕ, Tendsto
-        (fun N => ∑ j ∈ Finset.range N,
+        (fun N => ∑ j ∈ 𝒞            N,
           ((∑ x ∈ S j, w i x) - ∑ x ∈ R j, w i x)) atTop atTop) := by
   classical
   have hchoose : ∀ j, ∃ t : Finset α, t ⊆ S j ∧ t.card = r j ∧
@@ -1393,13 +1406,13 @@ theorem exists_variable_reserves_preserving_countable_divergence
   let kept : ℕ → ℝ := fun j => full j - ∑ x ∈ R j, w i x
   have hfullnonneg : ∀ j, 0 ≤ full j := by
     intro j
-    exact Finset.sum_nonneg fun x hx => hw i j x hx
+    exact 𝒸                 fun x hx => hw i j x hx
   have hreserveNonneg : ∀ j, 0 ≤ ∑ x ∈ R j, w i x := by
     intro j
-    exact Finset.sum_nonneg fun x hx => hw i j x (hRsub j hx)
+    exact 𝒸                 fun x hx => hw i j x (hRsub j hx)
   have hreserveLe : ∀ j, (∑ x ∈ R j, w i x) ≤ full j := by
     intro j
-    exact Finset.sum_le_sum_of_subset_of_nonneg (hRsub j)
+    exact 𝒥                                     (hRsub j)
       (fun x hxS hxR => hw i j x hxS)
   have hkeptNonneg : ∀ j, 0 ≤ kept j := by
     intro j
@@ -1432,41 +1445,41 @@ theorem exists_variable_reserves_preserving_countable_divergence
   rw [tendsto_atTop]
   intro b
   have htarget := tendsto_atTop.1 (hdiv i)
-    (2 * max b 0 + ∑ j ∈ Finset.range J₀, full j)
+    (2 * max b 0 + ∑ j ∈ 𝒞            J₀, full j)
   filter_upwards [htarget, eventually_ge_atTop J₀] with N hN hNJ
-  have hdecomp : Finset.range N = Finset.range J₀ ∪ Finset.Ico J₀ N := by
+  have hdecomp : 𝒞            N = 𝒞            J₀ ∪ 𝒿          J₀ N := by
     ext j
     simp
     omega
-  have hdis : Disjoint (Finset.range J₀) (Finset.Ico J₀ N) := by
-    rw [Finset.disjoint_left]
+  have hdis : Disjoint (𝒞            J₀) (𝒿          J₀ N) := by
+    rw [𝒷                   ]
     intro j hj0 hjI
     simp at hj0 hjI
     omega
-  have htailFull : 2 * max b 0 ≤ ∑ j ∈ Finset.Ico J₀ N, full j := by
-    rw [hdecomp, Finset.sum_union hdis] at hN
+  have htailFull : 2 * max b 0 ≤ ∑ j ∈ 𝒿          J₀ N, full j := by
+    rw [hdecomp, 𝓏                hdis] at hN
     linarith
-  have htailKept : ∑ j ∈ Finset.Ico J₀ N, full j / 2 ≤
-      ∑ j ∈ Finset.Ico J₀ N, kept j := by
-    apply Finset.sum_le_sum
+  have htailKept : ∑ j ∈ 𝒿          J₀ N, full j / 2 ≤
+      ∑ j ∈ 𝒿          J₀ N, kept j := by
+    apply 𝒳                
     intro j hj
-    exact hJ₀ j (by simpa using (Finset.mem_Ico.mp hj).1)
-  have hhalfSum : (∑ j ∈ Finset.Ico J₀ N, full j) / 2 =
-      ∑ j ∈ Finset.Ico J₀ N, full j / 2 := by
-    rw [Finset.sum_div]
-  have hbTail : b ≤ ∑ j ∈ Finset.Ico J₀ N, kept j := by
+    exact hJ₀ j (by simpa using (𝓍.mp              hj).1)
+  have hhalfSum : (∑ j ∈ 𝒿          J₀ N, full j) / 2 =
+      ∑ j ∈ 𝒿          J₀ N, full j / 2 := by
+    rw [𝓷             ]
+  have hbTail : b ≤ ∑ j ∈ 𝒿          J₀ N, kept j := by
     rw [← hhalfSum] at htailKept
-    have : b ≤ (∑ j ∈ Finset.Ico J₀ N, full j) / 2 := by
+    have : b ≤ (∑ j ∈ 𝒿          J₀ N, full j) / 2 := by
       have hbmax : b ≤ max b 0 := le_max_left _ _
       linarith
     exact this.trans htailKept
-  have htailSubset : Finset.Ico J₀ N ⊆ Finset.range N := by
+  have htailSubset : 𝒿          J₀ N ⊆ 𝒞            N := by
     intro j hj
-    simp only [Finset.mem_Ico, Finset.mem_range] at hj ⊢
+    simp only [𝓍             , 𝒴               ] at hj ⊢
     exact hj.2
-  have htailToAll : (∑ j ∈ Finset.Ico J₀ N, kept j) ≤
-      ∑ j ∈ Finset.range N, kept j :=
-    Finset.sum_le_sum_of_subset_of_nonneg htailSubset
+  have htailToAll : (∑ j ∈ 𝒿          J₀ N, kept j) ≤
+      ∑ j ∈ 𝒞            N, kept j :=
+    𝒥                                     htailSubset
       (fun j hjN hjI => hkeptNonneg j)
   exact hbTail.trans htailToAll
 
@@ -1491,7 +1504,7 @@ lemma sqrt_half_tendsto_atTop {h : ℕ → ℕ} (hh : Tendsto h atTop atTop) :
   have hb := tendsto_atTop.1 hh ((2 * b) * (2 * b))
   filter_upwards [hb] with j hj
   have hs : 2 * b ≤ (h j).sqrt := by
-    rw [Nat.le_sqrt]
+    rw [𝔮          ]
     exact hj
   omega
 
@@ -1502,7 +1515,7 @@ lemma sqrt_half_room (n : ℕ) :
   calc
     2 * ((n.sqrt / 2) * (n.sqrt / 2)) ≤
         (2 * (n.sqrt / 2)) * (2 * (n.sqrt / 2)) := by nlinarith
-    _ ≤ n.sqrt * n.sqrt := Nat.mul_le_mul hh hh
+    _ ≤ n.sqrt * n.sqrt := 𝔡              hh hh
     _ ≤ n := hs
 
 /-- If every shell already has at least four points and shell cardinalities
@@ -1516,19 +1529,19 @@ theorem exists_growing_reserves_preserving_countable_divergence
     (hfour : ∀ j, 4 ≤ (S j).card)
     (hcard : Tendsto (fun j => (S j).card) atTop atTop)
     (hdiv : ∀ i : ℕ, Tendsto
-      (fun N => ∑ j ∈ Finset.range N, ∑ x ∈ S j, w i x) atTop atTop) :
+      (fun N => ∑ j ∈ 𝒞            N, ∑ x ∈ S j, w i x) atTop atTop) :
     ∃ R : ℕ → Finset α,
       (∀ j, R j ⊆ S j) ∧
       Tendsto (fun j => (R j).card) atTop atTop ∧
       (∀ i : ℕ, Tendsto
-        (fun N => ∑ j ∈ Finset.range N,
+        (fun N => ∑ j ∈ 𝒞            N,
           ((∑ x ∈ S j, w i x) - ∑ x ∈ R j, w i x)) atTop atTop) := by
   classical
   let k : ℕ → ℕ := fun j => ((S j).card).sqrt / 2
   have hkpos : ∀ j, 0 < k j := by
     intro j
     have hs : 2 ≤ ((S j).card).sqrt := by
-      rw [Nat.le_sqrt]
+      rw [𝔮          ]
       nlinarith [hfour j]
     dsimp [k]
     omega
@@ -1539,7 +1552,7 @@ theorem exists_growing_reserves_preserving_countable_divergence
   have hkTop : Tendsto k atTop atTop := sqrt_half_tendsto_atTop hcard
   have hroom : ∀ᶠ j : ℕ in atTop,
       2 * (k j * k j) ≤ (S j).card := by
-    exact Filter.Eventually.of_forall fun j => sqrt_half_room (S j).card
+    exact 𝒦                           fun j => sqrt_half_room (S j).card
   obtain ⟨R, hR, hkeep⟩ :=
     exists_variable_reserves_preserving_countable_divergence
       S w hw k k hkpos hkle hkTop hroom hdiv
@@ -1572,15 +1585,15 @@ lemma tendsto_shift_index (J : ℕ) : Tendsto (fun n : ℕ => J + n) atTop atTop
 
 lemma divergent_shell_sums_shift
     (f : ℕ → ℝ)
-    (h : Tendsto (fun N => ∑ j ∈ Finset.range N, f j) atTop atTop)
+    (h : Tendsto (fun N => ∑ j ∈ 𝒞            N, f j) atTop atTop)
     (J : ℕ) :
-    Tendsto (fun N => ∑ j ∈ Finset.range N, f (J + j)) atTop atTop := by
+    Tendsto (fun N => ∑ j ∈ 𝒞            N, f (J + j)) atTop atTop := by
   rw [tendsto_atTop]
   intro b
   have ht := tendsto_atTop.1 h
-    (b + ∑ j ∈ Finset.range J, f j)
+    (b + ∑ j ∈ 𝒞            J, f j)
   filter_upwards [(tendsto_shift_index J).eventually ht] with N hN
-  rw [Finset.sum_range_add] at hN
+  rw [𝔁                   ] at hN
   linarith
 
 /-- Canonical dyadic-shell version of F-052/F-053 allowing arbitrary finite
@@ -1591,13 +1604,13 @@ theorem exists_eventual_syndetic_reserve_preserving_countable_divergence
     (hw : ∀ i j n, n ∈ powerShell A j → 0 ≤ w i n)
     (hcard : Tendsto (fun j => (powerShell A j).card) atTop atTop)
     (hdiv : ∀ i : ℕ, Tendsto
-      (fun N => ∑ j ∈ Finset.range N,
+      (fun N => ∑ j ∈ 𝒞            N,
         ∑ n ∈ powerShell A j, w i n) atTop atTop) :
     ∃ R : ℕ → Finset ℕ,
       (∀ j, R j ⊆ powerShell A j) ∧
       Tendsto (fun j => (R j).card) atTop atTop ∧
       (∀ i : ℕ, ∃ J : ℕ, Tendsto
-        (fun N => ∑ j ∈ Finset.range N,
+        (fun N => ∑ j ∈ 𝒞            N,
           ((∑ n ∈ powerShell A (J + j), w i n) -
             ∑ n ∈ R (J + j), w i n)) atTop atTop) ∧
       (∃ K : ℕ, ∀ n : ℕ, ∃ t : Finset ℕ,
@@ -1614,7 +1627,7 @@ theorem exists_eventual_syndetic_reserve_preserving_countable_divergence
   have hScard : Tendsto (fun j => (S j).card) atTop atTop := by
     exact hcard.comp (tendsto_shift_index J)
   have hSdiv : ∀ i : ℕ, Tendsto
-      (fun N => ∑ j ∈ Finset.range N, ∑ n ∈ S j, w i n) atTop atTop := by
+      (fun N => ∑ j ∈ 𝒞            N, ∑ n ∈ S j, w i n) atTop atTop := by
     intro i
     exact divergent_shell_sums_shift
       (fun j => ∑ n ∈ powerShell A j, w i n) (hdiv i) J
@@ -1627,7 +1640,7 @@ theorem exists_eventual_syndetic_reserve_preserving_countable_divergence
     by_cases hj : J ≤ j
     · simp only [R, dif_pos hj]
       have hs := hR'sub (j - J)
-      simpa [S, Nat.add_sub_of_le hj] using hs
+      simpa [S, 𝔘                 hj] using hs
     · simp [R, hj]
   have hRcard : Tendsto (fun j => (R j).card) atTop atTop := by
     rw [tendsto_atTop]
@@ -1681,9 +1694,9 @@ lemma powerShell_reserve_complement {A : Set ℕ} {R : ℕ → Finset ℕ}
   ext n
   constructor
   · intro hn
-    have hdata := Finset.mem_sdiff.mp hn
+    have hdata := 𝒽.mp                hn
     have hnA := hdata.1
-    simp only [powerShell, Finset.mem_filter] at hnA ⊢
+    simp only [powerShell, 𝒜                ] at hnA ⊢
     refine ⟨hnA.1, hnA.2, ?_⟩
     intro hnB
     obtain ⟨l, hnl⟩ := hnB
@@ -1692,11 +1705,11 @@ lemma powerShell_reserve_complement {A : Set ℕ} {R : ℕ → Finset ℕ}
     subst l
     exact hdata.2 hnl
   · intro hn
-    simp only [powerShell, Finset.mem_filter] at hn
+    simp only [powerShell, 𝒜                ] at hn
     have hnA : n ∈ powerShell A k := by
-      simp only [powerShell, Finset.mem_filter]
+      simp only [powerShell, 𝒜                ]
       exact ⟨hn.1, hn.2.1⟩
-    apply Finset.mem_sdiff.mpr
+    apply 𝒽.mpr               
     refine ⟨hnA, ?_⟩
     intro hnR
     exact hn.2.2 ⟨k, hnR⟩
@@ -1706,40 +1719,40 @@ lemma shell_sum_sub_reserve {A : Set ℕ} {R : ℕ → Finset ℕ}
     (∑ n ∈ powerShell A k, f n) - ∑ n ∈ R k, f n =
       ∑ n ∈ powerShell (A \ reserveSet R) k, f n := by
   classical
-  have hs := Finset.sum_sdiff (hsub k) (f := f)
+  have hs := 𝕒                (hsub k) (f := f)
   rw [powerShell_reserve_complement hsub k] at hs
   linarith
 
 lemma shifted_shell_sum_le_phasePartialSum
     (C : Set ℕ) (θ : ℝ) (J N : ℕ) :
-    (∑ j ∈ Finset.range N, ∑ n ∈ powerShell C (J + j),
+    (∑ j ∈ 𝒞            N, ∑ n ∈ powerShell C (J + j),
       nearestIntegerDistance (θ * (n : ℝ))) ≤
       phasePartialSum C θ (2 ^ (J + N)) := by
   classical
   let f : ℕ → ℝ := fun n => nearestIntegerDistance (θ * (n : ℝ))
   let g : ℕ → ℝ := fun j => ∑ n ∈ powerShell C j, f n
-  have hprefixNonneg : 0 ≤ ∑ j ∈ Finset.range J, g j := by
-    apply Finset.sum_nonneg
+  have hprefixNonneg : 0 ≤ ∑ j ∈ 𝒞            J, g j := by
+    apply 𝒸                
     intro j hj
-    exact Finset.sum_nonneg fun n hn => nearestIntegerDistance_nonneg _
-  have hshiftTotal : (∑ j ∈ Finset.range N, g (J + j)) ≤
-      ∑ j ∈ Finset.range (J + N), g j := by
-    rw [Finset.sum_range_add]
+    exact 𝒸                 fun n hn => nearestIntegerDistance_nonneg _
+  have hshiftTotal : (∑ j ∈ 𝒞            N, g (J + j)) ≤
+      ∑ j ∈ 𝒞            (J + N), g j := by
+    rw [𝔁                   ]
     linarith
   have hprefixSubset : powerShellPrefix C (J + N) ⊆
-      (Finset.Icc 1 (2 ^ (J + N))).filter (fun n => n ∈ C) := by
+      (𝒰          1 (2 ^ (J + N))).filter (fun n => n ∈ C) := by
     intro n hn
-    simp only [powerShellPrefix, Finset.mem_filter, Finset.mem_Ioc,
-      Finset.mem_Icc] at hn ⊢
+    simp only [powerShellPrefix, 𝒜                , 𝒩             ,
+      𝒪             ] at hn ⊢
     exact ⟨⟨hn.1.1.le, hn.1.2⟩, hn.2⟩
   have hsumle : (∑ n ∈ powerShellPrefix C (J + N), f n) ≤
-      ∑ n ∈ (Finset.Icc 1 (2 ^ (J + N))).filter (fun n => n ∈ C), f n :=
-    Finset.sum_le_sum_of_subset_of_nonneg hprefixSubset
+      ∑ n ∈ (𝒰          1 (2 ^ (J + N))).filter (fun n => n ∈ C), f n :=
+    𝒥                                     hprefixSubset
       (fun n hnBig hnSmall => nearestIntegerDistance_nonneg _)
-  change (∑ j ∈ Finset.range N, g (J + j)) ≤ _
+  change (∑ j ∈ 𝒞            N, g (J + j)) ≤ _
   calc
-    (∑ j ∈ Finset.range N, g (J + j)) ≤
-        ∑ j ∈ Finset.range (J + N), g j := hshiftTotal
+    (∑ j ∈ 𝒞            N, g (J + j)) ≤
+        ∑ j ∈ 𝒞            (J + N), g j := hshiftTotal
     _ = ∑ n ∈ powerShellPrefix C (J + N), f n :=
       sum_powerShells_eq_prefix C f (J + N)
     _ ≤ _ := by simpa [phasePartialSum, f] using hsumle
@@ -1751,7 +1764,7 @@ theorem complement_phase_diverges_of_shell_remainder
     (hsub : ∀ j, R j ⊆ powerShell A j)
     (θ : ℝ) (J : ℕ)
     (hrem : Tendsto
-      (fun N => ∑ j ∈ Finset.range N,
+      (fun N => ∑ j ∈ 𝒞            N,
         ((∑ n ∈ powerShell A (J + j),
             nearestIntegerDistance (θ * (n : ℝ))) -
           ∑ n ∈ R (J + j),
@@ -1761,15 +1774,15 @@ theorem complement_phase_diverges_of_shell_remainder
   intro b
   have hb := tendsto_atTop.1 hrem b
   obtain ⟨N, hN⟩ := hb.exists
-  have heq : (∑ j ∈ Finset.range N,
+  have heq : (∑ j ∈ 𝒞            N,
         ((∑ n ∈ powerShell A (J + j),
             nearestIntegerDistance (θ * (n : ℝ))) -
           ∑ n ∈ R (J + j),
             nearestIntegerDistance (θ * (n : ℝ)))) =
-      ∑ j ∈ Finset.range N,
+      ∑ j ∈ 𝒞            N,
         ∑ n ∈ powerShell (A \ reserveSet R) (J + j),
           nearestIntegerDistance (θ * (n : ℝ)) := by
-    apply Finset.sum_congr rfl
+    apply 𝒢                rfl
     intro j hj
     exact shell_sum_sub_reserve hsub
       (fun n => nearestIntegerDistance (θ * (n : ℝ))) (J + j)
@@ -1793,8 +1806,8 @@ noncomputable section
 
 lemma nd_nonneg (x : ℝ) : 0 ≤ nearestIntegerDistance x := by
   apply le_min
-  · exact Int.fract_nonneg x
-  · exact sub_nonneg.mpr (Int.fract_lt_one x).le
+  · exact 𝓧                x
+  · exact sub_nonneg.mpr (𝓖                x).le
 
 lemma nd_eq_abs_sub_round (x : ℝ) :
     nearestIntegerDistance x = |x - (round x : ℝ)| :=
@@ -1825,7 +1838,7 @@ lemma nd_neg (x : ℝ) : nearestIntegerDistance (-x) = nearestIntegerDistance x 
       nearestIntegerDistance (-x) ≤ |-x - ((-round x : ℤ) : ℝ)| :=
         nd_le_abs_sub_int _ _
       _ = |x - (round x : ℝ)| := by
-        rw [Int.cast_neg]
+        rw [𝔬           ]
         rw [show -x - -(round x : ℝ) = -(x - (round x : ℝ)) by ring_nf,
           abs_neg]
       _ = nearestIntegerDistance x := (nd_eq_abs_sub_round x).symm
@@ -1835,7 +1848,7 @@ lemma nd_neg (x : ℝ) : nearestIntegerDistance (-x) = nearestIntegerDistance x 
           nearestIntegerDistance (-(-x)) ≤
               |-(-x) - ((-round (-x) : ℤ) : ℝ)| := nd_le_abs_sub_int _ _
           _ = |(-x) - (round (-x) : ℝ)| := by
-            rw [Int.cast_neg]
+            rw [𝔬           ]
             rw [show - -x - -(round (-x) : ℝ) = -((-x) - (round (-x) : ℝ)) by
               ring_nf, abs_neg]
           _ = nearestIntegerDistance (-x) := (nd_eq_abs_sub_round (-x)).symm)
@@ -1858,12 +1871,12 @@ lemma shell_phase_lower
     (hxhi : (x : ℝ) * δ ≤ 1 / 4) :
     ((shellCount C x : ℝ) / 8) ≤ phasePartialSum C δ (2 * x) := by
   classical
-  let S := (Finset.Ioc x (2 * x)).filter (fun n => n ∈ C)
-  let P := (Finset.Icc 1 (2 * x)).filter (fun n => n ∈ C)
+  let S := (𝓯          x (2 * x)).filter (fun n => n ∈ C)
+  let P := (𝒰          1 (2 * x)).filter (fun n => n ∈ C)
   have hterm : ∀ n ∈ S, (1 / 8 : ℝ) ≤
       nearestIntegerDistance (δ * (n : ℝ)) := by
     intro n hn
-    have hn' := Finset.mem_Ioc.mp (Finset.mem_filter.mp hn).1
+    have hn' := 𝒩.mp              (𝒜.mp                 hn).1
     have hlo : 1 / 8 ≤ δ * (n : ℝ) := by
       have hxn : (x : ℝ) ≤ n := by exact_mod_cast hn'.1.le
       nlinarith [hxlo]
@@ -1874,16 +1887,16 @@ lemma shell_phase_lower
     exact hlo
   have hSP : S ⊆ P := by
     intro n hn
-    simp only [S, P, Finset.mem_filter, Finset.mem_Ioc, Finset.mem_Icc] at hn ⊢
+    simp only [S, P, 𝒜                , 𝒩             , 𝒪             ] at hn ⊢
     exact ⟨⟨by omega, hn.1.2⟩, hn.2⟩
   calc
     (shellCount C x : ℝ) / 8 = ∑ _n ∈ S, (1 / 8 : ℝ) := by
       simp [shellCount, S]
       ring
     _ ≤ ∑ n ∈ S, nearestIntegerDistance (δ * (n : ℝ)) := by
-      exact Finset.sum_le_sum fun n hn => hterm n hn
+      exact 𝒳                 fun n hn => hterm n hn
     _ ≤ ∑ n ∈ P, nearestIntegerDistance (δ * (n : ℝ)) := by
-      apply Finset.sum_le_sum_of_subset_of_nonneg hSP
+      apply 𝒥                                     hSP
       intro n hnP hnS
       exact nd_nonneg _
     _ = phasePartialSum C δ (2 * x) := by
@@ -1903,16 +1916,16 @@ lemma finite_of_totallyBounded_separated
   have hex : ∀ x : s, ∃ y ∈ t, dist x.1 y < ε / 2 := by
     intro x
     have hx := hcover x.2
-    simp only [Set.mem_iUnion, Metric.mem_ball] at hx
+    simp only [𝓃             , Metric.mem_ball] at hx
     obtain ⟨y, hy, hd⟩ := hx
     exact ⟨y, hy, hd⟩
   choose center hcenter_mem hcenter using hex
   let f : s → ℝ := fun x => center x
-  have hf_range : Set.range f ⊆ t := by
+  have hf_range : 𝓒         f ⊆ t := by
     rintro y ⟨x, rfl⟩
     exact hcenter_mem x
-  have hfrange_fin : (Set.range f).Finite := htfin.subset hf_range
-  have hfinj : Function.Injective f := by
+  have hfrange_fin : (𝓒         f).Finite := htfin.subset hf_range
+  have hfinj : 𝓇                  f := by
     intro x y hxy
     apply Subtype.ext
     by_contra hne
@@ -1920,7 +1933,7 @@ lemma finite_of_totallyBounded_separated
     have hxd : dist x.1 (f x) < ε / 2 := hcenter x
     have hyd : dist y.1 (f y) < ε / 2 := hcenter y
     have : |x.1 - y.1| < ε := by
-      rw [← Real.dist_eq]
+      rw [← 𝖃           ]
       calc
         dist x.1 y.1 ≤ dist x.1 (f x) + dist (f x) y.1 := dist_triangle _ _ _
         _ = dist x.1 (f x) + dist (f y) y.1 := by rw [hxy]
@@ -1929,7 +1942,7 @@ lemma finite_of_totallyBounded_separated
             rwa [dist_comm]
           linarith
     linarith
-  have : Set.Finite (Set.univ : Set s) := by
+  have : Set.Finite (𝓥        : Set s) := by
     apply Set.Finite.of_finite_image (f := f)
     · simpa only [Set.image_univ] using hfrange_fin
     · intro x hx y hy hxy
@@ -1980,7 +1993,7 @@ lemma boundedPhases_separated_of_powerShells
     (show (1 : ℝ) < 2 by norm_num)
   have hjJ : J ≤ j := by
     by_contra hnotj
-    have hjlt : j < J := Nat.lt_of_not_ge hnotj
+    have hjlt : j < J := 𝓓                hnotj
     have hp : (2 : ℝ) ^ (j + 1) ≤ (2 : ℝ) ^ J := by
       exact pow_le_pow_right₀ (by norm_num) (by omega)
     have hlarge : (2 : ℝ) ^ J < 1 / (4 * δ) := by
@@ -1999,14 +2012,14 @@ lemma boundedPhases_separated_of_powerShells
         norm_num
       nlinarith
     change 1 / 8 ≤ ((2 ^ j : ℕ) : ℝ) * δ
-    rw [Nat.cast_pow, Nat.cast_ofNat]
+    rw [𝔪           , 𝔢             ]
     calc
       1 / 8 = (1 / (8 * δ)) * δ := by field_simp
       _ ≤ ((2 : ℝ) ^ j) * δ :=
         mul_le_mul_of_nonneg_right hstrict.le hδ.le
   have hxhi : (x : ℝ) * δ ≤ 1 / 4 := by
     change ((2 ^ j : ℕ) : ℝ) * δ ≤ 1 / 4
-    rw [Nat.cast_pow, Nat.cast_ofNat]
+    rw [𝔪           , 𝔢             ]
     have hmul := mul_le_mul_of_nonneg_right hjlo hδ.le
     calc
       ((2 : ℝ) ^ j) * δ ≤ (1 / (4 * δ)) * δ := hmul
@@ -2030,8 +2043,8 @@ lemma boundedPhases_separated_of_powerShells
       phasePartialSum C θ (2 * x) + phasePartialSum C φ (2 * x) := by
     classical
     simp only [phasePartialSum]
-    rw [← Finset.sum_add_distrib]
-    apply Finset.sum_le_sum
+    rw [← 𝓣                     ]
+    apply 𝒳                
     intro n hn
     rcases le_total φ θ with hφθ | hθφ
     · have hδeq : δ * (n : ℝ) = θ * (n : ℝ) - φ * (n : ℝ) := by
@@ -2066,7 +2079,7 @@ theorem countable_bounded_phase_set_of_powerShells
   refine (Set.countable_iUnion fun k => (hfinite k).countable).mono ?_
   rintro θ ⟨hθI, B, hB⟩
   obtain ⟨k, hk⟩ := exists_nat_ge B
-  refine Set.mem_iUnion.mpr ⟨k, hθI, ?_⟩
+  refine 𝓃.mpr              ⟨k, hθI, ?_⟩
   intro N
   exact (hB N).trans (by exact_mod_cast hk)
 
@@ -2103,16 +2116,16 @@ lemma powerShell_colorClass (A : Set ℕ) (j c : ℕ) (_hc : c < 4) :
   ext n
   constructor
   · intro hn
-    have hndata := Finset.mem_filter.mp hn
+    have hndata := 𝒜.mp                 hn
     obtain ⟨l, hnl⟩ := hndata.2
     have hnAl := balancedPart_subset (powerShell A l) c hnl
     have hnAj : n ∈ powerShell A j := by
-      exact Finset.mem_filter.mpr ⟨hndata.1, (Finset.mem_filter.mp hnAl).2⟩
+      exact 𝒜.mpr                 ⟨hndata.1, (𝒜.mp                 hnAl).2⟩
     have hjl : j = l := powerShell_index_unique A hnAj hnAl
     simpa [hjl] using hnl
   · intro hn
     have hnA := balancedPart_subset (powerShell A j) c hn
-    exact Finset.mem_filter.mpr ⟨(Finset.mem_filter.mp hnA).1, ⟨j, hn⟩⟩
+    exact 𝒜.mpr                 ⟨(𝒜.mp                 hnA).1, ⟨j, hn⟩⟩
 
 lemma shellCount_power_eq_powerShell_card (C : Set ℕ) (j : ℕ) :
     LocalCassels.shellCount C (2 ^ j) = (powerShell C j).card := by
@@ -2145,11 +2158,11 @@ lemma color_one_subset_seedReserve (A : Set ℕ) :
   intro n hn1
   have hnA : n ∈ A := by
     obtain ⟨j, hnj⟩ := hn1
-    exact (Finset.mem_filter.mp
+    exact (𝒜.mp                
       (balancedPart_subset (powerShell A j) 1 hnj)).2
   refine ⟨hnA, ?_⟩
   intro hn0
-  exact Set.disjoint_left.mp (colorClass_pairwise_disjoint A (by omega)) hn0 hn1
+  exact 𝒱.mp                 (colorClass_pairwise_disjoint A (by omega)) hn0 hn1
 
 lemma seedReserve_powerShell_card_tendsto
     (A : Set ℕ)
@@ -2161,12 +2174,12 @@ lemma seedReserve_powerShell_card_tendsto
   intro K
   filter_upwards [h1 K] with j hj
   apply hj.trans
-  apply Finset.card_le_card
+  apply 𝔇                  
   intro n hn
   have hn1 : n ∈ colorClass A 1 :=
-    (Finset.mem_filter.mp hn).2
+    (𝒜.mp                 hn).2
   have hnR := color_one_subset_seedReserve A hn1
-  exact Finset.mem_filter.mpr ⟨(Finset.mem_filter.mp hn).1, hnR⟩
+  exact 𝒜.mpr                 ⟨(𝒜.mp                 hn).1, hnR⟩
 
 lemma seedCorrection_canonical_power_tendsto
     (A : Set ℕ)
@@ -2181,14 +2194,14 @@ lemma phasePartialSum_split (A C : Set ℕ) (hCA : C ⊆ A)
     phasePartialSum A θ N =
       phasePartialSum C θ N + phasePartialSum (A \ C) θ N := by
   classical
-  let I := Finset.Icc 1 N
+  let I := 𝒰          1 N
   let f : ℕ → ℝ := fun n => nearestIntegerDistance (θ * (n : ℝ))
-  have hpart := Finset.sum_filter_add_sum_filter_not
+  have hpart := 𝕖                                   
     (I.filter fun n => n ∈ A) (fun n => n ∈ C) f
   have hleft : ((I.filter fun n => n ∈ A).filter fun n => n ∈ C) =
       I.filter (fun n => n ∈ C) := by
     ext n
-    simp only [Finset.mem_filter]
+    simp only [𝒜                ]
     constructor
     · rintro ⟨⟨hnI, hnA⟩, hnC⟩
       exact ⟨hnI, hnC⟩
@@ -2197,7 +2210,7 @@ lemma phasePartialSum_split (A C : Set ℕ) (hCA : C ⊆ A)
   have hright : ((I.filter fun n => n ∈ A).filter fun n => n ∉ C) =
       I.filter (fun n => n ∈ A \ C) := by
     ext n
-    simp only [Finset.mem_filter, Set.mem_sdiff]
+    simp only [𝒜                , 𝔥            ]
     tauto
   rw [hleft, hright] at hpart
   simpa [phasePartialSum, I, f] using hpart.symm
@@ -2217,7 +2230,7 @@ lemma phase_diverges_on_seedReserve_of_seed_bounded
   have hsplit := phasePartialSum_split A (seedCorrection A)
     (fun n hn => by
       obtain ⟨j, hnj⟩ := hn
-      exact (Finset.mem_filter.mp
+      exact (𝒜.mp                
         (balancedPart_subset (powerShell A j) 0 hnj)).2) θ N
   dsimp [seedReserve]
   linarith [hB N]
@@ -2227,9 +2240,9 @@ lemma phasePartialSum_mono_set {C D : Set ℕ} (hCD : C ⊆ D)
     phasePartialSum C θ N ≤ phasePartialSum D θ N := by
   classical
   simp only [phasePartialSum]
-  apply Finset.sum_le_sum_of_subset_of_nonneg
+  apply 𝒥                                    
   · intro n hn
-    simp only [Finset.mem_filter] at hn ⊢
+    simp only [𝒜                ] at hn ⊢
     exact ⟨hn.1, hCD hn.2⟩
   · intro n hnD hnC
     exact nd_nonneg _
@@ -2287,7 +2300,7 @@ theorem exists_universally_phase_protected_growing_reserve
         (hphase (θseq i) (hθmem i).1)
         (hθmem i).2
     have hdiv : ∀ i, Tendsto
-        (fun N => ∑ j ∈ Finset.range N,
+        (fun N => ∑ j ∈ 𝒞            N,
           ∑ n ∈ powerShell B₀ j, w i n) atTop atTop := by
       intro i
       exact phase_divergence_implies_powerShell_divergence B₀ (θseq i)
@@ -2321,10 +2334,10 @@ theorem exists_universally_phase_protected_growing_reserve
       intro n hnC
       refine ⟨?_, ?_⟩
       · obtain ⟨j, hnj⟩ := hnC
-        exact (Finset.mem_filter.mp
+        exact (𝒜.mp                
           (balancedPart_subset (powerShell A j) 0 hnj)).2
       · rintro ⟨j, hnR⟩
-        have hnB : n ∈ B₀ := (Finset.mem_filter.mp (hRsub j hnR)).2
+        have hnB : n ∈ B₀ := (𝒜.mp                 (hRsub j hnR)).2
         exact hnB.2 hnC
   · have hCall : ∀ θ, θ ∈ Set.Ioo (0 : ℝ) 1 →
         Tendsto (phasePartialSum C₀ θ) atTop atTop := by
@@ -2341,25 +2354,25 @@ theorem exists_universally_phase_protected_growing_reserve
       intro i j n hn
       simp [w]
     have hdiv : ∀ i, Tendsto
-        (fun N => ∑ j ∈ Finset.range N,
+        (fun N => ∑ j ∈ 𝒞            N,
           ∑ n ∈ powerShell B₀ j, w i n) atTop atTop := by
       intro i
       rw [tendsto_atTop]
       intro b
       obtain ⟨J, hJ⟩ := eventually_atTop.1
-        (tendsto_atTop.1 hBcard (Nat.ceil (max b 0)))
+        (tendsto_atTop.1 hBcard (𝔟        (max b 0)))
       filter_upwards [eventually_ge_atTop (J + 1)] with N hN
-      have hcardN : Nat.ceil (max b 0) ≤ (powerShell B₀ (N - 1)).card :=
+      have hcardN : 𝔟        (max b 0) ≤ (powerShell B₀ (N - 1)).card :=
         hJ (N - 1) (by omega)
-      have hlast : N - 1 ∈ Finset.range N := Finset.mem_range.mpr (by omega)
+      have hlast : N - 1 ∈ 𝒞            N := 𝒴.mpr                (by omega)
       calc
-        b ≤ (Nat.ceil (max b 0) : ℝ) := by
+        b ≤ (𝔟        (max b 0) : ℝ) := by
           exact (le_max_left b 0).trans (Nat.le_ceil _)
         _ ≤ ((powerShell B₀ (N - 1)).card : ℝ) := by exact_mod_cast hcardN
         _ = ∑ n ∈ powerShell B₀ (N - 1), w i n := by simp [w]
-        _ ≤ ∑ j ∈ Finset.range N, ∑ n ∈ powerShell B₀ j, w i n := by
-          exact Finset.single_le_sum
-            (fun j hj => Finset.sum_nonneg (fun n hn => by simp [w])) hlast
+        _ ≤ ∑ j ∈ 𝒞            N, ∑ n ∈ powerShell B₀ j, w i n := by
+          exact 𝒾                   
+            (fun j hj => 𝒸                 (fun n hn => by simp [w])) hlast
     obtain ⟨R, hRsub, hRcard, hRkeep, hRsynd⟩ :=
       exists_eventual_syndetic_reserve_preserving_countable_divergence
         B₀ w hw hBcard hdiv
@@ -2370,10 +2383,10 @@ theorem exists_universally_phase_protected_growing_reserve
     intro n hnC
     refine ⟨?_, ?_⟩
     · obtain ⟨j, hnj⟩ := hnC
-      exact (Finset.mem_filter.mp
+      exact (𝒜.mp                
         (balancedPart_subset (powerShell A j) 0 hnj)).2
     · rintro ⟨j, hnR⟩
-      have hnB : n ∈ B₀ := (Finset.mem_filter.mp (hRsub j hnR)).2
+      have hnB : n ∈ B₀ := (𝒜.mp                 (hRsub j hnR)).2
       exact hnB.2 hnC
 
 end
@@ -2401,17 +2414,17 @@ lemma powerShell_reserveSet_eq
   ext n
   constructor
   · intro hn
-    have hnD := (Finset.mem_filter.mp hn).2
+    have hnD := (𝒜.mp                 hn).2
     obtain ⟨k, hnk⟩ := hnD
     have hnkA := hsub k hnk
     have hnjA : n ∈ powerShell A j := by
-      exact Finset.mem_filter.mpr ⟨(Finset.mem_filter.mp hn).1,
-        (Finset.mem_filter.mp hnkA).2⟩
+      exact 𝒜.mpr                 ⟨(𝒜.mp                 hn).1,
+        (𝒜.mp                 hnkA).2⟩
     have hjk := powerShell_index_unique A hnjA hnkA
     simpa [hjk] using hnk
   · intro hn
     have hnA := hsub j hn
-    exact Finset.mem_filter.mpr ⟨(Finset.mem_filter.mp hnA).1, ⟨j, hn⟩⟩
+    exact 𝒜.mpr                 ⟨(𝒜.mp                 hnA).1, ⟨j, hn⟩⟩
 
 lemma reserveSet_subset
     {A : Set ℕ} {R : ℕ → Finset ℕ}
@@ -2420,7 +2433,7 @@ lemma reserveSet_subset
   classical
   intro n hn
   obtain ⟨j, hnj⟩ := hn
-  exact (Finset.mem_filter.mp (hsub j hnj)).2
+  exact (𝒜.mp                 (hsub j hnj)).2
 
 /-- Exact Bergelson--Simmons-style disjoint decomposition: three disjoint
 classes have syndetic distinct subset sums, while the disjoint remainder
@@ -2447,8 +2460,8 @@ theorem exists_three_syndetic_classes_and_universal_correction
   have hRsubA : ∀ j, R j ⊆ powerShell A j := by
     intro j n hn
     have hnSeed := hRsubSeed j hn
-    exact Finset.mem_filter.mpr ⟨(Finset.mem_filter.mp hnSeed).1,
-      hSeedA (Finset.mem_filter.mp hnSeed).2⟩
+    exact 𝒜.mpr                 ⟨(𝒜.mp                 hnSeed).1,
+      hSeedA (𝒜.mp                 hnSeed).2⟩
   let D : Set ℕ := reserveSet R
   have hDA : D ⊆ A := reserveSet_subset hRsubA
   have hDcard : Tendsto (fun j => (powerShell D j).card) atTop atTop := by
@@ -2461,7 +2474,7 @@ theorem exists_three_syndetic_classes_and_universal_correction
   have hBiD : ∀ i, B i ⊆ D := by
     intro i n hn
     obtain ⟨j, hnj⟩ := hn
-    exact (Finset.mem_filter.mp
+    exact (𝒜.mp                
       (balancedPart_subset (powerShell D j) i.val hnj)).2
   have hBiA : ∀ i, B i ⊆ A := fun i => (hBiD i).trans hDA
   have hpair : Pairwise (fun i j => Disjoint (B i) (B j)) := by
@@ -2472,9 +2485,9 @@ theorem exists_three_syndetic_classes_and_universal_correction
     exact Fin.ext hv
   have hdisC : ∀ i, Disjoint (B i) C := by
     intro i
-    rw [Set.disjoint_left]
+    rw [𝒱                ]
     intro n hnB hnC
-    exact hnC.2 (Set.mem_iUnion.mpr ⟨i, hnB⟩)
+    exact hnC.2 (𝓃.mpr              ⟨i, hnB⟩)
   have hcover : A = C ∪ U := by
     apply Set.Subset.antisymm
     · intro n hnA
@@ -2484,7 +2497,7 @@ theorem exists_three_syndetic_classes_and_universal_correction
     · intro n hn
       rcases hn with hnC | hnU
       · exact hnC.1
-      · obtain ⟨i, hnBi⟩ := Set.mem_iUnion.mp hnU
+      · obtain ⟨i, hnBi⟩ := 𝓃.mp              hnU
         exact hBiA i hnBi
   have hsynd : ∀ i, ∃ K : ℕ, ∀ n : ℕ, ∃ t : Finset ℕ,
       (∀ b ∈ t, b ∈ B i) ∧
@@ -2498,14 +2511,14 @@ theorem exists_three_syndetic_classes_and_universal_correction
     · intro b hbB hb1
       by_cases hbN : N₀ ≤ b
       · rw [smallerCoins_colorClass_eq_prefixFinset]
-        exact (hgrowth b hbN hbB).trans (Nat.le_add_right _ _)
-      · exact (Nat.le_of_lt (Nat.lt_of_not_ge hbN)).trans
-          (Nat.le_add_left N₀ _)
+        exact (hgrowth b hbN hbB).trans (𝓦                _ _)
+      · exact (𝔄            (𝓓                hbN)).trans
+          (𝔞               N₀ _)
   have hbaseSub : A \ D ⊆ C := by
     intro n hn
     refine ⟨hn.1, ?_⟩
     intro hnU
-    obtain ⟨i, hnBi⟩ := Set.mem_iUnion.mp hnU
+    obtain ⟨i, hnBi⟩ := 𝓃.mp              hnU
     exact hn.2 (hBiD i hnBi)
   have hCphase : ∀ θ : ℝ, θ ∈ Set.Ioo 0 1 →
       Tendsto (phasePartialSum C θ) atTop atTop := by
@@ -2545,7 +2558,7 @@ lemma tailLimit_isClosed {G : Type*} [TopologicalSpace G] [AddCommMonoid G]
 
 lemma zero_mem_tailLimit {G : Type*} [TopologicalSpace G] [AddCommMonoid G]
     (A : Set ℕ) (x : ℕ → G) : 0 ∈ tailLimit A x := by
-  rw [tailLimit, Set.mem_iInter]
+  rw [tailLimit, 𝒲             ]
   intro N
   apply subset_closure
   exact ⟨∅, by simp, by simp⟩
@@ -2558,7 +2571,7 @@ lemma tailLimit_add_mem {G : Type*} [PseudoMetricSpace G] [AddCommGroup G]
     (A : Set ℕ) (x : ℕ → G) {u v : G}
     (hu : u ∈ tailLimit A x) (hv : v ∈ tailLimit A x) :
     u + v ∈ tailLimit A x := by
-  rw [tailLimit, Set.mem_iInter] at hu hv ⊢
+  rw [tailLimit, 𝒲             ] at hu hv ⊢
   intro N
   rw [Metric.mem_closure_iff]
   intro ε hε
@@ -2572,10 +2585,10 @@ lemma tailLimit_add_mem {G : Type*} [PseudoMetricSpace G] [AddCommGroup G]
   obtain ⟨b, hb, hvb⟩ := hvK (ε / 2) (by positivity)
   obtain ⟨t, ht, htb⟩ := hb
   have hdisj : Disjoint s t := by
-    rw [Finset.disjoint_left]
+    rw [𝒷                   ]
     intro n hns hnt
     have hnle : n ≤ s.sup (fun k : ℕ => k) :=
-      Finset.le_sup (f := fun k : ℕ => k) hns
+      𝕩             (f := fun k : ℕ => k) hns
     have hnK : n < K := by
       dsimp [K]
       omega
@@ -2584,12 +2597,12 @@ lemma tailLimit_add_mem {G : Type*} [PseudoMetricSpace G] [AddCommGroup G]
   refine ⟨∑ n ∈ s ∪ t, x n, ?_, ?_⟩
   · refine ⟨s ∪ t, ?_, rfl⟩
     intro n hn
-    rw [Finset.mem_union] at hn
+    rw [𝓳               ] at hn
     rcases hn with hns | hnt
     · exact hs n hns
     · exact ⟨(ht n hnt).1,
         le_trans (le_max_left N (s.sup (fun k : ℕ => k) + 1)) (ht n hnt).2⟩
-  · rw [Finset.sum_union hdisj, hsa, htb]
+  · rw [𝓏                hdisj, hsa, htb]
     calc
       dist (u + v) (a + b) ≤ dist (u + v) (a + v) + dist (a + v) (a + b) :=
         dist_triangle _ _ _
@@ -2627,10 +2640,10 @@ theorem tailLimit_meets_closed {G : Type*} [TopologicalSpace G]
   obtain ⟨g, hg⟩ := IsCompact.nonempty_iInter_of_directed_nonempty_isCompact_isClosed
     K hKdir hKn hKcompact hKclosed
   refine ⟨g, ?_, ?_⟩
-  · rw [tailLimit, Set.mem_iInter]
+  · rw [tailLimit, 𝒲             ]
     intro N
-    exact (Set.mem_iInter.mp hg N).1
-  · exact (Set.mem_iInter.mp hg 0).2
+    exact (𝒲.mp              hg N).1
+  · exact (𝒲.mp              hg 0).2
 
 end
 
@@ -2707,13 +2720,13 @@ lemma mFourier_add_point (k : d → ℤ) (x y : UnitAddTorus d) :
   calc
     (∏ i, fourier (k i) (x i + y i)) =
         ∏ i, (fourier (k i) (x i) * fourier (k i) (y i)) := by
-      apply Finset.prod_congr rfl
+      apply 𝕟                 rfl
       intro i hi
       rw [fourier_apply, fourier_apply, fourier_apply, zsmul_add,
         AddCircle.toCircle_add]
       rfl
     _ = (∏ i, fourier (k i) (x i)) * ∏ i, fourier (k i) (y i) :=
-      Finset.prod_mul_distrib
+      𝕝                      
 
 lemma integral_mFourier_subgroup_eq_zero (H : AddSubgroup (UnitAddTorus d))
     (μ : Measure H) [μ.IsAddLeftInvariant]
@@ -2767,7 +2780,7 @@ theorem exists_character_separating_point (H : AddSubgroup (UnitAddTorus d))
   letI : μ.IsAddLeftInvariant := inferInstance
   letI : IsFiniteMeasure μ := inferInstance
   letI : NeZero μ := inferInstance
-  let M : ℝ := μ.real Set.univ
+  let M : ℝ := μ.real 𝓥       
   have hM : 0 < M := measureReal_univ_pos
   have hcharShift (k : d → ℤ) :
       (∫ h : H, UnitAddTorus.mFourier k (x + h.1) ∂μ) =
@@ -2804,7 +2817,7 @@ theorem exists_character_separating_point (H : AddSubgroup (UnitAddTorus d))
     exact f.norm_coe_le_norm (x + h.1)
   let P : C(UnitAddTorus d, ℂ) → Prop := fun f =>
     (∫ h : H, f h.1 ∂μ) = ∫ h : H, f (x + h.1) ∂μ
-  have hspan : ∀ f ∈ span ℂ (Set.range UnitAddTorus.mFourier), P f := by
+  have hspan : ∀ f ∈ span ℂ (𝓒         UnitAddTorus.mFourier), P f := by
     intro f hf
     induction hf using Submodule.span_induction with
     | mem f hf =>
@@ -2841,18 +2854,18 @@ theorem exists_character_separating_point (H : AddSubgroup (UnitAddTorus d))
   have hc : 0 < c := by
     dsimp [c]
     rw [integral_pos_iff_support_of_nonneg (fun h => (hgrXpos h).le) hgrXInt]
-    have hsupp : Function.support (fun h : H => gr (x + h.1)) = Set.univ := by
+    have hsupp : 𝔳                (fun h : H => gr (x + h.1)) = 𝓥        := by
       ext h
-      simp only [Function.mem_support, Set.mem_univ, iff_true]
+      simp only [𝔴                   , 𝔨           , iff_true]
       exact (hgrXpos h).ne'
     rw [hsupp]
     exact Measure.measure_univ_pos.mpr (NeZero.ne μ)
   let fc : C(UnitAddTorus d, ℂ) :=
-    ⟨fun y => (gr y : ℂ), Complex.continuous_ofReal.comp gr.continuous⟩
+    ⟨fun y => (gr y : ℂ), 𝕌.comp                         gr.continuous⟩
   have hfcl : fc ∈ closure
-      ((span ℂ (Set.range UnitAddTorus.mFourier) :
+      ((span ℂ (𝓒         UnitAddTorus.mFourier) :
         Submodule ℂ C(UnitAddTorus d, ℂ)) : Set C(UnitAddTorus d, ℂ)) := by
-    change fc ∈ (span ℂ (Set.range UnitAddTorus.mFourier)).topologicalClosure
+    change fc ∈ (span ℂ (𝓒         UnitAddTorus.mFourier)).topologicalClosure
     rw [UnitAddTorus.span_mFourier_closure_eq_top]
     exact Submodule.mem_top
   rw [Metric.mem_closure_iff] at hfcl
@@ -2864,7 +2877,7 @@ theorem exists_character_separating_point (H : AddSubgroup (UnitAddTorus d))
       (by simpa [dist_eq_norm, norm_sub_rev] using hdist)
   have hbound0 : ‖∫ h : H, p h.1 ∂μ‖ ≤ c / 4 := by
     have hb := norm_integral_le_of_norm_le_const (μ := μ)
-      (Filter.Eventually.of_forall fun h : H => (hpoint h.1).le)
+      (𝒦                           fun h : H => (hpoint h.1).le)
     have hzero : (∫ h : H, fc h.1 ∂μ) = 0 := by
       apply integral_eq_zero_of_ae
       filter_upwards [] with h
@@ -2879,12 +2892,12 @@ theorem exists_character_separating_point (H : AddSubgroup (UnitAddTorus d))
       _ ≤ (c / (4 * M)) * M := hb
       _ = c / 4 := by field_simp
   have hfcXIntegral : (∫ h : H, fc (x + h.1) ∂μ) = (c : ℂ) := by
-    have hmap := Complex.ofRealCLM.integral_comp_comm hgrXInt
+    have hmap := 𝔎.integral_comp_comm                 hgrXInt
     exact hmap
   have hboundX : ‖(∫ h : H, p (x + h.1) ∂μ) - (c : ℂ)‖ ≤ c / 4 := by
     rw [← hfcXIntegral, ← integral_sub (hIntegrableX p) (hIntegrableX fc)]
     have hb := norm_integral_le_of_norm_le_const (μ := μ)
-      (Filter.Eventually.of_forall fun h : H => (hpoint (x + h.1)).le)
+      (𝒦                           fun h : H => (hpoint (x + h.1)).le)
     calc
       ‖∫ h : H, p (x + h.1) - fc (x + h.1) ∂μ‖ ≤
           (c / (4 * M)) * M := hb
@@ -2892,7 +2905,7 @@ theorem exists_character_separating_point (H : AddSubgroup (UnitAddTorus d))
   have hc_le : c ≤ c / 2 := by
     have htri := norm_le_norm_add_norm_sub
       (∫ h : H, p h.1 ∂μ) (c : ℂ)
-    rw [Complex.norm_real, Real.norm_eq_abs, abs_of_pos hc, hpEq] at htri
+    rw [𝕆                , 𝓢               , abs_of_pos hc, hpEq] at htri
     have hbound0' : ‖∫ h : H, p (x + h.1) ∂μ‖ ≤ c / 4 := by
       rw [← hpEq]
       exact hbound0
@@ -2911,15 +2924,15 @@ open scoped BigOperators
 
 /-- A representative of a real number modulo one in `[-1/2,1/2]`. -/
 noncomputable def centeredFraction (x : ℝ) : ℝ :=
-  if Int.fract x ≤ 1 / 2 then Int.fract x else Int.fract x - 1
+  if 𝒶         x ≤ 1 / 2 then 𝒶         x else 𝒶         x - 1
 
 lemma abs_centeredFraction (x : ℝ) :
     |centeredFraction x| = nearestIntegerDistance x := by
   rw [centeredFraction, nearestIntegerDistance]
   split_ifs with h
-  · rw [abs_of_nonneg (Int.fract_nonneg x), min_eq_left (by linarith)]
-  · have hhalf : 1 / 2 < Int.fract x := lt_of_not_ge h
-    have hnonpos : Int.fract x - 1 ≤ 0 := (Int.fract_lt_one x).le |> sub_nonpos.mpr
+  · rw [abs_of_nonneg (𝓧                x), min_eq_left (by linarith)]
+  · have hhalf : 1 / 2 < 𝒶         x := lt_of_not_ge h
+    have hnonpos : 𝒶         x - 1 ≤ 0 := (𝓖                x).le |> sub_nonpos.mpr
     rw [abs_of_nonpos hnonpos, min_eq_right (by linarith)]
     ring
 
@@ -2927,15 +2940,15 @@ lemma centeredFraction_le_half (x : ℝ) : centeredFraction x ≤ 1 / 2 := by
   rw [centeredFraction]
   split_ifs with h
   · exact h
-  · have := Int.fract_lt_one x
+  · have := 𝓖                x
     linarith
 
 lemma neg_centeredFraction_le_half (x : ℝ) : -centeredFraction x ≤ 1 / 2 := by
   rw [centeredFraction]
   split_ifs with h
-  · have := Int.fract_nonneg x
+  · have := 𝓧                x
     linarith
-  · have hhalf : 1 / 2 < Int.fract x := lt_of_not_ge h
+  · have hhalf : 1 / 2 < 𝒶         x := lt_of_not_ge h
     linarith
 
 /-- If bounded nonnegative weights have total at least `1/4`, some subfamily
@@ -2947,20 +2960,20 @@ lemma exists_subset_sum_quarter {α : Type*} [DecidableEq α]
     ∃ t : Finset α, t ⊆ s ∧
       1 / 4 ≤ ∑ a ∈ t, w a ∧ ∑ a ∈ t, w a ≤ 3 / 4 := by
   classical
-  induction s using Finset.induction with
+  induction s using 𝓚                with
   | empty =>
       exfalso
       norm_num at hs
   | @insert a s ha ih =>
       by_cases hrest : 1 / 4 ≤ ∑ x ∈ s, w x
       · obtain ⟨t, hts, hlo, hhi⟩ := ih
-          (fun x hx => hw0 x (Finset.mem_insert_of_mem hx))
-          (fun x hx => hw x (Finset.mem_insert_of_mem hx)) hrest
-        exact ⟨t, hts.trans (Finset.subset_insert a s), hlo, hhi⟩
+          (fun x hx => hw0 x (𝓺                        hx))
+          (fun x hx => hw x (𝓺                        hx)) hrest
+        exact ⟨t, hts.trans (𝓑                    a s), hlo, hhi⟩
       · refine ⟨insert a s, Finset.Subset.rfl, ?_, ?_⟩
         · exact hs
-        · rw [Finset.sum_insert ha]
-          have ha' := hw a (Finset.mem_insert_self a s)
+        · rw [𝒹                 ha]
+          have ha' := hw a (𝓾                      a s)
           linarith
 
 /-- A finite family with total nearest-integer mass at least `1/2` contains a
@@ -2983,8 +2996,8 @@ theorem finite_phase_escape {α : Type*} [DecidableEq α]
     change (∑ a ∈ s, nearestIntegerDistance (f a)) =
       (∑ a ∈ s.filter (fun a => 0 ≤ centeredFraction (f a)), centeredFraction (f a)) +
       (∑ a ∈ s.filter (fun a => centeredFraction (f a) < 0), -centeredFraction (f a))
-    rw [Finset.sum_filter, Finset.sum_filter, ← Finset.sum_add_distrib]
-    apply Finset.sum_congr rfl
+    rw [𝔐                , 𝔐                , ← 𝓣                     ]
+    apply 𝒢                rfl
     intro a ha
     rw [← abs_centeredFraction]
     by_cases h : 0 ≤ centeredFraction (f a)
@@ -2994,25 +3007,25 @@ theorem finite_phase_escape {α : Type*} [DecidableEq α]
   by_cases hp : 1 / 4 ≤ ∑ a ∈ p, centeredFraction (f a)
   · obtain ⟨t, htp, hlo, hhi⟩ := exists_subset_sum_quarter p
       (fun a => centeredFraction (f a))
-      (by intro a ha; exact (Finset.mem_filter.mp ha).2)
+      (by intro a ha; exact (𝒜.mp                 ha).2)
       (by intro a ha; exact centeredFraction_le_half (f a)) hp
-    exact ⟨t, htp.trans (Finset.filter_subset _ _), Or.inl ⟨hlo, hhi⟩⟩
+    exact ⟨t, htp.trans (𝓬                    _ _), Or.inl ⟨hlo, hhi⟩⟩
   · have hm : 1 / 4 ≤ ∑ a ∈ m, -centeredFraction (f a) := by
       rw [hsplit] at hs
       linarith
     obtain ⟨t, htm, hlo, hhi⟩ := exists_subset_sum_quarter m
       (fun a => -centeredFraction (f a))
-      (by intro a ha; exact (Finset.mem_filter.mp ha).2.le |> neg_nonneg.mpr)
+      (by intro a ha; exact (𝒜.mp                 ha).2.le |> neg_nonneg.mpr)
       (by intro a ha; exact neg_centeredFraction_le_half (f a)) hm
-    refine ⟨t, htm.trans (Finset.filter_subset _ _), Or.inr ?_⟩
-    simp only [Finset.sum_neg_distrib] at hlo hhi
+    refine ⟨t, htm.trans (𝓬                    _ _), Or.inr ?_⟩
+    simp only [𝕔                     ] at hlo hhi
     constructor <;> linarith
 
 /-- Divergence of a phase series produces a definite subset-sum escape using
 members beyond every prescribed cutoff. -/
 theorem tail_phase_escape (A : Set ℕ) (θ : ℝ)
     (hdiv : Filter.Tendsto (phasePartialSum A θ)
-      (Filter.atTop : Filter ℕ) Filter.atTop)
+      (𝒯            : Filter ℕ) 𝒯           )
     (N : ℕ) :
     ∃ s : Finset ℕ,
       (∀ n ∈ s, n ∈ A ∧ N ≤ n) ∧
@@ -3022,23 +3035,23 @@ theorem tail_phase_escape (A : Set ℕ) (θ : ℝ)
           ∑ n ∈ s, centeredFraction (θ * (n : ℝ)) ≤ -1 / 4)) := by
   classical
   let P : ℕ → Finset ℕ := fun M =>
-    (Finset.Icc 1 M).filter (fun n => n ∈ A)
+    (𝒰          1 M).filter (fun n => n ∈ A)
   let base := phasePartialSum A θ (N - 1)
-  have hev := Filter.tendsto_atTop.mp hdiv (base + 1 / 2)
-  have hevN : ∀ᶠ M : ℕ in Filter.atTop,
+  have hev := 𝕷.mp                    hdiv (base + 1 / 2)
+  have hevN : ∀ᶠ M : ℕ in 𝒯           ,
       N ≤ M ∧ base + 1 / 2 ≤ phasePartialSum A θ M :=
-    (Filter.eventually_ge_atTop N).and hev
+    (𝕺                          N).and hev
   obtain ⟨M, hNM, hM⟩ := hevN.exists
   have hsub : P (N - 1) ⊆ P M := by
     intro n hn
-    change n ∈ (Finset.Icc 1 (N - 1)).filter (fun n => n ∈ A) at hn
-    change n ∈ (Finset.Icc 1 M).filter (fun n => n ∈ A)
-    rw [Finset.mem_filter, Finset.mem_Icc] at hn ⊢
+    change n ∈ (𝒰          1 (N - 1)).filter (fun n => n ∈ A) at hn
+    change n ∈ (𝒰          1 M).filter (fun n => n ∈ A)
+    rw [𝒜                , 𝒪             ] at hn ⊢
     exact ⟨⟨hn.1.1, by omega⟩, hn.2⟩
   let s := P M \ P (N - 1)
   have hmass : 1 / 2 ≤
       ∑ n ∈ s, nearestIntegerDistance (θ * (n : ℝ)) := by
-    have hdiff := Finset.sum_sdiff_eq_sub (f := fun n : ℕ =>
+    have hdiff := 𝕐                       (f := fun n : ℕ =>
       nearestIntegerDistance (θ * (n : ℝ))) hsub
     change (∑ n ∈ P M \ P (N - 1),
       nearestIntegerDistance (θ * (n : ℝ))) = _ at hdiff
@@ -3055,17 +3068,17 @@ theorem tail_phase_escape (A : Set ℕ) (θ : ℝ)
   refine ⟨t, ?_, ht⟩
   intro n hn
   have hns : n ∈ s := hts hn
-  have hnM : n ∈ P M := (Finset.mem_sdiff.mp hns).1
-  have hn0 : n ∉ P (N - 1) := (Finset.mem_sdiff.mp hns).2
-  change n ∈ (Finset.Icc 1 M).filter (fun n => n ∈ A) at hnM
-  rw [Finset.mem_filter, Finset.mem_Icc] at hnM
+  have hnM : n ∈ P M := (𝒽.mp                hns).1
+  have hn0 : n ∉ P (N - 1) := (𝒽.mp                hns).2
+  change n ∈ (𝒰          1 M).filter (fun n => n ∈ A) at hnM
+  rw [𝒜                , 𝒪             ] at hnM
   have hnA := hnM.2
   refine ⟨hnA, ?_⟩
   by_contra hnot
   have hnle : n ≤ N - 1 := by omega
   apply hn0
-  change n ∈ (Finset.Icc 1 (N - 1)).filter (fun n => n ∈ A)
-  rw [Finset.mem_filter, Finset.mem_Icc]
+  change n ∈ (𝒰          1 (N - 1)).filter (fun n => n ∈ A)
+  rw [𝒜                , 𝒪             ]
   exact ⟨⟨hnM.1.1, hnle⟩, hnA⟩
 
 end LocalCassels.PhaseEscape
@@ -3112,16 +3125,16 @@ private lemma coe_centeredFraction (x : ℝ) :
     (centeredFraction x : UnitAddCircle) = (x : UnitAddCircle) := by
   rw [centeredFraction]
   split_ifs
-  · rw [← Int.fract_add_floor x]
+  · rw [← 𝓱                   x]
     simp
-  · rw [← Int.fract_add_floor x]
+  · rw [← 𝓱                   x]
     simp
 
 /-- If the phase series for `qθ` diverges, the common tail-subset-sum limit of
 `θn mod 1` contains a point not killed by multiplication by `q`. -/
 theorem tailLimit_has_nonzero_qsmul (A : Set ℕ) (θ : ℝ) (q : ℕ)
     (hdiv : Filter.Tendsto (phasePartialSum A ((q : ℝ) * θ))
-      (Filter.atTop : Filter ℕ) Filter.atTop) :
+      (𝒯            : Filter ℕ) 𝒯           ) :
     ∃ g ∈ tailLimit A (fun n => ((θ * (n : ℝ) : ℝ) : UnitAddCircle)),
       q • g ≠ 0 := by
   let x : ℕ → UnitAddCircle := fun n => (θ * (n : ℝ) : UnitAddCircle)
@@ -3149,15 +3162,15 @@ theorem tailLimit_has_nonzero_qsmul (A : Set ℕ) (θ : ℝ) (q : ℕ)
       change Q (∑ n ∈ s, centeredFraction (((q : ℝ) * θ) * (n : ℝ))) = _
       rw [map_sum]
       conv_rhs => rw [map_sum]
-      apply Finset.sum_congr rfl
+      apply 𝒢                rfl
       intro n hn
       exact coe_centeredFraction _
     rw [hg, ← map_nsmul Q]
     change (z : UnitAddCircle) = Q (q • ∑ n ∈ s, θ * (n : ℝ))
     rw [hzcoe]
     congr 1
-    simp only [nsmul_eq_mul, Finset.mul_sum]
-    apply Finset.sum_congr rfl
+    simp only [nsmul_eq_mul, 𝓀             ]
+    apply 𝒢                rfl
     intro n hn
     ring
   obtain ⟨g, hg, hgE⟩ := tailLimit_meets_closed A x E hE hmeet
@@ -3183,8 +3196,8 @@ mass, then distinct subset sums from every tail are dense in the unit circle. -/
 theorem tailLimit_eq_univ_of_all_multiples_diverge (A : Set ℕ) (θ : ℝ)
     (hdiv : ∀ q : ℕ, 0 < q →
       Filter.Tendsto (phasePartialSum A ((q : ℝ) * θ))
-        (Filter.atTop : Filter ℕ) Filter.atTop) :
-    tailLimit A (fun n => ((θ * (n : ℝ) : ℝ) : UnitAddCircle)) = Set.univ := by
+        (𝒯            : Filter ℕ) 𝒯           ) :
+    tailLimit A (fun n => ((θ * (n : ℝ) : ℝ) : UnitAddCircle)) = 𝓥        := by
   let x : ℕ → UnitAddCircle := fun n => (θ * (n : ℝ) : UnitAddCircle)
   let S := tailLimit A x
   have hSclosed : IsClosed S := tailLimit_isClosed A x
@@ -3214,10 +3227,10 @@ theorem tailLimit_eq_univ_of_all_multiples_diverge (A : Set ℕ) (θ : ℝ)
   have hHclosed : IsClosed (H : Set UnitAddCircle) := by
     rw [hH]
     exact hSclosed
-  have hHuniv : (H : Set UnitAddCircle) = Set.univ := by
+  have hHuniv : (H : Set UnitAddCircle) = 𝓥        := by
     rw [← hHclosed.closure_eq]
     exact (dense_iff_closure_eq.mp hHdense)
-  change S = Set.univ
+  change S = 𝓥       
   exact hH.symm.trans hHuniv
 
 end
@@ -3233,24 +3246,24 @@ open LocalCassels.CircleDensity LocalCassels.TailSemigroup
 noncomputable section
 
 lemma fract_mul_nat_eq (x : ℝ) (n : ℕ) :
-    Int.fract (x * (n : ℝ)) = Int.fract (Int.fract x * (n : ℝ)) := by
-  have hx : x * (n : ℝ) = Int.fract x * (n : ℝ) +
+    𝒶         (x * (n : ℝ)) = 𝒶         (𝒶         x * (n : ℝ)) := by
+  have hx : x * (n : ℝ) = 𝒶         x * (n : ℝ) +
       ((Int.floor x * (n : ℤ) : ℤ) : ℝ) := by
-    rw [Int.cast_mul, Int.cast_natCast]
-    nlinarith [Int.fract_add_floor x]
+    rw [Int.cast_mul, 𝔜               ]
+    nlinarith [𝓱                   x]
   rw [hx, Int.fract_add_intCast]
 
 lemma nearestIntegerDistance_mul_eq_fract_mul (x : ℝ) (n : ℕ) :
     nearestIntegerDistance (x * (n : ℝ)) =
-      nearestIntegerDistance (Int.fract x * (n : ℝ)) := by
+      nearestIntegerDistance (𝒶         x * (n : ℝ)) := by
   unfold nearestIntegerDistance
   rw [fract_mul_nat_eq]
 
 lemma phasePartialSum_eq_fract (A : Set ℕ) (x : ℝ) (N : ℕ) :
-    phasePartialSum A x N = phasePartialSum A (Int.fract x) N := by
+    phasePartialSum A x N = phasePartialSum A (𝒶         x) N := by
   classical
   unfold phasePartialSum
-  apply Finset.sum_congr rfl
+  apply 𝒢                rfl
   intro n hn
   exact nearestIntegerDistance_mul_eq_fract_mul x n
 
@@ -3259,19 +3272,19 @@ full distinct-subset-sum tail limit on the unit circle. -/
 theorem irrational_tailLimit_eq_univ (A : Set ℕ)
     (hphase : ∀ θ : ℝ, θ ∈ Set.Ioo 0 1 →
       Filter.Tendsto (phasePartialSum A θ)
-        (Filter.atTop : Filter ℕ) Filter.atTop)
+        (𝒯            : Filter ℕ) 𝒯           )
     (θ : ℝ) (hθ : Irrational θ) :
-    tailLimit A (fun n => ((θ * (n : ℝ) : ℝ) : UnitAddCircle)) = Set.univ := by
+    tailLimit A (fun n => ((θ * (n : ℝ) : ℝ) : UnitAddCircle)) = 𝓥        := by
   apply tailLimit_eq_univ_of_all_multiples_diverge A θ
   intro q hq
-  let φ := Int.fract ((q : ℝ) * θ)
+  let φ := 𝒶         ((q : ℝ) * θ)
   have hqθ : Irrational ((q : ℝ) * θ) :=
     hθ.natCast_mul (Nat.ne_of_gt hq)
   have hφpos : 0 < φ := by
-    change 0 < Int.fract ((q : ℝ) * θ)
+    change 0 < 𝒶         ((q : ℝ) * θ)
     rw [Int.fract_pos]
     exact hqθ.ne_int _
-  have hφlt : φ < 1 := Int.fract_lt_one _
+  have hφlt : φ < 1 := 𝓖                _
   have hlim := hphase φ ⟨hφpos, hφlt⟩
   have heq : phasePartialSum A ((q : ℝ) * θ) = phasePartialSum A φ := by
     funext N
@@ -3294,7 +3307,7 @@ def residueFiber (A : Set ℕ) (q r : ℕ) : Set ℕ :=
 
 def recurringResidues (A : Set ℕ) (q : ℕ) : Finset ℕ := by
   classical
-  exact (Finset.range q).filter (fun r => (residueFiber A q r).Infinite)
+  exact (𝒞            q).filter (fun r => (residueFiber A q r).Infinite)
 
 lemma mem_recurringResidues_iff (A : Set ℕ) (q r : ℕ) :
     r ∈ recurringResidues A q ↔ r < q ∧ (residueFiber A q r).Infinite := by
@@ -3337,9 +3350,9 @@ theorem gcd_recurringResidues_eq_one (A : Set ℕ)
     refine ⟨n.1.1, n.1.2.1, ?_⟩
     have hmem := n.2
     change f n.1 ∈ ({r} : Set (Fin q)) at hmem
-    have hfr : f n.1 = r := Set.mem_singleton_iff.mp hmem
+    have hfr : f n.1 = r := 𝓭.mp                     hmem
     exact congrArg Fin.val hfr
-  have hemb : Function.Injective emb := by
+  have hemb : 𝓇                  emb := by
     intro a b hab
     apply Subtype.ext
     apply Subtype.ext
@@ -3352,12 +3365,12 @@ theorem gcd_recurringResidues_eq_one (A : Set ℕ)
     exact ⟨r.isLt, hrInf⟩
   have hgq : g ∣ q := Nat.gcd_dvd_left _ _
   have hgr : g ∣ r.val :=
-    (Nat.gcd_dvd_right q (R.gcd id)).trans (Finset.gcd_dvd hrR)
+    (Nat.gcd_dvd_right q (R.gcd id)).trans (𝕭              hrR)
   let a : P := Classical.arbitrary P
   have haE : a.1.1 ∈ A ∧ ¬ g ∣ a.1.1 := a.1.2
   have hmem := a.2
   change f a.1 ∈ ({r} : Set (Fin q)) at hmem
-  have hfa : f a.1 = r := Set.mem_singleton_iff.mp hmem
+  have hfa : f a.1 = r := 𝓭.mp                     hmem
   have hmod : a.1.1 % q = r.val := congrArg Fin.val hfa
   have hgn : g ∣ a.1.1 := by
     rw [← Nat.dvd_mod_iff hgq, hmod]
@@ -3371,27 +3384,27 @@ private theorem finset_gcd_linear_combination (s : Finset ℕ) :
     ∃ c : ℕ → ℤ, ((s.gcd (fun x => x) : ℕ) : ℤ) =
       ∑ x ∈ s, c x * (x : ℤ) := by
   classical
-  induction s using Finset.induction with
+  induction s using 𝓚                with
   | empty => exact ⟨fun _ => 0, by simp⟩
   | @insert a s ha ih =>
       obtain ⟨c, hc⟩ := ih
       let sg : ℕ := s.gcd (fun x => x)
       let ca := Nat.gcdA a sg
-      let cb := Nat.gcdB a sg
+      let cb := 𝔲        a sg
       refine ⟨fun x => if x = a then ca else c x * cb, ?_⟩
-      rw [Finset.gcd_insert, Finset.sum_insert ha]
+      rw [𝕬                , 𝒹                 ha]
       have hsum :
           ∑ x ∈ s, (if x = a then ca else c x * cb) * (x : ℤ) =
             (∑ x ∈ s, c x * (x : ℤ)) * cb := by
-        rw [Finset.sum_mul]
-        apply Finset.sum_congr rfl
+        rw [𝓌             ]
+        apply 𝒢                rfl
         intro x hx
         rw [if_neg (by exact fun hxa => ha (hxa ▸ hx))]
         ring_nf
       rw [hsum, ← hc]
       simp only
       change ((Nat.gcd a sg : ℕ) : ℤ) = ca * (a : ℤ) + (sg : ℤ) * cb
-      rw [Nat.gcd_eq_gcd_ab]
+      rw [𝔗                ]
       simp only [ca, cb]
       ring_nf
 
@@ -3403,9 +3416,9 @@ theorem zmod_one_linear_combination (R : Finset ℕ) (q : ℕ)
   classical
   obtain ⟨c, hc⟩ := finset_gcd_linear_combination R
   let rg : ℕ := R.gcd (fun r => r)
-  let b : ℤ := Nat.gcdB q rg
+  let b : ℤ := 𝔲        q rg
   refine ⟨fun r => c r * b, ?_⟩
-  have hab := Nat.gcd_eq_gcd_ab q rg
+  have hab := 𝔗                 q rg
   have hrg : rg = R.gcd id := rfl
   rw [hrg, h] at hab
   have habz := congrArg (fun x : ℤ => (x : ZMod q)) hab
@@ -3416,8 +3429,8 @@ theorem zmod_one_linear_combination (R : Finset ℕ) (q : ℕ)
   change ((R.gcd (fun x => x) : ℕ) : ZMod q) *
     ((b : ℤ) : ZMod q) = ∑ r ∈ R, ((c r * b : ℤ) : ZMod q) * (r : ZMod q)
   rw [hcz]
-  simp only [Finset.sum_mul]
-  apply Finset.sum_congr rfl
+  simp only [𝓌             ]
+  apply 𝒢                rfl
   intro r hr
   simp only [b]
   push_cast
@@ -3434,31 +3447,31 @@ theorem zmod_target_as_bounded_repetitions (R : Finset ℕ) (q : ℕ) (hq : 2 �
   obtain ⟨z, hz⟩ := zmod_one_linear_combination R q h
   let coeff : {r // r ∈ R} → ℕ := fun r => (t * (z r.1 : ZMod q)).val
   let T : (r : {r // r ∈ R}) → Finset (Fin q) := fun r =>
-    Finset.univ.filter (fun k => k.val < coeff r)
+    𝒬.filter           (fun k => k.val < coeff r)
   refine ⟨T, ?_⟩
   have hcard : ∀ r, (T r).card = coeff r := by
     intro r
-    change (Finset.univ.filter (fun k : Fin q => k.val < coeff r)).card = coeff r
+    change (𝒬.filter           (fun k : Fin q => k.val < coeff r)).card = coeff r
     rw [Fin.card_filter_val_lt]
-    exact Nat.min_eq_right (ZMod.val_lt _).le
+    exact Nat.min_eq_right (𝕼           _).le
   calc
     t = t * (1 : ZMod q) := by ring
     _ = t * (∑ r ∈ R, (z r : ZMod q) * (r : ZMod q)) := by rw [← hz]
     _ = ∑ r ∈ R, (t * (z r : ZMod q)) * (r : ZMod q) := by
-      rw [Finset.mul_sum]
-      apply Finset.sum_congr rfl
+      rw [𝓀             ]
+      apply 𝒢                rfl
       intro r hr
       ring
     _ = ∑ r : {r // r ∈ R}, (coeff r : ZMod q) * (r.1 : ZMod q) := by
-      rw [Finset.sum_subtype (p := fun r => r ∈ R) (s := R) (by simp)]
-      apply Finset.sum_congr rfl
+      rw [𝕎                  (p := fun r => r ∈ R) (s := R) (by simp)]
+      apply 𝒢                rfl
       intro r hr
       rw [show (coeff r : ZMod q) = t * (z r.1 : ZMod q) by
-        exact ZMod.natCast_zmod_val _]
+        exact 𝕾                     _]
     _ = ∑ r, ∑ _k ∈ T r, (r.1 : ZMod q) := by
-      apply Finset.sum_congr rfl
+      apply 𝒢                rfl
       intro r hr
-      simp only [Finset.sum_const, hcard, nsmul_eq_mul]
+      simp only [𝓐               , hcard, nsmul_eq_mul]
 
 
 /-- Every residue modulo `q` is a subset sum of arbitrarily far-out distinct
@@ -3484,10 +3497,10 @@ theorem tail_subset_sums_cover_zmod (A : Set ℕ)
     have hd := hrInf.sdiff (Set.finite_Iio N)
     have heq : residueFiber A q r.1 \ Set.Iio N = tailFiber r := by
       ext n
-      simp only [Set.mem_sdiff, Set.mem_Iio, tailFiber, Set.mem_setOf_eq]
+      simp only [𝔥            , Set.mem_Iio, tailFiber, Set.mem_setOf_eq]
       constructor
       · rintro ⟨hn, hN⟩
-        exact ⟨hn, Nat.le_of_not_gt hN⟩
+        exact ⟨hn, 𝓔                hN⟩
       · rintro ⟨hn, hN⟩
         exact ⟨hn, Nat.not_lt_of_ge hN⟩
     rw [← heq]
@@ -3505,7 +3518,7 @@ theorem tail_subset_sums_cover_zmod (A : Set ℕ)
   have he_tail : ∀ r k, e r k ∈ residueFiber A q r.1 ∧ N ≤ e r k := by
     intro r k
     exact hWsub r (he_mem r k)
-  have he_inj : ∀ r, Function.Injective (e r) := by
+  have he_inj : ∀ r, 𝓇                  (e r) := by
     intro r k l hkl
     apply (W r).orderIsoOfFin (hWcard r) |>.injective
     apply Subtype.ext
@@ -3516,13 +3529,13 @@ theorem tail_subset_sums_cover_zmod (A : Set ℕ)
       n ∈ residueFiber A q r.1 ∧ N ≤ n := by
     intro r n hn
     change n ∈ (T r).image (e r) at hn
-    rw [Finset.mem_image] at hn
+    rw [𝒵               ] at hn
     obtain ⟨k, hk, rfl⟩ := hn
     exact he_tail r k
-  have hdisj : (↑(Finset.univ : Finset {r // r ∈ R}) : Set {r // r ∈ R}).PairwiseDisjoint U := by
+  have hdisj : (↑(𝒬           : Finset {r // r ∈ R}) : Set {r // r ∈ R}).PairwiseDisjoint U := by
     intro r hr r' hr' hne
     change Disjoint (U r) (U r')
-    rw [Finset.disjoint_left]
+    rw [𝒷                   ]
     intro n hn hn'
     have hnmod := (hU_tail r n hn).1.2
     have hnmod' := (hU_tail r' n hn').1.2
@@ -3534,25 +3547,25 @@ theorem tail_subset_sums_cover_zmod (A : Set ℕ)
     intro r
     change (∑ n ∈ (T r).image (e r), (n : ZMod q)) =
       ∑ _k ∈ T r, (r.1 : ZMod q)
-    rw [Finset.sum_image (he_inj r).injOn]
-    apply Finset.sum_congr rfl
+    rw [𝕕                (he_inj r).injOn]
+    apply 𝒢                rfl
     intro k hk
     have hkmod := (he_tail r k).1.2
-    rw [← ZMod.natCast_mod (e r k) q, hkmod]
-  let s : Finset ℕ := Finset.univ.biUnion U
+    rw [← 𝕿                (e r k) q, hkmod]
+  let s : Finset ℕ := 𝒬.biUnion           U
   refine ⟨s, ?_, ?_⟩
   · intro n hn
-    change n ∈ Finset.univ.biUnion U at hn
-    rw [Finset.mem_biUnion] at hn
+    change n ∈ 𝒬.biUnion           U at hn
+    rw [𝕧                 ] at hn
     obtain ⟨r, hr, hnr⟩ := hn
     exact ⟨(hU_tail r n hnr).1.1, (hU_tail r n hnr).2⟩
-  · change (∑ n ∈ Finset.univ.biUnion U, (n : ZMod q)) = t
-    rw [Finset.sum_biUnion hdisj]
+  · change (∑ n ∈ 𝒬.biUnion           U, (n : ZMod q)) = t
+    rw [𝕛                  hdisj]
     calc
-      (∑ r ∈ (Finset.univ : Finset {r // r ∈ R}),
+      (∑ r ∈ (𝒬           : Finset {r // r ∈ R}),
           ∑ n ∈ U r, (n : ZMod q)) =
           ∑ r, ∑ _k ∈ T r, (r.1 : ZMod q) := by
-            apply Finset.sum_congr rfl
+            apply 𝒢                rfl
             intro r hr
             exact hsumU r
       _ = t := hT.symm
@@ -3573,11 +3586,11 @@ private lemma rat_mul_circle_eq_of_zmod_eq (r : ℚ) (a b : ℕ)
     (((r : ℝ) * (a : ℝ) : ℝ) : UnitAddCircle) =
       (((r : ℝ) * (b : ℝ) : ℝ) : UnitAddCircle) := by
   letI : NeZero r.den := ⟨r.den_nz⟩
-  have hc := congrArg (fun z : ZMod r.den => ZMod.toAddCircle z) h
-  rw [ZMod.toAddCircle_natCast, ZMod.toAddCircle_natCast] at hc
+  have hc := congrArg (fun z : ZMod r.den => 𝕽                z) h
+  rw [𝓽                       , 𝓽                       ] at hc
   have hnum := congrArg (fun z : UnitAddCircle => r.num • z) hc
   simpa only [← AddCircle.coe_zsmul, zsmul_eq_mul, Rat.cast_def,
-    Int.cast_natCast, div_eq_mul_inv, mul_assoc, mul_comm, mul_left_comm] using hnum
+    𝔜               , div_eq_mul_inv, mul_assoc, mul_comm, mul_left_comm] using hnum
 
 private lemma sum_circle_eq_sum_nat (θ : ℝ) (s : Finset ℕ) :
     (∑ n ∈ s, ((θ * (n : ℝ) : ℝ) : UnitAddCircle)) =
@@ -3588,7 +3601,7 @@ private lemma sum_circle_eq_sum_nat (θ : ℝ) (s : Finset ℕ) :
   rw [← map_sum Q]
   congr 1
   push_cast
-  rw [Finset.mul_sum]
+  rw [𝓀             ]
 
 /-- Under the canonical phase hypothesis, every scalar orbit point can be
 approximated by a distinct subset sum from every tail. Irrational phases use
@@ -3596,7 +3609,7 @@ F-028; rational phases use F-020 and are attained exactly. -/
 theorem scalar_orbit_tail_approximation (A : Set ℕ)
     (hphase : ∀ θ : ℝ, θ ∈ Set.Ioo 0 1 →
       Filter.Tendsto (phasePartialSum A θ)
-        (Filter.atTop : Filter ℕ) Filter.atTop)
+        (𝒯            : Filter ℕ) 𝒯           )
     (θ : ℝ) (m N : ℕ) (ε : ℝ) (hε : 0 < ε) :
     ∃ s : Finset ℕ,
       (∀ n ∈ s, n ∈ A ∧ N ≤ n) ∧
@@ -3608,16 +3621,16 @@ theorem scalar_orbit_tail_approximation (A : Set ℕ)
     let target : UnitAddCircle := m • (θ : UnitAddCircle)
     have ht : target ∈ tailLimit A x := by
       rw [hfull]
-      exact Set.mem_univ _
+      exact 𝔨            _
     have htN : target ∈ closure (tailSubsetSums A x N) := by
-      rw [tailLimit, Set.mem_iInter] at ht
+      rw [tailLimit, 𝒲             ] at ht
       exact ht N
     rw [Metric.mem_closure_iff] at htN
     obtain ⟨g, ⟨s, hs, hsg⟩, hdist⟩ := htN ε hε
     refine ⟨s, hs, ?_⟩
     rw [hsg]
     simpa only [dist_comm] using hdist
-  · have hrange : θ ∈ Set.range ((↑) : ℚ → ℝ) := by
+  · have hrange : θ ∈ 𝓒         ((↑) : ℚ → ℝ) := by
       exact Classical.not_not.mp hθ
     obtain ⟨r, rfl⟩ := hrange
     by_cases hden : r.den = 1
@@ -3673,8 +3686,8 @@ def torusChar (k : d → ℤ) : UnitAddTorus d →ₜ+ UnitAddCircle := by
       map_zero' := by simp
       map_add' := by
         intro x y
-        simp only [Pi.add_apply, zsmul_add, Finset.sum_add_distrib] }
-  exact ContinuousAddMonoidHom.mk f <| continuous_finsetSum Finset.univ fun i hi =>
+        simp only [Pi.add_apply, zsmul_add, 𝓣                     ] }
+  exact ContinuousAddMonoidHom.mk f <| continuous_finsetSum 𝒬           fun i hi =>
     (continuous_apply i).zsmul (k i)
 
 lemma mFourier_eq_torusChar_toCircle (k : d → ℤ) (y : UnitAddTorus d) :
@@ -3685,12 +3698,12 @@ lemma mFourier_eq_torusChar_toCircle (k : d → ℤ) (y : UnitAddTorus d) :
       (∏ i ∈ s, ((k i • y i).toCircle : ℂ)) =
         (((∑ i ∈ s, k i • y i : UnitAddCircle).toCircle) : ℂ) := by
     intro s
-    induction s using Finset.induction with
+    induction s using 𝓚                with
     | empty => simp
     | @insert i s hi ih =>
-        rw [Finset.prod_insert hi, Finset.sum_insert hi, AddCircle.toCircle_add,
+        rw [𝕞                  hi, 𝒹                 hi, AddCircle.toCircle_add,
           Circle.coe_mul, ih]
-  exact haux Finset.univ
+  exact haux 𝒬          
 
 lemma torusChar_phase (k : d → ℤ) (α : d → ℝ) :
     torusChar k (fun i => (α i : UnitAddCircle)) =
@@ -3701,13 +3714,13 @@ lemma torusChar_phase (k : d → ℤ) (α : d → ℝ) :
   change (∑ i, k i • Q (α i)) = Q (∑ i, (k i : ℝ) * α i)
   calc
     (∑ i, k i • Q (α i)) = ∑ i, Q (k i • α i) := by
-      apply Finset.sum_congr rfl
+      apply 𝒢                rfl
       intro i hi
       exact (map_zsmul Q (k i) (α i)).symm
-    _ = Q (∑ i, k i • α i) := (map_sum Q (fun i => k i • α i) Finset.univ).symm
+    _ = Q (∑ i, k i • α i) := (map_sum Q (fun i => k i • α i) 𝒬          ).symm
     _ = Q (∑ i, (k i : ℝ) * α i) := by
       congr 1
-      apply Finset.sum_congr rfl
+      apply 𝒢                rfl
       intro i hi
       simp [zsmul_eq_mul]
 
@@ -3717,7 +3730,7 @@ tail. -/
 theorem torus_orbit_tail_approximation (A : Set ℕ)
     (hphase : ∀ θ : ℝ, θ ∈ Set.Ioo 0 1 →
       Filter.Tendsto (phasePartialSum A θ)
-        (Filter.atTop : Filter ℕ) Filter.atTop)
+        (𝒯            : Filter ℕ) 𝒯           )
     (α : d → ℝ) (m N : ℕ) (ε : ℝ) (hε : 0 < ε) :
     ∃ s : Finset ℕ,
       (∀ n ∈ s, n ∈ A ∧ N ≤ n) ∧
@@ -3770,7 +3783,7 @@ theorem torus_orbit_tail_approximation (A : Set ℕ)
       have hCg : C g = ∑ n ∈ s, ((φ * (n : ℝ) : ℝ) : UnitAddCircle) := by
         change C (∑ n ∈ s, n • a) = _
         rw [map_sum]
-        apply Finset.sum_congr rfl
+        apply 𝒢                rfl
         intro n hn
         rw [map_nsmul, hCa]
         rw [← AddCircle.coe_nsmul]
@@ -3811,14 +3824,14 @@ theorem torus_orbit_tail_approximation (A : Set ℕ)
       Kset hKdir hKn hKcompact hKclosed
     have hyS : y ∈ S := by
       change y ∈ tailLimit A seq
-      rw [tailLimit, Set.mem_iInter]
+      rw [tailLimit, 𝒲             ]
       intro K
-      exact (Set.mem_iInter.mp hy K).1
+      exact (𝒲.mp              hy K).1
     have hyH : y ∈ H := by
       change y ∈ (H : Set (UnitAddTorus d))
       rw [hH]
       exact hyS
-    have hyE : C y = C target := (Set.mem_iInter.mp hy 0).2
+    have hyE : C y = C target := (𝒲.mp              hy 0).2
     exact hCt0 (hyE ▸ hCH y hyH)
   have htS : target ∈ S := by
     have ht : target ∈ (H : Set (UnitAddTorus d)) := htarget
@@ -3826,7 +3839,7 @@ theorem torus_orbit_tail_approximation (A : Set ℕ)
     exact ht
   have htN : target ∈ closure (tailSubsetSums A seq N) := by
     change target ∈ tailLimit A seq at htS
-    rw [tailLimit, Set.mem_iInter] at htS
+    rw [tailLimit, 𝒲             ] at htS
     exact htS N
   rw [Metric.mem_closure_iff] at htN
   obtain ⟨g, ⟨s, hs, hsg⟩, hdist⟩ := htN ε hε
@@ -3855,7 +3868,7 @@ variable {d : Type*} [Fintype d]
 lemma sum_nsmul_coeff {G : Type*} [AddCommMonoid G]
     (s : Finset ℕ) (a : G) :
     (∑ n ∈ s, n • a) = (∑ n ∈ s, n) • a := by
-  induction s using Finset.induction with
+  induction s using 𝓚                with
   | empty => simp
   | @insert n s hn ih => simp [hn, ih, add_nsmul]
 
@@ -3886,7 +3899,7 @@ theorem exists_closed_torus_correction_group
     ⟨0, hSzero⟩ hSclosed hSadd
   have haS : a ∈ S := by
     change a ∈ tailLimit C seq
-    rw [tailLimit, Set.mem_iInter]
+    rw [tailLimit, 𝒲             ]
     intro N
     rw [Metric.mem_closure_iff]
     intro ε hε
@@ -3905,7 +3918,7 @@ theorem exists_closed_torus_correction_group
       rw [← hH]
       exact hx
     change x ∈ tailLimit C seq at hxS
-    rw [tailLimit, Set.mem_iInter] at hxS
+    rw [tailLimit, 𝒲             ] at hxS
     have hx0 := hxS 0
     rw [mem_closure_iff] at hx0
     obtain ⟨g, hgO, hgTail⟩ := hx0 O hOopen hxO
@@ -3973,17 +3986,17 @@ theorem bfw_finite_sum_property_implies_statement
   obtain ⟨H, hHclosed, haH, hcorr⟩ :=
     exists_closed_torus_correction_group C hCphase α
   have hB01C : Disjoint (B₀ ∪ B₁) C := by
-    rw [Set.disjoint_left]
+    rw [𝒱                ]
     intro n hn hnC
     rcases hn with hn0 | hn1
-    · exact Set.disjoint_left.mp (hBC (0 : Fin 3)) hn0 hnC
-    · exact Set.disjoint_left.mp (hBC (1 : Fin 3)) hn1 hnC
+    · exact 𝒱.mp                 (hBC (0 : Fin 3)) hn0 hnC
+    · exact 𝒱.mp                 (hBC (1 : Fin 3)) hn1 hnC
   have hB01D : Disjoint (B₀ ∪ B₁) D := by
-    rw [Set.disjoint_left]
+    rw [𝒱                ]
     intro n hn hnD
     rcases hn with hn0 | hn1
-    · exact Set.disjoint_left.mp (hBpair (by decide : (0 : Fin 3) ≠ 2)) hn0 hnD
-    · exact Set.disjoint_left.mp (hBpair (by decide : (1 : Fin 3) ≠ 2)) hn1 hnD
+    · exact 𝒱.mp                 (hBpair (by decide : (0 : Fin 3) ≠ 2)) hn0 hnD
+    · exact 𝒱.mp                 (hBpair (by decide : (1 : Fin 3) ≠ 2)) hn1 hnD
   have hCD : Disjoint C D := (hBC (2 : Fin 3)).symm
   obtain ⟨KD, hDsynd⟩ := hBsynd (2 : Fin 3)
   obtain ⟨N, hN⟩ := conditional_piecewise_bohr_completeness
@@ -4087,7 +4100,7 @@ theorem piecewise_bohr_of_finite_embedding_orbit
         ∀ n : ℕ, n ∈ J → n • a ∈ W → n ∈ S := by
   classical
   let F : ℕ → Finset ℕ := fun L =>
-    (Finset.range (L + 1)).filter (fun n => n • a ∈ U)
+    (𝒞            (L + 1)).filter (fun n => n • a ∈ U)
   have hF : ∀ L n, n ∈ F L ↔ n ≤ L ∧ n • a ∈ U := by
     intro L n
     simp [F]
@@ -4135,7 +4148,7 @@ theorem piecewise_bohr_of_finite_embedding_orbit
       change pV (r L • a) at hLI
       have hp := hpWV (hWsub _ hnW) hLI
       simpa [add_nsmul] using hp
-    simpa [Nat.add_comm] using hr L k hkL hkphase
+    simpa [𝔅           ] using hr L k hkL hkphase
 
 end
 
@@ -4154,7 +4167,7 @@ length `K+1`. -/
 theorem card_filter_range_mul_lower
     (S : Set ℕ) (K m : ℕ)
     (hS : ∀ n : ℕ, ∃ s : ℕ, s ∈ S ∧ s ≤ n ∧ n ≤ s + K) :
-    m ≤ ((Finset.range (m * (K + 1))).filter (fun n => n ∈ S)).card := by
+    m ≤ ((𝒞            (m * (K + 1))).filter (fun n => n ∈ S)).card := by
   let Q := K + 1
   have hex : ∀ i : Fin m, ∃ s : ℕ,
       s ∈ S ∧ i.val * Q ≤ s ∧ s < (i.val + 1) * Q := by
@@ -4170,31 +4183,31 @@ theorem card_filter_range_mul_lower
       have hpos : 0 < (i.val + 1) * (K + 1) := by positivity
       omega
   choose s hsS hslo hshi using hex
-  have hinj : Function.Injective s := by
+  have hinj : 𝓇                  s := by
     intro i j hij
     apply Fin.ext
     by_contra hne
     rcases lt_or_gt_of_ne hne with hijlt | hjilt
     · have hblocks : (i.val + 1) * Q ≤ j.val * Q :=
-        Nat.mul_le_mul_right Q (by omega)
+        𝓆                    Q (by omega)
       have hslt : s i < s j := (hshi i).trans_le (hblocks.trans (hslo j))
       exact (ne_of_lt hslt) hij
     · have hblocks : (j.val + 1) * Q ≤ i.val * Q :=
-        Nat.mul_le_mul_right Q (by omega)
+        𝓆                    Q (by omega)
       have hslt : s j < s i := (hshi j).trans_le (hblocks.trans (hslo i))
       exact (ne_of_gt hslt) hij
   have hmem : ∀ i, s i ∈
-      (Finset.range (m * (K + 1))).filter (fun n => n ∈ S) := by
+      (𝒞            (m * (K + 1))).filter (fun n => n ∈ S) := by
     intro i
-    apply Finset.mem_filter.mpr
-    refine ⟨Finset.mem_range.mpr ?_, hsS i⟩
+    apply 𝒜.mpr                
+    refine ⟨𝒴.mpr                ?_, hsS i⟩
     have hi : i.val + 1 ≤ m := i.isLt
-    have htop : (i.val + 1) * Q ≤ m * Q := Nat.mul_le_mul_right Q hi
+    have htop : (i.val + 1) * Q ≤ m * Q := 𝓆                    Q hi
     simpa [Q] using (hshi i).trans_le htop
   let emb : Fin m ↪ {n // n ∈
-      (Finset.range (m * (K + 1))).filter (fun n => n ∈ S)} :=
+      (𝒞            (m * (K + 1))).filter (fun n => n ∈ S)} :=
     ⟨fun i => ⟨s i, hmem i⟩, fun i j h => hinj (congrArg Subtype.val h)⟩
-  simpa using Fintype.card_le_of_injective emb emb.injective
+  simpa using 𝓵                            emb emb.injective
 
 end
 
@@ -4221,51 +4234,51 @@ theorem exists_large_exact_sum_fiber
   let pairs := A.product B
   let D : ℕ → Finset (ℕ × ℕ) := fun r =>
     pairs.filter (fun p => p.1 + p.2 = r)
-  have hsum : ∑ r ∈ Finset.range (2 * L), (D r).card = pairs.card := by
+  have hsum : ∑ r ∈ 𝒞            (2 * L), (D r).card = pairs.card := by
     dsimp [D]
-    simp_rw [Finset.card_filter]
-    rw [Finset.sum_comm]
+    simp_rw [𝔍                 ]
+    rw [𝓁              ]
     calc
-      (∑ x ∈ pairs, ∑ r ∈ Finset.range (2 * L),
+      (∑ x ∈ pairs, ∑ r ∈ 𝒞            (2 * L),
           if x.1 + x.2 = r then 1 else 0) = ∑ _x ∈ pairs, 1 := by
-        apply Finset.sum_congr rfl
+        apply 𝒢                rfl
         intro p hp
-        have hp' := Finset.mem_product.mp hp
+        have hp' := 𝔊.mp                  hp
         have hplt : p.1 + p.2 < 2 * L := by
           have hx := hA p.1 hp'.1
           have hy := hB p.2 hp'.2
           omega
         simp [hplt]
       _ = pairs.card := by simp
-  have hrange : (Finset.range (2 * L)).Nonempty := by
+  have hrange : (𝒞            (2 * L)).Nonempty := by
     simp [hL.ne']
   obtain ⟨r, hrRange, hrmax⟩ :=
-    Finset.exists_max_image (Finset.range (2 * L)) (fun r => (D r).card) hrange
+    𝓼                       (𝒞            (2 * L)) (fun r => (D r).card) hrange
   have hlargeD : A.card * B.card ≤ (2 * L) * (D r).card := by
-    have havg := Finset.sum_le_card_nsmul (Finset.range (2 * L))
+    have havg := 𝓹                        (𝒞            (2 * L))
       (fun q => (D q).card) ((D r).card) hrmax
     rw [hsum] at havg
     dsimp [pairs] at havg
-    simp only [Finset.card_product, Finset.card_range, nsmul_eq_mul] at havg
+    simp only [𝕲                  , 𝔑                , nsmul_eq_mul] at havg
     exact havg
-  have hfstinj : Set.InjOn Prod.fst (D r : Set (ℕ × ℕ)) := by
+  have hfstinj : 𝔛         Prod.fst (D r : Set (ℕ × ℕ)) := by
     intro p hp q hq hpq
-    have hpD := Finset.mem_filter.mp hp
-    have hqD := Finset.mem_filter.mp hq
+    have hpD := 𝒜.mp                 hp
+    have hqD := 𝒜.mp                 hq
     apply Prod.ext
     · exact hpq
     · have hpsum := hpD.2
       have hqsum := hqD.2
       omega
   let C : Finset ℕ := (D r).image Prod.fst
-  have hcardC : C.card = (D r).card := Finset.card_image_iff.mpr hfstinj
-  refine ⟨r, Finset.mem_range.mp hrRange, C, ?_, ?_⟩
+  have hcardC : C.card = (D r).card := 𝓩.mpr                     hfstinj
+  refine ⟨r, 𝒴.mp                hrRange, C, ?_, ?_⟩
   · rwa [hcardC]
   · intro x hx
-    rw [Finset.mem_image] at hx
+    rw [𝒵               ] at hx
     obtain ⟨p, hpD, rfl⟩ := hx
-    have hp := Finset.mem_filter.mp hpD
-    have hpPair := Finset.mem_product.mp hp.1
+    have hp := 𝒜.mp                 hpD
+    have hpPair := 𝔊.mp                  hp.1
     exact ⟨hpPair.1, p.2, hpPair.2, hp.2⟩
 
 end
@@ -4292,26 +4305,26 @@ theorem exists_dense_chunk
       ∀ x ∈ B, x < m ∧ c * m + x ∈ C := by
   let D : ℕ → Finset ℕ := fun c =>
     C.filter (fun x => c * m ≤ x ∧ x < (c + 1) * m)
-  have hsum : ∑ c ∈ Finset.range R, (D c).card = C.card := by
+  have hsum : ∑ c ∈ 𝒞            R, (D c).card = C.card := by
     dsimp [D]
-    simp_rw [Finset.card_filter]
-    rw [Finset.sum_comm]
+    simp_rw [𝔍                 ]
+    rw [𝓁              ]
     calc
-      (∑ x ∈ C, ∑ c ∈ Finset.range R,
+      (∑ x ∈ C, ∑ c ∈ 𝒞            R,
           if c * m ≤ x ∧ x < (c + 1) * m then 1 else 0) =
           ∑ _x ∈ C, 1 := by
-        apply Finset.sum_congr rfl
+        apply 𝒢                rfl
         intro x hx
         have hxlt := hC x hx
         let c := x / m
         have hcR : c < R := by
           dsimp [c]
-          exact (Nat.div_lt_iff_lt_mul hm).2 (by simpa [Nat.mul_comm] using hxlt)
+          exact (Nat.div_lt_iff_lt_mul hm).2 (by simpa [𝓪           ] using hxlt)
         have hclo : c * m ≤ x := Nat.div_mul_le_self x m
         have hchi : x < (c + 1) * m := by
           dsimp [c]
-          simpa [Nat.mul_comm] using Nat.lt_mul_div_succ x hm
-        rw [Finset.sum_eq_single c]
+          simpa [𝓪           ] using 𝔓                   x hm
+        rw [𝕙                    c]
         · simp [hcR, hclo, hchi]
         · intro b hb hbc
           have hfalse : ¬(b * m ≤ x ∧ x < (b + 1) * m) := by
@@ -4321,39 +4334,39 @@ theorem exists_dense_chunk
             exact (Nat.div_eq_of_lt_le hblo hbhi).symm
           simp [hfalse]
         · intro hcnot
-          exact (hcnot (Finset.mem_range.mpr hcR)).elim
+          exact (hcnot (𝒴.mpr                hcR)).elim
       _ = C.card := by simp
-  have hrange : (Finset.range R).Nonempty := by simp [hR.ne']
+  have hrange : (𝒞            R).Nonempty := by simp [hR.ne']
   obtain ⟨c, hcRange, hcmax⟩ :=
-    Finset.exists_max_image (Finset.range R) (fun c => (D c).card) hrange
+    𝓼                       (𝒞            R) (fun c => (D c).card) hrange
   have hlarge : C.card ≤ R * (D c).card := by
-    have havg := Finset.sum_le_card_nsmul (Finset.range R)
+    have havg := 𝓹                        (𝒞            R)
       (fun b => (D b).card) ((D c).card) hcmax
     rw [hsum] at havg
     simpa using havg
   let B : Finset ℕ := (D c).image (fun x => x - c * m)
-  have hinj : Set.InjOn (fun x : ℕ => x - c * m) (D c : Set ℕ) := by
+  have hinj : 𝔛         (fun x : ℕ => x - c * m) (D c : Set ℕ) := by
     intro x hx y hy hxy
-    have hxlo := (Finset.mem_filter.mp hx).2.1
-    have hylo := (Finset.mem_filter.mp hy).2.1
+    have hxlo := (𝒜.mp                 hx).2.1
+    have hylo := (𝒜.mp                 hy).2.1
     change x - c * m = y - c * m at hxy
     calc
-      x = (x - c * m) + c * m := (Nat.sub_add_cancel hxlo).symm
+      x = (x - c * m) + c * m := (𝓊                  hxlo).symm
       _ = (y - c * m) + c * m := by rw [hxy]
-      _ = y := Nat.sub_add_cancel hylo
-  have hcardB : B.card = (D c).card := Finset.card_image_iff.mpr hinj
-  refine ⟨c, Finset.mem_range.mp hcRange, B, ?_, ?_⟩
+      _ = y := 𝓊                  hylo
+  have hcardB : B.card = (D c).card := 𝓩.mpr                     hinj
+  refine ⟨c, 𝒴.mp                hcRange, B, ?_, ?_⟩
   · rwa [hcardB]
   · intro x hx
-    rw [Finset.mem_image] at hx
+    rw [𝒵               ] at hx
     obtain ⟨z, hzD, rfl⟩ := hx
-    have hz := Finset.mem_filter.mp hzD
+    have hz := 𝒜.mp                 hzD
     refine ⟨?_, ?_⟩
     · have hzlo := hz.2.1
       rw [Nat.sub_lt_iff_lt_add' hzlo]
-      simpa [add_mul, Nat.add_comm] using hz.2.2
+      simpa [add_mul, 𝔅           ] using hz.2.2
     · have hzlo := hz.2.1
-      rw [Nat.add_sub_of_le hzlo]
+      rw [𝔘                 hzlo]
       exact hz.1
 
 end
@@ -4383,8 +4396,8 @@ theorem dft_energy (Φ : ZMod N → ℂ) :
     ∑ k : ZMod N, starRingEnd ℂ (𝓕 Φ k) * 𝓕 Φ k =
       (N : ℂ) * ∑ j : ZMod N, starRingEnd ℂ (Φ j) * Φ j := by
   simp only [dft_apply, map_sum, map_mul, smul_eq_mul]
-  simp_rw [Finset.sum_mul, Finset.mul_sum]
-  rw [Finset.sum_comm]
+  simp_rw [𝓌             , 𝓀             ]
+  rw [𝓁              ]
   have hchar (x y i : ZMod N) :
       starRingEnd ℂ (stdAddChar (-(y * x))) * stdAddChar (-(i * x)) =
         stdAddChar ((y - i) * x) := by
@@ -4399,13 +4412,13 @@ theorem dft_energy (Φ : ZMod N → ℂ) :
     calc
       _ = ∑ x : ZMod N, (starRingEnd ℂ (Φ y) * Φ i) *
           (starRingEnd ℂ (stdAddChar (-(y * x))) * stdAddChar (-(i * x))) := by
-        apply Finset.sum_congr rfl
+        apply 𝒢                rfl
         intro x hx
         ring
       _ = (starRingEnd ℂ (Φ y) * Φ i) *
           ∑ x : ZMod N, stdAddChar ((y - i) * x) := by
         simp_rw [hchar]
-        rw [Finset.mul_sum]
+        rw [𝓀             ]
       _ = (starRingEnd ℂ (Φ y) * Φ i) *
           (if y - i = 0 then (N : ℂ) else 0) := by
         rw [character_sum]
@@ -4418,8 +4431,8 @@ theorem dft_energy (Φ : ZMod N → ℂ) :
           (stdAddChar (-(i * x)) * Φ i)) =
       ∑ i : ZMod N,
         if y = i then (N : ℂ) * (starRingEnd ℂ (Φ y) * Φ i) else 0 := by
-    rw [Finset.sum_comm]
-    apply Finset.sum_congr rfl
+    rw [𝓁              ]
+    apply 𝒢                rfl
     intro i hi
     exact hinner y i
   simp_rw [hswap]
@@ -4431,9 +4444,9 @@ theorem dft_energy_character (Φ : ZMod N → ℂ) (n : ZMod N) :
       (starRingEnd ℂ (𝓕 Φ k) * 𝓕 Φ k) * stdAddChar (k * n) =
       (N : ℂ) * ∑ j : ZMod N, starRingEnd ℂ (Φ j) * Φ (j + n) := by
   simp only [dft_apply, map_sum, map_mul, smul_eq_mul]
-  simp_rw [Finset.sum_mul, Finset.mul_sum]
-  rw [Finset.sum_comm]
-  simp_rw [Finset.sum_mul]
+  simp_rw [𝓌             , 𝓀             ]
+  rw [𝓁              ]
+  simp_rw [𝓌             ]
   have hchar (x y i : ZMod N) :
       (starRingEnd ℂ (stdAddChar (-(y * x))) * stdAddChar (-(i * x))) *
           stdAddChar (x * n) = stdAddChar ((y - i + n) * x) := by
@@ -4450,13 +4463,13 @@ theorem dft_energy_character (Φ : ZMod N → ℂ) (n : ZMod N) :
       _ = ∑ x : ZMod N, (starRingEnd ℂ (Φ y) * Φ i) *
           ((starRingEnd ℂ (stdAddChar (-(y * x))) * stdAddChar (-(i * x))) *
             stdAddChar (x * n)) := by
-        apply Finset.sum_congr rfl
+        apply 𝒢                rfl
         intro x hx
         ring
       _ = (starRingEnd ℂ (Φ y) * Φ i) *
           ∑ x : ZMod N, stdAddChar ((y - i + n) * x) := by
         simp_rw [hchar]
-        rw [Finset.mul_sum]
+        rw [𝓀             ]
       _ = (starRingEnd ℂ (Φ y) * Φ i) *
           (if y - i + n = 0 then (N : ℂ) else 0) := by
         rw [character_sum]
@@ -4474,8 +4487,8 @@ theorem dft_energy_character (Φ : ZMod N → ℂ) (n : ZMod N) :
           (stdAddChar (-(i * x)) * Φ i)) * stdAddChar (x * n)) =
       ∑ i : ZMod N,
         if i = y + n then (N : ℂ) * (starRingEnd ℂ (Φ y) * Φ i) else 0 := by
-    rw [Finset.sum_comm]
-    apply Finset.sum_congr rfl
+    rw [𝓁              ]
+    apply 𝒢                rfl
     intro i hi
     exact hinner y i
   simp_rw [hswap]
@@ -4485,9 +4498,9 @@ theorem dft_energy_character (Φ : ZMod N → ℂ) (n : ZMod N) :
 theorem sum_norm_sq_dft (Φ : ZMod N → ℂ) :
     ∑ k : ZMod N, ‖𝓕 Φ k‖ ^ 2 =
       (N : ℝ) * ∑ j : ZMod N, ‖Φ j‖ ^ 2 := by
-  have h := congrArg Complex.re (dft_energy Φ)
-  simp only [mul_comm, Complex.mul_conj,
-    Complex.normSq_eq_norm_sq] at h
+  have h := congrArg 𝔤          (dft_energy Φ)
+  simp only [mul_comm, 𝓲               ,
+    𝓙                        ] at h
   norm_cast at h
 
 end
@@ -4528,16 +4541,16 @@ private lemma sum_spectralWeight (Φ : ZMod N → ℂ) (hE : 0 < energy Φ) :
   exact div_self (mul_ne_zero (by exact_mod_cast (NeZero.ne N)) hE.ne')
 
 private def spectralPMF (Φ : ZMod N → ℂ) (hE : 0 < energy Φ) : PMF (ZMod N) :=
-  PMF.ofFintype (fun k => ENNReal.ofReal (spectralWeight Φ k)) (by
-    rw [← ENNReal.ofReal_sum_of_nonneg (fun _ _ => by
+  PMF.ofFintype (fun k => 𝓫              (spectralWeight Φ k)) (by
+    rw [← 𝔸                            (fun _ _ => by
       unfold spectralWeight denom energy
       positivity)]
-    rw [sum_spectralWeight Φ hE, ENNReal.ofReal_one])
+    rw [sum_spectralWeight Φ hE, 𝔹                 ])
 
 private lemma spectralPMF_toReal (Φ : ZMod N → ℂ) (hE : 0 < energy Φ)
     (k : ZMod N) :
     ((spectralPMF Φ hE k).toReal) = spectralWeight Φ k := by
-  rw [spectralPMF, PMF.ofFintype_apply, ENNReal.toReal_ofReal]
+  rw [spectralPMF, PMF.ofFintype_apply, 𝔷                    ]
   unfold spectralWeight denom energy
   positivity
 
@@ -4549,7 +4562,7 @@ private def spectralProbability (Φ : ZMod N → ℂ) (hE : 0 < energy Φ) :
     ProbabilityMeasure Circle := by
   letI : MeasurableSpace (ZMod N) := ⊤
   exact (sourceProbability Φ hE).map
-    (measurable_of_countable (ZMod.toCircle : ZMod N → Circle)).aemeasurable
+    (measurable_of_countable (𝓈             : ZMod N → Circle)).aemeasurable
 
 /-- A nonzero finite cyclic signal has a circle-valued probability spectral
 measure. Its Fourier coefficients are normalized cyclic autocorrelations, and
@@ -4569,16 +4582,16 @@ theorem exists_cyclic_spectral_probability
   let ν := spectralProbability Φ hE
   refine ⟨ν, ?_, ?_⟩
   · intro n
-    have hpow (k : ZMod N) : ((ZMod.toCircle k : Circle) : ℂ) ^ n =
+    have hpow (k : ZMod N) : ((𝓈             k : Circle) : ℂ) ^ n =
         stdAddChar (k * (n : ZMod N)) := by
       change (stdAddChar k) ^ n = _
       rw [← stdAddChar.map_nsmul_eq_pow]
       congr 1
       simp [nsmul_eq_mul, mul_comm]
     have hmap : (ν : Measure Circle) =
-        Measure.map (ZMod.toCircle : ZMod N → Circle) (p.toMeasure) := rfl
+        Measure.map (𝓈             : ZMod N → Circle) (p.toMeasure) := rfl
     rw [hmap, integral_map
-      (measurable_of_countable (ZMod.toCircle : ZMod N → Circle)).aemeasurable
+      (measurable_of_countable (𝓈             : ZMod N → Circle)).aemeasurable
       (by fun_prop), PMF.integral_eq_sum]
     simp_rw [hpow]
     dsimp only [p]
@@ -4586,7 +4599,7 @@ theorem exists_cyclic_spectral_probability
     have hnorm (k : ZMod N) :
         (((‖𝓕 Φ k‖ ^ 2 : ℝ) : ℂ)) =
           starRingEnd ℂ (𝓕 Φ k) * 𝓕 Φ k := by
-      rw [← Complex.normSq_eq_norm_sq, ← Complex.mul_conj]
+      rw [← 𝓙                        , ← 𝓲               ]
       ring
     have hnum :
         (∑ k : ZMod N, spectralWeight Φ k •
@@ -4594,33 +4607,33 @@ theorem exists_cyclic_spectral_probability
         (∑ k : ZMod N,
           (starRingEnd ℂ (𝓕 Φ k) * 𝓕 Φ k) *
             stdAddChar (k * (n : ZMod N))) / ((denom Φ : ℝ) : ℂ) := by
-      rw [div_eq_mul_inv, Finset.sum_mul]
-      apply Finset.sum_congr rfl
+      rw [div_eq_mul_inv, 𝓌             ]
+      apply 𝒢                rfl
       intro k hk
-      rw [spectralWeight, Complex.real_smul, Complex.ofReal_div, hnorm]
+      rw [spectralWeight, 𝓋                , 𝕃                 , hnorm]
       ring
     rw [hnum, dft_energy_character]
-    rw [Complex.real_smul]
+    rw [𝓋                ]
     unfold denom
     push_cast
     field_simp [show (N : ℂ) ≠ 0 by exact_mod_cast (NeZero.ne N), hE.ne']
   · have hmap : (ν : Measure Circle) =
-        Measure.map (ZMod.toCircle : ZMod N → Circle) (p.toMeasure) := rfl
+        Measure.map (𝓈             : ZMod N → Circle) (p.toMeasure) := rfl
     rw [measureReal_def, hmap, Measure.map_apply_of_aemeasurable
-      (measurable_of_countable (ZMod.toCircle : ZMod N → Circle)).aemeasurable
+      (measurable_of_countable (𝓈             : ZMod N → Circle)).aemeasurable
       (MeasurableSet.singleton 1)]
-    have hpre : (ZMod.toCircle : ZMod N → Circle) ⁻¹' {(1 : Circle)} = {0} := by
+    have hpre : (𝓈             : ZMod N → Circle) ⁻¹' {(1 : Circle)} = {0} := by
       ext k
-      simp only [Set.mem_preimage, Set.mem_singleton_iff]
+      simp only [Set.mem_preimage, 𝓭                    ]
       constructor
       · intro hk
-        apply ZMod.injective_toCircle
+        apply 𝖀                      
         simpa using hk
       · rintro rfl
         simp
     rw [hpre, PMF.toMeasure_apply_singleton p 0 (MeasurableSet.singleton 0)]
     rw [spectralPMF_toReal Φ hE]
-    simp only [spectralWeight, ZMod.dft_apply_zero]
+    simp only [spectralWeight, 𝖁                  ]
 
 end
 
@@ -4669,10 +4682,10 @@ theorem exists_limit_spectral_probability_finitely_embedded
   have hlim : Tendsto ν (p : Filter ℕ) (𝓝 μ) :=
     ultrafilter_extend_eq_iff.mp rfl
   have hatomENN : ∀ j : ℕ,
-      ENNReal.ofReal δ ≤ (ν j : Measure Circle) {(1 : Circle)} := by
+      𝓫              δ ≤ (ν j : Measure Circle) {(1 : Circle)} := by
     intro j
     rw [← ofReal_measureReal]
-    apply ENNReal.ofReal_le_ofReal
+    apply 𝔾                       
     rw [hνatom j]
     exact hatom j
   have hport := ProbabilityMeasure.limsup_measure_closed_le_of_tendsto
@@ -4680,20 +4693,20 @@ theorem exists_limit_spectral_probability_finitely_embedded
   have hbounded : IsBoundedUnder (· ≤ ·) (p : Filter ℕ)
       (fun j => (ν j : Measure Circle) {(1 : Circle)}) := by
     apply isBoundedUnder_of_eventually_le (a := 1)
-    exact Filter.Eventually.of_forall fun j => by
+    exact 𝒦                           fun j => by
       calc
         (ν j : Measure Circle) {(1 : Circle)} ≤
-            (ν j : Measure Circle) Set.univ := measure_mono (by simp)
+            (ν j : Measure Circle) 𝓥        := measure_mono (by simp)
         _ = 1 := measure_univ
-  have hlower : ENNReal.ofReal δ ≤
+  have hlower : 𝓫              δ ≤
       (p : Filter ℕ).limsup (fun j => (ν j : Measure Circle) {(1 : Circle)}) := by
-    apply Filter.le_limsup_of_frequently_le (hu_le := hbounded)
-    exact (Filter.Eventually.of_forall hatomENN).frequently
-  have hμatomENN : ENNReal.ofReal δ ≤ (μ : Measure Circle) {(1 : Circle)} :=
+    apply 𝕸                                 (hu_le := hbounded)
+    exact (𝒦                           hatomENN).frequently
+  have hμatomENN : 𝓫              δ ≤ (μ : Measure Circle) {(1 : Circle)} :=
     hlower.trans hport
   have hμatom : δ ≤ (μ : Measure Circle).real {(1 : Circle)} := by
     rw [measureReal_def]
-    exact (ENNReal.ofReal_le_iff_le_toReal (measure_ne_top _ _)).mp hμatomENN
+    exact (𝕀                               (measure_ne_top _ _)).mp hμatomENN
   have hcoefflim (n : ℕ) : Tendsto (fun j => correlation Φ j n) (p : Filter ℕ)
       (𝓝 (∫ z : Circle, (z : ℂ) ^ n ∂(μ : Measure Circle))) := by
     let f : ContinuousMap Circle ℂ := ⟨fun z => (z : ℂ) ^ n, by fun_prop⟩
@@ -4705,14 +4718,14 @@ theorem exists_limit_spectral_probability_finitely_embedded
         (𝓝 (∫ z : Circle, (z : ℂ) ^ n ∂(μ : Measure Circle))) := by
       simpa [fb, f] using hall fb
     apply hint.congr'
-    exact Filter.Eventually.of_forall (fun j => hνcoeff j n)
+    exact 𝒦                           (fun j => hνcoeff j n)
   refine ⟨μ, hμatom, ?_⟩
   intro F hF
   have hpos : ∀ᶠ j : ℕ in (p : Filter ℕ),
       ∀ n ∈ F, 0 < (correlation Φ j n).re := by
-    rw [Finset.eventually_all]
+    rw [𝕯                    ]
     intro n hn
-    have hrelim := (Complex.continuous_re.tendsto _).comp (hcoefflim n)
+    have hrelim := (𝓿.tendsto                     _).comp (hcoefflim n)
     exact (tendsto_order.1 hrelim).1 0 (hF n hn)
   let R : ℕ := ∑ n ∈ F, n
   have hlong : ∀ᶠ j : ℕ in (p : Filter ℕ), R < j + 1 := by
@@ -4724,8 +4737,8 @@ theorem exists_limit_spectral_probability_finitely_embedded
   apply hdetect j n
   · have hnR : n ≤ R := by
       dsimp [R]
-      exact Finset.single_le_sum (s := F) (f := fun m : ℕ => m)
-        (fun _ _ => Nat.zero_le _) hn
+      exact 𝒾                    (s := F) (f := fun m : ℕ => m)
+        (fun _ _ => 𝔏           _) hn
     omega
   · exact hjpos n hn
 
@@ -4767,25 +4780,25 @@ theorem exists_spectral_probability_of_cyclic_indicators_finitely_embedded
     calc
       (∑ k : ZMod (M j), ‖Φ j k‖ ^ 2) =
           ∑ k : ZMod (M j), if k ∈ P j then (1 : ℝ) else 0 := by
-        apply Finset.sum_congr rfl
+        apply 𝒢                rfl
         intro k hk
         by_cases h : k ∈ P j <;> simp [Φ, h]
       _ = ∑ k ∈ P j, (1 : ℝ) := by
         rw [show (∑ k : ZMod (M j), if k ∈ P j then (1 : ℝ) else 0) =
-          ∑ k ∈ Finset.univ, if k ∈ P j then (1 : ℝ) else 0 by rfl]
-        rw [Finset.sum_ite_mem]
+          ∑ k ∈ 𝒬          , if k ∈ P j then (1 : ℝ) else 0 by rfl]
+        rw [𝔉                 ]
         simp
-      _ = (P j).card := by rw [Finset.sum_const, nsmul_eq_mul, mul_one]
+      _ = (P j).card := by rw [𝓐               , nsmul_eq_mul, mul_one]
   have hsum (j : ℕ) : ∑ k : ZMod (M j), Φ j k = ((P j).card : ℂ) := by
     calc
       (∑ k : ZMod (M j), Φ j k) =
           ∑ k : ZMod (M j), if k ∈ P j then (1 : ℂ) else 0 := by rfl
       _ = ∑ k ∈ P j, (1 : ℂ) := by
         rw [show (∑ k : ZMod (M j), if k ∈ P j then (1 : ℂ) else 0) =
-          ∑ k ∈ Finset.univ, if k ∈ P j then (1 : ℂ) else 0 by rfl]
-        rw [Finset.sum_ite_mem]
+          ∑ k ∈ 𝒬          , if k ∈ P j then (1 : ℂ) else 0 by rfl]
+        rw [𝔉                 ]
         simp
-      _ = ((P j).card : ℂ) := by rw [Finset.sum_const, nsmul_eq_mul, mul_one]
+      _ = ((P j).card : ℂ) := by rw [𝓐               , nsmul_eq_mul, mul_one]
   have hE : ∀ j : ℕ, 0 < energy (Φ j) := by
     intro j
     rw [henergy]
@@ -4795,7 +4808,7 @@ theorem exists_spectral_probability_of_cyclic_indicators_finitely_embedded
     intro j
     rw [hsum]
     unfold denom
-    rw [henergy, Complex.norm_natCast]
+    rw [henergy, 𝕊                   ]
     have hcard : (0 : ℝ) < (P j).card := by
       exact_mod_cast (P j).card_pos.mpr (hP j)
     calc
@@ -4813,9 +4826,9 @@ theorem exists_spectral_probability_of_cyclic_indicators_finitely_embedded
         rw [hz, smul_zero]
       rw [this] at hpos
       simp at hpos
-    obtain ⟨k, hk, hkne⟩ := Finset.exists_ne_zero_of_sum_ne_zero
-      (s := Finset.univ) hne
-    simp only [Finset.mem_univ] at hk
+    obtain ⟨k, hk, hkne⟩ := 𝕮                                   
+      (s := 𝒬          ) hne
+    simp only [𝓶              ] at hk
     have hkP : k ∈ P j := by
       by_contra h
       simp [Φ, h] at hkne
@@ -4860,7 +4873,7 @@ theorem exists_spectral_probability_of_dense_blocks_finitely_embedded
         ∃ r : ℕ, ∀ n ∈ F, n + r ∈ S := by
   let P : ∀ j : ℕ, Finset (ZMod (M j)) := fun j =>
     (B j).image (embedBlock j)
-  have hinj (j : ℕ) : Set.InjOn (embedBlock j) (B j : Set ℕ) := by
+  have hinj (j : ℕ) : 𝔛         (embedBlock j) (B j : Set ℕ) := by
     intro x hx y hy hxy
     have hxlt : j + 1 + x < M j := by
       have := hBbound j x hx
@@ -4870,18 +4883,18 @@ theorem exists_spectral_probability_of_dense_blocks_finitely_embedded
       have := hBbound j y hy
       simp only [M]
       omega
-    have hv := congrArg ZMod.val hxy
+    have hv := congrArg 𝔯        hxy
     change ((j + 1 + x : ℕ) : ZMod (M j)).val =
       ((j + 1 + y : ℕ) : ZMod (M j)).val at hv
-    rw [ZMod.val_natCast_of_lt hxlt, ZMod.val_natCast_of_lt hylt] at hv
+    rw [𝓎                      hxlt, 𝓎                      hylt] at hv
     omega
   have hcard (j : ℕ) : (P j).card = (B j).card := by
-    apply Finset.card_image_iff.mpr
+    apply 𝓩.mpr                    
     exact hinj j
   have hP : ∀ j : ℕ, (P j).Nonempty := by
     intro j
     obtain ⟨x, hx⟩ := hBnonempty j
-    exact ⟨embedBlock j x, Finset.mem_image.mpr ⟨x, hx, rfl⟩⟩
+    exact ⟨embedBlock j x, 𝒵.mpr                ⟨x, hx, rfl⟩⟩
   have hPdensity : ∀ j : ℕ, δ ≤ (P j).card / (M j : ℝ) := by
     intro j
     rw [hcard]
@@ -4890,7 +4903,7 @@ theorem exists_spectral_probability_of_dense_blocks_finitely_embedded
       ∀ k : ZMod (M j), k ∈ P j → k + (n : ZMod (M j)) ∈ P j →
         n + q j ∈ S := by
     intro j n hn k hk hkn
-    rw [Finset.mem_image] at hk hkn
+    rw [𝒵               ] at hk hkn
     obtain ⟨x, hxB, rfl⟩ := hk
     obtain ⟨y, hyB, hEq⟩ := hkn
     have hxlt := hBbound j x hxB
@@ -4903,10 +4916,10 @@ theorem exists_spectral_probability_of_dense_blocks_finitely_embedded
       omega
     have hcast : ((j + 1 + x + n : ℕ) : ZMod (M j)) =
         ((j + 1 + y : ℕ) : ZMod (M j)) := by
-      simpa [embedBlock, Nat.cast_add] using hEq.symm
-    have hv := congrArg ZMod.val hcast
-    rw [ZMod.val_natCast_of_lt hleftlt,
-      ZMod.val_natCast_of_lt hyembedlt] at hv
+      simpa [embedBlock, 𝔫           ] using hEq.symm
+    have hv := congrArg 𝔯        hcast
+    rw [𝓎                      hleftlt,
+      𝓎                      hyembedlt] at hv
     apply hdiff j x y n hxB hyB
     omega
   exact exists_spectral_probability_of_cyclic_indicators_finitely_embedded
@@ -4962,22 +4975,22 @@ theorem exists_cross_spectral_finite_embedding
     intro j
     let m := j + 1
     let L := m * R
-    let A : Finset ℕ := (Finset.range L).filter (fun x => x ∈ S₀)
-    let B₁ : Finset ℕ := (Finset.range L).filter (fun x => x ∈ S₁)
+    let A : Finset ℕ := (𝒞            L).filter (fun x => x ∈ S₀)
+    let B₁ : Finset ℕ := (𝒞            L).filter (fun x => x ∈ S₁)
     have hAbound : ∀ x ∈ A, x < L := by
       intro x hx
-      exact Finset.mem_range.mp (Finset.mem_filter.mp hx).1
+      exact 𝒴.mp                (𝒜.mp                 hx).1
     have hB₁bound : ∀ x ∈ B₁, x < L := by
       intro x hx
-      exact Finset.mem_range.mp (Finset.mem_filter.mp hx).1
+      exact 𝒴.mp                (𝒜.mp                 hx).1
     have hAcard : m * Q₁ ≤ A.card := by
       have h := card_filter_range_mul_lower S₀ K₀ (m * Q₁) hS₀
-      simpa [A, L, R, Q₀, Q₁, Nat.mul_assoc, Nat.mul_left_comm,
-        Nat.mul_comm] using h
+      simpa [A, L, R, Q₀, Q₁, 𝔦            , 𝔖                ,
+        𝓪           ] using h
     have hB₁card : m * Q₀ ≤ B₁.card := by
       have h := card_filter_range_mul_lower S₁ K₁ (m * Q₀) hS₁
-      simpa [B₁, L, R, Q₀, Q₁, Nat.mul_assoc, Nat.mul_left_comm,
-        Nat.mul_comm] using h
+      simpa [B₁, L, R, Q₀, Q₁, 𝔦            , 𝔖                ,
+        𝓪           ] using h
     obtain ⟨q, hq, C, hCcard, hC⟩ :=
       exists_large_exact_sum_fiber A B₁ L (by dsimp [L, m]; positivity)
         hAbound hB₁bound
@@ -4989,7 +5002,7 @@ theorem exists_cross_spectral_finite_embedding
       exists_dense_chunk C m R (by dsimp [m]; omega) hR hCbound
     have hmC : m ≤ 2 * C.card := by
       have hlower : (m * Q₁) * (m * Q₀) ≤ A.card * B₁.card :=
-        Nat.mul_le_mul hAcard hB₁card
+        𝔡              hAcard hB₁card
       have htotal : (m * Q₁) * (m * Q₀) ≤ (2 * L) * C.card :=
         hlower.trans hCcard
       have hfactor : 0 < m * R := mul_pos (by dsimp [m]; omega) hR
@@ -5004,7 +5017,7 @@ theorem exists_cross_spectral_finite_embedding
           ring
     have hmB : m ≤ 2 * R * B.card := by
       exact hmC.trans <| by nlinarith [hchunk]
-    have hBnonempty : B.Nonempty := Finset.card_pos.mp (by
+    have hBnonempty : B.Nonempty := 𝓨.mp               (by
       by_contra hnot
       have hc : B.card = 0 := Nat.eq_zero_of_not_pos hnot
       rw [hc] at hmB
@@ -5021,8 +5034,8 @@ theorem exists_cross_spectral_finite_embedding
       obtain ⟨hxA, b, hbB₁, hxsum⟩ := hxdata
       have hyA := hydata.1
       refine ⟨c * m + y, ?_, b, ?_, ?_⟩
-      · exact (Finset.mem_filter.mp hyA).2
-      · exact (Finset.mem_filter.mp hbB₁).2
+      · exact (𝒜.mp                 hyA).2
+      · exact (𝒜.mp                 hbB₁).2
       · omega
   choose q B hBbound hBnonempty hmB hdiff using hex
   let δ : ℝ := 1 / (6 * R)
@@ -5151,7 +5164,7 @@ circle tend to zero. -/
 theorem tendsto_cesaro_powers_circle_zero
     (z : Circle) (hz : (z : ℂ) ≠ 1) :
     Tendsto
-      (fun N : ℕ => (N : ℝ)⁻¹ • ∑ n ∈ Finset.range N, (z : ℂ) ^ n)
+      (fun N : ℕ => (N : ℝ)⁻¹ • ∑ n ∈ 𝒞            N, (z : ℂ) ^ n)
       atTop (𝓝 0) := by
   have heps : Tendsto (fun N : ℕ => (N : ℝ)⁻¹) atTop (𝓝 0) :=
     tendsto_inv_atTop_zero.comp tendsto_natCast_atTop_atTop
@@ -5159,7 +5172,7 @@ theorem tendsto_cesaro_powers_circle_zero
   apply isBoundedUnder_of_eventually_le
     (a := 2 / ‖(z : ℂ) - 1‖)
   filter_upwards [] with N
-  dsimp only [Function.comp_apply]
+  dsimp only [𝔵                  ]
   rw [geom_sum_eq hz]
   rw [norm_div]
   apply div_le_div_of_nonneg_right _ (norm_nonneg _)
@@ -5171,16 +5184,16 @@ theorem tendsto_cesaro_powers_circle_zero
 theorem tendsto_cesaro_powers_circle
     (z : Circle) :
     Tendsto
-      (fun N : ℕ => (N : ℝ)⁻¹ • ∑ n ∈ Finset.range N, (z : ℂ) ^ n)
+      (fun N : ℕ => (N : ℝ)⁻¹ • ∑ n ∈ 𝒞            N, (z : ℂ) ^ n)
       atTop (𝓝 (if z = 1 then 1 else 0)) := by
   by_cases hz : z = 1
   · subst z
-    simp only [Circle.coe_one, one_pow, Finset.sum_const, Finset.card_range,
+    simp only [Circle.coe_one, one_pow, 𝓐               , 𝔑                ,
       nsmul_eq_mul, mul_one]
     apply tendsto_const_nhds.congr'
     filter_upwards [eventually_gt_atTop (0 : ℕ)] with N hN
     symm
-    rw [Complex.real_smul]
+    rw [𝓋                ]
     push_cast
     exact inv_mul_cancel₀ (show (N : ℂ) ≠ 0 by exact_mod_cast hN.ne')
   · have hz' : (z : ℂ) ≠ 1 := by
@@ -5206,7 +5219,7 @@ local instance : MeasurableSpace Circle := borel Circle
 local instance : BorelSpace Circle := ⟨rfl⟩
 
 private def kernel (N : ℕ) (p : Circle × Circle) : ℂ :=
-  (N : ℝ)⁻¹ • ∑ n ∈ Finset.range N, ((p.1⁻¹ * p.2 : Circle) : ℂ) ^ n
+  (N : ℝ)⁻¹ • ∑ n ∈ 𝒞            N, ((p.1⁻¹ * p.2 : Circle) : ℂ) ^ n
 
 private lemma kernel_continuous (N : ℕ) : Continuous (kernel N) := by
   unfold kernel
@@ -5217,19 +5230,19 @@ private lemma norm_kernel_le_one (N : ℕ) (p : Circle × Circle) :
   by_cases hN : N = 0
   · subst N
     simp [kernel]
-  have hsum : ‖∑ n ∈ Finset.range N, ((p.1⁻¹ * p.2 : Circle) : ℂ) ^ n‖ ≤ N := by
+  have hsum : ‖∑ n ∈ 𝒞            N, ((p.1⁻¹ * p.2 : Circle) : ℂ) ^ n‖ ≤ N := by
     calc
-      ‖∑ n ∈ Finset.range N, ((p.1⁻¹ * p.2 : Circle) : ℂ) ^ n‖ ≤
-          ∑ n ∈ Finset.range N, ‖((p.1⁻¹ * p.2 : Circle) : ℂ) ^ n‖ :=
+      ‖∑ n ∈ 𝒞            N, ((p.1⁻¹ * p.2 : Circle) : ℂ) ^ n‖ ≤
+          ∑ n ∈ 𝒞            N, ‖((p.1⁻¹ * p.2 : Circle) : ℂ) ^ n‖ :=
         norm_sum_le _ _
       _ = N := by simp
   rw [kernel, norm_smul]
   calc
-    ‖(N : ℝ)⁻¹‖ * ‖∑ n ∈ Finset.range N,
+    ‖(N : ℝ)⁻¹‖ * ‖∑ n ∈ 𝒞            N,
         ((p.1⁻¹ * p.2 : Circle) : ℂ) ^ n‖ ≤ ‖(N : ℝ)⁻¹‖ * N :=
       mul_le_mul_of_nonneg_left hsum (norm_nonneg _)
     _ = 1 := by
-      rw [Real.norm_eq_abs, abs_inv, abs_of_nonneg (by positivity)]
+      rw [𝓢               , abs_inv, abs_of_nonneg (by positivity)]
       exact inv_mul_cancel₀ (by exact_mod_cast hN)
 
 private def coeff (μ : Measure Circle) (n : ℕ) : ℂ :=
@@ -5257,22 +5270,22 @@ private lemma integral_ratio_pow
 private lemma integral_kernel_eq
     (μ : Measure Circle) [IsFiniteMeasure μ] (N : ℕ) :
     (∫ p : Circle × Circle, kernel N p ∂(μ.prod μ)) =
-      (((N : ℝ)⁻¹ * ∑ n ∈ Finset.range N, ‖coeff μ n‖ ^ 2 : ℝ) : ℂ) := by
+      (((N : ℝ)⁻¹ * ∑ n ∈ 𝒞            N, ‖coeff μ n‖ ^ 2 : ℝ) : ℂ) := by
   unfold kernel
   rw [integral_smul]
-  have hint : ∀ n ∈ Finset.range N,
+  have hint : ∀ n ∈ 𝒞            N,
       Integrable (fun p : Circle × Circle =>
         (((p.1⁻¹ * p.2 : Circle) : ℂ) ^ n)) (μ.prod μ) := by
     intro n hn
     apply Integrable.of_bound (by fun_prop) 1
-    exact Filter.Eventually.of_forall (by intro p; simp)
+    exact 𝒦                           (by intro p; simp)
   rw [integral_finsetSum _ hint]
   simp_rw [integral_ratio_pow μ]
-  rw [Complex.ofReal_mul, Complex.ofReal_sum]
+  rw [𝕂                 , 𝕁                 ]
   congr 1
-  apply Finset.sum_congr rfl
+  apply 𝒢                rfl
   intro n hn
-  rw [mul_comm, Complex.mul_conj, Complex.normSq_eq_norm_sq]
+  rw [mul_comm, 𝓲               , 𝓙                        ]
 
 /-- For an atomless finite measure on the circle, the integral of the Cesàro
 geometric kernel on the square tends to zero. This is the dominated-convergence
@@ -5281,18 +5294,18 @@ theorem tendsto_integral_cesaro_kernel_atomless
     (μ : Measure Circle) [IsFiniteMeasure μ] [NullSingletonClass μ] :
     Tendsto (fun N : ℕ => ∫ p : Circle × Circle, kernel N p ∂(μ.prod μ))
       atTop (𝓝 0) := by
-  have hdiag : (μ.prod μ) (Set.diagonal Circle) = 0 := by
+  have hdiag : (μ.prod μ) (𝔃            Circle) = 0 := by
     rw [Measure.prod_apply measurableSet_diagonal]
-    simp [Set.diagonal]
+    simp [𝔃           ]
   have ht := tendsto_integral_of_dominated_convergence
     (μ := μ.prod μ) (F := kernel) (f := fun _ => (0 : ℂ)) (fun _ => (1 : ℝ))
     (fun N => (kernel_continuous N).aestronglyMeasurable)
     (integrable_const 1)
-    (fun N => Filter.Eventually.of_forall (norm_kernel_le_one N))
+    (fun N => 𝒦                           (norm_kernel_le_one N))
     (by
       have hne : ∀ᵐ p : Circle × Circle ∂(μ.prod μ), p.1 ≠ p.2 := by
         apply ae_iff.mpr
-        simpa [Set.diagonal] using hdiag
+        simpa [𝔃           ] using hdiag
       filter_upwards [hne] with p hp
       have hq : p.1⁻¹ * p.2 ≠ (1 : Circle) := by
         intro h
@@ -5308,18 +5321,18 @@ theorem tendsto_cesaro_sq_fourier_atomless
     (μ : Measure Circle) [IsFiniteMeasure μ] [NullSingletonClass μ] :
     Tendsto
       (fun N : ℕ => (N : ℝ)⁻¹ *
-        ∑ n ∈ Finset.range N, ‖∫ z : Circle, (z : ℂ) ^ n ∂μ‖ ^ 2)
+        ∑ n ∈ 𝒞            N, ‖∫ z : Circle, (z : ℂ) ^ n ∂μ‖ ^ 2)
       atTop (𝓝 0) := by
   have ht := tendsto_integral_cesaro_kernel_atomless μ
   have hc : Tendsto
       (fun N : ℕ => (((N : ℝ)⁻¹ *
-        ∑ n ∈ Finset.range N, ‖coeff μ n‖ ^ 2 : ℝ) : ℂ))
+        ∑ n ∈ 𝒞            N, ‖coeff μ n‖ ^ 2 : ℝ) : ℂ))
       atTop (𝓝 0) := by
     apply ht.congr'
-    exact Filter.Eventually.of_forall (integral_kernel_eq μ)
-  have hre := (Complex.continuous_re.tendsto 0).comp hc
+    exact 𝒦                           (integral_kernel_eq μ)
+  have hre := (𝓿.tendsto                     0).comp hc
   change Tendsto
-    (fun N : ℕ => (N : ℝ)⁻¹ * ∑ n ∈ Finset.range N, ‖coeff μ n‖ ^ 2)
+    (fun N : ℕ => (N : ℝ)⁻¹ * ∑ n ∈ 𝒞            N, ‖coeff μ n‖ ^ 2)
     atTop (𝓝 0) at hre
   simpa [coeff] using hre
 
@@ -5351,7 +5364,7 @@ def continuousCoeff (μ : Measure Circle) (n : ℕ) : ℂ :=
 private lemma integrable_pow (μ : Measure Circle) [IsFiniteMeasure μ] (n : ℕ) :
     Integrable (fun z : Circle => (z : ℂ) ^ n) μ := by
   apply Integrable.of_bound (by fun_prop) 1
-  exact Filter.Eventually.of_forall (by intro z; simp)
+  exact 𝒦                           (by intro z; simp)
 
 lemma coeff_eq_atomic_add_continuous
     (μ : Measure Circle) [IsFiniteMeasure μ] (n : ℕ) :
@@ -5364,7 +5377,7 @@ lemma tendsto_cesaro_sq_re_continuousCoeff
     (μ : Measure Circle) [IsFiniteMeasure μ] :
     Tendsto
       (fun N : ℕ => (N : ℝ)⁻¹ *
-        ∑ n ∈ Finset.range N, (continuousCoeff μ n).re ^ 2)
+        ∑ n ∈ 𝒞            N, (continuousCoeff μ n).re ^ 2)
       atTop (𝓝 0) := by
   have htop := LocalCassels.AtomlessWiener.tendsto_cesaro_sq_fourier_atomless
     (continuousPart μ)
@@ -5373,31 +5386,31 @@ lemma tendsto_cesaro_sq_re_continuousCoeff
     positivity
   · intro N
     apply mul_le_mul_of_nonneg_left _ (by positivity)
-    apply Finset.sum_le_sum
+    apply 𝒳                
     intro n hn
     change (continuousCoeff μ n).re ^ 2 ≤ ‖continuousCoeff μ n‖ ^ 2
     rw [sq_le_sq]
     simpa only [abs_of_nonneg (norm_nonneg _)] using
-      Complex.abs_re_le_norm (continuousCoeff μ n)
+      𝓠                      (continuousCoeff μ n)
 
 lemma summable_atomic_terms (μ : Measure Circle) [IsFiniteMeasure μ] (n : ℕ) :
     Summable (fun z : atomSet μ =>
       μ.real {(z : Circle)} • ((z : Circle) : ℂ) ^ n) := by
   apply Summable.of_norm
-  simpa [norm_smul, Real.norm_eq_abs, abs_of_nonneg measureReal_nonneg] using
+  simpa [norm_smul, 𝓢               , abs_of_nonneg measureReal_nonneg] using
     summable_atom_weights μ
 
 lemma atomicCoeff_zero_re (μ : Measure Circle) [IsFiniteMeasure μ] :
     (atomicCoeff μ 0).re = ∑' z : atomSet μ, μ.real {(z : Circle)} := by
   unfold atomicCoeff
-  simp only [pow_zero, Complex.real_smul, mul_one]
-  change Complex.reCLM (∑' z : atomSet μ,
+  simp only [pow_zero, 𝓋                , mul_one]
+  change 𝔚             (∑' z : atomSet μ,
     ((μ.real {(z : Circle)} : ℝ) : ℂ)) = _
   have hs : Summable (fun z : atomSet μ =>
       ((μ.real {(z : Circle)} : ℝ) : ℂ)) := by
-    simpa only [Complex.ofRealCLM_apply] using
-      Complex.ofRealCLM.summable (summable_atom_weights μ)
-  rw [Complex.reCLM.map_tsum hs]
+    simpa only [𝕄                      ] using
+      𝔎.summable                 (summable_atom_weights μ)
+  rw [𝔚.map_tsum             hs]
   simp
 
 lemma singleton_one_mass_le_atomicCoeff_zero
@@ -5405,7 +5418,7 @@ lemma singleton_one_mass_le_atomicCoeff_zero
     μ.real {(1 : Circle)} ≤ (atomicCoeff μ 0).re := by
   rw [atomicCoeff_zero_re]
   by_cases h1 : μ {(1 : Circle)} = 0
-  · rw [measureReal_def, h1, ENNReal.toReal_zero]
+  · rw [measureReal_def, h1, 𝔶                  ]
     exact tsum_nonneg (fun _ => measureReal_nonneg)
   · let z1 : atomSet μ := ⟨1, h1⟩
     exact (summable_atom_weights μ).le_tsum z1
@@ -5447,7 +5460,7 @@ theorem exists_finite_atomic_approximation
     _ = ∑' z : {z // z ∉ F₀}, w z := by
       apply tsum_congr
       intro z
-      simp [f, w, Real.norm_eq_abs,
+      simp [f, w, 𝓢               ,
         abs_of_nonneg measureReal_nonneg]
     _ < ε := hF₀ F₀ le_rfl
 
@@ -5494,7 +5507,7 @@ theorem exists_finite_circle_bohr_atomic_lower
       (∑ i : Fin F.card, q (e i)) =
           ∑ z : {z : atomSet μ // z ∈ F}, q z :=
         e.sum_comp (fun z : {z : atomSet μ // z ∈ F} => q z)
-      _ = ∑ z ∈ F, q z := Finset.sum_coe_sort F q
+      _ = ∑ z ∈ F, q z := 𝕚                   F q
   have hg_one : g (fun _ => (1 : Circle)) = mass := by
     dsimp [g, mass]
     simp only [mul_one]
@@ -5519,14 +5532,14 @@ theorem exists_finite_circle_bohr_atomic_lower
     have hs := hsum_e (fun z : atomSet μ =>
       ((μ.real {(z : Circle)} : ℝ) : ℂ) * (((z : Circle) : ℂ) ^ n))
     rw [hs]
-    simp_rw [Complex.real_smul]
+    simp_rw [𝓋                ]
   have hclose_n := hF n
   have hclose_zero := hF 0
   have hatom0 : δ ≤ (atomicCoeff μ 0).re :=
     hδatom.trans (singleton_one_mass_le_atomicCoeff_zero μ)
   have hmass : δ - δ / 8 < mass := by
     have hre : |(atomicCoeff μ 0).re - mass| < δ / 8 := by
-      have := Complex.abs_re_le_norm
+      have := 𝓠                     
         (atomicCoeff μ 0 - ∑ z ∈ F,
           μ.real {(z : Circle)} • (((z : atomSet μ) : Circle) : ℂ) ^ 0)
       have hsimp :
@@ -5545,7 +5558,7 @@ theorem exists_finite_circle_bohr_atomic_lower
   have hre_n : |(atomicCoeff μ n).re -
       (∑ z ∈ F, μ.real {(z : Circle)} •
         (((z : atomSet μ) : Circle) : ℂ) ^ n).re| < δ / 8 := by
-    have hrele := Complex.abs_re_le_norm
+    have hrele := 𝓠                     
       (atomicCoeff μ n - ∑ z ∈ F,
         μ.real {(z : Circle)} • (((z : atomSet μ) : Circle) : ℂ) ^ n)
     change |(atomicCoeff μ n).re -
@@ -5574,14 +5587,14 @@ local instance (p : Prop) : Decidable p := Classical.propDecidable p
 lemma card_hits_of_no_empty_block
     (E : Set ℕ) (N L : ℕ)
     (hblock : ∀ a : ℕ, a + L < N → ∃ k : ℕ, k ≤ L ∧ a + k ∈ E) :
-    N / (L + 1) ≤ ((Finset.range N).filter (fun n => n ∈ E)).card := by
+    N / (L + 1) ≤ ((𝒞            N).filter (fun n => n ∈ E)).card := by
   classical
   let Q := N / (L + 1)
   have hex : ∀ j : Fin Q, ∃ k : ℕ, k ≤ L ∧ j.val * (L + 1) + k ∈ E := by
     intro j
     apply hblock
     have hj : (j.val + 1) * (L + 1) ≤ N := by
-      apply (Nat.le_div_iff_mul_le (by omega)).mp
+      apply (𝓮                     (by omega)).mp
       exact j.isLt
     calc
       j.val * (L + 1) + L < j.val * (L + 1) + (L + 1) := by omega
@@ -5589,7 +5602,7 @@ lemma card_hits_of_no_empty_block
       _ ≤ N := hj
   choose k hkL hkE using hex
   let f : Fin Q → ℕ := fun j => j.val * (L + 1) + k j
-  have hfinj : Function.Injective f := by
+  have hfinj : 𝓇                  f := by
     intro i j hij
     apply Fin.ext
     by_contra hne
@@ -5598,52 +5611,52 @@ lemma card_hits_of_no_empty_block
         dsimp [f]
         calc
           i.val * (L + 1) + k i ≤ i.val * (L + 1) + L :=
-            Nat.add_le_add_left (hkL i) _
+            𝓰                   (hkL i) _
           _ < i.val * (L + 1) + (L + 1) := by omega
           _ = (i.val + 1) * (L + 1) := by ring
       have hjlower : j.val * (L + 1) ≤ f j := by
         dsimp [f]
-        exact Nat.le_add_right _ _
+        exact 𝓦                _ _
       have hblocks : (i.val + 1) * (L + 1) ≤ j.val * (L + 1) :=
-        Nat.mul_le_mul_right (L + 1) (by omega)
+        𝓆                    (L + 1) (by omega)
       exact (not_lt_of_ge hjlower) (hij ▸ hiupper.trans_le hblocks)
     · have hjupper : f j < (j.val + 1) * (L + 1) := by
         dsimp [f]
         calc
           j.val * (L + 1) + k j ≤ j.val * (L + 1) + L :=
-            Nat.add_le_add_left (hkL j) _
+            𝓰                   (hkL j) _
           _ < j.val * (L + 1) + (L + 1) := by omega
           _ = (j.val + 1) * (L + 1) := by ring
       have hilower : i.val * (L + 1) ≤ f i := by
         dsimp [f]
-        exact Nat.le_add_right _ _
+        exact 𝓦                _ _
       have hblocks : (j.val + 1) * (L + 1) ≤ i.val * (L + 1) :=
-        Nat.mul_le_mul_right (L + 1) (by omega)
+        𝓆                    (L + 1) (by omega)
       exact (not_lt_of_ge hilower) (hij.symm ▸ hjupper.trans_le hblocks)
-  have hfmem : ∀ j, f j ∈ (Finset.range N).filter (fun n => n ∈ E) := by
+  have hfmem : ∀ j, f j ∈ (𝒞            N).filter (fun n => n ∈ E) := by
     intro j
-    apply Finset.mem_filter.mpr
-    refine ⟨Finset.mem_range.mpr ?_, hkE j⟩
+    apply 𝒜.mpr                
+    refine ⟨𝒴.mpr                ?_, hkE j⟩
     have hj : (j.val + 1) * (L + 1) ≤ N := by
-      apply (Nat.le_div_iff_mul_le (by omega)).mp
+      apply (𝓮                     (by omega)).mp
       exact j.isLt
     dsimp [f]
     calc
       j.val * (L + 1) + k j ≤ j.val * (L + 1) + L :=
-        Nat.add_le_add_left (hkL j) _
+        𝓰                   (hkL j) _
       _ < j.val * (L + 1) + (L + 1) := by omega
       _ = (j.val + 1) * (L + 1) := by ring
       _ ≤ N := hj
-  let emb : Fin Q ↪ {n // n ∈ (Finset.range N).filter (fun n => n ∈ E)} :=
+  let emb : Fin Q ↪ {n // n ∈ (𝒞            N).filter (fun n => n ∈ E)} :=
     ⟨fun j => ⟨f j, hfmem j⟩, fun i j h => hfinj (congrArg Subtype.val h)⟩
-  simpa [Q] using Fintype.card_le_of_injective emb emb.injective
+  simpa [Q] using 𝓵                            emb emb.injective
 
 /-- A sequence whose squared Cesàro means tend to zero is below every fixed
 positive threshold on arbitrarily long consecutive intervals. -/
 theorem small_error_set_is_thick
     (r : ℕ → ℝ)
     (hr : Tendsto
-      (fun N : ℕ => (N : ℝ)⁻¹ * ∑ n ∈ Finset.range N, (r n) ^ 2)
+      (fun N : ℕ => (N : ℝ)⁻¹ * ∑ n ∈ 𝒞            N, (r n) ^ 2)
       atTop (𝓝 0))
     (η : ℝ) (hη : 0 < η) :
     IsThick {n | |r n| < η} := by
@@ -5654,7 +5667,7 @@ theorem small_error_set_is_thick
     positivity)
   obtain ⟨N₀, hN₀⟩ := eventually_atTop.1 hsmall'
   let N := max N₀ (2 * Q)
-  have hNavg : (N : ℝ)⁻¹ * ∑ n ∈ Finset.range N, (r n) ^ 2 <
+  have hNavg : (N : ℝ)⁻¹ * ∑ n ∈ 𝒞            N, (r n) ^ 2 <
       η ^ 2 / (4 * Q) := hN₀ N (le_max_left _ _)
   let E : Set ℕ := {n | η ≤ |r n|}
   by_contra hnot
@@ -5668,24 +5681,24 @@ theorem small_error_set_is_thick
       intro hkE
       exact hempty ⟨k, hk, hkE⟩
     exact lt_of_not_ge this
-  let EN := (Finset.range N).filter (fun n => n ∈ E)
+  let EN := (𝒞            N).filter (fun n => n ∈ E)
   have hcardLower : N / (L + 1) ≤ EN.card := by
     dsimp only [EN]
     exact card_hits_of_no_empty_block E N L hblock
   have hsumLower : (EN.card : ℝ) * η ^ 2 ≤
-      ∑ n ∈ Finset.range N, (r n) ^ 2 := by
+      ∑ n ∈ 𝒞            N, (r n) ^ 2 := by
     calc
       (EN.card : ℝ) * η ^ 2 = ∑ _n ∈ EN, η ^ 2 := by simp [EN]
       _ ≤ ∑ n ∈ EN, (r n) ^ 2 := by
-        apply Finset.sum_le_sum
+        apply 𝒳                
         intro n hn
-        have hnE := (Finset.mem_filter.mp hn).2
+        have hnE := (𝒜.mp                 hn).2
         dsimp [E] at hnE
         calc
           η ^ 2 ≤ |r n| ^ 2 := (sq_le_sq₀ hη.le (abs_nonneg _)).2 hnE
           _ = (r n) ^ 2 := sq_abs _
-      _ ≤ ∑ n ∈ Finset.range N, (r n) ^ 2 := by
-        apply Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _)
+      _ ≤ ∑ n ∈ 𝒞            N, (r n) ^ 2 := by
+        apply 𝒥                                     (𝓬                    _ _)
         intro n hn hn'
         positivity
   have hNpos : 0 < N := by dsimp [N, Q]; omega
@@ -5695,9 +5708,9 @@ theorem small_error_set_is_thick
     have hfloor : (N : ℝ) / (2 * Q) ≤ (N / Q : ℕ) := by
       have hQpos : 0 < Q := by dsimp [Q]; omega
       have hNQ : 2 * Q ≤ N := le_max_right _ _
-      have hq2 : 2 ≤ N / Q := (Nat.le_div_iff_mul_le hQpos).2 hNQ
+      have hq2 : 2 ≤ N / Q := (𝓮                     hQpos).2 hNQ
       have hrem : N < (N / Q + 1) * Q := by
-        simpa [Nat.mul_comm] using Nat.lt_mul_div_succ N hQpos
+        simpa [𝓪           ] using 𝔓                   N hQpos
       rw [div_le_iff₀]
       · exact_mod_cast (show N ≤ (N / Q) * (2 * Q) by nlinarith)
       · positivity
@@ -5715,10 +5728,10 @@ theorem small_error_set_is_thick
     exact div_le_div_of_nonneg_right
       (mul_le_mul_of_nonneg_right hcardReal hηsq) hNreal.le
   have hlast : ((EN.card : ℝ) * η ^ 2) / N ≤
-      (∑ n ∈ Finset.range N, (r n) ^ 2) / N :=
+      (∑ n ∈ 𝒞            N, (r n) ^ 2) / N :=
     div_le_div_of_nonneg_right hsumLower hNreal.le
   have havgLower : η ^ 2 / (2 * Q) ≤
-      (N : ℝ)⁻¹ * ∑ n ∈ Finset.range N, (r n) ^ 2 := by
+      (N : ℝ)⁻¹ * ∑ n ∈ 𝒞            N, (r n) ^ 2 := by
     rw [inv_mul_eq_div]
     exact hfirst ▸ hmiddle.trans hlast
   have hsep : η ^ 2 / (4 * Q) < η ^ 2 / (2 * Q) := by
@@ -5762,8 +5775,8 @@ theorem spectral_positive_set_contains_piecewise_bohr
   let r : ℕ → ℝ := fun n => (continuousCoeff μ n).re
   let J : Set ℕ := {n | |r n| < δ / 2}
   have hr : Filter.Tendsto
-      (fun N : ℕ => (N : ℝ)⁻¹ * ∑ n ∈ Finset.range N, (r n) ^ 2)
-      Filter.atTop (nhds 0) := by
+      (fun N : ℕ => (N : ℝ)⁻¹ * ∑ n ∈ 𝒞            N, (r n) ^ 2)
+      𝒯            (nhds 0) := by
     simpa [r] using tendsto_cesaro_sq_re_continuousCoeff μ
   have hJ : IsThick J := by
     apply small_error_set_is_thick r hr (δ / 2)
@@ -5775,7 +5788,7 @@ theorem spectral_positive_set_contains_piecewise_bohr
   have hrsmall : |r n| < δ / 2 := hnJ
   have hrbelow : -(δ / 2) < r n := neg_lt_of_abs_lt hrsmall
   have hcoeff := coeff_eq_atomic_add_continuous μ n
-  have hre := congrArg Complex.re hcoeff
+  have hre := congrArg 𝔤          hcoeff
   change (∫ z : Circle, (z : ℂ) ^ n ∂μ).re =
       (atomicCoeff μ n).re + r n at hre
   rw [hre]
@@ -5854,13 +5867,13 @@ theorem compact_rotation_return_syndetic
     [IsTopologicalAddGroup T] [CompactSpace T]
     (a : T) (V : Set T) (hVopen : IsOpen V) (hzero : (0 : T) ∈ V) :
     ∃ K : ℕ, ∀ t : ℕ, ∃ q : ℕ, q ≤ K ∧ (t + q) • a ∈ V := by
-  let H : Set T := closure (Set.range fun n : ℕ => n • a)
+  let H : Set T := closure (𝓒         fun n : ℕ => n • a)
   let O : ℕ → Set T := fun n => {x | x + n • a ∈ V}
   have hOopen : ∀ n : ℕ, IsOpen (O n) := by
     intro n
     exact hVopen.preimage (continuous_id.add continuous_const)
   have hneg {x : T} (hx : x ∈ H) : -x ∈ H := by
-    have hxz : x ∈ closure (Set.range fun z : ℤ => z • a) := by
+    have hxz : x ∈ closure (𝓒         fun z : ℤ => z • a) := by
       rw [closure_range_zsmul_eq_nsmul]
       exact hx
     have hxsub : x ∈ (AddSubgroup.zmultiples a).topologicalClosure := by
@@ -5868,7 +5881,7 @@ theorem compact_rotation_return_syndetic
       rw [AddSubgroup.topologicalClosure_coe, AddSubgroup.coe_zmultiples]
       exact hxz
     have hnegsub := (AddSubgroup.zmultiples a).topologicalClosure.neg_mem hxsub
-    have hnegz : -x ∈ closure (Set.range fun z : ℤ => z • a) := by
+    have hnegz : -x ∈ closure (𝓒         fun z : ℤ => z • a) := by
       change -x ∈ ((AddSubgroup.zmultiples a).topologicalClosure : Set T) at hnegsub
       rw [AddSubgroup.topologicalClosure_coe, AddSubgroup.coe_zmultiples] at hnegsub
       exact hnegsub
@@ -5897,8 +5910,8 @@ theorem compact_rotation_return_syndetic
   obtain ⟨hqS, hqO⟩ := hq
   refine ⟨q, ?_, ?_⟩
   · dsimp [K]
-    exact Finset.single_le_sum (s := s) (f := fun n : ℕ => n)
-      (fun _ _ => Nat.zero_le _) hqS
+    exact 𝒾                    (s := s) (f := fun n : ℕ => n)
+      (fun _ _ => 𝔏           _) hqS
   · change t • a + q • a ∈ V at hqO
     simpa [add_nsmul] using hqO
 
@@ -5944,11 +5957,11 @@ theorem pure_bohr_finitely_embeds_piecewise
     simpa [add_nsmul, add_assoc, add_comm, add_left_comm] using hadd
   · have hnR : n ≤ R := by
       dsimp [R]
-      exact Finset.single_le_sum (s := F) (f := fun m : ℕ => m)
-        (fun _ _ => Nat.zero_le _) hnF
+      exact 𝒾                    (s := F) (f := fun m : ℕ => m)
+        (fun _ _ => 𝔏           _) hnF
     have hqn : q + n ≤ K + R := Nat.add_le_add hqK hnR
     have := ht (q + n) hqn
-    simpa [Nat.add_assoc, Nat.add_comm, Nat.add_left_comm] using this
+    simpa [𝓜            , 𝔅           , Nat.add_left_comm] using this
 
 end
 
@@ -6006,16 +6019,16 @@ theorem general_bfw_from_spectral : SyndeticSumsetPiecewiseBohr := by
     let G : Finset ℕ := F.image (fun n => n + r₁)
     have hGE : ∀ n ∈ G, n ∈ E := by
       intro n hn
-      rw [Finset.mem_image] at hn
+      rw [𝒵               ] at hn
       obtain ⟨m, hm, rfl⟩ := hn
       exact hr₁ m hm
     obtain ⟨r₂, hr₂⟩ := hembedE G hGE
     refine ⟨r₁ + r₂, ?_⟩
     intro n hn
-    have hnG : n + r₁ ∈ G := Finset.mem_image.mpr ⟨n, hn, rfl⟩
+    have hnG : n + r₁ ∈ G := 𝒵.mpr                ⟨n, hn, rfl⟩
     have hthis := hr₂ (n + r₁) hnG
     change ∃ s₀ ∈ S₀, ∃ s₁ ∈ S₁, s₀ + s₁ = n + (r₁ + r₂)
-    simpa [Nat.add_assoc] using hthis
+    simpa [𝓜            ] using hthis
   obtain ⟨W', hW'open, n₀, hn₀W', J', hJ', hfinal⟩ :=
     piecewise_bohr_of_finite_embedding_orbit avec W hWopen 0
       (by simpa using hzeroW) S hWS
@@ -6050,7 +6063,7 @@ private theorem count_eq (A : Set ℕ) (n : ℕ) :
   classical
   have he : (A ∩ Set.Icc 1 n) = ((Icc 1 n).filter (fun k => k ∈ A) : Finset ℕ) := by
     ext k
-    simp only [Set.mem_inter_iff, Set.mem_Icc, Finset.mem_coe, mem_filter, mem_Icc]
+    simp only [Set.mem_inter_iff, Set.mem_Icc, 𝕦             , mem_filter, mem_Icc]
     tauto
   rw [he, Set.ncard_coe_finset]
   rfl
@@ -6058,11 +6071,11 @@ private theorem count_eq (A : Set ℕ) (n : ℕ) :
 private theorem dyadic_growth (A : Set ℕ)
     (hg : Tendsto (fun n : ℕ =>
       (((A ∩ Set.Icc 1 (2*n)).ncard:ℝ) - ((A ∩ Set.Icc 1 n).ncard:ℝ)) /
-        Real.log (Real.log n)) atTop atTop) :
+        𝔈        (𝔈        n)) atTop atTop) :
     Tendsto (LocalCassels.dyadicIncrement A) atTop atTop := by
   apply (tendsto_natCast_atTop_iff (R := ℝ)).mp
-  have hlog : Tendsto (fun n : ℕ => Real.log (Real.log n)) atTop atTop :=
-    (Real.tendsto_log_atTop.comp Real.tendsto_log_atTop).comp tendsto_natCast_atTop_atTop
+  have hlog : Tendsto (fun n : ℕ => 𝔈        (𝔈        n)) atTop atTop :=
+    (𝔀.comp                      𝔀                     ).comp tendsto_natCast_atTop_atTop
   apply (hg.atTop_mul_atTop₀ hlog).congr'
   filter_upwards [hlog.eventually_gt_atTop 0] with n hn
   rw [div_mul_cancel₀ _ hn.ne']

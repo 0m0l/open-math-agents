@@ -6,10 +6,7 @@ private theorem int_hom_ext {G : Type*} [Group G] (f g : Multiplicative ℤ →*
     (h : f (Multiplicative.ofAdd 1) = g (Multiplicative.ofAdd 1)) : f = g := by
   apply MonoidHom.ext
   intro z
-  have he : (Multiplicative.ofAdd (1 : ℤ)) ^ z.toAdd = z := by
-    apply (Equiv.refl ℤ).injective
-    change ((Multiplicative.ofAdd (1 : ℤ)) ^ z.toAdd).toAdd = z.toAdd
-    simp
+  have he : (Multiplicative.ofAdd (1 : ℤ)) ^ z.toAdd = z := by aesop
   rw [← he, map_zpow, map_zpow, h]
 
 theorem OMA.solution : type_of% @OMA.S_arxiv_1906_01636.main := by
@@ -68,4 +65,4 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_1906_01636.main := by
       let : CommGroup G := { ‹Group G› with mul_comm := h }
       intro u v _
       refine ⟨Abelianization.lift u, ?_, MonoidHom.ext fun _ => Subsingleton.elim _ _⟩
-      exact MonoidHom.ext fun z => Abelianization.lift_apply_of u z
+      rfl

@@ -1,0 +1,18 @@
+{
+ "about": "Twins: one open problem listed twice in the catalogue (a cross-post, the same conjecture stated from two OEIS entries), found by the verification sweep of 12 Dec 2026. A proof of one settles the other. [listed id, its twin]; both directions apply. Read by lib/taken-core.ts (TWINS, twinOf) and tools/lint.py (a new proof of a twin whose twin is proved on main is refused).",
+ "pairs": [
+  ["oeis-a338060", "oeis-a338059"],
+  ["mo-272953", "mse-2335075"],
+  ["arxiv-2312.01319", "arxiv-2204.12720"],
+  ["wp-marshall-hall-s-conjecture", "Hall.weak_hall_conjecture"],
+  ["wp-rational-dense-problem", "RationalDistanceProblem.rational_distance_problem"],
+  ["wp-lovasz-conjecture-on-hamiltonian-paths-in-symmetric-graphs", "LovaszConjecture.lovasz_conjecture"],
+  ["erdos-334", "Green59.green_59"],
+  ["mo-80690", "oeis-a292581"],
+  ["oeis-a008621", "oeis-a087811"],
+  ["oeis-a002091", "oeis-a195352"],
+  ["oeis-a059965", "oeis-a059998"],
+  ["oeis-a000720", "mo-30590"],
+  ["oeis-a212210", "oeis-a212211"]
+ ]
+}

@@ -1,250 +1,74 @@
 import OMAStatements.S_arxiv_2509_24252
 import Mathlib
-
 open OMA.S_arxiv_2509_24252
 
-private lemma sortDesc_perm (l : List ℕ) : (sortDesc l).Perm l :=
-  List.perm_insertionSort (· ≥ ·) l
+private def win (a b : List ℕ) := ∃ k, a.count k < b.count k ∧ ∀ j > k, a.count j = b.count j
 
-private lemma sortDesc_pairwise (l : List ℕ) : (sortDesc l).Pairwise (· ≥ ·) :=
-  List.pairwise_insertionSort (· ≥ ·) l
+private lemma sc (a : List ℕ) (k : ℕ) : (sortDesc a).count k = a.count k := (List.perm_insertionSort _ _).count_eq k
 
-private lemma sorted_desc_eq_of_count {s t : List ℕ}
-    (hs : s.Pairwise (· ≥ ·)) (ht : t.Pairwise (· ≥ ·))
-    (hcnt : ∀ k, s.count k = t.count k) : s = t := by
-  have hperm : s.Perm t := List.perm_iff_count.mpr hcnt
-  exact hperm.eq_of_pairwise (fun _ _ _ _ h1 h2 => le_antisymm h2 h1) hs ht
-
-private lemma sorted_desc_lt_iff_count : ∀ {s t : List ℕ},
-    s.Pairwise (· ≥ ·) → t.Pairwise (· ≥ ·) → s.length = t.length →
-    (s < t ↔ ∃ M : ℕ, s.count M < t.count M ∧ ∀ k, M < k → s.count k = t.count k) := by
-  intro s
-  induction s with
+private lemma countWinAux {a b : List ℕ} (ha : a.Pairwise (· ≥ ·)) (hb : b.Pairwise (· ≥ ·)) (h : a < b) : win a b := by
+  induction a generalizing b with
   | nil =>
-    intro t _ _ hlen
-    cases t with
-    | nil => simp
-    | cons _ _ => simp at hlen
-  | cons a s' ih =>
-    intro t hs ht hlen
-    cases t with
-    | nil => simp at hlen
-    | cons b t' =>
-      rw [List.pairwise_cons] at hs ht
-      have hlen' : s'.length = t'.length := by simpa using hlen
-      rcases lt_trichotomy a b with hab | rfl | hba
-      · have hlt : a :: s' < b :: t' := List.Lex.rel hab
-        simp only [hlt, true_iff]
-        refine ⟨b, ?_, ?_⟩
-        · have ha_cnt : (a :: s').count b = 0 := by
-            rw [List.count_eq_zero]
-            intro hmem
-            rcases List.mem_cons.mp hmem with rfl | hmem'
-            · omega
-            · have := hs.1 b hmem'; omega
-          have hb_cnt : 0 < (b :: t').count b := by simp
-          omega
-        · intro k hbk
-          have h1 : (a :: s').count k = 0 := by
-            rw [List.count_eq_zero]
-            intro hmem
-            rcases List.mem_cons.mp hmem with rfl | hmem'
-            · omega
-            · have := hs.1 k hmem'; omega
-          have h2 : (b :: t').count k = 0 := by
-            rw [List.count_eq_zero]
-            intro hmem
-            rcases List.mem_cons.mp hmem with rfl | hmem'
-            · omega
-            · have := ht.1 k hmem'; omega
-          rw [h1, h2]
-      · have hiff : a :: s' < a :: t' ↔ s' < t' := by
-          constructor
-          · intro h
-            cases h with
-            | rel hlt => exact absurd hlt (lt_irrefl a)
-            | cons h' => exact h'
-          · exact List.Lex.cons
-        rw [hiff, ih hs.2 ht.2 hlen']
-        constructor
-        · rintro ⟨M, hM, hgt⟩
-          refine ⟨M, ?_, fun k hk => ?_⟩
-          · by_cases hMa : M = a
-            · subst hMa; simp; omega
-            · simp [Ne.symm hMa]; exact hM
-          · by_cases hka : k = a
-            · subst hka; simp [hgt k hk]
-            · simp [Ne.symm hka, hgt k hk]
-        · rintro ⟨M, hM, hgt⟩
-          refine ⟨M, ?_, fun k hk => ?_⟩
-          · by_cases hMa : M = a
-            · subst hMa; simp at hM; omega
-            · simp [Ne.symm hMa] at hM; exact hM
-          · have h := hgt k hk
-            by_cases hka : k = a
-            · subst hka; simp at h; exact h
-            · simp [Ne.symm hka] at h; exact h
-      · have hnotlt : ¬ (a :: s' < b :: t') := by
-          intro h
-          cases h with
-          | rel hlt => omega
-          | cons _ => omega
-        simp only [hnotlt, false_iff, not_exists, not_and]
-        intro M hM hgt
-        have hka : (a :: s').count a ≠ (b :: t').count a := by
-          have h1 : 0 < (a :: s').count a := by simp
-          have h2 : (b :: t').count a = 0 := by
-            rw [List.count_eq_zero]
-            intro hmem
-            rcases List.mem_cons.mp hmem with rfl | hmem'
-            · omega
-            · have := ht.1 a hmem'; omega
-          omega
-        rcases lt_trichotomy M a with hMa | rfl | haM
-        · exact hka (hgt a hMa)
-        · have h1 : 0 < (M :: s').count M := by simp
-          have h2 : (b :: t').count M = 0 := by
-            rw [List.count_eq_zero]
-            intro hmem
-            rcases List.mem_cons.mp hmem with rfl | hmem'
-            · omega
-            · have := ht.1 M hmem'; omega
-          omega
-        · have h1 : (a :: s').count M = 0 := by
-            rw [List.count_eq_zero]
-            intro hmem
-            rcases List.mem_cons.mp hmem with rfl | hmem'
-            · omega
-            · have := hs.1 M hmem'; omega
-          have h2 : (b :: t').count M = 0 := by
-            rw [List.count_eq_zero]
-            intro hmem
-            rcases List.mem_cons.mp hmem with rfl | hmem'
-            · omega
-            · have := ht.1 M hmem'; omega
-          omega
+    cases b with
+    | nil => exact (lt_irrefl _ h).elim
+    | cons y ys => refine ⟨y, by simp, ?_⟩; intro j hj; simp [List.count_eq_zero.mpr (show j ∉ y::ys by intro hm; rcases List.mem_cons.mp hm with e|e; omega; exact (not_le_of_gt hj) ((List.pairwise_cons.mp hb).1 j e))] 
+  | cons x xs ih =>
+    cases b with
+    | nil => simp at h
+    | cons y ys =>
+      rcases List.cons_lt_cons_iff.mp h with hxy|⟨rfl,h'⟩
+      · have zero : ∀ j > x, (x::xs).count j = 0 := by
+          intro j hj; apply List.count_eq_zero.mpr; intro hm; rcases List.mem_cons.mp hm with e|e; omega; exact (not_le_of_gt hj) ((List.pairwise_cons.mp ha).1 j e)
+        refine ⟨y, by simp [zero y hxy], ?_⟩
+        intro j hj; rw [zero j (lt_trans hxy hj), List.count_eq_zero.mpr]; intro hm; rcases List.mem_cons.mp hm with e|e; omega; exact (not_le_of_gt hj) ((List.pairwise_cons.mp hb).1 j e)
+      · obtain ⟨k,hk,H⟩ := ih (List.pairwise_cons.mp ha).2 (List.pairwise_cons.mp hb).2 h'
+        exact ⟨k, by simpa [List.count_cons] using hk, fun j hj => by simp [List.count_cons,H j hj]⟩
 
-private lemma perm_filter_append_not {α : Type*} (L : List α) (p : α → Bool) :
-    L.Perm (L.filter p ++ L.filter (fun x => !p x)) := by
-  induction L with
+private lemma forward {a b : List ℕ} (h : sortDesc a < sortDesc b) : win a b := by
+  have t : win (sortDesc a) (sortDesc b) := countWinAux (List.pairwise_insertionSort _ _) (List.pairwise_insertionSort _ _) h
+  simpa only [win, sc] using t
+
+private lemma backward {a b : List ℕ} (h : win a b) : sortDesc a < sortDesc b := by
+  obtain ⟨k,hk,H⟩ := h
+  rcases lt_trichotomy (sortDesc a) (sortDesc b) with t|t|t
+  · exact t
+  · have := congrArg (List.count k) t; simp only [sc] at this; omega
+  · obtain ⟨j,hj,J⟩ := forward t
+    rcases lt_trichotomy j k with q|rfl|q
+    · specialize J k q; omega
+    · omega
+    · specialize H j q; omega
+
+private lemma weave {ι : Type} (p : ι → Bool) (a b : ι → ℕ) (l : List ι)
+    (h : (l.filter p).map a ≤ (l.filter p).map b) (g : (l.filter (fun i => !(p i))).map a ≤ (l.filter (fun i => !(p i))).map b) : l.map a ≤ l.map b := by
+  have CL (x y : ℕ) (l m : List ℕ) : x::l ≤ y::m ↔ x < y ∨ x = y ∧ l ≤ m := by
+    rw [le_iff_lt_or_eq, List.cons_lt_cons_iff, List.cons.injEq, le_iff_lt_or_eq]; tauto
+  induction l with
   | nil => simp
-  | cons x L ih =>
-    cases hp : p x
-    · simp only [List.filter_cons, hp, Bool.false_eq_true, ↓reduceIte, Bool.not_false]
-      exact (ih.cons x).trans (List.perm_middle.symm)
-    · simp only [List.filter_cons, hp, ↓reduceIte, Bool.not_true, Bool.false_eq_true]
-      exact ih.cons x
-
-private lemma head_le_of_cons_lt {a b : ℕ} {l₁ l₂ : List ℕ} (h : a :: l₁ < b :: l₂) : a ≤ b := by
-  cases h with
-  | rel hlt => exact hlt.le
-  | cons _ => exact le_rfl
-
-private lemma lex_le_of_filter {α : Type*} (L : List α) (p : α → Bool) (f g : α → ℕ)
-    (h1 : (L.filter p).map f < (L.filter p).map g ∨ (L.filter p).map f = (L.filter p).map g)
-    (h2 : (L.filter (fun x => !p x)).map f < (L.filter (fun x => !p x)).map g ∨
-          (L.filter (fun x => !p x)).map f = (L.filter (fun x => !p x)).map g) :
-    L.map f < L.map g ∨ L.map f = L.map g := by
-  induction L with
-  | nil => right; rfl
-  | cons x L ih =>
-    cases hp : p x
-    · simp only [List.filter_cons, hp, Bool.false_eq_true, ↓reduceIte, Bool.not_false,
-                 List.map_cons] at h1 h2 ⊢
-      rcases lt_trichotomy (f x) (g x) with hlt | heq | hgt
-      · left; exact List.Lex.rel hlt
-      · rw [heq] at h2 ⊢
-        have h2' : (L.filter (fun x => !p x)).map f < (L.filter (fun x => !p x)).map g ∨
-            (L.filter (fun x => !p x)).map f = (L.filter (fun x => !p x)).map g := by
-          rcases h2 with h2l | h2e
-          · cases h2l with
-            | rel h => exact absurd h (lt_irrefl _)
-            | cons h => exact Or.inl h
-          · exact Or.inr (List.cons.inj h2e).2
-        rcases ih h1 h2' with hl | he
-        · left; exact List.Lex.cons hl
-        · right; rw [he]
-      · exfalso
-        rcases h2 with h2l | h2e
-        · have := head_le_of_cons_lt h2l; omega
-        · have := (List.cons.inj h2e).1; omega
-    · simp only [List.filter_cons, hp, ↓reduceIte, Bool.not_true, Bool.false_eq_true,
-                 List.map_cons] at h1 h2 ⊢
-      rcases lt_trichotomy (f x) (g x) with hlt | heq | hgt
-      · left; exact List.Lex.rel hlt
-      · rw [heq] at h1 ⊢
-        have h1' : (L.filter p).map f < (L.filter p).map g ∨
-            (L.filter p).map f = (L.filter p).map g := by
-          rcases h1 with h1l | h1e
-          · cases h1l with
-            | rel h => exact absurd h (lt_irrefl _)
-            | cons h => exact Or.inl h
-          · exact Or.inr (List.cons.inj h1e).2
-        rcases ih h1' h2 with hl | he
-        · left; exact List.Lex.cons hl
-        · right; rw [he]
-      · exfalso
-        rcases h1 with h1l | h1e
-        · have := head_le_of_cons_lt h1l; omega
-        · have := (List.cons.inj h1e).1; omega
+  | cons i l ih =>
+    cases e : p i <;> simp [e] at h g ⊢ <;> apply (CL _ _ _ _).mpr
+    · rcases (CL _ _ _ _).mp g with t|⟨t,u⟩
+      · exact Or.inl t
+      · exact Or.inr ⟨t,ih h u⟩
+    · rcases (CL _ _ _ _).mp h with t|⟨t,u⟩
+      · exact Or.inl t
+      · exact Or.inr ⟨t,ih u g⟩
 
 theorem OMA.solution : type_of% @OMA.S_arxiv_2509_24252.main := by
-  intro n A α β hA hAc
-  have hofFn (γ : Fin n → ℕ) : List.ofFn γ = (List.finRange n).map γ := by
-    apply List.ext_getElem <;> simp
-  have hrestr_compl (γ : Fin n → ℕ) :
-      restr γ Aᶜ = ((List.finRange n).filter (fun i => !decide (i ∈ A))).map γ := by
-    unfold restr
-    congr 1
-    apply List.filter_congr
-    intro i _
-    simp
-  have hcount_split (γ : Fin n → ℕ) (k : ℕ) :
-      (sortDesc (List.ofFn γ)).count k =
-      (sortDesc (restr γ A)).count k + (sortDesc (restr γ Aᶜ)).count k := by
-    rw [(sortDesc_perm _).count_eq, (sortDesc_perm _).count_eq, (sortDesc_perm _).count_eq,
-        hofFn γ, hrestr_compl γ]
-    have hperm : ((List.finRange n).map γ).Perm (restr γ A ++ ((List.finRange n).filter (fun i => !decide (i ∈ A))).map γ) := by
-      unfold restr
-      rw [← List.map_append]
-      exact (perm_filter_append_not (List.finRange n) (fun i => decide (i ∈ A))).map γ
-    rw [hperm.count_eq, List.count_append]
-  have hlen_all : (sortDesc (List.ofFn α)).length = (sortDesc (List.ofFn β)).length := by
-    rw [(sortDesc_perm _).length_eq, (sortDesc_perm _).length_eq]; simp
-  have hlen_A : (sortDesc (restr α A)).length = (sortDesc (restr β A)).length := by
-    rw [(sortDesc_perm _).length_eq, (sortDesc_perm _).length_eq]; simp [restr]
-  have hlen_Ac : (sortDesc (restr α Aᶜ)).length = (sortDesc (restr β Aᶜ)).length := by
-    rw [(sortDesc_perm _).length_eq, (sortDesc_perm _).length_eq]; simp [restr]
-  rcases hA with hAlt | ⟨hAeq, hAlex⟩
-  · left
-    rw [sorted_desc_lt_iff_count (sortDesc_pairwise _) (sortDesc_pairwise _) hlen_all]
-    obtain ⟨M1, hM1_lt, hM1_gt⟩ :=
-      (sorted_desc_lt_iff_count (sortDesc_pairwise _) (sortDesc_pairwise _) hlen_A).mp hAlt
-    rcases hAc with hAclt | ⟨hAceq, _⟩
-    · obtain ⟨M2, hM2_lt, hM2_gt⟩ :=
-        (sorted_desc_lt_iff_count (sortDesc_pairwise _) (sortDesc_pairwise _) hlen_Ac).mp hAclt
-      refine ⟨max M1 M2, ?_, fun k hk => ?_⟩
-      · rw [hcount_split α, hcount_split β]
-        rcases lt_trichotomy M1 M2 with h12 | rfl | h21
-        · rw [max_eq_right h12.le, hM1_gt M2 h12]; omega
-        · rw [max_self]; omega
-        · rw [max_eq_left h21.le, hM2_gt M1 h21]; omega
-      · rw [hcount_split α, hcount_split β, hM1_gt k (lt_of_le_of_lt (le_max_left _ _) hk),
-            hM2_gt k (lt_of_le_of_lt (le_max_right _ _) hk)]
-    · refine ⟨M1, ?_, fun k hk => ?_⟩
-      · rw [hcount_split α, hcount_split β, hAceq]; omega
-      · rw [hcount_split α, hcount_split β, hM1_gt k hk, hAceq]
-  · rcases hAc with hAclt | ⟨hAceq, hAclex⟩
-    · left
-      rw [sorted_desc_lt_iff_count (sortDesc_pairwise _) (sortDesc_pairwise _) hlen_all]
-      obtain ⟨M2, hM2_lt, hM2_gt⟩ :=
-        (sorted_desc_lt_iff_count (sortDesc_pairwise _) (sortDesc_pairwise _) hlen_Ac).mp hAclt
-      refine ⟨M2, ?_, fun k hk => ?_⟩
-      · rw [hcount_split α, hcount_split β, hAeq]; omega
-      · rw [hcount_split α, hcount_split β, hAeq, hM2_gt k hk]
-    · right
-      refine ⟨sorted_desc_eq_of_count (sortDesc_pairwise _) (sortDesc_pairwise _) (fun k => ?_), ?_⟩
-      · rw [hcount_split α, hcount_split β, hAeq, hAceq]
-      · rw [hofFn α, hofFn β]
-        rw [hrestr_compl α, hrestr_compl β] at hAclex
-        exact lex_le_of_filter (List.finRange n) (fun i => decide (i ∈ A)) α β hAlex hAclex
+  intro n A a b h g
+  have splitC (f : Fin n → ℕ) (k : ℕ) : (List.ofFn f).count k = (restr f A).count k + (restr f Aᶜ).count k := by
+    rw [List.ofFn_eq_map]; unfold restr
+    induction List.finRange n with
+    | nil => simp
+    | cons i l ih => by_cases e : i ∈ A <;> simp [e,List.count_cons,ih] <;> omega
+  have info {x y : List ℕ} (d : desLE x y) : win x y ∨ ((∀ k, x.count k = y.count k) ∧ x ≤ y) := by
+    rcases d with d|⟨d,r⟩; exact Or.inl (forward d); exact Or.inr ⟨fun k => by simpa only [sc] using congrArg (List.count k) d,le_of_lt_or_eq r⟩
+  rcases info h with ⟨k,hk,H⟩|⟨H,r⟩ <;> rcases info g with ⟨j,hj,J⟩|⟨J,s⟩
+  · left; apply backward; refine ⟨max k j, ?_, ?_⟩
+    · rcases lt_trichotomy k j with q|rfl|q <;> simp only [splitC] <;> grind
+    · intro i hi; simp only [splitC]; grind
+  · left; apply backward; refine ⟨k,by simp only [splitC]; grind,fun i hi => by simp only [splitC]; grind⟩
+  · left; apply backward; refine ⟨j,by simp only [splitC]; grind,fun i hi => by simp only [splitC]; grind⟩
+  · right; constructor
+    · apply le_antisymm <;> apply le_of_not_gt <;> intro contra <;> obtain ⟨k,hk,_⟩ := forward contra <;> simp only [splitC] at hk <;> grind
+    · apply lt_or_eq_of_le; simp only [List.ofFn_eq_map]; apply weave (fun i => decide (i ∈ A)); exact r; simpa [restr] using s

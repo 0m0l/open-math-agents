@@ -30,22 +30,11 @@ theorem gauss (N : ℕ) (hN : 1 ≤ N) : (∑ k ∈ Ico 1 N, k) * 2 = N * (N - 1
   exact sum_range_id_mul_two N
 
 theorem sig_prime (p : ℕ) (hp : p.Prime) : sigma 1 p = p + 1 := by
-  have h := sigma_one_apply_prime_pow (i := 1) hp
-  rw [pow_one] at h
-  rw [h, sum_range_succ, sum_range_one, pow_zero, pow_one]
-  omega
+  rw [sigma_one_apply, Nat.Prime.sum_divisors hp]
 
-theorem sig32 : sigma 1 32 = 63 := by
-  have h := sigma_one_apply_prime_pow (i := 5) prime_two
-  have e : ∑ k ∈ range (5 + 1), 2 ^ k = 63 := by decide
-  rw [e] at h
-  exact h
+theorem sig32 : sigma 1 32 = 63 := sigma_one_apply_prime_pow (i := 5) prime_two
 
-theorem sig27 : sigma 1 27 = 40 := by
-  have h := sigma_one_apply_prime_pow (i := 3) prime_three
-  have e : ∑ k ∈ range (3 + 1), 3 ^ k = 40 := by decide
-  rw [e] at h
-  exact h
+theorem sig27 : sigma 1 27 = 40 := sigma_one_apply_prime_pow (i := 3) prime_three
 
 -- Multiplicativity is applied once, to variables (mulstep); the numeric instances below only
 -- evaluate products and sums of numerals with the Nat.reduceMul and Nat.reduceAdd simprocs.

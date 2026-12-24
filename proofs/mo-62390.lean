@@ -1,7 +1,7 @@
 import OMAStatements.S_mo_62390
 import Mathlib
 
-open OMA.S_mo_62390
+open OMA.S_mo_62390 Matrix Complex
 
 private def pairing (A B : Mat 2) : ℂ :=
   4 * (star (A 0 0) * B 0 0 + star (A 0 1) * B 0 1 +
@@ -13,8 +13,8 @@ private theorem pairing_pos (A : Mat 2) (hA : A ≠ 0) : 0 < (pairing A A).re :=
       2 * ((A 0 0).re ^ 2 + (A 0 0).im ^ 2 + (A 1 1).re ^ 2 + (A 1 1).im ^ 2) +
       4 * ((A 0 1).re ^ 2 + (A 0 1).im ^ 2 + (A 1 0).re ^ 2 + (A 1 0).im ^ 2) +
       ((A 0 0).re - (A 1 1).re) ^ 2 + ((A 0 0).im - (A 1 1).im) ^ 2 := by
-    norm_num [pairing, Complex.star_def, Complex.sub_re, Complex.add_re, Complex.add_im,
-      Complex.mul_re, Complex.mul_im, Complex.conj_re, Complex.conj_im]
+    norm_num [pairing, star_def, sub_re, add_re, add_im,
+      mul_re, mul_im, conj_re, conj_im]
     ring
   by_contra! hn
   rw [hformula] at hn
@@ -70,41 +70,41 @@ private theorem pairing_ne_zero (P Q : Mat 2)
   have hQ10 : Q 1 0 = -P 1 0 := by linear_combination h10
   have hQ11 : Q 1 1 = 1 - P 1 1 := by linear_combination h11
   have hP11 : P 1 1 = 1 - P 0 0 := by linear_combination hP
-  have hdetRe := congrArg Complex.re hdet
+  have hdetRe := congrArg re hdet
   rw [hP11] at hdetRe
-  norm_num [Complex.mul_re, Complex.sub_re, Complex.sub_im] at hdetRe
+  norm_num [mul_re, sub_re, sub_im] at hdetRe
   have hformula : (pairing P Q).re =
       -1 - 4 * (((P 0 1).re - (P 1 0).re) ^ 2 +
         ((P 0 1).im + (P 1 0).im) ^ 2 + 4 * (P 0 0).im ^ 2) := by
     unfold pairing
     rw [hP, hQ, hQ00, hQ01, hQ10, hQ11, hP11]
-    norm_num [Complex.star_def, Complex.conj_re, Complex.conj_im,
-      Complex.mul_re, Complex.mul_im, Complex.neg_re, Complex.neg_im,
-      Complex.add_re, Complex.add_im, Complex.sub_re, Complex.sub_im]
+    norm_num [star_def, conj_re, conj_im,
+      mul_re, mul_im, neg_re, neg_im,
+      add_re, add_im, sub_re, sub_im]
     linear_combination 8 * hdetRe
   intro hzero
-  rw [hzero, Complex.zero_re] at hformula
+  rw [hzero, zero_re] at hformula
   nlinarith [sq_nonneg ((P 0 1).re - (P 1 0).re),
     sq_nonneg ((P 0 1).im + (P 1 0).im), sq_nonneg (P 0 0).im]
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_62390.main) := by
   intro h
   obtain ⟨X, Y, hXY, hYX, horth⟩ := h 2 form
-  let P : Mat 2 := Matrix.of fun i j => X 0 i * Y j 0
-  let Q : Mat 2 := Matrix.of fun i j => X 1 i * Y j 1
+  let P : Mat 2 := of fun i j => X 0 i * Y j 0
+  let Q : Mat 2 := of fun i j => X 1 i * Y j 1
   have hP : P 0 0 + P 1 1 = 1 := by
     have hp := congrArg (fun M : Mat 2 => M 0 0) hXY
-    simpa [P, Matrix.mul_apply, Fin.sum_univ_two] using hp
+    simpa [P, mul_apply, Fin.sum_univ_two] using hp
   have hQ : Q 0 0 + Q 1 1 = 1 := by
     have hq := congrArg (fun M : Mat 2 => M 1 1) hXY
-    simpa [Q, Matrix.mul_apply, Fin.sum_univ_two] using hq
+    simpa [Q, mul_apply, Fin.sum_univ_two] using hq
   have hsum (i j : Fin 2) : P i j + Q i j = (1 : Mat 2) j i := by
     have hp := congrArg (fun M : Mat 2 => M j i) hYX
-    simpa [P, Q, Matrix.mul_apply, Fin.sum_univ_two, mul_comm] using hp
+    simpa [P, Q, mul_apply, Fin.sum_univ_two, mul_comm] using hp
   have hdet : P 0 0 * P 1 1 = P 0 1 * P 1 0 := by
     simp [P]
     ring
   have hn := pairing_ne_zero P Q hP hQ hdet
-    (by simpa [Matrix.one_apply] using hsum 0 0) (by simpa [Matrix.one_apply] using hsum 0 1)
-    (by simpa [Matrix.one_apply] using hsum 1 0) (by simpa [Matrix.one_apply] using hsum 1 1)
+    (by simpa [one_apply] using hsum 0 0) (by simpa [one_apply] using hsum 0 1)
+    (by simpa [one_apply] using hsum 1 0) (by simpa [one_apply] using hsum 1 1)
   exact hn (horth 0 1 (by decide))

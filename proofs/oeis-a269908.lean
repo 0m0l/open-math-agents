@@ -382,39 +382,13 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a269908.main := by
     · rw [aE (j + 7), aO (j + 6), aE (j + 5), aO (j + 4), aE (j + 3), aO (j + 2), aE (j + 1), aO (j)]
       push_cast
       ring
-  · have hD : (((1 - X) ^ 4 * (1 + X) ^ 3 : PowerSeries ℚ)) = C (1 : ℚ) * X ^ 0 + C (-1 : ℚ) * X ^ 1 + C (-3 : ℚ) * X ^ 2 + C (3 : ℚ) * X ^ 3 + C (3 : ℚ) * X ^ 4 + C (-3 : ℚ) * X ^ 5 + C (-1 : ℚ) * X ^ 6 + C (1 : ℚ) * X ^ 7 := by
-      simp only [map_one, map_ofNat, map_neg]
-      ring
-    have hN : (1 + 4 * X - 2 * X ^ 2 + 32 * X ^ 3 + X ^ 4 - 4 * X ^ 5 : PowerSeries ℚ) = C (1 : ℚ) * X ^ 0 + C (4 : ℚ) * X ^ 1 + C (-2 : ℚ) * X ^ 2 + C (32 : ℚ) * X ^ 3 + C (1 : ℚ) * X ^ 4 + C (-4 : ℚ) * X ^ 5 := by
-      simp only [map_one, map_ofNat, map_neg]
-      ring
-    rw [hD, hN]
+  · have e : ∀ (c : ℕ) [c.AtLeastTwo] k (p : PowerSeries ℚ), coeff k (OfNat.ofNat c * p) = OfNat.ofNat c * coeff k p :=
+      fun c _ k p => by rw [← map_ofNat C, coeff_C_mul]
     ext n
-    simp only [mul_add, map_add, coeff_term, PowerSeries.coeff_C_mul_X_pow]
-    rcases Nat.lt_or_ge n 7 with hs | hs
-    · interval_cases n <;> norm_num [av0, av1, av2, av3, av4, av5, av6]
+    rw [show ∀ g : PowerSeries ℚ, g * (((1 - X) ^ 4 * (1 + X) ^ 3 : PowerSeries ℚ)) = g - g * X - 3 * (g * X ^ 2) + 3 * (g * X ^ 3) + 3 * (g * X ^ 4) - 3 * (g * X ^ 5) - g * X ^ 6 + g * X ^ 7 by intro; ring]
+    rcases Nat.lt_or_ge n 7 with h | h
+    · interval_cases n <;> simp [e, coeff_mul_X_pow', coeff_X_pow, coeff_X, coeff_zero_mul_X, av0, av1, av2, av3, av4, av5, av6] <;> norm_num
     · obtain ⟨m, rfl⟩ : ∃ m, n = m + 7 := ⟨n - 7, by omega⟩
-      rw [if_pos (show 0 ≤ m + 7 by omega),
-        if_pos (show 1 ≤ m + 7 by omega),
-        if_pos (show 2 ≤ m + 7 by omega),
-        if_pos (show 3 ≤ m + 7 by omega),
-        if_pos (show 4 ≤ m + 7 by omega),
-        if_pos (show 5 ≤ m + 7 by omega),
-        if_pos (show 6 ≤ m + 7 by omega),
-        if_pos (show 7 ≤ m + 7 by omega),
-        if_neg (show ¬ (m + 7 = 0) by omega),
-        if_neg (show ¬ (m + 7 = 1) by omega),
-        if_neg (show ¬ (m + 7 = 2) by omega),
-        if_neg (show ¬ (m + 7 = 3) by omega),
-        if_neg (show ¬ (m + 7 = 4) by omega),
-        if_neg (show ¬ (m + 7 = 5) by omega)]
-      rw [show m + 7 - 1 = m + 6 from by omega,
-        show m + 7 - 2 = m + 5 from by omega,
-        show m + 7 - 3 = m + 4 from by omega,
-        show m + 7 - 4 = m + 3 from by omega,
-        show m + 7 - 5 = m + 2 from by omega,
-        show m + 7 - 6 = m + 1 from by omega,
-        show m + 7 - 7 = m from by omega]
-      rw [show m + 7 - 0 = m + 7 from by omega]
+      simp [e, coeff_mul_X_pow', coeff_X_pow, coeff_X, coeff_zero_mul_X]
       have hrec := rec_gen m
       linarith

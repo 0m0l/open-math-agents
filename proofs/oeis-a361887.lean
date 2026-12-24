@@ -1,5 +1,6 @@
 import OMAStatements.S_oeis_a361887
 
+-- Original proof by @tchayen.
 namespace OMA.S_oeis_a361887
 
 open Polynomial Finset
@@ -7,7 +8,7 @@ open Polynomial Finset
 noncomputable section
 
 /-!
-## Proof of OEIS A361887: `S 1 n ∣ S 5 n`
+## Proof of OEIS A361888: `S 1 n ∣ S 5 n`
 
 We prove a stronger general theorem: for all `n m : ℕ` with `m ≤ n` and all `a b : ℕ`
 with `1 ≤ a` and `1 ≤ b`,
@@ -125,118 +126,41 @@ private lemma qInt_eq_prod_cyclotomic (n : ℕ) (hn : 0 < n) :
     qInt n = ∏ d ∈ n.divisors.erase 1, cyclotomic d ℤ :=
   (prod_cyclotomic_eq_geom_sum hn ℤ).symm
 
-private lemma div_succ_eq (N d : ℕ) (hd : 0 < d) :
-    (N + 1) / d = N / d + if d ∣ N + 1 then 1 else 0 := by
-  by_cases h : d ∣ N + 1
-  · rw [if_pos h]
-    rcases h with ⟨q, hq⟩
-    rcases q with _ | q
-    · simp at hq
-    · have h1 : (N + 1) / d = q + 1 := by rw [hq, Nat.mul_div_cancel_left (q + 1) hd]
-      have h2 : N = d * q + (d - 1) := by
-        have : d * (q + 1) = d * q + d := by ring
-        omega
-      have h3 : N / d = q := by
-        rw [h2, Nat.mul_add_div hd, Nat.div_eq_of_lt (by omega : d - 1 < d), add_zero]
-      omega
-  · rw [if_neg h]
-    have hmod : (N + 1) % d ≠ 0 := fun hz => h (Nat.dvd_of_mod_eq_zero hz)
-    have h1 := Nat.div_add_mod N d
-    have h2 := Nat.div_add_mod (N + 1) d
-    have hlt1 := Nat.mod_lt N hd
-    have hlt2 := Nat.mod_lt (N + 1) hd
-    have hdiv : N / d = (N + 1) / d := by
-      by_contra hne
-      rcases lt_or_gt_of_ne hne with hlt | hgt
-      · have hle : d * (N / d + 1) ≤ d * ((N + 1) / d) := Nat.mul_le_mul_left d hlt
-        rw [mul_add, mul_one] at hle
-        omega
-      · have hle : d * ((N + 1) / d + 1) ≤ d * (N / d) := Nat.mul_le_mul_left d hgt
-        rw [mul_add, mul_one] at hle
-        omega
-    omega
-
-private lemma qFact_eq_prod_cyclotomic :
-    ∀ N : ℕ, qFact N = ∏ d ∈ Icc 2 N, cyclotomic d ℤ ^ (N / d)
-  | 0 => by simp [qFact]
-  | N + 1 => by
-      have ih := qFact_eq_prod_cyclotomic N
-      rw [qFact, prod_range_succ, ← qFact, ih, qInt_eq_prod_cyclotomic (N + 1) (Nat.succ_pos N)]
-      have hsub : (N + 1).divisors.erase 1 = (Icc 2 (N + 1)).filter (fun d => d ∣ N + 1) := by
-        ext d
-        simp only [mem_erase, Nat.mem_divisors, mem_filter, mem_Icc]
-        constructor
-        · rintro ⟨hd1, hdvd, _⟩
-          have hdpos : 0 < d := Nat.pos_of_dvd_of_pos hdvd (Nat.succ_pos N)
-          have hdle : d ≤ N + 1 := Nat.le_of_dvd (Nat.succ_pos N) hdvd
-          exact ⟨⟨by omega, hdle⟩, hdvd⟩
-        · rintro ⟨⟨hd2, _⟩, hdvd⟩
-          exact ⟨by omega, hdvd, Nat.succ_ne_zero N⟩
-      rw [hsub]
-      have hext : ∏ d ∈ Icc 2 N, cyclotomic d ℤ ^ (N / d) =
-          ∏ d ∈ Icc 2 (N + 1), cyclotomic d ℤ ^ (N / d) := by
-        refine Finset.prod_subset (Icc_subset_Icc_right (Nat.le_succ N)) ?_
-        intro d hd hnot
-        simp only [mem_Icc] at hd hnot
-        have hd_eq : d = N + 1 := by omega
-        subst hd_eq
-        rw [Nat.div_eq_of_lt (Nat.lt_succ_self N), pow_zero]
-      rw [hext]
-      have hfilt : ∏ d ∈ (Icc 2 (N + 1)).filter (fun d => d ∣ N + 1), cyclotomic d ℤ =
-          ∏ d ∈ Icc 2 (N + 1), cyclotomic d ℤ ^ (if d ∣ N + 1 then 1 else 0) := by
-        rw [← Finset.prod_filter_mul_prod_filter_not (Icc 2 (N + 1)) (fun d => d ∣ N + 1)]
-        have h1 : ∏ d ∈ (Icc 2 (N + 1)).filter (fun d => d ∣ N + 1),
-            cyclotomic d ℤ ^ (if d ∣ N + 1 then 1 else 0) =
-            ∏ d ∈ (Icc 2 (N + 1)).filter (fun d => d ∣ N + 1), cyclotomic d ℤ := by
-          refine Finset.prod_congr rfl fun d hd => ?_
-          simp [(mem_filter.mp hd).2]
-        have h2 : ∏ d ∈ (Icc 2 (N + 1)).filter (fun d => ¬ d ∣ N + 1),
-            cyclotomic d ℤ ^ (if d ∣ N + 1 then 1 else 0) = 1 := by
-          refine Finset.prod_eq_one fun d hd => ?_
-          simp [(mem_filter.mp hd).2]
-        rw [h1, h2, mul_one]
-      rw [hfilt, ← Finset.prod_mul_distrib]
-      refine Finset.prod_congr rfl fun d hd => ?_
-      rw [← pow_add, ← div_succ_eq N d (by have := (mem_Icc.mp hd).1; omega)]
+private lemma qFact_eq_prod_cyclotomic (N : ℕ) :
+    qFact N = ∏ d ∈ Icc 2 N, cyclotomic d ℤ ^ (N / d) := by
+  unfold qFact
+  calc
+    _ = ∏ j ∈ range N, ∏ d ∈ Icc 2 N, if d ∣ j + 1 then cyclotomic d ℤ else 1 := by
+      refine prod_congr rfl fun j hj => ?_
+      rw [qInt_eq_prod_cyclotomic _ (Nat.succ_pos _), ← prod_filter]
+      congr 1
+      ext d
+      simp only [mem_erase, Nat.mem_divisors, mem_filter, mem_Icc]
+      constructor
+      · rintro ⟨hd1, hdvd, _⟩
+        have hpos := Nat.pos_of_dvd_of_pos hdvd (Nat.succ_pos j)
+        have hle := Nat.le_of_dvd (Nat.succ_pos j) hdvd
+        exact ⟨⟨by omega, hle.trans (mem_range.mp hj)⟩, hdvd⟩
+      · rintro ⟨⟨hd, _⟩, hdvd⟩
+        exact ⟨by omega, hdvd, Nat.succ_ne_zero j⟩
+    _ = _ := by
+      rw [prod_comm]
+      refine prod_congr rfl fun d _ => ?_
+      rw [← prod_filter, prod_const, Nat.card_multiples]
 
 private lemma div_sub_add_eq (n m d : ℕ) (hm : m ≤ n) (hd : 0 < d) :
     n / d = m / d + (n - m) / d + if n % d < m % d then 1 else 0 := by
-  have hm1 := Nat.div_add_mod m d
-  have hr1 := Nat.div_add_mod (n - m) d
-  have hn1 := Nat.div_add_mod n d
-  have hmlt := Nat.mod_lt m hd
-  have hrlt := Nat.mod_lt (n - m) hd
-  have hnlt := Nat.mod_lt n hd
-  by_cases hlt : m % d + (n - m) % d < d
-  · have hdiv : n / d = m / d + (n - m) / d := by
-      have hsum : d * (m / d + (n - m) / d) + (m % d + (n - m) % d) = n := by
-        rw [mul_add]; omega
-      by_contra hne
-      rcases lt_or_gt_of_ne hne with h1 | h2
-      · have hle : d * (n / d + 1) ≤ d * (m / d + (n - m) / d) := Nat.mul_le_mul_left d h1
-        rw [mul_add, mul_one] at hle
-        omega
-      · have hle : d * (m / d + (n - m) / d + 1) ≤ d * (n / d) := Nat.mul_le_mul_left d h2
-        rw [mul_add, mul_one] at hle
-        omega
-    have hmod : n % d = m % d + (n - m) % d := by
-      rw [hdiv, mul_add] at hn1; omega
-    rw [if_neg (by omega), add_zero, hdiv]
-  · have hdiv : n / d = m / d + (n - m) / d + 1 := by
-      have hsum : d * (m / d + (n - m) / d + 1) + (m % d + (n - m) % d - d) = n := by
-        rw [mul_add, mul_add, mul_one]; omega
-      by_contra hne
-      rcases lt_or_gt_of_ne hne with h1 | h2
-      · have hle : d * (n / d + 1) ≤ d * (m / d + (n - m) / d + 1) := Nat.mul_le_mul_left d h1
-        rw [mul_add, mul_one] at hle
-        omega
-      · have hle : d * (m / d + (n - m) / d + 1 + 1) ≤ d * (n / d) := Nat.mul_le_mul_left d h2
-        rw [mul_add, mul_one] at hle
-        omega
-    have hmod : n % d = m % d + (n - m) % d - d := by
-      rw [hdiv, mul_add, mul_add, mul_one] at hn1; omega
-    rw [if_pos (by omega), hdiv]
-
+  have hdiv := Nat.add_div (a := m) (b := n - m) hd
+  have hmod := Nat.add_mod m (n - m) d
+  rw [Nat.add_sub_of_le hm] at hdiv hmod
+  have hleft := Nat.mod_lt m hd
+  have hright := Nat.mod_lt (n - m) hd
+  by_cases h : d ≤ m % d + (n - m) % d
+  · have hsmall : m % d + (n - m) % d - d < d := by omega
+    rw [Nat.mod_eq_sub_mod h, Nat.mod_eq_of_lt hsmall] at hmod
+    simpa [h, show n % d < m % d by omega] using hdiv
+  · rw [Nat.mod_eq_of_lt (lt_of_not_ge h)] at hmod
+    simpa [h, show ¬ n % d < m % d by omega] using hdiv
 private lemma qBinom_eq_prod_cyclotomic (n m : ℕ) (hm : m ≤ n) :
     qBinom n m = ∏ d ∈ (Icc 2 n).filter (fun d => n % d < m % d), cyclotomic d ℤ := by
   have hext : ∀ k : ℕ, k ≤ n →
@@ -252,17 +176,9 @@ private lemma qBinom_eq_prod_cyclotomic (n m : ℕ) (hm : m ≤ n) :
     rw [hext m hm, hext (n - m) (Nat.sub_le n m), qFact_eq_prod_cyclotomic n]
     have hfilt : ∏ d ∈ (Icc 2 n).filter (fun d => n % d < m % d), cyclotomic d ℤ =
         ∏ d ∈ Icc 2 n, cyclotomic d ℤ ^ (if n % d < m % d then 1 else 0) := by
-      rw [← Finset.prod_filter_mul_prod_filter_not (Icc 2 n) (fun d => n % d < m % d)]
-      have ha : ∏ d ∈ (Icc 2 n).filter (fun d => n % d < m % d),
-          cyclotomic d ℤ ^ (if n % d < m % d then 1 else 0) =
-          ∏ d ∈ (Icc 2 n).filter (fun d => n % d < m % d), cyclotomic d ℤ := by
-        refine Finset.prod_congr rfl fun d hd => ?_
-        simp [(mem_filter.mp hd).2]
-      have hb : ∏ d ∈ (Icc 2 n).filter (fun d => ¬ n % d < m % d),
-          cyclotomic d ℤ ^ (if n % d < m % d then 1 else 0) = 1 := by
-        refine Finset.prod_eq_one fun d hd => ?_
-        simp [(mem_filter.mp hd).2]
-      rw [ha, hb, mul_one]
+      rw [prod_filter]
+      refine prod_congr rfl fun d _ => ?_
+      split_ifs <;> simp
     rw [hfilt, ← Finset.prod_mul_distrib, ← Finset.prod_mul_distrib]
     refine Finset.prod_congr rfl fun d hd => ?_
     rw [← pow_add, ← pow_add, ← div_sub_add_eq n m d hm (by have := (mem_Icc.mp hd).1; omega)]
@@ -673,39 +589,10 @@ private lemma eval_qAntiSum_eq_zero {ζ : ℂ} {d n m a b : ℕ} (hd : 2 ≤ d)
 
 private lemma monic_dvd_of_map_rat_dvd {g f : ℤ[X]} (hg : g.Monic)
     (hdvd : g.map (Int.castRingHom ℚ) ∣ f.map (Int.castRingHom ℚ)) : g ∣ f := by
-  set r := f %ₘ g
-  have hdiv : r + g * (f /ₘ g) = f := modByMonic_add_div f g
-  have hr0 : r = 0 := by
-    by_contra hrne
-    have hmap : r.map (Int.castRingHom ℚ) +
-        g.map (Int.castRingHom ℚ) * (f /ₘ g).map (Int.castRingHom ℚ) =
-        f.map (Int.castRingHom ℚ) := by
-      simpa [Polynomial.map_add, Polynomial.map_mul] using
-        congr_arg (Polynomial.map (Int.castRingHom ℚ)) hdiv
-    have hrdvd : g.map (Int.castRingHom ℚ) ∣ r.map (Int.castRingHom ℚ) := by
-      have : r.map (Int.castRingHom ℚ) =
-          f.map (Int.castRingHom ℚ) -
-            g.map (Int.castRingHom ℚ) * (f /ₘ g).map (Int.castRingHom ℚ) :=
-        eq_sub_of_add_eq hmap
-      rw [this]
-      exact dvd_sub hdvd (dvd_mul_right _ _)
-    have hrq0 : r.map (Int.castRingHom ℚ) ≠ 0 := by
-      intro h
-      exact hrne (Polynomial.map_injective (Int.castRingHom ℚ) Int.cast_injective (by simpa using h))
-    have hdeg_le : (g.map (Int.castRingHom ℚ)).natDegree ≤ (r.map (Int.castRingHom ℚ)).natDegree :=
-      Polynomial.natDegree_le_of_dvd hrdvd hrq0
-    have hdeg_g : (g.map (Int.castRingHom ℚ)).natDegree = g.natDegree :=
-      Polynomial.natDegree_map_eq_of_injective Int.cast_injective g
-    have hdeg_r : (r.map (Int.castRingHom ℚ)).natDegree = r.natDegree :=
-      Polynomial.natDegree_map_eq_of_injective Int.cast_injective r
-    by_cases hg1 : g = 1
-    · subst hg1; simp [r] at hrne
-    · have hlt : r.natDegree < g.natDegree := Polynomial.natDegree_modByMonic_lt f hg hg1
-      omega
-  refine ⟨f /ₘ g, ?_⟩
-  rw [hr0, zero_add] at hdiv
-  exact hdiv.symm
-
+  apply (modByMonic_eq_zero_iff_dvd hg).mp
+  apply Polynomial.map_injective (Int.castRingHom ℚ) Int.cast_injective
+  rw [Polynomial.map_zero, map_modByMonic _ hg]
+  exact (modByMonic_eq_zero_iff_dvd (hg.map _)).mpr hdvd
 private lemma choose_dvd_antiSum (n m a b : ℕ) (hm : m ≤ n) (ha : 1 ≤ a) (hb : 1 ≤ b) :
     (n.choose m : ℤ) ∣
       ∑ k ∈ Icc 1 m,

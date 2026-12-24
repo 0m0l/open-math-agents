@@ -1,107 +1,53 @@
 import OMAStatements.S_arxiv_1803_00416
 import Mathlib
 
-namespace OMA.P_arxiv_1803_00416
-
 open OMA.S_arxiv_1803_00416
 
-lemma gen_comm {V : Type} (G : SimpleGraph V) {u v : V} (h : G.Adj u v) :
-    (PresentedGroup.of u : ArtinGroup G) * PresentedGroup.of v
-      = PresentedGroup.of v * PresentedGroup.of u := by
-  have h1 := PresentedGroup.one_of_mem (rels := relations G) ⟨u, v, h, rfl⟩
-  simp only [map_mul, map_inv] at h1
-  exact mul_inv_eq_one.mp h1
+private lemma gc {V : Type} {G : SimpleGraph V} {u v : V} (h : G.Adj u v) : Commute (generator G u) (generator G v) := by
+  have hh := PresentedGroup.one_of_mem (rels := relations G) ⟨u,v,h,rfl⟩
+  simp only [map_mul, map_inv, mul_inv_eq_one] at hh
+  exact hh
 
-lemma lift_rel_one {V : Type} {K : Type} [Group K] (G : SimpleGraph V) (f : V → K)
-    (hf : ∀ u v, G.Adj u v → f u * f v = f v * f u) :
-    ∀ r ∈ relations G, FreeGroup.lift f r = 1 := by
-  rintro r ⟨u, v, h, rfl⟩
-  simp only [map_mul, map_inv, FreeGroup.lift_apply_of]
-  exact mul_inv_eq_one.mpr (hf u v h)
+private lemma liftExists {V T : Type} (G : SimpleGraph V) [Group T] (k : V → T) (hk : ∀ u v, G.Adj u v → Commute (k u) (k v)) : ∃ F : ArtinGroup G →* T, ∀ v, F (generator G v) = k v := by
+  have h : ∀ r ∈ relations G, FreeGroup.lift k r = 1 := by
+    rintro _ ⟨u,v,hu,rfl⟩
+    simp only [map_mul,map_inv,FreeGroup.lift_apply_of,mul_inv_eq_one]
+    exact hk u v hu
+  exact ⟨PresentedGroup.toGroup h, fun _ => PresentedGroup.toGroup.of h⟩
 
-noncomputable def phi {V W : Type} (G : SimpleGraph V) (H : SimpleGraph W) (e : G ↪g H) :
-    ArtinGroup G →* ArtinGroup H :=
-  PresentedGroup.toGroup (lift_rel_one G (fun v => (PresentedGroup.of (e v) : ArtinGroup H))
-    (fun u v h => gen_comm H (e.map_rel_iff.mpr h)))
-
-noncomputable def rhoF {V W : Type} (G : SimpleGraph V) (H : SimpleGraph W) (e : G ↪g H)
-    (w : W) : ArtinGroup G :=
-  open Classical in
-  if h : ∃ v, e v = w then PresentedGroup.of (Classical.choose h) else 1
-
-lemma rhoF_e {V W : Type} (G : SimpleGraph V) (H : SimpleGraph W) (e : G ↪g H) (v : V) :
-    rhoF G H e (e v) = PresentedGroup.of v := by
-  have h : ∃ v', e v' = e v := ⟨v, rfl⟩
-  unfold rhoF
-  rw [dif_pos h]
-  rw [e.injective (Classical.choose_spec h)]
-
-lemma rhoF_comm {V W : Type} (G : SimpleGraph V) (H : SimpleGraph W) (e : G ↪g H)
-    (a b : W) (hab : H.Adj a b) : rhoF G H e a * rhoF G H e b = rhoF G H e b * rhoF G H e a := by
-  by_cases ha : ∃ v, e v = a
-  · by_cases hb : ∃ v, e v = b
-    · obtain ⟨u, rfl⟩ := ha
-      obtain ⟨v, rfl⟩ := hb
-      rw [rhoF_e, rhoF_e]
-      exact gen_comm G (e.map_rel_iff.mp hab)
-    · have : rhoF G H e b = 1 := by unfold rhoF; rw [dif_neg hb]
-      rw [this, mul_one, one_mul]
-  · have : rhoF G H e a = 1 := by unfold rhoF; rw [dif_neg ha]
-    rw [this, mul_one, one_mul]
-
-noncomputable def rho {V W : Type} (G : SimpleGraph V) (H : SimpleGraph W) (e : G ↪g H) :
-    ArtinGroup H →* ArtinGroup G :=
-  PresentedGroup.toGroup (lift_rel_one H (rhoF G H e) (rhoF_comm G H e))
-
-lemma rho_phi {V W : Type} (G : SimpleGraph V) (H : SimpleGraph W) (e : G ↪g H) :
-    (rho G H e).comp (phi G H e) = MonoidHom.id _ := by
-  apply PresentedGroup.ext
-  intro x
-  simp only [MonoidHom.comp_apply, MonoidHom.id_apply, phi, rho, PresentedGroup.toGroup.of]
-  exact rhoF_e G H e x
-
-lemma phi_inj {V W : Type} (G : SimpleGraph V) (H : SimpleGraph W) (e : G ↪g H) :
-    Function.Injective (phi G H e) := by
-  intro a b hab
-  have h := congrArg (rho G H e) hab
-  have h2 := rho_phi G H e
-  have ha : (rho G H e) (phi G H e a) = a := by
-    rw [← MonoidHom.comp_apply, h2, MonoidHom.id_apply]
-  have hb : (rho G H e) (phi G H e b) = b := by
-    rw [← MonoidHom.comp_apply, h2, MonoidHom.id_apply]
-  rw [← ha, ← hb, h]
-
-noncomputable def vmap {V W : Type} (G : SimpleGraph V) (H : SimpleGraph W) (e : G ↪g H)
-    (a : ExtensionVertex G) : ExtensionVertex H :=
-  ⟨phi G H e a.val, by
-    obtain ⟨v, g, hg⟩ := a.property
-    refine ⟨e v, phi G H e g, ?_⟩
-    rw [hg, map_mul, map_mul, map_inv]
-    simp only [phi, generator, PresentedGroup.toGroup.of]⟩
-
-lemma vmap_inj {V W : Type} (G : SimpleGraph V) (H : SimpleGraph W) (e : G ↪g H) :
-    Function.Injective (vmap G H e) := by
-  intro a b hab
-  apply Subtype.ext
-  apply phi_inj G H e
-  exact congrArg Subtype.val hab
-
-theorem solution_main : type_of% @OMA.S_arxiv_1803_00416.main := by
-  intro V W G H e
-  refine ⟨⟨⟨vmap G H e, vmap_inj G H e⟩, ?_⟩⟩
+theorem OMA.solution : type_of% @OMA.S_arxiv_1803_00416.main := by
+  intro V W G H f
+  classical
+  obtain ⟨F,hF⟩ := liftExists G (fun v => generator H (f v)) (fun _ _ h => gc (f.map_rel_iff.mpr h))
+  let k (w : W) : ArtinGroup G := if h : ∃ v, f v = w then generator G h.choose else 1
+  have hk (v : V) : k (f v) = generator G v := by
+    dsimp [k]
+    rw [dif_pos (show ∃ x, f x = f v from ⟨v,rfl⟩)]
+    congr 1
+    apply f.injective
+    grind
+  obtain ⟨R,hR⟩ := liftExists H k (by
+    intro u v huv
+    by_cases hu : ∃ x, f x = u
+    · obtain ⟨x,rfl⟩ := hu
+      rw [hk]
+      by_cases hv : ∃ y, f y = v
+      · obtain ⟨y,rfl⟩ := hv
+        rw [hk]
+        exact gc (f.map_rel_iff.mp huv)
+      · simp [k,hv]
+    · simp [k,hu])
+  have hr : R.comp F = MonoidHom.id _ := by
+    apply PresentedGroup.ext
+    intro v
+    change R (F (generator G v)) = generator G v
+    rw [hF,hR,hk]
+  have inj : Function.Injective F := (show Function.LeftInverse R F from fun x => DFunLike.congr_fun hr x).injective
+  let m (a : ExtensionVertex G) : ExtensionVertex H := ⟨F a.val, by
+    obtain ⟨v,g,h⟩ := a.property
+    exact ⟨f v,F g,by rw [h,map_mul,map_mul,map_inv,hF]⟩⟩
+  have im : Function.Injective m := fun a b h => Subtype.ext (inj (congrArg Subtype.val h))
+  refine ⟨{ toFun := m, inj' := im, map_rel_iff' := ?_ }⟩
   intro a b
-  show (vmap G H e a ≠ vmap G H e b ∧ Commute (phi G H e a.val) (phi G H e b.val))
-    ↔ (a ≠ b ∧ Commute a.val b.val)
-  constructor
-  · rintro ⟨h1, h2⟩
-    refine ⟨fun h => h1 (by rw [h]), ?_⟩
-    apply phi_inj G H e
-    rw [map_mul, map_mul]
-    exact h2
-  · rintro ⟨h1, h2⟩
-    exact ⟨fun h => h1 (vmap_inj G H e h), h2.map (phi G H e)⟩
-
-end OMA.P_arxiv_1803_00416
-
-theorem OMA.solution : type_of% @OMA.S_arxiv_1803_00416.main :=
-  OMA.P_arxiv_1803_00416.solution_main
+  change (m a ≠ m b ∧ F a.val * F b.val = F b.val * F a.val) ↔ (a ≠ b ∧ a.val * b.val = b.val * a.val)
+  rw [← map_mul, ← map_mul, inj.eq_iff, im.ne_iff]

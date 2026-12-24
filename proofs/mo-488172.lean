@@ -1,205 +1,86 @@
 import OMAStatements.S_mo_488172
 import Mathlib
+open OMA.S_mo_488172 CelticTransfer CelticSquare CelticColors Polynomial
+open scoped Classical
 
-open OMA.S_mo_488172.CelticTransfer in
-theorem mg488_pair_len {α : Type} [DecidableEq α] : ∀ (k : ℕ) (l : List α), l.length + 1 ≤ k →
-    (pairingsAux k l).length = matchingCount l.length := by
-  intro k
-  induction k with
-  | zero => intro l h; omega
+private lemma pc {α : Type} (l : List α) (f : α → ℕ) (g : ℕ) : ((l.map (fun x => (X : ℕ[X])^(f x))).sum).coeff g = (l.filter (fun x => f x = g)).length := by
+  induction l with
+  | nil => simp
+  | cons a l ih => by_cases h : f a = g <;> simp [ih, h, Ne.symm, coeff_X_pow, Nat.add_comm, eq_comm]
+
+private lemma psum {α : Type} [DecidableEq α] (b : Finset α) (γ : α → α) (ts : List (List α)) (w : α → α) : transfer b γ ts w = ((configurations ts).map (fun ps => (X : ℕ[X])^(score b γ w ps))).sum := by
+  induction ts generalizing w with
+  | nil => simp [transfer, configurations, score]
+  | cons t ts ih =>
+    simp only [transfer, configurations, List.flatMap_def, List.map_flatten, List.sum_flatten, List.map_map, Function.comp_def, score, pow_add, ih, List.sum_map_mul_left]
+
+private lemma plen {α : Type} [DecidableEq α] (k : ℕ) (l : List α) (hk : l.length < k) : (pairingsAux k l).length = matchingCount l.length := by
+  induction k generalizing l with
+  | zero => omega
   | succ k ih =>
-    intro l h
-    match l with
-    | [] => simp [pairingsAux, matchingCount]
-    | [a] => simp [pairingsAux, matchingCount]
-    | a :: b :: ys =>
-      simp only [pairingsAux, List.length_flatMap, List.length_map]
-      have : ∀ x ∈ b :: ys, (pairingsAux k ((b :: ys).erase x)).length =
-          matchingCount ys.length := by
-        intro x hx
-        rw [ih _ (by rw [List.length_erase_of_mem hx]; simp only [List.length_cons] at h ⊢; omega),
-          List.length_erase_of_mem hx]
-        simp
-      rw [List.map_congr_left this, List.map_const', List.sum_replicate, smul_eq_mul]
-      simp [matchingCount]
+    cases l with
+    | nil => rfl
+    | cons a xs =>
+      cases xs with
+      | nil => rfl
+      | cons b ys =>
+        simp only [pairingsAux, List.length_flatMap, List.length_map, List.length_cons, matchingCount]
+        generalize hx : b :: ys = zs
+        have hh : ∀ x ∈ zs, (pairingsAux k (zs.erase x)).length = matchingCount ys.length := by
+          intro x h
+          have he := List.length_erase_of_mem h
+          have hl : zs.length = ys.length+1 := by simp [← hx]
+          rw [ih, he, hl] <;> simp_all <;> omega
+        rw [List.map_congr_left hh]
+        rw [List.map_const', List.sum_replicate]; simp [← hx]
 
-open OMA.S_mo_488172.CelticTransfer in
-theorem mg488_conf_len {α : Type} [DecidableEq α] (ts : List (List α)) :
-    (configurations ts).length = (ts.map (fun t => matchingCount t.length)).prod := by
+private noncomputable def extEqu {B C Q : Type} (f : B → C) (c : B → Q) (h : agrees f c) : Extension f c ≃ ({x : C // x ∉ Set.range f} → Q) where
+  toFun u x := u.val x.val
+  invFun u := ⟨fun x => if hx : x ∈ Set.range f then c hx.choose else u ⟨x,hx⟩, by
+    intro b; dsimp only; rw [dif_pos (Set.mem_range_self (f := f) b)]; exact h _ _ (Set.mem_range_self (f := f) b).choose_spec⟩
+  left_inv u := by
+    apply Subtype.ext; funext x; dsimp only; split_ifs with hx
+    · rw [← u.property hx.choose, hx.choose_spec]
+    · rfl
+  right_inv u := by funext x; simp [x.property]
+
+private noncomputable def colorEqu {V E B Q : Type} {P : V → Type} (edge : (v : V) → P v → E) (bd : B → E) (c : B → Q) : (Σ χ : FixedColor bd c, (v : V) → LocalMatch edge χ.val v) ≃ (Σ s : Routing P, Extension (component edge s ∘ bd) c) where
+  toFun z := by
+    let s : Routing P := fun v => (z.2 v).val
+    refine ⟨s, Quotient.lift z.1.val ?_, z.1.property⟩
+    intro a b hab
+    induction hab with
+    | rel a b h => obtain ⟨v,i,rfl,rfl⟩ := h; exact (z.2 v).property i
+    | refl => rfl
+    | symm _ _ _ ih => exact ih.symm
+    | trans _ _ _ _ _ h₁ h₂ => exact h₁.trans h₂
+  invFun z := ⟨⟨z.2.val ∘ component edge z.1,z.2.property⟩,fun v => ⟨z.1 v,fun i => congrArg z.2.val (Quotient.sound (Relation.EqvGen.rel _ _ ⟨v,i,rfl,rfl⟩))⟩⟩
+  left_inv z := rfl
+  right_inv z := by
+    apply Sigma.ext
+    · rfl
+    · apply heq_of_eq; apply Subtype.ext; funext x; induction x using Quotient.inductionOn; rfl
+
+private lemma clen {α : Type} [DecidableEq α] (ts : List (List α)) : (configurations ts).length = (ts.map (fun t => matchingCount t.length)).prod := by
   induction ts with
-  | nil => simp [configurations]
-  | cons t ts ih =>
-    simp only [configurations, List.length_flatMap, List.length_map, ih, List.map_cons,
-      List.prod_cons]
-    rw [List.map_const', List.sum_replicate, smul_eq_mul, pairings,
-      mg488_pair_len _ _ (le_refl _)]
+  | nil => rfl
+  | cons t ts ih => simp [configurations, List.length_flatMap, pairings, plen, ih, List.map_const']
 
-open Polynomial OMA.S_mo_488172.CelticTransfer in
-theorem mg488_coeff {α : Type} [DecidableEq α] (b : Finset α) (γ : α → α)
-    (ts : List (List α)) : ∀ (w : α → α) (g : ℕ), (transfer b γ ts w).coeff g =
-      ((configurations ts).filter (fun ps => score b γ w ps = g)).length := by
-  induction ts with
-  | nil =>
-    intro w g
-    simp only [transfer, configurations, score, coeff_X_pow]
-    by_cases h : g = boundaryCount b γ w
-    · subst h; simp [score]
-    · rw [if_neg h]; simp [score, Ne.symm h]
-  | cons t ts ih =>
-    intro w g
-    simp only [transfer, configurations, score]
-    rw [← lcoeff_apply, map_list_sum, List.map_map, List.filter_flatMap, List.length_flatMap]
-    congr 1
-    apply List.map_congr_left
-    intro p _
-    simp only [Function.comp_apply, lcoeff_apply, coeff_X_pow_mul', List.filter_map,
-      List.length_map]
-    split_ifs with hle
-    · rw [ih]
-      congr 1
-      apply List.filter_congr
-      intro ps _
-      have hsc : score b γ w (p :: ps) = (install w p).1 + score b γ (install w p).2 ps := rfl
-      simp only [Function.comp_apply]
-      rw [Bool.eq_iff_iff, decide_eq_true_eq, decide_eq_true_eq, hsc]
-      constructor <;> intro hh <;> omega
-    · symm
-      rw [List.length_eq_zero_iff, List.filter_eq_nil_iff]
-      intro ps _
-      have hsc : score b γ w (p :: ps) = (install w p).1 + score b γ (install w p).2 ps := rfl
-      simp only [Function.comp_apply, decide_eq_true_eq]
-      rw [hsc]
-      omega
+private lemma colors {V E B Q : Type} {P : V → Type} [Fintype V] [∀ v, Fintype (P v)] [Fintype E] [Fintype Q] (edge : (v : V) → P v → E) (bd : B → E) (c : B → Q) : (∑ χ : FixedColor bd c, ∏ v, Nat.card (LocalMatch edge χ.val v)) = ∑ s : Routing P, if agrees (component edge s ∘ bd) c then (Nat.card Q)^closedCount edge bd s else 0 := by
+  classical
+  have hc := Nat.card_congr (colorEqu edge bd c)
+  simp only [Nat.card_sigma, Nat.card_pi] at hc
+  rw [hc]; apply Finset.sum_congr rfl; intro s _
+  split_ifs with h
+  · rw [Nat.card_congr (extEqu _ _ h), Nat.card_fun]; rfl
+  · haveI : IsEmpty (Extension (component edge s ∘ bd) c) := ⟨fun u => h (fun i j hij => (u.property i).symm.trans ((congrArg u.val hij).trans (u.property j)))⟩
+    exact Nat.card_of_isEmpty
 
-open Polynomial OMA.S_mo_488172.CelticTransfer in
-theorem mg488_eval {α : Type} [DecidableEq α] (b : Finset α) (γ : α → α)
-    (ts : List (List α)) : ∀ w, (transfer b γ ts w).eval 1 = (configurations ts).length := by
-  induction ts with
-  | nil => intro w; simp [transfer, configurations]
-  | cons t ts ih =>
-    intro w
-    simp only [transfer, configurations, List.length_flatMap, List.length_map]
-    rw [← Polynomial.coe_evalRingHom, map_list_sum, List.map_map]
-    congr 1
-    apply List.map_congr_left
-    intro p _
-    simp [ih]
+private lemma squareLength (n : ℕ) : (configurations (tiles n)).length = 3^(n*n) := by
+  rw [clen]; simp [tiles, List.map_flatten, List.prod_flatten, List.map_ofFn, tile, matchingCount, pow_mul, Function.comp_def, List.prod_ofFn] <;> norm_num [matchingCount, pow_mul]
 
-open OMA.S_mo_488172 in
-theorem mg488_tiles (n : ℕ) :
-    ((CelticSquare.tiles n).map (fun t => CelticTransfer.matchingCount t.length)).prod =
-      3 ^ (n * n) := by
-  have h1 : ∀ t ∈ CelticSquare.tiles n, CelticTransfer.matchingCount t.length = 3 := by
-    intro t ht
-    simp [CelticSquare.tiles] at ht
-    obtain ⟨r, c, rfl⟩ := ht
-    simp [CelticSquare.tile, CelticTransfer.matchingCount]
-  rw [List.map_congr_left h1, List.map_const', List.prod_replicate]
-  congr 1
-  simp [CelticSquare.tiles, Function.comp_def, List.sum_ofFn]
-
-open scoped Classical in
-open OMA.S_mo_488172.CelticTransfer OMA.S_mo_488172.CelticColors in
-theorem mg488_resp {V E Q : Type} {P : V → Type} (edge : (v : V) → P v → E) (χ : E → Q)
-    (s : Routing P) (hloc : ∀ v, localOK edge χ v (s v)) (a b : E)
-    (hab : Relation.EqvGen (adjacent edge s) a b) : χ a = χ b := by
-  induction hab with
-  | rel x y hxy =>
-    obtain ⟨v, i, rfl, rfl⟩ := hxy
-    exact hloc v i
-  | refl => rfl
-  | symm x y _ ih => exact ih.symm
-  | trans x y z _ _ ih1 ih2 => exact ih1.trans ih2
-
-open scoped Classical in
-open OMA.S_mo_488172.CelticTransfer OMA.S_mo_488172.CelticColors in
-theorem mg488_lift {V E B Q : Type} {P : V → Type} [Fintype V] [∀ v, Fintype (P v)]
-    [Fintype E] [Fintype Q] (edge : (v : V) → P v → E) (bd : B → E) (c : B → Q)
-    (s : Routing P) :
-    Fintype.card {χ : FixedColor bd c // ∀ v, localOK edge χ.val v (s v)} =
-    Fintype.card {h : Component edge s → Q // ∀ b, h (component edge s (bd b)) = c b} := by
-  apply Fintype.card_congr
-  exact
-  { toFun := fun χ => ⟨Quotient.lift χ.1.1
-        (fun a b hab => mg488_resp edge χ.1.1 s χ.2 a b hab), fun b => χ.1.2 b⟩
-    invFun := fun h => ⟨⟨fun e => h.1 (component edge s e), fun b => h.2 b⟩, fun v i => by
-        show h.1 (component edge s (edge v i)) = h.1 (component edge s (edge v ((s v).val i)))
-        exact congrArg h.val (Quotient.sound (s := Relation.EqvGen.setoid (adjacent edge s))
-          (Relation.EqvGen.rel _ _
-          (show adjacent edge s (edge v i) (edge v ((s v).val i)) from ⟨v, i, rfl, rfl⟩)))⟩
-    left_inv := fun χ => rfl
-    right_inv := fun h => by
-      apply Subtype.ext; funext z
-      induction z using Quotient.ind
-      rfl }
-
-open scoped Classical in
-open OMA.S_mo_488172.CelticTransfer OMA.S_mo_488172.CelticColors in
-theorem mg488_count {V E B Q : Type} {P : V → Type} [Fintype V] [∀ v, Fintype (P v)]
-    [Fintype E] [Fintype Q] (edge : (v : V) → P v → E) (bd : B → E) (c : B → Q)
-    (s : Routing P) :
-    Fintype.card {h : Component edge s → Q // ∀ b, h (component edge s (bd b)) = c b} =
-      if agrees (component edge s ∘ bd) c then (Nat.card Q)^closedCount edge bd s else 0 := by
-  split_ifs with hag
-  · let R := Set.range (component edge s ∘ bd)
-    have e : {h : Component edge s → Q // ∀ b, h (component edge s (bd b)) = c b} ≃
-        ({z // z ∉ R} → Q) :=
-      { toFun := fun h z => h.val z.val
-        invFun := fun g => ⟨fun z => if hz : z ∈ R then c hz.choose else g ⟨z, hz⟩, fun b => by
-          have hz : component edge s (bd b) ∈ R := ⟨b, rfl⟩
-          dsimp only
-          rw [dif_pos hz]
-          exact hag _ _ hz.choose_spec⟩
-        left_inv := fun h => by
-          apply Subtype.ext; funext z
-          by_cases hz : z ∈ R
-          · simp only [dif_pos hz]
-            rw [← h.2 hz.choose]; exact congrArg h.val hz.choose_spec
-          · simp only [dif_neg hz]
-        right_inv := fun g => by
-          funext z; simp only [dif_neg z.2] }
-    rw [Fintype.card_congr e, Fintype.card_fun]
-    simp only [closedCount, Nat.card_eq_fintype_card]
-    rfl
-  · rw [Fintype.card_eq_zero_iff]
-    constructor
-    rintro ⟨h, hh⟩
-    apply hag
-    intro i j hij
-    rw [← hh i, ← hh j]
-    exact congrArg h hij
-
-open scoped Classical in
-open OMA.S_mo_488172.CelticTransfer OMA.S_mo_488172.CelticColors in
-theorem mg488_p4 : ∀ {V E B Q : Type} {P : V → Type} [Fintype V] [∀ v, Fintype (P v)] [Fintype E]
-      [Fintype Q] (edge : (v : V) → P v → E) (bd : B → E) (c : B → Q),
-      (∑ χ : FixedColor bd c, ∏ v, Nat.card (LocalMatch edge χ.val v)) =
-      ∑ s : Routing P, if agrees (component edge s ∘ bd) c then
-        (Nat.card Q)^closedCount edge bd s else 0 := by
-  intro V E B Q P _ _ _ _ edge bd c
-  have hA : ∀ χ : FixedColor bd c, ∏ v, Nat.card (LocalMatch edge χ.val v) =
-      ∑ s : Routing P, if (∀ v, localOK edge χ.val v (s v)) then 1 else 0 := by
-    intro χ
-    rw [Finset.sum_boole, ← Fintype.card_subtype]
-    simp only [Nat.card_eq_fintype_card, Nat.cast_id]
-    rw [← Fintype.card_pi]
-    exact Fintype.card_congr (Equiv.subtypePiEquivPi).symm
-  rw [Finset.sum_congr rfl (fun χ _ => hA χ), Finset.sum_comm]
-  apply Finset.sum_congr rfl
-  intro s _
-  rw [← mg488_count edge bd c s, ← mg488_lift edge bd c s, Fintype.card_subtype,
-    Finset.sum_boole]
-  simp
-
-open scoped Classical in
-open OMA.S_mo_488172 OMA.S_mo_488172.CelticTransfer OMA.S_mo_488172.CelticColors in
 theorem OMA.solution : type_of% @OMA.S_mo_488172.main := by
-  refine ⟨?_, ?_, ?_, mg488_p4⟩
-  · intro n g
-    rw [CelticSquare.distribution, mg488_coeff, mg488_conf_len, mg488_tiles]
-    push_cast
-    rfl
-  · intro n
-    rw [CelticSquare.distribution, mg488_eval, mg488_conf_len, mg488_tiles]
-  · intro α _ b γ w ts g
-    exact ⟨mg488_coeff b γ ts w g, mg488_conf_len ts⟩
+  refine ⟨?_, ?_, ?_, @colors⟩
+  · intro n g; rw [distribution, psum, pc, squareLength]; norm_cast
+  · intro n; rw [distribution, psum, ← squareLength]; generalize configurations (tiles n) = l; induction l with | nil => simp | cons a l ih => simp [ih, Nat.add_comm]
+  · intro α _ b γ w ts g; rw [psum, pc]; exact ⟨rfl, clen ts⟩

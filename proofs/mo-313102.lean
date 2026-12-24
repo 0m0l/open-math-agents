@@ -15,7 +15,7 @@ the membership pattern `τ : Ω₁ → (Fin n → Bool)`, so `G ⊗ H` is the pu
 set in every `G ⊗ F_u` (`u > t`) has image whose sections lie in every `F_u`, hence in `F_t`.
 -/
 
-namespace OMA.P_mo_313102
+section
 
 open MeasureTheory OMA.S_mo_313102 Classical
 open scoped NNReal
@@ -73,11 +73,7 @@ lemma measurableSet_prodSigma_iff (H : MeasurableSpace Ω₂) (B : Set ((Fin n �
     rw [this]
     exact MeasurableSet.iUnion fun b => (MeasurableSet.prod trivial (h b))
 
-theorem solution :
-    ∀ (Ω₁ Ω₂ : Type) (n : ℕ) (s : Fin n → Set Ω₁) (F : ℝ≥0 → MeasurableSpace Ω₂),
-      Monotone F → (∀ t, F t = ⨅ u > t, F u) →
-        let G : MeasurableSpace Ω₁ := generateFrom (range s)
-        ∀ t, prodSigma G (F t) = ⨅ u > t, prodSigma G (F u) := by
+theorem OMA.solution : type_of% @OMA.S_mo_313102.main := by
   intro Ω₁ Ω₂ n s F hmono hrc G t
   simp only [G, generateFrom_eq_comap, prodSigma_comap]
   apply le_antisymm
@@ -103,6 +99,4 @@ theorem solution :
       exact (measurableSet_prodSigma_iff (F u) _).mp (hB.inter hR) b
     · rw [← hB₀, preimage_image_preimage]
 
-end OMA.P_mo_313102
-
-theorem OMA.solution : type_of% @OMA.S_mo_313102.main := OMA.P_mo_313102.solution
+end

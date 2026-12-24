@@ -13,8 +13,7 @@ Both sides have closed forms: `∫ sin ^ 2` is given by `integral_sin_sq`, the v
 
 open Real SatoTateConjecture
 
-theorem st_mass : ∀ a b : ℝ, -1 ≤ a → a ≤ b → b ≤ 1 →
-    2 / π * (∫ θ in arccos b..arccos a, sin θ ^ 2) = satoTateMeasure a b := by
+theorem OMA.solution : OMA.R_SatoTateConjecture_satoTate_conjecture_R1.H2 := by
   intro a b ha hab hb
   have ha1 : a ≤ 1 := hab.trans hb
   have hb1 : -1 ≤ b := ha.trans hab
@@ -24,5 +23,3 @@ theorem st_mass : ∀ a b : ℝ, -1 ≤ a → a ≤ b → b ≤ 1 →
   rw [arcsin_eq_pi_div_two_sub_arccos, arcsin_eq_pi_div_two_sub_arccos]
   field_simp
   ring
-
-theorem OMA.solution : OMA.R_SatoTateConjecture_satoTate_conjecture_R1.H2 := st_mass

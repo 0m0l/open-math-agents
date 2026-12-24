@@ -96,9 +96,7 @@ private lemma mPlus_empty : mPlus ∅ = 0 := by
   have hconst : cesaro ∅ = fun _ => (0 : ℝ) := by
     funext N
     simp [cesaro]
-  have hlim : Tendsto (cesaro ∅) (Filter.hyperfilter ℕ : Filter ℕ) (nhds 0) := by
-    rw [hconst]
-    exact tendsto_const_nhds
+  have hlim : Tendsto (cesaro ∅) (Filter.hyperfilter ℕ : Filter ℕ) (nhds 0) := by simp_all
   exact tendsto_nhds_unique (tendsto_cesaro_mPlus ∅) hlim
 
 private lemma mPlus_univ : mPlus Set.univ = 1 := by
@@ -106,9 +104,7 @@ private lemma mPlus_univ : mPlus Set.univ = 1 := by
     funext N
     have hpos : (N + 1 : ℝ) ≠ 0 := by positivity
     simp [cesaro, hpos]
-  have hlim : Tendsto (cesaro Set.univ) (Filter.hyperfilter ℕ : Filter ℕ) (nhds 1) := by
-    rw [hconst]
-    exact tendsto_const_nhds
+  have hlim : Tendsto (cesaro Set.univ) (Filter.hyperfilter ℕ : Filter ℕ) (nhds 1) := by simp_all
   exact tendsto_nhds_unique (tendsto_cesaro_mPlus Set.univ) hlim
 
 private lemma mPlus_nonneg_int : mPlus {n : ℤ | 0 ≤ n} = 1 := by
@@ -116,9 +112,7 @@ private lemma mPlus_nonneg_int : mPlus {n : ℤ | 0 ≤ n} = 1 := by
     funext N
     have hpos : (N + 1 : ℝ) ≠ 0 := by positivity
     simp [cesaro, hpos]
-  have hlim : Tendsto (cesaro {n : ℤ | 0 ≤ n}) (Filter.hyperfilter ℕ : Filter ℕ) (nhds 1) := by
-    rw [hconst]
-    exact tendsto_const_nhds
+  have hlim : Tendsto (cesaro {n : ℤ | 0 ≤ n}) (Filter.hyperfilter ℕ : Filter ℕ) (nhds 1) := by simp_all
   exact tendsto_nhds_unique (tendsto_cesaro_mPlus {n : ℤ | 0 ≤ n}) hlim
 
 private lemma mPlus_add_disjoint (A B : Set ℤ) (hAB : Disjoint A B) :
@@ -130,9 +124,8 @@ private lemma mPlus_add_disjoint (A B : Set ℤ) (hAB : Disjoint A B) :
     congr 1
     refine Finset.sum_congr rfl fun k _ => ?_
     by_cases hA : (k : ℤ) ∈ A
-    · have hB : (k : ℤ) ∉ B := Set.disjoint_left.mp hAB hA
-      simp [hA, hB]
-    · by_cases hB : (k : ℤ) ∈ B <;> simp [hA, hB]
+    · grind
+    · grind
   have hlim :
       Tendsto (cesaro (A ∪ B)) (Filter.hyperfilter ℕ : Filter ℕ) (nhds (mPlus A + mPlus B)) := by
     have hsum := (tendsto_cesaro_mPlus A).add (tendsto_cesaro_mPlus B)
@@ -165,8 +158,8 @@ private lemma mPlus_shift_one (S : Set ℤ) :
       rw [h1, htel]
     rw [hsub, abs_div, abs_of_pos hpos]
     refine div_le_div_of_nonneg_right ?_ hpos.le
-    have hf1 : 0 ≤ f (N + 1) ∧ f (N + 1) ≤ 1 := by simp only [f]; split_ifs <;> norm_num
-    have hf0 : 0 ≤ f 0 ∧ f 0 ≤ 1 := by simp only [f]; split_ifs <;> norm_num
+    have hf1 : 0 ≤ f (N + 1) ∧ f (N + 1) ≤ 1 := by grind
+    have hf0 : 0 ≤ f 0 ∧ f 0 ≤ 1 := by grind
     rw [abs_le]
     constructor <;> linarith
   have hzero_atTop :
@@ -264,10 +257,7 @@ private lemma lamDInf_left_invariant (g : DInf) (S : Set DInf) :
       ext n
       show dr a' * dr n ∈ S ↔ dr (n + a') ∈ S
       rw [dr_mul_dr, add_comm]
-    have h2 : {n : ℤ | dr a' * dsr n ∈ S} = (fun n : ℤ => n + (-a')) ⁻¹' {n : ℤ | dsr n ∈ S} := by
-      ext n
-      show dr a' * dsr n ∈ S ↔ dsr (n + -a') ∈ S
-      rw [dr_mul_dsr, sub_eq_add_neg]
+    have h2 : {n : ℤ | dr a' * dsr n ∈ S} = (fun n : ℤ => n + (-a')) ⁻¹' {n : ℤ | dsr n ∈ S} := by rfl
     rw [h1, h2, mPlus_shift, mPlus_shift]
   | sr a =>
     let a' : ℤ := a
@@ -279,10 +269,7 @@ private lemma lamDInf_left_invariant (g : DInf) (S : Set DInf) :
       ext n
       show dsr a' * dr n ∈ S ↔ dsr (n + a') ∈ S
       rw [dsr_mul_dr, add_comm]
-    have h2 : {n : ℤ | dsr a' * dsr n ∈ S} = (fun n : ℤ => n + (-a')) ⁻¹' {n : ℤ | dr n ∈ S} := by
-      ext n
-      show dsr a' * dsr n ∈ S ↔ dr (n + -a') ∈ S
-      rw [dsr_mul_dsr, sub_eq_add_neg]
+    have h2 : {n : ℤ | dsr a' * dsr n ∈ S} = (fun n : ℤ => n + (-a')) ⁻¹' {n : ℤ | dr n ∈ S} := by rfl
     rw [h1, h2, mPlus_shift, mPlus_shift, add_comm]
 
 private lemma dInf_fg : Group.FG DInf := by
@@ -381,10 +368,8 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_97254.main) := by
         Set.indicator {q : DInf × DInf | q.1 * s * q.2 ∈ setE} (fun _ => (1 : ℝ)) := by
       funext p
       by_cases hp : p.1 * s * p.2 ∈ setE
-      · have hp' : p ∈ {q : DInf × DInf | q.1 * s * q.2 ∈ setE} := hp
-        simp [f, Set.indicator_of_mem hp, Set.indicator_of_mem hp']
-      · have hp' : p ∉ {q : DInf × DInf | q.1 * s * q.2 ∈ setE} := hp
-        simp [f, Set.indicator_of_notMem hp, Set.indicator_of_notMem hp']
+      · rfl
+      · rfl
     rw [hfun, faIntegral_indicator]
     change (1 : ℝ) ≤ lamDInf.toFun {y : DInf | (1 : DInf) * s * y ∈ setE}
     have hset : {y : DInf | (1 : DInf) * s * y ∈ setE} = (fun y => s * y) ⁻¹' setE := by
@@ -417,10 +402,8 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_97254.main) := by
           rw [dsr_mul_dsr, mem_setE_dr, mem_setE_dsr]
           omega
       by_cases hx : x ∈ setEᶜ
-      · have hx' : x * dsr 0 ∈ setE := hiff.mpr hx
-        simp [f, Set.indicator_of_mem hx', Set.indicator_of_mem hx]
-      · have hx' : x * dsr 0 ∉ setE := mt hiff.mp hx
-        simp [f, Set.indicator_of_notMem hx', Set.indicator_of_notMem hx]
+      · aesop
+      · aesop
     rw [hfun, faIntegral_indicator] at h
     exact h
   have hsum : ν.toFun setE + ν.toFun setEᶜ = 1 := by

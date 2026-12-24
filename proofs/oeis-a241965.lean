@@ -1,5 +1,6 @@
 import OMAStatements.S_oeis_a241965
-import Mathlib
+-- Uses the original counting argument and polynomial summation from PR #50190 by Ian Qvist.
+-- Count the endpoint pairs by square shells and extract coefficients directly.
 
 
 open Finset
@@ -43,7 +44,8 @@ noncomputable def equiv (m : ℕ) : S m ≃ (Finset.univ : Finset (Fin 4)).finsu
     apply Subtype.ext; apply Finsupp.ext; intro i
     have hs : ∑ i : Fin 4, g.1 i = m := (Finset.mem_finsuppAntidiag.mp g.2).1
     have heq : g.1 0 + g.1 1 + g.1 2 + g.1 3 = m := by simpa [Fin.sum_univ_succ, Nat.add_assoc] using hs
-    fin_cases i <;> simp [toFS, fromFS, lift] <;> omega
+    fin_cases i <;> simp [toFS, fromFS, lift]
+    omega
 
 theorem card_S (m : ℕ) : Fintype.card (S m) = Nat.choose (m+3) 3 := by
   rw [Fintype.card_congr (equiv m), Fintype.card_coe, Finset.card_finsuppAntidiag_nat_eq_choose]
@@ -91,7 +93,8 @@ noncomputable def badEquiv (m n : ℕ) (h : n+1 ≤ m) (i : Fin 3) : Bad m n i �
   left_inv f := by
     apply Subtype.ext; apply Subtype.ext; funext j; apply Fin.ext
     have hb := f.2
-    by_cases hj : j=i <;> simp [shrink, expand, hj] <;> omega
+    by_cases hj : j=i <;> simp [shrink, expand, hj]
+    omega
   right_inv f := by
     apply Subtype.ext; funext j; apply Fin.ext
     by_cases hj : j=i <;> simp [shrink, expand, hj]
@@ -108,7 +111,7 @@ theorem bad_unique (m n : ℕ) (hm : m ≤ 2*n+1) (f : S m) (i j : Fin 3)
 noncomputable def split (m n : ℕ) (hm : m ≤ 2*n+1) : S m ≃ Bounded m n ⊕ (Σ i : Fin 3, Bad m n i) := by
   classical
   let chooseBad (f : S m) (h : ¬ ∀ i, (f.1 i : ℕ) ≤ n) : Σ i : Fin 3, Bad m n i := by
-    have hex : ∃ i, n < (f.1 i : ℕ) := by push_neg at h; exact h
+    have hex : ∃ i, n < (f.1 i : ℕ) := by push Not at h; exact h
     exact ⟨Classical.choose hex, ⟨f, Classical.choose_spec hex⟩⟩
   refine { toFun := fun f => if h : ∀ i, (f.1 i : ℕ) ≤ n then Sum.inl ⟨f,h⟩ else Sum.inr (chooseBad f h)
            invFun := fun x => match x with | Sum.inl f => f.1 | Sum.inr z => z.2.1
@@ -124,107 +127,37 @@ noncomputable def split (m n : ℕ) (hm : m ≤ 2*n+1) : S m ≃ Bounded m n ⊕
       simp only [dif_neg hn]
       congr 1
       have hidx : (chooseBad f.1 hn).1 = i :=
-        bad_unique m n hm f.1 _ i (Classical.choose_spec (show ∃ j, n < (f.1.1 j : ℕ) from by push_neg at hn; exact hn)) f.2
+        bad_unique m n hm f.1 _ i (Classical.choose_spec (show ∃ j, n < (f.1.1 j : ℕ) from by push Not at hn; exact hn)) f.2
       apply Sigma.ext hidx
       apply (Subtype.heq_iff_coe_eq (fun x => by rw [hidx])).2
       rfl
-theorem bounded_card (m n : ℕ) (hm : m ≤ 2*n+1) (h : n+1 ≤ m) :
-    Fintype.card (Bounded m n) = Nat.choose (m+3) 3 - 3 * Nat.choose (m-(n+1)+3) 3 := by
-  have hc := Fintype.card_congr (split m n hm)
-  rw [Fintype.card_sum, Fintype.card_sigma, card_S] at hc
-  simp only [bad_card m n h, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] at hc
-  omega
-
-noncomputable def allBound (n : ℕ) : Bounded n n ≃ S n where
-  toFun f := f.1
-  invFun f := ⟨f, fun i => by have := (f.1 i).isLt; omega⟩
-  left_inv f := by apply Subtype.ext; rfl
-  right_inv f := rfl
-
 theorem window_card (n t : ℕ) (ht : t ≤ n) :
-    Fintype.card (Bounded (2*n-t) n) =
-      Nat.choose (2*n-t+3) 3 - 3 * Nat.choose (n-t+2) 3 := by
+    (Fintype.card (Bounded (2*n-t) n) : ℚ) =
+      Nat.choose (2*n-t+3) 3 - 3 * (Nat.choose (n-t+2) 3 : ℚ) := by
   by_cases he : t = n
   · subst t
-    have heq : 2*n-n = n := by omega
-    rw [heq, Fintype.card_congr (allBound n), card_S]
+    rw [show 2*n-n = n by omega]
+    let e : Bounded n n ≃ S n := {
+      toFun := Subtype.val
+      invFun := fun f => ⟨f, fun i => Nat.le_of_lt_succ (f.1 i).isLt⟩
+      left_inv := fun _ => rfl
+      right_inv := fun _ => rfl }
+    rw [Fintype.card_congr e, card_S]
     simp
   · have hsmall : n+1 ≤ 2*n-t := by omega
-    rw [bounded_card _ _ (by omega) hsmall]
-    have heq : 2*n-t-(n+1)+3 = n-t+2 := by omega
-    rw [heq]
-
-theorem window_nonneg (n t : ℕ) (ht : t ≤ n) :
-    3 * Nat.choose (n-t+2) 3 ≤ Nat.choose (2*n-t+3) 3 := by
-  by_cases he : t = n
-  · subst t; simp
-  · have hm : 2*n-t ≤ 2*n+1 := by omega
-    have hsmall : n+1 ≤ 2*n-t := by omega
-    have hc := Fintype.card_congr (split (2*n-t) n hm)
+    have hc := Fintype.card_congr (split (2*n-t) n (by omega))
     rw [Fintype.card_sum, Fintype.card_sigma, card_S] at hc
-    simp only [bad_card _ _ hsmall, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] at hc
-    have heq : 2*n-t-(n+1)+3 = n-t+2 := by omega
-    rw [heq] at hc
-    omega
+    simp only [bad_card _ _ hsmall, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
+      nsmul_eq_mul, show 2*n-t-(n+1)+3 = n-t+2 by omega] at hc
+    rw [eq_sub_iff_add_eq]
+    exact_mod_cast hc.symm
+
 end Stars
 
 
 
-namespace WindowEndpoints
 
-abbrev Ends (n t : ℕ) := {p : Fin (n+1) × Fin (n+1) // max p.1.val p.2.val = t}
 
-def endsTo {n t : ℕ} (x : Ends n t) : Fin (t+1) ⊕ Fin t :=
-  if h : x.val.1.val = t then
-    Sum.inl ⟨x.val.2.val, Nat.lt_succ_of_le ((le_max_right _ _).trans_eq x.property)⟩
-  else Sum.inr ⟨x.val.1.val, lt_of_le_of_ne ((le_max_left _ _).trans_eq x.property) h⟩
-
-def endsFrom {n t : ℕ} (ht : t ≤ n) : Fin (t+1) ⊕ Fin t → Ends n t
-  | .inl b => ⟨(⟨t,by omega⟩,⟨b.val,by have := b.isLt; omega⟩),
-      max_eq_left (Nat.le_of_lt_succ b.isLt)⟩
-  | .inr a => ⟨(⟨a.val,by have := a.isLt; omega⟩,⟨t,by omega⟩),
-      max_eq_right a.isLt.le⟩
-
-def splitEnds (n t : ℕ) (ht : t ≤ n) : Ends n t ≃ Fin (t+1) ⊕ Fin t where
-  toFun := endsTo
-  invFun := endsFrom ht
-  left_inv := by
-    rintro ⟨⟨a,b⟩,h⟩
-    change max a.val b.val = t at h
-    by_cases he : a.val = t
-    · unfold endsTo
-      rw [dif_pos he]
-      exact Subtype.ext (Prod.ext (Fin.ext he.symm) rfl)
-    · have hb : b.val = t := by
-        rcases le_total a.val b.val with hab | hba
-        · rwa [max_eq_right hab] at h
-        · rw [max_eq_left hba] at h
-          exact (he h).elim
-      unfold endsTo
-      rw [dif_neg he]
-      exact Subtype.ext (Prod.ext rfl (Fin.ext hb.symm))
-  right_inv := by
-    intro x
-    cases x with
-    | inl b =>
-      change endsTo (endsFrom ht (Sum.inl b)) = _
-      unfold endsTo
-      have h : (endsFrom ht (Sum.inl b)).val.1.val = t := rfl
-      rw [dif_pos h]
-      rfl
-    | inr a =>
-      change endsTo (endsFrom ht (Sum.inr a)) = _
-      unfold endsTo
-      have h : (endsFrom ht (Sum.inr a)).val.1.val ≠ t := a.isLt.ne
-      rw [dif_neg h]
-      rfl
-
-theorem card_ends (n t : ℕ) (ht : t ≤ n) : Fintype.card (Ends n t) = 2*t+1 := by
-  rw [Fintype.card_congr (splitEnds n t ht), Fintype.card_sum]
-  simp
-  omega
-
-end WindowEndpoints
 namespace OMA.S_oeis_a241965
 open Stars
 abbrev Good (n : ℕ) := {x : Fin 5 → Fin (n+1) // good x = true}
@@ -309,42 +242,29 @@ theorem count_sum (n : ℕ) : (a n : ℚ) = ∑ e : Ends n,
   intro e he
   have ht : max (e.1 : ℕ) (e.2 : ℕ) ≤ n := by
     have h1 := e.1.isLt; have h2 := e.2.isLt; omega
-  rw [show limit n e = 2*n - max (e.1 : ℕ) (e.2 : ℕ) from rfl, window_card n _ ht]
-  rw [Nat.cast_sub (window_nonneg n _ ht)]
-  push_cast
-  ring
+  exact window_card n _ ht
 
+/-- Enlarging the square by one row and one column gives 2k+1 new endpoints,
+all of which have maximum coordinate k. -/
 theorem group_max (n : ℕ) (f : ℕ → ℚ) :
     (∑ e : Ends n, f (max (e.1 : ℕ) (e.2 : ℕ))) =
       ∑ t ∈ Finset.range (n+1), ((2*t+1 : ℕ) : ℚ) * f t := by
-  classical
-  symm
-  calc
-    _ = ∑ t ∈ Finset.range (n+1), ∑ e ∈ (Finset.univ : Finset (Ends n)).filter
-        (fun e => max (e.1 : ℕ) (e.2 : ℕ) = t), f (max (e.1 : ℕ) (e.2 : ℕ)) := by
-      apply Finset.sum_congr rfl
-      intro t ht
-      have htn : t ≤ n := by have := Finset.mem_range.mp ht; omega
-      have hc : ((Finset.univ : Finset (Ends n)).filter
-          (fun e => max (e.1 : ℕ) (e.2 : ℕ) = t)).card = 2*t+1 := by
-        rw [← Fintype.card_subtype]
-        exact WindowEndpoints.card_ends n t htn
-      calc
-        _ = (((Finset.univ : Finset (Ends n)).filter
-            (fun e => max (e.1 : ℕ) (e.2 : ℕ) = t)).card : ℚ) * f t := by rw [hc]
-        _ = ∑ e ∈ (Finset.univ : Finset (Ends n)).filter
-            (fun e => max (e.1 : ℕ) (e.2 : ℕ) = t), f t := by simp
-        _ = _ := by
-          apply Finset.sum_congr rfl
-          intro e he
-          rw [(Finset.mem_filter.mp he).2]
-    _ = _ := by
-      apply Finset.sum_fiberwise_of_maps_to
-      intro e he
-      apply Finset.mem_range.mpr
-      have h1 := e.1.isLt
-      have h2 := e.2.isLt
-      omega
+  have border (k : ℕ) : ∑ i ∈ range k, f (max i k) = k * f k := by
+    calc
+      _ = ∑ _i ∈ range k, f k := sum_congr rfl fun i hi => by rw [max_eq_right (mem_range.mp hi).le]
+      _ = _ := by simp
+  have square (k : ℕ) : ∑ i ∈ range k, ∑ j ∈ range k, f (max i j) =
+      ∑ t ∈ range k, ((2*t+1 : ℕ) : ℚ) * f t := by
+    induction k with
+    | zero => simp
+    | succ k ih =>
+      simp_rw [sum_range_succ _ k, sum_add_distrib, ih, border, max_self]
+      rw [show (∑ j ∈ range k, f (max k j)) = k * f k by simpa only [max_comm k] using border k]
+      push_cast
+      ring
+  rw [Fintype.sum_prod_type, ← square]
+  simp only [← Fin.sum_univ_eq_sum_range]
+
 end OMA.S_oeis_a241965
 
 
@@ -415,65 +335,28 @@ theorem polyrec (n : ℕ) (hn : 6 ≤ n) :
   push_cast
   ring
 
-def cc (j : ℕ) : ℚ := ([1,-6,15,-20,15,-6,1] : List ℚ).getD j 0
-def pp (j : ℕ) : ℚ := ([0,19,10,27,-15,6,-1] : List ℚ).getD j 0
-noncomputable def b (n : ℕ) : ℚ := if n < 1 then 0 else (a n : ℚ)
-
-theorem coeffs (hpoly : ∀ n, (a n : ℚ) = poly n) (n : ℕ) :
-    ∑ j ∈ Finset.range 7, cc j * (if j ≤ n then b (n-j) else 0) = if n ≤ 6 then pp n else 0 := by
-  by_cases hn : n ≤ 6
-  · interval_cases n <;> simp only [Finset.sum_range_succ, Finset.sum_range_zero, cc, pp, b, List.getD] <;>
-      norm_num only [List.getElem?_cons_zero, List.getElem?_cons_succ, Option.getD_some,
-        if_true, if_false, hpoly, poly]
-  · rw [if_neg hn]
-    have h := polyrec n (by omega)
-    simp only [Finset.sum_range_succ, Finset.sum_range_zero, cc, b, List.getD]
-    simp only [if_pos (by omega : 0 ≤ n), if_pos (by omega : 1 ≤ n),
-      if_pos (by omega : 2 ≤ n), if_pos (by omega : 3 ≤ n),
-      if_pos (by omega : 4 ≤ n), if_pos (by omega : 5 ≤ n), if_pos (by omega : 6 ≤ n)]
-    have hs : ∀ j ≤ 6, ¬ n-j < 1 := by intro j hj; omega
-    simp only [if_neg (hs 0 (by omega)), if_neg (hs 1 (by omega)), if_neg (hs 2 (by omega)),
-      if_neg (hs 3 (by omega)), if_neg (hs 4 (by omega)), if_neg (hs 5 (by omega)), if_neg (hs 6 (by omega)), hpoly]
-    norm_num only [List.getElem?_cons_zero, List.getElem?_cons_succ, Option.getD_some, Nat.sub_zero,
-      zero_mul, zero_add, add_zero, one_mul, neg_mul]
-    linarith
 open PowerSeries in
-theorem gf_direct (b : ℕ → ℚ) (m q : ℕ) (d p : ℕ → ℚ) (D N : PowerSeries ℚ)
-    (hD : D = ∑ j ∈ Finset.range (m + 1), C (d j) * X ^ j)
-    (hN : N = ∑ j ∈ Finset.range (q + 1), C (p j) * X ^ j)
-    (hp : ∀ n, q < n → p n = 0)
-    (hb : ∀ n, ∑ j ∈ Finset.range (m + 1), d j * (if j ≤ n then b (n - j) else 0) =
-      if n ≤ q then p n else 0) : mk b * D = N := by
-  rw [hD, hN]
-  ext n
-  simp only [Finset.mul_sum, map_sum]
-  have h : ∀ j ∈ Finset.range (m + 1), coeff n (mk b * (C (d j) * X ^ j)) =
-      d j * (if j ≤ n then b (n - j) else 0) := by
-    intro j _
-    rw [mul_left_comm, coeff_C_mul, coeff_mul_X_pow']
-    simp
-  rw [Finset.sum_congr rfl h, hb n]
-  simp only [coeff_C_mul, coeff_X_pow]
-  rw [Finset.sum_eq_single n]
-  · by_cases h : n ≤ q
-    · simp [h]
-    · simp [h, hp n (by omega)]
-  · intro j _ hj; simp [Ne.symm hj]
-  · intro h; simp at h; simp [hp n (by omega)]
-
-open PowerSeries Finset in
-theorem consequence (hpoly : ∀ n, (a n : ℚ) = poly n) :
-    (PowerSeries.mk (fun n => if n < 1 then 0 else (a n : ℚ)) * ((1 - X) ^ 6 : PowerSeries ℚ) = X * (19 + 10 * X + 27 * X ^ 2 - 15 * X ^ 3 + 6 * X ^ 4 - X ^ 5)) ∧
-    (∀ n : ℕ, 7 ≤ n → (a n : ℚ) = 6 * a (n - 1) - 15 * a (n - 2) + 20 * a (n - 3) - 15 * a (n - 4) + 6 * a (n - 5) - a (n - 6)) := by
+theorem consequence (hpoly : ∀ n, (a n : ℚ) = poly n) : type_of% main := by
   constructor
-  · apply gf_direct b 6 6 cc pp
-    · simp [Finset.sum_range_succ, cc, map_ofNat PowerSeries.C, map_neg]; ring
-    · simp [Finset.sum_range_succ, pp, map_ofNat PowerSeries.C, map_neg]; ring
-    · intro n hn; unfold pp; rw [List.getD_eq_default _ _ (by simp; omega)]
-    · exact coeffs hpoly
+  · let F := mk (fun n => if n < 1 then 0 else (a n : ℚ))
+    change F * _ = _
+    have expand : F * (1 - X)^6 =
+        F - 6 • (F*X^1) + 15 • (F*X^2) - 20 • (F*X^3) + 15 • (F*X^4) - 6 • (F*X^5) + F*X^6 := by
+      simp only [nsmul_eq_mul]; ring
+    rw [expand]
+    ext n
+    simp only [show X * (19 + 10*X + 27*X^2 - 15*X^3 + 6*X^4 - X^5 : PowerSeries ℚ) =
+      19 • X^1 + 10 • X^2 + 27 • X^3 - 15 • X^4 + 6 • X^5 - X^6 by
+        simp only [nsmul_eq_mul]; ring,
+      map_add, map_sub, map_nsmul, coeff_mul_X_pow', coeff_X_pow, F, coeff_mk, hpoly]
+    simp only [nsmul_eq_mul]
+    by_cases hn : n ≤ 6
+    · interval_cases n <;> norm_num [poly]
+    · simp (disch := omega) only [if_pos, if_neg]
+      norm_num
+      linear_combination polyrec n (by omega)
   · intro n hn
-    simp only [hpoly]
-    exact polyrec n (by omega)
+    simpa only [hpoly] using polyrec n (by omega)
 
 theorem count_poly (n : ℕ) : (a n : ℚ) = poly n := by
   exact (count_sum n).trans ((group_max n (fun t =>

@@ -1,0 +1,18 @@
+{
+  "id": "lee-yang-first-zero-covering-conjecture",
+  "title": "Do finite covers never delay the first Lee–Yang zero of a ferromagnetic Ising model?",
+  "statement": "Let $G=(V,E)$ be a finite connected graph (multiple edges allowed, no loops) with ferromagnetic couplings $J_e\\in(0,\\infty)$, and for complex fields $\\mathbf h=(h_v)_{v\\in V}$ let\n$$Z_G(\\mathbf h)=\\sum_{\\sigma\\in\\{\\pm1\\}^V}\\exp\\Big(\\sum_{e=uv\\in E}J_e\\sigma_u\\sigma_v+\\sum_{v\\in V}h_v\\sigma_v\\Big).$$\nBy the Lee–Yang theorem, $t\\mapsto Z_G(it\\mathbf 1)$ is real, even and positive at $t=0$; let $t_G=\\min\\{t>0: Z_G(it\\mathbf 1)=0\\}$ be its first zero (so $2t_G$ is the Lee–Yang gap). A covering $\\pi:H\\to G$ is a surjective graph map restricting to a bijection between the edges at $x$ and the edges at $\\pi(x)$ for every vertex $x$ of $H$; give $H$ the pulled-back couplings $J_{\\tilde e}=J_{\\pi(\\tilde e)}$. The cover is trivial if every connected component of $H$ maps isomorphically onto $G$.\n\n**Conjecture (covering conjecture).** For every finite cover $H\\to G$ with pulled-back couplings, $t_H\\le t_G$, with equality only if the cover is trivial.",
+  "why_open": "Conjecture 1 of Yusuke Watanabe, 'A Covering Conjecture for the First Lee-Yang Zero of the Ferromagnetic Ising Model' (arXiv:2612.02542, December 2026). The paper proves it for all two-sheeted covers and their towers, for all finite covers when $t_G\\ge\\pi/4$, for bases of small cycle rank or few vertices, and for explicit ranges of strong and weak couplings, and reports exact zero counts for 482,592 connected covers with two to five sheets. Its Section 1.4 states that a minimal counterexample would need at least three sheets over a base of cycle rank at least five with $t_G\\lt\\pi/4$ and intermediate couplings, and that the first open cases are three-sheeted (already cyclic) covers of such bases; among connected triangle-free simple graphs on seven vertices the only base not covered is $K_{3,4}$. It is a first-zero counterpart of Ruozzi's inequality $Z_H\\le Z_G^m$ for real fields, which does not imply it. As an independent sanity check, the proposer computed $t_G$ and $t_H$ exactly from magnetization-resolved partition sums for 1200 random connected three-sheeted covers of $K_{3,4}$ with i.i.d. uniform couplings in $[0.05,0.3]$, $[0.2,1]$, $[0.5,2]$ and $[0.05,2]$ (300 each); in every case $t_H\\lt t_G$, the largest value of $t_H-t_G$ per range being $-0.0566$, $-0.1231$, $-0.1452$ and $-0.1142$ respectively.",
+  "references": [
+    "https://arxiv.org/abs/2612.02542"
+  ],
+  "fields": [
+    "Combinatorics",
+    "Probability"
+  ],
+  "authors": [
+    "Yusuke Watanabe"
+  ],
+  "year": 2026,
+  "proposer": "jswiergo"
+}

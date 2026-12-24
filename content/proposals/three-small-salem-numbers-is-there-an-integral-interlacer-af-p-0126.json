@@ -1,0 +1,20 @@
+{
+  "id": "three-small-salem-numbers-is-there-an-integral-interlacer-af-p-0126",
+  "title": "Three small Salem numbers: is there an integral interlacer after a cyclotomic supplement?",
+  "statement": "For an integer $j \\ge 1$ let $\\Psi_j \\in \\mathbb{Z}[Y]$ be the minimal polynomial of $2\\cos(2\\pi/j)$ (so $\\Psi_1 = Y-2$, $\\Psi_2 = Y+2$, $\\Psi_3 = Y+1$). For a monic polynomial $p \\in \\mathbb{Z}[Y]$ whose roots are real and simple, call a monic polynomial $h \\in \\mathbb{Z}[Y]$ of degree $\\deg p - 1$ a *strict interlacer* of $p$ if $h(y)\\,p'(y) > 0$ at every root $y$ of $p$; equivalently, the roots of $h$ are real and separate those of $p$.\n\nLet\n\n$M_1 = z^{44}-z^{43}-z^{37}-z^{33}+z^{25}+z^{22}+z^{19}-z^{11}-z^{7}-z+1$,\n\n$M_2 = z^{40}-z^{37}-z^{35}-z^{33}-z^{31}-z^{29}+z^{26}+z^{24}+z^{22}+z^{20}+z^{18}+z^{16}+z^{14}-z^{11}-z^{9}-z^{7}-z^{5}-z^{3}+1$,\n\n$M_3 = z^{46}-z^{42}-z^{41}-z^{40}-z^{39}+z^{25}+z^{24}+z^{23}+z^{22}+z^{21}-z^{7}-z^{6}-z^{5}-z^{4}+1$\n\nbe the minimal polynomials of the Salem numbers $1.2851991792\\ldots$, $1.2924186575\\ldots$ and $1.2929007217\\ldots$, and let $R_i \\in \\mathbb{Z}[Y]$ be the trace polynomial of $M_i$: $M_i(z) = z^{n_i} R_i(z + 1/z)$ with $n_i = 22, 20, 23$.\n\n**Question.** Is there an index $i \\in \\{1,2,3\\}$ and a finite set $J$ of positive integers such that $R_i \\prod_{j \\in J} \\Psi_j$ has a strict interlacer?\n\nA positive answer has a finite certificate: the set $J$ and the polynomial $h$. The question is written in Lean 4 as `MirrorQuestion` in https://github.com/elezior/salem-lean (file `SalemLean/ExponentOne.lean`), where the three polynomials $R_i$ are written out and the relation with the $M_i$ is checked.",
+  "why_open": "A strict interlacer of $R \\prod_{j \\in J} \\Psi_j$, where $R$ is the trace polynomial of a Salem number, is the same thing as a probability measure with integral moments carried by the roots of this polynomial, and as an integral lattice of signature $(r-1,1)$ with an isometry whose spectral radius is the Salem number and whose axis crosses the mirror of an integral reflection: S. Chen, *One transverse integral reflection and the small Salem spectrum*, preprint, 19 December 2026, doi:10.5281/zenodo.25412357 (Theorem C); T. A. Salem, *Salem's construction with exponent one: reflections hidden in the lattice of a pair*, preprint, version 3, 22 December 2026, doi:10.5281/zenodo.25514173 (Corollary 19 and Theorem 24). Neither is refereed. Chen's preprint asks whether every Salem polynomial has a strict interlacer after a cyclotomic supplement, and asserts (its Theorem A) that a Salem number which has one is at least Lehmer's number; so a positive answer for all Salem numbers would give Lehmer's conjecture for Salem numbers.\n\nAmong the 47 known Salem numbers below 1.3, at least 44 have a strict interlacer, already with a set $J$ contained in $\\{1,2,3,4,5,6,8,10,12\\}$ (Section 9 of the second preprint). The three numbers above are the exceptions. For them an exhaustive search finds no interlacer when $J$ is any subset of $\\{1,\\dots,10,12,14,18\\}$, that is, with all the $\\Psi_j$ of degree at most 3 (about one million sequences of moments for each number). A count of lattice points which predicts well the number of interlacers with $J$ empty for the 47 numbers (226.8 expected, 217 found) gives 0.029, 0.018 and 0.004 for these three (Remark 32 there). So the expected answer is no, and this would answer Chen's question in the negative; but nothing excludes large sets $J$, and no proof is known in either direction. The question is stated in Section 9 and Remark 32 of the second preprint.",
+  "references": [
+    "https://doi.org/10.5281/zenodo.25514173",
+    "https://doi.org/10.5281/zenodo.25412357",
+    "https://github.com/elezior/salem-lean",
+    "https://github.com/elezior/salem-exponent-one"
+  ],
+  "fields": [
+    "Number Theory"
+  ],
+  "authors": [
+    "S. Chen",
+    "T. A. Salem"
+  ],
+  "proposer": "GuillaumeBAUD-coder"
+}

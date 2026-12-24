@@ -2,7 +2,7 @@ import OMAStatements.S_oeis_a167493
 
 open OMA.S_oeis_a167493
 
-private theorem gap_not_dvd {p j : ℕ} (lo : p < j) (hi : j < 3 * p) (mid : j ≠ 2 * p) :
+private theorem gap_not_dvd {p j : ℕ} (lo : p < j := by omega) (hi : j < 3 * p := by omega) (mid : j ≠ 2 * p := by omega) :
     ¬ p ∣ j := by
   rintro ⟨k, rfl⟩
   have hk : k < 3 := by
@@ -33,11 +33,11 @@ private theorem prime_gap (c n k : ℕ) {m v w : ℕ}
     unfold step
     by_cases odd : j % 2 = 1
     · have h : j.gcd (c - 1) = 1 :=
-        (hp.coprime_iff_not_dvd.mpr (gap_not_dvd (by omega) (by omega) (by omega))).symm
+        (hp.coprime_iff_not_dvd.mpr (gap_not_dvd )).symm
       rw [if_pos odd, show j - 1 + c = (c - 1) + j by omega, Nat.gcd_add_self_right, h]
       omega
     · have h : (j - 2).gcd (c + 1) = 1 :=
-        (hq.coprime_iff_not_dvd.mpr (gap_not_dvd (by omega) (by omega) (by omega))).symm
+        (hq.coprime_iff_not_dvd.mpr (gap_not_dvd )).symm
       rw [if_neg odd, show j - 1 + c = (c + 1) + (j - 2) by omega, Nat.gcd_add_self_right, h]
       omega
 
@@ -56,26 +56,26 @@ private theorem iterate_eq (k n : ℕ) (hn : 1 ≤ n) :
     omega
 
 private theorem checkpoint (k : ℕ) {n m v w : ℕ} (indices : 1 ≤ n ∧ n + k = m)
-    (start : a n = v) (finish : iterate k n v = w) : a m = w := by
+    (start : a n = v) (finish : iterate k n v = w := by decide +kernel) : a m = w := by
   rw [← indices.2, ← iterate_eq _ _ indices.1, start, finish]
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a167493.main) := by
   intro h
   have h0 : a 1 = 2 := rfl
-  have h1 : a 9351 = 18693 := checkpoint 9350 (by decide) h0 (by decide +kernel)
+  have h1 : a 9351 = 18693 := checkpoint 9350 (by decide) h0
   have h2 : a 18687 = 28029 := prime_gap 9342 9351 9336 (by norm_num) h1
-  have h3 : a 19143 = 38283 := checkpoint 456 (by decide) h2 (by decide +kernel)
+  have h3 : a 19143 = 38283 := checkpoint 456 (by decide) h2
   have h4 : a 38283 = 57423 := prime_gap 19140 19143 19140 (by norm_num) h3
-  have h5 : a 38572 = 77140 := checkpoint 289 (by decide) h4 (by decide +kernel)
+  have h5 : a 38572 = 77140 := checkpoint 289 (by decide) h4
   have h6 : a 77139 = 115707 := prime_gap 38568 38572 38567 (by norm_num) h5
-  have h7 : a 77422 = 154840 := checkpoint 283 (by decide) h6 (by decide +kernel)
+  have h7 : a 77422 = 154840 := checkpoint 283 (by decide) h6
   have h8 : a 154839 = 232257 := prime_gap 77418 77422 77417 (by norm_num) h7
-  have h9 : a 154881 = 309753 := checkpoint 42 (by decide) h8 (by decide +kernel)
+  have h9 : a 154881 = 309753 := checkpoint 42 (by decide) h8
   have h10 : a 309747 = 464619 := prime_gap 154872 154881 154866 (by norm_num) h9
-  have h11 : a 310233 = 620463 := checkpoint 486 (by decide) h10 (by decide +kernel)
+  have h11 : a 310233 = 620463 := checkpoint 486 (by decide) h10
   have h12 : a 620463 = 930693 := prime_gap 310230 310233 310230 (by norm_num) h11
-  have prev : a 620756 = 1241460 := checkpoint 293 (by decide) h12 (by decide +kernel)
-  have next : a 620757 = 1241487 := checkpoint 1 (by decide) prev (by decide +kernel)
+  have prev : a 620756 = 1241460 := checkpoint 293 (by decide) h12
+  have next : a 620757 = 1241487 := checkpoint 1 (by decide) prev
   have primeOrOne := h.1 620757 (by decide)
   unfold difference at primeOrOne
   rw [show 620757 - 1 = 620756 from rfl, next, prev] at primeOrOne

@@ -6,8 +6,7 @@ namespace OMA.P_mo_407892
 abbrev L2 := lp (fun _ : ℕ => ℝ) 2
 
 lemma summable_inv_sq : Summable (fun n : ℕ => (1 / ((n : ℝ) + 1)) ^ 2) := by
-  have h := (summable_nat_add_iff 1).2 (Real.summable_one_div_nat_pow.2 (by norm_num : 1 < 2))
-  refine h.congr (fun n => ?_)
+  refine ((summable_nat_add_iff 1).2 (Real.summable_one_div_nat_pow.2 (by norm_num : 1 < 2))).congr (fun n => ?_)
   push_cast
   rw [div_pow, one_pow]
 
@@ -46,8 +45,7 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_407892.main) := by
   let Rf := Submodule.reflection (Submodule.span ℝ {w - u})ᗮ
   have hR : Rf w = u := Submodule.reflection_sub hw
   let e : HilbertBasis ℕ ℝ L2 := HilbertBasis.ofRepr (Rf.symm.trans b.repr)
-  have he : ∀ n, e n = Rf (b n) := by
-    intro n
+  have he : ∀ n, e n = Rf (b n) := fun n => by
     rw [← HilbertBasis.repr_symm_single e, ← HilbertBasis.repr_symm_single b]
     rfl
   let α : ℕ → ℝ := fun n => 1 / ((n : ℝ) + 1)
@@ -72,12 +70,8 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_407892.main) := by
   have hx2 := (hsub hx).1
   have hxval : ∀ n, x n = ‖u‖⁻¹ * (1 / ((n : ℝ) + 1)) := by
     intro n
-    have hR' : ‖u‖ • Rf (b 0) = u := by
-      rw [← map_smul]; exact hR
-    have h1 : x = ‖u‖⁻¹ • u := by
-      calc x = Rf (b 0) := he 0
-        _ = ‖u‖⁻¹ • (‖u‖ • Rf (b 0)) := by rw [smul_smul, inv_mul_cancel₀ hnu.ne', one_smul]
-        _ = ‖u‖⁻¹ • u := by rw [hR']
+    have h1 : x = ‖u‖⁻¹ • u :=
+      (eq_inv_smul_iff₀ hnu.ne').2 (by rw [show x = Rf (b 0) from he 0, ← map_smul]; exact hR)
     rw [h1]
     rfl
   -- |x n| ≤ (x n² / β n² + β n²) / 2
@@ -86,11 +80,9 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_407892.main) := by
       ((hx2.add (hβs)).div_const 2)
     have hb := hβ n
     simp only [inner_b] at *
-    have key : 2 * |x n| * β n ^ 2 ≤ x n ^ 2 + (β n ^ 2) ^ 2 := by
-      nlinarith [sq_nonneg (|x n| - β n ^ 2), sq_abs (x n)]
     have hb2 : 0 < β n ^ 2 := by positivity
     have hq : x n ^ 2 / β n ^ 2 * β n ^ 2 = x n ^ 2 := div_mul_cancel₀ _ hb2.ne'
-    nlinarith [key, hq, hb2]
+    nlinarith [sq_nonneg (|x n| - β n ^ 2), sq_abs (x n), hq, hb2]
   apply not_summable_inv
   have := habs.mul_left ‖u‖
   refine this.congr (fun n => ?_)

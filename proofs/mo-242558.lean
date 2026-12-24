@@ -1,76 +1,41 @@
 import OMAStatements.S_mo_242558
-
-theorem OMA.solution : type_of% @OMA.S_mo_242558.main := by
-  obtain ⟨s, hsdef⟩ : ∃ s : ℝ, s = Real.sqrt 3 := ⟨_, rfl⟩
-  have hs0 : (0 : ℝ) < s := by
-    rw [hsdef]
-    exact Real.sqrt_pos.mpr (by norm_num)
-  have hs : s ^ 2 = 3 := by
-    rw [hsdef]
-    exact Real.sq_sqrt (by norm_num)
-  have hsne : s ≠ 0 := ne_of_gt hs0
-  have hat : Real.arctan s⁻¹ = Real.pi / 6 := by
-    rw [hsdef]
-    exact Real.arctan_inv_sqrt_three
-  show ∫ t in (0 : ℝ)..1, 1 / (1 + t ^ 3) =
-    Real.pi / (3 * Real.sqrt 3) + 1 / 3 * Real.log 2
-  rw [← hsdef]
-  have hderiv : ∀ t ∈ Set.uIcc (0 : ℝ) 1,
-      HasDerivAt (fun x : ℝ => 1 / 3 * Real.log (1 + x) - 1 / 6 * Real.log (x ^ 2 - x + 1)
-        + 1 / s * Real.arctan ((2 * x - 1) / s)) (1 / (1 + t ^ 3)) t := by
-    intro t ht
-    rw [Set.uIcc_of_le (by norm_num : (0 : ℝ) ≤ 1)] at ht
-    obtain ⟨ht0, ht1⟩ := ht
-    have h1 : 1 + t ≠ 0 := by positivity
-    have hq : t ^ 2 - t + 1 ≠ 0 := by nlinarith [sq_nonneg (t - 1)]
-    have h3 : 3 + (2 * t - 1) ^ 2 ≠ 0 := by positivity
-    have h3s : s ^ 2 + (2 * t - 1) ^ 2 ≠ 0 := by
-      rw [hs]
-      exact h3
-    have h4 : 1 + t ^ 3 ≠ 0 := by positivity
-    have d1 : HasDerivAt (fun x : ℝ => Real.log (1 + x)) (1 / (1 + t)) t :=
-      ((hasDerivAt_id' t).const_add 1).log h1
-    have d2 : HasDerivAt (fun x : ℝ => Real.log (x ^ 2 - x + 1))
-        ((2 * t - 1) / (t ^ 2 - t + 1)) t := by
-      have h := ((((hasDerivAt_id' t).pow 2).sub (hasDerivAt_id' t)).add_const 1).log hq
-      refine h.congr_deriv ?_
-      norm_num
-    have d3 : HasDerivAt (fun x : ℝ => Real.arctan ((2 * x - 1) / s))
-        (2 * s / (3 + (2 * t - 1) ^ 2)) t := by
-      have h := ((((hasDerivAt_id' t).const_mul 2).sub_const 1).div_const s).arctan
-      refine h.congr_deriv ?_
-      rw [← hs]
-      field_simp
-    have h := ((d1.const_mul (1 / 3)).sub (d2.const_mul (1 / 6))).add (d3.const_mul (1 / s))
+import Mathlib
+theorem MAIN242 : ∫ t in (0 : ℝ)..1, 1 / (1 + t ^ 3) = Real.pi / (3 * Real.sqrt 3) + 1 / 3 * Real.log 2 := by
+  have hs : (0:ℝ) < Real.sqrt 3 := Real.sqrt_pos.2 (by norm_num)
+  have hs2 : Real.sqrt 3 ^ 2 = 3 := Real.sq_sqrt (by norm_num)
+  let F : ℝ → ℝ := fun t => 1/3 * Real.log (1 + t) - 1/6 * Real.log (t^2 - t + 1)
+    + 1 / Real.sqrt 3 * Real.arctan ((2*t - 1) / Real.sqrt 3)
+  have hq : ∀ t : ℝ, 0 < t^2 - t + 1 := fun t => by nlinarith [sq_nonneg (t - 1/2)]
+  have hderiv : ∀ x ∈ Set.uIcc (0:ℝ) 1, HasDerivAt F (1 / (1 + x ^ 3)) x := by
+    intro x hx
+    rw [Set.uIcc_of_le zero_le_one] at hx
+    have hx1 : 0 < 1 + x := by linarith [hx.1]
+    have h1 := ((hasDerivAt_id x).const_add 1).log hx1.ne'
+    have h2 := (((hasDerivAt_pow 2 x).sub (hasDerivAt_id x)).add_const 1).log (hq x).ne'
+    have h3 := ((((hasDerivAt_id x).const_mul 2).sub_const 1).div_const (Real.sqrt 3)).arctan
+    have h := ((h1.const_mul (1/3)).sub (h2.const_mul (1/6))).add (h3.const_mul (1 / Real.sqrt 3))
     refine h.congr_deriv ?_
-    obtain ⟨q, hqdef⟩ : ∃ q : ℝ, q = t ^ 2 - t + 1 := ⟨_, rfl⟩
-    have hq' : q ≠ 0 := by
-      rw [hqdef]
-      exact hq
-    have hfac : 1 + t ^ 3 = (1 + t) * q := by
-      rw [hqdef]
-      ring
-    have h3' : 3 + (2 * t - 1) ^ 2 = 4 * q := by
-      rw [hqdef]
-      ring
-    rw [hfac, h3', ← hqdef]
+    have hx3 : 0 < 1 + x^3 := by have := pow_nonneg hx.1 3; linarith
+    have hqx := (hq x).ne'
+    have hqx' : 1 - x + x ^ 2 ≠ 0 := by have := hq x; intro h; linarith
+    simp only [id, Pi.sub_apply]
     field_simp
-    subst hqdef
+    rw [hs2]
+    ring_nf
+    field_simp
     ring
   have hint : IntervalIntegrable (fun t : ℝ => 1 / (1 + t ^ 3)) MeasureTheory.volume 0 1 := by
     apply ContinuousOn.intervalIntegrable
     apply ContinuousOn.div continuousOn_const (by fun_prop)
-    intro t ht
-    rw [Set.uIcc_of_le (by norm_num : (0 : ℝ) ≤ 1)] at ht
-    have ht0 := ht.1
-    positivity
+    intro x hx
+    rw [Set.uIcc_of_le zero_le_one] at hx
+    have := pow_nonneg hx.1 3; linarith
   rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv hint]
-  have e1 : (2 * (1 : ℝ) - 1) / s = s⁻¹ := by ring
-  have e0 : (2 * (0 : ℝ) - 1) / s = -s⁻¹ := by ring
-  have l2 : (1 : ℝ) + 1 = 2 := by norm_num
-  have q1 : (1 : ℝ) ^ 2 - 1 + 1 = 1 := by norm_num
-  have q0 : (0 : ℝ) ^ 2 - 0 + 1 = 1 := by norm_num
-  have a0 : (1 : ℝ) + 0 = 1 := by norm_num
-  rw [e1, e0, Real.arctan_neg, hat, l2, q1, q0, a0, Real.log_one]
+  simp only [F]
+  norm_num
+  rw [neg_div, Real.arctan_neg, show (1:ℝ) / Real.sqrt 3 = (Real.sqrt 3)⁻¹ from one_div _,
+    Real.arctan_inv_sqrt_three]
   field_simp
   ring
+theorem OMA.solution : type_of% @OMA.S_mo_242558.main := by
+  exact MAIN242

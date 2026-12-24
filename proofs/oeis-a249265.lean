@@ -44,9 +44,9 @@ theorem nextTerm_eq_dec (l : List ℕ) (x0 k0 : ℕ) (hmem : x0 ∉ l)
     omega
   exact hmin x hx k hkk hxl hk
 
-theorem a_eq_of (n : ℕ) (l : List ℕ) (x0 k0 : ℕ) (h : firstTerms n = l) (hmem : x0 ∉ l)
-    (hsum : l.sum + x0 = (l.length + 1) * fib k0)
-    (hmin : ∀ x < x0, ∀ k < k0, x ∉ l → l.sum + x ≠ (l.length + 1) * fib k) :
+theorem a_eq_of (n : ℕ) (l : List ℕ) (x0 k0 : ℕ) (h : firstTerms n = l) (hmem : x0 ∉ l := by decide)
+    (hsum : l.sum + x0 = (l.length + 1) * fib k0 := by decide)
+    (hmin : ∀ x < x0, ∀ k < k0, x ∉ l → l.sum + x ≠ (l.length + 1) * fib k := by decide) :
     a (n + 1) = x0 := by
   rw [a_succ, h]
   exact nextTerm_eq_dec l x0 k0 hmem hsum hmin
@@ -60,26 +60,26 @@ theorem ft_step (n : ℕ) (l : List ℕ) (x0 : ℕ) (h : firstTerms n = l) (hx :
 theorem base_chain : firstTerms 9 = [0, 2, 1, 5, 7, 3, 17, 29, 8] ∧ a 4 = 5 ∧ a 5 = 7 ∧
     a 8 = 29 ∧ a 9 = 8 := by
   have h0 : firstTerms 0 = [] := rfl
-  have a1 : a 1 = 0 := a_eq_of 0 [] 0 0 h0 (by decide) (by decide) (by decide)
+  have a1 : a 1 = 0 := a_eq_of 0 [] 0 0 h0
   have h1 : firstTerms 1 = [0] := ft_step 0 [] 0 h0 a1
-  have a2 : a 2 = 2 := a_eq_of 1 [0] 2 1 h1 (by decide) (by decide) (by decide)
+  have a2 : a 2 = 2 := a_eq_of 1 [0] 2 1 h1
   have h2 : firstTerms 2 = [0, 2] := ft_step 1 [0] 2 h1 a2
-  have a3 : a 3 = 1 := a_eq_of 2 [0, 2] 1 1 h2 (by decide) (by decide) (by decide)
+  have a3 : a 3 = 1 := a_eq_of 2 [0, 2] 1 1 h2
   have h3 : firstTerms 3 = [0, 2, 1] := ft_step 2 [0, 2] 1 h2 a3
-  have a4 : a 4 = 5 := a_eq_of 3 [0, 2, 1] 5 3 h3 (by decide) (by decide) (by decide)
+  have a4 : a 4 = 5 := a_eq_of 3 [0, 2, 1] 5 3 h3
   have h4 : firstTerms 4 = [0, 2, 1, 5] := ft_step 3 [0, 2, 1] 5 h3 a4
-  have a5 : a 5 = 7 := a_eq_of 4 [0, 2, 1, 5] 7 4 h4 (by decide) (by decide) (by decide)
+  have a5 : a 5 = 7 := a_eq_of 4 [0, 2, 1, 5] 7 4 h4
   have h5 : firstTerms 5 = [0, 2, 1, 5, 7] := ft_step 4 [0, 2, 1, 5] 7 h4 a5
-  have a6 : a 6 = 3 := a_eq_of 5 [0, 2, 1, 5, 7] 3 4 h5 (by decide) (by decide) (by decide)
+  have a6 : a 6 = 3 := a_eq_of 5 [0, 2, 1, 5, 7] 3 4 h5
   have h6 : firstTerms 6 = [0, 2, 1, 5, 7, 3] := ft_step 5 [0, 2, 1, 5, 7] 3 h5 a6
-  have a7 : a 7 = 17 := a_eq_of 6 [0, 2, 1, 5, 7, 3] 17 5 h6 (by decide) (by decide) (by decide)
+  have a7 : a 7 = 17 := a_eq_of 6 [0, 2, 1, 5, 7, 3] 17 5 h6
   have h7 : firstTerms 7 = [0, 2, 1, 5, 7, 3, 17] := ft_step 6 [0, 2, 1, 5, 7, 3] 17 h6 a7
   have a8 : a 8 = 29 :=
-    a_eq_of 7 [0, 2, 1, 5, 7, 3, 17] 29 6 h7 (by decide) (by decide) (by decide)
+    a_eq_of 7 [0, 2, 1, 5, 7, 3, 17] 29 6 h7
   have h8 : firstTerms 8 = [0, 2, 1, 5, 7, 3, 17, 29] :=
     ft_step 7 [0, 2, 1, 5, 7, 3, 17] 29 h7 a8
   have a9 : a 9 = 8 :=
-    a_eq_of 8 [0, 2, 1, 5, 7, 3, 17, 29] 8 6 h8 (by decide) (by decide) (by decide)
+    a_eq_of 8 [0, 2, 1, 5, 7, 3, 17, 29] 8 6 h8
   have h9 : firstTerms 9 = [0, 2, 1, 5, 7, 3, 17, 29, 8] :=
     ft_step 8 [0, 2, 1, 5, 7, 3, 17, 29] 8 h8 a9
   exact ⟨h9, a4, a5, a8, a9⟩
@@ -102,7 +102,7 @@ theorem two_mul_lt_fib (j : ℕ) (hj : 6 ≤ j) : 2 * j < fib (j + 1) := by
     have h3 : fib 3 = 2 := by decide
     omega
 
-theorem not_fib_of (v N : ℕ) (hN : v < fib N) (h : ∀ s < N, fib s ≠ v) :
+theorem not_fib_of (v N : ℕ) (hN : v < fib N := by decide) (h : ∀ s < N, fib s ≠ v := by decide) :
     ∀ s, fib s ≠ v := by
   intro s
   rcases lt_or_ge s N with hs | hs
@@ -116,7 +116,7 @@ theorem not_fib_E (j : ℕ) (hj : 5 ≤ j) :
   rcases (show j = 5 ∨ 6 ≤ j by omega) with rfl | hj6
   · have h58 : fib (5 + 1) + 2 * 5 * fib 5 = 58 := by decide
     rw [h58]
-    exact not_fib_of 58 11 (by decide) (by decide)
+    exact not_fib_of 58 11
   · intro s hs
     have hD := two_mul_lt_fib j hj6
     have hFj : 0 < fib j := fib_pos.mpr (by omega)
@@ -170,9 +170,9 @@ theorem inv_base : InvA 4 := by
     intro x hx
     rcases key x hx with h | rfl | rfl | rfl
     · exact Or.inl h
-    · exact Or.inr (not_fib_of 7 6 (by decide) (by decide))
-    · exact Or.inr (not_fib_of 17 8 (by decide) (by decide))
-    · exact Or.inr (not_fib_of 29 9 (by decide) (by decide))
+    · exact Or.inr (not_fib_of 7 6)
+    · exact Or.inr (not_fib_of 17 8)
+    · exact Or.inr (not_fib_of 29 9)
   have e5 : a 8 = fib 5 + 2 * 4 * fib 4 := by rw [a8]; decide
   have e6 : a 9 = fib 6 := by rw [a9]; decide
   exact ⟨e1, e2, e3, e4, e5, e6⟩
@@ -277,13 +277,13 @@ theorem inv_all (m : ℕ) (hm : 4 ≤ m) : InvA m := by
   | succ m hm ih => exact inv_step m hm ih
 
 /-- Closed form at even indices: `a(2m) = F(m+1) + 2m F(m)` for `m ≥ 4`. -/
-theorem aE (m m1 n : ℕ) (hm : 4 ≤ m) (h1 : m1 = m + 1) (hn : n = 2 * m) :
+theorem aE (m m1 n : ℕ) (hm : 4 ≤ m := by omega) (h1 : m1 = m + 1 := by omega) (hn : n = 2 * m := by omega) :
     a n = fib m1 + 2 * m * fib m := by
   subst h1 hn
   exact (inv_all m hm).2.2.2.2.1
 
 /-- Closed form at odd indices: `a(2m+1) = F(m+2)` for `m ≥ 4`. -/
-theorem aO (m m2 n : ℕ) (hm : 4 ≤ m) (h2 : m2 = m + 2) (hn : n = 2 * m + 1) :
+theorem aO (m m2 n : ℕ) (hm : 4 ≤ m := by omega) (h2 : m2 = m + 2 := by omega) (hn : n = 2 * m + 1 := by omega) :
     a n = fib m2 := by
   subst h2 hn
   exact (inv_all m hm).2.2.2.2.2
@@ -293,11 +293,11 @@ end OMA.A249265Proof
 theorem OMA.solution : type_of% @OMA.S_oeis_a249265.main := by
   intro n hn
   obtain ⟨p, rfl | rfl⟩ : ∃ p, n = 2 * p + 16 ∨ n = 2 * p + 17 := ⟨(n - 16) / 2, by omega⟩
-  · rw [OMA.A249265Proof.aE (p + 8) (p + 9) (2 * p + 16) (by omega) (by omega) (by omega),
-      OMA.A249265Proof.aE (p + 7) (p + 8) (2 * p + 16 - 2) (by omega) (by omega) (by omega),
-      OMA.A249265Proof.aE (p + 6) (p + 7) (2 * p + 16 - 4) (by omega) (by omega) (by omega),
-      OMA.A249265Proof.aE (p + 5) (p + 6) (2 * p + 16 - 6) (by omega) (by omega) (by omega),
-      OMA.A249265Proof.aE (p + 4) (p + 5) (2 * p + 16 - 8) (by omega) (by omega) (by omega)]
+  · rw [OMA.A249265Proof.aE (p + 8) (p + 9) (2 * p + 16),
+      OMA.A249265Proof.aE (p + 7) (p + 8) (2 * p + 16 - 2),
+      OMA.A249265Proof.aE (p + 6) (p + 7) (2 * p + 16 - 4),
+      OMA.A249265Proof.aE (p + 5) (p + 6) (2 * p + 16 - 6),
+      OMA.A249265Proof.aE (p + 4) (p + 5) (2 * p + 16 - 8)]
     have h6 : fib (p + 6) = fib (p + 4) + fib (p + 5) := fib_add_two
     have h7 : fib (p + 7) = fib (p + 5) + fib (p + 6) := fib_add_two
     have h8 : fib (p + 8) = fib (p + 6) + fib (p + 7) := fib_add_two
@@ -305,11 +305,11 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a249265.main := by
     rw [h9, h8, h7, h6]
     push_cast
     ring
-  · rw [OMA.A249265Proof.aO (p + 8) (p + 10) (2 * p + 17) (by omega) (by omega) (by omega),
-      OMA.A249265Proof.aO (p + 7) (p + 9) (2 * p + 17 - 2) (by omega) (by omega) (by omega),
-      OMA.A249265Proof.aO (p + 6) (p + 8) (2 * p + 17 - 4) (by omega) (by omega) (by omega),
-      OMA.A249265Proof.aO (p + 5) (p + 7) (2 * p + 17 - 6) (by omega) (by omega) (by omega),
-      OMA.A249265Proof.aO (p + 4) (p + 6) (2 * p + 17 - 8) (by omega) (by omega) (by omega)]
+  · rw [OMA.A249265Proof.aO (p + 8) (p + 10) (2 * p + 17),
+      OMA.A249265Proof.aO (p + 7) (p + 9) (2 * p + 17 - 2),
+      OMA.A249265Proof.aO (p + 6) (p + 8) (2 * p + 17 - 4),
+      OMA.A249265Proof.aO (p + 5) (p + 7) (2 * p + 17 - 6),
+      OMA.A249265Proof.aO (p + 4) (p + 6) (2 * p + 17 - 8)]
     have h8 : fib (p + 8) = fib (p + 6) + fib (p + 7) := fib_add_two
     have h9 : fib (p + 9) = fib (p + 7) + fib (p + 8) := fib_add_two
     have h10 : fib (p + 10) = fib (p + 8) + fib (p + 9) := fib_add_two

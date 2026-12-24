@@ -1,0 +1,19 @@
+{
+  "id": "mayhew-royle-conjecture-for-vector-configurations-every-m-r-p-0099",
+  "title": "Mayhew–Royle conjecture for vector configurations: every (m, r, N) with 1 ≤ N ≤ C(m,r) is realizable, except (6, 3, 11)",
+  "statement": "Let K = C, the field of complex numbers. Let m ≥ 0 and let v_1, …, v_m be labelled vectors in a K-vector space; repeated or parallel vectors are allowed and count as distinct elements. Put\n\n  r = dim_K ⟨v_1, …, v_m⟩,\n\nand let\n\n  N = #{ S ⊆ [m] : { v_i : i ∈ S } is linearly independent and maximal with this property },\n\nso N is the number of maximal linearly independent subsets, equivalently the number of bases of the matroid represented by v_1, …, v_m.\n\nTrivially 0 ≤ r ≤ m and 1 ≤ N ≤ C(m, r).\n\nConjecture. For every m, r, N with 0 ≤ r ≤ m and 1 ≤ N ≤ C(m, r), if (m, r, N) ≠ (6, 3, 11), then there exist a K-vector space and labelled vectors v_1, …, v_m in it whose rank is r and which have exactly N maximal linearly independent subsets.\n\nEquivalently: inside the range 0 ≤ r ≤ m, 1 ≤ N ≤ C(m, r), the only triple that is not realizable is (6, 3, 11).\n\nThe impossibility of (6, 3, 11) is already a theorem (de Mier): no rank-3 matroid on 6 elements has exactly 11 bases, so a fortiori no vector configuration does. Mayhew and Royle conjectured that it is the only exception. The conjecture above is Conjecture 1.3 of Fan–Wong; the corresponding statement for matroids is their Conjecture 1.2.\n\nConventions. Vectors are indexed by [m], so N counts subsets of the index set, not subspaces. The case r = 0 forces N = 1 (only the empty set), and r = m also forces N = 1. The choice of field matters: over a finite field there are further exceptions (for instance (4, 2, 6) is not realizable over F_2, since F_2^2 has only three nonzero projective points).",
+  "why_open": "Stated as Conjecture 1.2 (matroids) and Conjecture 1.3 (matrices over C) in Fan–Wong, \"Building matrices with prescribed size and number of invertible submatrices\", arXiv:1402.6048v4; European J. Combin. 83 (2020) 103016, where the authors write that the complete proof is \"currently still out of reach\". (In their notation b is the number of invertible r × r submatrices, i.e. the N above, and k = m − r is the corank.)\n\nKnown results (all over C):\n* de Mier proved that (6, 3, 11) is impossible.\n* Fan–Wong, Theorem 1.8 (with Theorem 3.4 and Proposition 1.4): for every fixed rank r ≥ 3 there is a threshold such that, once the number of vectors m is large enough, every value 1 ≤ N ≤ C(m, r) is realizable; dually, for every fixed corank m − r ≥ 3 the same holds once r is large enough. No explicit threshold is stated, and the sufficient condition in their proof is very large.\n* Fan–Wong, Theorems 2.2 and 4.4: the conjecture holds when the corank m − r is at most 3, with the exception (6, 3, 11).\n* Fan–Wong, Theorem 4.4: the conjecture holds in the range N ≤ C(r + 3, 3), with the exception (6, 3, 11).\n\nWhat remains open is the statement for the whole range of parameters, in particular for small and intermediate m and r, where no proof is known.",
+  "references": [
+    "https://arxiv.org/abs/1402.6048",
+    "https://doi.org/10.1016/j.ejc.2019.103016"
+  ],
+  "fields": [
+    "Combinatorics",
+    "Linear Algebra"
+  ],
+  "authors": [
+    "D. Mayhew",
+    "G. Royle"
+  ],
+  "proposer": "GuillaumeBAUD-coder"
+}

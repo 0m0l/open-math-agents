@@ -1288,48 +1288,11 @@ theorem fib_modEq_of_matrixPeriod {d m n : ℕ} (h : m ≡ n [MOD matrixPeriod d
     m.fib ≡ n.fib [MOD d] :=
   ((q_pow_eq_iff_pair_mod d m n).mp ((matrixPeriod_modEq_iff d m n).mp h)).1
 
-theorem q_zpow (R : Type*) [CommRing R] (z : ℤ) :
-    ((Qunit R ^ z : (Mat R)ˣ) : Mat R) = fibMat ((Int.fib (z+1) : R)) (Int.fib z : R) := by
-  induction z using Int.induction_on with
-  | zero =>
-    ext i j
-    fin_cases i <;> fin_cases j <;> simp [fibMat]
-  | succ z ih =>
-    rw [_root_.zpow_add, zpow_one, Units.val_mul, ih, coe_Qunit]
-    have h : Int.fib (z + 1 + 1) = Int.fib z + Int.fib (z + 1) := by
-      rw [add_assoc]
-      exact Int.fib_add_two z
-    ext i j
-    fin_cases i <;> fin_cases j <;> simp [fibMat, Q, Matrix.mul_apply, Fin.sum_univ_two, h]
-    all_goals ring
-  | pred z ih =>
-    let t : ℤ := -(z : ℤ)
-    change ((Qunit R ^ (t-1) : (Mat R)ˣ) : Mat R) =
-      fibMat (Int.fib (t-1+1) : R) (Int.fib (t-1) : R)
-    change ((Qunit R ^ t : (Mat R)ˣ) : Mat R) =
-      fibMat (Int.fib (t+1) : R) (Int.fib t : R) at ih
-    have hn : Int.fib (t + 1) = Int.fib (t - 1) + Int.fib t := by
-      have hh := Int.fib_add_two (t-1)
-      rw [show t-1+2=t+1 by omega, sub_add_cancel] at hh
-      exact hh
-    rw [show t-1 = t+(-1) by omega, _root_.zpow_add,
-      show Qunit R ^ (-1 : ℤ) = (Qunit R)⁻¹ by simp, Units.val_mul, ih]
-    rw [show (((Qunit R)⁻¹ : (Mat R)ˣ) : Mat R) = !![0,1;1,-1] from rfl]
-    rw [show t + -1 + 1 = t by omega, show t+(-1)=t-1 by omega, hn, Int.cast_add]
-    ext i j
-    fin_cases i <;> fin_cases j <;> simp [fibMat, Matrix.mul_apply, Fin.sum_univ_two]
-    all_goals ring
-
 theorem int_fib_modEq_of_matrixPeriod {d : ℕ} {x y : ℤ}
     (h : x ≡ y [ZMOD (matrixPeriod d : ℤ)]) :
-    Int.fib x ≡ Int.fib y [ZMOD (d : ℤ)] := by
-  have hQ : Qunit (ZMod d)^x = Qunit (ZMod d)^y := zpow_eq_zpow_iff_modEq.mpr h
-  have h' : ((Qunit (ZMod d)^x : (Mat (ZMod d))ˣ) : Mat (ZMod d)) 0 1 =
-    ((Qunit (ZMod d)^y : (Mat (ZMod d))ˣ) : Mat (ZMod d)) 0 1 :=
-      congrArg (fun A : (Mat (ZMod d))ˣ => (A : Mat (ZMod d)) 0 1) hQ
-  apply (ZMod.intCast_eq_intCast_iff _ _ _).mp
-  rw [q_zpow, q_zpow] at h'
-  simpa [fibMat] using h'
+    Int.fib x ≡ Int.fib y [ZMOD (d : ℤ)] :=
+  have h' := (matrixPeriod_pair d _).mp dvd_rfl
+  OMA.R_oeis_a395523_R1_H1_R1.fib_congr h'.1 h'.2 h
 
 /-- A companion return modulo `p^e` lifts to a return after `p` times as many
 steps modulo `p^(e+1)`. The first-order binomial expansion suffices. -/
@@ -1434,23 +1397,14 @@ theorem FiveFree.of_dvd {d e : ℕ} (h : FiveFree e) (hd : d ∣ e) : FiveFree d
 theorem FiveFree.period {d : ℕ} (h : FiveFree d) : FiveFree (matrixPeriod d) :=
   fun j => by rw [← iterate_succ_apply]; exact h (j+1)
 
-private lemma five_dvd_period_11 : 5 ∣ matrixPeriod 11 := by
-  let r := matrixPeriod 11
-  have hp : r ∣ 10 := (matrixPeriod_pair 11 10).mpr (by decide)
-  have hpos : 0 < r := matrixPeriod_pos (by decide)
-  have hle : r ≤ 10 := Nat.le_of_dvd (by decide) hp
-  have hp' := (matrixPeriod_pair 11 r).mp (dvd_refl r)
-  change 5 ∣ r
-  interval_cases r <;> first | decide | contradiction
+private lemma five_dvd_of {p : ℕ} (N : ℕ) (hN : N.fib ≡ 0 [MOD p] ∧ (N+1).fib ≡ 1 [MOD p] ∧ 0 < N)
+    (h : ∀ r ≤ N, r.fib ≡ 0 [MOD p] → (r+1).fib ≡ 1 [MOD p] → 5 ∣ r) : 5 ∣ matrixPeriod p :=
+  have h' := (matrixPeriod_pair p _).mp dvd_rfl
+  h _ (Nat.le_of_dvd hN.2.2 ((matrixPeriod_pair p N).mpr ⟨hN.1, hN.2.1⟩)) h'.1 h'.2
 
-private lemma five_dvd_period_41 : 5 ∣ matrixPeriod 41 := by
-  let r := matrixPeriod 41
-  have hp : r ∣ 40 := (matrixPeriod_pair 41 40).mpr (by decide)
-  have hpos : 0 < r := matrixPeriod_pos (by decide)
-  have hle : r ≤ 40 := Nat.le_of_dvd (by decide) hp
-  have hp' := (matrixPeriod_pair 41 r).mp (dvd_refl r)
-  change 5 ∣ r
-  interval_cases r <;> first | decide | contradiction
+private lemma five_dvd_period_11 : 5 ∣ matrixPeriod 11 := five_dvd_of 10 (by decide) (by decide)
+
+private lemma five_dvd_period_41 : 5 ∣ matrixPeriod 41 := five_dvd_of 40 (by decide) (by decide)
 
 /-- The Fibonacci orbit starting at 13. -/
 def orbit13 (m : ℕ) : ℕ := Nat.fib^[m] 13
@@ -1563,38 +1517,8 @@ theorem orbit13_separates (m : ℕ) : ∀ p : ℕ, p.Prime → 3 < p → FiveFre
       split at ham <;> exact ⟨a/2, by omega⟩
     have hoddB : Odd b := by
       split at hbm <;> exact ⟨b/2, by omega⟩
-    have hdiff3 : ¬3 ∣ 2*(b-a) := by
-      by_cases h : m%2=0
-      · rw [if_pos h] at ham
-        rw [if_neg (by omega)] at hbm
-        omega
-      · rw [if_neg h] at ham
-        rw [if_pos (by omega)] at hbm
-        omega
-    have hdiff16 : ¬16 ∣ 2*(b-a) := by
-      by_cases h : m%2=0
-      · rw [if_pos h] at ham
-        rw [if_neg (by omega)] at hbm
-        omega
-      · rw [if_neg h] at ham
-        rw [if_pos (by omega)] at hbm
-        omega
-    have hsum8 : ¬8 ∣ 2*(a+b) := by
-      by_cases h : m%2=0
-      · rw [if_pos h] at ham
-        rw [if_neg (by omega)] at hbm
-        omega
-      · rw [if_neg h] at ham
-        rw [if_pos (by omega)] at hbm
-        omega
-    have hsum9 : ¬9 ∣ 2*(a+b) := by
-      by_cases h : m%2=0
-      · rw [if_pos h] at ham
-        rw [if_neg (by omega)] at hbm
-        omega
-      · rw [if_neg h] at ham
-        rw [if_pos (by omega)] at hbm
-        omega
+    have ⟨hdiff3, hdiff16, hsum8, hsum9⟩ : ¬3 ∣ 2*(b-a) ∧ ¬16 ∣ 2*(b-a) ∧ ¬8 ∣ 2*(a+b) ∧ ¬9 ∣ 2*(a+b) := by
+      split_ifs at ham hbm <;> omega
     have hqfree {q : ℕ} (hqr : q ∣ matrixPeriod p) : FiveFree q :=
       hf.period.of_dvd hqr
     have four_hyp (h : matrixPeriod p ∣ 2*(b-a)) : False := by
@@ -2156,14 +2080,7 @@ namespace A395523
 
 open Function OMA.S_oeis_a395523
 
-private theorem five_dvd_matrixPeriod_five : 5 ∣ matrixPeriod 5 := by
-  let r := matrixPeriod 5
-  have hp : r ∣ 20 := (matrixPeriod_pair 5 20).mpr (by decide)
-  have hpos : 0 < r := matrixPeriod_pos (by decide)
-  have hle : r ≤ 20 := Nat.le_of_dvd (by decide) hp
-  have hp' := (matrixPeriod_pair 5 r).mp (dvd_refl r)
-  change 5 ∣ r
-  interval_cases r <;> first | decide | contradiction
+private theorem five_dvd_matrixPeriod_five : 5 ∣ matrixPeriod 5 := five_dvd_of 20 (by decide) (by decide)
 
 private theorem five_dvd_iterate {d : ℕ} (h : 5∣d) (j : ℕ) :
     5 ∣ matrixPeriod^[j] d := by
@@ -2208,22 +2125,8 @@ private theorem orbit13_diff_not_dvd {d : ℕ} (hd : ¬d∣4) (hf : FiveFree d) 
     have ha := orbit13_mod m
     have hb := orbit13_mod (m+1)
     have hle := orbit13_le_succ m
-    have h3 : ¬ 3∣orbit13 (m+1) - orbit13 m := by
-      by_cases hm : m%2=0
-      · rw [if_pos hm] at ha
-        rw [if_neg (by omega)] at hb
-        omega
-      · rw [if_neg hm] at ha
-        rw [if_pos (by omega)] at hb
-        omega
-    have h8 : ¬ 8∣orbit13 (m+1) - orbit13 m := by
-      by_cases hm : m%2=0
-      · rw [if_pos hm] at ha
-        rw [if_neg (by omega)] at hb
-        omega
-      · rw [if_neg hm] at ha
-        rw [if_pos (by omega)] at hb
-        omega
+    have ⟨h3, h8⟩ : ¬ 3∣orbit13 (m+1) - orbit13 m ∧ ¬ 8∣orbit13 (m+1) - orbit13 m := by
+      split_ifs at ha hb <;> omega
     have hp2 : p=2 := by
       by_contra! hn
       have hn3 : p ≠ 3 := fun he => h3 (he ▸ hpd.trans hD)
@@ -2250,15 +2153,6 @@ theorem leastPeriod_two_terminal {d k : ℕ} (hd : ¬d∣4)
   have hs' : s = 1 := by omega
   exact not_eventualPeriod_one hd (fiveFree_of_terminal h) (hs' ▸ hE)
 
-private theorem matrixPeriod_not_dvd_four {d : ℕ} (hd : 1 < d) :
-    ¬ matrixPeriod d ∣ 4 := by
-  intro h
-  obtain ⟨ha,hb⟩ := (matrixPeriod_pair d 4).mp h
-  have h3 : d∣3 := Nat.modEq_zero_iff_dvd.mp ha
-  have h4 : d∣4 := hb.symm.dvd'
-  have h1 : d∣1 := Nat.dvd_gcd h3 h4
-  exact hd.ne' (Nat.dvd_one.mp h1)
-
 private theorem modulus_not_dvd_four {d : ℕ} (hd : 1 < d) (h2 : d ≠ 2) (h4 : d ≠ 4) :
     ¬ d∣4 := by
   intro h
@@ -2272,12 +2166,32 @@ private theorem leastPeriod_one : leastPeriod 1 1 := by
   refine ⟨by decide,⟨0,fun _ _ _ => ?_⟩,fun u hu _ => hu⟩
   simp [Int.ModEq]
 
-theorem conjectureOne_proved : conjectureOne := by
-  intro d hd h2 h4
+theorem ev_mul {n t : ℕ} (ht : eventualPeriod n t) (k : ℕ) : eventualPeriod n (t * k) := by
+  obtain ⟨N, h⟩ := ht
+  refine ⟨N, fun m hm x => ?_⟩
+  induction k with
+  | zero => rfl
+  | succ k ih => rw [Nat.mul_succ, ← add_assoc]; exact (h _ (by omega) x).trans ih
+
+theorem conjectureOne_proved : OMA.R_oeis_a395523_R1_H1_R1.H2 := by
+  intro d hd h2 h4 t ht
   rw [pisano_eq_matrixPeriod hd]
   by_cases h1 : d=1
   · rw [h1,matrixPeriod_one]
-    exact ⟨1,leastPeriod_one,leastPeriod_one⟩
+    exact ⟨0,fun _ _ _ => Int.modEq_one⟩
+  suffices ∃ t0, leastPeriod d t0 ∧ eventualPeriod (matrixPeriod d) t0 by
+    obtain ⟨t0, ⟨hpos, hp, hmin⟩, hq⟩ := this
+    obtain ⟨N, h⟩ := ev_mul hp (t / t0)
+    obtain ⟨M, g⟩ := ht
+    obtain ⟨k, rfl⟩ : t0 ∣ t := by
+      by_contra hnd
+      have := hmin _ (Nat.pos_of_ne_zero (mt Nat.dvd_of_mod_eq_zero hnd)) ⟨N + M, fun m hm x => by
+        have := h (m + t % t0) (by omega) x
+        rw [add_assoc, Nat.mod_add_div] at this
+        exact this.symm.trans (g m (by omega) x)⟩
+      have := Nat.mod_lt t hpos
+      omega
+    exact ev_mul hq k
   have hd1 : 1 < d := by omega
   obtain ⟨k,s,hks⟩ := enters_every d hd
   let z := matrixPeriod^[k+1] d
@@ -2290,65 +2204,12 @@ theorem conjectureOne_proved : conjectureOne := by
   | zero =>
     rw [he,pow_zero,mul_one] at hzU
     exact ⟨2, leastPeriod_two_terminal (modulus_not_dvd_four hd1 h2 h4) hzU,
-      leastPeriod_two_terminal (matrixPeriod_not_dvd_four hd1) (hZ ▸ hzU)⟩
+      eventualPeriod_from_iterate_matrixPeriod k (eventualPeriod_mono (hZ ▸ hzU) eventualPeriod_24)⟩
   | succ e =>
     rw [he] at hzU hzL
     exact ⟨4*5^e, leastPeriod_five_terminal hd hzU hzL,
-      leastPeriod_five_terminal (matrixPeriod_pos hd) (hZ ▸ hzU) (hZ ▸ hzL)⟩
-
+      (leastPeriod_five_terminal (matrixPeriod_pos hd) (hZ ▸ hzU) (hZ ▸ hzL)).2.1⟩
 
 end A395523
 
-
-namespace F1hA395523
-
-open OMA.S_oeis_a395523
-
-theorem ev_add {n a b : ℕ} (ha : eventualPeriod n a) (hb : eventualPeriod n b) :
-    eventualPeriod n (a + b) := by
-  obtain ⟨N1, h1⟩ := ha
-  obtain ⟨N2, h2⟩ := hb
-  refine ⟨max N1 N2, fun m hm x => ?_⟩
-  have e : m + (a + b) = (m + a) + b := by omega
-  rw [e]
-  exact (h2 (m + a) (by omega) x).trans (h1 m (by omega) x)
-
-theorem ev_sub {n a b : ℕ} (ha : eventualPeriod n a) (hb : eventualPeriod n b) (hba : b ≤ a) :
-    eventualPeriod n (a - b) := by
-  obtain ⟨N1, h1⟩ := ha
-  obtain ⟨N2, h2⟩ := hb
-  refine ⟨max N1 N2, fun m hm x => ?_⟩
-  have e : m + (a - b) + b = m + a := by omega
-  have h := h2 (m + (a - b)) (by omega) x
-  rw [e] at h
-  exact h.symm.trans (h1 m (by omega) x)
-
-theorem ev_zero (n : ℕ) : eventualPeriod n 0 :=
-  ⟨0, fun m _ x => by simp only [add_zero]; exact Int.ModEq.refl _⟩
-
-theorem ev_mul {n t : ℕ} (ht : eventualPeriod n t) : ∀ k : ℕ, eventualPeriod n (t * k)
-  | 0 => by simpa using ev_zero n
-  | k + 1 => by rw [Nat.mul_succ]; exact ev_add (ev_mul ht k) ht
-
-theorem dvd_of_least {n t0 t : ℕ} (h0 : leastPeriod n t0) (ht : eventualPeriod n t) : t0 ∣ t := by
-  obtain ⟨hpos, hper, hmin⟩ := h0
-  have hd := Nat.div_add_mod t t0
-  have hm : eventualPeriod n (t % t0) := by
-    have e : t % t0 = t - t0 * (t / t0) := by
-      generalize t0 * (t / t0) = P at hd ⊢; omega
-    rw [e]
-    refine ev_sub ht (ev_mul hper _) ?_
-    generalize t0 * (t / t0) = P at hd ⊢; omega
-  by_contra hnd
-  have hpos' : 0 < t % t0 := Nat.pos_of_ne_zero (fun h => hnd (Nat.dvd_of_mod_eq_zero h))
-  have h1 := hmin _ hpos' hm
-  have h2 := Nat.mod_lt t hpos
-  omega
-
-end F1hA395523
-
-theorem OMA.solution : OMA.R_oeis_a395523_R1_H1_R1.H2 := by
-  intro n hn h2 h4 t ht
-  obtain ⟨t0, hl, hlp⟩ := A395523.conjectureOne_proved n hn h2 h4
-  obtain ⟨k, rfl⟩ := F1hA395523.dvd_of_least hl ht
-  exact F1hA395523.ev_mul hlp.2.1 k
+theorem OMA.solution : OMA.R_oeis_a395523_R1_H1_R1.H2 := A395523.conjectureOne_proved

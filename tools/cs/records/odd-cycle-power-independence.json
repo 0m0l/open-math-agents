@@ -1,0 +1,29 @@
+{
+ "cells": [
+  {
+   "beat": 108,
+   "n": 4
+  },
+  {
+   "beat": 367,
+   "n": 5
+  }
+ ],
+ "direction": "above",
+ "id": "odd-cycle-power-independence",
+ "limits": {
+  "cpu_seconds": 60,
+  "max_bytes": 1048576,
+  "memory_mb": 512
+ },
+ "max_dim": 5,
+ "max_words": 5000,
+ "measure": "number of words",
+ "not_checked": "the upper-bound side (a proof that no larger object exists, with an exact certificate) is not checked here; C7^6 (> 1120), named in 'counts' but not among the statement's targets",
+ "program": "words",
+ "q": 7,
+ "record": 108,
+ "statement_sha256": "e558ad113700477e53d3f58d52cf1cb1e94e05f11d8ff6c12f6ec5e1ad7f28cc",
+ "test": "cyclepower",
+ "title": "Independence numbers of small strong powers of the 7-cycle: alpha(C7⁴) in [108,115], alpha(C7⁵) in [367,401]"
+}

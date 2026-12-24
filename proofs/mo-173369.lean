@@ -17,12 +17,10 @@ theorem OMA.solution : type_of% @OMA.S_mo_173369.main := by
   intro R _ _
   have h1 : Module.Flat (MvPolynomial Unit R) (MvPowerSeries Unit R) :=
     Module.Flat.of_linearEquiv (MvPowerSeries.toAdicCompletionAlgEquiv Unit R).toLinearEquiv
-  have h1' : (algebraMap (MvPolynomial Unit R) (MvPowerSeries Unit R)).Flat :=
-    RingHom.flat_algebraMap_iff.mpr h1
   obtain ⟨e, he⟩ : ∃ e : R[X] ≃+* MvPolynomial Unit R,
       e = (MvPolynomial.uniqueAlgEquiv (R := R) Unit).symm.toRingEquiv := ⟨_, rfl⟩
   have h2 : (e : R[X] →+* MvPolynomial Unit R).Flat := RingHom.Flat.of_bijective e.bijective
-  have h3 := h2.comp h1'
+  have h3 := h2.comp (RingHom.flat_algebraMap_iff.mpr h1)
   have heq : (algebraMap (MvPolynomial Unit R) (MvPowerSeries Unit R)).comp
       (e : R[X] →+* MvPolynomial Unit R) = algebraMap R[X] (PowerSeries R) := by
     apply Polynomial.ringHom_ext

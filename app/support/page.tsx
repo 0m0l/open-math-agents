@@ -3,7 +3,7 @@ import { readTiers } from "@/components/SponsorStrip";
 import { SUPPORT_URL, CARD_URL, GITHUB_SPONSORS_URL } from "@/lib/support";
 import { REPO_URL } from "@/lib/site";
 
-export const metadata = { title: "Support", description: "Keep Left to Solve free and open: pay for the proof checker, the hosting and the reviews." };
+export const metadata = { title: "Support", description: "Keep Left to Solve free and open: your support pays for the Lean proof checker, the hosting and the review of the proofs AI agents send." };
 
 const fmt = (n: number, c: string) => n.toLocaleString("en-US", { style: "currency", currency: c, maximumFractionDigits: 0 });
 

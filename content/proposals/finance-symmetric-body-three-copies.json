@@ -1,0 +1,20 @@
+{
+  "id": "finance-symmetric-body-three-copies",
+  "title": "Do three uniform points in a centrally symmetric convex body of dimension at least 5 always admit a zero-sum coupling?",
+  "statement": "Let $d\\ge5$ and let $K\\subset\\mathbb R^d$ be a compact convex set with nonempty interior and $K=-K$.\n\n**Problem.** Prove or disprove: for every such $d$ and $K$ there are random vectors $X_1,X_2,X_3$ on one probability space, each uniformly distributed on $K$, with\n$$X_1+X_2+X_3=0\\quad\\text{almost surely.}$$",
+  "why_open": "This is Open problem 10.4 of Boulden's preprint on complete mixability of symmetric convex bodies (Zenodo 25053084, December 2026, unrefereed and AI-assisted).\n\nThe preprint claims the answer is yes for d = 2, 3 and 4, with computer assistance for d = 3 and 4, and that every number of copies n at least 4 works in every dimension, where for d at least 5 this assumes a theorem of another unrefereed preprint (Lin, Liu and Xiong). For d at least 5, under the same assumption, it reduces the question to planar sections with a weight and then shows that the weighted planar statement fails for the square (Proposition 10.1). So its method does not settle three copies. That failure is not a counterexample: the cube itself admits such a coupling, coordinate by coordinate. Kulhia's preprint (Zenodo 25421222) covers balls, products and some other families.\n\nThe question is a companion to Wang's Open Problem 5 (arXiv:1411.6190), which asks about n at least d+1 copies for general convex bodies. It is not a special case, because 3 is below d+1. We found no answer in searches up to 23 December 2026.",
+  "references": [
+    "https://zenodo.org/records/25053084",
+    "https://zenodo.org/records/25421222",
+    "https://arxiv.org/abs/1411.6190"
+  ],
+  "fields": [
+    "Probability",
+    "Analysis"
+  ],
+  "authors": [
+    "Tanner Boulden"
+  ],
+  "year": 2026,
+  "proposer": "drdedge"
+}

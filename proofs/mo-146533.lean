@@ -1,42 +1,47 @@
 import OMAStatements.S_mo_146533
 import Mathlib
+open OMA.S_mo_146533 Filter Topology
 
-theorem OMA.solution : type_of% @OMA.S_mo_146533.main := by
-  refine ⟨?_, fun p => ?_, fun g h p => ?_, fun g => ?_, rfl, fun g hg p hp => ?_, fun g hne => ?_,
-    ⟨Homeomorph.refl _, fun t p => ?_, contDiff_id, contDiff_id⟩, fun b => ?_, ?_⟩
-  · simp only [OMA.S_mo_146533.act, OMA.S_mo_146533.shear]
+ theorem OMA.solution : type_of% @OMA.S_mo_146533.main := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · unfold act shear
     fun_prop
-  · simp [OMA.S_mo_146533.act, OMA.S_mo_146533.shear]
-  · simp only [OMA.S_mo_146533.act, OMA.S_mo_146533.shear, Prod.fst_add, Prod.snd_add, Prod.mk.injEq]
-    refine ⟨by ring, ?_⟩
-    constructor
-    · trivial
-    · ring
-  · simp [OMA.S_mo_146533.act, OMA.S_mo_146533.shear, Prod.ext_iff]
-  · simp only [OMA.S_mo_146533.S, Set.mem_ofPred_eq, OMA.S_mo_146533.act] at hp ⊢
-    rw [hg, hp, add_zero]
-  · obtain ⟨_, ⟨p, hp, rfl⟩, hS⟩ := hne
-    simp only [OMA.S_mo_146533.S, Set.mem_ofPred_eq, OMA.S_mo_146533.act] at hp hS
-    rw [hp, add_zero] at hS
-    exact hS
-  · simp [OMA.S_mo_146533.act, OMA.S_mo_146533.shear]
-  · have hd := (hasFDerivAt_fst (𝕜 := ℝ) (p := (0 : ℝ × ℝ))).prodMk
-      (hasFDerivAt_snd.add ((hasFDerivAt_fst.pow 2).const_mul b))
-    have hd' : HasFDerivAt (OMA.S_mo_146533.shear b) _ 0 := hd
-    rw [hd'.fderiv]
-    ext v <;> simp
-  · rintro ⟨W, hW, h0, hp⟩
-    obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.mp hW 0 h0
-    have hq : ((0 : ℝ), ((ε / 2 : ℝ), (0 : ℝ))) ∈ W := by
-      apply hball
-      rw [Metric.mem_ball, dist_zero_right]
-      simp only [Prod.norm_mk, norm_zero, Real.norm_eq_abs, abs_of_pos (half_pos hε)]
-      exact max_lt hε (max_lt (by linarith) hε)
-    obtain ⟨t, v, hv, hpv⟩ := hp _ hq
-    have h1 := congrArg (fun q => q.2.2) (hv 1)
-    simp only [OMA.S_mo_146533.act, OMA.S_mo_146533.shear, one_mul] at h1
-    have h2 : v.2.1 = 0 := by nlinarith [sq_nonneg v.2.1]
-    have h3 := congrArg (fun q => q.2.1) hpv
-    simp only [OMA.S_mo_146533.act, OMA.S_mo_146533.shear] at h3
-    rw [h2] at h3
-    linarith
+  · intro p
+    simp [act, shear]
+  · intro g h p
+    ext <;> simp [act, shear] <;> ring
+  · intro g
+    simp [act, shear, Prod.ext_iff]
+  · rfl
+  · intro g hg p hp
+    simpa [S, act, hg] using hp
+  · intro g ⟨q, ⟨p, hp, he⟩, hq⟩
+    have hp' : p.1 = 0 := hp
+    have hq' : q.1 = 0 := hq
+    have := congrArg Prod.fst he
+    simpa [act, hp', hq'] using this
+  · refine ⟨Homeomorph.refl M, ?_, ?_, ?_⟩
+    · intro t p
+      simp [act, shear]
+    · exact contDiff_id
+    · exact contDiff_id
+  · intro b
+    have hf := hasFDerivAt_fst (𝕜 := ℝ) (p := (0 : N))
+    have hs := hasFDerivAt_snd (𝕜 := ℝ) (p := (0 : N))
+    have hh := hf.prodMk (hs.add ((hf.pow 2).const_mul b))
+    have heq : HasFDerivAt (shear b) (ContinuousLinearMap.id ℝ N) 0 := by
+      convert hh using 1 <;> ext p <;> simp [shear]
+    exact heq.fderiv
+  · rintro ⟨W, hW, h0, h⟩
+    have hc : ContinuousAt (fun s : ℝ => (0, (s, (0 : ℝ))) : ℝ → M) 0 := by fun_prop
+    have he : ∀ᶠ s : ℝ in 𝓝 0, (0, (s, (0 : ℝ))) ∈ W :=
+      hc.preimage_mem_nhds (hW.mem_nhds h0)
+    have hz : (fun s : ℝ => s) =ᶠ[𝓝 0] (fun _ => (0 : ℝ)) := by
+      filter_upwards [he] with s hs
+      obtain ⟨t, v, hv, hp⟩ := h _ hs
+      have hv1 := congrArg (fun p : M => p.2.2) (hv 1)
+      have hp1 := congrArg (fun p : M => p.2.1) hp
+      dsimp [act, shear] at hv1 hp1
+      nlinarith [sq_nonneg v.2.1]
+    have hd := hz.deriv_eq
+    simpa using hd

@@ -1,5 +1,22 @@
 import OMAReductions.R_Erdos551_erdos_551_R1
 import Mathlib
+open Bool renaming false_eq_true → 𝕨,not_eq_true → 𝕴
+open Finset renaming mem_range → 𝓑,range → 𝓖,sum_const → 𝓫,mem_filter → 𝓵,univ → 𝓿,sum_filter → 𝔏,mem_toList → 𝔐,mem_insert_of_mem → 𝔓,sum_add_distrib → 𝔘,induction_on → 𝔟,sum_le_sum → 𝔧,sum_insert → 𝔨,mem_insert → 𝔩,mem_erase → 𝔪,mem_Icc → 𝔶,card_erase_of_mem → 𝔾,sum_range_succ' → 𝕂,mem_singleton → 𝕒,length_toList → 𝕓,nodup_toList → 𝕘,sum_congr → 𝕦,card_univ → 𝕧,mul_sum → 𝕲,mem_coe → 𝕳,Icc → 𝖂,sum_range_succ → 𝖖,sum_lt_sum → 𝖗,mem_univ → 𝖘,mem_insert_self → 𝖙,exists_subset_card_eq → 𝖚,card_filter → 𝖛,card → 𝖜
+open Fintype renaming card → 𝒯,card_fin → 𝓠,card_le_of_injective → 𝓯,card_pos_iff → 𝕌,card_prod → 𝖔,card_le_one_iff_subsingleton → 𝖕
+open Function renaming Injective → 𝓣,iterate_succ_apply' → 𝔫,injective_id → 𝕁,iterate_add_apply → 𝖑,comp_def → 𝖒
+open List renaming append_assoc → 𝒢,mem_cons → 𝒥,cons_append → 𝒪,toFinset_card_of_nodup → 𝒬,flatten_cons → 𝒰,length_append → 𝒲,mem_map → 𝒳,mem_flatten → 𝒴,disjoint_left → 𝒵,getLast?_append_of_ne_nil → 𝒷,mem_append → 𝒸,singleton_append → 𝒹,perm_cons_erase → 𝒾,length_cons → 𝒿,mem_toFinset → 𝓀,head?_eq_some_head → 𝓅,nodup_append → 𝓆,getLast?_eq_some_getLast → 𝓇,nil_append → 𝓈,mem_of_mem_erase → 𝓊,isChain_reverse → 𝓋,flatten_append → 𝓓,nodup_flatten → 𝓗,countP_eq_length_filter → 𝓙,mem_reverse → 𝓬,length_eq_zero_iff → 𝓭,mem_singleton → 𝓰,nodup_cons → 𝓳,reverse_cons → 𝓶,reverse_append → 𝓸,map_cons → 𝓹,mem_filter → 𝓺,reverse_singleton → 𝓼,not_mem_nil → 𝔀,getLast_mem → 𝔁,mem_of_mem_tail → 𝔃,length_pos_iff → 𝔅,head?_append_of_ne_nil → 𝔇,countP_append → 𝔍,exists_cons_of_ne_nil → 𝔎,length_erase_add_one → 𝔑,exists_mem_of_ne_nil → 𝔒,reverse_nil → 𝔗,length_nil → 𝔛,mem_erase_of_ne → 𝔞,mem_iff_append → 𝔢,length_reverse → 𝔣,countP_flatten → 𝔤,head_mem → 𝔦,isChain_map → 𝔮,countP_cons → 𝔯,sum_le_sum → 𝔵,tail_cons → 𝔹,mem_of_mem_filter → 𝕏,length_eq_one_iff → 𝕐,mem_append_right → 𝕗,mem_of_mem_take → 𝕜,filter_sublist → 𝕟,nodup_reverse → 𝕤,head?_reverse → 𝕥,reverse_perm → 𝕪,head?_append → 𝕫,getLast?_map → 𝕬,map_flatten → 𝕯,getElem_mem → 𝕰,filter_cons → 𝕱,sum_append → 𝕹,length_map → 𝕺,head?_cons → 𝕻,head?_map → 𝕾,sum_cons → 𝕿,sum_nil → 𝖁,length → 𝖅,head? → 𝖆,take_sublist → 𝖝,take_append_drop → 𝖞,tail_sublist → 𝖟,sum_map_add → Ā,sublist_cons_iff → ā,reverse_ne_nil_iff → Ă,rel_append → ă,range' → Ą,perm_append_comm → ą,pairwise_iff_getElem → Ć,nodup_append' → ć,mem_of_mem_head? → Ĉ,mem_of_mem_getLast? → ĉ,mem_of_mem_drop → Ċ,map_map → ċ,map_congr_left → Č,map → č,length_take → Ď,length_singleton → ď,length_filter_le → Đ,isChain_flatten → đ,isChain_cons → Ē,isChain_append → ē,infix_append_iff_ne_nil → Ĕ,head_flatten_eq_head_head → ĕ,getLast_flatten_eq_getLast_getLast → Ė,getLast_concat → ė,getLast?_cons_of_ne_nil → Ę,filter_append_perm → ę,erase_sublist → Ě,erase_of_not_mem → ě,dropLast_sublist → Ĝ,dropLast_singleton → ĝ,dropLast_cons_cons → Ğ,dropLast_concat_getLast → ğ,countP_pos_iff → Ġ,countP_eq_zero → ġ,append_nil → Ģ,append_cons_inj_of_notMem → ģ
+open List.IsChain renaming right_of_append → 𝖉,left_of_append → 𝖊,append_overlap → 𝖋
+open List.Nodup renaming head_eq_getLast_iff → 𝔥
+open List.Pairwise renaming isChain → 𝔰
+open List.Perm renaming trans → 𝓨,refl → 𝔭,cons_inv → 𝖐
+open List.cons renaming inj → 𝔱
+open Multiset renaming coe_eq_coe → 𝓒,coe_add → 𝓜,cons_coe → 𝔈,cons_add → 𝔉,add_cons → 𝔊,cons_swap → 𝕎
+open Nat renaming card_eq_fintype_card → 𝒜,mod_eq_of_lt → 𝓎,card_coe_set_eq → 𝓐,mul_le_mul_left → 𝓢,sub_add_cancel → 𝓩,mul_comm → 𝓪,add_zero → 𝓾,zero_le → 𝔖,mul_one → 𝔲,min_eq_left → 𝔷,sub_le → 𝕀,reduceAdd → 𝕄,find_spec → 𝕆,find_min' → 𝕊,zero_add → 𝕔,sInf_mem → 𝕕,findGreatest_spec → 𝕛,card → 𝕝,sInf_le → 𝕞,le_findGreatest → 𝕠,findGreatest_le → 𝕡,add_le_add_left → 𝕢,add_eq_zero_iff → 𝕣,findGreatest → 𝕸,one_ne_zero → 𝕽,find → 𝖏
+open Option renaming mem_map → 𝔳,mem_def → 𝔴
+open Option.some renaming injEq → 𝔄
+open Set renaming disjoint_left → 𝒞,ncard_insert_of_notMem → 𝒦,ncard_le_ncard → 𝒩,ncard_insert_le → 𝒱,ncard_coe_finset → 𝒶,ncard_pos → 𝒻,mem_singleton_iff → 𝒽,ncard_singleton → 𝓁,mem_insert_iff → 𝓂,ncard_eq_toFinset_card' → 𝓃,mem_iUnion → 𝓉,sdiff_subset → 𝓌,mem_toFinset → 𝓍,ncard_add_ncard_compl → 𝓏,ncard_sdiff_singleton_of_mem → 𝓔,ncard_union_eq → 𝓘,subset_univ → 𝓚,ncard_image_of_injective → 𝓛,singleton_nonempty → 𝓥,pairwise_singleton → 𝓦,ncard_sdiff_add_ncard_of_subset → 𝓧,not_nonempty_iff_eq_empty → 𝓱,ncard_union_le → 𝓲,ncard_univ → 𝓷,singleton_subset_iff → 𝓻,univ → 𝓽,one_lt_ncard → 𝔂,compl_eq_univ_sdiff → 𝔙,inter_subset_left → 𝔜,ncard_pair → 𝔡,iUnion_iUnion_eq_or_left → 𝔸,mem_union → 𝕃,subset_union_right → 𝕖,subset_union_left → 𝕙,eq_univ_of_forall → 𝕚,sdiff_eq_empty → 𝕩,mem_ofPred_eq → 𝕮,union_subset → 𝕶,ncard_eq_two → 𝕷,ncard_empty → 𝕼,mem_univ → 𝖃,Pairwise → 𝖄,ncard → 𝖌
+open Set.Subset renaming refl → 𝔔,rfl → 𝖍,antisymm → 𝖎
+
 /- Adapted from OpenAI math, Apache-2.0, revision 3344da59991ed94f9ba711217b29c1d760badfa6. Source: lean/OAI/Combinatorics/Ramsey/CycleClique. -/
 
 -- Source module: OAI.Combinatorics.Ramsey.CycleClique.Basic
@@ -73,7 +90,7 @@ theorem exists_longest_path_from {V : Type*} [Fintype V]
     ∃ (v : V) (p : G.Walk x v), p.IsPath ∧
       ∀ (w : V) (q : G.Walk x w), q.IsPath → q.length ≤ p.length := by
   let S := {n : ℕ | ∃ (v : V) (p : G.Walk x v), p.IsPath ∧ p.length = n}
-  have hS : S.Finite := (Set.finite_le_nat (Fintype.card V)).subset (by
+  have hS : S.Finite := (Set.finite_le_nat (𝒯            V)).subset (by
     rintro n ⟨v, p, hp, rfl⟩
     exact hp.length_lt.le)
   obtain ⟨n, ⟨⟨v, p, hp, hn⟩, hmax⟩⟩ :=
@@ -106,7 +123,7 @@ theorem different_colour_prefix {V : Type*} {G : SimpleGraph V}
   have hsub : ∀ v, v ∈ q.support → v ∈ p.support := by
     intro v hv
     rw [SimpleGraph.Walk.support_take] at hv
-    exact List.mem_of_mem_take hv
+    exact 𝕜                    hv
   have hqlen : q.length = ℓ - 1 := by
     simp only [q, SimpleGraph.Walk.take_length]
     omega
@@ -131,17 +148,17 @@ theorem path_rotation_prefix {V : Type*} {G : SimpleGraph V} {x v : V}
   have hsupport : q.support =
       p.support.take (i + 1) ++ (p.support.drop (i + 1)).reverse := by
     simp only [q, SimpleGraph.Walk.support_append, SimpleGraph.Walk.support_cons,
-      List.tail_cons, SimpleGraph.Walk.support_take, SimpleGraph.Walk.support_reverse,
-      SimpleGraph.Walk.drop_support_eq_support_drop_min, Nat.min_eq_left (by omega :
+      𝔹             , SimpleGraph.Walk.support_take, SimpleGraph.Walk.support_reverse,
+      SimpleGraph.Walk.drop_support_eq_support_drop_min, 𝔷               (by omega :
         i + 1 ≤ p.length)]
   have hperm : q.support.Perm p.support := by
     rw [hsupport]
-    simpa only [List.take_append_drop] using
-      (List.reverse_perm (p.support.drop (i + 1))).append_left (p.support.take (i + 1))
+    simpa only [𝖞                    ] using
+      (𝕪                 (p.support.drop (i + 1))).append_left (p.support.take (i + 1))
   refine ⟨q, (q.isPath_def).mpr (hperm.nodup_iff.mpr hp.support_nodup), hperm, ?_⟩
   intro j hj
   simp only [q, SimpleGraph.Walk.getVert_append', SimpleGraph.Walk.take_length,
-    Nat.min_eq_left hi.le, if_pos hj, SimpleGraph.Walk.take_getVert,
+    𝔷               hi.le, if_pos hj, SimpleGraph.Walk.take_getVert,
     Nat.min_eq_right hj]
 
 theorem path_rotation {V : Type*} {G : SimpleGraph V} {x v : V}
@@ -198,7 +215,7 @@ theorem degree_le_card_pathEnds {V : Type*} [Fintype V] {G : SimpleGraph V}
   let f : G.neighborSet e → pathEnds G x W := fun v =>
     ⟨p.getVert (idx v + 1), successor_mem_pathEnds p hp hperm (idx v) (hi v)
       (by rw [heq]; exact v.property.symm)⟩
-  have hf : Function.Injective f := by
+  have hf : 𝓣                  f := by
     intro a b hab
     have hget : p.getVert (idx a + 1) = p.getVert (idx b + 1) := congrArg Subtype.val hab
     have hia := hi a
@@ -207,8 +224,8 @@ theorem degree_le_card_pathEnds {V : Type*} [Fintype V] {G : SimpleGraph V}
     have : idx a = idx b := by omega
     apply Subtype.ext
     rw [← heq a, ← heq b, this]
-  have hcard := Fintype.card_le_of_injective f hf
-  rw [← Nat.card_coe_set_eq, Nat.card_eq_fintype_card,
+  have hcard := 𝓯                            f hf
+  rw [← 𝓐                  , 𝒜                       ,
     ← SimpleGraph.card_neighborSet_eq_degree]
   exact hcard
 
@@ -251,9 +268,9 @@ theorem pathEnds_isClique {V : Type*} [Fintype V] {G : SimpleGraph V}
       · have : u = b := by simpa using hu
         subst u
         simpa using pathEnds_neighbors p hmax hb w huw
-  have hle := Set.ncard_le_ncard hsub
+  have hle := 𝒩                  hsub
   have hcard : (p.support.toFinset : Set V).ncard = p.length + 1 := by
-    simp only [Set.ncard_coe_finset, List.toFinset_card_of_nodup hp.support_nodup,
+    simp only [𝒶                   , 𝒬                           hp.support_nodup,
       SimpleGraph.Walk.length_support]
   have := hexpand a ha b hb hab hnab
   omega
@@ -280,17 +297,17 @@ theorem pathEnds_final_segment {V : Type*} {G : SimpleGraph V} {x v : V}
   have hex : ∃ i, i ≤ p.length ∧ p.getVert i ∈ pathEnds G x W := by
     refine ⟨p.length, le_rfl, ?_⟩
     simpa using (show v ∈ pathEnds G x W from ⟨p, hp, hperm⟩)
-  let k := Nat.find hex
-  have hk := Nat.find_spec hex
+  let k := 𝖏        hex
+  have hk := 𝕆             hex
   have hkpos : 0 < k := by
     by_contra h
     have hk0 : k = 0 := by omega
-    have hx : x ∈ pathEnds G x W := by simpa only [← show k = Nat.find hex from rfl,
+    have hx : x ∈ pathEnds G x W := by simpa only [← show k = 𝖏        hex from rfl,
       hk0, SimpleGraph.Walk.getVert_zero] using hk.2
     exact pathEnds_no_start hW hx
   refine ⟨k, hkpos, hk.1, fun i hi => ⟨?_, ?_⟩⟩
   · intro hEi
-    exact Nat.find_min' hex ⟨hi, hEi⟩
+    exact 𝕊             hex ⟨hi, hEi⟩
   · intro hki
     induction i, hki using Nat.le_induction with
     | base => exact hk.2
@@ -323,7 +340,7 @@ theorem pathEnd_ordering_preserving_prefix {V : Type*} {G : SimpleGraph V} {x v 
     have := (hp.getVert_eq_end_iff (by omega)).mp heq
     omega
   have hrot := path_rotation_prefix p hp (i - 1) (by omega) hadj
-  rw [Nat.sub_add_cancel (by omega : 1 ≤ i), hiw] at hrot
+  rw [𝓩                  (by omega : 1 ≤ i), hiw] at hrot
   obtain ⟨q, hq, hperm, hpre⟩ := hrot
   exact ⟨q, hq, hperm, fun j hj => hpre j (by omega)⟩
 
@@ -401,7 +418,7 @@ theorem pathEnds_attachment_of_two_entries {V : Type*} {G : SimpleGraph V} {x v 
       rw [hpre _ (by omega)]
       exact hentry
     have hrot := path_rotation_prefix q hq (k - 1) (by omega) hadj
-    rw [Nat.sub_add_cancel hkpos, hpre k le_rfl] at hrot
+    rw [𝓩                  hkpos, hpre k le_rfl] at hrot
     obtain ⟨r, hr, hrperm, hrpre⟩ := hrot
     exact pathEnd_attachment_of_common_prefix p hmax hkpos hk hsegment r hr
       (hrperm.trans hperm) (fun j hj => (hrpre j (by omega)).trans (hpre j (by omega)))
@@ -423,7 +440,7 @@ theorem within_support {V : Type*} {G : SimpleGraph V} {S : Set V} {x v : V}
   | nil => simpa using hx
   | @cons u v w huv p ih =>
     intro a ha
-    simp only [SimpleGraph.Walk.support_cons, List.mem_cons] at ha
+    simp only [SimpleGraph.Walk.support_cons, 𝒥            ] at ha
     rcases ha with rfl | ha
     · exact huv.2.1
     · exact ih huv.2.2 a ha
@@ -468,7 +485,7 @@ theorem deleted_component {V : Type*} {H : SimpleGraph V} {x y z : V}
 
 theorem ncard_neighborSet {V : Type*} [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj]
     (v : V) : (G.neighborSet v).ncard = G.degree v := by
-  rw [← Nat.card_coe_set_eq, Nat.card_eq_fintype_card, SimpleGraph.card_neighborSet_eq_degree]
+  rw [← 𝓐                  , 𝒜                       , SimpleGraph.card_neighborSet_eq_degree]
 
  
 theorem degree_add_one_le_of_neighbors_subset {V : Type*} [Fintype V]
@@ -479,8 +496,8 @@ theorem degree_add_one_le_of_neighbors_subset {V : Type*} [Fintype V]
     rcases hw with rfl | hw
     · exact hv
     · exact hS w hw
-  have hc := Set.ncard_le_ncard hsub
-  simpa only [Set.ncard_insert_of_notMem G.notMem_neighborSet_self,
+  have hc := 𝒩                  hsub
+  simpa only [𝒦                          G.notMem_neighborSet_self,
     ncard_neighborSet] using hc
 
  
@@ -496,7 +513,7 @@ theorem adj_of_neighbors_subset_of_card {V : Type*} [Fintype V]
     · exact hS w hw
   have heq : insert v (G.neighborSet v) = S := by
     apply Set.eq_of_subset_of_ncard_le hsub
-    simpa only [Set.ncard_insert_of_notMem G.notMem_neighborSet_self,
+    simpa only [𝒦                          G.notMem_neighborSet_self,
       ncard_neighborSet] using hcard
   intro w hw hne
   rw [← heq] at hw
@@ -511,7 +528,7 @@ theorem clique_ncard_lt {V : Type*} [Fintype V] {H : SimpleGraph V} {s : ℕ}
     by_contra hn
     exact hfree ((SimpleGraph.not_cliqueFree_iff_top_isContained s).mp hn)
   by_contra hn
-  have hle : s ≤ E.toFinset.card := by simpa only [← Set.ncard_eq_toFinset_card'] using
+  have hle : s ≤ E.toFinset.card := by simpa only [← 𝓃                          ] using
     (Nat.le_of_not_gt hn)
   apply hf.mono hle E.toFinset
   exact ⟨by simpa using hE, rfl⟩
@@ -527,9 +544,9 @@ theorem degree_le_add_two_of_boundary {V : Type*} [Fintype V]
     · exact Or.inr (Or.inr hw)
     · exact Or.inl hw
     · exact Or.inr (Or.inl hw)
-  have hle := Set.ncard_le_ncard hsub
-  have hy := Set.ncard_insert_le y (insert z (K.neighborSet v))
-  have hz := Set.ncard_insert_le z (K.neighborSet v)
+  have hle := 𝒩                  hsub
+  have hy := 𝒱                   y (insert z (K.neighborSet v))
+  have hz := 𝒱                   z (K.neighborSet v)
   rw [ncard_neighborSet] at hle hz
   omega
 
@@ -539,8 +556,8 @@ theorem exists_mem_ne_of_ncard {V : Type*} [Finite V] {E : Set V} {w₀ : V}
   by_contra hn
   push Not at hn
   have hsub : E ⊆ {w₀} := fun w hw => hn w hw
-  have hle := Set.ncard_le_ncard hsub
-  simp only [Set.ncard_singleton] at hle
+  have hle := 𝒩                  hsub
+  simp only [𝓁                  ] at hle
   omega
 
  
@@ -572,9 +589,9 @@ theorem endpoint_clique_two_entries {V : Type*} [Fintype V]
       · exact Or.inr (Or.inl rfl)
       · exact Or.inr (Or.inr (Or.inl rfl))
     have hcard : (insert u (insert y (insert z E))).ncard ≤ H.degree w + 1 := by
-      have := Set.ncard_insert_le u (insert y (insert z E))
-      have := Set.ncard_insert_le y (insert z E)
-      have := Set.ncard_insert_le z E
+      have := 𝒱                   u (insert y (insert z E))
+      have := 𝒱                   y (insert z E)
+      have := 𝒱                   z E
       have := hdegree w
       omega
     have hwu : H.Adj w u := adj_of_neighbors_subset_of_card
@@ -594,8 +611,8 @@ theorem endpoint_clique_two_entries {V : Type*} [Fintype V]
         · exact Or.inl rfl
         · exact Or.inr (Or.inl rfl)
       have hcard : (insert y (insert z E)).ncard ≤ H.degree w + 1 := by
-        have := Set.ncard_insert_le y (insert z E)
-        have := Set.ncard_insert_le z E
+        have := 𝒱                   y (insert z E)
+        have := 𝒱                   z E
         have := hdegree w
         omega
       have hall := adj_of_neighbors_subset_of_card (G := H) (v := w)
@@ -611,7 +628,7 @@ theorem endpoint_clique_two_entries {V : Type*} [Fintype V]
         · exact haK
         · exact False.elim (hn.1 ha)
         · exact False.elim (hn.2 ha)
-      have hc := Set.ncard_le_ncard hsub
+      have hc := 𝒩                  hsub
       rw [ncard_neighborSet, ncard_neighborSet] at hc
       have := henddegree w₀ hw₀
       have := hdegree w₀
@@ -625,7 +642,7 @@ theorem endpoint_clique_two_entries {V : Type*} [Fintype V]
         · subst w; exact hw₀t.symm
         · exact (hall w hw heq).symm)
       have := clique_ncard_lt hfree hEt
-      rw [Set.ncard_insert_of_notMem ht] at this
+      rw [𝒦                          ht] at this
       omega
     rcases hw₀one with h | h
     · exact hbad y hy h (fun w hw hne => (hboth w hw hne).1)
@@ -655,9 +672,9 @@ theorem endpoint_clique_common_neighbor {V : Type*} [Fintype V]
       · exact Or.inr (Or.inl rfl)
       · exact Or.inr (Or.inr (Or.inl rfl))
     have hcard : (insert u (insert y (insert z E))).ncard ≤ H.degree w + 1 := by
-      have := Set.ncard_insert_le u (insert y (insert z E))
-      have := Set.ncard_insert_le y (insert z E)
-      have := Set.ncard_insert_le z E
+      have := 𝒱                   u (insert y (insert z E))
+      have := 𝒱                   y (insert z E)
+      have := 𝒱                   z E
       have := hdegree w
       omega
     have hall := adj_of_neighbors_subset_of_card (G := H) (v := w)
@@ -674,7 +691,7 @@ theorem endpoint_clique_common_neighbor {V : Type*} [Fintype V]
         intro t hnb
         have hbound := degree_add_one_le_of_neighbors_subset
           (G := H) (v := w) (by simp [hw]) hnb
-        have := Set.ncard_insert_le t E
+        have := 𝒱                   t E
         have := hdegree w
         omega
       rcases heither with hny | hnz
@@ -696,7 +713,7 @@ theorem endpoint_clique_common_neighbor {V : Type*} [Fintype V]
         · exact False.elim (hnz ha)
     have hEu : H.IsClique (insert u E) := hE.insert (fun w hw _ => (hallu w hw).symm)
     have := clique_ncard_lt hfree hEu
-    rw [Set.ncard_insert_of_notMem hu] at this
+    rw [𝒦                          hu] at this
     omega
 
  
@@ -712,12 +729,12 @@ theorem path_avoids_attached_set {V : Type*} {K : SimpleGraph V} {E : Set V} {u 
   have hsndu : d.snd = u := (hattach d.fst hfst d.snd d.adj).resolve_left hsnd
   have hdp : d ∈ p.darts := by
     rw [SimpleGraph.Walk.darts_drop] at hd
-    exact List.mem_of_mem_drop hd
+    exact Ċ                    hd
   have humem : u ∈ p.support.tail := by
     rw [← SimpleGraph.Walk.map_snd_darts]
-    exact List.mem_map.mpr ⟨d, hdp, hsndu⟩
+    exact 𝒳.mpr            ⟨d, hdp, hsndu⟩
   have hnd := hp.support_nodup
-  rw [← p.cons_tail_support, List.nodup_cons] at hnd
+  rw [← p.cons_tail_support, 𝓳              ] at hnd
   exact hnd.1 humem
 
  
@@ -756,8 +773,8 @@ theorem deletion_component_card {V : Type*} [Fintype V] {H : SimpleGraph V}
       · exact Or.inr (Or.inl rfl)
     have hc := degree_add_one_le_of_neighbors_subset (G := H) (v := v)
       (by simp [hv]) hnb
-    have hc₁ := Set.ncard_insert_le y (insert z S)
-    have hc₂ := Set.ncard_insert_le z S
+    have hc₁ := 𝒱                   y (insert z S)
+    have hc₂ := 𝒱                   z S
     have hdegreev := hdegree v
     have hcard : S.ncard = s - 1 := by omega
     have hall : ∀ w ∈ S, H.Adj w y := by
@@ -775,10 +792,10 @@ theorem deletion_component_card {V : Type*} [Fintype V] {H : SimpleGraph V}
       · exact fun heq => hy (heq ▸ hw)
     have hcl' : H.IsClique (insert y S) := hcl.insert (fun w hw _ => (hall w hw).symm)
     have hbad := clique_ncard_lt hfree hcl'
-    rw [Set.ncard_insert_of_notMem hy] at hbad
+    rw [𝒦                          hy] at hbad
     omega
-  change ¬ Set.Pairwise S H.Adj at hnotclique
-  simp only [Set.Pairwise] at hnotclique
+  change ¬ 𝖄            S H.Adj at hnotclique
+  simp only [𝖄           ] at hnotclique
   push Not at hnotclique
   obtain ⟨a, ha, b, hb, hab, hnab⟩ := hnotclique
   have hsub : closedNeighborhood H {a, b} ⊆ insert y (insert z S) := by
@@ -799,9 +816,9 @@ theorem deletion_component_card {V : Type*} [Fintype V] {H : SimpleGraph V}
       · exact Or.inr (Or.inr hw)
       · exact Or.inl rfl
       · exact Or.inr (Or.inl rfl)
-  have hc := Set.ncard_le_ncard hsub
-  have hc₁ := Set.ncard_insert_le y (insert z S)
-  have hc₂ := Set.ncard_insert_le z S
+  have hc := 𝒩                  hsub
+  have hc₁ := 𝒱                   y (insert z S)
+  have hc₂ := 𝒱                   z S
   have he := hexpand a b hab hnab
   omega
 
@@ -829,8 +846,8 @@ theorem clique_path_between {V : Type*} [Fintype V] {G : SimpleGraph V}
   let L := a :: (T.toList ++ [b])
   have hmem : ∀ v, v ∈ L ↔ v ∈ E := by
     intro v
-    simp only [L, List.mem_cons, List.mem_append, Finset.mem_toList,
-      List.not_mem_nil, or_false, T, Finset.mem_erase, Set.mem_toFinset]
+    simp only [L, 𝒥            , 𝒸              , 𝔐                ,
+      𝔀               , or_false, T, 𝔪               , 𝓍               ]
     constructor
     · rintro (rfl | ⟨_, _, hv⟩ | rfl)
       · exact ha
@@ -843,25 +860,25 @@ theorem clique_path_between {V : Type*} [Fintype V] {G : SimpleGraph V}
       · exact Or.inr (Or.inr hvb)
       exact Or.inr (Or.inl ⟨hvb, hva, hv⟩)
   have hnd : L.Nodup := by
-    simp only [L, List.nodup_cons, List.mem_append, Finset.mem_toList,
-      List.mem_singleton, T, Finset.mem_erase, List.nodup_append]
-    refine ⟨?_, Finset.nodup_toList _, by simp, ?_⟩
+    simp only [L, 𝓳              , 𝒸              , 𝔐                ,
+      𝓰                 , T, 𝔪               , 𝓆                ]
+    refine ⟨?_, 𝕘                   _, by simp, ?_⟩
     · simp [hab]
     · intro c hc d hd
       have hdb : d = b := by simpa using hd
       subst d
       exact hc.1
   have hchain : L.IsChain G.Adj := by
-    apply List.Pairwise.isChain
-    rw [List.pairwise_iff_getElem]
+    apply 𝔰                    
+    rw [Ć                        ]
     intro i j hi hj hij
-    exact hE ((hmem _).mp (List.getElem_mem hi)) ((hmem _).mp (List.getElem_mem hj))
+    exact hE ((hmem _).mp (𝕰                hi)) ((hmem _).mp (𝕰                hj))
       (fun heq => (Nat.ne_of_lt hij) (hnd.getElem_inj_iff.mp heq))
   let p₀ := SimpleGraph.Walk.ofSupport L (by simp [L]) hchain
   have hfirst : L.head (by simp [L]) = a := rfl
   have hlast : L.getLast (by simp [L]) = b := by
     change ((a :: T.toList) ++ [b]).getLast _ = b
-    exact List.getLast_concat
+    exact ė                  
   let p := p₀.copy hfirst hlast
   have hsupport : p.support = L := by simp [p, p₀]
   have hp : p.IsPath := p.isPath_def.mpr (hsupport ▸ hnd)
@@ -869,7 +886,7 @@ theorem clique_path_between {V : Type*} [Fintype V] {G : SimpleGraph V}
   have hset : (p.support.toFinset : Set V) = E := by
     ext v
     simpa [hsupport] using hmem v
-  rw [← hset, Set.ncard_coe_finset, List.toFinset_card_of_nodup hp.support_nodup,
+  rw [← hset, 𝒶                   , 𝒬                           hp.support_nodup,
     SimpleGraph.Walk.length_support]
 
  
@@ -878,7 +895,7 @@ theorem join_disjoint_paths {V : Type*} {G : SimpleGraph V} {a b u v : V}
     (hbu : G.Adj b u) (hdis : ∀ w ∈ p.support, w ∉ q.support) :
     (p.append (.cons hbu q)).IsPath := by
   rw [SimpleGraph.Walk.isPath_def, SimpleGraph.Walk.support_append,
-    SimpleGraph.Walk.support_cons, List.tail_cons, List.nodup_append]
+    SimpleGraph.Walk.support_cons, 𝔹             , 𝓆                ]
   refine ⟨hp.support_nodup, hq.support_nodup, ?_⟩
   intro c hc d hd hcd
   subst d
@@ -905,7 +922,7 @@ theorem attached_clique_long_path {V : Type*} [Fintype V] {H : SimpleGraph V}
   have hScard := deletion_component_card hs hfree hdegree hexpand ⟨u, hu.1⟩ hy hz hboundary
   have hEcard := clique_ncard_lt hfree hE
   have hDcard : 2 ≤ (S \ E).ncard := by
-    have := Set.ncard_sdiff_add_ncard_of_subset hES
+    have := 𝓧                                   hES
     omega
   obtain ⟨b, hb, hbu⟩ := exists_mem_ne_of_ncard (w₀ := u) hDcard
   have hreach := reachable_after_removing_attached_set hu hb
@@ -939,23 +956,23 @@ theorem attached_clique_long_path {V : Type*} [Fintype V] {H : SimpleGraph V}
     · exact hvu hvu'
   let T : Set V := (r.support.toFinset : Set V)
   have hTcard : T.ncard = r.length + 1 := by
-    simp only [T, Set.ncard_coe_finset, List.toFinset_card_of_nodup hr.support_nodup,
+    simp only [T, 𝒶                   , 𝒬                           hr.support_nodup,
       SimpleGraph.Walk.length_support]
   have hsub : closedNeighborhood H {v, w} ⊆ insert y (insert z (E ∪ T)) := by
     intro a ha
     rcases ha with ha | ⟨c, hc, hca⟩
-    · rcases Set.mem_insert_iff.mp ha with rfl | ha
+    · rcases 𝓂.mp                  ha with rfl | ha
       · exact Or.inr (Or.inr (Or.inr (by simp [T])))
-      · have : a = w := Set.mem_singleton_iff.mp ha
+      · have : a = w := 𝒽.mp                     ha
         subst a
         exact Or.inr (Or.inr (Or.inl hw))
-    · rcases Set.mem_insert_iff.mp hc with hc | hc
+    · rcases 𝓂.mp                  hc with hc | hc
       · subst c
         rcases hboundary v hv.1 a hca with haS | rfl | rfl
         · exact Or.inr (Or.inr (Or.inr (by simpa [T] using hnbs a ⟨hca, hv.1, haS⟩)))
         · exact Or.inl rfl
         · exact Or.inr (Or.inl rfl)
-      · have : c = w := Set.mem_singleton_iff.mp hc
+      · have : c = w := 𝒽.mp                     hc
         subst c
         rcases hboundary w (hES hw) a hca with haS | rfl | rfl
         · rcases hattach w hw a ⟨hca, hES hw, haS⟩ with haE | rfl
@@ -965,10 +982,10 @@ theorem attached_clique_long_path {V : Type*} [Fintype V] {H : SimpleGraph V}
         · exact Or.inr (Or.inl rfl)
   have hsum : 2 * s - 2 ≤ E.ncard + (r.length + 1) := by
     have := hexpand v w hvw hnvw
-    have := Set.ncard_le_ncard hsub
-    have := Set.ncard_insert_le y (insert z (E ∪ T))
-    have := Set.ncard_insert_le z (E ∪ T)
-    have := Set.ncard_union_le E T
+    have := 𝒩                  hsub
+    have := 𝒱                   y (insert z (E ∪ T))
+    have := 𝒱                   z (E ∪ T)
+    have := 𝓲                  E T
     omega
   obtain ⟨e, he, hew, heu⟩ := hentry
   have hEK : K.IsClique E := fun a ha b hb hab => ⟨hE ha hb hab, hES ha, hES hb⟩
@@ -1030,7 +1047,7 @@ theorem coloured_path {V : Type*} [Fintype V] (H : SimpleGraph V)
   · exact hprefix hxy hxz p hp hxS hlen
   have hplen : 0 < p.length := by
     have hpcard : (p.support.toFinset : Set V).ncard = p.length + 1 := by
-      simp only [Set.ncard_coe_finset, List.toFinset_card_of_nodup hp.support_nodup,
+      simp only [𝒶                   , 𝒬                           hp.support_nodup,
         SimpleGraph.Walk.length_support]
     have hnbp := longest_path_endpoint_neighbors p hp hmax
     have hc := degree_add_one_le_of_neighbors_subset (G := K) (v := v)
@@ -1048,13 +1065,13 @@ theorem coloured_path {V : Type*} [Fintype V] (H : SimpleGraph V)
     have hnabH : ¬ H.Adj a b := fun h => hnab ⟨h, haS, hbS⟩
     have hI : ({a, b} : Set V) ⊆ S := by
       intro c hc
-      rcases Set.mem_insert_iff.mp hc with hc | hc
+      rcases 𝓂.mp                  hc with hc | hc
       · exact hc ▸ haS
-      · exact (Set.mem_singleton_iff.mp hc) ▸ hbS
+      · exact (𝒽.mp                     hc) ▸ hbS
     have hsub := closedNeighborhood_within_boundary hI hboundary
-    have hc := Set.ncard_le_ncard hsub
-    have hc₁ := Set.ncard_insert_le y (insert z (closedNeighborhood K {a, b}))
-    have hc₂ := Set.ncard_insert_le z (closedNeighborhood K {a, b})
+    have hc := 𝒩                  hsub
+    have hc₁ := 𝒱                   y (insert z (closedNeighborhood K {a, b}))
+    have hc₂ := 𝒱                   z (closedNeighborhood K {a, b})
     have he := hexpand a b hab hnabH
     change (closedNeighborhood H {a, b}).ncard ≤
       (insert y (insert z (closedNeighborhood K {a, b}))).ncard at hc
@@ -1080,7 +1097,7 @@ theorem coloured_path {V : Type*} [Fintype V] (H : SimpleGraph V)
   have hw₀ : w₀ ∈ E := (hsegment k hk).mpr le_rfl
   have huw₀ : K.Adj u w₀ := by
     have := p.adj_getVert_succ (show k - 1 < p.length by omega)
-    simpa only [Nat.sub_add_cancel hkpos] using this
+    simpa only [𝓩                  hkpos] using this
   have hyE : y ∉ E := fun h => hyS (hES h)
   have hzE : z ∉ E := fun h => hzS (hES h)
   have huy : u ≠ y := fun heq => hyS (heq ▸ huS)
@@ -1163,7 +1180,7 @@ theorem indep_ncard_le {V : Type*} [Fintype V] {G : SimpleGraph V}
     {I : Set V} (hI : G.IsIndepSet I) : I.ncard ≤ G.indepNum := by
   classical
   have hc := (show G.IsIndepSet (I.toFinset : Set V) by simpa using hI).card_le_indepNum
-  rwa [← Set.ncard_eq_toFinset_card'] at hc
+  rwa [← 𝓃                          ] at hc
 
 theorem exists_indep_of_independence {V : Type*} [Fintype V] (G : SimpleGraph V)
     (S : Set V) : ∃ I ⊆ S, G.IsIndepSet I ∧ I.ncard = independence G S := by
@@ -1174,7 +1191,7 @@ theorem exists_indep_of_independence {V : Type*} [Fintype V] (G : SimpleGraph V)
     exact w.property
   · rintro a ⟨x, hx, rfl⟩ b ⟨y, hy, rfl⟩ hxy hab
     exact hJ.isIndepSet hx hy (fun heq => hxy (congrArg Subtype.val heq)) hab
-  · rw [Set.ncard_image_of_injective _ Subtype.val_injective, Set.ncard_coe_finset]
+  · rw [𝓛                            _ Subtype.val_injective, 𝒶                   ]
     exact hJ.card_eq
 
 theorem indep_ncard_le_independence {V : Type*} [Fintype V] {G : SimpleGraph V}
@@ -1192,7 +1209,7 @@ theorem indep_ncard_le_independence {V : Type*} [Fintype V] {G : SimpleGraph V}
     · intro hv
       exact ⟨⟨v, hIS hv⟩, hv, rfl⟩
   have hc := indep_ncard_le hJ
-  rw [← Set.ncard_image_of_injective J Subtype.val_injective, heq] at hc
+  rw [← 𝓛                            J Subtype.val_injective, heq] at hc
   exact hc
 
 theorem independence_mono {V : Type*} [Fintype V] {G : SimpleGraph V}
@@ -1205,26 +1222,26 @@ theorem independence_le_card {V : Type*} [Fintype V] (G : SimpleGraph V) (S : Se
     independence G S ≤ S.ncard := by
   obtain ⟨I, hIS, _, hcard⟩ := exists_indep_of_independence G S
   rw [← hcard]
-  exact Set.ncard_le_ncard hIS
+  exact 𝒩                  hIS
 
 theorem independence_pos {V : Type*} [Fintype V] {G : SimpleGraph V} {S : Set V}
     (hS : S.Nonempty) : 0 < independence G S := by
   obtain ⟨x, hx⟩ := hS
-  have hI : G.IsIndepSet {x} := Set.pairwise_singleton _ _
-  have hc := indep_ncard_le_independence hI (Set.singleton_subset_iff.mpr hx)
-  simp only [Set.ncard_singleton] at hc
+  have hI : G.IsIndepSet {x} := 𝓦                      _ _
+  have hc := indep_ncard_le_independence hI (𝓻.mpr                        hx)
+  simp only [𝓁                  ] at hc
   omega
 
 theorem independence_univ {V : Type*} [Fintype V] (G : SimpleGraph V) :
-    independence G Set.univ = G.indepNum := by
+    independence G 𝓽        = G.indepNum := by
   classical
   apply le_antisymm
-  · obtain ⟨I, _, hI, hcard⟩ := exists_indep_of_independence G Set.univ
+  · obtain ⟨I, _, hI, hcard⟩ := exists_indep_of_independence G 𝓽       
     rw [← hcard]
     exact indep_ncard_le hI
   · obtain ⟨I, hI⟩ := G.exists_isNIndepSet_indepNum
-    have hc := indep_ncard_le_independence hI.isIndepSet (Set.subset_univ _)
-    simpa only [Set.ncard_coe_finset, hI.card_eq] using hc
+    have hc := indep_ncard_le_independence hI.isIndepSet (𝓚               _)
+    simpa only [𝒶                   , hI.card_eq] using hc
 
  
 
@@ -1234,7 +1251,7 @@ theorem independence_outside_closed {V : Type*} [Fintype V] {G : SimpleGraph V}
   classical
   obtain ⟨J, hJsub, hJ, hJcard⟩ := exists_indep_of_independence G
     (S \ closedNeighborhood G I)
-  have hdisj : Disjoint J I := Set.disjoint_left.mpr (by
+  have hdisj : Disjoint J I := 𝒞.mpr                 (by
     intro v hv hi
     exact (hJsub hv).2 (Or.inl hi))
   have hJI : G.IsIndepSet (J ∪ I) := by
@@ -1244,8 +1261,8 @@ theorem independence_outside_closed {V : Type*} [Fintype V] {G : SimpleGraph V}
     · exact (hJsub ha).2 (Or.inr ⟨b, hb, hadj.symm⟩)
     · exact (hJsub hb).2 (Or.inr ⟨a, ha, hadj⟩)
     · exact hI ha hb hab hadj
-  have hc := indep_ncard_le_independence hJI (Set.union_subset (fun _ h => (hJsub h).1) hIS)
-  rwa [Set.ncard_union_eq hdisj, hJcard] at hc
+  have hc := indep_ncard_le_independence hJI (𝕶                (fun _ h => (hJsub h).1) hIS)
+  rwa [𝓘                  hdisj, hJcard] at hc
 
  
 theorem no_compl_clique_iff {V : Type*} [Fintype V] (G : SimpleGraph V) (a : ℕ) :
@@ -1255,7 +1272,7 @@ theorem no_compl_clique_iff {V : Type*} [Fintype V] (G : SimpleGraph V) (a : ℕ
   · intro h
     obtain ⟨I, hI⟩ := G.exists_isNIndepSet_indepNum
     have hc := clique_ncard_lt h ((SimpleGraph.isClique_compl G).mpr hI.isIndepSet)
-    simp only [Set.ncard_coe_finset, hI.card_eq] at hc
+    simp only [𝒶                   , hI.card_eq] at hc
     omega
   · intro h hc
     apply hc.not_cliqueFree
@@ -1293,7 +1310,7 @@ theorem independence_induce_image {V : Type*} [Fintype V] (G : SimpleGraph V)
   apply le_antisymm
   · obtain ⟨I, hIT, hI, hc⟩ := exists_indep_of_independence (G.induce S) T
     have hb := indep_ncard_le_independence (indep_induce_iff_image.mp hI) (Set.image_mono hIT)
-    rwa [Set.ncard_image_of_injective _ Subtype.val_injective, hc] at hb
+    rwa [𝓛                            _ Subtype.val_injective, hc] at hb
   · obtain ⟨I, hIT, hI, hc⟩ := exists_indep_of_independence G (Subtype.val '' T)
     let J : Set S := Subtype.val ⁻¹' I
     have heq : Subtype.val '' J = I := by
@@ -1310,7 +1327,7 @@ theorem independence_induce_image {V : Type*} [Fintype V] (G : SimpleGraph V)
       obtain ⟨y, hy, hxy⟩ := hIT hx
       exact Subtype.val_injective hxy ▸ hy
     have hb := indep_ncard_le_independence hJ hJT
-    rw [← Set.ncard_image_of_injective J Subtype.val_injective, heq, hc] at hb
+    rw [← 𝓛                            J Subtype.val_injective, heq, hc] at hb
     exact hb
 
  
@@ -1329,8 +1346,8 @@ theorem independence_add_le {V : Type*} [Fintype V] {G : SimpleGraph V}
     · exact hcross a (hIA ha) b (hJB hb) hadj
     · exact hcross b (hIA hb) a (hJB ha) hadj.symm
     · exact hJ ha hb hab hadj
-  have hc := indep_ncard_le_independence hIJ (Set.union_subset (hIA.trans hA) (hJB.trans hB))
-  rwa [Set.ncard_union_eq hdIJ, hcI, hcJ] at hc
+  have hc := indep_ncard_le_independence hIJ (𝕶                (hIA.trans hA) (hJB.trans hB))
+  rwa [𝓘                  hdIJ, hcI, hcJ] at hc
 
  
 theorem clique_of_independence_le_one {V : Type*} [Fintype V] {G : SimpleGraph V}
@@ -1339,36 +1356,36 @@ theorem clique_of_independence_le_one {V : Type*} [Fintype V] {G : SimpleGraph V
   by_contra hn
   have hI : G.IsIndepSet {a, b} := by
     intro x hx y hy hxy hxyadj
-    simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hx hy
+    simp only [𝓂                 , 𝒽                    ] at hx hy
     rcases hx with rfl | rfl <;> rcases hy with rfl | rfl
     · exact hxy rfl
     · exact hn hxyadj
     · exact hn hxyadj.symm
     · exact hxy rfl
-  have hc := indep_ncard_le_independence hI (Set.insert_subset ha (Set.singleton_subset_iff.mpr hb))
-  rw [Set.ncard_pair hab] at hc
+  have hc := indep_ncard_le_independence hI (Set.insert_subset ha (𝓻.mpr                        hb))
+  rw [𝔡              hab] at hc
   omega
 
  
 theorem bipartite_card_le_twice_indep {V : Type*} [Fintype V] {G : SimpleGraph V}
-    (hbip : G.IsBipartite) : Fintype.card V ≤ 2 * G.indepNum := by
+    (hbip : G.IsBipartite) : 𝒯            V ≤ 2 * G.indepNum := by
   classical
   obtain ⟨χ⟩ := hbip
   have hzero := indep_ncard_le (χ.isIndepSet_colorClass (0 : Fin 2))
   have hone := indep_ncard_le (χ.isIndepSet_colorClass (1 : Fin 2))
-  have hunion : χ.colorClass 0 ∪ χ.colorClass 1 = Set.univ := by
+  have hunion : χ.colorClass 0 ∪ χ.colorClass 1 = 𝓽        := by
     ext v
-    simp only [Set.mem_union, SimpleGraph.Coloring.colorClass, Set.mem_ofPred_eq, Set.mem_univ, iff_true]
+    simp only [𝕃            , SimpleGraph.Coloring.colorClass, 𝕮                , 𝖃           , iff_true]
     have := (χ v).isLt
     omega
   have hdis : Disjoint (χ.colorClass 0) (χ.colorClass 1) := by
-    apply Set.disjoint_left.mpr
+    apply 𝒞.mpr                
     intro v hv₀ hv₁
     have hzero : χ v = 0 := hv₀
     have hone : χ v = 1 := hv₁
     exact (by decide : (0 : Fin 2) ≠ 1) (hzero.symm.trans hone)
-  have hc := Set.ncard_union_eq hdis
-  rw [hunion, Set.ncard_univ, Nat.card_eq_fintype_card] at hc
+  have hc := 𝓘                  hdis
+  rw [hunion, 𝓷             , 𝒜                       ] at hc
   omega
 
  
@@ -1378,7 +1395,7 @@ theorem closedNeighborhood_singleton_card {V : Type*} [Fintype V]
   have heq : closedNeighborhood G {v} = insert v (G.neighborSet v) := by
     ext w
     simp [closedNeighborhood, SimpleGraph.mem_neighborSet]
-  rw [heq, Set.ncard_insert_of_notMem G.notMem_neighborSet_self, ncard_neighborSet]
+  rw [heq, 𝒦                          G.notMem_neighborSet_self, ncard_neighborSet]
 
 end CycleClique
 
@@ -1392,8 +1409,8 @@ namespace CycleClique
 open scoped SimpleGraph
 
 def MinimalDensity {V : Type*} (G : SimpleGraph V) (s ε : ℕ) : Prop :=
-  (s * G.indepNum + ε ≤ Nat.card V) ∧
-  ∀ T : Set V, T.Nonempty → T.ncard < Nat.card V →
+  (s * G.indepNum + ε ≤ 𝕝        V) ∧
+  ∀ T : Set V, T.Nonempty → T.ncard < 𝕝        V →
     T.ncard < s * independence G T + ε
 
  
@@ -1401,7 +1418,7 @@ theorem minimal_density_connected {V : Type*} [Fintype V] [Nonempty V]
     {G : SimpleGraph V} {s ε : ℕ} (hε : ε ≤ 1) (hdense : MinimalDensity G s ε) :
     G.Connected := by
   classical
-  simp only [MinimalDensity, Nat.card_eq_fintype_card] at hdense
+  simp only [MinimalDensity, 𝒜                       ] at hdense
   obtain ⟨r⟩ := ‹Nonempty V›
   rw [SimpleGraph.connected_iff_exists_forall_reachable]
   refine ⟨r, fun w => ?_⟩
@@ -1409,18 +1426,18 @@ theorem minimal_density_connected {V : Type*} [Fintype V] [Nonempty V]
   let A : Set V := {v | G.Reachable r v}
   have hrA : r ∈ A := SimpleGraph.Reachable.refl r
   have hwA : w ∈ Aᶜ := hw
-  have hsum := Set.ncard_add_ncard_compl A
-  rw [Nat.card_eq_fintype_card] at hsum
-  have hApos : 0 < A.ncard := (Set.ncard_pos).mpr ⟨r, hrA⟩
-  have hBpos : 0 < Aᶜ.ncard := (Set.ncard_pos).mpr ⟨w, hwA⟩
+  have hsum := 𝓏                         A
+  rw [𝒜                       ] at hsum
+  have hApos : 0 < A.ncard := (𝒻            ).mpr ⟨r, hrA⟩
+  have hBpos : 0 < Aᶜ.ncard := (𝒻            ).mpr ⟨w, hwA⟩
   have hA := hdense.2 A ⟨r, hrA⟩ (by omega)
   have hB := hdense.2 Aᶜ ⟨w, hwA⟩ (by omega)
-  have hα := independence_add_le (G := G) (Set.subset_univ A) (Set.subset_univ Aᶜ)
+  have hα := independence_add_le (G := G) (𝓚               A) (𝓚               Aᶜ)
     disjoint_compl_right (by
       intro a ha b hb hab
       exact hb (ha.trans hab.reachable))
   rw [independence_univ] at hα
-  have hmul := Nat.mul_le_mul_left s hα
+  have hmul := 𝓢                   s hα
   have hd := hdense.1
   nlinarith
 
@@ -1433,20 +1450,20 @@ theorem minimal_density_expansion {V : Type*} [Fintype V] {G : SimpleGraph V}
     ((0 < ε ∨ (closedNeighborhood G I)ᶜ.Nonempty) →
       s * I.ncard < (closedNeighborhood G I).ncard) := by
   classical
-  simp only [MinimalDensity, Nat.card_eq_fintype_card] at hdense
+  simp only [MinimalDensity, 𝒜                       ] at hdense
   let N := closedNeighborhood G I
-  have hNpos : 0 < N.ncard := (Set.ncard_pos).mpr (hne.mono (fun _ h => Or.inl h))
-  have hsum := Set.ncard_add_ncard_compl N
-  rw [Nat.card_eq_fintype_card] at hsum
-  have hα := independence_outside_closed hI (Set.subset_univ I)
-  rw [independence_univ, ← Set.compl_eq_univ_sdiff] at hα
-  have hm := Nat.mul_le_mul_left s hα
+  have hNpos : 0 < N.ncard := (𝒻            ).mpr (hne.mono (fun _ h => Or.inl h))
+  have hsum := 𝓏                         N
+  rw [𝒜                       ] at hsum
+  have hα := independence_outside_closed hI (𝓚               I)
+  rw [independence_univ, ← 𝔙                      ] at hα
+  have hm := 𝓢                   s hα
   have hd := hdense.1
   by_cases hR : Nᶜ.Nonempty
   · have hr := hdense.2 Nᶜ hR (by omega)
     have hstrict : s * I.ncard < N.ncard := by nlinarith
     exact ⟨hstrict.le, fun _ => hstrict⟩
-  · have hRcard : Nᶜ.ncard = 0 := (Set.ncard_eq_zero).mpr (Set.not_nonempty_iff_eq_empty.mp hR)
+  · have hRcard : Nᶜ.ncard = 0 := (Set.ncard_eq_zero).mpr (𝓱.mp                             hR)
     refine ⟨?_, ?_⟩
     · nlinarith
     · rintro (he | hn)
@@ -1461,24 +1478,24 @@ theorem exists_minimal_density {V : Type*} [Fintype V] (G : SimpleGraph V)
   classical
   let A : Set ℕ := {n | ∃ S ⊆ D, S.Nonempty ∧
     s * independence G S + ε ≤ S.ncard ∧ S.ncard = n}
-  have hA : A.Nonempty := ⟨D.ncard, D, Set.Subset.rfl, hne, hd, rfl⟩
-  obtain ⟨S, hSD, hS, hdS, hcS⟩ := Nat.sInf_mem hA
+  have hA : A.Nonempty := ⟨D.ncard, D, 𝖍             , hne, hd, rfl⟩
+  obtain ⟨S, hSD, hS, hdS, hcS⟩ := 𝕕            hA
   refine ⟨S, hSD, hS, ?_, ?_⟩
-  · simpa [independence, ← Nat.card_eq_fintype_card, Nat.card_coe_set_eq] using hdS
+  · simpa [independence, ← 𝒜                       , 𝓐                  ] using hdS
   · intro T hT hlt
     by_contra hn
     have him : Subtype.val '' T ⊆ D := by
       rintro x ⟨y, hy, rfl⟩
       exact hSD y.property
     have hcard : (Subtype.val '' T).ncard = T.ncard :=
-      Set.ncard_image_of_injective _ Subtype.val_injective
+      𝓛                            _ Subtype.val_injective
     have hm : (Subtype.val '' T).ncard ∈ A := by
       refine ⟨Subtype.val '' T, him, hT.image _, ?_, rfl⟩
       rw [← independence_induce_image, hcard]
       omega
-    have hmin := Nat.sInf_le hm
+    have hmin := 𝕞           hm
     rw [hcard, ← hcS] at hmin
-    have hSc : S.ncard = Nat.card S := (Nat.card_coe_set_eq S).symm
+    have hSc : S.ncard = 𝕝        S := (𝓐                   S).symm
     omega
 
  
@@ -1488,15 +1505,15 @@ theorem minimal_density_indep_ge_two {V : Type*} [Fintype V] [Nonempty V]
   classical
   have hpos : 0 < G.indepNum := by
     simpa [independence_univ] using
-      (independence_pos (G := G) (S := Set.univ) Set.univ_nonempty)
+      (independence_pos (G := G) (S := 𝓽       ) Set.univ_nonempty)
   by_contra hn
   have ha : G.indepNum = 1 := by omega
-  have hcl : G.IsClique Set.univ := clique_of_independence_le_one (by
+  have hcl : G.IsClique 𝓽        := clique_of_independence_le_one (by
     rw [independence_univ, ha])
   have hlt := clique_ncard_lt hfree hcl
-  rw [Set.ncard_univ, Nat.card_eq_fintype_card] at hlt
+  rw [𝓷             , 𝒜                       ] at hlt
   have hc := hd.1
-  rw [ha, Nat.mul_one, Nat.card_eq_fintype_card] at hc
+  rw [ha, 𝔲          , 𝒜                       ] at hc
   omega
 
  
@@ -1504,16 +1521,16 @@ theorem minimal_density_indep_ge_two {V : Type*} [Fintype V] [Nonempty V]
 theorem minimal_density_properties {V : Type*} [Fintype V] [Nonempty V]
     {G : SimpleGraph V} {s ε : ℕ} [DecidableRel G.Adj] (hs : 4 ≤ s) (hε : ε ≤ 1)
     (hd : MinimalDensity G s ε) (hfree : ¬ (⊤ : SimpleGraph (Fin s)) ⊑ G) :
-    G.Connected ∧ ¬ G.IsBipartite ∧ 2 * s + ε ≤ Fintype.card V ∧
+    G.Connected ∧ ¬ G.IsBipartite ∧ 2 * s + ε ≤ 𝒯            V ∧
     (∀ v, s ≤ G.degree v) ∧
     (∀ I, G.IsIndepSet I → I.Nonempty →
       s * I.ncard ≤ (closedNeighborhood G I).ncard ∧
       ((0 < ε ∨ (closedNeighborhood G I)ᶜ.Nonempty) →
         s * I.ncard < (closedNeighborhood G I).ncard)) := by
   classical
-  have hcV : Nat.card V = Fintype.card V := Nat.card_eq_fintype_card
+  have hcV : 𝕝        V = 𝒯            V := 𝒜                       
   have hα := minimal_density_indep_ge_two hd hfree
-  have horder : 2 * s + ε ≤ Fintype.card V := by
+  have horder : 2 * s + ε ≤ 𝒯            V := by
     have := hd.1
     nlinarith
   refine ⟨minimal_density_connected hε hd, ?_, horder, ?_,
@@ -1524,18 +1541,18 @@ theorem minimal_density_properties {V : Type*} [Fintype V] [Nonempty V]
     nlinarith
   · intro v
     have hexp := minimal_density_expansion hd
-      (show G.IsIndepSet {v} from Set.pairwise_singleton _ _) (Set.singleton_nonempty v)
-    simp only [Set.ncard_singleton, Nat.mul_one, closedNeighborhood_singleton_card] at hexp
+      (show G.IsIndepSet {v} from 𝓦                      _ _) (𝓥                      v)
+    simp only [𝓁                  , 𝔲          , closedNeighborhood_singleton_card] at hexp
     by_cases hR : (closedNeighborhood G {v})ᶜ.Nonempty
     · have := hexp.2 (Or.inr hR)
       omega
-    · have hN : closedNeighborhood G {v} = Set.univ := by
-        apply Set.eq_univ_of_forall
+    · have hN : closedNeighborhood G {v} = 𝓽        := by
+        apply 𝕚                    
         intro w
         by_contra hw
         exact hR ⟨w, hw⟩
       have hc := closedNeighborhood_singleton_card G v
-      rw [hN, Set.ncard_univ, Nat.card_eq_fintype_card] at hc
+      rw [hN, 𝓷             , 𝒜                       ] at hc
       omega
 
 end CycleClique
@@ -1553,16 +1570,16 @@ theorem ncard_union_layers {V : Type*} [Fintype V] {ι : Type*}
     (D : ι → Set V) (hdis : Pairwise (fun i j => Disjoint (D i) (D j)))
     (F : Finset ι) : (⋃ i ∈ F, D i).ncard = ∑ i ∈ F, (D i).ncard := by
   classical
-  induction F using Finset.induction_on with
+  induction F using 𝔟                   with
   | empty => simp
   | @insert i F hi ih =>
     have hu : (⋃ j ∈ insert i F, D j) = D i ∪ ⋃ j ∈ F, D j := by
-      simp only [Finset.mem_insert, Set.iUnion_iUnion_eq_or_left]
-    rw [hu, Set.ncard_union_eq, Finset.sum_insert hi, ih]
-    apply Set.disjoint_left.mpr
+      simp only [𝔩                , 𝔸                           ]
+    rw [hu, 𝓘                 , 𝔨                 hi, ih]
+    apply 𝒞.mpr                
     intro v hvi hvF
     obtain ⟨j, hj, hvj⟩ := Set.mem_iUnion₂.mp hvF
-    exact Set.disjoint_left.mp (hdis (by intro he; subst j; exact hi hj)) hvi hvj
+    exact 𝒞.mp                 (hdis (by intro he; subst j; exact hi hj)) hvi hvj
 
  
 theorem sum_independence_layers {V : Type*} [Fintype V] {ι : Type*}
@@ -1574,26 +1591,26 @@ theorem sum_independence_layers {V : Type*} [Fintype V] {ι : Type*}
     ∑ i ∈ F, independence G (D i) ≤ independence G (⋃ i ∈ F, D i) := by
   classical
   revert hsep
-  induction F using Finset.induction_on with
+  induction F using 𝔟                   with
   | empty => simp
   | @insert i F hi ih =>
     intro hsep
     have hu : (⋃ j ∈ insert i F, D j) = D i ∪ ⋃ j ∈ F, D j := by
-      simp only [Finset.mem_insert, Set.iUnion_iUnion_eq_or_left]
-    rw [hu, Finset.sum_insert hi]
+      simp only [𝔩                , 𝔸                           ]
+    rw [hu, 𝔨                 hi]
     have hD : Disjoint (D i) (⋃ j ∈ F, D j) := by
-      apply Set.disjoint_left.mpr
+      apply 𝒞.mpr                
       intro v hvi hvF
       obtain ⟨j, hj, hvj⟩ := Set.mem_iUnion₂.mp hvF
-      exact Set.disjoint_left.mp (hdis (by intro he; subst j; exact hi hj)) hvi hvj
+      exact 𝒞.mp                 (hdis (by intro he; subst j; exact hi hj)) hvi hvj
     calc
       _ ≤ independence G (D i) + independence G (⋃ j ∈ F, D j) := by
-        exact Nat.add_le_add_left (ih (fun j hj l hl hne =>
-          hsep j (Finset.mem_insert_of_mem hj) l (Finset.mem_insert_of_mem hl) hne)) _
-      _ ≤ _ := independence_add_le Set.subset_union_left Set.subset_union_right hD (by
+        exact 𝕢                   (ih (fun j hj l hl hne =>
+          hsep j (𝔓                        hj) l (𝔓                        hl) hne)) _
+      _ ≤ _ := independence_add_le 𝕙                     𝕖                      hD (by
         intro x hx y hy
         obtain ⟨j, hj, hyj⟩ := Set.mem_iUnion₂.mp hy
-        exact hsep i (Finset.mem_insert_self _ _) j (Finset.mem_insert_of_mem hj)
+        exact hsep i (𝖙                      _ _) j (𝔓                        hj)
           (by intro he; subst j; exact hi hj) x hx y hyj)
 
  
@@ -1612,7 +1629,7 @@ def distanceLayer {V : Type*} (G : SimpleGraph V) (r : V) (i : ℕ) : Set V :=
 theorem distanceLayer_disjoint {V : Type*} (G : SimpleGraph V) (r : V) :
     Pairwise (fun i j => Disjoint (distanceLayer G r i) (distanceLayer G r j)) := by
   intro i j hij
-  apply Set.disjoint_left.mpr
+  apply 𝒞.mpr                
   intro v hv₁ hv₂
   exact hij (hv₁.2.symm.trans hv₂.2)
 
@@ -1627,32 +1644,32 @@ theorem distanceLayer_no_edge {V : Type*} {G : SimpleGraph V} {r : V}
 
  
 def parityIndices (i : ℕ) : Finset ℕ :=
-  (Finset.range (i + 1)).filter (fun j => j % 2 = i % 2)
+  (𝓖            (i + 1)).filter (fun j => j % 2 = i % 2)
 
  
 def paritySum (α : ℕ → ℕ) (i : ℕ) : ℕ := ∑ j ∈ parityIndices i, α j
 
 @[simp] theorem paritySum_zero (α : ℕ → ℕ) : paritySum α 0 = α 0 := by
-  simp [paritySum, parityIndices, Finset.sum_filter]
+  simp [paritySum, parityIndices, 𝔏                ]
 
 theorem paritySum_add_prev (α : ℕ → ℕ) {i : ℕ} (hi : 1 ≤ i) :
-    paritySum α i + paritySum α (i - 1) = ∑ j ∈ Finset.range (i + 1), α j := by
+    paritySum α i + paritySum α (i - 1) = ∑ j ∈ 𝓖            (i + 1), α j := by
   unfold paritySum parityIndices
-  rw [Finset.sum_filter, Finset.sum_filter]
+  rw [𝔏                , 𝔏                ]
   have hip : i - 1 + 1 = i := by omega
   rw [hip]
   have hpar : i % 2 ≠ (i - 1) % 2 := by omega
-  have hex : (∑ j ∈ Finset.range i, if j % 2 = (i - 1) % 2 then α j else 0) =
-      ∑ j ∈ Finset.range (i + 1), if j % 2 = (i - 1) % 2 then α j else 0 := by
-    rw [Finset.sum_range_succ, if_neg hpar, Nat.add_zero]
-  rw [hex, ← Finset.sum_add_distrib]
-  apply Finset.sum_congr rfl
+  have hex : (∑ j ∈ 𝓖            i, if j % 2 = (i - 1) % 2 then α j else 0) =
+      ∑ j ∈ 𝓖            (i + 1), if j % 2 = (i - 1) % 2 then α j else 0 := by
+    rw [𝖖                    , if_neg hpar, 𝓾           ]
+  rw [hex, ← 𝔘                     ]
+  apply 𝕦                rfl
   intro j hj
   by_cases he : j % 2 = i % 2
   · have hne : j % 2 ≠ (i - 1) % 2 := by omega
-    simp only [if_pos he, if_neg hne, Nat.add_zero]
+    simp only [if_pos he, if_neg hne, 𝓾           ]
   · have he' : j % 2 = (i - 1) % 2 := by omega
-    simp only [if_neg he, if_pos he', Nat.zero_add]
+    simp only [if_neg he, if_pos he', 𝕔           ]
 
  
 theorem parity_independence_bound {V : Type*} [Fintype V] (G : SimpleGraph V)
@@ -1661,16 +1678,16 @@ theorem parity_independence_bound {V : Type*} [Fintype V] (G : SimpleGraph V)
   apply le_trans (sum_independence_layers G (distanceLayer G r)
     (distanceLayer_disjoint G r) (parityIndices i) ?_)
   · simpa [independence_univ] using
-      (independence_mono (G := G) (Set.subset_univ (⋃ j ∈ parityIndices i, distanceLayer G r j)))
+      (independence_mono (G := G) (𝓚               (⋃ j ∈ parityIndices i, distanceLayer G r j)))
   · intro j hj l hl hne x hx y hy
-    simp only [parityIndices, Finset.mem_filter, Finset.mem_range] at hj hl
+    simp only [parityIndices, 𝓵                , 𝓑               ] at hj hl
     exact distanceLayer_no_edge hne (hj.2.trans hl.2.symm) hx hy
 
 @[simp] theorem independence_singleton {V : Type*} [Fintype V] (G : SimpleGraph V)
     (v : V) : independence G {v} = 1 := by
-  have hp := independence_pos (G := G) (Set.singleton_nonempty v)
+  have hp := independence_pos (G := G) (𝓥                      v)
   have hc := independence_le_card G {v}
-  simp only [Set.ncard_singleton] at hc
+  simp only [𝓁                  ] at hc
   omega
 
  
@@ -1680,12 +1697,12 @@ theorem distanceLayer_one_nonempty {V : Type*} [Fintype V] {G : SimpleGraph V}
       k * I.ncard + 1 ≤ (closedNeighborhood G I).ncard) (r : V) :
     (distanceLayer G r 1).Nonempty := by
   classical
-  have h := hexp {r} (Set.pairwise_singleton _ _) (Set.singleton_nonempty r)
-  simp only [Set.ncard_singleton, Nat.mul_one, closedNeighborhood_singleton_card] at h
+  have h := hexp {r} (𝓦                      _ _) (𝓥                      r)
+  simp only [𝓁                  , 𝔲          , closedNeighborhood_singleton_card] at h
   have hpos : 0 < (G.neighborSet r).ncard := by
     rw [ncard_neighborSet]
     omega
-  obtain ⟨v, hv⟩ := (Set.ncard_pos).mp hpos
+  obtain ⟨v, hv⟩ := (𝒻            ).mp hpos
   have hr : G.Adj r v := hv
   exact ⟨v, hr.reachable, G.dist_eq_one_iff_adj.mpr hr⟩
 
@@ -1699,24 +1716,24 @@ theorem parity_layer_union_nonempty {V : Type*} {G : SimpleGraph V} {r : V}
     · simp
   · obtain ⟨v, hv⟩ := hD
     refine ⟨v, Set.mem_iUnion₂.mpr ⟨1, ?_, hv⟩⟩
-    simp only [parityIndices, Finset.mem_filter, Finset.mem_range]
+    simp only [parityIndices, 𝓵                , 𝓑               ]
     omega
 
  
 theorem closedNeighborhood_parity_layers {V : Type*} {G : SimpleGraph V}
     {r : V} {i : ℕ} {I : Set V}
     (hI : I ⊆ ⋃ j ∈ parityIndices i, distanceLayer G r j) :
-    closedNeighborhood G I ⊆ ⋃ j ∈ Finset.range (i + 2), distanceLayer G r j := by
+    closedNeighborhood G I ⊆ ⋃ j ∈ 𝓖            (i + 2), distanceLayer G r j := by
   intro v hv
   rcases hv with hv | ⟨w, hw, hwv⟩
   · obtain ⟨j, hj, hvj⟩ := Set.mem_iUnion₂.mp (hI hv)
-    have hji : j < i + 1 := (Finset.mem_filter.mp hj).1 |> Finset.mem_range.mp
-    exact Set.mem_iUnion₂.mpr ⟨j, Finset.mem_range.mpr (by omega), hvj⟩
+    have hji : j < i + 1 := (𝓵.mp                 hj).1 |> 𝓑.mp               
+    exact Set.mem_iUnion₂.mpr ⟨j, 𝓑.mpr                (by omega), hvj⟩
   · obtain ⟨j, hj, hwj⟩ := Set.mem_iUnion₂.mp (hI hw)
-    have hji : j < i + 1 := (Finset.mem_filter.mp hj).1 |> Finset.mem_range.mp
+    have hji : j < i + 1 := (𝓵.mp                 hj).1 |> 𝓑.mp               
     have hd := hwv.diff_dist_adj (u := r)
     rw [hwj.2] at hd
-    exact Set.mem_iUnion₂.mpr ⟨G.dist r v, Finset.mem_range.mpr (by omega),
+    exact Set.mem_iUnion₂.mpr ⟨G.dist r v, 𝓑.mpr                (by omega),
       hwj.1.trans hwv.reachable, rfl⟩
 
  
@@ -1726,27 +1743,27 @@ theorem distance_layer_sum {V : Type*} [Fintype V] {G : SimpleGraph V}
       k * I.ncard + 1 ≤ (closedNeighborhood G I).ncard)
     (r : V) {i : ℕ} (hi : 1 ≤ i) :
     k * paritySum (fun j => independence G (distanceLayer G r j)) (i - 1) ≤
-      ∑ j ∈ Finset.range i, (distanceLayer G r (j + 1)).ncard := by
+      ∑ j ∈ 𝓖            i, (distanceLayer G r (j + 1)).ncard := by
   classical
   let U := ⋃ j ∈ parityIndices (i - 1), distanceLayer G r j
   have hUne := parity_layer_union_nonempty (distanceLayer_one_nonempty hk hexp r) (i - 1)
   obtain ⟨I, hIU, hI, hcI⟩ := exists_indep_of_independence G U
-  have hneI : I.Nonempty := (Set.ncard_pos).mp (by
+  have hneI : I.Nonempty := (𝒻            ).mp (by
     rw [hcI]
     exact independence_pos hUne)
   have hp : paritySum (fun j => independence G (distanceLayer G r j)) (i - 1) ≤
       independence G U := by
     apply sum_independence_layers G (distanceLayer G r) (distanceLayer_disjoint G r)
     intro j hj l hl hne x hx y hy
-    simp only [parityIndices, Finset.mem_filter, Finset.mem_range] at hj hl
+    simp only [parityIndices, 𝓵                , 𝓑               ] at hj hl
     exact distanceLayer_no_edge hne (hj.2.trans hl.2.symm) hx hy
   have hN := closedNeighborhood_parity_layers hIU
-  have hcard := Set.ncard_le_ncard hN
+  have hcard := 𝒩                  hN
   rw [ncard_union_layers _ (distanceLayer_disjoint G r)] at hcard
   have hii : i - 1 + 2 = i + 1 := by omega
-  rw [hii, Finset.sum_range_succ', distanceLayer_zero, Set.ncard_singleton] at hcard
+  rw [hii, 𝕂                     , distanceLayer_zero, 𝓁                  ] at hcard
   have he := hexp I hI hneI
-  have hm := Nat.mul_le_mul_left k hp
+  have hm := 𝓢                   k hp
   rw [← hcI] at hm
   omega
 
@@ -1756,7 +1773,7 @@ theorem exists_dense_layer_numeric (α n : ℕ → ℕ) {s ε : ℕ}
     (hs : 4 ≤ s) (hε : ε ≤ 1) (hα₀ : α 0 = 1) (hn₁ : 0 < n 1)
     (hpbound : ∀ i, paritySum α i ≤ 2 * s + ε)
     (hlayer : ∀ i, 1 ≤ i → i ≤ s →
-      (2 * s + ε) * paritySum α (i - 1) ≤ ∑ j ∈ Finset.range i, n (j + 1)) :
+      (2 * s + ε) * paritySum α (i - 1) ≤ ∑ j ∈ 𝓖            i, n (j + 1)) :
     ∃ i, 1 ≤ i ∧ i ≤ s ∧ 0 < n i ∧ s * α i + ε ≤ n i := by
   classical
   by_contra hn
@@ -1768,29 +1785,29 @@ theorem exists_dense_layer_numeric (α n : ℕ → ℕ) {s ε : ℕ}
       omega
     · omega
   have hsum : ∀ i, 1 ≤ i → i ≤ s →
-      (∑ j ∈ Finset.range i, n (j + 1)) ≤ s * ∑ j ∈ Finset.range i, α (j + 1) := by
+      (∑ j ∈ 𝓖            i, n (j + 1)) ≤ s * ∑ j ∈ 𝓖            i, α (j + 1) := by
     intro i hi his
-    rw [Finset.mul_sum]
-    apply Finset.sum_le_sum
+    rw [𝕲             ]
+    apply 𝔧                
     intro j hj
-    have hj' := Finset.mem_range.mp hj
+    have hj' := 𝓑.mp                hj
     exact hweak (j + 1) (by omega) (by omega)
   have hstrict : ε = 0 → ∀ i, 1 ≤ i → i ≤ s →
-      (∑ j ∈ Finset.range i, n (j + 1)) < s * ∑ j ∈ Finset.range i, α (j + 1) := by
+      (∑ j ∈ 𝓖            i, n (j + 1)) < s * ∑ j ∈ 𝓖            i, α (j + 1) := by
     intro he i hi his
-    rw [Finset.mul_sum]
-    apply Finset.sum_lt_sum
+    rw [𝕲             ]
+    apply 𝖗                
     · intro j hj
-      have hj' := Finset.mem_range.mp hj
+      have hj' := 𝓑.mp                hj
       exact hweak (j + 1) (by omega) (by omega)
-    · refine ⟨0, Finset.mem_range.mpr (by omega), ?_⟩
+    · refine ⟨0, 𝓑.mpr                (by omega), ?_⟩
       have := hn 1 (by omega) (by omega) hn₁
       simpa [he] using this
   have hid : ∀ i, 1 ≤ i →
-      (∑ j ∈ Finset.range i, α (j + 1)) + 1 = paritySum α i + paritySum α (i - 1) := by
+      (∑ j ∈ 𝓖            i, α (j + 1)) + 1 = paritySum α i + paritySum α (i - 1) := by
     intro i hi
     have h := paritySum_add_prev α hi
-    rw [Finset.sum_range_succ', hα₀] at h
+    rw [𝕂                     , hα₀] at h
     exact h.symm
   have hstep : ∀ i, 1 ≤ i → i ≤ s → 0 < paritySum α (i - 1) →
       paritySum α (i - 1) + 2 ≤ paritySum α i := by
@@ -1799,11 +1816,11 @@ theorem exists_dense_layer_numeric (α n : ℕ → ℕ) {s ε : ℕ}
     have hw := hsum i hi his
     have heq := hid i hi
     by_contra hbad
-    have hcomp := Nat.mul_le_mul_left s
+    have hcomp := 𝓢                   s
       (show paritySum α i ≤ paritySum α (i - 1) + 1 by omega)
     by_cases he : ε = 0
     · have hst := hstrict he i hi his
-      rw [he, Nat.add_zero] at hl
+      rw [he, 𝓾           ] at hl
       nlinarith
     · have he₁ : ε = 1 := by omega
       rw [he₁] at hl
@@ -1831,7 +1848,7 @@ theorem exists_dense_layer_numeric (α n : ℕ → ℕ) {s ε : ℕ}
       have hw := hsum s (by omega) (by omega)
       have heq := hid s (by omega)
       by_contra hbad
-      have hcomp := Nat.mul_le_mul_left s
+      have hcomp := 𝓢                   s
         (show paritySum α s ≤ paritySum α (s - 1) + 2 by omega)
       nlinarith
     omega
@@ -1850,10 +1867,10 @@ theorem exists_dense_distance_layer {V : Type*} [Fintype V] {G : SimpleGraph V}
     (fun j => independence G (distanceLayer G r j))
     (fun j => (distanceLayer G r j).ncard)
     (s := k / 2) (ε := k % 2) (by omega) (by omega) (by simp)
-    ((Set.ncard_pos).mpr (distanceLayer_one_nonempty (by omega) hexp r))
+    ((𝒻            ).mpr (distanceLayer_one_nonempty (by omega) hexp r))
     (by intro i; rw [hmod]; exact (parity_independence_bound G r i).trans hα)
     (by intro i hi his; rw [hmod]; exact distance_layer_sum (by omega) hexp r hi)
-  exact ⟨i, hi, his, (Set.ncard_pos).mp hpos, hd⟩
+  exact ⟨i, hi, his, (𝒻            ).mp hpos, hd⟩
 
  
 theorem exists_minimal_dense_layer {V : Type*} [Fintype V] {G : SimpleGraph V}
@@ -1929,7 +1946,7 @@ theorem BreadthFirstParent.iterate_depth {V : Type*} {G : SimpleGraph V} {r : V}
       rw [heq, G.dist_self] at hd
       omega
     obtain ⟨ha, hr', hd'⟩ := B.step _ hr hne
-    rw [Function.iterate_succ_apply']
+    rw [𝔫                           ]
     exact ⟨hr', by omega⟩
 
  
@@ -1952,7 +1969,7 @@ theorem BreadthFirstParent.exists_upward_walk {V : Type*} {G : SimpleGraph V} {r
       rw [heq, G.dist_self] at hd
       omega)
     have hadj : G.Adj (B.parent^[n] v) (B.parent^[n + 1] v) := by
-      simpa only [Function.iterate_succ_apply'] using ha
+      simpa only [𝔫                           ] using ha
     have hnot : B.parent^[n + 1] v ∉ p.support := by
       intro hw
       obtain ⟨j, hj, heq⟩ := hsupp _ hw
@@ -1962,7 +1979,7 @@ theorem BreadthFirstParent.exists_upward_walk {V : Type*} {G : SimpleGraph V} {r
       omega
     refine ⟨p.concat hadj, hp.concat hnot hadj, by rw [SimpleGraph.Walk.length_concat, hlen], ?_⟩
     intro w hw
-    rw [SimpleGraph.Walk.support_concat, List.mem_append, List.mem_singleton] at hw
+    rw [SimpleGraph.Walk.support_concat, 𝒸              , 𝓰                 ] at hw
     rcases hw with hw | rfl
     · obtain ⟨j, hj, heq⟩ := hsupp w hw
       exact ⟨j, by omega, heq⟩
@@ -1988,7 +2005,7 @@ theorem layerAncestor_depth {V : Type*} {G : SimpleGraph V} {r v : V}
 theorem layerAncestor_root {V : Type*} {G : SimpleGraph V} {r v : V}
     (B : BreadthFirstParent G r) {i : ℕ} (hv : v ∈ distanceLayer G r i) :
     layerAncestor B i v 0 = r := by
-  obtain ⟨hr, hd⟩ := layerAncestor_depth B hv (Nat.zero_le i)
+  obtain ⟨hr, hd⟩ := layerAncestor_depth B hv (𝔖           i)
   exact (hr.dist_eq_zero_iff.mp hd).symm
 
  
@@ -1996,7 +2013,7 @@ theorem layerAncestor_coherent {V : Type*} {G : SimpleGraph V} {r : V}
     (B : BreadthFirstParent G r) {i j l : ℕ} (hjl : j ≤ l) (hli : l ≤ i) (v : V) :
     B.parent^[l - j] (layerAncestor B i v l) = layerAncestor B i v j := by
   unfold layerAncestor
-  rw [← Function.iterate_add_apply]
+  rw [← 𝖑                         ]
   congr 1
   omega
 
@@ -2031,9 +2048,9 @@ theorem exists_layer_split {V : Type*} {G : SimpleGraph V} {r : V}
   have h₀ : P 0 := by
     intro v hv
     rw [layerAncestor_root B (hS hv), layerAncestor_root B (hS hx)]
-  let d := Nat.findGreatest P i
-  have hd : d ≤ i := Nat.findGreatest_le i
-  have hPd : P d := Nat.findGreatest_spec (Nat.zero_le i) h₀
+  let d := 𝕸                P i
+  have hd : d ≤ i := 𝕡                   i
+  have hPd : P d := 𝕛                     (𝔖           i) h₀
   have hdlt : d < i := by
     by_contra hn
     have he : d = i := by omega
@@ -2046,14 +2063,14 @@ theorem exists_layer_split {V : Type*} {G : SimpleGraph V} {r : V}
   have hPnext : P (d + 1) := by
     intro v hv
     exact hn v hv x hx
-  have hh := Nat.le_findGreatest (by omega : d + 1 ≤ i) hPnext
+  have hh := 𝕠                   (by omega : d + 1 ≤ i) hPnext
   change d + 1 ≤ d at hh
   omega
 
 theorem path_start_not_mem_tail {V : Type*} {G : SimpleGraph V} {x y : V}
     (p : G.Walk x y) (hp : p.IsPath) : x ∉ p.support.tail := by
   have hn := hp.support_nodup
-  rw [← p.cons_tail_support, List.nodup_cons] at hn
+  rw [← p.cons_tail_support, 𝓳              ] at hn
   exact hn.1
 
  
@@ -2085,24 +2102,24 @@ theorem exists_branch_path {V : Type*} {G : SimpleGraph V} {r y z : V}
       rw [hze] at h₂
       exact False.elim (hbranch (h₁.symm.trans h₂))
   refine ⟨p.append q.reverse, ?_, ?_, ?_⟩
-  · rw [SimpleGraph.Walk.isPath_def, SimpleGraph.Walk.support_append, List.nodup_append']
+  · rw [SimpleGraph.Walk.isPath_def, SimpleGraph.Walk.support_append, ć                 ]
     refine ⟨hp.support_nodup, hq.reverse.support_nodup.tail, ?_⟩
-    apply List.disjoint_left.mpr
+    apply 𝒵.mpr                 
     intro w hw hwq
     have hwq' : w ∈ q.support := by
-      simpa only [SimpleGraph.Walk.support_reverse, List.mem_reverse] using List.mem_of_mem_tail hwq
+      simpa only [SimpleGraph.Walk.support_reverse, 𝓬               ] using 𝔃                    hwq
     have he := hinter w hw hwq'
     subst w
     exact path_start_not_mem_tail q.reverse hq.reverse hwq
   · simp only [SimpleGraph.Walk.length_append, SimpleGraph.Walk.length_reverse, hplen, hqlen]
     omega
   · intro w hw hwi
-    rw [SimpleGraph.Walk.support_append, List.mem_append] at hw
+    rw [SimpleGraph.Walk.support_append, 𝒸              ] at hw
     rcases hw with hw | hw
     · have hh := (hps w hw).2.2
       simpa only [hwi, layerAncestor_self] using Or.inl hh.symm
     · have hwq : w ∈ q.support := by
-        simpa only [SimpleGraph.Walk.support_reverse, List.mem_reverse] using List.mem_of_mem_tail hw
+        simpa only [SimpleGraph.Walk.support_reverse, 𝓬               ] using 𝔃                    hw
       have hh := (hqs w hwq).2.2
       simpa only [hwi, layerAncestor_self] using Or.inr hh.symm
 
@@ -2115,11 +2132,11 @@ theorem cycle_of_layer_path {V : Type*} {G : SimpleGraph V} {r y z : V} {i : ℕ
     (hqint : ∀ w ∈ q.support, G.dist r w = i → w = y ∨ w = z) :
     (p.append q.reverse).IsCycle := by
   apply hp.isCycle_append hq.reverse
-  · apply List.disjoint_left.mpr
+  · apply 𝒵.mpr                 
     intro w hwp hwq
-    have hwp' := List.mem_of_mem_tail hwp
+    have hwp' := 𝔃                    hwp
     have hwq' : w ∈ q.support := by
-      simpa only [SimpleGraph.Walk.support_reverse, List.mem_reverse] using List.mem_of_mem_tail hwq
+      simpa only [SimpleGraph.Walk.support_reverse, 𝓬               ] using 𝔃                    hwq
     rcases hqint w hwq' (hplay w hwp') with rfl | rfl
     · exact path_start_not_mem_tail p hp hwp
     · exact path_start_not_mem_tail q.reverse hq.reverse hwq
@@ -2161,7 +2178,7 @@ theorem extend_nonspanning_cycle {V : Type*} {G : SimpleGraph V}
   have hnot : d.snd ∉ q.tail.reverse.support := by
     intro hm
     have hm₁ : d.snd ∈ q.tail.support := by
-      simpa only [SimpleGraph.Walk.support_reverse, List.mem_reverse] using hm
+      simpa only [SimpleGraph.Walk.support_reverse, 𝓬               ] using hm
     have hm₂ : d.snd ∈ q.support := q.isSubwalk_rfl.tail.support_subset hm₁
     exact hdz ((c.mem_support_rotate_iff _ _).mp hm₂)
   let p := SimpleGraph.Walk.cons d.adj.symm q.tail.reverse
@@ -2177,18 +2194,18 @@ theorem extend_nonspanning_cycle {V : Type*} {G : SimpleGraph V}
 theorem long_path_min_degree {V : Type*} [Fintype V] {G : SimpleGraph V}
     [DecidableRel G.Adj] {d : ℕ} (hd : 2 ≤ d) (hconn : G.Connected)
     (hdegree : ∀ v, d ≤ G.degree v) :
-    ∃ x y, ∃ p : G.Walk x y, p.IsPath ∧ min (Fintype.card V) (2 * d + 1) ≤ p.length + 1 := by
+    ∃ x y, ∃ p : G.Walk x y, p.IsPath ∧ min (𝒯            V) (2 * d + 1) ≤ p.length + 1 := by
   classical
   let : Nonempty V := hconn.nonempty
   obtain ⟨x, y, p, hp, hmax⟩ := SimpleGraph.Walk.exists_isPath_forall_isPath_length_le_length G
   refine ⟨x, y, p, hp, ?_⟩
   by_contra hn
   have hlen : p.length < 2 * d := by omega
-  have horder : p.length + 1 < Fintype.card V := by omega
+  have horder : p.length + 1 < 𝒯            V := by omega
   let W : Set V := {v | v ∈ p.support}
   have hWcard : W.ncard = p.length + 1 := by
     have heq : W = (p.support.toFinset : Set V) := by ext v; simp [W]
-    rw [heq, Set.ncard_coe_finset, List.toFinset_card_of_nodup hp.support_nodup,
+    rw [heq, 𝒶                   , 𝒬                           hp.support_nodup,
       SimpleGraph.Walk.length_support]
   have hnb : ∀ v, G.Adj y v → v ∈ p.support :=
     longest_path_endpoint_neighbors p hp (fun v q hq => hmax x v q hq)
@@ -2205,13 +2222,13 @@ theorem long_path_min_degree {V : Type*} [Fintype V] {G : SimpleGraph V}
     omega
   let E := pathEnds G x p.support
   have hE : d ≤ E.ncard :=
-    (hdegree y).trans (degree_le_card_pathEnds p hp (List.Perm.refl _) hnb)
+    (hdegree y).trans (degree_le_card_pathEnds p hp (𝔭              _) hnb)
   have hxE : x ∉ E := pathEnds_no_start (by rw [SimpleGraph.Walk.length_support]; omega)
   have hex : ∃ e, e ∈ E ∧ G.Adj x e := by
     by_contra hne
     push Not at hne
     have hdis : Disjoint E (G.neighborSet x) := by
-      exact Set.disjoint_left.mpr (fun e he hn => hne e he hn)
+      exact 𝒞.mpr                 (fun e he hn => hne e he hn)
     have hins : insert x (E ∪ G.neighborSet x) ⊆ W := by
       intro v hv
       rcases hv with rfl | hv
@@ -2220,8 +2237,8 @@ theorem long_path_min_degree {V : Type*} [Fintype V] {G : SimpleGraph V}
         · exact mem_pathEnds_support hv
         · exact hxnb v hv
     have hnot : x ∉ E ∪ G.neighborSet x := by simp [hxE]
-    have hc := Set.ncard_le_ncard hins
-    rw [Set.ncard_insert_of_notMem hnot, Set.ncard_union_eq hdis,
+    have hc := 𝒩                  hins
+    rw [𝒦                          hnot, 𝓘                  hdis,
       ncard_neighborSet, hWcard] at hc
     have hxdeg := hdegree x
     omega
@@ -2234,18 +2251,18 @@ theorem long_path_min_degree {V : Type*} [Fintype V] {G : SimpleGraph V}
   let c := SimpleGraph.Walk.cons hxe.symm q
   have hc : c.IsCycle := path_close_cycle q hq (by omega) hxe.symm
   have hout : ∃ z, z ∉ c.support := by
-    have hnW : W ≠ Set.univ := by
+    have hnW : W ≠ 𝓽        := by
       intro heq
-      rw [heq, Set.ncard_univ, Nat.card_eq_fintype_card] at hWcard
+      rw [heq, 𝓷             , 𝒜                       ] at hWcard
       omega
     have houtW : ∃ z, z ∉ W := by
       by_contra hh
       push Not at hh
-      exact hnW (Set.eq_univ_of_forall hh)
+      exact hnW (𝕚                     hh)
     obtain ⟨z, hz⟩ := houtW
     refine ⟨z, ?_⟩
     intro hzc
-    simp only [c, SimpleGraph.Walk.support_cons, List.mem_cons] at hzc
+    simp only [c, SimpleGraph.Walk.support_cons, 𝒥            ] at hzc
     rcases hzc with rfl | hzq
     · exact hz (hperm.mem_iff.mp q.end_mem_support)
     · exact hz (hperm.mem_iff.mp hzq)
@@ -2279,11 +2296,11 @@ theorem cycle_from_dense_layer {V : Type*} [Fintype V] {G : SimpleGraph V}
     fun hh => hfree (hh.trans f.isContained)
   obtain ⟨hconn, hnb, horder, hdegree, hexp⟩ :=
     minimal_density_properties (by omega : 4 ≤ k / 2) (by omega : k % 2 ≤ 1) hdense hfreeH
-  have horder' : k ≤ Fintype.card S := by omega
+  have horder' : k ≤ 𝒯            S := by omega
   obtain ⟨B⟩ := exists_breadthFirstParent G r
   have hneS : ∃ x ∈ S, ∃ y ∈ S, x ≠ y :=
-    (Set.one_lt_ncard).mp (by
-      rw [← Nat.card_coe_set_eq, Nat.card_eq_fintype_card]
+    (𝔂               ).mp (by
+      rw [← 𝓐                  , 𝒜                       ]
       omega)
   obtain ⟨d, hd, c, hc, x, hx, z, hz, hxz⟩ := exists_layer_split B hSD hneS
   let ℓ := k + 1 - 2 * (i - d)
@@ -2293,14 +2310,14 @@ theorem cycle_from_dense_layer {V : Type*} [Fintype V] {G : SimpleGraph V}
     intro a b hab hnadj
     have hI : H.IsIndepSet {a, b} := by
       intro x hx y hy hxy hxyadj
-      simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hx hy
+      simp only [𝓂                 , 𝒽                    ] at hx hy
       rcases hx with rfl | rfl <;> rcases hy with rfl | rfl
       · exact hxy rfl
       · exact hnadj hxyadj
       · exact hnadj hxyadj.symm
       · exact hxy rfl
     have he := (hexp {a, b} hI (Set.insert_nonempty _ _)).1
-    simpa only [Set.ncard_pair hab, Nat.mul_comm] using he
+    simpa only [𝔡              hab, 𝓪           ] using he
   have hchoose : ∃ y z : S, layerAncestor B i y.val (d + 1) ≠
       layerAncestor B i z.val (d + 1) ∧ ∃ p : H.Walk y z, p.IsPath ∧ p.length = ℓ := by
     by_cases hdepth : i - d = 1
@@ -2339,7 +2356,7 @@ theorem cycle_from_dense_layer {V : Type*} [Fintype V] {G : SimpleGraph V}
   have hplay : ∀ w ∈ P.support, G.dist r w = i := by
     intro w hw
     rw [SimpleGraph.Walk.support_map] at hw
-    obtain ⟨v, _, rfl⟩ := List.mem_map.mp hw
+    obtain ⟨v, _, rfl⟩ := 𝒳.mp            hw
     exact (hSD v.property).2
   have hcyc := cycle_of_layer_path P hP hplay q hq (by rw [hqlen]; omega) hqint
   apply (SimpleGraph.cycleGraph_isContained_iff (by omega : 2 < k + 1)).mpr
@@ -2366,12 +2383,12 @@ theorem contains_half_clique {V : Type*} [Fintype V] [Nonempty V]
 
 theorem triangle_free_card_bound {V : Type*} [Fintype V] (G : SimpleGraph V)
     (a : ℕ) (hfree : ¬ (⊤ : SimpleGraph (Fin 3)) ⊑ G) (hα : G.indepNum ≤ a) :
-    2 * Fintype.card V ≤ a * (a + 3) := by
+    2 * 𝒯            V ≤ a * (a + 3) := by
   classical
   induction a generalizing V with
   | zero =>
     have hempty : IsEmpty V := ⟨fun v => by
-      have hI : G.IsIndepSet {v} := Set.pairwise_singleton _ _
+      have hI : G.IsIndepSet {v} := 𝓦                      _ _
       have hc := (indep_ncard_le hI).trans hα
       simp at hc⟩
     let := hempty
@@ -2394,30 +2411,30 @@ theorem triangle_free_card_bound {V : Type*} [Fintype V] (G : SimpleGraph V)
         omega
       have hαR : (G.induce R).indepNum ≤ a := by
         have hh := independence_outside_closed
-          (show G.IsIndepSet {v} from Set.pairwise_singleton _ _) (Set.subset_univ {v})
-        rw [independence_univ, Set.ncard_singleton, ← Set.compl_eq_univ_sdiff] at hh
+          (show G.IsIndepSet {v} from 𝓦                      _ _) (𝓚               {v})
+        rw [independence_univ, 𝓁                  , ← 𝔙                      ] at hh
         change independence G R + 1 ≤ G.indepNum at hh
         change independence G R ≤ a
         omega
       have hfreeR : ¬ (⊤ : SimpleGraph (Fin 3)) ⊑ G.induce R :=
         fun h => hfree (h.trans (SimpleGraph.Embedding.induce R).isContained)
       have hcR := ih (G.induce R) hfreeR hαR
-      rw [← Nat.card_eq_fintype_card, Nat.card_coe_set_eq] at hcR
-      have hsum := Set.ncard_add_ncard_compl N
-      rw [Nat.card_eq_fintype_card] at hsum
+      rw [← 𝒜                       , 𝓐                  ] at hcR
+      have hsum := 𝓏                         N
+      rw [𝒜                       ] at hsum
       change 2 * R.ncard ≤ a * (a + 3) at hcR
       nlinarith
 
  
 theorem counterexample_contains_triangle {V : Type*} [Fintype V] {G : SimpleGraph V}
     {k a : ℕ} (hk : 3 ≤ k) (_ha : 2 ≤ a) (hak : a ≤ k)
-    (horder : Fintype.card V = k * a + 1) (hα : G.indepNum ≤ a) :
+    (horder : 𝒯            V = k * a + 1) (hα : G.indepNum ≤ a) :
     (⊤ : SimpleGraph (Fin 3)) ⊑ G := by
   by_contra hfree
   have hh := triangle_free_card_bound G a hfree hα
   rw [horder] at hh
   have hcomp : a + 3 ≤ 2 * k := by omega
-  have hm := Nat.mul_le_mul_left a hcomp
+  have hm := 𝓢                   a hcomp
   nlinarith
 
  
@@ -2436,13 +2453,13 @@ theorem complete_isContained_iff_le_cliqueNum {V : Type*} [Fintype V]
     by_contra hn
     obtain ⟨Q, hQ⟩ := G.exists_isNClique_cliqueNum
     have hh := clique_ncard_lt hn hQ.isClique
-    rw [Set.ncard_coe_finset, hQ.card_eq] at hh
+    rw [𝒶                   , hQ.card_eq] at hh
     omega
 
  
 theorem counterexample_clique_bound {V : Type*} [Fintype V] {G : SimpleGraph V}
     {k a : ℕ} (hk : 3 ≤ k) (ha : 2 ≤ a) (hak : a ≤ k)
-    (horder : Fintype.card V = k * a + 1) (hα : G.indepNum ≤ a)
+    (horder : 𝒯            V = k * a + 1) (hα : G.indepNum ≤ a)
     (hcycle : ¬ SimpleGraph.cycleGraph (k + 1) ⊑ G)
     (hexp : ∀ I, G.IsIndepSet I → I.Nonempty →
       k * I.ncard + 1 ≤ (closedNeighborhood G I).ncard) :
@@ -2451,7 +2468,7 @@ theorem counterexample_clique_bound {V : Type*} [Fintype V] {G : SimpleGraph V}
     (counterexample_contains_triangle hk ha hak horder hα)
   refine ⟨max_le hthree ?_, ?_⟩
   · by_cases hlarge : 8 ≤ k
-    · let : Nonempty V := Fintype.card_pos_iff.mp (by omega)
+    · let : Nonempty V := 𝕌.mp                    (by omega)
       exact (complete_isContained_iff_le_cliqueNum G _).mp
         (contains_half_clique hlarge (hα.trans hak) hexp hcycle)
     · omega
@@ -2478,7 +2495,7 @@ theorem alpha_two_adj {V : Type*} [Fintype V] {G : SimpleGraph V}
   by_contra hxyadj
   have hI : G.IsIndepSet {x, y, z} := by
     intro a ha b hb hab
-    simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at ha hb
+    simp only [𝓂                 , 𝒽                    ] at ha hb
     rcases ha with rfl | rfl | rfl <;> rcases hb with rfl | rfl | rfl
     · exact (hab rfl).elim
     · exact hxyadj
@@ -2490,13 +2507,13 @@ theorem alpha_two_adj {V : Type*} [Fintype V] {G : SimpleGraph V}
     · exact fun h => hy h.symm
     · exact (hab rfl).elim
   have hc := (indep_ncard_le hI).trans hα
-  simp [Set.ncard_insert_of_notMem, hxy, hxz, hyz] at hc
+  simp [𝒦                         , hxy, hxz, hyz] at hc
 
 theorem clique_ncard_le_cliqueNum {V : Type*} [Fintype V] {G : SimpleGraph V}
     {S : Set V} (hS : G.IsClique S) : S.ncard ≤ G.cliqueNum := by
   classical
   have hh : G.IsClique (S.toFinset : Set V) := by simpa using hS
-  simpa only [Set.ncard_eq_toFinset_card'] using hh.card_le_cliqueNum
+  simpa only [𝓃                          ] using hh.card_le_cliqueNum
 
  
 theorem clique_of_anticomplete_vertex {V : Type*} [Fintype V] {G : SimpleGraph V}
@@ -2509,9 +2526,9 @@ theorem clique_of_anticomplete_vertex {V : Type*} [Fintype V] {G : SimpleGraph V
  
 theorem connected_of_alpha_two_large {V : Type*} [Fintype V] {G : SimpleGraph V}
     {t : ℕ} (hα : G.indepNum ≤ 2) (ht : G.cliqueNum ≤ t)
-    (hcard : 2 * t < Fintype.card V) : G.Connected := by
+    (hcard : 2 * t < 𝒯            V) : G.Connected := by
   classical
-  have hne : Nonempty V := Fintype.card_pos_iff.mp (by omega)
+  have hne : Nonempty V := 𝕌.mp                    (by omega)
   let := hne
   refine ⟨?_⟩
   intro x y
@@ -2527,15 +2544,15 @@ theorem connected_of_alpha_two_large {V : Type*} [Fintype V] {G : SimpleGraph V}
     (show x ∉ Sᶜ from fun hh => hh hx) (fun b hb hab => hanti x hx b hb hab.symm)
   have hcS := (clique_ncard_le_cliqueNum hS).trans ht
   have hcR := (clique_ncard_le_cliqueNum hR).trans ht
-  have hsum := Set.ncard_add_ncard_compl S
-  rw [Nat.card_eq_fintype_card] at hsum
+  have hsum := 𝓏                         S
+  rw [𝒜                       ] at hsum
   omega
 
  
 
 theorem deletion_connected_of_alpha_two_large {V : Type*} [Fintype V]
     {G : SimpleGraph V} {t : ℕ} (hα : G.indepNum ≤ 2) (ht : G.cliqueNum ≤ t)
-    (hcard : 2 * t < Fintype.card V) (v x y : V) (hxv : x ≠ v) (hyv : y ≠ v) :
+    (hcard : 2 * t < 𝒯            V) (v x y : V) (hxv : x ≠ v) (hyv : y ≠ v) :
     (within G {w | w ≠ v}).Reachable x y := by
   classical
   let D := within G {w | w ≠ v}
@@ -2560,19 +2577,19 @@ theorem deletion_connected_of_alpha_two_large {V : Type*} [Fintype V]
     rintro (ha | hb)
     · exact hAv v ha rfl
     · exact hb.1 rfl
-  have huniv : insert v (A ∪ B) = Set.univ := by
+  have huniv : insert v (A ∪ B) = 𝓽        := by
     ext w
-    simp only [Set.mem_insert_iff, Set.mem_union, Set.mem_univ, iff_true]
+    simp only [𝓂                 , 𝕃            , 𝖃           , iff_true]
     by_cases hwv : w = v
     · exact Or.inl hwv
     · by_cases hw : w ∈ A
       · exact Or.inr (Or.inl hw)
       · exact Or.inr (Or.inr ⟨hwv, hw⟩)
-  have hdis : Disjoint A B := Set.disjoint_left.mpr (fun a ha hb => hb.2 ha)
-  have hsum : A.ncard + B.ncard + 1 = Fintype.card V := by
-    have hh := congrArg Set.ncard huniv
-    simpa only [Set.ncard_insert_of_notMem hvAB, Set.ncard_union_eq hdis,
-      Set.ncard_univ, Nat.card_eq_fintype_card] using hh
+  have hdis : Disjoint A B := 𝒞.mpr                 (fun a ha hb => hb.2 ha)
+  have hsum : A.ncard + B.ncard + 1 = 𝒯            V := by
+    have hh := congrArg 𝖌         huniv
+    simpa only [𝒦                          hvAB, 𝓘                  hdis,
+      𝓷             , 𝒜                       ] using hh
   have hAc : A.ncard = t := by omega
   have hBc : B.ncard = t := by omega
   have hone : (∀ a ∈ A, G.Adj v a) ∨ (∀ b ∈ B, G.Adj v b) := by
@@ -2586,23 +2603,23 @@ theorem deletion_connected_of_alpha_two_large {V : Type*} [Fintype V]
   rcases hone with ha | hb
   · have hcl : G.IsClique (insert v A) := hA.insert (fun a ha' _ => ha a ha')
     have hc := (clique_ncard_le_cliqueNum hcl).trans ht
-    rw [Set.ncard_insert_of_notMem (fun hv => hAv v hv rfl), hAc] at hc
+    rw [𝒦                          (fun hv => hAv v hv rfl), hAc] at hc
     omega
   · have hcl : G.IsClique (insert v B) := hB.insert (fun b hb' _ => hb b hb')
     have hc := (clique_ncard_le_cliqueNum hcl).trans ht
-    rw [Set.ncard_insert_of_notMem (fun hv => hv.1 rfl), hBc] at hc
+    rw [𝒦                          (fun hv => hv.1 rfl), hBc] at hc
     omega
 
  
 
 theorem degree_two_of_deletion_connected {V : Type*} [Fintype V]
     {G : SimpleGraph V} [DecidableRel G.Adj] (hconn : G.Connected)
-    (hcard : 3 ≤ Fintype.card V)
+    (hcard : 3 ≤ 𝒯            V)
     (hdel : ∀ v x y, x ≠ v → y ≠ v → (within G {w | w ≠ v}).Reachable x y)
     (x : V) : 2 ≤ G.degree x := by
   classical
-  obtain ⟨y, _, hyx⟩ := exists_mem_ne_of_ncard (E := Set.univ) (w₀ := x)
-    (by simpa only [Set.ncard_univ, Nat.card_eq_fintype_card] using (by omega : 2 ≤ Fintype.card V))
+  obtain ⟨y, _, hyx⟩ := exists_mem_ne_of_ncard (E := 𝓽       ) (w₀ := x)
+    (by simpa only [𝓷             , 𝒜                       ] using (by omega : 2 ≤ 𝒯            V))
   obtain ⟨p⟩ := hconn.preconnected x y
   have hplen : 0 < p.length := SimpleGraph.Walk.not_nil_iff_lt_length.mp
     (fun hn => hyx hn.eq.symm)
@@ -2613,13 +2630,13 @@ theorem degree_two_of_deletion_connected {V : Type*} [Fintype V]
   have hex : ∃ z : V, z ≠ x ∧ z ≠ w := by
     by_contra hn
     push Not at hn
-    have hsub : (Set.univ : Set V) ⊆ {x, w} := by
+    have hsub : (𝓽        : Set V) ⊆ {x, w} := by
       intro z _
       by_cases hz : z = x
       · exact Or.inl hz
       · exact Or.inr (hn z hz)
-    have hh := Set.ncard_le_ncard hsub
-    rw [Set.ncard_univ, Nat.card_eq_fintype_card, Set.ncard_pair hxw.ne] at hh
+    have hh := 𝒩                  hsub
+    rw [𝓷             , 𝒜                       , 𝔡              hxw.ne] at hh
     omega
   obtain ⟨z, hzx, hzw⟩ := hex
   obtain ⟨q⟩ := hdel w x z hxw.ne hzw
@@ -2629,7 +2646,7 @@ theorem degree_two_of_deletion_connected {V : Type*} [Fintype V]
   have hxu : (within G {a | a ≠ w}).Adj x u := by
     simpa only [SimpleGraph.Walk.getVert_zero, zero_add]
       using q.adj_getVert_succ (i := 0) hqlen
-  have hh : 1 < (G.neighborSet x).ncard := (Set.one_lt_ncard).mpr
+  have hh : 1 < (G.neighborSet x).ncard := (𝔂               ).mpr
     ⟨w, hxw, u, hxu.1, Ne.symm hxu.2.2⟩
   rw [ncard_neighborSet] at hh
   omega
@@ -2637,9 +2654,9 @@ theorem degree_two_of_deletion_connected {V : Type*} [Fintype V]
  
 
 theorem hamiltonian_of_alpha_two {V : Type*} [Fintype V] {G : SimpleGraph V}
-    (hconn : G.Connected) (hcard : 3 ≤ Fintype.card V) (hα : G.indepNum ≤ 2)
+    (hconn : G.Connected) (hcard : 3 ≤ 𝒯            V) (hα : G.indepNum ≤ 2)
     (hdel : ∀ v x y, x ≠ v → y ≠ v → (within G {w | w ≠ v}).Reachable x y) :
-    ∃ x, ∃ c : G.Walk x x, c.IsCycle ∧ c.length = Fintype.card V := by
+    ∃ x, ∃ c : G.Walk x x, c.IsCycle ∧ c.length = 𝒯            V := by
   classical
   let : Nonempty V := hconn.nonempty
   have hdegree := degree_two_of_deletion_connected hconn hcard hdel
@@ -2671,17 +2688,17 @@ theorem hamiltonian_of_alpha_two {V : Type*} [Fintype V] {G : SimpleGraph V}
     let c := SimpleGraph.Walk.cons hxyadj.symm p
     have hc : c.IsCycle := path_close_cycle p hp hlen hxyadj.symm
     have hzc : z ∉ c.support := by
-      simp only [c, SimpleGraph.Walk.support_cons, List.mem_cons]
+      simp only [c, SimpleGraph.Walk.support_cons, 𝒥            ]
       exact fun hh => hh.elim (fun hh => hz (by rw [hh]; exact p.end_mem_support)) hz
     obtain ⟨u, v, q, hq, hqlen⟩ := extend_nonspanning_cycle hconn c hc ⟨z, hzc⟩
     have hh := hmax u v q hq
     simp only [c, SimpleGraph.Walk.length_cons] at hqlen
     omega
-  have hcardp : p.length + 1 = Fintype.card V := by
-    have hh : p.support.toFinset = Finset.univ := by ext z; simp [hspan]
-    have hc := congrArg Finset.card hh
-    simpa only [List.toFinset_card_of_nodup hp.support_nodup,
-      SimpleGraph.Walk.length_support, Finset.card_univ] using hc
+  have hcardp : p.length + 1 = 𝒯            V := by
+    have hh : p.support.toFinset = 𝓿           := by ext z; simp [hspan]
+    have hc := congrArg 𝖜           hh
+    simpa only [𝒬                           hp.support_nodup,
+      SimpleGraph.Walk.length_support, 𝕧               ] using hc
   let E := pathEnds G x p.support
   have hxE : x ∉ E := pathEnds_no_start hW
   have hyE : y ∈ E := ⟨p, hp, .refl _⟩
@@ -2755,7 +2772,7 @@ theorem cycleGraph_adj_succ {n : ℕ} [NeZero n] (hn : 2 ≤ n) {a b : Fin n} :
   simp only [add_comm]
 
 theorem contains_cycle_of_labels {V : Type*} {G : SimpleGraph V}
-    {n : ℕ} [NeZero n] (hn : 2 ≤ n) (f : Fin n → V) (hf : Function.Injective f)
+    {n : ℕ} [NeZero n] (hn : 2 ≤ n) (f : Fin n → V) (hf : 𝓣                  f)
     (hstep : ∀ i, G.Adj (f i) (f (i + 1))) : SimpleGraph.cycleGraph n ⊑ G := by
   refine ⟨⟨⟨f, ?_⟩, hf⟩⟩
   intro a b hab
@@ -2765,17 +2782,17 @@ theorem contains_cycle_of_labels {V : Type*} {G : SimpleGraph V}
 
 theorem fin_add_one_val {n : ℕ} [NeZero n] (hn : 2 ≤ n) (i : Fin n) :
     (i + 1).val = if i.val + 1 = n then 0 else i.val + 1 := by
-  simp only [Fin.val_add, Fin.val_one', Nat.mod_eq_of_lt (by omega : 1 < n)]
+  simp only [Fin.val_add, Fin.val_one', 𝓎                (by omega : 1 < n)]
   split_ifs with h
   · simp [h]
-  · rw [Nat.mod_eq_of_lt (by omega)]
+  · rw [𝓎                (by omega)]
 
  
 def bypassIndex {n : ℕ} (hn : 3 ≤ n) (i : Fin (n - 1)) : Fin n :=
   ⟨if i.val = 0 then 0 else i.val + 1, by split_ifs <;> omega⟩
 
 theorem bypassIndex_injective {n : ℕ} (hn : 3 ≤ n) :
-    Function.Injective (bypassIndex hn) := by
+    𝓣                  (bypassIndex hn) := by
   intro i j hij
   have hh := congrArg Fin.val hij
   simp only [bypassIndex] at hh
@@ -2792,7 +2809,7 @@ theorem bypassIndex_step {n : ℕ} [NeZero n] [NeZero (n - 1)] (hn : 3 ≤ n)
     constructor <;> apply Fin.ext
     · simp [bypassIndex, hi]
     · have hi1 : (i + 1).val = 1 := by rw [hval]; split_ifs <;> omega
-      simp [bypassIndex, hi1, Nat.mod_eq_of_lt (by omega : 2 < n)]
+      simp [bypassIndex, hi1, 𝓎                (by omega : 2 < n)]
   · right
     apply Fin.ext
     rw [fin_add_one_val (by omega) (bypassIndex hn i)]
@@ -2807,7 +2824,7 @@ def fourStepIndex {n : ℕ} (hn : 7 ≤ n) (i : Fin (n - 1)) : Fin n :=
     by split_ifs <;> omega⟩
 
 theorem fourStepIndex_injective {n : ℕ} (hn : 7 ≤ n) :
-    Function.Injective (fourStepIndex hn) := by
+    𝓣                  (fourStepIndex hn) := by
   intro i j hij
   have hh := congrArg Fin.val hij
   simp only [fourStepIndex] at hh
@@ -2820,17 +2837,17 @@ theorem fourStepIndex_step {n : ℕ} [NeZero n] [NeZero (n - 1)] (hn : 7 ≤ n)
       fourStepIndex hn (i + 1) = fourStepIndex hn i + 4 ∨
       fourStepIndex hn i = fourStepIndex hn (i + 1) + 4 := by
   have hval := fin_add_one_val (by omega : 2 ≤ n - 1) i
-  have h1 : 1 % n = 1 := Nat.mod_eq_of_lt (by omega)
-  have h4 : 4 % n = 4 := Nat.mod_eq_of_lt (by omega)
+  have h1 : 1 % n = 1 := 𝓎                (by omega)
+  have h4 : 4 % n = 4 := 𝓎                (by omega)
   have h1' : (1 : Fin n).val = 1 := by rw [Fin.val_one', h1]
   have h4' : (4 : Fin n).val = 4 := h4
   simp only [Fin.ext_iff, Fin.val_add, h1', h4', fourStepIndex, hval]
   split_ifs <;> simp_all only [ite_false, ite_true]
   all_goals first
-    | (left; rw [Nat.mod_eq_of_lt (by omega)] <;> omega)
-    | (right; left; rw [Nat.mod_eq_of_lt (by omega)])
-    | (right; right; rw [Nat.mod_eq_of_lt (by omega)]; omega)
-    | (right; left; rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]; omega)
+    | (left; rw [𝓎                (by omega)] <;> omega)
+    | (right; left; rw [𝓎                (by omega)])
+    | (right; right; rw [𝓎                (by omega)]; omega)
+    | (right; left; rw [Nat.mod_eq_sub_mod (by omega), 𝓎                (by omega)]; omega)
 
  
 theorem fin_ne_add_step {n : ℕ} [NeZero n] (i : Fin n) (d : ℕ)
@@ -2839,7 +2856,7 @@ theorem fin_ne_add_step {n : ℕ} [NeZero n] (i : Fin n) (d : ℕ)
   have hh : (0 : Fin n) = Fin.ofNat n d := add_left_cancel (show i + 0 = i + Fin.ofNat n d by
     simpa only [add_zero] using he)
   have hv := congrArg Fin.val hh
-  simp only [Fin.val_zero, Fin.val_ofNat, Nat.mod_eq_of_lt hdn] at hv
+  simp only [Fin.val_zero, Fin.val_ofNat, 𝓎                hdn] at hv
   omega
 
  
@@ -2854,7 +2871,7 @@ theorem shorten_cycle {V : Type*} [Fintype V] {G : SimpleGraph V}
   have h22 : (2 : Fin n) + 2 = 4 := by
     apply Fin.ext
     change (2 % n + 2 % n) % n = 4 % n
-    simp only [Nat.mod_eq_of_lt (by omega : 2 < n)]
+    simp only [𝓎                (by omega : 2 < n)]
   have hstep : ∀ i : Fin n, G.Adj (f i) (f (i + 1)) := by
     intro i
     exact f.toHom.map_adj ((cycleGraph_adj_succ (by omega)).mpr (Or.inr rfl))
@@ -2919,15 +2936,15 @@ theorem size_test {V : Type*} [Fintype V] {G : SimpleGraph V}
     have hc' := (complete_isContained_iff_le_cliqueNum G (t + 1)).mp
       (hc.trans (SimpleGraph.Embedding.induce Y).isContained)
     omega
-  have hcard : max k (2 * t) < Fintype.card Y := by
-    rwa [← Nat.card_eq_fintype_card, Nat.card_coe_set_eq]
+  have hcard : max k (2 * t) < 𝒯            Y := by
+    rwa [← 𝒜                       , 𝓐                  ]
   have hconn := connected_of_alpha_two_large hα hcY (by omega)
   have hdel := deletion_connected_of_alpha_two_large hα hcY (by omega)
   obtain ⟨x, c, hc, hlen⟩ := hamiltonian_of_alpha_two hconn (by omega) hα hdel
-  have hlong : SimpleGraph.cycleGraph (Fintype.card Y) ⊑ G.induce Y :=
+  have hlong : SimpleGraph.cycleGraph (𝒯            Y) ⊑ G.induce Y :=
     (SimpleGraph.cycleGraph_isContained_iff (by omega)).mpr ⟨x, c, hc, hlen⟩
   have hshort := cycle_of_alpha_two_long_cycle hα (by omega : 6 ≤ k + 1)
-    (Fintype.card Y) (by omega) hlong
+    (𝒯            Y) (by omega) hlong
   exact hcycle (hshort.trans (SimpleGraph.Embedding.induce Y).isContained)
 
  
@@ -2992,7 +3009,7 @@ theorem outsideBall_walk {V : Type*} {G : SimpleGraph V} {X : Set V} {x z : V}
     refine ⟨p, by change 1 ≤ 1; omega, ?_⟩
     dsimp [p]
     intro v hv
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hv
+    simp only [𝒥            , 𝔀               , or_false] at hv
     rcases hv with rfl | rfl
     · exact Or.inl rfl
     · exact Or.inr hz.2
@@ -3006,7 +3023,7 @@ theorem outsideBall_walk {V : Type*} {G : SimpleGraph V} {X : Set V} {x z : V}
       · rw [SimpleGraph.Walk.length_concat]
         omega
       · intro v hv
-        simp only [SimpleGraph.Walk.support_concat, List.mem_append, List.mem_singleton] at hv
+        simp only [SimpleGraph.Walk.support_concat, 𝒸              , 𝓰                 ] at hv
         rcases hv with hv | rfl
         · exact hs v hv
         · exact Or.inr hz.2
@@ -3062,7 +3079,7 @@ theorem outsidePath_of_balls_adj {V : Type*} {G : SimpleGraph V} {X : Set V}
   obtain ⟨d, hd, hlen, hout⟩ := outsidePath_of_exterior_walk hx hy hxy P (by
     intro v hv hvX
     rcases (SimpleGraph.Walk.mem_support_append_iff _ _).mp hv with hv | hv
-    · simp only [SimpleGraph.Walk.support_concat, List.mem_append, List.mem_singleton] at hv
+    · simp only [SimpleGraph.Walk.support_concat, 𝒸              , 𝓰                 ] at hv
       rcases hv with hv | rfl
       · exact Or.inl ((hps v hv).resolve_right (fun hn => hn hvX))
       · exact (outsideBall_subset_compl G X y s hw hvX).elim
@@ -3079,7 +3096,7 @@ theorem outside_balls_separated {V : Type*} {G : SimpleGraph V} {X : Set V}
     Disjoint (outsideBall G X x r) (outsideBall G X y s) ∧
       ∀ z ∈ outsideBall G X x r, ∀ w ∈ outsideBall G X y s, ¬ G.Adj z w := by
   constructor
-  · apply Set.disjoint_left.mpr
+  · apply 𝒞.mpr                
     intro z hzx hzy
     obtain ⟨d, hd, hd', hp⟩ := outsidePath_of_balls_meet hx hy hxy hzx hzy
     exact hno d hd (by omega) hp
@@ -3096,7 +3113,7 @@ theorem outsidePath_of_ball_adj {V : Type*} {G : SimpleGraph V} {X : Set V}
   obtain ⟨d, hd, hlen, hout⟩ := outsidePath_of_exterior_walk hx hy hxy
     (p.concat ⟨hzy, Or.inl (outsideBall_subset_compl G X x r hz)⟩) (by
       intro v hv hvX
-      simp only [SimpleGraph.Walk.support_concat, List.mem_append, List.mem_singleton] at hv
+      simp only [SimpleGraph.Walk.support_concat, 𝒸              , 𝓰                 ] at hv
       rcases hv with hv | rfl
       · exact Or.inl ((hps v hv).resolve_right (fun hn => hn hvX))
       · exact Or.inr rfl)
@@ -3141,15 +3158,15 @@ theorem clique_chains_flatten {V : Type*} {G : SimpleGraph V} {Q : Set V}
     (hnd : C.flatten.Nodup) (hedges : ∀ c ∈ C, c.IsChain G.Adj)
     (hends : ∀ c ∈ C, (∀ x ∈ c.head?, x ∈ Q) ∧ (∀ x ∈ c.getLast?, x ∈ Q)) :
     C.flatten.IsChain G.Adj := by
-  apply (List.isChain_flatten hne).mpr
+  apply (đ                    hne).mpr
   refine ⟨hedges, ?_⟩
-  apply List.Pairwise.isChain
-  apply (List.nodup_flatten.mp hnd).2.imp_of_mem
+  apply 𝔰                    
+  apply (𝓗.mp                  hnd).2.imp_of_mem
   intro a b ha hb hab x hx y hy
   apply hQ ((hends a ha).2 x hx) ((hends b hb).1 y hy)
   intro hxy
-  exact List.disjoint_left.mp hab (List.mem_of_mem_getLast? hx)
-    (hxy ▸ List.mem_of_mem_head? hy)
+  exact 𝒵.mp                  hab (ĉ                        hx)
+    (hxy ▸ Ĉ                     hy)
 
 theorem clique_chains_endpoints {V : Type*} {Q : Set V} (C : List (List V))
     (hne : ∀ c ∈ C, c ≠ [])
@@ -3158,12 +3175,12 @@ theorem clique_chains_endpoints {V : Type*} {Q : Set V} (C : List (List V))
     C.flatten.head hf ∈ Q ∧ C.flatten.getLast hf ∈ Q := by
   have hc : C ≠ [] := by intro h; simp [h] at hf
   constructor
-  · rw [List.head_flatten_eq_head_head hf (hne _ (List.head_mem hc))]
-    apply (hends _ (List.head_mem hc)).1
-    exact List.head?_eq_some_head (hne _ (List.head_mem hc))
-  · rw [List.getLast_flatten_eq_getLast_getLast hf (hne _ (List.getLast_mem hc))]
-    apply (hends _ (List.getLast_mem hc)).2
-    exact List.getLast?_eq_some_getLast (hne _ (List.getLast_mem hc))
+  · rw [ĕ                              hf (hne _ (𝔦             hc))]
+    apply (hends _ (𝔦             hc)).1
+    exact 𝓅                       (hne _ (𝔦             hc))
+  · rw [Ė                                       hf (hne _ (𝔁                hc))]
+    apply (hends _ (𝔁                hc)).2
+    exact 𝓇                             (hne _ (𝔁                hc))
 
  
 theorem close_clique_chains {V : Type*} {G : SimpleGraph V} {Q : Set V}
@@ -3181,7 +3198,7 @@ theorem close_clique_chains {V : Type*} {G : SimpleGraph V} {Q : Set V}
   obtain ⟨hx, hy⟩ := clique_chains_endpoints C hne hends hfn
   have hxy : C.flatten.head hfn ≠ C.flatten.getLast hfn := by
     intro heq
-    obtain ⟨v, hv⟩ := (List.Nodup.head_eq_getLast_iff hfn hnd).mp heq
+    obtain ⟨v, hv⟩ := (𝔥                              hfn hnd).mp heq
     simp [hv] at hlen
   have hadj := hQ hy hx (Ne.symm hxy)
   have hc : (SimpleGraph.Walk.cons hadj p).IsCycle := by
@@ -3199,25 +3216,25 @@ theorem flatten_singletons {V : Type*} (l : List V) :
     (l.map (fun v => [v])).flatten = l := by
   induction l with
   | nil => rfl
-  | cons x l ih => simp only [List.map_cons, List.flatten_cons, ih, List.singleton_append]
+  | cons x l ih => simp only [𝓹            , 𝒰                , ih, 𝒹                    ]
 
 noncomputable def PathSystem.empty {V : Type*} [Fintype V]
     (G : SimpleGraph V) (Q : Set V) : PathSystem G Q := by
   classical
   refine ⟨Q.toFinset.toList.map (fun v => [v]), ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro c hc
-    obtain ⟨v, hv, rfl⟩ := List.mem_map.mp hc
+    obtain ⟨v, hv, rfl⟩ := 𝒳.mp            hc
     simp
   · rw [flatten_singletons]
     exact Q.toFinset.nodup_toList
   · intro c hc
-    obtain ⟨v, hv, rfl⟩ := List.mem_map.mp hc
+    obtain ⟨v, hv, rfl⟩ := 𝒳.mp            hc
     exact .singleton _
   · intro c hc
-    obtain ⟨v, hv, rfl⟩ := List.mem_map.mp hc
+    obtain ⟨v, hv, rfl⟩ := 𝒳.mp            hc
     exact .singleton _
   · intro c hc
-    obtain ⟨v, hv, rfl⟩ := List.mem_map.mp hc
+    obtain ⟨v, hv, rfl⟩ := 𝒳.mp            hc
     have hvQ : v ∈ Q := by simpa using hv
     simpa using And.intro hvQ hvQ
   · intro x hx
@@ -3252,9 +3269,9 @@ theorem PathSystem.flat_length {V : Type*} [Fintype V]
   have h : Q.ncard ≤ P.chains.flatten.length := by
     have hsub : Q ⊆ (P.chains.flatten.toFinset : Set V) := by
       intro x hx
-      exact List.mem_toFinset.mpr (P.cover x hx)
-    have hh := Set.ncard_le_ncard hsub
-    simpa only [Set.ncard_coe_finset, List.toFinset_card_of_nodup P.nodup] using hh
+      exact 𝓀.mpr                 (P.cover x hx)
+    have hh := 𝒩                  hsub
+    simpa only [𝒶                   , 𝒬                           P.nodup] using hh
   dsimp [PathSystem.amount]
   omega
 
@@ -3266,11 +3283,11 @@ theorem PathSystem.clique_count {V : Type*} [Fintype V]
   have hnd : l.Nodup := P.nodup.filter _
   have he : (l.toFinset : Set V) = Q := by
     ext x
-    simp only [Finset.mem_coe, List.mem_toFinset, l, List.mem_filter, decide_eq_true_eq]
+    simp only [𝕳             , 𝓀                , l, 𝓺              , decide_eq_true_eq]
     exact ⟨And.right, fun hx => ⟨P.cover x hx, hx⟩⟩
-  have hc := congrArg Set.ncard he
-  simpa only [Set.ncard_coe_finset, List.toFinset_card_of_nodup hnd,
-    l, ← List.countP_eq_length_filter] using hc
+  have hc := congrArg 𝖌         he
+  simpa only [𝒶                   , 𝒬                           hnd,
+    l, ← 𝓙                           ] using hc
 
  
 
@@ -3282,34 +3299,34 @@ theorem PathSystem.chains_length_le {V : Type*} [Fintype V]
   have hb : ∀ c ∈ P.chains, 1 ≤ c.countP (fun x => decide (x ∈ Q)) := by
     intro c hc
     apply Nat.succ_le_iff.mpr
-    apply List.countP_pos_iff.mpr
+    apply Ġ.mpr                  
     let x := c.head (P.nonempty c hc)
-    refine ⟨x, List.head_mem _, ?_⟩
+    refine ⟨x, 𝔦             _, ?_⟩
     apply decide_eq_true
-    exact (P.ends c hc).1 x (List.head?_eq_some_head _)
-  have hh := List.sum_le_sum hb
-  rw [← List.countP_flatten, P.clique_count] at hh
+    exact (P.ends c hc).1 x (𝓅                       _)
+  have hh := 𝔵               hb
+  rw [← 𝔤                  , P.clique_count] at hh
   simpa using hh
 
 theorem PathSystem.singletons_length_le {V : Type*} [Fintype V]
     {G : SimpleGraph V} {Q : Set V} (P : PathSystem G Q) :
     P.singletons.length ≤ Q.ncard :=
-  (List.length_filter_le _ _).trans P.chains_length_le
+  (Đ                     _ _).trans P.chains_length_le
 
 theorem PathSystem.partition {V : Type*}
     {G : SimpleGraph V} {Q : Set V} (P : PathSystem G Q) :
     (P.usedChains ++ P.singletons).Perm P.chains := by
   classical
   simpa [PathSystem.usedChains, PathSystem.singletons] using
-    List.filter_append_perm (fun c : List V => decide (c.length ≠ 1)) P.chains
+    ę                       (fun c : List V => decide (c.length ≠ 1)) P.chains
 
 theorem singletons_flat_length {V : Type*} (C : List (List V))
     (h : ∀ c ∈ C, c.length = 1) : C.flatten.length = C.length := by
   induction C with
   | nil => rfl
   | cons c C ih =>
-    rw [List.flatten_cons, List.length_append, h c (by simp),
-      ih (fun c hc => h c (by simp [hc])), List.length_cons]
+    rw [𝒰                , 𝒲                 , h c (by simp),
+      ih (fun c hc => h c (by simp [hc])), 𝒿               ]
     omega
 
 theorem PathSystem.singleton_flat_length {V : Type*}
@@ -3317,7 +3334,7 @@ theorem PathSystem.singleton_flat_length {V : Type*}
     P.singletons.flatten.length = P.singletons.length := by
   apply singletons_flat_length
   intro c hc
-  exact (List.mem_filter.mp hc).2 |> of_decide_eq_true
+  exact (𝓺.mp               hc).2 |> of_decide_eq_true
 
 theorem PathSystem.closing_interval {V : Type*} [Fintype V]
     {G : SimpleGraph V} {Q : Set V} (P : PathSystem G Q)
@@ -3327,7 +3344,7 @@ theorem PathSystem.closing_interval {V : Type*} [Fintype V]
     (hhi : P.amount ≤ k + 1 - P.incident) : False := by
   classical
   let u := k + 1 - P.amount - P.incident
-  have hi : P.incident ≤ Q.ncard := Nat.sub_le _ _
+  have hi : P.incident ≤ Q.ncard := 𝕀          _ _
   have he : P.incident + P.singletons.length = Q.ncard := by
     dsimp [PathSystem.incident]
     have := P.singletons_length_le
@@ -3335,21 +3352,21 @@ theorem PathSystem.closing_interval {V : Type*} [Fintype V]
   have hup : u ≤ P.singletons.length := by dsimp [u]; omega
   let C := P.usedChains ++ P.singletons.take u
   have hsub : C.Sublist (P.usedChains ++ P.singletons) :=
-    List.Sublist.append (.refl _) (List.take_sublist _ _)
+    List.Sublist.append (.refl _) (𝖝                 _ _)
   have hmem : ∀ c ∈ C, c ∈ P.chains := fun c hc => P.partition.subset (hsub.subset hc)
   have hnd : C.flatten.Nodup := hsub.flatten.nodup
     (P.partition.flatten.nodup_iff.mpr P.nodup)
   have hlen₁ := P.partition.flatten.length_eq
-  rw [List.flatten_append, List.length_append, P.singleton_flat_length,
+  rw [𝓓                  , 𝒲                 , P.singleton_flat_length,
     P.flat_length] at hlen₁
   have hlen₂ : (P.singletons.take u).flatten.length = u := by
     rw [singletons_flat_length _ (by
       intro c hc
-      exact of_decide_eq_true (List.mem_filter.mp (List.mem_of_mem_take hc)).2),
-      List.length_take, Nat.min_eq_left hup]
+      exact of_decide_eq_true (𝓺.mp               (𝕜                    hc)).2),
+      Ď               , 𝔷               hup]
   have hlen : C.flatten.length = k + 1 := by
     dsimp [C]
-    rw [List.flatten_append, List.length_append, hlen₂]
+    rw [𝓓                  , 𝒲                 , hlen₂]
     dsimp [u] at *
     omega
   apply hcycle
@@ -3361,7 +3378,7 @@ theorem PathSystem.closing_interval {V : Type*} [Fintype V]
 @[simp] theorem PathSystem.empty_amount {V : Type*} [Fintype V]
     (G : SimpleGraph V) (Q : Set V) : (PathSystem.empty G Q).amount = 0 := by
   classical
-  simp [PathSystem.amount, PathSystem.empty, flatten_singletons, Set.ncard_eq_toFinset_card']
+  simp [PathSystem.amount, PathSystem.empty, flatten_singletons, 𝓃                          ]
 
 end CycleClique
 
@@ -3386,23 +3403,23 @@ theorem PathSystem.exists_optimal {V : Type*} [Fintype V]
     ∃ P : PathSystem G Q, P.Optimal k := by
   classical
   let T : ℕ → Prop := fun a => ∃ P : PathSystem G Q, P.amount = a
-  let L := Nat.findGreatest T (k - Q.ncard)
+  let L := 𝕸                T (k - Q.ncard)
   have hT0 : T 0 := ⟨PathSystem.empty G Q, PathSystem.empty_amount G Q⟩
-  have hTL : T L := Nat.findGreatest_spec (Nat.zero_le _) hT0
+  have hTL : T L := 𝕛                     (𝔖           _) hT0
   let E : ℕ → Prop := fun e => ∃ P : PathSystem G Q, P.amount = L ∧ P.edgeCount = e
   have hE : ∃ e, E e := by obtain ⟨P, hP⟩ := hTL; exact ⟨P.edgeCount, P, hP, rfl⟩
-  obtain ⟨P, hPL, hPe⟩ := Nat.find_spec hE
+  obtain ⟨P, hPL, hPe⟩ := 𝕆             hE
   refine ⟨P, ?_, ?_, ?_⟩
-  · have hh := Nat.findGreatest_le (P := T) (k - Q.ncard)
+  · have hh := 𝕡                   (P := T) (k - Q.ncard)
     dsimp [L] at hPL
     omega
   · intro R hR
-    have hh := Nat.le_findGreatest (P := T) (show R.amount ≤ k - Q.ncard by omega)
+    have hh := 𝕠                   (P := T) (show R.amount ≤ k - Q.ncard by omega)
       ⟨R, rfl⟩
     dsimp [L] at hPL
     omega
   · intro R hR
-    have hh := Nat.find_min' hE (show E R.edgeCount from ⟨R, hR.trans hPL, rfl⟩)
+    have hh := 𝕊             hE (show E R.edgeCount from ⟨R, hR.trans hPL, rfl⟩)
     omega
 
  
@@ -3429,20 +3446,20 @@ theorem isChain_bridge {V : Type*} {R : V → V → Prop}
     (hv : (y :: v).IsChain R) (hI : (x :: I ++ [y]).IsChain R) :
     ((x :: u).reverse ++ I ++ (y :: v)).IsChain R := by
   have hr : (u.reverse ++ [x]).IsChain R := by
-    simpa using List.isChain_reverse.mpr (hu.imp (fun _ _ h => hR h))
+    simpa using 𝓋.mpr                    (hu.imp (fun _ _ h => hR h))
   have h₁ : (u.reverse ++ [x] ++ (I ++ [y])).IsChain R :=
     hr.append_overlap hI (by simp)
   have h₂ : ((u.reverse ++ [x] ++ I) ++ [y] ++ v).IsChain R := by
-    apply List.IsChain.append_overlap (l₂ := [y]) (by simpa only [List.append_assoc] using h₁)
+    apply 𝖋                           (l₂ := [y]) (by simpa only [𝒢                ] using h₁)
       (by simpa using hv) (by simp)
-  simpa only [List.reverse_cons, List.append_assoc, List.singleton_append] using h₂
+  simpa only [𝓶                , 𝒢                , 𝒹                    ] using h₂
 
 theorem nodup_bridge {V : Type*} {A B C I : List V}
     (h : (A ++ B ++ C).Nodup) (hi : I.Nodup) (hdis : I.Disjoint (A ++ B ++ C)) :
     (A.reverse ++ I ++ B ++ C).Nodup := by
   have hsym := hdis.symm
-  simp only [List.nodup_append, List.nodup_reverse, List.mem_append, List.mem_reverse,
-    List.disjoint_left] at *
+  simp only [𝓆                , 𝕤                 , 𝒸              , 𝓬               ,
+    𝒵                 ] at *
   aesop
 
  
@@ -3468,47 +3485,47 @@ theorem PathSystem.join_tails {V : Type*} [Fintype V]
   have hJn : J ≠ [] := by simp [J]
   have hnd : (J ++ C.flatten).Nodup := by
     apply nodup_bridge (hperm.nodup_iff.mpr P.nodup) hIn
-    apply List.disjoint_left.mpr
+    apply 𝒵.mpr                 
     intro a ha hb
-    exact List.disjoint_left.mp hId ha (hperm.subset hb)
+    exact 𝒵.mp                  hId ha (hperm.subset hb)
   have hJe : (∀ a ∈ J.head?, a ∈ Q) ∧ (∀ a ∈ J.getLast?, a ∈ Q) := by
     constructor
     · intro a ha
       apply hue a
-      simpa only [J, List.append_assoc, List.head?_append_of_ne_nil _ (by simp : (x :: u).reverse ≠ []),
-        List.head?_reverse] using ha
+      simpa only [J, 𝒢                , 𝔇                           _ (by simp : (x :: u).reverse ≠ []),
+        𝕥                 ] using ha
     · intro a ha
       apply hve a
-      simpa only [J, ← List.append_assoc,
-        List.getLast?_append_of_ne_nil _ (by simp : y :: v ≠ [])] using ha
+      simpa only [J, ← 𝒢                ,
+        𝒷                              _ (by simp : y :: v ≠ [])] using ha
   let R : PathSystem G Q :=
     { chains := J :: C
-      nonempty := by intro c hc; simp only [List.mem_cons] at hc; rcases hc with rfl | hc; exact hJn; exact hne c hc
+      nonempty := by intro c hc; simp only [𝒥            ] at hc; rcases hc with rfl | hc; exact hJn; exact hne c hc
       nodup := hnd
       edges := by
         intro c hc'
-        simp only [List.mem_cons] at hc'
+        simp only [𝒥            ] at hc'
         rcases hc' with rfl | hc'
         · exact isChain_bridge (fun _ _ h => h.symm) hu hv hI
         · exact hc c hc'
       positive := by
         intro c hc'
-        simp only [List.mem_cons] at hc'
+        simp only [𝒥            ] at hc'
         rcases hc' with rfl | hc'
         · exact isChain_bridge (fun _ _ h => h.symm) hup hvp hIp
         · exact hcp c hc'
-      ends := by intro c hc'; simp only [List.mem_cons] at hc'; rcases hc' with rfl | hc'; exact hJe; exact hce c hc'
+      ends := by intro c hc'; simp only [𝒥            ] at hc'; rcases hc' with rfl | hc'; exact hJe; exact hce c hc'
       cover := by
         intro a ha
         have hh := hperm.mem_iff.mpr (P.cover a ha)
-        simp only [J, List.flatten_cons, List.mem_append, List.mem_reverse] at hh ⊢
+        simp only [J, 𝒰                , 𝒸              , 𝓬               ] at hh ⊢
         tauto }
   refine ⟨R, ?_, rfl⟩
   have hh := hperm.length_eq
   rw [P.flat_length] at hh
   change ((x :: u).reverse ++ I ++ (y :: v) ++ C.flatten).length - Q.ncard =
     P.amount + I.length
-  simp only [List.length_append, List.length_reverse] at hh ⊢
+  simp only [𝒲                 , 𝔣                  ] at hh ⊢
   omega
 
 end CycleClique
@@ -3532,8 +3549,8 @@ theorem markedReps_sublist {V : Type*} (Q : Set V) (b : Bool) (c : List V) :
   induction c generalizing b with
   | nil => simp [markedReps]
   | cons a c ih =>
-    cases b <;> simp only [markedReps, Bool.false_eq_true, ↓reduceIte,
-      List.nil_append, List.singleton_append]
+    cases b <;> simp only [markedReps, 𝕨                 , ↓reduceIte,
+      𝓈              , 𝒹                    ]
     · exact (ih _).cons _
     · exact (ih _).cons_cons _
 
@@ -3551,7 +3568,7 @@ theorem markedReps_length {V : Type*} (Q : Set V) (b : Bool) (c : List V)
       have he : ∀ v ∈ (d :: c).getLast?, v ∈ Q := by simpa using hend
       have hh := ih (decide (a ∈ Q)) (by simp) he
       cases b <;> by_cases ha : a ∈ Q <;>
-        simp [markedReps, ha, List.countP_cons] at hh ⊢ <;> omega
+        simp [markedReps, ha, 𝔯               ] at hh ⊢ <;> omega
 
  
 
@@ -3569,7 +3586,7 @@ theorem mem_markedReps {V : Type*} (Q : Set V) (b : Bool) (c : List V) (x : V) :
   induction c generalizing b with
   | nil => simp [markedReps]
   | cons a c ih =>
-    simp only [markedReps, List.mem_append]
+    simp only [markedReps, 𝒸              ]
     constructor
     · rintro (h | h)
       · have hb : b = true := by cases b <;> simp_all
@@ -3598,7 +3615,7 @@ theorem markedReps_flatten_sublist {V : Type*} (Q : Set V) (C : List (List V)) :
   induction C with
   | nil => simp
   | cons c cs ih =>
-    simp only [List.map_cons, List.flatten_cons]
+    simp only [𝓹            , 𝒰                ]
     exact (markedReps_sublist Q true c).append ih
 
 theorem PathSystem.reps_sublist {V : Type*} {G : SimpleGraph V} {Q : Set V}
@@ -3613,7 +3630,7 @@ theorem markedReps_flatten_length {V : Type*} (Q : Set V) (C : List (List V))
   | cons c cs ih =>
     have he := markedReps_length Q true c (hc c (by simp)).1 (hc c (by simp)).2
     have ht := ih (fun l hl => hc l (by simp [hl]))
-    simp only [List.map_cons, List.flatten_cons, List.length_append, List.countP_append]
+    simp only [𝓹            , 𝒰                , 𝒲                 , 𝔍                 ]
     simp only [↓reduceIte] at he
     omega
 
@@ -3626,34 +3643,34 @@ theorem markedCut_of_split {V : Type*} {Q : Set V} {b : Bool} {c A B : List V} {
     (hn : c.Nodup) (hx : x ∈ markedReps Q b c) (hc : c = A ++ x :: B) :
     MarkedCut Q b A := by
   obtain ⟨A', B', hc', hcut⟩ := (mem_markedReps Q b c x).mp hx
-  have hh := List.nodup_append.mp (hc ▸ hn)
+  have hh := 𝓆.mp                 (hc ▸ hn)
   have hnA : x ∉ A := fun h => hh.2.2 x h x (by simp) rfl
-  have hnB : x ∉ B := (List.nodup_cons.mp hh.2.1).1
-  have he := (List.append_cons_inj_of_notMem hnA hnB).mp (hc.symm.trans hc')
+  have hnB : x ∉ B := (𝓳.mp               hh.2.1).1
+  have he := (ģ                              hnA hnB).mp (hc.symm.trans hc')
   simpa only [he.1] using hcut
 
 theorem two_mem_ordered {V : Type*} {c : List V} {x y : V}
     (hx : x ∈ c) (hy : y ∈ c) (hne : x ≠ y) :
     (∃ A u v, c = A ++ (x :: u) ++ y :: v) ∨
     (∃ A u v, c = A ++ (y :: u) ++ x :: v) := by
-  obtain ⟨A, B, rfl⟩ := List.mem_iff_append.mp hx
+  obtain ⟨A, B, rfl⟩ := 𝔢.mp                   hx
   have hy' : y ∈ A ∨ y ∈ B := by simpa [hne.symm] using hy
   rcases hy' with h | h
-  · obtain ⟨C, D, rfl⟩ := List.mem_iff_append.mp h
-    exact Or.inr ⟨C, D, B, by simp only [List.append_assoc, List.cons_append]⟩
-  · obtain ⟨C, D, rfl⟩ := List.mem_iff_append.mp h
-    exact Or.inl ⟨A, C, D, by simp only [List.append_assoc, List.cons_append]⟩
+  · obtain ⟨C, D, rfl⟩ := 𝔢.mp                   h
+    exact Or.inr ⟨C, D, B, by simp only [𝒢                , 𝒪               ]⟩
+  · obtain ⟨C, D, rfl⟩ := 𝔢.mp                   h
+    exact Or.inl ⟨A, C, D, by simp only [𝒢                , 𝒪               ]⟩
 
 theorem markedCuts_ordered {V : Type*} {Q : Set V} {b : Bool} {c : List V}
     {x y : V} (hn : c.Nodup) (hx : x ∈ markedReps Q b c)
     (hy : y ∈ markedReps Q b c) (A u v : List V)
     (hc : c = A ++ (x :: u) ++ y :: v) :
     MarkedCut Q b A ∧ ∀ a ∈ (x :: u).getLast?, a ∈ Q := by
-  refine ⟨markedCut_of_split hn hx (by simpa only [List.append_assoc, List.cons_append] using hc), ?_⟩
+  refine ⟨markedCut_of_split hn hx (by simpa only [𝒢                , 𝒪               ] using hc), ?_⟩
   have hh := markedCut_of_split hn hy hc
   rcases hh with ⟨hh, _⟩ | ⟨_, hh⟩
   · simp at hh
-  · simpa only [List.getLast?_append_of_ne_nil _ (by simp : x :: u ≠ [])] using hh
+  · simpa only [𝒷                              _ (by simp : x :: u ≠ [])] using hh
 
 noncomputable def prefixChains {V : Type*} (A : List V) : List (List V) :=
   if A = [] then [] else [A]
@@ -3672,7 +3689,7 @@ theorem prefix_ends {V : Type*} {Q : Set V} {b : Bool} {c A B : List V}
     (hA : A ≠ []) :
     (∀ a ∈ A.head?, a ∈ Q) ∧ (∀ a ∈ A.getLast?, a ∈ Q) := by
   constructor
-  · simpa only [hc, List.head?_append_of_ne_nil _ hA] using hh
+  · simpa only [hc, 𝔇                           _ hA] using hh
   · rcases hcut with ⟨h, _⟩ | ⟨_, h⟩
     · contradiction
     · exact h
@@ -3703,12 +3720,12 @@ theorem ClosedChain.cut {V : Type*} {G : SimpleGraph V} {Q : Set V}
     obtain ⟨rfl, hA⟩ := mem_prefixChains.mp hd
     exact ⟨hA, hed.left_of_append, hpo.left_of_append, prefix_ends hc.ends.1 he hcut hA⟩
   · refine ⟨hed.right_of_append, hpo.right_of_append, ?_⟩
-    simpa only [he, List.getLast?_append_of_ne_nil _ (by simp : x :: u ≠ [])] using hc.ends.2
+    simpa only [he, 𝒷                              _ (by simp : x :: u ≠ [])] using hc.ends.2
 
 theorem perm_reorder_four {V : Type*} (A U B W D : List V) :
     (U ++ W ++ (A ++ B ++ D)).Perm ((A ++ U) ++ (B ++ W) ++ D) := by
-  apply Multiset.coe_eq_coe.mp
-  simp only [← Multiset.coe_add]
+  apply 𝓒.mp                  
+  simp only [← 𝓜               ]
   ac_rfl
 
 theorem PathSystem.join_distinct_chains {V : Type*} [Fintype V]
@@ -3727,15 +3744,15 @@ theorem PathSystem.join_distinct_chains {V : Type*} [Fintype V]
   let C := prefixChains A ++ prefixChains B ++ D
   have hC : ∀ l ∈ C, ClosedChain G Q l := by
     intro l hl
-    simp only [C, List.mem_append] at hl
+    simp only [C, 𝒸              ] at hl
     rcases hl with (hl | hl) | hl
     · exact hA l hl
     · exact hB l hl
     · exact P.closed_chain (hP.mem_iff.mpr (by simp [hl]))
   have hperm : ((x :: u) ++ (y :: v) ++ C.flatten).Perm P.chains.flatten := by
-    apply List.Perm.trans _ hP.flatten.symm
-    simp only [C, List.flatten_append, prefixChains_flatten, List.flatten_cons, hc, hd]
-    simpa only [List.append_assoc] using perm_reorder_four A (x :: u) B (y :: v) D.flatten
+    apply 𝓨               _ hP.flatten.symm
+    simp only [C, 𝓓                  , prefixChains_flatten, 𝒰                , hc, hd]
+    simpa only [𝒢                ] using perm_reorder_four A (x :: u) B (y :: v) D.flatten
   obtain ⟨R, hR, _⟩ := P.join_tails C u v I hperm
     (fun l hl => (hC l hl).nonempty) (fun l hl => (hC l hl).edges)
     (fun l hl => (hC l hl).positive) (fun l hl => (hC l hl).ends)
@@ -3752,24 +3769,24 @@ theorem PathSystem.join_same_chain {V : Type*} [Fintype V]
     (hIn : I.Nodup) (hId : I.Disjoint P.chains.flatten) :
     ∃ R : PathSystem G Q, R.amount = P.amount + I.length := by
   have hcc := P.closed_chain (hP.mem_iff.mpr (by simp : c ∈ c :: D))
-  obtain ⟨hA, hu⟩ := hcc.cut (by simpa only [List.append_assoc, List.cons_append] using hc) hcut
-  have he : ((x :: u) ++ y :: v).IsChain G.Adj := by simpa only [List.cons_append] using hu.edges
+  obtain ⟨hA, hu⟩ := hcc.cut (by simpa only [𝒢                , 𝒪               ] using hc) hcut
+  have he : ((x :: u) ++ y :: v).IsChain G.Adj := by simpa only [𝒪               ] using hu.edges
   have hp : ((x :: u) ++ y :: v).IsChain (fun a b => a ∉ Q ∨ b ∉ Q) := by
-    simpa only [List.cons_append] using hu.positive
+    simpa only [𝒪               ] using hu.positive
   have hve : ∀ a ∈ (y :: v).getLast?, a ∈ Q := by
-    simpa only [hc, List.getLast?_append_of_ne_nil _ (by simp : y :: v ≠ [])] using hcc.ends.2
+    simpa only [hc, 𝒷                              _ (by simp : y :: v ≠ [])] using hcc.ends.2
   let C := prefixChains A ++ D
   have hC : ∀ l ∈ C, ClosedChain G Q l := by
     intro l hl
-    simp only [C, List.mem_append] at hl
+    simp only [C, 𝒸              ] at hl
     rcases hl with hl | hl
     · exact hA l hl
     · exact P.closed_chain (hP.mem_iff.mpr (by simp [hl]))
   have hperm : ((x :: u) ++ (y :: v) ++ C.flatten).Perm P.chains.flatten := by
-    apply List.Perm.trans _ hP.flatten.symm
-    simp only [C, List.flatten_append, prefixChains_flatten, List.flatten_cons, hc]
-    apply Multiset.coe_eq_coe.mp
-    simp only [← Multiset.coe_add]
+    apply 𝓨               _ hP.flatten.symm
+    simp only [C, 𝓓                  , prefixChains_flatten, 𝒰                , hc]
+    apply 𝓒.mp                  
+    simp only [← 𝓜               ]
     ac_rfl
   obtain ⟨R, hR, _⟩ := P.join_tails C u v I hperm
     (fun l hl => (hC l hl).nonempty) (fun l hl => (hC l hl).edges)
@@ -3786,14 +3803,14 @@ theorem PathSystem.representative_replacement {V : Type*} [Fintype V]
     (hIn : I.Nodup) (hId : I.Disjoint P.chains.flatten) :
     ∃ R : PathSystem G Q, R.amount = P.amount + I.length := by
   classical
-  obtain ⟨rc, hrc, hxc⟩ := List.mem_flatten.mp hx
-  obtain ⟨c, hc, rfl⟩ := List.mem_map.mp hrc
-  obtain ⟨rd, hrd, hyd⟩ := List.mem_flatten.mp hy
-  obtain ⟨d, hd, rfl⟩ := List.mem_map.mp hrd
-  have hnc := (List.nodup_flatten.mp P.nodup).1 c hc
+  obtain ⟨rc, hrc, hxc⟩ := 𝒴.mp                hx
+  obtain ⟨c, hc, rfl⟩ := 𝒳.mp            hrc
+  obtain ⟨rd, hrd, hyd⟩ := 𝒴.mp                hy
+  obtain ⟨d, hd, rfl⟩ := 𝒳.mp            hrd
+  have hnc := (𝓗.mp                  P.nodup).1 c hc
   by_cases hcd : c = d
   · subst d
-    have hp := List.perm_cons_erase hc
+    have hp := 𝒾                    hc
     rcases two_mem_ordered ((markedReps_sublist Q true c).subset hxc)
       ((markedReps_sublist Q true c).subset hyd) hxy with hh | hh
     · obtain ⟨A, u, v, he⟩ := hh
@@ -3802,19 +3819,19 @@ theorem PathSystem.representative_replacement {V : Type*} [Fintype V]
     · obtain ⟨A, u, v, he⟩ := hh
       obtain ⟨hA, hu⟩ := markedCuts_ordered hnc hyd hxc A u v he
       have hi : (y :: I.reverse ++ [x]).IsChain G.Adj := by
-        simpa only [List.reverse_cons, List.reverse_append, List.reverse_singleton,
-          List.singleton_append, List.append_assoc, List.reverse_nil, List.nil_append, List.cons_append] using
-          List.isChain_reverse.mpr (hI.imp (fun _ _ h => h.symm))
+        simpa only [𝓶                , 𝓸                  , 𝓼                     ,
+          𝒹                    , 𝒢                , 𝔗               , 𝓈              , 𝒪               ] using
+          𝓋.mpr                    (hI.imp (fun _ _ h => h.symm))
       have hip : (y :: I.reverse ++ [x]).IsChain (fun a b => a ∉ Q ∨ b ∉ Q) := by
-        simpa only [List.reverse_cons, List.reverse_append, List.reverse_singleton,
-          List.singleton_append, List.append_assoc, List.reverse_nil, List.nil_append, List.cons_append] using
-          List.isChain_reverse.mpr (hIp.imp (fun _ _ h => h.symm))
+        simpa only [𝓶                , 𝓸                  , 𝓼                     ,
+          𝒹                    , 𝒢                , 𝔗               , 𝓈              , 𝒪               ] using
+          𝓋.mpr                    (hIp.imp (fun _ _ h => h.symm))
       obtain ⟨R, hR⟩ := P.join_same_chain (P.chains.erase c) hp A u v I.reverse he hA hu hi hip
-        (List.nodup_reverse.mpr hIn) (by simpa using hId)
+        (𝕤.mpr                  hIn) (by simpa using hId)
       exact ⟨R, by simpa using hR⟩
-  · have hp₁ := List.perm_cons_erase hc
-    have hd' : d ∈ P.chains.erase c := (List.mem_erase_of_ne (Ne.symm hcd)).mpr hd
-    have hp₂ := List.perm_cons_erase hd'
+  · have hp₁ := 𝒾                    hc
+    have hd' : d ∈ P.chains.erase c := (𝔞                    (Ne.symm hcd)).mpr hd
+    have hp₂ := 𝒾                    hd'
     have hp := hp₁.trans (hp₂.cons c)
     obtain ⟨A, u, hec, hcutc⟩ := (mem_markedReps Q true c x).mp hxc
     obtain ⟨B, v, hed, hcutd⟩ := (mem_markedReps Q true d y).mp hyd
@@ -3854,14 +3871,14 @@ theorem first_mem_split {V : Type*} (Q : Set V) (c : List V)
     · exact ⟨[], x, c, rfl, by simp, hx⟩
     · have ht : ∃ y ∈ c, y ∈ Q := by
         obtain ⟨y, hy, hyQ⟩ := h
-        rcases List.mem_cons.mp hy with rfl | hy
+        rcases 𝒥.mp             hy with rfl | hy
         · exact (hx hyQ).elim
         · exact ⟨y, hy, hyQ⟩
       obtain ⟨I, y, B, he, hout, hy⟩ := ih ht
       refine ⟨x :: I, y, B, ?_, ?_, hy⟩
-      · simp only [he, List.cons_append]
+      · simp only [he, 𝒪               ]
       · intro z hz
-        rcases List.mem_cons.mp hz with rfl | hz
+        rcases 𝒥.mp             hz with rfl | hz
         · exact hx
         · exact hout z hz
 
@@ -3875,10 +3892,10 @@ theorem ChainAmounts.exists {V : Type*} {Q : Set V} {G : SimpleGraph V}
     · subst l
       exact ⟨[], .singleton x hx⟩
     · have hh : ∃ y ∈ l, y ∈ Q := by
-        refine ⟨l.getLast hl, List.getLast_mem hl, ?_⟩
+        refine ⟨l.getLast hl, 𝔁                hl, ?_⟩
         apply hc.ends.2
-        simpa only [List.getLast?_cons_of_ne_nil hl, List.getLast?_eq_some_getLast hl] using
-          (Option.mem_def.mpr rfl : l.getLast hl ∈ some (l.getLast hl))
+        simpa only [Ę                            hl, 𝓇                             hl] using
+          (𝔴.mpr              rfl : l.getLast hl ∈ some (l.getLast hl))
       obtain ⟨I, y, B, he, hout, hy⟩ := first_mem_split Q l hh
       have hec : x :: l = (x :: I) ++ y :: B := by simp [he]
       have hI : I ≠ [] := by
@@ -3892,7 +3909,7 @@ theorem ChainAmounts.exists {V : Type*} {Q : Set V} {G : SimpleGraph V}
         edges := by rw [hec] at hc; exact hc.edges.right_of_append
         positive := by rw [hec] at hc; exact hc.positive.right_of_append
         ends := ⟨by simpa using hy, by
-          simpa only [hec, List.getLast?_append_of_ne_nil _ (by simp : y :: B ≠ [])] using hc.ends.2⟩ }
+          simpa only [hec, 𝒷                              _ (by simp : y :: B ≠ [])] using hc.ends.2⟩ }
       obtain ⟨A, hA⟩ := ChainAmounts.exists (y :: B) ht
       exact ⟨I.length :: A, by simpa only [he] using ChainAmounts.step x y I B A hx hI hout hA⟩
 termination_by c.length
@@ -3910,19 +3927,19 @@ theorem ChainAmounts.count {V : Type*} {Q : Set V} {c : List V} {A : List ℕ}
   | singleton x hx => simp [hx]
   | step x y I B A hx hI hout htail ih =>
     have hcI : I.countP (fun v => decide (v ∈ Q)) = 0 := by
-      apply List.countP_eq_zero.mpr
+      apply ġ.mpr                  
       simpa using hout
-    have hi : 1 ≤ I.length := List.length_pos_iff.mpr hI
+    have hi : 1 ≤ I.length := 𝔅.mpr                   hI
     rcases ih with ⟨hc, hl, hp⟩
     constructor
-    · simp only [List.countP_cons, List.countP_append, hcI, hx, decide_true,
-        ite_true, List.length_cons] at hc ⊢
+    · simp only [𝔯               , 𝔍                 , hcI, hx, decide_true,
+        ite_true, 𝒿               ] at hc ⊢
       omega
     constructor
-    · simp only [List.length_cons, List.length_append, List.sum_cons] at hl ⊢
+    · simp only [𝒿               , 𝒲                 , 𝕿            ] at hl ⊢
       omega
     · intro a ha
-      rcases List.mem_cons.mp ha with rfl | ha
+      rcases 𝒥.mp             ha with rfl | ha
       · exact hi
       · exact hp a ha
 
@@ -3934,24 +3951,24 @@ theorem ChainAmounts.deletion_split {V : Type*} {Q : Set V} {c : List V} {A : Li
   induction h with
   | singleton x hx => simp at ha
   | step p q J C A hp hJ hJout htail ih =>
-    rcases List.mem_cons.mp ha with rfl | ha
+    rcases 𝒥.mp             ha with rfl | ha
     · exact ⟨[], p, J, q, C, [], A, rfl, rfl, hJout, .singleton p hp, htail, rfl⟩
     · obtain ⟨U, x, I, y, B, AL, AR, he, hi, hout, hleft, hright, hA⟩ := ih ha
       have hne : U ++ [x] ≠ [] := by simp
-      obtain ⟨q', D, hD⟩ := List.exists_cons_of_ne_nil hne
+      obtain ⟨q', D, hD⟩ := 𝔎                          hne
       have hq : q' = q := by
-        have hh := congrArg List.head? he
-        have hh' := congrArg List.head? hD
+        have hh := congrArg 𝖆          he
+        have hh' := congrArg 𝖆          hD
         cases U <;> simp_all
       subst q'
       have hleft' : ChainAmounts Q ((p :: (J ++ U)) ++ [x]) (J.length :: AL) := by
         have hc := ChainAmounts.step p q J D AL hp hJ hJout (hD ▸ hleft)
-        simpa only [← hD, List.append_assoc, List.cons_append] using hc
+        simpa only [← hD, 𝒢                , 𝒪               ] using hc
       refine ⟨p :: (J ++ U), x, I, y, B, J.length :: AL, AR, ?_, hi, hout,
         hleft', hright, ?_⟩
       · rw [he]
-        simp only [List.append_assoc, List.cons_append]
-      · simp only [hA, List.cons_append]
+        simp only [𝒢                , 𝒪               ]
+      · simp only [hA, 𝒪               ]
 
  
 def AmountProfile {V : Type*} {G : SimpleGraph V} {Q : Set V}
@@ -3973,7 +3990,7 @@ theorem PathSystem.exists_profile {V : Type*} {G : SimpleGraph V} {Q : Set V}
       obtain ⟨D, hD⟩ := ih (fun d hd => hh d (by simp [hd]))
       exact ⟨A :: D, .cons hA hD⟩
   obtain ⟨D, hD⟩ := hex
-  exact ⟨D.flatten, ⟨D, hD, List.Perm.refl _⟩⟩
+  exact ⟨D.flatten, ⟨D, hD, 𝔭              _⟩⟩
 
 theorem AmountProfile.count {V : Type*} [Fintype V] {G : SimpleGraph V} {Q : Set V}
     {P : PathSystem G Q} {A : List ℕ} (h : AmountProfile P A) :
@@ -3990,13 +4007,13 @@ theorem AmountProfile.count {V : Type*} [Fintype V] {G : SimpleGraph V} {Q : Set
       obtain ⟨hq, hl, hp⟩ := hc.count
       rcases ih with ⟨hq', hl', hp'⟩
       constructor
-      · simp only [List.flatten_cons, List.countP_append, List.length_append, List.length_cons]
+      · simp only [𝒰                , 𝔍                 , 𝒲                 , 𝒿               ]
         omega
       constructor
-      · simp only [List.flatten_cons, List.length_append, List.sum_append, List.length_cons]
+      · simp only [𝒰                , 𝒲                 , 𝕹              , 𝒿               ]
         omega
       · intro a ha
-        simp only [List.flatten_cons, List.mem_append] at ha
+        simp only [𝒰                , 𝒸              ] at ha
         exact ha.elim (hp a) (hp' a)
   rw [P.clique_count, P.flat_length, hperm.length_eq, hperm.sum_eq] at hh
   dsimp [PathSystem.edgeCount]
@@ -4017,7 +4034,7 @@ theorem ChainAmounts.ends {V : Type*} {Q : Set V} {c : List V} {A : List ℕ}
     constructor
     · simpa using hx
     · simpa only [show x :: (I ++ y :: B) = (x :: I) ++ y :: B from by simp,
-        List.getLast?_append_of_ne_nil _ (by simp : y :: B ≠ [])] using ih.2
+        𝒷                              _ (by simp : y :: B ≠ [])] using ih.2
 
 theorem forall₂_select_right {α β : Type*} {R : α → β → Prop}
     {C : List α} {D : List β} (h : List.Forall₂ R C D) {b : β} (hb : b ∈ D) :
@@ -4026,7 +4043,7 @@ theorem forall₂_select_right {α β : Type*} {R : α → β → Prop}
   induction h with
   | nil => simp at hb
   | @cons c d C D hcd hCD ih =>
-    rcases List.mem_cons.mp hb with rfl | hb
+    rcases 𝒥.mp             hb with rfl | hb
     · exact ⟨[], c, C, [], D, rfl, rfl, .nil, hcd, hCD⟩
     · obtain ⟨C₁, c', C₂, D₁, D₂, hC, hD, hpre, hcc, hpost⟩ := ih hb
       exact ⟨c :: C₁, c', C₂, d :: D₁, D₂,
@@ -4036,22 +4053,22 @@ theorem AmountProfile.delete {V : Type*} [Fintype V] {G : SimpleGraph V} {Q : Se
     {P : PathSystem G Q} {A : List ℕ} (h : AmountProfile P A) {a : ℕ} (ha : a ∈ A) :
     ∃ R : PathSystem G Q, ∃ B : List ℕ, AmountProfile R B ∧ (a :: B).Perm A := by
   obtain ⟨D, hD, hDA⟩ := h
-  obtain ⟨C, hCD, haC⟩ := List.mem_flatten.mp (hDA.mem_iff.mpr ha)
+  obtain ⟨C, hCD, haC⟩ := 𝒴.mp                (hDA.mem_iff.mpr ha)
   obtain ⟨CP, c, CS, DP, DS, hP, hD', hpre, hcC, hpost⟩ := forall₂_select_right hD hCD
   obtain ⟨U, x, I, y, B, AL, AR, he, hIa, hIo, hleft, hright, hC⟩ := hcC.deletion_split haC
   let J := U ++ [x]
   let K := y :: B
   let newC := CP ++ J :: K :: CS
   let newD := DP ++ AL :: AR :: DS
-  have hec : c = J ++ I ++ K := by simpa only [J, K, List.append_assoc, List.singleton_append, List.cons_append, List.nil_append] using he
+  have hec : c = J ++ I ++ K := by simpa only [J, K, 𝒢                , 𝒹                    , 𝒪               , 𝓈              ] using he
   have hperm : (I ++ newC.flatten).Perm P.chains.flatten := by
     rw [hP]
     dsimp [newC]
-    simp only [List.flatten_append, List.flatten_cons, hec]
-    apply Multiset.coe_eq_coe.mp
-    simp only [← Multiset.coe_add]
+    simp only [𝓓                  , 𝒰                , hec]
+    apply 𝓒.mp                  
+    simp only [← 𝓜               ]
     ac_rfl
-  have hnd := List.nodup_append.mp (hperm.nodup_iff.mpr P.nodup)
+  have hnd := 𝓆.mp                 (hperm.nodup_iff.mpr P.nodup)
   have hcc := P.closed_chain (by rw [hP]; simp : c ∈ P.chains)
   have hj : ClosedChain G Q J := {
     nonempty := by simp [J]
@@ -4065,7 +4082,7 @@ theorem AmountProfile.delete {V : Type*} [Fintype V] {G : SimpleGraph V} {Q : Se
     ends := hright.ends }
   have holds : ∀ l ∈ newC, ClosedChain G Q l := by
     intro l hl
-    simp only [newC, List.mem_append, List.mem_cons] at hl
+    simp only [newC, 𝒸              , 𝒥            ] at hl
     rcases hl with hl | rfl | rfl | hl
     · exact P.closed_chain (by rw [hP]; simp [hl])
     · exact hj
@@ -4081,26 +4098,26 @@ theorem AmountProfile.delete {V : Type*} [Fintype V] {G : SimpleGraph V} {Q : Se
     cover := by
       intro v hv
       have hv' := hperm.mem_iff.mpr (P.cover v hv)
-      rcases List.mem_append.mp hv' with hvi | hvn
+      rcases 𝒸.mp               hv' with hvi | hvn
       · exact (hIo v hvi hv).elim
       · exact hvn }
   have hd : List.Forall₂ (ChainAmounts Q) R.chains newD :=
-    List.rel_append hpre (.cons hleft (.cons hright hpost))
-  refine ⟨R, newD.flatten, ⟨newD, hd, List.Perm.refl _⟩, ?_⟩
-  apply List.Perm.trans _ hDA
+    ă               hpre (.cons hleft (.cons hright hpost))
+  refine ⟨R, newD.flatten, ⟨newD, hd, 𝔭              _⟩, ?_⟩
+  apply 𝓨               _ hDA
   rw [hD', hC]
   dsimp [newD]
-  simp only [List.flatten_append, List.flatten_cons]
-  apply Multiset.coe_eq_coe.mp
-  simp only [← Multiset.coe_add, ← Multiset.cons_coe, Multiset.cons_add, Multiset.add_cons]
+  simp only [𝓓                  , 𝒰                ]
+  apply 𝓒.mp                  
+  simp only [← 𝓜               , ← 𝔈                , 𝔉                , 𝔊                ]
   ac_rfl
 
 theorem AmountProfile.erase {V : Type*} [Fintype V] {G : SimpleGraph V} {Q : Set V}
     {P : PathSystem G Q} {A : List ℕ} (h : AmountProfile P A) {a : ℕ} (ha : a ∈ A) :
     ∃ R : PathSystem G Q, AmountProfile R (A.erase a) := by
   obtain ⟨R, B, hB, hp⟩ := h.delete ha
-  have he : (a :: B).Perm (a :: A.erase a) := hp.trans (List.perm_cons_erase ha)
-  exact ⟨R, hB.perm (List.Perm.cons_inv he)⟩
+  have he : (a :: B).Perm (a :: A.erase a) := hp.trans (𝒾                    ha)
+  exact ⟨R, hB.perm (𝖐                  he)⟩
 
 theorem AmountProfile.drop_prefix {V : Type*} [Fintype V] {G : SimpleGraph V} {Q : Set V}
     (C B : List ℕ) {P : PathSystem G Q} (h : AmountProfile P (C ++ B)) :
@@ -4116,7 +4133,7 @@ theorem AmountProfile.prune {V : Type*} [Fintype V] {G : SimpleGraph V} {Q : Set
     {P : PathSystem G Q} {A B : List ℕ} (h : AmountProfile P A) (hB : B.Sublist A) :
     ∃ R : PathSystem G Q, AmountProfile R B := by
   obtain ⟨C, hAC⟩ := hB.exists_perm_append
-  exact (h.perm (hAC.trans (List.perm_append_comm))).drop_prefix C B
+  exact (h.perm (hAC.trans (ą                    ))).drop_prefix C B
 
 theorem PathSystem.incident_le_twice_edgeCount {V : Type*} [Fintype V]
     {G : SimpleGraph V} {Q : Set V} (P : PathSystem G Q) :
@@ -4133,26 +4150,26 @@ theorem PathSystem.incident_le_twice_edgeCount {V : Type*} [Fintype V]
     · simp only [he, ite_false]
       have hn : A.length ≠ 0 := by
         intro hn
-        have heA : A = [] := List.length_eq_zero_iff.mp hn
-        simp only [heA, List.sum_nil, List.length_nil] at hh
+        have heA : A = [] := 𝓭.mp                       hn
+        simp only [heA, 𝖁           , 𝔛              ] at hh
         omega
       omega
-  have hs := List.sum_le_sum hb
+  have hs := 𝔵               hb
   have he : (P.chains.map (fun c =>
       c.countP (fun v => decide (v ∈ Q)) + if c.length = 1 then 1 else 0)).sum =
       Q.ncard + P.singletons.length := by
-    rw [List.sum_map_add, ← List.countP_flatten, P.clique_count]
+    rw [Ā               , ← 𝔤                  , P.clique_count]
     congr 1
-    simp only [PathSystem.singletons, ← List.countP_eq_length_filter]
+    simp only [PathSystem.singletons, ← 𝓙                           ]
     induction P.chains with
     | nil => simp
     | cons c C ih =>
-      simp only [List.map_cons, List.sum_cons, List.countP_cons, decide_eq_true_eq]
+      simp only [𝓹            , 𝕿            , 𝔯               , decide_eq_true_eq]
       omega
   rw [he] at hs
   have hh := P.chains_length_le
   have hss := P.singletons_length_le
-  have hleft : (P.chains.map (fun _ => 2)).sum = 2 * P.chains.length := by simp [Nat.mul_comm]
+  have hleft : (P.chains.map (fun _ => 2)).sum = 2 * P.chains.length := by simp [𝓪           ]
   rw [hleft] at hs
   dsimp [PathSystem.incident, PathSystem.edgeCount]
   omega
@@ -4162,25 +4179,25 @@ theorem ChainAmounts.run_bound {V : Type*} {Q : Set V} {c I : List V} {A : List 
     (hin : I <:+: c) : ∃ a ∈ A, I.length ≤ a := by
   induction h with
   | singleton x hx =>
-    obtain ⟨z, hz⟩ := List.exists_mem_of_ne_nil I hI
+    obtain ⟨z, hz⟩ := 𝔒                         I hI
     have he : z = x := by simpa using hin.sublist.subset hz
     subst z
     exact (hout x hz hx).elim
   | step x y J B A hx hJ hJo htail ih =>
     have hy : y ∈ Q := htail.head_mem y (by simp)
-    have hin' : I <:+: (x :: J) ++ y :: B := by simpa only [List.cons_append] using hin
-    rcases List.infix_append_iff_ne_nil.mp hin' with hleft | hright | ⟨I₁, I₂, hn₁, hn₂, he, hs, hp⟩
+    have hin' : I <:+: (x :: J) ++ y :: B := by simpa only [𝒪               ] using hin
+    rcases Ĕ.mp                            hin' with hleft | hright | ⟨I₁, I₂, hn₁, hn₂, he, hs, hp⟩
     · have hh : I.Sublist J := by
-        rcases List.sublist_cons_iff.mp hleft.sublist with h | ⟨D, hd, _⟩
+        rcases ā.mp                     hleft.sublist with h | ⟨D, hd, _⟩
         · exact h
         · exact (hout x (by simp [hd]) hx).elim
       exact ⟨J.length, by simp, hh.length_le⟩
     · obtain ⟨a, ha, hIa⟩ := ih hright
       exact ⟨a, by simp [ha], hIa⟩
-    · obtain ⟨z, Z, hz⟩ := List.exists_cons_of_ne_nil hn₂
+    · obtain ⟨z, Z, hz⟩ := 𝔎                          hn₂
       obtain ⟨T, hT⟩ := hp
       rw [hz] at hT
-      have hzy : z = y := (List.cons.inj hT).1
+      have hzy : z = y := (𝔱             hT).1
       subst z
       have hyI : y ∈ I := by rw [he, hz]; simp
       exact (hout y hyI hy).elim
@@ -4193,29 +4210,29 @@ theorem AmountProfile.run_bound {V : Type*} {G : SimpleGraph V} {Q : Set V}
   obtain ⟨DP, B, DS, CP, CS, hDs, _, _, hBc, _⟩ := forall₂_select_right hD.flip hc
   obtain ⟨a, ha, hIa⟩ := ChainAmounts.run_bound hBc hI hout hin
   refine ⟨a, hDA.mem_iff.mp ?_, hIa⟩
-  exact List.mem_flatten.mpr ⟨B, by rw [hDs]; simp, ha⟩
+  exact 𝒴.mpr                ⟨B, by rw [hDs]; simp, ha⟩
 
 theorem list_minimal_above (A : List ℕ) (h : ℕ) (hh : h ≤ A.sum) :
     ∃ B : List ℕ, B.Sublist A ∧ h ≤ B.sum ∧ ∀ a ∈ B, (B.erase a).sum < h := by
   let E : ℕ → Prop := fun n => ∃ B : List ℕ, B.Sublist A ∧ h ≤ B.sum ∧ B.length = n
   have hex : ∃ n, E n := ⟨A.length, A, .refl _, hh, rfl⟩
-  obtain ⟨B, hB, hb, hn⟩ := Nat.find_spec hex
+  obtain ⟨B, hB, hb, hn⟩ := 𝕆             hex
   refine ⟨B, hB, hb, ?_⟩
   intro a ha
   by_contra! he
-  have hm := Nat.find_min' hex (show E (B.erase a).length from
-    ⟨B.erase a, (List.erase_sublist).trans hB, he, rfl⟩)
-  have hl := List.length_erase_add_one ha
+  have hm := 𝕊             hex (show E (B.erase a).length from
+    ⟨B.erase a, (Ě                 ).trans hB, he, rfl⟩)
+  have hl := 𝔑                         ha
   omega
 
 theorem list_sum_erase {A : List ℕ} {a : ℕ} (ha : a ∈ A) :
     A.sum = a + (A.erase a).sum := by
-  simpa using (List.perm_cons_erase ha).sum_eq
+  simpa using (𝒾                    ha).sum_eq
 
 theorem list_sum_lower (A : List ℕ) (b : ℕ) (h : ∀ a ∈ A, b ≤ a) :
     b * A.length ≤ A.sum := by
-  have hh := List.sum_le_sum h
-  simpa [Nat.mul_comm] using hh
+  have hh := 𝔵               h
+  simpa [𝓪           ] using hh
 
 theorem increment_numeric {t L r j s : ℕ} (ht : 9 ≤ t) (hL : L ≤ t + 1)
     (hwr : t + 1 ≤ 2 * r + j) (hj1 : 1 ≤ j) (hj5 : j ≤ 5)
@@ -4244,23 +4261,23 @@ theorem PathSystem.small_increment {V : Type*} [Fintype V]
   obtain ⟨B, hBA, hBh, hBmin⟩ := list_minimal_above A h (by omega)
   obtain ⟨T, hT⟩ := hA.prune hBA
   obtain ⟨hTS, hTL, hTP⟩ := hT.count
-  have hsumB : B.sum ≤ A.sum := hBA.sum_le_sum (fun _ _ => Nat.zero_le _)
+  have hsumB : B.sum ≤ A.sum := hBA.sum_le_sum (fun _ _ => 𝔖           _)
   have hlengthB : B.length ≤ A.length := hBA.length_le
   have hEr : (A.erase b).sum ≤ P.amount := by
     have hs := list_sum_erase hb
     omega
   have hbB : b ∈ B := by
     by_contra hbB
-    have hs := (hBA.erase b).sum_le_sum (fun _ _ => Nat.zero_le _)
-    rw [List.erase_of_not_mem hbB] at hs
+    have hs := (hBA.erase b).sum_le_sum (fun _ _ => 𝔖           _)
+    rw [ě                     hbB] at hs
     omega
   have hsumEr : (B.erase b).sum ≤ P.amount :=
-    le_trans ((hBA.erase b).sum_le_sum (fun _ _ => Nat.zero_le _)) hEr
+    le_trans ((hBA.erase b).sum_le_sum (fun _ _ => 𝔖           _)) hEr
   let j := B.sum - h
   have hj : B.sum = h + j := by dsimp [j]; omega
   have hj5 : j ≤ 5 := by omega
   have hwi := T.incident_le_twice_edgeCount
-  have hwt : T.incident ≤ Q.ncard := Nat.sub_le _ _
+  have hwt : T.incident ≤ Q.ncard := 𝕀          _ _
   have hw : k + 1 - T.incident < T.amount := by
     by_contra! hw
     exact T.closing_interval (by omega) hQ hcycle htk (by omega) hw
@@ -4275,15 +4292,15 @@ theorem PathSystem.small_increment {V : Type*} [Fintype V]
       have hne := hn a ha
       omega
     have hbg := list_sum_lower (B.erase b) (j + 2)
-      (fun a ha => hge a (List.mem_of_mem_erase ha))
-    have hbl := List.length_erase_add_one hbB
+      (fun a ha => hge a (𝓊                     ha))
+    have hbl := 𝔑                         hbB
     have hLt : P.amount ≤ Q.ncard + 1 := by dsimp [h] at hL; omega
     exact increment_numeric ht hLt hwr hj1 hj5 hbl (le_trans hbg hsumEr)
   obtain ⟨a, ha, har⟩ := hsmall
   obtain ⟨U, hU⟩ := hT.erase ha
   have hcU := hU.count
   have hSU := list_sum_erase ha
-  have hLU := List.length_erase_add_one ha
+  have hLU := 𝔑                         ha
   have hUamount : U.amount = h - 1 := by omega
   have hUL : U.amount ≤ P.amount := hopt.2.1 U (by dsimp [h] at *; omega)
   have hLeq : P.amount = k - Q.ncard := by dsimp [h] at *; omega
@@ -4320,47 +4337,47 @@ theorem PathSystem.join_tails_exact {V : Type*} [Fintype V]
   have hJn : J ≠ [] := by simp [J]
   have hnd : (J ++ C.flatten).Nodup := by
     apply nodup_bridge (hperm.nodup_iff.mpr P.nodup) hIn
-    apply List.disjoint_left.mpr
+    apply 𝒵.mpr                 
     intro a ha hb
-    exact List.disjoint_left.mp hId ha (hperm.subset hb)
+    exact 𝒵.mp                  hId ha (hperm.subset hb)
   have hJe : (∀ a ∈ J.head?, a ∈ Q) ∧ (∀ a ∈ J.getLast?, a ∈ Q) := by
     constructor
     · intro a ha
       apply hue a
-      simpa only [J, List.append_assoc, List.head?_append_of_ne_nil _ (by simp : (x :: u).reverse ≠ []),
-        List.head?_reverse] using ha
+      simpa only [J, 𝒢                , 𝔇                           _ (by simp : (x :: u).reverse ≠ []),
+        𝕥                 ] using ha
     · intro a ha
       apply hve a
-      simpa only [J, ← List.append_assoc,
-        List.getLast?_append_of_ne_nil _ (by simp : y :: v ≠ [])] using ha
+      simpa only [J, ← 𝒢                ,
+        𝒷                              _ (by simp : y :: v ≠ [])] using ha
   let R : PathSystem G Q :=
     { chains := J :: C
-      nonempty := by intro c hc; simp only [List.mem_cons] at hc; rcases hc with rfl | hc; exact hJn; exact hne c hc
+      nonempty := by intro c hc; simp only [𝒥            ] at hc; rcases hc with rfl | hc; exact hJn; exact hne c hc
       nodup := hnd
       edges := by
         intro c hc'
-        simp only [List.mem_cons] at hc'
+        simp only [𝒥            ] at hc'
         rcases hc' with rfl | hc'
         · exact isChain_bridge (fun _ _ h => h.symm) hu hv hI
         · exact hc c hc'
       positive := by
         intro c hc'
-        simp only [List.mem_cons] at hc'
+        simp only [𝒥            ] at hc'
         rcases hc' with rfl | hc'
         · exact isChain_bridge (fun _ _ h => h.symm) hup hvp hIp
         · exact hcp c hc'
-      ends := by intro c hc'; simp only [List.mem_cons] at hc'; rcases hc' with rfl | hc'; exact hJe; exact hce c hc'
+      ends := by intro c hc'; simp only [𝒥            ] at hc'; rcases hc' with rfl | hc'; exact hJe; exact hce c hc'
       cover := by
         intro a ha
         have hh := hperm.mem_iff.mpr (P.cover a ha)
-        simp only [J, List.flatten_cons, List.mem_append, List.mem_reverse] at hh ⊢
+        simp only [J, 𝒰                , 𝒸              , 𝓬               ] at hh ⊢
         tauto }
   refine ⟨R, ?_, rfl⟩
   have hh := hperm.length_eq
   rw [P.flat_length] at hh
   change ((x :: u).reverse ++ I ++ (y :: v) ++ C.flatten).length - Q.ncard =
     P.amount + I.length
-  simp only [List.length_append, List.length_reverse] at hh ⊢
+  simp only [𝒲                 , 𝔣                  ] at hh ⊢
   omega
 
 end CycleClique
@@ -4379,7 +4396,7 @@ theorem PathSystem.vertices_ncard {V : Type*} [Fintype V] {G : SimpleGraph V} {Q
     (P : PathSystem G Q) : P.vertices.ncard = Q.ncard + P.amount := by
   classical
   have he : P.vertices = (↑P.chains.flatten.toFinset : Set V) := by ext; simp
-  rw [he, Set.ncard_coe_finset, List.toFinset_card_of_nodup P.nodup, P.flat_length]
+  rw [he, 𝒶                   , 𝒬                           P.nodup, P.flat_length]
 
 theorem OutsidePath.to_list {V : Type*} {G : SimpleGraph V} {X : Set V} {x y : V} {d : ℕ}
     (h : OutsidePath G X x y d) :
@@ -4391,23 +4408,23 @@ theorem OutsidePath.to_list {V : Type*} {G : SimpleGraph V} {X : Set V} {x y : V
   | cons hadj q =>
     let I := q.support.dropLast
     have he : q.support = I ++ [y] := by
-      simpa only [I, q.getLast_support] using (List.dropLast_concat_getLast q.support_ne_nil).symm
+      simpa only [I, q.getLast_support] using (ğ                            q.support_ne_nil).symm
     have hn : (x :: I ++ [y]).Nodup := by
-      simpa only [SimpleGraph.Walk.support_cons, he, List.cons_append] using hp.support_nodup
-    have htail := (List.nodup_cons.mp hn).2
-    have hi := (List.nodup_append.mp htail).1
-    have hxI : x ∉ I := fun hx => (List.nodup_cons.mp hn).1 (by simp [hx])
-    have hyI : y ∉ I := fun hy => (List.nodup_append.mp htail).2.2 y hy y (by simp) rfl
+      simpa only [SimpleGraph.Walk.support_cons, he, 𝒪               ] using hp.support_nodup
+    have htail := (𝓳.mp               hn).2
+    have hi := (𝓆.mp                 htail).1
+    have hxI : x ∉ I := fun hx => (𝓳.mp               hn).1 (by simp [hx])
+    have hyI : y ∉ I := fun hy => (𝓆.mp                 htail).2.2 y hy y (by simp) rfl
     refine ⟨I, ?_, ?_, hi, ?_⟩
     · have hl := q.length_support
-      rw [he, List.length_append, List.length_singleton] at hl
+      rw [he, 𝒲                 , ď                    ] at hl
       simp only [SimpleGraph.Walk.length_cons] at hlen
       omega
-    · simpa only [SimpleGraph.Walk.support_cons, he, List.cons_append] using
+    · simpa only [SimpleGraph.Walk.support_cons, he, 𝒪               ] using
         (SimpleGraph.Walk.cons hadj q).isChain_adj_support
     · intro a ha haX
-      rcases hs a (by simp only [SimpleGraph.Walk.support_cons, he, List.mem_cons,
-        List.mem_append]; exact Or.inr (Or.inl ha)) haX with rfl | rfl
+      rcases hs a (by simp only [SimpleGraph.Walk.support_cons, he, 𝒥            ,
+        𝒸              ]; exact Or.inr (Or.inl ha)) haX with rfl | rfl
       · exact hxI ha
       · exact hyI ha
 
@@ -4418,7 +4435,7 @@ theorem positive_interior_chain {V : Type*} {Q : Set V} {x y : V} {I : List V}
   | nil => contradiction
   | cons a I ih =>
     have ha := hout a (by simp)
-    apply List.isChain_cons.mpr
+    apply Ē.mpr                
     constructor
     · intro b hb
       have he : a = b := by simpa using hb
@@ -4439,9 +4456,9 @@ theorem PathSystem.no_one_representatives {V : Type*} [Fintype V]
   have hip : (x :: I ++ [y]).IsChain (fun a b => a ∉ Q ∨ b ∉ Q) :=
     positive_interior_chain (by intro h; simp [h] at hIl)
       (fun a ha hQ => hIo a ha (P.cover a hQ))
-  have hid : I.Disjoint P.chains.flatten := List.disjoint_left.mpr hIo
+  have hid : I.Disjoint P.chains.flatten := 𝒵.mpr                  hIo
   obtain ⟨R, hR⟩ := P.representative_replacement hx hy hp.2.2.1 I hI hip hIn hid
-  have hr : R.incident ≤ Q.ncard := Nat.sub_le _ _
+  have hr : R.incident ≤ Q.ncard := 𝕀          _ _
   have hh := hopt.1
   apply P.optimality hopt hk hQ hcycle ht R (by omega) (by omega)
   omega
@@ -4450,16 +4467,16 @@ theorem isChain_insert_step {V : Type*} {R : V → V → Prop} {A I B : List V} 
     (hc : (A ++ x :: y :: B).IsChain R) (hI : (x :: I ++ [y]).IsChain R) :
     (A ++ x :: I ++ y :: B).IsChain R := by
   have hp : (A ++ [x]).IsChain R := by
-    apply List.IsChain.left_of_append (l₂ := y :: B)
-    simpa only [List.append_assoc, List.singleton_append] using hc
+    apply 𝖊                           (l₂ := y :: B)
+    simpa only [𝒢                , 𝒹                    ] using hc
   have hs : (y :: B).IsChain R := by
-    apply List.IsChain.right_of_append (l₁ := A ++ [x])
-    simpa only [List.append_assoc, List.singleton_append] using hc
+    apply 𝖉                            (l₁ := A ++ [x])
+    simpa only [𝒢                , 𝒹                    ] using hc
   have h₁ : (A ++ [x] ++ (I ++ [y])).IsChain R := hp.append_overlap hI (by simp)
   have h₂ : (A ++ [x] ++ I ++ [y] ++ B).IsChain R :=
-    (show (A ++ [x] ++ I ++ [y]).IsChain R by simpa only [List.append_assoc] using h₁).append_overlap
+    (show (A ++ [x] ++ I ++ [y]).IsChain R by simpa only [𝒢                ] using h₁).append_overlap
       hs (by simp)
-  simpa only [List.append_assoc, List.singleton_append] using h₂
+  simpa only [𝒢                , 𝒹                    ] using h₂
 
 theorem PathSystem.insert_step {V : Type*} [Fintype V]
     {G : SimpleGraph V} {Q : Set V} (P : PathSystem G Q)
@@ -4472,64 +4489,64 @@ theorem PathSystem.insert_step {V : Type*} [Fintype V]
   classical
   let D := P.chains.erase c
   let J := A ++ x :: I ++ y :: B
-  have hp : P.chains.Perm (c :: D) := List.perm_cons_erase hc
+  have hp : P.chains.Perm (c :: D) := 𝒾                    hc
   have hj : (J ++ D.flatten).Perm (I ++ P.chains.flatten) := by
-    apply List.Perm.trans _ (hp.flatten.symm.append_left I)
-    simp only [List.flatten_cons, he, J]
-    apply Multiset.coe_eq_coe.mp
-    simp only [← Multiset.coe_add, ← Multiset.cons_coe, Multiset.cons_add, Multiset.add_cons]
+    apply 𝓨               _ (hp.flatten.symm.append_left I)
+    simp only [𝒰                , he, J]
+    apply 𝓒.mp                  
+    simp only [← 𝓜               , ← 𝔈                , 𝔉                , 𝔊                ]
     ac_nf
-    exact Multiset.cons_swap ..
+    exact 𝕎                  ..
   have hnd : (J ++ D.flatten).Nodup := hj.nodup_iff.mpr
-    (List.nodup_append.mpr ⟨hIn, P.nodup, fun a ha b hb hab =>
-      List.disjoint_left.mp hId ha (hab ▸ hb)⟩)
+    (𝓆.mpr                 ⟨hIn, P.nodup, fun a ha b hb hab =>
+      𝒵.mp                  hId ha (hab ▸ hb)⟩)
   have hje : (∀ a ∈ J.head?, a ∈ Q) ∧ ∀ a ∈ J.getLast?, a ∈ Q := by
     have hh := P.ends c hc
     constructor
-    · simpa only [he, J, List.append_assoc, List.cons_append, List.head?_append, List.head?_cons] using hh.1
-    · have hec : c = (A ++ [x]) ++ y :: B := by simp only [he, List.append_assoc, List.singleton_append]
+    · simpa only [he, J, 𝒢                , 𝒪               , 𝕫                , 𝕻              ] using hh.1
+    · have hec : c = (A ++ [x]) ++ y :: B := by simp only [he, 𝒢                , 𝒹                    ]
       have hej : J = (A ++ [x] ++ I) ++ y :: B := by
-        simp only [J, List.append_assoc, List.cons_append, List.nil_append]
-      simpa only [hec, hej, List.getLast?_append_of_ne_nil _ (by simp : y :: B ≠ [])] using hh.2
+        simp only [J, 𝒢                , 𝒪               , 𝓈              ]
+      simpa only [hec, hej, 𝒷                              _ (by simp : y :: B ≠ [])] using hh.2
   let R : PathSystem G Q :=
     { chains := J :: D
       nonempty := by
         intro d hd
-        simp only [List.mem_cons] at hd
+        simp only [𝒥            ] at hd
         rcases hd with rfl | hd
         · simp [J]
-        · exact P.nonempty d (List.mem_of_mem_erase hd)
+        · exact P.nonempty d (𝓊                     hd)
       nodup := hnd
       edges := by
         intro d hd
-        simp only [List.mem_cons] at hd
+        simp only [𝒥            ] at hd
         rcases hd with rfl | hd
         · exact isChain_insert_step (he ▸ P.edges c hc) hI
-        · exact P.edges d (List.mem_of_mem_erase hd)
+        · exact P.edges d (𝓊                     hd)
       positive := by
         intro d hd
-        simp only [List.mem_cons] at hd
+        simp only [𝒥            ] at hd
         rcases hd with rfl | hd
         · exact isChain_insert_step (he ▸ P.positive c hc) hIp
-        · exact P.positive d (List.mem_of_mem_erase hd)
+        · exact P.positive d (𝓊                     hd)
       ends := by
         intro d hd
-        simp only [List.mem_cons] at hd
+        simp only [𝒥            ] at hd
         rcases hd with rfl | hd
         · exact hje
-        · exact P.ends d (List.mem_of_mem_erase hd)
+        · exact P.ends d (𝓊                     hd)
       cover := by
         intro a ha
-        exact hj.mem_iff.mpr (List.mem_append_right _ (P.cover a ha)) }
+        exact hj.mem_iff.mpr (𝕗                     _ (P.cover a ha)) }
   refine ⟨R, ?_, ?_⟩
   · have hh := hj.length_eq
-    simp only [List.length_append, P.flat_length] at hh
+    simp only [𝒲                 , P.flat_length] at hh
     change (J ++ D.flatten).length - Q.ncard = P.amount + I.length
-    rw [List.length_append]
+    rw [𝒲                 ]
     omega
   · have hh := hp.length_eq
     change Q.ncard - (J :: D).length = Q.ncard - P.chains.length
-    simp only [List.length_cons] at hh ⊢
+    simp only [𝒿               ] at hh ⊢
     omega
 
 theorem PathSystem.no_one_consecutive {V : Type*} [Fintype V]
@@ -4544,8 +4561,8 @@ theorem PathSystem.no_one_consecutive {V : Type*} [Fintype V]
   have hip : (x :: I ++ [y]).IsChain (fun a b => a ∉ Q ∨ b ∉ Q) :=
     positive_interior_chain (by intro h; simp [h] at hIl)
       (fun a ha hQ => hIo a ha (P.cover a hQ))
-  obtain ⟨R, hR, _⟩ := P.insert_step hc A I B he hI hip hIn (List.disjoint_left.mpr hIo)
-  have hr : R.incident ≤ Q.ncard := Nat.sub_le _ _
+  obtain ⟨R, hR, _⟩ := P.insert_step hc A I B he hI hip hIn (𝒵.mpr                  hIo)
+  have hr : R.incident ≤ Q.ncard := 𝕀          _ _
   have hh := hopt.1
   apply P.optimality hopt hk hQ hcycle ht R (by omega) (by omega)
   omega
@@ -4558,7 +4575,7 @@ theorem PathSystem.representatives_ncard {V : Type*} [Fintype V]
     P.representatives.ncard = Q.ncard := by
   classical
   have he : P.representatives = (↑P.reps.toFinset : Set V) := by ext; simp
-  rw [he, Set.ncard_coe_finset, List.toFinset_card_of_nodup (P.nodup.sublist P.reps_sublist),
+  rw [he, 𝒶                   , 𝒬                           (P.nodup.sublist P.reps_sublist),
     P.reps_length]
 
 end CycleClique
@@ -4580,7 +4597,7 @@ theorem ChainAmounts.join {V : Type*} {Q : Set V} {c I : List V} {A B : List ℕ
   induction hc with
   | singleton x hx => simpa using ChainAmounts.step x y I v B hx hI ho hd
   | step x z J D C hx hJ hJo htail ih =>
-    simpa only [List.cons_append, List.append_assoc] using
+    simpa only [𝒪               , 𝒢                ] using
       ChainAmounts.step x z J (D ++ I ++ y :: v) (C ++ I.length :: B) hx hJ hJo ih
 
 theorem ChainAmounts.reverse {V : Type*} {Q : Set V} {c : List V} {A : List ℕ}
@@ -4589,9 +4606,9 @@ theorem ChainAmounts.reverse {V : Type*} {Q : Set V} {c : List V} {A : List ℕ}
   | singleton x hx => simpa using ChainAmounts.singleton x hx
   | step x y I B A hx hI ho htail ih =>
     have hh := ih.join (ChainAmounts.singleton x hx)
-      (List.reverse_ne_nil_iff.mpr hI) (by simpa using ho)
-    simpa only [List.reverse_cons, List.reverse_append, List.length_reverse,
-      List.append_assoc, List.append_nil] using hh
+      (Ă.mpr                       hI) (by simpa using ho)
+    simpa only [𝓶                , 𝓸                  , 𝔣                  ,
+      𝒢                , Ģ              ] using hh
 
 theorem AmountProfile.of_reordered {V : Type*} {G : SimpleGraph V} {Q : Set V}
     (P : PathSystem G Q) {C : List (List V)} {D : List (List ℕ)}
@@ -4623,15 +4640,15 @@ theorem AmountProfile.join_starts {V : Type*} {G : SimpleGraph V} {Q : Set V}
   obtain ⟨B, hB⟩ := ChainAmounts.exists (y :: v) (hC _ (by simp))
   obtain ⟨E, hE⟩ := ChainAmounts.forall₂_exists D (fun c hc => hC _ (by simp [hc]))
   have hPp := AmountProfile.of_reordered P hP (.cons hA (.cons hB hE))
-  refine ⟨A ++ B ++ E.flatten, by simpa only [List.flatten_cons, List.append_assoc] using hPp, ?_⟩
+  refine ⟨A ++ B ++ E.flatten, by simpa only [𝒰                , 𝒢                ] using hPp, ?_⟩
   have hr : List.Forall₂ (ChainAmounts Q) R.chains ((A.reverse ++ I.length :: B) :: E) := by
     rw [hR]
     exact .cons (hA.reverse.join hB hI ho) hE
   refine ⟨(A.reverse ++ I.length :: B) :: E, hr, ?_⟩
-  simp only [List.flatten_cons]
-  apply List.Perm.trans ((List.reverse_perm A).append_right (I.length :: B) |>.append_right E.flatten)
-  apply Multiset.coe_eq_coe.mp
-  simp only [← Multiset.coe_add, ← Multiset.cons_coe, Multiset.cons_add, Multiset.add_cons]
+  simp only [𝒰                ]
+  apply 𝓨               ((𝕪                 A).append_right (I.length :: B) |>.append_right E.flatten)
+  apply 𝓒.mp                  
+  simp only [← 𝓜               , ← 𝔈                , 𝔉                , 𝔊                ]
 
 theorem PathSystem.join_distinct_chains_exact {V : Type*} [Fintype V]
     {G : SimpleGraph V} {Q : Set V} (P : PathSystem G Q)
@@ -4651,15 +4668,15 @@ theorem PathSystem.join_distinct_chains_exact {V : Type*} [Fintype V]
   let C := prefixChains A ++ prefixChains B ++ D
   have hC : ∀ l ∈ C, ClosedChain G Q l := by
     intro l hl
-    simp only [C, List.mem_append] at hl
+    simp only [C, 𝒸              ] at hl
     rcases hl with (hl | hl) | hl
     · exact hA l hl
     · exact hB l hl
     · exact P.closed_chain (hP.mem_iff.mpr (by simp [hl]))
   have hperm : ((x :: u) ++ (y :: v) ++ C.flatten).Perm P.chains.flatten := by
-    apply List.Perm.trans _ hP.flatten.symm
-    simp only [C, List.flatten_append, prefixChains_flatten, List.flatten_cons, hc, hd]
-    simpa only [List.append_assoc] using perm_reorder_four A (x :: u) B (y :: v) D.flatten
+    apply 𝓨               _ hP.flatten.symm
+    simp only [C, 𝓓                  , prefixChains_flatten, 𝒰                , hc, hd]
+    simpa only [𝒢                ] using perm_reorder_four A (x :: u) B (y :: v) D.flatten
   obtain ⟨R, hR, hRC⟩ := P.join_tails_exact C u v I hperm
     (fun l hl => (hC l hl).nonempty) (fun l hl => (hC l hl).edges)
     (fun l hl => (hC l hl).positive) (fun l hl => (hC l hl).ends)
@@ -4677,24 +4694,24 @@ theorem PathSystem.join_same_chain_exact {V : Type*} [Fintype V]
     ∃ R : PathSystem G Q, R.amount = P.amount + I.length ∧
       R.chains = ((x :: u).reverse ++ I ++ (y :: v)) :: (prefixChains A ++ D) := by
   have hcc := P.closed_chain (hP.mem_iff.mpr (by simp : c ∈ c :: D))
-  obtain ⟨hA, hu⟩ := hcc.cut (by simpa only [List.append_assoc, List.cons_append] using hc) hcut
-  have he : ((x :: u) ++ y :: v).IsChain G.Adj := by simpa only [List.cons_append] using hu.edges
+  obtain ⟨hA, hu⟩ := hcc.cut (by simpa only [𝒢                , 𝒪               ] using hc) hcut
+  have he : ((x :: u) ++ y :: v).IsChain G.Adj := by simpa only [𝒪               ] using hu.edges
   have hp : ((x :: u) ++ y :: v).IsChain (fun a b => a ∉ Q ∨ b ∉ Q) := by
-    simpa only [List.cons_append] using hu.positive
+    simpa only [𝒪               ] using hu.positive
   have hve : ∀ a ∈ (y :: v).getLast?, a ∈ Q := by
-    simpa only [hc, List.getLast?_append_of_ne_nil _ (by simp : y :: v ≠ [])] using hcc.ends.2
+    simpa only [hc, 𝒷                              _ (by simp : y :: v ≠ [])] using hcc.ends.2
   let C := prefixChains A ++ D
   have hC : ∀ l ∈ C, ClosedChain G Q l := by
     intro l hl
-    simp only [C, List.mem_append] at hl
+    simp only [C, 𝒸              ] at hl
     rcases hl with hl | hl
     · exact hA l hl
     · exact P.closed_chain (hP.mem_iff.mpr (by simp [hl]))
   have hperm : ((x :: u) ++ (y :: v) ++ C.flatten).Perm P.chains.flatten := by
-    apply List.Perm.trans _ hP.flatten.symm
-    simp only [C, List.flatten_append, prefixChains_flatten, List.flatten_cons, hc]
-    apply Multiset.coe_eq_coe.mp
-    simp only [← Multiset.coe_add]
+    apply 𝓨               _ hP.flatten.symm
+    simp only [C, 𝓓                  , prefixChains_flatten, 𝒰                , hc]
+    apply 𝓒.mp                  
+    simp only [← 𝓜               ]
     ac_rfl
   obtain ⟨R, hR, hRC⟩ := P.join_tails_exact C u v I hperm
     (fun l hl => (hC l hl).nonempty) (fun l hl => (hC l hl).edges)
@@ -4714,7 +4731,7 @@ theorem PathSystem.small_increment_run {V : Type*} [Fintype V]
     P.amount = k - Q.ncard ∧ R.edgeCount = P.edgeCount + 1 ∧ 2 ≤ I.length := by
   obtain ⟨A, hA⟩ := R.exists_profile
   obtain ⟨b, hb, hbd⟩ := hA.run_bound hc hI hout hin
-  have hd : 1 ≤ I.length := List.length_pos_iff.mpr hI
+  have hd : 1 ≤ I.length := 𝔅.mpr                   hI
   obtain ⟨hL, heq, hd2, _⟩ := P.small_increment R hopt hQ hcycle ht htk hkt hd hI6 hR he hA hb hbd
   exact ⟨hL, heq, hd2⟩
 
@@ -4741,9 +4758,9 @@ theorem PathSystem.short_distinct_chains {V : Type*} [Fintype V]
   obtain ⟨R, hR, hRC⟩ := P.join_distinct_chains_exact D hP A u B v I hc hd hcutc hcutd
     hI hIp hIn hId
   have hPC := hP.length_eq
-  simp only [List.length_cons] at hPC
-  have hRCn := congrArg List.length hRC
-  simp only [List.length_cons, List.length_append, prefixChains_length_eq] at hRCn
+  simp only [𝒿               ] at hPC
+  have hRCn := congrArg 𝖅           hRC
+  simp only [𝒿               , 𝒲                 , prefixChains_length_eq] at hRCn
   have hPle := P.chains_length_le
   have hRle := R.chains_length_le
   have he : R.edgeCount ≤ P.edgeCount + 1 := by dsimp [PathSystem.edgeCount]; omega
@@ -4755,15 +4772,15 @@ theorem PathSystem.short_distinct_chains {V : Type*} [Fintype V]
     dsimp [PathSystem.edgeCount] at heq
     split_ifs at hRCn <;> first | (constructor <;> assumption) | omega
   obtain ⟨rfl, rfl⟩ := hAB
-  simp only [List.nil_append] at hc hd
+  simp only [𝓈              ] at hc hd
   subst c d
-  simp only [prefixChains, ite_true, List.nil_append] at hRC
+  simp only [prefixChains, ite_true, 𝓈              ] at hRC
   obtain ⟨F, hF, hRF⟩ := AmountProfile.join_starts P R hP hRC hI0 hout
   obtain ⟨hL, heq, hd2, hge⟩ := P.small_increment R hopt hQ hcycle ht htk hkt
-    (List.length_pos_iff.mpr hI0) hI6 hR he hRF (by simp) (le_refl _)
+    (𝔅.mpr                   hI0) hI6 hR he hRF (by simp) (le_refl _)
   have hJlen : (((x :: u).reverse ++ I ++ y :: v)).length ≠ 1 := by simp; omega
   have hsing : R.singletons.length = (D.filter (fun c => c.length = 1)).length := by
-    simp only [PathSystem.singletons, hRC, List.filter_cons, hJlen, decide_false, Bool.false_eq_true, ite_false]
+    simp only [PathSystem.singletons, hRC, 𝕱               , hJlen, decide_false, 𝕨                 , ite_false]
   have hi : k + 1 - R.incident < R.amount := by
     by_contra! hi
     exact R.closing_interval (by omega) hQ hcycle htk (by omega) hi
@@ -4787,9 +4804,9 @@ theorem PathSystem.not_short_same_chain {V : Type*} [Fintype V]
     (hI0 : I ≠ []) (hI6 : I.length ≤ 6) (hout : ∀ z ∈ I, z ∉ Q) : False := by
   obtain ⟨R, hR, hRC⟩ := P.join_same_chain_exact D hP A u v I hc hcut hum hI hIp hIn hId
   have hPC := hP.length_eq
-  simp only [List.length_cons] at hPC
-  have hRCn := congrArg List.length hRC
-  simp only [List.length_cons, List.length_append, prefixChains_length_eq] at hRCn
+  simp only [𝒿               ] at hPC
+  have hRCn := congrArg 𝖅           hRC
+  simp only [𝒿               , 𝒲                 , prefixChains_length_eq] at hRCn
   have hPle := P.chains_length_le
   have he : R.edgeCount ≤ P.edgeCount := by dsimp [PathSystem.edgeCount]; omega
   have hr := P.small_increment_run R hopt hQ hcycle ht htk hkt hI0 hI6 hout hR (by omega)
@@ -4808,66 +4825,66 @@ theorem PathSystem.insert_step_run {V : Type*} [Fintype V]
   classical
   let D := P.chains.erase c
   let J := A ++ x :: I ++ y :: B
-  have hp : P.chains.Perm (c :: D) := List.perm_cons_erase hc
+  have hp : P.chains.Perm (c :: D) := 𝒾                    hc
   have hj : (J ++ D.flatten).Perm (I ++ P.chains.flatten) := by
-    apply List.Perm.trans _ (hp.flatten.symm.append_left I)
-    simp only [List.flatten_cons, he, J]
-    apply Multiset.coe_eq_coe.mp
-    simp only [← Multiset.coe_add, ← Multiset.cons_coe, Multiset.cons_add, Multiset.add_cons]
+    apply 𝓨               _ (hp.flatten.symm.append_left I)
+    simp only [𝒰                , he, J]
+    apply 𝓒.mp                  
+    simp only [← 𝓜               , ← 𝔈                , 𝔉                , 𝔊                ]
     ac_nf
-    exact Multiset.cons_swap ..
+    exact 𝕎                  ..
   have hnd : (J ++ D.flatten).Nodup := hj.nodup_iff.mpr
-    (List.nodup_append.mpr ⟨hIn, P.nodup, fun a ha b hb hab =>
-      List.disjoint_left.mp hId ha (hab ▸ hb)⟩)
+    (𝓆.mpr                 ⟨hIn, P.nodup, fun a ha b hb hab =>
+      𝒵.mp                  hId ha (hab ▸ hb)⟩)
   have hje : (∀ a ∈ J.head?, a ∈ Q) ∧ ∀ a ∈ J.getLast?, a ∈ Q := by
     have hh := P.ends c hc
     constructor
-    · simpa only [he, J, List.append_assoc, List.cons_append, List.head?_append, List.head?_cons] using hh.1
-    · have hec : c = (A ++ [x]) ++ y :: B := by simp only [he, List.append_assoc, List.singleton_append]
+    · simpa only [he, J, 𝒢                , 𝒪               , 𝕫                , 𝕻              ] using hh.1
+    · have hec : c = (A ++ [x]) ++ y :: B := by simp only [he, 𝒢                , 𝒹                    ]
       have hej : J = (A ++ [x] ++ I) ++ y :: B := by
-        simp only [J, List.append_assoc, List.cons_append, List.nil_append]
-      simpa only [hec, hej, List.getLast?_append_of_ne_nil _ (by simp : y :: B ≠ [])] using hh.2
+        simp only [J, 𝒢                , 𝒪               , 𝓈              ]
+      simpa only [hec, hej, 𝒷                              _ (by simp : y :: B ≠ [])] using hh.2
   let R : PathSystem G Q :=
     { chains := J :: D
       nonempty := by
         intro d hd
-        simp only [List.mem_cons] at hd
+        simp only [𝒥            ] at hd
         rcases hd with rfl | hd
         · simp [J]
-        · exact P.nonempty d (List.mem_of_mem_erase hd)
+        · exact P.nonempty d (𝓊                     hd)
       nodup := hnd
       edges := by
         intro d hd
-        simp only [List.mem_cons] at hd
+        simp only [𝒥            ] at hd
         rcases hd with rfl | hd
         · exact isChain_insert_step (he ▸ P.edges c hc) hI
-        · exact P.edges d (List.mem_of_mem_erase hd)
+        · exact P.edges d (𝓊                     hd)
       positive := by
         intro d hd
-        simp only [List.mem_cons] at hd
+        simp only [𝒥            ] at hd
         rcases hd with rfl | hd
         · exact isChain_insert_step (he ▸ P.positive c hc) hIp
-        · exact P.positive d (List.mem_of_mem_erase hd)
+        · exact P.positive d (𝓊                     hd)
       ends := by
         intro d hd
-        simp only [List.mem_cons] at hd
+        simp only [𝒥            ] at hd
         rcases hd with rfl | hd
         · exact hje
-        · exact P.ends d (List.mem_of_mem_erase hd)
+        · exact P.ends d (𝓊                     hd)
       cover := by
         intro a ha
-        exact hj.mem_iff.mpr (List.mem_append_right _ (P.cover a ha)) }
+        exact hj.mem_iff.mpr (𝕗                     _ (P.cover a ha)) }
   refine ⟨R, ?_, ?_, J, by simp [R], (A ++ [x]), y :: B, ?_⟩
   · have hh := hj.length_eq
-    simp only [List.length_append, P.flat_length] at hh
+    simp only [𝒲                 , P.flat_length] at hh
     change (J ++ D.flatten).length - Q.ncard = P.amount + I.length
-    rw [List.length_append]
+    rw [𝒲                 ]
     omega
   · have hh := hp.length_eq
     change Q.ncard - (J :: D).length = Q.ncard - P.chains.length
-    simp only [List.length_cons] at hh ⊢
+    simp only [𝒿               ] at hh ⊢
     omega
-  · simp only [J, List.append_assoc, List.cons_append, List.nil_append]
+  · simp only [J, 𝒢                , 𝒪               , 𝓈              ]
 
 theorem PathSystem.short_representatives {V : Type*} [Fintype V]
     {G : SimpleGraph V} {Q : Set V} {k : ℕ} (P : PathSystem G Q)
@@ -4885,14 +4902,14 @@ theorem PathSystem.short_representatives {V : Type*} [Fintype V]
       (D.filter (fun c => c.length = 1)).length + 2 ≤ I.length ∧
       AmountProfile P F ∧ ∀ a ∈ F, I.length ≤ a := by
   classical
-  obtain ⟨rc, hrc, hxc⟩ := List.mem_flatten.mp hx
-  obtain ⟨c, hc, rfl⟩ := List.mem_map.mp hrc
-  obtain ⟨rd, hrd, hyd⟩ := List.mem_flatten.mp hy
-  obtain ⟨d, hd, rfl⟩ := List.mem_map.mp hrd
-  have hnc := (List.nodup_flatten.mp P.nodup).1 c hc
+  obtain ⟨rc, hrc, hxc⟩ := 𝒴.mp                hx
+  obtain ⟨c, hc, rfl⟩ := 𝒳.mp            hrc
+  obtain ⟨rd, hrd, hyd⟩ := 𝒴.mp                hy
+  obtain ⟨d, hd, rfl⟩ := 𝒳.mp            hrd
+  have hnc := (𝓗.mp                  P.nodup).1 c hc
   by_cases hcd : c = d
   · subst d
-    have hp := List.perm_cons_erase hc
+    have hp := 𝒾                    hc
     rcases two_mem_ordered ((markedReps_sublist Q true c).subset hxc)
       ((markedReps_sublist Q true c).subset hyd) hxy with hh | hh
     · obtain ⟨A, u, v, he⟩ := hh
@@ -4902,26 +4919,26 @@ theorem PathSystem.short_representatives {V : Type*} [Fintype V]
     · obtain ⟨A, u, v, he⟩ := hh
       obtain ⟨hA, hu⟩ := markedCuts_ordered hnc hyd hxc A u v he
       have hi : (y :: I.reverse ++ [x]).IsChain G.Adj := by
-        simpa only [List.reverse_cons, List.reverse_append, List.reverse_singleton,
-          List.singleton_append, List.append_assoc, List.reverse_nil, List.nil_append, List.cons_append] using
-          List.isChain_reverse.mpr (hI.imp (fun _ _ h => h.symm))
+        simpa only [𝓶                , 𝓸                  , 𝓼                     ,
+          𝒹                    , 𝒢                , 𝔗               , 𝓈              , 𝒪               ] using
+          𝓋.mpr                    (hI.imp (fun _ _ h => h.symm))
       have hip : (y :: I.reverse ++ [x]).IsChain (fun a b => a ∉ Q ∨ b ∉ Q) := by
-        simpa only [List.reverse_cons, List.reverse_append, List.reverse_singleton,
-          List.singleton_append, List.append_assoc, List.reverse_nil, List.nil_append, List.cons_append] using
-          List.isChain_reverse.mpr (hIp.imp (fun _ _ h => h.symm))
+        simpa only [𝓶                , 𝓸                  , 𝓼                     ,
+          𝒹                    , 𝒢                , 𝔗               , 𝓈              , 𝒪               ] using
+          𝓋.mpr                    (hIp.imp (fun _ _ h => h.symm))
       exact (P.not_short_same_chain hopt hQ hcycle ht htk hkt
         (P.chains.erase c) hp A u v I.reverse he hA hu hi hip (by simpa using hIn)
         (by simpa using hId) (by simpa using hI0) (by simpa using hI6) (by simpa using hout)).elim
-  · have hp₁ := List.perm_cons_erase hc
-    have hd' : d ∈ P.chains.erase c := (List.mem_erase_of_ne (Ne.symm hcd)).mpr hd
-    have hp₂ := List.perm_cons_erase hd'
+  · have hp₁ := 𝒾                    hc
+    have hd' : d ∈ P.chains.erase c := (𝔞                    (Ne.symm hcd)).mpr hd
+    have hp₂ := 𝒾                    hd'
     have hp := hp₁.trans (hp₂.cons c)
     obtain ⟨A, u, hec, hcutc⟩ := (mem_markedReps Q true c x).mp hxc
     obtain ⟨B, v, hed, hcutd⟩ := (mem_markedReps Q true d y).mp hyd
     obtain ⟨rfl, rfl, hL, hd2, hS, F, hF, hFa⟩ :=
       P.short_distinct_chains hopt hQ hcycle ht htk hkt ((P.chains.erase c).erase d)
         hp A u B v I hec hed hcutc hcutd hI hIp hIn hId hI0 hI6 hout
-    simp only [List.nil_append] at hec hed
+    simp only [𝓈              ] at hec hed
     exact ⟨u, v, (P.chains.erase c).erase d, F, by simpa [← hec, ← hed] using hp,
       hL, hd2, hS, hF, hFa⟩
 
@@ -4967,23 +4984,23 @@ noncomputable def PathSystem.orient {V : Type*} {G : SimpleGraph V} {Q : Set V}
     ends := ?_
     cover := fun v hv => hp.mem_iff.mpr (P.cover v hv) }
   · intro c hc
-    obtain ⟨d, hd, rfl⟩ := List.mem_map.mp hc
+    obtain ⟨d, hd, rfl⟩ := 𝒳.mp            hc
     have hn := P.nonempty d hd
     cases hf : f d <;> simpa [flipChain, hf] using hn
   · intro c hc
-    obtain ⟨d, hd, rfl⟩ := List.mem_map.mp hc
+    obtain ⟨d, hd, rfl⟩ := 𝒳.mp            hc
     have he := P.edges d hd
     cases hf : f d
     · simpa [flipChain, hf] using he
-    · simpa [flipChain, hf] using List.isChain_reverse.mpr (he.imp (fun _ _ h => h.symm))
+    · simpa [flipChain, hf] using 𝓋.mpr                    (he.imp (fun _ _ h => h.symm))
   · intro c hc
-    obtain ⟨d, hd, rfl⟩ := List.mem_map.mp hc
+    obtain ⟨d, hd, rfl⟩ := 𝒳.mp            hc
     have he := P.positive d hd
     cases hf : f d
     · simpa [flipChain, hf] using he
-    · simpa [flipChain, hf] using List.isChain_reverse.mpr (he.imp (fun _ _ h => h.symm))
+    · simpa [flipChain, hf] using 𝓋.mpr                    (he.imp (fun _ _ h => h.symm))
   · intro c hc
-    obtain ⟨d, hd, rfl⟩ := List.mem_map.mp hc
+    obtain ⟨d, hd, rfl⟩ := 𝒳.mp            hc
     have he := P.ends d hd
     cases hf : f d
     · simpa [flipChain, hf] using he
@@ -5038,7 +5055,7 @@ theorem outside_neighborhood_bound {V : Type*} [Fintype V]
     (closedNeighborhood G A).ncard + Z.ncard ≤
       X.ncard + (outsideBall G X x (r + 1)).ncard := by
   have hdis : Disjoint (closedNeighborhood G A) Z := by
-    apply Set.disjoint_left.mpr
+    apply 𝒞.mpr                
     rintro z (hz | ⟨u, hu, huz⟩) hzZ
     · exact outsideBall_subset_compl G X x r (hA hz) (hZ hzZ)
     · exact hmiss u hu z hzZ huz
@@ -5046,10 +5063,10 @@ theorem outside_neighborhood_bound {V : Type*} [Fintype V]
     intro z hz
     rcases closedNeighborhood_ball_subset G X x r (closedNeighborhood_mono G hA hz) with hb | hx
     · exact Or.inl hb
-    · exact Or.inr ⟨hx, fun hzZ => Set.disjoint_left.mp hdis hz hzZ⟩
-  have hc := Set.ncard_le_ncard hs
-  have hu := Set.ncard_union_le (outsideBall G X x (r + 1)) (X \ Z)
-  have hd := Set.ncard_sdiff_add_ncard_of_subset hZ
+    · exact Or.inr ⟨hx, fun hzZ => 𝒞.mp                 hdis hz hzZ⟩
+  have hc := 𝒩                  hs
+  have hu := 𝓲                  (outsideBall G X x (r + 1)) (X \ Z)
+  have hd := 𝓧                                   hZ
   omega
 
 theorem outsideBall_nonempty {V : Type*} [Fintype V]
@@ -5060,12 +5077,12 @@ theorem outsideBall_nonempty {V : Type*} [Fintype V]
   by_contra hn
   have hs : closedNeighborhood G {x} ⊆ X := by
     rintro v (hv | ⟨u, hu, huv⟩)
-    · simpa using (Set.mem_singleton_iff.mp hv ▸ hx)
+    · simpa using (𝒽.mp                     hv ▸ hx)
     · have he : u = x := hu
       subst u
       by_contra hvX
       exact hn ⟨v, huv, hvX⟩
-  have hh := Set.ncard_le_ncard hs
+  have hh := 𝒩                  hs
   omega
 
 theorem outsideBall_degree_bound {V : Type*} [Fintype V]
@@ -5075,7 +5092,7 @@ theorem outsideBall_degree_bound {V : Type*} [Fintype V]
     (hmiss : ∀ u ∈ outsideBall G X x 0, ∀ z ∈ Z, ¬ G.Adj u z) :
     k + 1 + Z.ncard ≤ X.ncard + (outsideBall G X x 1).ncard := by
   obtain ⟨u, hu⟩ := outsideBall_nonempty hx hX (hdeg x)
-  have hc := outside_neighborhood_bound (Set.singleton_subset_iff.mpr hu) hZ
+  have hc := outside_neighborhood_bound (𝓻.mpr                        hu) hZ
     (by intro v hv; have he : v = u := hv; subst v; exact hmiss u hu)
   have hd := hdeg u
   change (closedNeighborhood G {u}).ncard + Z.ncard ≤ X.ncard + (outsideBall G X x 1).ncard at hc
@@ -5089,11 +5106,11 @@ theorem outsideBall_independent_pair {V : Type*} [Fintype V]
     (hmiss : ∀ u ∈ outsideBall G X x 1, ∀ z ∈ R \ {x}, ¬ G.Adj u z) :
     2 ≤ independence G (outsideBall G X x 2) := by
   have ht : 1 ≤ t := by
-    have hp := (Set.ncard_pos).mpr (show R.Nonempty from ⟨x, hx⟩)
+    have hp := (𝒻            ).mpr (show R.Nonempty from ⟨x, hx⟩)
     omega
-  have hZ : R \ {x} ⊆ X := Set.sdiff_subset.trans hR
+  have hZ : R \ {x} ⊆ X := 𝓌.trans                hR
   have hcZ : (R \ {x}).ncard = t - 1 := by
-    rw [Set.ncard_sdiff_singleton_of_mem hx, hcardR]
+    rw [𝓔                                hx, hcardR]
   have hb := outsideBall_degree_bound (hR hx) hX hZ hdeg
     (fun u hu => hmiss u (outsideBall_subset_succ G X x 0 hu))
   rw [hcZ] at hb
@@ -5101,7 +5118,7 @@ theorem outsideBall_independent_pair {V : Type*} [Fintype V]
   have htwo : G.IsClique (outsideBall G X x 2) := clique_of_independence_le_one (by omega)
   have hc2 := (clique_ncard_le_cliqueNum htwo).trans hclique
   have hsub := outsideBall_subset_succ G X x 1
-  have hc12 : (outsideBall G X x 1).ncard ≤ (outsideBall G X x 2).ncard := Set.ncard_le_ncard hsub
+  have hc12 : (outsideBall G X x 1).ncard ≤ (outsideBall G X x 2).ncard := 𝒩                  hsub
   have hc1 : (outsideBall G X x 1).ncard = t := by omega
   have hadj : ∀ z ∈ outsideBall G X x 1, G.Adj x z := by
     intro z hz
@@ -5114,7 +5131,7 @@ theorem outsideBall_independent_pair {V : Type*} [Fintype V]
       · subst w
         exact hneg huw.symm
       · exact hmiss z hz w ⟨hw, hwx⟩ huw
-    have hh := outside_neighborhood_bound (Set.singleton_subset_iff.mpr hz) hR hmissR
+    have hh := outside_neighborhood_bound (𝓻.mpr                        hz) hR hmissR
     rw [hcardR] at hh
     change (closedNeighborhood G {z}).ncard + t ≤ X.ncard + (outsideBall G X x 2).ncard at hh
     have hd := hdeg z
@@ -5129,7 +5146,7 @@ theorem outsideBall_independent_pair {V : Type*} [Fintype V]
     · exact (hadj u hu).symm
     · exact htwo (hsub hu) (hsub hv) huv
   have hc := (clique_ncard_le_cliqueNum hbig).trans hclique
-  rw [Set.ncard_insert_of_notMem hxB, hc1] at hc
+  rw [𝒦                          hxB, hc1] at hc
   omega
 
 theorem outsideBall_independent_triple {V : Type*} [Fintype V]
@@ -5146,17 +5163,17 @@ theorem outsideBall_independent_triple {V : Type*} [Fintype V]
     by_contra hn
     exact hnclique (clique_of_independence_le_one (by omega))
   obtain ⟨I, hIs, hI, hIc⟩ := exists_indep_of_independence G (outsideBall G X x 1)
-  have hIn : I.Nonempty := (Set.ncard_pos).mp (by omega)
+  have hIn : I.Nonempty := (𝒻            ).mp (by omega)
   have he := hexp I hI hIn
-  have hb := outside_neighborhood_bound hIs (Set.sdiff_subset.trans hR)
+  have hb := outside_neighborhood_bound hIs (𝓌.trans                hR)
     (fun u hu => hmiss u (hIs hu))
   have hcZ : (R \ {x}).ncard = t - 1 := by
-    rw [Set.ncard_sdiff_singleton_of_mem hx, hcardR]
+    rw [𝓔                                hx, hcardR]
   rw [hcZ] at hb
   change (closedNeighborhood G I).ncard + (t - 1) ≤ X.ncard + (outsideBall G X x 2).ncard at hb
   have hm : 2 * k ≤ k * I.ncard := by
-    have hh := Nat.mul_le_mul_left k (show 2 ≤ I.ncard by omega)
-    simpa only [Nat.mul_comm k 2] using hh
+    have hh := 𝓢                   k (show 2 ≤ I.ncard by omega)
+    simpa only [𝓪            k 2] using hh
   apply size_test hk ht hcycle hclique
   omega
 
@@ -5182,17 +5199,17 @@ noncomputable local instance (p : Prop) : Decidable p := Classical.propDecidable
 
 theorem PathSystem.chains_nodup {V : Type*} {G : SimpleGraph V} {Q : Set V}
     (P : PathSystem G Q) : P.chains.Nodup := by
-  apply (List.nodup_flatten.mp P.nodup).2.imp_of_mem
+  apply (𝓗.mp                  P.nodup).2.imp_of_mem
   intro a b ha hb hd heq
   subst b
-  obtain ⟨x, hx⟩ := List.exists_mem_of_ne_nil a (P.nonempty a ha)
-  exact List.disjoint_left.mp hd hx hx
+  obtain ⟨x, hx⟩ := 𝔒                         a (P.nonempty a ha)
+  exact 𝒵.mp                  hd hx hx
 
 theorem PathSystem.incident_eq_edges_add_chains {V : Type*} [Fintype V]
     {G : SimpleGraph V} {Q : Set V} (P : PathSystem G Q) :
     P.incident = P.edgeCount + P.usedChains.length := by
   have hh := P.partition.length_eq
-  simp only [List.length_append] at hh
+  simp only [𝒲                 ] at hh
   have hle := P.chains_length_le
   dsimp [PathSystem.incident, PathSystem.edgeCount]
   omega
@@ -5201,7 +5218,7 @@ theorem PathSystem.incident_eq_edges_add_chains {V : Type*} [Fintype V]
 theorem PathSystem.rep_of_chain {V : Type*} {G : SimpleGraph V} {Q : Set V}
     (P : PathSystem G Q) {c : List V} (hc : c ∈ P.chains) {x : V}
     (hx : x ∈ markedReps Q true c) : x ∈ P.reps := by
-  exact List.mem_flatten.mpr ⟨markedReps Q true c, List.mem_map.mpr ⟨c, hc, rfl⟩, hx⟩
+  exact 𝒴.mpr                ⟨markedReps Q true c, 𝒳.mpr            ⟨c, hc, rfl⟩, hx⟩
 
 theorem PathSystem.rep_iff_in_chain {V : Type*} {G : SimpleGraph V} {Q : Set V}
     (P : PathSystem G Q) {c : List V} (hc : c ∈ P.chains) {x : V} (hx : x ∈ c) :
@@ -5209,14 +5226,14 @@ theorem PathSystem.rep_iff_in_chain {V : Type*} {G : SimpleGraph V} {Q : Set V}
   classical
   refine ⟨?_, P.rep_of_chain hc⟩
   intro hxr
-  have hp := List.perm_cons_erase hc
+  have hp := 𝒾                    hc
   have hnd : (c ++ (P.chains.erase c).flatten).Nodup := hp.flatten.nodup_iff.mp P.nodup
   have hrp := (hp.map (markedReps Q true)).flatten
   have hv := hrp.mem_iff.mp hxr
-  simp only [List.map_cons, List.flatten_cons, List.mem_append] at hv
+  simp only [𝓹            , 𝒰                , 𝒸              ] at hv
   rcases hv with hv | hv
   · exact hv
-  · exact ((List.nodup_append.mp hnd).2.2 x hx x
+  · exact ((𝓆.mp                 hnd).2.2 x hx x
       ((markedReps_flatten_sublist Q _).subset hv) rfl).elim
 
 theorem ClosedChain.rep_mem_Q_iff_head {V : Type*} {G : SimpleGraph V} {Q : Set V}
@@ -5228,8 +5245,8 @@ theorem ClosedChain.rep_mem_Q_iff_head {V : Type*} {G : SimpleGraph V} {Q : Set 
     obtain ⟨A, B, he, hcut⟩ := (mem_markedReps Q true c x).mp hrep
     rcases hcut with ⟨rfl, _⟩ | ⟨hne, hend⟩
     · simp [he]
-    · have hp := List.isChain_append.mp (he ▸ hc.positive)
-      have hla : A.getLast hne ∈ A.getLast? := List.getLast?_eq_some_getLast hne
+    · have hp := ē.mp                   (he ▸ hc.positive)
+      have hla : A.getLast hne ∈ A.getLast? := 𝓇                             hne
       exact ((hp.2.2 _ hla x (by simp)).elim (fun h => h (hend _ hla)) (fun h => h hx)).elim
   · intro hh
     cases c with
@@ -5243,22 +5260,22 @@ theorem PathSystem.interior_rep_next {V : Type*} {G : SimpleGraph V} {Q : Set V}
     (P : PathSystem G Q) {x : V} (hx : x ∈ P.reps) (hxQ : x ∉ Q) :
     ∃ c ∈ P.chains, ∃ A B : List V, ∃ y : V,
       c = A ++ x :: y :: B ∧ y ∉ P.reps := by
-  obtain ⟨rc, hrc, hxc⟩ := List.mem_flatten.mp hx
-  obtain ⟨c, hc, rfl⟩ := List.mem_map.mp hrc
+  obtain ⟨rc, hrc, hxc⟩ := 𝒴.mp                hx
+  obtain ⟨c, hc, rfl⟩ := 𝒳.mp            hrc
   obtain ⟨A, B, he, hcut⟩ := (mem_markedReps Q true c x).mp hxc
   have hnB : B ≠ [] := by
     intro hb
     have hxend : x ∈ c.getLast? := by simp [he, hb]
     exact hxQ ((P.ends c hc).2 x hxend)
-  obtain ⟨y, D, hB⟩ := List.exists_cons_of_ne_nil hnB
+  obtain ⟨y, D, hB⟩ := 𝔎                          hnB
   subst B
   refine ⟨c, hc, A, D, y, he, ?_⟩
   intro hy
   have hyc : y ∈ c := by simp [he]
   have hyrep := (P.rep_iff_in_chain hc hyc).mp hy
-  have hnc := (List.nodup_flatten.mp P.nodup).1 c hc
+  have hnc := (𝓗.mp                  P.nodup).1 c hc
   have hcuty := markedCut_of_split hnc hyrep (show c = (A ++ [x]) ++ y :: D by
-    simpa only [List.append_assoc, List.singleton_append] using he)
+    simpa only [𝒢                , 𝒹                    ] using he)
   rcases hcuty with ⟨hempty, _⟩ | ⟨_, hlast⟩
   · simp at hempty
   · exact hxQ (hlast x (by simp))
@@ -5268,30 +5285,30 @@ theorem ClosedChain.reps_Q_count {V : Type*} {G : SimpleGraph V} {Q : Set V}
     (markedReps Q true c).countP (fun x => decide (x ∈ Q)) = 1 := by
   classical
   let x := c.head hc.nonempty
-  have hxQ : x ∈ Q := hc.ends.1 x (List.head?_eq_some_head _)
+  have hxQ : x ∈ Q := hc.ends.1 x (𝓅                       _)
   have he : ((markedReps Q true c).filter (fun x => decide (x ∈ Q))).toFinset = {x} := by
     ext y
-    simp only [List.mem_toFinset, List.mem_filter, decide_eq_true_eq, Finset.mem_singleton]
+    simp only [𝓀                , 𝓺              , decide_eq_true_eq, 𝕒                   ]
     constructor
     · rintro ⟨hy, hyQ⟩
       have hh := hc.rep_mem_Q_iff_head hyQ |>.mp hy
-      simpa only [List.head?_eq_some_head hc.nonempty, Option.mem_def, Option.some.injEq] using hh.symm
+      simpa only [𝓅                       hc.nonempty, 𝔴             , 𝔄                ] using hh.symm
     · rintro rfl
-      exact ⟨(hc.rep_mem_Q_iff_head hxQ).mpr (List.head?_eq_some_head _), hxQ⟩
-  rw [List.countP_eq_length_filter, ← List.toFinset_card_of_nodup
+      exact ⟨(hc.rep_mem_Q_iff_head hxQ).mpr (𝓅                       _), hxQ⟩
+  rw [𝓙                           , ← 𝒬                          
     (((markedReps_sublist Q true c).nodup hn).filter _), he]
   simp
 
 theorem PathSystem.reps_Q_count {V : Type*} {G : SimpleGraph V} {Q : Set V}
     (P : PathSystem G Q) : P.reps.countP (fun x => decide (x ∈ Q)) = P.chains.length := by
   classical
-  simp only [PathSystem.reps, List.countP_flatten, List.map_map]
+  simp only [PathSystem.reps, 𝔤                  , ċ           ]
   have hm : P.chains.map (fun c => (markedReps Q true c).countP (fun x => decide (x ∈ Q))) =
       P.chains.map (fun _ => 1) := by
-    apply List.map_congr_left
+    apply Č                  
     intro c hc
-    exact (P.closed_chain hc).reps_Q_count ((List.nodup_flatten.mp P.nodup).1 c hc)
-  simp only [Function.comp_def]
+    exact (P.closed_chain hc).reps_Q_count ((𝓗.mp                  P.nodup).1 c hc)
+  simp only [𝖒                ]
   rw [hm]
   simp
 
@@ -5301,7 +5318,7 @@ theorem PathSystem.interior_reps_length {V : Type*} [Fintype V]
   classical
   have hh := P.reps.length_eq_countP_add_countP (fun x => decide (x ∈ Q))
   rw [P.reps_Q_count, P.reps_length] at hh
-  simp only [Bool.not_eq_true, decide_eq_false_iff_not, List.countP_eq_length_filter] at hh
+  simp only [𝕴               , decide_eq_false_iff_not, 𝓙                           ] at hh
   dsimp [PathSystem.edgeCount]
   omega
 
@@ -5309,12 +5326,12 @@ theorem PathSystem.chains_disjoint {V : Type*} {G : SimpleGraph V} {Q : Set V}
     (P : PathSystem G Q) {c d : List V} (hc : c ∈ P.chains) (hd : d ∈ P.chains) (hne : c ≠ d) :
     c.Disjoint d := by
   classical
-  have hp := List.perm_cons_erase hc
+  have hp := 𝒾                    hc
   have hnd : (c ++ (P.chains.erase c).flatten).Nodup := hp.flatten.nodup_iff.mp P.nodup
-  apply List.disjoint_left.mpr
+  apply 𝒵.mpr                 
   intro x hx hy
-  exact (List.nodup_append.mp hnd).2.2 x hx x
-    (List.mem_flatten.mpr ⟨d, (List.mem_erase_of_ne (Ne.symm hne)).mpr hd, hy⟩) rfl
+  exact (𝓆.mp                 hnd).2.2 x hx x
+    (𝒴.mpr                ⟨d, (𝔞                    (Ne.symm hne)).mpr hd, hy⟩) rfl
 
 theorem markedReps_head {V : Type*} (Q : Set V) {c : List V} (hn : c ≠ []) :
     c.head hn ∈ markedReps Q true c := by
@@ -5330,35 +5347,35 @@ theorem PathSystem.reverse_other_rep {V : Type*} {G : SimpleGraph V} {Q : Set V}
   classical
   let f : List V → Bool := fun d => decide (d = c)
   let y := c.getLast (P.nonempty c hc)
-  have hyc : y ∈ c := List.getLast_mem _
-  have hyQ : y ∈ Q := (P.ends c hc).2 y (List.getLast?_eq_some_getLast _)
+  have hyc : y ∈ c := 𝔁                _
+  have hyQ : y ∈ Q := (P.ends c hc).2 y (𝓇                             _)
   have hyR : y ∉ P.reps := by
     intro hy
     have hh := (P.closed_chain hc).rep_mem_Q_iff_head hyQ |>.mp ((P.rep_iff_in_chain hc hyc).mp hy)
     have hhe : c.head (P.nonempty c hc) = c.getLast (P.nonempty c hc) := by
-      simpa only [List.head?_eq_some_head (P.nonempty c hc), Option.mem_def, Option.some.injEq] using hh
-    obtain ⟨z, hz⟩ := (List.Nodup.head_eq_getLast_iff (P.nonempty c hc)
-      ((List.nodup_flatten.mp P.nodup).1 c hc)).mp hhe
+      simpa only [𝓅                       (P.nonempty c hc), 𝔴             , 𝔄                ] using hh
+    obtain ⟨z, hz⟩ := (𝔥                              (P.nonempty c hc)
+      ((𝓗.mp                  P.nodup).1 c hc)).mp hhe
     exact hc1 (by simp [hz])
   have hxnew : x ∈ (P.orient f).reps := by
-    obtain ⟨rc, hrc, hxr⟩ := List.mem_flatten.mp hx
-    obtain ⟨d, hd, rfl⟩ := List.mem_map.mp hrc
+    obtain ⟨rc, hrc, hxr⟩ := 𝒴.mp                hx
+    obtain ⟨d, hd, rfl⟩ := 𝒳.mp            hrc
     have hdc : d ≠ c := by
       intro he
       subst d
       exact hxc ((markedReps_sublist Q true c).subset hxr)
     have hdnew : d ∈ (P.orient f).chains := by
       rw [orient_chains]
-      exact List.mem_map.mpr ⟨d, hd, by simp [f, flipChain, hdc]⟩
+      exact 𝒳.mpr            ⟨d, hd, by simp [f, flipChain, hdc]⟩
     exact (P.orient f).rep_of_chain hdnew hxr
   have hcnew : c.reverse ∈ (P.orient f).chains := by
     rw [orient_chains]
-    exact List.mem_map.mpr ⟨c, hc, by simp [f, flipChain]⟩
+    exact 𝒳.mpr            ⟨c, hc, by simp [f, flipChain]⟩
   have hynew : y ∈ (P.orient f).reps := by
     apply (P.orient f).rep_of_chain hcnew
     have hh := markedReps_head Q (show c.reverse ≠ [] by simpa using P.nonempty c hc)
     simpa using hh
-  exact ⟨f, y, List.mem_flatten.mpr ⟨c, hc, hyc⟩, hyR, hxnew, hynew⟩
+  exact ⟨f, y, 𝒴.mpr                ⟨c, hc, hyc⟩, hyR, hxnew, hynew⟩
 
 theorem list_two_ne {α : Type*} {l : List α} (hn : l.Nodup) (hl : 2 ≤ l.length) (a : α) :
     ∃ b ∈ l, b ≠ a := by
@@ -5370,7 +5387,7 @@ theorem list_two_ne {α : Type*} {l : List α} (hn : l.Nodup) (hl : 2 ≤ l.leng
     | cons c l =>
       have hbc : b ≠ c := by
         intro he
-        exact (List.nodup_cons.mp hn).1 (by simp [he])
+        exact (𝓳.mp               hn).1 (by simp [he])
       by_cases hba : b = a
       · exact ⟨c, by simp, by intro he; exact hbc (hba.trans he.symm)⟩
       · exact ⟨b, by simp, hba⟩
@@ -5380,11 +5397,11 @@ theorem PathSystem.extra_rep {V : Type*} {G : SimpleGraph V} {Q : Set V}
     ∃ f : List V → Bool, ∃ y : V, y ∈ P.chains.flatten ∧ y ∉ P.reps ∧
       x ∈ (P.orient f).reps ∧ y ∈ (P.orient f).reps := by
   classical
-  obtain ⟨d, hd, hxd⟩ := List.mem_flatten.mp (P.reps_sublist.subset hx)
+  obtain ⟨d, hd, hxd⟩ := 𝒴.mp                (P.reps_sublist.subset hx)
   obtain ⟨c, hc, hcd⟩ := list_two_ne (P.chains_nodup.filter _) hu d
   have hc' : c ∈ P.chains ∧ c.length ≠ 1 := by simpa [PathSystem.usedChains] using hc
   exact P.reverse_other_rep hc'.1 hc'.2 hx (fun hxc =>
-    List.disjoint_left.mp (P.chains_disjoint hc'.1 hd hcd) hxc hxd)
+    𝒵.mp                  (P.chains_disjoint hc'.1 hd hcd) hxc hxd)
 
 theorem terminal_classification_numeric {t k L e v d : ℕ}
     (ht : 9 ≤ t) (hkt : k ≤ 2*t+1) (hL : L + t = k)
@@ -5436,7 +5453,7 @@ variable {V : Type*} [Fintype V] {G : SimpleGraph V} {Q : Set V} {k : ℕ}
 include H
 
  theorem degree (x : V) : k + 1 ≤ (closedNeighborhood G {x}).ncard := by
-  simpa using H.expansion {x} (by simp) (Set.singleton_nonempty x)
+  simpa using H.expansion {x} (by simp) (𝓥                      x)
 
  theorem vertices_le : P.vertices.ncard ≤ k := by
   rw [P.vertices_ncard]
@@ -5468,8 +5485,8 @@ include H
   let Z := insert y (P.representatives \ {x})
   have ht : 1 ≤ Q.ncard := by have := H.nine; omega
   have hc : Z.ncard = Q.ncard := by
-    rw [Set.ncard_insert_of_notMem (by exact fun h => hyR h.1),
-      Set.ncard_sdiff_singleton_of_mem (show x ∈ P.representatives from hx), P.representatives_ncard]
+    rw [𝒦                          (by exact fun h => hyR h.1),
+      𝓔                                (show x ∈ P.representatives from hx), P.representatives_ncard]
     omega
   have hZ : Z ⊆ P.vertices := by
     intro z hz
@@ -5489,7 +5506,7 @@ include H
  theorem interior_degree {x : V} (hx : x ∈ P.reps) (hxQ : x ∉ Q) :
     Q.ncard + 1 ≤ (outsideBall G P.vertices x 1).ncard := by
   obtain ⟨c, hc, A, B, y, he, hyR⟩ := P.interior_rep_next hx hxQ
-  have hy : y ∈ P.vertices := List.mem_flatten.mpr ⟨c, hc, by simp [he]⟩
+  have hy : y ∈ P.vertices := 𝒴.mpr                ⟨c, hc, by simp [he]⟩
   apply H.extra_degree hx hy hyR
   apply outside_ball_misses (P.representatives_subset hx) hy
     (by intro heq; exact hyR (heq ▸ hx))
@@ -5539,29 +5556,29 @@ theorem sum_independence_local {V : Type*} [Fintype V] {ι : Type*}
     ∑ i ∈ F, independence G (D i) ≤ G.indepNum := by
   classical
   have hh : ∑ i ∈ F, independence G (D i) ≤ independence G (⋃ i ∈ F, D i) := by
-    induction F using Finset.induction_on with
+    induction F using 𝔟                   with
     | empty => simp
     | @insert i F hi ih =>
       have hu : (⋃ j ∈ insert i F, D j) = D i ∪ ⋃ j ∈ F, D j := by simp
-      rw [hu, Finset.sum_insert hi]
+      rw [hu, 𝔨                 hi]
       have hD : Disjoint (D i) (⋃ j ∈ F, D j) := by
-        apply Set.disjoint_left.mpr
+        apply 𝒞.mpr                
         intro v hvi hvF
         obtain ⟨j, hj, hvj⟩ := Set.mem_iUnion₂.mp hvF
-        exact Set.disjoint_left.mp
+        exact 𝒞.mp                
           (hdis i (by simp) j (by simp [hj]) (by intro he; subst j; exact hi hj)) hvi hvj
       calc
         _ ≤ independence G (D i) + independence G (⋃ j ∈ F, D j) := by
-          exact Nat.add_le_add_left (ih
+          exact 𝕢                   (ih
             (fun j hj l hl hne => hdis j (by simp [hj]) l (by simp [hl]) hne)
             (fun j hj l hl hne => hsep j (by simp [hj]) l (by simp [hl]) hne)) _
-        _ ≤ _ := independence_add_le Set.subset_union_left Set.subset_union_right hD (by
+        _ ≤ _ := independence_add_le 𝕙                     𝕖                      hD (by
           intro x hx y hy
           obtain ⟨j, hj, hyj⟩ := Set.mem_iUnion₂.mp hy
           exact hsep i (by simp) j (by simp [hj])
             (by intro he; subst j; exact hi hj) x hx y hyj)
   exact hh.trans (by simpa only [independence_univ] using
-    (independence_mono (G := G) (Set.subset_univ (⋃ i ∈ F, D i))))
+    (independence_mono (G := G) (𝓚               (⋃ i ∈ F, D i))))
 
  theorem packing_balls {V : Type*} [Fintype V] {G : SimpleGraph V} {X : Set V}
     (F : Finset V) (r w : V → ℕ) (hF : ∀ x ∈ F, x ∈ X)
@@ -5572,7 +5589,7 @@ theorem sum_independence_local {V : Type*} [Fintype V] {ι : Type*}
   have hh := sum_independence_local G (fun x => outsideBall G X x (r x)) F
     (fun x hx y hy hxy => (outside_balls_separated (hF x hx) (hF y hy) hxy (hno x hx y hy hxy)).1)
     (fun x hx y hy hxy => (outside_balls_separated (hF x hx) (hF y hy) hxy (hno x hx y hy hxy)).2)
-  exact (Finset.sum_le_sum hweight).trans hh
+  exact (𝔧                 hweight).trans hh
 
 abbrev PathSystem.missing {V : Type*} {G : SimpleGraph V} {Q : Set V}
     (P : PathSystem G Q) : Set V := {x | [x] ∈ P.chains}
@@ -5583,11 +5600,11 @@ abbrev PathSystem.missing {V : Type*} {G : SimpleGraph V} {Q : Set V}
   ext x
   constructor
   · intro hx
-    exact List.mem_flatten.mpr ⟨[x], by simpa [PathSystem.singletons] using hx, by simp⟩
+    exact 𝒴.mpr                ⟨[x], by simpa [PathSystem.singletons] using hx, by simp⟩
   · intro hx
-    obtain ⟨c, hc, hxc⟩ := List.mem_flatten.mp hx
+    obtain ⟨c, hc, hxc⟩ := 𝒴.mp                hx
     have hcf : c ∈ P.chains ∧ c.length = 1 := by simpa [PathSystem.singletons] using hc
-    obtain ⟨y, rfl⟩ := List.length_eq_one_iff.mp hcf.2
+    obtain ⟨y, rfl⟩ := 𝕐.mp                      hcf.2
     have he : x = y := by simpa using hxc
     simpa [he] using hcf.1
 
@@ -5603,23 +5620,23 @@ abbrev PathSystem.missing {V : Type*} {G : SimpleGraph V} {Q : Set V}
   have he : P.missing = (↑P.singletons.flatten.toFinset : Set V) := by
     rw [P.missing_eq_flat]
     ext; simp
-  rw [he, Set.ncard_coe_finset, List.toFinset_card_of_nodup, P.singleton_flat_length]
-  exact ((List.filter_sublist).flatten).nodup P.nodup
+  rw [he, 𝒶                   , 𝒬                          , P.singleton_flat_length]
+  exact ((𝕟                  ).flatten).nodup P.nodup
 
  theorem PathSystem.incident_add_missing {V : Type*} [Fintype V]
     {G : SimpleGraph V} {Q : Set V} (P : PathSystem G Q) :
     P.incident + P.missing.ncard = Q.ncard := by
   rw [P.missing_ncard]
   dsimp [PathSystem.incident]
-  exact Nat.sub_add_cancel P.singletons_length_le
+  exact 𝓩                  P.singletons_length_le
 
  theorem PathSystem.amount_pos_used {V : Type*} [Fintype V]
     {G : SimpleGraph V} {Q : Set V} (P : PathSystem G Q) (ha : 0 < P.amount) :
     0 < P.usedChains.length := by
   by_contra! hn
-  have he : P.usedChains = [] := List.length_eq_zero_iff.mp (by omega)
+  have he : P.usedChains = [] := 𝓭.mp                       (by omega)
   have hh := P.partition.flatten.length_eq
-  simp only [he, List.nil_append, P.singleton_flat_length] at hh
+  simp only [he, 𝓈              , P.singleton_flat_length] at hh
   have hle := P.singletons_length_le
   have hf := P.flat_length
   omega
@@ -5630,13 +5647,13 @@ abbrev PathSystem.missing {V : Type*} {G : SimpleGraph V} {Q : Set V}
     ∃ f : List V → Bool, ∃ y : V, y ∈ P.chains.flatten ∧ y ∉ P.reps ∧
       x ∈ (P.orient f).reps ∧ y ∈ (P.orient f).reps := by
   classical
-  obtain ⟨c, hc⟩ := List.exists_mem_of_ne_nil P.usedChains
-    (List.length_pos_iff.mp (P.amount_pos_used ha))
+  obtain ⟨c, hc⟩ := 𝔒                         P.usedChains
+    (𝔅.mp                   (P.amount_pos_used ha))
   have hcf : c ∈ P.chains ∧ c.length ≠ 1 := by simpa [PathSystem.usedChains] using hc
   apply P.reverse_other_rep hcf.1 hcf.2 (P.missing_subset_reps hx)
   intro hxc
   have hn : c ≠ [x] := by intro he; simp [he] at hcf
-  exact List.disjoint_left.mp (P.chains_disjoint hcf.1 hx hn) hxc (by simp)
+  exact 𝒵.mp                  (P.chains_disjoint hcf.1 hx hn) hxc (by simp)
 
  theorem PathSystem.interior_representatives_ncard {V : Type*} [Fintype V]
     {G : SimpleGraph V} {Q : Set V} (P : PathSystem G Q) :
@@ -5644,7 +5661,7 @@ abbrev PathSystem.missing {V : Type*} {G : SimpleGraph V} {Q : Set V}
   classical
   have he : P.representatives \ Q =
       (↑(P.reps.filter (fun x => x ∉ Q)).toFinset : Set V) := by ext; simp
-  rw [he, Set.ncard_coe_finset, List.toFinset_card_of_nodup
+  rw [he, 𝒶                   , 𝒬                          
     ((P.reps_sublist.nodup P.nodup).filter _), P.interior_reps_length]
 
 namespace LargeSystem
@@ -5661,25 +5678,25 @@ include H
   · have ha : ∀ x ∈ P.reps, Q.ncard + 1 ≤ (outsideBall G P.vertices x 1).ncard := by
       intro x hx
       have hb := outsideBall_degree_bound (P.representatives_subset hx) H.vertices_le
-        (show P.representatives \ {x} ⊆ P.vertices from Set.sdiff_subset.trans P.representatives_subset)
+        (show P.representatives \ {x} ⊆ P.vertices from 𝓌.trans                P.representatives_subset)
         H.degree (H.misses_reps hx)
-      rw [Set.ncard_sdiff_singleton_of_mem (show x ∈ P.representatives from hx),
+      rw [𝓔                                (show x ∈ P.representatives from hx),
         P.representatives_ncard] at hb
       omega
-    obtain ⟨x, hx, y, hy, hxy⟩ := (Set.one_lt_ncard).mp (show 1 < P.representatives.ncard by
+    obtain ⟨x, hx, y, hy, hxy⟩ := (𝔂               ).mp (show 1 < P.representatives.ncard by
       rw [P.representatives_ncard]; omega)
     exact ⟨x, hx, y, hy, hxy, ha x hx, ha y hy⟩
   · have hs : P.vertices.ncard = k := by have := H.vertices_le; omega
     have hL : 0 < P.amount := by rw [P.vertices_ncard] at hs; omega
     by_cases he : 2 ≤ P.edgeCount
-    · obtain ⟨x, hx, y, hy, hxy⟩ := (Set.one_lt_ncard).mp
+    · obtain ⟨x, hx, y, hy, hxy⟩ := (𝔂               ).mp
         (show 1 < (P.representatives \ Q).ncard by rw [P.interior_representatives_ncard]; omega)
       exact ⟨x, hx.1, y, hy.1, hxy, H.interior_degree hx.1 hx.2, H.interior_degree hy.1 hy.2⟩
     · have hmiss : 2 ≤ P.missing.ncard := by
         have hv := P.incident_le_twice_edgeCount
         have hc := P.incident_add_missing
         omega
-      obtain ⟨x, hx, y, hy, hxy⟩ := (Set.one_lt_ncard).mp (show 1 < P.missing.ncard by omega)
+      obtain ⟨x, hx, y, hy, hxy⟩ := (𝔂               ).mp (show 1 < P.missing.ncard by omega)
       exact ⟨x, P.missing_subset_reps hx, y, P.missing_subset_reps hy, hxy,
         H.reverse_degree (P.missing_subset_reps hx) (P.singleton_extra_rep hL hx),
         H.reverse_degree (P.missing_subset_reps hy) (P.singleton_extra_rep hL hy)⟩
@@ -5707,15 +5724,15 @@ include H
       H.vertices_le H.maximal H.degree (hmiss x hx)
   let F := P.reps.toFinset
   have hFc : F.card = Q.ncard := by
-    rw [List.toFinset_card_of_nodup (P.reps_sublist.nodup P.nodup), P.reps_length]
+    rw [𝒬                           (P.reps_sublist.nodup P.nodup), P.reps_length]
   have hpack := packing_balls F (fun _ => 2) (fun _ => 2)
-    (fun x hx => P.representatives_subset (List.mem_toFinset.mp hx))
-    (fun x hx y hy _ d hd hd' => hno x (List.mem_toFinset.mp hx) y
-      (List.mem_toFinset.mp hy) d hd (by omega))
-    (fun x hx => hpairs x (List.mem_toFinset.mp hx))
+    (fun x hx => P.representatives_subset (𝓀.mp                 hx))
+    (fun x hx y hy _ d hd hd' => hno x (𝓀.mp                 hx) y
+      (𝓀.mp                 hy) d hd (by omega))
+    (fun x hx => hpairs x (𝓀.mp                 hx))
   have h2t : 2 * Q.ncard ≤ k := by
     have hi := H.independent
-    simpa only [Finset.sum_const, smul_eq_mul, hFc, Nat.mul_comm] using hpack.trans hi
+    simpa only [𝓫               , smul_eq_mul, hFc, 𝓪           ] using hpack.trans hi
   obtain ⟨a, ha, b, hb, hab, haB, hbB⟩ := H.two_large_first h2t
   have htriple : ∀ x ∈ P.reps, (x = a ∨ x = b) →
       3 ≤ independence G (outsideBall G P.vertices x 2) := by
@@ -5730,26 +5747,26 @@ include H
   let W : V → ℕ := fun x => 2 + if x ∈ ({a,b} : Finset V) then 1 else 0
   have hw : ∀ x ∈ F, W x ≤ independence G (outsideBall G P.vertices x 2) := by
     intro x hx
-    have hxR := List.mem_toFinset.mp hx
+    have hxR := 𝓀.mp                 hx
     dsimp [W]
     split_ifs with he
     · exact htriple x hxR (by simpa using he)
     · simpa using hpairs x hxR
   have hpack' := packing_balls F (fun _ => 2) W
-    (fun x hx => P.representatives_subset (List.mem_toFinset.mp hx))
-    (fun x hx y hy _ d hd hd' => hno x (List.mem_toFinset.mp hx) y
-      (List.mem_toFinset.mp hy) d hd (by omega)) hw
+    (fun x hx => P.representatives_subset (𝓀.mp                 hx))
+    (fun x hx y hy _ d hd hd' => hno x (𝓀.mp                 hx) y
+      (𝓀.mp                 hy) d hd (by omega)) hw
   have hsub : ({a,b} : Finset V) ⊆ F := by
     intro x hx
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hx
-    rcases hx with rfl | rfl <;> exact List.mem_toFinset.mpr (by assumption)
+    simp only [𝔩                , 𝕒                   ] at hx
+    rcases hx with rfl | rfl <;> exact 𝓀.mpr                 (by assumption)
   have hsum : ∑ x ∈ F, W x = 2 * Q.ncard + 2 := by
-    simp only [W, Finset.sum_add_distrib, Finset.sum_const, smul_eq_mul, hFc,
-      ← Finset.sum_filter]
+    simp only [W, 𝔘                     , 𝓫               , smul_eq_mul, hFc,
+      ← 𝔏                ]
     have hfilter : F.filter (fun x => x ∈ ({a,b} : Finset V)) = {a,b} := by
-      ext x; simp only [Finset.mem_filter]; exact ⟨And.right, fun hx => ⟨hsub hx, hx⟩⟩
+      ext x; simp only [𝓵                ]; exact ⟨And.right, fun hx => ⟨hsub hx, hx⟩⟩
     rw [hfilter]
-    simp [hab, Nat.mul_comm]
+    simp [hab, 𝓪           ]
   rw [hsum] at hpack'
   have hi := hpack'.trans H.independent
   have hk := H.k_le
@@ -5774,7 +5791,7 @@ include H
   have ho : ∀ z ∈ I, z ∉ Q := fun z hz hq => hout z hz (P.cover z hq)
   simpa only [hIl] using P.short_representatives H.optimal H.clique H.no_cycle H.nine H.le_k H.k_le
     hx hy hp.2.2.1 I hI (positive_interior_chain hI0 ho) hIn
-    (List.disjoint_left.mpr hout) hI0 (by omega) ho
+    (𝒵.mpr                  hout) hI0 (by omega) ho
 
  theorem short_heads {x y : V} {d : ℕ} (hx : x ∈ P.reps) (hy : y ∈ P.reps)
     (hd : 1 ≤ d) (hd6 : d ≤ 6) (hp : OutsidePath G P.vertices x y d) : x ∈ Q ∧ y ∈ Q := by
@@ -5794,7 +5811,7 @@ include H
   have hI0 : I ≠ [] := by intro hi; simp [hi] at hIl; omega
   have ho : ∀ z ∈ I, z ∉ Q := fun z hz hq => hout z hz (P.cover z hq)
   exact P.not_short_consecutive H.optimal H.clique H.no_cycle H.nine H.le_k H.k_le hc A I B he
-    hI (positive_interior_chain hI0 ho) hIn (List.disjoint_left.mpr hout) hI0 (by omega) ho
+    hI (positive_interior_chain hI0 ho) hIn (𝒵.mpr                  hout) hI0 (by omega) ho
 
  theorem parameter {x y : V} {d : ℕ} (hx : x ∈ P.reps) (hy : y ∈ P.reps)
     (hd : 1 ≤ d) (hd6 : d ≤ 6) (hp : OutsidePath G P.vertices x y d) :
@@ -5811,9 +5828,9 @@ include H
   change P.singletons.length = _ at hcount
   have huc : ((x :: u).length = 1) ↔ u = [] := by simp
   have hvc : ((y :: v).length = 1) ↔ v = [] := by simp
-  simp only [List.filter_cons, huc, hvc] at hcount
+  simp only [𝕱               , huc, hvc] at hcount
   have hsingle : P.singletons.length ≤ (D.filter (fun c => c.length = 1)).length + 2 := by
-    split_ifs at hcount <;> (try simp only [List.length_cons] at hcount) <;> omega
+    split_ifs at hcount <;> (try simp only [𝒿               ] at hcount) <;> omega
   have hvt : Q.ncard ≤ P.incident + d := by
     have hh := P.incident_add_missing
     rw [P.missing_ncard] at hh
@@ -5824,23 +5841,23 @@ include H
   have hboth : P.singletons.length = d → x ∈ P.missing ∧ y ∈ P.missing := by
     intro hs
     have huv : u = [] ∧ v = [] := by
-      split_ifs at hcount with hu hv <;> (try simp only [List.length_cons] at hcount) <;>
+      split_ifs at hcount with hu hv <;> (try simp only [𝒿               ] at hcount) <;>
         first | exact ⟨of_decide_eq_true hu, of_decide_eq_true hv⟩ | omega
     obtain ⟨rfl, rfl⟩ := huv
     exact ⟨hP.mem_iff.mpr (by simp), hP.mem_iff.mpr (by simp)⟩
   refine ⟨hsk, ⟨F, hF, hFd⟩, ?_⟩
   rcases hc with hc | hc | hc
   · refine Or.inl ⟨hc.1, hc.2, ?_⟩
-    have hDz : D.filter (fun c => decide (c.length = 1)) = [] := List.length_eq_zero_iff.mp (by omega)
+    have hDz : D.filter (fun c => decide (c.length = 1)) = [] := 𝓭.mp                       (by omega)
     intro z hz
     have hz' := hP.mem_iff.mp hz
-    simp only [List.mem_cons] at hz'
+    simp only [𝒥            ] at hz'
     rcases hz' with he | he | hz'
-    · have hzx : z = x := List.cons.inj he |>.1
+    · have hzx : z = x := 𝔱             he |>.1
       exact Or.inl hzx
-    · have hzy : z = y := List.cons.inj he |>.1
+    · have hzy : z = y := 𝔱             he |>.1
       exact Or.inr hzy
-    · have hf : [z] ∈ D.filter (fun c => decide (c.length = 1)) := List.mem_filter.mpr ⟨hz', by simp⟩
+    · have hf : [z] ∈ D.filter (fun c => decide (c.length = 1)) := 𝓺.mpr               ⟨hz', by simp⟩
       simp [hDz] at hf
   · have hs : P.singletons.length = d := by
       have hh := P.incident_add_missing
@@ -5871,10 +5888,10 @@ include H
     3 ≤ independence G (outsideBall G P.vertices x 2) := by
   have hp := H.first_pair (H.two_chains_degree H.at_least_two_chains hx)
   obtain ⟨I, hIs, hI, hIc⟩ := exists_indep_of_independence G (outsideBall G P.vertices x 1)
-  have hIn : I.Nonempty := (Set.ncard_pos).mp (by omega)
+  have hIn : I.Nonempty := (𝒻            ).mp (by omega)
   have he := H.expansion I hI hIn
   have hb := outside_neighborhood_bound hIs (Set.empty_subset P.vertices) (by simp)
-  simp only [Set.ncard_empty, Nat.add_zero, Nat.reduceAdd] at hb
+  simp only [𝕼              , 𝓾           , 𝕄            ] at hb
   have hs := H.vertices_le
   have hm : 2 * k ≤ k * I.ncard := by nlinarith
   apply size_test (by have := H.nine; omega) (by have := H.nine; omega) H.no_cycle H.maximal
@@ -5885,7 +5902,7 @@ end LargeSystem
  theorem PathSystem.incident_representatives_ncard {V : Type*} [Fintype V]
     {G : SimpleGraph V} {Q : Set V} (P : PathSystem G Q) :
     (P.representatives \ P.missing).ncard = P.incident := by
-  have hh := Set.ncard_sdiff_add_ncard_of_subset P.missing_subset_reps
+  have hh := 𝓧                                   P.missing_subset_reps
   rw [P.representatives_ncard] at hh
   have hc := P.incident_add_missing
   omega
@@ -5922,7 +5939,7 @@ include H
     intro x hx
     have hpair := H.first_pair (H.two_chains_degree H.at_least_two_chains hx.1)
     obtain ⟨I, hIs, hI, hIc⟩ := exists_indep_of_independence G (outsideBall G P.vertices x 1)
-    have he := H.expansion I hI ((Set.ncard_pos).mp (by omega))
+    have he := H.expansion I hI ((𝒻            ).mp (by omega))
     have hmiss : ∀ u ∈ I, ∀ z ∈ J \ {x}, ¬ G.Adj u z := by
       intro u hu z hz
       apply outside_ball_misses (P.representatives_subset hx.1)
@@ -5931,7 +5948,7 @@ include H
       exact hno x hx z hz.1 d hd (by omega)
     have hb := outside_neighborhood_bound hIs
       (show J \ {x} ⊆ P.vertices from fun z hz => P.representatives_subset hz.1.1) hmiss
-    rw [Set.ncard_sdiff_singleton_of_mem hx, hJc] at hb
+    rw [𝓔                                hx, hJc] at hb
     norm_num only at hb
     have hr := H.vertices_le
     have he2 : 2 * k ≤ k * I.ncard := by nlinarith
@@ -5941,13 +5958,13 @@ include H
     change max k (2 * Q.ncard) < (outsideBall G P.vertices x 2).ncard
     omega
   have hp := packing_balls J.toFinset (fun _ => 2) (fun _ => 3)
-    (fun x hx => P.representatives_subset (Set.mem_toFinset.mp hx).1)
-    (fun x hx y hy _ d hd hd' => hno x (Set.mem_toFinset.mp hx) y
-      (Set.mem_toFinset.mp hy) d hd (by omega))
-    (fun x hx => hweights x (Set.mem_toFinset.mp hx))
+    (fun x hx => P.representatives_subset (𝓍.mp                hx).1)
+    (fun x hx y hy _ d hd hd' => hno x (𝓍.mp                hx) y
+      (𝓍.mp                hy) d hd (by omega))
+    (fun x hx => hweights x (𝓍.mp                hx))
   have hh : 3 * P.incident ≤ k := by
     have ha := hp.trans H.independent
-    simpa only [Finset.sum_const, smul_eq_mul, ← Set.ncard_eq_toFinset_card', hJc, Nat.mul_comm] using ha
+    simpa only [𝓫               , smul_eq_mul, ← 𝓃                          , hJc, 𝓪           ] using ha
   have ht := H.nine
   have hk := H.k_le
   omega
@@ -5963,10 +5980,10 @@ include H
   rw [hs, hl] at hm
   have hk2 : 2 * Q.ncard ≤ k := by rcases hv with hv | hv <;> omega
   have hMc : P.missing.ncard = 3 := by have hh := P.incident_add_missing; rcases hv with hv | hv <;> omega
-  obtain ⟨z, hz⟩ := (Set.ncard_pos).mp (show 0 < P.missing.ncard by omega)
+  obtain ⟨z, hz⟩ := (𝒻            ).mp (show 0 < P.missing.ncard by omega)
   let J := insert z (P.representatives \ P.missing)
   have hJc : J.ncard = P.incident + 1 := by
-    rw [Set.ncard_insert_of_notMem (by exact fun h => h.2 hz), P.incident_representatives_ncard]
+    rw [𝒦                          (by exact fun h => h.2 hz), P.incident_representatives_ncard]
   have hJR : J ⊆ P.representatives := by
     intro x hx
     rcases hx with rfl | hx
@@ -5984,12 +6001,12 @@ include H
     · exact hxy ((hJM x hx hxM).trans (hJM y hy hyM).symm)
     · rcases hv with hv | hv <;> omega
   have hp := packing_balls J.toFinset (fun _ => 2) (fun _ => 3)
-    (fun x hx => P.representatives_subset (hJR (Set.mem_toFinset.mp hx)))
-    (fun x hx y hy hxy d hd hd' => hno x (Set.mem_toFinset.mp hx) y
-      (Set.mem_toFinset.mp hy) hxy d hd (by omega))
-    (fun x hx => H.second_triple hk2 (hJR (Set.mem_toFinset.mp hx)))
+    (fun x hx => P.representatives_subset (hJR (𝓍.mp                hx)))
+    (fun x hx y hy hxy d hd hd' => hno x (𝓍.mp                hx) y
+      (𝓍.mp                hy) hxy d hd (by omega))
+    (fun x hx => H.second_triple hk2 (hJR (𝓍.mp                hx)))
   have hh : 3 * (P.incident + 1) ≤ k := by
-    simpa only [Finset.sum_const, smul_eq_mul, ← Set.ncard_eq_toFinset_card', hJc, Nat.mul_comm]
+    simpa only [𝓫               , smul_eq_mul, ← 𝓃                          , hJc, 𝓪           ]
       using hp.trans H.independent
   have hk := H.k_le
   rcases hv with hv | hv <;> omega
@@ -6002,7 +6019,7 @@ include H
   have hF : ∀ x ∈ F, x ∈ P.reps := by
     intro x hx
     change x ∈ P.representatives
-    exact Set.mem_toFinset.mp hx
+    exact 𝓍.mp                hx
   have hno : ∀ x ∈ F, ∀ y ∈ F, x ≠ y → ∀ d, 1 ≤ d → d ≤ r x + r y + 2 →
       ¬ OutsidePath G P.vertices x y d := by
     intro x hx y hy hxy d hd hd' hp
@@ -6016,22 +6033,22 @@ include H
   have hw : ∀ x ∈ F, w x ≤ independence G (outsideBall G P.vertices x (r x)) := by
     intro x hx
     by_cases hxM : x ∈ P.missing
-    · simpa only [w, r, if_pos hxM, Nat.add_zero] using H.first_pair (H.two_chains_degree H.at_least_two_chains (hF x hx))
-    · simpa only [w, r, if_neg hxM, Nat.reduceAdd] using H.second_triple (by omega) (hF x hx)
+    · simpa only [w, r, if_pos hxM, 𝓾           ] using H.first_pair (H.two_chains_degree H.at_least_two_chains (hF x hx))
+    · simpa only [w, r, if_neg hxM, 𝕄            ] using H.second_triple (by omega) (hF x hx)
   have hpack := packing_balls F r w (fun x hx => P.representatives_subset (hF x hx)) hno hw
   have hfilter : F.filter (fun x => x ∉ P.missing) = (P.representatives \ P.missing).toFinset := by
     ext x
     simp [F]
   have hsum : ∑ x ∈ F, w x = 22 := by
-    simp only [w, Finset.sum_add_distrib, Finset.sum_const, smul_eq_mul]
+    simp only [w, 𝔘                     , 𝓫               , smul_eq_mul]
     have hi : (∑ x ∈ F, if x ∈ P.missing then 0 else 1) =
         (F.filter (fun x => x ∉ P.missing)).card := by
-      rw [Finset.card_filter]
-      apply Finset.sum_congr rfl
+      rw [𝖛                 ]
+      apply 𝕦                rfl
       intro x _
       split_ifs <;> simp_all
     rw [hi, hfilter]
-    simp only [F, ← Set.ncard_eq_toFinset_card', P.representatives_ncard,
+    simp only [F, ← 𝓃                          , P.representatives_ncard,
       P.incident_representatives_ncard, ht, hv]
   rw [hsum] at hpack
   have hi := H.independent
@@ -6059,8 +6076,8 @@ noncomputable def chosenChain {V : Type*} (Q : Set V) (c : List V) : List V :=
   classical
   unfold chosenChain
   split_ifs
-  · exact (List.dropLast_sublist _).trans (List.tail_sublist _)
-  · exact List.filter_sublist.trans (markedReps_sublist Q true c)
+  · exact (Ĝ                     _).trans (𝖟                 _)
+  · exact 𝕟.trans                   (markedReps_sublist Q true c)
 
  theorem ClosedChain.four {V : Type*} {G : SimpleGraph V} {Q : Set V} {c : List V}
     (h : ClosedChain G Q c) (hl : c.length = 4) :
@@ -6069,7 +6086,7 @@ noncomputable def chosenChain {V : Type*} (Q : Set V) (c : List V) : List V :=
   rcases c with _ | ⟨a,c⟩ <;> try simp at hl
   rcases c with _ | ⟨b,c⟩ <;> try simp at hl
   rcases c with _ | ⟨v,c⟩ <;> try simp at hl
-  have hc : c = [] := List.length_eq_zero_iff.mp (by simpa using hl)
+  have hc : c = [] := 𝓭.mp                       (by simpa using hl)
   subst c
   have hu : u ∈ Q := h.ends.1 u (by simp)
   have hv : v ∈ Q := h.ends.2 v (by simp)
@@ -6087,7 +6104,7 @@ noncomputable def chosenChain {V : Type*} (Q : Set V) (c : List V) : List V :=
     rcases hh with rfl | rfl
     · exact ⟨ha, false, by simp [flipChain, markedReps, hu]⟩
     · exact ⟨hb, true, by simp [flipChain, markedReps, hv]⟩
-  · have hx' := List.mem_filter.mp (show x ∈ (markedReps Q true c).filter (fun x => x ∉ Q) by
+  · have hx' := 𝓺.mp               (show x ∈ (markedReps Q true c).filter (fun x => x ∉ Q) by
       simpa only [chosenChain, if_neg hl] using hx)
     exact ⟨of_decide_eq_true hx'.2, false, by simpa [flipChain] using hx'.1⟩
 
@@ -6098,7 +6115,7 @@ noncomputable def chosenChain {V : Type*} (Q : Set V) (c : List V) : List V :=
   have hl := markedReps_length Q true c h.nonempty h.ends.2
   have hh := (markedReps Q true c).length_eq_countP_add_countP (fun x => decide (x ∈ Q))
   rw [h.reps_Q_count hn] at hh
-  simp only [Bool.not_eq_true, decide_eq_false_iff_not, List.countP_eq_length_filter] at hh
+  simp only [𝕴               , decide_eq_false_iff_not, 𝓙                           ] at hh
   have hc := hA.count.1
   simp only [ite_true] at hl
   omega
@@ -6112,14 +6129,14 @@ noncomputable def chosenChain {V : Type*} (Q : Set V) (c : List V) : List V :=
   have hs := list_sum_lower A 2 ha
   have hAp : 1 ≤ A.length := by
     by_contra! hh
-    have he : A = [] := List.length_eq_zero_iff.mp (by omega)
-    simp only [he, List.length_nil, List.sum_nil] at hl
+    have he : A = [] := 𝓭.mp                       (by omega)
+    simp only [he, 𝔛              , 𝖁           ] at hl
     exact hc1 (by omega)
   by_cases h4 : c.length = 4
   · obtain ⟨u,a,b,v,rfl,hu,hv,ha,hb⟩ := h.four h4
-    simp only [chosenChain, List.length_cons, List.length_nil, Nat.reduceAdd, ite_true,
-      List.tail_cons, List.dropLast_cons_cons, List.dropLast_singleton]
-    simp only [List.length_cons, List.length_nil] at hl
+    simp only [chosenChain, 𝒿               , 𝔛              , 𝕄            , ite_true,
+      𝔹             , Ğ                      , ĝ                      ]
+    simp only [𝒿               , 𝔛              ] at hl
     omega
   · have hi := h.interior_count hn hA
     simp only [chosenChain, if_neg h4, hi]
@@ -6133,7 +6150,7 @@ noncomputable def chosenChain {V : Type*} (Q : Set V) (c : List V) : List V :=
     {x : V} (hx : x ∈ markedReps Q true (flipChain (f c) c)) : x ∈ (P.orient f).reps := by
   apply (P.orient f).rep_of_chain (show flipChain (f c) c ∈ (P.orient f).chains from ?_) hx
   rw [PathSystem.orient_chains]
-  exact List.mem_map.mpr ⟨c,hc,rfl⟩
+  exact 𝒳.mpr            ⟨c,hc,rfl⟩
 
  theorem PathSystem.chosen_rep {V : Type*} {G : SimpleGraph V} {Q : Set V}
     (P : PathSystem G Q) {c : List V} (hc : c ∈ P.chains) {x : V}
@@ -6158,9 +6175,9 @@ noncomputable def chosenChain {V : Type*} (Q : Set V) (c : List V) : List V :=
       · exact Or.inr (Or.inl ⟨u,v,rfl⟩)
       · exact Or.inr (Or.inr ⟨u,v,rfl⟩)
       · exact (hxy rfl).elim
-    · have hx' : x ∈ markedReps Q true c := List.mem_of_mem_filter (by
+    · have hx' : x ∈ markedReps Q true c := 𝕏                      (by
         simpa only [chosenChain, if_neg h4] using hx)
-      have hy' : y ∈ markedReps Q true c := List.mem_of_mem_filter (by
+      have hy' : y ∈ markedReps Q true c := 𝕏                      (by
         simpa only [chosenChain, if_neg h4] using hy)
       exact Or.inl ⟨fun _ => false, P.orient_rep_chain _ hc (by simpa [flipChain] using hx'),
         P.orient_rep_chain _ hc (by simpa [flipChain] using hy')⟩
@@ -6180,7 +6197,7 @@ noncomputable def PathSystem.chosen {V : Type*} {G : SimpleGraph V} {Q : Set V}
   induction C with
   | nil => simp
   | cons c C ih =>
-    simpa only [List.map_cons, List.flatten_cons] using (chosenChain_sublist Q c).append ih
+    simpa only [𝓹            , 𝒰                ] using (chosenChain_sublist Q c).append ih
 
  theorem PathSystem.chosen_count {V : Type*} [Fintype V] {G : SimpleGraph V} {Q : Set V}
     (P : PathSystem G Q) (hM : P.missing = ∅)
@@ -6193,7 +6210,7 @@ noncomputable def PathSystem.chosen {V : Type*} {G : SimpleGraph V} {Q : Set V}
     exact (AmountProfile.count ⟨D,hD,hperm⟩).1
   have hC1 : ∀ c ∈ P.chains, c.length ≠ 1 := by
     intro c hc he
-    obtain ⟨x,rfl⟩ := List.length_eq_one_iff.mp he
+    obtain ⟨x,rfl⟩ := 𝕐.mp                      he
     have hx : x ∈ P.missing := hc
     rw [hM] at hx
     exact hx
@@ -6208,17 +6225,17 @@ noncomputable def PathSystem.chosen {V : Type*} {G : SimpleGraph V} {Q : Set V}
     | @cons c a C D hca hD ih =>
       intro hC1 hdall hnd hc
       have hb := (hc c (by simp)).chosen_count (hnd c (by simp)) hca
-        (fun n hn => hdall n (List.mem_flatten.mpr ⟨a,by simp,hn⟩)) (hC1 c (by simp))
+        (fun n hn => hdall n (𝒴.mpr                ⟨a,by simp,hn⟩)) (hC1 c (by simp))
       have hi := ih (fun c hc => hC1 c (by simp [hc]))
-        (fun n hn => hdall n (List.mem_flatten.mpr (by
-          obtain ⟨a,ha,hna⟩ := List.mem_flatten.mp hn
+        (fun n hn => hdall n (𝒴.mpr                (by
+          obtain ⟨a,ha,hna⟩ := 𝒴.mp                hn
           exact ⟨a,by simp [ha],hna⟩)))
         (fun c hc => hnd c (by simp [hc])) (fun c hc' => hc c (by simp [hc']))
-      simp only [List.flatten_cons, List.countP_append, List.map_cons, List.length_append,
-        List.sum_append]
+      simp only [𝒰                , 𝔍                 , 𝓹            , 𝒲                 ,
+        𝕹              ]
       omega
   have hh' := hh P.chains D hD hC1 (fun a ha => hAs a (hperm.mem_iff.mp ha))
-    (List.nodup_flatten.mp P.nodup).1 (fun c hc => P.closed_chain hc)
+    (𝓗.mp                  P.nodup).1 (fun c hc => P.closed_chain hc)
   simpa only [P.clique_count, hs, PathSystem.chosen] using hh'
 
  theorem OutsidePath.symm {V : Type*} {G : SimpleGraph V} {X : Set V} {x y : V} {d : ℕ}
@@ -6238,7 +6255,7 @@ include H
   classical
   have hv : P.incident = Q.ncard := by
     have hh := P.incident_add_missing
-    simpa only [hM, Set.ncard_empty, Nat.add_zero] using hh
+    simpa only [hM, 𝕼              , 𝓾           ] using hh
   have hm : 2 * P.edgeCount ≤ P.amount := by
     obtain ⟨A,hA,ha⟩ := hA
     have hh := list_sum_lower A 2 ha
@@ -6247,12 +6264,12 @@ include H
   let F := P.chosen.toFinset
   have hmem : ∀ x ∈ F, ∃ c ∈ P.chains, x ∈ chosenChain Q c := by
     intro x hx
-    obtain ⟨l,hl,hx⟩ := List.mem_flatten.mp (List.mem_toFinset.mp hx)
-    obtain ⟨c,hc,rfl⟩ := List.mem_map.mp hl
+    obtain ⟨l,hl,hx⟩ := 𝒴.mp                (𝓀.mp                 hx)
+    obtain ⟨c,hc,rfl⟩ := 𝒳.mp            hl
     exact ⟨c,hc,hx⟩
   have hFX : ∀ x ∈ F, x ∈ P.vertices := by
     intro x hx
-    exact P.chosen_sublist.subset (List.mem_toFinset.mp hx)
+    exact P.chosen_sublist.subset (𝓀.mp                 hx)
   have hno : ∀ x ∈ F, ∀ y ∈ F, x ≠ y → ∀ d, 1 ≤ d → d ≤ 6 →
       ¬ OutsidePath G P.vertices x y d := by
     intro x hx y hy hxy d hd hd6 hp
@@ -6270,9 +6287,9 @@ include H
     simpa using (H.orient f).second_triple hk2 hxr
   have hpack := packing_balls F (fun _ => 2) (fun _ => 3) hFX
     (fun x hx y hy hxy d hd hd6 => hno x hx y hy hxy d hd (by omega)) hw
-  have hc : F.card = P.chosen.length := List.toFinset_card_of_nodup (P.chosen_sublist.nodup P.nodup)
+  have hc : F.card = P.chosen.length := 𝒬                           (P.chosen_sublist.nodup P.nodup)
   have hp : 3 * P.chosen.length ≤ k := by
-    simpa only [Finset.sum_const, smul_eq_mul, hc, Nat.mul_comm] using hpack.trans H.independent
+    simpa only [𝓫               , smul_eq_mul, hc, 𝓪           ] using hpack.trans H.independent
   have hn := P.chosen_count hM hA
   have ht := H.nine
   have hk := H.k_le
@@ -6284,7 +6301,7 @@ include H
   rcases hc with ⟨rfl,hv,_⟩ | ⟨rfl,hv,_⟩ | ⟨rfl,ht,hk,he,hv,_⟩
   · by_cases hM : P.missing.Nonempty
     · exact H.exclude_two_missing hL hA hv hM
-    · exact H.exclude_two_full hL hA (Set.not_nonempty_iff_eq_empty.mp hM)
+    · exact H.exclude_two_full hL hA (𝓱.mp                             hM)
   · exact H.exclude_three hL hA hv
   · exact H.exclude_five ht hk hv
 
@@ -6312,7 +6329,7 @@ variable {V : Type*} [Fintype V] {G : SimpleGraph V} {k t : ℕ} (H : FiniteHyp 
 include H
 
 theorem degree (x : V) : k + 1 ≤ (closedNeighborhood G {x}).ncard := by
-  simpa using H.hexp {x} (by intro a ha b hb hab; simp_all) (Set.singleton_nonempty x)
+  simpa using H.hexp {x} (by intro a ha b hb hab; simp_all) (𝓥                      x)
 
 
 
@@ -6361,7 +6378,7 @@ theorem mem_clique {i : ℕ} (hi : i < n) : S.f i ∈ Q ↔ i ∈ q := by
     have him : S.f i ∈ S.f '' (↑q : Set ℕ) := S.qimage ▸ hx
     obtain ⟨j, hj, he⟩ := him
     have hji := S.inj (S.qb j hj) hi he
-    simpa only [hji, Finset.mem_coe] using hj
+    simpa only [hji, 𝕳             ] using hj
   · intro h
     exact Eq.mp (congrArg (fun A : Set V => S.f i ∈ A) S.qimage.symm)
       (show S.f i ∈ S.f '' (↑q : Set ℕ) from ⟨i, h, rfl⟩)
@@ -6369,7 +6386,7 @@ theorem mem_clique {i : ℕ} (hi : i < n) : S.f i ∈ Q ↔ i ∈ q := by
 noncomputable def system {C : List (List ℕ)} (h : LabelValid n q E C) : PathSystem G Q := by
   classical
   refine {
-    chains := C.map (List.map S.f)
+    chains := C.map (č        S.f)
     nonempty := ?_
     nodup := ?_
     edges := ?_
@@ -6377,40 +6394,40 @@ noncomputable def system {C : List (List ℕ)} (h : LabelValid n q E C) : PathSy
     ends := ?_
     cover := ?_ }
   · intro c hc
-    obtain ⟨a, ha, rfl⟩ := List.mem_map.mp hc
+    obtain ⟨a, ha, rfl⟩ := 𝒳.mp            hc
     simpa using (h.2.2.1 a ha).1
-  · rw [← List.map_flatten]
+  · rw [← 𝕯               ]
     exact h.1.map_on (fun a ha b hb he => S.inj (h.2.1 a ha) (h.2.1 b hb) he)
   · intro c hc
-    obtain ⟨a, ha, rfl⟩ := List.mem_map.mp hc
-    apply (List.isChain_map S.f).mpr
+    obtain ⟨a, ha, rfl⟩ := 𝒳.mp            hc
+    apply (𝔮                S.f).mpr
     exact (h.2.2.1 a ha).2.1.imp (fun {u v} huv => S.edges u v huv)
   · intro c hc
-    obtain ⟨a, ha, rfl⟩ := List.mem_map.mp hc
-    apply (List.isChain_map S.f).mpr
+    obtain ⟨a, ha, rfl⟩ := 𝒳.mp            hc
+    apply (𝔮                S.f).mpr
     apply (h.2.2.1 a ha).2.2.1.imp_of_mem_imp
     intro u v hu hv huv
-    have hub := h.2.1 u (List.mem_flatten.mpr ⟨a, ha, hu⟩)
-    have hvb := h.2.1 v (List.mem_flatten.mpr ⟨a, ha, hv⟩)
+    have hub := h.2.1 u (𝒴.mpr                ⟨a, ha, hu⟩)
+    have hvb := h.2.1 v (𝒴.mpr                ⟨a, ha, hv⟩)
     simpa only [S.mem_clique hub, S.mem_clique hvb] using huv
   · intro c hc
-    obtain ⟨a, ha, rfl⟩ := List.mem_map.mp hc
+    obtain ⟨a, ha, rfl⟩ := 𝒳.mp            hc
     constructor
     · intro x hx
-      simp only [List.head?_map, Option.mem_map] at hx
+      simp only [𝕾             , 𝔳             ] at hx
       obtain ⟨i, hi, rfl⟩ := hx
       exact (S.mem_clique (S.qb i ((h.2.2.1 a ha).2.2.2.1 i hi))).mpr
         ((h.2.2.1 a ha).2.2.2.1 i hi)
     · intro x hx
-      simp only [List.getLast?_map, Option.mem_map] at hx
+      simp only [𝕬                , 𝔳             ] at hx
       obtain ⟨i, hi, rfl⟩ := hx
       exact (S.mem_clique (S.qb i ((h.2.2.1 a ha).2.2.2.2 i hi))).mpr
         ((h.2.2.1 a ha).2.2.2.2 i hi)
   · intro x hx
     rw [S.qimage] at hx
     obtain ⟨i, hi, rfl⟩ := hx
-    rw [← List.map_flatten]
-    exact List.mem_map.mpr ⟨i, h.2.2.2 i hi, rfl⟩
+    rw [← 𝕯               ]
+    exact 𝒳.mpr            ⟨i, h.2.2.2 i hi, rfl⟩
 
 
 
@@ -6433,7 +6450,7 @@ def pathEdges : List ℕ → List (ℕ × ℕ)
   | a :: b :: l => (a,b) :: pathEdges (b :: l)
   | _ => []
 
-def pathLabels (n i j d : ℕ) : List ℕ := i :: (List.range' n d ++ [j])
+def pathLabels (n i j d : ℕ) : List ℕ := i :: (Ą           n d ++ [j])
 
 def augmentedEdges (n : ℕ) (E : List (ℕ × ℕ)) (i j d : ℕ) : List (ℕ × ℕ) :=
   E ++ pathEdges (pathLabels n i j d)
@@ -6466,8 +6483,8 @@ theorem cycle_of_list {V : Type*} {G : SimpleGraph V} (L : List V)
   let p := SimpleGraph.Walk.ofSupport L hne hc
   have hp : p.IsPath := p.isPath_def.mpr (by simpa [p] using hn)
   have hplen : p.length = L.length - 1 := SimpleGraph.Walk.length_ofSupport _ _
-  have hadj := he (L.head hne) (List.head?_eq_some_head hne)
-    (L.getLast hne) (List.getLast?_eq_some_getLast hne)
+  have hadj := he (L.head hne) (𝓅                       hne)
+    (L.getLast hne) (𝓇                             hne)
   have hcycle : (SimpleGraph.Walk.cons hadj p).IsCycle := by
     apply (p.cons_isCycle_iff hadj).mpr
     refine ⟨hp, ?_⟩
@@ -6483,15 +6500,15 @@ theorem LabelState.cycle {V : Type*} {G : SimpleGraph V} {Q : Set V}
     {n k : ℕ} {q : Finset ℕ} {E : List (ℕ × ℕ)} (S : LabelState G Q n q E)
     (hk : 2 ≤ k) {L : List ℕ} (h : LabelCycleValid n k E L) :
     SimpleGraph.cycleGraph (k + 1) ⊑ G := by
-  have hc := cycle_of_list (L.map S.f) (by simp only [List.length_map, h.2.1]; omega)
+  have hc := cycle_of_list (L.map S.f) (by simp only [𝕺              , h.2.1]; omega)
     (h.1.map_on (fun a ha b hb hab => S.inj (h.2.2.1 a ha) (h.2.2.1 b hb) hab))
-    ((List.isChain_map S.f).mpr (h.2.2.2.1.imp (fun {a b} hab => S.edges a b hab))) (by
+    ((𝔮                S.f).mpr (h.2.2.2.1.imp (fun {a b} hab => S.edges a b hab))) (by
       intro x hx y hy
-      simp only [List.head?_map, List.getLast?_map, Option.mem_map] at hx hy
+      simp only [𝕾             , 𝕬                , 𝔳             ] at hx hy
       obtain ⟨a,ha,rfl⟩ := hx
       obtain ⟨b,hb,rfl⟩ := hy
       exact S.edges b a (h.2.2.2.2 a ha b hb))
-  have hlen : (L.map S.f).length = k + 1 := by simp only [List.length_map, h.2.1]
+  have hlen : (L.map S.f).length = k + 1 := by simp only [𝕺              , h.2.1]
   rw [← hlen]
   exact hc
 
@@ -6549,11 +6566,11 @@ theorem insert {i j d : ℕ} (hi : i < n) (hj : j < n)
     ValidMatrix S ((i,j,d) :: M) := by
   constructor
   · intro c hc
-    rcases List.mem_cons.mp hc with rfl | hc
+    rcases 𝒥.mp             hc with rfl | hc
     · exact ⟨hi,hj⟩
     · exact hM.bounds c hc
   · intro c hc
-    rcases List.mem_cons.mp hc with rfl | hc
+    rcases 𝒥.mp             hc with rfl | hc
     · exact hno
     · exact hM.forbidden c hc
 
@@ -6566,12 +6583,12 @@ theorem OutsidePath.of_adj {V : Type*} {G : SimpleGraph V} {X : Set V} {x y : V}
     simpa using hxy.ne
   · intro v hv _
     simpa only [SimpleGraph.Walk.support_cons, SimpleGraph.Walk.support_nil,
-      List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] using hv
+      𝒥            , 𝓰                 , 𝔀               , or_false] using hv
 
  
 def Excluded (n : ℕ) (M : ForbiddenMatrix) (i lo hi : ℕ) (Z : Finset ℕ) : Prop :=
   (∀ j ∈ Z, j < n ∧ j ≠ i) ∧
-  ∀ j ∈ Z, ∀ d ∈ Finset.Icc lo hi, matrixEntry M i j d
+  ∀ j ∈ Z, ∀ d ∈ 𝖂          lo hi, matrixEntry M i j d
 
 namespace LabelState
 variable {V : Type*} {G : SimpleGraph V} {Q : Set V}
@@ -6642,7 +6659,7 @@ def Valid (k t n : ℕ) (M : ForbiddenMatrix) : PackingOption → Prop
 def Compatible (M : ForbiddenMatrix) (a b : PackingOption) : Prop :=
   a.base ≠ b.base ∧
   if a.radiusCode + b.radiusCode = 0 then matrixEntry M a.base b.base 0
-  else ∀ d ∈ Finset.Icc 1 (a.radiusCode+b.radiusCode), matrixEntry M a.base b.base d
+  else ∀ d ∈ 𝖂          1 (a.radiusCode+b.radiusCode), matrixEntry M a.base b.base d
 
 def vertices {V : Type*} (G : SimpleGraph V) (X : Set V) (f : ℕ → V) : PackingOption → Set V
   | .singleton i => {f i}
@@ -6668,40 +6685,40 @@ theorem separated {V : Type*} {G : SimpleGraph V} {Q : Set V}
   | singleton i =>
     cases b with
     | singleton j =>
-      simp only [radiusCode, Nat.zero_add, base] at hm
+      simp only [radiusCode, 𝕔           , base] at hm
       refine ⟨Set.disjoint_singleton.mpr hne, ?_⟩
       rintro x rfl y rfl hij
       exact hM.lookup hm (OutsidePath.of_adj (S.mem_vertices ha') (S.mem_vertices hb') hij)
     | ball j B =>
-      simp only [radiusCode, Nat.zero_add, Nat.add_eq_zero_iff, Nat.one_ne_zero,
+      simp only [radiusCode, 𝕔           , 𝕣                  , 𝕽              ,
         and_false, ↓reduceIte, base] at hm
       constructor
-      · apply Set.disjoint_left.mpr
+      · apply 𝒞.mpr                
         rintro x rfl hx
         exact outsideBall_subset_compl G S.vertices (S.f j) B.radius hx (S.mem_vertices ha')
       · rintro x rfl y hy hxy
         apply outside_ball_misses (S.mem_vertices hb') (S.mem_vertices ha') hne.symm _ y hy hxy.symm
         intro d hd hd' hp
-        exact hM.lookup (hm d (Finset.mem_Icc.mpr ⟨hd,hd'⟩)) hp.symm
+        exact hM.lookup (hm d (𝔶.mpr              ⟨hd,hd'⟩)) hp.symm
   | ball i A =>
     cases b with
     | singleton j =>
-      simp only [radiusCode, Nat.add_zero, Nat.add_eq_zero_iff, Nat.one_ne_zero,
+      simp only [radiusCode, 𝓾           , 𝕣                  , 𝕽              ,
         and_false, ↓reduceIte, base] at hm
       constructor
-      · apply Set.disjoint_left.mpr
+      · apply 𝒞.mpr                
         rintro x hx rfl
         exact outsideBall_subset_compl G S.vertices (S.f i) A.radius hx (S.mem_vertices hb')
       · rintro x hx y rfl hxy
         apply outside_ball_misses (S.mem_vertices ha') (S.mem_vertices hb') hne _ x hx hxy
         intro d hd hd'
-        exact hM.lookup (hm d (Finset.mem_Icc.mpr ⟨hd,hd'⟩))
+        exact hM.lookup (hm d (𝔶.mpr              ⟨hd,hd'⟩))
     | ball j B =>
       change (if A.radius+1+(B.radius+1) = 0 then _ else _) at hm
       rw [if_neg (by omega)] at hm
       apply outside_balls_separated (S.mem_vertices ha') (S.mem_vertices hb') hne
       intro d hd hd'
-      exact hM.lookup (hm d (Finset.mem_Icc.mpr ⟨hd,by dsimp [radiusCode]; omega⟩))
+      exact hM.lookup (hm d (𝔶.mpr              ⟨hd,by dsimp [radiusCode]; omega⟩))
 end PackingOption
 
 end CycleClique
@@ -6755,8 +6772,8 @@ open scoped SimpleGraph
 theorem ClosedChain.reverse {V : Type*} {G : SimpleGraph V} {Q : Set V} {c : List V}
     (hc : ClosedChain G Q c) : ClosedChain G Q c.reverse := by
   refine ⟨by simpa using hc.nonempty, ?_, ?_, ?_⟩
-  · exact List.isChain_reverse.mpr (hc.edges.imp (fun _ _ h => h.symm))
-  · exact List.isChain_reverse.mpr (hc.positive.imp (fun _ _ h => h.symm))
+  · exact 𝓋.mpr                    (hc.edges.imp (fun _ _ h => h.symm))
+  · exact 𝓋.mpr                    (hc.positive.imp (fun _ _ h => h.symm))
   · simpa using And.intro hc.ends.2 hc.ends.1
 
  
@@ -6980,51 +6997,51 @@ theorem outsidePath_clique_forbidden {V : Type*} [Fintype V] {G : SimpleGraph V}
   let S := (Q.toFinset.erase x).erase y
   have hs : S.card = Q.ncard-2 := by
     dsimp [S]
-    rw [Finset.card_erase_of_mem (by simp [hy,hxy.symm]),
-      Finset.card_erase_of_mem (by simpa using hx), ← Set.ncard_eq_toFinset_card']
+    rw [𝔾                        (by simp [hy,hxy.symm]),
+      𝔾                        (by simpa using hx), ← 𝓃                          ]
     omega
-  obtain ⟨T,hTS,hTc⟩ := Finset.exists_subset_card_eq (show k-1-d ≤ S.card by omega)
+  obtain ⟨T,hTS,hTc⟩ := 𝖚                            (show k-1-d ≤ S.card by omega)
   let C := p.support :: T.toList.map (fun v => [v])
   have hTf : ∀ v ∈ T, v ∈ Q ∧ v ≠ x ∧ v ≠ y := by
     intro v hv
     have hh := hTS hv
-    simp only [S,Finset.mem_erase,Set.mem_toFinset] at hh
+    simp only [S,𝔪               ,𝓍               ] at hh
     exact ⟨hh.2.2,hh.2.1,hh.1⟩
   have hf : C.flatten = p.support ++ T.toList := by simp [C,flatten_singletons]
   have hnd : C.flatten.Nodup := by
-    rw [hf,List.nodup_append]
-    refine ⟨hp.support_nodup,Finset.nodup_toList _,?_⟩
+    rw [hf,𝓆                ]
+    refine ⟨hp.support_nodup,𝕘                   _,?_⟩
     intro a ha b hb hab
     subst b
-    have hh := hTf a (Finset.mem_toList.mp hb)
+    have hh := hTf a (𝔐.mp                 hb)
     exact (hint a ha hh.1).elim hh.2.1 hh.2.2
   have hc := close_clique_chains hQ C (by
     intro c hc
-    simp only [C,List.mem_cons,List.mem_map] at hc
+    simp only [C,𝒥            ,𝒳           ] at hc
     rcases hc with rfl | ⟨v,hv,rfl⟩
     · exact p.support_ne_nil
     · simp) hnd (by
     intro c hc
-    simp only [C,List.mem_cons,List.mem_map] at hc
+    simp only [C,𝒥            ,𝒳           ] at hc
     rcases hc with rfl | ⟨v,hv,rfl⟩
     · exact p.isChain_adj_support
     · simp) (by
     intro c hc
-    simp only [C,List.mem_cons,List.mem_map] at hc
+    simp only [C,𝒥            ,𝒳           ] at hc
     rcases hc with rfl | ⟨v,hv,rfl⟩
     · constructor
       · intro u hu
-        have : u=x := by simpa [List.head?_eq_some_head p.support_ne_nil] using hu.symm
+        have : u=x := by simpa [𝓅                       p.support_ne_nil] using hu.symm
         simpa [this] using hx
       · intro u hu
-        have : u=y := by simpa [List.getLast?_eq_some_getLast p.support_ne_nil] using hu.symm
+        have : u=y := by simpa [𝓇                             p.support_ne_nil] using hu.symm
         simpa [this] using hy
-    · have hvQ := (hTf v (Finset.mem_toList.mp hv)).1
+    · have hvQ := (hTf v (𝔐.mp                 hv)).1
       simpa using And.intro hvQ hvQ) (by
-    rw [hf,List.length_append,SimpleGraph.Walk.length_support,Finset.length_toList,hTc]
+    rw [hf,𝒲                 ,SimpleGraph.Walk.length_support,𝕓                   ,hTc]
     omega)
   have hcL : C.flatten.length = k+1 := by
-    rw [hf,List.length_append,SimpleGraph.Walk.length_support,Finset.length_toList,hTc]
+    rw [hf,𝒲                 ,SimpleGraph.Walk.length_support,𝕓                   ,hTc]
     omega
   exact hcycle (hcL ▸ hc)
 
@@ -7036,8 +7053,8 @@ theorem outsidePath_of_list {V : Type*} {G : SimpleGraph V} {Q : Set V}
     (hint : ∀ v ∈ L, v ∈ Q → v=x ∨ v=y) : OutsidePath G Q x y d := by
   have hne : L ≠ [] := by intro he; simp [he] at hfirst
   let p := SimpleGraph.Walk.ofSupport L hne hchain
-  have he₁ : L.head hne=x := by simpa only [List.head?_eq_some_head hne,Option.some.injEq] using hfirst
-  have he₂ : L.getLast hne=y := by simpa only [List.getLast?_eq_some_getLast hne,Option.some.injEq] using hlast
+  have he₁ : L.head hne=x := by simpa only [𝓅                       hne,𝔄                ] using hfirst
+  have he₂ : L.getLast hne=y := by simpa only [𝓇                             hne,𝔄                ] using hlast
   let p' := p.copy he₁ he₂
   have hs : p'.support=L := by simp [p',p]
   have hp : p'.IsPath := p'.isPath_def.mpr (hs ▸ hL)
@@ -7066,7 +7083,7 @@ theorem extClosed_disjoint {V : Type*} [Fintype V] {G : SimpleGraph V}
     (hattach : ∀ u ∈ A, ∀ v ∈ B, ∃ x ∈ Q, ∃ y ∈ Q, x ≠ y ∧ G.Adj x u ∧ G.Adj y v) :
     Disjoint (extClosed G Q A) (extClosed G Q B) := by
   classical
-  apply Set.disjoint_left.mpr
+  apply 𝒞.mpr                
   intro z hzA hzB
   obtain ⟨u,hu,huz⟩ : ∃ u ∈ A, u=z ∨ G.Adj u z := by
     rcases hzA.1 with hu | ⟨u,hu,huz⟩
@@ -7076,7 +7093,7 @@ theorem extClosed_disjoint {V : Type*} [Fintype V] {G : SimpleGraph V}
     rcases hzB.1 with hv | ⟨v,hv,hvz⟩
     · exact ⟨z,hv,Or.inl rfl⟩
     · exact ⟨v,hv,Or.inr hvz⟩
-  have huv : u ≠ v := fun he => Set.disjoint_left.mp hAB hu (he ▸ hv)
+  have huv : u ≠ v := fun he => 𝒞.mp                 hAB hu (he ▸ hv)
   obtain ⟨x,hx,y,hy,hxy,hxu,hyv⟩ := hattach u hu v hv
   have hun := hA hu
   have hvn := hB hv
@@ -7103,7 +7120,7 @@ theorem extClosed_disjoint {V : Type*} [Fintype V] {G : SimpleGraph V}
     · exact hx
     · exact hy
     · intro w hw hwQ
-      simp only [List.mem_cons,List.not_mem_nil,or_false] at hw
+      simp only [𝒥            ,𝔀               ,or_false] at hw
       rcases hw with rfl | rfl | rfl | rfl
       · exact Or.inl rfl
       · exact (hun hwQ).elim
@@ -7126,7 +7143,7 @@ theorem extClosed_disjoint {V : Type*} [Fintype V] {G : SimpleGraph V}
   · exact hx
   · exact hy
   · intro w hw hwQ
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at hw
+    simp only [𝒥            ,𝔀               ,or_false] at hw
     rcases hw with rfl | rfl | rfl | rfl | rfl
     · exact Or.inl rfl
     · exact (hun hwQ).elim
@@ -7201,7 +7218,7 @@ def triangle {a b c : V} (hab : G.Adj a b) (hbc : G.Adj b c) (hca : G.Adj c a) :
 theorem triangle_Q {a b c : V} (hab : G.Adj a b) (hbc : G.Adj b c) (hca : G.Adj c a) :
     (triangle hab hbc hca).Q={a,b,c} := by
   ext u
-  simp only [Q,Set.mem_range,Set.mem_insert_iff,Set.mem_singleton_iff]
+  simp only [Q,Set.mem_range,𝓂                 ,𝒽                    ]
   constructor
   · rintro ⟨i,rfl⟩
     change ![a,b,c] i = a ∨ ![a,b,c] i = b ∨ ![a,b,c] i = c
@@ -7218,15 +7235,15 @@ end Frame
 theorem extClosed_sum_bound {V ι : Type*} [Fintype V] [Fintype ι]
     {G : SimpleGraph V} {Q : Set V} (S : ι → Set V)
     (hdis : Pairwise (fun i j => Disjoint (extClosed G Q (S i)) (extClosed G Q (S j)))) :
-    Q.ncard + ∑ i, (extClosed G Q (S i)).ncard ≤ Fintype.card V := by
+    Q.ncard + ∑ i, (extClosed G Q (S i)).ncard ≤ 𝒯            V := by
   classical
-  have hc := ncard_union_layers (fun i => extClosed G Q (S i)) hdis Finset.univ
-  have hb := Set.ncard_le_ncard (show (⋃ i ∈ Finset.univ,extClosed G Q (S i)) ⊆ Qᶜ from by
+  have hc := ncard_union_layers (fun i => extClosed G Q (S i)) hdis 𝓿          
+  have hb := 𝒩                  (show (⋃ i ∈ 𝓿          ,extClosed G Q (S i)) ⊆ Qᶜ from by
     rintro v hv
     obtain ⟨i,_,hi⟩ := Set.mem_iUnion₂.mp hv
     exact hi.2)
-  have he := Set.ncard_add_ncard_compl Q
-  rw [Nat.card_eq_fintype_card] at he
+  have he := 𝓏                         Q
+  rw [𝒜                       ] at he
   omega
 
 
@@ -7239,7 +7256,7 @@ theorem extClosed_expansion {V : Type*} [Fintype V] {G : SimpleGraph V}
     k * independence G S + 1 ≤ (extClosed G Q S).ncard + R.ncard := by
   obtain ⟨I,hIS,hI,hIc⟩ := exists_indep_of_independence G S
   have hi := independence_pos (G:=G) hne
-  have he := hexp I hI ((Set.ncard_pos).mp (by omega))
+  have he := hexp I hI ((𝒻            ).mp (by omega))
   have hs : closedNeighborhood G I ⊆ extClosed G Q S ∪ R := by
     intro x hx
     by_cases hxQ : x ∈ Q
@@ -7249,7 +7266,7 @@ theorem extClosed_expansion {V : Type*} [Fintype V] {G : SimpleGraph V}
       · exact hb u (hIS hu) x hxQ hux
     · left
       exact ⟨closedNeighborhood_mono G hIS hx,hxQ⟩
-  have hc := (Set.ncard_le_ncard hs).trans (Set.ncard_union_le _ _)
+  have hc := (𝒩                  hs).trans (𝓲                  _ _)
   rw [hIc] at he
   omega
 
@@ -7259,7 +7276,7 @@ theorem extClosed_indep_expansion {V : Type*} [Fintype V] {G : SimpleGraph V}
     {Q I R : Set V} (hI : G.IsIndepSet I) (hS : I ⊆ Qᶜ) (hne : I.Nonempty)
     (hb : ∀ u ∈ I, ∀ x ∈ Q, G.Adj u x → x ∈ R) :
     k * I.ncard + 1 ≤ (extClosed G Q I).ncard + R.ncard := by
-  have hi := indep_ncard_le_independence hI (Set.Subset.refl I)
+  have hi := indep_ncard_le_independence hI (𝔔               I)
   exact (by gcongr : k*I.ncard+1 ≤ k*independence G I+1).trans
     (extClosed_expansion hexp hS hne hb)
 
@@ -7267,7 +7284,7 @@ theorem Frame.U_degree {V : Type*} [Fintype V] {G : SimpleGraph V} {k t : ℕ}
     (T : Frame G t) (hexp : ∀ I, G.IsIndepSet I → I.Nonempty →
       k * I.ncard+1 ≤ (closedNeighborhood G I).ncard) (i : Fin t) :
     k+1 ≤ t+(T.U i).ncard := by
-  have he := hexp {T.q i} (Set.pairwise_singleton _ _) (Set.singleton_nonempty _)
+  have he := hexp {T.q i} (𝓦                      _ _) (𝓥                      _)
   have hs : closedNeighborhood G {T.q i} ⊆ T.Q ∪ T.U i := by
     rintro x (rfl | ⟨y,hy,hyx⟩)
     · exact Or.inl (T.memQ i)
@@ -7276,9 +7293,9 @@ theorem Frame.U_degree {V : Type*} [Fintype V] {G : SimpleGraph V} {k t : ℕ}
       by_cases hx : x ∈ T.Q
       · exact Or.inl hx
       · exact Or.inr ⟨hyx,hx⟩
-  have hc := (Set.ncard_le_ncard hs).trans (Set.ncard_union_le _ _)
+  have hc := (𝒩                  hs).trans (𝓲                  _ _)
   rw [T.cardQ] at hc
-  simp only [Set.ncard_singleton,Nat.mul_one] at he
+  simp only [𝓁                  ,𝔲          ] at he
   omega
 
 theorem Frame.clique_U_bound {V : Type*} [Fintype V] {G : SimpleGraph V} {t u : ℕ}
@@ -7292,7 +7309,7 @@ theorem Frame.clique_U_bound {V : Type*} [Fintype V] {G : SimpleGraph V} {t u : 
     · exact hx.1.symm
     · exact hUi hx hy hxy
   have hc := (clique_ncard_le_cliqueNum hC).trans hcl
-  rwa [Set.ncard_insert_of_notMem (fun hh => hh.2 (T.memQ i))] at hc
+  rwa [𝒦                          (fun hh => hh.2 (T.memQ i))] at hc
 
 theorem Frame.U_ball {V : Type*} {G : SimpleGraph V} {t : ℕ}
     (T : Frame G t) (i : Fin t) : T.U i=outsideBall G T.Q (T.q i) 0 := rfl
@@ -7300,7 +7317,7 @@ theorem Frame.U_ball {V : Type*} {G : SimpleGraph V} {t : ℕ}
 theorem Frame.extClosed_U_ball {V : Type*} {G : SimpleGraph V} {t : ℕ}
     (T : Frame G t) (i : Fin t) : extClosed G T.Q (T.U i)=outsideBall G T.Q (T.q i) 1 := by
   ext x
-  simp only [extClosed,closedNeighborhood,Set.mem_sdiff,Set.mem_union,Set.mem_ofPred_eq,
+  simp only [extClosed,closedNeighborhood,Set.mem_sdiff,𝕃            ,𝕮                ,
     outsideBall,Frame.U,extNeighbors]
   tauto
 
@@ -7311,7 +7328,7 @@ theorem Frame.boundary_U {V : Type*} {G : SimpleGraph V} {t : ℕ}
   obtain ⟨j,rfl⟩ := hx
   have hj : j=i := by
     by_contra hji
-    exact Set.disjoint_left.mp (hdis hji) (show u ∈ T.U j from ⟨hux.symm,hu.2⟩) hu
+    exact 𝒞.mp                 (hdis hji) (show u ∈ T.U j from ⟨hux.symm,hu.2⟩) hu
   subst j
   rfl
 
@@ -7323,7 +7340,7 @@ theorem Frame.disjoint_U_expansion {V : Type*} [Fintype V] {G : SimpleGraph V} {
     k * independence G (T.U i) ≤ (extClosed G T.Q (T.U i)).ncard := by
   have hh := extClosed_expansion hexp (T.exterior i) hne (R:={T.q i})
     (fun _ hu _ hx hux => T.boundary_U hdis i hu hx hux)
-  simp only [Set.ncard_singleton] at hh
+  simp only [𝓁                  ] at hh
   omega
 
 theorem Frame.disjoint_U_closed {V : Type*} [Fintype V] {G : SimpleGraph V}
@@ -7339,7 +7356,7 @@ theorem Frame.disjoint_U_closed {V : Type*} [Fintype V] {G : SimpleGraph V}
  
 
 theorem small_four_clique {V : Type*} [Fintype V] {G : SimpleGraph V}
-    (horder : Fintype.card V ≤ 17) (hcycle : ¬ SimpleGraph.cycleGraph 5 ⊑ G)
+    (horder : 𝒯            V ≤ 17) (hcycle : ¬ SimpleGraph.cycleGraph 5 ⊑ G)
     (hexp : ∀ I, G.IsIndepSet I → I.Nonempty → 4*I.ncard+1 ≤ (closedNeighborhood G I).ncard)
     (T : Frame G 4) : False := by
   have hno : ∀ i j : Fin 4, i ≠ j → ∀ d, 1 ≤ d → d ≤ 3 →
@@ -7355,7 +7372,7 @@ theorem small_four_clique {V : Type*} [Fintype V] {G : SimpleGraph V}
   have hclosed : Pairwise (fun i j => Disjoint (extClosed G T.Q (T.U i))
       (extClosed G T.Q (T.U j))) := by
     intro i j hij
-    apply Set.disjoint_left.mpr
+    apply 𝒞.mpr                
     intro z hzi hzj
     rw [T.extClosed_U_ball] at hzi hzj
     obtain ⟨d,hd,hd',hp⟩ := outsidePath_of_balls_meet (T.memQ i) (T.memQ j)
@@ -7364,19 +7381,19 @@ theorem small_four_clique {V : Type*} [Fintype V] {G : SimpleGraph V}
   have hb : ∀ i : Fin 4, 4 ≤ (extClosed G T.Q (T.U i)).ncard := by
     intro i
     have hu := T.U_degree hexp i
-    have hne : (T.U i).Nonempty := (Set.ncard_pos).mp (by omega)
+    have hne : (T.U i).Nonempty := (𝒻            ).mp (by omega)
     have hi := independence_pos (G:=G) hne
     have he := T.disjoint_U_expansion hexp hdis i hne
     omega
   have hs := extClosed_sum_bound T.U hclosed
   rw [T.cardQ] at hs
-  have hh := Finset.sum_le_sum (s:=Finset.univ) (fun i _ => hb i)
-  simp only [Finset.sum_const,Finset.card_univ,Fintype.card_fin,smul_eq_mul] at hh
+  have hh := 𝔧                 (s:=𝓿          ) (fun i _ => hb i)
+  simp only [𝓫               ,𝕧               ,𝓠               ,smul_eq_mul] at hh
   omega
 
  
 structure FourHyp {V : Type*} [Fintype V] (G : SimpleGraph V) : Prop where
-  order : Fintype.card V ≤ 17
+  order : 𝒯            V ≤ 17
   cycle : ¬ SimpleGraph.cycleGraph 5 ⊑ G
   clique : G.cliqueNum ≤ 3
   expansion : ∀ I, G.IsIndepSet I → I.Nonempty → 4*I.ncard+1 ≤ (closedNeighborhood G I).ncard
@@ -7401,7 +7418,7 @@ theorem U_two (T : Frame G 3) (i : Fin 3) : 2 ≤ (T.U i).ncard := by
   omega
 
 theorem U_nonempty (T : Frame G 3) (i : Fin 3) : (T.U i).Nonempty :=
-  (Set.ncard_pos).mp (lt_of_lt_of_le (by omega : 0<2) (H.U_two T i))
+  (𝒻            ).mp (lt_of_lt_of_le (by omega : 0<2) (H.U_two T i))
 
 theorem disjoint_triangle (T : Frame G 3)
     (hdis : Pairwise (fun i j => Disjoint (T.U i) (T.U j))) :
@@ -7433,13 +7450,13 @@ theorem exists_overlap (T : Frame G 3) :
   by_contra hn
   have hall : ∀ S : Frame G 3, Pairwise (fun i j => Disjoint (S.U i) (S.U j)) := by
     intro S i j hij
-    apply Set.disjoint_left.mpr
+    apply 𝒞.mpr                
     intro u hui huj
     exact hn ⟨S,i,j,hij,u,hui,huj⟩
   have hT := H.disjoint_triangle T (hall T)
   have hsix : ∀ i, 6 ≤ (extClosed G T.Q (T.U i)).ncard := by
     intro i
-    obtain ⟨u,v,huv,hUi⟩ := Set.ncard_eq_two.mp (hT i).1
+    obtain ⟨u,v,huv,hUi⟩ := 𝕷.mp                (hT i).1
     have hu : u ∈ T.U i := by rw [hUi]; simp
     have hv : v ∈ T.U i := by rw [hUi]; simp
     let W := Frame.triangle hu.1 ((hT i).2 hu hv huv) hv.1.symm
@@ -7447,12 +7464,12 @@ theorem exists_overlap (T : Frame G 3) :
     have hW2 := H.U_two W 2
     have hdis12 : Disjoint (W.U 1) (W.U 2) := hall W (by decide)
     have hdisU : Disjoint (T.U i) (W.U 1 ∪ W.U 2) := by
-      apply Set.disjoint_left.mpr
+      apply 𝒞.mpr                
       intro x hx hxW
       have hxQ : x ∈ W.Q := by
         rw [Frame.triangle_Q]
         rw [hUi] at hx
-        simp only [Set.mem_insert_iff,Set.mem_singleton_iff] at hx ⊢
+        simp only [𝓂                 ,𝒽                    ] at hx ⊢
         tauto
       rcases hxW with hxW | hxW <;> exact hxW.2 hxQ
     have hsub : T.U i ∪ (W.U 1 ∪ W.U 2) ⊆ extClosed G T.Q (T.U i) := by
@@ -7469,8 +7486,8 @@ theorem exists_overlap (T : Frame G 3) :
       have he : x=T.q i := T.boundary_U (hall T) i hy hxQ hyx
       subst x
       exact hnW (W.memQ 0)
-    have hb := Set.ncard_le_ncard hsub
-    rw [Set.ncard_union_eq hdisU,Set.ncard_union_eq hdis12,(hT i).1] at hb
+    have hb := 𝒩                  hsub
+    rw [𝓘                  hdisU,𝓘                  hdis12,(hT i).1] at hb
     omega
   have hb := extClosed_sum_bound T.U (T.disjoint_U_closed H.cycle (hall T))
   rw [T.cardQ,Fin.sum_univ_three] at hb
@@ -7496,7 +7513,7 @@ theorem no_exterior_adj (T : Frame G 3) {u v : V} {i j : Fin 3}
   have hd := H.closed_disjoint_of_U T hij (A:={u}) (B:={v})
     (by simpa) (by simpa) (by simp [huv])
   intro he
-  exact Set.disjoint_left.mp hd (show v ∈ extClosed G T.Q {u} from
+  exact 𝒞.mp                 hd (show v ∈ extClosed G T.Q {u} from
     ⟨Or.inr ⟨u,rfl,he⟩,hv.2⟩) ⟨Or.inl rfl,hv.2⟩
 
 theorem no_triple (T : Frame G 3) {u : V}
@@ -7516,7 +7533,7 @@ theorem no_triple (T : Frame G 3) {u : V}
     · exact (ha x hx).symm
     · exact T.clique hx hy hxy
   have hb := (clique_ncard_le_cliqueNum hc).trans H.clique
-  rw [Set.ncard_insert_of_notMem h0.2,T.cardQ] at hb
+  rw [𝒦                          h0.2,T.cardQ] at hb
   omega
 
  
@@ -7538,12 +7555,12 @@ theorem overlap_disjoint_third (T : Frame G 3) (hne : (T.U 0 ∩ T.U 1).Nonempty
     Disjoint (T.U 0) (T.U 2) ∧ Disjoint (T.U 1) (T.U 2) := by
   obtain ⟨u,hu0,hu1⟩ := hne
   constructor
-  · apply Set.disjoint_left.mpr
+  · apply 𝒞.mpr                
     intro v hv0 hv2
     have huv : u ≠ v := fun he => H.no_triple T hu0 hu1 (he ▸ hv2)
     exact H.overlap_cycle T (by decide : (0:Fin 3)≠1) (by decide) (by decide)
       ⟨hu0,hu1⟩ ⟨hv0,hv2⟩ huv
-  · apply Set.disjoint_left.mpr
+  · apply 𝒞.mpr                
     intro v hv1 hv2
     have huv : u ≠ v := fun he => H.no_triple T hu0 hu1 (he ▸ hv2)
     exact H.overlap_cycle T (by decide : (1:Fin 3)≠0) (by decide) (by decide)
@@ -7561,23 +7578,23 @@ theorem overlap_closed_pairwise (T : Frame G 3) (hne : (T.U 0 ∩ T.U 1).Nonempt
       (extClosed G T.Q (overlapClasses T j))) := by
   have hd := H.overlap_disjoint_third T hne
   have h01 := H.closed_disjoint_of_U T (by decide : (1:Fin 3)≠0)
-    (A:=T.U 0 ∩ T.U 1) (B:=T.U 0 \ T.U 1) Set.inter_subset_right Set.sdiff_subset
-    (Set.disjoint_left.mpr (by intro u hu hv; exact hv.2 hu.2))
+    (A:=T.U 0 ∩ T.U 1) (B:=T.U 0 \ T.U 1) Set.inter_subset_right 𝓌               
+    (𝒞.mpr                 (by intro u hu hv; exact hv.2 hu.2))
   have h02 := H.closed_disjoint_of_U T (by decide : (0:Fin 3)≠1)
-    (A:=T.U 0 ∩ T.U 1) (B:=T.U 1 \ T.U 0) Set.inter_subset_left Set.sdiff_subset
-    (Set.disjoint_left.mpr (by intro u hu hv; exact hv.2 hu.1))
+    (A:=T.U 0 ∩ T.U 1) (B:=T.U 1 \ T.U 0) 𝔜                     𝓌               
+    (𝒞.mpr                 (by intro u hu hv; exact hv.2 hu.1))
   have h03 := H.closed_disjoint_of_U T (by decide : (0:Fin 3)≠2)
-    (A:=T.U 0 ∩ T.U 1) (B:=T.U 2) Set.inter_subset_left (Set.Subset.refl _)
-    (hd.1.mono_left Set.inter_subset_left)
+    (A:=T.U 0 ∩ T.U 1) (B:=T.U 2) 𝔜                     (𝔔               _)
+    (hd.1.mono_left 𝔜                    )
   have h12 := H.closed_disjoint_of_U T (by decide : (0:Fin 3)≠1)
-    (A:=T.U 0 \ T.U 1) (B:=T.U 1 \ T.U 0) Set.sdiff_subset Set.sdiff_subset
-    (Set.disjoint_left.mpr (by intro u hu hv; exact hu.2 hv.1))
+    (A:=T.U 0 \ T.U 1) (B:=T.U 1 \ T.U 0) 𝓌                𝓌               
+    (𝒞.mpr                 (by intro u hu hv; exact hu.2 hv.1))
   have h13 := H.closed_disjoint_of_U T (by decide : (0:Fin 3)≠2)
-    (A:=T.U 0 \ T.U 1) (B:=T.U 2) Set.sdiff_subset (Set.Subset.refl _)
-    (hd.1.mono_left Set.sdiff_subset)
+    (A:=T.U 0 \ T.U 1) (B:=T.U 2) 𝓌                (𝔔               _)
+    (hd.1.mono_left 𝓌               )
   have h23 := H.closed_disjoint_of_U T (by decide : (1:Fin 3)≠2)
-    (A:=T.U 1 \ T.U 0) (B:=T.U 2) Set.sdiff_subset (Set.Subset.refl _)
-    (hd.2.mono_left Set.sdiff_subset)
+    (A:=T.U 1 \ T.U 0) (B:=T.U 2) 𝓌                (𝔔               _)
+    (hd.2.mono_left 𝓌               )
   intro i j hij
   fin_cases i <;> fin_cases j <;> simp only [overlapClasses] <;>
     first | exact (hij rfl).elim | assumption | exact h01.symm | exact h02.symm |
@@ -7602,20 +7619,20 @@ theorem overlap_structure (T : Frame G 3) (hne : (T.U 0 ∩ T.U 1).Nonempty) :
     fin_cases i
     · rfl
     · exact (hu.2 ⟨hux.symm,hu.1.2⟩).elim
-    · exact (Set.disjoint_left.mp hd.1 hu.1 ⟨hux.symm,hu.1.2⟩).elim
+    · exact (𝒞.mp                 hd.1 hu.1 ⟨hux.symm,hu.1.2⟩).elim
   have hbB : ∀ u ∈ T.U 1 \ T.U 0, ∀ x ∈ T.Q, G.Adj u x →
       x ∈ ({T.q 1} : Set V) := by
     rintro u hu x ⟨i,rfl⟩ hux
     fin_cases i
     · exact (hu.2 ⟨hux.symm,hu.1.2⟩).elim
     · rfl
-    · exact (Set.disjoint_left.mp hd.2 hu.1 ⟨hux.symm,hu.1.2⟩).elim
+    · exact (𝒞.mp                 hd.2 hu.1 ⟨hux.symm,hu.1.2⟩).elim
   have hbD : ∀ u ∈ T.U 2, ∀ x ∈ T.Q, G.Adj u x →
       x ∈ ({T.q 2} : Set V) := by
     rintro u hu x ⟨i,rfl⟩ hux
     fin_cases i
-    · exact (Set.disjoint_left.mp hd.1 ⟨hux.symm,hu.2⟩ hu).elim
-    · exact (Set.disjoint_left.mp hd.2 ⟨hux.symm,hu.2⟩ hu).elim
+    · exact (𝒞.mp                 hd.1 ⟨hux.symm,hu.2⟩ hu).elim
+    · exact (𝒞.mp                 hd.2 ⟨hux.symm,hu.2⟩ hu).elim
     · rfl
   have heI := extClosed_indep_expansion H.expansion hI (fun _ hu => hu.1.2) hne hbI
   have hcPair : ({T.q 0,T.q 1} : Set V).ncard=2 := by
@@ -7626,23 +7643,23 @@ theorem overlap_structure (T : Frame G 3) (hne : (T.U 0 ∩ T.U 1).Nonempty) :
     intro hn
     have hh := extClosed_expansion H.expansion (fun _ hu => hu.1.2) hn hbA
     have hi := independence_pos (G:=G) hn
-    simp only [Set.ncard_singleton] at hh
+    simp only [𝓁                  ] at hh
     omega
   have heB : (T.U 1 \ T.U 0).Nonempty →
       4 ≤ (extClosed G T.Q (T.U 1 \ T.U 0)).ncard := by
     intro hn
     have hh := extClosed_expansion H.expansion (fun _ hu => hu.1.2) hn hbB
     have hi := independence_pos (G:=G) hn
-    simp only [Set.ncard_singleton] at hh
+    simp only [𝓁                  ] at hh
     omega
   have heD := extClosed_expansion H.expansion (T.exterior 2) (H.U_nonempty T 2) hbD
-  simp only [Set.ncard_singleton] at heD
+  simp only [𝓁                  ] at heD
   have hiD := independence_pos (G:=G) (H.U_nonempty T 2)
   have hs := extClosed_sum_bound (overlapClasses T) (H.overlap_closed_pairwise T hne)
   rw [T.cardQ,Fin.sum_univ_four] at hs
   dsimp [overlapClasses] at hs
   have ho := H.order
-  have hr := (Set.ncard_pos).mpr hne
+  have hr := (𝒻            ).mpr hne
   have hU0 := H.U_two T 0
   have hU1 := H.U_two T 1
   have hr2 : (T.U 0 ∩ T.U 1).ncard=2 := by
@@ -7655,7 +7672,7 @@ theorem overlap_structure (T : Frame G 3) (hne : (T.U 0 ∩ T.U 1).Nonempty) :
           refine ⟨hu,?_⟩
           by_contra hh
           exact hn ⟨u,hu,hh⟩
-        have := Set.ncard_le_ncard hsub
+        have := 𝒩                  hsub
         omega
       have hB : (T.U 1 \ T.U 0).Nonempty := by
         by_contra hn
@@ -7664,24 +7681,24 @@ theorem overlap_structure (T : Frame G 3) (hne : (T.U 0 ∩ T.U 1).Nonempty) :
           refine ⟨?_,hu⟩
           by_contra hh
           exact hn ⟨u,hu,hh⟩
-        have := Set.ncard_le_ncard hsub
+        have := 𝒩                  hsub
         omega
       have := heA hA
       have := heB hB
       omega
     omega
   have hA0 : (T.U 0 \ T.U 1)=∅ := by
-    apply Set.not_nonempty_iff_eq_empty.mp
+    apply 𝓱.mp                            
     intro hn
     have := heA hn
     omega
   have hB0 : (T.U 1 \ T.U 0)=∅ := by
-    apply Set.not_nonempty_iff_eq_empty.mp
+    apply 𝓱.mp                            
     intro hn
     have := heB hn
     omega
-  have hEq : T.U 0=T.U 1 := Set.Subset.antisymm (Set.sdiff_eq_empty.mp hA0)
-    (Set.sdiff_eq_empty.mp hB0)
+  have hEq : T.U 0=T.U 1 := 𝖎                   (𝕩.mp                  hA0)
+    (𝕩.mp                  hB0)
   have hIe : T.U 0 ∩ T.U 1=T.U 0 := by rw [← hEq,Set.inter_self]
   have hDcl := clique_of_independence_le_one (G:=G) (S:=T.U 2) (by omega)
   have hDmax := T.clique_U_bound H.clique 2 hDcl
@@ -7706,17 +7723,17 @@ theorem overlap_vertex_degree (T : Frame G 3) (hne : (T.U 0 ∩ T.U 1).Nonempty)
     intro x hx
     refine ⟨hx.1,?_⟩
     rw [Frame.triangle_Q]
-    simp only [Set.mem_insert_iff,Set.mem_singleton_iff]
+    simp only [𝓂                 ,𝒽                    ]
     rintro (rfl | rfl | rfl)
     · exact hx.2 (T.memQ 0)
     · exact hx.2 (T.memQ 1)
     · exact hx.1.ne rfl
-  exact (Set.ncard_le_ncard hsub).trans_eq hSc
+  exact (𝒩                  hsub).trans_eq hSc
 
  
 theorem overlap_contradiction (T : Frame G 3) (hne : (T.U 0 ∩ T.U 1).Nonempty) : False := by
   have hs := H.overlap_structure T hne
-  obtain ⟨w,z,hwz,hU⟩ := Set.ncard_eq_two.mp hs.2.1
+  obtain ⟨w,z,hwz,hU⟩ := 𝕷.mp                hs.2.1
   have hw : w ∈ T.U 0 := by rw [hU]; simp
   have hz : z ∈ T.U 0 := by rw [hU]; simp
   have hdw := H.overlap_vertex_degree T hne hw
@@ -7730,8 +7747,8 @@ theorem overlap_contradiction (T : Frame G 3) (hne : (T.U 0 ∩ T.U 1).Nonempty)
       rcases hu with rfl | rfl
       · exact Or.inr (Or.inl ⟨hux,hx.2⟩)
       · exact Or.inr (Or.inr ⟨hux,hx.2⟩)
-  have hb := (Set.ncard_le_ncard hsub).trans (Set.ncard_union_le _ _)
-  have hb' := Set.ncard_union_le (extNeighbors G T.Q w) (extNeighbors G T.Q z)
+  have hb := (𝒩                  hsub).trans (𝓲                  _ _)
+  have hb' := 𝓲                  (extNeighbors G T.Q w) (extNeighbors G T.Q z)
   have hboundary : ∀ u ∈ T.U 0, ∀ x ∈ T.Q, G.Adj u x →
       x ∈ ({T.q 0,T.q 1} : Set V) := by
     rintro u hu x ⟨i,rfl⟩ hux
@@ -7771,7 +7788,7 @@ namespace CycleClique
 open scoped SimpleGraph
 
 structure ThreeHyp {V : Type*} [Fintype V] (G : SimpleGraph V) (a : ℕ) : Prop where
-  order : Fintype.card V = 3*a+1
+  order : 𝒯            V = 3*a+1
   alpha : G.indepNum ≤ a
   a_max : a ≤ 3
   cycle : ¬ SimpleGraph.cycleGraph 4 ⊑ G
@@ -7794,13 +7811,13 @@ theorem separated (T : Frame G 3) {i j : Fin 3} (hij : i ≠ j) :
 
 theorem U_nonempty (T : Frame G 3) (i : Fin 3) : (T.U i).Nonempty := by
   have hd := T.U_degree H.expansion i
-  exact (Set.ncard_pos).mp (by omega)
+  exact (𝒻            ).mp (by omega)
 
 theorem alpha_sum (T : Frame G 3) : ∑ i, independence G (T.U i) ≤ a := by
   classical
   have hh := sum_independence_layers G T.U (fun _ _ hij => (H.separated T hij).1)
-    Finset.univ (fun _ _ _ _ hij => (H.separated T hij).2)
-  have hb := independence_mono (G:=G) (Set.subset_univ (⋃ i ∈ Finset.univ,T.U i))
+    𝓿           (fun _ _ _ _ hij => (H.separated T hij).2)
+  have hb := independence_mono (G:=G) (𝓚               (⋃ i ∈ 𝓿          ,T.U i))
   rw [independence_univ] at hb
   exact hh.trans (hb.trans H.alpha)
 
@@ -7824,7 +7841,7 @@ theorem U_clique (T : Frame G 3) (i : Fin 3) : G.IsClique (T.U i) := by
   fin_cases i <;> dsimp at * <;> omega
 
 theorem U_card (T : Frame G 3) (i : Fin 3) : 1 ≤ (T.U i).ncard ∧ (T.U i).ncard ≤ 2 := by
-  have hmin := (Set.ncard_pos).mpr (H.U_nonempty T i)
+  have hmin := (𝒻            ).mpr (H.U_nonempty T i)
   have hmax := T.clique_U_bound H.clique i (H.U_clique T i)
   omega
 
@@ -7836,7 +7853,7 @@ omit H in
 omit H in
 theorem W_not_U (_H : ThreeHyp G a) (T : Frame G 3) {w : V}
     (hw : w ∈ W T) (i : Fin 3) : w ∉ T.U i :=
-  fun hh => hw.2 (Set.mem_iUnion.mpr ⟨i,hh⟩)
+  fun hh => hw.2 (𝓉.mpr              ⟨i,hh⟩)
 
 theorem W_nonadj_Q (T : Frame G 3) {w : V} (hw : w ∈ W T) (i : Fin 3) : ¬ G.Adj w (T.q i) :=
   fun hh => H.W_not_U T hw i ⟨hh.symm,hw.1⟩
@@ -7846,16 +7863,16 @@ theorem W_card (T : Frame G 3) :
   classical
   have hd : Pairwise (fun i j => Disjoint (T.U i) (T.U j)) :=
     fun _ _ hij => (H.separated T hij).1
-  have hsum := ncard_union_layers T.U hd Finset.univ
-  simp only [Finset.mem_univ,Set.iUnion_true] at hsum
+  have hsum := ncard_union_layers T.U hd 𝓿          
+  simp only [𝖘              ,Set.iUnion_true] at hsum
   rw [Fin.sum_univ_three] at hsum
   have hsub : (⋃ i,T.U i) ⊆ T.Qᶜ := by
     intro u hu
-    obtain ⟨i,hi⟩ := Set.mem_iUnion.mp hu
+    obtain ⟨i,hi⟩ := 𝓉.mp              hu
     exact hi.2
-  have he := Set.ncard_sdiff_add_ncard_of_subset hsub
-  have hq := Set.ncard_add_ncard_compl T.Q
-  rw [T.cardQ,Nat.card_eq_fintype_card,H.order,H.a_eq T] at hq
+  have he := 𝓧                                   hsub
+  have hq := 𝓏                         T.Q
+  rw [T.cardQ,𝒜                       ,H.order,H.a_eq T] at hq
   change (W T).ncard+(⋃ i,T.U i).ncard = _ at he
   omega
 
@@ -7864,7 +7881,7 @@ theorem W_nonempty (T : Frame G 3) : (W T).Nonempty := by
   have h0 := H.U_card T 0
   have h1 := H.U_card T 1
   have h2 := H.U_card T 2
-  exact (Set.ncard_pos).mp (by omega)
+  exact (𝒻            ).mp (by omega)
 
  
 theorem W_at_most_one (T : Frame G 3) {w u v : V} (hw : w ∈ W T) {i : Fin 3}
@@ -7887,14 +7904,14 @@ theorem indep_four_bound {w u v z : V}
     (nuv : ¬ G.Adj u v) (nuz : ¬ G.Adj u z) (nvz : ¬ G.Adj v z) : False := by
   have hI : G.IsIndepSet {w,u,v,z} := by
     intro x hx y hy hxy hadj
-    simp only [Set.mem_insert_iff,Set.mem_singleton_iff] at hx hy
+    simp only [𝓂                 ,𝒽                    ] at hx hy
     rcases hx with rfl | rfl | rfl | rfl <;> rcases hy with rfl | rfl | rfl | rfl <;>
       first | exact hxy rfl | exact nwu hadj | exact nwu hadj.symm |
         exact nwv hadj | exact nwv hadj.symm | exact nwz hadj | exact nwz hadj.symm |
         exact nuv hadj | exact nuv hadj.symm | exact nuz hadj | exact nuz hadj.symm |
         exact nvz hadj | exact nvz hadj.symm
   have hc : ({w,u,v,z} : Set V).ncard=4 := by
-    simp [Set.ncard_insert_of_notMem,hwu,hwv,hwz,huv,huz,hvz]
+    simp [𝒦                         ,hwu,hwv,hwz,huv,huz,hvz]
   have hb := (indep_ncard_le hI).trans H.alpha
   have := H.a_max
   omega
@@ -7910,12 +7927,12 @@ theorem W_no_two_misses (T : Frame G 3) {w u v : V} (hw : w ∈ W T)
   have hnv := T.neQ hv.2
   apply H.indep_four_bound (w:=w) (u:=u) (v:=v) (z:=T.q l) (fun he => H.W_not_U T hw i (he ▸ hu))
     (fun he => H.W_not_U T hw j (he ▸ hv)) (T.neQ hw.1 l)
-    (fun he => Set.disjoint_left.mp hdis hu (he ▸ hv)) (hnu l) (hnv l)
+    (fun he => 𝒞.mp                 hdis hu (he ▸ hv)) (hnu l) (hnv l)
     hwu hwv (H.W_nonadj_Q T hw l) ((H.separated T hij).2 u hu v hv)
   · intro hh
-    exact Set.disjoint_left.mp (H.separated T hli).1 ⟨hh.symm,hu.2⟩ hu
+    exact 𝒞.mp                 (H.separated T hli).1 ⟨hh.symm,hu.2⟩ hu
   · intro hh
-    exact Set.disjoint_left.mp (H.separated T hlj).1 ⟨hh.symm,hv.2⟩ hv
+    exact 𝒞.mp                 (H.separated T hlj).1 ⟨hh.symm,hv.2⟩ hv
 
  
 theorem W_two_complete (T : Frame G 3) {w : V} (hw : w ∈ W T) :
@@ -7980,7 +7997,7 @@ theorem contradiction (T : Frame G 3) : False := by
   let f : W T → Fin 3 := fun w => (H.W_two_complete T w.property).choose
   have hf : ∀ w : W T, ∀ i, i ≠ f w → ∀ u ∈ T.U i, G.Adj w.val u :=
     fun w => (H.W_two_complete T w.property).choose_spec
-  have hinj : Function.Injective f := by
+  have hinj : 𝓣                  f := by
     intro w w' he
     apply Subtype.ext
     by_contra hww
@@ -7989,21 +8006,21 @@ theorem contradiction (T : Frame G 3) : False := by
       fin_cases l <;> decide
     obtain ⟨u,hu⟩ := H.U_nonempty T i
     obtain ⟨v,hv⟩ := H.U_nonempty T j
-    have huv : u ≠ v := fun he => Set.disjoint_left.mp (H.separated T hij).1 hu (he ▸ hv)
+    have huv : u ≠ v := fun he => 𝒞.mp                 (H.separated T hij).1 hu (he ▸ hv)
     exact H.no_two_common hww huv (hf w i hi u hu) (hf w j hj v hv)
       (hf w' i (he ▸ hi) u hu) (hf w' j (he ▸ hj) v hv)
-  have hcW : Fintype.card (W T)=(W T).ncard := by
-    rw [← Nat.card_eq_fintype_card,Nat.card_coe_set_eq]
+  have hcW : 𝒯            (W T)=(W T).ncard := by
+    rw [← 𝒜                       ,𝓐                  ]
   have hupper : (W T).ncard ≤ 3 := by
-    have hh := Fintype.card_le_of_injective f hinj
-    simpa only [hcW,Fintype.card_fin] using hh
+    have hh := 𝓯                            f hinj
+    simpa only [hcW,𝓠               ] using hh
   have hlower := H.W_at_least_three T
   have hvar : ∀ i : Fin 3, ∃ w : W T, f w ≠ i := by
     intro i
     by_contra hh
     push Not at hh
     have hsub : Subsingleton (W T) := ⟨fun w w' => hinj ((hh w).trans (hh w').symm)⟩
-    have hhcard := Fintype.card_le_one_iff_subsingleton.mpr hsub
+    have hhcard := 𝖕.mpr                                    hsub
     rw [hcW] at hhcard
     omega
   have hone : ∀ i, (T.U i).ncard=1 := by
@@ -8040,7 +8057,7 @@ theorem Frame.exists_of_cliqueNum {V : Type*} [Fintype V] {G : SimpleGraph V}
  
 theorem reduced_small_impossible {V : Type*} [Fintype V] {G : SimpleGraph V}
     {k a : ℕ} (hk : 3 ≤ k) (hk' : k ≤ 4) (ha : 2 ≤ a) (hak : a ≤ k)
-    (horder : Fintype.card V = k*a+1) (hα : G.indepNum ≤ a)
+    (horder : 𝒯            V = k*a+1) (hα : G.indepNum ≤ a)
     (hcycle : ¬ SimpleGraph.cycleGraph (k+1) ⊑ G)
     (hexp : ∀ I, G.IsIndepSet I → I.Nonempty →
       k*I.ncard+1 ≤ (closedNeighborhood G I).ncard) : False := by
@@ -8049,7 +8066,7 @@ theorem reduced_small_impossible {V : Type*} [Fintype V] {G : SimpleGraph V}
   obtain ⟨T⟩ := Frame.exists_of_cliqueNum hthree
   interval_cases k
   · exact (show ThreeHyp G a from ⟨horder,hα,hak,hcycle,hu,hexp⟩).contradiction T
-  · have ho : Fintype.card V ≤ 17 := by omega
+  · have ho : 𝒯            V ≤ 17 := by omega
     by_cases hfour : 4 ≤ G.cliqueNum
     · obtain ⟨S⟩ := Frame.exists_of_cliqueNum hfour
       exact small_four_clique ho hcycle hexp S
@@ -8059,7 +8076,7 @@ theorem reduced_small_impossible {V : Type*} [Fintype V] {G : SimpleGraph V}
 
 theorem reduced_large_impossible {V : Type*} [Fintype V] {G : SimpleGraph V}
     {k a : ℕ} (hk : 3 ≤ k) (ha : 2 ≤ a) (hak : a ≤ k)
-    (horder : Fintype.card V = k*a+1) (hα : G.indepNum ≤ a)
+    (horder : 𝒯            V = k*a+1) (hα : G.indepNum ≤ a)
     (hcycle : ¬ SimpleGraph.cycleGraph (k+1) ⊑ G)
     (hexp : ∀ I, G.IsIndepSet I → I.Nonempty →
       k*I.ncard+1 ≤ (closedNeighborhood G I).ncard)
@@ -8068,7 +8085,7 @@ theorem reduced_large_impossible {V : Type*} [Fintype V] {G : SimpleGraph V}
   obtain ⟨hl,hu⟩ := counterexample_clique_bound hk ha hak horder hα hcycle hexp
   obtain ⟨Q,hQ⟩ := G.exists_isNClique_cliqueNum
   have hc : (Q : Set V).ncard = G.cliqueNum := by
-    rw [Set.ncard_coe_finset,hQ.card_eq]
+    rw [𝒶                   ,hQ.card_eq]
   obtain ⟨P,hP⟩ := PathSystem.exists_optimal G (Q : Set V) (k:=k) (by omega)
   have hhalf : k/2 ≤ G.cliqueNum := (le_max_right _ _).trans hl
   have H : LargeSystem G (Q : Set V) k P :=
@@ -8087,11 +8104,11 @@ namespace CycleClique
 open scoped SimpleGraph
 
 theorem RamseyProperty.on_fintype {m n N : ℕ} (h : RamseyProperty m n N)
-    {V : Type*} [Fintype V] (hNV : N ≤ Fintype.card V) (G : SimpleGraph V) :
+    {V : Type*} [Fintype V] (hNV : N ≤ 𝒯            V) (G : SimpleGraph V) :
     SimpleGraph.cycleGraph m ⊑ G ∨ (⊤ : SimpleGraph (Fin n)) ⊑ Gᶜ := by
   classical
-  obtain ⟨f⟩ := Function.Embedding.nonempty_of_card_le (show Fintype.card (Fin N) ≤
-    Fintype.card V by simpa using hNV)
+  obtain ⟨f⟩ := Function.Embedding.nonempty_of_card_le (show 𝒯            (Fin N) ≤
+    𝒯            V by simpa using hNV)
   let H := G.comap f
   have hc : H ⊑ G := ⟨⟨⟨f, fun {a b} hab => hab⟩, f.injective⟩⟩
   have hcc : Hᶜ ⊑ Gᶜ := by
@@ -8123,26 +8140,26 @@ theorem disjointCliques_no_cycle {m a k : ℕ} (hm : 0 < m) (hk : k < m) :
     intro i
     obtain ⟨p⟩ := SimpleGraph.cycleGraph_preconnected x i
     exact disjointCliques_walk_fiber (p.map f.toHom)
-  have hinj : Function.Injective (fun i : Fin m => (f i).2) := by
+  have hinj : 𝓣                  (fun i : Fin m => (f i).2) := by
     intro i j hij
     apply f.injective
     exact Prod.ext ((hfiber i).symm.trans (hfiber j)) hij
-  have hc := Fintype.card_le_of_injective _ hinj
-  simp only [Fintype.card_fin] at hc
+  have hc := 𝓯                            _ hinj
+  simp only [𝓠               ] at hc
   omega
 
  
 theorem disjointCliques_no_compl_clique {n a k : ℕ} (ha : a < n) :
     ¬ (⊤ : SimpleGraph (Fin n)) ⊑ (disjointCliques a k)ᶜ := by
   rintro ⟨f⟩
-  have hinj : Function.Injective (fun i : Fin n => (f i).1) := by
+  have hinj : 𝓣                  (fun i : Fin n => (f i).1) := by
     intro i j hij
     by_contra hne
     have hadj := f.toHom.map_adj (show (⊤ : SimpleGraph (Fin n)).Adj i j from hne)
     apply hadj.2
     exact ⟨hij, fun heq => hne (f.injective (Prod.ext hij heq))⟩
-  have hc := Fintype.card_le_of_injective _ hinj
-  simp only [Fintype.card_fin] at hc
+  have hc := 𝓯                            _ hinj
+  simp only [𝓠               ] at hc
   omega
 
  
@@ -8150,8 +8167,8 @@ theorem ramsey_lower_counterexample {m n : ℕ} (hm : 1 ≤ m) (hn : 1 ≤ n) :
     ¬ RamseyProperty m n ((m - 1) * (n - 1)) := by
   intro h
   have hd := h.on_fintype (G := disjointCliques (n - 1) (m - 1)) (by
-    simp only [Fintype.card_prod, Fintype.card_fin]
-    exact le_of_eq (Nat.mul_comm _ _))
+    simp only [𝖔                , 𝓠               ]
+    exact le_of_eq (𝓪            _ _))
   rcases hd with hc | hk
   · exact disjointCliques_no_cycle (by omega) (by omega) hc
   · exact disjointCliques_no_compl_clique (by omega) hk
@@ -8176,7 +8193,7 @@ open scoped SimpleGraph
 theorem ramsey_upper_zero (k : ℕ) : RamseyProperty (k + 1) 1 1 := by
   intro G
   right
-  refine ⟨⟨⟨id, ?_⟩, Function.injective_id⟩⟩
+  refine ⟨⟨⟨id, ?_⟩, 𝕁                    ⟩⟩
   intro a b hab
   exact False.elim (hab (Subsingleton.elim a b))
 
@@ -8192,23 +8209,23 @@ theorem ramsey_upper_one (k : ℕ) : RamseyProperty (k + 1) 2 (k + 1) := by
     by_contra hn
     have hI : G.IsIndepSet {a, b} := by
       intro x hx y hy hxy hxyadj
-      simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hx hy
+      simp only [𝓂                 , 𝒽                    ] at hx hy
       rcases hx with rfl | rfl <;> rcases hy with rfl | rfl
       · exact hxy rfl
       · exact hn hxyadj
       · exact hn hxyadj.symm
       · exact hxy rfl
     have hc := indep_ncard_le hI
-    rw [Set.ncard_pair hab] at hc
+    rw [𝔡              hab] at hc
     omega
-  exact ⟨⟨⟨id, fun {a b} hab => htop a b hab.ne⟩, Function.injective_id⟩⟩
+  exact ⟨⟨⟨id, fun {a b} hab => htop a b hab.ne⟩, 𝕁                    ⟩⟩
 
  
 
 theorem order_bound_from_ramsey {V : Type*} [Fintype V] {G : SimpleGraph V}
     {k b : ℕ} (hR : RamseyProperty (k + 1) (b + 1) (k * b + 1))
     (hcycle : ¬ SimpleGraph.cycleGraph (k + 1) ⊑ G) (hα : G.indepNum ≤ b) :
-    Fintype.card V ≤ k * b := by
+    𝒯            V ≤ k * b := by
   by_contra hn
   rcases hR.on_fintype (by omega) G with hc | hb
   · exact hcycle hc
@@ -8221,14 +8238,14 @@ theorem expansion_of_minimality {k a : ℕ} (G : SimpleGraph (Fin (k * a + 1)))
     {I : Set (Fin (k * a + 1))} (hI : G.IsIndepSet I) (hne : I.Nonempty) :
     k * I.ncard + 1 ≤ (closedNeighborhood G I).ncard := by
   classical
-  have hr : 0 < I.ncard := (Set.ncard_pos).mpr hne
+  have hr : 0 < I.ncard := (𝒻            ).mpr hne
   have hrle : I.ncard ≤ a := (indep_ncard_le hI).trans hα
   let S := (closedNeighborhood G I)ᶜ
   have hprev := hprevious (a - I.ncard) (by omega)
-  have hbound := independence_outside_closed hI (Set.subset_univ I)
+  have hbound := independence_outside_closed hI (𝓚               I)
   rw [independence_univ] at hbound
   have hαS : (G.induce S).indepNum ≤ a - I.ncard := by
-    have heq : Set.univ \ closedNeighborhood G I = S := (Set.compl_eq_univ_sdiff _).symm
+    have heq : 𝓽        \ closedNeighborhood G I = S := (𝔙                       _).symm
     rw [heq] at hbound
     change independence G S ≤ a - I.ncard
     omega
@@ -8236,11 +8253,11 @@ theorem expansion_of_minimality {k a : ℕ} (G : SimpleGraph (Fin (k * a + 1)))
     intro hc
     exact hcycle (hc.trans (SimpleGraph.Embedding.induce S).isContained)
   have hc := order_bound_from_ramsey hprev hcS hαS
-  rw [← Nat.card_eq_fintype_card, Nat.card_coe_set_eq] at hc
-  have hsum := Set.ncard_add_ncard_compl (closedNeighborhood G I)
-  rw [Nat.card_eq_fintype_card, Fintype.card_fin] at hsum
+  rw [← 𝒜                       , 𝓐                  ] at hc
+  have hsum := 𝓏                         (closedNeighborhood G I)
+  rw [𝒜                       , 𝓠               ] at hsum
   have hmul : k * (a - I.ncard) + k * I.ncard = k * a := by
-    rw [← Nat.mul_add, Nat.sub_add_cancel hrle]
+    rw [← Nat.mul_add, 𝓩                  hrle]
   change S.ncard ≤ k * (a - I.ncard) at hc
   change (closedNeighborhood G I).ncard + S.ncard = k * a + 1 at hsum
   omega
@@ -8257,7 +8274,7 @@ theorem minimal_expanding_counterexample {k a₀ : ℕ} (ha₀ : 2 ≤ a₀) (ha
     ¬ RamseyProperty (k + 1) (a + 1) (k * a + 1)}
   have hA : A.Nonempty := ⟨a₀, ha₀, ha₀k, hfailure⟩
   let a := sInf A
-  have hamin : a ∈ A := Nat.sInf_mem hA
+  have hamin : a ∈ A := 𝕕            hA
   obtain ⟨ha, hak, hfail⟩ := hamin
   have hprev : ∀ b < a, RamseyProperty (k + 1) (b + 1) (k * b + 1) := by
     intro b hba
@@ -8267,7 +8284,7 @@ theorem minimal_expanding_counterexample {k a₀ : ℕ} (ha₀ : 2 ≤ a₀) (ha
     · simpa using ramsey_upper_one k
     by_contra hn
     have hbA : b + 2 ∈ A := ⟨by omega, by omega, hn⟩
-    have := Nat.sInf_le hbA
+    have := 𝕞           hbA
     change a ≤ b + 2 at this
     omega
   unfold RamseyProperty at hfail
@@ -8296,19 +8313,19 @@ theorem large_exact (m n : ℕ) (hm : 19 ≤ m) (hn : 3 ≤ n) (hnm : n ≤ m) :
       (SimpleGraph.completeGraph (Fin n)) = (m-1)*(n-1)+1 := by
   have hu : RamseyProperty m n ((m-1)*(n-1)+1) := by
     suffices h : RamseyProperty ((m-1)+1) ((n-1)+1) ((m-1)*(n-1)+1) by
-      simpa only [Nat.sub_add_cancel (show 1 ≤ m by omega),
-        Nat.sub_add_cancel (show 1 ≤ n by omega)] using h
+      simpa only [𝓩                  (show 1 ≤ m by omega),
+        𝓩                  (show 1 ≤ n by omega)] using h
     by_contra hfailure
     obtain ⟨a,ha,hak,G,hcycle,hα,hexp⟩ :=
       minimal_expanding_counterexample (by omega : 2 ≤ n-1)
         (by omega : n-1 ≤ m-1) hfailure
-    obtain ⟨hl,_⟩ := counterexample_clique_bound (by omega) ha hak (Fintype.card_fin _) hα hcycle hexp
+    obtain ⟨hl,_⟩ := counterexample_clique_bound (by omega) ha hak (𝓠                _) hα hcycle hexp
     have hh := (le_max_right _ _).trans hl
-    exact reduced_large_impossible (by omega) ha hak (Fintype.card_fin _) hα hcycle hexp (by omega)
+    exact reduced_large_impossible (by omega) ha hak (𝓠                _) hα hcycle hexp (by omega)
   change cycleCliqueRamsey m n = _
-  apply le_antisymm (Nat.sInf_le hu)
+  apply le_antisymm (𝕞           hu)
   exact ramsey_property_lower_bound (by omega) (by omega)
-    (Nat.sInf_mem (s := {N | RamseyProperty m n N}) ⟨_,hu⟩)
+    (𝕕            (s := {N | RamseyProperty m n N}) ⟨_,hu⟩)
 end OAI.CycleClique
 
 theorem OMA.solution : OMA.R_Erdos551_erdos_551_R1.H1 := OAI.CycleClique.large_exact

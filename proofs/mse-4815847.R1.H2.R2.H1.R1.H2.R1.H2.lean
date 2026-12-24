@@ -1,4 +1,8 @@
 import OMAReductions.R_mse_4815847_R1_H2_R2_H1_R1_H2_R1
+set_option maxHeartbeats 100000000 in
+section
+set_option maxRecDepth 100000 in
+section
 
 -- Basic row identities adapted from the canonical small-row proof by YOHSUKE-TAKAHASHI.
 
@@ -34,10 +38,6 @@ theorem mass_succ (n : ℕ) (u v d : ℤ) :
 
 def rowPrefix (r k : ℕ) := ∑ x ∈ Ioc 0 k, r.choose x
 
-theorem rowPrefix_zero (r : ℕ) : rowPrefix r 0 = 0 := by simp [rowPrefix]
-theorem rowPrefix_step (r k : ℕ) : rowPrefix r (k+1) = rowPrefix r k + r.choose (k+1) := by
-  exact sum_Ioc_succ_top (a := 0) (b := k) (by omega) _
-
 theorem full_row (n : ℕ) : rowPrefix (n+1) n + 2 = 2^(n+1) := by
   have h := Nat.sum_range_choose (n+1)
   rw [sum_range_succ] at h
@@ -70,7 +70,6 @@ theorem complement (n : ℕ) (u v d : ℤ) :
   refine sum_congr rfl fun k hk => ?_
   simp only [neg_mul, zero_mul, zero_add, le_refl, if_true]
   split_ifs <;> omega
-
 
 /-- A short prefix evaluation that produces successive binomial coefficients by division. -/
 def prefixTerms (r : ℕ) : ℕ → ℕ → ℕ → ℕ
@@ -172,10 +171,6 @@ theorem fastPrefix_eq (r k : ℕ) : fastPrefix r k = rowPrefix r k := by
     symm
     exact prefix_split r ((r-1)/2) k (by omega)
 
-def offsetLo (j : ℕ) : ℕ := 7*j/3
-
-def offsetHi (j : ℕ) : ℕ := if j = 0 then 0 else if j = 1 then 2 else (5*j-1)/2
-
 def pref (n j h : ℕ) : ℕ := min (n-j-1) (n/2-3+h)
 
 def massAt (n : ℕ) (offset : ℕ → ℕ) : ℕ :=
@@ -211,7 +206,6 @@ lemma mass_le_total (n : ℕ) (a b d : ℤ) : mass n a b d ≤ total n := by
   simp only [zero_mul, zero_add, le_refl, filter_true]
   exact sum_le_sum_of_subset (filter_subset _ _)
 
-set_option maxHeartbeats 8000000 in
 lemma massTop (n : ℕ) (a b d : ℤ) (hn : 24 ≤ n) :
     mass n a b d = mass (n-24) a b d + ∑ j ∈ range 24, row (n-j) a b d := by
   let f := fun r => row r a b d
@@ -387,50 +381,34 @@ lemma geo9 (a b δ : ℤ) (hb : 0 < b) (hSlope : 7*b ≤ 3*a)
   intro j hj
   interval_cases j <;> norm_num [profile9, List.getD] <;> linarith only [hb, hSlope, hDelta, _hCap]
 
-set_option maxHeartbeats 100000000 in
-set_option maxRecDepth 100000 in
 lemma test0_0Chunk0 (m : ℕ) (hmlo : 151 ≤ m) (hmhi : m ≤ 158) :
     massAt (2*m) profile0 + totalEval (2*m-24) < half (2*m) := by
   interval_cases m <;> decide
 
-set_option maxHeartbeats 100000000 in
-set_option maxRecDepth 100000 in
 lemma test0_0Chunk1 (m : ℕ) (hmlo : 159 ≤ m) (hmhi : m ≤ 166) :
     massAt (2*m) profile0 + totalEval (2*m-24) < half (2*m) := by
   interval_cases m <;> decide
 
-set_option maxHeartbeats 100000000 in
-set_option maxRecDepth 100000 in
 lemma test0_0Chunk2 (m : ℕ) (hmlo : 167 ≤ m) (hmhi : m ≤ 174) :
     massAt (2*m) profile0 + totalEval (2*m-24) < half (2*m) := by
   interval_cases m <;> decide
 
-set_option maxHeartbeats 100000000 in
-set_option maxRecDepth 100000 in
 lemma test0_0Chunk3 (m : ℕ) (hmlo : 175 ≤ m) (hmhi : m ≤ 182) :
     massAt (2*m) profile0 + totalEval (2*m-24) < half (2*m) := by
   interval_cases m <;> decide
 
-set_option maxHeartbeats 100000000 in
-set_option maxRecDepth 100000 in
 lemma test0_0Chunk4 (m : ℕ) (hmlo : 183 ≤ m) (hmhi : m ≤ 190) :
     massAt (2*m) profile0 + totalEval (2*m-24) < half (2*m) := by
   interval_cases m <;> decide
 
-set_option maxHeartbeats 100000000 in
-set_option maxRecDepth 100000 in
 lemma test0_0Chunk5 (m : ℕ) (hmlo : 191 ≤ m) (hmhi : m ≤ 198) :
     massAt (2*m) profile0 + totalEval (2*m-24) < half (2*m) := by
   interval_cases m <;> decide
 
-set_option maxHeartbeats 100000000 in
-set_option maxRecDepth 100000 in
 lemma test0_0Chunk6 (m : ℕ) (hmlo : 199 ≤ m) (hmhi : m ≤ 206) :
     massAt (2*m) profile0 + totalEval (2*m-24) < half (2*m) := by
   interval_cases m <;> decide
 
-set_option maxHeartbeats 100000000 in
-set_option maxRecDepth 100000 in
 lemma test0_0Chunk7 (m : ℕ) (hmlo : 207 ≤ m) (hmhi : m ≤ 209) :
     massAt (2*m) profile0 + totalEval (2*m-24) < half (2*m) := by
   interval_cases m <;> decide
@@ -467,29 +445,21 @@ lemma run0 (m : ℕ) (hmlo : 151 ≤ m) (hmhi : m ≤ 209)
   have hn : 24 ≤ 2*m := by omega
   exact ne_of_lt ((upperBound (2*m) a b d hn hb profile0 (geo0 a b (delta (2*m) a b d) hb hSlope hDelta hCap)).trans_lt (test0_0 m hmlo hmhi))
 
-set_option maxHeartbeats 100000000 in
-set_option maxRecDepth 100000 in
 lemma test1_1 (m : ℕ) (hmlo : 210 ≤ m) (hmhi : m ≤ 210) :
     massAt (2*m) profile1 + totalEval (2*m-24) < half (2*m) := by
   interval_cases m
   decide
 
-set_option maxHeartbeats 100000000 in
-set_option maxRecDepth 100000 in
 lemma test1_2 (m : ℕ) (hmlo : 210 ≤ m) (hmhi : m ≤ 210) :
     massAt (2*m) profile2 + totalEval (2*m-24) < half (2*m) := by
   interval_cases m
   decide
 
-set_option maxHeartbeats 100000000 in
-set_option maxRecDepth 100000 in
 lemma test1_3 (m : ℕ) (hmlo : 210 ≤ m) (hmhi : m ≤ 210) :
     massAt (2*m) profile3 + totalEval (2*m-24) < half (2*m) := by
   interval_cases m
   decide
 
-set_option maxHeartbeats 100000000 in
-set_option maxRecDepth 100000 in
 lemma test1_4 (m : ℕ) (hmlo : 210 ≤ m) (hmhi : m ≤ 210) :
     half (2*m) < massAt (2*m) profile4 := by
   interval_cases m
@@ -511,22 +481,16 @@ lemma run1 (m : ℕ) (hmlo : 210 ≤ m) (hmhi : m ≤ 210)
       · have branch2' := le_of_not_gt branch2
         exact ne_of_gt ((test1_4 m hmlo hmhi).trans_le (lowerBound (2*m) a b d hn hb profile4 (geo4 a b (delta (2*m) a b d) hb hSlope hDelta hCap branch0' branch1' branch2')))
 
-set_option maxHeartbeats 100000000 in
-set_option maxRecDepth 100000 in
 lemma test2_1 (m : ℕ) (hmlo : 211 ≤ m) (hmhi : m ≤ 211) :
     massAt (2*m) profile1 + totalEval (2*m-24) < half (2*m) := by
   interval_cases m
   decide
 
-set_option maxHeartbeats 100000000 in
-set_option maxRecDepth 100000 in
 lemma test2_2 (m : ℕ) (hmlo : 211 ≤ m) (hmhi : m ≤ 211) :
     massAt (2*m) profile2 + totalEval (2*m-24) < half (2*m) := by
   interval_cases m
   decide
 
-set_option maxHeartbeats 100000000 in
-set_option maxRecDepth 100000 in
 lemma test2_5 (m : ℕ) (hmlo : 211 ≤ m) (hmhi : m ≤ 211) :
     half (2*m) < massAt (2*m) profile5 := by
   interval_cases m
@@ -545,20 +509,14 @@ lemma run2 (m : ℕ) (hmlo : 211 ≤ m) (hmhi : m ≤ 211)
     · have branch1' := le_of_not_gt branch1
       exact ne_of_gt ((test2_5 m hmlo hmhi).trans_le (lowerBound (2*m) a b d hn hb profile5 (geo5 a b (delta (2*m) a b d) hb hSlope hDelta hCap branch0' branch1')))
 
-set_option maxHeartbeats 100000000 in
-set_option maxRecDepth 100000 in
 lemma test3_1Chunk0 (m : ℕ) (hmlo : 212 ≤ m) (hmhi : m ≤ 219) :
     massAt (2*m) profile1 + totalEval (2*m-24) < half (2*m) := by
   interval_cases m <;> decide
 
-set_option maxHeartbeats 100000000 in
-set_option maxRecDepth 100000 in
 lemma test3_1Chunk1 (m : ℕ) (hmlo : 220 ≤ m) (hmhi : m ≤ 227) :
     massAt (2*m) profile1 + totalEval (2*m-24) < half (2*m) := by
   interval_cases m <;> decide
 
-set_option maxHeartbeats 100000000 in
-set_option maxRecDepth 100000 in
 lemma test3_1Chunk2 (m : ℕ) (hmlo : 228 ≤ m) (hmhi : m ≤ 228) :
     massAt (2*m) profile1 + totalEval (2*m-24) < half (2*m) := by
   interval_cases m
@@ -574,20 +532,14 @@ lemma test3_1 (m : ℕ) (hmlo : 212 ≤ m) (hmhi : m ≤ 228) :
     ·
       exact test3_1Chunk2 m (by omega) hmhi
 
-set_option maxHeartbeats 100000000 in
-set_option maxRecDepth 100000 in
 lemma test3_6Chunk0 (m : ℕ) (hmlo : 212 ≤ m) (hmhi : m ≤ 219) :
     half (2*m) < massAt (2*m) profile6 := by
   interval_cases m <;> decide
 
-set_option maxHeartbeats 100000000 in
-set_option maxRecDepth 100000 in
 lemma test3_6Chunk1 (m : ℕ) (hmlo : 220 ≤ m) (hmhi : m ≤ 227) :
     half (2*m) < massAt (2*m) profile6 := by
   interval_cases m <;> decide
 
-set_option maxHeartbeats 100000000 in
-set_option maxRecDepth 100000 in
 lemma test3_6Chunk2 (m : ℕ) (hmlo : 228 ≤ m) (hmhi : m ≤ 228) :
     half (2*m) < massAt (2*m) profile6 := by
   interval_cases m
@@ -613,22 +565,16 @@ lemma run3 (m : ℕ) (hmlo : 212 ≤ m) (hmhi : m ≤ 228)
   · have branch0' := le_of_not_gt branch0
     exact ne_of_gt ((test3_6 m hmlo hmhi).trans_le (lowerBound (2*m) a b d hn hb profile6 (geo6 a b (delta (2*m) a b d) hb hSlope hDelta hCap branch0')))
 
-set_option maxHeartbeats 100000000 in
-set_option maxRecDepth 100000 in
 lemma test4_7 (m : ℕ) (hmlo : 229 ≤ m) (hmhi : m ≤ 229) :
     massAt (2*m) profile7 + totalEval (2*m-24) < half (2*m) := by
   interval_cases m
   decide
 
-set_option maxHeartbeats 100000000 in
-set_option maxRecDepth 100000 in
 lemma test4_8 (m : ℕ) (hmlo : 229 ≤ m) (hmhi : m ≤ 229) :
     half (2*m) < massAt (2*m) profile8 := by
   interval_cases m
   decide
 
-set_option maxHeartbeats 100000000 in
-set_option maxRecDepth 100000 in
 lemma test4_6 (m : ℕ) (hmlo : 229 ≤ m) (hmhi : m ≤ 229) :
     half (2*m) < massAt (2*m) profile6 := by
   interval_cases m
@@ -647,92 +593,62 @@ lemma run4 (m : ℕ) (hmlo : 229 ≤ m) (hmhi : m ≤ 229)
   · have branch0' := le_of_not_gt branch0
     exact ne_of_gt ((test4_6 m hmlo hmhi).trans_le (lowerBound (2*m) a b d hn hb profile6 (geo6 a b (delta (2*m) a b d) hb hSlope hDelta hCap branch0')))
 
-set_option maxHeartbeats 100000000 in
-set_option maxRecDepth 100000 in
 lemma test5_9Chunk0 (m : ℕ) (hmlo : 230 ≤ m) (hmhi : m ≤ 237) :
     half (2*m) < massAt (2*m) profile9 := by
   interval_cases m <;> decide
 
-set_option maxHeartbeats 100000000 in
-set_option maxRecDepth 100000 in
 lemma test5_9Chunk1 (m : ℕ) (hmlo : 238 ≤ m) (hmhi : m ≤ 245) :
     half (2*m) < massAt (2*m) profile9 := by
   interval_cases m <;> decide
 
-set_option maxHeartbeats 100000000 in
-set_option maxRecDepth 100000 in
 lemma test5_9Chunk2 (m : ℕ) (hmlo : 246 ≤ m) (hmhi : m ≤ 253) :
     half (2*m) < massAt (2*m) profile9 := by
   interval_cases m <;> decide
 
-set_option maxHeartbeats 100000000 in
-set_option maxRecDepth 100000 in
 lemma test5_9Chunk3 (m : ℕ) (hmlo : 254 ≤ m) (hmhi : m ≤ 261) :
     half (2*m) < massAt (2*m) profile9 := by
   interval_cases m <;> decide
 
-set_option maxHeartbeats 100000000 in
-set_option maxRecDepth 100000 in
 lemma test5_9Chunk4 (m : ℕ) (hmlo : 262 ≤ m) (hmhi : m ≤ 269) :
     half (2*m) < massAt (2*m) profile9 := by
   interval_cases m <;> decide
 
-set_option maxHeartbeats 100000000 in
-set_option maxRecDepth 100000 in
 lemma test5_9Chunk5 (m : ℕ) (hmlo : 270 ≤ m) (hmhi : m ≤ 277) :
     half (2*m) < massAt (2*m) profile9 := by
   interval_cases m <;> decide
 
-set_option maxHeartbeats 100000000 in
-set_option maxRecDepth 100000 in
 lemma test5_9Chunk6 (m : ℕ) (hmlo : 278 ≤ m) (hmhi : m ≤ 285) :
     half (2*m) < massAt (2*m) profile9 := by
   interval_cases m <;> decide
 
-set_option maxHeartbeats 100000000 in
-set_option maxRecDepth 100000 in
 lemma test5_9Chunk7 (m : ℕ) (hmlo : 286 ≤ m) (hmhi : m ≤ 293) :
     half (2*m) < massAt (2*m) profile9 := by
   interval_cases m <;> decide
 
-set_option maxHeartbeats 100000000 in
-set_option maxRecDepth 100000 in
 lemma test5_9Chunk8 (m : ℕ) (hmlo : 294 ≤ m) (hmhi : m ≤ 301) :
     half (2*m) < massAt (2*m) profile9 := by
   interval_cases m <;> decide
 
-set_option maxHeartbeats 100000000 in
-set_option maxRecDepth 100000 in
 lemma test5_9Chunk9 (m : ℕ) (hmlo : 302 ≤ m) (hmhi : m ≤ 309) :
     half (2*m) < massAt (2*m) profile9 := by
   interval_cases m <;> decide
 
-set_option maxHeartbeats 100000000 in
-set_option maxRecDepth 100000 in
 lemma test5_9Chunk10 (m : ℕ) (hmlo : 310 ≤ m) (hmhi : m ≤ 317) :
     half (2*m) < massAt (2*m) profile9 := by
   interval_cases m <;> decide
 
-set_option maxHeartbeats 100000000 in
-set_option maxRecDepth 100000 in
 lemma test5_9Chunk11 (m : ℕ) (hmlo : 318 ≤ m) (hmhi : m ≤ 325) :
     half (2*m) < massAt (2*m) profile9 := by
   interval_cases m <;> decide
 
-set_option maxHeartbeats 100000000 in
-set_option maxRecDepth 100000 in
 lemma test5_9Chunk12 (m : ℕ) (hmlo : 326 ≤ m) (hmhi : m ≤ 333) :
     half (2*m) < massAt (2*m) profile9 := by
   interval_cases m <;> decide
 
-set_option maxHeartbeats 100000000 in
-set_option maxRecDepth 100000 in
 lemma test5_9Chunk13 (m : ℕ) (hmlo : 334 ≤ m) (hmhi : m ≤ 341) :
     half (2*m) < massAt (2*m) profile9 := by
   interval_cases m <;> decide
 
-set_option maxHeartbeats 100000000 in
-set_option maxRecDepth 100000 in
 lemma test5_9Chunk14 (m : ℕ) (hmlo : 342 ≤ m) (hmhi : m ≤ 349) :
     half (2*m) < massAt (2*m) profile9 := by
   interval_cases m <;> decide

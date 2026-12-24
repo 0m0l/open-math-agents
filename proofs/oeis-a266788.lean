@@ -219,44 +219,21 @@ theorem recurrence (n : ℕ) (hn : 10 < n) :
       ring
   exact_mod_cast key
 
-/-- Barker's g.f., as an identity in Q[[x]]. -/
-theorem gf : PowerSeries.mk (fun n => (a n : ℚ)) =
-    (1 + 3 * X - 13 * X ^ 2 + 12 * X ^ 3 - 28 * X ^ 4 - 40 * X ^ 5 - 328 * X ^ 6 + 688 * X ^ 7 + 112 * X ^ 8 - 768 * X ^ 9 + 256 * X ^ 10) *
-      ((1 - X) * (1 + X) * (1 - 4 * X) * (1 + 4 * X) * (1 - 8 * X ^ 2))⁻¹ := by
-  set A : ℚ⟦X⟧ := PowerSeries.mk (fun n => (a n : ℚ)) with hA
-  have hden : constantCoeff (((1 - X) * (1 + X) * (1 - 4 * X) * (1 + 4 * X) * (1 - 8 * X ^ 2)) : ℚ⟦X⟧) ≠ 0 := by simp
-  have key : A * ((1 - X) * (1 + X) * (1 - 4 * X) * (1 + 4 * X) * (1 - 8 * X ^ 2)) = 1 + 3 * X - 13 * X ^ 2 + 12 * X ^ 3 - 28 * X ^ 4 - 40 * X ^ 5 - 328 * X ^ 6 + 688 * X ^ 7 + 112 * X ^ 8 - 768 * X ^ 9 + 256 * X ^ 10 := by
-    have e1 : A * ((1 - X) * (1 + X) * (1 - 4 * X) * (1 + 4 * X) * (1 - 8 * X ^ 2)) =
-        A - C 25 * (A * X ^ 2) + C 152 * (A * X ^ 4) - C 128 * (A * X ^ 6) := by
-      simp only [map_ofNat]; ring
-    have e2 : (1 + 3 * X - 13 * X ^ 2 + 12 * X ^ 3 - 28 * X ^ 4 - 40 * X ^ 5 - 328 * X ^ 6 + 688 * X ^ 7 + 112 * X ^ 8 - 768 * X ^ 9 + 256 * X ^ 10 : ℚ⟦X⟧) =
-        C 1 + X ^ 1 * C 3 - X ^ 2 * C 13 + X ^ 3 * C 12 - X ^ 4 * C 28 - X ^ 5 * C 40 - X ^ 6 * C 328 + X ^ 7 * C 688 + X ^ 8 * C 112 - X ^ 9 * C 768 + X ^ 10 * C 256 := by
-      simp only [map_ofNat, map_one]; ring
-    rw [e1, e2]
-    ext n
-    simp only [map_sub, map_add, map_neg, coeff_C_mul, coeff_mul_C, coeff_mul_X_pow', coeff_C,
-      coeff_X_pow, hA, coeff_mk]
-    have v := values
-    rcases Nat.lt_or_ge n 11 with hn | hn
-    · interval_cases n <;> simp_all <;> norm_num
-    · rw [if_pos (by omega), if_pos (by omega), if_pos (by omega)]
-      simp only [show n ≠ 0 by omega, show n ≠ 1 by omega, show n ≠ 2 by omega, show n ≠ 3 by omega, show n ≠ 4 by omega, show n ≠ 5 by omega, show n ≠ 6 by omega, show n ≠ 7 by omega, show n ≠ 8 by omega, show n ≠ 9 by omega, show n ≠ 10 by omega, if_false]
-      have hr := recurrence n (by omega)
-      have : (a n : ℚ) = 25 * a (n - 2) - 152 * a (n - 4) + 128 * a (n - 6) := by
-        exact_mod_cast hr
-      rw [this]; ring
-  rw [← key, mul_assoc, PowerSeries.mul_inv_cancel _ hden, mul_one]
-
-/-- Both of Barker's conjectures. -/
-theorem conjecture :
-    (∀ n : ℕ, 10 < n →
-      (a n : ℤ) = 25 * a (n - 2) - 152 * a (n - 4) + 128 * a (n - 6)) ∧
-    PowerSeries.mk (fun n => (a n : ℚ)) =
-      (1 + 3 * X - 13 * X ^ 2 + 12 * X ^ 3 - 28 * X ^ 4 - 40 * X ^ 5 - 328 * X ^ 6 + 688 * X ^ 7 + 112 * X ^ 8 - 768 * X ^ 9 + 256 * X ^ 10) *
-        ((1 - X) * (1 + X) * (1 - 4 * X) * (1 + 4 * X) * (1 - 8 * X ^ 2))⁻¹ :=
-  ⟨recurrence, gf⟩
-
 end OMA.S_oeis_a266788
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a266788.main :=
-  OMA.S_oeis_a266788.conjecture
+open OMA.S_oeis_a266788 PowerSeries in
+theorem OMA.solution : type_of% @OMA.S_oeis_a266788.main := by
+  refine ⟨recurrence, ?_⟩
+  rw [eq_mul_inv_iff_mul_eq (by simp), show ((1 - X) * (1 + X) * (1 - 4 * X) * (1 + 4 * X) * (1 - 8 * X ^ 2) : ℚ⟦X⟧) = 1 - 25 * X ^ 2 + 152 * X ^ 4 - 128 * X ^ 6 by ring,
+    show (1 + 3 * X - 13 * X ^ 2 + 12 * X ^ 3 - 28 * X ^ 4 - 40 * X ^ 5 - 328 * X ^ 6 + 688 * X ^ 7 + 112 * X ^ 8 - 768 * X ^ 9 + 256 * X ^ 10 : ℚ⟦X⟧) = 1 + 3 * X ^ 1 - 13 * X ^ 2 + 12 * X ^ 3 - 28 * X ^ 4 - 40 * X ^ 5 - 328 * X ^ 6 + 688 * X ^ 7 + 112 * X ^ 8 - 768 * X ^ 9 + 256 * X ^ 10 by ring]
+  ext n
+  simp only [mul_sub, mul_add, mul_one, ← map_ofNat (C (R := ℚ)), map_add, map_sub, coeff_C_mul,
+    mul_left_comm _ (C _), coeff_mul_X_pow', coeff_X_pow, coeff_C, coeff_one, coeff_mk]
+  have v := values
+  rcases Nat.lt_or_ge n 11 with hn | hn
+  · interval_cases n <;> simp_all <;> norm_num
+  · obtain ⟨m, rfl⟩ : ∃ m, n = m + 11 := ⟨n - 11, by omega⟩
+    have h := recurrence (m + 11) (by omega)
+    simp (disch := omega) only [Nat.reduceSubDiff, if_pos, if_neg] at h ⊢
+    qify at h
+    linear_combination h

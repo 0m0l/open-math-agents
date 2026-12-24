@@ -1,5 +1,13 @@
 import OMAReductions.R_opg_decomposing_a_connected_graph_into_paths_R1
 import Mathlib
+open Finset renaming mem_singleton → z0,mem_insert → z1,disjoint_left → z3,card_le_card → z4,mem_univ → z6,mem_filter → z8,mem_erase → z9,card_insert_of_notMem → za,card_union_of_disjoint → zb,mem_sdiff → zc,mem_union → zd,mem_insert_of_mem → ze,univ → zh,card_erase_of_mem → zl,mem_insert_self → zm,mem_of_mem_erase → zn,notMem_erase → zs,card_pos → zx,card_singleton → zz,card_insert_le → x1,card_pair → x3,card_univ → x4,mem_compl → x7,card_union_le → xa,union_sdiff_of_subset → xe,disjoint_right → xf,sdiff_subset → xh,card_le_univ → xi,eq_of_subset_of_card_le → xm,card → xn,filter_subset → xo,card_eq_one → q0,mem_map → q4,mem_union_right → qa,mem_union_left → qc,card_eq_two → qg,union_comm → qi,card_sdiff → qj
+open Fintype renaming card → z5,card_pos_iff → xx
+open List renaming nodup_append → z2,mem_cons → z7,mem_append → zf,nodup_cons → zg,mem_singleton → zi,mem_cons_self → zj,not_mem_nil → zk,append_of_mem → zp,mem_cons_of_mem → zr,getElem_mem → zt,getLast?_append_of_ne_nil → zu,getElem_append_right → zv,head?_cons → zw,getElem_append_left → zy,getLast?_concat → x0,cons_ne_nil → x2,nodup_singleton → x6,tail_cons → xb,mem_reverse → xc,nil_append → xj,take_append_drop → xk,mem_append_right → xl,pairwise_cons → xp,reverse_cons → xq,cons_append → xs,getLast?_singleton → xt,nodup_nil → xu,pairwise_append → xw,getElem_of_mem → xy,nodup_reverse → xz,getElem_drop → q1,drop_eq_getElem_cons → q5,getLast?_cons_cons → q8,getElem_cons_zero → q9,getLast?_reverse → qb,length → qd,mem_append_left → qe,getElem_set_ne → qf,getElem_map → qk,foldr_cons → ql
+open List.cons renaming inj → x5
+open Nat renaming div_le_div_right → x9,succ_le_succ → xr,le_of_not_lt → q2,find_spec → q6,strong_induction_on → q7,find → qm
+open Option.some renaming injEq → zo,inj → xd
+open Set renaming mem_univ → x8,univ → q3
+
 
 -- Adapted from the Apache-2.0 open batch PR #187476 by claudevsmith-coder.
 
@@ -26,13 +34,13 @@ private lemma adj_ne {G : SimpleGraph V} {u v : V} (h : G.Adj u v) : u ≠ v := 
   exact adj_irrefl u h
 
 private noncomputable def nbhd [Fintype V] (G : SimpleGraph V) (v : V) : Finset V :=
-  Finset.univ.filter (G.Adj v)
+  zh.filter (G.Adj v)
 
 private noncomputable def deg [Fintype V] (G : SimpleGraph V) (v : V) : ℕ :=
   (nbhd G v).card
 
 private noncomputable def noniso [Fintype V] (G : SimpleGraph V) : Finset V :=
-  Finset.univ.filter (fun v => 0 < deg G v)
+  zh.filter (fun v => 0 < deg G v)
 
 private lemma mem_nbhd [Fintype V] {G : SimpleGraph V} {u v : V} :
     v ∈ nbhd G u ↔ G.Adj u v := by
@@ -40,7 +48,7 @@ private lemma mem_nbhd [Fintype V] {G : SimpleGraph V} {u v : V} :
 
 private lemma mem_noniso [Fintype V] {G : SimpleGraph V} {v : V} :
     v ∈ noniso G ↔ ∃ u, G.Adj v u := by
-  simp [noniso, deg, Finset.card_pos, Finset.Nonempty, mem_nbhd]
+  simp [noniso, deg, zx, Finset.Nonempty, mem_nbhd]
 
 private lemma deg_eq_zero_iff [Fintype V] {G : SimpleGraph V} {v : V} :
     deg G v = 0 ↔ ∀ u, ¬ G.Adj v u := by
@@ -48,7 +56,7 @@ private lemma deg_eq_zero_iff [Fintype V] {G : SimpleGraph V} {v : V} :
 
 private lemma deg_eq_one_iff [Fintype V] {G : SimpleGraph V} {v : V} :
     deg G v = 1 ↔ ∃! u, G.Adj v u := by
-  rw [deg, Finset.card_eq_one]
+  rw [deg, q0]
   constructor
   · rintro ⟨u, hu⟩
     refine ⟨u, ?_, ?_⟩
@@ -56,17 +64,17 @@ private lemma deg_eq_one_iff [Fintype V] {G : SimpleGraph V} {v : V} :
       exact mem_nbhd.mp this
     · intro w hw
       have : w ∈ nbhd G v := mem_nbhd.mpr hw
-      rw [hu, Finset.mem_singleton] at this
+      rw [hu, z0] at this
       exact this
   · rintro ⟨u, hu, huniq⟩
     refine ⟨u, ?_⟩
     ext w
-    simp only [mem_nbhd, Finset.mem_singleton]
+    simp only [mem_nbhd, z0]
     exact ⟨huniq w, fun h => h ▸ hu⟩
 
 private lemma deg_mono [Fintype V] {H G : SimpleGraph V} (hle : H ≤ G) (v : V) :
     deg H v ≤ deg G v := by
-  apply Finset.card_le_card
+  apply z4
   intro u hu
   rw [mem_nbhd] at hu ⊢
   exact hle hu
@@ -77,13 +85,13 @@ private lemma deg_sup_add_inf [Fintype V] {H₁ H₂ : SimpleGraph V} (hd : H₁
     ext u
     simp [mem_nbhd, SimpleGraph.sup_adj]
   have hdisj : Disjoint (nbhd H₁ v) (nbhd H₂ v) := by
-    rw [Finset.disjoint_left]
+    rw [z3]
     intro u h1 h2
     rw [mem_nbhd] at h1 h2
     have hinf : (H₁ ⊓ H₂).Adj v u := ⟨h1, h2⟩
     rw [hd] at hinf
     exact hinf
-  rw [deg, hunion, Finset.card_union_of_disjoint hdisj, deg, deg]
+  rw [deg, hunion, zb hdisj, deg, deg]
 
 private lemma deg_sdiff [Fintype V] {H K : SimpleGraph V} (hle : K ≤ H) (v : V) :
     deg (H \ K) v + deg K v = deg H v := by
@@ -115,9 +123,9 @@ private lemma is2Deg_mono [Fintype V] {H G : SimpleGraph V} (hle : H ≤ G) (hG 
   intro S hS
   obtain ⟨v, hv, hcard⟩ := hG S hS
   refine ⟨v, hv, le_trans ?_ hcard⟩
-  apply Finset.card_le_card
+  apply z4
   intro u hu
-  simp only [Finset.mem_filter] at hu ⊢
+  simp only [z8] at hu ⊢
   exact ⟨hu.1, hle hu.2⟩
 
 private lemma is2Deg_induce [Fintype V] {G : SimpleGraph V} (hG : Is2Deg G) (s : Set V) :
@@ -127,16 +135,16 @@ private lemma is2Deg_induce [Fintype V] {G : SimpleGraph V} (hG : Is2Deg G) (s :
   let S' : Finset V := S.map emb
   have hS' : S'.Nonempty := hS.map
   obtain ⟨v, hv, hcard⟩ := hG S' hS'
-  rw [Finset.mem_map] at hv
+  rw [q4] at hv
   obtain ⟨⟨v', hv's⟩, hv'S, rfl⟩ := hv
   refine ⟨⟨v', hv's⟩, hv'S, le_trans ?_ hcard⟩
   rw [← Finset.card_map emb]
-  apply Finset.card_le_card
+  apply z4
   intro u hu
-  rw [Finset.mem_map] at hu
+  rw [q4] at hu
   obtain ⟨⟨u', hu's⟩, hu'f, rfl⟩ := hu
-  simp only [Finset.mem_filter] at hu'f ⊢
-  exact ⟨Finset.mem_map.mpr ⟨⟨u', hu's⟩, hu'f.1, rfl⟩, hu'f.2⟩
+  simp only [z8] at hu'f ⊢
+  exact ⟨q4.mpr ⟨⟨u', hu's⟩, hu'f.1, rfl⟩, hu'f.2⟩
 
 /-- `a, b, c` form a triangle subgraph of `H`. -/
 private def IsTriSub (H : SimpleGraph V) (a b c : V) : Prop :=
@@ -165,12 +173,12 @@ private lemma deg_eq_two_of_isTriComp [Fintype V] {H : SimpleGraph V} {a b c : V
   have hsub : ∀ x ∈ ({a, b, c} : Finset V), nbhd H x = ({a, b, c} : Finset V).erase x := by
     intro x hx
     ext y
-    simp only [mem_nbhd, Finset.mem_erase]
+    simp only [mem_nbhd, z9]
     constructor
     · intro hxy
       exact ⟨(adj_ne hxy).symm, hcl x hx y hxy⟩
     · rintro ⟨hne, hy⟩
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hx hy
+      simp only [z1, z0] at hx hy
       rcases hx with rfl | rfl | rfl <;> rcases hy with rfl | rfl | rfl
       · exact absurd rfl hne
       · exact hadj1
@@ -181,9 +189,9 @@ private lemma deg_eq_two_of_isTriComp [Fintype V] {H : SimpleGraph V} {a b c : V
       · exact hadj3
       · exact adj_symm hadj2
       · exact absurd rfl hne
-  rw [deg, hsub u hu, Finset.card_erase_of_mem hu]
+  rw [deg, hsub u hu, zl hu]
   have h3 : ({a, b, c} : Finset V).card = 3 := by
-    rw [Finset.card_insert_of_notMem, Finset.card_insert_of_notMem, Finset.card_singleton]
+    rw [za, za, zz]
     · simp [hbc]
     · simp [hab, hac]
   omega
@@ -206,7 +214,7 @@ private lemma triComp_sdiff_criterion [Fintype V] {G K : SimpleGraph V} {v a b c
     intro w hw
     rw [mem_nbhd] at hw ⊢
     exact ⟨hw, hno w⟩
-  have hle : deg G u ≤ deg (G \ K) u := Finset.card_le_card hsub
+  have hle : deg G u ≤ deg (G \ K) u := z4 hsub
   omega
 
 /-- Two triangle components of `H` are either equal (as vertex sets) or vertex-disjoint. -/
@@ -225,7 +233,7 @@ private lemma isTriComp_eq_or_disjoint {H : SimpleGraph V} {a b c a' b' c' : V}
       · exact hxu ▸ hu2
       · have hadj : H.Adj u x := by
           rcases h1.1 with ⟨hab, hbc, hac, h12, h23, h31⟩
-          simp only [Finset.mem_insert, Finset.mem_singleton] at hu1 hx
+          simp only [z1, z0] at hu1 hx
           rcases hu1 with rfl | rfl | rfl <;> rcases hx with rfl | rfl | rfl
           · exact absurd rfl hxu
           · exact h12
@@ -243,7 +251,7 @@ private lemma isTriComp_eq_or_disjoint {H : SimpleGraph V} {a b c a' b' c' : V}
       · exact hxu ▸ hu1
       · have hadj : H.Adj u x := by
           rcases h2.1 with ⟨hab, hbc, hac, h12, h23, h31⟩
-          simp only [Finset.mem_insert, Finset.mem_singleton] at hu2 hx
+          simp only [z1, z0] at hu2 hx
           rcases hu2 with rfl | rfl | rfl <;> rcases hx with rfl | rfl | rfl
           · exact absurd rfl hxu
           · exact h12
@@ -301,19 +309,19 @@ private lemma mem_of_mem_listEdges :
   | [], _, _, h => by simp [listEdges] at h
   | [_], _, _, h => by simp [listEdges] at h
   | a :: b :: t, u, v, h => by
-    simp only [listEdges, List.mem_cons] at h
+    simp only [listEdges, z7] at h
     rcases h with heq | htail
     · rw [Sym2.eq_iff] at heq
       rcases heq with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> simp
     · obtain ⟨hu, hv⟩ := mem_of_mem_listEdges htail
-      exact ⟨List.mem_cons_of_mem a hu, List.mem_cons_of_mem a hv⟩
+      exact ⟨zr a hu, zr a hv⟩
 
 private lemma adj_of_mem_listEdges {G : SimpleGraph V} :
     ∀ {L : List V} (_ : AdjChain G L) {u v : V}, s(u, v) ∈ listEdges L → G.Adj u v
   | [], _, _, _, h => by simp [listEdges] at h
   | [_], _, _, _, h => by simp [listEdges] at h
   | a :: b :: t, ⟨hab, hrest⟩, u, v, h => by
-    simp only [listEdges, List.mem_cons] at h
+    simp only [listEdges, z7] at h
     rcases h with heq | htail
     · rw [Sym2.eq_iff] at heq
       rcases heq with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
@@ -340,9 +348,9 @@ private lemma adjChain_append_cons {G : SimpleGraph V} :
   | [], x, B => by simp [AdjChain]
   | [a], x, B => by simp [AdjChain]
   | a :: b :: t, x, B => by
-    simp only [List.cons_append, AdjChain]
+    simp only [xs, AdjChain]
     have h := adjChain_append_cons (G := G) (b :: t) x B
-    simp only [List.cons_append] at h
+    simp only [xs] at h
     rw [h]
     tauto
 
@@ -352,9 +360,9 @@ private lemma listEdges_append_cons :
   | [], x, B => by simp [listEdges]
   | [a], x, B => by simp [listEdges]
   | a :: b :: t, x, B => by
-    simp only [List.cons_append, listEdges]
+    simp only [xs, listEdges]
     have h := listEdges_append_cons (b :: t) x B
-    simp only [List.cons_append] at h
+    simp only [xs] at h
     rw [h]
 
 private lemma adjChain_reverse {G : SimpleGraph V} :
@@ -363,8 +371,8 @@ private lemma adjChain_reverse {G : SimpleGraph V} :
   | [_], _ => trivial
   | a :: b :: t, ⟨hab, hrest⟩ => by
     have ih := adjChain_reverse hrest
-    rw [List.reverse_cons]
-    have hsplit : (b :: t).reverse = t.reverse ++ [b] := List.reverse_cons
+    rw [xq]
+    have hsplit : (b :: t).reverse = t.reverse ++ [b] := xq
     rw [hsplit]
     have hassoc : t.reverse ++ [b] ++ [a] = t.reverse ++ b :: [a] := by simp
     rw [hassoc, adjChain_append_cons t.reverse b [a]]
@@ -377,19 +385,19 @@ private lemma listEdges_reverse :
   | [_] => rfl
   | a :: b :: t => by
     have ih := listEdges_reverse (b :: t)
-    simp only [listEdges, List.reverse_cons]
+    simp only [listEdges, xq]
     have hassoc : t.reverse ++ [b] ++ [a] = t.reverse ++ b :: [a] := by simp
     rw [hassoc, listEdges_append_cons t.reverse b [a]]
     simp only [listEdges, Sym2.eq_swap]
-    rw [← List.reverse_cons, ih]
+    rw [← xq, ih]
 
 private lemma mem_listEdges_reverse {L : List V} {e : Sym2 V} :
     e ∈ listEdges L.reverse ↔ e ∈ listEdges L := by
-  rw [listEdges_reverse, List.mem_reverse]
+  rw [listEdges_reverse, xc]
 
 private lemma isPathList_reverse {G : SimpleGraph V} {L : List V} (h : IsPathList G L) :
     IsPathList G L.reverse :=
-  ⟨by simpa using h.1, List.nodup_reverse.mpr h.2.1, adjChain_reverse h.2.2⟩
+  ⟨by simpa using h.1, xz.mpr h.2.1, adjChain_reverse h.2.2⟩
 
 private lemma adjChain_of_append_left {G : SimpleGraph V} {A B : List V}
     (h : AdjChain G (A ++ B)) : AdjChain G A := by
@@ -415,12 +423,12 @@ private lemma adjChain_of_append_right {G : SimpleGraph V} {A B : List V}
 
 private lemma adjChain_take {G : SimpleGraph V} {L : List V} (h : AdjChain G L) (k : ℕ) :
     AdjChain G (L.take k) := by
-  have h1 : L.take k ++ L.drop k = L := List.take_append_drop k L
+  have h1 : L.take k ++ L.drop k = L := xk k L
   exact adjChain_of_append_left (h1 ▸ h)
 
 private lemma adjChain_drop {G : SimpleGraph V} {L : List V} (h : AdjChain G L) (k : ℕ) :
     AdjChain G (L.drop k) := by
-  have h1 : L.take k ++ L.drop k = L := List.take_append_drop k L
+  have h1 : L.take k ++ L.drop k = L := xk k L
   exact adjChain_of_append_right (h1 ▸ h)
 
 private lemma mem_listEdges_iff_exists_idx {L : List V} {e : Sym2 V} :
@@ -431,7 +439,7 @@ private lemma mem_listEdges_iff_exists_idx {L : List V} {e : Sym2 V} :
     cases t with
     | nil => simp [listEdges]
     | cons b t' =>
-      simp only [listEdges, List.mem_cons, ih]
+      simp only [listEdges, z7, ih]
       constructor
       · rintro (rfl | ⟨i, hi, rfl⟩)
         · exact ⟨0, by simp, rfl⟩
@@ -445,11 +453,11 @@ private lemma mem_listEdges_iff_exists_idx {L : List V} {e : Sym2 V} :
 
 private lemma nodup_listEdges :
     ∀ {L : List V}, L.Nodup → (listEdges L).Nodup
-  | [], _ => List.nodup_nil
-  | [_], _ => List.nodup_nil
+  | [], _ => xu
+  | [_], _ => xu
   | a :: b :: t, hnd => by
-    rw [List.nodup_cons] at hnd
-    refine List.nodup_cons.mpr ⟨?_, nodup_listEdges hnd.2⟩
+    rw [zg] at hnd
+    refine zg.mpr ⟨?_, nodup_listEdges hnd.2⟩
     intro hmem
     exact hnd.1 (mem_of_mem_listEdges hmem).1
 
@@ -460,21 +468,21 @@ private lemma reachable_of_adjChain {G : SimpleGraph V} :
     ∀ {L : List V}, AdjChain G L → ∀ {u v : V}, u ∈ L → v ∈ L → G.Reachable u v
   | [], _, _, _, hu, _ => by simp at hu
   | [a], _, u, v, hu, hv => by
-    simp only [List.mem_singleton] at hu hv
+    simp only [zi] at hu hv
     rw [hu, hv]
   | a :: b :: t, ⟨hab, hrest⟩, u, v, hu, hv => by
     have hreach_b : ∀ x ∈ a :: b :: t, G.Reachable b x := by
       intro x hx
-      rw [List.mem_cons] at hx
+      rw [z7] at hx
       rcases hx with rfl | hx'
       · exact SimpleGraph.Adj.reachable (adj_symm hab)
-      · exact reachable_of_adjChain hrest (List.mem_cons_self ..) hx'
+      · exact reachable_of_adjChain hrest (zj ..) hx'
     exact (hreach_b u hu).symm.trans (hreach_b v hv)
 
 /-- Walk constructed from a nonempty `AdjChain` `a :: t`, ending at `(a :: t).getLast`. -/
 private def walkOfCons {G : SimpleGraph V} :
     ∀ (a : V) (t : List V), AdjChain G (a :: t) →
-      G.Walk a ((a :: t).getLast (List.cons_ne_nil a t))
+      G.Walk a ((a :: t).getLast (x2 a t))
   | _, [], _ => SimpleGraph.Walk.nil
   | _, b :: t, ⟨hab, hrest⟩ =>
     SimpleGraph.Walk.cons hab (walkOfCons b t hrest)
@@ -504,7 +512,7 @@ private lemma walkOfCons_isPath {G : SimpleGraph V} (a : V) (t : List V)
 private def walkOfPath {G : SimpleGraph V} :
     ∀ (L : List V), IsPathList G L → Σ u v : V, G.Walk u v
   | [], h => absurd rfl h.1
-  | a :: t, h => ⟨a, (a :: t).getLast (List.cons_ne_nil a t), walkOfCons a t h.2.2⟩
+  | a :: t, h => ⟨a, (a :: t).getLast (x2 a t), walkOfCons a t h.2.2⟩
 
 private lemma walkOfPath_isPath {G : SimpleGraph V} :
     ∀ (L : List V) (h : IsPathList G L), (walkOfPath L h).2.2.IsPath
@@ -526,11 +534,11 @@ private lemma mem_listEdges_internal_two_nb {L A B : List V} {x : V}
   | cons b B' =>
     have hsplit : (A' ++ [a]) ++ x :: b :: B' = A' ++ a :: x :: b :: B' := by simp
     rw [hsplit] at hnd ⊢
-    have hnd_sub : (a :: x :: b :: B').Nodup := (List.nodup_append.mp hnd).2.1
+    have hnd_sub : (a :: x :: b :: B').Nodup := (z2.mp hnd).2.1
     have hab : a ≠ b := by
       intro heq
       subst heq
-      rw [List.nodup_cons] at hnd_sub
+      rw [zg] at hnd_sub
       exact hnd_sub.1 (by simp)
     refine ⟨a, b, hab, ?_, ?_⟩
     · rw [listEdges_append_cons A' a (x :: b :: B')]
@@ -542,7 +550,7 @@ private lemma endpoint_of_deg_eq_one [Fintype V] {H : SimpleGraph V} {L : List V
     (hL : IsPathList H L) (hd : deg H x = 1) (he : s(x, y) ∈ listEdges L) :
     L.head? = some x ∨ L.getLast? = some x := by
   have hxL : x ∈ L := (mem_of_mem_listEdges he).1
-  obtain ⟨A, B, hL_eq⟩ := List.append_of_mem hxL
+  obtain ⟨A, B, hL_eq⟩ := zp hxL
   by_cases hA : A = []
   · left
     rw [hL_eq, hA]
@@ -573,7 +581,7 @@ private lemma deg_listGraph_head [Fintype V] {G : SimpleGraph V} {a b : V} {t : 
   rw [deg_eq_one_iff]
   refine ⟨b, ⟨hL.2.2.1, by simp [listEdges]⟩, ?_⟩
   intro u ⟨_, hu⟩
-  simp only [listEdges, List.mem_cons] at hu
+  simp only [listEdges, z7] at hu
   rcases hu with heq | htail
   · rw [Sym2.eq_iff] at heq
     rcases heq with ⟨_, rfl⟩ | ⟨heq1, _⟩
@@ -581,7 +589,7 @@ private lemma deg_listGraph_head [Fintype V] {G : SimpleGraph V} {a b : V} {t : 
     · exact absurd (heq1 ▸ hL.2.2.1) (adj_irrefl b)
   · exfalso
     have ha := (mem_of_mem_listEdges htail).1
-    exact (List.nodup_cons.mp hL.2.1).1 ha
+    exact (zg.mp hL.2.1).1 ha
 
 private lemma deg_listGraph_last [Fintype V] {G : SimpleGraph V} {L : List V} {a b : V}
     (hL : IsPathList G (L ++ [a, b])) : deg (listGraph G (L ++ [a, b])) b = 1 := by
@@ -603,51 +611,51 @@ private lemma deg_listGraph_internal [Fintype V] {G : SimpleGraph V} {A B : List
   have hnd := hL.2.1
   have hab : a ≠ b := by
     intro heq; subst heq
-    exact (List.nodup_append.mp hnd).2.2 a (by simp) a (by simp) rfl
+    exact (z2.mp hnd).2.2 a (by simp) a (by simp) rfl
   have hnb : nbhd (listGraph G ((A ++ [a]) ++ x :: b :: B)) x = {a, b} := by
     ext u
-    simp only [mem_nbhd, Finset.mem_insert, Finset.mem_singleton]
+    simp only [mem_nbhd, z1, z0]
     constructor
     · intro ⟨_, hu⟩
-      rw [listEdges_append_cons (A ++ [a]) x (b :: B), List.mem_append] at hu
+      rw [listEdges_append_cons (A ++ [a]) x (b :: B), zf] at hu
       rcases hu with hleft | hright
       · have hrev : s(x, u) ∈ listEdges (x :: a :: A.reverse) := by
           have := mem_listEdges_reverse.mpr hleft
           simpa using this
-        simp only [listEdges, List.mem_cons] at hrev
+        simp only [listEdges, z7] at hrev
         rcases hrev with heq | htail
         · rw [Sym2.eq_iff] at heq
           rcases heq with ⟨_, rfl⟩ | ⟨heq1, heq2⟩
           · left; rfl
           · exfalso
             have hxA : x ∈ A ++ [a] := by rw [heq1]; simp
-            exact (List.nodup_append.mp hnd).2.2 x hxA x (by simp) rfl
+            exact (z2.mp hnd).2.2 x hxA x (by simp) rfl
         · exfalso
           have hxA : x ∈ a :: A.reverse := (mem_of_mem_listEdges htail).1
           have hxA' : x ∈ A ++ [a] := by simpa [or_comm] using hxA
-          exact (List.nodup_append.mp hnd).2.2 x hxA' x (by simp) rfl
-      · simp only [listEdges, List.mem_cons] at hright
+          exact (z2.mp hnd).2.2 x hxA' x (by simp) rfl
+      · simp only [listEdges, z7] at hright
         rcases hright with heq | htail
         · rw [Sym2.eq_iff] at heq
           rcases heq with ⟨_, rfl⟩ | ⟨rfl, rfl⟩
           · right; rfl
           · exfalso
-            have hnd2 := (List.nodup_append.mp hnd).2.1
-            exact (List.nodup_cons.mp hnd2).1 (by simp)
+            have hnd2 := (z2.mp hnd).2.1
+            exact (zg.mp hnd2).1 (by simp)
         · exfalso
-          have hnd2 := (List.nodup_append.mp hnd).2.1
-          exact (List.nodup_cons.mp hnd2).1 (mem_of_mem_listEdges htail).1
+          have hnd2 := (z2.mp hnd).2.1
+          exact (zg.mp hnd2).1 (mem_of_mem_listEdges htail).1
     · rintro (rfl | rfl)
       · have hmem : s(x, u) ∈ listEdges ((A ++ [u]) ++ x :: b :: B) := by
-          rw [listEdges_append_cons, List.mem_append]; left
+          rw [listEdges_append_cons, zf]; left
           rw [← mem_listEdges_reverse]
           simp [listEdges]
         exact ⟨adj_of_mem_listEdges hL.2.2 hmem, hmem⟩
       · have hmem : s(x, u) ∈ listEdges ((A ++ [a]) ++ x :: u :: B) := by
-          rw [listEdges_append_cons, List.mem_append]; right
+          rw [listEdges_append_cons, zf]; right
           simp [listEdges]
         exact ⟨adj_of_mem_listEdges hL.2.2 hmem, hmem⟩
-  rw [deg, hnb, Finset.card_pair hab]
+  rw [deg, hnb, x3 hab]
 
 end ListPaths
 
@@ -672,8 +680,8 @@ private lemma hasDecomp_mono_k {G : SimpleGraph V} {k₁ k₂ : ℕ} (hk : k₁ 
 private lemma isPathDecomp_to_hasPathDecomposition {G : SimpleGraph V} {Ps : List (List V)}
     (h : IsPathDecomp G Ps) : HasPathDecomposition G Ps.length := by
   let P : Fin Ps.length → Σ u v : V, G.Walk u v := fun i =>
-    walkOfPath Ps[i] (h.1 Ps[i] (List.getElem_mem _))
-  refine ⟨P, fun i => walkOfPath_isPath Ps[i] (h.1 Ps[i] (List.getElem_mem _)), ?_⟩
+    walkOfPath Ps[i] (h.1 Ps[i] (zt _))
+  refine ⟨P, fun i => walkOfPath_isPath Ps[i] (h.1 Ps[i] (zt _)), ?_⟩
   intro e he
   obtain ⟨i, hi, huniq⟩ := h.2 e he
   refine ⟨i, ?_, ?_⟩
@@ -736,7 +744,7 @@ private lemma isPathDecomp_append {H₁ H₂ : SimpleGraph V} {Ps₁ Ps₂ : Lis
       exact hinf
   refine ⟨?_, ?_⟩
   · intro L hL
-    rw [List.mem_append] at hL
+    rw [zf] at hL
     rcases hL with hL1 | hL2
     · exact isPathList_mono le_sup_left (h1.1 L hL1)
     · exact isPathList_mono le_sup_right (h2.1 L hL2)
@@ -747,23 +755,23 @@ private lemma isPathDecomp_append {H₁ H₂ : SimpleGraph V} {Ps₁ Ps₂ : Lis
     rcases he_or with he1 | he2
     · obtain ⟨i, hi, huniq⟩ := h1.2 e he1
       refine ⟨⟨i.val, by simp; omega⟩, ?_, ?_⟩
-      · simpa [List.getElem_append_left i.isLt] using hi
+      · simpa [zy i.isLt] using hi
       · intro j hj
         change e ∈ listEdges (Ps₁ ++ Ps₂)[j.val] at hj
         by_cases hjl : j.val < Ps₁.length
-        · rw [List.getElem_append_left hjl] at hj
+        · rw [zy hjl] at hj
           have hval : j.val = i.val := congrArg Fin.val (huniq ⟨j.val, hjl⟩ hj)
           exact Fin.ext hval
         · exfalso
-          have hge : Ps₁.length ≤ j.val := Nat.le_of_not_lt hjl
-          rw [List.getElem_append_right hge] at hj
+          have hge : Ps₁.length ≤ j.val := q2 hjl
+          rw [zv hge] at hj
           have hmem2 := mem_edgeSet_of_mem_listEdges
-            (h2.1 _ (List.getElem_mem _)).2.2 hj
+            (h2.1 _ (zt _)).2.2 hj
           exact hdisj e he1 hmem2
     · obtain ⟨i, hi, huniq⟩ := h2.2 e he2
       refine ⟨⟨Ps₁.length + i.val, by simp⟩, ?_, ?_⟩
       · change e ∈ listEdges (Ps₁ ++ Ps₂)[Ps₁.length + i.val]
-        rw [List.getElem_append_right (Nat.le_add_right Ps₁.length i.val)]
+        rw [zv (Nat.le_add_right Ps₁.length i.val)]
         have hsub : Ps₁.length + i.val - Ps₁.length = i.val := Nat.add_sub_cancel_left _ _
         simp only [hsub]
         exact hi
@@ -771,12 +779,12 @@ private lemma isPathDecomp_append {H₁ H₂ : SimpleGraph V} {Ps₁ Ps₂ : Lis
         change e ∈ listEdges (Ps₁ ++ Ps₂)[j.val] at hj
         by_cases hjl : j.val < Ps₁.length
         · exfalso
-          rw [List.getElem_append_left hjl] at hj
+          rw [zy hjl] at hj
           have hmem1 := mem_edgeSet_of_mem_listEdges
-            (h1.1 _ (List.getElem_mem _)).2.2 hj
+            (h1.1 _ (zt _)).2.2 hj
           exact hdisj e hmem1 he2
-        · have hge : Ps₁.length ≤ j.val := Nat.le_of_not_lt hjl
-          rw [List.getElem_append_right hge] at hj
+        · have hge : Ps₁.length ≤ j.val := q2 hjl
+          rw [zv hge] at hj
           have hlt2 : j.val - Ps₁.length < Ps₂.length := by
             have := j.isLt; simp at this; omega
           have hval : j.val - Ps₁.length = i.val := congrArg Fin.val (huniq ⟨j.val - Ps₁.length, hlt2⟩ hj)
@@ -808,7 +816,7 @@ private lemma extend_deg1_endpoint [Fintype V] {G H : SimpleGraph V} {Ps : List 
   obtain ⟨u₀, hu₀, huniq_u₀⟩ := deg_eq_one_iff.mp hdy
   have he₀ : s(y, u₀) ∈ H.edgeSet := hu₀
   obtain ⟨idx, hidx_mem, hidx_uniq⟩ := hPs.2 s(y, u₀) he₀
-  have hPidx : IsPathList H Ps[idx] := hPs.1 Ps[idx] (List.getElem_mem _)
+  have hPidx : IsPathList H Ps[idx] := hPs.1 Ps[idx] (zt _)
   -- Orient `Ps[idx]` so it ends at `y`
   have hend : Ps[idx].head? = some y ∨ Ps[idx].getLast? = some y :=
     endpoint_of_deg_eq_one hPidx hdy hidx_mem
@@ -829,14 +837,14 @@ private lemma extend_deg1_endpoint [Fintype V] {G H : SimpleGraph V} {Ps : List 
     split_ifs with h
     · exact h
     · have hh : Ps[idx].head? = some y := hend.resolve_right h
-      rw [List.getLast?_reverse]
+      rw [qb]
       exact hh
   -- Split `P_orient = A ++ [y]` and `Q = y :: Qt`
   obtain ⟨A, hPo_eq⟩ : ∃ A, P_orient = A ++ [y] := by
     obtain ⟨A, z, hAz⟩ := exists_snoc hPo_path.1
     have hz : z = y := by
-      rw [hAz, List.getLast?_concat] at hPo_last
-      exact Option.some.inj hPo_last
+      rw [hAz, x0] at hPo_last
+      exact xd hPo_last
     exact ⟨A, hz ▸ hAz⟩
   obtain ⟨Qt, hQ_eq⟩ : ∃ Qt, Q = y :: Qt := by
     cases Q with
@@ -850,13 +858,13 @@ private lemma extend_deg1_endpoint [Fintype V] {G H : SimpleGraph V} {Ps : List 
     · -- Nodup: `A ++ [y]` is nodup, `y :: Qt` is nodup, and `A` is disjoint from `y :: Qt`
       have hnd1 : (A ++ [y]).Nodup := hPo_eq ▸ hPo_path.2.1
       have hnd2 : (y :: Qt).Nodup := hQ_eq ▸ hQ.2.1
-      rw [List.nodup_append]
-      refine ⟨(List.nodup_append.mp hnd1).1, hnd2, ?_⟩
+      rw [z2]
+      refine ⟨(z2.mp hnd1).1, hnd2, ?_⟩
       intro a ha b hb heq
       subst heq
-      simp only [List.mem_cons] at hb
+      simp only [z7] at hb
       rcases hb with rfl | hbQt
-      · exact (List.nodup_append.mp hnd1).2.2 a ha a (by simp) rfl
+      · exact (z2.mp hnd1).2.2 a ha a (by simp) rfl
       · have hyP : y ∈ P_orient := by rw [hPo_eq]; simp
         have haP : a ∈ P_orient := by rw [hPo_eq]; simp [ha]
         have hreach : H.Reachable y a := reachable_of_adjChain hPo_path.2.2 hyP haP
@@ -882,20 +890,20 @@ private lemma extend_deg1_endpoint [Fintype V] {G H : SimpleGraph V} {Ps : List 
   have hPext_edges : ∀ e, e ∈ listEdges P_ext ↔ e ∈ listEdges Ps[idx] ∨ e ∈ listEdges Q := by
     intro e
     dsimp only [P_ext]
-    rw [listEdges_append_cons, List.mem_append, ← hPo_eq, ← hQ_eq, hPo_edges]
+    rw [listEdges_append_cons, zf, ← hPo_eq, ← hQ_eq, hPo_edges]
   -- Replace `Ps[idx]` by `P_ext`
   let Ps' : List (List V) := Ps.set idx.val P_ext
   have hlen : Ps'.length = Ps.length := List.length_set
   refine ⟨Ps', hlen, ?_, ?_⟩
   · intro L hL
-    obtain ⟨j, hj, rfl⟩ := List.getElem_of_mem hL
+    obtain ⟨j, hj, rfl⟩ := xy hL
     have hj' : j < Ps.length := hlen ▸ hj
     dsimp only [Ps']
     by_cases hje : j = idx.val
     · subst hje
       simp [hPext_path]
-    · rw [List.getElem_set_ne (Ne.symm hje)]
-      exact isPathList_mono le_sup_left (hPs.1 Ps[j] (List.getElem_mem hj'))
+    · rw [qf (Ne.symm hje)]
+      exact isPathList_mono le_sup_left (hPs.1 Ps[j] (zt hj'))
   · intro e he
     have hdisj_edge : ∀ e', e' ∈ H.edgeSet → e' ∉ listEdges Q := by
       intro e' heH heQ
@@ -910,7 +918,7 @@ private lemma extend_deg1_endpoint [Fintype V] {G H : SimpleGraph V} {Ps : List 
       dsimp only [Ps']
       by_cases hje : j.val = idx.val
       · simp [hje]
-      · simp [hje, List.getElem_set_ne (Ne.symm hje)]
+      · simp [hje, qf (Ne.symm hje)]
     have he_or : e ∈ H.edgeSet ∨ e ∈ listEdges Q := by
       induction e using Sym2.ind with
       | _ a b =>
@@ -951,7 +959,7 @@ private lemma extend_deg1_endpoint [Fintype V] {G H : SimpleGraph V} {Ps : List 
         · exfalso
           simp only [hje, ↓reduceIte] at hj
           have heH := mem_edgeSet_of_mem_listEdges
-            (hPs.1 _ (List.getElem_mem (hlen ▸ j.isLt))).2.2 hj
+            (hPs.1 _ (zt (hlen ▸ j.isLt))).2.2 hj
           exact hdisj_edge e heH heQ
 
 end PathDecomp
@@ -982,7 +990,7 @@ private lemma mem_triGraph_iff {G : SimpleGraph V} {a b c u v : V}
   constructor
   · rintro ⟨huv, hu, hv⟩
     have hne : u ≠ v := adj_ne huv
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hu hv
+    simp only [z1, z0] at hu hv
     rcases hu with rfl | rfl | rfl <;> rcases hv with rfl | rfl | rfl
     · exact absurd rfl hne
     · exact Or.inl rfl
@@ -1020,12 +1028,12 @@ private lemma lemma1_step_one_in {G : SimpleGraph V} {P A B : List V} {x y₁ z�
       (∀ w ∈ x :: B, w ∈ R) := by
   have hacP : AdjChain G (A ++ x :: B) := hPeq ▸ hP.2.2
   rcases hT1 with ⟨hxy1, hyz1, hxz1, h12, h23, h31⟩
-  obtain ⟨B₁, B₂, hBeq⟩ := List.append_of_mem hy₁B
+  obtain ⟨B₁, B₂, hBeq⟩ := zp hy₁B
   have hB1_ne : B₁ ≠ [] := by
     intro hnil
     subst hnil
     have : s(x, y₁) ∈ listEdges P := by
-      rw [hPeq, hBeq, List.nil_append, listEdges_append_cons A x (y₁ :: B₂)]
+      rw [hPeq, hBeq, xj, listEdges_append_cons A x (y₁ :: B₂)]
       simp [listEdges]
     exact hnot1 x y₁ (Or.inl rfl) this
   obtain ⟨C, w, rfl⟩ := exists_snoc hB1_ne
@@ -1037,9 +1045,9 @@ private lemma lemma1_step_one_in {G : SimpleGraph V} {P A B : List V} {x y₁ z�
   have hnd_all : (A ++ mid ++ y₁ :: B₂).Nodup := by
     have : A ++ mid ++ y₁ :: B₂ = P := by simp [mid, hPsplit]
     exact this ▸ hP.2.1
-  have hmid_nd : mid.Nodup := (List.nodup_append.mp (List.nodup_append.mp hnd_all).1).2.1
-  have hA_nd : A.Nodup := (List.nodup_append.mp (List.nodup_append.mp hnd_all).1).1
-  have hB2_nd : (y₁ :: B₂).Nodup := (List.nodup_append.mp hnd_all).2.1
+  have hmid_nd : mid.Nodup := (z2.mp (z2.mp hnd_all).1).2.1
+  have hA_nd : A.Nodup := (z2.mp (z2.mp hnd_all).1).1
+  have hB2_nd : (y₁ :: B₂).Nodup := (z2.mp hnd_all).2.1
   have hz₁_not_P : z₁ ∉ P := by
     rw [hPeq]; simp [hz₁A, hz₁B, hxz1.symm]
   have hP_ac_split : AdjChain G (A ++ [x]) ∧ AdjChain G mid ∧ G.Adj w y₁ ∧ AdjChain G (y₁ :: B₂) := by
@@ -1051,44 +1059,44 @@ private lemma lemma1_step_one_in {G : SimpleGraph V} {P A B : List V} {x y₁ z�
     exact ⟨h1.1, by simpa [mid] using h2.1, h2.2.1, h2.2.2⟩
   have hQ_path : IsPathList G Q := by
     refine ⟨by simp [Q], ?_, ?_⟩
-    · rw [List.nodup_append]
+    · rw [z2]
       have hxw : x ≠ w := by
         intro heq; subst heq
-        exact (List.nodup_cons.mp hmid_nd).1 (by simp)
+        exact (zg.mp hmid_nd).1 (by simp)
       have hyw : y₁ ≠ w := by
         intro heq
         have hw_mid : w ∈ A ++ mid := by simp [mid]
         have hw_B2 : w ∈ y₁ :: B₂ := by rw [← heq]; simp
-        exact (List.nodup_append.mp hnd_all).2.2 w hw_mid w hw_B2 rfl
+        exact (z2.mp hnd_all).2.2 w hw_mid w hw_B2 rfl
       refine ⟨hA_nd, by simp [hxy1, hxw, hyw], ?_⟩
       intro a ha b hb heq; subst heq
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hb
+      simp only [z7, zk, or_false] at hb
       rcases hb with rfl | rfl | rfl
-      · exact (List.nodup_append.mp (List.nodup_append.mp hnd_all).1).2.2 a ha a (by simp [mid]) rfl
+      · exact (z2.mp (z2.mp hnd_all).1).2.2 a ha a (by simp [mid]) rfl
       · exact hy₁A ha
-      · exact (List.nodup_append.mp (List.nodup_append.mp hnd_all).1).2.2 a ha a (by simp [mid]) rfl
+      · exact (z2.mp (z2.mp hnd_all).1).2.2 a ha a (by simp [mid]) rfl
     · have : Q = A ++ x :: [y₁, w] := rfl
       rw [this, adjChain_append_cons]
       exact ⟨hP_ac_split.1, h12, adj_symm hP_ac_split.2.2.1, trivial⟩
   have hR_path : IsPathList G R := by
     refine ⟨by simp [R], ?_, ?_⟩
-    · rw [List.nodup_append]
-      refine ⟨List.nodup_reverse.mpr hmid_nd, List.nodup_cons.mpr ⟨?_, hB2_nd⟩, ?_⟩
+    · rw [z2]
+      refine ⟨xz.mpr hmid_nd, zg.mpr ⟨?_, hB2_nd⟩, ?_⟩
       · intro hz
         exact hz₁_not_P (by rw [hPsplit]; simp [hz])
       · intro a ha b hb heq; subst heq
-        rw [List.mem_reverse] at ha
-        rw [List.mem_cons] at hb
+        rw [xc] at ha
+        rw [z7] at hb
         rcases hb with rfl | hb'
         · have haP : a ∈ P := by
             rw [hPsplit]
-            simp only [mid, List.mem_cons, List.mem_append, List.not_mem_nil, or_false] at ha
+            simp only [mid, z7, zf, zk, or_false] at ha
             rcases ha with rfl | haC | rfl
             · simp
             · simp [haC]
             · simp
           exact hz₁_not_P haP
-        · exact (List.nodup_append.mp hnd_all).2.2 a (by simp [ha]) a hb' rfl
+        · exact (z2.mp hnd_all).2.2 a (by simp [ha]) a hb' rfl
     · have hmr : mid.reverse = (C ++ [w]).reverse ++ [x] := by simp [mid]
       have hR_eq : R = (C ++ [w]).reverse ++ x :: z₁ :: y₁ :: B₂ := by simp [R, hmr]
       rw [hR_eq, adjChain_append_cons]
@@ -1103,7 +1111,7 @@ private lemma lemma1_step_one_in {G : SimpleGraph V} {P A B : List V} {x y₁ z�
     have h2 : x :: ((C ++ [w]) ++ y₁ :: B₂) = (x :: C) ++ w :: y₁ :: B₂ := by simp
     rw [h2, listEdges_append_cons (x :: C) w (y₁ :: B₂)]
     change e ∈ listEdges (A ++ [x]) ++ (listEdges mid ++ listEdges (w :: y₁ :: B₂)) ↔ _
-    simp only [listEdges, List.mem_append, List.mem_cons]
+    simp only [listEdges, zf, z7]
   have hQ_edges : ∀ e, e ∈ listEdges Q ↔
       e ∈ listEdges (A ++ [x]) ∨ e = s(x, y₁) ∨ e = s(w, y₁) := by
     intro e
@@ -1115,7 +1123,7 @@ private lemma lemma1_step_one_in {G : SimpleGraph V} {P A B : List V} {x y₁ z�
     intro e
     have hmr : mid.reverse = (C ++ [w]).reverse ++ [x] := by simp [mid]
     have hR_eq : R = (C ++ [w]).reverse ++ x :: z₁ :: y₁ :: B₂ := by simp [R, hmr]
-    rw [hR_eq, listEdges_append_cons, ← hmr, List.mem_append, mem_listEdges_reverse]
+    rw [hR_eq, listEdges_append_cons, ← hmr, zf, mem_listEdges_reverse]
     simp [listEdges, Sym2.eq_swap]
   have hPnd_edges : (listEdges P).Nodup := nodup_listEdges hP.2.1
   have hP_edge_disj : ∀ e, e ∈ listEdges (A ++ [x]) →
@@ -1123,28 +1131,28 @@ private lemma lemma1_step_one_in {G : SimpleGraph V} {P A B : List V} {x y₁ z�
     intro e heA
     have h1 : P = A ++ x :: ((C ++ [w]) ++ y₁ :: B₂) := by rw [hPeq, hBeq]
     rw [h1, listEdges_append_cons] at hPnd_edges
-    have hnotR := (List.nodup_append.mp hPnd_edges).2.2 e heA
+    have hnotR := (z2.mp hPnd_edges).2.2 e heA
     have h2 : x :: ((C ++ [w]) ++ y₁ :: B₂) = (x :: C) ++ w :: y₁ :: B₂ := by simp
     rw [h2, listEdges_append_cons] at hnotR
     have h3 : (x :: C) ++ [w] = mid := rfl
     rw [h3] at hnotR
     refine ⟨?_, ?_, ?_⟩
-    · intro hm; exact hnotR e (List.mem_append_left _ hm) rfl
-    · rintro rfl; exact hnotR s(w, y₁) (List.mem_append_right _ (by simp [listEdges])) rfl
-    · intro hm; exact hnotR e (List.mem_append_right _ (by simp [listEdges, hm])) rfl
+    · intro hm; exact hnotR e (qe _ hm) rfl
+    · rintro rfl; exact hnotR s(w, y₁) (xl _ (by simp [listEdges])) rfl
+    · intro hm; exact hnotR e (xl _ (by simp [listEdges, hm])) rfl
   have hwy_not : s(w, y₁) ∉ listEdges mid ∧ s(w, y₁) ∉ listEdges (y₁ :: B₂) := by
     have h1 : P = A ++ x :: ((C ++ [w]) ++ y₁ :: B₂) := by rw [hPeq, hBeq]
     rw [h1, listEdges_append_cons] at hPnd_edges
-    have hnd2 := (List.nodup_append.mp hPnd_edges).2.1
+    have hnd2 := (z2.mp hPnd_edges).2.1
     have h2 : x :: ((C ++ [w]) ++ y₁ :: B₂) = (x :: C) ++ w :: y₁ :: B₂ := by simp
     rw [h2, listEdges_append_cons] at hnd2
     have h3 : (x :: C) ++ [w] = mid := rfl
     rw [h3] at hnd2
-    have hnd_r := (List.nodup_append.mp hnd2).2.1
-    simp only [listEdges, List.nodup_cons] at hnd_r
+    have hnd_r := (z2.mp hnd2).2.1
+    simp only [listEdges, zg] at hnd_r
     refine ⟨?_, hnd_r.1⟩
     intro hm
-    exact (List.nodup_append.mp hnd2).2.2 s(w, y₁) hm s(w, y₁) (by simp [listEdges]) rfl
+    exact (z2.mp hnd2).2.2 s(w, y₁) hm s(w, y₁) (by simp [listEdges]) rfl
   refine ⟨Q, R, hQ_path, hR_path, ?_, ?_, ?_⟩
   · intro e heQ heR
     rw [hQ_edges] at heQ
@@ -1174,7 +1182,7 @@ private lemma lemma1_step_one_in {G : SimpleGraph V} {P A B : List V} {x y₁ z�
     tauto
   · intro u hu
     rw [hBeq] at hu
-    simp only [R, mid, List.mem_append, List.mem_reverse, List.mem_cons] at hu ⊢
+    simp only [R, mid, zf, xc, z7] at hu ⊢
     tauto
 
 /-- Helper for `lemma1_step`: triangle `(x, y₁, z₁)` where `x` is first hit on `P`,
@@ -1214,9 +1222,9 @@ private lemma lemma1_step_both_in {G : SimpleGraph V} {P A B : List V} {x y₁ z
   have hP_split3 : P = A ++ x :: ((D₁ ++ y₁ :: E) ++ w :: z₁ :: D₃) := by
     rw [hPeq, hBeq]; simp
   have hnd_all : (A ++ mid ++ z₁ :: D₃).Nodup := hP_mid ▸ hP.2.1
-  have hA_nd : A.Nodup := (List.nodup_append.mp (List.nodup_append.mp hnd_all).1).1
-  have hmid_nd : mid.Nodup := (List.nodup_append.mp (List.nodup_append.mp hnd_all).1).2.1
-  have hD3_nd : (z₁ :: D₃).Nodup := (List.nodup_append.mp hnd_all).2.1
+  have hA_nd : A.Nodup := (z2.mp (z2.mp hnd_all).1).1
+  have hmid_nd : mid.Nodup := (z2.mp (z2.mp hnd_all).1).2.1
+  have hD3_nd : (z₁ :: D₃).Nodup := (z2.mp hnd_all).2.1
   have hP_ac_split : AdjChain G (A ++ [x]) ∧ AdjChain G mid ∧ G.Adj w z₁ ∧ AdjChain G (z₁ :: D₃) := by
     have h1 : AdjChain G (A ++ x :: ((D₁ ++ y₁ :: E) ++ w :: z₁ :: D₃)) := hP_split3 ▸ hP.2.2
     rw [adjChain_append_cons A x] at h1
@@ -1225,40 +1233,40 @@ private lemma lemma1_step_both_in {G : SimpleGraph V} {P A B : List V} {x y₁ z
     exact ⟨h1.1, h2.1, h2.2.1, h2.2.2⟩
   have hQ_path : IsPathList G Q := by
     refine ⟨by simp [Q], ?_, ?_⟩
-    · rw [List.nodup_append]
+    · rw [z2]
       have hxw : x ≠ w := by
         intro heq
         have h1 : mid = x :: (D₁ ++ y₁ :: E ++ [w]) := by simp [mid]
-        rw [h1, List.nodup_cons] at hmid_nd
+        rw [h1, zg] at hmid_nd
         exact hmid_nd.1 (by rw [heq]; simp)
       have hyw : y₁ ≠ w := by
         intro heq
         have h1 : mid = (x :: D₁) ++ y₁ :: (E ++ [w]) := by simp [mid]
-        rw [h1, List.nodup_append] at hmid_nd
-        exact (List.nodup_cons.mp hmid_nd.2.1).1 (by rw [heq]; simp)
+        rw [h1, z2] at hmid_nd
+        exact (zg.mp hmid_nd.2.1).1 (by rw [heq]; simp)
       have hzw : z₁ ≠ w := by
         intro heq
         have hw1 : w ∈ A ++ mid := by simp [mid]
         have hw2 : w ∈ z₁ :: D₃ := by rw [← heq]; simp
-        exact (List.nodup_append.mp hnd_all).2.2 w hw1 w hw2 rfl
+        exact (z2.mp hnd_all).2.2 w hw1 w hw2 rfl
       refine ⟨hA_nd, by simp [hxy1, hxz1, hxw, hyz1, hyw, hzw], ?_⟩
       intro a ha b hb heq; subst heq
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hb
+      simp only [z7, zk, or_false] at hb
       rcases hb with rfl | rfl | rfl | rfl
-      · exact (List.nodup_append.mp (List.nodup_append.mp hnd_all).1).2.2 a ha a (by simp [mid]) rfl
+      · exact (z2.mp (z2.mp hnd_all).1).2.2 a ha a (by simp [mid]) rfl
       · exact hy₁A ha
       · exact hz₁A ha
-      · exact (List.nodup_append.mp (List.nodup_append.mp hnd_all).1).2.2 a ha a (by simp [mid]) rfl
+      · exact (z2.mp (z2.mp hnd_all).1).2.2 a ha a (by simp [mid]) rfl
     · have : Q = A ++ x :: [y₁, z₁, w] := rfl
       rw [this, adjChain_append_cons]
       exact ⟨hP_ac_split.1, h12, h23, adj_symm hP_ac_split.2.2.1, trivial⟩
   have hR_path : IsPathList G R := by
     refine ⟨by simp [R], ?_, ?_⟩
-    · rw [List.nodup_append]
-      refine ⟨List.nodup_reverse.mpr hmid_nd, hD3_nd, ?_⟩
+    · rw [z2]
+      refine ⟨xz.mpr hmid_nd, hD3_nd, ?_⟩
       intro a ha b hb heq; subst heq
-      rw [List.mem_reverse] at ha
-      exact (List.nodup_append.mp hnd_all).2.2 a (by simp [ha]) a hb rfl
+      rw [xc] at ha
+      exact (z2.mp hnd_all).2.2 a (by simp [ha]) a hb rfl
     · have hmid_cons : mid = x :: (D₁ ++ y₁ :: E ++ [w]) := by simp [mid]
       have hmr : mid.reverse = (D₁ ++ y₁ :: E ++ [w]).reverse ++ [x] := by rw [hmid_cons]; simp
       have hR_eq : R = (D₁ ++ y₁ :: E ++ [w]).reverse ++ x :: z₁ :: D₃ := by simp [R, hmr]
@@ -1274,7 +1282,7 @@ private lemma lemma1_step_both_in {G : SimpleGraph V} {P A B : List V} {x y₁ z
         (x :: D₁ ++ y₁ :: E) ++ w :: z₁ :: D₃ := by simp
     rw [h2, listEdges_append_cons (x :: D₁ ++ y₁ :: E) w (z₁ :: D₃)]
     change e ∈ listEdges (A ++ [x]) ++ (listEdges mid ++ listEdges (w :: z₁ :: D₃)) ↔ _
-    simp only [listEdges, List.mem_append, List.mem_cons]
+    simp only [listEdges, zf, z7]
   have hQ_edges : ∀ e, e ∈ listEdges Q ↔
       e ∈ listEdges (A ++ [x]) ∨ e = s(x, y₁) ∨ e = s(y₁, z₁) ∨ e = s(w, z₁) := by
     intro e
@@ -1287,34 +1295,34 @@ private lemma lemma1_step_both_in {G : SimpleGraph V} {P A B : List V} {x y₁ z
     have hmid_cons : mid = x :: (D₁ ++ y₁ :: E ++ [w]) := by simp [mid]
     have hmr : mid.reverse = (D₁ ++ y₁ :: E ++ [w]).reverse ++ [x] := by rw [hmid_cons]; simp
     have hR_eq : R = (D₁ ++ y₁ :: E ++ [w]).reverse ++ x :: z₁ :: D₃ := by simp [R, hmr]
-    rw [hR_eq, listEdges_append_cons, ← hmr, List.mem_append, mem_listEdges_reverse]
+    rw [hR_eq, listEdges_append_cons, ← hmr, zf, mem_listEdges_reverse]
     simp [listEdges, Sym2.eq_swap]
   have hPnd_edges : (listEdges P).Nodup := nodup_listEdges hP.2.1
   have hP_edge_disj : ∀ e, e ∈ listEdges (A ++ [x]) →
       e ∉ listEdges mid ∧ e ≠ s(w, z₁) ∧ e ∉ listEdges (z₁ :: D₃) := by
     intro e heA
     rw [hP_split3, listEdges_append_cons A x] at hPnd_edges
-    have hnotR := (List.nodup_append.mp hPnd_edges).2.2 e heA
+    have hnotR := (z2.mp hPnd_edges).2.2 e heA
     have h2 : x :: ((D₁ ++ y₁ :: E) ++ w :: z₁ :: D₃) =
         (x :: D₁ ++ y₁ :: E) ++ w :: z₁ :: D₃ := by simp
     rw [h2, listEdges_append_cons] at hnotR
     change ∀ b ∈ listEdges mid ++ listEdges (w :: z₁ :: D₃), e ≠ b at hnotR
     refine ⟨?_, ?_, ?_⟩
-    · intro hm; exact hnotR e (List.mem_append_left _ hm) rfl
-    · rintro rfl; exact hnotR s(w, z₁) (List.mem_append_right _ (by simp [listEdges])) rfl
-    · intro hm; exact hnotR e (List.mem_append_right _ (by simp [listEdges, hm])) rfl
+    · intro hm; exact hnotR e (qe _ hm) rfl
+    · rintro rfl; exact hnotR s(w, z₁) (xl _ (by simp [listEdges])) rfl
+    · intro hm; exact hnotR e (xl _ (by simp [listEdges, hm])) rfl
   have hwz_not : s(w, z₁) ∉ listEdges mid ∧ s(w, z₁) ∉ listEdges (z₁ :: D₃) := by
     rw [hP_split3, listEdges_append_cons A x] at hPnd_edges
-    have hnd2 := (List.nodup_append.mp hPnd_edges).2.1
+    have hnd2 := (z2.mp hPnd_edges).2.1
     have h2 : x :: ((D₁ ++ y₁ :: E) ++ w :: z₁ :: D₃) =
         (x :: D₁ ++ y₁ :: E) ++ w :: z₁ :: D₃ := by simp
     rw [h2, listEdges_append_cons] at hnd2
     change (listEdges mid ++ listEdges (w :: z₁ :: D₃)).Nodup at hnd2
-    have hnd_r := (List.nodup_append.mp hnd2).2.1
-    simp only [listEdges, List.nodup_cons] at hnd_r
+    have hnd_r := (z2.mp hnd2).2.1
+    simp only [listEdges, zg] at hnd_r
     refine ⟨?_, hnd_r.1⟩
     intro hm
-    exact (List.nodup_append.mp hnd2).2.2 s(w, z₁) hm s(w, z₁) (by simp [listEdges]) rfl
+    exact (z2.mp hnd2).2.2 s(w, z₁) hm s(w, z₁) (by simp [listEdges]) rfl
   refine ⟨Q, R, hQ_path, hR_path, ?_, ?_, ?_⟩
   · intro e heQ heR
     rw [hQ_edges] at heQ
@@ -1345,7 +1353,7 @@ private lemma lemma1_step_both_in {G : SimpleGraph V} {P A B : List V} {x y₁ z
     tauto
   · intro u hu
     rw [hBeq] at hu
-    simp only [R, mid, List.mem_append, List.mem_reverse, List.mem_cons] at hu ⊢
+    simp only [R, mid, zf, xc, z7] at hu ⊢
     tauto
 
 /-- One step of Lemma 1: given a simple path `P` and a triangle `(x, y, z)` edge-disjoint from `P`
@@ -1378,24 +1386,24 @@ private lemma lemma1_step {G : SimpleGraph V} {P : List V} {x y z : V}
   have huniq_split : ∀ A' B', P = A' ++ x :: B' → A' = A ∧ B' = B := by
     intro A' B' hEq
     have hEq2 : A' ++ x :: B' = A ++ x :: B := hEq.symm.trans hPeq
-    have hxA : x ∉ A := fun hx => (List.nodup_append.mp hndP).2.2 x hx x (by simp) rfl
+    have hxA : x ∉ A := fun hx => (z2.mp hndP).2.2 x hx x (by simp) rfl
     have hndP' : (A' ++ x :: B').Nodup := hEq ▸ hP.2.1
-    have hxA' : x ∉ A' := fun hx => (List.nodup_append.mp hndP').2.2 x hx x (by simp) rfl
+    have hxA' : x ∉ A' := fun hx => (z2.mp hndP').2.2 x hx x (by simp) rfl
     have hidx : A'.length = A.length := by
       by_contra hne
       rcases lt_or_gt_of_ne hne with hlt | hgt
       · have hmem : (A' ++ x :: B')[A'.length]'(by simp) = (A ++ x :: B)[A'.length]'(by simp; omega) := by
           simp [hEq2]
-        rw [List.getElem_append_right le_rfl] at hmem
-        simp only [Nat.sub_self, List.getElem_cons_zero] at hmem
-        rw [List.getElem_append_left hlt] at hmem
-        exact hxA (hmem ▸ List.getElem_mem hlt)
+        rw [zv le_rfl] at hmem
+        simp only [Nat.sub_self, q9] at hmem
+        rw [zy hlt] at hmem
+        exact hxA (hmem ▸ zt hlt)
       · have hmem : (A ++ x :: B)[A.length]'(by simp) = (A' ++ x :: B')[A.length]'(by simp; omega) := by
           simp [hEq2]
-        rw [List.getElem_append_right le_rfl] at hmem
-        simp only [Nat.sub_self, List.getElem_cons_zero] at hmem
-        rw [List.getElem_append_left hgt] at hmem
-        exact hxA' (hmem ▸ List.getElem_mem hgt)
+        rw [zv le_rfl] at hmem
+        simp only [Nat.sub_self, q9] at hmem
+        rw [zy hgt] at hmem
+        exact hxA' (hmem ▸ zt hgt)
     have hAA : A' = A := by
       have := congrArg (List.take A.length) hEq2
       simpa [hidx] using this
@@ -1445,16 +1453,16 @@ private lemma lemma1_step {G : SimpleGraph V} {P : List V} {x y z : V}
       obtain ⟨rfl, rfl⟩ := huniq_split A' B' hEq
       exact hBsub w hw
   by_cases hyB : y ∈ B <;> by_cases hzB : z ∈ B
-  · obtain ⟨B₁, B₂, hBeq⟩ := List.append_of_mem hyB
+  · obtain ⟨B₁, B₂, hBeq⟩ := zp hyB
     have hz_in : z ∈ B₁ ∨ z ∈ B₂ := by
       have : z ∈ B₁ ++ y :: B₂ := hBeq ▸ hzB
-      simp only [List.mem_append, List.mem_cons] at this
+      simp only [zf, z7] at this
       rcases this with h1 | rfl | h2
       · exact Or.inl h1
       · exact absurd rfl hyz
       · exact Or.inr h2
     rcases hz_in with hz1 | hz2
-    · obtain ⟨D₁, D₂, hB1eq⟩ := List.append_of_mem hz1
+    · obtain ⟨D₁, D₂, hB1eq⟩ := zp hz1
       have hBsplit : B = D₁ ++ z :: D₂ ++ y :: B₂ := by rw [hBeq, hB1eq]
       have hTswap : IsTriSub G x z y :=
         ⟨hxz, hyz.symm, hxy, adj_symm hadj_zx, adj_symm hadj_yz, adj_symm hadj_xy⟩
@@ -1472,7 +1480,7 @@ private lemma lemma1_step {G : SimpleGraph V} {P : List V} {x y z : V}
         have h2 : s(z, y) = s(y, z) := Sym2.eq_swap
         have h3 : s(y, x) = s(x, y) := Sym2.eq_swap
         rw [h1, h2, h3]; tauto) hsub
-    · obtain ⟨D₂, D₃, hB2eq⟩ := List.append_of_mem hz2
+    · obtain ⟨D₂, D₃, hB2eq⟩ := zp hz2
       have hBsplit : B = B₁ ++ y :: D₂ ++ z :: D₃ := by rw [hBeq, hB2eq]; simp
       obtain ⟨Q, R, hQ, hR, hd, hu, hsub⟩ :=
         lemma1_step_both_in hP hPeq hT' hyA hzA ⟨B₁, D₂, D₃, hBsplit⟩ hnot_edge
@@ -1502,12 +1510,12 @@ private lemma lemma1_step {G : SimpleGraph V} {P : List V} {x y z : V}
     have hP_ac := (adjChain_append_cons A x B).mp hacP
     have hQ_path : IsPathList G Q := by
       refine ⟨by simp [Q], ?_, ?_⟩
-      · rw [List.nodup_append]
-        refine ⟨(List.nodup_append.mp hndP).1, by simp [hxy, hxz, hyz], ?_⟩
+      · rw [z2]
+        refine ⟨(z2.mp hndP).1, by simp [hxy, hxz, hyz], ?_⟩
         intro a ha b hb heq; subst heq
-        simp only [List.mem_cons, List.not_mem_nil, or_false] at hb
+        simp only [z7, zk, or_false] at hb
         rcases hb with rfl | rfl | rfl
-        · exact (List.nodup_append.mp hndP).2.2 a ha a (by simp) rfl
+        · exact (z2.mp hndP).2.2 a ha a (by simp) rfl
         · exact hyA ha
         · exact hzA ha
       · have : Q = A ++ x :: [y, z] := rfl
@@ -1515,12 +1523,12 @@ private lemma lemma1_step {G : SimpleGraph V} {P : List V} {x y z : V}
         exact ⟨hP_ac.1, hadj_xy, hadj_yz, trivial⟩
     have hR_path : IsPathList G R := by
       refine ⟨by simp [R], ?_, ?_⟩
-      · refine List.nodup_cons.mpr ⟨?_, (List.nodup_append.mp hndP).2.1⟩
+      · refine zg.mpr ⟨?_, (z2.mp hndP).2.1⟩
         intro hz
         exact hz_not_P (by rw [hPeq]; simp [hz])
       · exact ⟨hadj_zx, hP_ac.2⟩
     have hP_edges : ∀ e, e ∈ listEdges P ↔ e ∈ listEdges (A ++ [x]) ∨ e ∈ listEdges (x :: B) := by
-      intro e; rw [hPeq, listEdges_append_cons, List.mem_append]
+      intro e; rw [hPeq, listEdges_append_cons, zf]
     have hQ_edges : ∀ e, e ∈ listEdges Q ↔
         e ∈ listEdges (A ++ [x]) ∨ e = s(x, y) ∨ e = s(y, z) := by
       intro e
@@ -1530,14 +1538,14 @@ private lemma lemma1_step {G : SimpleGraph V} {P : List V} {x y z : V}
       intro e; simp [R, listEdges]
     have hPnd_edges : (listEdges P).Nodup := nodup_listEdges hP.2.1
     rw [hPeq, listEdges_append_cons] at hPnd_edges
-    refine mk_result Q R hQ_path hR_path ?_ ?_ (fun w hw => List.mem_cons_of_mem z hw)
+    refine mk_result Q R hQ_path hR_path ?_ ?_ (fun w hw => zr z hw)
     · intro e heQ heR
       rw [hQ_edges] at heQ
       rw [hR_edges] at heR
       rcases heQ with hA' | rfl | rfl
       · rcases heR with rfl | hB'
         · exact hnot_edge z x (Or.inr (Or.inr rfl)) ((hP_edges _).mpr (Or.inl hA'))
-        · exact (List.nodup_append.mp hPnd_edges).2.2 e hA' e hB' rfl
+        · exact (z2.mp hPnd_edges).2.2 e hA' e hB' rfl
       · rcases heR with heq | hB'
         · rw [Sym2.eq_iff] at heq; rcases heq with ⟨heq1, _⟩ | ⟨_, heq2⟩
           · exact hxz heq1
@@ -1561,11 +1569,11 @@ private lemma tri_rotate {G : SimpleGraph V} {p q r u : V}
   rcases hu_or with rfl | rfl | rfl
   · exact ⟨q, r, rfl, rfl, hpq, hqr, hpr, h12, h23, h31⟩
   · refine ⟨r, p, ?_, ?_, hqr, hpr.symm, hpq.symm, h23, h31, h12⟩
-    · ext s t; simp only [triGraph, Finset.mem_insert, Finset.mem_singleton]; tauto
-    · ext s; simp only [triVerts, Finset.mem_insert, Finset.mem_singleton]; tauto
+    · ext s t; simp only [triGraph, z1, z0]; tauto
+    · ext s; simp only [triVerts, z1, z0]; tauto
   · refine ⟨p, q, ?_, ?_, hpr.symm, hpq, hqr.symm, h31, h12, h23⟩
-    · ext s t; simp only [triGraph, Finset.mem_insert, Finset.mem_singleton]; tauto
-    · ext s; simp only [triVerts, Finset.mem_insert, Finset.mem_singleton]; tauto
+    · ext s t; simp only [triGraph, z1, z0]; tauto
+    · ext s; simp only [triVerts, z1, z0]; tauto
 
 /-- **Lemma 1 (Anto & Basavaraju 2023):** A simple path `P` together with `j` pairwise
 vertex-disjoint triangles edge-disjoint from `P` and each intersecting `V(P)` decomposes into
@@ -1594,15 +1602,15 @@ private lemma lemma1_path_triangles {G : SimpleGraph V} :
       cases Ts with
       | nil => exact absurd rfl hTs_ne
       | cons T₀ _ =>
-        obtain ⟨v, hvT, hvP⟩ := hPhit T₀ (List.mem_cons_self ..)
-        exact ⟨v, hvP, T₀, List.mem_cons_self .., hvT⟩
+        obtain ⟨v, hvT, hvP⟩ := hPhit T₀ (zj ..)
+        exact ⟨v, hvP, T₀, zj .., hvT⟩
     -- Find minimum index in `P` hitting some `T ∈ Ts`
     have hex_idx : ∃ k : ℕ, ∃ hk : k < P.length, ∃ T ∈ Ts, P[k] ∈ triVerts T := by
       obtain ⟨v, hvP, T, hT, hvT⟩ := hex_hit
-      obtain ⟨k, hk, rfl⟩ := List.getElem_of_mem hvP
+      obtain ⟨k, hk, rfl⟩ := xy hvP
       exact ⟨k, hk, T, hT, hvT⟩
-    set k₀ := Nat.find hex_idx
-    obtain ⟨hk₀, T₀, hT₀_mem, hx_in_T₀⟩ := Nat.find_spec hex_idx
+    set k₀ := qm hex_idx
+    obtain ⟨hk₀, T₀, hT₀_mem, hx_in_T₀⟩ := q6 hex_idx
     have hk₀_min : ∀ m < k₀, ∀ hm : m < P.length, ∀ T ∈ Ts, P[m] ∉ triVerts T := by
       intro m hmlt hm T hT hmT
       exact Nat.find_min hex_idx hmlt ⟨hm, T, hT, hmT⟩
@@ -1611,11 +1619,11 @@ private lemma lemma1_path_triangles {G : SimpleGraph V} :
     let A := P.take k₀
     let B := P.drop (k₀ + 1)
     have hPeq : P = A ++ x :: B := by
-      have h1 : P.take k₀ ++ P.drop k₀ = P := List.take_append_drop k₀ P
-      rw [← h1, List.drop_eq_getElem_cons hk₀]
+      have h1 : P.take k₀ ++ P.drop k₀ = P := xk k₀ P
+      rw [← h1, q5 hk₀]
     have hA_nohit : ∀ T ∈ Ts, ∀ u ∈ triVerts T, u ∉ A := by
       intro T hT u hu huA
-      obtain ⟨m, hmA, rfl⟩ := List.getElem_of_mem huA
+      obtain ⟨m, hmA, rfl⟩ := xy huA
       have hm_lt : m < k₀ := by
         have := hmA; simp only [A, List.length_take] at this; omega
       have hmP : m < P.length := lt_trans hm_lt hk₀
@@ -1623,7 +1631,7 @@ private lemma lemma1_path_triangles {G : SimpleGraph V} :
       rw [heq] at hu
       exact hk₀_min m hm_lt hmP T hT hu
     -- Remove `T₀` from `Ts`
-    obtain ⟨Ts₁, Ts₂, hTs_eq⟩ := List.append_of_mem hT₀_mem
+    obtain ⟨Ts₁, Ts₂, hTs_eq⟩ := zp hT₀_mem
     let Ts' := Ts₁ ++ Ts₂
     have hTs'_len : Ts'.length = j := by
       have : Ts.length = Ts₁.length + 1 + Ts₂.length := by rw [hTs_eq]; simp; omega
@@ -1632,20 +1640,20 @@ private lemma lemma1_path_triangles {G : SimpleGraph V} :
     have hTs'_sub : ∀ T ∈ Ts', T ∈ Ts := by
       intro T hT
       rw [hTs_eq]
-      simp only [Ts', List.mem_append, List.mem_cons] at hT ⊢
+      simp only [Ts', zf, z7] at hT ⊢
       tauto
     have hTs'_disj_T₀ : ∀ T ∈ Ts', Disjoint (triVerts T) (triVerts T₀) := by
       intro T hT
-      rw [hTs_eq, List.pairwise_append] at hTdisj
-      simp only [Ts', List.mem_append] at hT
+      rw [hTs_eq, xw] at hTdisj
+      simp only [Ts', zf] at hT
       rcases hT with h1 | h2
-      · exact hTdisj.2.2 T h1 T₀ (List.mem_cons_self ..)
-      · exact (List.pairwise_cons.mp hTdisj.2.1).1 T h2 |>.symm
+      · exact hTdisj.2.2 T h1 T₀ (zj ..)
+      · exact (xp.mp hTdisj.2.1).1 T h2 |>.symm
     have hTs'_pw : Ts'.Pairwise (fun T₁ T₂ => Disjoint (triVerts T₁) (triVerts T₂)) := by
-      rw [hTs_eq, List.pairwise_append] at hTdisj
-      rw [List.pairwise_append]
-      exact ⟨hTdisj.1, (List.pairwise_cons.mp hTdisj.2.1).2,
-        fun a ha b hb => hTdisj.2.2 a ha b (List.mem_cons_of_mem T₀ hb)⟩
+      rw [hTs_eq, xw] at hTdisj
+      rw [xw]
+      exact ⟨hTdisj.1, (xp.mp hTdisj.2.1).2,
+        fun a ha b hb => hTdisj.2.2 a ha b (zr T₀ hb)⟩
     -- Reorder `T₀ = (a, b, c)` so `x` is the first vertex `(x, y, z)`
     rcases T₀ with ⟨a, b, c⟩
     have hT₀_sub : IsTriSub G a b c := hTsub (a, b, c) hT₀_mem
@@ -1669,7 +1677,7 @@ private lemma lemma1_path_triangles {G : SimpleGraph V} :
         simp only [SimpleGraph.inf_adj, SimpleGraph.bot_adj, iff_false, not_and]
         intro h1 h2
         have hdv := hTs'_disj_T₀ T hT
-        rw [Finset.disjoint_left] at hdv
+        rw [z3] at hdv
         have huT : u ∈ triVerts T := h2.2.1
         have hu0 : u ∈ triVerts (a, b, c) := by rw [hverts_eq]; exact h1.2.1
         exact hdv huT hu0
@@ -1687,7 +1695,7 @@ private lemma lemma1_path_triangles {G : SimpleGraph V} :
       obtain ⟨v, hvT, hvP⟩ := hPhit T (hTs'_sub T hT)
       have hv_notA : v ∉ A := hA_nohit T (hTs'_sub T hT) v hvT
       have hv_inB : v ∈ x :: B := by
-        rw [hPeq, List.mem_append] at hvP
+        rw [hPeq, zf] at hvP
         exact hvP.resolve_left hv_notA
       exact ⟨v, hvT, hBsub A B hPeq v hv_inB⟩
     have hIH : HasDecomp (listGraph G R ⊔ trisGraph G Ts') (Ts'.length + 1) :=
@@ -1710,13 +1718,13 @@ private lemma lemma1_path_triangles {G : SimpleGraph V} :
             intro hQuv hTuv
             rcases hQ_le hQuv with hPuv | h0uv
             · have : (listGraph G P ⊓ triGraph G T.1 T.2.1 T.2.2).Adj u v := ⟨hPuv, hTuv⟩
-              rw [hLP T (List.mem_cons_self ..)] at this; exact this
-            · have hdv := hLT T (List.mem_cons_self ..)
-              rw [Finset.disjoint_left] at hdv
+              rw [hLP T (zj ..)] at this; exact this
+            · have hdv := hLT T (zj ..)
+              rw [z3] at hdv
               exact hdv hTuv.2.1 (by rw [hverts_eq]; exact h0uv.2.1)
           have h2 : listGraph G Q ⊓ trisGraph G L' = ⊥ :=
-            ihL (fun U hU => hLP U (List.mem_cons_of_mem T hU))
-                (fun U hU => hLT U (List.mem_cons_of_mem T hU))
+            ihL (fun U hU => hLP U (zr T hU))
+                (fun U hU => hLT U (zr T hU))
           simp only [trisGraph, inf_sup_left, h1, h2, sup_idem]
       exact haux Ts' (fun T hT => hPdisj T (hTs'_sub T hT)) hTs'_disj_T₀
     have hQ_disj_all : listGraph G Q ⊓ (listGraph G R ⊔ trisGraph G Ts') = ⊥ := by
@@ -1758,7 +1766,7 @@ private lemma remove_path_and_triangles [Fintype V] {G' : SimpleGraph V} {P : Li
       (∀ v, deg G'' v = 0 → deg H v = 0) ∧
       (∀ v, deg G'' v = 1 → deg H v = 1) ∧
       (noniso H).card + 3 * Ts.length +
-        (Finset.univ.filter (fun v => deg G'' v = 0)).card ≤ Fintype.card V := by
+        (zh.filter (fun v => deg G'' v = 0)).card ≤ z5 V := by
   let G'' := G' \ listGraph G' P
   -- Collect all triangle components of `G''` by induction on remaining non-isolated vertices
   have hcollect : ∀ (n : ℕ) (K : SimpleGraph V),
@@ -1783,7 +1791,7 @@ private lemma remove_path_and_triangles [Fintype V] {G' : SimpleGraph V} {P : Li
         simp only [SimpleGraph.bot_adj, iff_false]
         intro h
         have hu : u ∈ noniso K := mem_noniso.mpr ⟨v, h⟩
-        have hpos : 0 < (noniso K).card := Finset.card_pos.mpr ⟨u, hu⟩
+        have hpos : 0 < (noniso K).card := zx.mpr ⟨u, hu⟩
         omega
       refine ⟨[], ⊥, bot_le, by simp [trisGraph], by simp [trisGraph, hKbot], ?_,
               by simp, List.Pairwise.nil, by simp⟩
@@ -1800,7 +1808,7 @@ private lemma remove_path_and_triangles [Fintype V] {G' : SimpleGraph V} {P : Li
           · rintro ⟨hG', hu, hv⟩
             have hne : u ≠ v := adj_ne hG'
             rcases hT.1 with ⟨hab, hbc, hac, h12, h23, h31⟩
-            simp only [Finset.mem_insert, Finset.mem_singleton] at hu hv
+            simp only [z1, z0] at hu hv
             rcases hu with rfl | rfl | rfl <;> rcases hv with rfl | rfl | rfl
             · exact absurd rfl hne
             · exact ⟨h12, by simp, by simp⟩
@@ -1825,15 +1833,15 @@ private lemma remove_path_and_triangles [Fintype V] {G' : SimpleGraph V} {P : Li
         have ha_in_K : a ∈ noniso K := mem_noniso.mpr ⟨b, hT.1.2.2.2.1⟩
         have hsub_ni : noniso K' ⊆ (noniso K).erase a := by
           intro u hu
-          rw [Finset.mem_erase]
+          rw [z9]
           refine ⟨?_, ?_⟩
           · intro heq
             exact hnot_in_K' u (by rw [heq]; simp) hu
           · obtain ⟨w, hw⟩ := mem_noniso.mp hu
             exact mem_noniso.mpr ⟨w, hK'_le hw⟩
         have hcard' : (noniso K').card ≤ m := by
-          have h1 : (noniso K').card ≤ ((noniso K).erase a).card := Finset.card_le_card hsub_ni
-          rw [Finset.card_erase_of_mem ha_in_K] at h1
+          have h1 : (noniso K').card ≤ ((noniso K).erase a).card := z4 hsub_ni
+          rw [zl ha_in_K] at h1
           omega
         have hK'_tri : ∀ x y z, IsTriComp K' x y z → IsTriComp G'' x y z := by
           intro x y z hT'
@@ -1854,7 +1862,7 @@ private lemma remove_path_and_triangles [Fintype V] {G' : SimpleGraph V} {P : Li
         -- Every `T ∈ Ts'` is disjoint from `{a, b, c}`
         have hdisj_abc : ∀ T ∈ Ts', Disjoint (triVerts (a, b, c)) (triVerts T) := by
           intro T hT'
-          rw [Finset.disjoint_left]
+          rw [z3]
           intro u hu1 hu2
           have hT_K' : IsTriSub K' T.1 T.2.1 T.2.2 := by
             have hT_G'' := hTs'tri T hT'
@@ -1866,7 +1874,7 @@ private lemma remove_path_and_triangles [Fintype V] {G' : SimpleGraph V} {P : Li
                 induction L with
                 | nil => simp at hU
                 | cons X L' ihL =>
-                  simp only [List.mem_cons] at hU
+                  simp only [z7] at hU
                   rcases hU with rfl | hU'
                   · exact le_sup_left
                   · exact le_trans (ihL hU') le_sup_right
@@ -1876,7 +1884,7 @@ private lemma remove_path_and_triangles [Fintype V] {G' : SimpleGraph V} {P : Li
             · exact hle_K' ⟨(hT_G''.1.2.2.2.2.1).1, by simp, by simp⟩
             · exact hle_K' ⟨(hT_G''.1.2.2.2.2.2).1, by simp, by simp⟩
           have hu_ni : u ∈ noniso K' := by
-            simp only [triVerts, Finset.mem_insert, Finset.mem_singleton] at hu2
+            simp only [triVerts, z1, z0] at hu2
             rcases hu2 with rfl | rfl | rfl
             · exact mem_noniso.mpr ⟨T.2.1, hT_K'.2.2.2.1⟩
             · exact mem_noniso.mpr ⟨T.2.2, hT_K'.2.2.2.2.1⟩
@@ -1893,13 +1901,13 @@ private lemma remove_path_and_triangles [Fintype V] {G' : SimpleGraph V} {P : Li
               (H ⊔ trisGraph G' Ts') ⊔ triGraph G' a b c by ac_rfl,
               hHsup, sdiff_sup_cancel htri_le]
         · intro T hT'
-          simp only [List.mem_cons] at hT'
+          simp only [z7] at hT'
           rcases hT' with rfl | hT''
           · exact hTG''
           · exact hTs'tri T hT''
-        · exact List.pairwise_cons.mpr ⟨hdisj_abc, hTs'pw⟩
+        · exact xp.mpr ⟨hdisj_abc, hTs'pw⟩
         · intro T hT' u hu
-          simp only [List.mem_cons] at hT'
+          simp only [z7] at hT'
           rcases hT' with rfl | hT''
           · intro huH
             obtain ⟨w, hw⟩ := mem_noniso.mp huH
@@ -1920,7 +1928,7 @@ private lemma remove_path_and_triangles [Fintype V] {G' : SimpleGraph V} {P : Li
         induction L with
         | nil => simp at hU
         | cons X L' ihL =>
-          simp only [List.mem_cons] at hU
+          simp only [z7] at hU
           rcases hU with rfl | hU'
           · exact le_sup_left
           · exact le_trans (ihL hU') le_sup_right
@@ -1972,14 +1980,14 @@ private lemma remove_path_and_triangles [Fintype V] {G' : SimpleGraph V} {P : Li
             | nil => exact False.elim hL
             | cons T L' ihL =>
               rcases hL with h1 | h2
-              · exact ⟨T, List.mem_cons_self .., h1.2.1⟩
+              · exact ⟨T, zj .., h1.2.1⟩
               · obtain ⟨U, hU, hvU⟩ := ihL h2
-                exact ⟨U, List.mem_cons_of_mem T hU, hvU⟩
+                exact ⟨U, zr T hU, hvU⟩
           obtain ⟨T, hT, hvT⟩ := hmem Ts hTvu
           exact hv_out T hT hvT
     rw [deg, deg, hnb]
   -- Disjointness & cardinality of `noniso H`, `⋃ T ∈ Ts, triVerts T`, and `deg G'' = 0`
-  let Z := Finset.univ.filter (fun v => deg G'' v = 0)
+  let Z := zh.filter (fun v => deg G'' v = 0)
   let U := Ts.foldr (fun T acc => triVerts T ∪ acc) ∅
   have hU_mem : ∀ v, v ∈ U ↔ ∃ T ∈ Ts, v ∈ triVerts T := by
     intro v
@@ -2000,50 +2008,50 @@ private lemma remove_path_and_triangles [Fintype V] {G' : SimpleGraph V} {P : Li
       induction L with
       | nil => simp
       | cons T L' ihL =>
-        rw [List.pairwise_cons] at hLpw
-        simp only [List.foldr_cons, List.length_cons]
+        rw [xp] at hLpw
+        simp only [ql, List.length_cons]
         have hdisj_acc : Disjoint (triVerts T) (L'.foldr (fun T acc => triVerts T ∪ acc) ∅) := by
-          rw [Finset.disjoint_left]
+          rw [z3]
           intro u hu huacc
           have hmemL : ∀ M : List (V × V × V), u ∈ M.foldr (fun T acc => triVerts T ∪ acc) ∅ →
               ∃ X ∈ M, u ∈ triVerts X := by
             intro M hM; induction M with
             | nil => simp at hM
             | cons X M' ihM =>
-              simp only [List.foldr_cons, Finset.mem_union] at hM
+              simp only [ql, zd] at hM
               rcases hM with h1 | h2
-              · exact ⟨X, List.mem_cons_self .., h1⟩
-              · obtain ⟨Y, hY, huY⟩ := ihM h2; exact ⟨Y, List.mem_cons_of_mem X hY, huY⟩
+              · exact ⟨X, zj .., h1⟩
+              · obtain ⟨Y, hY, huY⟩ := ihM h2; exact ⟨Y, zr X hY, huY⟩
           obtain ⟨X, hX, huX⟩ := hmemL L' huacc
-          exact Finset.disjoint_left.mp (hLpw.1 X hX) hu huX
+          exact z3.mp (hLpw.1 X hX) hu huX
         have hTcard : (triVerts T).card = 3 := by
-          rcases hLsub T (List.mem_cons_self ..) with ⟨h1, h2, h3, _⟩
+          rcases hLsub T (zj ..) with ⟨h1, h2, h3, _⟩
           simp only [triVerts]
-          rw [Finset.card_insert_of_notMem, Finset.card_insert_of_notMem, Finset.card_singleton]
+          rw [za, za, zz]
           · simp [h2]
           · simp [h1, h3]
-        rw [Finset.card_union_of_disjoint hdisj_acc, hTcard,
-            ihL (fun X hX => hLsub X (List.mem_cons_of_mem T hX)) hLpw.2]
+        rw [zb hdisj_acc, hTcard,
+            ihL (fun X hX => hLsub X (zr T hX)) hLpw.2]
         omega
     exact this Ts hTs_sub hTs_pw
   have hdisj_HU : Disjoint (noniso H) U := by
-    rw [Finset.disjoint_left]
+    rw [z3]
     intro v hvH hvU
     obtain ⟨T, hT, hvT⟩ := (hU_mem v).mp hvU
     exact hTs_iso T hT v hvT hvH
   have hdisj_HZ : Disjoint (noniso H) Z := by
-    rw [Finset.disjoint_left]
+    rw [z3]
     intro v hvH hvZ
-    simp only [Z, Finset.mem_filter, Finset.mem_univ, true_and] at hvZ
+    simp only [Z, z8, z6, true_and] at hvZ
     have hle := deg_mono hHle v
     rw [hvZ] at hle
-    simp only [noniso, Finset.mem_filter, Finset.mem_univ, true_and] at hvH
+    simp only [noniso, z8, z6, true_and] at hvH
     omega
   have hdisj_UZ : Disjoint U Z := by
-    rw [Finset.disjoint_left]
+    rw [z3]
     intro v hvU hvZ
     obtain ⟨T, hT, hvT⟩ := (hU_mem v).mp hvU
-    simp only [Z, Finset.mem_filter, Finset.mem_univ, true_and] at hvZ
+    simp only [Z, z8, z6, true_and] at hvZ
     have hd2 := deg_eq_two_of_isTriComp (hTs_tri T hT) hvT
     omega
   refine ⟨Ts, H, hHle, by rw [inf_sup_left, hHdisjP, hHdisjT, sup_idem], ?_,
@@ -2064,10 +2072,10 @@ private lemma remove_path_and_triangles [Fintype V] {G' : SimpleGraph V} {P : Li
     change deg (G' \ listGraph G' P) v = 2 at hd2
     omega
   · have hcard_union : (noniso H ∪ U ∪ Z).card = (noniso H).card + U.card + Z.card := by
-      rw [Finset.card_union_of_disjoint, Finset.card_union_of_disjoint hdisj_HU]
+      rw [zb, zb hdisj_HU]
       exact Finset.disjoint_union_left.mpr ⟨hdisj_HZ, hdisj_UZ⟩
-    have hle_univ : (noniso H ∪ U ∪ Z).card ≤ Fintype.card V := by
-      simpa using Finset.card_le_univ (noniso H ∪ U ∪ Z)
+    have hle_univ : (noniso H ∪ U ∪ Z).card ≤ z5 V := by
+      simpa using xi (noniso H ∪ U ∪ Z)
     rw [hcard_union, hU_card] at hle_univ
     exact hle_univ
 
@@ -2089,14 +2097,14 @@ private lemma adjChain_of_walk {G : SimpleGraph V} {u v : V} (w : G.Walk u v) :
     | nil => exact absurd hs (SimpleGraph.Walk.support_ne_nil w')
     | cons d t =>
       rw [hs] at hhead hlast hac
-      simp only [List.head?_cons, Option.some.injEq] at hhead
+      simp only [zw, zo] at hhead
       subst hhead
       refine ⟨?_, by simp, ?_⟩
       · rw [SimpleGraph.Walk.support_cons, hs]
         exact ⟨hab, hac⟩
       · rw [SimpleGraph.Walk.support_cons, hs]
-        have hne : (d :: t) ≠ [] := List.cons_ne_nil d t
-        rw [show a :: d :: t = [a] ++ (d :: t) from rfl, List.getLast?_append_of_ne_nil _ hne]
+        have hne : (d :: t) ≠ [] := x2 d t
+        rw [show a :: d :: t = [a] ++ (d :: t) from rfl, zu _ hne]
         exact hlast
 
 /-- Shortest path in `G` staying inside a vertex set `S`, from `u` to `v`. -/
@@ -2127,8 +2135,8 @@ private lemma exists_shortest_path_in {G : SimpleGraph V} {S : Set V} {u v : V}
     · intro x hx
       obtain ⟨⟨x', hx'⟩, _, rfl⟩ := List.mem_map.mp hx
       exact hx'
-  let n₀ := Nat.find hex
-  obtain ⟨P, hPlen, hPac, hPhead, hPlast, hPS⟩ := Nat.find_spec hex
+  let n₀ := qm hex
+  obtain ⟨P, hPlen, hPac, hPhead, hPlast, hPS⟩ := q6 hex
   have hPmin : ∀ Q : List V, AdjChain G Q → Q.head? = some u → Q.getLast? = some v →
       (∀ w ∈ Q, w ∈ S) → P.length ≤ Q.length := by
     intro Q hQac hQh hQl hQS
@@ -2141,11 +2149,11 @@ private lemma exists_shortest_path_in {G : SimpleGraph V} {S : Set V} {u v : V}
     have hdup : ∃ A x B C, P = A ++ x :: B ++ x :: C := by
       clear hPmin hPac hPhead hPlast hPS hPne hPlen
       induction P with
-      | nil => exact absurd List.nodup_nil hnot
+      | nil => exact absurd xu hnot
       | cons a t ih =>
-        rw [List.nodup_cons] at hnot
+        rw [zg] at hnot
         by_cases ha : a ∈ t
-        · obtain ⟨B, C, rfl⟩ := List.append_of_mem ha
+        · obtain ⟨B, C, rfl⟩ := zp ha
           exact ⟨[], a, B, C, rfl⟩
         · obtain ⟨A, x, B, C, rfl⟩ := ih (fun h => hnot ⟨ha, h⟩)
           exact ⟨a :: A, x, B, C, rfl⟩
@@ -2164,19 +2172,19 @@ private lemma exists_shortest_path_in {G : SimpleGraph V} {S : Set V} {u v : V}
       cases C with
       | nil =>
         have : P = (A ++ x :: B) ++ [x] := by simp [hPeq]
-        rw [this, List.getLast?_concat] at hPlast
+        rw [this, x0] at hPlast
         simpa [Q] using hPlast
       | cons c C' =>
         have h1 : (A ++ x :: B ++ x :: c :: C').getLast? = (c :: C').getLast? := by
           have : A ++ x :: B ++ x :: c :: C' = (A ++ x :: B ++ [x]) ++ (c :: C') := by simp
-          rw [this, List.getLast?_append_of_ne_nil _ (List.cons_ne_nil c C')]
+          rw [this, zu _ (x2 c C')]
         have h2 : (A ++ x :: c :: C').getLast? = (c :: C').getLast? := by
           have : A ++ x :: c :: C' = (A ++ [x]) ++ (c :: C') := by simp
-          rw [this, List.getLast?_append_of_ne_nil _ (List.cons_ne_nil c C')]
+          rw [this, zu _ (x2 c C')]
         rw [hPeq, h1] at hPlast
         simpa [Q, h2] using hPlast
     have hQS : ∀ w ∈ Q, w ∈ S := fun w hw => hPS w (by
-      rw [hPeq]; simp only [Q, List.mem_append, List.mem_cons] at hw ⊢; tauto)
+      rw [hPeq]; simp only [Q, zf, z7] at hw ⊢; tauto)
     have hle := hPmin Q hQac hQh hQl hQS
     have hlt : Q.length < P.length := by rw [hPeq]; simp [Q]
     omega
@@ -2194,19 +2202,19 @@ private lemma shortest_path_head_nb {G : SimpleGraph V} {S : Set V} {u v : V} {P
   cases P with
   | nil => simp at hhead
   | cons a rest =>
-    simp only [List.head?_cons, Option.some.injEq] at hhead
+    simp only [zw, zo] at hhead
     subst hhead
     cases rest with
     | nil =>
-      simp only [List.mem_singleton] at hwP
+      simp only [zi] at hwP
       exact absurd hw (hwP ▸ adj_irrefl w)
     | cons b t =>
-      simp only [List.mem_cons] at hwP
+      simp only [z7] at hwP
       rcases hwP with rfl | rfl | hwt
       · exact absurd hw (adj_irrefl w)
       · exact ⟨t, rfl⟩
       · exfalso
-        obtain ⟨B, C, rfl⟩ := List.append_of_mem hwt
+        obtain ⟨B, C, rfl⟩ := zp hwt
         let Q := a :: w :: C
         have hQac : AdjChain G Q := by
           have h1 := (adjChain_append_cons (a :: b :: B) w C).mp (by simpa using hP.2.2)
@@ -2214,11 +2222,11 @@ private lemma shortest_path_head_nb {G : SimpleGraph V} {S : Set V} {u v : V} {P
         have hQl : Q.getLast? = some v := by
           have h1 : (a :: b :: (B ++ w :: C)).getLast? = (w :: C).getLast? := by
             have : a :: b :: (B ++ w :: C) = (a :: b :: B) ++ (w :: C) := by simp
-            rw [this, List.getLast?_append_of_ne_nil _ (List.cons_ne_nil w C)]
+            rw [this, zu _ (x2 w C)]
           rw [h1] at hlast
           simpa [Q] using hlast
         have hQS : ∀ x ∈ Q, x ∈ S := fun x hx => hS x (by
-          simp only [Q, List.mem_cons, List.mem_append] at hx ⊢; tauto)
+          simp only [Q, z7, zf] at hx ⊢; tauto)
         have hle := hmin Q hQac rfl hQl hQS
         have hlt : Q.length < (a :: b :: (B ++ w :: C)).length := by simp [Q]
         omega
@@ -2233,8 +2241,8 @@ section ObsAndBase
 strictly fewer than `n` vertices decomposes into at most `|V| / 2` paths. -/
 private def IHAt (n : ℕ) : Prop :=
   ∀ (W : Type) [Fintype W] (H : SimpleGraph W),
-    Fintype.card W < n → H.Connected → Is2Deg H → ¬ HasTriComp H →
-    HasDecomp H (Fintype.card W / 2)
+    z5 W < n → H.Connected → Is2Deg H → ¬ HasTriComp H →
+    HasDecomp H (z5 W / 2)
 
 /-- Restrict graph `H` to edges with both endpoints in `S`. -/
 private noncomputable def restrictGraph {V : Type*} (H : SimpleGraph V) (S : Finset V) :
@@ -2252,7 +2260,7 @@ private lemma restrictGraph_sup_compl {V : Type*} [Fintype V] {H : SimpleGraph V
     restrictGraph H S ⊓ restrictGraph H Sᶜ = ⊥ := by
   constructor
   · ext u v
-    simp only [SimpleGraph.sup_adj, restrictGraph, Finset.mem_compl]
+    simp only [SimpleGraph.sup_adj, restrictGraph, x7]
     constructor
     · rintro (h | h) <;> exact h.1
     · intro huv
@@ -2264,7 +2272,7 @@ private lemma restrictGraph_sup_compl {V : Type*} [Fintype V] {H : SimpleGraph V
   · ext u v
     simp only [SimpleGraph.inf_adj, SimpleGraph.bot_adj, iff_false]
     rintro ⟨⟨_, hu, _⟩, ⟨_, hu', _⟩⟩
-    exact (Finset.mem_compl.mp hu') hu
+    exact (x7.mp hu') hu
 
 /-- Lift a path decomposition of `H.induce (S : Set V)` to `restrictGraph H S`. -/
 private lemma hasDecomp_of_induce {V : Type*} {H : SimpleGraph V} {S : Finset V} {k : ℕ}
@@ -2282,7 +2290,7 @@ private lemma hasDecomp_of_induce {V : Type*} {H : SimpleGraph V} {S : Finset V}
       | nil => simp [listEdges]
       | cons b t' =>
         change s(u, v) ∈ listEdges (a.val :: b.val :: t'.map Subtype.val) ↔ _
-        simp only [listEdges, List.mem_cons]
+        simp only [listEdges, z7]
         have ih' : s(u, v) ∈ listEdges (b.val :: t'.map Subtype.val) ↔
             s(⟨u, hu⟩, ⟨v, hv⟩) ∈ listEdges (b :: t') := ih
         rw [ih']
@@ -2315,11 +2323,11 @@ private lemma hasDecomp_of_induce {V : Type*} {H : SimpleGraph V} {S : Finset V}
       obtain ⟨i, hi, huniq⟩ := hPs.2 _ he'
       refine ⟨⟨i.val, by simp⟩, ?_, ?_⟩
       · change s(u, v) ∈ listEdges (Ps.map lift)[i.val]
-        rw [List.getElem_map]
+        rw [qk]
         exact (hlift_edges Ps[i] u v hu hv).mpr hi
       · intro j hj
         change s(u, v) ∈ listEdges (Ps.map lift)[j.val] at hj
-        rw [List.getElem_map] at hj
+        rw [qk] at hj
         have hlt : j.val < Ps.length := by simpa using j.isLt
         have hj' : s(⟨u, hu⟩, ⟨v, hv⟩) ∈ listEdges Ps[j.val] :=
           (hlift_edges Ps[j.val] u v hu hv).mp hj
@@ -2335,20 +2343,20 @@ private lemma obs1_subgraph_decomp {V : Type} [Fintype V] {n : ℕ} (ihN : IHAt 
   have hstrong : ∀ m : ℕ, ∀ (H : SimpleGraph V),
       (noniso H).card = m → m < n → Is2Deg H → ¬ HasTriComp H → HasDecomp H (m / 2) := by
     intro m
-    induction m using Nat.strong_induction_on with
+    induction m using q7 with
     | h m ihM =>
       intro H hcard hmlt h2 hnt
       by_cases hne : (noniso H).Nonempty
       · obtain ⟨v₀, hv₀⟩ := hne
         obtain ⟨u₀, hvu₀⟩ := mem_noniso.mp hv₀
-        let C : Finset V := Finset.univ.filter (H.Reachable v₀)
+        let C : Finset V := zh.filter (H.Reachable v₀)
         have hC_cl : ∀ u ∈ C, ∀ v, H.Adj u v → v ∈ C := by
           intro u hu v huv
-          simp only [C, Finset.mem_filter, Finset.mem_univ, true_and] at hu ⊢
+          simp only [C, z8, z6, true_and] at hu ⊢
           exact hu.trans huv.reachable
         have hC_sub : C ⊆ noniso H := by
           intro w hw
-          simp only [C, Finset.mem_filter, Finset.mem_univ, true_and] at hw
+          simp only [C, z8, z6, true_and] at hw
           by_cases hwv : w = v₀
           · exact hwv ▸ hv₀
           · obtain ⟨walk⟩ := hw
@@ -2360,10 +2368,10 @@ private lemma obs1_subgraph_decomp {V : Type} [Fintype V] {n : ℕ} (ihN : IHAt 
           have huC : u₀ ∈ C := by simp [C, hvu₀.reachable]
           have hne' : v₀ ≠ u₀ := adj_ne hvu₀
           have hsub : ({v₀, u₀} : Finset V) ⊆ C := by
-            intro x hx; simp only [Finset.mem_insert, Finset.mem_singleton] at hx
+            intro x hx; simp only [z1, z0] at hx
             rcases hx with rfl | rfl <;> assumption
-          have := Finset.card_le_card hsub
-          rw [Finset.card_pair hne'] at this
+          have := z4 hsub
+          rw [x3 hne'] at this
           exact this
         let H₁ := restrictGraph H C
         let H₂ := restrictGraph H Cᶜ
@@ -2398,28 +2406,28 @@ private lemma obs1_subgraph_decomp {V : Type} [Fintype V] {n : ℕ} (ihN : IHAt 
              hT.1.2.2.2.1, hT.1.2.2.2.2.1, hT.1.2.2.2.2.2⟩, ?_⟩
           intro u hu w huw
           have huC : u ∈ C := by
-            simp only [Finset.mem_insert, Finset.mem_singleton] at hu
+            simp only [z1, z0] at hu
             rcases hu with rfl | rfl | rfl
             · exact a.property
             · exact b.property
             · exact c.property
           have hwC : w ∈ C := hC_cl u huC w huw
           have hu_in : (⟨u, huC⟩ : (C : Set V)) ∈ ({a, b, c} : Finset (C : Set V)) := by
-            simp only [Finset.mem_insert, Finset.mem_singleton] at hu ⊢
+            simp only [z1, z0] at hu ⊢
             rcases hu with h1 | h2 | h3
             · left; exact Subtype.ext h1
             · right; left; exact Subtype.ext h2
             · right; right; exact Subtype.ext h3
           have hw_in := hT.2 ⟨u, huC⟩ (by convert hu_in) ⟨w, hwC⟩ huw
-          simp only [Finset.mem_insert, Finset.mem_singleton] at hw_in ⊢
+          simp only [z1, z0] at hw_in ⊢
           rcases hw_in with h1 | h2 | h3
           · left; exact congrArg Subtype.val h1
           · right; left; exact congrArg Subtype.val h2
           · right; right; exact congrArg Subtype.val h3
-        have hC_card_eq : Fintype.card (C : Set V) = C.card := Fintype.card_coe C
-        have hC_lt : Fintype.card (C : Set V) < n := by
+        have hC_card_eq : z5 (C : Set V) = C.card := Fintype.card_coe C
+        have hC_lt : z5 (C : Set V) < n := by
           rw [hC_card_eq]
-          have := Finset.card_le_card hC_sub
+          have := z4 hC_sub
           omega
         have hD1 : HasDecomp H₁ (C.card / 2) := by
           have := ihN (C : Set V) (H.induce (C : Set V)) hC_lt hC_conn (is2Deg_induce h2 _) hC_noTri
@@ -2428,7 +2436,7 @@ private lemma obs1_subgraph_decomp {V : Type} [Fintype V] {n : ℕ} (ihN : IHAt 
         -- Remainder `H₂` has `noniso H₂ = noniso H \ C`
         have hni2 : noniso H₂ = noniso H \ C := by
           ext u
-          simp only [Finset.mem_sdiff, mem_noniso, H₂, restrictGraph, Finset.mem_compl]
+          simp only [zc, mem_noniso, H₂, restrictGraph, x7]
           constructor
           · rintro ⟨w, huw, huC, _⟩
             exact ⟨⟨w, huw⟩, huC⟩
@@ -2437,8 +2445,8 @@ private lemma obs1_subgraph_decomp {V : Type} [Fintype V] {n : ℕ} (ihN : IHAt 
             intro hwC
             exact huC (hC_cl w hwC u (adj_symm huw))
         have hcard2 : (noniso H₂).card + C.card = m := by
-          rw [hni2, Finset.card_sdiff, Finset.inter_eq_left.mpr hC_sub]
-          have hle := Finset.card_le_card hC_sub
+          rw [hni2, qj, Finset.inter_eq_left.mpr hC_sub]
+          have hle := z4 hC_sub
           omega
         have hH₂_noTri : ¬ HasTriComp H₂ := by
           rintro ⟨a, b, c, hT⟩
@@ -2448,13 +2456,13 @@ private lemma obs1_subgraph_decomp {V : Type} [Fintype V] {n : ℕ} (ihN : IHAt 
              hT.1.2.2.2.1.1, hT.1.2.2.2.2.1.1, hT.1.2.2.2.2.2.1⟩, ?_⟩
           intro u hu w huw
           have hu_notC : u ∉ C := by
-            simp only [Finset.mem_insert, Finset.mem_singleton] at hu
+            simp only [z1, z0] at hu
             rcases hu with rfl | rfl | rfl
-            · exact Finset.mem_compl.mp hT.1.2.2.2.1.2.1
-            · exact Finset.mem_compl.mp hT.1.2.2.2.2.1.2.1
-            · exact Finset.mem_compl.mp hT.1.2.2.2.2.2.2.1
+            · exact x7.mp hT.1.2.2.2.1.2.1
+            · exact x7.mp hT.1.2.2.2.2.1.2.1
+            · exact x7.mp hT.1.2.2.2.2.2.2.1
           have hw_notC : w ∉ C := fun hwC => hu_notC (hC_cl w hwC u (adj_symm huw))
-          exact hT.2 u hu w ⟨huw, Finset.mem_compl.mpr hu_notC, Finset.mem_compl.mpr hw_notC⟩
+          exact hT.2 u hu w ⟨huw, x7.mpr hu_notC, x7.mpr hw_notC⟩
         have hD2 : HasDecomp H₂ ((noniso H₂).card / 2) :=
           ihM (noniso H₂).card (by omega) H₂ rfl (by omega)
             (is2Deg_mono (restrictGraph_le Cᶜ) h2) hH₂_noTri
@@ -2484,10 +2492,10 @@ private lemma obs2_two_odd_decomp {V : Type*} {H₁ H₂ : SimpleGraph V} {k₁ 
 
 /-- Base cases `|V| ≤ 3` for connected non-triangle graphs. -/
 private lemma base_le_three {V : Type*} [Fintype V] {G : SimpleGraph V}
-    (hconn : G.Connected) (hnoTri : ¬ HasTriComp G) (hle : Fintype.card V ≤ 3) :
-    HasDecomp G (Fintype.card V / 2) := by
-  have hpos : 0 < Fintype.card V := Fintype.card_pos_iff.mpr hconn.nonempty
-  interval_cases hc : Fintype.card V
+    (hconn : G.Connected) (hnoTri : ¬ HasTriComp G) (hle : z5 V ≤ 3) :
+    HasDecomp G (z5 V / 2) := by
+  have hpos : 0 < z5 V := xx.mpr hconn.nonempty
+  interval_cases hc : z5 V
   · -- `|V| = 1`: `G = ⊥`, 0 paths
     have hbot : G = ⊥ := by
       ext u v
@@ -2498,25 +2506,25 @@ private lemma base_le_three {V : Type*} [Fintype V] {G : SimpleGraph V}
     rw [hbot]
     exact hasDecomp_bot
   · -- `|V| = 2`: `G` is a single edge `[a, b]`, 1 path
-    obtain ⟨a, b, hab, huniv⟩ := Finset.card_eq_two.mp (show Finset.univ.card = 2 from hc)
+    obtain ⟨a, b, hab, huniv⟩ := qg.mp (show zh.card = 2 from hc)
     have hG_ab : G.Adj a b := by
       obtain ⟨w⟩ := hconn a b
       cases w with
       | nil => exact absurd rfl hab
       | @cons _ c _ hac _ =>
-        have hc_mem : c ∈ ({a, b} : Finset V) := huniv ▸ Finset.mem_univ c
-        simp only [Finset.mem_insert, Finset.mem_singleton] at hc_mem
+        have hc_mem : c ∈ ({a, b} : Finset V) := huniv ▸ z6 c
+        simp only [z1, z0] at hc_mem
         rcases hc_mem with rfl | rfl
         · exact absurd hac (adj_irrefl _)
         · exact hac
     have hP : IsPathList G [a, b] := ⟨by simp, by simp [hab], ⟨hG_ab, trivial⟩⟩
     have hEq : G = listGraph G [a, b] := by
       ext u v
-      simp only [listGraph, listEdges, List.mem_singleton, iff_self_and]
+      simp only [listGraph, listEdges, zi, iff_self_and]
       intro huv
-      have hu : u ∈ ({a, b} : Finset V) := huniv ▸ Finset.mem_univ u
-      have hv : v ∈ ({a, b} : Finset V) := huniv ▸ Finset.mem_univ v
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hu hv
+      have hu : u ∈ ({a, b} : Finset V) := huniv ▸ z6 u
+      have hv : v ∈ ({a, b} : Finset V) := huniv ▸ z6 v
+      simp only [z1, z0] at hu hv
       rcases hu with rfl | rfl <;> rcases hv with rfl | rfl
       · exact absurd huv (adj_irrefl _)
       · rfl
@@ -2526,11 +2534,11 @@ private lemma base_le_three {V : Type*} [Fintype V] {G : SimpleGraph V}
     exact hasDecomp_listGraph hP
   · -- `|V| = 3`: connected and not a triangle → `P_3` (`1` path ≤ `3 / 2 = 1`)
     obtain ⟨a, b, c, hab, hac, hbc, huniv⟩ :=
-      Finset.card_eq_three.mp (show Finset.univ.card = 3 from hc)
+      Finset.card_eq_three.mp (show zh.card = 3 from hc)
     have hnot_all : ¬ (G.Adj a b ∧ G.Adj b c ∧ G.Adj c a) := by
       rintro ⟨h1, h2, h3⟩
       apply hnoTri
-      exact ⟨a, b, c, ⟨hab, hbc, hac, h1, h2, h3⟩, fun _ _ v _ => huniv ▸ Finset.mem_univ v⟩
+      exact ⟨a, b, c, ⟨hab, hbc, hac, h1, h2, h3⟩, fun _ _ v _ => huniv ▸ z6 v⟩
     have hp3 : ∀ x y z : V, x ≠ y → y ≠ z → x ≠ z →
         (∀ u : V, u = x ∨ u = y ∨ u = z) → ¬ G.Adj x z → HasDecomp G 1 := by
       intro x y z hxy hyz hxz hcov hnxz
@@ -2556,7 +2564,7 @@ private lemma base_le_three {V : Type*} [Fintype V] {G : SimpleGraph V}
         ⟨by simp, by simp [hxy, hxz, hyz], ⟨hxy_adj, hyz_adj, trivial⟩⟩
       have hEq : G = listGraph G [x, y, z] := by
         ext u v
-        simp only [listGraph, listEdges, List.mem_cons, List.not_mem_nil, or_false, iff_self_and]
+        simp only [listGraph, listEdges, z7, zk, or_false, iff_self_and]
         intro huv
         rcases hcov u with rfl | rfl | rfl <;> rcases hcov v with rfl | rfl | rfl
         · exact absurd huv (adj_irrefl _)
@@ -2571,7 +2579,7 @@ private lemma base_le_three {V : Type*} [Fintype V] {G : SimpleGraph V}
       rw [hEq]
       exact hasDecomp_listGraph hP
     have hcov : ∀ u : V, u = a ∨ u = b ∨ u = c := fun u => by
-      have : u ∈ ({a, b, c} : Finset V) := huniv ▸ Finset.mem_univ u
+      have : u ∈ ({a, b, c} : Finset V) := huniv ▸ z6 u
       simpa using this
     by_cases h1 : G.Adj a b
     · by_cases h2 : G.Adj b c
@@ -2583,10 +2591,10 @@ private lemma base_le_three {V : Type*} [Fintype V] {G : SimpleGraph V}
 /-- A connected graph with a triangle component (`K_3`) decomposes into `2` paths (`2 * 2 ≤ 3 + 1`). -/
 private lemma tri_decomp_two {V : Type*} [Fintype V] {G : SimpleGraph V} {a b c : V}
     (hconn : G.Connected) (hT : IsTriComp G a b c) :
-    HasDecomp G 2 ∧ Fintype.card V = 3 := by
-  have huniv : ({a, b, c} : Finset V) = Finset.univ := by
+    HasDecomp G 2 ∧ z5 V = 3 := by
+  have huniv : ({a, b, c} : Finset V) = zh := by
     ext v
-    simp only [Finset.mem_univ, iff_true]
+    simp only [z6, iff_true]
     obtain ⟨w⟩ := hconn a v
     have hwalk : ∀ {x y : V} (wx : G.Walk x y),
         x ∈ ({a, b, c} : Finset V) → y ∈ ({a, b, c} : Finset V) := by
@@ -2596,9 +2604,9 @@ private lemma tri_decomp_two {V : Type*} [Fintype V] {G : SimpleGraph V} {a b c 
       | cons hadj _ ih => intro hx; exact ih (hT.2 _ hx _ hadj)
     exact hwalk w (by simp)
   rcases hT.1 with ⟨hab, hbc, hac, h12, h23, h31⟩
-  have hcard : Fintype.card V = 3 := by
-    rw [← Finset.card_univ, ← huniv]
-    rw [Finset.card_insert_of_notMem, Finset.card_insert_of_notMem, Finset.card_singleton]
+  have hcard : z5 V = 3 := by
+    rw [← x4, ← huniv]
+    rw [za, za, zz]
     · simp [hbc]
     · simp [hab, hac]
   have hP1 : IsPathList G [a, b, c] := ⟨by simp, by simp [hab, hac, hbc], ⟨h12, h23, trivial⟩⟩
@@ -2619,13 +2627,13 @@ private lemma tri_decomp_two {V : Type*} [Fintype V] {G : SimpleGraph V} {a b c 
       · exact hab heq2
   have hsup : listGraph G [a, b, c] ⊔ listGraph G [c, a] = G := by
     ext u v
-    simp only [SimpleGraph.sup_adj, listGraph, listEdges, List.mem_cons, List.not_mem_nil, or_false]
+    simp only [SimpleGraph.sup_adj, listGraph, listEdges, z7, zk, or_false]
     constructor
     · rintro (h | h) <;> exact h.1
     · intro huv
-      have hu : u ∈ ({a, b, c} : Finset V) := huniv ▸ Finset.mem_univ u
-      have hv : v ∈ ({a, b, c} : Finset V) := huniv ▸ Finset.mem_univ v
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hu hv
+      have hu : u ∈ ({a, b, c} : Finset V) := huniv ▸ z6 u
+      have hv : v ∈ ({a, b, c} : Finset V) := huniv ▸ z6 v
+      simp only [z1, z0] at hu hv
       rcases hu with rfl | rfl | rfl <;> rcases hv with rfl | rfl | rfl
       · exact absurd huv (adj_irrefl _)
       · exact Or.inl ⟨huv, Or.inl rfl⟩
@@ -2665,8 +2673,8 @@ private lemma replace_one_with_two {G G' C : SimpleGraph V} {Ps : List (List V)}
   let Ps₂ := Ps.drop (idx.val + 1)
   let W := Ps[idx]
   have hPs_eq : Ps = Ps₁ ++ W :: Ps₂ := by
-    have h1 : Ps.take idx.val ++ Ps.drop idx.val = Ps := List.take_append_drop idx.val Ps
-    rw [← h1, List.drop_eq_getElem_cons idx.isLt]
+    have h1 : Ps.take idx.val ++ Ps.drop idx.val = Ps := xk idx.val Ps
+    rw [← h1, q5 idx.isLt]
     rfl
   let Ps' := Q₁ :: Q₂ :: (Ps₁ ++ Ps₂)
   have hlen1 : Ps₁.length = idx.val := by simp [Ps₁]
@@ -2686,13 +2694,13 @@ private lemma replace_one_with_two {G G' C : SimpleGraph V} {Ps : List (List V)}
     by_cases hlt : j < Ps₁.length
     · refine ⟨⟨j, by omega⟩, fun h => by
         have hval : j = idx.val := congrArg Fin.val h; omega, ?_⟩
-      rw [List.getElem_append_left hlt]
+      rw [zy hlt]
       simp [Ps₁]
-    · have hge : Ps₁.length ≤ j := Nat.le_of_not_lt hlt
+    · have hge : Ps₁.length ≤ j := q2 hlt
       refine ⟨⟨j + 1, by omega⟩, fun h => by
         have hval : j + 1 = idx.val := congrArg Fin.val h; omega, ?_⟩
-      rw [List.getElem_append_right hge]
-      simp only [Ps₂, List.getElem_drop]
+      rw [zv hge]
+      simp only [Ps₂, q1]
       have hidx_eq : idx.val + 1 + (j - Ps₁.length) = j + 1 := by omega
       simp [hidx_eq]
   have hidx_back : ∀ (k : Fin Ps.length), k ≠ idx →
@@ -2700,11 +2708,11 @@ private lemma replace_one_with_two {G G' C : SimpleGraph V} {Ps : List (List V)}
     intro k hne
     rcases lt_or_gt_of_ne (fun h => hne (Fin.ext h)) with hlt | hgt
     · refine ⟨k.val, by omega, ?_⟩
-      rw [List.getElem_append_left (by omega)]
+      rw [zy (by omega)]
       simp [Ps₁]
     · refine ⟨k.val - 1, by omega, ?_⟩
-      rw [List.getElem_append_right (by omega)]
-      simp only [Ps₂, List.getElem_drop]
+      rw [zv (by omega)]
+      simp only [Ps₂, q1]
       have hidx_eq : idx.val + 1 + (k.val - 1 - Ps₁.length) = k.val := by omega
       simp [hidx_eq]
   have hrest_inj : ∀ (j₁ j₂ : ℕ) (h1 : j₁ < (Ps₁ ++ Ps₂).length) (h2 : j₂ < (Ps₁ ++ Ps₂).length)
@@ -2716,17 +2724,17 @@ private lemma replace_one_with_two {G G' C : SimpleGraph V} {Ps : List (List V)}
       intro j hj
       by_cases hlt : j < idx.val
       · refine ⟨⟨j, by omega⟩, by simp [hlt], ?_⟩
-        rw [List.getElem_append_left (by omega)]; simp [Ps₁]
+        rw [zy (by omega)]; simp [Ps₁]
       · refine ⟨⟨j + 1, by omega⟩, by simp [hlt], ?_⟩
-        rw [List.getElem_append_right (by omega)]
-        simp only [Ps₂, List.getElem_drop]
+        rw [zv (by omega)]
+        simp only [Ps₂, q1]
         have hidx_eq : idx.val + 1 + (j - Ps₁.length) = j + 1 := by omega
         simp [hidx_eq]
     obtain ⟨m₁, hm1v, hm1eq⟩ := hmap j₁ h1
     obtain ⟨m₂, hm2v, hm2eq⟩ := hmap j₂ h2
     rw [hm1eq] at he1; rw [hm2eq] at he2
     have heG' : e ∈ G'.edgeSet :=
-      mem_edgeSet_of_mem_listEdges (hPs.1 _ (List.getElem_mem _)).2.2 he1
+      mem_edgeSet_of_mem_listEdges (hPs.1 _ (zt _)).2.2 he1
     obtain ⟨i, _, huniq⟩ := hPs.2 e heG'
     have hm12 : m₁ = m₂ := (huniq m₁ he1).trans (huniq m₂ he2).symm
     have hv : m₁.val = m₂.val := congrArg Fin.val hm12
@@ -2734,12 +2742,12 @@ private lemma replace_one_with_two {G G' C : SimpleGraph V} {Ps : List (List V)}
     split_ifs at hv <;> omega
   refine ⟨Ps', le_of_eq hlen, ?_, ?_⟩
   · intro L hL
-    simp only [Ps', List.mem_cons] at hL
+    simp only [Ps', z7] at hL
     rcases hL with rfl | rfl | hrest
     · exact hQ₁
     · exact hQ₂
     · have hmemPs : L ∈ Ps := by
-        rw [hPs_eq]; simp only [List.mem_append, List.mem_cons] at hrest ⊢; tauto
+        rw [hPs_eq]; simp only [zf, z7] at hrest ⊢; tauto
       exact isPathList_mono hPs_le (hPs.1 L hmemPs)
   · intro e he
     have hdisj_Q_rest : ∀ (j : ℕ) (hj : j < (Ps₁ ++ Ps₂).length),
@@ -2748,7 +2756,7 @@ private lemma replace_one_with_two {G G' C : SimpleGraph V} {Ps : List (List V)}
       obtain ⟨k, hkne, hkeq⟩ := hidx_rest j hj
       rw [hkeq] at hej
       have heG' : e ∈ G'.edgeSet :=
-        mem_edgeSet_of_mem_listEdges (hPs.1 _ (List.getElem_mem _)).2.2 hej
+        mem_edgeSet_of_mem_listEdges (hPs.1 _ (zt _)).2.2 hej
       rcases (hQpart e).mp hQ with heW | heC
       · obtain ⟨i, _, huniq⟩ := hPs.2 e heG'
         exact hkne ((huniq k hej).trans (huniq idx heW).symm)
@@ -2813,7 +2821,7 @@ private lemma not_mem_of_deg_zero [Fintype V] {H : SimpleGraph V} {W : List V} {
     have hadj := adj_of_mem_listEdges hW.2.2 hab
     exact ⟨fun h => (deg_eq_zero_iff.mp hw0) b (h ▸ hadj),
            fun h => (deg_eq_zero_iff.mp hw0) a (h ▸ adj_symm hadj)⟩
-  obtain ⟨A, B, hWeq⟩ := List.append_of_mem hwW
+  obtain ⟨A, B, hWeq⟩ := zp hwW
   cases A with
   | nil =>
     cases B with
@@ -2822,7 +2830,7 @@ private lemma not_mem_of_deg_zero [Fintype V] {H : SimpleGraph V} {W : List V} {
       have : s(w, b) ∈ listEdges W := by rw [hWeq]; simp [listEdges]
       exact (hnot w b this).1 rfl
   | cons a A' =>
-    obtain ⟨A'', p, hAp⟩ := exists_snoc (List.cons_ne_nil a A')
+    obtain ⟨A'', p, hAp⟩ := exists_snoc (x2 a A')
     have hEq' : W = A'' ++ p :: w :: B := by rw [hWeq, hAp]; simp
     have : s(p, w) ∈ listEdges W := by
       rw [hEq', listEdges_append_cons A'' p (w :: B)]
@@ -2850,23 +2858,23 @@ private lemma subclaim1_c3_plus_path [Fintype V] {G : SimpleGraph V} {u v x : V}
   obtain ⟨idx, hidx_mem, _⟩ := hPs.2 s(x, z) hxz
   let W := Ps[idx]
   change s(x, z) ∈ listEdges W at hidx_mem
-  have hW : IsPathList G' W := hPs.1 W (List.getElem_mem _)
+  have hW : IsPathList G' W := hPs.1 W (zt _)
   have hxW : x ∈ W := (mem_of_mem_listEdges hidx_mem).1
   have huW : u ∉ W := not_mem_of_deg_zero hW hidx_mem hu_iso
   have hvW : v ∉ W := not_mem_of_deg_zero hW hidx_mem hv_iso
-  obtain ⟨W₁, W₂, hWeq⟩ := List.append_of_mem hxW
+  obtain ⟨W₁, W₂, hWeq⟩ := zp hxW
   let Q₁ : List V := W₁ ++ [x, u, v]
   let Q₂ : List V := v :: x :: W₂
   have hndW : (W₁ ++ x :: W₂).Nodup := hWeq ▸ hW.2.1
   have hacW : AdjChain G (W₁ ++ x :: W₂) := adjChain_mono sdiff_le (hWeq ▸ hW.2.2)
   have hQ₁ : IsPathList G Q₁ := by
     refine ⟨by simp [Q₁], ?_, ?_⟩
-    · rw [List.nodup_append]
-      refine ⟨(List.nodup_append.mp hndW).1, by simp [hux.symm, hvx.symm, huv], ?_⟩
+    · rw [z2]
+      refine ⟨(z2.mp hndW).1, by simp [hux.symm, hvx.symm, huv], ?_⟩
       intro a ha b hb heq; subst heq
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hb
+      simp only [z7, zk, or_false] at hb
       rcases hb with rfl | rfl | rfl
-      · exact (List.nodup_append.mp hndW).2.2 a ha a (by simp) rfl
+      · exact (z2.mp hndW).2.2 a ha a (by simp) rfl
       · exact huW (by rw [hWeq]; simp [ha])
       · exact hvW (by rw [hWeq]; simp [ha])
     · have : Q₁ = W₁ ++ x :: [u, v] := rfl
@@ -2874,12 +2882,12 @@ private lemma subclaim1_c3_plus_path [Fintype V] {G : SimpleGraph V} {u v x : V}
       exact ⟨((adjChain_append_cons W₁ x W₂).mp hacW).1, h_xu, h_uv, trivial⟩
   have hQ₂ : IsPathList G Q₂ := by
     refine ⟨by simp [Q₂], ?_, ?_⟩
-    · refine List.nodup_cons.mpr ⟨?_, (List.nodup_append.mp hndW).2.1⟩
+    · refine zg.mpr ⟨?_, (z2.mp hndW).2.1⟩
       intro hv
       exact hvW (by rw [hWeq]; simp [hv])
     · exact ⟨h_vx, ((adjChain_append_cons W₁ x W₂).mp hacW).2⟩
   have hW_edges : ∀ e, e ∈ listEdges W ↔ e ∈ listEdges (W₁ ++ [x]) ∨ e ∈ listEdges (x :: W₂) := by
-    intro e; rw [hWeq, listEdges_append_cons, List.mem_append]
+    intro e; rw [hWeq, listEdges_append_cons, zf]
   have hQ₁_edges : ∀ e, e ∈ listEdges Q₁ ↔
       e ∈ listEdges (W₁ ++ [x]) ∨ e = s(x, u) ∨ e = s(u, v) := by
     intro e
@@ -2904,7 +2912,7 @@ private lemma subclaim1_c3_plus_path [Fintype V] {G : SimpleGraph V} {u v x : V}
     rcases h1 with hA | rfl | rfl
     · rcases h2 with rfl | hB
       · exact hW_not_C s(v, x) ((hW_edges _).mpr (Or.inl hA)) ((hC_edges _).mpr (Or.inr (Or.inl rfl)))
-      · exact (List.nodup_append.mp hWnd).2.2 e hA e hB rfl
+      · exact (z2.mp hWnd).2.2 e hA e hB rfl
     · rcases h2 with heq | hB
       · rw [Sym2.eq_iff] at heq; rcases heq with ⟨heq1, _⟩ | ⟨_, heq2⟩
         · exact hvx.symm heq1
@@ -2972,7 +2980,7 @@ private lemma c4_decomp_two {G : SimpleGraph V} {u y v x : V}
     · rcases heq2 with ⟨heq3, _⟩ | ⟨heq3, _⟩; exact hyx heq3; exact huy.symm heq3
   have hsup : listGraph C [u, y, v] ⊔ listGraph C [v, x, u] = C := by
     ext a b
-    simp only [SimpleGraph.sup_adj, listGraph, listEdges, List.mem_cons, List.not_mem_nil, or_false]
+    simp only [SimpleGraph.sup_adj, listGraph, listEdges, z7, zk, or_false]
     constructor
     · rintro (h | h) <;> exact h.1
     · intro hab
@@ -3004,7 +3012,7 @@ private lemma subclaim1_c4_plus_path [Fintype V] {G : SimpleGraph V} {u y v x : 
   obtain ⟨idx, hidx_mem, _⟩ := hPs.2 s(x, z) hxz
   let W := Ps[idx]
   change s(x, z) ∈ listEdges W at hidx_mem
-  have hW : IsPathList G' W := hPs.1 W (List.getElem_mem _)
+  have hW : IsPathList G' W := hPs.1 W (zt _)
   have hxW : x ∈ W := (mem_of_mem_listEdges hidx_mem).1
   have huW : u ∉ W := not_mem_of_deg_zero hW hidx_mem hu_iso
   have hvW : v ∉ W := not_mem_of_deg_zero hW hidx_mem hv_iso
@@ -3022,20 +3030,20 @@ private lemma subclaim1_c4_plus_path [Fintype V] {G : SimpleGraph V} {u y v x : 
           (∀ e, e ∈ listEdges W₀ ↔ e ∈ listEdges W) ∧
           (∀ w, w ∈ W₀ ↔ w ∈ W) ∧
           (∃ W₁ W₂ W₃ : List V, W₀ = W₁ ++ x :: W₂ ++ y :: W₃) := by
-      obtain ⟨A, B, hWeq⟩ := List.append_of_mem hxW
+      obtain ⟨A, B, hWeq⟩ := zp hxW
       have hy_in : y ∈ A ∨ y ∈ B := by
         have : y ∈ A ++ x :: B := hWeq ▸ hyW
-        simp only [List.mem_append, List.mem_cons] at this
+        simp only [zf, z7] at this
         rcases this with hA | rfl | hB
         · exact Or.inl hA
         · exact absurd rfl hyx
         · exact Or.inr hB
       rcases hy_in with hyA | hyB
-      · obtain ⟨A₁, A₂, hAeq⟩ := List.append_of_mem hyA
+      · obtain ⟨A₁, A₂, hAeq⟩ := zp hyA
         refine ⟨W.reverse, isPathList_reverse hW, fun _ => mem_listEdges_reverse,
-          fun _ => List.mem_reverse, B.reverse, A₂.reverse, A₁.reverse, ?_⟩
+          fun _ => xc, B.reverse, A₂.reverse, A₁.reverse, ?_⟩
         rw [hWeq, hAeq]; simp
-      · obtain ⟨B₁, B₂, hBeq⟩ := List.append_of_mem hyB
+      · obtain ⟨B₁, B₂, hBeq⟩ := zp hyB
         exact ⟨W, hW, fun _ => Iff.rfl, fun _ => Iff.rfl, A, B₁, B₂, by rw [hWeq, hBeq]; simp⟩
     obtain ⟨W₁, W₂, W₃, hW₀eq⟩ := hW₀_split
     have huW₀ : u ∉ W₀ := fun h => huW ((hW₀_mem u).mp h)
@@ -3052,21 +3060,21 @@ private lemma subclaim1_c4_plus_path [Fintype V] {G : SimpleGraph V} {u y v x : 
       refine ⟨by simp [Q₁], ?_, ?_⟩
       · have hpref_nd : pref.Nodup := by
           have h1 : pref = (W₁ ++ x :: W₂) ++ [y] := rfl
-          rw [h1, List.nodup_append]
-          refine ⟨(List.nodup_append.mp hnd0).1, List.nodup_singleton y, ?_⟩
+          rw [h1, z2]
+          refine ⟨(z2.mp hnd0).1, x6 y, ?_⟩
           intro a ha b hb heq; subst heq
-          simp only [List.mem_singleton] at hb; subst hb
-          exact (List.nodup_append.mp hnd0).2.2 a ha a (by simp) rfl
+          simp only [zi] at hb; subst hb
+          exact (z2.mp hnd0).2.2 a ha a (by simp) rfl
         have hQ₁_eq : Q₁ = pref ++ [u] := by simp [Q₁, pref]
-        rw [hQ₁_eq, List.nodup_append]
-        refine ⟨hpref_nd, List.nodup_singleton u, ?_⟩
+        rw [hQ₁_eq, z2]
+        refine ⟨hpref_nd, x6 u, ?_⟩
         intro a ha b hb heq; subst heq
-        simp only [List.mem_singleton] at hb; subst hb
+        simp only [zi] at hb; subst hb
         apply huW₀
         rw [hW₀_split']
-        simp only [pref, List.mem_append, List.mem_singleton] at ha
+        simp only [pref, zf, zi] at ha
         rcases ha with h | rfl
-        · simp only [List.mem_cons] at h
+        · simp only [z7] at h
           rcases h with h1 | rfl | h2
           · simp [h1]
           · simp
@@ -3077,19 +3085,19 @@ private lemma subclaim1_c4_plus_path [Fintype V] {G : SimpleGraph V} {u y v x : 
         exact ⟨((adjChain_append_cons (W₁ ++ x :: W₂) y W₃).mp hac0).1, adj_symm h1, trivial⟩
     have hQ₂ : IsPathList G Q₂ := by
       refine ⟨by simp [Q₂], ?_, ?_⟩
-      · have hnd_suf : (y :: W₃).Nodup := (List.nodup_append.mp hnd0).2.1
+      · have hnd_suf : (y :: W₃).Nodup := (z2.mp hnd0).2.1
         have hx_not_suf : x ∉ y :: W₃ := fun hx =>
-          (List.nodup_append.mp hnd0).2.2 x (by simp) x hx rfl
+          (z2.mp hnd0).2.2 x (by simp) x hx rfl
         have hu_not_suf : u ∉ y :: W₃ := fun hu => huW₀ (by rw [hW₀_split']; simp [hu])
         have hv_not_suf : v ∉ y :: W₃ := fun hv => hvW₀ (by rw [hW₀_split']; simp [hv])
-        refine List.nodup_cons.mpr ⟨?_, List.nodup_cons.mpr ⟨?_, List.nodup_cons.mpr ⟨?_, hnd_suf⟩⟩⟩
+        refine zg.mpr ⟨?_, zg.mpr ⟨?_, zg.mpr ⟨?_, hnd_suf⟩⟩⟩
         · simp [hux, huv, hu_not_suf]
         · simp [hvx.symm, hx_not_suf]
         · exact hv_not_suf
       · exact ⟨adj_symm h4, adj_symm h3, adj_symm h2, ((adjChain_append_cons (W₁ ++ x :: W₂) y W₃).mp hac0).2⟩
     have hW_edges : ∀ e, e ∈ listEdges W ↔ e ∈ listEdges pref ∨ e ∈ listEdges (y :: W₃) := by
       intro e
-      rw [← hW₀_edges, hW₀_split', listEdges_append_cons, List.mem_append]
+      rw [← hW₀_edges, hW₀_split', listEdges_append_cons, zf]
     have hQ₁_edges : ∀ e, e ∈ listEdges Q₁ ↔ e ∈ listEdges pref ∨ e = s(u, y) := by
       intro e
       have : Q₁ = (W₁ ++ x :: W₂) ++ y :: [u] := rfl
@@ -3107,7 +3115,7 @@ private lemma subclaim1_c4_plus_path [Fintype V] {G : SimpleGraph V} {u y v x : 
         · exact hW_not_C s(x, u) ((hW_edges _).mpr (Or.inl hP)) ((hC_edges _).mpr (Or.inr (Or.inr (Or.inr rfl))))
         · exact hW_not_C s(v, x) ((hW_edges _).mpr (Or.inl hP)) ((hC_edges _).mpr (Or.inr (Or.inr (Or.inl rfl))))
         · exact hW_not_C s(y, v) ((hW_edges _).mpr (Or.inl hP)) ((hC_edges _).mpr (Or.inr (Or.inl rfl)))
-        · exact (List.nodup_append.mp hW₀nd).2.2 e hP e hS rfl
+        · exact (z2.mp hW₀nd).2.2 e hP e hS rfl
       · rcases he2 with heq | heq | heq | hS
         · rw [Sym2.eq_iff] at heq; rcases heq with ⟨heq1, _⟩ | ⟨_, heq2⟩
           · exact hux heq1
@@ -3123,19 +3131,19 @@ private lemma subclaim1_c4_plus_path [Fintype V] {G : SimpleGraph V} {u y v x : 
       rw [hQ₁_edges, hQ₂_edges, hW_edges, hC_edges]
       tauto
   · -- `y ∉ W`: split `W = W₁ ++ x :: W₂`!
-    obtain ⟨W₁, W₂, hWeq⟩ := List.append_of_mem hxW
+    obtain ⟨W₁, W₂, hWeq⟩ := zp hxW
     let Q₁ : List V := W₁ ++ [x, u, y]
     let Q₂ : List V := y :: v :: x :: W₂
     have hndW : (W₁ ++ x :: W₂).Nodup := hWeq ▸ hW.2.1
     have hacW : AdjChain G (W₁ ++ x :: W₂) := adjChain_mono sdiff_le (hWeq ▸ hW.2.2)
     have hQ₁ : IsPathList G Q₁ := by
       refine ⟨by simp [Q₁], ?_, ?_⟩
-      · rw [List.nodup_append]
-        refine ⟨(List.nodup_append.mp hndW).1, by simp [hux.symm, hyx.symm, huy], ?_⟩
+      · rw [z2]
+        refine ⟨(z2.mp hndW).1, by simp [hux.symm, hyx.symm, huy], ?_⟩
         intro a ha b hb heq; subst heq
-        simp only [List.mem_cons, List.not_mem_nil, or_false] at hb
+        simp only [z7, zk, or_false] at hb
         rcases hb with rfl | rfl | rfl
-        · exact (List.nodup_append.mp hndW).2.2 a ha a (by simp) rfl
+        · exact (z2.mp hndW).2.2 a ha a (by simp) rfl
         · exact huW (by rw [hWeq]; simp [ha])
         · exact hyW (by rw [hWeq]; simp [ha])
       · have : Q₁ = W₁ ++ x :: [u, y] := rfl
@@ -3143,15 +3151,15 @@ private lemma subclaim1_c4_plus_path [Fintype V] {G : SimpleGraph V} {u y v x : 
         exact ⟨((adjChain_append_cons W₁ x W₂).mp hacW).1, h4, h1, trivial⟩
     have hQ₂ : IsPathList G Q₂ := by
       refine ⟨by simp [Q₂], ?_, ?_⟩
-      · refine List.nodup_cons.mpr ⟨?_, List.nodup_cons.mpr ⟨?_, (List.nodup_append.mp hndW).2.1⟩⟩
-        · simp only [List.mem_cons]
+      · refine zg.mpr ⟨?_, zg.mpr ⟨?_, (z2.mp hndW).2.1⟩⟩
+        · simp only [z7]
           rintro (rfl | h)
           · exact hyv rfl
           · exact hyW (by rw [hWeq]; simp [h])
         · intro hv; exact hvW (by rw [hWeq]; simp [hv])
       · exact ⟨h2, h3, ((adjChain_append_cons W₁ x W₂).mp hacW).2⟩
     have hW_edges : ∀ e, e ∈ listEdges W ↔ e ∈ listEdges (W₁ ++ [x]) ∨ e ∈ listEdges (x :: W₂) := by
-      intro e; rw [hWeq, listEdges_append_cons, List.mem_append]
+      intro e; rw [hWeq, listEdges_append_cons, zf]
     have hQ₁_edges : ∀ e, e ∈ listEdges Q₁ ↔
         e ∈ listEdges (W₁ ++ [x]) ∨ e = s(x, u) ∨ e = s(u, y) := by
       intro e
@@ -3169,7 +3177,7 @@ private lemma subclaim1_c4_plus_path [Fintype V] {G : SimpleGraph V} {u y v x : 
       · rcases he2 with rfl | rfl | hB
         · exact hW_not_C s(y, v) ((hW_edges _).mpr (Or.inl hA)) ((hC_edges _).mpr (Or.inr (Or.inl rfl)))
         · exact hW_not_C s(v, x) ((hW_edges _).mpr (Or.inl hA)) ((hC_edges _).mpr (Or.inr (Or.inr (Or.inl rfl))))
-        · exact (List.nodup_append.mp hWnd).2.2 e hA e hB rfl
+        · exact (z2.mp hWnd).2.2 e hA e hB rfl
       · rcases he2 with heq | heq | hB
         · rw [Sym2.eq_iff] at heq; rcases heq with ⟨heq1, _⟩ | ⟨heq1, _⟩
           · exact hyx.symm heq1
@@ -3232,7 +3240,7 @@ private lemma subclaim2_c3_plus_tri {G : SimpleGraph V} {u v x a b : V}
     · rcases heq2 with ⟨h, _⟩ | ⟨h, _⟩; exact hxa.symm h; exact hab h
   have hsup : listGraph M [u, v, x, a, b] ⊔ listGraph M [u, x, b] = M := by
     ext p q
-    simp only [SimpleGraph.sup_adj, listGraph, listEdges, List.mem_cons, List.not_mem_nil, or_false]
+    simp only [SimpleGraph.sup_adj, listGraph, listEdges, z7, zk, or_false]
     constructor
     · rintro (h | h) <;> exact h.1
     · intro hMpq
@@ -3298,7 +3306,7 @@ private lemma subclaim2_c4_plus_tri {G : SimpleGraph V} {u y v x a : V}
     · rcases heq2 with ⟨h, _⟩ | ⟨h, _⟩; exact hxy h; exact hxa h
   have hsup : listGraph M [u, y, v, x, a] ⊔ listGraph M [u, x, y, a] = M := by
     ext p q
-    simp only [SimpleGraph.sup_adj, listGraph, listEdges, List.mem_cons, List.not_mem_nil, or_false]
+    simp only [SimpleGraph.sup_adj, listGraph, listEdges, z7, zk, or_false]
     constructor
     · rintro (h | h) <;> exact h.1
     · intro hMpq
@@ -3319,22 +3327,22 @@ private lemma subclaim2_c4_plus_tri {G : SimpleGraph V} {u y v x a : V}
 /-- Helper: removing a simple path `P` that isolates TWO distinct vertices `u ≠ v` in a connected
 2-degenerate graph `G` (`|V| > 3`) immediately produces a decomposition of `G` into `|V| / 2` paths! -/
 private lemma decomp_of_isolating_path {V : Type} [Fintype V] {G : SimpleGraph V}
-    (ihN : IHAt (Fintype.card V)) (h2deg : Is2Deg G) (hnoTri : ¬ HasTriComp G)
+    (ihN : IHAt (z5 V)) (h2deg : Is2Deg G) (hnoTri : ¬ HasTriComp G)
     {P : List V} (hP : IsPathList G P)
     {u v : V} (huv : u ≠ v)
     (hu0 : deg (G \ listGraph G P) u = 0) (hv0 : deg (G \ listGraph G P) v = 0) :
-    HasDecomp G (Fintype.card V / 2) := by
+    HasDecomp G (z5 V / 2) := by
   obtain ⟨Ts, H, hHle, hHinf, hHsup, hHnoTri, hMdec, _, _, _, _, hcount⟩ :=
     remove_path_and_triangles hnoTri hP
-  have hZge2 : 2 ≤ (Finset.univ.filter (fun w => deg (G \ listGraph G P) w = 0)).card := by
-    have hsub : ({u, v} : Finset V) ⊆ Finset.univ.filter (fun w => deg (G \ listGraph G P) w = 0) := by
-      intro w hw; simp only [Finset.mem_insert, Finset.mem_singleton] at hw
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+  have hZge2 : 2 ≤ (zh.filter (fun w => deg (G \ listGraph G P) w = 0)).card := by
+    have hsub : ({u, v} : Finset V) ⊆ zh.filter (fun w => deg (G \ listGraph G P) w = 0) := by
+      intro w hw; simp only [z1, z0] at hw
+      simp only [z8, z6, true_and]
       rcases hw with rfl | rfl <;> assumption
-    have := Finset.card_le_card hsub
-    rw [Finset.card_pair huv] at this
+    have := z4 hsub
+    rw [x3 huv] at this
     exact this
-  have hH_lt : (noniso H).card < Fintype.card V := by omega
+  have hH_lt : (noniso H).card < z5 V := by omega
   have hHdec : HasDecomp H ((noniso H).card / 2) :=
     obs1_subgraph_decomp ihN (is2Deg_mono (le_trans hHle sdiff_le) h2deg) hHnoTri hH_lt
   have hcomb := hasDecomp_sup hHinf hHdec hMdec
@@ -3343,11 +3351,11 @@ private lemma decomp_of_isolating_path {V : Type} [Fintype V] {G : SimpleGraph V
 
 /-- Standalone `C_3` case of Claim 1 (clean context, zero `Nat.find` overhead). -/
 private lemma claim1_c3_case {V : Type} [Fintype V] {G : SimpleGraph V}
-    (h2deg : Is2Deg G) (hnoTriG : ¬ HasTriComp G) (ihN : IHAt (Fintype.card V))
+    (h2deg : Is2Deg G) (hnoTriG : ¬ HasTriComp G) (ihN : IHAt (z5 V))
     {u v x : V} (hC_sub : IsTriSub G u v x)
     (hu0 : deg (G \ triGraph G u v x) u = 0)
     (hv0 : deg (G \ triGraph G u v x) v = 0) :
-    HasDecomp G (Fintype.card V / 2) := by
+    HasDecomp G (z5 V / 2) := by
   let C := triGraph G u v x
   let G' := G \ C
   change deg G' u = 0 at hu0
@@ -3368,7 +3376,7 @@ private lemma claim1_c3_case {V : Type} [Fintype V] {G : SimpleGraph V}
         intro p hp q hpq
         have hnotC : ¬ C.Adj p q := by
           rintro ⟨_, hpC, _⟩
-          simp only [Finset.mem_insert, Finset.mem_singleton] at hpC
+          simp only [z1, z0] at hpC
           rcases hpC with rfl | rfl | rfl
           · exact hu_not hp
           · exact hv_not hp
@@ -3383,7 +3391,7 @@ private lemma claim1_c3_case {V : Type} [Fintype V] {G : SimpleGraph V}
         p ≠ q → G'.Adj p q := by
       intro p q hp hq hpq
       rcases hT₀.1 with ⟨_, _, _, e1, e2, e3⟩
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hp hq
+      simp only [z1, z0] at hp hq
       rcases hp with rfl | rfl | rfl <;> rcases hq with rfl | rfl | rfl
       · exact absurd rfl hpq
       · exact e1
@@ -3444,7 +3452,7 @@ private lemma claim1_c3_case {V : Type} [Fintype V] {G : SimpleGraph V}
       have hnot_in_C : ∀ w ∈ ({p, q, r} : Finset V), w ∉ ({u, v, x} : Finset V) := by
         intro w hw hwC
         have hd2 := deg_eq_two_of_isTriComp hTpqr hw
-        simp only [Finset.mem_insert, Finset.mem_singleton] at hwC
+        simp only [z1, z0] at hwC
         rcases hwC with heq | heq | heq
         · rw [heq] at hd2; omega
         · rw [heq] at hd2; omega
@@ -3460,9 +3468,9 @@ private lemma claim1_c3_case {V : Type} [Fintype V] {G : SimpleGraph V}
         exact hTpqr.2 w hw z ⟨⟨hwz, hnotC⟩, hnotT⟩
       exact hnoTriG ⟨p, q, r, hT_in_G⟩
     have h5_disj : Disjoint (noniso H) ({u, v, x, a, b} : Finset V) := by
-      rw [Finset.disjoint_left]; intro w hwH hw5
-      simp only [noniso, Finset.mem_filter, Finset.mem_univ, true_and] at hwH
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hw5
+      rw [z3]; intro w hwH hw5
+      simp only [noniso, z8, z6, true_and] at hwH
+      simp only [z1, z0] at hw5
       rcases hw5 with heq | heq | heq | heq | heq
       · rw [heq] at hwH; omega
       · rw [heq] at hwH; omega
@@ -3470,15 +3478,15 @@ private lemma claim1_c3_case {V : Type} [Fintype V] {G : SimpleGraph V}
       · have := hT_iso_H a (by simp); rw [heq] at hwH; omega
       · have := hT_iso_H b (by simp); rw [heq] at hwH; omega
     have h5_card : ({u, v, x, a, b} : Finset V).card = 5 := by
-      rw [Finset.card_insert_of_notMem, Finset.card_insert_of_notMem,
-          Finset.card_insert_of_notMem, Finset.card_insert_of_notMem, Finset.card_singleton]
+      rw [za, za,
+          za, za, zz]
       · simp [hT_xab.2.1]
       · simp [hT_xab.1, hT_xab.2.2.1]
       · simp [hvx, hav.symm, hbv.symm]
       · simp [huv, hux, hau.symm, hbu.symm]
-    have hH_card : (noniso H).card + 5 ≤ Fintype.card V := by
-      have := Finset.card_le_univ (noniso H ∪ ({u, v, x, a, b} : Finset V))
-      rw [Finset.card_union_of_disjoint h5_disj, h5_card] at this
+    have hH_card : (noniso H).card + 5 ≤ z5 V := by
+      have := xi (noniso H ∪ ({u, v, x, a, b} : Finset V))
+      rw [zb h5_disj, h5_card] at this
       simpa using this
     have hHdec : HasDecomp H ((noniso H).card / 2) :=
       obs1_subgraph_decomp ihN (is2Deg_mono (le_trans sdiff_le sdiff_le) h2deg) hH_noTri (by omega)
@@ -3495,16 +3503,16 @@ private lemma claim1_c3_case {V : Type} [Fintype V] {G : SimpleGraph V}
     have hcomb := hasDecomp_sup hH_inf_CT hHdec hCTdec
     rw [hH_sup_CT] at hcomb
     exact hasDecomp_mono_k (by omega) hcomb
-  · have hG'_card : (noniso G').card + 2 ≤ Fintype.card V := by
+  · have hG'_card : (noniso G').card + 2 ≤ z5 V := by
       have hdisj2 : Disjoint (noniso G') ({u, v} : Finset V) := by
-        rw [Finset.disjoint_left]; intro w hwG' hw2
-        simp only [noniso, Finset.mem_filter, Finset.mem_univ, true_and] at hwG'
-        simp only [Finset.mem_insert, Finset.mem_singleton] at hw2
+        rw [z3]; intro w hwG' hw2
+        simp only [noniso, z8, z6, true_and] at hwG'
+        simp only [z1, z0] at hw2
         rcases hw2 with heq | heq
         · rw [heq] at hwG'; omega
         · rw [heq] at hwG'; omega
-      have := Finset.card_le_univ (noniso G' ∪ ({u, v} : Finset V))
-      rw [Finset.card_union_of_disjoint hdisj2, Finset.card_pair huv] at this
+      have := xi (noniso G' ∪ ({u, v} : Finset V))
+      rw [zb hdisj2, x3 huv] at this
       simpa using this
     have hx_pos : 0 < deg G' x := by
       by_contra hx0
@@ -3515,12 +3523,12 @@ private lemma claim1_c3_case {V : Type} [Fintype V] {G : SimpleGraph V}
       by_contra hznot
       have hnotC : ¬ C.Adj w z := fun h => hznot h.2.2
       have hG'wz : G'.Adj w z := ⟨hwz, hnotC⟩
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hw
+      simp only [z1, z0] at hw
       rcases hw with rfl | rfl | rfl
       · exact deg_eq_zero_iff.mp hu0 z hG'wz
       · exact deg_eq_zero_iff.mp hv0 z hG'wz
       · exact deg_eq_zero_iff.mp hx0' z hG'wz
-    have hG'_lt : (noniso G').card < Fintype.card V := by omega
+    have hG'_lt : (noniso G').card < z5 V := by omega
     obtain ⟨Ps, hPslen, hPs⟩ := obs1_subgraph_decomp ihN (is2Deg_mono (sdiff_le : G' ≤ G) h2deg) htri hG'_lt
     change Ps.length ≤ (noniso G').card / 2 at hPslen
     have hGdec := subclaim1_c3_plus_path hC_sub' hPs hu0 hv0 hx_pos
@@ -3528,15 +3536,15 @@ private lemma claim1_c3_case {V : Type} [Fintype V] {G : SimpleGraph V}
 
 /-- Standalone `C_4` case of Claim 1 (clean context, zero `Nat.find` overhead). -/
 private lemma claim1_c4_case {V : Type} [Fintype V] {G : SimpleGraph V}
-    (hcard_gt : 3 < Fintype.card V) (hconn : G.Connected)
-    (h2deg : Is2Deg G) (hnoTriG : ¬ HasTriComp G) (ihN : IHAt (Fintype.card V))
+    (hcard_gt : 3 < z5 V) (hconn : G.Connected)
+    (h2deg : Is2Deg G) (hnoTriG : ¬ HasTriComp G) (ihN : IHAt (z5 V))
     (hno_adj_deg2 : ∀ p q : V, p ≠ q → deg G p ≤ 2 → deg G q ≤ 2 → ¬ G.Adj p q)
     {u y v x : V}
     (huy : u ≠ y) (huv : u ≠ v) (hux : u ≠ x) (hyv : y ≠ v) (hyx : y ≠ x) (hvx : v ≠ x)
     (h_uy : G.Adj u y) (h_yv : G.Adj y v) (h_vx : G.Adj v x) (h_xu : G.Adj x u)
     (hu0 : deg (G \ c4Graph G u y v x) u = 0)
     (hv0 : deg (G \ c4Graph G u y v x) v = 0) :
-    HasDecomp G (Fintype.card V / 2) := by
+    HasDecomp G (z5 V / 2) := by
   let C := c4Graph G u y v x
   let G' := G \ C
   change deg G' u = 0 at hu0
@@ -3566,7 +3574,7 @@ private lemma claim1_c4_case {V : Type} [Fintype V] {G : SimpleGraph V}
         p ≠ q → G'.Adj p q := by
       intro p q hp hq hpq
       rcases hT₀.1 with ⟨_, _, _, e1, e2, e3⟩
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hp hq
+      simp only [z1, z0] at hp hq
       rcases hp with rfl | rfl | rfl <;> rcases hq with rfl | rfl | rfl
       · exact absurd rfl hpq
       · exact e1
@@ -3611,7 +3619,7 @@ private lemma claim1_c4_case {V : Type} [Fintype V] {G : SimpleGraph V}
     have hy_in_bc : y = b₁ ∨ y = c₁ := by
       have hy1 : y ∈ ({x, b₁, c₁} : Finset V) := by
         rw [← hverts_eq1]; exact hxy_in_T₀.2
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hy1
+      simp only [z1, z0] at hy1
       exact hy1.resolve_left hyx
     obtain ⟨a, hverts_eq, hT_xya⟩ :
         ∃ a : V, triVerts (a₀, b₀, c₀) = ({x, y, a} : Finset V) ∧ IsTriSub G x y a := by
@@ -3619,7 +3627,7 @@ private lemma claim1_c4_case {V : Type} [Fintype V] {G : SimpleGraph V}
       · exact ⟨c₁, hverts_eq1, hT1⟩
       · refine ⟨b₁, ?_, hT1.2.2.1, hT1.2.1.symm, hT1.1,
           adj_symm hT1.2.2.2.2.2, adj_symm hT1.2.2.2.2.1, adj_symm hT1.2.2.2.1⟩
-        rw [hverts_eq1]; ext p; simp only [Finset.mem_insert, Finset.mem_singleton]; tauto
+        rw [hverts_eq1]; ext p; simp only [z1, z0]; tauto
     have hx0 : x ∈ ({a₀, b₀, c₀} : Finset V) := hxy_in_T₀.1
     have hy0 : y ∈ ({a₀, b₀, c₀} : Finset V) := hxy_in_T₀.2
     have ha0 : a ∈ ({a₀, b₀, c₀} : Finset V) := by
@@ -3663,7 +3671,7 @@ private lemma claim1_c4_case {V : Type} [Fintype V] {G : SimpleGraph V}
       have hnot_4 : ∀ w ∈ ({p, q, r} : Finset V), w ∉ ({u, v, x, y} : Finset V) := by
         intro w hw hw4
         have hd2 := deg_eq_two_of_isTriComp hTpqr hw
-        simp only [Finset.mem_insert, Finset.mem_singleton] at hw4
+        simp only [z1, z0] at hw4
         rcases hw4 with heq | heq | heq | heq
         · rw [heq] at hd2; omega
         · rw [heq] at hd2; omega
@@ -3686,9 +3694,9 @@ private lemma claim1_c4_case {V : Type} [Fintype V] {G : SimpleGraph V}
         exact hTpqr.2 w hw z ⟨⟨hwz, hnotC⟩, hnotT⟩
       exact hnoTriG ⟨p, q, r, hT_in_G⟩
     have h5_disj : Disjoint (noniso H) ({u, v, x, y, a} : Finset V) := by
-      rw [Finset.disjoint_left]; intro w hwH hw5
-      simp only [noniso, Finset.mem_filter, Finset.mem_univ, true_and] at hwH
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hw5
+      rw [z3]; intro w hwH hw5
+      simp only [noniso, z8, z6, true_and] at hwH
+      simp only [z1, z0] at hw5
       rcases hw5 with heq | heq | heq | heq | heq
       · rw [heq] at hwH; omega
       · rw [heq] at hwH; omega
@@ -3696,15 +3704,15 @@ private lemma claim1_c4_case {V : Type} [Fintype V] {G : SimpleGraph V}
       · have := hT_iso_H y (by simp); rw [heq] at hwH; omega
       · have := hT_iso_H a (by simp); rw [heq] at hwH; omega
     have h5_card : ({u, v, x, y, a} : Finset V).card = 5 := by
-      rw [Finset.card_insert_of_notMem, Finset.card_insert_of_notMem,
-          Finset.card_insert_of_notMem, Finset.card_insert_of_notMem, Finset.card_singleton]
+      rw [za, za,
+          za, za, zz]
       · simp [hT_xya.2.1]
       · simp [hyx.symm, hT_xya.2.2.1]
       · simp [hvx, hyv.symm, hav.symm]
       · simp [huv, hux, huy, hau.symm]
-    have hH_card : (noniso H).card + 5 ≤ Fintype.card V := by
-      have := Finset.card_le_univ (noniso H ∪ ({u, v, x, y, a} : Finset V))
-      rw [Finset.card_union_of_disjoint h5_disj, h5_card] at this
+    have hH_card : (noniso H).card + 5 ≤ z5 V := by
+      have := xi (noniso H ∪ ({u, v, x, y, a} : Finset V))
+      rw [zb h5_disj, h5_card] at this
       simpa using this
     have hHdec : HasDecomp H ((noniso H).card / 2) :=
       obs1_subgraph_decomp ihN (is2Deg_mono (le_trans sdiff_le sdiff_le) h2deg) hH_noTri (by omega)
@@ -3722,19 +3730,19 @@ private lemma claim1_c4_case {V : Type} [Fintype V] {G : SimpleGraph V}
     have hcomb := hasDecomp_sup hH_inf_CT hHdec hCTdec
     rw [hH_sup_CT] at hcomb
     exact hasDecomp_mono_k (by omega) hcomb
-  · have hG'_card : (noniso G').card + 2 ≤ Fintype.card V := by
+  · have hG'_card : (noniso G').card + 2 ≤ z5 V := by
       have hdisj2 : Disjoint (noniso G') ({u, v} : Finset V) := by
-        rw [Finset.disjoint_left]; intro w hwG' hw2
-        simp only [noniso, Finset.mem_filter, Finset.mem_univ, true_and] at hwG'
-        simp only [Finset.mem_insert, Finset.mem_singleton] at hw2
+        rw [z3]; intro w hwG' hw2
+        simp only [noniso, z8, z6, true_and] at hwG'
+        simp only [z1, z0] at hw2
         rcases hw2 with heq | heq
         · rw [heq] at hwG'; omega
         · rw [heq] at hwG'; omega
-      have := Finset.card_le_univ (noniso G' ∪ ({u, v} : Finset V))
-      rw [Finset.card_union_of_disjoint hdisj2, Finset.card_pair huv] at this
+      have := xi (noniso G' ∪ ({u, v} : Finset V))
+      rw [zb hdisj2, x3 huv] at this
       simpa using this
     by_cases hx_pos : 0 < deg G' x
-    · have hG'_lt : (noniso G').card < Fintype.card V := by omega
+    · have hG'_lt : (noniso G').card < z5 V := by omega
       obtain ⟨Ps, hPslen, hPs⟩ := obs1_subgraph_decomp ihN (is2Deg_mono (sdiff_le : G' ≤ G) h2deg) htri hG'_lt
       change Ps.length ≤ (noniso G').card / 2 at hPslen
       have hGdec := subclaim1_c4_plus_path huy huv hux hyv hyx hvx
@@ -3748,7 +3756,7 @@ private lemma claim1_c4_case {V : Type} [Fintype V] {G : SimpleGraph V}
           have e3 : s(v, y) = s(y, v) := Sym2.eq_swap
           have e4 : s(y, u) = s(u, y) := Sym2.eq_swap
           rw [e1, e2, e3, e4]; tauto
-        have hG'_lt : (noniso G').card < Fintype.card V := by omega
+        have hG'_lt : (noniso G').card < z5 V := by omega
         obtain ⟨Ps, hPslen, hPs⟩ := obs1_subgraph_decomp ihN (is2Deg_mono (sdiff_le : G' ≤ G) h2deg) htri hG'_lt
         change Ps.length ≤ (noniso G').card / 2 at hPslen
         change IsPathDecomp (G \ C) Ps at hPs
@@ -3771,14 +3779,14 @@ private lemma claim1_c4_case {V : Type} [Fintype V] {G : SimpleGraph V}
             · rcases h with ⟨_, heq⟩ | ⟨_, heq⟩ <;> exact hznot (by rw [heq]; simp)
             · rcases h with ⟨_, heq⟩ | ⟨_, heq⟩ <;> exact hznot (by rw [heq]; simp)
           have hG'wz : G'.Adj w z := ⟨hwz, hnotC⟩
-          simp only [Finset.mem_insert, Finset.mem_singleton] at hw
+          simp only [z1, z0] at hw
           rcases hw with rfl | rfl | rfl | rfl
           · exact deg_eq_zero_iff.mp hu0 z hG'wz
           · exact deg_eq_zero_iff.mp hy0 z hG'wz
           · exact deg_eq_zero_iff.mp hv0 z hG'wz
           · exact deg_eq_zero_iff.mp hx0 z hG'wz
-        have huniv : ({u, y, v, x} : Finset V) = Finset.univ := by
-          ext z; simp only [Finset.mem_univ, iff_true]
+        have huniv : ({u, y, v, x} : Finset V) = zh := by
+          ext z; simp only [z6, iff_true]
           obtain ⟨w⟩ := hconn u z
           have hwalk : ∀ {p q : V} (wx : G.Walk p q),
               p ∈ ({u, y, v, x} : Finset V) → q ∈ ({u, y, v, x} : Finset V) := by
@@ -3792,8 +3800,8 @@ private lemma claim1_c4_case {V : Type} [Fintype V] {G : SimpleGraph V}
           · intro hpq
             by_contra hnotC
             have hG'pq : G'.Adj p q := ⟨hpq, hnotC⟩
-            have hp : p ∈ ({u, y, v, x} : Finset V) := huniv ▸ Finset.mem_univ p
-            simp only [Finset.mem_insert, Finset.mem_singleton] at hp
+            have hp : p ∈ ({u, y, v, x} : Finset V) := huniv ▸ z6 p
+            simp only [z1, z0] at hp
             rcases hp with rfl | rfl | rfl | rfl
             · exact deg_eq_zero_iff.mp hu0 q hG'pq
             · exact deg_eq_zero_iff.mp hy0 q hG'pq
@@ -3807,8 +3815,8 @@ private lemma claim1_c4_case {V : Type} [Fintype V] {G : SimpleGraph V}
 /-- **Claim 1 (Anto & Basavaraju 2023):** Any minimum counterexample `G` (`|V| > 3`, connected,
 2-degenerate, `IHAt |V|`, `¬ HasDecomp G (|V| / 2)`) has AT MOST ONE vertex of degree `≤ 2`! -/
 private lemma claim1_unique_deg_le2 {V : Type} [Fintype V] {G : SimpleGraph V}
-    (hcard_gt : 3 < Fintype.card V) (hconn : G.Connected) (h2deg : Is2Deg G)
-    (ihN : IHAt (Fintype.card V)) (hnot : ¬ HasDecomp G (Fintype.card V / 2)) :
+    (hcard_gt : 3 < z5 V) (hconn : G.Connected) (h2deg : Is2Deg G)
+    (ihN : IHAt (z5 V)) (hnot : ¬ HasDecomp G (z5 V / 2)) :
     ∀ u v : V, deg G u ≤ 2 → deg G v ≤ 2 → u = v := by
   have hnoTriG : ¬ HasTriComp G := by
     rintro ⟨a, b, c, hT⟩
@@ -3824,8 +3832,8 @@ private lemma claim1_unique_deg_le2 {V : Type} [Fintype V] {G : SimpleGraph V}
     obtain ⟨w⟩ := hconn u₀ v₀
     have h1 := adjChain_of_walk w
     exact ⟨w.support.length, u₀, v₀, w.support, hne0, hu₀, hv₀, rfl, h1.1, h1.2.1, h1.2.2⟩
-  let len₀ := Nat.find hex
-  obtain ⟨u, v, P', huv, hdu, hdv, hPlen, hPac, hPhead, hPlast⟩ := Nat.find_spec hex
+  let len₀ := qm hex
+  obtain ⟨u, v, P', huv, hdu, hdv, hPlen, hPac, hPhead, hPlast⟩ := q6 hex
   have hPmin : ∀ a b : V, ∀ Q : List V,
       a ≠ b → deg G a ≤ 2 → deg G b ≤ 2 →
       AdjChain G Q → Q.head? = some a → Q.getLast? = some b → P'.length ≤ Q.length := by
@@ -3839,11 +3847,11 @@ private lemma claim1_unique_deg_le2 {V : Type} [Fintype V] {G : SimpleGraph V}
     have hdup : ∃ A x B C, P' = A ++ x :: B ++ x :: C := by
       clear hPmin hPac hPhead hPlast hPne hPlen
       induction P' with
-      | nil => exact absurd List.nodup_nil hnot_nd
+      | nil => exact absurd xu hnot_nd
       | cons a t ih =>
-        rw [List.nodup_cons] at hnot_nd
+        rw [zg] at hnot_nd
         by_cases ha : a ∈ t
-        · obtain ⟨B, C, rfl⟩ := List.append_of_mem ha
+        · obtain ⟨B, C, rfl⟩ := zp ha
           exact ⟨[], a, B, C, rfl⟩
         · obtain ⟨A, x, B, C, rfl⟩ := ih (fun h => hnot_nd ⟨ha, h⟩)
           exact ⟨a :: A, x, B, C, rfl⟩
@@ -3860,15 +3868,15 @@ private lemma claim1_unique_deg_le2 {V : Type} [Fintype V] {G : SimpleGraph V}
       cases C with
       | nil =>
         have : P' = (A ++ x :: B) ++ [x] := by simp [hPeq]
-        rw [this, List.getLast?_concat] at hPlast
+        rw [this, x0] at hPlast
         simpa [Q] using hPlast
       | cons c C' =>
         have h1 : (A ++ x :: B ++ x :: c :: C').getLast? = (c :: C').getLast? := by
           have : A ++ x :: B ++ x :: c :: C' = (A ++ x :: B ++ [x]) ++ (c :: C') := by simp
-          rw [this, List.getLast?_append_of_ne_nil _ (List.cons_ne_nil c C')]
+          rw [this, zu _ (x2 c C')]
         have h2 : (A ++ x :: c :: C').getLast? = (c :: C').getLast? := by
           have : A ++ x :: c :: C' = (A ++ [x]) ++ (c :: C') := by simp
-          rw [this, List.getLast?_append_of_ne_nil _ (List.cons_ne_nil c C')]
+          rw [this, zu _ (x2 c C')]
         rw [hPeq, h1] at hPlast
         simpa [Q, h2] using hPlast
     have hle := hPmin u v Q huv hdu hdv hQac hQh hQl
@@ -3880,49 +3888,49 @@ private lemma claim1_unique_deg_le2 {V : Type} [Fintype V] {G : SimpleGraph V}
     cases P' with
     | nil => simp at hPhead
     | cons a rest =>
-      simp only [List.head?_cons, Option.some.injEq] at hPhead; subst hPhead
+      simp only [zw, zo] at hPhead; subst hPhead
       cases rest with
       | nil =>
-        simp only [List.getLast?_singleton, Option.some.injEq] at hPlast
+        simp only [xt, zo] at hPlast
         exact absurd hPlast huv
       | cons b t => exact ⟨b, t, rfl⟩
   obtain ⟨t_v, v1, hPv_eq⟩ : ∃ t_v v1, P' = t_v ++ [v1, v] := by
     obtain ⟨A, z, hAz⟩ := exists_snoc hPne
-    have hzv : z = v := by rw [hAz, List.getLast?_concat] at hPlast; exact Option.some.inj hPlast
+    have hzv : z = v := by rw [hAz, x0] at hPlast; exact xd hPlast
     subst hzv
     have hA_ne : A ≠ [] := by
       intro hnil; subst hnil
       rw [hAz] at hPhead
-      simp only [List.nil_append, List.head?_cons, Option.some.injEq] at hPhead
+      simp only [xj, zw, zo] at hPhead
       exact huv hPhead.symm
     obtain ⟨t_v, v1, rfl⟩ := exists_snoc hA_ne
     exact ⟨t_v, v1, by simpa using hAz⟩
   have hPmin_uv : ∀ Q : List V, AdjChain G Q → Q.head? = some u → Q.getLast? = some v →
-      (∀ w ∈ Q, w ∈ (Set.univ : Set V)) → P'.length ≤ Q.length :=
+      (∀ w ∈ Q, w ∈ (q3 : Set V)) → P'.length ≤ Q.length :=
     fun Q hQac hQh hQl _ => hPmin u v Q huv hdu hdv hQac hQh hQl
   have hPmin_vu : ∀ Q : List V, AdjChain G Q → Q.head? = some v → Q.getLast? = some u →
-      (∀ w ∈ Q, w ∈ (Set.univ : Set V)) → P'.reverse.length ≤ Q.length := by
+      (∀ w ∈ Q, w ∈ (q3 : Set V)) → P'.reverse.length ≤ Q.length := by
     intro Q hQac hQh hQl _
     rw [List.length_reverse]
     exact hPmin v u Q huv.symm hdv hdu hQac hQh hQl
   -- Any neighbor `w` of `u` with `w ≠ u1` is NOT in `P'`!
   have hu_other_not_in : ∀ w, G.Adj u w → w ≠ u1 → w ∉ P' := by
     intro w huw hwu1 hwP
-    obtain ⟨t', ht'⟩ := shortest_path_head_nb hPpath hPhead hPlast (fun _ _ => Set.mem_univ _) hPmin_uv huw hwP
+    obtain ⟨t', ht'⟩ := shortest_path_head_nb hPpath hPhead hPlast (fun _ _ => x8 _) hPmin_uv huw hwP
     rw [hPu_eq] at ht'
-    exact hwu1 (List.cons.inj (List.cons.inj ht').2).1.symm
+    exact hwu1 (x5 (x5 ht').2).1.symm
   -- Any neighbor `w` of `v` with `w ≠ v1` is NOT in `P'`!
   have hv_other_not_in : ∀ w, G.Adj v w → w ≠ v1 → w ∉ P' := by
     intro w hvw hwv1 hwP
     have hrev_path := isPathList_reverse hPpath
     have hrev_head : P'.reverse.head? = some v := by rw [List.head?_reverse]; exact hPlast
-    have hrev_last : P'.reverse.getLast? = some u := by rw [List.getLast?_reverse]; exact hPhead
-    have hwPrev : w ∈ P'.reverse := List.mem_reverse.mpr hwP
+    have hrev_last : P'.reverse.getLast? = some u := by rw [qb]; exact hPhead
+    have hwPrev : w ∈ P'.reverse := xc.mpr hwP
     obtain ⟨t', ht'⟩ := shortest_path_head_nb hrev_path hrev_head hrev_last
-      (fun _ _ => Set.mem_univ _) hPmin_vu hvw hwPrev
+      (fun _ _ => x8 _) hPmin_vu hvw hwPrev
     have hrev_eq : P'.reverse = v :: v1 :: t_v.reverse := by rw [hPv_eq]; simp
     rw [hrev_eq] at ht'
-    exact hwv1 (List.cons.inj (List.cons.inj ht').2).1.symm
+    exact hwv1 (x5 (x5 ht').2).1.symm
   -- Note `deg G u ≥ 1` and `deg G v ≥ 1` (since `G.Adj u u1` and `G.Adj v1 v`)
   have h_uu1 : G.Adj u u1 := (hPu_eq ▸ hPac).1
   have h_v1v : G.Adj v1 v := by
@@ -3930,25 +3938,25 @@ private lemma claim1_unique_deg_le2 {V : Type} [Fintype V] {G : SimpleGraph V}
     have h2 : t_v ++ [v1, v] = t_v ++ v1 :: [v] := rfl
     rw [h2, adjChain_append_cons] at h1
     exact h1.2.1
-  have hdu_pos : 1 ≤ deg G u := Finset.card_pos.mpr ⟨u1, mem_nbhd.mpr h_uu1⟩
-  have hdv_pos : 1 ≤ deg G v := Finset.card_pos.mpr ⟨v1, mem_nbhd.mpr (adj_symm h_v1v)⟩
+  have hdu_pos : 1 ≤ deg G u := zx.mpr ⟨u1, mem_nbhd.mpr h_uu1⟩
+  have hdv_pos : 1 ≤ deg G v := zx.mpr ⟨v1, mem_nbhd.mpr (adj_symm h_v1v)⟩
   -- Helper: if `deg G w = 2` and `G.Adj w a`, there is a unique other neighbor `w'` with `w' ≠ a`
   have deg2_other : ∀ w a : V, deg G w = 2 → G.Adj w a →
       ∃ w', G.Adj w w' ∧ w' ≠ a ∧ ∀ z, G.Adj w z → z = a ∨ z = w' := by
     intro w a hdw hwa
     have ha_mem : a ∈ nbhd G w := mem_nbhd.mpr hwa
     have hcard_er : ((nbhd G w).erase a).card = 1 := by
-      rw [Finset.card_erase_of_mem ha_mem]; unfold deg at hdw; omega
-    obtain ⟨w', hw'eq⟩ := Finset.card_eq_one.mp hcard_er
+      rw [zl ha_mem]; unfold deg at hdw; omega
+    obtain ⟨w', hw'eq⟩ := q0.mp hcard_er
     have hw'_in : w' ∈ (nbhd G w).erase a := by rw [hw'eq]; simp
-    rw [Finset.mem_erase, mem_nbhd] at hw'_in
+    rw [z9, mem_nbhd] at hw'_in
     refine ⟨w', hw'_in.2, hw'_in.1, ?_⟩
     intro z hwz
     by_cases hza : z = a
     · exact Or.inl hza
     · right
-      have hz_in : z ∈ (nbhd G w).erase a := Finset.mem_erase.mpr ⟨hza, mem_nbhd.mpr hwz⟩
-      rw [hw'eq, Finset.mem_singleton] at hz_in
+      have hz_in : z ∈ (nbhd G w).erase a := z9.mpr ⟨hza, mem_nbhd.mpr hwz⟩
+      rw [hw'eq, z0] at hz_in
       exact hz_in
   -- Case split on `(deg G u, deg G v) ∈ {1, 2} × {1, 2}`
   have hdu_cases : deg G u = 1 ∨ deg G u = 2 := by omega
@@ -3970,9 +3978,9 @@ private lemma claim1_unique_deg_le2 {V : Type} [Fintype V] {G : SimpleGraph V}
     let P := P' ++ [v']
     have hP : IsPathList G P := by
       refine ⟨by simp [P], ?_, ?_⟩
-      · rw [List.nodup_append]
-        exact ⟨hPnd, List.nodup_singleton v', fun a ha b hb heq => by
-          simp only [List.mem_singleton] at hb; subst hb; exact hv'_not (heq ▸ ha)⟩
+      · rw [z2]
+        exact ⟨hPnd, x6 v', fun a ha b hb heq => by
+          simp only [zi] at hb; subst hb; exact hv'_not (heq ▸ ha)⟩
       · have hPeq : P = (t_v ++ [v1]) ++ v :: [v'] := by simp [P, hPv_eq]
         rw [hPeq, adjChain_append_cons]
         exact ⟨by simpa [hPv_eq] using hPac, hvv', trivial⟩
@@ -3992,7 +4000,7 @@ private lemma claim1_unique_deg_le2 {V : Type} [Fintype V] {G : SimpleGraph V}
     have hu'_not : u' ∉ P' := hu_other_not_in u' huu' hu'ne
     let P := u' :: P'
     have hP : IsPathList G P := by
-      refine ⟨by simp [P], List.nodup_cons.mpr ⟨hu'_not, hPnd⟩, ?_⟩
+      refine ⟨by simp [P], zg.mpr ⟨hu'_not, hPnd⟩, ?_⟩
       dsimp only [P]; rw [hPu_eq]; exact ⟨adj_symm huu', hPu_eq ▸ hPac⟩
     have hu0 : deg (G \ listGraph G P) u = 0 := by
       have h1 := deg_sdiff (listGraph_le (G := G) P) u
@@ -4025,12 +4033,12 @@ private lemma claim1_unique_deg_le2 {V : Type} [Fintype V] {G : SimpleGraph V}
           rw [hPu_eq] at hlen2 hPlast ⊢
           cases t_u with
           | nil =>
-            simp only [List.getLast?_cons_cons, List.getLast?_singleton, Option.some.injEq] at hPlast
+            simp only [q8, xt, zo] at hPlast
             rw [hPlast]
           | cons _ _ => simp at hlen2
         have hu1_eq : u1 = v := by
           have := hPu_eq.symm.trans hP'_eq
-          exact (List.cons.inj (List.cons.inj this).2).1
+          exact (x5 (x5 this).2).1
         have h_uv : G.Adj u v := hu1_eq ▸ h_uu1
         have hC_sub : IsTriSub G u v x := ⟨huv, hx_ne_v.symm, hxu.symm, h_uv, hxv, adj_symm huu'⟩
         have hu0 : deg (G \ triGraph G u v x) u = 0 := by
@@ -4042,8 +4050,8 @@ private lemma claim1_unique_deg_le2 {V : Type} [Fintype V] {G : SimpleGraph V}
           have hv1_eq : v1 = u := by
             have := hPv_eq.symm.trans hP'_eq
             cases t_v with
-            | nil => exact (List.cons.inj this).1
-            | cons _ _ => have := congrArg List.length this; simp at this
+            | nil => exact (x5 this).1
+            | cons _ _ => have := congrArg qd this; simp at this
           rw [deg_eq_zero_iff]; intro w hw
           rcases hv_nb w hw.1 with rfl | rfl
           · exact hw.2 ⟨hw.1, by simp, by rw [hv1_eq]; simp⟩
@@ -4057,17 +4065,17 @@ private lemma claim1_unique_deg_le2 {V : Type} [Fintype V] {G : SimpleGraph V}
           | cons z t2 =>
             cases t2 with
             | nil =>
-              simp only [List.getLast?_cons_cons, List.getLast?_singleton, Option.some.injEq] at hPlast
+              simp only [q8, xt, zo] at hPlast
               rw [hPlast]
             | cons _ _ => simp at hlen3
         have hv1_eq : v1 = y := by
           have := hPv_eq.symm.trans hP'_eq
           cases t_v with
-          | nil => have := congrArg List.length this; simp at this
+          | nil => have := congrArg qd this; simp at this
           | cons a t2 =>
             cases t2 with
-            | nil => exact (List.cons.inj (List.cons.inj this).2).1
-            | cons _ _ => have := congrArg List.length this; simp at this
+            | nil => exact (x5 (x5 this).2).1
+            | cons _ _ => have := congrArg qd this; simp at this
         have huy : u ≠ y := adj_ne h_uu1
         have hyv : y ≠ v := hv1_eq ▸ adj_ne h_v1v
         have hyx : y ≠ x := fun heq => hu'_not (by rw [hP'_eq, heq]; simp)
@@ -4094,11 +4102,11 @@ private lemma claim1_unique_deg_le2 {V : Type} [Fintype V] {G : SimpleGraph V}
     · let P := u' :: (P' ++ [v'])
       have hP : IsPathList G P := by
         refine ⟨by simp [P], ?_, ?_⟩
-        · refine List.nodup_cons.mpr ⟨?_, ?_⟩
+        · refine zg.mpr ⟨?_, ?_⟩
           · simp [hu'_not, hsame]
-          · rw [List.nodup_append]
-            exact ⟨hPnd, List.nodup_singleton v', fun a ha b hb heq => by
-              simp only [List.mem_singleton] at hb; subst hb; exact hv'_not (heq ▸ ha)⟩
+          · rw [z2]
+            exact ⟨hPnd, x6 v', fun a ha b hb heq => by
+              simp only [zi] at hb; subst hb; exact hv'_not (heq ▸ ha)⟩
         · have h1 : AdjChain G (u' :: P') := by rw [hPu_eq]; exact ⟨adj_symm huu', hPu_eq ▸ hPac⟩
           have hP2 : P = (u' :: t_v ++ [v1]) ++ v :: [v'] := by simp [P, hPv_eq]
           rw [hP2, adjChain_append_cons]
@@ -4127,7 +4135,7 @@ a simple path `P` in `G'`, two distinct vertices `z₁ ≠ z₂` isolated in `G'
 `deg G'' y = 1`, and `∀ u ∈ Q.tail, ¬ G''.Reachable y u`:
 then `HasDecomp G (Fintype.card V / 2)`! -/
 private lemma decomp_via_path_and_extend {V : Type} [Fintype V] {G : SimpleGraph V}
-    (ihN : IHAt (Fintype.card V)) (h2deg : Is2Deg G)
+    (ihN : IHAt (z5 V)) (h2deg : Is2Deg G)
     {Q P : List V} {y z₁ z₂ : V}
     (hQ : IsPathList G Q) (hQhead : Q.head? = some y)
     (hG'_noTri : ¬ HasTriComp (G \ listGraph G Q))
@@ -4138,7 +4146,7 @@ private lemma decomp_via_path_and_extend {V : Type} [Fintype V] {G : SimpleGraph
     (hy1 : deg ((G \ listGraph G Q) \ listGraph (G \ listGraph G Q) P) y = 1)
     (hnoReach : ∀ u ∈ Q.tail,
       ¬ ((G \ listGraph G Q) \ listGraph (G \ listGraph G Q) P).Reachable y u) :
-    HasDecomp G (Fintype.card V / 2) := by
+    HasDecomp G (z5 V / 2) := by
   let K := listGraph G Q
   let G' := G \ K
   let G'' := G' \ listGraph G' P
@@ -4150,17 +4158,17 @@ private lemma decomp_via_path_and_extend {V : Type} [Fintype V] {G : SimpleGraph
   change H ⊔ M = G' at hHsupM
   change HasDecomp M (Ts.length + 1) at hMdec
   change (noniso H).card + 3 * Ts.length +
-    (Finset.univ.filter (fun v => deg G'' v = 0)).card ≤ Fintype.card V at hcount
+    (zh.filter (fun v => deg G'' v = 0)).card ≤ z5 V at hcount
   have hHy1 : deg H y = 1 := hH_deg1 y hy1
-  have hZge2 : 2 ≤ (Finset.univ.filter (fun v => deg G'' v = 0)).card := by
-    have hsub : ({z₁, z₂} : Finset V) ⊆ Finset.univ.filter (fun v => deg G'' v = 0) := by
-      intro w hw; simp only [Finset.mem_insert, Finset.mem_singleton] at hw
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+  have hZge2 : 2 ≤ (zh.filter (fun v => deg G'' v = 0)).card := by
+    have hsub : ({z₁, z₂} : Finset V) ⊆ zh.filter (fun v => deg G'' v = 0) := by
+      intro w hw; simp only [z1, z0] at hw
+      simp only [z8, z6, true_and]
       rcases hw with rfl | rfl <;> assumption
-    have := Finset.card_le_card hsub
-    rw [Finset.card_pair hzne] at this
+    have := z4 hsub
+    rw [x3 hzne] at this
     exact this
-  have hH_lt : (noniso H).card < Fintype.card V := by omega
+  have hH_lt : (noniso H).card < z5 V := by omega
   obtain ⟨Ps, hPslen, hPs⟩ :=
     obs1_subgraph_decomp ihN (is2Deg_mono (le_trans hHle (le_trans sdiff_le sdiff_le)) h2deg) hHnoTri hH_lt
   change Ps.length ≤ (noniso H).card / 2 at hPslen
@@ -4210,19 +4218,19 @@ private lemma deg2_nbhd_eq {V : Type*} [Fintype V] {G : SimpleGraph V} {u a : V}
     ∃ b : V, b ≠ a ∧ G.Adj u b ∧ nbhd G u = {a, b} := by
   have ha_mem : a ∈ nbhd G u := mem_nbhd.mpr hua
   have hcard : ((nbhd G u).erase a).card = 1 := by
-    rw [Finset.card_erase_of_mem ha_mem]; unfold deg at hdu; omega
-  obtain ⟨b, hbeq⟩ := Finset.card_eq_one.mp hcard
+    rw [zl ha_mem]; unfold deg at hdu; omega
+  obtain ⟨b, hbeq⟩ := q0.mp hcard
   have hb_in : b ∈ (nbhd G u).erase a := by rw [hbeq]; simp
-  rw [Finset.mem_erase, mem_nbhd] at hb_in
+  rw [z9, mem_nbhd] at hb_in
   refine ⟨b, hb_in.1, hb_in.2, ?_⟩
-  ext z; simp only [Finset.mem_insert, Finset.mem_singleton]
+  ext z; simp only [z1, z0]
   constructor
   · intro hz
     by_cases hza : z = a
     · exact Or.inl hza
     · right
-      have : z ∈ (nbhd G u).erase a := Finset.mem_erase.mpr ⟨hza, hz⟩
-      rwa [hbeq, Finset.mem_singleton] at this
+      have : z ∈ (nbhd G u).erase a := z9.mpr ⟨hza, hz⟩
+      rwa [hbeq, z0] at this
   · rintro (rfl | rfl); exact ha_mem; exact mem_nbhd.mpr hb_in.2
 
 /-- Neighborhood enumeration for degree-3 vertex with known neighbor `a`. -/
@@ -4231,20 +4239,20 @@ private lemma deg3_nbhd_eq {V : Type*} [Fintype V] {G : SimpleGraph V} {u a : V}
     ∃ b c : V, b ≠ c ∧ b ≠ a ∧ c ≠ a ∧ G.Adj u b ∧ G.Adj u c ∧ nbhd G u = {a, b, c} := by
   have ha_mem : a ∈ nbhd G u := mem_nbhd.mpr hua
   have hcard : ((nbhd G u).erase a).card = 2 := by
-    rw [Finset.card_erase_of_mem ha_mem]; unfold deg at hdu; omega
-  obtain ⟨b, c, hbc, hbceq⟩ := Finset.card_eq_two.mp hcard
+    rw [zl ha_mem]; unfold deg at hdu; omega
+  obtain ⟨b, c, hbc, hbceq⟩ := qg.mp hcard
   have hb_in : b ∈ (nbhd G u).erase a := by rw [hbceq]; simp
   have hc_in : c ∈ (nbhd G u).erase a := by rw [hbceq]; simp
-  rw [Finset.mem_erase, mem_nbhd] at hb_in hc_in
+  rw [z9, mem_nbhd] at hb_in hc_in
   refine ⟨b, c, hbc, hb_in.1, hc_in.1, hb_in.2, hc_in.2, ?_⟩
-  ext z; simp only [Finset.mem_insert, Finset.mem_singleton]
+  ext z; simp only [z1, z0]
   constructor
   · intro hz
     by_cases hza : z = a
     · exact Or.inl hza
     · right
-      have : z ∈ (nbhd G u).erase a := Finset.mem_erase.mpr ⟨hza, hz⟩
-      rw [hbceq, Finset.mem_insert, Finset.mem_singleton] at this
+      have : z ∈ (nbhd G u).erase a := z9.mpr ⟨hza, hz⟩
+      rw [hbceq, z1, z0] at this
       exact this
   · rintro (rfl | rfl | rfl)
     · exact ha_mem
@@ -4259,7 +4267,7 @@ private lemma no_triComp_of_Q2 {V : Type*} [Fintype V] {G : SimpleGraph V} {v a 
   obtain ⟨⟨h1, h2, h3⟩, hdeg⟩ := triComp_sdiff_criterion huniq hT
   have hK_mem : ∀ u, (∃ w, (listGraph G [a, b]).Adj u w) → u = a ∨ u = b := by
     rintro u ⟨w, _, hw⟩
-    simp only [listEdges, List.mem_singleton, Sym2.eq_iff] at hw
+    simp only [listEdges, zi, Sym2.eq_iff] at hw
     rcases hw with ⟨rfl, _⟩ | ⟨rfl, _⟩; exact Or.inl rfl; exact Or.inr rfl
   have hK_ab : (listGraph G [a, b]).Adj a b := ⟨hab, by simp [listEdges]⟩
   have hsub : ∀ u ∈ ({p, q, r} : Finset V), u ≠ v → u = a ∨ u = b := fun u hu huv =>
@@ -4268,7 +4276,7 @@ private lemma no_triComp_of_Q2 {V : Type*} [Fintype V] {G : SimpleGraph V} {v a 
       ¬ (listGraph G [a, b]).Adj x y := by
     intro x hx y hy hxy
     have hne : x ≠ y := adj_ne hxy
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hx hy
+    simp only [z1, z0] at hx hy
     rcases hx with rfl | rfl | rfl <;> rcases hy with rfl | rfl | rfl
     · exact hne rfl
     · exact h1 hxy
@@ -4316,7 +4324,7 @@ private lemma no_triComp_of_Q3 {V : Type*} [Fintype V] {G : SimpleGraph V} {v a 
   have hK_bc : (listGraph G [a, b, c]).Adj b c := ⟨hbc, by simp [listEdges]⟩
   have hK_mem : ∀ u, (∃ w, (listGraph G [a, b, c]).Adj u w) → u = a ∨ u = b ∨ u = c := by
     rintro u ⟨w, _, hw⟩
-    simp only [listEdges, List.mem_cons, List.not_mem_nil, or_false, Sym2.eq_iff] at hw
+    simp only [listEdges, z7, zk, or_false, Sym2.eq_iff] at hw
     rcases hw with (⟨rfl, _⟩ | ⟨rfl, _⟩) | (⟨rfl, _⟩ | ⟨rfl, _⟩) <;> tauto
   have hsub : ∀ u ∈ ({p, q, r} : Finset V), u = a ∨ u = b ∨ u = c := by
     intro u hu
@@ -4325,21 +4333,21 @@ private lemma no_triComp_of_Q3 {V : Type*} [Fintype V] {G : SimpleGraph V} {v a 
     · exact hK_mem u (hdeg u hu huv)
   have hcard_le : ({p, q, r} : Finset V) ⊆ ({a, b, c} : Finset V) := by
     intro u hu
-    simp only [Finset.mem_insert, Finset.mem_singleton]
+    simp only [z1, z0]
     exact hsub u hu
   have hpqr_card : ({p, q, r} : Finset V).card = 3 := by
     rcases hT.1 with ⟨hpq, hqr, hpr, _⟩
-    rw [Finset.card_insert_of_notMem, Finset.card_insert_of_notMem, Finset.card_singleton]
+    rw [za, za, zz]
     · simp [hqr]
     · simp [hpq, hpr]
   have habc_card : ({a, b, c} : Finset V).card ≤ 3 :=
-    le_trans (Finset.card_insert_le _ _) (Nat.succ_le_succ (le_trans (Finset.card_insert_le _ _) (by simp)))
+    le_trans (x1 _ _) (xr (le_trans (x1 _ _) (by simp)))
   have hEq : ({p, q, r} : Finset V) = ({a, b, c} : Finset V) :=
-    Finset.eq_of_subset_of_card_le hcard_le (by omega)
+    xm hcard_le (by omega)
   have ha_in : a ∈ ({p, q, r} : Finset V) := by rw [hEq]; simp
   have hb_in : b ∈ ({p, q, r} : Finset V) := by rw [hEq]; simp
   have hne : a ≠ b := adj_ne hab
-  simp only [Finset.mem_insert, Finset.mem_singleton] at ha_in hb_in
+  simp only [z1, z0] at ha_in hb_in
   rcases ha_in with rfl | rfl | rfl <;> rcases hb_in with rfl | rfl | rfl
   · exact hne rfl
   · exact h1 hK_ab
@@ -4363,7 +4371,7 @@ private lemma no_triComp_of_Q4 {V : Type*} [Fintype V] {G : SimpleGraph V} {a w 
   have hK_xv : (listGraph G [a, w, x, v]).Adj x v := ⟨hxv, by simp [listEdges]⟩
   have hK_mem : ∀ u, (∃ z, (listGraph G [a, w, x, v]).Adj u z) → u = a ∨ u = w ∨ u = x ∨ u = v := by
     rintro u ⟨z, _, hz⟩
-    simp only [listEdges, List.mem_cons, List.not_mem_nil, or_false, Sym2.eq_iff] at hz
+    simp only [listEdges, z7, zk, or_false, Sym2.eq_iff] at hz
     rcases hz with (⟨rfl, _⟩ | ⟨rfl, _⟩) | (⟨rfl, _⟩ | ⟨rfl, _⟩) | (⟨rfl, _⟩ | ⟨rfl, _⟩) <;> tauto
   have hsub : ∀ u ∈ ({p, q, r} : Finset V), u = a ∨ u = w ∨ u = x ∨ u = v := by
     intro u hu
@@ -4374,7 +4382,7 @@ private lemma no_triComp_of_Q4 {V : Type*} [Fintype V] {G : SimpleGraph V} {a w 
       ¬ (listGraph G [a, w, x, v]).Adj u z := by
     intro u hu z hz huz
     have hne : u ≠ z := adj_ne huz
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hu hz
+    simp only [z1, z0] at hu hz
     rcases hu with rfl | rfl | rfl <;> rcases hz with rfl | rfl | rfl
     · exact hne rfl
     · exact h1 huz
@@ -4387,7 +4395,7 @@ private lemma no_triComp_of_Q4 {V : Type*} [Fintype V] {G : SimpleGraph V} {a w 
     · exact hne rfl
   have hpqr_card : ({p, q, r} : Finset V).card = 3 := by
     rcases hT.1 with ⟨hpq, hqr, hpr, _⟩
-    rw [Finset.card_insert_of_notMem, Finset.card_insert_of_notMem, Finset.card_singleton]
+    rw [za, za, zz]
     · simp [hqr]
     · simp [hpq, hpr]
   by_cases hvT : v ∈ ({p, q, r} : Finset V)
@@ -4395,28 +4403,28 @@ private lemma no_triComp_of_Q4 {V : Type*} [Fintype V] {G : SimpleGraph V} {a w 
     have hx_not : x ∉ ({p, q, r} : Finset V) := fun hxT => hind x hxT v hvT hK_xv
     have hsub3 : ({p, q, r} : Finset V) ⊆ ({a, w, v} : Finset V) := by
       intro u hu
-      simp only [Finset.mem_insert, Finset.mem_singleton]
+      simp only [z1, z0]
       rcases hsub u hu with rfl | rfl | rfl | rfl
       · exact Or.inl rfl
       · exact Or.inr (Or.inl rfl)
       · exact absurd hu hx_not
       · exact Or.inr (Or.inr rfl)
     have h3le : ({a, w, v} : Finset V).card ≤ 3 :=
-      le_trans (Finset.card_insert_le _ _) (Nat.succ_le_succ (le_trans (Finset.card_insert_le _ _) (by simp)))
-    have hEq := Finset.eq_of_subset_of_card_le hsub3 (by omega)
+      le_trans (x1 _ _) (xr (le_trans (x1 _ _) (by simp)))
+    have hEq := xm hsub3 (by omega)
     exact hind a (hEq ▸ by simp) w (hEq ▸ by simp) hK_aw
   · -- `v ∉ T`, so `T ⊆ {a, w, x}`, so `a, w ∈ T`, contradicting `aw` in `K`!
     have hsub3 : ({p, q, r} : Finset V) ⊆ ({a, w, x} : Finset V) := by
       intro u hu
-      simp only [Finset.mem_insert, Finset.mem_singleton]
+      simp only [z1, z0]
       rcases hsub u hu with rfl | rfl | rfl | rfl
       · exact Or.inl rfl
       · exact Or.inr (Or.inl rfl)
       · exact Or.inr (Or.inr rfl)
       · exact absurd hu hvT
     have h3le : ({a, w, x} : Finset V).card ≤ 3 :=
-      le_trans (Finset.card_insert_le _ _) (Nat.succ_le_succ (le_trans (Finset.card_insert_le _ _) (by simp)))
-    have hEq := Finset.eq_of_subset_of_card_le hsub3 (by omega)
+      le_trans (x1 _ _) (xr (le_trans (x1 _ _) (by simp)))
+    have hEq := xm hsub3 (by omega)
     exact hind a (hEq ▸ by simp) w (hEq ▸ by simp) hK_aw
 
 /-- Helper: if `S ⊆ Finset.univ` has at most ONE vertex `s₀` with an edge in `G` leaving `S`,
@@ -4432,7 +4440,7 @@ private lemma no_triComp_restrict_one_exit {V : Type*} [Fintype V] {G : SimpleGr
   rcases hT.1 with ⟨hab, hbc, hac, _⟩
   have hsubS : ∀ u ∈ ({a, b, c} : Finset V), u ∈ S := by
     intro u hu
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hu
+    simp only [z1, z0] at hu
     rcases hu with rfl | rfl | rfl
     · exact hT.1.2.2.2.1.2.1
     · exact hT.1.2.2.2.2.1.2.1
@@ -4451,7 +4459,7 @@ private lemma no_triComp_restrict_one_exit {V : Type*} [Fintype V] {G : SimpleGr
     intro z hz
     rw [mem_nbhd] at hz ⊢
     exact ⟨hz, huS, hexit u huS hus₀ z hz⟩
-  have hle : deg G u ≤ deg (restrictGraph G S) u := Finset.card_le_card hnb_sub
+  have hle : deg G u ≤ deg (restrictGraph G S) u := z4 hnb_sub
   omega
 
 /-- Helper: if `S` has `v ∉ S`, `w ∈ S` with `deg (restrictGraph G S) w ≤ 1`, and at most one
@@ -4470,7 +4478,7 @@ private lemma no_triComp_restrict_deg1_and_one_exit {V : Type*} [Fintype V] {G :
     have := deg_eq_two_of_isTriComp hT hwT; omega
   have hsubS : ∀ u ∈ ({a, b, c} : Finset V), u ∈ S := by
     intro u hu
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hu
+    simp only [z1, z0] at hu
     rcases hu with rfl | rfl | rfl
     · exact hT.1.2.2.2.1.2.1
     · exact hT.1.2.2.2.2.1.2.1
@@ -4489,7 +4497,7 @@ private lemma no_triComp_restrict_deg1_and_one_exit {V : Type*} [Fintype V] {G :
     intro z hz
     rw [mem_nbhd] at hz ⊢
     exact ⟨hz, huS, hexit u huS huw hus₀ z hz⟩
-  have hle : deg G u ≤ deg (restrictGraph G S) u := Finset.card_le_card hnb_sub
+  have hle : deg G u ≤ deg (restrictGraph G S) u := z4 hnb_sub
   omega
 
 /-- Helper: given `Is2Deg G`, `huniq : ∀ u ≠ v, 3 ≤ deg G u`, and a nonempty `S ⊆ Finset.univ`
@@ -4507,14 +4515,14 @@ private lemma exists_deg3_nb_in_set {V : Type*} [Fintype V] {G : SimpleGraph V}
   have hsub : nbhd G u ⊆ S.filter (G.Adj u) ∪ {p} := by
     intro z hz
     rw [mem_nbhd] at hz
-    simp only [Finset.mem_union, Finset.mem_filter, Finset.mem_singleton]
+    simp only [zd, z8, z0]
     rcases hbound u huS z hz with hzS | rfl
     · exact Or.inl ⟨hzS, hz⟩
     · exact Or.inr rfl
   have hcard_le : deg G u ≤ (S.filter (G.Adj u)).card + 1 := by
-    have h1 := Finset.card_le_card hsub
-    have h2 := Finset.card_union_le (S.filter (G.Adj u)) {p}
-    simp only [Finset.card_singleton] at h2
+    have h1 := z4 hsub
+    have h2 := xa (S.filter (G.Adj u)) {p}
+    simp only [zz] at h2
     exact le_trans h1 h2
   have hdu3 : deg G u = 3 := by omega
   have hup : G.Adj u p := by
@@ -4523,9 +4531,9 @@ private lemma exists_deg3_nb_in_set {V : Type*} [Fintype V] {G : SimpleGraph V}
       intro z hz
       rw [mem_nbhd] at hz
       rcases hbound u huS z hz with hzS | rfl
-      · exact Finset.mem_filter.mpr ⟨hzS, hz⟩
+      · exact z8.mpr ⟨hzS, hz⟩
       · exact absurd hz hnop
-    have := Finset.card_le_card hsub'
+    have := z4 hsub'
     unfold deg at hd3; omega
   exact ⟨u, huS, adj_symm hup, hdu3⟩
 
@@ -4538,7 +4546,7 @@ section Claim2
 /-- Case 2 of Claim 2 with `J.card` even (`I` and `J` are the two sides of `G - {v, x}`,
 `w ∈ J`, `z ∈ I`, `deg G w = 3`, `J` connected component of `G - {v, x}`). -/
 private lemma claim2_case2_even {V : Type} [Fintype V] {G : SimpleGraph V}
-    (ihN : IHAt (Fintype.card V)) (h2deg : Is2Deg G)
+    (ihN : IHAt (z5 V)) (h2deg : Is2Deg G)
     {v x w z : V} {I J : Finset V}
     (huniq : ∀ u, u ≠ v → 3 ≤ deg G u)
     (hvx : G.Adj v x) (hnbv : nbhd G v = {x})
@@ -4551,35 +4559,35 @@ private lemma claim2_case2_even {V : Type} [Fintype V] {G : SimpleGraph V}
     (hnoIJ : ∀ a ∈ I, ∀ b ∈ J, ¬ G.Adj a b)
     (hJeven : J.card % 2 = 0)
     (hdw3 : deg G w = 3) :
-    HasDecomp G (Fintype.card V / 2) := by
-  have hcard_tot : I.card + J.card + 2 = Fintype.card V := by
+    HasDecomp G (z5 V / 2) := by
+  have hcard_tot : I.card + J.card + 2 = z5 V := by
     have hvx_ne : v ≠ x := adj_ne hvx
     have hdisj1 : Disjoint ({v, x} : Finset V) (I ∪ J) := by
-      rw [Finset.disjoint_left]; intro u hu1 hu2
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hu1
-      simp only [Finset.mem_union] at hu2
+      rw [z3]; intro u hu1 hu2
+      simp only [z1, z0] at hu1
+      simp only [zd] at hu2
       rcases hu1 with rfl | rfl <;> rcases hu2 with h | h
       · exact hv_notI h
       · exact hv_notJ h
       · exact hx_notI h
       · exact hx_notJ h
-    have huniv : ({v, x} : Finset V) ∪ (I ∪ J) = Finset.univ := by
-      ext u; simp only [Finset.mem_union, Finset.mem_insert, Finset.mem_singleton, Finset.mem_univ, iff_true]
+    have huniv : ({v, x} : Finset V) ∪ (I ∪ J) = zh := by
+      ext u; simp only [zd, z1, z0, z6, iff_true]
       rcases hcov u with rfl | rfl | h | h <;> tauto
-    have h1 := congrArg Finset.card huniv
-    rw [Finset.card_union_of_disjoint hdisj1, Finset.card_pair hvx_ne,
-        Finset.card_union_of_disjoint hdisjIJ, Finset.card_univ] at h1
+    have h1 := congrArg xn huniv
+    rw [zb hdisj1, x3 hvx_ne,
+        zb hdisjIJ, x4] at h1
     omega
   have hI_exit : ∀ u ∈ I, u ≠ z → ∀ q, G.Adj u q → q ∈ I := by
     intro u huI huz q huq
     rcases hcov q with hqv | hqx | hqI | hqJ
     · have : u ∈ nbhd G v := mem_nbhd.mpr (adj_symm (hqv ▸ huq))
-      rw [hnbv, Finset.mem_singleton] at this; exact absurd (this ▸ huI) hx_notI
+      rw [hnbv, z0] at this; exact absurd (this ▸ huI) hx_notI
     · have : u ∈ nbhd G x := mem_nbhd.mpr (adj_symm (hqx ▸ huq))
-      rw [hnbx] at this; simp only [Finset.mem_insert, Finset.mem_singleton] at this
+      rw [hnbx] at this; simp only [z1, z0] at this
       rcases this with h | h | h
       · exact absurd (h ▸ huI) hv_notI
-      · exact absurd hwJ (Finset.disjoint_left.mp hdisjIJ (h ▸ huI))
+      · exact absurd hwJ (z3.mp hdisjIJ (h ▸ huI))
       · exact absurd h huz
     · exact hqI
     · exact absurd huq (hnoIJ u huI q hqJ)
@@ -4587,52 +4595,52 @@ private lemma claim2_case2_even {V : Type} [Fintype V] {G : SimpleGraph V}
     intro u huJ huw q huq
     rcases hcov q with hqv | hqx | hqI | hqJ
     · have : u ∈ nbhd G v := mem_nbhd.mpr (adj_symm (hqv ▸ huq))
-      rw [hnbv, Finset.mem_singleton] at this; exact absurd (this ▸ huJ) hx_notJ
+      rw [hnbv, z0] at this; exact absurd (this ▸ huJ) hx_notJ
     · have : u ∈ nbhd G x := mem_nbhd.mpr (adj_symm (hqx ▸ huq))
-      rw [hnbx] at this; simp only [Finset.mem_insert, Finset.mem_singleton] at this
+      rw [hnbx] at this; simp only [z1, z0] at this
       rcases this with h | h | h
       · exact absurd (h ▸ huJ) hv_notJ
       · exact absurd h huw
-      · exact absurd hzI (Finset.disjoint_right.mp hdisjIJ (h ▸ huJ))
+      · exact absurd hzI (xf.mp hdisjIJ (h ▸ huJ))
     · exact absurd (adj_symm huq) (hnoIJ q hqI u huJ)
     · exact hqJ
   obtain ⟨a, b, hab, hax, hbx, hwa, hwb, hnbw⟩ := deg3_nbhd_eq hdw3 (adj_symm hxw)
   have haJ : a ∈ J := by
     rcases hcov a with hav | hax' | haI | haJ
     · have : w ∈ nbhd G v := mem_nbhd.mpr (adj_symm (hav ▸ hwa))
-      rw [hnbv, Finset.mem_singleton] at this; exact absurd (this ▸ hwJ) hx_notJ
+      rw [hnbv, z0] at this; exact absurd (this ▸ hwJ) hx_notJ
     · exact absurd hax' hax
     · exact absurd (adj_symm hwa) (hnoIJ a haI w hwJ)
     · exact haJ
   have hbJ : b ∈ J := by
     rcases hcov b with hbv | hbx' | hbI | hbJ
     · have : w ∈ nbhd G v := mem_nbhd.mpr (adj_symm (hbv ▸ hwb))
-      rw [hnbv, Finset.mem_singleton] at this; exact absurd (this ▸ hwJ) hx_notJ
+      rw [hnbv, z0] at this; exact absurd (this ▸ hwJ) hx_notJ
     · exact absurd hbx' hbx
     · exact absurd (adj_symm hwb) (hnoIJ b hbI w hwJ)
     · exact hbJ
   let Jw : Finset V := J.erase w
-  have haJw : a ∈ Jw := Finset.mem_erase.mpr ⟨(adj_ne hwa).symm, haJ⟩
-  have hbJw : b ∈ Jw := Finset.mem_erase.mpr ⟨(adj_ne hwb).symm, hbJ⟩
+  have haJw : a ∈ Jw := z9.mpr ⟨(adj_ne hwa).symm, haJ⟩
+  have hbJw : b ∈ Jw := z9.mpr ⟨(adj_ne hwb).symm, hbJ⟩
   by_cases hreach_ab : (G.induce (Jw : Set V)).Reachable ⟨a, haJw⟩ ⟨b, hbJw⟩
   · -- Subcase 2.2: `a` and `b` ARE reachable in `J \ {w}`!
     -- Apply `exists_deg3_nb_in_set` to `Jw` (every exit from `Jw` goes to `w`!)
     have hJw_bound : ∀ u ∈ Jw, ∀ q, G.Adj u q → q ∈ Jw ∨ q = w := by
       intro u huJw q huq
-      rw [Finset.mem_erase] at huJw
+      rw [z9] at huJw
       have hqJ := hJ_exit u huJw.2 huJw.1 q huq
       by_cases hqw : q = w
       · exact Or.inr hqw
-      · exact Or.inl (Finset.mem_erase.mpr ⟨hqw, hqJ⟩)
+      · exact Or.inl (z9.mpr ⟨hqw, hqJ⟩)
     obtain ⟨u₀, hu₀Jw, hwu₀, hdu₀3⟩ :=
       exists_deg3_nb_in_set h2deg huniq ⟨a, haJw⟩
-        (fun hv => hv_notJ (Finset.mem_of_mem_erase hv))
-        (Finset.notMem_erase w J) hJw_bound
+        (fun hv => hv_notJ (zn hv))
+        (zs w J) hJw_bound
     have hu₀_or : u₀ = a ∨ u₀ = b := by
       have : u₀ ∈ nbhd G w := mem_nbhd.mpr hwu₀
-      rw [hnbw] at this; simp only [Finset.mem_insert, Finset.mem_singleton] at this
+      rw [hnbw] at this; simp only [z1, z0] at this
       rcases this with rfl | rfl | rfl
-      · exact absurd (Finset.mem_of_mem_erase hu₀Jw) hx_notJ
+      · exact absurd (zn hu₀Jw) hx_notJ
       · exact Or.inl rfl
       · exact Or.inr rfl
     -- WLOG let `(a₁, b₁)` be `(a, b)` or `(b, a)` so `deg G a₁ = 3`!
@@ -4644,14 +4652,14 @@ private lemma claim2_case2_even {V : Type} [Fintype V] {G : SimpleGraph V}
       rcases hu₀_or with hu₀a | hu₀b
       · exact ⟨a, b, haJw, hbJw, hab, hwa, hwb, hu₀a ▸ hdu₀3, hreach_ab, hnbw⟩
       · refine ⟨b, a, hbJw, haJw, hab.symm, hwb, hwa, hu₀b ▸ hdu₀3, hreach_ab.symm, ?_⟩
-        rw [hnbw]; ext q; simp only [Finset.mem_insert, Finset.mem_singleton]; tauto
+        rw [hnbw]; ext q; simp only [z1, z0]; tauto
     -- Shortest `a₁`-`b₁` path `P'` in `Jw`!
     obtain ⟨P', hP'path, hP'head, hP'last, hP'sub, _⟩ :=
       exists_shortest_path_in ha₁Jw hb₁Jw hreach1
     -- `Q = [a₁, w, x, v]` (`G' = G \ listGraph G Q`) and `P = P' ++ [w]`!
-    have ha₁_not_v : a₁ ≠ v := fun h => hv_notJ (h ▸ Finset.mem_of_mem_erase ha₁Jw)
-    have ha₁_not_x : a₁ ≠ x := fun h => hx_notJ (h ▸ Finset.mem_of_mem_erase ha₁Jw)
-    have ha₁_not_w : a₁ ≠ w := (Finset.mem_erase.mp ha₁Jw).1
+    have ha₁_not_v : a₁ ≠ v := fun h => hv_notJ (h ▸ zn ha₁Jw)
+    have ha₁_not_x : a₁ ≠ x := fun h => hx_notJ (h ▸ zn ha₁Jw)
+    have ha₁_not_w : a₁ ≠ w := (z9.mp ha₁Jw).1
     have hwx_ne : w ≠ x := (adj_ne hxw).symm
     have hxv_ne : x ≠ v := (adj_ne hvx).symm
     let Q : List V := [a₁, w, x, v]
@@ -4660,28 +4668,28 @@ private lemma claim2_case2_even {V : Type} [Fintype V] {G : SimpleGraph V}
        ⟨adj_symm hwa₁, adj_symm hxw, adj_symm hvx, trivial⟩⟩
     have hG'_noTri : ¬ HasTriComp (G \ listGraph G Q) :=
       no_triComp_of_Q4 huniq (adj_symm hwa₁) (adj_symm hxw) (adj_symm hvx)
-    have hw_not_P' : w ∉ P' := fun hw => (Finset.mem_erase.mp (hP'sub w hw)).1 rfl
-    have hx_not_P' : x ∉ P' := fun hx => hx_notJ (Finset.mem_of_mem_erase (hP'sub x hx))
-    have hv_not_P' : v ∉ P' := fun hv => hv_notJ (Finset.mem_of_mem_erase (hP'sub v hv))
+    have hw_not_P' : w ∉ P' := fun hw => (z9.mp (hP'sub w hw)).1 rfl
+    have hx_not_P' : x ∉ P' := fun hx => hx_notJ (zn (hP'sub x hx))
+    have hv_not_P' : v ∉ P' := fun hv => hv_notJ (zn (hP'sub v hv))
     let P : List V := P' ++ [w]
     -- Split `P' = a₁ :: p₁ :: ...` and `P' = ... ++ [b₁]`
     obtain ⟨p₁, t_p, hP'_cons⟩ : ∃ p₁ t_p, P' = a₁ :: p₁ :: t_p := by
       cases P' with
       | nil => simp at hP'head
       | cons u rest =>
-        simp only [List.head?_cons, Option.some.injEq] at hP'head; subst hP'head
+        simp only [zw, zo] at hP'head; subst hP'head
         cases rest with
         | nil => simp at hP'last; exact absurd hP'last ha₁b₁
         | cons u2 t => exact ⟨u2, t, rfl⟩
     obtain ⟨A_p, hP'_snoc⟩ : ∃ A_p, P' = A_p ++ [b₁] := by
       obtain ⟨A, last, hAl⟩ := exists_snoc hP'path.1
-      have : last = b₁ := by rw [hAl, List.getLast?_concat] at hP'last; exact Option.some.inj hP'last
+      have : last = b₁ := by rw [hAl, x0] at hP'last; exact xd hP'last
       exact ⟨A, this ▸ hAl⟩
     have hP_G : IsPathList G P := by
       refine ⟨by simp [P], ?_, ?_⟩
-      · rw [List.nodup_append]
-        exact ⟨hP'path.2.1, List.nodup_singleton w, fun p hp q hq heq => by
-          simp only [List.mem_singleton] at hq; subst hq; exact hw_not_P' (heq ▸ hp)⟩
+      · rw [z2]
+        exact ⟨hP'path.2.1, x6 w, fun p hp q hq heq => by
+          simp only [zi] at hq; subst hq; exact hw_not_P' (heq ▸ hp)⟩
       · have hPeq : P = A_p ++ b₁ :: [w] := by simp [P, hP'_snoc]
         rw [hPeq, adjChain_append_cons]
         exact ⟨hP'_snoc ▸ hP'path.2.2, adj_symm hwb₁, trivial⟩
@@ -4701,9 +4709,9 @@ private lemma claim2_case2_even {V : Type} [Fintype V] {G : SimpleGraph V}
       refine haux P hP_G.2.2 (fun e heP heQ => ?_)
       have hP_split : e ∈ listEdges P' ∨ e = s(b₁, w) := by
         have hPeq : P = A_p ++ b₁ :: [w] := by simp [P, hP'_snoc]
-        rw [hPeq, listEdges_append_cons, List.mem_append, ← hP'_snoc] at heP
+        rw [hPeq, listEdges_append_cons, zf, ← hP'_snoc] at heP
         simpa [listEdges] using heP
-      simp only [Q, listEdges, List.mem_cons, List.not_mem_nil, or_false] at heQ
+      simp only [Q, listEdges, z7, zk, or_false] at heQ
       rcases hP_split with heP' | rfl
       · rcases heQ with rfl | rfl | rfl
         · exact hw_not_P' (mem_of_mem_listEdges heP').2
@@ -4713,10 +4721,10 @@ private lemma claim2_case2_even {V : Type} [Fintype V] {G : SimpleGraph V}
         · rcases heq with ⟨h1, _⟩ | ⟨h1, _⟩; exact ha₁b₁.symm h1; exact (adj_ne hwb₁).symm h1
         · rcases heq with ⟨h1, _⟩ | ⟨h1, _⟩
           · exact (adj_ne hwb₁).symm h1
-          · exact hx_notJ (h1 ▸ Finset.mem_of_mem_erase hb₁Jw)
+          · exact hx_notJ (h1 ▸ zn hb₁Jw)
         · rcases heq with ⟨h1, _⟩ | ⟨h1, _⟩
-          · exact hx_notJ (h1 ▸ Finset.mem_of_mem_erase hb₁Jw)
-          · exact hv_notJ (h1 ▸ Finset.mem_of_mem_erase hb₁Jw)
+          · exact hx_notJ (h1 ▸ zn hb₁Jw)
+          · exact hv_notJ (h1 ▸ zn hb₁Jw)
     -- Compute degrees in `G'' = (G \ listGraph G Q) \ listGraph (G \ listGraph G Q) P`!
     let K := listGraph G Q
     let G' := G \ K
@@ -4740,7 +4748,7 @@ private lemma claim2_case2_even {V : Type} [Fintype V] {G : SimpleGraph V}
       have hPeq : P = a₁ :: p₁ :: (t_p ++ [w]) := by simp [P, hP'_cons]
       rw [show listGraph G' P = listGraph G' (a₁ :: p₁ :: (t_p ++ [w])) from by rw [hPeq]]
       exact deg_listGraph_head (hPeq ▸ hP_G')
-    have hdv1 : deg G v = 1 := by unfold deg; rw [hnbv, Finset.card_singleton]
+    have hdv1 : deg G v = 1 := by unfold deg; rw [hnbv, zz]
     have hv0 : deg G'' v = 0 := by
       have h1 := deg_sdiff hK_le v
       have h2 := deg_mono (sdiff_le : G'' ≤ G') v
@@ -4767,34 +4775,34 @@ private lemma claim2_case2_even {V : Type} [Fintype V] {G : SimpleGraph V}
       · exact hJ_exit u huJ huw q huq.1.1
     have hnoReach : ∀ u ∈ Q.tail, ¬ G''.Reachable a₁ u := by
       intro u hu
-      simp only [Q, List.tail_cons, List.mem_cons, List.not_mem_nil, or_false] at hu
+      simp only [Q, xb, z7, zk, or_false] at hu
       rcases hu with rfl | rfl | rfl
       · exact not_reachable_of_deg_zero ha₁_not_w hw0
-      · exact not_reachable_of_closed hJ_cl_G'' (Finset.mem_of_mem_erase ha₁Jw) hx_notJ
+      · exact not_reachable_of_closed hJ_cl_G'' (zn ha₁Jw) hx_notJ
       · exact not_reachable_of_deg_zero ha₁_not_v hv0
     exact decomp_via_path_and_extend ihN h2deg hQ rfl hG'_noTri hP_G' hvw hv0 hw0 ha₁1 hnoReach
   · -- Subcase 2.1: `a` and `b` NOT reachable in `Jw = J \ {w}`!
     let J₁ : Finset V := Jw.filter (fun u =>
       ∃ hu : u ∈ Jw, (G.induce (Jw : Set V)).Reachable ⟨a, haJw⟩ ⟨u, hu⟩)
     let J₂ : Finset V := Jw \ J₁
-    have hJ₁_sub : J₁ ⊆ Jw := Finset.filter_subset _ _
+    have hJ₁_sub : J₁ ⊆ Jw := xo _ _
     have hdisj12 : Disjoint J₁ J₂ := disjoint_sdiff_self_right
-    have hunion12 : J₁ ∪ J₂ = Jw := Finset.union_sdiff_of_subset hJ₁_sub
-    have haJ₁ : a ∈ J₁ := Finset.mem_filter.mpr ⟨haJw, haJw, SimpleGraph.Reachable.refl _⟩
-    have hbJ₂ : b ∈ J₂ := Finset.mem_sdiff.mpr ⟨hbJw, fun h => by
-      obtain ⟨_, _, hr⟩ := Finset.mem_filter.mp h; exact hreach_ab hr⟩
+    have hunion12 : J₁ ∪ J₂ = Jw := xe hJ₁_sub
+    have haJ₁ : a ∈ J₁ := z8.mpr ⟨haJw, haJw, SimpleGraph.Reachable.refl _⟩
+    have hbJ₂ : b ∈ J₂ := zc.mpr ⟨hbJw, fun h => by
+      obtain ⟨_, _, hr⟩ := z8.mp h; exact hreach_ab hr⟩
     have hno12 : ∀ p ∈ J₁, ∀ q ∈ J₂, ¬ G.Adj p q := by
       intro p hp q hq hpq
-      obtain ⟨hpJw, _, hrap⟩ := Finset.mem_filter.mp hp
-      obtain ⟨hqJw, hqnot⟩ := Finset.mem_sdiff.mp hq
+      obtain ⟨hpJw, _, hrap⟩ := z8.mp hp
+      obtain ⟨hqJw, hqnot⟩ := zc.mp hq
       have hstep : (G.induce (Jw : Set V)).Adj ⟨p, hpJw⟩ ⟨q, hqJw⟩ := hpq
-      exact hqnot (Finset.mem_filter.mpr ⟨hqJw, hqJw, hrap.trans hstep.reachable⟩)
+      exact hqnot (z8.mpr ⟨hqJw, hqJw, hrap.trans hstep.reachable⟩)
     have hcard_J : J₁.card + J₂.card + 1 = J.card := by
-      have h1 : (J₁ ∪ J₂).card = Jw.card := congrArg Finset.card hunion12
-      rw [Finset.card_union_of_disjoint hdisj12] at h1
+      have h1 : (J₁ ∪ J₂).card = Jw.card := congrArg xn hunion12
+      rw [zb hdisj12] at h1
       have h2 : Jw.card + 1 = J.card := by
-        dsimp only [Jw]; rw [Finset.card_erase_of_mem hwJ]
-        have := Finset.card_pos.mpr ⟨w, hwJ⟩; omega
+        dsimp only [Jw]; rw [zl hwJ]
+        have := zx.mpr ⟨w, hwJ⟩; omega
       omega
     -- One of `J₁.card, J₂.card` is odd and the other is even! Swap so `A` is odd, `B` is even!
     obtain ⟨A, B, a₁, b₁, ha₁A, hb₁B, hAB_disj, hAB_union, hnoAB, hAodd, hBeven, hwa₁, hwb₁, hnbw1⟩ :
@@ -4805,20 +4813,20 @@ private lemma claim2_case2_even {V : Type} [Fintype V] {G : SimpleGraph V}
           G.Adj w a₁ ∧ G.Adj w b₁ ∧ nbhd G w = {x, a₁, b₁} := by
       by_cases h1 : J₁.card % 2 = 1
       · exact ⟨J₁, J₂, a, b, haJ₁, hbJ₂, hdisj12, hunion12, hno12, h1, by omega, hwa, hwb, hnbw⟩
-      · refine ⟨J₂, J₁, b, a, hbJ₂, haJ₁, hdisj12.symm, by rw [Finset.union_comm, hunion12],
+      · refine ⟨J₂, J₁, b, a, hbJ₂, haJ₁, hdisj12.symm, by rw [qi, hunion12],
           fun p hp q hq hpq => hno12 q hq p hp (adj_symm hpq), by omega, by omega, hwb, hwa, ?_⟩
-        rw [hnbw]; ext q; simp only [Finset.mem_insert, Finset.mem_singleton]; tauto
+        rw [hnbw]; ext q; simp only [z1, z0]; tauto
     -- Partition `G` into 5 edge-disjoint subgraphs:
     -- `H_I := restrictGraph G I`, `H_A := restrictGraph G A`, `H_Bw := restrictGraph G (insert w B)`,
     -- `P₁ := listGraph G [a₁, w, x, z]`, `P₂ := listGraph G [v, x]`!
     let Bw := insert w B
-    have hA_subJ : A ⊆ J := fun u hu => Finset.mem_of_mem_erase (hAB_union ▸ Finset.mem_union_left B hu)
-    have hB_subJ : B ⊆ J := fun u hu => Finset.mem_of_mem_erase (hAB_union ▸ Finset.mem_union_right A hu)
-    have hw_notA : w ∉ A := fun hw => (Finset.notMem_erase w J) (show w ∈ Jw from hAB_union ▸ Finset.mem_union_left B hw)
-    have hw_notB : w ∉ B := fun hw => (Finset.notMem_erase w J) (show w ∈ Jw from hAB_union ▸ Finset.mem_union_right A hw)
+    have hA_subJ : A ⊆ J := fun u hu => zn (hAB_union ▸ qc B hu)
+    have hB_subJ : B ⊆ J := fun u hu => zn (hAB_union ▸ qa A hu)
+    have hw_notA : w ∉ A := fun hw => (zs w J) (show w ∈ Jw from hAB_union ▸ qc B hw)
+    have hw_notB : w ∉ B := fun hw => (zs w J) (show w ∈ Jw from hAB_union ▸ qa A hw)
     have ha₁_ne_w : a₁ ≠ w := fun h => hw_notA (h ▸ ha₁A)
     have ha₁_ne_x : a₁ ≠ x := fun h => hx_notJ (h ▸ hA_subJ ha₁A)
-    have ha₁_ne_z : a₁ ≠ z := fun h => Finset.disjoint_left.mp hdisjIJ hzI (h ▸ hA_subJ ha₁A)
+    have ha₁_ne_z : a₁ ≠ z := fun h => z3.mp hdisjIJ hzI (h ▸ hA_subJ ha₁A)
     have hwx_ne : w ≠ x := (adj_ne hxw).symm
     have hxz_ne : x ≠ z := adj_ne hxz
     have hP₁ : IsPathList G [a₁, w, x, z] :=
@@ -4835,13 +4843,13 @@ private lemma claim2_case2_even {V : Type} [Fintype V] {G : SimpleGraph V}
       by_cases hqw : q = w
       · subst q
         have : u ∈ nbhd G w := mem_nbhd.mpr (adj_symm huq)
-        rw [hnbw1] at this; simp only [Finset.mem_insert, Finset.mem_singleton] at this
+        rw [hnbw1] at this; simp only [z1, z0] at this
         rcases this with h | h | h
         · exact absurd (hA_subJ (h ▸ huA)) hx_notJ
         · exact absurd h hua₁
-        · exact absurd hb₁B (Finset.disjoint_left.mp hAB_disj (h ▸ huA))
-      · have hqJw : q ∈ Jw := Finset.mem_erase.mpr ⟨hqw, hqJ⟩
-        rw [← hAB_union, Finset.mem_union] at hqJw
+        · exact absurd hb₁B (z3.mp hAB_disj (h ▸ huA))
+      · have hqJw : q ∈ Jw := z9.mpr ⟨hqw, hqJ⟩
+        rw [← hAB_union, zd] at hqJw
         exact hqJw.resolve_right (fun hqB => hnoAB u huA q hqB huq)
     have hHA_noTri : ¬ HasTriComp (restrictGraph G A) :=
       no_triComp_restrict_one_exit huniq (fun hv => hv_notJ (hA_subJ hv)) hA_exit
@@ -4850,79 +4858,79 @@ private lemma claim2_case2_even {V : Type} [Fintype V] {G : SimpleGraph V}
         intro q hq
         rw [mem_nbhd] at hq
         have hqw : q ∈ nbhd G w := mem_nbhd.mpr hq.1
-        rw [hnbw1] at hqw; simp only [Finset.mem_insert, Finset.mem_singleton] at hqw
+        rw [hnbw1] at hqw; simp only [z1, z0] at hqw
         rcases hqw with rfl | rfl | rfl
         · exfalso
           have hqBw := hq.2.2
-          simp only [Bw, Finset.mem_insert] at hqBw
+          simp only [Bw, z1] at hqBw
           rcases hqBw with rfl | hqB
           · exact hwx_ne.symm rfl
           · exact hx_notJ (hB_subJ hqB)
         · exfalso
           have hqBw := hq.2.2
-          simp only [Bw, Finset.mem_insert] at hqBw
+          simp only [Bw, z1] at hqBw
           rcases hqBw with rfl | hqB
           · exact ha₁_ne_w rfl
-          · exact Finset.disjoint_left.mp hAB_disj ha₁A hqB
+          · exact z3.mp hAB_disj ha₁A hqB
         · simp
-      exact le_trans (Finset.card_le_card hsub) (by simp)
+      exact le_trans (z4 hsub) (by simp)
     have hBw_exit : ∀ u ∈ Bw, u ≠ w → u ≠ b₁ → ∀ q, G.Adj u q → q ∈ Bw := by
       intro u huBw huw hub₁ q huq
       have huB : u ∈ B := by
-        simp only [Bw, Finset.mem_insert] at huBw; exact huBw.resolve_left huw
+        simp only [Bw, z1] at huBw; exact huBw.resolve_left huw
       have hqJ := hJ_exit u (hB_subJ huB) huw q huq
       by_cases hqw : q = w
-      · exact hqw ▸ Finset.mem_insert_self w B
-      · have hqJw : q ∈ Jw := Finset.mem_erase.mpr ⟨hqw, hqJ⟩
-        rw [← hAB_union, Finset.mem_union] at hqJw
+      · exact hqw ▸ zm w B
+      · have hqJw : q ∈ Jw := z9.mpr ⟨hqw, hqJ⟩
+        rw [← hAB_union, zd] at hqJw
         rcases hqJw with hqA | hqB
         · exact absurd (adj_symm huq) (hnoAB q hqA u huB)
-        · exact Finset.mem_insert_of_mem hqB
+        · exact ze hqB
     have hHBw_noTri : ¬ HasTriComp (restrictGraph G Bw) :=
       no_triComp_restrict_deg1_and_one_exit huniq
-        (fun hv => by simp only [Bw, Finset.mem_insert] at hv; rcases hv with rfl | h; exact hvw rfl; exact hv_notJ (hB_subJ h))
+        (fun hv => by simp only [Bw, z1] at hv; rcases hv with rfl | h; exact hvw rfl; exact hv_notJ (hB_subJ h))
         hBw_degw hBw_exit
     -- Cardinalities `< Fintype.card V`
-    have hBw_card : Bw.card = B.card + 1 := Finset.card_insert_of_notMem hw_notB
-    have hI_lt : (noniso (restrictGraph G I)).card < Fintype.card V := by
+    have hBw_card : Bw.card = B.card + 1 := za hw_notB
+    have hI_lt : (noniso (restrictGraph G I)).card < z5 V := by
       have hsub : noniso (restrictGraph G I) ⊆ I := fun u hu => by
         obtain ⟨q, hq⟩ := mem_noniso.mp hu; exact hq.2.1
-      have := Finset.card_le_card hsub
-      have := Finset.card_pos.mpr ⟨w, hwJ⟩
+      have := z4 hsub
+      have := zx.mpr ⟨w, hwJ⟩
       omega
-    have hA_lt : (noniso (restrictGraph G A)).card < Fintype.card V := by
+    have hA_lt : (noniso (restrictGraph G A)).card < z5 V := by
       have hsub : noniso (restrictGraph G A) ⊆ A := fun u hu => by
         obtain ⟨q, hq⟩ := mem_noniso.mp hu; exact hq.2.1
-      have := Finset.card_le_card hsub
-      have := Finset.card_le_card hA_subJ
+      have := z4 hsub
+      have := z4 hA_subJ
       omega
-    have hBw_lt : (noniso (restrictGraph G Bw)).card < Fintype.card V := by
+    have hBw_lt : (noniso (restrictGraph G Bw)).card < z5 V := by
       have hsub : noniso (restrictGraph G Bw) ⊆ Bw := fun u hu => by
         obtain ⟨q, hq⟩ := mem_noniso.mp hu; exact hq.2.1
-      have h1 := Finset.card_le_card hsub
+      have h1 := z4 hsub
       have h2 : B.card < J.card := by
         have : A.card + B.card + 1 = J.card := by
-          have h3 := congrArg Finset.card hAB_union
-          rw [Finset.card_union_of_disjoint hAB_disj] at h3
+          have h3 := congrArg xn hAB_union
+          rw [zb hAB_disj] at h3
           have h4 : Jw.card + 1 = J.card := by
-            dsimp only [Jw]; rw [Finset.card_erase_of_mem hwJ]
-            have := Finset.card_pos.mpr ⟨w, hwJ⟩; omega
+            dsimp only [Jw]; rw [zl hwJ]
+            have := zx.mpr ⟨w, hwJ⟩; omega
           omega
         omega
       omega
     have hDI : HasDecomp (restrictGraph G I) (I.card / 2) := by
       have h := obs1_subgraph_decomp ihN (is2Deg_mono (restrictGraph_le I) h2deg) hHI_noTri hI_lt
       have hsub : noniso (restrictGraph G I) ⊆ I := fun u hu => (mem_noniso.mp hu).choose_spec.2.1
-      exact hasDecomp_mono_k (Nat.div_le_div_right (Finset.card_le_card hsub)) h
+      exact hasDecomp_mono_k (x9 (z4 hsub)) h
     have hDA : HasDecomp (restrictGraph G A) (A.card / 2) := by
       have h := obs1_subgraph_decomp ihN (is2Deg_mono (restrictGraph_le A) h2deg) hHA_noTri hA_lt
       have hsub : noniso (restrictGraph G A) ⊆ A := fun u hu => (mem_noniso.mp hu).choose_spec.2.1
-      exact hasDecomp_mono_k (Nat.div_le_div_right (Finset.card_le_card hsub)) h
+      exact hasDecomp_mono_k (x9 (z4 hsub)) h
     have hDBw : HasDecomp (restrictGraph G Bw) ((B.card + 1) / 2) := by
       have h := obs1_subgraph_decomp ihN (is2Deg_mono (restrictGraph_le Bw) h2deg) hHBw_noTri hBw_lt
       have hsub : noniso (restrictGraph G Bw) ⊆ Bw := fun u hu => (mem_noniso.mp hu).choose_spec.2.1
-      have hle : (noniso (restrictGraph G Bw)).card ≤ B.card + 1 := hBw_card ▸ Finset.card_le_card hsub
-      exact hasDecomp_mono_k (Nat.div_le_div_right hle) h
+      have hle : (noniso (restrictGraph G Bw)).card ≤ B.card + 1 := hBw_card ▸ z4 hsub
+      exact hasDecomp_mono_k (x9 hle) h
     -- Edge-disjointness & union of the 5 graphs = `G`!
     let H1 := restrictGraph G I
     let H2 := restrictGraph G A
@@ -4931,18 +4939,18 @@ private lemma claim2_case2_even {V : Type} [Fintype V] {G : SimpleGraph V}
     let H5 := listGraph G [v, x]
     have hinf12 : H1 ⊓ H2 = ⊥ := by
       ext p q; simp only [SimpleGraph.inf_adj, SimpleGraph.bot_adj, iff_false]
-      rintro ⟨⟨_, hpI, _⟩, ⟨_, hpA, _⟩⟩; exact Finset.disjoint_left.mp hdisjIJ hpI (hA_subJ hpA)
+      rintro ⟨⟨_, hpI, _⟩, ⟨_, hpA, _⟩⟩; exact z3.mp hdisjIJ hpI (hA_subJ hpA)
     have hinf12_3 : (H1 ⊔ H2) ⊓ H3 = ⊥ := by
       ext p q; simp only [SimpleGraph.inf_adj, SimpleGraph.sup_adj, SimpleGraph.bot_adj, iff_false]
       rintro ⟨(⟨_, hpI, _⟩ | ⟨_, hpA, _⟩), ⟨_, hpBw, _⟩⟩
-      · simp only [Bw, Finset.mem_insert] at hpBw
+      · simp only [Bw, z1] at hpBw
         rcases hpBw with rfl | hpB
-        · exact Finset.disjoint_left.mp hdisjIJ hpI hwJ
-        · exact Finset.disjoint_left.mp hdisjIJ hpI (hB_subJ hpB)
-      · simp only [Bw, Finset.mem_insert] at hpBw
+        · exact z3.mp hdisjIJ hpI hwJ
+        · exact z3.mp hdisjIJ hpI (hB_subJ hpB)
+      · simp only [Bw, z1] at hpBw
         rcases hpBw with rfl | hpB
         · exact hw_notA hpA
-        · exact Finset.disjoint_left.mp hAB_disj hpA hpB
+        · exact z3.mp hAB_disj hpA hpB
     have hinf45 : H4 ⊓ H5 = ⊥ := by
       ext p q; simp only [SimpleGraph.inf_adj, SimpleGraph.bot_adj, iff_false]
       rintro ⟨h4, h5⟩
@@ -4966,10 +4974,10 @@ private lemma claim2_case2_even {V : Type} [Fintype V] {G : SimpleGraph V}
       · have hm4 : s(p, q) = s(a₁, w) ∨ s(p, q) = s(w, x) ∨ s(p, q) = s(x, z) := by simpa [listEdges] using h4.2
         rcases hm4 with heq | heq | heq <;> rw [Sym2.eq_iff] at heq
         · rcases heq with ⟨rfl, _⟩ | ⟨rfl, _⟩
-          · exact Finset.disjoint_left.mp hdisjIJ hpI (hA_subJ ha₁A)
-          · exact Finset.disjoint_left.mp hdisjIJ hpI hwJ
+          · exact z3.mp hdisjIJ hpI (hA_subJ ha₁A)
+          · exact z3.mp hdisjIJ hpI hwJ
         · rcases heq with ⟨rfl, _⟩ | ⟨rfl, _⟩
-          · exact Finset.disjoint_left.mp hdisjIJ hpI hwJ
+          · exact z3.mp hdisjIJ hpI hwJ
           · exact hx_notI hpI
         · rcases heq with ⟨rfl, _⟩ | ⟨_, rfl⟩
           · exact hx_notI hpI
@@ -4981,27 +4989,27 @@ private lemma claim2_case2_even {V : Type} [Fintype V] {G : SimpleGraph V}
         rcases hm4 with heq | heq | heq <;> rw [Sym2.eq_iff] at heq
         · rcases heq with ⟨_, rfl⟩ | ⟨rfl, _⟩; exact hw_notA hqA; exact hw_notA hpA
         · rcases heq with ⟨rfl, _⟩ | ⟨rfl, _⟩; exact hw_notA hpA; exact hx_notJ (hA_subJ hpA)
-        · rcases heq with ⟨rfl, _⟩ | ⟨rfl, _⟩; exact hx_notJ (hA_subJ hpA); exact Finset.disjoint_left.mp hdisjIJ hzI (hA_subJ hpA)
+        · rcases heq with ⟨rfl, _⟩ | ⟨rfl, _⟩; exact hx_notJ (hA_subJ hpA); exact z3.mp hdisjIJ hzI (hA_subJ hpA)
       · have hm5 : s(p, q) = s(v, x) := by simpa [listEdges] using h5.2
         rw [Sym2.eq_iff] at hm5
         rcases hm5 with ⟨rfl, _⟩ | ⟨rfl, _⟩; exact hv_notJ (hA_subJ hpA); exact hx_notJ (hA_subJ hpA)
       · have hBw_subJ : ∀ u ∈ Bw, u ∈ J := fun u hu => by
-          simp only [Bw, Finset.mem_insert] at hu; rcases hu with rfl | h; exact hwJ; exact hB_subJ h
+          simp only [Bw, z1] at hu; rcases hu with rfl | h; exact hwJ; exact hB_subJ h
         have hm4 : s(p, q) = s(a₁, w) ∨ s(p, q) = s(w, x) ∨ s(p, q) = s(x, z) := by simpa [listEdges] using h4.2
         rcases hm4 with heq | heq | heq <;> rw [Sym2.eq_iff] at heq
         · rcases heq with ⟨rfl, _⟩ | ⟨_, rfl⟩
-          · simp only [Bw, Finset.mem_insert] at hpBw
-            rcases hpBw with h | h; exact ha₁_ne_w h; exact Finset.disjoint_left.mp hAB_disj ha₁A h
-          · simp only [Bw, Finset.mem_insert] at hqBw
-            rcases hqBw with h | h; exact ha₁_ne_w h; exact Finset.disjoint_left.mp hAB_disj ha₁A h
+          · simp only [Bw, z1] at hpBw
+            rcases hpBw with h | h; exact ha₁_ne_w h; exact z3.mp hAB_disj ha₁A h
+          · simp only [Bw, z1] at hqBw
+            rcases hqBw with h | h; exact ha₁_ne_w h; exact z3.mp hAB_disj ha₁A h
         · rcases heq with ⟨_, h⟩ | ⟨h, _⟩
           · exact hx_notJ (hBw_subJ x (h ▸ hqBw))
           · exact hx_notJ (hBw_subJ x (h ▸ hpBw))
         · rcases heq with ⟨h, _⟩ | ⟨h, _⟩
           · exact hx_notJ (hBw_subJ x (h ▸ hpBw))
-          · exact Finset.disjoint_left.mp hdisjIJ hzI (hBw_subJ z (h ▸ hpBw))
+          · exact z3.mp hdisjIJ hzI (hBw_subJ z (h ▸ hpBw))
       · have hBw_subJ : ∀ u ∈ Bw, u ∈ J := fun u hu => by
-          simp only [Bw, Finset.mem_insert] at hu; rcases hu with rfl | h; exact hwJ; exact hB_subJ h
+          simp only [Bw, z1] at hu; rcases hu with rfl | h; exact hwJ; exact hB_subJ h
         have hm5 : s(p, q) = s(v, x) := by simpa [listEdges] using h5.2
         rw [Sym2.eq_iff] at hm5
         rcases hm5 with ⟨h, _⟩ | ⟨h, _⟩
@@ -5015,82 +5023,82 @@ private lemma claim2_case2_even {V : Type} [Fintype V] {G : SimpleGraph V}
         rcases hcov p with hpv | hpx | hpI | hpJ
         · subst p
           have : q ∈ nbhd G v := mem_nbhd.mpr hpq
-          rw [hnbv, Finset.mem_singleton] at this; subst q
+          rw [hnbv, z0] at this; subst q
           exact Or.inr (Or.inr ⟨hpq, by simp [listEdges]⟩)
         · subst p
           have : q ∈ nbhd G x := mem_nbhd.mpr hpq
-          rw [hnbx] at this; simp only [Finset.mem_insert, Finset.mem_singleton] at this
+          rw [hnbx] at this; simp only [z1, z0] at this
           rcases this with h | h | h <;> subst q
           · exact Or.inr (Or.inr ⟨hpq, by simp [listEdges, Sym2.eq_swap]⟩)
           · exact Or.inr (Or.inl ⟨hpq, by simp [listEdges, Sym2.eq_swap]⟩)
           · exact Or.inr (Or.inl ⟨hpq, by simp [listEdges]⟩)
         · rcases hcov q with hqv | hqx | hqI | hqJ
           · have : p ∈ nbhd G v := mem_nbhd.mpr (adj_symm (hqv ▸ hpq))
-            rw [hnbv, Finset.mem_singleton] at this; exact absurd (this ▸ hpI) hx_notI
+            rw [hnbv, z0] at this; exact absurd (this ▸ hpI) hx_notI
           · subst q
             have : p ∈ nbhd G x := mem_nbhd.mpr (adj_symm hpq)
-            rw [hnbx] at this; simp only [Finset.mem_insert, Finset.mem_singleton] at this
+            rw [hnbx] at this; simp only [z1, z0] at this
             rcases this with h | h | h
             · exact absurd (h ▸ hpI) hv_notI
-            · exact absurd hwJ (Finset.disjoint_left.mp hdisjIJ (h ▸ hpI))
+            · exact absurd hwJ (z3.mp hdisjIJ (h ▸ hpI))
             · subst p; exact Or.inr (Or.inl ⟨hpq, by simp [listEdges, Sym2.eq_swap]⟩)
           · exact Or.inl (Or.inl (Or.inl ⟨hpq, hpI, hqI⟩))
           · exact absurd hpq (hnoIJ p hpI q hqJ)
         · rcases hcov q with hqv | hqx | hqI | hqJ
           · have : p ∈ nbhd G v := mem_nbhd.mpr (adj_symm (hqv ▸ hpq))
-            rw [hnbv, Finset.mem_singleton] at this; exact absurd (this ▸ hpJ) hx_notJ
+            rw [hnbv, z0] at this; exact absurd (this ▸ hpJ) hx_notJ
           · subst q
             have : p ∈ nbhd G x := mem_nbhd.mpr (adj_symm hpq)
-            rw [hnbx] at this; simp only [Finset.mem_insert, Finset.mem_singleton] at this
+            rw [hnbx] at this; simp only [z1, z0] at this
             rcases this with h | h | h
             · exact absurd (h ▸ hpJ) hv_notJ
             · subst p; exact Or.inr (Or.inl ⟨hpq, by simp [listEdges]⟩)
-            · exact absurd hzI (Finset.disjoint_right.mp hdisjIJ (h ▸ hpJ))
+            · exact absurd hzI (xf.mp hdisjIJ (h ▸ hpJ))
           · exact absurd (adj_symm hpq) (hnoIJ q hqI p hpJ)
           · by_cases hpw : p = w
             · subst p
               have : q ∈ nbhd G w := mem_nbhd.mpr hpq
-              rw [hnbw1] at this; simp only [Finset.mem_insert, Finset.mem_singleton] at this
+              rw [hnbw1] at this; simp only [z1, z0] at this
               rcases this with h | h | h
               · exact absurd (h ▸ hqJ) hx_notJ
               · subst q; exact Or.inr (Or.inl ⟨hpq, by simp [listEdges, Sym2.eq_swap]⟩)
-              · subst q; exact Or.inl (Or.inr ⟨hpq, Finset.mem_insert_self w B, Finset.mem_insert_of_mem hb₁B⟩)
+              · subst q; exact Or.inl (Or.inr ⟨hpq, zm w B, ze hb₁B⟩)
             · by_cases hqw : q = w
               · subst q
                 have : p ∈ nbhd G w := mem_nbhd.mpr (adj_symm hpq)
-                rw [hnbw1] at this; simp only [Finset.mem_insert, Finset.mem_singleton] at this
+                rw [hnbw1] at this; simp only [z1, z0] at this
                 rcases this with h | h | h
                 · exact absurd (h ▸ hpJ) hx_notJ
                 · subst p; exact Or.inr (Or.inl ⟨hpq, by simp [listEdges]⟩)
-                · subst p; exact Or.inl (Or.inr ⟨hpq, Finset.mem_insert_of_mem hb₁B, Finset.mem_insert_self w B⟩)
+                · subst p; exact Or.inl (Or.inr ⟨hpq, ze hb₁B, zm w B⟩)
               · have hpAB : p ∈ A ∨ p ∈ B := by
-                  have : p ∈ Jw := Finset.mem_erase.mpr ⟨hpw, hpJ⟩
-                  rwa [← hAB_union, Finset.mem_union] at this
+                  have : p ∈ Jw := z9.mpr ⟨hpw, hpJ⟩
+                  rwa [← hAB_union, zd] at this
                 have hqAB : q ∈ A ∨ q ∈ B := by
-                  have : q ∈ Jw := Finset.mem_erase.mpr ⟨hqw, hqJ⟩
-                  rwa [← hAB_union, Finset.mem_union] at this
+                  have : q ∈ Jw := z9.mpr ⟨hqw, hqJ⟩
+                  rwa [← hAB_union, zd] at this
                 rcases hpAB with hpA | hpB <;> rcases hqAB with hqA | hqB
                 · exact Or.inl (Or.inl (Or.inr ⟨hpq, hpA, hqA⟩))
                 · exact absurd hpq (hnoAB p hpA q hqB)
                 · exact absurd (adj_symm hpq) (hnoAB q hqA p hpB)
-                · exact Or.inl (Or.inr ⟨hpq, Finset.mem_insert_of_mem hpB, Finset.mem_insert_of_mem hqB⟩)
+                · exact Or.inl (Or.inr ⟨hpq, ze hpB, ze hqB⟩)
     have hD12 := hasDecomp_sup hinf12 hDI hDA
     have hD123 := hasDecomp_sup hinf12_3 hD12 hDBw
     have hD45 := hasDecomp_sup hinf45 (hasDecomp_listGraph hP₁) (hasDecomp_listGraph hP₂)
     have hDall := hasDecomp_sup hinf123_45 hD123 hD45
     rw [hsup_all] at hDall
     have hAB_card : A.card + B.card + 1 = J.card := by
-      have h3 := congrArg Finset.card hAB_union
-      rw [Finset.card_union_of_disjoint hAB_disj] at h3
+      have h3 := congrArg xn hAB_union
+      rw [zb hAB_disj] at h3
       have h4 : Jw.card + 1 = J.card := by
-        dsimp only [Jw]; rw [Finset.card_erase_of_mem hwJ]
-        have := Finset.card_pos.mpr ⟨w, hwJ⟩; omega
+        dsimp only [Jw]; rw [zl hwJ]
+        have := zx.mpr ⟨w, hwJ⟩; omega
       omega
     exact hasDecomp_mono_k (by omega) hDall
 
 /-- Case 2 of Claim 2 with BOTH `I.card` and `J.card` odd (Observation 2). -/
 private lemma claim2_case2_odd {V : Type} [Fintype V] {G : SimpleGraph V}
-    (ihN : IHAt (Fintype.card V)) (h2deg : Is2Deg G)
+    (ihN : IHAt (z5 V)) (h2deg : Is2Deg G)
     {v x w z : V} {I J : Finset V}
     (huniq : ∀ u, u ≠ v → 3 ≤ deg G u)
     (hvx : G.Adj v x) (hnbv : nbhd G v = {x})
@@ -5102,17 +5110,17 @@ private lemma claim2_case2_odd {V : Type} [Fintype V] {G : SimpleGraph V}
     (hcov : ∀ u : V, u = v ∨ u = x ∨ u ∈ I ∨ u ∈ J)
     (hnoIJ : ∀ a ∈ I, ∀ b ∈ J, ¬ G.Adj a b)
     (hIodd : I.card % 2 = 1) (hJodd : J.card % 2 = 1) :
-    HasDecomp G (Fintype.card V / 2) := by
+    HasDecomp G (z5 V / 2) := by
   have hI_exit : ∀ u ∈ I, u ≠ z → ∀ q, G.Adj u q → q ∈ I := by
     intro u huI huz q huq
     rcases hcov q with hqv | hqx | hqI | hqJ
     · have : u ∈ nbhd G v := mem_nbhd.mpr (adj_symm (hqv ▸ huq))
-      rw [hnbv, Finset.mem_singleton] at this; exact absurd (this ▸ huI) hx_notI
+      rw [hnbv, z0] at this; exact absurd (this ▸ huI) hx_notI
     · have : u ∈ nbhd G x := mem_nbhd.mpr (adj_symm (hqx ▸ huq))
-      rw [hnbx] at this; simp only [Finset.mem_insert, Finset.mem_singleton] at this
+      rw [hnbx] at this; simp only [z1, z0] at this
       rcases this with h | h | h
       · exact absurd (h ▸ huI) hv_notI
-      · exact absurd hwJ (Finset.disjoint_left.mp hdisjIJ (h ▸ huI))
+      · exact absurd hwJ (z3.mp hdisjIJ (h ▸ huI))
       · exact absurd h huz
     · exact hqI
     · exact absurd huq (hnoIJ u huI q hqJ)
@@ -5120,44 +5128,44 @@ private lemma claim2_case2_odd {V : Type} [Fintype V] {G : SimpleGraph V}
     intro u huJ huw q huq
     rcases hcov q with hqv | hqx | hqI | hqJ
     · have : u ∈ nbhd G v := mem_nbhd.mpr (adj_symm (hqv ▸ huq))
-      rw [hnbv, Finset.mem_singleton] at this; exact absurd (this ▸ huJ) hx_notJ
+      rw [hnbv, z0] at this; exact absurd (this ▸ huJ) hx_notJ
     · have : u ∈ nbhd G x := mem_nbhd.mpr (adj_symm (hqx ▸ huq))
-      rw [hnbx] at this; simp only [Finset.mem_insert, Finset.mem_singleton] at this
+      rw [hnbx] at this; simp only [z1, z0] at this
       rcases this with h | h | h
       · exact absurd (h ▸ huJ) hv_notJ
       · exact absurd h huw
-      · exact absurd hzI (Finset.disjoint_right.mp hdisjIJ (h ▸ huJ))
+      · exact absurd hzI (xf.mp hdisjIJ (h ▸ huJ))
     · exact absurd (adj_symm huq) (hnoIJ q hqI u huJ)
     · exact hqJ
-  have hcard_tot : I.card + J.card + 2 = Fintype.card V := by
+  have hcard_tot : I.card + J.card + 2 = z5 V := by
     have hdisj1 : Disjoint ({v, x} : Finset V) (I ∪ J) := by
-      rw [Finset.disjoint_left]; intro u hu1 hu2
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hu1
-      simp only [Finset.mem_union] at hu2
+      rw [z3]; intro u hu1 hu2
+      simp only [z1, z0] at hu1
+      simp only [zd] at hu2
       rcases hu1 with rfl | rfl <;> rcases hu2 with h | h
       · exact hv_notI h
       · exact hv_notJ h
       · exact hx_notI h
       · exact hx_notJ h
-    have huniv : ({v, x} : Finset V) ∪ (I ∪ J) = Finset.univ := by
-      ext u; simp only [Finset.mem_union, Finset.mem_insert, Finset.mem_singleton, Finset.mem_univ, iff_true]
+    have huniv : ({v, x} : Finset V) ∪ (I ∪ J) = zh := by
+      ext u; simp only [zd, z1, z0, z6, iff_true]
       rcases hcov u with rfl | rfl | h | h <;> tauto
-    have h1 := congrArg Finset.card huniv
-    rw [Finset.card_union_of_disjoint hdisj1, Finset.card_pair (adj_ne hvx),
-        Finset.card_union_of_disjoint hdisjIJ, Finset.card_univ] at h1
+    have h1 := congrArg xn huniv
+    rw [zb hdisj1, x3 (adj_ne hvx),
+        zb hdisjIJ, x4] at h1
     omega
   have hDI : HasDecomp (restrictGraph G I) (I.card / 2) := by
     have hsub : noniso (restrictGraph G I) ⊆ I := fun u hu => (mem_noniso.mp hu).choose_spec.2.1
-    have hlt : (noniso (restrictGraph G I)).card < Fintype.card V := by
-      have := Finset.card_le_card hsub; omega
-    exact hasDecomp_mono_k (Nat.div_le_div_right (Finset.card_le_card hsub))
+    have hlt : (noniso (restrictGraph G I)).card < z5 V := by
+      have := z4 hsub; omega
+    exact hasDecomp_mono_k (x9 (z4 hsub))
       (obs1_subgraph_decomp ihN (is2Deg_mono (restrictGraph_le I) h2deg)
         (no_triComp_restrict_one_exit huniq hv_notI hI_exit) hlt)
   have hDJ : HasDecomp (restrictGraph G J) (J.card / 2) := by
     have hsub : noniso (restrictGraph G J) ⊆ J := fun u hu => (mem_noniso.mp hu).choose_spec.2.1
-    have hlt : (noniso (restrictGraph G J)).card < Fintype.card V := by
-      have := Finset.card_le_card hsub; omega
-    exact hasDecomp_mono_k (Nat.div_le_div_right (Finset.card_le_card hsub))
+    have hlt : (noniso (restrictGraph G J)).card < z5 V := by
+      have := z4 hsub; omega
+    exact hasDecomp_mono_k (x9 (z4 hsub))
       (obs1_subgraph_decomp ihN (is2Deg_mono (restrictGraph_le J) h2deg)
         (no_triComp_restrict_one_exit huniq hv_notJ hJ_exit) hlt)
   have hP₁ : IsPathList G [w, x, z] :=
@@ -5169,7 +5177,7 @@ private lemma claim2_case2_odd {V : Type} [Fintype V] {G : SimpleGraph V}
   let H4 := listGraph G [v, x]
   have hinf12 : H1 ⊓ H2 = ⊥ := by
     ext p q; simp only [SimpleGraph.inf_adj, SimpleGraph.bot_adj, iff_false]
-    rintro ⟨⟨_, hpI, _⟩, ⟨_, hpJ, _⟩⟩; exact Finset.disjoint_left.mp hdisjIJ hpI hpJ
+    rintro ⟨⟨_, hpI, _⟩, ⟨_, hpJ, _⟩⟩; exact z3.mp hdisjIJ hpI hpJ
   have hinf34 : H3 ⊓ H4 = ⊥ := by
     ext p q; simp only [SimpleGraph.inf_adj, SimpleGraph.bot_adj, iff_false]
     rintro ⟨h3, h4⟩
@@ -5185,7 +5193,7 @@ private lemma claim2_case2_odd {V : Type} [Fintype V] {G : SimpleGraph V}
     · have hm3 : s(p, q) = s(w, x) ∨ s(p, q) = s(x, z) := by simpa [listEdges] using h3.2
       rcases hm3 with heq | heq <;> rw [Sym2.eq_iff] at heq
       · rcases heq with ⟨rfl, _⟩ | ⟨rfl, _⟩
-        · exact Finset.disjoint_left.mp hdisjIJ hpI hwJ
+        · exact z3.mp hdisjIJ hpI hwJ
         · exact hx_notI hpI
       · rcases heq with ⟨rfl, _⟩ | ⟨_, rfl⟩; exact hx_notI hpI; exact hx_notI hqI
     · have hm4 : s(p, q) = s(v, x) := by simpa [listEdges] using h4.2
@@ -5196,7 +5204,7 @@ private lemma claim2_case2_odd {V : Type} [Fintype V] {G : SimpleGraph V}
       · rcases heq with ⟨_, rfl⟩ | ⟨rfl, _⟩; exact hx_notJ hqJ; exact hx_notJ hpJ
       · rcases heq with ⟨rfl, _⟩ | ⟨rfl, _⟩
         · exact hx_notJ hpJ
-        · exact Finset.disjoint_left.mp hdisjIJ hzI hpJ
+        · exact z3.mp hdisjIJ hzI hpJ
     · have hm4 : s(p, q) = s(v, x) := by simpa [listEdges] using h4.2
       rw [Sym2.eq_iff] at hm4
       rcases hm4 with ⟨rfl, _⟩ | ⟨rfl, _⟩; exact hv_notJ hpJ; exact hx_notJ hpJ
@@ -5208,37 +5216,37 @@ private lemma claim2_case2_odd {V : Type} [Fintype V] {G : SimpleGraph V}
       rcases hcov p with hpv | hpx | hpI | hpJ
       · subst p
         have : q ∈ nbhd G v := mem_nbhd.mpr hpq
-        rw [hnbv, Finset.mem_singleton] at this; subst q
+        rw [hnbv, z0] at this; subst q
         exact Or.inr (Or.inr ⟨hpq, by simp [listEdges]⟩)
       · subst p
         have : q ∈ nbhd G x := mem_nbhd.mpr hpq
-        rw [hnbx] at this; simp only [Finset.mem_insert, Finset.mem_singleton] at this
+        rw [hnbx] at this; simp only [z1, z0] at this
         rcases this with h | h | h <;> subst q
         · exact Or.inr (Or.inr ⟨hpq, by simp [listEdges, Sym2.eq_swap]⟩)
         · exact Or.inr (Or.inl ⟨hpq, by simp [listEdges, Sym2.eq_swap]⟩)
         · exact Or.inr (Or.inl ⟨hpq, by simp [listEdges]⟩)
       · rcases hcov q with hqv | hqx | hqI | hqJ
         · have : p ∈ nbhd G v := mem_nbhd.mpr (adj_symm (hqv ▸ hpq))
-          rw [hnbv, Finset.mem_singleton] at this; exact absurd (this ▸ hpI) hx_notI
+          rw [hnbv, z0] at this; exact absurd (this ▸ hpI) hx_notI
         · subst q
           have : p ∈ nbhd G x := mem_nbhd.mpr (adj_symm hpq)
-          rw [hnbx] at this; simp only [Finset.mem_insert, Finset.mem_singleton] at this
+          rw [hnbx] at this; simp only [z1, z0] at this
           rcases this with h | h | h
           · exact absurd (h ▸ hpI) hv_notI
-          · exact absurd hwJ (Finset.disjoint_left.mp hdisjIJ (h ▸ hpI))
+          · exact absurd hwJ (z3.mp hdisjIJ (h ▸ hpI))
           · subst p; exact Or.inr (Or.inl ⟨hpq, by simp [listEdges, Sym2.eq_swap]⟩)
         · exact Or.inl (Or.inl ⟨hpq, hpI, hqI⟩)
         · exact absurd hpq (hnoIJ p hpI q hqJ)
       · rcases hcov q with hqv | hqx | hqI | hqJ
         · have : p ∈ nbhd G v := mem_nbhd.mpr (adj_symm (hqv ▸ hpq))
-          rw [hnbv, Finset.mem_singleton] at this; exact absurd (this ▸ hpJ) hx_notJ
+          rw [hnbv, z0] at this; exact absurd (this ▸ hpJ) hx_notJ
         · subst q
           have : p ∈ nbhd G x := mem_nbhd.mpr (adj_symm hpq)
-          rw [hnbx] at this; simp only [Finset.mem_insert, Finset.mem_singleton] at this
+          rw [hnbx] at this; simp only [z1, z0] at this
           rcases this with h | h | h
           · exact absurd (h ▸ hpJ) hv_notJ
           · subst p; exact Or.inr (Or.inl ⟨hpq, by simp [listEdges]⟩)
-          · exact absurd hzI (Finset.disjoint_right.mp hdisjIJ (h ▸ hpJ))
+          · exact absurd hzI (xf.mp hdisjIJ (h ▸ hpJ))
         · exact absurd (adj_symm hpq) (hnoIJ q hqI p hpJ)
         · exact Or.inl (Or.inr ⟨hpq, hpJ, hqJ⟩)
   have hD12 := obs2_two_odd_decomp hinf12 hDI hDJ hIodd hJodd
@@ -5250,34 +5258,34 @@ private lemma claim2_case2_odd {V : Type} [Fintype V] {G : SimpleGraph V}
 /-- **Claim 2 (Anto & Basavaraju 2023):** The unique vertex `v` of degree ≤ 2 in a minimum
 counterexample `G` cannot have `deg G v = 1`! -/
 private lemma claim2_no_pendant {V : Type} [Fintype V] {G : SimpleGraph V}
-    (hcard_gt : 3 < Fintype.card V) (h2deg : Is2Deg G)
-    (ihN : IHAt (Fintype.card V)) (hnot : ¬ HasDecomp G (Fintype.card V / 2))
+    (hcard_gt : 3 < z5 V) (h2deg : Is2Deg G)
+    (ihN : IHAt (z5 V)) (hnot : ¬ HasDecomp G (z5 V / 2))
     {v : V} (huniq : ∀ u, u ≠ v → 3 ≤ deg G u) :
     deg G v ≠ 1 := by
   intro hdv1
   obtain ⟨x, hvx, huniq_x⟩ := deg_eq_one_iff.mp hdv1
   have hnbv : nbhd G v = {x} := by
-    ext u; simp only [mem_nbhd, Finset.mem_singleton]
+    ext u; simp only [mem_nbhd, z0]
     exact ⟨huniq_x u, fun h => h ▸ hvx⟩
   -- `G - v` is 2-degenerate, so `x` MUST have `deg G x = 3` (only vertex adjacent to `v`)!
   have hdx3 : deg G x = 3 := by
-    have hne : (Finset.univ.erase v).Nonempty := by
-      have : 1 < (Finset.univ : Finset V).card := by rw [Finset.card_univ]; omega
-      exact Finset.card_pos.mp (by rw [Finset.card_erase_of_mem (Finset.mem_univ v)]; omega)
+    have hne : (zh.erase v).Nonempty := by
+      have : 1 < (zh : Finset V).card := by rw [x4]; omega
+      exact zx.mp (by rw [zl (z6 v)]; omega)
     obtain ⟨u, hu, hvu, hdu3⟩ := exists_deg3_nb_in_set h2deg huniq hne
-      (Finset.notMem_erase v _) (Finset.notMem_erase v _) (fun a _ z _ => by
-        by_cases hzv : z = v; exact Or.inr hzv; exact Or.inl (Finset.mem_erase.mpr ⟨hzv, Finset.mem_univ z⟩))
+      (zs v _) (zs v _) (fun a _ z _ => by
+        by_cases hzv : z = v; exact Or.inr hzv; exact Or.inl (z9.mpr ⟨hzv, z6 z⟩))
     have : u = x := huniq_x u hvu
     exact this ▸ hdu3
   obtain ⟨w₀, z₀, hwz0, hwx0, hzx0, hxw0, hxz0, hnbx0⟩ := deg3_nbhd_eq hdx3 (adj_symm hvx)
   -- `G - {v, x}` is 2-degenerate and nonempty → at least one of `w₀, z₀` has `deg G = 3`!
-  let S : Finset V := Finset.univ \ {v, x}
-  have hw₀S : w₀ ∈ S := Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, by
-    simp only [Finset.mem_insert, Finset.mem_singleton]; rintro (rfl | rfl)
+  let S : Finset V := zh \ {v, x}
+  have hw₀S : w₀ ∈ S := zc.mpr ⟨z6 _, by
+    simp only [z1, z0]; rintro (rfl | rfl)
     · exact hwx0 rfl
     · exact (adj_ne hxw0).symm rfl⟩
-  have hz₀S : z₀ ∈ S := Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, by
-    simp only [Finset.mem_insert, Finset.mem_singleton]; rintro (rfl | rfl)
+  have hz₀S : z₀ ∈ S := zc.mpr ⟨z6 _, by
+    simp only [z1, z0]; rintro (rfl | rfl)
     · exact hzx0 rfl
     · exact (adj_ne hxz0).symm rfl⟩
   have hS_bound : ∀ u ∈ S, ∀ q, G.Adj u q → q ∈ S ∨ q = x := by
@@ -5285,18 +5293,18 @@ private lemma claim2_no_pendant {V : Type} [Fintype V] {G : SimpleGraph V}
     by_cases hqx : q = x
     · exact Or.inr hqx
     · left
-      refine Finset.mem_sdiff.mpr ⟨Finset.mem_univ q, ?_⟩
-      simp only [Finset.mem_insert, Finset.mem_singleton]
+      refine zc.mpr ⟨z6 q, ?_⟩
+      simp only [z1, z0]
       rintro (rfl | rfl)
       · have : u = x := huniq_x u (adj_symm huq)
-        exact (Finset.mem_sdiff.mp huS).2 (by rw [this]; simp)
+        exact (zc.mp huS).2 (by rw [this]; simp)
       · exact hqx rfl
   obtain ⟨u₀, hu₀S, hxu₀, hdu₀3⟩ :=
     exists_deg3_nb_in_set h2deg huniq ⟨w₀, hw₀S⟩
       (by simp [S]) (by simp [S]) hS_bound
   have hu₀_or : u₀ = w₀ ∨ u₀ = z₀ := by
     have : u₀ ∈ nbhd G x := mem_nbhd.mpr hxu₀
-    rw [hnbx0] at this; simp only [Finset.mem_insert, Finset.mem_singleton] at this
+    rw [hnbx0] at this; simp only [z1, z0] at this
     rcases this with rfl | rfl | rfl
     · exact absurd hu₀S (by simp [S])
     · exact Or.inl rfl
@@ -5307,14 +5315,14 @@ private lemma claim2_no_pendant {V : Type} [Fintype V] {G : SimpleGraph V}
     rcases hu₀_or with h1 | h2
     · exact ⟨w₀, z₀, hwz0, hxw0, hxz0, hw₀S, hz₀S, h1 ▸ hdu₀3, hnbx0⟩
     · refine ⟨z₀, w₀, hwz0.symm, hxz0, hxw0, hz₀S, hw₀S, h2 ▸ hdu₀3, ?_⟩
-      rw [hnbx0]; ext q; simp only [Finset.mem_insert, Finset.mem_singleton]; tauto
-  have hvw : v ≠ w := fun h => (Finset.mem_sdiff.mp hwS).2 (by rw [← h]; simp)
-  have hvz : v ≠ z := fun h => (Finset.mem_sdiff.mp hzS).2 (by rw [← h]; simp)
+      rw [hnbx0]; ext q; simp only [z1, z0]; tauto
+  have hvw : v ≠ w := fun h => (zc.mp hwS).2 (by rw [← h]; simp)
+  have hvz : v ≠ z := fun h => (zc.mp hzS).2 (by rw [← h]; simp)
   by_cases hreach : (G.induce (S : Set V)).Reachable ⟨w, hwS⟩ ⟨z, hzS⟩
   · -- Case 1: `w` and `z` reachable in `G - {v, x}`!
     obtain ⟨P', hP'path, hP'head, hP'last, hP'sub, _⟩ := exists_shortest_path_in hwS hzS hreach
-    have hv_not_P' : v ∉ P' := fun hv => (Finset.mem_sdiff.mp (hP'sub v hv)).2 (by simp)
-    have hx_not_P' : x ∉ P' := fun hx => (Finset.mem_sdiff.mp (hP'sub x hx)).2 (by simp)
+    have hv_not_P' : v ∉ P' := fun hv => (zc.mp (hP'sub v hv)).2 (by simp)
+    have hx_not_P' : x ∉ P' := fun hx => (zc.mp (hP'sub x hx)).2 (by simp)
     let Q : List V := [w, x, v]
     have hQ : IsPathList G Q :=
       ⟨by simp [Q], by simp [Q, (adj_ne hxw).symm, hvw.symm, (adj_ne hvx).symm],
@@ -5325,20 +5333,20 @@ private lemma claim2_no_pendant {V : Type} [Fintype V] {G : SimpleGraph V}
       cases P' with
       | nil => simp at hP'head
       | cons a rest =>
-        simp only [List.head?_cons, Option.some.injEq] at hP'head; subst hP'head
+        simp only [zw, zo] at hP'head; subst hP'head
         cases rest with
         | nil => simp at hP'last; exact absurd hP'last hwz
         | cons b t => exact ⟨b, t, rfl⟩
     obtain ⟨A_p, hP'_snoc⟩ : ∃ A_p, P' = A_p ++ [z] := by
       obtain ⟨A, last, hAl⟩ := exists_snoc hP'path.1
-      have : last = z := by rw [hAl, List.getLast?_concat] at hP'last; exact Option.some.inj hP'last
+      have : last = z := by rw [hAl, x0] at hP'last; exact xd hP'last
       exact ⟨A, this ▸ hAl⟩
     let P : List V := P' ++ [x]
     have hP_G : IsPathList G P := by
       refine ⟨by simp [P], ?_, ?_⟩
-      · rw [List.nodup_append]
-        exact ⟨hP'path.2.1, List.nodup_singleton x, fun p hp q hq heq => by
-          simp only [List.mem_singleton] at hq; subst hq; exact hx_not_P' (heq ▸ hp)⟩
+      · rw [z2]
+        exact ⟨hP'path.2.1, x6 x, fun p hp q hq heq => by
+          simp only [zi] at hq; subst hq; exact hx_not_P' (heq ▸ hp)⟩
       · have hPeq : P = A_p ++ z :: [x] := by simp [P, hP'_snoc]
         rw [hPeq, adjChain_append_cons]
         exact ⟨hP'_snoc ▸ hP'path.2.2, adj_symm hxz, trivial⟩
@@ -5357,9 +5365,9 @@ private lemma claim2_no_pendant {V : Type} [Fintype V] {G : SimpleGraph V}
       refine haux P hP_G.2.2 (fun e heP heQ => ?_)
       have hP_split : e ∈ listEdges P' ∨ e = s(z, x) := by
         have hPeq : P = A_p ++ z :: [x] := by simp [P, hP'_snoc]
-        rw [hPeq, listEdges_append_cons, List.mem_append, ← hP'_snoc] at heP
+        rw [hPeq, listEdges_append_cons, zf, ← hP'_snoc] at heP
         simpa [listEdges] using heP
-      simp only [Q, listEdges, List.mem_cons, List.not_mem_nil, or_false] at heQ
+      simp only [Q, listEdges, z7, zk, or_false] at heQ
       rcases hP_split with heP' | rfl
       · rcases heQ with rfl | rfl
         · exact hx_not_P' (mem_of_mem_listEdges heP').2
@@ -5407,7 +5415,7 @@ private lemma claim2_no_pendant {V : Type} [Fintype V] {G : SimpleGraph V}
       omega
     have hnoReach : ∀ u ∈ Q.tail, ¬ G''.Reachable w u := by
       intro u hu
-      simp only [Q, List.tail_cons, List.mem_cons, List.not_mem_nil, or_false] at hu
+      simp only [Q, xb, z7, zk, or_false] at hu
       rcases hu with rfl | rfl
       · exact not_reachable_of_deg_zero (adj_ne hxw).symm hx0
       · exact not_reachable_of_deg_zero hvw.symm hv0
@@ -5416,50 +5424,50 @@ private lemma claim2_no_pendant {V : Type} [Fintype V] {G : SimpleGraph V}
     let J : Finset V := S.filter (fun u =>
       ∃ hu : u ∈ S, (G.induce (S : Set V)).Reachable ⟨w, hwS⟩ ⟨u, hu⟩)
     let I : Finset V := S \ J
-    have hJ_sub : J ⊆ S := Finset.filter_subset _ _
+    have hJ_sub : J ⊆ S := xo _ _
     have hdisjIJ : Disjoint I J := disjoint_sdiff_self_left
-    have hunionIJ : I ∪ J = S := by rw [Finset.union_comm]; exact Finset.union_sdiff_of_subset hJ_sub
-    have hwJ : w ∈ J := Finset.mem_filter.mpr ⟨hwS, hwS, SimpleGraph.Reachable.refl _⟩
-    have hzI : z ∈ I := Finset.mem_sdiff.mpr ⟨hzS, fun h => by
-      obtain ⟨_, _, hr⟩ := Finset.mem_filter.mp h; exact hreach hr⟩
-    have hv_notI : v ∉ I := fun h => (Finset.mem_sdiff.mp (Finset.sdiff_subset h)).2 (by simp)
-    have hx_notI : x ∉ I := fun h => (Finset.mem_sdiff.mp (Finset.sdiff_subset h)).2 (by simp)
-    have hv_notJ : v ∉ J := fun h => (Finset.mem_sdiff.mp (hJ_sub h)).2 (by simp)
-    have hx_notJ : x ∉ J := fun h => (Finset.mem_sdiff.mp (hJ_sub h)).2 (by simp)
+    have hunionIJ : I ∪ J = S := by rw [qi]; exact xe hJ_sub
+    have hwJ : w ∈ J := z8.mpr ⟨hwS, hwS, SimpleGraph.Reachable.refl _⟩
+    have hzI : z ∈ I := zc.mpr ⟨hzS, fun h => by
+      obtain ⟨_, _, hr⟩ := z8.mp h; exact hreach hr⟩
+    have hv_notI : v ∉ I := fun h => (zc.mp (xh h)).2 (by simp)
+    have hx_notI : x ∉ I := fun h => (zc.mp (xh h)).2 (by simp)
+    have hv_notJ : v ∉ J := fun h => (zc.mp (hJ_sub h)).2 (by simp)
+    have hx_notJ : x ∉ J := fun h => (zc.mp (hJ_sub h)).2 (by simp)
     have hcov : ∀ u : V, u = v ∨ u = x ∨ u ∈ I ∨ u ∈ J := by
       intro u
       by_cases huv : u = v; exact Or.inl huv
       by_cases hux : u = x; exact Or.inr (Or.inl hux)
-      have huS : u ∈ S := Finset.mem_sdiff.mpr ⟨Finset.mem_univ u, by simp [huv, hux]⟩
-      rw [← hunionIJ, Finset.mem_union] at huS
+      have huS : u ∈ S := zc.mpr ⟨z6 u, by simp [huv, hux]⟩
+      rw [← hunionIJ, zd] at huS
       exact Or.inr (Or.inr huS)
     have hnoIJ : ∀ a ∈ I, ∀ b ∈ J, ¬ G.Adj a b := by
       intro a ha b hb hab
-      obtain ⟨hbS, _, hrb⟩ := Finset.mem_filter.mp hb
-      obtain ⟨haS, hanot⟩ := Finset.mem_sdiff.mp ha
+      obtain ⟨hbS, _, hrb⟩ := z8.mp hb
+      obtain ⟨haS, hanot⟩ := zc.mp ha
       have hstep : (G.induce (S : Set V)).Adj ⟨b, hbS⟩ ⟨a, haS⟩ := adj_symm hab
-      exact hanot (Finset.mem_filter.mpr ⟨haS, haS, hrb.trans hstep.reachable⟩)
+      exact hanot (z8.mpr ⟨haS, haS, hrb.trans hstep.reachable⟩)
     -- Both `I` and `J` have single exits `z` and `w` respectively, so `deg G z = 3` too!
     have hI_bound : ∀ u ∈ I, ∀ q, G.Adj u q → q ∈ I ∨ q = x := by
       intro u huI q huq
-      rcases hS_bound u (Finset.sdiff_subset huI) q huq with hqS | rfl
-      · rw [← hunionIJ, Finset.mem_union] at hqS
+      rcases hS_bound u (xh huI) q huq with hqS | rfl
+      · rw [← hunionIJ, zd] at hqS
         exact Or.inl (hqS.resolve_right (fun hqJ => hnoIJ u huI q hqJ huq))
       · exact Or.inr rfl
     have hdz3 : deg G z = 3 := by
       obtain ⟨u, huI, hxu, hdu3⟩ := exists_deg3_nb_in_set h2deg huniq ⟨z, hzI⟩ hv_notI hx_notI hI_bound
       have : u ∈ nbhd G x := mem_nbhd.mpr hxu
-      rw [hnbx] at this; simp only [Finset.mem_insert, Finset.mem_singleton] at this
+      rw [hnbx] at this; simp only [z1, z0] at this
       rcases this with rfl | rfl | rfl
       · exact absurd huI hv_notI
-      · exact absurd hwJ (Finset.disjoint_left.mp hdisjIJ huI)
+      · exact absurd hwJ (z3.mp hdisjIJ huI)
       · exact hdu3
     by_cases hJeven : J.card % 2 = 0
     · exact hnot (claim2_case2_even ihN h2deg huniq hvx hnbv hxw hxz hnbx hwz hvw hvz
         hwJ hzI hv_notI hx_notI hv_notJ hx_notJ hdisjIJ hcov hnoIJ hJeven hdw3)
     · by_cases hIeven : I.card % 2 = 0
       · have hnbx' : nbhd G x = {v, z, w} := by
-          rw [hnbx]; ext q; simp only [Finset.mem_insert, Finset.mem_singleton]; tauto
+          rw [hnbx]; ext q; simp only [z1, z0]; tauto
         exact hnot (claim2_case2_even ihN h2deg huniq hvx hnbv hxz hxw hnbx' hwz.symm hvz hvw
           hzI hwJ hv_notJ hx_notJ hv_notI hx_notI hdisjIJ.symm
           (fun u => match hcov u with
@@ -5480,55 +5488,55 @@ section FinalProof
 /-- **Claim 3 (Anto & Basavaraju 2023):** The unique degree-2 vertex `v` (`N_G(v) = {x, y}`) is
 NOT a cut vertex of `G`: `x` and `y` are reachable in `G - v`! -/
 private lemma claim3_v_not_cut {V : Type} [Fintype V] {G : SimpleGraph V}
-    (ihN : IHAt (Fintype.card V)) (h2deg : Is2Deg G)
-    (hnot : ¬ HasDecomp G (Fintype.card V / 2))
+    (ihN : IHAt (z5 V)) (h2deg : Is2Deg G)
+    (hnot : ¬ HasDecomp G (z5 V / 2))
     {v x y : V} (huniq : ∀ u, u ≠ v → 3 ≤ deg G u)
     (hxy : x ≠ y) (hvx : G.Adj v x) (hvy : G.Adj v y) (hnbv : nbhd G v = {x, y}) :
     (G.induce ({v}ᶜ : Set V)).Reachable ⟨x, (adj_ne hvx).symm⟩ ⟨y, (adj_ne hvy).symm⟩ := by
   by_contra hnot_reach
-  let Sv : Finset V := Finset.univ.erase v
-  have hxSv : x ∈ Sv := Finset.mem_erase.mpr ⟨(adj_ne hvx).symm, Finset.mem_univ x⟩
-  have hySv : y ∈ Sv := Finset.mem_erase.mpr ⟨(adj_ne hvy).symm, Finset.mem_univ y⟩
+  let Sv : Finset V := zh.erase v
+  have hxSv : x ∈ Sv := z9.mpr ⟨(adj_ne hvx).symm, z6 x⟩
+  have hySv : y ∈ Sv := z9.mpr ⟨(adj_ne hvy).symm, z6 y⟩
   have hSv_eq : (Sv : Set V) = ({v}ᶜ : Set V) := by ext u; simp [Sv]
   have hnot_reach' : ¬ (G.induce (Sv : Set V)).Reachable ⟨x, hxSv⟩ ⟨y, hySv⟩ := by
     intro hr; apply hnot_reach
     obtain ⟨w⟩ := hr
     have hlift : ∀ {a b : (Sv : Set V)} (wx : (G.induce (Sv : Set V)).Walk a b),
-        (G.induce ({v}ᶜ : Set V)).Reachable ⟨a.val, (Finset.mem_erase.mp a.property).1⟩
-          ⟨b.val, (Finset.mem_erase.mp b.property).1⟩ := by
+        (G.induce ({v}ᶜ : Set V)).Reachable ⟨a.val, (z9.mp a.property).1⟩
+          ⟨b.val, (z9.mp b.property).1⟩ := by
       intro a b wx; induction wx with
       | nil => exact SimpleGraph.Reachable.refl _
       | @cons a₁ a₂ a₃ hadj _ ih =>
         have hstep : (G.induce ({v}ᶜ : Set V)).Adj
-            ⟨a₁.val, (Finset.mem_erase.mp a₁.property).1⟩
-            ⟨a₂.val, (Finset.mem_erase.mp a₂.property).1⟩ := hadj
+            ⟨a₁.val, (z9.mp a₁.property).1⟩
+            ⟨a₂.val, (z9.mp a₂.property).1⟩ := hadj
         exact hstep.reachable.trans ih
     exact hlift w
   let X : Finset V := Sv.filter (fun u =>
     ∃ hu : u ∈ Sv, (G.induce (Sv : Set V)).Reachable ⟨x, hxSv⟩ ⟨u, hu⟩)
   let Y : Finset V := Sv \ X
-  have hX_sub : X ⊆ Sv := Finset.filter_subset _ _
+  have hX_sub : X ⊆ Sv := xo _ _
   have hdisjXY : Disjoint X Y := disjoint_sdiff_self_right
-  have hunionXY : X ∪ Y = Sv := Finset.union_sdiff_of_subset hX_sub
-  have hxX : x ∈ X := Finset.mem_filter.mpr ⟨hxSv, hxSv, SimpleGraph.Reachable.refl _⟩
-  have hyY : y ∈ Y := Finset.mem_sdiff.mpr ⟨hySv, fun h => by
-    obtain ⟨_, _, hr⟩ := Finset.mem_filter.mp h; exact hnot_reach' hr⟩
-  have hv_notX : v ∉ X := fun hv => (Finset.notMem_erase v Finset.univ) (hX_sub hv)
-  have hv_notY : v ∉ Y := fun hv => (Finset.notMem_erase v Finset.univ) (Finset.sdiff_subset hv)
+  have hunionXY : X ∪ Y = Sv := xe hX_sub
+  have hxX : x ∈ X := z8.mpr ⟨hxSv, hxSv, SimpleGraph.Reachable.refl _⟩
+  have hyY : y ∈ Y := zc.mpr ⟨hySv, fun h => by
+    obtain ⟨_, _, hr⟩ := z8.mp h; exact hnot_reach' hr⟩
+  have hv_notX : v ∉ X := fun hv => (zs v zh) (hX_sub hv)
+  have hv_notY : v ∉ Y := fun hv => (zs v zh) (xh hv)
   have hnoXY : ∀ a ∈ X, ∀ b ∈ Y, ¬ G.Adj a b := by
     intro a ha b hb hab
-    obtain ⟨haSv, _, hra⟩ := Finset.mem_filter.mp ha
-    obtain ⟨hbSv, hbnot⟩ := Finset.mem_sdiff.mp hb
+    obtain ⟨haSv, _, hra⟩ := z8.mp ha
+    obtain ⟨hbSv, hbnot⟩ := zc.mp hb
     have hstep : (G.induce (Sv : Set V)).Adj ⟨a, haSv⟩ ⟨b, hbSv⟩ := hab
-    exact hbnot (Finset.mem_filter.mpr ⟨hbSv, hbSv, hra.trans hstep.reachable⟩)
+    exact hbnot (z8.mpr ⟨hbSv, hbSv, hra.trans hstep.reachable⟩)
   let Xv := insert v X
-  have hXv_card : Xv.card = X.card + 1 := Finset.card_insert_of_notMem hv_notX
-  have hcard_tot : X.card + Y.card + 1 = Fintype.card V := by
-    have h1 := congrArg Finset.card hunionXY
-    rw [Finset.card_union_of_disjoint hdisjXY] at h1
-    have h2 : Sv.card + 1 = Fintype.card V := by
-      dsimp only [Sv]; rw [Finset.card_erase_of_mem (Finset.mem_univ v), Finset.card_univ]
-      have := Fintype.card_pos_iff.mpr ⟨v⟩; omega
+  have hXv_card : Xv.card = X.card + 1 := za hv_notX
+  have hcard_tot : X.card + Y.card + 1 = z5 V := by
+    have h1 := congrArg xn hunionXY
+    rw [zb hdisjXY] at h1
+    have h2 : Sv.card + 1 = z5 V := by
+      dsimp only [Sv]; rw [zl (z6 v), x4]
+      have := xx.mpr ⟨v⟩; omega
     omega
   -- `H1 := restrictGraph G Xv`, `H2 := restrictGraph G Y`, `Q := [v, y]`!
   let H1 := restrictGraph G Xv
@@ -5537,29 +5545,29 @@ private lemma claim3_v_not_cut {V : Type} [Fintype V] {G : SimpleGraph V}
   have hQ : IsPathList G Q := ⟨by simp [Q], by simp [Q, adj_ne hvy], ⟨hvy, trivial⟩⟩
   have hH1_degv : deg H1 v = 1 := by
     rw [deg_eq_one_iff]
-    refine ⟨x, ⟨hvx, Finset.mem_insert_self v X, Finset.mem_insert_of_mem hxX⟩, ?_⟩
+    refine ⟨x, ⟨hvx, zm v X, ze hxX⟩, ?_⟩
     intro u ⟨hvu, _, huXv⟩
     have : u ∈ nbhd G v := mem_nbhd.mpr hvu
-    rw [hnbv] at this; simp only [Finset.mem_insert, Finset.mem_singleton] at this
+    rw [hnbv] at this; simp only [z1, z0] at this
     rcases this with rfl | rfl
     · rfl
     · exfalso
-      simp only [Xv, Finset.mem_insert] at huXv
+      simp only [Xv, z1] at huXv
       rcases huXv with h | h
       · exact (adj_ne hvy).symm h
-      · exact Finset.disjoint_left.mp hdisjXY h hyY
+      · exact z3.mp hdisjXY h hyY
   have hH1_noTri : ¬ HasTriComp H1 := by
     rintro ⟨a, b, c, hT⟩
     have hv_notT : v ∉ ({a, b, c} : Finset V) := fun hvT => by
       have := deg_eq_two_of_isTriComp hT hvT; omega
     have hsubX : ∀ u ∈ ({a, b, c} : Finset V), u ∈ X := fun u hu => by
       have huXv : u ∈ Xv := by
-        simp only [Finset.mem_insert, Finset.mem_singleton] at hu
+        simp only [z1, z0] at hu
         rcases hu with rfl | rfl | rfl
         · exact hT.1.2.2.2.1.2.1
         · exact hT.1.2.2.2.2.1.2.1
         · exact hT.1.2.2.2.2.2.2.1
-      simp only [Xv, Finset.mem_insert] at huXv
+      simp only [Xv, z1] at huXv
       exact huXv.resolve_left (fun h => hv_notT (h ▸ hu))
     -- Every vertex in `{a, b, c}` has `deg H1 = 2`, while `deg G ≥ 3`, and EVERY `u ∈ X`
     -- has `N_G(u) ⊆ X ∪ {v} = Xv`!! Wait: `u ∈ X` can't touch `Y`, so `N_G(u) ⊆ Xv` ALREADY!
@@ -5569,51 +5577,51 @@ private lemma claim3_v_not_cut {V : Type} [Fintype V] {G : SimpleGraph V}
     have hd2 : deg H1 a = 2 := deg_eq_two_of_isTriComp hT (by simp)
     have hnb_sub : nbhd G a ⊆ nbhd H1 a := by
       intro q hq; rw [mem_nbhd] at hq ⊢
-      refine ⟨hq, Finset.mem_insert_of_mem haX, ?_⟩
+      refine ⟨hq, ze haX, ?_⟩
       by_cases hqv : q = v
-      · exact hqv ▸ Finset.mem_insert_self v X
-      · have hqSv : q ∈ Sv := Finset.mem_erase.mpr ⟨hqv, Finset.mem_univ q⟩
-        rw [← hunionXY, Finset.mem_union] at hqSv
-        exact Finset.mem_insert_of_mem (hqSv.resolve_right (fun hqY => hnoXY a haX q hqY hq))
-    have hle : deg G a ≤ deg H1 a := Finset.card_le_card hnb_sub
+      · exact hqv ▸ zm v X
+      · have hqSv : q ∈ Sv := z9.mpr ⟨hqv, z6 q⟩
+        rw [← hunionXY, zd] at hqSv
+        exact ze (hqSv.resolve_right (fun hqY => hnoXY a haX q hqY hq))
+    have hle : deg G a ≤ deg H1 a := z4 hnb_sub
     omega
   have hY_exit : ∀ u ∈ Y, u ≠ y → ∀ q, G.Adj u q → q ∈ Y := by
     intro u huY huy q huq
     by_cases hqv : q = v
     · subst q
       have : u ∈ nbhd G v := mem_nbhd.mpr (adj_symm huq)
-      rw [hnbv] at this; simp only [Finset.mem_insert, Finset.mem_singleton] at this
+      rw [hnbv] at this; simp only [z1, z0] at this
       rcases this with rfl | rfl
-      · exact absurd hxX (Finset.disjoint_right.mp hdisjXY huY)
+      · exact absurd hxX (xf.mp hdisjXY huY)
       · exact absurd rfl huy
-    · have hqSv : q ∈ Sv := Finset.mem_erase.mpr ⟨hqv, Finset.mem_univ q⟩
-      rw [← hunionXY, Finset.mem_union] at hqSv
+    · have hqSv : q ∈ Sv := z9.mpr ⟨hqv, z6 q⟩
+      rw [← hunionXY, zd] at hqSv
       exact hqSv.resolve_left (fun hqX => hnoXY q hqX u huY (adj_symm huq))
   have hH2_noTri : ¬ HasTriComp H2 := no_triComp_restrict_one_exit huniq hv_notY hY_exit
-  have hH1_lt : (noniso H1).card < Fintype.card V := by
+  have hH1_lt : (noniso H1).card < z5 V := by
     have hsub : noniso H1 ⊆ Xv := fun u hu => (mem_noniso.mp hu).choose_spec.2.1
-    have := Finset.card_le_card hsub
-    have := Finset.card_pos.mpr ⟨y, hyY⟩
+    have := z4 hsub
+    have := zx.mpr ⟨y, hyY⟩
     omega
-  have hH2_lt : (noniso H2).card < Fintype.card V := by
+  have hH2_lt : (noniso H2).card < z5 V := by
     have hsub : noniso H2 ⊆ Y := fun u hu => (mem_noniso.mp hu).choose_spec.2.1
-    have := Finset.card_le_card hsub
+    have := z4 hsub
     omega
   obtain ⟨Ps1, hPs1len, hPs1⟩ := obs1_subgraph_decomp ihN (is2Deg_mono (restrictGraph_le Xv) h2deg) hH1_noTri hH1_lt
   change Ps1.length ≤ (noniso H1).card / 2 at hPs1len
   have hPs1_le : Ps1.length ≤ (X.card + 1) / 2 := by
     have hsub : noniso H1 ⊆ Xv := fun u hu => (mem_noniso.mp hu).choose_spec.2.1
-    have := Finset.card_le_card hsub
+    have := z4 hsub
     omega
   have hD2 : HasDecomp H2 (Y.card / 2) := by
     have h := obs1_subgraph_decomp ihN (is2Deg_mono (restrictGraph_le Y) h2deg) hH2_noTri hH2_lt
     have hsub : noniso H2 ⊆ Y := fun u hu => (mem_noniso.mp hu).choose_spec.2.1
-    exact hasDecomp_mono_k (Nat.div_le_div_right (Finset.card_le_card hsub)) h
+    exact hasDecomp_mono_k (x9 (z4 hsub)) h
   -- Extend `Ps1` at `v` (`deg H1 v = 1`) by `Q = [v, y]`!
   have hy_notXv : y ∉ Xv := by
-    simp only [Xv, Finset.mem_insert]; rintro (h | h)
+    simp only [Xv, z1]; rintro (h | h)
     · exact (adj_ne hvy).symm h
-    · exact Finset.disjoint_left.mp hdisjXY h hyY
+    · exact z3.mp hdisjXY h hyY
   have hH1_inf_Q : H1 ⊓ listGraph G Q = ⊥ := by
     ext p q; simp only [SimpleGraph.inf_adj, SimpleGraph.bot_adj, iff_false]
     rintro ⟨⟨_, hpXv, hqXv⟩, hQ'⟩
@@ -5621,8 +5629,8 @@ private lemma claim3_v_not_cut {V : Type} [Fintype V] {G : SimpleGraph V}
     rw [Sym2.eq_iff] at hm
     rcases hm with ⟨_, rfl⟩ | ⟨rfl, _⟩; exact hy_notXv hqXv; exact hy_notXv hpXv
   have hnoReach1 : ∀ u ∈ Q.tail, ¬ H1.Reachable v u := by
-    intro u hu; simp only [Q, List.tail_cons, List.mem_singleton] at hu; subst hu
-    exact not_reachable_of_closed (fun _ _ _ h => h.2.2) (Finset.mem_insert_self v X) hy_notXv
+    intro u hu; simp only [Q, xb, zi] at hu; subst hu
+    exact not_reachable_of_closed (fun _ _ _ h => h.2.2) (zm v X) hy_notXv
   obtain ⟨Ps1', hPs1'len, hPs1'⟩ :=
     extend_deg1_endpoint (restrictGraph_le Xv) hPs1 hH1_degv hQ rfl hH1_inf_Q hnoReach1
   have hD1Q : HasDecomp (H1 ⊔ listGraph G Q) ((X.card + 1) / 2) :=
@@ -5630,10 +5638,10 @@ private lemma claim3_v_not_cut {V : Type} [Fintype V] {G : SimpleGraph V}
   have hinf_all : (H1 ⊔ listGraph G Q) ⊓ H2 = ⊥ := by
     ext p q; simp only [SimpleGraph.inf_adj, SimpleGraph.sup_adj, SimpleGraph.bot_adj, iff_false]
     rintro ⟨(⟨_, hpXv, _⟩ | hQ'), ⟨_, hpY, hqY⟩⟩
-    · simp only [Xv, Finset.mem_insert] at hpXv
+    · simp only [Xv, z1] at hpXv
       rcases hpXv with rfl | hpX
       · exact hv_notY hpY
-      · exact Finset.disjoint_left.mp hdisjXY hpX hpY
+      · exact z3.mp hdisjXY hpX hpY
     · have hm : s(p, q) = s(v, y) := by simpa [Q, listEdges] using hQ'.2
       rw [Sym2.eq_iff] at hm
       rcases hm with ⟨rfl, _⟩ | ⟨_, rfl⟩; exact hv_notY hpY; exact hv_notY hqY
@@ -5645,25 +5653,25 @@ private lemma claim3_v_not_cut {V : Type} [Fintype V] {G : SimpleGraph V}
       by_cases hpv : p = v
       · subst p
         have : q ∈ nbhd G v := mem_nbhd.mpr hpq
-        rw [hnbv] at this; simp only [Finset.mem_insert, Finset.mem_singleton] at this
+        rw [hnbv] at this; simp only [z1, z0] at this
         rcases this with rfl | rfl
-        · exact Or.inl (Or.inl ⟨hpq, Finset.mem_insert_self v X, Finset.mem_insert_of_mem hxX⟩)
+        · exact Or.inl (Or.inl ⟨hpq, zm v X, ze hxX⟩)
         · exact Or.inl (Or.inr ⟨hpq, by simp [Q, listEdges]⟩)
       · by_cases hqv : q = v
         · subst q
           have : p ∈ nbhd G v := mem_nbhd.mpr (adj_symm hpq)
-          rw [hnbv] at this; simp only [Finset.mem_insert, Finset.mem_singleton] at this
+          rw [hnbv] at this; simp only [z1, z0] at this
           rcases this with rfl | rfl
-          · exact Or.inl (Or.inl ⟨hpq, Finset.mem_insert_of_mem hxX, Finset.mem_insert_self v X⟩)
+          · exact Or.inl (Or.inl ⟨hpq, ze hxX, zm v X⟩)
           · exact Or.inl (Or.inr ⟨hpq, by simp [Q, listEdges, Sym2.eq_swap]⟩)
         · have hpXY : p ∈ X ∨ p ∈ Y := by
-            have : p ∈ Sv := Finset.mem_erase.mpr ⟨hpv, Finset.mem_univ p⟩
-            rwa [← hunionXY, Finset.mem_union] at this
+            have : p ∈ Sv := z9.mpr ⟨hpv, z6 p⟩
+            rwa [← hunionXY, zd] at this
           have hqXY : q ∈ X ∨ q ∈ Y := by
-            have : q ∈ Sv := Finset.mem_erase.mpr ⟨hqv, Finset.mem_univ q⟩
-            rwa [← hunionXY, Finset.mem_union] at this
+            have : q ∈ Sv := z9.mpr ⟨hqv, z6 q⟩
+            rwa [← hunionXY, zd] at this
           rcases hpXY with hpX | hpY <;> rcases hqXY with hqX | hqY
-          · exact Or.inl (Or.inl ⟨hpq, Finset.mem_insert_of_mem hpX, Finset.mem_insert_of_mem hqX⟩)
+          · exact Or.inl (Or.inl ⟨hpq, ze hpX, ze hqX⟩)
           · exact absurd hpq (hnoXY p hpX q hqY)
           · exact absurd (adj_symm hpq) (hnoXY q hqX p hpY)
           · exact Or.inr ⟨hpq, hpY, hqY⟩
@@ -5674,8 +5682,8 @@ private lemma claim3_v_not_cut {V : Type} [Fintype V] {G : SimpleGraph V}
 /-- **Claim 4 (Anto & Basavaraju 2023):** Every degree-3 neighbor `x` of the unique degree-2
 vertex `v` is NOT a cut vertex of `G`: `G.induce ({x}ᶜ)` is connected! -/
 private lemma claim4_deg3_nb_not_cut {V : Type} [Fintype V] {G : SimpleGraph V}
-    (hconn : G.Connected) (ihN : IHAt (Fintype.card V)) (h2deg : Is2Deg G)
-    (hnot : ¬ HasDecomp G (Fintype.card V / 2))
+    (hconn : G.Connected) (ihN : IHAt (z5 V)) (h2deg : Is2Deg G)
+    (hnot : ¬ HasDecomp G (z5 V / 2))
     {v x y : V} (huniq : ∀ u, u ≠ v → 3 ≤ deg G u)
     (hxy : x ≠ y) (hvx : G.Adj v x) (hvy : G.Adj v y) (hnbv : nbhd G v = {x, y})
     (hdx3 : deg G x = 3) :
@@ -5688,7 +5696,7 @@ private lemma claim4_deg3_nb_not_cut {V : Type} [Fintype V] {G : SimpleGraph V}
     cases R with
     | nil => simp at hRhead
     | cons a rest =>
-      simp only [List.head?_cons, Option.some.injEq] at hRhead; subst hRhead
+      simp only [zw, zo] at hRhead; subst hRhead
       cases rest with
       | nil => simp at hRlast; exact absurd hRlast hxy
       | cons b t => exact ⟨b, t, rfl⟩
@@ -5699,7 +5707,7 @@ private lemma claim4_deg3_nb_not_cut {V : Type} [Fintype V] {G : SimpleGraph V}
   -- `z` is reachable from `v` in `G - x` via `z :: t_r` (to `y`) + edge `yv`!
   have hv_reach_z : (G.induce ({x}ᶜ : Set V)).Reachable ⟨v, adj_ne hvx⟩ ⟨z, hzx⟩ := by
     have hx_not_tail : x ∉ z :: t_r := fun hx =>
-      (List.nodup_cons.mp (hR_cons ▸ hRpath.2.1)).1 hx
+      (zg.mp (hR_cons ▸ hRpath.2.1)).1 hx
     have hreach_list : ∀ (L : List V) (hL : AdjChain G L) (hxL : x ∉ L) (a b : V)
         (ha : a ∈ L) (hb : b ∈ L),
         (G.induce ({x}ᶜ : Set V)).Reachable ⟨a, fun h => hxL (h ▸ ha)⟩ ⟨b, fun h => hxL (h ▸ hb)⟩ := by
@@ -5710,76 +5718,76 @@ private lemma claim4_deg3_nb_not_cut {V : Type} [Fintype V] {G : SimpleGraph V}
         cases t with
         | nil =>
           intro a b ha hb
-          simp only [List.mem_singleton] at ha hb
+          simp only [zi] at ha hb
           subst ha; subst hb; exact SimpleGraph.Reachable.refl _
         | cons q t' =>
-          have hx_tail : x ∉ q :: t' := fun h => hxL (List.mem_cons_of_mem p h)
+          have hx_tail : x ∉ q :: t' := fun h => hxL (zr p h)
           have hstep : (G.induce ({x}ᶜ : Set V)).Adj
-              ⟨p, fun h => hxL (h ▸ List.mem_cons_self ..)⟩
-              ⟨q, fun h => hx_tail (h ▸ List.mem_cons_self ..)⟩ := hL.1
+              ⟨p, fun h => hxL (h ▸ zj ..)⟩
+              ⟨q, fun h => hx_tail (h ▸ zj ..)⟩ := hL.1
           have hreach_q : ∀ u (hu : u ∈ p :: q :: t'),
               (G.induce ({x}ᶜ : Set V)).Reachable
-                ⟨q, fun h => hx_tail (h ▸ List.mem_cons_self ..)⟩
+                ⟨q, fun h => hx_tail (h ▸ zj ..)⟩
                 ⟨u, fun h => hxL (h ▸ hu)⟩ := by
             intro u hu
-            rw [List.mem_cons] at hu
+            rw [z7] at hu
             rcases hu with rfl | hu'
             · exact hstep.symm.reachable
-            · exact ih hL.2 hx_tail q u (List.mem_cons_self ..) hu'
+            · exact ih hL.2 hx_tail q u (zj ..) hu'
           intro a b ha hb
           exact (hreach_q a ha).symm.trans (hreach_q b hb)
     have hy_in_tail : y ∈ z :: t_r := by
       have hlast' : (z :: t_r).getLast? = some y := by
         rw [hR_cons, show x :: z :: t_r = [x] ++ (z :: t_r) from rfl,
-            List.getLast?_append_of_ne_nil _ (List.cons_ne_nil z t_r)] at hRlast
+            zu _ (x2 z t_r)] at hRlast
         exact hRlast
       exact List.mem_of_getLast? hlast'
     have hzy : (G.induce ({x}ᶜ : Set V)).Reachable ⟨z, hzx⟩ ⟨y, hxy.symm⟩ :=
-      hreach_list (z :: t_r) (hR_cons ▸ hRpath.2.2).2 hx_not_tail z y (List.mem_cons_self ..) hy_in_tail
+      hreach_list (z :: t_r) (hR_cons ▸ hRpath.2.2).2 hx_not_tail z y (zj ..) hy_in_tail
     have hvy_step : (G.induce ({x}ᶜ : Set V)).Adj ⟨v, adj_ne hvx⟩ ⟨y, hxy.symm⟩ := hvy
     exact hvy_step.reachable.trans hzy.symm
   -- Enumerate the 3 neighbors of `x`: `nbhd G x = {v, z, w}`!
   obtain ⟨u1, u2, hu12, hu1v, hu2v, hxu1, hxu2, hnbx0⟩ := deg3_nbhd_eq hdx3 (adj_symm hvx)
   have hz_or : z = u1 ∨ z = u2 := by
     have : z ∈ nbhd G x := mem_nbhd.mpr hxz
-    rw [hnbx0] at this; simp only [Finset.mem_insert, Finset.mem_singleton] at this
+    rw [hnbx0] at this; simp only [z1, z0] at this
     exact this.resolve_left hzv
   obtain ⟨w, hzw, hwv, hxw, hnbx⟩ :
       ∃ w : V, z ≠ w ∧ w ≠ v ∧ G.Adj x w ∧ nbhd G x = {v, z, w} := by
     rcases hz_or with rfl | rfl
     · exact ⟨u2, hu12, hu2v, hxu2, hnbx0⟩
     · refine ⟨u1, hu12.symm, hu1v, hxu1, ?_⟩
-      rw [hnbx0]; ext q; simp only [Finset.mem_insert, Finset.mem_singleton]; tauto
+      rw [hnbx0]; ext q; simp only [z1, z0]; tauto
   have hwx : w ≠ x := (adj_ne hxw).symm
   -- Every vertex `u ≠ x` is reachable in `G - x` from SOME neighbor of `x` (by `G.Connected`!)
   have hreach_nb_x : ∀ (u : V) (hux : u ≠ x),
       (G.induce ({x}ᶜ : Set V)).Reachable ⟨v, adj_ne hvx⟩ ⟨u, hux⟩ ∨
       (G.induce ({x}ᶜ : Set V)).Reachable ⟨w, hwx⟩ ⟨u, hux⟩ := by
     intro u hux
-    have hreach_univ : (G.induce (Set.univ : Set V)).Reachable ⟨u, Set.mem_univ u⟩ ⟨x, Set.mem_univ x⟩ := by
+    have hreach_univ : (G.induce (q3 : Set V)).Reachable ⟨u, x8 u⟩ ⟨x, x8 x⟩ := by
       obtain ⟨wx⟩ := hconn u x
       have hlift : ∀ {a b : V} (wa : G.Walk a b),
-          (G.induce (Set.univ : Set V)).Reachable ⟨a, Set.mem_univ a⟩ ⟨b, Set.mem_univ b⟩ := by
+          (G.induce (q3 : Set V)).Reachable ⟨a, x8 a⟩ ⟨b, x8 b⟩ := by
         intro a b wa; induction wa with
         | nil => exact SimpleGraph.Reachable.refl _
         | @cons a₁ a₂ a₃ hadj _ ih =>
-          have hstep : (G.induce (Set.univ : Set V)).Adj ⟨a₁, Set.mem_univ a₁⟩ ⟨a₂, Set.mem_univ a₂⟩ := hadj
+          have hstep : (G.induce (q3 : Set V)).Adj ⟨a₁, x8 a₁⟩ ⟨a₂, x8 a₂⟩ := hadj
           exact hstep.reachable.trans ih
       exact hlift wx
     obtain ⟨P, hPpath, hPhead, hPlast, _, _⟩ :=
-      exists_shortest_path_in (Set.mem_univ u) (Set.mem_univ x) hreach_univ
+      exists_shortest_path_in (x8 u) (x8 x) hreach_univ
     -- `P = ... ++ [p, x]` where `x ∉ ... ++ [p]` and `G.Adj p x`, so `p ∈ {v, z, w}`!
     obtain ⟨A, last, hAl⟩ := exists_snoc hPpath.1
-    have hlastx : last = x := by rw [hAl, List.getLast?_concat] at hPlast; exact Option.some.inj hPlast
+    have hlastx : last = x := by rw [hAl, x0] at hPlast; exact xd hPlast
     subst last
     have hA_ne : A ≠ [] := by
       intro hnil; subst hnil; rw [hAl] at hPhead
-      simp only [List.nil_append, List.head?_cons, Option.some.injEq] at hPhead
+      simp only [xj, zw, zo] at hPhead
       exact hux hPhead.symm
     obtain ⟨A', p, rfl⟩ := exists_snoc hA_ne
     have hP_eq : P = (A' ++ [p]) ++ [x] := hAl
     have hx_notA : x ∉ A' ++ [p] := fun hx =>
-      (List.nodup_append.mp (hP_eq ▸ hPpath.2.1)).2.2 x hx x (by simp) rfl
+      (z2.mp (hP_eq ▸ hPpath.2.1)).2.2 x hx x (by simp) rfl
     have hA_ac : AdjChain G (A' ++ [p]) := adjChain_of_append_left (hP_eq ▸ hPpath.2.2)
     have hpx : G.Adj p x := by
       have h1 : P = A' ++ p :: [x] := by simp [hP_eq]
@@ -5800,24 +5808,24 @@ private lemma claim4_deg3_nb_not_cut {V : Type} [Fintype V] {G : SimpleGraph V}
         | cons a1 t ih =>
           cases t with
           | nil =>
-            intro a b ha hb; simp only [List.mem_singleton] at ha hb
+            intro a b ha hb; simp only [zi] at ha hb
             subst ha; subst hb; exact SimpleGraph.Reachable.refl _
           | cons a2 t' =>
-            have hxt : x ∉ a2 :: t' := fun h => hxL (List.mem_cons_of_mem a1 h)
+            have hxt : x ∉ a2 :: t' := fun h => hxL (zr a1 h)
             have hstep : (G.induce ({x}ᶜ : Set V)).Adj
-                ⟨a1, fun h => hxL (h ▸ List.mem_cons_self ..)⟩
-                ⟨a2, fun h => hxt (h ▸ List.mem_cons_self ..)⟩ := hL.1
+                ⟨a1, fun h => hxL (h ▸ zj ..)⟩
+                ⟨a2, fun h => hxt (h ▸ zj ..)⟩ := hL.1
             have hrq : ∀ q (hq : q ∈ a1 :: a2 :: t'),
                 (G.induce ({x}ᶜ : Set V)).Reachable
-                  ⟨a2, fun h => hxt (h ▸ List.mem_cons_self ..)⟩
+                  ⟨a2, fun h => hxt (h ▸ zj ..)⟩
                   ⟨q, fun h => hxL (h ▸ hq)⟩ := by
-              intro q hq; rw [List.mem_cons] at hq
+              intro q hq; rw [z7] at hq
               rcases hq with rfl | hq'; exact hstep.symm.reachable
-              exact ih hL.2 hxt a2 q (List.mem_cons_self ..) hq'
+              exact ih hL.2 hxt a2 q (zj ..) hq'
             intro a b ha hb; exact (hrq a ha).symm.trans (hrq b hb)
       exact hrl (A' ++ [p]) hA_ac hx_notA p u hpA huA
     have hp_nb : p ∈ nbhd G x := mem_nbhd.mpr (adj_symm hpx)
-    rw [hnbx] at hp_nb; simp only [Finset.mem_insert, Finset.mem_singleton] at hp_nb
+    rw [hnbx] at hp_nb; simp only [z1, z0] at hp_nb
     rcases hp_nb with rfl | rfl | rfl
     · exact Or.inl hreach_pu
     · exact Or.inl (hv_reach_z.trans hreach_pu)
@@ -5837,42 +5845,42 @@ private lemma claim4_deg3_nb_not_cut {V : Type} [Fintype V] {G : SimpleGraph V}
     exact ha.symm.trans hb
   · -- Otherwise `G - x` splits into `A` (containing `v, z`) and `B` (containing `w`) → contradiction!
     exfalso
-    let Sx : Finset V := Finset.univ.erase x
+    let Sx : Finset V := zh.erase x
     let A : Finset V := Sx.filter (fun u =>
       ∃ hux : u ≠ x, (G.induce ({x}ᶜ : Set V)).Reachable ⟨v, adj_ne hvx⟩ ⟨u, hux⟩)
     let B : Finset V := Sx \ A
-    have hA_sub : A ⊆ Sx := Finset.filter_subset _ _
+    have hA_sub : A ⊆ Sx := xo _ _
     have hdisjAB : Disjoint A B := disjoint_sdiff_self_right
-    have hunionAB : A ∪ B = Sx := Finset.union_sdiff_of_subset hA_sub
-    have hvA : v ∈ A := Finset.mem_filter.mpr
-      ⟨Finset.mem_erase.mpr ⟨adj_ne hvx, Finset.mem_univ v⟩, adj_ne hvx, SimpleGraph.Reachable.refl _⟩
-    have hzA : z ∈ A := Finset.mem_filter.mpr
-      ⟨Finset.mem_erase.mpr ⟨hzx, Finset.mem_univ z⟩, hzx, hv_reach_z⟩
-    have hwB : w ∈ B := Finset.mem_sdiff.mpr
-      ⟨Finset.mem_erase.mpr ⟨hwx, Finset.mem_univ w⟩, fun h => by
-        obtain ⟨_, _, hr⟩ := Finset.mem_filter.mp h; exact hvw_reach hr⟩
-    have hx_notA : x ∉ A := fun hx => (Finset.notMem_erase x Finset.univ) (hA_sub hx)
-    have hx_notB : x ∉ B := fun hx => (Finset.notMem_erase x Finset.univ) (Finset.sdiff_subset hx)
-    have hv_notB : v ∉ B := fun hv => Finset.disjoint_left.mp hdisjAB hvA hv
+    have hunionAB : A ∪ B = Sx := xe hA_sub
+    have hvA : v ∈ A := z8.mpr
+      ⟨z9.mpr ⟨adj_ne hvx, z6 v⟩, adj_ne hvx, SimpleGraph.Reachable.refl _⟩
+    have hzA : z ∈ A := z8.mpr
+      ⟨z9.mpr ⟨hzx, z6 z⟩, hzx, hv_reach_z⟩
+    have hwB : w ∈ B := zc.mpr
+      ⟨z9.mpr ⟨hwx, z6 w⟩, fun h => by
+        obtain ⟨_, _, hr⟩ := z8.mp h; exact hvw_reach hr⟩
+    have hx_notA : x ∉ A := fun hx => (zs x zh) (hA_sub hx)
+    have hx_notB : x ∉ B := fun hx => (zs x zh) (xh hx)
+    have hv_notB : v ∉ B := fun hv => z3.mp hdisjAB hvA hv
     have hnoAB : ∀ a ∈ A, ∀ b ∈ B, ¬ G.Adj a b := by
       intro a ha b hb hab
-      obtain ⟨_, hax, hra⟩ := Finset.mem_filter.mp ha
-      obtain ⟨hbSx, hbnot⟩ := Finset.mem_sdiff.mp hb
-      have hbx : b ≠ x := (Finset.mem_erase.mp hbSx).1
+      obtain ⟨_, hax, hra⟩ := z8.mp ha
+      obtain ⟨hbSx, hbnot⟩ := zc.mp hb
+      have hbx : b ≠ x := (z9.mp hbSx).1
       have hstep : (G.induce ({x}ᶜ : Set V)).Adj ⟨a, hax⟩ ⟨b, hbx⟩ := hab
-      exact hbnot (Finset.mem_filter.mpr ⟨hbSx, hbx, hra.trans hstep.reachable⟩)
+      exact hbnot (z8.mpr ⟨hbSx, hbx, hra.trans hstep.reachable⟩)
     have hyA : y ∈ A := by
-      have hySx : y ∈ Sx := Finset.mem_erase.mpr ⟨hxy.symm, Finset.mem_univ y⟩
-      rw [← hunionAB, Finset.mem_union] at hySx
+      have hySx : y ∈ Sx := z9.mpr ⟨hxy.symm, z6 y⟩
+      rw [← hunionAB, zd] at hySx
       exact hySx.resolve_right (fun hyB => hnoAB v hvA y hyB hvy)
     let Bx := insert x B
-    have hBx_card : Bx.card = B.card + 1 := Finset.card_insert_of_notMem hx_notB
-    have hcard_tot : A.card + B.card + 1 = Fintype.card V := by
-      have h1 := congrArg Finset.card hunionAB
-      rw [Finset.card_union_of_disjoint hdisjAB] at h1
-      have h2 : Sx.card + 1 = Fintype.card V := by
-        dsimp only [Sx]; rw [Finset.card_erase_of_mem (Finset.mem_univ x), Finset.card_univ]
-        have := Fintype.card_pos_iff.mpr ⟨x⟩; omega
+    have hBx_card : Bx.card = B.card + 1 := za hx_notB
+    have hcard_tot : A.card + B.card + 1 = z5 V := by
+      have h1 := congrArg xn hunionAB
+      rw [zb hdisjAB] at h1
+      have h2 : Sx.card + 1 = z5 V := by
+        dsimp only [Sx]; rw [zl (z6 x), x4]
+        have := xx.mpr ⟨x⟩; omega
       omega
     -- `H1 := restrictGraph G A`, `H2 := restrictGraph G Bx`, `Q1 := [v, x]`, `Q2 := [x, z]`!
     let H1 := restrictGraph G A
@@ -5886,28 +5894,28 @@ private lemma claim4_deg3_nb_not_cut {V : Type} [Fintype V] {G : SimpleGraph V}
       refine ⟨y, ⟨hvy, hvA, hyA⟩, ?_⟩
       intro u ⟨hvu, _, huA⟩
       have : u ∈ nbhd G v := mem_nbhd.mpr hvu
-      rw [hnbv] at this; simp only [Finset.mem_insert, Finset.mem_singleton] at this
+      rw [hnbv] at this; simp only [z1, z0] at this
       rcases this with rfl | rfl
       · exact absurd huA hx_notA
       · rfl
     have hH2_degx : deg H2 x = 1 := by
       rw [deg_eq_one_iff]
-      refine ⟨w, ⟨hxw, Finset.mem_insert_self x B, Finset.mem_insert_of_mem hwB⟩, ?_⟩
+      refine ⟨w, ⟨hxw, zm x B, ze hwB⟩, ?_⟩
       intro u ⟨hxu, _, huBx⟩
       have : u ∈ nbhd G x := mem_nbhd.mpr hxu
-      rw [hnbx] at this; simp only [Finset.mem_insert, Finset.mem_singleton] at this
+      rw [hnbx] at this; simp only [z1, z0] at this
       rcases this with rfl | rfl | rfl
-      · exfalso; simp only [Bx, Finset.mem_insert] at huBx
+      · exfalso; simp only [Bx, z1] at huBx
         rcases huBx with h | h; exact adj_ne hvx h; exact hv_notB h
-      · exfalso; simp only [Bx, Finset.mem_insert] at huBx
-        rcases huBx with h | h; exact hzx h; exact Finset.disjoint_left.mp hdisjAB hzA h
+      · exfalso; simp only [Bx, z1] at huBx
+        rcases huBx with h | h; exact hzx h; exact z3.mp hdisjAB hzA h
       · rfl
     have hH1_noTri : ¬ HasTriComp H1 := by
       rintro ⟨a, b, c, hT⟩
       have hv_notT : v ∉ ({a, b, c} : Finset V) := fun hvT => by
         have := deg_eq_two_of_isTriComp hT hvT; omega
       have hsubA : ∀ u ∈ ({a, b, c} : Finset V), u ∈ A := fun u hu => by
-        simp only [Finset.mem_insert, Finset.mem_singleton] at hu
+        simp only [z1, z0] at hu
         rcases hu with rfl | rfl | rfl
         · exact hT.1.2.2.2.1.2.1
         · exact hT.1.2.2.2.2.1.2.1
@@ -5927,50 +5935,50 @@ private lemma claim4_deg3_nb_not_cut {V : Type} [Fintype V] {G : SimpleGraph V}
         by_cases hqx : q = x
         · subst q
           have : u ∈ nbhd G x := mem_nbhd.mpr (adj_symm hq)
-          rw [hnbx] at this; simp only [Finset.mem_insert, Finset.mem_singleton] at this
+          rw [hnbx] at this; simp only [z1, z0] at this
           rcases this with rfl | rfl | rfl
           · exact absurd rfl huv
           · exact absurd rfl huz
-          · exact absurd hwB (Finset.disjoint_left.mp hdisjAB huA)
-        · have hqSx : q ∈ Sx := Finset.mem_erase.mpr ⟨hqx, Finset.mem_univ q⟩
-          rw [← hunionAB, Finset.mem_union] at hqSx
+          · exact absurd hwB (z3.mp hdisjAB huA)
+        · have hqSx : q ∈ Sx := z9.mpr ⟨hqx, z6 q⟩
+          rw [← hunionAB, zd] at hqSx
           exact hqSx.resolve_right (fun hqB => hnoAB u huA q hqB hq)
-      have hle : deg G u ≤ deg H1 u := Finset.card_le_card hnb_sub
+      have hle : deg G u ≤ deg H1 u := z4 hnb_sub
       omega
     have hH2_noTri : ¬ HasTriComp H2 := by
       refine no_triComp_restrict_deg1_and_one_exit (s₀ := w) huniq
-        (fun hv => by simp only [Bx, Finset.mem_insert] at hv; rcases hv with h | h; exact adj_ne hvx h; exact hv_notB h)
+        (fun hv => by simp only [Bx, z1] at hv; rcases hv with h | h; exact adj_ne hvx h; exact hv_notB h)
         (by omega : deg H2 x ≤ 1) ?_
       intro u huBx hux _ q huq
-      have huB : u ∈ B := by simp only [Bx, Finset.mem_insert] at huBx; exact huBx.resolve_left hux
+      have huB : u ∈ B := by simp only [Bx, z1] at huBx; exact huBx.resolve_left hux
       by_cases hqx : q = x
-      · exact hqx ▸ Finset.mem_insert_self x B
-      · have hqSx : q ∈ Sx := Finset.mem_erase.mpr ⟨hqx, Finset.mem_univ q⟩
-        rw [← hunionAB, Finset.mem_union] at hqSx
+      · exact hqx ▸ zm x B
+      · have hqSx : q ∈ Sx := z9.mpr ⟨hqx, z6 q⟩
+        rw [← hunionAB, zd] at hqSx
         rcases hqSx with hqA | hqB
         · exact absurd (adj_symm huq) (hnoAB q hqA u huB)
-        · exact Finset.mem_insert_of_mem hqB
+        · exact ze hqB
     have hA_ge2 : 2 ≤ A.card := by
       have hsub : ({v, z} : Finset V) ⊆ A := by
-        intro u hu; simp only [Finset.mem_insert, Finset.mem_singleton] at hu
+        intro u hu; simp only [z1, z0] at hu
         rcases hu with rfl | rfl; exact hvA; exact hzA
-      have := Finset.card_le_card hsub; rw [Finset.card_pair hzv.symm] at this; exact this
-    have hH1_lt : (noniso H1).card < Fintype.card V := by
+      have := z4 hsub; rw [x3 hzv.symm] at this; exact this
+    have hH1_lt : (noniso H1).card < z5 V := by
       have hsub : noniso H1 ⊆ A := fun u hu => (mem_noniso.mp hu).choose_spec.2.1
-      have := Finset.card_le_card hsub; omega
-    have hH2_lt : (noniso H2).card < Fintype.card V := by
+      have := z4 hsub; omega
+    have hH2_lt : (noniso H2).card < z5 V := by
       have hsub : noniso H2 ⊆ Bx := fun u hu => (mem_noniso.mp hu).choose_spec.2.1
-      have := Finset.card_le_card hsub; omega
+      have := z4 hsub; omega
     obtain ⟨Ps1, hPs1len, hPs1⟩ := obs1_subgraph_decomp ihN (is2Deg_mono (restrictGraph_le A) h2deg) hH1_noTri hH1_lt
     obtain ⟨Ps2, hPs2len, hPs2⟩ := obs1_subgraph_decomp ihN (is2Deg_mono (restrictGraph_le Bx) h2deg) hH2_noTri hH2_lt
     change Ps1.length ≤ (noniso H1).card / 2 at hPs1len
     change Ps2.length ≤ (noniso H2).card / 2 at hPs2len
     have hPs1_le : Ps1.length ≤ A.card / 2 := by
       have hsub : noniso H1 ⊆ A := fun u hu => (mem_noniso.mp hu).choose_spec.2.1
-      have := Finset.card_le_card hsub; omega
+      have := z4 hsub; omega
     have hPs2_le : Ps2.length ≤ (B.card + 1) / 2 := by
       have hsub : noniso H2 ⊆ Bx := fun u hu => (mem_noniso.mp hu).choose_spec.2.1
-      have := Finset.card_le_card hsub; omega
+      have := z4 hsub; omega
     have hH1_inf_Q1 : H1 ⊓ listGraph G Q1 = ⊥ := by
       ext p q; simp only [SimpleGraph.inf_adj, SimpleGraph.bot_adj, iff_false]
       rintro ⟨⟨_, hpA, hqA⟩, hQ'⟩
@@ -5978,14 +5986,14 @@ private lemma claim4_deg3_nb_not_cut {V : Type} [Fintype V] {G : SimpleGraph V}
       rw [Sym2.eq_iff] at hm
       rcases hm with ⟨_, rfl⟩ | ⟨rfl, _⟩; exact hx_notA hqA; exact hx_notA hpA
     have hnoR1 : ∀ u ∈ Q1.tail, ¬ H1.Reachable v u := by
-      intro u hu; simp only [Q1, List.tail_cons, List.mem_singleton] at hu; subst hu
+      intro u hu; simp only [Q1, xb, zi] at hu; subst hu
       exact not_reachable_of_closed (fun _ _ _ h => h.2.2) hvA hx_notA
     obtain ⟨Ps1', hPs1'len, hPs1'⟩ :=
       extend_deg1_endpoint (restrictGraph_le A) hPs1 hH1_degv hQ1 rfl hH1_inf_Q1 hnoR1
     have hz_notBx : z ∉ Bx := by
-      simp only [Bx, Finset.mem_insert]; rintro (h | h)
+      simp only [Bx, z1]; rintro (h | h)
       · exact hzx h
-      · exact Finset.disjoint_left.mp hdisjAB hzA h
+      · exact z3.mp hdisjAB hzA h
     have hH2_inf_Q2 : H2 ⊓ listGraph G Q2 = ⊥ := by
       ext p q; simp only [SimpleGraph.inf_adj, SimpleGraph.bot_adj, iff_false]
       rintro ⟨⟨_, hpBx, hqBx⟩, hQ'⟩
@@ -5993,8 +6001,8 @@ private lemma claim4_deg3_nb_not_cut {V : Type} [Fintype V] {G : SimpleGraph V}
       rw [Sym2.eq_iff] at hm
       rcases hm with ⟨_, rfl⟩ | ⟨rfl, _⟩; exact hz_notBx hqBx; exact hz_notBx hpBx
     have hnoR2 : ∀ u ∈ Q2.tail, ¬ H2.Reachable x u := by
-      intro u hu; simp only [Q2, List.tail_cons, List.mem_singleton] at hu; subst hu
-      exact not_reachable_of_closed (fun _ _ _ h => h.2.2) (Finset.mem_insert_self x B) hz_notBx
+      intro u hu; simp only [Q2, xb, zi] at hu; subst hu
+      exact not_reachable_of_closed (fun _ _ _ h => h.2.2) (zm x B) hz_notBx
     obtain ⟨Ps2', hPs2'len, hPs2'⟩ :=
       extend_deg1_endpoint (restrictGraph_le Bx) hPs2 hH2_degx hQ2 rfl hH2_inf_Q2 hnoR2
     have hD1 : HasDecomp (H1 ⊔ listGraph G Q1) (A.card / 2) := ⟨Ps1', by omega, hPs1'⟩
@@ -6002,17 +6010,17 @@ private lemma claim4_deg3_nb_not_cut {V : Type} [Fintype V] {G : SimpleGraph V}
     have hinf_all : (H1 ⊔ listGraph G Q1) ⊓ (H2 ⊔ listGraph G Q2) = ⊥ := by
       ext p q; simp only [SimpleGraph.inf_adj, SimpleGraph.sup_adj, SimpleGraph.bot_adj, iff_false]
       rintro ⟨(⟨_, hpA, hqA⟩ | h1), (⟨_, hpBx, hqBx⟩ | h2)⟩
-      · simp only [Bx, Finset.mem_insert] at hpBx
-        rcases hpBx with rfl | hpB; exact hx_notA hpA; exact Finset.disjoint_left.mp hdisjAB hpA hpB
+      · simp only [Bx, z1] at hpBx
+        rcases hpBx with rfl | hpB; exact hx_notA hpA; exact z3.mp hdisjAB hpA hpB
       · have hm : s(p, q) = s(x, z) := by simpa [Q2, listEdges] using h2.2
         rw [Sym2.eq_iff] at hm
         rcases hm with ⟨rfl, _⟩ | ⟨_, rfl⟩; exact hx_notA hpA; exact hx_notA hqA
       · have hm : s(p, q) = s(v, x) := by simpa [Q1, listEdges] using h1.2
         rw [Sym2.eq_iff] at hm
         rcases hm with ⟨rfl, _⟩ | ⟨_, rfl⟩
-        · simp only [Bx, Finset.mem_insert] at hpBx
+        · simp only [Bx, z1] at hpBx
           rcases hpBx with h | h; exact adj_ne hvx h; exact hv_notB h
-        · simp only [Bx, Finset.mem_insert] at hqBx
+        · simp only [Bx, z1] at hqBx
           rcases hqBx with h | h; exact adj_ne hvx h; exact hv_notB h
       · have hm1 : s(p, q) = s(v, x) := by simpa [Q1, listEdges] using h1.2
         have hm2 : s(p, q) = s(x, z) := by simpa [Q2, listEdges] using h2.2
@@ -6026,30 +6034,30 @@ private lemma claim4_deg3_nb_not_cut {V : Type} [Fintype V] {G : SimpleGraph V}
         by_cases hpx : p = x
         · subst p
           have : q ∈ nbhd G x := mem_nbhd.mpr hpq
-          rw [hnbx] at this; simp only [Finset.mem_insert, Finset.mem_singleton] at this
+          rw [hnbx] at this; simp only [z1, z0] at this
           rcases this with rfl | rfl | rfl
           · exact Or.inl (Or.inr ⟨hpq, by simp [Q1, listEdges, Sym2.eq_swap]⟩)
           · exact Or.inr (Or.inr ⟨hpq, by simp [Q2, listEdges]⟩)
-          · exact Or.inr (Or.inl ⟨hpq, Finset.mem_insert_self x B, Finset.mem_insert_of_mem hwB⟩)
+          · exact Or.inr (Or.inl ⟨hpq, zm x B, ze hwB⟩)
         · by_cases hqx : q = x
           · subst q
             have : p ∈ nbhd G x := mem_nbhd.mpr (adj_symm hpq)
-            rw [hnbx] at this; simp only [Finset.mem_insert, Finset.mem_singleton] at this
+            rw [hnbx] at this; simp only [z1, z0] at this
             rcases this with rfl | rfl | rfl
             · exact Or.inl (Or.inr ⟨hpq, by simp [Q1, listEdges]⟩)
             · exact Or.inr (Or.inr ⟨hpq, by simp [Q2, listEdges, Sym2.eq_swap]⟩)
-            · exact Or.inr (Or.inl ⟨hpq, Finset.mem_insert_of_mem hwB, Finset.mem_insert_self x B⟩)
+            · exact Or.inr (Or.inl ⟨hpq, ze hwB, zm x B⟩)
           · have hpAB : p ∈ A ∨ p ∈ B := by
-              have : p ∈ Sx := Finset.mem_erase.mpr ⟨hpx, Finset.mem_univ p⟩
-              rwa [← hunionAB, Finset.mem_union] at this
+              have : p ∈ Sx := z9.mpr ⟨hpx, z6 p⟩
+              rwa [← hunionAB, zd] at this
             have hqAB : q ∈ A ∨ q ∈ B := by
-              have : q ∈ Sx := Finset.mem_erase.mpr ⟨hqx, Finset.mem_univ q⟩
-              rwa [← hunionAB, Finset.mem_union] at this
+              have : q ∈ Sx := z9.mpr ⟨hqx, z6 q⟩
+              rwa [← hunionAB, zd] at this
             rcases hpAB with hpA | hpB <;> rcases hqAB with hqA | hqB
             · exact Or.inl (Or.inl ⟨hpq, hpA, hqA⟩)
             · exact absurd hpq (hnoAB p hpA q hqB)
             · exact absurd (adj_symm hpq) (hnoAB q hqA p hpB)
-            · exact Or.inr (Or.inl ⟨hpq, Finset.mem_insert_of_mem hpB, Finset.mem_insert_of_mem hqB⟩)
+            · exact Or.inr (Or.inl ⟨hpq, ze hpB, ze hqB⟩)
     have hcomb := hasDecomp_sup hinf_all hD1 hD2
     rw [hsup_all] at hcomb
     exact hnot (hasDecomp_mono_k (by omega) hcomb)
@@ -6057,12 +6065,12 @@ private lemma claim4_deg3_nb_not_cut {V : Type} [Fintype V] {G : SimpleGraph V}
 /-- **Final Case 1:** If a degree-3 neighbor `x` of `v` (not a cut vertex) has a neighbor `z ≠ v`
 with `deg G z = 3`, then `HasDecomp G (Fintype.card V / 2)`! -/
 private lemma final_case1 {V : Type} [Fintype V] {G : SimpleGraph V}
-    (ihN : IHAt (Fintype.card V)) (h2deg : Is2Deg G)
+    (ihN : IHAt (z5 V)) (h2deg : Is2Deg G)
     {v x y z : V} (huniq : ∀ u, u ≠ v → 3 ≤ deg G u)
     (hvx : G.Adj v x) (hvy : G.Adj v y) (hdv2 : deg G v = 2)
     (hdx3 : deg G x = 3) (hx_conn : (G.induce ({x}ᶜ : Set V)).Connected)
     (hxz : G.Adj x z) (hzv : z ≠ v) (hdz3 : deg G z = 3) :
-    HasDecomp G (Fintype.card V / 2) := by
+    HasDecomp G (z5 V / 2) := by
   have hzx : z ≠ x := (adj_ne hxz).symm
   obtain ⟨P', hP'path, hP'head, hP'last, hP'sub, hP'min⟩ :=
     exists_shortest_path_in hzx (adj_ne hvx) (hx_conn ⟨z, hzx⟩ ⟨v, adj_ne hvx⟩)
@@ -6072,17 +6080,17 @@ private lemma final_case1 {V : Type} [Fintype V] {G : SimpleGraph V}
     cases P' with
     | nil => simp at hP'head
     | cons a rest =>
-      simp only [List.head?_cons, Option.some.injEq] at hP'head; subst hP'head
+      simp only [zw, zo] at hP'head; subst hP'head
       cases rest with
       | nil => simp at hP'last; exact absurd hP'last hzv
       | cons b t => exact ⟨b, t, rfl⟩
   obtain ⟨A_p, v₁, hP'_snoc⟩ : ∃ A_p v₁, P' = A_p ++ [v₁, v] := by
     obtain ⟨A, last, hAl⟩ := exists_snoc hP'path.1
-    have hlv : last = v := by rw [hAl, List.getLast?_concat] at hP'last; exact Option.some.inj hP'last
+    have hlv : last = v := by rw [hAl, x0] at hP'last; exact xd hP'last
     subst hlv
     have hA_ne : A ≠ [] := by
       intro hnil; subst hnil; rw [hAl] at hP'head
-      simp only [List.nil_append, List.head?_cons, Option.some.injEq] at hP'head
+      simp only [xj, zw, zo] at hP'head
       exact hzv hP'head.symm
     obtain ⟨A_p, v₁, rfl⟩ := exists_snoc hA_ne
     exact ⟨A_p, v₁, by simpa using hAl⟩
@@ -6092,7 +6100,7 @@ private lemma final_case1 {V : Type} [Fintype V] {G : SimpleGraph V}
   obtain ⟨b₁, b₂, hb12, hb1x, hb2x, hzb1, hzb2, hnbz⟩ := deg3_nbhd_eq hdz3 (adj_symm hxz)
   have hz₁_or : z₁ = b₁ ∨ z₁ = b₂ := by
     have : z₁ ∈ nbhd G z := mem_nbhd.mpr hzz₁
-    rw [hnbz] at this; simp only [Finset.mem_insert, Finset.mem_singleton] at this
+    rw [hnbz] at this; simp only [z1, z0] at this
     exact this.resolve_left hz₁x
   obtain ⟨t, htx, htz₁, hzt⟩ : ∃ t : V, t ≠ x ∧ t ≠ z₁ ∧ G.Adj z t := by
     rcases hz₁_or with rfl | rfl
@@ -6102,7 +6110,7 @@ private lemma final_case1 {V : Type} [Fintype V] {G : SimpleGraph V}
     intro htP
     obtain ⟨t', ht'⟩ := shortest_path_head_nb hP'path hP'head hP'last hP'sub hP'min hzt htP
     rw [hP'_cons] at ht'
-    exact htz₁ (List.cons.inj (List.cons.inj ht').2).1.symm
+    exact htz₁ (x5 (x5 ht').2).1.symm
   -- `Q = [x, z]` (`G' = G \ listGraph G Q`, no triComp by `no_triComp_of_Q2`), `P = t :: (P' ++ [x])`!
   let Q : List V := [x, z]
   have hQ : IsPathList G Q := ⟨by simp [Q], by simp [Q, adj_ne hxz], ⟨hxz, trivial⟩⟩
@@ -6110,11 +6118,11 @@ private lemma final_case1 {V : Type} [Fintype V] {G : SimpleGraph V}
   let P : List V := t :: (P' ++ [x])
   have hP_G : IsPathList G P := by
     refine ⟨by simp [P], ?_, ?_⟩
-    · refine List.nodup_cons.mpr ⟨?_, ?_⟩
+    · refine zg.mpr ⟨?_, ?_⟩
       · simp [ht_not_P', htx]
-      · rw [List.nodup_append]
-        exact ⟨hP'path.2.1, List.nodup_singleton x, fun p hp q hq heq => by
-          simp only [List.mem_singleton] at hq; subst hq; exact hx_not_P' (heq ▸ hp)⟩
+      · rw [z2]
+        exact ⟨hP'path.2.1, x6 x, fun p hp q hq heq => by
+          simp only [zi] at hq; subst hq; exact hx_not_P' (heq ▸ hp)⟩
     · have h1 : AdjChain G (t :: P') := by rw [hP'_cons]; exact ⟨adj_symm hzt, hP'_cons ▸ hP'path.2.2⟩
       have hP2 : P = (t :: A_p ++ [v₁]) ++ v :: [x] := by simp [P, hP'_snoc]
       rw [hP2, adjChain_append_cons]
@@ -6140,11 +6148,11 @@ private lemma final_case1 {V : Type} [Fintype V] {G : SimpleGraph V}
       rw [h2, listEdges_append_cons] at heP
       have h3 : t :: A_p ++ [v₁] ++ [v] = t :: P' := by simp [hP'_snoc]
       rw [h3] at heP
-      simp only [List.mem_append, listEdges, List.mem_singleton] at heP
+      simp only [zf, listEdges, zi] at heP
       rcases heP with hL | hR
       · rw [hP'_cons] at hL
         change s(x, z) ∈ s(t, z) :: listEdges (z :: z₁ :: t_p) at hL
-        rw [List.mem_cons] at hL
+        rw [z7] at hL
         rcases hL with h | h; exact Or.inl h; exact Or.inr (Or.inl (by rwa [hP'_cons]))
       · exact Or.inr (Or.inr hR)
     rcases hP_split with heq | hmem | heq
@@ -6191,88 +6199,88 @@ private lemma final_case1 {V : Type} [Fintype V] {G : SimpleGraph V}
     change deg G'' x + deg (listGraph G' P) x = deg G' x at h2
     omega
   have hnoReach : ∀ u ∈ Q.tail, ¬ G''.Reachable x u := by
-    intro u hu; simp only [Q, List.tail_cons, List.mem_singleton] at hu; subst hu
+    intro u hu; simp only [Q, xb, zi] at hu; subst hu
     exact not_reachable_of_deg_zero hzx.symm hz0
   exact decomp_via_path_and_extend ihN h2deg hQ rfl hG'_noTri hP_G' hzv.symm hv0 hz0 hx1 hnoReach
 
 /-- **Final Case 2.1:** `deg G x = 3`, `deg G y = 3`, and neither `x` nor `y` has a deg-3
 neighbor other than `v`! -/
 private lemma final_case2_1 {V : Type} [Fintype V] {G : SimpleGraph V}
-    (hcard_gt : 3 < Fintype.card V) (ihN : IHAt (Fintype.card V)) (h2deg : Is2Deg G)
+    (hcard_gt : 3 < z5 V) (ihN : IHAt (z5 V)) (h2deg : Is2Deg G)
     {v x y : V} (huniq : ∀ u, u ≠ v → 3 ≤ deg G u)
     (hxy : x ≠ y) (hvx : G.Adj v x) (hvy : G.Adj v y) (hnbv : nbhd G v = {x, y})
     (hdv2 : deg G v = 2) (hdx3 : deg G x = 3) (hdy3 : deg G y = 3)
     (hno_x : ∀ z, G.Adj x z → z ≠ v → deg G z ≠ 3)
     (hno_y : ∀ z, G.Adj y z → z ≠ v → deg G z ≠ 3) :
-    HasDecomp G (Fintype.card V / 2) := by
+    HasDecomp G (z5 V / 2) := by
   have hnot_xy : ¬ G.Adj x y := fun h => hno_x y h (adj_ne hvy).symm hdy3
   -- `S := Finset.univ \ {v, x, y}` is nonempty since `3 < Fintype.card V`!
-  let S : Finset V := Finset.univ \ {v, x, y}
+  let S : Finset V := zh \ {v, x, y}
   have hSne : S.Nonempty := by
     have h3le : ({v, x, y} : Finset V).card ≤ 3 :=
-      le_trans (Finset.card_insert_le _ _) (Nat.succ_le_succ (le_trans (Finset.card_insert_le _ _) (by simp)))
+      le_trans (x1 _ _) (xr (le_trans (x1 _ _) (by simp)))
     have hcardS : 0 < S.card := by
-      have : S.card = (Finset.univ : Finset V).card - ({v, x, y} : Finset V).card := by
-        dsimp only [S]; rw [Finset.card_sdiff, Finset.inter_univ]
-      rw [Finset.card_univ] at this; omega
-    exact Finset.card_pos.mp hcardS
+      have : S.card = (zh : Finset V).card - ({v, x, y} : Finset V).card := by
+        dsimp only [S]; rw [qj, Finset.inter_univ]
+      rw [x4] at this; omega
+    exact zx.mp hcardS
   obtain ⟨z, hzS, hz_card⟩ := h2deg S hSne
-  have hzv : z ≠ v := fun h => (Finset.mem_sdiff.mp hzS).2 (by rw [h]; simp)
-  have hzx : z ≠ x := fun h => (Finset.mem_sdiff.mp hzS).2 (by rw [h]; simp)
-  have hzy : z ≠ y := fun h => (Finset.mem_sdiff.mp hzS).2 (by rw [h]; simp)
+  have hzv : z ≠ v := fun h => (zc.mp hzS).2 (by rw [h]; simp)
+  have hzx : z ≠ x := fun h => (zc.mp hzS).2 (by rw [h]; simp)
+  have hzy : z ≠ y := fun h => (zc.mp hzS).2 (by rw [h]; simp)
   have hnot_zv : ¬ G.Adj z v := fun h => by
     have : z ∈ nbhd G v := mem_nbhd.mpr (adj_symm h)
-    rw [hnbv] at this; simp only [Finset.mem_insert, Finset.mem_singleton] at this
+    rw [hnbv] at this; simp only [z1, z0] at this
     rcases this with rfl | rfl; exact hzx rfl; exact hzy rfl
   have hdz3 : 3 ≤ deg G z := huniq z hzv
   -- Every neighbor of `z` outside `S` is in `{x, y}`!
   have hsub_xy : nbhd G z ⊆ S.filter (G.Adj z) ∪ ({x, y} : Finset V) := by
     intro q hq; rw [mem_nbhd] at hq
-    simp only [Finset.mem_union, Finset.mem_filter, Finset.mem_insert, Finset.mem_singleton]
+    simp only [zd, z8, z1, z0]
     by_cases hqx : q = x; exact Or.inr (Or.inl hqx)
     by_cases hqy : q = y; exact Or.inr (Or.inr hqy)
     have hqv : q ≠ v := fun h => hnot_zv (h ▸ hq)
-    exact Or.inl ⟨Finset.mem_sdiff.mpr ⟨Finset.mem_univ q, by simp [hqv, hqx, hqy]⟩, hq⟩
+    exact Or.inl ⟨zc.mpr ⟨z6 q, by simp [hqv, hqx, hqy]⟩, hq⟩
   -- `z` MUST be adjacent to BOTH `x` and `y`!
   have hzx_adj : G.Adj z x := by
     by_contra hnox
     have hsub_y : nbhd G z ⊆ S.filter (G.Adj z) ∪ {y} := by
       intro q hq
       have := hsub_xy hq
-      simp only [Finset.mem_union, Finset.mem_filter, Finset.mem_insert, Finset.mem_singleton] at this ⊢
+      simp only [zd, z8, z1, z0] at this ⊢
       rcases this with h | rfl | rfl
       · exact Or.inl h
       · exact absurd (mem_nbhd.mp hq) hnox
       · exact Or.inr rfl
     have hle : deg G z ≤ (S.filter (G.Adj z)).card + 1 :=
-      le_trans (Finset.card_le_card hsub_y) (by simpa using Finset.card_union_le (S.filter (G.Adj z)) {y})
+      le_trans (z4 hsub_y) (by simpa using xa (S.filter (G.Adj z)) {y})
     have hdz_eq3 : deg G z = 3 := by omega
     have hzy_adj : G.Adj z y := by
       by_contra hnoy
       have hsub' : nbhd G z ⊆ S.filter (G.Adj z) := by
         intro q hq
-        have := hsub_y hq; simp only [Finset.mem_union, Finset.mem_singleton] at this
+        have := hsub_y hq; simp only [zd, z0] at this
         exact this.resolve_right (fun h => hnoy (h ▸ mem_nbhd.mp hq))
-      have := Finset.card_le_card hsub'; unfold deg at hdz3; omega
+      have := z4 hsub'; unfold deg at hdz3; omega
     exact hno_y z (adj_symm hzy_adj) hzv hdz_eq3
   have hzy_adj : G.Adj z y := by
     by_contra hnoy
     have hsub_x : nbhd G z ⊆ S.filter (G.Adj z) ∪ {x} := by
       intro q hq
       have := hsub_xy hq
-      simp only [Finset.mem_union, Finset.mem_filter, Finset.mem_insert, Finset.mem_singleton] at this ⊢
+      simp only [zd, z8, z1, z0] at this ⊢
       rcases this with h | rfl | rfl
       · exact Or.inl h
       · exact Or.inr rfl
       · exact absurd (mem_nbhd.mp hq) hnoy
     have hle : deg G z ≤ (S.filter (G.Adj z)).card + 1 :=
-      le_trans (Finset.card_le_card hsub_x) (by simpa using Finset.card_union_le (S.filter (G.Adj z)) {x})
+      le_trans (z4 hsub_x) (by simpa using xa (S.filter (G.Adj z)) {x})
     exact hno_x z (adj_symm hzx_adj) hzv (by omega)
   -- Pick the 3rd neighbor `w` of `x` (`nbhd G x = {v, z, w}`)!
   obtain ⟨u1, u2, hu12, hu1v, hu2v, hxu1, hxu2, hnbx0⟩ := deg3_nbhd_eq hdx3 (adj_symm hvx)
   have hz_or : z = u1 ∨ z = u2 := by
     have : z ∈ nbhd G x := mem_nbhd.mpr (adj_symm hzx_adj)
-    rw [hnbx0] at this; simp only [Finset.mem_insert, Finset.mem_singleton] at this
+    rw [hnbx0] at this; simp only [z1, z0] at this
     exact this.resolve_left hzv
   obtain ⟨w, hzw, hwv, hxw⟩ : ∃ w : V, z ≠ w ∧ w ≠ v ∧ G.Adj x w := by
     rcases hz_or with rfl | rfl
@@ -6335,7 +6343,7 @@ private lemma final_case2_1 {V : Type} [Fintype V] {G : SimpleGraph V}
     change deg G'' y + deg (listGraph G' P) y = deg G' y at h2
     omega
   have hnoReach : ∀ u ∈ Q.tail, ¬ G''.Reachable y u := by
-    intro u hu; simp only [Q, List.tail_cons, List.mem_cons, List.not_mem_nil, or_false] at hu
+    intro u hu; simp only [Q, xb, z7, zk, or_false] at hu
     rcases hu with rfl | rfl
     · exact not_reachable_of_deg_zero (adj_ne hvy).symm hv0
     · exact not_reachable_of_deg_zero hxy.symm hx0
@@ -6344,71 +6352,71 @@ private lemma final_case2_1 {V : Type} [Fintype V] {G : SimpleGraph V}
 /-- **Final Case 2.2:** `deg G x = 3`, `x` is not a cut vertex, `x` has no deg-3 neighbor other
 than `v`, and `4 ≤ deg G y`! -/
 private lemma final_case2_2 {V : Type} [Fintype V] {G : SimpleGraph V}
-    (ihN : IHAt (Fintype.card V)) (h2deg : Is2Deg G)
+    (ihN : IHAt (z5 V)) (h2deg : Is2Deg G)
     {v x y : V} (huniq : ∀ u, u ≠ v → 3 ≤ deg G u)
     (hxy : x ≠ y) (hvx : G.Adj v x) (hvy : G.Adj v y) (hnbv : nbhd G v = {x, y})
     (hdv2 : deg G v = 2) (hdx3 : deg G x = 3) (hdy4 : 4 ≤ deg G y)
     (hx_conn : (G.induce ({x}ᶜ : Set V)).Connected)
     (hno_x : ∀ z, G.Adj x z → z ≠ v → deg G z ≠ 3) :
-    HasDecomp G (Fintype.card V / 2) := by
+    HasDecomp G (z5 V / 2) := by
   -- Apply `Is2Deg G` to `S := Finset.univ \ {v, x}` (nonempty since `y ∈ S`)!
-  let S : Finset V := Finset.univ \ {v, x}
-  have hyS : y ∈ S := Finset.mem_sdiff.mpr ⟨Finset.mem_univ y, by simp [(adj_ne hvy).symm, hxy.symm]⟩
+  let S : Finset V := zh \ {v, x}
+  have hyS : y ∈ S := zc.mpr ⟨z6 y, by simp [(adj_ne hvy).symm, hxy.symm]⟩
   obtain ⟨a, haS, ha_card⟩ := h2deg S ⟨y, hyS⟩
-  have hav : a ≠ v := fun h => (Finset.mem_sdiff.mp haS).2 (by rw [h]; simp)
-  have hax : a ≠ x := fun h => (Finset.mem_sdiff.mp haS).2 (by rw [h]; simp)
+  have hav : a ≠ v := fun h => (zc.mp haS).2 (by rw [h]; simp)
+  have hax : a ≠ x := fun h => (zc.mp haS).2 (by rw [h]; simp)
   -- Must have `a = y` (else `¬ G.Adj a v`, so `deg G a = 3` and `G.Adj x a`, contradicting `hno_x`!)
   have hay : a = y := by
     by_contra hne
     have hnot_av : ¬ G.Adj a v := fun h => by
       have : a ∈ nbhd G v := mem_nbhd.mpr (adj_symm h)
-      rw [hnbv] at this; simp only [Finset.mem_insert, Finset.mem_singleton] at this
+      rw [hnbv] at this; simp only [z1, z0] at this
       rcases this with rfl | rfl; exact hax rfl; exact hne rfl
     have hsub : nbhd G a ⊆ S.filter (G.Adj a) ∪ {x} := by
       intro q hq; rw [mem_nbhd] at hq
-      simp only [Finset.mem_union, Finset.mem_filter, Finset.mem_singleton]
+      simp only [zd, z8, z0]
       by_cases hqx : q = x; exact Or.inr hqx
       have hqv : q ≠ v := fun h => hnot_av (h ▸ hq)
-      exact Or.inl ⟨Finset.mem_sdiff.mpr ⟨Finset.mem_univ q, by simp [hqv, hqx]⟩, hq⟩
+      exact Or.inl ⟨zc.mpr ⟨z6 q, by simp [hqv, hqx]⟩, hq⟩
     have hle : deg G a ≤ (S.filter (G.Adj a)).card + 1 :=
-      le_trans (Finset.card_le_card hsub) (by simpa using Finset.card_union_le (S.filter (G.Adj a)) {x})
+      le_trans (z4 hsub) (by simpa using xa (S.filter (G.Adj a)) {x})
     have hda3 : 3 ≤ deg G a := huniq a hav
     have hax_adj : G.Adj a x := by
       by_contra hnox
       have hsub' : nbhd G a ⊆ S.filter (G.Adj a) := by
-        intro q hq; have := hsub hq; simp only [Finset.mem_union, Finset.mem_singleton] at this
+        intro q hq; have := hsub hq; simp only [zd, z0] at this
         exact this.resolve_right (fun h => hnox (h ▸ mem_nbhd.mp hq))
-      have := Finset.card_le_card hsub'; unfold deg at hda3; omega
+      have := z4 hsub'; unfold deg at hda3; omega
     exact hno_x a (adj_symm hax_adj) hav (by omega)
   subst a
   -- Hence `deg G y = 4` AND `G.Adj x y`!
   have hsub_y : nbhd G y ⊆ S.filter (G.Adj y) ∪ ({v, x} : Finset V) := by
     intro q hq; rw [mem_nbhd] at hq
-    simp only [Finset.mem_union, Finset.mem_filter, Finset.mem_insert, Finset.mem_singleton]
+    simp only [zd, z8, z1, z0]
     by_cases hqv : q = v; exact Or.inr (Or.inl hqv)
     by_cases hqx : q = x; exact Or.inr (Or.inr hqx)
-    exact Or.inl ⟨Finset.mem_sdiff.mpr ⟨Finset.mem_univ q, by simp [hqv, hqx]⟩, hq⟩
+    exact Or.inl ⟨zc.mpr ⟨z6 q, by simp [hqv, hqx]⟩, hq⟩
   have hdy_eq4 : deg G y = 4 := by
     have hle : deg G y ≤ (S.filter (G.Adj y)).card + ({v, x} : Finset V).card :=
-      le_trans (Finset.card_le_card hsub_y) (Finset.card_union_le _ _)
-    rw [Finset.card_pair (adj_ne hvx)] at hle; omega
+      le_trans (z4 hsub_y) (xa _ _)
+    rw [x3 (adj_ne hvx)] at hle; omega
   have hxy_adj : G.Adj x y := by
     by_contra hnox
     have hsub' : nbhd G y ⊆ S.filter (G.Adj y) ∪ {v} := by
       intro q hq; have := hsub_y hq
-      simp only [Finset.mem_union, Finset.mem_filter, Finset.mem_insert, Finset.mem_singleton] at this ⊢
+      simp only [zd, z8, z1, z0] at this ⊢
       rcases this with h | rfl | rfl
       · exact Or.inl h
       · exact Or.inr rfl
       · exact absurd (adj_symm (mem_nbhd.mp hq)) hnox
     have hle : deg G y ≤ (S.filter (G.Adj y)).card + 1 :=
-      le_trans (Finset.card_le_card hsub') (by simpa using Finset.card_union_le (S.filter (G.Adj y)) {v})
+      le_trans (z4 hsub') (by simpa using xa (S.filter (G.Adj y)) {v})
     omega
   -- Pick the 3rd neighbor `z` of `x` (`nbhd G x = {v, y, z}`)!
   obtain ⟨u1, u2, hu12, hu1v, hu2v, hxu1, hxu2, hnbx0⟩ := deg3_nbhd_eq hdx3 (adj_symm hvx)
   have hy_or : y = u1 ∨ y = u2 := by
     have : y ∈ nbhd G x := mem_nbhd.mpr hxy_adj
-    rw [hnbx0] at this; simp only [Finset.mem_insert, Finset.mem_singleton] at this
+    rw [hnbx0] at this; simp only [z1, z0] at this
     exact this.resolve_left (adj_ne hvy).symm
   obtain ⟨z, hzy, hzv, hxz⟩ : ∃ z : V, z ≠ y ∧ z ≠ v ∧ G.Adj x z := by
     rcases hy_or with rfl | rfl
@@ -6421,11 +6429,11 @@ private lemma final_case2_2 {V : Type} [Fintype V] {G : SimpleGraph V}
   have hx_not_P' : x ∉ P' := fun hx => hP'sub x hx rfl
   obtain ⟨A_p, v₁, hP'_snoc⟩ : ∃ A_p v₁, P' = A_p ++ [v₁, v] := by
     obtain ⟨A, last, hAl⟩ := exists_snoc hP'path.1
-    have hlv : last = v := by rw [hAl, List.getLast?_concat] at hP'last; exact Option.some.inj hP'last
+    have hlv : last = v := by rw [hAl, x0] at hP'last; exact xd hP'last
     subst hlv
     have hA_ne : A ≠ [] := by
       intro hnil; subst hnil; rw [hAl] at hP'head
-      simp only [List.nil_append, List.head?_cons, Option.some.injEq] at hP'head
+      simp only [xj, zw, zo] at hP'head
       exact hzv hP'head.symm
     obtain ⟨A_p, v₁, rfl⟩ := exists_snoc hA_ne
     exact ⟨A_p, v₁, by simpa using hAl⟩
@@ -6434,7 +6442,7 @@ private lemma final_case2_2 {V : Type} [Fintype V] {G : SimpleGraph V}
       have h1 : P' = A_p ++ v₁ :: [v] := hP'_snoc
       exact ((adjChain_append_cons A_p v₁ [v]).mp (h1 ▸ hP'path.2.2)).2.1
     have : v₁ ∈ nbhd G v := mem_nbhd.mpr (adj_symm hv₁v)
-    rw [hnbv] at this; simp only [Finset.mem_insert, Finset.mem_singleton] at this
+    rw [hnbv] at this; simp only [z1, z0] at this
     rcases this with h1 | h2
     · exact absurd (by rw [hP'_snoc, ← h1]; simp : x ∈ P') hx_not_P'
     · exact h2
@@ -6442,7 +6450,7 @@ private lemma final_case2_2 {V : Type} [Fintype V] {G : SimpleGraph V}
   -- `A_p ≠ []` because `P'.head? = some z` and `z ≠ y`!
   have hAp_ne : A_p ≠ [] := by
     intro hnil; subst hnil; rw [hP'_snoc] at hP'head
-    simp only [List.nil_append, List.head?_cons, Option.some.injEq] at hP'head
+    simp only [xj, zw, zo] at hP'head
     exact hzy hP'head.symm
   obtain ⟨A_p', y₁, rfl⟩ := exists_snoc hAp_ne
   -- `Q = [y, x, v]` (`G' = G \ listGraph G Q`, no triComp by `no_triComp_of_Q3`) and `P = x :: P'`!
@@ -6457,11 +6465,11 @@ private lemma final_case2_2 {V : Type} [Fintype V] {G : SimpleGraph V}
     cases P' with
     | nil => simp at hP'head
     | cons a rest =>
-      simp only [List.head?_cons, Option.some.injEq] at hP'head; subst hP'head
+      simp only [zw, zo] at hP'head; subst hP'head
       exact ⟨rest, rfl⟩
   obtain ⟨restP, hP'_cons⟩ := hP'_head_eq
   have hP_G : IsPathList G P := by
-    refine ⟨by simp [P], List.nodup_cons.mpr ⟨hx_not_P', hP'path.2.1⟩, ?_⟩
+    refine ⟨by simp [P], zg.mpr ⟨hx_not_P', hP'path.2.1⟩, ?_⟩
     dsimp only [P]; rw [hP'_cons]; exact ⟨hxz, hP'_cons ▸ hP'path.2.2⟩
   have hP_G' : IsPathList (G \ listGraph G Q) P := by
     refine ⟨hP_G.1, hP_G.2.1, ?_⟩
@@ -6478,9 +6486,9 @@ private lemma final_case2_2 {V : Type} [Fintype V] {G : SimpleGraph V}
     refine haux P hP_G.2.2 (fun e heP heQ => ?_)
     have hP_split : e = s(x, z) ∨ e ∈ listEdges P' := by
       dsimp only [P] at heP; rw [hP'_cons] at heP
-      simp only [listEdges, List.mem_cons] at heP
+      simp only [listEdges, z7] at heP
       rcases heP with rfl | h; exact Or.inl rfl; exact Or.inr (by rwa [hP'_cons])
-    simp only [Q, listEdges, List.mem_cons, List.not_mem_nil, or_false] at heQ
+    simp only [Q, listEdges, z7, zk, or_false] at heQ
     rcases hP_split with rfl | heP'
     · rcases heQ with heq | heq <;> rw [Sym2.eq_iff] at heq
       · rcases heq with ⟨h, _⟩ | ⟨_, h⟩; exact hxy h; exact hzy h
@@ -6531,7 +6539,7 @@ private lemma final_case2_2 {V : Type} [Fintype V] {G : SimpleGraph V}
     change deg G'' y + deg (listGraph G' P) y = deg G' y at h2
     omega
   have hnoReach : ∀ u ∈ Q.tail, ¬ G''.Reachable y u := by
-    intro u hu; simp only [Q, List.tail_cons, List.mem_cons, List.not_mem_nil, or_false] at hu
+    intro u hu; simp only [Q, xb, z7, zk, or_false] at hu
     rcases hu with rfl | rfl
     · exact not_reachable_of_deg_zero hxy.symm hx0
     · exact not_reachable_of_deg_zero (adj_ne hvy).symm hv0
@@ -6541,23 +6549,23 @@ private lemma final_case2_2 {V : Type} [Fintype V] {G : SimpleGraph V}
 on `n` vertices decomposes into at most `n / 2` paths! -/
 private theorem theorem1_non_triangle :
     ∀ (n : ℕ) (V : Type) [Fintype V] (G : SimpleGraph V),
-      Fintype.card V = n → G.Connected → Is2Deg G → ¬ HasTriComp G →
+      z5 V = n → G.Connected → Is2Deg G → ¬ HasTriComp G →
       HasDecomp G (n / 2) := by
   intro n
-  induction n using Nat.strong_induction_on with
+  induction n using q7 with
   | h n ih =>
     intro V _ G hcard hconn h2deg hnoTri
     by_cases hle3 : n ≤ 3
     · rw [← hcard]
       exact base_le_three hconn hnoTri (by omega)
-    · have hgt3 : 3 < Fintype.card V := by omega
-      have ihN : IHAt (Fintype.card V) := fun W _ H hlt hWc hW2 hWnt =>
-        ih (Fintype.card W) (by omega) W H rfl hWc hW2 hWnt
+    · have hgt3 : 3 < z5 V := by omega
+      have ihN : IHAt (z5 V) := fun W _ H hlt hWc hW2 hWnt =>
+        ih (z5 W) (by omega) W H rfl hWc hW2 hWnt
       by_contra hnot
       rw [← hcard] at hnot
       -- Claim 1: unique vertex `v` of degree `≤ 2`
-      have huniv_ne : (Finset.univ : Finset V).Nonempty := Finset.univ_nonempty_iff.mpr hconn.nonempty
-      obtain ⟨v, _, hv_card⟩ := h2deg Finset.univ huniv_ne
+      have huniv_ne : (zh : Finset V).Nonempty := Finset.univ_nonempty_iff.mpr hconn.nonempty
+      obtain ⟨v, _, hv_card⟩ := h2deg zh huniv_ne
       have hdv_le2 : deg G v ≤ 2 := hv_card
       have huniq : ∀ u, u ≠ v → 3 ≤ deg G u := by
         intro u huv
@@ -6566,24 +6574,24 @@ private theorem theorem1_non_triangle :
       -- Connected with `|V| > 3` implies `deg G v ≥ 1`
       have hdv_pos : 1 ≤ deg G v := by
         have hex_ne : ∃ u : V, u ≠ v := by
-          have : 1 < (Finset.univ : Finset V).card := by rw [Finset.card_univ]; omega
+          have : 1 < (zh : Finset V).card := by rw [x4]; omega
           obtain ⟨a, _, b, _, hab⟩ := Finset.one_lt_card.mp this
           by_cases hav : a = v; exact ⟨b, hav ▸ hab.symm⟩; exact ⟨a, hav⟩
         obtain ⟨u, huv⟩ := hex_ne
         obtain ⟨w⟩ := hconn v u
         cases w with
         | nil => exact absurd rfl huv
-        | cons hadj _ => exact Finset.card_pos.mpr ⟨_, mem_nbhd.mpr hadj⟩
+        | cons hadj _ => exact zx.mpr ⟨_, mem_nbhd.mpr hadj⟩
       -- Claim 2: `deg G v ≠ 1`, hence `deg G v = 2`!
       have hdv_ne1 : deg G v ≠ 1 := claim2_no_pendant hgt3 h2deg ihN hnot huniq
       have hdv2 : deg G v = 2 := by omega
       -- `G - v` is 2-degenerate, so `v` has a neighbor `x` of degree 3!
-      have hne_Sv : (Finset.univ.erase v).Nonempty := by
-        have : 1 < (Finset.univ : Finset V).card := by rw [Finset.card_univ]; omega
-        exact Finset.card_pos.mp (by rw [Finset.card_erase_of_mem (Finset.mem_univ v)]; omega)
+      have hne_Sv : (zh.erase v).Nonempty := by
+        have : 1 < (zh : Finset V).card := by rw [x4]; omega
+        exact zx.mp (by rw [zl (z6 v)]; omega)
       obtain ⟨x, _, hvx, hdx3⟩ := exists_deg3_nb_in_set h2deg huniq hne_Sv
-        (Finset.notMem_erase v _) (Finset.notMem_erase v _) (fun a _ q _ => by
-          by_cases hqv : q = v; exact Or.inr hqv; exact Or.inl (Finset.mem_erase.mpr ⟨hqv, Finset.mem_univ q⟩))
+        (zs v _) (zs v _) (fun a _ q _ => by
+          by_cases hqv : q = v; exact Or.inr hqv; exact Or.inl (z9.mpr ⟨hqv, z6 q⟩))
       obtain ⟨y, hyx, hvy, hnbv⟩ := deg2_nbhd_eq hdv2 hvx
       -- Claim 4: `x` is not a cut vertex!
       have hx_conn := claim4_deg3_nb_not_cut hconn ihN h2deg hnot huniq hyx.symm hvx hvy hnbv hdx3
@@ -6596,7 +6604,7 @@ private theorem theorem1_non_triangle :
         by_cases hdy3 : deg G y = 3
         · -- Case 2.1: `deg G y = 3`! Apply Claim 4 & Case 1 symmetrically to `y`!
           have hnbv' : nbhd G v = {y, x} := by
-            rw [hnbv]; ext q; simp only [Finset.mem_insert, Finset.mem_singleton]; tauto
+            rw [hnbv]; ext q; simp only [z1, z0]; tauto
           have hy_conn := claim4_deg3_nb_not_cut hconn ihN h2deg hnot huniq hyx hvy hvx hnbv' hdy3
           have hno_y : ∀ z, G.Adj y z → z ≠ v → deg G z ≠ 3 := fun z hyz hzv hdz3 =>
             hnot (final_case1 ihN h2deg huniq hvy hvx hdv2 hdy3 hy_conn hyz hzv hdz3)
@@ -6613,7 +6621,7 @@ private theorem main_H1 : H1 := by
     obtain ⟨hD, hcard⟩ := tri_decomp_two hconn hT
     obtain ⟨m, hmle, hmdec⟩ := hasDecomp_to_hasPathDecomposition hD
     exact ⟨m, by omega, hmdec⟩
-  · have hD := theorem1_non_triangle (Fintype.card V) V G rfl hconn h2deg htri
+  · have hD := theorem1_non_triangle (z5 V) V G rfl hconn h2deg htri
     obtain ⟨m, hmle, hmdec⟩ := hasDecomp_to_hasPathDecomposition hD
     exact ⟨m, by omega, hmdec⟩
 

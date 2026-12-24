@@ -1,312 +1,284 @@
 import OMAStatements.S_mo_226484
 
-/-!
-An isolated atom carries the eigenvalue one. On the remaining convergent
-sequence the operator is half the backward shift. Geometric atom weights
-make that shift contractive in L¹, where truncated geometric sequences are
-approximate eigenvectors for every real spectral parameter in (0, 1).
--/
+open OMA.S_mo_226484
+open MeasureTheory Set Filter Topology ENNReal
 
-open MeasureTheory Filter Set
-open scoped ENNReal Topology
-
-namespace OMA.S_mo_226484
+namespace OMA.P_mo_226484
 
 noncomputable section
 
-private abbrev X := Unit ⊕ OnePoint ℕ
-private abbrev Cx := C(X, ℂ)
-private abbrev EndC := Cx →L[ℂ] Cx
+abbrev X := OnePoint ℕ
+instance : MeasurableSpace X := borel X
+instance : BorelSpace X := ⟨rfl⟩
+abbrev V := C(X, ℂ)
+abbrev pt (n : ℕ) : X := (n : OnePoint ℕ)
 
-local instance : MeasurableSpace X := borel X
-local instance : BorelSpace X := ⟨rfl⟩
+def D (n : ℕ) : V :=
+  OnePoint.continuousMapMkNat (fun k => if k = n then 1 else 0) 0 (by
+    apply tendsto_const_nhds.congr'
+    filter_upwards [eventually_gt_atTop n] with k hk
+    simp [ne_of_gt hk])
 
-private def point : X := Sum.inl ()
-private def tail (n : ℕ) : X := Sum.inr (n : OnePoint ℕ)
+@[simp] lemma D_fin (n k : ℕ) : D n (pt k) = if k = n then 1 else 0 := rfl
+@[simp] lemma D_inf (n : ℕ) : D n (OnePoint.infty : X) = 0 := rfl
 
-private def atom : ℕ → X
-  | 0 => point
-  | n + 1 => tail n
+def shift : C(X, X) := OnePoint.continuousMapMkNat (fun n => pt (n+1))
+  OnePoint.infty (by
+    have h := (OnePoint.continuous_iff_from_nat (id : X → X)).mp continuous_id
+    exact h.comp (tendsto_add_atTop_nat 1))
 
-private def q : ℝ≥0∞ := (2 : ℝ≥0∞)⁻¹
+def P : V →L[ℂ] V := (ContinuousMap.evalCLM ℂ (pt 0)).smulRight (D 0)
 
-private def μ : Measure X :=
-  Measure.sum fun n : ℕ => q ^ (n + 1) • Measure.dirac (atom n)
-
-private theorem integral_atoms (g : X → ℝ≥0∞) :
-    (∫⁻ x, g x ∂μ) = ∑' n : ℕ, q ^ (n + 1) * g (atom n) := by
-  simp [μ, lintegral_sum_measure, lintegral_smul_measure, smul_eq_mul]
-
-local instance : IsProbabilityMeasure μ := by
-  constructor
-  rw [← lintegral_one, integral_atoms]
-  simp [q, ENNReal.tsum_geometric_add_one]
-  exact ENNReal.inv_mul_cancel (by norm_num) (by simp)
-
-private abbrev J : Cx →L[ℂ] Lp ℂ 1 μ := ContinuousMap.toLp 1 μ ℂ
-
-private theorem coord_norm (f : Cx) :
-    ‖J f‖ = (∑' n : ℕ, q ^ (n + 1) * ‖f (atom n)‖ₑ).toReal := by
-  rw [Lp.norm_def, eLpNorm_congr_ae (ContinuousMap.coeFn_toLp (p := 1) (𝕜 := ℂ) μ f),
-    eLpNorm_one_eq_lintegral_enorm, integral_atoms]
-
-private theorem coord_ne_top (f : Cx) :
-    (∑' n : ℕ, q ^ (n + 1) * ‖f (atom n)‖ₑ) ≠ ∞ := by
-  rw [← integral_atoms (fun x => ‖f x‖ₑ), ← eLpNorm_one_eq_lintegral_enorm]
-  exact (f.memLp (p := 1) μ ℂ).eLpNorm_ne_top
-
-private theorem single_coord (f : Cx) (n : ℕ) :
-    (q ^ (n + 1) * ‖f (atom n)‖ₑ).toReal ≤ ‖J f‖ := by
-  rw [coord_norm]
-  exact ENNReal.toReal_mono (coord_ne_top f) (ENNReal.le_tsum n)
-
-private def paste (a : ℂ) (g : C(OnePoint ℕ, ℂ)) : Cx :=
-  ⟨Sum.elim (fun _ => a) g, continuous_sum_dom.mpr ⟨continuous_const, g.continuous⟩⟩
-
-private def shift : C(OnePoint ℕ, OnePoint ℕ) :=
-  ⟨OnePoint.map Nat.succ, by
-    apply (OnePoint.continuous_iff_from_nat _).2
-    have h := (OnePoint.continuous_iff_from_nat (id : OnePoint ℕ → OnePoint ℕ)).1 continuous_id
-    exact h.comp (tendsto_add_atTop_nat 1)⟩
-
-private def P : EndC :=
-  LinearMap.mkContinuous
-    { toFun f := paste (f point) 0
-      map_add' f g := by ext x; cases x <;> simp [paste]
-      map_smul' c f := by ext x; cases x <;> simp [paste] }
-    1 (by
-      intro f
-      simp only [one_mul]
-      apply (ContinuousMap.norm_le _ (norm_nonneg _)).mpr
-      intro x
-      cases x with
-      | inl u => exact f.norm_coe_le_norm point
-      | inr x => simp [paste])
-
-private def V : EndC :=
-  LinearMap.mkContinuous
-    { toFun f := paste 0 ((1 / 2 : ℂ) • f.comp ((⟨Sum.inr, continuous_inr⟩ : C(OnePoint ℕ, X)).comp shift))
-      map_add' f g := by ext x; cases x <;> simp [paste]
-      map_smul' c f := by
-        ext x
-        cases x with
-        | inl u => simp [paste]
-        | inr x => simp [paste]; ring }
-    (1 / 2) (by
-      intro f
-      apply (ContinuousMap.norm_le _ (by positivity)).mpr
-      intro x
-      cases x with
-      | inl u => simp [paste]
-      | inr x =>
-        change ‖(1 / 2 : ℂ) * f (Sum.inr (shift x))‖ ≤ _
-        rw [norm_mul, show ‖(1 / 2 : ℂ)‖ = 1 / 2 by norm_num]
-        exact mul_le_mul_of_nonneg_left (f.norm_coe_le_norm _) (by norm_num))
-
-private def T : EndC := P + V
-private def e : Cx := paste 1 0
-
-@[simp] private lemma P_left (f : Cx) (u : Unit) : P f (Sum.inl u) = f point := rfl
-@[simp] private lemma P_right (f : Cx) (x : OnePoint ℕ) : P f (Sum.inr x) = 0 := rfl
-@[simp] private lemma V_left (f : Cx) (u : Unit) : V f (Sum.inl u) = 0 := rfl
-@[simp] private lemma V_right (f : Cx) (x : OnePoint ℕ) :
-    V f (Sum.inr x) = (1 / 2 : ℂ) * f (Sum.inr (shift x)) := rfl
-@[simp] private lemma T_left (f : Cx) (u : Unit) : T f (Sum.inl u) = f point := by
-  simp [T]
-@[simp] private lemma T_right (f : Cx) (x : OnePoint ℕ) :
-    T f (Sum.inr x) = (1 / 2 : ℂ) * f (Sum.inr (shift x)) := by simp [T]
-@[simp] private lemma T_tail (f : Cx) (n : ℕ) :
-    T f (tail n) = (1 / 2 : ℂ) * f (tail (n + 1)) := by rw [tail, T_right]; rfl
-
-private theorem V_bound : ‖V‖ ≤ 1 / 2 :=
-  LinearMap.mkContinuous_norm_le _ (by norm_num) _
-
-private theorem positive_T (f : Cx) (hf : Nonnegative f) : Nonnegative (T f) := by
-  intro x
-  cases x with
-  | inl u => simpa using hf point
-  | inr x =>
-    obtain ⟨h₁, h₂⟩ := hf (Sum.inr (shift x))
-    have hh : (1 / 2 : ℂ) = ((1 / 2 : ℝ) : ℂ) := by norm_num
-    rw [T_right, hh]
-    simp [Complex.mul_re, Complex.mul_im, h₂, h₁]
-
-private theorem fixed_e : T e = e := by
-  ext x
-  cases x <;> simp [point, e, paste]
-
-private theorem fixed_line (f : Cx) (h : T f = f) : ∃ c : ℂ, f = c • e := by
-  have hV : V f = f - P f := by
-    have h' : P f + V f = f := h
-    apply eq_sub_iff_add_eq.mpr
-    simpa only [add_comm] using h'
-  have hVP : V (P f) = 0 := by ext x; cases x <;> simp
-  have hy : V (f - P f) = f - P f := by rw [map_sub, hVP, sub_zero, hV]
-  have hb := V.le_opNorm (f - P f)
-  rw [hy] at hb
-  have hh := mul_le_mul_of_nonneg_right V_bound (norm_nonneg (f - P f))
-  have hz : f - P f = 0 := norm_eq_zero.mp (by linarith [norm_nonneg (f - P f)])
-  refine ⟨f point, (sub_eq_zero.mp hz).trans ?_⟩
-  ext x
-  cases x <;> simp [e, paste]
-
-private theorem unit_projection (z : ℂ) (hz : z ≠ 0) (h1 : z ≠ 1) :
-    IsUnit ((1 : EndC) - z⁻¹ • P) := by
-  refine ⟨⟨_, (1 : EndC) + (z - 1)⁻¹ • P, ?_, ?_⟩, rfl⟩
-  all_goals
-    apply ContinuousLinearMap.ext
+def A : V →L[ℂ] V :=
+  (LinearMap.mkContinuous
+    { toFun := fun f => (1 / 2 : ℂ) • ((1 - D 0) * f.comp shift)
+      map_add' := by intros; ext x; simp [mul_add, mul_assoc]
+      map_smul' := by intros; ext x; simp; ring } (1/2) (by
     intro f
-    apply ContinuousMap.ext
+    apply (ContinuousMap.norm_le _ (by positivity)).mpr
     intro x
-    cases x with
-    | inl u =>
-      simp [point]
-      field_simp
-      ring
-    | inr x => simp
+    change ‖(1/2 : ℂ) * ((1 - D 0 x) * f (shift x))‖ ≤ _
+    refine OnePoint.rec ?_ (fun n => ?_) x
+    · simp only [D_inf, sub_zero, one_mul, norm_mul]
+      norm_num
+      linarith [f.norm_coe_le_norm (shift OnePoint.infty)]
+    · rw [D_fin]
+      split_ifs
+      · simp
+      · simp only [sub_zero, one_mul, norm_mul]
+        norm_num
+        linarith [f.norm_coe_le_norm (shift (pt n))]))
 
-private theorem spectral_gap (z : ℂ) (hz : z ∈ spectrum ℂ T) (h1 : z ≠ 1) :
-    ‖z‖ ≤ 1 / 2 := by
-  by_contra! h
-  have h0 : z ≠ 0 := by intro hz; rw [hz, norm_zero] at h; linarith
-  have hv : IsUnit (algebraMap ℂ EndC z - V) :=
-    spectrum.mem_resolventSet_iff.mp <|
-      spectrum.mem_resolventSet_of_norm_lt (a := V) (k := z) (V_bound.trans_lt h)
-  have heq : (algebraMap ℂ EndC z - V) * (1 - z⁻¹ • P) =
-      algebraMap ℂ EndC z - T := by
-    apply ContinuousLinearMap.ext
-    intro f
-    apply ContinuousMap.ext
-    intro x
-    cases x with
-    | inl u =>
-      simp [T, point, Algebra.algebraMap_eq_smul_one]
-      field_simp
-    | inr x => simp [T, Algebra.algebraMap_eq_smul_one]
-  exact spectrum.mem_iff.mp hz (heq ▸ hv.mul (unit_projection z h0 h1))
+def T : V →L[ℂ] V := P + A
 
-set_option maxHeartbeats 550000 in
-private theorem contract_J (f : Cx) : ‖J (T f)‖ ≤ ‖J f‖ := by
-  rw [coord_norm, coord_norm]
-  apply ENNReal.toReal_mono (coord_ne_top f)
-  have hsplit (g : ℕ → ℝ≥0∞) : (∑' n, g n) = g 0 + ∑' n, g (n + 1) :=
-    tsum_eq_zero_add' (show Summable (fun n : ℕ => g (n + 1)) from ENNReal.summable)
-  rw [hsplit (fun n => q ^ (n + 1) * ‖T f (atom n)‖ₑ),
-    hsplit (fun n => q ^ (n + 1) * ‖f (atom n)‖ₑ)]
-  apply add_le_add
-  · simp [atom, point]
-  · calc
-      (∑' n : ℕ, q ^ (n + 1 + 1) * ‖T f (atom (n + 1))‖ₑ) =
-          ∑' n : ℕ, q ^ (n + 1 + 1 + 1) * ‖f (atom (n + 1 + 1))‖ₑ := by
-        apply tsum_congr
-        intro n
-        simp only [atom, T_tail, enorm_mul, pow_succ]
-        have hq : ‖(1 / 2 : ℂ)‖ₑ = q := by
-          rw [← ofReal_norm]
-          norm_num [q, ENNReal.ofReal_div_of_pos]
-        rw [hq]
-        ac_rfl
-      _ ≤ ∑' n : ℕ, q ^ (n + 1 + 1) * ‖f (atom (n + 1))‖ₑ := by
-        exact ENNReal.tsum_comp_le_tsum_of_injective Nat.succ_injective _
+@[simp] lemma P_apply (f : V) (x : X) : P f x = f (pt 0) * D 0 x := rfl
+@[simp] lemma A_apply (f : V) (x : X) :
+    A f x = (1/2 : ℂ) * ((1 - D 0 x) * f (shift x)) := rfl
+@[simp] lemma shift_fin (n : ℕ) : shift (pt n) = pt (n+1) := rfl
+@[simp] lemma shift_inf : shift OnePoint.infty = OnePoint.infty := rfl
+@[simp] lemma T_zero (f : V) : T f (pt 0) = f (pt 0) := by simp [T]
+@[simp] lemma T_succ (f : V) (n : ℕ) : T f (pt (n+1)) = (1/2 : ℂ) * f (pt (n+2)) := by
+  simp [T, Nat.add_assoc]
+@[simp] lemma T_inf (f : V) : T f OnePoint.infty = (1/2 : ℂ) * f OnePoint.infty := by simp [T]
 
-private def S : Lp ℂ 1 μ →L[ℂ] Lp ℂ 1 μ :=
-  (J.toLinearMap.comp T.toLinearMap).extendOfNorm J.toLinearMap
+lemma norm_A : ‖A‖ ≤ 1/2 := LinearMap.mkContinuous_norm_le _ (by norm_num) _
 
-private theorem extend_J (f : Cx) : S (J f) = J (T f) := by
-  have hd : DenseRange J := ContinuousMap.toLp_denseRange (p := 1) ℂ μ ℂ (by simp)
-  exact LinearMap.extendOfNorm_eq hd ⟨1, fun f => by simpa using contract_J f⟩ f
-
-private def truncate (r : ℝ) (N : ℕ) : Cx :=
-  paste 0 (OnePoint.continuousMapMkNat
-    (fun n => if n ≤ N then (2 * (r : ℂ)) ^ n else 0) 0 (by
-      apply tendsto_const_nhds.congr'
-      filter_upwards [eventually_ge_atTop (N + 1)] with n hn
-      simp [show ¬ n ≤ N by omega]))
-
-@[simp] private theorem truncate_tail (r : ℝ) (N n : ℕ) :
-    truncate r N (tail n) = if n ≤ N then (2 * (r : ℂ)) ^ n else 0 := rfl
-
-private theorem residual (r : ℝ) (N n : ℕ) :
-    ((r : ℂ) • truncate r N - T (truncate r N)) (tail n) =
-      if n = N then (r : ℂ) * (2 * (r : ℂ)) ^ n else 0 := by
-  simp only [ContinuousMap.sub_apply, ContinuousMap.smul_apply, smul_eq_mul,
-    T_tail, truncate_tail]
-  rcases lt_trichotomy n N with h | rfl | h
-  · rw [if_pos (by omega : n ≤ N), if_pos (by omega : n + 1 ≤ N),
-      if_neg h.ne, pow_succ]
-    ring
+lemma PP : P * P = P := by ext f x; simp
+lemma AP : A * P = 0 := by
+  ext f x
+  refine OnePoint.rec ?_ (fun n => ?_) x
   · simp
-  · simp [show ¬ n ≤ N by omega, show ¬ n + 1 ≤ N by omega, h.ne']
+  · simp
 
-private theorem residual_norm (r : ℝ) (hr : 0 < r) (N : ℕ) :
-    ‖J ((r : ℂ) • truncate r N - T (truncate r N))‖ = (1 / 4) * r ^ (N + 1) := by
-  rw [coord_norm, tsum_eq_single (N + 1)]
-  · change (q ^ (N + 1 + 1) * ‖((r : ℂ) • truncate r N - T (truncate r N)) (tail N)‖ₑ).toReal = _
-    rw [residual, if_pos rfl]
-    simp only [ENNReal.toReal_mul, ENNReal.toReal_pow, toReal_enorm, norm_mul, norm_pow,
-      Complex.norm_real, Real.norm_of_nonneg hr.le, Complex.norm_ofNat]
-    have hq : q.toReal = 1 / 2 := by norm_num [q, ENNReal.toReal_inv]
-    rw [hq, show N + 1 + 1 = N + 2 by omega, pow_add, pow_succ r N]
-    calc
-      _ = (1 / 2 : ℝ) ^ 2 * r * (((1 / 2 : ℝ) ^ N) * (2 * r) ^ N) := by ring
-      _ = _ := by
-        rw [← mul_pow, show (1 / 2 : ℝ) * (2 * r) = r by ring]
-        ring
-  · intro n hn
-    cases n with
-    | zero => simp [atom, point, truncate, paste]
-    | succ n =>
-      change q ^ (n + 1 + 1) * ‖((r : ℂ) • truncate r N - T (truncate r N)) (tail n)‖ₑ = 0
-      rw [residual, if_neg (by omega : n ≠ N)]
-      simp
+lemma gap (z : ℂ) (hz : z ∈ spectrum ℂ T) (h1 : z ≠ 1) : ‖z‖ ≤ 1/2 := by
+  by_contra! h
+  have hz0 : z ≠ 0 := by intro he; norm_num [he] at h
+  rw [spectrum.mem_iff, Algebra.algebraMap_eq_smul_one] at hz
+  apply hz
+  have hu : IsUnit (z • (1 : V →L[ℂ] V) - A) := by
+    have hh : z ∈ resolventSet ℂ A :=
+      spectrum.mem_resolventSet_of_norm_lt (a := A) (norm_A.trans_lt h)
+    simpa [resolventSet, Algebra.algebraMap_eq_smul_one] using hh
+  let B : V →L[ℂ] V := 1 - z⁻¹ • P
+  let C : V →L[ℂ] V := 1 - (1-z)⁻¹ • P
+  have hc : -z⁻¹ - (1-z)⁻¹ + z⁻¹ * (1-z)⁻¹ = 0 := by
+    field_simp [hz0, sub_ne_zero.mpr (Ne.symm h1)]
+    ring
+  have hv : IsUnit B := by
+    refine ⟨⟨B, C, ?_, ?_⟩, rfl⟩
+    · dsimp [B,C]
+      simp only [sub_mul, mul_sub, one_mul, mul_one, smul_mul_assoc, mul_smul_comm,
+        PP, smul_sub, smul_smul]
+      calc
+        _ = 1 + (-z⁻¹ - (1-z)⁻¹ + z⁻¹ * (1-z)⁻¹) • P := by module
+        _ = 1 := by rw [hc, zero_smul, add_zero]
+    · dsimp [B,C]
+      simp only [sub_mul, mul_sub, one_mul, mul_one, smul_mul_assoc, mul_smul_comm,
+        PP, smul_sub, smul_smul]
+      calc
+        _ = 1 + (-z⁻¹ - (1-z)⁻¹ + z⁻¹ * (1-z)⁻¹) • P := by module
+        _ = 1 := by rw [hc, zero_smul, add_zero]
+  convert hu.mul hv using 1
+  dsimp [B]
+  simp only [T, mul_sub, mul_smul_comm, sub_mul, AP, mul_zero, sub_zero, smul_mul_assoc, one_mul,
+    mul_one, smul_smul, inv_mul_cancel₀ hz0, one_smul]
+  abel
 
-private theorem lower_norm (r : ℝ) (N : ℕ) : (1 / 4 : ℝ) ≤ ‖J (truncate r N)‖ := by
-  convert single_coord (truncate r N) 1 using 1
-  norm_num [atom, q, ENNReal.toReal_pow, ENNReal.toReal_inv]
+def w (n : ℕ) : ℝ≥0∞ := (2⁻¹ : ℝ≥0∞) ^ (n+1)
+def mu : Measure X := Measure.sum (fun n => w n • Measure.dirac (pt n))
+instance : IsProbabilityMeasure mu := ⟨by
+  simp [mu, Measure.sum_apply, w, ENNReal.tsum_geometric_add_one]
+  exact ENNReal.inv_mul_cancel (by norm_num) (by simp)⟩
 
-private theorem e_nonzero : J e ≠ 0 := by
-  intro h
-  have hb := single_coord e 0
-  rw [h, norm_zero] at hb
-  norm_num [atom, point, e, paste, q, ENNReal.toReal_inv] at hb
+lemma w_real (n : ℕ) : (w n).toReal = (1/2 : ℝ) ^ (n+1) := by
+  rw [w, ENNReal.toReal_pow, ENNReal.toReal_inv, ENNReal.toReal_ofNat, one_div]
 
-private theorem extension_spectrum (r : ℝ) (hr : 0 < r) (hr' : r < 1) :
-    (r : ℂ) ∈ spectrum ℂ S := by
-  rw [spectrum.mem_iff]
-  rintro ⟨U, hU⟩
-  let B : Lp ℂ 1 μ →L[ℂ] Lp ℂ 1 μ := ↑U⁻¹
-  have hb (N : ℕ) : (1 / 4 : ℝ) ≤ ‖B‖ * ((1 / 4) * r ^ (N + 1)) := by
-    let f := truncate r N
-    have ha : (U : Lp ℂ 1 μ →L[ℂ] Lp ℂ 1 μ) (J f) =
-        J ((r : ℂ) • f - T f) := by
-      rw [hU, Algebra.algebraMap_eq_smul_one, map_sub, map_smul, ← extend_J]
-      rfl
-    have hi : B (J ((r : ℂ) • f - T f)) = J f := by
-      rw [← ha]
-      change ((↑U⁻¹ : Lp ℂ 1 μ →L[ℂ] Lp ℂ 1 μ) * ↑U) (J f) = J f
-      simp
-    have hn := B.le_opNorm (J ((r : ℂ) • f - T f))
-    rw [hi, residual_norm r hr N] at hn
-    exact (lower_norm r N).trans hn
-  have hpow : Tendsto (fun N : ℕ => r ^ (N + 1)) atTop (𝓝 0) :=
-    (tendsto_pow_atTop_nhds_zero_of_lt_one hr.le hr').comp (tendsto_add_atTop_nat 1)
-  have ht : Tendsto (fun N : ℕ => ‖B‖ * ((1 / 4 : ℝ) * r ^ (N + 1))) atTop (𝓝 0) := by
-    have h₄ : Tendsto (fun _ : ℕ => (1 / 4 : ℝ)) atTop (𝓝 (1 / 4 : ℝ)) := tendsto_const_nhds
-    have hB : Tendsto (fun _ : ℕ => ‖B‖) atTop (𝓝 ‖B‖) := tendsto_const_nhds
-    simpa only [mul_zero] using hB.mul (h₄.mul hpow)
-  have hbad : (1 / 4 : ℝ) ≤ 0 := ge_of_tendsto ht (Eventually.of_forall hb)
-  norm_num at hbad
+abbrev L : V →L[ℂ] Lp ℂ 1 mu := ContinuousMap.toLp 1 mu ℂ
 
-private theorem counterexample : type_of% @OMA.S_mo_226484.main := by
-  refine ⟨X, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance, μ, inferInstance,
-    T, S, e, positive_T, ?_, fixed_e, e_nonzero, fixed_line, spectral_gap, contract_J,
-    extend_J, extension_spectrum⟩
-  intro x
-  cases x <;> simp [e, paste]
+lemma Lnorm (f : V) : ‖L f‖ = ∑' n, (w n).toReal * ‖f (pt n)‖ := by
+  rw [L1.norm_eq_integral_norm]
+  calc
+    _ = ∫ x, ‖f x‖ ∂mu := by
+      apply integral_congr_ae
+      filter_upwards [ContinuousMap.coeFn_toLp (𝕜 := ℂ) (p := 1) mu f] with x hx
+      rw [hx]
+    _ = _ := integral_sum_dirac (fun n => by simp [w])
+
+lemma summ (f : V) : Summable (fun n => (w n).toReal * ‖f (pt n)‖) :=
+  by
+  have h : Integrable f mu := f.continuous.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace f)
+  exact h.summable_of_dirac
+
+lemma contract (f : V) : ‖L (T f)‖ ≤ ‖L f‖ := by
+  rw [Lnorm, Lnorm, (summ (T f)).tsum_eq_zero_add, (summ f).tsum_eq_zero_add]
+  have hs : Summable (fun n => (w (n+1)).toReal * ‖f (pt (n+1))‖) :=
+    (summ f).comp_injective Nat.succ_injective
+  rw [hs.tsum_eq_zero_add]
+  simp only [T_zero, T_succ, norm_mul]
+  have hh (n : ℕ) : (w (n+1)).toReal * (‖(1/2 : ℂ)‖ * ‖f (pt (n+2))‖) =
+    (w (n+2)).toReal * ‖f (pt (n+2))‖ := by
+    rw [w_real, w_real, show n+2+1 = (n+1+1)+1 by omega, pow_succ]
+    norm_num
+    ring
+  simp_rw [hh]
+  have h : 0 ≤ (w 1).toReal * ‖f (pt 1)‖ := by positivity
+  linarith
+
+lemma dn (n : ℕ) : ‖L (D n)‖ = (w n).toReal := by
+  rw [Lnorm, tsum_eq_single n]
+  · simp
+  · intro k hk
+    simp [hk]
+
+def S : Lp ℂ 1 mu →L[ℂ] Lp ℂ 1 mu :=
+  (L.comp T).toLinearMap.extendOfNorm L.toLinearMap
+
+lemma dense : DenseRange L := ContinuousMap.toLp_denseRange ℂ mu ℂ (by simp)
+
+@[simp] lemma S_L (f : V) : S (L f) = L (T f) :=
+  LinearMap.extendOfNorm_eq dense ⟨1, by simpa using contract⟩ f
+
+lemma Td1 : T (D 1) = 0 := by
+  ext x
+  refine OnePoint.rec ?_ (fun n => ?_) x
+  · simp
+  · cases n <;> simp
+
+lemma Td (n : ℕ) : T (D (n+2)) = (1/2 : ℂ) • D (n+1) := by
+  ext x
+  refine OnePoint.rec ?_ (fun k => ?_) x
+  · simp
+  · cases k <;> simp [Nat.add_right_cancel_iff]
+
+lemma evbound (f : V) : ‖f (pt 1)‖ ≤ 4 * ‖L f‖ := by
+  rw [Lnorm]
+  have h := (summ f).le_tsum 1 (fun n _ => by positivity)
+  rw [w_real] at h
+  norm_num at h
+  linarith
+
+def E : Lp ℂ 1 mu →L[ℂ] ℂ :=
+  (ContinuousMap.evalCLM ℂ (pt 1) : V →L[ℂ] ℂ).toLinearMap.extendOfNorm L.toLinearMap
+
+lemma E_L (f : V) : E (L f) = f (pt 1) :=
+  LinearMap.extendOfNorm_eq dense ⟨4, evbound⟩ f
+
+
+lemma spec (r : ℝ) (hr : 0 < r) (hr1 : r < 1) : (r : ℂ) ∈ spectrum ℂ S := by
+  let a : ℕ → Lp ℂ 1 mu := fun n => ((2 : ℂ) * r)^n • L (D (n+1))
+  have ha : Summable a := by
+    apply Summable.of_norm
+    have hg : Summable (fun n : ℕ => r^n * (1/4 : ℝ)) :=
+      (summable_geometric_of_lt_one hr.le hr1).mul_right _
+    have hh (n : ℕ) : ‖a n‖ = r^n * (1/4 : ℝ) := by
+      simp [a, norm_smul, dn, w_real, norm_pow, norm_mul, Complex.norm_real,
+        abs_of_pos hr, mul_pow, pow_add]
+      have h : (2 : ℝ)⁻¹ ^ n * 2 ^ n = 1 := by rw [← mul_pow]; norm_num
+      ring_nf
+      rw [mul_assoc (r ^ n), h, mul_one]
+    simp_rw [hh]
+    exact hg
+  let g := ∑' n, a n
+  have hne : g ≠ 0 := by
+    intro hz
+    have h := congrArg E hz
+    change E (∑' n, a n) = E 0 at h
+    rw [map_zero, E.map_tsum ha, tsum_eq_single 0] at h
+    · simpa [a, E_L] using h
+    · intro n hn
+      simp [a, E_L, hn]
+  have he : S g = (r : ℂ) • g := by
+    change S (∑' n, a n) = (r : ℂ) • (∑' n, a n)
+    rw [S.map_tsum ha, (S.summable ha).tsum_eq_zero_add]
+    simp only [a, pow_zero, one_smul, S_L, Td1, map_zero, zero_add, map_smul, Td,
+      smul_smul]
+    simp_rw [pow_succ, mul_assoc]
+    rw [← show (ContinuousLinearMap.lsmul ℂ ℂ (r : ℂ)) (∑' n, a n) = (r : ℂ) • (∑' n, a n) from rfl]
+    rw [(ContinuousLinearMap.lsmul ℂ ℂ (r : ℂ)).map_tsum ha]
+    congr 1
+    funext n
+    simp only [ContinuousLinearMap.lsmul_apply, a, smul_smul]
+    congr 1
+    ring
+  rw [spectrum.mem_iff, Algebra.algebraMap_eq_smul_one]
+  intro hu
+  obtain ⟨u, hu⟩ := hu
+  have hg : (↑u : Lp ℂ 1 mu →L[ℂ] Lp ℂ 1 mu) g = 0 := by
+    rw [hu]
+    change (r : ℂ) • g - S g = 0
+    rw [he, sub_self]
+  apply hne
+  have hh := congrArg (fun v => (↑u⁻¹ : Lp ℂ 1 mu →L[ℂ] Lp ℂ 1 mu) v) hg
+  simpa [← ContinuousLinearMap.mul_apply] using hh
 
 end
 
-end OMA.S_mo_226484
+end OMA.P_mo_226484
 
-theorem OMA.solution : type_of% @OMA.S_mo_226484.main :=
-  OMA.S_mo_226484.counterexample
+open OMA.P_mo_226484
+
+theorem OMA.solution : type_of% @OMA.S_mo_226484.main := by
+  refine ⟨X, inferInstance, inferInstance, inferInstance, borel X, ⟨rfl⟩, mu, inferInstance,
+    T, S, D 0, ?_, ?_, ?_, ?_, ?_, gap, contract, S_L, spec⟩
+  · intro f hf x
+    refine OnePoint.rec ?_ (fun n => ?_) x
+    · rw [T_inf]
+      have h := hf OnePoint.infty
+      constructor
+      · norm_num [Complex.mul_re]
+        linarith [h.1]
+      · norm_num [Complex.mul_im, h.2]
+    · cases n with
+      | zero => simpa using hf (pt 0)
+      | succ n =>
+        have h := hf (pt (n+2))
+        rw [T_succ]
+        constructor
+        · norm_num [Complex.mul_re]
+          linarith [h.1]
+        · norm_num [Complex.mul_im, h.2]
+  · intro x
+    refine OnePoint.rec ?_ (fun n => ?_) x
+    · simp
+    · simp; split_ifs <;> norm_num
+  · ext x
+    refine OnePoint.rec ?_ (fun n => ?_) x
+    · simp
+    · cases n <;> simp
+  · intro h
+    have hh := dn 0
+    rw [h, norm_zero, w_real] at hh
+    norm_num at hh
+  · intro f hf
+    refine ⟨f (pt 0), ?_⟩
+    have h : A f = f - P f := by
+      change P f + A f = f at hf
+      exact eq_sub_of_add_eq (by simpa [add_comm] using hf)
+    have hA : A (P f) = 0 := by
+      simpa [ContinuousLinearMap.mul_apply] using congrArg (fun g : V →L[ℂ] V => g f) AP
+    have hfix : A (f - P f) = f - P f := by rw [map_sub, hA, sub_zero, h]
+    have hnorm := A.le_opNorm (f - P f)
+    rw [hfix] at hnorm
+    have hz : ‖f - P f‖ = 0 := le_antisymm (by linarith [mul_le_mul_of_nonneg_right norm_A (norm_nonneg (f - P f))]) (norm_nonneg _)
+    have := sub_eq_zero.mp (norm_eq_zero.mp hz)
+    exact this

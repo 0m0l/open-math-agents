@@ -1,6 +1,19 @@
 -- Credit: @MBimrose
 import OMAStatements.S_mo_130401
 import Mathlib
+open Algebra renaming trdeg → 𝒜,adjoin → 𝒥,subset_adjoin → 𝒱,adjoin_range_eq_range_aeval → 𝓁,smul_def → 𝓅,EssFiniteType → 𝓇,adjoin_le → 𝓐,adjoin_mono → 𝓾,transcendental_iff_not_isAlgebraic → 𝔣,ofId → 𝔤,adjoin_le_iff → 𝔥,adjoin_adjoin_coe_preimage → 𝔦
+open Algebra.FiniteType renaming adjoin_of_finite → 𝓓,iff_quotient_mvPolynomial → 𝔈
+open Algebra.IsAlgebraic renaming isAlgebraic → 𝒪
+open Algebra.TensorProduct renaming includeRight_apply → 𝒦,includeLeft_apply → 𝒩,lift → 𝒬,includeRight → 𝒯,includeLeft → 𝒰,lift_tmul → 𝒲,map → 𝒹,map_tmul → 𝓂,tmul_mul_tmul → 𝓏,lid → 𝓛,rid → 𝔂
+open Algebra.Transcendental renaming transcendental → 𝒽
+open Finset renaming mem_image_of_mem → 𝒻,mem_union_left → 𝒿,le_sup → 𝓉,univ → 𝓑,mem_union_right → 𝓙,mem_univ → 𝓚,mem_insert → 𝓪,sum_eq_single → 𝓽,induction_on → 𝔀,sum_attach → 𝔁,range → 𝔨,mem_range → 𝔩,coe_singleton → 𝔪
+open Function renaming Injective → 𝒞,comp_def → 𝓀,injective_id → 𝓵,comp_apply → 𝓹,Surjective → 𝓺,Bijective → 𝔢
+open Matrix renaming cons_val_zero → 𝓜,cons_val_one → 𝔧
+open MvPolynomial renaming aeval → 𝒢,aeval_X → 𝒾,eval → 𝓃,X → 𝓊,exists_rename_eq_of_vars_subset_range → 𝓋,map → 𝓍,rename → 𝓘,comp_aeval_apply → 𝓥,C_eq_algebraMap → 𝓦,mapEquiv_apply → 𝓧,C → 𝓩,aeval_rename → 𝓫,algHom_ext → 𝓯,mapEquiv → 𝓱,coeff_C → 𝓲,map_C → 𝓴,zeroLocus → 𝔎,vanishingIdeal → 𝔏,ringHom_ext → 𝔐,rename_X → 𝔑,mem_vanishingIdeal_iff → 𝔒,mem_range_map_iff_coeffs_subset → 𝔓,mem_coeffs_iff → 𝔔,constantCoeff → 𝔖,coeff → 𝔗,aeval_C → 𝔘
+open Nat renaming le_succ → 𝒵,zero_le → 𝓆,cast_succ → 𝓨,lt_succ_of_le → 𝓮,le_induction → 𝓰,cast_zero → 𝓷,strong_induction_on → 𝓼,add_comm → 𝔍
+open Polynomial renaming aeval_def → 𝒳,aeval → 𝒷,eval → 𝒸,notMem_support_iff → 𝓈,map_ne_zero_iff → 𝓌,mem_map_range → 𝓎,C → 𝓔,mapRingHom → 𝓖,X → 𝓢,natDegree_X_mul → 𝓬,X_dvd_iff → 𝓳,aeval_X → 𝓶,map_C → 𝔚,mapAlgEquiv → 𝔛,finite_setOfPred_isRoot → 𝔜,eval_zero → 𝔞,coe_mapAlgEquiv → 𝔟,algebraMap_apply → 𝔡
+open Set renaming mem_iUnion → 𝒴,range_comp → 𝒶,mem_insert_iff → 𝓒,singleton_subset_iff → 𝓗,mem_singleton_iff → 𝓠,countable_iUnion → 𝓣,mem_singleton → 𝓭,subset_sUnion_of_mem → 𝓸,range → 𝓻,mem_univ → 𝓿,subset_insert → 𝔅,subset_iUnion → 𝔇,finite_range → 𝔉,mem_insert → 𝔊
+
 
 -- Whole-target assembly of same-problem R1 helper proofs.  The target is
 -- OMA.S_mo_130401.main; none of H1, H2 or H3 proves that whole-target theorem.
@@ -33,10 +46,10 @@ theorem extend_basis_bijection {k K ι : Type} [Field k] [Field K] [Algebra k K]
   let Y := IntermediateField.adjoin k (range y)
   let e : X ≃ₐ[k] Y := hx.1.aevalEquivField.symm.trans hy.1.aevalEquivField
   have : Module.IsTorsionFree X K := .of_smul_eq_zero fun r a h => by
-    rw [Algebra.smul_def, mul_eq_zero] at h
+    rw [𝓅               , mul_eq_zero] at h
     exact h.imp (fun hr => (algebraMap X K).injective (by simpa using hr)) id
   have : Module.IsTorsionFree Y K := .of_smul_eq_zero fun r a h => by
-    rw [Algebra.smul_def, mul_eq_zero] at h
+    rw [𝓅               , mul_eq_zero] at h
     exact h.imp (fun hr => (algebraMap Y K).injective (by simpa using hr)) id
   have : IsAlgClosure X K := ⟨inferInstance, hx.isAlgebraic_field⟩
   have : IsAlgClosure Y K := ⟨inferInstance, hy.isAlgebraic_field⟩
@@ -49,11 +62,11 @@ theorem extend_basis_bijection {k K ι : Type} [Field k] [Field K] [Algebra k K]
         rw [IsAlgClosure.equivOfEquiv_algebraMap]
         exact congrArg (algebraMap Y K) (e.commutes a) }
   refine ⟨g, fun i => ?_⟩
-  let z := algebraMap (MvPolynomial ι k) (FractionRing (MvPolynomial ι k)) (MvPolynomial.X i)
+  let z := algebraMap (MvPolynomial ι k) (FractionRing (MvPolynomial ι k)) (𝓊              i)
   have hxz : ((hx.1.aevalEquivField z : X) : K) = x i := by
-    rw [AlgebraicIndependent.aevalEquivField_algebraMap_apply_coe, MvPolynomial.aeval_X]
+    rw [AlgebraicIndependent.aevalEquivField_algebraMap_apply_coe, 𝒾                   ]
   have hyz : ((hy.1.aevalEquivField z : Y) : K) = y i := by
-    rw [AlgebraicIndependent.aevalEquivField_algebraMap_apply_coe, MvPolynomial.aeval_X]
+    rw [AlgebraicIndependent.aevalEquivField_algebraMap_apply_coe, 𝒾                   ]
   rw [← hxz, ← hyz]
   change f (algebraMap X K (hx.1.aevalEquivField z)) =
     algebraMap Y K (hy.1.aevalEquivField z)
@@ -87,10 +100,10 @@ theorem exists_algEquiv_apply_of_transcendental {k K : Type} [Field k] [Field K]
 
 /-- Even positive transcendence degree suffices for the nontriviality condition in simplicity. -/
 theorem automorphism_nontrivial_of_trdeg_pos {k K : Type} [Field k] [Field K]
-    [Algebra k K] [IsAlgClosed K] (h : 0 < Algebra.trdeg k K) :
+    [Algebra k K] [IsAlgClosed K] (h : 0 < 𝒜             k K) :
     Nontrivial (K ≃ₐ[k] K) := by
   have := trdeg_ne_zero_iff.mp h.ne'
-  obtain ⟨a, ha⟩ := Algebra.Transcendental.transcendental (R := k) (A := K)
+  obtain ⟨a, ha⟩ := 𝒽                                     (R := k) (A := K)
   have hb : Transcendental k (a + 1) := by
     intro hAlg
     exact ha (by simpa using ((isAlgebraic_iff_isIntegral.mp hAlg).sub
@@ -105,12 +118,12 @@ theorem automorphism_nontrivial_of_trdeg_pos {k K : Type} [Field k] [Field K]
 /-- An extension of infinite transcendence degree stays transcendental after adjoining
 finitely many elements to the base. -/
 private theorem infinite_trdeg_over_adjoin {D K : Type} [Field D] [Field K] [Algebra D K]
-    (h : ℵ₀ ≤ Algebra.trdeg D K) (s : Finset K) :
-    ℵ₀ ≤ Algebra.trdeg (IntermediateField.adjoin D (s : Set K)) K := by
+    (h : ℵ₀ ≤ 𝒜             D K) (s : Finset K) :
+    ℵ₀ ≤ 𝒜             (IntermediateField.adjoin D (s : Set K)) K := by
   let E := IntermediateField.adjoin D (s : Set K)
-  have hE : Algebra.EssFiniteType D E :=
+  have hE : 𝓇                     D E :=
     IntermediateField.essFiniteType_iff.mpr ⟨s, rfl⟩
-  have hsmall : Algebra.trdeg D E < ℵ₀ := (finTrdeg_iff_trdeg (K := D) (L := E)).mp inferInstance
+  have hsmall : 𝒜             D E < ℵ₀ := (finTrdeg_iff_trdeg (K := D) (L := E)).mp inferInstance
   by_contra! hafter
   rw [← trdeg_add_eq (A := K) D E] at h
   exact (Cardinal.add_lt_aleph0 hsmall hafter).not_ge h
@@ -118,16 +131,16 @@ private theorem infinite_trdeg_over_adjoin {D K : Type} [Field D] [Field K] [Alg
 /-- A field automorphism which agrees with one slope modulo an intermediate field on
 transcendental elements is the identity when the remaining transcendence degree is infinite. -/
 theorem eq_one_of_affine_on_generics {k K : Type} [Field k] [Field K] [Algebra k K]
-    (D : IntermediateField k K) (hD : ℵ₀ ≤ Algebra.trdeg D K) (g : K ≃ₐ[k] K)
+    (D : IntermediateField k K) (hD : ℵ₀ ≤ 𝒜             D K) (g : K ≃ₐ[k] K)
     (m : D) (h : ∀ a : K, Transcendental D a → g a - (m : K) * a ∈ D) : g = 1 := by
   classical
   have pick (a : K) : ∃ x : K, Transcendental (IntermediateField.adjoin D {a}) x := by
-    have hd : ℵ₀ ≤ Algebra.trdeg (IntermediateField.adjoin D {a}) K := by
+    have hd : ℵ₀ ≤ 𝒜             (IntermediateField.adjoin D {a}) K := by
       have hp := infinite_trdeg_over_adjoin hD ({a} : Finset K)
-      rw [show (({a} : Finset K) : Set K) = {a} from Finset.coe_singleton a] at hp
+      rw [show (({a} : Finset K) : Set K) = {a} from 𝔪                    a] at hp
       exact hp
     have := trdeg_ne_zero_iff.mp (Cardinal.aleph0_pos.trans_le hd).ne'
-    exact Algebra.Transcendental.transcendental
+    exact 𝒽                                    
   have all (a : K) : g a - (m : K) * a ∈ D := by
     let E := IntermediateField.adjoin D {a}
     obtain ⟨x, hx⟩ := pick a
@@ -171,7 +184,7 @@ theorem eq_one_of_affine_on_generics {k K : Type} [Field k] [Field K] [Algebra k
 on the transcendental points, with intercepts in the intermediate field. -/
 def H1 : Prop :=
   ∀ (k K : Type) [Field k] [Field K] [Algebra k K] [IsAlgClosed k] [IsAlgClosed K]
-    (D : IntermediateField k K), IsAlgClosed D → ℵ₀ ≤ Algebra.trdeg D K →
+    (D : IntermediateField k K), IsAlgClosed D → ℵ₀ ≤ 𝒜             D K →
     ∀ g : K ≃ₐ[k] K, (∀ a : K, ¬ AlgebraicIndependent D ![a, g a]) →
       ∃ m : D, ∀ a : K, Transcendental D a → g a - (m : K) * a ∈ D
 
@@ -179,14 +192,14 @@ def H1 : Prop :=
 may have arbitrary cardinality. -/
 def H2 : Prop :=
   ∀ (k K : Type) [Field k] [Field K] [Algebra k K] [IsAlgClosed k] [IsAlgClosed K],
-    Algebra.trdeg k K = ℵ₀ → ∀ g : K ≃ₐ[k] K, (∀ D : IntermediateField k K, IsAlgClosed D → ℵ₀ ≤ Algebra.trdeg D K →
+    𝒜             k K = ℵ₀ → ∀ g : K ≃ₐ[k] K, (∀ D : IntermediateField k K, IsAlgClosed D → ℵ₀ ≤ 𝒜             D K →
       ∃ a : K, AlgebraicIndependent D ![a, g a]) →
       Subgroup.normalClosure ({g} : Set (K ≃ₐ[k] K)) = ⊤
 
 /-- Normal generation in uncountable relative transcendence degree. -/
 def H3 : Prop :=
   ∀ (k K : Type) [Field k] [Field K] [Algebra k K] [IsAlgClosed k] [IsAlgClosed K],
-    ℵ₀ < Algebra.trdeg k K → ∀ g : K ≃ₐ[k] K, (∀ D : IntermediateField k K, IsAlgClosed D → ℵ₀ ≤ Algebra.trdeg D K →
+    ℵ₀ < 𝒜             k K → ∀ g : K ≃ₐ[k] K, (∀ D : IntermediateField k K, IsAlgClosed D → ℵ₀ ≤ 𝒜             D K →
       ∃ a : K, AlgebraicIndependent D ![a, g a]) →
       Subgroup.normalClosure ({g} : Set (K ≃ₐ[k] K)) = ⊤
 
@@ -210,13 +223,13 @@ theorem tensor_mul_ne_zero {k A B : Type} [Field k] [CommRing A] [IsDomain A]
   let L' : (A ⊗[k] k) ≃ₗ[k] (Module.Basis.ofVectorSpaceIndex k A →₀ k) :=
     TensorProduct.equivFinsuppOfBasisLeft β
   let s (e : B →ₐ[k] k) : A ⊗[k] B →ₐ[k] A ⊗[k] k :=
-    Algebra.TensorProduct.map (AlgHom.id k A) e
+    𝒹                         (AlgHom.id k A) e
   have natural (e : B →ₐ[k] k) (z : A ⊗[k] B) (i : Module.Basis.ofVectorSpaceIndex k A) :
       L' (s e z) i = e (L z i) := by
     induction z using TensorProduct.induction_on with
     | zero => simp
     | tmul a b =>
-      simp only [L, L', s, Algebra.TensorProduct.map_tmul, AlgHom.id_apply,
+      simp only [L, L', s, 𝓂                             , AlgHom.id_apply,
         TensorProduct.equivFinsuppOfBasisLeft_apply_tmul_apply]
       exact (e.toLinearMap.map_smul _ _).symm
     | add z w hz hw => simp only [map_add, Finsupp.add_apply, hz, hw]
@@ -236,7 +249,7 @@ theorem tensor_mul_ne_zero {k A B : Type} [Field k] [CommRing A] [IsDomain A]
     rw [← natural, hz, map_zero, Finsupp.zero_apply]
   have hxs : s e x ≠ 0 := nonzero_spec (left_ne_zero_of_mul eprod)
   have hys : s e y ≠ 0 := nonzero_spec (right_ne_zero_of_mul eprod)
-  let r := Algebra.TensorProduct.rid k k A
+  let r := 𝔂                         k k A
   have hr {z : A ⊗[k] k} (hn : z ≠ 0) : r z ≠ 0 := fun h => hn (r.injective (h.trans r.map_zero.symm))
   intro hz
   have hs : s e x * s e y = 0 := by simpa only [map_mul, map_zero] using congrArg (s e) hz
@@ -252,20 +265,20 @@ open MvPolynomial
 /-- An affine domain over an algebraically closed field has enough scalar-valued points. -/
 theorem exists_point_ne_zero {k B σ : Type} [Field k] [IsAlgClosed k] [CommRing B]
     [IsDomain B] [Algebra k B] [Finite σ] (f : MvPolynomial σ k →ₐ[k] B)
-    (hf : Function.Surjective f) {b : B} (hb : b ≠ 0) :
+    (hf : 𝓺                   f) {b : B} (hb : b ≠ 0) :
     ∃ e : B →ₐ[k] k, e b ≠ 0 := by
   classical
   obtain ⟨p, hp⟩ := hf b
   let I := RingHom.ker f.toRingHom
   letI : I.IsPrime := RingHom.ker_isPrime f.toRingHom
-  have hnot : p ∉ MvPolynomial.vanishingIdeal k (MvPolynomial.zeroLocus k I) := by
+  have hnot : p ∉ 𝔏                           k (𝔎                      k I) := by
     rw [MvPolynomial.IsPrime.vanishingIdeal_zeroLocus]
     exact fun h => hb (hp.symm.trans (RingHom.mem_ker.mp h))
-  simp only [MvPolynomial.mem_vanishingIdeal_iff, not_forall] at hnot
+  simp only [𝔒                                  , not_forall] at hnot
   obtain ⟨x, hx, hpx⟩ := hnot
-  have hker : I ≤ RingHom.ker (MvPolynomial.aeval (R := k) x).toRingHom :=
+  have hker : I ≤ RingHom.ker (𝒢                  (R := k) x).toRingHom :=
     fun q hq => RingHom.mem_ker.mpr (hx q hq)
-  refine ⟨AlgHom.liftOfSurjective f hf (MvPolynomial.aeval x) hker, ?_⟩
+  refine ⟨AlgHom.liftOfSurjective f hf (𝒢                  x) hker, ?_⟩
   rw [← hp, AlgHom.liftOfSurjective_apply]
   exact hpx
 
@@ -276,12 +289,12 @@ namespace MO130401Alg
 /-- A nonzero kernel element in an algebraic domain would kill a nonzero scalar. -/
 theorem injective_of_algebraic {R S T : Type} [CommRing R] [CommRing S] [IsDomain S]
     [CommRing T] [Algebra R S] [Algebra.IsAlgebraic R S] (f : S →+* T)
-    (hf : Function.Injective (f.comp (algebraMap R S))) : Function.Injective f := by
+    (hf : 𝒞                  (f.comp (algebraMap R S))) : 𝒞                  f := by
   refine (RingHom.injective_iff_ker_eq_bot f).2 (eq_bot_iff.mpr ?_)
   intro x hx
   change x = 0
   by_contra hn
-  obtain ⟨r, hr, d, hd⟩ := (Algebra.IsAlgebraic.isAlgebraic (R := R) x).exists_nonzero_dvd
+  obtain ⟨r, hr, d, hd⟩ := (𝒪                               (R := R) x).exists_nonzero_dvd
     (mem_nonZeroDivisors_of_ne_zero hn)
   have hz : f x = 0 := RingHom.mem_ker.mp hx
   apply hr (hf (a₂ := 0) ?_)
@@ -296,7 +309,7 @@ namespace MO130401Glue
 theorem exists_point {k B : Type} [Field k] [IsAlgClosed k] [CommRing B]
     [IsDomain B] [Algebra k B] [Algebra.FiniteType k B] {b : B} (hb : b ≠ 0) :
     ∃ e : B →ₐ[k] k, e b ≠ 0 := by
-  obtain ⟨s, f, hf⟩ := (Algebra.FiniteType.iff_quotient_mvPolynomial (R := k) (S := B)).mp inferInstance
+  obtain ⟨s, f, hf⟩ := (𝔈                                            (R := k) (S := B)).mp inferInstance
   exact MO130401Points.exists_point_ne_zero f hf hb
 
 theorem domain_of_finiteType {k A B T : Type} [Field k] [IsAlgClosed k] [CommRing A]
@@ -313,20 +326,20 @@ theorem domain_of_finiteType {k A B T : Type} [Field k] [IsAlgClosed k] [CommRin
 theorem injective_on_aeval_range {k S T ι : Type} [CommRing k] [CommRing S] [CommRing T]
     [Algebra k S] [Algebra k T] (f : S →ₐ[k] T) (x : ι → S)
     (hi : AlgebraicIndependent k (f ∘ x)) :
-    Function.Injective (f.toRingHom.comp (algebraMap (MvPolynomial.aeval (R := k) x).range S)) := by
+    𝒞                  (f.toRingHom.comp (algebraMap (𝒢                  (R := k) x).range S)) := by
   intro a b hab
   obtain ⟨p, hp⟩ := a.property
   obtain ⟨q, hq⟩ := b.property
-  have hn : (MvPolynomial.aeval (R := k) (f ∘ x)) p = MvPolynomial.aeval (R := k) (f ∘ x) q := by
-    change (MvPolynomial.aeval (R := k) (fun i => f (x i))) p =
-      (MvPolynomial.aeval (R := k) (fun i => f (x i))) q
-    rw [← MvPolynomial.comp_aeval_apply x f p, ← MvPolynomial.comp_aeval_apply x f q]
-    change (MvPolynomial.aeval (R := k) x) p = (a : S) at hp
-    change (MvPolynomial.aeval (R := k) x) q = (b : S) at hq
+  have hn : (𝒢                  (R := k) (f ∘ x)) p = 𝒢                  (R := k) (f ∘ x) q := by
+    change (𝒢                  (R := k) (fun i => f (x i))) p =
+      (𝒢                  (R := k) (fun i => f (x i))) q
+    rw [← 𝓥                             x f p, ← 𝓥                             x f q]
+    change (𝒢                  (R := k) x) p = (a : S) at hp
+    change (𝒢                  (R := k) x) q = (b : S) at hq
     rw [hp, hq]
     exact hab
   exact Subtype.ext (hp.symm.trans ((congrArg (fun r : MvPolynomial ι k =>
-    MvPolynomial.aeval (R := k) x r) (hi hn)).trans hq))
+    𝒢                  (R := k) x r) (hi hn)).trans hq))
 
 end MO130401Glue
 
@@ -335,11 +348,11 @@ open Algebra.TensorProduct
 namespace MO130401TensorAlg
 
 theorem transfer {k A S : Type} [Field k] [CommRing A] [CommRing S]
-    [Algebra k A] [Algebra k S] (f : A →ₐ[k] S) (hf : Function.Injective f)
+    [Algebra k A] [Algebra k S] (f : A →ₐ[k] S) (hf : 𝒞                  f)
     (C : Subalgebra k A) (D : Subalgebra k S) (hCD : C.map f ≤ D)
     {a : A} (ha : IsAlgebraic C a) : IsAlgebraic D (f a) := by
   let j : C →ₐ[k] D := (f.comp C.val).codRestrict D (fun c => hCD ⟨c, c.property, rfl⟩)
-  have hj : Function.Injective j := fun c d h => Subtype.ext (hf (congrArg Subtype.val h))
+  have hj : 𝒞                  j := fun c d h => Subtype.ext (hf (congrArg Subtype.val h))
   exact IsAlgebraic.ringHom_of_comp_eq j f ha hj rfl
 
 theorem tensor_of_factors {k A B : Type} [Field k] [CommRing A] [Nontrivial A]
@@ -352,14 +365,14 @@ theorem tensor_of_factors {k A B : Type} [Field k] [CommRing A] [Nontrivial A]
     Algebra.IsAlgebraic D (A ⊗[k] B) := by
   let U := Subalgebra.algebraicClosure D (A ⊗[k] B)
   have hU : (⊤ : Subalgebra k (A ⊗[k] B)) ≤ U.restrictScalars k := by
-    rw [← adjoin_tmul_eq_top, Algebra.adjoin_le_iff]
+    rw [← adjoin_tmul_eq_top, 𝔥                    ]
     rintro _ ⟨a, b, rfl⟩
     have ha := transfer (includeLeft : A →ₐ[k] A ⊗[k] B)
       (includeLeft_injective (algebraMap k B).injective) CA D hA
-      (Algebra.IsAlgebraic.isAlgebraic (R := CA) a)
+      (𝒪                               (R := CA) a)
     have hb := transfer (includeRight : B →ₐ[k] A ⊗[k] B)
       (includeRight_injective (algebraMap k A).injective) CB D hB
-      (Algebra.IsAlgebraic.isAlgebraic (R := CB) b)
+      (𝒪                               (R := CB) b)
     have ha' : (includeLeft : A →ₐ[k] A ⊗[k] B) a ∈ U := ha
     have hb' : (includeRight : B →ₐ[k] A ⊗[k] B) b ∈ U := hb
     have hm := U.mul_mem ha' hb'
@@ -367,7 +380,7 @@ theorem tensor_of_factors {k A B : Type} [Field k] [CommRing A] [Nontrivial A]
     simpa only [includeLeft_apply, includeRight_apply, tmul_mul_tmul, mul_one, one_mul] using hm
   refine ⟨fun z => ?_⟩
   show z ∈ U
-  exact hU (show z ∈ (⊤ : Subalgebra k (A ⊗[k] B)) from Set.mem_univ z)
+  exact hU (show z ∈ (⊤ : Subalgebra k (A ⊗[k] B)) from 𝓿            z)
 
 end MO130401TensorAlg
 namespace MO130401Mul
@@ -376,28 +389,28 @@ open Algebra.TensorProduct
 
 theorem mulMap_injective {k K : Type} [Field k] [IsAlgClosed k] [Field K] [Algebra k K]
     (A B : Subalgebra k K) [Algebra.FiniteType k B] (a : A) (b : B)
-    [Algebra.IsAlgebraic (Algebra.adjoin k ({a} : Set A)) A]
-    [Algebra.IsAlgebraic (Algebra.adjoin k ({b} : Set B)) B]
-    (hi : AlgebraicIndependent k ![(a : K), (b : K)]) : Function.Injective (A.mulMap B) := by
+    [Algebra.IsAlgebraic (𝒥              k ({a} : Set A)) A]
+    [Algebra.IsAlgebraic (𝒥              k ({b} : Set B)) B]
+    (hi : AlgebraicIndependent k ![(a : K), (b : K)]) : 𝒞                  (A.mulMap B) := by
   let x : Fin 2 → A ⊗[k] B := ![a ⊗ₜ[k] (1 : B), (1 : A) ⊗ₜ[k] b]
-  let C := (MvPolynomial.aeval (R := k) x).range
+  let C := (𝒢                  (R := k) x).range
   letI : IsDomain (A ⊗[k] B) := MO130401Glue.domain_of_finiteType (A.mulMap B).toRingHom
-  have ha : (Algebra.adjoin k ({a} : Set A)).map
+  have ha : (𝒥              k ({a} : Set A)).map
       (includeLeft : A →ₐ[k] A ⊗[k] B) ≤ C := by
     rw [AlgHom.map_adjoin_singleton]
-    apply Algebra.adjoin_le
-    rw [Set.singleton_subset_iff]
-    exact ⟨MvPolynomial.X 0, MvPolynomial.aeval_X x 0⟩
-  have hb : (Algebra.adjoin k ({b} : Set B)).map
+    apply 𝓐                
+    rw [𝓗                       ]
+    exact ⟨𝓊              0, 𝒾                    x 0⟩
+  have hb : (𝒥              k ({b} : Set B)).map
       (includeRight : B →ₐ[k] A ⊗[k] B) ≤ C := by
     rw [AlgHom.map_adjoin_singleton]
-    apply Algebra.adjoin_le
-    rw [Set.singleton_subset_iff]
-    exact ⟨MvPolynomial.X 1, MvPolynomial.aeval_X x 1⟩
+    apply 𝓐                
+    rw [𝓗                       ]
+    exact ⟨𝓊              1, 𝒾                    x 1⟩
   letI : Algebra.IsAlgebraic C (A ⊗[k] B) := MO130401TensorAlg.tensor_of_factors _ _ C ha hb
   have hcomp : A.mulMap B ∘ x = ![(a : K), (b : K)] := by
     funext i
-    fin_cases i <;> simp [Function.comp_def, x]
+    fin_cases i <;> simp [𝓀                , x]
   exact MO130401Alg.injective_of_algebraic (R := C) (A.mulMap B).toRingHom
     (MO130401Glue.injective_on_aeval_range (A.mulMap B) x (hcomp ▸ hi))
 
@@ -408,17 +421,17 @@ namespace MO130401Factor
 open Set
 
 abbrev factor {k K : Type} [Field k] [Field K] [Algebra k K] (x y : K) :=
-  Algebra.adjoin k ({x, y} : Set K)
+  𝒥              k ({x, y} : Set K)
 
 def first {k K : Type} [Field k] [Field K] [Algebra k K] (x y : K) :
-    factor (k := k) x y := ⟨x, Algebra.subset_adjoin (by simp)⟩
+    factor (k := k) x y := ⟨x, 𝒱                     (by simp)⟩
 
 def second {k K : Type} [Field k] [Field K] [Algebra k K] (x y : K) :
-    factor (k := k) x y := ⟨y, Algebra.subset_adjoin (by simp)⟩
+    factor (k := k) x y := ⟨y, 𝒱                     (by simp)⟩
 
 theorem ordinate_algebraic {k K : Type} [Field k] [Field K] [Algebra k K]
     {x y : K} (hx : Transcendental k x) (h : ¬ AlgebraicIndependent k ![x, y]) :
-    IsAlgebraic (Algebra.adjoin k ({x} : Set K)) y := by
+    IsAlgebraic (𝒥              k ({x} : Set K)) y := by
   classical
   let v : Fin 2 → K := ![x, y]
   letI : Unique {i : Fin 2 // i ≠ (1 : Fin 2)} :=
@@ -433,7 +446,7 @@ theorem ordinate_algebraic {k K : Type} [Field k] [Field K] [Algebra k K]
       have hn : i ≠ 1 := hi
       fin_cases i <;> simp_all [v]
     · intro hz
-      have he := Set.mem_singleton_iff.mp hz
+      have he := 𝓠.mp                     hz
       exact ⟨0, by decide, he.symm⟩
   by_contra halg
   apply h
@@ -445,13 +458,13 @@ theorem ordinate_algebraic {k K : Type} [Field k] [Field K] [Algebra k K]
 
 theorem factor_algebraic {k K : Type} [Field k] [Field K] [Algebra k K]
     {x y : K} (hx : Transcendental k x) (h : ¬ AlgebraicIndependent k ![x, y]) :
-    Algebra.IsAlgebraic (Algebra.adjoin k ({first (k := k) x y} : Set (factor (k := k) x y)))
+    Algebra.IsAlgebraic (𝒥              k ({first (k := k) x y} : Set (factor (k := k) x y)))
       (factor (k := k) x y) := by
   let A := factor (k := k) x y
   let a := first (k := k) x y
   let b := second (k := k) x y
-  let C := Algebra.adjoin k ({a} : Set A)
-  let D := Algebra.adjoin k ({x} : Set K)
+  let C := 𝒥              k ({a} : Set A)
+  let D := 𝒥              k ({x} : Set K)
   have hem : C.map A.val = D := AlgHom.map_adjoin_singleton A.val a
   let e := (C.equivMapOfInjective A.val Subtype.val_injective).trans
     (Subalgebra.equivOfEq _ _ hem)
@@ -459,22 +472,22 @@ theorem factor_algebraic {k K : Type} [Field k] [Field K] [Algebra k K]
     e A.val e.surjective Subtype.val_injective rfl
   let U := Subalgebra.algebraicClosure C A
   have hU : (⊤ : Subalgebra k A) ≤ U.restrictScalars k := by
-    have hgen : Algebra.adjoin k (((↑) : A → K) ⁻¹' ({x,y} : Set K)) = ⊤ :=
-      Algebra.adjoin_adjoin_coe_preimage
+    have hgen : 𝒥              k (((↑) : A → K) ⁻¹' ({x,y} : Set K)) = ⊤ :=
+      𝔦                                 
     rw [← hgen]
-    apply Algebra.adjoin_le
+    apply 𝓐                
     intro z hz
     change (z : K) ∈ ({x,y} : Set K) at hz
     change z ∈ U
-    rcases Set.mem_insert_iff.mp hz with he | he
+    rcases 𝓒.mp                  hz with he | he
     · have hza : z = a := Subtype.ext he
       rw [hza]
-      exact isAlgebraic_algebraMap (A := A) (⟨a, Algebra.subset_adjoin (Set.mem_singleton a)⟩ : C)
-    · have hzb : z = b := Subtype.ext (Set.mem_singleton_iff.mp he)
+      exact isAlgebraic_algebraMap (A := A) (⟨a, 𝒱                     (𝓭                 a)⟩ : C)
+    · have hzb : z = b := Subtype.ext (𝓠.mp                     he)
       exact hzb ▸ hb
   refine ⟨fun z => ?_⟩
   show z ∈ U
-  exact hU (show z ∈ (⊤ : Subalgebra k A) from Set.mem_univ z)
+  exact hU (show z ∈ (⊤ : Subalgebra k A) from 𝓿            z)
 
 end MO130401Factor
 namespace MO130401Specialize
@@ -491,13 +504,13 @@ theorem shift_relation {k K : Type} [Field k] [IsAlgClosed k] [Field K] [Algebra
   let A := factor (k := k) x y
   let B := factor (k := k) u v
   letI : Algebra.FiniteType k B := .adjoin_of_finite (by simp : ({u, v} : Set K).Finite)
-  letI : Algebra.IsAlgebraic (Algebra.adjoin k ({first x y} : Set A)) A :=
+  letI : Algebra.IsAlgebraic (𝒥              k ({first x y} : Set A)) A :=
     factor_algebraic (by simpa using hi.transcendental 0) hxy
-  letI : Algebra.IsAlgebraic (Algebra.adjoin k ({first u v} : Set B)) B :=
+  letI : Algebra.IsAlgebraic (𝒥              k ({first u v} : Set B)) B :=
     factor_algebraic (by simpa using hi.transcendental 1) huv
   let m := A.mulMap B
-  have hm : Function.Injective m := MO130401Mul.mulMap_injective A B (first x y) (first u v) hi
-  let s : A ⊗[k] B →ₐ[k] K := productMap A.val ((Algebra.ofId k K).comp e)
+  have hm : 𝒞                  m := MO130401Mul.mulMap_injective A B (first x y) (first u v) hi
+  let s : A ⊗[k] B →ₐ[k] K := productMap A.val ((𝔤            k K).comp e)
   let l : A →ₐ[k] A ⊗[k] B := includeLeft
   let r : B →ₐ[k] A ⊗[k] B := includeRight
   let U : Fin 2 → A := ![first x y, second x y]
@@ -519,7 +532,7 @@ namespace MO130401Rel
 open Polynomial
 
 theorem irreducible_relation_dvd {R L : Type} [CommRing R] [IsDomain R]
-    [IsGCDMonoid R] [Field L] (f : R →+* L) (hf : Function.Injective f)
+    [IsGCDMonoid R] [Field L] (f : R →+* L) (hf : 𝒞                  f)
     (y : L) {p q : Polynomial R} (hp : Irreducible p)
     (hp0 : p.eval₂ f y = 0) (hq0 : q.eval₂ f y = 0) : p ∣ q := by
   have hdeg : p.natDegree ≠ 0 := by
@@ -553,31 +566,31 @@ open MvPolynomial
 noncomputable def bivar (D : Type) [Field D] :
     MvPolynomial (Fin 2) D ≃ₐ[D] Polynomial (Polynomial D) :=
   ((renameEquiv D (Equiv.swap (0 : Fin 2) 1)).trans (finSuccEquiv D 1)).trans
-    (Polynomial.mapAlgEquiv (uniqueAlgEquiv D (Fin 1)))
+    (𝔛                      (uniqueAlgEquiv D (Fin 1)))
 
 @[simp] theorem bivar_X_zero (D : Type) [Field D] :
-    bivar D (X 0) = Polynomial.C Polynomial.X := by
+    bivar D (X 0) = 𝓔            𝓢            := by
   have h : (1 : Fin 2) = (0 : Fin 1).succ := rfl
   simp only [bivar, AlgEquiv.trans_apply, renameEquiv_apply, rename_X, Equiv.swap_apply_left,
-    h, finSuccEquiv_X_succ, Polynomial.coe_mapAlgEquiv, Polynomial.map_C]
+    h, finSuccEquiv_X_succ, 𝔟                         , 𝔚               ]
   simp [uniqueAlgEquiv]
 
 @[simp] theorem bivar_X_one (D : Type) [Field D] :
-    bivar D (X 1) = Polynomial.X := by
+    bivar D (X 1) = 𝓢            := by
   simp [bivar, renameEquiv_apply, finSuccEquiv_X_zero]
 
 noncomputable def ev {D K : Type} [Field D] [Field K] [Algebra D K] (x y : K) :
     Polynomial (Polynomial D) →+* K :=
-  Polynomial.eval₂RingHom (Polynomial.aeval x).toRingHom y
+  Polynomial.eval₂RingHom (𝒷                x).toRingHom y
 
 theorem ev_bivar {D K : Type} [Field D] [Field K] [Algebra D K]
     (x y : K) (P : MvPolynomial (Fin 2) D) : ev (D := D) x y (bivar D P) = aeval ![x, y] P := by
   have h : (ev (D := D) x y).comp (bivar D).toRingEquiv.toRingHom = (aeval ![x, y]).toRingHom := by
-    apply MvPolynomial.ringHom_ext
+    apply 𝔐                       
     · intro r
       change ev x y (bivar D (C r)) = aeval ![x, y] (C r)
       rw [← algebraMap_eq, AlgEquiv.commutes]
-      simp [ev, Polynomial.algebraMap_apply]
+      simp [ev, 𝔡                          ]
     · intro i
       change ev x y (bivar D (X i)) = aeval ![x, y] (X i)
       have hi : i = 0 ∨ i = 1 := by fin_cases i <;> simp
@@ -588,7 +601,7 @@ theorem relation_dvd {D K : Type} [Field D] [Field K] [Algebra D K] {x y : K}
     (hx : Transcendental D x) {P Q : MvPolynomial (Fin 2) D} (hP : Irreducible P)
     (hP0 : aeval ![x, y] P = 0) (hQ0 : aeval ![x, y] Q = 0) : P ∣ Q := by
   apply (map_dvd_iff (bivar D)).mp
-  apply MO130401Rel.irreducible_relation_dvd (Polynomial.aeval x).toRingHom
+  apply MO130401Rel.irreducible_relation_dvd (𝒷                x).toRingHom
     (transcendental_iff_injective.mp hx) y ((MulEquiv.irreducible_iff (bivar D)).mpr hP)
   · exact (ev_bivar x y P).trans hP0
   · exact (ev_bivar x y Q).trans hQ0
@@ -597,7 +610,7 @@ theorem exists_irreducible_relation {D K : Type} [Field D] [Field K] [Algebra D 
     (h : ¬ AlgebraicIndependent D ![x, y]) :
     ∃ P : MvPolynomial (Fin 2) D, Irreducible P ∧ aeval ![x, y] P = 0 := by
   let e : MvPolynomial (Fin 2) D →ₐ[D] K := aeval ![x, y]
-  have he : ¬ Function.Injective e := by simpa only [algebraicIndependent_iff_injective_aeval] using h
+  have he : ¬ 𝒞                  e := by simpa only [algebraicIndependent_iff_injective_aeval] using h
   rw [injective_iff_map_eq_zero] at he
   push Not at he
   obtain ⟨P, hP0, hP⟩ := he
@@ -660,8 +673,8 @@ open Polynomial
 
 theorem affine_of_graph {D K : Type} [Field D] [Infinite D] [Field K] [Algebra D K]
     {x y : K} {P : MvPolynomial (Fin 2) D} (hP : Irreducible P)
-    (hP0 : MvPolynomial.aeval ![x, y] P = 0) {b m : D}
-    (hgraph : ∀ t : D, MvPolynomial.eval ![t, b + m * t] P = 0) :
+    (hP0 : 𝒢                  ![x, y] P = 0) {b m : D}
+    (hgraph : ∀ t : D, 𝓃                 ![t, b + m * t] P = 0) :
     y = algebraMap D K b + algebraMap D K m * x := by
   let G : Polynomial D := C b + C m * X
   let H := bivar D P
@@ -686,8 +699,8 @@ theorem affine_of_graph {D K : Type} [Field D] [Infinite D] [Field K] [Algebra D
 
 theorem affine_of_parametric {D K : Type} [Field D] [Infinite D] [Field K] [Algebra D K]
     {x y : K} {P : MvPolynomial (Fin 2) D} (hP : Irreducible P)
-    (hP0 : MvPolynomial.aeval ![x, y] P = 0) (a v : Fin 2 → D) (hv : v 0 ≠ 0)
-    (ha : ∀ t : D, MvPolynomial.eval (fun i => a i + t * v i) P = 0) :
+    (hP0 : 𝒢                  ![x, y] P = 0) (a v : Fin 2 → D) (hv : v 0 ≠ 0)
+    (ha : ∀ t : D, 𝓃                 (fun i => a i + t * v i) P = 0) :
     ∃ b : D, y = algebraMap D K b + algebraMap D K (v 1 / v 0) * x := by
   let m := v 1 / v 0
   let b := a 1 - m * a 0
@@ -717,14 +730,14 @@ open MvPolynomial
 restriction. The samples need not exhaust the coefficient field. -/
 theorem eval_affine_of_infinite {F : Type*} [Field F] {ι : Type*}
     (P : MvPolynomial ι F) (a v : ι → F) (s : Set F) (hs : s.Infinite)
-    (h : ∀ t ∈ s, MvPolynomial.eval (fun i => a i + t * v i) P = 0) :
-    ∀ t : F, MvPolynomial.eval (fun i => a i + t * v i) P = 0 := by
+    (h : ∀ t ∈ s, 𝓃                 (fun i => a i + t * v i) P = 0) :
+    ∀ t : F, 𝓃                 (fun i => a i + t * v i) P = 0 := by
   let Q : Polynomial F := aeval
-    (fun i => Polynomial.C (a i) + Polynomial.X * Polynomial.C (v i)) P
-  have hQ (t : F) : Polynomial.eval t Q = MvPolynomial.eval (fun i => a i + t * v i) P := by
-    change (Polynomial.aeval t) Q = _
-    let L : MvPolynomial ι F →ₐ[F] F := (Polynomial.aeval t).comp
-      (aeval (fun i => Polynomial.C (a i) + Polynomial.X * Polynomial.C (v i)))
+    (fun i => 𝓔            (a i) + 𝓢            * 𝓔            (v i)) P
+  have hQ (t : F) : 𝒸               t Q = 𝓃                 (fun i => a i + t * v i) P := by
+    change (𝒷                t) Q = _
+    let L : MvPolynomial ι F →ₐ[F] F := (𝒷                t).comp
+      (aeval (fun i => 𝓔            (a i) + 𝓢            * 𝓔            (v i)))
     have heq : L = aeval (fun i => a i + t * v i) := by
       ext i
       simp [L]
@@ -734,10 +747,10 @@ theorem eval_affine_of_infinite {F : Type*} [Field F] {ι : Type*}
     rfl
   have hz : Q = 0 := by
     by_contra hn
-    exact (Polynomial.finite_setOfPred_isRoot hn).not_infinite
-      (hs.mono fun t ht => by change Polynomial.eval t Q = 0; rw [hQ, h t ht])
+    exact (𝔜                                  hn).not_infinite
+      (hs.mono fun t ht => by change 𝒸               t Q = 0; rw [hQ, h t ht])
   intro t
-  rw [← hQ, hz, Polynomial.eval_zero]
+  rw [← hQ, hz, 𝔞                   ]
 
 end MO130401Line
 
@@ -848,29 +861,29 @@ theorem pair_independent {D K : Type} [Field D] [Field K] [Algebra D K]
       have hn : i ≠ 1 := hi
       fin_cases i <;> simp_all [v]
     · intro hz
-      exact ⟨0, by decide, (Set.mem_singleton_iff.mp hz).symm⟩
+      exact ⟨0, by decide, (𝓠.mp                     hz).symm⟩
   change AlgebraicIndependent D v
   apply (AlgebraicIndependent.iff_transcendental_adjoin_image (x := v) (1 : Fin 2)).mpr
   refine ⟨algebraicIndependent_unique_type_iff.mpr hx, ?_⟩
   rw [hv]
-  exact hy.of_tower_top_of_subalgebra_le (Algebra.adjoin_le (S := (IntermediateField.adjoin D {x}).toSubalgebra)
+  exact hy.of_tower_top_of_subalgebra_le (𝓐                 (S := (IntermediateField.adjoin D {x}).toSubalgebra)
     (by simpa using IntermediateField.mem_adjoin_of_mem D (show x ∈ ({x} : Set K) by simp)))
 
 theorem exists_bridge {D K : Type} [Field D] [Field K] [Algebra D K]
-    (h : ℵ₀ ≤ Algebra.trdeg D K) {x u : K}
+    (h : ℵ₀ ≤ 𝒜             D K) {x u : K}
     (hx : Transcendental D x) (hu : Transcendental D u) :
     ∃ z : K, AlgebraicIndependent D ![x, z] ∧ AlgebraicIndependent D ![u, z] := by
   classical
   let E := IntermediateField.adjoin D ({x, u} : Set K)
-  haveI : Algebra.EssFiniteType D E :=
+  haveI : 𝓇                     D E :=
     IntermediateField.essFiniteType_iff.mpr ⟨{x, u}, by simp [E]⟩
-  have hsmall : Algebra.trdeg D E < ℵ₀ := (finTrdeg_iff_trdeg (K := D) (L := E)).mp inferInstance
-  have hafter : ℵ₀ ≤ Algebra.trdeg E K := by
+  have hsmall : 𝒜             D E < ℵ₀ := (finTrdeg_iff_trdeg (K := D) (L := E)).mp inferInstance
+  have hafter : ℵ₀ ≤ 𝒜             E K := by
     by_contra! hafter
     rw [← trdeg_add_eq (A := K) D E] at h
     exact (Cardinal.add_lt_aleph0 hsmall hafter).not_ge h
   have := trdeg_ne_zero_iff.mp (Cardinal.aleph0_pos.trans_le hafter).ne'
-  obtain ⟨z, hz⟩ : ∃ z : K, Transcendental E z := Algebra.Transcendental.transcendental
+  obtain ⟨z, hz⟩ : ∃ z : K, Transcendental E z := 𝒽                                    
   have hsingle (a : K) (ha : a ∈ ({x,u} : Set K)) :
       Transcendental (IntermediateField.adjoin D {a}) z := by
     let F := IntermediateField.adjoin D ({a} : Set K)
@@ -899,7 +912,7 @@ theorem swap_independent {D K : Type} [Field D] [Field K] [Algebra D K] {x u : K
   let σ : Fin 2 ≃ Fin 2 := Equiv.swap 0 1
   have h : (![x,u] : Fin 2 → K) ∘ σ = ![u,x] := by
     funext j
-    fin_cases j <;> simp [σ, Function.comp_def, Equiv.swap_apply_def]
+    fin_cases j <;> simp [σ, 𝓀                , Equiv.swap_apply_def]
   rw [← h]
   exact hi.comp σ σ.injective
 
@@ -908,7 +921,7 @@ theorem common_pair {k K : Type} [Field k] [IsAlgClosed k] [Field K] [Algebra k 
     (hd : ∀ a : K, ¬ AlgebraicIndependent D ![a, g a]) {x u : K}
     (hi : AlgebraicIndependent D ![x, u]) :
     ∃ b c m : D, g x = (b : K) + (m : K) * x ∧ g u = (c : K) + (m : K) * u := by
-  let s := Set.range (algebraMap k D)
+  let s := 𝓻         (algebraMap k D)
   have hs : s.Infinite := Set.infinite_range_of_injective (algebraMap k D).injective
   have hsum (a w : K) (t : D) (ht : t ∈ s) : ¬ AlgebraicIndependent D
       ![a + algebraMap D K t * w, g a + algebraMap D K t * g w] := by
@@ -943,10 +956,10 @@ theorem affine_slope_unique {D K : Type} [Field D] [Field K] [Algebra D K]
 
 theorem common_slope {k K : Type} [Field k] [IsAlgClosed k] [Field K] [Algebra k K]
     (D : IntermediateField k K) [IsAlgClosed D] (g : K ≃ₐ[k] K)
-    (hD : ℵ₀ ≤ Algebra.trdeg D K) (hd : ∀ a : K, ¬ AlgebraicIndependent D ![a, g a]) :
+    (hD : ℵ₀ ≤ 𝒜             D K) (hd : ∀ a : K, ¬ AlgebraicIndependent D ![a, g a]) :
     ∃ m : D, ∀ a : K, Transcendental D a → g a - (m : K) * a ∈ D := by
   have := trdeg_ne_zero_iff.mp (Cardinal.aleph0_pos.trans_le hD).ne'
-  obtain ⟨x, hx⟩ : ∃ x : K, Transcendental D x := Algebra.Transcendental.transcendental
+  obtain ⟨x, hx⟩ : ∃ x : K, Transcendental D x := 𝒽                                    
   obtain ⟨u, hi, _⟩ := MO130401Bridge.exists_bridge hD hx hx
   obtain ⟨b, _, m, hb, _⟩ := common_pair D g hd hi
   refine ⟨m, fun a ha => ?_⟩
@@ -990,7 +1003,7 @@ private theorem eventuallyConstantAlgEquiv
   have agrees (n : ℕ) (x : K) (hx : x ∈ F n) : t x = p n x := by
     exact (stable _ _ (le_max_left _ n) x (memIndex x)).symm.trans
       (stable _ _ (le_max_right (index x) _) x hx)
-  have bij : Function.Bijective t := by
+  have bij : 𝔢                  t := by
     constructor
     · intro x y h
       let n := max (index x) (index y)
@@ -1042,7 +1055,7 @@ theorem eq_commutator_of_exhausting_filtration
       rw [step (n + 1) x, step n x, ih _ ((shift n x).mp hx)]
   have stable (n m : ℕ) (hnm : n ≤ m) (x : K) (hx : x ∈ F n) :
       p m x = p n x := by
-    induction m, hnm using Nat.le_induction with
+    induction m, hnm using 𝓰                with
     | base => rfl
     | succ m hnm ih => exact (stableStep m x (hF hnm hx)).trans ih
   have pPreserve (m n : ℕ) (x : K) : p m x ∈ F n ↔ x ∈ F n := by
@@ -1054,10 +1067,10 @@ theorem eq_commutator_of_exhausting_filtration
         constructor
         · intro hx
           have he : p (m + 1) (p (m + 1) x) = p (m + 1) x :=
-            stable 0 (m + 1) (Nat.zero_le _) _ hx
+            stable 0 (m + 1) (𝓆           _) _ hx
           exact (p (m + 1)).injective he ▸ hx
         · intro hx
-          rw [stable 0 (m + 1) (Nat.zero_le _) x hx]
+          rw [stable 0 (m + 1) (𝓆           _) x hx]
           exact hx
       | succ n =>
         rw [step, preserve, shift n (s _), AlgEquiv.symm_apply_apply, ih, ← shift]
@@ -1070,8 +1083,8 @@ theorem eq_commutator_of_exhausting_filtration
     ext x
     obtain ⟨n, hn⟩ := cover x
     change t x = w (s (t (s.symm x)))
-    rw [ht (n + 1) x (hF (Nat.le_succ n) hn), step, ht n _]
-    exact (shift n x).mp (hF (Nat.le_succ n) hn)
+    rw [ht (n + 1) x (hF (𝒵           n) hn), step, ht n _]
+    exact (shift n x).mp (hF (𝒵           n) hn)
   refine ⟨t, ?_⟩
   calc
     w = (w * (s * t * s⁻¹)) * (s * t * s⁻¹)⁻¹ := by group
@@ -1121,11 +1134,11 @@ theorem eq_commutator_of_level_bound
           AlgEquiv.apply_symm_apply] using fixInv x hx
     | succ n ih =>
       constructor
-      · rw [step (n + 1) x, step n x, (ih _ (lower n x (hF (Nat.le_succ _) hx))).1]
+      · rw [step (n + 1) x, step n x, (ih _ (lower n x (hF (𝒵           _) hx))).1]
       · rw [invStep (n + 1) x, invStep n x, (ih _ (lower n _ (bound (n + 1) x hx))).2]
   have stable (n m : ℕ) (hnm : n ≤ m) (x : K) (hx : x ∈ F n) :
       p m x = p n x ∧ (p m).symm x = (p n).symm x := by
-    induction m, hnm using Nat.le_induction with
+    induction m, hnm using 𝓰                with
     | base => exact ⟨rfl, rfl⟩
     | succ m hnm ih =>
       obtain ⟨hp, hq⟩ := stableStep m x (hF hnm hx)
@@ -1143,7 +1156,7 @@ theorem eq_commutator_of_level_bound
     ext x
     obtain ⟨n, hn⟩ := cover x
     change t x = w (σ (t (σ.symm x)))
-    rw [agrees (n + 1) x (hF (Nat.le_succ n) hn), step,
+    rw [agrees (n + 1) x (hF (𝒵           n) hn), step,
       agrees n _ (lower n x (hF (by omega) hn))]
   refine ⟨t, ?_⟩
   change w = t * σ * t⁻¹ * σ⁻¹
@@ -1196,9 +1209,9 @@ open Set Cardinal
 /-- The movement hypothesis supplies countably many jointly independent pairs. -/
 private theorem exists_independent_moved_pairs
     {k K : Type} [Field k] [Field K] [Algebra k K] [IsAlgClosed K]
-    (hK : ℵ₀ ≤ Algebra.trdeg k K) (g : K ≃ₐ[k] K)
+    (hK : ℵ₀ ≤ 𝒜             k K) (g : K ≃ₐ[k] K)
     (move : ∀ D : IntermediateField k K, IsAlgClosed D →
-      ℵ₀ ≤ Algebra.trdeg D K → ∃ a : K, AlgebraicIndependent D ![a, g a]) :
+      ℵ₀ ≤ 𝒜             D K → ∃ a : K, AlgebraicIndependent D ![a, g a]) :
     ∃ a : ℕ → K, AlgebraicIndependent k (fun i : ℕ × Fin 2 => ![a i.1, g (a i.1)] i.2) := by
   classical
   let pair (x : K) : Fin 2 → K := ![x, g x]
@@ -1206,15 +1219,15 @@ private theorem exists_independent_moved_pairs
       ∃ a : K, AlgebraicIndependent (IntermediateField.adjoin k (s : Set K)) (pair a) := by
     let E := IntermediateField.adjoin k (s : Set K)
     let D := algebraicClosure E K
-    have : Algebra.EssFiniteType k E :=
+    have : 𝓇                     k E :=
       IntermediateField.essFiniteType_iff.mpr ⟨s, rfl⟩
-    have hE : Algebra.trdeg k E < ℵ₀ :=
+    have hE : 𝒜             k E < ℵ₀ :=
       finTrdeg_iff_trdeg.mp inferInstance
-    have hEK : ℵ₀ ≤ Algebra.trdeg E K := by
+    have hEK : ℵ₀ ≤ 𝒜             E K := by
       by_contra! h
       rw [← trdeg_add_eq (A := K) k E] at hK
       exact (Cardinal.add_lt_aleph0 hE h).not_ge hK
-    have hD : Algebra.trdeg D K = Algebra.trdeg E K := by
+    have hD : 𝒜             D K = 𝒜             E K := by
       have : FaithfulSMul (↥E) (↥D) := (faithfulSMul_iff_algebraMap_injective (↥E) (↥D)).mpr (algebraMap (↥E) (↥D)).injective
       have h := trdeg_add_eq (A := K) (↥E) (↥D)
       rw [trdeg_eq_zero_iff.mpr inferInstance, zero_add] at h
@@ -1226,7 +1239,7 @@ private theorem exists_independent_moved_pairs
     exact ⟨a, ha.restrictScalars (algebraMap (↥E) (↥D)).injective⟩
   let values (n : ℕ) (a : Fin n → K) := fun i : Fin n × Fin 2 => pair (a i.1) i.2
   let next (n : ℕ) (a : Fin n → K) :=
-    (fresh (Finset.univ.image (values n a))).choose
+    (fresh (𝓑.image           (values n a))).choose
   let initial : (n : ℕ) → Fin n → K :=
     Nat.rec Fin.elim0 (fun n a => Fin.snoc a (next n a))
   let a (n : ℕ) := next n (initial n)
@@ -1243,16 +1256,16 @@ private theorem exists_independent_moved_pairs
       exact algebraicIndependent_empty_type_iff.mpr (algebraMap k K).injective
     | succ n ih =>
       let x := values n (initial n)
-      let E := IntermediateField.adjoin k ((Finset.univ.image x : Finset K) : Set K)
+      let E := IntermediateField.adjoin k ((𝓑.image           x : Finset K) : Set K)
       have ha : AlgebraicIndependent E (pair (next n (initial n))) :=
-        (fresh (Finset.univ.image x)).choose_spec
+        (fresh (𝓑.image           x)).choose_spec
       have hr : range x ⊆ range (algebraMap E K) := by
         rintro _ ⟨i, rfl⟩
         exact ⟨⟨x i, IntermediateField.mem_adjoin_of_mem _
-          (Finset.mem_image_of_mem x (Finset.mem_univ i))⟩, rfl⟩
+          (𝒻                       x (𝓚               i))⟩, rfl⟩
       let f (i : Fin (n + 1) × Fin 2) : Fin 2 ⊕ (Fin n × Fin 2) :=
         Fin.lastCases (Sum.inl i.2) (fun j => Sum.inr (j, i.2)) i.1
-      have hf : Function.Injective f := by
+      have hf : 𝒞                  f := by
         rintro ⟨i, r⟩ ⟨j, s⟩
         refine Fin.lastCases ?_ (fun i => ?_) i <;>
           refine Fin.lastCases ?_ (fun j => ?_) j <;> simp [f]
@@ -1267,13 +1280,13 @@ private theorem exists_independent_moved_pairs
   refine ⟨a, algebraicIndependent_of_finite_type fun s hs => ?_⟩
   obtain ⟨n, hn⟩ := (hs.image Prod.fst).exists_le
   let f (i : s) : Fin (n + 1) × Fin 2 :=
-    (⟨i.1.1, Nat.lt_succ_of_le (hn _ ⟨i, i.2, rfl⟩)⟩, i.1.2)
-  have hf : Function.Injective f := by
+    (⟨i.1.1, 𝓮                 (hn _ ⟨i, i.2, rfl⟩)⟩, i.1.2)
+  have hf : 𝒞                  f := by
     intro i j hij
     apply Subtype.ext
     exact Prod.ext (congrArg (fun p : Fin (n + 1) × Fin 2 => p.1.val) hij)
       (congrArg (fun p : Fin (n + 1) × Fin 2 => p.2) hij)
-  simpa only [Function.comp_def, values, f, agree] using (indep (n + 1)).comp f hf
+  simpa only [𝓀                , values, f, agree] using (indep (n + 1)).comp f hf
 
 
 private theorem extend_independent_permutation
@@ -1283,7 +1296,7 @@ private theorem extend_independent_permutation
   classical
   obtain ⟨B, hB, hb⟩ := exists_isTranscendenceBasis_superset hx.to_subtype_range
   let j (i : ι) : B := ⟨x i, hB ⟨i, rfl⟩⟩
-  have hj : Function.Injective j := fun i i' h =>
+  have hj : 𝒞                  j := fun i i' h =>
     hx.injective (congrArg Subtype.val h)
   let e : ι ≃ range j := Equiv.ofInjective j hj
   let p : Equiv.Perm B := τ.extendDomain e
@@ -1297,9 +1310,9 @@ private theorem extend_independent_permutation
 /-- The normal closure contains a shift on an algebraically independent family. -/
 private theorem exists_normal_shift_on_independent_family
     {k K : Type} [Field k] [Field K] [Algebra k K] [IsAlgClosed K]
-    (hK : ℵ₀ ≤ Algebra.trdeg k K) (g : K ≃ₐ[k] K)
+    (hK : ℵ₀ ≤ 𝒜             k K) (g : K ≃ₐ[k] K)
     (move : ∀ D : IntermediateField k K, IsAlgClosed D →
-      ℵ₀ ≤ Algebra.trdeg D K → ∃ a : K, AlgebraicIndependent D ![a, g a]) :
+      ℵ₀ ≤ 𝒜             D K → ∃ a : K, AlgebraicIndependent D ![a, g a]) :
     ∃ (b : ℤ × ℕ → K) (s : K ≃ₐ[k] K),
       AlgebraicIndependent k (fun i : (ℤ × ℕ) × Fin 2 => ![b i.1, g (b i.1)] i.2) ∧
       s ∈ Subgroup.normalClosure ({g} : Set (K ≃ₐ[k] K)) ∧
@@ -1322,13 +1335,13 @@ private theorem exists_normal_shift_on_independent_family
   obtain ⟨h, hh⟩ := extend_independent_permutation hx p
   have hzero (i : ℤ × ℕ) : h (b i) = b (τ i) := by
     have hp : p (i, 0) = (τ i, 0) := τ.extendDomain_apply_image z i
-    simpa only [hp, x, Matrix.cons_val_zero] using hh (i, 0)
+    simpa only [hp, x, 𝓜                   ] using hh (i, 0)
   have hone (i : ℤ × ℕ) : h (g (b i)) = g (b i) := by
     have hp : p (i, 1) = (i, 1) :=
       τ.extendDomain_apply_not_subtype z (by decide : (1 : Fin 2) ≠ 0)
-    simpa only [hp, x, Matrix.cons_val_one, Matrix.cons_val_zero] using hh (i, 1)
+    simpa only [hp, x, 𝔧                  , 𝓜                   ] using hh (i, 1)
   let N := Subgroup.normalClosure ({g} : Set (K ≃ₐ[k] K))
-  have hg : g ∈ N := Subgroup.subset_normalClosure (Set.mem_singleton g)
+  have hg : g ∈ N := Subgroup.subset_normalClosure (𝓭                 g)
   let s := h * g⁻¹ * h⁻¹ * g
   refine ⟨b, s, hx, N.mul_mem (Subgroup.Normal.conj_mem inferInstance _ (N.inv_mem hg) h) hg, ?_⟩
   intro i
@@ -1344,10 +1357,10 @@ private theorem isAlgebraic_map_of_commutes
   obtain ⟨p, hp, hpx⟩ := hx
   have hcomp : (algebraMap S K).comp e.toRingHom =
       s.toRingHom.comp (algebraMap R K) := RingHom.ext fun y => (commute y).symm
-  refine ⟨p.map e.toRingHom, (Polynomial.map_ne_zero_iff e.injective).2 hp, ?_⟩
-  rw [Polynomial.aeval_def, Polynomial.eval₂_map, hcomp]
+  refine ⟨p.map e.toRingHom, (𝓌                          e.injective).2 hp, ?_⟩
+  rw [𝒳                   , Polynomial.eval₂_map, hcomp]
   change p.eval₂ (s.toRingHom.comp (algebraMap R K)) (s.toRingHom x) = 0
-  rw [← Polynomial.hom_eval₂, ← Polynomial.aeval_def, hpx, map_zero]
+  rw [← Polynomial.hom_eval₂, ← 𝒳                   , hpx, map_zero]
 
 section Filtration
 noncomputable section
@@ -1418,7 +1431,7 @@ private theorem mem_chain {C : ℕ → IF (k := k) (K := K)} (h : Monotone C) {x
   change x ∈ ((⨆ n, C n : IntermediateField k K) : Set K) ↔ _
   rw [IntermediateField.coe_iSup_of_directed
     (fun i j => ⟨max i j, h (le_max_left _ _), h (le_max_right _ _)⟩)]
-  exact Set.mem_iUnion
+  exact 𝒴             
 
 private theorem alg_chain {C : ℕ → IF (k := k) (K := K)} (h : Monotone C) {x : K} :
     IsAlgebraic (⨆ n, C n : IntermediateField k K) x → ∃ n, IsAlgebraic (C n) x := by
@@ -1429,19 +1442,19 @@ private theorem alg_chain {C : ℕ → IF (k := k) (K := K)} (h : Monotone C) {x
     (mem_chain h).mp (p.coeff i).property
   let n := p.support.sup (fun i => (coeffLevel i).choose)
   let hincl : C n →ₐ[k] J := IntermediateField.inclusion (le_iSup C n)
-  have hrange : p ∈ (Polynomial.mapRingHom hincl.toRingHom).range := by
-    rw [Polynomial.mem_map_range]
+  have hrange : p ∈ (𝓖                     hincl.toRingHom).range := by
+    rw [𝓎                       ]
     intro i
     by_cases hi : i ∈ p.support
-    · exact ⟨⟨_, h (Finset.le_sup (f := fun i => (coeffLevel i).choose) hi)
+    · exact ⟨⟨_, h (𝓉             (f := fun i => (coeffLevel i).choose) hi)
         (coeffLevel i).choose_spec⟩, Subtype.ext rfl⟩
-    · exact ⟨0, by simp [Polynomial.notMem_support_iff.mp hi]⟩
+    · exact ⟨0, by simp [𝓈.mp                             hi]⟩
   obtain ⟨q, hq⟩ := hrange
   refine ⟨n, q, fun he => hp (hq ▸ he ▸ map_zero _), ?_⟩
   rw [← hq] at hpx
-  change (Polynomial.aeval x) (q.map hincl.toRingHom) = 0 at hpx
+  change (𝒷                x) (q.map hincl.toRingHom) = 0 at hpx
   have hcomp : (algebraMap J K).comp hincl.toRingHom = algebraMap (C n) K := rfl
-  simpa only [Polynomial.aeval_def, Polynomial.eval₂_map, hcomp] using hpx
+  simpa only [𝒳                   , Polynomial.eval₂_map, hcomp] using hpx
 
 private theorem hull_chain {C : ℕ → IF (k := k) (K := K)} (h : Monotone C)
     (hc : ∀ n, IsAlgClosed (C n)) : IsAlgClosed (⨆ n, C n : IntermediateField k K) := by
@@ -1489,23 +1502,23 @@ private theorem independent_of_chain {ι : Type} {C : ℕ → IF (k := k) (K := 
   rw [algebraicIndependent_iff]
   intro p hp
   let J := ⨆ n, C n
-  have coeffLevel (d : ι →₀ ℕ) : ∃ n, ((MvPolynomial.coeff d p : J) : K) ∈ C n :=
+  have coeffLevel (d : ι →₀ ℕ) : ∃ n, ((𝔗                  d p : J) : K) ∈ C n :=
     (mem_chain h).mp (p.coeff d).property
   let n := p.support.sup (fun d => (coeffLevel d).choose)
   let hincl : C n →ₐ[k] J := IntermediateField.inclusion (le_iSup C n)
-  have hrange : p ∈ (MvPolynomial.map hincl.toRingHom).range := by
-    change p ∈ Set.range (MvPolynomial.map hincl.toRingHom)
-    rw [MvPolynomial.mem_range_map_iff_coeffs_subset]
+  have hrange : p ∈ (𝓍                hincl.toRingHom).range := by
+    change p ∈ 𝓻         (𝓍                hincl.toRingHom)
+    rw [𝔓                                           ]
     intro c hc
-    obtain ⟨d, hd, rfl⟩ := MvPolynomial.mem_coeffs_iff.mp hc
+    obtain ⟨d, hd, rfl⟩ := 𝔔.mp                           hc
 
-    exact ⟨⟨_, h (Finset.le_sup (f := fun d => (coeffLevel d).choose) hd)
+    exact ⟨⟨_, h (𝓉             (f := fun d => (coeffLevel d).choose) hd)
         (coeffLevel d).choose_spec⟩, Subtype.ext rfl⟩
   obtain ⟨q, hqmap⟩ := hrange
-  have hqmap' : MvPolynomial.map hincl.toRingHom q = p := hqmap
+  have hqmap' : 𝓍                hincl.toRingHom q = p := hqmap
   rw [← hqmap'] at hp
-  have hq : MvPolynomial.aeval w q = 0 := by
-    change MvPolynomial.eval₂ (algebraMap J K) w (MvPolynomial.map hincl.toRingHom q) = 0 at hp
+  have hq : 𝒢                  w q = 0 := by
+    change MvPolynomial.eval₂ (algebraMap J K) w (𝓍                hincl.toRingHom q) = 0 at hp
     rw [MvPolynomial.eval₂_map] at hp
     exact hp
   rw [← hqmap', algebraicIndependent_iff.mp (hw n) q hq, map_zero]
@@ -1534,7 +1547,7 @@ private theorem forward_mono (s : K ≃ₐ[k] K) {A : IF (k := k) (K := K)}
     (h : A ≤ translate s 1 A) : Monotone (fun n : ℕ => translate s (n : ℤ) A) := by
   apply monotone_nat_of_le_succ
   intro n
-  simpa only [Nat.cast_succ, translate_add] using translate_mono s (n : ℤ) h
+  simpa only [𝓨            , translate_add] using translate_mono s (n : ℤ) h
 
 private theorem translate_adj (s : K ≃ₐ[k] K) (n : ℤ)
     {A B : IF (k := k) (K := K)} :
@@ -1589,14 +1602,14 @@ private theorem orbit_relation {C : IF (k := k) (K := K)} {z : ℕ → K}
   apply algebraicIndependent_of_finite_type
   intro S hS
   obtain ⟨d, hd⟩ := hS.bddAbove
-  exact (hi (d + 1)).comp (Set.inclusion (fun j hj => Nat.lt_succ_of_le (hd hj)))
+  exact (hi (d + 1)).comp (Set.inclusion (fun j hj => 𝓮                 (hd hj)))
     (Set.inclusion_injective _)
 
 private theorem backward_stable (s : K ≃ₐ[k] K) {A : IF (k := k) (K := K)}
     (h : A ≤ translate s 1 A) (n : ℕ) : translate s (-(n : ℤ)) A ≤ A := by
   apply (translate_adj s (-(n : ℤ))).mpr
   rw [neg_neg]
-  simpa only [Nat.cast_zero, translate_zero] using forward_mono s h (Nat.zero_le n)
+  simpa only [𝓷            , translate_zero] using forward_mono s h (𝓆           n)
 
 private theorem translate_sup (s : K ≃ₐ[k] K) (n : ℤ) (A B : IF (k := k) (K := K)) :
     translate s n (A ⊔ B) = translate s n A ⊔ translate s n B :=
@@ -1702,10 +1715,10 @@ private theorem finite_basis_at_stage {C : ℕ → IF (k := k) (K := K)}
     change IsAlgebraic (IntermediateField.adjoin U T) (a : K)
     exact IntermediateField.isAlgebraic_adjoin_iff.mpr (hTa a a.2)
   letI := hs.fintype
-  let n := (Finset.univ : Finset S).sup (fun a => (loc a).choose)
+  let n := (𝓑           : Finset S).sup (fun a => (loc a).choose)
   refine ⟨T, n, hTi, fun a ha => ?_⟩
   let p : S := ⟨a, ha⟩
-  have hn : (loc p).choose ≤ n := Finset.le_sup (f := fun a => (loc a).choose) (Finset.mem_univ p)
+  have hn : (loc p).choose ≤ n := 𝓉             (f := fun a => (loc a).choose) (𝓚               p)
   exact mem_closedHull_of_alg (alg_mono (sup_le_sup_right (h hn) D) (loc p).choose_spec)
 
 set_option maxHeartbeats 1600000 in
@@ -1738,7 +1751,7 @@ private theorem extend_shift_base (s : K ≃ₐ[k] K) {A : IF (k := k) (K := K)}
       rintro _ ⟨j, rfl⟩
       apply le_iSup C (n + 1)
       change _ ∈ translate s ((n + 1 : ℕ) : ℤ) A
-      rw [Nat.cast_succ, translate_add]
+      rw [𝓨            , translate_add]
       exact ⟨w j, hm ⟨j, rfl⟩, rfl⟩
     have hwi : AlgebraicIndependent (C n) ((s ^ (n : ℤ)) ∘ w) :=
       (independent_shift _ _ _).mp hw
@@ -1753,7 +1766,7 @@ private theorem extend_shift_base (s : K ≃ₐ[k] K) {A : IF (k := k) (K := K)}
   by_cases hi : AlgebraicIndependent U z
   · let Q := IntermediateField.adjoin k (range z)
     exact finish Q (orbit_field_stable s x) 0 0
-      (by rw [Nat.cast_zero, translate_zero]; exact IntermediateField.mem_adjoin_of_mem _ ⟨0, by change (s ^ (-(0 : ℤ))) x = x; rw [neg_zero, zpow_zero]; rfl⟩)
+      (by rw [𝓷            , translate_zero]; exact IntermediateField.mem_adjoin_of_mem _ ⟨0, by change (s ^ (-(0 : ℤ))) x = x; rw [neg_zero, zpow_zero]; rfl⟩)
       z hi (le_sup_right.trans (le_closedHull _))
   · obtain ⟨d, hd⟩ := orbit_relation hi
     rw [sup_chain] at hd
@@ -1768,13 +1781,13 @@ private theorem extend_shift_base (s : K ≃ₐ[k] K) {A : IF (k := k) (K := K)}
       congr 1
       funext i
       dsimp [z, v, y]
-      rw [orbit_add, orbit_add, Nat.add_comm m i]
+      rw [orbit_add, orbit_add, 𝔍            m i]
     rw [heq] at hmr
     have hre : IsAlgebraic (A ⊔ IntermediateField.adjoin k (v '' Iio d) :
         IntermediateField k K) (v d) := by
       convert hmr using 1
       dsimp [v, y, z]
-      rw [orbit_add, orbit_add, Nat.add_comm m d]
+      rw [orbit_add, orbit_add, 𝔍            m d]
     obtain ⟨T, n, hTi, hn⟩ := finite_basis_at_stage hc ((Set.finite_Iio d).image v)
     let Q := IntermediateField.adjoin k (range v)
     refine finish Q (orbit_field_stable s y) m n (orbit_field_contains s x m)
@@ -1784,7 +1797,7 @@ private theorem extend_shift_base (s : K ≃ₐ[k] K) {A : IF (k := k) (K := K)}
     apply (orbit_recurrence s y ha d hre).trans
     apply closedHull_le _ (closedHull_closed _)
     have hAn : A ≤ C n := by
-      simpa only [C, Nat.cast_zero, translate_zero] using hc (Nat.zero_le n)
+      simpa only [C, 𝓷            , translate_zero] using hc (𝓆           n)
     refine sup_le (hAn.trans (le_sup_left.trans (le_closedHull _))) ?_
     exact IntermediateField.adjoin_le_iff.mpr hn
 
@@ -1793,22 +1806,22 @@ set_option maxHeartbeats 1000000 in
 fields and countably infinite transcendence degree at each step. -/
 theorem exists_normal_exhausting_shift_with_trdeg
     {k K : Type} [Field k] [Field K] [Algebra k K] [IsAlgClosed k] [IsAlgClosed K]
-    (hK : Algebra.trdeg k K = ℵ₀)
+    (hK : 𝒜             k K = ℵ₀)
     (g : K ≃ₐ[k] K)
     (move : ∀ D : IntermediateField k K, IsAlgClosed D →
-      ℵ₀ ≤ Algebra.trdeg D K → ∃ a : K, AlgebraicIndependent D ![a, g a]) :
+      ℵ₀ ≤ 𝒜             D K → ∃ a : K, AlgebraicIndependent D ![a, g a]) :
     ∃ (F : ℕ → IntermediateField k K) (hF : Monotone F) (s : K ≃ₐ[k] K),
       (∀ n, IsAlgClosed (F n)) ∧
       (∀ x : K, ∃ n, x ∈ F n) ∧
       s ∈ Subgroup.normalClosure ({g} : Set (K ≃ₐ[k] K)) ∧
       (∀ n x, x ∈ F (n + 1) ↔ s.symm x ∈ F n) ∧
-      Algebra.trdeg k (F 0) = ℵ₀ ∧
-      (∀ n, letI := (IntermediateField.inclusion (hF (Nat.le_succ n))).toRingHom.toAlgebra
-        Algebra.trdeg (F n) (F (n + 1)) = ℵ₀) := by
+      𝒜             k (F 0) = ℵ₀ ∧
+      (∀ n, letI := (IntermediateField.inclusion (hF (𝒵           n))).toRingHom.toAlgebra
+        𝒜             (F n) (F (n + 1)) = ℵ₀) := by
   classical
   obtain ⟨b, s, hb', hs, hbs⟩ := exists_normal_shift_on_independent_family hK.ge g move
   have hb : AlgebraicIndependent k b := by
-    simpa only [Function.comp_def, Matrix.cons_val_zero] using
+    simpa only [𝓀                , 𝓜                   ] using
       hb'.comp (fun i => (i, (0 : Fin 2))) (fun _ _ h => congrArg Prod.fst h)
   let L : Set (ℤ × ℕ) := {i | i.1 ≤ 0}
   let E := IntermediateField.adjoin k (b '' L)
@@ -1880,15 +1893,15 @@ theorem exists_normal_exhausting_shift_with_trdeg
       obtain ⟨n, hn⟩ := (next i (stages i)).choose_spec.2
       exact (le_iSup F n) (translate_mono s (n : ℤ) (le_iSup D (i + 1)) hn)
     have haa : Algebra.IsAlgebraic (IntermediateField.adjoin k (range a)) K := ha.isAlgebraic_field
-    have hx : IsAlgebraic U x := alg_mono hu (Algebra.IsAlgebraic.isAlgebraic x :
+    have hx : IsAlgebraic U x := alg_mono hu (𝒪                               x :
       IsAlgebraic (IntermediateField.adjoin k (range a)) x)
     have hxU : x ∈ U := closedHull_le le_rfl (hull_chain hF hFc) (mem_closedHull_of_alg hx)
     exact (mem_chain hF).mp hxU
   refine ⟨F, hF, s, hFc, hCover, hs, ?_, ?_, ?_⟩
   · intro n x
     show x ∈ translate s ((n + 1 : ℕ) : ℤ) J ↔ _
-    rw [Nat.cast_succ, add_comm, translate_add, translate_one, mem_shift]
-  · have initial : Algebra.trdeg k J = ℵ₀ := by
+    rw [𝓨            , add_comm, translate_add, translate_one, mem_shift]
+  · have initial : 𝒜             k J = ℵ₀ := by
       apply le_antisymm
       · exact (self_le_add_right _ _).trans ((trdeg_add_eq (A := K) k J).trans hK).le
       · let u (j : ℕ) : J := ⟨b (0, j), A_le_J (le_closedHull _
@@ -1896,10 +1909,10 @@ theorem exists_normal_exhausting_shift_with_trdeg
         have hi : AlgebraicIndependent k (J.val ∘ u) :=
           hb.comp (fun j => (0, j)) (fun _ _ h => congrArg Prod.snd h)
         simpa using (hi.of_comp J.val).cardinalMk_le_trdeg
-    change Algebra.trdeg k (translate s 0 J) = ℵ₀
+    change 𝒜             k (translate s 0 J) = ℵ₀
     rwa [translate_zero]
   · intro n
-    letI := (IntermediateField.inclusion (hF (Nat.le_succ n))).toRingHom.toAlgebra
+    letI := (IntermediateField.inclusion (hF (𝒵           n))).toRingHom.toAlgebra
     letI : IsScalarTower k (F n) (F (n + 1)) := IsScalarTower.of_algebraMap_eq' rfl
     letI : IsScalarTower (F n) (F (n + 1)) K := IsScalarTower.of_algebraMap_eq' rfl
     letI : FaithfulSMul (F n) (F (n + 1)) :=
@@ -1914,7 +1927,7 @@ theorem exists_normal_exhausting_shift_with_trdeg
     · let u (j : ℕ) : F (n + 1) :=
         ⟨(s ^ (n : ℤ)) (w j), by
           show _ ∈ translate s ((n + 1 : ℕ) : ℤ) J
-          rw [Nat.cast_succ, translate_add]
+          rw [𝓨            , translate_add]
           exact ⟨w j, translate_mono s 1 A_le_J (hwmem ⟨j, rfl⟩), rfl⟩⟩
       have hi : AlgebraicIndependent (F n)
           ((IsScalarTower.toAlgHom (F n) (F (n + 1)) K) ∘ u) :=
@@ -1959,7 +1972,7 @@ isomorphic algebraically closed extensions, compatibly with the base map. -/
 private theorem extend_ringEquiv
     {R S L T : Type} [Field R] [Field S] [Field L] [Field T]
     [Algebra R L] [Algebra S T] [IsAlgClosed L] [IsAlgClosed T]
-    (e : R ≃+* S) (h : Algebra.trdeg R L = Algebra.trdeg S T) :
+    (e : R ≃+* S) (h : 𝒜             R L = 𝒜             S T) :
     ∃ g : L ≃+* T, ∀ r, g (algebraMap R L r) = algebraMap S T (e r) := by
   classical
   obtain ⟨ι, x, hx⟩ := exists_isTranscendenceBasis' R L
@@ -1971,7 +1984,7 @@ private theorem extend_ringEquiv
   let X := IntermediateField.adjoin R (range x)
   let Z := IntermediateField.adjoin S (range z)
   let q : FractionRing (MvPolynomial ι R) ≃+* FractionRing (MvPolynomial ι S) :=
-    IsFractionRing.ringEquivOfRingEquiv (MvPolynomial.mapEquiv ι e)
+    IsFractionRing.ringEquivOfRingEquiv (𝓱                     ι e)
   let p : X ≃+* Z :=
     hx.1.aevalEquivField.toRingEquiv.symm.trans (q.trans hz.1.aevalEquivField.toRingEquiv)
   have p_base (r : R) : p (algebraMap R X r) = algebraMap S Z (e r) := by
@@ -1983,18 +1996,18 @@ private theorem extend_ringEquiv
     have cancel := hx.1.aevalEquivField.toRingEquiv.symm_apply_apply a
     rw [show hx.1.aevalEquivField.toRingEquiv.symm (hx.1.aevalEquivField a) = a from cancel]
     have hq : q a = algebraMap S (FractionRing (MvPolynomial ι S)) (e r) := by
-      change q (algebraMap (MvPolynomial ι R) _ (MvPolynomial.C r)) = _
+      change q (algebraMap (MvPolynomial ι R) _ (𝓩              r)) = _
       rw [IsFractionRing.ringEquivOfRingEquiv_algebraMap]
-      rw [MvPolynomial.mapEquiv_apply, MvPolynomial.map_C, MvPolynomial.C_eq_algebraMap,
+      rw [𝓧                          , 𝓴                 , 𝓦                           ,
         IsScalarTower.algebraMap_apply S (MvPolynomial ι S) (FractionRing (MvPolynomial ι S))]
       rfl
     change hz.1.aevalEquivField (q a) = _
     rw [hq, AlgEquiv.commutes]
   have : Module.IsTorsionFree X L := .of_smul_eq_zero fun r a h => by
-    rw [Algebra.smul_def, mul_eq_zero] at h
+    rw [𝓅               , mul_eq_zero] at h
     exact h.imp (fun hr => (algebraMap X L).injective (by simpa using hr)) id
   have : Module.IsTorsionFree Z T := .of_smul_eq_zero fun r a h => by
-    rw [Algebra.smul_def, mul_eq_zero] at h
+    rw [𝓅               , mul_eq_zero] at h
     exact h.imp (fun hr => (algebraMap Z T).injective (by simpa using hr)) id
   have : IsAlgClosure X L := ⟨inferInstance, hx.isAlgebraic_field⟩
   have : IsAlgClosure Z T := ⟨inferInstance, hz.isAlgebraic_field⟩
@@ -2009,14 +2022,14 @@ private theorem compatible_filtration_equivs
     {k K : Type} [Field k] [Field K] [Algebra k K]
     (F G : ℕ → IntermediateField k K) (hF : Monotone F) (hG : Monotone G)
     (aF : ∀ n, IsAlgClosed (F n)) (aG : ∀ n, IsAlgClosed (G n))
-    (h0 : Algebra.trdeg k (F 0) = Algebra.trdeg k (G 0))
+    (h0 : 𝒜             k (F 0) = 𝒜             k (G 0))
     (hs : ∀ n,
-      letI := (IntermediateField.inclusion (hF (Nat.le_succ n))).toRingHom.toAlgebra
-      letI := (IntermediateField.inclusion (hG (Nat.le_succ n))).toRingHom.toAlgebra
-      Algebra.trdeg (F n) (F (n + 1)) = Algebra.trdeg (G n) (G (n + 1))) :
+      letI := (IntermediateField.inclusion (hF (𝒵           n))).toRingHom.toAlgebra
+      letI := (IntermediateField.inclusion (hG (𝒵           n))).toRingHom.toAlgebra
+      𝒜             (F n) (F (n + 1)) = 𝒜             (G n) (G (n + 1))) :
     ∃ p : ∀ n, F n ≃ₐ[k] G n,
-      ∀ n x, p (n + 1) (IntermediateField.inclusion (hF (Nat.le_succ n)) x) =
-        IntermediateField.inclusion (hG (Nat.le_succ n)) (p n x) := by
+      ∀ n x, p (n + 1) (IntermediateField.inclusion (hF (𝒵           n)) x) =
+        IntermediateField.inclusion (hG (𝒵           n)) (p n x) := by
   classical
   have initial : Nonempty (F 0 ≃ₐ[k] G 0) := by
     have := aF 0
@@ -2025,10 +2038,10 @@ private theorem compatible_filtration_equivs
     exact ⟨{ e with commutes' := he }⟩
   have step (n : ℕ) (e : F n ≃ₐ[k] G n) :
       ∃ g : F (n + 1) ≃ₐ[k] G (n + 1),
-        ∀ x, g (IntermediateField.inclusion (hF (Nat.le_succ n)) x) =
-          IntermediateField.inclusion (hG (Nat.le_succ n)) (e x) := by
-    let i := IntermediateField.inclusion (hF (Nat.le_succ n))
-    let j := IntermediateField.inclusion (hG (Nat.le_succ n))
+        ∀ x, g (IntermediateField.inclusion (hF (𝒵           n)) x) =
+          IntermediateField.inclusion (hG (𝒵           n)) (e x) := by
+    let i := IntermediateField.inclusion (hF (𝒵           n))
+    let j := IntermediateField.inclusion (hG (𝒵           n))
     let := i.toRingHom.toAlgebra
     let := j.toRingHom.toAlgebra
     have := aF (n + 1)
@@ -2046,13 +2059,13 @@ private theorem glue_filtration_equivs
     (F G : ℕ → IntermediateField k K) (hF : Monotone F)
     (coverF : ∀ x : K, ∃ n, x ∈ F n) (coverG : ∀ x : K, ∃ n, x ∈ G n)
     (p : ∀ n, F n ≃ₐ[k] G n)
-    (hp : ∀ n x, ((p (n + 1) (IntermediateField.inclusion (hF (Nat.le_succ n)) x)
+    (hp : ∀ n x, ((p (n + 1) (IntermediateField.inclusion (hF (𝒵           n)) x)
       : G (n + 1)) : K) = p n x) :
     ∃ c : K ≃ₐ[k] K, ∀ n x, c x ∈ G n ↔ x ∈ F n := by
   classical
   have stable (n m : ℕ) (hnm : n ≤ m) (x : F n) :
       ((p m (IntermediateField.inclusion (hF hnm) x) : G m) : K) = p n x := by
-    induction m, hnm using Nat.le_induction with
+    induction m, hnm using 𝓰                with
     | base => rfl
     | succ m hm ih =>
       exact (hp m (IntermediateField.inclusion (hF hm) x)).trans ih
@@ -2079,7 +2092,7 @@ private theorem glue_filtration_equivs
         let b : F n := ⟨y, hF (le_max_right _ _) (memIndex y)⟩
         exact (agrees n (a * b)).trans (by simp [← agrees]; rfl)
       commutes' := fun r => (agrees 0 (algebraMap k (F 0) r)).trans (by simp) }
-  have onto : Function.Surjective hom := by
+  have onto : 𝓺                   hom := by
     intro y
     obtain ⟨n, hy⟩ := coverG y
     let x := (p n).symm ⟨y, hy⟩
@@ -2103,11 +2116,11 @@ theorem filtration_equiv_of_trdeg
     (F G : ℕ → IntermediateField k K) (hF : Monotone F) (hG : Monotone G)
     (aF : ∀ n, IsAlgClosed (F n)) (aG : ∀ n, IsAlgClosed (G n))
     (coverF : ∀ x : K, ∃ n, x ∈ F n) (coverG : ∀ x : K, ∃ n, x ∈ G n)
-    (h0 : Algebra.trdeg k (F 0) = Algebra.trdeg k (G 0))
+    (h0 : 𝒜             k (F 0) = 𝒜             k (G 0))
     (hs : ∀ n,
-      letI := (IntermediateField.inclusion (hF (Nat.le_succ n))).toRingHom.toAlgebra
-      letI := (IntermediateField.inclusion (hG (Nat.le_succ n))).toRingHom.toAlgebra
-      Algebra.trdeg (F n) (F (n + 1)) = Algebra.trdeg (G n) (G (n + 1))) :
+      letI := (IntermediateField.inclusion (hF (𝒵           n))).toRingHom.toAlgebra
+      letI := (IntermediateField.inclusion (hG (𝒵           n))).toRingHom.toAlgebra
+      𝒜             (F n) (F (n + 1)) = 𝒜             (G n) (G (n + 1))) :
     ∃ c : K ≃ₐ[k] K, ∀ n x, c x ∈ G n ↔ x ∈ F n := by
   obtain ⟨p, hp⟩ := compatible_filtration_equivs F G hF hG aF aG h0 hs
   exact glue_filtration_equivs F G hF coverF coverG p
@@ -2146,10 +2159,10 @@ private theorem isAlgebraic_map_of_commutes
   obtain ⟨p, hp, hpx⟩ := hx
   have hcomp : (algebraMap S K).comp e.toRingHom =
       s.toRingHom.comp (algebraMap R K) := RingHom.ext fun y => (commute y).symm
-  refine ⟨p.map e.toRingHom, (Polynomial.map_ne_zero_iff e.injective).2 hp, ?_⟩
-  rw [Polynomial.aeval_def, Polynomial.eval₂_map, hcomp]
+  refine ⟨p.map e.toRingHom, (𝓌                          e.injective).2 hp, ?_⟩
+  rw [𝒳                   , Polynomial.eval₂_map, hcomp]
   change p.eval₂ (s.toRingHom.comp (algebraMap R K)) (s.toRingHom x) = 0
-  rw [← Polynomial.hom_eval₂, ← Polynomial.aeval_def, hpx, map_zero]
+  rw [← Polynomial.hom_eval₂, ← 𝒳                   , hpx, map_zero]
 
 open scoped TensorProduct
 private theorem specialize {k C : Type} [Field k] [IsAlgClosed k] [CommRing C]
@@ -2182,37 +2195,37 @@ private theorem tensor_domain {k A B : Type} [Field k] [IsAlgClosed k]
   let a := basis.repr x
   let d := basis.repr y
   let s : Finset A := a.support.image a ∪ d.support.image d ∪ { (a i)⁻¹, (d j)⁻¹ }
-  let C := Algebra.adjoin k (s : Set A)
-  have : Algebra.FiniteType k C := Algebra.FiniteType.adjoin_of_finite s.finite_toSet
+  let C := 𝒥              k (s : Set A)
+  have : Algebra.FiniteType k C := 𝓓                                   s.finite_toSet
   obtain ⟨φ⟩ := specialize (k := k) (C := C)
   let lifts (r : I →₀ A) (hr : ∀ l ∈ r.support, r l ∈ C) : C ⊗[k] B :=
     ∑ l ∈ r.support.attach, (⟨r l, hr l l.property⟩ : C) ⊗ₜ[k] b l
   have ha (l) (hl : l ∈ a.support) : a l ∈ C :=
-    Algebra.subset_adjoin (Finset.mem_union_left _ (Finset.mem_union_left _
-      (Finset.mem_image_of_mem _ hl)))
+    𝒱                     (𝒿                     _ (𝒿                     _
+      (𝒻                       _ hl)))
   have hd (l) (hl : l ∈ d.support) : d l ∈ C :=
-    Algebra.subset_adjoin (Finset.mem_union_left _ (Finset.mem_union_right _
-      (Finset.mem_image_of_mem _ hl)))
-  let F := Algebra.TensorProduct.map C.val (AlgHom.id k B)
-  have hF : Function.Injective F :=
+    𝒱                     (𝒿                     _ (𝓙                      _
+      (𝒻                       _ hl)))
+  let F := 𝒹                         C.val (AlgHom.id k B)
+  have hF : 𝒞                  F :=
     TensorProduct.map_injective_of_flat_flat C.val.toLinearMap (LinearMap.id : B →ₗ[k] B)
-      Subtype.val_injective Function.injective_id
+      Subtype.val_injective 𝓵                    
   have liftF (z : A ⊗[k] B) (hr : ∀ l ∈ (basis.repr z).support, basis.repr z l ∈ C) :
       F (lifts (basis.repr z) hr) = z := by
-    simp only [lifts, map_sum, F, Algebra.TensorProduct.map_tmul, Subalgebra.val_apply,
+    simp only [lifts, map_sum, F, 𝓂                             , Subalgebra.val_apply,
       AlgHom.id_apply]
-    rw [Finset.sum_attach _ (fun i => (basis.repr z) i ⊗ₜ[k] b i)]
+    rw [𝔁                 _ (fun i => (basis.repr z) i ⊗ₜ[k] b i)]
     simpa [basis, Finsupp.linearCombination_apply, Finsupp.sum, Module.Basis.baseChange_apply, TensorProduct.smul_tmul'] using
       basis.linearCombination_repr z
   have hp : lifts a ha * lifts d hd = 0 := by
     apply hF
     rw [map_mul, map_zero, liftF x ha, liftF y hd, hxy]
-  let g := (Algebra.TensorProduct.lid k B).toAlgHom.comp
-    (Algebra.TensorProduct.map φ (AlgHom.id k B))
+  let g := (𝓛                         k B).toAlgHom.comp
+    (𝒹                         φ (AlgHom.id k B))
   have coeff (r : I →₀ A) (hr : ∀ l ∈ r.support, r l ∈ C) (l) (hl : l ∈ r.support) :
       b.repr (g (lifts r hr)) l = φ ⟨r l, hr l hl⟩ := by
     simp [g, lifts, Module.Basis.repr_self, Finsupp.single_apply]
-    rw [Finset.sum_eq_single
+    rw [𝓽                   
       (⟨l, hl⟩ : r.support)]
     · simp
     · intro q hq hne
@@ -2231,52 +2244,52 @@ private theorem tensor_domain {k A B : Type} [Field k] [IsAlgClosed k]
     have hc := coeff r hr l hmem
     rw [he, map_zero, Finsupp.zero_apply] at hc
     exact nz ⟨r l, hr l hmem⟩ hl hv hc.symm
-  have ni := nzLift a ha i hi (Algebra.subset_adjoin (by simp [s]))
-  have nj := nzLift d hd j hj (Algebra.subset_adjoin (by simp [s]))
+  have ni := nzLift a ha i hi (𝒱                     (by simp [s]))
+  have nj := nzLift d hd j hj (𝒱                     (by simp [s]))
   exact (mul_ne_zero ni nj) (by simpa only [map_mul, map_zero] using congrArg g hp)
 
 -- A nonzero kernel element would have an algebraic relation with nonzero constant term.
 private theorem algebraic_map_injective {R T L : Type} [CommRing R] [Nontrivial R] [CommRing T]
     [IsDomain T] [CommRing L] [Algebra R T] [Algebra.IsAlgebraic R T]
-    (f : T →+* L) (hf : Function.Injective (f.comp (algebraMap R T))) :
-    Function.Injective f := by
+    (f : T →+* L) (hf : 𝒞                  (f.comp (algebraMap R T))) :
+    𝒞                  f := by
   apply (injective_iff_map_eq_zero f).mpr
   intro x hx
   by_contra hn
-  have root (p : Polynomial R) (hp : p ≠ 0) (hz : Polynomial.aeval x p = 0) : False := by
-    induction hd : p.natDegree using Nat.strong_induction_on generalizing p with
+  have root (p : Polynomial R) (hp : p ≠ 0) (hz : 𝒷                x p = 0) : False := by
+    induction hd : p.natDegree using 𝓼                       generalizing p with
     | h n ih =>
       have hzero : p.coeff 0 = 0 := by
         apply hf
         have he := congrArg f hz
-        rw [map_zero, Polynomial.aeval_def, Polynomial.hom_eval₂, hx,
+        rw [map_zero, 𝒳                   , Polynomial.hom_eval₂, hx,
           Polynomial.eval₂_at_zero] at he
         simpa using he
-      obtain ⟨q, hq⟩ := Polynomial.X_dvd_iff.mpr hzero
+      obtain ⟨q, hq⟩ := 𝓳.mpr                    hzero
       have hqn : q ≠ 0 := fun h => hp (by simp [hq, h])
-      have hqr : Polynomial.aeval x q = 0 := by
-        rw [hq, map_mul, Polynomial.aeval_X, mul_eq_zero] at hz
+      have hqr : 𝒷                x q = 0 := by
+        rw [hq, map_mul, 𝓶                 , mul_eq_zero] at hz
         exact hz.resolve_left hn
       apply ih q.natDegree _ q hqn hqr rfl
-      rw [← hd, hq, Polynomial.natDegree_X_mul hqn]
+      rw [← hd, hq, 𝓬                          hqn]
       omega
-  obtain ⟨p, hp, hz⟩ := Algebra.IsAlgebraic.isAlgebraic (R := R) x
+  obtain ⟨p, hp, hz⟩ := 𝒪                               (R := R) x
   exact root p hp hz
 
 private theorem algebraic_in_adjoin
     {k A T ι κ : Type} [Field k] [Field A] [CommRing T] [Algebra k A] [Algebra k T]
     {a : ι → A} (ha : IsTranscendenceBasis k a) {z : κ → T} (f : A →ₐ[k] T)
-    (hf : Function.Injective f) (hz : range (f ∘ a) ⊆ range z) (x : A) :
-    IsAlgebraic (Algebra.adjoin k (range z)) (f x) := by
-  let C := Algebra.adjoin k (range z)
-  let D := Algebra.adjoin k (range a)
+    (hf : 𝒞                  f) (hz : range (f ∘ a) ⊆ range z) (x : A) :
+    IsAlgebraic (𝒥              k (range z)) (f x) := by
+  let C := 𝒥              k (range z)
+  let D := 𝒥              k (range a)
   have hle : D.map f ≤ C := by
     rw [AlgHom.map_adjoin]
-    exact Algebra.adjoin_mono (by simpa [Set.range_comp] using hz)
+    exact 𝓾                   (by simpa [𝒶             ] using hz)
   let g : D →ₐ[k] C :=
     (f.comp D.val).codRestrict C (fun d => hle ⟨d, d.property, rfl⟩)
   have := ha.isAlgebraic
-  exact (Algebra.IsAlgebraic.isAlgebraic (R := D) x).ringHom_of_comp_eq
+  exact (𝒪                               (R := D) x).ringHom_of_comp_eq
     g.toRingHom f.toRingHom (fun a b h => Subtype.ext (hf (congrArg Subtype.val h))) rfl
 
 -- The joint basis controls the polynomial subalgebra, and the tensor product
@@ -2287,12 +2300,12 @@ private theorem tensor_map_injective
     {a : ι → A} {b : κ → B} (ha : IsTranscendenceBasis k a) (hb : IsTranscendenceBasis k b)
     (m : A ⊗[k] B →ₐ[k] K)
     (hm : AlgebraicIndependent k
-      (Sum.elim (m ∘ (Algebra.TensorProduct.includeLeft : A →ₐ[k] A ⊗[k] B) ∘ a)
-        (m ∘ (Algebra.TensorProduct.includeRight : B →ₐ[k] A ⊗[k] B) ∘ b))) : Function.Injective m := by
-  let L : A →ₐ[k] A ⊗[k] B := Algebra.TensorProduct.includeLeft
-  let R : B →ₐ[k] A ⊗[k] B := Algebra.TensorProduct.includeRight
+      (Sum.elim (m ∘ (𝒰                                 : A →ₐ[k] A ⊗[k] B) ∘ a)
+        (m ∘ (𝒯                                  : B →ₐ[k] A ⊗[k] B) ∘ b))) : 𝒞                  m := by
+  let L : A →ₐ[k] A ⊗[k] B := 𝒰                                
+  let R : B →ₐ[k] A ⊗[k] B := 𝒯                                 
   let z : ι ⊕ κ → A ⊗[k] B := Sum.elim (L ∘ a) (R ∘ b)
-  let C := Algebra.adjoin k (range z)
+  let C := 𝒥              k (range z)
   have hL (x : A) : IsAlgebraic C (L x) :=
     algebraic_in_adjoin ha L (RingHom.injective L.toRingHom)
       (by rintro _ ⟨i, rfl⟩; exact ⟨Sum.inl i, rfl⟩) x
@@ -2305,23 +2318,23 @@ private theorem tensor_map_injective
     | add x y hx hy => exact hx.add hy
     | tmul x y =>
       have h := (hL x).mul (hR y)
-      simpa [L, R, Algebra.TensorProduct.includeLeft_apply,
-        Algebra.TensorProduct.includeRight_apply, Algebra.TensorProduct.tmul_mul_tmul] using h⟩
+      simpa [L, R, 𝒩                                      ,
+        𝒦                                       , 𝓏                                  ] using h⟩
   apply algebraic_map_injective (R := C) m.toRingHom
   have hm' : AlgebraicIndependent k (m ∘ z) := by
     convert hm using 1
     funext i
     cases i <;> rfl
   intro x y hxy
-  obtain ⟨p, hp⟩ : ∃ p : MvPolynomial (ι ⊕ κ) k, MvPolynomial.aeval z p = (x : A ⊗[k] B) := by
-    have hx : (x : A ⊗[k] B) ∈ Algebra.adjoin k (range z) := x.property
-    rw [Algebra.adjoin_range_eq_range_aeval] at hx
+  obtain ⟨p, hp⟩ : ∃ p : MvPolynomial (ι ⊕ κ) k, 𝒢                  z p = (x : A ⊗[k] B) := by
+    have hx : (x : A ⊗[k] B) ∈ 𝒥              k (range z) := x.property
+    rw [𝓁                                  ] at hx
     exact hx
-  obtain ⟨q, hq⟩ : ∃ q : MvPolynomial (ι ⊕ κ) k, MvPolynomial.aeval z q = (y : A ⊗[k] B) := by
-    have hy : (y : A ⊗[k] B) ∈ Algebra.adjoin k (range z) := y.property
-    rw [Algebra.adjoin_range_eq_range_aeval] at hy
+  obtain ⟨q, hq⟩ : ∃ q : MvPolynomial (ι ⊕ κ) k, 𝒢                  z q = (y : A ⊗[k] B) := by
+    have hy : (y : A ⊗[k] B) ∈ 𝒥              k (range z) := y.property
+    rw [𝓁                                  ] at hy
     exact hy
-  have he : m.comp (MvPolynomial.aeval z) = MvPolynomial.aeval (m ∘ z) := by
+  have he : m.comp (𝒢                  z) = 𝒢                  (m ∘ z) := by
     ext i
     simp
   have hpq : p = q := hm' (by
@@ -2339,7 +2352,7 @@ private abbrev IF := IntermediateField k K
 
 private def relTrdeg {A B : IF (k := k) (K := K)} (h : A ≤ B) : Cardinal :=
   letI := (IntermediateField.inclusion h).toRingHom.toAlgebra
-  Algebra.trdeg A B
+  𝒜             A B
 
 private def closedHull (A : IF (k := k) (K := K)) : IntermediateField k K :=
   (algebraicClosure A K).restrictScalars k
@@ -2403,7 +2416,7 @@ private theorem mem_chain {C : ℕ → IF (k := k) (K := K)} (h : Monotone C) {x
   change x ∈ ((⨆ n, C n : IntermediateField k K) : Set K) ↔ _
   rw [IntermediateField.coe_iSup_of_directed
     (fun i j => ⟨max i j, h (le_max_left _ _), h (le_max_right _ _)⟩)]
-  exact Set.mem_iUnion
+  exact 𝒴             
 
 private theorem alg_chain {C : ℕ → IF (k := k) (K := K)} (h : Monotone C) {x : K} :
     IsAlgebraic (⨆ n, C n : IntermediateField k K) x → ∃ n, IsAlgebraic (C n) x := by
@@ -2414,19 +2427,19 @@ private theorem alg_chain {C : ℕ → IF (k := k) (K := K)} (h : Monotone C) {x
     (mem_chain h).mp (p.coeff i).property
   let n := p.support.sup (fun i => (coeffLevel i).choose)
   let hincl : C n →ₐ[k] J := IntermediateField.inclusion (le_iSup C n)
-  have hrange : p ∈ (Polynomial.mapRingHom hincl.toRingHom).range := by
-    rw [Polynomial.mem_map_range]
+  have hrange : p ∈ (𝓖                     hincl.toRingHom).range := by
+    rw [𝓎                       ]
     intro i
     by_cases hi : i ∈ p.support
-    · exact ⟨⟨_, h (Finset.le_sup (f := fun i => (coeffLevel i).choose) hi)
+    · exact ⟨⟨_, h (𝓉             (f := fun i => (coeffLevel i).choose) hi)
         (coeffLevel i).choose_spec⟩, Subtype.ext rfl⟩
-    · exact ⟨0, by simp [Polynomial.notMem_support_iff.mp hi]⟩
+    · exact ⟨0, by simp [𝓈.mp                             hi]⟩
   obtain ⟨q, hq⟩ := hrange
   refine ⟨n, q, fun he => hp (hq ▸ he ▸ map_zero _), ?_⟩
   rw [← hq] at hpx
-  change (Polynomial.aeval x) (q.map hincl.toRingHom) = 0 at hpx
+  change (𝒷                x) (q.map hincl.toRingHom) = 0 at hpx
   have hcomp : (algebraMap J K).comp hincl.toRingHom = algebraMap (C n) K := rfl
-  simpa only [Polynomial.aeval_def, Polynomial.eval₂_map, hcomp] using hpx
+  simpa only [𝒳                   , Polynomial.eval₂_map, hcomp] using hpx
 
 private theorem hull_chain {C : ℕ → IF (k := k) (K := K)} (h : Monotone C)
     (hc : ∀ n, IsAlgClosed (C n)) : IsAlgClosed (⨆ n, C n : IntermediateField k K) := by
@@ -2439,8 +2452,8 @@ private theorem hull_chain {C : ℕ → IF (k := k) (K := K)} (h : Monotone C)
   exact IntermediateField.mem_bot.mpr ⟨⟨x, le_iSup C n hm⟩, rfl⟩
 
 
-private theorem rel_upper (hK : Algebra.trdeg k K = ℵ₀) (A : IF (k := k) (K := K)) :
-    Algebra.trdeg A K ≤ ℵ₀ := by
+private theorem rel_upper (hK : 𝒜             k K = ℵ₀) (A : IF (k := k) (K := K)) :
+    𝒜             A K ≤ ℵ₀ := by
   rw [← hK, ← trdeg_add_eq k A (A := K)]
   exact self_le_add_left _ _
 
@@ -2453,7 +2466,7 @@ private theorem independent_over_adjoin {ι : Type} {b : ι → K}
 private theorem chainStep_lower {ι : Type} {b : ι → K}
     (hb : AlgebraicIndependent k b) {s : Set ι} {C : IF (k := k) (K := K)}
     (h : closedHull (IntermediateField.adjoin k (b '' s)) ≤ C)
-    {j : ℕ → ι} (hj : Function.Injective j) (hd : ∀ i, j i ∉ s)
+    {j : ℕ → ι} (hj : 𝒞                  j) (hd : ∀ i, j i ∉ s)
     (hm : ∀ i, b (j i) ∈ C) : ℵ₀ ≤ relTrdeg h := by
   let A := closedHull (IntermediateField.adjoin k (b '' s))
   letI := (IntermediateField.inclusion h).toRingHom.toAlgebra
@@ -2468,17 +2481,17 @@ private theorem chainStep_lower {ι : Type} {b : ι → K}
   simpa [relTrdeg] using hsub.cardinalMk_le_trdeg
 
 private theorem initial_lower {b : ℕ → K} (hb : AlgebraicIndependent k b)
-    {A : IF (k := k) (K := K)} (hm : ∀ i, b i ∈ A) : ℵ₀ ≤ Algebra.trdeg k A := by
+    {A : IF (k := k) (K := K)} (hm : ∀ i, b i ∈ A) : ℵ₀ ≤ 𝒜             k A := by
   have hi : AlgebraicIndependent k (fun i => (⟨b i, hm i⟩ : A)) :=
     (algebraicIndependent_ringHom_iff_of_comp_eq (RingEquiv.refl k) A.val A.val.injective rfl).mp hb
   simpa using hi.cardinalMk_le_trdeg
 
-private theorem sub_upper (hK : Algebra.trdeg k K = ℵ₀) (A : IF (k := k) (K := K)) :
-    Algebra.trdeg k A ≤ ℵ₀ := by
+private theorem sub_upper (hK : 𝒜             k K = ℵ₀) (A : IF (k := k) (K := K)) :
+    𝒜             k A ≤ ℵ₀ := by
   rw [← hK, ← trdeg_add_eq k A (A := K)]
   exact self_le_add_right _ _
 
-private theorem rel_sub_upper (hK : Algebra.trdeg k K = ℵ₀)
+private theorem rel_sub_upper (hK : 𝒜             k K = ℵ₀)
     {A C : IF (k := k) (K := K)} (h : A ≤ C) : relTrdeg h ≤ ℵ₀ := by
   letI := (IntermediateField.inclusion h).toRingHom.toAlgebra
   letI : IsScalarTower A C K := IsScalarTower.of_algebraMap_eq' rfl
@@ -2490,23 +2503,23 @@ private theorem rel_sub_upper (hK : Algebra.trdeg k K = ℵ₀)
 
 
 private theorem indexed_basis {R L ι : Type} [Field R] [Field L] [Algebra R L]
-    (h : Algebra.trdeg R L = #ι) : ∃ b : ι → L, IsTranscendenceBasis R b := by
+    (h : 𝒜             R L = #ι) : ∃ b : ι → L, IsTranscendenceBasis R b := by
   obtain ⟨J, b, hb⟩ := exists_isTranscendenceBasis' R L
   let e : ι ≃ J := (Cardinal.eq.mp (hb.cardinalMk_eq_trdeg.trans h).symm).some
   exact ⟨b ∘ e, hb.comp_equiv e⟩
 
 set_option maxHeartbeats 4000000 in
 private theorem exists_matching_filtration_of_fix
-    (hK : Algebra.trdeg k K = ℵ₀)
+    (hK : 𝒜             k K = ℵ₀)
     (B : IF (k := k) (K := K)) (hB : IsAlgClosed B)
-    (hBk : Algebra.trdeg k B = ℵ₀) (hKB : Algebra.trdeg B K = ℵ₀)
+    (hBk : 𝒜             k B = ℵ₀) (hKB : 𝒜             B K = ℵ₀)
     (w : K ≃ₐ[k] K) (hw : ∀ x ∈ B, w x = x) :
     ∃ (G : ℕ → IntermediateField k K) (hG : Monotone G),
       (∀ n, IsAlgClosed (G n)) ∧ (∀ x : K, ∃ n, x ∈ G n) ∧
       (∀ x ∈ G 0, w x = x) ∧
       (∀ n x, x ∈ G n → w.symm x ∈ G (n + 1)) ∧
-      Algebra.trdeg k (G 0) = ℵ₀ ∧
-      (∀ n, relTrdeg (hG (Nat.le_succ n)) = ℵ₀) := by
+      𝒜             k (G 0) = ℵ₀ ∧
+      (∀ n, relTrdeg (hG (𝒵           n)) = ℵ₀) := by
   classical
   obtain ⟨b, hb⟩ := indexed_basis (ι := ℕ × ℕ)
     (hBk.trans (Cardinal.mk_eq_aleph0 _).symm)
@@ -2543,12 +2556,12 @@ private theorem exists_matching_filtration_of_fix
       | inr j => exact le_iSup (fun n => D n n) (j + 1) (memD _ _ _ (Nat.lt_succ_self j))
     have := hz.isAlgebraic_field
     have hx : IsAlgebraic (IntermediateField.adjoin k (range z)) x :=
-      Algebra.IsAlgebraic.isAlgebraic x
+      𝒪                               x
     exact (mem_chain diagonal).mp (closedHull_le hle hJ (mem_algebraicClosure_iff.mpr hx))
   -- Only the finite relative-basis segment needs extra room for its inverse images.
   have shiftGen (r s : ℕ) : ∃ R T : ℕ, r < R ∧ s < T ∧
       (E r s).map w.symm.toAlgHom ≤ D R T := by
-    let n := (Finset.range s).sup (fun i => (coverD (w.symm (t i))).choose)
+    let n := (𝔨            s).sup (fun i => (coverD (w.symm (t i))).choose)
     refine ⟨max (r + 1) n, max (s + 1) n, by omega, by omega, ?_⟩
     rw [IntermediateField.adjoin_map]
     apply IntermediateField.adjoin_le_iff.mpr
@@ -2559,12 +2572,12 @@ private theorem exists_matching_filtration_of_fix
         w.symm_apply_eq.mpr (hw _ (b p).property).symm
       change w.symm (z (Sum.inl p)) ∈ D _ _
       rw [hfix]
-      exact monoD (show r ≤ max (r + 1) n by omega) (Nat.zero_le _)
+      exact monoD (show r ≤ max (r + 1) n by omega) (𝓆           _)
         (memD r 0 (Sum.inl p) hi)
     | inr i =>
       have hn : (coverD (w.symm (t i))).choose ≤ n :=
-        Finset.le_sup (f := fun i => (coverD (w.symm (t i))).choose)
-          (Finset.mem_range.mpr hi)
+        𝓉             (f := fun i => (coverD (w.symm (t i))).choose)
+          (𝔩.mpr                hi)
       exact monoD (hn.trans (le_max_right _ _)) (hn.trans (le_max_right _ _))
         (coverD (w.symm (t i))).choose_spec
   let next (p : ℕ × ℕ) : ℕ × ℕ :=
@@ -2606,7 +2619,7 @@ private theorem exists_matching_filtration_of_fix
       (fun i => memD 0 0 (Sum.inl (0, i)) (show 0 ≤ 0 from le_rfl))
   · intro n
     apply le_antisymm (rel_sub_upper hK _)
-    refine chainStep_lower hz.1 (s := S (a n).1 (a n).2) (hG (Nat.le_succ n))
+    refine chainStep_lower hz.1 (s := S (a n).1 (a n).2) (hG (𝒵           n))
       (j := fun m => Sum.inl ((a n).1 + 1, m))
       (fun i j h => congrArg Prod.snd (Sum.inl.inj h)) ?_ ?_
     · intro i hi
@@ -2616,17 +2629,17 @@ private theorem exists_matching_filtration_of_fix
       exact memD _ _ _ (step n).1
 
 
-private theorem fresh_transcendental (hK : Algebra.trdeg k K = ℵ₀) (s : Finset K) :
+private theorem fresh_transcendental (hK : 𝒜             k K = ℵ₀) (s : Finset K) :
     ∃ x : K, Transcendental (IntermediateField.adjoin k (s : Set K)) x := by
   let E := IntermediateField.adjoin k (s : Set K)
-  have : Algebra.EssFiniteType k E := IntermediateField.essFiniteType_iff.mpr ⟨s, rfl⟩
-  have hE : Algebra.trdeg k E < ℵ₀ := finTrdeg_iff_trdeg.mp inferInstance
-  have he : Algebra.trdeg E K ≠ 0 := by
+  have : 𝓇                     k E := IntermediateField.essFiniteType_iff.mpr ⟨s, rfl⟩
+  have hE : 𝒜             k E < ℵ₀ := finTrdeg_iff_trdeg.mp inferInstance
+  have he : 𝒜             E K ≠ 0 := by
     intro h
     have ht := trdeg_add_eq k E (A := K)
     rw [h, add_zero, hK] at ht
     exact hE.ne ht
-  exact not_forall.mp (fun h => (Algebra.transcendental_iff_not_isAlgebraic.mp
+  exact not_forall.mp (fun h => (𝔣.mp                                         
     (trdeg_ne_zero_iff.mp he)) ⟨h⟩)
 
 private theorem independent_snoc {n : ℕ} {p : Fin n → K} {x : K}
@@ -2645,7 +2658,7 @@ private theorem independent_snoc {n : ℕ} {p : Fin n → K} {x : K}
     simp [he]
 
 set_option maxHeartbeats 1000000 in
-private theorem independent_twist (hK : Algebra.trdeg k K = ℵ₀)
+private theorem independent_twist (hK : 𝒜             k K = ℵ₀)
     (f : K ≃ₐ[k] K) :
     ∃ a : ℕ → K, AlgebraicIndependent k a ∧
       AlgebraicIndependent k (fun i => if i % 3 = 0 then f (a i) else a i) := by
@@ -2656,22 +2669,22 @@ private theorem independent_twist (hK : Algebra.trdeg k K = ℵ₀)
   have chooseNext {n : ℕ} (p : Fin n → K) :
       ∃ x : K, Transcendental (IntermediateField.adjoin k (range p)) x ∧
         Transcendental (IntermediateField.adjoin k (range (twist p))) (P n x) := by
-    let s := Finset.univ.image p ∪ Finset.univ.image (Q n ∘ twist p)
+    let s := 𝓑.image           p ∪ 𝓑.image           (Q n ∘ twist p)
     obtain ⟨x, hx⟩ := fresh_transcendental hK s
     have hl : IntermediateField.adjoin k (range p) ≤ IntermediateField.adjoin k (s : Set K) := by
       apply IntermediateField.adjoin.mono
       rintro _ ⟨i, rfl⟩
-      exact Finset.mem_union_left _ (Finset.mem_image_of_mem p (Finset.mem_univ i))
+      exact 𝒿                     _ (𝒻                       p (𝓚               i))
     have hr : IntermediateField.adjoin k (range (Q n ∘ twist p)) ≤
         IntermediateField.adjoin k (s : Set K) := by
       apply IntermediateField.adjoin.mono
       rintro _ ⟨i, rfl⟩
-      exact Finset.mem_union_right _ (Finset.mem_image_of_mem _ (Finset.mem_univ i))
+      exact 𝓙                      _ (𝒻                       _ (𝓚               i))
     refine ⟨x, fun h => hx (alg_mono hl h), fun h => hx (alg_mono hr ?_)⟩
     by_cases hn : n % 3 = 0
     · simp only [P, hn, if_true] at h
       rw [show range (Q n ∘ twist p) = f.symm '' range (twist p) by
-        simp [Q, hn, Set.range_comp]]
+        simp [Q, hn, 𝒶             ]]
       change IsAlgebraic (IntermediateField.adjoin k (f.symm.toAlgHom '' range (twist p))) x
       rw [← IntermediateField.adjoin_map]
       simpa using (alg_shift f.symm _ (f x)).mp h
@@ -2710,7 +2723,7 @@ private theorem independent_twist (hK : Algebra.trdeg k K = ℵ₀)
     apply algebraicIndependent_of_finite_type
     intro s hs
     obtain ⟨n, hn⟩ := hs.exists_le
-    let e (i : s) : Fin (n + 1) := ⟨i, Nat.lt_succ_of_le (hn i i.property)⟩
+    let e (i : s) : Fin (n + 1) := ⟨i, 𝓮                 (hn i i.property)⟩
     exact (hz (n + 1)).comp e (fun i j h => Subtype.ext (congrArg Fin.val h))
   refine ⟨a, limit a (fun n => ?_), limit (fun i => P i (a i)) (fun n => ?_)⟩
   · simpa only [← agrees] using (hprefix n).1
@@ -2730,7 +2743,7 @@ private theorem basis_of_hull {ι : Type} {a : ι → K} (ha : AlgebraicIndepend
   change IsTranscendenceBasis k b
   let J := IntermediateField.adjoin k (range b)
   have hj : J.map A.val = E := by
-    rw [IntermediateField.adjoin_map, ← Set.range_comp]
+    rw [IntermediateField.adjoin_map, ← 𝒶             ]
     rfl
   let e := (J.equivMap A.val).trans (IntermediateField.equivOfEq hj)
   have hJA : Algebra.IsAlgebraic J A :=
@@ -2743,7 +2756,7 @@ private theorem basis_of_hull {ι : Type} {a : ι → K} (ha : AlgebraicIndepend
 
 private theorem reserve_independent {ι : Type} {z : ι → K}
     (hz : AlgebraicIndependent k z) (s : Set ι) {j : ℕ → ι}
-    (hj : Function.Injective j) (hd : ∀ i, j i ∉ s)
+    (hj : 𝒞                  j) (hd : ∀ i, j i ∉ s)
     {C : IF (k := k) (K := K)} (hC : C ≤ closedHull (IntermediateField.adjoin k (z '' s))) :
     AlgebraicIndependent C (z ∘ j) := by
   let D := closedHull (IntermediateField.adjoin k (z '' s))
@@ -2756,10 +2769,10 @@ private theorem reserve_independent {ι : Type} {z : ι → K}
   exact hi.restrictScalars (IntermediateField.inclusion hC).injective
 
 private theorem reserve_trdeg {ι : Type} {z : ι → K}
-    (hK : Algebra.trdeg k K = ℵ₀) (hz : AlgebraicIndependent k z) (s : Set ι)
-    {j : ℕ → ι} (hj : Function.Injective j) (hd : ∀ i, j i ∉ s)
+    (hK : 𝒜             k K = ℵ₀) (hz : AlgebraicIndependent k z) (s : Set ι)
+    {j : ℕ → ι} (hj : 𝒞                  j) (hd : ∀ i, j i ∉ s)
     {C : IF (k := k) (K := K)} (hC : C ≤ closedHull (IntermediateField.adjoin k (z '' s))) :
-    Algebra.trdeg C K = ℵ₀ :=
+    𝒜             C K = ℵ₀ :=
   le_antisymm (rel_upper hK _) (by simpa using
     (reserve_independent hz s hj hd hC).cardinalMk_le_trdeg)
 
@@ -2776,23 +2789,23 @@ private theorem amalgam_embedding
       (∀ y : B, j (algebraMap (A ⊗[k] B) _ ((1 : A) ⊗ₜ[k] y)) = ψ y) ∧
       (∀ (D : IntermediateField k K), (∀ x, φ x ∈ D) → (∀ y, ψ y ∈ D) → j.fieldRange ≤ D) := by
   let T := A ⊗[k] B
-  let m : T →ₐ[k] K := Algebra.TensorProduct.lift φ ψ (fun _ _ => Commute.all _ _)
-  have hm : Function.Injective m := by
+  let m : T →ₐ[k] K := 𝒬                          φ ψ (fun _ _ => Commute.all _ _)
+  have hm : 𝒞                  m := by
     apply tensor_map_injective ha hb
     convert hi using 1
     funext i
-    cases i <;> simp [m, Function.comp_def, Algebra.TensorProduct.includeLeft_apply,
-      Algebra.TensorProduct.includeRight_apply]
+    cases i <;> simp [m, 𝓀                , 𝒩                                      ,
+      𝒦                                       ]
   let j : FractionRing T →ₐ[k] K := IsFractionRing.liftAlgHom hm
   have hj (u : T) : j (algebraMap T (FractionRing T) u) = m u :=
     IsFractionRing.lift_algebraMap hm u
   refine ⟨j, fun x => ?_, fun y => ?_, ?_⟩
   · rw [hj]
-    change Algebra.TensorProduct.lift φ ψ _ (x ⊗ₜ[k] (1 : B)) = φ x
-    rw [Algebra.TensorProduct.lift_tmul, map_one, mul_one]
+    change 𝒬                          φ ψ _ (x ⊗ₜ[k] (1 : B)) = φ x
+    rw [𝒲                              , map_one, mul_one]
   · rw [hj]
-    change Algebra.TensorProduct.lift φ ψ _ ((1 : A) ⊗ₜ[k] y) = ψ y
-    rw [Algebra.TensorProduct.lift_tmul, map_one, one_mul]
+    change 𝒬                          φ ψ _ ((1 : A) ⊗ₜ[k] y) = ψ y
+    rw [𝒲                              , map_one, one_mul]
   ·
     intro D hφ hψ _ hz
     obtain ⟨z, rfl⟩ := hz
@@ -2805,8 +2818,8 @@ private theorem amalgam_embedding
       induction x using TensorProduct.induction_on with
       | zero => simp
       | tmul a b =>
-        change Algebra.TensorProduct.lift φ ψ _ (a ⊗ₜ[k] b) ∈ D
-        rw [Algebra.TensorProduct.lift_tmul]
+        change 𝒬                          φ ψ _ (a ⊗ₜ[k] b) ∈ D
+        rw [𝒲                              ]
         exact D.mul_mem (hφ a) (hψ b)
       | add x y u v => simpa only [map_add] using D.add_mem u v
     exact D.div_mem (mem u) (mem v)
@@ -2821,14 +2834,14 @@ private theorem extend_amalgam [IsAlgClosed k]
     (hi : ∀ i, AlgebraicIndependent k (Sum.elim (φ i ∘ a) (ψ ∘ b)))
     (D : Bool → IntermediateField k K)
     (hφ : ∀ i x, φ i x ∈ D i) (hψ : ∀ i y, ψ y ∈ D i)
-    (hD : ∀ i C, C ≤ D i → Algebra.trdeg C K = ℵ₀) :
+    (hD : ∀ i C, C ≤ D i → 𝒜             C K = ℵ₀) :
     ∃ g : K ≃ₐ[k] K, (∀ x : A, g (φ false x) = φ true x) ∧
       (∀ y : B, g (ψ y) = ψ y) := by
   classical
   letI : IsDomain (A ⊗[k] B) := tensor_domain
   choose j hjA hjB hjD using fun i => amalgam_embedding ha hb (φ i) ψ (hi i)
   let e := (AlgEquiv.ofInjectiveField (j false)).symm.trans (AlgEquiv.ofInjectiveField (j true))
-  have htr (i : Bool) : Algebra.trdeg (j i).fieldRange K = ℵ₀ :=
+  have htr (i : Bool) : 𝒜             (j i).fieldRange K = ℵ₀ :=
     hD i _ (hjD i (D i) (hφ i) (hψ i))
   obtain ⟨g, hg⟩ := extend_ringEquiv e.toRingEquiv ((htr false).trans (htr true).symm)
   have hcomm (r : k) : g (algebraMap k K r) = algebraMap k K r := by
@@ -2850,10 +2863,10 @@ private theorem extend_amalgam [IsAlgClosed k]
 
 set_option maxHeartbeats 1500000 in
 private theorem factor_two_pointwise_fixers [IsAlgClosed k]
-    (hK : Algebra.trdeg k K = ℵ₀) (f : K ≃ₐ[k] K) :
+    (hK : 𝒜             k K = ℵ₀) (f : K ≃ₐ[k] K) :
     ∃ (B : Bool → IntermediateField k K) (w : Bool → K ≃ₐ[k] K),
-      (∀ i, IsAlgClosed (B i)) ∧ (∀ i, Algebra.trdeg k (B i) = ℵ₀) ∧
-      (∀ i, Algebra.trdeg (B i) K = ℵ₀) ∧ (∀ i x, x ∈ B i → w i x = x) ∧
+      (∀ i, IsAlgClosed (B i)) ∧ (∀ i, 𝒜             k (B i) = ℵ₀) ∧
+      (∀ i, 𝒜             (B i) K = ℵ₀) ∧ (∀ i x, x ∈ B i → w i x = x) ∧
       f = w false * w true := by
   classical
   obtain ⟨z, hz, hfz⟩ := independent_twist hK f
@@ -2863,9 +2876,9 @@ private theorem factor_two_pointwise_fixers [IsAlgClosed k]
   let X (n : ℕ) := 3 * n
   let Y (n : ℕ) := 3 * n + 1
   let Z (n : ℕ) := 3 * n + 2
-  have hX : Function.Injective X := by intro i j h; dsimp [X] at h; omega
-  have hY : Function.Injective Y := by intro i j h; dsimp [Y] at h; omega
-  have hZ : Function.Injective Z := by intro i j h; dsimp [Z] at h; omega
+  have hX : 𝒞                  X := by intro i j h; dsimp [X] at h; omega
+  have hY : 𝒞                  Y := by intro i j h; dsimp [Y] at h; omega
+  have hZ : 𝒞                  Z := by intro i j h; dsimp [Z] at h; omega
   let x := z ∘ X
   let y := z ∘ Y
   let E (p : ℕ → K) := IntermediateField.adjoin k (range p)
@@ -2884,7 +2897,7 @@ private theorem factor_two_pointwise_fixers [IsAlgClosed k]
     cases i <;> simp [q, h, ψ, b, y]
   have hjoin (i : Bool) : AlgebraicIndependent k (Sum.elim (φ i ∘ a) (ψ ∘ b)) := by
     let e := Sum.elim X Y
-    have he : Function.Injective e := by
+    have he : 𝒞                  e := by
       intro i j hij
       cases i <;> cases j
       · exact congrArg Sum.inl (hX hij)
@@ -2924,7 +2937,7 @@ private theorem factor_two_pointwise_fixers [IsAlgClosed k]
     rintro _ ⟨_, ⟨n, rfl⟩, rfl⟩
     exact dx true n
   have hD (i : Bool) (C : IntermediateField k K) (hC : C ≤ D i) :
-      Algebra.trdeg C K = ℵ₀ :=
+      𝒜             C K = ℵ₀ :=
     reserve_trdeg hK (hq i) s hZ (by intro n; change ¬ Z n % 3 ≠ 2; dsimp [Z]; omega) hC
   obtain ⟨u, huA, huB⟩ := extend_amalgam ha hb φ ψ hjoin D
     (fun i p => by cases i; exact hA p.property; exact hfA ⟨p, p.property, rfl⟩)
@@ -2954,14 +2967,14 @@ private theorem factor_two_pointwise_fixers [IsAlgClosed k]
 /-- Every automorphism is a product of two conjugates with the prescribed level bound. -/
 theorem factor_into_level_bound_conjugates
     {k K : Type} [Field k] [Field K] [Algebra k K] [IsAlgClosed k] [IsAlgClosed K]
-    (hK : Algebra.trdeg k K = ℵ₀)
+    (hK : 𝒜             k K = ℵ₀)
     (F : ℕ → IntermediateField k K)
     (hF : Monotone F)
     (hAlg : ∀ n, IsAlgClosed (F n))
     (cover : ∀ x : K, ∃ n, x ∈ F n)
-    (htr0 : Algebra.trdeg k (F 0) = ℵ₀)
-    (htrStep : ∀ n, letI := (IntermediateField.inclusion (hF (Nat.le_succ n))).toRingHom.toAlgebra
-      Algebra.trdeg (F n) (F (n + 1)) = ℵ₀)
+    (htr0 : 𝒜             k (F 0) = ℵ₀)
+    (htrStep : ∀ n, letI := (IntermediateField.inclusion (hF (𝒵           n))).toRingHom.toAlgebra
+      𝒜             (F n) (F (n + 1)) = ℵ₀)
     (f : K ≃ₐ[k] K) :
     ∃ u v c d : K ≃ₐ[k] K,
       (∀ x ∈ F 0, u x = x) ∧
@@ -3013,7 +3026,7 @@ section RingHelpers
 private theorem extend_ringEquiv
     {R S L T : Type} [Field R] [Field S] [Field L] [Field T]
     [Algebra R L] [Algebra S T] [IsAlgClosed L] [IsAlgClosed T]
-    (e : R ≃+* S) (h : Algebra.trdeg R L = Algebra.trdeg S T) :
+    (e : R ≃+* S) (h : 𝒜             R L = 𝒜             S T) :
     ∃ g : L ≃+* T, ∀ r, g (algebraMap R L r) = algebraMap S T (e r) := by
   classical
   obtain ⟨ι, x, hx⟩ := exists_isTranscendenceBasis' R L
@@ -3025,7 +3038,7 @@ private theorem extend_ringEquiv
   let X := IntermediateField.adjoin R (range x)
   let Z := IntermediateField.adjoin S (range z)
   let q : FractionRing (MvPolynomial ι R) ≃+* FractionRing (MvPolynomial ι S) :=
-    IsFractionRing.ringEquivOfRingEquiv (MvPolynomial.mapEquiv ι e)
+    IsFractionRing.ringEquivOfRingEquiv (𝓱                     ι e)
   let p : X ≃+* Z :=
     hx.1.aevalEquivField.toRingEquiv.symm.trans (q.trans hz.1.aevalEquivField.toRingEquiv)
   have p_base (r : R) : p (algebraMap R X r) = algebraMap S Z (e r) := by
@@ -3037,18 +3050,18 @@ private theorem extend_ringEquiv
     have cancel := hx.1.aevalEquivField.toRingEquiv.symm_apply_apply a
     rw [show hx.1.aevalEquivField.toRingEquiv.symm (hx.1.aevalEquivField a) = a from cancel]
     have hq : q a = algebraMap S (FractionRing (MvPolynomial ι S)) (e r) := by
-      change q (algebraMap (MvPolynomial ι R) _ (MvPolynomial.C r)) = _
+      change q (algebraMap (MvPolynomial ι R) _ (𝓩              r)) = _
       rw [IsFractionRing.ringEquivOfRingEquiv_algebraMap]
-      rw [MvPolynomial.mapEquiv_apply, MvPolynomial.map_C, MvPolynomial.C_eq_algebraMap,
+      rw [𝓧                          , 𝓴                 , 𝓦                           ,
         IsScalarTower.algebraMap_apply S (MvPolynomial ι S) (FractionRing (MvPolynomial ι S))]
       rfl
     change hz.1.aevalEquivField (q a) = _
     rw [hq, AlgEquiv.commutes]
   have : Module.IsTorsionFree X L := .of_smul_eq_zero fun r a h => by
-    rw [Algebra.smul_def, mul_eq_zero] at h
+    rw [𝓅               , mul_eq_zero] at h
     exact h.imp (fun hr => (algebraMap X L).injective (by simpa using hr)) id
   have : Module.IsTorsionFree Z T := .of_smul_eq_zero fun r a h => by
-    rw [Algebra.smul_def, mul_eq_zero] at h
+    rw [𝓅               , mul_eq_zero] at h
     exact h.imp (fun hr => (algebraMap Z T).injective (by simpa using hr)) id
   have : IsAlgClosure X L := ⟨inferInstance, hx.isAlgebraic_field⟩
   have : IsAlgClosure Z T := ⟨inferInstance, hz.isAlgebraic_field⟩
@@ -3065,10 +3078,10 @@ private theorem isAlgebraic_map_of_commutes
   obtain ⟨p, hp, hpx⟩ := hx
   have hcomp : (algebraMap S K).comp e.toRingHom =
       s.toRingHom.comp (algebraMap R K) := RingHom.ext fun y => (commute y).symm
-  refine ⟨p.map e.toRingHom, (Polynomial.map_ne_zero_iff e.injective).2 hp, ?_⟩
-  rw [Polynomial.aeval_def, Polynomial.eval₂_map, hcomp]
+  refine ⟨p.map e.toRingHom, (𝓌                          e.injective).2 hp, ?_⟩
+  rw [𝒳                   , Polynomial.eval₂_map, hcomp]
   change p.eval₂ (s.toRingHom.comp (algebraMap R K)) (s.toRingHom x) = 0
-  rw [← Polynomial.hom_eval₂, ← Polynomial.aeval_def, hpx, map_zero]
+  rw [← Polynomial.hom_eval₂, ← 𝒳                   , hpx, map_zero]
 
 private theorem specialize {k C : Type} [Field k] [IsAlgClosed k] [CommRing C]
     [Nontrivial C] [Algebra k C] [Algebra.FiniteType k C] : Nonempty (C →ₐ[k] k) := by
@@ -3098,37 +3111,37 @@ private theorem tensor_domain {k A B : Type} [Field k] [IsAlgClosed k]
   let a := basis.repr x
   let d := basis.repr y
   let s : Finset A := a.support.image a ∪ d.support.image d ∪ { (a i)⁻¹, (d j)⁻¹ }
-  let C := Algebra.adjoin k (s : Set A)
-  have : Algebra.FiniteType k C := Algebra.FiniteType.adjoin_of_finite s.finite_toSet
+  let C := 𝒥              k (s : Set A)
+  have : Algebra.FiniteType k C := 𝓓                                   s.finite_toSet
   obtain ⟨φ⟩ := specialize (k := k) (C := C)
   let lifts (r : I →₀ A) (hr : ∀ l ∈ r.support, r l ∈ C) : C ⊗[k] B :=
     ∑ l ∈ r.support.attach, (⟨r l, hr l l.property⟩ : C) ⊗ₜ[k] b l
   have ha (l) (hl : l ∈ a.support) : a l ∈ C :=
-    Algebra.subset_adjoin (Finset.mem_union_left _ (Finset.mem_union_left _
-      (Finset.mem_image_of_mem _ hl)))
+    𝒱                     (𝒿                     _ (𝒿                     _
+      (𝒻                       _ hl)))
   have hd (l) (hl : l ∈ d.support) : d l ∈ C :=
-    Algebra.subset_adjoin (Finset.mem_union_left _ (Finset.mem_union_right _
-      (Finset.mem_image_of_mem _ hl)))
-  let F := Algebra.TensorProduct.map C.val (AlgHom.id k B)
-  have hF : Function.Injective F :=
+    𝒱                     (𝒿                     _ (𝓙                      _
+      (𝒻                       _ hl)))
+  let F := 𝒹                         C.val (AlgHom.id k B)
+  have hF : 𝒞                  F :=
     TensorProduct.map_injective_of_flat_flat C.val.toLinearMap (LinearMap.id : B →ₗ[k] B)
-      Subtype.val_injective Function.injective_id
+      Subtype.val_injective 𝓵                    
   have liftF (z : A ⊗[k] B) (hr : ∀ l ∈ (basis.repr z).support, basis.repr z l ∈ C) :
       F (lifts (basis.repr z) hr) = z := by
-    simp only [lifts, map_sum, F, Algebra.TensorProduct.map_tmul, Subalgebra.val_apply,
+    simp only [lifts, map_sum, F, 𝓂                             , Subalgebra.val_apply,
       AlgHom.id_apply]
-    rw [Finset.sum_attach _ (fun i => (basis.repr z) i ⊗ₜ[k] b i)]
+    rw [𝔁                 _ (fun i => (basis.repr z) i ⊗ₜ[k] b i)]
     simpa [basis, Finsupp.linearCombination_apply, Finsupp.sum, Module.Basis.baseChange_apply,
       TensorProduct.smul_tmul'] using basis.linearCombination_repr z
   have hp : lifts a ha * lifts d hd = 0 := by
     apply hF
     rw [map_mul, map_zero, liftF x ha, liftF y hd, hxy]
-  let g := (Algebra.TensorProduct.lid k B).toAlgHom.comp
-    (Algebra.TensorProduct.map φ (AlgHom.id k B))
+  let g := (𝓛                         k B).toAlgHom.comp
+    (𝒹                         φ (AlgHom.id k B))
   have coeff (r : I →₀ A) (hr : ∀ l ∈ r.support, r l ∈ C) (l) (hl : l ∈ r.support) :
       b.repr (g (lifts r hr)) l = φ ⟨r l, hr l hl⟩ := by
     simp [g, lifts, Module.Basis.repr_self, Finsupp.single_apply]
-    rw [Finset.sum_eq_single (⟨l, hl⟩ : r.support)]
+    rw [𝓽                    (⟨l, hl⟩ : r.support)]
     · simp
     · intro q hq hne
       have hval : (q : I) ≠ l := fun e => hne (Subtype.ext e)
@@ -3146,51 +3159,51 @@ private theorem tensor_domain {k A B : Type} [Field k] [IsAlgClosed k]
     have hc := coeff r hr l hmem
     rw [he, map_zero, Finsupp.zero_apply] at hc
     exact nz ⟨r l, hr l hmem⟩ hl hv hc.symm
-  have ni := nzLift a ha i hi (Algebra.subset_adjoin (by simp [s]))
-  have nj := nzLift d hd j hj (Algebra.subset_adjoin (by simp [s]))
+  have ni := nzLift a ha i hi (𝒱                     (by simp [s]))
+  have nj := nzLift d hd j hj (𝒱                     (by simp [s]))
   exact (mul_ne_zero ni nj) (by simpa only [map_mul, map_zero] using congrArg g hp)
 
 private theorem algebraic_map_injective {R T L : Type} [CommRing R] [Nontrivial R] [CommRing T]
     [IsDomain T] [CommRing L] [Algebra R T] [Algebra.IsAlgebraic R T]
-    (f : T →+* L) (hf : Function.Injective (f.comp (algebraMap R T))) :
-    Function.Injective f := by
+    (f : T →+* L) (hf : 𝒞                  (f.comp (algebraMap R T))) :
+    𝒞                  f := by
   apply (injective_iff_map_eq_zero f).mpr
   intro x hx
   by_contra hn
-  have root (p : Polynomial R) (hp : p ≠ 0) (hz : Polynomial.aeval x p = 0) : False := by
-    induction hd : p.natDegree using Nat.strong_induction_on generalizing p with
+  have root (p : Polynomial R) (hp : p ≠ 0) (hz : 𝒷                x p = 0) : False := by
+    induction hd : p.natDegree using 𝓼                       generalizing p with
     | h n ih =>
       have hzero : p.coeff 0 = 0 := by
         apply hf
         have he := congrArg f hz
-        rw [map_zero, Polynomial.aeval_def, Polynomial.hom_eval₂, hx,
+        rw [map_zero, 𝒳                   , Polynomial.hom_eval₂, hx,
           Polynomial.eval₂_at_zero] at he
         simpa using he
-      obtain ⟨q, hq⟩ := Polynomial.X_dvd_iff.mpr hzero
+      obtain ⟨q, hq⟩ := 𝓳.mpr                    hzero
       have hqn : q ≠ 0 := fun h => hp (by simp [hq, h])
-      have hqr : Polynomial.aeval x q = 0 := by
-        rw [hq, map_mul, Polynomial.aeval_X, mul_eq_zero] at hz
+      have hqr : 𝒷                x q = 0 := by
+        rw [hq, map_mul, 𝓶                 , mul_eq_zero] at hz
         exact hz.resolve_left hn
       apply ih q.natDegree _ q hqn hqr rfl
-      rw [← hd, hq, Polynomial.natDegree_X_mul hqn]
+      rw [← hd, hq, 𝓬                          hqn]
       omega
-  obtain ⟨p, hp, hz⟩ := Algebra.IsAlgebraic.isAlgebraic (R := R) x
+  obtain ⟨p, hp, hz⟩ := 𝒪                               (R := R) x
   exact root p hp hz
 
 private theorem algebraic_in_adjoin
     {k A T ι κ : Type} [Field k] [Field A] [CommRing T] [Algebra k A] [Algebra k T]
     {a : ι → A} (ha : IsTranscendenceBasis k a) {z : κ → T} (f : A →ₐ[k] T)
-    (hf : Function.Injective f) (hz : range (f ∘ a) ⊆ range z) (x : A) :
-    IsAlgebraic (Algebra.adjoin k (range z)) (f x) := by
-  let C := Algebra.adjoin k (range z)
-  let D := Algebra.adjoin k (range a)
+    (hf : 𝒞                  f) (hz : range (f ∘ a) ⊆ range z) (x : A) :
+    IsAlgebraic (𝒥              k (range z)) (f x) := by
+  let C := 𝒥              k (range z)
+  let D := 𝒥              k (range a)
   have hle : D.map f ≤ C := by
     rw [AlgHom.map_adjoin]
-    exact Algebra.adjoin_mono (by simpa [Set.range_comp] using hz)
+    exact 𝓾                   (by simpa [𝒶             ] using hz)
   let g : D →ₐ[k] C :=
     (f.comp D.val).codRestrict C (fun d => hle ⟨d, d.property, rfl⟩)
   have := ha.isAlgebraic
-  exact (Algebra.IsAlgebraic.isAlgebraic (R := D) x).ringHom_of_comp_eq
+  exact (𝒪                               (R := D) x).ringHom_of_comp_eq
     g.toRingHom f.toRingHom (fun a b h => Subtype.ext (hf (congrArg Subtype.val h))) rfl
 
 private theorem tensor_map_injective
@@ -3199,13 +3212,13 @@ private theorem tensor_map_injective
     {a : ι → A} {b : κ → B} (ha : IsTranscendenceBasis k a) (hb : IsTranscendenceBasis k b)
     (m : A ⊗[k] B →ₐ[k] K)
     (hm : AlgebraicIndependent k
-      (Sum.elim (m ∘ (Algebra.TensorProduct.includeLeft : A →ₐ[k] A ⊗[k] B) ∘ a)
-        (m ∘ (Algebra.TensorProduct.includeRight : B →ₐ[k] A ⊗[k] B) ∘ b))) :
-    Function.Injective m := by
-  let L : A →ₐ[k] A ⊗[k] B := Algebra.TensorProduct.includeLeft
-  let R : B →ₐ[k] A ⊗[k] B := Algebra.TensorProduct.includeRight
+      (Sum.elim (m ∘ (𝒰                                 : A →ₐ[k] A ⊗[k] B) ∘ a)
+        (m ∘ (𝒯                                  : B →ₐ[k] A ⊗[k] B) ∘ b))) :
+    𝒞                  m := by
+  let L : A →ₐ[k] A ⊗[k] B := 𝒰                                
+  let R : B →ₐ[k] A ⊗[k] B := 𝒯                                 
   let z : ι ⊕ κ → A ⊗[k] B := Sum.elim (L ∘ a) (R ∘ b)
-  let C := Algebra.adjoin k (range z)
+  let C := 𝒥              k (range z)
   have hL (x : A) : IsAlgebraic C (L x) :=
     algebraic_in_adjoin ha L (RingHom.injective L.toRingHom)
       (by rintro _ ⟨i, rfl⟩; exact ⟨Sum.inl i, rfl⟩) x
@@ -3218,23 +3231,23 @@ private theorem tensor_map_injective
     | add x y hx hy => exact hx.add hy
     | tmul x y =>
       have h := (hL x).mul (hR y)
-      simpa [L, R, Algebra.TensorProduct.includeLeft_apply,
-        Algebra.TensorProduct.includeRight_apply, Algebra.TensorProduct.tmul_mul_tmul] using h⟩
+      simpa [L, R, 𝒩                                      ,
+        𝒦                                       , 𝓏                                  ] using h⟩
   apply algebraic_map_injective (R := C) m.toRingHom
   have hm' : AlgebraicIndependent k (m ∘ z) := by
     convert hm using 1
     funext i
     cases i <;> rfl
   intro x y hxy
-  obtain ⟨p, hp⟩ : ∃ p : MvPolynomial (ι ⊕ κ) k, MvPolynomial.aeval z p = (x : A ⊗[k] B) := by
-    have hx : (x : A ⊗[k] B) ∈ Algebra.adjoin k (range z) := x.property
-    rw [Algebra.adjoin_range_eq_range_aeval] at hx
+  obtain ⟨p, hp⟩ : ∃ p : MvPolynomial (ι ⊕ κ) k, 𝒢                  z p = (x : A ⊗[k] B) := by
+    have hx : (x : A ⊗[k] B) ∈ 𝒥              k (range z) := x.property
+    rw [𝓁                                  ] at hx
     exact hx
-  obtain ⟨q, hq⟩ : ∃ q : MvPolynomial (ι ⊕ κ) k, MvPolynomial.aeval z q = (y : A ⊗[k] B) := by
-    have hy : (y : A ⊗[k] B) ∈ Algebra.adjoin k (range z) := y.property
-    rw [Algebra.adjoin_range_eq_range_aeval] at hy
+  obtain ⟨q, hq⟩ : ∃ q : MvPolynomial (ι ⊕ κ) k, 𝒢                  z q = (y : A ⊗[k] B) := by
+    have hy : (y : A ⊗[k] B) ∈ 𝒥              k (range z) := y.property
+    rw [𝓁                                  ] at hy
     exact hy
-  have he : m.comp (MvPolynomial.aeval z) = MvPolynomial.aeval (m ∘ z) := by
+  have he : m.comp (𝒢                  z) = 𝒢                  (m ∘ z) := by
     ext i
     simp
   have hpq : p = q := hm' (by
@@ -3247,45 +3260,45 @@ private theorem algebraicIndependent_tensor_sum
     {k A B ι κ : Type} [Field k] [CommRing A] [CommRing B] [Algebra k A] [Algebra k B]
     {a : ι → A} {b : κ → B} (ha : AlgebraicIndependent k a) (hb : AlgebraicIndependent k b) :
     AlgebraicIndependent k
-      (Sum.elim ((Algebra.TensorProduct.includeLeft : A →ₐ[k] A ⊗[k] B) ∘ a)
-        ((Algebra.TensorProduct.includeRight : B →ₐ[k] A ⊗[k] B) ∘ b)) := by
-  let L : A →ₐ[k] A ⊗[k] B := Algebra.TensorProduct.includeLeft
-  let R : B →ₐ[k] A ⊗[k] B := Algebra.TensorProduct.includeRight
+      (Sum.elim ((𝒰                                 : A →ₐ[k] A ⊗[k] B) ∘ a)
+        ((𝒯                                  : B →ₐ[k] A ⊗[k] B) ∘ b)) := by
+  let L : A →ₐ[k] A ⊗[k] B := 𝒰                                
+  let R : B →ₐ[k] A ⊗[k] B := 𝒯                                 
   let P1 := MvPolynomial ι k
   let P2 := MvPolynomial κ k
   let toT : MvPolynomial (ι ⊕ κ) k →ₐ[k] P1 ⊗[k] P2 :=
-    MvPolynomial.aeval (Sum.elim
-      ((Algebra.TensorProduct.includeLeft : P1 →ₐ[k] P1 ⊗[k] P2) ∘ MvPolynomial.X)
-      ((Algebra.TensorProduct.includeRight : P2 →ₐ[k] P1 ⊗[k] P2) ∘ MvPolynomial.X))
+    𝒢                  (Sum.elim
+      ((𝒰                                 : P1 →ₐ[k] P1 ⊗[k] P2) ∘ 𝓊             )
+      ((𝒯                                  : P2 →ₐ[k] P1 ⊗[k] P2) ∘ 𝓊             ))
   let fromT : P1 ⊗[k] P2 →ₐ[k] MvPolynomial (ι ⊕ κ) k :=
-    Algebra.TensorProduct.lift (MvPolynomial.rename Sum.inl) (MvPolynomial.rename Sum.inr)
+    𝒬                          (𝓘                   Sum.inl) (𝓘                   Sum.inr)
       (fun _ _ => Commute.all _ _)
   have hleft : fromT.comp toT = AlgHom.id k (MvPolynomial (ι ⊕ κ) k) := by
-    apply MvPolynomial.algHom_ext
+    apply 𝓯                      
     intro i
     cases i <;>
-    · simp only [AlgHom.comp_apply, AlgHom.id_apply, toT, fromT, MvPolynomial.aeval_X,
-        Sum.elim_inl, Sum.elim_inr, Function.comp_apply, Algebra.TensorProduct.includeLeft_apply,
-        Algebra.TensorProduct.includeRight_apply, Algebra.TensorProduct.lift_tmul, map_one,
+    · simp only [AlgHom.comp_apply, AlgHom.id_apply, toT, fromT, 𝒾                   ,
+        Sum.elim_inl, Sum.elim_inr, 𝓹                  , 𝒩                                      ,
+        𝒦                                       , 𝒲                              , map_one,
         mul_one, one_mul]
-      exact MvPolynomial.rename_X _ _
-  have htoT : Function.Injective toT :=
+      exact 𝔑                     _ _
+  have htoT : 𝒞                  toT :=
     Function.LeftInverse.injective (fun p => by
       have := DFunLike.congr_fun hleft p
       simpa using this)
   let ev : P1 ⊗[k] P2 →ₐ[k] A ⊗[k] B :=
-    Algebra.TensorProduct.map (MvPolynomial.aeval a) (MvPolynomial.aeval b)
-  have hev : Function.Injective ev :=
+    𝒹                         (𝒢                  a) (𝒢                  b)
+  have hev : 𝒞                  ev :=
     TensorProduct.map_injective_of_flat_flat
-      (MvPolynomial.aeval a).toLinearMap (MvPolynomial.aeval b).toLinearMap ha hb
-  have hcomp : MvPolynomial.aeval (Sum.elim (L ∘ a) (R ∘ b)) = ev.comp toT := by
-    apply MvPolynomial.algHom_ext
+      (𝒢                  a).toLinearMap (𝒢                  b).toLinearMap ha hb
+  have hcomp : 𝒢                  (Sum.elim (L ∘ a) (R ∘ b)) = ev.comp toT := by
+    apply 𝓯                      
     intro i
     cases i <;>
-    · simp only [AlgHom.comp_apply, ev, toT, L, R, MvPolynomial.aeval_X, Sum.elim_inl,
-        Sum.elim_inr, Function.comp_apply, Algebra.TensorProduct.includeLeft_apply,
-        Algebra.TensorProduct.includeRight_apply, Algebra.TensorProduct.map_tmul, map_one]
-      rw [MvPolynomial.aeval_X]
+    · simp only [AlgHom.comp_apply, ev, toT, L, R, 𝒾                   , Sum.elim_inl,
+        Sum.elim_inr, 𝓹                  , 𝒩                                      ,
+        𝒦                                       , 𝓂                             , map_one]
+      rw [𝒾                   ]
   rw [AlgebraicIndependent, hcomp]
   exact hev.comp htoT
 
@@ -3301,23 +3314,23 @@ private theorem amalgam_embedding
       (∀ y : B, j (algebraMap (A ⊗[k] B) _ ((1 : A) ⊗ₜ[k] y)) = ψ y) ∧
       (∀ (D : IntermediateField k K), (∀ x, φ x ∈ D) → (∀ y, ψ y ∈ D) → j.fieldRange ≤ D) := by
   let T := A ⊗[k] B
-  let m : T →ₐ[k] K := Algebra.TensorProduct.lift φ ψ (fun _ _ => Commute.all _ _)
-  have hm : Function.Injective m := by
+  let m : T →ₐ[k] K := 𝒬                          φ ψ (fun _ _ => Commute.all _ _)
+  have hm : 𝒞                  m := by
     apply tensor_map_injective ha hb
     convert hi using 1
     funext i
-    cases i <;> simp [m, Function.comp_def, Algebra.TensorProduct.includeLeft_apply,
-      Algebra.TensorProduct.includeRight_apply]
+    cases i <;> simp [m, 𝓀                , 𝒩                                      ,
+      𝒦                                       ]
   let j : FractionRing T →ₐ[k] K := IsFractionRing.liftAlgHom hm
   have hj (u : T) : j (algebraMap T (FractionRing T) u) = m u :=
     IsFractionRing.lift_algebraMap hm u
   refine ⟨j, fun x => ?_, fun y => ?_, ?_⟩
   · rw [hj]
-    change Algebra.TensorProduct.lift φ ψ _ (x ⊗ₜ[k] (1 : B)) = φ x
-    rw [Algebra.TensorProduct.lift_tmul, map_one, mul_one]
+    change 𝒬                          φ ψ _ (x ⊗ₜ[k] (1 : B)) = φ x
+    rw [𝒲                              , map_one, mul_one]
   · rw [hj]
-    change Algebra.TensorProduct.lift φ ψ _ ((1 : A) ⊗ₜ[k] y) = ψ y
-    rw [Algebra.TensorProduct.lift_tmul, map_one, one_mul]
+    change 𝒬                          φ ψ _ ((1 : A) ⊗ₜ[k] y) = ψ y
+    rw [𝒲                              , map_one, one_mul]
   · intro D hφ hψ _ hz
     obtain ⟨z, rfl⟩ := hz
     obtain ⟨u, v, _, rfl⟩ := IsFractionRing.div_surjective T z
@@ -3329,8 +3342,8 @@ private theorem amalgam_embedding
       induction x using TensorProduct.induction_on with
       | zero => simp
       | tmul a b =>
-        change Algebra.TensorProduct.lift φ ψ _ (a ⊗ₜ[k] b) ∈ D
-        rw [Algebra.TensorProduct.lift_tmul]
+        change 𝒬                          φ ψ _ (a ⊗ₜ[k] b) ∈ D
+        rw [𝒲                              ]
         exact D.mul_mem (hφ a) (hψ b)
       | add x y u v => simpa only [map_add] using D.add_mem u v
     exact D.div_mem (mem u) (mem v)
@@ -3347,14 +3360,14 @@ private theorem extend_amalgam_pair
     (hφ₀ : ∀ x, φ₀ x ∈ D₀) (hψ₀ : ∀ y, ψ₀ y ∈ D₀)
     (hφ₁ : ∀ x, φ₁ x ∈ D₁) (hψ₁ : ∀ y, ψ₁ y ∈ D₁)
     (htr : ∀ C₀ C₁ : IntermediateField R K, C₀ ≤ D₀ → C₁ ≤ D₁ →
-      Algebra.trdeg C₀ K = Algebra.trdeg C₁ K) :
+      𝒜             C₀ K = 𝒜             C₁ K) :
     ∃ w : K ≃ₐ[R] K, (∀ x : A, w (φ₀ x) = φ₁ x) ∧ (∀ y : B, w (ψ₀ y) = ψ₁ y) := by
   classical
   have : IsDomain (A ⊗[R] B) := tensor_domain
   obtain ⟨j₀, hj₀A, hj₀B, hj₀D⟩ := amalgam_embedding ha hb φ₀ ψ₀ hi₀
   obtain ⟨j₁, hj₁A, hj₁B, hj₁D⟩ := amalgam_embedding ha hb φ₁ ψ₁ hi₁
   let e := (AlgEquiv.ofInjectiveField j₀).symm.trans (AlgEquiv.ofInjectiveField j₁)
-  have htr_eq : Algebra.trdeg j₀.fieldRange K = Algebra.trdeg j₁.fieldRange K :=
+  have htr_eq : 𝒜             j₀.fieldRange K = 𝒜             j₁.fieldRange K :=
     htr _ _ (hj₀D D₀ hφ₀ hψ₀) (hj₁D D₁ hφ₁ hψ₁)
   obtain ⟨g, hg⟩ := extend_ringEquiv e.toRingEquiv htr_eq
   have hcomm (r : R) : g (algebraMap R K r) = algebraMap R K r := by
@@ -3384,7 +3397,7 @@ private abbrev IF := IntermediateField k K
 
 private def relTrdeg {A B : IF (k := k) (K := K)} (h : A ≤ B) : Cardinal :=
   letI := (IntermediateField.inclusion h).toRingHom.toAlgebra
-  Algebra.trdeg A B
+  𝒜             A B
 
 private def closedHull (A : IF (k := k) (K := K)) : IntermediateField k K :=
   (algebraicClosure A K).restrictScalars k
@@ -3453,7 +3466,7 @@ private theorem mem_iSup_of_directed {ι : Type} [Nonempty ι] {C : ι → IF (k
     x ∈ (⨆ i, C i) ↔ ∃ i, x ∈ C i := by
   change x ∈ ((⨆ i, C i : IntermediateField k K) : Set K) ↔ _
   rw [IntermediateField.coe_iSup_of_directed h]
-  exact Set.mem_iUnion
+  exact 𝒴             
 
 private theorem alg_iSup_of_directed {ι : Type} [Nonempty ι] {C : ι → IF (k := k) (K := K)}
     (h : Directed (· ≤ ·) C) {x : K} :
@@ -3463,7 +3476,7 @@ private theorem alg_iSup_of_directed {ι : Type} [Nonempty ι] {C : ι → IF (k
   rintro ⟨p, hp, hpx⟩
   have fin_bound : ∀ s : Finset ℕ, ∃ i : ι, ∀ m ∈ s, (p.coeff m : K) ∈ C i := by
     intro s
-    induction s using Finset.induction_on with
+    induction s using 𝔀                   with
     | empty =>
       obtain ⟨i₀⟩ := ‹Nonempty ι›
       exact ⟨i₀, by simp⟩
@@ -3472,23 +3485,23 @@ private theorem alg_iSup_of_directed {ι : Type} [Nonempty ι] {C : ι → IF (k
       obtain ⟨i₂, hi₂⟩ := (mem_iSup_of_directed h).mp (p.coeff a).property
       obtain ⟨i, h₁, h₂⟩ := h i₁ i₂
       refine ⟨i, fun m hm => ?_⟩
-      rcases Finset.mem_insert.mp hm with rfl | hms
+      rcases 𝓪.mp                 hm with rfl | hms
       · exact h₂ hi₂
       · exact h₁ (hi₁ m hms)
   obtain ⟨i, hi⟩ := fin_bound p.support
   let hincl : C i →ₐ[k] J := IntermediateField.inclusion (le_iSup C i)
-  have hrange : p ∈ (Polynomial.mapRingHom hincl.toRingHom).range := by
-    rw [Polynomial.mem_map_range]
+  have hrange : p ∈ (𝓖                     hincl.toRingHom).range := by
+    rw [𝓎                       ]
     intro m
     by_cases hm : m ∈ p.support
     · exact ⟨⟨_, hi m hm⟩, Subtype.ext rfl⟩
-    · exact ⟨0, by simp [Polynomial.notMem_support_iff.mp hm]⟩
+    · exact ⟨0, by simp [𝓈.mp                             hm]⟩
   obtain ⟨q, hq⟩ := hrange
   refine ⟨i, q, fun he => hp (hq ▸ he ▸ map_zero _), ?_⟩
   rw [← hq] at hpx
-  change (Polynomial.aeval x) (q.map hincl.toRingHom) = 0 at hpx
+  change (𝒷                x) (q.map hincl.toRingHom) = 0 at hpx
   have hcomp : (algebraMap J K).comp hincl.toRingHom = algebraMap (C i) K := rfl
-  simpa only [Polynomial.aeval_def, Polynomial.eval₂_map, hcomp] using hpx
+  simpa only [𝒳                   , Polynomial.eval₂_map, hcomp] using hpx
 
 private theorem isAlgClosed_iSup_of_directed [IsAlgClosed K] {ι : Type} [Nonempty ι]
     {C : ι → IF (k := k) (K := K)} (h : Directed (· ≤ ·) C)
@@ -3520,7 +3533,7 @@ private theorem isAlgClosed_bot [IsAlgClosed k] : IsAlgClosed (⊥ : IF (k := k)
   let e : (⊥ : IF (k := k) (K := K)) ≃+* k := (IntermediateField.botEquiv k K).toRingEquiv
   exact IsAlgClosed.of_ringEquiv k (⊥ : IF (k := k) (K := K)) e.symm
 
-private theorem trdeg_bot : Algebra.trdeg k (⊥ : IF (k := k) (K := K)) = 0 := by
+private theorem trdeg_bot : 𝒜             k (⊥ : IF (k := k) (K := K)) = 0 := by
   have : Algebra.IsAlgebraic k (⊥ : IF (k := k) (K := K)) := by
     refine ⟨fun x => ?_⟩
     obtain ⟨r, hr⟩ := IntermediateField.mem_bot.mp x.2
@@ -3538,10 +3551,10 @@ private theorem card_add_lt_of_lt {a b κ : Cardinal} (hκ : ℵ₀ < κ) (ha : 
       _ = max a b := Cardinal.add_eq_self hm
       _ < κ := max_lt ha hb
 
-private theorem trdeg_of_lt_kappa (hK : ℵ₀ < Algebra.trdeg k K)
-    {A : IF (k := k) (K := K)} (hA : Algebra.trdeg k A < Algebra.trdeg k K) :
-    Algebra.trdeg A K = Algebra.trdeg k K := by
-  have hsum : Algebra.trdeg k A + Algebra.trdeg A K = Algebra.trdeg k K :=
+private theorem trdeg_of_lt_kappa (hK : ℵ₀ < 𝒜             k K)
+    {A : IF (k := k) (K := K)} (hA : 𝒜             k A < 𝒜             k K) :
+    𝒜             A K = 𝒜             k K := by
+  have hsum : 𝒜             k A + 𝒜             A K = 𝒜             k K :=
     trdeg_add_eq k A (A := K)
   apply le_antisymm
   · rw [← hsum]; exact le_add_self
@@ -3551,7 +3564,7 @@ private theorem trdeg_of_lt_kappa (hK : ℵ₀ < Algebra.trdeg k K)
     exact lt_irrefl _ this
 
 private theorem relTrdeg_add {A B : IF (k := k) (K := K)} (h : A ≤ B) :
-    Algebra.trdeg k A + relTrdeg h = Algebra.trdeg k B := by
+    𝒜             k A + relTrdeg h = 𝒜             k B := by
   let : Algebra A B := (IntermediateField.inclusion h).toRingHom.toAlgebra
   let : IsScalarTower k A B := IsScalarTower.of_algebraMap_eq' rfl
   have : FaithfulSMul A B :=
@@ -3592,7 +3605,7 @@ private theorem relTrdeg_eq_zero_of_le_closedHull {A B : IF (k := k) (K := K)} (
   exact trdeg_eq_zero_iff.mpr this
 
 private theorem trdeg_closedHull (A : IF (k := k) (K := K)) :
-    Algebra.trdeg k (closedHull A) = Algebra.trdeg k A := by
+    𝒜             k (closedHull A) = 𝒜             k A := by
   rw [← relTrdeg_add (le_closedHull A), relTrdeg_eq_zero_of_le_closedHull _ le_rfl, add_zero]
 
 private theorem relTrdeg_closedHull {A B : IF (k := k) (K := K)} (h : A ≤ B) :
@@ -3633,19 +3646,19 @@ private theorem trdeg_adjoin_le (A : IF (k := k) (K := K)) (S : Set K) :
   have hchain : ∀ c ⊆ P, IsChain (· ⊆ ·) c → ∃ ub ∈ P, ∀ t ∈ c, t ⊆ ub := by
     intro c hc hch
     refine ⟨⋃₀ c, ⟨Set.sUnion_subset (fun t ht => (hc ht).1), ?_⟩,
-      fun t ht => Set.subset_sUnion_of_mem ht⟩
+      fun t ht => 𝓸                        ht⟩
     rw [AlgebraicIndepOn, AlgebraicIndependent]
     intro p q hpq
     by_contra hne
     let d := p - q
     have hd0 : d ≠ 0 := sub_ne_zero.mpr hne
-    have hdeval : MvPolynomial.aeval (fun x : (⋃₀ c : Set K) => (x : K)) d = 0 := by
+    have hdeval : 𝒢                  (fun x : (⋃₀ c : Set K) => (x : K)) d = 0 := by
       dsimp only [id] at hpq
       simp [d, hpq]
     have hfin : ∀ s : Finset (⋃₀ c : Set K),
         ∃ t ∈ c, ∀ x ∈ s, (x : K) ∈ t := by
       intro s
-      induction s using Finset.induction_on with
+      induction s using 𝔀                   with
       | empty =>
         by_cases hce : c.Nonempty
         · obtain ⟨t, ht⟩ := hce
@@ -3655,16 +3668,16 @@ private theorem trdeg_adjoin_le (A : IF (k := k) (K := K)) (S : Set K) :
             rw [Set.not_nonempty_iff_eq_empty.mp hce, Set.sUnion_empty]
           have : IsEmpty (⋃₀ c : Set K) := by
             rw [hsc]; exact Set.isEmpty_coe_sort.mpr rfl
-          have hc0 : d = MvPolynomial.C (MvPolynomial.constantCoeff d) := by
+          have hc0 : d = 𝓩              (𝔖                          d) := by
             ext m
             by_cases hm : m = 0
             · subst hm
-              rw [MvPolynomial.coeff_C, if_pos rfl]
+              rw [𝓲                   , if_pos rfl]
               rfl
-            · rw [MvPolynomial.coeff_C, if_neg (Ne.symm hm)]
+            · rw [𝓲                   , if_neg (Ne.symm hm)]
               obtain ⟨v, _⟩ := Finsupp.support_nonempty_iff.mpr hm
               exact False.elim (IsEmpty.false v)
-          rw [hc0, MvPolynomial.aeval_C] at hdeval
+          rw [hc0, 𝔘                   ] at hdeval
           have hcc := (algebraMap A K).injective (by simpa using hdeval)
           exact hd0 (by rw [hc0, hcc, map_zero])
       | insert a s _ ih =>
@@ -3672,24 +3685,24 @@ private theorem trdeg_adjoin_le (A : IF (k := k) (K := K)) (S : Set K) :
         obtain ⟨t₂, ht₂c, hat₂⟩ := Set.mem_sUnion.mp a.2
         rcases hch.total ht₁c ht₂c with h12 | h21
         · refine ⟨t₂, ht₂c, fun x hx => ?_⟩
-          rcases Finset.mem_insert.mp hx with rfl | hxs
+          rcases 𝓪.mp                 hx with rfl | hxs
           · exact hat₂
           · exact h12 (ht₁ x hxs)
         · refine ⟨t₁, ht₁c, fun x hx => ?_⟩
-          rcases Finset.mem_insert.mp hx with rfl | hxs
+          rcases 𝓪.mp                 hx with rfl | hxs
           · exact h21 hat₂
           · exact ht₁ x hxs
     obtain ⟨t, htc, ht⟩ := hfin d.vars
-    let incl : t → (⋃₀ c : Set K) := fun x => ⟨x.1, Set.subset_sUnion_of_mem htc x.2⟩
-    have hvars : ∀ v ∈ d.vars, v ∈ Set.range incl := fun v hv =>
+    let incl : t → (⋃₀ c : Set K) := fun x => ⟨x.1, 𝓸                        htc x.2⟩
+    have hvars : ∀ v ∈ d.vars, v ∈ 𝓻         incl := fun v hv =>
       ⟨⟨v.1, ht v hv⟩, Subtype.ext rfl⟩
-    obtain ⟨d', hd'⟩ := MvPolynomial.exists_rename_eq_of_vars_subset_range d incl
+    obtain ⟨d', hd'⟩ := 𝓋                                                  d incl
       (fun x y h => Subtype.ext (congrArg (Subtype.val : (⋃₀ c : Set K) → K) h)) hvars
     have hd'0 : d' ≠ 0 := fun h => hd0 (by rw [← hd', h, map_zero])
-    have hd'eval : MvPolynomial.aeval (fun x : t => (x : K)) d' = 0 := by
-      have : MvPolynomial.aeval (fun x : (⋃₀ c : Set K) => (x : K)) (MvPolynomial.rename incl d') =
-          MvPolynomial.aeval (fun x : t => (x : K)) d' := by
-        rw [MvPolynomial.aeval_rename]
+    have hd'eval : 𝒢                  (fun x : t => (x : K)) d' = 0 := by
+      have : 𝒢                  (fun x : (⋃₀ c : Set K) => (x : K)) (𝓘                   incl d') =
+          𝒢                  (fun x : t => (x : K)) d' := by
+        rw [𝓫                        ]
         rfl
       rw [← this, hd', hdeval]
     have hzero := (hc htc).2 (hd'eval.trans (map_zero _).symm)
@@ -3746,8 +3759,8 @@ private theorem trdeg_adjoin_le (A : IF (k := k) (K := K)) (S : Set K) :
           rw [AlgebraicIndepOn, heq]
           exact IntermediateField.algebraicIndependent_adjoin_iff.mp hsing
       have hmemP : insert s T ∈ P := ⟨Set.insert_subset hs hTS, hins⟩
-      have hsub := hmax hmemP (Set.subset_insert s T)
-      exact hsT (hsub (Set.mem_insert s T))
+      have hsub := hmax hmemP (𝔅                 s T)
+      exact hsT (hsub (𝔊              s T))
   have hL_le : L ≤ closedHull ((IntermediateField.adjoin A T).restrictScalars k) := by
     let D := closedHull ((IntermediateField.adjoin A T).restrictScalars k)
     have hAD : A ≤ D := le_trans (adjoin_restrict_le A T) (le_closedHull _)
@@ -3806,12 +3819,12 @@ private theorem trdeg_adjoin_le (A : IF (k := k) (K := K)) (S : Set K) :
   have htb : IsTranscendenceBasis A tL :=
     isTranscendenceBasis_iff_algebraicIndependent_isAlgebraic.mpr
       ⟨htL_ind, IntermediateField.isAlgebraic_adjoin_iff_top.mp htL_alg⟩
-  change Algebra.trdeg A L ≤ #S
+  change 𝒜             A L ≤ #S
   rw [← htb.cardinalMk_eq_trdeg]
   exact Cardinal.mk_le_mk_of_subset hTS
 
 private theorem trdeg_adjoin_k_le (S : Set K) :
-    Algebra.trdeg k (IntermediateField.adjoin k S) ≤ #S := by
+    𝒜             k (IntermediateField.adjoin k S) ≤ #S := by
   have h := trdeg_adjoin_le (k := k) (K := K) (⊥ : IF (k := k) (K := K)) S
   have heq : ((IntermediateField.adjoin (⊥ : IF (k := k) (K := K)) S).restrictScalars k :
       IF (k := k) (K := K)) = IntermediateField.adjoin k S := by
@@ -3822,7 +3835,7 @@ private theorem trdeg_adjoin_k_le (S : Set K) :
   exact h
 
 private theorem trdeg_sup_le (A B : IF (k := k) (K := K)) :
-    Algebra.trdeg k (A ⊔ B : IF (k := k) (K := K)) ≤ Algebra.trdeg k A + Algebra.trdeg k B := by
+    𝒜             k (A ⊔ B : IF (k := k) (K := K)) ≤ 𝒜             k A + 𝒜             k B := by
   classical
   obtain ⟨ι₁, a, ha⟩ := exists_isTranscendenceBasis' k A
   obtain ⟨ι₂, b, hb⟩ := exists_isTranscendenceBasis' k B
@@ -3835,7 +3848,7 @@ private theorem trdeg_sup_le (A B : IF (k := k) (K := K)) :
     have h2 : IsAlgebraic (IntermediateField.adjoin k (range (fun i => (a i : K)))) x := by
       let J := IntermediateField.adjoin k (range a)
       have hJ : J.map A.val = IntermediateField.adjoin k (range (fun i => (a i : K))) := by
-        rw [IntermediateField.adjoin_map, ← Set.range_comp]; rfl
+        rw [IntermediateField.adjoin_map, ← 𝒶             ]; rfl
       let e := (J.equivMap A.val).trans (IntermediateField.equivOfEq hJ)
       exact h1.ringHom_of_comp_eq e.toRingHom A.val.toRingHom e.injective rfl
     have h3 : IntermediateField.adjoin k (range (fun i => (a i : K))) ≤ E :=
@@ -3848,34 +3861,34 @@ private theorem trdeg_sup_le (A B : IF (k := k) (K := K)) :
     have h2 : IsAlgebraic (IntermediateField.adjoin k (range (fun j => (b j : K)))) x := by
       let J := IntermediateField.adjoin k (range b)
       have hJ : J.map B.val = IntermediateField.adjoin k (range (fun j => (b j : K))) := by
-        rw [IntermediateField.adjoin_map, ← Set.range_comp]; rfl
+        rw [IntermediateField.adjoin_map, ← 𝒶             ]; rfl
       let e := (J.equivMap B.val).trans (IntermediateField.equivOfEq hJ)
       exact h1.ringHom_of_comp_eq e.toRingHom B.val.toRingHom e.injective rfl
     have h3 : IntermediateField.adjoin k (range (fun j => (b j : K))) ≤ E :=
       IntermediateField.adjoin_le_iff.mpr (Set.subset_union_right.trans (IntermediateField.subset_adjoin k S))
     exact mem_algebraicClosure_iff.mpr (alg_mono h3 h2)
   have hAB : (A ⊔ B : IF (k := k) (K := K)) ≤ closedHull E := sup_le hA hB
-  calc Algebra.trdeg k (A ⊔ B : IF (k := k) (K := K))
-      ≤ Algebra.trdeg k (closedHull E) := by
+  calc 𝒜             k (A ⊔ B : IF (k := k) (K := K))
+      ≤ 𝒜             k (closedHull E) := by
         rw [← relTrdeg_add hAB]; exact le_self_add
-    _ = Algebra.trdeg k E := trdeg_closedHull E
+    _ = 𝒜             k E := trdeg_closedHull E
     _ ≤ #S := trdeg_adjoin_k_le S
     _ ≤ #(range (fun i => (a i : K))) + #(range (fun j => (b j : K))) := Cardinal.mk_union_le _ _
     _ ≤ #ι₁ + #ι₂ := add_le_add Cardinal.mk_range_le Cardinal.mk_range_le
-    _ = Algebra.trdeg k A + Algebra.trdeg k B := by
+    _ = 𝒜             k A + 𝒜             k B := by
         rw [ha.cardinalMk_eq_trdeg, hb.cardinalMk_eq_trdeg]
 
 private theorem trdeg_iSup_le [IsAlgClosed K] {ι : Type} [Nonempty ι]
     {C : ι → IF (k := k) (K := K)} :
-    Algebra.trdeg k (⨆ i, C i : IF (k := k) (K := K)) ≤
-      Cardinal.sum (fun i => Algebra.trdeg k (C i)) := by
+    𝒜             k (⨆ i, C i : IF (k := k) (K := K)) ≤
+      Cardinal.sum (fun i => 𝒜             k (C i)) := by
   classical
-  have exB (i : ι) : ∃ B : Set K, B ⊆ (C i : Set K) ∧ #B = Algebra.trdeg k (C i) ∧
+  have exB (i : ι) : ∃ B : Set K, B ⊆ (C i : Set K) ∧ #B = 𝒜             k (C i) ∧
       C i ≤ closedHull (IntermediateField.adjoin k B) := by
     obtain ⟨α, a, ha⟩ := exists_isTranscendenceBasis' k (C i)
     refine ⟨range (fun j => (a j : K)), ?_, ?_, ?_⟩
     · rintro _ ⟨j, rfl⟩; exact (a j).2
-    · have hinj : Function.Injective (fun j => (a j : K)) :=
+    · have hinj : 𝒞                  (fun j => (a j : K)) :=
         Subtype.val_injective.comp ha.1.injective
       rw [Cardinal.mk_range_eq _ hinj, ha.cardinalMk_eq_trdeg]
     · intro x hx
@@ -3883,7 +3896,7 @@ private theorem trdeg_iSup_le [IsAlgClosed K] {ι : Type} [Nonempty ι]
         ha.isAlgebraic_field.isAlgebraic ⟨x, hx⟩
       let J := IntermediateField.adjoin k (range a)
       have hJ : J.map (C i).val = IntermediateField.adjoin k (range (fun j => (a j : K))) := by
-        rw [IntermediateField.adjoin_map, ← Set.range_comp]; rfl
+        rw [IntermediateField.adjoin_map, ← 𝒶             ]; rfl
       let e := (J.equivMap (C i).val).trans (IntermediateField.equivOfEq hJ)
       exact mem_algebraicClosure_iff.mpr
         (h1.ringHom_of_comp_eq e.toRingHom (C i).val.toRingHom e.injective rfl)
@@ -3893,14 +3906,14 @@ private theorem trdeg_iSup_le [IsAlgClosed K] {ι : Type} [Nonempty ι]
   have hle : (⨆ i, C i : IF (k := k) (K := K)) ≤ closedHull E := by
     refine iSup_le fun i => (hBalg i).trans (closedHull_mono ?_)
     exact IntermediateField.adjoin_le_iff.mpr
-      ((Set.subset_iUnion B i).trans (IntermediateField.subset_adjoin k S))
-  calc Algebra.trdeg k (⨆ i, C i : IF (k := k) (K := K))
-      ≤ Algebra.trdeg k (closedHull E) := by
+      ((𝔇                 B i).trans (IntermediateField.subset_adjoin k S))
+  calc 𝒜             k (⨆ i, C i : IF (k := k) (K := K))
+      ≤ 𝒜             k (closedHull E) := by
         rw [← relTrdeg_add hle]; exact le_self_add
-    _ = Algebra.trdeg k E := trdeg_closedHull E
+    _ = 𝒜             k E := trdeg_closedHull E
     _ ≤ #S := trdeg_adjoin_k_le S
     _ ≤ Cardinal.sum (fun i => #(B i)) := Cardinal.mk_iUnion_le_sum_mk
-    _ = Cardinal.sum (fun i => Algebra.trdeg k (C i)) := by
+    _ = Cardinal.sum (fun i => 𝒜             k (C i)) := by
         simp_rw [hBcard]
 
 private theorem relTrdeg_iSup_le [IsAlgClosed K] {ι : Type} [Nonempty ι]
@@ -3918,7 +3931,7 @@ private theorem relTrdeg_iSup_le [IsAlgClosed K] {ι : Type} [Nonempty ι]
     obtain ⟨α, a, ha⟩ := exists_isTranscendenceBasis' X (C i)
     refine ⟨range (fun j => (a j : K)), ?_, ?_, ?_⟩
     · rintro _ ⟨j, rfl⟩; exact (a j).2
-    · have hinj : Function.Injective (fun j => (a j : K)) :=
+    · have hinj : 𝒞                  (fun j => (a j : K)) :=
         Subtype.val_injective.comp ha.1.injective
       rw [Cardinal.mk_range_eq _ hinj, ha.cardinalMk_eq_trdeg]
       rfl
@@ -3933,7 +3946,7 @@ private theorem relTrdeg_iSup_le [IsAlgClosed K] {ι : Type} [Nonempty ι]
         · rintro ⟨z, hzJ, rfl⟩
           have hmap : IntermediateField.map (IsScalarTower.toAlgHom X (C i) K) J =
               IntermediateField.adjoin X (range (fun j => (a j : K))) := by
-            rw [IntermediateField.adjoin_map, ← Set.range_comp]; rfl
+            rw [IntermediateField.adjoin_map, ← 𝒶             ]; rfl
           have : (z : K) ∈ IntermediateField.map (IsScalarTower.toAlgHom X (C i) K) J :=
             ⟨z, hzJ, rfl⟩
           rw [hmap] at this
@@ -3941,7 +3954,7 @@ private theorem relTrdeg_iSup_le [IsAlgClosed K] {ι : Type} [Nonempty ι]
         · intro hy
           have hmap : IntermediateField.map (IsScalarTower.toAlgHom X (C i) K) J =
               IntermediateField.adjoin X (range (fun j => (a j : K))) := by
-            rw [IntermediateField.adjoin_map, ← Set.range_comp]; rfl
+            rw [IntermediateField.adjoin_map, ← 𝒶             ]; rfl
           rw [← hmap] at hy
           obtain ⟨z, hzJ, rfl⟩ := hy
           exact ⟨z, hzJ, rfl⟩
@@ -3957,7 +3970,7 @@ private theorem relTrdeg_iSup_le [IsAlgClosed K] {ι : Type} [Nonempty ι]
     intro z hz
     have hsub : IntermediateField.adjoin X (B i) ≤ IntermediateField.adjoin X S :=
       IntermediateField.adjoin_le_iff.mpr
-        ((Set.subset_iUnion B i).trans (IntermediateField.subset_adjoin X S))
+        ((𝔇                 B i).trans (IntermediateField.subset_adjoin X S))
     exact hsub hz
   have hXsup : X ≤ (⨆ i, C i : IF (k := k) (K := K)) :=
     (hXC (Classical.arbitrary ι)).trans (le_iSup C _)
@@ -3994,7 +4007,7 @@ private theorem basis_of_hull_over {X : IF (k := k) (K := K)} {ι : Type} {a : �
     · rintro ⟨z, hzJ, rfl⟩
       have hmap : IntermediateField.map (IsScalarTower.toAlgHom X A K) J =
           IntermediateField.adjoin X (range a) := by
-        rw [IntermediateField.adjoin_map, ← Set.range_comp]; rfl
+        rw [IntermediateField.adjoin_map, ← 𝒶             ]; rfl
       have : (z : K) ∈ IntermediateField.map (IsScalarTower.toAlgHom X A K) J :=
         ⟨z, hzJ, rfl⟩
       rw [hmap] at this
@@ -4003,7 +4016,7 @@ private theorem basis_of_hull_over {X : IF (k := k) (K := K)} {ι : Type} {a : �
       change y ∈ IntermediateField.adjoin X (range a) at hy
       have hmap : IntermediateField.map (IsScalarTower.toAlgHom X A K) J =
           IntermediateField.adjoin X (range a) := by
-        rw [IntermediateField.adjoin_map, ← Set.range_comp]; rfl
+        rw [IntermediateField.adjoin_map, ← 𝒶             ]; rfl
       rw [← hmap] at hy
       obtain ⟨z, hzJ, rfl⟩ := hy
       exact ⟨z, hzJ, rfl⟩
@@ -4017,25 +4030,25 @@ private theorem basis_of_hull_over {X : IF (k := k) (K := K)} {ι : Type} {a : �
     (algebraMap A K) (algebraMap A K).injective rfl).mp ha,
     IntermediateField.isAlgebraic_adjoin_iff_top.mp hJA⟩
 
-private theorem iso_accept [IsAlgClosed K] (hK : ℵ₀ < Algebra.trdeg k K)
+private theorem iso_accept [IsAlgClosed K] (hK : ℵ₀ < 𝒜             k K)
     {X Y₁ Y₂ : IF (k := k) (K := K)}
     (h1 : X ≤ Y₁) (h2 : X ≤ Y₂)
     (hY₁c : IsAlgClosed Y₁) (hY₂c : IsAlgClosed Y₂)
-    (hXlt : Algebra.trdeg k X < Algebra.trdeg k K)
+    (hXlt : 𝒜             k X < 𝒜             k K)
     (hY₁tr : relTrdeg h1 = ℵ₀) (hY₂tr : relTrdeg h2 = ℵ₀)
     (f : X ≃ₐ[k] X) :
     ∃ f' : K ≃ₐ[k] K, (∀ x : X, f' x = f x) ∧ Y₁.map f'.toAlgHom = Y₂ := by
   let : Algebra X Y₁ := (IntermediateField.inclusion h1).toRingHom.toAlgebra
   let : Algebra X Y₂ := (IntermediateField.inclusion h2).toRingHom.toAlgebra
-  have htr12 : Algebra.trdeg X Y₁ = Algebra.trdeg X Y₂ := hY₁tr.trans hY₂tr.symm
+  have htr12 : 𝒜             X Y₁ = 𝒜             X Y₂ := hY₁tr.trans hY₂tr.symm
   obtain ⟨e, he⟩ := extend_ringEquiv (R := X) (S := X) (L := Y₁) (T := Y₂) f.toRingEquiv htr12
-  have hY₁lt : Algebra.trdeg k Y₁ < Algebra.trdeg k K := by
+  have hY₁lt : 𝒜             k Y₁ < 𝒜             k K := by
     rw [← relTrdeg_add h1, hY₁tr]
     exact card_add_lt_of_lt hK hXlt hK
-  have hY₂lt : Algebra.trdeg k Y₂ < Algebra.trdeg k K := by
+  have hY₂lt : 𝒜             k Y₂ < 𝒜             k K := by
     rw [← relTrdeg_add h2, hY₂tr]
     exact card_add_lt_of_lt hK hXlt hK
-  have htrK : Algebra.trdeg Y₁ K = Algebra.trdeg Y₂ K :=
+  have htrK : 𝒜             Y₁ K = 𝒜             Y₂ K :=
     (trdeg_of_lt_kappa hK hY₁lt).trans (trdeg_of_lt_kappa hK hY₂lt).symm
   obtain ⟨g, hg⟩ := extend_ringEquiv e htrK
   have hcomm (r : k) : g (algebraMap k K r) = algebraMap k K r := by
@@ -4059,12 +4072,12 @@ private theorem iso_accept [IsAlgClosed K] (hK : ℵ₀ < Algebra.trdeg k K)
       rw [hg]
       exact congrArg Subtype.val (e.apply_symm_apply ⟨y, hy⟩)
 
-private theorem amalgam_global [IsAlgClosed K] (hK : ℵ₀ < Algebra.trdeg k K)
+private theorem amalgam_global [IsAlgClosed K] (hK : ℵ₀ < 𝒜             k K)
     {X Y₁ Y₂ : IF (k := k) (K := K)}
     (h1 : X ≤ Y₁) (h2 : X ≤ Y₂)
     (hXc : IsAlgClosed X)
-    (hY₁lt : Algebra.trdeg k Y₁ < Algebra.trdeg k K)
-    (hY₂lt : Algebra.trdeg k Y₂ < Algebra.trdeg k K)
+    (hY₁lt : 𝒜             k Y₁ < 𝒜             k K)
+    (hY₂lt : 𝒜             k Y₂ < 𝒜             k K)
     (a : ℕ → Y₁) (b : ℕ → Y₂)
     (ha : letI := (IntermediateField.inclusion h1).toRingHom.toAlgebra; IsTranscendenceBasis X a)
     (hb : letI := (IntermediateField.inclusion h2).toRingHom.toAlgebra; IsTranscendenceBasis X b)
@@ -4080,7 +4093,7 @@ private theorem amalgam_global [IsAlgClosed K] (hK : ℵ₀ < Algebra.trdeg k K)
   let : IsScalarTower X Y₂ K := IsScalarTower.of_algebraMap_eq' rfl
   have : IsDomain (Y₁ ⊗[X] Y₂) := tensor_domain
   obtain ⟨g₀, hg₀⟩ := extend_ringEquiv u.toRingEquiv
-    (rfl : Algebra.trdeg X K = Algebra.trdeg X K)
+    (rfl : 𝒜             X K = 𝒜             X K)
   have hg₀_comm (r : k) : g₀ (algebraMap k K r) = algebraMap k K r := by
     change g₀ (algebraMap X K (algebraMap k X r)) = _
     rw [hg₀]
@@ -4092,13 +4105,13 @@ private theorem amalgam_global [IsAlgClosed K] (hK : ℵ₀ < Algebra.trdeg k K)
   let incl₁ : Y₁ →ₐ[X] K := IsScalarTower.toAlgHom X Y₁ K
   let incl₂ : Y₂ →ₐ[X] K := IsScalarTower.toAlgHom X Y₂ K
   let m₀ : Y₁ ⊗[X] Y₂ →ₐ[X] K :=
-    Algebra.TensorProduct.lift incl₁ incl₂ (fun _ _ => Commute.all _ _)
-  have hm₀ : Function.Injective m₀ := by
+    𝒬                          incl₁ incl₂ (fun _ _ => Commute.all _ _)
+  have hm₀ : 𝒞                  m₀ := by
     apply tensor_map_injective ha hb m₀
     convert hind using 1
     funext i
-    cases i <;> simp [m₀, incl₁, incl₂, Function.comp_def,
-      Algebra.TensorProduct.includeLeft_apply, Algebra.TensorProduct.includeRight_apply]
+    cases i <;> simp [m₀, incl₁, incl₂, 𝓀                ,
+      𝒩                                      , 𝒦                                       ]
   have ha' : AlgebraicIndependent X (u₁ ∘ a) := by
     have hcomp : (algebraMap X Y₁).comp u.toRingEquiv.toRingHom =
         u₁.toRingHom.comp (algebraMap X Y₁) := by
@@ -4124,8 +4137,8 @@ private theorem amalgam_global [IsAlgClosed K] (hK : ℵ₀ < Algebra.trdeg k K)
       m₀.toRingHom hm₀ hcomp).mpr htens
     convert h1 using 1
     funext i
-    cases i <;> simp [m₀, incl₁, incl₂, Function.comp_def,
-      Algebra.TensorProduct.includeLeft_apply, Algebra.TensorProduct.includeRight_apply]
+    cases i <;> simp [m₀, incl₁, incl₂, 𝓀                ,
+      𝒩                                      , 𝒦                                       ]
   let φ₁ : Y₁ →ₐ[X] K :=
     { toRingHom := u₀.symm.toRingHom.comp (Y₁.val.toRingHom.comp u₁.toRingHom)
       commutes' := fun x => by
@@ -4163,10 +4176,10 @@ private theorem amalgam_global [IsAlgClosed K] (hK : ℵ₀ < Algebra.trdeg k K)
       add_mem' := S₁.add_mem'
       inv_mem' := S₁.inv_mem'
       algebraMap_mem' := fun x => ⟨(u x : K), (le_sup_left : Y₁ ≤ S₀) (h1 (u x).2), hu₀symmX x⟩ }
-  have hS₀_lt : Algebra.trdeg k S₀ < Algebra.trdeg k K :=
+  have hS₀_lt : 𝒜             k S₀ < 𝒜             k K :=
     lt_of_le_of_lt (trdeg_sup_le Y₁ Y₂) (card_add_lt_of_lt hK hY₁lt hY₂lt)
-  have hS₁_lt : Algebra.trdeg k S₁ < Algebra.trdeg k K := by
-    have heq : Algebra.trdeg k S₁ = Algebra.trdeg k S₀ := (S₀.equivMap u₀.symm.toAlgHom).symm.trdeg_eq
+  have hS₁_lt : 𝒜             k S₁ < 𝒜             k K := by
+    have heq : 𝒜             k S₁ = 𝒜             k S₀ := (S₀.equivMap u₀.symm.toAlgHom).symm.trdeg_eq
     exact heq ▸ hS₀_lt
   obtain ⟨w, hw1, hw2⟩ := extend_amalgam_pair ha hb incl₁ φ₁ incl₂ φ₂ hind hind_phi D₀ D₁
     (fun y => (le_sup_left : Y₁ ≤ S₀) y.2)
@@ -4176,9 +4189,9 @@ private theorem amalgam_global [IsAlgClosed K] (hK : ℵ₀ < Algebra.trdeg k K)
     (fun C₀ C₁ hC₀ hC₁ => by
       have h0 : C₀.restrictScalars k ≤ S₀ := fun z hz => hC₀ hz
       have h1' : C₁.restrictScalars k ≤ S₁ := fun z hz => hC₁ hz
-      have h0lt : Algebra.trdeg k (C₀.restrictScalars k) < Algebra.trdeg k K :=
+      have h0lt : 𝒜             k (C₀.restrictScalars k) < 𝒜             k K :=
         lt_of_le_of_lt (by rw [← relTrdeg_add h0]; exact le_self_add) hS₀_lt
-      have h1lt : Algebra.trdeg k (C₁.restrictScalars k) < Algebra.trdeg k K :=
+      have h1lt : 𝒜             k (C₁.restrictScalars k) < 𝒜             k K :=
         lt_of_le_of_lt (by rw [← relTrdeg_add h1']; exact le_self_add) hS₁_lt
       exact (trdeg_of_lt_kappa hK h0lt).trans (trdeg_of_lt_kappa hK h1lt).symm)
   let wk : K ≃ₐ[k] K := w.restrictScalars k
@@ -4192,16 +4205,16 @@ private theorem amalgam_global [IsAlgClosed K] (hK : ℵ₀ < Algebra.trdeg k K)
     change u₀ (u₀.symm (u₂ y : K)) = u₂ y
     exact u₀.apply_symm_apply _
 
-private theorem iteration [IsAlgClosed K] (hK : ℵ₀ < Algebra.trdeg k K)
+private theorem iteration [IsAlgClosed K] (hK : ℵ₀ < 𝒜             k K)
     {X B : IF (k := k) (K := K)} (hXB : X ≤ B)
-    (hBlt : Algebra.trdeg k B < Algebra.trdeg k K)
+    (hBlt : 𝒜             k B < 𝒜             k K)
     (hXBtr : relTrdeg hXB ≤ ℵ₀)
     (a : K) {m : ℕ} (σ : Fin m → K ≃ₐ[k] K)
     (hinv : ∀ i, X.map (σ i).toAlgHom = X) :
     ∃ (Y : IF (k := k) (K := K)) (hBY : B ≤ Y),
       IsAlgClosed Y ∧ relTrdeg hBY = ℵ₀ ∧ a ∈ Y ∧ ∀ i, Y.map (σ i).toAlgHom = Y := by
   classical
-  have hBK : Algebra.trdeg B K = Algebra.trdeg k K := trdeg_of_lt_kappa hK hBlt
+  have hBK : 𝒜             B K = 𝒜             k K := trdeg_of_lt_kappa hK hBlt
   obtain ⟨ι, b, hb⟩ := exists_isTranscendenceBasis' B K
   have hinf : Infinite ι := Cardinal.infinite_iff.mpr (by
     rw [hb.cardinalMk_eq_trdeg, hBK]; exact le_of_lt hK)
@@ -4231,7 +4244,7 @@ private theorem iteration [IsAlgClosed K] (hK : ℵ₀ < Algebra.trdeg k K)
       · rintro ⟨z, hzJ, rfl⟩
         have hmap : IntermediateField.map (IsScalarTower.toAlgHom X B K) J =
             IntermediateField.adjoin X SB := by
-          rw [IntermediateField.adjoin_map, ← Set.range_comp]; rfl
+          rw [IntermediateField.adjoin_map, ← 𝒶             ]; rfl
         have : (z : K) ∈ IntermediateField.map (IsScalarTower.toAlgHom X B K) J :=
           ⟨z, hzJ, rfl⟩
         rw [hmap] at this
@@ -4239,7 +4252,7 @@ private theorem iteration [IsAlgClosed K] (hK : ℵ₀ < Algebra.trdeg k K)
       · intro hy
         have hmap : IntermediateField.map (IsScalarTower.toAlgHom X B K) J =
             IntermediateField.adjoin X SB := by
-          rw [IntermediateField.adjoin_map, ← Set.range_comp]; rfl
+          rw [IntermediateField.adjoin_map, ← 𝒶             ]; rfl
         rw [← hmap] at hy
         obtain ⟨z, hzJ, rfl⟩ := hy
         exact ⟨z, hzJ, rfl⟩
@@ -4253,31 +4266,31 @@ private theorem iteration [IsAlgClosed K] (hK : ℵ₀ < Algebra.trdeg k K)
     induction n with
     | zero => exact ((Set.countable_singleton a).union (Set.countable_range t)).union hSB_cnt
     | succ n ih =>
-      exact (ih.union (Set.countable_iUnion fun i => ih.image _)).union
-        (Set.countable_iUnion fun i => ih.image _)
+      exact (ih.union (𝓣                    fun i => ih.image _)).union
+        (𝓣                    fun i => ih.image _)
   let W : Set K := ⋃ n, U n
-  have hW_cnt : W.Countable := Set.countable_iUnion hU_cnt
+  have hW_cnt : W.Countable := 𝓣                    hU_cnt
   have hW_inv (i : Fin m) : (σ i).toAlgHom '' W = W := by
     ext x
     constructor
     · rintro ⟨y, hy, rfl⟩
-      obtain ⟨n, hn⟩ := Set.mem_iUnion.mp hy
-      exact Set.mem_iUnion.mpr ⟨n + 1, Or.inl (Or.inr (Set.mem_iUnion.mpr ⟨i, ⟨y, hn, rfl⟩⟩))⟩
+      obtain ⟨n, hn⟩ := 𝒴.mp              hy
+      exact 𝒴.mpr              ⟨n + 1, Or.inl (Or.inr (𝒴.mpr              ⟨i, ⟨y, hn, rfl⟩⟩))⟩
     · intro hx
-      obtain ⟨n, hn⟩ := Set.mem_iUnion.mp hx
-      refine ⟨(σ i).symm x, Set.mem_iUnion.mpr ⟨n + 1,
-        Or.inr (Set.mem_iUnion.mpr ⟨i, ⟨x, hn, rfl⟩⟩)⟩, (σ i).apply_symm_apply x⟩
+      obtain ⟨n, hn⟩ := 𝒴.mp              hx
+      refine ⟨(σ i).symm x, 𝒴.mpr              ⟨n + 1,
+        Or.inr (𝒴.mpr              ⟨i, ⟨x, hn, rfl⟩⟩)⟩, (σ i).apply_symm_apply x⟩
   let E : IF (k := k) (K := K) := (IntermediateField.adjoin X W).restrictScalars k
   let Y := closedHull E
   have hXE : X ≤ E := adjoin_restrict_le X W
   have hXY : X ≤ Y := le_trans hXE (le_closedHull E)
-  have hSBW : SB ⊆ W := fun z hz => Set.mem_iUnion.mpr ⟨0, Or.inr hz⟩
+  have hSBW : SB ⊆ W := fun z hz => 𝒴.mpr              ⟨0, Or.inr hz⟩
   have hBY : B ≤ Y := hB_le_SB.trans (closedHull_mono (by
     intro z hz
     exact (IntermediateField.adjoin_le_iff.mpr
       (hSBW.trans (IntermediateField.subset_adjoin X W)) :
       IntermediateField.adjoin X SB ≤ IntermediateField.adjoin X W) hz))
-  have haW : a ∈ W := Set.mem_iUnion.mpr ⟨0, Or.inl (Or.inl rfl)⟩
+  have haW : a ∈ W := 𝒴.mpr              ⟨0, Or.inl (Or.inl rfl)⟩
   have haY : a ∈ Y := le_closedHull E (IntermediateField.subset_adjoin X W haW)
   have htrXY_le : relTrdeg hXY ≤ ℵ₀ := by
     rw [relTrdeg_closedHull hXE]
@@ -4290,7 +4303,7 @@ private theorem iteration [IsAlgClosed K] (hK : ℵ₀ < Algebra.trdeg k K)
     let : IsScalarTower B Y K := IsScalarTower.of_algebraMap_eq' rfl
     let tY : ℕ → Y := fun n =>
       ⟨t n, le_closedHull E (IntermediateField.subset_adjoin X W
-        (Set.mem_iUnion.mpr ⟨0, Or.inl (Or.inr ⟨n, rfl⟩)⟩))⟩
+        (𝒴.mpr              ⟨0, Or.inl (Or.inr ⟨n, rfl⟩)⟩))⟩
     have htY : AlgebraicIndependent B tY :=
       (algebraicIndependent_ringHom_iff_of_comp_eq (RingEquiv.refl B)
         (algebraMap Y K) (algebraMap Y K).injective rfl).mp ht
@@ -4300,11 +4313,11 @@ private theorem iteration [IsAlgClosed K] (hK : ℵ₀ < Algebra.trdeg k K)
   rw [map_hull, adjoin_restrict_eq_sup, IntermediateField.map_sup, hinv i,
     IntermediateField.adjoin_map, hW_inv i]
 
-private theorem imageInd [IsAlgClosed K] (hK : ℵ₀ < Algebra.trdeg k K)
+private theorem imageInd [IsAlgClosed K] (hK : ℵ₀ < 𝒜             k K)
     (τ : K ≃ₐ[k] K)
-    (hmove : ∀ D : IF (k := k) (K := K), IsAlgClosed D → ℵ₀ ≤ Algebra.trdeg D K →
+    (hmove : ∀ D : IF (k := k) (K := K), IsAlgClosed D → ℵ₀ ≤ 𝒜             D K →
       ∃ a : K, AlgebraicIndependent D ![a, τ a])
-    {X : IF (k := k) (K := K)} (hXlt : Algebra.trdeg k X < Algebra.trdeg k K)
+    {X : IF (k := k) (K := K)} (hXlt : 𝒜             k X < 𝒜             k K)
     (hinv : X.map τ.toAlgHom = X) :
     ∃ (Y₁ : IF (k := k) (K := K)) (h1 : X ≤ Y₁) (h2 : X ≤ Y₁.map τ.toAlgHom)
       (a : ℕ → Y₁),
@@ -4323,10 +4336,10 @@ private theorem imageInd [IsAlgClosed K] (hK : ℵ₀ < Algebra.trdeg k K)
     let E : IF (k := k) (K := K) := (IntermediateField.adjoin X S).restrictScalars k
     let D := closedHull E
     have hXE : X ≤ E := adjoin_restrict_le X S
-    have hSlt : #S < Algebra.trdeg k K := by
-      have hfin : S.Finite := (Set.finite_range prev).union (Set.finite_range (τ ∘ prev))
+    have hSlt : #S < 𝒜             k K := by
+      have hfin : S.Finite := (𝔉                prev).union (𝔉                (τ ∘ prev))
       exact (Cardinal.lt_aleph0_iff_set_finite.mpr hfin).trans hK
-    have hDlt : Algebra.trdeg k D < Algebra.trdeg k K := by
+    have hDlt : 𝒜             k D < 𝒜             k K := by
       rw [trdeg_closedHull E, ← relTrdeg_add hXE]
       exact card_add_lt_of_lt hK hXlt ((trdeg_adjoin_le X S).trans_lt hSlt)
     exact hmove D (closedHull_closed E) (le_of_lt (trdeg_of_lt_kappa hK hDlt ▸ hK))
@@ -4449,31 +4462,31 @@ private theorem imageInd [IsAlgClosed K] (hK : ℵ₀ < Algebra.trdeg k K)
     by_contra hne
     let d := p - q
     have hd0 : d ≠ 0 := sub_ne_zero.mpr hne
-    have hdeval : MvPolynomial.aeval (Sum.elim a0 (τ ∘ a0)) d = 0 := by simp [d, hpq]
+    have hdeval : 𝒢                  (Sum.elim a0 (τ ∘ a0)) d = 0 := by simp [d, hpq]
     let deg : ℕ ⊕ ℕ → ℕ := fun z => match z with | Sum.inl m => m + 1 | Sum.inr m => m + 1
     let N : ℕ := d.vars.sup deg
     let incl : Fin N ⊕ Fin N → ℕ ⊕ ℕ := fun z =>
       match z with | Sum.inl i => Sum.inl i.1 | Sum.inr i => Sum.inr i.1
-    have hincl_inj : Function.Injective incl := by
+    have hincl_inj : 𝒞                  incl := by
       intro x y hxy
       cases x <;> cases y <;> simp [incl] at hxy
       · exact congrArg Sum.inl (Fin.ext hxy)
       · exact congrArg Sum.inr (Fin.ext hxy)
-    have hvars : ∀ v ∈ d.vars, v ∈ Set.range incl := by
+    have hvars : ∀ v ∈ d.vars, v ∈ 𝓻         incl := by
       intro v hv
-      have hlt : deg v ≤ N := Finset.le_sup (f := deg) hv
+      have hlt : deg v ≤ N := 𝓉             (f := deg) hv
       cases v with
       | inl m => exact ⟨Sum.inl ⟨m, hlt⟩, rfl⟩
       | inr m => exact ⟨Sum.inr ⟨m, hlt⟩, rfl⟩
-    obtain ⟨d', hd'⟩ := MvPolynomial.exists_rename_eq_of_vars_subset_range d incl hincl_inj hvars
+    obtain ⟨d', hd'⟩ := 𝓋                                                  d incl hincl_inj hvars
     have hd'0 : d' ≠ 0 := fun h => hd0 (by rw [← hd', h, map_zero])
     have hcomp : Sum.elim a0 (τ ∘ a0) ∘ incl = Sum.elim (seq N) (τ ∘ seq N) := by
       funext z
       cases z with
       | inl i => exact a0_eq N i
       | inr i => exact congrArg τ (a0_eq N i)
-    have hd'eval : MvPolynomial.aeval (Sum.elim (seq N) (τ ∘ seq N)) d' = 0 := by
-      rw [← hcomp, ← MvPolynomial.aeval_rename, hd', hdeval]
+    have hd'eval : 𝒢                  (Sum.elim (seq N) (τ ∘ seq N)) d' = 0 := by
+      rw [← hcomp, ← 𝓫                        , hd', hdeval]
     exact hd'0 (hind_fin N (hd'eval.trans (map_zero _).symm))
   have ha0_ind : AlgebraicIndependent X a0 :=
     hind.comp Sum.inl Sum.inl_injective
@@ -4491,7 +4504,7 @@ private theorem imageInd [IsAlgClosed K] (hK : ℵ₀ < Algebra.trdeg k K)
     rw [map_hull]
     congr 1
     rw [adjoin_restrict_eq_sup, adjoin_restrict_eq_sup, IntermediateField.map_sup, hinv,
-      IntermediateField.adjoin_map, ← Set.range_comp]
+      IntermediateField.adjoin_map, ← 𝒶             ]
     rfl
   have hτa0_ind : AlgebraicIndependent X (τ ∘ a0) :=
     hind.comp Sum.inr Sum.inr_injective
@@ -4517,12 +4530,12 @@ private theorem imageInd [IsAlgClosed K] (hK : ℵ₀ < Algebra.trdeg k K)
       · exact (algebraicIndependent_ringHom_iff_of_comp_eq (RingEquiv.refl X)
           eqv.toRingHom eqv.injective (by ext x; rfl)).mpr htb'.1
       · have halg := htb'.isAlgebraic
-        let J1 := Algebra.adjoin X (range fun n => (⟨τ (a0 n), le_closedHull E₂
+        let J1 := 𝒥              X (range fun n => (⟨τ (a0 n), le_closedHull E₂
           (IntermediateField.subset_adjoin X (range (τ ∘ a0)) (mem_range_self n))⟩ : closedHull E₂))
-        let J2 := Algebra.adjoin X (range (eqv ∘ fun n => (⟨τ (a0 n), le_closedHull E₂
+        let J2 := 𝒥              X (range (eqv ∘ fun n => (⟨τ (a0 n), le_closedHull E₂
           (IntermediateField.subset_adjoin X (range (τ ∘ a0)) (mem_range_self n))⟩ : closedHull E₂)))
         have hmap : J1.map eqv.toAlgHom = J2 := by
-          rw [AlgHom.map_adjoin, ← Set.range_comp]; rfl
+          rw [AlgHom.map_adjoin, ← 𝒶             ]; rfl
         let eJ : J1 ≃+* J2 := (eqv.subalgebraMap J1).trans (Subalgebra.equivOfEq _ _ hmap) |>.toRingEquiv
         refine ⟨fun y => ?_⟩
         have h := (halg.isAlgebraic (eqv.symm y)).ringHom_of_comp_eq eJ.toRingHom eqv.toRingHom
@@ -4531,11 +4544,11 @@ private theorem imageInd [IsAlgClosed K] (hK : ℵ₀ < Algebra.trdeg k K)
     exact hres
   have htr1 : relTrdeg h1 = ℵ₀ := by
     let : Algebra X Y₁ := (IntermediateField.inclusion h1).toRingHom.toAlgebra
-    rw [show relTrdeg h1 = Algebra.trdeg X Y₁ from rfl, ← ha_tb.cardinalMk_eq_trdeg]
+    rw [show relTrdeg h1 = 𝒜             X Y₁ from rfl, ← ha_tb.cardinalMk_eq_trdeg]
     simp
   have htr2 : relTrdeg h2 = ℵ₀ := by
     let : Algebra X (Y₁.map τ.toAlgHom) := (IntermediateField.inclusion h2).toRingHom.toAlgebra
-    rw [show relTrdeg h2 = Algebra.trdeg X (Y₁.map τ.toAlgHom) from rfl, ← hb_tb.cardinalMk_eq_trdeg]
+    rw [show relTrdeg h2 = 𝒜             X (Y₁.map τ.toAlgHom) from rfl, ← hb_tb.cardinalMk_eq_trdeg]
     simp
   refine ⟨Y₁, h1, h2, a, closedHull_closed E₁, ?_, htr1, htr2, ha_tb, hb_tb, hind⟩
   rw [hY₂_eq]
@@ -4630,7 +4643,7 @@ private def Psi {G : Type} [Group G] (τ f u : G) : G :=
 private theorem Psi_mem_normalClosure (τ f u : K ≃ₐ[k] K) :
     Psi τ f u ∈ Subgroup.normalClosure ({τ} : Set (K ≃ₐ[k] K)) := by
   let N := Subgroup.normalClosure ({τ} : Set (K ≃ₐ[k] K))
-  have hτ : τ ∈ N := Subgroup.subset_normalClosure (Set.mem_singleton τ)
+  have hτ : τ ∈ N := Subgroup.subset_normalClosure (𝓭                 τ)
   have h1 : f * τ * f⁻¹ ∈ N := Subgroup.Normal.conj_mem inferInstance τ hτ f
   have h2 : (f * u) * τ⁻¹ * (f * u)⁻¹ ∈ N :=
     Subgroup.Normal.conj_mem inferInstance τ⁻¹ (N.inv_mem hτ) (f * u)
@@ -4680,13 +4693,13 @@ private theorem Psi_ext_glob {X : IF (k := k) (K := K)}
   simp only [Psi, AlgEquiv.mul_apply, algEquiv_inv_apply]
   rw [hf' x, hu' _, hτ' _, hu _, hτ _, hf _]
 
-private theorem central [IsAlgClosed K] (hK : ℵ₀ < Algebra.trdeg k K)
+private theorem central [IsAlgClosed K] (hK : ℵ₀ < 𝒜             k K)
     (τ : K ≃ₐ[k] K)
-    (hmove : ∀ D : IF (k := k) (K := K), IsAlgClosed D → ℵ₀ ≤ Algebra.trdeg D K →
+    (hmove : ∀ D : IF (k := k) (K := K), IsAlgClosed D → ℵ₀ ≤ 𝒜             D K →
       ∃ a : K, AlgebraicIndependent D ![a, τ a])
     {X Y : IF (k := k) (K := K)} (hXY : X ≤ Y)
     (hXc : IsAlgClosed X) (hYc : IsAlgClosed Y)
-    (hXlt : Algebra.trdeg k X < Algebra.trdeg k K)
+    (hXlt : 𝒜             k X < 𝒜             k K)
     (hYtr : relTrdeg hXY = ℵ₀)
     (hXτ : X.map τ.toAlgHom = X)
     (f u : X ≃ₐ[k] X) (h : Y ≃ₐ[k] Y)
@@ -4732,10 +4745,10 @@ private theorem central [IsAlgClosed K] (hK : ℵ₀ < Algebra.trdeg k K)
       simp only [AlgEquiv.mul_apply, algEquiv_inv_apply, AlgEquiv.symm_apply_apply]
       rfl
     rw [hcalc, τ.symm_apply_apply]
-  have hY₁lt : Algebra.trdeg k Y₁ < Algebra.trdeg k K := by
+  have hY₁lt : 𝒜             k Y₁ < 𝒜             k K := by
     rw [← relTrdeg_add h1, htr1]
     exact card_add_lt_of_lt hK hXlt hK
-  have hY₂lt : Algebra.trdeg k Y₂ < Algebra.trdeg k K := by
+  have hY₂lt : 𝒜             k Y₂ < 𝒜             k K := by
     rw [← relTrdeg_add h2, htr2]
     exact card_add_lt_of_lt hK hXlt hK
   let b : ℕ → Y₂ := fun n => ⟨τ (a n), ⟨a n, (a n).2, rfl⟩⟩
@@ -4844,8 +4857,8 @@ private structure CycleState (k K : Type) [Field k] [Field K] [Algebra k K]
   hABtr : relTrdeg hAB = ℵ₀
   hAc : IsAlgClosed A
   hBc : IsAlgClosed B
-  hAlt : Algebra.trdeg k A < Algebra.trdeg k K
-  hBlt : Algebra.trdeg k B < Algebra.trdeg k K
+  hAlt : 𝒜             k A < 𝒜             k K
+  hBlt : 𝒜             k B < 𝒜             k K
   hAτ : A.map τ.toAlgHom = A
   hAν : A.map ν.toAlgHom = A
   hBτ : B.map τ.toAlgHom = B
@@ -4881,12 +4894,12 @@ private structure CycleInit {k K : Type} [Field k] [Field K] [Algebra k K]
   hf3 : ∀ x : X, (s.f3 ⟨x, s.hAB (hA.symm ▸ x.2)⟩ : K) = f3 x
   hf4 : ∀ x : X, (s.f4 ⟨x, s.hAB (hA.symm ▸ x.2)⟩ : K) = f4 x
 
-private theorem cycle_init [IsAlgClosed K] (hK : ℵ₀ < Algebra.trdeg k K)
+private theorem cycle_init [IsAlgClosed K] (hK : ℵ₀ < 𝒜             k K)
     (τ ν : K ≃ₐ[k] K)
-    (hmove : ∀ D : IF (k := k) (K := K), IsAlgClosed D → ℵ₀ ≤ Algebra.trdeg D K →
+    (hmove : ∀ D : IF (k := k) (K := K), IsAlgClosed D → ℵ₀ ≤ 𝒜             D K →
       ∃ a : K, AlgebraicIndependent D ![a, τ a])
     {X : IF (k := k) (K := K)}
-    (hXc : IsAlgClosed X) (hXlt : Algebra.trdeg k X < Algebra.trdeg k K)
+    (hXc : IsAlgClosed X) (hXlt : 𝒜             k X < 𝒜             k K)
     (hXτ : X.map τ.toAlgHom = X) (hXν : X.map ν.toAlgHom = X)
     (f1 f2 f3 f4 : X ≃ₐ[k] X)
     (heq : ∀ x : X, ν (Psi (restrictAut τ hXτ) f3 f4 x) = Psi (restrictAut τ hXτ) f1 f2 x)
@@ -4901,7 +4914,7 @@ private theorem cycle_init [IsAlgClosed K] (hK : ℵ₀ < Algebra.trdeg k K)
   obtain ⟨B0, hXB0, hB0c, hB0tr, haB0, hB0inv⟩ := iteration hK (le_refl X) hXlt hXX a σ hσ
   have hB0τ : B0.map τ.toAlgHom = B0 := hB0inv 0
   have hB0ν : B0.map ν.toAlgHom = B0 := hB0inv 1
-  have hB0lt : Algebra.trdeg k B0 < Algebra.trdeg k K := by
+  have hB0lt : 𝒜             k B0 < 𝒜             k K := by
     rw [← relTrdeg_add hXB0, hB0tr]
     exact card_add_lt_of_lt hK hXlt hK
   obtain ⟨f3g, hf3X, hf3map⟩ := iso_accept hK hXB0 hXB0 hB0c hB0c hXlt hB0tr hB0tr f3
@@ -4920,9 +4933,9 @@ private theorem cycle_init [IsAlgClosed K] (hK : ℵ₀ < Algebra.trdeg k K)
     f1, f2, f30, f40, g10, g20, hg10, hg20, fun y => (hpsi0 y).symm⟩,
     ⟨rfl, haB0, fun _ => rfl, fun _ => rfl, hf3X, hf4X⟩⟩
 
-private theorem cycle_advance [IsAlgClosed K] (hK : ℵ₀ < Algebra.trdeg k K)
+private theorem cycle_advance [IsAlgClosed K] (hK : ℵ₀ < 𝒜             k K)
     (τ ν : K ≃ₐ[k] K)
-    (hmove : ∀ D : IF (k := k) (K := K), IsAlgClosed D → ℵ₀ ≤ Algebra.trdeg D K →
+    (hmove : ∀ D : IF (k := k) (K := K), IsAlgClosed D → ℵ₀ ≤ 𝒜             D K →
       ∃ a : K, AlgebraicIndependent D ![a, τ a])
     (s : CycleState k K τ ν) :
     ∃ t : CycleState k K τ ν, CycleLink s t := by
@@ -4941,7 +4954,7 @@ private theorem cycle_advance [IsAlgClosed K] (hK : ℵ₀ < Algebra.trdeg k K)
   have hA'ν : A'.map ν.toAlgHom = A' := hA'inv 1
   have hA'g1 : A'.map s.g1.toAlgHom = A' := hA'inv 2
   have hA'g2 : A'.map s.g2.toAlgHom = A' := hA'inv 3
-  have hA'lt : Algebra.trdeg k A' < Algebra.trdeg k K := by
+  have hA'lt : 𝒜             k A' < 𝒜             k K := by
     rw [← relTrdeg_add hBA, hBAtr]
     exact card_add_lt_of_lt hK s.hBlt hK
   let f1' : A' ≃ₐ[k] A' := restrictAut s.g1 hA'g1
@@ -4970,7 +4983,7 @@ private theorem cycle_advance [IsAlgClosed K] (hK : ℵ₀ < Algebra.trdeg k K)
   have hB'ν : B'.map ν.toAlgHom = B' := hB'inv 1
   have hB'g3 : B'.map g3.toAlgHom = B' := hB'inv 2
   have hB'g4 : B'.map g4.toAlgHom = B' := hB'inv 3
-  have hB'lt : Algebra.trdeg k B' < Algebra.trdeg k K := by
+  have hB'lt : 𝒜             k B' < 𝒜             k K := by
     rw [← relTrdeg_add hA'B', hA'B'tr]
     exact card_add_lt_of_lt hK hA'lt hK
   let f3' : B' ≃ₐ[k] B' := restrictAut g3 hB'g3
@@ -4991,12 +5004,12 @@ private theorem cycle_advance [IsAlgClosed K] (hK : ℵ₀ < Algebra.trdeg k K)
     ⟨hBA, hBAtr, fun x => s.hg1 x, fun x => s.hg2 x, fun x => hg3 x, fun x => hg4 x,
     fun _ => rfl, fun _ => rfl⟩⟩
 
-private theorem succ_step [IsAlgClosed K] (hK : ℵ₀ < Algebra.trdeg k K)
+private theorem succ_step [IsAlgClosed K] (hK : ℵ₀ < 𝒜             k K)
     (τ ν : K ≃ₐ[k] K)
-    (hmove : ∀ D : IF (k := k) (K := K), IsAlgClosed D → ℵ₀ ≤ Algebra.trdeg D K →
+    (hmove : ∀ D : IF (k := k) (K := K), IsAlgClosed D → ℵ₀ ≤ 𝒜             D K →
       ∃ a : K, AlgebraicIndependent D ![a, τ a])
     {X : IF (k := k) (K := K)}
-    (hXc : IsAlgClosed X) (hXlt : Algebra.trdeg k X < Algebra.trdeg k K)
+    (hXc : IsAlgClosed X) (hXlt : 𝒜             k X < 𝒜             k K)
     (hXτ : X.map τ.toAlgHom = X) (hXν : X.map ν.toAlgHom = X)
     (f1 f2 f3 f4 : X ≃ₐ[k] X)
     (heq : ∀ x : X, ν (Psi (restrictAut τ hXτ) f3 f4 x) = Psi (restrictAut τ hXτ) f1 f2 x)
@@ -5120,7 +5133,7 @@ private theorem succ_step [IsAlgClosed K] (hK : ℵ₀ < Algebra.trdeg k K)
       (f4' ⟨x, (hstep_le n).trans (le_iSup (fun m => (seq m).A) (n + 1)) x.2⟩ : K) =
         (seq n).f4 x :=
     (hf4' ⟨x, (hstep_le n).trans (le_iSup (fun m => (seq m).A) (n + 1)) x.2⟩).trans (hf4B n x)
-  have htr_n : ∀ n, relTrdeg (show X ≤ (seq n).A from h0A ▸ hA_mono (Nat.zero_le n)) ≤ ℵ₀ := by
+  have htr_n : ∀ n, relTrdeg (show X ≤ (seq n).A from h0A ▸ hA_mono (𝓆           n)) ≤ ℵ₀ := by
     intro n
     induction n with
     | zero =>
@@ -5128,16 +5141,16 @@ private theorem succ_step [IsAlgClosed K] (hK : ℵ₀ < Algebra.trdeg k K)
       rw [relTrdeg_eq_zero_of_le_closedHull _ halg]
       exact bot_le
     | succ n ih =>
-      have h1 : X ≤ (seq n).A := h0A ▸ hA_mono (Nat.zero_le n)
+      have h1 : X ≤ (seq n).A := h0A ▸ hA_mono (𝓆           n)
       have h2 : (seq n).A ≤ (seq (n + 1)).A := (seq n).hAB.trans (hstep_le n)
       rw [← relTrdeg_trans h1 h2, ← relTrdeg_trans (seq n).hAB (hstep_le n),
         (seq n).hABtr, hstep_tr n, Cardinal.add_eq_self le_rfl]
       exact (add_le_add ih le_rfl).trans (Cardinal.add_eq_self le_rfl).le
   have hYtr_le : relTrdeg hXY ≤ ℵ₀ := by
     have hsum := relTrdeg_iSup_le (X := X) (C := fun n => (seq n).A)
-      (fun n => h0A ▸ hA_mono (Nat.zero_le n))
+      (fun n => h0A ▸ hA_mono (𝓆           n))
     refine hsum.trans ?_
-    calc Cardinal.sum (fun n : ℕ => relTrdeg (show X ≤ (seq n).A from h0A ▸ hA_mono (Nat.zero_le n)))
+    calc Cardinal.sum (fun n : ℕ => relTrdeg (show X ≤ (seq n).A from h0A ▸ hA_mono (𝓆           n)))
         ≤ Cardinal.sum (fun _ : ℕ => (ℵ₀ : Cardinal)) := Cardinal.sum_le_sum _ _ htr_n
       _ = #ℕ * ℵ₀ := Cardinal.sum_const' ℕ ℵ₀
       _ = ℵ₀ * ℵ₀ := by rw [Cardinal.mk_nat]
@@ -5294,22 +5307,22 @@ private structure Prefix (k K : Type) [Field k] [Field K] [Algebra k K]
   lower : ∀ x y, r x y → y ∈ dom → x ∈ dom
   val : ∀ x, x ∈ dom → State k K τ ν
   mono : ∀ x y (hx : x ∈ dom) (hy : y ∈ dom), (x = y ∨ r x y) → State.Le (val x hx) (val y hy)
-  trdeg_le : ∀ x (hx : x ∈ dom), Algebra.trdeg k (val x hx).X ≤ max ℵ₀ #{ y : ι // r y x }
+  trdeg_le : ∀ x (hx : x ∈ dom), 𝒜             k (val x hx).X ≤ max ℵ₀ #{ y : ι // r y x }
   mem_b : ∀ x (hx : x ∈ dom), b x ∈ (val x hx).X
 
 private def Prefix.Le {τ ν : K ≃ₐ[k] K} {ι : Type} {r : ι → ι → Prop} {b : ι → K}
     (p q : Prefix k K τ ν r b) : Prop :=
   ∃ h : p.dom ⊆ q.dom, ∀ x (hx : x ∈ p.dom), p.val x hx = q.val x (h hx)
 
-private theorem transfinite_main [IsAlgClosed k] [IsAlgClosed K] (hK : ℵ₀ < Algebra.trdeg k K)
+private theorem transfinite_main [IsAlgClosed k] [IsAlgClosed K] (hK : ℵ₀ < 𝒜             k K)
     (τ ν : K ≃ₐ[k] K)
-    (hmove : ∀ D : IF (k := k) (K := K), IsAlgClosed D → ℵ₀ ≤ Algebra.trdeg D K →
+    (hmove : ∀ D : IF (k := k) (K := K), IsAlgClosed D → ℵ₀ ≤ 𝒜             D K →
       ∃ a : K, AlgebraicIndependent D ![a, τ a]) :
     ∃ f1 f2 f3 f4 : K ≃ₐ[k] K, ν = Psi τ f1 f2 * (Psi τ f3 f4)⁻¹ := by
   classical
   obtain ⟨ι, b, hb⟩ := exists_isTranscendenceBasis' k K
   obtain ⟨r, hr, htype⟩ := Cardinal.exists_ord_eq ι
-  have hseg_lt (x : ι) : #{ y : ι // r y x } < Algebra.trdeg k K := by
+  have hseg_lt (x : ι) : #{ y : ι // r y x } < 𝒜             k K := by
     rw [← hb.cardinalMk_eq_trdeg, ← Ordinal.card_typein x, ← Cardinal.lt_ord, htype]
     exact Ordinal.typein_lt_type r x
   let : Preorder (Prefix k K τ ν r b) :=
@@ -5351,7 +5364,7 @@ private theorem transfinite_main [IsAlgClosed k] [IsAlgClosed K] (hK : ℵ₀ < 
         exact q.mono x y _ _ hxy
       · rw [hval_eq p hpc x hxp hx, hval_eq p hpc y (hqp hyq) hy]
         exact p.mono x y _ _ hxy
-    have htr : ∀ x (hx : x ∈ D), Algebra.trdeg k (val x hx).X ≤ max ℵ₀ #{ y : ι // r y x } := by
+    have htr : ∀ x (hx : x ∈ D), 𝒜             k (val x hx).X ≤ max ℵ₀ #{ y : ι // r y x } := by
       intro x hx
       obtain ⟨p, hpc, hxp⟩ := hex x hx
       rw [hval_eq p hpc x hxp hx]
@@ -5384,7 +5397,7 @@ private theorem transfinite_main [IsAlgClosed k] [IsAlgClosed K] (hK : ℵ₀ < 
       · exact False.elim (hx₀_not (m.lower x₀ y h hy))
     have hex_prev : ∃ s_prev : State k K τ ν,
         (∀ y (hy : y ∈ m.dom), State.Le (m.val y hy) s_prev) ∧
-        Algebra.trdeg k s_prev.X ≤ max ℵ₀ #{ y : ι // r y x₀ } := by
+        𝒜             k s_prev.X ≤ max ℵ₀ #{ y : ι // r y x₀ } := by
       by_cases hseg_ne : Nonempty { y : ι // r y x₀ }
       · obtain ⟨s_prev, hsX, hsle⟩ := State.exists_iSup
           (fun y : { y : ι // r y x₀ } => m.val y.1 (hlt_mem y.1 y.2))
@@ -5399,10 +5412,10 @@ private theorem transfinite_main [IsAlgClosed k] [IsAlgClosed K] (hK : ℵ₀ < 
             #{ z : ι // r z y.1 } ≤ #{ z : ι // r z x₀ } :=
           Cardinal.mk_le_of_injective (f := fun z => ⟨z.1, trans_of r z.2 y.2⟩)
             (fun _ _ h => Subtype.ext (congrArg (Subtype.val : { z : ι // r z x₀ } → ι) h))
-        calc Algebra.trdeg k (⨆ y : { y : ι // r y x₀ }, (m.val y.1 (hlt_mem y.1 y.2)).X :
+        calc 𝒜             k (⨆ y : { y : ι // r y x₀ }, (m.val y.1 (hlt_mem y.1 y.2)).X :
                 IF (k := k) (K := K))
             ≤ Cardinal.sum (fun y : { y : ι // r y x₀ } =>
-                Algebra.trdeg k (m.val y.1 (hlt_mem y.1 y.2)).X) := trdeg_iSup_le
+                𝒜             k (m.val y.1 (hlt_mem y.1 y.2)).X) := trdeg_iSup_le
           _ ≤ Cardinal.sum (fun _ : { y : ι // r y x₀ } => max ℵ₀ #{ z : ι // r z x₀ }) :=
               Cardinal.sum_le_sum _ _ (fun y =>
                 (m.trdeg_le y.1 (hlt_mem y.1 y.2)).trans (max_le_max_left ℵ₀ (hsub_le y)))
@@ -5411,22 +5424,22 @@ private theorem transfinite_main [IsAlgClosed k] [IsAlgClosed K] (hK : ℵ₀ < 
               mul_le_mul' (le_max_right _ _) le_rfl
           _ = max ℵ₀ #{ z : ι // r z x₀ } := Cardinal.mul_eq_self (le_max_left _ _)
       · refine ⟨State.bot τ ν, fun y hy => False.elim (hseg_ne ⟨⟨y, hmem_lt y hy⟩⟩), ?_⟩
-        change Algebra.trdeg k (⊥ : IF (k := k) (K := K)) ≤ _
+        change 𝒜             k (⊥ : IF (k := k) (K := K)) ≤ _
         rw [trdeg_bot]
         exact bot_le
     obtain ⟨s_prev, hprev_le, hprev_tr⟩ := hex_prev
-    have hprev_lt : Algebra.trdeg k s_prev.X < Algebra.trdeg k K :=
+    have hprev_lt : 𝒜             k s_prev.X < 𝒜             k K :=
       lt_of_le_of_lt hprev_tr (max_lt hK (hseg_lt x₀))
     obtain ⟨Y, hXY, hYc, hYτ, hYν, f1', f2', f3', f4', hYtr, hbY, hf1', hf2', hf3', hf4', heq'⟩ :=
       succ_step hK τ ν hmove s_prev.hXc hprev_lt s_prev.hXτ s_prev.hXν
         s_prev.f1 s_prev.f2 s_prev.f3 s_prev.f4 s_prev.heq (b x₀)
     let s_new : State k K τ ν := ⟨Y, hYc, hYτ, hYν, f1', f2', f3', f4', heq'⟩
     have hle_new : State.Le s_prev s_new := ⟨hXY, hf1', hf2', hf3', hf4'⟩
-    have hnew_tr : Algebra.trdeg k s_new.X ≤ max ℵ₀ #{ y : ι // r y x₀ } := by
-      have hsum : Algebra.trdeg k s_new.X = Algebra.trdeg k s_prev.X + ℵ₀ := by
+    have hnew_tr : 𝒜             k s_new.X ≤ max ℵ₀ #{ y : ι // r y x₀ } := by
+      have hsum : 𝒜             k s_new.X = 𝒜             k s_prev.X + ℵ₀ := by
         rw [← hYtr]; exact (relTrdeg_add hXY).symm
       rw [hsum]
-      calc Algebra.trdeg k s_prev.X + ℵ₀
+      calc 𝒜             k s_prev.X + ℵ₀
           ≤ max ℵ₀ #{ y : ι // r y x₀ } + ℵ₀ := add_le_add hprev_tr le_rfl
         _ ≤ max ℵ₀ #{ y : ι // r y x₀ } + max ℵ₀ #{ y : ι // r y x₀ } :=
             add_le_add le_rfl (le_max_left _ _)
@@ -5434,7 +5447,7 @@ private theorem transfinite_main [IsAlgClosed k] [IsAlgClosed K] (hK : ℵ₀ < 
     let m' : Prefix k K τ ν r b :=
       { dom := insert x₀ m.dom
         lower := fun x y hxy hy => by
-          rcases Set.mem_insert_iff.mp hy with rfl | hym
+          rcases 𝓒.mp                  hy with rfl | hym
           · exact Or.inr (hlt_mem x hxy)
           · exact Or.inr (m.lower x y hxy hym)
         val := fun x hx => if h : x ∈ m.dom then m.val x h else s_new
@@ -5457,7 +5470,7 @@ private theorem transfinite_main [IsAlgClosed k] [IsAlgClosed K] (hK : ℵ₀ < 
           · rw [dif_pos hxm]
             exact m.trdeg_le x hxm
           · rw [dif_neg hxm]
-            have hxeq : x = x₀ := (Set.mem_insert_iff.mp hx).resolve_right hxm
+            have hxeq : x = x₀ := (𝓒.mp                  hx).resolve_right hxm
             subst hxeq
             exact hnew_tr
         mem_b := fun x hx => by
@@ -5465,14 +5478,14 @@ private theorem transfinite_main [IsAlgClosed k] [IsAlgClosed K] (hK : ℵ₀ < 
           · rw [dif_pos hxm]
             exact m.mem_b x hxm
           · rw [dif_neg hxm]
-            have hxeq : x = x₀ := (Set.mem_insert_iff.mp hx).resolve_right hxm
+            have hxeq : x = x₀ := (𝓒.mp                  hx).resolve_right hxm
             subst hxeq
             exact hbY }
     have hmm' : m ≤ m' :=
-      ⟨Set.subset_insert x₀ m.dom, fun x hx => by simp only [m', hx, ↓reduceDIte]⟩
+      ⟨𝔅                 x₀ m.dom, fun x hx => by simp only [m', hx, ↓reduceDIte]⟩
     have hm'm : m' ≤ m := hm hmm'
-    exact hx₀_not (hm'm.choose (Set.mem_insert x₀ m.dom))
-  have hmem_all (x : ι) : x ∈ m.dom := hm_univ.symm ▸ Set.mem_univ x
+    exact hx₀_not (hm'm.choose (𝔊              x₀ m.dom))
+  have hmem_all (x : ι) : x ∈ m.dom := hm_univ.symm ▸ 𝓿            x
   have : Nonempty ι := Cardinal.mk_ne_zero_iff.mp (by
     rw [hb.cardinalMk_eq_trdeg]
     exact (Cardinal.aleph0_pos.trans hK).ne')
@@ -5546,7 +5559,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_130401.main := by
     by_contra! hn
     apply hbot
     rwa [Subgroup.eq_bot_iff_forall]
-  have hmove : ∀ D : IntermediateField k K, IsAlgClosed D → ℵ₀ ≤ Algebra.trdeg D K →
+  have hmove : ∀ D : IntermediateField k K, IsAlgClosed D → ℵ₀ ≤ 𝒜             D K →
       ∃ a : K, AlgebraicIndependent D ![a, g a] := by
     intro D hDc hD
     by_contra! hb
@@ -5556,5 +5569,5 @@ theorem OMA.solution : type_of% @OMA.S_mo_130401.main := by
     rcases h.eq_or_lt with heq | hlt
     · exact h2 k K heq.symm g hmove
     · exact h3 k K hlt g hmove
-  exact top_le_iff.mp (hgen ▸ Subgroup.normalClosure_le_normal (Set.singleton_subset_iff.mpr hgN))
+  exact top_le_iff.mp (hgen ▸ Subgroup.normalClosure_le_normal (𝓗.mpr                        hgN))
 

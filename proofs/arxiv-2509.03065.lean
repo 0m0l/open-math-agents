@@ -1,193 +1,109 @@
 import OMAStatements.S_arxiv_2509_03065
 import Mathlib
 
-namespace OMA.P_arxiv_2509_03065
+-- Proposition thm:counterexample of arXiv:2509.03065. For N ~ Po(1) every falling factorial
+-- q_j(N) = N (N-1) ... (N-j+1) has mean 1 (shift the series of e). Writing (U + αV)^k in the
+-- falling factorial basis gives E[(U+αV)^2] = 1 + 2α², E[(U+αV)^3] = 1 + 6α + 12α² + 12α³ and
+-- E[(U+αV)^4] = 4 + 24α + 108α² + 224α³ + 212α⁴. E[S^4] = 3 is 200α⁴ + 224α³ + 96α² + 24α + 1 = 0,
+-- which has a root in [-0.06, -0.05] by the intermediate value theorem; there the cubic is positive.
 
-open ProbabilityTheory MeasureTheory
+namespace OMA.Proof_arxiv_2509_03065
 
-noncomputable def w (n : ℕ) : ℝ := Real.exp (-1) / (n.factorial : ℝ)
+open ProbabilityTheory OMA.S_arxiv_2509_03065 Finset
 
-noncomputable def D : ℕ → ℝ → ℝ
+/-- The falling factorial `x (x - 1) ⋯ (x - j + 1)`. -/
+noncomputable def q : ℕ → ℝ → ℝ
   | 0, _ => 1
-  | k + 1, x => D k x * (x - k)
+  | j + 1, x => x * q j (x - 1)
 
-lemma D_eq (k n : ℕ) : D k (n : ℝ) = (n.descFactorial k : ℝ) := by
-  induction k with
-  | zero => simp [D]
-  | succ k ih =>
-    rw [D, ih, Nat.descFactorial_succ]
-    by_cases h : n < k
-    · rw [Nat.descFactorial_eq_zero_iff_lt.mpr h]; simp
-    · rw [not_lt] at h
-      rw [Nat.cast_mul, Nat.cast_sub h]; ring
-
-lemma hasSum_w : HasSum w 1 := by
-  have h := hasSum_one_poissonMeasure 1
-  convert h using 1
-  funext n
-  simp [w]
-
-lemma hasSum_desc (k : ℕ) : HasSum (fun n => w n * (n.descFactorial k : ℝ)) 1 := by
-  have key : ∀ n : ℕ, w (n + k) * ((n + k).descFactorial k : ℝ) = w n := by
-    intro n
-    have hf := Nat.factorial_mul_descFactorial (Nat.le_add_left k n)
-    rw [Nat.add_sub_cancel] at hf
-    have hpos : (0 : ℝ) < (n.factorial : ℝ) := by exact_mod_cast Nat.factorial_pos n
-    have hf' : (n.factorial : ℝ) * ((n + k).descFactorial k : ℝ) = ((n + k).factorial : ℝ) := by
-      exact_mod_cast hf
-    have hpos2 : (0 : ℝ) < ((n + k).factorial : ℝ) := by exact_mod_cast Nat.factorial_pos _
-    simp only [w]
-    rw [← hf']
+lemma shift {g : ℝ → ℝ} {a : ℝ}
+    (h : HasSum (fun m : ℕ => g ((m : ℝ) + 1) / (Nat.factorial m : ℝ)) a) :
+    HasSum (fun n : ℕ => (n : ℝ) * g n / (Nat.factorial n : ℝ)) a := by
+  rw [← hasSum_nat_add_iff' 1]
+  simp only [Finset.sum_range_one, Nat.cast_zero, zero_mul, zero_div, sub_zero]
+  have e : (fun m : ℕ => ((m + 1 : ℕ) : ℝ) * g ((m + 1 : ℕ) : ℝ) / (Nat.factorial (m + 1) : ℝ)) =
+      fun m : ℕ => g ((m : ℝ) + 1) / (Nat.factorial m : ℝ) := by
+    funext m
+    rw [Nat.factorial_succ]
+    push_cast
+    have : (Nat.factorial m : ℝ) ≠ 0 := by positivity
     field_simp
-  rw [← hasSum_nat_add_iff' k]
-  have h0 : ∑ i ∈ Finset.range k, w i * (i.descFactorial k : ℝ) = 0 := by
-    apply Finset.sum_eq_zero
-    intro i hi
-    rw [Finset.mem_range] at hi
-    rw [Nat.descFactorial_eq_zero_iff_lt.mpr hi]; simp
-  rw [h0, sub_zero]
-  show HasSum (fun n => w (n + k) * ((n + k).descFactorial k : ℝ)) 1
-  have e : (fun n => w (n + k) * ((n + k).descFactorial k : ℝ)) = w := by
-    funext n
-    exact key n
   rw [e]
-  exact hasSum_w
+  exact h
 
-lemma hasSum_D (k : ℕ) : HasSum (fun n : ℕ => w n * D k (n : ℝ)) 1 := by
-  simpa [D_eq] using hasSum_desc k
+lemma hq : ∀ j, HasSum (fun n : ℕ => q j n / (Nat.factorial n : ℝ)) (Real.exp 1) := by
+  intro j
+  induction j with
+  | zero =>
+    have := NormedSpace.expSeries_div_hasSum_exp (1 : ℝ)
+    simpa [q, Real.exp_eq_exp_ℝ] using this
+  | succ j ih =>
+    have := shift (g := fun x => q j (x - 1)) (by simpa using ih)
+    simpa [q] using this
 
-lemma hasSum_comb (m : ℕ) (b : ℕ → ℝ) :
-    HasSum (fun n : ℕ => w n * ∑ i ∈ Finset.range m, b i * D i (n : ℝ))
-      (∑ i ∈ Finset.range m, b i) := by
-  have h : HasSum (fun n : ℕ => ∑ i ∈ Finset.range m, b i * (w n * D i (n : ℝ)))
-      (∑ i ∈ Finset.range m, b i * 1) :=
-    hasSum_sum (fun i _ => (hasSum_D i).mul_left (b i))
-  simp only [mul_one] at h
-  convert h using 1
-  funext n
-  rw [Finset.mul_sum]
-  apply Finset.sum_congr rfl
-  intro i _
-  ring
-
-lemma integral_eq (f : ℕ → ℝ) :
-    ∫ n, f n ∂(poissonMeasure 1) = ∑' n, w n * f n := by
+lemma moment (c : Fin 9 → ℝ) (f : ℕ → ℝ) (hf : ∀ n : ℕ, f n = ∑ i, c i * q i n) (C : ℝ) :
+    ∫ n, C * f n ∂(poissonMeasure 1) = C * ∑ i, c i := by
   rw [integral_poissonMeasure]
-  congr 1
-  funext n
-  simp [w, smul_eq_mul]
-
-noncomputable def P (a : ℝ) (n : ℕ) : ℝ := ((n : ℝ) - 1) + a * (((n : ℝ) - 1) ^ 2 - n)
-
-noncomputable def b2 (a : ℝ) : ℕ → ℝ := fun i =>
-  match i with
-  | 0 => a ^ 2 - 2 * a + 1
-  | 1 => 2 * a - 1
-  | 2 => 1 - 2 * a
-  | 3 => 2 * a
-  | 4 => a ^ 2
-  | _ => 0
-
-noncomputable def b3 (a : ℝ) : ℕ → ℝ := fun i =>
-  match i with
-  | 0 => a ^ 3 - 3 * a ^ 2 + 3 * a - 1
-  | 1 => -2 * a ^ 3 + 3 * a ^ 2 - 3 * a + 1
-  | 2 => a ^ 3
-  | 3 => 3 * a + 1
-  | 4 => 5 * a ^ 3 + 9 * a ^ 2 + 3 * a
-  | 5 => 6 * a ^ 3 + 3 * a ^ 2
-  | 6 => a ^ 3
-  | _ => 0
-
-noncomputable def b4 (a : ℝ) : ℕ → ℝ := fun i =>
-  match i with
-  | 0 => a ^ 4 - 4 * a ^ 3 + 6 * a ^ 2 - 4 * a + 1
-  | 1 => 4 * a ^ 3 - 6 * a ^ 2 + 4 * a - 1
-  | 2 => -4 * a ^ 3 + 6 * a ^ 2 - 4 * a + 1
-  | 3 => 4 * a ^ 3 + 8 * a + 2
-  | 4 => 26 * a ^ 4 + 60 * a ^ 3 + 54 * a ^ 2 + 16 * a + 1
-  | 5 => 96 * a ^ 4 + 116 * a ^ 3 + 42 * a ^ 2 + 4 * a
-  | 6 => 72 * a ^ 4 + 44 * a ^ 3 + 6 * a ^ 2
-  | 7 => 16 * a ^ 4 + 4 * a ^ 3
-  | 8 => a ^ 4
-  | _ => 0
-
-lemma EP2 (a : ℝ) : ∑' n, w n * P a n ^ 2 = 1 + 2 * a ^ 2 := by
-  have h := hasSum_comb 5 (b2 a)
-  have e : (fun n : ℕ => w n * P a n ^ 2) =
-      (fun n : ℕ => w n * ∑ i ∈ Finset.range 5, b2 a i * D i (n : ℝ)) := by
-    funext n
-    congr 1
-    simp [Finset.sum_range_succ, b2, D, P]
-    ring
-  rw [e, h.tsum_eq]
-  simp [Finset.sum_range_succ, b2]
+  have h := hasSum_sum (s := (univ : Finset (Fin 9))) (fun i _ => (hq i).mul_left (c i))
+  have h2 := h.mul_left (Real.exp (-1) * C)
+  have hv : Real.exp (-1) * C * ∑ i, c i * Real.exp 1 = C * ∑ i, c i := by
+    rw [← Finset.sum_mul]
+    have : Real.exp (-1) * Real.exp 1 = 1 := by rw [← Real.exp_add]; simp
+    linear_combination (C * ∑ i, c i) * this
+  rw [← hv]
+  refine HasSum.tsum_eq (h2.congr_fun fun n => ?_)
+  rw [smul_eq_mul, hf n, Finset.mul_sum, Finset.mul_sum, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  simp only [NNReal.coe_one, one_pow]
   ring
 
-lemma EP3 (a : ℝ) : ∑' n, w n * P a n ^ 3 = 12 * a ^ 3 + 12 * a ^ 2 + 6 * a + 1 := by
-  have h := hasSum_comb 7 (b3 a)
-  have e : (fun n : ℕ => w n * P a n ^ 3) =
-      (fun n : ℕ => w n * ∑ i ∈ Finset.range 7, b3 a i * D i (n : ℝ)) := by
-    funext n
-    congr 1
-    simp [Finset.sum_range_succ, b3, D, P]
-    ring
-  rw [e, h.tsum_eq]
-  simp [Finset.sum_range_succ, b3]
-  ring
+theorem main_proof : ∃ α : ℝ,
+    ∫ n, S α n ^ 2 ∂(poissonMeasure 1) = 1 ∧
+    ∫ n, S α n ^ 4 ∂(poissonMeasure 1) = 3 ∧
+    ∫ n, S α n ^ 3 ∂(poissonMeasure 1) ≠ 0 := by
+  set f : ℝ → ℝ := fun a => 200 * a ^ 4 + 224 * a ^ 3 + 96 * a ^ 2 + 24 * a + 1
+  have hc : ContinuousOn f (Set.Icc (-0.06) (-0.05)) := by fun_prop
+  obtain ⟨α, ⟨hα1, hα2⟩, hfα⟩ : (0 : ℝ) ∈ f '' Set.Icc (-0.06) (-0.05) :=
+    intermediate_value_Icc (by norm_num) hc ⟨by norm_num [f], by norm_num [f]⟩
+  have hpos : (0 : ℝ) < 1 + 2 * α ^ 2 := by positivity
+  set c := (Real.sqrt (1 + 2 * α ^ 2))⁻¹ with hcdef
+  have hc2 : c ^ 2 = (1 + 2 * α ^ 2)⁻¹ := by
+    rw [hcdef, inv_pow, Real.sq_sqrt hpos.le]
+  refine ⟨α, ?_, ?_, ?_⟩
+  · have e : (fun n => S α n ^ 2) = fun n : ℕ => c ^ 2 * (((n : ℝ) - 1) + α * (((n : ℝ) - 1) ^ 2 - n)) ^ 2 := by
+      funext n; simp only [S]; ring
+    rw [e, moment ![1 - 2 * α + α ^ 2, -1 + 2 * α, 1 - 2 * α, 2 * α, α ^ 2, 0, 0, 0, 0]]
+    · simp only [Fin.sum_univ_succ, Fin.sum_univ_zero]; simp
+      rw [hc2]; field_simp; ring
+    · intro n; simp [Fin.sum_univ_succ, q]; ring
+  · have e : (fun n => S α n ^ 4) = fun n : ℕ => (c ^ 2) ^ 2 * (((n : ℝ) - 1) + α * (((n : ℝ) - 1) ^ 2 - n)) ^ 4 := by
+      funext n; simp only [S]; ring
+    rw [e, moment ![1 - 4 * α + 6 * α ^ 2 - 4 * α ^ 3 + α ^ 4, -1 + 4 * α - 6 * α ^ 2 + 4 * α ^ 3,
+      1 - 4 * α + 6 * α ^ 2 - 4 * α ^ 3, 2 + 8 * α + 4 * α ^ 3,
+      1 + 16 * α + 54 * α ^ 2 + 60 * α ^ 3 + 26 * α ^ 4, 4 * α + 42 * α ^ 2 + 116 * α ^ 3 + 96 * α ^ 4,
+      6 * α ^ 2 + 44 * α ^ 3 + 72 * α ^ 4, 4 * α ^ 3 + 16 * α ^ 4, α ^ 4]]
+    · simp only [Fin.sum_univ_succ, Fin.sum_univ_zero]; simp
+      rw [hc2]
+      have hf0 : 200 * α ^ 4 + 224 * α ^ 3 + 96 * α ^ 2 + 24 * α + 1 = 0 := hfα
+      field_simp
+      linear_combination hf0
+    · intro n; simp [Fin.sum_univ_succ, q]; ring
+  · have e : (fun n => S α n ^ 3) = fun n : ℕ => c ^ 3 * (((n : ℝ) - 1) + α * (((n : ℝ) - 1) ^ 2 - n)) ^ 3 := by
+      funext n; simp only [S]; ring
+    rw [e, moment ![-1 + 3 * α - 3 * α ^ 2 + α ^ 3, 1 - 3 * α + 3 * α ^ 2 - 2 * α ^ 3, α ^ 3,
+      1 + 3 * α, 3 * α + 9 * α ^ 2 + 5 * α ^ 3, 3 * α ^ 2 + 6 * α ^ 3, α ^ 3, 0, 0]]
+    · simp only [Fin.sum_univ_succ, Fin.sum_univ_zero]; simp
+      have hc0 : 0 < c := by rw [hcdef]; positivity
+      have hcub : 0 < 1 + 6 * α + 12 * α ^ 2 + 12 * α ^ 3 := by nlinarith
+      refine ⟨hc0.ne', ?_⟩
+      have : (-1 + 3 * α - 3 * α ^ 2 + α ^ 3) + (1 - 3 * α + 3 * α ^ 2 - 2 * α ^ 3) + α ^ 3 +
+          (1 + 3 * α) + (3 * α + 9 * α ^ 2 + 5 * α ^ 3) + (3 * α ^ 2 + 6 * α ^ 3) + α ^ 3 =
+          1 + 6 * α + 12 * α ^ 2 + 12 * α ^ 3 := by ring
+      intro h0
+      linarith
+    · intro n; simp [Fin.sum_univ_succ, q]; ring
 
-lemma EP4 (a : ℝ) : ∑' n, w n * P a n ^ 4 =
-    4 * (53 * a ^ 4 + 56 * a ^ 3 + 27 * a ^ 2 + 6 * a + 1) := by
-  have h := hasSum_comb 9 (b4 a)
-  have e : (fun n : ℕ => w n * P a n ^ 4) =
-      (fun n : ℕ => w n * ∑ i ∈ Finset.range 9, b4 a i * D i (n : ℝ)) := by
-    funext n
-    congr 1
-    simp [Finset.sum_range_succ, b4, D, P]
-    ring
-  rw [e, h.tsum_eq]
-  simp [Finset.sum_range_succ, b4]
-  ring
+end OMA.Proof_arxiv_2509_03065
 
-lemma intS (a : ℝ) (k : ℕ) :
-    ∫ n, OMA.S_arxiv_2509_03065.S a n ^ k ∂(poissonMeasure 1) =
-      ((Real.sqrt (1 + 2 * a ^ 2))⁻¹) ^ k * ∑' n, w n * P a n ^ k := by
-  have e : (fun n : ℕ => OMA.S_arxiv_2509_03065.S a n ^ k) =
-      (fun n : ℕ => ((Real.sqrt (1 + 2 * a ^ 2))⁻¹) ^ k * P a n ^ k) := by
-    funext n
-    simp only [OMA.S_arxiv_2509_03065.S, P, mul_pow]
-  rw [e, integral_const_mul, integral_eq]
-
-theorem solution_main : type_of% @OMA.S_arxiv_2509_03065.main := by
-  have hcont : Continuous (fun a : ℝ => 200 * a ^ 4 + 224 * a ^ 3 + 96 * a ^ 2 + 24 * a + 1) := by
-    fun_prop
-  have hivt := intermediate_value_Icc (show (-1/10 : ℝ) ≤ 0 by norm_num) hcont.continuousOn
-  have hmem : (0 : ℝ) ∈ Set.Icc
-      ((fun a : ℝ => 200 * a ^ 4 + 224 * a ^ 3 + 96 * a ^ 2 + 24 * a + 1) (-1/10))
-      ((fun a : ℝ => 200 * a ^ 4 + 224 * a ^ 3 + 96 * a ^ 2 + 24 * a + 1) 0) := by
-    constructor <;> norm_num
-  obtain ⟨a, ⟨ha1, ha2⟩, hroot⟩ := hivt hmem
-  simp only at hroot
-  refine ⟨a, ?_, ?_, ?_⟩
-  · rw [intS, EP2]
-    have hq : (0 : ℝ) < 1 + 2 * a ^ 2 := by positivity
-    rw [inv_pow, Real.sq_sqrt hq.le]
-    field_simp
-  · rw [intS, EP4]
-    have hq : (0 : ℝ) < 1 + 2 * a ^ 2 := by positivity
-    have h4 : ((Real.sqrt (1 + 2 * a ^ 2))⁻¹) ^ 4 = ((1 + 2 * a ^ 2) ^ 2)⁻¹ := by
-      rw [inv_pow, show (4 : ℕ) = 2 * 2 from rfl, pow_mul, Real.sq_sqrt hq.le]
-    rw [h4]
-    field_simp
-    nlinarith [hroot]
-  · rw [intS, EP3]
-    have hq : (0 : ℝ) < 1 + 2 * a ^ 2 := by positivity
-    have hs : (0 : ℝ) < Real.sqrt (1 + 2 * a ^ 2) := Real.sqrt_pos.mpr hq
-    apply mul_ne_zero
-    · positivity
-    · nlinarith [sq_nonneg a, mul_nonneg (neg_nonneg.mpr ha2) (sq_nonneg a)]
-
-end OMA.P_arxiv_2509_03065
-
-theorem OMA.solution : type_of% @OMA.S_arxiv_2509_03065.main :=
-  OMA.P_arxiv_2509_03065.solution_main
+open OMA.Proof_arxiv_2509_03065 in
+theorem OMA.solution : type_of% @OMA.S_arxiv_2509_03065.main := main_proof

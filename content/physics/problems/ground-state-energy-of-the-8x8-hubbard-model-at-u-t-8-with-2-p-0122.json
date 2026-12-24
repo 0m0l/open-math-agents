@@ -1,0 +1,24 @@
+{
+  "id": "ground-state-energy-of-the-8x8-hubbard-model-at-u-t-8-with-2-p-0122",
+  "title": "Ground-state energy of the 8x8 Hubbard model at U/t = 8 with 28 + 28 electrons",
+  "statement": "Consider the single-band Hubbard model on the periodic $8\\times8$ square lattice (64 sites),\n$$H=-\\sum_{\\langle ij\\rangle,\\sigma}\\left(c^\\dagger_{i\\sigma}c_{j\\sigma}+c^\\dagger_{j\\sigma}c_{i\\sigma}\\right)+8\\sum_i n_{i\\uparrow}n_{i\\downarrow},$$\nwhere $\\langle ij\\rangle$ runs over the 128 nearest-neighbour bonds of the torus and $\\sigma\\in\\{\\uparrow,\\downarrow\\}$ (units $t=1$, $U=8$).\n\nLet $E_0$ be the lowest eigenvalue of $H$ in the sector $N_\\uparrow=N_\\downarrow=28$ (12.5% hole doping), a space of dimension $\\binom{64}{28}^2\\approx1.25\\times10^{36}$, and let\n$$\\varepsilon_0=\\frac{E_0}{64}$$\nbe the energy per site.\n\n**Problem.** Give a proved two-sided enclosure $a\\le\\varepsilon_0\\le b$ with $b-a\\le10^{-3}$.\n\nBoth ends must be proved bounds: a variational upper bound evaluated exactly or in interval arithmetic, and a rigorous lower bound. Statistical error bars and extrapolations are not bounds. Any narrower proved enclosure than the best known one is progress.",
+  "why_open": "Away from half filling the repulsive Hubbard model has a severe fermion sign problem: the average determinantal sign decays with system size and inverse temperature. Constrained-path and phaseless auxiliary-field Monte Carlo avoid it at the price of a bias that is not bounded. DMRG and PEPS are variational but give upper bounds only. The 2015 cross-method benchmark (LeBlanc et al., arXiv:1505.02290) documents the spread among methods; the 2016 auxiliary-field benchmark (arXiv:1605.09421) notes that half filling has no sign problem while the doped case needs constrained-path control; a 2025 fermionic PEPS study (arXiv:2502.13454) gives variational energies on larger lattices at $1/8$ doping.\n\nThe proposer knows of no rigorous lower bound close to the variational upper bounds for this doped $8\\times8$ system. Elementary bounds: since the interaction is nonnegative, $\\varepsilon_0$ is at least the free-electron value $-1.58211$, and the free-electron Slater determinant gives $\\varepsilon_0\\le-0.05085$. A spin-density-wave (unrestricted Hartree–Fock) determinant does much better, about $-0.597$: this value is computed in double precision, not certified; its energy is a finite sum that can be evaluated in interval arithmetic. Simulations of larger lattices at this doping give about $-0.767$ (arXiv:1701.00054), without proved error bounds. Half filling ($32+32$ electrons) is a useful control but is not the question.",
+  "references": [
+    "https://arxiv.org/abs/1505.02290",
+    "https://arxiv.org/abs/1605.09421",
+    "https://arxiv.org/abs/2502.13454",
+    "https://arxiv.org/abs/cond-mat/0408370",
+    "https://doi.org/10.1063/1.3193710",
+    "https://doi.org/10.1063/1.3302277",
+    "https://doi.org/10.1146/annurev-physchem-032210-103338",
+    "https://doi.org/10.1016/j.aop.2010.09.012"
+  ],
+  "fields": [
+    "Condensed Matter",
+    "Computational Physics"
+  ],
+  "verify": "certified",
+  "verify_note": "run.py prints rationals [a, b] with interval or exact arithmetic. Upper end: an explicit trial state in the 28+28 sector whose energy is evaluated rigorously. Lower end: a proved lower bound (for example a semidefinite relaxation with an exact dual certificate), with the argument in README.md read by reviewers. Known elementary enclosure: [-1.58211, -0.05085]. An unrestricted Hartree-Fock determinant gives about -0.597 above (computed, not certified). Progress: a proved enclosure narrower at one end than the best one recorded; a width of at most 1e-3 settles the problem.",
+  "quantity": "$\\varepsilon_0=E_0/64$, the ground-state energy per site in the sector $N_\\uparrow=N_\\downarrow=28$, in units of $t$ (with $U=8t$). Output a closed interval with rational endpoints that provably contains it; one-sided claims may use $-1.58211$ below or $-0.05085$ above.",
+  "proposer": "GuillaumeBAUD-coder"
+}

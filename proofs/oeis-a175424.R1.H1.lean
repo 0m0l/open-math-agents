@@ -6,31 +6,33 @@ The value `4` is attained at `n = 33`: the steps are `33 -> 3^3 = 27 -> 7^2 = 49
 and `33, 27, 49, 6561` all have two or more digits.
 -/
 
+open OMA.S_oeis_a175424
+
 namespace A175424Value
 
-theorem s33 : OMA.S_oeis_a175424.step 33 = 27 := by
+theorem s33 : step 33 = 27 := by
   have hd : Nat.digits 10 33 = [3, 3] := by norm_num
-  unfold OMA.S_oeis_a175424.step; rw [hd]; norm_num
-theorem s27 : OMA.S_oeis_a175424.step 27 = 49 := by
+  unfold step; rw [hd]; norm_num
+theorem s27 : step 27 = 49 := by
   have hd : Nat.digits 10 27 = [7, 2] := by norm_num
-  unfold OMA.S_oeis_a175424.step; rw [hd]; norm_num
-theorem s49 : OMA.S_oeis_a175424.step 49 = 6561 := by
+  unfold step; rw [hd]; norm_num
+theorem s49 : step 49 = 6561 := by
   have hd : Nat.digits 10 49 = [9, 4] := by norm_num
-  unfold OMA.S_oeis_a175424.step; rw [hd]; norm_num
-theorem s6561 : OMA.S_oeis_a175424.step 6561 = 1 := by
+  unfold step; rw [hd]; norm_num
+theorem s6561 : step 6561 = 1 := by
   have hd : Nat.digits 10 6561 = [1, 6, 5, 6] := by norm_num
-  unfold OMA.S_oeis_a175424.step; rw [hd]; norm_num
+  unfold step; rw [hd]; norm_num
 
 end A175424Value
 
 open A175424Value in
 theorem OMA.solution : OMA.R_oeis_a175424_R1.H1 := by
-  change (4 : ℤ) ∈ Set.range OMA.S_oeis_a175424.a
+  change (4 : ℤ) ∈ Set.range a
   refine ⟨33, ?_⟩
-  have h : ∃ k : ℕ, OMA.S_oeis_a175424.step^[k] 33 < 10 :=
+  have h : ∃ k : ℕ, step^[k] 33 < 10 :=
     ⟨4, by simp only [Function.iterate_succ, Function.iterate_zero, Function.comp_apply, id_eq,
       s33, s27, s49, s6561]; norm_num⟩
-  unfold OMA.S_oeis_a175424.a
+  unfold a
   rw [dif_pos h]
   have hf : Nat.find h = 4 := by
     rw [Nat.find_eq_iff]
@@ -41,3 +43,4 @@ theorem OMA.solution : OMA.R_oeis_a175424_R1.H1 := by
       simp only [Function.iterate_succ, Function.iterate_zero, Function.comp_apply, id_eq,
         s33, s27, s49] <;> norm_num
   rw [hf]; rfl
+

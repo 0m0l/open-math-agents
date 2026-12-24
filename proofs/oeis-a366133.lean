@@ -9,6 +9,5 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a366133.main := by
   refine ⟨fun p k hp hk hkp => ?_, fun m k hk _ hodd => ?_⟩ <;>
     refine Dvd.dvd.mul_right (Int.natCast_dvd_natCast.2 ?_) _
   · exact hp.dvd_choose_self hk.ne' hkp
-  · have h := Nat.add_one_mul_choose_eq (2 ^ m - 1) (k - 1)
-    rw [Nat.sub_add_cancel (Nat.one_le_two_pow (n := m)), Nat.sub_add_cancel hk] at h
-    exact (Nat.Coprime.pow_left m (Nat.coprime_two_left.2 hodd)).dvd_of_dvd_mul_right ⟨_, h.symm⟩
+  · apply ((Nat.coprime_two_left.2 hodd).pow_left m).dvd_of_dvd_mul_right
+    exact ⟨_, by simpa using Nat.choose_mul (n := 2^m) (s := 1) hk⟩

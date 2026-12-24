@@ -8,14 +8,12 @@ private theorem rank_le_one_of_minors {m n : ℕ} (M : Matrix (Fin m) (Fin n) �
   · exact (M.rank_le_card_height).trans (by simp)
   rcases n with _ | n
   · exact (M.rank_le_card_width).trans (by simp)
-  have hsq : M 0 0 * M 0 0 = 1 := by rcases hM 0 0 with h0 | h0 <;> rw [h0] <;> norm_num
+  have hsq : M 0 0 * M 0 0 = 1 := by grind
   have : M = Matrix.vecMulVec (fun i => M i 0 * M 0 0) (fun j => M 0 j) := by
     ext i j
     simp only [Matrix.vecMulVec_apply]
     have := h i 0 j 0
-    calc M i j = M i j * (M 0 0 * M 0 0) := by rw [hsq, mul_one]
-      _ = (M i j * M 0 0) * M 0 0 := by ring
-      _ = M i 0 * M 0 0 * M 0 j := by rw [this]; ring
+    grind
   rw [this]
   exact Matrix.rank_vecMulVec_le _ _
 
@@ -30,19 +28,11 @@ theorem OMA.solution : type_of% @OMA.S_mo_61782.main := by
   have pos : ∀ x y, 0 < A x y * M x y := by
     intro x y
     have h1 := hA x y
-    have h2 : M x y * M x y = 1 := by rcases hM x y with h0 | h0 <;> rw [h0] <;> norm_num
-    have h3 : |(A x y - M x y) * M x y| ≤ ε := by
-      rw [abs_mul]; rcases hM x y with h0 | h0 <;> rw [h0] at h1 ⊢ <;> simpa using h1
+    have h2 : M x y * M x y = 1 := by grind
+    have h3 : |(A x y - M x y) * M x y| ≤ ε := by grind
     have h4 := neg_abs_le ((A x y - M x y) * M x y)
     nlinarith
-  have hopp : M i j * M k l = -(M i l * M k j) := by
-    have sq : ∀ x y, M x y * M x y = 1 := fun x y => by
-      rcases hM x y with h0 | h0 <;> rw [h0] <;> norm_num
-    have e : (M i j * M k l - M i l * M k j) * (M i j * M k l + M i l * M k j) = 0 := by
-      linear_combination (M k l * M k l) * sq i j + sq k l - (M k j * M k j) * sq i l - sq k j
-    rcases mul_eq_zero.mp e with e1 | e1
-    · exact absurd (sub_eq_zero.mp e1) hne
-    · linarith
+  have hopp : M i j * M k l = -(M i l * M k j) := by grind
   have hdet : (A.submatrix ![i, k] ![j, l]).det ≠ 0 := by
     rw [Matrix.det_fin_two]
     simp only [Matrix.submatrix_apply, Matrix.cons_val_zero, Matrix.cons_val_one]

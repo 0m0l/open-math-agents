@@ -1,4 +1,6 @@
 import OMAStatements.S_oeis_a010049
+-- Shortening of eliayousf's original proof (PR #42351); first-solve credit retained.
+-- Replacement credit: @AmfixXx.
 
 open Finset Polynomial OMA.S_oeis_a010049
 
@@ -7,24 +9,19 @@ private noncomputable def p : ℂ := (Real.goldenRatio : ℝ)
 private noncomputable def q : ℂ := (Real.goldenConj : ℝ)
 
 private theorem pSq : p ^ 2 = p + 1 := by
-  unfold p
-  exact_mod_cast Real.goldenRatio_sq
+  unfold p; exact_mod_cast Real.goldenRatio_sq
 
 private theorem qSq : q ^ 2 = q + 1 := by
-  unfold q
-  exact_mod_cast Real.goldenConj_sq
+  unfold q; exact_mod_cast Real.goldenConj_sq
 
 private theorem pAddQ : p + q = 1 := by
-  unfold p q
-  exact_mod_cast Real.goldenRatio_add_goldenConj
+  unfold p q; exact_mod_cast Real.goldenRatio_add_goldenConj
 
 private theorem pSubQ : p - q = d := by
-  unfold p q d
-  exact_mod_cast Real.goldenRatio_sub_goldenConj
+  unfold p q d; exact_mod_cast Real.goldenRatio_sub_goldenConj
 
 private theorem dSq : d ^ 2 = 5 := by
-  unfold d
-  exact_mod_cast Real.sq_sqrt (show (0 : ℝ) ≤ 5 by norm_num)
+  unfold d; exact_mod_cast Real.sq_sqrt (show (0 : ℝ) ≤ 5 by norm_num)
 
 private theorem binet (n : ℕ) : d * (Nat.fib n : ℂ) = p ^ n - q ^ n := by
   unfold d p q
@@ -53,12 +50,10 @@ private theorem exprStep (n : ℕ) :
     expr (n + 2) = expr (n + 1) + expr n + 5 * d * (Nat.fib n : ℂ) := by
   have hp : 2 * p - 1 = d := by linear_combination pSubQ + pAddQ
   have hq : 2 * q - 1 = -d := by linear_combination pAddQ - pSubQ
-  calc
-    _ = expr (n + 1) + expr n + d ^ 2 * (p ^ n - q ^ n) := by
-      simp only [expr, weightedStep p pSq n, weightedStep q qSq n, powStep p pSq n,
-        powStep q qSq n, hp, hq]
-      ring
-    _ = _ := by rw [dSq, ← binet]; ring
+  simp only [expr, weightedStep p pSq n, weightedStep q qSq n, powStep p pSq n,
+    powStep q qSq n, hp, hq]
+  rw [← dSq, mul_assoc, binet]
+  ring
 
 private theorem recurrence (n : ℕ) : a (n + 2) = a (n + 1) + a n + Nat.fib n := by
   cases n <;> rfl
@@ -76,9 +71,7 @@ private theorem closedForm (n : ℕ) : 5 * d * (a n : ℂ) = expr n := by
 private theorem binomialSum (r z : ℂ) (n : ℕ) :
     (∑ k ∈ range (n + 1), (n.choose k : ℂ) * r ^ (n - k) * (-z) ^ k) = (r - z) ^ n := by
   rw [sub_eq_neg_add, add_pow]
-  apply sum_congr rfl
-  intro k _
-  ring
+  exact sum_congr rfl (fun k _ => by ring)
 
 private theorem weightedSum (r z : ℂ) (n : ℕ) :
     (∑ k ∈ range (n + 1), (n.choose k : ℂ) * U r (n - k) * (-z) ^ k) = U (r - z) n := by
@@ -108,21 +101,14 @@ private theorem transformed (n : ℕ) (z : ℂ) :
       rw [← closedForm]
       ring
     _ = _ := by
-      have split (k : ℕ) : (n.choose k : ℂ) * expr (n - k) * (-z) ^ k =
-          d * ((n.choose k : ℂ) * U p (n - k) * (-z) ^ k) +
-          d * ((n.choose k : ℂ) * U q (n - k) * (-z) ^ k) +
-          (3 * ((n.choose k : ℂ) * p ^ (n - k) * (-z) ^ k) -
-           3 * ((n.choose k : ℂ) * q ^ (n - k) * (-z) ^ k)) := by
-        unfold expr
-        ring
-      simp only [split, sum_add_distrib, sum_sub_distrib, ← mul_sum, weightedSum, binomialSum]
-      ring
+      simp only [expr, mul_add, mul_sub, add_mul, sub_mul, sum_add_distrib, sum_sub_distrib,
+        show ∀ x y w c : ℂ, x*(c*y)*w = c*(x*y*w) by intros; ring, ← mul_sum,
+        weightedSum, binomialSum]
 
 private theorem nearFar (z : ℂ) (b : ℝ) (hb : 0 < b) (hz : 0 < z.re) :
     ‖(b : ℂ) - z‖ < ‖(b : ℂ) + z‖ := by
   apply (sq_lt_sq₀ (norm_nonneg _) (norm_nonneg _)).1
-  simp only [Complex.sq_norm, Complex.normSq_apply, Complex.add_re, Complex.sub_re,
-    Complex.add_im, Complex.sub_im, Complex.ofReal_re, Complex.ofReal_im, zero_add, zero_sub]
+  simp [Complex.sq_norm, Complex.normSq_apply]
   nlinarith [mul_pos hb hz]
 
 private theorem termCompare (z : ℂ) (r b : ℝ) (hr : 0 < r) (hb : 0 < b) (hz : 0 < z.re)
@@ -169,11 +155,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a010049.main := by
   rw [norm_neg, hpFactor, hqFactor, hp, hq] at hnEq
   simp only [norm_mul, norm_pow, norm_neg] at hnEq
   by_contra hbad
-  have hv : v.re ≠ 0 := by
-    intro h
-    apply hbad
-    simp [v] at h
-    linarith
+  have hv : v.re ≠ 0 := by simpa [v, sub_eq_zero] using (Ne.symm hbad)
   rcases lt_or_gt_of_ne hv with hneg | hpos
   · have opp : 0 < (-v).re := by simpa using neg_pos.mpr hneg
     have h := termCompare (-v) r b hr hb opp (n - 1)

@@ -1,0 +1,19 @@
+{
+  "id": "mse5118288-cheeger-pareto",
+  "title": "A Cheeger lower bound on the mass of Pareto-efficient graph weights",
+  "statement": "Let $G=(V,E)$ be a finite simple graph, $k=\\lfloor |V|/2\\rfloor$, and $h(G)=\\min_{0\\lt |S|\\le k}|\\partial_G S|/|S|$. Define $P_G$ by the constraints $x_v\\ge0$ and $\\sum_{v\\in S}x_v\\le |\\partial_GS|$ for $|S|\\le k$. Call $x\\in P_G$ Pareto efficient if no distinct $y\\in P_G$ dominates it coordinatewise. Must every Pareto-efficient $x$ have $\\sum_{v\\in V}x_v\\ge k h(G)$?",
+  "why_open": "The source poses the floor-corrected inequality after an earlier MathOverflow answer refuted a version using half the vertex count without rounding. The original floor-corrected question has no answers, and the earlier answer does not settle it.",
+  "references": [
+    "https://math.stackexchange.com/questions/5118288",
+    "https://mathoverflow.net/questions/506070"
+  ],
+  "fields": [
+    "Combinatorics",
+    "Convex & Discrete Geometry"
+  ],
+  "authors": [
+    "jinni"
+  ],
+  "year": 2025,
+  "proposer": "JJYYY-JJY"
+}

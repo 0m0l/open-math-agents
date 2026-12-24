@@ -29,7 +29,6 @@ private theorem power_bounds {m k : ℕ} (hm : 10000 ≤ m) (hk : 1 ≤ k)
   have hm' : (10000 : ℝ) ≤ m := by exact_mod_cast hm
   have hk' : 0 < (k : ℝ) := by exact_mod_cast (by omega : 0 < k)
   have hm0 : 0 < (m : ℝ) := by linarith
-  have hkm : (k : ℝ) ≤ m := by linarith
   have loglo : 1 / ((k : ℝ)+1) ≤ Real.log (1 + 1/(k : ℝ)) := by
     have pos : 0 < 1 + 1/(k : ℝ) := by positivity
     calc
@@ -53,7 +52,7 @@ private theorem power_bounds {m k : ℕ} (hm : 10000 ≤ m) (hk : 1 ≤ k)
         apply Real.exp_le_exp.mpr
         calc
           _ ≤ (k : ℝ) * (1/(m : ℝ)) := mul_le_mul_of_nonneg_left loghi hk'.le
-          _ ≤ 1 := by rw [mul_one_div, div_le_one hm0]; exact hkm
+          _ ≤ 1 := by rw [mul_one_div, div_le_one hm0]; linarith
       _ < 3 := by
         have hb := Real.exp_bound' (x := 1) (by norm_num) (by norm_num)
           (n := 3) (by norm_num)
@@ -64,22 +63,14 @@ theorem every_large {m : ℕ} (hm : 10000 ≤ m) : isTerm m := by
   refine ⟨by omega, ?_⟩
   intro eq
   let k := leastK m
-  have hk : 1 ≤ k ∧ Nat.floor ((1 + 1/(k : ℚ))^m) = Nat.floor ((1 + 1/(m : ℚ))^k) := by
-    exact Nat.sInf_mem (s := {j : ℕ | 1 ≤ j ∧
+  have hk : 1 ≤ k ∧ Nat.floor ((1 + 1/(k : ℚ))^m) = Nat.floor ((1 + 1/(m : ℚ))^k) :=
+    Nat.sInf_mem (s := {j : ℕ | 1 ≤ j ∧
       Nat.floor ((1 + 1/(j : ℚ))^m) = Nat.floor ((1 + 1/(m : ℚ))^j)}) ⟨m, by omega, rfl⟩
   have r := round_le_add_half ((m : ℝ)*91/100)
   rw [← eq] at r
   have bounds := power_bounds hm hk.1 (by exact_mod_cast r)
-  have left : (3 : ℚ) < (1 + 1/(k : ℚ))^m := by
-    apply (Rat.cast_lt (K := ℝ)).mp
-    push_cast
-    exact bounds.1
-  have right : (1 + 1/(m : ℚ))^k < (3 : ℚ) := by
-    apply (Rat.cast_lt (K := ℝ)).mp
-    push_cast
-    exact bounds.2
-  have h₁ : 3 ≤ Nat.floor ((1 + 1/(k : ℚ))^m) := (Nat.le_floor_iff (by positivity)).mpr left.le
-  have h₂ : Nat.floor ((1 + 1/(m : ℚ))^k) < 3 := (Nat.floor_lt (by positivity)).mpr right
+  have h₁ : 3 ≤ Nat.floor ((1 + 1/(k : ℚ))^m) := Nat.le_floor ((Rat.cast_le (K := ℝ)).mp (by push_cast; exact bounds.1.le))
+  have h₂ : Nat.floor ((1 + 1/(m : ℚ))^k) < 3 := (Nat.floor_lt (by positivity)).mpr ((Rat.cast_lt (K := ℝ)).mp (by push_cast; exact bounds.2))
   omega
 
 theorem true_limit : Tendsto (fun n : ℕ => (a n : ℝ) / (n : ℝ)) atTop (𝓝 1) := by
@@ -94,13 +85,11 @@ theorem true_limit : Tendsto (fun n : ℕ => (a n : ℝ) / (n : ℝ)) atTop (�
     simpa using tendsto_const_nhds.add (tendsto_const_div_atTop_nhds_zero_nat (10000 : ℝ))
   apply tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hi
   · filter_upwards [eventually_ge_atTop 1] with n hn
-    apply (one_le_div (by exact_mod_cast (by omega : 0 < n))).mpr
-    exact_mod_cast lower n
+    exact (one_le_div (by exact_mod_cast (by omega : 0 < n))).mpr (by exact_mod_cast lower n)
   · filter_upwards [eventually_ge_atTop 1] with n hn
     have hpos : 0 < (n : ℝ) := by exact_mod_cast (by omega : 0 < n)
-    rw [show 1 + (10000 : ℝ)/n = ((n : ℝ)+10000)/n by
-      rw [add_div, div_self hpos.ne']]
-    exact div_le_div_of_nonneg_right (by exact_mod_cast upper n) hpos.le
+    rw [div_le_iff₀ hpos, add_mul, one_mul, div_mul_cancel₀ _ hpos.ne']
+    exact_mod_cast upper n
 
 end FloorPowerExceptions
 

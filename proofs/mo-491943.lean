@@ -1,77 +1,53 @@
 import OMAStatements.S_mo_491943
+import Mathlib
 
-open OMA.S_mo_491943
-open MvPolynomial
+namespace R491943
 
-namespace BisectorProof
+open MvPolynomial OMA.S_mo_491943
 
-noncomputable abbrev x : PlanePoly := X 0
-noncomputable abbrev y : PlanePoly := X 1
+lemma foot0 (p q : Point) : IsNormalFoot (X 0 : PlanePoly) p q ↔ q 0 = 0 ∧ q 1 = p 1 := by
+  simp [IsNormalFoot, MvPolynomial.pderiv_X]
+  intro _
+  constructor <;> intro h <;> linarith
 
-lemma xfoot (p q : Point) : IsNormalFoot x p q ↔ q 0 = 0 ∧ p 1 = q 1 := by
-  simp [IsNormalFoot, x, pderiv_X, sub_eq_zero]
+lemma foot1 (p q : Point) : IsNormalFoot (X 1 : PlanePoly) p q ↔ q 1 = 0 ∧ q 0 = p 0 := by
+  simp [IsNormalFoot, MvPolynomial.pderiv_X]
+  intro _
+  constructor <;> intro h <;> linarith
 
-lemma yfoot (p q : Point) : IsNormalFoot y p q ↔ q 1 = 0 ∧ q 0 = p 0 := by
-  simp [IsNormalFoot, y, pderiv_X, neg_sub, sub_eq_zero]
-
-lemma same : DefinesBisector x x 0 := by
+lemma bis1 : DefinesBisector (X 0 : PlanePoly) (X 0) 0 := by
   intro p
-  let q : Point := ![0, p 1]
-  have hq : IsNormalFoot x p q := (xfoot p q).2 (by simp [q])
-  exact iff_of_true (by simp) ⟨q, q, hq, hq, rfl⟩
+  simp only [map_zero, true_iff]
+  refine ⟨![0, p 1], ![0, p 1], (foot0 _ _).2 ⟨rfl, rfl⟩, (foot0 _ _).2 ⟨rfl, rfl⟩, rfl⟩
 
-lemma perpendicular : DefinesBisector x y (x ^ 2 - y ^ 2) := by
+lemma bis2 : DefinesBisector (X 0 : PlanePoly) (X 1) (X 0 ^ 2 - X 1 ^ 2) := by
   intro p
-  simp only [map_sub, map_pow, eval_X, x, y, sub_eq_zero]
-  change p 0 ^ 2 = p 1 ^ 2 ↔ _
+  simp only [map_sub, map_pow, eval_X]
   constructor
   · intro h
-    let q : Point := ![0, p 1]
-    let r : Point := ![p 0, 0]
-    exact ⟨q, r, (xfoot p q).2 (by simp [q]), (yfoot p r).2 (by simp [r]),
-      by simpa [sqDist, q, r] using h⟩
+    refine ⟨![0, p 1], ![p 0, 0], (foot0 _ _).2 ⟨rfl, rfl⟩, (foot1 _ _).2 ⟨rfl, rfl⟩, ?_⟩
+    simp [sqDist]; linarith
   · rintro ⟨q, r, hq, hr, hd⟩
-    obtain ⟨hq0, hq1⟩ := (xfoot p q).1 hq
-    obtain ⟨hr1, hr0⟩ := (yfoot p r).1 hr
-    simpa [sqDist, hq0, ← hq1, hr1, hr0] using hd
+    rw [foot0] at hq; rw [foot1] at hr
+    simp only [sqDist, hq.1, hq.2, hr.1, hr.2] at hd
+    linarith
 
-lemma cdeg (h : PlanePoly) (hh : h.totalDegree = 0) : h = C (h.coeff 0) := by
-  classical
-  ext d
-  by_cases hd : d = 0
-  · simp [hd]
-  · rw [coeff_C, if_neg (Ne.symm hd)]
-    by_contra hn
-    have hm : d ∈ h.support := mem_support_iff.mpr hn
-    have hs : d.sum (fun _ e => e) ≤ h.totalDegree := by exact?
-    obtain ⟨i, hi⟩ : ∃ i, d i ≠ 0 := by
-      by_contra! hz
-      exact hd (Finsupp.ext (by simpa using hz))
-    have hj : i ∈ d.support := Finsupp.mem_support_iff.mpr hi
-    have hb : d i ≤ d.sum (fun _ e => e) := by
-      exact Finset.single_le_sum (fun j _ => Nat.zero_le (d j)) hj
-    omega
+end R491943
 
-end BisectorProof
-
+open R491943 MvPolynomial in
 theorem OMA.solution : type_of% @OMA.S_mo_491943.main := by
-  open BisectorProof in
   rintro ⟨D, hD⟩
-  obtain ⟨h, _, hd, hmin⟩ := hD x x ⟨0, same⟩
-  obtain ⟨k, hk, hkd, _⟩ := hD x y ⟨x ^ 2 - y ^ 2, perpendicular⟩
-  have hz : h.totalDegree = 0 :=
-    Nat.eq_zero_of_le_zero (by simpa using hmin 0 same)
-  have he : x.totalDegree = y.totalDegree := by simp [x, y]
-  rw [← he, ← hd, hz] at hkd
-  have hc := cdeg k hkd
-  have htest (p : Point) : eval p k = 0 ↔ p 0 ^ 2 = p 1 ^ 2 := by
-    rw [hk p, ← perpendicular p]
-    simp [x, y, sub_eq_zero]
-  have hzero : k.coeff 0 = 0 := by
-    have hp := (htest ![0, 0]).2 (by simp)
-    rw [hc, eval_C] at hp
-    exact hp
-  have hp := (htest ![1, 0]).1 (by
-    rw [hc, eval_C]
-    exact hzero)
-  norm_num at hp
+  obtain ⟨h1, hb1, hdeg1, hmin1⟩ := hD (X 0) (X 0) ⟨0, bis1⟩
+  have e1 : h1.totalDegree = 0 := by simpa using hmin1 0 bis1
+  obtain ⟨h2, hb2, hdeg2, -⟩ := hD (X 0) (X 1) ⟨_, bis2⟩
+  have e2 : h2.totalDegree = 0 := by
+    rw [hdeg2, totalDegree_X, totalDegree_X, ← e1, hdeg1, totalDegree_X]
+  rw [totalDegree_eq_zero_iff_eq_C] at e2
+  have c0 : h2.coeff 0 = 0 := by
+    have := (hb2 ![1, 1]).2 ⟨![0, 1], ![1, 0], (foot0 _ _).2 ⟨rfl, rfl⟩,
+      (foot1 _ _).2 ⟨rfl, rfl⟩, by simp [OMA.S_mo_491943.sqDist]⟩
+    rw [e2, eval_C] at this
+    exact this
+  obtain ⟨q, r, hq, hr, hd⟩ := (hb2 ![1, 0]).1 (by rw [e2, eval_C, c0])
+  rw [foot0] at hq; rw [foot1] at hr
+  simp [OMA.S_mo_491943.sqDist, hq.1, hq.2, hr.1, hr.2] at hd

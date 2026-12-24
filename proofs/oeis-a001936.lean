@@ -60,16 +60,16 @@ private lemma eqMod_prod {R : Type*} [CommRing R] {ι : Type*} (s : Finset ι) (
       (ih (fun i hi => h i (mem_insert_of_mem hi)))
 
 private lemma eqMod_X_pow_zero {R : Type*} [CommRing R] (D k : ℕ) (hk : D < k) :
-    EqMod D (Polynomial.X ^ k : Polynomial R) 0 := by
+    EqMod D (X ^ k : Polynomial R) 0 := by
   intro m hm
   rw [Polynomial.coeff_X_pow, Polynomial.coeff_zero, if_neg (by omega)]
 
 private lemma eqMod_one_add_X_pow {R : Type*} [CommRing R] (D k : ℕ) (hk : D < k) :
-    EqMod D (1 + Polynomial.X ^ k : Polynomial R) 1 := by
+    EqMod D (1 + X ^ k : Polynomial R) 1 := by
   simpa using eqMod_add (eqMod_refl D (1 : Polynomial R)) (eqMod_X_pow_zero (R := R) D k hk)
 
 private lemma eqMod_one_sub_X_pow {R : Type*} [CommRing R] (D k : ℕ) (hk : D < k) :
-    EqMod D (1 - Polynomial.X ^ k : Polynomial R) 1 := by
+    EqMod D (1 - X ^ k : Polynomial R) 1 := by
   intro m hm
   rw [Polynomial.coeff_sub, Polynomial.coeff_X_pow, if_neg (by omega), sub_zero]
 
@@ -94,22 +94,22 @@ private lemma eqMod_cancel_unit {R : Type*} [CommRing R] {D : ℕ} {f g u : Poly
     exact add_left_cancel hcoeff
 
 private lemma eqMod_prod_one_sub_drop (D M : ℕ) (hM : D ≤ M) :
-    EqMod D (∏ i ∈ range M, (1 - (Polynomial.X : Polynomial ℤ) ^ (i + 1)))
-      (∏ i ∈ range D, (1 - (Polynomial.X : Polynomial ℤ) ^ (i + 1))) := by
+    EqMod D (∏ i ∈ range M, (1 - (X : Polynomial ℤ) ^ (i + 1)))
+      (∏ i ∈ range D, (1 - (X : Polynomial ℤ) ^ (i + 1))) := by
   obtain ⟨r, rfl⟩ := Nat.exists_eq_add_of_le hM
   rw [prod_range_add]
-  have htail : EqMod D (∏ i ∈ range r, (1 - (Polynomial.X : Polynomial ℤ) ^ (D + i + 1))) 1 := by
+  have htail : EqMod D (∏ i ∈ range r, (1 - (X : Polynomial ℤ) ^ (D + i + 1))) 1 := by
     have h1 : (∏ _i ∈ range r, (1 : Polynomial ℤ)) = 1 := by simp
     conv_rhs => rw [← h1]
     exact eqMod_prod (range r) D _ _ (fun i _ => eqMod_one_sub_X_pow D (D + i + 1) (by omega))
   simpa [mul_one] using eqMod_mul (eqMod_refl D _) htail
 
 private lemma eqMod_prod_one_add_sq_drop (D M : ℕ) (hM : D ≤ M) :
-    EqMod D (∏ i ∈ range M, (1 + (Polynomial.X : Polynomial ℤ) ^ (i + 1)) ^ 2)
-      (∏ i ∈ range D, (1 + (Polynomial.X : Polynomial ℤ) ^ (i + 1)) ^ 2) := by
+    EqMod D (∏ i ∈ range M, (1 + (X : Polynomial ℤ) ^ (i + 1)) ^ 2)
+      (∏ i ∈ range D, (1 + (X : Polynomial ℤ) ^ (i + 1)) ^ 2) := by
   obtain ⟨r, rfl⟩ := Nat.exists_eq_add_of_le hM
   rw [prod_range_add]
-  have htail : EqMod D (∏ i ∈ range r, (1 + (Polynomial.X : Polynomial ℤ) ^ (D + i + 1)) ^ 2) 1 := by
+  have htail : EqMod D (∏ i ∈ range r, (1 + (X : Polynomial ℤ) ^ (D + i + 1)) ^ 2) 1 := by
     have h1 : (∏ _i ∈ range r, (1 : Polynomial ℤ)) = 1 := by simp
     conv_rhs => rw [← h1]
     refine eqMod_prod (range r) D _ _ (fun i _ => ?_)
@@ -121,16 +121,16 @@ private lemma eqMod_prod_one_add_sq_drop (D M : ℕ) (hM : D ≤ M) :
 
 private noncomputable def PPoly (N : ℕ) : Polynomial (Polynomial ℤ) :=
   ∏ k ∈ range N,
-    ((1 + Polynomial.C ((Polynomial.X : Polynomial ℤ) ^ (k + 1)) * Polynomial.X) *
-     (Polynomial.X + Polynomial.C ((Polynomial.X : Polynomial ℤ) ^ k)))
+    ((1 + C ((X : Polynomial ℤ) ^ (k + 1)) * X) *
+     (X + C ((X : Polynomial ℤ) ^ k)))
 
 private lemma coeff_comp_C_mul_X {R : Type*} [CommRing R] (a : R) (f : Polynomial R) (j : ℕ) :
-    (f.comp (Polynomial.C a * Polynomial.X)).coeff j = a ^ j * f.coeff j := by
+    (f.comp (C a * X)).coeff j = a ^ j * f.coeff j := by
   induction f using Polynomial.induction_on' with
   | add p q ihp ihq =>
     simp only [Polynomial.add_comp, Polynomial.coeff_add, ihp, ihq, mul_add]
   | monomial n c =>
-    rw [Polynomial.monomial_comp, mul_pow, ← Polynomial.C_pow, ← mul_assoc, ← Polynomial.C_mul,
+    rw [Polynomial.monomial_comp, mul_pow, ← C_pow, ← mul_assoc, ← C_mul,
       Polynomial.coeff_C_mul_X_pow, Polynomial.coeff_monomial]
     by_cases h : n = j
     · subst h; simp [mul_comm]
@@ -146,12 +146,12 @@ private lemma comp_finset_prod {R ι : Type*} [CommRing R] (s : Finset ι)
     rw [prod_insert ha, prod_insert ha, Polynomial.mul_comp, ih]
 
 private lemma PPoly_func_eq (N : ℕ) (hN : 1 ≤ N) :
-    (Polynomial.X + Polynomial.C ((Polynomial.X : Polynomial ℤ) ^ (N - 1))) *
-      (PPoly N).comp (Polynomial.C Polynomial.X * Polynomial.X) =
-    Polynomial.C ((Polynomial.X : Polynomial ℤ) ^ (N - 1)) *
-      (1 + Polynomial.C ((Polynomial.X : Polynomial ℤ) ^ (N + 1)) * Polynomial.X) * PPoly N := by
-  set q : Polynomial (Polynomial ℤ) := Polynomial.C Polynomial.X
-  set z : Polynomial (Polynomial ℤ) := Polynomial.X
+    (X + C ((X : Polynomial ℤ) ^ (N - 1))) *
+      (PPoly N).comp (C X * X) =
+    C ((X : Polynomial ℤ) ^ (N - 1)) *
+      (1 + C ((X : Polynomial ℤ) ^ (N + 1)) * X) * PPoly N := by
+  set q : Polynomial (Polynomial ℤ) := C X
+  set z : Polynomial (Polynomial ℤ) := X
   have hcomp_prod :
       (PPoly N).comp (q * z) =
       (∏ k ∈ range N, (1 + q ^ (k + 2) * z)) *
@@ -160,12 +160,12 @@ private lemma PPoly_func_eq (N : ℕ) (hN : 1 ≤ N) :
     rw [prod_mul_distrib, Polynomial.mul_comp, comp_finset_prod, comp_finset_prod]
     refine congrArg₂ (· * ·) (prod_congr rfl ?_) (prod_congr rfl ?_)
     · intro k _
-      simp only [Polynomial.add_comp, Polynomial.one_comp, Polynomial.mul_comp, Polynomial.C_comp,
-        Polynomial.X_comp]
+      simp only [Polynomial.add_comp, Polynomial.one_comp, Polynomial.mul_comp, C_comp,
+        X_comp]
       simp only [q, z, map_pow]
       ring
     · intro k _
-      simp only [Polynomial.add_comp, Polynomial.C_comp, Polynomial.X_comp]
+      simp only [Polynomial.add_comp, C_comp, X_comp]
       simp only [q, z, map_pow]
   have hP_split :
       PPoly N =
@@ -197,8 +197,8 @@ private lemma PPoly_func_eq (N : ℕ) (hN : 1 ≤ N) :
   have hC : (z + q ^ M) * (∏ k ∈ range M, (z + q ^ k)) =
       ∏ k ∈ range (M + 1), (z + q ^ k) := by
     rw [prod_range_succ]; ring
-  have hqM : Polynomial.C ((Polynomial.X : Polynomial ℤ) ^ M) = q ^ M := map_pow _ _ _
-  have hqM2 : Polynomial.C ((Polynomial.X : Polynomial ℤ) ^ (M + 2)) = q ^ (M + 2) := map_pow _ _ _
+  have hqM : C ((X : Polynomial ℤ) ^ M) = q ^ M := map_pow _ _ _
+  have hqM2 : C ((X : Polynomial ℤ) ^ (M + 2)) = q ^ (M + 2) := map_pow _ _ _
   rw [hqM, hqM2]
   change (z + q ^ M) * (PPoly (M + 1)).comp (q * z) = q ^ M * (1 + q ^ (M + 2) * z) * PPoly (M + 1)
   rw [hcomp_prod, hP_split, hB]
@@ -213,31 +213,31 @@ private lemma PPoly_func_eq (N : ℕ) (hN : 1 ≤ N) :
         ∏ k ∈ range (M + 1), (z + q ^ k)) := by ring
 
 private lemma PPoly_coeff_rec (N j : ℕ) (hN : 1 ≤ N) (hj : 1 ≤ j) (hj2 : j ≤ 2 * N) :
-    (Polynomial.X : Polynomial ℤ) ^ (N - 1) * (1 - Polynomial.X ^ j) * (PPoly N).coeff j =
-    (Polynomial.X : Polynomial ℤ) ^ (j - 1) * (1 - Polynomial.X ^ (2 * N + 1 - j)) *
+    (X : Polynomial ℤ) ^ (N - 1) * (1 - X ^ j) * (PPoly N).coeff j =
+    (X : Polynomial ℤ) ^ (j - 1) * (1 - X ^ (2 * N + 1 - j)) *
       (PPoly N).coeff (j - 1) := by
   have hfe := congrArg (fun f => f.coeff j) (PPoly_func_eq N hN)
   obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le hj
   rw [show 1 + m = m + 1 by omega] at hfe hj2 ⊢
   simp only [Nat.add_sub_cancel]
   have hlhs :
-      ((Polynomial.X + Polynomial.C ((Polynomial.X : Polynomial ℤ) ^ (N - 1))) *
-        (PPoly N).comp (Polynomial.C Polynomial.X * Polynomial.X)).coeff (m + 1) =
-      Polynomial.X ^ m * (PPoly N).coeff m +
-        Polynomial.X ^ (N - 1) * (Polynomial.X ^ (m + 1) * (PPoly N).coeff (m + 1)) := by
+      ((X + C ((X : Polynomial ℤ) ^ (N - 1))) *
+        (PPoly N).comp (C X * X)).coeff (m + 1) =
+      X ^ m * (PPoly N).coeff m +
+        X ^ (N - 1) * (X ^ (m + 1) * (PPoly N).coeff (m + 1)) := by
     rw [add_mul, Polynomial.coeff_add, Polynomial.coeff_X_mul, Polynomial.coeff_C_mul,
       coeff_comp_C_mul_X, coeff_comp_C_mul_X]
   have hrhs :
-      (Polynomial.C ((Polynomial.X : Polynomial ℤ) ^ (N - 1)) *
-        (1 + Polynomial.C ((Polynomial.X : Polynomial ℤ) ^ (N + 1)) * Polynomial.X) *
+      (C ((X : Polynomial ℤ) ^ (N - 1)) *
+        (1 + C ((X : Polynomial ℤ) ^ (N + 1)) * X) *
         PPoly N).coeff (m + 1) =
-      Polynomial.X ^ (N - 1) * (PPoly N).coeff (m + 1) +
-        Polynomial.X ^ (N - 1) * (Polynomial.X ^ (N + 1) * (PPoly N).coeff m) := by
+      X ^ (N - 1) * (PPoly N).coeff (m + 1) +
+        X ^ (N - 1) * (X ^ (N + 1) * (PPoly N).coeff m) := by
     rw [mul_assoc, Polynomial.coeff_C_mul, add_mul, one_mul, Polynomial.coeff_add,
       mul_assoc, Polynomial.coeff_C_mul, Polynomial.coeff_X_mul, mul_add]
   rw [hlhs, hrhs] at hfe
-  have hexp : (Polynomial.X : Polynomial ℤ) ^ (N - 1) * Polynomial.X ^ (N + 1) =
-      Polynomial.X ^ m * Polynomial.X ^ (2 * N - m) := by
+  have hexp : (X : Polynomial ℤ) ^ (N - 1) * X ^ (N + 1) =
+      X ^ m * X ^ (2 * N - m) := by
     rw [← pow_add, ← pow_add]
     congr 1; omega
   have hsub : 2 * N + 1 - (m + 1) = 2 * N - m := by omega
@@ -281,12 +281,12 @@ private lemma triExp_step (N j : ℕ) (hN : 1 ≤ N) (hj : 1 ≤ j) :
       omega
 
 private lemma PPoly_coeff_zero (N : ℕ) :
-    (PPoly N).coeff 0 = (Polynomial.X : Polynomial ℤ) ^ (N * (N - 1) / 2) := by
+    (PPoly N).coeff 0 = (X : Polynomial ℤ) ^ (N * (N - 1) / 2) := by
   rw [Polynomial.coeff_zero_eq_eval_zero, PPoly, Polynomial.eval_prod]
   have hfac : ∀ k ∈ range N,
-      Polynomial.eval 0 ((1 + Polynomial.C ((Polynomial.X : Polynomial ℤ) ^ (k + 1)) * Polynomial.X) *
-        (Polynomial.X + Polynomial.C ((Polynomial.X : Polynomial ℤ) ^ k))) =
-      (Polynomial.X : Polynomial ℤ) ^ k := by
+      Polynomial.eval 0 ((1 + C ((X : Polynomial ℤ) ^ (k + 1)) * X) *
+        (X + C ((X : Polynomial ℤ) ^ k))) =
+      (X : Polynomial ℤ) ^ k := by
     intro k _; simp
   rw [prod_congr rfl hfac, prod_pow_eq_pow_sum]
   congr 1
@@ -294,10 +294,10 @@ private lemma PPoly_coeff_zero (N : ℕ) :
 
 private lemma PPoly_coeff_formula (N j : ℕ) (hN : 1 ≤ N) (hj : j ≤ 2 * N) :
     (PPoly N).coeff j *
-      (∏ i ∈ range j, (1 - (Polynomial.X : Polynomial ℤ) ^ (i + 1))) *
-      (∏ i ∈ range (2 * N - j), (1 - (Polynomial.X : Polynomial ℤ) ^ (i + 1))) =
-    (Polynomial.X : Polynomial ℤ) ^ (triExp N j) *
-      ∏ i ∈ range (2 * N), (1 - (Polynomial.X : Polynomial ℤ) ^ (i + 1)) := by
+      (∏ i ∈ range j, (1 - (X : Polynomial ℤ) ^ (i + 1))) *
+      (∏ i ∈ range (2 * N - j), (1 - (X : Polynomial ℤ) ^ (i + 1))) =
+    (X : Polynomial ℤ) ^ (triExp N j) *
+      ∏ i ∈ range (2 * N), (1 - (X : Polynomial ℤ) ^ (i + 1)) := by
   induction j with
   | zero =>
     have htri : triExp N 0 = N * (N - 1) / 2 := by
@@ -315,42 +315,42 @@ private lemma PPoly_coeff_formula (N j : ℕ) (hN : 1 ≤ N) (hj : j ≤ 2 * N) 
     have hsub2 : 2 * N + 1 - (j + 1) = (2 * N - (j + 1)) + 1 := by omega
     have hih := ih (by omega)
     have hmul :
-        (Polynomial.X : Polynomial ℤ) ^ (N - 1) *
+        (X : Polynomial ℤ) ^ (N - 1) *
         ((PPoly N).coeff (j + 1) *
-          (∏ i ∈ range (j + 1), (1 - (Polynomial.X : Polynomial ℤ) ^ (i + 1))) *
-          (∏ i ∈ range (2 * N - (j + 1)), (1 - (Polynomial.X : Polynomial ℤ) ^ (i + 1)))) =
-        (Polynomial.X : Polynomial ℤ) ^ (N - 1) *
-        ((Polynomial.X : Polynomial ℤ) ^ (triExp N (j + 1)) *
-          ∏ i ∈ range (2 * N), (1 - (Polynomial.X : Polynomial ℤ) ^ (i + 1))) := by
-      calc (Polynomial.X : Polynomial ℤ) ^ (N - 1) *
+          (∏ i ∈ range (j + 1), (1 - (X : Polynomial ℤ) ^ (i + 1))) *
+          (∏ i ∈ range (2 * N - (j + 1)), (1 - (X : Polynomial ℤ) ^ (i + 1)))) =
+        (X : Polynomial ℤ) ^ (N - 1) *
+        ((X : Polynomial ℤ) ^ (triExp N (j + 1)) *
+          ∏ i ∈ range (2 * N), (1 - (X : Polynomial ℤ) ^ (i + 1))) := by
+      calc (X : Polynomial ℤ) ^ (N - 1) *
             ((PPoly N).coeff (j + 1) *
-              (∏ i ∈ range (j + 1), (1 - Polynomial.X ^ (i + 1))) *
-              (∏ i ∈ range (2 * N - (j + 1)), (1 - Polynomial.X ^ (i + 1))))
-          = ((Polynomial.X ^ (N - 1) * (1 - Polynomial.X ^ (j + 1)) * (PPoly N).coeff (j + 1))) *
-              (∏ i ∈ range j, (1 - Polynomial.X ^ (i + 1))) *
-              (∏ i ∈ range (2 * N - (j + 1)), (1 - Polynomial.X ^ (i + 1))) := by
+              (∏ i ∈ range (j + 1), (1 - X ^ (i + 1))) *
+              (∏ i ∈ range (2 * N - (j + 1)), (1 - X ^ (i + 1))))
+          = ((X ^ (N - 1) * (1 - X ^ (j + 1)) * (PPoly N).coeff (j + 1))) *
+              (∏ i ∈ range j, (1 - X ^ (i + 1))) *
+              (∏ i ∈ range (2 * N - (j + 1)), (1 - X ^ (i + 1))) := by
             rw [prod_range_succ]; ring
-        _ = (Polynomial.X ^ j * (1 - Polynomial.X ^ (2 * N + 1 - (j + 1))) * (PPoly N).coeff j) *
-              (∏ i ∈ range j, (1 - Polynomial.X ^ (i + 1))) *
-              (∏ i ∈ range (2 * N - (j + 1)), (1 - Polynomial.X ^ (i + 1))) := by
+        _ = (X ^ j * (1 - X ^ (2 * N + 1 - (j + 1))) * (PPoly N).coeff j) *
+              (∏ i ∈ range j, (1 - X ^ (i + 1))) *
+              (∏ i ∈ range (2 * N - (j + 1)), (1 - X ^ (i + 1))) := by
             rw [hrec]
-        _ = Polynomial.X ^ j *
+        _ = X ^ j *
               ((PPoly N).coeff j *
-                (∏ i ∈ range j, (1 - Polynomial.X ^ (i + 1))) *
-                (∏ i ∈ range (2 * N - j), (1 - Polynomial.X ^ (i + 1)))) := by
+                (∏ i ∈ range j, (1 - X ^ (i + 1))) *
+                (∏ i ∈ range (2 * N - j), (1 - X ^ (i + 1)))) := by
             rw [hsub, hsub2, prod_range_succ]; ring
-        _ = Polynomial.X ^ j *
-              (Polynomial.X ^ (triExp N j) *
-                ∏ i ∈ range (2 * N), (1 - Polynomial.X ^ (i + 1))) := by
+        _ = X ^ j *
+              (X ^ (triExp N j) *
+                ∏ i ∈ range (2 * N), (1 - X ^ (i + 1))) := by
             rw [hih]
-        _ = Polynomial.X ^ (N - 1) *
-              (Polynomial.X ^ (triExp N (j + 1)) *
-                ∏ i ∈ range (2 * N), (1 - Polynomial.X ^ (i + 1))) := by
+        _ = X ^ (N - 1) *
+              (X ^ (triExp N (j + 1)) *
+                ∏ i ∈ range (2 * N), (1 - X ^ (i + 1))) := by
             rw [← mul_assoc, ← mul_assoc, ← pow_add, ← pow_add, hstep]
-    exact mul_left_cancel₀ (pow_ne_zero (N - 1) Polynomial.X_ne_zero) hmul
+    exact mul_left_cancel₀ (pow_ne_zero (N - 1) X_ne_zero) hmul
 
 private lemma prod_one_sub_coeff_zero (M : ℕ) :
-    (∏ i ∈ range M, (1 - (Polynomial.X : Polynomial ℤ) ^ (i + 1))).coeff 0 = 1 := by
+    (∏ i ∈ range M, (1 - (X : Polynomial ℤ) ^ (i + 1))).coeff 0 = 1 := by
   rw [Polynomial.coeff_zero_eq_eval_zero, Polynomial.eval_prod]
   refine prod_eq_one ?_
   intro i _
@@ -359,20 +359,20 @@ private lemma prod_one_sub_coeff_zero (M : ℕ) :
 private lemma PPoly_natDegree_le (N : ℕ) : (PPoly N).natDegree ≤ 2 * N := by
   unfold PPoly
   calc (∏ k ∈ range N,
-          ((1 + Polynomial.C ((Polynomial.X : Polynomial ℤ) ^ (k + 1)) * Polynomial.X) *
-           (Polynomial.X + Polynomial.C ((Polynomial.X : Polynomial ℤ) ^ k)))).natDegree
+          ((1 + C ((X : Polynomial ℤ) ^ (k + 1)) * X) *
+           (X + C ((X : Polynomial ℤ) ^ k)))).natDegree
       ≤ ∑ k ∈ range N,
-          ((1 + Polynomial.C ((Polynomial.X : Polynomial ℤ) ^ (k + 1)) * Polynomial.X) *
-           (Polynomial.X + Polynomial.C ((Polynomial.X : Polynomial ℤ) ^ k))).natDegree :=
+          ((1 + C ((X : Polynomial ℤ) ^ (k + 1)) * X) *
+           (X + C ((X : Polynomial ℤ) ^ k))).natDegree :=
         Polynomial.natDegree_prod_le _ _
     _ ≤ ∑ _k ∈ range N, 2 := by
         refine sum_le_sum ?_
         intro k _
-        have h1 : (1 + Polynomial.C ((Polynomial.X : Polynomial ℤ) ^ (k + 1)) * Polynomial.X).natDegree ≤ 1 := by
+        have h1 : (1 + C ((X : Polynomial ℤ) ^ (k + 1)) * X).natDegree ≤ 1 := by
           refine le_trans (Polynomial.natDegree_add_le _ _) ?_
           simp only [Polynomial.natDegree_one, max_le_iff, zero_le, true_and]
           exact le_trans (Polynomial.natDegree_C_mul_le _ _) (by simp)
-        have h2 : (Polynomial.X + Polynomial.C ((Polynomial.X : Polynomial ℤ) ^ k)).natDegree ≤ 1 := by
+        have h2 : (X + C ((X : Polynomial ℤ) ^ k)).natDegree ≤ 1 := by
           refine le_trans (Polynomial.natDegree_add_le _ _) ?_
           simp
         exact le_trans (Polynomial.natDegree_mul_le) (by omega)
@@ -380,21 +380,21 @@ private lemma PPoly_natDegree_le (N : ℕ) : (PPoly N).natDegree ≤ 2 * N := by
 
 private lemma PPoly_eval_one (N : ℕ) (hN : 1 ≤ N) :
     (PPoly N).eval 1 =
-    2 * (1 + (Polynomial.X : Polynomial ℤ) ^ N) *
-      ∏ k ∈ range (N - 1), (1 + (Polynomial.X : Polynomial ℤ) ^ (k + 1)) ^ 2 := by
+    2 * (1 + (X : Polynomial ℤ) ^ N) *
+      ∏ k ∈ range (N - 1), (1 + (X : Polynomial ℤ) ^ (k + 1)) ^ 2 := by
   unfold PPoly
   rw [Polynomial.eval_prod]
   have hfac : ∀ k ∈ range N,
-      Polynomial.eval 1 ((1 + Polynomial.C ((Polynomial.X : Polynomial ℤ) ^ (k + 1)) * Polynomial.X) *
-        (Polynomial.X + Polynomial.C ((Polynomial.X : Polynomial ℤ) ^ k))) =
-      (1 + (Polynomial.X : Polynomial ℤ) ^ (k + 1)) * (1 + (Polynomial.X : Polynomial ℤ) ^ k) := by
+      Polynomial.eval 1 ((1 + C ((X : Polynomial ℤ) ^ (k + 1)) * X) *
+        (X + C ((X : Polynomial ℤ) ^ k))) =
+      (1 + (X : Polynomial ℤ) ^ (k + 1)) * (1 + (X : Polynomial ℤ) ^ k) := by
     intro k _; simp
   rw [prod_congr rfl hfac, prod_mul_distrib]
   obtain ⟨M, rfl⟩ := Nat.exists_eq_add_of_le hN
   rw [show 1 + M = M + 1 by omega]
   simp only [Nat.add_sub_cancel]
-  rw [prod_range_succ (fun k => (1 + (Polynomial.X : Polynomial ℤ) ^ (k + 1))),
-    prod_range_succ' (fun k => (1 + (Polynomial.X : Polynomial ℤ) ^ k))]
+  rw [prod_range_succ (fun k => (1 + (X : Polynomial ℤ) ^ (k + 1))),
+    prod_range_succ' (fun k => (1 + (X : Polynomial ℤ) ^ k))]
   simp only [pow_zero]
   rw [show (1 : Polynomial ℤ) + 1 = 2 by ring, prod_pow]
   ring
@@ -402,15 +402,15 @@ private lemma PPoly_eval_one (N : ℕ) (hN : 1 ≤ N) :
 private lemma gauss_triangular_eqMod (D : ℕ) :
     EqMod D
       (∏ k ∈ range D,
-        ((1 + (Polynomial.X : Polynomial ℤ) ^ (k + 1)) * (1 - (Polynomial.X : Polynomial ℤ) ^ (2 * (k + 1)))))
-      (∑ k ∈ range (D + 1), (Polynomial.X : Polynomial ℤ) ^ (k * (k + 1) / 2)) := by
+        ((1 + (X : Polynomial ℤ) ^ (k + 1)) * (1 - (X : Polynomial ℤ) ^ (2 * (k + 1)))))
+      (∑ k ∈ range (D + 1), (X : Polynomial ℤ) ^ (k * (k + 1) / 2)) := by
   set N := 2 * D + 2
   have hN : 1 ≤ N := by omega
-  set E := ∏ i ∈ range D, (1 - (Polynomial.X : Polynomial ℤ) ^ (i + 1))
+  set E := ∏ i ∈ range D, (1 - (X : Polynomial ℤ) ^ (i + 1))
   have hE0 : E.coeff 0 = 1 := prod_one_sub_coeff_zero D
   -- For each j ≤ 2 * N, relate (PPoly N).coeff j * E to X ^ (triExp N j) modulo X ^ (D + 1).
   have hterm : ∀ j ∈ range (2 * N + 1),
-      EqMod D ((PPoly N).coeff j * E) ((Polynomial.X : Polynomial ℤ) ^ (triExp N j)) := by
+      EqMod D ((PPoly N).coeff j * E) ((X : Polynomial ℤ) ^ (triExp N j)) := by
     intro j hj
     have hj_le : j ≤ 2 * N := Nat.lt_succ_iff.mp (mem_range.mp hj)
     have hform := PPoly_coeff_formula N j hN hj_le
@@ -435,37 +435,37 @@ private lemma gauss_triangular_eqMod (D : ℕ) :
           Nat.mul_le_mul hbig (by omega)
         have h2D : 2 * (D + 1) ≤ (j - N) * (j - N + 1) := by nlinarith
         omega
-      have h1 : EqMod D (∏ i ∈ range j, (1 - (Polynomial.X : Polynomial ℤ) ^ (i + 1))) E :=
+      have h1 : EqMod D (∏ i ∈ range j, (1 - (X : Polynomial ℤ) ^ (i + 1))) E :=
         eqMod_prod_one_sub_drop D j hj_gt
-      have h2 : EqMod D (∏ i ∈ range (2 * N - j), (1 - (Polynomial.X : Polynomial ℤ) ^ (i + 1))) E :=
+      have h2 : EqMod D (∏ i ∈ range (2 * N - j), (1 - (X : Polynomial ℤ) ^ (i + 1))) E :=
         eqMod_prod_one_sub_drop D (2 * N - j) h2Nj_gt
-      have h3 : EqMod D (∏ i ∈ range (2 * N), (1 - (Polynomial.X : Polynomial ℤ) ^ (i + 1))) E :=
+      have h3 : EqMod D (∏ i ∈ range (2 * N), (1 - (X : Polynomial ℤ) ^ (i + 1))) E :=
         eqMod_prod_one_sub_drop D (2 * N) (by omega)
       have hlhs : EqMod D
           ((PPoly N).coeff j *
-            (∏ i ∈ range j, (1 - (Polynomial.X : Polynomial ℤ) ^ (i + 1))) *
-            (∏ i ∈ range (2 * N - j), (1 - (Polynomial.X : Polynomial ℤ) ^ (i + 1))))
+            (∏ i ∈ range j, (1 - (X : Polynomial ℤ) ^ (i + 1))) *
+            (∏ i ∈ range (2 * N - j), (1 - (X : Polynomial ℤ) ^ (i + 1))))
           ((PPoly N).coeff j * E * E) :=
         eqMod_mul (eqMod_mul (eqMod_refl D _) h1) h2
       have hrhs : EqMod D
-          ((Polynomial.X : Polynomial ℤ) ^ (triExp N j) *
-            ∏ i ∈ range (2 * N), (1 - (Polynomial.X : Polynomial ℤ) ^ (i + 1)))
-          ((Polynomial.X : Polynomial ℤ) ^ (triExp N j) * E) :=
+          ((X : Polynomial ℤ) ^ (triExp N j) *
+            ∏ i ∈ range (2 * N), (1 - (X : Polynomial ℤ) ^ (i + 1)))
+          ((X : Polynomial ℤ) ^ (triExp N j) * E) :=
         eqMod_mul (eqMod_refl D _) h3
       have hcomb : EqMod D ((PPoly N).coeff j * E * E)
-          ((Polynomial.X : Polynomial ℤ) ^ (triExp N j) * E) :=
+          ((X : Polynomial ℤ) ^ (triExp N j) * E) :=
         eqMod_trans (eqMod_symm hlhs) (hform ▸ hrhs)
       exact eqMod_cancel_unit hE0 hcomb
     · have hgt : D < triExp N j := Nat.lt_of_not_ge htri
-      set u := (∏ i ∈ range j, (1 - (Polynomial.X : Polynomial ℤ) ^ (i + 1))) *
-          (∏ i ∈ range (2 * N - j), (1 - (Polynomial.X : Polynomial ℤ) ^ (i + 1)))
+      set u := (∏ i ∈ range j, (1 - (X : Polynomial ℤ) ^ (i + 1))) *
+          (∏ i ∈ range (2 * N - j), (1 - (X : Polynomial ℤ) ^ (i + 1)))
       have hu0 : u.coeff 0 = 1 := by
         rw [Polynomial.mul_coeff_zero, prod_one_sub_coeff_zero, prod_one_sub_coeff_zero, mul_one]
       have hzero : EqMod D ((PPoly N).coeff j * u) (0 * u) := by
         rw [zero_mul]
         have hform' : (PPoly N).coeff j * u =
-            (Polynomial.X : Polynomial ℤ) ^ (triExp N j) *
-              ∏ i ∈ range (2 * N), (1 - (Polynomial.X : Polynomial ℤ) ^ (i + 1)) := by
+            (X : Polynomial ℤ) ^ (triExp N j) *
+              ∏ i ∈ range (2 * N), (1 - (X : Polynomial ℤ) ^ (i + 1)) := by
           simpa [u, mul_assoc] using hform
         rw [hform']
         simpa [zero_mul] using eqMod_mul (eqMod_X_pow_zero (R := ℤ) D (triExp N j) hgt) (eqMod_refl D _)
@@ -474,7 +474,7 @@ private lemma gauss_triangular_eqMod (D : ℕ) :
         (eqMod_symm (eqMod_X_pow_zero (R := ℤ) D (triExp N j) hgt))
   -- Sum over j ∈ range (2 * N + 1)
   have hsum_eq : EqMod D ((PPoly N).eval 1 * E)
-      (∑ j ∈ range (2 * N + 1), (Polynomial.X : Polynomial ℤ) ^ (triExp N j)) := by
+      (∑ j ∈ range (2 * N + 1), (X : Polynomial ℤ) ^ (triExp N j)) := by
     have heval : (PPoly N).eval 1 = ∑ j ∈ range (2 * N + 1), (PPoly N).coeff j := by
       rw [Polynomial.eval_eq_sum_range' (Nat.lt_succ_of_le (PPoly_natDegree_le N))]
       simp
@@ -483,24 +483,24 @@ private lemma gauss_triangular_eqMod (D : ℕ) :
   -- Simplify LHS: (PPoly N).eval 1 * E ≡ 2 * ∏_{k < D} (1 + X^(k+1)) * (1 - X^(2*(k+1)))
   have hlhs_mod : EqMod D ((PPoly N).eval 1 * E)
       (2 * ∏ k ∈ range D,
-        ((1 + (Polynomial.X : Polynomial ℤ) ^ (k + 1)) * (1 - (Polynomial.X : Polynomial ℤ) ^ (2 * (k + 1))))) := by
+        ((1 + (X : Polynomial ℤ) ^ (k + 1)) * (1 - (X : Polynomial ℤ) ^ (2 * (k + 1))))) := by
     rw [PPoly_eval_one N hN]
-    have h1 : EqMod D (1 + (Polynomial.X : Polynomial ℤ) ^ N) 1 :=
+    have h1 : EqMod D (1 + (X : Polynomial ℤ) ^ N) 1 :=
       eqMod_one_add_X_pow D N (by omega)
     have h2 : EqMod D
-        (∏ k ∈ range (N - 1), (1 + (Polynomial.X : Polynomial ℤ) ^ (k + 1)) ^ 2)
-        (∏ k ∈ range D, (1 + (Polynomial.X : Polynomial ℤ) ^ (k + 1)) ^ 2) :=
+        (∏ k ∈ range (N - 1), (1 + (X : Polynomial ℤ) ^ (k + 1)) ^ 2)
+        (∏ k ∈ range D, (1 + (X : Polynomial ℤ) ^ (k + 1)) ^ 2) :=
       eqMod_prod_one_add_sq_drop D (N - 1) (by omega)
     have hcomb : EqMod D
-        (2 * (1 + (Polynomial.X : Polynomial ℤ) ^ N) *
-          (∏ k ∈ range (N - 1), (1 + (Polynomial.X : Polynomial ℤ) ^ (k + 1)) ^ 2) * E)
-        (2 * 1 * (∏ k ∈ range D, (1 + (Polynomial.X : Polynomial ℤ) ^ (k + 1)) ^ 2) * E) :=
+        (2 * (1 + (X : Polynomial ℤ) ^ N) *
+          (∏ k ∈ range (N - 1), (1 + (X : Polynomial ℤ) ^ (k + 1)) ^ 2) * E)
+        (2 * 1 * (∏ k ∈ range D, (1 + (X : Polynomial ℤ) ^ (k + 1)) ^ 2) * E) :=
       eqMod_mul (eqMod_mul (eqMod_mul (eqMod_refl D 2) h1) h2) (eqMod_refl D E)
     have hrewrite :
         2 * (1 : Polynomial ℤ) *
-          (∏ k ∈ range D, (1 + (Polynomial.X : Polynomial ℤ) ^ (k + 1)) ^ 2) * E =
+          (∏ k ∈ range D, (1 + (X : Polynomial ℤ) ^ (k + 1)) ^ 2) * E =
         2 * ∏ k ∈ range D,
-          ((1 + (Polynomial.X : Polynomial ℤ) ^ (k + 1)) * (1 - (Polynomial.X : Polynomial ℤ) ^ (2 * (k + 1)))) := by
+          ((1 + (X : Polynomial ℤ) ^ (k + 1)) * (1 - (X : Polynomial ℤ) ^ (2 * (k + 1)))) := by
       dsimp only [E]
       rw [mul_one, mul_assoc, ← prod_mul_distrib]
       congr 1
@@ -512,12 +512,12 @@ private lemma gauss_triangular_eqMod (D : ℕ) :
     exact hcomb
   -- Simplify RHS: ∑_{j < 2*N + 1} X^(triExp N j) ≡ 2 * ∑_{k ≤ D} X^(k*(k+1)/2)
   have hrhs_mod : EqMod D
-      (∑ j ∈ range (2 * N + 1), (Polynomial.X : Polynomial ℤ) ^ (triExp N j))
-      (2 * ∑ k ∈ range (D + 1), (Polynomial.X : Polynomial ℤ) ^ (k * (k + 1) / 2)) := by
+      (∑ j ∈ range (2 * N + 1), (X : Polynomial ℤ) ^ (triExp N j))
+      (2 * ∑ k ∈ range (D + 1), (X : Polynomial ℤ) ^ (k * (k + 1) / 2)) := by
     have hsplit :
-        ∑ j ∈ range (2 * N + 1), (Polynomial.X : Polynomial ℤ) ^ (triExp N j) =
-        (∑ k ∈ range N, (Polynomial.X : Polynomial ℤ) ^ (k * (k + 1) / 2)) +
-        (∑ k ∈ range (N + 1), (Polynomial.X : Polynomial ℤ) ^ (k * (k + 1) / 2)) := by
+        ∑ j ∈ range (2 * N + 1), (X : Polynomial ℤ) ^ (triExp N j) =
+        (∑ k ∈ range N, (X : Polynomial ℤ) ^ (k * (k + 1) / 2)) +
+        (∑ k ∈ range (N + 1), (X : Polynomial ℤ) ^ (k * (k + 1) / 2)) := by
       rw [show 2 * N + 1 = N + (N + 1) by omega, sum_range_add]
       congr 1
       · refine sum_bij (fun j _ => N - 1 - j) ?_ ?_ ?_ ?_
@@ -537,13 +537,13 @@ private lemma gauss_triangular_eqMod (D : ℕ) :
         rw [if_pos (by omega), Nat.add_sub_cancel_left]
     rw [hsplit]
     have hdrop : ∀ M : ℕ, D + 1 ≤ M →
-        EqMod D (∑ k ∈ range M, (Polynomial.X : Polynomial ℤ) ^ (k * (k + 1) / 2))
-          (∑ k ∈ range (D + 1), (Polynomial.X : Polynomial ℤ) ^ (k * (k + 1) / 2)) := by
+        EqMod D (∑ k ∈ range M, (X : Polynomial ℤ) ^ (k * (k + 1) / 2))
+          (∑ k ∈ range (D + 1), (X : Polynomial ℤ) ^ (k * (k + 1) / 2)) := by
       intro M hM
       obtain ⟨r, rfl⟩ := Nat.exists_eq_add_of_le hM
       rw [sum_range_add]
       have htail : EqMod D
-          (∑ i ∈ range r, (Polynomial.X : Polynomial ℤ) ^ ((D + 1 + i) * (D + 1 + i + 1) / 2)) 0 := by
+          (∑ i ∈ range r, (X : Polynomial ℤ) ^ ((D + 1 + i) * (D + 1 + i + 1) / 2)) 0 := by
         have h0 : (0 : Polynomial ℤ) = ∑ _i ∈ range r, (0 : Polynomial ℤ) := by simp
         rw [h0]
         refine eqMod_sum (range r) D _ _ (fun i _ => ?_)
@@ -567,8 +567,8 @@ private lemma gauss_triangular_eqMod (D : ℕ) :
 private lemma restrictedCount_eq_poly_coeff (D m : ℕ) (hm : m ≤ D) :
     (OMA.S_oeis_a001936.restrictedCount m : ℤ) =
     (∏ i ∈ range D,
-      ((1 + (Polynomial.X : Polynomial ℤ) ^ (i + 1)) *
-       (1 + (Polynomial.X : Polynomial ℤ) ^ (2 * (i + 1))))).coeff m := by
+      ((1 + (X : Polynomial ℤ) ^ (i + 1)) *
+       (1 + (X : Polynomial ℤ) ^ (2 * (i + 1))))).coeff m := by
   rw [OMA.S_oeis_a001936.restrictedCount,
     Nat.Partition.card_restricted_eq_card_countRestricted m (by norm_num : 0 < 4)]
   let _ : TopologicalSpace ℤ := ⊥
@@ -650,12 +650,12 @@ private lemma restrictedCount_eq_poly_coeff (D m : ℕ) (hm : m ≤ D) :
   have hpoly_eq :
       (∏ i ∈ range D, ∑ j ∈ range 4, (PowerSeries.X : PowerSeries ℤ) ^ ((i + 1) * j)) =
       (((∏ i ∈ range D,
-        ((1 + (Polynomial.X : Polynomial ℤ) ^ (i + 1)) *
-         (1 + (Polynomial.X : Polynomial ℤ) ^ (2 * (i + 1))))) : Polynomial ℤ) : PowerSeries ℤ) := by
+        ((1 + (X : Polynomial ℤ) ^ (i + 1)) *
+         (1 + (X : Polynomial ℤ) ^ (2 * (i + 1))))) : Polynomial ℤ) : PowerSeries ℤ) := by
     have hcoe_prod :
         (((∏ i ∈ range D,
-          ((1 + (Polynomial.X : Polynomial ℤ) ^ (i + 1)) *
-           (1 + (Polynomial.X : Polynomial ℤ) ^ (2 * (i + 1))))) : Polynomial ℤ) : PowerSeries ℤ) =
+          ((1 + (X : Polynomial ℤ) ^ (i + 1)) *
+           (1 + (X : Polynomial ℤ) ^ (2 * (i + 1))))) : Polynomial ℤ) : PowerSeries ℤ) =
         ∏ i ∈ range D,
           ((1 + (PowerSeries.X : PowerSeries ℤ) ^ (i + 1)) *
            (1 + (PowerSeries.X : PowerSeries ℤ) ^ (2 * (i + 1)))) := by
@@ -680,15 +680,15 @@ private lemma restrictedCount_eq_poly_coeff (D m : ℕ) (hm : m ≤ D) :
 
 private lemma a_eq_mod4_triPairs (D m : ℕ) (hm : m ≤ D) :
     (OMA.S_oeis_a001936.a m : ZMod 4) =
-    (((∑ k ∈ range (D + 1), (Polynomial.X : Polynomial ℤ) ^ (k * (k + 1) / 2)) ^ 2).coeff m : ZMod 4) := by
+    (((∑ k ∈ range (D + 1), (X : Polynomial ℤ) ^ (k * (k + 1) / 2)) ^ 2).coeff m : ZMod 4) := by
   set F : Polynomial ℤ := ∏ i ∈ range D,
-    ((1 + (Polynomial.X : Polynomial ℤ) ^ (i + 1)) *
-     (1 + (Polynomial.X : Polynomial ℤ) ^ (2 * (i + 1))))
+    ((1 + (X : Polynomial ℤ) ^ (i + 1)) *
+     (1 + (X : Polynomial ℤ) ^ (2 * (i + 1))))
   set G : Polynomial ℤ := ∏ i ∈ range D,
-    ((1 + (Polynomial.X : Polynomial ℤ) ^ (i + 1)) *
-     (1 - (Polynomial.X : Polynomial ℤ) ^ (2 * (i + 1))))
+    ((1 + (X : Polynomial ℤ) ^ (i + 1)) *
+     (1 - (X : Polynomial ℤ) ^ (2 * (i + 1))))
   set T : Polynomial ℤ := ∑ k ∈ range (D + 1),
-    (Polynomial.X : Polynomial ℤ) ^ (k * (k + 1) / 2)
+    (X : Polynomial ℤ) ^ (k * (k + 1) / 2)
   have ha_int : (OMA.S_oeis_a001936.a m : ℤ) = (F ^ 2).coeff m := by
     rw [sq, Polynomial.coeff_mul, OMA.S_oeis_a001936.a]
     push_cast
@@ -710,8 +710,8 @@ private lemma a_eq_mod4_triPairs (D m : ℕ) (hm : m ≤ D) :
     congr 1
     have h4 : (4 : Polynomial (ZMod 4)) = 0 := by
       have : (4 : ZMod 4) = 0 := by decide
-      rw [← map_ofNat Polynomial.C 4, this, map_zero]
-    linear_combination (Polynomial.X : Polynomial (ZMod 4)) ^ (2 * (i + 1)) * h4
+      rw [← map_ofNat C 4, this, map_zero]
+    linear_combination (X : Polynomial (ZMod 4)) ^ (2 * (i + 1)) * h4
   -- Step 2: G^2 ≡ T^2 modulo X^(D+1) in Polynomial ℤ
   have hGT : (G ^ 2).coeff m = (T ^ 2).coeff m := by
     have h1 := gauss_triangular_eqMod D
@@ -728,7 +728,7 @@ private lemma a_eq_mod4_triPairs (D m : ℕ) (hm : m ≤ D) :
 /-! ## Part 4: Bijection for triangular number pairs at `n` and `9 * n + 2` -/
 
 private lemma tri_sq_coeff (D m : ℕ) :
-    ((∑ k ∈ range (D + 1), (Polynomial.X : Polynomial ℤ) ^ (k * (k + 1) / 2)) ^ 2).coeff m =
+    ((∑ k ∈ range (D + 1), (X : Polynomial ℤ) ^ (k * (k + 1) / 2)) ^ 2).coeff m =
     ((((range (D + 1) ×ˢ range (D + 1)).filter
       (fun p : ℕ × ℕ => p.1 * (p.1 + 1) / 2 + p.2 * (p.2 + 1) / 2 = m)).card : ℕ) : ℤ) := by
   rw [sq, sum_mul]

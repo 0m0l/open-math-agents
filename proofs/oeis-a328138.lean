@@ -1,7 +1,5 @@
 import OMAStatements.S_oeis_a328138
-import Mathlib
 
-open OMA.S_oeis_a328138
 
 /-! For n = 2 the congruence k^2 ≡ 1 - k (mod 2) has no solution at all, since k^2 + k = k(k+1)
 is always even. So the solution set for n = 2 is empty, hence finite, and the statement as

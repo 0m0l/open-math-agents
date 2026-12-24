@@ -1,83 +1,63 @@
 import OMAStatements.S_mo_409781
+import Mathlib
 
-open OMA.S_mo_409781
-open scoped BigOperators
+theorem OMA.mo409781_rec {F : Type*} [Field F] (n : ℕ) (b : ℕ → F) (v : F) (hv : v ≠ 0) :
+    OMA.S_mo_409781.Recurs n (fun x => v * b x) ↔ OMA.S_mo_409781.Recurs n b := by
+  constructor
+  · rintro ⟨c, hc, h⟩
+    refine ⟨c, hc, fun x hx => ?_⟩
+    have := h x hx
+    simp only at this
+    apply mul_left_cancel₀ hv
+    rw [this, Finset.mul_sum]
+    refine Finset.sum_congr rfl fun i _ => by ring
+  · rintro ⟨c, hc, h⟩
+    refine ⟨c, hc, fun x hx => ?_⟩
+    simp only
+    rw [h x hx, Finset.mul_sum]
+    refine Finset.sum_congr rfl fun i _ => by ring
 
-lemma recurs_mul_409781 {F : Type*} [Field F] {n : ℕ} {b : ℕ → F}
-    (v : F) (hb : Recurs n b) : Recurs n (fun x => v * b x) := by
-  rcases hb with ⟨c, hc, hrec⟩
-  refine ⟨c, hc, ?_⟩
-  intro x hx
-  change v * b (x + n) = ∑ i : Fin n, c i * (v * b (x + i.val))
-  rw [hrec x hx, Finset.mul_sum]
-  apply Finset.sum_congr rfl
-  intro i hi
-  ring
+theorem OMA.mo409781_mul_norm {F : Type} [Field F] [Fintype F] (ψ : MulChar F ℂ) (v : F)
+    (hv : v ≠ 0) : ‖ψ v‖ = 1 := by
+  have hpow : v ^ (Fintype.card F - 1) = 1 := FiniteField.pow_card_sub_one_eq_one v hv
+  have hc : 0 < Fintype.card F - 1 := by
+    have := Fintype.one_lt_card (α := F); omega
+  refine (pow_eq_one_iff_of_nonneg (norm_nonneg _) hc.ne').mp ?_
+  rw [← norm_pow, ← map_pow, hpow, map_one, norm_one]
 
-lemma norm_eq_one_of_power_409781 {z : ℂ} {m : ℕ} (hm : m ≠ 0)
-    (hz : z ^ m = 1) : ‖z‖ = 1 := by
-  apply (pow_eq_one_iff_of_nonneg (norm_nonneg z) hm).mp
-  rw [← Complex.norm_pow, hz, norm_one]
-
-lemma norm_sum_le_card_409781 (s : Finset ℕ) (f : ℕ → ℂ)
-    (hf : ∀ x ∈ s, ‖f x‖ ≤ 1) : ‖∑ x ∈ s, f x‖ ≤ (s.card : ℝ) := by
-  calc
-    ‖∑ x ∈ s, f x‖ ≤ ∑ x ∈ s, ‖f x‖ := norm_sum_le s f
-    _ ≤ ∑ _x ∈ s, (1 : ℝ) := Finset.sum_le_sum hf
-    _ = (s.card : ℝ) := by simp only [Finset.sum_const, nsmul_eq_mul, mul_one]
-
-lemma norm_sum_eq_card_409781 (s : Finset ℕ) (f : ℕ → ℂ) (z : ℂ)
-    (hf : ∀ x ∈ s, f x = z) (hz : ‖z‖ = 1) :
-    ‖∑ x ∈ s, f x‖ = (s.card : ℝ) := by
-  have hsum : (∑ x ∈ s, f x) = ∑ _x ∈ s, z := Finset.sum_congr rfl hf
-  rw [hsum, Finset.sum_const, nsmul_eq_mul, Complex.norm_mul,
-    Complex.norm_natCast, hz, mul_one]
+theorem OMA.mo409781_mul_le {F : Type} [Field F] [Fintype F] (ψ : MulChar F ℂ) (v : F) :
+    ‖ψ v‖ ≤ 1 := by
+  by_cases hv : v = 0
+  · subst hv
+    by_cases h : ψ 0 = 0
+    · rw [h, norm_zero]; exact zero_le_one
+    · rw [MulChar.map_nonunit ψ not_isUnit_zero, norm_zero]; exact zero_le_one
+  · exact (OMA.mo409781_mul_norm ψ v hv).le
 
 theorem OMA.solution : type_of% @OMA.S_mo_409781.main := by
-  intro F _ _ _ χ ψ _ _ n t b hbOrder hbPeriod
-  have hχ (z : F) : ‖χ z‖ = 1 := by
-    apply norm_eq_one_of_power_409781 (m := Fintype.card F) Fintype.card_ne_zero
-    rw [← χ.map_nsmul_eq_pow, card_nsmul_eq_zero, AddChar.map_zero_eq_one]
-  have hcard : 1 < Fintype.card F :=
-    Fintype.one_lt_card_iff_nontrivial.mpr inferInstance
-  have hψ (z : F) (hz : z ≠ 0) : ‖ψ z‖ = 1 := by
-    apply norm_eq_one_of_power_409781 (m := Fintype.card F - 1) (by omega)
-    calc
-      ψ z ^ (Fintype.card F - 1) = ψ (z ^ (Fintype.card F - 1)) :=
-        (map_pow ψ.toMonoidHom z _).symm
-      _ = 1 := by rw [FiniteField.pow_card_sub_one_eq_one z hz, MulChar.map_one]
-  constructor
-  · intro a _ _
-    constructor
-    · refine norm_sum_le_card_409781 (support t b) (fun x => χ (a x / b x)) ?_
+  intro F _ _ _ χ ψ _ _ n t b hb htb
+  refine ⟨fun a _ _ => ⟨?_, ?_⟩, fun v hv => ⟨?_, ?_, ?_, ?_⟩⟩
+  · refine (norm_sum_le _ _).trans ?_
+    simp only [AddChar.norm_apply, Finset.sum_const, nsmul_eq_mul, mul_one]
+    exact le_refl _
+  · refine (norm_sum_le _ _).trans ?_
+    calc ∑ x ∈ OMA.S_mo_409781.support t b, ‖ψ (a x / b x)‖
+        ≤ ∑ x ∈ OMA.S_mo_409781.support t b, (1 : ℝ) :=
+          Finset.sum_le_sum fun x _ => OMA.mo409781_mul_le ψ _
+      _ = _ := by simp
+  · refine ⟨(OMA.mo409781_rec n b v hv).2 hb.1, fun k hk h => hb.2 k hk ((OMA.mo409781_rec k b v hv).1 h)⟩
+  · refine ⟨htb.1, fun x hx => ?_, fun s hs hst h => htb.2.2 s hs hst fun x hx => ?_⟩
+    · simp only; rw [htb.2.1 x hx]
+    · exact mul_left_cancel₀ hv (h x hx)
+  · have : ∀ x ∈ OMA.S_mo_409781.support t b, χ ((v * b x) / b x) = χ v := by
       intro x hx
-      exact (hχ (a x / b x)).le
-    · refine norm_sum_le_card_409781 (support t b) (fun x => ψ (a x / b x)) ?_
+      have hbx : b x ≠ 0 := (Finset.mem_filter.1 hx).2
+      rw [mul_div_assoc, div_self hbx, mul_one]
+    rw [Finset.sum_congr rfl this, Finset.sum_const, nsmul_eq_mul, norm_mul, AddChar.norm_apply,
+      mul_one, Complex.norm_natCast]
+  · have : ∀ x ∈ OMA.S_mo_409781.support t b, ψ ((v * b x) / b x) = ψ v := by
       intro x hx
-      by_cases hz : a x / b x = 0
-      · simp [hz, MulChar.map_zero]
-      · exact (hψ (a x / b x) hz).le
-  · intro v hv
-    have hratio : ∀ x ∈ support t b, (v * b x) / b x = v := by
-      intro x hx
-      unfold support at hx
-      exact mul_div_cancel_right₀ v (Finset.mem_filter.mp hx).2
-    refine ⟨?_, ?_, ?_, ?_⟩
-    · refine ⟨recurs_mul_409781 v hbOrder.1, ?_⟩
-      intro k hk hrec
-      apply hbOrder.2 k hk
-      simpa only [← mul_assoc, inv_mul_cancel₀ hv, one_mul] using
-        (recurs_mul_409781 v⁻¹ hrec)
-    · refine ⟨hbPeriod.1, ?_, ?_⟩
-      · intro x hx
-        exact congrArg (fun y => v * y) (hbPeriod.2.1 x hx)
-      · intro s hs hst hperiod
-        apply hbPeriod.2.2 s hs hst
-        intro x hx
-        exact mul_left_cancel₀ hv (hperiod x hx)
-    · exact norm_sum_eq_card_409781 (support t b)
-        (fun x => χ ((v * b x) / b x)) (χ v)
-        (fun x hx => congrArg (fun z => χ z) (hratio x hx)) (hχ v)
-    · exact norm_sum_eq_card_409781 (support t b)
-        (fun x => ψ ((v * b x) / b x)) (ψ v)
-        (fun x hx => congrArg (fun z => ψ z) (hratio x hx)) (hψ v hv)
+      have hbx : b x ≠ 0 := (Finset.mem_filter.1 hx).2
+      rw [mul_div_assoc, div_self hbx, mul_one]
+    rw [Finset.sum_congr rfl this, Finset.sum_const, nsmul_eq_mul, norm_mul,
+      OMA.mo409781_mul_norm ψ v hv, mul_one, Complex.norm_natCast]

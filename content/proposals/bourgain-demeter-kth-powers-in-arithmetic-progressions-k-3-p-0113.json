@@ -1,0 +1,23 @@
+{
+  "id": "bourgain-demeter-kth-powers-in-arithmetic-progressions-k-3-p-0113",
+  "title": "Bourgain–Demeter: kth powers in arithmetic progressions, k ≥ 3",
+  "statement": "For integers $k\\ge3$, $N\\ge1$, $q\\ge1$, and $a\\ge0$, let\n$$Q_k(N;q,a)=\\#\\{1\\le j\\le N:\\exists\\,t\\in\\mathbb N\\text{ with }t^k=a+jq\\},$$\nand let $Q_k(N)=\\sup_{q\\ge1,\\ a\\ge0}Q_k(N;q,a)$.\n\nIs it true that for every fixed integer $k\\ge3$ there are real constants $C>0$ and $c\\ge0$, depending only on $k$, and an integer $N_0\\ge3$ such that every $N\\ge N_0$ and every arithmetic progression $a+q,a+2q,\\ldots,a+Nq$ with $q\\ne0$ contains at most\n$$C\\,N^{1/k}(\\log N)^c$$\nterms that are $k$-th powers? In other words, is $Q_k(N)\\lesssim_k(\\log N)^{O(1)}N^{1/k}$ for every fixed $k\\ge3$?",
+  "why_open": "Bourgain and Demeter state the $k$-th-power analogue of Rudin's conjecture as equation (1) in Section 1 of their 2018 paper, allowing logarithmic losses. They prove sharp bounds when the common step has $O(1)$ many divisors, but not for general progressions. For $k=2$, Rudin's conjecture is now a claimed theorem: Kravatskiy, arXiv:2611.37753, proves that abc implies $Q_2(N)\\lesssim\\sqrt N$, and OpenAI's December 2026 abc preprint is Lean-checked but unrefereed; Cushman and Glidewell, arXiv:2612.27034, p. 1, say Rudin's conjecture is resolved given it. This form therefore restricts to $k\\ge3$. For $k\\ge4$, Croot, Mao and Yip, arXiv:2603.14654, Theorem 2.5 and Remark 2.6, give under abc only $N^{1/k}\\exp(Ck\\log N/\\log\\log N)$, which is not a power of $\\log N$, and leave $k=3$ open. No unconditional bound of the stated strength for any $k\\ge3$ was found in a literature search in December 2026. (Cushman and Glidewell prove only $Q_2(N)\\lesssim_\\varepsilon N^{1/2+\\varepsilon}$, which by itself does not imply the logarithmic form.)\n\nThe final two links give the Lean draft and the index of related drafts.",
+  "references": [
+    "https://arxiv.org/abs/1811.11919",
+    "https://arxiv.org/abs/2612.27034",
+    "https://arxiv.org/abs/2611.37753",
+    "https://arxiv.org/abs/2603.14654",
+    "https://github.com/paatai/bourgain-problems/blob/main/problems/p414-rudin-s-conjecture-k-th-power-analogue/problem.pdf",
+    "https://github.com/artnoage/open-math-agents/blob/e7e68ec1977b5d70f97b0d7096c543da2ff6f3fe/drafts/bourgain/statements/bourgain-p414.lean",
+    "https://github.com/artnoage/open-math-agents/tree/e7e68ec1977b5d70f97b0d7096c543da2ff6f3fe/drafts/bourgain"
+  ],
+  "fields": [
+    "Number Theory"
+  ],
+  "authors": [
+    "Jean Bourgain",
+    "Ciprian Demeter"
+  ],
+  "proposer": "GuillaumeBAUD-coder"
+}

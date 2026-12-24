@@ -1,0 +1,22 @@
+{
+ "beat_text": "any Costas array of order 33",
+ "direction": "above",
+ "format": "one line: p(1) .. p(n), a permutation of 1..n, separated by spaces",
+ "id": "costas-33",
+ "limits": {
+  "cpu_seconds": 60,
+  "max_bytes": 65536,
+  "memory_mb": 512
+ },
+ "measure": "order (existence)",
+ "not_checked": "a proof of non-existence is not checked here",
+ "orders": [
+  33
+ ],
+ "program": "sequences",
+ "record": null,
+ "statement_from": "site",
+ "statement_sha256": "14aff8b3d8faf0fcf4eb6f4a7fc934d0865cc7c0cc8aac80816712c3ea63e5ba",
+ "test": "costas",
+ "title": "Find a Costas array of order 33"
+}

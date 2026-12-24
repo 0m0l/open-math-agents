@@ -1,6 +1,8 @@
 import OMAStatements.S_oeis_a267851
 import Mathlib
 
+open PowerSeries
+
 namespace A267851Aux
 
 open OMA.S_oeis_a267851 in
@@ -59,15 +61,15 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a267851.main := by
     simp only [show m + 4 - 1 = m + 3 by omega, show m + 4 - 2 = m + 2 by omega]
     rw [a_cl (m + 4) (by omega), a_cl (m + 3) (by omega), a_cl (m + 2) (by omega)]
     ring
-  · have hD : ((1 - PowerSeries.X) * (1 - 4 * PowerSeries.X) : PowerSeries ℤ) =
-        PowerSeries.C 1 * PowerSeries.X ^ 0 + PowerSeries.C (-5) * PowerSeries.X ^ 1 + PowerSeries.C 4 * PowerSeries.X ^ 2 := by
+  · have hD : ((1 - X) * (1 - 4 * X) : PowerSeries ℤ) =
+        C 1 * X ^ 0 + C (-5) * X ^ 1 + C 4 * X ^ 2 := by
       simp only [map_one, map_ofNat, map_neg]; ring
-    have hN : (1 - 3 * PowerSeries.X + 24 * PowerSeries.X ^ 2 - 16 * PowerSeries.X ^ 3 : PowerSeries ℤ) =
-        PowerSeries.C 1 * PowerSeries.X ^ 0 + PowerSeries.C (-3) * PowerSeries.X ^ 1 + PowerSeries.C 24 * PowerSeries.X ^ 2 + PowerSeries.C (-16) * PowerSeries.X ^ 3 := by
+    have hN : (1 - 3 * X + 24 * X ^ 2 - 16 * X ^ 3 : PowerSeries ℤ) =
+        C 1 * X ^ 0 + C (-3) * X ^ 1 + C 24 * X ^ 2 + C (-16) * X ^ 3 := by
       simp only [map_one, map_ofNat, map_neg]; ring
     rw [hD, hN]
     ext n
-    simp only [mul_add, map_add, coeff_term, PowerSeries.coeff_C_mul_X_pow]
+    simp only [mul_add, map_add, coeff_term, coeff_C_mul_X_pow]
     have a0 : a 0 = 1 := by decide
     have a1 : a 1 = 2 := by decide
     have a2 := a_cl 2 (by norm_num)

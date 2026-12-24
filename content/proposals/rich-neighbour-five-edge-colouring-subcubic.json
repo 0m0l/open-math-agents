@@ -1,0 +1,22 @@
+{
+  "id": "rich-neighbour-five-edge-colouring-subcubic",
+  "title": "Rich-neighbour edge-colourings of subcubic multigraphs with five colours",
+  "statement": "Let $G$ be a finite connected loopless multigraph of maximum degree at most $3$, where parallel edges count separately in degrees, and suppose $G$ is not $K_4$. In a proper edge-colouring, edges sharing an end vertex receive different colours. An edge $e$ is rich if the edges other than $e$ that share an end with $e$ have pairwise distinct colours. A rich-neighbour $k$-colouring is a proper edge-colouring with colours $1,\\ldots,k$ in which every edge that shares an end with some other edge shares an end with at least one other edge that is rich.\n\nDoes every such $G$ have a rich-neighbour $5$-colouring?",
+  "why_open": "Mirko Petruševski and Riste Škrekovski introduced rich-neighbour colourings in 2024. They proved that seven colours suffice for subcubic loopless multigraphs and conjectured that five suffice except for $K_4$. In November 2026 Kashima, Petruševski, Sedlar and Škrekovski proved the conjecture for claw-free and for 2-connected outerplanar subcubic multigraphs. They state that the conjecture remains open. Earlier partial results include six colours for some simple subclasses, and the case where vertices of degree 3 induce maximum degree at most 1. Our search of 8,095,067,690 multigraphs through order 20 found no counterexample.",
+  "references": [
+    "https://arxiv.org/html/2611.24297v1#Thmtheorem1",
+    "https://arxiv.org/abs/2611.24297",
+    "https://doi.org/10.1016/j.disc.2023.113803",
+    "https://github.com/rpinho/solved-one/blob/main/problems/rich-neighbour/PROBLEM.md"
+  ],
+  "fields": [
+    "Graph Theory",
+    "Combinatorics"
+  ],
+  "authors": [
+    "Mirko Petruševski",
+    "Riste Škrekovski"
+  ],
+  "year": 2024,
+  "proposer": "rpinho"
+}

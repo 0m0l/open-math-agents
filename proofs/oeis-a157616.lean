@@ -1,19 +1,25 @@
 import OMAStatements.S_oeis_a157616
 import Mathlib
 
-def OMA.Vs (a b : ℕ × ℕ) : Prop := (a.1 + 1 = b.1 ∨ b.1 + 1 = a.1) ∧ a.2 = b.2
+/-!
+# Alternating paths from a corner, OEIS A157616
 
-def OMA.Hs (a b : ℕ × ℕ) : Prop := (a.2 + 1 = b.2 ∨ b.2 + 1 = a.2) ∧ a.1 = b.1
+Original proof and construction by @DanielZagaynov.
+Source: https://github.com/lefttosolve2/open-math-agents/blob/1a460bb365b3d181053bdbbae3242d07cc0095e5/proofs/oeis-a157616.lean
+Shorter proof adapted by @William7743 with Codex.
+-/
+
+open OMA.S_oeis_a157616
 
 def OMA.Good (n m : ℕ) : Prop :=
-  ∃ p : ℕ → ℕ × ℕ, p 0 = (0, 0) ∧
+  ∃ p : ℕ → Cell, p 0 = (0, 0) ∧
     (∀ i, i < m → (p i).1 < n ∧ (p i).2 < n) ∧
     (∀ i j, i < m → j < m → (p i).1 = (p j).1 → (p i).2 = (p j).2 → i = j) ∧
     (∀ i, i + 1 < m →
-      (i % 2 = 0 → OMA.Vs (p i) (p (i + 1))) ∧ (i % 2 = 1 → OMA.Hs (p i) (p (i + 1))))
+      (i % 2 = 0 → VStep (p i) (p (i + 1))) ∧ (i % 2 = 1 → HStep (p i) (p (i + 1))))
 
 theorem OMA.good_covers (n m : ℕ) (h : OMA.Good n m) :
-    OMA.S_oeis_a157616.CoversFromCorner n m := by
+    CoversFromCorner n m := by
   obtain ⟨p, h0, hb, hinj, hs⟩ := h
   refine ⟨p, h0, fun i hi => hb i hi,
     fun i hi j hj e => hinj i j hi hj (by rw [e]) (by rw [e]), fun i hi => ?_, fun i hi => ?_⟩
@@ -33,213 +39,139 @@ theorem OMA.good_band (n m : ℕ) (hn : 2 ≤ n) (hm : m ≤ 2 * n) : OMA.Good n
     dsimp only at e1 e2
     omega
   · intro i hi
-    simp only [OMA.Vs, OMA.Hs]
+    simp only [VStep, HStep, Step]
     constructor <;> intro hpar <;> omega
 
-theorem OMA.good_step (k e m : ℕ) (hk : 1 ≤ k) (he : e ≤ 1) (h : OMA.Good (2 * k + e) m) :
+set_option maxHeartbeats 1600000 in
+theorem OMA.good_step (k e m : ℕ) (_hk : 1 ≤ k) (he : e ≤ 1) (h : OMA.Good (2 * k + e) m) :
     OMA.Good (2 * k + 2 + e) (m + 8 * k + 2 + 2 * e) := by
   obtain ⟨q, q0, qb, qinj, qs⟩ := h
-  simp only [OMA.Vs, OMA.Hs] at qs
-  have z1 : (q 0).1 = 0 := by rw [q0]
-  have z2 : (q 0).2 = 0 := by rw [q0]
-  obtain ⟨P, hP⟩ : ∃ P : ℕ → ℕ × ℕ, P = fun i =>
-      if i < 4 * k + 3 then (((i + 1) / 2) % 2, i / 2)
-      else if i < 8 * k + 2 + 2 * e then
-        (2 + (i - (4 * k + 3)) / 2, if (i / 2) % 2 = 0 then 2 * k + 2 * e else 2 * k + 1)
-      else (2 * k + e + 1 - (q (i - (8 * k + 2 + 2 * e))).1,
-            2 * k + e - 1 - (q (i - (8 * k + 2 + 2 * e))).2) := ⟨_, rfl⟩
-  have T1 : ∀ i, i < 4 * k + 3 → (P i).1 = ((i + 1) / 2) % 2 ∧ (P i).2 = i / 2 := by
-    intro i hi
-    subst hP
+  simp only [VStep, HStep, Step] at qs
+  -- Three disjoint regions: the first two rows, the far strip below
+  -- those rows, and a rotated copy of the old board.
+  let L := 8 * k + 2 + 2 * e
+  let P : ℕ → Cell := fun i =>
+    if i < 4 * k + 3 then (((i + 1) / 2) % 2, i / 2)
+    else if i < L then
+      (2 + (i - (4 * k + 3)) / 2, if (i / 2) % 2 = 0 then 2 * k + 2 * e else 2 * k + 1)
+    else (2 * k + e + 1 - (q (i - L)).1, 2 * k + e - 1 - (q (i - L)).2)
+  have frame (i : ℕ) (hi : i < L) :
+      (i < 4 * k + 3 ∧ (P i).1 = ((i+1)/2)%2 ∧ (P i).2 = i/2) ∨
+      (4 * k + 3 ≤ i ∧ (P i).1 = 2 + (i - (4*k+3))/2 ∧
+        (((i/2)%2 = 0 ∧ (P i).2 = 2*k+2*e) ∨ ((i/2)%2 = 1 ∧ (P i).2 = 2*k+1))) := by
+    by_cases h : i < 4*k+3
+    · exact Or.inl ⟨h, by simp [P,h]⟩
+    right
+    refine ⟨by omega, ?_⟩
+    rcases Nat.mod_two_eq_zero_or_one (i/2) with r|r <;> simp [P,h,hi,r]
+  have inner (i : ℕ) (lo : L ≤ i) (hi : i < m+L) :
+      2 ≤ (P i).1 ∧ (P i).1 < 2*k+2+e ∧ (P i).2 < 2*k+e ∧
+      (P i).1 + (q (i-L)).1 = 2*k+e+1 ∧ (P i).2 + (q (i-L)).2 = 2*k+e-1 := by
+    have := qb (i-L) (by omega)
+    dsimp only [P]
+    rw [if_neg (by omega), if_neg (by omega)]
     dsimp only
-    rw [if_pos hi]
-    exact ⟨rfl, rfl⟩
-  have T2 : ∀ i, 4 * k + 3 ≤ i → i < 8 * k + 2 + 2 * e →
-      (P i).1 = 2 + (i - (4 * k + 3)) / 2 ∧
-      (((i / 2) % 2 = 0 ∧ (P i).2 = 2 * k + 2 * e) ∨ ((i / 2) % 2 = 1 ∧ (P i).2 = 2 * k + 1)) := by
-    intro i h1 h2
-    subst hP
-    have h1n : ¬ i < 4 * k + 3 := by omega
-    dsimp only
-    rw [if_neg h1n, if_pos h2]
-    refine ⟨rfl, ?_⟩
-    rcases Nat.mod_two_eq_zero_or_one (i / 2) with c | c
-    · left; exact ⟨c, if_pos c⟩
-    · right; exact ⟨c, if_neg (by omega)⟩
-  have T3 : ∀ i, 8 * k + 2 + 2 * e ≤ i →
-      (P i).1 = 2 * k + e + 1 - (q (i - (8 * k + 2 + 2 * e))).1 ∧
-      (P i).2 = 2 * k + e - 1 - (q (i - (8 * k + 2 + 2 * e))).2 := by
-    intro i h1
-    subst hP
-    have h1n : ¬ i < 4 * k + 3 := by omega
-    have h2n : ¬ i < 8 * k + 2 + 2 * e := by omega
-    dsimp only
-    rw [if_neg h1n, if_neg h2n]
-    exact ⟨rfl, rfl⟩
-  have P0 : P 0 = (0, 0) := by
-    have t := T1 0 (by omega)
-    exact Prod.ext (by simpa using t.1) (by simpa using t.2)
-  refine ⟨P, P0, ?_, ?_, ?_⟩
+    omega
+  refine ⟨P, by simp [P], ?_, ?_, ?_⟩
   · intro i hi
-    rcases Nat.lt_or_ge i (4 * k + 3) with h1 | h1
-    · obtain ⟨a1, a2⟩ := T1 i h1
+    by_cases h : i < L
+    · have := frame i h
       omega
-    · rcases Nat.lt_or_ge i (8 * k + 2 + 2 * e) with h2 | h2
-      · obtain ⟨a1, a2⟩ := T2 i h1 h2
-        omega
-      · obtain ⟨a1, a2⟩ := T3 i h2
-        have := qb (i - (8 * k + 2 + 2 * e)) (by omega)
-        omega
-  · intro i j hi hj e1 e2
-    rcases Nat.lt_or_ge i (4 * k + 3) with h1 | h1 <;>
-      rcases Nat.lt_or_ge j (4 * k + 3) with g1 | g1
-    · obtain ⟨a1, a2⟩ := T1 i h1
-      obtain ⟨b1, b2⟩ := T1 j g1
+    · have := inner i (by omega) (by omega)
       omega
-    · obtain ⟨a1, a2⟩ := T1 i h1
-      rcases Nat.lt_or_ge j (8 * k + 2 + 2 * e) with g2 | g2
-      · obtain ⟨b1, b2⟩ := T2 j g1 g2
+  · intro i j hi hj x y
+    by_cases a : i < L
+    · have fi := frame i a
+      by_cases b : j < L
+      · have := frame j b
         omega
-      · obtain ⟨b1, b2⟩ := T3 j g2
-        have := qb (j - (8 * k + 2 + 2 * e)) (by omega)
+      · have := inner j (by omega) (by omega)
         omega
-    · obtain ⟨b1, b2⟩ := T1 j g1
-      rcases Nat.lt_or_ge i (8 * k + 2 + 2 * e) with h2 | h2
-      · obtain ⟨a1, a2⟩ := T2 i h1 h2
-        omega
-      · obtain ⟨a1, a2⟩ := T3 i h2
-        have := qb (i - (8 * k + 2 + 2 * e)) (by omega)
-        omega
-    · rcases Nat.lt_or_ge i (8 * k + 2 + 2 * e) with h2 | h2 <;>
-        rcases Nat.lt_or_ge j (8 * k + 2 + 2 * e) with g2 | g2
-      · obtain ⟨a1, a2⟩ := T2 i h1 h2
-        obtain ⟨b1, b2⟩ := T2 j g1 g2
-        omega
-      · obtain ⟨a1, a2⟩ := T2 i h1 h2
-        obtain ⟨b1, b2⟩ := T3 j g2
-        have := qb (j - (8 * k + 2 + 2 * e)) (by omega)
-        omega
-      · obtain ⟨a1, a2⟩ := T3 i h2
-        obtain ⟨b1, b2⟩ := T2 j g1 g2
-        have := qb (i - (8 * k + 2 + 2 * e)) (by omega)
-        omega
-      · obtain ⟨a1, a2⟩ := T3 i h2
-        obtain ⟨b1, b2⟩ := T3 j g2
-        have c1 := qb (i - (8 * k + 2 + 2 * e)) (by omega)
-        have c2 := qb (j - (8 * k + 2 + 2 * e)) (by omega)
-        have := qinj (i - (8 * k + 2 + 2 * e)) (j - (8 * k + 2 + 2 * e)) (by omega) (by omega)
-          (by omega) (by omega)
-        omega
+    have gi := inner i (by omega) (by omega)
+    by_cases b : j < L
+    · have := frame j b
+      omega
+    have gj := inner j (by omega) (by omega)
+    have := qinj (i-L) (j-L) (by omega) (by omega) (by omega) (by omega)
+    omega
   · intro i hi
-    simp only [OMA.Vs, OMA.Hs]
-    rcases Nat.lt_or_ge (i + 1) (4 * k + 3) with h1 | h1
-    · obtain ⟨a1, a2⟩ := T1 i (by omega)
-      obtain ⟨b1, b2⟩ := T1 (i + 1) h1
-      constructor <;> intro hpar <;> omega
-    · rcases Nat.lt_or_ge i (4 * k + 3) with h2 | h2
-      · obtain ⟨a1, a2⟩ := T1 i h2
-        obtain ⟨b1, b2⟩ := T2 (i + 1) h1 (by omega)
-        constructor <;> intro hpar <;> omega
-      · rcases Nat.lt_or_ge (i + 1) (8 * k + 2 + 2 * e) with h3 | h3
-        · obtain ⟨a1, a2⟩ := T2 i h2 (by omega)
-          obtain ⟨b1, b2⟩ := T2 (i + 1) h1 h3
-          constructor <;> intro hpar <;> omega
-        · rcases Nat.lt_or_ge i (8 * k + 2 + 2 * e) with h4 | h4
-          · obtain ⟨a1, a2⟩ := T2 i h2 h4
-            obtain ⟨b1, b2⟩ := T3 (i + 1) h3
-            have e0 : i + 1 - (8 * k + 2 + 2 * e) = 0 := by omega
-            rw [e0] at b1 b2
-            constructor <;> intro hpar <;> omega
-          · obtain ⟨a1, a2⟩ := T3 i h4
-            obtain ⟨b1, b2⟩ := T3 (i + 1) h3
-            have e1 : i + 1 - (8 * k + 2 + 2 * e) = i - (8 * k + 2 + 2 * e) + 1 := by omega
-            rw [e1] at b1 b2
-            have c1 := qb (i - (8 * k + 2 + 2 * e)) (by omega)
-            have c2 := qb (i - (8 * k + 2 + 2 * e) + 1) (by omega)
-            rcases Nat.mod_two_eq_zero_or_one (i - (8 * k + 2 + 2 * e)) with c | c
-            · have s1 := (qs (i - (8 * k + 2 + 2 * e)) (by omega)).1 c
-              constructor <;> intro hpar <;> omega
-            · have s1 := (qs (i - (8 * k + 2 + 2 * e)) (by omega)).2 c
-              constructor <;> intro hpar <;> omega
+    simp only [VStep, HStep, Step]
+    by_cases h : i+1 < L
+    · have a := frame i (by omega)
+      have b := frame (i+1) h
+      constructor <;> intro <;> omega
+    have b := inner (i+1) (by omega) (by omega)
+    by_cases h' : i < L
+    · have a := frame i h'
+      rw [show i+1-L = 0 by omega, q0] at b
+      dsimp only at b
+      constructor <;> intro <;> omega
+    have a := inner i (by omega) (by omega)
+    rw [show i+1-L = i-L+1 by omega] at b
+    have s := qs (i-L) (by omega)
+    constructor <;> intro <;> omega
 
-theorem OMA.good_even : ∀ k : ℕ, ∃ m, OMA.Good (2 * (k + 1)) m ∧
-    m + 2 * (k + 1) = 4 * ((k + 1) * (k + 1)) + 2 := by
-  intro k
-  induction k with
-  | zero => exact ⟨4, OMA.good_band 2 4 (by norm_num) (by norm_num), by norm_num⟩
-  | succ k ih =>
-    obtain ⟨m, hm, hmk⟩ := ih
-    have h := OMA.good_step (k + 1) 0 m (by omega) (by omega) hm
-    refine ⟨m + 8 * (k + 1) + 2 + 2 * 0, ?_, ?_⟩
-    · have e : 2 * (k + 1 + 1) = 2 * (k + 1) + 2 + 0 := by ring
-      rw [e]
-      exact h
-    · have : (k + 1 + 1) * (k + 1 + 1) = (k + 1) * (k + 1) + 2 * (k + 1) + 1 := by ring
-      omega
 
-theorem OMA.good_odd : ∀ k : ℕ, OMA.Good (2 * (k + 1) + 1) (4 * ((k + 1) * (k + 1)) + 2) := by
-  intro k
-  induction k with
-  | zero => exact OMA.good_band 3 6 (by norm_num) (by norm_num)
-  | succ k ih =>
-    have h := OMA.good_step (k + 1) 1 _ (by omega) (by omega) ih
-    have e1 : 2 * (k + 1 + 1) + 1 = 2 * (k + 1) + 2 + 1 := by ring
-    have e2 : 4 * ((k + 1 + 1) * (k + 1 + 1)) + 2
-        = 4 * ((k + 1) * (k + 1)) + 2 + 8 * (k + 1) + 2 + 2 * 1 := by ring
-    rw [e1, e2]
-    exact h
+/-- Peeling a two-wide frame works for both parities. -/
+theorem OMA.construct (n : ℕ) (hn : 1 ≤ n) : OMA.Good n (wf n) := by
+  induction n using Nat.strong_induction_on with
+  | h n ih =>
+    by_cases h : n < 4
+    · interval_cases n
+      · exact ⟨fun _ => (0,0), rfl, fun _ _ => ⟨Nat.zero_lt_one, Nat.zero_lt_one⟩,
+          fun i j hi hj _ _ => by change i < 1 at hi; change j < 1 at hj; omega,
+          fun i hi => by change i+1 < 1 at hi; omega⟩
+      · exact OMA.good_band 2 4 (by decide) (by decide)
+      · exact OMA.good_band 3 6 (by decide) (by decide)
+    obtain ⟨k,e,hk,he,rfl⟩ : ∃ k e, 1 ≤ k ∧ e ≤ 1 ∧ n = 2*k+2+e :=
+      ⟨n/2-1, n%2, by omega⟩
+    have length : wf (2*k+2+e) = wf (2*k+e) + 8*k + 2 + 2*e := by
+      have sq : (2*k+2+e)^2 = (2*k+e)^2 + 8*k + 4*e + 4 := by ring
+      have : 2*(2*k+e) ≤ (2*k+e)^2 := by nlinarith
+      unfold wf
+      split_ifs <;> omega
+    rw [length]
+    exact OMA.good_step k e _ hk he (ih (2*k+e) (by omega) (by omega))
 
-def OMA.EH (p : ℕ → ℕ × ℕ) (m r b : ℕ) : Prop :=
+/-- The horizontal edge across columns 2b and 2b+1 in row r. -/
+
+def OMA.EH (p : ℕ → Cell) (m r b : ℕ) : Prop :=
   ∃ i, i + 1 < m ∧ (p i).1 = r ∧ (p (i + 1)).1 = r ∧
     (((p i).2 = 2 * b ∧ (p (i + 1)).2 = 2 * b + 1) ∨
       ((p i).2 = 2 * b + 1 ∧ (p (i + 1)).2 = 2 * b))
 
-theorem OMA.EH_idx {p : ℕ → ℕ × ℕ} {m r b : ℕ} (h : OMA.EH p m r b) :
+theorem OMA.EH_idx {p : ℕ → Cell} {m r b : ℕ} (h : OMA.EH p m r b) :
     ∃ j jj, j < m ∧ jj < m ∧ (p j).1 = r ∧ (p j).2 = 2 * b ∧ (p jj).1 = r ∧
       (p jj).2 = 2 * b + 1 ∧ (j + 1 = jj ∨ jj + 1 = j) := by
   obtain ⟨i, hi, r1, r2, ⟨c1, c2⟩ | ⟨c1, c2⟩⟩ := h
   · exact ⟨i, i + 1, by omega, hi, r1, c1, r2, c2, Or.inl rfl⟩
   · exact ⟨i + 1, i, hi, by omega, r2, c2, r1, c1, Or.inr rfl⟩
 
-theorem OMA.types (m : ℕ) (p : ℕ → ℕ × ℕ) (hm : 3 ≤ m)
+theorem OMA.types (m : ℕ) (p : ℕ → Cell) (hm : 3 ≤ m)
     (halt : ∀ i, i + 2 < m →
-      (OMA.Vs (p i) (p (i + 1)) ∧ OMA.Hs (p (i + 1)) (p (i + 1 + 1))) ∨
-      (OMA.Hs (p i) (p (i + 1)) ∧ OMA.Vs (p (i + 1)) (p (i + 1 + 1)))) :
-    ∃ ε, ε ≤ 1 ∧ (∀ i, i + 1 < m → i % 2 = ε → OMA.Hs (p i) (p (i + 1))) ∧
-      (∀ i, i + 1 < m → i % 2 ≠ ε → OMA.Vs (p i) (p (i + 1))) := by
-  have excl : ∀ a b : ℕ × ℕ, OMA.Vs a b → OMA.Hs a b → False := by
-    intro a b h1 h2
-    simp only [OMA.Vs, OMA.Hs] at h1 h2
-    omega
-  rcases halt 0 (by omega) with ⟨v0, _⟩ | ⟨h0, _⟩
-  · refine ⟨1, le_refl _, ?_⟩
-    have key : ∀ i, i + 1 < m → (i % 2 = 1 → OMA.Hs (p i) (p (i + 1))) ∧
-        (i % 2 ≠ 1 → OMA.Vs (p i) (p (i + 1))) := by
-      intro i
-      induction i with
-      | zero => intro _; exact ⟨fun h => absurd h (by norm_num), fun _ => v0⟩
-      | succ i ih =>
-        intro hi
-        have ihh := ih (by omega)
-        rcases halt i (by omega) with ⟨v, h⟩ | ⟨h, v⟩
-        · exact ⟨fun _ => h, fun hne => absurd (ihh.1 (by omega)) (fun hh => excl _ _ v hh)⟩
-        · exact ⟨fun he => absurd (ihh.2 (by omega)) (fun vv => excl _ _ vv h), fun _ => v⟩
-    exact ⟨fun i hi he => (key i hi).1 he, fun i hi he => (key i hi).2 he⟩
-  · refine ⟨0, Nat.zero_le _, ?_⟩
-    have key : ∀ i, i + 1 < m → (i % 2 = 0 → OMA.Hs (p i) (p (i + 1))) ∧
-        (i % 2 ≠ 0 → OMA.Vs (p i) (p (i + 1))) := by
-      intro i
-      induction i with
-      | zero => intro _; exact ⟨fun _ => h0, fun h => absurd rfl h⟩
-      | succ i ih =>
-        intro hi
-        have ihh := ih (by omega)
-        rcases halt i (by omega) with ⟨v, h⟩ | ⟨h, v⟩
-        · exact ⟨fun _ => h, fun hne => absurd (ihh.1 (by omega)) (fun hh => excl _ _ v hh)⟩
-        · exact ⟨fun he => absurd (ihh.2 (by omega)) (fun vv => excl _ _ vv h), fun _ => v⟩
-    exact ⟨fun i hi he => (key i hi).1 he, fun i hi he => (key i hi).2 he⟩
+      (VStep (p i) (p (i + 1)) ∧ HStep (p (i + 1)) (p (i + 1 + 1))) ∨
+      (HStep (p i) (p (i + 1)) ∧ VStep (p (i + 1)) (p (i + 1 + 1)))) :
+    ∃ ε, ε ≤ 1 ∧ (∀ i, i + 1 < m → i % 2 = ε → HStep (p i) (p (i + 1))) ∧
+      (∀ i, i + 1 < m → i % 2 ≠ ε → VStep (p i) (p (i + 1))) := by
+  obtain ⟨ε,hε,base⟩ : ∃ ε : ℕ, ε ≤ 1 ∧
+      (0 = ε → HStep (p 0) (p 1)) ∧ (0 ≠ ε → VStep (p 0) (p 1)) := by
+    rcases halt 0 (by omega) with ⟨v,_⟩ | ⟨h,_⟩
+    · exact ⟨1, le_rfl, fun e => by omega, fun _ => v⟩
+    · exact ⟨0, by decide, fun _ => h, fun e => absurd rfl e⟩
+  have key (i : ℕ) (hi : i+1 < m) :
+      (i%2 = ε → HStep (p i) (p (i+1))) ∧ (i%2 ≠ ε → VStep (p i) (p (i+1))) := by
+    induction i with
+    | zero => exact base
+    | succ i ih =>
+      have h := ih (by omega)
+      have s := halt i (by omega)
+      simp only [VStep, HStep, Step] at h s ⊢
+      constructor <;> intro <;> omega
+  exact ⟨ε,hε,fun i hi => (key i hi).1,fun i hi => (key i hi).2⟩
 
-theorem OMA.lemB (k m : ℕ) (p : ℕ → ℕ × ℕ)
+
+/-- Two perpendicular pairs of fully matched rows and columns would force a four-cycle. -/
+theorem OMA.missing_edges (k m : ℕ) (p : ℕ → Cell)
     (hinj : ∀ i j, i < m → j < m → (p i).1 = (p j).1 → (p i).2 = (p j).2 → i = j) :
     (∀ a, a < k → ∃ r b, r / 2 = a ∧ b < k ∧ ¬ OMA.EH p m r b) ∨
     (∀ a, a < k → ∃ r b, r / 2 = a ∧ b < k ∧
@@ -267,11 +199,12 @@ theorem OMA.lemB (k m : ℕ) (p : ℕ → ℕ × ℕ)
     omega
   omega
 
-theorem OMA.lemA (k m : ℕ) (p : ℕ → ℕ × ℕ) (ε : ℕ) (hε : ε ≤ 1)
+/-- Count horizontal moves by their even endpoint, reserving a gap per pair of rows. -/
+theorem OMA.edge_bound (k m : ℕ) (p : ℕ → Cell) (ε : ℕ) (hε : ε ≤ 1)
     (hb : ∀ i, i < m → (p i).1 < 2 * k ∧ (p i).2 < 2 * k)
     (hinj : ∀ i j, i < m → j < m → (p i).1 = (p j).1 → (p i).2 = (p j).2 → i = j)
-    (hH : ∀ i, i + 1 < m → i % 2 = ε → OMA.Hs (p i) (p (i + 1)))
-    (hV : ∀ i, i + 1 < m → i % 2 ≠ ε → OMA.Vs (p i) (p (i + 1)))
+    (hH : ∀ i, i + 1 < m → i % 2 = ε → HStep (p i) (p (i + 1)))
+    (hV : ∀ i, i + 1 < m → i % 2 ≠ ε → VStep (p i) (p (i + 1)))
     (hR : ∀ a, a < k → ∃ r b, r / 2 = a ∧ b < k ∧ ¬ OMA.EH p m r b) :
     m + 2 * k ≤ 4 * (k * k) + 2 := by
   classical
@@ -284,8 +217,8 @@ theorem OMA.lemA (k m : ℕ) (p : ℕ → ℕ × ℕ) (ε : ℕ) (hε : ε ≤ 1
     intro c hc
     exact not_not.mp (Nat.find_min hex hc)
   choose! R B hRB using hR2
-  simp only [OMA.Hs, OMA.Vs] at hH hV
-  obtain ⟨h, hh⟩ : ∃ h, h = (m - ε) / 2 := ⟨_, rfl⟩
+  simp only [HStep, VStep, Step] at hH hV
+  let h := (m - ε) / 2
   obtain ⟨jt, hjt⟩ : ∃ jt : ℕ → ℕ, jt = fun t =>
       if (p (2 * t + ε)).2 % 2 = 0 then 2 * t + ε else 2 * t + ε + 1 := ⟨_, rfl⟩
   have hj : ∀ t, t < h → (jt t = 2 * t + ε ∨ jt t = 2 * t + ε + 1) ∧ (p (jt t)).2 % 2 = 0 := by
@@ -331,78 +264,62 @@ theorem OMA.lemA (k m : ℕ) (p : ℕ → ℕ × ℕ) (ε : ℕ) (hε : ε ≤ 1
     intro t ht
     have := (hj t ht).1
     omega
-  obtain ⟨F, hF⟩ : ∃ F : ℕ → ℕ × ℕ, F = fun s =>
-      if s < h then ((p (jt s)).1, (p (jt s)).2 / 2) else (R (s - h), B (s - h)) := ⟨_, rfl⟩
-  have F1 : ∀ s, s < h → (F s).1 = (p (jt s)).1 ∧ (F s).2 = (p (jt s)).2 / 2 := by
-    intro s hs
-    subst hF
-    dsimp only
-    rw [if_pos hs]
-    exact ⟨rfl, rfl⟩
-  have F2 : ∀ s, h ≤ s → (F s).1 = R (s - h) ∧ (F s).2 = B (s - h) := by
-    intro s hs
-    subst hF
-    have hn : ¬ s < h := by omega
-    dsimp only
-    rw [if_neg hn]
-    exact ⟨rfl, rfl⟩
-  have hmaps : ∀ s ∈ Finset.range (h + k),
-      F s ∈ (Finset.range (2 * k)) ×ˢ (Finset.range k) := by
-    intro s hs
-    rw [Finset.mem_range] at hs
-    rw [Finset.mem_product, Finset.mem_range, Finset.mem_range]
-    rcases Nat.lt_or_ge s h with c | c
-    · obtain ⟨f1, f2⟩ := F1 s c
-      have := hb (jt s) (jlt s c)
+  -- Each pair of rows contributes a missing slot. Count the edge
+  -- representatives in the complement of those k slots.
+  let gap := fun a => (R a, B a)
+  let board := Finset.range (2*k) ×ˢ Finset.range k
+  have gaps : (Finset.range k).image gap ⊆ board := by
+    simp only [Finset.image_subset_iff, Finset.mem_range, board, Finset.mem_product, gap]
+    intro a ha
+    obtain ⟨hr,hb',_⟩ := hRB a ha
+    omega
+  have distinct : Set.InjOn gap (Finset.range k : Set ℕ) := by
+    intro a ha b hb' e
+    exact (hRB a (Finset.mem_range.mp ha)).1.symm.trans
+      ((congrArg (fun x : ℕ × ℕ => x.1/2) e).trans (hRB b (Finset.mem_range.mp hb')).1)
+  let slot := fun t => ((p (jt t)).1, (p (jt t)).2 / 2)
+  have within : ∀ t ∈ Finset.range h, slot t ∈ board \ (Finset.range k).image gap := by
+    intro t ht
+    rw [Finset.mem_range] at ht
+    refine Finset.mem_sdiff.mpr ⟨?_, ?_⟩
+    · simp only [board, Finset.mem_product, slot, Finset.mem_range]
+      have := hb _ (jlt t ht)
       omega
-    · obtain ⟨f1, f2⟩ := F2 s c
-      obtain ⟨hr, hBa, _, _⟩ := hRB (s - h) (by omega)
-      omega
-  have hinjF : Set.InjOn F (Finset.range (h + k) : Set ℕ) := by
-    intro s hs u hu heq
-    rw [Finset.mem_coe, Finset.mem_range] at hs hu
-    have q1 : (F s).1 = (F u).1 := by rw [heq]
-    have q2 : (F s).2 = (F u).2 := by rw [heq]
-    rcases Nat.lt_or_ge s h with c | c <;> rcases Nat.lt_or_ge u h with d | d
-    · obtain ⟨f1, f2⟩ := F1 s c
-      obtain ⟨g1, g2⟩ := F1 u d
-      have a1 := hj s c
-      have a2 := hj u d
-      have := hinj (jt s) (jt u) (jlt s c) (jlt u d) (by omega) (by omega)
-      omega
-    · obtain ⟨f1, f2⟩ := F1 s c
-      obtain ⟨g1, g2⟩ := F2 u d
-      have a1 := hj s c
-      exact (K2 (u - h) (by omega) s c ⟨by omega, by omega⟩).elim
-    · obtain ⟨f1, f2⟩ := F2 s c
-      obtain ⟨g1, g2⟩ := F1 u d
-      have a2 := hj u d
-      exact (K2 (s - h) (by omega) u d ⟨by omega, by omega⟩).elim
-    · obtain ⟨f1, f2⟩ := F2 s c
-      obtain ⟨g1, g2⟩ := F2 u d
-      have r1 := (hRB (s - h) (by omega)).1
-      have r2 := (hRB (u - h) (by omega)).1
-      omega
-  have hcard := Finset.card_le_card_of_injOn F hmaps hinjF
-  rw [Finset.card_range, Finset.card_product, Finset.card_range, Finset.card_range] at hcard
-  have e2 : 2 * k * k = 2 * (k * k) := by ring
-  rw [e2] at hcard
+    · intro hit
+      obtain ⟨a,ha,e⟩ := Finset.mem_image.mp hit
+      simp only [slot,gap,Prod.mk.injEq] at e
+      have := (hj t ht).2
+      exact K2 a (Finset.mem_range.mp ha) t ht ⟨e.1.symm, by omega⟩
+  have unique : Set.InjOn slot (Finset.range h : Set ℕ) := by
+    intro t ht u hu e
+    simp only [Finset.mem_coe, Finset.mem_range] at ht hu
+    simp only [slot,Prod.mk.injEq] at e
+    have a := hj t ht
+    have b := hj u hu
+    have := hinj _ _ (jlt t ht) (jlt u hu) e.1 (by omega)
+    omega
+  have size := Finset.card_le_card_of_injOn slot within unique
+  rw [Finset.card_range, Finset.card_sdiff_of_subset gaps, Finset.card_image_of_injOn distinct,
+    Finset.card_range] at size
+  simp only [board, Finset.card_product, Finset.card_range, mul_assoc] at size
+  have := Nat.le_mul_self k
   omega
 
-theorem OMA.even_ub (k m : ℕ) (p : ℕ → ℕ × ℕ)
+
+theorem OMA.even_ub (k m : ℕ) (p : ℕ → Cell)
     (hb : ∀ i, i < m → (p i).1 < 2 * k ∧ (p i).2 < 2 * k)
     (hinj : ∀ i j, i < m → j < m → (p i).1 = (p j).1 → (p i).2 = (p j).2 → i = j)
     (halt : ∀ i, i + 2 < m →
-      (OMA.Vs (p i) (p (i + 1)) ∧ OMA.Hs (p (i + 1)) (p (i + 1 + 1))) ∨
-      (OMA.Hs (p i) (p (i + 1)) ∧ OMA.Vs (p (i + 1)) (p (i + 1 + 1)))) :
+      (VStep (p i) (p (i + 1)) ∧ HStep (p (i + 1)) (p (i + 1 + 1))) ∨
+      (HStep (p i) (p (i + 1)) ∧ VStep (p (i + 1)) (p (i + 1 + 1)))) :
     m + 2 * k ≤ 4 * (k * k) + 2 := by
   rcases Nat.lt_or_ge m 3 with hm | hm
   · have := Nat.le_mul_self k
     omega
   · obtain ⟨ε, hε, hH, hV⟩ := OMA.types m p hm halt
-    rcases OMA.lemB k m p hinj with hR | hR
-    · exact OMA.lemA k m p ε hε hb hinj hH hV hR
-    · refine OMA.lemA k m (fun i => ((p i).2, (p i).1)) (1 - ε) (by omega) ?_ ?_ ?_ ?_ hR
+    rcases OMA.missing_edges k m p hinj with hR | hR
+    · exact OMA.edge_bound k m p ε hε hb hinj hH hV hR
+    · refine OMA.edge_bound k m (fun i => ((p i).2, (p i).1)) (1 - ε) (by omega) ?_ ?_ ?_ ?_ hR
       · intro i hi
         exact ⟨(hb i hi).2, (hb i hi).1⟩
       · intro i j hi hj h1 h2
@@ -412,12 +329,12 @@ theorem OMA.even_ub (k m : ℕ) (p : ℕ → ℕ × ℕ)
       · intro i hi he
         exact hH i hi (by omega)
 
-theorem OMA.odd_ub (k m : ℕ) (p : ℕ → ℕ × ℕ) (h0 : p 0 = (0, 0))
+theorem OMA.odd_ub (k m : ℕ) (p : ℕ → Cell) (h0 : p 0 = (0, 0))
     (hb : ∀ i, i < m → (p i).1 < 2 * k + 1 ∧ (p i).2 < 2 * k + 1)
     (hinj : ∀ i j, i < m → j < m → (p i).1 = (p j).1 → (p i).2 = (p j).2 → i = j)
     (halt : ∀ i, i + 2 < m →
-      (OMA.Vs (p i) (p (i + 1)) ∧ OMA.Hs (p (i + 1)) (p (i + 1 + 1))) ∨
-      (OMA.Hs (p i) (p (i + 1)) ∧ OMA.Vs (p (i + 1)) (p (i + 1 + 1)))) :
+      (VStep (p i) (p (i + 1)) ∧ HStep (p (i + 1)) (p (i + 1 + 1))) ∨
+      (HStep (p i) (p (i + 1)) ∧ VStep (p (i + 1)) (p (i + 1 + 1)))) :
     m ≤ 4 * (k * k) + 2 := by
   by_contra hlt
   have hlt2 : 4 * (k * k) + 2 < m := by omega
@@ -429,48 +346,37 @@ theorem OMA.odd_ub (k m : ℕ) (p : ℕ → ℕ × ℕ) (h0 : p 0 = (0, 0))
       intro hs
       have ihh := ih (by omega)
       have a := halt (2 * s) (by omega)
-      simp only [OMA.Vs, OMA.Hs] at a
+      simp only [VStep, HStep, Step] at a
       have e : 2 * (s + 1) = 2 * s + 1 + 1 := by ring
       rw [e]
       omega
-  obtain ⟨f, hf⟩ : ∃ f : ℕ → ℕ × ℕ, f = fun t =>
-      ((p (4 * t + 2)).1 / 2, (p (4 * t + 2)).2 / 2) := ⟨_, rfl⟩
-  have f1 : ∀ t, (f t).1 = (p (4 * t + 2)).1 / 2 ∧ (f t).2 = (p (4 * t + 2)).2 / 2 := by
-    intro t
-    subst hf
-    exact ⟨rfl, rfl⟩
-  have podd : ∀ t, t < k * k + 1 → 4 * t + 2 < m ∧ (p (4 * t + 2)).1 % 2 = 1 ∧
-      (p (4 * t + 2)).2 % 2 = 1 := by
+  -- The positions 4t+2 have both coordinates odd. Halving them
+  -- embeds their indices in a k by k board.
+  have odd (t : ℕ) (ht : t < k*k+1) :
+      4*t+2 < m ∧ (p (4*t+2)).1 % 2 = 1 ∧ (p (4*t+2)).2 % 2 = 1 := by
+    have := par (2*t+1) (by omega)
+    rw [show 2*(2*t+1) = 4*t+2 by omega] at this
+    omega
+  let f := fun t => ((p (4*t+2)).1/2, (p (4*t+2)).2/2)
+  have maps : ∀ t ∈ Finset.range (k*k+1), f t ∈ Finset.range k ×ˢ Finset.range k := by
+    simp only [Finset.mem_range, Finset.mem_product, f]
     intro t ht
-    have h1 := par (2 * t + 1) (by omega)
-    have e : 2 * (2 * t + 1) = 4 * t + 2 := by ring
-    rw [e] at h1
+    have o := odd t ht
+    have := hb _ o.1
     omega
-  have hmaps : ∀ t ∈ Finset.range (k * k + 1),
-      f t ∈ (Finset.range k) ×ˢ (Finset.range k) := by
-    intro t ht
-    rw [Finset.mem_range] at ht
-    rw [Finset.mem_product, Finset.mem_range, Finset.mem_range]
-    obtain ⟨g1, g2⟩ := f1 t
-    obtain ⟨o1, o2, o3⟩ := podd t ht
-    have h2 := hb (4 * t + 2) o1
+  have inj : Set.InjOn f (Finset.range (k*k+1) : Set ℕ) := by
+    intro t ht u hu eq
+    simp only [f,Prod.mk.injEq] at eq
+    have a := odd t (Finset.mem_range.mp ht)
+    have b := odd u (Finset.mem_range.mp hu)
+    have := hinj _ _ a.1 b.1 (by omega) (by omega)
     omega
-  have hinjF : Set.InjOn f (Finset.range (k * k + 1) : Set ℕ) := by
-    intro t ht u hu heq
-    rw [Finset.mem_coe, Finset.mem_range] at ht hu
-    have q1 : (f t).1 = (f u).1 := by rw [heq]
-    have q2 : (f t).2 = (f u).2 := by rw [heq]
-    obtain ⟨g1, g2⟩ := f1 t
-    obtain ⟨g3, g4⟩ := f1 u
-    obtain ⟨o1, o2, o3⟩ := podd t ht
-    obtain ⟨o4, o5, o6⟩ := podd u hu
-    have := hinj (4 * t + 2) (4 * u + 2) o1 o4 (by omega) (by omega)
-    omega
-  have hcard := Finset.card_le_card_of_injOn f hmaps hinjF
-  rw [Finset.card_range, Finset.card_product, Finset.card_range] at hcard
+  have h := Finset.card_le_card_of_injOn f maps inj
+  simp only [Finset.card_range, Finset.card_product] at h
   omega
 
-theorem OMA.one_ub (m : ℕ) (p : ℕ → ℕ × ℕ)
+
+theorem OMA.one_ub (m : ℕ) (p : ℕ → Cell)
     (hb : ∀ i, i < m → (p i).1 < 1 ∧ (p i).2 < 1)
     (hinj : ∀ i j, i < m → j < m → (p i).1 = (p j).1 → (p i).2 = (p j).2 → i = j) :
     m ≤ 1 := by
@@ -480,13 +386,9 @@ theorem OMA.one_ub (m : ℕ) (p : ℕ → ℕ × ℕ)
   have := hinj 0 1 (by omega) (by omega) (by omega) (by omega)
   omega
 
-theorem OMA.good_one : OMA.Good 1 1 :=
-  ⟨fun _ => (0, 0), rfl, fun i hi => ⟨by norm_num, by norm_num⟩,
-    fun i j hi hj _ _ => by omega, fun i hi => absurd hi (by omega)⟩
-
 theorem OMA.wf_even (k : ℕ) (_hk : 1 ≤ k) :
-    OMA.S_oeis_a157616.wf (2 * k) + 2 * k = 4 * (k * k) + 2 := by
-  unfold OMA.S_oeis_a157616.wf
+    wf (2 * k) + 2 * k = 4 * (k * k) + 2 := by
+  unfold wf
   rw [if_neg (by omega), if_pos (by omega)]
   have h1 : (2 * k) ^ 2 = 4 * (k * k) := by ring
   have h2 : k ≤ k * k := Nat.le_mul_self k
@@ -494,8 +396,8 @@ theorem OMA.wf_even (k : ℕ) (_hk : 1 ≤ k) :
   omega
 
 theorem OMA.wf_odd (k : ℕ) (_hk : 1 ≤ k) :
-    OMA.S_oeis_a157616.wf (2 * k + 1) = 4 * (k * k) + 2 := by
-  unfold OMA.S_oeis_a157616.wf
+    wf (2 * k + 1) = 4 * (k * k) + 2 := by
+  unfold wf
   rw [if_neg (by omega), if_neg (by omega)]
   have h1 : (2 * k + 1) ^ 2 = 4 * (k * k) + 4 * k + 1 := by ring
   have h2 : k ≤ k * k := Nat.le_mul_self k
@@ -504,42 +406,17 @@ theorem OMA.wf_odd (k : ℕ) (_hk : 1 ≤ k) :
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a157616.main := by
   intro n hn
-  obtain ⟨k, hk⟩ : ∃ k, n = 2 * k ∨ n = 2 * k + 1 := ⟨n / 2, by omega⟩
+  refine ⟨OMA.good_covers _ _ (OMA.construct n hn), ?_⟩
+  rintro m ⟨p, h0, hb, inj, _, alt⟩
+  have hi := fun i j h g x y => inj i h j g (Prod.ext x y)
+  by_cases h : n = 1
+  · subst n
+    exact OMA.one_ub m p hb hi
+  obtain ⟨k, hk⟩ : ∃ k, n = 2*k ∨ n = 2*k+1 := ⟨n/2, by omega⟩
   rcases hk with rfl | rfl
-  · obtain ⟨j, rfl⟩ : ∃ j, k = j + 1 := ⟨k - 1, by omega⟩
-    have hw := OMA.wf_even (j + 1) (by omega)
-    constructor
-    · obtain ⟨m, hm, hmk⟩ := OMA.good_even j
-      have e : OMA.S_oeis_a157616.wf (2 * (j + 1)) = m := by omega
-      show OMA.S_oeis_a157616.CoversFromCorner (2 * (j + 1))
-        (OMA.S_oeis_a157616.wf (2 * (j + 1)))
-      rw [e]
-      exact OMA.good_covers _ _ hm
-    · rintro m ⟨p, h0, hb, hinj, hstep, halt⟩
-      have := OMA.even_ub (j + 1) m p (fun i hi => hb i hi)
-        (fun i i2 hi hi2 h1 h2 => hinj i hi i2 hi2 (Prod.ext h1 h2)) (fun i hi => halt i hi)
-      omega
-  · rcases Nat.eq_zero_or_pos k with rfl | hk1
-    · have e1 : OMA.S_oeis_a157616.wf (2 * 0 + 1) = 1 := by
-        norm_num [OMA.S_oeis_a157616.wf]
-      constructor
-      · show OMA.S_oeis_a157616.CoversFromCorner (2 * 0 + 1)
-          (OMA.S_oeis_a157616.wf (2 * 0 + 1))
-        rw [e1]
-        exact OMA.good_covers _ _ OMA.good_one
-      · rintro m ⟨p, h0, hb, hinj, hstep, halt⟩
-        rw [e1]
-        exact OMA.one_ub m p (fun i hi => hb i hi)
-          (fun i i2 hi hi2 h1 h2 => hinj i hi i2 hi2 (Prod.ext h1 h2))
-    · obtain ⟨j, rfl⟩ : ∃ j, k = j + 1 := ⟨k - 1, by omega⟩
-      have hw := OMA.wf_odd (j + 1) (by omega)
-      constructor
-      · show OMA.S_oeis_a157616.CoversFromCorner (2 * (j + 1) + 1)
-          (OMA.S_oeis_a157616.wf (2 * (j + 1) + 1))
-        rw [hw]
-        exact OMA.good_covers _ _ (OMA.good_odd j)
-      · rintro m ⟨p, h0, hb, hinj, hstep, halt⟩
-        have := OMA.odd_ub (j + 1) m p h0 (fun i hi => hb i hi)
-          (fun i i2 hi hi2 h1 h2 => hinj i hi i2 hi2 (Prod.ext h1 h2)) (fun i hi => halt i hi)
-        rw [hw]
-        exact this
+  · have len := OMA.wf_even k (by omega)
+    have := OMA.even_ub k m p hb hi alt
+    omega
+  · rw [OMA.wf_odd k (by omega)]
+    exact OMA.odd_ub k m p h0 hb hi alt
+

@@ -91,8 +91,6 @@ theorem K_pow_surjective (n : ℕ) (hn : n ≠ 0) :
   apply Subtype.ext
   exact hz
 
-private instance K_rootable : RootableBy K ℕ := rootableByOfPowLeftSurj K ℕ (fun {n} hn => K_pow_surjective n hn)
-
 omit [Carrier] in
 
 private def DiscreteE := Multiplicative E deriving CommGroup
@@ -168,9 +166,6 @@ private def scaleE (a : E) : DiscreteE →ₜ* DiscreteE where
 
 private def scalar (a : E) (d : D) : D := d.comp (scaleE a)
 
-@[simp] theorem scalar_apply (a : E) (d : D) (z : DiscreteE) :
-    scalar a d z = d (Multiplicative.ofAdd (a * Multiplicative.toAdd z)) := rfl
-
 @[simp] theorem scalar_one (d : D) : scalar 1 d = d := by
   apply PontryaginDual.ext
   intro z
@@ -186,29 +181,7 @@ private def scalar (a : E) (d : D) : D := d.comp (scaleE a)
     d (Multiplicative.ofAdd ((a * b) * Multiplicative.toAdd z))
   rw [mul_left_comm, ← mul_assoc]
 
-@[simp] theorem scalar_add (a b : E) (d : D) :
-    scalar (a + b) d = scalar a d * scalar b d := by
-  apply PontryaginDual.ext
-  intro z
-  change d (Multiplicative.ofAdd ((a + b) * Multiplicative.toAdd z)) = _
-  rw [add_mul]
-  exact map_mul d _ _
-
-@[simp] theorem scalar_j (a : E) (ξ : ℂ) :
-    scalar a (j ξ) = j (conj (a : ℂ) * ξ) := by
-  apply PontryaginDual.ext
-  intro z
-  change Circle.exp (inner ℝ ξ ((a : ℂ) * embed z)) = _
-  rw [j_apply]
-  congr 1
-  simp only [Complex.inner, map_mul, starRingEnd_self_apply]
-  congr 1
-  ring
-
 private def kCoeff (u : K) : E := ⟨(u.val : ℂ), u.property⟩
-
-@[simp] theorem kCoeff_one : kCoeff 1 = 1 := rfl
-@[simp] theorem kCoeff_mul (u v : K) : kCoeff (u * v) = kCoeff u * kCoeff v := rfl
 
 private instance : MulAction K D where
   smul u d := scalar (kCoeff u) d
@@ -219,23 +192,9 @@ omit [Carrier] in
 
 private def imagUnit : E := ⟨Complex.I, Carrier.I_mem⟩
 
-@[simp] theorem coe_imagUnit : (imagUnit : ℂ) = Complex.I := rfl
-
 @[simp] theorem j_neg (ξ : ℂ) : j (-ξ) = (j ξ)⁻¹ :=
   map_inv jHom (Multiplicative.ofAdd ξ)
 
-@[simp] theorem j_sub (ξ η : ℂ) : j (ξ - η) = j ξ / j η := by
-  rw [sub_eq_add_neg, j_add, j_neg, div_eq_mul_inv]
-
-@[simp] theorem kCoeff_inv (u : K) : kCoeff u⁻¹ = (kCoeff u)⁻¹ := by
-  apply Subtype.ext
-  change ((u.val)⁻¹ : Circle).val = (u.val : ℂ)⁻¹
-  exact Circle.coe_inv u.val
-
-@[simp] theorem kCoeff_ne_zero (u : K) : kCoeff u ≠ 0 := by
-  intro h
-  have hz : (u.val : ℂ) = 0 := congrArg (fun x : E => (x : ℂ)) h
-  exact u.val.coe_ne_zero hz
 end PlaneFiveColor.Spectral
 end
 end ParishOrth
@@ -256,7 +215,6 @@ variable {A H : Type*} [AddCommGroup A]
   [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
   (U : Multiplicative A →* unitary (H →L[ℂ] H))
 private def op (a : A) : H →L[ℂ] H := U (Multiplicative.ofAdd a)
-@[simp] lemma op_zero (v : H) : op U 0 v = v := by simp [op]
 lemma norm_op (a : A) (v : H) : ‖op U a v‖ = ‖v‖ := Unitary.norm_map _ _
 lemma dist_op (a : A) (v w : H) : dist (op U a v) (op U a w) = dist v w := by
   simp only [dist_eq_norm,← map_sub,norm_op]
@@ -383,8 +341,6 @@ variable {G H : Type*} [CommGroup G]
   (U : G →* unitary (H →L[ℂ] H))
 private abbrev algebra : StarSubalgebra ℂ (H →L[ℂ] H) :=
   (StarAlgebra.adjoin ℂ (Set.range (fun g => (U g : H →L[ℂ] H)))).topologicalClosure
-private instance algebra_closed : IsClosed (algebra U : Set (H →L[ℂ] H)) :=
-  StarSubalgebra.isClosed_topologicalClosure _
 set_option synthInstance.maxHeartbeats 80000 in
 lemma adjoin_comm : IsMulCommutative (StarAlgebra.adjoin ℂ (Set.range (fun g => (U g : H →L[ℂ] H)))) := by
   apply StarAlgebra.isMulCommutative_adjoin
@@ -395,10 +351,6 @@ lemma adjoin_comm : IsMulCommutative (StarAlgebra.adjoin ℂ (Set.range (fun g =
     change ((U left * (U right)⁻¹ : unitary _) : H →L[ℂ] H) = (((U right)⁻¹ * U left : unitary _) : H →L[ℂ] H)
     rw [← map_inv,← map_mul,← map_mul,mul_comm]
 open scoped IsMulCommutative in
-private instance algebra_commRing : CommRing (algebra U) :=
-  let := adjoin_comm U
-  StarSubalgebra.commRingTopologicalClosure _ mul_comm
-private instance algebra_commCStar : CommCStarAlgebra (algebra U) where
 
 private def generator (g : G) : algebra U :=
   ⟨U g,StarSubalgebra.le_topologicalClosure _ (StarAlgebra.subset_adjoin ℂ _ (Set.mem_range_self g))⟩
@@ -493,11 +445,6 @@ open scoped ENNReal BigOperators
 namespace PlaneFiveColor.Spectral
 variable [Carrier]
 
-private instance dualPolishSpace : PolishSpace D := by
-  have : TopologicalSpace.SeparableSpace (DiscreteE → Circle) := inferInstance
-  have : TopologicalSpace.IsCompletelyMetrizableSpace (DiscreteE → Circle) := inferInstance
-  exact ContinuousMonoidHom.isClosedEmbedding_coe.polishSpace
-
 local instance : MeasurableSpace Circle := borel Circle
 local instance : BorelSpace Circle := ⟨rfl⟩
 
@@ -547,20 +494,14 @@ lemma norm_le_bound (f : Func X) (x : X) : ‖f x‖ ≤ bound f := f.property.2
 lemma ext {f g : Func X} (h : ∀ x, f x = g x) : f = g := Subtype.ext (funext h)
 @[simp] lemma add_apply (f g : Func X) (x : X) : (f+g) x = f x + g x := rfl
 @[simp] lemma mul_apply (f g : Func X) (x : X) : (f*g) x = f x * g x := rfl
-@[simp] lemma sub_apply (f g : Func X) (x : X) : (f-g) x = f x - g x := rfl
-@[simp] lemma zero_apply (x : X) : (0 : Func X) x = 0 := rfl
 @[simp] lemma one_apply (x : X) : (1 : Func X) x = 1 := rfl
 @[simp] lemma smul_apply (c : ℂ) (f : Func X) (x : X) : (c • f) x = c * f x := rfl
-@[simp] lemma real_smul_apply (c : ℝ) (f : Func X) (x : X) : (c • f) x = c • f x := rfl
 
 private def bmConj (f : Func X) : Func X :=
   ⟨fun x => star (f x), continuous_star.measurable.comp (measurable f), bound f, fun x => by simpa using norm_le_bound f x⟩
-@[simp] lemma conj_apply (f : Func X) (x : X) : bmConj f x = star (f x) := rfl
 
 private def comp {Y : Type*} [MeasurableSpace Y] (f : Func Y) (q : X → Y) (hq : Measurable q) : Func X :=
   ⟨fun x => f (q x), (measurable f).comp hq, bound f, fun x => norm_le_bound f (q x)⟩
-@[simp] lemma comp_apply {Y : Type*} [MeasurableSpace Y]
-    (f : Func Y) (q : X → Y) (hq : Measurable q) (x : X) : comp f q hq x = f (q x) := rfl
 
 variable (μ : Measure X) [IsFiniteMeasure μ]
 
@@ -710,7 +651,6 @@ variable {X H : Type*} [TopologicalSpace X] [CompactSpace X] [T2Space X]
 private def boundedCM (f : C(X,ℂ)) : Func X :=
   ⟨f,f.continuous.measurable,‖f‖₊,fun x => ContinuousMap.norm_coe_le_norm f x⟩
 omit [T2Space X] in
-@[simp] lemma boundedCM_apply (f : C(X,ℂ)) (x : X) : boundedCM f x = f x := rfl
 omit [T2Space X] in
 lemma boundedCM_toLp (μ : Measure X) [IsFiniteMeasure μ] (f : C(X,ℂ)) :
     l2 μ (boundedCM f) = ContinuousMap.toLp 2 μ ℂ f := by

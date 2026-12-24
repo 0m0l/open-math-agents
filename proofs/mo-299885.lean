@@ -1,495 +1,260 @@
 import OMAStatements.S_mo_299885
 
-open OMA.S_mo_299885
-
-namespace OMA.P_mo_299885
-
-open CategoryTheory Limits AlgebraicGeometry
+open CategoryTheory Limits AlgebraicGeometry OMA.S_mo_299885
 
 noncomputable section
+namespace OMAH
 
+noncomputable local instance lineGrading' (R : Type*) [CommRing R] :
+    GradedAlgebra (MvPolynomial.homogeneousSubmodule (Fin 2) R) :=
+  MvPolynomial.gradedAlgebra
+
+abbrev P := MvPolynomial (Fin 2) R
 abbrev 𝒜 := projectiveLineGrading R
 
-local instance : GradedAlgebra 𝒜 := MvPolynomial.gradedAlgebra
+lemma y_deg : (MvPolynomial.X 1 : P) ∈ 𝒜 1 := MvPolynomial.isHomogeneous_X R 1
 
-abbrev X0 : MvPolynomial (Fin 2) R := MvPolynomial.X 0
+abbrev AwY := HomogeneousLocalization.Away 𝒜 (MvPolynomial.X 1 : P)
 
-abbrev X1 : MvPolynomial (Fin 2) R := MvPolynomial.X 1
+noncomputable def evP {T : Type} [CommRing T] (φ : R →+* T) (s : T) : P →+* T :=
+  MvPolynomial.eval₂Hom φ ![s, 1]
 
-lemma hX0 : X0 ∈ 𝒜 1 := MvPolynomial.isHomogeneous_X R 0
+noncomputable def ev {T : Type} [CommRing T] (φ : R →+* T) (s : T) : AwY →+* T :=
+  (IsLocalization.Away.lift (S := Localization.Away (MvPolynomial.X 1 : P)) (MvPolynomial.X 1 : P)
+    (g := evP φ s) (by simp [evP])).comp (algebraMap AwY (Localization.Away (MvPolynomial.X 1 : P)))
 
-lemma hX1 : X1 ∈ 𝒜 1 := MvPolynomial.isHomogeneous_X R 1
+lemma ev_apply_val {T : Type} [CommRing T] (φ : R →+* T) (s : T) (a : AwY) :
+    ev φ s a = IsLocalization.Away.lift (S := Localization.Away (MvPolynomial.X 1 : P)) (MvPolynomial.X 1 : P)
+    (g := evP φ s) (by simp [evP]) a.val := rfl
 
-abbrev A0 := HomogeneousLocalization.Away 𝒜 X0
+abbrev Loc := Localization.Away (MvPolynomial.X 1 : P)
 
-def u : Spec (.of A0) ⟶ Proj 𝒜 :=
-  Proj.awayι 𝒜 X0 hX0 Nat.zero_lt_one
+lemma liftL_natural {T T' : Type} [CommRing T] [CommRing T'] (φ : R →+* T) (s : T) (g : T →+* T') :
+    g.comp (IsLocalization.Away.lift (S := Loc) (MvPolynomial.X 1 : P) (g := evP φ s) (by simp [evP])) =
+    IsLocalization.Away.lift (S := Loc) (MvPolynomial.X 1 : P) (g := evP (g.comp φ) (g s)) (by simp [evP]) := by
+  apply IsLocalization.ringHom_ext (Submonoid.powers (MvPolynomial.X 1 : P))
+  rw [RingHom.comp_assoc, IsLocalization.Away.lift_comp, IsLocalization.Away.lift_comp]
+  apply MvPolynomial.ringHom_ext
+  · intro r; simp [evP]
+  · intro i; fin_cases i <;> simp [evP]
 
-def ev (r : R) : MvPolynomial (Fin 2) R →+* R :=
-  MvPolynomial.eval ![1, r]
+lemma ev_natural {T T' : Type} [CommRing T] [CommRing T'] (φ : R →+* T) (s : T) (g : T →+* T') :
+    g.comp (ev φ s) = ev (g.comp φ) (g s) := by
+  unfold ev; rw [← RingHom.comp_assoc, liftL_natural]
 
-lemma ev_X0 (r : R) : ev r X0 = 1 := by
-  simp [ev, X0]
+lemma x_deg : (MvPolynomial.X 0 : P) ∈ 𝒜 (1 • 1) := by
+  simpa using MvPolynomial.isHomogeneous_X R 0
 
-lemma ev_X1 (r : R) : ev r X1 = r := by
-  simp [ev, X1]
+def u : AwY := HomogeneousLocalization.Away.mk 𝒜 y_deg 1 (MvPolynomial.X 0) x_deg
 
-lemma ev_C (r a : R) : ev r (MvPolynomial.C a) = a := by
-  simp [ev]
+lemma ev_u {T : Type} [CommRing T] (φ : R →+* T) (s : T) : ev φ s u = s := by
+  rw [ev_apply_val, u, HomogeneousLocalization.Away.val_mk, Localization.mk_eq_mk',
+    IsLocalization.Away.lift, IsLocalization.lift_mk'_spec]
+  simp [evP]
 
-def locEval (r : R) : Localization.Away X0 →+* R :=
-  IsLocalization.Away.lift (x := X0) (g := ev r) (by rw [ev_X0]; exact isUnit_one)
+lemma fromZero_val (c : 𝒜 0) :
+    (HomogeneousLocalization.fromZeroRingHom 𝒜 (Submonoid.powers (MvPolynomial.X 1 : P)) c).val =
+      algebraMap P Loc c := by
+  rw [← Localization.mk_one_eq_algebraMap]; rfl
 
-lemma locEval_algebraMap (r : R) (p : MvPolynomial (Fin 2) R) :
-    locEval r (algebraMap (MvPolynomial (Fin 2) R) (Localization.Away X0) p) = ev r p :=
-  IsLocalization.Away.lift_eq (x := X0) (g := ev r) (by rw [ev_X0]; exact isUnit_one) p
+lemma ev_fromZero {T : Type} [CommRing T] (φ : R →+* T) (s : T) :
+    (ev φ s).comp ((HomogeneousLocalization.fromZeroRingHom 𝒜 _).comp (lineConstants R).toRingHom) = φ := by
+  ext r
+  rw [RingHom.comp_apply, RingHom.comp_apply, ev_apply_val, fromZero_val, IsLocalization.Away.lift_eq]
+  show MvPolynomial.eval₂ φ ![s, 1] (MvPolynomial.C r) = φ r
+  simp
 
-def phi (r : R) : A0 →+* R :=
-  (locEval r).comp (algebraMap A0 (Localization.Away X0))
 
-lemma phi_fromZero (r a : R) :
-    phi r (HomogeneousLocalization.fromZeroRingHom 𝒜 (.powers X0) (lineConstants R a)) = a := by
-  change locEval r (Localization.mk (MvPolynomial.C a) 1) = a
-  rw [Localization.mk_one_eq_algebraMap, locEval_algebraMap, ev_C]
+abbrev S2 := R × R
 
-def T : A0 :=
-  HomogeneousLocalization.mk ⟨1, ⟨X1, hX1⟩, ⟨X0, hX0⟩, ⟨1, pow_one X0⟩⟩
+def ιY : Spec (.of AwY) ⟶ Proj 𝒜 := Proj.awayι 𝒜 (MvPolynomial.X 1 : P) y_deg one_pos
 
-lemma phi_T (r : R) : phi r T = r := by
-  have hmul : (algebraMap A0 (Localization.Away X0) T) *
-      algebraMap (MvPolynomial (Fin 2) R) (Localization.Away X0) X0 =
-      algebraMap (MvPolynomial (Fin 2) R) (Localization.Away X0) X1 := by
-    change Localization.mk X1 (⟨X0, Submonoid.mem_powers X0⟩ : Submonoid.powers X0) *
-      Localization.mk X0 1 = Localization.mk X1 1
-    rw [Localization.mk_mul, mul_one, Localization.mk_eq_mk_iff]
-    refine Localization.r_iff_exists.mpr ⟨1, ?_⟩
-    simp [mul_comm]
-  have h1 := congrArg (locEval r) hmul
-  rw [map_mul, locEval_algebraMap, locEval_algebraMap, ev_X0, ev_X1, mul_one] at h1
-  exact h1
-
-lemma constantCoeff_phi_X_eq (z : A0) :
-    PowerSeries.constantCoeff (phi PowerSeries.X z) =
-    PowerSeries.constantCoeff (phi 0 z) := by
-  have hloc : PowerSeries.constantCoeff.comp (locEval PowerSeries.X) =
-      PowerSeries.constantCoeff.comp (locEval 0) := by
-    apply IsLocalization.ringHom_ext (Submonoid.powers X0)
-    apply MvPolynomial.ringHom_ext
-    · intro a
-      simp [RingHom.comp_apply, locEval_algebraMap, ev_C]
-    · intro i
-      fin_cases i
-      · simp [RingHom.comp_apply, locEval_algebraMap, ev]
-      · simp [RingHom.comp_apply, locEval_algebraMap, ev]
-  exact RingHom.congr_fun hloc (algebraMap A0 (Localization.Away X0) z)
-
-def sigma (r : R) : Base ⟶ Proj 𝒜 :=
-  Spec.map (CommRingCat.ofHom (phi r)) ≫ u
-
-lemma sigma_comp_p (r : R) : sigma r ≫ projectiveLineOver R = 𝟙 Base := by
-  rw [sigma, u, projectiveLineOver, Category.assoc, Proj.awayι_toSpecZero_assoc,
-    ← Spec.map_comp, ← Spec.map_comp]
-  have hhom : CommRingCat.ofHom (lineConstants R).toRingHom ≫
-      CommRingCat.ofHom (HomogeneousLocalization.fromZeroRingHom 𝒜 (.powers X0)) ≫
-      CommRingCat.ofHom (phi r) = 𝟙 (CommRingCat.of R) := by
-    apply CommRingCat.hom_ext
-    apply RingHom.ext
-    intro a
-    exact phi_fromZero r a
-  rw [Category.assoc, hhom, Spec.map_id]
-
-lemma isSeparated_p : IsSeparated (projectiveLineOver R) := by
-  rw [projectiveLineOver]
-  haveI : IsIso (CommRingCat.ofHom (lineConstants R).toRingHom) := by
-    exact (lineConstants R).toCommRingCatIso.isIso_hom
-  infer_instance
-
-lemma isClosedImmersion_sigma (r : R) : IsClosedImmersion (sigma r) := by
-  haveI : IsSeparated (projectiveLineOver R) := isSeparated_p
-  haveI h1 : IsClosedImmersion
-      (pullback.lift (𝟙 Base) (sigma r) (Category.id_comp (sigma r ≫ projectiveLineOver R))) :=
-    inferInstance
-  haveI h2 : IsIso (sigma r ≫ projectiveLineOver R) := by
-    rw [sigma_comp_p]
-    infer_instance
-  have h3 : sigma r =
-      pullback.lift (𝟙 Base) (sigma r) (Category.id_comp (sigma r ≫ projectiveLineOver R)) ≫
-      pullback.snd (sigma r ≫ projectiveLineOver R) (projectiveLineOver R) :=
-    (pullback.lift_snd _ _ _).symm
-  rw [h3]
-  infer_instance
-
-def phi01 : A0 →+* R × R := (phi 0).prod (phi 1)
-
-def phi0X : A0 →+* R × R := (phi 0).prod (phi PowerSeries.X)
-
-def phi00 : A0 →+* R × R := (phi 0).prod (phi 0)
-
-def diagR : R →+* R × R := (RingHom.id R).prod (RingHom.id R)
-
-def iX : Spec (.of (R × R)) ⟶ Proj 𝒜 :=
-  Spec.map (CommRingCat.ofHom phi01) ≫ u
-
-def fMap : Spec (.of (R × R)) ⟶ Proj 𝒜 :=
-  Spec.map (CommRingCat.ofHom phi0X) ≫ u
-
-lemma phi_prod_comp_p (r1 r2 : R) :
-    Spec.map (CommRingCat.ofHom ((phi r1).prod (phi r2))) ≫ u ≫ projectiveLineOver R =
-    Spec.map (CommRingCat.ofHom diagR) := by
-  rw [u, projectiveLineOver, Proj.awayι_toSpecZero_assoc, ← Spec.map_comp, ← Spec.map_comp]
+lemma struct_eq {T : Type} [CommRing T] (φ : R →+* T) (s : T) :
+    Spec.map (CommRingCat.ofHom (ev φ s)) ≫ ιY ≫ projectiveLineOver R =
+      Spec.map (CommRingCat.ofHom φ) := by
+  unfold projectiveLineOver ιY
+  rw [← Category.assoc (Proj.awayι _ _ _ _), Proj.awayι_toSpecZero, ← Spec.map_comp, ← Spec.map_comp]
   congr 1
-  apply CommRingCat.hom_ext
-  apply RingHom.ext
-  intro a
-  apply Prod.ext
-  · exact phi_fromZero r1 a
-  · exact phi_fromZero r2 a
+  ext1
+  simp only [CommRingCat.hom_comp, CommRingCat.hom_ofHom]
+  exact ev_fromZero φ s
 
-lemma iX_comp_p : iX ≫ projectiveLineOver R = Spec.map (CommRingCat.ofHom diagR) := by
-  rw [iX, Category.assoc]
-  exact phi_prod_comp_p 0 1
+lemma ev_surj : Function.Surjective (ev (algebraMap R S2) ((0 : R), (1 : R))) := by
+  rintro ⟨a, b⟩
+  refine ⟨HomogeneousLocalization.fromZeroRingHom 𝒜 _ (lineConstants R a) +
+    HomogeneousLocalization.fromZeroRingHom 𝒜 _ (lineConstants R (b - a)) * u, ?_⟩
+  have h := fun r => congrArg (fun f => f r) (ev_fromZero (algebraMap R S2) ((0 : R), (1 : R)))
+  simp only [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe] at h
+  rw [map_add, map_mul, h, h, ev_u]
+  ext <;> simp
 
-lemma fMap_comp_p : fMap ≫ projectiveLineOver R = Spec.map (CommRingCat.ofHom diagR) := by
-  rw [fMap, Category.assoc]
-  exact phi_prod_comp_p 0 PowerSeries.X
+def iX : Spec (.of S2) ⟶ Proj 𝒜 :=
+  Spec.map (CommRingCat.ofHom (ev (algebraMap R S2) ((0 : R), (1 : R)))) ≫ ιY
 
-lemma phi01_surjective : Function.Surjective phi01 := by
-  intro ⟨a, b⟩
-  refine ⟨HomogeneousLocalization.fromZeroRingHom 𝒜 (.powers X0) (lineConstants R a) +
-    HomogeneousLocalization.fromZeroRingHom 𝒜 (.powers X0) (lineConstants R (b - a)) * T, ?_⟩
-  ext
-  · simp [phi01, phi_fromZero, phi_T]
-  · simp [phi01, phi_fromZero, phi_T]
+instance : IsClosedImmersion iX := by
+  haveI : IsClosedImmersion (Spec.map (CommRingCat.ofHom (ev (algebraMap R S2) ((0 : R), (1 : R))))) :=
+    IsClosedImmersion.spec_of_surjective _ ev_surj
+  haveI : IsPreimmersion iX := by unfold iX ιY; infer_instance
+  haveI : IsFinite (iX ≫ projectiveLineOver R) := by
+    rw [iX, Category.assoc, struct_eq, IsFinite.SpecMap_iff]
+    exact RingHom.finite_algebraMap.mpr inferInstance
+  haveI : UniversallyClosed iX := UniversallyClosed.of_comp_of_isSeparated iX (projectiveLineOver R)
+  exact IsClosedImmersion.of_isPreimmersion _ iX.isClosedMap.isClosed_range
 
-lemma fst_comp_iX :
-    Spec.map (CommRingCat.ofHom (RingHom.fst R R)) ≫ iX = sigma 0 := by
-  rw [iX, sigma, ← Category.assoc, ← Spec.map_comp]
+
+instance basePrime (p : Base) : (PrimeSpectrum.asIdeal (R := CommRingCat.of R) p).IsPrime :=
+  PrimeSpectrum.isPrime (R := CommRingCat.of R) p
+
+def ρ (p : Base) : R →+* Base.residueField p :=
+  (Scheme.Spec.residueFieldIso (.of R) p).inv.hom.comp
+    (algebraMap (CommRingCat.of R) (PrimeSpectrum.asIdeal (R := CommRingCat.of R) p).ResidueField)
+
+lemma ρ_spec (p : Base) : Spec.map (CommRingCat.ofHom (ρ p)) = Base.fromSpecResidueField p := by
+  rw [← Scheme.Spec.map_residueFieldIso_inv_eq_fromSpecResidueField, ← Spec.map_comp]
+  rfl
+
+lemma ρ_generic_inj : Function.Injective (ρ generic) := by
+  have h1 : Function.Injective (algebraMap (CommRingCat.of R)
+      (PrimeSpectrum.asIdeal (R := CommRingCat.of R) generic).ResidueField) := by
+    rw [injective_iff_map_eq_zero]
+    intro a ha
+    rw [Ideal.algebraMap_residueField_eq_zero] at ha
+    exact ha
+  have h2 : Function.Injective (Scheme.Spec.residueFieldIso (.of R) generic).inv.hom :=
+    ((Scheme.Spec.residueFieldIso (.of R) generic).commRingCatIsoToRingEquiv.symm).injective
+  exact h2.comp h1
+
+lemma ρ_special_X : ρ special PowerSeries.X = 0 := by
+  have : algebraMap (CommRingCat.of R) (PrimeSpectrum.asIdeal (R := CommRingCat.of R) special).ResidueField PowerSeries.X = 0 := by
+    rw [Ideal.algebraMap_residueField_eq_zero]
+    show PowerSeries.X ∈ IsLocalRing.maximalIdeal R
+    rw [IsLocalRing.mem_maximalIdeal, mem_nonunits_iff, PowerSeries.isUnit_iff_constantCoeff]
+    simp
+  simp [ρ, this]
+
+lemma tensor_key {P' : Scheme} (p1 : P' ⟶ Spec (.of S2)) (p2 : P' ⟶ Spec (Base.residueField special))
+    (h : p1 ≫ Spec.map (CommRingCat.ofHom (algebraMap R S2)) = p2 ≫ Spec.map (CommRingCat.ofHom (ρ special))) :
+    p1 ≫ Spec.map (CommRingCat.ofHom (ev (algebraMap R S2) ((0 : R), PowerSeries.X))) =
+      p2 ≫ Spec.map (CommRingCat.ofHom (ev (ρ special) 0)) := by
+  letI : Algebra R (Base.residueField special) := (ρ special).toAlgebra
+  let l : P' ⟶ pullback (Spec.map (CommRingCat.ofHom (algebraMap R S2)))
+      (Spec.map (CommRingCat.ofHom (algebraMap R (Base.residueField special)))) := pullback.lift p1 p2 h
+  have hp1 : p1 = l ≫ pullback.fst _ _ := (pullback.lift_fst _ _ _).symm
+  have hp2 : p2 = l ≫ pullback.snd _ _ := (pullback.lift_snd _ _ _).symm
+  rw [hp1, hp2, ← pullbackSpecIso_hom_fst, ← pullbackSpecIso_hom_snd]
+  simp only [Category.assoc]
   congr 2
+  refine (Spec.map_comp _ _).symm.trans ((congrArg Spec.map ?_).trans (Spec.map_comp _ _))
+  ext1
+  change (Algebra.TensorProduct.includeLeftRingHom (R := R) (A := S2)
+      (B := Base.residueField special)).comp (ev (algebraMap R S2) ((0 : R), PowerSeries.X)) =
+    (Algebra.TensorProduct.includeRight (R := R) (A := S2) (B := Base.residueField special) :
+      Base.residueField special →+* _).comp (ev (ρ special) 0)
+  rw [ev_natural, ev_natural]
+  have hA : (Algebra.TensorProduct.includeLeftRingHom (R := R) (A := S2) (B := Base.residueField special)).comp
+      (algebraMap R S2) = (Algebra.TensorProduct.includeRight (R := R) (A := S2)
+        (B := Base.residueField special) : Base.residueField special →+* _).comp (ρ special) := by
+    ext r
+    exact ((Algebra.TensorProduct.includeLeft (R := R) (S := R) (A := S2)
+      (B := Base.residueField special)).commutes r).trans
+      ((Algebra.TensorProduct.includeRight (R := R) (A := S2)
+        (B := Base.residueField special)).commutes r).symm
+  have h0 : ((0 : R), (PowerSeries.X : R)) = algebraMap R S2 PowerSeries.X * ((0 : R), (1 : R)) := by
+    ext <;> simp
+  have hX : Algebra.TensorProduct.includeLeftRingHom (R := R) (A := S2) (B := Base.residueField special)
+      ((0 : R), (PowerSeries.X : R)) = 0 := by
+    rw [h0, map_mul, ← RingHom.comp_apply, hA, RingHom.comp_apply, ρ_special_X, map_zero, zero_mul]
+  rw [hX, map_zero]
+  congr 1
 
-lemma snd_comp_iX :
-    Spec.map (CommRingCat.ofHom (RingHom.snd R R)) ≫ iX = sigma 1 := by
-  rw [iX, sigma, ← Category.assoc, ← Spec.map_comp]
-  congr 2
+def fX : Spec (.of S2) ⟶ Proj 𝒜 :=
+  Spec.map (CommRingCat.ofHom (ev (algebraMap R S2) ((0 : R), PowerSeries.X))) ≫ ιY
 
-lemma fst_comp_fMap :
-    Spec.map (CommRingCat.ofHom (RingHom.fst R R)) ≫ fMap = sigma 0 := by
-  rw [fMap, sigma, ← Category.assoc, ← Spec.map_comp]
-  congr 2
+lemma gX : iX ≫ projectiveLineOver R = Spec.map (CommRingCat.ofHom (algebraMap R S2)) := by
+  rw [iX, Category.assoc, struct_eq]
 
-lemma snd_comp_fMap :
-    Spec.map (CommRingCat.ofHom (RingHom.snd R R)) ≫ fMap = sigma PowerSeries.X := by
-  rw [fMap, sigma, ← Category.assoc, ← Spec.map_comp]
-  congr 2
+lemma wX : fX ≫ (𝟙 _ ≫ projectiveLineOver R) = iX ≫ projectiveLineOver R := by
+  rw [Category.id_comp, fX, Category.assoc, struct_eq, gX]
 
-lemma primeSpectrum_prod_cover (q : PrimeSpectrum (R × R)) :
-    (∃ p : PrimeSpectrum R, PrimeSpectrum.comap (RingHom.fst R R) p = q) ∨
-    (∃ p : PrimeSpectrum R, PrimeSpectrum.comap (RingHom.snd R R) p = q) := by
-  have hmul : ((1 : R), (0 : R)) * ((0 : R), (1 : R)) ∈ q.asIdeal := by
-    have : ((1 : R), (0 : R)) * ((0 : R), (1 : R)) = (0 : R × R) := by ext <;> simp
-    rw [this]
-    exact q.asIdeal.zero_mem
-  rcases q.isPrime.mem_or_mem hmul with h10 | h01
-  · right
-    let J : Ideal R :=
-      { carrier := {y : R | (0, y) ∈ q.asIdeal}
-        add_mem' := fun {a b} ha hb => by
-          simpa using q.asIdeal.add_mem ha hb
-        zero_mem' := q.asIdeal.zero_mem
-        smul_mem' := fun c {y} hy => by
-          have := q.asIdeal.mul_mem_left (0, c) hy
-          simpa using this }
-    have hmem : ∀ z : R × R, z ∈ q.asIdeal ↔ z.2 ∈ J := by
-      intro ⟨x, y⟩
-      constructor
-      · intro hz
-        have h1 : (x, 0) ∈ q.asIdeal := by
-          have := q.asIdeal.mul_mem_left (x, 0) h10
-          simpa using this
-        have h2 := q.asIdeal.sub_mem hz h1
-        simpa [J] using h2
-      · intro hy
-        have h1 : (x, 0) ∈ q.asIdeal := by
-          have := q.asIdeal.mul_mem_left (x, 0) h10
-          simpa using this
-        have h2 := q.asIdeal.add_mem h1 hy
-        simpa using h2
-    have hprime : J.IsPrime := by
-      refine ⟨?_, ?_⟩
-      · intro htop
-        have h01 : ((0 : R), (1 : R)) ∈ q.asIdeal := by
-          have : (1 : R) ∈ J := htop ▸ Submodule.mem_top
-          exact this
-        have h11 : ((1 : R), (1 : R)) ∈ q.asIdeal := by
-          simpa using q.asIdeal.add_mem h10 h01
-        exact q.isPrime.ne_top (Ideal.eq_top_of_isUnit_mem _ h11 isUnit_one)
-      · intro a b hab
-        have : ((0 : R), a) * ((0 : R), b) ∈ q.asIdeal := by
-          simpa [J] using hab
-        exact q.isPrime.mem_or_mem this
-    refine ⟨⟨J, hprime⟩, ?_⟩
-    ext z
-    exact (hmem z).symm
-  · left
-    let J : Ideal R :=
-      { carrier := {x : R | (x, 0) ∈ q.asIdeal}
-        add_mem' := fun {a b} ha hb => by
-          simpa using q.asIdeal.add_mem ha hb
-        zero_mem' := q.asIdeal.zero_mem
-        smul_mem' := fun c {x} hx => by
-          have := q.asIdeal.mul_mem_left (c, 0) hx
-          simpa using this }
-    have hmem : ∀ z : R × R, z ∈ q.asIdeal ↔ z.1 ∈ J := by
-      intro ⟨x, y⟩
-      constructor
-      · intro hz
-        have h1 : (0, y) ∈ q.asIdeal := by
-          have := q.asIdeal.mul_mem_left (0, y) h01
-          simpa using this
-        have h2 := q.asIdeal.sub_mem hz h1
-        simpa [J] using h2
-      · intro hx
-        have h1 : (0, y) ∈ q.asIdeal := by
-          have := q.asIdeal.mul_mem_left (0, y) h01
-          simpa using this
-        have h2 := q.asIdeal.add_mem hx h1
-        simpa using h2
-    have hprime : J.IsPrime := by
-      refine ⟨?_, ?_⟩
-      · intro htop
-        have h10 : ((1 : R), (0 : R)) ∈ q.asIdeal := by
-          have : (1 : R) ∈ J := htop ▸ Submodule.mem_top
-          exact this
-        have h11 : ((1 : R), (1 : R)) ∈ q.asIdeal := by
-          simpa using q.asIdeal.add_mem h10 h01
-        exact q.isPrime.ne_top (Ideal.eq_top_of_isUnit_mem _ h11 isUnit_one)
-      · intro a b hab
-        have : (a, (0 : R)) * (b, (0 : R)) ∈ q.asIdeal := by
-          simpa [J] using hab
-        exact q.isPrime.mem_or_mem this
-    refine ⟨⟨J, hprime⟩, ?_⟩
-    ext z
-    exact (hmem z).symm
+lemma secX_cond (p : Base) (ψ : S2 →+* Base.residueField p) (hψ : ψ.comp (algebraMap R S2) = ρ p) :
+    Spec.map (CommRingCat.ofHom ψ) ≫ (iX ≫ projectiveLineOver R) =
+      𝟙 _ ≫ Base.fromSpecResidueField p := by
+  rw [gX, ← ρ_spec, ← Spec.map_comp, Category.id_comp, ← hψ]
+  rfl
 
-lemma range_iX_eq : Set.range iX = Set.range (sigma 0) ∪ Set.range (sigma 1) := by
-  ext y
-  constructor
-  · rintro ⟨q, rfl⟩
-    rcases primeSpectrum_prod_cover q with ⟨p, rfl⟩ | ⟨p, rfl⟩
-    · left
-      let p' : Base := p
-      refine ⟨p', ?_⟩
-      rw [← fst_comp_iX, Scheme.Hom.comp_apply]
-      rfl
-    · right
-      let p' : Base := p
-      refine ⟨p', ?_⟩
-      rw [← snd_comp_iX, Scheme.Hom.comp_apply]
-      rfl
-  · rintro (⟨p, rfl⟩ | ⟨p, rfl⟩)
-    · rw [← fst_comp_iX, Scheme.Hom.comp_apply]
-      exact ⟨_, rfl⟩
-    · rw [← snd_comp_iX, Scheme.Hom.comp_apply]
-      exact ⟨_, rfl⟩
+def secX (p : Base) (ψ : S2 →+* Base.residueField p) (hψ : ψ.comp (algebraMap R S2) = ρ p) :
+    Spec (Base.residueField p) ⟶ (iX ≫ projectiveLineOver R).fiber p :=
+  pullback.lift _ _ (secX_cond p ψ hψ)
 
-lemma isClosedImmersion_iX : IsClosedImmersion iX := by
-  haveI : IsClosedImmersion (Spec.map (CommRingCat.ofHom phi01)) :=
-    IsClosedImmersion.spec_of_surjective (CommRingCat.ofHom phi01) phi01_surjective
-  haveI : IsOpenImmersion u := by
-    unfold u
-    infer_instance
-  haveI : IsPreimmersion iX := IsPreimmersion.comp _ _
-  apply IsClosedImmersion.of_isPreimmersion
-  rw [range_iX_eq]
-  haveI := isClosedImmersion_sigma 0
-  haveI := isClosedImmersion_sigma 1
-  exact (sigma 0).isClosedEmbedding.isClosed_range.union
-    (sigma 1).isClosedEmbedding.isClosed_range
+lemma secX_snd (p : Base) (ψ : S2 →+* Base.residueField p) (hψ : ψ.comp (algebraMap R S2) = ρ p) :
+    secX p ψ hψ ≫ (iX ≫ projectiveLineOver R).fiberToSpecResidueField p = 𝟙 _ :=
+  pullback.lift_snd _ _ _
 
-lemma diagR_comp_fst : (RingHom.fst R R).comp diagR = RingHom.id R := rfl
+lemma secX_fst (p : Base) (ψ : S2 →+* Base.residueField p) (hψ : ψ.comp (algebraMap R S2) = ρ p) :
+    secX p ψ hψ ≫ (iX ≫ projectiveLineOver R).fiberι p = Spec.map (CommRingCat.ofHom ψ) :=
+  pullback.lift_fst _ _ _
 
-lemma diagR_comp_snd : (RingHom.snd R R).comp diagR = RingHom.id R := rfl
+instance : IsOpenImmersion ιY := by unfold ιY; infer_instance
 
-lemma fst_comp_g :
-    Spec.map (CommRingCat.ofHom (RingHom.fst R R)) ≫ (iX ≫ projectiveLineOver R) = 𝟙 Base := by
-  rw [iX_comp_p, ← Spec.map_comp]
-  have h : CommRingCat.ofHom diagR ≫ CommRingCat.ofHom (RingHom.fst R R) = 𝟙 _ := rfl
-  rw [h, Spec.map_id]
+lemma fiberMap_fst (p : Base) :
+    fiberMap wX p ≫ (𝟙 _ ≫ projectiveLineOver R).fiberι p =
+      (iX ≫ projectiveLineOver R).fiberι p ≫ fX :=
+  pullback.lift_fst _ _ _
 
-lemma snd_comp_g :
-    Spec.map (CommRingCat.ofHom (RingHom.snd R R)) ≫ (iX ≫ projectiveLineOver R) = 𝟙 Base := by
-  rw [iX_comp_p, ← Spec.map_comp]
-  have h : CommRingCat.ofHom diagR ≫ CommRingCat.ofHom (RingHom.snd R R) = 𝟙 _ := rfl
-  rw [h, Spec.map_id]
+lemma fiberMap_snd (p : Base) :
+    fiberMap wX p ≫ (𝟙 _ ≫ projectiveLineOver R).fiberToSpecResidueField p =
+      (iX ≫ projectiveLineOver R).fiberToSpecResidueField p :=
+  pullback.lift_snd _ _ _
 
-lemma X_mem_special : (PowerSeries.X : R) ∈ special.asIdeal := by
-  change (PowerSeries.X : R) ∈ IsLocalRing.maximalIdeal R
-  rw [IsLocalRing.mem_maximalIdeal, mem_nonunits_iff]
-  intro hu
-  have h0 : IsUnit (PowerSeries.constantCoeff (PowerSeries.X : R)) :=
-    hu.map PowerSeries.constantCoeff
-  simp at h0
+lemma gen_ne (ψ1 ψ2 : S2 →+* Base.residueField generic) (h1 : ψ1.comp (algebraMap R S2) = ρ generic)
+    (h2 : ψ2.comp (algebraMap R S2) = ρ generic)
+    (hne : ψ1 ((0 : R), PowerSeries.X) ≠ ψ2 ((0 : R), PowerSeries.X)) :
+    secX generic ψ1 h1 ≫ fiberMap wX generic ≠ secX generic ψ2 h2 ≫ fiberMap wX generic := by
+  intro h
+  have h' := congrArg (· ≫ (𝟙 _ ≫ projectiveLineOver R).fiberι generic) h
+  simp only [Category.assoc, fiberMap_fst] at h'
+  rw [← Category.assoc, ← Category.assoc, secX_fst, secX_fst, fX, ← Category.assoc, ← Category.assoc,
+    cancel_mono, ← Spec.map_comp, ← Spec.map_comp] at h'
+  have h3 := congrArg (fun φ => φ.hom u) (Spec.map_injective h')
+  simp only [CommRingCat.hom_comp, CommRingCat.hom_ofHom, RingHom.comp_apply, ev_u] at h3
+  exact hne h3
 
-lemma fromSpecResidueField_special_appTop_X :
-    ((Scheme.ΓSpecIso (.of R)).inv ≫ (Base.fromSpecResidueField special).appTop)
-      (PowerSeries.X : R) = 0 := by
-  haveI : special.asIdeal.IsPrime := special.isPrime
-  rw [← Scheme.Spec.map_residueFieldIso_inv_eq_fromSpecResidueField, Scheme.Hom.comp_appTop]
-  rw [← Category.assoc, ← Scheme.ΓSpecIso_inv_naturality, Category.assoc]
-  change ((Scheme.ΓSpecIso (.of special.asIdeal.ResidueField)).inv ≫
-    (Spec.map (Scheme.Spec.residueFieldIso (.of R) special).inv).appTop)
-    (algebraMap R special.asIdeal.ResidueField PowerSeries.X) = 0
-  rw [Ideal.algebraMap_residueField_eq_zero.mpr X_mem_special, map_zero]
+lemma secY_cond :
+    (Spec.map (CommRingCat.ofHom (ev (ρ special) 0)) ≫ ιY) ≫ (𝟙 _ ≫ projectiveLineOver R) =
+      𝟙 _ ≫ Base.fromSpecResidueField special := by
+  rw [Category.id_comp, Category.id_comp, Category.assoc, struct_eq, ρ_spec]
 
-lemma fiber_special_phi0X_eq_phi00 :
-    (iX ≫ projectiveLineOver R).fiberι special ≫ Spec.map (CommRingCat.ofHom phi0X) =
-    (iX ≫ projectiveLineOver R).fiberι special ≫ Spec.map (CommRingCat.ofHom phi00) := by
-  apply ext_of_isAffine
-  rw [← cancel_epi (Scheme.ΓSpecIso (.of A0)).inv]
-  have hnat : ∀ (ψ : A0 →+* R × R),
-      (Scheme.ΓSpecIso (.of A0)).inv ≫
-        ((iX ≫ projectiveLineOver R).fiberι special ≫ Spec.map (CommRingCat.ofHom ψ)).appTop =
-      CommRingCat.ofHom ψ ≫ (Scheme.ΓSpecIso (.of (R × R))).inv ≫
-        ((iX ≫ projectiveLineOver R).fiberι special).appTop := by
-    intro ψ
-    rw [Scheme.Hom.comp_appTop, ← Category.assoc, ← Scheme.ΓSpecIso_inv_naturality, Category.assoc]
-  rw [hnat phi0X, hnat phi00]
-  ext z
-  set α := (Scheme.ΓSpecIso (.of (R × R))).inv ≫
-    ((iX ≫ projectiveLineOver R).fiberι special).appTop
-  change α (phi0X z) = α (phi00 z)
-  have hcc : PowerSeries.constantCoeff (phi PowerSeries.X z - phi 0 z) = 0 := by
-    rw [map_sub, constantCoeff_phi_X_eq, sub_self]
-  obtain ⟨d, hd⟩ := PowerSeries.X_dvd_iff.mpr hcc
-  have hdiff : phi0X z - phi00 z = diagR PowerSeries.X * (0, d) := by
-    ext
-    · simp [phi0X, phi00, diagR]
-    · simp [phi0X, phi00, diagR, hd]
-  have hdiagX : α (diagR PowerSeries.X) = 0 := by
-    have hfac := (iX ≫ projectiveLineOver R).fiber_fac special
-    have happ := congrArg Scheme.Hom.appTop hfac
-    have hL : (Scheme.ΓSpecIso (.of R)).inv ≫
-        ((iX ≫ projectiveLineOver R).fiberι special ≫ (iX ≫ projectiveLineOver R)).appTop =
-        CommRingCat.ofHom diagR ≫ α := by
-      have happDiag : (iX ≫ projectiveLineOver R).appTop =
-          (Spec.map (CommRingCat.ofHom diagR)).appTop :=
-        congrArg Scheme.Hom.appTop iX_comp_p
-      rw [Scheme.Hom.comp_appTop, happDiag, ← Category.assoc,
-        ← Scheme.ΓSpecIso_inv_naturality, Category.assoc]
-    have hR : (Scheme.ΓSpecIso (.of R)).inv ≫
-        ((iX ≫ projectiveLineOver R).fiberToSpecResidueField special ≫
-          Base.fromSpecResidueField special).appTop =
-        ((Scheme.ΓSpecIso (.of R)).inv ≫ (Base.fromSpecResidueField special).appTop) ≫
-          ((iX ≫ projectiveLineOver R).fiberToSpecResidueField special).appTop := by
-      rw [Scheme.Hom.comp_appTop, Category.assoc]
-    have hEq := congrArg ((Scheme.ΓSpecIso (.of R)).inv ≫ ·) happ
-    rw [hL, hR] at hEq
-    have hval := congrArg (fun f => f (PowerSeries.X : R)) hEq
-    change α (diagR PowerSeries.X) =
-      ((iX ≫ projectiveLineOver R).fiberToSpecResidueField special).appTop
-        (((Scheme.ΓSpecIso (.of R)).inv ≫ (Base.fromSpecResidueField special).appTop)
-          (PowerSeries.X : R)) at hval
-    rw [hval, fromSpecResidueField_special_appTop_X, map_zero]
-  apply sub_eq_zero.mp
-  rw [← map_sub, hdiff, map_mul, hdiagX, zero_mul]
+def secY : Spec (Base.residueField special) ⟶ (𝟙 _ ≫ projectiveLineOver R).fiber special :=
+  pullback.lift _ _ secY_cond
 
-theorem solution_aux : ProjectiveSpecializationCounterexample := by
-  refine ⟨inferInstance, Spec (.of (R × R)), Proj 𝒜, iX, 𝟙 (Proj 𝒜), fMap,
-    isClosedImmersion_iX, inferInstance, ?_, ?_, ?_⟩
-  · rw [Category.id_comp, fMap_comp_p, iX_comp_p]
-  · let g := iX ≫ projectiveLineOver R
-    let h := 𝟙 (Proj 𝒜) ≫ projectiveLineOver R
-    have w : fMap ≫ h = g := by
-      dsimp only [g, h]
-      rw [Category.id_comp, fMap_comp_p, iX_comp_p]
-    let a : Spec (Base.residueField generic) ⟶ g.fiber generic :=
-      pullback.lift (Base.fromSpecResidueField generic ≫
-        Spec.map (CommRingCat.ofHom (RingHom.fst R R))) (𝟙 _)
-        (by rw [Category.assoc, fst_comp_g, Category.comp_id, Category.id_comp])
-    let b : Spec (Base.residueField generic) ⟶ g.fiber generic :=
-      pullback.lift (Base.fromSpecResidueField generic ≫
-        Spec.map (CommRingCat.ofHom (RingHom.snd R R))) (𝟙 _)
-        (by rw [Category.assoc, snd_comp_g, Category.comp_id, Category.id_comp])
-    refine ⟨a, b, pullback.lift_snd _ _ _, pullback.lift_snd _ _ _, ?_⟩
-    intro hab
-    have h1 := congrArg (· ≫ h.fiberι generic) hab
-    rw [Category.assoc, Category.assoc] at h1
-    have hfm : fiberMap w generic ≫ h.fiberι generic = g.fiberι generic ≫ fMap :=
-      pullback.lift_fst _ _ _
-    rw [hfm, ← Category.assoc, ← Category.assoc] at h1
-    have ha : a ≫ g.fiberι generic = Base.fromSpecResidueField generic ≫
-        Spec.map (CommRingCat.ofHom (RingHom.fst R R)) := pullback.lift_fst _ _ _
-    have hb : b ≫ g.fiberι generic = Base.fromSpecResidueField generic ≫
-        Spec.map (CommRingCat.ofHom (RingHom.snd R R)) := pullback.lift_fst _ _ _
-    rw [ha, hb, Category.assoc, Category.assoc, fst_comp_fMap, snd_comp_fMap] at h1
-    dsimp only [sigma] at h1
-    rw [← Category.assoc, ← Category.assoc] at h1
-    haveI : IsOpenImmersion u := by
-      unfold u
-      infer_instance
-    have h2 : Base.fromSpecResidueField generic ≫ Spec.map (CommRingCat.ofHom (phi 0)) =
-        Base.fromSpecResidueField generic ≫ Spec.map (CommRingCat.ofHom (phi PowerSeries.X)) :=
-      (cancel_mono u).mp h1
-    haveI : generic.asIdeal.IsPrime := generic.isPrime
-    rw [← Scheme.Spec.map_residueFieldIso_inv_eq_fromSpecResidueField,
-      Category.assoc, Category.assoc] at h2
-    have h3 : Spec.map (CommRingCat.ofHom (algebraMap R generic.asIdeal.ResidueField)) ≫
-        Spec.map (CommRingCat.ofHom (phi 0)) =
-        Spec.map (CommRingCat.ofHom (algebraMap R generic.asIdeal.ResidueField)) ≫
-        Spec.map (CommRingCat.ofHom (phi PowerSeries.X)) :=
-      (cancel_epi (Spec.map (Scheme.Spec.residueFieldIso (.of R) generic).inv)).mp h2
-    rw [← Spec.map_comp, ← Spec.map_comp] at h3
-    have h4 := Spec.map_inj.mp h3
-    have h5 := congrArg (fun k => k T) h4
-    change algebraMap R generic.asIdeal.ResidueField (phi 0 T) =
-      algebraMap R generic.asIdeal.ResidueField (phi PowerSeries.X T) at h5
-    rw [phi_T, phi_T, map_zero] at h5
-    have h6 : (PowerSeries.X : R) ∈ generic.asIdeal :=
-      Ideal.algebraMap_residueField_eq_zero.mp h5.symm
-    have h7 : (PowerSeries.X : R) = 0 := h6
-    have h8 := congrArg (PowerSeries.coeff 1) h7
-    simp at h8
-  · let g := iX ≫ projectiveLineOver R
-    let h := 𝟙 (Proj 𝒜) ≫ projectiveLineOver R
-    have w : fMap ≫ h = g := by
-      dsimp only [g, h]
-      rw [Category.id_comp, fMap_comp_p, iX_comp_p]
-    let c : Spec (Base.residueField special) ⟶ h.fiber special :=
-      pullback.lift (Base.fromSpecResidueField special ≫ sigma 0) (𝟙 _)
-        (by
-          dsimp only [h]
-          rw [Category.id_comp, Category.assoc, sigma_comp_p, Category.comp_id, Category.id_comp])
-    refine ⟨c, pullback.lift_snd _ _ _, ?_⟩
-    apply pullback.hom_ext
-    · have hL : fiberMap w special ≫ h.fiberι special =
-          g.fiberι special ≫ fMap := pullback.lift_fst _ _ _
-      have hR : (g.fiberToSpecResidueField special ≫ c) ≫ h.fiberι special =
-          g.fiberToSpecResidueField special ≫ Base.fromSpecResidueField special ≫ sigma 0 := by
-        rw [Category.assoc]
-        exact congrArg (g.fiberToSpecResidueField special ≫ ·) (pullback.lift_fst _ _ _)
-      refine hL.trans (Eq.trans ?_ hR.symm)
-      have hgsig : g ≫ sigma 0 = Spec.map (CommRingCat.ofHom phi00) ≫ u := by
-        dsimp only [g, sigma]
-        rw [iX_comp_p, ← Category.assoc, ← Spec.map_comp]
-        have hprod : CommRingCat.ofHom (phi 0) ≫ CommRingCat.ofHom diagR =
-            CommRingCat.ofHom phi00 := by
-          ext z <;> rfl
-        rw [hprod]
-      rw [← Category.assoc, ← g.fiber_fac special, Category.assoc, hgsig]
-      dsimp only [fMap]
-      rw [← Category.assoc, ← Category.assoc]
-      exact congrArg (· ≫ u) fiber_special_phi0X_eq_phi00
-    · have hL : fiberMap w special ≫ h.fiberToSpecResidueField special =
-          g.fiberToSpecResidueField special := pullback.lift_snd _ _ _
-      have hR : (g.fiberToSpecResidueField special ≫ c) ≫ h.fiberToSpecResidueField special =
-          g.fiberToSpecResidueField special := by
-        rw [Category.assoc]
-        exact (congrArg (g.fiberToSpecResidueField special ≫ ·) (pullback.lift_snd _ _ _)).trans
-          (Category.comp_id _)
-      exact hL.trans hR.symm
+lemma special_eq : fiberMap wX special =
+    (iX ≫ projectiveLineOver R).fiberToSpecResidueField special ≫ secY := by
+  apply pullback.hom_ext
+  · refine (fiberMap_fst special).trans ?_
+    refine Eq.trans ?_ (Category.assoc _ _ _).symm
+    refine Eq.trans ?_ (congrArg _ (pullback.lift_fst _ _ _).symm)
+    rw [fX, ← Category.assoc, ← Category.assoc]
+    congr 1
+    apply tensor_key
+    have := (iX ≫ projectiveLineOver R).fiber_fac special
+    rw [← ρ_spec] at this
+    exact (congrArg _ gX.symm).trans this
+  · refine (fiberMap_snd special).trans ?_
+    refine Eq.trans ?_ (Category.assoc _ _ _).symm
+    refine Eq.trans ?_ (congrArg _ (pullback.lift_snd _ _ _).symm)
+    rw [Category.comp_id]
 
+end OMAH
 end
 
-end OMA.P_mo_299885
-
-theorem OMA.solution : type_of% @OMA.S_mo_299885.main :=
-  OMA.P_mo_299885.solution_aux
+theorem OMA.solution : type_of% @OMA.S_mo_299885.main := by
+  refine ⟨inferInstance, _, _, OMAH.iX, 𝟙 _, OMAH.fX, inferInstance, inferInstance, OMAH.wX, ?_, ?_⟩
+  · refine ⟨OMAH.secX generic ((OMAH.ρ generic).comp (RingHom.fst R R)) ?_,
+      OMAH.secX generic ((OMAH.ρ generic).comp (RingHom.snd R R)) ?_,
+      OMAH.secX_snd _ _ _, OMAH.secX_snd _ _ _, OMAH.gen_ne _ _ _ _ ?_⟩
+    · ext r; simp
+    · ext r; simp
+    · simp only [RingHom.comp_apply, RingHom.coe_fst, RingHom.coe_snd, map_zero]
+      intro h
+      exact PowerSeries.X_ne_zero (OMAH.ρ_generic_inj ((map_zero _).trans h)).symm
+  · exact ⟨OMAH.secY, pullback.lift_snd _ _ _, OMAH.special_eq⟩

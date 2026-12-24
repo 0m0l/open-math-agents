@@ -1,1052 +1,713 @@
 import FormalConjectures.ErdosProblems.«617»
 
-/-! # Four colors on seventeen vertices (Erdős Problem 617, r = 4)
-Combined from the reduction and step proofs:
-- reductions/Erdos617.erdos_617.variants.r_eq_4.R1.lean
-- proofs/Erdos617.erdos_617.variants.r_eq_4.R1.H1.lean
-- proofs/Erdos617.erdos_617.variants.r_eq_4.R1.H2.lean
+/-
+# Proof of Erdős Problem 617 (r = 4)
+
+Direct elementary proof of the Erdős-Gyárfás (1999) theorem for `r = 4`:
+every 4-coloring of `K_17` contains a 5-subset missing at least one color.
 -/
 
+namespace OMA_Erdos617_R4
 
-/- # The nine-vertex Ramsey step for Erdős 617 -/
-namespace OMA.FourColorLocal
 open Finset SimpleGraph
 open scoped Classical
-variable {V : Type} [DecidableEq V]
 
-private def Triangle (G : SimpleGraph V) (T : Finset V) : Prop :=
-  T.card = 3 ∧ ∀ a ∈ T, ∀ b ∈ T, a ≠ b → G.Adj a b
+noncomputable section Helpers
 
-private lemma ramseySix (G : SimpleGraph V) (X : Finset V) (six : 6 ≤ X.card)
-    (edges : ∀ a ∈ X, ∀ b ∈ X, ∀ d ∈ X, a ≠ b → a ≠ d → b ≠ d →
-      G.Adj a b ∨ G.Adj a d ∨ G.Adj b d) :
-    ∃ T ⊆ X, Triangle G T := by
-  classical
-  have mk (a b d : V) (ha : a ∈ X) (hb : b ∈ X) (hd : d ∈ X)
-      (ab : G.Adj a b) (ad : G.Adj a d) (bd : G.Adj b d) : ∃ T ⊆ X, Triangle G T := by
-    refine ⟨{a,b,d},(by
-      intro z hz
-      simp only [mem_insert,mem_singleton] at hz
-      rcases hz with rfl|rfl|rfl <;> assumption),by simp [ab.ne,ad.ne,bd.ne],?_⟩
-    intro i hi j hj ne
-    simp only [mem_insert,mem_singleton] at hi hj
-    rcases hi with rfl|rfl|rfl <;> rcases hj with rfl|rfl|rfl <;>
-      first | assumption | exact False.elim (ne rfl) | apply SimpleGraph.Adj.symm; assumption
-  obtain ⟨x,hx⟩ := card_pos.mp (by omega : 0 < X.card)
-  let A := (X.erase x).filter (G.Adj x)
-  let B := (X.erase x).filter (fun a => ¬ G.Adj x a)
-  have sum : A.card + B.card = X.card - 1 := by
-    simpa [A,B,card_erase_of_mem hx] using card_filter_add_card_filter_not (s := X.erase x) (p := G.Adj x)
-  by_cases big : 2 < A.card
-  · obtain ⟨a,b,d,ha,hb,hd,ab,ad,bd⟩ := two_lt_card_iff.mp big
-    have extA (y) (hy : y ∈ A) : y ∈ X ∧ G.Adj x y :=
-      ⟨(mem_erase.mp (mem_filter.mp hy).1).2,(mem_filter.mp hy).2⟩
-    rcases edges a (extA a ha).1 b (extA b hb).1 d (extA d hd).1 ab ad bd with e|e|e
-    · exact mk x a b hx (extA a ha).1 (extA b hb).1 (extA a ha).2 (extA b hb).2 e
-    · exact mk x a d hx (extA a ha).1 (extA d hd).1 (extA a ha).2 (extA d hd).2 e
-    · exact mk x b d hx (extA b hb).1 (extA d hd).1 (extA b hb).2 (extA d hd).2 e
-  · obtain ⟨a,b,d,ha,hb,hd,ab,ad,bd⟩ := two_lt_card_iff.mp (by omega : 2 < B.card)
-    have info (y) (hy : y ∈ B) : y ≠ x ∧ y ∈ X ∧ ¬ G.Adj x y :=
-      ⟨(mem_erase.mp (mem_filter.mp hy).1).1,(mem_erase.mp (mem_filter.mp hy).1).2,(mem_filter.mp hy).2⟩
-    have link (y z) (hy : y ∈ B) (hz : z ∈ B) (ne : y ≠ z) : G.Adj y z :=
-      ((edges x hx y (info y hy).2.1 z (info z hz).2.1 (info y hy).1.symm (info z hz).1.symm ne
-        ).resolve_left (info y hy).2.2).resolve_left (info z hz).2.2
-    exact mk a b d (info a ha).2.1 (info b hb).2.1 (info d hd).2.1
-      (link a b ha hb ab) (link a d ha hd ad) (link b d hb hd bd)
-private lemma ramseyNine [Fintype V] (G : SimpleGraph V) (X : Finset V) (size : 9 ≤ X.card)
-    (edges : ∀ a ∈ X, ∀ b ∈ X, ∀ d ∈ X, a ≠ b → a ≠ d → b ≠ d →
-      G.Adj a b ∨ G.Adj a d ∨ G.Adj b d) :
-    ∃ Q ⊆ X, Q.card = 4 ∧ G.IsClique (Q : Set V) := by
-  classical
-  obtain ⟨Y,ysub,ycard⟩ := exists_subset_card_eq size
-  by_contra! no
-  have cap (Q : Finset V) (sub : Q ⊆ X) (cl : G.IsClique (Q : Set V)) : Q.card ≤ 3 := by
-    by_contra! big
-    obtain ⟨T,tsub,tc⟩ := exists_subset_card_eq big
-    exact no T (tsub.trans sub) tc (fun a ha b hb ne => cl (tsub ha) (tsub hb) ne)
-  let H := G.induce (Y : Set V)
-  have deg (v : Y) : H.degree v = 5 := by
-    let A := (Y.erase v.val).filter (G.Adj v.val)
-    let B := (Y.erase v.val).filter (fun b => ¬ G.Adj v.val b)
-    have eq : A.card + B.card = 8 := by
-      simpa [A,B,card_erase_of_mem v.property,ycard] using
-        card_filter_add_card_filter_not (s := Y.erase v.val) (p := G.Adj v.val)
-    have inA (a : V) (ha : a ∈ A) : a ∈ Y ∧ G.Adj v.val a :=
-      ⟨mem_of_mem_erase (mem_filter.mp ha).1,(mem_filter.mp ha).2⟩
-    have inB (b : V) (hb : b ∈ B) : b ∈ Y ∧ b ≠ v.val ∧ ¬ G.Adj v.val b :=
-      ⟨mem_of_mem_erase (mem_filter.mp hb).1,ne_of_mem_erase (mem_filter.mp hb).1,(mem_filter.mp hb).2⟩
-    have smallB := cap B (fun b hb => ysub (inB b hb).1) (by
-      intro b hb d hd ne
-      rcases edges _ (ysub v.property) _ (ysub (inB b hb).1) _ (ysub (inB d hd).1)
-          (inB b hb).2.1.symm (inB d hd).2.1.symm ne with e|e|e
-      · exact ((inB b hb).2.2 e).elim
-      · exact ((inB d hd).2.2 e).elim
-      · exact e)
-    have smallA : A.card ≤ 5 := by
-      by_contra! big
-      obtain ⟨T,tsub,tri⟩ := ramseySix G A big (fun a ha b hb d hd =>
-        edges a (ysub (inA a ha).1) b (ysub (inA b hb).1) d (ysub (inA d hd).1))
-      have vt : v.val ∉ T := fun h => (inA _ (tsub h)).2.ne rfl
-      have cover : insert v.val T ⊆ X := insert_subset (ysub v.property)
-        (fun a ha => ysub (inA a (tsub ha)).1)
-      have clique : G.IsClique ((insert v.val T : Finset V) : Set V) := by
-        intro a ha b hb ne
-        rcases mem_insert.mp ha with rfl|ha <;> rcases mem_insert.mp hb with rfl|hb
-        · exact (ne rfl).elim
-        · exact (inA _ (tsub hb)).2
-        · exact (inA _ (tsub ha)).2.symm
-        · exact tri.2 a ha b hb ne
-      have bad := cap _ cover clique
-      rw [card_insert_of_notMem vt,tri.1] at bad
-      omega
-    have count : H.degree v = A.card := by
-      change (H.neighborFinset v).card = A.card
-      apply card_bij (fun (b : Y) _ => b.val)
-      · intro b hb
-        have adj : G.Adj v.val b.val := (H.mem_neighborFinset v b).mp hb
-        exact mem_filter.mpr ⟨mem_erase.mpr ⟨adj.ne',b.property⟩,adj⟩
-      · intro a _ b _ eq
-        exact Subtype.ext eq
-      · intro b hb
-        obtain ⟨hy,adj⟩ := inA b hb
-        exact ⟨⟨b,hy⟩,(H.mem_neighborFinset v ⟨b,hy⟩).mpr adj,rfl⟩
-    omega
-  have odd := H.sum_degrees_eq_twice_card_edges
-  simp_rw [deg] at odd
-  simp [ycard] at odd
+variable {V : Type*}
+
+private abbrev deg (G : SimpleGraph V) (S : Finset V) (u : V) : ℕ :=
+  (S.filter (G.Adj u)).card
+
+private abbrev cut (G : SimpleGraph V) (A B : Finset V) : ℕ :=
+  ∑ a ∈ A, deg G B a
+
+private abbrev e2 (G : SimpleGraph V) (S : Finset V) : ℕ :=
+  cut G S S
+
+private def IsClique (G : SimpleGraph V) (Q : Finset V) : Prop :=
+  ∀ u ∈ Q, ∀ v ∈ Q, u ≠ v → G.Adj u v
+
+private def IsIndep (G : SimpleGraph V) (I : Finset V) : Prop :=
+  ∀ u ∈ I, ∀ v ∈ I, ¬ G.Adj u v
+
+private def NoIndep3 (G : SimpleGraph V) (X : Finset V) : Prop :=
+  ∀ a ∈ X, ∀ b ∈ X, ∀ c ∈ X, a ≠ b → a ≠ c → b ≠ c → G.Adj a b ∨ G.Adj a c ∨ G.Adj b c
+
+private lemma cut_symm (G : SimpleGraph V) (A B : Finset V) : cut G A B = cut G B A := by
+  simp only [cut, deg, card_filter]; rw [sum_comm]
+  exact sum_congr rfl fun _ _ => sum_congr rfl fun _ _ => by simp [G.adj_comm]
+
+private lemma deg_union (G : SimpleGraph V) {A B : Finset V} (h : Disjoint A B) (u : V) :
+    deg G (A ∪ B) u = deg G A u + deg G B u := by
+  simp only [deg, filter_union, card_union_of_disjoint (h.mono (filter_subset _ _) (filter_subset _ _))]
+
+private lemma deg_insert (G : SimpleGraph V) {S : Finset V} {x u : V} (hx : x ∉ S) :
+    deg G (insert x S) u = (if G.Adj u x then 1 else 0) + deg G S u := by
+  simp only [deg, filter_insert]
+  split_ifs with h
+  · rw [card_insert_of_notMem (fun hm => hx (mem_filter.mp hm).1)]; omega
+  · omega
+
+private lemma e2_insert (G : SimpleGraph V) {S : Finset V} {x : V} (hx : x ∉ S) :
+    e2 G (insert x S) = e2 G S + 2 * deg G S x := by
+  have h1 : deg G (insert x S) x = deg G S x := by rw [deg_insert G hx]; simp
+  have h2 : ∑ u ∈ S, deg G (insert x S) u = deg G S x + e2 G S := by
+    rw [sum_congr rfl fun u _ => by rw [deg_insert G hx, if_congr (G.adj_comm u x) rfl rfl], sum_add_distrib]
+    simp only [← card_filter]
+  simp only [e2, cut, sum_insert hx, h1, h2]; omega
+
+private lemma even_e2 (G : SimpleGraph V) (S : Finset V) : Even (e2 G S) := by
+  induction S using Finset.induction_on with
+  | empty => simp [e2, cut]
+  | insert x s hx ih => rw [e2_insert G hx]; exact ih.add (even_two_mul _)
+
+private lemma e2_clique (G : SimpleGraph V) {Q : Finset V} (hQ : IsClique G Q) :
+    e2 G Q = Q.card * (Q.card - 1) := by
+  have hdeg : ∀ u ∈ Q, deg G Q u = Q.card - 1 := fun u hu => by
+    have heq : Q.filter (G.Adj u) = Q.erase u := by
+      ext v; simp only [mem_filter, mem_erase]
+      exact ⟨fun ⟨hv, h⟩ => ⟨h.ne', hv⟩, fun ⟨hne, hv⟩ => ⟨hv, hQ u hu v hv hne.symm⟩⟩
+    rw [deg, heq, card_erase_of_mem hu]
+  simp only [e2, cut, sum_congr rfl hdeg, sum_const, smul_eq_mul]
+
+private lemma e2_le_card_mul (G : SimpleGraph V) (S : Finset V) : e2 G S ≤ S.card * (S.card - 1) :=
+  (sum_le_sum fun u hu => (card_le_card fun v hv =>
+    mem_erase.mpr ⟨(mem_filter.mp hv).2.ne', (mem_filter.mp hv).1⟩).trans
+    (by rw [card_erase_of_mem hu])).trans (by simp)
+
+private lemma exists_nonadj_of_e2_lt (G : SimpleGraph V) {S : Finset V}
+    (hlt : e2 G S < S.card * (S.card - 1)) : ∃ u ∈ S, ∃ v ∈ S, u ≠ v ∧ ¬ G.Adj u v := by
+  by_contra h; push Not at h; rw [e2_clique G h] at hlt; exact lt_irrefl _ hlt
+
+private lemma indep5 {G : SimpleGraph V}
+    (hlb : ∀ S : Finset V, S.card = 5 → ¬ IsIndep G S) {a b c d e : V}
+    (hne : a ≠ b ∧ a ≠ c ∧ a ≠ d ∧ a ≠ e ∧ b ≠ c ∧ b ≠ d ∧ b ≠ e ∧ c ≠ d ∧ c ≠ e ∧ d ≠ e)
+    (hna : ¬G.Adj a b ∧ ¬G.Adj a c ∧ ¬G.Adj a d ∧ ¬G.Adj a e ∧
+           ¬G.Adj b c ∧ ¬G.Adj b d ∧ ¬G.Adj b e ∧ ¬G.Adj c d ∧ ¬G.Adj c e ∧ ¬G.Adj d e) : False := by
+  refine hlb {a, b, c, d, e} ?_ fun u hu v hv => ?_
+  · rw [card_insert_of_notMem (by simp [hne.1, hne.2.1, hne.2.2.1, hne.2.2.2.1]),
+      card_insert_of_notMem (by simp [hne.2.2.2.2.1, hne.2.2.2.2.2.1, hne.2.2.2.2.2.2.1]),
+      card_insert_of_notMem (by simp [hne.2.2.2.2.2.2.2.1, hne.2.2.2.2.2.2.2.2.1]),
+      card_insert_of_notMem (by simp [hne.2.2.2.2.2.2.2.2.2]), card_singleton]
+  · simp only [mem_insert, mem_singleton] at hu hv
+    rcases hu with h1 | h1 | h1 | h1 | h1 <;> rcases hv with h2 | h2 | h2 | h2 | h2 <;> rw [h1, h2]
+    all_goals first
+      | exact G.loopless.irrefl _
+      | exact hna.1 | exact fun h => hna.1 h.symm
+      | exact hna.2.1 | exact fun h => hna.2.1 h.symm
+      | exact hna.2.2.1 | exact fun h => hna.2.2.1 h.symm
+      | exact hna.2.2.2.1 | exact fun h => hna.2.2.2.1 h.symm
+      | exact hna.2.2.2.2.1 | exact fun h => hna.2.2.2.2.1 h.symm
+      | exact hna.2.2.2.2.2.1 | exact fun h => hna.2.2.2.2.2.1 h.symm
+      | exact hna.2.2.2.2.2.2.1 | exact fun h => hna.2.2.2.2.2.2.1 h.symm
+      | exact hna.2.2.2.2.2.2.2.1 | exact fun h => hna.2.2.2.2.2.2.2.1 h.symm
+      | exact hna.2.2.2.2.2.2.2.2.1 | exact fun h => hna.2.2.2.2.2.2.2.2.1 h.symm
+      | exact hna.2.2.2.2.2.2.2.2.2 | exact fun h => hna.2.2.2.2.2.2.2.2.2 h.symm
+
+private lemma noIndep3_of_pair {G : SimpleGraph V}
+    (hlb : ∀ S : Finset V, S.card = 5 → ¬ IsIndep G S)
+    {x y : V} (hxy : x ≠ y) (hnxy : ¬ G.Adj x y) {W : Finset V}
+    (hW : ∀ z ∈ W, z ≠ x ∧ z ≠ y ∧ ¬ G.Adj x z ∧ ¬ G.Adj y z) : NoIndep3 G W :=
+  fun a ha b hb c hc hab hac hbc => by
+    by_contra h; push Not at h
+    have ha' := hW a ha; have hb' := hW b hb; have hc' := hW c hc
+    exact indep5 hlb
+      ⟨hxy, ha'.1.symm, hb'.1.symm, hc'.1.symm, ha'.2.1.symm, hb'.2.1.symm, hc'.2.1.symm, hab, hac, hbc⟩
+      ⟨hnxy, ha'.2.2.1, hb'.2.2.1, hc'.2.2.1, ha'.2.2.2, hb'.2.2.2, hc'.2.2.2, h.1, h.2.1, h.2.2⟩
+
+private lemma clique_nbhd_le_one (G : SimpleGraph V) (hub : ∀ S : Finset V, S.card = 5 → e2 G S ≤ 14)
+    {Q : Finset V} (hQ4 : Q.card = 4) (hQ : IsClique G Q) {v : V} (hv : v ∉ Q) : deg G Q v ≤ 1 := by
+  have h14 := hub (insert v Q) (by rw [card_insert_of_notMem hv, hQ4])
+  rw [e2_insert G hv, e2_clique G hQ, hQ4] at h14; omega
+
+private lemma nbhd_e2_le_six (G : SimpleGraph V) (hub : ∀ S : Finset V, S.card = 5 → e2 G S ≤ 14)
+    {y : V} {M : Finset V} (hM4 : M.card = 4) (hMy : ∀ m ∈ M, G.Adj y m) : e2 G M ≤ 6 := by
+  have hyM : y ∉ M := fun h => G.loopless.irrefl y (hMy y h)
+  have h14 := hub (insert y M) (by rw [card_insert_of_notMem hyM, hM4])
+  have hd : deg G M y = 4 := by rw [deg, filter_true_of_mem hMy, hM4]
+  rw [e2_insert G hyM, hd] at h14; omega
+
+private lemma nonadj_clique (G : SimpleGraph V) {X : Finset V} (hX : NoIndep3 G X) {v : V} (hv : v ∈ X) :
+    IsClique G ((X.erase v).filter (fun w => ¬ G.Adj v w)) := fun a ha b hb hab => by
+  obtain ⟨ha', hna⟩ := mem_filter.mp ha; obtain ⟨hav, haX⟩ := mem_erase.mp ha'
+  obtain ⟨hb', hnb⟩ := mem_filter.mp hb; obtain ⟨hbv, hbX⟩ := mem_erase.mp hb'
+  rcases hX v hv a haX b hbX hav.symm hbv.symm hab with h | h | h
+  · exact absurd h hna
+  · exact absurd h hnb
+  · exact h
+
+private lemma exists_avoid2 (G : SimpleGraph V) (hub : ∀ S : Finset V, S.card = 5 → e2 G S ≤ 14)
+    {Q : Finset V} (hQ4 : Q.card = 4) (hQ : IsClique G Q) {u v : V} (hu : u ∉ Q) (hv : v ∉ Q) :
+    ∃ q ∈ Q, ¬ G.Adj u q ∧ ¬ G.Adj v q := by
+  have h1 := clique_nbhd_le_one G hub hQ4 hQ hu
+  have h2 := clique_nbhd_le_one G hub hQ4 hQ hv
+  dsimp only [deg] at h1 h2
+  have hcov : (Q.filter (G.Adj u) ∪ Q.filter (G.Adj v)).card ≤ 2 := (card_union_le _ _).trans (by omega)
+  obtain ⟨q, hq⟩ := card_pos.mp (by
+    rw [card_sdiff_of_subset (union_subset (filter_subset _ _) (filter_subset _ _)), hQ4]; omega :
+    0 < (Q \ (Q.filter (G.Adj u) ∪ Q.filter (G.Adj v))).card)
+  obtain ⟨hqQ, hqn⟩ := mem_sdiff.mp hq
+  simp only [mem_union, mem_filter, not_or, not_and] at hqn
+  exact ⟨q, hqQ, hqn.1 hqQ, hqn.2 hqQ⟩
+
+private lemma compl_of_K4_clique (G : SimpleGraph V) (hub : ∀ S : Finset V, S.card = 5 → e2 G S ≤ 14)
+    {W Q R : Finset V} (hW : NoIndep3 G W) (hQW : Q ⊆ W) (hQ4 : Q.card = 4) (hQ : IsClique G Q)
+    (hR : R ⊆ W \ Q) : IsClique G R := fun w1 hw1 w2 hw2 h12 => by
+  have hw1' := mem_sdiff.mp (hR hw1); have hw2' := mem_sdiff.mp (hR hw2)
+  obtain ⟨q, hqQ, hq1, hq2⟩ := exists_avoid2 G hub hQ4 hQ hw1'.2 hw2'.2
+  rcases hW q (hQW hqQ) w1 hw1'.1 w2 hw2'.1
+    (fun h => hw1'.2 (h ▸ hqQ)) (fun h => hw2'.2 (h ▸ hqQ)) h12 with h | h | h
+  · exact absurd h.symm hq1
+  · exact absurd h.symm hq2
+  · exact h
+
+private lemma deg_ge4_of_no_K4 (G : SimpleGraph V) {W : Finset V}
+    (hW8 : W.card = 8) (hW : NoIndep3 G W) (hno : ¬ ∃ Q ⊆ W, Q.card = 4 ∧ IsClique G Q)
+    {w : V} (hw : w ∈ W) : 4 ≤ deg G W w := by
+  have hna : ((W.erase w).filter (fun z => ¬ G.Adj w z)).card ≤ 3 := by
+    by_contra h4; push Not at h4
+    obtain ⟨Q, hQsub, hQ4⟩ := exists_subset_card_eq h4
+    have hcl := nonadj_clique G hW hw
+    exact hno ⟨Q, hQsub.trans ((filter_subset _ _).trans (erase_subset _ _)), hQ4,
+      fun a ha b hb hab => hcl a (hQsub ha) b (hQsub hb) hab⟩
+  have hsum : ((W.erase w).filter (G.Adj w)).card +
+      ((W.erase w).filter (fun z => ¬ G.Adj w z)).card = 7 := by
+    rw [card_filter_add_card_filter_not, card_erase_of_mem hw, hW8]
+  have hdeg_eq : deg G W w = ((W.erase w).filter (G.Adj w)).card := by
+    simp only [deg]; congr 1; ext z; simp only [mem_filter, mem_erase]
+    exact ⟨fun ⟨hz, h⟩ => ⟨⟨h.ne', hz⟩, h⟩, fun ⟨⟨_, hz⟩, h⟩ => ⟨hz, h⟩⟩
   omega
 
-
-private lemma clique_count [Fintype V] (G : SimpleGraph V) (T : Finset V)
-    (cl : G.IsClique (T : Set V)) : (G.induce (T : Set V)).edgeFinset.card = T.card.choose 2 := by
-  classical
-  have eq := SimpleGraph.induce_eq_top.mpr cl
-  have ce := congrArg (fun H : SimpleGraph T => Nat.card H.edgeSet) eq
-  simp only [Nat.card_eq_fintype_card,card_edgeSet] at ce
-  exact ce.trans (by simpa only [Fintype.card_coe] using (card_edgeFinset_top_eq_card_choose_two (V := T)))
-
-private lemma extendClique [Fintype V] (G : SimpleGraph V) {T : Finset V}
-    (four : T.card = 4) (cl : G.IsClique (T : Set V)) {z : V} (zt : z ∉ T)
-    {a b : V} (ha : a ∈ T) (hb : b ∈ T) (ab : a ≠ b) (za : G.Adj z a) (zb : G.Adj z b) :
-    8 ≤ (G.induce ((insert z T : Finset V) : Set V)).edgeFinset.card := by
-  classical
-  let E (S : Finset V) := G.edgeFinset ∩ S.sym2
-  have count (S : Finset V) : (E S).card = (G.induce (S : Set V)).edgeFinset.card := by
-    rw [← G.card_filter_edgeFinset_toFinset_subset, G.filter_edgeFinset_toFinset_subset]
-  have orig : (E T).card = 6 := by
-    rw [count,clique_count G T cl,four]
-    decide
-  have old (w : V) : s(z,w) ∉ E T := fun e => zt (mk_mem_sym2_iff.mp (mem_inter.mp e).2).1
-  have new (w : V) (hw : w ∈ T) (adj : G.Adj z w) : s(z,w) ∈ E (insert z T) :=
-    mem_inter.mpr ⟨mem_edgeFinset.mpr adj,mk_mem_sym2_iff.mpr ⟨mem_insert_self ..,mem_insert_of_mem hw⟩⟩
-  have ne : s(z,a) ≠ s(z,b) := fun e => ab (Sym2.congr_right.mp e)
-  have sub : insert s(z,a) (insert s(z,b) (E T)) ⊆ E (insert z T) := by
-    refine insert_subset (new a ha za) (insert_subset (new b hb zb) ?_)
-    intro e he
-    obtain ⟨eg,et⟩ := mem_inter.mp he
-    exact mem_inter.mpr ⟨eg,mem_sym2_iff.mpr (fun w hw => mem_insert_of_mem (mem_sym2_iff.mp et w hw))⟩
-  have le := card_le_card sub
-  simpa [ne,old,orig,count (insert z T)] using le
-
-private lemma localRamsey [Fintype V] (G : SimpleGraph V) (X : Finset V) (size : 9 ≤ X.card)
-    (edges : ∀ a ∈ X, ∀ b ∈ X, ∀ d ∈ X, a ≠ b → a ≠ d → b ≠ d →
-      G.Adj a b ∨ G.Adj a d ∨ G.Adj b d) :
-    ∃ S ⊆ X, S.card = 5 ∧ 8 ≤ (G.induce (S : Set V)).edgeFinset.card := by
-  classical
-  obtain ⟨Q,qsub,four,cl⟩ := ramseyNine G X size edges
-  by_contra! sparse
-  let Z := X \ Q
-  have small (a) (ha : a ∈ Z) : (Q.filter (G.Adj a)).card ≤ 1 := by
-    apply card_le_one.mpr
-    intro u hu v hv
-    by_contra ne
-    obtain ⟨au,eu⟩ := mem_filter.mp hu
-    obtain ⟨av,ev⟩ := mem_filter.mp hv
-    obtain ⟨ax,aq⟩ := mem_sdiff.mp ha
-    have large := extendClique G four cl aq au av ne eu ev
-    have bound := sparse (insert a Q) (insert_subset ax qsub) (by simp [four,aq])
-    omega
-  have complete : G.IsClique (Z : Set V) := by
-    intro a ha b hb ne
-    let seen := Q.filter (G.Adj a) ∪ Q.filter (G.Adj b)
-    have s1 := small a ha
-    have s2 := small b hb
-    have sum := card_union_le (Q.filter (G.Adj a)) (Q.filter (G.Adj b))
-    have lt : seen.card < Q.card := by dsimp [seen]; omega
-    obtain ⟨d,hd,out⟩ := exists_mem_notMem_of_card_lt_card lt
-    have na : ¬G.Adj a d := fun h => out (mem_union_left _ (mem_filter.mpr ⟨hd,h⟩))
-    have nb : ¬G.Adj b d := fun h => out (mem_union_right _ (mem_filter.mpr ⟨hd,h⟩))
-    obtain ⟨ax,aq⟩ := mem_sdiff.mp ha
-    obtain ⟨bx,bq⟩ := mem_sdiff.mp hb
-    exact ((edges a ax b bx d (qsub hd) ne (fun e => aq (e ▸ hd)) (fun e => bq (e ▸ hd))
-      ).resolve_right (not_or.mpr ⟨na,nb⟩))
-  have five : 5 ≤ Z.card := by dsimp [Z]; rw [card_sdiff_of_subset qsub]; omega
-  obtain ⟨T,tsub,tc⟩ := exists_subset_card_eq five
-  have clique : G.IsClique (T : Set V) := fun _ ha _ hb ne => complete (tsub ha) (tsub hb) ne
-  have count := clique_count G T clique
-  rw [tc] at count
-  have low := sparse T (tsub.trans sdiff_subset) tc
-  norm_num [Nat.choose] at count
-  omega
-
-end OMA.FourColorLocal
-
-
-/- # The extremal edge count on seventeen vertices in Erdős 617
-The graph decomposition follows Erdős and Gyárfás, “Split and balanced
-colorings of complete graphs” (1999), Lemma 2. The counting argument below
-treats both possible orders of the two vertex degrees uniformly.
-Removing a minimum-degree vertex with its neighbors costs at least the square
-of that degree less the number of edges among the neighbors.
--/
-namespace OMA.SeventeenVertices
-open Finset SimpleGraph
-open scoped Classical
-variable {V : Type} [DecidableEq V]
-
-private noncomputable def ec (G : SimpleGraph V) (S : Finset V) : ℕ :=
-  (G.induce (S : Set V)).edgeFinset.card
-
-private noncomputable def ns (G : SimpleGraph V) (S : Finset V) (a : V) : Finset V :=
-  S.filter (G.Adj a)
-
-private noncomputable def inc (G : SimpleGraph V) (A B : Finset V) : ℕ :=
-  ∑ a ∈ A, (ns G B a).card
-
-omit [DecidableEq V] in
-private lemma mem_ns {G : SimpleGraph V} {S : Finset V} {a b : V} :
-    b ∈ ns G S a ↔ b ∈ S ∧ G.Adj a b := by simp [ns]
-
-omit [DecidableEq V] in
-private lemma inc_sym (G : SimpleGraph V) (A B : Finset V) : inc G A B = inc G B A := by
-  classical
-  calc
-    _ = ∑ a ∈ A, ∑ b ∈ B, (if G.Adj a b then 1 else 0 : ℕ) := by simp [inc,ns]
-    _ = ∑ b ∈ B, ∑ a ∈ A, (if G.Adj a b then 1 else 0 : ℕ) := sum_comm
-    _ = _ := by simp [inc,ns,G.adj_comm]
-
-private lemma inc_union (G : SimpleGraph V) {A B : Finset V} (dis : Disjoint A B)
-    (C : Finset V) : inc G (A ∪ B) C = inc G A C + inc G B C := sum_union dis
-
-omit [DecidableEq V] in
-private lemma degree_on (G : SimpleGraph V) (S : Finset V) (v : S) :
-    (G.induce (S : Set V)).degree v = (ns G S v.val).card := by
-  classical
-  let H := G.induce (S : Set V)
-  change (H.neighborFinset v).card = _
-  apply card_bij (fun (b : S) _ => b.val)
-  · intro b hb
-    exact mem_ns.mpr ⟨b.property,(H.mem_neighborFinset v b).mp hb⟩
-  · intro a _ b _ e
-    exact Subtype.ext e
-  · intro b hb
-    obtain ⟨bs,adj⟩ := mem_ns.mp hb
-    exact ⟨⟨b,bs⟩,(H.mem_neighborFinset v ⟨b,bs⟩).mpr adj,rfl⟩
-
-omit [DecidableEq V] in
-private lemma twice (G : SimpleGraph V) (S : Finset V) : inc G S S = 2 * ec G S := by
-  classical
-  have eq := (G.induce (S : Set V)).sum_degrees_eq_twice_card_edges
-  simp_rw [degree_on G S] at eq
-  calc
-    inc G S S = ∑ v : S, (ns G S v.val).card := (S.sum_coe_sort (fun v => (ns G S v).card)).symm
-    _ = _ := eq
-
--- Edges between the two parts contribute once to the degree sum from A.
-private lemma partition (G : SimpleGraph V) {A B : Finset V} (dis : Disjoint A B) :
-    ec G (A ∪ B) + ec G A = inc G A (A ∪ B) + ec G B := by
-  have h := twice G (A ∪ B)
-  rw [inc_union G dis,inc_sym G B (A ∪ B),inc_union G dis] at h
-  have f := inc_sym G A (A ∪ B)
-  rw [inc_union G dis,inc_sym G B A] at f
-  have := twice G A
-  have := twice G B
-  omega
-
-private lemma erase_isolated (G : SimpleGraph V) {S : Finset V} {v : V}
-    (nov : v ∉ S) (isol : ∀ b ∈ S, ¬ G.Adj v b) : ec G (insert v S) = ec G S := by
-  classical
-  have part := partition G (A := {v}) (B := S) (by simpa using nov)
-  have single : ec G {v} = 0 := by
-    have hh := (G.induce (({v} : Finset V) : Set V)).card_edgeFinset_le_card_choose_two
-    simpa [ec] using hh
-  have empty : ns G (insert v S) v = ∅ := by
-    ext b
-    simp only [mem_ns,mem_insert,notMem_empty,iff_false,not_and]
-    rintro (rfl|hb)
-    · exact G.loopless.irrefl _
-    · exact isol b hb
-  simpa [Finset.singleton_union,inc,single,empty] using part
-
-private lemma shell (G : SimpleGraph V) (U : Finset V) (x : V) (hx : x ∈ U) :
-    let M := ns G U x
-    let A := (U.erase x) \ M
-    ec G U + ec G M = inc G M U + ec G A := by
-  classical
-  intro M A
-  have xm : x ∉ M := fun h => (mem_ns.mp h).2.ne rfl
-  have xa : x ∉ A := fun h => (ne_of_mem_erase (mem_sdiff.mp h).1) rfl
-  have isol (a) (ha : a ∈ A) : ¬G.Adj x a := fun adj =>
-    (mem_sdiff.mp ha).2 (mem_ns.mpr ⟨mem_of_mem_erase (mem_sdiff.mp ha).1,adj⟩)
-  have dis : Disjoint M (insert x A) := by
-    apply Finset.disjoint_left.mpr
-    intro a am ia
-    rcases mem_insert.mp ia with rfl|ha
-    · exact xm am
-    · exact (mem_sdiff.mp ha).2 am
-  have cover : M ∪ insert x A = U := by
-    ext a
-    simp only [mem_union,mem_insert,mem_sdiff,mem_erase,A]
+private lemma split_star (G : SimpleGraph V) {S : Finset V} {x : V} (hx : x ∈ S) :
+    let N := S.filter (G.Adj x)
+    let U := (S.erase x) \ N
+    Disjoint N U ∧ U.card = S.card - 1 - N.card ∧
+    (∀ u ∈ N, deg G S u = 1 + deg G N u + deg G U u) ∧
+    (∀ y ∈ U, deg G S y = deg G N y + deg G U y) ∧
+    e2 G S = N.card + (∑ u ∈ N, deg G S u) + (∑ y ∈ U, deg G S y) := by
+  intro N U
+  have hxN : x ∉ N := fun h => G.loopless.irrefl x (mem_filter.mp h).2
+  have hxU : x ∉ U := fun h => (mem_erase.mp (mem_sdiff.mp h).1).1 rfl
+  have hNsub : N ⊆ S.erase x := fun u hu => mem_erase.mpr ⟨(mem_filter.mp hu).2.ne', (mem_filter.mp hu).1⟩
+  have hdisj : Disjoint N U := disjoint_sdiff_self_right
+  have hxNU : x ∉ N ∪ U := fun h => by rcases mem_union.mp h with h | h; exact hxN h; exact hxU h
+  have hpart : insert x (N ∪ U) = S := by
+    ext v; simp only [mem_insert, mem_union, U, mem_sdiff, mem_erase]
     constructor
-    · rintro (am|rfl|⟨⟨_,au⟩,_⟩)
-      · exact (mem_ns.mp am).1
-      · exact hx
-      · exact au
-    · intro au
-      by_cases am : a ∈ M
-      · exact Or.inl am
-      by_cases ax : a = x
-      · exact Or.inr (Or.inl ax)
-      · exact Or.inr (Or.inr ⟨⟨ax,au⟩,am⟩)
-  have p := partition G dis
-  rw [cover,erase_isolated G xa isol] at p
-  exact p
+    · rintro (rfl | h | ⟨⟨_, hv⟩, _⟩); exact hx; exact (mem_filter.mp h).1; exact hv
+    · intro hv
+      by_cases h1 : v = x; exact Or.inl h1
+      by_cases h2 : v ∈ N; exact Or.inr (Or.inl h2)
+      exact Or.inr (Or.inr ⟨⟨h1, hv⟩, h2⟩)
+  refine ⟨hdisj, by rw [card_sdiff_of_subset hNsub, card_erase_of_mem hx], ?_, ?_, ?_⟩
+  · intro u hu; rw [← hpart, deg_insert G hxNU, deg_union G hdisj]; simp [(mem_filter.mp hu).2.symm]; omega
+  · intro y hy; rw [← hpart, deg_insert G hxNU, deg_union G hdisj]
+    have hn : ¬ G.Adj y x := fun h => (mem_sdiff.mp hy).2 (mem_filter.mpr ⟨(mem_erase.mp (mem_sdiff.mp hy).1).2, h.symm⟩)
+    simp [hn]
+  · have h0 : e2 G S = ∑ v ∈ insert x (N ∪ U), deg G S v := by rw [hpart]
+    rw [h0, sum_insert hxNU, sum_union hdisj]; dsimp only [deg, N]; omega
 
-private lemma ec_top [Fintype V] (G : SimpleGraph V) : ec G univ = G.edgeFinset.card := by
-  classical
-  have h := G.card_filter_edgeFinset_toFinset_subset (univ : Finset V)
-  simpa [ec] using h.symm
+private lemma ramseySix (G : SimpleGraph V) {Y : Finset V} (hY6 : 6 ≤ Y.card) (hY : NoIndep3 G Y) :
+    ∃ T ⊆ Y, T.card = 3 ∧ IsClique G T := by
+  obtain ⟨v, hv⟩ := card_pos.mp (by omega : 0 < Y.card)
+  let N := (Y.erase v).filter (G.Adj v); let M := (Y.erase v).filter (fun w => ¬ G.Adj v w)
+  have hsum : N.card + M.card = Y.card - 1 := by rw [card_filter_add_card_filter_not, card_erase_of_mem hv]
+  by_cases hM : 3 ≤ M.card
+  · obtain ⟨T, hTM, hT3⟩ := exists_subset_card_eq hM
+    have hcl := nonadj_clique G hY hv
+    exact ⟨T, hTM.trans ((filter_subset _ _).trans (erase_subset _ _)), hT3,
+      fun a ha b hb hab => hcl a (hTM ha) b (hTM hb) hab⟩
+  · obtain ⟨S, hSN, hS3⟩ := exists_subset_card_eq (by omega : 3 ≤ N.card)
+    obtain ⟨a, ha⟩ := card_pos.mp (by omega : 0 < S.card)
+    obtain ⟨b, hb⟩ := card_pos.mp (by rw [card_erase_of_mem ha]; omega : 0 < (S.erase a).card)
+    obtain ⟨c, hc⟩ := card_pos.mp
+      (by rw [card_erase_of_mem hb, card_erase_of_mem ha]; omega : 0 < ((S.erase a).erase b).card)
+    have hb' := mem_erase.mp hb; have hc1 := mem_erase.mp hc; have hc2 := mem_erase.mp hc1.2
+    have memY : ∀ x ∈ S, x ∈ Y ∧ G.Adj v x := fun x hx =>
+      ⟨(mem_erase.mp (mem_filter.mp (hSN hx)).1).2, (mem_filter.mp (hSN hx)).2⟩
+    have mkT : ∀ {p q : V}, p ∈ S → q ∈ S → G.Adj p q → ∃ T ⊆ Y, T.card = 3 ∧ IsClique G T :=
+      fun {p q} hp hq hpq => by
+        have hvp := (memY p hp).2; have hvq := (memY q hq).2
+        refine ⟨{v, p, q}, fun z hz => ?_,
+          by rw [card_insert_of_notMem (by simp [hvp.ne, hvq.ne]),
+            card_insert_of_notMem (by simp [hpq.ne]), card_singleton],
+          fun x hx y hy hxy => ?_⟩
+        · simp only [mem_insert, mem_singleton] at hz
+          rcases hz with h | h | h <;> rw [h]
+          exact hv; exact (memY p hp).1; exact (memY q hq).1
+        · simp only [mem_insert, mem_singleton] at hx hy
+          rcases hx with h1 | h1 | h1 <;> rcases hy with h2 | h2 | h2 <;> rw [h1, h2] at hxy ⊢
+          all_goals first | exact absurd rfl hxy | exact hvp | exact hvp.symm
+                          | exact hvq | exact hvq.symm | exact hpq | exact hpq.symm
+    rcases hY a (memY a ha).1 b (memY b hb'.2).1 c (memY c hc2.2).1
+      hb'.1.symm hc2.1.symm hc1.1.symm with h | h | h
+    · exact mkT ha hb'.2 h
+    · exact mkT ha hc2.2 h
+    · exact mkT hb'.2 hc2.2 h
 
-omit [DecidableEq V] in
-private lemma min_sum (G : SimpleGraph V) (A U : Finset V) (d : ℕ)
-    (minD : ∀ a ∈ A, d ≤ (ns G U a).card) :
-    A.card * d ≤ inc G A U := by
-  calc
-    _ = ∑ _a ∈ A, d := by simp
-    _ ≤ _ := sum_le_sum minD
-
-private lemma shell_size (G : SimpleGraph V) (U : Finset V) (x : V) (hx : x ∈ U) :
-    ((U.erase x) \ ns G U x).card + (ns G U x).card + 1 = U.card := by
-  have sub : ns G U x ⊆ U.erase x := fun a ha =>
-    mem_erase.mpr ⟨(mem_ns.mp ha).2.ne',(mem_ns.mp ha).1⟩
-  have le := card_le_card sub
-  rw [card_sdiff_of_subset sub,Nat.sub_add_cancel le,card_erase_of_mem hx]
-  have := card_pos.mpr ⟨x,hx⟩
-  omega
-
-private lemma add_center (G : SimpleGraph V) (S : Finset V) (x : V) (out : x ∉ S)
-    (links : ∀ a ∈ S, G.Adj x a) : ec G (insert x S) = S.card + ec G S := by
-  classical
-  have h := partition G (A := {x}) (B := S) (by simpa using out)
-  have single : ec G {x} = 0 := by
-    have hh := (G.induce (({x} : Finset V) : Set V)).card_edgeFinset_le_card_choose_two
-    simpa [ec] using hh
-  have all : ns G (insert x S) x = S := by
-    ext a
-    simp only [mem_ns,mem_insert]
-    exact ⟨fun ⟨hx,edge⟩ => hx.resolve_left edge.ne',fun ha => ⟨Or.inr ha,links a ha⟩⟩
-  simpa [inc,single,all] using h
-
-private lemma e_le_three (G : SimpleGraph V) (M : Finset V) (x : V)
-    (out : x ∉ M) (links : ∀ a ∈ M, G.Adj x a)
-    (small : ∀ S : Finset V, S.card = 5 → ec G S ≤ 7) (d : M.card ≤ 4) :
-    ec G M ≤ 3 := by
-  classical
-  by_cases four : M.card = 4
-  · have upper := small (insert x M) (by simp [four,out])
-    rw [add_center G M x out links,four] at upper
-    omega
-  · have le : M.card ≤ 3 := by omega
-    have h := (G.induce (M : Set V)).card_edgeFinset_le_card_choose_two
-    have t := Nat.choose_le_choose 2 le
-    change (G.induce (M : Set V)).edgeFinset.card ≤ 3
-    exact h.trans ((by simpa using t : (Fintype.card (M : Set V)).choose 2 ≤ Nat.choose 3 2).trans (by decide))
-
-private lemma shell_min (G : SimpleGraph V) (U : Finset V) (x : V) (hx : x ∈ U)
-    (minD : ∀ a ∈ U, (ns G U x).card ≤ (ns G U a).card) :
-    let M := ns G U x
-    let A := (U.erase x) \ M
-    ec G A + M.card*M.card ≤ ec G U + ec G M := by
-  intro M A
-  have h := shell G U x hx
-  have l := min_sum G M U M.card (fun a ha => minD a (mem_ns.mp ha).1)
-  change ec G U + ec G M = inc G M U + ec G A at h
-  omega
-
-
-omit [DecidableEq V] in
-private lemma reject_five (G : SimpleGraph V) (S : Finset V) (size : S.card = 5)
-    (hit : ∀ T : Finset V, T.card = 5 → 1 ≤ ec G T)
-    (free : ∀ a ∈ S, ∀ b ∈ S, ¬G.Adj a b) : False := by
-  classical
-  have empty (a) (ha : a ∈ S) : ns G S a = ∅ := by
-    apply eq_empty_iff_forall_notMem.mpr
-    intro b hb
-    exact free a ha b (mem_ns.mp hb).1 (mem_ns.mp hb).2
-  have n : inc G S S = 0 := sum_eq_zero fun a ha => by rw [empty a ha,card_empty]
-  have := twice G S
-  have := hit S size
-  omega
-
-private lemma no_five (G : SimpleGraph V) (hit : ∀ S : Finset V, S.card = 5 → 1 ≤ ec G S)
-    {a b x y z : V} (size : ({a,b,x,y,z} : Finset V).card = 5)
-    (ab : ¬G.Adj a b) (ax : ¬G.Adj a x) (ay : ¬G.Adj a y) (az : ¬G.Adj a z)
-    (bx : ¬G.Adj b x) (by' : ¬G.Adj b y) (bz : ¬G.Adj b z)
-    (xy : ¬G.Adj x y) (xz : ¬G.Adj x z) (yz : ¬G.Adj y z) : False := by
-  apply reject_five G _ size hit
-  intro u hu v hv
-  simp only [mem_insert,mem_singleton] at hu hv
-  rcases hu with rfl|rfl|rfl|rfl|rfl <;> rcases hv with rfl|rfl|rfl|rfl|rfl <;>
-    simp_all [G.adj_comm]
-
-private noncomputable def outside (G : SimpleGraph V) (S : Finset V) (x : V) :=
-  (S.erase x) \ ns G S x
-
-private lemma mem_out {G : SimpleGraph V} {x a : V} {S : Finset V} :
-    a ∈ outside G S x ↔ a ∈ S ∧ a ≠ x ∧ ¬G.Adj x a := by
-  simp only [outside,mem_sdiff,mem_erase,mem_ns]
-  tauto
-
-private lemma three_in_core [Fintype V] (G : SimpleGraph V)
-    (hit : ∀ S : Finset V, S.card = 5 → 1 ≤ ec G S) {x y : V}
-    (hy : y ∈ outside G univ x) :
-    let X := outside G (outside G univ x) y
-    ∀ a ∈ X, ∀ b ∈ X, ∀ d ∈ X, a ≠ b → a ≠ d → b ≠ d →
-      G.Adj a b ∨ G.Adj a d ∨ G.Adj b d := by
-  intro X a ha b hb d hd ab ad bd
-  have info (q) (hq : q ∈ X) : q ≠ x ∧ ¬G.Adj x q ∧ q ≠ y ∧ ¬G.Adj y q :=
-    ⟨(mem_out.mp (mem_out.mp hq).1).2.1,(mem_out.mp (mem_out.mp hq).1).2.2,
-      (mem_out.mp hq).2.1,(mem_out.mp hq).2.2⟩
-  obtain ⟨ax,exa,ay,eya⟩ := info a ha
-  obtain ⟨bx,exb,by',eyb⟩ := info b hb
-  obtain ⟨dx,exd,dy,eyd⟩ := info d hd
-  obtain ⟨_,yx,exy⟩ := mem_out.mp hy
-  by_contra! missing
-  exact no_five G hit (by simp [yx.symm,ax.symm,bx.symm,dx.symm,ay.symm,by'.symm,dy.symm,ab,ad,bd] :
-    ({x,y,a,b,d} : Finset V).card = 5) exy exa exb exd eya eyb eyd missing.1 missing.2.1 missing.2.2
-
-private lemma core_dense_or_clique (G : SimpleGraph V) (X : Finset V) (size : X.card = 8)
-    (tr : ∀ a ∈ X, ∀ b ∈ X, ∀ d ∈ X, a ≠ b → a ≠ d → b ≠ d →
-      G.Adj a b ∨ G.Adj a d ∨ G.Adj b d) :
-    16 ≤ ec G X ∨ ∃ Q ⊆ X, Q.card = 4 ∧ G.IsClique (Q : Set V) := by
-  classical
-  by_cases four : ∃ Q ⊆ X, Q.card = 4 ∧ G.IsClique (Q : Set V)
-  · exact Or.inr four
-  left
-  have deg (v) (hv : v ∈ X) : 4 ≤ (ns G X v).card := by
-    let B := outside G X v
-    have cap : B.card ≤ 3 := by
-      by_contra! big
-      obtain ⟨Q,sub,c⟩ := exists_subset_card_eq big
-      apply four
-      refine ⟨Q,fun q hq => (mem_out.mp (sub hq)).1,c,?_⟩
-      intro a ha b hb ne
-      obtain ⟨aX,av,va⟩ := mem_out.mp (sub ha)
-      obtain ⟨bX,bv,vb⟩ := mem_out.mp (sub hb)
-      exact ((tr v hv a aX b bX av.symm bv.symm ne).resolve_left va).resolve_left vb
-    have cnt := shell_size G X v hv
-    change B.card + (ns G X v).card + 1 = X.card at cnt
-    omega
-  have le := min_sum G X X 4 deg
-  rw [twice,size] at le
-  omega
-
-
-private lemma ec_mono [Fintype V] (G : SimpleGraph V) {A B : Finset V} (sub : A ⊆ B) :
-    ec G A ≤ ec G B := by
-  classical
-  rw [ec,ec,← G.card_filter_edgeFinset_toFinset_subset,← G.card_filter_edgeFinset_toFinset_subset]
-  apply card_le_card
-  intro e he
-  exact mem_filter.mpr ⟨(mem_filter.mp he).1,(mem_filter.mp he).2.trans sub⟩
-
-private lemma split_sizes [Fintype V] (G : SimpleGraph V) (size : Fintype.card V = 17)
-    (budget : ec G univ ≤ 34) (thin : ∀ S : Finset V, S.card = 5 → ec G S ≤ 7)
-    (x : V) (xmin : ∀ a ∈ univ, (ns G univ x).card ≤ (ns G univ a).card)
-    (y : V) (hy : y ∈ outside G univ x)
-    (ymin : ∀ a ∈ outside G univ x,
-      (ns G (outside G univ x) y).card ≤ (ns G (outside G univ x) a).card)
-    (maxX : (outside G (outside G univ x) y).card ≤ 8) :
-    let M := ns G univ x
-    let A := outside G univ x
-    let N := ns G A y
-    let X := outside G A y
-    ((M.card = 3 ∧ N.card = 4) ∨ (M.card = 4 ∧ N.card = 3)) ∧ X.card = 8 ∧ ec G X ≤ 15 := by
-  classical
-  intro M A N X
-  have u : (univ : Finset V).card = 17 := by simp [size]
-  have ca := shell_size G univ x (mem_univ x)
-  change A.card + M.card + 1 = _ at ca
-  rw [u] at ca
-  have cx := shell_size G A y hy
-  change X.card + N.card + 1 = A.card at cx
-  change X.card ≤ 8 at maxX
-  have hm := min_sum G univ univ M.card xmin
-  rw [u,twice] at hm
-  have le4 : M.card ≤ 4 := by omega
-  have eM := e_le_three G M x (fun h => (mem_ns.mp h).2.ne rfl)
-    (fun _ h => (mem_ns.mp h).2) thin le4
-  have outer := shell_min G univ x (mem_univ x) xmin
-  change ec G A + M.card*M.card ≤ ec G univ + ec G M at outer
-  have inner := shell_min G A y hy ymin
-  change ec G X + N.card*N.card ≤ ec G A + ec G N at inner
-  have ha := min_sum G A A N.card ymin
-  rw [twice] at ha
-  have ea : ec G A ≤ ec G univ := ec_mono G (subset_univ _)
-  have leN : N.card ≤ 4 := by
-    by_contra! five
-    by_cases four : M.card = 4
-    · rw [four] at outer
-      have ac : 12 ≤ A.card := by omega
-      have := Nat.mul_le_mul ac five
+private lemma ramseyNine (G : SimpleGraph V) {X : Finset V} (hX9 : 9 ≤ X.card) (hX : NoIndep3 G X) :
+    ∃ Q ⊆ X, Q.card = 4 ∧ IsClique G Q := by
+  obtain ⟨X9, hsub, hcard9⟩ := exists_subset_card_eq hX9
+  have hX9' : NoIndep3 G X9 := fun a ha b hb c hc => hX a (hsub ha) b (hsub hb) c (hsub hc)
+  by_cases hex : ∃ v ∈ X9, 4 ≤ ((X9.erase v).filter (fun w => ¬ G.Adj v w)).card
+  · obtain ⟨v, hv, h4⟩ := hex
+    obtain ⟨Q, hQsub, hQ4⟩ := exists_subset_card_eq h4
+    have hcl := nonadj_clique G hX9' hv
+    exact ⟨Q, hQsub.trans ((filter_subset _ _).trans ((erase_subset _ _).trans hsub)), hQ4,
+      fun a ha b hb hab => hcl a (hQsub ha) b (hQsub hb) hab⟩
+  · push Not at hex
+    have hdeg_c : ∀ v ∈ X9, deg Gᶜ X9 v = ((X9.erase v).filter (fun w => ¬ G.Adj v w)).card := fun v _ => by
+      simp only [deg]; congr 1; ext w; simp only [mem_filter, mem_erase, compl_adj]
+      exact ⟨fun ⟨hw, hne, hna⟩ => ⟨⟨hne.symm, hw⟩, hna⟩, fun ⟨⟨hne, hw⟩, hna⟩ => ⟨hw, hne.symm, hna⟩⟩
+    have hle27 : e2 Gᶜ X9 ≤ 27 :=
+      (sum_le_sum (g := fun _ => 3) fun v hv => by rw [hdeg_c v hv]; have := hex v hv; omega).trans_eq
+        (by rw [sum_const, smul_eq_mul, hcard9])
+    obtain ⟨k, hk⟩ := even_e2 Gᶜ X9
+    obtain ⟨v, hv, hv2⟩ : ∃ v ∈ X9, deg Gᶜ X9 v ≤ 2 := by
+      by_contra hall; push Not at hall
+      have : 27 ≤ e2 Gᶜ X9 := (by rw [sum_const, smul_eq_mul, hcard9] : 27 = ∑ _v ∈ X9, 3).trans_le
+        (sum_le_sum fun v hv => by have := hall v hv; omega)
       omega
-    · by_cases three : M.card = 3
-      · rw [three] at outer
-        have ac : 13 ≤ A.card := by omega
-        have := Nat.mul_le_mul ac five
-        omega
-      · have ac : 14 ≤ A.card := by omega
-        have := Nat.mul_le_mul ac five
-        omega
-  have pair : (M.card = 3 ∧ N.card = 4) ∨ (M.card = 4 ∧ N.card = 3) := by
-    by_cases mm : M.card = 4
-    · rw [mm] at outer
-      have ac : 12 ≤ A.card := by omega
-      by_cases nn : 4 ≤ N.card
-      · have := Nat.mul_le_mul ac nn
-        omega
-      · omega
-    · omega
-  have eN := e_le_three G N y (fun h => (mem_ns.mp h).2.ne rfl)
-    (fun _ h => (mem_ns.mp h).2) thin leN
-  refine ⟨pair,?_,?_⟩
-  · omega
-  · rcases pair with ⟨hm,hn⟩|⟨hm,hn⟩ <;> rw [hm] at outer <;> rw [hn] at inner <;> omega
+    let Y := (X9.erase v).filter (G.Adj v)
+    have hY6 : 6 ≤ Y.card := by
+      have hsum : Y.card + ((X9.erase v).filter (fun w => ¬ G.Adj v w)).card = 8 := by
+        rw [card_filter_add_card_filter_not, card_erase_of_mem hv, hcard9]
+      rw [hdeg_c v hv] at hv2; omega
+    obtain ⟨T, hTY, hT3, hTcl⟩ := ramseySix G hY6 (fun a ha b hb c hc =>
+      hX9' a (mem_erase.mp (mem_filter.mp ha).1).2 b (mem_erase.mp (mem_filter.mp hb).1).2
+        c (mem_erase.mp (mem_filter.mp hc).1).2)
+    have hvT : v ∉ T := fun h => (mem_erase.mp (mem_filter.mp (hTY h)).1).1 rfl
+    refine ⟨insert v T, insert_subset (hsub hv) (hTY.trans ((filter_subset _ _).trans ((erase_subset _ _).trans hsub))),
+      by rw [card_insert_of_notMem hvT, hT3], fun a ha b hb hab => ?_⟩
+    simp only [mem_insert] at ha hb
+    rcases ha with rfl | ha <;> rcases hb with rfl | hb
+    · exact absurd rfl hab
+    · exact (mem_filter.mp (hTY hb)).2
+    · exact (mem_filter.mp (hTY ha)).2.symm
+    · exact hTcl a ha b hb hab
 
-
-private lemma clique_count [Fintype V] (G : SimpleGraph V) (T : Finset V)
-    (cl : G.IsClique (T : Set V)) : (G.induce (T : Set V)).edgeFinset.card = T.card.choose 2 := by
-  classical
-  have eq := SimpleGraph.induce_eq_top.mpr cl
-  have ce := congrArg (fun H : SimpleGraph T => Nat.card H.edgeSet) eq
-  simp only [Nat.card_eq_fintype_card,card_edgeSet] at ce
-  exact ce.trans (by simpa only [Fintype.card_coe] using (card_edgeFinset_top_eq_card_choose_two (V := T)))
-
-
-private def Quad (G : SimpleGraph V) (Q : Finset V) : Prop :=
-  Q.card = 4 ∧ G.IsClique (Q : Set V)
-
-private lemma add_one (G : SimpleGraph V) {S : Finset V} {x : V} (out : x ∉ S) :
-    ec G (insert x S) = (ns G S x).card + ec G S := by
-  classical
-  have h := partition G (A := {x}) (B := S) (by simpa using out)
-  have one : ec G {x} = 0 := by
-    have hh := (G.induce (({x} : Finset V) : Set V)).card_edgeFinset_le_card_choose_two
-    simpa [ec] using hh
-  have e : ns G (insert x S) x = ns G S x := by
-    ext a
-    simp only [mem_ns,mem_insert,or_and_right]
+private lemma pair_partition [Fintype V] (G : SimpleGraph V) (hV : Fintype.card V = 17)
+    {x y : V} (hxy : x ≠ y) (hnadj : ¬ G.Adj x y) :
+    ((univ.filter (G.Adj x)) ∪ (univ.filter (G.Adj y))).card +
+      (univ.filter (fun z => z ≠ x ∧ z ≠ y ∧ ¬ G.Adj x z ∧ ¬ G.Adj y z)).card = 15 := by
+  let Nx := univ.filter (G.Adj x); let Ny := univ.filter (G.Adj y)
+  let W := univ.filter (fun z => z ≠ x ∧ z ≠ y ∧ ¬ G.Adj x z ∧ ¬ G.Adj y z)
+  have hdisj : Disjoint (Nx ∪ Ny) W := disjoint_left.mpr fun z hz1 hz2 => by
+    have h2 := (mem_filter.mp hz2).2
+    rcases mem_union.mp hz1 with h | h
+    · exact h2.2.2.1 (mem_filter.mp h).2
+    · exact h2.2.2.2 (mem_filter.mp h).2
+  have hunion : (Nx ∪ Ny) ∪ W = (univ.erase x).erase y := by
+    ext z; simp only [Nx, Ny, W, mem_union, mem_filter, mem_univ, true_and, and_true, mem_erase]
     constructor
-    · rintro (⟨rfl,g⟩|hs)
-      · exact (g.ne rfl).elim
-      · exact hs
-    · exact Or.inr
-  simpa [inc,one,e] using h
+    · rintro ((h | h) | ⟨hzx, hzy, _, _⟩)
+      · exact ⟨fun heq => hnadj (heq ▸ h), h.ne'⟩
+      · exact ⟨h.ne', fun heq => hnadj (heq ▸ h.symm)⟩
+      · exact ⟨hzy, hzx⟩
+    · rintro ⟨hzy, hzx⟩
+      by_cases h1 : G.Adj x z; exact Or.inl (Or.inl h1)
+      by_cases h2 : G.Adj y z; exact Or.inl (Or.inr h2)
+      exact Or.inr ⟨hzx, hzy, h1, h2⟩
+  rw [← card_union_of_disjoint hdisj, hunion,
+    card_erase_of_mem (mem_erase.mpr ⟨hxy.symm, mem_univ _⟩),
+    card_erase_of_mem (mem_univ _), card_univ, hV]
 
-private lemma touches [Fintype V] (G : SimpleGraph V)
-    (thin : ∀ S : Finset V, S.card = 5 → ec G S ≤ 7)
-    {Q : Finset V} (q : Quad G Q) {a : V} (out : a ∉ Q) : (ns G Q a).card ≤ 1 := by
-  have e : ec G Q = 6 := (clique_count G Q q.2).trans (by rw [q.1]; decide)
-  have bound := thin (insert a Q) (by simp [out,q.1])
-  rw [add_one G out,e] at bound
+private lemma common_nonadj_le_eight [Fintype V] (G : SimpleGraph V)
+    (hlb : ∀ S : Finset V, S.card = 5 → ¬ IsIndep G S)
+    (hub : ∀ S : Finset V, S.card = 5 → e2 G S ≤ 14)
+    {x y : V} (hxy : x ≠ y) (hnadj : ¬ G.Adj x y) :
+    (univ.filter (fun z => z ≠ x ∧ z ≠ y ∧ ¬ G.Adj x z ∧ ¬ G.Adj y z)).card ≤ 8 := by
+  set W := univ.filter (fun z => z ≠ x ∧ z ≠ y ∧ ¬ G.Adj x z ∧ ¬ G.Adj y z)
+  have hW : NoIndep3 G W := noIndep3_of_pair hlb hxy hnadj fun z hz => (mem_filter.mp hz).2
+  by_contra h9; push Not at h9
+  obtain ⟨Q, hQW, hQ4, hQcl⟩ := ramseyNine G (by omega : 9 ≤ W.card) hW
+  obtain ⟨R, hRWQ, hR5⟩ := exists_subset_card_eq (by rw [card_sdiff_of_subset hQW]; omega : 5 ≤ (W \ Q).card)
+  have h14 := hub R hR5
+  rw [e2_clique G (compl_of_K4_clique G hub hW hQW hQ4 hQcl hRWQ), hR5] at h14
   omega
 
--- Each forbidden vertex removes at most one point of a disjoint four-clique.
-private lemma pick [Fintype V] (G : SimpleGraph V)
-    (thin : ∀ S : Finset V, S.card = 5 → ec G S ≤ 7)
-    {Q : Finset V} (q : Quad G Q) (F : Finset V) (few : F.card < 4)
-    (out : ∀ a ∈ F, a ∉ Q) : ∃ z ∈ Q, ∀ a ∈ F, ¬G.Adj a z := by
-  classical
-  let covered := F.biUnion (ns G Q)
-  have le : covered.card ≤ F.card := calc
-    _ ≤ ∑ a ∈ F, (ns G Q a).card := card_biUnion_le
-    _ ≤ ∑ _a ∈ F, 1 := sum_le_sum fun a ha => touches G thin q (out a ha)
-    _ = _ := by simp
-  obtain ⟨z,hz,no⟩ := exists_mem_notMem_of_card_lt_card (le.trans_lt (few.trans_eq q.1.symm))
-  exact ⟨z,hz,fun a ha adj => no (mem_biUnion.mpr ⟨a,ha,mem_ns.mpr ⟨hz,adj⟩⟩)⟩
+private lemma deg_add_deg_ge [Fintype V] (G : SimpleGraph V) (hV : Fintype.card V = 17)
+    (hlb : ∀ S : Finset V, S.card = 5 → ¬ IsIndep G S)
+    (hub : ∀ S : Finset V, S.card = 5 → e2 G S ≤ 14)
+    {x y : V} (hxy : x ≠ y) (hnadj : ¬ G.Adj x y) :
+    7 + ((univ.filter (G.Adj x)) ∩ (univ.filter (G.Adj y))).card ≤ deg G univ x + deg G univ y := by
+  have hW8 := common_nonadj_le_eight G hlb hub hxy hnadj
+  have h15 := pair_partition G hV hxy hnadj
+  have hinc := card_union_add_card_inter (univ.filter (G.Adj x)) (univ.filter (G.Adj y))
+  dsimp only [deg]; omega
 
-private lemma second_block [Fintype V] (G : SimpleGraph V)
-    (thin : ∀ S : Finset V, S.card = 5 → ec G S ≤ 7)
-    {X Q : Finset V} (size : X.card = 8) (qsub : Q ⊆ X) (q : Quad G Q)
-    (tr : ∀ a ∈ X, ∀ b ∈ X, ∀ d ∈ X, a ≠ b → a ≠ d → b ≠ d →
-      G.Adj a b ∨ G.Adj a d ∨ G.Adj b d) : Quad G (X \ Q) := by
-  refine ⟨by rw [card_sdiff_of_subset qsub,size,q.1],?_⟩
-  intro a ha b hb ab
-  obtain ⟨aX,aq⟩ := mem_sdiff.mp ha
-  obtain ⟨bX,bq⟩ := mem_sdiff.mp hb
-  obtain ⟨z,hz,avoid⟩ := pick G thin q {a,b} (by simp [ab]) (by simpa using And.intro aq bq)
-  have h := tr a aX b bX z (qsub hz) ab (fun e => aq (e ▸ hz)) (fun e => bq (e ▸ hz))
-  exact h.resolve_right (not_or.mpr ⟨avoid a (by simp),avoid b (by simp)⟩)
-
-private lemma force_exclusive_clique [Fintype V] (G : SimpleGraph V)
-    (hit : ∀ S : Finset V, S.card = 5 → 1 ≤ ec G S)
-    (thin : ∀ S : Finset V, S.card = 5 → ec G S ≤ 7)
-    {Q R : Finset V} (q : Quad G Q) (r : Quad G R) (dis : Disjoint Q R)
-    (x : V) (B : Finset V)
-    (binfo : ∀ b ∈ B, b ≠ x ∧ ¬G.Adj x b ∧ b ∉ Q ∧ b ∉ R)
-    (outsideX : ∀ z ∈ Q ∪ R, z ≠ x ∧ ¬G.Adj x z) : G.IsClique (B : Set V) := by
-  intro a ha b hb ab
-  by_contra nab
-  obtain ⟨ax,xa,aq,ar⟩ := binfo a ha
-  obtain ⟨bx,xb,bq,br⟩ := binfo b hb
-  obtain ⟨i,hi,avoidI⟩ := pick G thin q {a,b} (by simp [ab]) (by simpa using And.intro aq bq)
-  have ir := Finset.disjoint_left.mp dis hi
-  have ai : a ≠ i := fun e => aq (e ▸ hi)
-  have bi : b ≠ i := fun e => bq (e ▸ hi)
-  obtain ⟨j,hj,avoidJ⟩ := pick G thin r {a,b,i} (by simp [ab,ai,bi])
-    (by simpa using And.intro ar (And.intro br ir))
-  have ij : i ≠ j := fun e => ir (e ▸ hj)
-  have aj : a ≠ j := fun e => ar (e ▸ hj)
-  have bj : b ≠ j := fun e => br (e ▸ hj)
-  obtain ⟨ix,xi⟩ := outsideX i (mem_union_left _ hi)
-  obtain ⟨jx,xj⟩ := outsideX j (mem_union_right _ hj)
-  exact no_five G hit (by simp [ax.symm,bx.symm,ix.symm,jx.symm,ab,ai,aj,bi,bj,ij] :
-    ({x,a,b,i,j} : Finset V).card = 5) xa xb xi xj nab (avoidI a (by simp))
-    (avoidJ a (by simp)) (avoidI b (by simp)) (avoidJ b (by simp)) (avoidJ i (by simp))
-
-
--- After one representative has been chosen, its one possible external edge can
--- affect only one of the three remaining blocks. Use that block first.
-private lemma finish_four [Fintype V] (G : SimpleGraph V)
-    (hit : ∀ S : Finset V, S.card = 5 → 1 ≤ ec G S)
-    (thin : ∀ S : Finset V, S.card = 5 → ec G S ≤ 7)
-    {B C D : Finset V} (qb : Quad G B) (qc : Quad G C) (qd : Quad G D)
-    (bc : Disjoint B C) (bd : Disjoint B D) (cd : Disjoint C D)
-    {t a : V} (ta : t ≠ a) (eta : ¬G.Adj t a)
-    (tb : t ∉ B) (tc : t ∉ C) (td : t ∉ D)
-    (ab : a ∉ B) (ac : a ∉ C) (ad : a ∉ D)
-    (safeC : ∀ c ∈ C, ¬G.Adj a c) (safeD : ∀ d ∈ D, ¬G.Adj a d) : False := by
-  obtain ⟨b,hb,avoidB⟩ := pick G thin qb {t,a} (by simp [ta]) (by simpa using And.intro tb ab)
-  have bC := Finset.disjoint_left.mp bc hb
-  have bD := Finset.disjoint_left.mp bd hb
-  have ntb : t ≠ b := fun e => tb (e ▸ hb)
-  have nab : a ≠ b := fun e => ab (e ▸ hb)
-  obtain ⟨c,hc,avoidC⟩ := pick G thin qc {t,b} (by simp [ntb]) (by simpa using And.intro tc bC)
-  have cD := Finset.disjoint_left.mp cd hc
-  have ntc : t ≠ c := fun e => tc (e ▸ hc)
-  have nac : a ≠ c := fun e => ac (e ▸ hc)
-  have nbc : b ≠ c := fun e => bC (e ▸ hc)
-  obtain ⟨d,hd,avoidD⟩ := pick G thin qd {t,b,c} (by simp [ntb,ntc,nbc])
-    (by simpa using And.intro td (And.intro bD cD))
-  have ntd : t ≠ d := fun e => td (e ▸ hd)
-  have nad : a ≠ d := fun e => ad (e ▸ hd)
-  have nbd : b ≠ d := fun e => bD (e ▸ hd)
-  have ncd : c ≠ d := fun e => cD (e ▸ hd)
-  exact no_five G hit (by simp [ta,ntb,ntc,ntd,nab,nac,nad,nbc,nbd,ncd] :
-    ({t,a,b,c,d} : Finset V).card = 5) eta (avoidB t (by simp)) (avoidC t (by simp))
-    (avoidD t (by simp)) (avoidB a (by simp)) (safeC c hc) (safeD d hd)
-    (avoidC b (by simp)) (avoidD b (by simp)) (avoidD c (by simp))
-
-private lemma only_external [Fintype V] (G : SimpleGraph V)
-    (lim : ∀ v, (ns G univ v).card ≤ 4) {A : Finset V} (q : Quad G A)
-    {a p z : V} (ha : a ∈ A) (pa : p ∉ A) (za : z ∉ A)
-    (ap : G.Adj a p) (az : G.Adj a z) : p = z := by
-  classical
-  by_contra ne
-  have sub : insert p (insert z (A.erase a)) ⊆ ns G univ a := by
-    refine insert_subset (mem_ns.mpr ⟨mem_univ _,ap⟩) (insert_subset (mem_ns.mpr ⟨mem_univ _,az⟩) ?_)
-    intro b hb
-    obtain ⟨ba,bA⟩ := mem_erase.mp hb
-    exact mem_ns.mpr ⟨mem_univ _,q.2 ha bA ba.symm⟩
-  have pOut : p ∉ A.erase a := fun e => pa (mem_of_mem_erase e)
-  have zOut : z ∉ A.erase a := fun e => za (mem_of_mem_erase e)
-  have count := card_le_card sub
-  simp [ne,pOut,zOut,card_erase_of_mem ha,q.1] at count
-  have := lim a
-  omega
-
-private lemma four_blocks [Fintype V] (G : SimpleGraph V) (size : Fintype.card V = 17)
-    (hit : ∀ S : Finset V, S.card = 5 → 1 ≤ ec G S)
-    (thin : ∀ S : Finset V, S.card = 5 → ec G S ≤ 7)
-    (lim : ∀ v, (ns G univ v).card ≤ 4)
-    (F : Fin 4 → Finset V) (quad : ∀ i, Quad G (F i))
-    (dis : ∀ i j, i ≠ j → Disjoint (F i) (F j)) : False := by
-  classical
-  let all := univ.biUnion F
-  have cap : all.card ≤ 16 := calc
-    _ ≤ ∑ i, (F i).card := card_biUnion_le
-    _ = ∑ _i : Fin 4, 4 := sum_congr rfl (fun i _ => (quad i).1)
-    _ = _ := by simp
-  obtain ⟨t,_,out⟩ := exists_mem_notMem_of_card_lt_card
-    (show all.card < (univ : Finset V).card by simpa [size] using (by omega : all.card < 17))
-  have notT (i : Fin 4) : t ∉ F i := fun h => out (mem_biUnion.mpr ⟨i,mem_univ _,h⟩)
-  obtain ⟨a,ha,ava⟩ := pick G thin (quad 0) {t} (by simp) (by simpa using notT 0)
-  have ta : t ≠ a := fun e => notT 0 (e ▸ ha)
-  have notA (i : Fin 4) (i0 : i ≠ 0) : a ∉ F i := Finset.disjoint_left.mp (dis 0 i i0.symm) ha
-  have arrange (i j k : Fin 4) (i0 : i ≠ 0) (j0 : j ≠ 0) (k0 : k ≠ 0)
-      (ij : i ≠ j) (ik : i ≠ k) (jk : j ≠ k)
-      (jSafe : ∀ z ∈ F j, ¬G.Adj a z) (kSafe : ∀ z ∈ F k, ¬G.Adj a z) : False :=
-    finish_four G hit thin (quad i) (quad j) (quad k) (dis _ _ ij) (dis _ _ ik) (dis _ _ jk)
-      ta (ava t (by simp)) (notT i) (notT j) (notT k) (notA i i0) (notA j j0) (notA k k0) jSafe kSafe
-  have spare {i j : Fin 4} (i0 : i ≠ 0) (j0 : j ≠ 0) (ij : i ≠ j)
-      (seen : ∃ w ∈ F i, G.Adj a w) : ∀ z ∈ F j, ¬G.Adj a z := by
-    obtain ⟨w,hw,aw⟩ := seen
-    intro z hz az
-    have eq := only_external G lim (quad 0) ha (Finset.disjoint_left.mp (dis _ _ i0) hw)
-      (Finset.disjoint_left.mp (dis _ _ j0) hz) aw az
-    exact Finset.disjoint_left.mp (dis _ _ ij) hw (eq ▸ hz)
-  by_cases b : ∃ w ∈ F 1, G.Adj a w
-  · exact arrange 1 2 3 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-      (spare (by decide) (by decide) (by decide) b) (spare (by decide) (by decide) (by decide) b)
-  push Not at b
-  by_cases c : ∃ w ∈ F 2, G.Adj a w
-  · exact arrange 2 1 3 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) b
-      (spare (by decide) (by decide) (by decide) c)
-  push Not at c
-  exact arrange 3 1 2 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) b c
-
-
-private noncomputable def core [Fintype V] (G : SimpleGraph V) (x y : V) :=
-  outside G (outside G univ x) y
-
-private lemma core_sym [Fintype V] (G : SimpleGraph V) (x y : V) : core G x y = core G y x := by
-  ext z
-  simp only [core,mem_out,mem_univ,true_and]
-  tauto
-
-private noncomputable def group [Fintype V] (G : SimpleGraph V) (x y : V) :=
-  insert y (ns G (outside G univ x) y)
-
-private lemma group_info [Fintype V] {G : SimpleGraph V} {x y z : V} (hy : y ∈ outside G univ x)
-    (hz : z ∈ group G x y) : z ∈ outside G univ x ∧ (z = y ∨ G.Adj y z) := by
-  rcases mem_insert.mp hz with rfl|h
-  · exact ⟨hy,Or.inl rfl⟩
-  · exact ⟨(mem_ns.mp h).1,Or.inr (mem_ns.mp h).2⟩
-
-private lemma group_core [Fintype V] {G : SimpleGraph V} {x y : V} (hy : y ∈ outside G univ x) :
-    Disjoint (group G x y) (core G x y) := by
-  apply Finset.disjoint_left.mpr
-  intro z hz zin
-  have h := (mem_out.mp zin).2
-  exact (group_info hy hz).2.elim h.1 h.2
-
-private lemma swap_out [Fintype V] {G : SimpleGraph V} {x y : V} (hy : y ∈ outside G univ x) :
-    x ∈ outside G univ y := mem_out.mpr ⟨mem_univ _,(mem_out.mp hy).2.1.symm,
-      fun e => (mem_out.mp hy).2.2 e.symm⟩
-
-private lemma group_disjoint [Fintype V] {G : SimpleGraph V} {x y : V} (hy : y ∈ outside G univ x) :
-    Disjoint (group G x y) (group G y x) := by
-  apply Finset.disjoint_left.mpr
-  intro z hz zw
-  have h := (mem_out.mp (group_info (swap_out hy) zw).1).2
-  exact (group_info hy hz).2.elim h.1 h.2
-
-private lemma group_is_clique [Fintype V] (G : SimpleGraph V)
-    (hit : ∀ S : Finset V, S.card = 5 → 1 ≤ ec G S)
-    (thin : ∀ S : Finset V, S.card = 5 → ec G S ≤ 7)
-    {x y : V} (Q R : Finset V) (q : Quad G Q) (r : Quad G R) (dis : Disjoint Q R)
-    (qsub : Q ⊆ core G x y) (rsub : R ⊆ core G x y) : G.IsClique (group G x y : Set V) := by
-  let B := ns G (outside G univ x) y
-  have cl : G.IsClique (B : Set V) := by
-    apply force_exclusive_clique G hit thin q r dis x
-    · intro b hb
-      obtain ⟨side,yb⟩ := mem_ns.mp hb
-      obtain ⟨_,bx,xb⟩ := mem_out.mp side
-      exact ⟨bx,xb,fun h => (mem_out.mp (qsub h)).2.2 yb,
-        fun h => (mem_out.mp (rsub h)).2.2 yb⟩
-    · intro z hz
-      have h := (mem_union.mp hz).elim (qsub ·) (rsub ·)
-      exact (mem_out.mp (mem_out.mp h).1).2
-  intro a ha b hb ne
-  rcases mem_insert.mp ha with rfl|ha <;> rcases mem_insert.mp hb with rfl|hb
-  · exact (ne rfl).elim
-  · exact (mem_ns.mp hb).2
-  · exact (mem_ns.mp ha).2.symm
-  · exact cl ha hb ne
-
-private lemma clique_limit [Fintype V] (G : SimpleGraph V)
-    (thin : ∀ S : Finset V, S.card = 5 → ec G S ≤ 7) (S : Finset V)
-    (cl : G.IsClique (S : Set V)) : S.card ≤ 4 := by
-  by_contra! big
-  obtain ⟨T,sub,five⟩ := exists_subset_card_eq big
-  have tcl : G.IsClique (T : Set V) := fun _ ha _ hb ne => cl (sub ha) (sub hb) ne
-  have count : ec G T = 10 := (clique_count G T tcl).trans (by rw [five]; decide)
-  have := thin T five
-  omega
-
-omit [DecidableEq V] in
-private lemma caps [Fintype V] (G : SimpleGraph V) (size : Fintype.card V = 17)
-    (budget : ec G univ ≤ 34) (lower : ∀ v, 4 ≤ (ns G univ v).card) :
-    ∀ v, (ns G univ v).card = 4 := by
-  have h : (∑ _v : V, 4) = inc G univ univ := by
-    have lhs : (∑ _v : V, 4) = 68 := by simp [size]
-    have lo := min_sum G univ univ 4 (fun a _ => lower a)
-    simp only [card_univ,size] at lo
-    have := twice G (univ : Finset V)
+private lemma case_deg_three [Fintype V] (G : SimpleGraph V) (hV : Fintype.card V = 17)
+    (he : e2 G univ ≤ 68) (hlb : ∀ S : Finset V, S.card = 5 → ¬ IsIndep G S)
+    (hub : ∀ S : Finset V, S.card = 5 → e2 G S ≤ 14)
+    {x : V} (hx3 : deg G univ x = 3) (hmin : ∀ v : V, 3 ≤ deg G univ v) : False := by
+  obtain ⟨_, hUcard, hdegN, hdegU, htot⟩ := split_star G (mem_univ x)
+  set N := univ.filter (G.Adj x); set U := (univ.erase x) \ N
+  have hN3 : N.card = 3 := hx3
+  have hU13 : U.card = 13 := by rw [hUcard, card_univ, hV, hN3]
+  have hU_nadj : ∀ y ∈ U, y ≠ x ∧ ¬ G.Adj x y := fun y hy =>
+    ⟨(mem_erase.mp (mem_sdiff.mp hy).1).1, fun h => (mem_sdiff.mp hy).2 (mem_filter.mpr ⟨mem_univ _, h⟩)⟩
+  have hdegU_ge4 : ∀ y ∈ U, 4 ≤ deg G U y := fun y hy => by
+    have h7 := deg_add_deg_ge G hV hlb hub (hU_nadj y hy).1.symm (hU_nadj y hy).2
+    have hinter : (N ∩ univ.filter (G.Adj y)).card = deg G N y := by
+      congr 1; ext z; simp only [N, mem_inter, mem_filter, mem_univ, true_and]
+    have hsp := hdegU y hy; rw [hx3, hinter] at h7; omega
+  have hsumN : ∑ u ∈ N, deg G univ u = 3 + e2 G N + cut G N U := by
+    rw [sum_congr rfl hdegN, sum_add_distrib, sum_add_distrib]; simp [hN3]
+  have hsumU : ∑ y ∈ U, deg G univ y = cut G U N + e2 G U := by rw [sum_congr rfl hdegU, sum_add_distrib]
+  have hN_ge : 9 ≤ ∑ u ∈ N, deg G univ u :=
+    (by rw [sum_const, smul_eq_mul, hN3] : 9 = ∑ _u ∈ N, 3).trans_le (sum_le_sum fun u _ => hmin u)
+  have heN_le : e2 G N ≤ 6 := (e2_le_card_mul G N).trans (by rw [hN3])
+  have heU_le : e2 G U ≤ 56 := by rw [cut_symm G U N] at hsumU; omega
+  obtain ⟨y, hyU, hy4⟩ : ∃ y ∈ U, deg G U y = 4 := by
+    by_contra hall; push Not at hall
+    have : 65 ≤ e2 G U := (by rw [sum_const, smul_eq_mul, hU13] : 65 = ∑ _y ∈ U, 5).trans_le
+      (sum_le_sum fun y hy => by have := hdegU_ge4 y hy; have := hall y hy; omega)
     omega
-  have equal := (sum_eq_sum_iff_of_le (s := (univ : Finset V)) (f := fun _ => 4)
-    (g := fun a => (ns G univ a).card) (fun a _ => lower a)).mp h
-  exact fun v => (equal v (mem_univ v)).symm
+  obtain ⟨hdisjMW, hWcard, hdegM, hdegW_U, _⟩ := split_star G hyU
+  set M := U.filter (G.Adj y); set W := (U.erase y) \ M
+  have hM4 : M.card = 4 := hy4
+  have hW8 : W.card = 8 := by rw [hWcard, hU13, hM4]
+  have hW_nadj : ∀ w ∈ W, w ∈ U ∧ w ≠ y ∧ ¬ G.Adj y w := fun w hw =>
+    ⟨(mem_erase.mp (mem_sdiff.mp hw).1).2, (mem_erase.mp (mem_sdiff.mp hw).1).1,
+      fun h => (mem_sdiff.mp hw).2 (mem_filter.mpr ⟨(mem_erase.mp (mem_sdiff.mp hw).1).2, h⟩)⟩
+  have hW_no3 : NoIndep3 G W := noIndep3_of_pair hlb (hU_nadj y hyU).1.symm (hU_nadj y hyU).2
+    fun w hw => ⟨(hU_nadj w (hW_nadj w hw).1).1, (hW_nadj w hw).2.1,
+      (hU_nadj w (hW_nadj w hw).1).2, (hW_nadj w hw).2.2⟩
+  by_cases hK4 : ∃ Q1 ⊆ W, Q1.card = 4 ∧ IsClique G Q1
+  · obtain ⟨Q1, hQ1W, hQ1_4, hQ1cl⟩ := hK4
+    let Q2 := W \ Q1
+    have hQ2_4 : Q2.card = 4 := by rw [card_sdiff_of_subset hQ1W, hW8, hQ1_4]
+    have hQ2cl := compl_of_K4_clique G hub hW_no3 hQ1W hQ1_4 hQ1cl Subset.rfl
+    have heM6 : e2 G M ≤ 6 := nbhd_e2_le_six G hub hM4 (fun m hm => (mem_filter.mp hm).2)
+    obtain ⟨m1, hm1, m2, hm2, hm12, hnm12⟩ :=
+      exists_nonadj_of_e2_lt G (by rw [hM4]; omega : e2 G M < M.card * (M.card - 1))
+    have hm1_nQ1 : m1 ∉ Q1 := fun h => disjoint_left.mp hdisjMW hm1 (hQ1W h)
+    have hm2_nQ1 : m2 ∉ Q1 := fun h => disjoint_left.mp hdisjMW hm2 (hQ1W h)
+    have hm1_nQ2 : m1 ∉ Q2 := fun h => disjoint_left.mp hdisjMW hm1 (mem_sdiff.mp h).1
+    have hm2_nQ2 : m2 ∉ Q2 := fun h => disjoint_left.mp hdisjMW hm2 (mem_sdiff.mp h).1
+    obtain ⟨a1, ha1Q1, hna11, hna12⟩ := exists_avoid2 G hub hQ1_4 hQ1cl hm1_nQ1 hm2_nQ1
+    have ha1_nQ2 : a1 ∉ Q2 := fun h => (mem_sdiff.mp h).2 ha1Q1
+    have h1Q2 := clique_nbhd_le_one G hub hQ2_4 hQ2cl hm1_nQ2
+    have h2Q2 := clique_nbhd_le_one G hub hQ2_4 hQ2cl hm2_nQ2
+    have ha1Q2 := clique_nbhd_le_one G hub hQ2_4 hQ2cl ha1_nQ2
+    dsimp only [deg] at h1Q2 h2Q2 ha1Q2
+    obtain ⟨b1, hb1⟩ := card_pos.mp (by
+      have hcov : (Q2.filter (G.Adj m1) ∪ Q2.filter (G.Adj m2) ∪ Q2.filter (G.Adj a1)).card ≤ 3 :=
+        (card_union_le _ _).trans ((Nat.add_le_add_right (card_union_le _ _) _).trans (by omega))
+      rw [card_sdiff_of_subset (union_subset (union_subset (filter_subset _ _) (filter_subset _ _)) (filter_subset _ _)),
+        hQ2_4]; omega :
+      0 < (Q2 \ (Q2.filter (G.Adj m1) ∪ Q2.filter (G.Adj m2) ∪ Q2.filter (G.Adj a1))).card)
+    obtain ⟨hb1Q2, hb1not⟩ := mem_sdiff.mp hb1
+    simp only [mem_union, mem_filter, not_or, not_and] at hb1not
+    have hm1x := hU_nadj m1 (mem_filter.mp hm1).1; have hm2x := hU_nadj m2 (mem_filter.mp hm2).1
+    have ha1x := hU_nadj a1 (hW_nadj a1 (hQ1W ha1Q1)).1
+    have hb1x := hU_nadj b1 (hW_nadj b1 (mem_sdiff.mp hb1Q2).1).1
+    exact indep5 hlb
+      ⟨hm1x.1.symm, hm2x.1.symm, ha1x.1.symm, hb1x.1.symm, hm12,
+        fun h => hm1_nQ1 (h ▸ ha1Q1), fun h => hm1_nQ2 (h ▸ hb1Q2),
+        fun h => hm2_nQ1 (h ▸ ha1Q1), fun h => hm2_nQ2 (h ▸ hb1Q2), fun h => ha1_nQ2 (h ▸ hb1Q2)⟩
+      ⟨hm1x.2, hm2x.2, ha1x.2, hb1x.2, hnm12, hna11, hb1not.1.1 hb1Q2,
+        hna12, hb1not.1.2 hb1Q2, hb1not.2 hb1Q2⟩
+  · have hcutMW : cut G W M ≤ 4 := by
+      have hsub : W ⊆ U := fun w hw => (hW_nadj w hw).1
+      have hcomp : 20 ≤ ∑ z ∈ U \ W, deg G U z := by
+        have hc : (U \ W).card = 5 := by rw [card_sdiff_of_subset hsub, hU13, hW8]
+        exact (by rw [sum_const, smul_eq_mul, hc] : 20 = ∑ _z ∈ U \ W, 4).trans_le
+          (sum_le_sum fun z hz => hdegU_ge4 z (mem_sdiff.mp hz).1)
+      have hadd : ∑ w ∈ W, deg G U w + ∑ z ∈ U \ W, deg G U z = e2 G U := by
+        rw [← sum_union disjoint_sdiff_self_right, union_sdiff_of_subset hsub]
+      have hsumW : 32 ≤ ∑ w ∈ W, deg G W w :=
+        (by rw [sum_const, smul_eq_mul, hW8] : 32 = ∑ _w ∈ W, 4).trans_le
+          (sum_le_sum fun w hw => deg_ge4_of_no_K4 G hW8 hW_no3 hK4 hw)
+      have hsp : ∑ w ∈ W, deg G U w = cut G W M + ∑ w ∈ W, deg G W w := by
+        rw [sum_congr rfl hdegW_U, sum_add_distrib]
+      omega
+    have hsumM : ∑ m ∈ M, deg G U m = 4 + e2 G M + cut G M W := by
+      rw [sum_congr rfl hdegM, sum_add_distrib, sum_add_distrib]; simp [hM4]
+    have hsumM_ge : 16 ≤ ∑ m ∈ M, deg G U m :=
+      (by rw [sum_const, smul_eq_mul, hM4] : 16 = ∑ _m ∈ M, 4).trans_le
+        (sum_le_sum fun m hm => hdegU_ge4 m (mem_filter.mp hm).1)
+    have heM6 : e2 G M ≤ 6 := nbhd_e2_le_six G hub hM4 (fun m hm => (mem_filter.mp hm).2)
+    rw [cut_symm G W M] at hcutMW; omega
 
-private lemma disjoint_four [Fintype V] (G : SimpleGraph V) (size : Fintype.card V = 17)
-    (hit : ∀ S : Finset V, S.card = 5 → 1 ≤ ec G S)
-    (thin : ∀ S : Finset V, S.card = 5 → ec G S ≤ 7)
-    (lim : ∀ v, (ns G univ v).card ≤ 4)
-    {A B C D : Finset V} (a : Quad G A) (b : Quad G B) (c : Quad G C) (d : Quad G D)
-    (ab : Disjoint A B) (ac : Disjoint A C) (ad : Disjoint A D)
-    (bc : Disjoint B C) (bd : Disjoint B D) (cd : Disjoint C D) : False := by
-  apply four_blocks G size hit thin lim ![A,B,C,D]
-  · intro i
-    fin_cases i <;> first | exact a | exact b | exact c | exact d
-  · intro i j ne
-    fin_cases i <;> fin_cases j <;> first
-      | exact (ne rfl).elim
-      | assumption
-      | apply Disjoint.symm; assumption
+private lemma case_reg_four [Fintype V] (G : SimpleGraph V) (hV : Fintype.card V = 17)
+    (hlb : ∀ S : Finset V, S.card = 5 → ¬ IsIndep G S)
+    (hub : ∀ S : Finset V, S.card = 5 → e2 G S ≤ 14)
+    (hreg : ∀ v : V, deg G univ v = 4) : False := by
+  have hhasK4 : ∃ Q : Finset V, Q.card = 4 ∧ IsClique G Q := by
+    obtain ⟨x⟩ : Nonempty V := Fintype.card_pos_iff.mp (by omega)
+    obtain ⟨_, hUcard, hdegN, _, _⟩ := split_star G (mem_univ x)
+    set N := univ.filter (G.Adj x); set U := (univ.erase x) \ N
+    have hN4 : N.card = 4 := hreg x
+    have hcut_pos : 0 < cut G N U := by
+      have hsumN : ∑ u ∈ N, deg G univ u = 4 + e2 G N + cut G N U := by
+        rw [sum_congr rfl hdegN, sum_add_distrib, sum_add_distrib]; simp [hN4]
+      have h16 : ∑ u ∈ N, deg G univ u = 16 := by simp [hreg, hN4]
+      have heN6 : e2 G N ≤ 6 := nbhd_e2_le_six G hub hN4 (fun u hu => (mem_filter.mp hu).2)
+      omega
+    obtain ⟨u, huN, hu_pos⟩ : ∃ u ∈ N, 0 < deg G U u := by
+      by_contra hall; push Not at hall
+      have : cut G N U = 0 := sum_eq_zero fun u hu => Nat.eq_zero_of_le_zero (hall u hu)
+      omega
+    obtain ⟨y, hy⟩ := card_pos.mp hu_pos; obtain ⟨hyU, huy⟩ := mem_filter.mp hy
+    have hxy : x ≠ y := (mem_erase.mp (mem_sdiff.mp hyU).1).1.symm
+    have hnxy : ¬ G.Adj x y := fun h => (mem_sdiff.mp hyU).2 (mem_filter.mpr ⟨mem_univ _, h⟩)
+    set W := univ.filter (fun z => z ≠ x ∧ z ≠ y ∧ ¬ G.Adj x z ∧ ¬ G.Adj y z)
+    have hW8 : W.card = 8 := by
+      have hle8 : W.card ≤ 8 := common_nonadj_le_eight G hlb hub hxy hnxy
+      have h15 : ((univ.filter (G.Adj x)) ∪ (univ.filter (G.Adj y))).card + W.card = 15 :=
+        pair_partition G hV hxy hnxy
+      have hinter1 : 1 ≤ ((univ.filter (G.Adj x)) ∩ (univ.filter (G.Adj y))).card :=
+        card_pos.mpr ⟨u, mem_inter.mpr ⟨huN, mem_filter.mpr ⟨mem_univ _, huy.symm⟩⟩⟩
+      have hinc := card_union_add_card_inter (univ.filter (G.Adj x)) (univ.filter (G.Adj y))
+      have hx4 := hreg x; have hy4 := hreg y; dsimp only [deg] at hx4 hy4; omega
+    have hW_no3 : NoIndep3 G W := noIndep3_of_pair hlb hxy hnxy fun z hz => (mem_filter.mp hz).2
+    by_cases hWK4 : ∃ Q ⊆ W, Q.card = 4 ∧ IsClique G Q
+    · obtain ⟨Q, _, hQ4, hQcl⟩ := hWK4; exact ⟨Q, hQ4, hQcl⟩
+    · have hdegW4 : ∀ w ∈ W, deg G W w = 4 := fun w hw => by
+        have hge := deg_ge4_of_no_K4 G hW8 hW_no3 hWK4 hw
+        have hle : deg G W w ≤ 4 := (card_le_card (filter_subset_filter _ (subset_univ _))).trans_eq (hreg w)
+        omega
+      have hno_out : ∀ w ∈ W, ∀ z ∉ W, ¬ G.Adj w z := fun w hw z hz hadj => by
+        have heq := eq_of_subset_of_card_le (filter_subset_filter (G.Adj w) (subset_univ W))
+          (by rw [show (W.filter (G.Adj w)).card = 4 from hdegW4 w hw,
+            show (univ.filter (G.Adj w)).card = 4 from hreg w])
+        exact hz (mem_filter.mp (heq ▸ mem_filter.mpr ⟨mem_univ _, hadj⟩)).1
+      obtain ⟨w1, hw1, w2, hw2, hw12, hnw12⟩ := exists_nonadj_of_e2_lt G (by
+        have : e2 G W = 32 := by simp only [e2, cut, sum_congr rfl hdegW4, sum_const, smul_eq_mul, hW8]
+        rw [hW8, this]; omega : e2 G W < W.card * (W.card - 1))
+      let Z := U \ W
+      have hWU : W ⊆ U := fun w hw => by
+        have h := (mem_filter.mp hw).2
+        exact mem_sdiff.mpr ⟨mem_erase.mpr ⟨h.1, mem_univ _⟩, fun hm => h.2.2.1 (mem_filter.mp hm).2⟩
+      refine ⟨Z, by rw [card_sdiff_of_subset hWU, hUcard, card_univ, hV, hN4, hW8],
+        fun z1 hz1 z2 hz2 hz12 => ?_⟩
+      by_contra hnz12
+      have hz1U := (mem_sdiff.mp hz1).1; have hz2U := (mem_sdiff.mp hz2).1
+      have hz1nW := (mem_sdiff.mp hz1).2; have hz2nW := (mem_sdiff.mp hz2).2
+      have hxw1 := (mem_filter.mp hw1).2; have hxw2 := (mem_filter.mp hw2).2
+      exact indep5 hlb
+        ⟨(mem_erase.mp (mem_sdiff.mp hz1U).1).1.symm, (mem_erase.mp (mem_sdiff.mp hz2U).1).1.symm,
+          hxw1.1.symm, hxw2.1.symm, hz12,
+          fun h => hz1nW (h ▸ hw1), fun h => hz1nW (h ▸ hw2),
+          fun h => hz2nW (h ▸ hw1), fun h => hz2nW (h ▸ hw2), hw12⟩
+        ⟨fun h => (mem_sdiff.mp hz1U).2 (mem_filter.mpr ⟨mem_univ _, h⟩),
+          fun h => (mem_sdiff.mp hz2U).2 (mem_filter.mpr ⟨mem_univ _, h⟩),
+          hxw1.2.2.1, hxw2.2.2.1, hnz12,
+          fun h => hno_out w1 hw1 z1 hz1nW h.symm, fun h => hno_out w2 hw2 z1 hz1nW h.symm,
+          fun h => hno_out w1 hw1 z2 hz2nW h.symm, fun h => hno_out w2 hw2 z2 hz2nW h.symm, hnw12⟩
+  obtain ⟨Q, hQ4, hQcl⟩ := hhasK4
+  have hex_b : ∀ q ∈ Q, ∃! b : V, b ∉ Q ∧ G.Adj q b := fun q hq => by
+    have hdegQ : deg G Q q = 3 := by
+      have heq : Q.filter (G.Adj q) = Q.erase q := by
+        ext v; simp only [mem_filter, mem_erase]
+        exact ⟨fun ⟨hv, h⟩ => ⟨h.ne', hv⟩, fun ⟨hne, hv⟩ => ⟨hv, hQcl q hq v hv hne.symm⟩⟩
+      rw [deg, heq, card_erase_of_mem hq, hQ4]
+    have hcard1 : ((univ \ Q).filter (G.Adj q)).card = 1 := by
+      have hu := deg_union G disjoint_sdiff_self_right (A := Q) (B := univ \ Q) q
+      rw [union_sdiff_of_subset (subset_univ Q), hreg q, hdegQ] at hu; dsimp only [deg] at hu; omega
+    obtain ⟨b, hb⟩ := card_eq_one.mp hcard1
+    refine ⟨b, ?_, fun b' hb' => ?_⟩
+    · have hbm : b ∈ (univ \ Q).filter (G.Adj q) := hb ▸ mem_singleton_self b
+      exact ⟨(mem_sdiff.mp (mem_filter.mp hbm).1).2, (mem_filter.mp hbm).2⟩
+    · have hbm : b' ∈ (univ \ Q).filter (G.Adj q) := mem_filter.mpr ⟨mem_sdiff.mpr ⟨mem_univ _, hb'.1⟩, hb'.2⟩
+      rw [hb, mem_singleton] at hbm; exact hbm
+  let B := (univ \ Q).filter (fun b => ∃ q ∈ Q, G.Adj q b)
+  let R := (univ \ Q) \ B
+  have hB_unique : ∀ b ∈ B, ∃! q ∈ Q, G.Adj q b := fun b hb => by
+    obtain ⟨hbQ, q, hqQ, hqb⟩ := mem_filter.mp hb
+    refine ⟨q, ⟨hqQ, hqb⟩, fun q' ⟨hq'Q, hq'b⟩ => ?_⟩
+    by_contra hne
+    have hle1 := clique_nbhd_le_one G hub hQ4 hQcl (mem_sdiff.mp hbQ).2
+    have hge2 : 2 ≤ deg G Q b := by
+      have hsub : ({q, q'} : Finset V) ⊆ Q.filter (G.Adj b) := fun z hz => by
+        simp only [mem_insert, mem_singleton] at hz
+        rcases hz with h | h <;> rw [h]
+        exact mem_filter.mpr ⟨hqQ, hqb.symm⟩; exact mem_filter.mpr ⟨hq'Q, hq'b.symm⟩
+      exact (by rw [card_insert_of_notMem (by simp [Ne.symm hne]), card_singleton] :
+        2 ≤ ({q, q'} : Finset V).card).trans (card_le_card hsub)
+    omega
+  have hdegQ_B : ∀ b ∈ B, deg G Q b = 1 := fun b hb => by
+    obtain ⟨q, ⟨hqQ, hqb⟩, huniq⟩ := hB_unique b hb
+    have heq : Q.filter (G.Adj b) = {q} := by
+      ext z; simp only [mem_filter, mem_singleton]
+      exact ⟨fun ⟨hzQ, hbz⟩ => huniq z ⟨hzQ, hbz.symm⟩, fun h => h ▸ ⟨hqQ, hqb.symm⟩⟩
+    rw [deg, heq, card_singleton]
+  have hB4 : B.card = 4 := by
+    have hcutQB : cut G Q B = 4 := by
+      have h1 : ∀ q ∈ Q, deg G B q = 1 := fun q hq => by
+        obtain ⟨b, ⟨hbQ, hqb⟩, huniq⟩ := hex_b q hq
+        have heq : B.filter (G.Adj q) = {b} := by
+          ext z; simp only [mem_filter, mem_singleton]
+          exact ⟨fun ⟨hzB, hqz⟩ => huniq z ⟨(mem_sdiff.mp (mem_filter.mp hzB).1).2, hqz⟩,
+            fun h => h ▸ ⟨mem_filter.mpr ⟨mem_sdiff.mpr ⟨mem_univ _, hbQ⟩, q, hq, hqb⟩, hqb⟩⟩
+        rw [deg, heq, card_singleton]
+      simp only [cut, sum_congr rfl h1, sum_const, smul_eq_mul, hQ4, mul_one]
+    have hcutBQ : cut G B Q = B.card := by simp only [cut, sum_congr rfl hdegQ_B, sum_const, smul_eq_mul, mul_one]
+    rw [cut_symm] at hcutQB; omega
+  have hBsub : B ⊆ univ \ Q := filter_subset _ _
+  have hR9 : R.card = 9 := by rw [card_sdiff_of_subset hBsub, card_sdiff_of_subset (subset_univ Q), card_univ, hV, hQ4, hB4]
+  have hB_indep : IsIndep G B := fun b1 hb1 b2 hb2 hadj => by
+    obtain ⟨q1, ⟨hq1Q, hq1b1⟩, hq1u⟩ := hB_unique b1 hb1
+    obtain ⟨q2, ⟨hq2Q, hq2b2⟩, _⟩ := hB_unique b2 hb2
+    have hq12 : q1 ≠ q2 := fun heq => by
+      subst heq; obtain ⟨_, _, hbu⟩ := hex_b q1 hq1Q
+      exact hadj.ne ((hbu b1 ⟨(mem_sdiff.mp (mem_filter.mp hb1).1).2, hq1b1⟩).trans
+        (hbu b2 ⟨(mem_sdiff.mp (mem_filter.mp hb2).1).2, hq2b2⟩).symm)
+    have h7 := deg_add_deg_ge G hV hlb hub
+      (fun h : q2 = b1 => (mem_sdiff.mp (mem_filter.mp hb1).1).2 (h ▸ hq2Q))
+      (fun h => hq12 (hq1u q2 ⟨hq2Q, h⟩).symm)
+    rw [hreg q2, hreg b1] at h7
+    have hge2 : 2 ≤ (univ.filter (G.Adj q2) ∩ univ.filter (G.Adj b1)).card := by
+      have hq1_ne_b2 : q1 ≠ b2 := fun h => (mem_sdiff.mp (mem_filter.mp hb2).1).2 (h ▸ hq1Q)
+      have hsub : ({q1, b2} : Finset V) ⊆ univ.filter (G.Adj q2) ∩ univ.filter (G.Adj b1) := fun z hz => by
+        simp only [mem_insert, mem_singleton] at hz
+        rcases hz with h | h <;> rw [h]
+        · exact mem_inter.mpr ⟨mem_filter.mpr ⟨mem_univ _, hQcl q2 hq2Q q1 hq1Q hq12.symm⟩,
+            mem_filter.mpr ⟨mem_univ _, hq1b1.symm⟩⟩
+        · exact mem_inter.mpr ⟨mem_filter.mpr ⟨mem_univ _, hq2b2⟩, mem_filter.mpr ⟨mem_univ _, hadj⟩⟩
+      exact (by rw [card_insert_of_notMem (by simp [hq1_ne_b2]), card_singleton] :
+        2 ≤ ({q1, b2} : Finset V).card).trans (card_le_card hsub)
+    omega
+  have hcutBR : cut G B R = 12 := by
+    have h1 : ∀ b ∈ B, deg G R b = 3 := fun b hb => by
+      have hdeg1 := deg_union G disjoint_sdiff_self_right (A := Q) (B := univ \ Q) b
+      have hdeg2 := deg_union G disjoint_sdiff_self_right (A := B) (B := R) b
+      rw [union_sdiff_of_subset (subset_univ Q), hreg b, hdegQ_B b hb] at hdeg1
+      rw [union_sdiff_of_subset hBsub] at hdeg2
+      have hdegB : deg G B b = 0 := by
+        rw [deg, card_eq_zero, filter_eq_empty_iff]; exact fun z hz => hB_indep b hb z hz
+      omega
+    simp only [cut, sum_congr rfl h1, sum_const, smul_eq_mul, hB4]
+  obtain ⟨r, hrR, hr_le1⟩ : ∃ r ∈ R, deg G B r ≤ 1 := by
+    by_contra hall; push Not at hall
+    have hge18 : 18 ≤ cut G R B :=
+      (by rw [sum_const, smul_eq_mul, hR9] : 18 = ∑ _r ∈ R, 2).trans_le
+        (sum_le_sum fun r hr => by have := hall r hr; omega)
+    rw [cut_symm] at hcutBR; omega
+  obtain ⟨b0, hb0B, hb0_all⟩ : ∃ b0 ∈ B, ∀ b ∈ B, G.Adj r b → b = b0 := by
+    by_cases h0 : deg G B r = 0
+    · obtain ⟨b0, hb0⟩ := card_pos.mp (by omega : 0 < B.card)
+      exact ⟨b0, hb0, fun b hb hrb => False.elim (by
+        have hm : b ∈ B.filter (G.Adj r) := mem_filter.mpr ⟨hb, hrb⟩
+        rw [deg, card_eq_zero] at h0; rw [h0] at hm; exact notMem_empty _ hm)⟩
+    · obtain ⟨b0, hb0⟩ := card_eq_one.mp (by dsimp only [deg] at hr_le1 h0; omega : (B.filter (G.Adj r)).card = 1)
+      have hb0m : b0 ∈ B.filter (G.Adj r) := hb0 ▸ mem_singleton_self b0
+      exact ⟨b0, (mem_filter.mp hb0m).1, fun b hb hrb => by
+        have hm : b ∈ B.filter (G.Adj r) := mem_filter.mpr ⟨hb, hrb⟩
+        rw [hb0, mem_singleton] at hm; exact hm⟩
+  obtain ⟨q0, ⟨hq0Q, hq0b0⟩, _⟩ := hB_unique b0 hb0B
+  let S := insert q0 (insert r (B.erase b0))
+  have hrQ : r ∉ Q := (mem_sdiff.mp (mem_sdiff.mp hrR).1).2
+  have hrB : r ∉ B := (mem_sdiff.mp hrR).2
+  have hq0B : q0 ∉ B := fun h => (mem_sdiff.mp (mem_filter.mp h).1).2 hq0Q
+  have hq0r : q0 ≠ r := fun h => hrQ (h ▸ hq0Q)
+  have hq0B' : q0 ∉ B.erase b0 := fun h => hq0B (mem_erase.mp h).2
+  have hS5 : S.card = 5 := by
+    rw [card_insert_of_notMem (by simp [hq0r, hq0B']),
+      card_insert_of_notMem (fun h => hrB (mem_erase.mp h).2), card_erase_of_mem hb0B, hB4]
+  have hnq0r : ¬ G.Adj q0 r := fun h => hrB (mem_filter.mpr ⟨(mem_sdiff.mp hrR).1, q0, hq0Q, h⟩)
+  have hnq0B : ∀ b ∈ B.erase b0, ¬ G.Adj q0 b := fun b hb h => by
+    obtain ⟨_, _, hbu⟩ := hex_b q0 hq0Q
+    exact (mem_erase.mp hb).1 ((hbu b ⟨(mem_sdiff.mp (mem_filter.mp (mem_erase.mp hb).2).1).2, h⟩).trans
+      (hbu b0 ⟨(mem_sdiff.mp (mem_filter.mp hb0B).1).2, hq0b0⟩).symm)
+  have hnrB : ∀ b ∈ B.erase b0, ¬ G.Adj r b := fun b hb h =>
+    (mem_erase.mp hb).1 (hb0_all b (mem_erase.mp hb).2 h)
+  refine hlb S hS5 fun u hu v hv => ?_
+  simp only [S, mem_insert] at hu hv
+  rcases hu with rfl | rfl | hu <;> rcases hv with rfl | rfl | hv
+  · exact G.loopless.irrefl _
+  · exact hnq0r
+  · exact hnq0B v hv
+  · exact fun h => hnq0r h.symm
+  · exact G.loopless.irrefl _
+  · exact hnrB v hv
+  · exact fun h => hnq0B u hu h.symm
+  · exact fun h => hnrB u hu h.symm
+  · exact hB_indep u (mem_erase.mp hu).2 v (mem_erase.mp hv).2
 
-
--- Take two successive minimum-degree vertices. Their common nonneighbors
--- form an eight-vertex graph that would have at most fifteen edges.
-private theorem large [Fintype V] (G : SimpleGraph V) (size : Fintype.card V = 17)
-    (every : ∀ S : Finset V, S.card = 5 → 1 ≤ ec G S ∧ ec G S ≤ 7)
-    (common : ∀ x y, x ≠ y → ¬G.Adj x y →
-      (univ.filter (fun z => z ≠ x ∧ z ≠ y ∧ ¬G.Adj x z ∧ ¬G.Adj y z)).card ≤ 8) :
-    35 ≤ G.edgeFinset.card := by
-  classical
-  by_contra! few
-  have budget : ec G univ ≤ 34 := by rw [ec_top]; omega
-  have hit (S : Finset V) (hs : S.card = 5) := (every S hs).1
-  have thin (S : Finset V) (hs : S.card = 5) := (every S hs).2
-  have u : (univ : Finset V).card = 17 := by simp [size]
-  obtain ⟨x,hx,xmin⟩ := exists_min_image univ (fun a => (ns G univ a).card)
-    (card_pos.mp (by omega : 0 < (univ : Finset V).card))
-  let M := ns G univ x
-  let A := outside G univ x
-  have m := min_sum G univ univ M.card xmin
-  rw [u,twice] at m
-  have ca := shell_size G univ x hx
-  change A.card + M.card + 1 = _ at ca
-  rw [u] at ca
-  obtain ⟨y,hy,ymin⟩ := exists_min_image A (fun a => (ns G A a).card)
-    (card_pos.mp (by omega : 0 < A.card))
-  let N := ns G A y
-  let X := core G x y
-  have yx := (mem_out.mp hy).2.1
-  have xy := (mem_out.mp hy).2.2
-  have bound := common x y yx.symm xy
-  have eq : X = univ.filter (fun z => z ≠ x ∧ z ≠ y ∧ ¬G.Adj x z ∧ ¬G.Adj y z) := by
-    ext z
-    simp only [X,core,mem_out,mem_filter,mem_univ,true_and]
-    tauto
-  have mx : X.card ≤ 8 := by
-    rw [eq]
-    convert! bound using 1
-  obtain ⟨orders,eight,small⟩ := split_sizes G size budget thin x xmin y hy ymin mx
-  change (M.card = 3 ∧ N.card = 4) ∨ (M.card = 4 ∧ N.card = 3) at orders
-  change X.card = 8 at eight
-  change ec G X ≤ 15 at small
-  have tr := three_in_core G hit hy
-  rcases core_dense_or_clique G X eight tr with many|⟨Q,qsub,four,cl⟩
-  · omega
-  have quad : Quad G Q := ⟨four,cl⟩
-  let R := X \ Q
-  have rsub : R ⊆ X := sdiff_subset
-  have red : Quad G R := second_block G thin eight qsub quad tr
-  have dis : Disjoint Q R := Finset.disjoint_left.mpr (fun _ ha hb => (mem_sdiff.mp hb).2 ha)
-  have clY := group_is_clique G hit thin Q R quad red dis qsub rsub
-  have outY : y ∉ N := fun h => (mem_ns.mp h).2.ne rfl
-  have numY : (group G x y).card = N.card+1 := card_insert_of_notMem outY
-  have yBound := clique_limit G thin (group G x y) clY
-  rcases orders with ⟨_,n4⟩|⟨m4,n3⟩
-  · omega
-  have reg := caps G size budget (fun a => m4 ▸ xmin a (mem_univ a))
-  have hx' := swap_out hy
-  have symm : X = core G y x := core_sym G x y
-  have clX := group_is_clique G hit thin Q R quad red dis (symm ▸ qsub) (symm ▸ rsub)
-  have s1 := shell_size G univ y (mem_univ y)
-  change (outside G univ y).card + (ns G univ y).card + 1 = _ at s1
-  rw [reg,u] at s1
-  have s2 := shell_size G (outside G univ y) x hx'
-  change (core G y x).card + (ns G (outside G univ y) x).card + 1 = _ at s2
-  rw [← symm,eight] at s2
-  have xOut : x ∉ ns G (outside G univ y) x := fun h => (mem_ns.mp h).2.ne rfl
-  have numX : (group G y x).card = (ns G (outside G univ y) x).card+1 := card_insert_of_notMem xOut
-  have dY := group_core hy
-  have dX := group_core hx'
-  rw [← symm] at dX
-  exact disjoint_four G size hit thin (fun v => (reg v).le)
-    ⟨by omega,clY⟩ ⟨by omega,clX⟩ quad red (group_disjoint hy)
-    (dY.mono_right qsub) (dY.mono_right rsub) (dX.mono_right qsub) (dX.mono_right rsub) dis
-
-end OMA.SeventeenVertices
-
-
-/- # Four colors on seventeen vertices
-The minority-color argument follows Lemma 2 of Erdős and Gyárfás,
-*Split and balanced colorings of complete graphs* (1999).
--/
-namespace OMA.Erdos617R4
-open Finset SimpleGraph
-open scoped Classical
-
-private def graph {V : Type} (c : Sym2 V → Fin 4) (k : Fin 4) : SimpleGraph V where
-  Adj u v := u ≠ v ∧ c s(u,v) = k
-  symm := ⟨fun _ _ ⟨h,e⟩ => ⟨h.symm,Sym2.eq_swap ▸ e⟩⟩
+private def colorGraph {V : Type*} (c : Sym2 V → Fin 4) (k : Fin 4) : SimpleGraph V where
+  Adj u v := u ≠ v ∧ c s(u, v) = k
+  symm := ⟨fun _ _ h => ⟨h.1.symm, by rw [Sym2.eq_swap]; exact h.2⟩⟩
   loopless := ⟨fun _ h => h.1 rfl⟩
 
-private lemma class_edges {V : Type} [Fintype V] (c : Sym2 V → Fin 4) (k : Fin 4) :
-    (graph c k).edgeFinset = (⊤ : SimpleGraph V).edgeFinset.filter (fun e => c e = k) := by
-  ext e
-  induction e using Sym2.inductionOn with
-  | _ a b =>
-    rw [mem_filter, mem_edgeFinset, mem_edgeFinset]
-    exact Iff.rfl
-
-private lemma edge_total {V : Type} [Fintype V] (c : Sym2 V → Fin 4) :
-    ∑ k, (graph c k).edgeFinset.card = (Fintype.card V).choose 2 := by
-  simp_rw [class_edges]
-  rw [sum_card_fiberwise_eq_card_filter]
-  simpa using (card_edgeFinset_top_eq_card_choose_two (V := V))
-
-private def Witness {V : Type} (c : Sym2 V → Fin 4) : Prop :=
-  ∃ (S : Finset V) (k : Fin 4), S.card = 5 ∧
-    ∀ a ∈ S, ∀ b ∈ S, a ≠ b → c s(a,b) ≠ k
-
-/-- In a coloring without a witness, each color occupies one to seven of
-the ten edges on every set of five vertices. -/
-private lemma five_edges {V : Type} [DecidableEq V] (c : Sym2 V → Fin 4) (h : ¬ Witness c)
-    (S : Finset V) (five : S.card = 5) (k : Fin 4) :
-    1 ≤ ((graph c k).induce (S : Set V)).edgeFinset.card ∧
-      ((graph c k).induce (S : Set V)).edgeFinset.card ≤ 7 := by
-  classical
-  let d : Sym2 S → Fin 4 := c ∘ Sym2.map Subtype.val
-  have eq (i : Fin 4) : (graph c i).induce (S : Set V) = graph d i := by
-    ext a b
-    change ((a : V) ≠ b ∧ _) ↔ (a ≠ b ∧ _)
-    constructor
-    · rintro ⟨ne,col⟩
-      exact ⟨fun e => ne (congrArg Subtype.val e),col⟩
-    · rintro ⟨ne,col⟩
-      exact ⟨fun e => ne (Subtype.ext e),col⟩
-  have pos (i : Fin 4) : 0 < (graph d i).edgeFinset.card := by
-    by_contra! empty
-    apply h
-    refine ⟨S,i,five,?_⟩
-    intro a ha b hb ne ab
-    have adj : (graph d i).Adj ⟨a,ha⟩ ⟨b,hb⟩ :=
-      ⟨fun e => ne (congrArg Subtype.val e), ab⟩
-    have mem : s(⟨a,ha⟩,⟨b,hb⟩) ∈ (graph d i).edgeFinset := mem_edgeFinset.mpr adj
-    have := card_pos.mpr ⟨_,mem⟩
+private lemma main_r4 : type_of% @Erdos617.erdos_617.variants.r_eq_4 := by
+  intro _ _ V _ instDE hV c
+  clear instDE
+  have hV17 : Fintype.card V = 17 := by simpa using hV
+  by_contra hno; push Not at hno
+  let G := colorGraph c
+  have hlb : ∀ (k : Fin 4) (S : Finset V), S.card = 5 → ¬ IsIndep (G k) S := fun k S hS hind => by
+    obtain ⟨u, hu, v, hv, hne, hc⟩ := hno S k hS; exact hind u hu v hv ⟨hne, hc⟩
+  have he2_sum : ∀ S : Finset V, ∑ k : Fin 4, e2 (G k) S = S.card * (S.card - 1) := fun S => by
+    have hdeg_sum : ∀ u ∈ S, ∑ k : Fin 4, deg (G k) S u = S.card - 1 := fun u hu => by
+      have hdisj : Set.PairwiseDisjoint (univ : Finset (Fin 4)) (fun k => S.filter ((G k).Adj u)) :=
+        fun k1 _ k2 _ hne => disjoint_left.mpr fun v h1 h2 =>
+          hne ((mem_filter.mp h1).2.2.symm.trans (mem_filter.mp h2).2.2)
+      have hunion : (univ : Finset (Fin 4)).biUnion (fun k => S.filter ((G k).Adj u)) = S.erase u := by
+        ext v; simp only [mem_biUnion, mem_univ, true_and, mem_filter, mem_erase]
+        exact ⟨fun ⟨_, hvS, hne, _⟩ => ⟨hne.symm, hvS⟩, fun ⟨hne, hvS⟩ => ⟨c s(u, v), hvS, hne.symm, rfl⟩⟩
+      have hc := card_biUnion hdisj; rw [hunion, card_erase_of_mem hu] at hc; exact hc.symm
+    calc ∑ k : Fin 4, e2 (G k) S = ∑ u ∈ S, ∑ k : Fin 4, deg (G k) S u := sum_comm
+      _ = ∑ _u ∈ S, (S.card - 1) := sum_congr rfl hdeg_sum
+      _ = S.card * (S.card - 1) := by simp
+  have hub : ∀ (k : Fin 4) (S : Finset V), S.card = 5 → e2 (G k) S ≤ 14 := fun k S hS => by
+    have hge2 : ∀ j : Fin 4, 2 ≤ e2 (G j) S := fun j => by
+      obtain ⟨u, hu, v, hv, hne, hc⟩ := hno S j hS
+      have h1 : 1 ≤ deg (G j) S u := by
+        dsimp only [deg]; exact card_pos.mpr ⟨v, mem_filter.mpr ⟨hv, hne, hc⟩⟩
+      have h2 : 1 ≤ deg (G j) S v := by
+        dsimp only [deg]; exact card_pos.mpr ⟨u, mem_filter.mpr ⟨hu, hne.symm, by rw [Sym2.eq_swap]; exact hc⟩⟩
+      have hsub : ({u, v} : Finset V) ⊆ S := by intro z hz; simp at hz; rcases hz with rfl | rfl <;> assumption
+      have hsum := sum_le_sum_of_subset (f := deg (G j) S) hsub; rw [sum_pair hne] at hsum
+      dsimp only [e2, cut]; omega
+    have h20 : ∑ j : Fin 4, e2 (G j) S = 20 := by rw [he2_sum S, hS]
+    have h3 : 6 ≤ ∑ j ∈ univ.erase k, e2 (G j) S :=
+      (by simp : 6 = ∑ _j ∈ univ.erase k, 2).trans_le (sum_le_sum fun j _ => hge2 j)
+    rw [← add_sum_erase _ _ (mem_univ k)] at h20; omega
+  have h272 : ∑ k : Fin 4, e2 (G k) univ = 272 := by rw [he2_sum univ, card_univ, hV17]
+  obtain ⟨k, hk68⟩ : ∃ k : Fin 4, e2 (G k) univ ≤ 68 := by
+    by_contra hall; push Not at hall
+    have : 276 ≤ ∑ k : Fin 4, e2 (G k) univ :=
+      (by simp : 276 = ∑ _k : Fin 4, 69).trans_le (sum_le_sum fun k _ => hall k)
     omega
-  have total := edge_total d
-  rw [Fintype.card_coe,five] at total
-  simp only [Fin.sum_univ_four] at total
-  norm_num [Nat.choose] at total
-  have ce := congrArg (fun H : SimpleGraph S => Nat.card H.edgeSet) (eq k)
-  change Nat.card _ = Nat.card _ at ce
-  simp only [Nat.card_eq_fintype_card, card_edgeSet] at ce
-  rw [ce]
-  refine ⟨pos k,?_⟩
-  have p0 := pos 0
-  have p1 := pos 1
-  have p2 := pos 2
-  have p3 := pos 3
-  rcases (by decide : ∀ i : Fin 4, i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3) k with rfl|rfl|rfl|rfl <;> omega
-
-/-- The common nonneighbors of two distinct vertices, excluding the vertices
-themselves. -/
-private noncomputable def outsidePair {V : Type} [Fintype V] (G : SimpleGraph V) (x y : V) : Finset V :=
-  univ.filter fun z => z ≠ x ∧ z ≠ y ∧ ¬G.Adj x z ∧ ¬G.Adj y z
-
-private lemma mem_outsidePair {V : Type} [Fintype V] {G : SimpleGraph V} {x y z : V} :
-    z ∈ outsidePair G x y ↔ z ≠ x ∧ z ≠ y ∧ ¬G.Adj x z ∧ ¬G.Adj y z := by
-  simp [outsidePair]
-
-private lemma no_empty_triple {V : Type} [Fintype V] [DecidableEq V]
-    {c : Sym2 V → Fin 4} (bad : ¬ Witness c) (k : Fin 4) {x y : V}
-    (xy : x ≠ y) (exy : ¬(graph c k).Adj x y) :
-    ∀ a ∈ outsidePair (graph c k) x y, ∀ b ∈ outsidePair (graph c k) x y,
-      ∀ d ∈ outsidePair (graph c k) x y, a ≠ b → a ≠ d → b ≠ d →
-        (graph c k).Adj a b ∨ (graph c k).Adj a d ∨ (graph c k).Adj b d := by
-  intro a ha b hb d hd ab ad bd
-  obtain ⟨ax,ay,exa,eya⟩ := mem_outsidePair.mp ha
-  obtain ⟨bx,by',exb,eyb⟩ := mem_outsidePair.mp hb
-  obtain ⟨dx,dy,exd,eyd⟩ := mem_outsidePair.mp hd
-  by_contra! edges
-  obtain ⟨eab,ead,ebd⟩ := edges
-  apply bad
-  refine ⟨{x,y,a,b,d},k,by simp [xy,ax.symm,ay.symm,bx.symm,by'.symm,dx.symm,dy.symm,ab,ad,bd],?_⟩
-  have diff {s t : V} (ne : s ≠ t) (e : ¬(graph c k).Adj s t) : c s(s,t) ≠ k :=
-    fun same => e ⟨ne,same⟩
-  have := diff xy exy
-  have hxA := diff ax.symm exa
-  have hxB := diff bx.symm exb
-  have hxD := diff dx.symm exd
-  have hyA := diff ay.symm eya
-  have hyB := diff by'.symm eyb
-  have hyD := diff dy.symm eyd
-  have hab := diff ab eab
-  have had := diff ad ead
-  have hbd := diff bd ebd
-  clear ha hb hd exy exa eya exb eyb exd eyd eab ead ebd
-  intro u hu v hv ne
-  simp only [mem_insert,mem_singleton] at hu hv
-  rcases hu with rfl|rfl|rfl|rfl|rfl <;> rcases hv with rfl|rfl|rfl|rfl|rfl <;>
-    simp_all [Sym2.eq_swap]
-
-/-- Local Ramsey step. Nine vertices without an independent triple contain
-five vertices spanning at least eight edges. -/
-private def H1 : Prop := ∀ {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
-    (X : Finset V), 9 ≤ X.card →
-    (∀ a ∈ X, ∀ b ∈ X, ∀ d ∈ X, a ≠ b → a ≠ d → b ≠ d →
-      G.Adj a b ∨ G.Adj a d ∨ G.Adj b d) →
-    ∃ S ⊆ X, S.card = 5 ∧ 8 ≤ (G.induce (S : Set V)).edgeFinset.card
-
-/-- The remaining extremal counting step on seventeen vertices. If every
-five-set spans between one and seven edges and each independent pair has at most
-eight common nonneighbors, the graph needs at least thirty-five edges. -/
-private def H2 : Prop := ∀ {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V),
-    Fintype.card V = 17 →
-    (∀ S : Finset V, S.card = 5 → 1 ≤ (G.induce (S : Set V)).edgeFinset.card ∧
-      (G.induce (S : Set V)).edgeFinset.card ≤ 7) →
-    (∀ x y, x ≠ y → ¬G.Adj x y →
-      (univ.filter (fun z => z ≠ x ∧ z ≠ y ∧ ¬G.Adj x z ∧ ¬G.Adj y z)).card ≤ 8) →
-    35 ≤ G.edgeFinset.card
-
-private theorem main : H1 → H2 → type_of% @Erdos617.erdos_617.variants.r_eq_4 := by
-  intro localBound globalBound _ _ V _ _ size c
-  classical
-  change Witness c
-  by_contra bad
-  have order : Fintype.card V = 17 := by simpa using size
-  have total := edge_total c
-  rw [order] at total
-  simp only [Fin.sum_univ_four] at total
-  norm_num [Nat.choose] at total
-  obtain ⟨k,minor⟩ : ∃ k : Fin 4, (graph c k).edgeFinset.card ≤ 34 := by
-    by_contra! all
-    have h0 := all 0
-    have h1 := all 1
-    have h2 := all 2
-    have h3 := all 3
+  obtain ⟨x, _, hx_min⟩ := exists_min_image univ (deg (G k) univ) (card_pos.mp (by rw [card_univ, hV17]; omega))
+  set d := deg (G k) univ x
+  have hd_le4 : d ≤ 4 := by
+    have : 17 * d ≤ e2 (G k) univ :=
+      (by simp [hV17] : 17 * d = ∑ _v : V, d).trans_le (sum_le_sum fun v hv => hx_min v hv)
     omega
-  have five (S : Finset V) (hs : S.card = 5) := five_edges c bad S hs k
-  apply Nat.not_succ_le_self 34
-  apply le_trans (globalBound (graph c k) order five ?_) minor
-  intro x y xy nonedge
-  by_contra! nine
-  let Z := univ.filter (fun z => z ≠ x ∧ z ≠ y ∧ ¬(graph c k).Adj x z ∧ ¬(graph c k).Adj y z)
-  change 8 < Z.card at nine
-  have zeq : Z = outsidePair (graph c k) x y := by ext z; simp [Z, outsidePair]
-  rw [zeq] at nine
-  have bound : 9 ≤ (outsidePair (graph c k) x y).card := by omega
-  obtain ⟨S,_,hs,dense⟩ := localBound (graph c k) _ bound (no_empty_triple bad k xy nonedge)
-  have upper := (five S hs).2
-  omega
+  have hd_ge3 : 3 ≤ d := by
+    obtain ⟨_, hUcard, _, _, htot⟩ := split_star (G k) (mem_univ x)
+    set N := univ.filter ((G k).Adj x); set U := (univ.erase x) \ N
+    have hN : N.card = d := rfl
+    have hU : U.card = 16 - d := by rw [hUcard, card_univ, hV17, hN]
+    have h1 : d * d ≤ ∑ u ∈ N, deg (G k) univ u :=
+      (by simp [hN] : d * d = ∑ _u ∈ N, d).trans_le (sum_le_sum fun u _ => hx_min u (mem_univ _))
+    have h2 : (16 - d) * (7 - d) ≤ ∑ y ∈ U, deg (G k) univ y :=
+      (by simp [hU] : (16 - d) * (7 - d) = ∑ _y ∈ U, (7 - d)).trans_le (sum_le_sum fun y hy => by
+        have h7 := deg_add_deg_ge (G k) hV17 (hlb k) (hub k)
+          (mem_erase.mp (mem_sdiff.mp hy).1).1.symm
+          (fun h => (mem_sdiff.mp hy).2 (mem_filter.mpr ⟨mem_univ _, h⟩))
+        omega)
+    by_contra hlt3; interval_cases d <;> omega
+  by_cases hd3 : d = 3
+  · exact case_deg_three (G k) hV17 hk68 (hlb k) (hub k) hd3 (fun v => by have := hx_min v (mem_univ _); omega)
+  · have hreg : ∀ v : V, deg (G k) univ v = 4 := fun v => by
+      have hge4 : ∀ u : V, 4 ≤ deg (G k) univ u := fun u => by have := hx_min u (mem_univ _); omega
+      by_contra hne
+      have h1 : e2 (G k) univ = deg (G k) univ v + ∑ u ∈ univ.erase v, deg (G k) univ u :=
+        (add_sum_erase _ _ (mem_univ v)).symm
+      have h2 : 64 ≤ ∑ u ∈ univ.erase v, deg (G k) univ u :=
+        (by rw [sum_const, smul_eq_mul, card_erase_of_mem (mem_univ v), card_univ, hV17] :
+          64 = ∑ _u ∈ univ.erase v, 4).trans_le (sum_le_sum fun u _ => hge4 u)
+      have := hge4 v; omega
+    exact case_reg_four (G k) hV17 (hlb k) (hub k) hreg
 
-end OMA.Erdos617R4
+end Helpers
+
+end OMA_Erdos617_R4
 
 theorem OMA.solution : type_of% @Erdos617.erdos_617.variants.r_eq_4 :=
-  OMA.Erdos617R4.main
-    (fun G X size h => OMA.FourColorLocal.localRamsey G X size h)
-    (fun G size every common => OMA.SeventeenVertices.large G size every common)
+  OMA_Erdos617_R4.main_r4

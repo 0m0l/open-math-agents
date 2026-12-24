@@ -216,46 +216,48 @@ lemma S_zero_of_prime {n : ℕ} (hn : 2 < n)
   have : Fact (3 * 2 ^ n + 1).Prime := ⟨hp⟩
   have he : 2 ^ n = 2 * 2 ^ (n - 1) := by rw [← pow_succ']; congr 1; omega
   have hodd : Odd (3 * 2 ^ n + 1) := Nat.odd_iff.mpr (by omega)
-  have L := fun (a : ℤ) (m d e r c : ℕ) (h1 : 4 * a.natAbs = m)
-      (h2 : 2 ^ (e + d) % m = 2 ^ e % m) (h3 : e ≤ r) (h4 : e ≤ n) (h5 : n % d = r % d)
-      (h6 : (3 * (2 ^ r % m) + 1) % m = c) =>
+  have L (a : ℤ) (m d e r c : ℕ) (h1 : 4 * a.natAbs = m := by norm_num)
+      (h2 : 2 ^ (e + d) % m = 2 ^ e % m := by norm_num) (h3 : e ≤ r := by norm_num)
+      (h4 : e ≤ n := by omega) (h5 : n % d = r % d := by omega)
+      (h6 : (3 * (2 ^ r % m) + 1) % m = c := by norm_num) :
+      legendreSym (3 * 2 ^ n + 1) a = jacobiSym a c :=
     leg_val (N := 3 * 2 ^ n + 1) rfl hodd a h1 h2 h3 h4 h5 h6
   by_cases hA : n % 12 = 8
   · -- t = 37
     refine S_zero_aux rfl (by omega) 37 ?_ ?_ ?_
     · simp only [seed, hA, if_true]; push_cast; norm_num
-    · have := L 39 156 12 2 8 145 (by norm_num) (by norm_num) (by norm_num) (by omega) (by omega) (by norm_num)
+    · have := L 39 156 12 2 8 145
       norm_num at this ⊢; exact this
-    · have := L 35 140 12 2 8 69 (by norm_num) (by norm_num) (by norm_num) (by omega) (by omega) (by norm_num)
+    · have := L 35 140 12 2 8 69
       norm_num at this ⊢; exact this
   by_cases hB : n % 4 = 1
   · -- t = 32
     refine S_zero_aux rfl (by omega) 32 ?_ ?_ ?_
     · simp only [seed, hA, hB, if_true, if_false]; push_cast; norm_num
     · rcases (by omega : n % 8 = 5 ∨ n % 8 = 1) with h8 | h8
-      · have := L 34 136 8 3 5 97 (by norm_num) (by norm_num) (by norm_num) (by omega) (by omega) (by norm_num)
+      · have := L 34 136 8 3 5 97
         norm_num at this ⊢; exact this
-      · have := L 34 136 8 3 9 41 (by norm_num) (by norm_num) (by norm_num) (by omega) (by omega) (by norm_num)
+      · have := L 34 136 8 3 9 41
         norm_num at this ⊢; exact this
-    · have := L 30 120 4 3 5 97 (by norm_num) (by norm_num) (by norm_num) (by omega) (by omega) (by norm_num)
+    · have := L 30 120 4 3 5 97
       norm_num at this ⊢; exact this
   by_cases hC : n % 12 = 2
   · -- t = 12
     refine S_zero_aux rfl (by omega) 12 ?_ ?_ ?_
     · simp only [seed, hB, hC, if_true, if_false]; push_cast; norm_num
-    · have := L 14 56 3 3 5 41 (by norm_num) (by norm_num) (by norm_num) (by omega) (by omega) (by norm_num)
+    · have := L 14 56 3 3 5 41
       norm_num at this ⊢; exact this
-    · have := L 10 40 4 3 6 33 (by norm_num) (by norm_num) (by norm_num) (by omega) (by omega) (by norm_num)
+    · have := L 10 40 4 3 6 33
       norm_num at this ⊢; exact this
   · -- t = 28, n % 12 = 6 or 10
     refine S_zero_aux rfl (by omega) 28 ?_ ?_ ?_
     · simp only [seed, hA, hB, hC, if_false]; push_cast; norm_num
-    · have := L 30 120 4 3 6 73 (by norm_num) (by norm_num) (by norm_num) (by omega) (by omega) (by norm_num)
+    · have := L 30 120 4 3 6 73
       norm_num at this ⊢; exact this
     · rcases (by omega : n % 12 = 6 ∨ n % 12 = 10) with h12 | h12
-      · have := L 26 104 12 3 6 89 (by norm_num) (by norm_num) (by norm_num) (by omega) (by omega) (by norm_num)
+      · have := L 26 104 12 3 6 89
         norm_num at this ⊢; exact this
-      · have := L 26 104 12 3 10 57 (by norm_num) (by norm_num) (by norm_num) (by omega) (by omega) (by norm_num)
+      · have := L 26 104 12 3 10 57
         norm_num at this ⊢; exact this
 
 end OMA.P141308

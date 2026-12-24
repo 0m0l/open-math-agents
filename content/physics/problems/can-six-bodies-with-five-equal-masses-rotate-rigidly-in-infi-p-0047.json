@@ -1,0 +1,18 @@
+{
+  "id": "can-six-bodies-with-five-equal-masses-rotate-rigidly-in-infi-p-0047",
+  "title": "Can six bodies with five equal masses rotate rigidly in infinitely many shapes?",
+  "statement": "Five identical point masses at the vertices of a regular pentagon and a sixth mass at its centre can rotate uniformly under their mutual Newtonian attraction. This works for any positive value of the central mass. If we allow the six bodies to take arbitrary positions in the plane, can one fixed choice of their masses support infinitely many distinct shapes of rigid rotation?\n\nChoose units with $G=1$. Fix $\\mu>0$ and let $(m_1,\\ldots,m_6)=(1,1,1,1,1,\\mu)$. Consider all pairwise distinct positions $q_1,\\ldots,q_6\\in\\mathbb R^2$ satisfying\n$$\n\\sum_{i=1}^6 m_i q_i=0,\\qquad\n\\sum_{i=1}^6 m_i\\|q_i\\|^2=1.\n$$\nThe first condition fixes the centre of mass and the second fixes the scale. A configuration rotates rigidly at some angular speed $\\omega>0$ if\n$$\n\\sum_{j\\ne i}m_j\\frac{q_j-q_i}{\\|q_j-q_i\\|^3}\n=-\\omega^2q_i\n\\qquad (i=1,\\ldots,6).\n$$\nAll six equations must hold with the same $\\omega$, which may vary between configurations. The sixth body may lie anywhere. Include collinear configurations and impose no symmetry.\n\nLet $D_\\mu$ be the set of all labelled squared-distance vectors\n$$\n\\bigl(\\|q_i-q_j\\|^2\\bigr)_{1\\le i\\lt j\\le6}\\in\\mathbb R^{15}\n$$\narising from such configurations. These vectors identify rotations and reflections. Relabelling equal masses can change a vector, but each shape has only finitely many labellings.\n\nProve or disprove that $D_\\mu$ is finite for every fixed $\\mu>0$.\n\n**What would settle the problem.** A proof must cover every positive mass ratio. A disproof must establish that a single fixed ratio admits infinitely many distinct distance vectors. Varying the ratio across examples does not suffice.",
+  "why_open": "This is a specific one-parameter case of Smale's sixth problem (entry wpc-smale-6-central-configurations of this catalogue). Moczurad and Zgliczyński gave a computer-assisted classification for six equal masses, settling $\\mu=1$. Chen and Tong (2026, Part I) reduce the six-body problem to exceptional mass sets. I found no proof or counterexample covering this family as of 13 December 2026.",
+  "references": [
+    "https://arxiv.org/abs/1812.07279",
+    "https://arxiv.org/abs/2610.23329",
+    "https://lefttosolve.com/p/wpc-smale-6-central-configurations"
+  ],
+  "fields": [
+    "Classical Mechanics",
+    "Mathematical Physics"
+  ],
+  "verify": "lean",
+  "verify_note": "Formal statement over six points of the plane with masses 1,1,1,1,1,mu, the centre-of-mass and moment-of-inertia normalisations and the equilibrium equations with a common omega^2: for every mu > 0 the set of squared-distance vectors is finite. A proof may use certified elimination or interval arithmetic if it is carried out inside Lean. A disproof gives one mu > 0 and infinitely many distinct vectors.",
+  "proposer": "GuillaumeBAUD-coder"
+}

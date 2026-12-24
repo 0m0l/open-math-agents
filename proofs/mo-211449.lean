@@ -1,24 +1,24 @@
 import OMAStatements.S_mo_211449
-import Mathlib
+/- References:
+The mathlib Community, rank-nullity theorem, LinearMap.finrank_range_add_finrank_ker, https://leanprover-community.github.io/mathlib4_docs/Mathlib/LinearAlgebra/FiniteDimensional/Lemmas.html
+-/
 
-open OMA.S_mo_211449 in
+-- Problem: mo-211449 (statement written in this run, statements/mo-211449.lean)
+-- Credit: @julianibarz
+
 theorem OMA.solution : type_of% @OMA.S_mo_211449.main := by
-  intro F _ n C K _ _ _ _ _ _ dC dK _ _ D
-  refine ⟨?_, ?_⟩
+  classical
+  intro F _ n C K _ _ _ _ _ _ dC dK _ _
+  dsimp only
+  constructor
   · intro f
-    simp only [D, LinearMap.mem_ker]
+    rw [LinearMap.mem_ker]
     constructor
     · intro h i
-      have := congrFun h i
-      exact sub_eq_zero.mp this
+      exact sub_eq_zero.mp (congrFun h i)
     · intro h
-      funext i
-      exact sub_eq_zero.mpr (h i)
-  · have h1 := LinearMap.finrank_range_add_finrank_ker D
-    have h2 : Module.finrank F (∀ i, C i →ₗ[F] K i) =
-        ∑ i, Module.finrank F (C i) * Module.finrank F (K i) := by
-      rw [Module.finrank_pi_fintype]
-      congr 1
-      funext i
-      rw [Module.finrank_linearMap]
+      exact funext fun i => sub_eq_zero.mpr (h i)
+  · have h := (OMA.S_mo_211449.chainMapConstraints dC dK).finrank_range_add_finrank_ker
+    rw [Module.finrank_pi_fintype] at h
+    simp only [Module.finrank_linearMap] at h
     omega

@@ -1,634 +1,373 @@
 import OMAStatements.S_mo_487893
+import Mathlib
 
-open OMA.S_mo_487893
-open Matrix
+namespace OMA.W264
+open OMA.S_mo_487893 MvPolynomial
 
-namespace OMA.P_mo_487893
+theorem prod_map_X (R : Type) [CommRing R] (n : ℕ) (s : Multiset (Fin n)) :
+    (s.map (X : Fin n → MvPolynomial (Fin n) R)).prod = monomial (Multiset.toFinsupp s) 1 := by
+  induction s using Multiset.induction with
+  | empty => simp
+  | cons a s ih =>
+    rw [Multiset.map_cons, Multiset.prod_cons, ih, ← Multiset.singleton_add,
+      Multiset.toFinsupp_add, Multiset.toFinsupp_singleton]
+    change monomial (Finsupp.single a 1) 1 * _ = _
+    rw [monomial_mul, one_mul]
 
-/-! ### Part 1: Generating-function identities for `hsymm` and `esymm` over subsets -/
+theorem coeff_hsymm (R : Type) [CommRing R] (n a : ℕ) (d : Fin n →₀ ℕ) :
+    coeff d (hsymm (Fin n) R a) = if d.degree = a then 1 else 0 := by
+  classical
+  unfold hsymm
+  rw [coeff_sum]
+  simp only [prod_map_X, coeff_monomial]
+  have hcard : ∀ s : Multiset (Fin n), (Multiset.toFinsupp s).degree = Multiset.card s := by
+    intro s
+    have := Finsupp.card_toMultiset (Multiset.toFinsupp s)
+    rw [Multiset.toFinsupp_toMultiset] at this
+    rw [this]; rfl
+  split_ifs with h
+  · have hc : Multiset.card (Finsupp.toMultiset d) = a := by
+      rw [← hcard, Finsupp.toMultiset_toFinsupp]; exact h
+    rw [Finset.sum_eq_single (Sym.mk (Finsupp.toMultiset d) hc)]
+    · simp
+    · intro s _ hs
+      rw [if_neg]
+      intro h2
+      apply hs
+      apply Sym.coe_injective
+      rw [Sym.coe_mk, ← h2, Multiset.toFinsupp_toMultiset]
+      rfl
+    · intro h2; exact absurd (Finset.mem_univ _) h2
+  · apply Finset.sum_eq_zero
+    intro s _
+    rw [if_neg]
+    intro h2
+    apply h
+    rw [← h2, hcard]; exact s.2
 
-private noncomputable def hsymmSet (R : Type) [CommRing R] {n : ℕ}
-    (S : Finset (Fin n)) (k : ℕ) : MvPolynomial (Fin n) R :=
-  ∑ s ∈ S.sym k, (s.1.map MvPolynomial.X).prod
+noncomputable def Dop {R : Type} [CommRing R] {n : ℕ} (m : Fin n)
+    (f : ℤ → MvPolynomial (Fin n) R) : ℤ → MvPolynomial (Fin n) R :=
+  fun a => f a - X m * f (a - 1)
 
-private noncomputable def esymmSet (R : Type) [CommRing R] {n : ℕ}
-    (S : Finset (Fin n)) (k : ℕ) : MvPolynomial (Fin n) R :=
-  ∑ A ∈ S.powersetCard k, ∏ l ∈ A, (MvPolynomial.X l : MvPolynomial (Fin n) R)
+noncomputable def Dlist {R : Type} [CommRing R] {n : ℕ} :
+    List (Fin n) → (ℤ → MvPolynomial (Fin n) R) → (ℤ → MvPolynomial (Fin n) R)
+  | [], f => f
+  | m :: ms, f => Dop m (Dlist ms f)
 
-private lemma hsymmSet_univ (R : Type) [CommRing R] {n : ℕ} (k : ℕ) :
-    hsymmSet R (Finset.univ : Finset (Fin n)) k = MvPolynomial.hsymm (Fin n) R k := by
-  simp [hsymmSet, MvPolynomial.hsymm, Finset.sym_univ]
+theorem coeff_hsymmInt (R : Type) [CommRing R] (n : ℕ) (a : ℤ) (d : Fin n →₀ ℕ) :
+    coeff d (hsymmInt R n a) = if (d.degree : ℤ) = a then 1 else 0 := by
+  unfold hsymmInt
+  split_ifs with h1 h2 h2
+  · omega
+  · simp
+  · rw [coeff_hsymm, if_pos]; omega
+  · rw [coeff_hsymm, if_neg]; omega
 
-private lemma hsymmSet_zero (R : Type) [CommRing R] {n : ℕ} (S : Finset (Fin n)) :
-    hsymmSet R S 0 = 1 := by
-  simp [hsymmSet]
-  rfl
+theorem coeff_Dlist (R : Type) [CommRing R] (n : ℕ) (ms : List (Fin n)) (hnd : ms.Nodup) :
+    ∀ (a : ℤ) (d : Fin n →₀ ℕ), coeff d (Dlist ms (hsymmInt R n) a) =
+      if (d.degree : ℤ) = a ∧ ∀ m ∈ ms, d m = 0 then 1 else 0 := by
+  classical
+  induction ms with
+  | nil =>
+    intro a d
+    simp [Dlist, coeff_hsymmInt]
+  | cons m ms ih =>
+    intro a d
+    have hm : m ∉ ms := (List.nodup_cons.mp hnd).1
+    have ih' := ih (List.nodup_cons.mp hnd).2
+    change coeff d (Dlist ms (hsymmInt R n) a - X m * Dlist ms (hsymmInt R n) (a - 1)) = _
+    rw [coeff_sub, coeff_X_mul', ih']
+    by_cases hd : d m = 0
+    · have : m ∉ d.support := by simp [hd]
+      rw [if_neg this, sub_zero]
+      congr 1
+      simp [hd]
+    · have hsup : m ∈ d.support := by simp [hd]
+      rw [if_pos hsup, ih']
+      have hdec : d = (d - Finsupp.single m 1) + Finsupp.single m 1 := by
+        ext i
+        by_cases him : i = m
+        · subst him; simp; omega
+        · simp [Finsupp.single_apply, Ne.symm him]
+      have hdeg : d.degree = (d - Finsupp.single m 1).degree + 1 := by
+        conv_lhs => rw [hdec]
+        rw [map_add, Finsupp.degree_single]
+      have hk : ∀ k ∈ ms, ((d - Finsupp.single m 1 : Fin n →₀ ℕ) k) = d k := by
+        intro k hk
+        have : k ≠ m := fun h => hm (h ▸ hk)
+        simp [Finsupp.single_apply, Ne.symm this]
+      have e1 : (((d - Finsupp.single m 1).degree : ℤ) = a - 1 ∧
+          ∀ k ∈ ms, ((d - Finsupp.single m 1 : Fin n →₀ ℕ) k) = 0) ↔
+          ((d.degree : ℤ) = a ∧ ∀ k ∈ ms, d k = 0) := by
+        constructor
+        · rintro ⟨h1, h2⟩
+          exact ⟨by rw [hdeg]; push_cast; omega, fun k hk' => by rw [← hk k hk']; exact h2 k hk'⟩
+        · rintro ⟨h1, h2⟩
+          exact ⟨by rw [hdeg] at h1; push_cast at h1; omega, fun k hk' => by rw [hk k hk']; exact h2 k hk'⟩
+      rw [if_congr e1 rfl rfl, sub_self, if_neg]
+      rintro ⟨-, h2⟩
+      exact hd (h2 m (List.mem_cons_self))
 
-private lemma hsymmSet_empty_succ (R : Type) [CommRing R] {n : ℕ} (k : ℕ) :
-    hsymmSet R (∅ : Finset (Fin n)) (k + 1) = 0 := by
-  simp [hsymmSet]
+theorem Dlist_lin (R : Type) [CommRing R] (n : ℕ) (ms : List (Fin n)) :
+    ∃ c : ℕ → MvPolynomial (Fin n) R, ∀ (f : ℤ → MvPolynomial (Fin n) R) (a : ℤ),
+      Dlist ms f a = ∑ k ∈ Finset.range (ms.length + 1), c k * f (a - k) := by
+  induction ms with
+  | nil => exact ⟨fun _ => 1, fun f a => by simp [Dlist]⟩
+  | cons m ms ih =>
+    obtain ⟨c, hc⟩ := ih
+    refine ⟨fun k => (if k < ms.length + 1 then c k else 0) -
+      (if 1 ≤ k then X m * c (k - 1) else 0), fun f a => ?_⟩
+    change Dlist ms f a - X m * Dlist ms f (a - 1) = _
+    rw [hc, hc, List.length_cons]
+    simp only [sub_mul, Finset.sum_sub_distrib]
+    congr 1
+    · rw [Finset.sum_range_succ (n := ms.length + 1)]
+      simp only [lt_irrefl, if_false, zero_mul, add_zero]
+      apply Finset.sum_congr rfl
+      intro k hk
+      rw [if_pos (Finset.mem_range.mp hk)]
+    · rw [Finset.sum_range_succ' (n := ms.length + 1), Finset.mul_sum]
+      simp only [Nat.le_add_left, if_true, Nat.add_sub_cancel, Nat.lt_irrefl, le_refl]
+      simp only [show ¬ (1 ≤ 0) from by norm_num, if_false, zero_mul, add_zero]
+      apply Finset.sum_congr rfl
+      intro k _
+      rw [mul_assoc]
+      congr 3
+      push_cast; ring
 
-private lemma hsymmSet_insert_succ (R : Type) [CommRing R] {n : ℕ}
-    {a : Fin n} {S : Finset (Fin n)} (ha : a ∉ S) (k : ℕ) :
-    hsymmSet R (insert a S) (k + 1) =
-      hsymmSet R S (k + 1) + MvPolynomial.X a * hsymmSet R (insert a S) k := by
-  unfold hsymmSet
-  have hunion : (insert a S).sym (k + 1) =
-      S.sym (k + 1) ∪ ((insert a S).sym k).image (Sym.cons a) := by
-    ext m
-    simp only [Finset.mem_union, Finset.mem_sym_iff, Finset.mem_image, Finset.mem_insert]
-    constructor
-    · intro hm
-      by_cases ham : a ∈ m
-      · right
-        have hmem1 : a ∈ m.1 := ham
-        let m' : Sym (Fin n) k := ⟨m.1.erase a, by
-          have := Multiset.card_erase_of_mem hmem1
-          rw [m.2, Nat.pred_succ] at this
-          exact this⟩
-        refine ⟨m', ?_, ?_⟩
-        · intro b hb
-          exact hm b (Multiset.mem_of_mem_erase hb)
-        · apply Subtype.ext
-          exact Multiset.cons_erase hmem1
-      · left
-        intro b hb
-        rcases hm b hb with rfl | hS
-        · exact (ham hb).elim
-        · exact hS
-    · rintro (hS | ⟨m', hm', rfl⟩)
-      · intro b hb
-        exact Or.inr (hS b hb)
-      · intro b hb
-        rw [Sym.mem_cons] at hb
-        rcases hb with rfl | hb'
-        · exact Or.inl rfl
-        · exact hm' b hb'
-  have hdisj : Disjoint (S.sym (k + 1)) (((insert a S).sym k).image (Sym.cons a)) := by
-    rw [Finset.disjoint_left]
-    intro m hmS hmI
-    rw [Finset.mem_image] at hmI
-    obtain ⟨m', _, rfl⟩ := hmI
-    rw [Finset.mem_sym_iff] at hmS
-    exact ha (hmS a (Sym.mem_cons_self a m'))
-  have hinj : Function.Injective (Sym.cons a : Sym (Fin n) k → Sym (Fin n) (k + 1)) := by
-    intro s₁ s₂ h
-    apply Subtype.ext
-    have hval := congrArg Subtype.val h
-    exact (Multiset.cons_inj_right a).mp hval
-  rw [hunion, Finset.sum_union hdisj, Finset.sum_image (fun _ _ _ _ h => hinj h), Finset.mul_sum]
+theorem key (R : Type) [CommRing R] (n : ℕ) (l : Fin n) :
+    ∃ c : ℕ → MvPolynomial (Fin n) R, ∀ a : ℕ,
+      ∑ k ∈ Finset.range n, c k * hsymmInt R n ((a : ℤ) - k) = X l ^ a := by
+  classical
+  set ms := (Finset.univ.erase l).toList with hms
+  have hnd : ms.Nodup := Finset.nodup_toList _
+  have hlen : ms.length + 1 = n := by
+    rw [hms, Finset.length_toList, Finset.card_erase_of_mem (Finset.mem_univ l), Finset.card_univ,
+      Fintype.card_fin]
+    have := l.2
+    omega
+  obtain ⟨c, hc⟩ := Dlist_lin R n ms
+  refine ⟨c, fun a => ?_⟩
+  have hc' := hc (hsymmInt R n) a
+  rw [hlen] at hc'
+  rw [← hc']
+  ext d
+  rw [coeff_Dlist R n ms hnd, coeff_X_pow]
   congr 1
-  refine Finset.sum_congr rfl fun s _ => ?_
-  change ((a ::ₘ s.1).map MvPolynomial.X).prod = MvPolynomial.X a * (s.1.map MvPolynomial.X).prod
-  rw [Multiset.map_cons, Multiset.prod_cons]
+  apply propext
+  constructor
+  · rintro ⟨h1, h2⟩
+    ext i
+    by_cases hi : i = l
+    · subst hi
+      rw [Finsupp.single_eq_same]
+      have : d.degree = d i := by
+        rw [Finsupp.degree_eq_sum]
+        apply Finset.sum_eq_single i
+        · intro b _ hb
+          exact h2 b (by rw [hms, Finset.mem_toList]; exact Finset.mem_erase.mpr ⟨hb, Finset.mem_univ _⟩)
+        · intro h; exact absurd (Finset.mem_univ _) h
+      rw [← this]; exact_mod_cast h1.symm
+    · rw [Finsupp.single_eq_of_ne hi]
+      exact (h2 i (by rw [hms, Finset.mem_toList]; exact Finset.mem_erase.mpr ⟨hi, Finset.mem_univ _⟩)).symm
+  · intro h
+    subst h
+    refine ⟨by rw [Finsupp.degree_single], fun m hm => ?_⟩
+    rw [hms, Finset.mem_toList] at hm
+    exact Finsupp.single_eq_of_ne (Finset.mem_erase.mp hm).1
 
-private lemma esymmSet_zero (R : Type) [CommRing R] {n : ℕ} (S : Finset (Fin n)) :
-    esymmSet R S 0 = 1 := by
-  simp [esymmSet]
+end OMA.W264
 
-private lemma esymmSet_empty_succ (R : Type) [CommRing R] {n : ℕ} (k : ℕ) :
-    esymmSet R (∅ : Finset (Fin n)) (k + 1) = 0 := by
-  unfold esymmSet
-  rw [Finset.powersetCard_eq_empty.mpr (by simp), Finset.sum_empty]
+namespace OMA.W264
+open OMA.S_mo_487893 MvPolynomial
 
-private lemma esymmSet_of_card_lt (R : Type) [CommRing R] {n : ℕ}
-    {S : Finset (Fin n)} {k : ℕ} (hk : S.card < k) :
-    esymmSet R S k = 0 := by
-  unfold esymmSet
-  rw [Finset.powersetCard_eq_empty.mpr hk, Finset.sum_empty]
-
-private lemma esymmSet_insert_succ (R : Type) [CommRing R] {n : ℕ}
-    {a : Fin n} {S : Finset (Fin n)} (ha : a ∉ S) (k : ℕ) :
-    esymmSet R (insert a S) (k + 1) =
-      esymmSet R S (k + 1) + MvPolynomial.X a * esymmSet R S k := by
-  unfold esymmSet
-  have hunion : (insert a S).powersetCard (k + 1) =
-      S.powersetCard (k + 1) ∪ (S.powersetCard k).image (insert a) := by
-    ext A
-    simp only [Finset.mem_union, Finset.mem_powersetCard, Finset.mem_image]
-    constructor
-    · rintro ⟨hsub, hcard⟩
-      by_cases haA : a ∈ A
-      · right
-        refine ⟨A.erase a, ⟨?_, ?_⟩, Finset.insert_erase haA⟩
-        · intro b hb
-          have hba : b ≠ a := (Finset.mem_erase.mp hb).1
-          have hbA : b ∈ A := (Finset.mem_erase.mp hb).2
-          rcases Finset.mem_insert.mp (hsub hbA) with rfl | hbS
-          · exact (hba rfl).elim
-          · exact hbS
-        · rw [Finset.card_erase_of_mem haA, hcard]
-          simp
-      · left
-        refine ⟨?_, hcard⟩
-        intro b hbA
-        rcases Finset.mem_insert.mp (hsub hbA) with rfl | hbS
-        · exact (haA hbA).elim
-        · exact hbS
-    · rintro (⟨hsub, hcard⟩ | ⟨B, ⟨hsub, hcard⟩, rfl⟩)
-      · exact ⟨hsub.trans (Finset.subset_insert a S), hcard⟩
-      · have haB : a ∉ B := fun h => ha (hsub h)
-        exact ⟨Finset.insert_subset_insert a hsub, by rw [Finset.card_insert_of_notMem haB, hcard]⟩
-  have hdisj : Disjoint (S.powersetCard (k + 1)) ((S.powersetCard k).image (insert a)) := by
-    rw [Finset.disjoint_left]
-    intro A hAS hAI
-    rw [Finset.mem_image] at hAI
-    obtain ⟨B, _, rfl⟩ := hAI
-    exact ha ((Finset.mem_powersetCard.mp hAS).1 (Finset.mem_insert_self a B))
-  have hinj : Set.InjOn (insert a) (S.powersetCard k : Set (Finset (Fin n))) := by
-    intro B₁ hB₁ B₂ hB₂ hEq
-    have ha₁ : a ∉ B₁ := fun h => ha ((Finset.mem_powersetCard.mp hB₁).1 h)
-    have ha₂ : a ∉ B₂ := fun h => ha ((Finset.mem_powersetCard.mp hB₂).1 h)
-    have := congrArg (fun s => Finset.erase s a) hEq
-    simpa [Finset.erase_insert ha₁, Finset.erase_insert ha₂] using this
-  rw [hunion, Finset.sum_union hdisj, Finset.sum_image hinj, Finset.mul_sum]
-  congr 1
-  refine Finset.sum_congr rfl fun B hB => ?_
-  have haB : a ∉ B := fun h => ha ((Finset.mem_powersetCard.mp hB).1 h)
-  rw [Finset.prod_insert haB]
-
-private lemma coeff_mul_one_sub_C_mul_X {A : Type*} [CommRing A]
-    (f : PowerSeries A) (c : A) :
-    ∀ k : ℕ,
-      PowerSeries.coeff k (f * (1 - PowerSeries.C c * PowerSeries.X)) =
-        match k with
-        | 0 => PowerSeries.coeff 0 f
-        | m + 1 => PowerSeries.coeff (m + 1) f - c * PowerSeries.coeff m f := by
-  intro k
-  rw [mul_sub, mul_one, map_sub]
-  have hmul : f * (PowerSeries.C c * PowerSeries.X) =
-      PowerSeries.C c * (f * PowerSeries.X) := by
-    rw [mul_left_comm]
-  rw [hmul, PowerSeries.coeff_C_mul]
-  cases k with
-  | zero =>
-    have hX : PowerSeries.coeff 0 (f * PowerSeries.X) = 0 := by
-      rw [PowerSeries.coeff_mul]
-      simp [PowerSeries.coeff_X]
-    simp [hX]
-  | succ m =>
-    have hX : PowerSeries.coeff (m + 1) (f * PowerSeries.X) = PowerSeries.coeff m f := by
-      rw [← pow_one (PowerSeries.X : PowerSeries A)]
-      exact PowerSeries.coeff_mul_X_pow f 1 m
-    simp [hX]
-
-private lemma hsymm_genfun_mul_prod (R : Type) [CommRing R] {n : ℕ}
-    (S : Finset (Fin n)) :
-    PowerSeries.mk (fun k => hsymmSet R S k) *
-      ∏ l ∈ S, (1 - PowerSeries.C (MvPolynomial.X l : MvPolynomial (Fin n) R) * PowerSeries.X) =
-      1 := by
-  induction S using Finset.induction_on with
-  | empty =>
-    rw [Finset.prod_empty, mul_one]
-    ext k
-    cases k with
-    | zero => simp [hsymmSet_zero]
-    | succ m => simp [hsymmSet_empty_succ]
-  | @insert a S ha ih =>
-    rw [Finset.prod_insert ha]
-    have hstep : PowerSeries.mk (fun k => hsymmSet R (insert a S) k) *
-        (1 - PowerSeries.C (MvPolynomial.X a : MvPolynomial (Fin n) R) * PowerSeries.X) =
-        PowerSeries.mk (fun k => hsymmSet R S k) := by
-      refine PowerSeries.ext fun k => ?_
-      rw [coeff_mul_one_sub_C_mul_X]
-      cases k with
-      | zero => simp [hsymmSet_zero]
-      | succ m =>
-        simp only [PowerSeries.coeff_mk]
-        rw [hsymmSet_insert_succ R ha m]
-        ring
-    rw [← mul_assoc, hstep, ih]
-
-private lemma esymm_genfun_eq_prod (R : Type) [CommRing R] {n : ℕ}
-    (S : Finset (Fin n)) :
-    PowerSeries.mk (fun k => (-1 : MvPolynomial (Fin n) R) ^ k * esymmSet R S k) =
-      ∏ l ∈ S, (1 - PowerSeries.C (MvPolynomial.X l : MvPolynomial (Fin n) R) * PowerSeries.X) := by
-  induction S using Finset.induction_on with
-  | empty =>
-    rw [Finset.prod_empty]
-    refine PowerSeries.ext fun k => ?_
-    cases k with
-    | zero => simp [esymmSet_zero]
-    | succ m => simp [esymmSet_empty_succ]
-  | @insert a S ha ih =>
-    rw [Finset.prod_insert ha, ← ih, mul_comm]
-    refine PowerSeries.ext fun k => ?_
-    rw [coeff_mul_one_sub_C_mul_X]
-    cases k with
-    | zero => simp [esymmSet_zero]
-    | succ m =>
-      simp only [PowerSeries.coeff_mk, esymmSet_insert_succ R ha m, pow_succ]
-      ring
-
-private lemma geom_series_mul_one_sub {A : Type*} [CommRing A] (c : A) :
-    PowerSeries.mk (fun m => c ^ m) * (1 - PowerSeries.C c * PowerSeries.X) = 1 := by
-  ext k
-  rw [coeff_mul_one_sub_C_mul_X]
-  cases k with
-  | zero => simp
-  | succ m =>
-    simp only [PowerSeries.coeff_mk, PowerSeries.coeff_one, Nat.succ_ne_zero, ite_false, pow_succ']
-    ring
-
-private lemma hsymm_mul_esymm_erase_genfun (R : Type) [CommRing R] {n : ℕ} (j : Fin n) :
-    PowerSeries.mk (fun k => MvPolynomial.hsymm (Fin n) R k) *
-      PowerSeries.mk (fun s =>
-        (-1 : MvPolynomial (Fin n) R) ^ s * esymmSet R (Finset.univ.erase j) s) =
-      PowerSeries.mk (fun m => (MvPolynomial.X j : MvPolynomial (Fin n) R) ^ m) := by
-  let f : Fin n → PowerSeries (MvPolynomial (Fin n) R) :=
-    fun l => 1 - PowerSeries.C (MvPolynomial.X l : MvPolynomial (Fin n) R) * PowerSeries.X
-  have hH : PowerSeries.mk (fun k => MvPolynomial.hsymm (Fin n) R k) =
-      PowerSeries.mk (fun k => hsymmSet R (Finset.univ : Finset (Fin n)) k) := by
-    ext k
-    simp [hsymmSet_univ]
-  have hE : PowerSeries.mk (fun s =>
-        (-1 : MvPolynomial (Fin n) R) ^ s * esymmSet R (Finset.univ.erase j) s) =
-      ∏ l ∈ Finset.univ.erase j, f l :=
-    esymm_genfun_eq_prod R (Finset.univ.erase j)
-  have hprod : (∏ l ∈ Finset.univ.erase j, f l) * f j = ∏ l ∈ (Finset.univ : Finset (Fin n)), f l := by
-    rw [mul_comm]
-    exact Finset.mul_prod_erase Finset.univ f (Finset.mem_univ j)
-  have hHEF : PowerSeries.mk (fun k => MvPolynomial.hsymm (Fin n) R k) *
-      PowerSeries.mk (fun s =>
-        (-1 : MvPolynomial (Fin n) R) ^ s * esymmSet R (Finset.univ.erase j) s) * f j = 1 := by
-    rw [hH, hE, mul_assoc, hprod]
-    exact hsymm_genfun_mul_prod R Finset.univ
-  have hFG : f j * PowerSeries.mk (fun m => (MvPolynomial.X j : MvPolynomial (Fin n) R) ^ m) = 1 := by
-    rw [mul_comm]
-    exact geom_series_mul_one_sub (MvPolynomial.X j : MvPolynomial (Fin n) R)
-  calc
-    PowerSeries.mk (fun k => MvPolynomial.hsymm (Fin n) R k) *
-        PowerSeries.mk (fun s =>
-          (-1 : MvPolynomial (Fin n) R) ^ s * esymmSet R (Finset.univ.erase j) s)
-        = PowerSeries.mk (fun k => MvPolynomial.hsymm (Fin n) R k) *
-            PowerSeries.mk (fun s =>
-              (-1 : MvPolynomial (Fin n) R) ^ s * esymmSet R (Finset.univ.erase j) s) * 1 :=
-          (mul_one _).symm
-    _ = PowerSeries.mk (fun k => MvPolynomial.hsymm (Fin n) R k) *
-          PowerSeries.mk (fun s =>
-            (-1 : MvPolynomial (Fin n) R) ^ s * esymmSet R (Finset.univ.erase j) s) *
-          (f j * PowerSeries.mk (fun m => (MvPolynomial.X j : MvPolynomial (Fin n) R) ^ m)) := by
-          rw [hFG]
-    _ = (PowerSeries.mk (fun k => MvPolynomial.hsymm (Fin n) R k) *
-          PowerSeries.mk (fun s =>
-            (-1 : MvPolynomial (Fin n) R) ^ s * esymmSet R (Finset.univ.erase j) s) * f j) *
-          PowerSeries.mk (fun m => (MvPolynomial.X j : MvPolynomial (Fin n) R) ^ m) := by
-          rw [← mul_assoc]
-    _ = 1 * PowerSeries.mk (fun m => (MvPolynomial.X j : MvPolynomial (Fin n) R) ^ m) := by
-          rw [hHEF]
-    _ = PowerSeries.mk (fun m => (MvPolynomial.X j : MvPolynomial (Fin n) R) ^ m) := one_mul _
-
-/-! ### Part 2: Generalized Jacobi–Trudi = Bialternant Identity -/
-
-private noncomputable def jtMatrix (R : Type) [CommRing R] {n : ℕ} (α : Fin n → ℕ) :
+noncomputable def Hmat (R : Type) [CommRing R] {n : ℕ} (α : Fin n → ℕ) :
     Matrix (Fin n) (Fin n) (MvPolynomial (Fin n) R) :=
   fun i j => hsymmInt R n ((α i : ℤ) - (i : ℤ) + (j : ℤ))
 
-private noncomputable def eMatrix (R : Type) [CommRing R] (n : ℕ) :
+noncomputable def Mmat (R : Type) [CommRing R] {n : ℕ} (γ : Fin n → ℕ) :
     Matrix (Fin n) (Fin n) (MvPolynomial (Fin n) R) :=
-  fun k j => (-1 : MvPolynomial (Fin n) R) ^ (n - 1 - (k : ℕ)) *
-    esymmSet R (Finset.univ.erase j) (n - 1 - (k : ℕ))
+  fun i l => X l ^ γ i
 
-private noncomputable def powMatrix (R : Type) [CommRing R] {n : ℕ} (γ : Fin n → ℕ) :
+noncomputable def Emat (R : Type) [CommRing R] (n : ℕ) :
     Matrix (Fin n) (Fin n) (MvPolynomial (Fin n) R) :=
-  fun i j => (MvPolynomial.X j : MvPolynomial (Fin n) R) ^ γ i
+  fun j l => Classical.choose (key R n l) (n - 1 - (j : ℕ))
 
-private lemma jtMatrix_mul_eMatrix (R : Type) [CommRing R] {n : ℕ} (α : Fin n → ℕ) :
-    jtMatrix R α * eMatrix R n = powMatrix R (fun i => α i + delta n i) := by
-  refine Matrix.ext fun i j => ?_
+theorem jt_det (R : Type) [CommRing R] {n : ℕ} (α : Fin n → ℕ) :
+    jacobiTrudi R α = (Hmat R α).det := rfl
+
+theorem HE (R : Type) [CommRing R] {n : ℕ} (α : Fin n → ℕ) :
+    Hmat R α * Emat R n = Mmat R (fun i => α i + delta n i) := by
+  apply Matrix.ext
+  intro i l
   rw [Matrix.mul_apply]
-  set d : ℕ := α i + delta n i
-  have hgen := congrArg (PowerSeries.coeff d) (hsymm_mul_esymm_erase_genfun R j)
-  rw [PowerSeries.coeff_mul, PowerSeries.coeff_mk] at hgen
-  -- Convert antidiagonal sum to sum over s ∈ range (d + 1)
-  have hanti : ∑ p ∈ Finset.HasAntidiagonal.antidiagonal d,
-      MvPolynomial.hsymm (Fin n) R p.1 *
-        ((-1 : MvPolynomial (Fin n) R) ^ p.2 * esymmSet R (Finset.univ.erase j) p.2) =
-      ∑ s ∈ Finset.range (d + 1),
-        MvPolynomial.hsymm (Fin n) R (d - s) *
-          ((-1 : MvPolynomial (Fin n) R) ^ s * esymmSet R (Finset.univ.erase j) s) := by
-    rw [Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    rw [← Finset.sum_range_reflect]
-    refine Finset.sum_congr rfl fun s hs => ?_
-    have hsle : s ≤ d := Nat.lt_succ_iff.mp (Finset.mem_range.mp hs)
-    have hsub : d - (d - s) = s := Nat.sub_sub_self hsle
-    simp [hsub]
-  simp only [PowerSeries.coeff_mk] at hgen
-  rw [hanti] at hgen
-  -- Replace the sum over range (d + 1) with a sum over Fin n (extending by 0 using hsymmInt & esymmSet_of_card_lt)
-  have hfin : ∑ s : Fin n,
-      hsymmInt R n ((d : ℤ) - (s : ℤ)) *
-        ((-1 : MvPolynomial (Fin n) R) ^ (s : ℕ) * esymmSet R (Finset.univ.erase j) (s : ℕ)) =
-      ∑ s ∈ Finset.range (d + 1),
-        MvPolynomial.hsymm (Fin n) R (d - s) *
-          ((-1 : MvPolynomial (Fin n) R) ^ s * esymmSet R (Finset.univ.erase j) s) := by
-    rw [Fin.sum_univ_eq_sum_range (fun s =>
-      hsymmInt R n ((d : ℤ) - (s : ℤ)) *
-        ((-1 : MvPolynomial (Fin n) R) ^ s * esymmSet R (Finset.univ.erase j) s))]
-    set N := max n (d + 1)
-    have hL : ∑ s ∈ Finset.range n,
-        hsymmInt R n ((d : ℤ) - (s : ℤ)) *
-          ((-1 : MvPolynomial (Fin n) R) ^ s * esymmSet R (Finset.univ.erase j) s) =
-        ∑ s ∈ Finset.range N,
-          hsymmInt R n ((d : ℤ) - (s : ℤ)) *
-            ((-1 : MvPolynomial (Fin n) R) ^ s * esymmSet R (Finset.univ.erase j) s) := by
-      refine Finset.sum_subset (Finset.range_mono (le_max_left n (d + 1))) fun s _ hs => ?_
-      have hcard : (Finset.univ.erase j).card < s := by
-        rw [Finset.card_erase_of_mem (Finset.mem_univ j), Finset.card_fin]
-        simp only [Finset.mem_range] at hs
-        have hpos : 0 < n := Fin.pos j
-        omega
-      rw [esymmSet_of_card_lt R hcard, mul_zero, mul_zero]
-    have hR : ∑ s ∈ Finset.range (d + 1),
-        MvPolynomial.hsymm (Fin n) R (d - s) *
-          ((-1 : MvPolynomial (Fin n) R) ^ s * esymmSet R (Finset.univ.erase j) s) =
-        ∑ s ∈ Finset.range N,
-          hsymmInt R n ((d : ℤ) - (s : ℤ)) *
-            ((-1 : MvPolynomial (Fin n) R) ^ s * esymmSet R (Finset.univ.erase j) s) := by
-      have hsub : ∑ s ∈ Finset.range (d + 1),
-          MvPolynomial.hsymm (Fin n) R (d - s) *
-            ((-1 : MvPolynomial (Fin n) R) ^ s * esymmSet R (Finset.univ.erase j) s) =
-          ∑ s ∈ Finset.range (d + 1),
-            hsymmInt R n ((d : ℤ) - (s : ℤ)) *
-              ((-1 : MvPolynomial (Fin n) R) ^ s * esymmSet R (Finset.univ.erase j) s) := by
-        refine Finset.sum_congr rfl fun s hs => ?_
-        have hsle : s ≤ d := Nat.lt_succ_iff.mp (Finset.mem_range.mp hs)
-        have hnonneg : ¬ ((d : ℤ) - (s : ℤ) < 0) := by omega
-        have htoNat : ((d : ℤ) - (s : ℤ)).toNat = d - s := by omega
-        simp [hsymmInt, hnonneg, htoNat]
-      rw [hsub]
-      refine Finset.sum_subset (Finset.range_mono (le_max_right n (d + 1))) fun s _ hs => ?_
-      simp only [Finset.mem_range] at hs
-      have hneg : (d : ℤ) - (s : ℤ) < 0 := by omega
-      simp [hsymmInt, hneg]
-    rw [hL, hR]
-  -- Reindex k ↦ Fin.rev k
-  have hrev : ∑ k : Fin n, jtMatrix R α i k * eMatrix R n k j =
-      ∑ s : Fin n,
-        hsymmInt R n ((d : ℤ) - (s : ℤ)) *
-          ((-1 : MvPolynomial (Fin n) R) ^ (s : ℕ) * esymmSet R (Finset.univ.erase j) (s : ℕ)) := by
-    refine Fintype.sum_equiv Fin.revPerm _ _ fun k => ?_
-    simp only [jtMatrix, eMatrix, Fin.revPerm_apply, Fin.val_rev]
-    have hidx : (α i : ℤ) - (i : ℤ) + (k : ℤ) = (d : ℤ) - ((n - 1 - (k : ℕ) : ℕ) : ℤ) := by
-      have hi : (i : ℕ) ≤ n - 1 := by omega
-      have hk : (k : ℕ) ≤ n - 1 := by omega
-      dsimp only [d, delta]
-      omega
-    have hsub : n - 1 - (k : ℕ) = n - ((k : ℕ) + 1) := by omega
-    rw [hidx, hsub]
-  rw [hrev, hfin, hgen]
-  rfl
+  have h := Classical.choose_spec (key R n l) (α i + delta n i)
+  change _ = X l ^ (α i + delta n i)
+  rw [← h]
+  rw [← Finset.sum_range_reflect (fun k : ℕ => Classical.choose (key R n l) k *
+    hsymmInt R n (((α i + delta n i : ℕ) : ℤ) - (k : ℤ))) n]
+  rw [← Fin.sum_univ_eq_sum_range (fun j : ℕ => Classical.choose (key R n l) (n - 1 - j) *
+    hsymmInt R n (((α i + delta n i : ℕ) : ℤ) - ((n - 1 - j : ℕ) : ℤ))) n]
+  apply Finset.sum_congr rfl
+  intro j _
+  change hsymmInt R n ((α i : ℤ) - (i : ℤ) + (j : ℤ)) * Classical.choose (key R n l) (n - 1 - (j : ℕ)) = _
+  rw [mul_comm]
+  congr 2
+  have hi := i.2
+  have hj := j.2
+  simp only [delta]
+  omega
 
-private lemma det_jtMatrix_zero (R : Type) [CommRing R] (n : ℕ) :
-    Matrix.det (jtMatrix R (fun _ : Fin n => 0)) = 1 := by
-  have htri : (jtMatrix R (fun _ : Fin n => 0)).IsUpperTriangular := by
-    intro i j hij
-    simp only [jtMatrix, hsymmInt]
-    have hneg : ((0 : ℕ) : ℤ) - (i : ℤ) + (j : ℤ) < 0 := by
-      have : (j : ℕ) < (i : ℕ) := hij
-      omega
-    rw [if_pos hneg]
-  rw [Matrix.det_of_isUpperTriangular htri]
-  refine Finset.prod_eq_one fun i _ => ?_
-  simp [jtMatrix, hsymmInt, MvPolynomial.hsymm_zero]
+theorem det_H0 (R : Type) [CommRing R] (n : ℕ) : (Hmat R (fun _ : Fin n => 0)).det = 1 := by
+  rw [Matrix.det_of_isUpperTriangular]
+  · apply Finset.prod_eq_one
+    intro i _
+    have : ((0 : ℕ) : ℤ) - (i : ℤ) + (i : ℤ) = 0 := by simp
+    simp [Hmat, hsymmInt, this]
+  · intro i j hij
+    have hij' : (j : ℕ) < (i : ℕ) := hij
+    change hsymmInt R n (((0 : ℕ) : ℤ) - (i : ℤ) + (j : ℤ)) = 0
+    unfold hsymmInt
+    rw [if_pos (by push_cast; omega)]
 
-private lemma det_powMatrix_eq (R : Type) [CommRing R] {n : ℕ} (γ : Fin n → ℕ) :
-    Matrix.det (powMatrix R γ) =
-      (Equiv.Perm.sign (Fin.revPerm (n := n)) : ℤ) * alternant R γ := by
-  have htrans : (powMatrix R γ)ᵀ =
-      (Matrix.of (fun i j : Fin n =>
-        (MvPolynomial.X i : MvPolynomial (Fin n) R) ^ γ (Fin.rev j))).submatrix
-        id Fin.revPerm := by
-    refine Matrix.ext fun i j => ?_
-    simp [powMatrix, Matrix.transpose_apply, Matrix.submatrix_apply]
-  rw [← Matrix.det_transpose, htrans, Matrix.det_permute']
-  rfl
+theorem alt_eq (R : Type) [CommRing R] {n : ℕ} (γ : Fin n → ℕ) :
+    alternant R γ = (((Equiv.Perm.sign (Fin.revPerm : Equiv.Perm (Fin n)) : ℤˣ) : ℤ) :
+      MvPolynomial (Fin n) R) * (Mmat R γ).det := by
+  have : alternant R γ =
+      (((Mmat R γ).transpose).submatrix id (Fin.revPerm : Equiv.Perm (Fin n))).det := rfl
+  rw [this, Matrix.det_permute', Matrix.det_transpose]
 
-lemma jacobiTrudi_mul_alternant (R : Type) [CommRing R] (n : ℕ) (α : Fin n → ℕ) :
+theorem part1 (R : Type) [CommRing R] (n : ℕ) (α : Fin n → ℕ) :
     jacobiTrudi R α * alternant R (delta n) = alternant R (fun i => α i + delta n i) := by
-  have h0 : Matrix.det (eMatrix R n) = Matrix.det (powMatrix R (delta n)) := by
-    have h := congrArg Matrix.det (jtMatrix_mul_eMatrix R (fun _ : Fin n => 0))
-    rw [Matrix.det_mul, det_jtMatrix_zero, one_mul] at h
-    simpa using h
-  have hα : jacobiTrudi R α * Matrix.det (eMatrix R n) =
-      Matrix.det (powMatrix R (fun i => α i + delta n i)) := by
-    have h := congrArg Matrix.det (jtMatrix_mul_eMatrix R α)
-    rw [Matrix.det_mul] at h
-    exact h
-  rw [h0, det_powMatrix_eq, det_powMatrix_eq] at hα
-  set ε : MvPolynomial (Fin n) R :=
-    ((Equiv.Perm.sign (Fin.revPerm (n := n)) : ℤ) : MvPolynomial (Fin n) R)
-  have hε2 : ε * ε = 1 := by
-    have hsign : ((Equiv.Perm.sign (Fin.revPerm (n := n)) : ℤ)) *
-        ((Equiv.Perm.sign (Fin.revPerm (n := n)) : ℤ)) = 1 := by
-      cases Int.units_eq_one_or (Equiv.Perm.sign (Fin.revPerm (n := n))) with
-      | inl h => simp [h]
-      | inr h => simp [h]
-    dsimp only [ε]
-    rw [← Int.cast_mul, hsign, Int.cast_one]
-  have hα' : ε * (jacobiTrudi R α * alternant R (delta n)) =
-      ε * alternant R (fun i => α i + delta n i) := by
-    dsimp only [ε]
-    linear_combination hα
-  calc
-    jacobiTrudi R α * alternant R (delta n)
-        = (ε * ε) * (jacobiTrudi R α * alternant R (delta n)) := by rw [hε2, one_mul]
-    _ = ε * (ε * (jacobiTrudi R α * alternant R (delta n))) := by ring
-    _ = ε * (ε * alternant R (fun i => α i + delta n i)) := by rw [hα']
-    _ = (ε * ε) * alternant R (fun i => α i + delta n i) := by ring
-    _ = alternant R (fun i => α i + delta n i) := by rw [hε2, one_mul]
+  rw [alt_eq, alt_eq, jt_det]
+  have h1 := congrArg Matrix.det (HE R α)
+  rw [Matrix.det_mul] at h1
+  have h0 := congrArg Matrix.det (HE R (fun _ : Fin n => 0))
+  rw [Matrix.det_mul, det_H0, one_mul] at h0
+  have hδ : (fun i : Fin n => 0 + delta n i) = delta n := by funext i; simp
+  rw [hδ] at h0
+  rw [← h1, ← h0]; ring
 
-/-! ### Part 3: Alternant sum identity, Vandermonde nonvanishing, and main theorem -/
-
-private lemma alternant_delta_eq_vandermonde (R : Type) [CommRing R] (n : ℕ) :
-    alternant R (delta n) = Matrix.det (Matrix.vandermonde (fun i : Fin n =>
-      (MvPolynomial.X i : MvPolynomial (Fin n) R))) := by
+theorem alt_apply (R : Type) [CommRing R] {n : ℕ} (γ : Fin n → ℕ) :
+    alternant R γ = ∑ σ : Equiv.Perm (Fin n),
+      (((Equiv.Perm.sign σ : ℤˣ) : ℤ) : MvPolynomial (Fin n) R) *
+        ∏ i, (X (σ i) : MvPolynomial (Fin n) R) ^ γ (Fin.rev i) := by
   unfold alternant
-  congr 1
-  refine Matrix.ext fun i j => ?_
-  simp only [Matrix.vandermonde_apply, delta, Fin.val_rev]
-  have hsub : n - 1 - (n - ((j : ℕ) + 1)) = (j : ℕ) := by omega
-  rw [hsub]
+  exact Matrix.det_apply' _
 
-private lemma alternant_delta_ne_zero_int (n : ℕ) :
-    alternant ℤ (delta n) ≠ 0 := by
-  rw [alternant_delta_eq_vandermonde, Matrix.det_vandermonde_ne_zero_iff]
-  intro i j hij
-  exact MvPolynomial.X_injective hij
-
-private lemma sum_rearrangements_comp {n : ℕ} {A : Type*} [AddCommMonoid A]
-    (lam : Fin n → ℕ) (τ : Equiv.Perm (Fin n)) (f : (Fin n → ℕ) → A) :
-    ∑ α ∈ rearrangements lam, f (α ∘ τ) = ∑ α ∈ rearrangements lam, f α := by
-  refine Finset.sum_bij (fun α _ => α ∘ τ) ?_ ?_ ?_ ?_
+theorem sum_rearr {M : Type} [AddCommMonoid M] {n : ℕ} (lam : Fin n → ℕ)
+    (τ : Equiv.Perm (Fin n)) (G : (Fin n → ℕ) → M) :
+    ∑ α ∈ rearrangements lam, G (α ∘ τ) = ∑ α ∈ rearrangements lam, G α := by
+  apply Finset.sum_nbij' (fun α => α ∘ τ) (fun α => α ∘ τ.symm)
   · intro α hα
-    rw [rearrangements, Finset.mem_image] at hα ⊢
-    obtain ⟨σ, _, rfl⟩ := hα
-    exact ⟨σ * τ, Finset.mem_univ _, rfl⟩
-  · intro α₁ _ α₂ _ h
-    funext i
-    have := congrFun h (τ⁻¹ i)
-    simpa using this
-  · intro β hβ
-    rw [rearrangements, Finset.mem_image] at hβ
-    obtain ⟨σ, _, rfl⟩ := hβ
-    let σ' : Equiv.Perm (Fin n) := σ * τ⁻¹
-    refine ⟨lam ∘ σ', ?_, ?_⟩
-    · rw [rearrangements, Finset.mem_image]
-      exact ⟨σ', Finset.mem_univ _, rfl⟩
-    · funext i
-      simp [σ']
-  · intro _ _
-    rfl
+    simp only [rearrangements, Finset.mem_image, Finset.mem_univ, true_and] at hα ⊢
+    obtain ⟨ρ, rfl⟩ := hα
+    exact ⟨τ.trans ρ, by ext i; simp⟩
+  · intro α hα
+    simp only [rearrangements, Finset.mem_image, Finset.mem_univ, true_and] at hα ⊢
+    obtain ⟨ρ, rfl⟩ := hα
+    exact ⟨τ.symm.trans ρ, by ext i; simp⟩
+  · intro α _; ext i; simp
+  · intro α _; ext i; simp
+  · intro α _; rfl
 
-private lemma sum_alternant_rearrangements (R : Type) [CommRing R] {n : ℕ}
-    (lam : Fin n → ℕ) :
-    ∑ α ∈ rearrangements lam, alternant R (fun i => α i + delta n i) =
-      monomialSymm R lam * alternant R (delta n) := by
-  have hdet : ∀ γ : Fin n → ℕ, alternant R γ =
-      ∑ σ : Equiv.Perm (Fin n),
-        (Equiv.Perm.sign σ : ℤ) •
-          ∏ i : Fin n, (MvPolynomial.X (σ i) : MvPolynomial (Fin n) R) ^ γ (Fin.rev i) := by
-    intro γ
-    change (Matrix.of (fun i j : Fin n =>
-      (MvPolynomial.X i : MvPolynomial (Fin n) R) ^ γ (Fin.rev j))).det = _
-    simpa [Units.smul_def] using
-      (Matrix.det_apply (M := Matrix.of (fun i j : Fin n =>
-        (MvPolynomial.X i : MvPolynomial (Fin n) R) ^ γ (Fin.rev j))))
-  simp_rw [hdet]
+theorem mul_alt (R : Type) [CommRing R] (n : ℕ) (lam : Fin n → ℕ) :
+    monomialSymm R lam * alternant R (delta n) =
+      ∑ α ∈ rearrangements lam, alternant R (fun i => α i + delta n i) := by
+  unfold monomialSymm
+  rw [alt_apply, Finset.sum_mul]
+  simp only [alt_apply, Finset.mul_sum]
   rw [Finset.sum_comm]
-  rw [monomialSymm, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun σ _ => ?_
-  simp only [zsmul_eq_mul]
-  rw [← Finset.mul_sum]
-  let τ : Equiv.Perm (Fin n) := Fin.revPerm * σ⁻¹
-  have hprod : ∀ α : Fin n → ℕ,
-      ∏ i : Fin n, (MvPolynomial.X (σ i) : MvPolynomial (Fin n) R) ^
-          (α (Fin.rev i) + delta n (Fin.rev i)) =
-        (∏ k : Fin n, (MvPolynomial.X k : MvPolynomial (Fin n) R) ^
-          (α ∘ τ) k) *
-        ∏ i : Fin n, (MvPolynomial.X (σ i) : MvPolynomial (Fin n) R) ^
-          delta n (Fin.rev i) := by
-    intro α
-    simp_rw [pow_add]
-    rw [Finset.prod_mul_distrib]
-    congr 1
-    refine Fintype.prod_equiv σ _ _ fun i => ?_
-    simp [τ]
-  simp_rw [hprod]
-  rw [← Finset.sum_mul]
-  rw [sum_rearrangements_comp lam τ
-    (fun β => ∏ k : Fin n, (MvPolynomial.X k : MvPolynomial (Fin n) R) ^ β k)]
-  ring
+  conv_rhs => rw [Finset.sum_comm]
+  apply Finset.sum_congr rfl
+  intro σ _
+  let G : (Fin n → ℕ) → MvPolynomial (Fin n) R := fun θ =>
+    (((Equiv.Perm.sign σ : ℤˣ) : ℤ) : MvPolynomial (Fin n) R) *
+      ∏ i, (X (σ i) : MvPolynomial (Fin n) R) ^ (θ i + delta n (Fin.rev i))
+  calc _ = ∑ α ∈ rearrangements lam, G (α ∘ σ) := by
+        apply Finset.sum_congr rfl
+        intro α _
+        simp only [G, Function.comp]
+        rw [← Equiv.prod_comp σ (fun k => (X k : MvPolynomial (Fin n) R) ^ α k)]
+        simp only [pow_add, Finset.prod_mul_distrib]
+        ring
+    _ = ∑ α ∈ rearrangements lam, G α := sum_rearr lam σ G
+    _ = ∑ α ∈ rearrangements lam, G (α ∘ (Fin.revPerm : Equiv.Perm (Fin n))) :=
+        (sum_rearr lam _ G).symm
+    _ = _ := by
+        apply Finset.sum_congr rfl
+        intro α _
+        simp only [G, Function.comp, Fin.revPerm_apply]
 
-private lemma map_hsymmInt (R : Type) [CommRing R] (n : ℕ) (k : ℤ) :
-    MvPolynomial.map (Int.castRingHom R) (hsymmInt ℤ n k) = hsymmInt R n k := by
+theorem map_jt (R : Type) [CommRing R] {n : ℕ} (α : Fin n → ℕ) :
+    map (Int.castRingHom R) (jacobiTrudi ℤ α) = jacobiTrudi R α := by
+  rw [jt_det, jt_det, RingHom.map_det]
+  congr 1
+  apply Matrix.ext
+  intro i j
+  change map (Int.castRingHom R) (hsymmInt ℤ n _) = hsymmInt R n _
   unfold hsymmInt
   split_ifs
-  · exact map_zero _
-  · exact MvPolynomial.map_hsymm (Fin n) ℤ k.toNat (Int.castRingHom R)
+  · simp
+  · rw [map_hsymm]
 
-private lemma map_jacobiTrudi (R : Type) [CommRing R] {n : ℕ} (α : Fin n → ℕ) :
-    MvPolynomial.map (Int.castRingHom R) (jacobiTrudi ℤ α) = jacobiTrudi R α := by
-  unfold jacobiTrudi
-  change (MvPolynomial.map (Int.castRingHom R))
-      (Matrix.det (Matrix.of (fun i j : Fin n => hsymmInt ℤ n ((α i : ℤ) - (i : ℤ) + (j : ℤ))))) = _
-  rw [RingHom.map_det]
-  congr 1
-  refine Matrix.ext fun i j => ?_
-  exact map_hsymmInt R n _
-
-private lemma map_monomialSymm (R : Type) [CommRing R] {n : ℕ} (lam : Fin n → ℕ) :
-    MvPolynomial.map (Int.castRingHom R) (monomialSymm ℤ lam) = monomialSymm R lam := by
+theorem map_ms (R : Type) [CommRing R] {n : ℕ} (lam : Fin n → ℕ) :
+    map (Int.castRingHom R) (monomialSymm ℤ lam) = monomialSymm R lam := by
   unfold monomialSymm
-  rw [map_sum]
-  refine Finset.sum_congr rfl fun α _ => ?_
-  rw [map_prod]
-  refine Finset.prod_congr rfl fun i _ => ?_
-  rw [map_pow, MvPolynomial.map_X]
+  simp [map_sum, map_prod]
 
-private lemma monomialSymm_eq_sum_jacobiTrudi_int {n : ℕ} (lam : Fin n → ℕ) :
-    monomialSymm ℤ lam = ∑ α ∈ rearrangements lam, jacobiTrudi ℤ α := by
-  have hmul : (∑ α ∈ rearrangements lam, jacobiTrudi ℤ α) * alternant ℤ (delta n) =
-      monomialSymm ℤ lam * alternant ℤ (delta n) := by
-    rw [Finset.sum_mul]
-    calc
-      ∑ α ∈ rearrangements lam, jacobiTrudi ℤ α * alternant ℤ (delta n)
-          = ∑ α ∈ rearrangements lam, alternant ℤ (fun i => α i + delta n i) := by
-            refine Finset.sum_congr rfl fun α _ => jacobiTrudi_mul_alternant ℤ n α
-      _ = monomialSymm ℤ lam * alternant ℤ (delta n) := sum_alternant_rearrangements ℤ lam
-  exact (mul_right_cancel₀ (alternant_delta_ne_zero_int n) hmul).symm
+theorem alt_delta_ne (n : ℕ) : alternant ℤ (delta n) ≠ 0 := by
+  have : alternant ℤ (delta n) =
+      (Matrix.vandermonde (X : Fin n → MvPolynomial (Fin n) ℤ)).det := by
+    unfold alternant
+    congr 1
+    apply Matrix.ext
+    intro i j
+    rw [Matrix.vandermonde_apply]
+    have hj := j.2
+    have e : n - 1 - (n - ((j : ℕ) + 1)) = (j : ℕ) := by omega
+    simp only [delta, Fin.val_rev, e]
+  rw [this, Matrix.det_vandermonde_ne_zero_iff]
+  exact X_injective
 
-lemma monomialSymm_eq_sum_jacobiTrudi (R : Type) [CommRing R] (n : ℕ) (lam : Fin n → ℕ) :
+theorem part2 (R : Type) [CommRing R] (n : ℕ) (lam : Fin n → ℕ) :
     monomialSymm R lam = ∑ α ∈ rearrangements lam, jacobiTrudi R α := by
-  have h := congrArg (MvPolynomial.map (Int.castRingHom R))
-    (monomialSymm_eq_sum_jacobiTrudi_int lam)
-  rw [map_monomialSymm, map_sum] at h
+  have hZ : monomialSymm ℤ lam = ∑ α ∈ rearrangements lam, jacobiTrudi ℤ α := by
+    apply mul_right_cancel₀ (alt_delta_ne n)
+    rw [mul_alt, Finset.sum_mul]
+    apply Finset.sum_congr rfl
+    intro α _
+    exact (part1 ℤ n α).symm
+  rw [← map_ms, hZ, map_sum]
+  apply Finset.sum_congr rfl
+  intro α _
+  exact map_jt R α
+
+theorem row_eq (R : Type) [CommRing R] {n : ℕ} (α : Fin n → ℕ) (i i' : Fin n) (hne : i ≠ i')
+    (h : (α i : ℤ) - (i : ℤ) = (α i' : ℤ) - (i' : ℤ)) : jacobiTrudi R α = 0 := by
+  rw [jt_det]
+  apply Matrix.det_zero_of_row_eq hne
+  funext j
+  change hsymmInt R n _ = hsymmInt R n _
   rw [h]
-  refine Finset.sum_congr rfl fun α _ => map_jacobiTrudi R α
 
-/-! ### Part 4: Straightening rules and explicit `n = 3, λ = (2, 1, 0)` example -/
+theorem row_perm (R : Type) [CommRing R] {n : ℕ} (α β : Fin n → ℕ) (σ : Equiv.Perm (Fin n))
+    (h : ∀ i, (β i : ℤ) - (i : ℤ) = (α (σ i) : ℤ) - ((σ i : Fin n) : ℤ)) :
+    jacobiTrudi R β = (((Equiv.Perm.sign σ : ℤˣ) : ℤ) : MvPolynomial (Fin n) R) *
+      jacobiTrudi R α := by
+  rw [jt_det, jt_det, ← Matrix.det_permute]
+  congr 1
+  apply Matrix.ext
+  intro i j
+  change hsymmInt R n _ = hsymmInt R n _
+  rw [h i]
+  rfl
 
-private lemma jacobiTrudi_eq_zero_of_eq (R : Type) [CommRing R] {n : ℕ} {α : Fin n → ℕ}
-    {i j : Fin n} (hij : i ≠ j) (heq : α i + delta n i = α j + delta n j) :
-    jacobiTrudi R α = 0 := by
-  have hint : jacobiTrudi ℤ α = 0 := by
-    have hmul : jacobiTrudi ℤ α * alternant ℤ (delta n) = 0 := by
-      rw [jacobiTrudi_mul_alternant]
-      unfold alternant
-      refine Matrix.det_zero_of_column_eq (i := Fin.rev i) (j := Fin.rev j) ?_ ?_
-      · intro h
-        exact hij (Fin.rev_injective h)
-      · intro k
-        simp only [Fin.rev_rev, heq]
-    exact (mul_eq_zero.mp hmul).resolve_right (alternant_delta_ne_zero_int n)
-  rw [← map_jacobiTrudi R α, hint, map_zero]
+theorem rearr210 : rearrangements ![2, 1, 0] =
+    {![2, 1, 0], ![2, 0, 1], ![1, 2, 0], ![1, 0, 2], ![0, 2, 1], ![0, 1, 2]} := by
+  decide +kernel
 
-private lemma jacobiTrudi_eq_neg_of_swap (R : Type) [CommRing R] {n : ℕ}
-    {α β : Fin n → ℕ} {i j : Fin n} (hij : i ≠ j)
-    (hswap : ∀ k : Fin n, β k + delta n k = α (Equiv.swap i j k) + delta n (Equiv.swap i j k)) :
-    jacobiTrudi R β = -jacobiTrudi R α := by
-  have hint : jacobiTrudi ℤ β = -jacobiTrudi ℤ α := by
-    have hmul : jacobiTrudi ℤ β * alternant ℤ (delta n) =
-        (-jacobiTrudi ℤ α) * alternant ℤ (delta n) := by
-      rw [neg_mul, jacobiTrudi_mul_alternant, jacobiTrudi_mul_alternant]
-      let τ : Equiv.Perm (Fin n) := Equiv.swap (Fin.rev i) (Fin.rev j)
-      have hsub : Matrix.of (fun r c : Fin n =>
-            (MvPolynomial.X r : MvPolynomial (Fin n) ℤ) ^
-              (β (Fin.rev c) + delta n (Fin.rev c))) =
-          (Matrix.of (fun r c : Fin n =>
-            (MvPolynomial.X r : MvPolynomial (Fin n) ℤ) ^
-              (α (Fin.rev c) + delta n (Fin.rev c)))).submatrix id τ := by
-        refine Matrix.ext fun r c => ?_
-        simp only [Matrix.of_apply, Matrix.submatrix_apply, id_eq, τ]
-        rw [hswap (Fin.rev c)]
-        have hrev_swap : Fin.rev (Equiv.swap (Fin.rev i) (Fin.rev j) c) =
-            Equiv.swap i j (Fin.rev c) := by
-          by_cases hci : c = Fin.rev i
-          · subst hci; simp
-          · by_cases hcj : c = Fin.rev j
-            · subst hcj; simp
-            · have h1 : Fin.rev c ≠ i := fun h => hci (by rw [← h, Fin.rev_rev])
-              have h2 : Fin.rev c ≠ j := fun h => hcj (by rw [← h, Fin.rev_rev])
-              simp [Equiv.swap_apply_of_ne_of_ne hci hcj, Equiv.swap_apply_of_ne_of_ne h1 h2]
-        rw [hrev_swap]
-      unfold alternant
-      change Matrix.det (Matrix.of (fun r c : Fin n =>
-            (MvPolynomial.X r : MvPolynomial (Fin n) ℤ) ^
-              (β (Fin.rev c) + delta n (Fin.rev c)))) = _
-      rw [hsub, Matrix.det_permute']
-      have hne : Fin.rev i ≠ Fin.rev j := fun h => hij (Fin.rev_injective h)
-      have hsign : Equiv.Perm.sign τ = -1 := Equiv.Perm.sign_swap hne
-      simp [hsign]
-      rfl
-    exact mul_right_cancel₀ (alternant_delta_ne_zero_int n) hmul
-  rw [← map_jacobiTrudi R β, ← map_jacobiTrudi R α, hint, map_neg]
-
-private lemma rearrangements_210 :
-    rearrangements (![2, 1, 0] : Fin 3 → ℕ) =
-      {![2, 1, 0], ![1, 2, 0], ![2, 0, 1], ![1, 0, 2], ![0, 2, 1], ![0, 1, 2]} := by
-  decide
-
-lemma example_210 (R : Type) [CommRing R] :
+theorem part3 (R : Type) [CommRing R] :
     jacobiTrudi R (![1, 2, 0]) = 0 ∧
     jacobiTrudi R (![2, 0, 1]) = 0 ∧
     jacobiTrudi R (![0, 1, 2]) = 0 ∧
@@ -636,31 +375,24 @@ lemma example_210 (R : Type) [CommRing R] :
     jacobiTrudi R (![0, 2, 1]) = -jacobiTrudi R (![1, 1, 1]) ∧
     monomialSymm R (![2, 1, 0]) =
       jacobiTrudi R (![2, 1, 0]) - 2 * jacobiTrudi R (![1, 1, 1]) := by
-  have h120 : jacobiTrudi R (![1, 2, 0]) = 0 :=
-    jacobiTrudi_eq_zero_of_eq R (i := (0 : Fin 3)) (j := (1 : Fin 3)) (by decide) (by decide)
-  have h201 : jacobiTrudi R (![2, 0, 1]) = 0 :=
-    jacobiTrudi_eq_zero_of_eq R (i := (1 : Fin 3)) (j := (2 : Fin 3)) (by decide) (by decide)
-  have h012 : jacobiTrudi R (![0, 1, 2]) = 0 :=
-    jacobiTrudi_eq_zero_of_eq R (i := (0 : Fin 3)) (j := (1 : Fin 3)) (by decide) (by decide)
-  have h102 : jacobiTrudi R (![1, 0, 2]) = -jacobiTrudi R (![1, 1, 1]) :=
-    jacobiTrudi_eq_neg_of_swap R (i := (1 : Fin 3)) (j := (2 : Fin 3)) (by decide) (by decide)
-  have h021 : jacobiTrudi R (![0, 2, 1]) = -jacobiTrudi R (![1, 1, 1]) :=
-    jacobiTrudi_eq_neg_of_swap R (i := (0 : Fin 3)) (j := (1 : Fin 3)) (by decide) (by decide)
-  refine ⟨h120, h201, h012, h102, h021, ?_⟩
-  rw [monomialSymm_eq_sum_jacobiTrudi, rearrangements_210]
-  rw [Finset.sum_insert (by decide), Finset.sum_insert (by decide),
-    Finset.sum_insert (by decide), Finset.sum_insert (by decide),
-    Finset.sum_insert (by decide), Finset.sum_singleton]
-  rw [h120, h201, h102, h021, h012]
+  have h1 : jacobiTrudi R (![1, 2, 0]) = 0 := row_eq R _ 0 1 (by decide) (by decide)
+  have h2 : jacobiTrudi R (![2, 0, 1]) = 0 := row_eq R _ 1 2 (by decide) (by decide)
+  have h3 : jacobiTrudi R (![0, 1, 2]) = 0 := row_eq R _ 0 1 (by decide) (by decide)
+  have h4 : jacobiTrudi R (![1, 0, 2]) = -jacobiTrudi R (![1, 1, 1]) := by
+    rw [row_perm R ![1, 1, 1] ![1, 0, 2] (Equiv.swap 1 2) (by decide),
+      Equiv.Perm.sign_swap (by decide)]
+    simp
+  have h5 : jacobiTrudi R (![0, 2, 1]) = -jacobiTrudi R (![1, 1, 1]) := by
+    rw [row_perm R ![1, 1, 1] ![0, 2, 1] (Equiv.swap 0 1) (by decide),
+      Equiv.Perm.sign_swap (by decide)]
+    simp
+  refine ⟨h1, h2, h3, h4, h5, ?_⟩
+  rw [part2, rearr210, Finset.sum_insert (by decide), Finset.sum_insert (by decide),
+    Finset.sum_insert (by decide), Finset.sum_insert (by decide), Finset.sum_insert (by decide),
+    Finset.sum_singleton, h1, h2, h3, h4, h5]
   ring
 
-end OMA.P_mo_487893
+end OMA.W264
 
-theorem OMA.solution : type_of% @OMA.S_mo_487893.main := by
-  refine ⟨?_, ?_, ?_⟩
-  · intro R _ n α
-    exact OMA.P_mo_487893.jacobiTrudi_mul_alternant R n α
-  · intro R _ n lam
-    exact OMA.P_mo_487893.monomialSymm_eq_sum_jacobiTrudi R n lam
-  · intro R _
-    exact OMA.P_mo_487893.example_210 R
+theorem OMA.solution : type_of% @OMA.S_mo_487893.main :=
+  ⟨OMA.W264.part1, OMA.W264.part2, OMA.W264.part3⟩

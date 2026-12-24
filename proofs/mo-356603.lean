@@ -31,10 +31,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_356603.main := by
     subst this
     exact ContinuousMap.Homotopic.refl _)
   -- `r ∘ e = id`
-  have hre : ∀ y, r (e y) = y := by
-    intro y
-    have := path_const ⟨fun t => H1 (t, y), H1.continuous.comp (continuous_id.prodMk continuous_const)⟩
-    simpa using this
+  have hre : ∀ y, r (e y) = y := fun y => by
+    simpa using path_const ⟨fun t => H1 (t, y), H1.continuous.comp (continuous_id.prodMk continuous_const)⟩
   -- `e (i *)` lies in the left summand
   have hei : ∃ x, e (ULift.up 0) = Sum.inl x := by
     let γ := fun t => H3 (t, PUnit.unit)
@@ -43,33 +41,23 @@ theorem OMA.solution : type_of% @OMA.S_mo_356603.main := by
       isClopen_range_inl.preimage hγ
     have h1 : (1 : unitInterval) ∈ γ ⁻¹' Set.range (Sum.inl : _ → _ ⊕ W) := by
       simp [γ]
-    have huniv := hcl.eq_univ ⟨1, h1⟩
-    have h0 : (0 : unitInterval) ∈ γ ⁻¹' Set.range (Sum.inl : _ → _ ⊕ W) := by
-      rw [huniv]; trivial
-    obtain ⟨x, hx⟩ := h0
+    obtain ⟨x, hx⟩ := Set.eq_univ_iff_forall.mp (hcl.eq_univ ⟨1, h1⟩) 0
     refine ⟨x, ?_⟩
     simp only [γ] at hx
     rw [H3.apply_zero] at hx
     exact hx.symm
   obtain ⟨x0, hx0⟩ := hei
-  set U := e ⁻¹' Set.range (Sum.inl : _ → _ ⊕ W) with hU
+  set U := e ⁻¹' Set.range (Sum.inl : _ → _ ⊕ W)
   have hUo : IsOpen U := isOpen_range_inl.preimage e.continuous
   have hy0 : (ULift.up 0 : ULift ℚ) ∈ U := ⟨x0, hx0.symm⟩
   have hsub : ∀ y ∈ U, y = ULift.up 0 := by
     rintro y ⟨x, hx⟩
-    have hxx : x = x0 := Subsingleton.elim _ _
-    rw [← hre y, ← hx, hxx, ← hx0]
+    rw [← hre y, ← hx, Subsingleton.elim x x0, ← hx0]
     exact hre _
   have hopen : IsOpen ({0} : Set ℚ) := by
-    have : ({0} : Set ℚ) = ULift.up ⁻¹' U := by
-      ext q
-      constructor
-      · rintro rfl; exact hy0
-      · intro hq
-        have := hsub _ hq
-        simpa using congrArg ULift.down this
+    have : ({0} : Set ℚ) = ULift.up ⁻¹' U :=
+      Set.ext fun q => ⟨fun h => (Set.mem_singleton_iff.mp h).symm ▸ hy0,
+        fun hq => by simpa using congrArg ULift.down (hsub _ hq)⟩
     rw [this]
     exact hUo.preimage continuous_uliftUp
-  have hint := Rat.interior_compact_eq_empty (isCompact_singleton (x := (0 : ℚ)))
-  rw [hopen.interior_eq] at hint
-  exact Set.singleton_ne_empty _ hint
+  exact Set.singleton_ne_empty _ (hopen.interior_eq ▸ Rat.interior_compact_eq_empty (isCompact_singleton (x := (0 : ℚ))))

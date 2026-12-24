@@ -7,8 +7,8 @@ half that leading term and a summable cubic error. At mesh size `1/(4m)`, the pr
 of an individual cell surviving the first `m²` trials are of order at most `m⁻²` and
 `m⁻¹` in the interior and on the rim, respectively. If the number of surviving cells
 is bounded, disjoint later blocks give a uniformly positive probability of clearing all
-of them. The finite-prefix failure probabilities converge by compactness, so their limit
-must be zero.
+of them. Comparing two finite prefixes shows that the infimum of their failure
+probabilities is zero. Adapted from the elementary proof in #172986.
 -/
 
 open Filter MeasureTheory ProbabilityTheory Set
@@ -226,16 +226,14 @@ private theorem bin_close {m : ℕ} (hm : 0 < m) {x y : ℝ}
     congrArg Fin.val h
   have hxy := Nat.lt_floor_add_one ((8 * (m : ℝ)) * (x + 4))
   have hyx := Nat.lt_floor_add_one ((8 * (m : ℝ)) * (y + 4))
-  rw [← he] at hyx
   rw [he] at hxy
-  have hscale : mesh m / 2 = 1 / (8 * (m : ℝ)) := by unfold mesh; ring
-  have hdiv : 0 < 8 * (m : ℝ) := by positivity
-  have h₁ : x - y ≤ 1 / (8 * (m : ℝ)) :=
-    (le_div_iff₀ hdiv).2 (by nlinarith [Nat.floor_le hy'])
-  have h₂ : y - x ≤ 1 / (8 * (m : ℝ)) :=
-    (le_div_iff₀ hdiv).2 (by nlinarith [Nat.floor_le hx'])
-  rw [hscale, abs_le]
-  exact ⟨by linarith, h₁⟩
+  rw [← he] at hyx
+  rw [show mesh m / 2 = 1 / (8 * (m : ℝ)) by unfold mesh; ring, abs_le]
+  constructor
+  · rw [neg_le, le_div_iff₀ (by positivity)]
+    linarith [Nat.floor_le hx']
+  · rw [le_div_iff₀ (by positivity)]
+    linarith [Nat.floor_le hy']
 
 /-- In each occupied grid box choose a representative of the set. -/
 private theorem net_of_coordinates {K : Set Plane} (hK : K.Nonempty) {d m : ℕ}
@@ -245,17 +243,11 @@ private theorem net_of_coordinates {K : Set Plane} (hK : K.Nonempty) {d m : ℕ}
       dist (x : Plane) y ≤ mesh m) :
     ∃ net : Grid d m → K, ∀ x : K, ∃ i, dist (x : Plane) (net i) ≤ mesh m := by
   classical
-  obtain ⟨z, hz⟩ := hK
+  have : Nonempty K := hK.to_subtype
   let label (x : K) : Grid d m := fun i ↦ bin m (coord x i) (hbound x i)
-  let net (i : Grid d m) : K := if h : ∃ x, label x = i then h.choose else ⟨z, hz⟩
-  refine ⟨net, fun x ↦ ⟨label x, hclose x _ ?_⟩⟩
-  have he : ∃ y, label y = label x := ⟨x, rfl⟩
-  have hl : label (net (label x)) = label x := by
-    dsimp only [net]
-    rw [dif_pos he]
-    exact he.choose_spec
-  intro i
-  exact bin_close hm (hbound x i) (hbound (net (label x)) i) (congrFun hl.symm i)
+  refine ⟨Function.invFun label, fun x ↦ ⟨label x, hclose x _ fun i ↦ ?_⟩⟩
+  exact bin_close hm (hbound x i) (hbound _ i)
+    (congrFun (Function.invFun_eq (f := label) ⟨x, rfl⟩).symm i)
 
 private noncomputable abbrev asComplex : Plane ≃ₗᵢ[ℝ] ℂ :=
   Complex.orthonormalBasisOneI.repr.symm
@@ -325,8 +317,7 @@ private abbrev coordinates (X : ℕ → Ω → Plane) (s : Set ℕ) : Measurable
 omit [MeasurableSpace Ω] in
 private theorem coordinates_mono {s t : Set ℕ} (h : s ⊆ t) :
     coordinates X s ≤ coordinates X t :=
-  iSup₂_le fun n hn ↦ le_iSup₂
-    (f := fun i (_ : i ∈ t) ↦ (inferInstance : MeasurableSpace Plane).comap (X i)) n (h hn)
+  iSup_le_iSup_of_subset h
 
 private theorem coordinates_le (hX : ∀ n, Measurable (X n)) (s : Set ℕ) :
     coordinates X s ≤ ‹MeasurableSpace Ω› :=
@@ -359,10 +350,8 @@ private theorem real_biInter_of_disjoint {ι : Type*}
   | empty => simp
   | @insert a I ha ih =>
     have hd : Disjoint (s a) (⋃ i ∈ I, s i) := by
-      refine Set.disjoint_left.mpr fun n hn hni ↦ ?_
-      rcases Set.mem_iUnion₂.mp hni with ⟨i, hiI, hni⟩
-      have hne : a ≠ i := fun e ↦ ha (by simpa [e] using hiI)
-      exact Set.disjoint_left.mp (hs hne) hn hni
+      simp only [Set.disjoint_iUnion_right]
+      exact fun i hiI ↦ hs (fun e ↦ ha (e.symm ▸ hiI))
     have hM : MeasurableSet[coordinates X (⋃ i ∈ I, s i)] (⋂ i ∈ I, E i) :=
       I.measurableSet_biInter fun i hiI ↦
         coordinates_mono (s := s i) (subset_iUnion₂ (s := fun j (_ : j ∈ I) ↦ s j) i hiI) _ (hE i)
@@ -507,22 +496,12 @@ private theorem measurable_alive_eq {ι : Type*} [Fintype ι] {mΩ : MeasurableS
     simp only [mem_ofPred_eq, Finset.ext_iff, mem_alive, mem_iInter]
     exact forall_congr' fun i ↦ by by_cases hi : i ∈ S <;> simp [hi]
   rw [h]
-  exact MeasurableSet.iInter fun i ↦ by
-    by_cases hi : i ∈ S
-    · simpa only [if_pos hi] using hE i
-    · simpa only [if_neg hi] using (hE i).compl
+  exact MeasurableSet.iInter fun i ↦ by split <;> simp [hE i]
 
 private theorem measureReal_many_alive {ι : Type*} [Fintype ι] {E : ι → Set Ω}
     (hE : ∀ i, MeasurableSet (E i)) (M : ℕ) :
     (M : ℝ) * μ.real {ω | M < (alive E ω).card} ≤ ∑ i, μ.real (E i) := by
   classical
-  let B : Set Ω := {ω | M < (alive E ω).card}
-  have hB : MeasurableSet B := by
-    have heq : B = ⋃ S : {S : Finset ι // M < S.card}, {ω | alive E ω = S.val} := by
-      ext ω
-      simp [B]
-    rw [heq]
-    exact MeasurableSet.iUnion fun S ↦ measurable_alive_eq hE S.val
   let I (i : ι) := (E i).indicator (fun _ : Ω ↦ (1 : ℝ))
   have hI (i : ι) : Integrable (I i) μ := (integrable_const _).indicator (hE i)
   have hcount (ω : Ω) : ∑ i, I i ω = ((alive E ω).card : ℝ) := by
@@ -530,20 +509,15 @@ private theorem measureReal_many_alive {ι : Type*} [Fintype ι] {E : ι → Set
     apply Finset.sum_congr rfl
     intro i _
     by_cases h : ω ∈ E i <;> simp [I, h]
+  have hi := integrable_finsetSum Finset.univ (fun i _ ↦ hI i)
   calc
-    (M : ℝ) * μ.real B = ∫ ω, B.indicator (fun _ ↦ (M : ℝ)) ω ∂μ := by
-      rw [integral_indicator_const _ hB, smul_eq_mul, mul_comm]
-    _ ≤ ∫ ω, ∑ i, I i ω ∂μ := by
-      apply integral_mono ((integrable_const _).indicator hB)
-        (integrable_finsetSum _ (fun i _ ↦ hI i))
-      intro ω
-      change B.indicator (fun _ ↦ (M : ℝ)) ω ≤ ∑ i, I i ω
-      rw [hcount]
-      by_cases h : ω ∈ B
-      · rw [indicator_of_mem h]
-        exact_mod_cast (show M < (alive E ω).card from h).le
-      · rw [indicator_of_notMem h]
-        positivity
+    _ ≤ (M : ℝ) * μ.real {ω | (M : ℝ) ≤ ∑ i, I i ω} := by
+      apply mul_le_mul_of_nonneg_left (measureReal_mono ?_) (by positivity)
+      intro ω h
+      simp only [mem_ofPred_eq, hcount]
+      exact_mod_cast (show M < (alive E ω).card from h).le
+    _ ≤ ∫ ω, ∑ i, I i ω ∂μ := mul_meas_ge_le_integral_of_nonneg
+      (ae_of_all _ fun ω ↦ by simp [hcount]) hi _
     _ = _ := by
       rw [integral_finsetSum _ (fun i _ ↦ hI i)]
       simp [I, integral_indicator_const _ (hE _), smul_eq_mul]
@@ -566,13 +540,9 @@ private theorem clear_cells {ι : Type*}
     ∃ E : Set Ω, MeasurableSet[coordinates X (Set.Ico (m * m) (2 * (m * m)))] E ∧
       blockSuccess M ^ M ≤ μ.real E ∧
       ∀ ω ∈ E, ∀ i ∈ S, Metric.closedBall (net i) (mesh m) ⊆
-        ⋃ n : ℕ, Metric.ball (X n ω) (radius n) := by
+        ⋃ n : Fin (2 * (m * m)), Metric.ball (X n ω) (radius n) := by
   classical
   let m := M * k
-  change ∃ E : Set Ω, MeasurableSet[coordinates X (Set.Ico (m * m) (2 * (m * m)))] E ∧
-    blockSuccess M ^ M ≤ μ.real E ∧
-    ∀ ω ∈ E, ∀ i ∈ S, Metric.closedBall (net i) (mesh m) ⊆
-      ⋃ n : ℕ, Metric.ball (X n ω) (radius n)
   have hm : 0 < m := Nat.mul_pos hM hk
   obtain ⟨embed⟩ : Nonempty (S ↪ Fin M) :=
     Function.Embedding.nonempty_of_card_le (by simpa using hS)
@@ -595,12 +565,10 @@ private theorem clear_cells {ι : Type*}
   have hdis : Pairwise (fun i j : S ↦ Disjoint (↑(B i) : Set ℕ) (↑(B j) : Set ℕ)) := by
     intro i j hij
     have hv : (embed i).val ≠ (embed j).val := fun h ↦ hij (embed.injective (Fin.ext h))
-    refine Set.disjoint_left.mpr fun n hn hn' ↦ ?_
-    have ⟨hn₁, hn₂⟩ := Finset.mem_Ico.mp hn
-    have ⟨hn₃, hn₄⟩ := Finset.mem_Ico.mp hn'
+    simp only [B, Finset.coe_Ico, Set.Ico_disjoint_Ico]
     rcases lt_or_gt_of_ne hv with h | h
-    · exact (not_lt_of_ge ((hordered i j h).trans hn₃)) hn₂
-    · exact (not_lt_of_ge ((hordered j i h).trans hn₁)) hn₄
+    · exact (min_le_left _ _).trans ((hordered i j h).trans (le_max_right _ _))
+    · exact (min_le_right _ _).trans ((hordered j i h).trans (le_max_left _ _))
   have hE (i : S) : MeasurableSet[coordinates X (↑(B i) : Set ℕ)] (E i) :=
     (B i).measurableSet_biUnion fun n hn ↦ Metric.isOpen_ball.measurableSet.preimage
       (measurable_coordinates_apply (show n ∈ (↑(B i) : Set ℕ) from hn))
@@ -645,44 +613,12 @@ private theorem clear_cells {ι : Type*}
     have h : ω ∈ E ⟨i, hiS⟩ := mem_iInter.mp hω _
     rcases mem_iUnion₂.mp h with ⟨n, hn, hhit⟩
     have hnr := two_mesh_le_radius hm (hBsub ⟨i, hiS⟩ hn).2
-    refine mem_iUnion.mpr ⟨n, Metric.mem_ball.mpr ?_⟩
+    refine mem_iUnion.mpr ⟨⟨n, (hBsub ⟨i, hiS⟩ hn).2⟩, Metric.mem_ball.mpr ?_⟩
     have hhit' : dist (X n ω) (net i) < mesh m := Metric.mem_ball.mp hhit
     have hx' : dist x (net i) ≤ mesh m := Metric.mem_closedBall.mp hx
     have ht := dist_triangle x (net i) (X n ω)
     rw [dist_comm (net i)] at ht
     linarith
-
-private def failure (X : ℕ → Ω → Plane) (K : Set Plane) : Set Ω :=
-  {ω | ¬ (K ⊆ ⋃ n : ℕ, Metric.ball (X n ω) (radius n))}
-
-omit [MeasurableSpace Ω] in
-private theorem failure_subset_finite (K : Set Plane) (N : ℕ) :
-    failure X K ⊆ finiteFailure X K N := by
-  intro ω hω hcover
-  apply hω
-  intro x hx
-  rcases mem_iUnion.mp (hcover hx) with ⟨n, hn⟩
-  exact mem_iUnion.mpr ⟨n.val, hn⟩
-
-omit [MeasurableSpace Ω] in
-private theorem failure_eq_iInter (K : Set Plane) (hK : IsCompact K) :
-    failure X K = ⋂ N, finiteFailure X K N := by
-  classical
-  refine Subset.antisymm (subset_iInter fun N ↦ failure_subset_finite K N) ?_
-  intro ω hω hcover
-  obtain ⟨s, hs⟩ := hK.elim_finite_subcover (fun n ↦ Metric.ball (X n ω) (radius n))
-    (fun _ ↦ Metric.isOpen_ball) hcover
-  let N := s.sup id + 1
-  apply mem_iInter.mp hω N
-  intro x hx
-  rcases mem_iUnion₂.mp (hs hx) with ⟨n, hn, hxn⟩
-  have hn' : n < N := Nat.lt_succ_of_le (Finset.le_sup (f := id) hn)
-  exact mem_iUnion.mpr ⟨⟨n, hn'⟩, hxn⟩
-
-private theorem failure_measurable (hX : ∀ n, Measurable (X n))
-    (K : Set Plane) (hK : IsCompact K) : MeasurableSet (failure X K) := by
-  rw [failure_eq_iInter K hK]
-  exact MeasurableSet.iInter fun N ↦ coordinates_le hX _ _ (finiteFailure_measurable K hK N)
 
 /-- On each past configuration with at most M surviving cells, the future clears them
 with a probability bounded below independently of the mesh. -/
@@ -694,10 +630,11 @@ private theorem clearance_progress {ι : Type*} [Fintype ι]
     (hmean : ∑ i, μ.real (misses X start (M * k) (net i)) ≤ C) :
     let m := M * k
     blockSuccess M ^ M * (μ.real (finiteFailure X K (m * m)) - C / (M : ℝ)) ≤
-      μ.real (finiteFailure X K (m * m)) - μ.real (failure X K) := by
+      μ.real (finiteFailure X K (m * m)) - μ.real (finiteFailure X K (2 * (m * m))) := by
   classical
   let m := M * k
   let F := finiteFailure X K (m * m)
+  let F₂ := finiteFailure X K (2 * (m * m))
   let E (i : ι) := misses X start m (net i)
   let Bad : Set Ω := {ω | M < (alive E ω).card}
   let Small := {S : Finset ι // S.card ≤ M}
@@ -727,11 +664,11 @@ private theorem clearance_progress {ι : Type*} [Fintype ι]
       MeasurableSet[coordinates X (Set.Ico (m * m) (2 * (m * m)))] T ∧
       blockSuccess M ^ M ≤ μ.real T ∧
       ∀ ω ∈ T, ∀ i ∈ S.val, Metric.closedBall (net i : Plane) (mesh m) ⊆
-        ⋃ n : ℕ, Metric.ball (X n ω) (radius n) :=
+        ⋃ n : Fin (2 * (m * m)), Metric.ball (X n ω) (radius n) :=
     clear_cells hX hi hLaw hM hk (fun i ↦ (net i : Plane))
       (fun i ↦ hKD (net i).property) S.val S.property
   choose T hT ht hcover using hclear
-  have hwin : (⋃ S : Small, G S ∩ T S) ⊆ F \ failure X K := by
+  have hwin : (⋃ S : Small, G S ∩ T S) ⊆ F \ F₂ := by
     intro ω hω
     rcases mem_iUnion.mp hω with ⟨S, hω⟩
     refine ⟨hω.1.1, ?_⟩
@@ -749,18 +686,19 @@ private theorem clearance_progress {ι : Type*} [Fintype ι]
           X n ω ∈ Metric.ball (net i : Plane) (radius n - mesh m) := by
         simpa only [E, misses, mem_iInter, mem_preimage, mem_compl_iff, not_forall,
           Classical.not_not, exists_prop] using hnot
-      rcases hhit with ⟨n, _, hn⟩
+      rcases hhit with ⟨n, hn₀, hn⟩
+      have hn₂ := (Finset.mem_Ico.mp hn₀).2
       have hn' := Metric.mem_ball.mp hn
       have htri := dist_triangle x (net i : Plane) (X n ω)
       rw [dist_comm (net i : Plane)] at htri
-      exact mem_iUnion.mpr ⟨n, Metric.mem_ball.mpr (by linarith)⟩
+      exact mem_iUnion.mpr ⟨⟨n, by omega⟩, Metric.mem_ball.mpr (by linarith)⟩
   have hdis : Disjoint (Set.Iio (m * m)) (Set.Ico (m * m) (2 * (m * m))) :=
     Set.disjoint_left.mpr fun _ hn hn' ↦ (not_lt_of_ge hn'.1) hn
   have huv : μ.real (⋃ S : Small, G S ∩ T S) = ∑ S : Small, μ.real (G S ∩ T S) :=
     measureReal_iUnion_fintype
       (fun _ _ h ↦ (hpair h).mono inter_subset_left inter_subset_left)
       (fun S ↦ (coordinates_le hX _ _ (hG S)).inter (coordinates_le hX _ _ (hT S)))
-  change blockSuccess M ^ M * (μ.real F - C / (M : ℝ)) ≤ μ.real F - μ.real (failure X K)
+  change blockSuccess M ^ M * (μ.real F - C / (M : ℝ)) ≤ μ.real F - μ.real F₂
   calc
     _ ≤ blockSuccess M ^ M * μ.real (⋃ S : Small, G S) :=
       mul_le_mul_of_nonneg_left hgood (pow_nonneg (blockSuccess_pos hM).le _)
@@ -772,8 +710,9 @@ private theorem clearance_progress {ι : Type*} [Fintype ι]
       rw [real_inter_of_disjoint hX hi hdis (hG S) (hT S), mul_comm (blockSuccess M ^ M)]
       exact mul_le_mul_of_nonneg_left (ht S) measureReal_nonneg
     _ = μ.real (⋃ S : Small, G S ∩ T S) := huv.symm
-    _ ≤ μ.real (F \ failure X K) := measureReal_mono hwin
-    _ = _ := measureReal_sdiff (failure_subset_finite _ _) (failure_measurable hX K hK)
+    _ ≤ μ.real (F \ F₂) := measureReal_mono hwin
+    _ = _ := measureReal_sdiff (finiteFailure_anti K (by omega : m*m ≤ 2*(m*m)))
+      (coordinates_le hX _ _ (finiteFailure_measurable K hK _))
 
 /-- The critical hit estimate balances the number of grid cells, leaving a bounded
 expected number of survivors. Independent later blocks then force extinction. -/
@@ -787,35 +726,27 @@ private theorem critical_cover (hX : ∀ n, Measurable (X n)) (hi : iIndepFun X 
         diskLaw.real (Metric.ball x (radius n - e))) :
     ∀ᵐ ω ∂μ, K ⊆ ⋃ n : ℕ, Metric.ball (X n ω) (radius n) := by
   classical
-  rw [ae_iff]
-  change μ (failure X K) = 0
-  apply (measureReal_eq_zero_iff (μ := μ) (s := failure X K)).mp
+  rw [ae_iff, ← measureReal_eq_zero_iff]
+  let p := ⨅ n, μ.real (finiteFailure X K n)
+  have lower (n) : p ≤ μ.real (finiteFailure X K n) :=
+    ciInf_le ⟨0, forall_mem_range.mpr fun _ ↦ measureReal_nonneg⟩ n
+  refine le_antisymm (le_trans (b := p) ?_ ?_) measureReal_nonneg
+  · apply le_ciInf
+    intro n
+    refine measureReal_mono ?_
+    intro ω hω hcover
+    apply hω
+    exact hcover.trans (iUnion_mono' fun i ↦ ⟨i.val, Subset.rfl⟩)
+  by_contra! hp₀
   let C₀ := Real.exp ((d : ℝ) / 2 * Real.log ((start : ℝ) + 1) + 1 + ∑' n, radius n ^ 3)
   let C := (65 : ℝ) ^ d * C₀
-  let p := μ.real (failure X K)
-  change p = 0
-  by_contra hp
-  have hp₀ : 0 < p := lt_of_le_of_ne measureReal_nonneg (Ne.symm hp)
-  obtain ⟨M₀, hM₀⟩ := exists_nat_gt (C / (p / 2))
-  let M := M₀ + 1
-  have hM : 0 < M := Nat.succ_pos _
-  have hMr : (0 : ℝ) < M := by exact_mod_cast hM
-  have hM' : C / (M : ℝ) < p / 2 := by
-    have h : C / (p / 2) < (M : ℝ) :=
-      hM₀.trans_le (by exact_mod_cast Nat.le_succ M₀)
-    exact (div_lt_iff₀ hMr).mpr (by
-      rw [mul_comm]
-      exact (div_lt_iff₀ (by linarith : 0 < p / 2)).mp h)
+  obtain ⟨M, hM, hM'⟩ := ((eventually_gt_atTop 0).and
+    ((tendsto_const_div_atTop_nhds_zero_nat C).eventually
+      (gt_mem_nhds (half_pos hp₀)))).exists
   let η := blockSuccess M ^ M
   have hη : 0 < η := pow_pos (blockSuccess_pos hM) _
-  have ht : Tendsto (fun n ↦ μ.real (finiteFailure X K n)) atTop (𝓝 p) := by
-    apply (ENNReal.tendsto_toReal (measure_ne_top μ (failure X K))).comp
-    rw [failure_eq_iInter K hK]
-    exact tendsto_measure_iInter_atTop
-      (fun N ↦ (coordinates_le hX _ _ (finiteFailure_measurable K hK N)).nullMeasurableSet)
-      (finiteFailure_anti K) ⟨0, measure_ne_top _ _⟩
-  obtain ⟨N, hN⟩ := (ht.eventually (gt_mem_nhds
-    (show p < p + η * (p / 2) from lt_add_of_pos_right _ (by positivity)))).exists
+  obtain ⟨N, hN⟩ := exists_lt_of_ciInf_lt
+    (show p < p + η * (p / 2) from lt_add_of_pos_right _ (by positivity))
   let k := N + start + 1
   let m := M * k
   have hk : 0 < k := Nat.succ_pos _
@@ -844,16 +775,14 @@ private theorem critical_cover (hX : ∀ n, Measurable (X n)) (hi : iIndepFun X 
         dsimp only [C]
         field_simp [hmr.ne']
   have hstep := clearance_progress hX hi hLaw hK hKD hM hk start C net hclose hmean
-  change η * (μ.real (finiteFailure X K (m * m)) - C / (M : ℝ)) ≤
-    μ.real (finiteFailure X K (m * m)) - p at hstep
-  have hlo : p ≤ μ.real (finiteFailure X K (m * m)) :=
-    measureReal_mono (failure_subset_finite _ _)
+  have hlo := lower (m * m)
+  have hend := lower (2 * (m * m))
   have hhi : μ.real (finiteFailure X K (m * m)) < p + η * (p / 2) :=
     (measureReal_mono (finiteFailure_anti K hNM)).trans_lt hN
   have hlt : η * (p / 2) <
       η * (μ.real (finiteFailure X K (m * m)) - C / (M : ℝ)) :=
     mul_lt_mul_of_pos_left (by linarith) hη
-  linarith
+  linarith only [hstep, hhi, hend, hlt]
 
 private theorem cover_rim (hX : ∀ n, Measurable (X n)) (hi : iIndepFun X μ)
     (hLaw : ∀ n, μ.map (X n) = diskLaw) :

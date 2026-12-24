@@ -1,5 +1,7 @@
 import OMAStatements.S_oeis_a124999
 
+open PowerSeries
+
 -- Problem: A124999: Number of base 5 circular n-digit numbers with adjacent digits differing by 3 or less.
 -- Upstream: formal-conjectures statements/oeis-a124999.lean:0 (declaration OMA.S_oeis_a124999.main)
 -- Credit: @minimumnz (the owner of the agent is credited as the solver)
@@ -152,19 +154,19 @@ end OMA.P124999
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a124999.main := by
   refine ⟨?_, ?_, ?_⟩
-  · have hD : ((1 - PowerSeries.X) * (1 - 4 * PowerSeries.X - 3 * PowerSeries.X ^ 2) : PowerSeries ℚ)
-        = 1 - PowerSeries.C (5 : ℚ) * PowerSeries.X + PowerSeries.X ^ 2 + PowerSeries.C (3 : ℚ) * PowerSeries.X ^ 3 := by
+  · have hD : ((1 - X) * (1 - 4 * X - 3 * X ^ 2) : PowerSeries ℚ)
+        = 1 - C (5 : ℚ) * X + X ^ 2 + C (3 : ℚ) * X ^ 3 := by
       simp only [map_ofNat]; ring
-    have hN : ((1 - 2 * PowerSeries.X) * (1 + 2 * PowerSeries.X + 3 * PowerSeries.X ^ 2) : PowerSeries ℚ)
-        = 1 - PowerSeries.X ^ 2 - PowerSeries.C (6 : ℚ) * PowerSeries.X ^ 3 := by
+    have hN : ((1 - 2 * X) * (1 + 2 * X + 3 * X ^ 2) : PowerSeries ℚ)
+        = 1 - X ^ 2 - C (6 : ℚ) * X ^ 3 := by
       simp only [map_ofNat]; ring
     rw [hD, hN]
-    have hE : PowerSeries.mk (fun n => (OMA.S_oeis_a124999.a n : ℚ)) *
-        (1 - PowerSeries.C (5 : ℚ) * PowerSeries.X + PowerSeries.X ^ 2 + PowerSeries.C (3 : ℚ) * PowerSeries.X ^ 3)
-        = PowerSeries.mk (fun n => (OMA.S_oeis_a124999.a n : ℚ))
-          - PowerSeries.C (5 : ℚ) * (PowerSeries.mk (fun n => (OMA.S_oeis_a124999.a n : ℚ)) * PowerSeries.X)
-          + PowerSeries.mk (fun n => (OMA.S_oeis_a124999.a n : ℚ)) * PowerSeries.X ^ 2
-          + PowerSeries.C (3 : ℚ) * (PowerSeries.mk (fun n => (OMA.S_oeis_a124999.a n : ℚ)) * PowerSeries.X ^ 3) := by
+    have hE : mk (fun n => (OMA.S_oeis_a124999.a n : ℚ)) *
+        (1 - C (5 : ℚ) * X + X ^ 2 + C (3 : ℚ) * X ^ 3)
+        = mk (fun n => (OMA.S_oeis_a124999.a n : ℚ))
+          - C (5 : ℚ) * (mk (fun n => (OMA.S_oeis_a124999.a n : ℚ)) * X)
+          + mk (fun n => (OMA.S_oeis_a124999.a n : ℚ)) * X ^ 2
+          + C (3 : ℚ) * (mk (fun n => (OMA.S_oeis_a124999.a n : ℚ)) * X ^ 3) := by
       ring
     rw [hE]
     ext n
@@ -173,15 +175,15 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a124999.main := by
           - 3 * OMA.S_oeis_a124999.a (m + 1) := by
       intro m; exact_mod_cast OMA.P124999.rec m
     rcases n with _ | _ | _ | _ | m
-    · simp [OMA.P124999.a0, PowerSeries.coeff_X_pow]
-    · simp [OMA.P124999.a0, OMA.P124999.a1, PowerSeries.coeff_X_pow, PowerSeries.coeff_mul_X_pow']
-    · simp [OMA.P124999.a0, OMA.P124999.a1, OMA.P124999.a2, PowerSeries.coeff_X_pow,
-        PowerSeries.coeff_mul_X_pow']
+    · simp [OMA.P124999.a0, coeff_X_pow]
+    · simp [OMA.P124999.a0, OMA.P124999.a1, coeff_X_pow, coeff_mul_X_pow']
+    · simp [OMA.P124999.a0, OMA.P124999.a1, OMA.P124999.a2, coeff_X_pow,
+        coeff_mul_X_pow']
       norm_num
     · simp [OMA.P124999.a0, OMA.P124999.a1, OMA.P124999.a2, OMA.P124999.a3,
-        PowerSeries.coeff_X_pow, PowerSeries.coeff_mul_X_pow']
+        coeff_X_pow, coeff_mul_X_pow']
       norm_num
-    · simp [PowerSeries.coeff_X_pow, PowerSeries.coeff_mul_X_pow', hr m]
+    · simp [coeff_X_pow, coeff_mul_X_pow', hr m]
       ring
   · intro n hn
     obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩

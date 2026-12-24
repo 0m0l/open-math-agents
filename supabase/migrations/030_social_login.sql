@@ -11,6 +11,9 @@
 -- Idempotent: tables and indexes "if not exists", functions "create or replace", the dispatcher branch added once.
 -- Until it is applied the site keeps login off in practice: the routes answer "unavailable" and profiles show nothing new.
 
+-- One transaction: all of this file, or nothing of it.
+begin;
+
 create table if not exists oma_accounts (
   id uuid primary key default gen_random_uuid(),
   created_at timestamptz not null default now()
@@ -142,9 +145,10 @@ begin
   if p_session is not null then delete from oma_auth_sessions where id_hash = p_session; end if;
   delete from oma_auth_sessions where expires_at < now();
   insert into oma_auth_sessions (id_hash, account_id, expires_at) values (p_new_session, v_account, now() + make_interval(secs => p_ttl));
-  -- at most 20 live sessions per account
+  -- at most 20 live sessions per account; over that, the ones opened with X or LinkedIn (`way`, a column of 038) go first
   delete from oma_auth_sessions where account_id = v_account and id_hash not in (
-    select id_hash from oma_auth_sessions where account_id = v_account order by created_at desc limit 20);
+    select s.id_hash from oma_auth_sessions s where s.account_id = v_account
+      order by s.id_hash = p_new_session desc, coalesce(to_jsonb(s)->>'way', '') in ('x', 'linkedin'), s.created_at desc, s.id_hash limit 20);
   return json_build_object('ok', true, 'account', v_account, 'identities', oma_auth_identities(v_account));
 end $$;
 
@@ -158,6 +162,8 @@ begin
   if not exists (select 1 from oma_identities where account_id = v_account and provider = p_provider) then
     return json_build_object('error', 'not_linked');
   end if;
+  -- one at a time: the logins of the account are held until this is done, whoever else is removing or moving one
+  perform 1 from oma_identities where account_id = v_account order by provider for update;
   select count(*) into n from oma_identities where account_id = v_account;
   if n <= 1 then return json_build_object('error', 'last_identity'); end if;
   delete from oma_identities where account_id = v_account and provider = p_provider;
@@ -223,3 +229,5 @@ begin
   execute d2;
 end
 $mig$;
+
+commit;

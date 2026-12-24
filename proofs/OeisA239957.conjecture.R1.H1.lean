@@ -9,38 +9,25 @@ non-residue `g` has `g ^ q = -1 ≠ 1` (Euler's criterion), so if also `g ^ 2 �
 `P ≡ 2, 3 (mod 5)` then `5 = 2 ^ 2 + 1` is a non-residue (quadratic reciprocity with `5`).
 -/
 
-namespace OMA.H239957
-
 theorem order_of_nonsquare {q : ℕ} (hq : q.Prime) (hP : (2 * q + 1).Prime) (g : ZMod (2 * q + 1))
     (hns : ¬ IsSquare g) (h2 : g ^ 2 ≠ 1) : orderOf g = 2 * q + 1 - 1 := by
   have := Fact.mk hP
   have hg0 : g ≠ 0 := by rintro rfl; exact hns ⟨0, by simp⟩
-  have h1 : g ^ (2 * q) = 1 := by
-    have := ZMod.pow_card_sub_one_eq_one hg0
-    simpa using this
-  have hqne : g ^ q ≠ 1 := by
-    intro h
-    apply hns
-    rw [ZMod.euler_criterion (2 * q + 1) hg0]
-    have : (2 * q + 1) / 2 = q := by omega
-    rw [this]; exact h
-  have ho : orderOf g ∣ 2 * q := orderOf_dvd_of_pow_eq_one h1
-  obtain ⟨a, b, ha, hb, hab⟩ := Nat.dvd_mul.mp ho
+  have h1 : g ^ (2 * q) = 1 := by simpa using ZMod.pow_card_sub_one_eq_one hg0
+  have hqne : g ^ q ≠ 1 := fun h => hns <| (ZMod.euler_criterion _ hg0).2 <| by
+    simpa [show (2 * q + 1) / 2 = q by omega] using h
+  obtain ⟨a, b, ha, hb, hab⟩ := Nat.dvd_mul.mp (orderOf_dvd_of_pow_eq_one h1)
   rcases (Nat.dvd_prime Nat.prime_two).1 ha with rfl | rfl <;>
     rcases (Nat.dvd_prime hq).1 hb with rfl | rfl
-  · exact absurd (orderOf_dvd_iff_pow_eq_one.1 (by rw [← hab]; simp)) hqne
-  · exact absurd (orderOf_dvd_iff_pow_eq_one.1 (by rw [← hab]; simp)) hqne
-  · exact absurd (by have := pow_orderOf_eq_one g; rwa [← hab, mul_one] at this) h2
-  · rw [← hab]; omega
+  all_goals first
+    | (rw [← hab]; omega)
+    | exact absurd (by have := pow_orderOf_eq_one g; rwa [← hab, mul_one] at this) h2
+    | exact absurd (orderOf_dvd_iff_pow_eq_one.1 (by rw [← hab]; simp)) hqne
 
-theorem ns5 : ¬ IsSquare ((2 : ℕ) : ZMod 5) ∧ ¬ IsSquare ((3 : ℕ) : ZMod 5) := by decide
-
-end OMA.H239957
-
-open OMA.H239957 in
 theorem OMA.solution : OMA.R_OeisA239957_conjecture_R1.H1 := by
   intro q hq hq2 hP hcase
   have := Fact.mk hP
+  have ns5 : ¬ IsSquare ((2 : ℕ) : ZMod 5) ∧ ¬ IsSquare ((3 : ℕ) : ZMod 5) := by decide
   have hP7 : 7 ≤ 2 * q + 1 := by omega
   have hPne2 : 2 * q + 1 ≠ 2 := by omega
   -- if `(c : ZMod P) = 0` with `0 < c < 7` we get a contradiction

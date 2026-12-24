@@ -1,227 +1,111 @@
 import OMAStatements.S_mo_356870
-import Mathlib
 
-open MeasureTheory Filter
+open MeasureTheory Filter OMA.S_mo_356870
+open scoped Topology
 
-namespace OMA.P_mo_356870
-
-lemma one_sub_sq_div_two_le_cos (θ : ℝ) : 1 - θ ^ 2 / 2 ≤ Real.cos θ := by
-  have hnonneg : ∀ x : ℝ, 0 ≤ x → 1 - x ^ 2 / 2 ≤ Real.cos x := by
-    intro x hx
-    let g : ℝ → ℝ := fun u => Real.cos u - (1 - u ^ 2 / 2)
-    have hderiv : ∀ u : ℝ, HasDerivAt g (u - Real.sin u) u := by
-      intro u
-      have h1 : HasDerivAt Real.cos (-Real.sin u) u := Real.hasDerivAt_cos u
-      have h2 : HasDerivAt (fun v : ℝ => 1 - v ^ 2 / 2) (-u) u := by
-        have h2' := ((hasDerivAt_pow 2 u).div_const 2).const_sub 1
-        norm_num at h2'
-        exact h2'
-      have h12 := h1.sub h2
-      rw [sub_neg_eq_add, add_comm] at h12
-      exact h12
-    have hmono : MonotoneOn g (Set.Ici (0 : ℝ)) := by
-      apply monotoneOn_of_hasDerivWithinAt_nonneg (convex_Ici 0)
-      · exact (Real.continuous_cos.sub (continuous_const.sub ((continuous_pow 2).div_const 2))).continuousOn
-      · intro u hu
-        exact (hderiv u).hasDerivWithinAt
-      · intro u hu
-        have hu0 : 0 ≤ u := le_of_lt (by simpa [interior_Ici] using hu)
-        exact sub_nonneg.mpr (Real.sin_le hu0)
-    have hg0 : g 0 ≤ g x := hmono (Set.mem_Ici.mpr le_rfl) hx hx
-    dsimp [g] at hg0
-    norm_num at hg0
-    linarith
-  rcases le_total 0 θ with h | h
-  · exact hnonneg θ h
-  · have h1 := hnonneg (-θ) (neg_nonneg.mpr h)
-    simpa [Real.cos_neg, neg_sq] using h1
-
-lemma exists_freq_large_charFun (d : ℕ) (hd : 0 < d) (μ : Measure (OMA.S_mo_356870.Vec d))
-    [IsProbabilityMeasure μ] (hball : ∀ᵐ x ∂μ, ‖x‖ ≤ 1) :
-    ∃ ω : OMA.S_mo_356870.Vec d, ‖ω‖ = Real.sqrt d ∧ (1 / 2 : ℝ) ≤ ‖charFun μ ω‖ := by
-  have hint : ∀ i : Fin d, Integrable (fun x : OMA.S_mo_356870.Vec d => (x i) ^ 2) μ := by
-    intro i
-    refine (integrable_const (1 : ℝ)).mono' ?_ ?_
-    · exact ((PiLp.continuous_apply 2 (fun _ => ℝ) i).pow 2).aestronglyMeasurable
-    · filter_upwards [hball] with x hx
-      have hxi : ‖x i‖ ≤ ‖x‖ := PiLp.norm_apply_le x i
-      rw [Real.norm_eq_abs, abs_sq]
-      have hsq : (x i) ^ 2 ≤ ‖x‖ ^ 2 := by
-        rw [← sq_abs (x i)]
-        exact pow_le_pow_left₀ (abs_nonneg _) (by simpa [Real.norm_eq_abs] using hxi) 2
-      have h1 : ‖x‖ ^ 2 ≤ 1 := by
-        nlinarith [norm_nonneg x]
-      exact hsq.trans h1
-  have hsum_le : ∑ i : Fin d, ∫ x, (x i) ^ 2 ∂μ ≤ 1 := by
-    rw [← integral_finsetSum Finset.univ (fun i _ => hint i)]
-    have hle1 : ∀ᵐ x ∂μ, ∑ i : Fin d, (x i) ^ 2 ≤ (1 : ℝ) := by
-      filter_upwards [hball] with x hx
-      have hnorm : ∑ i : Fin d, (x i) ^ 2 = ‖x‖ ^ 2 := by
-        rw [EuclideanSpace.norm_sq_eq]
-        simp [Real.norm_eq_abs, sq_abs]
-      rw [hnorm]
-      nlinarith [norm_nonneg x]
-    calc ∫ x, ∑ i : Fin d, (x i) ^ 2 ∂μ ≤ ∫ _x : OMA.S_mo_356870.Vec d, (1 : ℝ) ∂μ := by
-          apply integral_mono_ae
-          · exact integrable_finsetSum Finset.univ (fun i _ => hint i)
-          · exact integrable_const 1
-          · exact hle1
+/-- Sitan Chen's square-root obstruction (MathOverflow 356870) follows by averaging
+the coordinate second moments and applying the quadratic lower bound for cosine. -/
+private theorem exists_charFun_ge_half {d : ℕ} (hd : 0 < d) (μ : Measure (Vec d))
+    [IsProbabilityMeasure μ] (hμ : ∀ᵐ x ∂μ, ‖x‖ ≤ 1) :
+    ∃ ω : Vec d, ‖ω‖ = Real.sqrt d ∧ (1 / 2 : ℝ) ≤ ‖charFun μ ω‖ := by
+  have hunit : ∀ᵐ x : Vec d ∂μ, ∑ i : Fin d, (x i) ^ 2 ≤ 1 := by
+    filter_upwards [hμ] with x hx
+    rw [← EuclideanSpace.real_norm_sq_eq]
+    exact pow_le_one₀ (norm_nonneg x) hx
+  have hcoord (i : Fin d) : Integrable (fun x : Vec d => (x i) ^ 2) μ := by
+    refine (integrable_const (1 : ℝ)).mono' (by fun_prop) ?_
+    filter_upwards [hunit] with x hx
+    rw [Real.norm_of_nonneg (sq_nonneg _)]
+    exact (Finset.single_le_sum (fun j _ => sq_nonneg (x j)) (Finset.mem_univ i)).trans hx
+  have hsum : (∑ i : Fin d, ∫ x, (x i) ^ 2 ∂μ) ≤ 1 := by
+    rw [← integral_finsetSum Finset.univ (fun i _ => hcoord i)]
+    calc
+      _ ≤ ∫ _ : Vec d, (1 : ℝ) ∂μ :=
+        integral_mono_ae (integrable_finsetSum _ fun i _ => hcoord i) (integrable_const _) hunit
       _ = 1 := by simp
-  have hex_i : ∃ i : Fin d, ∫ x, (x i) ^ 2 ∂μ ≤ 1 / (d : ℝ) := by
-    by_contra h
-    push Not at h
-    have hlt : (1 : ℝ) < ∑ i : Fin d, ∫ x, (x i) ^ 2 ∂μ := by
-      have hdpos : (0 : ℝ) < d := Nat.cast_pos.mpr hd
-      calc (1 : ℝ) = ∑ _i : Fin d, (1 / (d : ℝ)) := by
-            simp [hdpos.ne']
-        _ < ∑ i : Fin d, ∫ x, (x i) ^ 2 ∂μ := by
-            apply Finset.sum_lt_sum_of_nonempty
-            · exact ⟨⟨0, hd⟩, Finset.mem_univ _⟩
-            · intro i _
-              exact h i
-    linarith
-  rcases hex_i with ⟨i, hi⟩
-  let t : ℝ := Real.sqrt d
-  let ω : OMA.S_mo_356870.Vec d := WithLp.toLp 2 (Pi.single i t)
-  refine ⟨ω, ?_, ?_⟩
-  · have hnorm_sq : ‖ω‖ ^ 2 = t ^ 2 := by
-      rw [EuclideanSpace.norm_sq_eq]
-      simp [ω, Pi.single_apply, Real.norm_eq_abs, sq_abs]
-    have ht0 : 0 ≤ t := Real.sqrt_nonneg d
-    nlinarith [norm_nonneg ω]
-  · have hcf : charFun μ ω = ∫ x, Complex.exp (↑(inner ℝ x ω) * Complex.I) ∂μ := by
-      rw [charFun_apply]
-    have hint_exp : Integrable (fun x : OMA.S_mo_356870.Vec d => Complex.exp (↑(inner ℝ x ω) * Complex.I)) μ := by
-      refine (integrable_const (1 : ℝ)).mono' ?_ ?_
-      · exact (Complex.continuous_exp.comp ((Complex.continuous_ofReal.comp (continuous_id.inner continuous_const)).mul continuous_const)).aestronglyMeasurable
-      · filter_upwards with x
-        have hre : (↑(inner ℝ x ω) * Complex.I).re = 0 := by simp
-        rw [Complex.norm_exp, hre, Real.exp_zero]
-    have hre_cf : (charFun μ ω).re = ∫ x, Real.cos (t * x i) ∂μ := by
-      rw [hcf]
-      change Complex.reCLM (∫ x, Complex.exp (↑(inner ℝ x ω) * Complex.I) ∂μ) = _
-      rw [← Complex.reCLM.integral_comp_comm hint_exp]
-      congr 1 with x
-      have hinner : inner ℝ x ω = t * x i := by
-        rw [PiLp.inner_apply]
-        simp [ω, Pi.single_apply, RCLike.inner_apply]
-      change (Complex.exp (↑(inner ℝ x ω) * Complex.I)).re = Real.cos (t * x i)
-      rw [hinner, Complex.exp_mul_I, ← Complex.ofReal_cos, ← Complex.ofReal_sin,
-        Complex.add_re, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im,
-        Complex.I_re, Complex.I_im]
-      ring
-    have hcos_lb : (1 / 2 : ℝ) ≤ ∫ x, Real.cos (t * x i) ∂μ := by
-      have hint_quad : Integrable (fun x : OMA.S_mo_356870.Vec d => 1 - t ^ 2 * (x i) ^ 2 / 2) μ := by
-        exact (integrable_const 1).sub (((hint i).const_mul (t ^ 2)).div_const 2)
-      have hint_cos : Integrable (fun x : OMA.S_mo_356870.Vec d => Real.cos (t * x i)) μ := by
-        refine (integrable_const (1 : ℝ)).mono' ?_ ?_
-        · exact (Real.continuous_cos.comp (continuous_const.mul (PiLp.continuous_apply 2 (fun _ => ℝ) i))).aestronglyMeasurable
-        · filter_upwards with x
-          rw [Real.norm_eq_abs]
-          exact Real.abs_cos_le_one _
-      have hmono : ∫ x, (1 - t ^ 2 * (x i) ^ 2 / 2) ∂μ ≤ ∫ x, Real.cos (t * x i) ∂μ := by
-        apply integral_mono hint_quad hint_cos
-        intro x
-        have h := one_sub_sq_div_two_le_cos (t * x i)
-        linarith [show (t * x i) ^ 2 / 2 = t ^ 2 * (x i) ^ 2 / 2 by ring]
-      have hcalc : ∫ x, (1 - t ^ 2 * (x i) ^ 2 / 2) ∂μ = 1 - t ^ 2 / 2 * ∫ x, (x i) ^ 2 ∂μ := by
-        rw [integral_sub (integrable_const 1) (((hint i).const_mul (t ^ 2)).div_const 2)]
-        simp [integral_div, integral_const_mul]
-        ring
-      have ht_sq : t ^ 2 = (d : ℝ) := Real.sq_sqrt (Nat.cast_nonneg d)
-      have hdpos : (0 : ℝ) < d := Nat.cast_pos.mpr hd
-      have hbound : 1 - t ^ 2 / 2 * ∫ x, (x i) ^ 2 ∂μ ≥ 1 / 2 := by
-        have h1 : t ^ 2 / 2 * ∫ x, (x i) ^ 2 ∂μ ≤ (d : ℝ) / 2 * (1 / (d : ℝ)) := by
-          rw [ht_sq]
-          exact mul_le_mul_of_nonneg_left hi (by positivity)
-        have h2 : (d : ℝ) / 2 * (1 / (d : ℝ)) = 1 / 2 := by
-          field_simp [hdpos.ne']
-        linarith
+  have hd' : (d : ℝ) ≠ 0 := by positivity
+  have hsmall : ∃ i : Fin d, (∫ x, (x i) ^ 2 ∂μ) ≤ (d : ℝ)⁻¹ := by
+    by_contra! h
+    have hu : (Finset.univ : Finset (Fin d)).Nonempty :=
+      ⟨⟨0, hd⟩, Finset.mem_univ _⟩
+    have hlt : (∑ _ : Fin d, (d : ℝ)⁻¹) < ∑ i : Fin d, ∫ x, (x i) ^ 2 ∂μ :=
+      Finset.sum_lt_sum_of_nonempty hu fun i _ => h i
+    simp [hd'] at hlt
+    exact (not_lt_of_ge hsum) hlt
+  obtain ⟨i, hi⟩ := hsmall
+  let ω : Vec d := EuclideanSpace.single i (Real.sqrt d)
+  refine ⟨ω, by simp [ω, Real.norm_of_nonneg (Real.sqrt_nonneg _)], ?_⟩
+  let f := BoundedContinuousFunction.innerProbChar ω
+  have hf : Integrable f μ := f.integrable μ
+  have hquad : Integrable (fun x : Vec d => (d : ℝ) / 2 * (x i) ^ 2) μ :=
+    (hcoord i).const_mul _
+  calc
+    (1 / 2 : ℝ) ≤ 1 - (d : ℝ) / 2 * (∫ x, (x i) ^ 2 ∂μ) := by
+      have h := mul_le_mul_of_nonneg_left hi (show 0 ≤ (d : ℝ) / 2 by positivity)
+      have hinv : (d : ℝ) / 2 * (d : ℝ)⁻¹ = 1 / 2 := by
+        rw [div_mul_eq_mul_div, mul_inv_cancel₀ hd']
+      rw [hinv] at h
       linarith
-    exact hcos_lb.trans (hre_cf ▸ Complex.re_le_norm (charFun μ ω))
+    _ = ∫ x, 1 - (d : ℝ) / 2 * (x i) ^ 2 ∂μ := by
+      rw [integral_sub (integrable_const _) hquad, integral_const_mul]
+      simp
+    _ ≤ (charFun μ ω).re := by
+      rw [charFun_eq_integral_innerProbChar, ← RCLike.re_eq_complex_re, ← integral_re hf]
+      apply integral_mono_ae ((integrable_const _).sub hquad) hf.re
+      refine Eventually.of_forall fun x => ?_
+      change 1 - (d : ℝ) / 2 * (x i) ^ 2 ≤ (f x).re
+      simp only [f, BoundedContinuousFunction.innerProbChar_apply,
+        ω, EuclideanSpace.inner_single_right, RCLike.conj_to_real, Complex.exp_ofReal_mul_I_re]
+      simpa only [mul_pow, Real.sq_sqrt (Nat.cast_nonneg d), div_mul_eq_mul_div]
+        using (Real.one_sub_sq_div_two_le_cos (x := Real.sqrt d * x i))
+    _ ≤ ‖charFun μ ω‖ := Complex.re_le_norm _
 
-lemma tendsto_stretchedExponential_sqrt (C : ℝ) :
-    Tendsto (fun d : ℕ => OMA.S_mo_356870.StretchedExponential C (Real.sqrt d)) atTop (nhds 0) := by
-  have h1 : Tendsto (fun d : ℕ => (d : ℝ)) atTop atTop := tendsto_natCast_atTop_atTop
-  have h2 : Tendsto (fun x : ℝ => Real.sqrt x) atTop atTop := by
-    simpa [Real.sqrt_eq_rpow] using tendsto_rpow_atTop (by norm_num : (0 : ℝ) < 1 / 2)
-  have h3 : Tendsto (fun x : ℝ => x ^ (99 / 100 : ℝ)) atTop atTop :=
-    tendsto_rpow_atTop (by norm_num : (0 : ℝ) < 99 / 100)
-  have h4 : Tendsto (fun x : ℝ => C * Real.exp (-x)) atTop (nhds 0) := by
-    simpa using (tendsto_const_nhds (x := C)).mul (Real.tendsto_exp_atBot.comp tendsto_neg_atTop_atBot)
-  exact h4.comp (h3.comp (h2.comp h1))
+private theorem decay_contradiction {D : ℕ} {μ : (d : ℕ) → Measure (Vec d)}
+    {radius : ℕ → ℝ} {bound : ℝ → ℝ} (hProb : UnitBallProbabilities D μ)
+    (hDecay : DecayBound D μ radius bound)
+    (hRadius : ∀ᶠ d : ℕ in atTop, radius d ≤ Real.sqrt d)
+    (hBound : ∀ᶠ d : ℕ in atTop, bound (Real.sqrt d) < 1 / 2) : False := by
+  have h := (eventually_ge_atTop D).and
+    ((eventually_ge_atTop (1 : ℕ)).and (hRadius.and hBound))
+  obtain ⟨d, hdD, hd, hrd, hbd⟩ := h.exists
+  obtain ⟨hμ, hUnit⟩ := hProb d hdD
+  let _ : IsProbabilityMeasure (μ d) := hμ
+  obtain ⟨ω, hω, hlo⟩ := exists_charFun_ge_half hd (μ d) hUnit
+  rw [← hω] at hrd hbd
+  exact (not_lt_of_ge (hlo.trans (hDecay d hdD ω hrd))) hbd
 
-end OMA.P_mo_356870
+private theorem tendsto_sqrt_nat :
+    Tendsto (fun d : ℕ => Real.sqrt d) atTop atTop :=
+  Real.tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop
 
-open OMA.P_mo_356870
+private theorem stretchedExponential_eventually_lt (C : ℝ) :
+    ∀ᶠ d : ℕ in atTop, StretchedExponential C (Real.sqrt d) < 1 / 2 := by
+  have h := Real.tendsto_exp_neg_atTop_nhds_zero.comp
+    ((tendsto_rpow_atTop (show 0 < (99 / 100 : ℝ) by norm_num)).comp tendsto_sqrt_nat)
+  have hC : Tendsto (fun d : ℕ => StretchedExponential C (Real.sqrt d)) atTop (𝓝 0) := by
+    simpa [StretchedExponential, Function.comp_def] using h.const_mul C
+  exact hC.eventually_lt_const (by norm_num)
+
+private theorem log_cutoff_le_sqrt (K : ℝ) :
+    ∀ᶠ d : ℕ in atTop, K * Real.log (d : ℝ) ≤ Real.sqrt d := by
+  have h := ((isLittleO_log_rpow_atTop (show 0 < (1 / 2 : ℝ) by norm_num)).const_mul_left
+    K).comp_tendsto (tendsto_natCast_atTop_atTop (R := ℝ))
+  filter_upwards [h.eventuallyLE] with d hd
+  change ‖K * Real.log (d : ℝ)‖ ≤ ‖(d : ℝ) ^ (1 / 2 : ℝ)‖ at hd
+  rw [← Real.sqrt_eq_rpow, Real.norm_of_nonneg (Real.sqrt_nonneg _)] at hd
+  exact (le_abs_self _).trans hd
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_356870.main) := by
-  intro hmain
-  rcases hmain with ⟨D, μ, C, hC, hprob, hdec⟩ | ⟨D, μ, C, K, hC, hK, hprob, hdec⟩ | ⟨D, μ, R, hprob, hRpos, hRlim, hdec⟩
-  · have hlim := tendsto_stretchedExponential_sqrt C
-    have hev : ∀ᶠ d : ℕ in atTop, OMA.S_mo_356870.StretchedExponential C (Real.sqrt d) < 1 / 2 :=
-      hlim.eventually (gt_mem_nhds (by norm_num))
-    obtain ⟨d, hdD, hd1, hlt⟩ := (eventually_ge_atTop D |>.and (eventually_ge_atTop 1 |>.and hev)).exists
-    have := (hprob d hdD).1
-    obtain ⟨ω, hωnorm, hωlb⟩ := exists_freq_large_charFun d (by omega) (μ d) (hprob d hdD).2
-    have hωub := hdec d hdD ω (by rw [hωnorm]; exact Real.sqrt_nonneg d)
-    rw [hωnorm] at hωub
-    linarith
-  · have hlim := tendsto_stretchedExponential_sqrt C
-    have hev1 : ∀ᶠ d : ℕ in atTop, OMA.S_mo_356870.StretchedExponential C (Real.sqrt d) < 1 / 2 :=
-      hlim.eventually (gt_mem_nhds (by norm_num))
-    have hev2 : ∀ᶠ d : ℕ in atTop, K * Real.log d ≤ Real.sqrt d := by
-      filter_upwards [eventually_ge_atTop (Nat.ceil ((4 * K) ^ 4) + 1)] with d hd
-      have hdpos : (0 : ℝ) < d := by
-        have : 1 ≤ d := le_trans (Nat.le_add_left 1 _) hd
-        exact Nat.cast_pos.mpr (by omega)
-      have h4K : (4 * K) ^ (4 : ℕ) ≤ (d : ℝ) := by
-        have h1 : (4 * K) ^ 4 ≤ (Nat.ceil ((4 * K) ^ 4) : ℝ) := Nat.le_ceil _
-        have h2 : (Nat.ceil ((4 * K) ^ 4) : ℝ) ≤ (d : ℝ) := by exact_mod_cast le_trans (Nat.le_succ _) hd
-        exact h1.trans h2
-      have hpow : 4 * K ≤ (d : ℝ) ^ (1 / 4 : ℝ) := by
-        have h0 : 4 * K = ((4 * K) ^ (4 : ℕ)) ^ (1 / 4 : ℝ) := by
-          rw [← Real.rpow_natCast, ← Real.rpow_mul (by positivity)]
-          norm_num
-        rw [h0]
-        exact Real.rpow_le_rpow (by positivity) h4K (by norm_num)
-      have hlog : Real.log (d : ℝ) ≤ 4 * (d : ℝ) ^ (1 / 4 : ℝ) := by
-        have hsub : Real.log ((d : ℝ) ^ (1 / 4 : ℝ)) ≤ (d : ℝ) ^ (1 / 4 : ℝ) - 1 :=
-          Real.log_le_sub_one_of_pos (Real.rpow_pos_of_pos hdpos _)
-        rw [Real.log_rpow hdpos] at hsub
-        linarith
-      calc K * Real.log d ≤ K * (4 * (d : ℝ) ^ (1 / 4 : ℝ)) :=
-            mul_le_mul_of_nonneg_left hlog hK.le
-        _ = (4 * K) * (d : ℝ) ^ (1 / 4 : ℝ) := by ring
-        _ ≤ (d : ℝ) ^ (1 / 4 : ℝ) * (d : ℝ) ^ (1 / 4 : ℝ) :=
-            mul_le_mul_of_nonneg_right hpow (Real.rpow_nonneg hdpos.le _)
-        _ = Real.sqrt d := by
-            rw [← Real.rpow_add hdpos, Real.sqrt_eq_rpow]
-            norm_num
-    obtain ⟨d, hdD, hd1, hlt, hlogd⟩ :=
-      (eventually_ge_atTop D |>.and (eventually_ge_atTop 1 |>.and (hev1.and hev2))).exists
-    have := (hprob d hdD).1
-    obtain ⟨ω, hωnorm, hωlb⟩ := exists_freq_large_charFun d (by omega) (μ d) (hprob d hdD).2
-    have hωub := hdec d hdD ω (by rw [hωnorm]; exact hlogd)
-    rw [hωnorm] at hωub
-    linarith
-  · obtain ⟨C, hC, hdec1⟩ := hdec 1 (by norm_num)
-    have hevR : ∀ᶠ d : ℕ in atTop, R d ≤ (d : ℝ) ^ (1 / 4 : ℝ) := hRlim (1 / 4) (by norm_num)
-    have hevC : ∀ᶠ d : ℕ in atTop, C / (Real.sqrt d) ^ 1 < 1 / 2 := by
-      have hlim : Tendsto (fun d : ℕ => C / (Real.sqrt d) ^ 1) atTop (nhds 0) := by
-        have h1 : Tendsto (fun d : ℕ => (d : ℝ)) atTop atTop := tendsto_natCast_atTop_atTop
-        have h2 : Tendsto (fun x : ℝ => Real.sqrt x) atTop atTop := by
-          simpa [Real.sqrt_eq_rpow] using tendsto_rpow_atTop (by norm_num : (0 : ℝ) < 1 / 2)
-        simpa using (tendsto_const_nhds (x := C)).div_atTop (h2.comp h1)
-      exact hlim.eventually (gt_mem_nhds (by norm_num))
-    obtain ⟨d, hdD, hd1, hRd, hClt⟩ :=
-      (eventually_ge_atTop D |>.and (eventually_ge_atTop 1 |>.and (hevR.and hevC))).exists
-    have := (hprob d hdD).1
-    obtain ⟨ω, hωnorm, hωlb⟩ := exists_freq_large_charFun d (by omega) (μ d) (hprob d hdD).2
-    have hRle : R d ≤ ‖ω‖ := by
-      rw [hωnorm, Real.sqrt_eq_rpow]
-      have hd1r : (1 : ℝ) ≤ d := by exact_mod_cast hd1
-      exact hRd.trans (Real.rpow_le_rpow_of_exponent_le hd1r (by norm_num))
-    have hωub := hdec1 d hdD ω hRle
-    rw [hωnorm] at hωub
-    linarith
+  rintro (⟨D, μ, C, _, hProb, hDecay⟩ | ⟨D, μ, C, K, _, _, hProb, hDecay⟩ |
+    ⟨D, μ, R, hProb, _, hRadius, hPowers⟩)
+  · exact decay_contradiction hProb hDecay (Eventually.of_forall fun _ => Real.sqrt_nonneg _)
+      (stretchedExponential_eventually_lt C)
+  · exact decay_contradiction hProb hDecay (log_cutoff_le_sqrt K)
+      (stretchedExponential_eventually_lt C)
+  · obtain ⟨C, _, hDecay⟩ := hPowers 1 Nat.one_pos
+    have hcut : ∀ᶠ d : ℕ in atTop, R d ≤ Real.sqrt d := by
+      simpa only [Real.sqrt_eq_rpow] using hRadius (1 / 2) (by norm_num)
+    have hlim : Tendsto (fun d : ℕ => C / Real.sqrt d) atTop (𝓝 0) :=
+      tendsto_const_nhds.div_atTop tendsto_sqrt_nat
+    exact decay_contradiction hProb hDecay hcut
+      (by simpa only [pow_one] using hlim.eventually_lt_const (show (0 : ℝ) < 1 / 2 by norm_num))

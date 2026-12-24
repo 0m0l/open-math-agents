@@ -1,6 +1,4 @@
 import OMAStatements.S_mo_159344
-import Mathlib
-open OMA.S_mo_159344
 
 theorem OMA.solution : type_of% @OMA.S_mo_159344.main := by
   intro C _ closed F

@@ -3,8 +3,8 @@ import Mathlib
 open OMA.S_oeis_a079390 in
 theorem OMA.solution : OMA.R_oeis_a079390_R1.H1 := by
   intro n hn
-  have e (x : ℕ) (h : x % 2 = 0) : x.minFac = 2 := (Nat.minFac_eq_two_iff _).2 (by omega)
-  have l (x) (h : 0 < x) := Nat.minFac_le h
+  have e := fun x => (Nat.minFac_eq_two_iff x).2
+  have l x := @Nat.minFac_le x
   constructor
   · rintro ⟨hp, hq⟩ m hm hmn
     have := hp.eq_two_or_odd

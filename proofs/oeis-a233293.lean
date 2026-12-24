@@ -1,689 +1,584 @@
-/-
-SPDX-License-Identifier: Apache-2.0
-Licensed under the Apache License, Version 2.0 (https://www.apache.org/licenses/LICENSE-2.0).
-
-Formal statement by @Interne52105110 (upstream commit co-credits Claude Fable 5.2), statement commit 4d68f46a2a013d13e40d9948fd8395d1d27dd037, based on Jon E. Schoenfield and OEIS A233293.
-Proof adapted from @cdev9, lefttosolve2/open-math-agents PR #226984.
-Source: https://github.com/cdev9/open-math-agents/blob/363fa6baf43c8685de68a5352fac313c2f6a5ac8/proofs/oeis-a233293.lean
-Source commit: 363fa6baf43c8685de68a5352fac313c2f6a5ac8
-Changes: added attribution and normalized line endings.
--/
-
 import OMAStatements.S_oeis_a233293
-import Mathlib
 
-namespace OMA.Aux233293
 open OMA.S_oeis_a233293
 
-theorem step_even (x : ℕ) : step (2 * x) = x := by
-  unfold step; simp
-
-theorem step_odd (x : ℕ) (h : x % 2 = 1) : step x = 3 * x + 1 := by
-  unfold step; simp [h]
-
-theorem iter_pow (a : ℕ) : ∀ i, i ≤ a → step^[i] (2^a) = 2^(a - i) := by
-  intro i
-  induction i with
-  | zero => intro _; simp
-  | succ i ih =>
-    intro hi
-    rw [Function.iterate_succ_apply', ih (by omega)]
-    have : a - i = (a - (i+1)) + 1 := by omega
-    rw [this, pow_succ, mul_comm, step_even]
-
-theorem char (m a : ℕ) (hm : m = 2^a) (S : Finset ℕ)
-    (hpos : ∀ z ∈ S, 0 < z ∧ z ≤ m)
-    (hmem : m ∈ S)
-    (hclosed : ∀ z ∈ S, ∀ w, w ≤ m → step w = z → w ≠ 1 → w ∈ S)
-    (hreach : ∀ z ∈ S, ∃ k, step^[k] z = m ∧ ∀ i < k, step^[i] z ∈ S ∧ step^[i] z ≠ 1) :
-    {x | 0 < x ∧ IsMaxOfTrajectory x m} = (S : Set ℕ) := by
-  ext x
-  simp only [Set.mem_ofPred_eq, Finset.mem_coe]
+private theorem trajectory_step {x y : ℕ} (hx : x ≠ 1) :
+    InTrajectory x y ↔ y = x ∨ InTrajectory (step x) y := by
   constructor
-  · rintro ⟨_, ⟨k, hk, hk1⟩, hbound⟩
-    have key : ∀ k x, step^[k] x = m → (∀ j < k, step^[j] x ≠ 1) →
-        (∀ j ≤ k, step^[j] x ≤ m) → x ∈ S := by
-      intro k
-      induction k with
-      | zero => intro x hx _ _; simp at hx; rw [hx]; exact hmem
-      | succ k ih =>
-        intro x hx h1 hle
-        have hx' : step x ∈ S := by
-          apply ih (step x)
-          · rwa [← Function.iterate_succ_apply]
-          · intro j hj; have := h1 (j+1) (by omega); rwa [Function.iterate_succ_apply] at this
-          · intro j hj; have := hle (j+1) (by omega); rwa [Function.iterate_succ_apply] at this
-        exact hclosed _ hx' x (by simpa using hle 0 (by omega)) rfl (by simpa using h1 0 (by omega))
-    apply key k x hk hk1
-    intro j hj
-    apply hbound
-    exact ⟨j, rfl, fun i hi => hk1 i (by omega)⟩
-  · intro hx
-    refine ⟨(hpos x hx).1, ?_, ?_⟩
-    · obtain ⟨k, hk, hk'⟩ := hreach x hx
-      exact ⟨k, hk, fun i hi => (hk' i hi).2⟩
-    · rintro y ⟨k', hk', hk'1⟩
-      obtain ⟨k, hk, hk2⟩ := hreach x hx
-      rcases lt_or_ge k' k with h | h
-      · rw [← hk']; exact (hpos _ (hk2 k' h).1).2
-      · obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le h
-        have e1 : step^[k + d] x = step^[d] m := by
-          rw [add_comm, Function.iterate_add_apply, hk]
-        have hd : d ≤ a := by
-          by_contra hcon
-          have := hk'1 (k + a) (by omega)
-          rw [add_comm, Function.iterate_add_apply, hk, hm, iter_pow a a le_rfl] at this
-          simp at this
-        rw [← hk', e1, hm, iter_pow a d hd]
-        exact Nat.pow_le_pow_right (by norm_num) (by omega)
+  · rintro ⟨k, hk, hstop⟩
+    cases k with
+    | zero => exact Or.inl hk.symm
+    | succ k =>
+      rw [Function.iterate_succ_apply] at hk
+      exact Or.inr ⟨k, hk, fun j hj => by
+        simpa only [Function.iterate_succ_apply] using hstop (j + 1) (by omega)⟩
+  · rintro (rfl | ⟨k, hk, hstop⟩)
+    · exact ⟨0, rfl, fun j hj => by omega⟩
+    · refine ⟨k + 1, by simpa only [Function.iterate_succ_apply], ?_⟩
+      intro j hj
+      cases j with
+      | zero => exact hx
+      | succ j =>
+        rw [Function.iterate_succ_apply]
+        exact hstop j (by omega)
 
-/-! Itinerary -/
+private theorem max_step {x m : ℕ} (hx : x ≠ 1) (hxm : x ≤ m)
+    (h : IsMaxOfTrajectory (step x) m) : IsMaxOfTrajectory x m := by
+  refine ⟨(trajectory_step hx).2 (Or.inr h.1), ?_⟩
+  intro y hy
+  rcases (trajectory_step hx).1 hy with rfl | hy
+  · exact hxm
+  · exact h.2 y hy
 
-def B (f k s : ℕ) : ℕ :=
-  if (1 ≤ f ∧ k = 1) ∨ (2 ≤ f ∧ k = 3) then 2 else if 3^(k+2) < 2^(s+4) then 1 else 2
+private theorem trajectory_one {y : ℕ} (h : InTrajectory 1 y) : y = 1 := by
+  obtain ⟨k, hk, hstop⟩ := h
+  cases k with
+  | zero => exact hk.symm
+  | succ k => exact (hstop 0 (by omega) rfl).elim
 
-def Sx (f : ℕ) : ℕ → ℕ
-  | 0 => 0
-  | k+1 => Sx f k + B f k (Sx f k)
+private theorem step_double (x : ℕ) : step (2 * x) = x := by
+  unfold step
+  rw [if_pos (by omega)]
+  omega
 
-def bb (f k : ℕ) : ℕ := B f k (Sx f k)
+private theorem step_pow_succ (j y : ℕ) : step (2 ^ (j + 1) * y) = 2 ^ j * y := by
+  rw [pow_succ', mul_assoc, step_double]
 
-def Cx (f : ℕ) : ℕ → ℕ
-  | 0 => 1
-  | k+1 => 2^(bb f k) * Cx f k + 3^(k+1)
-
-def len (f k : ℕ) : ℕ := if 3^(k+1) < 2^(Sx f k + 2) then 2 else 3
-
-def T (f k : ℕ) : ℕ := if bb f k = 1 then 2 else 1
-
-def yy (f m : ℕ) : ℕ → ℕ
-  | 0 => (m - 1) / 3
-  | k+1 => (2^(bb f k) * yy f m k - 1) / 3
-
-def Good (f m k : ℕ) : Prop := m % 3 = 1 ∧ ∀ j < k, yy f m j % 3 = T f j
-
-theorem Sx_succ (f k : ℕ) : Sx f (k+1) = Sx f k + bb f k := rfl
-
-theorem bb_cases (f k : ℕ) : bb f k = 1 ∨ bb f k = 2 := by
-  unfold bb B; split_ifs <;> simp
-
-theorem T_spec (f k y : ℕ) (h : y % 3 = T f k) : (2^(bb f k) * y) % 3 = 1 := by
-  unfold T at h
-  rcases bb_cases f k with hb | hb <;> rw [hb] at h ⊢ <;> simp at h <;> omega
-
-theorem Sx1 (f : ℕ) : Sx f 1 = 1 := by
-  simp [Sx, B]
-
-theorem band (f : ℕ) (hf : f ≤ 2) : ∀ k, 2^(Sx f k + 1) < 3^(k+1) ∧ 3^(k+1) < 2^(Sx f k + 3) := by
-  intro k
-  induction k with
-  | zero => simp [Sx]
-  | succ k ih =>
-    obtain ⟨h1, h2⟩ := ih
-    rw [Sx_succ]
-    unfold bb B
-    by_cases hF : (1 ≤ f ∧ k = 1) ∨ (2 ≤ f ∧ k = 3)
-    · rw [if_pos hF]
-      rcases hF with ⟨hf1, rfl⟩ | ⟨hf2, rfl⟩
-      · rw [Sx1]; norm_num
-      · have hf2' : f = 2 := by omega
-        subst hf2'
-        have : Sx 2 3 = 4 := by simp [Sx, B]
-        rw [this]; norm_num
-    · rw [if_neg hF]
-      split_ifs with hr
-      · constructor
-        · rw [show Sx f k + 1 + 1 = (Sx f k + 1) + 1 by ring, pow_succ, pow_succ 3 (k+1)]
-          omega
-        · rw [show Sx f k + 1 + 3 = Sx f k + 4 by ring]; exact hr
-      · have e1 : 2^(Sx f k + 4) = 2 * 2^(Sx f k + 3) := by ring
-        have e2 : 3^(k+2) = 3 * 3^(k+1) := by ring
-        have e3 : 2^(Sx f k + 5) = 4 * 2^(Sx f k + 3) := by ring
-        refine ⟨?_, ?_⟩
-        · rw [show Sx f k + 2 + 1 = Sx f k + 3 by ring, show k+1+1 = k+2 by ring]
-          omega
-        · rw [show Sx f k + 2 + 3 = Sx f k + 5 by ring, show k+1+1 = k+2 by ring]
-          omega
-
-end OMA.Aux233293
-namespace OMA.Aux233293
-open OMA.S_oeis_a233293
-
-theorem good_mono {f m k k' : ℕ} (h : Good f m k) (hk : k' ≤ k) : Good f m k' :=
-  ⟨h.1, fun j hj => h.2 j (by omega)⟩
-
-theorem exact (f m : ℕ) : ∀ k, Good f m k → 3^(k+1) * yy f m k + Cx f k = 2^(Sx f k) * m := by
-  intro k
-  induction k with
+private theorem pow_max (k : ℕ) : IsMaxOfTrajectory (2 ^ k) (2 ^ k) := by
+  refine ⟨⟨0, rfl, fun j hj => by omega⟩, ?_⟩
+  intro y hy
+  induction k generalizing y with
   | zero =>
-    intro h
-    simp only [yy, Cx, Sx, pow_zero, one_mul, zero_add, pow_one]
-    have := h.1
-    omega
+    simp only [pow_zero] at hy ⊢
+    exact (trajectory_one hy).le
   | succ k ih =>
-    intro h
-    have h1 := ih (good_mono h (by omega))
-    have hr : (2^(bb f k) * yy f m k) % 3 = 1 := T_spec f k _ (h.2 k (by omega))
-    have h3 : 3 * yy f m (k+1) + 1 = 2^(bb f k) * yy f m k := by
-      show 3 * ((2^(bb f k) * yy f m k - 1) / 3) + 1 = _
-      omega
-    rw [Cx, Sx_succ]
-    have : 3^(k+1+1) * yy f m (k+1) + (2^(bb f k) * Cx f k + 3^(k+1))
-        = 3^(k+1) * (3 * yy f m (k+1) + 1) + 2^(bb f k) * Cx f k := by ring
-    rw [this, h3]
-    calc 3^(k+1) * (2^(bb f k) * yy f m k) + 2^(bb f k) * Cx f k
-        = 2^(bb f k) * (3^(k+1) * yy f m k + Cx f k) := by ring
-      _ = 2^(bb f k) * (2^(Sx f k) * m) := by rw [h1]
-      _ = 2^(Sx f k + bb f k) * m := by rw [pow_add]; ring
+    have hp : 0 < (2 : ℕ) ^ k := by positivity
+    have hstep : step (2 ^ (k + 1)) = 2 ^ k := by rw [pow_succ', step_double]
+    have hne : (2 : ℕ) ^ (k + 1) ≠ 1 := by rw [pow_succ']; omega
+    rcases (trajectory_step hne).1 hy with rfl | hy
+    · exact le_rfl
+    · rw [hstep] at hy
+      exact (ih y hy).trans (Nat.pow_le_pow_right (by decide) (by omega))
 
-theorem step_rel (f m k : ℕ) (h : Good f m (k+1)) :
-    3 * yy f m (k+1) + 1 = 2^(bb f k) * yy f m k := by
-  have hr : (2^(bb f k) * yy f m k) % 3 = 1 := T_spec f k _ (h.2 k (by omega))
-  show 3 * ((2^(bb f k) * yy f m k - 1) / 3) + 1 = _
+/-- The portion below the maximum of the doubling chain of an odd integer. -/
+private def block (y q : ℕ) : Finset ℕ :=
+  (Finset.range (q + 1)).image (fun j => 2 ^ j * y)
+
+private theorem mem_block {x y q : ℕ} :
+    x ∈ block y q ↔ ∃ j ≤ q, 2 ^ j * y = x := by
+  simp [block]
+
+private theorem anchor_mem (y q : ℕ) : y ∈ block y q :=
+  mem_block.2 ⟨0, Nat.zero_le _, by simp⟩
+
+private theorem block_card {y q : ℕ} (hy : 0 < y) : (block y q).card = q + 1 := by
+  have hins : Function.Injective (fun j : ℕ => 2 ^ j * y) :=
+    (strictMono_nat_of_lt_succ fun j => by
+      rw [pow_succ', mul_assoc]
+      have h : 0 < 2 ^ j * y := by positivity
+      omega).injective
+  simp [block, Finset.card_image_of_injective _ hins]
+
+private theorem block_bounds {x y q m : ℕ} (hy : 2 ≤ y) (hm : 2 ^ q * y < m)
+    (hx : x ∈ block y q) : 2 ≤ x ∧ x < m := by
+  obtain ⟨j, hj, rfl⟩ := mem_block.1 hx
+  have hp : 0 < (2 : ℕ) ^ j := by positivity
+  exact ⟨hy.trans (by simpa using Nat.mul_le_mul_right y hp),
+    (Nat.mul_le_mul_right y (Nat.pow_le_pow_right (by decide) hj)).trans_lt hm⟩
+
+private theorem odd_mem_block {x y q : ℕ} (hx : x ∈ block y q) (hodd : x % 2 = 1) :
+    x = y := by
+  obtain ⟨j, _, rfl⟩ := mem_block.1 hx
+  cases j with
+  | zero => simp
+  | succ j =>
+    rw [pow_succ', mul_assoc] at hodd
+    omega
+
+private theorem double_mem {x y q m : ℕ} (hm : m < 2 ^ (q + 1) * y)
+    (hx : step x ∈ block y q) (he : x % 2 = 0) (hle : x ≤ m) : x ∈ block y q := by
+  obtain ⟨j, hj, heq⟩ := mem_block.1 hx
+  have h : x = 2 ^ (j + 1) * y := by
+    rw [step, if_pos he] at heq
+    rw [pow_succ', mul_assoc, heq]
+    omega
+  have hj' : j + 1 ≤ q := by
+    by_contra! hnot
+    have hpow : 2 ^ (q + 1) * y ≤ 2 ^ (j + 1) * y :=
+      Nat.mul_le_mul_right y (Nat.pow_le_pow_right (by decide) (by omega))
+    omega
+  exact mem_block.2 ⟨j + 1, hj', h.symm⟩
+
+/-- At these doublings, the indicated exponent is the only one of its parity in the
+positive range. At the root, the singleton has exponent zero. -/
+private def Allowed (q j : ℕ) : Prop :=
+  (q = 0 ∧ j = 0) ∨ (q = 1 ∧ j = 1) ∨
+    (q = 2 ∧ j = 1) ∨ (q = 2 ∧ j = 2) ∨ (q = 3 ∧ j = 2)
+
+private theorem Allowed.le {q j : ℕ} (h : Allowed q j) : j ≤ q := by
+  unfold Allowed at h
   omega
 
-theorem shift (f m k Z : ℕ) (h : Good f m k) :
-    (∀ j ≤ k, yy f (m + 3^(k+1) * Z) j = yy f m j + 2^(Sx f j) * 3^(k-j) * Z) ∧
-    Good f (m + 3^(k+1) * Z) k := by
-  have hj : ∀ j ≤ k, yy f (m + 3^(k+1) * Z) j = yy f m j + 2^(Sx f j) * 3^(k-j) * Z := by
-    intro j
-    induction j with
-    | zero =>
-      intro _
-      have hm := h.1
-      simp only [yy, Sx, pow_zero, one_mul, Nat.sub_zero]
-      have : 3^(k+1) * Z = 3 * (3^k * Z) := by ring
-      rw [this]
-      omega
-    | succ j ih =>
-      intro hjk
-      have ih' := ih (by omega)
-      have hr : (2^(bb f j) * yy f m j) % 3 = 1 := T_spec f j _ (h.2 j (by omega))
-      show (2^(bb f j) * yy f (m + 3^(k+1) * Z) j - 1) / 3
-        = (2^(bb f j) * yy f m j - 1) / 3 + 2^(Sx f (j+1)) * 3^(k-(j+1)) * Z
-      rw [ih', Sx_succ]
-      have e : 3^(k-j) = 3 * 3^(k-(j+1)) := by
-        rw [← pow_succ']; congr 1; omega
-      have : 2^(bb f j) * (yy f m j + 2^(Sx f j) * 3^(k-j) * Z)
-          = 2^(bb f j) * yy f m j + 3 * (2^(Sx f j + bb f j) * 3^(k-(j+1)) * Z) := by
-        rw [e, pow_add]; ring
-      rw [this]
-      omega
-  refine ⟨hj, ?_, ?_⟩
-  · have := h.1
-    rw [show 3^(k+1) * Z = 3 * (3^k * Z) by ring, Nat.add_mul_mod_self_left]
-    exact this
-  · intro j hjk
-    rw [hj j (by omega)]
-    have e : 3^(k-j) = 3 * 3^(k-(j+1)) := by rw [← pow_succ']; congr 1; omega
-    rw [e, show 2^(Sx f j) * (3 * 3^(k-(j+1))) * Z = 3 * (2^(Sx f j) * 3^(k-(j+1)) * Z) by ring]
-    rw [Nat.add_mul_mod_self_left]
-    exact h.2 j hjk
-
-theorem pow4 (k : ℕ) : ∃ v, 4^(3^k) = 1 + 3^(k+1) + 3^(k+2) * v := by
-  induction k with
-  | zero => exact ⟨0, by norm_num⟩
-  | succ k ih =>
-    obtain ⟨v, hv⟩ := ih
-    refine ⟨v + 3^k * (1 + 3*v)^2 + 3^(2*k) * (1 + 3*v)^3, ?_⟩
-    rw [pow_succ 3 k, pow_mul, hv]
-    ring
-
-theorem powP (k : ℕ) : ∀ i, ∃ w, (4^(3^k))^i = 1 + i * 3^(k+1) + 3^(k+2) * w := by
-  obtain ⟨v, hv⟩ := pow4 k
-  intro i
-  induction i with
-  | zero => exact ⟨0, by simp⟩
-  | succ i ih =>
-    obtain ⟨w, hw⟩ := ih
-    refine ⟨v + w + i * 3^k + i * 3^(k+1) * v + 3^(k+1) * w + 3^(k+2) * w * v, ?_⟩
-    rw [pow_succ, hw, hv]
-    ring
-
-theorem pick (y a r : ℕ) (ha : a % 3 ≠ 0) (hr : r < 3) : ∃ i < 3, (y + a * i) % 3 = r := by
-  have : a % 3 = 1 ∨ a % 3 = 2 := by omega
-  have hy3 : y % 3 = 0 ∨ y % 3 = 1 ∨ y % 3 = 2 := by omega
-  have hr3 : r = 0 ∨ r = 1 ∨ r = 2 := by omega
-  rcases this with ha1 | ha1 <;> rcases hy3 with hy | hy | hy <;> rcases hr3 with rfl | rfl | rfl
-  all_goals first
-    | exact ⟨0, by norm_num, by omega⟩
-    | exact ⟨1, by norm_num, by omega⟩
-    | exact ⟨2, by norm_num, by omega⟩
-
-theorem lift (f e k r : ℕ) (hr : r < 3) (h : Good f (4^e) k) :
-    ∃ e', Good f (4^e') k ∧ yy f (4^e') k % 3 = r := by
-  have key : ∀ i, ∃ Z, 4^(e + 3^k * i) = 4^e + 3^(k+1) * Z ∧ Z % 3 = (4^e * i) % 3 := by
-    intro i
-    obtain ⟨w, hw⟩ := powP k i
-    refine ⟨4^e * i + 3 * (4^e * w), ?_, ?_⟩
-    · rw [pow_add, pow_mul, hw]; ring
-    · rw [Nat.add_mul_mod_self_left]
-  have hc : (2^(Sx f k) * 4^e) % 3 ≠ 0 := by
-    intro h0
-    have h3 : 3 ∣ 2^(Sx f k) * 4^e := Nat.dvd_of_mod_eq_zero h0
-    have hp : Nat.Prime 3 := by norm_num
-    rcases (Nat.Prime.dvd_mul hp).1 h3 with h1 | h1
-    · have := Nat.Prime.dvd_of_dvd_pow hp h1; omega
-    · have := Nat.Prime.dvd_of_dvd_pow hp h1; omega
-  obtain ⟨i, _, hi⟩ := pick (yy f (4^e) k) (2^(Sx f k) * 4^e) r hc hr
-  obtain ⟨Z, hZ, hZ3⟩ := key i
-  obtain ⟨h1, h2⟩ := shift f (4^e) k Z h
-  refine ⟨e + 3^k * i, ?_, ?_⟩
-  · rw [hZ]; exact h2
-  · rw [hZ, h1 k le_rfl, Nat.sub_self, pow_zero, mul_one, ← hi]
-    have hm : Z ≡ 4^e * i [MOD 3] := hZ3
-    have := (hm.mul_left (2^(Sx f k))).add_left (yy f (4^e) k)
-    rw [mul_assoc]; exact this
-
-theorem exists_good (f : ℕ) : ∀ k, ∃ e, Good f (4^e) k := by
-  intro k
-  induction k with
-  | zero => exact ⟨0, by simp [Good]⟩
-  | succ k ih =>
-    obtain ⟨e, he⟩ := ih
-    have hT : T f k < 3 := by unfold T; split_ifs <;> norm_num
-    obtain ⟨e', he', hy⟩ := lift f e k (T f k) hT he
-    exact ⟨e', he'.1, fun j hj => by
-      rcases Nat.lt_succ_iff_lt_or_eq.1 hj with h | h
-      · exact he'.2 j h
-      · rw [h]; exact hy⟩
-
-theorem exists_final (f K N0 : ℕ) :
-    ∃ e, Good f (4^e) K ∧ yy f (4^e) K % 3 = 0 ∧ N0 < 4^e := by
-  obtain ⟨e, he⟩ := exists_good f K
-  obtain ⟨e', he', hy⟩ := lift f e K 0 (by norm_num) he
-  obtain ⟨w, hw⟩ := powP (K+1) N0
-  have hm : 4^(e' + 3^(K+1) * N0)
-      = 4^e' + 3^(K+1) * (3 * (4^e' * N0 + 3 * 4^e' * w)) := by
-    rw [pow_add, pow_mul, hw]; ring
-  obtain ⟨h1, h2⟩ := shift f (4^e') K (3 * (4^e' * N0 + 3 * 4^e' * w)) he'
-  refine ⟨e' + 3^(K+1) * N0, ?_, ?_, ?_⟩
-  · rw [hm]; exact h2
-  · rw [hm, h1 K le_rfl]
-    rw [show 2^(Sx f K) * 3^(K-K) * (3 * (4^e' * N0 + 3 * 4^e' * w))
-        = 3 * (2^(Sx f K) * 3^(K-K) * (4^e' * N0 + 3 * 4^e' * w)) by ring]
-    rw [Nat.add_mul_mod_self_left]; exact hy
-  · have h4 : N0 < 4^N0 := Nat.lt_pow_self (by norm_num)
-    have h5 : 4^N0 ≤ 4^(e' + 3^(K+1) * N0) := Nat.pow_le_pow_right (by norm_num) (by
-      have : N0 ≤ 3^(K+1) * N0 := Nat.le_mul_of_pos_left N0 (by positivity)
-      omega)
-    omega
-
-end OMA.Aux233293
-namespace OMA.Aux233293
-open OMA.S_oeis_a233293
-
-theorem len_cases (f k : ℕ) : len f k = 2 ∨ len f k = 3 := by
-  unfold len; split_ifs <;> simp
-
-theorem lenspec (f k : ℕ) (hf : f ≤ 2) :
-    2^(Sx f k + len f k - 1) ≤ 3^(k+1) ∧ 3^(k+1) < 2^(Sx f k + len f k) := by
-  obtain ⟨h1, h2⟩ := band f hf k
-  unfold len
-  split_ifs with h
-  · refine ⟨?_, h⟩
-    rw [show Sx f k + 2 - 1 = Sx f k + 1 by omega]; omega
-  · refine ⟨?_, h2⟩
-    rw [show Sx f k + 3 - 1 = Sx f k + 2 by omega]; omega
-
-theorem bb_lt_len (f k : ℕ) (hf : f ≤ 2) : bb f k < len f k := by
-  rcases bb_cases f k with hb | hb
-  · rw [hb]; rcases len_cases f k with h | h <;> omega
-  · rw [hb]
-    obtain ⟨h1, h2⟩ := band f hf k
-    have hb' := hb
-    unfold bb B at hb'
-    unfold len
-    split_ifs at hb' with hF hr
-    · rcases hF with ⟨_, rfl⟩ | ⟨hf2, rfl⟩
-      · rw [if_neg]
-        · norm_num
-        · rw [Sx1]; norm_num
-      · have : f = 2 := by omega
-        subst this
-        have : Sx 2 3 = 4 := by simp [Sx, B]
-        rw [if_neg]
-        · norm_num
-        · rw [this]; norm_num
-    · exact absurd hb' (by norm_num)
-    · rw [if_neg]
-      · norm_num
-      · have e1 : 2^(Sx f k + 4) = 4 * 2^(Sx f k + 2) := by ring
-        have e2 : 3^(k+2) = 3 * 3^(k+1) := by ring
-        omega
-
-theorem tail_step (f k : ℕ) (hF : ¬((1 ≤ f ∧ k = 1) ∨ (2 ≤ f ∧ k = 3)))
-    (h1 : 2^(Sx f k + 2) < 3^(k+1)) (h2 : 3^(k+1) < 2^(Sx f k + 3)) :
-    2^(Sx f (k+1) + 2) < 3^(k+2) ∧ 3^(k+2) < 2^(Sx f (k+1) + 3) := by
-  rw [Sx_succ]
-  unfold bb B
-  rw [if_neg hF]
-  have e2 : 3^(k+2) = 3 * 3^(k+1) := by ring
-  split_ifs with hr
-  · have e1 : 2^(Sx f k + 1 + 2) = 2 * 2^(Sx f k + 2) := by ring
-    have e3 : 2^(Sx f k + 1 + 3) = 2^(Sx f k + 4) := by ring
-    rw [e1, e3]; omega
-  · have e1 : 2^(Sx f k + 2 + 2) = 2^(Sx f k + 4) := by ring
-    have e3 : 2^(Sx f k + 2 + 3) = 4 * 2^(Sx f k + 3) := by ring
-    have e4 : 2^(Sx f k + 4) = 2 * 2^(Sx f k + 3) := by ring
-    have hne : 2^(Sx f k + 4) ≠ 3^(k+2) := by
-      intro heq
-      have h2' : 2 ∣ 3^(k+2) := by rw [← heq]; exact dvd_pow_self 2 (by omega)
-      have : 2 ∣ 3 := Nat.Prime.dvd_of_dvd_pow Nat.prime_two h2'
-      omega
-    rw [e1, e3]; omega
-
-theorem len3_tail (f : ℕ) (hf : f ≤ 2) : ∀ d,
-    2^(Sx f (2*f+1+d) + 2) < 3^(2*f+1+d+1) ∧ 3^(2*f+1+d+1) < 2^(Sx f (2*f+1+d) + 3) := by
-  intro d
-  induction d with
-  | zero => interval_cases f <;> simp [Sx, B]
-  | succ d ih =>
-    exact tail_step f (2*f+1+d) (by omega) ih.1 ih.2
-
-theorem len_eq3 (f k : ℕ) (h1 : 2^(Sx f k + 2) < 3^(k+1)) : len f k = 3 := by
-  unfold len; rw [if_neg (by omega)]
-
-theorem len_sum (f : ℕ) (hf : f ≤ 2) : ∀ d,
-    (∑ k ∈ Finset.range (2*f+1+d), len f k) + f + 1 = 3 * (2*f+1+d) := by
-  intro d
-  induction d with
-  | zero => interval_cases f <;> simp [Finset.sum_range_succ, len, Sx, B]
-  | succ d ih =>
-    rw [show 2*f+1+(d+1) = (2*f+1+d)+1 by ring, Finset.sum_range_succ,
-      len_eq3 f _ (len3_tail f hf d).1]
-    omega
-
-end OMA.Aux233293
-namespace OMA.Aux233293
-open OMA.S_oeis_a233293
-
-theorem iter_half (y : ℕ) : ∀ j i, i ≤ j → step^[i] (2^j * y) = 2^(j-i) * y := by
-  intro j i
-  induction i with
-  | zero => intro _; simp
-  | succ i ih =>
-    intro hi
-    rw [Function.iterate_succ_apply', ih (by omega)]
-    have : j - i = (j - (i+1)) + 1 := by omega
-    rw [this, pow_succ, show 2^(j-(i+1)) * 2 * y = 2 * (2^(j-(i+1)) * y) by ring, step_even]
-
-theorem oddpart_aux {i j u v : ℕ} (hu : u % 2 = 1) (h : 2^i * u = 2^j * v) (hij : i < j) :
-    False := by
-  have e : 2^j = 2^i * 2^(j-i) := by rw [← pow_add]; congr 1; omega
-  rw [e, mul_assoc] at h
-  have h2 := Nat.eq_of_mul_eq_mul_left (by positivity) h
-  have e2 : 2^(j-i) = 2 * 2^(j-i-1) := by rw [← pow_succ']; congr 1; omega
-  rw [e2, mul_assoc] at h2
+private theorem Allowed.exponent {q j : ℕ} (h : Allowed q j) : j ≤ 2 := by
+  unfold Allowed at h
   omega
 
-theorem oddpart {i j u v : ℕ} (hu : u % 2 = 1) (hv : v % 2 = 1) (h : 2^i * u = 2^j * v) :
-    i = j ∧ u = v := by
-  rcases lt_trichotomy i j with hij | rfl | hij
-  · exact (oddpart_aux hu h hij).elim
-  · exact ⟨rfl, Nat.eq_of_mul_eq_mul_left (by positivity) h⟩
-  · exact (oddpart_aux hv h.symm hij).elim
+private theorem odd_parent_unique {y q j x z : ℕ} (ha : Allowed q j)
+    (hy : q ≠ 0 → y % 2 = 1) (hx : x % 2 = 1)
+    (hz : 2 ^ j * y = 3 * z + 1) (hstep : step x ∈ block y q) : x = z := by
+  rw [step, if_neg (by omega)] at hstep
+  obtain ⟨i, hi, he⟩ := mem_block.1 hstep
+  have hj := ha.exponent
+  have hq : q ≤ 3 := by unfold Allowed at ha; omega
+  have hi' : i ≤ 3 := hi.trans hq
+  have hy' : q = 0 ∨ y % 2 = 1 := by by_cases h : q = 0 <;> simp_all
+  interval_cases i <;> interval_cases j <;> norm_num at he hz <;>
+    unfold Allowed at ha <;> omega
 
-def tset (f K m : ℕ) : Finset ℕ :=
-  insert m ((Finset.range (K+1)).biUnion
-    (fun k => (Finset.range (len f k)).image (fun j => 2^j * yy f m k)))
+/-- A finite inverse tree whose only still unexamined predecessors are odd predecessors
+of the current doubling chain. -/
+private structure Prefix (m y q count : ℕ) (s : Finset ℕ) : Prop where
+  root : m ∈ s
+  even_root : m % 2 = 0
+  active : block y q ⊆ s
+  anchor : if q = 0 then y = m else y % 2 = 1 ∧ m % 3 = 1
+  bounds : ∀ x ∈ s, 2 ≤ x ∧ x ≤ m
+  forward : ∀ x ∈ s, x ≠ m → step x ∈ s
+  no_entry : ∀ x ∈ s, x ≠ m → step x ∈ block y q → x ∈ block y q
+  close : ∀ x, 2 ≤ x → x ≤ m → step x ∈ s →
+    x ∈ s ∨ (x % 2 = 1 ∧ step x ∈ block y q)
+  maxima : IsMaxOfTrajectory m m → ∀ x ∈ s, IsMaxOfTrajectory x m
+  card : s.card = count
 
-theorem mem_tset (f K m z : ℕ) :
-    z ∈ tset f K m ↔ z = m ∨ ∃ k ≤ K, ∃ j < len f k, z = 2^j * yy f m k := by
-  unfold tset
-  simp only [Finset.mem_insert, Finset.mem_biUnion, Finset.mem_range, Finset.mem_image]
-  constructor
-  · rintro (h | ⟨k, hk, j, hj, rfl⟩)
-    · exact Or.inl h
-    · exact Or.inr ⟨k, by omega, j, hj, rfl⟩
-  · rintro (h | ⟨k, hk, j, hj, rfl⟩)
-    · exact Or.inl h
-    · exact Or.inr ⟨k, by omega, j, hj, rfl⟩
-
-theorem tree_count (f K e m : ℕ) (hm : m = 4^e) (hf : f ≤ 2) (hG : Good f m K)
-    (h0 : yy f m K % 3 = 0)
-    (hbig : 64 + 8 * (∑ k ∈ Finset.range (K+1), Cx f k) < m) :
-    {x | 0 < x ∧ IsMaxOfTrajectory x m}.ncard = 1 + ∑ k ∈ Finset.range (K+1), len f k := by
-  have hm2 : m = 2^(2*e) := by rw [hm, pow_mul]; norm_num
-  have hCk : ∀ k ≤ K, 8 * Cx f k < m := by
-    intro k hk
-    have : Cx f k ≤ ∑ k ∈ Finset.range (K+1), Cx f k :=
-      Finset.single_le_sum (fun _ _ => Nat.zero_le _) (Finset.mem_range.2 (by omega))
+private theorem prefix_root {m : ℕ} (hm : 2 ≤ m) (he : m % 2 = 0) :
+    Prefix m m 0 1 {m} := by
+  have hblock : block m 0 = {m} := by ext x; simp [mem_block, eq_comm]
+  refine ⟨by simp, he, by simp [hblock], by simp, ?_, ?_, ?_, ?_, ?_, by simp⟩
+  · simp [hm]
+  · simp
+  · simp
+  · intro x _ hxm hs
+    rw [Finset.mem_singleton] at hs
+    right
+    refine ⟨?_, by simpa [hblock] using hs⟩
+    by_contra! h
+    have heven : x % 2 = 0 := by omega
+    rw [step, if_pos heven] at hs
     omega
-  have hex : ∀ k ≤ K, 3^(k+1) * yy f m k + Cx f k = 2^(Sx f k) * m :=
-    fun k hk => exact f m k (good_mono hG hk)
-  have hrel : ∀ k < K, 3 * yy f m (k+1) + 1 = 2^(bb f k) * yy f m k :=
-    fun k hk => step_rel f m k (good_mono hG hk)
-  have hex0 : 3 * yy f m 0 + 1 = m := by
-    have := hex 0 (by omega)
-    simp only [Cx, Sx, pow_zero, one_mul, zero_add, pow_one] at this
-    exact this
-  have hbd : ∀ k ≤ K, 2^(len f k - 1) * yy f m k ≤ m ∧ m < 2^(len f k) * yy f m k := by
-    intro k hk
-    obtain ⟨l1, l2⟩ := lenspec f k hf
-    have hx := hex k hk
-    have hC := hCk k hk
-    have hl := len_cases f k
-    have h3pos : 0 < 3^(k+1) := by positivity
-    constructor
-    · apply Nat.le_of_mul_le_mul_left _ h3pos
-      calc 3^(k+1) * (2^(len f k - 1) * yy f m k)
-          = 2^(len f k - 1) * (3^(k+1) * yy f m k) := by ring
-        _ ≤ 2^(len f k - 1) * (3^(k+1) * yy f m k + Cx f k) := Nat.mul_le_mul_left _ (by omega)
-        _ = 2^(len f k - 1) * (2^(Sx f k) * m) := by rw [hx]
-        _ = 2^(Sx f k + len f k - 1) * m := by
-            rw [show Sx f k + len f k - 1 = Sx f k + (len f k - 1) by omega, pow_add]; ring
-        _ ≤ 3^(k+1) * m := Nat.mul_le_mul_right _ l1
-    · have hP : 3^(k+1) + 1 ≤ 2^(Sx f k + len f k) := l2
-      have e1 : 3^(k+1) * (2^(len f k) * yy f m k) + 2^(len f k) * Cx f k
-          = 2^(Sx f k + len f k) * m := by
-        calc 3^(k+1) * (2^(len f k) * yy f m k) + 2^(len f k) * Cx f k
-            = 2^(len f k) * (3^(k+1) * yy f m k + Cx f k) := by ring
-          _ = 2^(len f k) * (2^(Sx f k) * m) := by rw [hx]
-          _ = 2^(Sx f k + len f k) * m := by rw [pow_add]; ring
-      have e2 : 2^(len f k) * Cx f k < m := by
-        rcases hl with h | h <;> rw [h] <;> norm_num <;> omega
-      have e3 : 3^(k+1) * m + m ≤ 2^(Sx f k + len f k) * m := by
-        have := Nat.mul_le_mul_right m hP
-        rw [add_mul, one_mul] at this; exact this
-      by_contra hcon
-      have hcon' : 2^(len f k) * yy f m k ≤ m := not_lt.mp hcon
-      have : 3^(k+1) * (2^(len f k) * yy f m k) ≤ 3^(k+1) * m := Nat.mul_le_mul_left _ hcon'
-      omega
-  have hodd : ∀ k ≤ K, yy f m k % 2 = 1 ∧ 8 ≤ yy f m k := by
-    have hmeven : m % 2 = 0 := by
-      have he : e ≠ 0 := by rintro rfl; simp [hm] at hbig
-      obtain ⟨e', rfl⟩ := Nat.exists_eq_succ_of_ne_zero he
-      rw [hm, pow_succ]; omega
-    intro k hk
-    constructor
-    · cases k with
-      | zero => omega
-      | succ k =>
-        have := hrel k (by omega)
-        rcases bb_cases f k with hb | hb <;> rw [hb] at this <;> norm_num at this <;> omega
-    · obtain ⟨_, h2⟩ := hbd k hk
-      rcases len_cases f k with h | h <;> rw [h] at h2 <;> norm_num at h2 <;> omega
-  have hres : ∀ k < K, yy f m k % 3 = T f k := fun k hk => hG.2 k hk
-  have hbranch : ∀ k ≤ K, ∀ j, 1 ≤ j → j < len f k → (2^j * yy f m k) % 3 = 1 →
-      k < K ∧ j = bb f k := by
-    intro k hk j hj1 hj2 hmod
-    have hl : len f k ≤ 3 := by rcases len_cases f k with h | h <;> omega
-    have hm' : (j = 1 ∧ (2 * yy f m k) % 3 = 1) ∨ (j = 2 ∧ (4 * yy f m k) % 3 = 1) := by
-      have hj : j = 1 ∨ j = 2 := by omega
-      rcases hj with rfl | rfl
-      · left; exact ⟨rfl, by simpa using hmod⟩
-      · right; refine ⟨rfl, ?_⟩
-        have : (2:ℕ)^2 = 4 := by norm_num
-        rw [this] at hmod; exact hmod
-    rcases lt_or_eq_of_le hk with hk' | hk'
-    · refine ⟨hk', ?_⟩
-      have hr := hres k hk'
-      unfold T at hr
-      rcases bb_cases f k with hb | hb <;> rw [hb] at hr ⊢ <;> simp at hr <;> omega
-    · subst hk'
-      omega
-  have hpos : ∀ z ∈ tset f K m, 0 < z ∧ z ≤ m := by
-    intro z hz
-    rw [mem_tset] at hz
-    rcases hz with rfl | ⟨k, hk, j, hj, rfl⟩
-    · omega
-    · have h8 := (hodd k hk).2
-      have hb := (hbd k hk).1
-      have hp : 2^j ≤ 2^(len f k - 1) := Nat.pow_le_pow_right (by norm_num) (by omega)
-      have := Nat.mul_le_mul_right (yy f m k) hp
-      have : 0 < 2^j * yy f m k := by positivity
-      omega
-  have hmem : m ∈ tset f K m := (mem_tset _ _ _ _).2 (Or.inl rfl)
-  have hclosed : ∀ z ∈ tset f K m, ∀ w, w ≤ m → step w = z → w ≠ 1 → w ∈ tset f K m := by
-    intro z hz w hwm hstep hw1
-    rw [mem_tset] at hz ⊢
-    by_cases hpar : w % 2 = 0
-    · have hs : step w = w / 2 := by unfold step; rw [if_pos hpar]
-      rw [hs] at hstep
-      have hw2 : w = 2 * z := by omega
-      rcases hz with rfl | ⟨k, hk, j, hj, rfl⟩
-      · omega
-      · right
-        refine ⟨k, hk, j+1, ?_, by rw [hw2, pow_succ]; ring⟩
-        by_contra hcon
-        have hle : len f k ≤ j + 1 := by omega
-        have hb := (hbd k hk).2
-        have : 2^(len f k) * yy f m k ≤ 2^(j+1) * yy f m k :=
-          Nat.mul_le_mul_right _ (Nat.pow_le_pow_right (by norm_num) hle)
-        rw [hw2, show 2 * (2^j * yy f m k) = 2^(j+1) * yy f m k by ring] at hwm
-        omega
-    · have hs : step w = 3 * w + 1 := by unfold step; rw [if_neg hpar]
-      rw [hs] at hstep
-      rcases hz with rfl | ⟨k, hk, j, hj, rfl⟩
-      · right
-        refine ⟨0, by omega, 0, by rcases len_cases f 0 with h | h <;> omega, ?_⟩
-        simp only [pow_zero, one_mul]
-        omega
-      · have hjpos : 1 ≤ j := by
-          by_contra h0'
-          have : j = 0 := by omega
-          subst this
-          have := (hodd k hk).1
-          simp only [pow_zero, one_mul] at hstep
-          omega
-        have hmod : (2^j * yy f m k) % 3 = 1 := by omega
-        obtain ⟨hkK, hjb⟩ := hbranch k hk j hjpos hj hmod
-        right
-        refine ⟨k+1, by omega, 0, by rcases len_cases f (k+1) with h | h <;> omega, ?_⟩
-        have := hrel k hkK
-        rw [← hjb] at this
-        simp only [pow_zero, one_mul]
-        omega
-  have hreach0 : ∀ k ≤ K, ∀ j < len f k, ∃ n, step^[n] (2^j * yy f m k) = m ∧
-      ∀ i < n, step^[i] (2^j * yy f m k) ∈ tset f K m ∧ step^[i] (2^j * yy f m k) ≠ 1 := by
-    intro k
-    induction k with
-    | zero =>
-      intro hk j hj
-      refine ⟨j + 1, ?_, ?_⟩
-      · rw [Function.iterate_succ_apply', iter_half _ j j le_rfl, Nat.sub_self, pow_zero,
-          one_mul, step_odd _ (hodd 0 hk).1]
-        exact hex0
-      · intro i hi
-        rw [iter_half _ j i (by omega)]
-        refine ⟨(mem_tset _ _ _ _).2 (Or.inr ⟨0, hk, j - i, by omega, rfl⟩), ?_⟩
-        have h8 := (hodd 0 hk).2
-        have hp : 1 ≤ 2^(j-i) := Nat.one_le_two_pow
-        have : yy f m 0 ≤ 2^(j-i) * yy f m 0 := Nat.le_mul_of_pos_left _ hp
-        omega
-    | succ k ih =>
-      intro hk j hj
-      obtain ⟨n, hn, hn'⟩ := ih (by omega) (bb f k) (bb_lt_len f k hf)
-      have hstep1 : step^[j+1] (2^j * yy f m (k+1)) = 2^(bb f k) * yy f m k := by
-        rw [Function.iterate_succ_apply', iter_half _ j j le_rfl, Nat.sub_self, pow_zero,
-          one_mul, step_odd _ (hodd (k+1) hk).1]
-        exact hrel k (by omega)
-      refine ⟨n + (j+1), ?_, ?_⟩
-      · rw [Function.iterate_add_apply, hstep1, hn]
-      · intro i hi
-        rcases lt_or_ge i (j+1) with hij | hij
-        · rw [iter_half _ j i (by omega)]
-          refine ⟨(mem_tset _ _ _ _).2 (Or.inr ⟨k+1, hk, j - i, by omega, rfl⟩), ?_⟩
-          have h8 := (hodd (k+1) hk).2
-          have hp : 1 ≤ 2^(j-i) := Nat.one_le_two_pow
-          have : yy f m (k+1) ≤ 2^(j-i) * yy f m (k+1) := Nat.le_mul_of_pos_left _ hp
-          omega
-        · obtain ⟨i', rfl⟩ := Nat.exists_eq_add_of_le hij
-          rw [add_comm, Function.iterate_add_apply, hstep1]
-          exact hn' i' (by omega)
-  have hreach : ∀ z ∈ tset f K m, ∃ n, step^[n] z = m ∧
-      ∀ i < n, step^[i] z ∈ tset f K m ∧ step^[i] z ≠ 1 := by
-    intro z hz
-    rw [mem_tset] at hz
-    rcases hz with rfl | ⟨k, hk, j, hj, rfl⟩
-    · exact ⟨0, rfl, fun i hi => absurd hi (by omega)⟩
-    · exact hreach0 k hk j hj
-  have hdistinct : ∀ i j, i < j → j ≤ K → yy f m i ≠ yy f m j := by
-    intro i
+  · simp
+
+private theorem Prefix.extend {m y q n j z r : ℕ} {s : Finset ℕ}
+    (h : Prefix m y q n s) (ha : Allowed q j) (hr : 0 < r)
+    (heq : 2 ^ j * y = 3 * z + 1) (hz : 2 ≤ z) (hoz : z % 2 = 1)
+    (hl : 2 ^ r * z < m) (hu : m < 2 ^ (r + 1) * z) :
+    Prefix m z r (n + (r + 1)) (s ∪ block z r) := by
+  have hzm : z < m := (block_bounds hz hl (anchor_mem z r)).2
+  have hsz : step z ∈ block y q := by
+    rw [step, if_neg (by omega), ← heq]
+    exact mem_block.2 ⟨j, ha.le, rfl⟩
+  have hyo : q ≠ 0 → y % 2 = 1 := by
+    intro hn
+    have hy := h.anchor
+    rw [if_neg hn] at hy
+    exact hy.1
+  have hzne : z ≠ y := by
+    intro hz'
+    subst z
+    have hj := ha.exponent
+    interval_cases j <;> norm_num at heq <;> omega
+  have hzns : z ∉ s := fun hs =>
+    hzne (odd_mem_block (h.no_entry z hs hzm.ne hsz) hoz)
+  have hdis : Disjoint s (block z r) := by
+    refine Finset.disjoint_left.2 ?_
+    intro x hxs hxb
+    obtain ⟨i, hi, rfl⟩ := mem_block.1 hxb
     induction i with
-    | zero =>
-      intro j hij hjK heq
-      obtain ⟨j', rfl⟩ : ∃ j', j = j' + 1 := ⟨j - 1, by omega⟩
-      have h2 := hrel j' (by omega)
-      rw [← heq] at h2
-      have h3 : 2^(2*e) * 1 = 2^(bb f j') * yy f m j' := by rw [mul_one, ← hm2]; omega
-      obtain ⟨_, h4⟩ := oddpart (by norm_num) (hodd j' (by omega)).1 h3
-      have := (hodd j' (by omega)).2
-      omega
+    | zero => exact hzns (by simpa using hxs)
     | succ i ih =>
-      intro j hij hjK heq
-      obtain ⟨j', rfl⟩ : ∃ j', j = j' + 1 := ⟨j - 1, by omega⟩
-      have h1 := hrel i (by omega)
-      have h2 := hrel j' (by omega)
-      rw [heq] at h1
-      have h3 : 2^(bb f i) * yy f m i = 2^(bb f j') * yy f m j' := by omega
-      obtain ⟨_, h4⟩ := oddpart (hodd i (by omega)).1 (hodd j' (by omega)).1 h3
-      exact ih j' (by omega) (by omega) h4
-  have hcard : (tset f K m).card = 1 + ∑ k ∈ Finset.range (K+1), len f k := by
-    unfold tset
-    rw [Finset.card_insert_of_notMem, Finset.card_biUnion]
-    · rw [add_comm]
-      congr 1
-      apply Finset.sum_congr rfl
-      intro k hk
-      rw [Finset.card_image_of_injective _ ?_, Finset.card_range]
-      intro a b hab
-      have hy := (hodd k (by simp at hk; omega)).2
-      have : 2^a = 2^b := Nat.eq_of_mul_eq_mul_right (by omega) hab
-      exact Nat.pow_right_injective le_rfl this
-    · intro k hk k' hk' hne
-      simp only [Finset.coe_range, Set.mem_Iio] at hk hk'
-      rw [Function.onFun, Finset.disjoint_left]
-      intro z hz hz'
-      simp only [Finset.mem_image, Finset.mem_range] at hz hz'
-      obtain ⟨a, ha, rfl⟩ := hz
-      obtain ⟨b, hb, hab⟩ := hz'
-      obtain ⟨_, h4⟩ := oddpart (hodd k' (by omega)).1 (hodd k (by omega)).1 hab
-      rcases lt_or_gt_of_ne hne with h | h
-      · exact hdistinct k k' h (by omega) h4.symm
-      · exact hdistinct k' k h (by omega) h4
-    · simp only [Finset.mem_biUnion, Finset.mem_range, Finset.mem_image, not_exists, not_and]
-      intro k hk j hj heq
-      have h3 : 2^j * yy f m k = 2^(2*e) * 1 := by rw [heq, hm2, mul_one]
-      obtain ⟨_, h4⟩ := oddpart (hodd k (by omega)).1 (by norm_num) h3
-      have := (hodd k (by omega)).2
+      have hxb' : 2 ^ (i + 1) * z ∈ block z r := mem_block.2 ⟨i + 1, hi, rfl⟩
+      have hh := h.forward _ hxs (block_bounds hz hl hxb').2.ne
+      rw [step_pow_succ] at hh
+      exact ih (by omega) hh (mem_block.2 ⟨i, by omega, rfl⟩)
+  have hfrom : ∀ x ∈ block z r, step x ∈ s ∪ block z r := by
+    intro x hx
+    obtain ⟨i, hi, rfl⟩ := mem_block.1 hx
+    cases i with
+    | zero => simpa using Finset.mem_union_left (block z r) (h.active hsz)
+    | succ i =>
+      rw [step_pow_succ]
+      exact Finset.mem_union_right s (mem_block.2 ⟨i, by omega, rfl⟩)
+  refine ⟨Finset.mem_union_left _ h.root, h.even_root, Finset.subset_union_right,
+    ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · rw [if_neg hr.ne']
+    refine ⟨hoz, ?_⟩
+    have hy := h.anchor
+    by_cases hq : q = 0
+    · simp [hq, Allowed] at ha
+      simp [hq] at hy
+      simp [ha, hy] at heq
       omega
-  rw [char m (2*e) hm2 (tset f K m) hpos hmem hclosed hreach, Set.ncard_coe_finset, hcard]
+    · simp [hq] at hy
+      exact hy.2
+  · intro x hx
+    rcases Finset.mem_union.1 hx with hx | hx
+    · exact h.bounds x hx
+    · exact (block_bounds hz hl hx).imp_right Nat.le_of_lt
+  · intro x hx hne
+    rcases Finset.mem_union.1 hx with hx | hx
+    · exact Finset.mem_union_left _ (h.forward x hx hne)
+    · exact hfrom x hx
+  · intro x hx hne hsx
+    rcases Finset.mem_union.1 hx with hx | hx
+    · exact (Finset.disjoint_left.1 hdis (h.forward x hx hne) hsx).elim
+    · exact hx
+  · intro x hx hxm hsx
+    rcases Finset.mem_union.1 hsx with hsx | hsx
+    · rcases h.close x hx hxm hsx with hxs | ⟨hxo, hxp⟩
+      · exact Or.inl (Finset.mem_union_left _ hxs)
+      · have := odd_parent_unique ha hyo hxo heq hxp
+        subst x
+        exact Or.inl (Finset.mem_union_right _ (anchor_mem z r))
+    · by_cases he : x % 2 = 0
+      · exact Or.inl (Finset.mem_union_right _ (double_mem hu hsx he hxm))
+      · exact Or.inr ⟨by omega, hsx⟩
+  · intro hm x hx
+    rcases Finset.mem_union.1 hx with hx | hx
+    · exact h.maxima hm x hx
+    · obtain ⟨i, hi, rfl⟩ := mem_block.1 hx
+      induction i with
+      | zero =>
+        simpa using max_step (by omega : z ≠ 1) hzm.le (h.maxima hm _ (h.active hsz))
+      | succ i ih =>
+        have hb := block_bounds hz hl (mem_block.2 ⟨i + 1, hi, rfl⟩)
+        apply max_step (by omega) hb.2.le
+        rw [step_pow_succ]
+        exact ih (by omega)
+          (Finset.mem_union_right _ (mem_block.2 ⟨i, by omega, rfl⟩))
+          (mem_block.2 ⟨i, by omega, rfl⟩)
+  · rw [Finset.card_union_of_disjoint hdis, h.card, block_card (by omega)]
 
-end OMA.Aux233293
+private theorem Prefix.finish {m y q n : ℕ} {s : Finset ℕ}
+    (h : Prefix m y q n s) (hy : y % 3 = 0)
+    (hm : IsMaxOfTrajectory m m) :
+    {x : ℕ | 0 < x ∧ IsMaxOfTrajectory x m}.ncard = n := by
+  have hclosed (x : ℕ) (hx : 2 ≤ x) (hxm : x ≤ m) (hs : step x ∈ s) : x ∈ s := by
+    rcases h.close x hx hxm hs with hxs | ⟨ho, hb⟩
+    · exact hxs
+    · obtain ⟨i, _, he⟩ := mem_block.1 hb
+      rw [step, if_neg (by omega)] at he
+      have hh := Nat.mul_mod (2 ^ i) y 3
+      rw [hy, mul_zero, Nat.zero_mod, he] at hh
+      omega
+  have hreach (k x : ℕ) (hpos : 0 < x) (hmax : IsMaxOfTrajectory x m)
+      (hk : step^[k] x = m) (hstop : ∀ j < k, step^[j] x ≠ 1) : x ∈ s := by
+    induction k generalizing x with
+    | zero =>
+      change x = m at hk
+      exact hk ▸ h.root
+    | succ k ih =>
+      have hx1 : x ≠ 1 := hstop 0 (by omega)
+      have htail (u : ℕ) (hu : InTrajectory (step x) u) : InTrajectory x u :=
+        (trajectory_step hx1).2 (Or.inr hu)
+      have hk' : step^[k] (step x) = m := by
+        simpa only [Function.iterate_succ_apply] using hk
+      have hstop' (j : ℕ) (hj : j < k) : step^[j] (step x) ≠ 1 := by
+        simpa only [Function.iterate_succ_apply] using hstop (j + 1) (by omega)
+      have hnext : IsMaxOfTrajectory (step x) m :=
+        ⟨⟨k, hk', hstop'⟩, fun u hu => hmax.2 u (htail u hu)⟩
+      have hpos' : 0 < step x := by unfold step; split <;> omega
+      exact hclosed x (by omega) (hmax.2 x ⟨0, rfl, fun j hj => by omega⟩)
+        (ih _ hpos' hnext hk' hstop')
+  have hs : {x : ℕ | 0 < x ∧ IsMaxOfTrajectory x m} = (s : Set ℕ) := by
+    ext x
+    constructor
+    · rintro ⟨hx, hxmax⟩
+      obtain ⟨k, hk, hstop⟩ := hxmax.1
+      exact hreach k x hx hxmax hk hstop
+    · intro hx
+      exact ⟨by have := (h.bounds x hx).1; omega, h.maxima hm x hx⟩
+  rw [hs, Set.ncard_coe_finset, h.card]
+
+private theorem two_pow_unit (k : ℕ) : (2 : ℕ) ^ k % 3 ≠ 0 := by
+  intro h
+  have hdiv : 3 ∣ (2 : ℕ) ^ k := Nat.dvd_of_mod_eq_zero h
+  have hf : ¬ (3 : ℕ) ∣ 2 := by decide
+  exact hf (Nat.prime_three.dvd_of_dvd_pow hdiv)
+
+private theorem affine_mod_three (a c b : ℕ) (hc : c % 3 ≠ 0) (hb : b < 3) :
+    ∃ r : ℕ, (a + c * r) % 3 = b := by
+  let r := c % 3 * (b + 3 - a % 3)
+  refine ⟨r, ?_⟩
+  have h := (Nat.mod_modEq a 3).add ((Nat.mod_modEq c 3).mul_right r)
+  change (a % 3 + c % 3 * r) % 3 = (a + c * r) % 3 at h
+  rw [← h]
+  have hc' : c % 3 = 1 ∨ c % 3 = 2 := by omega
+  rcases hc' with hh | hh <;> dsimp only [r] <;> rw [hh] <;> omega
+
+private theorem four_mod_three (k : ℕ) : (4 : ℕ) ^ k ≡ 1 [MOD 3] := by
+  simpa using (show (4 : ℕ) ≡ 1 [MOD 3] by decide).pow k
+
+/-- Powers of four meet every residue class congruent to one modulo three. -/
+private theorem four_mod_pow (d a : ℕ) (ha : a % 3 = 1) :
+    ∃ k : ℕ, a ≤ 4 ^ k ∧ (4 : ℕ) ^ k ≡ a [MOD 3 ^ d] := by
+  induction d with
+  | zero =>
+    exact ⟨a, (Nat.lt_pow_self (by decide : 1 < 4)).le, by simp [Nat.ModEq, Nat.mod_one]⟩
+  | succ d ih =>
+    cases d with
+    | zero =>
+      have h : a ≡ 1 [MOD 3] := ha
+      exact ⟨a, (Nat.lt_pow_self (by decide : 1 < 4)).le,
+        by simpa using (four_mod_three a).trans h.symm⟩
+    | succ d =>
+      let N := 3 ^ (d + 1)
+      obtain ⟨k, hk, hmod⟩ : ∃ k : ℕ, a ≤ 4 ^ k ∧ (4 : ℕ) ^ k ≡ a [MOD N] := ih
+      let M := (4 : ℕ) ^ k
+      let P := (4 : ℕ) ^ (3 ^ d)
+      obtain ⟨w, hw⟩ := hmod.symm.dvd'
+      have hM : M = a + N * w := by change M - a = _ at hw; omega
+      obtain ⟨c, hc⟩ := ZMod.exists_one_add_mul_pow_prime_pow_eq (R := ℕ)
+        (u := 3) (v := 3) Nat.prime_three (dvd_refl 3) (by decide) 1 d
+      have hP : P = 1 + N * (1 + 3 * c) := by
+        simpa [P, N, pow_succ] using hc
+      have hlin (j : ℕ) : M * P ^ j ≡ M + N * j [MOD N * 3] := by
+        induction j with
+        | zero => simpa only [pow_zero, mul_one, mul_zero, add_zero] using Nat.ModEq.refl M
+        | succ j ih =>
+          have hj : M * P ^ j ≡ 1 [MOD 3] := by
+            dsimp [M, P]
+            rw [← pow_mul, ← pow_add]
+            exact four_mod_three _
+          have hj' : M * P ^ j * (1 + 3 * c) ≡ 1 [MOD 3] := by
+            have hh : 1 + 3 * c ≡ 1 [MOD 3] := by change (1 + 3 * c) % 3 = 1; omega
+            simpa using hj.mul hh
+          calc
+            M * P ^ (j + 1) = M * P ^ j + N * (M * P ^ j * (1 + 3 * c)) := by
+              nth_rw 1 [pow_succ]
+              rw [← mul_assoc, hP]
+              ring
+            _ ≡ (M + N * j) + N * 1 [MOD N * 3] := ih.add (hj'.mul_left' N)
+            _ = M + N * (j + 1) := by ring
+      let j := 3 - w % 3
+      have hj : w + j ≡ 0 [MOD 3] := by change (w + (3 - w % 3)) % 3 = 0; omega
+      have hfin : M + N * j ≡ a [MOD N * 3] := by
+        have h := (hj.mul_left' N).add_left a
+        simpa [hM, mul_add, add_assoc] using h
+      refine ⟨k + 3 ^ d * j, hk.trans (Nat.pow_le_pow_right (by decide) (by omega)), ?_⟩
+      rw [pow_add (4 : ℕ) k (3 ^ d * j), pow_mul (4 : ℕ) (3 ^ d) j,
+        pow_succ (a := 3) (n := d + 1)]
+      exact (hlin j).trans hfin
+
+private theorem four_progression {a d : ℕ} (he : a % 2 = 0) (ha : a % 3 = 1) :
+    ∃ k t : ℕ, 4 ^ k = a + (2 * 3 ^ d) * t := by
+  obtain ⟨k, hle, hk⟩ := four_mod_pow d a ha
+  have hkpos : k ≠ 0 := by
+    rintro rfl
+    simp at hle
+    omega
+  have hk2 : a ≡ (4 : ℕ) ^ k [MOD 2] := by
+    have h := (show (4 : ℕ) ≡ 0 [MOD 2] by decide).pow k
+    simpa [Nat.ModEq, zero_pow hkpos, he] using h.symm
+  have hcop := (show Nat.Coprime 2 3 by decide).pow_right d
+  have hmod := (Nat.modEq_and_modEq_iff_modEq_mul hcop).mp ⟨hk2, hk.symm⟩
+  obtain ⟨t, ht⟩ := hmod.dvd'
+  exact ⟨k, t, by omega⟩
+
+/-- The strict ratio bounds at depth `d` after `e` doublings. -/
+private def Fits (d e q : ℕ) : Prop :=
+  2 ^ (e + q) < 3 ^ d ∧ 3 ^ d < 2 ^ (e + q + 1)
+
+/-- A sequence of single odd predecessors, with `n` nodes in the inverse tree so far. -/
+private inductive Plan : ℕ → ℕ → ℕ → ℕ → Prop
+  | root : Plan 0 0 0 1
+  | extend {d e q n j r : ℕ} :
+      Plan d e q n → Allowed q j → 0 < r → Fits (d + 1) (e + j) r →
+      Plan (d + 1) (e + j) r (n + (r + 1))
+
+private theorem lt_affine {a b k l t : ℕ} (h : k < l) (ht : a < t) :
+    a + k * t < b + l * t := by
+  calc
+    a + k * t < t + k * t := Nat.add_lt_add_right ht _
+    _ = (k + 1) * t := by ring
+    _ ≤ l * t := Nat.mul_le_mul_right _ h
+    _ ≤ b + l * t := Nat.le_add_left _ _
+
+/-- A plan holds on a progression of possible maxima and current odd anchors.
+Restricting the parameter modulo three gives the next odd predecessor, and shifting
+the progression ensures that its strict slope inequalities hold at every point. -/
+private theorem Plan.realize {d e q n : ℕ} (p : Plan d e q n) :
+    ∃ a b : ℕ, ∀ t : ℕ, ∃ s : Finset ℕ,
+      Prefix (a + (2 * 3 ^ d) * t) (b + (2 * 2 ^ e) * t) q n s := by
+  induction p with
+  | root =>
+    refine ⟨2, 2, fun t => ⟨_, prefix_root ?_ ?_⟩⟩ <;> simp
+  | @extend d e q n j r _ ha hr hf ih =>
+    obtain ⟨a, b, hab⟩ := ih
+    have hunit : (2 ^ j * (2 * 2 ^ e)) % 3 ≠ 0 := by
+      rw [← pow_succ', ← pow_add]
+      exact two_pow_unit _
+    obtain ⟨u, hu⟩ := affine_mod_three (2 ^ j * b) (2 ^ j * (2 * 2 ^ e)) 1 hunit (by decide)
+    let A := a + (2 * 3 ^ d) * u
+    let Y := b + (2 * 2 ^ e) * u
+    have hY : (2 ^ j * Y) % 3 = 1 := by simpa [Y, mul_add, mul_assoc] using hu
+    let B := (2 ^ j * Y - 1) / 3
+    have hB : 2 ^ j * Y = 3 * B + 1 := by dsimp [B]; omega
+    obtain ⟨s₀, hs₀⟩ : ∃ s : Finset ℕ, Prefix A Y q n s := hab u
+    have hYe : (2 ^ j * Y) % 2 = 0 := by
+      cases j with
+      | zero =>
+        have hq : q = 0 := by unfold Allowed at ha; omega
+        have hy := hs₀.anchor
+        simp [hq] at hy
+        simpa [hy] using hs₀.even_root
+      | succ j => rw [pow_succ', mul_assoc]; omega
+    have hBo : B % 2 = 1 := by omega
+    let α := 2 * 2 ^ (e + j)
+    let β := 2 * 3 ^ (d + 1)
+    have hleft : 2 ^ r * α < β := by
+      have h := Nat.mul_lt_mul_of_pos_left hf.1 (by decide : 0 < 2)
+      simpa [α, β, pow_add, mul_assoc, mul_comm, mul_left_comm] using h
+    have hright : β < 2 ^ (r + 1) * α := by
+      have h := Nat.mul_lt_mul_of_pos_left hf.2 (by decide : 0 < 2)
+      simpa [α, β, pow_add, mul_assoc, mul_comm, mul_left_comm] using h
+    have hA (t : ℕ) : a + (2 * 3 ^ d) * (u + 3 * t) = A + β * t := by
+      dsimp [A, β]
+      rw [pow_succ]
+      ring
+    have hchild (t : ℕ) :
+        2 ^ j * (b + (2 * 2 ^ e) * (u + 3 * t)) = 3 * (B + α * t) + 1 := by
+      calc
+        _ = 2 ^ j * Y + 3 * α * t := by dsimp [Y, α]; rw [pow_add]; ring
+        _ = _ := by rw [hB]; ring
+    let T := 2 + A + 2 ^ r * B
+    refine ⟨A + β * T, B + α * T, ?_⟩
+    intro t
+    obtain ⟨s, hs⟩ := hab (u + 3 * (T + t))
+    rw [hA] at hs
+    have hzmin : 2 ≤ B + α * (T + t) := by
+      have hpos : 0 < α := by dsimp [α]; positivity
+      have hmul : T + t ≤ α * (T + t) := by
+        simpa only [one_mul] using Nat.mul_le_mul_right (T + t) (show 1 ≤ α from hpos)
+      have hbase : 2 ≤ T + t := by dsimp [T]; omega
+      exact hbase.trans (hmul.trans (Nat.le_add_left _ _))
+    have hzodd : (B + α * (T + t)) % 2 = 1 := by
+      dsimp [α]
+      rw [mul_assoc]
+      omega
+    have hl : 2 ^ r * (B + α * (T + t)) < A + β * (T + t) := by
+      rw [mul_add, ← mul_assoc]
+      exact lt_affine hleft (by dsimp [T]; omega)
+    have hu : A + β * (T + t) < 2 ^ (r + 1) * (B + α * (T + t)) := by
+      rw [mul_add (2 ^ (r + 1)), ← mul_assoc]
+      exact lt_affine hright (by dsimp [T]; omega)
+    refine ⟨s ∪ block (B + α * (T + t)) r, ?_⟩
+    simpa only [α, β, mul_add, add_assoc] using
+      hs.extend ha hr (hchild (T + t)) hzmin hzodd hl hu
+
+private theorem Plan.count {d e q n : ℕ} (p : Plan d e q n) (hq : 0 < q) :
+    ∃ m : ℕ, {x : ℕ | 0 < x ∧ IsMaxOfTrajectory x m}.ncard = n := by
+  obtain ⟨a, b, hab⟩ := p.realize
+  have hunit : (2 * 2 ^ e) % 3 ≠ 0 := by rw [← pow_succ']; exact two_pow_unit _
+  obtain ⟨u, hu⟩ := affine_mod_three b (2 * 2 ^ e) 0 hunit (by decide)
+  let A := a + (2 * 3 ^ d) * u
+  obtain ⟨s₀, hs₀⟩ := hab u
+  have haeven : A % 2 = 0 := hs₀.even_root
+  have ha : A % 3 = 1 := by
+    have hs := hs₀.anchor
+    rw [if_neg hq.ne'] at hs
+    exact hs.2
+  obtain ⟨k, t, hk⟩ := four_progression (d := d + 1) haeven ha
+  obtain ⟨s, hs⟩ := hab (u + 3 * t)
+  have hA : a + 2 * 3 ^ d * (u + 3 * t) = 4 ^ k := by
+    rw [hk]
+    dsimp [A]
+    rw [pow_succ]
+    ring
+  rw [hA] at hs
+  have hterm : (b + 2 * 2 ^ e * (u + 3 * t)) % 3 = 0 := by
+    rw [mul_add, ← add_assoc]
+    have h : 2 * 2 ^ e * (3 * t) = 3 * (2 * 2 ^ e * t) := by ring
+    rw [h]
+    omega
+  have hpow : IsMaxOfTrajectory (4 ^ k) (4 ^ k) := by
+    simpa [pow_mul] using pow_max (2 * k)
+  exact ⟨4 ^ k, hs.finish hterm hpow⟩
+
+/-- A three-node block can always be followed by another three-node block, since
+multiplication by three moves the strict ratio bounds by either one or two doublings. -/
+private theorem fits_next_two {d e : ℕ} (h : Fits d e 2) :
+    ∃ j : ℕ, Allowed 2 j ∧ Fits (d + 1) (e + j) 2 := by
+  let L := (2 : ℕ) ^ (e + 2)
+  have h₁ : L < 3 ^ d := h.1
+  have h₂ : 3 ^ d < 2 * L := by simpa only [L, pow_succ'] using h.2
+  have h₃ : 3 ^ (d + 1) = 3 * 3 ^ d := pow_succ' _ _
+  have hstep (i j : ℕ) :
+      (2 : ℕ) ^ (e + i + 2 + j) = L * 2 ^ (i + j) := by
+    rw [show e + i + 2 + j = e + 2 + (i + j) by omega, pow_add]
+  have hh (i : ℕ) : Fits (d + 1) (e + i) 2 ↔
+      L * 2 ^ i < 3 ^ (d + 1) ∧ 3 ^ (d + 1) < L * 2 ^ (i + 1) := by
+    unfold Fits
+    have h₀ := hstep i 0
+    simp only [Nat.add_zero] at h₀
+    rw [h₀, hstep i 1]
+  by_cases ht : 3 ^ (d + 1) < 4 * L
+  · refine ⟨1, by unfold Allowed; decide, (hh 1).2 ?_⟩
+    norm_num
+    omega
+  · refine ⟨2, by unfold Allowed; decide, (hh 2).2 ?_⟩
+    norm_num
+    have hodd : (3 : ℕ) ^ (d + 1) % 2 = 1 := by
+      simpa [Nat.ModEq] using (show (3 : ℕ) ≡ 1 [MOD 2] by decide).pow (d + 1)
+    omega
+
+private theorem Plan.threes {d e n : ℕ} (p : Plan d e 2 n) (h : Fits d e 2) (k : ℕ) :
+    ∃ D E : ℕ, Plan D E 2 (n + 3 * k) := by
+  have hb (j : ℕ) : ∃ D E : ℕ, Plan D E 2 (n + 3 * j) ∧ Fits D E 2 := by
+    induction j with
+    | zero => exact ⟨d, e, by simpa, h⟩
+    | succ j ih =>
+      obtain ⟨D, E, hp, hf⟩ := ih
+      obtain ⟨i, hi, hfit⟩ := fits_next_two hf
+      refine ⟨D + 1, E + i, ?_, hfit⟩
+      simpa only [show n + 3 * (j + 1) = n + 3 * j + (2 + 1) by omega] using
+        hp.extend hi (by decide) hfit
+  obtain ⟨D, E, hp, _⟩ := hb k
+  exact ⟨D, E, hp⟩
+
 theorem OMA.solution : type_of% @OMA.S_oeis_a233293.main := by
+  have p1 : Plan 1 0 1 3 :=
+    Plan.root.extend (j := 0) (r := 1) (by unfold Allowed; decide) (by decide) (by unfold Fits; decide)
+  have p2 : Plan 2 1 2 6 :=
+    p1.extend (j := 1) (r := 2) (by unfold Allowed; decide) (by decide) (by unfold Fits; decide)
+  have p3a : Plan 3 3 1 8 :=
+    p2.extend (j := 2) (r := 1) (by unfold Allowed; decide) (by decide) (by unfold Fits; decide)
+  have p3b : Plan 3 2 2 9 :=
+    p2.extend (j := 1) (r := 2) (by unfold Allowed; decide) (by decide) (by unfold Fits; decide)
+  have p11 : Plan 4 4 2 11 :=
+    p3a.extend (j := 1) (r := 2) (by unfold Allowed; decide) (by decide) (by unfold Fits; decide)
+  have p12 : Plan 4 4 2 12 :=
+    p3b.extend (j := 2) (r := 2) (by unfold Allowed; decide) (by decide) (by unfold Fits; decide)
+  have p13 : Plan 4 3 3 13 :=
+    p3b.extend (j := 1) (r := 3) (by unfold Allowed; decide) (by decide) (by unfold Fits; decide)
+  have p14 : Plan 5 5 2 14 :=
+    p11.extend (j := 1) (r := 2) (by unfold Allowed; decide) (by decide) (by unfold Fits; decide)
+  have p15 : Plan 5 5 2 15 :=
+    p12.extend (j := 1) (r := 2) (by unfold Allowed; decide) (by decide) (by unfold Fits; decide)
+  have p16 : Plan 5 5 2 16 :=
+    p13.extend (j := 2) (r := 2) (by unfold Allowed; decide) (by decide) (by unfold Fits; decide)
   intro n hn
-  obtain ⟨f, d, hf, hnd⟩ : ∃ f d, f ≤ 2 ∧ n = 3 * (2*f+1+d) - f := by
-    have : n % 3 = 0 ∨ n % 3 = 1 ∨ n % 3 = 2 := by omega
-    rcases this with h | h | h
-    · exact ⟨0, n/3 - 1, by norm_num, by omega⟩
-    · exact ⟨2, (n+2)/3 - 5, by norm_num, by omega⟩
-    · exact ⟨1, (n+1)/3 - 3, by norm_num, by omega⟩
-  obtain ⟨e, hG, h0, hbig⟩ := OMA.Aux233293.exists_final f (2*f+d)
-    (64 + 8 * ∑ k ∈ Finset.range (2*f+d+1), OMA.Aux233293.Cx f k)
-  refine ⟨4^e, ?_⟩
-  rw [OMA.Aux233293.tree_count f (2*f+d) e (4^e) rfl hf hG h0 hbig]
-  have := OMA.Aux233293.len_sum f hf d
-  rw [show 2*f+d+1 = 2*f+1+d by omega]
-  omega
+  by_cases h : n < 14
+  · interval_cases n
+    · exact p11.count (by decide)
+    · exact p12.count (by decide)
+    · exact p13.count (by decide)
+  let k := (n - 14) / 3
+  have hn' : n = 14 + 3 * k ∨ n = 15 + 3 * k ∨ n = 16 + 3 * k := by
+    dsimp [k]
+    omega
+  rcases hn' with hn' | hn' | hn'
+  · obtain ⟨_, _, hp⟩ := p14.threes (by unfold Fits; decide) k
+    exact hn' ▸ hp.count (by decide)
+  · obtain ⟨_, _, hp⟩ := p15.threes (by unfold Fits; decide) k
+    exact hn' ▸ hp.count (by decide)
+  · obtain ⟨_, _, hp⟩ := p16.threes (by unfold Fits; decide) k
+    exact hn' ▸ hp.count (by decide)

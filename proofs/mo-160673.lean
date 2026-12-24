@@ -1,4 +1,5 @@
 import OMAStatements.S_mo_160673
+open OMA.S_mo_160673
 
 -- Problem: Question in Wainwright's paper about signed support recovery in lasso
 -- Upstream: formal-conjectures statements/mo-160673.lean:0 (declaration OMA.S_mo_160673.main)
@@ -18,22 +19,23 @@ theorem OMA.solution : type_of% @OMA.S_mo_160673.main := by
   · refine ⟨fun j _ => rfl, ?_, ?_, ?_, ?_, ?_⟩
     · -- optimality: 1/2 <= (1/2)(1 - b)^2 + |b|
       intro β _
-      have key : (1 : ℝ) / 2 ≤ 1 / 2 * (1 - β 0) ^ 2 + |β 0| := by
-        nlinarith [sq_nonneg (β 0), le_abs_self (β 0)]
-      simpa [OMA.S_mo_160673.lassoObj, Matrix.mulVec, dotProduct] using key
+      simp [lassoObj, Matrix.mulVec, dotProduct]
+      nlinarith [sq_nonneg (β 0), le_abs_self (β 0)]
     · -- z-hat 0 = 1 is a subgradient of |.| at 0
       intro i _
-      simp [OMA.S_mo_160673.SubgradAbs]
+      simp [SubgradAbs]
     · -- zero-subgradient equation: (0 - 1) + 1 = 0
       intro j
       fin_cases j
       simp [Matrix.mulVec, dotProduct]
     · -- strict dual feasibility is vacuous: S is everything
       intro j hj
-      exact absurd (Finset.mem_singleton.2 (Subsingleton.elim j 0)) hj
+      fin_cases j
+      simp_all
     · -- sign consistency: z-hat 0 = 1 = sign 1
       intro i _
       fin_cases i
       simp
   · -- the signs differ at coordinate 0: sign 0 = 0, sign 1 = 1
     exact ⟨0, by simp⟩
+

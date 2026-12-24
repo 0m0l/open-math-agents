@@ -1,115 +1,85 @@
 import OMAStatements.S_mo_365271
 
-open CategoryTheory CategoryTheory.Idempotents
 open OMA.S_mo_365271
+open CategoryTheory CategoryTheory.Functor CategoryTheory.Idempotents Opposite
 
-namespace OMA.X_mo_365271
+namespace OMA.P_mo_365271
 
-noncomputable section
+abbrev C := SingleObj ℕ
 
-private abbrev TwoElementMonoid : Type := WithZero PUnit
-private abbrev OneObject := SingleObj TwoElementMonoid
-private abbrev SplitObjects := Karoubi OneObject
+abbrev K := Karoubi C
 
-private abbrev star : OneObject := SingleObj.star TwoElementMonoid
+def z : K := ⟨SingleObj.star ℕ, (0 : ℕ), by change (0 : ℕ) * 0 = 0; simp⟩
 
-private def zeroArrow : star ⟶ star := (0 : TwoElementMonoid)
+lemma eq_zero {A : K} (g : A ⟶ z) : g.f = (0 : ℕ) := by
+  have h := Karoubi.comp_p g
+  change (0 : ℕ) * g.f = g.f at h
+  simpa only [zero_mul] using h.symm
 
-private abbrev includeOriginal : OneObject ⥤ SplitObjects := toKaroubi OneObject
+lemma bad (e : Copresheaves K ≌ Copresheaves C)
+    (he : e.functor = pullback (toKaroubi C)) :
+    ¬ IsPullback e.inverse := by
+  rintro ⟨f, ⟨i⟩⟩
+  let A := (toKaroubi C).obj (f.obj z)
+  let G : Copresheaves K := coyoneda.obj (op A)
+  have u : G ≅ e.inverse.obj (e.functor.obj G) := e.unitIso.app G
+  have v := u ≪≫ i.app (e.functor.obj G)
+  have w := v.app z
+  have ww : (A ⟶ z) ≅ (A ⟶ A) := by
+    change (G.obj z) ≅ ((pullback f).obj (e.functor.obj G)).obj z at w
+    rw [he] at w
+    exact w
+  let g₀ : A ⟶ A := ⟨(0 : ℕ), by change (1 : ℕ) * (0 * 1) = 0; simp⟩
+  let g₁ : A ⟶ A := 𝟙 A
+  have h : ww.toEquiv.symm g₀ = ww.toEquiv.symm g₁ := by
+    apply Karoubi.hom_ext
+    rw [eq_zero, eq_zero]
+  have hh := ww.toEquiv.symm.injective h
+  have hh' := congrArg Karoubi.Hom.f hh
+  change (0 : ℕ) = 1 at hh'
+  exact Nat.zero_ne_one hh'
 
-private def splitZero : SplitObjects where
-  X := star
-  p := (0 : TwoElementMonoid)
-  idem := by
-    change (0 : TwoElementMonoid) * 0 = 0
-    exact zero_mul _
-
-/-- Copresheaves into types extend across the Karoubi envelope. -/
-private def restrictEquiv : Copresheaves SplitObjects ≌ Copresheaves OneObject := by
-  let : IsIdempotentComplete (Type 0) :=
-    (isIdempotentComplete_iff_hasEqualizer_of_id_and_idempotent _).mpr
-      (fun _ _ _ => inferInstance)
-  let : (pullback includeOriginal).IsEquivalence := by
-    unfold pullback
-    infer_instance
-  exact (pullback includeOriginal).asEquivalence
-
-private theorem kills_zero (f : SplitObjects ⥤ OneObject) :
-    (includeOriginal ⋙ f).map zeroArrow = 𝟙 _ := by
-  have h := congrArg (fun g : splitZero ⟶ splitZero => f.map g) splitZero.decompId
-  simp only [CategoryTheory.Functor.map_id, CategoryTheory.Functor.map_comp] at h
-  let p : TwoElementMonoid := f.map splitZero.decompId_p
-  let i : TwoElementMonoid := f.map splitZero.decompId_i
-  change (1 : TwoElementMonoid) = p * i at h
-  change f.map (includeOriginal.map splitZero.p) = _
-  rw [splitZero.decomp_p, Functor.map_comp]
-  change i * p = 1
-  exact (mul_comm _ _).trans h.symm
-
-/-- The representable copresheaf sees the original nonidentity idempotent. -/
-private theorem extension_not_pullback : ¬ IsPullback restrictEquiv.inverse := by
-  rintro ⟨f, ⟨hf⟩⟩
-  let X : Copresheaves OneObject := coyoneda.obj (Opposite.op star)
-  have hc : includeOriginal ⋙ restrictEquiv.inverse.obj X ≅ X :=
-    restrictEquiv.counitIso.app X
-  have hfX : restrictEquiv.inverse.obj X ≅ f ⋙ X := hf.app X
-  let i : (includeOriginal ⋙ f) ⋙ X ≅ X :=
-    Functor.associator _ _ _ ≪≫ Functor.isoWhiskerLeft includeOriginal hfX.symm ≪≫ hc
-  have hi := i.hom.naturality zeroArrow
-  have hz : ((includeOriginal ⋙ f) ⋙ X).map zeroArrow = 𝟙 _ := by
-    rw [Functor.comp_map, kills_zero]
-    exact X.map_id _
-  rw [hz, Category.id_comp] at hi
-  have hid := (cancel_epi_id (i.hom.app star)).mp hi.symm
-  have h01 := congrArg (fun m : X.obj star ⟶ X.obj star => m (1 : TwoElementMonoid)) hid
-  change (𝟙 star ≫ zeroArrow) = 𝟙 star at h01
-  rw [Category.id_comp] at h01
-  exact (zero_ne_one : (0 : TwoElementMonoid) ≠ 1) h01
-
-private theorem restriction_not_rightKan : ¬ IsRightKan restrictEquiv.functor := by
-  rintro ⟨f, ⟨adj⟩⟩
-  exact extension_not_pullback ⟨f, ⟨restrictEquiv.symm.toAdjunction.leftAdjointUniq adj⟩⟩
-
-private theorem rightAdjoint_isPra {C D : Type} [SmallCategory C] [SmallCategory D]
-    (F : Copresheaves C ⥤ Copresheaves D) [F.IsRightAdjoint] : IsPra F := by
+lemma praEquiv {X Y : Type} [SmallCategory X] [SmallCategory Y]
+    (e : Copresheaves X ≌ Copresheaves Y) : IsPra e.functor := by
+  letI : e.functor.IsRightAdjoint := e.symm.isRightAdjoint_inverse
   unfold IsPra
   infer_instance
 
-private theorem pullback_identity (C : Type) [SmallCategory C] :
-    pullback (𝟭 C) = 𝟭 (Copresheaves C) :=
-  Functor.whiskeringLeft_obj_id
+lemma intrinsicEquiv (P : Classification) (h : Intrinsic P)
+    {X Y : Type} [SmallCategory X] [SmallCategory Y]
+    (e : Copresheaves X ≌ Copresheaves Y) :
+    P X X (𝟭 _) ↔ P X Y e.functor := by
+  exact h X X X Y (CategoryTheory.Equivalence.refl) e (𝟭 _) e.functor
+    (praEquiv (CategoryTheory.Equivalence.refl)) (praEquiv e)
+    ⟨(leftUnitor e.functor).symm ≪≫ (leftUnitor (𝟭 _ ⋙ e.functor)).symm⟩
 
-private theorem equivalent_identity {C D : Type} [SmallCategory C] [SmallCategory D]
-    (e : Copresheaves C ≌ Copresheaves D) :
-    Nonempty (e.functor ≅ (CategoryTheory.Equivalence.refl (C := Copresheaves C)).functor ⋙
-      𝟭 (Copresheaves C) ⋙ e.functor) :=
-  ⟨(Functor.leftUnitor e.functor).symm ≪≫
-    (Functor.leftUnitor (𝟭 (Copresheaves C) ⋙ e.functor)).symm⟩
+lemma pullId (X : Type) [SmallCategory X] : IsPullback (𝟭 (Copresheaves X)) := by
+  exact ⟨𝟭 X, ⟨(whiskeringLeftObjIdIso (C := X) (E := Type 0)).symm⟩⟩
 
-end
+lemma kanId (X : Type) [SmallCategory X] : IsRightKan (𝟭 (Copresheaves X)) := by
+  exact ⟨𝟭 X, ⟨Adjunction.id.ofNatIsoLeft (whiskeringLeftObjIdIso (C := X) (E := Type 0)).symm⟩⟩
 
-end OMA.X_mo_365271
+end OMA.P_mo_365271
 
-open OMA.X_mo_365271 in
+open OMA.P_mo_365271
+
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_365271.main) := by
-  rintro (⟨P, hP, hPull⟩ | ⟨P, hP, hKan⟩)
-  · let i := 𝟭 (Copresheaves OneObject)
-    have hPra := rightAdjoint_isPra i
-    have hId : IsPullback i :=
-      ⟨𝟭 OneObject, ⟨eqToIso (pullback_identity OneObject).symm⟩⟩
-    have hOnId := (hPull _ _ i hPra).mpr hId
-    let e := restrictEquiv.symm
-    have hOnEquiv := (hP OneObject OneObject OneObject SplitObjects
-      CategoryTheory.Equivalence.refl e i e.functor hPra (rightAdjoint_isPra e.functor)
-      (equivalent_identity e)).mp hOnId
-    exact extension_not_pullback ((hPull _ _ e.functor (rightAdjoint_isPra e.functor)).mp hOnEquiv)
-  · let i := 𝟭 (Copresheaves SplitObjects)
-    have hPra := rightAdjoint_isPra i
-    have hId : IsRightKan i :=
-      ⟨𝟭 SplitObjects, ⟨Adjunction.id.ofNatIsoLeft (eqToIso (pullback_identity SplitObjects).symm)⟩⟩
-    have hOnId := (hKan _ _ i hPra).mpr hId
-    let e := restrictEquiv
-    have hOnEquiv := (hP SplitObjects SplitObjects SplitObjects OneObject
-      CategoryTheory.Equivalence.refl e i e.functor hPra (rightAdjoint_isPra e.functor)
-      (equivalent_identity e)).mp hOnId
-    exact restriction_not_rightKan ((hKan _ _ e.functor (rightAdjoint_isPra e.functor)).mp hOnEquiv)
+  letI : IsIdempotentComplete (Type 0) :=
+    (isIdempotentComplete_iff_hasEqualizer_of_id_and_idempotent _).2 (by intros; infer_instance)
+  let R := pullback (toKaroubi C)
+  letI : R.IsEquivalence := by
+    dsimp [R, pullback]
+    infer_instance
+  let e := R.asEquivalence
+  have hb : ¬ IsPullback e.inverse := bad e rfl
+  rintro (⟨P, hP, h⟩ | ⟨P, hP, h⟩)
+  · apply hb
+    apply (h C K e.inverse (praEquiv e.symm)).1
+    apply (intrinsicEquiv P hP e.symm).1
+    exact (h C C (𝟭 _) (praEquiv (CategoryTheory.Equivalence.refl))).2 (pullId C)
+  · have hr : IsRightKan e.functor := by
+      apply (h K C e.functor (praEquiv e)).1
+      apply (intrinsicEquiv P hP e).1
+      exact (h K K (𝟭 _) (praEquiv (CategoryTheory.Equivalence.refl))).2 (kanId K)
+    obtain ⟨f, ⟨a⟩⟩ := hr
+    exact hb ⟨f, ⟨e.symm.toAdjunction.leftAdjointUniq a⟩⟩

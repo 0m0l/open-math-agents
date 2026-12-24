@@ -1,261 +1,215 @@
 import OMAStatements.S_mo_253968
 
+open OMA.S_mo_253968
 open Finset
+open scoped BigOperators
 
-namespace OMA.S_mo_253968
+namespace OMA.P_mo_253968
 
-noncomputable section
+abbrev C := OMA.S_mo_253968.Circle
 
-private def representative (x : Circle) : ℝ :=
-  AddCircle.equivIco (1 : ℝ) 0 x
+noncomputable def lift (x : C) : ℝ := AddCircle.equivIco 1 0 x
 
-private theorem representative_measurable : Measurable representative :=
-  measurable_subtype_coe.comp (AddCircle.measurableEquivIco (1 : ℝ) 0).measurable
+lemma lift_project (x : C) : project (lift x) = x := AddCircle.coe_equivIco
 
-private theorem project_representative (x : Circle) : project (representative x) = x :=
-  AddCircle.coe_equivIco
+lemma meas_lift : Measurable lift :=
+  measurable_subtype_coe.comp (AddCircle.measurableEquivIco 1 0).measurable
 
-private theorem representative_of_interval {x : ℝ} (hx : x ∈ Set.Ico 0 1) :
-    representative (project x) = x :=
-  AddCircle.equivIco_coe_of_mem (by simpa only [zero_add] using hx)
+lemma meas_project : Measurable project := AddCircle.measurable_mk'
 
-private theorem project_measurable : Measurable project :=
-  AddCircle.measurable_mk'
+lemma ker (x : ℝ) : project x = 0 ↔ ∃ m : ℤ, x = (m : ℝ) := by
+  change (x : C) = 0 ↔ _
+  rw [AddCircle.coe_eq_zero_iff]
+  simp [zsmul_eq_mul, eq_comm]
 
-private theorem project_eq_zero_iff (x : ℝ) :
-    project x = 0 ↔ ∃ m : ℤ, x = (m : ℝ) := by
-  change (x : Circle) = 0 ↔ _
-  simpa [zsmul_eq_mul, eq_comm] using (AddCircle.coe_eq_zero_iff (1 : ℝ) (x := x))
+noncomputable def carry (x y : C) := lift x + lift y - lift (x+y)
 
-private theorem project_mul_eq_zero {x y : ℝ} (hx : project x = 0) (hy : project y = 0) :
-    project (x * y) = 0 := by
-  obtain ⟨m, rfl⟩ := (project_eq_zero_iff x).mp hx
-  obtain ⟨n, rfl⟩ := (project_eq_zero_iff y).mp hy
-  exact (project_eq_zero_iff _).mpr ⟨m * n, by push_cast; rfl⟩
+lemma carry_int (x y : C) : ∃ m : ℤ, carry x y = (m : ℝ) := by
+  apply (ker _).mp
+  simp [carry, lift_project]
 
-private def carry (x y : Circle) : ℝ :=
-  representative x + representative y - representative (x + y)
+noncomputable def gen (x y z : C) := project (lift x * carry y z)
 
-private theorem project_carry (x y : Circle) : project (carry x y) = 0 := by
-  simp [carry, project_representative]
+lemma gen_borel : BorelThree gen := by
+  unfold BorelThree gen carry
+  exact meas_project.comp ((meas_lift.comp measurable_fst).mul
+    (((meas_lift.comp measurable_snd.fst).add
+      (meas_lift.comp measurable_snd.snd)).sub
+      (meas_lift.comp (measurable_snd.fst.add measurable_snd.snd))))
 
-/-- The circle character cupped with the integer carry of its real-valued lift. -/
-private def omega (x y z : Circle) : Circle :=
-  project (representative x * carry y z)
-
-private theorem omega_borel : BorelThree omega := by
-  have hy := representative_measurable.comp
-    (measurable_fst.comp (measurable_snd : Measurable (Prod.snd : Circle × Circle × Circle → _)))
-  have hz := representative_measurable.comp
-    (measurable_snd.comp (measurable_snd : Measurable (Prod.snd : Circle × Circle × Circle → _)))
-  exact project_measurable.comp ((representative_measurable.comp measurable_fst).mul
-    ((hy.add hz).sub (representative_measurable.comp
-      ((measurable_fst.comp measurable_snd).add (measurable_snd.comp measurable_snd)))))
-
-private theorem omega_cocycle : IsThreeCocycle omega := by
+lemma gen_cocycle : IsThreeCocycle gen := by
   intro x y z t
-  unfold omega
+  unfold gen
   simp only [← map_sub, ← map_add]
-  have h : representative y * carry z t - representative (x + y) * carry z t +
-      representative x * carry (y + z) t - representative x * carry y (z + t) +
-      representative x * carry y z = carry x y * carry z t := by
-    simp only [carry, add_assoc]
-    ring
-  rw [h]
-  exact project_mul_eq_zero (project_carry x y) (project_carry z t)
+  rw [show lift y * carry z t - lift (x + y) * carry z t +
+      lift x * carry (y + z) t - lift x * carry y (z + t) + lift x * carry y z =
+      carry x y * carry z t by unfold carry; rw [add_assoc y z t]; ring]
+  obtain ⟨m, hm⟩ := carry_int x y
+  obtain ⟨n, hn⟩ := carry_int z t
+  exact (ker _).mpr ⟨m*n, by rw [hm, hn, Int.cast_mul]⟩
 
-private def primitive (x y : ℝ) : Circle :=
-  project (x * (y - representative (project y)))
+noncomputable def primitive (x y : ℝ) := project (x * (y - lift (project y)))
 
-private theorem primitive_borel : BorelTwo primitive :=
-  project_measurable.comp (measurable_fst.mul (measurable_snd.sub
-    (representative_measurable.comp (project_measurable.comp measurable_snd))))
+lemma primitive_borel : BorelTwo primitive := by
+  unfold BorelTwo primitive
+  exact meas_project.comp (measurable_fst.mul
+    (measurable_snd.sub (meas_lift.comp (meas_project.comp measurable_snd))))
 
-private theorem primitive_identity (x y z : ℝ) :
-    omega (project x) (project y) (project z) = deltaTwo primitive x y z := by
-  unfold deltaTwo primitive omega
-  simp only [← map_add, ← map_sub]
-  apply eq_of_sub_eq_zero
+lemma gen_pull (x y z : ℝ) : gen (project x) (project y) (project z) =
+    deltaTwo primitive x y z := by
+  unfold gen deltaTwo primitive
+  simp only [← map_sub, ← map_add]
+  apply sub_eq_zero.mp
   rw [← map_sub]
-  have h : representative (project x) * carry (project y) (project z) -
-      (y * (z - representative (project z)) -
-        (x + y) * (z - representative (project z)) +
-        x * (y + z - representative (project (y + z))) -
-        x * (y - representative (project y))) =
-      (representative (project x) - x) * carry (project y) (project z) := by
-    simp only [carry, map_add]
-    ring
-  rw [h]
-  exact project_mul_eq_zero (by simp [project_representative])
-    (project_carry (project y) (project z))
+  apply (ker _).mpr
+  obtain ⟨m, hm⟩ := (ker (lift (project x) - x)).mp (by simp [lift_project])
+  obtain ⟨n, hn⟩ := carry_int (project y) (project z)
+  refine ⟨m*n, ?_⟩
+  rw [Int.cast_mul, ← hm, ← hn, map_add]
+  unfold carry
+  ring
 
-private theorem shift_sum {A : Type*} [AddCommGroup A] (f : ℕ → A) (n : ℕ) :
-    (∑ j ∈ range n, f (j + 1)) - (∑ j ∈ range n, f j) = f n - f 0 := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [sum_range_succ, sum_range_succ]
+def test (n : ℕ) (a : C) (w : C → C → C → C) (x : C) :=
+  ∑ i ∈ range n, w x (i • a) a
+
+lemma shift_sum {A : Type*} [AddCommGroup A] (f : ℕ → A) (n : ℕ) (h : f n = f 0) :
+    (∑ i ∈ range n, f (i+1)) = ∑ i ∈ range n, f i := by
+  apply sub_eq_zero.mp
+  rw [← sum_sub_distrib, sum_range_sub, h, sub_self]
+
+lemma test_delta (n : ℕ) (a : C) (ha : n • a = 0) (v : C → C → C) :
+    test n a (deltaTwo v) a = 0 := by
+  have h1 := shift_sum (fun i => v (i • a) a) n (by simp [ha])
+  have h2 := shift_sum (fun i => v a (i • a)) n (by simp [ha])
+  unfold test deltaTwo
+  simp only [sum_sub_distrib, sum_add_distrib, ← succ_nsmul', ← succ_nsmul]
+  rw [h1, h2]
+  abel
+
+lemma test_step (n : ℕ) (a : C) (ha : n • a = 0) (g : C → C → C → C)
+    (hg : IsThreeCocycle g) (x : C) :
+    test n a g (x+a) = test n a g x + test n a g a := by
+  have h1 := shift_sum (fun i => g x (i • a) a) n (by simp [ha])
+  have h2 := shift_sum (fun i => g x a (i • a)) n (by simp [ha])
+  have h := sum_congr (s₁ := range n) rfl (fun i _ => hg x a (i • a) a)
+  simp only [sum_sub_distrib, sum_add_distrib, sum_const_zero, ← succ_nsmul', ← succ_nsmul] at h
+  rw [h1, h2] at h
+  unfold test
+  calc
+    _ = (∑ i ∈ range n, g a (i • a) a) + (∑ i ∈ range n, g x (i • a) a) -
+      ((∑ i ∈ range n, g a (i • a) a) - (∑ i ∈ range n, g (x+a) (i • a) a) +
+        (∑ i ∈ range n, g x (i • a) a) - (∑ i ∈ range n, g x a (i • a)) +
+        (∑ i ∈ range n, g x a (i • a))) := by abel
+    _ = _ := by rw [h]; abel
+
+lemma test_torsion (n : ℕ) (a : C) (ha : n • a = 0) (g : C → C → C → C)
+    (hg : IsThreeCocycle g) : n • test n a g a = 0 := by
+  have h : ∀ j : ℕ, test n a g (j • a) = test n a g 0 + j • test n a g a := by
+    intro j
+    induction j with
+    | zero => simp
+    | succ j ih => rw [succ_nsmul, test_step n a ha g hg, ih, succ_nsmul, add_assoc]
+  have hn := h n
+  rw [ha] at hn
+  exact add_left_cancel (hn.symm.trans (add_zero _).symm)
+
+lemma test_gen (n : ℕ) (hn : 2 ≤ n) :
+    ∃ a : C, n • a = 0 ∧ test n a gen a = a ∧ a ≠ 0 := by
+  let r : ℝ := 1 / (n : ℝ)
+  have hn0 : (n : ℝ) ≠ 0 := by positivity
+  have hr0 : 0 < r := by dsimp [r]; positivity
+  have hr1 : r < 1 := by dsimp [r]; apply (div_lt_iff₀ (by positivity : 0 < (n : ℝ))).2; simpa only [one_mul] using (show (1 : ℝ) < n by exact_mod_cast (by omega : 1 < n))
+  let a := project r
+  have ha : n • a = 0 := by
+    dsimp [a]
+    rw [← map_nsmul, nsmul_eq_mul]
+    apply (ker _).mpr
+    refine ⟨1, ?_⟩
+    dsimp [r]
+    field_simp
+    norm_num
+  have hl : lift a = r := AddCircle.equivIco_coe_of_mem (by simpa using ⟨hr0.le, hr1⟩)
+  have hshift := shift_sum (fun i => r * lift (i • a)) n (by simp [ha])
+  refine ⟨a, ha, ?_, ?_⟩
+  · unfold test gen carry
+    rw [← map_sum]
+    simp only [← succ_nsmul, mul_sub, mul_add, sum_sub_distrib, sum_add_distrib, hshift, add_sub_cancel_right, sum_const, nsmul_eq_mul, card_range, hl]
+    have hnr : (n : ℝ) * r = 1 := by dsimp [r]; field_simp
+    change project _ = project r
+    congr 1
     calc
-      _ = ((∑ j ∈ range n, f (j + 1)) - (∑ j ∈ range n, f j)) + f (n + 1) - f n := by
-        abel
-      _ = _ := by rw [ih]; abel
+      _ = (n : ℝ) * r * r := by ring
+      _ = r := by rw [hnr, one_mul]
+  · intro hz
+    obtain ⟨m, hm⟩ := (ker r).mp hz
+    have h0 : (0 : ℤ) < m := by exact_mod_cast (hm ▸ hr0)
+    have h1 : m < (1 : ℤ) := by exact_mod_cast (hm ▸ hr1)
+    omega
 
-private theorem rotate_sum {A : Type*} [AddCommGroup A] (f : ℕ → A) {n : ℕ}
-    (h : f n = f 0) : (∑ j ∈ range n, f (j + 1)) = ∑ j ∈ range n, f j := by
-  apply eq_of_sub_eq_zero
-  rw [shift_sum, h, sub_self]
-
-private def evaluation (n : ℕ) (a : Circle) (w : Circle → Circle → Circle → Circle)
-    (x : Circle) : Circle :=
-  ∑ j ∈ range n, w x (j • a) a
-
-/-- Cyclic evaluation annihilates every coboundary, even without measurability. -/
-private theorem evaluation_boundary (n : ℕ) (a : Circle) (ha : n • a = 0)
-    (v : Circle → Circle → Circle) : evaluation n a (deltaTwo v) a = 0 := by
-  unfold evaluation deltaTwo
-  simp only [sum_sub_distrib, sum_add_distrib]
-  rw [show (∑ j ∈ range n, v (a + j • a) a) = ∑ j ∈ range n, v (j • a) a by
-    simpa only [succ_nsmul'] using
-      rotate_sum (fun j : ℕ => v (j • a) a) (n := n) (by simp [ha])]
-  rw [show (∑ j ∈ range n, v a (j • a + a)) = ∑ j ∈ range n, v a (j • a) by
-    simpa only [succ_nsmul] using
-      rotate_sum (fun j : ℕ => v a (j • a)) (n := n) (by simp [ha])]
-  abel
-
-private theorem evaluation_torsion (n : ℕ) (a : Circle) (ha : n • a = 0)
-    {g : Circle → Circle → Circle → Circle} (hg : IsThreeCocycle g) :
-    n • evaluation n a g a = 0 := by
-  have step (x : Circle) : evaluation n a g (x + a) =
-      evaluation n a g x + evaluation n a g a := by
-    have h := sum_congr (s₁ := range n) rfl
-      (fun j _ => hg x a (j • a) a)
-    simp only [sum_sub_distrib, sum_add_distrib, sum_const_zero] at h
-    rw [show (∑ j ∈ range n, g x (a + j • a) a) = ∑ j ∈ range n, g x (j • a) a by
-      simpa only [succ_nsmul'] using
-        rotate_sum (fun j : ℕ => g x (j • a) a) (n := n) (by simp [ha])] at h
-    rw [show (∑ j ∈ range n, g x a (j • a + a)) = ∑ j ∈ range n, g x a (j • a) by
-      simpa only [succ_nsmul] using
-        rotate_sum (fun j : ℕ => g x a (j • a)) (n := n) (by simp [ha])] at h
-    unfold evaluation
-    have hh : (∑ j ∈ range n, g x (j • a) a) + (∑ j ∈ range n, g a (j • a) a) -
-        (∑ j ∈ range n, g (x + a) (j • a) a) = 0 := by
-      convert h using 1
-      abel
-    exact (sub_eq_zero.mp hh).symm
-  have at_zero : evaluation n a g 0 = 0 := by
-    simpa using (step 0).symm
-  have repeat_step (k : ℕ) : evaluation n a g (k • a) = k • evaluation n a g a := by
-    induction k with
-    | zero => simpa using at_zero
-    | succ k ih => rw [succ_nsmul, step, ih, succ_nsmul]
-  simpa [ha, at_zero] using (repeat_step n).symm
-
-private def root (n : ℕ) : Circle := project ((n : ℝ)⁻¹)
-
-private theorem root_torsion {n : ℕ} (hn : 2 ≤ n) : n • root n = 0 := by
-  have hn' : (n : ℝ) ≠ 0 := by exact_mod_cast (show n ≠ 0 by omega)
-  rw [root, ← map_nsmul, nsmul_eq_mul, mul_inv_cancel₀ hn']
-  exact AddCircle.coe_period (1 : ℝ)
-
-private theorem root_interval {n : ℕ} (hn : 2 ≤ n) : (n : ℝ)⁻¹ ∈ Set.Ico 0 1 := by
-  have hn' : (1 : ℝ) < n := by exact_mod_cast (show 1 < n by omega)
-  exact ⟨inv_nonneg.mpr (le_of_lt (by linarith)), inv_lt_one_of_one_lt₀ hn'⟩
-
-private theorem root_ne_zero {n : ℕ} (hn : 2 ≤ n) : root n ≠ 0 := by
-  intro hz
-  have hroot : representative (root n) = (n : ℝ)⁻¹ :=
-    representative_of_interval (root_interval hn)
-  have hzero : representative (0 : Circle) = 0 :=
-    representative_of_interval (x := 0) (by norm_num)
-  rw [hz] at hroot
-  exact inv_ne_zero (by exact_mod_cast (show n ≠ 0 by omega)) (hroot.symm.trans hzero)
-
-private theorem evaluation_omega {n : ℕ} (hn : 2 ≤ n) :
-    evaluation n (root n) omega (root n) = root n := by
-  have hrep : representative (root n) = (n : ℝ)⁻¹ :=
-    representative_of_interval (root_interval hn)
-  have hcarry : (∑ j ∈ range n, carry (j • root n) (root n)) = 1 := by
-    unfold carry
-    simp only [sum_sub_distrib, sum_add_distrib, ← succ_nsmul]
-    rw [rotate_sum (fun j : ℕ => representative (j • root n)) (by simp [root_torsion hn])]
-    simp [hrep, mul_inv_cancel₀ (show (n : ℝ) ≠ 0 by
-      exact_mod_cast (show n ≠ 0 by omega))]
-  unfold evaluation omega
-  rw [← map_sum, ← mul_sum, hcarry, mul_one, project_representative]
-
-private theorem evaluation_multiple {n : ℕ} (hn : 2 ≤ n)
-    {g : Circle → Circle → Circle → Circle} (hg : IsThreeCocycle g)
-    {k : ℤ} (hk : (n : ℤ) ∣ k) (v : Circle → Circle → Circle)
-    (hw : ∀ x y z, omega x y z = k • g x y z + deltaTwo v x y z) : False := by
-  have h := congrArg (fun w => evaluation n (root n) w (root n)) (funext fun x =>
-    funext fun y => funext fun z => hw x y z)
-  rw [evaluation_omega hn] at h
-  simp only [evaluation, sum_add_distrib, ← smul_sum] at h
-  change root n = k • evaluation n (root n) g (root n) +
-    evaluation n (root n) (deltaTwo v) (root n) at h
-  rw [evaluation_boundary n (root n) (root_torsion hn), add_zero] at h
-  obtain ⟨d, rfl⟩ := hk
-  rw [mul_comm, mul_smul, natCast_zsmul, evaluation_torsion n (root n) (root_torsion hn) hg,
-    smul_zero] at h
-  exact root_ne_zero hn h
-
-/-- Any integer expressing the carry class as a multiple of a class is a unit. -/
-private theorem primitive_multiple {k : ℤ}
-    {g : Circle → Circle → Circle → Circle} (hg : IsThreeCocycle g)
-    (v : Circle → Circle → Circle)
-    (hw : ∀ x y z, omega x y z = k • g x y z + deltaTwo v x y z) :
+lemma unit_of_rep (g : C → C → C → C) (hg : IsThreeCocycle g)
+    (k : ℤ) (v : C → C → C) (hv : ∀ x y z, gen x y z = k • g x y z + deltaTwo v x y z) :
     k = 1 ∨ k = -1 := by
-  have hn : k.natAbs < 2 := by
-    by_contra! hh
-    exact evaluation_multiple hh hg (Int.natAbs_dvd.mpr dvd_rfl) v hw
-  have hk : k ≠ 0 := by
-    rintro rfl
-    exact evaluation_multiple (n := 2) (by decide) hg (dvd_zero _) v hw
-  omega
+  have bad (n : ℕ) (hn : 2 ≤ n) (hk : ∀ b : C, n • b = 0 → k • b = 0) : False := by
+    obtain ⟨a, ha, he, hne⟩ := test_gen n hn
+    apply hne
+    rw [← he]
+    unfold test
+    simp only [hv, sum_add_distrib, ← smul_sum]
+    change k • test n a g a + test n a (deltaTwo v) a = 0
+    rw [test_delta n a ha, add_zero]
+    exact hk _ (test_torsion n a ha g hg)
+  by_contra h
+  have hk0 : k ≠ 0 := fun hz => bad 2 (by decide) (by simp [hz])
+  have hn : 2 ≤ k.natAbs := by
+    have hp : 0 < k.natAbs := Int.natAbs_pos.mpr hk0
+    have h1 : k.natAbs ≠ 1 := fun he => h (Int.isUnit_iff.mp (Int.isUnit_iff_natAbs_eq.mpr he))
+    omega
+  exact bad k.natAbs hn (fun b hb => natAbs_nsmul_eq_zero.mp hb)
 
-private theorem no_boundary (v : Circle → Circle → Circle)
-    (hw : ∀ x y z, omega x y z = deltaTwo v x y z) : False :=
-  evaluation_multiple (n := 2) (by decide)
-    (g := fun _ _ _ => 0) (by simp [IsThreeCocycle]) (k := 0) (dvd_zero _) v (by simpa)
+lemma pull_borel (v : C → C → C) (hv : BorelTwo v) :
+    BorelTwo (fun x y => v (project x) (project y)) :=
+  hv.comp ((meas_project.comp measurable_fst).prodMk (meas_project.comp measurable_snd))
 
-private theorem all_cocycles (cyclic : CyclicThird)
-    (w : Circle → Circle → Circle → Circle) (hm : BorelThree w) (hw : IsThreeCocycle w) :
-    ∃ v : ℝ → ℝ → Circle, BorelTwo v ∧
-      ∀ x y z, w (project x) (project y) (project z) = deltaTwo v x y z := by
-  obtain ⟨g, _, hg, generates⟩ := cyclic
-  obtain ⟨k, v, hv, he⟩ := generates omega omega_borel omega_cocycle
-  obtain ⟨m, u, hu, hwu⟩ := generates w hm hw
-  have hs := primitive_multiple hg v he
-  let liftTwo (f : Circle → Circle → Circle) (x y : ℝ) : Circle := f (project x) (project y)
-  have lift_borel (f : Circle → Circle → Circle) (hf : BorelTwo f) : BorelTwo (liftTwo f) :=
-    hf.comp ((project_measurable.comp measurable_fst).prodMk
-      (project_measurable.comp measurable_snd))
-  have prime_borel : BorelTwo (fun x y => primitive x y - liftTwo v x y) :=
-    primitive_borel.sub (lift_borel v hv)
-  refine ⟨fun x y => (m * k) • (primitive x y - liftTwo v x y) + liftTwo u x y,
-    (prime_borel.const_smul (m * k)).add (lift_borel u hu), ?_⟩
-  intro x y z
-  have hkg : k • g (project x) (project y) (project z) =
-      deltaTwo primitive x y z - deltaTwo (liftTwo v) x y z := by
-    have hh := he (project x) (project y) (project z)
-    rw [primitive_identity] at hh
-    rw [hh]
-    simp only [deltaTwo, liftTwo, map_add, add_sub_cancel_right]
-  have hk2 : k * k = 1 := by rcases hs with rfl | rfl <;> decide
-  have hgen : g (project x) (project y) (project z) =
-      k • (deltaTwo primitive x y z - deltaTwo (liftTwo v) x y z) := by
-    rw [← hkg, ← mul_smul, hk2, one_smul]
-  rw [hwu, hgen, ← mul_smul]
-  simp only [deltaTwo, liftTwo, map_add, smul_sub, smul_add]
-  abel
+end OMA.P_mo_253968
 
-end
+open OMA.P_mo_253968
 
-end OMA.S_mo_253968
-
-open OMA.S_mo_253968 in
 theorem OMA.solution : type_of% @OMA.S_mo_253968.main := by
-  exact ⟨AddCircle.isCoveringMap_coe (1 : ℝ),
-    fun x => ⟨representative x, project_representative x⟩, project_eq_zero_iff,
-    ⟨omega, omega_borel, omega_cocycle, fun ⟨v, _, hv⟩ => no_boundary v hv⟩,
-    all_cocycles⟩
+  refine ⟨AddCircle.isCoveringMap_coe (1 : ℝ), fun x => ⟨lift x, lift_project x⟩, ker, ?_, ?_⟩
+  · refine ⟨gen, gen_borel, gen_cocycle, ?_⟩
+    rintro ⟨v, _, hv⟩
+    have h := unit_of_rep gen gen_cocycle 0 v (by simpa using hv)
+    norm_num at h
+  · rintro ⟨g, hgB, hg, hgen⟩ w hwB hw
+    obtain ⟨k, v, hvB, hv⟩ := hgen gen gen_borel gen_cocycle
+    obtain ⟨l, u, huB, hu⟩ := hgen w hwB hw
+    have hkv := unit_of_rep g hg k v hv
+    let V : ℝ → ℝ → C := fun x y => v (project x) (project y)
+    let U : ℝ → ℝ → C := fun x y => u (project x) (project y)
+    have hV : BorelTwo V := pull_borel v hvB
+    have hU : BorelTwo U := pull_borel u huB
+    let T : ℝ → ℝ → C := if k = 1 then fun x y => primitive x y - V x y else fun x y => V x y - primitive x y
+    have hT : BorelTwo T := by
+      unfold T
+      split
+      · exact primitive_borel.sub hV
+      · exact hV.sub primitive_borel
+    have hgp : ∀ x y z : ℝ, g (project x) (project y) (project z) = deltaTwo T x y z := by
+      intro x y z
+      have h : deltaTwo primitive x y z = k • g (project x) (project y) (project z) + deltaTwo V x y z := by
+        rw [← gen_pull]
+        simpa only [deltaTwo, V, map_add] using hv (project x) (project y) (project z)
+      rcases hkv with rfl | rfl
+      · calc
+          _ = deltaTwo primitive x y z - deltaTwo V x y z := by rw [h, one_zsmul]; abel
+          _ = _ := by simp [T, deltaTwo]; abel
+      · calc
+          _ = deltaTwo V x y z - deltaTwo primitive x y z := by rw [h, neg_one_zsmul]; abel
+          _ = _ := by simp [T, deltaTwo]; abel
+    refine ⟨fun x y => l • T x y + U x y, ?_, ?_⟩
+    · unfold BorelTwo at *
+      exact ((continuous_zsmul l).measurable.comp hT).add hU
+    · intro x y z
+      rw [hu, hgp]
+      simp only [deltaTwo, U, map_add, zsmul_sub, zsmul_add]
+      abel

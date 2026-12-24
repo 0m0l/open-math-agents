@@ -4,10 +4,6 @@ namespace OMA.S_oeis_a267946
 
 open PowerSeries
 
-
-
-
-
 /-- Number of columns of length m that pass the scan from the state (r, p). -/
 def N (r : Option (Fin 3)) (p : Fin 3) (m : ℕ) : ℕ :=
   ∑ y : Fin m → Fin 3, if ok r p (List.ofFn y) = true then 1 else 0
@@ -95,34 +91,6 @@ theorem a_three : a 3 = 8 := by rw [a_succ]; rfl
 
 lemma coeff_gf (n : ℕ) : coeff n gf = if n = 0 then 0 else (a n : ℚ) := by simp [gf]
 
-/-- Barker's g.f.: x(1 - 2x^2)/((1 - 2x)(1 - x - 3x^2)), in Q[[x]]. -/
-theorem gf_eq : gf = X * (1 - 2 * X ^ 2) * ((1 - 2 * X) * (1 - X - 3 * X ^ 2))⁻¹ := by
-  set D : ℚ⟦X⟧ := (1 - 2 * X) * (1 - X - 3 * X ^ 2) with hD
-  have hden : constantCoeff D ≠ 0 := by rw [hD]; simp
-  have key : gf * D = X * (1 - 2 * X ^ 2) := by
-    have e : gf * D = gf - C 3 * (gf * X ^ 1) - (gf * X ^ 2) + C 6 * (gf * X ^ 3) := by
-      rw [hD]; simp only [map_ofNat]; ring
-    have en : (X : ℚ⟦X⟧) * (1 - 2 * X ^ 2) = X ^ 1 - C 2 * X ^ 3 := by
-      simp only [map_ofNat]; ring
-    rw [e, en]
-    ext n
-    simp only [map_sub, map_add, coeff_mul_X_pow', coeff_gf, coeff_C_mul, coeff_X_pow]
-    have h1 : (a 1 : ℚ) = 1 := by exact_mod_cast a_one
-    have h2 : (a 2 : ℚ) = 3 := by exact_mod_cast a_two
-    have h3 : (a 3 : ℚ) = 8 := by exact_mod_cast a_three
-    rcases Nat.lt_or_ge n 4 with hn | hn
-    · interval_cases n <;> simp [h1, h2, h3] <;> norm_num
-    · have hr := recurrence n hn
-      have hq : (a n : ℚ) = 3 * a (n - 1) + a (n - 2) - 6 * a (n - 3) := by
-        exact_mod_cast hr
-      simp only [show 1 ≤ n by omega, show 2 ≤ n by omega, show 3 ≤ n by omega, if_true,
-        show n ≠ 0 by omega, show n - 1 ≠ 0 by omega, show n - 2 ≠ 0 by omega,
-        show n - 3 ≠ 0 by omega, if_false, show n ≠ 1 by omega, show n ≠ 3 by omega, coeff_C]
-      linarith
-  calc gf = gf * (D * D⁻¹) := by rw [PowerSeries.mul_inv_cancel _ hden, mul_one]
-    _ = (gf * D) * D⁻¹ := (mul_assoc gf _ _).symm
-    _ = _ := by rw [key]
-
 /-- (1 + sqrt 13)^m = P(m) + Q(m) sqrt 13 and (1 - sqrt 13)^m = P(m) - Q(m) sqrt 13. -/
 def pq : ℕ → ℤ × ℤ
   | 0 => (1, 0)
@@ -187,24 +155,23 @@ theorem closed_form (n : ℕ) (hn : 1 ≤ n) :
   field_simp
   linear_combination hA' - (14 : ℝ) * ((pq (m + 1)).2 : ℝ) * s13
 
-/-- Both of Barker's conjectures: the g.f. and the closed form. -/
-theorem conjecture :
-    gf = X * (1 - 2 * X ^ 2) * ((1 - 2 * X) * (1 - X - 3 * X ^ 2))⁻¹ ∧
-    ∀ n : ℕ, 1 ≤ n → (a n : ℝ) = 2 ^ (-(n : ℤ)) * (-39 * 4 ^ n +
-      (26 - 7 * Real.sqrt 13) * (1 - Real.sqrt 13) ^ n +
-      (1 + Real.sqrt 13) ^ n * (26 + 7 * Real.sqrt 13)) / 39 :=
-  ⟨gf_eq, closed_form⟩
-
-/-- Controls: a(1..15), the entry's data. -/
-example : a 1 = 1 ∧ a 2 = 3 ∧ a 3 = 8 ∧ a 4 = 21 ∧ a 5 = 53 ∧ a 6 = 132 ∧ a 7 = 323 ∧
-    a 8 = 783 ∧ a 9 = 1880 ∧ a 10 = 4485 ∧ a 11 = 10637 ∧ a 12 = 25116 ∧ a 13 = 59075 ∧
-    a 14 = 138519 ∧ a 15 = 323936 := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> rw [a_succ] <;> rfl
-
-/-- Control by direct enumeration of the 81 columns of length 4. -/
-example : a 4 = 21 := by decide
-
 end OMA.S_oeis_a267946
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a267946.main :=
-  OMA.S_oeis_a267946.conjecture
+open OMA.S_oeis_a267946 PowerSeries in
+theorem OMA.solution : type_of% @OMA.S_oeis_a267946.main := by
+  refine ⟨?_, closed_form⟩
+  rw [eq_mul_inv_iff_mul_eq (by simp), show ((1 - 2 * X) * (1 - X - 3 * X ^ 2) : ℚ⟦X⟧) = 1 - 3 * X ^ 1 - X ^ 2 + 6 * X ^ 3 by ring,
+    show (X * (1 - 2 * X ^ 2) : ℚ⟦X⟧) = X ^ 1 - 2 * X ^ 3 by ring]
+  ext n
+  simp only [mul_sub, mul_add, mul_one, ← map_ofNat (C (R := ℚ)), map_add, map_sub, coeff_C_mul,
+    mul_left_comm _ (C _), coeff_mul_X_pow', coeff_X_pow, coeff_C, coeff_one, gf, coeff_mk]
+  have h1 : (a 1 : ℚ) = 1 := by exact_mod_cast a_one
+  have h2 : (a 2 : ℚ) = 3 := by exact_mod_cast a_two
+  have h3 : (a 3 : ℚ) = 8 := by exact_mod_cast a_three
+  rcases Nat.lt_or_ge n 4 with hn | hn
+  · interval_cases n <;> simp [h1, h2, h3] <;> norm_num
+  · obtain ⟨m, rfl⟩ : ∃ m, n = m + 4 := ⟨n - 4, by omega⟩
+    have h := recurrence (m + 4) (by omega)
+    simp (disch := omega) only [Nat.reduceSubDiff, if_pos, if_neg] at h ⊢
+    qify at h
+    linear_combination h

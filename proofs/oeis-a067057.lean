@@ -1,6 +1,8 @@
 import OMAStatements.S_oeis_a067057
 import Mathlib
 
+open PowerSeries
+
 namespace A067057
 open OMA.S_oeis_a067057
 
@@ -117,7 +119,7 @@ lemma a_closed (n : ℕ) :
     ring
   linear_combination 48 * h4 + g_closed n
 
-lemma A_eq : A = PowerSeries.mk (fun n => (a n : ℤ)) := by
+lemma A_eq : A = mk (fun n => (a n : ℤ)) := by
   unfold A
   congr 1
   funext n
@@ -129,44 +131,44 @@ lemma A_eq : A = PowerSeries.mk (fun n => (a n : ℤ)) := by
   · rfl
 
 lemma coeff_mk_mul_X (k n : ℕ) :
-    PowerSeries.coeff n (PowerSeries.mk (fun n => (a n : ℤ)) * PowerSeries.X ^ k) =
+    coeff n (mk (fun n => (a n : ℤ)) * X ^ k) =
       if k ≤ n then (a (n - k) : ℤ) else 0 := by
-  simp only [PowerSeries.coeff_mul_X_pow', PowerSeries.coeff_mk]
+  simp only [coeff_mul_X_pow', coeff_mk]
 
 lemma coeff_lhs (n : ℕ) :
-    PowerSeries.coeff n (PowerSeries.mk (fun n => (a n : ℤ)) * (2 * PowerSeries.X - 1) ^ 5) =
+    coeff n (mk (fun n => (a n : ℤ)) * (2 * X - 1) ^ 5) =
       32 * (if 5 ≤ n then (a (n - 5) : ℤ) else 0) - 80 * (if 4 ≤ n then (a (n - 4) : ℤ) else 0)
         + 80 * (if 3 ≤ n then (a (n - 3) : ℤ) else 0) - 40 * (if 2 ≤ n then (a (n - 2) : ℤ) else 0)
         + 10 * (if 1 ≤ n then (a (n - 1) : ℤ) else 0) - (a n : ℤ) := by
-  have expand : PowerSeries.mk (fun n => (a n : ℤ)) * (2 * PowerSeries.X - 1) ^ 5 =
-      PowerSeries.C 32 * (PowerSeries.mk (fun n => (a n : ℤ)) * PowerSeries.X ^ 5)
-        - PowerSeries.C 80 * (PowerSeries.mk (fun n => (a n : ℤ)) * PowerSeries.X ^ 4)
-        + PowerSeries.C 80 * (PowerSeries.mk (fun n => (a n : ℤ)) * PowerSeries.X ^ 3)
-        - PowerSeries.C 40 * (PowerSeries.mk (fun n => (a n : ℤ)) * PowerSeries.X ^ 2)
-        + PowerSeries.C 10 * (PowerSeries.mk (fun n => (a n : ℤ)) * PowerSeries.X ^ 1)
-        - PowerSeries.mk (fun n => (a n : ℤ)) := by
+  have expand : mk (fun n => (a n : ℤ)) * (2 * X - 1) ^ 5 =
+      C 32 * (mk (fun n => (a n : ℤ)) * X ^ 5)
+        - C 80 * (mk (fun n => (a n : ℤ)) * X ^ 4)
+        + C 80 * (mk (fun n => (a n : ℤ)) * X ^ 3)
+        - C 40 * (mk (fun n => (a n : ℤ)) * X ^ 2)
+        + C 10 * (mk (fun n => (a n : ℤ)) * X ^ 1)
+        - mk (fun n => (a n : ℤ)) := by
     simp only [map_ofNat, pow_one]
     ring
   rw [expand]
-  simp only [map_add, map_sub, PowerSeries.coeff_C_mul, coeff_mk_mul_X]
-  simp only [PowerSeries.coeff_mk]
+  simp only [map_add, map_sub, coeff_C_mul, coeff_mk_mul_X]
+  simp only [coeff_mk]
 
 lemma coeff_rhs (n : ℕ) :
-    PowerSeries.coeff n (-2 * (PowerSeries.X : PowerSeries ℤ) ^ 2 * (PowerSeries.X + 1)) =
+    coeff n (-2 * (X : PowerSeries ℤ) ^ 2 * (X + 1)) =
       -2 * (if n = 3 then 1 else 0) - 2 * (if n = 2 then 1 else 0) := by
-  have expand : (-2 * (PowerSeries.X : PowerSeries ℤ) ^ 2 * (PowerSeries.X + 1)) =
-      - (PowerSeries.C 2 * PowerSeries.X ^ 3) - PowerSeries.C 2 * PowerSeries.X ^ 2 := by
+  have expand : (-2 * (X : PowerSeries ℤ) ^ 2 * (X + 1)) =
+      - (C 2 * X ^ 3) - C 2 * X ^ 2 := by
     simp only [map_ofNat]
     ring
   rw [expand]
-  simp only [map_sub, map_neg, PowerSeries.coeff_C_mul, PowerSeries.coeff_X_pow]
+  simp only [map_sub, map_neg, coeff_C_mul, coeff_X_pow]
   ring
 
 end A067057
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a067057.main := by
   rw [A067057.A_eq]
-  apply PowerSeries.ext
+  apply ext
   intro n
   rw [A067057.coeff_lhs, A067057.coeff_rhs]
   by_cases hn : 5 ≤ n

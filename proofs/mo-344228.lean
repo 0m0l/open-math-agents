@@ -1,254 +1,217 @@
 import OMAStatements.S_mo_344228
-import Mathlib
 
-open scoped BigOperators ENNReal
-open MeasureTheory ProbabilityTheory Set
+/-!
+Give each of the two opposite jumps ±(j², −j²) mass 2⁻ʲ⁻².
+On the anti-diagonal, survival confines the first coordinate to [−k₁, k₀],
+so if j² > k₀ + k₁, survival requires avoiding the positive jump at every time.
+-/
 
+open scoped BigOperators ENNReal Topology
+open Filter MeasureTheory Set OMA.S_mo_344228
 
-namespace OMA.D344228
+namespace OMA.Mo344228
 
-noncomputable def v (n : ℕ) : Fin 2 → ℝ := fun j => if j = 0 then (n : ℝ) ^ 2 else -((n : ℝ) ^ 2)
+private def jump (j : ℕ) : Fin 2 → ℝ := ![(j : ℝ) ^ 2, -((j : ℝ) ^ 2)]
 
-noncomputable def mu : Measure (Fin 2 → ℝ) :=
-  Measure.sum (fun n : ℕ => ((2 : ℝ≥0∞)⁻¹ ^ (n + 2)) • (Measure.dirac (v n) + Measure.dirac (-v n)))
+private noncomputable def weight (j : ℕ) : ℝ≥0∞ :=
+  ((2 : ℝ≥0∞)⁻¹)^j * (4 : ℝ≥0∞)⁻¹
 
-lemma mu_apply {s : Set (Fin 2 → ℝ)} (hs : MeasurableSet s) :
-    mu s = ∑' n : ℕ, (2 : ℝ≥0∞)⁻¹ ^ (n + 2) * (s.indicator 1 (v n) + s.indicator 1 (-v n)) := by
-  rw [mu, Measure.sum_apply _ hs]
-  congr 1
-  ext n
-  rw [Measure.smul_apply, Measure.add_apply, Measure.dirac_apply' _ hs, Measure.dirac_apply' _ hs,
-    smul_eq_mul]
+private lemma weight_ne_top (j : ℕ) : weight j ≠ ∞ := by
+  unfold weight
+  finiteness
 
-lemma mu_univ : mu univ = 1 := by
-  rw [mu_apply MeasurableSet.univ]
-  simp only [indicator_univ, Pi.one_apply]
-  have h : ∀ n : ℕ, (2 : ℝ≥0∞)⁻¹ ^ (n + 2) * (1 + 1) = 2⁻¹ * (2⁻¹ ^ n) := by
-    intro n
-    rw [pow_succ, mul_assoc, one_add_one_eq_two, ENNReal.inv_mul_cancel (by norm_num) (by norm_num),
-      mul_one, pow_succ, mul_comm]
-  simp only [h]
-  rw [ENNReal.tsum_mul_left, ENNReal.tsum_geometric, ENNReal.one_sub_inv_two, inv_inv,
-    ENNReal.inv_mul_cancel (by norm_num) (by norm_num)]
+private lemma weight_real (j : ℕ) : (weight j).toReal = (1 / 2 : ℝ)^j * (1 / 4) := by
+  simp [weight, ENNReal.toReal_mul, ENNReal.toReal_pow, ENNReal.toReal_inv, one_div]
 
-instance : IsProbabilityMeasure mu := ⟨mu_univ⟩
+private noncomputable def pairedAtoms (j : ℕ) : Measure (Fin 2 → ℝ) :=
+  weight j • Measure.dirac (jump j) + weight j • Measure.dirac (-jump j)
 
-lemma mu_offdiag : mu {x | x 1 ≠ -x 0} = 0 := by
-  have hm : MeasurableSet {x : Fin 2 → ℝ | x 1 ≠ -x 0} :=
-    (measurableSet_eq_fun (measurable_pi_apply 1) (measurable_pi_apply 0).neg).compl
-  rw [mu_apply hm]
-  have : ∀ n : ℕ, (v n) ∉ {x : Fin 2 → ℝ | x 1 ≠ -x 0} ∧ (-v n) ∉ {x : Fin 2 → ℝ | x 1 ≠ -x 0} := by
-    intro n
-    simp [v]
-  simp [this]
+private noncomputable def law : Measure (Fin 2 → ℝ) := Measure.sum pairedAtoms
 
-lemma mu_tail (K : ℝ) (n : ℕ) (hK : K < (n : ℝ) ^ 2) :
-    (2 : ℝ≥0∞)⁻¹ ^ (n + 1) ≤ mu {x | K < |x 0|} := by
-  have hm : MeasurableSet {x : Fin 2 → ℝ | K < |x 0|} :=
-    measurableSet_lt measurable_const (measurable_pi_apply 0).abs
-  rw [mu_apply hm]
-  refine le_trans (le_of_eq ?_) (ENNReal.le_tsum n)
-  have h1 : v n ∈ {x : Fin 2 → ℝ | K < |x 0|} := by
-    show K < |(n : ℝ) ^ 2|
-    rwa [abs_of_nonneg (by positivity)]
-  have h2 : -v n ∈ {x : Fin 2 → ℝ | K < |x 0|} := by
-    show K < |-((n : ℝ) ^ 2)|
-    rwa [abs_neg, abs_of_nonneg (by positivity)]
-  rw [indicator_of_mem h1, indicator_of_mem h2]
-  simp only [Pi.one_apply]
-  rw [one_add_one_eq_two, pow_succ _ (n + 1), mul_assoc,
-    ENNReal.inv_mul_cancel (by norm_num) (by norm_num), mul_one]
+private lemma pairedAtoms_univ (j : ℕ) :
+    pairedAtoms j univ = ((2 : ℝ≥0∞)⁻¹)^j * (2 : ℝ≥0∞)⁻¹ := by
+  simp only [pairedAtoms, Measure.add_apply, Measure.smul_apply, smul_eq_mul,
+    Measure.dirac_apply_of_mem (mem_univ _), mul_one]
+  rw [← ENNReal.toReal_eq_toReal_iff' (ENNReal.add_ne_top.mpr ⟨weight_ne_top j, weight_ne_top j⟩)
+    (by finiteness)]
+  rw [ENNReal.toReal_add (weight_ne_top j) (weight_ne_top j), weight_real]
+  simp only [ENNReal.toReal_mul, ENNReal.toReal_pow, ENNReal.toReal_inv, ENNReal.toReal_ofNat]
+  ring
 
-lemma abs_v (n : ℕ) (j : Fin 2) : |v n j| = (n : ℝ) ^ 2 := by
-  fin_cases j <;> simp [v]
+private instance law_probability : IsProbabilityMeasure law := by
+  refine ⟨?_⟩
+  rw [law, Measure.sum_apply _ MeasurableSet.univ]
+  simp_rw [pairedAtoms_univ]
+  rw [ENNReal.tsum_mul_right, ENNReal.tsum_geometric, ENNReal.one_sub_inv_two, inv_inv,
+    ENNReal.mul_inv_cancel (by norm_num) (by finiteness)]
 
-lemma mu_integrable (j : Fin 2) : Integrable (fun x : Fin 2 → ℝ => x j) mu := by
-  refine ⟨(continuous_apply j).aestronglyMeasurable, ?_⟩
-  rw [hasFiniteIntegral_iff_enorm, mu, lintegral_sum_measure]
-  simp only [lintegral_smul_measure, lintegral_add_measure, lintegral_dirac]
-  have key : ∀ n : ℕ, (2 : ℝ≥0∞)⁻¹ ^ (n + 2) • (‖v n j‖ₑ + ‖(-v n) j‖ₑ) =
-      ENNReal.ofReal ((n : ℝ) ^ 2 * (1 / 2 : ℝ) ^ n / 2) := by
-    intro n
-    rw [Pi.neg_apply, enorm_neg, Real.enorm_eq_ofReal_abs, abs_v, smul_eq_mul, ← two_mul]
-    have e1 : (2 : ℝ≥0∞)⁻¹ ^ (n + 2) = ENNReal.ofReal ((1 / 2 : ℝ) ^ (n + 2)) := by
-      rw [ENNReal.ofReal_pow (by norm_num), one_div, ENNReal.ofReal_inv_of_pos (by norm_num),
-        ENNReal.ofReal_ofNat]
-    have e2 : (2 : ℝ≥0∞) * ENNReal.ofReal ((n : ℝ) ^ 2) = ENNReal.ofReal (2 * (n : ℝ) ^ 2) := by
-      rw [ENNReal.ofReal_mul (by norm_num), ENNReal.ofReal_ofNat]
-    rw [e1, e2, ← ENNReal.ofReal_mul (by positivity)]
-    congr 1
-    ring
-  simp only [key]
-  have hs : Summable (fun n : ℕ => (n : ℝ) ^ 2 * (1 / 2 : ℝ) ^ n / 2) :=
-    (summable_pow_mul_geometric_of_norm_lt_one 2 (by norm_num : ‖(1 / 2 : ℝ)‖ < 1)).div_const 2
-  rw [← ENNReal.ofReal_tsum_of_nonneg (fun n => by positivity) hs]
-  exact ENNReal.ofReal_lt_top
+private lemma jump_norm (j : ℕ) (r : Fin 2) : ‖jump j r‖ = (j : ℝ)^2 := by
+  fin_cases r <;> simp [jump]
 
-lemma mu_integral (j : Fin 2) : (∫ x, x j ∂mu) = 0 := by
-  have h := integral_sum_measure (mu_integrable j)
-  rw [mu, h]
-  have : ∀ n : ℕ, (∫ x : Fin 2 → ℝ, x j ∂(((2 : ℝ≥0∞)⁻¹ ^ (n + 2)) •
-      (Measure.dirac (v n) + Measure.dirac (-v n)))) = 0 := by
-    intro n
-    rw [integral_smul_measure, integral_add_measure (integrable_dirac enorm_lt_top)
-      (integrable_dirac enorm_lt_top), integral_dirac, integral_dirac, Pi.neg_apply, add_neg_cancel,
-      smul_zero]
-  simp only [this, tsum_zero]
+private lemma law_centered (r : Fin 2) :
+    Integrable (fun x : Fin 2 → ℝ => x r) law ∧ (∫ x, x r ∂law) = 0 := by
+  have hd (j : ℕ) (v : Fin 2 → ℝ) :
+      Integrable (fun x : Fin 2 → ℝ => x r) (weight j • Measure.dirac v) :=
+    (integrable_dirac (by simp)).smul_measure (weight_ne_top j)
+  have hp (j : ℕ) : Integrable (fun x : Fin 2 → ℝ => x r) (pairedAtoms j) :=
+    (hd j (jump j)).add_measure (hd j (-jump j))
+  have hi : Integrable (fun x : Fin 2 → ℝ => x r) law := by
+    refine integrable_sum_measure hp ?_
+    have h (j : ℕ) : (∫ x, ‖x r‖ ∂pairedAtoms j) =
+        (1 / 2 : ℝ) * ((j : ℝ)^2 * (1 / 2)^j) := by
+      rw [pairedAtoms, integral_add_measure (hd j _).norm (hd j _).norm]
+      simp only [integral_smul_measure, integral_dirac, smul_eq_mul, Pi.neg_apply, norm_neg,
+        jump_norm, weight_real]
+      ring
+    simp_rw [h]
+    exact (summable_pow_mul_geometric_of_norm_lt_one 2 (r := (1 / 2 : ℝ))
+      (by norm_num)).mul_left _
+  refine ⟨hi, ?_⟩
+  rw [law, integral_sum_measure hi]
+  have h (j : ℕ) : (∫ x, x r ∂pairedAtoms j) = 0 := by
+    rw [pairedAtoms, integral_add_measure (hd j _) (hd j _)]
+    simp [integral_smul_measure, integral_dirac, smul_eq_mul]
+  simp [h]
 
-lemma position_succ {m : ℕ} (x : Fin m → Fin 2 → ℝ) (s : ℕ) (hs : s < m) (j : Fin 2) :
-    OMA.S_mo_344228.position x (s + 1) j = OMA.S_mo_344228.position x s j + x ⟨s, hs⟩ j := by
-  unfold OMA.S_mo_344228.position
-  rw [Finset.sum_filter, Finset.sum_filter]
-  have : x ⟨s, hs⟩ j = ∑ i : Fin m, if i = ⟨s, hs⟩ then x i j else 0 := by
-    simp
-  rw [this, ← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl (fun i _ => ?_)
-  rcases i with ⟨i, hi⟩
-  by_cases h1 : i < s
-  · have h2 : i < s + 1 := by omega
-    have h3 : (⟨i, hi⟩ : Fin m) ≠ ⟨s, hs⟩ := by
-      intro h; simp at h; omega
-    simp [h1, h2, h3]
-  · by_cases h2 : i = s
-    · subst h2; simp
-    · have h3 : ¬ i < s + 1 := by omega
-      have h4 : (⟨i, hi⟩ : Fin m) ≠ ⟨s, hs⟩ := by
-        intro h; simp at h; omega
-      simp [h1, h3, h4]
+private def axis : Set (Fin 2 → ℝ) := {v | v 0 + v 1 = 0}
 
-lemma position_zero {m : ℕ} (x : Fin m → Fin 2 → ℝ) (j : Fin 2) :
-    OMA.S_mo_344228.position x 0 j = 0 := by
-  simp [OMA.S_mo_344228.position]
+private lemma axis_measurable : MeasurableSet axis :=
+  measurableSet_eq_fun ((measurable_pi_apply 0).add (measurable_pi_apply 1)) measurable_const
 
-lemma position_anti {m : ℕ} (x : Fin m → Fin 2 → ℝ) (hx : ∀ i, x i 1 = -x i 0) (s : ℕ) :
-    OMA.S_mo_344228.position x s 1 = -OMA.S_mo_344228.position x s 0 := by
-  unfold OMA.S_mo_344228.position
-  rw [← Finset.sum_neg_distrib]
-  exact Finset.sum_congr rfl (fun i _ => hx i)
+private lemma law_axis : law axis = 1 := by
+  rw [law, Measure.sum_apply _ axis_measurable]
+  have h (j : ℕ) : pairedAtoms j axis = pairedAtoms j univ := by
+    have h₁ : jump j ∈ axis := by simp [jump, axis]
+    have h₂ : -jump j ∈ axis := by simp [jump, axis]
+    simp [pairedAtoms, Measure.add_apply, Measure.dirac_apply_of_mem, h₁, h₂]
+  simp_rw [h]
+  rw [← Measure.sum_apply _ MeasurableSet.univ]
+  exact measure_univ (μ := law)
 
-lemma stays_sub {m : ℕ} (k : Fin 2 → ℝ) (hk : ∀ j, 0 < k j) :
-    (OMA.S_mo_344228.stays k : Set (Fin m → Fin 2 → ℝ)) ⊆
-      (Set.pi univ fun _ => {x : Fin 2 → ℝ | k 0 + k 1 < |x 0|}ᶜ) ∪
-        ⋃ i : Fin m, (fun x : Fin m → Fin 2 → ℝ => x i) ⁻¹' {x : Fin 2 → ℝ | x 1 ≠ -x 0} := by
-  intro x hx
-  by_cases hd : ∀ i, x i 1 = -x i 0
-  · left
-    have hb : ∀ s, s ≤ m → -k 1 ≤ OMA.S_mo_344228.position x s 0 ∧
-        OMA.S_mo_344228.position x s 0 ≤ k 0 := by
-      intro s hs
-      rcases Nat.eq_zero_or_pos s with h0 | h0
-      · subst h0
-        rw [position_zero]
-        exact ⟨by linarith [hk 1], (hk 0).le⟩
-      · have a0 := hx s h0 hs 0
-        have a1 := hx s h0 hs 1
-        rw [position_anti x hd] at a1
-        constructor <;> linarith
-    intro i _
-    simp only [mem_compl_iff, mem_ofPred_eq, not_lt]
-    have e := position_succ x i.val i.isLt 0
-    have b1 := hb (i.val + 1) i.isLt
-    have b2 := hb i.val i.isLt.le
-    rw [abs_le]
-    constructor <;> linarith
-  · right
-    push Not at hd
-    obtain ⟨i, hi⟩ := hd
-    exact mem_iUnion.2 ⟨i, hi⟩
+private lemma law_jump (j : ℕ) : (weight j).toReal ≤ law.real {jump j} := by
+  have hle : weight j • Measure.dirac (jump j) ≤ pairedAtoms j :=
+    Measure.le_add_right le_rfl
+  have h := (hle.trans (Measure.le_sum pairedAtoms j)) {jump j}
+  apply ENNReal.toReal_mono (measure_ne_top law _)
+  simpa [law] using h
 
-lemma stays_bound (m : ℕ) (k : Fin 2 → ℝ) (hk : ∀ j, 0 < k j) (n : ℕ)
-    (hK : k 0 + k 1 < (n : ℝ) ^ 2) :
-    (Measure.pi (fun _ : Fin m => mu)).real (OMA.S_mo_344228.stays k) ≤
-      (1 - (2 : ℝ)⁻¹ ^ (n + 1)) ^ m := by
-  have hGm : MeasurableSet {x : Fin 2 → ℝ | k 0 + k 1 < |x 0|} :=
-    measurableSet_lt measurable_const (measurable_pi_apply 0).abs
-  have hG : mu {x : Fin 2 → ℝ | k 0 + k 1 < |x 0|}ᶜ ≤ 1 - (2 : ℝ≥0∞)⁻¹ ^ (n + 1) := by
-    rw [prob_compl_eq_one_sub hGm]
-    exact tsub_le_tsub_left (mu_tail _ n hK) 1
-  have h1 : Measure.pi (fun _ : Fin m => mu) (OMA.S_mo_344228.stays k) ≤
-      (1 - (2 : ℝ≥0∞)⁻¹ ^ (n + 1)) ^ m := by
-    calc Measure.pi (fun _ : Fin m => mu) (OMA.S_mo_344228.stays k)
-        ≤ Measure.pi (fun _ : Fin m => mu) ((Set.pi univ fun _ => {x : Fin 2 → ℝ | k 0 + k 1 < |x 0|}ᶜ) ∪
-          ⋃ i : Fin m, (fun x : Fin m → Fin 2 → ℝ => x i) ⁻¹' {x : Fin 2 → ℝ | x 1 ≠ -x 0}) :=
-          measure_mono (stays_sub k hk)
-      _ ≤ Measure.pi (fun _ : Fin m => mu) (Set.pi univ fun _ => {x : Fin 2 → ℝ | k 0 + k 1 < |x 0|}ᶜ) +
-          Measure.pi (fun _ : Fin m => mu) (⋃ i : Fin m,
-            (fun x : Fin m → Fin 2 → ℝ => x i) ⁻¹' {x : Fin 2 → ℝ | x 1 ≠ -x 0}) := measure_union_le _ _
-      _ = (mu {x : Fin 2 → ℝ | k 0 + k 1 < |x 0|}ᶜ) ^ m := by
-          have hz : Measure.pi (fun _ : Fin m => mu) (⋃ i : Fin m,
-              (fun x : Fin m → Fin 2 → ℝ => x i) ⁻¹' {x : Fin 2 → ℝ | x 1 ≠ -x 0}) = 0 :=
-            measure_iUnion_null (fun i => Measure.pi_eval_preimage_null (μ := fun _ : Fin m => mu)
-              mu_offdiag)
-          rw [Measure.pi_pi, Finset.prod_const, Finset.card_univ, Fintype.card_fin, hz, add_zero]
-      _ ≤ (1 - (2 : ℝ≥0∞)⁻¹ ^ (n + 1)) ^ m := pow_le_pow_left' hG m
-  have hle : (2 : ℝ≥0∞)⁻¹ ^ (n + 1) ≤ 1 := pow_le_one₀ (by norm_num) (by norm_num)
-  rw [measureReal_def]
-  refine le_trans (ENNReal.toReal_mono (by simp) h1) (le_of_eq ?_)
-  rw [ENNReal.toReal_pow, ENNReal.toReal_sub_of_le hle ENNReal.one_ne_top, ENNReal.toReal_pow,
-    ENNReal.toReal_inv, ENNReal.toReal_one, ENNReal.toReal_ofNat]
+private lemma position_zero {m : ℕ} (x : Fin m → Fin 2 → ℝ) (r : Fin 2) :
+    position x 0 r = 0 := by simp [position]
 
-lemma four_lt (t : ℕ) (ht : 5 ≤ t) : 4 * t < 2 ^ t := by
-  induction t, ht using Nat.le_induction with
-  | base => norm_num
-  | succ t ht ih =>
-    have : 4 ≤ 2 ^ t := le_trans (by norm_num) (Nat.pow_le_pow_right (by norm_num) ht)
-    rw [pow_succ]; omega
+private lemma position_succ {m : ℕ} (x : Fin m → Fin 2 → ℝ) (i : Fin m) (r : Fin 2) :
+    position x (i.val + 1) r = position x i.val r + x i r := by
+  classical
+  have h : (Finset.univ.filter fun q : Fin m => q.val < i.val + 1) =
+      insert i (Finset.univ.filter fun q : Fin m => q.val < i.val) := by
+    ext q
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert, Fin.ext_iff]
+    omega
+  rw [position, h, Finset.sum_insert (by simp), position, add_comm]
 
-lemma numeric (t : ℕ) (ht : 5 ≤ t) :
-    (1 - (2 : ℝ)⁻¹ ^ t) ^ (4 ^ t) < 1 / ((4 : ℝ) ^ t) ^ 2 := by
-  set q : ℝ := (2 : ℝ)⁻¹ ^ t with hq
-  have hq0 : 0 ≤ q := by positivity
-  have hq1 : q ≤ 1 := pow_le_one₀ (by norm_num) (by norm_num)
-  have hNq : ((2 ^ t : ℕ) : ℝ) * q = 1 := by
-    rw [hq]; push_cast; rw [← mul_pow]; norm_num
-  have hA : (1 - q) ^ (2 ^ t) ≤ 1 / 2 := by
-    have h1 := one_add_mul_le_pow (a := q) (by linarith) (2 ^ t)
-    rw [hNq] at h1
-    have h2 : (1 - q) ^ (2 ^ t) * (1 + q) ^ (2 ^ t) ≤ 1 := by
-      rw [← mul_pow]
-      apply pow_le_one₀ (by nlinarith) (by nlinarith)
-    have h3 : 0 ≤ (1 - q) ^ (2 ^ t) := pow_nonneg (by linarith) _
-    nlinarith
-  have hB : (1 - q) ^ (4 ^ t) ≤ (1 / 2 : ℝ) ^ (2 ^ t) := by
-    rw [show 4 ^ t = 2 ^ t * 2 ^ t by rw [← mul_pow]; norm_num, pow_mul]
-    exact pow_le_pow_left₀ (pow_nonneg (by linarith) _) hA _
-  have hC : (1 / 2 : ℝ) ^ (2 ^ t) < (1 / 2 : ℝ) ^ (4 * t) :=
-    pow_lt_pow_right_of_lt_one₀ (by norm_num) (by norm_num) (four_lt t ht)
-  have hD : (1 / 2 : ℝ) ^ (4 * t) = 1 / ((4 : ℝ) ^ t) ^ 2 := by
-    rw [one_div_pow, ← pow_mul, show (4 : ℝ) = 2 ^ 2 by norm_num, ← pow_mul, one_div, one_div]
-    ring_nf
-  linarith
+private lemma position_axis {m : ℕ} {x : Fin m → Fin 2 → ℝ}
+    (hx : ∀ i, x i ∈ axis) (s : ℕ) : position x s 0 + position x s 1 = 0 := by
+  simp only [position, ← Finset.sum_add_distrib]
+  exact Finset.sum_eq_zero fun i _ => hx i
 
-end OMA.D344228
+private lemma stays_avoids_jump {m j : ℕ} {k : Fin 2 → ℝ}
+    (hk : ∀ r, 0 < k r) (hlarge : k 0 + k 1 < (j : ℝ)^2)
+    {x : Fin m → Fin 2 → ℝ} (hx : x ∈ stays k) (ha : ∀ i, x i ∈ axis) (i : Fin m) :
+    x i ∈ ({jump j} : Set (Fin 2 → ℝ))ᶜ := by
+  rintro (heq : x i = jump j)
+  have hprev : position x i.val 1 ≤ k 1 := by
+    by_cases h : i.val = 0
+    · rw [h, position_zero]
+      exact (hk 1).le
+    · exact hx _ (Nat.pos_of_ne_zero h) i.isLt.le 1
+  have hnext := hx (i.val + 1) (by omega) i.isLt 0
+  rw [position_succ, heq] at hnext
+  have hj : jump j 0 = (j : ℝ)^2 := rfl
+  rw [hj] at hnext
+  linarith [position_axis ha i.val]
 
-open OMA.D344228 in
+private lemma survival_bound {m j : ℕ} {k : Fin 2 → ℝ}
+    (hk : ∀ r, 0 < k r) (hlarge : k 0 + k 1 < (j : ℝ)^2) :
+    (Measure.pi (fun _ : Fin m => law)).real (stays k) ≤
+      Real.exp (-(m : ℝ) * (weight j).toReal) := by
+  let μ := Measure.pi (fun _ : Fin m => law)
+  let A : Set (Fin m → Fin 2 → ℝ) := univ.pi (fun _ => axis)
+  let B : Set (Fin m → Fin 2 → ℝ) := univ.pi (fun _ => ({jump j} : Set (Fin 2 → ℝ))ᶜ)
+  have hA : MeasurableSet A := MeasurableSet.univ_pi fun _ => axis_measurable
+  have hA_one : μ A = 1 := by simp [μ, A, law_axis]
+  have hA_null : μ Aᶜ = 0 := (prob_compl_eq_zero_iff hA).mpr hA_one
+  have hsub : stays k ∩ A ⊆ B := by
+    rintro x ⟨hstay, haxis⟩
+    rw [Set.mem_univ_pi] at haxis ⊢
+    exact stays_avoids_jump hk hlarge hstay haxis
+  have hrect : μ.real B = (law.real ({jump j} : Set (Fin 2 → ℝ))ᶜ)^m := by
+    simp [μ, B, measureReal_def]
+  have hcompl : law.real ({jump j} : Set (Fin 2 → ℝ))ᶜ ≤ 1 - (weight j).toReal := by
+    rw [measureReal_compl (measurableSet_singleton _)]
+    have hu : law.real univ = 1 := by simp [measureReal_def]
+    rw [hu]
+    exact sub_le_sub_left (law_jump j) _
+  calc
+    μ.real (stays k) = μ.real (stays k ∩ A) := by
+      rw [measureReal_def, measureReal_def, measure_inter_conull hA_null]
+    _ ≤ μ.real B := measureReal_mono hsub
+    _ ≤ (1 - (weight j).toReal)^m := by
+      rw [hrect]
+      exact pow_le_pow_left₀ measureReal_nonneg hcompl _
+    _ ≤ Real.exp (-(m : ℝ) * (weight j).toReal) := by
+      rw [neg_mul, ← mul_neg, Real.exp_nat_mul]
+      exact pow_le_pow_left₀ (measureReal_nonneg.trans hcompl) (Real.one_sub_le_exp_neg _) _
+
+private lemma eventually_large_rate :
+    ∀ᶠ j : ℕ in atTop, 2 * Real.log ((4 : ℝ)^j) <
+      (4 : ℝ)^j * (weight j).toReal := by
+  have ht := tendsto_pow_const_div_const_pow_of_one_lt 1 (r := (2 : ℝ)) (by norm_num)
+  filter_upwards [ht.eventually (gt_mem_nhds (show (0 : ℝ) < 1 / 32 by norm_num))]
+    with j hj
+  simp only [pow_one] at hj
+  have hlin := (div_lt_iff₀ (pow_pos (by norm_num) j : 0 < (2 : ℝ)^j)).mp hj
+  have hlog : Real.log 4 ≤ 3 := by
+    calc
+      Real.log 4 ≤ (4 : ℝ) - 1 := Real.log_le_sub_one_of_pos (by norm_num)
+      _ = 3 := by norm_num
+  have hprod : (4 : ℝ)^j * (weight j).toReal = (2 : ℝ)^j * (1 / 4) := by
+    rw [weight_real, ← mul_assoc, ← mul_pow]
+    norm_num
+  rw [Real.log_pow, hprod]
+  have hj0 : (0 : ℝ) ≤ j := Nat.cast_nonneg _
+  nlinarith [mul_nonneg hj0 (sub_nonneg.mpr hlog)]
+
+end OMA.Mo344228
+
+open OMA.Mo344228 in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_344228.main) := by
   intro h
-  obtain ⟨C, hC, M, hM⟩ := h 2 (by norm_num) mu inferInstance
-    (fun j => ⟨mu_integrable j, mu_integral j⟩)
-  set n : ℕ := Nat.ceil (8 * C) + M + 5 with hn
-  have hm1 : 1 < 4 ^ (n + 1) := Nat.one_lt_pow (by omega) (by norm_num)
-  have hMm : M ≤ 4 ^ (n + 1) :=
-    le_trans (by omega : M ≤ n + 1) (Nat.lt_pow_self (by norm_num)).le
-  obtain ⟨k, hk, hP⟩ := hM (4 ^ (n + 1)) hm1 hMm
-  have hlog : Real.log (((4 ^ (n + 1) : ℕ) : ℝ)) < 2 * ((n : ℝ) + 1) := by
-    push_cast
-    rw [Real.log_pow, show (4 : ℝ) = 2 ^ 2 by norm_num, Real.log_pow]
-    have := Real.log_two_lt_d9
-    push_cast
-    nlinarith
-  have hc : 8 * C ≤ (n : ℝ) := by
-    have := Nat.le_ceil (8 * C)
-    have h2 : ((Nat.ceil (8 * C) : ℕ) : ℝ) ≤ (n : ℝ) := by exact_mod_cast (by omega)
-    linarith
-  have hn1 : (1 : ℝ) ≤ n := by exact_mod_cast (by omega)
-  have hKlt : k 0 + k 1 < (n : ℝ) ^ 2 := by
-    have a0 := (hk 0).2
-    have a1 := (hk 1).2
-    have : C * Real.log (((4 ^ (n + 1) : ℕ) : ℝ)) < C * (2 * ((n : ℝ) + 1)) :=
-      mul_lt_mul_of_pos_left hlog hC
-    nlinarith
-  have hb := stays_bound (4 ^ (n + 1)) k (fun j => (hk j).1) n hKlt
-  have hnum := numeric (n + 1) (by omega)
-  push_cast at hP
-  linarith
+  obtain ⟨C, hC, M, hM⟩ := h 2 (by decide) law law_probability law_centered
+  obtain ⟨N, hN⟩ := eventually_atTop.mp eventually_large_rate
+  obtain ⟨L, hL⟩ := exists_nat_gt (2 * C * Real.log 4)
+  let j := max (max M N) (max L 1)
+  have hjM : M ≤ j := (le_max_left M N).trans (le_max_left _ _)
+  have hjN : N ≤ j := (le_max_right M N).trans (le_max_left _ _)
+  have hjL : L ≤ j := (le_max_left L 1).trans (le_max_right _ _)
+  have hj1 : 1 ≤ j := (le_max_right L 1).trans (le_max_right _ _)
+  let m := (4 : ℕ)^j
+  have hmM : M ≤ m := hjM.trans (Nat.lt_pow_self (by decide : 1 < 4)).le
+  have hm1 : 1 < m := Nat.one_lt_pow (by omega) (by decide)
+  have hmpos : 0 < (m : ℝ) := by exact_mod_cast (zero_lt_one.trans hm1)
+  have hmcast : (m : ℝ) = (4 : ℝ)^j := by simp [m]
+  obtain ⟨k, hk, hprob⟩ := hM m hm1 hmM
+  have hsize : k 0 + k 1 < (j : ℝ)^2 := by
+    have hjbig := hL.trans_le (show (L : ℝ) ≤ j by exact_mod_cast hjL)
+    have hjpos : 0 < (j : ℝ) := by exact_mod_cast (zero_lt_one.trans_le hj1)
+    have hsum := add_le_add (hk 0).2 (hk 1).2
+    rw [hmcast, Real.log_pow] at hsum
+    nlinarith [mul_pos hjpos (sub_pos.mpr hjbig)]
+  have hrate : 2 * Real.log (m : ℝ) < (m : ℝ) * (weight j).toReal := by
+    rw [hmcast]
+    exact hN j hjN
+  have hstrict : Real.exp (-(m : ℝ) * (weight j).toReal) < 1 / (m : ℝ)^2 := by
+    have he : Real.exp (-(2 * Real.log (m : ℝ))) = 1 / (m : ℝ)^2 := by
+      rw [show (2 : ℝ) = ((2 : ℕ) : ℝ) from rfl, ← Real.log_pow,
+        Real.exp_neg, Real.exp_log (pow_pos hmpos _), one_div]
+    rw [← he]
+    exact Real.exp_lt_exp.mpr (by linarith)
+  exact (not_lt_of_ge hprob) ((survival_bound (fun r => (hk r).1) hsize).trans_lt hstrict)

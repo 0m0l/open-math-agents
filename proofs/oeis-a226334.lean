@@ -689,16 +689,10 @@ theorem rec_shift_abs (f : ℕ → ℕ) (hf : Closed f) (j : ℕ) : (f (j + 14) 
     have h12 := C0 (4 * i + 0 + 12) (i + 3) (by ring)
     have h13 := C1 (4 * i + 0 + 13) (i + 3) (by ring)
     have h14 := C2 (4 * i + 0 + 14) (i + 3) (by ring)
-    push_cast at h4 h5 h6 h7 h8 h9 h10 h11 h12 h13 h14
-    have key : 24 * (f (4 * i + 0 + 14) : ℤ) = 24 * (
-        (f (4 * i + 0 + 13) : ℤ) + 2 * (f (4 * i + 0 + 12) : ℤ) - 2 * (f (4 * i + 0 + 11) : ℤ)
-          + (f (4 * i + 0 + 10) : ℤ) - (f (4 * i + 0 + 9) : ℤ) - 4 * (f (4 * i + 0 + 8) : ℤ)
-          + 4 * (f (4 * i + 0 + 7) : ℤ) + (f (4 * i + 0 + 6) : ℤ) - (f (4 * i + 0 + 5) : ℤ)
-          + 2 * (f (4 * i + 0 + 4) : ℤ) - 2 * (f (4 * i + 0 + 3) : ℤ) - (f (4 * i + 0 + 2) : ℤ)
-          + (f (4 * i + 0 + 1) : ℤ)) := by
-      linear_combination h14 - h13 - 2 * h12 + 2 * h11 - h10 + h9 + 4 * h8 - 4 * h7 - h6 + h5
+    push_cast at *
+    apply mul_left_cancel₀ (by norm_num : (24:ℤ) ≠ 0)
+    linear_combination h14 - h13 - 2 * h12 + 2 * h11 - h10 + h9 + 4 * h8 - 4 * h7 - h6 + h5
         - 2 * h4 + 2 * h3 + h2 - h1
-    exact mul_left_cancel₀ (by norm_num) key
   · have h1 := C2 (4 * i + 1 + 1) i (by ring)
     have h2 := C3 (4 * i + 1 + 2) i (by ring)
     have h3 := C0 (4 * i + 1 + 3) (i + 1) (by ring)
@@ -713,16 +707,10 @@ theorem rec_shift_abs (f : ℕ → ℕ) (hf : Closed f) (j : ℕ) : (f (j + 14) 
     have h12 := C1 (4 * i + 1 + 12) (i + 3) (by ring)
     have h13 := C2 (4 * i + 1 + 13) (i + 3) (by ring)
     have h14 := C3 (4 * i + 1 + 14) (i + 3) (by ring)
-    push_cast at h3 h4 h5 h6 h7 h8 h9 h10 h11 h12 h13 h14
-    have key : 24 * (f (4 * i + 1 + 14) : ℤ) = 24 * (
-        (f (4 * i + 1 + 13) : ℤ) + 2 * (f (4 * i + 1 + 12) : ℤ) - 2 * (f (4 * i + 1 + 11) : ℤ)
-          + (f (4 * i + 1 + 10) : ℤ) - (f (4 * i + 1 + 9) : ℤ) - 4 * (f (4 * i + 1 + 8) : ℤ)
-          + 4 * (f (4 * i + 1 + 7) : ℤ) + (f (4 * i + 1 + 6) : ℤ) - (f (4 * i + 1 + 5) : ℤ)
-          + 2 * (f (4 * i + 1 + 4) : ℤ) - 2 * (f (4 * i + 1 + 3) : ℤ) - (f (4 * i + 1 + 2) : ℤ)
-          + (f (4 * i + 1 + 1) : ℤ)) := by
-      linear_combination h14 - h13 - 2 * h12 + 2 * h11 - h10 + h9 + 4 * h8 - 4 * h7 - h6 + h5
+    push_cast at *
+    apply mul_left_cancel₀ (by norm_num : (24:ℤ) ≠ 0)
+    linear_combination h14 - h13 - 2 * h12 + 2 * h11 - h10 + h9 + 4 * h8 - 4 * h7 - h6 + h5
         - 2 * h4 + 2 * h3 + h2 - h1
-    exact mul_left_cancel₀ (by norm_num) key
   · have h1 := C3 (4 * i + 2 + 1) i (by ring)
     have h2 := C0 (4 * i + 2 + 2) (i + 1) (by ring)
     have h3 := C1 (4 * i + 2 + 3) (i + 1) (by ring)
@@ -737,16 +725,10 @@ theorem rec_shift_abs (f : ℕ → ℕ) (hf : Closed f) (j : ℕ) : (f (j + 14) 
     have h12 := C2 (4 * i + 2 + 12) (i + 3) (by ring)
     have h13 := C3 (4 * i + 2 + 13) (i + 3) (by ring)
     have h14 := C0 (4 * i + 2 + 14) (i + 4) (by ring)
-    push_cast at h2 h3 h4 h5 h6 h7 h8 h9 h10 h11 h12 h13 h14
-    have key : 24 * (f (4 * i + 2 + 14) : ℤ) = 24 * (
-        (f (4 * i + 2 + 13) : ℤ) + 2 * (f (4 * i + 2 + 12) : ℤ) - 2 * (f (4 * i + 2 + 11) : ℤ)
-          + (f (4 * i + 2 + 10) : ℤ) - (f (4 * i + 2 + 9) : ℤ) - 4 * (f (4 * i + 2 + 8) : ℤ)
-          + 4 * (f (4 * i + 2 + 7) : ℤ) + (f (4 * i + 2 + 6) : ℤ) - (f (4 * i + 2 + 5) : ℤ)
-          + 2 * (f (4 * i + 2 + 4) : ℤ) - 2 * (f (4 * i + 2 + 3) : ℤ) - (f (4 * i + 2 + 2) : ℤ)
-          + (f (4 * i + 2 + 1) : ℤ)) := by
-      linear_combination h14 - h13 - 2 * h12 + 2 * h11 - h10 + h9 + 4 * h8 - 4 * h7 - h6 + h5
+    push_cast at *
+    apply mul_left_cancel₀ (by norm_num : (24:ℤ) ≠ 0)
+    linear_combination h14 - h13 - 2 * h12 + 2 * h11 - h10 + h9 + 4 * h8 - 4 * h7 - h6 + h5
         - 2 * h4 + 2 * h3 + h2 - h1
-    exact mul_left_cancel₀ (by norm_num) key
   · have h1 := C0 (4 * i + 3 + 1) (i + 1) (by ring)
     have h2 := C1 (4 * i + 3 + 2) (i + 1) (by ring)
     have h3 := C2 (4 * i + 3 + 3) (i + 1) (by ring)
@@ -761,16 +743,10 @@ theorem rec_shift_abs (f : ℕ → ℕ) (hf : Closed f) (j : ℕ) : (f (j + 14) 
     have h12 := C3 (4 * i + 3 + 12) (i + 3) (by ring)
     have h13 := C0 (4 * i + 3 + 13) (i + 4) (by ring)
     have h14 := C1 (4 * i + 3 + 14) (i + 4) (by ring)
-    push_cast at h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 h11 h12 h13 h14
-    have key : 24 * (f (4 * i + 3 + 14) : ℤ) = 24 * (
-        (f (4 * i + 3 + 13) : ℤ) + 2 * (f (4 * i + 3 + 12) : ℤ) - 2 * (f (4 * i + 3 + 11) : ℤ)
-          + (f (4 * i + 3 + 10) : ℤ) - (f (4 * i + 3 + 9) : ℤ) - 4 * (f (4 * i + 3 + 8) : ℤ)
-          + 4 * (f (4 * i + 3 + 7) : ℤ) + (f (4 * i + 3 + 6) : ℤ) - (f (4 * i + 3 + 5) : ℤ)
-          + 2 * (f (4 * i + 3 + 4) : ℤ) - 2 * (f (4 * i + 3 + 3) : ℤ) - (f (4 * i + 3 + 2) : ℤ)
-          + (f (4 * i + 3 + 1) : ℤ)) := by
-      linear_combination h14 - h13 - 2 * h12 + 2 * h11 - h10 + h9 + 4 * h8 - 4 * h7 - h6 + h5
+    push_cast at *
+    apply mul_left_cancel₀ (by norm_num : (24:ℤ) ≠ 0)
+    linear_combination h14 - h13 - 2 * h12 + 2 * h11 - h10 + h9 + 4 * h8 - 4 * h7 - h6 + h5
         - 2 * h4 + 2 * h3 + h2 - h1
-    exact mul_left_cancel₀ (by norm_num) key
 
 theorem recZ_abs (f : ℕ → ℕ) (hf : Closed f) :
     ∀ n : ℕ, 13 < n → (f n : ℤ) = f (n - 1) + 2 * f (n - 2) - 2 * f (n - 3) + f (n - 4)
@@ -886,11 +862,6 @@ theorem gf_abs (f : ℕ → ℕ) (hf : Closed f) :
   simp only [e1, e2, e3, e4, e5, e6, e7, e8, e9, e10, e11, e12, e13, e14]
   linarith [hq]
 
-/-- Controls: the entry's first terms a(1..13), from the definition of `a`. -/
-theorem controls :
-    a 1 = 2 ∧ a 2 = 14 ∧ a 3 = 23 ∧ a 4 = 67 ∧ a 5 = 100 ∧ a 6 = 202 ∧ a 7 = 281 ∧ a 8 = 479 ∧
-      a 9 = 636 ∧ a 10 = 971 ∧ a 11 = 1243 ∧ a 12 = 1770 ∧ a 13 = 2205 :=
-  vals_abs a closed_a
 
 end OMA.A226334Proof
 

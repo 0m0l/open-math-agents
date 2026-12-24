@@ -1,0 +1,2585 @@
+import OMAReductions.R_oeis_a391251_R3_H2_R1
+import Mathlib
+
+-- Reduction oeis-a391251.R3.H2.R1.H1.R1 of step oeis-a391251.R3.H2.R1.H1
+-- Credit: @minimumnz
+
+namespace OMA.R_oeis_a391251_R3_H2_R1_H1_R1
+
+
+
+lemma irrational_ratio : Irrational (Real.log 9 / Real.log 2) := by
+  intro h
+  obtain ⟨r,hr⟩ := h
+  have h2 := Real.log_pos (by norm_num : (1:ℝ) < 2)
+  have h9 := Real.log_pos (by norm_num : (1:ℝ) < 9)
+  have npos : 0 < (r.num:ℝ) := by
+    have e := div_pos h9 h2
+    rw [←hr,Rat.cast_def] at e
+    exact (div_pos_iff_of_pos_right (by exact_mod_cast r.den_pos : (0:ℝ) < r.den)).mp e
+  have len : (r.den:ℝ)*Real.log 9 = (r.num:ℝ)*Real.log 2 := by
+    rw [Rat.cast_def] at hr
+    have := (div_eq_div_iff (by exact_mod_cast r.den_ne_zero : (r.den:ℝ) ≠ 0) h2.ne').mp hr
+    linarith
+  have pos : 0 < r.num := by exact_mod_cast npos
+  have h : (9:ℝ)^r.den = 2^r.num.toNat := by
+    apply Real.log_injOn_pos (by exact Set.mem_Ioi.mpr (by positivity))
+      (by exact Set.mem_Ioi.mpr (by positivity))
+    rw [Real.log_pow,Real.log_pow,← Int.cast_natCast r.num.toNat,Int.toNat_of_nonneg pos.le];exact len
+  have eq : (9:ℕ)^r.den = 2^r.num.toNat := by exact_mod_cast h
+  have o : Odd ((9:ℕ)^r.den) := (show Odd (9:ℕ) by decide).pow
+  rw [eq] at o
+  have ev : Even ((2:ℕ)^r.num.toNat) := even_iff_two_dvd.mpr (dvd_pow_self _ (by omega))
+  exact (Nat.not_even_iff_odd.mpr o) ev
+
+lemma rotation (ε : ℝ) (hp : 0 < ε) :
+    ∃ q b : ℕ, Odd q ∧ |(q:ℝ)*Real.log 9-2*b*Real.log 2| < ε := by
+  have hd : Dense (AddSubgroup.closure {(2:ℝ)*Real.log 9,2*Real.log 2} : Set ℝ) := by
+    rw [dense_addSubgroupClosure_pair_iff,mul_div_mul_left _ _ (by norm_num : (2:ℝ) ≠ 0)]
+    exact irrational_ratio
+  obtain ⟨x,hx,e⟩ := hd.exists_dist_lt (-Real.log 9) hp
+  obtain ⟨i,j,rfl⟩ := AddSubgroup.mem_closure_pair.mp hx
+  rw [Real.dist_eq] at e
+  simp only [zsmul_eq_mul] at e
+  let z := 2*i+1
+  have ez : |(z:ℝ)*Real.log 9 - (2*(-j:ℤ):ℤ)*Real.log 2| < ε := by
+    unfold z;push_cast
+    rw [← abs_neg] at e
+    convert e using 2
+    ring
+  refine ⟨z.natAbs,j.natAbs,?_,?_⟩
+  · rw [Nat.odd_iff]
+    unfold z
+    omega
+  have a := (abs_abs_sub_abs_le ((z:ℝ)*Real.log 9) (((2*(-j):ℤ):ℝ)*Real.log 2)).trans_lt ez
+  rw [abs_mul,abs_mul,abs_of_pos (Real.log_pos (by norm_num : (1:ℝ)<9)),
+    abs_of_pos (Real.log_pos (by norm_num : (1:ℝ)<2))] at a
+  push_cast at a
+  rw [abs_mul,abs_neg,abs_of_pos (by norm_num : (0:ℝ)<2)] at a
+  simpa only [←Int.cast_abs,←Int.natCast_natAbs,Int.cast_natCast] using a
+
+
+lemma residue {k t u : ℕ} (lt : t < u)
+    (same : 3^(2*t+1) ≡ 3^(2*u+1) [MOD 2^(k+3)]) : 2^k ∣ u-t := by
+  have lt' : 2*t+1 ≤ 2*u+1 := by omega
+  have h := (Nat.modEq_iff_dvd' (Nat.pow_le_pow_right (by decide : 0<3) lt')).mp same
+  have eq : 3^(2*u+1)-3^(2*t+1)=3^(2*t+1)*(3^(2*(u-t))-1) := by
+    rw [Nat.mul_sub,mul_one,←pow_add,show 2*t+1+2*(u-t)=2*u+1 by omega]
+  rw [eq] at h
+  have d := ((show Nat.Coprime 2 3 by decide).pow (k+3) (2*t+1)).dvd_of_dvd_mul_left h
+  have pos : 1 < (3:ℕ)^(2*(u-t)) := one_lt_pow₀ (by norm_num) (by omega)
+  have v := (padicValNat_dvd_iff_le (by omega : 3^(2*(u-t))-1 ≠ 0)).mp d
+  have ev : Even (2*(u-t)) := ⟨u-t,by omega⟩
+  have val := padicValNat.pow_two_sub_one (by decide : 1 < 3) (by decide)
+    (by omega : 2*(u-t) ≠ 0) ev
+  have two : padicValNat 2 2 = 1 := padicValNat.self (by decide)
+  have four : padicValNat 2 (3+1) = 2 := by
+    rw [show 3+1=2*2 by rfl,padicValNat.mul (by decide) (by decide),two]
+  rw [four,show 3-1=2 by rfl,two,padicValNat.mul (by decide) (by omega),two] at val
+  exact (padicValNat_dvd_iff_le (by omega : u-t ≠ 0)).mpr (by omega)
+
+lemma rev_inj {x y s : ℕ} (lt : x < 2^s) (ly : y < 2^s)
+    (h : Nat.ofDigits 2 (Nat.digitsAppend 2 s x).reverse =
+      Nat.ofDigits 2 (Nat.digitsAppend 2 s y).reverse) : x = y := by
+  have e := Nat.ofDigits_inj_of_len_eq (by decide : 1 < 2)
+    (by simp only [List.length_reverse,Nat.length_digitsAppend (by decide : 1<2) s lt,
+      Nat.length_digitsAppend (by decide : 1<2) s ly] :
+      (Nat.digitsAppend 2 s x).reverse.length = (Nat.digitsAppend 2 s y).reverse.length)
+    (fun i hi => Nat.lt_of_mem_digitsAppend (by decide) _ _ (List.mem_reverse.mp hi))
+    (fun i hi => Nat.lt_of_mem_digitsAppend (by decide) _ _ (List.mem_reverse.mp hi)) h
+  have z := congrArg (Nat.ofDigits (2:ℕ)) (List.reverse_injective e)
+  simpa only [Nat.digitsAppend,Nat.ofDigits_append_replicate_zero,Nat.ofDigits_digits] using z
+
+
+lemma mantissa {s x : ℕ} (h : 2^s ≤ x) :
+    let L := (Nat.digits 2 (x/2^s)).length
+    let A := (x:ℝ)/2^L
+    let m := x/2^L
+    0 < A ∧ (2:ℝ)^s ≤ 2*A ∧ A < (2:ℝ)^s ∧ (m:ℝ) ≤ A ∧ A < (m:ℝ)+1 := by
+  let L := (Nat.digits 2 (x/2^s)).length
+  have p : 0 < x/2^s := Nat.div_pos h (by positivity)
+  have lo := Nat.base_pow_length_digits_le 2 _ (by decide) p.ne'
+  have u : x < 2^L*2^s := (Nat.div_lt_iff_lt_mul (by positivity)).mp
+    (Nat.lt_base_pow_length_digits (by decide))
+  have v : 2^s*2^L ≤ 2*x := by
+    have ht := Nat.mul_le_mul_left (2^s) lo
+    exact ht.trans (by rw [mul_left_comm];exact Nat.mul_le_mul_left _ (Nat.mul_div_le _ _))
+  have xl := Nat.div_mul_le_self x (2^L)
+  have xu : x < (x/2^L+1)*2^L := (Nat.div_lt_iff_lt_mul (by positivity)).mp (by omega)
+  change 0 < (x:ℝ)/2^L ∧ _
+  have xp : 0 < x := lt_of_lt_of_le (by positivity) h
+  have pp : 0 < (2:ℝ)^L := by positivity
+  refine ⟨by positivity,?_,?_,?_,?_⟩
+  · change (2:ℝ)^s ≤ 2*((x:ℝ)/2^L)
+    rw [←mul_div_assoc,le_div_iff₀ pp]
+    exact_mod_cast v
+  · change (x:ℝ)/2^L < (2:ℝ)^s
+    rw [div_lt_iff₀ pp,mul_comm]
+    exact_mod_cast u
+  · rw [le_div_iff₀ pp]
+    exact_mod_cast xl
+  · rw [div_lt_iff₀ pp]
+    exact_mod_cast xu
+
+lemma scale_eq {A B M : ℝ} {i j : ℕ} (ai : 0 < A) (bi : 0 < B)
+    (al : M ≤ 2*A) (bl : M ≤ 2*B) (au : A < M) (bu : B < M)
+    (par : i%2=j%2) (small : |Real.log A - Real.log B + ((i:ℝ)-j)*Real.log 2| < Real.log 2) :
+    i=j := by
+  have hp := Real.log_pos (show (1:ℝ)<2 by norm_num)
+  have d := Real.log_lt_log ai (by linarith : A < 2*B)
+  have e := Real.log_lt_log bi (by linarith : B < 2*A)
+  rw [Real.log_mul (by norm_num) bi.ne'] at d
+  rw [Real.log_mul (by norm_num) ai.ne'] at e
+  rw [abs_lt] at small
+  rcases lt_trichotomy i j with l|eq|g
+  · have t : (i:ℝ)+2 ≤ j := by exact_mod_cast (by omega : i+2≤j)
+    linarith only [mul_le_mul_of_nonneg_right t hp.le,small.1,d]
+  · exact eq
+  · have t : (j:ℝ)+2 ≤ i := by exact_mod_cast (by omega : j+2 ≤ i)
+    linarith only [mul_le_mul_of_nonneg_right t hp.le,small.2,e]
+
+lemma digit_eq {A B M : ℝ} {a b : ℕ} (ai : 0 < A) (bi : 0 < B)
+    (au : A < M) (bu : B < M)
+    (la : (a:ℝ) ≤ A) (ua : A < (a:ℝ)+1) (lb : (b:ℝ) ≤ B) (ub : B < (b:ℝ)+1)
+    (par : a%2=b%2) (small : |Real.log A-Real.log B| < 1/M) : a=b := by
+  have m : 0<M := ai.trans au
+  have sep {X Y : ℝ} (xp : 0<X) (yp : 0<Y) (yu : Y<M)
+      (e : Real.log Y-Real.log X < 1/M) : Y < X+1 := by
+    have h := Real.log_le_sub_one_of_pos (div_pos xp yp)
+    rw [Real.log_div xp.ne' yp.ne'] at h
+    have t : 1-1/M < X/Y := by linarith
+    rw [lt_div_iff₀ yp,sub_mul,one_mul,one_div,inv_mul_eq_div] at t
+    linarith [(div_lt_one m).mpr yu]
+  rw [abs_lt] at small
+  have x := sep ai bi bu (by linarith)
+  have y := sep bi ai au small.2
+  have e : a < b+2 := by exact_mod_cast (show (a:ℝ)<b+2 by linarith)
+  have f : b < a+2 := by exact_mod_cast (show (b:ℝ)<a+2 by linarith)
+  omega
+
+
+lemma proximity {s t q d b : ℕ}
+    (h : 2^s ≤ 3^(2*t+1)) (g : 2^s ≤ 3^(2*(t+q*d)+1))
+    (e : |(d:ℝ)*((q:ℝ)*Real.log 9 - 2*b*Real.log 2)| <
+          min (Real.log 2) (1/(2:ℝ)^s)) :
+    let x := 3^(2*t+1)
+    let y := 3^(2*(t+q*d)+1)
+    let i := (Nat.digits 2 (x/2^s)).length
+    let j := (Nat.digits 2 (y/2^s)).length
+    i%2=j%2 → x/2^i%2=y/2^j%2 → x/2^i=y/2^j := by
+  intro x y i j par bit
+  let A := (x:ℝ)/2^i
+  let B := (y:ℝ)/2^j
+  have eq : y=x*9^(q*d) := by
+    unfold x y
+    rw [show 2*(t+q*d)+1 = 2*t+1+2*(q*d) by ring,pow_add,pow_mul,show (3:ℕ)^2=9 by decide]
+  have log : Real.log B - Real.log A + ((j:ℝ)-↑(i+2*b*d))*Real.log 2 =
+      d*((q:ℝ)*Real.log 9 - 2*b*Real.log 2) := by
+    have xp : (x:ℝ) ≠ 0 := by unfold x;positivity
+    unfold A B
+    have yx : (y:ℝ)= (x:ℝ)*9^(q*d) := by exact_mod_cast eq
+    rw [yx,Real.log_div (mul_ne_zero xp (by positivity)) (by positivity),
+      Real.log_div xp (by positivity),Real.log_mul xp (by positivity),Real.log_pow,Real.log_pow,
+      Real.log_pow]
+    push_cast
+    ring
+  obtain ⟨ai,al,au,la,ua⟩ := mantissa h
+  obtain ⟨bi,bl,bu,lb,ub⟩ := mantissa g
+  rw [←log,lt_min_iff] at e
+  have same : j=i+2*b*d :=
+    scale_eq bi ai bl al bu au (by rw [mul_assoc 2];omega) e.1
+  rw [←same,sub_self,zero_mul,add_zero,abs_sub_comm] at e
+  exact digit_eq ai bi au bu la ua lb ub bit e.2
+
+lemma conflict {k t q d b : ℕ} (odd : Odd q) (dp : 0 < d) (dl : d < 2^k)
+    (e : |(q:ℝ)*Real.log 9-2*b*Real.log 2| <
+       min (Real.log 2) (1/(2:ℝ)^(k+3)) / (2:ℝ)^k) :
+    let s := k+3
+    let x := 3^(2*t+1)
+    let y := 3^(2*(t+q*d)+1)
+    let i := (Nat.digits 2 (x/2^s)).length
+    let j := (Nat.digits 2 (y/2^s)).length
+    2^s ≤ x → 2^s ≤ y →
+    x/2^i = Nat.ofDigits 2 (Nat.digitsAppend 2 s (x%2^s)).reverse →
+    y/2^j = Nat.ofDigits 2 (Nat.digitsAppend 2 s (y%2^s)).reverse →
+    i%2=j%2 → x/2^i%2=y/2^j%2 → False := by
+  intro s x y i j hx hy ax ay len bit
+  have e' : |(d:ℝ)*((q:ℝ)*Real.log 9-2*b*Real.log 2)| <
+      min (Real.log 2) (1/(2:ℝ)^(k+3)) := by
+    rw [abs_mul,abs_of_nonneg (by positivity : 0 ≤ (d:ℝ)),mul_comm]
+    refine lt_of_le_of_lt ?_ ((lt_div_iff₀ (by positivity : 0 < (2:ℝ)^k)).mp e)
+    exact mul_le_mul_of_nonneg_left (by exact_mod_cast dl.le) (abs_nonneg _)
+  have f := proximity (t:=t) (q:=q) (d:=d) hx hy e' len bit
+  have r : x % 2^s = y % 2^s :=
+    rev_inj (Nat.mod_lt _ (by positivity)) (Nat.mod_lt _ (by positivity)) (ax.symm.trans (f.trans ay))
+  have pos := Nat.mul_pos (show 0 < q by obtain ⟨w,h⟩ := odd;omega) dp
+  have dvd := residue (k:=k) (show t < t+q*d by omega) r
+  rw [Nat.add_sub_cancel_left] at dvd
+  have := ((Nat.coprime_two_left.mpr odd).pow_left k).dvd_of_dvd_mul_left dvd
+  exact dl.not_ge (Nat.le_of_dvd dp this)
+
+open Finset
+
+lemma sparse (k : ℕ) : ∃ q : ℕ, Odd q ∧
+    ∀ (a : ℕ) (S : Finset ℕ),
+      (∀ t ∈ S, a ≤ t ∧ t < a+q*2^k ∧
+        let x := 3^(2*t+1)
+        let s := k+3
+        2^s ≤ x ∧ x/2^((Nat.digits 2 (x/2^s)).length) =
+          Nat.ofDigits 2 (Nat.digitsAppend 2 s (x%2^s)).reverse) →
+      S.card ≤ 4*q := by
+  have hp := Real.log_pos (by norm_num : (1:ℝ)<2)
+  obtain ⟨q,b,odd,rot⟩ := rotation (min (Real.log 2) (1/(2:ℝ)^(k+3)) / (2:ℝ)^k)
+    (div_pos (lt_min hp (by positivity)) (by positivity))
+  have qp : 0 < q := by obtain ⟨j,h⟩ := odd;omega
+  refine ⟨q,odd,?_⟩
+  intro a S valid
+  let s := k+3
+  let X := fun t : ℕ => (3:ℕ)^(2*t+1)
+  let L := fun t : ℕ => (Nat.digits 2 (X t/2^s)).length
+  let f := fun t : ℕ => (t%q,L t%2,X t/2^(L t)%2)
+  have no (t u : ℕ) (ht : t ∈ S) (hu : u ∈ S) (lt : t < u) (same : f t=f u) : False := by
+    obtain ⟨ta,_,hx,ax⟩ := valid t ht
+    obtain ⟨_,ua,hy,ay⟩ := valid u hu
+    obtain ⟨res,len,bit⟩ : t%q=u%q ∧ L t%2=L u%2 ∧ X t/2^(L t)%2=X u/2^(L u)%2 := by
+      simpa only [f,Prod.mk.injEq] using same
+    obtain ⟨d,h⟩ := (Nat.modEq_iff_dvd' lt.le).mp (show t ≡ u [MOD q] from res)
+    have dp : 0 < d := by by_contra! z;rw [show d=0 by omega,mul_zero] at h;omega
+    have dl : d < 2^k := Nat.lt_of_mul_lt_mul_left (by omega : q*d < q*2^k)
+    have e : u=t+q*d := by omega
+    subst u
+    exact conflict (t:=t) odd dp dl rot hx hy ax ay len bit
+  have bound : S.card ≤ ((range q) ×ˢ (range 2 ×ˢ range 2)).card := by
+    apply card_le_card_of_injOn f
+    · intro t _
+      exact mem_product.mpr ⟨mem_range.mpr (Nat.mod_lt _ qp),
+        mem_product.mpr ⟨mem_range.mpr (Nat.mod_lt _ (by decide)),mem_range.mpr (Nat.mod_lt _ (by decide))⟩⟩
+    · intro t ht u hu same
+      rcases lt_trichotomy t u with l|e|g
+      · exact (no t u ht hu l same).elim
+      · exact e
+      · exact (no u t hu ht g same.symm).elim
+  simpa only [card_product,card_range,show q*(2*2)=4*q by ring] using bound
+
+
+lemma rev_split (m x : ℕ) (lt : x < 2^(6+m)) :
+    Nat.ofDigits 2 (Nat.digitsAppend 2 (6+m) x).reverse =
+      Nat.ofDigits 2 (Nat.digitsAppend 2 m (x/64)).reverse +
+      2^m * Nat.ofDigits 2 (Nat.digitsAppend 2 6 (x%64)).reverse := by
+  let a := Nat.digitsAppend 2 6 (x%64)
+  let b := Nat.digitsAppend 2 m (x/64)
+  have al : a.length=6 := Nat.length_digitsAppend (by decide) _ (Nat.mod_lt _ (by decide))
+  have small : x/64 < 2^m := by
+    rw [Nat.div_lt_iff_lt_mul (by decide),mul_comm]
+    rwa [pow_add] at lt
+  have bl : b.length=m := Nat.length_digitsAppend (by decide) _ small
+  have e : Nat.digitsAppend 2 (6+m) x = a++b := by
+    apply Nat.ofDigits_inj_of_len_eq (by decide : 1 < 2)
+    · rw [Nat.length_digitsAppend (by decide) _ lt,List.length_append,al,bl]
+    · exact fun i hi => Nat.lt_of_mem_digitsAppend (by decide) _ _ hi
+    · intro i h
+      rcases List.mem_append.mp h with u|u
+      · exact Nat.lt_of_mem_digitsAppend (by decide : 1 < 2) _ _ u
+      · exact Nat.lt_of_mem_digitsAppend (by decide : 1 < 2) _ _ u
+    · rw [Nat.ofDigits_append,al]
+      simp only [a,b,Nat.digitsAppend,Nat.ofDigits_append_replicate_zero,Nat.ofDigits_digits]
+      exact (Nat.mod_add_div x 64).symm
+  rw [e,List.reverse_append,Nat.ofDigits_append,List.length_reverse,bl]
+
+lemma rev_fast (f : ℕ → ℕ) (ok : ∀ n : Fin 64, f n.val =
+    Nat.ofDigits 2 (Nat.digitsAppend 2 6 n.val).reverse) (u : ℕ) (hu : u < 16777216) :
+    Nat.ofDigits 2 (Nat.digitsAppend 2 24 u).reverse =
+    Nat.add (Nat.mul (f (Nat.mod u 64)) 262144)
+      (Nat.add (Nat.mul (f (Nat.mod (Nat.div u 64) 64)) 4096)
+      (Nat.add (Nat.mul (f (Nat.mod (Nat.div u 4096) 64)) 64) (f (Nat.div u 262144)))) := by
+  rw [rev_split 18 u hu,rev_split 12 (u/64) (by change u/64<262144;omega),
+    rev_split 6 (u/64/64) (by change u/64/64<4096;omega)]
+  simp only [Nat.div_div_eq_div_mul]
+  have k (n : ℕ) (lt : n<64) : Nat.ofDigits 2 (Nat.digitsAppend 2 6 n).reverse = f n :=
+    (ok ⟨n,lt⟩).symm
+  change Nat.ofDigits 2 (Nat.digitsAppend 2 6 (u/262144)).reverse + 64 * Nat.ofDigits 2 (Nat.digitsAppend 2 6 (u/4096%64)).reverse +
+    4096 * Nat.ofDigits 2 (Nat.digitsAppend 2 6 (u/64%64)).reverse +
+    262144 * Nat.ofDigits 2 (Nat.digitsAppend 2 6 (u%64)).reverse =
+    f (u%64)*262144 + (f (u/64%64)*4096 + (f (u/4096%64)*64+f (u/262144)))
+  rw [k _ (by omega),k _ (by omega),k _ (by omega),k _ (by omega)]
+  ring
+
+open OMA.S_oeis_a391251 OMA.R_oeis_a391251_R3_H2_R1
+
+lemma interval_exclude (x i a b t : ℕ) (lo : a*2^i ≤ x) (hi : x ≤ b*2^i)
+    (tl : 8388608 ≤ t) (tu : t ≤ 16777215)
+    (ta : a/2^80=t) (tb : b/2^80=t)
+    (ne : t ≠ Nat.ofDigits 2 (Nat.digitsAppend 2 24 (x%16777216)).reverse) : ¬ IsBinPal x := by
+  intro pal
+  have l : t*2^(80+i) ≤ x := by
+    rw [pow_add,←mul_assoc,←ta]
+    exact (Nat.mul_le_mul_right _ (Nat.div_mul_le_self _ _)).trans lo
+  have u : x < (t+1)*2^(80+i) := by
+    rw [pow_add,←mul_assoc]
+    exact hi.trans_lt (Nat.mul_lt_mul_of_pos_right
+      ((Nat.div_lt_iff_lt_mul (by positivity)).mp (show b/2^80<t+1 by omega)) (by positivity))
+  have h : x/2^(80+i)=t := by
+    exact le_antisymm (Nat.le_of_lt_succ ((Nat.div_lt_iff_lt_mul (by positivity)).mpr u))
+      ((Nat.le_div_iff_mul_le (by positivity)).mpr l)
+  have l' : 2^(79+i) * 2^24 ≤ x := by
+    rw [←pow_add,show 79+i+24=23+(80+i) by omega,pow_add]
+    exact (Nat.mul_le_mul_right _ tl).trans l
+  have u' : x < 2^(80+i)*2^24 := by
+    rw [mul_comm]
+    exact u.trans_le (Nat.mul_le_mul_right _ (show t+1 ≤ 16777216 by omega))
+  have len : (Nat.digits 2 (x/2^24)).length=80+i := by
+    have upper := (Nat.digits_length_le_iff (by decide : 1<2) _).mpr
+      ((Nat.div_lt_iff_lt_mul (by positivity)).mpr u')
+    have lower : ¬ (Nat.digits 2 (x/2^24)).length ≤ 79+i := by
+      rw [Nat.digits_length_le_iff (by decide),Nat.div_lt_iff_lt_mul (by positivity)]
+      exact l'.not_gt
+    omega
+  have hx : 2^24 ≤ x := (Nat.le_mul_of_pos_left _ (by positivity)).trans l'
+  have m := leading_block x 24 (x%16777216) (Nat.mod_lt _ (by decide)) hx rfl pal
+  rw [len,h] at m
+  exact ne m
+
+lemma advance (x i a b d : ℕ) (lo : a*2^i ≤ x) (hi : x ≤ b*2^i)
+    (choice : d=16 ∨ d=8) :
+    ∃ j : ℕ, 9*a/d*2^j ≤ 9*x ∧ 9*x ≤ ((9*b+(d-1))/d)*2^j := by
+  have pos : 0 < d := by omega
+  obtain ⟨m,e⟩ : ∃ m : ℕ, d=2^m := by
+    rcases choice with h|h
+    · exact ⟨4,h⟩
+    · exact ⟨3,h⟩
+  have l := Nat.div_mul_le_self (9*a) d
+  have u : 9*b ≤ (9*b+(d-1))/d*d := by
+    have := Nat.mod_add_div (9*b+(d-1)) d
+    have := Nat.mod_lt (9*b+(d-1)) pos
+    rw [mul_comm _ d]
+    omega
+  refine ⟨m+i,?_,?_⟩ <;> rw [pow_add,←e,←mul_assoc]
+  · exact (Nat.mul_le_mul_right _ l).trans (by rw [mul_assoc];exact Nat.mul_le_mul_left _ lo)
+  · exact (Nat.mul_le_mul_left _ hi).trans (by rw [←mul_assoc];exact Nat.mul_le_mul_right _ u)
+
+open OMA.S_oeis_a391251
+
+set_option maxHeartbeats 8000000 in
+set_option maxRecDepth 32768 in
+lemma initial (j : ℕ) (lo : 32 ≤ j) (hi : j < 262176) :
+    ¬ IsBinPal (3^(2*j+1)) := by
+  classical
+  let f := fun n => Nat.mod (Nat.shiftRight 39091660068610740195289358091874721780611899854937703524990310279341814595444802519651805172044614241588405025703936 (Nat.mul 6 n)) 64
+  let rev := fun n => Nat.add (Nat.mul (f (Nat.mod n 64)) 262144)
+    (Nat.add (Nat.mul (f (Nat.mod (Nat.div n 64) 64)) 4096)
+    (Nat.add (Nat.mul (f (Nat.mod (Nat.div n 4096) 64)) 64) (f (Nat.div n 262144))))
+  let chk := fun A B U => Nat.rec (motive := fun _ => ℕ → ℕ → ℕ → Bool) 
+    (fun a b u => Nat.beq a A && Nat.beq b B && Nat.beq u U)
+    (fun _ prev a b u =>
+      let t := Nat.div a 1208925819614629174706176
+      let v := Nat.mul 9 a
+      let d := if Nat.ble 162259276829213363391578010288128 v then 16 else 8
+      Nat.ble 8388608 t && Nat.ble t 16777215 &&
+        Nat.beq t (Nat.div b 1208925819614629174706176) && !(Nat.beq t (rev u)) &&
+        prev (Nat.div v d) (Nat.div (Nat.add (Nat.mul 9 b) (Nat.sub d 1)) d)
+          (Nat.mod (Nat.mul 9 u) 16777216))
+  let chain := fun L : List (ℕ × ℕ × ℕ) => L.foldr
+    (fun z (rest : ℕ → ℕ → ℕ → Bool) a b u =>
+      chk z.1 z.2.1 z.2.2 128 a b u && rest z.1 z.2.1 z.2.2) (fun _ _ _ => true)
+
+  have table : ∀ n : Fin 64, f n.val = Nat.ofDigits 2 (Nat.digitsAppend 2 6 n.val).reverse := by
+    unfold f
+    decide +kernel
+  let X := fun t : ℕ => (3:ℕ)^(2*t+1)
+  let valid := fun t a b u => ∃ i : ℕ, a*2^i ≤ X t ∧ X t ≤ b*2^i ∧ X t%16777216=u
+  have run (A B U n t a b u : ℕ) (st : valid t a b u) (h : chk A B U n a b u = true) :
+      valid (t+n) A B U ∧ ∀ k, t ≤ k → k < t+n → ¬ IsBinPal (X k) := by
+    induction n generalizing t a b u with
+    | zero =>
+      change (Nat.beq a A && Nat.beq b B && Nat.beq u U) = true at h
+      simp only [Bool.and_eq_true,Nat.beq_eq] at h
+      rcases h with ⟨⟨rfl,rfl⟩,rfl⟩
+      exact ⟨st,fun k h k' => by omega⟩
+    | succ n ih =>
+      let m := a / 1208925819614629174706176
+      let d : ℕ := if Nat.ble 162259276829213363391578010288128 (9*a) then 16 else 8
+      let a' := 9*a/d
+      let b' := (9*b+(d-1))/d
+      let u' := 9*u%16777216
+      change (Nat.ble 8388608 m && Nat.ble m 16777215 &&
+          Nat.beq m (b/1208925819614629174706176) && !(Nat.beq m (rev u)) &&
+          chk A B U n a' b' u') = true at h
+      simp only [Bool.and_eq_true,Bool.not_eq_true',Nat.beq_eq,Nat.ble_eq] at h
+      obtain ⟨⟨⟨⟨ml,mu⟩,mb⟩,ne⟩,next⟩ := h
+      obtain ⟨i,l,r,e⟩ := st
+      have stop : ¬ IsBinPal (X t) := by
+        apply interval_exclude _ _ _ _ m l r ml mu rfl mb.symm
+        rw [e,rev_fast f table u (by rw [←e]; exact Nat.mod_lt _ (by decide))]
+        intro eq
+        change m=rev u at eq
+        simp [eq] at ne
+      have step : valid (t+1) a' b' u' := by
+        obtain ⟨p,hp,hq⟩ := advance _ _ _ _ d l r (by unfold d;split <;> simp)
+        have exp : X (t+1)=9*X t := by
+          unfold X
+          rw [show 2*(t+1)+1=2+(2*t+1) by omega,pow_add]
+          rfl
+        refine ⟨p,?_⟩
+        rw [exp]
+        exact ⟨hp,hq,by unfold u';rw [←e,Nat.mul_mod_mod]⟩
+      obtain ⟨en,good⟩ := ih _ _ _ _ step next
+      rw [show t+n.succ=t+1+n by omega]
+      refine ⟨en,fun k tk kt => ?_⟩
+      rcases eq_or_lt_of_le tk with rfl|lt
+      · exact stop
+      · exact good k lt kt
+  have sound (L : List (ℕ × ℕ × ℕ)) (t a b u : ℕ) (st : valid t a b u)
+      (h : chain L a b u = true) (low : t ≤ j) (high : j < t+128*L.length) : ¬ IsBinPal (X j) := by
+    induction L generalizing t a b u with
+    | nil => simp at high;omega
+    | cons z l ih =>
+      change (chk z.1 z.2.1 z.2.2 128 a b u && chain l z.1 z.2.1 z.2.2) = true at h
+      obtain ⟨one,rest⟩ := Bool.and_eq_true_iff.mp h
+      obtain ⟨en,good⟩ := run _ _ _ 128 _ _ _ _ st one
+      rw [List.length_cons] at high
+      by_cases lt : j < t+128
+      · exact good j low lt
+      exact ih _ _ _ _ en rest (by omega) (by omega)
+  let cert : List (ℕ × ℕ × ℕ) := [
+    (17329040674778460865890030561200,17329040674778460865890030561354,8065795),
+    (14575970804952391417046461542711,14575970804952391417046461542960,2748163),
+    (12260281967948038049470915247961,12260281967948038049470915248275,8964867),
+    (10312487308393917958406201179589,10312487308393917958406201179938,9938691),
+    (17348278736787427849769086994967,17348278736787427849769086995696,5669635),
+    (14592152510301764508603968420304,14592152510301764508603968421027,12934915),
+    (12273892880933549838017202637942,12273892880933549838017202638646,14957315),
+    (10323935851566554000585458205710,10323935851566554000585458206381,11736835),
+    (17367538156183500487162962893562,17367538156183500487162962894833,3273475),
+    (14608352179983772306271091791142,14608352179983772306271091792327,6344451),
+    (12287518904252803011082304879738,12287518904252803011082304880839,4172547),
+    (10335397104489695047190880242447,10335397104489695047190880243456,13534979),
+    (17386818956676862463316366591242,17386818956676862463316366593069,877315),
+    (14624569833941754528742536601816,14624569833941754528742536603464,16531203),
+    (12301160054680732947289410675900,12301160054680732947289410677387,10164995),
+    (10346871081273237480983452583005,10346871081273237480983452584344,15333123),
+    (17406121162004019635170713251675,17406121162004019635170713254068,15258371),
+    (14640805492141191255127335688713,14640805492141191255127335690839,9940739),
+    (12314816349010897940001591908272,12314816349010897940001591910161,16157443),
+    (10358357796042741971434891842269,10358357796042741971434891843939,354051),
+    (17425444795927829253268603916402,17425444795927829253268603919342,12862211),
+    (14657059174569727504360632892389,14657059174569727504360632894981,3350275),
+    (12328487804055499871795092573124,12328487804055499871795092575407,5372675),
+    (10369857262939450864641186057531,10369857262939450864641186059536,2152195),
+    (17444789882237529216099385449671,17444789882237529216099385453177,10466051),
+    (14673330901237197841902622853110,14673330901237197841902622856181,13537027),
+    (12342174436645404911884655662262,12342174436645404911884655664946,11365123),
+    (10381369496120305592541775608840,10381369496120305592541775611180,3950339),
+    (17464156444748767356921806271700,17464156444748767356921806275770,8069891),
+    (14689620692175651013754940682836,14689620692175651013754940686377,6946563),
+    (12355876263630164236526368496430,12355876263630164236526368499510,580355),
+    (10392894509757964101465807369477,10392894509757964101465807372153,5748483),
+    (17483544507303630763099822754338,17483544507303630763099822758985,5673731),
+    (14705928567439374607824828339268,14705928567439374607824828343302,356099),
+    (12369593301878034772423535304723,12369593301878034772423535308207,6572803),
+    (10404432318040818300026918290766,10404432318040818300026918293779,7546627),
+    (17502954093770675127987651180491,17502954093770675127987651185700,3277571),
+    (14722254547104919742667438195285,14722254547104919742667438199784,10542851),
+    (12383325568275999963161114162705,12383325568275999963161114166588,12565251),
+    (10415982935173011526388028445041,10415982935173011526388028448398,9344771),
+    (17522385228044954135400200239296,17522385228044954135400200245078,881411),
+    (14738598651271125783636668002092,14738598651271125783636668007086,3952387),
+    (12397073079729790558694283752272,12397073079729790558694283756569,1780483),
+    (10427546375374456034917647397189,10427546375374456034917647400887,11142915),
+    (17541837934048048876705059145300,17541837934048048876705059151670,15262467),
+    (14754960900059145086474955187339,14754960900059145086474955192814,14139139),
+    (12410835853163905427916733788207,12410835853163905427916733792918,7772931),
+    (10439122652880850502259221647821,10439122652880850502259221651867,12941059),
+    (17561312235728097300572256629743,17561312235728097300572256636698,12866307),
+    (14771341313612467768372492208739,14771341313612467768372492214716,7548675),
+    (12424613905521632394334301369566,12424613905521632394334301374688,13765379),
+    (10450711781943697552835074790467,10450711781943697552835074794859,14739203),
+    (17580808157059823695418046257035,17580808157059823695418046264559,10470147),
+    (14787739912096946506526358502050,14787739912096946506526358508502,958211),
+    (12438407253765069094869603959110,12438407253765069094869603964640,2980611),
+    (10462313776830321303806515951091,10462313776830321303806515955827,16537347),
+    (17600325722044568204579013769034,17600325722044568204579013777141,8073987),
+    (14804156715700821364230098416429,14804156715700821364230098423357,11144963),
+    (12452215914875143861823348170305,12452215914875143861823348176235,8973059),
+    (10473928651823884929511716030513,10473928651823884929511716035589,1558275),
+    (17619864954710316374252842453803,17619864954710316374252842462482,5677827),
+    (14820591744634744644524308423476,14820591744634744644524308430901,4554499),
+    (12466039905851636628018022049464,12466039905851636628018022055811,14965507),
+    (10485556421223408245402975249387,10485556421223408245402975254812,3356419),
+    (17639425879111728734242112874327,17639425879111728734242112883605,3281667),
+    (14837045019131805771438830816266,14837045019131805771438830824187,14741251),
+    (12479879243713199855149707080718,12479879243713199855149707087485,4180739),
+    (10497197099343785311505029501125,10497197099343785311505029506898,5154563),
+    (17659008519330170411537553676690,17659008519330170411537553686552,885507),
+    (14853516559447556198857185082329,14853516559447556198857185090743,8150787),
+    (12493733945497379485373774712201,12493733945497379485373774719380,10173187),
+    (10508850700515802055416067050009,10508850700515802055416067056131,6952707),
+    (17678612899473740776777200625150,17678612899473740776777200635585,15266563),
+    (14870006385860034347033902140555,14870006385860034347033902149457,1560323),
+    (12507604028260635916150260805713,12507604028260635916150260813301,16165635),
+    (10520517239086153914873151171229,10520517239086153914873151177701,8750851),
+    (17698239043677303123617961485432,17698239043677303123617961496463,12870403),
+    (14886514518669790566795460675149,14886514518669790566795460684548,11747075),
+    (12521489509078364998374740046478,12521489509078364998374740054487,5380867),
+    (10532196729417463499903768414751,10532196729417463499903768421570,10548995),
+    (17717886976102514381056124895698,17717886976102514381056124907315,10474243),
+    (14903040978199912131455558880872,14903040978199912131455558890759,5156611),
+    (12535390405044919057820551016589,12535390405044919057820551025009,11373315),
+    (10543889185888298274585246287609,10543889185888298274585246294776,12347139),
+    (17737556720937854858733391927741,17737556720937854858733391939940,8078083),
+    (14919585784796048256475489052942,14919585784796048256475489063321,15343363),
+    (12549306733273627939918251334024,12549306733273627939918251342854,588547),
+    (10555594622893188258433808288285,10555594622893188258433808295794,14145283),
+    (17757248302398658025265049649749,17757248302398658025265049662524,5681923),
+    (14936148958826435146900416611781,14936148958826435146900416622649,8752899),
+    (12563238510896820077898210989694,12563238510896820077898210998936,6580995),
+    (10567313054842643747445058392733,10567313054842643747445058400591,15943427),
+    (17776961744727140319626946654826,17776961744727140319626946668185,3285763),
+    (14952730520681921072602399347469,14952730520681921072602399358826,2162435),
+    (12577185755065843584322280776994,12577185755065843584322280786645,12573443),
+    (10579044496163173054807711284482,10579044496163173054807711292682,964355),
+    (17796697072192430995637971218522,17796697072192430995637971232455,889603),
+    (14969330490775991471361016901797,14969330490775991471361016913636,12349187),
+    (12591148482951087366030501502714,12591148482951087366030501512781,1788675),
+    (10590788961297300271312408840861,10590788961297300271312408849415,2762499),
+    (17816454309090601999574773491942,17816454309090601999574773506464,15270659),
+    (14985948889544794079812514776156,14985948889544794079812514788495,5758723),
+    (12605126711742002262528848494222,12605126711742002262528848504702,7781123),
+    (10602546464703583045477487633923,10602546464703583045477487642822,4560643),
+    (17836233479744697880955513926194,17836233479744697880955513941305,12874499),
+    (15002585737447164092298401462757,15002585737447164092298401475594,15945475),
+    (12619120458647122207844034775917,12619120458647122207844034786818,13773571),
+    (10614317020856630383413586478027,10614317020856630383413586487283,6358787),
+    (17856034608504765736529460958129,17856034608504765736529460973842,10478339),
+    (15019241054964649347644471643220,15019241054964649347644471656563,9355011),
+    (12633129740894085415871425178424,12633129740894085415871425189750,2988803),
+    (10626100644247120468449007356655,10626100644247120468449007366271,8156931),
+    (17875857719747885187509301866824,17875857719747885187509301883152,8082179),
+    (15035914862601535543901262783750,15035914862601535543901262797601,2764547),
+    (12647154575729655589242142565795,12647154575729655589242142577544,8981251),
+    (10637897349381818500537767388036,10637897349381818500537767398008,9955075),
+    (17895702837878198390083071635314,17895702837878198390083071652231,5686019),
+    (15052607180884871481076986879227,15052607180884871481076986893582,12951299),
+    (12661194980419743151735476320813,12661194980419743151735476332997,14973699),
+    (10649707150783594555472303843938,10649707150783594555472303854280,11753219),
+    (17915569987326940079242645622238,17915569987326940079242645639785,3289859),
+    (15069318030364494331894013560071,15069318030364494331894013574953,6360835),
+    (12675250972249426504262732214767,12675250972249426504262732227385,4188931),
+    (10661530062991441463922818617138,10661530062991441463922818627842,13551363),
+    (17935459192552467645965782864526,17935459192552467645965782882685,893699),
+    (15086047431613054940600015275351,15086047431613054940600015290752,16547587),
+    (12689322568522973304448691806750,12689322568522973304448691819807,10181379),
+    (10673366100560492710325272941636,10673366100560492710325272952701,15349507),
+    (17955370478040291247788747892671,17955370478040291247788747911430,15274755),
+    (15102795405226043149864919803411,15102795405226043149864919819311,9957123),
+    (12703409786563861769836878568596,12703409786563861769836878582072,16173827),
+    (10685215278062040351640067605301,10685215278062040351640067616722,370435),
+    (17975303868303103952806580048124,17975303868303103952806580067492,12878595),
+    (15119561971821813155794849917841,15119561971821813155794849934261,3366659),
+    (12717512643714802004744857014467,12717512643714802004744857028381,5389059),
+    (10697077610083552956003468357321,10697077610083552956003468369115,2168579),
+    (17995259387880811917138120444411,17995259387880811917138120464400,10482435),
+    (15136347152041608891094264651332,15136347152041608891094264668272,13553411),
+    (12731631157337757350795820230047,12731631157337757350795820244398,11381507),
+    (10708953111228693561293860702730,10708953111228693561293860714892,3966723),
+    (18015237061340564595892947911987,18015237061340564595892947932599,8086275),
+    (15153150966549589436407551252715,15153150966549589436407551270179,6962947),
+    (12745765344813965761152750343327,12745765344813965761152750358119,596739),
+    (10720841796117337653634942793173,10720841796117337653634942805705,5764867),
+    (18035236913276784987677416510877,18035236913276784987677416532106,5690115),
+    (15169973436032854459871351624508,15169973436032854459871351642497,372483),
+    (12759915223543961198481465659800,12759915223543961198481465675037,6589187),
+    (10732743679385591165857989667643,10732743679385591165857989680546,7563011),
+    (18055258968311199912677028485086,18055258968311199912677028506933,3293955),
+    (15186814581201469684908941758123,15186814581201469684908941776624,10559235),
+    (12774080810947595056668897397067,12774080810947595056668897412730,12581635),
+    (10744658775685808495945346668209,10744658775685808495945346681475,9361155),
+    (18075303251092870324352417868426,18075303251092870324352417890892,897795),
+    (15203674422788492386298017452724,15203674422788492386298017471749,3968771),
+    (12788262124464057606322968198756,12788262124464057606322968214856,1796867),
+    (10756587099686610545477334454597,10756587099686610545477334468220,11159299),
+    (18095369786298221654786261332839,18095369786298221654786261355905,15278851),
+    (15220552981549996914543274410900,15220552981549996914543274430415,14155523),
+    (12802459181551899464080473885366,12802459181551899464080473901889,7789315),
+    (10768528666072902778104772667674,10768528666072902778104772681661,12957443),
+    (18115458598631074193718474297817,18115458598631074193718474321486,12882691),
+    (15237450278265100248585205650043,15237450278265100248585205670072,7565059),
+    (12816671999689053085749399209183,12816671999689053085749399226129,13781763),
+    (10780483489545893298069353945277,10780483489545893298069353959622,14755587),
+    (18135569712822673501307091793248,18135569712822673501307091817533,10486531),
+    (15254366333735987576876574053416,15254366333735987576876574073965,974595),
+    (12830900596372854283312127723211,12830900596372854283312127740596,2996995),
+    (10792451584823110948794124674577,10792451584823110948794124689289,16553731),
+    (18155703153631720854652275087294,18155703153631720854652275112187,8090371),
+    (15271301168787937906858052807689,15271301168787937906858052828759,11161347),
+    (12845144989120063765816035249094,12845144989120063765816035266922,8989443),
+    (10804432966638423431566353573668,10804432966638423431566353588749,1574659),
+    (18175858945844403728120926656582,18175858945844403728120926682095,5694211),
+    (15288254804269349702864561435959,15288254804269349702864561457537,4570883),
+    (12859405195466888704177985836221,12859405195466888704177985854478,14981891),
+    (10816427649742055444335093930209,10816427649742055444335093945651,3372803),
+    (18196037114274426307509437687883,18196037114274426307509437714005,3298051),
+    (15305227261051766552493860136337,15305227261051766552493860158430,14757635),
+    (12873681232969004319929278545033,12873681232969004319929278563717,4197123),
+    (10828435648900606840645770088595,10828435648900606840645770104398,5170947),
+    (18216237683763040038082133958318,18216237683763040038082133985044,901891),
+    (15322218560029902861469000175915,15322218560029902861469000198525,8167171),
+    (12887973119201575497927622860424,12887973119201575497927622879543,10189571),
+    (10840456978897070808734143567457,10840456978897070808734143583629,6969091),
+    (18236460679179074206523027645379,18236460679179074206523027672729,15282947),
+    (15339228722121669577026263168180,15339228722121669577026263191312,1576707),
+    (12902280871759278423062750046373,12902280871759278423062750065938,16182019),
+    (10852491654530852070802039007322,10852491654530852070802039023865,8767235),
+    (18256706125418966556838524368623,18256706125418966556838524396611,12886787),
+    (15356257768268199939860257180215,15356257768268199939860257203885,11763459),
+    (12916604508256322240982297292112,12916604508256322240982297312128,5397251),
+    (10864539690617785102497234994238,10864539690617785102497235011166,10565379),
+    (18276974047406793940248776561644,18276974047406793940248776590282,10490627),
+    (15373305719433875264657872771983,15373305719433875264657872796193,5172995),
+    (12930944046326470742864631070771,12930944046326470742864631091233,11389699),
+    (10876601101990152372619949678126,10876601101990152372619949695433,12363523),
+    (18297264470094302999105416116314,18297264470094302999105416145582,8094467),
+    (15390372596606350749252837266056,15390372596606350749252837290796,15359747),
+    (12945299503623064074265305735871,12945299503623064074265305756782,604931),
+    (10888675903496702603078376005631,10888675903496702603078376023305,14161667),
+    (18317577418460940884873441130875,18317577418460940884873441160757,5698307),
+    (15407458420796581312432640780483,15407458420796581312432640805748,8769283),
+    (12959670897819040468063883017864,12959670897819040468063883039221,6597379),
+    (10900764110002669049115746315815,10900764110002669049115746333860,15959811),
+    (18337912917513886010215073529888,18337912917513886010215073560391,3302147),
+    (15424563213038847460429642831691,15424563213038847460429642857474,2178819),
+    (12974058246606958001537867752779,12974058246606958001537867774572,12589827),
+    (10912865736389787799831431003079,10912865736389787799831431021501,980739),
+    (18358270992288078835213446306710,18358270992288078835213446337847,905987),
+    (15441686994390781182128203626844,15441686994390781182128203653157,12365571),
+    (12988461567699016377590544877746,12988461567699016377590544899989,1805059),
+    (10924980797556316099018600935669,10924980797556316099018600954464,2778883),
+    (18378651667846252687774021168396,18378651667846252687774021200162,15287043),
+    (15458829785933391873019719517645,15458829785933391873019719544490,5775107),
+    (13002880878827078730159532464139,13002880878827078730159532486823,7797507),
+    (10937109308417050686341008329783,10937109308417050686341008348948,4577027),
+    (18399054969278964618241679439300,18399054969278964618241679471686,12890883),
+    (15475991608771092287937477478649,15475991608771092287937477506005,15961859),
+    (13017316197742693453832895327521,13017316197742693453832895350635,13789955),
+    (10949251283903346158871465818628,10949251283903346158871465838162,6375171),
+    (18419480921704626288271471202174,18419480921704626288271471235186,10494723),
+    (15493172484031724522603278904083,15493172484031724522603278931983,9371395),
+    (13031767542217116057699693555673,13031767542217116057699693579248,3005187),
+    (10961406738963133353014628522927,10961406738963133353014628542843,8173315),
+    (18439929550269534893991049825144,18439929550269534893991049858794,8098563),
+    (15510372432866586024017818487225,15510372432866586024017818515654,2780931),
+    (13046234930041331043461870130877,13046234930041331043461870154889,8997635),
+    (10973575688560937746836709024698,10973575688560937746836709044985,9971459),
+    (18460400880147904123492861239381,18460400880147904123492861273667,5702403),
+    (15527591476450455629726839455521,15527591476450455629726839484498,12967683),
+    (13060718379026073807834411690322,13060718379026073807834411714797,14990083),
+    (10985758147677897882824780268432,10985758147677897882824780289093,11769603),
+    (18480894936541895148694199595250,18480894936541895148694199630150,3306243),
+    (15544829635981619635995121983862,15544829635981619635995122013334,6377219),
+    (13075217907001852569260746370216,13075217907001852569260746395113,4205315),
+    (10997954131311783811098346565227,10997954131311783811098346586260,13567747),
+    (18501411744681647651603283235087,18501411744681647651603283270617,910083),
+    (15562086932681897894920397196289,15562086932681897894920397226300,16563971),
+    (13089733531818970318970372612974,13089733531818970318970372638322,10197763),
+    (11010163654477015553095888053687,11010163654477015553095888075094,15365891),
+    (18521951329825310885029547277857,18521951329825310885029547314022,15291139),
+    (15579363387796669940519314794889,15579363387796669940519314825440,9973507),
+    (13104265271347546796405742785100,13104265271347546796405742810894,16190211),
+    (11022386732204681585759109178132,11022386732204681585759109199909,386819),
+    (18542513717259074767776391514696,18542513717259074767776391551485,12894979),
+    (15596659022594901143817628021008,15596659022594901143817628052077,3383043),
+    (13118813143477540489045455453574,13118813143477540489045455479816,5405443),
+    (11034623379542557346237646979410,11034623379542557346237647001576,2184963),
+    (18563098932297201014354664766053,18563098932297201014354664803490,10498819),
+    (15613973858369168896976795361850,15613973858369168896976795393474,13569795),
+    (13133377166118770656650840203368,13133377166118770656650840230069,11397891),
+    (11046873611555123757137020256226,11046873611555123757137020278775,3983107),
+    (18583707000282054299255209349147,18583707000282054299255209387236,8102659),
+    (15631307916435688826489234161651,15631307916435688826489234193818,6979331),
+    (13147957357200939379963048945752,13147957357200939379963048972917,613123),
+    (11059137443323585772332625945333,11059137443323585772332625968267,5781251),
+    (18604337946584133455818831849942,18604337946584133455818831888674,5706499),
+    (15648661218134341035474497082785,15648661218134341035474497115486,388867),
+    (13162553734673653633877797768398,13162553734673653633877797796011,6605571),
+    (11071414889945890943372614388190,11071414889945890943372614411512,7579395),
+    (18624991796602102709742108986802,18624991796602102709742109026192,3310339),
+    (15666033784828696375108678188536,15666033784828696375108678221800,10575619),
+    (13177166316506447385124933512102,13177166316506447385124933540186,12598019),
+    (11083705966536748006492500498024,11083705966536748006492500521738,9377539),
+    (18645668575762822947257479992734,18645668575762822947257480032785,914179),
+    (15683425637906042745219391284804,15683425637906042745219391318628,3985155),
+    (13191795120688803714480029427231,13191795120688803714480029455788,1813251),
+    (11096010688227645490264393216655,11096010688227645490264393240763,11175683),
+    (18666368309521383018026119630678,18666368309521383018026119671374,15295235),
+    (15700836798777411424078699063707,15700836798777411424078699098072,14171907),
+    (13206440165230176963535244464012,13206440165230176963535244493022,7805699),
+    (11108329070166870343903751053493,11108329070166870343903751077982,12973827),
+    (18687091023361131072782128691090,18687091023361131072782128732443,12899075),
+    (15718267288877603427426407537425,15718267288877603427426407572334,7581443),
+    (13221101468160014906056710985443,13221101468160014906056711014909,13798147),
+    (11120661127519526586256596930347,11120661127519526586256596955224,14771971),
+    (18707836742793705935766621602962,18707836742793705935766621644955,10502915),
+    (15735717129665215896756176236210,15735717129665215896756176271659,990979),
+    (13235779047527780943955745960413,13235779047527780943955745990335,3013379),
+    (11133006875467553975490151015631,11133006875467553975490151040885,16570115),
+    (18728605493359068511990333619380,18728605493359068511990333662007,8106755),
+    (15753186342622668516896930669455,15753186342622668516896930705440,11177731),
+    (13250472921402976327901210996041,13250472921402976327901211026411,9005827),
+    (11145366329209746699509865719080,11145366329209746699509865744715,1591043),
+    (18749397300625533229363412915969,18749397300625533229363412959250,5710595),
+    (15770674949256229962922099614439,15770674949256229962922099650966,4587267),
+    (13265183107875162402600376904326,13265183107875162402600376935154,14998275),
+    (11157739503961772087125872534603,11157739503961772087125872560623,3389187),
+    (18770212190189799515731105865197,18770212190189799515731105909119,3314435),
+    (15788182971096044376419235902329,15788182971096044376419235939393,14774019),
+    (13279909625053982876775678867122,13279909625053982876775678898412,4213507),
+    (11170126414956189339991875963079,11170126414956189339991875989480,5187331),
+    (18791050187676983310854086722028,18791050187676983310854086766588,918275),
+    (15805710429696157871152615516759,15805710429696157871152615554375,8183555),
+    (13294652491069186117864778666704,13294652491069186117864778698451,10205955),
+    (11182527077442468285339555320080,11182527077442468285339555346873,6985475),
+    (18811911318740648613372225976949,18811911318740648613372226022186,15299331),
+    (15823257346634545068151446005736,15823257346634545068151446043913,1593091),
+    (13309411724070647471471380885853,13309411724070647471471380918077,16198403),
+    (11194941506687008149531560834538,11194941506687008149531560861731,8783619),
+    (18832795609062839062790634699875,18832795609062839062790634745773,12903171),
+    (15840823743513135660256351433229,15840823743513135660256351471973,11779843),
+    (13324187342228391605594280451759,13324187342228391605594280484453,5413635),
+    (11207369717973156352456216074075,11207369717973156352456216101669,10581763),
+    (18853703084354109556526865314358,18853703084354109556526865360932,10507011),
+    (15858409641957841006156837363114,15858409641957841006156837402417,5189379),
+    (13338979363732614879662149402825,13338979363732614879662149435998,11406083),
+    (11219811726601227322787064391072,11219811726601227322787064419064,12379907),
+    (18874633770353557902058192405517,18874633770353557902058192452766,8110851),
+    (15876015063618580753952475673890,15876015063618580753952475713758,15376131),
+    (13353787806793707738401601295210,13353787806793707738401601328859,621315),
+    (11232267547888521334130422769733,11232267547888521334130422798131,14178051),
+    (18895587692828856504207940376016,18895587692828856504207940423933,5714691),
+    (15893640030169309494270585349542,15893640030169309494270585389982,8785667),
+    (13368612689642277130566102238399,13368612689642277130566102272526,6613763),
+    (11244737197169343362084132170044,11244737197169343362084132198837,15976195),
+    (18916564877576284087609868024390,18916564877576284087609868072988,3318531),
+    (15911284563308043442973221778433,15911284563308043442973221819440,2195203),
+    (13383454030529168952553328155084,13383454030529168952553328189684,12606211),
+    (11257220689795021962230719207765,11257220689795021962230719236966,997123),
+    (18937565350420757454389663427602,18937565350420757454389663476884,922371),
+    (15928948684756887153486323519621,15928948684756887153486323561205,12381955),
+    (13398311847725490516938598500642,13398311847725490516938598535729,1821443),
+    (11269718041133928169088209782141,11269718041133928169088209811743,2795267),
+    (18958589137215863277102645864918,18958589137215863277102645914868,15303427),
+    (15946632416262060258783901963628,15946632416262060258783902005770,5791491),
+    (13413186159522633045952047351646,13413186159522633045952047387202,7813891),
+    (11282229266571494416041861063747,11282229266571494416041861093740,4593411),
+    (18979636263843889926966814924357,18979636263843889926966814974976,12907267),
+    (15964335779593924243060195822674,15964335779593924243060195865376,15978243),
+    (13428076984232294189927223480805,13428076984232294189927223516837,13806339),
+    (11294754381510233476280104084366,11294754381510233476280104114763,6391555),
+    (19000706756215859337430430384754,19000706756215859337430430436048,10511107),
+    (15982058796547009243122748934563,15982058796547009243122748977835,9387779),
+    (13442984340186500570748841778257,13442984340186500570748841814766,3021571),
+    (11307293401369757424758015029239,11307293401369757424758015060047,8189699),
+    (19021800640271558903113349966675,19021800640271558903113350018654,8114947),
+    (15999801488940040879539406453229,15999801488940040879539406497078,2797315),
+    (13457908245737630350327439155117,13457908245737630350327439192108,9014019),
+    (11319846341586796621211659218531,11319846341586796621211659249742,9987843),
+    (19042917941979573414161395593828,19042917941979573414161395646490,5718787),
+    (16017563878615967117572261129127,16017563878615967117572261173545,12984067),
+    (13472848719258435824128718875891,13472848719258435824128718913366,15006467),
+    (11332413217615218714246677680780,11332413217615218714246677712395,11785987),
+    (19064058687337317026053062403498,19064058687337317026053062456846,3322627),
+    (16035345987441985157931618053110,16035345987441985157931618098109,6393603),
+    (13487805779142066039785398111115,13487805779142066039785398149074,4221699),
+    (11344994044926047666524512165458,11344994044926047666524512197480,13584131),
+    (19085222902371065264897928389853,19085222902371065264897928443871,926467),
+    (16053147837309568357383082948971,16053147837309568357383082994531,16580355),
+    (13502779443802089440819404380387,13502779443802089440819404418817,10214147),
+    (11357588839007482801069690414887,11357588839007482801069690447298,15382275),
+    (19106410613135987068266166257364,19106410613135987068266166312057,15307523),
+    (16070969450134493179240915851372,16070969450134493179240915897510,9989891),
+    (13517769731672516535502297469273,13517769731672516535502297508189,16206595),
+    (11370197615364917868721619517776,11370197615364917868721619550602,403203),
+    (19127621845716176861588602804026,19127621845716176861588602859411,12911363),
+    (16088810847856866173780828799342,16088810847856866173780828846049,3399427),
+    (13532776661207822590881824351227,13532776661207822590881824390625,5421827),
+    (11382820389520960136754361197849,11382820389520960136754361231080,2201347),
+    (19148856626224686670166814944781,19148856626224686670166815000839,10515203),
+    (16106672052441150988605443008776,16106672052441150988605443056062,13586179),
+    (13547800250882970352002545627351,13547800250882970352002545667222,11414275),
+    (11395457177015449498687888950312,11395457177015449498687888983942,3999491),
+    (19170114980803558266832795324575,19170114980803558266832795381308,8119043),
+    (16124553085876195408995657862000,16124553085876195408995657909845,6995715),
+    (13562840519193432786348503013231,13562840519193432786348503053590,629507),
+    (11408107993405477605314353028135,11408107993405477605314353062174,5797635),
+    (19191396935623855355297764359035,19191396935623855355297764416448,5722883),
+    (16142453970175258428281220968241,16142453970175258428281221016672,405251),
+    (13577897484655215853535928453074,13577897484655215853535928493924,6621955),
+    (11420772854265407016962905397665,11420772854265407016962905432117,7595779),
+    (19212702516885695789229749477059,19212702516885695789229749535168,3326723),
+    (16160374727376037348263825505169,16160374727376037348263825554177,10592003),
+    (13592971165804881300284026526023,13592971165804881300284026567358,12614403),
+    (11433451775186890377026662929562,11433451775186890377026662964425,9393923),
+    (19234031750818283827099596325312,19234031750818283827099596384132,930563),
+    (16178315379540694909726098049007,16178315379540694909726098098617,4001539),
+    (13608061581199569480691892929819,13608061581199569480691892971664,1829635),
+    (11446144771778889606775413267148,11446144771778889606775413302439,11192067),
+    (19255384663679942422835120729024,19255384663679942422835120788549,15311619),
+    (16196275948755886453059877139832,16196275948755886453059877190020,14188291),
+    (13623168749417022201849662980982,13623168749417022201849663023303,7822083),
+    (11458851859667695121477694018786,11458851859667695121477694054474,12990211),
+    (19276761281758145552323154286509,19276761281758145552323154346703,12915459),
+    (16214256457132787109047219907757,16214256457132787109047219958524,7597827),
+    (13638292689055605594812015259361,13638292689055605594812015302178,13814531),
+    (11471573054496945067855902154744,11471573054496945067855902190849,14788355),
+    (19298161631369550575799280607305,19298161631369550575799280668202,10519299),
+    (16232256926807119019827611207220,16232256926807119019827611258582,1007363),
+    (13653433418734333010962186748926,13653433418734333010962186792242,3029763),
+    (11484308371927644582898116752292,11484308371927644582898116788819,16586499),
+    (19319585738860030636165103384833,19319585738860030636165103446437,8123139),
+    (16250277379939178590084886868241,16250277379939178590084886920190,11194115),
+    (13668590957092887943794687084156,13668590957092887943794687127965,9022211),
+    (11497057827638185074050344524615,11497057827638185074050344561557,1607427),
+    (19341033630604707093272931724614,19341033630604707093272931786918,5726979),
+    (16268317838713863768487419876919,16268317838713863768487419929457,4603651),
+    (13683765322791646976144930804724,13683765322791646976144930849026,15014659),
+    (11509821437324363520812923890508,11509821437324363520812923927865,3405571),
+    (19362505333007981994217812428567,19362505333007981994217812491574,3330819),
+    (16286378325340701359415155542443,16286378325340701359415155595578,14790403),
+    (13698956534511702752894037848547,13698956534511702752894037893345,4229891),
+    (11522599216699401797764849692707,11522599216699401797764849730477,5203715),
+    (19384000872503570579676883264413,19384000872503570579676883328109,934659),
+    (16304458862053874365007118993411,16304458862053874365007119047116,8199939),
+    (13714164610954886979177083875648,13714164610954886979177083920935,10222339),
+    (11535391181493966019039807051985,11535391181493966019039807090166,7001859),
+    (19405520275554533826336065626599,19405520275554533826336065690983,15315715),
+    (16322559471112249357563055673917,16322559471112249357563055728200,1609475),
+    (13729389570843793444123113412499,13729389570843793444123113458274,16214787),
+    (11548197347456185904277729253795,11548197347456185904277729292388,8800003),
+    (19427063568653311025444159422669,19427063568653311025444159487747,12919555),
+    (16340680174799403882332902878851,16340680174799403882332902933719,11796227),
+    (13744631432921801070155260238544,13744631432921801070155260284798,5430019),
+    (11561017730351674166075721002240,11561017730351674166075721041242,10598147),
+    (19448630778321752397534447494650,19448630778321752397534447560403,10523395),
+    (16358820995423653890727827777700,16358820995423653890727827833141,5205763),
+    (13759890215953096987879350903484,13759890215953096987879350950233,11422467),
+    (11573852345963545918962214844136,11573852345963545918962214883552,12396291),
+    (19470221931111151743353961411091,19470221931111151743353961477558,8127235),
+    (16376981955318081203986604828395,16376981955318081203986604884432,15392515),
+    (13775165938722699636589398765854,13775165938722699636589398813098,637699),
+    (11586701210092438109918255063077,11586701210092438109918255102906,14194435),
+    (19491837053602279131040605040564,19491837053602279131040605107720,5731075),
+    (16395163076840561007331142976259,16395163076840561007331143032881,8802051),
+    (13790458620036481890418427480195,13790458620036481890418427527943,6630147),
+    (11599564338556528970469829869865,11599564338556528970469829910123,15992579),
+    (19513476172405413619588376941441,19513476172405413619588377009327,3334915),
+    (16413364382373789374645010567549,16413364382373789374645010624780,2211587),
+    (13805768278721194210163094431994,13805768278721194210163094480243,12622595),
+    (11612441747191557490375199271898,11612441747191557490375199312573,1013507),
+    (19535139314160376018640977277713,19535139314160376018640977346282,938755),
+    (16431585894325310823708843484650,16431585894325310823708843542465,12398339),
+    (13821094933624487820810616226421,13821094933624487820810616275166,1837827),
+    (11625333451850842912931192589245,11625333451850842912931192630343,2811651),
+    (19556826505536561684654129693329,19556826505536561684654129762616,15319811),
+    (16449827635127545902026559627674,16449827635127545902026559686078,5807875),
+    (13836438603614937914796529979031,13836438603614937914796530028267,7830275),
+    (11638239468405304251922476200718,11638239468405304251922476242227,4609795),
+    (19578537773232973353466993352097,19578537773232973353466993422088,12923651),
+    (16468089627237818803276340527960,16468089627237818803276340586966,15994627),
+    (13851799307582066881021855833465,13851799307582066881021855883208,13822723),
+    (11651159812743479830237818747109,11651159812743479830237818789047,6407939),
+    (19600273143978254009323085171858,19600273143978254009323085242566,10527491),
+    (16486371893138385014420378580618,16486371893138385014420378640223,9404163),
+    (13867177064436367559658257843712,13867177064436367559658257893963,3037955),
+    (11664094500771546840177407693603,11664094500771546840177407735972,8206083),
+    (19622032644530719790381177155841,19622032644530719790381177227284,8131331),
+    (16504674455336458993507426127343,16504674455336458993507426187563,2813699),
+    (13882571893109326522769832105807,13882571893109326522769832156576,9030403),
+    (11677043548413340925475297856587,11677043548413340925475297899393,10004227),
+    (19643816301678392930756678645698,19643816301678392930756678717870,5735171),
+    (16522997336364241878202220406411,16522997336364241878202220467255,13000451),
+    (13897983812553447380780182806659,13897983812553447380780182857951,15022851),
+    (11690006971610375785061099233782,11690006971610375785061099277020,11802371),
+    (19665624142239034739134058293811,19665624142239034739134058366702,3339011),
+    (16541340558778949225075896214517,16541340558778949225075896275969,6409987),
+    (13913412841742274114813478675768,13913412841742274114813478727572,4238083),
+    (11702984786321862798585038239609,11702984786321862798585038283275,13600515),
+    (19687456193060178613990905574759,19687456193060178613990905648379,942851),
+    (16559704145162838779691535994753,16559704145162838779691536056806,16596739),
+    (13928858999670414434938214178712,13928858999670414434938214231011,10230531),
+    (11715977008524730673730553240474,11715977008524730673730553284562,15398659),
+    (19709312481019163095474276728154,19709312481019163095474276802471,15323907),
+    (16578088118123238277519044976846,16578088118123238277519045039494,10006275),
+    (13944322305353563164342431680225,13944322305353563164342431733033,16222979),
+    (11728983654213645115338612107203,11728983654213645115338612151721,419587),
+    (19731193033023164953970015147528,19731193033023164953970015222576,12927747),
+    (16596492500292573275713576949664,16596492500292573275713577012918,3415811),
+    (13959802777828525649469192728794,13959802777828525649469192782108,5438211),
+    (11742004739401028516367966354234,11742004739401028516367966399168,2217731),
+    (19753097876009232315405781402888,19753097876009232315405781478648,10531587),
+    (16614917314328395015791774241896,16614917314328395015791774305747,13602563),
+    (13975300436153241196141118573949,13975300436153241196141118627768,11430659),
+    (11755040280117079670715583317159,11755040280117079670715583362518,4015875),
+    (19775027036944317823328573306550,19775027036944317823328573383019,8135427),
+    (16633362582913408317240123524879,16633362582913408317240123589330,7012099),
+    (13990815299406806531702852022833,13990815299406806531702852077161,645891),
+    (11768090292409793507921524732371,11768090292409793507921524778159,5814019),
+    (19796980542825311837797561705434,19796980542825311837797561782620,5739267),
+    (16651828328755499502089767132260,16651828328755499502089767197320,421635),
+    (14006347386689499293210324772898,14006347386689499293210324827733,6638339),
+    (11781154792344980849782567024126,11781154792344980849782567070345,7612163),
+    (19818958420679075671133113005798,19818958420679075671133113083702,3343107),
+    (16670314574587764350492147713398,16670314574587764350492147779059,10608387),
+    (14021896717122801541695746423832,14021896717122801541695746479176,12630787),
+    (11794233796006288188898885576470,11794233796006288188898885623118,9410307),
+    (19840960697562474860562914809994,19840960697562474860562914888630,946947),
+    (16688821343168536087329902202742,16688821343168536087329902269031,4017923),
+    (14037463309849423302537263473431,14037463309849423302537263529301,1846019),
+    (11807327319495217489178152268743,11807327319495217489178152315836,11208451),
+    (19862987400562412477806166468705,19862987400562412477806166548091,15328003),
+    (16707348657281413399897459294745,16707348657281413399897459361655,14204675),
+    (14053047184033326131962268739583,14053047184033326131962268795983,7838467),
+    (11820435378931146008321422585448,11820435378931146008321422632979,13006595),
+    (19885038556795862475636841826261,19885038556795862475636841906390,12931843),
+    (16725896539735288486685832863280,16725896539735288486685832930810,7614211),
+    (14068648358859746709713373823388,14068648358859746709713373880309,13830915),
+    (11833557990451346142315215672632,11833557990451346142315215720611,14804739),
+    (19907114193409903071467076961662,19907114193409903071467077042536,10535683),
+    (16744465013364375137306142057380,16744465013364375137306142125547,1023747),
+    (14084266853535220457906089437326,14084266853535220457906089494768,3046147),
+    (11846695170211005291954217804891,11846695170211005291954217853298,16602883),
+    (19929214337581750167991781303018,19929214337581750167991781384607,8139523),
+    (16763054101028236843586427139347,16763054101028236843586427208109,11210499),
+    (14099902687287605186107290666848,14099902687287605186107290724795,9038595),
+    (11859846934383245751419066848705,11859846934383245751419066897535,1623811),
+    (19951339016518790810935616118956,19951339016518790810935616201267,5743363),
+    (16781663825611814941876368508587,16781663825611814941876368577957,4620035),
+    (14115555879366104762663576513895,14115555879366104762663576572356,15031043),
+    (11873013299159144618933702459920,11873013299159144618933702509185,3421955),
+    (19973488257458616683943530067553,19973488257458616683943530150598,3347203),
+    (16800294210025456786594554775026,16800294210025456786594554845024,14806787),
+    (14131226449041292812308665387235,14131226449041292812308665446214,4246275),
+    (11886194280747753729526793935056,11886194280747753729526793984762,5220099),
+    (19995662087669057640656087209939,19995662087669057640656087293709,951043),
+    (16818945277204943955052984207749,16818945277204943955052984278348,8216323),
+    (14146914415605136440079000556346,14146914415605136440079000615851,10238723),
+    (11899389895376119609921784848563,11899389895376119609921784898707,7018243),
+    (20017860534448215274010868674430,20017860534448215274010868758951,15332099),
+    (16837617050111520483593522390195,16837617050111520483593522461439,1625859),
+    (14162619798371019981566771973478,14162619798371019981566772033509,16231171),
+    (11912600159289303455580120850277,11912600159289303455580120900862,8816387),
+    (20040083625124496522811274985282,20040083625124496522811275070545,12935939),
+    (16856309551731921135071077461343,16856309551731921135071077533194,11812611),
+    (14178342616673768779539593292469,14178342616673768779539593353020,5446403),
+    (11925825088750401129922254270405,11925825088750401129922254321435,10614531),
+    (20062331387056647315604101950425,20062331387056647315604102036437,10539779),
+    (16875022805078399697718292912575,16875022805078399697718292985061,5222147),
+    (14194082889869672986956105372724,14194082889869672986956105433814,11438851),
+    (11939064700040563185751046481986,11939064700040563185751046533464,12412675),
+    (20084603847633786251907308932767,20084603847633786251907309019526,8143619),
+    (16893756833188757315426596544448,16893756833188757315426596617566,15408899),
+    (14209840637336511396406810052767,14209840637336511396406810114389,654083),
+    (11952319009459014908902216304215,11952319009459014908902216356152,14210819),
+    (20106901034275438320829444311604,20106901034275438320829444399134,5747459),
+    (16912511659126370849478482863091,16912511659126370849478482936843,8818435),
+    (14225615878473575296009470509515,14225615878473575296009470571662,6646531),
+    (11965588033323076384146510093669,11965588033323076384146510146038,16008963),
+    (20129222974431568657122238973316,20129222974431568657122239061581,3351299),
+    (16931287305980221271765944916331,16931287305980221271765944990716,2227971),
+    (14241408632701692351788447087842,14241408632701692351788447150526,12638979),
+    (11978871787968182583368296564201,11978871787968182583368296617031,1029891),
+    (20151569695582616334707924753946,20151569695582616334707924842985,955139),
+    (16950083796864922089530010331401,16950083796864922089530010406444,12414723),
+    (14257218919463250516567370088925,14257218919463250516567370152162,1854211),
+    (11992170289747903476045316801188,11992170289747903476045316854479,2828035),
+    (20173941225239528197722880892110,20173941225239528197722880981914,15336195),
+    (16968901154920747801656375122239,16968901154920747801656375197913,5824259),
+    (14273046758222221965404583646707,14273046758222221965404583710481,7846659),
+    (12005483555033964162054347390032,12005483555033964162054347443770,4626179),
+    (20196337590943792729119257735724,20196337590943792729119257826289,12940035),
+    (16987739403313662386562167682173,16987739403313662386562167758484,16011011),
+    (14288892168464187057600827497943,14288892168464187057600827562251,13839107),
+    (12018811600216265026827562064626,12018811600216265026827562118820,6424323),
+    (20218758820267473956866273184522,20218758820267473956866273275854,10543875),
+    (17006598565235347821708914270280,17006598565235347821708914347246,9420547),
+    (14304755169696358325308656164881,14304755169696358325308656229730,3054339),
+    (12032154441702901918884404797218,12032154441702901918884404851864,8222467),
+    (20241204940813245397792923638431,20241204940813245397792923730525,8147715),
+    (17025478663903232634776816234119,17025478663903232634776816311718,2830083),
+    (14320635781447604488773127818486,14320635781447604488773127883872,9046787),
+    (12045512095920186349763814797298,12045512095920186349763814852401,10020611),
+    (20263675980214424039113897562386,20263675980214424039113897655238,5751555),
+    (17044379722560520486535488189419,17044379722560520486535488267664,13016835),
+    (14336534023268474498233327875807,14336534023268474498233327941735,15039235),
+    (12058884579312665716381671464452,12058884579312665716381671520001,11818755),
+    (10143085983067502178840263084829,10143085983067502178840263131634,3355395),
+    (17063301764476218785446345399588,17063301764476218785446345478463,6426371),
+    (14352449914731221602514325207307,14352449914731221602514325273768,4254467),
+    (12072271908343143545838354947316,12072271908343143545838355003316,13616899),
+    (10154346463134846188499326084478,10154346463134846188499326131666,959235),
+    (17082244812945167334031867661317,17082244812945167334031867740837,16613123),
+    (14368383475429827444339191688207,14368383475429827444339191755210,10246915),
+    (12085674099492699762701345599414,12085674099492699762701345655879,15415043),
+    (10165619444171969881027672007583,10165619444171969881027672055160,15340291),
+    (17101208891288067007047006111802,17101208891288067007047006191982,10022659),
+    (14384334724980026182390748723055,14384334724980026182390748790617,16239363),
+    (12099091169260710978787813291229,12099091169260710978787813348157,435971),
+    (10176904940056988975998214825013,10176904940056988975998214872975,12944131),
+    (17120194022851508461488038523817,17120194022851508461488038604647,3432195),
+    (14400303683019328640152737304092,14400303683019328640152737372193,5454595),
+    (12112523134164870805472175237699,12112523134164870805472175295072,2234115),
+    (10188202964683426165348435158387,10188202964683426165348435206725,10547971),
+    (17139200231008000878474217850066,17139200231008000878474217931517,13618947),
+    (14416290369207046481560141131905,14416290369207046481560141200540,11447043),
+    (12125970010741210188543628730605,12125970010741210188543628788435,4032259),
+    (10199513531960228217633020841403,10199513531960228217633020890127,8151811),
+    (17158227539156000737037598016693,17158227539156000737037598098801,7028483),
+    (14432294803224316413488425331738,14432294803224316413488425400918,662275),
+    (12139431815544117765638692926630,12139431815544117765638692984916,5830403),
+    (10210836655811783101265018102788,10210836655811783101265018151903,5755651),
+    (17177275970719940619856460247977,17177275970719940619856460330732,438019),
+    (14448317004774124415111486339956,14448317004774124415111486409680,6654723),
+    (12152908565146360246273821633663,12152908565146360246273821692411,7628547),
+    (10222172350177937126766573715319,10222172350177937126766573764816,3359491),
+    (17196345549150258050967802529451,17196345549150258050967802612856,10624771),
+    (14464356993581329994158141613007,14464356993581329994158141683280,12647171),
+    (12166400276139102814503176860939,12166400276139102814503176920141,9426691),
+    (10233520629014012108050371857747,10233520629014012108050371907627,963331),
+    (17215436297923424365494394186403,17215436297923424365494394270464,4034307),
+    (14480414789392690470097020926132,14480414789392690470097020996943,1862403),
+    (12179906965131929554226680752249,12179906965131929554226680811911,11224835),
+    (10244881506290822542752892865404,10244881506290822542752892915668,15344387),
+    (17234548240541973611421936967575,17234548240541973611421937052273,14221059),
+    (14496490411976885284279754180255,14496490411976885284279754251603,7854851),
+    (12193428648752863897173491406127,12193428648752863897173491466246,13022979),
+    (10256254995994692811640644499467,10256254995994692811640644550118,12948227),
+    (17253681400534531483461913480257,17253681400534531483461913565602,7630595),
+    (14512583881124540337072383823926,14512583881124540337072383895820,13847299),
+    (12206965343648389093586076002543,12206965343648389093586076063118,14821123),
+    (10267641112127474397110539845898,10267641112127474397110539896929,10552067),
+    (17272835801455844289035743324268,17272835801455844289035743410260,1040131),
+    (14528695216648252352004963222171,14528695216648252352004963294610,3062531),
+    (12220517066483468705630082602187,12220517066483468705630082663221,16619267),
+    (10279039868706563120805619461478,10279039868706563120805619512899,8155907),
+    (17292011466886807946415906815903,17292011466886807946415906902561,11226883),
+    (14544824438382613266969335566096,14544824438382613266969335639105,9054979),
+    (12234083833941567123555239962222,12234083833941567123555240023729,1640195),
+    (10290451279764916400367338917470,10290451279764916400367338969286,5759747),
+    (17311208420434497015059735781830,17311208420434497015059735869137,4636419),
+    (14560971566184234652495121215936,14560971566184234652495121289494,15047427),
+    (12247665662724670104632542720770,12247665662724670104632542782752,3438339),
+    (10301875359351070525345666450018,10301875359351070525345666502236,3363587),
+    (17330426685732193758171610534638,17330426685732193758171610622619,14823171),
+    (14577136619931772157133974706088,14577136619931772157133974780207,4262659),
+    (12261262569553305334893007342464,12261262569553305334893007404908,5236483),
+    (10313312121529157952288259011875,10313312121529157952288259064479,967427),
+    (17349666286439417237529341818721,17349666286439417237529341907354,8232707),
+    (14593319619525949979982206013811,14593319619525949979982206088493,10255107),
+    (12274874571166563013693312288165,12274874571166563013693312351080,7034627),
+    (10324761580378924619030008630978,10324761580378924619030008683981,15348483),
+    (17368927246241952440610556234496,17368927246241952440610556323807,1642243),
+    (14609520584889585370371894102646,14609520584889585370371894177884,16247555),
+    (12288501684322116461133663974054,12288501684322116461133664037442,8832771),
+    (10336223749995747278204274619193,10336223749995747278204274672598,12952323),
+    (17388209588851879440054943414303,17388209588851879440054943504291,11828995),
+    (14625739535967613154760654199190,14625739535967613154760654275008,5462787),
+    (12302143925796242748353258218581,12302143925796242748353258282450,10630915),
+    (10347698644490650849997140837997,10347698644490650849997140891804,10556163),
+    (17407513338007602585498263031162,17407513338007602585498263121814,5238531),
+    (14641976492727110290850253745650,14641976492727110290850253822026,11455235),
+    (12315801312383843350728735040212,12315801312383843350728735104560,12429059),
+    (10359186277990325794166060918063,10359186277990325794166060972274,8160003),
+    (17426838517473879727814049574631,17426838517473879727814049665973,15425283),
+    (14658231475157320448964305491916,14658231475157320448964305568869,670467),
+    (12329473860898464824001052864779,12329473860898464824001052929610,14227203),
+    (10370686664637145501344278045942,10370686664637145501344278100557,5763843),
+    (17446185151041851475798992725069,17446185151041851475798992817086,8834819),
+    (14674504503269678620715299749741,14674504503269678620715299827260,6662915),
+    (12343161588172319503356236428195,12343161588172319503356236493500,16025347),
+    (10382199818589183703652429673637,10382199818589183703652429728652,3367683),
+    (17465553262529070485338011098324,17465553262529070485338011191019,2244355),
+    (14690795597097835754991271426886,14690795597097835754991271504976,12655363),
+    (12356864511056306225485480918845,12356864511056306225485480984630,1046275),
+    (10393725754020231904638771275949,10393725754020231904638771331366,971523),
+    (17484942875779530781085077119294,17484942875779530781085077212663,12431107),
+    (14707104776697683421292431092697,14707104776697683421292431171354,1870595),
+    (12370582646420031073650123193555,12370582646420031073650123259814,2844419),
+    (10405264485119816828569477075694,10405264485119816828569477131504,15352579),
+    (17504354014663697110695890812042,17504354014663697110695890906071,5840643),
+    (14723432062147378500448122996566,14723432062147378500448123075782,7863043),
+    (12384316011151828145777019222480,12384316011151828145777019289218,4642563),
+    (10416816026093217889090499478857,10416816026093217889090499535074,12956419),
+    (17523786703078534331648540368996,17523786703078534331648540463714,16027395),
+    (14739777473547367902744506668800,14739777473547367902744506748590,13855491),
+    (12398064622158780345609895270613,12398064622158780345609895337829,6440707),
+    (10428380391161484677282492809896,10428380391161484677282492866514,10560259),
+    (17543240964947536830688327480678,17543240964947536830688327576069,9436931),
+    (14756141031020413313493392478522,14756141031020413313493392558885,3070723),
+    (12411828496366740196942268707900,12411828496366740196942268775599,8238851),
+    (10439957594561454469130330812044,10439957594561454469130330869074,8164099),
+    (17562716824220757975932975570590,17562716824220757975932975666672,2846467),
+    (14772522754711615966072695305915,14772522754711615966072695386849,9063171),
+    (12425607650720350680957562755561,12425607650720350680957562823733,10036995),
+    (10451547650545769752428771278909,10451547650545769752428771336334,5767939),
+    (17582214304874839601674479288308,17582214304874839601674479385052,13033219),
+    (14788922664788441442469004306346,14788922664788441442469004387836,15055619),
+    (12439402102183066096702067923191,12439402102183066096702067991839,11835139),
+    (10463150573382895773145845111058,10463150573382895773145845168884,3371779),
+    (17601733430913041525913893866147,17601733430913041525913893963565,6442755),
+    (14805340781440744501352800601538,14805340781440744501352800683600,4270851),
+    (12453211867737172944716431370258,12453211867737172944716431439386,13633283),
+    (10474766377357138101265571046116,10474766377357138101265571104346,975619),
+    (17621274226365271100665403242567,17621274226365271100665403340656,16629507),
+    (14821777124880793933716888628543,14821777124880793933716888711172,10263299),
+    (12467036964383810833851383935725,12467036964383810833851384005321,15431427),
+    (10486395076768660216131621291186,10486395076768660216131621349815,15356675),
+    (17640836715288112795066046197052,17640836715288112795066046295815,10039043),
+    (14838231715343297446108640809689,14838231715343297446108640892885,16255747),
+    (12480877409142993411293443121537,12480877409142993411293443191609,452355),
+    (10498036685933501111313587294480,10498036685933501111313587353505,12960515),
+    (17660420921764857811327520128682,17660420921764857811327520228121,3448579),
+    (14854704573085426571486689177977,14854704573085426571486689261737,5470979),
+    (12494733219053629315826358889683,12494733219053629315826358960245,2250499),
+    (10509691219183592919017518926880,10509691219183592919017518986319,10564355),
+    (17680026869905533733566522541788,17680026869905533733566522641923,13635331),
+    (14871195718386841607732731600117,14871195718386841607732731684464,11463427),
+    (12508604411173543154354097737603,12508604411173543154354097808654,4048643),
+    (10521358690866778554062434405229,10521358690866778554062434465081,8168195),
+    (17699654583846934209550130779271,17699654583846934209550130880108,7044867),
+    (14887705171549716583849154285974,14887705171549716583849154370915,678659),
+    (12522491002579496501711189154123,12522491002579496501711189225676,5846787),
+    (10533039115346829377444522376589,10533039115346829377444522436865,5772035),
+    (17719304087752648665392761065102,17719304087752648665392761166646,454403),
+    (14904232952898764253873206356562,14904232952898764253873206442099,6671107),
+    (12536393010367208923786287226964,12536393010367208923786287299010,7644931),
+    (10544732507003462879510781697078,10544732507003462879510781757766,3375875),
+    (17738975405813092053241288484674,17738975405813092053241288586899,10641155),
+    (14920779082781261118538496365031,14920779082781261118538496451138,12663555),
+    (12550310451651379023984828873693,12550310451651379023984828946224,9443075),
+    (10556438880232360382763868579990,10556438880232360382763868641087,979715),
+    (17758668562245534631984950142640,17758668562245534631984950245568,4050691),
+    (14937343581567072474714614824128,14937343581567072474714614910821,1878787),
+    (12564243343565705513056698900678,12564243343565705513056698973695,11241219),
+    (10568158249445184764319944955798,10568158249445184764319945017300,15360771),
+    (17778383581294131781026694395199,17778383581294131781026694498808,14237443),
+    (14953926469648677492655720991639,14953926469648677492655721078908,7871235),
+    (12578191703262908302314840859063,12578191703262908302314840932569,13039363),
+    (10579890629069598198041346081373,10579890629069598198041346143288,12964611),
+    (17798120487229953847152679754977,17798120487229953847152679859286,7646979),
+    (14970527767441194321088966400410,14970527767441194321088966488272,13863683),
+    (12592155547914749620270781463407,12592155547914749620270781537419,14837507),
+    (10591636033549279916365909657214,10591636033549279916365909719561,10568451),
+    (17817879304351016024536667813916,17817879304351016024536667918949,1056515),
+    (14987147495382405220173661893198,14987147495382405220173661981669,3078915),
+    (12606134894712055152713065166875,12606134894712055152713065241391,16635651),
+    (10603394477343943991854832960199,10603394477343943991854833022964,8172291),
+    (17837660056982308267916095321974,17837660056982308267916095427704,11243267),
+    (15003785673932781722362129234379,15003785673932781722362129323428,9071363),
+    (12620129760864735206254624347692,12620129760864735206254624422689,1656579),
+    (10615165974929357138480948774448,10615165974929357138480948837614,5776131),
+    (17857462769475825238976651396455,17857462769475825238976651502854,4652803),
+    (15020442323575509821193212719511,15020442323575509821193212809130,15063811),
+    (12634140163601805895375139453455,12634140163601805895375139528936,3454723),
+    (10626950540797356532679335205449,10626950540797356532679335269022,3379971),
+    (17877287466210596285982226720072,17877287466210596285982226827162,14839555),
+    (15037117464816515188049460592512,15037117464816515188049460682713,4279043),
+    (12648166120171410352984472375355,12648166120171410352984472451329,5252867),
+    (10638748189455867654182198791976,10638748189455867654182198855969,983811),
+    (17897134171592715456687142514067,17897134171592715456687142621875,8249091),
+    (15053811118184488416909020505156,15053811118184488416909020595961,10271491),
+    (12662207647840839964533285280150,12662207647840839964533285356633,7051011),
+    (10650558935428922146659994686369,10650558935428922146659994750792,15364867),
+    (17917002910055371544567608045942,17917002910055371544567608154449,1658627),
+    (15070523304230910297123327718484,15070523304230910297123327809870,16263939),
+    (12676264763896555625696986117104,12676264763896555625696986194078,8849155),
+    (10662382793256675698190772057273,10662382793256675698190772122102,12968707),
+    (17936893706058878168409396450801,17936893706058878168409396560007,11845379),
+    (15087254043530077114251699247653,15087254043530077114251699339636,5479171),
+    (12690337485644209023659171038039,12690337485644209023659171115514,10647299),
+    (10674219777495425941579757279606,10674219777495425941579757344858,10572547),
+    (17956806584090703885288769710390,17956806584090703885288769820301,5254915),
+    (15104003356679125978983981693008,15104003356679125978983981785586,11471619),
+    (12704425830408663942020763021735,12704425830408663942020763099703,12445443),
+    (10686069902717630374551211913559,10686069902717630374551211979232,8176387),
+    (17976741568665502336983724743192,17976741568665502336983724853825,15441667),
+    (15120771264298060184182435078565,15120771264298060184182435171756,686851),
+    (12718529815534017589361075079493,12718529815534017589361075157992,14243587),
+    (10697933183511924299834626939562,10697933183511924299834627005680,5780227),
+    (17996698684325142429852673715955,17996698684325142429852673827315,8851203),
+    (15137557787029774590074069637256,15137557787029774590074069731042,6679299),
+    (12732649458383621951477055536611,12732649458383621951477055615599,16041731),
+    (10709809634483138785167339207793,10709809634483138785167339274316,3384067),
+    (18016677955638738548217712887840,18016677955638738548217712999902,2260739),
+    (15154362945540081037624687137569,15154362945540081037624687231945,12671747),
+    (12746784776340105167327002034080,12746784776340105167327002113572,1062659),
+    (10721699270252318643235680579564,10721699270252318643235680646519,987907),
+    (18036679407202680801289675546014,18036679407202680801289675658798,12447491),
+    (15171186760517733790125913041058,15171186760517733790125913136051,1886979),
+    (12760935786805392928705060078169,12760935786805392928705060158172,2860803),
+    (10733602105456740431576794784901,10733602105456740431576794852279,15368963),
+    (18056703063640665303672205884949,18056703063640665303672205998446,5857027),
+    (15188029252674455003026540512861,15188029252674455003026540608456,7879427),
+    (12775102507200729903672851179499,12775102507200729903672851260010,4658947),
+    (10745518154749930472463281593145,10745518154749930472463281660949,12972803),
+    (18076748949603724489482132019950,18076748949603724489482132134152,16043779),
+    (15204890442744960222039542078715,15204890442744960222039542174896,13871875),
+    (12789284954966701183774604871099,12789284954966701183774604952104,6457091),
+    (10757447432801682892792852494942,10757447432801682892792852563165,10576643),
+    (18096817089770257460123457711002,18096817089770257460123457825928,9453315),
+    (15221770351486983909556139532164,15221770351486983909556139628957,3087107),
+    (12803483147563253755062198174408,12803483147563253755062198255936,8255235),
+    (10769389954298077684005206721673,10769389954298077684005206790340,8180483),
+    (18116907508846060365752333803491,18116907508846060365752333919155,2862851),
+    (15238668999681304999398357544487,15238668999681304999398357641907,9079555),
+    (12817697102469717992956535394816,12817697102469717992956535476863,10053379),
+    (10781345733941498782048361084068,10781345733941498782048361153167,5784323),
+    (18137020231564356820470411869310,18137020231564356820470411985703,13049603),
+    (15255586408131772479941521316847,15255586408131772479941521414871,15072003),
+    (12831926837184829180971730472541,12831926837184829180971730555097,11851523),
+    (10793314786450652167416691794067,10793314786450652167416691863594,3388163),
+    (18157155282685828351284024054461,18157155282685828351284024171562,6459139),
+    (15272522597665331005638193540476,15272522597665331005638193639092,4287235),
+    (12846172369226749053328583492613,12846172369226749053328583575668,13649667),
+    (10805297126560583985282971144859,10805297126560583985282971214808,992003),
+    (18177312686998644880866674708580,18177312686998644880866674826398,16645891),
+    (15289477589132046536975080895830,15289477589132046536975080995058,10279683),
+    (12860433716133087361483872367446,12860433716133087361483872451014,15447811),
+    (10817292769022698685746706661026,10817292769022698685746706731405,15373059),
+    (18197492469318495244162370986796,18197492469318495244162371105328,10055427),
+    (15306451403405132008894475325001,15306451403405132008894475424818,16272131),
+    (12874710895460923464602010148251,12874710895460923464602010232322,468739),
+    (10829301728604777184221115096247,10829301728604777184221115167050,12976899),
+    (18217694654488617738867361275382,18217694654488617738867361394642,3464963),
+    (15323444061380973027711830354286,15323444061380973027711830454717,5487363),
+    (12889003924786827943995647896681,12889003924786827943995647981267,2266883),
+    (10841324020090995041981088448286,10841324020090995041981088519522,10580739),
+    (18237919267379830709827892000597,18237919267379830709827892120591,13651715),
+    (15340455583979153596561107825483,15340455583979153596561107926541,11479811),
+    (12903312821706884241561832556383,12903312821706884241561832641488,4065027),
+    (10853359658281940666894533981337,10853359658281940666894534053009,8184579),
+    (18258166332890563167391635133639,18258166332890563167391635254349,7061251),
+    (15357485992142481869399565514700,15357485992142481869399565616355,695043),
+    (12917637603836710322240358804946,12917637603836710322240358890546,5863171),
+    (10865408657994633534359495093370,10865408657994633534359495165453,5788419),
+    (18278435875946885439750480505199,18278435875946885439750480626602,470787),
+    (15374535306837015933603691276881,15374535306837015933603691379118,6687491),
+    (12931978288811480360520983440051,12931978288811480360520983526146,7661315),
+    (10877471034062542428469484741181,10877471034062542428469484813688,3392259),
+    (18298727921502539859312428889225,18298727921502539859312429011351,10657539),
+    (15391603549052089621188024552800,15391603549052089621188024655653,12679939),
+    (12946334894285946451026200460511,12946334894285946451026200547126,9459459),
+    (10889546801335603703429488039165,10889546801335603703429488112109,996099),
+    (18319042494538971483140363709267,18319042494538971483140363832127,4067075),
+    (15408690739800338348678641312732,15408690739800338348678641416189,1895171),
+    (12960707437934460343196304641908,12960707437934460343196304729030,11257603),
+    (10901635974680239565245115577816,10901635974680239565245115651184,15377155),
+    (18339379620065358847495521159470,18339379620065358847495521283039,14253827),
+    (15425796900117724985673113787387,15425796900117724985673113891452,7887619),
+    (12975095937450995200103501078717,12975095937450995200103501166353,13055747),
+    (10913738568979376373707413966446,10913738568979376373707414040248,12980995),
+    (18359739323118644756523520519296,18359739323118644756523520643594,7663363),
+    (15442922051063565752118791653030,15442922051063565752118791757702,13880067),
+    (12989500410549167381421847870242,12989500410549167381421847958395,14853891),
+    (10925854599132462964695865090540,10925854599132462964695865164776,10584835),
+    (18380121628763567105120858473244,18380121628763567105120858598286,1072899),
+    (15460066213720556144341286692046,15460066213720556144341286797347,3095299),
+    (13003920874962258250579848865553,13003920874962258250579848954229,16652035),
+    (10937984080055488992822130587518,10937984080055488992822130662197,8188675),
+    (18400526562092689736019813326404,18400526562092689736019813452164,11259651),
+    (15477229409194796889855078345103,15477229409194796889855078451010,9087747),
+    (13018357348443236006122543153889,13018357348443236006122543243082,1672963),
+    (10950127026681003294437123086462,10950127026681003294437123161569,5792515),
+    (18420954148226433331129747132883,18420954148226433331129747259382,4669187),
+    (15494411658615819930988193003983,15494411658615819930988193110500,15080195),
+    (13032809848764777537309967791217,13032809848764777537309967880920,3471107),
+    (10962283453958132271024010826142,10962283453958132271024010901681,3396355),
+    (18441404412313106337172835927033,18441404412313106337172836054267,14855939),
+    (15511612983136614437352945367588,15511612983136614437352945474734,4295427),
+    (13047278393719290303978900090783,13047278393719290303978900181010,5269251),
+    (10974453376852598292999787363075,10974453376852598292999787439047,1000195),
+    (18461877379528935925652300466864,18461877379528935925652300594820,8265475),
+    (15528833403933652847194765695449,15528833403933652847194765803199,10287875),
+    (13061763001118934240694815676161,13061763001118934240694815766891,7067395),
+    (10986636810346738123948063206018,10986636810346738123948063282417,15381251),
+    (18482373075078098987191252166102,18482373075078098987191252294766,1675011),
+    (15546072942206916937651172344980,15546072942206916937651172453331,16280323),
+    (13076263688795643685221028398489,13076263688795643685221028489727,8865539),
+    (10998833769439521365305761366139,10998833769439521365305761442971,12985091),
+    (18502891524192753160280311204283,18502891524192753160280311333684,11861763),
+    (15563331619179923923952984569837,15563331619179923923952984678798,5495555),
+    (13090780474601149331332008156866,13090780474601149331332008248622,10663683),
+    (11011044269146568921526423992863,11011044269146568921526424070130,10588931),
+    (18523432752133067894472196165377,18523432752133067894472196295518,5271299),
+    (15580609456099752587599906187352,15580609456099752587599906296936,11488003),
+    (13105313376407000205997902630368,13105313376407000205997902722658,12461827),
+    (11023268324500171485742862473994,11023268324500171485742862551713,8192771),
+    (18543996784187255548061526962305,18543996784187255548061527093190,15458051),
+    (15597906474237069433542646393266,15597906474237069433542646503490,703235),
+    (13119862412104585670967318933842,13119862412104585670967319026668,14259971),
+    (11035505950549308045951908615398,11035505950549308045951908693562,5796611),
+    (18564583645671602520288125259804,18564583645671602520288125391440,8867587),
+    (15615222694886154876403779711718,15615222694886154876403779822575,6695683),
+    (13134427599605157448775451245867,13134427599605157448775451339216,16058115),
+    (11047757162359664411744049780135,11047757162359664411744049858747,3400451),
+    (18585193361930500418102139109596,18585193361930500418102139241994,2277123),
+    (15632558139364929455769582818098,15632558139364929455769582929581,12688131),
+    (13149008956839851673204670527565,13149008956839851673204670621447,1079043),
+    (11060021975013651761600756159792,11060021975013651761600756238844,1004291),
+    (18605825958336477257529361060731,18605825958336477257529361193873,12463875),
+    (15649912829014980080585121761252,15649912829014980080585121873376,1903363),
+    (13163606501759710964224722553945,13163606501759710964224722648368,2877187),
+    (11072300403610425210782333671332,11072300403610425210782333750845,15385347),
+    (18626481460290228699675151604067,18626481460290228699675151737975,5873411),
+    (15667286785201586302684898940711,15667286785201586302684899053472,7895811),
+    (13178220252335706527439710616411,13178220252335706527439710711366,4675331),
+    (11084592463265902399829161321961,11084592463265902399829161401919,12989187),
+    (18647159893220649321405422453642,18647159893220649321405422588301,16060163),
+    (15684680029313746619491405062978,15684680029313746619491405176366,13888259),
+    (13192850226558760278069069425057,13192850226558760278069069520538,6473475),
+    (11096898169112782103699197261189,11096898169112782103699197341596,10593027),
+    (18667861282584863920743176857692,18667861282584863920743176993110,9469699),
+    (15702092582764204805913957209564,15702092582764204805913957323590,3103491),
+    (13207496442439766989489766943352,13207496442439766989489767039370,8271619),
+    (11109217536300562861564663144945,11109217536300562861564663225800,8196867),
+    (18688585653868258857019146871187,18688585653868258857019147007367,2879235),
+    (15719524466989476275480240097774,15719524466989476275480240212445,9095939),
+    (13222158918009616466367001124671,13222158918009616466367001221231,10069763),
+    (11121550579995561627290841869539,11121550579995561627290841950843,5800707),
+    (18709333032584513425815110306588,18709333032584513425815110443516,13065987),
+    (15736975703449874470733003603491,15736975703449874470733003718784,15088387),
+    (13236837671319215742400688791241,13236837671319215742400688888325,11867907),
+    (11133897315380932440619949195319,11133897315380932440619949277073,3404547),
+    (18730103444275631268738512913094,18730103444275631268738513050777,6475523),
+    (15754446313629537282924405643221,15754446313629537282924405759162,4303619),
+    (13251532720439511302715074200191,13251532720439511302715074297817,13666051),
+    (11146257757656685119083065269537,11146257757656685119083065351746,1008387),
+    (18750896914511971818067064215086,18750896914511971818067064353541,16662275),
+    (15771936319036453501040525581374,15771936319036453501040525697966,10296067),
+    (13266244083461511330918815179699,13266244083461511330918815277876,15464195),
+    (11158631922039703970663137576286,11158631922039703970663137658952,15389443),
+    (18771713468892281776302018368856,18771713468892281776302018508077,10071811),
+    (15789445741202489290188609436235,15789445741202489290188609553467,16288515),
+    (13280971778496307980862935089630,13280971778496307980862935188346,485123),
+    (11171019823763766527232092387872,11171019823763766527232092470989,12993283),
+    (18792553133043726630668894372599,18792553133043726630668894512570,3481347),
+    (15806974601683414699379644307137,15806974601683414699379644425003,5503747),
+    (13295715823675099673124059266821,13295715823675099673124059366067,2283267),
+    (11183421478079562298785117366900,11183421478079562298785117450470,10597123),
+    (18813415932621922202604432988193,18813415932621922202604433128931,13668099),
+    (15824522922058930198738895633347,15824522922058930198738895751850,11496195),
+    (13310476237149213416240385054031,13310476237149213416240385153814,4081411),
+    (11195836900254711548495203571684,11195836900254711548495203655703,8200963),
+    (18834301893310966232268630804912,18834301893310966232268630946401,7077635),
+    (15842090723932693246177077123931,15842090723932693246177077243075,711427),
+    (13325253037090127152727864984851,13325253037090127152727865085173,5879555),
+    (11208266105573784088611060749262,11208266105573784088611060833739,5804803),
+    (18855211040823469998120734994086,18855211040823469998120735136360,487171),
+    (15859678028932344883554859466832,15859678028932344883554859586640,6703875),
+    (13340046241689492129904113203418,13340046241689492129904113304307,7677699),
+    (11220709109338318097221545460558,11220709109338318097221545545507,3408643),
+    (18876143400900589971598125471285,18876143400900589971598125614348,10673923),
+    (15877284858709536362373460234345,15877284858709536362373460354804,12696323),
+    (13354855869159155295547575738718,13354855869159155295547575840156,9475843),
+    (11233165926866838955909767270824,11233165926866838955909767356239,1012483),
+    (18897098999312059506937054397029,18897098999312059506937054540877,4083459),
+    (15894911234939955799024093751574,15894911234939955799024093872701,1911555),
+    (13369681937731181718419535827443,13369681937731181718419535929439,11273987),
+    (11245636573494878108320063955694,11245636573494878108320064041580,15393539),
+    (18918077861856220566174256210481,18918077861856220566174256355114,14270211),
+    (15912557179323354859629096084551,15912557179323354859629096206332,7904003),
+    (13384524465657877033676556088455,13384524465657877033676556190994,13072131),
+    (11258121064574991939661062419018,11258121064574991939661062505354,12997379),
+    (18939080014360055479368484701412,18939080014360055479368484846801,7679747),
+    (15930222713583575474507576734371,15930222713583575474507576856804,13896451),
+    (13399383471211809913200989993834,13399383471211809913200990096924,14870275),
+    (11270619415476780677168067792777,11270619415476780677168067879583,10601219),
+    (18960105482679218740081076984736,18960105482679218740081077130926,1089283),
+    (15947907859468576582298485094821,15947907859468576582298485217919,3111683),
+    (13414258972685834560877225758468,13414258972685834560877225862122,16668419),
+    (11283131641586907311548048992593,11283131641586907311548049079866,8205059),
+    (18981154292698068836154687649417,18981154292698068836154687796395,11276035),
+    (15965612638750460903774016241740,15965612638750460903774016365495,9104131),
+    (13429150988393113232841356480419,13429150988393113232841356584626,1689347),
+    (11295657758309116539430514833538,11295657758309116539430514921272,5808899),
+    (19002226470329700115829379808445,19002226470329700115829379956195,4685571),
+    (15983337073225501745376317174126,15983337073225501745376317298530,15096579),
+    (13444059536667138782732001109098,13444059536667138782732001213843,3487491),
+    (11308197781064253726847600671608,11308197781064253726847600759804,3412739),
+    (19023322041515974689235303280899,19023322041515974689235303429421,14872323),
+    (16001081184714169832510491219144,16001081184714169832510491344198,4311811),
+    (13458984635861757231970031597010,13458984635861757231970031702305,5285635),
+    (11320751725290283893766711424914,11320751725290283893766711513566,1016579),
+    (19044441032227554365301233688657,19044441032227554365301233837945,8281859),
+    (16018844995061160172626934946353,16018844995061160172626935072056,10304259),
+    (13473926304351190365094992404179,13473926304351190365094992510026,7083779),
+    (11333319606442310719699092746494,11333319606442310719699092835613,15397635),
+    (19065583468463932624118289850498,19065583468463932624118290000566,1691395),
+    (16036628526135418948126078609308,16036628526135418948126078735661,16296707),
+    (13488884560530058350186029370630,13488884560530058350186029477018,8881923),
+    (11345901439992595570407728067008,11345901439992595570407728156584,13001475),
+    (19086749376253466624798190505582,19086749376253466624798190656429,11878147),
+    (16054431799830170439118637847742,16054431799830170439118637974760,5511939),
+    (13503859422813402384395175854924,13503859422813402384395175961875,10680067),
+    (11358497241430576545737985201010,11358497241430576545737985291066,10605315),
+    (19107938781653409248865455094869,19107938781653409248865455246530,5287683),
+    (16072254838062943976074521137846,16072254838062943976074521265548,11504387),
+    (13518850909636707364620874951504,13518850909636707364620875059020,12478211),
+    (11371107026262887548594462214528,11371107026262887548594462305052,8209155),
+    (19129151710749941179222997075182,19129151710749941179222997227617,15474435),
+    (16090097662775600922393574274401,16090097662775600922393574402748,719619),
+    (13533859039455924583349647550110,13533859039455924583349647658185,14276355),
+    (11383730810013377375087508284564,11383730810013377375087508375561,5812995),
+    (19150388189658203014730602034353,19150388189658203014730602187593,8883971),
+    (16107960295934361686931380004665,16107960295934361686931380133691,6712067),
+    (13548883830747494449693846984693,13548883830747494449693847093329,16074499),
+    (11396368608223128825872921343314,11396368608223128825872921434782,3416835),
+    (19171648244522327420435826719553,19171648244522327420435826873587,2293507),
+    (16125842759529832766513367812285,16125842759529832766513367941981,12704515),
+    (13563925302008369235653472038290,13563925302008369235653472147502,1095427),
+    (11409020436450477838708350390393,11409020436450477838708350482348,1020675),
+    (19192931901515471313496898981346,19192931901515471313496899136193,12480259),
+    (16143745075577033818470525766841,16143745075577033818470525897212,1919747),
+    (13578983471756035847630041123278,13578983471756035847630041233044,2893571),
+    (11421686310271032642249956476399,11421686310271032642249956568817,15401731),
+    (19214239186839848084837242577449,19214239186839848084837242733074,5889795),
+    (16161667266115424763230043315157,16161667266115424763230043446195,7912195),
+    (13594058358528538623220561544252,13594058358528538623220561654587,4691715),
+    (11434366245277692931112912509762,11434366245277692931112912602658,13005571),
+    (19235570126726759856571294768130,19235570126726759856571294924553,16076547),
+    (16179609353208932916994250890319,16179609353208932916994251022024,13904643),
+    (13609149980884502153319658873103,13609149980884502153319658983989,6489859),
+    (11447060257080669062219348216776,11447060257080669062219348310131,10609411),
+    (19256924747436629775241328673966,19256924747436629775241328831169,9486083),
+    (16197571358945980154541259256142,16197571358945980154541259388502,3119875),
+    (13624258357403154129557962622221,13624258357403154129557962733670,8288003),
+    (11459768361307501272457372791385,11459768361307501272457372885228,8213251),
+    (19278303075259034340905036452683,19278303075259034340905036610708,2895619),
+    (16215553305439510102180738587533,16215553305439510102180738720576,9112323),
+    (13639383506684348217104875593741,13639383506684348217104875705753,10086147),
+    (11472490573603078917674834007694,11472490573603078917674834101998,5817091),
+    (19299705136512735772113673488314,19299705136512735772113673647110,13082371),
+    (16233555214827015360898314411142,16233555214827015360898314544833,15104771),
+    (13654525447348586952863885508082,13654525447348586952863885620648,11884291),
+    (11485226909629659733031498832569,11485226909629659733031498927348,3420931),
+    (19321130957545714406820607969589,19321130957545714406820608129183,6491907),
+    (16251577109270564759722094695267,16251577109270564759722094829641,4320003),
+    (13669684198037044669088608776063,13669684198037044669088608889205,13682435),
+    (11497977385066889114733366870747,11497977385066889114733366966011,1024771),
+    (19342580564735201139260164469375,19342580564735201139260164629789,16678659),
+    (16269619010956830639344879585210,16269619010956830639344879720268,10312451),
+    (13684859777411590442447787574134,13684859777411590442447787687846,15480579),
+    (11510742015611819423172854297700,11510742015611819423172854393432,15405827),
+    (19364053984487709892836694418947,19364053984487709892836694580149,10088195),
+    (16287680942097116166035642526850,16287680942097116166035642662567,16304899),
+    (13700052204154811068567492712288,13700052204154811068567492826550,501507),
+    (11523520816978929307498612288402,11523520816978929307498612384601,13009667),
+    (19385551243239070129063850703254,19385551243239070129063850865253,3497731),
+    (16305762924927382675873908811086,16305762924927382675873908947474,5520131),
+    (13715261496970034062078816149181,13715261496970034062078816264001,2299651),
+    (11536313804900143051638770332291,11536313804900143051638770428962,10613507),
+    (19407072367454459392594087984803,19407072367454459392594088147594,13684483),
+    (16323864981708277049340694901695,16323864981708277049340695038751,11512579),
+    (13730487674581350682199368408635,13730487674581350682199368524031,4097795),
+    (11549120995124849941801421235427,11549120995124849941801421332585,8217347),
+    (19428617383628435892378454793781,19428617383628435892378454957379,7094019),
+    (16341987134725159116299709281100,16341987134725159116299709418845,727811),
+    (13745730755733638983876927586290,13745730755733638983876927702266,5895939),
+    (11561942403419923655476191051904,11561942403419923655476191149549,5821187),
+    (19450186318284971118996787902370,19450186318284971118996788066793,503555),
+    (16360129406288129091402552961800,16360129406288129091402553100229,6720259),
+    (13760990759192586894523618104444,13760990759192586894523618220992,7694083),
+    (11574778045569741671960763656038,11574778045569741671960763754171,3425027),
+    (19471779197977482498198464030010,19471779197977482498198464195251,10690307),
+    (16378291818732055039951695266122,16378291818732055039951695405248,12712707),
+    (13776267703744715316369028877782,13776267703744715316369028994919,9492227),
+    (11587627937376204704436256166436,11587627937376204704436256265054,1028867),
+    (19493396049288866080693908505415,19493396049288866080693908671465,4099843),
+    (16396474394416600374255037973545,16396474394416600374255038113348,1927939),
+    (13791561608197401254460712091997,13791561608197401254460712209704,11290371),
+    (11600492094658756153615367961645,11600492094658756153615368060743,15409923),
+    (19515036898831529268237105139015,19515036898831529268237105305881,14286595),
+    (16414677155726251380505918472433,16414677155726251380505918612921,7920387),
+    (13806872491378900970340535371262,13806872491378900970340535489540,13088515),
+    (11613370533254401582987252585042,11613370533254401582987252684627,13013763),
+    (19536701773247423576039396237185,19536701773247423576039396404868,7696131),
+    (16432900125070344776222440133292,16432900125070344776222440274460,13912835),
+    (13822200372138373161425391720709,13822200372138373161425391839558,14886659),
+    (11626263269017728215683088424634,11626263269017728215683088524697,10617603),
+    (19558390699208077431554906417156,19558390699208077431554906585653,1105667),
+    (16451143324883095298280055741737,16451143324883095298280055883601,3128067),
+    (13837545269345902166120803273824,13837545269345902166120803393262,16684803),
+    (11639170317820924452986350670119,11639170317820924452986350770677,8221443),
+    (19580103703414629009677968658110,19580103703414629009677968827432,11292419),
+    (16469406777623623321571367492766,16469406777623623321571367635319,9120515),
+    (13852907201892521194695986554869,13852907201892521194695986674884,1705731),
+    (11652091695553799414511813696750,11652091695553799414511813797796,5825283),
+    (19601840812597859104392975850860,19601840812597859104392976021007,4701955),
+    (16487690505775982508327144752777,16487690505775982508327144896027,15112963),
+    (13868286188690235585948978680829,13868286188690235585948978801431,3503875),
+    (11665027418123802500077339701304,11665027418123802500077339802835,3429123),
+    (19623602053518224036917125984870,19623602053518224036917126155829,14888707),
+    (16505994531849187488132598542941,16505994531849187488132598686871,4328195),
+    (13883682248672046089690455677847,13883682248672046089690455799027,5302019),
+    (11677977501456042973292536121808,11677977501456042973292536223837,1032963),
+    (19645387452965888600376574037478,19645387452965888600376574209270,8298243),
+    (16524318878377241568672989486011,16524318878377241568672989630636,10320643),
+    (13899095400791972175074905872006,13899095400791972175074905993773,7100163),
+    (11690941961493309566888391107943,11690941961493309566888391210468,15414019),
+    (19667197037760759041056548606514,19667197037760759041056548779146,1707779),
+    (16542663567919164477242683789591,16542663567919164477242683934926,16313091),
+    (13914525664025075364807853135048,13914525664025075364807853257396,8898307),
+    (11703920814196090109812023074257,11703920814196090109812023177265,13017859),
+    (19689030834752516076266036353399,19689030834752516076266036526836,11894531),
+    (16561028623059020133051809711677,16561028623059020133051809857694,5528323),
+    (13929973057367482595257856621554,13929973057367482595257856744491,10696451),
+    (11716914075542591176110707163475,11716914075542591176110707266975,10621699),
+    (19710888870820647948857682399793,19710888870820647948857682574059,5304067),
+    (16579414066405944450364704868755,16579414066405944450364705015468,11520771),
+    (13945437599836409602502045525255,13945437599836409602502045648773,12494595),
+    (11729921761528757755629368271601,11729921761528757755629368375595,8225539),
+    (19732771172874483518443599947118,19732771172874483518443600122211,15490819),
+    (16597819920594173172504382704022,16597819920594173172504382851439,736003),
+    (13960919310470184334333979308792,13960919310470184334333979432907,14292739),
+    (11742943888168292946545757141179,11742943888168292946545757245679,5829379),
+    (19754677767853225389347827564325,19754677767853225389347827740285,8900355),
+    (16616246208283069736757284432119,16616246208283069736757284580261,6728451),
+    (13976418208328270388262655823556,13976418208328270388262655948273,16090883),
+    (11755980471492677669767552913240,11755980471492677669767553018239,3433219),
+    (19776608682725983075336217815617,19776608682725983075336217992413,2309891),
+    (16634692952157153170212620817852,16634692952157153170212620966687,12720899),
+    (13991934312491290475531521733446,13991934312491290475531521858743,1111811),
+    (11769031527551190405215662442524,11769031527551190405215662548008,1037059),
+    (19798563944491806201164586176118,19798563944491806201164586353731,12496643),
+    (16653160174926126016570646229923,16653160174926126016570646379456,1936131),
+    (14007467642061049911186371689831,14007467642061049911186371815732,2909955),
+    (11782097072410926950018013624798,11782097072410926950018013730788,15418115),
+    (19820543580179717740985994510992,19820543580179717740985994689456,5906179),
+    (16671647899324902293954245536648,16671647899324902293954245686883,7928579),
+    (14023018216160560130221054773639,14023018216160560130221054900123,4708099),
+    (11795177122156820198638166958775,11795177122156820198638167065261,13021955),
+    (19842547616848747293658088769777,19842547616848747293658088949077,16092931),
+    (16690156148113635483758252578156,16690156148113635483758252729101,13921027),
+    (14038586053934062229829938824401,14038586053934062229829938951476,6506243),
+    (11808271692891659944963096568992,11808271692891659944963096675981,10625795),
+    (19864576081587964394991455975616,19864576081587964394991456155758,9502467),
+    (16708684944077746550570957160406,16708684944077746550570957312065,3136259),
+    (14054171174547050537796115416552,14054171174547050537796115544228,8304387),
+    (11821380800736112706374518950078,11821380800736112706374519057566,8229635),
+    (19886629001516511866980011067080,19886629001516511866980011248064,2912003),
+    (16727234310027951993202295768985,16727234310027951993202295921350,9128707),
+    (14069773597186296207044360418361,14069773597186296207044360546636,10102531),
+    (11834504461828741569828174756319,11834504461828741569828174864312,5833475),
+    (19908706403783639204054469678342,19908706403783639204054469860184,13098755),
+    (16745804268800291926853259496043,16745804268800291926853259649126,15121155),
+    (14085393341059870836387897280600,14085393341059870836387897409485,11900675),
+    (11847642692326026059965496054789,11847642692326026059965496163296,3437315),
+    (19930808315568735996400008522913,19930808315568735996400008705600,6508291),
+    (16764394843256158196461091011512,16764394843256158196461091165307,4336387),
+    (14101030425397170117498042448780,14101030425397170117498042578252,13698819),
+    (11860795508402382029282118583751,11860795508402382029282118692752,1041155),
+    (19952934764081365390379260674957,19952934764081365390379260858494,16695043),
+    (16783006056282322521254880789971,16783006056282322521254880944484,10328835),
+    (14116684869448937508125844575834,14116684869448937508125844705917,15496963),
+    (11873962926250181570377725712534,11873962926250181570377725822049,15422211),
+    (19975085776561297586101838723377,19975085776561297586101838907768,10104579),
+    (16801637930790964670556211227849,16801637930790964670556211383084,16321283),
+    (14132356692487287931604861531004,14132356692487287931604861661687,517891),
+    (11887144962079772950311737983205,11887144962079772950311738093221,13026051),
+    (19997261380278543372181624503780,19997261380278543372181624689014,3514115),
+    (16820290489719700670859535750842,16820290489719700670859535906789,5536515),
+    (14148045913805731502664251554687,14148045913805731502664251685972,2316035),
+    (11900341632119500567089389328511,11900341632119500567089389439039,10629891),
+    (20019461602533387697723109895933,20019461602533387697723110082037,13700867),
+    (16838963756031611044227018520191,16838963756031611044227018676866,11528963),
+    (14163752552719197279581387300385,14163752552719197279581387432282,4114179),
+    (11913552952615724928302758305706,11913552952615724928302758416748,8233731),
+    (20041686470656423281578119006460,20041686470656423281578119193421,7110403),
+    (16857657752715269078032598897298,16857657752715269078032599054699,744195),
+    (14179476628564057042703233930506,14179476628564057042703234063019,5912323),
+    (11926778939832842651951349960181,11926778939832842651951350071738,5837571),
+    (20063936012008584258914287939823,20063936012008584258914288127638,519939),
+    (16876372502784769126090083420120,16876372502784769126090083578243,6736643),
+    (14195218160698149099365764895875,14195218160698149099365765028989,7710467),
+    (11940019610053306489466851238350,11940019610053306489466851350417,3441411),
+    (20086210253981179865136724295280,20086210253981179865136724483966,10706691),
+    (16895108029279754941200106681423,16895108029279754941200106840272,12729091),
+    (14210977168500802115240721526796,14210977168500802115240721660525,9508611),
+    (11953274979577645370966710204453,11953274979577645370966710317030,1045251),
+    (20108509223995928157204314512627,20108509223995928157204314702173,4116227),
+    (16913864355265448039150841178855,16913864355265448039150841338411,1944323),
+    (14226753671372858972139055098635,14226753671372858972139055232960,11306755),
+    (11966545064724484472761216682004,11966545064724484472761216795079,15426307),
+    (20130832949504989772382193225951,20130832949504989772382193416341,14302979),
+    (16932641503832676094207374929020,16932641503832676094207375089315,7936771),
+    (14242547688736700652300422605046,14242547688736700652300422739994,13104899),
+    (11979829881830565307138789336464,11979829881830565307138789450068,13030147),
+    (20153181457991001724471934872084,20153181457991001724471935063358,7712515),
+    (16951439498097901366124714403672,16951439498097901366124714564696,13929219),
+    (14258359240036270149198140079336,14258359240036270149198140214893,14903043),
+    (11993129447250765834454201642740,11993129447250765834454201756857,10633987),
+    (20175554776967111237561073939414,20175554776967111237561074131549,1122051),
+    (16970258361203249158719409154286,16970258361203249158719409316030,3144451),
+    (14274188344737096404889029946993,14274188344737096404889030083158,16701187),
+    (12006443777358120597544506637579,12006443777358120597544506752212,8237827),
+    (20197952933977009617333606431780,20197952933977009617333606624796,11308803),
+    (16989098116316536310034833343421,16989098116316536310034833505908,9136899),
+    (14290035022326318273937631572266,14290035022326318273937631709056,1722115),
+    (12019772888543840878497447845157,12019772888543840878497447960311,5841667),
+    (20220375956594966159983171364551,20220375956594966159983171558436,4718339),
+    (17007958786631299714135198295803,17007958786631299714135198459020,15129347),
+    (14305899292312708513944276876789,14305899292312708513944277014194,3520259),
+    (12033116797217334877797171281581,12033116797217334877797171397256,3445507),
+    (20242823872425862098770657401100,20242823872425862098770657595860,14905091),
+    (17026840395366824874563409119919,17026840395366824874563409283888,4344579),
+    (14321781174226697802706565660320,14321781174226697802706565798350,5318403),
+    (12046475519806227915872080992965,12046475519806227915872081109161,1049347),
+    (20265296709105224588268026083036,20265296709105224588268026278679,8314627),
+    (17045742965768174489497917432665,17045742965768174489497917597359,10337027),
+    (14337680687620398782043808042108,14337680687620398782043808180758,7116547),
+    (12059849072756382657069708160857,12059849072756382657069708277581,15430403),
+    (10143897247149630363165094750948,10143897247149630363165094849211,1724163),
+    (17064666521106217068643761243359,17064666521106217068643761408804,16329475),
+    (14353597852067630128314034265635,14353597852067630128314034404914,8914691),
+    (12073237472531919356083491418525,12073237472531919356083491535772,13034243),
+    (10155158627852445806918413353754,10155158627852445806918413452455,11910915),
+    (17083611084677655581893022121939,17083611084677655581893022288114,5544707),
+    (14369532687163940649653204971059,14369532687163940649653205110956,10712835),
+    (12086640735615236126856393662072,12086640735615236126856393779848,10638083),
+    (10166432510524893226123034823104,10166432510524893226123034922250,5320451),
+    (17102576679805056139789968886764,17102576679805056139789969053709,11537155),
+    (14385485212526633409966287936847,14385485212526633409966288077383,12510979),
+    (12100058878507029233986308311592,12100058878507029233986308429899,8241923),
+    (10177718909046198339501017986232,10177718909046198339501018085828,15507203),
+    (17121563329836876705836196202605,17121563329836876705836196370294,752387),
+    (14401455447794789879699900226550,14401455447794789879699900367721,14309123),
+    (12113491917726313406658235679241,12113491917726313406658235798081,5845763),
+    (10189017837310995070419116339368,10189017837310995070419116439411,8916739),
+    (17140571058147495840671105676738,17140571058147495840671105845182,6744835),
+    (14417443412629294113426247646879,14417443412629294113426247788681,16107267),
+    (12126939869810442175128237833799,12126939869810442175128237953171,3449603),
+    (10200329309229342652509450571135,10200329309229342652509450671623,2326275),
+    (17159599888137241478163116283601,17159599888137241478163116452777,12737283),
+    (14433449126712856954268126431141,14433449126712856954268126573547,1128195),
+    (12140402751315128229784208114829,12140402751315128229784208234705,1053443),
+    (10211653338726742754280210446248,10211653338726742754280210547161,12513027),
+    (17178649843232419733447030232718,17178649843232419733447030402617,1952515),
+    (14449472609750040265194785105262,14449472609750040265194785248289,2926339),
+    (12153880578814463802808519243327,12153880578814463802808519363731,15434499),
+    (10222989939744156622737468079864,10222989939744156622737468181216,5922563),
+    (17197720946885343742943019723938,17197720946885343742943019894579,7944963),
+    (14465513881467281187218477575013,14465513881467281187218477718663,4724483),
+    (12167373368900941072467641801578,12167373368900941072467641922504,13038339),
+    (10234339126238022246039208037645,10234339126238022246039208139437,16109315),
+    (17216813222574362536392739406404,17216813222574362536392739577777,13937411),
+    (14481572961612916424521571589626,14481572961612916424521571733895,6522627),
+    (12180881138185472590053852709889,12180881138185472590053852831337,10642179),
+    (10245700912180271535202703126689,10245700912180271535202703228924,9518851),
+    (17235926693803889940948108773294,17235926693803889940948108945425,3152643),
+    (14497649869957206556544109891502,14497649869957206556544110036402,8320771),
+    (12194403903297411729504181215725,12194403903297411729504181337700,8246019),
+    (10257075311558347524886388199359,10257075311558347524886388302033,2928387),
+    (17255061384104433517348348185219,17255061384104433517348348358091,9145091),
+    (14513744626292360377061754552705,14513744626292360377061754698229,10118915),
+    (12207941680884573159721767827990,12207941680884573159721767950499,5849859),
+    (10268462338375221593267407774284,10268462338375221593267407877414,13115139),
+    (17274217317032623528220891717691,17274217317032623528220891891319,15137539),
+    (14529857250432559260284078226068,14529857250432559260284078372234,11917059),
+    (12221494487613253339624839578213,12221494487613253339624839701249,3453699),
+    (10279862006649410701036036787627,10279862006649410701036036891203,6524675),
+    (17293394516171241938541839576831,17293394516171241938541839751216,4352771),
+    (14545987762213981554003199304268,14545987762213981554003199451074,13715203),
+    (12235062340168251035948532970404,12235062340168251035948533093992,1057539),
+    (10291274330414994649528197322161,10291274330414994649528197426201,16711427),
+    (17312593005129251448291652417999,17312593005129251448291652593155,10345219),
+    (14562136181494826999822791280895,14562136181494826999822791428344,15513347),
+    (12248645255252887863824823992101,12248645255252887863824824116228,15438595),
+    (10302699323721633358017317722866,10302699323721633358017317827356,10120963),
+    (17331812807541824557341829537998,17331812807541824557341829713921,16337667),
+    (14578302528155341180497529946622,14578302528155341180497530094727,534275),
+    (12262243249589028850165852601111,12262243249589028850165852725784,13042435),
+    (10314137000634584160186804094237,10314137000634584160186804199191,3530499),
+    (17351053947070372662608352590634,17351053947070372662608352767327,5552899),
+    (14594486822097839994413075429035,14594486822097839994413075577771,2332419),
+    (12275856339917103019875957175829,12275856339917103019875957301039,10646275),
+    (10325587375234719119804417788244,10325587375234719119804417893648,13717251),
+    (17370316447402575187507716199027,17370316447402575187507716376476,11545347),
+    (14610689083246734157236719496942,14610689083246734157236719646320,4130563),
+    (12289484542996124004917762521176,12289484542996124004917762646920,8250115),
+    (10337050461618542365619876130808,10337050461618542365619876236668,7126787),
+    (17389600332252408743751406605704,17389600332252408743751406783935,760579),
+    (14626909331548553730768862000234,14626909331548553730768862150260,5928707),
+    (12303127875603710676257693157650,12303127875603710676257693283941,5853955),
+    (10348526273898207445507017300448,10348526273898207445507017406757,536323),
+    (17408905625360176325514729312990,17408905625360176325514729491971,6753027),
+    (14643147586971972679025513802621,14643147586971972679025513953288,7726851),
+    (12316786354536107798716311788040,12316786354536107798716311914870,3457795),
+    (10360014826201534699871893964705,10360014826201534699871894071471,10723075),
+    (17428232350492536536015926522225,17428232350492536536015926701965,12745475),
+    (14659403869507833451582057088916,14659403869507833451582057240217,9524995),
+    (12330459996608206708748911033899,12330459996608206708748911161266,1061635),
+    (10371516132672028654348183998050,10371516132672028654348184105265,4132611),
+    (17447580531442532846541565080682,17447580531442532846541565261191,1960707),
+    (14675678199169171594208527489562,14675678199169171594208527641506,11323139),
+    (12344148818653566015181814763760,12344148818653566015181814891669,15442691),
+    (10383030207468895431801330349526,10383030207468895431801330457195,14319363),
+    (17466950192029622887954215589234,17466950192029622887954215770509,7953155),
+    (14691970595991240386826716063804,14691970595991240386826716216393,13121283),
+    (12357852837524432322929873595339,12357852837524432322929873723781,13046531),
+    (10394557064767060183662845899375,10394557064767060183662846007492,7728899),
+    (17486341356099707774718483312801,17486341356099707774718483494832,13945603),
+    (14708281080031535508819422818316,14708281080031535508819422971544,14919427),
+    (12371572070091760979720667446068,12371572070091760979720667575051,10650371),
+    (10406096718757184540616242940901,10406096718757184540616243049476,1138435),
+    (17505754047525161461481491568637,17505754047525161461481491751439,3160835),
+    (14724609671369819731722227111507,14724609671369819731722227265390,16717571),
+    (12385306533245236845850956330041,12385306533245236845850956459580,8254211),
+    (10417649183645684082656070747992,10417649183645684082656070857039,11325187),
+    (17525188290204860132243958345576,17525188290204860132243958529155,9153283),
+    (14740956390108147639328174004204,14740956390108147639328174158742,1738499),
+    (12399056243893295087000948953974,12399056243893295087000949084065,5858051),
+    (10429214473654745828541568538274,10429214473654745828541568647780,4734723),
+    (17544644108064211622158047028669,17544644108064211622158047213036,15145731),
+    (14757321256370890375235809364978,14757321256370890375235809520176,3536643),
+    (12412821218963141990131987051320,12412821218963141990131987181961,3461891),
+    (10440792603022345744666465018996,10440792603022345744666465128971,14921475),
+    (17564121525055184871988212271384,17564121525055184871988212456527,4360963),
+    (14773704290304760417871030324338,14773704290304760417871030480185,5334787),
+    (12426601475400775802493271811699,12426601475400775802493271942889,1065731),
+    (10452383586002266273366479605639,10452383586002266273366479716073,8331011),
+    (17583620565156339415271302267742,17583620565156339415271302453664,10353411),
+    (14790105512078836383013251494301,14790105512078836383013251650811,7132931),
+    (12440397030171007593763287211952,12440397030171007593763287343695,15446787),
+    (10463987436864113880686104332887,10463987436864113880686104443783,1740547),
+    (17603141252372854898212218933587,17603141252372854898212219120293,16345859),
+    (14806524941884587853856421230860,14806524941884587853856421388026,8931075),
+    (12454207900257482141351603536509,12454207900257482141351603668806,13050627),
+    (10475604169893336623626269433992,10475604169893336623626269545350,11927299),
+    (17622683610736560632351477806136,17622683610736560632351477993609,5561091),
+    (14822962599935900238635456114359,14822962599935900238635456272174,10729219),
+    (12468034102662698838886772886964,12468034102662698838886773019806,10654467),
+    (10487233799391241736894519547221,10487233799391241736894519659043,5336835),
+    (17642247664305965180041049816518,17642247664305965180041050004779,11553539),
+    (14839418506469099655848695758832,14839418506469099655848695917312,12527363),
+    (12481875654408032627916057025408,12481875654408032627916057158807,8258307),
+    (10498876339675013239179351517576,10498876339675013239179351629864,15523587),
+    (17661833437166285972764907480317,17661833437166285972764907669357,768771),
+    (14855892681742977847107014034608,14855892681742977847107014193742,14325507),
+    (12495732572533754952842756472001,12495732572533754952842756605960,5862147),
+    (10510531805077729558970388798203,10510531805077729558970388910961,8933123),
+    (17681440953429478962340738485735,17681440953429478962340738675572,6761219),
+    (14872385146038817117640256799339,14872385146038817117640256959143,16123651),
+    (12509604874099054739126938384677,12509604874099054739126938519194,3465987),
+    (10522200209948381179946091518470,10522200209948381179946091631698,2342659),
+    (17701070237234268305039330139166,17701070237234268305039330329790,12753667),
+    (14888895919660415304491710281732,14888895919660415304491710442184,1144579),
+    (12523492576182059394775389388712,12523492576182059394775389523771,1069827),
+    (10533881568651888305950725375455,10533881568651888305950725489142,12529411),
+    (17720721312746176078658168652628,17720721312746176078658168844026,1968899),
+    (14905425022934110772431338348645,14905425022934110772431338509750,2942723),
+    (12537395695879855835146648194965,12537395695879855835146648330575,15450883),
+    (10545575895569118545582336621600,10545575895569118545582336735755,5938947),
+    (17740394204157552032585837827202,17740394204157552032585838019385,7961347),
+    (14921972476208807437618561010716,14921972476208807437618561172490,4740867),
+    (12551314250308511531097001548666,12551314250308511531097001684844,13054723),
+    (10557283205096904616413504564463,10557283205096904616413504679087,16125699),
+    (17760088935687603370893842301723,17760088935687603370893842494688,13953795),
+    (14938538299855999819045380684095,14938538299855999819045380846527,6539011),
+    (12565248256603095580493355785672,12565248256603095580493355922393,10658563),
+    (10569003511648062068866667164271,10569003511648062068866667279358,9535235),
+    (17779805531582424568492521195465,17779805531582424568492521389216,3169027),
+    (14955122514269798117790696925934,14955122514269798117790697089029,8337155),
+    (12579197731917699803118925039808,12579197731917699803118925177094,8262403),
+    (10580736829651407029765839511607,10580736829651407029765839627169,2944771),
+    (17799544016115027220387758679156,17799544016115027220387758873713,9161475),
+    (14971725139866953324116684599823,14971725139866953324116684763590,10135299),
+    (12593162693425459858997705944041,12593162693425459858997706081890,5866243),
+    (10592483173551773965586569191157,10592483173551773965586569307192,13131523),
+    (17819304413585369924075238758282,17819304413585369924075238953625,15153923),
+    (14988346197086882352438144703273,14988346197086882352438144867704,11933443),
+    (12607143158318576390163737498487,12607143158318576390163737636889,3470083),
+    (10604242557810033465425996787720,10604242557810033465425996904223,6541059),
+    (17839086748320388195109032348647,17839086748320388195109032544771,4369155),
+    (15004985706391693204195771403786,15004985706391693204195771568872,13731587),
+    (12621139143808336185901173641465,12621139143808336185901173780426,1073923),
+    (10616014996903110043714914068183,10616014996903110043714914185157,16727811),
+    (17858891044674024415881345564589,17858891044674024415881345761513,10361603),
+    (15021643688266210158664313182446,15021643688266210158664313348205,15529731),
+    (12635150667125133371481224954467,12635150667125133371481225094000,15454979),
+    (10627800505323999962693736677332,10627800505323999962693736794783,10137347),
+    (17878717327027257817650299026640,17878717327027257817650299224363,16354051),
+    (15038320163217998991726640374573,15038320163217998991726640541011,550659),
+    (12649177745518490620422054858730,12649177745518490620422054998827,13058819),
+    (10639599097581789074674332516674,10639599097581789074674332634598,3546883),
+    (17898565619788134495852648926566,17898565619788134495852649125086,5569283),
+    (15055015151777392222644765825398,15055015151777392222644765992499,2348803),
+    (12663220396257080390297744620116,12663220396257080390297744760775,10662659),
+    (10651410788201670684109671333659,10651410788201670684109671452056,13733635),
+    (17918435947391797458738401564958,17918435947391797458738401764278,11561731),
+    (15071728674497514388858899845840,15071728674497514388858900013623,4146947),
+    (12677278636628746182122470470325,12677278636628746182122470611556,8266499),
+    (10663235591724963429493285434172,10663235591724963429493285553048,7143171),
+    (17938328334300516709364314098945,17938328334300516709364314299073,776963),
+    (15088460751954307348845655158882,15088460751954307348845655327344,5945091),
+    (12691352483940523823336065175611,12691352483940523823336065317411,5870339),
+    (10675073522709129185110555843348,10675073522709129185110555962710,552707),
+    (17958242805003719360983315305336,17958242805003719360983315506283,6769411),
+    (15105211404746555613066552069853,15105211404746555613066552239000,7743235),
+    (12705441955518662774417165439748,12705441955518662774417165582124,3474179),
+    (10686924595727790982663862679420,10686924595727790982663862799268,10739459),
+    (17978179384018019785866921278448,17978179384018019785866921480200,12761859),
+    (15121980653495911703038008676611,15121980653495911703038008846434,9541379),
+    (12719547068708647459150175615969,12719547068708647459150175758918,1078019),
+    (10698788825370750952793662971823,10698788825370750952793663092148,4148995),
+    (17998138095887249797597762140588,17998138095887249797597762343147,1977091),
+    (15138768518846921538554035555128,15138768518846921538554035725628,11339523),
+    (12733667840875218618572307322453,12733667840875218618572307465974,15459075),
+    (10710666226244008286517583648654,10710666226244008286517583769454,14335747),
+    (18018118965182488866869377048733,18018118965182488866869377252092,7969539),
+    (15155575021467049853092889015166,15155575021467049853092889186357,13137667),
+    (12747804289402394688626983708667,12747804289402394688626983852763,13062915),
+    (10722556812969777216609641939466,10722556812969777216609642060756,7745283),
+    (18038122016502094370830476030727,18038122016502094370830476234914,13961987),
+    (15172400182046705637438971717508,15172400182046705637438971889373,14935811),
+    (12761956431693493201549926304364,12761956431693493201549926449031,10666755),
+    (10734460600186505018941729987771,10734460600186505018941730109540,1154819),
+    (18058147274471731876010908481798,18058147274471731876010908686787,3177219),
+    (15189244021299267611551304180161,15189244021299267611551304352702,16733955),
+    (12776124285171152211014271600464,12776124285171152211014271745699,8270595),
+    (10746377602548890033809525042652,10746377602548890033809525164893,11341571),
+    (18078194763744405454866619493250,18078194763744405454866619699025,9169667),
+    (15206106559961109724709925474848,15206106559961109724709925648055,1754883),
+    (12790307867277351741061093760533,12790307867277351741061093906324,5874435),
+    (10758307834727899707265011202220,10758307834727899707265011324935,4751107),
+    (18098264509000488035980916574675,18098264509000488035980916781251,15162115),
+    (15222987818791626683971616228354,15222987818791626683971616402245,3553027),
+    (12804507195473435258841739143811,12804507195473435258841739290183,3478275),
+    (10770251311410788652477823311218,10770251311410788652477823434422,14937859),
+    (18118356534947751787959410764108,18118356534947751787959410971517,4377347),
+    (15239887818573259510966371894414,15239887818573259510966372068996,5351171),
+    (12818722287240131171198407635298,12818722287240131171198407782245,1082115),
+    (10782208047301116731147648272668,10782208047301116731147648396356,8347395),
+    (18138470866321398537056037601386,18138470866321398537056037809604,10369795),
+    (15256806580111521127066089152112,15256806580111521127066089327378,7149315),
+    (12832953160077574345109445125410,12832953160077574345109445272931,15463171),
+    (10794178057118767154989943718183,10794178057118767154989943842359,1756931),
+    (18158607527884090218567604965483,18158607527884090218567605174523,16362243),
+    (15273744124235021966956963215748,15273744124235021966956963391696,8947459),
+    (12847199831505327652025840861756,12847199831505327652025841009855,13067011),
+    (10806161355599964607317258693726,10806161355599964607317258818388,11943683),
+    (18178766544425979362034356349613,18178766544425979362034356559464,5577475),
+    (15290700471795495620647128808589,15290700471795495620647128985223,10745603),
+    (12861462319062403536125452807652,12861462319062403536125452956333,10670851),
+    (10818157957497293384738465757274,10818157957497293384738465882421,5353219),
+    (18198947940764739610284079765833,18198947940764739610284079976511,11569923),
+    (15307675643667824503941112559893,15307675643667824503941112737221,12543747),
+    (12875740640307285606511513587299,12875740640307285606511513736560,8274691),
+    (10830167877579715558998238651821,10830167877579715558998238777451,15539971),
+    (18219151741745596272357334135577,18219151741745596272357334347062,785155),
+    (15324669660750065557412699629206,15324669660750065557412699807222,14341891),
+    (12890034812817950253381999074830,12890034812817950253381999224663,5878531),
+    (10842191130632589158979134511736,10842191130632589158979134637856,8949507),
+    (18239377972241356910351406733523,18239377972241356910351406945832,6777603),
+    (15341682543963475973907852446955,15341682543963475973907852625659,16140035),
+    (12904344854191888288196471195250,12904344854191888288196471345664,3482371),
+    (10854227731457686372888664382630,10854227731457686372888664509235,2359043),
+    (18259626657152441960220657009497,18259626657152441960220657222627,12770051),
+    (15358714314252538954609354583130,15358714314252538954609354762529,1160963),
+    (12918670782046126607867036048354,12918670782046126607867036199358,1086211),
+    (10866277694873211770653760684534,10866277694873211770653760811636,12545795),
+    (18279897821406915386570943916367,18279897821406915386570944130345,1985283),
+    (15375764992584989493694887918133,15375764992584989493694888098236,2959107),
+    (12933012614017249883000088042490,12933012614017249883000088194083,15467267),
+    (10878341035713820546545075125329,10878341035713820546545075252923,5955331),
+    (18300191489960515371485875722214,18300191489960515371485875937007,7977731),
+    (15392834599951840191620286491301,15392834599951840191620286672092,4757251),
+    (12947370367761422270215540334122,12947370367761422270215540486296,13071107),
+    (10890417768830636782053565476333,10890417768830636782053565604425,16142083),
+    (18320507687796685037422663181026,18320507687796685037422663396661,13970179),
+    (15409923157367407097059745642576,15409923157367407097059745824079,6555395),
+    (12961744060954409148570271510663,12961744060954409148570271663437,10674947),
+    (10902507909091271729041854554395,10902507909091271729041854682987,9551619),
+    (18340846439926603204215398879703,18340846439926603204215399096177,3185411),
+    (15427030685869335577534800342751,15427030685869335577534800524955,8353539),
+    (12976133711291598880112548128807,12976133711291598880112548282169,8278787),
+    (10914611471379842113192869715093,10914611471379842113192869844177,2961155),
+    (18361207771389215180223627568095,18361207771389215180223627785406,9177859),
+    (15444157206518626218763921925803,15444157206518626218763922108717,10151683),
+    (12990539336488024594594212427792,12990539336488024594594212581750,5882627),
+    (10926728470596988457778296149337,10926728470596988457778296278929,13147907),
+    (18381591707251263587664114315126,18381591707251263587664114533282,15170307),
+    (15461302740399660752764617794970,15461302740399660752764617978597,11949827),
+    (13004960954278385998367454277950,13004960954278385998367454432510,3486467),
+    (10938858921659893427769402291548,10938858921659893427769402421649,6557443),
+    (18401998272607319222163759416946,18401998272607319222163759635960,4385539),
+    (15478467308620228014739954071242,15478467308620228014739954255590,13747971),
+    (13019398582417071207493016198154,13019398582417071207493016353320,1090307),
+    (10951002839502300194312820690891,10951002839502300194312820821493,16744195),
+    (18422427492579811946571651112463,18422427492579811946571651332316,10377987),
+    (15495650932311549928781456589358,15495650932311549928781456774415,15546115),
+    (13033852238678178605086710082510,13033852238678178605086710238281,15471363),
+    (10963160239074530819593892768128,10963160239074530819593892899240,10153731),
+    (18442879392319061619068289337755,18442879392319061619068289558454,16370435),
+    (15512853632628307522420381121877,15512853632628307522420381307639,567043),
+    (13048321940855538722931154116136,13048321940855538722931154272488,13075203),
+    (10975331135343504662110210979899,10975331135343504662110211111507,3563267),
+    (18463353997003309055610055974084,18463353997003309055610056195619,5585667),
+    (15530075430748666970059379227267,15530075430748666970059379413726,2365187),
+    (13062807706762736147379668232828,13062807706762736147379668389769,10679043),
+    (10987515543292756802378017038954,10987515543292756802378017171050,13750019),
+    (18483851331838747026747049314276,18483851331838747026747049536650,11578115),
+    (15547316347874305665316621672365,15547316347874305665316621859541,4163331),
+    (13077309554233131449579296373453,13077309554233131449579296530998,8282883),
+    (10999713477922456489094139993770,10999713477922456489094140126373,7159555),
+    (18504371422059551288852442788881,18504371422059551288852443012105,793347),
+    (15564576405230438322314476973620,15564576405230438322314477161512,5961475),
+    (13091827501119883140039953742850,13091827501119883140039953900993,5886723),
+    (11011924954249425605776183153806,11011924954249425605776183286916,569091),
+    (18524914292927911649801570357747,18524914292927911649801570581823,6785795),
+    (15581855624065843105944878234784,15581855624065843105944878423399,7759619),
+    (13106361565295969647576727235459,13106361565295969647576727394206,3490563),
+    (11024149987307157157903694056899,11024149987307157157903694190521,10755843),
+    (18545479969734063069138983383004,18545479969734063069138983607934,12778243),
+    (15599154025652887791143547132220,15599154025652887791143547321536,9557763),
+    (13120911764654211322652387205844,13120911764654211322652387365191,1094403),
+    (11036388592145833780583076914594,11036388592145833780583077048711,4165379),
+    (18566068477796316792771766258136,18566068477796316792771766483904,1993475),
+    (15616471631287555951205279611192,15616471631287555951205279801215,11355907),
+    (13135478117107292465147198798914,13135478117107292465147198958850,15475459),
+    (11048640783832346266759032237341,11048640783832346266759032371958,14352131),
+    (18586679842461091522227440572371,18586679842461091522227440798988,7985923),
+    (15633808462289473175172533609369,15633808462289473175172533800108,13154051),
+    (13150060640587783376583151127200,13150060640587783376583151287753,13079299),
+    (11060906577450312115995333636586,11060906577450312115995333771717,7761667),
+    (18607314089102944618514830142094,18607314089102944618514830369570,13978371),
+    (15651164540001933314329594915125,15651164540001933314329595106581,14952195),
+    (13164659353048162436829752688277,13164659353048162436829752849426,10683139),
+    (11073185988100094103847777123419,11073185988100094103847777259058,1171203),
+    (18627971243124603340626301840830,18627971243124603340626302069165,3193603),
+    (15668539885791924757834633100615,15668539885791924757834633292798,16750339),
+    (13179274272460838205318571554305,13179274272460838205318571716063,8286979),
+    (11085479030898818871852163574360,11085479030898818871852163710508,11357955),
+    (18648651329956996118719839805539,18648651329956996118719840034726,9186051),
+    (15685934521050156737521995340603,15685934521050156737521995533510,1771267),
+    (13193905416818171546793729038706,13193905416818171546793729201078,5890819),
+    (11097785720980395538150200414107,11097785720980395538150200550775,4767491),
+    (18669354375059283862019453291899,18669354375059283862019453521963,15178499),
+    (15703348467191085661907121839742,15703348467191085661907122033391,3569411),
+    (13208552804132497781625585750647,13208552804132497781625585913637,3494659),
+    (11110106073495534328776233972172,11110106073495534328776234109361,14954243),
+    (18690080403918891301472461192326,18690080403918891301472461423253,4393731),
+    (15720781745652941479426502542039,15720781745652941479426502736405,5367555),
+    (13223216452436148860714889187958,13223216452436148860714889351548,1098499),
+    (11122440103611765229627749405732,11122440103611765229627749543424,8363779),
+    (18710829442051538367202239019541,18710829442051538367202239251311,10386179),
+    (15738234377897754070945130787265,15738234377897754070945130982345,7165699),
+    (13237896379781475565014682292115,13237896379781475565014682456316,15479555),
+    (11134787826513456659142600544972,11134787826513456659142600683174,1773315),
+    (18731601515001271600795056995430,18731601515001271600795057228076,16378627),
+    (15755706385411379671563945610551,15755706385411379671563945806365,8963843),
+    (13252592604240869729697302695932,13252592604240869729697302860744,13083395),
+    (11147149257401834161705957508824,11147149257401834161705957647544,11960067),
+    (18752396648340495602459680768533,18752396648340495602459681002050,5593859),
+    (15773197789703527321759790451939,15773197789703527321759790648479,10761987),
+    (13267305143906786492993832734757,13267305143906786492993832900180,10687235),
+    (11159524411494999121809985459575,11159524411494999121809985598798,5369603),
+    (18773214867670004513098449215457,18773214867670004513098449449828,11586307),
+    (15790708612307785347890452154243,15790708612307785347890452351510,12560131),
+    (13282034016891766569733390666500,13282034016891766569733390832529,8291075),
+    (11171913304027947498989293413130,11171913304027947498989293552877,15556355),
+    (18794056198619013531328586760898,18794056198619013531328586996153,801539),
+    (15808238874781647872097380278586,15808238874781647872097380476598,14358275),
+    (13296779241328458549609683953344,13296779241328458549609684120002,5894915),
+    (11184315950252588583555217598981,11184315950252588583555217739253,8965891),
+    (18814920666845190465492550677984,18814920666845190465492550914116,6793987),
+    (15825788598706541351638722958393,15825788598706541351638723157133,16156419),
+    (13311540835369641220202275899872,13311540835369641220202276067143,3498755),
+    (11196732365437763773152029468957,11196732365437763773152029609739,2375427),
+    (18835808298034687320696256905351,18835808298034687320696257142346,12786435),
+    (15843357805687851147685351743971,15843357805687851147685351943440,1177347),
+    (13326318817188245914780047417415,13326318817188245914780047585298,1102595),
+    (11209162564869265370158184087787,11209162564869265370158184229089,12562179),
+    (18856719117902171920914071040202,18856719117902171920914071278056,2001667),
+    (15860946517354948123612584161928,15860946517354948123612584362120,2975491),
+    (13341113204977378884914366194168,13341113204977378884914366362659,15483651),
+    (11221606563849855399955750300880,11221606563849855399955750442692,5971715),
+    (18877653152190859566199494337196,18877653152190859566199494575916,7994115),
+    (15878554755361215272820349025326,15878554755361215272820349226257,4773635),
+    (13355924016950343697929506093295,13355924016950343697929506262411,13087491),
+    (11234064377699284450091189765059,11234064377699284450091189907397,16158467),
+    (18898610426672544725040517761222,18898610426672544725040518000822,13986563),
+    (15896182541384074376114575883040,15896182541384074376114576084703,6571779),
+    (13370751271340663659217890178456,13370751271340663659217890348187,10691331),
+    (11246536021754310530350677647625,11246536021754310530350677790479,9568003),
+    (18919590967147632761898660408746,18919590967147632761898660649221,3201795),
+    (15913829897125012688682626389323,15913829897125012688682626591735,8369923),
+    (13385594986402104259447761377196,13385594986402104259447761547560,8295171),
+    (11259021511368717953773183546700,11259021511368717953773183690089,2977539),
+    (18940594799445171699970751926793,18940594799445171699970752168176,9194243),
+    (15931496844309609656695621807737,15931496844309609656695622010902,10168067),
+    (13400455180408695646690915437441,13400455180408695646690915608447,5899011),
+    (11271520861913336238624556962208,11271520861913336238624557106135,13164291),
+    (18961621949422884019212561921349,18961621949422884019212562163622,15186691),
+    (15949183404687563663570557337266,15949183404687563663570557541176,11966211),
+    (13415331871654755123498161511594,13415331871654755123498161683215,3502851),
+    (11284034088776059031355887451984,11284034088776059031355887596429,6573827),
+    (18982672442967198489663422757426,18982672442967198489663423000576,4401923),
+    (15966889600032718805925130462205,15966889600032718805925130666853,13764355),
+    (13430225078454909668950206415337,13430225078454909668950206587588,1106691),
+    (11296561207361863050569435440907,11296561207361863050569435585883,16760579),
+    (19003746305993282040111035612141,19003746305993282040111035856188,10394371),
+    (15984615452143091699258247082155,15984615452143091699258247287568,15562499),
+    (13445134819144118485711689355866,13445134819144118485711689528746,15487747),
+    (11309102233092827052015455513538,11309102233092827052015455659039,10170115),
+    (19024843564445071662135693149151,19024843564445071662135693394064,16386819),
+    (16002360982840898313389205773682,16002360982840898313389205979812,583427),
+    (13460061112077695572116124705150,13460061112077695572116124878645,13091587),
+    (11321657181408150814643259911598,11321657181408150814643260057626,3579651),
+    (19045964244295306349573195738304,19045964244295306349573195984111,5602051),
+    (16020126213972580837688597170566,16020126213972580837688597377440,2381571),
+    (13475003975631332319309541209425,13475003975631332319309541383539,10695427),
+    (11334226067764174147729895877456,11334226067764174147729896024000,13766403),
+    (19067108371545559073435781748215,19067108371545559073435781994888,11594499),
+    (16037911167408834576133992126687,16037911167408834576133992334301,4179715),
+    (13489963428201120133480636875789,13489963428201120133480637050522,8299267),
+    (11346808907634395919109836433346,11346808907634395919109836580409,7175939),
+    (19088275972226268792330436091379,19088275972226268792330436338934,809731),
+    (16055715865044634872223529042052,16055715865044634872223529250411,5977859),
+    (13504939488203573083205299660626,13504939488203573083205299835994,5903107),
+    (11359405716509493104529110163467,11359405716509493104529110311067,585475),
+    (19109467072396772498413984902617,19109467072396772498413985151074,6802179),
+    (16073540328799264063780547490835,16073540328799264063780547699946,7776003),
+    (13519932174075650571933375002730,13519932174075650571933375178726,3506947),
+    (11372016509897339858147321572218,11372016509897339858147321720345,10772227),
+    (19130681698145337298924427980327,19130681698145337298924428229667,12794627),
+    (16091384580616338467682452088926,16091384580616338467682452298785,9574147),
+    (13534941504274780035645592196547,13534941504274780035645592373178,1110787),
+    (11384641303323026604211039626852,11384641303323026604211039775514,4181763),
+    (19151919875589192533328004417888,19151919875589192533328004668138,2009859),
+    (16109248642463835394547027377963,16109248642463835394547027588591,11372291),
+    (13549967497278879665708592587849,13549967497278879665708592765122,15491843),
+    (11397280112328879149922058157034,11397280112328879149922058306234,14368515),
+    (19173181630874561926121530699299,19173181630874561926121530950441,8002307),
+    (16127132536334120193409461383515,16127132536334120193409461594899,13170435),
+    (13565010171586381156956033595359,13565010171586381156956033773269,13095683),
+    (11409932952474477819524057876434,11409932952474477819524058026174,7778051),
+    (19194466990176695775329594427492,19194466990176695775329594679548,13994755),
+    (16145036284243973326423372426248,16145036284243973326423372638386,14968579),
+    (13580069545716252481023773617656,13580069545716252481023773796203,10699523),
+    (11422599839336676609631225913604,11422599839336676609631226063879,1187587),
+    (19215775979699903176736230798326,19215775979699903176736231051278,3209987),
+    (16162959908234617473619170727549,16162959908234617473619170940448,16766723),
+    (13595145638208020684967173974642,13595145638208020684967174153834,8303363),
+    (11435280788509622365822414889904,11435280788509622365822415040724,11374339),
+    (19237108625677584283890752924958,19237108625677584283890753178825,9202435),
+    (16180903430371744667753123354389,16180903430371744667753123568053,1787651),
+    (13610238467621794715188585157907,13610238467621794715188585337731,5907203),
+    (11447975815604773980524449762721,11447975815604773980524449914071,4783875),
+    (19258464954372262603927451159634,19258464954372262603927451414412,15194883),
+    (16198866872745543459280528092788,16198866872745543459280528307211,3585795),
+    (13625348052538288266703115823236,13625348052538288266703116003713,3511043),
+    (11460684936250921612208216860584,11460684936250921612208217012483,14970627),
+    (19279844992075617329238920649373,19279844992075617329238920905062,4410115),
+    (16216850257470726111486438924965,16216850257470726111486439140173,5383939),
+    (13640474411558842657770814152642,13640474411558842657770814333766,1114883),
+    (11473408166094205925921195775301,11473408166094205925921195927745,8380163),
+    (19301248765108515705042820501833,19301248765108515705042820758443,10402563),
+    (16234853606686555825807422911872,16234853606686555825807423127841,7182083),
+    (13655617563305449729923422441423,13655617563305449729923422623185,15495939),
+    (11486145520798137355180121043147,11486145520798137355180121196126,1789699),
+    (19322676299821045432881912125578,19322676299821045432881912383082,16395011),
+    (16252876942556873997377865451053,16252876942556873997377865667785,8980227),
+    (13670777526420774773413897029338,13670777526420774773413897211745,13099779),
+    (11498897016043615385247486843730,11498897016043615385247486997250,11976451),
+    (19344127622592547110097268546481,19344127622592547110097268804891,5610243),
+    (16270920287270127500834378089111,16270920287270127500834378306605,10778371),
+    (13685954319568179478116916992469,13685954319568179478116917175517,10703619),
+    (11511662667528947857815634270515,11511662667528947857815634424575,5385987),
+    (19365602759831646705314590788161,19365602759831646705314591047490,11602691),
+    (16288983663039396006411900318396,16288983663039396006411900536651,12576515),
+    (13701147961431744909908636345118,13701147961431744909908636528816,8307459),
+    (11524442490969870297122187081922,11524442490969870297122187236529,15572739),
+    (19387101737976288069983611740250,19387101737976288069983612000506,817923),
+    (16307067092102419326365124079818,16307067092102419326365124298862,14374659),
+    (13716358470716294512553965868405,13716358470716294512553966052771,5911299),
+    (11537236502099565257520628225736,11537236502099565257520628380907,8982275),
+    (19408624583493765486010612322606,19408624583493765486010612583802,6810371),
+    (16325170596721624791748907026828,16325170596721624791748907246659,16172803),
+    (13731585866147417135129702084500,13731585866147417135129702269512,3515139),
+    (11550044716668681692529835843264,11550044716668681692529835998979,2391811),
+    (19430171322880756249524119188252,19430171322880756249524119450371,12802819),
+    (16343294199184154659591377980547,16343294199184154659591378201163,1193731),
+    (13746830166471490085011852332329,13746830166471490085011852518014,1118979),
+    (11562867150445354345386423901767,11562867150445354345386424058045,12578563),
+    (19451741982663353290813897690581,19451741982663353290813897953640,2018051),
+    (16361437921801893550493475422220,16361437921801893550493475643626,2991875),
+    (13762091390455702206455536372878,13762091390455702206455536559219,15500035),
+    (11575703819215223161123759076392,11575703819215223161123759233231,5988099),
+    (19473336589397097830483398373806,19473336589397097830483398637806,8010499),
+    (16379601786911495916688697327311,16379601786911495916688697549495,4790019),
+    (13777369556888076984795876458745,13777369556888076984795876645740,13103875),
+    (11588554738781452720201552003589,11588554738781452720201552160975,16174851),
+    (19494955169667012071855859827200,19494955169667012071855860092128,14002947),
+    (16397785816874413540596878144353,16397785816874413540596878367325,6588163),
+    (13792664684577495676298319344653,13792664684577495676298319532310,10707715),
+    (11601419924964751693709947559114,11601419924964751693709947717049,9584387),
+    (19516597750087631929674315375900,19516597750087631929674315641752,3218179),
+    (16415990034076923063905846263578,16415990034076923063905846487328,8386307),
+    (13807976792353720463686865292716,13807976792353720463686865481034,8311555),
+    (11614299393603392320172065374100,11614299393603392320172065532589,2993923),
+    (19538264357303039795135795761936,19538264357303039795135796028717,9210627),
+    (16434214460930153547214852902234,16434214460930153547214853126758,10184451),
+    (13823305899067417637378710737727,13823305899067417637378710926697,5915395),
+    (11627193160553229903968968392095,11627193160553229903968968551141,13180675),
+    (19559955017986897337300064700417,19559955017986897337300064968129,15203075),
+    (16452459119870114060273700958711,16452459119870114060273701184017,11982595),
+    (13838652023590180802453842925371,13838652023590180802453843114994,3519235),
+    (11640101241687722335411063889574,11640101241687722335411064049157,6590211),
+    (19581669758842478340913268975826,19581669758842478340913269244443,4418307),
+    (16470724033357721302851540053229,16470724033357721302851540279300,13780739),
+    (13854015184814554111388156517985,13854015184814554111388156708251,1123075),
+    (11653023652897949632479968030979,11653023652897949632479968191111,16776963),
+    (19603408606602701580686929573973,19603408606602701580686929843520,10410755),
+    (16489009223878827256269331681136,16489009223878827256269331907987,15578883),
+    (13869395401654055522578693880001,13869395401654055522578694070929,15504131),
+    (11665960410092633504264891708026,11665960410092633504264891868718,10186499),
+    (19625171588030163732072745225190,19625171588030163732072745495678,16403203),
+    (16507314713944246865630026154936,16507314713944246865630026382573,599811),
+    (13884792693043200084689642507913,13884792693043200084689642699493,13107971),
+    (11678911529198156936117632120730,11678911529198156936117632281972,3596035),
+    (19646958729917172318573724663817,19646958729917172318573724935228,5618435),
+    (16525640526089785752780530802643,16525640526089785752780531031067,2397955),
+    (13900207077937523246847754857168,13900207077937523246847755049413,10711811),
+    (11691877026158583796550281295620,11691877026158583796550281457414,13782787),
+    (19668770059085778695632208889149,19668770059085778695632209161487,11610883),
+    (16543986682876267960039586724034,16543986682876267960039586953239,4196099),
+    (13915638575313604194715887641728,13915638575313604194715887834629,8315651),
+    (11704856916935678465899789503648,11704856916935678465899789665992,7192323),
+    (19690605602387811071135389742379,19690605602387811071135390015646,826115),
+    (16562353206889563724725709282078,16562353206889563724725709512067,5994243),
+    (13931087204169089212473389540265,13931087204169089212473389733835,5919491),
+    (11717851217508925486783548337631,11717851217508925486783548500542,601859),
+    (19712465386704907562578976193856,19712465386704907562578976468067,6818563),
+    (16580740120740617284519385424699,16580740120740617284519385655482,7792387),
+    (13946552983522715070732098136971,13946552983522715070732098331207,3523331),
+    (11730859943875549236370185035729,11730859943875549236370185199202,10788611),
+    (19734349438948549290929704864669,19734349438948549290929705139827,12811011),
+    (16599147447065474713693758891891,16599147447065474713693759123463,9590531),
+    (13962035932414332440416738853994,13962035932414332440416739048888,1127171),
+    (11743883112050533620489786494158,11743883112050533620489786658178,4198147),
+    (19756257786060093511227436486043,19756257786060093511227436762123,2026243),
+    (16617575208525311790248072365179,16617575208525311790248072597538,11388675),
+    (13977536069904929332638550597255,13977536069904929332638550792814,15508227),
+    (11756920738066641789607798298622,11756920738066641789607798463200,14384899),
+    (19778190455010806779967625230430,19778190455010806779967625507449,8018691),
+    (16636023427806461893978173660886,16636023427806461893978173894035,13186819),
+    (13993053415076654564590994837593,13993053415076654564590995033814,13112067),
+    (11769972837974435876686871020537,11769972837974435876686871185679,7794435),
+    (19800147472801898159304993128171,19800147472801898159304993406142,14011139),
+    (16654492127620443935518431154953,16654492127620443935518431388895,14984963),
+    (14008587987032841251496436884752,14008587987032841251496437081646,10715907),
+    (11783039427842296756960952969875,11783039427842296756960953135580,1203971),
+    (19822128866464552458119287113713,19822128866464552458119287392624,3226371),
+    (16672981330703990316389441755785,16672981330703990316389441990524,5891),
+    (14024139804898030324632720182924,14024139804898030324632720380485,8319747),
+    (11796120523756443829645955572683,11796120523756443829645955738948,11390723),
+    (19844134663059963509984041626426,19844134663059963509984041906295,9218819),
+    (16691491059819074920085952912981,16691491059819074920085953148526,1804035),
+    (14039708887817994075468586563634,14039708887817994075468586761881,5923587),
+    (11809216141820954821611344547582,11809216141820954821611344714429,4800259),
+    (19866164889679367488079315122428,19866164889679367488079315403253,15211267),
+    (16710021337752941134239458362903,16710021337752941134239458599243,3602179),
+    (14055295254959759725936927534003,14055295254959759725936927732905,3527427),
+    (11822326298157785613037037091130,11822326298157785613037037258530,14987011),
+    (19888219573444076257089414334496,19888219573444076257089414616253,4426499),
+    (16728572187318129903889965568087,16728572187318129903889965805214,5400323),
+    (14070898925511633024874883856469,14070898925511633024874884056034,1131267),
+    (11835451008906790085080012348130,11835451008906790085080012516092,8396547),
+    (19910298741505510762126665650251,19910298741505510762126665932967,10418947),
+    (16747143631352507815901471106006,16747143631352507815901471343942,7198467),
+    (14086519918683221870659842890576,14086519918683221870659843090824,15512323),
+    (11848590290225739989575069539346,11848590290225739989575069707877,1806083),
+    (19932402421045234454722338560875,19932402421045234454722338844552,16411395),
+    (16765735692719295214555718603380,16765735692719295214555718842128,8996611),
+    (14102158253705459960070415416194,14102158253705459960070415617128,13116163),
+    (11861744158290344840794195244478,11861744158290344840794195413587,11992835),
+    (19954530639274986755925871765453,19954530639274986755925872050106,5626627),
+    (16784348394307094348358852195597,16784348394307094348358852435155,10794755),
+    (14117813949830630463401505943662,14117813949830630463401506145284,10720003),
+    (11874912629294271829289028495350,11874912629294271829289028665043,5402371),
+    (19976683423436716556553598200962,19976683423436716556553598486586,11619075),
+    (16802981759029917548095616917212,16802981759029917548095617157598,12592899),
+    (14133487026332389725862622837427,14133487026332389725862623039733,8323843),
+    (11888095719449165757840939519985,11888095719449165757840939690243,15589123),
+    (19998860800802615754628211001174,19998860800802615754628211287747,834307),
+    (16821635809827215436165795897757,16821635809827215436165796138945,14391043),
+    (14149177502505790995288606936735,14149177502505790995288607139724,5927683),
+    (11901293444984668999543265195194,11901293444984668999543265366029,8998659),
+    (20021062798675152830050258174286,20021062798675152830050258461821,6826755),
+    (16840310569663905167237612748938,16840310569663905167237612990931,16189187),
+    (14164885397667308176191989750485,14164885397667308176191989954147,3531523),
+    (11914505822148441478040271512119,11914505822148441478040271683515,2408195),
+    (20043289444387106456542999624545,20043289444387106456542999913040,12819203),
+    (16859006061530398700252866083094,16859006061530398700252866325892,1210115),
+    (14180610731154859610186224731876,14180610731154859610186224936214,1135363),
+    (11927732867206180669947440635872,11927732867206180669947440807846,12594947),
+    (20065540765301599150912006030413,20065540765301599150912006319870,2034435),
+    (16877722308442631101818601700101,16877722308442631101818601943723,3008259),
+    (14196353522327831882809067603981,14196353522327831882809067809009,15516419),
+    (11940974596441641629477707448236,11940974596441641629477707620788,6004483),
+    (20087816788812130959660925029836,20087816788812130959660925320282,8026883),
+    (16896459333442088881020166619476,16896459333442088881020166863918,4806403),
+    (14212113790567103656775414208274,14212113790567103656775414414003,13120259),
+    (11954231026156657035298297799578,11954231026156657035298297972719,16191235),
+    (20110117542342613183004886152350,20110117542342613183004886443780,14019331),
+    (16915217159595838355690527817258,16915217159595838355690528062532,6604547),
+    (14227891555275069531688936885289,14227891555275069531688937091705,10724099),
+    (11967502172671157259642848064401,11967502172671157259642848238122,9600771),
+    (20132443053347402136323061977274,20132443053347402136323062269678,3234563),
+    (16933995809996554050170777252937,16933995809996554050170777499018,8402691),
+    (14243686835875663930241892969992,14243686835875663930241893177085,8327939),
+    (11980788052323190459703512993223,11980788052323190459703513167514,3010307),
+    (20154793349311332949091949089212,20154793349311332949091949382580,9227011),
+    (16952795307762547124596783540246,16952795307762547124596783787147,10200835),
+    (14259499651814385010932511593991,14259499651814385010932511801780,5931779),
+    (11994088681468942691327796282356,11994088681468942691327796457229,13197059),
+    (20177168457749753401340978543773,20177168457749753401340978838111,15219459),
+    (16971615676037793835746989427575,16971615676037793835746989675294,11998979),
+    (14275330022558318607329397632142,14275330022558318607329397840626,3535619),
+    (12007404076482758045044865742237,12007404076482758045044865917696,6606595),
+    (20199568406208557797672111750255,20199568406208557797672112045579,4434691),
+    (16990456937991964029486393108135,16990456937991964029486393356684,13797123),
+    (14291177967596162193912424313238,14291177967596162193912424522415,1139459),
+    (12020734253757158804446142434912,12020734253757158804446142610958,16131),
+    (20221993222264220878885123922960,20221993222264220878885124219282,10427139),
+    (17009319116820449664841790278391,17009319116820449664841790527762,15595267),
+    (14307043506438248878519618732483,14307043506438248878519618942363,15520515),
+    (12034079229702865626944980671237,12034079229702865626944980847869,10202883),
+    (20244442933523831771250323548731,20244442933523831771250323846031,16419587),
+    (17028202235744393369743392803943,17028202235744393369743393054140,616195),
+    (14322926658616571421429577258250,14322926658616571421429577468815,13124355),
+    (12047439020748817746940283309483,12047439020748817746940283486693,3612419),
+    (20266917567625127973470502666213,20266917567625127973470502964490,5634819),
+    (17047106318010717028467978836788,17047106318010717028467979087812,2414339),
+    (14338827443684806281108980616070,14338827443684806281108980827331,10728195),
+    (12060813643342193201408924378127,12060813643342193201408924555920,13799171),
+    (10144708576118264690686979575564,10144708576118264690686979725197,11627267),
+    (17066031386892150400818768255115,17066031386892150400818768506982,4212483),
+    (14354745881218337686654811260582,14354745881218337686654811472558,8332035),
+    (12074203113948429077951878657822,12074203113948429077951878836216,7208707),
+    (10155970857528586175190239326311,10155970857528586175190239476453,842499),
+    (17084977465687259773077256368040,17084977465687259773077256620766,6010627),
+    (14370681990814281736960908509491,14370681990814281736960908722182,5935875),
+    (12087607449051241785318985500069,12087607449051241785318985679066,618243),
+    (10167245641908471897891105163797,10167245641908471897891105314436,6834947),
+    (17103944577720476640762277941778,17103944577720476640762278195331,7808771),
+    (14386635792091510526638529813962,14386635792091510526638530027347,3539715),
+    (12101026665152647346437301833464,12101026665152647346437302013051,10804995),
+    (10178532943138257665440708536914,10178532943138257665440708688052,12827395),
+    (17122932746342126423231612761541,17122932746342126423231613015928,9606915),
+    (14402607304690676298720619476636,14402607304690676298720619690727,1143555),
+    (12114460778772981713968027012563,12114460778772981713968027192740,4214531),
+    (10189832775113688721513563784167,10189832775113688721513563935801,2042627),
+    (17141941994928457210161483144883,17141941994928457210161483400107,11405059),
+    (14418596548274235624179519101786,14418596548274235624179519316581,15524611),
+    (12127909806450921108417009899112,12127909806450921108417010079880,14401283),
+    (10201145151745936853796382037018,10201145151745936853796382189151,8035075),
+    (17160972346881668539939333066549,17160972346881668539939333322615,13203203),
+    (14434603542526473608287887071799,14434603542526473608287887287306,13128451),
+    (12141373764743502378823876331088,12141373764743502378823876512451,7810819),
+    (10212470086961617519968433343687,10212470086961617519968433496317,14027523),
+    (17180023825629940210005317843423,17180023825629940210005318100321,15001347),
+    (14450628307153528123852627391121,14450628307153528123852627607318,10732291),
+    (12154852670226143386054842931411,12154852670226143386054843113359,1220355),
+    (10223807594702806992694540729942,10223807594702806992694540883069,3242755),
+    (17199096454627461119177972660134,17199096454627461119177972917864,22275),
+    (14466670861883414071351661321506,14466670861883414071351661538413,8336131),
+    (12168346539492663408724311035326,12168346539492663408724311217874,11407107),
+    (10235157688927059523651813319807,10235157688927059523651813473439,9235203),
+    (17218190257354458141999567591227,17218190257354458141999567849821,1820419),
+    (14482731226466047666003408353081,14482731226466047666003408570705,5939971),
+    (12181855389155303571770362374022,12181855389155303571770362557183,4816643),
+    (10246520383607424526611249071603,10246520383607424526611249225749,15227651),
+    (17237305257317225035136696195471,17237305257317225035136696454933,3618563),
+    (14498809420673270751798876211769,14498809420673270751798876430122,3543811),
+    (12195379235844747297709306040770,12195379235844747297709306224528,15003395),
+    (10257895692732463779595361142835,10257895692732463779595361297484,4442883),
+    (17256441478048151375871684220304,17256441478048151375871684480600,5416707),
+    (14514905464298875142526292797553,14514905464298875142526293016608,1147651),
+    (12208918096210140780594454186083,12208918096210140780594454370435,8412931),
+    (10269283630306268646133005382101,10269283630306268646133005537247,10435331),
+    (17275598943105751532720444461996,17275598943105751532720444723129,7214851),
+    (14531019377158626989818246178432,14531019377158626989818246398198,15528707),
+    (12222471986919113482704331839623,12222471986919113482704332024568,1822467),
+    (10280684210348477315632609956516,10280684210348477315632610112167,16427779),
+    (17294777676074693668212443377440,17294777676074693668212443639417,9012995),
+    (14547151179090291178251332032149,14547151179090291178251332252626,13132547),
+    (12236040924657798653985554238453,12236040924657798653985554423995,12009219),
+    (10292097446894292062895031659861,10292097446894292062895031816011,5643011),
+    (17313977700565828773868484638054,17313977700565828773868484900881,10811139),
+    (14563300889953655747528341231882,14563300889953655747528341453071,10736387),
+    (12249624926130853874275633054513,12249624926130853874275633240668,5418755),
+    (10303523353994496526787287009118,10303523353994496526787287165780,11635459),
+    (17333199040216219737412054455022,17333199040216219737412054718720,12609283),
+    (14579468529630556341773053613534,14579468529630556341773053835453,8340227),
+    (12263224008061481618331000958538,12263224008061481618331001145297,15605507),
+    (10314961945715473008098429826348,10314961945715473008098429983522,850691),
+    (17352441718689170442250013187809,17352441718689170442250013452349,14407427),
+    (14595654118024900685967737340251,14595654118024900685967737562878,5944067),
+    (12276838187191449843685572032768,12276838187191449843685572220132,9015043),
+    (10326413236139219786598870617387,10326413236139219786598870775071,6843139),
+    (17371705759674254899258457474046,17371705759674254899258457739462,16205571),
+    (14611857675062693089563486695083,14611857675062693089563486918454,3547907),
+    (12290467480281112601365183651781,12290467480281112601365183839759,2424579),
+    (10337877239363368457324456700582,10337877239363368457324456858782,12835587),
+    (17390991186887346410909616890376,17390991186887346410909617156650,1226499),
+    (14628079220692058977293564585251,14628079220692058977293564809339,1151747),
+    (12304111904109430669483293588148,12304111904109430669483293776738,12611331),
+    (10349353969501201286106655706061,10349353969501201286106655864780,2050819),
+    (17410298024070646767775688967915,17410298024070646767775689235061,3024643),
+    (14644318774883269447219949530619,14644318774883269447219949755447,15532803),
+    (12317771475473992209743334268872,12317771475473992209743334458088,6020867),
+    (10360843440681668584370208759755,10360843440681668584370208918996,8043267),
+    (17429626294992715477445556245861,17429626294992715477445556513892,4822787),
+    (14660576357628765856043320436138,14660576357628765856043320661698,13136643),
+    (12331446211191033446873154308777,12331446211191033446873154498605,16207619),
+    (10372345667049406103219643386781,10372345667049406103219643546529,14035715),
+    (17448976023448499025890368949494,17448976023448499025890369218382,6620931),
+    (14676851988943184431706746011311,14676851988943184431706746237605,10740483),
+    (12345136128095459371017005678535,12345136128095459371017005868973,9617155),
+    (10383860662764752446836059914861,10383860662764752446836060075131,3250947),
+    (17468347233259360171314016826899,17468347233259360171314017096651,8419075),
+    (14693145688863380913323379301575,14693145688863380913323379528591,8344323),
+    (12358841243040864463110563128119,12358841243040864463110563319169,3026691),
+    (10395388442003766505205628931563,10395388442003766505205629092349,9243395),
+    (17487739948273107270524553670641,17487739948273107270524553941268,10217219),
+    (14709457477448455218458491434288,14709457477448455218458491662036,5948163),
+    (12372561572899553443264490780611,12372561572899553443264490972275,13213443),
+    (10406929018958244906201261148068,10406929018958244906201261309363,15235843),
+    (17507154192364023637862678086755,17507154192364023637862678358236,12015363),
+    (14725787374779776137796212358318,14725787374779776137796212586780,3552003),
+    (12386297134562562042182099137051,12386297134562562042182099329319,6622979),
+    (10418482407835739487038934847947,10418482407835739487038935009752,4451075),
+    (17526589989432896936723414154660,17526589989432896936723414426995,13813507),
+    (14742135400961006057221380069116,14742135400961006057221380298302,1155843),
+    (12400047944939677795636664090228,12400047944939677795636664283106,32515),
+    (10430048622859574785130189951430,10430048622859574785130190113755,10443523),
+    (17546047363407048603707175746664,17546047363407048603707176019879,15611651),
+    (14758501576118125707346933561977,14758501576118125707346933791900,15536899),
+    (12413814020959460862034007933980,12413814020959460862034008127473,10219267),
+    (10441627678268865548352321604198,10441627678268865548352321767032,16435971),
+    (17565526338240363305436438445837,17565526338240363305436438719897,632579),
+    (14774885920399458940517318544081,14774885920399458940517318774722,13140739),
+    (12427595379569264863085970774601,12427595379569264863085970968699,3628803),
+    (10453219588318534264757830104620,10453219588318534264757830267964,5651203),
+    (17585026937913318428074283215008,17585026937913318428074283489928,2430723),
+    (14791288453975697535318408761579,14791288453975697535318408992951,10744579),
+    (12441392037735257747620429202724,12441392037735257747620429397438,13815555),
+    (10464824367279328711744707915242,10464824367279328711744708079106,11643651),
+    (17604549186433013599581116229690,17604549186433013599581116505487,4228867),
+    (14807709197039926028624479661308,14807709197039926028624479893403,8348419),
+    (12455204012442442678553547567536,12455204012442442678553547762865,7225091),
+    (10476442029437839524709168462234,10476442029437839524709168626618,858883),
+    (17624093107833200244745909590565,17624093107833200244745909867239,6027011),
+    (14824148169807646575212805007144,14824148169807646575212805239979,5952259),
+    (12469031320694678943049975709733,12469031320694678943049975905683,634627),
+    (10488072589096517785202445411276,10488072589096517785202445576178,6851331),
+    (17643658726174311173028347980295,17643658726174311173028348257850,7825155),
+    (14840605392516803834976481009628,14840605392516803834976481243212,3556099),
+    (12482873979514702885896735556528,12482873979514702885896735753099,10821379),
+    (10499716060573692628613315119834,10499716060573692628613315285254,12843779),
+    (17663246065543490199248306722756,17663246065543490199248307001177,9623299),
+    (14857080885427809887766116503392,14857080885427809887766116737700,1159939),
+    (12496732005944148866116567560083,12496732005944148866116567757262,4230915),
+    (10511372458203588871398019003746,10511372458203588871398019169677,2059011),
+    (17682855150054621797159127140614,17682855150054621797159127419902,11421443),
+    (14873574668823569175891061720738,14873574668823569175891061955776,15540995),
+    (12510605417043570236846536570815,12510605417043570236846536768610,14417667),
+    (10523041796336344657879286620710,10523041796336344657879286787169,8051459),
+    (17702486003848360785941195590907,17702486003848360785941195871087,13219587),
+    (14890086763009503474310882261458,14890086763009503474310882497246,13144835),
+    (12524494229892460348507725378943,12524494229892460348507725577375,7827203),
+    (10534724089338029126636184364918,10534724089338029126636184531913,14043907),
+    (17722138651092162049652373085722,17722138651092162049652373366797,15017731),
+    (14906617188313576888547818947957,14906617188313576888547819184503,10748675),
+    (12538398461589273575291872830779,12538398461589273575291873029850,1236739),
+    (10546419351590660096506538784824,10546419351590660096506538952353,3259139),
+    (17741813115980310289671862978222,17741813115980310289671863260188,38659),
+    (14923165965086320880351008382003,14923165965086320880351008619292,8352515),
+    (12552318129251446364990842131991,12552318129251446364990842331683,11423491),
+    (10558127597492221772223707681428,10558127597492221772223707849479,9251587),
+    (17761509422733949810174144812660,17761509422733949810174145095512,1836803),
+    (14939733113700859321143273184844,14939733113700859321143273422877,5956355),
+    (12566253250015418312194833687278,12566253250015418312194833887593,4833027),
+    (10569848841456682469709496316008,10569848841456682469709496484586,15244035),
+    (17781227595601114336669643099940,17781227595601114336669643383667,3634947),
+    (14956318654552933573281325105041,14956318654552933573281325343808,3560195),
+    (12580203841036653254885285595042,12580203841036653254885285795981,15019779),
+    (10581583097914012361045040254818,10581583097914012361045040423922,4459267),
+    (17800967658856756867648840488391,17800967658856756867648840773023,5433091),
+    (14972922608060927599160258419299,14972922608060927599160258658840,1164035),
+    (12594169919489660394448433716455,12594169919489660394448433918045,8429315),
+    (10593330381310201239141500603753,10593330381310201239141500773408,10451715),
+    (17820729636802779559366585553537,17820729636802779559366585839077,7231235),
+    (14989544994665893098193245331167,14989544994665893098193245571462,15545091),
+    (12608151502568015439135532071974,12608151502568015439135532274192,1838851),
+    (10605090706107276302132441638406,10605090706107276302132441808590,16444163),
+    (17840513553768063643803386228565,17840513553768063643803386515011,9029379),
+    (15006185834831574671697379388421,15006185834831574671697379629474,13148931),
+    (12622148607484381770995763182709,12622148607484381770995763385573,12025603),
+    (10616864086783319957509785113957,10616864086783319957509785284674,5659395),
+    (17860319434108499379840520742003,17860319434108499379840521029338,10827523),
+    (15022845149044435015716647296342,15022845149044435015716647538158,10752771),
+    (12636161251470531636307896871906,12636161251470531636307897075412,5435139),
+    (10628650537832487646025259846021,10628650537832487646025260017280,11651843),
+    (17880147302207016037685838817962,17880147302207016037685839106207,12625667),
+    (15039522957813680141813043896346,15039522957813680141813044138913,8356611),
+    (12650189451777367359536784970372,12650189451777367359536785174517,15621891),
+    (10640450073765025685379289486305,10640450073765025685379289658103,867075),
+    (17899997182473611916587166829421,17899997182473611916587167118575,14423811),
+    (15056219281671284625856879511430,15056219281671284625856879754774,5960451),
+    (12664233225674942580840808331410,12664233225674942580840808536200,9031427),
+    (10652262709107289133719285777434,10652262709107289133719285949775,6859523),
+    (17919869099345384395870271574931,17919869099345384395870271864995,16221955),
+    (15072934141172016884847363329467,15072934141172016884847363573567,3564291),
+    (12678292590452483517156421554159,12678292590452483517156421759579,2440963),
+    (10664088458401759672969338958540,10664088458401759672969339131413,12851971),
+    (17939763077286560019338378375137,17939763077286560019338378666102,1242883),
+    (15089667556893464481794581003111,15089667556893464481794581247968,1168131),
+    (12692367563418410246885969839768,12692367563418410246885970045816,12627715),
+    (10675927336207063512013321407429,10675927336207063512013321580829,2067203),
+    (17959679140788524613070280256508,17959679140788524613070280548353,3041027),
+    (15106419549436059458694019191747,15106419549436059458694019437353,15549187),
+    (12706458161900358018214981463022,12706458161900358018214981669713,6037251),
+    (10687779357097989309753445046807,10687779357097989309753445220754,8059651),
+    (17979617314369853436654116106780,17979617314369853436654116399556,4839171),
+    (15123190139423103697624824355053,15123190139423103697624824601440,13153027),
+    (12720564403245198581085168431842,12720564403245198581085168639185,16224003),
+    (10699644535665506118066337510370,10699644535665506118066337684859,14052099),
+    (17999577622576341367893936848928,17999577622576341367893937142608,6637315),
+    (15139979347500794310003017731228,15139979347500794310003017978375,10756867),
+    (12734686304819061542849397029770,12734686304819061542849397237754,9633539),
+    (10711522886516781344678726560500,10711522886516781344678726735531,3267331),
+    (18019560089981033121026219888568,18019560089981033121026220183164,8435459),
+    (15156787194338249054020923093742,15156787194338249054020923341663,8360707),
+    (12748823884007355747634919091030,12748823884007355747634919299669,3043075),
+    (10723414424275198735984846772138,10723414424275198735984846947714,9259779),
+    (18039564741184253498483533344136,18039564741184253498483533639653,10233603),
+    (15173613700627531780304098581298,15173613700627531780304098829987,5964547),
+    (12762977158214790679441184045446,12762977158214790679441184254724,13229827),
+    (10735319163580376379827707047720,10735319163580376379827707223836,15252227),
+    (18059591600813637676242592868314,18059591600813637676242593164723,12031747),
+    (15190458887083677905817098633094,15190458887083677905817098882540,3568387),
+    (12777146144865397888998580989167,12777146144865397888998581199089,6639363),
+    (10747237119088184728266382105173,10747237119088184728266382281835,4467459),
+    (18079640693524161522793995215058,18079640693524161522793995512394,13829891),
+    (15207322774444719916049426839267,15207322774444719916049427089497,1172227),
+    (12791330861402552444414489290011,12791330861402552444414489500591,48899),
+    (10759168305470764640351515686086,10759168305470764640351515863300,10459907),
+    (18099712043998171951770954098362,18099712043998171951770954396637,15628035),
+    (15224205383471712895513075331754,15224205383471712895513075582767,15553283),
+    (12805531325288994405633045520120,12805531325288994405633045731356,10235651),
+    (10771112737416545444931247862865,10771112737416545444931248040630,16452355),
+    (18119805676945417308274405325680,18119805676945417308274405624871,648963),
+    (15241106734948760086583081194892,15241106734948760086583081446675,13157123),
+    (12819747554006850322735063825715,12819747554006850322735064037604,3645187),
+    (10783070429630263023509803483097,10783070429630263023509803661415,5667587),
+    (18139921617103077788931889672872,18139921617103077788931889972985,2447107),
+    (15258026849683038476712565268313,15258026849683038476712565520879,10760963),
+    (12833979565057654758104576193357,12833979565057654758104576405896,13831939),
+    (10795041396832977913181003476318,10795041396832977913181003655177,11660035),
+    (18160059889235795895727663497082,18160059889235795895727663798121,4245251),
+    (15274965748504824414053753646328,15274965748504824414053753899664,8364803),
+    (12848227375962371832488488454109,12848227375962371832488488667301,7241475),
+    (10807025653762093429658985462165,10807025653762093429658985641574,875267),
+    (18180220518135706923641528659067,18180220518135706923641528961035,6043395)]
+  have z : chain cert 10301051460877537453973547267843 10301051460877537453973547267843 8140547 = true := by
+    unfold cert chain chk rev f
+    decide +kernel
+  have length : cert.length = 2048 := by unfold cert; decide +kernel
+  exact sound _ 32 _ _ _ ⟨0,by unfold X;decide⟩ z lo (by rw [length];exact hi)
+open OMA.S_oeis_a391251 OMA.R_oeis_a391251_R3_H2_R1
+
+/-- Above the initial segment, all the outer tests together leave a uniformly
+sparse set. The windows need not be aligned. -/
+theorem windows (k : ℕ) : ∃ q : ℕ, Odd q ∧
+    ∀ (a : ℕ) (S : Finset ℕ), 2^k ≤ a →
+      (∀ t ∈ S, a ≤ t ∧ t < a+q*2^k ∧
+        let x := 3^(2*t+1)
+        ∀ k : ℕ, 2^k ≤ t →
+          let s := k+3
+          2^s ≤ x ∧ x/2^((Nat.digits 2 (x/2^s)).length) =
+            Nat.ofDigits 2 (Nat.digitsAppend 2 s (x%2^s)).reverse) → S.card ≤ 4*q := by
+  obtain ⟨q,hq,bd⟩ := sparse k
+  refine ⟨q,hq,fun a S ha h => bd a S ?_⟩
+  intro t ht
+  obtain ⟨l,r,test⟩ := h t ht
+  exact ⟨l,r,test k (ha.trans l)⟩
+
+/-- Even length. Test the folded residue for divisibility by a power of three. -/
+def H1 : Prop := ∀ t : ℕ, 262176 ≤ t →
+    let x := 3^(2*t+1)
+    (∀ k : ℕ, 2^k ≤ t →
+          let s := k+3
+          2^s ≤ x ∧ x/2^((Nat.digits 2 (x/2^s)).length) =
+            Nat.ofDigits 2 (Nat.digitsAppend 2 s (x%2^s)).reverse) →
+    let m := (Nat.digits 2 x).length/2
+    let u := x%2^m
+    let h := Nat.ofDigits 2 (Nat.digitsAppend 2 m u).reverse
+    (Nat.digits 2 x).length = 2*m → ¬ 3^(t+1) ∣ u+2^m*h
+
+/-- Odd length. The central bit is free. -/
+def H2 : Prop := ∀ t : ℕ, 262176 ≤ t →
+    let x := 3^(2*t+1)
+    (∀ k : ℕ, 2^k ≤ t →
+          let s := k+3
+          2^s ≤ x ∧ x/2^((Nat.digits 2 (x/2^s)).length) =
+            Nat.ofDigits 2 (Nat.digitsAppend 2 s (x%2^s)).reverse) →
+    let m := (Nat.digits 2 x).length/2
+    let u := x%2^m
+    let h := Nat.ofDigits 2 (Nat.digitsAppend 2 m u).reverse
+    (Nat.digits 2 x).length = 2*m+1 → ∀ e : ℕ, e<2 → ¬ 3^(t+1) ∣ u+2^m*(e+2*h)
+
+theorem main : H1 → H2 → OMA.R_oeis_a391251_R3_H2_R1.H1 := by
+  intro ev od t ht x _ pal
+  by_cases small : t < 262176
+  · exact initial t (by omega) small pal
+  have test : ∀ k : ℕ, 2^k ≤ t →
+          let s := k+3
+          2^s ≤ x ∧ x/2^((Nat.digits 2 (x/2^s)).length) =
+            Nat.ofDigits 2 (Nat.digitsAppend 2 s (x%2^s)).reverse := by
+    intro k hk s
+    have hx : 2^s ≤ x := by
+      have z := Nat.lt_two_pow_self (n := k)
+      have le : k+3 ≤ 2*t+1 := by omega
+      exact (Nat.pow_le_pow_right (by decide : 0 < 2) le).trans
+        (Nat.pow_le_pow_left (by decide : 2 ≤ 3) _)
+    exact ⟨hx,leading_block _ _ _ (Nat.mod_lt _ (by positivity)) hx rfl pal⟩
+  let m := (Nat.digits 2 x).length/2
+  have xp : 0 < x := by unfold x;positivity
+  have hx : 2^m ≤ x := by
+    by_contra! lt
+    have h := (Nat.digits_length_le_iff (by decide : 1<2) x).2 lt
+    have mz : m=0 := by unfold m at *;omega
+    rw [mz,pow_zero] at lt
+    omega
+  have len : m + (Nat.digits 2 (x/2^m)).length = (Nat.digits 2 x).length := by
+    have p : 0 < x/2^m := Nat.div_pos hx (by positivity)
+    have l := (Nat.digits_length_le_iff (by decide : 1<2) (x%2^m)).2
+      (Nat.mod_lt _ (by positivity))
+    have d := Nat.digits_append_zeroes_append_digits (b:=2) (n:=x%2^m) (m:=x/2^m)
+      (k:=m-(Nat.digits 2 (x%2^m)).length) (by decide) p
+    have e : (Nat.digits 2 (x%2^m)).length + (m-(Nat.digits 2 (x%2^m)).length)=m := by omega
+    rw [e,Nat.mod_add_div] at d
+    simpa only [List.length_append,List.length_replicate,e,← Nat.add_assoc] using congrArg List.length d
+  have mir := leading_block x m _ (Nat.mod_lt _ (by positivity)) hx rfl pal
+  have dv : 3^(t+1) ∣ x := pow_dvd_pow _ (by omega : t+1 ≤ 2*t+1)
+  have dm : m=(Nat.digits 2 x).length/2 := rfl
+  by_cases even : (Nat.digits 2 x).length=2*m
+  · apply ev t (by omega) test even
+    rw [show (Nat.digits 2 (x/2^m)).length=m by omega] at mir
+    rw [←mir,Nat.mod_add_div]
+    exact dv
+  · apply od t (by omega) test (by change (Nat.digits 2 x).length=2*m+1; omega)
+      (x/2^m%2) (Nat.mod_lt _ (by decide))
+    rw [show (Nat.digits 2 (x/2^m)).length=m+1 by omega,pow_succ,←Nat.div_div_eq_div_mul] at mir
+    rw [←mir,Nat.mod_add_div,Nat.mod_add_div]
+    exact dv
+
+end OMA.R_oeis_a391251_R3_H2_R1_H1_R1

@@ -15,8 +15,8 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_2609_36334.main := by
     have ha : -|lam| * t ≤ lam * t := mul_le_mul_of_nonneg_right (neg_abs_le _) ht.1
     have ha' : lam * t ≤ |lam| * t := mul_le_mul_of_nonneg_right (le_abs_self _) ht.1
     constructor <;> apply Real.exp_le_exp.mpr <;> linarith only [hv, ha, ha']
-  have hc (z : Z) : Continuous (q' z) := by
-    exact (by fun_prop : Continuous (fun t : ℝ => Real.exp (-2 * lam * t))).mul (hcont z)
+  have hc (z : Z) : Continuous (q' z) :=
+    (by fun_prop : Continuous (fun t : ℝ => Real.exp (-2 * lam * t))).mul (hcont z)
   have lower (z : Z) : lo * energy τ (q z) ≤ energy τ (q' z) := by
     unfold energy
     rw [← intervalIntegral.integral_const_mul]
@@ -39,18 +39,10 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_2609_36334.main := by
       exact (mul_le_mul_of_nonneg_left (h z) hlo.le).trans (lower z)
     · rintro ⟨c, hc', h⟩
       refine ⟨c / hi, div_pos hc' hhi, fun z => ?_⟩
-      calc
-        c / hi * r z = (c * r z) / hi := by ring
-        _ ≤ energy τ (q z) := (div_le_iff₀ hhi).2 (by
-          simpa only [mul_comm (energy τ (q z))] using (h z).trans (upper z))
-  · constructor <;> intro h z hz <;> apply h
-    · have hu := lower z
-      have hn : 0 ≤ energy τ (q z) := intervalIntegral.integral_nonneg_of_forall hτ (hpos z)
-      rw [hz] at hu
-      exact le_antisymm (nonpos_of_mul_nonpos_right hu hlo) hn
-    · have hu := upper z
-      have hn : 0 ≤ energy τ (q' z) :=
-        intervalIntegral.integral_nonneg_of_forall hτ
-          (fun t => mul_nonneg (Real.exp_pos _).le (hpos z t))
-      rw [hz, mul_zero] at hu
-      exact le_antisymm hu hn
+      rw [div_mul_eq_mul_div, div_le_iff₀ hhi, mul_comm (energy _ _)]
+      exact (h z).trans (upper z)
+  · have hn (z : Z) : 0 ≤ energy τ (q z) := intervalIntegral.integral_nonneg_of_forall hτ (hpos z)
+    constructor <;> intro h z hz <;> apply h
+    · exact le_antisymm (nonpos_of_mul_nonpos_right ((lower z).trans_eq hz) hlo) (hn z)
+    · exact le_antisymm ((upper z).trans_eq (by rw [hz, mul_zero]))
+        ((mul_nonneg hlo.le (hn z)).trans (lower z))

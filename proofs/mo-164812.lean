@@ -1,190 +1,120 @@
 import OMAStatements.S_mo_164812
 
-open Set Metric
+open OMA.S_mo_164812
 
-namespace OMAH
+namespace OMA.P_mo_164812
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+open MeasureTheory Set
 
-lemma line_dist (p e : E) (he : ‖e‖ = 1) (s u : ℝ) :
-    dist (p + s • e) (p + u • e) = |s - u| := by
-  rw [dist_eq_norm, add_sub_add_left_eq_sub, ← sub_smul, norm_smul, he, mul_one,
-    Real.norm_eq_abs]
-
-lemma left_pt (p e a : E) (s u : ℝ) (hsu : s < u)
-    (h : p + s • e ∈ openSegment ℝ a (p + u • e)) : ∃ σ, a = p + σ • e ∧ σ < s := by
-  obtain ⟨α, β, hα, hβ, hab, hx⟩ := h
-  refine ⟨(s - β * u) / α, ?_, ?_⟩
-  · apply smul_right_injective E hα.ne'
-    simp only
-    have : α • (p + ((s - β * u) / α) • e) = α • p + (s - β * u) • e := by
-      rw [smul_add, smul_smul, mul_div_cancel₀ _ hα.ne']
-    rw [this]
-    have hα' : α = 1 - β := by linarith
-    subst hα'
-    linear_combination (norm := module) hx
-  · rw [div_lt_iff₀ hα]; have h3 : s * α = s - s * β := by linear_combination s * hab
-    nlinarith [mul_lt_mul_of_pos_left hsu hβ]
-
-lemma right_pt (p e b : E) (s u : ℝ) (hsu : s < u)
-    (h : p + u • e ∈ openSegment ℝ (p + s • e) b) : ∃ τ, b = p + τ • e ∧ u < τ := by
-  obtain ⟨α, β, hα, hβ, hab, hx⟩ := h
-  refine ⟨(u - α * s) / β, ?_, ?_⟩
-  · apply smul_right_injective E hβ.ne'
-    simp only
-    have : β • (p + ((u - α * s) / β) • e) = β • p + (u - α * s) • e := by
-      rw [smul_add, smul_smul, mul_div_cancel₀ _ hβ.ne']
-    rw [this]
-    have hα' : α = 1 - β := by linarith
-    subst hα'
-    linear_combination (norm := module) hx
-  · rw [lt_div_iff₀ hβ]; have h3 : u * β = u - u * α := by linear_combination u * hab
-    nlinarith [mul_lt_mul_of_pos_left hsu hα]
-
-lemma inter_pt (K : Set E) (hc : Convex ℝ K) (p e : E) (hp : p ∈ interior K)
-    (σ1 σ2 : ℝ) (h1 : σ1 ≠ 0) (hpos : 0 < σ2 / σ1) (hlt : σ2 / σ1 < 1)
-    (hcl : p + σ1 • e ∈ closure K) : p + σ2 • e ∈ interior K := by
-  apply hc.openSegment_interior_closure_subset_interior hp hcl
-  refine ⟨1 - σ2 / σ1, σ2 / σ1, by linarith, hpos, by ring, ?_⟩
-  rw [smul_add, smul_smul, div_mul_cancel₀ _ h1]
-  module
-
-lemma no_hilbert (K : Set E) (hc : Convex ℝ K) (p e : E) (he : ‖e‖ = 1) (ρ : ℝ) (hρ : 0 < ρ)
-    (hball : ball p ρ ⊆ interior K)
-    (H : ∀ s u : ℝ, -ρ < s → s < u → u < ρ → ∃ a ∈ frontier K, ∃ b ∈ frontier K,
-      p + s • e ∈ openSegment ℝ a (p + u • e) ∧ p + u • e ∈ openSegment ℝ (p + s • e) b ∧
-      |s - u| = (1 / 2 : ℝ) * Real.log
-        ((dist (p + s • e) b / dist (p + u • e) b) * (dist (p + u • e) a / dist (p + s • e) a))) :
-    False := by
-  have hp : p ∈ interior K := hball (mem_ball_self hρ)
-  have inball : ∀ σ : ℝ, -ρ < σ → σ < ρ → p + σ • e ∈ interior K := by
-    intro σ h1 h2
-    apply hball
-    rw [mem_ball]
-    have := line_dist p e he σ 0
-    rw [zero_smul, add_zero, sub_zero] at this
-    rw [this, abs_lt]; constructor <;> linarith
-  have nfr : ∀ σ : ℝ, -ρ < σ → σ < ρ → p + σ • e ∉ frontier K := fun σ h1 h2 hf =>
-    Set.disjoint_left.1 disjoint_interior_frontier (inball σ h1 h2) hf
-  have pair : ∀ s u : ℝ, -ρ < s → s < u → u < ρ → ∃ σ τ : ℝ, σ ≤ -ρ ∧ ρ ≤ τ ∧
-      p + σ • e ∈ frontier K ∧ p + τ • e ∈ frontier K ∧
-      Real.exp (2 * (u - s)) = (τ - s) / (τ - u) * ((u - σ) / (s - σ)) := by
-    intro s u h1 h2 h3
-    obtain ⟨a, ha, b, hb, hs1, hs2, hd⟩ := H s u h1 h2 h3
-    obtain ⟨σ, rfl, hσ⟩ := left_pt p e a s u h2 hs1
-    obtain ⟨τ, rfl, hτ⟩ := right_pt p e b s u h2 hs2
-    have hσρ : σ ≤ -ρ := by
-      by_contra hc'; exact nfr σ (by linarith) (by linarith) ha
-    have hτρ : ρ ≤ τ := by
-      by_contra hc'; exact nfr τ (by linarith) (by linarith) hb
-    refine ⟨σ, τ, hσρ, hτρ, ha, hb, ?_⟩
-    simp only [line_dist p e he] at hd
-    rw [abs_of_neg (by linarith : s - τ < 0), abs_of_neg (by linarith : u - τ < 0),
-      abs_of_pos (by linarith : 0 < u - σ), abs_of_pos (by linarith : 0 < s - σ),
-      abs_of_neg (by linarith : s - u < 0)] at hd
-    have hX : 0 < (-(s - τ)) / (-(u - τ)) * ((u - σ) / (s - σ)) := by
-      apply mul_pos <;> apply div_pos <;> linarith
-    have : 2 * (u - s) = Real.log ((-(s - τ)) / (-(u - τ)) * ((u - σ) / (s - σ))) := by
-      linarith
-    rw [this, Real.exp_log hX]
-    congr 1 <;> congr 1 <;> ring
-  have uniqL : ∀ σ1 σ2 : ℝ, σ1 ≤ -ρ → σ2 ≤ -ρ → p + σ1 • e ∈ frontier K →
-      p + σ2 • e ∈ frontier K → σ1 = σ2 := by
-    have key : ∀ σ1 σ2 : ℝ, σ1 < σ2 → σ2 ≤ -ρ → p + σ1 • e ∈ frontier K →
-        p + σ2 • e ∈ frontier K → False := by
-      intro σ1 σ2 hlt h2 hf1 hf2
-      have hi := inter_pt K hc p e hp σ1 σ2 (by linarith) (div_pos_of_neg_of_neg (by linarith)
-        (by linarith)) ((div_lt_one_of_neg (by linarith)).2 hlt) (frontier_subset_closure hf1)
-      exact Set.disjoint_left.1 disjoint_interior_frontier hi hf2
-    intro σ1 σ2 h1 h2 hf1 hf2
-    rcases lt_trichotomy σ1 σ2 with h | h | h
-    · exact (key σ1 σ2 h h2 hf1 hf2).elim
-    · exact h
-    · exact (key σ2 σ1 h h1 hf2 hf1).elim
-  have uniqR : ∀ σ1 σ2 : ℝ, ρ ≤ σ1 → ρ ≤ σ2 → p + σ1 • e ∈ frontier K →
-      p + σ2 • e ∈ frontier K → σ1 = σ2 := by
-    have key : ∀ σ1 σ2 : ℝ, σ2 < σ1 → ρ ≤ σ2 → p + σ1 • e ∈ frontier K →
-        p + σ2 • e ∈ frontier K → False := by
-      intro σ1 σ2 hlt h2 hf1 hf2
-      have hi := inter_pt K hc p e hp σ1 σ2 (by linarith) (div_pos (by linarith)
-        (by linarith)) ((div_lt_one (by linarith)).2 hlt) (frontier_subset_closure hf1)
-      exact Set.disjoint_left.1 disjoint_interior_frontier hi hf2
-    intro σ1 σ2 h1 h2 hf1 hf2
-    rcases lt_trichotomy σ1 σ2 with h | h | h
-    · exact (key σ2 σ1 h h1 hf2 hf1).elim
-    · exact h
-    · exact (key σ1 σ2 h h2 hf1 hf2).elim
-  set h := ρ / 4 with hh
-  have hpos : 0 < h := by positivity
-  obtain ⟨A, B, hA, hB, hfA, hfB, e1⟩ := pair 0 h (by linarith) (by linarith) (by linarith)
-  obtain ⟨A2, B2, hA2, hB2, hfA2, hfB2, e2⟩ := pair h (2*h) (by linarith) (by linarith) (by linarith)
-  obtain ⟨A3, B3, hA3, hB3, hfA3, hfB3, e3⟩ := pair (2*h) (3*h) (by linarith) (by linarith) (by linarith)
-  obtain rfl := uniqL A A2 hA hA2 hfA hfA2
-  obtain rfl := uniqL A A3 hA hA3 hfA hfA3
-  obtain rfl := uniqR B B2 hB hB2 hfB hfB2
-  obtain rfl := uniqR B B3 hB hB3 hfB hfB3
-  have q1 : 2 * (h - 0) = 2 * (2 * h - h) := by ring
-  have q2 : 2 * (2 * h - h) = 2 * (3 * h - 2 * h) := by ring
-  have f1 := e1.symm.trans ((congrArg Real.exp q1).trans e2)
-  have f2 := e2.symm.trans ((congrArg Real.exp q2).trans e3)
-  have h1 : B - h ≠ 0 := by intro; linarith
-  have h2 : B - 2*h ≠ 0 := by intro; linarith
-  have h3 : B - 3*h ≠ 0 := by intro; linarith
-  have h4 : 0 - A ≠ 0 := by intro; linarith
-  have h5 : h - A ≠ 0 := by intro; linarith
-  have h6 : 2*h - A ≠ 0 := by intro; linarith
-  rw [div_mul_div_comm, div_mul_div_comm, div_eq_div_iff (mul_ne_zero h1 h4)
-    (mul_ne_zero h2 h5)] at f1
-  rw [div_mul_div_comm, div_mul_div_comm, div_eq_div_iff (mul_ne_zero h2 h5)
-    (mul_ne_zero h3 h6)] at f2
-  have g1 : h^2 * ((A - B) * (2*h - A - B)) = 0 := by linear_combination f1
-  have g2 : h^2 * ((A - B) * (4*h - A - B)) = 0 := by linear_combination f2
-  have hh2 : h^2 ≠ 0 := by positivity
-  have hAB : A - B ≠ 0 := by intro; linarith
-  have k1 := (mul_eq_zero.1 ((mul_eq_zero.1 g1).resolve_left hh2)).resolve_left hAB
-  have k2 := (mul_eq_zero.1 ((mul_eq_zero.1 g2).resolve_left hh2)).resolve_left hAB
+-- In `IsHilbertMetric` the term `dist x y` on the subtype is the Euclidean subtype distance.
+-- A bounded distance cannot equal the cross-ratio formula near the frontier.
+lemma key_false (n : ℕ) (K : Set (Point n)) (hconv : Convex ℝ K)
+    (hm : MetricSpace ↥(interior K)) (h : IsHilbertMetric K hm)
+    (x y : ↥(interior K)) (hxy : x ≠ y) : False := by
+  obtain ⟨a, ha, b, hb, hxa, hyb, hd⟩ := h x y hxy
+  have hbK : b ∈ closure K := hb.1
+  have hbni : b ∉ interior K := hb.2
+  have hD0 : 0 ≤ dist x.1 b := dist_nonneg
+  obtain ⟨ε, hεdef⟩ : ∃ ε : ℝ, ε = Real.exp (-(2 * dist x.1 b + 2)) := ⟨_, rfl⟩
+  have hε0 : 0 < ε := by rw [hεdef]; exact Real.exp_pos _
+  have hε1 : ε < 1 := by
+    have h0 := Real.exp_lt_exp.mpr (show -(2 * dist x.1 b + 2) < 0 by linarith)
+    rw [Real.exp_zero] at h0
+    rw [hεdef]; exact h0
+  have h1ε : 0 < 1 - ε := by linarith
+  have hne1 : (1 : ℝ) - ε ≠ 0 := ne_of_gt h1ε
+  have hlogε : Real.log (1 / ε) = 2 * dist x.1 b + 2 := by
+    rw [one_div, Real.log_inv, hεdef, Real.log_exp]; ring
+  have hy'mem : ε • x.1 + (1 - ε) • b ∈ interior K :=
+    hconv.openSegment_interior_closure_subset_interior x.2 hbK
+      ⟨ε, 1 - ε, hε0, h1ε, by ring, rfl⟩
+  obtain ⟨y', hy'⟩ : ∃ y' : ↥(interior K), y'.1 = ε • x.1 + (1 - ε) • b :=
+    ⟨⟨_, hy'mem⟩, rfl⟩
+  have hxb : x.1 ≠ b := fun e => hbni (by rw [← e]; exact x.2)
+  have hsub : x.1 - y'.1 = (1 - ε) • (x.1 - b) := by rw [hy']; module
+  have hxy' : x ≠ y' := by
+    intro e
+    have h0 : (1 - ε) • (x.1 - b) = 0 := by rw [← hsub, e, sub_self]
+    rcases smul_eq_zero.mp h0 with h1 | h1
+    · exact hne1 h1
+    · exact hxb (sub_eq_zero.mp h1)
+  obtain ⟨a', ha', b', hb', hxa', hyb', hd'⟩ := h x y' hxy'
+  have hd2 : dist x.1 y'.1 = (1 / 2 : ℝ) * Real.log
+      ((dist x.1 b' / dist y'.1 b') * (dist y'.1 a' / dist x.1 a')) := hd'
+  obtain ⟨p, q, hp, hq, hpq, hY⟩ := hyb'
+  obtain ⟨p2, q2, hp2, hq2, hpq2, hX⟩ := hxa'
+  have hpε : p ≤ ε := by
+    by_contra hcon
+    have hcon' : ε < p := not_le.mp hcon
+    have e3 : p • x.1 + q • b' = ε • x.1 + (1 - ε) • b := hY.trans hy'
+    have e4 : ((p - ε) • x.1 + q • b') - (1 - ε) • b =
+        (p • x.1 + q • b') - (ε • x.1 + (1 - ε) • b) := by module
+    have e5 : (p - ε) • x.1 + q • b' = (1 - ε) • b := by
+      apply sub_eq_zero.mp
+      rw [e4, e3, sub_self]
+    have hbmem : b ∈ interior K := by
+      apply hconv.openSegment_interior_closure_subset_interior x.2 hb'.1
+      refine ⟨(p - ε) / (1 - ε), q / (1 - ε), div_pos (by linarith) h1ε, div_pos hq h1ε, ?_, ?_⟩
+      · rw [← add_div, div_eq_one_iff_eq hne1]; linarith
+      · rw [div_eq_inv_mul, div_eq_inv_mul, ← smul_smul, ← smul_smul, ← smul_add, e5, smul_smul,
+          inv_mul_cancel₀ hne1, one_smul]
+    exact hbni hbmem
+  have hxb' : x.1 ≠ b' := fun e => hb'.2 (by rw [← e]; exact x.2)
+  have hxa'ne : x.1 ≠ a' := fun e => ha'.2 (by rw [← e]; exact x.2)
+  have hXb'pos : 0 < dist x.1 b' := dist_pos.mpr hxb'
+  have hXa'pos : 0 < dist x.1 a' := dist_pos.mpr hxa'ne
+  have hYb' : dist y'.1 b' = p * dist x.1 b' := by
+    have hq' : q = 1 - p := by linarith
+    have e : y'.1 - b' = p • (x.1 - b') := by
+      rw [← hY, hq']; module
+    rw [dist_eq_norm, dist_eq_norm, e, norm_smul, Real.norm_eq_abs, abs_of_pos hp]
+  have hXa' : dist x.1 a' = q2 * dist y'.1 a' := by
+    have hp2' : p2 = 1 - q2 := by linarith
+    have e : x.1 - a' = q2 • (y'.1 - a') := by
+      rw [← hX, hp2']; module
+    rw [dist_eq_norm, dist_eq_norm, e, norm_smul, Real.norm_eq_abs, abs_of_pos hq2]
+  have hYb'pos : 0 < dist y'.1 b' := by rw [hYb']; exact mul_pos hp hXb'pos
+  have hYa'nn : 0 ≤ dist y'.1 a' := dist_nonneg
+  have h1 : 1 / ε ≤ dist x.1 b' / dist y'.1 b' := by
+    rw [div_le_div_iff₀ hε0 hYb'pos, hYb']
+    nlinarith [hXb'pos, hpε]
+  have h2 : 1 ≤ dist y'.1 a' / dist x.1 a' := by
+    rw [le_div_iff₀ hXa'pos, hXa']
+    nlinarith [hYa'nn, hq2, hp2]
+  have hεinv : 0 < 1 / ε := one_div_pos.mpr hε0
+  have hP : 1 / ε ≤ (dist x.1 b' / dist y'.1 b') * (dist y'.1 a' / dist x.1 a') := by
+    calc 1 / ε = 1 / ε * 1 := (mul_one _).symm
+      _ ≤ (dist x.1 b' / dist y'.1 b') * (dist y'.1 a' / dist x.1 a') :=
+        mul_le_mul h1 h2 zero_le_one (le_trans hεinv.le h1)
+  have hlog : 2 * dist x.1 b + 2 ≤
+      Real.log ((dist x.1 b' / dist y'.1 b') * (dist y'.1 a' / dist x.1 a')) := by
+    rw [← hlogε]
+    exact Real.log_le_log hεinv hP
+  have hdXY : dist x.1 y'.1 = (1 - ε) * dist x.1 b := by
+    rw [dist_eq_norm, dist_eq_norm, hsub, norm_smul, Real.norm_eq_abs, abs_of_pos h1ε]
+  rw [hdXY] at hd2
+  have h3 : 0 ≤ ε * dist x.1 b := mul_nonneg hε0.le hD0
   linarith
 
-end OMAH
+lemma sub_case {α : Type*} {m : MeasurableSpace α} (μ : Measure α) (hsub : ∀ x y : α, x = y)
+    (B S : Set α) (ν : ENNReal) (hν : 0 < ν) (hB : μ B = ν) : μ S ≤ ν := by
+  have hne : B.Nonempty := by
+    by_contra hcon
+    rw [Set.not_nonempty_iff_eq_empty] at hcon
+    rw [hcon, measure_empty] at hB
+    exact hν.ne' hB.symm
+  obtain ⟨w, hw⟩ := hne
+  rw [← hB]
+  exact measure_mono (fun z _ => by rw [hsub z w]; exact hw)
+
+end OMA.P_mo_164812
 
 theorem OMA.solution : type_of% @OMA.S_mo_164812.main := by
-  intro n K hK hconv hne H hH
-  rcases Nat.eq_zero_or_pos n with rfl | hn
-  · intro c₁ c₂ r₁ r₂ ν hν hν' B₁ B₂ μ h1 h2
-    have hsub : ∀ x y : ↥(interior K), x = y := by
-      intro x y; apply Subtype.ext; ext i; exact i.elim0
-    have hne1 : B₁.Nonempty := by
-      by_contra hc
-      rw [Set.not_nonempty_iff_eq_empty] at hc
-      rw [hc, MeasureTheory.measure_empty] at h1
-      exact hν.ne h1
-    obtain ⟨z0, hz0⟩ := hne1
-    have : B₁ = Set.univ := by
-      ext z; simp only [Set.mem_univ, iff_true]; rw [hsub z z0]; exact hz0
-    rw [← h1, this]
-    exact MeasureTheory.measure_mono (Set.subset_univ _)
+  intro n K hK hconv hne hm hH
+  by_cases hsub : ∀ x y : ↥(interior K), x = y
+  · intro c₁ c₂ r₁ r₂ ν hν0 hνtop B₁ B₂ μ h1 h2
+    exact OMA.P_mo_164812.sub_case μ hsub B₁ _ ν hν0 h1
   · exfalso
-    obtain ⟨p, hp⟩ := hne
-    obtain ⟨ρ, hρ, hball⟩ := Metric.isOpen_iff.1 isOpen_interior p hp
-    set e : OMA.S_mo_164812.Point n := EuclideanSpace.single (⟨0, hn⟩ : Fin n) (1:ℝ)
-    have he : ‖e‖ = 1 := by simp [e]
-    apply OMAH.no_hilbert K hconv p e he ρ hρ hball
-    intro s u h1 h2 h3
-    have hin : ∀ σ : ℝ, -ρ < σ → σ < ρ → p + σ • e ∈ interior K := by
-      intro σ h1 h2
-      apply hball
-      rw [mem_ball]
-      have := OMAH.line_dist p e he σ 0
-      rw [zero_smul, add_zero, sub_zero] at this
-      rw [this, abs_lt]; constructor <;> linarith
-    have hne : (⟨p + s • e, hin s h1 (by linarith)⟩ : ↥(interior K)) ≠
-        ⟨p + u • e, hin u (by linarith) h3⟩ := by
-      intro heq
-      have := congrArg (fun z : ↥(interior K) => dist (z : OMA.S_mo_164812.Point n) (p + s • e)) heq
-      simp only [dist_self, OMAH.line_dist p e he] at this
-      have : |u - s| ≠ 0 := by rw [abs_ne_zero]; linarith
-      simp_all
-    obtain ⟨a, ha, b, hb, hs1, hs2, hd⟩ := hH _ _ hne
-    refine ⟨a, ha, b, hb, hs1, hs2, ?_⟩
-    rw [← OMAH.line_dist p e he]
-    exact hd
+    obtain ⟨x, hx⟩ := not_forall.mp hsub
+    obtain ⟨y, hxy⟩ := not_forall.mp hx
+    exact OMA.P_mo_164812.key_false n K hconv hm hH x y hxy

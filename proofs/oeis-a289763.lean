@@ -100,61 +100,24 @@ theorem state_pattern (t : ℕ) : ∀ x y, state t x y = g t (x.natAbs + y.natAb
     intro x y
     show Nat.testBit 597 _ = _
     rw [ih, ih, ih, ih, ih]
-    rcases lt_trichotomy x 0 with hx | hx | hx <;> rcases lt_trichotomy y 0 with hy | hy | hy
-    · rw [show (x - 1).natAbs + y.natAbs = x.natAbs + y.natAbs + 1 by omega,
-        show (x + 1).natAbs + y.natAbs = x.natAbs + y.natAbs - 1 by omega,
-        show x.natAbs + (y - 1).natAbs = x.natAbs + y.natAbs + 1 by omega,
-        show x.natAbs + (y + 1).natAbs = x.natAbs + y.natAbs - 1 by omega,
-        ← step2 t _ (by omega)]
-      congr 1; ring
-    · rw [show (x - 1).natAbs + y.natAbs = x.natAbs + y.natAbs + 1 by omega,
-        show (x + 1).natAbs + y.natAbs = x.natAbs + y.natAbs - 1 by omega,
-        show x.natAbs + (y - 1).natAbs = x.natAbs + y.natAbs + 1 by omega,
-        show x.natAbs + (y + 1).natAbs = x.natAbs + y.natAbs + 1 by omega,
-        ← step1 t _ (by omega)]
-      congr 1; ring
-    · rw [show (x - 1).natAbs + y.natAbs = x.natAbs + y.natAbs + 1 by omega,
-        show (x + 1).natAbs + y.natAbs = x.natAbs + y.natAbs - 1 by omega,
-        show x.natAbs + (y - 1).natAbs = x.natAbs + y.natAbs - 1 by omega,
-        show x.natAbs + (y + 1).natAbs = x.natAbs + y.natAbs + 1 by omega,
-        ← step2 t _ (by omega)]
-      congr 1; ring
-    · rw [show (x - 1).natAbs + y.natAbs = x.natAbs + y.natAbs + 1 by omega,
-        show (x + 1).natAbs + y.natAbs = x.natAbs + y.natAbs + 1 by omega,
-        show x.natAbs + (y - 1).natAbs = x.natAbs + y.natAbs + 1 by omega,
-        show x.natAbs + (y + 1).natAbs = x.natAbs + y.natAbs - 1 by omega,
-        ← step1 t _ (by omega)]
-      congr 1; ring
-    · rw [show (x - 1).natAbs + y.natAbs = 1 by omega,
-        show (x + 1).natAbs + y.natAbs = 1 by omega,
-        show x.natAbs + (y - 1).natAbs = 1 by omega,
-        show x.natAbs + (y + 1).natAbs = 1 by omega,
+    by_cases h0 : x = 0 ∧ y = 0
+    · rw [show (x - 1).natAbs + y.natAbs = 1 by omega, show (x + 1).natAbs + y.natAbs = 1 by omega,
+        show x.natAbs + (y - 1).natAbs = 1 by omega, show x.natAbs + (y + 1).natAbs = 1 by omega,
         show x.natAbs + y.natAbs = 0 by omega, ← step0 t]
       congr 1; ring
-    · rw [show (x - 1).natAbs + y.natAbs = x.natAbs + y.natAbs + 1 by omega,
-        show (x + 1).natAbs + y.natAbs = x.natAbs + y.natAbs + 1 by omega,
-        show x.natAbs + (y - 1).natAbs = x.natAbs + y.natAbs - 1 by omega,
-        show x.natAbs + (y + 1).natAbs = x.natAbs + y.natAbs + 1 by omega,
-        ← step1 t _ (by omega)]
-      congr 1; ring
-    · rw [show (x - 1).natAbs + y.natAbs = x.natAbs + y.natAbs - 1 by omega,
-        show (x + 1).natAbs + y.natAbs = x.natAbs + y.natAbs + 1 by omega,
-        show x.natAbs + (y - 1).natAbs = x.natAbs + y.natAbs + 1 by omega,
-        show x.natAbs + (y + 1).natAbs = x.natAbs + y.natAbs - 1 by omega,
-        ← step2 t _ (by omega)]
-      congr 1; ring
-    · rw [show (x - 1).natAbs + y.natAbs = x.natAbs + y.natAbs - 1 by omega,
-        show (x + 1).natAbs + y.natAbs = x.natAbs + y.natAbs + 1 by omega,
-        show x.natAbs + (y - 1).natAbs = x.natAbs + y.natAbs + 1 by omega,
-        show x.natAbs + (y + 1).natAbs = x.natAbs + y.natAbs + 1 by omega,
-        ← step1 t _ (by omega)]
-      congr 1; ring
-    · rw [show (x - 1).natAbs + y.natAbs = x.natAbs + y.natAbs - 1 by omega,
-        show (x + 1).natAbs + y.natAbs = x.natAbs + y.natAbs + 1 by omega,
-        show x.natAbs + (y - 1).natAbs = x.natAbs + y.natAbs - 1 by omega,
-        show x.natAbs + (y + 1).natAbs = x.natAbs + y.natAbs + 1 by omega,
-        ← step2 t _ (by omega)]
-      congr 1; ring
+    obtain h1 | h1 : (x - 1).natAbs + y.natAbs = x.natAbs + y.natAbs + 1 ∨
+        (x - 1).natAbs + y.natAbs = x.natAbs + y.natAbs - 1 := (by omega) <;>
+    obtain h2 | h2 : (x + 1).natAbs + y.natAbs = x.natAbs + y.natAbs + 1 ∨
+        (x + 1).natAbs + y.natAbs = x.natAbs + y.natAbs - 1 := (by omega) <;>
+    obtain h3 | h3 : x.natAbs + (y - 1).natAbs = x.natAbs + y.natAbs + 1 ∨
+        x.natAbs + (y - 1).natAbs = x.natAbs + y.natAbs - 1 := (by omega) <;>
+    obtain h4 | h4 : x.natAbs + (y + 1).natAbs = x.natAbs + y.natAbs + 1 ∨
+        x.natAbs + (y + 1).natAbs = x.natAbs + y.natAbs - 1 := (by omega) <;>
+    rw [h1, h2, h3, h4] <;>
+    first
+    | (rw [← step2 t _ (by omega)]; congr 1; ring1)
+    | (rw [← step1 t _ (by omega)]; congr 1; ring1)
+    | (exfalso; omega)
 
 theorem a_eq (n : ℕ) :
     a n = ∑ k ∈ Finset.range (n + 1), if g n (2 * k) then 10 ^ (n - k) else 0 := by

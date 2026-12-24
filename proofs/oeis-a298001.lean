@@ -20,9 +20,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a298001.main := by
       omega
     exact v.monotone (v.lt_iff_lt.1 h)
   have S : ∀ n, ∃ j, b n = n+j+3 ∧ a (j+1) < b n ∧ b n < a (j+1+1) ∧
-      ∀ k, n = k+1 → b n ≤ b k + 2 := by
-    intro n
-    induction' n using Nat.strong_induction_on with n I
+      ∀ k, n = k+1 → b n ≤ b k + 2 := fun n => n.strong_induction_on fun n I => by
     rcases n with _ | n
     · exact ⟨0, by omega, by simp [*], by have := r 0; simp [p, t] at this ⊢; omega, by simp⟩
     · obtain ⟨j, G, H, L, -⟩ := I n n.lt_succ_self
@@ -30,25 +28,21 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a298001.main := by
       by_cases F : b n + 1 = a (j+1+1)
       · have := r j
         have := r (j+1)
-        have := g (j+1+1)
         have := M (j+1)
         have := M (j+1+1)
         obtain ⟨_, -, -, -, h⟩ := I (j+1+1) (by omega)
         have := h (j+1) rfl
         have := K n (b n + 2) (j+1+1) (by omega) (by omega) (by omega)
         have : a (j+1+1) ≠ b (n+1) := fun h => (c _ (by omega)).1 ⟨_, h⟩ ⟨_, rfl⟩
-        exact ⟨j+1, by omega, by omega, by omega, fun k h => by cases h; omega⟩
+        refine ⟨j+1, ?_, ?_, ?_, fun k h => by cases h; omega⟩ <;> omega
       · have := K n (b n + 1) (j+1) (by omega) (by omega) (by omega)
-        exact ⟨j, by omega, by omega, by omega, fun k h => by cases h; omega⟩
+        refine ⟨j, ?_, ?_, ?_, fun k h => by cases h; omega⟩ <;> omega
   have z := Real.sqrt_nonneg 13
   have x := Real.mul_self_sqrt (show (0:ℝ) ≤ 13 by norm_num)
-  have C : 3.605 ≤ √13 := by nlinarith
   have D : √13 ≤ 3.606 := by nlinarith
   have Y : ∀ k : ℝ, √13*√13*k = 13*k := fun k => by rw [x]
   have B : ∀ n : ℕ, 1.4 ≤ a (n+1+1) - (n+1+1)*((5+√13)/2) ∧
-      a (n+1+1) - (n+1+1)*((5+√13)/2) ≤ 3.9 := by
-    intro m
-    induction' m using Nat.strong_induction_on with m I
+      a (n+1+1) - (n+1+1)*((5+√13)/2) ≤ 3.9 := fun m => m.strong_induction_on fun m I => by
     obtain ⟨j, G, H, L, N⟩ := S (m+1+1)
     have := N (m+1) rfl
     have := r m
@@ -58,7 +52,6 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a298001.main := by
       rcases j with _ | q
       · omega
       · have := r q
-        have := g (q+1+1)
         have := M (q+1)
         omega
     obtain ⟨O, R⟩ : 4*m+12+j ≤ a (m+1+1) ∧ m+j+6 ≤ a (j+1+1) := by omega

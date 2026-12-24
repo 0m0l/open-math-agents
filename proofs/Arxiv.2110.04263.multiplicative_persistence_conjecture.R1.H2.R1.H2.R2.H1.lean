@@ -1,0 +1,4 @@
+import OMAReductions.R_Arxiv_2110_04263_multiplicative_persistence_conjecture_R1_H2_R1_H2_R2
+
+theorem OMA.solution : OMA.R_Arxiv_2110_04263_multiplicative_persistence_conjecture_R1_H2_R1_H2_R2.H1 :=
+  OMA.R_Arxiv_2110_04263_multiplicative_persistence_conjecture_R1_H2_R1_H2_R2.sparse_five

@@ -1,96 +1,75 @@
 import OMAStatements.S_mo_53075
-import Mathlib
 
-/-! Disproof: with `a = 0`, `k = 2`, `p = 3`, `K = ℚ`, `M = ℚ(ζ₃)` the claimed congruence reads
-`-2 ∈ Q` for a prime `Q` above `3`, which is impossible. -/
+open NumberField
 
-open scoped NumberField
+instance cyc2 : @IsCyclotomicExtension {2} ℚ ℚ _ _ DivisionRing.toRatAlgebra := by
+  rw [IsCyclotomicExtension.iff_adjoin_eq_top]
+  refine ⟨?_, ?_⟩
+  · rintro n hn -
+    rw [Set.mem_singleton_iff] at hn
+    subst hn
+    exact ⟨-1, IsPrimitiveRoot.neg_one 0 (by norm_num)⟩
+  · rw [Algebra.eq_top_iff]
+    intro x
+    exact Subalgebra.algebraMap_mem _ x
 
-namespace OMA.Disproof_mo_53075
-
-theorem cyc2' : IsCyclotomicExtension {2} ℚ ℚ := by
-  rw [IsCyclotomicExtension.iff_singleton]
-  refine ⟨⟨-1, IsPrimitiveRoot.neg_one 0 (by norm_num)⟩, fun x => ?_⟩
-  have := Subalgebra.algebraMap_mem (Algebra.adjoin ℚ {b : ℚ | b ^ 2 = 1}) x
-  rwa [Algebra.algebraMap_self, RingHom.id_apply] at this
-
-theorem cyc2 (inst : Algebra ℚ ℚ) : @IsCyclotomicExtension {2} ℚ ℚ _ _ inst := by
-  rw [Subsingleton.elim inst (Algebra.id ℚ)]; exact cyc2'
-
-theorem cyc3 (inst : Algebra ℚ (CyclotomicField 3 ℚ)) :
-    @IsCyclotomicExtension {3} ℚ (CyclotomicField 3 ℚ) _ _ inst := by
-  have : NeZero ((3 : ℕ) : ℚ) := ⟨by norm_num⟩
-  rw [Subsingleton.elim inst (CyclotomicField.algebra 3 ℚ)]
-  exact CyclotomicField.isCyclotomicExtension 3 ℚ
-
-theorem sum_zmod3 {R : Type} [AddCommMonoid R] (f : ZMod 3 → R) :
-    ∑ x, f x = f 0 + f 1 + f 2 := Fin.sum_univ_three f
-
-end OMA.Disproof_mo_53075
-
-open OMA.Disproof_mo_53075 in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_53075.main) := by
   intro h
-  let red : 𝓞 ℚ →+* ZMod 3 :=
-    (Int.castRingHom (ZMod 3)).comp (Rat.ringOfIntegersEquiv : 𝓞 ℚ →+* ℤ)
-  have hred : Function.Surjective red := ZMod.ringHom_surjective red
-  have hP : (RingHom.ker red).IsPrime := RingHom.ker_isPrime red
-  have h3P : ((3 : ℕ) : 𝓞 ℚ) ∈ RingHom.ker red := by
-    rw [RingHom.mem_ker, map_natCast]
-    decide
-  have hker : RingHom.ker (algebraMap (𝓞 ℚ) (𝓞 (CyclotomicField 3 ℚ))) ≤ RingHom.ker red := by
-    rw [NumberField.RingOfIntegers.ker_algebraMap_eq_bot]
-    exact bot_le
-  obtain ⟨Q, hQ, hQP⟩ :=
-    Ideal.exists_ideal_over_prime_of_isIntegral_of_isDomain (S := 𝓞 (CyclotomicField 3 ℚ))
-      (RingHom.ker red) hker
-  let χ : ZMod 3 → 𝓞 ℚ := fun x => if x = 0 then 0 else if x = 1 then 1 else -1
-  have c1 : χ 1 = 1 := by
-    show (if (1 : ZMod 3) = 0 then (0 : 𝓞 ℚ) else if (1 : ZMod 3) = 1 then 1 else -1) = 1
-    rw [if_neg (by decide), if_pos rfl]
-  have c2 : χ 2 = -1 := by
-    show (if (2 : ZMod 3) = 0 then (0 : 𝓞 ℚ) else if (2 : ZMod 3) = 1 then 1 else -1) = -1
-    rw [if_neg (by decide), if_neg (by decide)]
-  have hord : orderOf ((3 : ℕ) : ZMod 2) = 1 := by
-    rw [orderOf_eq_one_iff]; decide
-  have hχ : ∀ x : ZMod 3, x ≠ 0 → χ x ^ 2 = 1 ∧
-      red (χ x) = x ^ ((3 ^ orderOf ((3 : ℕ) : ZMod 2) - 1) / 2) := by
-    intro x hx
-    rw [hord]
+  have h21 : (2:ZMod 3) ≠ 1 := by decide
+  have : Fact (Nat.Prime 3) := ⟨by norm_num⟩
+  haveI : NeZero ((3:ℕ):ℚ) := ⟨by norm_num⟩
+  let reduce : 𝓞 ℚ →+* ZMod 3 := (Int.castRingHom (ZMod 3)).comp Rat.ringOfIntegersEquiv.toRingHom
+  have hred : Function.Surjective reduce := by
+    intro y
+    refine ⟨Rat.ringOfIntegersEquiv.symm y.val, ?_⟩
+    simp [reduce]
+  have hPprime : (RingHom.ker reduce).IsPrime := RingHom.ker_isPrime reduce
+  have h3 : ((3 : ℕ) : 𝓞 ℚ) ∈ RingHom.ker reduce := by
+    rw [RingHom.mem_ker, map_natCast]; rfl
+  obtain ⟨Q, hQ, hQP⟩ := Ideal.exists_ideal_over_prime_of_isIntegral_of_isDomain
+    (S := 𝓞 (CyclotomicField 3 ℚ)) (RingHom.ker reduce) (by
+      intro x hx
+      rw [RingHom.mem_ker] at hx
+      have : x = 0 := FaithfulSMul.algebraMap_injective (𝓞 ℚ) (𝓞 (CyclotomicField 3 ℚ)) (by simpa using hx)
+      simp [this])
+  have : IsCyclotomicExtension {3} ℚ (CyclotomicField 3 ℚ) := CyclotomicField.isCyclotomicExtension 3 ℚ
+  have hζ := IsCyclotomicExtension.zeta_spec 3 ℚ (CyclotomicField 3 ℚ)
+  have := h 2 3 (by norm_num) Nat.prime_three (by norm_num) ℚ (CyclotomicField 3 ℚ)
+    (IsCyclotomicExtension.zeta 3 ℚ (CyclotomicField 3 ℚ)) hζ (RingHom.ker reduce) hPprime h3 Q hQ hQP
+    (ZMod 3) reduce hred rfl (fun x => if x = 1 then 1 else -1) ?_ 0
+  · have o : orderOf ((3 : ℕ) : ZMod 2) = 1 := by
+      rw [orderOf_eq_one_iff]; rfl
+    simp only [o] at this
+    simp [OMA.S_mo_53075.digit] at this
+    have hz := (hζ.toInteger_isPrimitiveRoot).geom_sum_eq_zero (by norm_num : 1 < 3)
+    rw [Finset.sum_range_succ, Finset.sum_range_succ, Finset.sum_range_one] at hz
+    have e : (∑ x : ZMod 3, if x = 0 then (0 : 𝓞 (CyclotomicField 3 ℚ)) else hζ.toInteger ^ x.val) - 1 =
+      -2 + (hζ.toInteger ^ 0 + hζ.toInteger ^ 1 + hζ.toInteger ^ 2) := by
+      change (∑ x : Fin 3, _) - 1 = _
+      rw [Fin.sum_univ_three]
+      show (0 + hζ.toInteger ^ 1 + hζ.toInteger ^ 2) - 1 = _
+      ring
+    rw [e, hz, add_zero] at this
+    have h3' : algebraMap (𝓞 ℚ) (𝓞 (CyclotomicField 3 ℚ)) ((3 : ℕ) : 𝓞 ℚ) ∈ Q := by
+      rw [← Ideal.mem_comap, hQP]; exact h3
+    rw [map_natCast] at h3'
+    have h1 : (1 : 𝓞 (CyclotomicField 3 ℚ)) ∈ Q := by
+      have := Q.add_mem h3' this
+      norm_num at this
+      exact this
+    exact hQ.ne_top ((Ideal.eq_top_iff_one Q).2 h1)
+  · intro x hx
+    have o : orderOf ((3 : ℕ) : ZMod 2) = 1 := by
+      rw [orderOf_eq_one_iff]; rfl
+    rw [o]
     fin_cases x
     · exact absurd rfl hx
-    · show χ 1 ^ 2 = 1 ∧ red (χ 1) = 1 ^ ((3 ^ 1 - 1) / 2)
-      rw [c1]; simp
-    · show χ 2 ^ 2 = 1 ∧ red (χ 2) = 2 ^ ((3 ^ 1 - 1) / 2)
-      rw [c2, map_neg, map_one]
-      exact ⟨by ring, by decide⟩
-  have : NeZero ((3 : ℕ) : ℚ) := ⟨by norm_num⟩
-  have : IsCyclotomicExtension {3} ℚ (CyclotomicField 3 ℚ) := cyc3 _
-  have : @IsCyclotomicExtension {2} ℚ ℚ Rat.commRing (@Field.toCommRing ℚ Rat.instField)
-      (@DivisionRing.toRatAlgebra ℚ (@Field.toDivisionRing ℚ Rat.instField) inferInstance) := cyc2'
-  have := h 2 3 (by norm_num) Nat.prime_three (by norm_num) ℚ (CyclotomicField 3 ℚ)
-    (IsCyclotomicExtension.zeta 3 ℚ (CyclotomicField 3 ℚ))
-    (IsCyclotomicExtension.zeta_spec 3 ℚ (CyclotomicField 3 ℚ))
-    (RingHom.ker red) hP h3P Q hQ hQP (ZMod 3) red hred rfl χ hχ 0
-  simp only [OMA.S_mo_53075.digit, hord] at this
-  simp only [Finset.range_one, Finset.sum_singleton, Finset.prod_singleton, neg_zero, EuclideanDomain.zero_mod, Int.toNat_zero, pow_zero, map_one, one_mul, Nat.zero_div, Nat.zero_mod, Nat.factorial_zero, Nat.cast_one, Algebra.trace_self, LinearMap.id_apply, zero_add, pow_one] at this
-  rw [sum_zmod3] at this
-  rw [if_pos rfl, if_neg (show (1 : ZMod 3) ≠ 0 by decide),
-    if_neg (show (2 : ZMod 3) ≠ 0 by decide)] at this
-  have hz := (IsCyclotomicExtension.zeta_spec 3 ℚ (CyclotomicField 3 ℚ)).toInteger_isPrimitiveRoot
-  have hgeom := hz.geom_sum_eq_zero (by norm_num)
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero] at hgeom
-  have hv1 : ZMod.val (1 : ZMod 3) = 1 := rfl
-  have hv2 : ZMod.val (2 : ZMod 3) = 2 := rfl
-  rw [hv1, hv2] at this
-  have h3Q : ((3 : ℕ) : 𝓞 (CyclotomicField 3 ℚ)) ∈ Q := by
-    have h3 : ((3 : ℕ) : 𝓞 ℚ) ∈ Q.comap (algebraMap (𝓞 ℚ) (𝓞 (CyclotomicField 3 ℚ))) :=
-      hQP ▸ h3P
-    rw [Ideal.mem_comap, map_natCast] at h3
-    exact h3
-  apply hQ.ne_top
-  rw [Ideal.eq_top_iff_one]
-  have hsum := Q.add_mem this h3Q
-  convert hsum using 1
-  push_cast
-  linear_combination -hgeom
+    · show (if (1:ZMod 3) = 1 then (1 : 𝓞 ℚ) else -1) ^ 2 = 1 ∧
+        reduce (if (1:ZMod 3) = 1 then 1 else -1) = (1:ZMod 3) ^ ((3^1-1)/2)
+      simp
+    · show (if (2:ZMod 3) = 1 then (1 : 𝓞 ℚ) else -1) ^ 2 = 1 ∧
+        reduce (if (2:ZMod 3) = 1 then 1 else -1) = (2:ZMod 3) ^ ((3^1-1)/2)
+      rw [if_neg h21]
+      refine ⟨by norm_num, ?_⟩
+      rw [map_neg, map_one]
+      rfl

@@ -1,324 +1,292 @@
 import OMAStatements.S_mo_171643
 
-namespace OMA.S_mo_171643
+namespace OMA_mo_171643
 
-theorem dw_nodup : ∀ n, (directionWords n).Nodup
-  | 0 => by simp [directionWords]
-  | n+1 => by
-    rw [directionWords, List.nodup_flatMap]
-    refine ⟨fun d _ => (dw_nodup n).map (fun a b h => List.cons_injective h), ?_⟩
+open OMA.S_mo_171643
+
+private theorem nodup_directionWords (n : ℕ) : (directionWords n).Nodup := by
+  induction n with
+  | zero => simp [directionWords]
+  | succ n ih =>
+    rw [directionWords, List.Nodup, List.pairwise_flatMap]
+    refine ⟨fun d _ => ih.map (fun _ _ h => (List.cons.inj h).2), ?_⟩
     refine (List.nodup_finRange 6).imp ?_
-    intro a b hab x hx hy
-    simp only [List.mem_map] at hx hy
-    obtain ⟨u, -, rfl⟩ := hx
-    obtain ⟨v, -, hv⟩ := hy
-    exact hab (List.cons.inj hv).1.symm
+    intro a b hab x hx y hy
+    obtain ⟨u, _, rfl⟩ := List.mem_map.mp hx
+    obtain ⟨v, _, rfl⟩ := List.mem_map.mp hy
+    exact fun h => hab (List.cons.inj h).1
 
-theorem dw_mem : ∀ n (w : List SnakeDir), w ∈ directionWords n ↔ w.length = n
-  | 0, w => by simp [directionWords, List.length_eq_zero_iff]
-  | n+1, w => by
-    cases w with
-    | nil => simp [directionWords]
-    | cons d w => simp [directionWords, dw_mem n]
-
-theorem adm_cons (rule : TurnRule) (p : SnakePoint) (seen : List SnakePoint)
-    (past : List SnakeDir) (k : ℕ) (ks : List ℕ) (d : SnakeDir) (ds : List SnakeDir) :
-    admissibleWord rule p seen past (k::ks) (d::ds) =
-      ((rule past d && decide ((seen ++ segmentCells p d k).Nodup)) &&
-        admissibleWord rule (advance p d k) (seen ++ segmentCells p d k) (d::past) ks ds) := by
-  simp only [admissibleWord, permitted, latticeTrace, ← List.append_assoc]
-  by_cases h : (seen ++ segmentCells p d k).Nodup
-  · simp [h]; cases rule past d <;> simp
-  · have : ¬ (seen ++ segmentCells p d k ++ latticeTrace (advance p d k) ks ds).Nodup :=
-      fun h' => h (List.Nodup.of_append_left h')
-    simp only [List.append_assoc] at this
-    simp [h, this]
-
-theorem count_len (rule : TurnRule) : ∀ (runs : List ℕ) p seen past, seen.Nodup →
+/-- A repeated site in a prefix rules out every extension of that prefix. -/
+private theorem count_words (rule : TurnRule) (runs : List ℕ)
+    (p : SnakePoint) (seen : List SnakePoint) (past : List SnakeDir)
+    (hseen : seen.Nodup) :
     latticeCount rule p seen past runs =
-      ((directionWords runs.length).filter (admissibleWord rule p seen past runs)).length
-  | [], p, seen, past, hs => by
-    simp [latticeCount, directionWords, admissibleWord, permitted, latticeTrace, hs]
-  | k::ks, p, seen, past, hs => by
-    rw [latticeCount, List.length_cons, directionWords, List.filter_flatMap, List.length_flatMap]
+      (directionWords runs.length).countP (admissibleWord rule p seen past runs) := by
+  induction runs generalizing p seen past with
+  | nil =>
+    simp [latticeCount, directionWords, admissibleWord, permitted, latticeTrace, hseen]
+  | cons k ks ih =>
+    rw [latticeCount, List.length_cons, directionWords, List.countP_flatMap]
     congr 1
     apply List.map_congr_left
     intro d _
-    simp only [Function.comp, List.filter_map, List.length_map]
-    by_cases hc : (rule past d && decide ((seen ++ segmentCells p d k).Nodup)) = true
-    · rw [if_pos hc, count_len rule ks _ _ _ (by simp at hc; exact hc.2)]
-      congr 1
-      apply List.filter_congr
-      intro w _
-      simp only [Function.comp, adm_cons, hc, Bool.true_and]
-    · rw [if_neg hc]
-      symm
-      rw [List.length_eq_zero_iff, List.filter_eq_nil_iff]
-      intro w _
-      simp only [Function.comp, adm_cons]
-      simp at hc ⊢
-      intro h1 h2
-      exact absurd (hc h1) (by simp [h2])
-
-theorem part1 : ∀ runs : List ℕ, (∀ k ∈ runs, 0 < k) →
-      rootedLatticeCount normalizedTurn runs =
-        (((directionWords runs.length).filter (admissibleWord normalizedTurn 0 [0] [] runs)).toFinset).card := by
-  intro runs _
-  rw [List.toFinset_card_of_nodup ((dw_nodup _).filter _), rootedLatticeCount, count_len _ _ _ _ _ (by simp)]
-
-theorem dfs_mem : ∀ n (p : SnakePoint) (seen : Finset SnakePoint) (w : List SnakeDir),
-    w ∈ cubeDFS p seen n ↔ w.length = n ∧ cubeWalk p seen w
-  | 0, p, seen, w => by
-    cases w <;> simp [cubeDFS, cubeWalk]
-  | n+1, p, seen, w => by
-    cases w with
-    | nil =>
-      simp only [cubeDFS, Finset.mem_biUnion, Finset.mem_univ, true_and, List.length_nil]
-      simp only [Nat.zero_ne_add_one, false_and, iff_false, not_exists]
-      intro x
-      split_ifs <;> simp
-    | cons d w =>
-      simp only [cubeDFS, Finset.mem_biUnion, Finset.mem_univ, true_and, List.length_cons,
-        cubeWalk]
+    simp only [Function.comp_apply, List.countP_map]
+    let next := seen ++ segmentCells p d k
+    change (if rule past d && decide next.Nodup then _ else 0) = _
+    have head_iff (ds : List SnakeDir) :
+        admissibleWord rule p seen past (k :: ks) (d :: ds) = true ↔
+          rule past d = true ∧ permitted rule (d :: past) ds = true ∧
+            (next ++ latticeTrace (advance p d k) ks ds).Nodup := by
+      change ((rule past d && permitted rule (d :: past) ds) &&
+        decide (seen ++ (segmentCells p d k ++ latticeTrace (advance p d k) ks ds)).Nodup) =
+        true ↔ _
+      rw [Bool.and_eq_true_iff, Bool.and_eq_true_iff]
       constructor
-      · rintro ⟨e, he⟩
-        split_ifs at he with hc
-        · obtain ⟨w', hw', hew⟩ := Finset.mem_image.1 he
-          obtain ⟨rfl, rfl⟩ := List.cons.inj hew
-          rw [dfs_mem] at hw'
-          exact ⟨by omega, hc.1, hc.2, hw'.2⟩
-        · simp at he
-      · rintro ⟨hl, h1, h2, h3⟩
-        refine ⟨d, ?_⟩
-        rw [if_pos ⟨h1, h2⟩]
-        exact Finset.mem_image.2 ⟨w, (dfs_mem n _ _ w).2 ⟨by omega, h3⟩, rfl⟩
+      · rintro ⟨⟨hr, ht⟩, hn⟩
+        exact ⟨hr, ht, by simpa only [next, List.append_assoc] using of_decide_eq_true hn⟩
+      · rintro ⟨hr, ht, hn⟩
+        exact ⟨⟨hr, ht⟩, decide_eq_true (by simpa only [next, List.append_assoc] using hn)⟩
+    by_cases h : rule past d = true ∧ next.Nodup
+    · rw [if_pos (Bool.and_eq_true_iff.mpr ⟨h.1, decide_eq_true h.2⟩),
+        ih (advance p d k) next (d :: past) h.2]
+      apply List.countP_congr
+      intro ds _
+      change (permitted rule (d :: past) ds &&
+        decide (next ++ latticeTrace (advance p d k) ks ds).Nodup) = true ↔
+        admissibleWord rule p seen past (k :: ks) (d :: ds) = true
+      rw [head_iff, Bool.and_eq_true_iff, h.1]
+      simp only [true_and, eq_self, decide_eq_true_eq]
+    · have htest : (rule past d && decide next.Nodup) ≠ true := by simpa using h
+      rw [if_neg htest]
+      have hbad (ds : List SnakeDir) :
+          admissibleWord rule p seen past (k :: ks) (d :: ds) = false := by
+        apply Bool.eq_false_iff.mpr
+        intro hd
+        obtain ⟨hr, _, hn⟩ := (head_iff ds).mp hd
+        exact h ⟨hr, hn.of_append_left⟩
+      simp [Function.comp_def, hbad]
 
-theorem sig_mem (r : List ℕ) : r ∈ cubeSignatures ↔ physicalSignature r := by
-  simp only [cubeSignatures, Finset.mem_biUnion, Finset.mem_univ, true_and, Finset.mem_image,
-    dfs_mem, physicalSignature]
+private theorem mem_cubeDFS (n : ℕ) (p : SnakePoint) (seen : Finset SnakePoint)
+    (w : List SnakeDir) :
+    w ∈ cubeDFS p seen n ↔ w.length = n ∧ cubeWalk p seen w := by
+  induction n generalizing p seen w with
+  | zero => cases w <;> simp [cubeDFS, cubeWalk]
+  | succ n ih =>
+    have mem_branch (w : List SnakeDir) (d : SnakeDir) :
+        w ∈ (if inCube (advance p d 1) ∧ advance p d 1 ∉ seen then
+          (cubeDFS (advance p d 1) (insert (advance p d 1) seen) n).image (List.cons d)
+          else ∅) ↔
+        (inCube (advance p d 1) ∧ advance p d 1 ∉ seen) ∧
+          ∃ v, (v.length = n ∧ cubeWalk (advance p d 1) (insert (advance p d 1) seen) v) ∧
+            d :: v = w := by
+      split <;> simp_all [Finset.mem_image]
+    cases w <;>
+      simp [cubeDFS, Finset.mem_biUnion, mem_branch, cubeWalk, and_assoc, and_left_comm, and_comm]
+
+private theorem mem_cubeSignatures (r : List ℕ) :
+    r ∈ cubeSignatures ↔ physicalSignature r := by
+  simp [cubeSignatures, physicalSignature, Finset.mem_biUnion, Finset.mem_image, mem_cubeDFS,
+    and_assoc]
+
+private theorem mem_optBy {α : Type*} [DecidableEq α] (choices : Finset α)
+    (cost : α → ℕ) (maximize : Bool) (r : α) :
+    r ∈ optBy choices cost maximize ↔ r ∈ choices ∧
+      ∀ s ∈ choices, if maximize then cost s ≤ cost r else cost r ≤ cost s := by
+  classical
+  by_cases hr : r ∈ choices
+  · have hm : cost r ∈ choices.image cost := Finset.mem_image_of_mem cost hr
+    have hn : (choices.image cost).Nonempty := ⟨cost r, hm⟩
+    simp only [optBy, dif_pos hn, Finset.mem_filter, hr, true_and]
+    cases maximize
+    · simp only [Bool.false_eq_true, if_false]
+      constructor
+      · intro h s hs
+        rw [h]
+        exact Finset.min'_le _ _ (Finset.mem_image_of_mem cost hs)
+      · intro h
+        refine le_antisymm (Finset.le_min' _ hn _ fun y hy => ?_) (Finset.min'_le _ _ hm)
+        obtain ⟨s, hs, rfl⟩ := Finset.mem_image.mp hy
+        exact h s hs
+    · simp only [if_true]
+      constructor
+      · intro h s hs
+        rw [h]
+        exact Finset.le_max' _ _ (Finset.mem_image_of_mem cost hs)
+      · intro h
+        refine le_antisymm (Finset.le_max' _ _ hm) (Finset.max'_le _ hn _ fun y hy => ?_)
+        obtain ⟨s, hs, rfl⟩ := Finset.mem_image.mp hy
+        exact h s hs
+  · by_cases hn : (choices.image cost).Nonempty <;> simp [optBy, hn, hr]
+
+private def vertical (d : SnakeDir) : Bool := snakeAxis d == 2
+
+private def offAxes (a b d : SnakeDir) : Bool :=
+  decide (snakeAxis d ≠ snakeAxis a ∧ snakeAxis d ≠ snakeAxis b)
+
+private theorem offAxes_first_two : offAxes 0 2 = vertical := by
+  funext d
+  fin_cases d <;> rfl
+
+private theorem vertical_directions :
+    ∀ d : SnakeDir, vertical d = true ↔ d = 4 ∨ d = 5 := by decide
+
+/-- Before any vertical step has occurred, the first vertical direction must be positive. -/
+private theorem permitted_normalized_tail (ds : List SnakeDir) (a b : SnakeDir)
+    (past : List SnakeDir) :
+    permitted normalizedTurn (a :: b :: past) ds = true ↔
+      permitted turnAllowed (a :: b :: past) ds = true ∧
+        ((a :: b :: past).any vertical = true ∨ ds.find? vertical ≠ some 5) := by
+  induction ds generalizing a b past with
+  | nil => simp [permitted]
+  | cons d ds ih =>
+    have head_rule : normalizedTurn (a :: b :: past) d =
+        (turnAllowed (a :: b :: past) d && (d != 5 || (a :: b :: past).any vertical)) := rfl
+    simp only [permitted, head_rule, Bool.and_eq_true, ih, Bool.or_eq_true, bne_iff_ne,
+      List.find?_cons, List.any_cons (a := d)]
+    cases hd : vertical d with
+    | false =>
+      have hne : d ≠ 5 := by
+        intro h
+        subst d
+        contradiction
+      simp [hne, and_assoc]
+    | true =>
+      rcases (vertical_directions d).mp hd with rfl | rfl
+      · simp [show (4 : SnakeDir) ≠ 5 by decide]
+      · simp
+        tauto
+
+private theorem permitted_normalized (a b : SnakeDir) (ds : List SnakeDir) :
+    permitted normalizedTurn [] (a :: b :: ds) = true ↔
+      a = 0 ∧ b = 2 ∧ permitted turnAllowed [b, a] ds = true ∧
+        ds.find? vertical ≠ some 5 := by
+  simp only [permitted, normalizedTurn, Bool.and_eq_true, beq_iff_eq,
+    permitted_normalized_tail]
   constructor
-  · rintro ⟨s, w, ⟨h1, h2⟩, h3⟩; exact ⟨s, w, h1, h2, h3⟩
-  · rintro ⟨s, w, h1, h2, h3⟩; exact ⟨s, w, ⟨h1, h2⟩, h3⟩
+  · rintro ⟨rfl, rfl, h, hzero | hfind⟩
+    · contradiction
+    · exact ⟨rfl, rfl, h, hfind⟩
+  · rintro ⟨rfl, rfl, h, hfind⟩
+    exact ⟨rfl, rfl, h, Or.inr hfind⟩
 
-theorem optBy_mem {α : Type*} [DecidableEq α] (C : Finset α) (cost : α → ℕ) (maximize : Bool)
-    (r : α) : r ∈ optBy C cost maximize ↔ r ∈ C ∧ ∀ s ∈ C,
-      (if maximize then cost s ≤ cost r else cost r ≤ cost s) := by
-  unfold optBy
-  by_cases hS : (C.image cost).Nonempty
-  · rw [dif_pos hS, Finset.mem_filter]
-    constructor
-    · rintro ⟨hr, he⟩
-      refine ⟨hr, fun s hs => ?_⟩
-      have hsS : cost s ∈ C.image cost := Finset.mem_image_of_mem _ hs
-      cases maximize
-      · simp only [Bool.false_eq_true, if_false] at he ⊢
-        rw [he]; exact Finset.min'_le _ _ hsS
-      · simp only [if_true] at he ⊢
-        rw [he]; exact Finset.le_max' _ _ hsS
-    · rintro ⟨hr, hall⟩
-      refine ⟨hr, ?_⟩
-      have hrS : cost r ∈ C.image cost := Finset.mem_image_of_mem _ hr
-      cases maximize
-      · simp only [Bool.false_eq_true, if_false] at hall ⊢
-        apply le_antisymm _ (Finset.min'_le _ _ hrS)
-        apply Finset.le_min'
-        intro y hy
-        obtain ⟨s, hs, rfl⟩ := Finset.mem_image.1 hy
-        exact hall s hs
-      · simp only [if_true] at hall ⊢
-        apply le_antisymm (Finset.le_max' _ _ hrS)
-        apply Finset.max'_le
-        intro y hy
-        obtain ⟨s, hs, rfl⟩ := Finset.mem_image.1 hy
-        exact hall s hs
-  · rw [dif_neg hS]
-    simp only [Finset.notMem_empty, false_iff]
-    rintro ⟨hr, -⟩
-    exact hS ⟨_, Finset.mem_image_of_mem _ hr⟩
+private theorem permitted_map (f : SnakeDir → SnakeDir) (hf : IsFrame f)
+    (ds past : List SnakeDir) :
+    permitted turnAllowed (past.map f) (ds.map f) = permitted turnAllowed past ds := by
+  induction ds generalizing past with
+  | nil => rfl
+  | cons d ds ih =>
+    have ht : turnAllowed (past.map f) (f d) = turnAllowed past d := by
+      cases past <;> simp [turnAllowed, hf.2]
+    simpa only [List.map_cons, permitted, ht] using
+      congrArg (fun ok => turnAllowed past d && ok) (ih (d :: past))
 
-theorem part4 : ∀ (r : List ℕ) (maximize : Bool), r ∈ optimalSignatures maximize ↔ physicalSignature r ∧
-      ∀ s, physicalSignature s → (if maximize then signatureScore s ≤ signatureScore r
-        else signatureScore r ≤ signatureScore s) := by
-  intro r maximize
-  have key := sig_mem
-  rw [optimalSignatures]
-  generalize cubeSignatures = C at key ⊢
-  rw [optBy_mem, key]
-  apply and_congr Iff.rfl
-  constructor
-  · intro h s hs; exact h s ((key s).2 hs)
-  · intro h s hs; exact h s ((key s).1 hs)
+private theorem find_vertical_map (f : SnakeDir → SnakeDir) (hf : IsFrame f)
+    {a b : SnakeDir} (ha : f a = 0) (hb : f b = 2) (ds : List SnakeDir) :
+    (ds.map f).find? vertical = (ds.find? (offAxes a b)).map f := by
+  have h : offAxes (f a) (f b) ∘ f = offAxes a b := by
+    funext d
+    simp [offAxes, hf.2]
+  rw [ha, hb, offAxes_first_two] at h
+  rw [List.find?_map, h]
 
-def FF (a b : SnakeDir) (s : Bool) (x : SnakeDir) : SnakeDir :=
-  if x = a then 0 else if snakeAxis x = snakeAxis a then 1 else if x = b then 2
-  else if snakeAxis x = snakeAxis b then 3 else if (decide (x.val % 2 = 0) == s) then 4 else 5
+private def frameFor (a b c d : SnakeDir) : SnakeDir :=
+  if d = a then 0 else if snakeAxis d = snakeAxis a then 1
+  else if d = b then 2 else if snakeAxis d = snakeAxis b then 3
+  else if d = c then 4 else 5
 
-theorem FF_frame : ∀ a b : SnakeDir, snakeAxis a ≠ snakeAxis b → ∀ s, IsFrame (FF a b s) := by
-  unfold IsFrame; decide
-
-theorem FF_ab : ∀ a b : SnakeDir, snakeAxis a ≠ snakeAxis b → ∀ s, FF a b s a = 0 ∧ FF a b s b = 2 := by
+private theorem frameFor_spec :
+    ∀ a b c : SnakeDir, snakeAxis a ≠ snakeAxis b → offAxes a b c = true →
+      IsFrame (frameFor a b c) ∧ frameFor a b c a = 0 ∧ frameFor a b c b = 2 ∧
+        frameFor a b c c = 4 := by
+  unfold IsFrame
   decide
 
-theorem FF_P1 : ∀ a b : SnakeDir, snakeAxis a ≠ snakeAxis b → ∀ x,
-    (snakeAxis (FF a b true x) = 2 ↔ snakeAxis (FF a b false x) = 2) := by decide
+private theorem exists_offAxes :
+    ∀ a b : SnakeDir, snakeAxis a ≠ snakeAxis b → ∃ c, offAxes a b c = true := by decide
 
-theorem FF_P2 : ∀ a b : SnakeDir, snakeAxis a ≠ snakeAxis b → ∀ x,
-    snakeAxis (FF a b true x) ≠ 2 → FF a b true x = FF a b false x := by decide
+private theorem normalization_exists (a b : SnakeDir) (ds : List SnakeDir)
+    (h : permitted turnAllowed [] (a :: b :: ds) = true) :
+    ∃ f, IsFrame f ∧ permitted normalizedTurn [] ((a :: b :: ds).map f) = true := by
+  have ⟨hab, htail⟩ : snakeAxis a ≠ snakeAxis b ∧ permitted turnAllowed [b, a] ds = true := by
+    simpa [permitted, turnAllowed, ne_comm] using h
+  obtain ⟨c, hc, hfind⟩ : ∃ c, offAxes a b c = true ∧
+      (ds.find? (offAxes a b) = none ∨ ds.find? (offAxes a b) = some c) := by
+    cases hw : ds.find? (offAxes a b) with
+    | none =>
+      obtain ⟨c, hc⟩ := exists_offAxes a b hab
+      exact ⟨c, hc, Or.inl rfl⟩
+    | some c =>
+      exact ⟨c, (List.find?_eq_some_iff_append.mp hw).1, Or.inr rfl⟩
+  obtain ⟨hf, ha, hb, hc'⟩ := frameFor_spec a b c hab hc
+  refine ⟨frameFor a b c, hf, (permitted_normalized _ _ _).mpr ⟨ha, hb, ?_, ?_⟩⟩
+  · simpa only [List.map_cons, List.map_nil] using
+      (permitted_map (frameFor a b c) hf ds [b, a]).trans htail
+  · rw [find_vertical_map _ hf ha hb]
+    rcases hfind with hw | hw <;> simp [hw, hc', show (4 : SnakeDir) ≠ 5 by decide]
 
-theorem FF_P3 : ∀ a b : SnakeDir, snakeAxis a ≠ snakeAxis b → ∀ x,
-    snakeAxis (FF a b true x) = 2 → FF a b true x = 4 ∨ FF a b false x = 4 := by decide
+private theorem direction_eq_of_pair :
+    ∀ e d t : SnakeDir, d ≠ e → t ≠ e →
+      snakeAxis d = snakeAxis e → snakeAxis t = snakeAxis e → t = d := by decide
 
-theorem lemA (g : SnakeDir → SnakeDir) (hg : ∀ i j, snakeAxis (g i) = snakeAxis (g j) ↔ snakeAxis i = snakeAxis j) :
-    ∀ (ds : List SnakeDir) (e1 e2 : SnakeDir) (r : List SnakeDir),
-    permitted turnAllowed (e1::e2::r) ds = true →
-    ((e1::e2::r).map g).any (fun e => snakeAxis e == 2) = true →
-    permitted normalizedTurn ((e1::e2::r).map g) (ds.map g) = true
-  | [], _, _, _, _, _ => by simp [permitted]
-  | d::ds, e1, e2, r, hp, hany => by
-    simp only [permitted, Bool.and_eq_true, turnAllowed, decide_eq_true_eq] at hp
-    simp only [List.map_cons, permitted, Bool.and_eq_true]
-    refine ⟨?_, ?_⟩
-    · simp only [List.map_cons] at hany
-      simp only [normalizedTurn, turnAllowed, Bool.and_eq_true, decide_eq_true_eq, hany, Bool.or_true,
-        and_true]
-      rw [Ne, hg]; exact hp.1
-    · have := lemA g hg ds d e1 (e2::r) hp.2 (by
-        simp only [List.map_cons, List.any_cons] at hany ⊢
-        simp at hany ⊢; tauto)
-      simpa using this
+/-- A frame fixing one direction also fixes its opposite. -/
+private theorem fixes_axis (f : SnakeDir → SnakeDir) (hf : IsFrame f)
+    {e d : SnakeDir} (he : f e = e) (hd : snakeAxis d = snakeAxis e) : f d = d := by
+  by_cases hde : d = e
+  · simpa only [hde] using he
+  · have hne : f d ≠ e := fun h => hde (hf.1 _ _ (h.trans he.symm))
+    exact direction_eq_of_pair e d (f d) hde hne hd
+      (((hf.2 d e).mpr hd).trans (congrArg snakeAxis he))
 
-theorem lemB (F : Bool → SnakeDir → SnakeDir)
-    (hg : ∀ s i j, snakeAxis (F s i) = snakeAxis (F s j) ↔ snakeAxis i = snakeAxis j)
-    (P1 : ∀ x, (snakeAxis (F true x) = 2 ↔ snakeAxis (F false x) = 2))
-    (P2 : ∀ x, snakeAxis (F true x) ≠ 2 → F true x = F false x)
-    (P3 : ∀ x, snakeAxis (F true x) = 2 → F true x = 4 ∨ F false x = 4) :
-    ∀ (ds : List SnakeDir) (e1 e2 : SnakeDir) (r : List SnakeDir),
-    permitted turnAllowed (e1::e2::r) ds = true →
-    ((e1::e2::r).map (F true)).any (fun e => snakeAxis e == 2) = false →
-    ∃ s, permitted normalizedTurn ((e1::e2::r).map (F s)) (ds.map (F s)) = true
-  | [], _, _, _, _, _ => ⟨true, by simp [permitted]⟩
-  | d::ds, e1, e2, r, hp, hany => by
-    have hp' := hp
-    simp only [permitted, Bool.and_eq_true, turnAllowed, decide_eq_true_eq] at hp
-    by_cases hd : snakeAxis (F true d) = 2
-    · have h4 : ∃ s, F s d = 4 := by
-        rcases P3 d hd with h | h
-        · exact ⟨true, h⟩
-        · exact ⟨false, h⟩
-      obtain ⟨s, hs⟩ := h4
-      refine ⟨s, ?_⟩
-      simp only [List.map_cons, permitted, Bool.and_eq_true]
-      refine ⟨?_, ?_⟩
-      · simp only [normalizedTurn, turnAllowed, Bool.and_eq_true, decide_eq_true_eq, hs]
-        refine ⟨?_, by simp [show ((4:SnakeDir) != 5) = true from rfl]⟩
-        rw [← hs, Ne, hg]; exact hp.1
-      · have := lemA (F s) (hg s) ds d e1 (e2::r) hp.2 (by simp [hs, snakeAxis])
-        simpa using this
-    · obtain ⟨s, hs⟩ := lemB F hg P1 P2 P3 ds d e1 (e2::r) hp.2 (by
-        simp only [List.map_cons, List.any_cons] at hany ⊢
-        simp only [Bool.or_eq_false_iff] at hany ⊢
-        exact ⟨by simpa using hd, hany.1, hany.2.1, hany.2.2⟩)
-      refine ⟨s, ?_⟩
-      have hds : snakeAxis (F s d) ≠ 2 := by
-        cases s
-        · intro h; exact hd ((P1 d).2 h)
-        · exact hd
-      simp only [List.map_cons, permitted, Bool.and_eq_true]
-      refine ⟨?_, by simpa using hs⟩
-      simp only [normalizedTurn, turnAllowed, Bool.and_eq_true, decide_eq_true_eq]
-      refine ⟨?_, ?_⟩
-      · rw [Ne, hg]; exact hp.1
-      · have : F s d ≠ 5 := fun h => hds (by rw [h]; decide)
-        simp [this]
+private theorem all_axes :
+    ∀ d : SnakeDir, snakeAxis d = snakeAxis 0 ∨ snakeAxis d = snakeAxis 2 ∨
+      snakeAxis d = snakeAxis 4 := by decide
 
-theorem part2 : ∀ (a b : SnakeDir) (ds : List SnakeDir), permitted turnAllowed [] (a::b::ds) = true →
-      ∃ f, IsFrame f ∧ permitted normalizedTurn [] ((a::b::ds).map f) = true := by
-  intro a b ds h
-  simp only [permitted, turnAllowed, Bool.and_eq_true, decide_eq_true_eq, true_and] at h
-  have hab : snakeAxis a ≠ snakeAxis b := fun e => h.1 e.symm
-  obtain ⟨s, hs⟩ := lemB (FF a b) (fun s => (FF_frame a b hab s).2) (FF_P1 a b hab) (FF_P2 a b hab)
-    (FF_P3 a b hab) ds b a [] h.2 (by
-      simp [(FF_ab a b hab true).1, (FF_ab a b hab true).2, snakeAxis])
-  refine ⟨FF a b s, FF_frame a b hab s, ?_⟩
-  simp only [List.map_cons, permitted, Bool.and_eq_true]
-  simp only [List.map_cons, List.map_nil] at hs
-  refine ⟨by simp [normalizedTurn, (FF_ab a b hab s).1], by simp [normalizedTurn, (FF_ab a b hab s).2], hs⟩
+private theorem normalization_unique (f : SnakeDir → SnakeDir) (hf : IsFrame f)
+    (a b : SnakeDir) (ds : List SnakeDir)
+    (h : permitted normalizedTurn [] (a :: b :: ds) = true)
+    (hm : permitted normalizedTurn [] ((a :: b :: ds).map f) = true) :
+    (a :: b :: ds).map f = a :: b :: ds := by
+  obtain ⟨rfl, rfl, _, hfind⟩ := (permitted_normalized _ _ _).mp h
+  obtain ⟨h0, h2, _, hmfind⟩ := (permitted_normalized _ _ _).mp hm
+  simp only [List.map_cons, h0, h2, List.cons.injEq, true_and]
+  have hmap := find_vertical_map f hf h0 h2 ds
+  rw [offAxes_first_two] at hmap
+  cases hw : ds.find? vertical with
+  | none =>
+    simpa only [List.map_id_fun, id_eq] using
+      (List.map_congr_left (g := id) fun d hd => by
+        have hplane : ¬ vertical d := List.find?_eq_none.mp hw d hd
+        rcases all_axes d with hx | hy | hz
+        · exact fixes_axis f hf h0 hx
+        · exact fixes_axis f hf h2 hy
+        · change snakeAxis d = 2 at hz
+          exact (hplane (by simpa [vertical] using hz)).elim)
+  | some d =>
+    have hz : vertical d = true := (List.find?_eq_some_iff_append.mp hw).1
+    have hd : d = 4 := ((vertical_directions d).mp hz).resolve_right (by simpa [hw] using hfind)
+    subst d
+    have hfz : vertical (f 4) = true :=
+      (List.find?_eq_some_iff_append.mp (hmap.trans (congrArg (Option.map f) hw))).1
+    have h4 : f 4 = 4 := ((vertical_directions _).mp hfz).resolve_right
+      (by simpa [hmap, hw] using hmfind)
+    simpa only [List.map_id_fun, id_eq] using
+      (List.map_congr_left (g := id) fun d _ => by
+        rcases all_axes d with hx | hy | hz
+        · exact fixes_axis f hf h0 hx
+        · exact fixes_axis f hf h2 hy
+        · exact fixes_axis f hf h4 hz)
 
-theorem frame_cases (f : SnakeDir → SnakeDir) (hf : IsFrame f) (h0 : f 0 = 0) (h2 : f 2 = 2) :
-    f 1 = 1 ∧ f 3 = 3 ∧ ((f 4 = 4 ∧ f 5 = 5) ∨ (f 4 = 5 ∧ f 5 = 4)) := by
-  have a1 := (hf.2 1 0).2 rfl
-  have b1 : f 1 ≠ f 0 := fun h => absurd (hf.1 _ _ h) (by decide)
-  have a3 := (hf.2 3 2).2 rfl
-  have b3 : f 3 ≠ f 2 := fun h => absurd (hf.1 _ _ h) (by decide)
-  have a4 : snakeAxis (f 4) ≠ snakeAxis (f 0) := fun h => absurd ((hf.2 4 0).1 h) (by decide)
-  have a4' : snakeAxis (f 4) ≠ snakeAxis (f 2) := fun h => absurd ((hf.2 4 2).1 h) (by decide)
-  have a5 := (hf.2 5 4).2 rfl
-  have b5 : f 5 ≠ f 4 := fun h => absurd (hf.1 _ _ h) (by decide)
-  rw [h0] at a1 b1 a4
-  rw [h2] at a3 b3 a4'
-  revert a1 b1 a3 b3 a4 a4' a5 b5
-  generalize f 1 = y1
-  generalize f 3 = y3
-  generalize f 4 = y4
-  generalize f 5 = y5
-  revert y1 y3 y4 y5
-  decide
+end OMA_mo_171643
 
-theorem lemC (f : SnakeDir → SnakeDir) (hf : ∀ x, snakeAxis (f x) = snakeAxis x) (h4 : f 4 = 5) :
-    ∀ (ds : List SnakeDir) (e1 e2 : SnakeDir) (r : List SnakeDir),
-    (e1::e2::r).any (fun e => snakeAxis e == 2) = false →
-    permitted normalizedTurn (e1::e2::r) ds = true →
-    permitted normalizedTurn ((e1::e2::r).map f) (ds.map f) = true →
-    ∀ x ∈ ds, snakeAxis x ≠ 2
-  | [], _, _, _, _, _, _ => by simp
-  | d::ds, e1, e2, r, hany, h1, h2 => by
-    have hany' : ((e1::e2::r).map f).any (fun e => snakeAxis e == 2) = false := by
-      rw [List.any_map]; simpa [Function.comp, hf] using hany
-    simp only [List.map_cons, permitted, Bool.and_eq_true] at h1 h2
-    simp only [List.map_cons] at hany'
-    have hd5 : d ≠ 5 := by
-      have := h1.1
-      simp only [normalizedTurn, Bool.and_eq_true, hany, Bool.or_false, bne_iff_ne] at this
-      exact this.2
-    have hfd5 : f d ≠ 5 := by
-      have := h2.1
-      simp only [normalizedTurn, Bool.and_eq_true, hany', Bool.or_false, bne_iff_ne] at this
-      exact this.2
-    have hd4 : d ≠ 4 := fun h => hfd5 (h ▸ h4)
-    have hd : snakeAxis d ≠ 2 := by
-      have key : ∀ d : SnakeDir, d ≠ 4 → d ≠ 5 → snakeAxis d ≠ 2 := by decide
-      exact key d hd4 hd5
-    intro x hx
-    rcases List.mem_cons.1 hx with rfl | hx
-    · exact hd
-    · refine lemC f hf h4 ds d e1 (e2::r) ?_ h1.2 (by simpa using h2.2) x hx
-      simp only [List.any_cons] at hany ⊢
-      simp [hd, hany]
-
-theorem part3 : ∀ (f : SnakeDir → SnakeDir), IsFrame f → ∀ (a b : SnakeDir) (ds : List SnakeDir),
-      permitted normalizedTurn [] (a::b::ds) = true →
-      permitted normalizedTurn [] ((a::b::ds).map f) = true → (a::b::ds).map f = a::b::ds := by
-  intro f hf a b ds h1 h2
-  simp only [List.map_cons, permitted, Bool.and_eq_true, normalizedTurn, beq_iff_eq] at h1 h2
-  obtain ⟨rfl, rfl, h1⟩ := h1
-  obtain ⟨hf0, hf2, h2⟩ := h2
-  obtain ⟨hf1, hf3, h45⟩ := frame_cases f hf hf0 hf2
-  simp only [List.map_cons, hf0, hf2, List.cons.injEq, true_and]
-  rcases h45 with ⟨h4, h5⟩ | ⟨h4, h5⟩
-  · conv_rhs => rw [← List.map_id ds]
-    apply List.map_congr_left
-    intro x _
-    fin_cases x <;> simp_all
-  · have hax : ∀ x, snakeAxis (f x) = snakeAxis x := by
-      intro x; fin_cases x <;> simp [hf0, hf1, hf2, hf3, h4, h5] <;> decide
-    have hz := lemC f hax h4 ds 2 0 [] (by decide) h1 (by simpa [hf0, hf2] using h2)
-    conv_rhs => rw [← List.map_id ds]
-    apply List.map_congr_left
-    intro x hx
-    have := hz x hx
-    fin_cases x <;> first | exact absurd (by decide) this | simp_all
-
-end OMA.S_mo_171643
-
-theorem OMA.solution : type_of% @OMA.S_mo_171643.main :=
-  ⟨OMA.S_mo_171643.part1, OMA.S_mo_171643.part2, OMA.S_mo_171643.part3, OMA.S_mo_171643.part4⟩
+open OMA.S_mo_171643 in
+theorem OMA.solution : type_of% @OMA.S_mo_171643.main := by
+  refine ⟨?_, OMA_mo_171643.normalization_exists, ?_, ?_⟩
+  · intro runs _
+    rw [List.toFinset_card_of_nodup ((OMA_mo_171643.nodup_directionWords _).filter _),
+      ← List.countP_eq_length_filter]
+    exact OMA_mo_171643.count_words _ _ _ _ _ (by simp)
+  · intro f hf a b ds
+    exact OMA_mo_171643.normalization_unique f hf a b ds
+  · intro r maximize
+    rw [optimalSignatures, OMA_mo_171643.mem_optBy]
+    simp only [OMA_mo_171643.mem_cubeSignatures]

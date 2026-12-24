@@ -1,5 +1,11 @@
 import OMAStatements.S_oeis_a214972
 
+/-!
+Earlier solutions: @esracummings31-blip (PR 24410) and @SarelBeets (PR 28866). This is a shorter
+version of the same argument. The survivor characterization of Nat.nth now goes through
+Nat.nth_comp_of_strictMono and Nat.nth_of_forall instead of the monotone uniqueness lemma.
+-/
+
 namespace OMA.Sieve214972
 open OMA.S_oeis_a214972
 
@@ -7,43 +13,16 @@ def survivor (i : ℕ) := i + i / 2 + 1
 
 lemma kept_iff (j : ℕ) : kept j ↔ j % 3 ≠ 0 := by
   unfold kept A016777
-  constructor
-  · intro h hj
-    exact h ⟨j / 3 + 1, by omega, by omega⟩
-  · rintro h ⟨m, hm, he⟩
-    omega
+  exact ⟨fun h hj => h ⟨j / 3 + 1, by omega, by omega⟩, fun h ⟨m, hm, he⟩ => by omega⟩
 
 lemma nth_kept (i : ℕ) : Nat.nth kept i = survivor i := by
-  have hm : StrictMono survivor := by
-    intro x y h
-    unfold survivor
-    omega
-  have hr : Set.range survivor = setOf kept := by
-    ext j
-    change (∃ x, survivor x = j) ↔ kept j
-    rw [kept_iff]
-    constructor
-    · rintro ⟨x, rfl⟩
-      unfold survivor
-      omega
-    · intro h
-      by_cases h1 : j % 3 = 1
-      · exact ⟨2 * (j / 3), by unfold survivor; omega⟩
-      · exact ⟨2 * (j / 3) + 1, by unfold survivor; omega⟩
-  have hi : (setOf kept).Infinite := hr ▸ Set.infinite_range_of_injective hm.injective
-  symm
-  apply Nat.eq_nth_of_strictMonoOn_of_mapsTo_of_surjOn survivor
-  · intro j hj
-    change j ∈ setOf kept at hj
-    rw [← hr] at hj
-    obtain ⟨x, hx⟩ := hj
-    exact ⟨x, fun hf => (hi hf).elim, hx⟩
-  · intro x _
-    change survivor x ∈ setOf kept
-    rw [← hr]
-    exact ⟨x, rfl⟩
-  · exact hm.strictMonoOn _
-  · exact fun hf => (hi hf).elim
+  have hm : StrictMono survivor := fun x y h => by unfold survivor; omega
+  have k x : kept (survivor x) := by rw [kept_iff]; unfold survivor; omega
+  rw [← Nat.nth_comp_of_strictMono hm, Nat.nth_of_forall (p := fun x => kept (survivor x)) fun n _ => k n]
+  · intro j h
+    rw [kept_iff] at h
+    exact ⟨2 * (j / 3) + (j % 3 - 1), by unfold survivor; omega⟩
+  · exact fun hf => ((Set.infinite_range_of_injective hm.injective).mono (by rintro _ ⟨x, rfl⟩; exact k x) hf).elim
 
 lemma stage_step (k i : ℕ) :
     stage (k+1) i = stage k i + (stage k i - 1) / 2 + 2 := by

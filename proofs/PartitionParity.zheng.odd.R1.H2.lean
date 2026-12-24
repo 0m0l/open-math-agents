@@ -13,9 +13,7 @@ If the lower limit is at least `c > 0`, then eventually `f X / √X > c / 2`, so
 
 open Filter Asymptotics
 
-theorem isBigO_of_liminf : ∀ (f : ℝ → ℝ) (c : ℝ), 0 < c →
-    ((c : ℝ) : EReal) ≤ liminf (fun X : ℝ ↦ ((f X / Real.sqrt X : ℝ) : EReal)) atTop →
-    (fun X : ℝ ↦ Real.sqrt X) =O[atTop] f := by
+theorem OMA.solution : OMA.R_PartitionParity_zheng_odd_R1.H2 := by
   intro f c hc hlim
   have hlt : ((c / 2 : ℝ) : EReal) <
       liminf (fun X : ℝ ↦ ((f X / Real.sqrt X : ℝ) : EReal)) atTop :=
@@ -32,5 +30,3 @@ theorem isBigO_of_liminf : ∀ (f : ℝ → ℝ) (c : ℝ), 0 < c →
     field_simp
   rw [h3]
   exact mul_le_mul_of_nonneg_left h2.le (by positivity)
-
-theorem OMA.solution : OMA.R_PartitionParity_zheng_odd_R1.H2 := isBigO_of_liminf

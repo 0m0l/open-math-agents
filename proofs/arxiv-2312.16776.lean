@@ -1,187 +1,90 @@
 import OMAStatements.S_arxiv_2312_16776
 import Mathlib
 
-namespace OMA.P_arxiv_2312_16776
-
 open OMA.S_arxiv_2312_16776
 
-lemma iter_none_of {n : ℕ} (i j : Fin n) (x : Option (Finset (Fin n))) (m : ℕ)
-    (h : (step i j)^[m] x = none) : ∀ k, m ≤ k → (step i j)^[k] x = none := by
+lemma oma_greatest {n : ℕ} (i j : Fin n) (hij : i ≠ j) (S : Finset (Fin n)) :
+    IsGreatest {k : ℕ | (step i j)^[k] (some S) ≠ none} (lengthUp i j S) := by
+  have key : (step i j)^[lengthUp i j S] (some S) ≠ none ∧
+      (step i j)^[lengthUp i j S + 1] (some S) = none := by
+    by_cases hj : j ∈ S
+    · by_cases hi : i ∈ S
+      · have h1 : lengthUp i j S = 1 := by simp [lengthUp, hi, hj]
+        rw [h1]
+        simp [Function.iterate_succ_apply, step, hi, hj]
+      · have h1 : lengthUp i j S = 2 := by simp [lengthUp, hi, hj]
+        rw [h1]
+        simp [Function.iterate_succ_apply, step, hi, hj, hij, hij.symm]
+    · have h1 : lengthUp i j S = 0 := by simp [lengthUp, hj]
+      rw [h1]
+      simp [step, hj]
+  refine ⟨key.1, ?_⟩
   intro k hk
-  obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hk
-  rw [add_comm, Function.iterate_add_apply, h]
-  exact Function.iterate_fixed (by rfl) d
+  by_contra h
+  have hk' : k = (k - (lengthUp i j S + 1)) + (lengthUp i j S + 1) := by omega
+  apply hk
+  rw [hk', Function.iterate_add_apply, key.2]
+  exact Function.iterate_fixed (show step i j none = none from rfl) _
 
-lemma greatest_of {n : ℕ} (i j : Fin n) (x : Option (Finset (Fin n))) (m : ℕ)
-    (h1 : (step i j)^[m] x ≠ none) (h2 : (step i j)^[m+1] x = none) :
-    IsGreatest {k : ℕ | (step i j)^[k] x ≠ none} m := by
-  refine ⟨h1, ?_⟩
-  intro k hk
-  by_contra hlt
-  exact hk (iter_none_of i j x (m+1) h2 k (by omega))
+lemma oma_inv {n : ℕ} (i j : Fin n) (hij : i ≠ j) (S C : Finset (Fin n))
+    (h : step i j (some S) = some C) : step j i (some C) = some S := by
+  by_cases hj : j ∈ S
+  · by_cases hi : i ∈ S
+    · simp [step, hi, hj] at h
+      subst h
+      simp [step, hi, hj, hij, hij.symm, Finset.insert_erase hj]
+    · simp [step, hi, hj] at h
+      subst h
+      simp [step, hi, hj, hij, hij.symm, Finset.erase_insert hi]
+  · simp [step, hj] at h
 
-theorem solution_main : type_of% @OMA.S_arxiv_2312_16776.main := by
-  intro n i j hij S _hS
-  have hne : i ≠ j := by
-    intro h; rw [h] at hij; omega
-  have hne' : j ≠ i := fun h => hne h.symm
-  simp only
-  by_cases hi : i ∈ S <;> by_cases hj : j ∈ S
-  · -- both in
-    have e1 : step i j (some S) = some (S.erase j) := by simp [step, hi, hj]
-    have e2 : step i j (some (S.erase j)) = none := by simp [step]
-    have f1 : step j i (some S) = some (S.erase i) := by simp [step, hi, hj]
-    have f2 : step j i (some (S.erase i)) = none := by simp [step]
-    have hε : lengthUp i j S = 1 := by simp [lengthUp, hi, hj]
-    have hφ : lengthUp j i S = 1 := by simp [lengthUp, hi, hj]
-    rw [hε, hφ]
-    refine ⟨greatest_of i j _ 1 (by simp [e1]) (by simp [e1, e2]),
-      greatest_of j i _ 1 (by simp [f1]) (by simp [f1, f2]), by decide,
-      by simp [weight, hi, hj], ?_, ?_⟩
-    · intro C hC
-      rw [e1, f1] at hC
-      rcases hC with hC | hC <;> simp only [Option.some.injEq] at hC <;> subst hC
-      · exact ⟨i, by simp [hi, hne]⟩
-      · exact ⟨j, by simp [hj, hne']⟩
-    · intro C
-      rw [e1]
-      constructor
-      · constructor
-        · intro h
-          simp only [Option.some.injEq] at h
-          subst h
-          have : i ∈ S.erase j := by simp [hi, hne]
-          simp [step, this, Finset.insert_erase hj]
-        · intro h
-          simp only [step] at h
-          by_cases hCi : i ∈ C
-          · rw [if_pos hCi] at h
-            by_cases hCj : j ∈ C
-            · rw [if_pos hCj] at h
-              simp only [Option.some.injEq] at h
-              subst h; simp_all
-            · rw [if_neg hCj] at h
-              simp only [Option.some.injEq] at h
-              subst h
-              simp [Finset.erase_insert hCj]
-          · rw [if_neg hCi] at h; simp at h
-      · intro h
-        simp only [Option.some.injEq] at h
+lemma oma_nonempty {n : ℕ} (i j : Fin n) (hij : i ≠ j) (S C : Finset (Fin n))
+    (h : step i j (some S) = some C) : C.Nonempty := by
+  by_cases hj : j ∈ S
+  · by_cases hi : i ∈ S
+    · simp [step, hi, hj] at h
+      subst h
+      exact ⟨i, Finset.mem_erase.mpr ⟨hij, hi⟩⟩
+    · simp [step, hi, hj] at h
+      subst h
+      exact ⟨i, Finset.mem_insert_self _ _⟩
+  · simp [step, hj] at h
+
+theorem OMA.solution : type_of% @OMA.S_arxiv_2312_16776.main := by
+  intro n i j hv S hS
+  have hij : i ≠ j := by
+    intro h
+    subst h
+    omega
+  dsimp only
+  refine ⟨oma_greatest i j hij S, oma_greatest j i hij.symm S, ?_, ?_, ?_, ?_⟩
+  · by_cases hi : i ∈ S <;> by_cases hj : j ∈ S <;> simp [lengthUp, hi, hj, parity_simps]
+  · by_cases hi : i ∈ S <;> by_cases hj : j ∈ S <;> simp [lengthUp, weight, hi, hj]
+  · intro C hC
+    rcases hC with h | h
+    · exact oma_nonempty i j hij S C h
+    · exact oma_nonempty j i hij.symm S C h
+  · intro C
+    refine ⟨⟨oma_inv i j hij S C, oma_inv j i hij.symm C S⟩, ?_⟩
+    intro h
+    by_cases hj : j ∈ S
+    · by_cases hi : i ∈ S
+      · have h1 : lengthUp i j S = 1 := by simp [lengthUp, hi, hj]
+        simp [step, hi, hj] at h
         subst h
-        simp only [show ¬ Even 1 by decide, if_false]
+        rw [h1, if_neg (by decide)]
         funext x
         by_cases hx : x = j
-        · subst hx; simp [weight, hj]
+        · subst hx
+          simp [weight, hj]
         · simp [weight, hx]
-  · -- i in, j out
-    have e1 : step i j (some S) = none := by simp [step, hj]
-    have f1 : step j i (some S) = some (insert j S) := by simp [step, hi, hj]
-    have f2 : step j i (some (insert j S)) = some ((insert j S).erase i) := by
-      simp [step, hi]
-    have f3 : step j i (some ((insert j S).erase i)) = none := by simp [step]
-    have hε : lengthUp i j S = 0 := by simp [lengthUp, hj]
-    have hφ : lengthUp j i S = 2 := by simp [lengthUp, hi, hj]
-    rw [hε, hφ]
-    refine ⟨greatest_of i j _ 0 (by simp) (by simp [e1]),
-      greatest_of j i _ 2 (by simp [f1, f2]) (by simp [f1, f2, f3]), by decide,
-      by simp [weight, hi, hj], ?_, ?_⟩
-    · intro C hC
-      rw [e1, f1] at hC
-      rcases hC with hC | hC
-      · simp at hC
-      · simp only [Option.some.injEq] at hC; subst hC; exact ⟨j, by simp⟩
-    · intro C
-      rw [e1]
-      refine ⟨⟨fun h => by simp at h, ?_⟩, fun h => by simp at h⟩
-      intro h
-      simp only [step] at h
-      by_cases hCi : i ∈ C
-      · rw [if_pos hCi] at h
-        by_cases hCj : j ∈ C
-        · rw [if_pos hCj] at h
-          simp only [Option.some.injEq] at h
-          subst h; simp_all
-        · rw [if_neg hCj] at h
-          simp only [Option.some.injEq] at h
-          subst h; simp_all
-      · rw [if_neg hCi] at h; simp at h
-  · -- i out, j in
-    have e1 : step i j (some S) = some (insert i S) := by simp [step, hi, hj]
-    have e2 : step i j (some (insert i S)) = some ((insert i S).erase j) := by
-      simp [step, hj]
-    have e3 : step i j (some ((insert i S).erase j)) = none := by simp [step]
-    have f1 : step j i (some S) = none := by simp [step, hi]
-    have hε : lengthUp i j S = 2 := by simp [lengthUp, hi, hj]
-    have hφ : lengthUp j i S = 0 := by simp [lengthUp, hi]
-    rw [hε, hφ]
-    refine ⟨greatest_of i j _ 2 (by simp [e1, e2]) (by simp [e1, e2, e3]),
-      greatest_of j i _ 0 (by simp) (by simp [f1]), by decide,
-      by simp [weight, hi, hj], ?_, ?_⟩
-    · intro C hC
-      rw [e1, f1] at hC
-      rcases hC with hC | hC
-      · simp only [Option.some.injEq] at hC; subst hC; exact ⟨i, by simp⟩
-      · simp at hC
-    · intro C
-      rw [e1]
-      constructor
-      · constructor
-        · intro h
-          simp only [Option.some.injEq] at h
-          subst h
-          have h1 : i ∈ insert i S := by simp
-          have h2 : j ∈ insert i S := by simp [hj]
-          simp [step, h1, h2, Finset.erase_insert hi]
-        · intro h
-          simp only [step] at h
-          by_cases hCi : i ∈ C
-          · rw [if_pos hCi] at h
-            by_cases hCj : j ∈ C
-            · rw [if_pos hCj] at h
-              simp only [Option.some.injEq] at h
-              subst h
-              simp [Finset.insert_erase hCi]
-            · rw [if_neg hCj] at h
-              simp only [Option.some.injEq] at h
-              subst h; simp_all
-          · rw [if_neg hCi] at h; simp at h
-      · intro h
-        simp only [Option.some.injEq] at h
+      · have h1 : lengthUp i j S = 2 := by simp [lengthUp, hi, hj]
+        simp [step, hi, hj] at h
         subst h
-        simp only [show Even 2 by decide, if_true]
+        rw [h1, if_pos (by decide)]
         funext x
         by_cases hx : x = i
-        · subst hx; simp [weight, hi]
+        · subst hx
+          simp [weight, hi]
         · simp [weight, hx]
-  · -- neither
-    have e1 : step i j (some S) = none := by simp [step, hj]
-    have f1 : step j i (some S) = none := by simp [step, hi]
-    have hε : lengthUp i j S = 0 := by simp [lengthUp, hj]
-    have hφ : lengthUp j i S = 0 := by simp [lengthUp, hi]
-    rw [hε, hφ]
-    refine ⟨greatest_of i j _ 0 (by simp) (by simp [e1]),
-      greatest_of j i _ 0 (by simp) (by simp [f1]), by decide,
-      by simp [weight, hi, hj], ?_, ?_⟩
-    · intro C hC
-      rw [e1, f1] at hC
-      simp at hC
-    · intro C
-      rw [e1]
-      refine ⟨⟨fun h => by simp at h, ?_⟩, fun h => by simp at h⟩
-      intro h
-      simp only [step] at h
-      by_cases hCi : i ∈ C
-      · rw [if_pos hCi] at h
-        by_cases hCj : j ∈ C
-        · rw [if_pos hCj] at h
-          simp only [Option.some.injEq] at h
-          subst h; simp_all
-        · rw [if_neg hCj] at h
-          simp only [Option.some.injEq] at h
-          subst h; simp_all
-      · rw [if_neg hCi] at h; simp at h
-
-end OMA.P_arxiv_2312_16776
-
-theorem OMA.solution : type_of% @OMA.S_arxiv_2312_16776.main :=
-  OMA.P_arxiv_2312_16776.solution_main
+    · simp [step, hj] at h

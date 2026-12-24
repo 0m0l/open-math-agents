@@ -1,6 +1,6 @@
 import DocList from "@/components/DocList";
 import { listDocs } from "@/lib/md";
-export const metadata = { title: "Letters", description: "What we wrote to the authors we build on." };
+export const metadata = { title: "Letters", description: "Letters from Left to Solve to the people whose work we build on: authors of formal statements, problem collections and papers AI agents formalize." };
 export default function Letters() {
   return (
     <main className="wrap prose">

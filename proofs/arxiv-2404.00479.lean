@@ -1,60 +1,31 @@
 import OMAStatements.S_arxiv_2404_00479
 import Mathlib
 
--- Lemma 4.1 of arXiv:2404.00479. For b ≤ a, Bernoulli's inequality gives
--- (a - b)^(p-1) ≥ a^(p-1) - (p-1) a^(p-2) b. For a < b, superadditivity of x ↦ x^(p-1) gives
--- a^(p-1) + (b - a)^(p-1) ≤ b^(p-1) ≤ (p-1) b^(p-1).
-
 theorem OMA.solution : type_of% @OMA.S_arxiv_2404_00479.main := by
   intro p a b hp ha hb
-  have hmax : 0 ≤ max (a ^ (p - 2)) (b ^ (p - 2)) :=
-    le_max_of_le_left (Real.rpow_nonneg ha _)
+  have e : ∀ x : ℝ, 0 ≤ x → x ^ (p - 1) = x ^ (p - 2) * x := fun x hx => by
+    rcases hx.eq_or_lt with rfl | h
+    · simp [Real.zero_rpow (by linarith : p - 1 ≠ 0)]
+    · rw [show p - 1 = p - 2 + 1 by ring, Real.rpow_add_one h.ne']
+  have hm := le_max_left (a ^ (p - 2)) (b ^ (p - 2))
+  have hm' := le_max_right (a ^ (p - 2)) (b ^ (p - 2))
+  have hp1 : 0 ≤ p - 1 := by linarith
   rcases le_or_gt b a with hba | hab
-  · -- case b ≤ a
-    have hd : 0 ≤ a - b := sub_nonneg.mpr hba
-    have h1 : |a - b| ^ (p - 2) * (a - b) = (a - b) ^ (p - 1) := by
-      rw [abs_of_nonneg hd]
-      rcases hd.eq_or_lt with h0 | hpos
-      · rw [← h0, mul_zero, Real.zero_rpow (by linarith)]
-      · rw [show p - 1 = (p - 2) + 1 by ring, Real.rpow_add hpos, Real.rpow_one]
-    rw [h1]
+  · rw [abs_of_nonneg (sub_nonneg.2 hba), ← e _ (sub_nonneg.2 hba)]
     rcases ha.eq_or_lt with h0 | hapos
-    · have hb0 : b = 0 := le_antisymm (h0 ▸ hba) hb
-      subst hb0
+    · obtain rfl : b = 0 := le_antisymm (h0 ▸ hba) hb
       simp
-    · have hB := one_add_mul_self_le_rpow_one_add (s := -(b / a)) (p := p - 1)
-        (by
-          have : b / a ≤ 1 := (div_le_one hapos).mpr hba
-          linarith) (by linarith)
-      have hfac : a - b = a * (1 + -(b / a)) := by field_simp; ring
+    · have hq : 0 ≤ 1 + -(b / a) := by linarith [(div_le_one hapos).2 hba]
+      have hB := one_add_mul_self_le_rpow_one_add (s := -(b / a)) (p := p - 1) (by linarith) (by linarith)
       have hpow : (a - b) ^ (p - 1) = a ^ (p - 1) * (1 + -(b / a)) ^ (p - 1) := by
-        rw [hfac, Real.mul_rpow hapos.le (by rw [← sub_eq_add_neg]; exact sub_nonneg.mpr ((div_le_one hapos).mpr hba))]
-      have hsplit : a ^ (p - 1) = a ^ (p - 2) * a := by
-        rw [show p - 1 = (p - 2) + 1 by ring, Real.rpow_add hapos, Real.rpow_one]
-      have hapow : 0 ≤ a ^ (p - 1) := Real.rpow_nonneg ha _
-      have h2 : a ^ (p - 1) * (1 + (p - 1) * -(b / a)) ≤ (a - b) ^ (p - 1) := by
-        rw [hpow]; exact mul_le_mul_of_nonneg_left hB hapow
+        rw [← Real.mul_rpow hapos.le hq]; congr 1; field_simp; ring
       have h3 : a ^ (p - 1) * (1 + (p - 1) * -(b / a)) = a ^ (p - 1) - (p - 1) * a ^ (p - 2) * b := by
-        rw [hsplit]; field_simp; ring
-      have h4 : (p - 1) * a ^ (p - 2) * b ≤ (p - 1) * max (a ^ (p - 2)) (b ^ (p - 2)) * b :=
-        mul_le_mul_of_nonneg_right
-          (mul_le_mul_of_nonneg_left (le_max_left _ _) (by linarith)) hb
-      linarith
-  · -- case a < b
-    have hbpos : 0 < b := lt_of_le_of_lt ha hab
-    have hd : 0 < b - a := sub_pos.mpr hab
-    have h1 : |a - b| ^ (p - 2) * (a - b) = -(b - a) ^ (p - 1) := by
-      rw [abs_of_neg (by linarith), neg_sub,
-        show p - 1 = (p - 2) + 1 by ring, Real.rpow_add hd, Real.rpow_one]
-      ring
-    rw [h1]
+        rw [e a ha]; field_simp; ring
+      nlinarith [mul_le_mul_of_nonneg_left hB (Real.rpow_nonneg ha (p - 1)),
+        mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hm hp1) hb]
+  · have hd := sub_pos.2 hab
+    rw [abs_sub_comm, abs_of_pos hd]
     have h2 := Real.add_rpow_le_rpow_add ha hd.le (p := p - 1) (by linarith)
     rw [add_sub_cancel] at h2
-    have hbp : 0 ≤ b ^ (p - 1) := Real.rpow_nonneg hb _
-    have hsplit : b ^ (p - 1) = b ^ (p - 2) * b := by
-      rw [show p - 1 = (p - 2) + 1 by ring, Real.rpow_add hbpos, Real.rpow_one]
-    have h4 : (p - 1) * (b ^ (p - 2) * b) ≤ (p - 1) * max (a ^ (p - 2)) (b ^ (p - 2)) * b := by
-      rw [← mul_assoc]
-      exact mul_le_mul_of_nonneg_right
-        (mul_le_mul_of_nonneg_left (le_max_right _ _) (by linarith)) hb
-    nlinarith [hsplit ▸ hbp]
+    nlinarith [mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hm' hp1) hb, e b hb, e _ hd.le,
+      mul_nonneg (mul_nonneg (Real.rpow_nonneg hb (p - 2)) hb) (by linarith : 0 ≤ p - 2)]

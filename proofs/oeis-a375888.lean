@@ -1,6 +1,8 @@
 import OMAStatements.S_oeis_a375888
 import Mathlib
 
+-- Argument of the merged proof by @xor2k.
+
 namespace OMA.P_oeis_a375888
 
 open OMA.S_oeis_a375888
@@ -52,25 +54,16 @@ theorem exists_odd (r : ℕ) : ∃ t : ℕ, t % 2 = 1 ∧ t % 3 ≠ 0 ∧ InRow 
     have d4 := double (by omega) d3
     have d5 := double (by omega) d4
     have d6 := double (by omega) d5
-    have key : ∀ c x : ℕ, InRow r (c * t) → 3 * x + 1 = c * t → x % 2 = 1 → x % 3 ≠ 0 → x ≠ 1 →
-        ∃ t : ℕ, t % 2 = 1 ∧ t % 3 ≠ 0 ∧ InRow (r + 1) t := by
-      intro c x hc e a b c1
-      exact ⟨x, a, b, odd_step a c1 (by rw [e]; exact hc)⟩
-    have hcases : t % 18 = 1 ∨ t % 18 = 5 ∨ t % 18 = 7 ∨ t % 18 = 11 ∨ t % 18 = 13 ∨
-        t % 18 = 17 := by omega
-    rcases hcases with h | h | h | h | h | h
-    · exact key 16 ((16 * t - 1) / 3) (by convert d4 using 1; ring) (by omega) (by omega)
-        (by omega) (by omega)
-    · exact key 8 ((8 * t - 1) / 3) (by convert d3 using 1; ring) (by omega) (by omega)
-        (by omega) (by omega)
-    · exact key 16 ((16 * t - 1) / 3) (by convert d4 using 1; ring) (by omega) (by omega)
-        (by omega) (by omega)
-    · exact key 8 ((8 * t - 1) / 3) (by convert d3 using 1; ring) (by omega) (by omega)
-        (by omega) (by omega)
-    · exact key 64 ((64 * t - 1) / 3) (by convert d6 using 1; ring) (by omega) (by omega)
-        (by omega) (by omega)
-    · exact key 32 ((32 * t - 1) / 3) (by convert d5 using 1; ring) (by omega) (by omega)
-        (by omega) (by omega)
+    have key : ∀ c, InRow r (c * t) → c * t % 6 = 4 ∧ c * t % 9 ≠ 1 ∧ c * t ≠ 4 →
+        ∃ t : ℕ, t % 2 = 1 ∧ t % 3 ≠ 0 ∧ InRow (r + 1) t := fun c hc h =>
+      ⟨(c * t - 1) / 3, by omega, by omega, odd_step (by omega) (by omega) (by convert hc using 1; omega)⟩
+    rcases (by omega : t % 18 = 1 ∨ t % 18 = 5 ∨ t % 18 = 7 ∨ t % 18 = 11 ∨ t % 18 = 13 ∨
+        t % 18 = 17) with h | h | h | h | h | h <;>
+      first
+      | exact key 8 (by convert d3 using 1; ring) (by omega)
+      | exact key 16 (by convert d4 using 1; ring) (by omega)
+      | exact key 32 (by convert d5 using 1; ring) (by omega)
+      | exact key 64 (by convert d6 using 1; ring) (by omega)
 
 theorem exists_m (r : ℕ) : ∃ j : ℕ, 1 ≤ j ∧ InRow r (6 * j + 4) := by
   obtain ⟨t, h2, h3, ht⟩ := exists_odd r
@@ -92,7 +85,6 @@ theorem pair (r : ℕ) : ∃ k : ℕ, InRow (r + 1) k ∧ InRow (r + 1) (k + 1) 
   have b3 : InRow (r + 1) (8 * j + 4 + 1) :=
     odd_step (by omega) (by omega) (by convert b2 using 1; ring)
   exact ⟨8 * j + 4, by convert a3 using 1; ring, b3⟩
-
 end OMA.P_oeis_a375888
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a375888.main := by

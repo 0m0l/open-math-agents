@@ -1,0 +1,22 @@
+{
+ "id": "finance-default-contagion-initial-jumps",
+ "title": "Default contagion: are physical solutions unique when jumps accumulate at time zero?",
+ "statement": "Let $g:(0,\\infty)\\to[0,\\infty)$ be bounded, measurable and integrable, and let $B$ be a standard Brownian motion with $B_0=0$. A **physical solution** for $g$ is a nondecreasing càdlàg function $\\Lambda:[0,\\infty)\\to[0,\\infty)$ such that, with\n$$X^x_t=x+B_t-\\Lambda_t,\\qquad \\tau^x=\\inf\\{t\\ge0:X^x_t\\le0\\}\\qquad(x\\gt0),$$\nwe have for every $t\\ge0$\n$$\\Lambda_t=\\int_0^\\infty\\mathbb P(\\tau^x\\le t)\\,g(x)\\,dx,$$\nand, for every $t\\gt0$,\n$$\\Lambda_t-\\Lambda_{t-}=\\inf\\Big\\{z\\gt0:\\int_0^\\infty\\mathbb P\\big(\\tau^x\\ge t,\\ X^x_{t-}\\in(0,z]\\big)g(x)\\,dx\\lt z\\Big\\},$$\ntogether with the initial rule $\\Lambda_0=\\inf\\{z\\gt0:\\int_0^z g(x)\\,dx\\lt z\\}$.\n\n**Question.** Prove or disprove: for every such $g$ with $\\inf\\{z\\gt0:\\int_0^z g(x)\\,dx\\lt z\\}=0$, there is at most one physical solution.\n\nFinance reading: $x$ is a bank's initial distance to default and $\\Lambda$ is the loss that defaults impose on all surviving banks.",
+ "why_open": "Blore and Hambly (arXiv:2609.24297, Theorem 3.1) prove uniqueness if the minimal solution is continuous on some interval (0, epsilon). Their Remark 3.9 says non-uniqueness can only occur if there are jump times decreasing to 0, and gives a condition on g that forces this. Muñoz (arXiv:2506.18741, Theorem 1.7) shows, for probability densities, that uniqueness on a short interval gives uniqueness for all time, and calls oscillation around the critical value near zero the critical behaviour for uniqueness.\n\nThese authors isolate the remaining case; they do not themselves call it an open problem. The mathfinlib research catalogue lists it as open (MF-OP-002). The yes/no form over all g is our wording: only data with jumps accumulating at time zero are unresolved.\n\nUniqueness of the maximal weak solution (arXiv:2601.00234) concerns a different class of solutions. We found no resolution as of 23 December 2026.",
+ "references": [
+  "https://arxiv.org/abs/2609.24297",
+  "https://arxiv.org/abs/2506.18741",
+  "https://arxiv.org/abs/2601.00234",
+  "https://github.com/formal-applied-math/mathfinlib/blob/main/docs/research-problems/problems.json"
+ ],
+ "fields": [
+  "Probability",
+  "PDEs"
+ ],
+ "authors": [
+  "Thomas Blore",
+  "Ben Hambly"
+ ],
+ "year": 2026,
+ "proposer": "drdedge"
+}

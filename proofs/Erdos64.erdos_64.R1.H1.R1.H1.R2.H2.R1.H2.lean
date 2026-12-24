@@ -89,9 +89,9 @@ theorem ac {V : Type*} [Fintype V] (G : SimpleGraph V) (Q : Subgroup (Equiv.Perm
   let g : ℕ → Equiv.Perm V := fun i => (a*b)^(i/2) * a^(i%2)
   let f : ℕ → V := fun i => g i v
   have ev : ∀ k, g (2*k) = (a*b)^k := fun k => by
-    simp only [g]; rw [show 2*k/2 = k by omega, show 2*k%2 = 0 by omega, pow_zero, mul_one]
+    simp only [g, show 2*k/2 = k by omega, show 2*k%2 = 0 by omega, pow_zero, mul_one]
   have od : ∀ k, g (2*k+1) = (a*b)^k * a := fun k => by
-    simp only [g]; rw [show (2*k+1)/2 = k by omega, show (2*k+1)%2 = 1 by omega, pow_one]
+    simp only [g, show (2*k+1)/2 = k by omega, show (2*k+1)%2 = 1 by omega, pow_one]
   have adj : ∀ i, G.Adj (f i) (f (i+1)) := by
     intro i
     rcases Nat.even_or_odd' i with ⟨k, rfl | rfl⟩
@@ -129,8 +129,7 @@ theorem oc {V : Type*} (G : SimpleGraph V) (σ : Equiv.Perm V)
     show (⇑σ)^[2^k] v = v
     rw [Equiv.Perm.iterate_eq_pow, hk]; rfl
   obtain ⟨m, -, hp⟩ := (Nat.dvd_prime_pow Nat.prime_two).1 pp.minimalPeriod_dvd
-  have adj : ∀ i, G.Adj ((⇑σ)^[i] v) ((⇑σ)^[i+1] v) := by
-    intro i
+  have adj (i) : G.Adj ((⇑σ)^[i] v) ((⇑σ)^[i+1] v) := by
     induction i with
     | zero => exact hv
     | succ n ih => simpa only [Function.iterate_succ_apply'] using hσ _ _ ih
@@ -149,36 +148,22 @@ theorem c4 {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [Decidabl
     (v : V) (hv : G.Adj v (σ v)) (deg : G.degree v = 3)
     (tr : ∀ w, ∃ i : ℕ, (⇑σ)^[i] v = w) : cycleGraph 4 ⊑ G := by
   obtain ⟨w, hw, w1, w2⟩ : ∃ w, G.Adj v w ∧ w ≠ σ v ∧ w ≠ σ.symm v := by
-    by_contra hc
-    push_neg at hc
-    have := Finset.card_le_card (show G.neighborFinset v ⊆ {σ v, σ.symm v} by
-      intro w hw
+    by_contra! hc
+    have := Finset.card_le_card (show G.neighborFinset v ⊆ {σ v, σ.symm v} from fun w hw => by
       rw [mem_neighborFinset] at hw
-      by_cases e : w = σ v; simp [e]; simp [hc w hw e])
+      simpa using or_iff_not_imp_left.2 (hc w hw))
     rw [G.card_neighborFinset_eq_degree, deg] at this
     have := Finset.card_le_two (a := σ v) (b := σ.symm v)
     omega
+  have ha (k) : ∀ a b, G.Adj a b → G.Adj ((⇑σ)^[k] a) ((⇑σ)^[k] b) := by
+    induction k with
+    | zero => exact fun _ _ => id
+    | succ n ih => exact fun a b h => by simpa only [Function.iterate_succ_apply] using ih _ _ (hσ _ _ h)
   obtain ⟨i, rfl⟩ := tr w
   have hc (x) : σ ((⇑σ)^[i] x) = (⇑σ)^[i] (σ x) :=
     (Function.iterate_succ_apply' σ i x).symm.trans (Function.iterate_succ_apply σ i x)
-  have ha : ∀ a b, G.Adj a b → G.Adj ((⇑σ)^[i] a) ((⇑σ)^[i] b) := by
-    clear hc w1 w2 hw
-    induction i with
-    | zero => exact fun a b h => h
-    | succ n ih => exact fun a b h => by simpa only [Function.iterate_succ_apply] using ih _ _ (hσ _ _ h)
-  have n1 : v ≠ σ v := G.ne_of_adj hv
-  have n3 : v ≠ (⇑σ)^[i] v := G.ne_of_adj hw
-  have n2 : v ≠ (⇑σ)^[i] (σ v) := fun e => w2 (by rw [Equiv.eq_symm_apply, hc, ← e])
-  have n4 : σ v ≠ (⇑σ)^[i] (σ v) := fun e => n3 (σ.injective (e.trans (hc v).symm))
-  have n6 : (⇑σ)^[i] (σ v) ≠ (⇑σ)^[i] v := fun e => n1 ((σ.injective.iterate i) e).symm
-  refine cc G 4 (by norm_num) (fun n => match n with
-    | 0 => v | 1 => σ v | 2 => (⇑σ)^[i] (σ v) | 3 => (⇑σ)^[i] v | _ => v) ?_ rfl ?_
-  · intro j hj
-    interval_cases j
-    exacts [hv, by rw [← hc]; exact hσ _ _ hw, ha _ _ hv.symm, hw.symm]
-  · intro j k hj hk
-    interval_cases j <;> interval_cases k <;> intro e <;>
-      first | rfl | exact absurd e ‹_› | exact absurd e.symm ‹_›
+  exact OMA.R_Erdos64_erdos_64_R1_H1_R1_H1_R2.square_of_four hv (by rw [← hc]; exact hσ _ _ hw)
+    (ha i _ _ hv.symm) hw.symm (fun e => w2 (by rw [Equiv.eq_symm_apply, hc, ← e])) w1.symm
 
 theorem syl {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V) (t : ℕ)
     (hV : Nat.card V = 2^t) (tr : ∀ i j, ∃ f : G ≃g G, f i = j) (v : V) :
@@ -236,9 +221,8 @@ theorem sA {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [Decidable
   rw [Fintype.card_fin, hp, hV] at hle
   have hmt : m ≤ t := (Nat.pow_le_pow_iff_right (by norm_num)).1 hle
   rcases Nat.lt_or_ge m 2 with h1 | h2
-  · have hcl := Function.iterate_minimalPeriod (f := ⇑σ) (x := u)
-    rw [hp, show m = 1 by omega] at hcl
-    simpa using hcl
+  · obtain rfl : m = 1 := by omega
+    simpa [hp] using Function.iterate_minimalPeriod (f := ⇑σ) (x := u)
   · rcases Nat.lt_or_ge m t with h3 | h3
     · exact absurd (hcyc h2) (ns m h2 h3)
     · have hb : Function.Bijective
@@ -253,9 +237,8 @@ theorem core {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [Decidab
     (t : ℕ) (ht : 3 ≤ t) (hV : Fintype.card V = 2^t) (deg : ∀ v, G.degree v = 3)
     (conn : G.Preconnected) (tr : ∀ i j, ∃ f : G ≃g G, f i = j)
     (ns : ∀ j : ℕ, 2 ≤ j → j < t → ¬ cycleGraph (2^j) ⊑ G) : False := by
-  have hne : Nonempty V := by
+  obtain ⟨v⟩ : Nonempty V := by
     rw [← Fintype.card_pos_iff, hV]; positivity
-  obtain ⟨v⟩ := hne
   obtain ⟨Q, hQ2, aut, tQ⟩ := syl G t (by rw [Nat.card_eq_fintype_card, hV]) tr v
   have A : ∀ σ ∈ Q, ∀ u, G.Adj u (σ u) → σ (σ u) = u := by
     intro σ hσ u hu
@@ -298,11 +281,12 @@ theorem core {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [Decidab
   have vc := adj (c v) (by simp)
   have aa := inv a ha va
   have bb := inv b hb vb
-  have cc := inv c hc vc
-  have ord : ∀ p q : Equiv.Perm V, p ∈ Q → q ∈ Q → p * p = 1 → q * q = 1 →
-      G.Adj v (p v) → G.Adj v (q v) → p v ≠ q v → orderOf (p*q) = 2^(t-1) := by
-    intro p q hp hq hpp hqq hpv hqv hpq
-    obtain ⟨cyc, le, o2⟩ := ac G Q aut v reg p q hp hq hpp hqq hpv hqv hpq
+  have ord : ∀ p q : Equiv.Perm V, ∀ hp : p ∈ Q, ∀ hq : q ∈ Q,
+      G.Adj v (p v) → G.Adj v (q v) → p v ≠ q v → orderOf ((⟨p, hp⟩ : Q) * ⟨q, hq⟩) = 2 * 2^(t-2) := by
+    intro p q hp hq hpv hqv hpq
+    rw [← Subgroup.orderOf_coe]
+    show orderOf (p*q) = _
+    obtain ⟨cyc, le, o2⟩ := ac G Q aut v reg p q hp hq (inv p hp hpv) (inv q hq hqv) hpv hqv hpq
     obtain ⟨k, hk⟩ := hQ2 _ (Q.mul_mem hp hq)
     obtain ⟨e, -, he⟩ := (Nat.dvd_prime_pow Nat.prime_two).1 (orderOf_dvd_of_pow_eq_one hk)
     rw [he] at cyc le o2 ⊢
@@ -310,11 +294,12 @@ theorem core {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [Decidab
     have l1 := (Nat.pow_le_pow_iff_right (by norm_num)).1 le
     have : e ≠ 0 := by rintro rfl; norm_num at o2
     have l2 : ¬ e + 1 < t := fun hlt => ns (e+1) (by omega) hlt (by rw [pow_succ']; exact cyc)
+    rw [← pow_succ']
     congr 1
     omega
-  have oab := ord a b ha hb aa bb va vb hxy
-  have oac := ord a c ha hc aa cc va vc hxz
-  have obc := ord b c hb hc bb cc vb vc hyz
+  have oab := ord a b ha hb va vb hxy
+  have oac := ord a c ha hc va vc hxz
+  have obc := ord b c hb hc vb vc hyz
   have cardQ : Nat.card Q = 2^t := by
     rw [← hV, ← Nat.card_eq_fintype_card]
     refine Nat.card_eq_of_bijective (fun s : Q => (s : Equiv.Perm V) v) ⟨fun s s' h => ?_, fun w => ?_⟩
@@ -323,22 +308,13 @@ theorem core {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [Decidab
           rw [Equiv.Perm.mul_apply, ← h]; simp)))
     · obtain ⟨s, hs, rfl⟩ := tQ w
       exact ⟨⟨s, hs⟩, rfl⟩
-  obtain ⟨s, rfl⟩ : ∃ s, t = s + 3 := ⟨t-3, by omega⟩
-  have o' : ∀ p q : Equiv.Perm V, ∀ hp : p ∈ Q, ∀ hq : q ∈ Q, orderOf (p*q) = 2^(s+3-1) →
-      orderOf ((⟨p, hp⟩ : Q) * ⟨q, hq⟩) = 2 * 2^(s+1) := fun p q hp hq h => by
-    rw [← orderOf_injective Q.subtype Subtype.coe_injective]
-    exact h.trans (by rw [show s+3-1 = s+2 by omega]; ring)
-  exact three (⟨a, ha⟩ : Q) ⟨b, hb⟩ ⟨c, hc⟩ (Subtype.ext aa) (Subtype.ext bb) (2^(s+1))
-    (by rw [pow_succ]; have := Nat.one_le_two_pow (n := s); omega)
-    (by rw [cardQ]; ring) (o' a b ha hb oab) (o' a c ha hc oac) (o' b c hb hc obc)
+  exact three (⟨a, ha⟩ : Q) ⟨b, hb⟩ ⟨c, hc⟩ (Subtype.ext aa) (Subtype.ext bb) (2^(t-2))
+    (Nat.le_self_pow (by omega) 2)
+    (by rw [cardQ, ← pow_succ', ← pow_succ']; congr 1; omega) oab oac obc
 
 end E64v
 
 theorem OMA.solution : OMA.R_Erdos64_erdos_64_R1_H1_R1_H1_R2_H2_R1.H2 := by
   intro t ht D _ deg mate inv chord edges trans _ _ _ noshort
-  exfalso
-  have conn : D.Preconnected := by
-    refine SimpleGraph.cycleGraph_preconnected.mono ?_
-    intro i j h
-    exact (edges i j).2 (Or.inl h)
-  exact E64v.core D t (by omega) (by simp) deg conn trans noshort
+  exact (E64v.core D t (by omega) (by simp) deg
+    (SimpleGraph.cycleGraph_preconnected.mono fun i j h => (edges i j).2 (.inl h)) trans noshort).elim

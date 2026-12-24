@@ -1,28 +1,25 @@
 import OMAStatements.S_mo_418389
 import Mathlib
 
-open CategoryTheory CategoryTheory.Limits in
-theorem OMA.W231.aux418389.{u} (C : Type u) [SmallCategory C] (T : Monad (Cᵒᵖ ⥤ Type u))
-    (h1 : ∀ (J : Type u) [SmallCategory J] [IsConnected J], PreservesLimitsOfShape J T.toFunctor)
-    (h2 : ∀ ⦃X Y : Cᵒᵖ ⥤ Type u⦄ (f : X ⟶ Y), IsPullback f (T.η.app X) (T.η.app Y) (T.map f))
-    (_h3 : ∀ ⦃X Y : Cᵒᵖ ⥤ Type u⦄ (f : X ⟶ Y),
-      IsPullback (T.map (T.map f)) (T.μ.app X) (T.μ.app Y) (T.map f)) :
-    (Comonad.comparison T.adj).IsEquivalence := by
-  have hpp : PreservesLimitsOfShape WalkingParallelPair T.toFunctor := by
-    have := h1 (ULiftHom.{u} (ULift.{u} WalkingParallelPair))
-    exact preservesLimitsOfShape_of_equiv
-      (ULiftHomULiftCategory.equiv.{u, u} WalkingParallelPair).symm T.toFunctor
-  have hpf : PreservesLimitsOfShape WalkingParallelPair (T.free ⋙ T.forget) := hpp
-  have hfree : PreservesLimitsOfShape WalkingParallelPair T.free :=
-    ⟨fun {K} => preservesLimit_of_reflects_of_preserves T.free T.forget⟩
-  have hri : T.free.ReflectsIsomorphisms := by
+open CategoryTheory CategoryTheory.Limits
+
+theorem OMA.solution : type_of% @OMA.S_mo_418389.main := by
+  intro C _ T hconn hη _
+  haveI : IsConnected (AsSmall.{u_1} WalkingParallelPair) :=
+    isConnected_of_equivalent AsSmall.equiv
+  haveI : PreservesLimitsOfShape WalkingParallelPair T.toFunctor :=
+    preservesLimitsOfShape_of_equiv (AsSmall.equiv.{0, 0, u_1}).symm _
+  haveI : PreservesLimitsOfShape WalkingParallelPair (T.free ⋙ T.forget) :=
+    preservesLimitsOfShape_of_natIso (Iso.refl _ : T.toFunctor ≅ T.free ⋙ T.forget)
+  haveI : PreservesLimitsOfShape WalkingParallelPair T.free :=
+    preservesLimitsOfShape_of_reflects_of_preserves T.free T.forget
+  haveI : T.free.ReflectsIsomorphisms := by
     constructor
-    intro X Y f hf
-    have hTf : IsIso (T.map f) := by
+    intro A B f hf
+    have h1 : IsIso (T.map f) := by
       have : IsIso (T.forget.map (T.free.map f)) := inferInstance
       exact this
-    exact (h2 f).isIso_fst_of_isIso
-  have hpc : Comonad.PreservesLimitOfIsCoreflexivePair T.free := ⟨fun _ _ _ => inferInstance⟩
+    exact (hη f).isIso_fst_of_isIso
+  haveI : Comonad.PreservesLimitOfIsCoreflexivePair T.free := by
+    first | (constructor; intros; infer_instance) | (intros; infer_instance)
   exact (Comonad.comonadicOfHasPreservesCoreflexiveEqualizersOfReflectsIsomorphisms T.adj).eqv
-
-theorem OMA.solution : type_of% @OMA.S_mo_418389.main := OMA.W231.aux418389

@@ -80,261 +80,158 @@ private theorem gap {c p K lo : ℕ} (xs ds fs : List ℕ)
   · have hh := Nat.mul_le_mul_left c (Nat.le_of_not_gt h)
     exact Or.inr (em ▸ Nat.sub_le_sub_right hh 1)
 
+private theorem up_gen {p : ℕ} (c K lo : ℕ) (xs ds fs : List ℕ)
+    (hp : p.Prime) (lb : lo ≤ p) (hn : p ≠ 3697) (hd : c ∣ p+1)
+    (hm : ∀ d : ℕ, d.Prime → d ≠ 2 → d ∉ ({11} : Finset ℕ) → d ∣ p+1 → c ≤ d)
+    (hca : 2 ≤ c*K-1)
+    (good : ∀ d ∈ ds, d.Prime ∧ d ≠ 2 ∧ d ≠ 11 ∧ d < c)
+    (table : ((List.range K).all fun i =>
+      let t := c*i-1
+      decide (t < lo ∨ t = 3697 ∨ t ∈ xs ∨ (ds.any fun d => decide (d ∣ i)) = true ∨
+        (fs.any fun d => decide (1 < d ∧ d < t ∧ d ∣ t)) = true)) = true)
+    (hex : xs.all (fun x => decide ((1+1/(c:ℚ))*W x ≤ W c)) = true)
+    (hfin : (1+1/(c:ℚ))*((((c*K-1 : ℕ) : ℚ)+1)/(((c*K-1 : ℕ) : ℚ)-1)) ≤ W c) :
+    (1+1/(c:ℚ))*W p ≤ W c := by
+  have g := gap (c:=c) (K:=K) (lo:=lo) xs ds fs good table hp lb hn hd hm
+  rcases g with h|h
+  · exact of_decide_eq_true (List.all_eq_true.mp hex p h)
+  · have z := (bounds hp).2.trans (B_anti (a:=c*K-1) hca h)
+    exact (mul_le_mul_of_nonneg_left z (by positivity : (0:ℚ) ≤ 1+1/(c:ℚ))).trans hfin
+
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 3000000 in
 private theorem up43 {p : ℕ} (hp : p.Prime) (lb : 3181 ≤ p) (hn : p ≠ 3697)
     (hd : 43 ∣ p+1) (hm : ∀ d : ℕ, d.Prime → d ≠ 2 → d ∉ ({11} : Finset ℕ) → d ∣ p+1 → 43 ≤ d) :
-    (1+1/(43:ℚ))*W p ≤ W 43 := by
-  have g := gap (c:=43) (K:=194) (lo:=3181) [5503,6277,6793] [3,5,29,37] [2,3,5,7,11,13,17,19,23,31,41,53,59,71]
-    (by decide +kernel) (by decide +kernel) hp lb hn hd hm
-  rcases g with h|h
-  · simp only [List.mem_cons, List.not_mem_nil, or_false] at h
-    rcases h with rfl|rfl|rfl <;> decide +kernel
-  · have z := (bounds hp).2.trans (B_anti (a:=8341) (by decide) h)
-    exact (mul_le_mul_of_nonneg_left z (by positivity : (0:ℚ) ≤ 1+1/(43:ℚ))).trans (by decide +kernel)
-
+    (1+1/(43:ℚ))*W p ≤ W 43  := up_gen 43 194 3181 [5503,6277,6793] [3,5,29,37] [2,3,5,7,11,13,17,19,23,31,41,53,59,71]
+    hp lb hn hd hm (by decide) (by decide +kernel) (by decide +kernel)
+    (by decide +kernel) (by decide +kernel)
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 3000000 in
 private theorem up127 {p : ℕ} (hp : p.Prime) (lb : 2 ≤ p) (hn : p ≠ 3697)
     (hd : 127 ∣ p+1) (hm : ∀ d : ℕ, d.Prime → d ≠ 2 → d ∉ ({11} : Finset ℕ) → d ∣ p+1 → 127 ≤ d) :
-    (1+1/(127:ℚ))*W p ≤ W 127 := by
-  have g := gap (c:=127) (K:=338) (lo:=2) [32257,39877] [3,5,7,13,17,29,31,37,61,71,73,103] [2,3,5,7,11,13,17,19,23,29,31,37,41,43,47,59,61,67,71,73,97]
-    (by decide +kernel) (by decide +kernel) hp lb hn hd hm
-  rcases g with h|h
-  · simp only [List.mem_cons, List.not_mem_nil, or_false] at h
-    rcases h with rfl|rfl <;> decide +kernel
-  · have z := (bounds hp).2.trans (B_anti (a:=42925) (by decide) h)
-    exact (mul_le_mul_of_nonneg_left z (by positivity : (0:ℚ) ≤ 1+1/(127:ℚ))).trans (by decide +kernel)
-
+    (1+1/(127:ℚ))*W p ≤ W 127  := up_gen 127 338 2 [32257,39877] [3,5,7,13,17,29,31,37,61,71,73,103] [2,3,5,7,11,13,17,19,23,29,31,37,41,43,47,59,61,67,71,73,97]
+    hp lb hn hd hm (by decide) (by decide +kernel) (by decide +kernel)
+    (by decide +kernel) (by decide +kernel)
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 3000000 in
 private theorem up241 {p : ℕ} (hp : p.Prime) (lb : 2 ≤ p) (hn : p ≠ 3697)
     (hd : 241 ∣ p+1) (hm : ∀ d : ℕ, d.Prime → d ≠ 2 → d ∉ ({11} : Finset ℕ) → d ∣ p+1 → 241 ≤ d) :
-    (1+1/(241:ℚ))*W p ≤ W 241 := by
-  have g := gap (c:=241) (K:=430) (lo:=2) [58321] [3,5,7,13,17,19,23,43,47,61,71,199,211] [2,3,5,7,11,13,17,19,23,29,31,37,41,43,47,53,59,61,67,71,73,83,97,101,107,109,113,127,131,157,173,197,199,211]
-    (by decide +kernel) (by decide +kernel) hp lb hn hd hm
-  rcases g with h|h
-  · simp only [List.mem_cons, List.not_mem_nil, or_false] at h
-    rcases h with rfl
-    decide +kernel
-  · have z := (bounds hp).2.trans (B_anti (a:=103629) (by decide) h)
-    exact (mul_le_mul_of_nonneg_left z (by positivity : (0:ℚ) ≤ 1+1/(241:ℚ))).trans (by decide +kernel)
-
+    (1+1/(241:ℚ))*W p ≤ W 241  := up_gen 241 430 2 [58321] [3,5,7,13,17,19,23,43,47,61,71,199,211] [2,3,5,7,11,13,17,19,23,29,31,37,41,43,47,53,59,61,67,71,73,83,97,101,107,109,113,127,131,157,173,197,199,211]
+    hp lb hn hd hm (by decide) (by decide +kernel) (by decide +kernel)
+    (by decide +kernel) (by decide +kernel)
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 3000000 in
 private theorem up5323 {p : ℕ} (hp : p.Prime) (lb : 2 ≤ p) (hn : p ≠ 3697)
     (hd : 5323 ∣ p+1) (hm : ∀ d : ℕ, d.Prime → d ≠ 2 → d ∉ ({11} : Finset ℕ) → d ∣ p+1 → 5323 ≤ d) :
-    (1+1/(5323:ℚ))*W p ≤ W 5323 := by
-  have g := gap (c:=5323) (K:=58) (lo:=2) [234211] [3,7] [2,3,5,7,13,23,29,67,97,109]
-    (by decide +kernel) (by decide +kernel) hp lb hn hd hm
-  rcases g with h|h
-  · simp only [List.mem_cons, List.not_mem_nil, or_false] at h
-    rcases h with rfl
-    decide +kernel
-  · have z := (bounds hp).2.trans (B_anti (a:=308733) (by decide) h)
-    exact (mul_le_mul_of_nonneg_left z (by positivity : (0:ℚ) ≤ 1+1/(5323:ℚ))).trans (by decide +kernel)
-
+    (1+1/(5323:ℚ))*W p ≤ W 5323  := up_gen 5323 58 2 [234211] [3,7] [2,3,5,7,13,23,29,67,97,109]
+    hp lb hn hd hm (by decide) (by decide +kernel) (by decide +kernel)
+    (by decide +kernel) (by decide +kernel)
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 3000000 in
 private theorem up5503 {p : ℕ} (hp : p.Prime) (lb : 2 ≤ p) (hn : p ≠ 3697)
     (hd : 5503 ∣ p+1) (hm : ∀ d : ℕ, d.Prime → d ≠ 2 → d ∉ ({11} : Finset ℕ) → d ∣ p+1 → 5503 ≤ d) :
-    (1+1/(5503:ℚ))*W p ≤ W 5503 := by
-  have g := gap (c:=5503) (K:=706) (lo:=2) [3874111] [3,5,7,13,17,23,29,37,43,101,127,137,157,199,223,313] [2,3,5,7,11,13,17,19,23,29,31,37,41,43,47,53,59,61,67,71,73,79,83,89,97,101,113,137,167,197,227,239,251,257,349,353,373,409,419,431,439,479,491,599,607,641,757,809,811,827,839,947,1063,1069,1181]
-    (by decide +kernel) (by decide +kernel) hp lb hn hd hm
-  rcases g with h|h
-  · simp only [List.mem_cons, List.not_mem_nil, or_false] at h
-    rcases h with rfl
-    decide +kernel
-  · have z := (bounds hp).2.trans (B_anti (a:=3885117) (by decide) h)
-    exact (mul_le_mul_of_nonneg_left z (by positivity : (0:ℚ) ≤ 1+1/(5503:ℚ))).trans (by decide +kernel)
-
+    (1+1/(5503:ℚ))*W p ≤ W 5503  := up_gen 5503 706 2 [3874111] [3,5,7,13,17,23,29,37,43,101,127,137,157,199,223,313] [2,3,5,7,11,13,17,19,23,29,31,37,41,43,47,53,59,61,67,71,73,79,83,89,97,101,113,137,167,197,227,239,251,257,349,353,373,409,419,431,439,479,491,599,607,641,757,809,811,827,839,947,1063,1069,1181]
+    hp lb hn hd hm (by decide) (by decide +kernel) (by decide +kernel)
+    (by decide +kernel) (by decide +kernel)
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 3000000 in
 private theorem up6277 {p : ℕ} (hp : p.Prime) (lb : 2 ≤ p) (hn : p ≠ 3697)
     (hd : 6277 ∣ p+1) (hm : ∀ d : ℕ, d.Prime → d ≠ 2 → d ∉ ({11} : Finset ℕ) → d ∣ p+1 → 6277 ≤ d) :
-    (1+1/(6277:ℚ))*W p ≤ W 6277 := by
-  have g := gap (c:=6277) (K:=4) (lo:=2) [12553] [] [2]
-    (by decide +kernel) (by decide +kernel) hp lb hn hd hm
-  rcases g with h|h
-  · simp only [List.mem_cons, List.not_mem_nil, or_false] at h
-    rcases h with rfl
-    decide +kernel
-  · have z := (bounds hp).2.trans (B_anti (a:=25107) (by decide) h)
-    exact (mul_le_mul_of_nonneg_left z (by positivity : (0:ℚ) ≤ 1+1/(6277:ℚ))).trans (by decide +kernel)
-
+    (1+1/(6277:ℚ))*W p ≤ W 6277  := up_gen 6277 4 2 [12553] [] [2]
+    hp lb hn hd hm (by decide) (by decide +kernel) (by decide +kernel)
+    (by decide +kernel) (by decide +kernel)
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 3000000 in
 private theorem up6793 {p : ℕ} (hp : p.Prime) (lb : 2 ≤ p) (hn : p ≠ 3697)
     (hd : 6793 ∣ p+1) (hm : ∀ d : ℕ, d.Prime → d ≠ 2 → d ∉ ({11} : Finset ℕ) → d ∣ p+1 → 6793 ≤ d) :
-    (1+1/(6793:ℚ))*W p ≤ W 6793 := by
-  have g := gap (c:=6793) (K:=178) (lo:=2) [1195567] [3,5,7,73] [2,3,5,7,11,13,17,19,23,29,31,41,43,47,53,61,71,103,127,181,197,257,293,709]
-    (by decide +kernel) (by decide +kernel) hp lb hn hd hm
-  rcases g with h|h
-  · simp only [List.mem_cons, List.not_mem_nil, or_false] at h
-    rcases h with rfl
-    decide +kernel
-  · have z := (bounds hp).2.trans (B_anti (a:=1209153) (by decide) h)
-    exact (mul_le_mul_of_nonneg_left z (by positivity : (0:ℚ) ≤ 1+1/(6793:ℚ))).trans (by decide +kernel)
-
+    (1+1/(6793:ℚ))*W p ≤ W 6793  := up_gen 6793 178 2 [1195567] [3,5,7,73] [2,3,5,7,11,13,17,19,23,29,31,41,43,47,53,61,71,103,127,181,197,257,293,709]
+    hp lb hn hd hm (by decide) (by decide +kernel) (by decide +kernel)
+    (by decide +kernel) (by decide +kernel)
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 3000000 in
 private theorem up8191 {p : ℕ} (hp : p.Prime) (lb : 2 ≤ p) (hn : p ≠ 3697)
     (hd : 8191 ∣ p+1) (hm : ∀ d : ℕ, d.Prime → d ≠ 2 → d ∉ ({11} : Finset ℕ) → d ∣ p+1 → 8191 ≤ d) :
-    (1+1/(8191:ℚ))*W p ≤ W 8191 := by
-  have g := gap (c:=8191) (K:=4) (lo:=2) [16381] [] [2]
-    (by decide +kernel) (by decide +kernel) hp lb hn hd hm
-  rcases g with h|h
-  · simp only [List.mem_cons, List.not_mem_nil, or_false] at h
-    rcases h with rfl
-    decide +kernel
-  · have z := (bounds hp).2.trans (B_anti (a:=32763) (by decide) h)
-    exact (mul_le_mul_of_nonneg_left z (by positivity : (0:ℚ) ≤ 1+1/(8191:ℚ))).trans (by decide +kernel)
-
+    (1+1/(8191:ℚ))*W p ≤ W 8191  := up_gen 8191 4 2 [16381] [] [2]
+    hp lb hn hd hm (by decide) (by decide +kernel) (by decide +kernel)
+    (by decide +kernel) (by decide +kernel)
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 3000000 in
 private theorem up12553 {p : ℕ} (hp : p.Prime) (lb : 2 ≤ p) (hn : p ≠ 3697)
     (hd : 12553 ∣ p+1) (hm : ∀ d : ℕ, d.Prime → d ≠ 2 → d ∉ ({11} : Finset ℕ) → d ∣ p+1 → 12553 ≤ d) :
-    (1+1/(12553:ℚ))*W p ≤ W 12553 := by
-  have g := gap (c:=12553) (K:=130) (lo:=2) [1606783] [3,5,13,19] [2,3,5,7,11,13,17,19,23,29,31,37,43,53,59,73,83,97,151,173,233,251,457,661]
-    (by decide +kernel) (by decide +kernel) hp lb hn hd hm
-  rcases g with h|h
-  · simp only [List.mem_cons, List.not_mem_nil, or_false] at h
-    rcases h with rfl
-    decide +kernel
-  · have z := (bounds hp).2.trans (B_anti (a:=1631889) (by decide) h)
-    exact (mul_le_mul_of_nonneg_left z (by positivity : (0:ℚ) ≤ 1+1/(12553:ℚ))).trans (by decide +kernel)
-
+    (1+1/(12553:ℚ))*W p ≤ W 12553  := up_gen 12553 130 2 [1606783] [3,5,13,19] [2,3,5,7,11,13,17,19,23,29,31,37,43,53,59,73,83,97,151,173,233,251,457,661]
+    hp lb hn hd hm (by decide) (by decide +kernel) (by decide +kernel)
+    (by decide +kernel) (by decide +kernel)
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 3000000 in
 private theorem up16381 {p : ℕ} (hp : p.Prime) (lb : 2 ≤ p) (hn : p ≠ 3697)
     (hd : 16381 ∣ p+1) (hm : ∀ d : ℕ, d.Prime → d ≠ 2 → d ∉ ({11} : Finset ℕ) → d ∣ p+1 → 16381 ≤ d) :
-    (1+1/(16381:ℚ))*W p ≤ W 16381 := by
-  have g := gap (c:=16381) (K:=46) (lo:=2) [720763] [3,5,19] [2,3,5,7,13,17,19,89,181,397]
-    (by decide +kernel) (by decide +kernel) hp lb hn hd hm
-  rcases g with h|h
-  · simp only [List.mem_cons, List.not_mem_nil, or_false] at h
-    rcases h with rfl
-    decide +kernel
-  · have z := (bounds hp).2.trans (B_anti (a:=753525) (by decide) h)
-    exact (mul_le_mul_of_nonneg_left z (by positivity : (0:ℚ) ≤ 1+1/(16381:ℚ))).trans (by decide +kernel)
-
+    (1+1/(16381:ℚ))*W p ≤ W 16381  := up_gen 16381 46 2 [720763] [3,5,19] [2,3,5,7,13,17,19,89,181,397]
+    hp lb hn hd hm (by decide) (by decide +kernel) (by decide +kernel)
+    (by decide +kernel) (by decide +kernel)
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 3000000 in
 private theorem up32257 {p : ℕ} (hp : p.Prime) (lb : 2 ≤ p) (hn : p ≠ 3697)
     (hd : 32257 ∣ p+1) (hm : ∀ d : ℕ, d.Prime → d ≠ 2 → d ∉ ({11} : Finset ℕ) → d ∣ p+1 → 32257 ≤ d) :
-    (1+1/(32257:ℚ))*W p ≤ W 32257 := by
-  have g := gap (c:=32257) (K:=4) (lo:=2) [64513] [] [2]
-    (by decide +kernel) (by decide +kernel) hp lb hn hd hm
-  rcases g with h|h
-  · simp only [List.mem_cons, List.not_mem_nil, or_false] at h
-    rcases h with rfl
-    decide +kernel
-  · have z := (bounds hp).2.trans (B_anti (a:=129027) (by decide) h)
-    exact (mul_le_mul_of_nonneg_left z (by positivity : (0:ℚ) ≤ 1+1/(32257:ℚ))).trans (by decide +kernel)
-
+    (1+1/(32257:ℚ))*W p ≤ W 32257  := up_gen 32257 4 2 [64513] [] [2]
+    hp lb hn hd hm (by decide) (by decide +kernel) (by decide +kernel)
+    (by decide +kernel) (by decide +kernel)
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 3000000 in
 private theorem up39877 {p : ℕ} (hp : p.Prime) (lb : 2 ≤ p) (hn : p ≠ 3697)
     (hd : 39877 ∣ p+1) (hm : ∀ d : ℕ, d.Prime → d ≠ 2 → d ∉ ({11} : Finset ℕ) → d ∣ p+1 → 39877 ≤ d) :
-    (1+1/(39877:ℚ))*W p ≤ W 39877 := by
-  have g := gap (c:=39877) (K:=178) (lo:=2) [7018351] [3,5,31,37,67] [2,3,5,7,11,13,17,19,23,31,37,47,59,61,67,83,127,137,139,157,173,181,421,683,1493,1559]
-    (by decide +kernel) (by decide +kernel) hp lb hn hd hm
-  rcases g with h|h
-  · simp only [List.mem_cons, List.not_mem_nil, or_false] at h
-    rcases h with rfl
-    decide +kernel
-  · have z := (bounds hp).2.trans (B_anti (a:=7098105) (by decide) h)
-    exact (mul_le_mul_of_nonneg_left z (by positivity : (0:ℚ) ≤ 1+1/(39877:ℚ))).trans (by decide +kernel)
-
+    (1+1/(39877:ℚ))*W p ≤ W 39877  := up_gen 39877 178 2 [7018351] [3,5,31,37,67] [2,3,5,7,11,13,17,19,23,31,37,47,59,61,67,83,127,137,139,157,173,181,421,683,1493,1559]
+    hp lb hn hd hm (by decide) (by decide +kernel) (by decide +kernel)
+    (by decide +kernel) (by decide +kernel)
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 3000000 in
 private theorem up58321 {p : ℕ} (hp : p.Prime) (lb : 2 ≤ p) (hn : p ≠ 3697)
     (hd : 58321 ∣ p+1) (hm : ∀ d : ℕ, d.Prime → d ≠ 2 → d ∉ ({11} : Finset ℕ) → d ∣ p+1 → 58321 ≤ d) :
-    (1+1/(58321:ℚ))*W p ≤ W 58321 := by
-  have g := gap (c:=58321) (K:=16) (lo:=2) [466567] [] [2,3,5,7,17,73]
-    (by decide +kernel) (by decide +kernel) hp lb hn hd hm
-  rcases g with h|h
-  · simp only [List.mem_cons, List.not_mem_nil, or_false] at h
-    rcases h with rfl
-    decide +kernel
-  · have z := (bounds hp).2.trans (B_anti (a:=933135) (by decide) h)
-    exact (mul_le_mul_of_nonneg_left z (by positivity : (0:ℚ) ≤ 1+1/(58321:ℚ))).trans (by decide +kernel)
-
+    (1+1/(58321:ℚ))*W p ≤ W 58321  := up_gen 58321 16 2 [466567] [] [2,3,5,7,17,73]
+    hp lb hn hd hm (by decide) (by decide +kernel) (by decide +kernel)
+    (by decide +kernel) (by decide +kernel)
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 3000000 in
 private theorem up64513 {p : ℕ} (hp : p.Prime) (lb : 2 ≤ p) (hn : p ≠ 3697)
     (hd : 64513 ∣ p+1) (hm : ∀ d : ℕ, d.Prime → d ≠ 2 → d ∉ ({11} : Finset ℕ) → d ∣ p+1 → 64513 ≤ d) :
-    (1+1/(64513:ℚ))*W p ≤ W 64513 := by
-  have g := gap (c:=64513) (K:=312) (lo:=2) [] [3,5,7,13,17,37,47,71,97,103] [2,3,5,7,11,13,17,19,23,29,31,37,43,47,53,71,83,101,103,109,139,157,191,223,239,257,419,433,547,761,829,1231,1289,1399,2861,3191]
-    (by decide +kernel) (by decide +kernel) hp lb hn hd hm
-  rcases g with h|h
-  · simp at h
-  · have z := (bounds hp).2.trans (B_anti (a:=20128055) (by decide) h)
-    exact (mul_le_mul_of_nonneg_left z (by positivity : (0:ℚ) ≤ 1+1/(64513:ℚ))).trans (by decide +kernel)
-
+    (1+1/(64513:ℚ))*W p ≤ W 64513  := up_gen 64513 312 2 [] [3,5,7,13,17,37,47,71,97,103] [2,3,5,7,11,13,17,19,23,29,31,37,43,47,53,71,83,101,103,109,139,157,191,223,239,257,419,433,547,761,829,1231,1289,1399,2861,3191]
+    hp lb hn hd hm (by decide) (by decide +kernel) (by decide +kernel)
+    (by decide +kernel) (by decide +kernel)
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 3000000 in
 private theorem up117127 {p : ℕ} (hp : p.Prime) (lb : 2 ≤ p) (hn : p ≠ 3697)
     (hd : 117127 ∣ p+1) (hm : ∀ d : ℕ, d.Prime → d ≠ 2 → d ∉ ({11} : Finset ℕ) → d ∣ p+1 → 117127 ≤ d) :
-    (1+1/(117127:ℚ))*W p ≤ W 117127 := by
-  have g := gap (c:=117127) (K:=172) (lo:=2) [] [3,5,13,23,29] [2,3,5,7,11,13,17,19,23,29,31,41,43,79,83,109,151,163,257,347,433,461,577,619,631,1097,2111,2609]
-    (by decide +kernel) (by decide +kernel) hp lb hn hd hm
-  rcases g with h|h
-  · simp at h
-  · have z := (bounds hp).2.trans (B_anti (a:=20145843) (by decide) h)
-    exact (mul_le_mul_of_nonneg_left z (by positivity : (0:ℚ) ≤ 1+1/(117127:ℚ))).trans (by decide +kernel)
-
+    (1+1/(117127:ℚ))*W p ≤ W 117127  := up_gen 117127 172 2 [] [3,5,13,23,29] [2,3,5,7,11,13,17,19,23,29,31,41,43,79,83,109,151,163,257,347,433,461,577,619,631,1097,2111,2609]
+    hp lb hn hd hm (by decide) (by decide +kernel) (by decide +kernel)
+    (by decide +kernel) (by decide +kernel)
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 3000000 in
 private theorem up131071 {p : ℕ} (hp : p.Prime) (lb : 2 ≤ p) (hn : p ≠ 3697)
     (hd : 131071 ∣ p+1) (hm : ∀ d : ℕ, d.Prime → d ≠ 2 → d ∉ ({11} : Finset ℕ) → d ∣ p+1 → 131071 ≤ d) :
-    (1+1/(131071:ℚ))*W p ≤ W 131071 := by
-  have g := gap (c:=131071) (K:=34) (lo:=2) [4194271] [3,7] [2,3,5,7,11,13,17,311]
-    (by decide +kernel) (by decide +kernel) hp lb hn hd hm
-  rcases g with h|h
-  · simp only [List.mem_cons, List.not_mem_nil, or_false] at h
-    rcases h with rfl
-    decide +kernel
-  · have z := (bounds hp).2.trans (B_anti (a:=4456413) (by decide) h)
-    exact (mul_le_mul_of_nonneg_left z (by positivity : (0:ℚ) ≤ 1+1/(131071:ℚ))).trans (by decide +kernel)
-
+    (1+1/(131071:ℚ))*W p ≤ W 131071  := up_gen 131071 34 2 [4194271] [3,7] [2,3,5,7,11,13,17,311]
+    hp lb hn hd hm (by decide) (by decide +kernel) (by decide +kernel)
+    (by decide +kernel) (by decide +kernel)
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 3000000 in
 private theorem up234211 {p : ℕ} (hp : p.Prime) (lb : 2 ≤ p) (hn : p ≠ 3697)
     (hd : 234211 ∣ p+1) (hm : ∀ d : ℕ, d.Prime → d ≠ 2 → d ∉ ({11} : Finset ℕ) → d ∣ p+1 → 234211 ≤ d) :
-    (1+1/(234211:ℚ))*W p ≤ W 234211 := by
-  have g := gap (c:=234211) (K:=4) (lo:=2) [468421] [] [2]
-    (by decide +kernel) (by decide +kernel) hp lb hn hd hm
-  rcases g with h|h
-  · simp only [List.mem_cons, List.not_mem_nil, or_false] at h
-    rcases h with rfl
-    decide +kernel
-  · have z := (bounds hp).2.trans (B_anti (a:=936843) (by decide) h)
-    exact (mul_le_mul_of_nonneg_left z (by positivity : (0:ℚ) ≤ 1+1/(234211:ℚ))).trans (by decide +kernel)
-
+    (1+1/(234211:ℚ))*W p ≤ W 234211  := up_gen 234211 4 2 [468421] [] [2]
+    hp lb hn hd hm (by decide) (by decide +kernel) (by decide +kernel)
+    (by decide +kernel) (by decide +kernel)
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 3000000 in
 private theorem up466567 {p : ℕ} (hp : p.Prime) (lb : 2 ≤ p) (hn : p ≠ 3697)
     (hd : 466567 ∣ p+1) (hm : ∀ d : ℕ, d.Prime → d ≠ 2 → d ∉ ({11} : Finset ℕ) → d ∣ p+1 → 466567 ≤ d) :
-    (1+1/(466567:ℚ))*W p ≤ W 466567 := by
-  have g := gap (c:=466567) (K:=44) (lo:=2) [] [3] [2,3,5,7,11,13,19,23,31,53,61,277]
-    (by decide +kernel) (by decide +kernel) hp lb hn hd hm
-  rcases g with h|h
-  · simp at h
-  · have z := (bounds hp).2.trans (B_anti (a:=20528947) (by decide) h)
-    exact (mul_le_mul_of_nonneg_left z (by positivity : (0:ℚ) ≤ 1+1/(466567:ℚ))).trans (by decide +kernel)
-
+    (1+1/(466567:ℚ))*W p ≤ W 466567  := up_gen 466567 44 2 [] [3] [2,3,5,7,11,13,19,23,31,53,61,277]
+    hp lb hn hd hm (by decide) (by decide +kernel) (by decide +kernel)
+    (by decide +kernel) (by decide +kernel)
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 3000000 in
 private theorem up468421 {p : ℕ} (hp : p.Prime) (lb : 2 ≤ p) (hn : p ≠ 3697)
     (hd : 468421 ∣ p+1) (hm : ∀ d : ℕ, d.Prime → d ≠ 2 → d ∉ ({11} : Finset ℕ) → d ∣ p+1 → 468421 ≤ d) :
-    (1+1/(468421:ℚ))*W p ≤ W 468421 := by
-  have g := gap (c:=468421) (K:=44) (lo:=2) [] [3] [2,3,5,7,13,29,43,67,463,487]
-    (by decide +kernel) (by decide +kernel) hp lb hn hd hm
-  rcases g with h|h
-  · simp at h
-  · have z := (bounds hp).2.trans (B_anti (a:=20610523) (by decide) h)
-    exact (mul_le_mul_of_nonneg_left z (by positivity : (0:ℚ) ≤ 1+1/(468421:ℚ))).trans (by decide +kernel)
+    (1+1/(468421:ℚ))*W p ≤ W 468421  := up_gen 468421 44 2 [] [3] [2,3,5,7,13,29,43,67,463,487]
+    hp lb hn hd hm (by decide) (by decide +kernel) (by decide +kernel)
+    (by decide +kernel) (by decide +kernel)
+
 
 private theorem shortBand (j K : ℕ) (E : Finset ℕ) (ds : List ℕ)
     (tab : ((List.range K).all fun k => let t := 2^k*11^j-1

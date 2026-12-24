@@ -29,36 +29,22 @@ def ok (s t : St) : Prop := ¬ (s.1.val = 0 ∧ t.1.val = 0) ∧ ¬ (s.2.val = 0
 def Valid {k : ℕ} (v : Fin k → St) : Prop :=
   (∀ j, Sok (v j)) ∧ ∀ j : ℕ, ∀ h : j + 2 < k, ok (v ⟨j, by omega⟩) (v ⟨j + 1, by omega⟩)
 
-lemma cons_mk_zero {k : ℕ} (s : St) (v : Fin (k + 1) → St) (h : 0 < k + 2) :
-    (Fin.cons s v : Fin (k + 2) → St) ⟨0, h⟩ = s := by
-  rw [show (⟨0, h⟩ : Fin (k + 2)) = 0 from rfl, Fin.cons_zero]
-
-lemma cons_mk_succ {k : ℕ} (s : St) (v : Fin (k + 1) → St) (j : ℕ) (h : j + 1 < k + 2) :
-    (Fin.cons s v : Fin (k + 2) → St) ⟨j + 1, h⟩ = v ⟨j, by omega⟩ := by
-  rw [show (⟨j + 1, h⟩ : Fin (k + 2)) = Fin.succ ⟨j, by omega⟩ from rfl, Fin.cons_succ]
-
 lemma valid_cons {k : ℕ} (s : St) (v : Fin (k + 1) → St) :
     Valid (Fin.cons s v : Fin (k + 2) → St) ↔ Sok s ∧ (1 ≤ k → ok s (v 0)) ∧ Valid v := by
   constructor
   · rintro ⟨h1, h2⟩
     refine ⟨by simpa using h1 0, fun hk => ?_, fun j => by simpa using h1 j.succ,
       fun j hj => ?_⟩
-    · have := h2 0 (by omega)
-      rw [cons_mk_zero, cons_mk_succ] at this
-      exact this
-    · have := h2 (j + 1) (by omega)
-      rw [cons_mk_succ, cons_mk_succ] at this
-      exact this
+    · exact h2 0 (by omega)
+    · exact h2 (j + 1) (by omega)
   · rintro ⟨hs, h0, hv1, hv2⟩
     refine ⟨fun j => ?_, fun j hj => ?_⟩
     · refine Fin.cases ?_ (fun i => ?_) j
       · simpa using hs
       · simpa using hv1 i
     · rcases j with _ | j
-      · rw [cons_mk_zero, cons_mk_succ]
-        exact h0 (by omega)
-      · rw [cons_mk_succ, cons_mk_succ]
-        exact hv2 j (by omega)
+      · exact h0 (by omega)
+      · exact hv2 j (by omega)
 
 /-- Number of valid words of length `k`. -/
 noncomputable def T (k : ℕ) : ℕ := (univ.filter (fun v : Fin k → St => Valid v)).card
@@ -67,44 +53,26 @@ noncomputable def T (k : ℕ) : ℕ := (univ.filter (fun v : Fin k → St => Val
 noncomputable def E (k : ℕ) (s : St) : ℕ :=
   (univ.filter (fun v : Fin k → St => Valid (Fin.cons s v : Fin (k + 1) → St))).card
 
+/-- Split the sum over words according to their first letter. -/
+lemma sum_cons {k : ℕ} (f : (Fin (k + 1) → St) → ℕ) :
+    (∑ v, f v) = ∑ s, ∑ w, f (Fin.cons s w) := by
+  rw [← (Fin.consEquiv (fun _ => St)).sum_comp f, Fintype.sum_prod_type]
+  rfl
+
 lemma T_succ (k : ℕ) : T (k + 1) = ∑ s, E k s := by
-  unfold T E
-  simp only [card_filter]
-  rw [← Fintype.sum_equiv (Fin.consEquiv fun _ => St)
-    (fun p => if Valid (Fin.cons p.1 p.2 : Fin (k + 1) → St) then 1 else 0)
-    (fun w => if Valid w then 1 else 0) (fun p => rfl), Fintype.sum_prod_type]
+  simp only [T, E, card_filter]
+  exact sum_cons _
 
 lemma E_zero (s : St) : E 0 s = if Sok s then 1 else 0 := by
-  have h : ∀ v : Fin 0 → St, Valid (Fin.cons s v : Fin 1 → St) ↔ Sok s := fun v =>
-    ⟨fun h => by simpa using h.1 0,
-     fun h => ⟨fun j => by fin_cases j; simpa using h, fun j hj => by omega⟩⟩
-  simp only [E, card_filter, Fintype.sum_unique, h]
+  by_cases hs : Sok s <;> simp [E, Valid, Fin.forall_fin_one, hs]
 
 lemma E_succ (k : ℕ) (s : St) :
     E (k + 1) s = ∑ t, if Sok s ∧ (1 ≤ k → ok s t) then E k t else 0 := by
-  unfold E
-  rw [card_filter]
-  rw [← Fintype.sum_equiv (Fin.consEquiv fun _ => St)
-    (fun p => if Valid (Fin.cons s (Fin.cons p.1 p.2 : Fin (k + 1) → St) : Fin (k + 2) → St)
-      then 1 else 0)
-    (fun w => if Valid (Fin.cons s w : Fin (k + 2) → St) then 1 else 0) (fun p => rfl),
-    Fintype.sum_prod_type]
+  simp only [E, card_filter]
+  rw [sum_cons]
   refine sum_congr rfl fun t _ => ?_
-  rcases Classical.em (Sok s ∧ (1 ≤ k → ok s t)) with h | h
-  · rw [if_pos h, card_filter]
-    refine sum_congr rfl fun w _ => ?_
-    dsimp only
-    rw [valid_cons, Fin.cons_zero]
-    split_ifs with h1 h2 h2
-    · rfl
-    · exact absurd h1.2.2 h2
-    · exact absurd ⟨h.1, h.2, h2⟩ h1
-    · rfl
-  · rw [if_neg h]
-    refine sum_eq_zero fun w _ => ?_
-    dsimp only
-    rw [valid_cons, Fin.cons_zero, if_neg]
-    exact fun hh => h ⟨hh.1, hh.2.1⟩
+  simp only [valid_cons, Fin.cons_zero, ← and_assoc]
+  simp only [ite_and, sum_ite_irrel, sum_const_zero]
 
 /-- Jacobsthal numbers. -/
 def jac : ℕ → ℕ
@@ -143,11 +111,6 @@ variable {n : ℕ}
 
 def pr (x : Fin 4 → Fin n → Fin 2) (a b : Fin 4) : Fin n → St := fun j => (x a j, x b j)
 
-lemma get_val (x : Fin 4 → Fin n → Fin 2) (i : ℕ) (hi : i < 4) (j : ℕ) (hj : j < n) :
-    OMA.S_oeis_a208556.get x i j = (x ⟨i, hi⟩ ⟨j, hj⟩).val := by
-  unfold OMA.S_oeis_a208556.get
-  rw [dif_pos ⟨hi, hj⟩]
-
 lemma get_le (x : Fin 4 → Fin n → Fin 2) (i j : ℕ) : OMA.S_oeis_a208556.get x i j ≤ 1 := by
   unfold OMA.S_oeis_a208556.get
   split
@@ -156,60 +119,29 @@ lemma get_le (x : Fin 4 → Fin n → Fin 2) (i j : ℕ) : OMA.S_oeis_a208556.ge
     omega
   · omega
 
-lemma tri_bad (c : ℕ) (hc : c ≤ 1) : ¬ ((0, 0, c) ≠ ((0 : ℕ), (0 : ℕ), (0 : ℕ)) ∧
-    (0, 0, c) ≠ ((0 : ℕ), (0 : ℕ), (1 : ℕ))) := by
-  interval_cases c <;> simp
+/-- The last bit does not affect whether a horizontal pattern is forbidden. -/
+private lemma horizontal (a b c : ℕ) (hc : c ≤ 1) :
+    ((a, b, c) ≠ (0, 0, 0) ∧ (a, b, c) ≠ (0, 0, 1)) ↔ ¬ (a = 0 ∧ b = 0) := by
+  simp only [ne_eq, Prod.mk.injEq]
+  omega
 
-lemma tri_good (a b c : ℕ) (h : ¬ (a = 0 ∧ b = 0)) :
-    (a, b, c) ≠ ((0 : ℕ), (0 : ℕ), (0 : ℕ)) ∧ (a, b, c) ≠ ((0 : ℕ), (0 : ℕ), (1 : ℕ)) := by
-  constructor <;> intro e <;> simp only [Prod.mk.injEq] at e <;> omega
-
-lemma vert_bad (b c : ℕ) (hb : b ≤ 1) (hc : c ≤ 1)
-    (h : (0, b, c) ≠ ((0 : ℕ), (0 : ℕ), (1 : ℕ)) ∧ (0, b, c) ≠ ((0 : ℕ), (1 : ℕ), (1 : ℕ))) :
-    c = 0 := by
-  interval_cases b <;> interval_cases c <;> simp_all
-
-lemma vert_good (a b c : ℕ) (h : a = 0 → c = 0) :
-    (a, b, c) ≠ ((0 : ℕ), (0 : ℕ), (1 : ℕ)) ∧ (a, b, c) ≠ ((0 : ℕ), (1 : ℕ), (1 : ℕ)) := by
-  constructor <;> intro e <;> simp only [Prod.mk.injEq] at e <;> omega
+/-- The middle bit does not affect whether a vertical pattern is forbidden. -/
+private lemma vertical (a b c : ℕ) (hb : b ≤ 1) (hc : c ≤ 1) :
+    ((a, b, c) ≠ (0, 0, 1) ∧ (a, b, c) ≠ (0, 1, 1)) ↔ (a = 0 → c = 0) := by
+  simp only [ne_eq, Prod.mk.injEq]
+  omega
 
 lemma key (x : Fin 4 → Fin n → Fin 2) :
     avoids x = true ↔ Valid (pr x 0 2) ∧ Valid (pr x 1 3) := by
-  simp only [avoids, decide_eq_true_eq]
-  constructor
-  · rintro ⟨H, V⟩
-    have hH : ∀ i (hi : i < 4) j (hj : j + 2 < n),
-        ¬ ((x ⟨i, hi⟩ ⟨j, by omega⟩).val = 0 ∧ (x ⟨i, hi⟩ ⟨j + 1, by omega⟩).val = 0) := by
-      intro i hi j hj ⟨h1, h2⟩
-      have := H i hi j (by omega)
-      rw [get_val x i hi j (by omega), get_val x i hi (j + 1) (by omega), h1, h2] at this
-      exact tri_bad _ (get_le x i (j + 2)) this
-    have hV : ∀ i (hi : i < 2) j (hj : j < n),
-        (x ⟨i, by omega⟩ ⟨j, hj⟩).val = 0 → (x ⟨i + 2, by omega⟩ ⟨j, hj⟩).val = 0 := by
-      intro i hi j hj h1
-      have := V i hi j hj
-      rw [get_val x i (by omega) j hj, get_val x (i + 2) (by omega) j hj, h1] at this
-      exact vert_bad _ _ (get_le x (i + 1) j) (by have := (x ⟨i + 2, by omega⟩ ⟨j, hj⟩).isLt; omega)
-        this
-    exact ⟨⟨fun j h => hV 0 (by norm_num) j j.isLt h, fun j hj => ⟨hH 0 (by norm_num) j hj,
-        hH 2 (by norm_num) j hj⟩⟩,
-      ⟨fun j h => hV 1 (by norm_num) j j.isLt h, fun j hj => ⟨hH 1 (by norm_num) j hj,
-        hH 3 (by norm_num) j hj⟩⟩⟩
-  · rintro ⟨⟨S1, O1⟩, ⟨S2, O2⟩⟩
-    refine ⟨fun i hi j hj => ?_, fun i hi j hj => ?_⟩
-    · have hj2 : j + 2 < n := by omega
-      rw [get_val x i hi j (by omega), get_val x i hi (j + 1) (by omega)]
-      apply tri_good
-      interval_cases i
-      · exact (O1 j hj2).1
-      · exact (O2 j hj2).1
-      · exact (O1 j hj2).2
-      · exact (O2 j hj2).2
-    · rw [get_val x i (by omega) j hj, get_val x (i + 2) (by omega) j hj]
-      apply vert_good
-      interval_cases i
-      · exact S1 ⟨j, hj⟩
-      · exact S2 ⟨j, hj⟩
+  simp (disch := apply get_le) only [avoids, decide_eq_true_eq, horizontal, vertical]
+  have entry (i : Fin 4) (j : Fin n) :
+      (x i j).val = OMA.S_oeis_a208556.get x i.val j.val := by
+    simp [OMA.S_oeis_a208556.get, i.isLt, j.isLt]
+  -- Expand the four row indices and express both sides with the same array access.
+  simp only [Valid, Sok, ok, pr, entry, Fin.forall_iff, forall_and,
+    Nat.reduceSub, Nat.lt_sub_iff_add_lt, Nat.forall_lt_succ_right, Nat.not_lt_zero,
+    IsEmpty.forall_iff, forall_const, true_and]
+  tauto
 
 def splitEquiv (n : ℕ) : (Fin 4 → Fin n → Fin 2) ≃ (Fin n → St) × (Fin n → St) where
   toFun x := (pr x 0 2, pr x 1 3)
@@ -288,17 +220,11 @@ lemma gf : PowerSeries.mk (fun n => if n < 1 then 0 else (a n : ℚ)) *
   linear_combination (4 * (1 - X) * (1 + 2 * X)) * hA + (4 * (1 - X) * (1 - 4 * X)) * hB +
     ((1 + 2 * X) * (1 - 4 * X)) * hG
 
-theorem main' :
-    (PowerSeries.mk (fun n => if n < 1 then 0 else (a n : ℚ)) *
-      ((1 - X) * (1 + 2 * X) * (1 - 4 * X) : PowerSeries ℚ) = 9 * X * (1 + 6 * X - 8 * X ^ 2)) ∧
-    (∀ n : ℕ, 1 ≤ n → Even n → (a n : ℚ) = ((2 : ℚ) ^ (n + 1) + 1) ^ 2) ∧
-    (∀ n : ℕ, 1 ≤ n → Odd n → (a n : ℚ) = ((2 : ℚ) ^ (n + 1) - 1) ^ 2) := by
+end A208556Proof
+
+open A208556Proof in
+theorem OMA.solution : type_of% @OMA.S_oeis_a208556.main := by
   refine ⟨gf, fun n hn he => ?_, fun n hn ho => ?_⟩
   · rw [a_val n hn, Odd.neg_one_pow he.add_one]
     ring
   · rw [a_val n hn, Even.neg_one_pow ho.add_one]
-
-end A208556Proof
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a208556.main := A208556Proof.main'
-

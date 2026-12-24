@@ -113,50 +113,50 @@ theorem OMA.planar_convex_of_increasing_slopes (Y : Finset (ℝ^2))
 
 namespace ErdosSzekeresUpper
 
-private abbrev Point := ℝ × ℝ
+private abbrev q24 := ℝ × ℝ
 
-private def orient (a b c : Point) : ℝ :=
+private def q25 (a b c : q24) : ℝ :=
   (b.1 - a.1) * (c.2 - b.2) - (b.2 - a.2) * (c.1 - b.1)
 
-private def turn (up : Bool) (a b c : Point) : Prop :=
-  if up then 0 < orient a b c else orient a b c < 0
+private def turn (up : Bool) (a b c : q24) : Prop :=
+  if up then 0 < q25 a b c else q25 a b c < 0
 
-private def turns (up : Bool) : List Point → Prop
-  | a :: b :: c :: l => turn up a b c ∧ turns up (b :: c :: l)
+private def q2 (up : Bool) : List q24 → Prop
+  | a :: b :: c :: l => turn up a b c ∧ q2 up (b :: c :: l)
   | _ => True
 
-private def IsSeq (up : Bool) (X : Finset Point) (l : List Point) : Prop :=
-  (∀ p ∈ l, p ∈ X) ∧ l.Pairwise (fun p q => p.1 < q.1) ∧ turns up l
+private def q3 (up : Bool) (X : Finset q24) (l : List q24) : Prop :=
+  (∀ p ∈ l, p ∈ X) ∧ l.Pairwise (fun p q => p.1 < q.1) ∧ q2 up l
 
-private def HasSeq (up : Bool) (X : Finset Point) (k : ℕ) : Prop :=
-  ∃ l, IsSeq up X l ∧ l.length = k
+private def q4 (up : Bool) (X : Finset q24) (k : ℕ) : Prop :=
+  ∃ l, q3 up X l ∧ l.length = k
 
-private theorem isSeq_mono {up : Bool} {X Y : Finset Point} {l : List Point}
-    (hl : IsSeq up X l) (hXY : X ⊆ Y) : IsSeq up Y l :=
+private theorem q5 {up : Bool} {X Y : Finset q24} {l : List q24}
+    (hl : q3 up X l) (hXY : X ⊆ Y) : q3 up Y l :=
   ⟨fun p hp => hXY (hl.1 p hp), hl.2⟩
 
-private theorem turns_append {up : Bool} {a b c : Point} (l : List Point)
-    (hl : turns up (l ++ [a, b])) (hc : turn up a b c) :
-    turns up (l ++ [a, b, c]) := by
+private theorem q6 {up : Bool} {a b c : q24} (l : List q24)
+    (hl : q2 up (l ++ [a, b])) (hc : turn up a b c) :
+    q2 up (l ++ [a, b, c]) := by
   induction l with
-  | nil => simpa [turns] using hc
+  | nil => simpa [q2] using hc
   | cons x l ih =>
     cases l with
     | nil =>
-      have h := (show turn up x a b ∧ turns up [a, b] from hl).1
+      have h := (show turn up x a b ∧ q2 up [a, b] from hl).1
       exact ⟨h, ih (by trivial)⟩
     | cons y l =>
       cases l with
       | nil =>
-        exact ⟨(show turn up x y a ∧ turns up [y, a, b] from hl).1,
-          ih (show turns up [y, a, b] from hl.2)⟩
+        exact ⟨(show turn up x y a ∧ q2 up [y, a, b] from hl).1,
+          ih (show q2 up [y, a, b] from hl.2)⟩
       | cons z l =>
-        exact ⟨(show turn up x y z ∧ turns up ((y :: z :: l) ++ [a, b]) from hl).1,
-          ih (show turns up ((y :: z :: l) ++ [a, b]) from hl.2)⟩
+        exact ⟨(show turn up x y z ∧ q2 up ((y :: z :: l) ++ [a, b]) from hl).1,
+          ih (show q2 up ((y :: z :: l) ++ [a, b]) from hl.2)⟩
 
-private theorem isSeq_append {up : Bool} {X : Finset Point} {a b c : Point} {l : List Point}
-    (hl : IsSeq up X (l ++ [a, b])) (hc : c ∈ X) (hbc : b.1 < c.1) (ht : turn up a b c) :
-    IsSeq up X (l ++ [a, b, c]) := by
+private theorem q7 {up : Bool} {X : Finset q24} {a b c : q24} {l : List q24}
+    (hl : q3 up X (l ++ [a, b])) (hc : c ∈ X) (hbc : b.1 < c.1) (ht : turn up a b c) :
+    q3 up X (l ++ [a, b, c]) := by
   rw [show l ++ [a, b, c] = (l ++ [a, b]) ++ [c] by simp]
   refine ⟨?_, List.pairwise_append.2 ⟨hl.2.1, by simp, ?_⟩, ?_⟩
   · intro p hp
@@ -172,9 +172,9 @@ private theorem isSeq_append {up : Bool} {X : Finset Point} {a b c : Point} {l :
       rw [show l ++ [a,b] = (l ++ [a]) ++ [b] by simp] at hsort
       exact ((List.pairwise_append.1 hsort).2.2 _ hp _ (by simp)).trans hbc
     · simpa [List.mem_singleton.1 hp] using hbc
-  · simpa using turns_append l hl.2.2 ht
+  · simpa using q6 l hl.2.2 ht
 
-private theorem exists_suffix_two {l : List Point} (h : 2 ≤ l.length) :
+private theorem q8 {l : List q24} (h : 2 ≤ l.length) :
     ∃ pre a b, l = pre ++ [a, b] := by
   have hrevlen : 2 ≤ l.reverse.length := by simpa using h
   cases hr : l.reverse with
@@ -186,22 +186,22 @@ private theorem exists_suffix_two {l : List Point} (h : 2 ≤ l.length) :
       exact ⟨pre.reverse, a, b, by
         simpa [List.reverse_cons, List.append_assoc] using congrArg List.reverse hr⟩
 
-private def IsEnd (s : ℕ) (X : Finset Point) (p : Point) : Prop :=
-  ∃ pre a, IsSeq true X (pre ++ [a, p]) ∧ pre.length = s
+private def q9 (s : ℕ) (X : Finset q24) (p : q24) : Prop :=
+  ∃ pre a, q3 true X (pre ++ [a, p]) ∧ pre.length = s
 
-private theorem no_shorter_cup_outside (s : ℕ) (X : Finset Point) :
-    ¬ HasSeq true {p ∈ X | ¬ IsEnd s X p} (s + 2) := by
+private theorem q10 (s : ℕ) (X : Finset q24) :
+    ¬ q4 true {p ∈ X | ¬ q9 s X p} (s + 2) := by
   rintro ⟨l, hl, hlen⟩
-  obtain ⟨pre, a, p, rfl⟩ := exists_suffix_two (by omega : 2 ≤ l.length)
+  obtain ⟨pre, a, p, rfl⟩ := q8 (by omega : 2 ≤ l.length)
   have hp := Finset.mem_filter.1 (hl.1 p (by simp))
   have hpre : pre.length = s := by simpa using hlen
-  exact hp.2 ⟨pre, a, isSeq_mono hl (Finset.filter_subset _ _), hpre⟩
+  exact hp.2 ⟨pre, a, q5 hl (Finset.filter_subset _ _), hpre⟩
 
-private theorem no_shorter_cap_in_ends (s t : ℕ) (X : Finset Point)
+private theorem q11 (s t : ℕ) (X : Finset q24)
     (hgen : ∀ a ∈ X, ∀ b ∈ X, ∀ c ∈ X,
-      a.1 < b.1 → b.1 < c.1 → orient a b c ≠ 0)
-    (hc : ¬ HasSeq true X (s + 3)) (hd : ¬ HasSeq false X (t + 3)) :
-    ¬ HasSeq false {p ∈ X | IsEnd s X p} (t + 2) := by
+      a.1 < b.1 → b.1 < c.1 → q25 a b c ≠ 0)
+    (hc : ¬ q4 true X (s + 3)) (hd : ¬ q4 false X (t + 3)) :
+    ¬ q4 false {p ∈ X | q9 s X p} (t + 2) := by
   rintro ⟨l, hl, hlen⟩
   cases l with
   | nil => simp at hlen
@@ -215,14 +215,14 @@ private theorem no_shorter_cap_in_ends (s t : ℕ) (X : Finset Point)
       have hap : a.1 < p.1 :=
         (List.pairwise_cons.1 (List.pairwise_append.1 hcup.2.1).2.1).1 p (by simp)
       have hpq : p.1 < q.1 := (List.pairwise_cons.1 hl.2.1).1 q (by simp)
-      by_cases hturn : 0 < orient a p q
+      by_cases hturn : 0 < q25 a p q
       · apply hc
         exact ⟨pre ++ [a, p, q],
-          isSeq_append hcup hq hpq (by simpa [turn] using hturn), by simp [hpre]⟩
+          q7 hcup hq hpq (by simpa [turn] using hturn), by simp [hpre]⟩
       · apply hd
-        have hneg : orient a p q < 0 :=
+        have hneg : q25 a p q < 0 :=
           lt_of_le_of_ne (le_of_not_gt hturn) (hgen a ha p hp q hq hap hpq)
-        have hlX := isSeq_mono hl (Finset.filter_subset _ _)
+        have hlX := q5 hl (Finset.filter_subset _ _)
         refine ⟨a :: p :: q :: tail,
           ⟨?_, List.pairwise_cons.2 ⟨?_, hlX.2.1⟩, ?_⟩, ?_⟩
         · intro b hb
@@ -233,18 +233,18 @@ private theorem no_shorter_cap_in_ends (s t : ℕ) (X : Finset Point)
           rcases List.mem_cons.1 hb with rfl | hb
           · exact hap
           · exact hap.trans ((List.pairwise_cons.1 hlX.2.1).1 _ hb)
-        · change turn false a p q ∧ turns false (p :: q :: tail)
+        · change turn false a p q ∧ q2 false (p :: q :: tail)
           exact ⟨by simpa [turn] using hneg, hlX.2.2⟩
         · simp only [List.length_cons] at hlen ⊢
           omega
 
-private theorem hasSeq_two {X : Finset Point}
-    (hx : Set.InjOn Prod.fst (X : Set Point)) (hX : 1 < X.card) (up : Bool) :
-    HasSeq up X 2 := by
+private theorem q12 {X : Finset q24}
+    (hx : Set.InjOn Prod.fst (X : Set q24)) (hX : 1 < X.card) (up : Bool) :
+    q4 up X 2 := by
   obtain ⟨a, ha, b, hb, hab⟩ := Finset.one_lt_card.1 hX
   have hne : a.1 ≠ b.1 := fun he => hab (hx ha hb he)
-  have hseq {a b : Point} (ha : a ∈ X) (hb : b ∈ X) (hab : a.1 < b.1) :
-      HasSeq up X 2 := by
+  have hseq {a b : q24} (ha : a ∈ X) (hb : b ∈ X) (hab : a.1 < b.1) :
+      q4 up X 2 := by
     refine ⟨[a, b], ⟨?_, ?_, trivial⟩, rfl⟩
     · intro p hp
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
@@ -256,38 +256,38 @@ private theorem hasSeq_two {X : Finset Point}
   · exact hseq ha hb h
   · exact hseq hb ha h
 
-private theorem card_le_binomial (s t : ℕ) (X : Finset Point)
-    (hx : Set.InjOn Prod.fst (X : Set Point))
+private theorem q13 (s t : ℕ) (X : Finset q24)
+    (hx : Set.InjOn Prod.fst (X : Set q24))
     (hgen : ∀ a ∈ X, ∀ b ∈ X, ∀ c ∈ X,
-      a.1 < b.1 → b.1 < c.1 → orient a b c ≠ 0)
-    (hc : ¬ HasSeq true X (s + 2)) (hd : ¬ HasSeq false X (t + 2)) :
+      a.1 < b.1 → b.1 < c.1 → q25 a b c ≠ 0)
+    (hc : ¬ q4 true X (s + 2)) (hd : ¬ q4 false X (t + 2)) :
     X.card ≤ (s + t).choose s := by
   induction s generalizing t X with
   | zero =>
-    simpa using (le_of_not_gt fun h => hc (hasSeq_two hx h true))
+    simpa using (le_of_not_gt fun h => hc (q12 hx h true))
   | succ s ih =>
     induction t generalizing X with
     | zero =>
-      simpa using (le_of_not_gt fun h => hd (hasSeq_two hx h false))
+      simpa using (le_of_not_gt fun h => hd (q12 hx h false))
     | succ t jt =>
-      let T := X.filter (IsEnd s X)
-      let U := X.filter (fun p => ¬ IsEnd s X p)
+      let T := X.filter (q9 s X)
+      let U := X.filter (fun p => ¬ q9 s X p)
       have hTX : T ⊆ X := Finset.filter_subset _ _
       have hUX : U ⊆ X := Finset.filter_subset _ _
       have hT : T.card ≤ (s + 1 + t).choose (s + 1) := by
         apply jt T (hx.mono hTX)
         · exact fun a ha b hb c hc hab hbc => hgen a (hTX ha) b (hTX hb) c (hTX hc) hab hbc
         · rintro ⟨l, hl, hlen⟩
-          exact hc ⟨l, isSeq_mono hl hTX, hlen⟩
-        · exact no_shorter_cap_in_ends s t X hgen hc hd
+          exact hc ⟨l, q5 hl hTX, hlen⟩
+        · exact q11 s t X hgen hc hd
       have hU : U.card ≤ (s + (t + 1)).choose s := by
         apply ih (t + 1) U (hx.mono hUX)
         · exact fun a ha b hb c hc hab hbc => hgen a (hUX ha) b (hUX hb) c (hUX hc) hab hbc
-        · exact no_shorter_cup_outside s X
+        · exact q10 s X
         · rintro ⟨l, hl, hlen⟩
-          exact hd ⟨l, isSeq_mono hl hUX, hlen⟩
+          exact hd ⟨l, q5 hl hUX, hlen⟩
       have hpart : T.card + U.card = X.card :=
-        Finset.card_filter_add_card_filter_not (IsEnd s X)
+        Finset.card_filter_add_card_filter_not (q9 s X)
       have hchoose :
           ((s + 1) + (t + 1)).choose (s + 1) =
             (s + (t + 1)).choose s + (s + 1 + t).choose (s + 1) := by
@@ -296,28 +296,28 @@ private theorem card_le_binomial (s t : ℕ) (X : Finset Point)
       rw [hchoose, ← hpart]
       exact (Nat.add_le_add hT hU).trans_eq (Nat.add_comm _ _)
 
-private def signedOrient (up : Bool) (a b c : Point) : ℝ :=
-  (if up then 1 else -1) * orient a b c
+private def q14 (up : Bool) (a b c : q24) : ℝ :=
+  (if up then 1 else -1) * q25 a b c
 
-private theorem turn_iff_signed (up : Bool) (a b c : Point) :
-    turn up a b c ↔ 0 < signedOrient up a b c := by
-  cases up <;> simp [turn, signedOrient]
+private theorem q15 (up : Bool) (a b c : q24) :
+    turn up a b c ↔ 0 < q14 up a b c := by
+  cases up <;> simp [turn, q14]
 
-private theorem turn_quad {up : Bool} {a b c d : Point}
+private theorem q16 {up : Bool} {a b c d : q24}
     (hab : a.1 < b.1) (hbc : b.1 < c.1) (hcd : c.1 < d.1)
     (h₁ : turn up a b c) (h₂ : turn up b c d) :
     turn up a b d ∧ turn up a c d := by
-  rw [turn_iff_signed] at h₁ h₂
-  simp only [turn_iff_signed]
+  rw [q15] at h₁ h₂
+  simp only [q15]
   have hleft :
-      (c.1 - b.1) * signedOrient up a b d =
-        (d.1 - b.1) * signedOrient up a b c + (b.1 - a.1) * signedOrient up b c d := by
-    unfold signedOrient orient
+      (c.1 - b.1) * q14 up a b d =
+        (d.1 - b.1) * q14 up a b c + (b.1 - a.1) * q14 up b c d := by
+    unfold q14 q25
     ring
   have hright :
-      (c.1 - b.1) * signedOrient up a c d =
-        (c.1 - a.1) * signedOrient up b c d + (d.1 - c.1) * signedOrient up a b c := by
-    unfold signedOrient orient
+      (c.1 - b.1) * q14 up a c d =
+        (c.1 - a.1) * q14 up b c d + (d.1 - c.1) * q14 up a b c := by
+    unfold q14 q25
     ring
   constructor
   · apply (mul_pos_iff_of_pos_left (sub_pos.mpr hbc)).mp
@@ -327,22 +327,22 @@ private theorem turn_quad {up : Bool} {a b c d : Point}
     rw [hright]
     exact add_pos (mul_pos (sub_pos.mpr (hab.trans hbc)) h₂) (mul_pos (sub_pos.mpr hcd) h₁)
 
-private theorem turns_tail {up : Bool} {a : Point} {l : List Point}
-    (h : turns up (a :: l)) : turns up l := by
+private theorem q17 {up : Bool} {a : q24} {l : List q24}
+    (h : q2 up (a :: l)) : q2 up l := by
   rcases l with _ | ⟨b, _ | ⟨c, l⟩⟩
   · trivial
   · trivial
   · exact h.2
 
-private theorem x_lt_next {a b : Point} {l : List Point}
+private theorem q18 {a b : q24} {l : List q24}
     (h : (a :: b :: l).Pairwise (fun p q => p.1 < q.1)) : a.1 < b.1 :=
   (List.pairwise_cons.1 h).1 b (by simp)
 
-private theorem turns_delete {up : Bool} {p : Point} {l : List Point} (pre : List Point)
+private theorem q19 {up : Bool} {p : q24} {l : List q24} (pre : List q24)
     (hs : (pre ++ p :: l).Pairwise (fun a b => a.1 < b.1))
-    (ht : turns up (pre ++ p :: l)) : turns up (pre ++ l) := by
+    (ht : q2 up (pre ++ p :: l)) : q2 up (pre ++ l) := by
   induction pre with
-  | nil => exact turns_tail ht
+  | nil => exact q17 ht
   | cons a pre ih =>
     cases pre with
     | nil =>
@@ -350,9 +350,9 @@ private theorem turns_delete {up : Bool} {p : Point} {l : List Point} (pre : Lis
       · trivial
       · trivial
       · have hs' : (a :: p :: b :: c :: l).Pairwise (fun u v => u.1 < v.1) := hs
-        have ht' : turns up (a :: p :: b :: c :: l) := ht
-        have hp := turn_quad (x_lt_next hs') (x_lt_next hs'.tail)
-          (x_lt_next hs'.tail.tail) ht'.1 ht'.2.1
+        have ht' : q2 up (a :: p :: b :: c :: l) := ht
+        have hp := q16 (q18 hs') (q18 hs'.tail)
+          (q18 hs'.tail.tail) ht'.1 ht'.2.1
         exact ⟨hp.2, ht'.2.2⟩
     | cons b pre =>
       cases pre with
@@ -361,33 +361,33 @@ private theorem turns_delete {up : Bool} {p : Point} {l : List Point} (pre : Lis
         | nil => trivial
         | cons c l =>
           have hs' : (a :: b :: p :: c :: l).Pairwise (fun u v => u.1 < v.1) := hs
-          have ht' : turns up (a :: b :: p :: c :: l) := ht
-          have hp := turn_quad (x_lt_next hs') (x_lt_next hs'.tail)
-            (x_lt_next hs'.tail.tail) ht'.1 ht'.2.1
+          have ht' : q2 up (a :: b :: p :: c :: l) := ht
+          have hp := q16 (q18 hs') (q18 hs'.tail)
+            (q18 hs'.tail.tail) ht'.1 ht'.2.1
           exact ⟨hp.1, ih hs'.tail ht'.2⟩
       | cons c pre =>
-        have ht' : turns up (a :: b :: c :: (pre ++ p :: l)) := ht
+        have ht' : q2 up (a :: b :: c :: (pre ++ p :: l)) := ht
         exact ⟨ht'.1, ih hs.tail ht'.2⟩
 
-private theorem turns_sublist_append {up : Bool} {l₁ l₂ : List Point} (h : List.Sublist l₁ l₂)
-    (pre : List Point) (hs : (pre ++ l₂).Pairwise (fun a b => a.1 < b.1))
-    (ht : turns up (pre ++ l₂)) : turns up (pre ++ l₁) := by
+private theorem q20 {up : Bool} {l₁ l₂ : List q24} (h : List.Sublist l₁ l₂)
+    (pre : List q24) (hs : (pre ++ l₂).Pairwise (fun a b => a.1 < b.1))
+    (ht : q2 up (pre ++ l₂)) : q2 up (pre ++ l₁) := by
   induction h generalizing pre with
   | slnil => exact ht
   | cons a h ih =>
     apply ih pre
     · apply List.Pairwise.sublist _ hs
       exact (List.Sublist.refl _).append (List.Sublist.cons _ (List.Sublist.refl _))
-    · exact turns_delete pre hs ht
+    · exact q19 pre hs ht
   | cons_cons a h ih =>
     simpa only [List.append_assoc, List.singleton_append] using
       ih (pre ++ [a]) (by simpa only [List.append_assoc, List.singleton_append] using hs)
         (by simpa only [List.append_assoc, List.singleton_append] using ht)
 
-private theorem turn_of_mem {up : Bool} {X : Finset Point} {l : List Point}
-    (h : IsSeq up X l) {a b c : Point} (ha : a ∈ l) (hb : b ∈ l) (hc : c ∈ l)
+private theorem q21 {up : Bool} {X : Finset q24} {l : List q24}
+    (h : q3 up X l) {a b c : q24} (ha : a ∈ l) (hb : b ∈ l) (hc : c ∈ l)
     (hab : a.1 < b.1) (hbc : b.1 < c.1) : turn up a b c := by
-  let r : Point → Point → Prop := fun a b => a.1 < b.1
+  let r : q24 → q24 → Prop := fun a b => a.1 < b.1
   let : Std.Antisymm r := ⟨fun _ _ h₁ h₂ => (lt_asymm h₁ h₂).elim⟩
   let : Std.Irrefl r := ⟨fun _ => lt_irrefl _⟩
   have htri : [a, b, c].Pairwise r := by simp [r, hab, hbc, hab.trans hbc]
@@ -400,14 +400,14 @@ private theorem turn_of_mem {up : Bool} {X : Finset Point} {l : List Point}
     · exact hc
   have hsublist : List.Sublist [a, b, c] l :=
     List.sublist_of_subperm_of_pairwise (List.subperm_of_subset htri.nodup hsub) htri h.2.1
-  have hh := turns_sublist_append hsublist [] h.2.1 h.2.2
+  have hh := q20 hsublist [] h.2.1 h.2.2
   exact hh.1
 
-private theorem orient_ne_in_image (X : Finset ℝ²)
+private theorem q22 (X : Finset ℝ²)
     (hX : EuclideanGeometry.NonTrilinear (X : Set ℝ²))
     (x y : ℝ² →ₗ[ℝ] ℝ) (hjoint : ∀ p q, x p = x q → y p = y q → p = q) :
     ∀ a ∈ X.image (x.prod y), ∀ b ∈ X.image (x.prod y), ∀ c ∈ X.image (x.prod y),
-      a.1 < b.1 → b.1 < c.1 → orient a b c ≠ 0 := by
+      a.1 < b.1 → b.1 < c.1 → q25 a b c ≠ 0 := by
   intro u hu v hv w hw hab hbc he
   obtain ⟨a, ha, rfl⟩ := Finset.mem_image.1 hu
   obtain ⟨b, hb, rfl⟩ := Finset.mem_image.1 hv
@@ -445,10 +445,10 @@ private theorem orient_ne_in_image (X : Finset ℝ²)
   · exact ⟨0, by simp⟩
   · exact ⟨1, by simp⟩
 
-private theorem convex_from_seq {up : Bool} {X : Finset ℝ²} {n : ℕ}
+private theorem q23 {up : Bool} {X : Finset ℝ²} {n : ℕ}
     (x y : ℝ² →ₗ[ℝ] ℝ) (hx : Set.InjOn x (X : Set ℝ²))
     (hxy : ∀ p q, x p = x q → y p = y q → p = q)
-    (h : HasSeq up (X.image (x.prod y)) n) :
+    (h : q4 up (X.image (x.prod y)) n) :
     EuclideanGeometry.HasConvexNGon n (X : Set ℝ²) := by
   obtain ⟨l, hl, hlen⟩ := h
   let L := x.prod y
@@ -475,7 +475,7 @@ private theorem convex_from_seq {up : Bool} {X : Finset ℝ²} {n : ℕ}
     | true =>
       apply OMA.planar_convex_of_increasing_slopes Y x y (hx.mono hYX)
       intro a ha b hb c hc hab hbc
-      have ht := turn_of_mem hl (hmem a ha) (hmem b hb) (hmem c hc) hab hbc
+      have ht := q21 hl (hmem a ha) (hmem b hb) (hmem c hc) hab hbc
       change 0 < (x b - x a) * (y c - y b) - (y b - y a) * (x c - x b) at ht
       unfold OMA.planar_slope
       apply (div_lt_div_iff₀ (sub_pos.2 hab) (sub_pos.2 hbc)).2
@@ -483,7 +483,7 @@ private theorem convex_from_seq {up : Bool} {X : Finset ℝ²} {n : ℕ}
     | false =>
       apply OMA.planar_convex_of_increasing_slopes Y x (-y) (hx.mono hYX)
       intro a ha b hb c hc hab hbc
-      have ht := turn_of_mem hl (hmem a ha) (hmem b hb) (hmem c hc) hab hbc
+      have ht := q21 hl (hmem a ha) (hmem b hb) (hmem c hc) hab hbc
       change (x b - x a) * (y c - y b) - (y b - y a) * (x c - x b) < 0 at ht
       change (-y b - -y a) / (x b - x a) < (-y c - -y b) / (x c - x b)
       apply (div_lt_div_iff₀ (sub_pos.2 hab) (sub_pos.2 hbc)).2
@@ -498,24 +498,24 @@ theorem upper_mem (n : ℕ) (hn : 3 ≤ n) :
   have hL : Function.Injective L := by
     intro a b h
     exact hxy a b (congrArg Prod.fst h) (congrArg Prod.snd h)
-  have hinj : Set.InjOn Prod.fst (↑(X.image L) : Set Point) := by
+  have hinj : Set.InjOn Prod.fst (↑(X.image L) : Set q24) := by
     intro u hu v hv he
     obtain ⟨a, ha, rfl⟩ := Finset.mem_image.1 hu
     obtain ⟨b, hb, rfl⟩ := Finset.mem_image.1 hv
     exact congrArg L (hx ha hb he)
-  have hg := orient_ne_in_image X hX x y hxy
-  have hseq : HasSeq true (X.image L) n ∨ HasSeq false (X.image L) n := by
+  have hg := q22 X hX x y hxy
+  have hseq : q4 true (X.image L) n ∨ q4 false (X.image L) n := by
     by_contra! h
     let s := n - 2
     have hs : s + 2 = n := by dsimp [s]; omega
     have hs' : s + s = 2 * n - 4 := by dsimp [s]; omega
-    have hle := card_le_binomial s s (X.image L) hinj hg
+    have hle := q13 s s (X.image L) hinj hg
       (by simpa only [hs] using h.1) (by simpa only [hs] using h.2)
     rw [Finset.card_image_of_injective _ hL, hXcard, hs'] at hle
     exact (Nat.not_succ_le_self _) hle
   rcases hseq with h | h
-  · exact convex_from_seq x y hx hxy h
-  · exact convex_from_seq x y hx hxy h
+  · exact q23 x y hx hxy h
+  · exact q23 x y hx hxy h
 
 end ErdosSzekeresUpper
 
@@ -524,60 +524,60 @@ open scoped BigOperators
 
 namespace ErdosSzekeresLower
 
-private abbrev Point := ℝ × ℝ
+private abbrev q24 := ℝ × ℝ
 
-private def orient (a b c : Point) : ℝ :=
+private def q25 (a b c : q24) : ℝ :=
   (b.1 - a.1) * (c.2 - b.2) - (b.2 - a.2) * (c.1 - b.1)
 
-private def Chain (up : Bool) (S : Finset Point) : Prop :=
-  ∀ ⦃a b c : Point⦄, a ∈ S → b ∈ S → c ∈ S → a.1 < b.1 → b.1 < c.1 →
-    if up then 0 < orient a b c else orient a b c < 0
+private def q26 (up : Bool) (S : Finset q24) : Prop :=
+  ∀ ⦃a b c : q24⦄, a ∈ S → b ∈ S → c ∈ S → a.1 < b.1 → b.1 < c.1 →
+    if up then 0 < q25 a b c else q25 a b c < 0
 
-private lemma chain_mono {up : Bool} {T S : Finset Point} (h : Chain up S) (hT : T ⊆ S) :
-    Chain up T := by
+private lemma q27 {up : Bool} {T S : Finset q24} (h : q26 up S) (hT : T ⊆ S) :
+    q26 up T := by
   intro a b c ha hb hc hab hbc
   exact h (hT ha) (hT hb) (hT hc) hab hbc
 
-private def Box (W : ℕ) (B : ℝ) (S : Finset Point) : Prop :=
+private def Box (W : ℕ) (B : ℝ) (S : Finset q24) : Prop :=
   ∀ p ∈ S, ∃ i : ℕ, i < W ∧ p.1 = (i : ℝ) ∧ 0 ≤ p.2 ∧ p.2 ≤ B
 
-private structure Config (r s : ℕ) (B : ℝ) (S : Finset Point) : Prop where
+private structure Config (r s : ℕ) (B : ℝ) (S : Finset q24) : Prop where
   card : S.card = (r + s).choose r
   box : Box ((r + s).choose r) B S
-  inj : Set.InjOn Prod.fst (S : Set Point)
-  nonzero : ∀ ⦃a b c : Point⦄, a ∈ S → b ∈ S → c ∈ S → a.1 < b.1 → b.1 < c.1 →
-    orient a b c ≠ 0
-  chain_card : ∀ (up : Bool) (T : Finset Point), T ⊆ S → Chain up T →
+  inj : Set.InjOn Prod.fst (S : Set q24)
+  nonzero : ∀ ⦃a b c : q24⦄, a ∈ S → b ∈ S → c ∈ S → a.1 < b.1 → b.1 < c.1 →
+    q25 a b c ≠ 0
+  chain_card : ∀ (up : Bool) (T : Finset q24), T ⊆ S → q26 up T →
     T.card ≤ if up then s + 1 else r + 1
 
 private def rise (W U : ℕ) (B : ℝ) : ℝ := ((W : ℝ) + (U : ℝ) + 2) * (B + 1)
 
-private def shift (W U : ℕ) (B : ℝ) (p : Point) : Point := (p.1 + W, p.2 + rise W U B)
+private def q28 (W U : ℕ) (B : ℝ) (p : q24) : q24 := (p.1 + W, p.2 + rise W U B)
 
-private lemma shift_injective (W U : ℕ) (B : ℝ) : Function.Injective (shift W U B) := by
+private lemma q29 (W U : ℕ) (B : ℝ) : Function.Injective (q28 W U B) := by
   intro a b h
   have h1 := congrArg Prod.fst h
   have h2 := congrArg Prod.snd h
   exact Prod.ext (add_right_cancel h1) (add_right_cancel h2)
 
-private lemma orient_shift (W U : ℕ) (B : ℝ) (a b c : Point) :
-    orient (shift W U B a) (shift W U B b) (shift W U B c) = orient a b c := by
-  unfold orient shift
+private lemma q30 (W U : ℕ) (B : ℝ) (a b c : q24) :
+    q25 (q28 W U B a) (q28 W U B b) (q28 W U B c) = q25 a b c := by
+  unfold q25 q28
   dsimp only
   ring
 
-private lemma shift_lt_iff {W U : ℕ} {B : ℝ} {a b : Point} :
-    (shift W U B a).1 < (shift W U B b).1 ↔ a.1 < b.1 := by
-  simp [shift]
+private lemma q31 {W U : ℕ} {B : ℝ} {a b : q24} :
+    (q28 W U B a).1 < (q28 W U B b).1 ↔ a.1 < b.1 := by
+  simp [q28]
 
-private lemma box_bounds {W : ℕ} {B : ℝ} {S : Finset Point} (hbox : Box W B S)
-    {p : Point} (hp : p ∈ S) :
+private lemma q32 {W : ℕ} {B : ℝ} {S : Finset q24} (hbox : Box W B S)
+    {p : q24} (hp : p ∈ S) :
     0 ≤ p.1 ∧ p.1 < (W : ℝ) ∧ 0 ≤ p.2 ∧ p.2 ≤ B := by
   obtain ⟨i, hi, he, hy₀, hy₁⟩ := hbox p hp
   exact ⟨he ▸ Nat.cast_nonneg i, he ▸ (by exact_mod_cast hi), hy₀, hy₁⟩
 
-private lemma internal_gap {W : ℕ} {B : ℝ} {S : Finset Point} (hbox : Box W B S)
-    {a b : Point} (ha : a ∈ S) (hb : b ∈ S) (hab : a.1 < b.1) :
+private lemma q33 {W : ℕ} {B : ℝ} {S : Finset q24} (hbox : Box W B S)
+    {a b : q24} (ha : a ∈ S) (hb : b ∈ S) (hab : a.1 < b.1) :
     1 ≤ b.1 - a.1 ∧ b.2 - a.2 ≤ B := by
   obtain ⟨i, _, hi, ha₀, _⟩ := hbox a ha
   obtain ⟨j, _, hj, _, hb₁⟩ := hbox b hb
@@ -587,65 +587,65 @@ private lemma internal_gap {W : ℕ} {B : ℝ} {S : Finset Point} (hbox : Box W 
   have h : (i : ℝ) + 1 ≤ (j : ℝ) := by exact_mod_cast (by omega : i + 1 ≤ j)
   constructor <;> linarith
 
-private lemma box_mono {W : ℕ} {B C : ℝ} {S : Finset Point} (hbox : Box W B S) (h : B ≤ C) :
+private lemma q34 {W : ℕ} {B C : ℝ} {S : Finset q24} (hbox : Box W B S) (h : B ≤ C) :
     Box W C S := by
   intro p hp
   obtain ⟨i, hi, hx, hy, hB⟩ := hbox p hp
   exact ⟨i, hi, hx, hy, hB.trans h⟩
 
-private lemma cross_gap {W U : ℕ} {B : ℝ} {L R : Finset Point}
-    (hL : Box W B L) (hR : Box U B R) {a b : Point} (ha : a ∈ L) (hb : b ∈ R) :
-    a.1 < (shift W U B b).1 ∧ (shift W U B b).1 - a.1 ≤ (W : ℝ) + (U : ℝ) ∧
-      rise W U B - B ≤ (shift W U B b).2 - a.2 := by
-  obtain ⟨ha₀, ha₁, -, ha₂⟩ := box_bounds hL ha
-  obtain ⟨hb₀, hb₁, hb₂, -⟩ := box_bounds hR hb
-  unfold shift
+private lemma q35 {W U : ℕ} {B : ℝ} {L R : Finset q24}
+    (hL : Box W B L) (hR : Box U B R) {a b : q24} (ha : a ∈ L) (hb : b ∈ R) :
+    a.1 < (q28 W U B b).1 ∧ (q28 W U B b).1 - a.1 ≤ (W : ℝ) + (U : ℝ) ∧
+      rise W U B - B ≤ (q28 W U B b).2 - a.2 := by
+  obtain ⟨ha₀, ha₁, -, ha₂⟩ := q32 hL ha
+  obtain ⟨hb₀, hb₁, hb₂, -⟩ := q32 hR hb
+  unfold q28
   dsimp only
   exact ⟨by linarith, by linarith, by linarith⟩
 
-private lemma tilt_gap (W U : ℕ) {B : ℝ} (hB : 0 ≤ B) :
+private lemma q36 (W U : ℕ) {B : ℝ} (hB : 0 ≤ B) :
     B * ((W : ℝ) + (U : ℝ)) < rise W U B - B := by
   have hW : (0 : ℝ) ≤ W := Nat.cast_nonneg W
   have hU : (0 : ℝ) ≤ U := Nat.cast_nonneg U
   dsimp [rise]
   linarith
 
-private lemma cross_orient_positive {W U : ℕ} {B : ℝ} {L R : Finset Point}
-    (hL : Box W B L) (hR : Box U B R) (hB : 0 ≤ B) {a b c : Point}
+private lemma q37 {W U : ℕ} {B : ℝ} {L R : Finset q24}
+    (hL : Box W B L) (hR : Box U B R) (hB : 0 ≤ B) {a b c : q24}
     (ha : a ∈ L) (hb : b ∈ L) (hc : c ∈ R) (hab : a.1 < b.1) :
-    0 < orient a b (shift W U B c) := by
-  obtain ⟨hx, hy⟩ := internal_gap hL ha hb hab
-  obtain ⟨hsep, hdx, hdy⟩ := cross_gap hL hR hb hc
-  have hgap := tilt_gap W U hB
+    0 < q25 a b (q28 W U B c) := by
+  obtain ⟨hx, hy⟩ := q33 hL ha hb hab
+  obtain ⟨hsep, hdx, hdy⟩ := q35 hL hR hb hc
+  have hgap := q36 W U hB
   have hprod : 0 ≤ B * ((W : ℝ) + (U : ℝ)) := mul_nonneg hB (by positivity)
   have hl := mul_le_mul hx hdy (hprod.trans hgap.le) (by linarith)
   have hr := mul_le_mul hy hdx (by linarith) hB
-  unfold orient
+  unfold q25
   linarith
 
-private lemma cross_orient_negative {W U : ℕ} {B : ℝ} {L R : Finset Point}
-    (hL : Box W B L) (hR : Box U B R) (hB : 0 ≤ B) {a b c : Point}
+private lemma q38 {W U : ℕ} {B : ℝ} {L R : Finset q24}
+    (hL : Box W B L) (hR : Box U B R) (hB : 0 ≤ B) {a b c : q24}
     (ha : a ∈ L) (hb : b ∈ R) (hc : c ∈ R) (hbc : b.1 < c.1) :
-    orient a (shift W U B b) (shift W U B c) < 0 := by
-  obtain ⟨hx, hy⟩ := internal_gap hR hb hc hbc
-  obtain ⟨hsep, hdx, hdy⟩ := cross_gap hL hR ha hb
-  have hgap := tilt_gap W U hB
+    q25 a (q28 W U B b) (q28 W U B c) < 0 := by
+  obtain ⟨hx, hy⟩ := q33 hR hb hc hbc
+  obtain ⟨hsep, hdx, hdy⟩ := q35 hL hR ha hb
+  have hgap := q36 W U hB
   have hprod : 0 ≤ B * ((W : ℝ) + (U : ℝ)) := mul_nonneg hB (by positivity)
   have hl := mul_le_mul hdy hx (by norm_num) (by linarith)
   have hr := mul_le_mul hy hdx (by linarith) hB
-  change ((shift W U B b).1 - a.1) * ((shift W U B c).2 - (shift W U B b).2) -
-    ((shift W U B b).2 - a.2) * ((shift W U B c).1 - (shift W U B b).1) < 0
-  have hyShift : (shift W U B c).2 - (shift W U B b).2 = c.2 - b.2 := by unfold shift; simp
-  have hxShift : (shift W U B c).1 - (shift W U B b).1 = c.1 - b.1 := by unfold shift; simp
+  change ((q28 W U B b).1 - a.1) * ((q28 W U B c).2 - (q28 W U B b).2) -
+    ((q28 W U B b).2 - a.2) * ((q28 W U B c).1 - (q28 W U B b).1) < 0
+  have hyShift : (q28 W U B c).2 - (q28 W U B b).2 = c.2 - b.2 := by unfold q28; simp
+  have hxShift : (q28 W U B c).1 - (q28 W U B b).1 = c.1 - b.1 := by unfold q28; simp
   rw [hyShift, hxShift]
   linarith
 
-private lemma image_invariant_chain {T S : Finset Point} {f : Point → Point}
+private lemma q39 {T S : Finset q24} {f : q24 → q24}
     (hf : Function.Injective f) (hx : ∀ a b, (f a).1 < (f b).1 ↔ a.1 < b.1)
-    (up : Bool) (ho : ∀ a b c, (if up then 0 < orient (f a) (f b) (f c) else orient (f a) (f b) (f c) < 0) →
-      (if up then 0 < orient a b c else orient a b c < 0))
-    (hT : T ⊆ S.image f) (ht : Chain up T) :
-    ∃ A ⊆ S, A.card = T.card ∧ Chain up A := by
+    (up : Bool) (ho : ∀ a b c, (if up then 0 < q25 (f a) (f b) (f c) else q25 (f a) (f b) (f c) < 0) →
+      (if up then 0 < q25 a b c else q25 a b c < 0))
+    (hT : T ⊆ S.image f) (ht : q26 up T) :
+    ∃ A ⊆ S, A.card = T.card ∧ q26 up A := by
   classical
   let A := S.filter fun p => f p ∈ T
   have hA : A ⊆ S := Finset.filter_subset _ _
@@ -665,38 +665,38 @@ private lemma image_invariant_chain {T S : Finset Point} {f : Point → Point}
       ((hx _ _).2 hab) ((hx _ _).2 hbc)
     exact ho _ _ _ hh
 
-private lemma card_succ_choose (r s : ℕ) :
+private lemma q40 (r s : ℕ) :
     ((r + 1) + s).choose (r + 1) + (r + (s + 1)).choose r =
       ((r + 1) + (s + 1)).choose (r + 1) := by
   rw [show (r + 1) + (s + 1) = (r + s + 1) + 1 by omega,
     Nat.choose_succ_succ, show r + 1 + s = r + s + 1 by omega,
     show r + (s + 1) = r + s + 1 by omega, add_comm]
 
-private lemma join_configs {r s : ℕ} {A B : ℝ} {L R : Finset Point}
+private lemma q41 {r s : ℕ} {A B : ℝ} {L R : Finset q24}
     (hA : 0 ≤ A) (hL : Config (r + 1) s A L) (hR : Config r (s + 1) B R) :
     ∃ M ≥ (0 : ℝ), ∃ S, Config (r + 1) (s + 1) M S := by
   classical
   let W := ((r + 1) + s).choose (r + 1)
   let U := (r + (s + 1)).choose r
   let C := max A B
-  let f := shift W U C
+  let f := q28 W U C
   let Q := L ∪ R.image f
   have hC : 0 ≤ C := hA.trans (le_max_left _ _)
   have hRnonneg : 0 ≤ rise W U C := by unfold rise; positivity
-  have hlbox : Box W C L := box_mono hL.box (le_max_left _ _)
-  have hrbox : Box U C R := box_mono hR.box (le_max_right _ _)
-  have hsep {x y : Point} (hx : x ∈ L) (hy : y ∈ R) : x.1 < (f y).1 :=
-    (cross_gap hlbox hrbox hx hy).1
-  have hMem {x : Point} (hx : x ∈ Q) : x ∈ L ∨ ∃ y ∈ R, f y = x :=
+  have hlbox : Box W C L := q34 hL.box (le_max_left _ _)
+  have hrbox : Box U C R := q34 hR.box (le_max_right _ _)
+  have hsep {x y : q24} (hx : x ∈ L) (hy : y ∈ R) : x.1 < (f y).1 :=
+    (q35 hlbox hrbox hx hy).1
+  have hMem {x : q24} (hx : x ∈ Q) : x ∈ L ∨ ∃ y ∈ R, f y = x :=
     (Finset.mem_union.1 hx).imp_right Finset.mem_image.1
   have hdisj : Disjoint L (R.image f) := by
     refine Finset.disjoint_left.2 fun a ha hb => ?_
     obtain ⟨b, hbR, rfl⟩ := Finset.mem_image.1 hb
     exact (lt_irrefl _) (hsep ha hbR)
-  have hW : W + U = ((r + 1) + (s + 1)).choose (r + 1) := card_succ_choose r s
+  have hW : W + U = ((r + 1) + (s + 1)).choose (r + 1) := q40 r s
   refine ⟨C + rise W U C, add_nonneg hC hRnonneg, Q, ?_, ?_, ?_, ?_, ?_⟩
   · change (L ∪ R.image f).card = _
-    rw [Finset.card_union_of_disjoint hdisj, Finset.card_image_of_injective _ (shift_injective _ _ _),
+    rw [Finset.card_union_of_disjoint hdisj, Finset.card_image_of_injective _ (q29 _ _ _),
       hL.card, hR.card]
     exact hW
   · intro a ha
@@ -705,7 +705,7 @@ private lemma join_configs {r s : ℕ} {A B : ℝ} {L R : Finset Point}
     · obtain ⟨i, hi, hx, h₀, h₁⟩ := hlbox a haL
       exact ⟨i, by omega, hx, h₀, by linarith⟩
     · obtain ⟨i, hi, hx, h₀, h₁⟩ := hrbox b hbR
-      exact ⟨i + W, by omega, by simp [f, shift, hx], add_nonneg h₀ hRnonneg,
+      exact ⟨i + W, by omega, by simp [f, q28, hx], add_nonneg h₀ hRnonneg,
         by change b.2 + rise W U C ≤ C + rise W U C; linarith⟩
   · intro a ha b hb hab
     rcases hMem ha with haL | ⟨a', haR, rfl⟩ <;> rcases hMem hb with hbL | ⟨b', hbR, rfl⟩
@@ -718,20 +718,20 @@ private lemma join_configs {r s : ℕ} {A B : ℝ} {L R : Finset Point}
       rcases hMem hb with hbL | ⟨b', hbR, rfl⟩ <;>
       rcases hMem hc with hcL | ⟨c', hcR, rfl⟩
     · exact hL.nonzero haL hbL hcL hab hbc
-    · exact (cross_orient_positive hlbox hrbox hC haL hbL hcR hab).ne'
+    · exact (q37 hlbox hrbox hC haL hbL hcR hab).ne'
     · exact ((hsep hcL hbR).not_gt hbc).elim
-    · exact (cross_orient_negative hlbox hrbox hC haL hbR hcR (shift_lt_iff.1 hbc)).ne
+    · exact (q38 hlbox hrbox hC haL hbR hcR (q31.1 hbc)).ne
     · exact ((hsep hbL haR).not_gt hab).elim
     · exact ((hsep hbL haR).not_gt hab).elim
     · exact ((hsep hcL hbR).not_gt hbc).elim
-    · change orient (shift W U C a') (shift W U C b') (shift W U C c') ≠ 0
-      rw [orient_shift]
-      exact hR.nonzero haR hbR hcR (shift_lt_iff.1 hab) (shift_lt_iff.1 hbc)
+    · change q25 (q28 W U C a') (q28 W U C b') (q28 W U C c') ≠ 0
+      rw [q30]
+      exact hR.nonzero haR hbR hcR (q31.1 hab) (q31.1 hbc)
   · intro up T hT ht
     let L' := T ∩ L
     let R' := T ∩ R.image f
-    have hleft (p : Point) (hp : p ∈ L') : p ∈ T ∧ p ∈ L := Finset.mem_inter.1 hp
-    have hright (p : Point) (hp : p ∈ R') : p ∈ T ∧ ∃ q ∈ R, f q = p :=
+    have hleft (p : q24) (hp : p ∈ L') : p ∈ T ∧ p ∈ L := Finset.mem_inter.1 hp
+    have hright (p : q24) (hp : p ∈ R') : p ∈ T ∧ ∃ q ∈ R, f q = p :=
       ⟨(Finset.mem_inter.1 hp).1, Finset.mem_image.1 (Finset.mem_inter.1 hp).2⟩
     have hboth : T.card ≤ L'.card + R'.card := by
       have hh : T ⊆ L' ∪ R' := by
@@ -741,12 +741,12 @@ private lemma join_configs {r s : ℕ} {A B : ℝ} {L R : Finset Point}
         · exact Finset.mem_union_right _ (Finset.mem_inter.2 ⟨hx, h⟩)
       exact (Finset.card_le_card hh).trans (Finset.card_union_le _ _)
     have hlc : L'.card ≤ if up then s + 1 else r + 2 :=
-      hL.chain_card up L' Finset.inter_subset_right (chain_mono ht Finset.inter_subset_left)
+      hL.chain_card up L' Finset.inter_subset_right (q27 ht Finset.inter_subset_left)
     obtain ⟨Z, hZ, hcZ, hChainZ⟩ :=
-      image_invariant_chain (shift_injective W U C) (fun _ _ => shift_lt_iff)
-        up (by simp only [orient_shift]; exact fun _ _ _ h => h)
+      q39 (q29 W U C) (fun _ _ => q31)
+        up (by simp only [q30]; exact fun _ _ _ h => h)
         (show R' ⊆ R.image f from Finset.inter_subset_right)
-        (chain_mono ht (show R' ⊆ T from Finset.inter_subset_left))
+        (q27 ht (show R' ⊆ T from Finset.inter_subset_left))
     have hrc : R'.card ≤ if up then s + 2 else r + 1 :=
       hcZ ▸ hR.chain_card up Z hZ hChainZ
     have hcup (hu : up = true) (hne : L'.Nonempty) : R'.card ≤ 1 := by
@@ -757,11 +757,11 @@ private lemma join_configs {r s : ℕ} {A B : ℝ} {L R : Finset Point}
       obtain ⟨hcT, c', hcR, rfl⟩ := hright c hc
       by_contra hne'
       have hn : b'.1 ≠ c'.1 := fun he => hne' (congrArg f (hR.inj hbR hcR he))
-      have hbad {p q : Point} (hp : p ∈ R) (hq : q ∈ R) (hpT : f p ∈ T)
+      have hbad {p q : q24} (hp : p ∈ R) (hq : q ∈ R) (hpT : f p ∈ T)
           (hqT : f q ∈ T) (hpq : p.1 < q.1) : False := by
-        have hlt := ht haT hpT hqT (hsep haL hp) (shift_lt_iff.2 hpq)
+        have hlt := ht haT hpT hqT (hsep haL hp) (q31.2 hpq)
         rw [hu, if_pos rfl] at hlt
-        exact (cross_orient_negative hlbox hrbox hC haL hp hq hpq).not_gt hlt
+        exact (q38 hlbox hrbox hC haL hp hq hpq).not_gt hlt
       exact (lt_or_gt_of_ne hn).elim (hbad hbR hcR hbT hcT) (hbad hcR hbR hcT hbT)
     have hcap (hu : up = false) (hne : R'.Nonempty) : L'.card ≤ 1 := by
       obtain ⟨c, hc⟩ := hne
@@ -771,11 +771,11 @@ private lemma join_configs {r s : ℕ} {A B : ℝ} {L R : Finset Point}
       obtain ⟨hbT, hbL⟩ := hleft b hb
       by_contra hne'
       have hn : a.1 ≠ b.1 := fun h => hne' (hL.inj haL hbL h)
-      have hbad {p q : Point} (hp : p ∈ L) (hq : q ∈ L) (hpT : p ∈ T)
+      have hbad {p q : q24} (hp : p ∈ L) (hq : q ∈ L) (hpT : p ∈ T)
           (hqT : q ∈ T) (hpq : p.1 < q.1) : False := by
         have hlt := ht hpT hqT hcT hpq (hsep hq hcR)
         simp only [hu, Bool.false_eq_true, if_false] at hlt
-        exact (cross_orient_positive hlbox hrbox hC hp hq hcR hpq).not_gt hlt
+        exact (q37 hlbox hrbox hC hp hq hcR hpq).not_gt hlt
       exact (lt_or_gt_of_ne hn).elim (hbad haL hbL haT hbT) (hbad hbL haL hbT haT)
     cases up
     · rcases R'.eq_empty_or_nonempty with he | hn
@@ -793,8 +793,8 @@ private lemma join_configs {r s : ℕ} {A B : ℝ} {L R : Finset Point}
         simp only [if_true] at hlc ⊢
         omega
 
-private lemma singleton_config (r s : ℕ) (hcard : (r + s).choose r = 1) :
-    Config r s 0 ({0} : Finset Point) := by
+private lemma q42 (r s : ℕ) (hcard : (r + s).choose r = 1) :
+    Config r s 0 ({0} : Finset q24) := by
   refine ⟨by simp [hcard], ?_, ?_, ?_, ?_⟩
   · intro a ha
     obtain rfl := Finset.mem_singleton.1 ha
@@ -809,21 +809,21 @@ private lemma singleton_config (r s : ℕ) (hcard : (r + s).choose r = 1) :
     have h : T.card ≤ 1 := by simpa using Finset.card_le_card hT
     split <;> omega
 
-private lemma configurations (r s : ℕ) : ∃ B ≥ (0 : ℝ), ∃ S, Config r s B S := by
+private lemma q43 (r s : ℕ) : ∃ B ≥ (0 : ℝ), ∃ S, Config r s B S := by
   induction r generalizing s with
-  | zero => exact ⟨0, le_rfl, {0}, singleton_config 0 s (by simp)⟩
+  | zero => exact ⟨0, le_rfl, {0}, q42 0 s (by simp)⟩
   | succ r ihr =>
     induction s with
-    | zero => exact ⟨0, le_rfl, {0}, singleton_config (r + 1) 0 (by simp)⟩
+    | zero => exact ⟨0, le_rfl, {0}, q42 (r + 1) 0 (by simp)⟩
     | succ s ihs =>
       obtain ⟨A, hA, L, hL⟩ := ihs
       obtain ⟨B, _, R, hR⟩ := ihr (s + 1)
-      exact join_configs hA hL hR
+      exact q41 hA hL hR
 
-/-- The point on the chord with the same abscissa as b records the orientation of a,b,c. -/
-private lemma chord {K : Set Point} (hK : Convex ℝ K) {a b c : Point} (ha : a ∈ K) (hc : c ∈ K)
+/-- The point on the q44 with the same abscissa as b records the orientation of a,b,c. -/
+private lemma q44 {K : Set q24} (hK : Convex ℝ K) {a b c : q24} (ha : a ∈ K) (hc : c ∈ K)
     (hab : a.1 < b.1) (hbc : b.1 < c.1) :
-    ∃ p ∈ K, p.1 = b.1 ∧ orient a b c = (c.1 - a.1) * (p.2 - b.2) := by
+    ∃ p ∈ K, p.1 = b.1 ∧ q25 a b c = (c.1 - a.1) * (p.2 - b.2) := by
   have hden : 0 < c.1 - a.1 := by linarith
   let t := (b.1 - a.1) / (c.1 - a.1)
   have ht0 : 0 ≤ t := div_nonneg (sub_nonneg.2 hab.le) hden.le
@@ -833,11 +833,11 @@ private lemma chord {K : Set Point} (hK : Convex ℝ K) {a b c : Point} (ha : a 
   refine ⟨p, hK ha hc (sub_nonneg.2 ht1) ht0 (by ring), ?_, ?_⟩
   · change (1 - t) * a.1 + t * c.1 = b.1
     linarith only [he]
-  · change orient a b c = (c.1 - a.1) * ((1 - t) * a.2 + t * c.2 - b.2)
-    unfold orient
+  · change q25 a b c = (c.1 - a.1) * ((1 - t) * a.2 + t * c.2 - b.2)
+    unfold q25
     linear_combination -(c.2 - a.2) * he
 
-private lemma between_vertical {K : Set Point} (hK : Convex ℝ K) {p b q : Point}
+private lemma q45 {K : Set q24} (hK : Convex ℝ K) {p b q : q24}
     (hp : p ∈ K) (hq : q ∈ K) (hpx : p.1 = b.1) (hqx : q.1 = b.1)
     (hpy : p.2 < b.2) (hqy : b.2 < q.2) : b ∈ K := by
   have hden : 0 < q.2 - p.2 := by linarith
@@ -855,17 +855,17 @@ private lemma between_vertical {K : Set Point} (hK : Convex ℝ K) {p b q : Poin
       linarith only [he]
   exact heq ▸ hm
 
-private lemma no_opposite_chords {T : Finset Point}
-    (hconv : ConvexIndependent ℝ ((↑) : ↥(T : Set Point) → Point))
-    {a b c d e : Point} (ha : a ∈ T) (hb : b ∈ T) (hc : c ∈ T) (hd : d ∈ T) (he : e ∈ T)
+private lemma q46 {T : Finset q24}
+    (hconv : ConvexIndependent ℝ ((↑) : ↥(T : Set q24) → q24))
+    {a b c d e : q24} (ha : a ∈ T) (hb : b ∈ T) (hc : c ∈ T) (hd : d ∈ T) (he : e ∈ T)
     (hab : a.1 < b.1) (hbc : b.1 < c.1) (hdb : d.1 < b.1) (hbe : b.1 < e.1)
-    (hneg : orient a b c < 0) (hpos : 0 < orient d b e) : False := by
-  let K := convexHull ℝ ((T : Set Point) \ {b})
+    (hneg : q25 a b c < 0) (hpos : 0 < q25 d b e) : False := by
+  let K := convexHull ℝ ((T : Set q24) \ {b})
   have hK : Convex ℝ K := convex_convexHull _ _
-  have hmem (u : Point) (hu : u ∈ T) (hne : u.1 ≠ b.1) : u ∈ K :=
+  have hmem (u : q24) (hu : u ∈ T) (hne : u.1 ≠ b.1) : u ∈ K :=
     subset_convexHull _ _ ⟨hu, fun heq => hne (congrArg Prod.fst heq)⟩
-  obtain ⟨p, hp, hpx, hpo⟩ := chord hK (hmem a ha hab.ne) (hmem c hc hbc.ne') hab hbc
-  obtain ⟨q, hq, hqx, hqo⟩ := chord hK (hmem d hd hdb.ne) (hmem e he hbe.ne') hdb hbe
+  obtain ⟨p, hp, hpx, hpo⟩ := q44 hK (hmem a ha hab.ne) (hmem c hc hbc.ne') hab hbc
+  obtain ⟨q, hq, hqx, hqo⟩ := q44 hK (hmem d hd hdb.ne) (hmem e he hbe.ne') hdb hbe
   have hpy : p.2 < b.2 := by
     have hneg' : (c.1 - a.1) * (p.2 - b.2) < 0 := hpo ▸ hneg
     have hden : 0 < c.1 - a.1 := by linarith
@@ -875,87 +875,87 @@ private lemma no_opposite_chords {T : Finset Point}
     have hden : 0 < e.1 - d.1 := by linarith
     exact sub_pos.1 (pos_of_mul_pos_right hpos' hden.le)
   exact (convexIndependent_set_iff_notMem_convexHull_sdiff.1 hconv) b hb
-    (between_vertical hK hp hq hpx hqx hpy hqy)
+    (q45 hK hp hq hpx hqx hpy hqy)
 
-private def LowerAt (T : Finset Point) (b : Point) : Prop :=
-  ∀ ⦃a c : Point⦄, a ∈ T → c ∈ T → a.1 < b.1 → b.1 < c.1 → 0 < orient a b c
+private def q47 (T : Finset q24) (b : q24) : Prop :=
+  ∀ ⦃a c : q24⦄, a ∈ T → c ∈ T → a.1 < b.1 → b.1 < c.1 → 0 < q25 a b c
 
-private lemma collinear_orient {K : Set Point} (h : Collinear ℝ K) {a b c : Point}
-    (ha : a ∈ K) (hb : b ∈ K) (hc : c ∈ K) : orient a b c = 0 := by
+private lemma q48 {K : Set q24} (h : Collinear ℝ K) {a b c : q24}
+    (ha : a ∈ K) (hb : b ∈ K) (hc : c ∈ K) : q25 a b c = 0 := by
   obtain ⟨v, hv⟩ := (collinear_iff_of_mem ha).1 h
   obtain ⟨s, hs⟩ := hv b hb
   obtain ⟨t, ht⟩ := hv c hc
   change b = s • v + a at hs
   change c = t • v + a at ht
   rw [hs, ht]
-  unfold orient
+  unfold q25
   change (s * v.1 + a.1 - a.1) * (t * v.2 + a.2 - (s * v.2 + a.2)) -
     (s * v.2 + a.2 - a.2) * (t * v.1 + a.1 - (s * v.1 + a.1)) = 0
   ring
 
 
-private noncomputable def margin (m : ℕ) : ℝ := 1 / (10 * (2 * (m : ℝ) + 1))
+private noncomputable def q49 (m : ℕ) : ℝ := 1 / (10 * (2 * (m : ℝ) + 1))
 
-private lemma margin_pos (m : ℕ) : 0 < margin m := by unfold margin; positivity
+private lemma q50 (m : ℕ) : 0 < q49 m := by unfold q49; positivity
 
-private lemma margin_le (m : ℕ) : margin m ≤ 1 / 10 := by
-  unfold margin
+private lemma q51 (m : ℕ) : q49 m ≤ 1 / 10 := by
+  unfold q49
   apply (div_le_iff₀ (by positivity)).2
   have hm : (0 : ℝ) ≤ m := Nat.cast_nonneg m
   linarith
 
-private noncomputable def factor (m W : ℕ) (B : ℝ) : ℝ :=
-  margin m / ((B + 2) * ((W : ℝ) + 2))
+private noncomputable def q52 (m W : ℕ) (B : ℝ) : ℝ :=
+  q49 m / ((B + 2) * ((W : ℝ) + 2))
 
-private lemma factor_pos (m W : ℕ) {B : ℝ} (hB : 0 ≤ B) : 0 < factor m W B :=
-  div_pos (margin_pos m) (by positivity)
+private lemma q53 (m W : ℕ) {B : ℝ} (hB : 0 ≤ B) : 0 < q52 m W B :=
+  div_pos (q50 m) (by positivity)
 
-private noncomputable def place (m i W : ℕ) (B : ℝ) (p : Point) : Point :=
-  ((i : ℝ) + factor m W B * p.1, -(i : ℝ)^2 + factor m W B * (p.2 + (B + 1) * p.1))
+private noncomputable def q54 (m i W : ℕ) (B : ℝ) (p : q24) : q24 :=
+  ((i : ℝ) + q52 m W B * p.1, -(i : ℝ)^2 + q52 m W B * (p.2 + (B + 1) * p.1))
 
-private lemma place_x_iff (m i W : ℕ) {B : ℝ} (hB : 0 ≤ B) (a b : Point) :
-    (place m i W B a).1 < (place m i W B b).1 ↔ a.1 < b.1 := by
-  change (i : ℝ) + factor m W B * a.1 < (i : ℝ) + factor m W B * b.1 ↔ a.1 < b.1
-  rw [add_lt_add_iff_left, mul_lt_mul_iff_of_pos_left (factor_pos m W hB)]
+private lemma q55 (m i W : ℕ) {B : ℝ} (hB : 0 ≤ B) (a b : q24) :
+    (q54 m i W B a).1 < (q54 m i W B b).1 ↔ a.1 < b.1 := by
+  change (i : ℝ) + q52 m W B * a.1 < (i : ℝ) + q52 m W B * b.1 ↔ a.1 < b.1
+  rw [add_lt_add_iff_left, mul_lt_mul_iff_of_pos_left (q53 m W hB)]
 
-private lemma place_x_eq (m i W : ℕ) {B : ℝ} (hB : 0 ≤ B) {a b : Point}
-    (h : (place m i W B a).1 = (place m i W B b).1) : a.1 = b.1 := by
+private lemma q56 (m i W : ℕ) {B : ℝ} (hB : 0 ≤ B) {a b : q24}
+    (h : (q54 m i W B a).1 = (q54 m i W B b).1) : a.1 = b.1 := by
   by_contra hne
   rcases lt_or_gt_of_ne hne with hlt | hlt
-  · exact ((place_x_iff m i W hB a b).2 hlt).ne h
-  · exact ((place_x_iff m i W hB b a).2 hlt).ne h.symm
+  · exact ((q55 m i W hB a b).2 hlt).ne h
+  · exact ((q55 m i W hB b a).2 hlt).ne h.symm
 
-private lemma place_injective (m i W : ℕ) {B : ℝ} (hB : 0 ≤ B) :
-    Function.Injective (place m i W B) := by
+private lemma q57 (m i W : ℕ) {B : ℝ} (hB : 0 ≤ B) :
+    Function.Injective (q54 m i W B) := by
   intro a b he
-  have hx := place_x_eq m i W hB (congrArg Prod.fst he)
+  have hx := q56 m i W hB (congrArg Prod.fst he)
   have hy := congrArg Prod.snd he
-  change -(i : ℝ)^2 + factor m W B * (a.2 + (B + 1) * a.1) =
-    -(i : ℝ)^2 + factor m W B * (b.2 + (B + 1) * b.1) at hy
-  rw [add_right_inj, mul_right_inj' (factor_pos m W hB).ne', hx, add_left_inj] at hy
+  change -(i : ℝ)^2 + q52 m W B * (a.2 + (B + 1) * a.1) =
+    -(i : ℝ)^2 + q52 m W B * (b.2 + (B + 1) * b.1) at hy
+  rw [add_right_inj, mul_right_inj' (q53 m W hB).ne', hx, add_left_inj] at hy
   exact Prod.ext hx hy
 
-private lemma orient_place (m i W : ℕ) (B : ℝ) (a b c : Point) :
-    orient (place m i W B a) (place m i W B b) (place m i W B c) =
-      (factor m W B)^2 * orient a b c := by
-  unfold orient place
+private lemma q58 (m i W : ℕ) (B : ℝ) (a b c : q24) :
+    q25 (q54 m i W B a) (q54 m i W B b) (q54 m i W B c) =
+      (q52 m W B)^2 * q25 a b c := by
+  unfold q25 q54
   dsimp only
   ring
 
-private def Near (m i : ℕ) (p : Point) : Prop :=
-  (i : ℝ) ≤ p.1 ∧ p.1 ≤ (i : ℝ) + margin m ∧
-    -(i : ℝ)^2 ≤ p.2 ∧ p.2 ≤ -(i : ℝ)^2 + margin m
+private def Near (m i : ℕ) (p : q24) : Prop :=
+  (i : ℝ) ≤ p.1 ∧ p.1 ≤ (i : ℝ) + q49 m ∧
+    -(i : ℝ)^2 ≤ p.2 ∧ p.2 ≤ -(i : ℝ)^2 + q49 m
 
-private lemma place_near (m i : ℕ) {W : ℕ} {B : ℝ} (hB : 0 ≤ B)
-    {S : Finset Point} (hbox : Box W B S) {a : Point} (ha : a ∈ S) :
-    Near m i (place m i W B a) := by
-  obtain ⟨hx₀, hx, hy₀, hy⟩ := box_bounds hbox ha
+private lemma q59 (m i : ℕ) {W : ℕ} {B : ℝ} (hB : 0 ≤ B)
+    {S : Finset q24} (hbox : Box W B S) {a : q24} (ha : a ∈ S) :
+    Near m i (q54 m i W B a) := by
+  obtain ⟨hx₀, hx, hy₀, hy⟩ := q32 hbox ha
   have hW : (0 : ℝ) ≤ W := Nat.cast_nonneg W
-  let t := factor m W B
+  let t := q52 m W B
   let d := (B + 2) * ((W : ℝ) + 2)
-  have ht : 0 < t := factor_pos m W hB
+  have ht : 0 < t := q53 m W hB
   have hd : 0 < d := by dsimp [d]; positivity
-  have htd : t * d = margin m := div_mul_cancel₀ _ hd.ne'
+  have htd : t * d = q49 m := div_mul_cancel₀ _ hd.ne'
   have hxd : a.1 ≤ d := by
     dsimp [d]
     nlinarith only [hx, hW, hB, mul_nonneg hB hW]
@@ -969,55 +969,55 @@ private lemma place_near (m i : ℕ) {W : ℕ} {B : ℝ} (hB : 0 ≤ B)
   have hx₂ : 0 ≤ t * a.1 := mul_nonneg ht.le hx₀
   have hy₂ : 0 ≤ t * (a.2 + (B + 1) * a.1) := by positivity
   change (i : ℝ) ≤ (i : ℝ) + t * a.1 ∧
-    (i : ℝ) + t * a.1 ≤ (i : ℝ) + margin m ∧
+    (i : ℝ) + t * a.1 ≤ (i : ℝ) + q49 m ∧
     -(i : ℝ)^2 ≤ -(i : ℝ)^2 + t * (a.2 + (B + 1) * a.1) ∧
-    -(i : ℝ)^2 + t * (a.2 + (B + 1) * a.1) ≤ -(i : ℝ)^2 + margin m
+    -(i : ℝ)^2 + t * (a.2 + (B + 1) * a.1) ≤ -(i : ℝ)^2 + q49 m
   exact ⟨by linarith, by linarith, by linarith, by linarith⟩
 
-private noncomputable def slope (a b : Point) : ℝ := (b.2 - a.2) / (b.1 - a.1)
+private noncomputable def q60 (a b : q24) : ℝ := (b.2 - a.2) / (b.1 - a.1)
 
-private lemma orient_as_slope {a b c : Point} (hab : a.1 < b.1) (hbc : b.1 < c.1) :
-    orient a b c = (b.1 - a.1) * (c.1 - b.1) * (slope b c - slope a b) := by
-  unfold orient slope
+private lemma q61 {a b c : q24} (hab : a.1 < b.1) (hbc : b.1 < c.1) :
+    q25 a b c = (b.1 - a.1) * (c.1 - b.1) * (q60 b c - q60 a b) := by
+  unfold q25 q60
   field_simp [sub_ne_zero.mpr hab.ne', sub_ne_zero.mpr hbc.ne']
 
-private lemma orient_pos_of_slope {a b c : Point} (hab : a.1 < b.1) (hbc : b.1 < c.1)
-    (hs : slope a b < slope b c) : 0 < orient a b c := by
-  rw [orient_as_slope hab hbc]
+private lemma q62 {a b c : q24} (hab : a.1 < b.1) (hbc : b.1 < c.1)
+    (hs : q60 a b < q60 b c) : 0 < q25 a b c := by
+  rw [q61 hab hbc]
   exact mul_pos (mul_pos (sub_pos.2 hab) (sub_pos.2 hbc)) (sub_pos.2 hs)
 
-private lemma orient_neg_of_slope {a b c : Point} (hab : a.1 < b.1) (hbc : b.1 < c.1)
-    (hs : slope b c < slope a b) : orient a b c < 0 := by
-  rw [orient_as_slope hab hbc]
+private lemma q63 {a b c : q24} (hab : a.1 < b.1) (hbc : b.1 < c.1)
+    (hs : q60 b c < q60 a b) : q25 a b c < 0 := by
+  rw [q61 hab hbc]
   exact mul_neg_of_pos_of_neg (mul_pos (sub_pos.2 hab) (sub_pos.2 hbc)) (sub_neg.2 hs)
 
-private lemma placed_slope_pos (m i : ℕ) {W : ℕ} {B : ℝ} (hB : 0 ≤ B)
-    {S : Finset Point} (hbox : Box W B S) {a b : Point} (ha : a ∈ S) (hb : b ∈ S)
-    (hab : (place m i W B a).1 < (place m i W B b).1) :
-    0 < slope (place m i W B a) (place m i W B b) := by
-  have hd := (internal_gap hbox ha hb ((place_x_iff m i W hB a b).1 hab)).1
-  obtain ⟨-, -, -, ha'⟩ := box_bounds hbox ha
-  obtain ⟨-, -, hb', -⟩ := box_bounds hbox hb
+private lemma q64 (m i : ℕ) {W : ℕ} {B : ℝ} (hB : 0 ≤ B)
+    {S : Finset q24} (hbox : Box W B S) {a b : q24} (ha : a ∈ S) (hb : b ∈ S)
+    (hab : (q54 m i W B a).1 < (q54 m i W B b).1) :
+    0 < q60 (q54 m i W B a) (q54 m i W B b) := by
+  have hd := (q33 hbox ha hb ((q55 m i W hB a b).1 hab)).1
+  obtain ⟨-, -, -, ha'⟩ := q32 hbox ha
+  obtain ⟨-, -, hb', -⟩ := q32 hbox hb
   have hy : 0 < b.2 - a.2 + (B + 1) * (b.1 - a.1) := by
     have h := mul_le_mul_of_nonneg_left hd (show 0 ≤ B + 1 by positivity)
     linarith
-  have h := mul_pos (factor_pos m W hB) hy
-  unfold slope
+  have h := mul_pos (q53 m W hB) hy
+  unfold q60
   refine div_pos ?_ (sub_pos.2 hab)
-  change -(i : ℝ)^2 + factor m W B * (b.2 + (B + 1) * b.1) -
-    (-(i : ℝ)^2 + factor m W B * (a.2 + (B + 1) * a.1)) > 0
+  change -(i : ℝ)^2 + q52 m W B * (b.2 + (B + 1) * b.1) -
+    (-(i : ℝ)^2 + q52 m W B * (a.2 + (B + 1) * a.1)) > 0
   linarith only [h]
 
-private lemma cross_slope {m i j : ℕ} {a b : Point}
+private lemma q65 {m i j : ℕ} {a b : q24}
     (hij : i < j) (hjm : j ≤ m) (ha : Near m i a) (hb : Near m j b) :
-    a.1 < b.1 ∧ -(i : ℝ) - (j : ℝ) - 1 / 4 < slope a b ∧
-      slope a b < -(i : ℝ) - (j : ℝ) + 1 / 4 := by
+    a.1 < b.1 ∧ -(i : ℝ) - (j : ℝ) - 1 / 4 < q60 a b ∧
+      q60 a b < -(i : ℝ) - (j : ℝ) + 1 / 4 := by
   obtain ⟨hax₀, hax₁, hay₀, hay₁⟩ := ha
   obtain ⟨hbx₀, hbx₁, hby₀, hby₁⟩ := hb
-  let d := margin m
+  let d := q49 m
   let τ := (i : ℝ) + (j : ℝ)
-  have hd := margin_le m
-  have hd0 := (margin_pos m).le
+  have hd := q51 m
+  have hd0 := (q50 m).le
   have hgap : (i : ℝ) + 1 ≤ (j : ℝ) := by exact_mod_cast hij
   have hix : (i : ℝ) ≤ m := by exact_mod_cast (hij.le.trans hjm)
   have hjx : (j : ℝ) ≤ m := by exact_mod_cast hjm
@@ -1034,7 +1034,7 @@ private lemma cross_slope {m i j : ℕ} {a b : Point}
   have htExL := mul_le_mul_of_nonneg_left hex.1 ht₀
   have htExR := mul_le_mul_of_nonneg_left hex.2 ht₀
   have hdelta : d * (10 * (2 * (m : ℝ) + 1)) = 1 := by
-    dsimp [d, margin]
+    dsimp [d, q49]
     exact div_mul_cancel₀ _ (by positivity)
   have hErrL : -(1 : ℝ) / 10 ≤ b.2 - a.2 + τ * (b.1 - a.1) := by
     rw [heql]
@@ -1043,52 +1043,52 @@ private lemma cross_slope {m i j : ℕ} {a b : Point}
     rw [heql]
     linarith only [hdelta, htd, hey.2, htExR]
   refine ⟨sub_pos.1 hdx0, ?_, ?_⟩
-  · unfold slope
+  · unfold q60
     apply (lt_div_iff₀ hdx0).2
     dsimp [τ] at hErrL
     linarith only [hErrL, hdx]
-  · unfold slope
+  · unfold q60
     apply (div_lt_iff₀ hdx0).2
     dsimp [τ] at hErrR
     linarith only [hErrR, hdx]
 
-private lemma cross_slope_neg {m i j : ℕ} {a b : Point}
+private lemma q66 {m i j : ℕ} {a b : q24}
     (hij : i < j) (hjm : j ≤ m) (ha : Near m i a) (hb : Near m j b) :
-    slope a b < 0 := by
-  have h := (cross_slope hij hjm ha hb).2.2
+    q60 a b < 0 := by
+  have h := (q65 hij hjm ha hb).2.2
   have hj : (1 : ℝ) ≤ j := by exact_mod_cast (show 1 ≤ j by omega)
   have hi : (0 : ℝ) ≤ i := Nat.cast_nonneg i
   linarith
 
-private lemma cross_three_neg {m i j k : ℕ} {a b c : Point}
+private lemma q67 {m i j k : ℕ} {a b c : q24}
     (hij : i < j) (hjk : j < k) (hkm : k ≤ m)
     (ha : Near m i a) (hb : Near m j b) (hc : Near m k c) :
-    orient a b c < 0 := by
-  obtain ⟨hab, hl, -⟩ := cross_slope hij (hjk.le.trans hkm) ha hb
-  obtain ⟨hbc, -, hh⟩ := cross_slope hjk hkm hb hc
+    q25 a b c < 0 := by
+  obtain ⟨hab, hl, -⟩ := q65 hij (hjk.le.trans hkm) ha hb
+  obtain ⟨hbc, -, hh⟩ := q65 hjk hkm hb hc
   have hi : (i : ℝ) + 1 ≤ k := by exact_mod_cast (hij.trans hjk)
-  exact orient_neg_of_slope hab hbc (by linarith)
+  exact q63 hab hbc (by linarith)
 
 
-private structure Blocks (m : ℕ) (Q : Fin (m + 1) → Finset Point) : Prop where
+private structure Blocks (m : ℕ) (Q : Fin (m + 1) → Finset q24) : Prop where
   card : ∀ i, (Q i).card = m.choose i.val
   near : ∀ i, ∀ p ∈ Q i, Near m i.val p
-  inj : ∀ i, Set.InjOn Prod.fst (Q i : Set Point)
-  nonzero : ∀ i, ∀ ⦃a b c : Point⦄, a ∈ Q i → b ∈ Q i → c ∈ Q i → a.1 < b.1 → b.1 < c.1 →
-    orient a b c ≠ 0
-  pos : ∀ i, ∀ ⦃a b : Point⦄, a ∈ Q i → b ∈ Q i → a.1 < b.1 → 0 < slope a b
-  chain : ∀ i (up : Bool) (T : Finset Point), T ⊆ Q i → Chain up T →
+  inj : ∀ i, Set.InjOn Prod.fst (Q i : Set q24)
+  nonzero : ∀ i, ∀ ⦃a b c : q24⦄, a ∈ Q i → b ∈ Q i → c ∈ Q i → a.1 < b.1 → b.1 < c.1 →
+    q25 a b c ≠ 0
+  pos : ∀ i, ∀ ⦃a b : q24⦄, a ∈ Q i → b ∈ Q i → a.1 < b.1 → 0 < q60 a b
+  chain : ∀ i (up : Bool) (T : Finset q24), T ⊆ Q i → q26 up T →
     T.card ≤ if up then m - i.val + 1 else i.val + 1
 
-private lemma blocks_exist (m : ℕ) : ∃ Q, Blocks m Q := by
+private lemma q68 (m : ℕ) : ∃ Q, Blocks m Q := by
   classical
-  have hex (i : Fin (m + 1)) := configurations i.val (m - i.val)
+  have hex (i : Fin (m + 1)) := q43 i.val (m - i.val)
   choose B hB S hS using hex
   let W (i : Fin (m + 1)) := (i.val + (m - i.val)).choose i.val
-  let f (i : Fin (m + 1)) := place m i.val (W i) (B i)
+  let f (i : Fin (m + 1)) := q54 m i.val (W i) (B i)
   let Q (i : Fin (m + 1)) := (S i).image (f i)
-  have hf (i : Fin (m + 1)) : Function.Injective (f i) := place_injective m _ _ (hB i)
-  have hmem {i : Fin (m + 1)} {a : Point} (ha : a ∈ Q i) :
+  have hf (i : Fin (m + 1)) : Function.Injective (f i) := q57 m _ _ (hB i)
+  have hmem {i : Fin (m + 1)} {a : q24} (ha : a ∈ Q i) :
       ∃ b ∈ S i, f i b = a := Finset.mem_image.1 ha
   refine ⟨Q, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro i
@@ -1097,164 +1097,164 @@ private lemma blocks_exist (m : ℕ) : ∃ Q, Blocks m Q := by
     rw [Finset.card_image_of_injective _ (hf i), (hS i).card, hi]
   · intro i a ha
     obtain ⟨b, hb, rfl⟩ := hmem ha
-    exact place_near m _ (hB i) (hS i).box hb
+    exact q59 m _ (hB i) (hS i).box hb
   · intro i a ha b hb he
     obtain ⟨a', ha', rfl⟩ := hmem ha
     obtain ⟨b', hb', rfl⟩ := hmem hb
-    exact congrArg (f i) ((hS i).inj ha' hb' (place_x_eq m _ _ (hB i) he))
+    exact congrArg (f i) ((hS i).inj ha' hb' (q56 m _ _ (hB i) he))
   · intro i a b c ha hb hc hab hbc
     obtain ⟨a', ha', rfl⟩ := hmem ha
     obtain ⟨b', hb', rfl⟩ := hmem hb
     obtain ⟨c', hc', rfl⟩ := hmem hc
-    change orient (place m i.val (W i) (B i) a') (place m i.val (W i) (B i) b')
-      (place m i.val (W i) (B i) c') ≠ 0
-    rw [orient_place]
-    exact mul_ne_zero (pow_ne_zero _ (factor_pos m _ (hB i)).ne')
-      ((hS i).nonzero ha' hb' hc' ((place_x_iff m _ _ (hB i) _ _).1 hab)
-        ((place_x_iff m _ _ (hB i) _ _).1 hbc))
+    change q25 (q54 m i.val (W i) (B i) a') (q54 m i.val (W i) (B i) b')
+      (q54 m i.val (W i) (B i) c') ≠ 0
+    rw [q58]
+    exact mul_ne_zero (pow_ne_zero _ (q53 m _ (hB i)).ne')
+      ((hS i).nonzero ha' hb' hc' ((q55 m _ _ (hB i) _ _).1 hab)
+        ((q55 m _ _ (hB i) _ _).1 hbc))
   · intro i a b ha hb hab
     obtain ⟨a', ha', rfl⟩ := hmem ha
     obtain ⟨b', hb', rfl⟩ := hmem hb
-    exact placed_slope_pos m _ (hB i) (hS i).box ha' hb' hab
+    exact q64 m _ (hB i) (hS i).box ha' hb' hab
   · intro i up T hT ht
-    obtain ⟨Z, hZ, hcZ, hchain⟩ := image_invariant_chain (hf i) (place_x_iff m _ _ (hB i))
+    obtain ⟨Z, hZ, hcZ, hchain⟩ := q39 (hf i) (q55 m _ _ (hB i))
       up (fun a b c h => by
-        change (if up then 0 < orient (place m i.val (W i) (B i) a) (place m i.val (W i) (B i) b)
-          (place m i.val (W i) (B i) c) else orient (place m i.val (W i) (B i) a)
-          (place m i.val (W i) (B i) b) (place m i.val (W i) (B i) c) < 0) at h
-        rw [orient_place] at h
-        have hk : 0 < (factor m (W i) (B i)) ^ 2 := pow_pos (factor_pos m _ (hB i)) _
+        change (if up then 0 < q25 (q54 m i.val (W i) (B i) a) (q54 m i.val (W i) (B i) b)
+          (q54 m i.val (W i) (B i) c) else q25 (q54 m i.val (W i) (B i) a)
+          (q54 m i.val (W i) (B i) b) (q54 m i.val (W i) (B i) c) < 0) at h
+        rw [q58] at h
+        have hk : 0 < (q52 m (W i) (B i)) ^ 2 := pow_pos (q53 m _ (hB i)) _
         cases up
         · exact neg_of_mul_neg_right h hk.le
         · exact (mul_pos_iff_of_pos_left hk).1 h) hT ht
     rw [← hcZ]
     exact (hS i).chain_card up Z hZ hchain
 
-private lemma across_x {m : ℕ} {Q : Fin (m + 1) → Finset Point} (hQ : Blocks m Q)
-    {i j : Fin (m + 1)} {a b : Point} (hi : i < j) (ha : a ∈ Q i) (hb : b ∈ Q j) :
+private lemma q69 {m : ℕ} {Q : Fin (m + 1) → Finset q24} (hQ : Blocks m Q)
+    {i j : Fin (m + 1)} {a b : q24} (hi : i < j) (ha : a ∈ Q i) (hb : b ∈ Q j) :
     a.1 < b.1 :=
-  (cross_slope hi (by have := j.isLt; omega) (hQ.near i a ha) (hQ.near j b hb)).1
+  (q65 hi (by have := j.isLt; omega) (hQ.near i a ha) (hQ.near j b hb)).1
 
-private lemma across_slope {m : ℕ} {Q : Fin (m + 1) → Finset Point} (hQ : Blocks m Q)
-    {i j : Fin (m + 1)} {a b : Point} (hi : i < j) (ha : a ∈ Q i) (hb : b ∈ Q j) :
-    slope a b < 0 :=
-  cross_slope_neg hi (by have := j.isLt; omega) (hQ.near i a ha) (hQ.near j b hb)
+private lemma q70 {m : ℕ} {Q : Fin (m + 1) → Finset q24} (hQ : Blocks m Q)
+    {i j : Fin (m + 1)} {a b : q24} (hi : i < j) (ha : a ∈ Q i) (hb : b ∈ Q j) :
+    q60 a b < 0 :=
+  q66 hi (by have := j.isLt; omega) (hQ.near i a ha) (hQ.near j b hb)
 
-private lemma across_three {m : ℕ} {Q : Fin (m + 1) → Finset Point} (hQ : Blocks m Q)
-    {i j k : Fin (m + 1)} {a b c : Point}
+private lemma q71 {m : ℕ} {Q : Fin (m + 1) → Finset q24} (hQ : Blocks m Q)
+    {i j k : Fin (m + 1)} {a b c : q24}
     (hij : i < j) (hjk : j < k) (ha : a ∈ Q i) (hb : b ∈ Q j) (hc : c ∈ Q k) :
-    orient a b c < 0 :=
-  cross_three_neg hij hjk (by have := k.isLt; omega) (hQ.near i a ha) (hQ.near j b hb) (hQ.near k c hc)
+    q25 a b c < 0 :=
+  q67 hij hjk (by have := k.isLt; omega) (hQ.near i a ha) (hQ.near j b hb) (hQ.near k c hc)
 
-private lemma across_pos {m : ℕ} {Q : Fin (m + 1) → Finset Point} (hQ : Blocks m Q)
-    {i j : Fin (m + 1)} {a b c : Point}
+private lemma q72 {m : ℕ} {Q : Fin (m + 1) → Finset q24} (hQ : Blocks m Q)
+    {i j : Fin (m + 1)} {a b c : q24}
     (hij : i < j) (ha : a ∈ Q i) (hb : b ∈ Q j) (hc : c ∈ Q j) (hbc : b.1 < c.1) :
-    0 < orient a b c :=
-  orient_pos_of_slope (across_x hQ hij ha hb) hbc
-    ((across_slope hQ hij ha hb).trans (hQ.pos j hb hc hbc))
+    0 < q25 a b c :=
+  q62 (q69 hQ hij ha hb) hbc
+    ((q70 hQ hij ha hb).trans (hQ.pos j hb hc hbc))
 
-private lemma across_neg {m : ℕ} {Q : Fin (m + 1) → Finset Point} (hQ : Blocks m Q)
-    {i j : Fin (m + 1)} {a b c : Point}
+private lemma q73 {m : ℕ} {Q : Fin (m + 1) → Finset q24} (hQ : Blocks m Q)
+    {i j : Fin (m + 1)} {a b c : q24}
     (hij : i < j) (ha : a ∈ Q i) (hb : b ∈ Q i) (hc : c ∈ Q j) (hab : a.1 < b.1) :
-    orient a b c < 0 :=
-  orient_neg_of_slope hab (across_x hQ hij hb hc)
-    ((across_slope hQ hij hb hc).trans (hQ.pos i ha hb hab))
+    q25 a b c < 0 :=
+  q63 hab (q69 hQ hij hb hc)
+    ((q70 hQ hij hb hc).trans (hQ.pos i ha hb hab))
 
-private lemma one_block_convex {m : ℕ} {Q : Fin (m + 1) → Finset Point} (hQ : Blocks m Q)
-    {i : Fin (m + 1)} {T : Finset Point} (hT : T ⊆ Q i) (hne : T.Nonempty)
-    (hc : ConvexIndependent ℝ ((↑) : ↥(T : Set Point) → Point)) : T.card ≤ m + 1 := by
+private lemma q74 {m : ℕ} {Q : Fin (m + 1) → Finset q24} (hQ : Blocks m Q)
+    {i : Fin (m + 1)} {T : Finset q24} (hT : T ⊆ Q i) (hne : T.Nonempty)
+    (hc : ConvexIndependent ℝ ((↑) : ↥(T : Set q24) → q24)) : T.card ≤ m + 1 := by
   classical
   obtain ⟨z, hz, hzmin⟩ := Finset.exists_min_image T Prod.fst hne
-  let A := T.filter (LowerAt T)
-  let D := T.filter fun p => ¬ LowerAt T p
+  let A := T.filter (q47 T)
+  let D := T.filter fun p => ¬ q47 T p
   let D' := insert z D
   have hA : A ⊆ T := Finset.filter_subset _ _
   have hD : D ⊆ T := Finset.filter_subset _ _
   have hD' : D' ⊆ T := Finset.insert_subset_iff.2 ⟨hz, hD⟩
-  have hzlow : LowerAt T z := by
+  have hzlow : q47 T z := by
     intro a c ha _ hab _
     exact ((hzmin a ha).not_gt hab).elim
   have hzD : z ∉ D := fun h => (Finset.mem_filter.1 h).2 hzlow
-  have ha : Chain true A := by
+  have ha : q26 true A := by
     intro a b c ha hb hc hab hbc
     exact (Finset.mem_filter.1 hb).2 (hA ha) (hA hc) hab hbc
-  have hd : Chain false D' := by
+  have hd : q26 false D' := by
     intro a b c ha hb hcc hab hbc
-    have hn : ¬ LowerAt T b := by
+    have hn : ¬ q47 T b := by
       rcases Finset.mem_insert.1 hb with he | he
       · subst b
         exact ((hzmin a (hD' ha)).not_gt hab).elim
       · exact (Finset.mem_filter.1 he).2
-    unfold LowerAt at hn
+    unfold q47 at hn
     push Not at hn
     obtain ⟨x, y, hx, hy, hxb, hby, hxy⟩ := hn
-    have hneg : orient x b y < 0 :=
+    have hneg : q25 x b y < 0 :=
       lt_of_le_of_ne hxy (hQ.nonzero i (hT hx) (hT (hD' hb)) (hT hy) hxb hby)
-    change orient a b c < 0
+    change q25 a b c < 0
     by_contra! hp
     have hp' := lt_of_le_of_ne hp (hQ.nonzero i (hT (hD' ha)) (hT (hD' hb)) (hT (hD' hcc)) hab hbc).symm
-    exact no_opposite_chords hc hx (hD' hb) hy (hD' ha) (hD' hcc) hxb hby hab hbc hneg hp'
+    exact q46 hc hx (hD' hb) hy (hD' ha) (hD' hcc) hxb hby hab hbc hneg hp'
   have hcA : A.card ≤ m - i.val + 1 := hQ.chain i true A (hA.trans hT) ha
   have hcD : D'.card ≤ i.val + 1 := hQ.chain i false D' (hD'.trans hT) hd
-  have hsum : A.card + D.card = T.card := Finset.card_filter_add_card_filter_not (LowerAt T)
+  have hsum : A.card + D.card = T.card := Finset.card_filter_add_card_filter_not (q47 T)
   rw [show D'.card = D.card + 1 from Finset.card_insert_of_notMem hzD] at hcD
   have hi := i.isLt
   omega
 
 
-private noncomputable def assembled {m : ℕ} (Q : Fin (m + 1) → Finset Point) : Finset Point :=
+private noncomputable def q75 {m : ℕ} (Q : Fin (m + 1) → Finset q24) : Finset q24 :=
   by classical exact univ.biUnion Q
 
-private lemma mem_assembled {m : ℕ} {Q : Fin (m + 1) → Finset Point} {p : Point} :
-    p ∈ assembled Q ↔ ∃ i, p ∈ Q i := by
+private lemma q76 {m : ℕ} {Q : Fin (m + 1) → Finset q24} {p : q24} :
+    p ∈ q75 Q ↔ ∃ i, p ∈ Q i := by
   classical
-  simp [assembled, Finset.mem_biUnion]
+  simp [q75, Finset.mem_biUnion]
 
-private lemma assembled_card {m : ℕ} {Q : Fin (m + 1) → Finset Point} (hQ : Blocks m Q) :
-    (assembled Q).card = 2 ^ m := by
+private lemma q77 {m : ℕ} {Q : Fin (m + 1) → Finset q24} (hQ : Blocks m Q) :
+    (q75 Q).card = 2 ^ m := by
   classical
   have hdis : (↑(univ : Finset (Fin (m + 1))) : Set (Fin (m + 1))).PairwiseDisjoint Q := by
     intro i _ j _ hij
     apply Finset.disjoint_left.2
     intro p hp hq
     rcases lt_or_gt_of_ne hij with h | h
-    · exact (lt_irrefl _) (across_x hQ h hp hq)
-    · exact (lt_irrefl _) (across_x hQ h hq hp)
-  unfold assembled
+    · exact (lt_irrefl _) (q69 hQ h hp hq)
+    · exact (lt_irrefl _) (q69 hQ h hq hp)
+  unfold q75
   rw [Finset.card_biUnion hdis]
   simp only [hQ.card]
   rw [Fin.sum_univ_eq_sum_range, Nat.sum_range_choose]
 
-private lemma assembled_inj {m : ℕ} {Q : Fin (m + 1) → Finset Point} (hQ : Blocks m Q) :
-    Set.InjOn Prod.fst (assembled Q : Set Point) := by
+private lemma q78 {m : ℕ} {Q : Fin (m + 1) → Finset q24} (hQ : Blocks m Q) :
+    Set.InjOn Prod.fst (q75 Q : Set q24) := by
   intro a ha b hb he
-  obtain ⟨i, hi⟩ := mem_assembled.1 ha
-  obtain ⟨j, hj⟩ := mem_assembled.1 hb
+  obtain ⟨i, hi⟩ := q76.1 ha
+  obtain ⟨j, hj⟩ := q76.1 hb
   rcases lt_trichotomy i j with h | rfl | h
-  · exact ((across_x hQ h hi hj).ne he).elim
+  · exact ((q69 hQ h hi hj).ne he).elim
   · exact hQ.inj i hi hj he
-  · exact ((across_x hQ h hj hi).ne he.symm).elim
+  · exact ((q69 hQ h hj hi).ne he.symm).elim
 
-private lemma assembled_nonzero {m : ℕ} {Q : Fin (m + 1) → Finset Point} (hQ : Blocks m Q)
-    {a b c : Point} (ha : a ∈ assembled Q) (hb : b ∈ assembled Q) (hc : c ∈ assembled Q)
-    (hab : a.1 < b.1) (hbc : b.1 < c.1) : orient a b c ≠ 0 := by
-  obtain ⟨i, hi⟩ := mem_assembled.1 ha
-  obtain ⟨j, hj⟩ := mem_assembled.1 hb
-  obtain ⟨k, hk⟩ := mem_assembled.1 hc
-  have hij : i ≤ j := le_of_not_gt fun h => (across_x hQ h hj hi).not_gt hab
-  have hjk : j ≤ k := le_of_not_gt fun h => (across_x hQ h hk hj).not_gt hbc
+private lemma q79 {m : ℕ} {Q : Fin (m + 1) → Finset q24} (hQ : Blocks m Q)
+    {a b c : q24} (ha : a ∈ q75 Q) (hb : b ∈ q75 Q) (hc : c ∈ q75 Q)
+    (hab : a.1 < b.1) (hbc : b.1 < c.1) : q25 a b c ≠ 0 := by
+  obtain ⟨i, hi⟩ := q76.1 ha
+  obtain ⟨j, hj⟩ := q76.1 hb
+  obtain ⟨k, hk⟩ := q76.1 hc
+  have hij : i ≤ j := le_of_not_gt fun h => (q69 hQ h hj hi).not_gt hab
+  have hjk : j ≤ k := le_of_not_gt fun h => (q69 hQ h hk hj).not_gt hbc
   rcases eq_or_lt_of_le hij with rfl | h
   · rcases eq_or_lt_of_le hjk with rfl | h'
     · exact hQ.nonzero i hi hj hk hab hbc
-    · exact (across_neg hQ h' hi hj hk hab).ne
+    · exact (q73 hQ h' hi hj hk hab).ne
   · rcases eq_or_lt_of_le hjk with rfl | h'
-    · exact (across_pos hQ h hi hj hk hbc).ne'
-    · exact (across_three hQ h h' hi hj hk).ne
+    · exact (q72 hQ h hi hj hk hbc).ne'
+    · exact (q71 hQ h h' hi hj hk).ne
 
 /-- Earlier and later occupied blocks force the end chains and allow one point per middle block. -/
-private lemma assembled_convex_card {m : ℕ} {Q : Fin (m + 1) → Finset Point} (hQ : Blocks m Q)
-    {T : Finset Point} (hT : T ⊆ assembled Q)
-    (hconv : ConvexIndependent ℝ ((↑) : ↥(T : Set Point) → Point)) : T.card ≤ m + 1 := by
+private lemma q80 {m : ℕ} {Q : Fin (m + 1) → Finset q24} (hQ : Blocks m Q)
+    {T : Finset q24} (hT : T ⊆ q75 Q)
+    (hconv : ConvexIndependent ℝ ((↑) : ↥(T : Set q24) → q24)) : T.card ≤ m + 1 := by
   classical
   rcases T.eq_empty_or_nonempty with rfl | hne
   · simp
@@ -1263,8 +1263,8 @@ private lemma assembled_convex_card {m : ℕ} {Q : Fin (m + 1) → Finset Point}
   have hIn {i : Fin (m + 1)} (h : (B i).Nonempty) : i ∈ I :=
     Finset.mem_filter.2 ⟨Finset.mem_univ _, h⟩
   have hProp {i : Fin (m + 1)} (h : i ∈ I) : (B i).Nonempty := (Finset.mem_filter.1 h).2
-  have hLoc {p : Point} (hp : p ∈ T) : ∃ i ∈ I, p ∈ B i := by
-    obtain ⟨i, hi⟩ := mem_assembled.1 (hT hp)
+  have hLoc {p : q24} (hp : p ∈ T) : ∃ i ∈ I, p ∈ B i := by
+    obtain ⟨i, hi⟩ := q76.1 (hT hp)
     have hh : p ∈ B i := Finset.mem_inter.2 ⟨hp, hi⟩
     exact ⟨i, hIn ⟨p, hh⟩, hh⟩
   have hTne := hne
@@ -1284,42 +1284,42 @@ private lemma assembled_convex_card {m : ℕ} {Q : Fin (m + 1) → Finset Point}
       have heq : j = a := le_antisymm ((hhi hj).trans he.ge) (hlo hj)
       subst j
       exact (Finset.mem_inter.1 hmem).2
-    exact one_block_convex hQ hs hne hconv
+    exact q74 hQ hs hne hconv
   obtain ⟨p, hp⟩ := hProp ha
   obtain ⟨q, hq⟩ := hProp hb
   obtain ⟨hpT, hpQ⟩ := Finset.mem_inter.1 hp
   obtain ⟨hqT, hqQ⟩ := Finset.mem_inter.1 hq
-  have hA : Chain false (B a) := by
+  have hA : q26 false (B a) := by
     intro x y z hx hy hz hxy hyz
     obtain ⟨hxT, hxQ⟩ := Finset.mem_inter.1 hx
     obtain ⟨hyT, hyQ⟩ := Finset.mem_inter.1 hy
     obtain ⟨hzT, hzQ⟩ := Finset.mem_inter.1 hz
-    change orient x y z < 0
+    change q25 x y z < 0
     by_contra! h
     have hpos := lt_of_le_of_ne h (hQ.nonzero a hxQ hyQ hzQ hxy hyz).symm
-    exact no_opposite_chords hconv hxT hyT hqT hxT hzT hxy (across_x hQ hlt hyQ hqQ)
-      hxy hyz (across_neg hQ hlt hxQ hyQ hqQ hxy) hpos
-  have hB : Chain true (B b) := by
+    exact q46 hconv hxT hyT hqT hxT hzT hxy (q69 hQ hlt hyQ hqQ)
+      hxy hyz (q73 hQ hlt hxQ hyQ hqQ hxy) hpos
+  have hB : q26 true (B b) := by
     intro x y z hx hy hz hxy hyz
     obtain ⟨hxT, hxQ⟩ := Finset.mem_inter.1 hx
     obtain ⟨hyT, hyQ⟩ := Finset.mem_inter.1 hy
     obtain ⟨hzT, hzQ⟩ := Finset.mem_inter.1 hz
-    change 0 < orient x y z
+    change 0 < q25 x y z
     by_contra! h
     have hneg := lt_of_le_of_ne h (hQ.nonzero b hxQ hyQ hzQ hxy hyz)
-    exact no_opposite_chords hconv hxT hyT hzT hpT hzT hxy hyz (across_x hQ hlt hpQ hyQ)
-      hyz hneg (across_pos hQ hlt hpQ hyQ hzQ hyz)
+    exact q46 hconv hxT hyT hzT hpT hzT hxy hyz (q69 hQ hlt hpQ hyQ)
+      hyz hneg (q72 hQ hlt hpQ hyQ hzQ hyz)
   have hab {i : Fin (m + 1)} (hai : a < i) (hib : i < b) : (B i).card ≤ 1 := by
     refine Finset.card_le_one_iff.2 fun {x y} hx hy => ?_
     obtain ⟨hxT, hxQ⟩ := Finset.mem_inter.1 hx
     obtain ⟨hyT, hyQ⟩ := Finset.mem_inter.1 hy
     by_contra hne'
     have hneq : x.1 ≠ y.1 := fun he => hne' (hQ.inj i hxQ hyQ he)
-    have hbad {x y : Point} (hxT : x ∈ T) (hyT : y ∈ T) (hxQ : x ∈ Q i) (hyQ : y ∈ Q i)
+    have hbad {x y : q24} (hxT : x ∈ T) (hyT : y ∈ T) (hxQ : x ∈ Q i) (hyQ : y ∈ Q i)
         (hxy : x.1 < y.1) : False :=
-      no_opposite_chords hconv hpT hxT hqT hpT hyT (across_x hQ hai hpQ hxQ)
-        (across_x hQ hib hxQ hqQ) (across_x hQ hai hpQ hxQ) hxy
-        (across_three hQ hai hib hpQ hxQ hqQ) (across_pos hQ hai hpQ hxQ hyQ hxy)
+      q46 hconv hpT hxT hqT hpT hyT (q69 hQ hai hpQ hxQ)
+        (q69 hQ hib hxQ hqQ) (q69 hQ hai hpQ hxQ) hxy
+        (q71 hQ hai hib hpQ hxQ hqQ) (q72 hQ hai hpQ hxQ hyQ hxy)
     exact (lt_or_gt_of_ne hneq).elim (hbad hxT hyT hxQ hyQ) (hbad hyT hxT hyQ hxQ)
   let M := Finset.Ioo a b
   have hsub : T ⊆ (B a ∪ B b) ∪ M.biUnion B := by
@@ -1343,23 +1343,23 @@ private lemma assembled_convex_card {m : ℕ} {Q : Fin (m + 1) → Finset Point}
   have habval : a.val < b.val := hlt
   omega
 
-private lemma not_collinear_of_sorted {S : Finset Point}
-    (hex : Set.InjOn Prod.fst (S : Set Point))
-    (hdet : ∀ ⦃a b c⦄, a ∈ S → b ∈ S → c ∈ S → a.1 < b.1 → b.1 < c.1 → orient a b c ≠ 0)
-    {a b c : Point} (ha : a ∈ S) (hb : b ∈ S) (hc : c ∈ S)
-    (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c) : ¬ Collinear ℝ ({a, b, c} : Set Point) := by
+private lemma q81 {S : Finset q24}
+    (hex : Set.InjOn Prod.fst (S : Set q24))
+    (hdet : ∀ ⦃a b c⦄, a ∈ S → b ∈ S → c ∈ S → a.1 < b.1 → b.1 < c.1 → q25 a b c ≠ 0)
+    {a b c : q24} (ha : a ∈ S) (hb : b ∈ S) (hc : c ∈ S)
+    (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c) : ¬ Collinear ℝ ({a, b, c} : Set q24) := by
   have habx : a.1 ≠ b.1 := fun h => hab (hex ha hb h)
   have hacx : a.1 ≠ c.1 := fun h => hac (hex ha hc h)
   have hbcx : b.1 ≠ c.1 := fun h => hbc (hex hb hc h)
   intro h
-  have hbad {x y z : Point} (hx : x ∈ ({a, b, c} : Set Point))
-      (hy : y ∈ ({a, b, c} : Set Point)) (hz : z ∈ ({a, b, c} : Set Point))
+  have hbad {x y z : q24} (hx : x ∈ ({a, b, c} : Set q24))
+      (hy : y ∈ ({a, b, c} : Set q24)) (hz : z ∈ ({a, b, c} : Set q24))
       (hxy : x.1 < y.1) (hyz : y.1 < z.1) : False := by
-    have hsub : ({a, b, c} : Set Point) ⊆ (S : Set Point) := by
+    have hsub : ({a, b, c} : Set q24) ⊆ (S : Set q24) := by
       intro w hw
       simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hw
       rcases hw with rfl | rfl | rfl <;> assumption
-    exact (hdet (hsub hx) (hsub hy) (hsub hz) hxy hyz) (collinear_orient h hx hy hz)
+    exact (hdet (hsub hx) (hsub hy) (hsub hz) hxy hyz) (q48 h hx hy hz)
   rcases lt_or_gt_of_ne habx with h1 | h1
   · rcases lt_or_gt_of_ne hbcx with h2 | h2
     · exact hbad (by simp) (by simp) (by simp) h1 h2
@@ -1372,34 +1372,34 @@ private lemma not_collinear_of_sorted {S : Finset Point}
     · exact hbad (by simp) (by simp) (by simp) h2 h3
     · exact hbad (by simp) (by simp) (by simp) h2 h1
 
-private noncomputable def coords : ℝ² ≃ₗ[ℝ] Point :=
+private noncomputable def q82 : ℝ² ≃ₗ[ℝ] q24 :=
   (EuclideanSpace.equiv (Fin 2) ℝ).toLinearEquiv.trans (LinearEquiv.piFinTwo ℝ (fun _ => ℝ))
 
 theorem witness (m : ℕ) :
     ∃ X : Finset ℝ², X.card = 2 ^ m ∧ NonTrilinear (X : Set ℝ²) ∧
       ∀ Y ⊆ X, ConvexIndep (Y : Set ℝ²) → Y.card ≤ m + 1 := by
   classical
-  obtain ⟨Q, hQ⟩ := blocks_exist m
-  let S := assembled Q
-  let e := coords
+  obtain ⟨Q, hQ⟩ := q68 m
+  let S := q75 Q
+  let e := q82
   let X := S.image e.symm
   have hXcard : X.card = 2 ^ m := by
-    rw [Finset.card_image_of_injective _ e.symm.injective, assembled_card hQ]
+    rw [Finset.card_image_of_injective _ e.symm.injective, q77 hQ]
   have hInv {x : ℝ²} (hx : x ∈ X) : e x ∈ S := by
     obtain ⟨p, hp, rfl⟩ := Finset.mem_image.1 hx
     simpa using hp
   refine ⟨X, hXcard, ?_, ?_⟩
   · intro a ha b hb c hc hab hbc hac
-    have htri := not_collinear_of_sorted (assembled_inj hQ)
-      (fun {x y z} hx hy hz hxy hyz => assembled_nonzero hQ hx hy hz hxy hyz)
+    have htri := q81 (q78 hQ)
+      (fun {x y z} hx hy hz hxy hyz => q79 hQ hx hy hz hxy hyz)
       (hInv ha) (hInv hb) (hInv hc)
       (fun he => hab (e.injective he)) (fun he => hac (e.injective he)) (fun he => hbc (e.injective he))
     apply affineIndependent_iff_not_collinear_set.1
     apply AffineIndependent.of_comp e.toAffineMap
-    have hvec : (e : ℝ² → Point) ∘ ![a, b, c] = ![e a, e b, e c] := by
+    have hvec : (e : ℝ² → q24) ∘ ![a, b, c] = ![e a, e b, e c] := by
       funext i
       fin_cases i <;> rfl
-    change AffineIndependent ℝ ((e : ℝ² → Point) ∘ ![a, b, c])
+    change AffineIndependent ℝ ((e : ℝ² → q24) ∘ ![a, b, c])
     rw [hvec]
     exact affineIndependent_iff_not_collinear_set.2 htri
   · intro Y hY hc
@@ -1408,21 +1408,21 @@ theorem witness (m : ℕ) :
       intro p hp
       obtain ⟨q, hq, rfl⟩ := Finset.mem_image.1 hp
       exact hInv (hY hq)
-    have hTc : ConvexIndependent ℝ ((↑) : ↥(T : Set Point) → Point) := by
+    have hTc : ConvexIndependent ℝ ((↑) : ↥(T : Set q24) → q24) := by
       rw [convexIndependent_set_iff_notMem_convexHull_sdiff]
       intro p hp hpHull
       obtain ⟨q, hq, rfl⟩ := Finset.mem_image.1 hp
       apply hc q hq
-      have himage : e.symm '' ((T : Set Point) \ {e q}) ⊆ (Y : Set ℝ²) \ {q} := by
+      have himage : e.symm '' ((T : Set q24) \ {e q}) ⊆ (Y : Set ℝ²) \ {q} := by
         rintro _ ⟨u, hu, rfl⟩
         obtain ⟨v, hv, rfl⟩ := Finset.mem_image.1 hu.1
         refine ⟨by simpa using hv, ?_⟩
         simpa using show e v ≠ e q from hu.2
       apply convexHull_mono himage
-      change q ∈ convexHull ℝ (e.symm.toLinearMap '' ((T : Set Point) \ {e q}))
+      change q ∈ convexHull ℝ (e.symm.toLinearMap '' ((T : Set q24) \ {e q}))
       rw [← e.symm.toLinearMap.image_convexHull]
       exact ⟨e q, hpHull, e.symm_apply_apply q⟩
-    have h := assembled_convex_card hQ hT hTc
+    have h := q80 hQ hT hTc
     change (Y.image e).card ≤ _ at h
     rwa [Finset.card_image_of_injective _ e.injective] at h
 
@@ -1432,26 +1432,26 @@ open Finset EuclideanGeometry Erdos838
 open scoped Classical BigOperators
 namespace Count838
 noncomputable def fam (P : Finset ℝ²) := P.powerset.filter fun (S : Finset ℝ²) => ConvexIndep (S : Set ℝ²)
-lemma count_eq (P : Finset ℝ²) : numConvexSubsets P = (fam P).card := by
+lemma q83 (P : Finset ℝ²) : numConvexSubsets P = (fam P).card := by
   unfold numConvexSubsets
   have he : {S : Finset ℝ² | S ⊆ P ∧ ConvexIndep (S : Set ℝ²)} = ↑(fam P) := by
     ext; simp [fam]
   rw [he, Set.ncard_coe_finset]
 
-lemma gen_mono {P Q : Finset ℝ²} (h : Q ⊆ P) (hg : NonTrilinear (P : Set ℝ²)) :
+lemma q84 {P Q : Finset ℝ²} (h : Q ⊆ P) (hg : NonTrilinear (P : Set ℝ²)) :
     NonTrilinear (Q : Set ℝ²) := by
   intro a ha b hb c hc hab hbc hac
   exact hg (h ha) (h hb) (h hc) hab hbc hac
 
-lemma witness_n (n : ℕ) : ∃ P : Finset ℝ², P.card = n ∧ NonTrilinear (P : Set ℝ²) ∧
+lemma q85 (n : ℕ) : ∃ P : Finset ℝ², P.card = n ∧ NonTrilinear (P : Set ℝ²) ∧
     ∀ Y ⊆ P, ConvexIndep (Y : Set ℝ²) → Y.card ≤ Nat.log 2 n + 2 := by
   obtain ⟨X,hX,hg,hc⟩ := ErdosSzekeresLower.witness (Nat.log 2 n + 1)
   obtain ⟨P,hP,hN⟩ := Finset.exists_subset_card_eq (s := X)
     (hX ▸ (Nat.lt_pow_succ_log_self (by decide : 1 < 2) n).le)
-  exact ⟨P,hN,gen_mono hP hg,fun Y hY => hc Y (hY.trans hP)⟩
+  exact ⟨P,hN,q84 hP hg,fun Y hY => hc Y (hY.trans hP)⟩
 
 lemma log_upper_nat (n : ℕ) (hn : 2 ≤ n) : f n ≤ n ^ (Nat.log 2 n + 5) := by
-  obtain ⟨P,hP,hg,hc⟩ := witness_n n
+  obtain ⟨P,hP,hg,hc⟩ := q85 n
   let m := Nat.log 2 n + 2
   have hsub : fam P ⊆ (range (m+1)).biUnion (fun j => P.powersetCard j) := by
     intro S hs
@@ -1464,7 +1464,7 @@ lemma log_upper_nat (n : ℕ) (hn : 2 ≤ n) : f n ≤ n ^ (Nat.log 2 n + 5) := 
     dsimp [m]; nlinarith [show 4 ≤ n*n by nlinarith, Nat.mul_le_mul_left n (show 4 ≤ n*n by nlinarith)]
   calc
     f n ≤ numConvexSubsets P := f_le hP hg
-    _ = (fam P).card := count_eq _
+    _ = (fam P).card := q83 _
     _ ≤ _ := card_le_card hsub
     _ ≤ ∑ j ∈ range (m+1), (P.powersetCard j).card := card_biUnion_le
     _ ≤ ∑ _j ∈ range (m+1), n^m := by
@@ -1475,16 +1475,16 @@ lemma log_upper_nat (n : ℕ) (hn : 2 ≤ n) : f n ≤ n ^ (Nat.log 2 n + 5) := 
     _ ≤ n^3*n^m := Nat.mul_le_mul_right _ hlo
     _ = _ := by rw [← pow_add]; congr 1; dsimp [m]; omega
 
-lemma count_two (P : Finset ℝ²) (hn : 2 ≤ P.card) : 2 ≤ numConvexSubsets P := by
+lemma q86 (P : Finset ℝ²) (hn : 2 ≤ P.card) : 2 ≤ numConvexSubsets P := by
   obtain ⟨a,ha⟩ := card_pos.mp (by omega : 0 < P.card)
-  rw [count_eq]
+  rw [q83]
   have hs : ({∅, {a}} : Finset (Finset ℝ²)) ⊆ fam P := by
     intro S hS
     simp only [mem_insert, mem_singleton] at hS
     rcases hS with rfl | rfl <;> simp [fam, ConvexIndep, ha]
   simpa using card_le_card hs
 
-lemma lower_count (P : Finset ℝ²) (hg : NonTrilinear (P : Set ℝ²)) (k : ℕ) (hk : 3 ≤ k)
+lemma q87 (P : Finset ℝ²) (hg : NonTrilinear (P : Set ℝ²)) (k : ℕ) (hk : 3 ≤ k)
     (M : ℕ) (hM : M = (2*k-4).choose (k-2) + 1) (hkm : k ≤ M) (hmn : M ≤ P.card) :
     P.card.choose k ≤ numConvexSubsets P * M.choose k := by
   let G := (fam P).filter fun S => S.card = k
@@ -1492,7 +1492,7 @@ lemma lower_count (P : Finset ℝ²) (hg : NonTrilinear (P : Set ℝ²)) (k : �
   have hcov : P.powersetCard M ⊆ G.biUnion C := by
     intro T hT
     obtain ⟨hTP,hcard⟩ := mem_powersetCard.mp hT
-    obtain ⟨S,hSk,hST,hSc⟩ := ErdosSzekeresUpper.upper_mem k hk T (hcard.trans hM) (gen_mono hTP hg)
+    obtain ⟨S,hSk,hST,hSc⟩ := ErdosSzekeresUpper.upper_mem k hk T (hcard.trans hM) (q84 hTP hg)
     have hST' : S ⊆ T := hST
     apply mem_biUnion.mpr
     refine ⟨S, ?_, mem_image.mpr ⟨T \ S, ?_, ?_⟩⟩
@@ -1509,7 +1509,7 @@ lemma lower_count (P : Finset ℝ²) (hg : NonTrilinear (P : Set ℝ²)) (k : �
       have hs' := mem_powerset.mp (mem_filter.mp hs).1
       exact card_image_le.trans (by rw [card_powersetCard,card_sdiff_of_subset hs',hk'])
     _ ≤ _ := by simp only [sum_const,nsmul_eq_mul]; exact Nat.mul_le_mul_right _ (card_filter_le ..)
-  rw [count_eq]
+  rw [q83]
   refine Nat.le_of_mul_le_mul_right ?_ (show 0 < (P.card-k).choose (M-k) from Nat.choose_pos (by omega))
   rw [← Nat.choose_mul hkm]
   calc
@@ -1519,7 +1519,7 @@ lemma lower_count (P : Finset ℝ²) (hg : NonTrilinear (P : Set ℝ²)) (k : �
 lemma big_lower {n k : ℕ} (hk : 3 ≤ k) (hn : 2^(4*k) ≤ n) :
     2 ^ (k*k) ≤ f n := by
   let M := (2*k-4).choose (k-2) + 1
-  obtain ⟨X,hX,hgX,_⟩ := witness_n M
+  obtain ⟨X,hX,hgX,_⟩ := q85 M
   obtain ⟨Y,hY,hYX,_⟩ := ErdosSzekeresUpper.upper_mem k hk X hX hgX
   have hkm : k ≤ M := hY ▸ hX ▸ Finset.card_le_card (show Y ⊆ X from hYX)
   have hM : M ≤ 2^(2*k) := by
@@ -1536,12 +1536,12 @@ lemma big_lower {n k : ℕ} (hk : 3 ≤ k) (hn : 2^(4*k) ≤ n) :
     _ ≤ n := hn
   have hmn : M ≤ n := by
     have := Nat.le_mul_of_pos_left M (Nat.two_pow_pos k); omega
-  obtain ⟨P,hP,hg,_⟩ := witness_n n
+  obtain ⟨P,hP,hg,_⟩ := q85 n
   obtain ⟨Q,hQ,hgQ,hmin⟩ : ∃ Q : Finset ℝ², Q.card = n ∧ NonTrilinear (Q : Set ℝ²) ∧
       numConvexSubsets Q = f n :=
     Nat.sInf_mem (s := {m : ℕ | ∃ Q : Finset ℝ², Q.card = n ∧ NonTrilinear (Q : Set ℝ²) ∧ numConvexSubsets Q = m})
       ⟨_, P,hP,hg,rfl⟩
-  have hc := lower_count Q hgQ k hk M rfl hkm (hQ ▸ hmn)
+  have hc := q87 Q hgQ k hk M rfl hkm (hQ ▸ hmn)
   rw [hQ,hmin] at hc
   have hh : k.factorial * (2^(k*k) * M.choose k) ≤ k.factorial * n.choose k := calc
     _ = 2^(k*k) * (M.descFactorial k) := by rw [Nat.descFactorial_eq_factorial_mul_choose]; ring
@@ -1553,10 +1553,10 @@ lemma big_lower {n k : ℕ} (hk : 3 ≤ k) (hn : 2^(4*k) ≤ n) :
   exact Nat.le_of_mul_le_mul_right ((Nat.le_of_mul_le_mul_left hh (Nat.factorial_pos k)).trans hc) (Nat.choose_pos hkm)
 
 lemma small_lower (n : ℕ) (hn : 2 ≤ n) : 2 ≤ f n := by
-  obtain ⟨P,hP,hg,_⟩ := witness_n n
+  obtain ⟨P,hP,hg,_⟩ := q85 n
   obtain ⟨Q,hQ,_,hmin⟩ : ∃ Q : Finset ℝ², Q.card = n ∧ NonTrilinear (Q : Set ℝ²) ∧ numConvexSubsets Q = f n :=
     Nat.sInf_mem (s := {m : ℕ | ∃ Q : Finset ℝ², Q.card = n ∧ NonTrilinear (Q : Set ℝ²) ∧ numConvexSubsets Q = m}) ⟨_,P,hP,hg,rfl⟩
-  rw [← hmin]; exact count_two Q (hQ ▸ hn)
+  rw [← hmin]; exact q86 Q (hQ ▸ hn)
 end Count838
 
 theorem OMA.solution : type_of% @Erdos838.erdos_838.variants.erdos_bounds := by

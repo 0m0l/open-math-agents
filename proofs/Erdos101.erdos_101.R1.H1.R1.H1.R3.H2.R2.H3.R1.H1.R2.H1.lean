@@ -1,5 +1,6 @@
 import OMAReductions.R_Erdos101_erdos_101_R1_H1_R1_H1_R3_H2_R2_H3_R1_H1_R2
 import Mathlib.Algebra.Order.Chebyshev
+open Finset
 
 /-! Ordered grid counts for a bipartite line incidence relation. -/
 
@@ -12,14 +13,14 @@ lemma count_columns {α β : Type*} (s : Finset α) (t : Finset β) (r : α → 
     [∀ x y, Decidable (r x y)] :
     (((s ×ˢ t).filter (fun p => r p.1 p.2)).card : ℝ) =
       ∑ y ∈ t, ((s.filter (fun x => r x y)).card : ℝ) := by
-  rw [Finset.natCast_card_filter, Finset.sum_product_right]
+  rw [natCast_card_filter, sum_product_right]
   simp
 
 lemma count_rows {α β : Type*} (s : Finset α) (t : Finset β) (r : α → β → Prop)
     [∀ x y, Decidable (r x y)] :
     (((s ×ˢ t).filter (fun p => r p.1 p.2)).card : ℝ) =
       ∑ x ∈ s, ((t.filter (fun y => r x y)).card : ℝ) := by
-  rw [Finset.natCast_card_filter, Finset.sum_product]
+  rw [natCast_card_filter, sum_product]
   simp
 
 lemma double_left {α β : Type*} (s : Finset α) (t : Finset β) (r : α → β → Prop)
@@ -29,8 +30,8 @@ lemma double_left {α β : Type*} (s : Finset α) (t : Finset β) (r : α → β
   rw [count_columns s t r, count_columns (s ×ˢ s) t (fun p y => r p.1 y ∧ r p.2 y)]
   have hp (y : β) : (s ×ˢ s).filter (fun z => r z.1 y ∧ r z.2 y) =
       s.filter (fun x => r x y) ×ˢ s.filter (fun x => r x y) :=
-    Finset.filter_product (fun x => r x y) (fun x => r x y)
-  simpa only [hp, Finset.card_product, Nat.cast_mul, sq] using
+    filter_product (fun x => r x y) (fun x => r x y)
+  simpa only [hp, card_product, Nat.cast_mul, sq] using
     (sq_sum_le_card_mul_sum_sq (s := t) (f := fun y => ((s.filter (fun x => r x y)).card : ℝ)))
 
 lemma double_right {α β : Type*} (s : Finset α) (t : Finset β) (r : α → β → Prop)
@@ -38,7 +39,7 @@ lemma double_right {α β : Type*} (s : Finset α) (t : Finset β) (r : α → �
     (((s ×ˢ t).filter (fun p => r p.1 p.2)).card : ℝ) ^ 2 ≤
       s.card * (((s ×ˢ (t ×ˢ t)).filter (fun z => r z.1 z.2.1 ∧ r z.1 z.2.2)).card : ℝ) := by
   rw [count_rows s t r, count_rows s (t ×ˢ t) (fun x p => r x p.1 ∧ r x p.2)]
-  simpa only [Finset.filter_product, Finset.card_product, Nat.cast_mul, sq] using
+  simpa only [filter_product, card_product, Nat.cast_mul, sq] using
     (sq_sum_le_card_mul_sum_sq (s := s) (f := fun x => ((t.filter (fun y => r x y)).card : ℝ)))
 
 lemma diagonal_loss {α β : Type*} [DecidableEq α] [DecidableEq β] (s : Finset α) (t : Finset β)
@@ -50,19 +51,19 @@ lemma diagonal_loss {α β : Type*} [DecidableEq α] [DecidableEq β] (s : Finse
   let b := (s ×ˢ s) ×ˢ t.diag
   have hsub : g ⊆ (k ∪ a) ∪ b := by
     intro z hz
-    obtain ⟨hx, hy⟩ := Finset.mem_product.mp (hg hz)
+    obtain ⟨hx, hy⟩ := mem_product.mp (hg hz)
     by_cases h₁ : z.1.1 = z.1.2
-    · exact Finset.mem_union_left _ (Finset.mem_union_right _ (Finset.mem_product.mpr
-        ⟨Finset.mem_diag.mpr ⟨(Finset.mem_product.mp hx).1, h₁⟩, hy⟩))
+    · exact mem_union_left _ (mem_union_right _ (mem_product.mpr
+        ⟨mem_diag.mpr ⟨(mem_product.mp hx).1, h₁⟩, hy⟩))
     by_cases h₂ : z.2.1 = z.2.2
-    · exact Finset.mem_union_right _ (Finset.mem_product.mpr
-        ⟨hx, Finset.mem_diag.mpr ⟨(Finset.mem_product.mp hy).1, h₂⟩⟩)
-    exact Finset.mem_union_left _ (Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨hz, h₁, h₂⟩))
+    · exact mem_union_right _ (mem_product.mpr
+        ⟨hx, mem_diag.mpr ⟨(mem_product.mp hy).1, h₂⟩⟩)
+    exact mem_union_left _ (mem_union_left _ (mem_filter.mpr ⟨hz, h₁, h₂⟩))
   calc
-    g.card ≤ ((k ∪ a) ∪ b).card := Finset.card_le_card hsub
-    _ ≤ (k ∪ a).card + b.card := Finset.card_union_le _ _
-    _ ≤ k.card + a.card + b.card := Nat.add_le_add_right (Finset.card_union_le _ _) _
-    _ = _ := by simp only [a, b, Finset.card_product, Finset.diag_card, k]
+    g.card ≤ ((k ∪ a) ∪ b).card := card_le_card hsub
+    _ ≤ (k ∪ a).card + b.card := card_union_le _ _
+    _ ≤ k.card + a.card + b.card := Nat.add_le_add_right (card_union_le _ _) _
+    _ = _ := by simp only [a, b, card_product, diag_card, k]
 
 lemma grid_estimate {r n x y e t g k : ℝ}
     (hr : 0 < r) (hn : 0 < n) (hx : 0 ≤ x) (ht : 0 ≤ t) (hg : 0 ≤ g)
@@ -100,17 +101,17 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R1_H1_R1_H1_R3_H2_R2_H3_R1_H1_R2
   let r : ℝ² → ℝ² → Prop := fun x y => line[ℝ, x, y] ∈ A
   let E := (X ×ˢ Y).filter (fun p => r p.1 p.2)
   have hlines : A.card ≤ E.card := by
-    apply Finset.card_le_card_of_surjOn (fun p : ℝ² × ℝ² => line[ℝ, p.1, p.2])
+    apply card_le_card_of_surjOn (fun p : ℝ² × ℝ² => line[ℝ, p.1, p.2])
     intro L hL
     obtain ⟨⟨x, hx⟩, ⟨y, hy⟩⟩ := hmeet L hL
-    obtain ⟨hxX, hxL⟩ := Finset.mem_filter.mp hx
-    obtain ⟨hyY, hyL⟩ := Finset.mem_filter.mp hy
-    have hxy : x ≠ y := fun h => Finset.disjoint_left.mp hd hxX (h ▸ hyY)
+    obtain ⟨hxX, hxL⟩ := mem_filter.mp hx
+    obtain ⟨hyY, hyL⟩ := mem_filter.mp hy
+    have hxy : x ≠ y := fun h => disjoint_left.mp hd hxX (h ▸ hyY)
     obtain ⟨a, b, hab⟩ := hspan L hL
     have heq : line[ℝ, x, y] = L := by
       rw [hab] at hxL hyL ⊢
       exact affineSpan_pair_eq_of_mem_of_mem_of_ne hxL hyL hxy
-    refine ⟨(x, y), Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨hxX, hyY⟩, ?_⟩, heq⟩
+    refine ⟨(x, y), mem_filter.mpr ⟨mem_product.mpr ⟨hxX, hyY⟩, ?_⟩, heq⟩
     change line[ℝ, x, y] ∈ A
     rwa [heq]
   let c := fun (p : ℝ² × ℝ²) (y : ℝ²) => r p.1 y ∧ r p.2 y
@@ -119,12 +120,12 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R1_H1_R1_H1_R3_H2_R2_H3_R1_H1_R2
   let K := G.filter (fun z => z.1.1 ≠ z.1.2 ∧ z.2.1 ≠ z.2.2)
   have h₁ : (E.card : ℝ) ^ 2 ≤ Y.card * (T.card : ℝ) := GridCount.double_left X Y r
   have h₂ : (T.card : ℝ) ^ 2 ≤ (X.card : ℝ) ^ 2 * G.card := by
-    simpa only [Finset.card_product, Nat.cast_mul, sq] using GridCount.double_right (X ×ˢ X) Y c
-  have hXcard := Finset.card_le_card hX
-  have hYcard := Finset.card_le_card hY
+    simpa only [card_product, Nat.cast_mul, sq] using GridCount.double_right (X ×ˢ X) Y c
+  have hXcard := card_le_card hX
+  have hYcard := card_le_card hY
   have hloss : G.card ≤ K.card + 2 * W.card ^ 3 := calc
     G.card ≤ K.card + X.card * (Y.card * Y.card) + (X.card * X.card) * Y.card :=
-      GridCount.diagonal_loss X Y G (Finset.filter_subset _ _)
+      GridCount.diagonal_loss X Y G (filter_subset _ _)
     _ ≤ K.card + W.card * (W.card * W.card) + (W.card * W.card) * W.card := by gcongr
     _ = _ := by ring
   have hn : 1 / ρ ^ 4 < (W.card : ℝ) := hN.trans_le (by exact_mod_cast hW)
@@ -138,12 +139,12 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R1_H1_R1_H1_R3_H2_R2_H3_R1_H1_R2
     rintro ⟨⟨x, x'⟩, y, y'⟩ ⟨⟨u, u'⟩, v, v'⟩ h
     simpa [f, and_assoc] using h
   refine ⟨K.image f, ?_, ?_⟩
-  · rwa [Finset.card_image_of_injective _ hf]
+  · rwa [card_image_of_injective _ hf]
   · intro q hq
-    obtain ⟨z, hz, rfl⟩ := Finset.mem_image.mp hq
-    obtain ⟨hzG, hxne, hyne⟩ := Finset.mem_filter.mp hz
-    obtain ⟨hzprod, ⟨h11, h21⟩, h12, h22⟩ := Finset.mem_filter.mp hzG
-    obtain ⟨hx, hy⟩ := Finset.mem_product.mp hzprod
-    obtain ⟨hx₁, hx₂⟩ := Finset.mem_product.mp hx
-    obtain ⟨hy₁, hy₂⟩ := Finset.mem_product.mp hy
+    obtain ⟨z, hz, rfl⟩ := mem_image.mp hq
+    obtain ⟨hzG, hxne, hyne⟩ := mem_filter.mp hz
+    obtain ⟨hzprod, ⟨h11, h21⟩, h12, h22⟩ := mem_filter.mp hzG
+    obtain ⟨hx, hy⟩ := mem_product.mp hzprod
+    obtain ⟨hx₁, hx₂⟩ := mem_product.mp hx
+    obtain ⟨hy₁, hy₂⟩ := mem_product.mp hy
     exact ⟨hx₁, hx₂, hxne, hy₁, hy₂, hyne, h11, h12, h21, h22⟩

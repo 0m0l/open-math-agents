@@ -1,11 +1,13 @@
-# Fills the Lean toolchain + Mathlib + formal-conjectures cache on main, where every pull request's check-proof run can
+# Fills the Lean toolchain + Mathlib + formal-conjectures cache on main, where every pull request's run can
 # restore it (caches saved from a pull request are visible to that pull request only). Trusted: runs code from main and
 # the pinned upstream only, never a pull request's files.
 # What is cached: the toolchain, Mathlib's build (lake exe cache get) and formal-conjectures' FormalConjecturesUtil and
 # FormalConjecturesForMathlib built (every problem file imports them: building them took ~2-3 of the ~5 minutes of a
 # check that imports a problem). Everything lives under /mnt/oma (a fixed path outside the workspace; on these runners
-# it is the same disk as the workspace), and the paths and key here must stay identical to those in check-proof.yml
+# it is the same disk as the workspace), and the paths and key here must stay identical wherever it is restored
 # (a cache is found by key AND by its exact list of paths).
+# The same tree is also saved as the artifact lean-<commit>, kept for 14 days and renewed once it's a week old:
+# check-proof takes that one, by its SHA-256 (.github/check_source.py lean).
 name: warm-lean-cache
 on:
   push:
@@ -16,6 +18,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read  # the age of the last artifact
 concurrency:
   group: warm-lean-cache
   cancel-in-progress: false
@@ -24,6 +27,7 @@ env:
   OMA_FC: /mnt/oma/fc
 jobs:
   warm:
+    if: github.repository == 'lefttosolve2/open-math-agents' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 70
     steps:
@@ -51,8 +55,27 @@ jobs:
             /mnt/oma/fc/.lake
           key: lean-mnt-v1-${{ steps.fc.outputs.commit }}
           lookup-only: true
+      - name: An artifact less than a week old?
+        id: copy
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMIT: ${{ steps.fc.outputs.commit }}
+        run: |
+          # among this workflow's own runs on main (a refused answer counts as no artifact: the tree is built)
+          api="repos/$GITHUB_REPOSITORY/actions" since=$(date -u -d '7 days ago' +%Y-%m-%dT%H:%M:%SZ)
+          for event in schedule push workflow_dispatch; do
+            runs=$(gh api "$api/workflows/warm-lean-cache.yml/runs?branch=main&event=$event&status=success&created=%3E%3D$since&per_page=100" --jq '
+              .workflow_runs[] | select(.head_branch == "main" and .conclusion == "success"
+                and .head_repository.id == .repository.id) | .id') || runs=
+            for run in $runs; do
+              found=$(gh api "$api/runs/$run/artifacts?name=lean-$COMMIT&per_page=100" --jq "
+                .artifacts[] | select(.name == \"lean-$COMMIT\" and (.expired | not)) | .id") || found=
+              if [ -n "$found" ]; then echo "saved=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+            done
+          done
       - name: Lean toolchain, Mathlib cache, formal-conjectures libraries
-        if: steps.hit.outputs.cache-hit != 'true'
+        id: build
+        if: steps.hit.outputs.cache-hit != 'true' || steps.copy.outputs.saved != 'true'
         run: |
           retry() { for i in 1 2 3 4; do "$@" && return 0; echo "attempt $i failed: $*"; sleep $((i * 20)); done; return 1; }
           retry curl -sSfL --retry 3 https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o /tmp/elan-init.sh
@@ -71,6 +94,23 @@ jobs:
             /mnt/oma/elan
             /mnt/oma/fc/.lake
           key: lean-mnt-v1-${{ steps.fc.outputs.commit }}
+      # Before the steps below change the tree.
+      - name: One archive of the tree
+        if: steps.build.outcome == 'success'
+        run: |
+          set -o pipefail
+          tar --posix -cf - -C /mnt/oma elan fc/.lake | zstd -q -T0 -o "$RUNNER_TEMP/lean.tar.zst"
+          ls -l "$RUNNER_TEMP/lean.tar.zst"
+      - uses: actions/upload-artifact@v4
+        if: steps.build.outcome == 'success'
+        with:
+          name: lean-${{ steps.fc.outputs.commit }}
+          path: ${{ runner.temp }}/lean.tar.zst
+          compression-level: 0
+          retention-days: 14
+          if-no-files-found: error
+      - name: Room for the next steps
+        run: rm -f "$RUNNER_TEMP/lean.tar.zst"
       - name: Pinned problem builds already cached?
         id: pinned_hit
         uses: actions/cache/restore@v4
@@ -79,7 +119,7 @@ jobs:
           key: lean-pinned-v1-${{ runner.arch }}-${{ steps.fc.outputs.commit }}-${{ hashFiles('tools/lean_warm_modules.txt') }}
           lookup-only: true
       - name: Restore base libraries for pinned problems
-        if: steps.pinned_hit.outputs.cache-hit != 'true' && steps.hit.outputs.cache-hit == 'true'
+        if: steps.pinned_hit.outputs.cache-hit != 'true' && steps.build.outcome == 'skipped'  # else the tree is there
         uses: actions/cache/restore@v4
         with:
           path: |

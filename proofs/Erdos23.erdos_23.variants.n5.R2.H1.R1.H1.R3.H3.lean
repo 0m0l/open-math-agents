@@ -40,8 +40,6 @@ noncomputable def label (G : SimpleGraph V) (ex : Fin 3 → V) (g : V → Fin 5)
   exact if h : ∃ x, a=ex x then .inr h.choose
     else .inl (g a, fun x => decide (G.Adj (ex x) a))
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 theorem label_exception (G : SimpleGraph V) (ex : Fin 3 → V)
     (inj : Function.Injective ex) (g : V → Fin 5) (x : Fin 3) :
     label G ex g (ex x)=.inr x := by
@@ -50,8 +48,6 @@ theorem label_exception (G : SimpleGraph V) (ex : Fin 3 → V)
   have hc : h.choose=x := (inj h.choose_spec).symm
   simp [label,h,hc]
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 theorem label_exception_iff (G : SimpleGraph V) (ex : Fin 3 → V)
     (inj : Function.Injective ex) (g : V → Fin 5) (a : V) (x : Fin 3) :
     label G ex g a=.inr x ↔ a=ex x := by
@@ -65,8 +61,6 @@ theorem label_exception_iff (G : SimpleGraph V) (ex : Fin 3 → V)
   · rintro rfl
     exact label_exception G ex inj g x
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 theorem label_regular (G : SimpleGraph V) (ex : Fin 3 → V) (g : V → Fin 5)
     (a : V) (u : Regular) (h : label G ex g a=.inl u) :
     (¬∃ x,a=ex x) ∧ g a=u.1 ∧ ∀ x, G.Adj (ex x) a ↔ u.2 x=true := by
@@ -81,8 +75,6 @@ theorem label_regular (G : SimpleGraph V) (ex : Fin 3 → V) (g : V → Fin 5)
     rw [←hm]
     simp
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 theorem label_valid (G : SimpleGraph V) (ex : Fin 3 → V) (g : V → Fin 5)
     (v : Fin 5 → V) (t : Fin 3 → Fin 5)
     (tri : ∀ a b c, G.Adj a b → G.Adj a c → G.Adj b c → False)
@@ -103,8 +95,6 @@ theorem label_valid (G : SimpleGraph V) (ex : Fin 3 → V) (g : V → Fin 5)
   · rintro ⟨hp,hr⟩
     exact tri _ _ _ ((exedge 0 2).mpr (by decide)) (edge 0 hp) (edge 2 hr)
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 theorem label_hom (G : SimpleGraph V) (ex : Fin 3 → V)
     (inj : Function.Injective ex) (g : V → Fin 5)
     (v : Fin 5 → V) (t : Fin 3 → Fin 5)
@@ -146,19 +136,11 @@ theorem label_hom (G : SimpleGraph V) (ex : Fin 3 → V)
       subst b
       exact (exedge x y).mp hab
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 def near_irrefl : ∀ i : Fin 5, ¬Near i i := by decide +kernel
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 def near_cycle_center : ∀ a i : Fin 5, Near a (i+1) → Near a (i+4) → a=i := by
   decide +kernel
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 def cycle_arithmetic : ∀ i : Fin 5, (i+4)+1=i ∧ i+1≠i+4 := by decide +kernel
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 theorem cycle_regular (G : SimpleGraph V) (ex : Fin 3 → V) (v : Fin 5 → V)
     (t : Fin 3 → Fin 5) (cyc : ∀ i, G.Adj (v i) (v (i+1)))
     (single : ∀ x i, G.Adj (ex x) (v i) ↔ i=t x) :
@@ -170,8 +152,6 @@ theorem cycle_regular (G : SimpleGraph V) (ex : Fin 3 → V) (v : Fin 5 → V)
   rw [hx] at left right
   exact (cycle_arithmetic i).2 (((single x _).mp left).trans ((single x _).mp right).symm)
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 theorem cycle_profile (G : SimpleGraph V) (ex : Fin 3 → V) (g : V → Fin 5)
     (v : Fin 5 → V) (t : Fin 3 → Fin 5) (cyc : ∀ i, G.Adj (v i) (v (i+1)))
     (single : ∀ x i, G.Adj (ex x) (v i) ↔ i=t x)
@@ -204,35 +184,33 @@ structure Table (t : Fin 3 → Fin 5) (n e : ℕ) where
     (Near (slot a).1 (slot b).1 ∧ ∀ x, ¬((slot a).2 x=true ∧ (slot b).2 x=true)) ↔
       ∃ o, ordered ends o=(a,b)
   cycle_spec : ∀ i, slot (cycle i)=(i,fun x => decide (i=t x))
+
+def sl (c : Fin 5) (m : ℕ) : Regular := (c,fun x => m.testBit x.val)
 end FiniteCutTemplate
 
 namespace NativeCutTemplate.C011
 open ThreeExceptions FiniteCutTemplate
 def t : Fin 3 → Fin 5 := fun x => if x=0 then 0 else if x=1 then 1 else 1
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 def slot (a : Fin 17) : Regular :=
   match a.val with
-  | 0 => (0,fun x => (0 : ℕ).testBit x.val)
-  | 1 => (0,fun x => (1 : ℕ).testBit x.val)
-  | 2 => (1,fun x => (0 : ℕ).testBit x.val)
-  | 3 => (1,fun x => (2 : ℕ).testBit x.val)
-  | 4 => (1,fun x => (4 : ℕ).testBit x.val)
-  | 5 => (1,fun x => (6 : ℕ).testBit x.val)
-  | 6 => (2,fun x => (0 : ℕ).testBit x.val)
-  | 7 => (2,fun x => (1 : ℕ).testBit x.val)
-  | 8 => (3,fun x => (0 : ℕ).testBit x.val)
-  | 9 => (3,fun x => (1 : ℕ).testBit x.val)
-  | 10 => (3,fun x => (2 : ℕ).testBit x.val)
-  | 11 => (3,fun x => (4 : ℕ).testBit x.val)
-  | 12 => (3,fun x => (6 : ℕ).testBit x.val)
-  | 13 => (4,fun x => (0 : ℕ).testBit x.val)
-  | 14 => (4,fun x => (2 : ℕ).testBit x.val)
-  | 15 => (4,fun x => (4 : ℕ).testBit x.val)
-  | 16 => (4,fun x => (6 : ℕ).testBit x.val)
+  | 0 => sl 0 0
+  | 1 => sl 0 1
+  | 2 => sl 1 0
+  | 3 => sl 1 2
+  | 4 => sl 1 4
+  | 5 => sl 1 6
+  | 6 => sl 2 0
+  | 7 => sl 2 1
+  | 8 => sl 3 0
+  | 9 => sl 3 1
+  | 10 => sl 3 2
+  | 11 => sl 3 4
+  | 12 => sl 3 6
+  | 13 => sl 4 0
+  | 14 => sl 4 2
+  | 15 => sl 4 4
+  | 16 => sl 4 6
   | _ => (0,fun _ => false)
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 def ends (k : Fin 46) : Fin 17 × Fin 17 :=
   match k.val with
   | 0 => (2,0)
@@ -282,8 +260,6 @@ def ends (k : Fin 46) : Fin 17 × Fin 17 :=
   | 44 => (16,8)
   | 45 => (16,9)
   | _ => (0,0)
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 def cycle (i : Fin 5) : Fin 17 :=
   match i.val with
   | 0 => 1
@@ -292,8 +268,6 @@ def cycle (i : Fin 5) : Fin 17 :=
   | 3 => 8
   | 4 => 13
   | _ => 0
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 def table : Table t 17 46 where
   slot := slot
   ends := ends
@@ -309,28 +283,24 @@ end NativeCutTemplate.C011
 namespace NativeCutTemplate.C012
 open ThreeExceptions FiniteCutTemplate
 def t : Fin 3 → Fin 5 := fun x => if x=0 then 0 else if x=1 then 1 else 2
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 def slot (a : Fin 15) : Regular :=
   match a.val with
-  | 0 => (0,fun x => (0 : ℕ).testBit x.val)
-  | 1 => (0,fun x => (1 : ℕ).testBit x.val)
-  | 2 => (0,fun x => (4 : ℕ).testBit x.val)
-  | 3 => (1,fun x => (0 : ℕ).testBit x.val)
-  | 4 => (1,fun x => (2 : ℕ).testBit x.val)
-  | 5 => (2,fun x => (0 : ℕ).testBit x.val)
-  | 6 => (2,fun x => (1 : ℕ).testBit x.val)
-  | 7 => (2,fun x => (4 : ℕ).testBit x.val)
-  | 8 => (3,fun x => (0 : ℕ).testBit x.val)
-  | 9 => (3,fun x => (1 : ℕ).testBit x.val)
-  | 10 => (3,fun x => (2 : ℕ).testBit x.val)
-  | 11 => (4,fun x => (0 : ℕ).testBit x.val)
-  | 12 => (4,fun x => (2 : ℕ).testBit x.val)
-  | 13 => (4,fun x => (4 : ℕ).testBit x.val)
-  | 14 => (4,fun x => (6 : ℕ).testBit x.val)
+  | 0 => sl 0 0
+  | 1 => sl 0 1
+  | 2 => sl 0 4
+  | 3 => sl 1 0
+  | 4 => sl 1 2
+  | 5 => sl 2 0
+  | 6 => sl 2 1
+  | 7 => sl 2 4
+  | 8 => sl 3 0
+  | 9 => sl 3 1
+  | 10 => sl 3 2
+  | 11 => sl 4 0
+  | 12 => sl 4 2
+  | 13 => sl 4 4
+  | 14 => sl 4 6
   | _ => (0,fun _ => false)
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 def ends (k : Fin 40) : Fin 15 × Fin 15 :=
   match k.val with
   | 0 => (3,0)
@@ -374,8 +344,6 @@ def ends (k : Fin 40) : Fin 15 × Fin 15 :=
   | 38 => (14,8)
   | 39 => (14,9)
   | _ => (0,0)
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 def cycle (i : Fin 5) : Fin 15 :=
   match i.val with
   | 0 => 1
@@ -384,8 +352,6 @@ def cycle (i : Fin 5) : Fin 15 :=
   | 3 => 8
   | 4 => 11
   | _ => 0
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 def table : Table t 15 40 where
   slot := slot
   ends := ends
@@ -401,29 +367,25 @@ end NativeCutTemplate.C012
 namespace NativeCutTemplate.C013
 open ThreeExceptions FiniteCutTemplate
 def t : Fin 3 → Fin 5 := fun x => if x=0 then 0 else if x=1 then 1 else 3
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 def slot (a : Fin 16) : Regular :=
   match a.val with
-  | 0 => (0,fun x => (0 : ℕ).testBit x.val)
-  | 1 => (0,fun x => (1 : ℕ).testBit x.val)
-  | 2 => (0,fun x => (4 : ℕ).testBit x.val)
-  | 3 => (1,fun x => (0 : ℕ).testBit x.val)
-  | 4 => (1,fun x => (2 : ℕ).testBit x.val)
-  | 5 => (1,fun x => (4 : ℕ).testBit x.val)
-  | 6 => (1,fun x => (6 : ℕ).testBit x.val)
-  | 7 => (2,fun x => (0 : ℕ).testBit x.val)
-  | 8 => (2,fun x => (1 : ℕ).testBit x.val)
-  | 9 => (3,fun x => (0 : ℕ).testBit x.val)
-  | 10 => (3,fun x => (1 : ℕ).testBit x.val)
-  | 11 => (3,fun x => (2 : ℕ).testBit x.val)
-  | 12 => (3,fun x => (4 : ℕ).testBit x.val)
-  | 13 => (3,fun x => (6 : ℕ).testBit x.val)
-  | 14 => (4,fun x => (0 : ℕ).testBit x.val)
-  | 15 => (4,fun x => (2 : ℕ).testBit x.val)
+  | 0 => sl 0 0
+  | 1 => sl 0 1
+  | 2 => sl 0 4
+  | 3 => sl 1 0
+  | 4 => sl 1 2
+  | 5 => sl 1 4
+  | 6 => sl 1 6
+  | 7 => sl 2 0
+  | 8 => sl 2 1
+  | 9 => sl 3 0
+  | 10 => sl 3 1
+  | 11 => sl 3 2
+  | 12 => sl 3 4
+  | 13 => sl 3 6
+  | 14 => sl 4 0
+  | 15 => sl 4 2
   | _ => (0,fun _ => false)
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 def ends (k : Fin 41) : Fin 16 × Fin 16 :=
   match k.val with
   | 0 => (3,0)
@@ -468,8 +430,6 @@ def ends (k : Fin 41) : Fin 16 × Fin 16 :=
   | 39 => (15,10)
   | 40 => (15,12)
   | _ => (0,0)
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 def cycle (i : Fin 5) : Fin 16 :=
   match i.val with
   | 0 => 1
@@ -478,8 +438,6 @@ def cycle (i : Fin 5) : Fin 16 :=
   | 3 => 12
   | 4 => 14
   | _ => 0
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 def table : Table t 16 41 where
   slot := slot
   ends := ends
@@ -495,29 +453,25 @@ end NativeCutTemplate.C013
 namespace NativeCutTemplate.C014
 open ThreeExceptions FiniteCutTemplate
 def t : Fin 3 → Fin 5 := fun x => if x=0 then 0 else if x=1 then 1 else 4
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 def slot (a : Fin 16) : Regular :=
   match a.val with
-  | 0 => (0,fun x => (0 : ℕ).testBit x.val)
-  | 1 => (0,fun x => (1 : ℕ).testBit x.val)
-  | 2 => (1,fun x => (0 : ℕ).testBit x.val)
-  | 3 => (1,fun x => (2 : ℕ).testBit x.val)
-  | 4 => (1,fun x => (4 : ℕ).testBit x.val)
-  | 5 => (1,fun x => (6 : ℕ).testBit x.val)
-  | 6 => (2,fun x => (0 : ℕ).testBit x.val)
-  | 7 => (2,fun x => (1 : ℕ).testBit x.val)
-  | 8 => (2,fun x => (4 : ℕ).testBit x.val)
-  | 9 => (3,fun x => (0 : ℕ).testBit x.val)
-  | 10 => (3,fun x => (1 : ℕ).testBit x.val)
-  | 11 => (3,fun x => (2 : ℕ).testBit x.val)
-  | 12 => (4,fun x => (0 : ℕ).testBit x.val)
-  | 13 => (4,fun x => (2 : ℕ).testBit x.val)
-  | 14 => (4,fun x => (4 : ℕ).testBit x.val)
-  | 15 => (4,fun x => (6 : ℕ).testBit x.val)
+  | 0 => sl 0 0
+  | 1 => sl 0 1
+  | 2 => sl 1 0
+  | 3 => sl 1 2
+  | 4 => sl 1 4
+  | 5 => sl 1 6
+  | 6 => sl 2 0
+  | 7 => sl 2 1
+  | 8 => sl 2 4
+  | 9 => sl 3 0
+  | 10 => sl 3 1
+  | 11 => sl 3 2
+  | 12 => sl 4 0
+  | 13 => sl 4 2
+  | 14 => sl 4 4
+  | 15 => sl 4 6
   | _ => (0,fun _ => false)
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 def ends (k : Fin 44) : Fin 16 × Fin 16 :=
   match k.val with
   | 0 => (2,0)
@@ -565,8 +519,6 @@ def ends (k : Fin 44) : Fin 16 × Fin 16 :=
   | 42 => (15,9)
   | 43 => (15,10)
   | _ => (0,0)
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 def cycle (i : Fin 5) : Fin 16 :=
   match i.val with
   | 0 => 1
@@ -575,8 +527,6 @@ def cycle (i : Fin 5) : Fin 16 :=
   | 3 => 9
   | 4 => 14
   | _ => 0
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 def table : Table t 16 44 where
   slot := slot
   ends := ends
@@ -592,30 +542,26 @@ end NativeCutTemplate.C014
 namespace NativeCutTemplate.C022
 open ThreeExceptions FiniteCutTemplate
 def t : Fin 3 → Fin 5 := fun x => if x=0 then 0 else if x=1 then 2 else 2
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 def slot (a : Fin 17) : Regular :=
   match a.val with
-  | 0 => (0,fun x => (0 : ℕ).testBit x.val)
-  | 1 => (0,fun x => (1 : ℕ).testBit x.val)
-  | 2 => (0,fun x => (2 : ℕ).testBit x.val)
-  | 3 => (0,fun x => (4 : ℕ).testBit x.val)
-  | 4 => (0,fun x => (6 : ℕ).testBit x.val)
-  | 5 => (1,fun x => (0 : ℕ).testBit x.val)
-  | 6 => (2,fun x => (0 : ℕ).testBit x.val)
-  | 7 => (2,fun x => (1 : ℕ).testBit x.val)
-  | 8 => (2,fun x => (2 : ℕ).testBit x.val)
-  | 9 => (2,fun x => (4 : ℕ).testBit x.val)
-  | 10 => (2,fun x => (6 : ℕ).testBit x.val)
-  | 11 => (3,fun x => (0 : ℕ).testBit x.val)
-  | 12 => (3,fun x => (1 : ℕ).testBit x.val)
-  | 13 => (4,fun x => (0 : ℕ).testBit x.val)
-  | 14 => (4,fun x => (2 : ℕ).testBit x.val)
-  | 15 => (4,fun x => (4 : ℕ).testBit x.val)
-  | 16 => (4,fun x => (6 : ℕ).testBit x.val)
+  | 0 => sl 0 0
+  | 1 => sl 0 1
+  | 2 => sl 0 2
+  | 3 => sl 0 4
+  | 4 => sl 0 6
+  | 5 => sl 1 0
+  | 6 => sl 2 0
+  | 7 => sl 2 1
+  | 8 => sl 2 2
+  | 9 => sl 2 4
+  | 10 => sl 2 6
+  | 11 => sl 3 0
+  | 12 => sl 3 1
+  | 13 => sl 4 0
+  | 14 => sl 4 2
+  | 15 => sl 4 4
+  | 16 => sl 4 6
   | _ => (0,fun _ => false)
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 def ends (k : Fin 40) : Fin 17 × Fin 17 :=
   match k.val with
   | 0 => (5,0)
@@ -659,8 +605,6 @@ def ends (k : Fin 40) : Fin 17 × Fin 17 :=
   | 38 => (16,11)
   | 39 => (16,12)
   | _ => (0,0)
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 def cycle (i : Fin 5) : Fin 17 :=
   match i.val with
   | 0 => 1
@@ -669,8 +613,6 @@ def cycle (i : Fin 5) : Fin 17 :=
   | 3 => 11
   | 4 => 13
   | _ => 0
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 def table : Table t 17 40 where
   slot := slot
   ends := ends
@@ -686,28 +628,24 @@ end NativeCutTemplate.C022
 namespace NativeCutTemplate.C023
 open ThreeExceptions FiniteCutTemplate
 def t : Fin 3 → Fin 5 := fun x => if x=0 then 0 else if x=1 then 2 else 3
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 def slot (a : Fin 15) : Regular :=
   match a.val with
-  | 0 => (0,fun x => (0 : ℕ).testBit x.val)
-  | 1 => (0,fun x => (1 : ℕ).testBit x.val)
-  | 2 => (0,fun x => (2 : ℕ).testBit x.val)
-  | 3 => (0,fun x => (4 : ℕ).testBit x.val)
-  | 4 => (0,fun x => (6 : ℕ).testBit x.val)
-  | 5 => (1,fun x => (0 : ℕ).testBit x.val)
-  | 6 => (1,fun x => (4 : ℕ).testBit x.val)
-  | 7 => (2,fun x => (0 : ℕ).testBit x.val)
-  | 8 => (2,fun x => (1 : ℕ).testBit x.val)
-  | 9 => (2,fun x => (2 : ℕ).testBit x.val)
-  | 10 => (3,fun x => (0 : ℕ).testBit x.val)
-  | 11 => (3,fun x => (1 : ℕ).testBit x.val)
-  | 12 => (3,fun x => (4 : ℕ).testBit x.val)
-  | 13 => (4,fun x => (0 : ℕ).testBit x.val)
-  | 14 => (4,fun x => (2 : ℕ).testBit x.val)
+  | 0 => sl 0 0
+  | 1 => sl 0 1
+  | 2 => sl 0 2
+  | 3 => sl 0 4
+  | 4 => sl 0 6
+  | 5 => sl 1 0
+  | 6 => sl 1 4
+  | 7 => sl 2 0
+  | 8 => sl 2 1
+  | 9 => sl 2 2
+  | 10 => sl 3 0
+  | 11 => sl 3 1
+  | 12 => sl 3 4
+  | 13 => sl 4 0
+  | 14 => sl 4 2
   | _ => (0,fun _ => false)
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 def ends (k : Fin 36) : Fin 15 × Fin 15 :=
   match k.val with
   | 0 => (5,0)
@@ -747,8 +685,6 @@ def ends (k : Fin 36) : Fin 15 × Fin 15 :=
   | 34 => (14,11)
   | 35 => (14,12)
   | _ => (0,0)
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 def cycle (i : Fin 5) : Fin 15 :=
   match i.val with
   | 0 => 1
@@ -757,8 +693,6 @@ def cycle (i : Fin 5) : Fin 15 :=
   | 3 => 12
   | 4 => 13
   | _ => 0
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 def table : Table t 15 36 where
   slot := slot
   ends := ends
@@ -782,16 +716,12 @@ noncomputable def mass (f : X → Y) (w : X → ℤ) (y : Y) : ℤ := by
   classical
   exact ∑ x, if f x=y then w x else 0
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 theorem nonneg (f : X → Y) (w : X → ℤ) (positive : ∀ x, 0  ≤  w x) (y : Y) :
     0  ≤  mass f w y := by
   classical
   unfold mass
   exact sum_nonneg fun x _ => by split <;> first | exact positive x | exact le_rfl
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 theorem push (f : X → Y) (w : X → ℤ) (g : Y → ℤ) :
     (∑ y, mass f w y * g y) = ∑ x, w x * g (f x) := by
   classical
@@ -802,28 +732,20 @@ theorem push (f : X → Y) (w : X → ℤ) (g : Y → ℤ) :
   intro x _
   simp
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 theorem total (f : X → Y) (w : X → ℤ) :
     (∑ y, mass f w y) = ∑ x, w x := by
   simpa using push f w (fun _ => 1)
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 theorem comp (f : X → Y) (g : Y → Z) (w : X → ℤ) (z : Z) :
     mass g (mass f w) z = mass (g ∘ f) w z := by
   classical
   simpa [mass, Function.comp_def, mul_ite] using push f w (fun y => if g y=z then 1 else 0)
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 theorem singleton (f : X → Y) (w : X → ℤ) (y : Y) (x : X)
     (fiber : ∀ a, f a=y ↔ a=x) : mass f w y = w x := by
   classical
   simp [mass, fiber]
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 theorem fst (w : X × Y → ℤ) (x : X) : mass Prod.fst w x = ∑ y, w (x,y) := by
   classical
   unfold mass
@@ -832,8 +754,6 @@ theorem fst (w : X × Y → ℤ) (x : X) : mass Prod.fst w x = ∑ y, w (x,y) :=
   intro y _
   simp
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 theorem row (f : X → Y) (w : X × X → ℤ) (y : Y) :
     (∑ z : Y, mass (Prod.map f f) w (y,z)) =
       mass f (fun x => ∑ z, w (x,z)) y := by
@@ -845,8 +765,6 @@ theorem row (f : X → Y) (w : X × X → ℤ) (y : Y) :
   funext x
   exact fst w x
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 theorem symmetric (f : X → Y) (w : X × X → ℤ)
     (sym : ∀ a b, w (a,b)=w (b,a)) (i j : Y) :
     mass (Prod.map f f) w (i,j) = mass (Prod.map f f) w (j,i) := by
@@ -869,8 +787,6 @@ namespace FiniteMass
 open Finset
 variable {X Y : Type*} [Fintype X] [Fintype Y]
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 theorem mono (f : X → Y) (u v : X → ℤ) (h : ∀ x, u x  ≤  v x) (y : Y) :
     mass f u y  ≤  mass f v y := by
   classical
@@ -879,8 +795,6 @@ theorem mono (f : X → Y) (u v : X → ℤ) (h : ∀ x, u x  ≤  v x) (y : Y) 
   intro x _
   by_cases hx : f x=y <;> simp [hx,h x]
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 theorem fiber_const (f : X → Y) (w : X → ℤ) (y : Y) (c : ℤ)
     (h : ∀ x, f x=y → w x=c) : mass f w y = c * mass f (fun _ => 1) y := by
   classical
@@ -892,14 +806,10 @@ theorem fiber_const (f : X → Y) (w : X → ℤ) (y : Y) (c : ℤ)
   · simp [hx,h x hx]
   · simp [hx]
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 theorem zero_of (f : X → Y) (w : X → ℤ) (y : Y)
     (h : ∀ x, f x=y → w x=0) : mass f w y=0 := by
   rw [fiber_const f w y 0 h,zero_mul]
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 theorem hit (f : X → Y) (x : X) : 1  ≤  mass f (fun _ => 1) (f x) := by
   classical
   unfold mass
@@ -907,8 +817,6 @@ theorem hit (f : X → Y) (x : X) : 1  ≤  mass f (fun _ => 1) (f x) := by
     (fun a _ => by split <;> norm_num) (mem_univ x)
   simpa using h
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 theorem pair_right (f : X → Y) (w : X × X → ℤ) (i j : Y) (z : X)
     (fiber : ∀ x, f x=j ↔ x=z) :
     mass (Prod.map f f) w (i,j) = mass f (fun x => w (x,z)) i := by
@@ -920,8 +828,6 @@ theorem pair_right (f : X → Y) (w : X × X → ℤ) (i j : Y) (z : X)
   simp only [Prod.map_apply,Prod.mk.injEq,fiber]
   by_cases h : f x=i <;> simp [h]
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 theorem pair_push (f : X → Y) (w : X × X → ℤ) (F : Y → Y → ℤ) :
     (∑ i, ∑ j, mass (Prod.map f f) w (i,j)*F i j) =
       ∑ x, ∑ y, w (x,y)*F (f x) (f y) := by
@@ -934,8 +840,6 @@ namespace FiniteMass
 open Finset
 variable {X Y : Type*} [Fintype X] [Fintype Y] [DecidableEq X] [DecidableEq Y]
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 theorem mono_on (f : X → Y) (u v : X → ℤ) (y : Y)
     (h : ∀x, f x=y → u x ≤ v x) : mass f u y ≤ mass f v y := by
   unfold mass
@@ -945,8 +849,6 @@ theorem mono_on (f : X → Y) (u v : X → ℤ) (y : Y)
   · simpa only [if_pos hx] using h x hx
   · simp [hx]
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 theorem add (f : X → Y) (u v : X → ℤ) (y : Y) :
     mass f (fun x => u x+v x) y=mass f u y+mass f v y := by
   unfold mass
@@ -955,8 +857,6 @@ theorem add (f : X → Y) (u v : X → ℤ) (y : Y) :
   intro x _
   by_cases h : f x=y <;> simp [h]
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 theorem sub (f : X → Y) (u v : X → ℤ) (y : Y) :
     mass f (fun x => u x-v x) y=mass f u y-mass f v y := by
   unfold mass
@@ -965,8 +865,6 @@ theorem sub (f : X → Y) (u v : X → ℤ) (y : Y) :
   intro x _
   by_cases h : f x=y <;> simp [h]
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 theorem delta (f : X → Y) (z : X) (c : ℤ) (y : Y) :
     mass f (fun x => if x=z then c else 0) y=if f z=y then c else 0 := by
   unfold mass
@@ -976,8 +874,6 @@ theorem delta (f : X → Y) (z : X) (c : ℤ) (y : Y) :
     simp [hx]
   · simp
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 theorem delta_left (f : X → Y) (w : X → ℤ) (z : X) (i j : Y) :
     mass (Prod.map f f) (fun p => if p.1=z then w p.2 else 0) (i,j)=
       if f z=i then mass f w j else 0 := by
@@ -995,8 +891,6 @@ theorem delta_left (f : X → Y) (w : X → ℤ) (z : X) (i j : Y) :
     simp [hx]
   · simp
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 theorem delta_right (f : X → Y) (w : X → ℤ) (z : X) (i j : Y) :
     mass (Prod.map f f) (fun p => if p.2=z then w p.1 else 0) (i,j)=
       if f z=j then mass f w i else 0 := by
@@ -1021,8 +915,6 @@ end FiniteMass
 namespace CutMatrix
 open Finset
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 theorem reindex_support {X Y : Type*} [Fintype X] [Fintype Y]
     (f : X → Y) (inj : Function.Injective f) (w : Y → ℤ)
     (support : ∀ y, (¬∃ x, f x=y) → w y=0) :
@@ -1042,8 +934,6 @@ def orient {A E : Type*} (ends : E → A × A) (o : E × Bool) : A × A :=
 
 variable {A E : Type*} [Fintype A] [Fintype E]
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 theorem core_sum (ends : E → A × A) (inj : Function.Injective (orient ends))
     (R F : (A ⊕ Fin 3) → (A ⊕ Fin 3) → ℤ)
     (sym : ∀ a b, R a b=R b a) (fsym : ∀ a b, F a b=F b a)
@@ -1067,8 +957,6 @@ theorem core_sum (ends : E → A × A) (inj : Function.Injective (orient ends))
   simpa only [w,Fintype.sum_prod_type] using reindex.symm
 
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 theorem decompose (ends : E → A × A) (inj : Function.Injective (orient ends))
     (R F : (A ⊕ Fin 3) → (A ⊕ Fin 3) → ℤ) (n : A → ℤ)
     (mask : A → Fin 3 → Bool)
@@ -1122,14 +1010,10 @@ variable {n e : ℕ} {t : Fin 3 → Fin 5}
 
 def embed (T : Table t n e) : Fin n ⊕ Fin 3 → Slot := Sum.map T.slot id
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 theorem embed_injective (T : Table t n e) : Function.Injective (embed T) := by
   intro a b h
   cases a <;> cases b <;> simp_all [embed,T.injective.eq_iff]
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 theorem embed_covers (T : Table t n e) (s : Slot)
     (h : ∀ u, s=.inl u → Valid t u) : ∃a, embed T a=s := by
   cases s with
@@ -1139,8 +1023,6 @@ theorem embed_covers (T : Table t n e) (s : Slot)
 noncomputable def compress (T : Table t n e) (s : Slot)
     (h : ∀ u, s=.inl u → Valid t u) : Fin n ⊕ Fin 3 := (embed_covers T s h).choose
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 theorem compress_spec (T : Table t n e) (s : Slot)
     (h : ∀ u, s=.inl u → Valid t u) : embed T (compress T s h)=s :=
   (embed_covers T s h).choose_spec
@@ -1219,32 +1101,22 @@ noncomputable def R (S : Representation G ex v T) (a b : Fin n ⊕ Fin 3) : ℤ 
 noncomputable def E (S : Representation G ex v T) (k : Fin e) : ℤ :=
   R S (.inl (T.ends k).1) (.inl (T.ends k).2)
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 theorem W_sym (G : SimpleGraph V) (a b : V) : W G (a,b)=W G (b,a) := by
   classical
   simp only [W,G.adj_comm]
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 theorem R_sym (S : Representation G ex v T) (a b) : R S a b=R S b a :=
   FiniteMass.symmetric S.label (W G) (W_sym G) a b
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 theorem R_nonneg (S : Representation G ex v T) (a b) : 0 ≤ R S a b := by
   apply FiniteMass.nonneg
   intro p
   unfold W
   split <;> norm_num
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 theorem N_nonneg (S : Representation G ex v T) (a) : 0 ≤ N S a :=
   FiniteMass.nonneg S.label (fun _ => 1) (fun _ => by norm_num) (.inl a)
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 theorem R_support (S : Representation G ex v T) (a b : Fin n)
     (h : ¬∃o, CutMatrix.orient T.ends o=(a,b)) : R S (.inl a) (.inl b)=0 := by
   apply FiniteMass.zero_of
@@ -1260,8 +1132,6 @@ theorem R_support (S : Representation G ex v T) (a b : Fin n)
     exact False.elim (h hc)
   next => rfl
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 theorem R_boundary (S : Representation G ex v T) (a : Fin n) (x : Fin 3) :
     R S (.inl a) (.inr x)=if (T.slot a).2 x then N S a else 0 := by
   classical
@@ -1272,8 +1142,6 @@ theorem R_boundary (S : Representation G ex v T) (a : Fin n) (x : Fin 3) :
   rw [FiniteMass.fiber_const S.label _ (.inl a) _ hc]
   by_cases h : (T.slot a).2 x=true <;> simp [h,N]
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 theorem R_inner (S : Representation G ex v T) (x y : Fin 3) :
     R S (.inr x) (.inr y)=if x≠y ∧ (x=0∨y=0) then 1 else 0 := by
   classical
@@ -1300,8 +1168,6 @@ noncomputable def exceptionDegree (T : Table t n e) (N : Fin n → ℤ) (x : Fin
   classical
   exact (if x=0 then 2 else 1)+(∑a, if (T.slot a).2 x then N a else 0)
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 theorem statistic (S : Representation G ex v T)
     (F : (Fin n ⊕ Fin 3) → (Fin n ⊕ Fin 3) → ℤ)
     (fsym : ∀a b,F a b=F b a) :
@@ -1311,8 +1177,6 @@ theorem statistic (S : Representation G ex v T)
   exact CutMatrix.decompose T.ends T.ordered_inj (R S) F (N S) (fun a => (T.slot a).2)
     (R_sym S) fsym (R_support S) (R_boundary S) (R_inner S)
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 theorem vertex_total (S : Representation G ex v T) :
     (∑a, N S a)+3=Fintype.card V := by
   classical
@@ -1323,8 +1187,6 @@ theorem vertex_total (S : Representation G ex v T) :
   simpa only [N,one,sum_const,card_univ,Fintype.card_fin,nsmul_eq_mul,mul_one,
     Nat.cast_ofNat] using ht
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 theorem core_row (S : Representation G ex v T) (a : Fin n) :
     (∑b : Fin n, R S (.inl a) (.inl b)) =
       ∑k, ((if (T.ends k).1=a then E S k else 0)+(if (T.ends k).2=a then E S k else 0)) := by
@@ -1340,8 +1202,6 @@ theorem core_row (S : Representation G ex v T) (a : Fin n) :
   simp_rw [point] at h
   simpa [w] using h.symm
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 theorem regular_degree (S : Representation G ex v T) (a : Fin n) :
     regularDegree T (N S) (E S) a = FiniteMass.mass S.label (deg G) (.inl a) := by
   have row := FiniteMass.row S.label (W G) (.inl a)
@@ -1353,14 +1213,10 @@ theorem regular_degree (S : Representation G ex v T) (a : Fin n) :
   rw [←core_row S a]
   exact row
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 def path_degree : ∀x : Fin 3,
     (∑y : Fin 3,if x≠y∧(x=0∨y=0) then (1:ℤ) else 0)=if x=0 then 2 else 1 := by
   decide +kernel
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 theorem exception_degree (S : Representation G ex v T) (x : Fin 3) :
     exceptionDegree T (N S) x=deg G (ex x) := by
   have row := FiniteMass.row S.label (W G) (.inr x)
@@ -1373,14 +1229,10 @@ theorem exception_degree (S : Representation G ex v T) (x : Fin 3) :
   rw [hinner] at row
   simpa only [exceptionDegree,R_sym S (.inr x),R_boundary S,deg,add_comm] using row
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 theorem cycle_exists (S : Representation G ex v T) (i : Fin 5) : 1 ≤ N S (T.cycle i) := by
   have h := FiniteMass.hit S.label (v i)
   simpa only [S.cycle_label,N] using h
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 theorem degree_bound (S : Representation G ex v T) (C : ℤ) (h : ∀x, deg G x ≤ C) (a : Fin n) :
     regularDegree T (N S) (E S) a ≤ C*N S a := by
   rw [regular_degree S a]
@@ -1396,14 +1248,10 @@ open Finset ThreeExceptions FiniteCutTemplate
 variable {V : Type*} [Fintype V] {n e : ℕ} {t : Fin 3 → Fin 5}
 variable {G : SimpleGraph V} {ex : Fin 3 → V} {v : Fin 5 → V} {T : Table t n e}
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 theorem edge_near (T : Table t n e) (k : Fin e) :
     Near (T.slot (T.ends k).1).1 (T.slot (T.ends k).2).1 := by
   exact ((T.ordered_covers (T.ends k).1 (T.ends k).2).mpr ⟨(k,false),rfl⟩).1
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 theorem cycle_star_left (S : Representation G ex v T) (k : Fin e) (i : Fin 5)
     (ha : (T.ends k).1=T.cycle i) : N S (T.ends k).2 ≤ E S k := by
   classical
@@ -1427,8 +1275,6 @@ theorem cycle_star_left (S : Representation G ex v T) (k : Fin e) (i : Fin 5)
   rw [FiniteMass.delta_left S.label (fun _ : V => 1) (v i) (.inl A) (.inl B)] at h
   simpa [S.cycle_label,←ha,A,B,N,E,R] using h
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 theorem cycle_star_right (S : Representation G ex v T) (k : Fin e) (j : Fin 5)
     (hb : (T.ends k).2=T.cycle j) : N S (T.ends k).1 ≤ E S k := by
   classical
@@ -1452,8 +1298,6 @@ theorem cycle_star_right (S : Representation G ex v T) (k : Fin e) (j : Fin 5)
   rw [FiniteMass.delta_right S.label (fun _ : V => 1) (v j) (.inl A) (.inl B)] at h
   simpa [S.cycle_label,←hb,A,B,N,E,R] using h
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 theorem cycle_star_both (S : Representation G ex v T) (k : Fin e) (i j : Fin 5)
     (ha : (T.ends k).1=T.cycle i) (hb : (T.ends k).2=T.cycle j) :
     N S (T.ends k).1+N S (T.ends k).2-1 ≤ E S k := by
@@ -1549,8 +1393,6 @@ noncomputable def cycleMask (T : Table t n e) (i : Fin 5) (s : Fin n ⊕ Fin 3) 
   | .inl a => if Near (T.slot a).1 i then 1 else 0
   | .inr x => if i=t x then 1 else 0
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 theorem cycleMask_spec (S : Representation G ex v T) (i : Fin 5) (a : V) :
     cycleMask T i (S.label a)=W G (v i,a) := by
   classical
@@ -1564,8 +1406,6 @@ theorem cycleMask_spec (S : Representation G ex v T) (i : Fin 5) (a : V) :
     rw [W_sym G (v i) (ex x)]
     simp only [cycleMask,W,S.single]
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 theorem root_identity (S : Representation G ex v T) (i : Fin 5) :
     rootCycle T (N S) (E S) i=∑a,W G (v i,a)*deg G a := by
   classical
@@ -1578,8 +1418,6 @@ theorem root_identity (S : Representation G ex v T) (i : Fin 5) :
   simp only [←regular_degree S,anchor,cycleMask,mul_ite,mul_one,mul_zero] at h
   simpa only [rootCycle,mul_comm] using h
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 theorem feasible [DecidableEq V] (S : Representation G ex v T) (M cap upper : ℤ)
     (order : Fintype.card V=25)
     (count : (∑a,∑b,W G (a,b))=2*M)
@@ -1663,30 +1501,18 @@ def types (k : Fin 6) : Fin 3 → Fin 5 :=
 def swap (b : Bool) (x : Fin 3) : Fin 3 :=
   if b then (if x=0 then 0 else if x=1 then 2 else 1) else x
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 def turn_injective : ∀ s : Fin 10, Function.Injective (turn s) := by decide +kernel
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 def turn_cycle : ∀ (s : Fin 10) (i : Fin 5),
     turn s (i+1)=turn s i+1 ∨ turn s i=turn s (i+1)+1 := by decide +kernel
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 def swap_injective : ∀ b : Bool, Function.Injective (swap b) := by decide +kernel
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 def swap_path : ∀ (b : Bool) (x y : Fin 3),
     (swap b x≠swap b y ∧ (swap b x=0 ∨ swap b y=0)) ↔ (x≠y ∧ (x=0 ∨ y=0)) := by
   decide +kernel
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 def classify : ∀ t : Fin 3 → Fin 5, t 0≠t 1 → t 0≠t 2 →
     ∃ (s : Fin 10) (k : Fin 6) (b : Bool), ∀ x, turn s (types k x)=t (swap b x) := by
   decide +kernel
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 theorem unique_reindex {X Y : Type*} (f : X → Y) (hf : Function.Bijective f) (P : Y → Prop) :
     (∃! x, P (f x)) ↔ ∃! y, P y := by
   constructor
@@ -1708,15 +1534,9 @@ namespace CutCanonical
 open ThreeExceptions
 variable {V : Type*}
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 def swap_zero : ∀b,swap b 0=0 := by decide +kernel
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 def swap_nonzero : ∀b,swap b 2=1 ∨ swap b 2=2 := by decide +kernel
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 theorem change_frame (G : SimpleGraph V) (ex : Fin 3 → V) (v : Fin 5 → V)
     (t : Fin 3 → Fin 5)
     (cyc : ∀i,G.Adj (v i) (v (i+1))) (dom : ∀a,∃i,G.Adj a (v i))
@@ -1756,8 +1576,6 @@ end CutCanonical
 namespace CutDegree
 open Finset
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 lemma tangent_seven (x : ℤ) : 15*x - 56  ≤  x*x := by
   by_cases h : x  ≤  7
   · have a : 0  ≤  7-x := by omega
@@ -1767,8 +1585,6 @@ lemma tangent_seven (x : ℤ) : 15*x - 56  ≤  x*x := by
     have b : 0  ≤  x-8 := by omega
     nlinarith [mul_nonneg a b]
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 lemma tangent_ten (x : ℤ) : 21*x - 110  ≤  x*x := by
   by_cases h : x  ≤  10
   · have a : 0  ≤  10-x := by omega
@@ -1779,8 +1595,6 @@ lemma tangent_ten (x : ℤ) : 21*x - 110  ≤  x*x := by
     nlinarith [mul_nonneg a b]
 
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 theorem maximum_eleven (D : Fin 25 → ℤ) (W : Fin 25 → Fin 25 → ℤ) (M : ℤ)
     (sym : ∀ i j, W i j = W j i) (diag : ∀ i, W i i = 0)
     (bits : ∀ i j, W i j = 0 ∨ W i j = 1)
@@ -1830,8 +1644,6 @@ end CutDegree
 -- DecideAllowed
 
 namespace ThreeExceptions
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 instance allowedDecidable (t : Fin 3 → Fin 5) (a b : Slot) : Decidable (Allowed t a b) := by
   cases a <;> cases b <;> unfold Allowed <;> infer_instance
 end ThreeExceptions
@@ -1869,8 +1681,6 @@ def Form.coeff {n : ℕ} : Form n → Fin n → ℤ
   | .scale z a,j => z*a.coeff j
   | .fsum _ f,j => ∑i,(f i).coeff j
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 theorem Form.sound {n : ℕ} (t : Form n) (v : Fin n → ℤ) :
     t.eval v=t.constant+∑j,t.coeff j*v j := by
   classical
@@ -1890,8 +1700,6 @@ theorem Form.sound {n : ℕ} (t : Form n) (v : Fin n → ℤ) :
     simp_rw [sum_mul]
     exact sum_comm
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 theorem of_eval_le {n : ℕ} (t : Form n) (A : Fin n → ℤ) (B r : ℤ) (v : Fin n → ℤ)
     (coefficient : ∀j,t.coeff j=A j) (constant : r-t.constant=B)
     (h : t.eval v ≤ r) : (∑j,A j*v j) ≤ B := by
@@ -1907,12 +1715,8 @@ namespace AffineCut
 open Finset CertifiedAffine ThreeExceptions FiniteCutTemplate GraphMass CutSummary
 variable {n e : ℕ} {t : Fin 3 → Fin 5}
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 theorem eval_plus {q : ℕ} (v : Fin q → ℤ) (a b : Form q) :
     (Form.plus a b).eval v=a.eval v+b.eval v := rfl
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 theorem eval_scale {q : ℕ} (v : Fin q → ℤ) (z : ℤ) (a : Form q) :
     (Form.scale z a).eval v=z*a.eval v := rfl
 
@@ -1922,19 +1726,13 @@ def flat (N : Fin n → ℤ) (E : Fin e → ℤ) (j : Fin (n+e)) : ℤ :=
 def nv (a : Fin n) : Form (n+e) := .var (Fin.castAdd e a)
 def ev (k : Fin e) : Form (n+e) := .var (Fin.natAdd n k)
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 theorem eval_nv (N : Fin n → ℤ) (E : Fin e → ℤ) (a : Fin n) :
     (nv (e:=e) a).eval (flat N E)=N a := by simp [nv,Form.eval,flat]
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 theorem eval_ev (N : Fin n → ℤ) (E : Fin e → ℤ) (k : Fin e) :
     (ev (n:=n) k).eval (flat N E)=E k := by simp [ev,Form.eval,flat]
 
 def verticesForm : Form (n+e) := .fsum n (fun a => nv a)
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 theorem eval_vertices (N : Fin n → ℤ) (E : Fin e → ℤ) :
     (verticesForm (n:=n) (e:=e)).eval (flat N E)=∑a,N a := by
   simp only [verticesForm,Form.eval,eval_nv]
@@ -1946,8 +1744,6 @@ def halfForm (T : Table t n e) (F : (Fin n ⊕ Fin 3) → (Fin n ⊕ Fin 3) → 
       .scale (F (.inl a) (.inr x)) (nv a) else .c 0))))
     (.c (F (.inr 0) (.inr 1)+F (.inr 0) (.inr 2)))
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 theorem eval_half (T : Table t n e) (N : Fin n → ℤ) (E : Fin e → ℤ) (F) :
     (halfForm T F).eval (flat N E)=half T N E F := by
   classical
@@ -1956,8 +1752,6 @@ theorem eval_half (T : Table t n e) (N : Fin n → ℤ) (E : Fin e → ℤ) (F) 
   ring
 
 def mForm (T : Table t n e) : Form (n+e) := halfForm T (fun _ _ => 1)
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 theorem eval_m (T : Table t n e) (N : Fin n → ℤ) (E : Fin e → ℤ) :
     (mForm T).eval (flat N E)=edgeCount T N E := eval_half T N E _
 
@@ -1967,8 +1761,6 @@ def degreeForm (T : Table t n e) (a : Fin n) : Form (n+e) :=
     (if (T.ends k).2=a then ev k else .c 0)))
     (.fsum 3 (fun x => if (T.slot a).2 x then nv a else .c 0))
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 theorem eval_degree (T : Table t n e) (N : Fin n → ℤ) (E : Fin e → ℤ) (a : Fin n) :
     (degreeForm T a).eval (flat N E)=regularDegree T N E a := by
   classical
@@ -1978,8 +1770,6 @@ def exceptionForm (T : Table t n e) (x : Fin 3) : Form (n+e) :=
   .plus (.c (if x=0 then 2 else 1))
     (.fsum n (fun a => if (T.slot a).2 x then nv a else .c 0))
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 theorem eval_exception (T : Table t n e) (N : Fin n → ℤ) (E : Fin e → ℤ) (x : Fin 3) :
     (exceptionForm T x).eval (flat N E)=exceptionDegree T N x := by
   classical
@@ -1989,8 +1779,6 @@ def rootForm (T : Table t n e) (i : Fin 5) : Form (n+e) :=
   .plus (.fsum n (fun a => if Near (T.slot a).1 i then degreeForm T a else .c 0))
     (.fsum 3 (fun x => if i=t x then exceptionForm T x else .c 0))
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 theorem eval_root (T : Table t n e) (N : Fin n → ℤ) (E : Fin e → ℤ) (i : Fin 5) :
     (rootForm T i).eval (flat N E)=rootCycle T N E i := by
   classical
@@ -2002,13 +1790,9 @@ def cutF (b : Fin n ⊕ Fin 3 → Bool) (a a' : Fin n ⊕ Fin 3) : ℤ :=
 def errorF (r : Fin 3) (c : Fin n ⊕ Fin 3 → Fin 5) (a b : Fin n ⊕ Fin 3) : ℤ :=
   if a≠.inr r ∧ b≠.inr r ∧ ¬Near (c a) (c b) then 1 else 0
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 theorem cutF_eq (b : Fin n ⊕ Fin 3 → Bool) : cutF b=cutWeight b := by
   funext a a'
   by_cases h : b a=b a' <;> simp [cutF,cutWeight,h]
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 theorem errorF_eq (r : Fin 3) (c : Fin n ⊕ Fin 3 → Fin 5) : errorF r c=errorWeight r c := by
   funext a b
   by_cases h : a≠.inr r ∧ b≠.inr r ∧ ¬Near (c a) (c b) <;> simp [errorF,errorWeight,h]
@@ -2016,13 +1800,9 @@ theorem errorF_eq (r : Fin 3) (c : Fin n ⊕ Fin 3 → Fin 5) : errorF r c=error
 def cutForm (T : Table t n e) (b : Fin n ⊕ Fin 3 → Bool) : Form (n+e) := halfForm T (cutF b)
 def errorForm (T : Table t n e) (r : Fin 3) (c : Fin n ⊕ Fin 3 → Fin 5) : Form (n+e) := halfForm T (errorF r c)
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 theorem eval_cut (T : Table t n e) (N : Fin n → ℤ) (E : Fin e → ℤ) (b : Fin n ⊕ Fin 3 → Bool) :
     (cutForm T b).eval (flat N E)=half T N E (cutWeight b) := by
   simpa only [cutForm,cutF_eq] using eval_half T N E (cutF b)
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 theorem eval_error (T : Table t n e) (N : Fin n → ℤ) (E : Fin e → ℤ) (r : Fin 3) (c : Fin n ⊕ Fin 3 → Fin 5) :
     (errorForm T r c).eval (flat N E)=half T N E (errorWeight r c) := by
   simpa only [errorForm,errorF_eq] using eval_half T N E (errorF r c)
@@ -2038,24 +1818,18 @@ def dot {n : ℕ} : List (Fin n × ℤ) → (Fin n → ℤ) → ℤ
   | [], _ => 0
   | (j,z)::l, v => z*v j+dot l v
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 theorem dot_append {n : ℕ} (a b : List (Fin n × ℤ)) (v : Fin n → ℤ) :
     dot (a++b) v=dot a v+dot b v := by
   induction a with
   | nil => simp [dot]
   | cons p a ih => simp [dot,ih,add_assoc]
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 theorem dot_flatten {n : ℕ} (l : List (List (Fin n × ℤ))) (v : Fin n → ℤ) :
     dot l.flatten v=(l.map (fun a => dot a v)).sum := by
   induction l with
   | nil => simp [dot]
   | cons a l ih => simp [dot_append,ih]
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 theorem dot_ofFn {n m : ℕ} (f : Fin m → List (Fin n × ℤ)) (v : Fin n → ℤ) :
     dot (List.ofFn f).flatten v=∑i,dot (f i) v := by
   induction m with
@@ -2071,8 +1845,6 @@ def raw {n : ℕ} : Form n → ℤ → List (Fin n × ℤ)
   | .scale z a, s => raw a (s*z)
   | .fsum _ f, s => if s=0 then [] else (List.ofFn (fun i => raw (f i) s)).flatten
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 theorem raw_sound {n : ℕ} (t : Form n) (s : ℤ) (v : Fin n → ℤ) :
     dot (raw t s) v=s*(t.eval v-t.constant) := by
   induction t generalizing s with
@@ -2099,8 +1871,6 @@ def addTerm {n : ℕ} (p : Fin n × ℤ) : List (Fin n × ℤ) → List (Fin n �
       if p.1=q.1 then (if p.2+q.2=0 then l else (p.1,p.2+q.2)::l)
       else q::addTerm p l
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 theorem dot_addTerm {n : ℕ} (p : Fin n × ℤ) (l : List (Fin n × ℤ)) (v : Fin n → ℤ) :
     dot (addTerm p l) v=p.2*v p.1+dot l v := by
   rcases p with ⟨j,z⟩
@@ -2127,8 +1897,6 @@ def normal {n : ℕ} : List (Fin n × ℤ) → List (Fin n × ℤ)
   | [] => []
   | p::l => addTerm p (normal l)
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 theorem dot_normal {n : ℕ} (l : List (Fin n × ℤ)) (v : Fin n → ℤ) :
     dot (normal l) v=dot l v := by
   induction l with
@@ -2138,8 +1906,6 @@ theorem dot_normal {n : ℕ} (l : List (Fin n × ℤ)) (v : Fin n → ℤ) :
 def positive {n : ℕ} (l : List (Fin n × ℤ)) : Bool :=
   l.all (fun p => decide (0  ≤  p.2))
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 theorem positive_dot {n : ℕ} (l : List (Fin n × ℤ)) (v : Fin n → ℤ)
     (hv : ∀j,0  ≤  v j) : positive l=true → 0  ≤  dot l v := by
   induction l with
@@ -2152,8 +1918,6 @@ theorem positive_dot {n : ℕ} (l : List (Fin n × ℤ)) (v : Fin n → ℤ)
 def mix {n m : ℕ} (F : Fin m → Form n) (w : Fin m → ℤ) : Form n :=
   .fsum m (fun i => .scale (w i) (F i))
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 theorem contradiction {n m : ℕ} (F : Fin m → Form n) (w r : Fin m → ℤ) (v : Fin n → ℤ)
     (valid : ∀i,(F i).eval v  ≤  r i) (weights : ∀i,0  ≤  w i) (nonnegv : ∀j,0  ≤  v j)
     (coefficients : positive (normal (raw (mix F w) 1))=true)
@@ -2170,472 +1934,137 @@ theorem contradiction {n m : ℕ} (F : Fin m → Form n) (w r : Fin m → ℤ) (
 
 end SparseAffine
 
+-- GenericRows
+
+namespace AffineCut
+open Finset ThreeExceptions FiniteCutTemplate GraphMass CutSummary CertifiedAffine
+variable {n e : ℕ} {t : Fin 3 → Fin 5} {T : Table t n e} {N : Fin n → ℤ} {E : Fin e → ℤ} {c u : ℤ}
+
+def bt (m : ℕ) : Fin n ⊕ Fin 3 → Bool := Sum.elim (fun a => m.testBit a.val) (fun x => m.testBit (n+x.val))
+def cl (T : Table t n e) (p q r : Fin 5) : Fin n ⊕ Fin 3 → Fin 5 :=
+  Sum.elim (fun a => (T.slot a).1) (fun x => if x=0 then p else if x=1 then q else r)
+
+theorem sV (S : Feasible T N E c u) : (verticesForm (n:=n) (e:=e)).eval (flat N E) ≤ 22 := by
+  have h := S.vertices
+  simp only [eval_vertices]
+  omega
+theorem sM (S : Feasible T N E c u) : (mForm T).eval (flat N E) ≤ u := by
+  have h := S.edgeHi
+  simp only [eval_m]
+  omega
+theorem sC (S : Feasible T N E c u) (i) : (Form.scale (-1) (nv (e:=e) (T.cycle i))).eval (flat N E) ≤ -1 := by
+  have h := S.exists_cycle i
+  simp only [eval_scale,eval_nv]
+  omega
+theorem sD (S : Feasible T N E c u) (a) :
+    (Form.plus (degreeForm T a) (.scale (-c) (nv a))).eval (flat N E) ≤ 0 := by
+  have h := S.degrees a
+  simp only [eval_plus,eval_scale,eval_nv,eval_degree]
+  linarith
+theorem sT (S : Feasible T N E c u) (i) : (Form.plus (rootForm T i) (.scale (-1) (mForm T))).eval (flat N E) ≤ -26 := by
+  have h := S.root i
+  simp only [eval_plus,eval_scale,eval_m,eval_root]
+  omega
+theorem sO (S : Feasible T N E c u) :
+    (Form.scale (-1) (.plus (.plus (mForm T) (exceptionForm T 0)) (exceptionForm T 2))).eval (flat N E) ≤ -134 := by
+  have h := S.obstruction
+  simp only [eval_plus,eval_scale,eval_m,eval_exception]
+  omega
+theorem sR (S : Feasible T N E c u) (r b) (hp : properAway T r b := by unfold properAway; decide +kernel) :
+    (Form.scale (-1) (.plus (mForm T) (.scale 2 (errorForm T r b)))).eval (flat N E) ≤ -130 := by
+  have h := S.repairs r b hp
+  simp only [eval_plus,eval_scale,eval_m,eval_error]
+  omega
+theorem sB (S : Feasible T N E c u) (k i j) (h1 : (T.ends k).1=T.cycle i := by decide +kernel)
+    (h2 : (T.ends k).2=T.cycle j := by decide +kernel) :
+    (Form.plus (.plus (nv (T.ends k).1) (nv (T.ends k).2)) (.scale (-1) (ev k))).eval (flat N E) ≤ 1 := by
+  have h := S.cycle_both k i j h1 h2
+  simp only [eval_plus,eval_scale,eval_nv,eval_ev]
+  omega
+theorem sL (S : Feasible T N E c u) (k i) (h1 : (T.ends k).1=T.cycle i := by decide +kernel) :
+    (Form.plus (nv (T.ends k).2) (.scale (-1) (ev k))).eval (flat N E) ≤ 0 := by
+  have h := S.cycle_left k i h1
+  simp only [eval_plus,eval_scale,eval_nv,eval_ev]
+  omega
+theorem sG (S : Feasible T N E c u) (k i) (h1 : (T.ends k).2=T.cycle i := by decide +kernel) :
+    (Form.plus (nv (T.ends k).1) (.scale (-1) (ev k))).eval (flat N E) ≤ 0 := by
+  have h := S.cycle_right k i h1
+  simp only [eval_plus,eval_scale,eval_nv,eval_ev]
+  omega
+theorem sK (S : Feasible T N E c u) (b) : (Form.scale (-1) (cutForm T b)).eval (flat N E) ≤ -26 := by
+  have h := S.cuts b
+  simp only [eval_scale,eval_cut]
+  omega
+
+/-- The common closing step of every sparse case: the row facts `hs` plus three kernel certificates. -/
+theorem imp {m : ℕ} (S : Feasible T N E c u) (F : Fin m → Form (n+e)) (w r : Fin m → ℤ)
+    (hs : ∀i,(F i).eval (flat N E) ≤ r i) (hw : ∀i,0 ≤ w i := by decide +kernel)
+    (hc : SparseAffine.positive (SparseAffine.normal (SparseAffine.raw (SparseAffine.mix F w) 1))=true := by decide +kernel)
+    (hk : (∑i,w i*r i)<(SparseAffine.mix F w).constant := by decide +kernel) : False := by
+  refine SparseAffine.contradiction F w r (flat N E) hs hw (fun j => ?_) hc hk
+  refine Fin.addCases (fun a => ?_) (fun k => ?_) j
+  · simpa [flat] using S.npos a
+  · simpa [flat] using S.epos k
+
+end AffineCut
+
 -- CaseSparse011
 
 namespace FastCutCase.C011
 open Finset ThreeExceptions FiniteCutTemplate GraphMass CutSummary CertifiedAffine AffineCut
 abbrev T := NativeCutTemplate.C011.table
-def row_0 : Form 63 := (verticesForm (n:=17) (e:=46))
-def row_1 : Form 63 := (mForm T)
-def row_2 : Form 63 := (.scale (-1) (nv (n:=17) (e:=46) (T.cycle 0)))
-def row_3 : Form 63 := (.scale (-1) (nv (n:=17) (e:=46) (T.cycle 1)))
-def row_4 : Form 63 := (.scale (-1) (nv (n:=17) (e:=46) (T.cycle 3)))
-def row_5 : Form 63 := (.plus (degreeForm T 0) (.scale (-12) (nv (n:=17) (e:=46) 0)))
-def row_6 : Form 63 := (.plus (degreeForm T 1) (.scale (-12) (nv (n:=17) (e:=46) 1)))
-def row_7 : Form 63 := (.plus (degreeForm T 2) (.scale (-12) (nv (n:=17) (e:=46) 2)))
-def row_8 : Form 63 := (.plus (degreeForm T 3) (.scale (-12) (nv (n:=17) (e:=46) 3)))
-def row_9 : Form 63 := (.plus (degreeForm T 4) (.scale (-12) (nv (n:=17) (e:=46) 4)))
-def row_10 : Form 63 := (.plus (degreeForm T 5) (.scale (-12) (nv (n:=17) (e:=46) 5)))
-def row_11 : Form 63 := (.plus (degreeForm T 6) (.scale (-12) (nv (n:=17) (e:=46) 6)))
-def row_12 : Form 63 := (.plus (degreeForm T 8) (.scale (-12) (nv (n:=17) (e:=46) 8)))
-def row_13 : Form 63 := (.plus (degreeForm T 10) (.scale (-12) (nv (n:=17) (e:=46) 10)))
-def row_14 : Form 63 := (.plus (degreeForm T 11) (.scale (-12) (nv (n:=17) (e:=46) 11)))
-def row_15 : Form 63 := (.plus (degreeForm T 13) (.scale (-12) (nv (n:=17) (e:=46) 13)))
-def row_16 : Form 63 := (.plus (degreeForm T 14) (.scale (-12) (nv (n:=17) (e:=46) 14)))
-def row_17 : Form 63 := (.plus (degreeForm T 15) (.scale (-12) (nv (n:=17) (e:=46) 15)))
-def row_18 : Form 63 := (.plus (rootForm T 1) (.scale (-1) (mForm T)))
-def colors_19 : Fin 17 ⊕ Fin 3 → Fin 5 := Sum.elim (fun a => (T.slot a).1) (fun x => if x=0 then 0 else if x=1 then 2 else 2)
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def proper_19 : properAway T 0 colors_19 := by unfold properAway; decide +kernel
-def row_19 : Form 63 := (.scale (-1) (.plus (mForm T) (.scale (2) (errorForm T 0 colors_19))))
-def colors_20 : Fin 17 ⊕ Fin 3 → Fin 5 := Sum.elim (fun a => (T.slot a).1) (fun x => if x=0 then 4 else if x=1 then 0 else 0)
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def proper_20 : properAway T 1 colors_20 := by unfold properAway; decide +kernel
-def row_20 : Form 63 := (.scale (-1) (.plus (mForm T) (.scale (2) (errorForm T 1 colors_20))))
-def colors_21 : Fin 17 ⊕ Fin 3 → Fin 5 := Sum.elim (fun a => (T.slot a).1) (fun x => if x=0 then 4 else if x=1 then 0 else 0)
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def proper_21 : properAway T 2 colors_21 := by unfold properAway; decide +kernel
-def row_21 : Form 63 := (.scale (-1) (.plus (mForm T) (.scale (2) (errorForm T 2 colors_21))))
-def row_22 : Form 63 := (.plus (.plus (nv (n:=17) (e:=46) (T.ends 16).1) (nv (n:=17) (e:=46) (T.ends 16).2)) (.scale (-1) (ev (n:=17) (e:=46) 16)))
-def row_23 : Form 63 := (.plus (nv (n:=17) (e:=46) (T.ends 19).1) (.scale (-1) (ev (n:=17) (e:=46) 19)))
-def row_24 : Form 63 := (.plus (nv (n:=17) (e:=46) (T.ends 21).1) (.scale (-1) (ev (n:=17) (e:=46) 21)))
-def row_25 : Form 63 := (.plus (nv (n:=17) (e:=46) (T.ends 23).1) (.scale (-1) (ev (n:=17) (e:=46) 23)))
-def row_26 : Form 63 := (.plus (.plus (nv (n:=17) (e:=46) (T.ends 27).1) (nv (n:=17) (e:=46) (T.ends 27).2)) (.scale (-1) (ev (n:=17) (e:=46) 27)))
-def row_27 : Form 63 := (.plus (nv (n:=17) (e:=46) (T.ends 28).2) (.scale (-1) (ev (n:=17) (e:=46) 28)))
-def row_28 : Form 63 := (.plus (nv (n:=17) (e:=46) (T.ends 29).2) (.scale (-1) (ev (n:=17) (e:=46) 29)))
-def row_29 : Form 63 := (.plus (nv (n:=17) (e:=46) (T.ends 30).2) (.scale (-1) (ev (n:=17) (e:=46) 30)))
-def row_30 : Form 63 := (.plus (nv (n:=17) (e:=46) (T.ends 34).1) (.scale (-1) (ev (n:=17) (e:=46) 34)))
-def row_31 : Form 63 := (.plus (nv (n:=17) (e:=46) (T.ends 39).1) (.scale (-1) (ev (n:=17) (e:=46) 39)))
-def row_32 : Form 63 := (.plus (nv (n:=17) (e:=46) (T.ends 43).1) (.scale (-1) (ev (n:=17) (e:=46) 43)))
-def bits_33 : Fin 17 ⊕ Fin 3 → Bool := Sum.elim (fun a => (1040576 : ℕ).testBit a.val) (fun x => (1040576 : ℕ).testBit (17+x.val))
-def row_33 : Form 63 := (.scale (-1) (cutForm T bits_33))
-def bits_34 : Fin 17 ⊕ Fin 3 → Bool := Sum.elim (fun a => (139068 : ℕ).testBit a.val) (fun x => (139068 : ℕ).testBit (17+x.val))
-def row_34 : Form 63 := (.scale (-1) (cutForm T bits_34))
-def bits_35 : Fin 17 ⊕ Fin 3 → Bool := Sum.elim (fun a => (909504 : ℕ).testBit a.val) (fun x => (909504 : ℕ).testBit (17+x.val))
-def row_35 : Form 63 := (.scale (-1) (cutForm T bits_35))
-def bits_36 : Fin 17 ⊕ Fin 3 → Bool := Sum.elim (fun a => (254204 : ℕ).testBit a.val) (fun x => (254204 : ℕ).testBit (17+x.val))
-def row_36 : Form 63 := (.scale (-1) (cutForm T bits_36))
-def bits_37 : Fin 17 ⊕ Fin 3 → Bool := Sum.elim (fun a => (204604 : ℕ).testBit a.val) (fun x => (204604 : ℕ).testBit (17+x.val))
-def row_37 : Form 63 := (.scale (-1) (cutForm T bits_37))
-def bits_38 : Fin 17 ⊕ Fin 3 → Bool := Sum.elim (fun a => (258364 : ℕ).testBit a.val) (fun x => (258364 : ℕ).testBit (17+x.val))
-def row_38 : Form 63 := (.scale (-1) (cutForm T bits_38))
-def bits_39 : Fin 17 ⊕ Fin 3 → Bool := Sum.elim (fun a => (844596 : ℕ).testBit a.val) (fun x => (844596 : ℕ).testBit (17+x.val))
-def row_39 : Form 63 := (.scale (-1) (cutForm T bits_39))
-def bits_40 : Fin 17 ⊕ Fin 3 → Bool := Sum.elim (fun a => (259132 : ℕ).testBit a.val) (fun x => (259132 : ℕ).testBit (17+x.val))
-def row_40 : Form 63 := (.scale (-1) (cutForm T bits_40))
-def bits_41 : Fin 17 ⊕ Fin 3 → Bool := Sum.elim (fun a => (254076 : ℕ).testBit a.val) (fun x => (254076 : ℕ).testBit (17+x.val))
-def row_41 : Form 63 := (.scale (-1) (cutForm T bits_41))
-def bits_42 : Fin 17 ⊕ Fin 3 → Bool := Sum.elim (fun a => (253756 : ℕ).testBit a.val) (fun x => (253756 : ℕ).testBit (17+x.val))
-def row_42 : Form 63 := (.scale (-1) (cutForm T bits_42))
-def bits_43 : Fin 17 ⊕ Fin 3 → Bool := Sum.elim (fun a => (260156 : ℕ).testBit a.val) (fun x => (260156 : ℕ).testBit (17+x.val))
-def row_43 : Form 63 := (.scale (-1) (cutForm T bits_43))
-def bits_44 : Fin 17 ⊕ Fin 3 → Bool := Sum.elim (fun a => (437036 : ℕ).testBit a.val) (fun x => (437036 : ℕ).testBit (17+x.val))
-def row_44 : Form 63 := (.scale (-1) (cutForm T bits_44))
-def bits_45 : Fin 17 ⊕ Fin 3 → Bool := Sum.elim (fun a => (929596 : ℕ).testBit a.val) (fun x => (929596 : ℕ).testBit (17+x.val))
-def row_45 : Form 63 := (.scale (-1) (cutForm T bits_45))
-def bits_46 : Fin 17 ⊕ Fin 3 → Bool := Sum.elim (fun a => (437052 : ℕ).testBit a.val) (fun x => (437052 : ℕ).testBit (17+x.val))
-def row_46 : Form 63 := (.scale (-1) (cutForm T bits_46))
-def bits_47 : Fin 17 ⊕ Fin 3 → Bool := Sum.elim (fun a => (681788 : ℕ).testBit a.val) (fun x => (681788 : ℕ).testBit (17+x.val))
-def row_47 : Form 63 := (.scale (-1) (cutForm T bits_47))
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_0 (N : Fin 17 → ℤ) (E : Fin 46 → ℤ) (S : Feasible T N E 12 121) :
-    row_0.eval (flat N E)  ≤  (22:ℤ) := by
-  have h := S.vertices
-  simp only [row_0,eval_vertices]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_1 (N : Fin 17 → ℤ) (E : Fin 46 → ℤ) (S : Feasible T N E 12 121) :
-    row_1.eval (flat N E)  ≤  (121:ℤ) := by
-  have h := S.edgeHi
-  simp only [row_1,eval_m]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_2 (N : Fin 17 → ℤ) (E : Fin 46 → ℤ) (S : Feasible T N E 12 121) :
-    row_2.eval (flat N E)  ≤  (-1:ℤ) := by
-  have h := S.exists_cycle 0
-  simp only [row_2,eval_scale,eval_nv]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_3 (N : Fin 17 → ℤ) (E : Fin 46 → ℤ) (S : Feasible T N E 12 121) :
-    row_3.eval (flat N E)  ≤  (-1:ℤ) := by
-  have h := S.exists_cycle 1
-  simp only [row_3,eval_scale,eval_nv]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_4 (N : Fin 17 → ℤ) (E : Fin 46 → ℤ) (S : Feasible T N E 12 121) :
-    row_4.eval (flat N E)  ≤  (-1:ℤ) := by
-  have h := S.exists_cycle 3
-  simp only [row_4,eval_scale,eval_nv]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_5 (N : Fin 17 → ℤ) (E : Fin 46 → ℤ) (S : Feasible T N E 12 121) :
-    row_5.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.degrees 0
-  simp only [row_5,eval_plus,eval_scale,eval_nv,eval_degree]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_6 (N : Fin 17 → ℤ) (E : Fin 46 → ℤ) (S : Feasible T N E 12 121) :
-    row_6.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.degrees 1
-  simp only [row_6,eval_plus,eval_scale,eval_nv,eval_degree]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_7 (N : Fin 17 → ℤ) (E : Fin 46 → ℤ) (S : Feasible T N E 12 121) :
-    row_7.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.degrees 2
-  simp only [row_7,eval_plus,eval_scale,eval_nv,eval_degree]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_8 (N : Fin 17 → ℤ) (E : Fin 46 → ℤ) (S : Feasible T N E 12 121) :
-    row_8.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.degrees 3
-  simp only [row_8,eval_plus,eval_scale,eval_nv,eval_degree]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_9 (N : Fin 17 → ℤ) (E : Fin 46 → ℤ) (S : Feasible T N E 12 121) :
-    row_9.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.degrees 4
-  simp only [row_9,eval_plus,eval_scale,eval_nv,eval_degree]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_10 (N : Fin 17 → ℤ) (E : Fin 46 → ℤ) (S : Feasible T N E 12 121) :
-    row_10.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.degrees 5
-  simp only [row_10,eval_plus,eval_scale,eval_nv,eval_degree]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_11 (N : Fin 17 → ℤ) (E : Fin 46 → ℤ) (S : Feasible T N E 12 121) :
-    row_11.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.degrees 6
-  simp only [row_11,eval_plus,eval_scale,eval_nv,eval_degree]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_12 (N : Fin 17 → ℤ) (E : Fin 46 → ℤ) (S : Feasible T N E 12 121) :
-    row_12.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.degrees 8
-  simp only [row_12,eval_plus,eval_scale,eval_nv,eval_degree]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_13 (N : Fin 17 → ℤ) (E : Fin 46 → ℤ) (S : Feasible T N E 12 121) :
-    row_13.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.degrees 10
-  simp only [row_13,eval_plus,eval_scale,eval_nv,eval_degree]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_14 (N : Fin 17 → ℤ) (E : Fin 46 → ℤ) (S : Feasible T N E 12 121) :
-    row_14.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.degrees 11
-  simp only [row_14,eval_plus,eval_scale,eval_nv,eval_degree]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_15 (N : Fin 17 → ℤ) (E : Fin 46 → ℤ) (S : Feasible T N E 12 121) :
-    row_15.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.degrees 13
-  simp only [row_15,eval_plus,eval_scale,eval_nv,eval_degree]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_16 (N : Fin 17 → ℤ) (E : Fin 46 → ℤ) (S : Feasible T N E 12 121) :
-    row_16.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.degrees 14
-  simp only [row_16,eval_plus,eval_scale,eval_nv,eval_degree]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_17 (N : Fin 17 → ℤ) (E : Fin 46 → ℤ) (S : Feasible T N E 12 121) :
-    row_17.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.degrees 15
-  simp only [row_17,eval_plus,eval_scale,eval_nv,eval_degree]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_18 (N : Fin 17 → ℤ) (E : Fin 46 → ℤ) (S : Feasible T N E 12 121) :
-    row_18.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.root 1
-  simp only [row_18,eval_plus,eval_scale,eval_m,eval_root]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_19 (N : Fin 17 → ℤ) (E : Fin 46 → ℤ) (S : Feasible T N E 12 121) :
-    row_19.eval (flat N E)  ≤  (-130:ℤ) := by
-  have h := S.repairs 0 colors_19 proper_19
-  simp only [row_19,eval_plus,eval_scale,eval_m,eval_error]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_20 (N : Fin 17 → ℤ) (E : Fin 46 → ℤ) (S : Feasible T N E 12 121) :
-    row_20.eval (flat N E)  ≤  (-130:ℤ) := by
-  have h := S.repairs 1 colors_20 proper_20
-  simp only [row_20,eval_plus,eval_scale,eval_m,eval_error]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_21 (N : Fin 17 → ℤ) (E : Fin 46 → ℤ) (S : Feasible T N E 12 121) :
-    row_21.eval (flat N E)  ≤  (-130:ℤ) := by
-  have h := S.repairs 2 colors_21 proper_21
-  simp only [row_21,eval_plus,eval_scale,eval_m,eval_error]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def semantic_22 (N : Fin 17 → ℤ) (E : Fin 46 → ℤ) (S : Feasible T N E 12 121) :
-    row_22.eval (flat N E)  ≤  (1:ℤ) := by
-  have h := S.cycle_both 16 3 2 (by decide +kernel) (by decide +kernel)
-  simp only [row_22,eval_plus,eval_scale,eval_nv,eval_ev]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def semantic_23 (N : Fin 17 → ℤ) (E : Fin 46 → ℤ) (S : Feasible T N E 12 121) :
-    row_23.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.cycle_right 19 2 (by decide +kernel)
-  simp only [row_23,eval_plus,eval_scale,eval_nv,eval_ev]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def semantic_24 (N : Fin 17 → ℤ) (E : Fin 46 → ℤ) (S : Feasible T N E 12 121) :
-    row_24.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.cycle_right 21 2 (by decide +kernel)
-  simp only [row_24,eval_plus,eval_scale,eval_nv,eval_ev]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def semantic_25 (N : Fin 17 → ℤ) (E : Fin 46 → ℤ) (S : Feasible T N E 12 121) :
-    row_25.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.cycle_right 23 2 (by decide +kernel)
-  simp only [row_25,eval_plus,eval_scale,eval_nv,eval_ev]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def semantic_26 (N : Fin 17 → ℤ) (E : Fin 46 → ℤ) (S : Feasible T N E 12 121) :
-    row_26.eval (flat N E)  ≤  (1:ℤ) := by
-  have h := S.cycle_both 27 4 3 (by decide +kernel) (by decide +kernel)
-  simp only [row_26,eval_plus,eval_scale,eval_nv,eval_ev]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def semantic_27 (N : Fin 17 → ℤ) (E : Fin 46 → ℤ) (S : Feasible T N E 12 121) :
-    row_27.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.cycle_left 28 4 (by decide +kernel)
-  simp only [row_27,eval_plus,eval_scale,eval_nv,eval_ev]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def semantic_28 (N : Fin 17 → ℤ) (E : Fin 46 → ℤ) (S : Feasible T N E 12 121) :
-    row_28.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.cycle_left 29 4 (by decide +kernel)
-  simp only [row_28,eval_plus,eval_scale,eval_nv,eval_ev]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def semantic_29 (N : Fin 17 → ℤ) (E : Fin 46 → ℤ) (S : Feasible T N E 12 121) :
-    row_29.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.cycle_left 30 4 (by decide +kernel)
-  simp only [row_29,eval_plus,eval_scale,eval_nv,eval_ev]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def semantic_30 (N : Fin 17 → ℤ) (E : Fin 46 → ℤ) (S : Feasible T N E 12 121) :
-    row_30.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.cycle_right 34 3 (by decide +kernel)
-  simp only [row_30,eval_plus,eval_scale,eval_nv,eval_ev]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def semantic_31 (N : Fin 17 → ℤ) (E : Fin 46 → ℤ) (S : Feasible T N E 12 121) :
-    row_31.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.cycle_right 39 3 (by decide +kernel)
-  simp only [row_31,eval_plus,eval_scale,eval_nv,eval_ev]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def semantic_32 (N : Fin 17 → ℤ) (E : Fin 46 → ℤ) (S : Feasible T N E 12 121) :
-    row_32.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.cycle_right 43 0 (by decide +kernel)
-  simp only [row_32,eval_plus,eval_scale,eval_nv,eval_ev]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_33 (N : Fin 17 → ℤ) (E : Fin 46 → ℤ) (S : Feasible T N E 12 121) :
-    row_33.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_33
-  simp only [row_33,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_34 (N : Fin 17 → ℤ) (E : Fin 46 → ℤ) (S : Feasible T N E 12 121) :
-    row_34.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_34
-  simp only [row_34,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_35 (N : Fin 17 → ℤ) (E : Fin 46 → ℤ) (S : Feasible T N E 12 121) :
-    row_35.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_35
-  simp only [row_35,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_36 (N : Fin 17 → ℤ) (E : Fin 46 → ℤ) (S : Feasible T N E 12 121) :
-    row_36.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_36
-  simp only [row_36,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_37 (N : Fin 17 → ℤ) (E : Fin 46 → ℤ) (S : Feasible T N E 12 121) :
-    row_37.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_37
-  simp only [row_37,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_38 (N : Fin 17 → ℤ) (E : Fin 46 → ℤ) (S : Feasible T N E 12 121) :
-    row_38.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_38
-  simp only [row_38,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_39 (N : Fin 17 → ℤ) (E : Fin 46 → ℤ) (S : Feasible T N E 12 121) :
-    row_39.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_39
-  simp only [row_39,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_40 (N : Fin 17 → ℤ) (E : Fin 46 → ℤ) (S : Feasible T N E 12 121) :
-    row_40.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_40
-  simp only [row_40,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_41 (N : Fin 17 → ℤ) (E : Fin 46 → ℤ) (S : Feasible T N E 12 121) :
-    row_41.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_41
-  simp only [row_41,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_42 (N : Fin 17 → ℤ) (E : Fin 46 → ℤ) (S : Feasible T N E 12 121) :
-    row_42.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_42
-  simp only [row_42,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_43 (N : Fin 17 → ℤ) (E : Fin 46 → ℤ) (S : Feasible T N E 12 121) :
-    row_43.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_43
-  simp only [row_43,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_44 (N : Fin 17 → ℤ) (E : Fin 46 → ℤ) (S : Feasible T N E 12 121) :
-    row_44.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_44
-  simp only [row_44,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_45 (N : Fin 17 → ℤ) (E : Fin 46 → ℤ) (S : Feasible T N E 12 121) :
-    row_45.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_45
-  simp only [row_45,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_46 (N : Fin 17 → ℤ) (E : Fin 46 → ℤ) (S : Feasible T N E 12 121) :
-    row_46.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_46
-  simp only [row_46,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_47 (N : Fin 17 → ℤ) (E : Fin 46 → ℤ) (S : Feasible T N E 12 121) :
-    row_47.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_47
-  simp only [row_47,eval_scale,eval_cut]
-  omega
+def vN := nv (n:=17) (e:=46)
+def vE := ev (n:=17) (e:=46)
 def forms (i : Fin 48) : Form 63 :=
   match i.val with
-  | 0 => row_0
-  | 1 => row_1
-  | 2 => row_2
-  | 3 => row_3
-  | 4 => row_4
-  | 5 => row_5
-  | 6 => row_6
-  | 7 => row_7
-  | 8 => row_8
-  | 9 => row_9
-  | 10 => row_10
-  | 11 => row_11
-  | 12 => row_12
-  | 13 => row_13
-  | 14 => row_14
-  | 15 => row_15
-  | 16 => row_16
-  | 17 => row_17
-  | 18 => row_18
-  | 19 => row_19
-  | 20 => row_20
-  | 21 => row_21
-  | 22 => row_22
-  | 23 => row_23
-  | 24 => row_24
-  | 25 => row_25
-  | 26 => row_26
-  | 27 => row_27
-  | 28 => row_28
-  | 29 => row_29
-  | 30 => row_30
-  | 31 => row_31
-  | 32 => row_32
-  | 33 => row_33
-  | 34 => row_34
-  | 35 => row_35
-  | 36 => row_36
-  | 37 => row_37
-  | 38 => row_38
-  | 39 => row_39
-  | 40 => row_40
-  | 41 => row_41
-  | 42 => row_42
-  | 43 => row_43
-  | 44 => row_44
-  | 45 => row_45
-  | 46 => row_46
-  | 47 => row_47
+  | 0 => (verticesForm (n:=17) (e:=46))
+  | 1 => (mForm T)
+  | 2 => (.scale (-1) (vN (T.cycle 0)))
+  | 3 => (.scale (-1) (vN (T.cycle 1)))
+  | 4 => (.scale (-1) (vN (T.cycle 3)))
+  | 5 => (.plus (degreeForm T 0) (.scale (-12) (vN 0)))
+  | 6 => (.plus (degreeForm T 1) (.scale (-12) (vN 1)))
+  | 7 => (.plus (degreeForm T 2) (.scale (-12) (vN 2)))
+  | 8 => (.plus (degreeForm T 3) (.scale (-12) (vN 3)))
+  | 9 => (.plus (degreeForm T 4) (.scale (-12) (vN 4)))
+  | 10 => (.plus (degreeForm T 5) (.scale (-12) (vN 5)))
+  | 11 => (.plus (degreeForm T 6) (.scale (-12) (vN 6)))
+  | 12 => (.plus (degreeForm T 8) (.scale (-12) (vN 8)))
+  | 13 => (.plus (degreeForm T 10) (.scale (-12) (vN 10)))
+  | 14 => (.plus (degreeForm T 11) (.scale (-12) (vN 11)))
+  | 15 => (.plus (degreeForm T 13) (.scale (-12) (vN 13)))
+  | 16 => (.plus (degreeForm T 14) (.scale (-12) (vN 14)))
+  | 17 => (.plus (degreeForm T 15) (.scale (-12) (vN 15)))
+  | 18 => (.plus (rootForm T 1) (.scale (-1) (mForm T)))
+  | 19 => (.scale (-1) (.plus (mForm T) (.scale (2) (errorForm T 0 (cl T 0 2 2)))))
+  | 20 => (.scale (-1) (.plus (mForm T) (.scale (2) (errorForm T 1 (cl T 4 0 0)))))
+  | 21 => (.scale (-1) (.plus (mForm T) (.scale (2) (errorForm T 2 (cl T 4 0 0)))))
+  | 22 => (.plus (.plus (vN (T.ends 16).1) (vN (T.ends 16).2)) (.scale (-1) (vE 16)))
+  | 23 => (.plus (vN (T.ends 19).1) (.scale (-1) (vE 19)))
+  | 24 => (.plus (vN (T.ends 21).1) (.scale (-1) (vE 21)))
+  | 25 => (.plus (vN (T.ends 23).1) (.scale (-1) (vE 23)))
+  | 26 => (.plus (.plus (vN (T.ends 27).1) (vN (T.ends 27).2)) (.scale (-1) (vE 27)))
+  | 27 => (.plus (vN (T.ends 28).2) (.scale (-1) (vE 28)))
+  | 28 => (.plus (vN (T.ends 29).2) (.scale (-1) (vE 29)))
+  | 29 => (.plus (vN (T.ends 30).2) (.scale (-1) (vE 30)))
+  | 30 => (.plus (vN (T.ends 34).1) (.scale (-1) (vE 34)))
+  | 31 => (.plus (vN (T.ends 39).1) (.scale (-1) (vE 39)))
+  | 32 => (.plus (vN (T.ends 43).1) (.scale (-1) (vE 43)))
+  | 33 => (.scale (-1) (cutForm T (bt 1040576)))
+  | 34 => (.scale (-1) (cutForm T (bt 139068)))
+  | 35 => (.scale (-1) (cutForm T (bt 909504)))
+  | 36 => (.scale (-1) (cutForm T (bt 254204)))
+  | 37 => (.scale (-1) (cutForm T (bt 204604)))
+  | 38 => (.scale (-1) (cutForm T (bt 258364)))
+  | 39 => (.scale (-1) (cutForm T (bt 844596)))
+  | 40 => (.scale (-1) (cutForm T (bt 259132)))
+  | 41 => (.scale (-1) (cutForm T (bt 254076)))
+  | 42 => (.scale (-1) (cutForm T (bt 253756)))
+  | 43 => (.scale (-1) (cutForm T (bt 260156)))
+  | 44 => (.scale (-1) (cutForm T (bt 437036)))
+  | 45 => (.scale (-1) (cutForm T (bt 929596)))
+  | 46 => (.scale (-1) (cutForm T (bt 437052)))
+  | 47 => (.scale (-1) (cutForm T (bt 681788)))
   | _ => .c 0
 def rhs (i : Fin 48) : ℤ :=
   match i.val with
@@ -2739,76 +2168,10 @@ def weights (i : Fin 48) : ℤ :=
   | 46 => 343
   | 47 => 493
   | _ => 0
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def weights_nonneg : ∀i,0  ≤  weights i := by decide +kernel
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def coeff_certificate : SparseAffine.positive (SparseAffine.normal (SparseAffine.raw (SparseAffine.mix forms weights) 1))=true := by decide +kernel
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def constant_certificate : (∑i,weights i*rhs i)<(SparseAffine.mix forms weights).constant := by decide +kernel
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem impossible (N : Fin 17 → ℤ) (E : Fin 46 → ℤ) (S : Feasible T N E 12 121) : False := by
-  apply SparseAffine.contradiction forms weights rhs (flat N E)
-  · intro i
+theorem impossible (N : Fin 17 → ℤ) (E : Fin 46 → ℤ) (S : Feasible T N E 12 121) : False :=
+  imp S forms weights rhs fun i => by
     fin_cases i
-    · exact semantic_0 N E S
-    · exact semantic_1 N E S
-    · exact semantic_2 N E S
-    · exact semantic_3 N E S
-    · exact semantic_4 N E S
-    · exact semantic_5 N E S
-    · exact semantic_6 N E S
-    · exact semantic_7 N E S
-    · exact semantic_8 N E S
-    · exact semantic_9 N E S
-    · exact semantic_10 N E S
-    · exact semantic_11 N E S
-    · exact semantic_12 N E S
-    · exact semantic_13 N E S
-    · exact semantic_14 N E S
-    · exact semantic_15 N E S
-    · exact semantic_16 N E S
-    · exact semantic_17 N E S
-    · exact semantic_18 N E S
-    · exact semantic_19 N E S
-    · exact semantic_20 N E S
-    · exact semantic_21 N E S
-    · exact semantic_22 N E S
-    · exact semantic_23 N E S
-    · exact semantic_24 N E S
-    · exact semantic_25 N E S
-    · exact semantic_26 N E S
-    · exact semantic_27 N E S
-    · exact semantic_28 N E S
-    · exact semantic_29 N E S
-    · exact semantic_30 N E S
-    · exact semantic_31 N E S
-    · exact semantic_32 N E S
-    · exact semantic_33 N E S
-    · exact semantic_34 N E S
-    · exact semantic_35 N E S
-    · exact semantic_36 N E S
-    · exact semantic_37 N E S
-    · exact semantic_38 N E S
-    · exact semantic_39 N E S
-    · exact semantic_40 N E S
-    · exact semantic_41 N E S
-    · exact semantic_42 N E S
-    · exact semantic_43 N E S
-    · exact semantic_44 N E S
-    · exact semantic_45 N E S
-    · exact semantic_46 N E S
-    · exact semantic_47 N E S
-  · exact weights_nonneg
-  · intro j
-    refine Fin.addCases (m:=17) (n:=46) (fun a => ?_) (fun k => ?_) j
-    · simpa [flat] using S.npos a
-    · simpa [flat] using S.epos k
-  · exact coeff_certificate
-  · exact constant_certificate
+    exacts [sV S, sM S, sC S 0, sC S 1, sC S 3, sD S 0, sD S 1, sD S 2, sD S 3, sD S 4, sD S 5, sD S 6, sD S 8, sD S 10, sD S 11, sD S 13, sD S 14, sD S 15, sT S 1, sR S 0 (cl T 0 2 2), sR S 1 (cl T 4 0 0), sR S 2 (cl T 4 0 0), sB S 16 3 2, sG S 19 2, sG S 21 2, sG S 23 2, sB S 27 4 3, sL S 28 4, sL S 29 4, sL S 30 4, sG S 34 3, sG S 39 3, sG S 43 0, sK S (bt 1040576), sK S (bt 139068), sK S (bt 909504), sK S (bt 254204), sK S (bt 204604), sK S (bt 258364), sK S (bt 844596), sK S (bt 259132), sK S (bt 254076), sK S (bt 253756), sK S (bt 260156), sK S (bt 437036), sK S (bt 929596), sK S (bt 437052), sK S (bt 681788)]
 end FastCutCase.C011
 
 -- CaseSparse012
@@ -2816,458 +2179,57 @@ end FastCutCase.C011
 namespace FastCutCase.C012
 open Finset ThreeExceptions FiniteCutTemplate GraphMass CutSummary CertifiedAffine AffineCut
 abbrev T := NativeCutTemplate.C012.table
-def row_0 : Form 55 := (verticesForm (n:=15) (e:=40))
-def row_1 : Form 55 := (mForm T)
-def row_2 : Form 55 := (.scale (-1) (nv (n:=15) (e:=40) (T.cycle 0)))
-def row_3 : Form 55 := (.scale (-1) (nv (n:=15) (e:=40) (T.cycle 1)))
-def row_4 : Form 55 := (.scale (-1) (nv (n:=15) (e:=40) (T.cycle 2)))
-def row_5 : Form 55 := (.scale (-1) (nv (n:=15) (e:=40) (T.cycle 3)))
-def row_6 : Form 55 := (.plus (degreeForm T 0) (.scale (-12) (nv (n:=15) (e:=40) 0)))
-def row_7 : Form 55 := (.plus (degreeForm T 1) (.scale (-12) (nv (n:=15) (e:=40) 1)))
-def row_8 : Form 55 := (.plus (degreeForm T 3) (.scale (-12) (nv (n:=15) (e:=40) 3)))
-def row_9 : Form 55 := (.plus (degreeForm T 4) (.scale (-12) (nv (n:=15) (e:=40) 4)))
-def row_10 : Form 55 := (.plus (degreeForm T 5) (.scale (-12) (nv (n:=15) (e:=40) 5)))
-def row_11 : Form 55 := (.plus (degreeForm T 7) (.scale (-12) (nv (n:=15) (e:=40) 7)))
-def row_12 : Form 55 := (.plus (degreeForm T 8) (.scale (-12) (nv (n:=15) (e:=40) 8)))
-def row_13 : Form 55 := (.plus (degreeForm T 9) (.scale (-12) (nv (n:=15) (e:=40) 9)))
-def row_14 : Form 55 := (.plus (degreeForm T 11) (.scale (-12) (nv (n:=15) (e:=40) 11)))
-def row_15 : Form 55 := (.plus (degreeForm T 12) (.scale (-12) (nv (n:=15) (e:=40) 12)))
-def row_16 : Form 55 := (.plus (degreeForm T 13) (.scale (-12) (nv (n:=15) (e:=40) 13)))
-def colors_17 : Fin 15 ⊕ Fin 3 → Fin 5 := Sum.elim (fun a => (T.slot a).1) (fun x => if x=0 then 1 else if x=1 then 2 else 0)
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def proper_17 : properAway T 2 colors_17 := by unfold properAway; decide +kernel
-def row_17 : Form 55 := (.scale (-1) (.plus (mForm T) (.scale (2) (errorForm T 2 colors_17))))
-def colors_18 : Fin 15 ⊕ Fin 3 → Fin 5 := Sum.elim (fun a => (T.slot a).1) (fun x => if x=0 then 1 else if x=1 then 0 else 0)
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def proper_18 : properAway T 2 colors_18 := by unfold properAway; decide +kernel
-def row_18 : Form 55 := (.scale (-1) (.plus (mForm T) (.scale (2) (errorForm T 2 colors_18))))
-def row_19 : Form 55 := (.plus (nv (n:=15) (e:=40) (T.ends 12).2) (.scale (-1) (ev (n:=15) (e:=40) 12)))
-def row_20 : Form 55 := (.plus (.plus (nv (n:=15) (e:=40) (T.ends 14).1) (nv (n:=15) (e:=40) (T.ends 14).2)) (.scale (-1) (ev (n:=15) (e:=40) 14)))
-def row_21 : Form 55 := (.plus (nv (n:=15) (e:=40) (T.ends 19).1) (.scale (-1) (ev (n:=15) (e:=40) 19)))
-def row_22 : Form 55 := (.plus (nv (n:=15) (e:=40) (T.ends 20).2) (.scale (-1) (ev (n:=15) (e:=40) 20)))
-def row_23 : Form 55 := (.plus (.plus (nv (n:=15) (e:=40) (T.ends 21).1) (nv (n:=15) (e:=40) (T.ends 21).2)) (.scale (-1) (ev (n:=15) (e:=40) 21)))
-def row_24 : Form 55 := (.plus (.plus (nv (n:=15) (e:=40) (T.ends 23).1) (nv (n:=15) (e:=40) (T.ends 23).2)) (.scale (-1) (ev (n:=15) (e:=40) 23)))
-def row_25 : Form 55 := (.plus (nv (n:=15) (e:=40) (T.ends 24).2) (.scale (-1) (ev (n:=15) (e:=40) 24)))
-def row_26 : Form 55 := (.plus (nv (n:=15) (e:=40) (T.ends 27).1) (.scale (-1) (ev (n:=15) (e:=40) 27)))
-def row_27 : Form 55 := (.plus (nv (n:=15) (e:=40) (T.ends 33).1) (.scale (-1) (ev (n:=15) (e:=40) 33)))
-def bits_28 : Fin 15 ⊕ Fin 3 → Bool := Sum.elim (fun a => (227552 : ℕ).testBit a.val) (fun x => (227552 : ℕ).testBit (15+x.val))
-def row_28 : Form 55 := (.scale (-1) (cutForm T bits_28))
-def bits_29 : Fin 15 ⊕ Fin 3 → Bool := Sum.elim (fun a => (63712 : ℕ).testBit a.val) (fun x => (63712 : ℕ).testBit (15+x.val))
-def row_29 : Form 55 := (.scale (-1) (cutForm T bits_29))
-def bits_30 : Fin 15 ⊕ Fin 3 → Bool := Sum.elim (fun a => (63736 : ℕ).testBit a.val) (fun x => (63736 : ℕ).testBit (15+x.val))
-def row_30 : Form 55 := (.scale (-1) (cutForm T bits_30))
-def bits_31 : Fin 15 ⊕ Fin 3 → Bool := Sum.elim (fun a => (96480 : ℕ).testBit a.val) (fun x => (96480 : ℕ).testBit (15+x.val))
-def row_31 : Form 55 := (.scale (-1) (cutForm T bits_31))
-def bits_32 : Fin 15 ⊕ Fin 3 → Bool := Sum.elim (fun a => (136986 : ℕ).testBit a.val) (fun x => (136986 : ℕ).testBit (15+x.val))
-def row_32 : Form 55 := (.scale (-1) (cutForm T bits_32))
-def bits_33 : Fin 15 ⊕ Fin 3 → Bool := Sum.elim (fun a => (195608 : ℕ).testBit a.val) (fun x => (195608 : ℕ).testBit (15+x.val))
-def row_33 : Form 55 := (.scale (-1) (cutForm T bits_33))
-def bits_34 : Fin 15 ⊕ Fin 3 → Bool := Sum.elim (fun a => (63672 : ℕ).testBit a.val) (fun x => (63672 : ℕ).testBit (15+x.val))
-def row_34 : Form 55 := (.scale (-1) (cutForm T bits_34))
-def bits_35 : Fin 15 ⊕ Fin 3 → Bool := Sum.elim (fun a => (129252 : ℕ).testBit a.val) (fun x => (129252 : ℕ).testBit (15+x.val))
-def row_35 : Form 55 := (.scale (-1) (cutForm T bits_35))
-def bits_36 : Fin 15 ⊕ Fin 3 → Bool := Sum.elim (fun a => (50972 : ℕ).testBit a.val) (fun x => (50972 : ℕ).testBit (15+x.val))
-def row_36 : Form 55 := (.scale (-1) (cutForm T bits_36))
-def bits_37 : Fin 15 ⊕ Fin 3 → Bool := Sum.elim (fun a => (171800 : ℕ).testBit a.val) (fun x => (171800 : ℕ).testBit (15+x.val))
-def row_37 : Form 55 := (.scale (-1) (cutForm T bits_37))
-def bits_38 : Fin 15 ⊕ Fin 3 → Bool := Sum.elim (fun a => (177944 : ℕ).testBit a.val) (fun x => (177944 : ℕ).testBit (15+x.val))
-def row_38 : Form 55 := (.scale (-1) (cutForm T bits_38))
-def bits_39 : Fin 15 ⊕ Fin 3 → Bool := Sum.elim (fun a => (207640 : ℕ).testBit a.val) (fun x => (207640 : ℕ).testBit (15+x.val))
-def row_39 : Form 55 := (.scale (-1) (cutForm T bits_39))
-def bits_40 : Fin 15 ⊕ Fin 3 → Bool := Sum.elim (fun a => (187672 : ℕ).testBit a.val) (fun x => (187672 : ℕ).testBit (15+x.val))
-def row_40 : Form 55 := (.scale (-1) (cutForm T bits_40))
-def bits_41 : Fin 15 ⊕ Fin 3 → Bool := Sum.elim (fun a => (162392 : ℕ).testBit a.val) (fun x => (162392 : ℕ).testBit (15+x.val))
-def row_41 : Form 55 := (.scale (-1) (cutForm T bits_41))
-def bits_42 : Fin 15 ⊕ Fin 3 → Bool := Sum.elim (fun a => (179480 : ℕ).testBit a.val) (fun x => (179480 : ℕ).testBit (15+x.val))
-def row_42 : Form 55 := (.scale (-1) (cutForm T bits_42))
-def bits_43 : Fin 15 ⊕ Fin 3 → Bool := Sum.elim (fun a => (64792 : ℕ).testBit a.val) (fun x => (64792 : ℕ).testBit (15+x.val))
-def row_43 : Form 55 := (.scale (-1) (cutForm T bits_43))
-def bits_44 : Fin 15 ⊕ Fin 3 → Bool := Sum.elim (fun a => (92390 : ℕ).testBit a.val) (fun x => (92390 : ℕ).testBit (15+x.val))
-def row_44 : Form 55 := (.scale (-1) (cutForm T bits_44))
-def bits_45 : Fin 15 ⊕ Fin 3 → Bool := Sum.elim (fun a => (211544 : ℕ).testBit a.val) (fun x => (211544 : ℕ).testBit (15+x.val))
-def row_45 : Form 55 := (.scale (-1) (cutForm T bits_45))
-def bits_46 : Fin 15 ⊕ Fin 3 → Bool := Sum.elim (fun a => (169752 : ℕ).testBit a.val) (fun x => (169752 : ℕ).testBit (15+x.val))
-def row_46 : Form 55 := (.scale (-1) (cutForm T bits_46))
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_0 (N : Fin 15 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 12 121) :
-    row_0.eval (flat N E)  ≤  (22:ℤ) := by
-  have h := S.vertices
-  simp only [row_0,eval_vertices]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_1 (N : Fin 15 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 12 121) :
-    row_1.eval (flat N E)  ≤  (121:ℤ) := by
-  have h := S.edgeHi
-  simp only [row_1,eval_m]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_2 (N : Fin 15 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 12 121) :
-    row_2.eval (flat N E)  ≤  (-1:ℤ) := by
-  have h := S.exists_cycle 0
-  simp only [row_2,eval_scale,eval_nv]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_3 (N : Fin 15 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 12 121) :
-    row_3.eval (flat N E)  ≤  (-1:ℤ) := by
-  have h := S.exists_cycle 1
-  simp only [row_3,eval_scale,eval_nv]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_4 (N : Fin 15 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 12 121) :
-    row_4.eval (flat N E)  ≤  (-1:ℤ) := by
-  have h := S.exists_cycle 2
-  simp only [row_4,eval_scale,eval_nv]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_5 (N : Fin 15 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 12 121) :
-    row_5.eval (flat N E)  ≤  (-1:ℤ) := by
-  have h := S.exists_cycle 3
-  simp only [row_5,eval_scale,eval_nv]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_6 (N : Fin 15 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 12 121) :
-    row_6.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.degrees 0
-  simp only [row_6,eval_plus,eval_scale,eval_nv,eval_degree]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_7 (N : Fin 15 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 12 121) :
-    row_7.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.degrees 1
-  simp only [row_7,eval_plus,eval_scale,eval_nv,eval_degree]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_8 (N : Fin 15 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 12 121) :
-    row_8.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.degrees 3
-  simp only [row_8,eval_plus,eval_scale,eval_nv,eval_degree]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_9 (N : Fin 15 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 12 121) :
-    row_9.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.degrees 4
-  simp only [row_9,eval_plus,eval_scale,eval_nv,eval_degree]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_10 (N : Fin 15 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 12 121) :
-    row_10.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.degrees 5
-  simp only [row_10,eval_plus,eval_scale,eval_nv,eval_degree]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_11 (N : Fin 15 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 12 121) :
-    row_11.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.degrees 7
-  simp only [row_11,eval_plus,eval_scale,eval_nv,eval_degree]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_12 (N : Fin 15 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 12 121) :
-    row_12.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.degrees 8
-  simp only [row_12,eval_plus,eval_scale,eval_nv,eval_degree]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_13 (N : Fin 15 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 12 121) :
-    row_13.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.degrees 9
-  simp only [row_13,eval_plus,eval_scale,eval_nv,eval_degree]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_14 (N : Fin 15 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 12 121) :
-    row_14.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.degrees 11
-  simp only [row_14,eval_plus,eval_scale,eval_nv,eval_degree]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_15 (N : Fin 15 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 12 121) :
-    row_15.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.degrees 12
-  simp only [row_15,eval_plus,eval_scale,eval_nv,eval_degree]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_16 (N : Fin 15 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 12 121) :
-    row_16.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.degrees 13
-  simp only [row_16,eval_plus,eval_scale,eval_nv,eval_degree]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_17 (N : Fin 15 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 12 121) :
-    row_17.eval (flat N E)  ≤  (-130:ℤ) := by
-  have h := S.repairs 2 colors_17 proper_17
-  simp only [row_17,eval_plus,eval_scale,eval_m,eval_error]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_18 (N : Fin 15 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 12 121) :
-    row_18.eval (flat N E)  ≤  (-130:ℤ) := by
-  have h := S.repairs 2 colors_18 proper_18
-  simp only [row_18,eval_plus,eval_scale,eval_m,eval_error]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def semantic_19 (N : Fin 15 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 12 121) :
-    row_19.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.cycle_left 12 3 (by decide +kernel)
-  simp only [row_19,eval_plus,eval_scale,eval_nv,eval_ev]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def semantic_20 (N : Fin 15 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 12 121) :
-    row_20.eval (flat N E)  ≤  (1:ℤ) := by
-  have h := S.cycle_both 14 3 2 (by decide +kernel) (by decide +kernel)
-  simp only [row_20,eval_plus,eval_scale,eval_nv,eval_ev]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def semantic_21 (N : Fin 15 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 12 121) :
-    row_21.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.cycle_right 19 2 (by decide +kernel)
-  simp only [row_21,eval_plus,eval_scale,eval_nv,eval_ev]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def semantic_22 (N : Fin 15 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 12 121) :
-    row_22.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.cycle_left 20 4 (by decide +kernel)
-  simp only [row_22,eval_plus,eval_scale,eval_nv,eval_ev]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def semantic_23 (N : Fin 15 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 12 121) :
-    row_23.eval (flat N E)  ≤  (1:ℤ) := by
-  have h := S.cycle_both 21 4 0 (by decide +kernel) (by decide +kernel)
-  simp only [row_23,eval_plus,eval_scale,eval_nv,eval_ev]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def semantic_24 (N : Fin 15 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 12 121) :
-    row_24.eval (flat N E)  ≤  (1:ℤ) := by
-  have h := S.cycle_both 23 4 3 (by decide +kernel) (by decide +kernel)
-  simp only [row_24,eval_plus,eval_scale,eval_nv,eval_ev]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def semantic_25 (N : Fin 15 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 12 121) :
-    row_25.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.cycle_left 24 4 (by decide +kernel)
-  simp only [row_25,eval_plus,eval_scale,eval_nv,eval_ev]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def semantic_26 (N : Fin 15 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 12 121) :
-    row_26.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.cycle_right 27 0 (by decide +kernel)
-  simp only [row_26,eval_plus,eval_scale,eval_nv,eval_ev]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def semantic_27 (N : Fin 15 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 12 121) :
-    row_27.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.cycle_right 33 3 (by decide +kernel)
-  simp only [row_27,eval_plus,eval_scale,eval_nv,eval_ev]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_28 (N : Fin 15 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 12 121) :
-    row_28.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_28
-  simp only [row_28,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_29 (N : Fin 15 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 12 121) :
-    row_29.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_29
-  simp only [row_29,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_30 (N : Fin 15 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 12 121) :
-    row_30.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_30
-  simp only [row_30,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_31 (N : Fin 15 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 12 121) :
-    row_31.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_31
-  simp only [row_31,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_32 (N : Fin 15 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 12 121) :
-    row_32.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_32
-  simp only [row_32,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_33 (N : Fin 15 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 12 121) :
-    row_33.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_33
-  simp only [row_33,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_34 (N : Fin 15 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 12 121) :
-    row_34.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_34
-  simp only [row_34,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_35 (N : Fin 15 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 12 121) :
-    row_35.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_35
-  simp only [row_35,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_36 (N : Fin 15 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 12 121) :
-    row_36.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_36
-  simp only [row_36,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_37 (N : Fin 15 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 12 121) :
-    row_37.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_37
-  simp only [row_37,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_38 (N : Fin 15 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 12 121) :
-    row_38.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_38
-  simp only [row_38,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_39 (N : Fin 15 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 12 121) :
-    row_39.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_39
-  simp only [row_39,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_40 (N : Fin 15 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 12 121) :
-    row_40.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_40
-  simp only [row_40,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_41 (N : Fin 15 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 12 121) :
-    row_41.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_41
-  simp only [row_41,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_42 (N : Fin 15 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 12 121) :
-    row_42.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_42
-  simp only [row_42,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_43 (N : Fin 15 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 12 121) :
-    row_43.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_43
-  simp only [row_43,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_44 (N : Fin 15 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 12 121) :
-    row_44.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_44
-  simp only [row_44,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_45 (N : Fin 15 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 12 121) :
-    row_45.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_45
-  simp only [row_45,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_46 (N : Fin 15 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 12 121) :
-    row_46.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_46
-  simp only [row_46,eval_scale,eval_cut]
-  omega
+def vN := nv (n:=15) (e:=40)
+def vE := ev (n:=15) (e:=40)
 def forms (i : Fin 47) : Form 55 :=
   match i.val with
-  | 0 => row_0
-  | 1 => row_1
-  | 2 => row_2
-  | 3 => row_3
-  | 4 => row_4
-  | 5 => row_5
-  | 6 => row_6
-  | 7 => row_7
-  | 8 => row_8
-  | 9 => row_9
-  | 10 => row_10
-  | 11 => row_11
-  | 12 => row_12
-  | 13 => row_13
-  | 14 => row_14
-  | 15 => row_15
-  | 16 => row_16
-  | 17 => row_17
-  | 18 => row_18
-  | 19 => row_19
-  | 20 => row_20
-  | 21 => row_21
-  | 22 => row_22
-  | 23 => row_23
-  | 24 => row_24
-  | 25 => row_25
-  | 26 => row_26
-  | 27 => row_27
-  | 28 => row_28
-  | 29 => row_29
-  | 30 => row_30
-  | 31 => row_31
-  | 32 => row_32
-  | 33 => row_33
-  | 34 => row_34
-  | 35 => row_35
-  | 36 => row_36
-  | 37 => row_37
-  | 38 => row_38
-  | 39 => row_39
-  | 40 => row_40
-  | 41 => row_41
-  | 42 => row_42
-  | 43 => row_43
-  | 44 => row_44
-  | 45 => row_45
-  | 46 => row_46
+  | 0 => (verticesForm (n:=15) (e:=40))
+  | 1 => (mForm T)
+  | 2 => (.scale (-1) (vN (T.cycle 0)))
+  | 3 => (.scale (-1) (vN (T.cycle 1)))
+  | 4 => (.scale (-1) (vN (T.cycle 2)))
+  | 5 => (.scale (-1) (vN (T.cycle 3)))
+  | 6 => (.plus (degreeForm T 0) (.scale (-12) (vN 0)))
+  | 7 => (.plus (degreeForm T 1) (.scale (-12) (vN 1)))
+  | 8 => (.plus (degreeForm T 3) (.scale (-12) (vN 3)))
+  | 9 => (.plus (degreeForm T 4) (.scale (-12) (vN 4)))
+  | 10 => (.plus (degreeForm T 5) (.scale (-12) (vN 5)))
+  | 11 => (.plus (degreeForm T 7) (.scale (-12) (vN 7)))
+  | 12 => (.plus (degreeForm T 8) (.scale (-12) (vN 8)))
+  | 13 => (.plus (degreeForm T 9) (.scale (-12) (vN 9)))
+  | 14 => (.plus (degreeForm T 11) (.scale (-12) (vN 11)))
+  | 15 => (.plus (degreeForm T 12) (.scale (-12) (vN 12)))
+  | 16 => (.plus (degreeForm T 13) (.scale (-12) (vN 13)))
+  | 17 => (.scale (-1) (.plus (mForm T) (.scale (2) (errorForm T 2 (cl T 1 2 0)))))
+  | 18 => (.scale (-1) (.plus (mForm T) (.scale (2) (errorForm T 2 (cl T 1 0 0)))))
+  | 19 => (.plus (vN (T.ends 12).2) (.scale (-1) (vE 12)))
+  | 20 => (.plus (.plus (vN (T.ends 14).1) (vN (T.ends 14).2)) (.scale (-1) (vE 14)))
+  | 21 => (.plus (vN (T.ends 19).1) (.scale (-1) (vE 19)))
+  | 22 => (.plus (vN (T.ends 20).2) (.scale (-1) (vE 20)))
+  | 23 => (.plus (.plus (vN (T.ends 21).1) (vN (T.ends 21).2)) (.scale (-1) (vE 21)))
+  | 24 => (.plus (.plus (vN (T.ends 23).1) (vN (T.ends 23).2)) (.scale (-1) (vE 23)))
+  | 25 => (.plus (vN (T.ends 24).2) (.scale (-1) (vE 24)))
+  | 26 => (.plus (vN (T.ends 27).1) (.scale (-1) (vE 27)))
+  | 27 => (.plus (vN (T.ends 33).1) (.scale (-1) (vE 33)))
+  | 28 => (.scale (-1) (cutForm T (bt 227552)))
+  | 29 => (.scale (-1) (cutForm T (bt 63712)))
+  | 30 => (.scale (-1) (cutForm T (bt 63736)))
+  | 31 => (.scale (-1) (cutForm T (bt 96480)))
+  | 32 => (.scale (-1) (cutForm T (bt 136986)))
+  | 33 => (.scale (-1) (cutForm T (bt 195608)))
+  | 34 => (.scale (-1) (cutForm T (bt 63672)))
+  | 35 => (.scale (-1) (cutForm T (bt 129252)))
+  | 36 => (.scale (-1) (cutForm T (bt 50972)))
+  | 37 => (.scale (-1) (cutForm T (bt 171800)))
+  | 38 => (.scale (-1) (cutForm T (bt 177944)))
+  | 39 => (.scale (-1) (cutForm T (bt 207640)))
+  | 40 => (.scale (-1) (cutForm T (bt 187672)))
+  | 41 => (.scale (-1) (cutForm T (bt 162392)))
+  | 42 => (.scale (-1) (cutForm T (bt 179480)))
+  | 43 => (.scale (-1) (cutForm T (bt 64792)))
+  | 44 => (.scale (-1) (cutForm T (bt 92390)))
+  | 45 => (.scale (-1) (cutForm T (bt 211544)))
+  | 46 => (.scale (-1) (cutForm T (bt 169752)))
   | _ => .c 0
 def rhs (i : Fin 47) : ℤ :=
   match i.val with
@@ -3369,75 +2331,10 @@ def weights (i : Fin 47) : ℤ :=
   | 45 => 180
   | 46 => 681
   | _ => 0
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def weights_nonneg : ∀i,0  ≤  weights i := by decide +kernel
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def coeff_certificate : SparseAffine.positive (SparseAffine.normal (SparseAffine.raw (SparseAffine.mix forms weights) 1))=true := by decide +kernel
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def constant_certificate : (∑i,weights i*rhs i)<(SparseAffine.mix forms weights).constant := by decide +kernel
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem impossible (N : Fin 15 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 12 121) : False := by
-  apply SparseAffine.contradiction forms weights rhs (flat N E)
-  · intro i
+theorem impossible (N : Fin 15 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 12 121) : False :=
+  imp S forms weights rhs fun i => by
     fin_cases i
-    · exact semantic_0 N E S
-    · exact semantic_1 N E S
-    · exact semantic_2 N E S
-    · exact semantic_3 N E S
-    · exact semantic_4 N E S
-    · exact semantic_5 N E S
-    · exact semantic_6 N E S
-    · exact semantic_7 N E S
-    · exact semantic_8 N E S
-    · exact semantic_9 N E S
-    · exact semantic_10 N E S
-    · exact semantic_11 N E S
-    · exact semantic_12 N E S
-    · exact semantic_13 N E S
-    · exact semantic_14 N E S
-    · exact semantic_15 N E S
-    · exact semantic_16 N E S
-    · exact semantic_17 N E S
-    · exact semantic_18 N E S
-    · exact semantic_19 N E S
-    · exact semantic_20 N E S
-    · exact semantic_21 N E S
-    · exact semantic_22 N E S
-    · exact semantic_23 N E S
-    · exact semantic_24 N E S
-    · exact semantic_25 N E S
-    · exact semantic_26 N E S
-    · exact semantic_27 N E S
-    · exact semantic_28 N E S
-    · exact semantic_29 N E S
-    · exact semantic_30 N E S
-    · exact semantic_31 N E S
-    · exact semantic_32 N E S
-    · exact semantic_33 N E S
-    · exact semantic_34 N E S
-    · exact semantic_35 N E S
-    · exact semantic_36 N E S
-    · exact semantic_37 N E S
-    · exact semantic_38 N E S
-    · exact semantic_39 N E S
-    · exact semantic_40 N E S
-    · exact semantic_41 N E S
-    · exact semantic_42 N E S
-    · exact semantic_43 N E S
-    · exact semantic_44 N E S
-    · exact semantic_45 N E S
-    · exact semantic_46 N E S
-  · exact weights_nonneg
-  · intro j
-    refine Fin.addCases (m:=15) (n:=40) (fun a => ?_) (fun k => ?_) j
-    · simpa [flat] using S.npos a
-    · simpa [flat] using S.epos k
-  · exact coeff_certificate
-  · exact constant_certificate
+    exacts [sV S, sM S, sC S 0, sC S 1, sC S 2, sC S 3, sD S 0, sD S 1, sD S 3, sD S 4, sD S 5, sD S 7, sD S 8, sD S 9, sD S 11, sD S 12, sD S 13, sR S 2 (cl T 1 2 0), sR S 2 (cl T 1 0 0), sL S 12 3, sB S 14 3 2, sG S 19 2, sL S 20 4, sB S 21 4 0, sB S 23 4 3, sL S 24 4, sG S 27 0, sG S 33 3, sK S (bt 227552), sK S (bt 63712), sK S (bt 63736), sK S (bt 96480), sK S (bt 136986), sK S (bt 195608), sK S (bt 63672), sK S (bt 129252), sK S (bt 50972), sK S (bt 171800), sK S (bt 177944), sK S (bt 207640), sK S (bt 187672), sK S (bt 162392), sK S (bt 179480), sK S (bt 64792), sK S (bt 92390), sK S (bt 211544), sK S (bt 169752)]
 end FastCutCase.C012
 
 -- CaseSparse013
@@ -3445,409 +2342,51 @@ end FastCutCase.C012
 namespace FastCutCase.C013
 open Finset ThreeExceptions FiniteCutTemplate GraphMass CutSummary CertifiedAffine AffineCut
 abbrev T := NativeCutTemplate.C013.table
-def row_0 : Form 57 := (verticesForm (n:=16) (e:=41))
-def row_1 : Form 57 := (mForm T)
-def row_2 : Form 57 := (.scale (-1) (nv (n:=16) (e:=41) (T.cycle 0)))
-def row_3 : Form 57 := (.scale (-1) (nv (n:=16) (e:=41) (T.cycle 1)))
-def row_4 : Form 57 := (.scale (-1) (nv (n:=16) (e:=41) (T.cycle 3)))
-def row_5 : Form 57 := (.plus (degreeForm T 0) (.scale (-12) (nv (n:=16) (e:=41) 0)))
-def row_6 : Form 57 := (.plus (degreeForm T 1) (.scale (-12) (nv (n:=16) (e:=41) 1)))
-def row_7 : Form 57 := (.plus (degreeForm T 3) (.scale (-12) (nv (n:=16) (e:=41) 3)))
-def row_8 : Form 57 := (.plus (degreeForm T 4) (.scale (-12) (nv (n:=16) (e:=41) 4)))
-def row_9 : Form 57 := (.plus (degreeForm T 5) (.scale (-12) (nv (n:=16) (e:=41) 5)))
-def row_10 : Form 57 := (.plus (degreeForm T 6) (.scale (-12) (nv (n:=16) (e:=41) 6)))
-def row_11 : Form 57 := (.plus (degreeForm T 7) (.scale (-12) (nv (n:=16) (e:=41) 7)))
-def row_12 : Form 57 := (.plus (degreeForm T 9) (.scale (-12) (nv (n:=16) (e:=41) 9)))
-def row_13 : Form 57 := (.plus (degreeForm T 11) (.scale (-12) (nv (n:=16) (e:=41) 11)))
-def row_14 : Form 57 := (.plus (degreeForm T 12) (.scale (-12) (nv (n:=16) (e:=41) 12)))
-def row_15 : Form 57 := (.plus (degreeForm T 14) (.scale (-12) (nv (n:=16) (e:=41) 14)))
-def colors_16 : Fin 16 ⊕ Fin 3 → Fin 5 := Sum.elim (fun a => (T.slot a).1) (fun x => if x=0 then 0 else if x=1 then 2 else 4)
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def proper_16 : properAway T 0 colors_16 := by unfold properAway; decide +kernel
-def row_16 : Form 57 := (.scale (-1) (.plus (mForm T) (.scale (2) (errorForm T 0 colors_16))))
-def colors_17 : Fin 16 ⊕ Fin 3 → Fin 5 := Sum.elim (fun a => (T.slot a).1) (fun x => if x=0 then 1 else if x=1 then 0 else 4)
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def proper_17 : properAway T 1 colors_17 := by unfold properAway; decide +kernel
-def row_17 : Form 57 := (.scale (-1) (.plus (mForm T) (.scale (2) (errorForm T 1 colors_17))))
-def colors_18 : Fin 16 ⊕ Fin 3 → Fin 5 := Sum.elim (fun a => (T.slot a).1) (fun x => if x=0 then 1 else if x=1 then 0 else 2)
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def proper_18 : properAway T 1 colors_18 := by unfold properAway; decide +kernel
-def row_18 : Form 57 := (.scale (-1) (.plus (mForm T) (.scale (2) (errorForm T 1 colors_18))))
-def colors_19 : Fin 16 ⊕ Fin 3 → Fin 5 := Sum.elim (fun a => (T.slot a).1) (fun x => if x=0 then 1 else if x=1 then 2 else 0)
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def proper_19 : properAway T 2 colors_19 := by unfold properAway; decide +kernel
-def row_19 : Form 57 := (.scale (-1) (.plus (mForm T) (.scale (2) (errorForm T 2 colors_19))))
-def colors_20 : Fin 16 ⊕ Fin 3 → Fin 5 := Sum.elim (fun a => (T.slot a).1) (fun x => if x=0 then 4 else if x=1 then 0 else 0)
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def proper_20 : properAway T 2 colors_20 := by unfold properAway; decide +kernel
-def row_20 : Form 57 := (.scale (-1) (.plus (mForm T) (.scale (2) (errorForm T 2 colors_20))))
-def row_21 : Form 57 := (.plus (nv (n:=16) (e:=41) (T.ends 1).1) (.scale (-1) (ev (n:=16) (e:=41) 1)))
-def row_22 : Form 57 := (.plus (.plus (nv (n:=16) (e:=41) (T.ends 4).1) (nv (n:=16) (e:=41) (T.ends 4).2)) (.scale (-1) (ev (n:=16) (e:=41) 4)))
-def row_23 : Form 57 := (.plus (nv (n:=16) (e:=41) (T.ends 18).1) (.scale (-1) (ev (n:=16) (e:=41) 18)))
-def row_24 : Form 57 := (.plus (nv (n:=16) (e:=41) (T.ends 21).1) (.scale (-1) (ev (n:=16) (e:=41) 21)))
-def row_25 : Form 57 := (.plus (.plus (nv (n:=16) (e:=41) (T.ends 23).1) (nv (n:=16) (e:=41) (T.ends 23).2)) (.scale (-1) (ev (n:=16) (e:=41) 23)))
-def row_26 : Form 57 := (.plus (nv (n:=16) (e:=41) (T.ends 30).2) (.scale (-1) (ev (n:=16) (e:=41) 30)))
-def row_27 : Form 57 := (.plus (nv (n:=16) (e:=41) (T.ends 31).2) (.scale (-1) (ev (n:=16) (e:=41) 31)))
-def row_28 : Form 57 := (.plus (.plus (nv (n:=16) (e:=41) (T.ends 33).1) (nv (n:=16) (e:=41) (T.ends 33).2)) (.scale (-1) (ev (n:=16) (e:=41) 33)))
-def bits_29 : Fin 16 ⊕ Fin 3 → Bool := Sum.elim (fun a => (81528 : ℕ).testBit a.val) (fun x => (81528 : ℕ).testBit (16+x.val))
-def row_29 : Form 57 := (.scale (-1) (cutForm T bits_29))
-def bits_30 : Fin 16 ⊕ Fin 3 → Bool := Sum.elim (fun a => (442752 : ℕ).testBit a.val) (fun x => (442752 : ℕ).testBit (16+x.val))
-def row_30 : Form 57 := (.scale (-1) (cutForm T bits_30))
-def bits_31 : Fin 16 ⊕ Fin 3 → Bool := Sum.elim (fun a => (130680 : ℕ).testBit a.val) (fun x => (130680 : ℕ).testBit (16+x.val))
-def row_31 : Form 57 := (.scale (-1) (cutForm T bits_31))
-def bits_32 : Fin 16 ⊕ Fin 3 → Bool := Sum.elim (fun a => (377336 : ℕ).testBit a.val) (fun x => (377336 : ℕ).testBit (16+x.val))
-def row_32 : Form 57 := (.scale (-1) (cutForm T bits_32))
-def bits_33 : Fin 16 ⊕ Fin 3 → Bool := Sum.elim (fun a => (129080 : ℕ).testBit a.val) (fun x => (129080 : ℕ).testBit (16+x.val))
-def row_33 : Form 57 := (.scale (-1) (cutForm T bits_33))
-def bits_34 : Fin 16 ⊕ Fin 3 → Bool := Sum.elim (fun a => (147046 : ℕ).testBit a.val) (fun x => (147046 : ℕ).testBit (16+x.val))
-def row_34 : Form 57 := (.scale (-1) (cutForm T bits_34))
-def bits_35 : Fin 16 ⊕ Fin 3 → Bool := Sum.elim (fun a => (379512 : ℕ).testBit a.val) (fun x => (379512 : ℕ).testBit (16+x.val))
-def row_35 : Form 57 := (.scale (-1) (cutForm T bits_35))
-def bits_36 : Fin 16 ⊕ Fin 3 → Bool := Sum.elim (fun a => (123128 : ℕ).testBit a.val) (fun x => (123128 : ℕ).testBit (16+x.val))
-def row_36 : Form 57 := (.scale (-1) (cutForm T bits_36))
-def bits_37 : Fin 16 ⊕ Fin 3 → Bool := Sum.elim (fun a => (113272 : ℕ).testBit a.val) (fun x => (113272 : ℕ).testBit (16+x.val))
-def row_37 : Form 57 := (.scale (-1) (cutForm T bits_37))
-def bits_38 : Fin 16 ⊕ Fin 3 → Bool := Sum.elim (fun a => (442754 : ℕ).testBit a.val) (fun x => (442754 : ℕ).testBit (16+x.val))
-def row_38 : Form 57 := (.scale (-1) (cutForm T bits_38))
-def bits_39 : Fin 16 ⊕ Fin 3 → Bool := Sum.elim (fun a => (113784 : ℕ).testBit a.val) (fun x => (113784 : ℕ).testBit (16+x.val))
-def row_39 : Form 57 := (.scale (-1) (cutForm T bits_39))
-def bits_40 : Fin 16 ⊕ Fin 3 → Bool := Sum.elim (fun a => (129144 : ℕ).testBit a.val) (fun x => (129144 : ℕ).testBit (16+x.val))
-def row_40 : Form 57 := (.scale (-1) (cutForm T bits_40))
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_0 (N : Fin 16 → ℤ) (E : Fin 41 → ℤ) (S : Feasible T N E 12 121) :
-    row_0.eval (flat N E)  ≤  (22:ℤ) := by
-  have h := S.vertices
-  simp only [row_0,eval_vertices]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_1 (N : Fin 16 → ℤ) (E : Fin 41 → ℤ) (S : Feasible T N E 12 121) :
-    row_1.eval (flat N E)  ≤  (121:ℤ) := by
-  have h := S.edgeHi
-  simp only [row_1,eval_m]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_2 (N : Fin 16 → ℤ) (E : Fin 41 → ℤ) (S : Feasible T N E 12 121) :
-    row_2.eval (flat N E)  ≤  (-1:ℤ) := by
-  have h := S.exists_cycle 0
-  simp only [row_2,eval_scale,eval_nv]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_3 (N : Fin 16 → ℤ) (E : Fin 41 → ℤ) (S : Feasible T N E 12 121) :
-    row_3.eval (flat N E)  ≤  (-1:ℤ) := by
-  have h := S.exists_cycle 1
-  simp only [row_3,eval_scale,eval_nv]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_4 (N : Fin 16 → ℤ) (E : Fin 41 → ℤ) (S : Feasible T N E 12 121) :
-    row_4.eval (flat N E)  ≤  (-1:ℤ) := by
-  have h := S.exists_cycle 3
-  simp only [row_4,eval_scale,eval_nv]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_5 (N : Fin 16 → ℤ) (E : Fin 41 → ℤ) (S : Feasible T N E 12 121) :
-    row_5.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.degrees 0
-  simp only [row_5,eval_plus,eval_scale,eval_nv,eval_degree]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_6 (N : Fin 16 → ℤ) (E : Fin 41 → ℤ) (S : Feasible T N E 12 121) :
-    row_6.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.degrees 1
-  simp only [row_6,eval_plus,eval_scale,eval_nv,eval_degree]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_7 (N : Fin 16 → ℤ) (E : Fin 41 → ℤ) (S : Feasible T N E 12 121) :
-    row_7.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.degrees 3
-  simp only [row_7,eval_plus,eval_scale,eval_nv,eval_degree]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_8 (N : Fin 16 → ℤ) (E : Fin 41 → ℤ) (S : Feasible T N E 12 121) :
-    row_8.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.degrees 4
-  simp only [row_8,eval_plus,eval_scale,eval_nv,eval_degree]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_9 (N : Fin 16 → ℤ) (E : Fin 41 → ℤ) (S : Feasible T N E 12 121) :
-    row_9.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.degrees 5
-  simp only [row_9,eval_plus,eval_scale,eval_nv,eval_degree]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_10 (N : Fin 16 → ℤ) (E : Fin 41 → ℤ) (S : Feasible T N E 12 121) :
-    row_10.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.degrees 6
-  simp only [row_10,eval_plus,eval_scale,eval_nv,eval_degree]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_11 (N : Fin 16 → ℤ) (E : Fin 41 → ℤ) (S : Feasible T N E 12 121) :
-    row_11.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.degrees 7
-  simp only [row_11,eval_plus,eval_scale,eval_nv,eval_degree]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_12 (N : Fin 16 → ℤ) (E : Fin 41 → ℤ) (S : Feasible T N E 12 121) :
-    row_12.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.degrees 9
-  simp only [row_12,eval_plus,eval_scale,eval_nv,eval_degree]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_13 (N : Fin 16 → ℤ) (E : Fin 41 → ℤ) (S : Feasible T N E 12 121) :
-    row_13.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.degrees 11
-  simp only [row_13,eval_plus,eval_scale,eval_nv,eval_degree]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_14 (N : Fin 16 → ℤ) (E : Fin 41 → ℤ) (S : Feasible T N E 12 121) :
-    row_14.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.degrees 12
-  simp only [row_14,eval_plus,eval_scale,eval_nv,eval_degree]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_15 (N : Fin 16 → ℤ) (E : Fin 41 → ℤ) (S : Feasible T N E 12 121) :
-    row_15.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.degrees 14
-  simp only [row_15,eval_plus,eval_scale,eval_nv,eval_degree]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_16 (N : Fin 16 → ℤ) (E : Fin 41 → ℤ) (S : Feasible T N E 12 121) :
-    row_16.eval (flat N E)  ≤  (-130:ℤ) := by
-  have h := S.repairs 0 colors_16 proper_16
-  simp only [row_16,eval_plus,eval_scale,eval_m,eval_error]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_17 (N : Fin 16 → ℤ) (E : Fin 41 → ℤ) (S : Feasible T N E 12 121) :
-    row_17.eval (flat N E)  ≤  (-130:ℤ) := by
-  have h := S.repairs 1 colors_17 proper_17
-  simp only [row_17,eval_plus,eval_scale,eval_m,eval_error]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_18 (N : Fin 16 → ℤ) (E : Fin 41 → ℤ) (S : Feasible T N E 12 121) :
-    row_18.eval (flat N E)  ≤  (-130:ℤ) := by
-  have h := S.repairs 1 colors_18 proper_18
-  simp only [row_18,eval_plus,eval_scale,eval_m,eval_error]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_19 (N : Fin 16 → ℤ) (E : Fin 41 → ℤ) (S : Feasible T N E 12 121) :
-    row_19.eval (flat N E)  ≤  (-130:ℤ) := by
-  have h := S.repairs 2 colors_19 proper_19
-  simp only [row_19,eval_plus,eval_scale,eval_m,eval_error]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_20 (N : Fin 16 → ℤ) (E : Fin 41 → ℤ) (S : Feasible T N E 12 121) :
-    row_20.eval (flat N E)  ≤  (-130:ℤ) := by
-  have h := S.repairs 2 colors_20 proper_20
-  simp only [row_20,eval_plus,eval_scale,eval_m,eval_error]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def semantic_21 (N : Fin 16 → ℤ) (E : Fin 41 → ℤ) (S : Feasible T N E 12 121) :
-    row_21.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.cycle_right 1 0 (by decide +kernel)
-  simp only [row_21,eval_plus,eval_scale,eval_nv,eval_ev]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def semantic_22 (N : Fin 16 → ℤ) (E : Fin 41 → ℤ) (S : Feasible T N E 12 121) :
-    row_22.eval (flat N E)  ≤  (1:ℤ) := by
-  have h := S.cycle_both 4 1 0 (by decide +kernel) (by decide +kernel)
-  simp only [row_22,eval_plus,eval_scale,eval_nv,eval_ev]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def semantic_23 (N : Fin 16 → ℤ) (E : Fin 41 → ℤ) (S : Feasible T N E 12 121) :
-    row_23.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.cycle_right 18 2 (by decide +kernel)
-  simp only [row_23,eval_plus,eval_scale,eval_nv,eval_ev]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def semantic_24 (N : Fin 16 → ℤ) (E : Fin 41 → ℤ) (S : Feasible T N E 12 121) :
-    row_24.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.cycle_right 21 2 (by decide +kernel)
-  simp only [row_24,eval_plus,eval_scale,eval_nv,eval_ev]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def semantic_25 (N : Fin 16 → ℤ) (E : Fin 41 → ℤ) (S : Feasible T N E 12 121) :
-    row_25.eval (flat N E)  ≤  (1:ℤ) := by
-  have h := S.cycle_both 23 3 2 (by decide +kernel) (by decide +kernel)
-  simp only [row_25,eval_plus,eval_scale,eval_nv,eval_ev]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def semantic_26 (N : Fin 16 → ℤ) (E : Fin 41 → ℤ) (S : Feasible T N E 12 121) :
-    row_26.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.cycle_left 30 4 (by decide +kernel)
-  simp only [row_26,eval_plus,eval_scale,eval_nv,eval_ev]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def semantic_27 (N : Fin 16 → ℤ) (E : Fin 41 → ℤ) (S : Feasible T N E 12 121) :
-    row_27.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.cycle_left 31 4 (by decide +kernel)
-  simp only [row_27,eval_plus,eval_scale,eval_nv,eval_ev]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def semantic_28 (N : Fin 16 → ℤ) (E : Fin 41 → ℤ) (S : Feasible T N E 12 121) :
-    row_28.eval (flat N E)  ≤  (1:ℤ) := by
-  have h := S.cycle_both 33 4 3 (by decide +kernel) (by decide +kernel)
-  simp only [row_28,eval_plus,eval_scale,eval_nv,eval_ev]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_29 (N : Fin 16 → ℤ) (E : Fin 41 → ℤ) (S : Feasible T N E 12 121) :
-    row_29.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_29
-  simp only [row_29,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_30 (N : Fin 16 → ℤ) (E : Fin 41 → ℤ) (S : Feasible T N E 12 121) :
-    row_30.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_30
-  simp only [row_30,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_31 (N : Fin 16 → ℤ) (E : Fin 41 → ℤ) (S : Feasible T N E 12 121) :
-    row_31.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_31
-  simp only [row_31,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_32 (N : Fin 16 → ℤ) (E : Fin 41 → ℤ) (S : Feasible T N E 12 121) :
-    row_32.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_32
-  simp only [row_32,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_33 (N : Fin 16 → ℤ) (E : Fin 41 → ℤ) (S : Feasible T N E 12 121) :
-    row_33.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_33
-  simp only [row_33,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_34 (N : Fin 16 → ℤ) (E : Fin 41 → ℤ) (S : Feasible T N E 12 121) :
-    row_34.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_34
-  simp only [row_34,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_35 (N : Fin 16 → ℤ) (E : Fin 41 → ℤ) (S : Feasible T N E 12 121) :
-    row_35.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_35
-  simp only [row_35,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_36 (N : Fin 16 → ℤ) (E : Fin 41 → ℤ) (S : Feasible T N E 12 121) :
-    row_36.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_36
-  simp only [row_36,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_37 (N : Fin 16 → ℤ) (E : Fin 41 → ℤ) (S : Feasible T N E 12 121) :
-    row_37.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_37
-  simp only [row_37,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_38 (N : Fin 16 → ℤ) (E : Fin 41 → ℤ) (S : Feasible T N E 12 121) :
-    row_38.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_38
-  simp only [row_38,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_39 (N : Fin 16 → ℤ) (E : Fin 41 → ℤ) (S : Feasible T N E 12 121) :
-    row_39.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_39
-  simp only [row_39,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_40 (N : Fin 16 → ℤ) (E : Fin 41 → ℤ) (S : Feasible T N E 12 121) :
-    row_40.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_40
-  simp only [row_40,eval_scale,eval_cut]
-  omega
+def vN := nv (n:=16) (e:=41)
+def vE := ev (n:=16) (e:=41)
 def forms (i : Fin 41) : Form 57 :=
   match i.val with
-  | 0 => row_0
-  | 1 => row_1
-  | 2 => row_2
-  | 3 => row_3
-  | 4 => row_4
-  | 5 => row_5
-  | 6 => row_6
-  | 7 => row_7
-  | 8 => row_8
-  | 9 => row_9
-  | 10 => row_10
-  | 11 => row_11
-  | 12 => row_12
-  | 13 => row_13
-  | 14 => row_14
-  | 15 => row_15
-  | 16 => row_16
-  | 17 => row_17
-  | 18 => row_18
-  | 19 => row_19
-  | 20 => row_20
-  | 21 => row_21
-  | 22 => row_22
-  | 23 => row_23
-  | 24 => row_24
-  | 25 => row_25
-  | 26 => row_26
-  | 27 => row_27
-  | 28 => row_28
-  | 29 => row_29
-  | 30 => row_30
-  | 31 => row_31
-  | 32 => row_32
-  | 33 => row_33
-  | 34 => row_34
-  | 35 => row_35
-  | 36 => row_36
-  | 37 => row_37
-  | 38 => row_38
-  | 39 => row_39
-  | 40 => row_40
+  | 0 => (verticesForm (n:=16) (e:=41))
+  | 1 => (mForm T)
+  | 2 => (.scale (-1) (vN (T.cycle 0)))
+  | 3 => (.scale (-1) (vN (T.cycle 1)))
+  | 4 => (.scale (-1) (vN (T.cycle 3)))
+  | 5 => (.plus (degreeForm T 0) (.scale (-12) (vN 0)))
+  | 6 => (.plus (degreeForm T 1) (.scale (-12) (vN 1)))
+  | 7 => (.plus (degreeForm T 3) (.scale (-12) (vN 3)))
+  | 8 => (.plus (degreeForm T 4) (.scale (-12) (vN 4)))
+  | 9 => (.plus (degreeForm T 5) (.scale (-12) (vN 5)))
+  | 10 => (.plus (degreeForm T 6) (.scale (-12) (vN 6)))
+  | 11 => (.plus (degreeForm T 7) (.scale (-12) (vN 7)))
+  | 12 => (.plus (degreeForm T 9) (.scale (-12) (vN 9)))
+  | 13 => (.plus (degreeForm T 11) (.scale (-12) (vN 11)))
+  | 14 => (.plus (degreeForm T 12) (.scale (-12) (vN 12)))
+  | 15 => (.plus (degreeForm T 14) (.scale (-12) (vN 14)))
+  | 16 => (.scale (-1) (.plus (mForm T) (.scale (2) (errorForm T 0 (cl T 0 2 4)))))
+  | 17 => (.scale (-1) (.plus (mForm T) (.scale (2) (errorForm T 1 (cl T 1 0 4)))))
+  | 18 => (.scale (-1) (.plus (mForm T) (.scale (2) (errorForm T 1 (cl T 1 0 2)))))
+  | 19 => (.scale (-1) (.plus (mForm T) (.scale (2) (errorForm T 2 (cl T 1 2 0)))))
+  | 20 => (.scale (-1) (.plus (mForm T) (.scale (2) (errorForm T 2 (cl T 4 0 0)))))
+  | 21 => (.plus (vN (T.ends 1).1) (.scale (-1) (vE 1)))
+  | 22 => (.plus (.plus (vN (T.ends 4).1) (vN (T.ends 4).2)) (.scale (-1) (vE 4)))
+  | 23 => (.plus (vN (T.ends 18).1) (.scale (-1) (vE 18)))
+  | 24 => (.plus (vN (T.ends 21).1) (.scale (-1) (vE 21)))
+  | 25 => (.plus (.plus (vN (T.ends 23).1) (vN (T.ends 23).2)) (.scale (-1) (vE 23)))
+  | 26 => (.plus (vN (T.ends 30).2) (.scale (-1) (vE 30)))
+  | 27 => (.plus (vN (T.ends 31).2) (.scale (-1) (vE 31)))
+  | 28 => (.plus (.plus (vN (T.ends 33).1) (vN (T.ends 33).2)) (.scale (-1) (vE 33)))
+  | 29 => (.scale (-1) (cutForm T (bt 81528)))
+  | 30 => (.scale (-1) (cutForm T (bt 442752)))
+  | 31 => (.scale (-1) (cutForm T (bt 130680)))
+  | 32 => (.scale (-1) (cutForm T (bt 377336)))
+  | 33 => (.scale (-1) (cutForm T (bt 129080)))
+  | 34 => (.scale (-1) (cutForm T (bt 147046)))
+  | 35 => (.scale (-1) (cutForm T (bt 379512)))
+  | 36 => (.scale (-1) (cutForm T (bt 123128)))
+  | 37 => (.scale (-1) (cutForm T (bt 113272)))
+  | 38 => (.scale (-1) (cutForm T (bt 442754)))
+  | 39 => (.scale (-1) (cutForm T (bt 113784)))
+  | 40 => (.scale (-1) (cutForm T (bt 129144)))
   | _ => .c 0
 def rhs (i : Fin 41) : ℤ :=
   match i.val with
@@ -3937,69 +2476,10 @@ def weights (i : Fin 41) : ℤ :=
   | 39 => 944
   | 40 => 889
   | _ => 0
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def weights_nonneg : ∀i,0  ≤  weights i := by decide +kernel
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def coeff_certificate : SparseAffine.positive (SparseAffine.normal (SparseAffine.raw (SparseAffine.mix forms weights) 1))=true := by decide +kernel
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def constant_certificate : (∑i,weights i*rhs i)<(SparseAffine.mix forms weights).constant := by decide +kernel
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem impossible (N : Fin 16 → ℤ) (E : Fin 41 → ℤ) (S : Feasible T N E 12 121) : False := by
-  apply SparseAffine.contradiction forms weights rhs (flat N E)
-  · intro i
+theorem impossible (N : Fin 16 → ℤ) (E : Fin 41 → ℤ) (S : Feasible T N E 12 121) : False :=
+  imp S forms weights rhs fun i => by
     fin_cases i
-    · exact semantic_0 N E S
-    · exact semantic_1 N E S
-    · exact semantic_2 N E S
-    · exact semantic_3 N E S
-    · exact semantic_4 N E S
-    · exact semantic_5 N E S
-    · exact semantic_6 N E S
-    · exact semantic_7 N E S
-    · exact semantic_8 N E S
-    · exact semantic_9 N E S
-    · exact semantic_10 N E S
-    · exact semantic_11 N E S
-    · exact semantic_12 N E S
-    · exact semantic_13 N E S
-    · exact semantic_14 N E S
-    · exact semantic_15 N E S
-    · exact semantic_16 N E S
-    · exact semantic_17 N E S
-    · exact semantic_18 N E S
-    · exact semantic_19 N E S
-    · exact semantic_20 N E S
-    · exact semantic_21 N E S
-    · exact semantic_22 N E S
-    · exact semantic_23 N E S
-    · exact semantic_24 N E S
-    · exact semantic_25 N E S
-    · exact semantic_26 N E S
-    · exact semantic_27 N E S
-    · exact semantic_28 N E S
-    · exact semantic_29 N E S
-    · exact semantic_30 N E S
-    · exact semantic_31 N E S
-    · exact semantic_32 N E S
-    · exact semantic_33 N E S
-    · exact semantic_34 N E S
-    · exact semantic_35 N E S
-    · exact semantic_36 N E S
-    · exact semantic_37 N E S
-    · exact semantic_38 N E S
-    · exact semantic_39 N E S
-    · exact semantic_40 N E S
-  · exact weights_nonneg
-  · intro j
-    refine Fin.addCases (m:=16) (n:=41) (fun a => ?_) (fun k => ?_) j
-    · simpa [flat] using S.npos a
-    · simpa [flat] using S.epos k
-  · exact coeff_certificate
-  · exact constant_certificate
+    exacts [sV S, sM S, sC S 0, sC S 1, sC S 3, sD S 0, sD S 1, sD S 3, sD S 4, sD S 5, sD S 6, sD S 7, sD S 9, sD S 11, sD S 12, sD S 14, sR S 0 (cl T 0 2 4), sR S 1 (cl T 1 0 4), sR S 1 (cl T 1 0 2), sR S 2 (cl T 1 2 0), sR S 2 (cl T 4 0 0), sG S 1 0, sB S 4 1 0, sG S 18 2, sG S 21 2, sB S 23 3 2, sL S 30 4, sL S 31 4, sB S 33 4 3, sK S (bt 81528), sK S (bt 442752), sK S (bt 130680), sK S (bt 377336), sK S (bt 129080), sK S (bt 147046), sK S (bt 379512), sK S (bt 123128), sK S (bt 113272), sK S (bt 442754), sK S (bt 113784), sK S (bt 129144)]
 end FastCutCase.C013
 
 -- CaseSparse014
@@ -4007,474 +2487,58 @@ end FastCutCase.C013
 namespace FastCutCase.C014
 open Finset ThreeExceptions FiniteCutTemplate GraphMass CutSummary CertifiedAffine AffineCut
 abbrev T := NativeCutTemplate.C014.table
-def row_0 : Form 60 := (verticesForm (n:=16) (e:=44))
-def row_1 : Form 60 := (mForm T)
-def row_2 : Form 60 := (.scale (-1) (nv (n:=16) (e:=44) (T.cycle 0)))
-def row_3 : Form 60 := (.scale (-1) (nv (n:=16) (e:=44) (T.cycle 1)))
-def row_4 : Form 60 := (.scale (-1) (nv (n:=16) (e:=44) (T.cycle 3)))
-def row_5 : Form 60 := (.plus (degreeForm T 0) (.scale (-12) (nv (n:=16) (e:=44) 0)))
-def row_6 : Form 60 := (.plus (degreeForm T 1) (.scale (-12) (nv (n:=16) (e:=44) 1)))
-def row_7 : Form 60 := (.plus (degreeForm T 2) (.scale (-12) (nv (n:=16) (e:=44) 2)))
-def row_8 : Form 60 := (.plus (degreeForm T 3) (.scale (-12) (nv (n:=16) (e:=44) 3)))
-def row_9 : Form 60 := (.plus (degreeForm T 4) (.scale (-12) (nv (n:=16) (e:=44) 4)))
-def row_10 : Form 60 := (.plus (degreeForm T 5) (.scale (-12) (nv (n:=16) (e:=44) 5)))
-def row_11 : Form 60 := (.plus (degreeForm T 6) (.scale (-12) (nv (n:=16) (e:=44) 6)))
-def row_12 : Form 60 := (.plus (degreeForm T 9) (.scale (-12) (nv (n:=16) (e:=44) 9)))
-def row_13 : Form 60 := (.plus (degreeForm T 12) (.scale (-12) (nv (n:=16) (e:=44) 12)))
-def row_14 : Form 60 := (.plus (degreeForm T 13) (.scale (-12) (nv (n:=16) (e:=44) 13)))
-def row_15 : Form 60 := (.plus (degreeForm T 14) (.scale (-12) (nv (n:=16) (e:=44) 14)))
-def row_16 : Form 60 := (.plus (degreeForm T 15) (.scale (-12) (nv (n:=16) (e:=44) 15)))
-def colors_17 : Fin 16 ⊕ Fin 3 → Fin 5 := Sum.elim (fun a => (T.slot a).1) (fun x => if x=0 then 0 else if x=1 then 2 else 0)
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def proper_17 : properAway T 0 colors_17 := by unfold properAway; decide +kernel
-def row_17 : Form 60 := (.scale (-1) (.plus (mForm T) (.scale (2) (errorForm T 0 colors_17))))
-def colors_18 : Fin 16 ⊕ Fin 3 → Fin 5 := Sum.elim (fun a => (T.slot a).1) (fun x => if x=0 then 0 else if x=1 then 2 else 3)
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def proper_18 : properAway T 0 colors_18 := by unfold properAway; decide +kernel
-def row_18 : Form 60 := (.scale (-1) (.plus (mForm T) (.scale (2) (errorForm T 0 colors_18))))
-def colors_19 : Fin 16 ⊕ Fin 3 → Fin 5 := Sum.elim (fun a => (T.slot a).1) (fun x => if x=0 then 0 else if x=1 then 0 else 0)
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def proper_19 : properAway T 0 colors_19 := by unfold properAway; decide +kernel
-def row_19 : Form 60 := (.scale (-1) (.plus (mForm T) (.scale (2) (errorForm T 0 colors_19))))
-def colors_20 : Fin 16 ⊕ Fin 3 → Fin 5 := Sum.elim (fun a => (T.slot a).1) (fun x => if x=0 then 4 else if x=1 then 0 else 0)
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def proper_20 : properAway T 1 colors_20 := by unfold properAway; decide +kernel
-def row_20 : Form 60 := (.scale (-1) (.plus (mForm T) (.scale (2) (errorForm T 1 colors_20))))
-def colors_21 : Fin 16 ⊕ Fin 3 → Fin 5 := Sum.elim (fun a => (T.slot a).1) (fun x => if x=0 then 1 else if x=1 then 0 else 0)
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def proper_21 : properAway T 2 colors_21 := by unfold properAway; decide +kernel
-def row_21 : Form 60 := (.scale (-1) (.plus (mForm T) (.scale (2) (errorForm T 2 colors_21))))
-def colors_22 : Fin 16 ⊕ Fin 3 → Fin 5 := Sum.elim (fun a => (T.slot a).1) (fun x => if x=0 then 4 else if x=1 then 0 else 0)
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def proper_22 : properAway T 2 colors_22 := by unfold properAway; decide +kernel
-def row_22 : Form 60 := (.scale (-1) (.plus (mForm T) (.scale (2) (errorForm T 2 colors_22))))
-def row_23 : Form 60 := (.plus (nv (n:=16) (e:=44) (T.ends 8).2) (.scale (-1) (ev (n:=16) (e:=44) 8)))
-def row_24 : Form 60 := (.plus (.plus (nv (n:=16) (e:=44) (T.ends 9).1) (nv (n:=16) (e:=44) (T.ends 9).2)) (.scale (-1) (ev (n:=16) (e:=44) 9)))
-def row_25 : Form 60 := (.plus (nv (n:=16) (e:=44) (T.ends 13).1) (.scale (-1) (ev (n:=16) (e:=44) 13)))
-def row_26 : Form 60 := (.plus (.plus (nv (n:=16) (e:=44) (T.ends 18).1) (nv (n:=16) (e:=44) (T.ends 18).2)) (.scale (-1) (ev (n:=16) (e:=44) 18)))
-def row_27 : Form 60 := (.plus (nv (n:=16) (e:=44) (T.ends 19).2) (.scale (-1) (ev (n:=16) (e:=44) 19)))
-def row_28 : Form 60 := (.plus (nv (n:=16) (e:=44) (T.ends 20).2) (.scale (-1) (ev (n:=16) (e:=44) 20)))
-def row_29 : Form 60 := (.plus (nv (n:=16) (e:=44) (T.ends 21).1) (.scale (-1) (ev (n:=16) (e:=44) 21)))
-def row_30 : Form 60 := (.plus (nv (n:=16) (e:=44) (T.ends 23).1) (.scale (-1) (ev (n:=16) (e:=44) 23)))
-def row_31 : Form 60 := (.plus (nv (n:=16) (e:=44) (T.ends 27).1) (.scale (-1) (ev (n:=16) (e:=44) 27)))
-def row_32 : Form 60 := (.plus (nv (n:=16) (e:=44) (T.ends 28).1) (.scale (-1) (ev (n:=16) (e:=44) 28)))
-def row_33 : Form 60 := (.plus (nv (n:=16) (e:=44) (T.ends 35).2) (.scale (-1) (ev (n:=16) (e:=44) 35)))
-def row_34 : Form 60 := (.plus (.plus (nv (n:=16) (e:=44) (T.ends 36).1) (nv (n:=16) (e:=44) (T.ends 36).2)) (.scale (-1) (ev (n:=16) (e:=44) 36)))
-def row_35 : Form 60 := (.plus (.plus (nv (n:=16) (e:=44) (T.ends 37).1) (nv (n:=16) (e:=44) (T.ends 37).2)) (.scale (-1) (ev (n:=16) (e:=44) 37)))
-def row_36 : Form 60 := (.plus (nv (n:=16) (e:=44) (T.ends 38).2) (.scale (-1) (ev (n:=16) (e:=44) 38)))
-def row_37 : Form 60 := (.plus (nv (n:=16) (e:=44) (T.ends 42).1) (.scale (-1) (ev (n:=16) (e:=44) 42)))
-def bits_38 : Fin 16 ⊕ Fin 3 → Bool := Sum.elim (fun a => (127484 : ℕ).testBit a.val) (fun x => (127484 : ℕ).testBit (16+x.val))
-def row_38 : Form 60 := (.scale (-1) (cutForm T bits_38))
-def bits_39 : Fin 16 ⊕ Fin 3 → Bool := Sum.elim (fun a => (130620 : ℕ).testBit a.val) (fun x => (130620 : ℕ).testBit (16+x.val))
-def row_39 : Form 60 := (.scale (-1) (cutForm T bits_39))
-def bits_40 : Fin 16 ⊕ Fin 3 → Bool := Sum.elim (fun a => (331324 : ℕ).testBit a.val) (fun x => (331324 : ℕ).testBit (16+x.val))
-def row_40 : Form 60 := (.scale (-1) (cutForm T bits_40))
-def bits_41 : Fin 16 ⊕ Fin 3 → Bool := Sum.elim (fun a => (258496 : ℕ).testBit a.val) (fun x => (258496 : ℕ).testBit (16+x.val))
-def row_41 : Form 60 := (.scale (-1) (cutForm T bits_41))
-def bits_42 : Fin 16 ⊕ Fin 3 → Bool := Sum.elim (fun a => (125208 : ℕ).testBit a.val) (fun x => (125208 : ℕ).testBit (16+x.val))
-def row_42 : Form 60 := (.scale (-1) (cutForm T bits_42))
-def bits_43 : Fin 16 ⊕ Fin 3 → Bool := Sum.elim (fun a => (127356 : ℕ).testBit a.val) (fun x => (127356 : ℕ).testBit (16+x.val))
-def row_43 : Form 60 := (.scale (-1) (cutForm T bits_43))
-def bits_44 : Fin 16 ⊕ Fin 3 → Bool := Sum.elim (fun a => (124988 : ℕ).testBit a.val) (fun x => (124988 : ℕ).testBit (16+x.val))
-def row_44 : Form 60 := (.scale (-1) (cutForm T bits_44))
-def bits_45 : Fin 16 ⊕ Fin 3 → Bool := Sum.elim (fun a => (129596 : ℕ).testBit a.val) (fun x => (129596 : ℕ).testBit (16+x.val))
-def row_45 : Form 60 := (.scale (-1) (cutForm T bits_45))
-def bits_46 : Fin 16 ⊕ Fin 3 → Bool := Sum.elim (fun a => (127472 : ℕ).testBit a.val) (fun x => (127472 : ℕ).testBit (16+x.val))
-def row_46 : Form 60 := (.scale (-1) (cutForm T bits_46))
-def bits_47 : Fin 16 ⊕ Fin 3 → Bool := Sum.elim (fun a => (339516 : ℕ).testBit a.val) (fun x => (339516 : ℕ).testBit (16+x.val))
-def row_47 : Form 60 := (.scale (-1) (cutForm T bits_47))
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_0 (N : Fin 16 → ℤ) (E : Fin 44 → ℤ) (S : Feasible T N E 12 121) :
-    row_0.eval (flat N E)  ≤  (22:ℤ) := by
-  have h := S.vertices
-  simp only [row_0,eval_vertices]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_1 (N : Fin 16 → ℤ) (E : Fin 44 → ℤ) (S : Feasible T N E 12 121) :
-    row_1.eval (flat N E)  ≤  (121:ℤ) := by
-  have h := S.edgeHi
-  simp only [row_1,eval_m]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_2 (N : Fin 16 → ℤ) (E : Fin 44 → ℤ) (S : Feasible T N E 12 121) :
-    row_2.eval (flat N E)  ≤  (-1:ℤ) := by
-  have h := S.exists_cycle 0
-  simp only [row_2,eval_scale,eval_nv]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_3 (N : Fin 16 → ℤ) (E : Fin 44 → ℤ) (S : Feasible T N E 12 121) :
-    row_3.eval (flat N E)  ≤  (-1:ℤ) := by
-  have h := S.exists_cycle 1
-  simp only [row_3,eval_scale,eval_nv]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_4 (N : Fin 16 → ℤ) (E : Fin 44 → ℤ) (S : Feasible T N E 12 121) :
-    row_4.eval (flat N E)  ≤  (-1:ℤ) := by
-  have h := S.exists_cycle 3
-  simp only [row_4,eval_scale,eval_nv]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_5 (N : Fin 16 → ℤ) (E : Fin 44 → ℤ) (S : Feasible T N E 12 121) :
-    row_5.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.degrees 0
-  simp only [row_5,eval_plus,eval_scale,eval_nv,eval_degree]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_6 (N : Fin 16 → ℤ) (E : Fin 44 → ℤ) (S : Feasible T N E 12 121) :
-    row_6.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.degrees 1
-  simp only [row_6,eval_plus,eval_scale,eval_nv,eval_degree]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_7 (N : Fin 16 → ℤ) (E : Fin 44 → ℤ) (S : Feasible T N E 12 121) :
-    row_7.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.degrees 2
-  simp only [row_7,eval_plus,eval_scale,eval_nv,eval_degree]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_8 (N : Fin 16 → ℤ) (E : Fin 44 → ℤ) (S : Feasible T N E 12 121) :
-    row_8.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.degrees 3
-  simp only [row_8,eval_plus,eval_scale,eval_nv,eval_degree]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_9 (N : Fin 16 → ℤ) (E : Fin 44 → ℤ) (S : Feasible T N E 12 121) :
-    row_9.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.degrees 4
-  simp only [row_9,eval_plus,eval_scale,eval_nv,eval_degree]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_10 (N : Fin 16 → ℤ) (E : Fin 44 → ℤ) (S : Feasible T N E 12 121) :
-    row_10.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.degrees 5
-  simp only [row_10,eval_plus,eval_scale,eval_nv,eval_degree]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_11 (N : Fin 16 → ℤ) (E : Fin 44 → ℤ) (S : Feasible T N E 12 121) :
-    row_11.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.degrees 6
-  simp only [row_11,eval_plus,eval_scale,eval_nv,eval_degree]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_12 (N : Fin 16 → ℤ) (E : Fin 44 → ℤ) (S : Feasible T N E 12 121) :
-    row_12.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.degrees 9
-  simp only [row_12,eval_plus,eval_scale,eval_nv,eval_degree]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_13 (N : Fin 16 → ℤ) (E : Fin 44 → ℤ) (S : Feasible T N E 12 121) :
-    row_13.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.degrees 12
-  simp only [row_13,eval_plus,eval_scale,eval_nv,eval_degree]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_14 (N : Fin 16 → ℤ) (E : Fin 44 → ℤ) (S : Feasible T N E 12 121) :
-    row_14.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.degrees 13
-  simp only [row_14,eval_plus,eval_scale,eval_nv,eval_degree]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_15 (N : Fin 16 → ℤ) (E : Fin 44 → ℤ) (S : Feasible T N E 12 121) :
-    row_15.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.degrees 14
-  simp only [row_15,eval_plus,eval_scale,eval_nv,eval_degree]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_16 (N : Fin 16 → ℤ) (E : Fin 44 → ℤ) (S : Feasible T N E 12 121) :
-    row_16.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.degrees 15
-  simp only [row_16,eval_plus,eval_scale,eval_nv,eval_degree]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_17 (N : Fin 16 → ℤ) (E : Fin 44 → ℤ) (S : Feasible T N E 12 121) :
-    row_17.eval (flat N E)  ≤  (-130:ℤ) := by
-  have h := S.repairs 0 colors_17 proper_17
-  simp only [row_17,eval_plus,eval_scale,eval_m,eval_error]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_18 (N : Fin 16 → ℤ) (E : Fin 44 → ℤ) (S : Feasible T N E 12 121) :
-    row_18.eval (flat N E)  ≤  (-130:ℤ) := by
-  have h := S.repairs 0 colors_18 proper_18
-  simp only [row_18,eval_plus,eval_scale,eval_m,eval_error]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_19 (N : Fin 16 → ℤ) (E : Fin 44 → ℤ) (S : Feasible T N E 12 121) :
-    row_19.eval (flat N E)  ≤  (-130:ℤ) := by
-  have h := S.repairs 0 colors_19 proper_19
-  simp only [row_19,eval_plus,eval_scale,eval_m,eval_error]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_20 (N : Fin 16 → ℤ) (E : Fin 44 → ℤ) (S : Feasible T N E 12 121) :
-    row_20.eval (flat N E)  ≤  (-130:ℤ) := by
-  have h := S.repairs 1 colors_20 proper_20
-  simp only [row_20,eval_plus,eval_scale,eval_m,eval_error]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_21 (N : Fin 16 → ℤ) (E : Fin 44 → ℤ) (S : Feasible T N E 12 121) :
-    row_21.eval (flat N E)  ≤  (-130:ℤ) := by
-  have h := S.repairs 2 colors_21 proper_21
-  simp only [row_21,eval_plus,eval_scale,eval_m,eval_error]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_22 (N : Fin 16 → ℤ) (E : Fin 44 → ℤ) (S : Feasible T N E 12 121) :
-    row_22.eval (flat N E)  ≤  (-130:ℤ) := by
-  have h := S.repairs 2 colors_22 proper_22
-  simp only [row_22,eval_plus,eval_scale,eval_m,eval_error]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def semantic_23 (N : Fin 16 → ℤ) (E : Fin 44 → ℤ) (S : Feasible T N E 12 121) :
-    row_23.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.cycle_left 8 2 (by decide +kernel)
-  simp only [row_23,eval_plus,eval_scale,eval_nv,eval_ev]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def semantic_24 (N : Fin 16 → ℤ) (E : Fin 44 → ℤ) (S : Feasible T N E 12 121) :
-    row_24.eval (flat N E)  ≤  (1:ℤ) := by
-  have h := S.cycle_both 9 2 1 (by decide +kernel) (by decide +kernel)
-  simp only [row_24,eval_plus,eval_scale,eval_nv,eval_ev]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def semantic_25 (N : Fin 16 → ℤ) (E : Fin 44 → ℤ) (S : Feasible T N E 12 121) :
-    row_25.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.cycle_right 13 1 (by decide +kernel)
-  simp only [row_25,eval_plus,eval_scale,eval_nv,eval_ev]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def semantic_26 (N : Fin 16 → ℤ) (E : Fin 44 → ℤ) (S : Feasible T N E 12 121) :
-    row_26.eval (flat N E)  ≤  (1:ℤ) := by
-  have h := S.cycle_both 18 3 2 (by decide +kernel) (by decide +kernel)
-  simp only [row_26,eval_plus,eval_scale,eval_nv,eval_ev]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def semantic_27 (N : Fin 16 → ℤ) (E : Fin 44 → ℤ) (S : Feasible T N E 12 121) :
-    row_27.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.cycle_left 19 3 (by decide +kernel)
-  simp only [row_27,eval_plus,eval_scale,eval_nv,eval_ev]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def semantic_28 (N : Fin 16 → ℤ) (E : Fin 44 → ℤ) (S : Feasible T N E 12 121) :
-    row_28.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.cycle_left 20 3 (by decide +kernel)
-  simp only [row_28,eval_plus,eval_scale,eval_nv,eval_ev]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def semantic_29 (N : Fin 16 → ℤ) (E : Fin 44 → ℤ) (S : Feasible T N E 12 121) :
-    row_29.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.cycle_right 21 2 (by decide +kernel)
-  simp only [row_29,eval_plus,eval_scale,eval_nv,eval_ev]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def semantic_30 (N : Fin 16 → ℤ) (E : Fin 44 → ℤ) (S : Feasible T N E 12 121) :
-    row_30.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.cycle_right 23 2 (by decide +kernel)
-  simp only [row_30,eval_plus,eval_scale,eval_nv,eval_ev]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def semantic_31 (N : Fin 16 → ℤ) (E : Fin 44 → ℤ) (S : Feasible T N E 12 121) :
-    row_31.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.cycle_right 27 0 (by decide +kernel)
-  simp only [row_31,eval_plus,eval_scale,eval_nv,eval_ev]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def semantic_32 (N : Fin 16 → ℤ) (E : Fin 44 → ℤ) (S : Feasible T N E 12 121) :
-    row_32.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.cycle_right 28 3 (by decide +kernel)
-  simp only [row_32,eval_plus,eval_scale,eval_nv,eval_ev]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def semantic_33 (N : Fin 16 → ℤ) (E : Fin 44 → ℤ) (S : Feasible T N E 12 121) :
-    row_33.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.cycle_left 35 4 (by decide +kernel)
-  simp only [row_33,eval_plus,eval_scale,eval_nv,eval_ev]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def semantic_34 (N : Fin 16 → ℤ) (E : Fin 44 → ℤ) (S : Feasible T N E 12 121) :
-    row_34.eval (flat N E)  ≤  (1:ℤ) := by
-  have h := S.cycle_both 36 4 0 (by decide +kernel) (by decide +kernel)
-  simp only [row_34,eval_plus,eval_scale,eval_nv,eval_ev]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def semantic_35 (N : Fin 16 → ℤ) (E : Fin 44 → ℤ) (S : Feasible T N E 12 121) :
-    row_35.eval (flat N E)  ≤  (1:ℤ) := by
-  have h := S.cycle_both 37 4 3 (by decide +kernel) (by decide +kernel)
-  simp only [row_35,eval_plus,eval_scale,eval_nv,eval_ev]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def semantic_36 (N : Fin 16 → ℤ) (E : Fin 44 → ℤ) (S : Feasible T N E 12 121) :
-    row_36.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.cycle_left 38 4 (by decide +kernel)
-  simp only [row_36,eval_plus,eval_scale,eval_nv,eval_ev]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def semantic_37 (N : Fin 16 → ℤ) (E : Fin 44 → ℤ) (S : Feasible T N E 12 121) :
-    row_37.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.cycle_right 42 3 (by decide +kernel)
-  simp only [row_37,eval_plus,eval_scale,eval_nv,eval_ev]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_38 (N : Fin 16 → ℤ) (E : Fin 44 → ℤ) (S : Feasible T N E 12 121) :
-    row_38.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_38
-  simp only [row_38,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_39 (N : Fin 16 → ℤ) (E : Fin 44 → ℤ) (S : Feasible T N E 12 121) :
-    row_39.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_39
-  simp only [row_39,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_40 (N : Fin 16 → ℤ) (E : Fin 44 → ℤ) (S : Feasible T N E 12 121) :
-    row_40.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_40
-  simp only [row_40,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_41 (N : Fin 16 → ℤ) (E : Fin 44 → ℤ) (S : Feasible T N E 12 121) :
-    row_41.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_41
-  simp only [row_41,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_42 (N : Fin 16 → ℤ) (E : Fin 44 → ℤ) (S : Feasible T N E 12 121) :
-    row_42.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_42
-  simp only [row_42,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_43 (N : Fin 16 → ℤ) (E : Fin 44 → ℤ) (S : Feasible T N E 12 121) :
-    row_43.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_43
-  simp only [row_43,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_44 (N : Fin 16 → ℤ) (E : Fin 44 → ℤ) (S : Feasible T N E 12 121) :
-    row_44.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_44
-  simp only [row_44,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_45 (N : Fin 16 → ℤ) (E : Fin 44 → ℤ) (S : Feasible T N E 12 121) :
-    row_45.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_45
-  simp only [row_45,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_46 (N : Fin 16 → ℤ) (E : Fin 44 → ℤ) (S : Feasible T N E 12 121) :
-    row_46.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_46
-  simp only [row_46,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_47 (N : Fin 16 → ℤ) (E : Fin 44 → ℤ) (S : Feasible T N E 12 121) :
-    row_47.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_47
-  simp only [row_47,eval_scale,eval_cut]
-  omega
+def vN := nv (n:=16) (e:=44)
+def vE := ev (n:=16) (e:=44)
 def forms (i : Fin 48) : Form 60 :=
   match i.val with
-  | 0 => row_0
-  | 1 => row_1
-  | 2 => row_2
-  | 3 => row_3
-  | 4 => row_4
-  | 5 => row_5
-  | 6 => row_6
-  | 7 => row_7
-  | 8 => row_8
-  | 9 => row_9
-  | 10 => row_10
-  | 11 => row_11
-  | 12 => row_12
-  | 13 => row_13
-  | 14 => row_14
-  | 15 => row_15
-  | 16 => row_16
-  | 17 => row_17
-  | 18 => row_18
-  | 19 => row_19
-  | 20 => row_20
-  | 21 => row_21
-  | 22 => row_22
-  | 23 => row_23
-  | 24 => row_24
-  | 25 => row_25
-  | 26 => row_26
-  | 27 => row_27
-  | 28 => row_28
-  | 29 => row_29
-  | 30 => row_30
-  | 31 => row_31
-  | 32 => row_32
-  | 33 => row_33
-  | 34 => row_34
-  | 35 => row_35
-  | 36 => row_36
-  | 37 => row_37
-  | 38 => row_38
-  | 39 => row_39
-  | 40 => row_40
-  | 41 => row_41
-  | 42 => row_42
-  | 43 => row_43
-  | 44 => row_44
-  | 45 => row_45
-  | 46 => row_46
-  | 47 => row_47
+  | 0 => (verticesForm (n:=16) (e:=44))
+  | 1 => (mForm T)
+  | 2 => (.scale (-1) (vN (T.cycle 0)))
+  | 3 => (.scale (-1) (vN (T.cycle 1)))
+  | 4 => (.scale (-1) (vN (T.cycle 3)))
+  | 5 => (.plus (degreeForm T 0) (.scale (-12) (vN 0)))
+  | 6 => (.plus (degreeForm T 1) (.scale (-12) (vN 1)))
+  | 7 => (.plus (degreeForm T 2) (.scale (-12) (vN 2)))
+  | 8 => (.plus (degreeForm T 3) (.scale (-12) (vN 3)))
+  | 9 => (.plus (degreeForm T 4) (.scale (-12) (vN 4)))
+  | 10 => (.plus (degreeForm T 5) (.scale (-12) (vN 5)))
+  | 11 => (.plus (degreeForm T 6) (.scale (-12) (vN 6)))
+  | 12 => (.plus (degreeForm T 9) (.scale (-12) (vN 9)))
+  | 13 => (.plus (degreeForm T 12) (.scale (-12) (vN 12)))
+  | 14 => (.plus (degreeForm T 13) (.scale (-12) (vN 13)))
+  | 15 => (.plus (degreeForm T 14) (.scale (-12) (vN 14)))
+  | 16 => (.plus (degreeForm T 15) (.scale (-12) (vN 15)))
+  | 17 => (.scale (-1) (.plus (mForm T) (.scale (2) (errorForm T 0 (cl T 0 2 0)))))
+  | 18 => (.scale (-1) (.plus (mForm T) (.scale (2) (errorForm T 0 (cl T 0 2 3)))))
+  | 19 => (.scale (-1) (.plus (mForm T) (.scale (2) (errorForm T 0 (cl T 0 0 0)))))
+  | 20 => (.scale (-1) (.plus (mForm T) (.scale (2) (errorForm T 1 (cl T 4 0 0)))))
+  | 21 => (.scale (-1) (.plus (mForm T) (.scale (2) (errorForm T 2 (cl T 1 0 0)))))
+  | 22 => (.scale (-1) (.plus (mForm T) (.scale (2) (errorForm T 2 (cl T 4 0 0)))))
+  | 23 => (.plus (vN (T.ends 8).2) (.scale (-1) (vE 8)))
+  | 24 => (.plus (.plus (vN (T.ends 9).1) (vN (T.ends 9).2)) (.scale (-1) (vE 9)))
+  | 25 => (.plus (vN (T.ends 13).1) (.scale (-1) (vE 13)))
+  | 26 => (.plus (.plus (vN (T.ends 18).1) (vN (T.ends 18).2)) (.scale (-1) (vE 18)))
+  | 27 => (.plus (vN (T.ends 19).2) (.scale (-1) (vE 19)))
+  | 28 => (.plus (vN (T.ends 20).2) (.scale (-1) (vE 20)))
+  | 29 => (.plus (vN (T.ends 21).1) (.scale (-1) (vE 21)))
+  | 30 => (.plus (vN (T.ends 23).1) (.scale (-1) (vE 23)))
+  | 31 => (.plus (vN (T.ends 27).1) (.scale (-1) (vE 27)))
+  | 32 => (.plus (vN (T.ends 28).1) (.scale (-1) (vE 28)))
+  | 33 => (.plus (vN (T.ends 35).2) (.scale (-1) (vE 35)))
+  | 34 => (.plus (.plus (vN (T.ends 36).1) (vN (T.ends 36).2)) (.scale (-1) (vE 36)))
+  | 35 => (.plus (.plus (vN (T.ends 37).1) (vN (T.ends 37).2)) (.scale (-1) (vE 37)))
+  | 36 => (.plus (vN (T.ends 38).2) (.scale (-1) (vE 38)))
+  | 37 => (.plus (vN (T.ends 42).1) (.scale (-1) (vE 42)))
+  | 38 => (.scale (-1) (cutForm T (bt 127484)))
+  | 39 => (.scale (-1) (cutForm T (bt 130620)))
+  | 40 => (.scale (-1) (cutForm T (bt 331324)))
+  | 41 => (.scale (-1) (cutForm T (bt 258496)))
+  | 42 => (.scale (-1) (cutForm T (bt 125208)))
+  | 43 => (.scale (-1) (cutForm T (bt 127356)))
+  | 44 => (.scale (-1) (cutForm T (bt 124988)))
+  | 45 => (.scale (-1) (cutForm T (bt 129596)))
+  | 46 => (.scale (-1) (cutForm T (bt 127472)))
+  | 47 => (.scale (-1) (cutForm T (bt 339516)))
   | _ => .c 0
 def rhs (i : Fin 48) : ℤ :=
   match i.val with
@@ -4578,76 +2642,10 @@ def weights (i : Fin 48) : ℤ :=
   | 46 => 47124
   | 47 => 10002
   | _ => 0
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def weights_nonneg : ∀i,0  ≤  weights i := by decide +kernel
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def coeff_certificate : SparseAffine.positive (SparseAffine.normal (SparseAffine.raw (SparseAffine.mix forms weights) 1))=true := by decide +kernel
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def constant_certificate : (∑i,weights i*rhs i)<(SparseAffine.mix forms weights).constant := by decide +kernel
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem impossible (N : Fin 16 → ℤ) (E : Fin 44 → ℤ) (S : Feasible T N E 12 121) : False := by
-  apply SparseAffine.contradiction forms weights rhs (flat N E)
-  · intro i
+theorem impossible (N : Fin 16 → ℤ) (E : Fin 44 → ℤ) (S : Feasible T N E 12 121) : False :=
+  imp S forms weights rhs fun i => by
     fin_cases i
-    · exact semantic_0 N E S
-    · exact semantic_1 N E S
-    · exact semantic_2 N E S
-    · exact semantic_3 N E S
-    · exact semantic_4 N E S
-    · exact semantic_5 N E S
-    · exact semantic_6 N E S
-    · exact semantic_7 N E S
-    · exact semantic_8 N E S
-    · exact semantic_9 N E S
-    · exact semantic_10 N E S
-    · exact semantic_11 N E S
-    · exact semantic_12 N E S
-    · exact semantic_13 N E S
-    · exact semantic_14 N E S
-    · exact semantic_15 N E S
-    · exact semantic_16 N E S
-    · exact semantic_17 N E S
-    · exact semantic_18 N E S
-    · exact semantic_19 N E S
-    · exact semantic_20 N E S
-    · exact semantic_21 N E S
-    · exact semantic_22 N E S
-    · exact semantic_23 N E S
-    · exact semantic_24 N E S
-    · exact semantic_25 N E S
-    · exact semantic_26 N E S
-    · exact semantic_27 N E S
-    · exact semantic_28 N E S
-    · exact semantic_29 N E S
-    · exact semantic_30 N E S
-    · exact semantic_31 N E S
-    · exact semantic_32 N E S
-    · exact semantic_33 N E S
-    · exact semantic_34 N E S
-    · exact semantic_35 N E S
-    · exact semantic_36 N E S
-    · exact semantic_37 N E S
-    · exact semantic_38 N E S
-    · exact semantic_39 N E S
-    · exact semantic_40 N E S
-    · exact semantic_41 N E S
-    · exact semantic_42 N E S
-    · exact semantic_43 N E S
-    · exact semantic_44 N E S
-    · exact semantic_45 N E S
-    · exact semantic_46 N E S
-    · exact semantic_47 N E S
-  · exact weights_nonneg
-  · intro j
-    refine Fin.addCases (m:=16) (n:=44) (fun a => ?_) (fun k => ?_) j
-    · simpa [flat] using S.npos a
-    · simpa [flat] using S.epos k
-  · exact coeff_certificate
-  · exact constant_certificate
+    exacts [sV S, sM S, sC S 0, sC S 1, sC S 3, sD S 0, sD S 1, sD S 2, sD S 3, sD S 4, sD S 5, sD S 6, sD S 9, sD S 12, sD S 13, sD S 14, sD S 15, sR S 0 (cl T 0 2 0), sR S 0 (cl T 0 2 3), sR S 0 (cl T 0 0 0), sR S 1 (cl T 4 0 0), sR S 2 (cl T 1 0 0), sR S 2 (cl T 4 0 0), sL S 8 2, sB S 9 2 1, sG S 13 1, sB S 18 3 2, sL S 19 3, sL S 20 3, sG S 21 2, sG S 23 2, sG S 27 0, sG S 28 3, sL S 35 4, sB S 36 4 0, sB S 37 4 3, sL S 38 4, sG S 42 3, sK S (bt 127484), sK S (bt 130620), sK S (bt 331324), sK S (bt 258496), sK S (bt 125208), sK S (bt 127356), sK S (bt 124988), sK S (bt 129596), sK S (bt 127472), sK S (bt 339516)]
 end FastCutCase.C014
 
 -- CaseSparse022low
@@ -4655,520 +2653,63 @@ end FastCutCase.C014
 namespace FastCutCase.C022low
 open Finset ThreeExceptions FiniteCutTemplate GraphMass CutSummary CertifiedAffine AffineCut
 abbrev T := NativeCutTemplate.C022.table
-def row_0 : Form 57 := (verticesForm (n:=17) (e:=40))
-def row_1 : Form 57 := (mForm T)
-def row_2 : Form 57 := (.scale (-1) (nv (n:=17) (e:=40) (T.cycle 2)))
-def row_3 : Form 57 := (.plus (degreeForm T 0) (.scale (-12) (nv (n:=17) (e:=40) 0)))
-def row_4 : Form 57 := (.plus (degreeForm T 1) (.scale (-12) (nv (n:=17) (e:=40) 1)))
-def row_5 : Form 57 := (.plus (degreeForm T 2) (.scale (-12) (nv (n:=17) (e:=40) 2)))
-def row_6 : Form 57 := (.plus (degreeForm T 3) (.scale (-12) (nv (n:=17) (e:=40) 3)))
-def row_7 : Form 57 := (.plus (degreeForm T 5) (.scale (-12) (nv (n:=17) (e:=40) 5)))
-def row_8 : Form 57 := (.plus (degreeForm T 6) (.scale (-12) (nv (n:=17) (e:=40) 6)))
-def row_9 : Form 57 := (.plus (degreeForm T 8) (.scale (-12) (nv (n:=17) (e:=40) 8)))
-def row_10 : Form 57 := (.plus (degreeForm T 9) (.scale (-12) (nv (n:=17) (e:=40) 9)))
-def row_11 : Form 57 := (.plus (degreeForm T 10) (.scale (-12) (nv (n:=17) (e:=40) 10)))
-def row_12 : Form 57 := (.plus (degreeForm T 11) (.scale (-12) (nv (n:=17) (e:=40) 11)))
-def row_13 : Form 57 := (.plus (degreeForm T 12) (.scale (-12) (nv (n:=17) (e:=40) 12)))
-def row_14 : Form 57 := (.plus (degreeForm T 13) (.scale (-12) (nv (n:=17) (e:=40) 13)))
-def row_15 : Form 57 := (.plus (degreeForm T 14) (.scale (-12) (nv (n:=17) (e:=40) 14)))
-def row_16 : Form 57 := (.plus (degreeForm T 15) (.scale (-12) (nv (n:=17) (e:=40) 15)))
-def row_17 : Form 57 := (.scale (-1) (.plus (.plus (mForm T) (exceptionForm T 0)) (exceptionForm T 2)))
-def colors_18 : Fin 17 ⊕ Fin 3 → Fin 5 := Sum.elim (fun a => (T.slot a).1) (fun x => if x=0 then 0 else if x=1 then 1 else 1)
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def proper_18 : properAway T 0 colors_18 := by unfold properAway; decide +kernel
-def row_18 : Form 57 := (.scale (-1) (.plus (mForm T) (.scale (2) (errorForm T 0 colors_18))))
-def colors_19 : Fin 17 ⊕ Fin 3 → Fin 5 := Sum.elim (fun a => (T.slot a).1) (fun x => if x=0 then 4 else if x=1 then 0 else 3)
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def proper_19 : properAway T 1 colors_19 := by unfold properAway; decide +kernel
-def row_19 : Form 57 := (.scale (-1) (.plus (mForm T) (.scale (2) (errorForm T 1 colors_19))))
-def colors_20 : Fin 17 ⊕ Fin 3 → Fin 5 := Sum.elim (fun a => (T.slot a).1) (fun x => if x=0 then 1 else if x=1 then 3 else 0)
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def proper_20 : properAway T 2 colors_20 := by unfold properAway; decide +kernel
-def row_20 : Form 57 := (.scale (-1) (.plus (mForm T) (.scale (2) (errorForm T 2 colors_20))))
-def colors_21 : Fin 17 ⊕ Fin 3 → Fin 5 := Sum.elim (fun a => (T.slot a).1) (fun x => if x=0 then 4 else if x=1 then 3 else 0)
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def proper_21 : properAway T 2 colors_21 := by unfold properAway; decide +kernel
-def row_21 : Form 57 := (.scale (-1) (.plus (mForm T) (.scale (2) (errorForm T 2 colors_21))))
-def row_22 : Form 57 := (.plus (nv (n:=17) (e:=40) (T.ends 4).2) (.scale (-1) (ev (n:=17) (e:=40) 4)))
-def row_23 : Form 57 := (.plus (nv (n:=17) (e:=40) (T.ends 10).2) (.scale (-1) (ev (n:=17) (e:=40) 10)))
-def row_24 : Form 57 := (.plus (nv (n:=17) (e:=40) (T.ends 12).2) (.scale (-1) (ev (n:=17) (e:=40) 12)))
-def row_25 : Form 57 := (.plus (nv (n:=17) (e:=40) (T.ends 13).2) (.scale (-1) (ev (n:=17) (e:=40) 13)))
-def row_26 : Form 57 := (.plus (.plus (nv (n:=17) (e:=40) (T.ends 14).1) (nv (n:=17) (e:=40) (T.ends 14).2)) (.scale (-1) (ev (n:=17) (e:=40) 14)))
-def row_27 : Form 57 := (.plus (nv (n:=17) (e:=40) (T.ends 19).2) (.scale (-1) (ev (n:=17) (e:=40) 19)))
-def row_28 : Form 57 := (.plus (.plus (nv (n:=17) (e:=40) (T.ends 20).1) (nv (n:=17) (e:=40) (T.ends 20).2)) (.scale (-1) (ev (n:=17) (e:=40) 20)))
-def row_29 : Form 57 := (.plus (nv (n:=17) (e:=40) (T.ends 21).2) (.scale (-1) (ev (n:=17) (e:=40) 21)))
-def row_30 : Form 57 := (.plus (nv (n:=17) (e:=40) (T.ends 22).2) (.scale (-1) (ev (n:=17) (e:=40) 22)))
-def row_31 : Form 57 := (.plus (nv (n:=17) (e:=40) (T.ends 27).1) (.scale (-1) (ev (n:=17) (e:=40) 27)))
-def row_32 : Form 57 := (.plus (nv (n:=17) (e:=40) (T.ends 32).1) (.scale (-1) (ev (n:=17) (e:=40) 32)))
-def row_33 : Form 57 := (.plus (nv (n:=17) (e:=40) (T.ends 38).1) (.scale (-1) (ev (n:=17) (e:=40) 38)))
-def bits_34 : Fin 17 ⊕ Fin 3 → Bool := Sum.elim (fun a => (255968 : ℕ).testBit a.val) (fun x => (255968 : ℕ).testBit (17+x.val))
-def row_34 : Form 57 := (.scale (-1) (cutForm T bits_34))
-def bits_35 : Fin 17 ⊕ Fin 3 → Bool := Sum.elim (fun a => (977184 : ℕ).testBit a.val) (fun x => (977184 : ℕ).testBit (17+x.val))
-def row_35 : Form 57 := (.scale (-1) (cutForm T bits_35))
-def bits_36 : Fin 17 ⊕ Fin 3 → Bool := Sum.elim (fun a => (948256 : ℕ).testBit a.val) (fun x => (948256 : ℕ).testBit (17+x.val))
-def row_36 : Form 57 := (.scale (-1) (cutForm T bits_36))
-def bits_37 : Fin 17 ⊕ Fin 3 → Bool := Sum.elim (fun a => (255964 : ℕ).testBit a.val) (fun x => (255964 : ℕ).testBit (17+x.val))
-def row_37 : Form 57 := (.scale (-1) (cutForm T bits_37))
-def bits_38 : Fin 17 ⊕ Fin 3 → Bool := Sum.elim (fun a => (964640 : ℕ).testBit a.val) (fun x => (964640 : ℕ).testBit (17+x.val))
-def row_38 : Form 57 := (.scale (-1) (cutForm T bits_38))
-def bits_39 : Fin 17 ⊕ Fin 3 → Bool := Sum.elim (fun a => (792622 : ℕ).testBit a.val) (fun x => (792622 : ℕ).testBit (17+x.val))
-def row_39 : Form 57 := (.scale (-1) (cutForm T bits_39))
-def bits_40 : Fin 17 ⊕ Fin 3 → Bool := Sum.elim (fun a => (71582 : ℕ).testBit a.val) (fun x => (71582 : ℕ).testBit (17+x.val))
-def row_40 : Form 57 := (.scale (-1) (cutForm T bits_40))
-def bits_41 : Fin 17 ⊕ Fin 3 → Bool := Sum.elim (fun a => (255072 : ℕ).testBit a.val) (fun x => (255072 : ℕ).testBit (17+x.val))
-def row_41 : Form 57 := (.scale (-1) (cutForm T bits_41))
-def bits_42 : Fin 17 ⊕ Fin 3 → Bool := Sum.elim (fun a => (913568 : ℕ).testBit a.val) (fun x => (913568 : ℕ).testBit (17+x.val))
-def row_42 : Form 57 := (.scale (-1) (cutForm T bits_42))
-def bits_43 : Fin 17 ⊕ Fin 3 → Bool := Sum.elim (fun a => (255776 : ℕ).testBit a.val) (fun x => (255776 : ℕ).testBit (17+x.val))
-def row_43 : Form 57 := (.scale (-1) (cutForm T bits_43))
-def bits_44 : Fin 17 ⊕ Fin 3 → Bool := Sum.elim (fun a => (1042464 : ℕ).testBit a.val) (fun x => (1042464 : ℕ).testBit (17+x.val))
-def row_44 : Form 57 := (.scale (-1) (cutForm T bits_44))
-def bits_45 : Fin 17 ⊕ Fin 3 → Bool := Sum.elim (fun a => (255952 : ℕ).testBit a.val) (fun x => (255952 : ℕ).testBit (17+x.val))
-def row_45 : Form 57 := (.scale (-1) (cutForm T bits_45))
-def bits_46 : Fin 17 ⊕ Fin 3 → Bool := Sum.elim (fun a => (910048 : ℕ).testBit a.val) (fun x => (910048 : ℕ).testBit (17+x.val))
-def row_46 : Form 57 := (.scale (-1) (cutForm T bits_46))
-def bits_47 : Fin 17 ⊕ Fin 3 → Bool := Sum.elim (fun a => (235576 : ℕ).testBit a.val) (fun x => (235576 : ℕ).testBit (17+x.val))
-def row_47 : Form 57 := (.scale (-1) (cutForm T bits_47))
-def bits_48 : Fin 17 ⊕ Fin 3 → Bool := Sum.elim (fun a => (849952 : ℕ).testBit a.val) (fun x => (849952 : ℕ).testBit (17+x.val))
-def row_48 : Form 57 := (.scale (-1) (cutForm T bits_48))
-def bits_49 : Fin 17 ⊕ Fin 3 → Bool := Sum.elim (fun a => (219188 : ℕ).testBit a.val) (fun x => (219188 : ℕ).testBit (17+x.val))
-def row_49 : Form 57 := (.scale (-1) (cutForm T bits_49))
-def bits_50 : Fin 17 ⊕ Fin 3 → Bool := Sum.elim (fun a => (909536 : ℕ).testBit a.val) (fun x => (909536 : ℕ).testBit (17+x.val))
-def row_50 : Form 57 := (.scale (-1) (cutForm T bits_50))
-def bits_51 : Fin 17 ⊕ Fin 3 → Bool := Sum.elim (fun a => (255840 : ℕ).testBit a.val) (fun x => (255840 : ℕ).testBit (17+x.val))
-def row_51 : Form 57 := (.scale (-1) (cutForm T bits_51))
-def bits_52 : Fin 17 ⊕ Fin 3 → Bool := Sum.elim (fun a => (247772 : ℕ).testBit a.val) (fun x => (247772 : ℕ).testBit (17+x.val))
-def row_52 : Form 57 := (.scale (-1) (cutForm T bits_52))
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_0 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 12 117) :
-    row_0.eval (flat N E)  ≤  (22:ℤ) := by
-  have h := S.vertices
-  simp only [row_0,eval_vertices]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_1 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 12 117) :
-    row_1.eval (flat N E)  ≤  (117:ℤ) := by
-  have h := S.edgeHi
-  simp only [row_1,eval_m]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_2 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 12 117) :
-    row_2.eval (flat N E)  ≤  (-1:ℤ) := by
-  have h := S.exists_cycle 2
-  simp only [row_2,eval_scale,eval_nv]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_3 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 12 117) :
-    row_3.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.degrees 0
-  simp only [row_3,eval_plus,eval_scale,eval_nv,eval_degree]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_4 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 12 117) :
-    row_4.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.degrees 1
-  simp only [row_4,eval_plus,eval_scale,eval_nv,eval_degree]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_5 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 12 117) :
-    row_5.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.degrees 2
-  simp only [row_5,eval_plus,eval_scale,eval_nv,eval_degree]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_6 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 12 117) :
-    row_6.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.degrees 3
-  simp only [row_6,eval_plus,eval_scale,eval_nv,eval_degree]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_7 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 12 117) :
-    row_7.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.degrees 5
-  simp only [row_7,eval_plus,eval_scale,eval_nv,eval_degree]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_8 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 12 117) :
-    row_8.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.degrees 6
-  simp only [row_8,eval_plus,eval_scale,eval_nv,eval_degree]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_9 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 12 117) :
-    row_9.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.degrees 8
-  simp only [row_9,eval_plus,eval_scale,eval_nv,eval_degree]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_10 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 12 117) :
-    row_10.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.degrees 9
-  simp only [row_10,eval_plus,eval_scale,eval_nv,eval_degree]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_11 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 12 117) :
-    row_11.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.degrees 10
-  simp only [row_11,eval_plus,eval_scale,eval_nv,eval_degree]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_12 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 12 117) :
-    row_12.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.degrees 11
-  simp only [row_12,eval_plus,eval_scale,eval_nv,eval_degree]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_13 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 12 117) :
-    row_13.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.degrees 12
-  simp only [row_13,eval_plus,eval_scale,eval_nv,eval_degree]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_14 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 12 117) :
-    row_14.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.degrees 13
-  simp only [row_14,eval_plus,eval_scale,eval_nv,eval_degree]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_15 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 12 117) :
-    row_15.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.degrees 14
-  simp only [row_15,eval_plus,eval_scale,eval_nv,eval_degree]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_16 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 12 117) :
-    row_16.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.degrees 15
-  simp only [row_16,eval_plus,eval_scale,eval_nv,eval_degree]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_17 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 12 117) :
-    row_17.eval (flat N E)  ≤  (-134:ℤ) := by
-  have h := S.obstruction
-  simp only [row_17,eval_plus,eval_scale,eval_m,eval_exception]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_18 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 12 117) :
-    row_18.eval (flat N E)  ≤  (-130:ℤ) := by
-  have h := S.repairs 0 colors_18 proper_18
-  simp only [row_18,eval_plus,eval_scale,eval_m,eval_error]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_19 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 12 117) :
-    row_19.eval (flat N E)  ≤  (-130:ℤ) := by
-  have h := S.repairs 1 colors_19 proper_19
-  simp only [row_19,eval_plus,eval_scale,eval_m,eval_error]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_20 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 12 117) :
-    row_20.eval (flat N E)  ≤  (-130:ℤ) := by
-  have h := S.repairs 2 colors_20 proper_20
-  simp only [row_20,eval_plus,eval_scale,eval_m,eval_error]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_21 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 12 117) :
-    row_21.eval (flat N E)  ≤  (-130:ℤ) := by
-  have h := S.repairs 2 colors_21 proper_21
-  simp only [row_21,eval_plus,eval_scale,eval_m,eval_error]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def semantic_22 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 12 117) :
-    row_22.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.cycle_left 4 1 (by decide +kernel)
-  simp only [row_22,eval_plus,eval_scale,eval_nv,eval_ev]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def semantic_23 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 12 117) :
-    row_23.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.cycle_left 10 3 (by decide +kernel)
-  simp only [row_23,eval_plus,eval_scale,eval_nv,eval_ev]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def semantic_24 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 12 117) :
-    row_24.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.cycle_left 12 3 (by decide +kernel)
-  simp only [row_24,eval_plus,eval_scale,eval_nv,eval_ev]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def semantic_25 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 12 117) :
-    row_25.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.cycle_left 13 3 (by decide +kernel)
-  simp only [row_25,eval_plus,eval_scale,eval_nv,eval_ev]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def semantic_26 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 12 117) :
-    row_26.eval (flat N E)  ≤  (1:ℤ) := by
-  have h := S.cycle_both 14 3 2 (by decide +kernel) (by decide +kernel)
-  simp only [row_26,eval_plus,eval_scale,eval_nv,eval_ev]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def semantic_27 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 12 117) :
-    row_27.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.cycle_left 19 4 (by decide +kernel)
-  simp only [row_27,eval_plus,eval_scale,eval_nv,eval_ev]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def semantic_28 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 12 117) :
-    row_28.eval (flat N E)  ≤  (1:ℤ) := by
-  have h := S.cycle_both 20 4 0 (by decide +kernel) (by decide +kernel)
-  simp only [row_28,eval_plus,eval_scale,eval_nv,eval_ev]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def semantic_29 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 12 117) :
-    row_29.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.cycle_left 21 4 (by decide +kernel)
-  simp only [row_29,eval_plus,eval_scale,eval_nv,eval_ev]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def semantic_30 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 12 117) :
-    row_30.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.cycle_left 22 4 (by decide +kernel)
-  simp only [row_30,eval_plus,eval_scale,eval_nv,eval_ev]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def semantic_31 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 12 117) :
-    row_31.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.cycle_right 27 0 (by decide +kernel)
-  simp only [row_31,eval_plus,eval_scale,eval_nv,eval_ev]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def semantic_32 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 12 117) :
-    row_32.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.cycle_right 32 0 (by decide +kernel)
-  simp only [row_32,eval_plus,eval_scale,eval_nv,eval_ev]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def semantic_33 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 12 117) :
-    row_33.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.cycle_right 38 3 (by decide +kernel)
-  simp only [row_33,eval_plus,eval_scale,eval_nv,eval_ev]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_34 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 12 117) :
-    row_34.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_34
-  simp only [row_34,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_35 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 12 117) :
-    row_35.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_35
-  simp only [row_35,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_36 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 12 117) :
-    row_36.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_36
-  simp only [row_36,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_37 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 12 117) :
-    row_37.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_37
-  simp only [row_37,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_38 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 12 117) :
-    row_38.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_38
-  simp only [row_38,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_39 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 12 117) :
-    row_39.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_39
-  simp only [row_39,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_40 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 12 117) :
-    row_40.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_40
-  simp only [row_40,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_41 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 12 117) :
-    row_41.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_41
-  simp only [row_41,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_42 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 12 117) :
-    row_42.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_42
-  simp only [row_42,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_43 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 12 117) :
-    row_43.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_43
-  simp only [row_43,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_44 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 12 117) :
-    row_44.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_44
-  simp only [row_44,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_45 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 12 117) :
-    row_45.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_45
-  simp only [row_45,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_46 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 12 117) :
-    row_46.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_46
-  simp only [row_46,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_47 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 12 117) :
-    row_47.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_47
-  simp only [row_47,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_48 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 12 117) :
-    row_48.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_48
-  simp only [row_48,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_49 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 12 117) :
-    row_49.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_49
-  simp only [row_49,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_50 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 12 117) :
-    row_50.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_50
-  simp only [row_50,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_51 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 12 117) :
-    row_51.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_51
-  simp only [row_51,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_52 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 12 117) :
-    row_52.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_52
-  simp only [row_52,eval_scale,eval_cut]
-  omega
+def vN := nv (n:=17) (e:=40)
+def vE := ev (n:=17) (e:=40)
 def forms (i : Fin 53) : Form 57 :=
   match i.val with
-  | 0 => row_0
-  | 1 => row_1
-  | 2 => row_2
-  | 3 => row_3
-  | 4 => row_4
-  | 5 => row_5
-  | 6 => row_6
-  | 7 => row_7
-  | 8 => row_8
-  | 9 => row_9
-  | 10 => row_10
-  | 11 => row_11
-  | 12 => row_12
-  | 13 => row_13
-  | 14 => row_14
-  | 15 => row_15
-  | 16 => row_16
-  | 17 => row_17
-  | 18 => row_18
-  | 19 => row_19
-  | 20 => row_20
-  | 21 => row_21
-  | 22 => row_22
-  | 23 => row_23
-  | 24 => row_24
-  | 25 => row_25
-  | 26 => row_26
-  | 27 => row_27
-  | 28 => row_28
-  | 29 => row_29
-  | 30 => row_30
-  | 31 => row_31
-  | 32 => row_32
-  | 33 => row_33
-  | 34 => row_34
-  | 35 => row_35
-  | 36 => row_36
-  | 37 => row_37
-  | 38 => row_38
-  | 39 => row_39
-  | 40 => row_40
-  | 41 => row_41
-  | 42 => row_42
-  | 43 => row_43
-  | 44 => row_44
-  | 45 => row_45
-  | 46 => row_46
-  | 47 => row_47
-  | 48 => row_48
-  | 49 => row_49
-  | 50 => row_50
-  | 51 => row_51
-  | 52 => row_52
+  | 0 => (verticesForm (n:=17) (e:=40))
+  | 1 => (mForm T)
+  | 2 => (.scale (-1) (vN (T.cycle 2)))
+  | 3 => (.plus (degreeForm T 0) (.scale (-12) (vN 0)))
+  | 4 => (.plus (degreeForm T 1) (.scale (-12) (vN 1)))
+  | 5 => (.plus (degreeForm T 2) (.scale (-12) (vN 2)))
+  | 6 => (.plus (degreeForm T 3) (.scale (-12) (vN 3)))
+  | 7 => (.plus (degreeForm T 5) (.scale (-12) (vN 5)))
+  | 8 => (.plus (degreeForm T 6) (.scale (-12) (vN 6)))
+  | 9 => (.plus (degreeForm T 8) (.scale (-12) (vN 8)))
+  | 10 => (.plus (degreeForm T 9) (.scale (-12) (vN 9)))
+  | 11 => (.plus (degreeForm T 10) (.scale (-12) (vN 10)))
+  | 12 => (.plus (degreeForm T 11) (.scale (-12) (vN 11)))
+  | 13 => (.plus (degreeForm T 12) (.scale (-12) (vN 12)))
+  | 14 => (.plus (degreeForm T 13) (.scale (-12) (vN 13)))
+  | 15 => (.plus (degreeForm T 14) (.scale (-12) (vN 14)))
+  | 16 => (.plus (degreeForm T 15) (.scale (-12) (vN 15)))
+  | 17 => (.scale (-1) (.plus (.plus (mForm T) (exceptionForm T 0)) (exceptionForm T 2)))
+  | 18 => (.scale (-1) (.plus (mForm T) (.scale (2) (errorForm T 0 (cl T 0 1 1)))))
+  | 19 => (.scale (-1) (.plus (mForm T) (.scale (2) (errorForm T 1 (cl T 4 0 3)))))
+  | 20 => (.scale (-1) (.plus (mForm T) (.scale (2) (errorForm T 2 (cl T 1 3 0)))))
+  | 21 => (.scale (-1) (.plus (mForm T) (.scale (2) (errorForm T 2 (cl T 4 3 0)))))
+  | 22 => (.plus (vN (T.ends 4).2) (.scale (-1) (vE 4)))
+  | 23 => (.plus (vN (T.ends 10).2) (.scale (-1) (vE 10)))
+  | 24 => (.plus (vN (T.ends 12).2) (.scale (-1) (vE 12)))
+  | 25 => (.plus (vN (T.ends 13).2) (.scale (-1) (vE 13)))
+  | 26 => (.plus (.plus (vN (T.ends 14).1) (vN (T.ends 14).2)) (.scale (-1) (vE 14)))
+  | 27 => (.plus (vN (T.ends 19).2) (.scale (-1) (vE 19)))
+  | 28 => (.plus (.plus (vN (T.ends 20).1) (vN (T.ends 20).2)) (.scale (-1) (vE 20)))
+  | 29 => (.plus (vN (T.ends 21).2) (.scale (-1) (vE 21)))
+  | 30 => (.plus (vN (T.ends 22).2) (.scale (-1) (vE 22)))
+  | 31 => (.plus (vN (T.ends 27).1) (.scale (-1) (vE 27)))
+  | 32 => (.plus (vN (T.ends 32).1) (.scale (-1) (vE 32)))
+  | 33 => (.plus (vN (T.ends 38).1) (.scale (-1) (vE 38)))
+  | 34 => (.scale (-1) (cutForm T (bt 255968)))
+  | 35 => (.scale (-1) (cutForm T (bt 977184)))
+  | 36 => (.scale (-1) (cutForm T (bt 948256)))
+  | 37 => (.scale (-1) (cutForm T (bt 255964)))
+  | 38 => (.scale (-1) (cutForm T (bt 964640)))
+  | 39 => (.scale (-1) (cutForm T (bt 792622)))
+  | 40 => (.scale (-1) (cutForm T (bt 71582)))
+  | 41 => (.scale (-1) (cutForm T (bt 255072)))
+  | 42 => (.scale (-1) (cutForm T (bt 913568)))
+  | 43 => (.scale (-1) (cutForm T (bt 255776)))
+  | 44 => (.scale (-1) (cutForm T (bt 1042464)))
+  | 45 => (.scale (-1) (cutForm T (bt 255952)))
+  | 46 => (.scale (-1) (cutForm T (bt 910048)))
+  | 47 => (.scale (-1) (cutForm T (bt 235576)))
+  | 48 => (.scale (-1) (cutForm T (bt 849952)))
+  | 49 => (.scale (-1) (cutForm T (bt 219188)))
+  | 50 => (.scale (-1) (cutForm T (bt 909536)))
+  | 51 => (.scale (-1) (cutForm T (bt 255840)))
+  | 52 => (.scale (-1) (cutForm T (bt 247772)))
   | _ => .c 0
 def rhs (i : Fin 53) : ℤ :=
   match i.val with
@@ -5282,81 +2823,10 @@ def weights (i : Fin 53) : ℤ :=
   | 51 => 100820
   | 52 => 243136
   | _ => 0
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def weights_nonneg : ∀i,0  ≤  weights i := by decide +kernel
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def coeff_certificate : SparseAffine.positive (SparseAffine.normal (SparseAffine.raw (SparseAffine.mix forms weights) 1))=true := by decide +kernel
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def constant_certificate : (∑i,weights i*rhs i)<(SparseAffine.mix forms weights).constant := by decide +kernel
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem impossible (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 12 117) : False := by
-  apply SparseAffine.contradiction forms weights rhs (flat N E)
-  · intro i
+theorem impossible (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 12 117) : False :=
+  imp S forms weights rhs fun i => by
     fin_cases i
-    · exact semantic_0 N E S
-    · exact semantic_1 N E S
-    · exact semantic_2 N E S
-    · exact semantic_3 N E S
-    · exact semantic_4 N E S
-    · exact semantic_5 N E S
-    · exact semantic_6 N E S
-    · exact semantic_7 N E S
-    · exact semantic_8 N E S
-    · exact semantic_9 N E S
-    · exact semantic_10 N E S
-    · exact semantic_11 N E S
-    · exact semantic_12 N E S
-    · exact semantic_13 N E S
-    · exact semantic_14 N E S
-    · exact semantic_15 N E S
-    · exact semantic_16 N E S
-    · exact semantic_17 N E S
-    · exact semantic_18 N E S
-    · exact semantic_19 N E S
-    · exact semantic_20 N E S
-    · exact semantic_21 N E S
-    · exact semantic_22 N E S
-    · exact semantic_23 N E S
-    · exact semantic_24 N E S
-    · exact semantic_25 N E S
-    · exact semantic_26 N E S
-    · exact semantic_27 N E S
-    · exact semantic_28 N E S
-    · exact semantic_29 N E S
-    · exact semantic_30 N E S
-    · exact semantic_31 N E S
-    · exact semantic_32 N E S
-    · exact semantic_33 N E S
-    · exact semantic_34 N E S
-    · exact semantic_35 N E S
-    · exact semantic_36 N E S
-    · exact semantic_37 N E S
-    · exact semantic_38 N E S
-    · exact semantic_39 N E S
-    · exact semantic_40 N E S
-    · exact semantic_41 N E S
-    · exact semantic_42 N E S
-    · exact semantic_43 N E S
-    · exact semantic_44 N E S
-    · exact semantic_45 N E S
-    · exact semantic_46 N E S
-    · exact semantic_47 N E S
-    · exact semantic_48 N E S
-    · exact semantic_49 N E S
-    · exact semantic_50 N E S
-    · exact semantic_51 N E S
-    · exact semantic_52 N E S
-  · exact weights_nonneg
-  · intro j
-    refine Fin.addCases (m:=17) (n:=40) (fun a => ?_) (fun k => ?_) j
-    · simpa [flat] using S.npos a
-    · simpa [flat] using S.epos k
-  · exact coeff_certificate
-  · exact constant_certificate
+    exacts [sV S, sM S, sC S 2, sD S 0, sD S 1, sD S 2, sD S 3, sD S 5, sD S 6, sD S 8, sD S 9, sD S 10, sD S 11, sD S 12, sD S 13, sD S 14, sD S 15, sO S, sR S 0 (cl T 0 1 1), sR S 1 (cl T 4 0 3), sR S 2 (cl T 1 3 0), sR S 2 (cl T 4 3 0), sL S 4 1, sL S 10 3, sL S 12 3, sL S 13 3, sB S 14 3 2, sL S 19 4, sB S 20 4 0, sL S 21 4, sL S 22 4, sG S 27 0, sG S 32 0, sG S 38 3, sK S (bt 255968), sK S (bt 977184), sK S (bt 948256), sK S (bt 255964), sK S (bt 964640), sK S (bt 792622), sK S (bt 71582), sK S (bt 255072), sK S (bt 913568), sK S (bt 255776), sK S (bt 1042464), sK S (bt 255952), sK S (bt 910048), sK S (bt 235576), sK S (bt 849952), sK S (bt 219188), sK S (bt 909536), sK S (bt 255840), sK S (bt 247772)]
 end FastCutCase.C022low
 
 -- CaseSparse022high
@@ -5364,514 +2834,63 @@ end FastCutCase.C022low
 namespace FastCutCase.C022high
 open Finset ThreeExceptions FiniteCutTemplate GraphMass CutSummary CertifiedAffine AffineCut
 abbrev T := NativeCutTemplate.C022.table
-def row_0 : Form 57 := (verticesForm (n:=17) (e:=40))
-def row_1 : Form 57 := (mForm T)
-def row_2 : Form 57 := (.scale (-1) (nv (n:=17) (e:=40) (T.cycle 2)))
-def row_3 : Form 57 := (.plus (degreeForm T 0) (.scale (-11) (nv (n:=17) (e:=40) 0)))
-def row_4 : Form 57 := (.plus (degreeForm T 1) (.scale (-11) (nv (n:=17) (e:=40) 1)))
-def row_5 : Form 57 := (.plus (degreeForm T 5) (.scale (-11) (nv (n:=17) (e:=40) 5)))
-def row_6 : Form 57 := (.plus (degreeForm T 6) (.scale (-11) (nv (n:=17) (e:=40) 6)))
-def row_7 : Form 57 := (.plus (degreeForm T 8) (.scale (-11) (nv (n:=17) (e:=40) 8)))
-def row_8 : Form 57 := (.plus (degreeForm T 9) (.scale (-11) (nv (n:=17) (e:=40) 9)))
-def row_9 : Form 57 := (.plus (degreeForm T 10) (.scale (-11) (nv (n:=17) (e:=40) 10)))
-def row_10 : Form 57 := (.plus (degreeForm T 11) (.scale (-11) (nv (n:=17) (e:=40) 11)))
-def row_11 : Form 57 := (.plus (degreeForm T 13) (.scale (-11) (nv (n:=17) (e:=40) 13)))
-def row_12 : Form 57 := (.plus (nv (n:=17) (e:=40) (T.ends 4).2) (.scale (-1) (ev (n:=17) (e:=40) 4)))
-def row_13 : Form 57 := (.plus (nv (n:=17) (e:=40) (T.ends 10).2) (.scale (-1) (ev (n:=17) (e:=40) 10)))
-def row_14 : Form 57 := (.plus (nv (n:=17) (e:=40) (T.ends 12).2) (.scale (-1) (ev (n:=17) (e:=40) 12)))
-def row_15 : Form 57 := (.plus (nv (n:=17) (e:=40) (T.ends 13).2) (.scale (-1) (ev (n:=17) (e:=40) 13)))
-def row_16 : Form 57 := (.plus (.plus (nv (n:=17) (e:=40) (T.ends 14).1) (nv (n:=17) (e:=40) (T.ends 14).2)) (.scale (-1) (ev (n:=17) (e:=40) 14)))
-def row_17 : Form 57 := (.plus (nv (n:=17) (e:=40) (T.ends 19).2) (.scale (-1) (ev (n:=17) (e:=40) 19)))
-def row_18 : Form 57 := (.plus (.plus (nv (n:=17) (e:=40) (T.ends 20).1) (nv (n:=17) (e:=40) (T.ends 20).2)) (.scale (-1) (ev (n:=17) (e:=40) 20)))
-def row_19 : Form 57 := (.plus (nv (n:=17) (e:=40) (T.ends 21).2) (.scale (-1) (ev (n:=17) (e:=40) 21)))
-def row_20 : Form 57 := (.plus (nv (n:=17) (e:=40) (T.ends 22).2) (.scale (-1) (ev (n:=17) (e:=40) 22)))
-def row_21 : Form 57 := (.plus (nv (n:=17) (e:=40) (T.ends 27).1) (.scale (-1) (ev (n:=17) (e:=40) 27)))
-def row_22 : Form 57 := (.plus (nv (n:=17) (e:=40) (T.ends 32).1) (.scale (-1) (ev (n:=17) (e:=40) 32)))
-def row_23 : Form 57 := (.plus (nv (n:=17) (e:=40) (T.ends 38).1) (.scale (-1) (ev (n:=17) (e:=40) 38)))
-def bits_24 : Fin 17 ⊕ Fin 3 → Bool := Sum.elim (fun a => (255968 : ℕ).testBit a.val) (fun x => (255968 : ℕ).testBit (17+x.val))
-def row_24 : Form 57 := (.scale (-1) (cutForm T bits_24))
-def bits_25 : Fin 17 ⊕ Fin 3 → Bool := Sum.elim (fun a => (255188 : ℕ).testBit a.val) (fun x => (255188 : ℕ).testBit (17+x.val))
-def row_25 : Form 57 := (.scale (-1) (cutForm T bits_25))
-def bits_26 : Fin 17 ⊕ Fin 3 → Bool := Sum.elim (fun a => (977184 : ℕ).testBit a.val) (fun x => (977184 : ℕ).testBit (17+x.val))
-def row_26 : Form 57 := (.scale (-1) (cutForm T bits_26))
-def bits_27 : Fin 17 ⊕ Fin 3 → Bool := Sum.elim (fun a => (948256 : ℕ).testBit a.val) (fun x => (948256 : ℕ).testBit (17+x.val))
-def row_27 : Form 57 := (.scale (-1) (cutForm T bits_27))
-def bits_28 : Fin 17 ⊕ Fin 3 → Bool := Sum.elim (fun a => (255964 : ℕ).testBit a.val) (fun x => (255964 : ℕ).testBit (17+x.val))
-def row_28 : Form 57 := (.scale (-1) (cutForm T bits_28))
-def bits_29 : Fin 17 ⊕ Fin 3 → Bool := Sum.elim (fun a => (202812 : ℕ).testBit a.val) (fun x => (202812 : ℕ).testBit (17+x.val))
-def row_29 : Form 57 := (.scale (-1) (cutForm T bits_29))
-def bits_30 : Fin 17 ⊕ Fin 3 → Bool := Sum.elim (fun a => (964640 : ℕ).testBit a.val) (fun x => (964640 : ℕ).testBit (17+x.val))
-def row_30 : Form 57 := (.scale (-1) (cutForm T bits_30))
-def bits_31 : Fin 17 ⊕ Fin 3 → Bool := Sum.elim (fun a => (792622 : ℕ).testBit a.val) (fun x => (792622 : ℕ).testBit (17+x.val))
-def row_31 : Form 57 := (.scale (-1) (cutForm T bits_31))
-def bits_32 : Fin 17 ⊕ Fin 3 → Bool := Sum.elim (fun a => (255072 : ℕ).testBit a.val) (fun x => (255072 : ℕ).testBit (17+x.val))
-def row_32 : Form 57 := (.scale (-1) (cutForm T bits_32))
-def bits_33 : Fin 17 ⊕ Fin 3 → Bool := Sum.elim (fun a => (1042976 : ℕ).testBit a.val) (fun x => (1042976 : ℕ).testBit (17+x.val))
-def row_33 : Form 57 := (.scale (-1) (cutForm T bits_33))
-def bits_34 : Fin 17 ⊕ Fin 3 → Bool := Sum.elim (fun a => (616390 : ℕ).testBit a.val) (fun x => (616390 : ℕ).testBit (17+x.val))
-def row_34 : Form 57 := (.scale (-1) (cutForm T bits_34))
-def bits_35 : Fin 17 ⊕ Fin 3 → Bool := Sum.elim (fun a => (913568 : ℕ).testBit a.val) (fun x => (913568 : ℕ).testBit (17+x.val))
-def row_35 : Form 57 := (.scale (-1) (cutForm T bits_35))
-def bits_36 : Fin 17 ⊕ Fin 3 → Bool := Sum.elim (fun a => (743476 : ℕ).testBit a.val) (fun x => (743476 : ℕ).testBit (17+x.val))
-def row_36 : Form 57 := (.scale (-1) (cutForm T bits_36))
-def bits_37 : Fin 17 ⊕ Fin 3 → Bool := Sum.elim (fun a => (255776 : ℕ).testBit a.val) (fun x => (255776 : ℕ).testBit (17+x.val))
-def row_37 : Form 57 := (.scale (-1) (cutForm T bits_37))
-def bits_38 : Fin 17 ⊕ Fin 3 → Bool := Sum.elim (fun a => (1042464 : ℕ).testBit a.val) (fun x => (1042464 : ℕ).testBit (17+x.val))
-def row_38 : Form 57 := (.scale (-1) (cutForm T bits_38))
-def bits_39 : Fin 17 ⊕ Fin 3 → Bool := Sum.elim (fun a => (255952 : ℕ).testBit a.val) (fun x => (255952 : ℕ).testBit (17+x.val))
-def row_39 : Form 57 := (.scale (-1) (cutForm T bits_39))
-def bits_40 : Fin 17 ⊕ Fin 3 → Bool := Sum.elim (fun a => (235576 : ℕ).testBit a.val) (fun x => (235576 : ℕ).testBit (17+x.val))
-def row_40 : Form 57 := (.scale (-1) (cutForm T bits_40))
-def bits_41 : Fin 17 ⊕ Fin 3 → Bool := Sum.elim (fun a => (800800 : ℕ).testBit a.val) (fun x => (800800 : ℕ).testBit (17+x.val))
-def row_41 : Form 57 := (.scale (-1) (cutForm T bits_41))
-def bits_42 : Fin 17 ⊕ Fin 3 → Bool := Sum.elim (fun a => (849952 : ℕ).testBit a.val) (fun x => (849952 : ℕ).testBit (17+x.val))
-def row_42 : Form 57 := (.scale (-1) (cutForm T bits_42))
-def bits_43 : Fin 17 ⊕ Fin 3 → Bool := Sum.elim (fun a => (219188 : ℕ).testBit a.val) (fun x => (219188 : ℕ).testBit (17+x.val))
-def row_43 : Form 57 := (.scale (-1) (cutForm T bits_43))
-def bits_44 : Fin 17 ⊕ Fin 3 → Bool := Sum.elim (fun a => (432184 : ℕ).testBit a.val) (fun x => (432184 : ℕ).testBit (17+x.val))
-def row_44 : Form 57 := (.scale (-1) (cutForm T bits_44))
-def bits_45 : Fin 17 ⊕ Fin 3 → Bool := Sum.elim (fun a => (909536 : ℕ).testBit a.val) (fun x => (909536 : ℕ).testBit (17+x.val))
-def row_45 : Form 57 := (.scale (-1) (cutForm T bits_45))
-def bits_46 : Fin 17 ⊕ Fin 3 → Bool := Sum.elim (fun a => (255328 : ℕ).testBit a.val) (fun x => (255328 : ℕ).testBit (17+x.val))
-def row_46 : Form 57 := (.scale (-1) (cutForm T bits_46))
-def bits_47 : Fin 17 ⊕ Fin 3 → Bool := Sum.elim (fun a => (256032 : ℕ).testBit a.val) (fun x => (256032 : ℕ).testBit (17+x.val))
-def row_47 : Form 57 := (.scale (-1) (cutForm T bits_47))
-def bits_48 : Fin 17 ⊕ Fin 3 → Bool := Sum.elim (fun a => (792634 : ℕ).testBit a.val) (fun x => (792634 : ℕ).testBit (17+x.val))
-def row_48 : Form 57 := (.scale (-1) (cutForm T bits_48))
-def bits_49 : Fin 17 ⊕ Fin 3 → Bool := Sum.elim (fun a => (255840 : ℕ).testBit a.val) (fun x => (255840 : ℕ).testBit (17+x.val))
-def row_49 : Form 57 := (.scale (-1) (cutForm T bits_49))
-def bits_50 : Fin 17 ⊕ Fin 3 → Bool := Sum.elim (fun a => (550854 : ℕ).testBit a.val) (fun x => (550854 : ℕ).testBit (17+x.val))
-def row_50 : Form 57 := (.scale (-1) (cutForm T bits_50))
-def bits_51 : Fin 17 ⊕ Fin 3 → Bool := Sum.elim (fun a => (267998 : ℕ).testBit a.val) (fun x => (267998 : ℕ).testBit (17+x.val))
-def row_51 : Form 57 := (.scale (-1) (cutForm T bits_51))
-def bits_52 : Fin 17 ⊕ Fin 3 → Bool := Sum.elim (fun a => (529886 : ℕ).testBit a.val) (fun x => (529886 : ℕ).testBit (17+x.val))
-def row_52 : Form 57 := (.scale (-1) (cutForm T bits_52))
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_0 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 11 121) :
-    row_0.eval (flat N E)  ≤  (22:ℤ) := by
-  have h := S.vertices
-  simp only [row_0,eval_vertices]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_1 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 11 121) :
-    row_1.eval (flat N E)  ≤  (121:ℤ) := by
-  have h := S.edgeHi
-  simp only [row_1,eval_m]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_2 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 11 121) :
-    row_2.eval (flat N E)  ≤  (-1:ℤ) := by
-  have h := S.exists_cycle 2
-  simp only [row_2,eval_scale,eval_nv]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_3 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 11 121) :
-    row_3.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.degrees 0
-  simp only [row_3,eval_plus,eval_scale,eval_nv,eval_degree]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_4 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 11 121) :
-    row_4.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.degrees 1
-  simp only [row_4,eval_plus,eval_scale,eval_nv,eval_degree]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_5 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 11 121) :
-    row_5.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.degrees 5
-  simp only [row_5,eval_plus,eval_scale,eval_nv,eval_degree]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_6 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 11 121) :
-    row_6.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.degrees 6
-  simp only [row_6,eval_plus,eval_scale,eval_nv,eval_degree]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_7 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 11 121) :
-    row_7.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.degrees 8
-  simp only [row_7,eval_plus,eval_scale,eval_nv,eval_degree]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_8 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 11 121) :
-    row_8.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.degrees 9
-  simp only [row_8,eval_plus,eval_scale,eval_nv,eval_degree]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_9 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 11 121) :
-    row_9.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.degrees 10
-  simp only [row_9,eval_plus,eval_scale,eval_nv,eval_degree]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_10 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 11 121) :
-    row_10.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.degrees 11
-  simp only [row_10,eval_plus,eval_scale,eval_nv,eval_degree]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_11 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 11 121) :
-    row_11.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.degrees 13
-  simp only [row_11,eval_plus,eval_scale,eval_nv,eval_degree]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def semantic_12 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 11 121) :
-    row_12.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.cycle_left 4 1 (by decide +kernel)
-  simp only [row_12,eval_plus,eval_scale,eval_nv,eval_ev]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def semantic_13 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 11 121) :
-    row_13.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.cycle_left 10 3 (by decide +kernel)
-  simp only [row_13,eval_plus,eval_scale,eval_nv,eval_ev]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def semantic_14 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 11 121) :
-    row_14.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.cycle_left 12 3 (by decide +kernel)
-  simp only [row_14,eval_plus,eval_scale,eval_nv,eval_ev]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def semantic_15 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 11 121) :
-    row_15.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.cycle_left 13 3 (by decide +kernel)
-  simp only [row_15,eval_plus,eval_scale,eval_nv,eval_ev]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def semantic_16 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 11 121) :
-    row_16.eval (flat N E)  ≤  (1:ℤ) := by
-  have h := S.cycle_both 14 3 2 (by decide +kernel) (by decide +kernel)
-  simp only [row_16,eval_plus,eval_scale,eval_nv,eval_ev]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def semantic_17 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 11 121) :
-    row_17.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.cycle_left 19 4 (by decide +kernel)
-  simp only [row_17,eval_plus,eval_scale,eval_nv,eval_ev]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def semantic_18 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 11 121) :
-    row_18.eval (flat N E)  ≤  (1:ℤ) := by
-  have h := S.cycle_both 20 4 0 (by decide +kernel) (by decide +kernel)
-  simp only [row_18,eval_plus,eval_scale,eval_nv,eval_ev]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def semantic_19 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 11 121) :
-    row_19.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.cycle_left 21 4 (by decide +kernel)
-  simp only [row_19,eval_plus,eval_scale,eval_nv,eval_ev]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def semantic_20 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 11 121) :
-    row_20.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.cycle_left 22 4 (by decide +kernel)
-  simp only [row_20,eval_plus,eval_scale,eval_nv,eval_ev]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def semantic_21 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 11 121) :
-    row_21.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.cycle_right 27 0 (by decide +kernel)
-  simp only [row_21,eval_plus,eval_scale,eval_nv,eval_ev]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def semantic_22 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 11 121) :
-    row_22.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.cycle_right 32 0 (by decide +kernel)
-  simp only [row_22,eval_plus,eval_scale,eval_nv,eval_ev]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def semantic_23 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 11 121) :
-    row_23.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.cycle_right 38 3 (by decide +kernel)
-  simp only [row_23,eval_plus,eval_scale,eval_nv,eval_ev]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_24 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 11 121) :
-    row_24.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_24
-  simp only [row_24,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_25 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 11 121) :
-    row_25.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_25
-  simp only [row_25,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_26 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 11 121) :
-    row_26.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_26
-  simp only [row_26,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_27 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 11 121) :
-    row_27.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_27
-  simp only [row_27,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_28 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 11 121) :
-    row_28.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_28
-  simp only [row_28,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_29 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 11 121) :
-    row_29.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_29
-  simp only [row_29,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_30 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 11 121) :
-    row_30.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_30
-  simp only [row_30,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_31 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 11 121) :
-    row_31.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_31
-  simp only [row_31,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_32 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 11 121) :
-    row_32.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_32
-  simp only [row_32,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_33 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 11 121) :
-    row_33.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_33
-  simp only [row_33,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_34 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 11 121) :
-    row_34.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_34
-  simp only [row_34,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_35 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 11 121) :
-    row_35.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_35
-  simp only [row_35,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_36 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 11 121) :
-    row_36.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_36
-  simp only [row_36,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_37 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 11 121) :
-    row_37.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_37
-  simp only [row_37,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_38 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 11 121) :
-    row_38.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_38
-  simp only [row_38,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_39 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 11 121) :
-    row_39.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_39
-  simp only [row_39,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_40 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 11 121) :
-    row_40.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_40
-  simp only [row_40,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_41 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 11 121) :
-    row_41.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_41
-  simp only [row_41,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_42 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 11 121) :
-    row_42.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_42
-  simp only [row_42,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_43 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 11 121) :
-    row_43.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_43
-  simp only [row_43,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_44 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 11 121) :
-    row_44.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_44
-  simp only [row_44,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_45 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 11 121) :
-    row_45.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_45
-  simp only [row_45,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_46 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 11 121) :
-    row_46.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_46
-  simp only [row_46,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_47 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 11 121) :
-    row_47.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_47
-  simp only [row_47,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_48 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 11 121) :
-    row_48.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_48
-  simp only [row_48,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_49 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 11 121) :
-    row_49.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_49
-  simp only [row_49,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_50 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 11 121) :
-    row_50.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_50
-  simp only [row_50,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_51 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 11 121) :
-    row_51.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_51
-  simp only [row_51,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_52 (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 11 121) :
-    row_52.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_52
-  simp only [row_52,eval_scale,eval_cut]
-  omega
+def vN := nv (n:=17) (e:=40)
+def vE := ev (n:=17) (e:=40)
 def forms (i : Fin 53) : Form 57 :=
   match i.val with
-  | 0 => row_0
-  | 1 => row_1
-  | 2 => row_2
-  | 3 => row_3
-  | 4 => row_4
-  | 5 => row_5
-  | 6 => row_6
-  | 7 => row_7
-  | 8 => row_8
-  | 9 => row_9
-  | 10 => row_10
-  | 11 => row_11
-  | 12 => row_12
-  | 13 => row_13
-  | 14 => row_14
-  | 15 => row_15
-  | 16 => row_16
-  | 17 => row_17
-  | 18 => row_18
-  | 19 => row_19
-  | 20 => row_20
-  | 21 => row_21
-  | 22 => row_22
-  | 23 => row_23
-  | 24 => row_24
-  | 25 => row_25
-  | 26 => row_26
-  | 27 => row_27
-  | 28 => row_28
-  | 29 => row_29
-  | 30 => row_30
-  | 31 => row_31
-  | 32 => row_32
-  | 33 => row_33
-  | 34 => row_34
-  | 35 => row_35
-  | 36 => row_36
-  | 37 => row_37
-  | 38 => row_38
-  | 39 => row_39
-  | 40 => row_40
-  | 41 => row_41
-  | 42 => row_42
-  | 43 => row_43
-  | 44 => row_44
-  | 45 => row_45
-  | 46 => row_46
-  | 47 => row_47
-  | 48 => row_48
-  | 49 => row_49
-  | 50 => row_50
-  | 51 => row_51
-  | 52 => row_52
+  | 0 => (verticesForm (n:=17) (e:=40))
+  | 1 => (mForm T)
+  | 2 => (.scale (-1) (vN (T.cycle 2)))
+  | 3 => (.plus (degreeForm T 0) (.scale (-11) (vN 0)))
+  | 4 => (.plus (degreeForm T 1) (.scale (-11) (vN 1)))
+  | 5 => (.plus (degreeForm T 5) (.scale (-11) (vN 5)))
+  | 6 => (.plus (degreeForm T 6) (.scale (-11) (vN 6)))
+  | 7 => (.plus (degreeForm T 8) (.scale (-11) (vN 8)))
+  | 8 => (.plus (degreeForm T 9) (.scale (-11) (vN 9)))
+  | 9 => (.plus (degreeForm T 10) (.scale (-11) (vN 10)))
+  | 10 => (.plus (degreeForm T 11) (.scale (-11) (vN 11)))
+  | 11 => (.plus (degreeForm T 13) (.scale (-11) (vN 13)))
+  | 12 => (.plus (vN (T.ends 4).2) (.scale (-1) (vE 4)))
+  | 13 => (.plus (vN (T.ends 10).2) (.scale (-1) (vE 10)))
+  | 14 => (.plus (vN (T.ends 12).2) (.scale (-1) (vE 12)))
+  | 15 => (.plus (vN (T.ends 13).2) (.scale (-1) (vE 13)))
+  | 16 => (.plus (.plus (vN (T.ends 14).1) (vN (T.ends 14).2)) (.scale (-1) (vE 14)))
+  | 17 => (.plus (vN (T.ends 19).2) (.scale (-1) (vE 19)))
+  | 18 => (.plus (.plus (vN (T.ends 20).1) (vN (T.ends 20).2)) (.scale (-1) (vE 20)))
+  | 19 => (.plus (vN (T.ends 21).2) (.scale (-1) (vE 21)))
+  | 20 => (.plus (vN (T.ends 22).2) (.scale (-1) (vE 22)))
+  | 21 => (.plus (vN (T.ends 27).1) (.scale (-1) (vE 27)))
+  | 22 => (.plus (vN (T.ends 32).1) (.scale (-1) (vE 32)))
+  | 23 => (.plus (vN (T.ends 38).1) (.scale (-1) (vE 38)))
+  | 24 => (.scale (-1) (cutForm T (bt 255968)))
+  | 25 => (.scale (-1) (cutForm T (bt 255188)))
+  | 26 => (.scale (-1) (cutForm T (bt 977184)))
+  | 27 => (.scale (-1) (cutForm T (bt 948256)))
+  | 28 => (.scale (-1) (cutForm T (bt 255964)))
+  | 29 => (.scale (-1) (cutForm T (bt 202812)))
+  | 30 => (.scale (-1) (cutForm T (bt 964640)))
+  | 31 => (.scale (-1) (cutForm T (bt 792622)))
+  | 32 => (.scale (-1) (cutForm T (bt 255072)))
+  | 33 => (.scale (-1) (cutForm T (bt 1042976)))
+  | 34 => (.scale (-1) (cutForm T (bt 616390)))
+  | 35 => (.scale (-1) (cutForm T (bt 913568)))
+  | 36 => (.scale (-1) (cutForm T (bt 743476)))
+  | 37 => (.scale (-1) (cutForm T (bt 255776)))
+  | 38 => (.scale (-1) (cutForm T (bt 1042464)))
+  | 39 => (.scale (-1) (cutForm T (bt 255952)))
+  | 40 => (.scale (-1) (cutForm T (bt 235576)))
+  | 41 => (.scale (-1) (cutForm T (bt 800800)))
+  | 42 => (.scale (-1) (cutForm T (bt 849952)))
+  | 43 => (.scale (-1) (cutForm T (bt 219188)))
+  | 44 => (.scale (-1) (cutForm T (bt 432184)))
+  | 45 => (.scale (-1) (cutForm T (bt 909536)))
+  | 46 => (.scale (-1) (cutForm T (bt 255328)))
+  | 47 => (.scale (-1) (cutForm T (bt 256032)))
+  | 48 => (.scale (-1) (cutForm T (bt 792634)))
+  | 49 => (.scale (-1) (cutForm T (bt 255840)))
+  | 50 => (.scale (-1) (cutForm T (bt 550854)))
+  | 51 => (.scale (-1) (cutForm T (bt 267998)))
+  | 52 => (.scale (-1) (cutForm T (bt 529886)))
   | _ => .c 0
 def rhs (i : Fin 53) : ℤ :=
   match i.val with
@@ -5985,81 +3004,10 @@ def weights (i : Fin 53) : ℤ :=
   | 51 => 267615
   | 52 => 267615
   | _ => 0
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def weights_nonneg : ∀i,0  ≤  weights i := by decide +kernel
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def coeff_certificate : SparseAffine.positive (SparseAffine.normal (SparseAffine.raw (SparseAffine.mix forms weights) 1))=true := by decide +kernel
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def constant_certificate : (∑i,weights i*rhs i)<(SparseAffine.mix forms weights).constant := by decide +kernel
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem impossible (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 11 121) : False := by
-  apply SparseAffine.contradiction forms weights rhs (flat N E)
-  · intro i
+theorem impossible (N : Fin 17 → ℤ) (E : Fin 40 → ℤ) (S : Feasible T N E 11 121) : False :=
+  imp S forms weights rhs fun i => by
     fin_cases i
-    · exact semantic_0 N E S
-    · exact semantic_1 N E S
-    · exact semantic_2 N E S
-    · exact semantic_3 N E S
-    · exact semantic_4 N E S
-    · exact semantic_5 N E S
-    · exact semantic_6 N E S
-    · exact semantic_7 N E S
-    · exact semantic_8 N E S
-    · exact semantic_9 N E S
-    · exact semantic_10 N E S
-    · exact semantic_11 N E S
-    · exact semantic_12 N E S
-    · exact semantic_13 N E S
-    · exact semantic_14 N E S
-    · exact semantic_15 N E S
-    · exact semantic_16 N E S
-    · exact semantic_17 N E S
-    · exact semantic_18 N E S
-    · exact semantic_19 N E S
-    · exact semantic_20 N E S
-    · exact semantic_21 N E S
-    · exact semantic_22 N E S
-    · exact semantic_23 N E S
-    · exact semantic_24 N E S
-    · exact semantic_25 N E S
-    · exact semantic_26 N E S
-    · exact semantic_27 N E S
-    · exact semantic_28 N E S
-    · exact semantic_29 N E S
-    · exact semantic_30 N E S
-    · exact semantic_31 N E S
-    · exact semantic_32 N E S
-    · exact semantic_33 N E S
-    · exact semantic_34 N E S
-    · exact semantic_35 N E S
-    · exact semantic_36 N E S
-    · exact semantic_37 N E S
-    · exact semantic_38 N E S
-    · exact semantic_39 N E S
-    · exact semantic_40 N E S
-    · exact semantic_41 N E S
-    · exact semantic_42 N E S
-    · exact semantic_43 N E S
-    · exact semantic_44 N E S
-    · exact semantic_45 N E S
-    · exact semantic_46 N E S
-    · exact semantic_47 N E S
-    · exact semantic_48 N E S
-    · exact semantic_49 N E S
-    · exact semantic_50 N E S
-    · exact semantic_51 N E S
-    · exact semantic_52 N E S
-  · exact weights_nonneg
-  · intro j
-    refine Fin.addCases (m:=17) (n:=40) (fun a => ?_) (fun k => ?_) j
-    · simpa [flat] using S.npos a
-    · simpa [flat] using S.epos k
-  · exact coeff_certificate
-  · exact constant_certificate
+    exacts [sV S, sM S, sC S 2, sD S 0, sD S 1, sD S 5, sD S 6, sD S 8, sD S 9, sD S 10, sD S 11, sD S 13, sL S 4 1, sL S 10 3, sL S 12 3, sL S 13 3, sB S 14 3 2, sL S 19 4, sB S 20 4 0, sL S 21 4, sL S 22 4, sG S 27 0, sG S 32 0, sG S 38 3, sK S (bt 255968), sK S (bt 255188), sK S (bt 977184), sK S (bt 948256), sK S (bt 255964), sK S (bt 202812), sK S (bt 964640), sK S (bt 792622), sK S (bt 255072), sK S (bt 1042976), sK S (bt 616390), sK S (bt 913568), sK S (bt 743476), sK S (bt 255776), sK S (bt 1042464), sK S (bt 255952), sK S (bt 235576), sK S (bt 800800), sK S (bt 849952), sK S (bt 219188), sK S (bt 432184), sK S (bt 909536), sK S (bt 255328), sK S (bt 256032), sK S (bt 792634), sK S (bt 255840), sK S (bt 550854), sK S (bt 267998), sK S (bt 529886)]
 end FastCutCase.C022high
 
 -- CaseSparse023
@@ -6067,402 +3015,52 @@ end FastCutCase.C022high
 namespace FastCutCase.C023
 open Finset ThreeExceptions FiniteCutTemplate GraphMass CutSummary CertifiedAffine AffineCut
 abbrev T := NativeCutTemplate.C023.table
-def row_0 : Form 51 := (verticesForm (n:=15) (e:=36))
-def row_1 : Form 51 := (mForm T)
-def row_2 : Form 51 := (.scale (-1) (nv (n:=15) (e:=36) (T.cycle 0)))
-def row_3 : Form 51 := (.scale (-1) (nv (n:=15) (e:=36) (T.cycle 2)))
-def row_4 : Form 51 := (.scale (-1) (nv (n:=15) (e:=36) (T.cycle 3)))
-def row_5 : Form 51 := (.plus (degreeForm T 0) (.scale (-12) (nv (n:=15) (e:=36) 0)))
-def row_6 : Form 51 := (.plus (degreeForm T 1) (.scale (-12) (nv (n:=15) (e:=36) 1)))
-def row_7 : Form 51 := (.plus (degreeForm T 2) (.scale (-12) (nv (n:=15) (e:=36) 2)))
-def row_8 : Form 51 := (.plus (degreeForm T 3) (.scale (-12) (nv (n:=15) (e:=36) 3)))
-def row_9 : Form 51 := (.plus (degreeForm T 5) (.scale (-12) (nv (n:=15) (e:=36) 5)))
-def row_10 : Form 51 := (.plus (degreeForm T 7) (.scale (-12) (nv (n:=15) (e:=36) 7)))
-def row_11 : Form 51 := (.plus (degreeForm T 8) (.scale (-12) (nv (n:=15) (e:=36) 8)))
-def row_12 : Form 51 := (.plus (degreeForm T 9) (.scale (-12) (nv (n:=15) (e:=36) 9)))
-def row_13 : Form 51 := (.plus (degreeForm T 10) (.scale (-12) (nv (n:=15) (e:=36) 10)))
-def row_14 : Form 51 := (.plus (degreeForm T 11) (.scale (-12) (nv (n:=15) (e:=36) 11)))
-def row_15 : Form 51 := (.plus (degreeForm T 12) (.scale (-12) (nv (n:=15) (e:=36) 12)))
-def row_16 : Form 51 := (.plus (degreeForm T 13) (.scale (-12) (nv (n:=15) (e:=36) 13)))
-def row_17 : Form 51 := (.plus (nv (n:=15) (e:=36) (T.ends 0).2) (.scale (-1) (ev (n:=15) (e:=36) 0)))
-def row_18 : Form 51 := (.plus (.plus (nv (n:=15) (e:=36) (T.ends 1).1) (nv (n:=15) (e:=36) (T.ends 1).2)) (.scale (-1) (ev (n:=15) (e:=36) 1)))
-def row_19 : Form 51 := (.plus (nv (n:=15) (e:=36) (T.ends 4).2) (.scale (-1) (ev (n:=15) (e:=36) 4)))
-def row_20 : Form 51 := (.plus (nv (n:=15) (e:=36) (T.ends 16).1) (.scale (-1) (ev (n:=15) (e:=36) 16)))
-def row_21 : Form 51 := (.plus (nv (n:=15) (e:=36) (T.ends 19).2) (.scale (-1) (ev (n:=15) (e:=36) 19)))
-def row_22 : Form 51 := (.plus (.plus (nv (n:=15) (e:=36) (T.ends 21).1) (nv (n:=15) (e:=36) (T.ends 21).2)) (.scale (-1) (ev (n:=15) (e:=36) 21)))
-def row_23 : Form 51 := (.plus (nv (n:=15) (e:=36) (T.ends 22).2) (.scale (-1) (ev (n:=15) (e:=36) 22)))
-def row_24 : Form 51 := (.plus (.plus (nv (n:=15) (e:=36) (T.ends 23).1) (nv (n:=15) (e:=36) (T.ends 23).2)) (.scale (-1) (ev (n:=15) (e:=36) 23)))
-def row_25 : Form 51 := (.plus (nv (n:=15) (e:=36) (T.ends 26).2) (.scale (-1) (ev (n:=15) (e:=36) 26)))
-def bits_26 : Fin 15 ⊕ Fin 3 → Bool := Sum.elim (fun a => (254048 : ℕ).testBit a.val) (fun x => (254048 : ℕ).testBit (15+x.val))
-def row_26 : Form 51 := (.scale (-1) (cutForm T bits_26))
-def bits_27 : Fin 15 ⊕ Fin 3 → Bool := Sum.elim (fun a => (189152 : ℕ).testBit a.val) (fun x => (189152 : ℕ).testBit (15+x.val))
-def row_27 : Form 51 := (.scale (-1) (cutForm T bits_27))
-def bits_28 : Fin 15 ⊕ Fin 3 → Bool := Sum.elim (fun a => (222112 : ℕ).testBit a.val) (fun x => (222112 : ℕ).testBit (15+x.val))
-def row_28 : Form 51 := (.scale (-1) (cutForm T bits_28))
-def bits_29 : Fin 15 ⊕ Fin 3 → Bool := Sum.elim (fun a => (58328 : ℕ).testBit a.val) (fun x => (58328 : ℕ).testBit (15+x.val))
-def row_29 : Form 51 := (.scale (-1) (cutForm T bits_29))
-def bits_30 : Fin 15 ⊕ Fin 3 → Bool := Sum.elim (fun a => (56436 : ℕ).testBit a.val) (fun x => (56436 : ℕ).testBit (15+x.val))
-def row_30 : Form 51 := (.scale (-1) (cutForm T bits_30))
-def bits_31 : Fin 15 ⊕ Fin 3 → Bool := Sum.elim (fun a => (212064 : ℕ).testBit a.val) (fun x => (212064 : ℕ).testBit (15+x.val))
-def row_31 : Form 51 := (.scale (-1) (cutForm T bits_31))
-def bits_32 : Fin 15 ⊕ Fin 3 → Bool := Sum.elim (fun a => (223584 : ℕ).testBit a.val) (fun x => (223584 : ℕ).testBit (15+x.val))
-def row_32 : Form 51 := (.scale (-1) (cutForm T bits_32))
-def bits_33 : Fin 15 ⊕ Fin 3 → Bool := Sum.elim (fun a => (128096 : ℕ).testBit a.val) (fun x => (128096 : ℕ).testBit (15+x.val))
-def row_33 : Form 51 := (.scale (-1) (cutForm T bits_33))
-def bits_34 : Fin 15 ⊕ Fin 3 → Bool := Sum.elim (fun a => (113768 : ℕ).testBit a.val) (fun x => (113768 : ℕ).testBit (15+x.val))
-def row_34 : Form 51 := (.scale (-1) (cutForm T bits_34))
-def bits_35 : Fin 15 ⊕ Fin 3 → Bool := Sum.elim (fun a => (189348 : ℕ).testBit a.val) (fun x => (189348 : ℕ).testBit (15+x.val))
-def row_35 : Form 51 := (.scale (-1) (cutForm T bits_35))
-def bits_36 : Fin 15 ⊕ Fin 3 → Bool := Sum.elim (fun a => (72810 : ℕ).testBit a.val) (fun x => (72810 : ℕ).testBit (15+x.val))
-def row_36 : Form 51 := (.scale (-1) (cutForm T bits_36))
-def bits_37 : Fin 15 ⊕ Fin 3 → Bool := Sum.elim (fun a => (189344 : ℕ).testBit a.val) (fun x => (189344 : ℕ).testBit (15+x.val))
-def row_37 : Form 51 := (.scale (-1) (cutForm T bits_37))
-def bits_38 : Fin 15 ⊕ Fin 3 → Bool := Sum.elim (fun a => (156550 : ℕ).testBit a.val) (fun x => (156550 : ℕ).testBit (15+x.val))
-def row_38 : Form 51 := (.scale (-1) (cutForm T bits_38))
-def bits_39 : Fin 15 ⊕ Fin 3 → Bool := Sum.elim (fun a => (58320 : ℕ).testBit a.val) (fun x => (58320 : ℕ).testBit (15+x.val))
-def row_39 : Form 51 := (.scale (-1) (cutForm T bits_39))
-def bits_40 : Fin 15 ⊕ Fin 3 → Bool := Sum.elim (fun a => (113760 : ℕ).testBit a.val) (fun x => (113760 : ℕ).testBit (15+x.val))
-def row_40 : Form 51 := (.scale (-1) (cutForm T bits_40))
-def bits_41 : Fin 15 ⊕ Fin 3 → Bool := Sum.elim (fun a => (56432 : ℕ).testBit a.val) (fun x => (56432 : ℕ).testBit (15+x.val))
-def row_41 : Form 51 := (.scale (-1) (cutForm T bits_41))
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_0 (N : Fin 15 → ℤ) (E : Fin 36 → ℤ) (S : Feasible T N E 12 121) :
-    row_0.eval (flat N E)  ≤  (22:ℤ) := by
-  have h := S.vertices
-  simp only [row_0,eval_vertices]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_1 (N : Fin 15 → ℤ) (E : Fin 36 → ℤ) (S : Feasible T N E 12 121) :
-    row_1.eval (flat N E)  ≤  (121:ℤ) := by
-  have h := S.edgeHi
-  simp only [row_1,eval_m]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_2 (N : Fin 15 → ℤ) (E : Fin 36 → ℤ) (S : Feasible T N E 12 121) :
-    row_2.eval (flat N E)  ≤  (-1:ℤ) := by
-  have h := S.exists_cycle 0
-  simp only [row_2,eval_scale,eval_nv]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_3 (N : Fin 15 → ℤ) (E : Fin 36 → ℤ) (S : Feasible T N E 12 121) :
-    row_3.eval (flat N E)  ≤  (-1:ℤ) := by
-  have h := S.exists_cycle 2
-  simp only [row_3,eval_scale,eval_nv]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_4 (N : Fin 15 → ℤ) (E : Fin 36 → ℤ) (S : Feasible T N E 12 121) :
-    row_4.eval (flat N E)  ≤  (-1:ℤ) := by
-  have h := S.exists_cycle 3
-  simp only [row_4,eval_scale,eval_nv]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_5 (N : Fin 15 → ℤ) (E : Fin 36 → ℤ) (S : Feasible T N E 12 121) :
-    row_5.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.degrees 0
-  simp only [row_5,eval_plus,eval_scale,eval_nv,eval_degree]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_6 (N : Fin 15 → ℤ) (E : Fin 36 → ℤ) (S : Feasible T N E 12 121) :
-    row_6.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.degrees 1
-  simp only [row_6,eval_plus,eval_scale,eval_nv,eval_degree]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_7 (N : Fin 15 → ℤ) (E : Fin 36 → ℤ) (S : Feasible T N E 12 121) :
-    row_7.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.degrees 2
-  simp only [row_7,eval_plus,eval_scale,eval_nv,eval_degree]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_8 (N : Fin 15 → ℤ) (E : Fin 36 → ℤ) (S : Feasible T N E 12 121) :
-    row_8.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.degrees 3
-  simp only [row_8,eval_plus,eval_scale,eval_nv,eval_degree]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_9 (N : Fin 15 → ℤ) (E : Fin 36 → ℤ) (S : Feasible T N E 12 121) :
-    row_9.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.degrees 5
-  simp only [row_9,eval_plus,eval_scale,eval_nv,eval_degree]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_10 (N : Fin 15 → ℤ) (E : Fin 36 → ℤ) (S : Feasible T N E 12 121) :
-    row_10.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.degrees 7
-  simp only [row_10,eval_plus,eval_scale,eval_nv,eval_degree]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_11 (N : Fin 15 → ℤ) (E : Fin 36 → ℤ) (S : Feasible T N E 12 121) :
-    row_11.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.degrees 8
-  simp only [row_11,eval_plus,eval_scale,eval_nv,eval_degree]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_12 (N : Fin 15 → ℤ) (E : Fin 36 → ℤ) (S : Feasible T N E 12 121) :
-    row_12.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.degrees 9
-  simp only [row_12,eval_plus,eval_scale,eval_nv,eval_degree]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_13 (N : Fin 15 → ℤ) (E : Fin 36 → ℤ) (S : Feasible T N E 12 121) :
-    row_13.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.degrees 10
-  simp only [row_13,eval_plus,eval_scale,eval_nv,eval_degree]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_14 (N : Fin 15 → ℤ) (E : Fin 36 → ℤ) (S : Feasible T N E 12 121) :
-    row_14.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.degrees 11
-  simp only [row_14,eval_plus,eval_scale,eval_nv,eval_degree]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_15 (N : Fin 15 → ℤ) (E : Fin 36 → ℤ) (S : Feasible T N E 12 121) :
-    row_15.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.degrees 12
-  simp only [row_15,eval_plus,eval_scale,eval_nv,eval_degree]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_16 (N : Fin 15 → ℤ) (E : Fin 36 → ℤ) (S : Feasible T N E 12 121) :
-    row_16.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.degrees 13
-  simp only [row_16,eval_plus,eval_scale,eval_nv,eval_degree]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def semantic_17 (N : Fin 15 → ℤ) (E : Fin 36 → ℤ) (S : Feasible T N E 12 121) :
-    row_17.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.cycle_left 0 1 (by decide +kernel)
-  simp only [row_17,eval_plus,eval_scale,eval_nv,eval_ev]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def semantic_18 (N : Fin 15 → ℤ) (E : Fin 36 → ℤ) (S : Feasible T N E 12 121) :
-    row_18.eval (flat N E)  ≤  (1:ℤ) := by
-  have h := S.cycle_both 1 1 0 (by decide +kernel) (by decide +kernel)
-  simp only [row_18,eval_plus,eval_scale,eval_nv,eval_ev]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def semantic_19 (N : Fin 15 → ℤ) (E : Fin 36 → ℤ) (S : Feasible T N E 12 121) :
-    row_19.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.cycle_left 4 1 (by decide +kernel)
-  simp only [row_19,eval_plus,eval_scale,eval_nv,eval_ev]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def semantic_20 (N : Fin 15 → ℤ) (E : Fin 36 → ℤ) (S : Feasible T N E 12 121) :
-    row_20.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.cycle_right 16 2 (by decide +kernel)
-  simp only [row_20,eval_plus,eval_scale,eval_nv,eval_ev]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def semantic_21 (N : Fin 15 → ℤ) (E : Fin 36 → ℤ) (S : Feasible T N E 12 121) :
-    row_21.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.cycle_left 19 3 (by decide +kernel)
-  simp only [row_21,eval_plus,eval_scale,eval_nv,eval_ev]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def semantic_22 (N : Fin 15 → ℤ) (E : Fin 36 → ℤ) (S : Feasible T N E 12 121) :
-    row_22.eval (flat N E)  ≤  (1:ℤ) := by
-  have h := S.cycle_both 21 3 2 (by decide +kernel) (by decide +kernel)
-  simp only [row_22,eval_plus,eval_scale,eval_nv,eval_ev]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def semantic_23 (N : Fin 15 → ℤ) (E : Fin 36 → ℤ) (S : Feasible T N E 12 121) :
-    row_23.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.cycle_left 22 4 (by decide +kernel)
-  simp only [row_23,eval_plus,eval_scale,eval_nv,eval_ev]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def semantic_24 (N : Fin 15 → ℤ) (E : Fin 36 → ℤ) (S : Feasible T N E 12 121) :
-    row_24.eval (flat N E)  ≤  (1:ℤ) := by
-  have h := S.cycle_both 23 4 0 (by decide +kernel) (by decide +kernel)
-  simp only [row_24,eval_plus,eval_scale,eval_nv,eval_ev]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def semantic_25 (N : Fin 15 → ℤ) (E : Fin 36 → ℤ) (S : Feasible T N E 12 121) :
-    row_25.eval (flat N E)  ≤  (0:ℤ) := by
-  have h := S.cycle_left 26 4 (by decide +kernel)
-  simp only [row_25,eval_plus,eval_scale,eval_nv,eval_ev]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_26 (N : Fin 15 → ℤ) (E : Fin 36 → ℤ) (S : Feasible T N E 12 121) :
-    row_26.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_26
-  simp only [row_26,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_27 (N : Fin 15 → ℤ) (E : Fin 36 → ℤ) (S : Feasible T N E 12 121) :
-    row_27.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_27
-  simp only [row_27,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_28 (N : Fin 15 → ℤ) (E : Fin 36 → ℤ) (S : Feasible T N E 12 121) :
-    row_28.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_28
-  simp only [row_28,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_29 (N : Fin 15 → ℤ) (E : Fin 36 → ℤ) (S : Feasible T N E 12 121) :
-    row_29.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_29
-  simp only [row_29,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_30 (N : Fin 15 → ℤ) (E : Fin 36 → ℤ) (S : Feasible T N E 12 121) :
-    row_30.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_30
-  simp only [row_30,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_31 (N : Fin 15 → ℤ) (E : Fin 36 → ℤ) (S : Feasible T N E 12 121) :
-    row_31.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_31
-  simp only [row_31,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_32 (N : Fin 15 → ℤ) (E : Fin 36 → ℤ) (S : Feasible T N E 12 121) :
-    row_32.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_32
-  simp only [row_32,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_33 (N : Fin 15 → ℤ) (E : Fin 36 → ℤ) (S : Feasible T N E 12 121) :
-    row_33.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_33
-  simp only [row_33,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_34 (N : Fin 15 → ℤ) (E : Fin 36 → ℤ) (S : Feasible T N E 12 121) :
-    row_34.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_34
-  simp only [row_34,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_35 (N : Fin 15 → ℤ) (E : Fin 36 → ℤ) (S : Feasible T N E 12 121) :
-    row_35.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_35
-  simp only [row_35,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_36 (N : Fin 15 → ℤ) (E : Fin 36 → ℤ) (S : Feasible T N E 12 121) :
-    row_36.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_36
-  simp only [row_36,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_37 (N : Fin 15 → ℤ) (E : Fin 36 → ℤ) (S : Feasible T N E 12 121) :
-    row_37.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_37
-  simp only [row_37,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_38 (N : Fin 15 → ℤ) (E : Fin 36 → ℤ) (S : Feasible T N E 12 121) :
-    row_38.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_38
-  simp only [row_38,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_39 (N : Fin 15 → ℤ) (E : Fin 36 → ℤ) (S : Feasible T N E 12 121) :
-    row_39.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_39
-  simp only [row_39,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_40 (N : Fin 15 → ℤ) (E : Fin 36 → ℤ) (S : Feasible T N E 12 121) :
-    row_40.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_40
-  simp only [row_40,eval_scale,eval_cut]
-  omega
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem semantic_41 (N : Fin 15 → ℤ) (E : Fin 36 → ℤ) (S : Feasible T N E 12 121) :
-    row_41.eval (flat N E)  ≤  (-26:ℤ) := by
-  have h := S.cuts bits_41
-  simp only [row_41,eval_scale,eval_cut]
-  omega
+def vN := nv (n:=15) (e:=36)
+def vE := ev (n:=15) (e:=36)
 def forms (i : Fin 42) : Form 51 :=
   match i.val with
-  | 0 => row_0
-  | 1 => row_1
-  | 2 => row_2
-  | 3 => row_3
-  | 4 => row_4
-  | 5 => row_5
-  | 6 => row_6
-  | 7 => row_7
-  | 8 => row_8
-  | 9 => row_9
-  | 10 => row_10
-  | 11 => row_11
-  | 12 => row_12
-  | 13 => row_13
-  | 14 => row_14
-  | 15 => row_15
-  | 16 => row_16
-  | 17 => row_17
-  | 18 => row_18
-  | 19 => row_19
-  | 20 => row_20
-  | 21 => row_21
-  | 22 => row_22
-  | 23 => row_23
-  | 24 => row_24
-  | 25 => row_25
-  | 26 => row_26
-  | 27 => row_27
-  | 28 => row_28
-  | 29 => row_29
-  | 30 => row_30
-  | 31 => row_31
-  | 32 => row_32
-  | 33 => row_33
-  | 34 => row_34
-  | 35 => row_35
-  | 36 => row_36
-  | 37 => row_37
-  | 38 => row_38
-  | 39 => row_39
-  | 40 => row_40
-  | 41 => row_41
+  | 0 => (verticesForm (n:=15) (e:=36))
+  | 1 => (mForm T)
+  | 2 => (.scale (-1) (vN (T.cycle 0)))
+  | 3 => (.scale (-1) (vN (T.cycle 2)))
+  | 4 => (.scale (-1) (vN (T.cycle 3)))
+  | 5 => (.plus (degreeForm T 0) (.scale (-12) (vN 0)))
+  | 6 => (.plus (degreeForm T 1) (.scale (-12) (vN 1)))
+  | 7 => (.plus (degreeForm T 2) (.scale (-12) (vN 2)))
+  | 8 => (.plus (degreeForm T 3) (.scale (-12) (vN 3)))
+  | 9 => (.plus (degreeForm T 5) (.scale (-12) (vN 5)))
+  | 10 => (.plus (degreeForm T 7) (.scale (-12) (vN 7)))
+  | 11 => (.plus (degreeForm T 8) (.scale (-12) (vN 8)))
+  | 12 => (.plus (degreeForm T 9) (.scale (-12) (vN 9)))
+  | 13 => (.plus (degreeForm T 10) (.scale (-12) (vN 10)))
+  | 14 => (.plus (degreeForm T 11) (.scale (-12) (vN 11)))
+  | 15 => (.plus (degreeForm T 12) (.scale (-12) (vN 12)))
+  | 16 => (.plus (degreeForm T 13) (.scale (-12) (vN 13)))
+  | 17 => (.plus (vN (T.ends 0).2) (.scale (-1) (vE 0)))
+  | 18 => (.plus (.plus (vN (T.ends 1).1) (vN (T.ends 1).2)) (.scale (-1) (vE 1)))
+  | 19 => (.plus (vN (T.ends 4).2) (.scale (-1) (vE 4)))
+  | 20 => (.plus (vN (T.ends 16).1) (.scale (-1) (vE 16)))
+  | 21 => (.plus (vN (T.ends 19).2) (.scale (-1) (vE 19)))
+  | 22 => (.plus (.plus (vN (T.ends 21).1) (vN (T.ends 21).2)) (.scale (-1) (vE 21)))
+  | 23 => (.plus (vN (T.ends 22).2) (.scale (-1) (vE 22)))
+  | 24 => (.plus (.plus (vN (T.ends 23).1) (vN (T.ends 23).2)) (.scale (-1) (vE 23)))
+  | 25 => (.plus (vN (T.ends 26).2) (.scale (-1) (vE 26)))
+  | 26 => (.scale (-1) (cutForm T (bt 254048)))
+  | 27 => (.scale (-1) (cutForm T (bt 189152)))
+  | 28 => (.scale (-1) (cutForm T (bt 222112)))
+  | 29 => (.scale (-1) (cutForm T (bt 58328)))
+  | 30 => (.scale (-1) (cutForm T (bt 56436)))
+  | 31 => (.scale (-1) (cutForm T (bt 212064)))
+  | 32 => (.scale (-1) (cutForm T (bt 223584)))
+  | 33 => (.scale (-1) (cutForm T (bt 128096)))
+  | 34 => (.scale (-1) (cutForm T (bt 113768)))
+  | 35 => (.scale (-1) (cutForm T (bt 189348)))
+  | 36 => (.scale (-1) (cutForm T (bt 72810)))
+  | 37 => (.scale (-1) (cutForm T (bt 189344)))
+  | 38 => (.scale (-1) (cutForm T (bt 156550)))
+  | 39 => (.scale (-1) (cutForm T (bt 58320)))
+  | 40 => (.scale (-1) (cutForm T (bt 113760)))
+  | 41 => (.scale (-1) (cutForm T (bt 56432)))
   | _ => .c 0
 def rhs (i : Fin 42) : ℤ :=
   match i.val with
@@ -6554,70 +3152,10 @@ def weights (i : Fin 42) : ℤ :=
   | 40 => 1687
   | 41 => 510
   | _ => 0
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def weights_nonneg : ∀i,0  ≤  weights i := by decide +kernel
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def coeff_certificate : SparseAffine.positive (SparseAffine.normal (SparseAffine.raw (SparseAffine.mix forms weights) 1))=true := by decide +kernel
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-def constant_certificate : (∑i,weights i*rhs i)<(SparseAffine.mix forms weights).constant := by decide +kernel
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem impossible (N : Fin 15 → ℤ) (E : Fin 36 → ℤ) (S : Feasible T N E 12 121) : False := by
-  apply SparseAffine.contradiction forms weights rhs (flat N E)
-  · intro i
+theorem impossible (N : Fin 15 → ℤ) (E : Fin 36 → ℤ) (S : Feasible T N E 12 121) : False :=
+  imp S forms weights rhs fun i => by
     fin_cases i
-    · exact semantic_0 N E S
-    · exact semantic_1 N E S
-    · exact semantic_2 N E S
-    · exact semantic_3 N E S
-    · exact semantic_4 N E S
-    · exact semantic_5 N E S
-    · exact semantic_6 N E S
-    · exact semantic_7 N E S
-    · exact semantic_8 N E S
-    · exact semantic_9 N E S
-    · exact semantic_10 N E S
-    · exact semantic_11 N E S
-    · exact semantic_12 N E S
-    · exact semantic_13 N E S
-    · exact semantic_14 N E S
-    · exact semantic_15 N E S
-    · exact semantic_16 N E S
-    · exact semantic_17 N E S
-    · exact semantic_18 N E S
-    · exact semantic_19 N E S
-    · exact semantic_20 N E S
-    · exact semantic_21 N E S
-    · exact semantic_22 N E S
-    · exact semantic_23 N E S
-    · exact semantic_24 N E S
-    · exact semantic_25 N E S
-    · exact semantic_26 N E S
-    · exact semantic_27 N E S
-    · exact semantic_28 N E S
-    · exact semantic_29 N E S
-    · exact semantic_30 N E S
-    · exact semantic_31 N E S
-    · exact semantic_32 N E S
-    · exact semantic_33 N E S
-    · exact semantic_34 N E S
-    · exact semantic_35 N E S
-    · exact semantic_36 N E S
-    · exact semantic_37 N E S
-    · exact semantic_38 N E S
-    · exact semantic_39 N E S
-    · exact semantic_40 N E S
-    · exact semantic_41 N E S
-  · exact weights_nonneg
-  · intro j
-    refine Fin.addCases (m:=15) (n:=36) (fun a => ?_) (fun k => ?_) j
-    · simpa [flat] using S.npos a
-    · simpa [flat] using S.epos k
-  · exact coeff_certificate
-  · exact constant_certificate
+    exacts [sV S, sM S, sC S 0, sC S 2, sC S 3, sD S 0, sD S 1, sD S 2, sD S 3, sD S 5, sD S 7, sD S 8, sD S 9, sD S 10, sD S 11, sD S 12, sD S 13, sL S 0 1, sB S 1 1 0, sL S 4 1, sG S 16 2, sL S 19 3, sB S 21 3 2, sL S 22 4, sB S 23 4 0, sL S 26 4, sK S (bt 254048), sK S (bt 189152), sK S (bt 222112), sK S (bt 58328), sK S (bt 56436), sK S (bt 212064), sK S (bt 223584), sK S (bt 128096), sK S (bt 113768), sK S (bt 189348), sK S (bt 72810), sK S (bt 189344), sK S (bt 156550), sK S (bt 58320), sK S (bt 113760), sK S (bt 56432)]
 end FastCutCase.C023
 
 -- ParentFacts
@@ -6630,20 +3168,14 @@ noncomputable def nd (G : SimpleGraph (Fin 25)) (a : Fin 25) : ℕ := by
   classical
   exact ∑b,if G.Adj a b then 1 else 0
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 theorem cast_degree (G : SimpleGraph (Fin 25)) (a : Fin 25) : (nd G a:ℤ)=deg G a := by
   classical
   simp [nd,deg,W]
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 theorem nd_degree (G : SimpleGraph (Fin 25)) (a : Fin 25) : nd G a=G.degree a := by
   classical
   simp [nd,←G.card_neighborFinset_eq_degree,neighborFinset_eq_filter,Finset.sum_boole]
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 theorem total (G : SimpleGraph (Fin 25)) :
     (∑a,∑b,W G (a,b))=2*(G.edgeFinset.card:ℤ) := by
   classical
@@ -6654,8 +3186,6 @@ theorem total (G : SimpleGraph (Fin 25)) :
     exact_mod_cast hn
   simpa only [deg] using hi
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 theorem maximum_twelve (G : SimpleGraph (Fin 25))
     (large : ∀a,13 ≤ G.degree a →
       ∃f:Fin 25→Bool,(∑x,∑y,if G.Adj x y∧f x=f y then (1:ℕ) else 0) ≤ 50)
@@ -6670,8 +3200,6 @@ theorem maximum_twelve (G : SimpleGraph (Fin 25))
   rw [←cast_degree,nd_degree]
   exact_mod_cast cap
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 theorem roots (G : SimpleGraph (Fin 25))
     (h : ∀a,2*(∑b,(if G.Adj a b then (1:ℕ) else 0)*nd G b)+51 ≤ 2*G.edgeFinset.card) :
     ∀a,(∑b,W G (a,b)*deg G b) ≤ (G.edgeFinset.card:ℤ)-26 := by
@@ -6686,8 +3214,6 @@ theorem roots (G : SimpleGraph (Fin 25))
   change (∑b,W G (a,b)*deg G b)+26 ≤ (G.edgeFinset.card:ℤ) at hi
   omega
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 theorem maximum_eleven (G : SimpleGraph (Fin 25))
     (root : ∀a,(∑b,W G (a,b)*deg G b) ≤ (G.edgeFinset.card:ℤ)-26)
     (dense : 118 ≤ G.edgeFinset.card) : ∀a,deg G a ≤ 11 := by
@@ -6711,27 +3237,19 @@ namespace ErdosPathCasts
 open scoped Classical
 open Finset SimpleGraph GraphMass ErdosPathFacts
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 theorem upper (m k : ℕ) (h : m  ≤  k) : (m:ℤ)  ≤  (k:ℤ) := by exact_mod_cast h
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 theorem cut (G : SimpleGraph (Fin 25)) (f : Fin 25 → Bool)
     (h : 50<∑a,∑b,if G.Adj a b∧f a=f b then (1:ℕ) else 0) :
     51  ≤  ∑a,∑b,if G.Adj a b∧f a=f b then (1:ℤ) else 0 := by
   have hn : 51  ≤  ∑a,∑b,if G.Adj a b∧f a=f b then (1:ℕ) else 0 := by omega
   exact_mod_cast hn
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 theorem repair (G : SimpleGraph (Fin 25)) (m : ℕ) (r : Fin 25) (c : Fin 25 → Fin 5)
     (h : 130  ≤  m+∑a,∑z,if G.Adj a z∧a≠r∧z≠r∧¬ThreeExceptions.Near (c a) (c z) then (1:ℕ) else 0) :
     130  ≤  (m:ℤ)+(∑a,∑z,if G.Adj a z∧a≠r∧z≠r∧¬ThreeExceptions.Near (c a) (c z) then (1:ℤ) else 0) := by
   exact_mod_cast h
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 theorem obstruction (G : SimpleGraph (Fin 25)) (m : ℕ) (a b : Fin 25)
     (h : 134  ≤  m+nd G a+nd G b) : 134  ≤  (m:ℤ)+deg G a+deg G b := by
   rw [←cast_degree,←cast_degree]
@@ -6744,8 +3262,6 @@ namespace ErdosPathProof
 open Finset SimpleGraph ThreeExceptions FiniteCutTemplate GraphMass CutSummary ErdosPathFacts
 open OMA.R_Erdos23_erdos_23_variants_n5_R2_H1_R1_H1_R3
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 def assemble
     (case011 : ∀(N : Fin 17 → ℤ)(E : Fin 46 → ℤ),Feasible NativeCutTemplate.C011.table N E 12 121 → False)
     (case012 : ∀(N : Fin 15 → ℤ)(E : Fin 40 → ℤ),Feasible NativeCutTemplate.C012.table N E 12 121 → False)
@@ -6873,8 +3389,6 @@ end ErdosPathProof
 -- MainProof
 
 namespace ErdosPathProof
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
 theorem solution : OMA.R_Erdos23_erdos_23_variants_n5_R2_H1_R1_H1_R3.H3 :=
   assemble
     FastCutCase.C011.impossible

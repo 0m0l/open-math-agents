@@ -15,18 +15,9 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_arxiv_2112_10247.main) := by
   let A_mat : Rect (ZMod 2) 3 3 := fun i j => if i = 0 ∧ j = 0 then 1 else 0
   let B_mat : Rect (ZMod 2) 3 3 := fun _ _ => 1
   let C_mat : Rect (ZMod 2) 1 1 := fun _ _ => 0
-  have hA : A_mat.IsHermitian := by
-    ext i j
-    fin_cases i <;> fin_cases j <;> rfl
-  have hB : B_mat.IsHermitian := by
-    ext i j
-    rfl
-  have hC : C_mat.IsHermitian := by
-    ext i j
-    rfl
-  let A : Herm (ZMod 2) := ⟨3, A_mat, hA⟩
-  let B : Herm (ZMod 2) := ⟨3, B_mat, hB⟩
-  let C : Herm (ZMod 2) := ⟨1, C_mat, hC⟩
+  let A : Herm (ZMod 2) := ⟨3, A_mat, by ext i j; fin_cases i <;> fin_cases j <;> rfl⟩
+  let B : Herm (ZMod 2) := ⟨3, B_mat, by ext i j; rfl⟩
+  let C : Herm (ZMod 2) := ⟨1, C_mat, by ext i j; rfl⟩
   let swap03 : Fin 4 → Fin 4 := fun i => if i = 0 then 3 else if i = 3 then 0 else i
   let V : Rect (ZMod 2) 4 4 := fun i j => if swap03 i = j then 0 else 1
   have hV_unit : OrthogonalUnit V := by
@@ -40,12 +31,9 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_arxiv_2112_10247.main) := by
     ext i j
     dsimp [hermSum, blockSum, A, B, C]
     fin_cases i <;> fin_cases j <;> rfl
-  have hEq : label B = label A := by
-    have h1 := (hRel (hermSum B C) (hermSum A C)).mpr hBC_AC
-    rw [hAdd, hAdd] at h1
-    exact add_right_cancel h1
-  have hBA : HermEquivalent B A := (hRel B A).mp hEq
-  obtain ⟨_, U, hU, hMat⟩ := hBA
+  have h1 := (hRel (hermSum B C) (hermSum A C)).mpr hBC_AC
+  rw [hAdd, hAdd] at h1
+  obtain ⟨_, U, hU, hMat⟩ := (hRel B A).mp (add_right_cancel h1)
   dsimp only [A, B] at U hU hMat
   have hUAU : ∀ i : Fin 3, (U * A_mat * Uᴴ) i i = U i 0 * U i 0 := by
     intro i
@@ -69,19 +57,13 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_arxiv_2112_10247.main) := by
   have hCol0 : ∀ i : Fin 3, U i 0 = 1 := by
     intro i
     have hi := congrFun (congrFun hMat i) i
-    have h1 : B_mat i i = 1 := rfl
-    rw [h1, hUAU i] at hi
-    have hz2 : ∀ x : ZMod 2, x = 0 ∨ x = 1 := by decide
-    rcases hz2 (U i 0) with hUi | hUi
+    rw [show B_mat i i = 1 from rfl, hUAU i] at hi
+    rcases (by decide : ∀ x : ZMod 2, x = 0 ∨ x = 1) (U i 0) with hUi | hUi
     · rw [hUi, zero_mul] at hi
       exact absurd hi one_ne_zero
     · exact hUi
-  have h01 : (Uᴴ * U) 0 1 = 0 := by
-    rw [hU.2]
-    simp
-  have h11 : (Uᴴ * U) 1 1 = 1 := by
-    rw [hU.2]
-    simp
+  have h01 : (Uᴴ * U) 0 1 = 0 := by rw [hU.2]; simp
+  have h11 : (Uᴴ * U) 1 1 = 1 := by rw [hU.2]; simp
   simp only [mul_apply, conjTranspose_apply, hstar, Fin.sum_univ_three, hCol0, one_mul] at h01
   simp only [mul_apply, conjTranspose_apply, hstar, Fin.sum_univ_three] at h11
   have hsq : ∀ x : ZMod 2, x * x = x := by decide

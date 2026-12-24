@@ -17,29 +17,29 @@ open Filter Finset Real
 /-! ### Part 1: Existence and basic properties of `w = LambertW(1)` -/
 
 private lemma exists_lambertW1 :
-    ∃ w : ℝ, (1 / 2 : ℝ) ≤ w ∧ w ≤ 1 ∧ w * Real.exp w = 1 := by
-  have hcont : ContinuousOn (fun x : ℝ => x * Real.exp x) (Set.Icc (1 / 2) 1) :=
-    continuousOn_id.mul Real.continuous_exp.continuousOn
-  have hlo : (1 / 2 : ℝ) * Real.exp (1 / 2) ≤ 1 := by
-    have hsq : ((1 / 2 : ℝ) * Real.exp (1 / 2)) ^ 2 ≤ 1 ^ 2 := by
-      have hexp : Real.exp (1 / 2 : ℝ) ^ 2 = Real.exp 1 := by
-        rw [sq, ← Real.exp_add]; norm_num
-      have he4 : Real.exp 1 < 4 := lt_trans Real.exp_one_lt_d9 (by norm_num)
+    ∃ w : ℝ, (1 / 2 : ℝ) ≤ w ∧ w ≤ 1 ∧ w * exp w = 1 := by
+  have hcont : ContinuousOn (fun x : ℝ => x * exp x) (Set.Icc (1 / 2) 1) :=
+    continuousOn_id.mul continuous_exp.continuousOn
+  have hlo : (1 / 2 : ℝ) * exp (1 / 2) ≤ 1 := by
+    have hsq : ((1 / 2 : ℝ) * exp (1 / 2)) ^ 2 ≤ 1 ^ 2 := by
+      have hexp : exp (1 / 2 : ℝ) ^ 2 = exp 1 := by
+        rw [sq, ← exp_add]; norm_num
+      have he4 : exp 1 < 4 := lt_trans exp_one_lt_d9 (by norm_num)
       nlinarith
-    have hnn : 0 ≤ (1 / 2 : ℝ) * Real.exp (1 / 2) := by positivity
+    have hnn : 0 ≤ (1 / 2 : ℝ) * exp (1 / 2) := by positivity
     nlinarith
-  have hhi : (1 : ℝ) ≤ (1 : ℝ) * Real.exp 1 := by
-    have : (1 : ℝ) < Real.exp 1 := lt_trans (by norm_num) Real.exp_one_gt_d9
+  have hhi : (1 : ℝ) ≤ (1 : ℝ) * exp 1 := by
+    have : (1 : ℝ) < exp 1 := lt_trans (by norm_num) exp_one_gt_d9
     linarith
-  have hmem : (1 : ℝ) ∈ Set.Icc ((1 / 2 : ℝ) * Real.exp (1 / 2)) ((1 : ℝ) * Real.exp 1) :=
+  have hmem : (1 : ℝ) ∈ Set.Icc ((1 / 2 : ℝ) * exp (1 / 2)) ((1 : ℝ) * exp 1) :=
     ⟨hlo, hhi⟩
   obtain ⟨w, ⟨hw1, hw2⟩, hweq⟩ := intermediate_value_Icc (by norm_num : (1 / 2 : ℝ) ≤ 1) hcont hmem
   exact ⟨w, hw1, hw2, hweq⟩
 
-private lemma log_lambertW1 {w : ℝ} (hw0 : 0 < w) (hw : w * Real.exp w = 1) :
-    Real.log w = -w := by
-  have h1 : Real.log (w * Real.exp w) = 0 := by rw [hw, Real.log_one]
-  rw [Real.log_mul hw0.ne' (Real.exp_pos w).ne', Real.log_exp] at h1
+private lemma log_lambertW1 {w : ℝ} (hw0 : 0 < w) (hw : w * exp w = 1) :
+    log w = -w := by
+  have h1 : log (w * exp w) = 0 := by rw [hw, log_one]
+  rw [log_mul hw0.ne' (exp_pos w).ne', log_exp] at h1
   linarith
 
 /-! ### Part 2: Explicit coefficient formula for `a(n) / n!` -/
@@ -71,82 +71,82 @@ private lemma a_div_factorial_eq (n : ℕ) :
 /-! ### Part 3: Elementary factorial bounds `((m/e)^m ≤ m! ≤ e * m * (m/e)^m)` -/
 
 private lemma factorial_ge (m : ℕ) :
-    ((m : ℝ) / Real.exp 1) ^ m ≤ (m.factorial : ℝ) := by
-  have hsum := Real.sum_le_exp_of_nonneg (Nat.cast_nonneg m) (m + 1)
+    ((m : ℝ) / exp 1) ^ m ≤ (m.factorial : ℝ) := by
+  have hsum := sum_le_exp_of_nonneg (Nat.cast_nonneg m) (m + 1)
   have hsingle : (m : ℝ) ^ m / (m.factorial : ℝ) ≤
       ∑ i ∈ Finset.range (m + 1), (m : ℝ) ^ i / (i.factorial : ℝ) :=
     Finset.single_le_sum (f := fun i => (m : ℝ) ^ i / (i.factorial : ℝ))
       (fun i _ => by positivity) (Finset.mem_range.mpr (Nat.lt_add_one m))
-  have hle : (m : ℝ) ^ m / (m.factorial : ℝ) ≤ (Real.exp 1) ^ m := by
-    have hexp : Real.exp (m : ℝ) = (Real.exp 1) ^ m := by
-      rw [← Real.exp_nat_mul, mul_one]
+  have hle : (m : ℝ) ^ m / (m.factorial : ℝ) ≤ (exp 1) ^ m := by
+    have hexp : exp (m : ℝ) = (exp 1) ^ m := by
+      rw [← exp_nat_mul, mul_one]
     linarith
   rw [div_pow, div_le_iff₀ (by positivity)]
   rw [div_le_iff₀ (by positivity : (0 : ℝ) < (m.factorial : ℝ))] at hle
   linarith
 
 private lemma exp_one_le_one_add_inv_pow (m : ℕ) (hm : 1 ≤ m) :
-    Real.exp 1 ≤ (((m + 1 : ℕ) : ℝ) / (m : ℝ)) ^ (m + 1) := by
+    exp 1 ≤ (((m + 1 : ℕ) : ℝ) / (m : ℝ)) ^ (m + 1) := by
   have hm0 : (0 : ℝ) < (m : ℝ) := by exact_mod_cast (by omega : 0 < m)
   have hm1 : (0 : ℝ) < (m : ℝ) + 1 := by positivity
-  have hlog : Real.log ((m : ℝ) / ((m : ℝ) + 1)) ≤ (m : ℝ) / ((m : ℝ) + 1) - 1 :=
-    Real.log_le_sub_one_of_pos (div_pos hm0 hm1)
-  have hneg : -Real.log (((m : ℝ) + 1) / (m : ℝ)) = Real.log ((m : ℝ) / ((m : ℝ) + 1)) := by
-    rw [← Real.log_inv, inv_div]
+  have hlog : log ((m : ℝ) / ((m : ℝ) + 1)) ≤ (m : ℝ) / ((m : ℝ) + 1) - 1 :=
+    log_le_sub_one_of_pos (div_pos hm0 hm1)
+  have hneg : -log (((m : ℝ) + 1) / (m : ℝ)) = log ((m : ℝ) / ((m : ℝ) + 1)) := by
+    rw [← log_inv, inv_div]
   have hsub : (m : ℝ) / ((m : ℝ) + 1) - 1 = -(1 / ((m : ℝ) + 1)) := by
     field_simp [hm1.ne']
     ring
-  have hlog_ge : 1 ≤ ((m : ℝ) + 1) * Real.log (((m : ℝ) + 1) / (m : ℝ)) := by
-    have h1 : 1 / ((m : ℝ) + 1) ≤ Real.log (((m : ℝ) + 1) / (m : ℝ)) := by
+  have hlog_ge : 1 ≤ ((m : ℝ) + 1) * log (((m : ℝ) + 1) / (m : ℝ)) := by
+    have h1 : 1 / ((m : ℝ) + 1) ≤ log (((m : ℝ) + 1) / (m : ℝ)) := by
       rw [← hneg, hsub] at hlog; linarith
     have hmul := mul_le_mul_of_nonneg_left h1 hm1.le
     have hcancel : ((m : ℝ) + 1) * (1 / ((m : ℝ) + 1)) = 1 := by field_simp [hm1.ne']
     linarith
-  have hexp_le := Real.exp_le_exp.mpr hlog_ge
-  have hrhs : Real.exp (((m : ℝ) + 1) * Real.log (((m : ℝ) + 1) / (m : ℝ))) =
+  have hexp_le := exp_le_exp.mpr hlog_ge
+  have hrhs : exp (((m : ℝ) + 1) * log (((m : ℝ) + 1) / (m : ℝ))) =
       (((m + 1 : ℕ) : ℝ) / (m : ℝ)) ^ (m + 1) := by
     rw [show ((m : ℝ) + 1) = ((m + 1 : ℕ) : ℝ) by push_cast; rfl,
-      Real.exp_nat_mul, Real.exp_log (div_pos (by positivity) hm0)]
+      exp_nat_mul, exp_log (div_pos (by positivity) hm0)]
   rwa [hrhs] at hexp_le
 
 private lemma factorial_le (m : ℕ) (hm : 1 ≤ m) :
-    (m.factorial : ℝ) ≤ Real.exp 1 * (m : ℝ) * ((m : ℝ) / Real.exp 1) ^ m := by
+    (m.factorial : ℝ) ≤ exp 1 * (m : ℝ) * ((m : ℝ) / exp 1) ^ m := by
   induction m with
   | zero => omega
   | succ m ih =>
     by_cases hm0 : m = 0
     · subst hm0
       simp only [Nat.zero_add, Nat.factorial_one, Nat.cast_one, mul_one, pow_one]
-      have he : Real.exp 1 ≠ 0 := (Real.exp_pos 1).ne'
+      have he : exp 1 ≠ 0 := (exp_pos 1).ne'
       field_simp [he]
       exact le_rfl
     · have hm1 : 1 ≤ m := by omega
       have hih := ih hm1
       rw [Nat.factorial_succ, Nat.cast_mul]
       have hmpos : (0 : ℝ) < (m : ℝ) := by exact_mod_cast hm1
-      have hepos : (0 : ℝ) < Real.exp 1 := Real.exp_pos 1
-      have hkey : (m : ℝ) * ((m : ℝ) / Real.exp 1) ^ m ≤
-          (((m + 1 : ℕ) : ℝ) / Real.exp 1) ^ (m + 1) := by
+      have hepos : (0 : ℝ) < exp 1 := exp_pos 1
+      have hkey : (m : ℝ) * ((m : ℝ) / exp 1) ^ m ≤
+          (((m + 1 : ℕ) : ℝ) / exp 1) ^ (m + 1) := by
         have hstep := exp_one_le_one_add_inv_pow m hm1
         rw [div_pow, div_pow, le_div_iff₀ (pow_pos hepos (m + 1))]
         rw [div_pow, le_div_iff₀ (pow_pos hmpos (m + 1))] at hstep
-        have h1 : (m : ℝ) * ((m : ℝ) ^ m / Real.exp 1 ^ m) * Real.exp 1 ^ (m + 1) =
-            Real.exp 1 * (m : ℝ) ^ (m + 1) := by
-          rw [pow_succ (Real.exp 1) m, pow_succ (m : ℝ) m]
+        have h1 : (m : ℝ) * ((m : ℝ) ^ m / exp 1 ^ m) * exp 1 ^ (m + 1) =
+            exp 1 * (m : ℝ) ^ (m + 1) := by
+          rw [pow_succ (exp 1) m, pow_succ (m : ℝ) m]
           field_simp [(pow_pos hepos m).ne']
         rw [h1]
         exact hstep
       have hmul := mul_le_mul_of_nonneg_left hih (by positivity : (0 : ℝ) ≤ ((m + 1 : ℕ) : ℝ))
-      have hmul2 := mul_le_mul_of_nonneg_left hkey (by positivity : (0 : ℝ) ≤ ((m + 1 : ℕ) : ℝ) * Real.exp 1)
+      have hmul2 := mul_le_mul_of_nonneg_left hkey (by positivity : (0 : ℝ) ≤ ((m + 1 : ℕ) : ℝ) * exp 1)
       linarith
 
 /-! ### Part 4: Pointwise upper bound `t^(n-t)/(n-t)! ≤ (1/w)^n` -/
 
-private lemma term_le_inv_w_pow {w : ℝ} (hw0 : 0 < w) (hw : w * Real.exp w = 1)
+private lemma term_le_inv_w_pow {w : ℝ} (hw0 : 0 < w) (hw : w * exp w = 1)
     (n t : ℕ) (ht : t ≤ n) :
     ((t : ℝ) ^ (n - t)) / ((n - t).factorial : ℝ) ≤ (1 / w) ^ n := by
   have hw_lt1 : w < 1 := by
-    have h1 : 1 < Real.exp w := Real.one_lt_exp_iff.mpr hw0
+    have h1 : 1 < exp w := one_lt_exp_iff.mpr hw0
     nlinarith
   have h1w : (1 : ℝ) ≤ 1 / w := by
     rw [one_le_div hw0]; exact hw_lt1.le
@@ -167,64 +167,64 @@ private lemma term_le_inv_w_pow {w : ℝ} (hw0 : 0 < w) (hw : w * Real.exp w = 1
       set u : ℝ := ((n - t : ℕ) : ℝ) / (t : ℝ)
       have hu_pos : 0 < u := div_pos hnt_pos htpos
       have hfac := factorial_ge (n - t)
-      have h1 : (t : ℝ) ^ (n - t) / ((n - t).factorial : ℝ) ≤ (Real.exp 1 / u) ^ (n - t) := by
-        have hden : (0 : ℝ) < (((n - t : ℕ) : ℝ) / Real.exp 1) ^ (n - t) := by positivity
+      have h1 : (t : ℝ) ^ (n - t) / ((n - t).factorial : ℝ) ≤ (exp 1 / u) ^ (n - t) := by
+        have hden : (0 : ℝ) < (((n - t : ℕ) : ℝ) / exp 1) ^ (n - t) := by positivity
         calc
           (t : ℝ) ^ (n - t) / ((n - t).factorial : ℝ)
-            ≤ (t : ℝ) ^ (n - t) / (((n - t : ℕ) : ℝ) / Real.exp 1) ^ (n - t) :=
+            ≤ (t : ℝ) ^ (n - t) / (((n - t : ℕ) : ℝ) / exp 1) ^ (n - t) :=
               div_le_div_of_nonneg_left (by positivity) hden hfac
-          _ = (Real.exp 1 / u) ^ (n - t) := by
+          _ = (exp 1 / u) ^ (n - t) := by
               rw [← div_pow]
               congr 1
               dsimp only [u]
-              field_simp [htpos.ne', hnt_pos.ne', (Real.exp_pos 1).ne']
+              field_simp [htpos.ne', hnt_pos.ne', (exp_pos 1).ne']
       -- Compare logs: (n - t) * (1 - log u) ≤ n * w
-      have hlog_cmp : ((n - t : ℕ) : ℝ) * (1 - Real.log u) ≤ (n : ℝ) * w := by
-        have hlogw : Real.log w = -w := log_lambertW1 hw0 hw
-        have hlog_ineq : Real.log (w / u) ≤ w / u - 1 :=
-          Real.log_le_sub_one_of_pos (div_pos hw0 hu_pos)
-        rw [Real.log_div hw0.ne' hu_pos.ne', hlogw] at hlog_ineq
+      have hlog_cmp : ((n - t : ℕ) : ℝ) * (1 - log u) ≤ (n : ℝ) * w := by
+        have hlogw : log w = -w := log_lambertW1 hw0 hw
+        have hlog_ineq : log (w / u) ≤ w / u - 1 :=
+          log_le_sub_one_of_pos (div_pos hw0 hu_pos)
+        rw [log_div hw0.ne' hu_pos.ne', hlogw] at hlog_ineq
         have hmul := mul_le_mul_of_nonneg_left hlog_ineq hu_pos.le
         have hcancel : u * (w / u - 1) = w - u := by field_simp [hu_pos.ne']
         rw [hcancel] at hmul
-        have hu_ineq : u * (1 - Real.log u) ≤ (1 + u) * w := by linarith
+        have hu_ineq : u * (1 - log u) ≤ (1 + u) * w := by linarith
         have hscale := mul_le_mul_of_nonneg_left hu_ineq htpos.le
-        have hL : (t : ℝ) * (u * (1 - Real.log u)) = ((n - t : ℕ) : ℝ) * (1 - Real.log u) := by
+        have hL : (t : ℝ) * (u * (1 - log u)) = ((n - t : ℕ) : ℝ) * (1 - log u) := by
           dsimp only [u]; field_simp [htpos.ne']
         have hR : (t : ℝ) * ((1 + u) * w) = (n : ℝ) * w := by
           have : (t : ℝ) * (1 + u) = (n : ℝ) := by
             dsimp only [u]; field_simp [htpos.ne']; linarith
           rw [← mul_assoc, this]
         linarith
-      have h2 : (Real.exp 1 / u) ^ (n - t) ≤ (1 / w) ^ n := by
-        have hL : Real.exp (((n - t : ℕ) : ℝ) * (1 - Real.log u)) = (Real.exp 1 / u) ^ (n - t) := by
-          rw [Real.exp_nat_mul, Real.exp_sub, Real.exp_log hu_pos]
-        have hR : Real.exp ((n : ℝ) * w) = (1 / w) ^ n := by
-          rw [Real.exp_nat_mul]
+      have h2 : (exp 1 / u) ^ (n - t) ≤ (1 / w) ^ n := by
+        have hL : exp (((n - t : ℕ) : ℝ) * (1 - log u)) = (exp 1 / u) ^ (n - t) := by
+          rw [exp_nat_mul, exp_sub, exp_log hu_pos]
+        have hR : exp ((n : ℝ) * w) = (1 / w) ^ n := by
+          rw [exp_nat_mul]
           congr 1
           field_simp [hw0.ne']
           linarith
         rw [← hL, ← hR]
-        exact Real.exp_le_exp.mpr hlog_cmp
+        exact exp_le_exp.mpr hlog_cmp
       exact h1.trans h2
 
 /-! ### Part 5: Auxiliary limit `(c * n + d)^(1/n) → 1` and squeeze theorem -/
 
 private lemma tendsto_log_div_self :
-    Tendsto (fun n : ℕ => Real.log (n : ℝ) / (n : ℝ)) atTop (nhds 0) := by
+    Tendsto (fun n : ℕ => log (n : ℝ) / (n : ℝ)) atTop (nhds 0) := by
   have h1 := (isLittleO_log_rpow_rpow_atTop (1 : ℝ) one_pos).tendsto_div_nhds_zero
-  have h2 : Tendsto (fun x : ℝ => Real.log x / x) atTop (nhds 0) := by
+  have h2 : Tendsto (fun x : ℝ => log x / x) atTop (nhds 0) := by
     refine h1.congr' ?_
     filter_upwards [eventually_ge_atTop (1 : ℝ)] with x _
-    simp [Real.rpow_one]
+    simp [rpow_one]
   exact h2.comp tendsto_natCast_atTop_atTop
 
 private lemma tendsto_linear_root_one (c d : ℝ) (hc : 0 < c) :
     Tendsto (fun n : ℕ => (c * (n : ℝ) + d) ^ (1 / (n : ℝ))) atTop (nhds 1) := by
-  have hlog_div : Tendsto (fun n : ℕ => Real.log (c * (n : ℝ) + d) / (n : ℝ)) atTop (nhds 0) := by
+  have hlog_div : Tendsto (fun n : ℕ => log (c * (n : ℝ) + d) / (n : ℝ)) atTop (nhds 0) := by
     have hsplit : ∀ᶠ n : ℕ in atTop,
-        Real.log (c * (n : ℝ) + d) / (n : ℝ) =
-          Real.log (n : ℝ) / (n : ℝ) + Real.log (c + d / (n : ℝ)) / (n : ℝ) := by
+        log (c * (n : ℝ) + d) / (n : ℝ) =
+          log (n : ℝ) / (n : ℝ) + log (c + d / (n : ℝ)) / (n : ℝ) := by
       filter_upwards [eventually_ge_atTop (Nat.ceil (|d| / c) + 2)] with n hn
       have hn_pos : (0 : ℝ) < (n : ℝ) := by exact_mod_cast (by omega : 0 < n)
       have hcd : 0 < c + d / (n : ℝ) := by
@@ -238,20 +238,20 @@ private lemma tendsto_linear_root_one (c d : ℝ) (hc : 0 < c) :
         rw [h5]
         exact div_pos h4 hn_pos
       have hmul : c * (n : ℝ) + d = (n : ℝ) * (c + d / (n : ℝ)) := by field_simp [hn_pos.ne']
-      rw [hmul, Real.log_mul hn_pos.ne' hcd.ne', add_div]
-    have h2 : Tendsto (fun n : ℕ => Real.log (c + d / (n : ℝ)) / (n : ℝ)) atTop (nhds 0) := by
+      rw [hmul, log_mul hn_pos.ne' hcd.ne', add_div]
+    have h2 : Tendsto (fun n : ℕ => log (c + d / (n : ℝ)) / (n : ℝ)) atTop (nhds 0) := by
       have hcd_lim : Tendsto (fun n : ℕ => c + d / (n : ℝ)) atTop (nhds c) := by
         simpa only [add_zero] using
           (tendsto_const_nhds (x := c)).add
             ((tendsto_const_nhds (x := d)).div_atTop tendsto_natCast_atTop_atTop)
-      have hlog_lim : Tendsto (fun n : ℕ => Real.log (c + d / (n : ℝ))) atTop (nhds (Real.log c)) :=
-        (Real.continuousAt_log hc.ne').tendsto.comp hcd_lim
+      have hlog_lim : Tendsto (fun n : ℕ => log (c + d / (n : ℝ))) atTop (nhds (log c)) :=
+        (continuousAt_log hc.ne').tendsto.comp hcd_lim
       exact hlog_lim.div_atTop tendsto_natCast_atTop_atTop
     have hsum := tendsto_log_div_self.add h2
     rw [add_zero] at hsum
     exact hsum.congr' (hsplit.mono fun _ h => h.symm)
-  have hexp : Tendsto (fun n : ℕ => Real.exp (Real.log (c * (n : ℝ) + d) / (n : ℝ))) atTop (nhds 1) := by
-    simpa only [Function.comp_def, Real.exp_zero] using (Real.continuous_exp.tendsto 0).comp hlog_div
+  have hexp : Tendsto (fun n : ℕ => exp (log (c * (n : ℝ) + d) / (n : ℝ))) atTop (nhds 1) := by
+    simpa only [Function.comp_def, exp_zero] using (continuous_exp.tendsto 0).comp hlog_div
   refine hexp.congr' ?_
   filter_upwards [eventually_ge_atTop (Nat.ceil (|d| / c) + 2)] with n hn
   have hn_pos : (0 : ℝ) < (n : ℝ) := by exact_mod_cast (by omega : 0 < n)
@@ -261,10 +261,10 @@ private lemma tendsto_linear_root_one (c d : ℝ) (hc : 0 < c) :
       linarith [Nat.le_ceil (|d| / c)]
     have h2 : |d| < (n : ℝ) * c := (div_lt_iff₀ hc).mp h1
     linarith [neg_abs_le d]
-  rw [Real.rpow_def_of_pos hpos, mul_one_div]
+  rw [rpow_def_of_pos hpos, mul_one_div]
 
 private lemma main_proof :
-    ∃ w : ℝ, 0 < w ∧ w * Real.exp w = 1 ∧
+    ∃ w : ℝ, 0 < w ∧ w * exp w = 1 ∧
       Filter.Tendsto
         (fun n : ℕ => ((OMA.S_oeis_a357539.a n : ℝ) / (Nat.factorial n : ℝ)) ^ (1 / (n : ℝ)))
         Filter.atTop (nhds (1 / w)) := by
@@ -305,13 +305,13 @@ private lemma main_proof :
     calc
       ((OMA.S_oeis_a357539.a n : ℝ) / (Nat.factorial n : ℝ)) ^ (1 / (n : ℝ))
         ≤ (((n : ℝ) + 1) * (1 / w) ^ n) ^ (1 / (n : ℝ)) :=
-          Real.rpow_le_rpow hsum_nn hsum_le (by positivity)
+          rpow_le_rpow hsum_nn hsum_le (by positivity)
       _ = ((n : ℝ) + 1) ^ (1 / (n : ℝ)) * ((1 / w) ^ (n : ℝ)) ^ (1 / (n : ℝ)) := by
-          rw [Real.mul_rpow (by positivity) (by positivity), Real.rpow_natCast]
+          rw [mul_rpow (by positivity) (by positivity), rpow_natCast]
       _ = ((n : ℝ) + 1) ^ (1 / (n : ℝ)) * (1 / w) := by
-          rw [← Real.rpow_mul (by positivity), mul_one_div_cancel hn_pos.ne', Real.rpow_one]
+          rw [← rpow_mul (by positivity), mul_one_div_cancel hn_pos.ne', rpow_one]
   -- Lower bound sequence via k(n) = ⌊√(2 * n / (1 + w))⌋₊, t(n) = k(n) * (k(n) + 1) / 2
-  let kn : ℕ → ℕ := fun n => Nat.floor (Real.sqrt (2 * ((n : ℝ) / (1 + w))))
+  let kn : ℕ → ℕ := fun n => Nat.floor (√ (2 * ((n : ℝ) / (1 + w))))
   let tn : ℕ → ℕ := fun n => kn n * (kn n + 1) / 2
   have htn_cast : ∀ n : ℕ, (tn n : ℝ) = ((kn n : ℝ) * ((kn n : ℝ) + 1)) / 2 := by
     intro n
@@ -322,37 +322,37 @@ private lemma main_proof :
     linarith
   -- Show tn(n) / n → 1 / (1 + w)
   have htn_ratio : Tendsto (fun n : ℕ => (tn n : ℝ) / (n : ℝ)) atTop (nhds (1 / (1 + w))) := by
-    have hlo_t : Tendsto (fun n : ℕ => 1 / (1 + w) - Real.sqrt (2 / (1 + w)) / Real.sqrt (n : ℝ))
+    have hlo_t : Tendsto (fun n : ℕ => 1 / (1 + w) - √ (2 / (1 + w)) / √ (n : ℝ))
         atTop (nhds (1 / (1 + w))) := by
-      have hsqrt : Tendsto (fun n : ℕ => Real.sqrt (n : ℝ)) atTop atTop :=
-        Real.tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop
+      have hsqrt : Tendsto (fun n : ℕ => √ (n : ℝ)) atTop atTop :=
+        tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop
       simpa only [sub_zero] using
         tendsto_const_nhds.sub (tendsto_const_nhds.div_atTop hsqrt)
-    have hhi_t : Tendsto (fun n : ℕ => 1 / (1 + w) + Real.sqrt (2 / (1 + w)) / Real.sqrt (n : ℝ))
+    have hhi_t : Tendsto (fun n : ℕ => 1 / (1 + w) + √ (2 / (1 + w)) / √ (n : ℝ))
         atTop (nhds (1 / (1 + w))) := by
-      have hsqrt : Tendsto (fun n : ℕ => Real.sqrt (n : ℝ)) atTop atTop :=
-        Real.tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop
+      have hsqrt : Tendsto (fun n : ℕ => √ (n : ℝ)) atTop atTop :=
+        tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop
       simpa only [add_zero] using
         tendsto_const_nhds.add (tendsto_const_nhds.div_atTop hsqrt)
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le' hlo_t hhi_t ?_ ?_
     · filter_upwards [eventually_ge_atTop 1] with n hn
       have hn_pos : (0 : ℝ) < (n : ℝ) := by exact_mod_cast (by omega : 0 < n)
-      set s : ℝ := Real.sqrt (2 * ((n : ℝ) / (1 + w)))
-      have hs_nn : 0 ≤ s := Real.sqrt_nonneg _
-      have hs_sq : s ^ 2 = 2 * ((n : ℝ) / (1 + w)) := Real.sq_sqrt (by positivity)
+      set s : ℝ := √ (2 * ((n : ℝ) / (1 + w)))
+      have hs_nn : 0 ≤ s := sqrt_nonneg _
+      have hs_sq : s ^ 2 = 2 * ((n : ℝ) / (1 + w)) := sq_sqrt (by positivity)
       have hk_gt : s - 1 < (kn n : ℝ) := Nat.sub_one_lt_floor s
       have hk_ge : 0 ≤ (kn n : ℝ) := Nat.cast_nonneg _
       have hprod : s ^ 2 - s ≤ (kn n : ℝ) * ((kn n : ℝ) + 1) := by nlinarith
       have hdiv : (n : ℝ) / (1 + w) - s / 2 ≤ (tn n : ℝ) := by
         rw [htn_cast]; linarith
-      have hs_eq : s / (n : ℝ) = Real.sqrt (2 / (1 + w)) / Real.sqrt (n : ℝ) := by
-        have h1 : s = Real.sqrt (2 / (1 + w)) * Real.sqrt (n : ℝ) := by
+      have hs_eq : s / (n : ℝ) = √ (2 / (1 + w)) / √ (n : ℝ) := by
+        have h1 : s = √ (2 / (1 + w)) * √ (n : ℝ) := by
           dsimp only [s]
           rw [show 2 * ((n : ℝ) / (1 + w)) = (2 / (1 + w)) * (n : ℝ) by ring,
-            Real.sqrt_mul (by positivity)]
+            sqrt_mul (by positivity)]
         rw [h1]
-        have hsqn : Real.sqrt (n : ℝ) * Real.sqrt (n : ℝ) = (n : ℝ) := Real.mul_self_sqrt hn_pos.le
-        have hsrpos : 0 < Real.sqrt (n : ℝ) := Real.sqrt_pos.mpr hn_pos
+        have hsqn : √ (n : ℝ) * √ (n : ℝ) = (n : ℝ) := mul_self_sqrt hn_pos.le
+        have hsrpos : 0 < √ (n : ℝ) := sqrt_pos.mpr hn_pos
         field_simp [hsrpos.ne', hn_pos.ne']
         nlinarith
       have h1 : ((n : ℝ) / (1 + w) - s / 2) / (n : ℝ) ≤ (tn n : ℝ) / (n : ℝ) :=
@@ -360,25 +360,25 @@ private lemma main_proof :
       have h2 : ((n : ℝ) / (1 + w) - s / 2) / (n : ℝ) =
           1 / (1 + w) - (s / (n : ℝ)) / 2 := by field_simp [hn_pos.ne']
       rw [h2, hs_eq] at h1
-      have : 0 ≤ Real.sqrt (2 / (1 + w)) / Real.sqrt (n : ℝ) := by positivity
+      have : 0 ≤ √ (2 / (1 + w)) / √ (n : ℝ) := by positivity
       linarith
     · filter_upwards [eventually_ge_atTop 1] with n hn
       have hn_pos : (0 : ℝ) < (n : ℝ) := by exact_mod_cast (by omega : 0 < n)
-      set s : ℝ := Real.sqrt (2 * ((n : ℝ) / (1 + w)))
-      have hs_nn : 0 ≤ s := Real.sqrt_nonneg _
-      have hs_sq : s ^ 2 = 2 * ((n : ℝ) / (1 + w)) := Real.sq_sqrt (by positivity)
+      set s : ℝ := √ (2 * ((n : ℝ) / (1 + w)))
+      have hs_nn : 0 ≤ s := sqrt_nonneg _
+      have hs_sq : s ^ 2 = 2 * ((n : ℝ) / (1 + w)) := sq_sqrt (by positivity)
       have hk_le : (kn n : ℝ) ≤ s := Nat.floor_le hs_nn
       have hprod : (kn n : ℝ) * ((kn n : ℝ) + 1) ≤ s * (s + 1) := by nlinarith
       have hdiv : (tn n : ℝ) ≤ (n : ℝ) / (1 + w) + s / 2 := by
         rw [htn_cast]; linarith
-      have hs_eq : s / (n : ℝ) = Real.sqrt (2 / (1 + w)) / Real.sqrt (n : ℝ) := by
-        have h1 : s = Real.sqrt (2 / (1 + w)) * Real.sqrt (n : ℝ) := by
+      have hs_eq : s / (n : ℝ) = √ (2 / (1 + w)) / √ (n : ℝ) := by
+        have h1 : s = √ (2 / (1 + w)) * √ (n : ℝ) := by
           dsimp only [s]
           rw [show 2 * ((n : ℝ) / (1 + w)) = (2 / (1 + w)) * (n : ℝ) by ring,
-            Real.sqrt_mul (by positivity)]
+            sqrt_mul (by positivity)]
         rw [h1]
-        have hsqn : Real.sqrt (n : ℝ) * Real.sqrt (n : ℝ) = (n : ℝ) := Real.mul_self_sqrt hn_pos.le
-        have hsrpos : 0 < Real.sqrt (n : ℝ) := Real.sqrt_pos.mpr hn_pos
+        have hsqn : √ (n : ℝ) * √ (n : ℝ) = (n : ℝ) := mul_self_sqrt hn_pos.le
+        have hsrpos : 0 < √ (n : ℝ) := sqrt_pos.mpr hn_pos
         field_simp [hsrpos.ne', hn_pos.ne']
         nlinarith
       have h1 : (tn n : ℝ) / (n : ℝ) ≤ ((n : ℝ) / (1 + w) + s / 2) / (n : ℝ) :=
@@ -386,35 +386,35 @@ private lemma main_proof :
       have h2 : ((n : ℝ) / (1 + w) + s / 2) / (n : ℝ) =
           1 / (1 + w) + (s / (n : ℝ)) / 2 := by field_simp [hn_pos.ne']
       rw [h2, hs_eq] at h1
-      have : 0 ≤ Real.sqrt (2 / (1 + w)) / Real.sqrt (n : ℝ) := by positivity
+      have : 0 ≤ √ (2 / (1 + w)) / √ (n : ℝ) := by positivity
       linarith
   -- Construct lower bound sequence tending to 1 / w
   let lb : ℕ → ℝ := fun n =>
-    ((Real.exp 1 * (n : ℝ)) ^ (1 / (n : ℝ)))⁻¹ *
-      (Real.exp 1 * ((tn n : ℝ) / (n : ℝ)) / (1 - (tn n : ℝ) / (n : ℝ))) ^ (1 - (tn n : ℝ) / (n : ℝ))
+    ((exp 1 * (n : ℝ)) ^ (1 / (n : ℝ)))⁻¹ *
+      (exp 1 * ((tn n : ℝ) / (n : ℝ)) / (1 - (tn n : ℝ) / (n : ℝ))) ^ (1 - (tn n : ℝ) / (n : ℝ))
   have hlb_tend : Tendsto lb atTop (nhds (1 / w)) := by
-    have h1 : Tendsto (fun n : ℕ => ((Real.exp 1 * (n : ℝ) + 0) ^ (1 / (n : ℝ)))⁻¹) atTop (nhds 1⁻¹) :=
-      (tendsto_linear_root_one (Real.exp 1) 0 (Real.exp_pos 1)).inv₀ one_ne_zero
-    have hbase : Tendsto (fun n : ℕ => Real.exp 1 * ((tn n : ℝ) / (n : ℝ)) / (1 - (tn n : ℝ) / (n : ℝ)))
-        atTop (nhds (Real.exp 1 * (1 / (1 + w)) / (1 - 1 / (1 + w)))) := by
+    have h1 : Tendsto (fun n : ℕ => ((exp 1 * (n : ℝ) + 0) ^ (1 / (n : ℝ)))⁻¹) atTop (nhds 1⁻¹) :=
+      (tendsto_linear_root_one (exp 1) 0 (exp_pos 1)).inv₀ one_ne_zero
+    have hbase : Tendsto (fun n : ℕ => exp 1 * ((tn n : ℝ) / (n : ℝ)) / (1 - (tn n : ℝ) / (n : ℝ)))
+        atTop (nhds (exp 1 * (1 / (1 + w)) / (1 - 1 / (1 + w)))) := by
       refine (tendsto_const_nhds.mul htn_ratio).div (tendsto_const_nhds.sub htn_ratio) ?_
       have : 1 - 1 / (1 + w) = w / (1 + w) := by field_simp [h1pw.ne']; ring
       rw [this]
       exact (div_pos hw0 h1pw).ne'
     have hexp : Tendsto (fun n : ℕ => 1 - (tn n : ℝ) / (n : ℝ)) atTop (nhds (1 - 1 / (1 + w))) :=
       tendsto_const_nhds.sub htn_ratio
-    have hbase_eq : Real.exp 1 * (1 / (1 + w)) / (1 - 1 / (1 + w)) = Real.exp (1 + w) := by
+    have hbase_eq : exp 1 * (1 / (1 + w)) / (1 - 1 / (1 + w)) = exp (1 + w) := by
       have h1' : 1 - 1 / (1 + w) = w / (1 + w) := by field_simp [h1pw.ne']; ring
-      rw [h1', Real.exp_add]
+      rw [h1', exp_add]
       field_simp [h1pw.ne', hw0.ne']
       linarith
     have hexp_eq : 1 - 1 / (1 + w) = w / (1 + w) := by field_simp [h1pw.ne']; ring
     have hpow : Tendsto (fun n : ℕ =>
-        (Real.exp 1 * ((tn n : ℝ) / (n : ℝ)) / (1 - (tn n : ℝ) / (n : ℝ))) ^ (1 - (tn n : ℝ) / (n : ℝ)))
+        (exp 1 * ((tn n : ℝ) / (n : ℝ)) / (1 - (tn n : ℝ) / (n : ℝ))) ^ (1 - (tn n : ℝ) / (n : ℝ)))
         atTop (nhds (1 / w)) := by
-      have hr := hbase.rpow hexp (Or.inl (by rw [hbase_eq]; exact (Real.exp_pos _).ne'))
-      have hval : (Real.exp 1 * (1 / (1 + w)) / (1 - 1 / (1 + w))) ^ (1 - 1 / (1 + w)) = 1 / w := by
-        rw [hbase_eq, hexp_eq, ← Real.exp_mul,
+      have hr := hbase.rpow hexp (Or.inl (by rw [hbase_eq]; exact (exp_pos _).ne'))
+      have hval : (exp 1 * (1 / (1 + w)) / (1 - 1 / (1 + w))) ^ (1 - 1 / (1 + w)) = 1 / w := by
+        rw [hbase_eq, hexp_eq, ← exp_mul,
           show (1 + w) * (w / (1 + w)) = w by field_simp [h1pw.ne']]
         field_simp [hw0.ne']
         linarith
@@ -448,10 +448,10 @@ private lemma main_proof :
     have htn_le_n : tn n ≤ n := htn_lt_n.le
     have hkn_le_n : kn n ≤ n := by
       have hsq : (kn n : ℝ) ^ 2 ≤ 2 * ((n : ℝ) / (1 + w)) := by
-        have hk := Nat.floor_le (Real.sqrt_nonneg (2 * ((n : ℝ) / (1 + w))))
+        have hk := Nat.floor_le (sqrt_nonneg (2 * ((n : ℝ) / (1 + w))))
         have hnn : 0 ≤ (kn n : ℝ) := Nat.cast_nonneg _
-        have h1 : (kn n : ℝ) ^ 2 ≤ (Real.sqrt (2 * ((n : ℝ) / (1 + w)))) ^ 2 := by nlinarith
-        rwa [Real.sq_sqrt (by positivity)] at h1
+        have h1 : (kn n : ℝ) ^ 2 ≤ (√ (2 * ((n : ℝ) / (1 + w)))) ^ 2 := by nlinarith
+        rwa [sq_sqrt (by positivity)] at h1
       have h2 : 2 * ((n : ℝ) / (1 + w)) ≤ (n : ℝ) ^ 2 := by
         have hn10R : (10 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn10
         have : 2 * (n : ℝ) ≤ (1 + w) * (n : ℝ) ^ 2 := by nlinarith
@@ -475,56 +475,56 @@ private lemma main_proof :
     have hnt_R : ((n - tn n : ℕ) : ℝ) = (n : ℝ) - (tn n : ℝ) := by
       rw [Nat.cast_sub htn_le_n]
     have hnt_pos : (0 : ℝ) < (n : ℝ) - (tn n : ℝ) := by linarith
-    have hfac_le_en : (Real.exp 1 * ((n - tn n : ℕ) : ℝ)) *
-        (((n - tn n : ℕ) : ℝ) / Real.exp 1) ^ (n - tn n) ≤
-        (Real.exp 1 * (n : ℝ)) * (((n - tn n : ℕ) : ℝ) / Real.exp 1) ^ (n - tn n) := by
+    have hfac_le_en : (exp 1 * ((n - tn n : ℕ) : ℝ)) *
+        (((n - tn n : ℕ) : ℝ) / exp 1) ^ (n - tn n) ≤
+        (exp 1 * (n : ℝ)) * (((n - tn n : ℕ) : ℝ) / exp 1) ^ (n - tn n) := by
       have hle : ((n - tn n : ℕ) : ℝ) ≤ (n : ℝ) := by rw [hnt_R]; linarith
-      have he : 0 ≤ Real.exp 1 := (Real.exp_pos 1).le
-      have hp : 0 ≤ (((n - tn n : ℕ) : ℝ) / Real.exp 1) ^ (n - tn n) := by positivity
+      have he : 0 ≤ exp 1 := (exp_pos 1).le
+      have hp : 0 ≤ (((n - tn n : ℕ) : ℝ) / exp 1) ^ (n - tn n) := by positivity
       nlinarith
     have hterm_lb :
-        (Real.exp 1 * (n : ℝ))⁻¹ *
-          (Real.exp 1 * ((tn n : ℝ) / (n : ℝ)) / (1 - (tn n : ℝ) / (n : ℝ))) ^ (n - tn n) ≤
+        (exp 1 * (n : ℝ))⁻¹ *
+          (exp 1 * ((tn n : ℝ) / (n : ℝ)) / (1 - (tn n : ℝ) / (n : ℝ))) ^ (n - tn n) ≤
         ((tn n : ℝ) ^ (n - tn n)) / ((n - tn n).factorial : ℝ) := by
       have hden_pos : (0 : ℝ) < ((n - tn n).factorial : ℝ) := by exact_mod_cast Nat.factorial_pos _
       have h1 : ((tn n : ℝ) ^ (n - tn n)) /
-          ((Real.exp 1 * (n : ℝ)) * (((n - tn n : ℕ) : ℝ) / Real.exp 1) ^ (n - tn n)) ≤
+          ((exp 1 * (n : ℝ)) * (((n - tn n : ℕ) : ℝ) / exp 1) ^ (n - tn n)) ≤
           ((tn n : ℝ) ^ (n - tn n)) / ((n - tn n).factorial : ℝ) :=
         div_le_div_of_nonneg_left (by positivity) hden_pos (hfac.trans hfac_le_en)
-      have heq_base : Real.exp 1 * ((tn n : ℝ) / (n : ℝ)) / (1 - (tn n : ℝ) / (n : ℝ)) =
-          (tn n : ℝ) / (((n - tn n : ℕ) : ℝ) / Real.exp 1) := by
+      have heq_base : exp 1 * ((tn n : ℝ) / (n : ℝ)) / (1 - (tn n : ℝ) / (n : ℝ)) =
+          (tn n : ℝ) / (((n - tn n : ℕ) : ℝ) / exp 1) := by
         rw [hnt_R]
         have h1mr : 1 - (tn n : ℝ) / (n : ℝ) = ((n : ℝ) - (tn n : ℝ)) / (n : ℝ) := by
           field_simp [hn_pos.ne']
         rw [h1mr]
-        field_simp [hn_pos.ne', hnt_pos.ne', (Real.exp_pos 1).ne']
+        field_simp [hn_pos.ne', hnt_pos.ne', (exp_pos 1).ne']
       have heq_lhs :
-          (Real.exp 1 * (n : ℝ))⁻¹ *
-            (Real.exp 1 * ((tn n : ℝ) / (n : ℝ)) / (1 - (tn n : ℝ) / (n : ℝ))) ^ (n - tn n) =
+          (exp 1 * (n : ℝ))⁻¹ *
+            (exp 1 * ((tn n : ℝ) / (n : ℝ)) / (1 - (tn n : ℝ) / (n : ℝ))) ^ (n - tn n) =
           ((tn n : ℝ) ^ (n - tn n)) /
-            ((Real.exp 1 * (n : ℝ)) * (((n - tn n : ℕ) : ℝ) / Real.exp 1) ^ (n - tn n)) := by
+            ((exp 1 * (n : ℝ)) * (((n - tn n : ℕ) : ℝ) / exp 1) ^ (n - tn n)) := by
         have hnt_nat_pos : (0 : ℝ) < ((n - tn n : ℕ) : ℝ) := by rw [hnt_R]; exact hnt_pos
         rw [heq_base, div_pow]
-        field_simp [(Real.exp_pos 1).ne', hn_pos.ne',
-          (pow_pos (div_pos hnt_nat_pos (Real.exp_pos 1)) (n - tn n)).ne']
+        field_simp [(exp_pos 1).ne', hn_pos.ne',
+          (pow_pos (div_pos hnt_nat_pos (exp_pos 1)) (n - tn n)).ne']
       rwa [heq_lhs]
     have hlb_eq : lb n =
-        ((Real.exp 1 * (n : ℝ))⁻¹ *
-          (Real.exp 1 * ((tn n : ℝ) / (n : ℝ)) / (1 - (tn n : ℝ) / (n : ℝ))) ^ (n - tn n)) ^
+        ((exp 1 * (n : ℝ))⁻¹ *
+          (exp 1 * ((tn n : ℝ) / (n : ℝ)) / (1 - (tn n : ℝ) / (n : ℝ))) ^ (n - tn n)) ^
             (1 / (n : ℝ)) := by
-      have hbase_nn : 0 ≤ Real.exp 1 * ((tn n : ℝ) / (n : ℝ)) / (1 - (tn n : ℝ) / (n : ℝ)) := by
+      have hbase_nn : 0 ≤ exp 1 * ((tn n : ℝ) / (n : ℝ)) / (1 - (tn n : ℝ) / (n : ℝ)) := by
         have h1mr : 0 < 1 - (tn n : ℝ) / (n : ℝ) := by
           have : (tn n : ℝ) / (n : ℝ) < 1 := (div_lt_one hn_pos).mpr htn_lt_n_R
           linarith
         positivity
       dsimp only [lb]
-      rw [Real.mul_rpow (by positivity) (pow_nonneg hbase_nn _),
-        Real.inv_rpow (by positivity), ← Real.rpow_natCast, ← Real.rpow_mul hbase_nn]
+      rw [mul_rpow (by positivity) (pow_nonneg hbase_nn _),
+        inv_rpow (by positivity), ← rpow_natCast, ← rpow_mul hbase_nn]
       congr 2
       rw [hnt_R]
       field_simp [hn_pos.ne']
     rw [hlb_eq]
-    exact Real.rpow_le_rpow (by
+    exact rpow_le_rpow (by
       have h1mr : 0 < 1 - (tn n : ℝ) / (n : ℝ) := by
         have : (tn n : ℝ) / (n : ℝ) < 1 := (div_lt_one hn_pos).mpr htn_lt_n_R
         linarith

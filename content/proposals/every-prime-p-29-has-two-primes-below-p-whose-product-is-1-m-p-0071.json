@@ -1,0 +1,16 @@
+{
+  "id": "every-prime-p-29-has-two-primes-below-p-whose-product-is-1-m-p-0071",
+  "title": "Every prime p > 29 has two primes below p whose product is 1 modulo p",
+  "statement": "For a prime $p$ let $R(p)$ be the number of ordered pairs $(q_1,q_2)$ of primes $q_1,q_2\\lt p$ with $q_1q_2\\equiv1\\pmod p$.\n\n**Conjecture.**\n\n$R(p)\\ge1$ for every prime $p>29$. Equivalently, for every prime $p>29$ there is a prime $q\\lt p$ whose inverse modulo $p$, taken in $\\{1,\\ldots,p-1\\}$, is also prime.\n\nExamples: $R(3)=1$ from $(2,2)$, $R(5)=2$ from $(2,3)$ and $(3,2)$, and for $p=31$ the pair $(11,17)$ works since $11\\cdot17=187\\equiv1\\pmod{31}$. The values of $R(p)$ for the first 15 primes $2,3,\\ldots,47$ are $0,1,2,2,0,2,2,4,2,0,2,4,4,4,4$.\n\nA counterexample is a prime $p>29$ with $R(p)=0$, which is checked by a finite computation.",
+  "why_open": "The conjecture was formulated by the proposer in December 2026. It is the residue class 1 case of the Erdős–Odlyzko–Sárközy conjecture (1987: for every sufficiently large $p$, every reduced class modulo $p$ is $p_1p_2$ with primes $p_1,p_2\\le p$), which is open; here both primes must be below $p$. An exhaustive computation for all primes $p\\le20000$ gives $R(p)=0$ only for $p=2,11,29$. At $p=100003$, $R(p)=948$, while $\\pi(p)^2/p\\approx920.04$.\n\nBy orthogonality of the Dirichlet characters modulo $p$,\n$$R(p)=\\frac{\\pi(p)^2}{p-1}+\\frac1{p-1}\\sum_{\\chi\\ne\\chi_0}\\Big(\\sum_{q\\lt p}\\chi(q)\\Big)^2,$$\nwhere $q$ runs over primes. The first term is the expected main term, of size $p/(\\ln p)^2$; the proposer also expects $R(p)\\sim p/(\\ln p)^2$, which is not part of the question. Taking absolute values and using Parseval's identity bounds the second by about $p/\\ln p$, which is larger by a factor $\\ln p$, so cancellation between the characters is needed. The generalized Riemann hypothesis, applied to each character separately, gives only $O(p(\\ln p)^2)$. Sieve methods meet the parity problem, since both variables are primes below the modulus. Work on modular hyperbolas (see the references) does not treat the case where both variables are prime.",
+  "references": [
+    "https://arxiv.org/pdf/1103.2879",
+    "https://arxiv.org/pdf/2506.04087",
+    "https://web.williams.edu/Mathematics/sjmiller/public_html/book/projects/modp/inversemod.pdf",
+    "https://mathworld.wolfram.com/Erdos-Odlyzko-SarkozyConjecture.html"
+  ],
+  "fields": [
+    "Number Theory"
+  ],
+  "proposer": "GuillaumeBAUD-coder"
+}

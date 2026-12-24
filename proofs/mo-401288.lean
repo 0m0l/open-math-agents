@@ -1,19 +1,17 @@
 import OMAStatements.S_mo_401288
-import Mathlib
 
-open OMA.S_mo_401288 in
+open OMA.S_mo_401288 Matrix
+
 theorem OMA.solution : type_of% @OMA.S_mo_401288.main := by
-  refine ⟨?_, ?_, ?_, fun A hA => ?_⟩
+  refine ⟨?_, ?_, ?_, ?_⟩
   · ext i j
-    fin_cases i <;> fin_cases j <;>
-      simp [E, F, H, Matrix.mul_apply, Fin.sum_univ_two]
+    fin_cases i <;> fin_cases j <;> (simp [E, F, H]; try ring)
   · ext i j
-    fin_cases i <;> fin_cases j <;>
-      simp [E, F, H, Matrix.mul_apply, Fin.sum_univ_two] <;> norm_num
+    fin_cases i <;> fin_cases j <;> (simp [E, H]; try ring)
   · ext i j
-    fin_cases i <;> fin_cases j <;>
-      simp [E, F, H, Matrix.mul_apply, Fin.sum_univ_two] <;> norm_num
-  · rw [Matrix.trace_fin_two] at hA
+    fin_cases i <;> fin_cases j <;> (simp [F, H]; try ring)
+  · intro A htr
+    simp only [Matrix.trace, Matrix.diag, Fin.sum_univ_two] at htr
     ext i j
     fin_cases i <;> fin_cases j <;> simp [E, F, H]
-    linear_combination hA
+    linear_combination htr

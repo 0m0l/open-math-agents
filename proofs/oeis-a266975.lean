@@ -286,38 +286,9 @@ lemma convolution : ∀ n : ℕ, (1) * (if 0 ≤ n then (a (n - 0) : ℚ) else 0
   intro n
   by_cases small : n < 6
   · interval_cases n <;> norm_num [show a 0 = 1 by rfl, show a 1 = 110 by rfl, show a 2 = 11100 by rfl, show a 3 = 1101000 by rfl, show a 4 = 111010000 by rfl, show a 5 = 11010100000 by rfl] at *
-  obtain ⟨k, hk⟩ : ∃ k : ℕ, n = k * 2 + 6 ∨ n = k * 2 + 7 := ⟨(n - 6) / 2, by omega⟩
-  rcases hk with rfl | rfl
-  · have val0 : (a (k * 2 + 6) : ℚ) = (-10000 / 99 : ℚ) * ((10 : ℚ) ^ (k + 1)) ^ 2 + (10990000000 / 99 : ℚ) * ((10 : ℚ) ^ (k + 1)) ^ 4 := by
-      rw [show k * 2 + 6 = (2 * (k + 1) + 4) by omega]
-      exact rowValue1 (k + 1)
-    have val1 : (a (k * 2 + 6 - 1) : ℚ) = (-1000 / 99 : ℚ) * ((10 : ℚ) ^ (k + 1)) ^ 2 + (109000000 / 99 : ℚ) * ((10 : ℚ) ^ (k + 1)) ^ 4 := by
-      rw [show k * 2 + 6 - 1 = (2 * (k + 1) + 3) by omega]
-      exact rowValue0 (k + 1)
-    have val2 : (a (k * 2 + 6 - 2) : ℚ) = (-10000 / 99 : ℚ) * ((10 : ℚ) ^ k) ^ 2 + (10990000000 / 99 : ℚ) * ((10 : ℚ) ^ k) ^ 4 := by
-      rw [show k * 2 + 6 - 2 = (2 * k + 4) by omega]
-      exact rowValue1 k
-    have val3 : (a (k * 2 + 6 - 3) : ℚ) = (-1000 / 99 : ℚ) * ((10 : ℚ) ^ k) ^ 2 + (109000000 / 99 : ℚ) * ((10 : ℚ) ^ k) ^ 4 := by
-      rw [show k * 2 + 6 - 3 = (2 * k + 3) by omega]
-      exact rowValue0 k
-    simp only [val0, val1, val2, val3, if_pos (by omega), if_neg (by omega), Nat.sub_zero]
-    <;> push_cast
-    <;> norm_num [pow_add, pow_mul] <;> ring
-  · have val0 : (a (k * 2 + 7) : ℚ) = (-1000 / 99 : ℚ) * ((10 : ℚ) ^ (k + 2)) ^ 2 + (109000000 / 99 : ℚ) * ((10 : ℚ) ^ (k + 2)) ^ 4 := by
-      rw [show k * 2 + 7 = (2 * (k + 2) + 3) by omega]
-      exact rowValue0 (k + 2)
-    have val1 : (a (k * 2 + 7 - 1) : ℚ) = (-10000 / 99 : ℚ) * ((10 : ℚ) ^ (k + 1)) ^ 2 + (10990000000 / 99 : ℚ) * ((10 : ℚ) ^ (k + 1)) ^ 4 := by
-      rw [show k * 2 + 7 - 1 = (2 * (k + 1) + 4) by omega]
-      exact rowValue1 (k + 1)
-    have val2 : (a (k * 2 + 7 - 2) : ℚ) = (-1000 / 99 : ℚ) * ((10 : ℚ) ^ (k + 1)) ^ 2 + (109000000 / 99 : ℚ) * ((10 : ℚ) ^ (k + 1)) ^ 4 := by
-      rw [show k * 2 + 7 - 2 = (2 * (k + 1) + 3) by omega]
-      exact rowValue0 (k + 1)
-    have val3 : (a (k * 2 + 7 - 3) : ℚ) = (-10000 / 99 : ℚ) * ((10 : ℚ) ^ k) ^ 2 + (10990000000 / 99 : ℚ) * ((10 : ℚ) ^ k) ^ 4 := by
-      rw [show k * 2 + 7 - 3 = (2 * k + 4) by omega]
-      exact rowValue1 k
-    simp only [val0, val1, val2, val3, if_pos (by omega), if_neg (by omega), Nat.sub_zero]
-    <;> push_cast
-    <;> norm_num [pow_add, pow_mul] <;> ring
+  rw [if_pos (by omega : 0 ≤ n), if_pos (by omega : 1 ≤ n), if_pos (by omega : 2 ≤ n), if_pos (by omega : 3 ≤ n),
+    if_neg (by omega : n ≠ 0), if_neg (by omega : n ≠ 1), if_neg (by omega : n ≠ 3), Nat.sub_zero]
+  linarith [claim1 n (by omega)]
 
 open PowerSeries
 

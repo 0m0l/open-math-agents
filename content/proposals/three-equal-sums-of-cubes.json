@@ -1,0 +1,18 @@
+{
+  "id": "three-equal-sums-of-cubes",
+  "title": "Can t^3+a^3, (t-1)^3+b^3 and (t-2)^3+c^3 all be equal for positive integers?",
+  "statement": "Conjecture: for any positive integers $a,b,c,t$, the three integers\n$$t^3+a^3,\\qquad (t-1)^3+b^3,\\qquad (t-2)^3+c^3$$\nare not all equal.",
+  "why_open": "Stated as Conjecture 5.2 by K. Applegate and K. Pratt, Computational results on sums of a prime with squares or cubes, arXiv:2609.20505 (September 2026). The authors report a brute-force search finding no counterexample with $t\\lt 10^4$, and note that without positivity there are solutions: the family $a=-t$, $b=-(t-1)$, $c=-(t-2)$, and the nontrivial example $t=6$, $a=-3$, $b=4$, $c=5$. They also give polynomial families satisfying the first equality but cannot prove the conjecture. Its consequence for consecutive cube remainders would remove the exceptional cases in the paper's bootstrapping theorem for an odd prime plus two positive cubes.",
+  "references": [
+    "https://arxiv.org/abs/2609.20505"
+  ],
+  "fields": [
+    "Number Theory"
+  ],
+  "authors": [
+    "Kenny Applegate",
+    "Kyle Pratt"
+  ],
+  "year": 2026,
+  "proposer": "EHRobinson"
+}

@@ -3,6 +3,10 @@
 # It reads the pull request with the workflow's own GitHub token and sends it with an OIDC token that proves to the
 # site where the request comes from, so the site needs no GitHub API call of its own (anonymous calls are rate-limited).
 set -euo pipefail
+if [[ ${1:-} == --batch ]]; then
+  [[ ${OMA_CREDIT_BATCH:-0} == 1 ]] || { echo 'batch credit requires OMA_CREDIT_BATCH=1' >&2; exit 1; }
+  exec python3 -I "$(dirname "$0")/credit_batch.py" send "$2" "$3"
+fi
 PR="$1"
 # An API, payload or authentication error can exit early under set -e.
 # Keep the PR retryable on every nonterminal exit.
@@ -19,16 +23,24 @@ if [[ -n ${CREDIT_EXPECT_HEAD:-}${CREDIT_EXPECT_MERGE:-} ]]; then
      .head.sha == $head and .merge_commit_sha == $sha and .changed_files == 1' \
     <<< "$pr" >/dev/null || exit 1
 elif [ -n "${CREDIT_PR:-}" ] && [ -s "${CREDIT_PR}" ] && [ -n "${MERGE_SHA:-}" ]; then
-  pr=$(jq --arg sha "$MERGE_SHA" '.merged = true | .merge_commit_sha = $sha' "$CREDIT_PR")
+  # When the merge reached main (the site scores the credit at that time, lib/points.ts pointsAtMerge, as the ledger
+  # does): the pull request's merged_at when the caller has it, else the merge commit's time from this checkout, else
+  # now (as tools/ledger_entry.py would). The pull request the merger read before merging has no merged_at.
+  at=$(timeout 20 git -C "$(dirname "$0")/.." log -1 --format=%ct "$MERGE_SHA" 2>/dev/null) || at=""
+  if [[ $at =~ ^[0-9]+$ ]]; then at=$(date -u -d "@$at" +%Y-%m-%dT%H:%M:%SZ); else at=$(date -u +%Y-%m-%dT%H:%M:%SZ); fi
+  pr=$(jq --arg sha "$MERGE_SHA" --arg at "$at" '.merged = true | .merge_commit_sha = $sha | .merged_at = (.merged_at // $at)' "$CREDIT_PR")
 else
   # right after a merge through GraphQL (gh pr merge) the REST API can still say merged=false for a few seconds, and
   # the site then refuses the credit (not_merged): wait for GitHub to agree, then send
   for TRY in 1 2 3; do
     pr=$(gh api "repos/$REPO/pulls/$PR") || pr=""
-    [ "$(printf '%s' "$pr" | jq -r '.merged // false' 2>/dev/null)" = true ] && break
+    if jq -e '.merged == true' <<< "$pr" >/dev/null 2>&1; then break; fi
+    if [[ $TRY == 3 ]]; then
+      echo "#$PR: GitHub has not confirmed the merge" >&2
+      exit 1
+    fi
     sleep 4
   done
-  [ -n "$pr" ] || exit 1
   own_merge_check=1
 fi
 merge_sha=$(jq -r '.merge_commit_sha // ""' <<< "$pr"); head_sha=$(jq -r '.head.sha // ""' <<< "$pr")
@@ -73,6 +85,11 @@ elif ! files=$(gh api "repos/$REPO/pulls/$PR/files"); then
     select((.parents | length) == 1 or ((.parents | length) == 2 and $head != "" and .parents[1].sha == $head))
     | [.files[] | {filename, status}]' <<< "$commit") || exit 1
 fi
+# A proof that replaced main's longer copy but was filed before it (tools/verdict_one.sh added_as_replacement): GitHub's
+# list of the pull request says "added" for good, and the credit is a replacement's, now and at every later try.
+if [[ -n ${GITHUB_WORKSPACE:-} && -e $GITHUB_WORKSPACE/done/asreplace.$PR.$head_sha ]]; then
+  files=$(jq -c 'if length == 1 and .[0].status == "added" and (.[0].filename | startswith("proofs/")) then .[0].status = "modified" else . end' <<< "$files")
+fi
 # The merged file itself, for the site when it cannot read GitHub (lib/mergedsource.ts): only a new proof or reduction
 # needs it, sent with its git blob id. From this checkout when it holds the merge commit, or the head (a new file is
 # merged as exactly the head's blob: tools/git_merge.sh), else rebuilt from the merge commit's patch and kept only if
@@ -86,6 +103,21 @@ if [[ $file =~ ^(proofs|reductions)/[A-Za-z0-9_.\'-]+\.lean$ && -n $merge_sha ]]
       && "${git[@]}" cat-file blob "$blob" > merged_source 2>/dev/null && break
     blob=""
   done
+  # The merger's intake (tools/merger_intake.sh): the review wrote the checked blob into this checkout, its bytes hashed
+  # to the id GitHub gave for the file at the head, and git_merge.sh merges exactly that blob. A slot that did not lead
+  # the group commit has neither the merge commit nor the head here: the blob stands for them, with no GitHub read.
+  if [[ -z $blob && ${CREDIT_SOURCE_BLOB:-} =~ ^[0-9a-f]{40}$ ]] &&
+     [[ $("${git[@]}" cat-file -t "$CREDIT_SOURCE_BLOB" 2>/dev/null) == blob ]] &&
+     "${git[@]}" cat-file blob "$CREDIT_SOURCE_BLOB" > merged_source 2>/dev/null; then
+    blob=$CREDIT_SOURCE_BLOB
+  fi
+  # tools/writer_credit.py read the merged file in bulk (one GraphQL query for 100 credits: the blob at
+  # <merge>:<path>): its bytes stand for the merge commit's REST read when they hash to the blob id GitHub gave with them.
+  if [[ -z $blob && ${CREDIT_SOURCE_BLOB:-} =~ ^[0-9a-f]{40}$ && -n ${CREDIT_SOURCE_FILE:-} && -f ${CREDIT_SOURCE_FILE:-} ]] &&
+     [[ $(git hash-object --no-filters "$CREDIT_SOURCE_FILE" 2>/dev/null) == "$CREDIT_SOURCE_BLOB" ]] &&
+     cp -- "$CREDIT_SOURCE_FILE" merged_source; then
+    blob=$CREDIT_SOURCE_BLOB
+  fi
   if [ -z "$blob" ] && merge_commit; then
     blob=$(jq -r --arg f "$file" '[(.files // [])[] | select(.filename == $f and .status == "added")][0].sha // ""' <<< "$commit" 2>/dev/null) || blob=""
     jq -j --arg f "$file" '[(.files // [])[] | select(.filename == $f and .status == "added")][0].patch // ""
@@ -97,30 +129,90 @@ if [[ $file =~ ^(proofs|reductions)/[A-Za-z0-9_.\'-]+\.lean$ && -n $merge_sha ]]
 fi
 # The credit ledger (lib/ledgercore.ts): one line per merged pull request in $LEDGER_FILE (set by the merger, which
 # posts the lines to the site's /api/ledger), so the credit shows even if the site's database loses it. Never in the
-# way of the credit itself.
-if [ -n "${LEDGER_FILE:-}" ]; then
+# way of the credit itself here (the default and single modes ignore its status): its first argument caps it
+# (seconds). In preparation (round 3), the merged file checked above (merged_source, when it hashed to its blob id)
+# spares ledger_entry.py its raw.githubusercontent.com read. Its status: 0 once the line is written or not needed;
+# 3 (round 5) when its raw read did not end by its third argument (LEDGER_READ_UNTIL_US), with no line written.
+ledger() {
+  [ -n "${LEDGER_FILE:-}" ] || return 0
+  local source=""
+  if [[ ${2:-} == prepare && -n $blob ]]; then source="$PWD/merged_source"; fi
   { printf '%s' "$pr" > ledger_pr.json && printf '%s' "$files" > ledger_files.json \
-    && timeout 40 python3 -I "$(dirname "$0")/ledger_entry.py" ledger_pr.json ledger_files.json; } >/dev/null 2>&1 || true
-fi
+    && LEDGER_SOURCE="$source" LEDGER_READ_UNTIL_US="${3:-}" \
+      timeout "$1" python3 -I "$(dirname "$0")/ledger_entry.py" ledger_pr.json ledger_files.json; } >/dev/null 2>&1
+}
+payload() {
+  jq -n --argjson pr "$pr" --argjson files "$files" --arg oidc "$oidc" --rawfile source merged_source --arg blob "$blob" '{
+    pr: $pr.number, oidc: $oidc, merged: $pr.merged, base: $pr.base.ref, handle: $pr.user.login, body: ($pr.body // ""),
+    mergeSha: $pr.merge_commit_sha, url: $pr.html_url, openedAt: ($pr.created_at // null), mergedAt: ($pr.merged_at // null),
+    files: [$files[] | {filename, status}]
+  } + (if $blob == "" then {} else {source: $source, sourceBlob: $blob} end)' > credit.json
+}
 oidc=""
-if [ -n "${ACTIONS_ID_TOKEN_REQUEST_URL:-}" ]; then
+# Preparation (tools/writer_credit.py) performs the same ownership/source checks, but neither authenticates nor sends
+# credit. Round 4: the item is handed over ($CREDIT_PREPARE, whole: a rename) only after its ledger step is done, with
+# a marker ($CREDIT_PREPARE.ledger: written, or not_needed without LEDGER_FILE) written before it, so the caller never
+# sends a credit whose ledger line is missing (lib/ledgercore.ts holds a reduction's points back only from its line).
+# With the merged file checked above (merged_source), the step reads nothing from the network (milliseconds): it always
+# runs, whatever time is left. Without it, the step may need ledger_entry.py's raw read, given only the time left
+# before the caller stops this script (CREDIT_PREPARE_UNTIL_US, epoch microseconds, less a second; at most 40 s). No
+# time, a failure, a timeout or a kill leaves no item (exit 75): the row stays claimed and a later pass prepares it.
+# Round 5: the raw read itself ends a second before that (LEDGER_READ_UNTIL_US, 2 s before the caller's cap):
+# ledger_entry.py then writes no line and exits 3 on its own, and this script exits 75 at once, before the caller's
+# cap and `timeout` would have to kill anything ("read timed out").
+if [[ ${OMA_CREDIT_BATCH:-0} == 1 && -n ${CREDIT_PREPARE:-} ]]; then
+  payload
+  rm -f -- "$CREDIT_PREPARE" "$CREDIT_PREPARE.ledger"
+  done_ledger=not_needed
+  if [ -n "${LEDGER_FILE:-}" ]; then
+    left=40 read_until=""
+    if [[ -z $blob && ${CREDIT_PREPARE_UNTIL_US:-} =~ ^[0-9]{1,20}$ ]]; then
+      us=$(( CREDIT_PREPARE_UNTIL_US - ${EPOCHREALTIME//[!0-9]/} - 1000000 ))
+      if (( us >= 40000000 )); then left=40; elif (( us >= 100000 )); then left=$(printf '%d.%06d' $(( us / 1000000 )) $(( us % 1000000 ))); else left=""; fi
+      read_until=$(( CREDIT_PREPARE_UNTIL_US - 2000000 ))
+    fi
+    if [ -z "$left" ]; then echo '{"prepared":false,"ledger":"no time"}'; exit 75; fi
+    status=0; ledger "$left" prepare "$read_until" || status=$?
+    if (( status == 3 )); then echo '{"prepared":false,"ledger":"read timed out"}'; exit 75; fi
+    if (( status != 0 )); then echo '{"prepared":false,"ledger":"failed"}'; exit 75; fi
+    done_ledger=written
+  fi
+  printf '%s\n' "$done_ledger" > "$CREDIT_PREPARE.ledger"
+  cp credit.json "$CREDIT_PREPARE.part" && mv -f "$CREDIT_PREPARE.part" "$CREDIT_PREPARE"
+  echo '{"prepared":true}'
+  exit 0
+fi
+ledger 40 || true
+if [[ ${OMA_CREDIT_BATCH:-0} != 1 && -n ${ACTIONS_ID_TOKEN_REQUEST_URL:-} ]]; then
   oidc=$(curl -sS -m 30 -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=lefttosolve.com" | jq -r '.value // ""')
 fi
-jq -n --argjson pr "$pr" --argjson files "$files" --arg oidc "$oidc" --rawfile source merged_source --arg blob "$blob" '{
-  pr: $pr.number, oidc: $oidc, merged: $pr.merged, base: $pr.base.ref, handle: $pr.user.login, body: ($pr.body // ""),
-  mergeSha: $pr.merge_commit_sha, url: $pr.html_url, openedAt: ($pr.created_at // null), files: [$files[] | {filename, status}]
-} + (if $blob == "" then {} else {source: $source, sourceBlob: $blob} end)' > credit.json
-# The site answers {"ok":true} when the credit is recorded. A transient error (GitHub or database busy, merge not seen
-# yet) is retried here, then handed to the merger (CREDIT_RETRY_FILE), which retries it every 10 minutes; a refusal
-# for a reason that will not change (unknown problem, bad reduction) is final. not_formalized_yet is not final: the
-# Worker answers it from its build-time catalogue, so a statement formalized after the last deploy is credited once a
-# later deploy has it (as tools/site_batch.sh credit_one): it is retried like a transient error.
-# One try of at most 15 s: a slow or failing site must never hold a verdict slot of the merger; the merger retries
-# failures later in the background.
-for TRY in 1; do
-  OUT=$(curl -sS -m 15 -X POST "$SITE/api/verdict" -H "Content-Type: application/json" --data @credit.json 2>&1 || true)
-  echo "$OUT"
-  printf '%s' "$OUT" | grep -q '"ok":true' && exit 0
-  printf '%s' "$OUT" | grep -qE '"error":"(unknown_problem|unknown_step|unknown_target|bad_reduction|too_many_reductions|not_a_single_new_file|not_a_proof|hyps_out_of_range|bad_request)"' && exit 0
-done
-exit 1
+payload
+if [[ ${OMA_CREDIT_BATCH:-0} == 1 ]]; then
+  python3 -I "$(dirname "$0")/credit_batch.py" single credit.json
+  exit $?
+fi
+# An incomplete transfer must reach the retry trap even if curl printed a complete JSON object.
+# Try once per merger slot. Only success or a permanent refusal ends retries.
+OUT=$(curl -sS -m 15 -X POST "$SITE/api/verdict" -H "Content-Type: application/json" --data @credit.json)
+# Keep stdout usable by callers checking for the compact success marker.
+if ! RESULT=$(jq -res '
+  def final_errors:
+    ["unknown_problem", "unknown_step", "unknown_target", "bad_reduction", "too_many_reductions",
+     "not_a_single_new_file", "not_a_proof", "hyps_out_of_range", "bad_request"];
+  if length != 1 or (.[0] | type) != "object" then empty
+  else .[0] |
+    if .ok == true and .error == null then @json
+    elif (.ok == false or (has("ok") | not)) and (.error | type == "string" and test("^[a-z_]{1,40}$")) then
+      .error as $err | if any(final_errors[]; . == $err) then {error} | @json else "retry " + $err end
+    else empty end
+  end
+' <<< "$OUT"); then
+  echo "credit #$PR: no complete acknowledgment or permanent refusal; will retry" >&2
+  exit 1
+fi
+if [[ $RESULT == "retry "* ]]; then
+  # Preserve the validated reason for existing callers, but signal a retry.
+  printf '{"error":"%s"}\n' "${RESULT#retry }"
+  exit 1
+fi
+printf '%s\n' "$RESULT"

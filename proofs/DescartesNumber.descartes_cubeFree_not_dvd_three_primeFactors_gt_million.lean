@@ -380,156 +380,15 @@ private def prefixTerm (test : ℕ → Bool) (quantity : ℕ → ℕ) (k : ℕ) 
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-private theorem prefix_chunk_0 :
-    binarySum (prefixTerm passesSmallTests weight) 11 0 = 454853986 := by
-  decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-private theorem prefix_chunk_1 :
-    binarySum (prefixTerm passesSmallTests weight) 11 2048 = 12771892 := by
-  decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-private theorem prefix_chunk_2 :
-    binarySum (prefixTerm passesSmallTests weight) 11 4096 = 7594513 := by
-  decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-private theorem prefix_chunk_3 :
-    binarySum (prefixTerm passesSmallTests weight) 11 6144 = 5496719 := by
-  decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-private theorem prefix_chunk_4 :
-    binarySum (prefixTerm passesSmallTests weight) 11 8192 = 1010106 := by
-  decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-private theorem prefix_chunk_5 :
-    binarySum (prefixTerm passesSmallTests weight) 11 10240 = 0 := by
-  decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-private theorem prefix_chunk_6 :
-    binarySum (prefixTerm passesSmallTests weight) 11 12288 = 0 := by
-  decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-private theorem prefix_chunk_7 :
-    binarySum (prefixTerm passesSmallTests weight) 11 14336 = 0 := by
-  decide +kernel
-
-private theorem prefix_sum_12_0 :
-    binarySum (prefixTerm passesSmallTests weight) 12 0 = 467625878 := by
-  rw [binarySum, show 0 + 2 ^ 11 = 2048 by decide, prefix_chunk_0, prefix_chunk_1]
-
-private theorem prefix_sum_12_4096 :
-    binarySum (prefixTerm passesSmallTests weight) 12 4096 = 13091232 := by
-  rw [binarySum, show 4096 + 2 ^ 11 = 6144 by decide, prefix_chunk_2, prefix_chunk_3]
-
-private theorem prefix_sum_13_0 :
-    binarySum (prefixTerm passesSmallTests weight) 13 0 = 480717110 := by
-  rw [binarySum, show 0 + 2 ^ 12 = 4096 by decide, prefix_sum_12_0, prefix_sum_12_4096]
-
-private theorem prefix_sum_12_8192 :
-    binarySum (prefixTerm passesSmallTests weight) 12 8192 = 1010106 := by
-  rw [binarySum, show 8192 + 2 ^ 11 = 10240 by decide, prefix_chunk_4, prefix_chunk_5]
-
-private theorem prefix_sum_12_12288 :
-    binarySum (prefixTerm passesSmallTests weight) 12 12288 = 0 := by
-  rw [binarySum, show 12288 + 2 ^ 11 = 14336 by decide, prefix_chunk_6, prefix_chunk_7]
-
-private theorem prefix_sum_13_8192 :
-    binarySum (prefixTerm passesSmallTests weight) 13 8192 = 1010106 := by
-  rw [binarySum, show 8192 + 2 ^ 12 = 12288 by decide, prefix_sum_12_8192, prefix_sum_12_12288]
-
 private theorem prefix_certificate :
     binarySum (prefixTerm passesSmallTests weight) 14 0 = 481727216 := by
-  rw [binarySum, show 0 + 2 ^ 13 = 8192 by decide, prefix_sum_13_0, prefix_sum_13_8192]
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-private theorem wheel_chunk_0 :
-    binarySum (prefixTerm passesWheel (fun _ => 1)) 11 0 = 1816 := by
   decide +kernel
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-private theorem wheel_chunk_1 :
-    binarySum (prefixTerm passesWheel (fun _ => 1)) 11 2048 = 1820 := by
-  decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-private theorem wheel_chunk_2 :
-    binarySum (prefixTerm passesWheel (fun _ => 1)) 11 4096 = 1821 := by
-  decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-private theorem wheel_chunk_3 :
-    binarySum (prefixTerm passesWheel (fun _ => 1)) 11 6144 = 1821 := by
-  decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-private theorem wheel_chunk_4 :
-    binarySum (prefixTerm passesWheel (fun _ => 1)) 11 8192 = 402 := by
-  decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-private theorem wheel_chunk_5 :
-    binarySum (prefixTerm passesWheel (fun _ => 1)) 11 10240 = 0 := by
-  decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-private theorem wheel_chunk_6 :
-    binarySum (prefixTerm passesWheel (fun _ => 1)) 11 12288 = 0 := by
-  decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-private theorem wheel_chunk_7 :
-    binarySum (prefixTerm passesWheel (fun _ => 1)) 11 14336 = 0 := by
-  decide +kernel
-
-private theorem wheel_sum_12_0 :
-    binarySum (prefixTerm passesWheel (fun _ => 1)) 12 0 = 3636 := by
-  rw [binarySum, show 0 + 2 ^ 11 = 2048 by decide, wheel_chunk_0, wheel_chunk_1]
-
-private theorem wheel_sum_12_4096 :
-    binarySum (prefixTerm passesWheel (fun _ => 1)) 12 4096 = 3642 := by
-  rw [binarySum, show 4096 + 2 ^ 11 = 6144 by decide, wheel_chunk_2, wheel_chunk_3]
-
-private theorem wheel_sum_13_0 :
-    binarySum (prefixTerm passesWheel (fun _ => 1)) 13 0 = 7278 := by
-  rw [binarySum, show 0 + 2 ^ 12 = 4096 by decide, wheel_sum_12_0, wheel_sum_12_4096]
-
-private theorem wheel_sum_12_8192 :
-    binarySum (prefixTerm passesWheel (fun _ => 1)) 12 8192 = 402 := by
-  rw [binarySum, show 8192 + 2 ^ 11 = 10240 by decide, wheel_chunk_4, wheel_chunk_5]
-
-private theorem wheel_sum_12_12288 :
-    binarySum (prefixTerm passesWheel (fun _ => 1)) 12 12288 = 0 := by
-  rw [binarySum, show 12288 + 2 ^ 11 = 14336 by decide, wheel_chunk_6, wheel_chunk_7]
-
-private theorem wheel_sum_13_8192 :
-    binarySum (prefixTerm passesWheel (fun _ => 1)) 13 8192 = 402 := by
-  rw [binarySum, show 8192 + 2 ^ 12 = 12288 by decide, wheel_sum_12_8192, wheel_sum_12_12288]
-
 private theorem wheel_certificate :
     binarySum (prefixTerm passesWheel (fun _ => 1)) 14 0 = capacity := by
-  rw [binarySum, show 0 + 2 ^ 13 = 8192 by decide, wheel_sum_13_0, wheel_sum_13_8192]
-  decide
+  decide +kernel
 
 private theorem tail_certificate :
     10 ^ 6 * weight (period * lastBlock) +

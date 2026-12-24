@@ -1,71 +1,50 @@
 import OMAStatements.S_mo_50940
-import Mathlib
 
-theorem Y50940_model (t : ℚˣ) :
-    OMA.S_mo_50940.branchModel 0 1 (-1) t = ⟨0, 0, 0, -(t : ℚ) ^ 2, 0⟩ := by
-  simp only [OMA.S_mo_50940.branchModel]
-  congr 1 <;> ring
+-- Credit: @menelikbaye-digitalmethod
 
-theorem Y50940_c4 (t : ℚˣ) : (OMA.S_mo_50940.branchModel 0 1 (-1) t).c₄ = 48 * (t : ℚ) ^ 2 := by
-  rw [Y50940_model]
-  simp only [WeierstrassCurve.c₄, WeierstrassCurve.b₂, WeierstrassCurve.b₄]
-  ring
+open OMA.S_mo_50940 WeierstrassCurve
 
-theorem Y50940_ell (t : ℚˣ) : (OMA.S_mo_50940.branchModel 0 1 (-1) t).IsElliptic := by
-  refine ⟨isUnit_iff_ne_zero.2 ?_⟩
-  rw [Y50940_model]
-  simp only [WeierstrassCurve.Δ, WeierstrassCurve.b₂, WeierstrassCurve.b₄, WeierstrassCurve.b₆,
-    WeierstrassCurve.b₈]
-  have : (t : ℚ) ≠ 0 := t.ne_zero
-  have h : (64 : ℚ) * (t : ℚ) ^ 6 ≠ 0 := by positivity
-  convert h using 1
-  ring
+private abbrev Pr := {p : ℕ // p.Prime}
+private def pu (p : Pr) : ℚˣ :=
+  Units.mk0 (p.val : ℚ) (by exact_mod_cast p.property.ne_zero)
+private def twist (p : Pr) := branchModel (-1) 0 1 (pu p)
 
-theorem Y50940_val (p q : ℕ) (hp : p.Prime) (hq : q.Prime) (hpq : p ≠ q) (w : ℚ) (hw : w ≠ 0) :
-    (p : ℚ) ≠ w ^ 2 * q ∧ (p : ℚ) ≠ -(w ^ 2 * q) := by
-  haveI := Fact.mk hp
-  haveI := Fact.mk hq
-  have hq0 : (q : ℚ) ≠ 0 := by exact_mod_cast hq.ne_zero
-  have key : padicValRat p (w ^ 2 * q) = 2 * padicValRat p w := by
-    rw [padicValRat.mul (pow_ne_zero 2 hw) hq0, padicValRat.pow w, padicValRat.of_nat,
-      padicValNat_primes hpq]
-    simp
-  have hpp : padicValRat p (p : ℚ) = 1 := by
-    rw [padicValRat.of_nat, padicValNat_self]; simp
-  constructor
-  · intro h
-    have := congrArg (padicValRat p) h
-    rw [hpp, key] at this
-    omega
-  · intro h
-    have := congrArg (padicValRat p) h
-    rw [hpp, padicValRat.neg, key] at this
-    omega
+private lemma c4_twist (p : Pr) : (twist p).c₄ = 48*(p.val : ℚ)^2 := by
+  simp [twist, branchModel, c₄, b₂, b₄, pu]
+  <;> ring
+
+private lemma elliptic_twist (p : Pr) : (twist p).IsElliptic := by
+  rw [isElliptic_iff, isUnit_iff_ne_zero]
+  have h : (p.val : ℚ) ≠ 0 := by exact_mod_cast p.property.ne_zero
+  simp [twist, branchModel, Δ, b₂, b₄, b₆, b₈, pu, h]
+
+private lemma twist_injective : Function.Injective (fun p : Pr => curveClass (twist p)) := by
+  intro p q he
+  by_contra hne
+  have hn : p.val ≠ q.val := fun h => hne (Subtype.ext h)
+  letI : Fact p.val.Prime := ⟨p.property⟩
+  obtain ⟨C,hC⟩ := MulAction.mem_orbit_iff.mp (Quotient.exact he)
+  have eqc := congrArg WeierstrassCurve.c₄ hC
+  rw [variableChange_c₄, c4_twist, c4_twist] at eqc
+  let u : ℚ := (C.u⁻¹ : ℚˣ)
+  have h : u^4*(q.val : ℚ)^2 = (p.val : ℚ)^2 := by
+    change (↑(C.u⁻¹) : ℚ)^4 * _ = _ at eqc
+    dsimp [u]
+    linarith only [eqc]
+  have hu : u ≠ 0 := Units.ne_zero _
+  have hq : (q.val : ℚ) ≠ 0 := by exact_mod_cast q.property.ne_zero
+  have hval := congrArg (padicValRat p.val) h
+  rw [padicValRat.mul (pow_ne_zero _ hu) (pow_ne_zero _ hq),
+    padicValRat.pow, padicValRat.pow, padicValRat.pow,
+    padicValRat.self p.property.one_lt, padicValRat.of_nat,
+    padicValNat.eq_zero_of_not_dvd (fun hd => hn ((Nat.prime_dvd_prime_iff_eq p.property q.property).mp hd))] at hval
+  omega
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_50940.main) := by
   intro h
-  have hfin := h 0 1 (-1) (by norm_num) (by norm_num) (by norm_num)
-  let T : {p : ℕ // p.Prime} → ℚˣ := fun p => Units.mk0 (p.1 : ℚ) (by exact_mod_cast p.2.ne_zero)
-  let F : {p : ℕ // p.Prime} → OMA.S_mo_50940.CurveClass :=
-    fun p => OMA.S_mo_50940.curveClass (OMA.S_mo_50940.branchModel 0 1 (-1) (T p))
-  have hsub : Set.range F ⊆ OMA.S_mo_50940.fixedBranchClasses 0 1 (-1) := by
-    rintro _ ⟨p, rfl⟩
-    exact ⟨T p, Y50940_ell _, rfl⟩
-  have hinj : Function.Injective F := by
-    rintro ⟨p, hp⟩ ⟨q, hq⟩ hFq
-    by_contra hne
-    have hpq : p ≠ q := fun e => hne (Subtype.ext e)
-    have hrel := Quotient.exact hFq
-    obtain ⟨C, hC⟩ := hrel
-    have hc := congrArg WeierstrassCurve.c₄ hC
-    rw [WeierstrassCurve.variableChange_c₄, Y50940_c4, Y50940_c4] at hc
-    simp only [T, Units.val_mk0] at hc
-    set w : ℚ := ((C.u⁻¹ : ℚˣ) : ℚ) with hwdef
-    have hw : w ≠ 0 := Units.ne_zero _
-    have hsq : (p : ℚ) ^ 2 = (w ^ 2 * q) ^ 2 := by
-      linear_combination (-1/48 : ℚ) * hc
-    rcases sq_eq_sq_iff_eq_or_eq_neg.1 hsq with h1 | h1
-    · exact (Y50940_val p q hp hq hpq w hw).1 h1
-    · exact (Y50940_val p q hp hq hpq w hw).2 h1
-  haveI : Infinite {p : ℕ // p.Prime} := Nat.infinite_setOfPred_prime.to_subtype
-  exact (Set.infinite_range_of_injective hinj) (hfin.subset hsub)
+  have hf := h (-1) 0 1 (by norm_num) (by norm_num) (by norm_num)
+  letI : Infinite Pr := Nat.infinite_setOfPred_prime.to_subtype
+  apply (Set.infinite_range_of_injective twist_injective)
+  apply hf.subset
+  rintro _ ⟨p,rfl⟩
+  exact ⟨pu p, elliptic_twist p, rfl⟩

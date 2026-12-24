@@ -1,317 +1,277 @@
 import OMAReductions.R_Erdos10_erdos_10_variants_granville_soundararajan_odd_R1_H1_R1
 
 /-!
-# A finite case of the Granville–Soundararajan conjecture
+Finite check of every odd number in (1, 2^24 + 1] via kernel-evaluated big-number bitmasks.
 
-Every odd natural number from 3 through 16,777,217 is a prime plus at most two
-powers of two. This is the finite hypothesis of the reduction proposed in
-lefttosolve2/open-math-agents PR 134690. Adding one power gives the three-power
-conclusion on each translate of this range by a power of two.
-
-Each block covers 65,536 odd targets. In a mask with origin `base`, bit `j`
-stands for the integer `base + j`. The sieve removes composite candidates.
-Two rounds of bit shifts encode adding up to two powers. Explicit prime
-witnesses cover the 24 inputs that require a larger shift in this search.
-The block calculations use Lean's kernel.
+Index i stands for the odd number 2 i + 1. A sieve over the odd numbers below 2^24 + 2 is
+computed in the kernel (GMP accelerated Nat operations): for every odd q < 4096 that is 3, 5
+or prime to 30, the bits of the odd multiples q t (t at least 3) are cleared. A surviving bit
+is then prime because its least prime factor would be at most 4096. A union of shifted copies
+of the prime mask (shift by half a sum of at most two powers of two) covers all indices
+1 .. 2^23, which the kernel checks as one bitmask equality.
 -/
 
-namespace OMA.OddTwoPowerBound
+namespace OMA.R_Erdos10_erdos_10_variants_granville_soundararajan_odd_R1_H1_R1.H1Proof
 
-/-- The multiset representation used in the pinned Erdős 10 statement. -/
-abbrev primeWithPowers (k : ℕ) : Set ℕ :=
-  { p + (pows.map (2 ^ ·)).sum | (p : ℕ) (pows : Multiset ℕ) (_ : p.Prime)
-    (_ : pows.card ≤ k)}
+/-- Number of index bits: indices 0 .. 2^23 stand for odd numbers up to 2^24 + 1. -/
+def NO : ℕ := 8388609
 
-def block : Nat := 131072
-def width : Nat := 2 * block + 2
-def origin (k : Nat) := (k-1)*block
+/-- Bits at multiples of q below q k (computed by one division). -/
+def rep (q k : ℕ) : ℕ := (Nat.shiftLeft 1 (q * k) - 1) / (Nat.shiftLeft 1 q - 1)
 
-/-- Bits at `d * t` for `0 ≤ t < 2 ^ k`. -/
-def progression (d : Nat) : Nat → Nat
-  | 0 => 1
-  | k+1 =>
-    let m := progression d k
-    m ||| (m <<< (d <<< k))
+/-- Indices of the odd multiples q t with t at least 3. -/
+def pat (q : ℕ) : ℕ := Nat.shiftLeft (rep q (NO / q)) ((3 * q - 1) / 2)
 
-/-- Divisibility mask aligned to the current block. -/
-def multiples (base d : Nat) :=
-  progression d (((width/d)+2).log2+1) >>> (base % d)
+/-- One sieve step. -/
+def clr (S q : ℕ) : ℕ := Nat.land S (Nat.xor (Nat.shiftLeft 1 NO - 1) (pat q))
 
-/-- Delete multiples of `d` while retaining `d` itself. -/
-def strike (base d bits : Nat) :=
-  let removed := bits &&& multiples base d
-  let keep := if base ≤ d then 1 <<< (d-base) else 0
-  (bits ^^^ removed) ||| (bits &&& keep)
+/-- All indices 1 .. NO - 1. -/
+def S0 : ℕ := Nat.shiftLeft (Nat.shiftLeft 1 (NO - 1) - 1) 1
 
-/-- Possible least prime divisors through the square root of the bound. -/
-def filteredDivisors := (List.range 4097).filter fun d => 2 ≤ d &&
-  [2,3,5,7,11,13,17,19,23,29,31,37,41,43,47,53,59,61].all (fun q => d == q || d%q != 0)
+/-- Sieving numbers. -/
+def qs : List ℕ := (List.range 4096).filter
+  (fun q => decide (3 ≤ q ∧ q % 2 = 1 ∧ (q % 3 ≠ 0 ∨ q = 3) ∧ (q % 5 ≠ 0 ∨ q = 5)))
 
-def primeMask (base : Nat) := filteredDivisors.foldl (fun m d => strike base d m) (((1 <<< width)-1) <<< 2)
+/-- The odd prime mask. -/
+def SP : ℕ := qs.foldl clr S0
 
-/-- Keep each input and all of its translates by one of the tested powers of two. -/
-def spread (m : Nat) := (List.range 17).foldl (fun r a => r ||| (m <<< (1 <<< a))) m
-def need (k : Nat) := progression 2 16 <<< (k*block+3-origin k)
+/-- Union of shifted copies. -/
+def cov (S : ℕ) : List (List ℕ) → ℕ
+  | [] => 0
+  | l :: L => Nat.lor (Nat.shiftLeft S (l.map (2 ^ ·)).sum) (cov S L)
 
-/-- Inputs whose witnesses are supplied individually. -/
-def escapees : List Nat := [
-  5434305, 6893415, 6980115, 7667355, 8080185, 8106195, 8393835, 8472825, 8654955, 10086015,
-  10495935, 10610775, 10683285, 10970565, 11111385, 11888865, 12701805, 12977115, 13517295,
-  14046105, 14049735, 14870325, 15561375, 16450815]
-def patches (base : Nat) :=
-  escapees.foldl (fun m n =>
-    if base ≤ n ∧ n < base + width then m ||| (1 <<< (n-base)) else m) 0
-def cover (k : Nat) := spread (spread (primeMask (origin k))) ||| patches (origin k)
-def check (k : Nat) := need k &&& cover k == need k
+/-- Half shifts: exponent lists, the real shift is twice the sum. -/
+def LH : List (List ℕ) := [[],[4],[3],[3,4],[5],[3,5],[4,5],[6],[4,6],[3,6],[8],[8,12],[5,6],[1,5],[7],[4,7],[5,7],[0,16],[2,5],[2,4],[3,7],[5,8],[2],[2,6],[6,7],[0,18],[9,11],[9],[1,4],[10],[9,18],[2,10],[2,7],[3,11],[7,9],[11,12],[11],[4,8],[8,11],[0],[6,8],[1,9],[7,10],[9,12],[4,10],[7,11],[10,18],[2,3],[13],[5,11],[7,8],[3,19],[15],[5,9],[9,10],[8,13],[17],[4,14],[12],[0,3],[7,13],[6,14],[4,12],[11,20],[16],[1,18],[5,12],[9,17],[11,14],[1,13],[6,21],[1,17],[10,12],[18],[4,9],[3,21],[14],[2,9],[8,10],[3,9],[4,20],[0,9],[5,13],[0,2],[15,17],[6,10],[9,16],[1],[0,8]]
 
-theorem progression_hits (d k t : Nat) (ht : t < 2 ^ k) :
-    (progression d k).testBit (d*t) = true := by
-  induction k generalizing t with
-  | zero =>
-    have : t = 0 := by simpa using ht
-    simp [this, progression]
+/-- Target indices 1 .. 2^23. -/
+def OM : ℕ := Nat.shiftLeft (Nat.shiftLeft 1 (NO - 1) - 1) 1
+
+theorem chk : Nat.land (cov SP LH) OM = OM := by decide +kernel
+
+theorem LH_len : ∀ l ∈ LH, l.length ≤ 2 := by decide
+
+theorem tb_land (a b i : ℕ) : (Nat.land a b).testBit i = (a.testBit i && b.testBit i) :=
+  Nat.testBit_land a b i
+
+theorem tb_lor (a b i : ℕ) : (Nat.lor a b).testBit i = (a.testBit i || b.testBit i) :=
+  Nat.testBit_lor a b i
+
+theorem tb_xor (a b i : ℕ) : (Nat.xor a b).testBit i = (a.testBit i ^^ b.testBit i) :=
+  Nat.testBit_xor a b i
+
+theorem tb_shl (x n i : ℕ) :
+    (Nat.shiftLeft x n).testBit i = (decide (i ≥ n) && x.testBit (i - n)) :=
+  Nat.testBit_shiftLeft x
+
+theorem one_shl (n : ℕ) : Nat.shiftLeft 1 n = 2 ^ n := Nat.one_shiftLeft n
+
+theorem mask_bit (n i : ℕ) : (Nat.shiftLeft 1 n - 1).testBit i = decide (i < n) := by
+  rw [one_shl, Nat.testBit_two_pow_sub_one]
+
+/-- Geometric sum of powers 2^(q j), j < k. -/
+def R (q : ℕ) : ℕ → ℕ
+  | 0 => 0
+  | k + 1 => 2 ^ (q * k) + R q k
+
+theorem R_mul (q k : ℕ) : R q k * (2 ^ q - 1) + 1 = 2 ^ (q * k) := by
+  induction k with
+  | zero => simp [R]
   | succ k ih =>
-    simp only [progression, Nat.testBit_or, Bool.or_eq_true]
-    by_cases small : t < 2 ^ k
-    · exact Or.inl (ih t small)
-    · apply Or.inr
-      have low : 2^k ≤ t := by omega
-      have rest : t - 2^k < 2^k := by
-        rw [Nat.pow_succ] at ht
-        omega
-      have step : d <<< k = d * 2^k := Nat.shiftLeft_eq d k
-      have le := Nat.mul_le_mul_left d low
-      rw [Nat.testBit_shiftLeft, step, decide_eq_true le, Bool.true_and,
-        ← Nat.mul_sub, ih _ rest]
+    have h1 : 1 ≤ 2 ^ q := Nat.one_le_two_pow
+    obtain ⟨a, ha⟩ : ∃ a, 2 ^ q = a + 1 := ⟨2 ^ q - 1, by omega⟩
+    rw [ha, Nat.add_sub_cancel] at ih ⊢
+    rw [show q * (k + 1) = q * k + q by ring, pow_add, ha]
+    simp only [R]
+    nlinarith [ih]
 
-theorem multiples_hits {base d j : Nat} (hd : 0 < d) (hj : j < width)
-    (divides : d ∣ base+j) : (multiples base d).testBit j = true := by
-  let z := base%d+j
-  have dz : d ∣ z := Nat.dvd_of_mod_eq_zero (by
-    dsimp [z]
-    rw [Nat.mod_add_mod, Nat.mod_eq_zero_of_dvd divides])
-  have le : z ≤ width+d := by
-    have := Nat.mod_lt base hd
-    dsimp [z]
-    omega
-  have bound := Nat.div_le_div_right (c := d) le
-  rw [Nat.add_div_right _ hd] at bound
-  have large := Nat.lt_log2_self (n := width/d+2)
-  have hits := progression_hits d ((width/d+2).log2+1) (z/d) (by omega)
-  rw [Nat.mul_div_cancel_left' dz] at hits
-  simpa only [multiples, Nat.testBit_shiftRight] using hits
+theorem rep_eq (q k : ℕ) (hq : 1 ≤ q) : rep q k = R q k := by
+  unfold rep
+  rw [one_shl, one_shl, ← R_mul q k, Nat.add_sub_cancel]
+  have : 2 ≤ 2 ^ q := by
+    calc 2 = 2 ^ 1 := by norm_num
+      _ ≤ 2 ^ q := Nat.pow_le_pow_right (by norm_num) hq
+  exact Nat.mul_div_cancel _ (by omega)
 
-theorem strike_sound {base d j bits : Nat} (hd : 0 < d) (hj : j < width)
-    (h : (strike base d bits).testBit j = true) :
-    bits.testBit j = true ∧ (d ∣ base+j → base+j = d) := by
-  simp only [strike, Nat.testBit_or, Nat.testBit_xor, Nat.testBit_and] at h
-  cases hb : bits.testBit j with
-  | false => simp [hb] at h
-  | true =>
-    refine ⟨rfl, ?_⟩
-    intro divides
-    have hm := multiples_hits hd hj divides
-    simp only [hb, hm, Bool.true_and, Bool.xor_self, Bool.false_or] at h
-    split at h
-    · have hbit : (2^(d-base)).testBit j = true := by
-        simpa [Nat.shiftLeft_eq] using h
-      rw [Nat.testBit_two_pow, decide_eq_true_eq] at hbit
-      omega
-    · simp at h
-
-theorem survivors {base j : Nat} (hj : j < width) (ds : List Nat)
-    (pos : ∀ d ∈ ds, 0 < d) (bits : Nat)
-    (h : (ds.foldl (fun m d => strike base d m) bits).testBit j = true) :
-    bits.testBit j = true ∧ ∀ d ∈ ds, d ∣ base+j → base+j = d := by
-  induction ds generalizing bits with
-  | nil => simpa using h
-  | cons d ds ih =>
-    obtain ⟨first, rest⟩ := ih (fun q hq => pos q (by simp [hq])) _ h
-    obtain ⟨original, atD⟩ := strike_sound (pos d (by simp)) hj first
-    refine ⟨original, ?_⟩
-    intro q hq
-    rcases List.mem_cons.mp hq with rfl | later
-    · exact atD
-    · exact rest q later
-
-theorem prime_in_divisors {p : ℕ} (hp : p.Prime) (hb : p ≤ 4096) : p ∈ filteredDivisors := by
-  rw [filteredDivisors, List.mem_filter]
-  refine ⟨List.mem_range.mpr (by omega), Bool.and_eq_true_iff.mpr ⟨decide_eq_true hp.two_le, ?_⟩⟩
-  apply List.all_eq_true.mpr
-  intro q hq
-  have lowerBound : ([2,3,5,7,11,13,17,19,23,29,31,37,41,43,47,53,59,61] : List ℕ).all
-      (fun r => decide (2 ≤ r)) = true := by decide
-  have hq2 := of_decide_eq_true (List.all_eq_true.mp lowerBound q hq)
-  by_cases eq : p = q
-  · simp [eq]
-  · have nz : p % q ≠ 0 := fun h =>
-      eq ((Nat.dvd_prime_two_le hp hq2).mp (Nat.dvd_of_mod_eq_zero h)).symm
-    simp [nz]
-
-set_option maxRecDepth 8192 in
-theorem prime_of_bit {base j : ℕ} (hj : j < width) (hb : base+j ≤ 16777217)
-    (h : (primeMask base).testBit j = true) : (base+j).Prime := by
-  have pos : ∀ d ∈ filteredDivisors, 0 < d := by
-    intro d hd
-    rw [filteredDivisors, List.mem_filter] at hd
-    have := of_decide_eq_true (Bool.and_eq_true_iff.mp hd.2).1
-    omega
-  obtain ⟨original, factors⟩ := survivors hj filteredDivisors pos _ h
-  simp only [Nat.testBit_shiftLeft, Bool.and_eq_true, decide_eq_true_eq] at original
-  have lower : 2 ≤ base+j := by omega
-  by_contra hn
-  let d := (base+j).minFac
-  have hd : d.Prime := Nat.minFac_prime (by omega)
-  have square := Nat.minFac_sq_le_self (by omega : 0 < base+j) hn
-  have small : d ≤ 4096 := by
-    by_contra large
-    have high := Nat.pow_le_pow_left (by omega : 4097 ≤ d) 2
-    change d ^ 2 ≤ base+j at square
-    omega
-  have eq := factors d (prime_in_divisors hd small) (Nat.minFac_dvd _)
-  exact hn (eq.symm ▸ hd)
-
-def sound (base mask k : ℕ) : Prop :=
-  ∀ j, j < width → base+j ≤ 16777217 → mask.testBit j = true →
-    base+j ∈ primeWithPowers k
-
-theorem primeMask_sound (base : ℕ) : sound base (primeMask base) 0 := by
-  intro j hj hb h
-  exact ⟨base+j, 0, prime_of_bit hj hb h, by simp, by simp⟩
-
-theorem weaken {n k : ℕ} (h : n ∈ primeWithPowers k) :
-    n ∈ primeWithPowers (k+1) := by
-  obtain ⟨p, s, hp, hs, rfl⟩ := h
-  exact ⟨p, s, hp, by omega, rfl⟩
-
-theorem spread_sound {base mask k : ℕ} (h : sound base mask k) :
-    sound base (spread mask) (k+1) := by
-  have go (xs : List ℕ) (acc : ℕ) (ha : sound base acc (k+1)) :
-      sound base (xs.foldl (fun r a => r ||| (mask <<< (1 <<< a))) acc) (k+1) := by
-    induction xs generalizing acc with
-    | nil => exact ha
-    | cons a xs ih =>
-      apply ih
-      intro j hj hb bit
-      rw [Nat.testBit_or, Bool.or_eq_true] at bit
-      rcases bit with old | shifted
-      · exact ha j hj hb old
-      · rw [Nat.testBit_shiftLeft, Bool.and_eq_true, decide_eq_true_eq,
-          Nat.shiftLeft_eq, Nat.one_mul] at shifted
-        obtain ⟨le, remaining⟩ := shifted
-        have less := Nat.sub_le j (2^a)
-        obtain ⟨p,s,hp,hs,eq⟩ := h (j-2^a) (Nat.lt_of_le_of_lt less hj)
-          (Nat.le_trans (Nat.add_le_add_left less base) hb) remaining
-        refine ⟨p, a ::ₘ s, hp, ?_, ?_⟩
-        · simpa using Nat.add_le_add_right hs 1
-        · simp only [Multiset.map_cons, Multiset.sum_cons]
-          omega
-  exact go _ _ (fun j hj hb bit => weaken (h j hj hb bit))
-
-theorem escapees_sound {n : ℕ} (h : n ∈ escapees) : n ∈ primeWithPowers 2 := by
-  simp only [escapees, List.mem_cons, List.not_mem_nil, or_false] at h
-  rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact ⟨3337121, {5, 21}, by norm_num, by decide, by decide⟩
-  · exact ⟨6631271, {18}, by norm_num, by decide, by decide⟩
-  · exact ⟨4882963, {21}, by norm_num, by decide, by decide⟩
-  · exact ⟨7143067, {19}, by norm_num, by decide, by decide⟩
-  · exact ⟨7555897, {19}, by norm_num, by decide, by decide⟩
-  · exact ⟨7844047, {2, 18}, by norm_num, by decide, by decide⟩
-  · exact ⟨8131691, {18}, by norm_num, by decide, by decide⟩
-  · exact ⟨8210681, {18}, by norm_num, by decide, by decide⟩
-  · exact ⟨8523881, {1, 17}, by norm_num, by decide, by decide⟩
-  · exact ⟨1697407, {23}, by norm_num, by decide, by decide⟩
-  · exact ⟨2107327, {23}, by norm_num, by decide, by decide⟩
-  · exact ⟨10086487, {19}, by norm_num, by decide, by decide⟩
-  · exact ⟨10421141, {18}, by norm_num, by decide, by decide⟩
-  · exact ⟨10446277, {19}, by norm_num, by decide, by decide⟩
-  · exact ⟨10587097, {19}, by norm_num, by decide, by decide⟩
-  · exact ⟨11626721, {18}, by norm_num, by decide, by decide⟩
-  · exact ⟨10604653, {21}, by norm_num, by decide, by decide⟩
-  · exact ⟨12714967, {2, 18}, by norm_num, by decide, by decide⟩
-  · exact ⟨12993007, {19}, by norm_num, by decide, by decide⟩
-  · exact ⟨11948953, {21}, by norm_num, by decide, by decide⟩
-  · exact ⟨13001159, {20}, by norm_num, by decide, by decide⟩
-  · exact ⟨14346029, {3, 19}, by norm_num, by decide, by decide⟩
-  · exact ⟨11367071, {22}, by norm_num, by decide, by decide⟩
-  · exact ⟨14353663, {21}, by norm_num, by decide, by decide⟩
-
-theorem patches_sound (base : ℕ) : sound base (patches base) 2 := by
-  have go (xs : List ℕ) (known : ∀ n ∈ xs, n ∈ primeWithPowers 2)
-      (acc : ℕ) (ha : sound base acc 2) :
-      sound base (xs.foldl (fun m n => if base ≤ n ∧ n < base+width then
-        m ||| (1 <<< (n-base)) else m) acc) 2 := by
-    induction xs generalizing acc with
-    | nil => exact ha
-    | cons n xs ih =>
-      apply ih (fun q hq => known q (by simp [hq]))
-      dsimp only
-      split
-      · intro j hj hb bit
-        rw [Nat.testBit_or, Bool.or_eq_true] at bit
-        rcases bit with old | singleton
-        · exact ha j hj hb old
-        · have eq : (2^(n-base)).testBit j = true := by
-            simpa [Nat.shiftLeft_eq] using singleton
-          rw [Nat.testBit_two_pow, decide_eq_true_eq] at eq
-          have : base+j=n := by omega
-          exact this ▸ known n (by simp)
-      · exact ha
-  exact go escapees (fun _ hn => escapees_sound hn) 0 (by
-    intro j _ _ h
-    simp at h)
-
-theorem covered_sound {k j : ℕ} (hj : j < width) (hb : origin k+j ≤ 16777217)
-    (h : (cover k).testBit j = true) : origin k+j ∈ primeWithPowers 2 := by
-  rcases Bool.or_eq_true_iff.mp ((Nat.testBit_or ..) ▸ h) with hs | he
-  · exact spread_sound (spread_sound (primeMask_sound _)) j hj hb hs
-  · exact patches_sound _ j hj hb he
-
-theorem finite_two_of_blocks (checks : ∀ k < 128, check k = true) :
-    ∀ n : ℕ, Odd n → 1 < n → n ≤ 16777217 → n ∈ primeWithPowers 2 := by
-  intro n ⟨v,hv⟩ low high
-  let k := (n-3) / 131072
-  let t := (n-3) % 131072 / 2
-  have hk : k < 128 := by dsimp [k]; omega
-  have ht : t < 2 ^ 16 := by dsimp [t]; omega
-  have pos : origin k ≤ n := by
-    dsimp [origin, block, k]
-    omega
-  have jbound : n-origin k < width := by
-    dsimp [origin, block, k, width]
-    omega
-  have decomp : n-origin k = k*block+3-origin k + 2*t := by
-    dsimp [block, k, t, origin]
-    omega
-  have hit : (need k).testBit (n-origin k) = true := by
-    rw [need, Nat.testBit_shiftLeft, decomp]
-    simp [progression_hits 2 16 t ht]
-  have equal := congrArg (fun m : ℕ => m.testBit (n-origin k)) (beq_iff_eq.mp (checks k hk))
-  simp only [Nat.testBit_and, hit, Bool.true_and] at equal
-  have rep := covered_sound (k := k) jbound (by omega) equal
-  simpa only [Nat.add_sub_of_le pos] using rep
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1000000000 in
-theorem all_blocks (k : Nat) (hk : k < 128) : check k = true := by
-  iterate 128
-    cases k
-    · decide +kernel
-    rename_i k
+theorem R_lt (q k : ℕ) (hq : 1 ≤ q) : R q k < 2 ^ (q * k) := by
+  have h := R_mul q k
+  have : 2 ≤ 2 ^ q := by
+    calc 2 = 2 ^ 1 := by norm_num
+      _ ≤ 2 ^ q := Nat.pow_le_pow_right (by norm_num) hq
+  have h2 : R q k ≤ R q k * (2 ^ q - 1) := Nat.le_mul_of_pos_right _ (by omega)
   omega
 
-theorem finite_two : ∀ n : ℕ, Odd n → 1 < n → n ≤ 16777217 → n ∈ primeWithPowers 2 :=
-  finite_two_of_blocks all_blocks
+theorem testBit_R (q k j : ℕ) (hq : 1 ≤ q) (hj : j < k) : (R q k).testBit (q * j) = true := by
+  induction k with
+  | zero => omega
+  | succ k ih =>
+    simp only [R]
+    rcases Nat.lt_succ_iff_lt_or_eq.mp hj with h | h
+    · have : q * j < q * k := Nat.mul_lt_mul_of_pos_left h (by omega)
+      rw [Nat.testBit_two_pow_add_gt this]
+      exact ih h
+    · subst h
+      rw [Nat.testBit_two_pow_add_eq, Nat.testBit_eq_false_of_lt (R_lt q j hq)]
+      rfl
 
-theorem shifted_three {n : ℕ} (a : ℕ) (ho : Odd n) (hl : 1 < n) (hu : n ≤ 16777217) :
-    n + 2 ^ a ∈ primeWithPowers 3 := by
-  obtain ⟨p, s, hp, hs, rfl⟩ := finite_two n ho hl hu
-  refine ⟨p, a ::ₘ s, hp, ?_, ?_⟩
-  · simpa using Nat.add_le_add_right hs 1
-  · simp only [Multiset.map_cons, Multiset.sum_cons]
+theorem pat_bit (q i : ℕ) (hq3 : 3 ≤ q) (hq2 : q % 2 = 1) (hi : i < NO)
+    (hd : q ∣ 2 * i + 1) (hne : 2 * i + 1 ≠ q) : (pat q).testBit i = true := by
+  obtain ⟨t, ht⟩ := hd
+  have todd : t % 2 = 1 := by
+    by_contra h0
+    have : t = 2 * (t / 2) := by omega
+    rw [this] at ht
+    have : 2 * i + 1 = 2 * (q * (t / 2)) := by rw [ht]; ring
     omega
+  have tne : t ≠ 1 := by
+    rintro rfl
+    exact hne (by rw [ht, mul_one])
+  obtain ⟨u, rfl⟩ : ∃ u, t = 2 * u + 1 := ⟨t / 2, by omega⟩
+  have hu : 1 ≤ u := by omega
+  have h2 : 2 * i + 1 = 2 * (q * u) + q := by rw [ht]; ring
+  have hsub : q * (u - 1) = q * u - q := Nat.mul_sub_one q u
+  have hqu : q ≤ q * u := Nat.le_mul_of_pos_right q hu
+  unfold pat
+  rw [tb_shl, rep_eq q _ (by omega)]
+  have hc : (3 * q - 1) / 2 ≤ i := by omega
+  have hidx : i - (3 * q - 1) / 2 = q * (u - 1) := by omega
+  rw [hidx]
+  have hlt : u - 1 < NO / q := by
+    have : (u - 1 + 1) * q ≤ NO := by
+      rw [show u - 1 + 1 = u by omega, mul_comm]
+      omega
+    exact (Nat.le_div_iff_mul_le (by omega)).mpr this
+  simp only [hc, decide_true, Bool.true_and]
+  exact testBit_R q _ _ (by omega) hlt
 
-end OMA.OddTwoPowerBound
+theorem clr_bit (S q i : ℕ) (hq3 : 3 ≤ q) (hq2 : q % 2 = 1) (h : (clr S q).testBit i = true) :
+    S.testBit i = true ∧ (i < NO → q ∣ 2 * i + 1 → 2 * i + 1 = q) := by
+  unfold clr at h
+  rw [tb_land, tb_xor, mask_bit, Bool.and_eq_true] at h
+  refine ⟨h.1, fun hi hd => ?_⟩
+  by_contra hne
+  have hp := pat_bit q i hq3 hq2 hi hd hne
+  have h2 := h.2
+  rw [hp, decide_eq_true hi] at h2
+  exact absurd h2 (by decide)
 
-theorem OMA.solution : OMA.R_Erdos10_erdos_10_variants_granville_soundararajan_odd_R1_H1_R1.H1 :=
-  OMA.OddTwoPowerBound.finite_two
+theorem fold_bit (i : ℕ) : ∀ (l : List ℕ) (S : ℕ), (∀ q ∈ l, 3 ≤ q ∧ q % 2 = 1) →
+    (l.foldl clr S).testBit i = true →
+    S.testBit i = true ∧ (i < NO → ∀ q ∈ l, q ∣ 2 * i + 1 → 2 * i + 1 = q) := by
+  intro l
+  induction l with
+  | nil => intro S _ h; exact ⟨h, fun _ q hq => by simp at hq⟩
+  | cons q l ih =>
+    intro S hl h
+    rw [List.foldl_cons] at h
+    obtain ⟨h1, h2⟩ := ih (clr S q) (fun q' hq' => hl q' (List.mem_cons_of_mem q hq')) h
+    have hq := hl q List.mem_cons_self
+    obtain ⟨h3, h4⟩ := clr_bit S q i hq.1 hq.2 h1
+    refine ⟨h3, fun hi q' hq' hd => ?_⟩
+    rcases List.mem_cons.mp hq' with rfl | hq'
+    · exact h4 hi hd
+    · exact h2 hi q' hq' hd
+
+theorem S0_bit (i : ℕ) (h : S0.testBit i = true) : 1 ≤ i ∧ i < NO := by
+  unfold S0 at h
+  rw [tb_shl, mask_bit, Bool.and_eq_true] at h
+  have h1 := of_decide_eq_true h.1
+  have h2 := of_decide_eq_true h.2
+  unfold NO at h2 ⊢
+  omega
+
+theorem qs_mem (q : ℕ) (h : q ∈ qs) : 3 ≤ q ∧ q % 2 = 1 := by
+  unfold qs at h
+  rw [List.mem_filter] at h
+  have := of_decide_eq_true h.2
+  exact ⟨this.1, this.2.1⟩
+
+theorem SP_prime (i : ℕ) (h : SP.testBit i = true) : 1 ≤ i ∧ (2 * i + 1).Prime := by
+  obtain ⟨h1, h2⟩ := fold_bit i qs S0 qs_mem h
+  obtain ⟨hi1, hi2⟩ := S0_bit i h1
+  refine ⟨hi1, ?_⟩
+  by_contra hp
+  set m := 2 * i + 1 with hm
+  have hm2 : 2 ≤ m := by omega
+  have hmle : m ≤ 16777217 := by unfold NO at hi2; omega
+  have hr : (Nat.minFac m).Prime := Nat.minFac_prime (by omega)
+  have hrd : Nat.minFac m ∣ m := Nat.minFac_dvd m
+  have hlt : Nat.minFac m < m := (Nat.not_prime_iff_minFac_lt hm2).mp hp
+  have hsq : Nat.minFac m ^ 2 ≤ m := Nat.minFac_sq_le_self (by omega) hp
+  set r := Nat.minFac m with hrdef
+  have hr2 := hr.two_le
+  have hr4 : r ≤ 4096 := by nlinarith
+  have hodd : r % 2 = 1 := by
+    by_contra h0
+    have : 2 ∣ m := Nat.dvd_trans (Nat.dvd_of_mod_eq_zero (by omega)) hrd
+    omega
+  have h3 : r % 3 ≠ 0 ∨ r = 3 := by
+    by_cases h0 : r % 3 = 0
+    · right
+      rcases hr.eq_one_or_self_of_dvd 3 (Nat.dvd_of_mod_eq_zero h0) with h | h
+      · omega
+      · omega
+    · left; exact h0
+  have h5 : r % 5 ≠ 0 ∨ r = 5 := by
+    by_cases h0 : r % 5 = 0
+    · right
+      rcases hr.eq_one_or_self_of_dvd 5 (Nat.dvd_of_mod_eq_zero h0) with h | h
+      · omega
+      · omega
+    · left; exact h0
+  have hmem : r ∈ qs := by
+    unfold qs
+    rw [List.mem_filter, List.mem_range]
+    refine ⟨by omega, decide_eq_true ⟨by omega, hodd, h3, h5⟩⟩
+  have := h2 hi2 r hmem hrd
+  omega
+
+theorem cov_bit (S : ℕ) : ∀ (L : List (List ℕ)) (i : ℕ), (cov S L).testBit i = true →
+    ∃ l ∈ L, (l.map (2 ^ ·)).sum ≤ i ∧ S.testBit (i - (l.map (2 ^ ·)).sum) = true := by
+  intro L
+  induction L with
+  | nil => intro i h; simp [cov] at h
+  | cons l L ih =>
+    intro i h
+    simp only [cov] at h
+    rw [tb_lor, Bool.or_eq_true, tb_shl, Bool.and_eq_true] at h
+    rcases h with ⟨h1, h2⟩ | h
+    · exact ⟨l, List.mem_cons_self, of_decide_eq_true h1, h2⟩
+    · obtain ⟨l', hl', h3⟩ := ih i h
+      exact ⟨l', List.mem_cons_of_mem l hl', h3⟩
+
+theorem sum_succ (l : List ℕ) :
+    ((l.map (· + 1)).map (2 ^ ·)).sum = 2 * (l.map (2 ^ ·)).sum := by
+  induction l with
+  | nil => simp
+  | cons a l ih =>
+    simp only [List.map_cons, List.sum_cons] at ih ⊢
+    rw [ih, pow_succ]
+    ring
+
+theorem OM_bit (i : ℕ) (h1 : 1 ≤ i) (h2 : i < NO) : OM.testBit i = true := by
+  unfold OM
+  rw [tb_shl, mask_bit]
+  simp only [Bool.and_eq_true, decide_eq_true_eq]
+  omega
+
+end OMA.R_Erdos10_erdos_10_variants_granville_soundararajan_odd_R1_H1_R1.H1Proof
+
+open OMA.R_Erdos10_erdos_10_variants_granville_soundararajan_odd_R1_H1_R1.H1Proof in
+theorem OMA.solution : OMA.R_Erdos10_erdos_10_variants_granville_soundararajan_odd_R1_H1_R1.H1 := by
+  intro n hodd h1 h2
+  obtain ⟨i, rfl⟩ : ∃ i, n = 2 * i + 1 := by
+    obtain ⟨k, hk⟩ := hodd
+    exact ⟨k, by omega⟩
+  have hi1 : 1 ≤ i := by omega
+  have hi2 : i < NO := by unfold NO; omega
+  have hb : (cov SP LH).testBit i = true := by
+    have h := congrArg (fun x => x.testBit i) chk
+    simp only [tb_land, OM_bit i hi1 hi2, Bool.and_true] at h
+    exact h
+  obtain ⟨l, hl, hle, hS⟩ := cov_bit SP LH i hb
+  obtain ⟨-, hp⟩ := SP_prime _ hS
+  refine ⟨2 * (i - (l.map (2 ^ ·)).sum) + 1, ↑(l.map (· + 1)), hp, ?_, ?_⟩
+  · rw [Multiset.coe_card, List.length_map]
+    exact LH_len l hl
+  · rw [Multiset.map_coe, Multiset.sum_coe, sum_succ]
+    omega

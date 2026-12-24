@@ -42,22 +42,6 @@ private theorem cop_left {a b c : ℕ} (h : a ^ 2 + b ^ 2 = c ^ 2) (hab : Nat.Co
   have h2 : p ∣ b ^ 2 := (Nat.dvd_add_right (dvd_pow hpa two_ne_zero)).1 h1
   exact hp.one_lt.ne' (Nat.eq_one_of_dvd_coprimes hab hpa (hp.dvd_of_dvd_pow h2))
 
-private theorem cop_sum {a b c : ℕ} (h : a ^ 2 + b ^ 2 = c ^ 2) (hab : Nat.Coprime a b) :
-    Nat.Coprime (a + b) c := by
-  have hac := cop_left h hab
-  have hbc := cop_left (by rw [← h]; ring) hab.symm
-  refine Nat.coprime_of_dvd fun p hp hps hpc => ?_
-  have e : (a + b) ^ 2 = c ^ 2 + 2 * (a * b) := by rw [← h]; ring
-  have h1 : p ∣ c ^ 2 + 2 * (a * b) := e ▸ dvd_pow hps two_ne_zero
-  have h2 : p ∣ 2 * (a * b) := (Nat.dvd_add_right (dvd_pow hpc two_ne_zero)).1 h1
-  rcases (Nat.Prime.dvd_mul hp).1 h2 with h3 | h3
-  · have := (Nat.prime_dvd_prime_iff_eq hp Nat.prime_two).1 h3
-    subst this
-    exact not_two_dvd h hab hpc
-  · rcases (Nat.Prime.dvd_mul hp).1 h3 with h4 | h4
-    · exact hp.one_lt.ne' (Nat.eq_one_of_dvd_coprimes hac h4 hpc)
-    · exact hp.one_lt.ne' (Nat.eq_one_of_dvd_coprimes hbc h4 hpc)
-
 private theorem unit_of {m c : ℕ} (hm : Nat.Coprime m c) : IsUnit (m : ZMod (c ^ 2)) :=
   (ZMod.isUnit_iff_coprime _ _).2 (Nat.Coprime.pow_right 2 hm)
 

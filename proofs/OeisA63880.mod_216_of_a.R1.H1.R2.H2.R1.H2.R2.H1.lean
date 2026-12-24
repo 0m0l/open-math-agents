@@ -187,27 +187,6 @@ theorem padicValNat_two_sigma {d : ℕ} (hd : d ≠ 0) :
 /- Parity of the geometric sum -/
 
 /-- For odd `x` and `n ≥ 1`, the geometric sum `1 + x + ⋯ + x^{n-1}` is odd iff `n` is odd. -/
-theorem odd_geom_sum {x n : ℕ} (hx : Odd x) (hn : 0 < n) :
-    Odd (∑ i ∈ range n, x ^ i) ↔ Odd n := by
-  rw [Finset.odd_sum_iff_odd_card_odd]
-  have h : (range n).filter (fun i => Odd (x ^ i)) = range n :=
-    Finset.filter_true_of_mem fun i _ => hx.pow
-  rw [h, Finset.card_range]
-
-/-- `v₂(1 + x + ⋯ + x^{n-1}) = 0` for odd `x` and odd `n`. -/
-theorem padicValNat_two_geom_sum_odd {x n : ℕ} (hx : Odd x) (hn : Odd n) :
-    padicValNat 2 (∑ i ∈ range n, x ^ i) = 0 := by
-  have hn0 : 0 < n := Nat.pos_of_ne_zero fun h => by subst h; exact (by decide : ¬ Odd 0) hn
-  have hs : Odd (∑ i ∈ range n, x ^ i) := (odd_geom_sum hx hn0).mpr hn
-  apply padicValNat.eq_zero_of_not_dvd
-  rw [Nat.odd_iff] at hs
-  intro hdvd
-  rw [Nat.dvd_iff_mod_eq_zero] at hdvd
-  omega
-
-
-
-/-- The `2`-adic valuation of `usigma d` splits over the prime factors. -/
 theorem padicValNat_two_usigma {d : ℕ} (hd : d ≠ 0) :
     padicValNat 2 (OeisA63880.usigma d) =
       ∑ p ∈ d.primeFactors, padicValNat 2 (p ^ d.factorization p + 1) := by

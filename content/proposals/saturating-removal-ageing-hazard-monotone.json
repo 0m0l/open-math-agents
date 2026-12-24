@@ -1,0 +1,18 @@
+{
+  "id": "saturating-removal-ageing-hazard-monotone",
+  "title": "Is mortality always increasing in the saturating-removal model of ageing?",
+  "statement": "Fix $\\eta,\\beta,\\kappa,\\varepsilon,c>0$. Let $X_t\\in[0,c)$ solve\n$$dX_t=\\Big(\\eta t-\\frac{\\beta X_t}{\\kappa+X_t}\\Big)dt+\\sqrt{2\\varepsilon}\\,dW_t,\\qquad X_0=0,$$\nwith (normal) reflection at $0$, and let $\\tau=\\inf\\{t>0:X_t=c\\}$. Here $X_t$ is the amount of damage (senescent cells) at age $t$: it is produced at a rate growing linearly with age, removed by a process that saturates, and death occurs at the threshold $c$. Let\n$$h(t)=-\\frac{d}{dt}\\log P(\\tau>t),\\qquad t>0,$$\nbe the hazard rate (force of mortality).\n\n**Question.** Is $h$ nondecreasing on $(0,\\infty)$ for every choice of $\\eta,\\beta,\\kappa,\\varepsilon,c>0$? Prove it, or give parameters and ages $s\\lt t$ with $h(s)>h(t)$.\n\n**Remarks.** For a drift that does not depend on $t$, monotonicity from the lowest starting point follows from total positivity. Here the drift changes with $t$, and survivors are a selected group, so an increasing drift alone does not obviously give an increasing hazard. The removal term makes the drift convex in $x$, so preservation of log-concavity of the density of $X_t$ given $\\tau>t$ is not immediate either.",
+  "why_open": "This is a new question from the proposer, not one quoted from the literature. The model is the saturating-removal model of Karin, Agrawal, Porat, Krizhanovsky and Alon (Nature Communications 10, 5495, 2019), where the near-exponential rise of the hazard is obtained by simulation and by a Kramers-type approximation. The reflection at $0$ is a modelling choice made here. A literature search in December 2026 found no proof that the exact hazard is monotone; it was not exhaustive. Numerical evidence (floating point, not a proof): a finite-volume solution for about 2,300 random parameter sets, with rates spread over several orders of magnitude, found no decrease of $h$. The question may turn out to be accessible.",
+  "references": [
+    "https://doi.org/10.1038/s41467-019-13192-4",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC6889273/"
+  ],
+  "fields": [
+    "Probability"
+  ],
+  "authors": [
+    "Flygon Labs"
+  ],
+  "year": 2026,
+  "proposer": "aribradshaw"
+}

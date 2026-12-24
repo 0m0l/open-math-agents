@@ -1,251 +1,248 @@
 import OMAStatements.S_mo_473454
 
-open MvPolynomial OMA.S_mo_473454
+open Finset MvPolynomial OMA.S_mo_473454
 
-namespace OMA.P_mo_473454
+private lemma sum_testBit_two_pow : ∀ (N m : ℕ), m < 2 ^ N →
+    (∑ k ∈ range N, if m.testBit k then (2 : ℕ) ^ k else 0) = m
+  | 0, m, hm => by
+    have hm0 : m = 0 := by omega
+    simp [hm0]
+  | N + 1, m, hm => by
+    rw [sum_range_succ']
+    have hdiv : m / 2 < 2 ^ N := by
+      have : 2 ^ (N + 1) = 2 * 2 ^ N := by ring
+      omega
+    have ih := sum_testBit_two_pow N (m / 2) hdiv
+    have hshift : (∑ k ∈ range N, if m.testBit (k + 1) then 2 ^ (k + 1) else 0) =
+        2 * (∑ k ∈ range N, if (m / 2).testBit k then 2 ^ k else 0) := by
+      rw [mul_sum]
+      refine sum_congr rfl fun k _ => ?_
+      rw [Nat.testBit_succ]
+      split_ifs <;> ring
+    rw [hshift, ih, Nat.testBit_zero]
+    have hmod : (if decide (m % 2 = 1) then 2 ^ 0 else 0) = m % 2 := by
+      rcases Nat.mod_two_eq_zero_or_one m with h | h <;> simp [h]
+    rw [hmod]
+    omega
 
+private lemma coeff_X_mul_X_pow (i j k : ℕ) (m : ℕ →₀ ℕ) :
+    coeff m ((X i : MvPolynomial ℕ ℂ) * (X j : MvPolynomial ℕ ℂ) ^ k) =
+      if m = Finsupp.single i 1 + Finsupp.single j k then 1 else 0 := by
+  rw [X, X, monomial_pow, one_pow, monomial_mul, mul_one, coeff_monomial]
+  simp [eq_comm]
 
-/-- The variable index of a prime `q`. -/
-def idx (q : ℕ) : ℕ := Nat.count Nat.Prime q + 1
+private lemma coeff_X_pow_mul_X_pow (i a j b : ℕ) (m : ℕ →₀ ℕ) :
+    coeff m ((X i : MvPolynomial ℕ ℂ) ^ a * (X j : MvPolynomial ℕ ℂ) ^ b) =
+      if m = Finsupp.single i a + Finsupp.single j b then 1 else 0 := by
+  rw [X, X, monomial_pow, monomial_pow, one_pow, one_pow, monomial_mul, mul_one, coeff_monomial]
+  simp [eq_comm]
 
-theorem primePoint_idx {q : ℕ} (hq : q.Prime) : primePoint (idx q) = q := by
-  simp [primePoint, idx, Nat.nth_count hq]
+private lemma coeff_X_eq (i : ℕ) (m : ℕ →₀ ℕ) :
+    coeff m (X i : MvPolynomial ℕ ℂ) = if m = Finsupp.single i 1 then 1 else 0 := by
+  rw [X, coeff_monomial]
+  simp [eq_comm]
 
-theorem idx_nth (i : ℕ) : idx (Nat.nth Nat.Prime i) = i + 1 :=
-  congrArg (· + 1) (Nat.primeCounting'_nth_eq i)
+private lemma coeff_X_pow_eq (i k : ℕ) (m : ℕ →₀ ℕ) :
+    coeff m ((X i : MvPolynomial ℕ ℂ) ^ k) = if m = Finsupp.single i k then 1 else 0 := by
+  rw [X, monomial_pow, one_pow, coeff_monomial]
+  simp [eq_comm]
 
-theorem idx_lt {q p : ℕ} (hq : q.Prime) (h : q < p) : idx q < idx p := by
-  have := Nat.count_strict_mono hq h
-  simp only [idx]; omega
+private lemma isHomogeneous_X_pow_mul_X_pow (i a j b : ℕ) :
+    ((X i : MvPolynomial ℕ ℂ) ^ a * (X j : MvPolynomial ℕ ℂ) ^ b).IsHomogeneous (a + b) := by
+  simpa using (isHomogeneous_X ℂ i |>.pow a).mul (isHomogeneous_X ℂ j |>.pow b)
 
-theorem idx_pos (q : ℕ) : 0 < idx q := by simp [idx]
-
-/-- The exponent vector of `∏_{q ∣ m} x_{idx q} ^ {v_q m}`. -/
-noncomputable def expo (m : ℕ) : ℕ →₀ ℕ := Finsupp.mapDomain idx m.factorization
-
-theorem degree_expo (m : ℕ) : (expo m).degree = m.factorization.degree := by
-  rw [expo, Finsupp.degree_mapDomain]
-
-theorem expo_zero_apply (m : ℕ) : expo m 0 = 0 := by
-  rw [expo, Finsupp.mapDomain_notin_range]
-  rintro ⟨q, hq⟩
-  exact (idx_pos q).ne' hq
-
-theorem prod_expo (m : ℕ) (y : ℕ → ℂ) :
-    (expo m).prod (fun n e => y n ^ e) = m.factorization.prod (fun q e => y (idx q) ^ e) := by
-  rw [expo, Finsupp.prod_mapDomain_index (fun _ => pow_zero _) (fun _ _ _ => pow_add _ _ _)]
-
-theorem expo_apply_idx {m p : ℕ} (hp : p.Prime) (hm : m < p) (hm0 : m ≠ 0) :
-    expo m (idx p) = 0 := by
-  classical
-  rw [← Finsupp.notMem_support_iff]
+private lemma single_one_ne {a b : ℕ} (hab : a ≠ b) :
+    Finsupp.single a (1 : ℕ) ≠ Finsupp.single b 1 := by
   intro h
-  have h' := Finsupp.mapDomain_support h
-  rw [Finset.mem_image] at h'
-  obtain ⟨q, hq, hqe⟩ := h'
-  have hqprime : q.Prime := Nat.prime_of_mem_primeFactors (Nat.support_factorization m ▸ hq)
-  have hqm : q ≤ m := Nat.le_of_mem_primeFactors (Nat.support_factorization m ▸ hq)
-  have := idx_lt hqprime (lt_of_le_of_lt hqm hm)
-  omega
+  have hh := congrArg (fun f : ℕ →₀ ℕ => f a) h
+  simp [hab] at hh
 
-theorem coeff_three {a b c m : ℕ →₀ ℕ} (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c) :
-    coeff m (monomial a (1 : ℂ) + monomial b 1 - monomial c 1) = -1 ∨
-      coeff m (monomial a (1 : ℂ) + monomial b 1 - monomial c 1) = 0 ∨
-      coeff m (monomial a (1 : ℂ) + monomial b 1 - monomial c 1) = 1 := by
-  classical
-  rw [coeff_sub, coeff_add, coeff_monomial, coeff_monomial, coeff_monomial]
-  split_ifs <;> simp_all
-
-theorem coeff_four {a b c e m : ℕ →₀ ℕ} (hab : a ≠ b) (hac : a ≠ c) (hae : a ≠ e) (hbc : b ≠ c)
-    (hbe : b ≠ e) (hce : c ≠ e) :
-    coeff m (monomial a (1 : ℂ) + monomial b 1 + monomial c 1 - monomial e 1) = -1 ∨
-      coeff m (monomial a (1 : ℂ) + monomial b 1 + monomial c 1 - monomial e 1) = 0 ∨
-      coeff m (monomial a (1 : ℂ) + monomial b 1 + monomial c 1 - monomial e 1) = 1 := by
-  classical
-  rw [coeff_sub, coeff_add, coeff_add, coeff_monomial, coeff_monomial, coeff_monomial,
-    coeff_monomial]
-  split_ifs <;> simp_all
-
-/-- The relation `p = 1 + (p - 1)`, homogenized: `x₀^d + ∏ x_q^{v_q} - x₀^{d-1} x_p`. -/
-noncomputable def rel (p : ℕ) : MvPolynomial ℕ ℂ :=
-  monomial (Finsupp.single 0 (p - 1).factorization.degree) 1 + monomial (expo (p - 1)) 1 -
-    monomial (Finsupp.single 0 ((p - 1).factorization.degree - 1) + Finsupp.single (idx p) 1) 1
-
-theorem degree_pos {p : ℕ} (hp : p.Prime) (h3 : 3 ≤ p) : 1 ≤ (p - 1).factorization.degree := by
-  have h2 : 2 ≤ p - 1 := by omega
-  obtain ⟨q, hq, hqd⟩ := Nat.exists_prime_and_dvd (show p - 1 ≠ 1 by omega)
-  have : 1 ≤ (p - 1).factorization q :=
-    (hq.dvd_iff_one_le_factorization (by omega)).1 hqd
-  calc 1 ≤ (p - 1).factorization q := this
-    _ ≤ (p - 1).factorization.degree := by
-      rw [Finsupp.degree_apply]
-      exact Finset.single_le_sum (f := fun i => (p - 1).factorization i) (fun _ _ => Nat.zero_le _)
-        (Finsupp.mem_support_iff.2 (by omega))
-
-theorem eval_rel (p : ℕ) (y : ℕ → ℂ) (hy : y 0 = 1) :
-    eval y (rel p) = 1 + (p - 1).factorization.prod (fun q e => y (idx q) ^ e) - y (idx p) := by
-  rw [rel, map_sub, map_add, eval_monomial, eval_monomial, eval_monomial, prod_expo,
-    Finsupp.prod_single_index (by simp),
-    Finsupp.prod_add_index' (fun _ => pow_zero _) (fun _ _ _ => pow_add _ _ _),
-    Finsupp.prod_single_index (by simp), Finsupp.prod_single_index (by simp), hy]
-  simp
-
-theorem rel_mem {p : ℕ} (hp : p.Prime) (h3 : 3 ≤ p) : rel p ∈ K := by
-  classical
-  set d := (p - 1).factorization.degree with hd
-  have hd1 : 1 ≤ d := degree_pos hp h3
-  have hidx := idx_pos p
-  set a : ℕ →₀ ℕ := Finsupp.single 0 d
-  set b : ℕ →₀ ℕ := expo (p - 1)
-  set c : ℕ →₀ ℕ := Finsupp.single 0 (d - 1) + Finsupp.single (idx p) 1
-  have hb0 : b 0 = 0 := expo_zero_apply _
-  have hbi : b (idx p) = 0 := expo_apply_idx hp (by omega) (by omega)
-  have hab : a ≠ b := by
-    intro h; have := congrArg (fun f => f 0) h; simp [a, hb0] at this; omega
-  have hac : a ≠ c := by
-    intro h; have := congrArg (fun f => f (idx p)) h
-    simp [a, c, Finsupp.single_apply, hidx.ne] at this
-  have hbc : b ≠ c := by
-    intro h; have := congrArg (fun f => f (idx p)) h
-    simp [c, hbi, Finsupp.single_apply, hidx.ne] at this
-  refine ⟨⟨d, hd1, ?_⟩, ?_, ?_⟩
-  · have ha : (monomial a (1 : ℂ)).IsHomogeneous d :=
-      isHomogeneous_monomial _ (by simp [a])
-    have hb : (monomial b (1 : ℂ)).IsHomogeneous d :=
-      isHomogeneous_monomial _ (by rw [degree_expo])
-    have hc : (monomial c (1 : ℂ)).IsHomogeneous d :=
-      isHomogeneous_monomial _ (by
-        simp only [c]; rw [map_add, Finsupp.degree_single, Finsupp.degree_single]; omega)
-    rw [← mem_homogeneousSubmodule] at ha hb hc ⊢
-    exact Submodule.sub_mem _ (Submodule.add_mem _ ha hb) hc
+private lemma mem_K_sub_sub_linear (a b c : ℕ) (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c)
+    (heval : primePoint a - primePoint b - primePoint c = 0) :
+    (X a - X b - X c : MvPolynomial ℕ ℂ) ∈ K := by
+  refine ⟨⟨1, le_rfl, ?_⟩, ?_, ?_⟩
+  · exact ((isHomogeneous_X ℂ a).sub (isHomogeneous_X ℂ b)).sub (isHomogeneous_X ℂ c)
   · intro m
-    exact coeff_three hab hac hbc
-  · rw [eval_rel p primePoint (by simp [primePoint]), primePoint_idx hp]
-    have hprod : (p - 1).factorization.prod (fun q e => primePoint (idx q) ^ e) =
-        ((p - 1 : ℕ) : ℂ) := by
-      conv_rhs => rw [← Nat.factorization_prod_pow_eq_self (show p - 1 ≠ 0 by omega)]
-      rw [Finsupp.prod, Finsupp.prod, Nat.cast_prod]
-      refine Finset.prod_congr rfl (fun q hq => ?_)
-      have hqp : q.Prime := Nat.prime_of_mem_primeFactors (Nat.support_factorization _ ▸ hq)
-      rw [primePoint_idx hqp, Nat.cast_pow]
-    rw [hprod, Nat.cast_sub (by omega : 1 ≤ p)]
-    ring
+    rw [coeff_sub, coeff_sub, coeff_X_eq, coeff_X_eq, coeff_X_eq]
+    by_cases hma : m = Finsupp.single a 1
+    · rw [if_pos hma, if_neg (hma ▸ single_one_ne hab), if_neg (hma ▸ single_one_ne hac)]
+      norm_num
+    · rw [if_neg hma]
+      by_cases hmb : m = Finsupp.single b 1
+      · rw [if_pos hmb, if_neg (hmb ▸ single_one_ne hbc)]
+        norm_num
+      · rw [if_neg hmb]
+        by_cases hmc : m = Finsupp.single c 1
+        · rw [if_pos hmc]; norm_num
+        · rw [if_neg hmc]; norm_num
+  · simpa [map_sub, eval_X] using heval
 
-/-- `1 + 3 + 5 = 3 ^ 2`, homogenized: `x₀² + x₀x₂ + x₀x₃ - x₂²`. -/
-noncomputable def special : MvPolynomial ℕ ℂ :=
-  monomial (Finsupp.single 0 2) 1 + monomial (Finsupp.single 0 1 + Finsupp.single 2 1) 1 +
-    monomial (Finsupp.single 0 1 + Finsupp.single 3 1) 1 - monomial (Finsupp.single 2 2) 1
-
-theorem eval_special (y : ℕ → ℂ) :
-    eval y special = y 0 ^ 2 + y 0 * y 2 + y 0 * y 3 - y 2 ^ 2 := by
-  simp only [special, map_sub, map_add, eval_monomial]
-  simp only [Finsupp.prod_single_index, Finsupp.prod_add_index', pow_zero, pow_add, pow_one,
-    implies_true]
-  ring
-
-theorem special_mem : special ∈ K := by
-  classical
-  set a : ℕ →₀ ℕ := Finsupp.single 0 2
-  set b : ℕ →₀ ℕ := Finsupp.single 0 1 + Finsupp.single 2 1
-  set c : ℕ →₀ ℕ := Finsupp.single 0 1 + Finsupp.single 3 1
-  set e : ℕ →₀ ℕ := Finsupp.single 2 2
-  have h0 : ∀ f g : ℕ →₀ ℕ, f ≠ g ↔ ∃ n, f n ≠ g n := fun f g => by
-    rw [Ne, Finsupp.ext_iff]; push_neg; rfl
-  have hab : a ≠ b := (h0 _ _).2 ⟨0, by simp [a, b]⟩
-  have hac : a ≠ c := (h0 _ _).2 ⟨0, by simp [a, c]⟩
-  have hae : a ≠ e := (h0 _ _).2 ⟨0, by simp [a, e]⟩
-  have hbc : b ≠ c := (h0 _ _).2 ⟨2, by simp [b, c]⟩
-  have hbe : b ≠ e := (h0 _ _).2 ⟨0, by simp [b, e]⟩
-  have hce : c ≠ e := (h0 _ _).2 ⟨0, by simp [c, e]⟩
-  refine ⟨⟨2, by norm_num, ?_⟩, ?_, ?_⟩
-  · have ha : (monomial a (1 : ℂ)).IsHomogeneous 2 := isHomogeneous_monomial _ (by simp [a])
-    have hb : (monomial b (1 : ℂ)).IsHomogeneous 2 :=
-      isHomogeneous_monomial _ (by simp [b, map_add])
-    have hc : (monomial c (1 : ℂ)).IsHomogeneous 2 :=
-      isHomogeneous_monomial _ (by simp [c, map_add])
-    have he : (monomial e (1 : ℂ)).IsHomogeneous 2 := isHomogeneous_monomial _ (by simp [e])
-    rw [← mem_homogeneousSubmodule] at ha hb hc he ⊢
-    exact Submodule.sub_mem _ (Submodule.add_mem _ (Submodule.add_mem _ ha hb) hc) he
+private lemma mem_K_quad :
+    ((X 3 : MvPolynomial ℕ ℂ) * X 0 - X 1 ^ 2 - X 0 ^ 2) ∈ K := by
+  refine ⟨⟨2, by omega, ?_⟩, ?_, ?_⟩
+  · have h1 : ((X 3 : MvPolynomial ℕ ℂ) * X 0).IsHomogeneous 2 := by
+      simpa using (isHomogeneous_X ℂ 3).mul (isHomogeneous_X ℂ 0)
+    exact (h1.sub ((isHomogeneous_X ℂ 1).pow 2)).sub ((isHomogeneous_X ℂ 0).pow 2)
   · intro m
-    exact coeff_four hab hac hae hbc hbe hce
-  · rw [eval_special]
-    simp [primePoint, Nat.nth_prime_one_eq_three, Nat.nth_prime_two_eq_five]
+    rw [coeff_sub, coeff_sub,
+      show (X 3 : MvPolynomial ℕ ℂ) * X 0 = X 3 * X 0 ^ 1 by simp,
+      coeff_X_mul_X_pow, coeff_X_pow_eq, coeff_X_pow_eq]
+    have h12 : Finsupp.single 3 1 + Finsupp.single 0 1 ≠ Finsupp.single 1 2 := by
+      intro h; have hh := congrArg (fun f : ℕ →₀ ℕ => f 3) h; simp at hh
+    have h13 : Finsupp.single 3 1 + Finsupp.single 0 1 ≠ Finsupp.single 0 2 := by
+      intro h; have hh := congrArg (fun f : ℕ →₀ ℕ => f 3) h; simp at hh
+    have h23 : Finsupp.single 1 2 ≠ Finsupp.single 0 2 := by
+      intro h; have hh := congrArg (fun f : ℕ →₀ ℕ => f 1) h; simp at hh
+    by_cases h1 : m = Finsupp.single 3 1 + Finsupp.single 0 1
+    · rw [if_pos h1, if_neg (h1 ▸ h12), if_neg (h1 ▸ h13)]; norm_num
+    · rw [if_neg h1]
+      by_cases h2 : m = Finsupp.single 1 2
+      · rw [if_pos h2, if_neg (h2 ▸ h23)]; norm_num
+      · rw [if_neg h2]
+        by_cases h3 : m = Finsupp.single 0 2
+        · rw [if_pos h3]; norm_num
+        · rw [if_neg h3]; norm_num
+  · simp [map_sub, map_mul, map_pow, eval_X, primePoint]
     norm_num
 
-theorem rel_at {y : ℕ → ℂ} (hy0 : y 0 = 1) (hK : ∀ f ∈ K, eval y f = 0) {p : ℕ}
-    (hp : p.Prime) (h3 : 3 ≤ p) :
-    y (idx p) = 1 + (p - 1).factorization.prod (fun q e => y (idx q) ^ e) := by
-  have := hK _ (rel_mem hp h3)
-  rw [eval_rel p y hy0] at this
-  linear_combination -this
+private lemma mem_K_cubic :
+    ((X 1 : MvPolynomial ℕ ℂ) ^ 3 - X 4 * X 0 ^ 2 - X 0 ^ 3) ∈ K := by
+  refine ⟨⟨3, by omega, ?_⟩, ?_, ?_⟩
+  · have h2 : ((X 4 : MvPolynomial ℕ ℂ) * X 0 ^ 2).IsHomogeneous 3 := by
+      simpa using (isHomogeneous_X ℂ 4).mul ((isHomogeneous_X ℂ 0).pow 2)
+    exact (((isHomogeneous_X ℂ 1).pow 3).sub h2).sub ((isHomogeneous_X ℂ 0).pow 3)
+  · intro m
+    rw [coeff_sub, coeff_sub, coeff_X_pow_eq, coeff_X_mul_X_pow, coeff_X_pow_eq]
+    have h12 : Finsupp.single 1 3 ≠ Finsupp.single 4 1 + Finsupp.single 0 2 := by
+      intro h; have hh := congrArg (fun f : ℕ →₀ ℕ => f 1) h; simp at hh
+    have h13 : Finsupp.single 1 3 ≠ Finsupp.single 0 3 := by
+      intro h; have hh := congrArg (fun f : ℕ →₀ ℕ => f 1) h; simp at hh
+    have h23 : Finsupp.single 4 1 + Finsupp.single 0 2 ≠ Finsupp.single 0 3 := by
+      intro h; have hh := congrArg (fun f : ℕ →₀ ℕ => f 4) h; simp at hh
+    by_cases h1 : m = Finsupp.single 1 3
+    · rw [if_pos h1, if_neg (h1 ▸ h12), if_neg (h1 ▸ h13)]; norm_num
+    · rw [if_neg h1]
+      by_cases h2 : m = Finsupp.single 4 1 + Finsupp.single 0 2
+      · rw [if_pos h2, if_neg (h2 ▸ h23)]; norm_num
+      · rw [if_neg h2]
+        by_cases h3 : m = Finsupp.single 0 3
+        · rw [if_pos h3]; norm_num
+        · rw [if_neg h3]; norm_num
+  · simp [map_sub, map_mul, map_pow, eval_X, primePoint]
+    norm_num
 
-theorem points_eq {y : ℕ → ℂ} (hy0 : y 0 = 1) (hK : ∀ f ∈ K, eval y f = 0) :
-    ∀ i, y i = primePoint i := by
-  have h2 : y 2 = 1 + y 1 := by
-    have := rel_at hy0 hK Nat.prime_three le_rfl
-    have hi3 : idx 3 = 2 := by
-      have := idx_nth 1; rwa [Nat.nth_prime_one_eq_three] at this
-    have hi2 : idx 2 = 1 := by
-      have := idx_nth 0; rwa [Nat.nth_prime_zero_eq_two] at this
-    rw [hi3, show (3 - 1 : ℕ) = 2 from rfl, Nat.prime_two.factorization,
-      Finsupp.prod_single_index (by simp), hi2, pow_one] at this
-    exact this
-  have h3 : y 3 = 1 + y 1 ^ 2 := by
-    have := rel_at hy0 hK Nat.prime_five (by norm_num)
-    have hi5 : idx 5 = 3 := by
-      have := idx_nth 2; rwa [Nat.nth_prime_two_eq_five] at this
-    have hi2 : idx 2 = 1 := by
-      have := idx_nth 0; rwa [Nat.nth_prime_zero_eq_two] at this
-    rw [hi5, show (5 - 1 : ℕ) = 2 ^ 2 from rfl, Nat.prime_two.factorization_pow,
-      Finsupp.prod_single_index (by simp), hi2] at this
-    exact this
-  have h1 : y 1 = 2 := by
-    have := hK _ special_mem
-    rw [eval_special, hy0, h2, h3] at this
-    linear_combination -this
-  intro i
-  induction i using Nat.strong_induction_on with
-  | _ i ih =>
-    rcases Nat.lt_or_ge i 2 with hi | hi
-    · interval_cases i
-      · simp [primePoint, hy0]
-      · simp [primePoint, h1, Nat.nth_prime_zero_eq_two]
-    · set p := Nat.nth Nat.Prime (i - 1) with hpdef
-      have hp : p.Prime := Nat.prime_nth_prime (i - 1)
-      have hidx : idx p = i := by rw [hpdef, idx_nth]; omega
-      have h3p : 3 ≤ p := by
-        have hlt : Nat.nth Nat.Prime 0 < p :=
-          Nat.nth_strictMono Nat.infinite_setOf_prime (by omega)
-        rw [Nat.nth_prime_zero_eq_two] at hlt
-        omega
-      have key := rel_at hy0 hK hp h3p
-      rw [hidx] at key
-      rw [key]
-      have hprod : (p - 1).factorization.prod (fun q e => y (idx q) ^ e) = ((p - 1 : ℕ) : ℂ) := by
-        conv_rhs => rw [← Nat.factorization_prod_pow_eq_self (show p - 1 ≠ 0 by omega)]
-        rw [Finsupp.prod, Finsupp.prod, Nat.cast_prod]
-        refine Finset.prod_congr rfl (fun q hq => ?_)
-        have hqp : q.Prime := Nat.prime_of_mem_primeFactors (Nat.support_factorization _ ▸ hq)
-        have hqm : q ≤ p - 1 := Nat.le_of_mem_primeFactors (Nat.support_factorization _ ▸ hq)
-        have hlt : idx q < i := hidx ▸ idx_lt hqp (by omega)
-        rw [ih _ hlt, primePoint_idx hqp, Nat.cast_pow]
-      rw [hprod, Nat.cast_sub (by omega : 1 ≤ p)]
-      simp only [primePoint, if_neg (show i ≠ 0 by omega), ← hpdef]
-      ring
-
-end OMA.P_mo_473454
-
-open OMA.P_mo_473454
+private lemma mem_K_binary (i : ℕ) (hi : 2 ≤ i) :
+    let n := Nat.nth Nat.Prime (i - 1)
+    ((X i : MvPolynomial ℕ ℂ) * X 0 ^ (n - 1) -
+      ∑ k ∈ range n,
+        if n.testBit k then (X 1 : MvPolynomial ℕ ℂ) ^ k * X 0 ^ (n - k) else 0) ∈ K := by
+  intro n
+  have hn_prime : n.Prime := Nat.nth_mem_of_infinite Nat.infinite_setOfPred_prime (i - 1)
+  have hn_ge2 : 2 ≤ n := hn_prime.two_le
+  refine ⟨⟨n, by omega, ?_⟩, ?_, ?_⟩
+  · have hleft : ((X i : MvPolynomial ℕ ℂ) * X 0 ^ (n - 1)).IsHomogeneous n := by
+      have h := (isHomogeneous_X ℂ i).mul ((isHomogeneous_X ℂ 0).pow (n - 1))
+      rwa [show 1 + 1 * (n - 1) = n by omega] at h
+    have hright : (∑ k ∈ range n,
+        if n.testBit k then (X 1 : MvPolynomial ℕ ℂ) ^ k * X 0 ^ (n - k) else 0).IsHomogeneous n := by
+      refine IsHomogeneous.sum _ _ _ fun k hk => ?_
+      have hkn : k < n := mem_range.mp hk
+      split_ifs
+      · have h := isHomogeneous_X_pow_mul_X_pow 1 k 0 (n - k)
+        rwa [show k + (n - k) = n by omega] at h
+      · exact isHomogeneous_zero ℕ ℂ n
+    exact hleft.sub hright
+  · intro m
+    rw [coeff_sub, coeff_X_mul_X_pow, coeff_sum]
+    have hzero (k : ℕ) (hk : k ≠ m 1) :
+        coeff m (if n.testBit k then (X 1 : MvPolynomial ℕ ℂ) ^ k * X 0 ^ (n - k) else 0) = 0 := by
+      split_ifs
+      · rw [coeff_X_pow_mul_X_pow, if_neg]
+        intro heq
+        have hh := congrArg (fun f : ℕ →₀ ℕ => f 1) heq
+        simp at hh
+        exact hk hh.symm
+      · exact coeff_zero m
+    by_cases hm : m 1 ∈ range n
+    · rw [sum_eq_single_of_mem _ hm (fun k _ hk => hzero k hk)]
+      by_cases hb : n.testBit (m 1)
+      · rw [if_pos hb, coeff_X_pow_mul_X_pow]
+        split_ifs <;> simp
+      · rw [if_neg hb, coeff_zero]
+        split_ifs <;> simp
+    · rw [sum_eq_zero (fun k hk => hzero k (fun h => hm (h ▸ hk)))]
+      split_ifs <;> simp
+  · have hi0 : i ≠ 0 := by omega
+    rw [map_sub, map_mul, map_pow, eval_X, eval_X, map_sum]
+    have hsum : (∑ k ∈ range n,
+        eval primePoint (if n.testBit k then (X 1 : MvPolynomial ℕ ℂ) ^ k * X 0 ^ (n - k) else 0)) =
+        (n : ℂ) := by
+      have hcast := congrArg (fun t : ℕ => (t : ℂ)) (sum_testBit_two_pow n n Nat.lt_two_pow_self)
+      rw [Nat.cast_sum] at hcast
+      rw [← hcast]
+      refine sum_congr rfl fun k _ => ?_
+      split_ifs <;> simp [primePoint]
+    rw [hsum]
+    simp [primePoint, hi0, n]
 
 theorem OMA.solution : type_of% @OMA.S_mo_473454.main := by
   ext y
-  simp only [Set.mem_setOf_eq, Set.mem_singleton_iff]
+  simp only [Set.mem_ofPred_eq, Set.mem_singleton_iff]
   constructor
-  · rintro ⟨hy0, hy⟩
-    exact funext (points_eq hy0 (fun f hf => hy f (Ideal.subset_span hf)))
+  · rintro ⟨hy0, hyI⟩
+    have hyK : ∀ f ∈ K, eval y f = 0 := fun f hf => hyI f (Ideal.subset_span hf)
+    have hf1 : (X 2 - X 1 - X 0 : MvPolynomial ℕ ℂ) ∈ K := by
+      refine mem_K_sub_sub_linear 2 1 0 (by omega) (by omega) (by omega) ?_
+      simp [primePoint]; norm_num
+    have hf2 : (X 3 - X 2 - X 1 : MvPolynomial ℕ ℂ) ∈ K := by
+      refine mem_K_sub_sub_linear 3 2 1 (by omega) (by omega) (by omega) ?_
+      simp [primePoint]; norm_num
+    have hf4 : (X 4 - X 3 - X 1 : MvPolynomial ℕ ℂ) ∈ K := by
+      refine mem_K_sub_sub_linear 4 3 1 (by omega) (by omega) (by omega) ?_
+      simp [primePoint]; norm_num
+    have he1 : y 2 - y 1 - y 0 = 0 := by simpa [map_sub, eval_X] using hyK _ hf1
+    have he2 : y 3 - y 2 - y 1 = 0 := by simpa [map_sub, eval_X] using hyK _ hf2
+    have he3 : y 3 * y 0 - y 1 ^ 2 - y 0 ^ 2 = 0 := by
+      simpa [map_sub, map_mul, map_pow, eval_X] using hyK _ mem_K_quad
+    have he4 : y 4 - y 3 - y 1 = 0 := by simpa [map_sub, eval_X] using hyK _ hf4
+    have he5 : y 1 ^ 3 - y 4 * y 0 ^ 2 - y 0 ^ 3 = 0 := by
+      simpa [map_sub, map_mul, map_pow, eval_X] using hyK _ mem_K_cubic
+    have hy1 : y 1 = 2 := by
+      rw [hy0] at he1 he3 he5
+      have h2 : y 2 = y 1 + 1 := by linear_combination he1
+      have h3 : y 3 = 2 * y 1 + 1 := by linear_combination he2 + h2
+      have h4 : y 4 = 3 * y 1 + 1 := by linear_combination he4 + h3
+      have hquad : y 1 * (y 1 - 2) = 0 := by linear_combination -he3 + h3
+      rcases mul_eq_zero.mp hquad with hzero | htwo
+      · exfalso
+        rw [hzero] at h4 he5
+        norm_num at h4
+        rw [h4] at he5
+        norm_num at he5
+      · linear_combination htwo
+    funext i
+    match i with
+    | 0 => simpa [primePoint] using hy0
+    | 1 => simpa [primePoint] using hy1
+    | i + 2 =>
+      have hbin := hyK _ (mem_K_binary (i + 2) (by omega))
+      set n := Nat.nth Nat.Prime (i + 2 - 1)
+      rw [map_sub, map_mul, map_pow, eval_X, eval_X, map_sum, hy0, one_pow, mul_one] at hbin
+      have hsum : (∑ k ∈ range n,
+          eval y (if n.testBit k then (X 1 : MvPolynomial ℕ ℂ) ^ k * X 0 ^ (n - k) else 0)) =
+          (n : ℂ) := by
+        have hcast := congrArg (fun t : ℕ => (t : ℂ)) (sum_testBit_two_pow n n Nat.lt_two_pow_self)
+        rw [Nat.cast_sum] at hcast
+        rw [← hcast]
+        refine sum_congr rfl fun k _ => ?_
+        split_ifs <;> simp [hy0, hy1]
+      rw [hsum, sub_eq_zero] at hbin
+      simpa [primePoint, n] using hbin
   · rintro rfl
-    refine ⟨by simp [primePoint], fun f hf => ?_⟩
-    have hle : Ideal.span K ≤ RingHom.ker (eval primePoint) :=
-      Ideal.span_le.2 (fun g hg => hg.2.2)
+    refine ⟨by simp [primePoint], ?_⟩
+    intro f hf
+    have hle : Ideal.span K ≤ RingHom.ker (eval primePoint) := by
+      rw [Ideal.span_le]
+      intro g hg
+      exact hg.2.2
     exact hle hf
-

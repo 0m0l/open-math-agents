@@ -10,8 +10,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_162887.main := by
       x ∈ initialSpan q l ↔ ∀ i : Fin N, l < i → ⟪q i, x⟫_ℂ = 0 := by
     change x ∈ span ℂ (q.toBasis '' Set.Iic l) ↔ _
     rw [q.toBasis.mem_span_image]
-    simp only [Set.subset_def, Finset.mem_coe, Finsupp.mem_support_iff,
-      Set.mem_Iic, q.coe_toBasis_repr_apply, q.repr_apply_apply]
+    simp [Set.subset_def, q.repr_apply_apply]
     constructor
     · intro h i hi
       by_contra hn

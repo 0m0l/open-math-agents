@@ -1,6 +1,9 @@
 import OMAStatements.S_mo_371851
 import Mathlib
 
+-- Source: https://mathoverflow.net/questions/371851
+-- Credit: @max-otc (statement), @CydeWeys (#69146), jvvk (https://mathoverflow.net/a/515991).
+
 /-!
 Proof that for every `k ≥ 1` with `k ≠ 3`, there exists a finite simple graph `G` on `Fin n`
 whose maximum number of simple paths between distinct vertices is `k`:
@@ -35,26 +38,14 @@ private def dfsCount {n : ℕ} (adj : Fin n → Fin n → Bool) : ℕ → ℕ �
           dfsCount adj rem (vis ||| (1 <<< w.1)) w v
         else 0).sum
 
-private def dfsCountMust {n : ℕ} (adj : Fin n → Fin n → Bool) (must : Fin n) :
-    ℕ → ℕ → Fin n → Fin n → ℕ
-  | 0, _, _, _ => 0
-  | rem + 1, vis, u, v =>
-      if u = v then 0
-      else ((List.finRange n).map fun w =>
-        if adj u w && !(vis.testBit w.1) then
-          if w = must then
-            dfsCount adj rem (vis ||| (1 <<< w.1)) w v
-          else
-            dfsCountMust adj must rem (vis ||| (1 <<< w.1)) w v
-        else 0).sum
+/-- Count paths visiting `must` after the start by excluding it in a second run. -/
+private def dfsCountMust {n : ℕ} (adj : Fin n → Fin n → Bool) (must : Fin n)
+    (rem vis : ℕ) (u v : Fin n) : ℕ :=
+  dfsCount adj rem vis u v - dfsCount adj rem (vis ||| (1 <<< must.1)) u v
 
 private def pathAvoiding {n : ℕ} (G : SimpleGraph (Fin n)) (vis : ℕ) (u v : Fin n) :
     Set (G.Walk u v) :=
   {w | w.IsPath ∧ ∀ x ∈ w.support.tail, vis.testBit x.1 = false}
-
-private def pathAvoidingMust {n : ℕ} (G : SimpleGraph (Fin n)) (vis : ℕ) (must u v : Fin n) :
-    Set (G.Walk u v) :=
-  {w | w.IsPath ∧ (∀ x ∈ w.support.tail, vis.testBit x.1 = false) ∧ must ∈ w.support.tail}
 
 private lemma testBit_one_shiftLeft_self {i : ℕ} : (1 <<< i).testBit i = true := by
   simp [Nat.testBit_shiftLeft]
@@ -249,245 +240,66 @@ private lemma pathAvoiding_finite_and_ncard {n : ℕ} (G : SimpleGraph (Fin n)) 
         by_cases hadj : G.Adj u w <;> by_cases hvis : vis.testBit w.1 = false <;>
           simp [hadj, hvis]
 
-private lemma pathAvoidingMust_eq_sigma {n : ℕ} (G : SimpleGraph (Fin n)) [DecidableRel G.Adj]
-    (vis : ℕ) (must u v : Fin n) (hu : vis.testBit u.1 = true) (huv : u ≠ v) :
-    Nonempty (pathAvoidingMust G vis must u v ≃
-      (Σ y : {y : Fin n // G.Adj u y ∧ vis.testBit y.1 = false},
-        {w : G.Walk y.1 v | w ∈ pathAvoiding G (vis ||| (1 <<< y.1.1)) y.1 v ∧
-          (y.1 = must ∨ must ∈ w.support.tail)})) := by
-  refine ⟨⟨?toFun, ?invFun, ?left_inv, ?right_inv⟩⟩
-  · rintro ⟨w, hw_path, hw_vis, hw_must⟩
-    match w with
-    | .nil => exact False.elim (huv rfl)
-    | @SimpleGraph.Walk.cons _ _ _ y _ hadj w' =>
-        have hy_vis : vis.testBit y.1 = false := hw_vis y (by simp)
-        have hw'_path : w'.IsPath := SimpleGraph.Walk.IsPath.of_cons hw_path
-        have hw'_vis : ∀ x ∈ w'.support.tail, (vis ||| (1 <<< y.1)).testBit x.1 = false := by
-          intro x hx
-          have hx_mem : x ∈ (SimpleGraph.Walk.cons hadj w').support.tail := by
-            rw [SimpleGraph.Walk.support_cons, List.tail_cons, ← SimpleGraph.Walk.cons_tail_support w']
-            exact List.mem_cons_of_mem y hx
-          have hxy : x ≠ y := by
-            intro hxeq
-            subst hxeq
-            have hnd := hw'_path.support_nodup
-            rw [← SimpleGraph.Walk.cons_tail_support w'] at hnd
-            exact (List.nodup_cons.mp hnd).1 hx
-          rw [testBit_or_of_ne (Fin.val_ne_of_ne hxy)]
-          exact hw_vis x hx_mem
-        have hcond : y = must ∨ must ∈ w'.support.tail := by
-          rw [SimpleGraph.Walk.support_cons, List.tail_cons,
-            ← SimpleGraph.Walk.cons_tail_support w', List.mem_cons] at hw_must
-          rcases hw_must with rfl | hmem
-          · exact Or.inl rfl
-          · exact Or.inr hmem
-        exact ⟨⟨y, hadj, hy_vis⟩, w', ⟨hw'_path, hw'_vis⟩, hcond⟩
-  · rintro ⟨⟨y, hadj, hy_vis⟩, w', ⟨hw'_path, hw'_vis⟩, hcond⟩
-    refine ⟨SimpleGraph.Walk.cons hadj w', ?_, ?_, ?_⟩
-    · rw [SimpleGraph.Walk.isPath_def, SimpleGraph.Walk.support_cons, List.nodup_cons]
-      refine ⟨?_, hw'_path.support_nodup⟩
-      intro hu_mem
-      rw [← SimpleGraph.Walk.cons_tail_support w', List.mem_cons] at hu_mem
-      rcases hu_mem with rfl | htail
-      · exact G.ne_of_adj hadj rfl
-      · have := hw'_vis u htail
-        rw [testBit_or_of_ne (Fin.val_ne_of_ne hadj.ne), hu] at this
-        contradiction
-    · intro x hx
-      rw [SimpleGraph.Walk.support_cons, List.tail_cons,
-        ← SimpleGraph.Walk.cons_tail_support w', List.mem_cons] at hx
-      rcases hx with rfl | htail
-      · exact hy_vis
-      · have := hw'_vis x htail
-        by_cases hxy : x = y
-        · subst hxy; exact hy_vis
-        · rwa [testBit_or_of_ne (Fin.val_ne_of_ne hxy)] at this
-    · rw [SimpleGraph.Walk.support_cons, List.tail_cons,
-        ← SimpleGraph.Walk.cons_tail_support w', List.mem_cons]
-      rcases hcond with rfl | hmem
-      · exact Or.inl rfl
-      · exact Or.inr hmem
-  · rintro ⟨w, hw_path, hw_vis, hw_must⟩
-    cases w with
-    | nil => exact False.elim (huv rfl)
-    | cons hadj w' => rfl
-  · rintro ⟨⟨y, hadj, hy_vis⟩, w', ⟨hw'_path, hw'_vis⟩, hcond⟩
-    rfl
+private lemma card_unvisited (n vis : ℕ) :
+    (Finset.univ.filter fun x : Fin n => vis.testBit x.1 = false).card ≤ n :=
+  (Finset.card_filter_le Finset.univ (fun x : Fin n => vis.testBit x.1 = false)).trans_eq
+    (Finset.card_fin n)
 
-private lemma pathAvoidingMust_finite_and_ncard {n : ℕ} (G : SimpleGraph (Fin n)) [DecidableRel G.Adj]
-    (must : Fin n) :
-    ∀ (rem vis : ℕ) (u v : Fin n),
-      vis.testBit u.1 = true →
-      (Finset.univ.filter fun x : Fin n => vis.testBit x.1 = false).card ≤ rem →
-      (pathAvoidingMust G vis must u v).Finite ∧
-        Set.ncard (pathAvoidingMust G vis must u v) =
-          dfsCountMust (fun x y => decide (G.Adj x y)) must rem vis u v := by
-  intro rem
-  induction rem with
-  | zero =>
-      intro vis u v hu hcard
-      have hempty_filt : (Finset.univ.filter fun x : Fin n => vis.testBit x.1 = false) = ∅ :=
-        Finset.card_eq_zero.mp (Nat.eq_zero_of_le_zero hcard)
-      have hall_true : ∀ x : Fin n, vis.testBit x.1 = true := by
-        intro x
-        by_contra hfalse
-        have hx : x ∈ Finset.univ.filter (fun x : Fin n => vis.testBit x.1 = false) := by
-          simp [Bool.eq_false_iff.mpr hfalse]
-        rw [hempty_filt] at hx
-        simp at hx
-      have hset : pathAvoidingMust G vis must u v = ∅ := by
-        ext w
-        simp only [pathAvoidingMust, Set.mem_ofPred, Set.mem_empty_iff_false, iff_false, not_and]
-        intro _ hvis hmust
-        have := hvis must hmust
-        rw [hall_true must] at this
-        contradiction
-      rw [hset]
-      refine ⟨Set.finite_empty, ?_⟩
-      simp [dfsCountMust]
-  | succ rem ih =>
-      intro vis u v hu hcard
-      by_cases huv : u = v
-      · subst huv
-        have hset : pathAvoidingMust G vis must u u = ∅ := by
-          ext w
-          simp only [pathAvoidingMust, Set.mem_ofPred, Set.mem_empty_iff_false, iff_false, not_and]
-          intro hw _ hmust
-          cases w with
-          | nil => simp at hmust
-          | cons _ _ => exact False.elim (by cases (SimpleGraph.Walk.isPath_iff_nil.mp hw))
-        rw [hset]
-        refine ⟨Set.finite_empty, ?_⟩
-        simp [dfsCountMust]
-      · obtain ⟨e⟩ := pathAvoidingMust_eq_sigma G vis must u v hu huv
-        have hih_y : ∀ y : {y : Fin n // G.Adj u y ∧ vis.testBit y.1 = false},
-            (if y.1 = must then
-              (pathAvoiding G (vis ||| (1 <<< y.1.1)) y.1 v).Finite ∧
-                Set.ncard (pathAvoiding G (vis ||| (1 <<< y.1.1)) y.1 v) =
-                  dfsCount (fun x y => decide (G.Adj x y)) rem (vis ||| (1 <<< y.1.1)) y.1 v
-            else
-              (pathAvoidingMust G (vis ||| (1 <<< y.1.1)) must y.1 v).Finite ∧
-                Set.ncard (pathAvoidingMust G (vis ||| (1 <<< y.1.1)) must y.1 v) =
-                  dfsCountMust (fun x y => decide (G.Adj x y)) must rem (vis ||| (1 <<< y.1.1)) y.1 v) := by
-          intro ⟨y, _, hy_vis⟩
-          have hlt := unvisited_card_lt vis y hy_vis
-          by_cases hym : y = must
-          · rw [if_pos hym]
-            exact pathAvoiding_finite_and_ncard G rem (vis ||| (1 <<< y.1)) y v testBit_or_self (by omega)
-          · rw [if_neg hym]
-            exact ih (vis ||| (1 <<< y.1)) y v testBit_or_self (by omega)
-        have hfiber_eq : ∀ y : {y : Fin n // G.Adj u y ∧ vis.testBit y.1 = false},
-            {w : G.Walk y.1 v | w ∈ pathAvoiding G (vis ||| (1 <<< y.1.1)) y.1 v ∧
-              (y.1 = must ∨ must ∈ w.support.tail)} =
-              (if y.1 = must then
-                pathAvoiding G (vis ||| (1 <<< y.1.1)) y.1 v
-              else
-                pathAvoidingMust G (vis ||| (1 <<< y.1.1)) must y.1 v) := by
-          intro ⟨y, _, _⟩
-          by_cases hym : y = must
-          · simp [hym]
-          · ext w
-            simp [hym, pathAvoiding, pathAvoidingMust, and_assoc]
-        let hfin_y : ∀ y : {y : Fin n // G.Adj u y ∧ vis.testBit y.1 = false},
-            Finite {w : G.Walk y.1 v | w ∈ pathAvoiding G (vis ||| (1 <<< y.1.1)) y.1 v ∧
-              (y.1 = must ∨ must ∈ w.support.tail)} := by
-          intro y
-          rw [hfiber_eq y]
-          have hy := hih_y y
-          split_ifs at hy ⊢ with hym
-          · exact hy.1.to_subtype
-          · exact hy.1.to_subtype
-        let : ∀ y : {y : Fin n // G.Adj u y ∧ vis.testBit y.1 = false},
-            Finite {w : G.Walk y.1 v | w ∈ pathAvoiding G (vis ||| (1 <<< y.1.1)) y.1 v ∧
-              (y.1 = must ∨ must ∈ w.support.tail)} := hfin_y
-        have hfin_coe : Finite (pathAvoidingMust G vis must u v) :=
-          Finite.of_equiv _ e.symm
-        have hfin : (pathAvoidingMust G vis must u v).Finite :=
-          @Set.toFinite _ _ hfin_coe
-        refine ⟨hfin, ?_⟩
-        rw [← Nat.card_coe_set_eq, Nat.card_congr e, Nat.card_sigma]
-        have hsum_eq : (∑ y : {y : Fin n // G.Adj u y ∧ vis.testBit y.1 = false},
-            Nat.card {w : G.Walk y.1 v | w ∈ pathAvoiding G (vis ||| (1 <<< y.1.1)) y.1 v ∧
-              (y.1 = must ∨ must ∈ w.support.tail)}) =
-            ∑ w : Fin n, if G.Adj u w ∧ vis.testBit w.1 = false then
-              (if w = must then
-                dfsCount (fun x y => decide (G.Adj x y)) rem (vis ||| (1 <<< w.1)) w v
-              else
-                dfsCountMust (fun x y => decide (G.Adj x y)) must rem (vis ||| (1 <<< w.1)) w v) else 0 := by
-          rw [sum_subtype_ite (fun w : Fin n => G.Adj u w ∧ vis.testBit w.1 = false)
-            (fun w => Nat.card {p : G.Walk w v | p ∈ pathAvoiding G (vis ||| (1 <<< w.1)) w v ∧
-              (w = must ∨ must ∈ p.support.tail)})]
-          refine Finset.sum_congr rfl fun w _ => ?_
-          split_ifs with hw hwm
-          · have hfib := hfiber_eq ⟨w, hw⟩
-            rw [if_pos hwm] at hfib
-            have hy := hih_y ⟨w, hw⟩
-            rw [if_pos hwm] at hy
-            rw [hfib]
-            simpa [Nat.card_coe_set_eq] using hy.2
-          · have hfib := hfiber_eq ⟨w, hw⟩
-            rw [if_neg hwm] at hfib
-            have hy := hih_y ⟨w, hw⟩
-            rw [if_neg hwm] at hy
-            rw [hfib]
-            simpa [Nat.card_coe_set_eq] using hy.2
-          · rfl
-        rw [hsum_eq]
-        simp only [dfsCountMust, if_neg huv]
-        rw [← Fin.sum_univ_def]
-        refine Finset.sum_congr rfl fun w _ => ?_
-        by_cases hadj : G.Adj u w <;> by_cases hvis : vis.testBit w.1 = false <;>
-          by_cases hwm : w = must <;> simp [hadj, hvis, hwm]
-
-private lemma card_unvisited_init {n : ℕ} (u : Fin n) :
-    (Finset.univ.filter fun x : Fin n => (1 <<< u.1).testBit x.1 = false).card ≤ n := by
-  calc (Finset.univ.filter fun x : Fin n => (1 <<< u.1).testBit x.1 = false).card
-      ≤ (Finset.univ : Finset (Fin n)).card := Finset.card_filter_le _ _
-    _ = n := Finset.card_fin n
+/-- A simple path never returns to its starting vertex. -/
+private lemma pathAvoiding_init {n : ℕ} (G : SimpleGraph (Fin n)) (u v : Fin n) :
+    {w : G.Walk u v | w.IsPath} = pathAvoiding G (1 <<< u.1) u v := by
+  ext w
+  simp only [pathAvoiding, Set.mem_ofPred, iff_self_and]
+  intro hw x hx
+  have hxu : x ≠ u := by
+    rintro rfl
+    have hnd := hw.support_nodup
+    rw [← SimpleGraph.Walk.cons_tail_support w] at hnd
+    exact (List.nodup_cons.mp hnd).1 hx
+  exact testBit_one_shiftLeft_ne (Fin.val_ne_of_ne hxu)
 
 private lemma ncard_isPath_eq_dfsCount {n : ℕ} (G : SimpleGraph (Fin n)) [DecidableRel G.Adj]
     (u v : Fin n) :
     Set.ncard {w : G.Walk u v | w.IsPath} =
       dfsCount (fun x y => decide (G.Adj x y)) n (1 <<< u.1) u v := by
-  have hset : {w : G.Walk u v | w.IsPath} = pathAvoiding G (1 <<< u.1) u v := by
-    ext w
-    simp only [pathAvoiding, Set.mem_ofPred, iff_self_and]
-    intro hw x hx
-    have hxu : x ≠ u := by
-      intro hxeq
-      subst hxeq
-      have hnd := hw.support_nodup
-      rw [← SimpleGraph.Walk.cons_tail_support w] at hnd
-      exact (List.nodup_cons.mp hnd).1 hx
-    exact testBit_one_shiftLeft_ne (Fin.val_ne_of_ne hxu)
-  rw [hset]
+  rw [pathAvoiding_init]
   exact (pathAvoiding_finite_and_ncard G n (1 <<< u.1) u v
-    testBit_one_shiftLeft_self (card_unvisited_init u)).2
+    testBit_one_shiftLeft_self (card_unvisited n _)).2
 
 private lemma ncard_isPath_must_eq_dfsCountMust {n : ℕ} (G : SimpleGraph (Fin n)) [DecidableRel G.Adj]
     (must u v : Fin n) :
     Set.ncard {w : G.Walk u v | w.IsPath ∧ must ∈ w.support.tail} =
       dfsCountMust (fun x y => decide (G.Adj x y)) must n (1 <<< u.1) u v := by
+  let vis : ℕ := (1 <<< u.1) ||| (1 <<< must.1)
+  have hu : vis.testBit u.1 = true := by simp [vis, Nat.testBit_or]
+  obtain ⟨hfin, hcount⟩ := pathAvoiding_finite_and_ncard G n vis u v hu (card_unvisited n vis)
+  have hsub : pathAvoiding G vis u v ⊆ {w : G.Walk u v | w.IsPath} := fun _ hw => hw.1
   have hset : {w : G.Walk u v | w.IsPath ∧ must ∈ w.support.tail} =
-      pathAvoidingMust G (1 <<< u.1) must u v := by
+      {w : G.Walk u v | w.IsPath} \ pathAvoiding G vis u v := by
     ext w
-    simp only [pathAvoidingMust, Set.mem_ofPred]
+    change (w.IsPath ∧ must ∈ w.support.tail) ↔ w.IsPath ∧ w ∉ pathAvoiding G vis u v
     constructor
-    · rintro ⟨hw, hmust⟩
-      refine ⟨hw, ?_, hmust⟩
+    · rintro ⟨hw, hm⟩
+      refine ⟨hw, ?_⟩
+      rintro ⟨_, havoid⟩
+      have hbit : vis.testBit must.1 = false := havoid must hm
+      have htrue : vis.testBit must.1 = true := testBit_or_self
+      rw [htrue] at hbit
+      contradiction
+    · rintro ⟨hw, hn⟩
+      refine ⟨hw, ?_⟩
+      by_contra hm
+      apply hn
+      refine ⟨hw, ?_⟩
       intro x hx
-      have hxu : x ≠ u := by
-        intro hxeq
-        subst hxeq
-        have hnd := hw.support_nodup
-        rw [← SimpleGraph.Walk.cons_tail_support w] at hnd
-        exact (List.nodup_cons.mp hnd).1 hx
-      exact testBit_one_shiftLeft_ne (Fin.val_ne_of_ne hxu)
-    · rintro ⟨hw, _, hmust⟩
-      exact ⟨hw, hmust⟩
-  rw [hset]
-  exact (pathAvoidingMust_finite_and_ncard G must n (1 <<< u.1) u v
-    testBit_one_shiftLeft_self (card_unvisited_init u)).2
+      have hne : x ≠ must := by rintro rfl; exact hm hx
+      have hstart : w ∈ pathAvoiding G (1 <<< u.1) u v := by
+        rw [← pathAvoiding_init]
+        exact hw
+      unfold vis
+      rw [testBit_or_of_ne (Fin.val_ne_of_ne hne)]
+      exact hstart.2 x hx
+  rw [dfsCountMust, hset, Set.ncard_sdiff hsub hfin, ncard_isPath_eq_dfsCount, hcount]
 
 /-! ### Twin-extension graphs and linear path-count formulas -/
 
@@ -564,20 +376,10 @@ private def pathSet {V : Type*} (G : SimpleGraph V) (u v : V) : Set (G.Walk u v)
 
 private lemma pathSet_finite {n : ℕ} (G : SimpleGraph (Fin n)) [DecidableRel G.Adj] (u v : Fin n) :
     (pathSet G u v).Finite := by
-  have hset : pathSet G u v = pathAvoiding G (1 <<< u.1) u v := by
-    ext w
-    simp only [pathSet, pathAvoiding, Set.mem_ofPred, iff_self_and]
-    intro hw x hx
-    have hxu : x ≠ u := by
-      intro hxeq
-      subst hxeq
-      have hnd := hw.support_nodup
-      rw [← SimpleGraph.Walk.cons_tail_support w] at hnd
-      exact (List.nodup_cons.mp hnd).1 hx
-    exact testBit_one_shiftLeft_ne (Fin.val_ne_of_ne hxu)
-  rw [hset]
+  unfold pathSet
+  rw [pathAvoiding_init]
   exact (pathAvoiding_finite_and_ncard G n (1 <<< u.1) u v
-    testBit_one_shiftLeft_self (card_unvisited_init u)).1
+    testBit_one_shiftLeft_self (card_unvisited n _)).1
 
 private lemma pathSet_reverse_ncard {V : Type*} (G : SimpleGraph V) (u v : V) :
     Set.ncard (pathSet G u v) = Set.ncard (pathSet G v u) := by

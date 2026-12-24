@@ -1,5 +1,7 @@
 import OMAReductions.R_Erdos418_erdos_418_variants_density_R1
 
+open Finset
+
 /-!
 # Proof of `OMA.R_Erdos418_erdos_418_variants_density_R1.H1`
 
@@ -31,32 +33,32 @@ private lemma cototient_preimage_le_sq {n k : ℕ} (hk : 2 ≤ k) (heq : n - n.t
   have hp_le_m : p ≤ m := by
     have : p * p ≤ p * m := hpm.symm ▸ hpsq
     exact Nat.le_of_mul_le_mul_left this hp.pos
-  have hmult_sub : (Finset.range m).image (fun j => p * j) ⊆ Finset.range n := by
+  have hmult_sub : (range m).image (fun j => p * j) ⊆ range n := by
     intro x hx
-    obtain ⟨j, hj, rfl⟩ := Finset.mem_image.mp hx
-    rw [Finset.mem_range] at hj ⊢
+    obtain ⟨j, hj, rfl⟩ := mem_image.mp hx
+    rw [mem_range] at hj ⊢
     calc
       p * j < p * m := Nat.mul_lt_mul_of_pos_left hj hp.pos
       _ = n := hpm
-  have hdisj : Disjoint ((Finset.range n).filter n.Coprime)
-      ((Finset.range m).image (fun j => p * j)) := by
-    rw [Finset.disjoint_left]
+  have hdisj : Disjoint ((range n).filter n.Coprime)
+      ((range m).image (fun j => p * j)) := by
+    rw [disjoint_left]
     intro x hx1 hx2
-    have hcop : n.Coprime x := (Finset.mem_filter.mp hx1).2
-    obtain ⟨j, _, rfl⟩ := Finset.mem_image.mp hx2
+    have hcop : n.Coprime x := (mem_filter.mp hx1).2
+    obtain ⟨j, _, rfl⟩ := mem_image.mp hx2
     have hpgcd : p ∣ Nat.gcd n (p * j) := Nat.dvd_gcd hpdvd (dvd_mul_right p j)
     rw [hcop.gcd_eq_one] at hpgcd
     exact hp.not_dvd_one hpgcd
-  have hcard_union : ((Finset.range n).filter n.Coprime).card +
-      ((Finset.range m).image (fun j => p * j)).card ≤ (Finset.range n).card := by
-    rw [← Finset.card_union_of_disjoint hdisj]
-    exact Finset.card_le_card (Finset.union_subset (Finset.filter_subset _ _) hmult_sub)
-  have hcard_mult : ((Finset.range m).image (fun j => p * j)).card = m := by
-    rw [Finset.card_image_of_injective _ (fun a b hab => Nat.eq_of_mul_eq_mul_left hp.pos hab),
-      Finset.card_range]
-  have htot_def : n.totient = ((Finset.range n).filter n.Coprime).card := by
+  have hcard_union : ((range n).filter n.Coprime).card +
+      ((range m).image (fun j => p * j)).card ≤ (range n).card := by
+    rw [← card_union_of_disjoint hdisj]
+    exact card_le_card (union_subset (filter_subset _ _) hmult_sub)
+  have hcard_mult : ((range m).image (fun j => p * j)).card = m := by
+    rw [card_image_of_injective _ (fun a b hab => Nat.eq_of_mul_eq_mul_left hp.pos hab),
+      card_range]
+  have htot_def : n.totient = ((range n).filter n.Coprime).card := by
     rw [Nat.totient_eq_card_coprime]
-  rw [← htot_def, hcard_mult, Finset.card_range] at hcard_union
+  rw [← htot_def, hcard_mult, card_range] at hcard_union
   have hm_le_k : m ≤ k := by omega
   calc
     n = p * m := hpm.symm
@@ -80,13 +82,13 @@ theorem OMA.solution : OMA.R_Erdos418_erdos_418_variants_density_R1.H1 := by
     have hN1 : 1 ≤ N := le_trans (le_max_right _ _) hN
     simp only [Set.partialDensity, Set.inter_univ, Set.univ_inter]
     have hIio : (Set.Iio N).ncard = N := by
-      rw [← Finset.coe_range, Set.ncard_coe_finset, Finset.card_range]
+      rw [← coe_range, Set.ncard_coe_finset, card_range]
     rw [hIio]
-    set F : Finset ℕ := (Finset.Ico 2 N).filter (fun k => ∀ n ≤ k * k, n - n.totient ≠ k)
+    set F : Finset ℕ := (Ico 2 N).filter (fun k => ∀ n ≤ k * k, n - n.totient ≠ k)
     have hsub : (F : Set ℕ) ⊆ S ∩ Set.Iio N := by
       intro k hk
-      obtain ⟨hk_ico, hno⟩ := Finset.mem_filter.mp (Finset.mem_coe.mp hk)
-      rw [Finset.mem_Ico] at hk_ico
+      obtain ⟨hk_ico, hno⟩ := mem_filter.mp (mem_coe.mp hk)
+      rw [mem_Ico] at hk_ico
       refine ⟨?_, hk_ico.2⟩
       rintro ⟨n, hn⟩
       exact hno n (cototient_preimage_le_sq hk_ico.1 hn) hn

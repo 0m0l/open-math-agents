@@ -31,7 +31,7 @@ jobs:
       # The review tally's state (tools/review_vote.py REVIEW_VOTE_STATE: reports unchanged since they were last read are
       # skipped), kept between passes in the Actions cache: one entry per run, the newest restored. Without it every pass
       # re-read all 1,283+ labelled reports and was cut by the time limit before the end (30 Nov). Only this workflow on
-      # main writes these entries; the state decides only what to skip, never what to record.
+      # main writes these entries; the state holds what to skip and who brought each proof to main.
       - name: Restore the review tally state
         uses: actions/cache/restore@v4
         with:

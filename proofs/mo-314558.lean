@@ -4,20 +4,7 @@ open OMA.S_mo_314558 Real Set MeasureTheory Filter
 
 namespace SideShift
 
-theorem wheel_bound (v w : ℝ) : max |v-w| |v+w| = |v|+|w| := by
-  rcases le_total 0 v with hv | hv <;> rcases le_total 0 w with hw | hw
-  · rw [abs_of_nonneg hv, abs_of_nonneg hw, abs_of_nonneg (add_nonneg hv hw)]
-    exact max_eq_right (abs_le.mpr ⟨by linarith, by linarith⟩)
-  · rw [abs_of_nonneg hv, abs_of_nonpos hw, abs_of_nonneg (sub_nonneg.mpr (hw.trans hv))]
-    exact max_eq_left (abs_le.mpr ⟨by linarith, by linarith⟩)
-  · have h : |v+w| ≤ -(v-w) := abs_le.mpr ⟨by linarith, by linarith⟩
-    rw [abs_of_nonpos hv, abs_of_nonneg hw, abs_of_nonpos (sub_nonpos.mpr (hv.trans hw)),
-      max_eq_left h]
-    ring
-  · rw [abs_of_nonpos hv, abs_of_nonpos hw, abs_of_nonpos (add_nonpos hv hw)]
-    have H : |v-w| ≤ -(v+w) := abs_le.mpr ⟨by linarith, by linarith⟩
-    rw [max_eq_right H]
-    ring
+theorem wheel_bound (v w : ℝ) : max |v-w| |v+w| = |v|+|w| := by grind
 
 private theorem projection_bound (m r θ : ℝ) (hr : 0 ≤ r) (hrπ : r ≤ π/4)
     (hm : |m| ≤ r) (hθ : |θ-m| ≤ r) :
@@ -105,13 +92,12 @@ theorem solve_sideways (b d : ℝ) (hb : 0 < b) (hd : 0 < d) :
   have hk_sq : (√k)^2 = k := sq_sqrt hk.le
   have half_sq : (sin (π/4))^2 = 1/2 := by
     rw [sin_pi_div_four]
-    nlinarith [sq_sqrt (by norm_num : (0:ℝ) ≤ 2)]
+    grind
   have ha0 : 0 < a := arcsin_pos.2 hsqrt
   have hhigh : √k ≤ sin (π/4) := by
     have hpos : 0 < sin (π/4) := sin_pos_of_pos_of_lt_pi (by linarith) (by linarith)
     by_contra! h
-    nlinarith [sq_nonneg (√k-sin (π/4)),
-      mul_pos (sub_pos.mpr h) (add_pos hsqrt hpos)]
+    nlinarith
   have haπ : a ≤ π/4 := by
     change arcsin (√k) ≤ π/4
     rw [← arcsin_sin (by linarith : -(π/2) ≤ π/4)
@@ -176,7 +162,7 @@ theorem solve_sideways (b d : ℝ) (hb : 0 < b) (hd : 0 < d) :
         rw [hz] at hts
         have htSq : k ≤ (sin t)^2 := by
           rw [← hk_sq]
-          exact sq_le_sq.2 (by simpa [abs_of_pos (hsin t ht0 htπ), abs_of_pos hsqrt] using hts)
+          nlinarith
         rw [hkEq] at htSq
         have H := (div_le_iff₀ (by positivity : 0 < 4*b)).1 htSq
         simpa [mul_comm] using H
@@ -197,7 +183,7 @@ theorem corrective_motion (d a : ℝ) (hd : 0 < d) (ha : 0 < a) (hp : a ≤ π/4
     dsimp [v]
     rw [sin_two_mul, cos_two_mul]
     field_simp
-    nlinarith [sin_sq_add_cos_sq a]
+    simp
 
 theorem motion_lower_bound (V b d T turnVar length : ℝ) (hb : 0 < b) (hd : 0 < d)
     (hbudget : length+b*turnVar ≤ V*T)
@@ -212,10 +198,10 @@ theorem motion_lower_bound (V b d T turnVar length : ℝ) (hb : 0 < b) (hd : 0 <
     unfold sidewaysCost
     rw [cos_pi_div_four, sin_pi_div_four,
       div_self (show √2/2 ≠ (0:ℝ) from (by positivity : 0 < √(2:ℝ)/2).ne')]
-    linarith [mul_le_mul_of_nonneg_left hvar hb.le]
+    nlinarith
   · apply (hMin a ha haπ).trans
     unfold sidewaysCost
-    linarith [mul_le_mul_of_nonneg_left hvar hb.le]
+    nlinarith
 
 end SideShift
 

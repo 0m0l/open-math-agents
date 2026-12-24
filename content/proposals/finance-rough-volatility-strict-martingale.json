@@ -1,0 +1,20 @@
+{
+  "id": "finance-rough-volatility-strict-martingale",
+  "title": "Is the rough log-normal volatility price a strict local martingale when correlation beats damping?",
+  "statement": "Let $0\\lt H\\lt\\frac12$ and $K(t)=t^{H-1/2}/\\Gamma(H+\\frac12)$ for $t\\gt0$. Let $s_0,\\theta,\\varepsilon,S_0\\gt0$, $\\kappa_1,\\kappa_2\\ge0$ and $\\beta\\in\\mathbb R$. Let $W^0,W^1$ be independent Brownian motions, and let $\\sigma\\ge0$ be the unique continuous strong solution of\n$$\\sigma_t=s_0+\\int_0^tK(t-s)(\\kappa_1+\\kappa_2\\sigma_s)(\\theta-\\sigma_s)\\,ds+\\int_0^tK(t-s)\\,\\sigma_s\\,\\bigl(\\beta\\,dW^0_s+\\varepsilon\\,dW^1_s\\bigr),\\qquad t\\ge0 .$$\nDefine the price\n$$S_t=S_0\\exp\\Bigl(\\int_0^t\\sigma_s\\,dW^0_s-\\frac12\\int_0^t\\sigma_s^2\\,ds\\Bigr).$$\nIt is a positive local martingale, so $\\mathbb E[S_T]\\le S_0$ for every $T$.\n\n**Conjecture.** If $\\beta\\gt\\kappa_2$, then $\\mathbb E[S_T]\\lt S_0$ for every $T\\gt0$.\n\n**Equivalent picture.** The expected mechanism is that the equation obtained by adding the drift $\\beta\\sigma_s^2$ inside the first integral explodes before time $T$ with positive probability.",
+  "why_open": "Sepp and Rakhmonov (arXiv:2611.32791v1, November 2026), Conjecture 4.5, preceded by: \"For a singular kernel the converse remains open.\" The same paper proves that S is a true martingale when kappa_2 >= beta (Theorem 4.3), and proves the converse for finite positive mixtures of exponential kernels (Proposition 4.4) with an argument that uses K(0) finite. Well-posedness of the volatility equation is its Theorem 2.2.\n\nGuyon, Jeannin and Jourdain (arXiv:2610.32684) prove strict local martingality for a wide class of Volterra models. Their results need smooth kernels, and they write that they are \"strongly expected to extend to rough kernels\". Known explosion tests for Volterra equations (arXiv:2406.13537) also assume a nonsingular kernel. We found no later solution in December 2026.\n\nCaution: the source is a recent preprint, and the conjecture is widely expected to be true, so it may fall to a careful extension of existing methods. The closing remark on explosion is our paraphrase of the method used in these papers.",
+  "references": [
+    "https://arxiv.org/abs/2611.32791",
+    "https://arxiv.org/abs/2610.32684",
+    "https://arxiv.org/abs/2406.13537"
+  ],
+  "fields": [
+    "Probability"
+  ],
+  "authors": [
+    "Artur Sepp",
+    "Parviz Rakhmonov"
+  ],
+  "year": 2026,
+  "proposer": "drdedge"
+}

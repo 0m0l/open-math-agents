@@ -69,33 +69,30 @@ lemma le_ascents {n : ℕ} (x : Fin n → ℕ) (k lo hi : ℕ) (hk : hi + 1 ≤ 
     exact this
   simpa using this
 
-/-- Extracting the twelve comparisons of an occurrence of a pattern. -/
+/-- The twelve comparisons of an occurrence of a pattern. -/
+abbrev Cmp {n : ℕ} (x : Fin n → ℕ) (p : Fin 4 → ℕ) (i j k l : ℕ) : Prop :=
+  (ext x i < ext x j ↔ p 0 < p 1) ∧ (ext x j < ext x i ↔ p 1 < p 0) ∧
+  (ext x i < ext x k ↔ p 0 < p 2) ∧ (ext x k < ext x i ↔ p 2 < p 0) ∧
+  (ext x i < ext x l ↔ p 0 < p 3) ∧ (ext x l < ext x i ↔ p 3 < p 0) ∧
+  (ext x j < ext x k ↔ p 1 < p 2) ∧ (ext x k < ext x j ↔ p 2 < p 1) ∧
+  (ext x j < ext x l ↔ p 1 < p 3) ∧ (ext x l < ext x j ↔ p 3 < p 1) ∧
+  (ext x k < ext x l ↔ p 2 < p 3) ∧ (ext x l < ext x k ↔ p 3 < p 2)
+
 lemma occ {n : ℕ} {x : Fin n → ℕ} {p : Fin 4 → ℕ} (h : Contains x p) :
-    ∃ i j k l : ℕ, i < j ∧ j < k ∧ k < l ∧ l < n ∧
-      (ext x i < ext x j ↔ p 0 < p 1) ∧ (ext x j < ext x i ↔ p 1 < p 0) ∧
-      (ext x i < ext x k ↔ p 0 < p 2) ∧ (ext x k < ext x i ↔ p 2 < p 0) ∧
-      (ext x i < ext x l ↔ p 0 < p 3) ∧ (ext x l < ext x i ↔ p 3 < p 0) ∧
-      (ext x j < ext x k ↔ p 1 < p 2) ∧ (ext x k < ext x j ↔ p 2 < p 1) ∧
-      (ext x j < ext x l ↔ p 1 < p 3) ∧ (ext x l < ext x j ↔ p 3 < p 1) ∧
-      (ext x k < ext x l ↔ p 2 < p 3) ∧ (ext x l < ext x k ↔ p 3 < p 2) := by
+    ∃ i j k l : ℕ, i < j ∧ j < k ∧ k < l ∧ l < n ∧ Cmp x p i j k l := by
   obtain ⟨f, hf, h⟩ := h
   have h01 : f 0 < f 1 := hf (by decide)
   have h12 : f 1 < f 2 := hf (by decide)
   have h23 : f 2 < f 3 := hf (by decide)
   refine ⟨(f 0).val, (f 1).val, (f 2).val, (f 3).val, h01, h12, h23, (f 3).isLt, ?_⟩
-  simp only [ext_eq]
+  simp only [Cmp, ext_eq]
   exact ⟨h 0 1, h 1 0, h 0 2, h 2 0, h 0 3, h 3 0, h 1 2, h 2 1, h 1 3, h 3 1, h 2 3, h 3 2⟩
 
 /-- Building an occurrence of a pattern from the twelve comparisons. -/
 lemma mk_occ {n : ℕ} (x : Fin n → ℕ) (p : Fin 4 → ℕ) (i j k l : ℕ)
-    (hij : i < j) (hjk : j < k) (hkl : k < l) (hl : l < n)
-    (c01 : ext x i < ext x j ↔ p 0 < p 1) (c10 : ext x j < ext x i ↔ p 1 < p 0)
-    (c02 : ext x i < ext x k ↔ p 0 < p 2) (c20 : ext x k < ext x i ↔ p 2 < p 0)
-    (c03 : ext x i < ext x l ↔ p 0 < p 3) (c30 : ext x l < ext x i ↔ p 3 < p 0)
-    (c12 : ext x j < ext x k ↔ p 1 < p 2) (c21 : ext x k < ext x j ↔ p 2 < p 1)
-    (c13 : ext x j < ext x l ↔ p 1 < p 3) (c31 : ext x l < ext x j ↔ p 3 < p 1)
-    (c23 : ext x k < ext x l ↔ p 2 < p 3) (c32 : ext x l < ext x k ↔ p 3 < p 2) :
+    (hij : i < j) (hjk : j < k) (hkl : k < l) (hl : l < n) (c : Cmp x p i j k l) :
     Contains x p := by
+  obtain ⟨c01, c10, c02, c20, c03, c30, c12, c21, c13, c31, c23, c32⟩ := c
   refine ⟨![⟨i, by omega⟩, ⟨j, by omega⟩, ⟨k, by omega⟩, ⟨l, hl⟩], ?_, ?_⟩
   · refine Fin.strictMono_iff_lt_succ.mpr ?_
     intro a
@@ -190,38 +187,23 @@ include hx
 
 lemma no0101 {i j k l : ℕ} (hij : i < j) (hjk : j < k) (hkl : k < l) (hl : l < n)
     (h1 : ext x i < ext x j) (h2 : ext x i = ext x k) (h3 : ext x j = ext x l) : False :=
-  hx ![0, 1, 0, 1] (by simp [patterns]) (mk_occ x _ i j k l hij hjk hkl hl
-    (by simp <;> omega) (by simp <;> omega) (by simp <;> omega) (by simp <;> omega)
-    (by simp <;> omega) (by simp <;> omega) (by simp <;> omega) (by simp <;> omega)
-    (by simp <;> omega) (by simp <;> omega) (by simp <;> omega) (by simp <;> omega))
+  hx ![0, 1, 0, 1] (by simp [patterns]) (mk_occ x _ i j k l hij hjk hkl hl (by simp [Cmp] <;> omega))
 
 lemma no0102 {i j k l : ℕ} (hij : i < j) (hjk : j < k) (hkl : k < l) (hl : l < n)
     (h1 : ext x i < ext x j) (h2 : ext x i = ext x k) (h3 : ext x j < ext x l) : False :=
-  hx ![0, 1, 0, 2] (by simp [patterns]) (mk_occ x _ i j k l hij hjk hkl hl
-    (by simp <;> omega) (by simp <;> omega) (by simp <;> omega) (by simp <;> omega)
-    (by simp <;> omega) (by simp <;> omega) (by simp <;> omega) (by simp <;> omega)
-    (by simp <;> omega) (by simp <;> omega) (by simp <;> omega) (by simp <;> omega))
+  hx ![0, 1, 0, 2] (by simp [patterns]) (mk_occ x _ i j k l hij hjk hkl hl (by simp [Cmp] <;> omega))
 
 lemma no0112 {i j k l : ℕ} (hij : i < j) (hjk : j < k) (hkl : k < l) (hl : l < n)
     (h1 : ext x i < ext x j) (h2 : ext x j = ext x k) (h3 : ext x k < ext x l) : False :=
-  hx ![0, 1, 1, 2] (by simp [patterns]) (mk_occ x _ i j k l hij hjk hkl hl
-    (by simp <;> omega) (by simp <;> omega) (by simp <;> omega) (by simp <;> omega)
-    (by simp <;> omega) (by simp <;> omega) (by simp <;> omega) (by simp <;> omega)
-    (by simp <;> omega) (by simp <;> omega) (by simp <;> omega) (by simp <;> omega))
+  hx ![0, 1, 1, 2] (by simp [patterns]) (mk_occ x _ i j k l hij hjk hkl hl (by simp [Cmp] <;> omega))
 
 lemma no0120 {i j k l : ℕ} (hij : i < j) (hjk : j < k) (hkl : k < l) (hl : l < n)
     (h1 : ext x i < ext x j) (h2 : ext x j < ext x k) (h3 : ext x l = ext x i) : False :=
-  hx ![0, 1, 2, 0] (by simp [patterns]) (mk_occ x _ i j k l hij hjk hkl hl
-    (by simp <;> omega) (by simp <;> omega) (by simp <;> omega) (by simp <;> omega)
-    (by simp <;> omega) (by simp <;> omega) (by simp <;> omega) (by simp <;> omega)
-    (by simp <;> omega) (by simp <;> omega) (by simp <;> omega) (by simp <;> omega))
+  hx ![0, 1, 2, 0] (by simp [patterns]) (mk_occ x _ i j k l hij hjk hkl hl (by simp [Cmp] <;> omega))
 
 lemma no0121 {i j k l : ℕ} (hij : i < j) (hjk : j < k) (hkl : k < l) (hl : l < n)
     (h1 : ext x i < ext x j) (h2 : ext x j < ext x k) (h3 : ext x l = ext x j) : False :=
-  hx ![0, 1, 2, 1] (by simp [patterns]) (mk_occ x _ i j k l hij hjk hkl hl
-    (by simp <;> omega) (by simp <;> omega) (by simp <;> omega) (by simp <;> omega)
-    (by simp <;> omega) (by simp <;> omega) (by simp <;> omega) (by simp <;> omega)
-    (by simp <;> omega) (by simp <;> omega) (by simp <;> omega) (by simp <;> omega))
+  hx ![0, 1, 2, 1] (by simp [patterns]) (mk_occ x _ i j k l hij hjk hkl hl (by simp [Cmp] <;> omega))
 
 end avoid
 

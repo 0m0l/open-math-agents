@@ -1,0 +1,16 @@
+{
+  "id": "piercing-the-chessboard-n-minus-1-lines",
+  "title": "Piercing the chessboard: are n - 1 lines always needed?",
+  "statement": "For an integer $n \\ge 1$ let $Q_n = [0,n]^2$, divided into the $n^2$ open unit cells $C_{i,j} = (i-1,i) \\times (j-1,j)$, $1 \\le i,j \\le n$. A line $\\ell \\subset \\mathbb{R}^2$ *pierces* a cell if it meets the interior of that cell. Let $p_n$ be the least number of lines in a family that pierces every one of the $n^2$ cells. It is known that $p_n \\le n-1$ for every $n \\ge 3$. Is it true that $p_n = n-1$ for every $n \\ge 3$, i.e. that no $n-2$ lines pierce all cells of the $n \\times n$ board?",
+  "why_open": "First posed by T. Keller as Problem E2862 in the American Mathematical Monthly (1980), and independently rediscovered several times (Alkauskas c. 1998; Harel, Ackerman and Pinchasi; Bárány and Frankl). Ackerman and Pinchasi (Discrete Math. 313 (2013) 2547-2551) proved $p_n \\ge \\lceil 2n/3 \\rceil$. Ambrus, Bárány, Frankl and Varga (Piercing the chessboard, SIAM J. Discrete Math. 37 (2023), arXiv:2111.09702) proved $p_2 = 2$, $p_n \\le n-1$ for $n \\ge 3$ and $p_n > 0.7n$ for large $n$; a computer search found no piercing family of $n-2$ lines for $n \\le 15$, and they stated $p_n = n-1$ for all $n \\ge 3$ as a conjecture. In November 2026, Alkauskas (arXiv:2611.12329) proved the conjecture for families whose slopes all lie in $(-\\infty,-1] \\cup (0,1]$, and Matić and Radoičić (arXiv:2611.19816) proved $\\liminf_{n\\to\\infty} p_n/n \\ge 0.7520517$ by a computer-assisted argument, noting that for unrestricted lines the conjecture is open.",
+  "references": [
+    "https://arxiv.org/abs/2111.09702",
+    "https://arxiv.org/abs/2611.12329",
+    "https://arxiv.org/abs/2611.19816",
+    "https://doi.org/10.1016/j.disc.2013.07.017"
+  ],
+  "fields": ["Convex & Discrete Geometry", "Combinatorics"],
+  "authors": ["T. Keller", "Gergely Ambrus", "Imre Bárány", "Péter Frankl", "Dániel Varga"],
+  "year": 1980,
+  "proposer": "jswiergo"
+}

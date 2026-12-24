@@ -2,190 +2,143 @@ import OMAStatements.S_mo_281636
 
 open OMA.S_mo_281636
 
-private theorem inCatalogue {n : ℕ} (h : ℕ) (t : Tree n) :
-    t.depth ≤ h → t ∈ catalogue n h := by
+namespace OMA.P_mo_281636
+
+lemma catalog {n : ℕ} (t : Tree n) (h : ℕ) (ht : t.depth ≤ h) :
+    t ∈ catalogue n h := by
   induction h generalizing t with
   | zero =>
     cases t with
-    | leaf b => intro _; simp [catalogue]
-    | query q l r => simp [Tree.depth]
+    | leaf b => simp [catalogue]
+    | query q l r => simp [Tree.depth] at ht
   | succ h ih =>
     cases t with
-    | leaf b => intro _; simp [catalogue]
+    | leaf b => simp [catalogue]
     | query q l r =>
-      intro ht
-      have hm : max l.depth r.depth ≤ h := by
-        exact Nat.le_of_succ_le_succ ht
-      apply Finset.mem_union.mpr
-      right
-      exact Finset.mem_image.mpr ⟨(q, l, r), Finset.mem_product.mpr ⟨Finset.mem_univ _,
-        Finset.mem_product.mpr ⟨ih l ((le_max_left _ _).trans hm),
-          ih r ((le_max_right _ _).trans hm)⟩⟩, rfl⟩
+      have hp : max l.depth r.depth ≤ h := by simpa [Tree.depth] using ht
+      have hl := ih l ((le_max_left _ _).trans hp)
+      have hr := ih r ((le_max_right _ _).trans hp)
+      apply Finset.mem_union_right
+      apply Finset.mem_image.mpr
+      exact ⟨(q,l,r), by simp [hl,hr], rfl⟩
 
-private def readAll {n : ℕ} (queries : List (Fin n))
-    (u : (Fin n → Bool) → Bool) : Tree n :=
-  match queries with
-  | [] => .leaf (u (fun _ => false))
-  | q :: qs => .query q (readAll qs (fun a => u (Function.update a q false)))
-      (readAll qs (fun a => u (Function.update a q true)))
-
-private theorem readAllCorrect {n : ℕ} (queries : List (Fin n))
-    (u : (Fin n → Bool) → Bool) (a : Fin n → Bool) :
-    (readAll queries u).run a = u (fun q => if q ∈ queries then a q else false) := by
-  induction queries generalizing u with
-  | nil => simp [readAll, Tree.run]
-  | cons q qs ih =>
-    have haux : Function.update (fun j => if j ∈ qs then a j else false) q (a q) =
-        fun j => if j ∈ q :: qs then a j else false := by
-      funext j
-      by_cases hj : j = q
-      · subst j
-        simp
-      · simp [hj]
-    cases ha : a q <;> simp only [readAll, Tree.run, ha, Bool.false_eq_true, if_false, if_true,
-      ih] <;> simpa only [ha] using congrArg u haux
-
-private theorem readAllCost {n : ℕ} (queries : List (Fin n))
-    (u : (Fin n → Bool) → Bool) (a : Fin n → Bool) :
-    (readAll queries u).cost a ≤ queries.length := by
-  induction queries generalizing u with
-  | nil => simp [readAll, Tree.cost]
-  | cons q qs ih =>
-    cases hq : a q <;>
-      simp [readAll, Tree.cost, hq, ih]
-
-private theorem pruneUninformative {m n : ℕ} (a : Fin m → Fin n → Bool)
-    (u : (Fin n → Bool) → Bool) (t : Tree n) (s : Finset (Fin m))
-    (ht : correct s a u t) :
-    ∃ v : Tree n, correct s a u v ∧ v.depth ≤ s.card ∧
-      ∀ w ∈ s, v.cost (a w) ≤ t.cost (a w) := by
-  induction t generalizing s with
-  | leaf b => exact ⟨.leaf b, ht, Nat.zero_le _, fun _ _ => le_rfl⟩
-  | query q l r ihl ihr =>
-    let sl := s.filter fun w => a w q = false
-    let sr := s.filter fun w => a w q = true
-    have left_mem {w : Fin m} (hw : w ∈ s) (hq : a w q = false) : w ∈ sl :=
-      Finset.mem_filter.mpr ⟨hw, hq⟩
-    have right_mem {w : Fin m} (hw : w ∈ s) (hq : a w q = true) : w ∈ sr :=
-      Finset.mem_filter.mpr ⟨hw, hq⟩
-    have hsl : correct sl a u l := by
-      intro w hw
-      obtain ⟨hs, hb⟩ := Finset.mem_filter.mp hw
-      simpa [Tree.run, hb] using ht w hs
-    have hsr : correct sr a u r := by
-      intro w hw
-      obtain ⟨hs, hb⟩ := Finset.mem_filter.mp hw
-      simpa [Tree.run, hb] using ht w hs
-    obtain ⟨vl, hl, hld, hlc⟩ := ihl sl hsl
-    obtain ⟨vr, hr, hrd, hrc⟩ := ihr sr hsr
-    by_cases hL : sl.Nonempty
-    · by_cases hR : sr.Nonempty
-      · obtain ⟨wl, hwl⟩ := hL
-        obtain ⟨wr, hwr⟩ := hR
-        obtain ⟨hwlS, hwlQ⟩ := Finset.mem_filter.mp hwl
-        obtain ⟨hwrS, hwrQ⟩ := Finset.mem_filter.mp hwr
-        have hlLt : sl.card < s.card := by
-          apply Finset.card_lt_card
-          apply Finset.ssubset_iff_subset_ne.mpr
-          refine ⟨Finset.filter_subset _ _, ?_⟩
-          intro h
-          have hbad := (Finset.mem_filter.mp (show wr ∈ sl from h ▸ hwrS)).2
-          simp [hwrQ] at hbad
-        have hrLt : sr.card < s.card := by
-          apply Finset.card_lt_card
-          apply Finset.ssubset_iff_subset_ne.mpr
-          refine ⟨Finset.filter_subset _ _, ?_⟩
-          intro h
-          have hbad := (Finset.mem_filter.mp (show wl ∈ sr from h ▸ hwlS)).2
-          simp [hwlQ] at hbad
-        refine ⟨.query q vl vr, ?_, ?_, ?_⟩
+lemma compress {m n : ℕ} (a : Fin m → Fin n → Bool) (t : Tree n)
+    (rows : Finset (Fin m)) :
+    ∃ v : Tree n, v.depth ≤ rows.card ∧
+      ∀ w ∈ rows, v.run (a w) = t.run (a w) ∧ v.cost (a w) ≤ t.cost (a w) := by
+  induction t generalizing rows with
+  | leaf b => exact ⟨Tree.leaf b, Nat.zero_le _, fun w hw => ⟨rfl, le_rfl⟩⟩
+  | query q l r il ir =>
+    let lo := rows.filter (fun w => a w q = false)
+    let hi := rows.filter (fun w => a w q = true)
+    obtain ⟨v, hv, vl⟩ := il lo
+    obtain ⟨z, hz, zr⟩ := ir hi
+    by_cases hlo : lo.Nonempty
+    · by_cases hhi : hi.Nonempty
+      · obtain ⟨i, hi'⟩ := hhi
+        obtain ⟨j, hj⟩ := hlo
+        have hi' := Finset.mem_filter.mp hi'
+        have hj := Finset.mem_filter.mp hj
+        have hlt : lo.card < rows.card :=
+          Finset.card_lt_card (Finset.filter_ssubset.mpr ⟨i, hi'.1, by simp [hi'.2]⟩)
+        have hrt : hi.card < rows.card :=
+          Finset.card_lt_card (Finset.filter_ssubset.mpr ⟨j, hj.1, by simp [hj.2]⟩)
+        refine ⟨Tree.query q v z, ?_, ?_⟩
+        · simp only [Tree.depth, max_le_iff] at *
+          omega
         · intro w hw
-          cases hb : a w q
-          · simpa [Tree.run, hb] using hl w (left_mem hw hb)
-          · simpa [Tree.run, hb] using hr w (right_mem hw hb)
-        · exact Nat.succ_le_of_lt
-            (max_lt ((hld.trans_lt hlLt)) ((hrd.trans_lt hrLt)))
-        · intro w hw
-          cases hb : a w q
-          · simpa [Tree.cost, hb] using Nat.add_le_add_right (hlc w (left_mem hw hb)) 1
-          · simpa [Tree.cost, hb] using Nat.add_le_add_right (hrc w (right_mem hw hb)) 1
-      · have onlyL : ∀ w ∈ s, a w q = false := by
-          intro w hw
-          cases hb : a w q
+          cases ha : a w q with
+          | false =>
+            obtain ⟨he, hc⟩ := vl w (by simp [lo, hw, ha])
+            simp [Tree.run, Tree.cost, ha, he, hc]
+          | true =>
+            obtain ⟨he, hc⟩ := zr w (by simp [hi, hw, ha])
+            simp [Tree.run, Tree.cost, ha, he, hc]
+      · refine ⟨v, hv.trans (Finset.card_le_card (Finset.filter_subset _ _)), ?_⟩
+        intro w hw
+        have ha : a w q = false := by
+          cases h : a w q
           · rfl
-          · exact (hR ⟨w, right_mem hw hb⟩).elim
-        refine ⟨vl, fun w hw => hl w (left_mem hw (onlyL w hw)),
-          hld.trans (Finset.card_le_card (Finset.filter_subset _ _)), ?_⟩
-        intro w hw
-        have hb := onlyL w hw
-        simpa [Tree.cost, hb] using (hlc w (left_mem hw hb)).trans (Nat.le_succ _)
-    · have onlyR : ∀ w ∈ s, a w q = true := by
-        intro w hw
-        cases hb : a w q
-        · exact (hL ⟨w, left_mem hw hb⟩).elim
-        · rfl
-      refine ⟨vr, fun w hw => hr w (right_mem hw (onlyR w hw)),
-        hrd.trans (Finset.card_le_card (Finset.filter_subset _ _)), ?_⟩
+          · exact (hhi ⟨w, by simp [hi,hw,h]⟩).elim
+        obtain ⟨he, hc⟩ := vl w (by simp [lo,hw,ha])
+        exact ⟨by simpa [Tree.run,ha] using he, by simp only [Tree.cost,ha, Bool.false_eq_true, if_false]; omega⟩
+    · refine ⟨z, hz.trans (Finset.card_le_card (Finset.filter_subset _ _)), ?_⟩
       intro w hw
-      have hb := onlyR w hw
-      simpa [Tree.cost, hb] using (hrc w (right_mem hw hb)).trans (Nat.le_succ _)
+      have ha : a w q = true := by
+        cases h : a w q
+        · exact (hlo ⟨w, by simp [lo,hw,h]⟩).elim
+        · rfl
+      obtain ⟨he,hc⟩ := zr w (by simp [hi,hw,ha])
+      exact ⟨by simpa [Tree.run,ha] using he, by simp only [Tree.cost,ha, if_true]; omega⟩
 
-private theorem optimalTreesSpec {m n : ℕ} (rows : Finset (Fin m))
-    (a : Fin m → Fin n → Bool) (u : (Fin n → Bool) → Bool) :
-    (optimalTrees rows a u).Nonempty ∧ ∀ best ∈ optimalTrees rows a u,
-      correct rows a u best ∧ totalCost rows a best ≤ rows.card * n ∧
-      ∀ t : Tree n, correct rows a u t → totalCost rows a best ≤ totalCost rows a t := by
-  classical
-  let all := readAll (List.finRange n) u
-  have hall : correct rows a u all := by
-    intro w hw
-    dsimp [all]
-    rw [readAllCorrect]
-    congr 1
-    funext q
-    simp
-  have hallcost : totalCost rows a all ≤ rows.card * n := by
-    unfold totalCost
-    calc
-      _ ≤ ∑ w ∈ rows, n := Finset.sum_le_sum fun w _ => by
-        simpa [all] using readAllCost (List.finRange n) u (a w)
-      _ = _ := by simp
-  let feasible := feasibleTrees rows a u
-  have memFeasible (t : Tree n) : t ∈ feasible ↔ t ∈ catalogue n rows.card ∧
-      correct rows a u t := Finset.mem_filter
-  have existsFeasible : feasible.Nonempty := by
-    obtain ⟨v, hv, hd, _⟩ := pruneUninformative a u all rows hall
-    exact ⟨v, (memFeasible v).mpr ⟨inCatalogue _ v hd, hv⟩⟩
-  obtain ⟨t, ht, hmin⟩ := Finset.exists_min_image feasible (totalCost rows a) existsFeasible
-  refine ⟨⟨t, Finset.mem_filter.mpr ⟨ht, hmin⟩⟩, ?_⟩
-  intro best hbest
-  obtain ⟨hfeasible, hleast⟩ := Finset.mem_filter.mp hbest
-  have optimal (v : Tree n) (hv : correct rows a u v) :
-      totalCost rows a best ≤ totalCost rows a v := by
-    obtain ⟨w, hw, hd, hc⟩ := pruneUninformative a u v rows hv
-    have hmem : w ∈ feasible := (memFeasible w).mpr ⟨inCatalogue _ w hd, hw⟩
-    exact (hleast w hmem).trans (Finset.sum_le_sum hc)
-  exact ⟨((memFeasible best).mp hfeasible).2, (optimal all hall).trans hallcost, optimal⟩
+def chain {n : ℕ} (b : Fin n → Bool) : List (Fin n) → Tree n
+  | [] => Tree.leaf true
+  | q :: qs => if b q then Tree.query q (Tree.leaf false) (chain b qs)
+      else Tree.query q (chain b qs) (Tree.leaf false)
+
+lemma chain_spec {n : ℕ} (a b : Fin n → Bool) (qs : List (Fin n)) :
+    (chain b qs).run a = decide (∀ q ∈ qs, a q = b q) ∧
+    (chain b qs).cost a ≤ qs.length := by
+  induction qs with
+  | nil => simp [chain, Tree.run, Tree.cost]
+  | cons q qs ih =>
+    obtain ⟨hr,hc⟩ := ih
+    cases ha : a q <;> cases hb : b q <;>
+      simp [chain, Tree.run, Tree.cost, ha, hb, hr, hc, List.forall_mem_cons]
+
+lemma improve {m n : ℕ} (rows : Finset (Fin m)) (a : Fin m → Fin n → Bool)
+    (u : (Fin n → Bool) → Bool) (t : Tree n) (hc : ∀ w ∈ rows, t.run (a w) = u (a w)) :
+    ∃ v ∈ feasibleTrees rows a u, totalCost rows a v ≤ totalCost rows a t := by
+  obtain ⟨v,hv,hs⟩ := compress a t rows
+  refine ⟨v, ?_, Finset.sum_le_sum (fun w hw => (hs w hw).2)⟩
+  exact Finset.mem_filter.mpr ⟨catalog v _ hv, fun w hw => (hs w hw).1.trans (hc w hw)⟩
+
+end OMA.P_mo_281636
+
+open OMA.P_mo_281636
 
 theorem OMA.solution : type_of% @OMA.S_mo_281636.main := by
-  intro m n knotType representative unknot hrep
-  let u := fun bits => decide (knotType bits = unknot)
-  have classOfRepresentative (k : Fin m) : knotType (representative k) = k := hrep k
-  have hcorrect (t : Tree n) :
-      correct Finset.univ representative u t ↔
-        ∀ k, t.run (representative k) = decide (k = unknot) := by
-    simp [correct, u, classOfRepresentative]
-  obtain ⟨hne, hspec⟩ := optimalTreesSpec Finset.univ representative u
-  refine ⟨hne, ?_⟩
-  intro best hbest
-  obtain ⟨hc, hbound, hmin⟩ := hspec best hbest
-  have hm : 0 < m := Nat.zero_lt_of_lt unknot.isLt
-  have hmQ : (0 : ℚ) < m := by exact_mod_cast hm
-  have hcost : totalCost Finset.univ representative best ≤ m * n := by
-    simpa using hbound
-  refine ⟨(hcorrect best).mp hc, ?_, ?_⟩
-  · rw [meanCost, div_le_iff₀ hmQ, mul_comm]
-    exact_mod_cast hcost
-  · intro t ht
-    apply div_le_div_of_nonneg_right _ hmQ.le
-    exact_mod_cast hmin t ((hcorrect t).mpr ht)
+  intro m n knotType a u inv
+  dsimp
+  let f := fun bits => decide (knotType bits = u)
+  let qs := (Finset.univ : Finset (Fin n)).toList
+  let t := chain (a u) qs
+  have hspec : ∀ k, t.run (a k) = decide (k = u) := by
+    intro k
+    rw [(chain_spec (a k) (a u) qs).1]
+    congr 1
+    apply propext
+    constructor
+    · intro h
+      have he : a k = a u := funext (fun q => h q (by simp [qs]))
+      exact inv.injective he
+    · rintro rfl q hq
+      rfl
+  have ht : ∀ k ∈ (Finset.univ : Finset (Fin m)), t.run (a k) = f (a k) := by
+    intro k hk
+    simpa [f, inv k] using hspec k
+  obtain ⟨v,hv,hvt⟩ := improve Finset.univ a f t ht
+  obtain ⟨best,hbest,hmin⟩ := Finset.exists_min_image (feasibleTrees Finset.univ a f)
+    (totalCost Finset.univ a) ⟨v,hv⟩
+  change (optimalTrees Finset.univ a f).Nonempty ∧ _
+  refine ⟨⟨best, Finset.mem_filter.mpr ⟨hbest,hmin⟩⟩, ?_⟩
+  intro b hb
+  obtain ⟨hb, hopt⟩ := Finset.mem_filter.mp hb
+  have hcorrect := (Finset.mem_filter.mp hb).2
+  have hbound : totalCost Finset.univ a t ≤ m * n := by
+    unfold totalCost
+    calc
+      _ ≤ ∑ k : Fin m, n := Finset.sum_le_sum (fun k _ => by
+        simpa [t, qs] using (chain_spec (a k) (a u) qs).2)
+      _ = _ := by simp
+  have hm : (0 : ℚ) < m := by exact_mod_cast (Nat.zero_lt_of_lt u.isLt)
+  refine ⟨fun k => by simpa [f,inv k] using hcorrect k (Finset.mem_univ k), ?_, ?_⟩
+  · unfold meanCost
+    apply (div_le_iff₀ hm).2
+    have hh : totalCost Finset.univ a b ≤ m * n := (hopt v hv).trans (hvt.trans hbound)
+    exact_mod_cast (show totalCost Finset.univ a b ≤ n * m by simpa [Nat.mul_comm] using hh)
+  · intro s hs
+    obtain ⟨w,hw,hwc⟩ := improve Finset.univ a f s (fun k _ => by simpa [f,inv k] using hs k)
+    unfold meanCost
+    apply div_le_div_of_nonneg_right _ hm.le
+    exact_mod_cast (hopt w hw).trans hwc

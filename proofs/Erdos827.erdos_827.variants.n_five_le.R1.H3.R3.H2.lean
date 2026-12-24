@@ -85,29 +85,6 @@ namespace Erdos827Fan
 open EuclideanGeometry Erdos827 Finset
 open scoped Classical
 
-private theorem intersecting_triple {α : Type*} [DecidableEq α] {F : Finset (Finset α)}
-    (sz : ∀ e ∈ F, e.card = 2) (deg : ∀ x, (F.filter (x ∈ ·)).card ≤ 2)
-    {e f g : Finset α} (he : e ∈ F) (hf : f ∈ F) (hg : g ∈ F)
-    (ef : e ≠ f) (eg : e ≠ g) (fg : f ≠ g)
-    (i : ¬ Disjoint e f) (j : ¬ Disjoint e g) (k : ¬ Disjoint f g) :
-    ∃ x y z : α, x ≠ y ∧ x ≠ z ∧ y ≠ z ∧ {x,y} ∈ F ∧ {x,z} ∈ F ∧ {y,z} ∈ F := by
-  obtain ⟨x,xe,xf⟩ := Finset.not_disjoint_iff.mp i
-  obtain ⟨y,ye,yg⟩ := Finset.not_disjoint_iff.mp j
-  obtain ⟨z,zf,zg⟩ := Finset.not_disjoint_iff.mp k
-  have no (t : α) (te : t ∈ e) (tf : t ∈ f) (tg : t ∈ g) : False := by
-    have h : 2 < (F.filter (t ∈ ·)).card := Finset.two_lt_card_iff.mpr
-      ⟨e,f,g,mem_filter.mpr ⟨he,te⟩,mem_filter.mpr ⟨hf,tf⟩,mem_filter.mpr ⟨hg,tg⟩,ef,eg,fg⟩
-    exact (Nat.not_lt_of_ge (deg t)) h
-  have xy : x ≠ y := fun h => no y ye (h ▸ xf) yg
-  have xz : x ≠ z := fun h => no z (h ▸ xe) zf zg
-  have yz : y ≠ z := fun h => no z (h ▸ ye) zf zg
-  have identify {u v : α} {E : Finset α} (ne : u ≠ v) (uE : u ∈ E) (vE : v ∈ E)
-      (hE : E ∈ F) : ({u,v} : Finset α) ∈ F := by
-    have eq : ({u,v} : Finset α) = E := eq_of_subset_of_card_le
-      (insert_subset uE (singleton_subset_iff.mpr vE)) (by rw [card_pair ne, sz E hE])
-    exact eq.symm ▸ hE
-  exact ⟨x,y,z,xy,xz,yz,identify xy xe ye he,identify xz xf zf hf,identify yz yg zg hg⟩
-
 private theorem four_not_on_one {X : Finset ℝ²} (gp : InGeneralPosition (X : Set ℝ²))
     {a b c d : ℝ²} (m : ({a,b,c,d} : Finset ℝ²) ⊆ X)
     (ab : a ≠ b) (ac : a ≠ c) (ad : a ≠ d) (bc : b ≠ c) (bd : b ≠ d) (cd : c ≠ d)
@@ -912,11 +889,6 @@ def Middle (X : Finset α) (c : Finset α → ℝ) (a : α) (g : Finset α) : Pr
   ∃ u ∈ adjacentTriangles X c a g, ∃ v ∈ adjacentTriangles X c a g,
     u ≠ v ∧ (u ∩ v).card ≠ 2
 
-noncomputable def middleFlags (X : Finset α) (c : Finset α → ℝ) (a : α) :
-    Finset (Finset α) :=
-  (vertexTriangles X a).filter (Middle X c a)
-
-/-- This preserves the original 2≤degree and negated-middle flag guard. -/
 noncomputable def triangleFlags (X : Finset α) (c : Finset α → ℝ) (a : α) :
     Finset (Finset α) :=
   (vertexTriangles X a).filter (fun g =>
@@ -961,12 +933,6 @@ lemma graph_middle_iff (X : Finset α) (c : Finset α → ℝ) (a : α) (g : Fin
       hgu.2.2.2.1.symm.trans hgv.2.2.2.1, hi⟩
   · rintro ⟨u, hu, v, hv, ne, hi⟩
     exact ⟨u, hu, v, hv, ne, fun h => hi h.2.2.2.2⟩
-
-lemma graph_middleFlags_eq (X : Finset α) (c : Finset α → ℝ) (a : α) :
-    W08GraphSlack.middleVertices (vertexTriangles X a) (Adj c a) = middleFlags X c a := by
-  apply filter_congr
-  intro g _
-  exact graph_middle_iff X c a g
 
 lemma graph_triangleFlags_eq (X : Finset α) (c : Finset α → ℝ) (a : α) :
     W08GraphSlack.triangleVertices (vertexTriangles X a) (Adj c a) =
@@ -1019,18 +985,6 @@ lemma degree_cap (X : Finset α) (c : Finset α → ℝ)
   intro h hh
   simp only [W08GraphSlack.neighbors, vertexTriangles, mem_filter, Adj] at hh ⊢
   exact ⟨hh.1.1, hh.2⟩
-
-theorem source_incidence_identity (X : Finset α) (c : Finset α → ℝ)
-    (edges : ∀ B ⊆ X, B.card = 2 → ∀ r,
-      ((X \ B).filter (fun z => c (insert z B) = r)).card ≤ 2)
-    (a : α) :
-    2 * (middleFlags X c a).card =
-      (∑ g ∈ vertexTriangles X a, (WRow X c a g).card) +
-        (W08GraphSlack.doubleCommonPairs (vertexTriangles X a) (Adj c a)).card := by
-  have h := W08GraphSlack.incidence_identity (vertexTriangles X a) (Adj c a)
-    (adj_symmetric c a) (degree_cap X c edges a)
-  rw [graph_middleFlags_eq, twoStepPairs_card_eq_source_sum] at h
-  exact h
 
 theorem source_phi_partition (X : Finset α) (c : Finset α → ℝ)
     (edges : ∀ B ⊆ X, B.card = 2 → ∀ r,
@@ -3403,40 +3357,6 @@ theorem thin_deficit_mod (s : Finset ι) (m : ι → ℕ)
       rw [hmod]
       omega
 
-private lemma thin_cell_identity {m : ℕ} (hm : m ≤ 12) :
-    m * (m - 1) + m * (12 - m) = 11 * m := by
-  interval_cases m <;> norm_num
-
-/-- The sharp upper bound for the quadratic partner sum of thin fibers.
-The remainder is retained rather than discarded. -/
-theorem thin_partner_bound (s : Finset ι) (m : ι → ℕ)
-    (hm : ∀ i ∈ s, m i ≤ 12) :
-    (∑ i ∈ s, m i * (m i - 1)) ≤
-      132 * ((∑ i ∈ s, m i) / 12) +
-        ((∑ i ∈ s, m i) % 12) * (((∑ i ∈ s, m i) % 12) - 1) := by
-  classical
-  let M := ∑ i ∈ s, m i
-  have hsum :
-      (∑ i ∈ s, m i * (m i - 1)) +
-        (∑ i ∈ s, m i * (12 - m i)) = 11 * M := by
-    calc
-      _ = ∑ i ∈ s, (m i * (m i - 1) + m i * (12 - m i)) := by
-        rw [Finset.sum_add_distrib]
-      _ = ∑ i ∈ s, 11 * m i := by
-        apply Finset.sum_congr rfl
-        intro i hi
-        exact thin_cell_identity (hm i hi)
-      _ = 11 * M := by rw [← Finset.mul_sum]
-  have hdef := thin_deficit_mod s m hm
-  change M % 12 * (12 - M % 12) ≤
-    ∑ i ∈ s, m i * (12 - m i) at hdef
-  have hr : M % 12 < 12 := Nat.mod_lt _ (by norm_num)
-  have hcell := thin_cell_identity (m := M % 12) (by omega)
-  have hdiv : M = 12 * (M / 12) + M % 12 := by omega
-  change (∑ i ∈ s, m i * (m i - 1)) ≤
-    132 * (M / 12) + M % 12 * (M % 12 - 1)
-  omega
-
 private lemma partner_gap_identity {m : ℕ} (hm : m ≤ 36) :
     m * (m - 1) + gap12 m =
       11 * m + 864 * (if 13 ≤ m then 1 else 0) := by
@@ -3802,131 +3722,6 @@ open W08ExcessCounting W08CollisionFibers
 open scoped Classical
 
 /-- The exact radius relation inside the original R3 excess expression. -/
-noncomputable def geometricFiber (X : Finset ℝ²) (a : ℝ²) (T : Finset ℝ²) :
-    Finset (Finset ℝ²) :=
-  (X.powersetCard 3).filter (fun U => a ∈ U ∧
-    ∃ r, OnCircleOfRadius T r ∧ OnCircleOfRadius U r)
-
-noncomputable def geometricExcess (X : Finset ℝ²) : ℕ :=
-  ∑ a ∈ X, ∑ T ∈ vertexTriangles X a, ((geometricFiber X a T).card - 12)
-
-noncomputable def geometricSlack (X : Finset ℝ²) : ℕ :=
-  ∑ a ∈ X, ∑ T ∈ vertexTriangles X a, (12 - (geometricFiber X a T).card)
-
-/-- Ordered distinct triangle pairs sharing an edge and a circumradius. -/
-noncomputable def geometricCollisionPairs (X : Finset ℝ²) :
-    Finset (Finset ℝ² × Finset ℝ²) :=
-  (X.powersetCard 3 ×ˢ X.powersetCard 3).filter (fun uv =>
-    uv.2 ≠ uv.1 ∧
-    (∃ r, OnCircleOfRadius uv.1 r ∧ OnCircleOfRadius uv.2 r) ∧
-    (uv.1 ∩ uv.2).card = 2)
-
-noncomputable def geometricCollisionFiber (X Q : Finset ℝ²) :
-    Finset (Finset ℝ² × Finset ℝ²) :=
-  (geometricCollisionPairs X).filter (fun uv => uv.1 ∪ uv.2 = Q)
-
-/-- Exactly four ordered equal-radius pairs among the four faces. The proved
-geometric classification identifies this with the two-pair partition. -/
-noncomputable def geometricTwoPairFourSets (X : Finset ℝ²) :
-    Finset (Finset ℝ²) :=
-  (X.powersetCard 4).filter (fun Q => (geometricCollisionFiber X Q).card = 4)
-
-/-- Four-sets all of whose triangular faces have the same circumradius. -/
-noncomputable def geometricMonoFourSets (X : Finset ℝ²) : Finset (Finset ℝ²) :=
-  (X.powersetCard 4).filter (fun Q =>
-    ∀ T ∈ Q.powersetCard 3, ∀ U ∈ Q.powersetCard 3,
-      ∃ r, OnCircleOfRadius T r ∧ OnCircleOfRadius U r)
-
-lemma same_radius_iff_color_eq (X : Finset ℝ²) (c : Finset ℝ² → ℝ)
-    (track : ∀ T ⊆ X, T.card = 3 → ∀ r,
-      c T = r ↔ OnCircleOfRadius T r)
-    (T : Finset ℝ²) (hT : T ∈ X.powersetCard 3)
-    (U : Finset ℝ²) (hU : U ∈ X.powersetCard 3) :
-    (∃ r, OnCircleOfRadius T r ∧ OnCircleOfRadius U r) ↔ c U = c T := by
-  obtain ⟨tx, t3⟩ := mem_powersetCard.mp hT
-  obtain ⟨ux, u3⟩ := mem_powersetCard.mp hU
-  constructor
-  · rintro ⟨r, hrT, hrU⟩
-    exact ((track U ux u3 r).mpr hrU).trans ((track T tx t3 r).mpr hrT).symm
-  · intro h
-    exact ⟨c T, (track T tx t3 (c T)).mp rfl, (track U ux u3 (c T)).mp h⟩
-
-lemma geometricFiber_eq (X : Finset ℝ²) (c : Finset ℝ² → ℝ)
-    (track : ∀ T ⊆ X, T.card = 3 → ∀ r,
-      c T = r ↔ OnCircleOfRadius T r)
-    (a : ℝ²) (T : Finset ℝ²) (hT : T ∈ X.powersetCard 3) :
-    geometricFiber X a T = (vertexTriangles X a).filter (fun U => c U = c T) := by
-  ext U
-  simp only [geometricFiber, vertexTriangles, mem_filter]
-  constructor
-  · rintro ⟨hU, aU, h⟩
-    exact ⟨⟨hU, aU⟩, (same_radius_iff_color_eq X c track T hT U hU).mp h⟩
-  · rintro ⟨⟨hU, aU⟩, h⟩
-    exact ⟨hU, aU, (same_radius_iff_color_eq X c track T hT U hU).mpr h⟩
-
-lemma geometricExcess_eq (X : Finset ℝ²) (c : Finset ℝ² → ℝ)
-    (track : ∀ T ⊆ X, T.card = 3 → ∀ r,
-      c T = r ↔ OnCircleOfRadius T r) :
-    geometricExcess X = excess X c := by
-  unfold geometricExcess excess
-  apply sum_congr rfl
-  intro a _
-  apply sum_congr rfl
-  intro T hT
-  unfold fiberMultiplicity
-  rw [geometricFiber_eq X c track a T (mem_filter.mp hT).1]
-
-lemma geometricSlack_eq (X : Finset ℝ²) (c : Finset ℝ² → ℝ)
-    (track : ∀ T ⊆ X, T.card = 3 → ∀ r,
-      c T = r ↔ OnCircleOfRadius T r) :
-    geometricSlack X = fiberSlack X c := by
-  unfold geometricSlack fiberSlack
-  apply sum_congr rfl
-  intro a _
-  apply sum_congr rfl
-  intro T hT
-  unfold fiberMultiplicity
-  rw [geometricFiber_eq X c track a T (mem_filter.mp hT).1]
-
-lemma geometricCollisionPairs_eq (X : Finset ℝ²) (c : Finset ℝ² → ℝ)
-    (track : ∀ T ⊆ X, T.card = 3 → ∀ r,
-      c T = r ↔ OnCircleOfRadius T r) :
-    geometricCollisionPairs X = collisionPairs X c := by
-  unfold geometricCollisionPairs collisionPairs
-  apply filter_congr
-  intro uv huv
-  obtain ⟨hT, hU⟩ := mem_product.mp huv
-  rw [same_radius_iff_color_eq X c track uv.1 hT uv.2 hU]
-
-lemma geometricTwoPairFourSets_eq (X : Finset ℝ²) (c : Finset ℝ² → ℝ)
-    (track : ∀ T ⊆ X, T.card = 3 → ∀ r,
-      c T = r ↔ OnCircleOfRadius T r) :
-    geometricTwoPairFourSets X = twoPairFourSets X c := by
-  unfold geometricTwoPairFourSets geometricCollisionFiber
-  rw [geometricCollisionPairs_eq X c track]
-  rfl
-
-lemma geometricMonoFourSets_eq (X : Finset ℝ²) (c : Finset ℝ² → ℝ)
-    (track : ∀ T ⊆ X, T.card = 3 → ∀ r,
-      c T = r ↔ OnCircleOfRadius T r) :
-    geometricMonoFourSets X = monoFourSets X c := by
-  unfold geometricMonoFourSets monoFourSets
-  apply filter_congr
-  intro Q hQ
-  have lift : ∀ T ∈ Q.powersetCard 3, T ∈ X.powersetCard 3 := by
-    intro T hT
-    obtain ⟨tq, t3⟩ := mem_powersetCard.mp hT
-    exact mem_powersetCard.mpr ⟨tq.trans (mem_powersetCard.mp hQ).1, t3⟩
-  constructor
-  · intro h T hT U hU
-    exact ((same_radius_iff_color_eq X c track T (lift T hT) U (lift U hU)).mp
-      (h T hT U hU)).symm
-  · intro h T hT U hU
-    exact (same_radius_iff_color_eq X c track T (lift T hT) U (lift U hU)).mpr
-      (h T hT U hU).symm
-
-/-- The same injectivity-to-geometry transport used by the original R3 main
-proof. This retains its full `HasDistinctCircumradii` predicate. -/
 lemma hasDistinctCircumradii_of_injective (X : Finset ℝ²) (c : Finset ℝ² → ℝ)
     (track : ∀ T ⊆ X, T.card = 3 → ∀ r,
       c T = r ↔ OnCircleOfRadius T r)

@@ -1,0 +1,14 @@
+{
+  "id": "no-odd-index-one-giuga-numbers",
+  "title": "No odd index-one Giuga numbers",
+  "statement": "Call a positive integer $n$ an index-one Giuga number if $n>1$ is composite and squarefree and, writing $\\sum_{p\\mid n}$ for the sum over the distinct prime divisors of $n$, $$\\sum_{p\\mid n} \\frac{n}{p} = n+1.$$ Equivalently $\\sum_{p\\mid n} 1/p - \\prod_{p\\mid n} 1/p = 1$. The question is whether any odd such $n$ exists. Prove that every index-one Giuga number is even, or exhibit an odd one.",
+  "why_open": "No odd weak or index-one Giuga number is known, and their nonexistence is recorded as an open question in the Giuga-number literature. A survey of Giuga's conjecture discusses odd Giuga sequences and lower bounds for any counterexample. A 2026 preprint calls the nonexistence of odd Giuga numbers - in the broad sense of its Definition 0.4, equivalently $\\sum_{q\\mid n} n/q = an+1$ for some positive integer $a$ - a fundamental open problem connected with the arithmetic nature of Bernoulli numbers. The index $a$ is a studied invariant: Grau and Oller-Marcen characterize Giuga numbers as solutions of $n' = an+1$. The question posed here is the narrowest case, index one ($a = 1$): no odd example is known at any index. Existing computation pushes any odd solution to many prime factors, but no proof or counterexample is known. This question is distinct from the Agoh-Giuga conjecture already listed on the site and from the question of infinitely many Giuga numbers.",
+  "references": [
+    "https://en.wikipedia.org/wiki/Giuga_number",
+    "https://arxiv.org/html/2607.18607v2",
+    "https://openresearch.newcastle.edu.au/ndownloader/files/54350633",
+    "https://arxiv.org/abs/1103.2298"
+  ],
+  "fields": ["Number Theory"],
+  "proposer": "RainRat"
+}

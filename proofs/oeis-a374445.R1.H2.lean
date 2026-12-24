@@ -1,24 +1,22 @@
 import OMAReductions.R_oeis_a374445_R1
-import Mathlib
+
+-- Credit: @DTitovAI
 
 open OMA.S_oeis_a374445 PrimorialWalk
 
 theorem OMA.solution : OMA.R_oeis_a374445_R1.H2 := by
+  classical
   intro S hS x hx hedge
-  by_contra hmiss
-  push Not at hmiss
+  by_contra hmissing
   obtain ⟨N, hN⟩ := b_escape x
-  obtain ⟨n, hn, hSn⟩ := hS N
-  have hnotmem : x ∉ terms n := by
-    rw [mem_terms]
-    rintro ⟨j, _, hj⟩
-    exact hmiss j hj
-  have hedge' : Disjoint x.primeFactors ((terms n).headD 0).primeFactors ∧
-      ∃ k, x.primeFactors ∪ ((terms n).headD 0).primeFactors = Nat.primesLE k := by
-    rw [hSn]
-    exact edge_symm hedge
-  have hcp := (edge_iff hx (b_pos n)).mp hedge'
+  obtain ⟨n, hn, hs⟩ := hS N
+  have hunused : x ∉ terms n := by
+    intro hm
+    obtain ⟨j, _, hj⟩ := mem_terms.mp hm
+    exact hmissing ⟨j, hj⟩
+  have hadj := edge_symm hedge
+  rw [← hs] at hadj
+  have heligible := (edge_iff hx (b_pos n)).mp hadj
   have hle : (terms (n + 1)).headD 0 ≤ x :=
-    (b_step n).2 ⟨hx, hnotmem, hcp.1, hcp.2⟩
-  have hgt : x < (terms (n + 1)).headD 0 := hN (n + 1) (by omega)
-  omega
+    (b_step n).2 ⟨hx, hunused, heligible.1, heligible.2⟩
+  exact hle.not_gt (hN (n + 1) (hn.trans (Nat.le_succ n)))

@@ -1,231 +1,169 @@
 import OMAStatements.S_mo_265125
+import Mathlib
 
-namespace OMA.S_mo_265125_Proof
+namespace MO265125
 
-private def jumpSet (n r : ℕ) (S : Finset ℕ) : Finset (ZMod (n + 1)) :=
-  let pos := S.image (fun d : ℕ => (d : ZMod (n + 1)))
-  let neg := S.image (fun d : ℕ => -(d : ZMod (n + 1)))
-  if r % 2 = 1 then pos ∪ neg ∪ {((n / 2 + 1 : ℕ) : ZMod (n + 1))} else pos ∪ neg
+def A (n r : ℕ) (J : Finset ℕ) : Finset ℕ :=
+  J.image (fun k => k + 1) ∪ J.image (fun k => n + 1 - (k + 1)) ∪
+    (if r % 2 = 1 then {(n + 1) / 2} else ∅)
 
-private lemma cast_zmod_inj {n d₁ d₂ : ℕ} (h1 : d₁ < n + 1) (h2 : d₂ < n + 1)
-    (heq : (d₁ : ZMod (n + 1)) = (d₂ : ZMod (n + 1))) : d₁ = d₂ := by
-  have hv := congrArg ZMod.val heq
-  rwa [ZMod.val_natCast_of_lt h1, ZMod.val_natCast_of_lt h2] at hv
+def E (n r : ℕ) (J : Finset ℕ) : Finset (ZMod (n + 1)) :=
+  (A n r J).image (fun a : ℕ => (a : ZMod (n + 1)))
 
-private lemma cast_ne_neg_cast {n d₁ d₂ : ℕ} (h1a : 1 ≤ d₁) (h1b : d₁ ≤ n / 2)
-    (h2a : 1 ≤ d₂) (h2b : d₂ ≤ n / 2) :
-    (d₁ : ZMod (n + 1)) ≠ -(d₂ : ZMod (n + 1)) := by
-  intro h
-  have hsum : ((d₁ + d₂ : ℕ) : ZMod (n + 1)) = 0 := by
-    push_cast
-    rw [h, neg_add_cancel]
-  have hdvd : n + 1 ∣ d₁ + d₂ := (ZMod.natCast_eq_zero_iff (d₁ + d₂) (n + 1)).mp hsum
-  have hpos : 0 < d₁ + d₂ := by omega
-  have hlt : d₁ + d₂ < n + 1 := by omega
-  have hle : n + 1 ≤ d₁ + d₂ := Nat.le_of_dvd hpos hdvd
-  omega
+lemma cast_inj {n a b : ℕ} (ha : a < n + 1) (hb : b < n + 1)
+    (h : (a : ZMod (n + 1)) = (b : ZMod (n + 1))) : a = b := by
+  have := congrArg ZMod.val h
+  rwa [ZMod.val_natCast, ZMod.val_natCast, Nat.mod_eq_of_lt ha, Nat.mod_eq_of_lt hb] at this
 
-private lemma cast_ne_anti {n d : ℕ} (h1 : 1 ≤ d) (h2 : d ≤ n / 2) :
-    (d : ZMod (n + 1)) ≠ ((n / 2 + 1 : ℕ) : ZMod (n + 1)) := by
-  intro h
-  have heq := cast_zmod_inj (by omega) (by omega) h
-  omega
+section
+variable {n r : ℕ} {J : Finset ℕ}
 
-private lemma neg_cast_ne_anti {n d : ℕ} (hn : n % 2 = 1) (h1 : 1 ≤ d) (h2 : d ≤ n / 2) :
-    -(d : ZMod (n + 1)) ≠ ((n / 2 + 1 : ℕ) : ZMod (n + 1)) := by
-  intro h
-  have hsum : ((d + (n / 2 + 1) : ℕ) : ZMod (n + 1)) = 0 := by
-    rw [Nat.cast_add, ← h, add_neg_cancel]
-  have hdvd : n + 1 ∣ d + (n / 2 + 1) := (ZMod.natCast_eq_zero_iff _ (n + 1)).mp hsum
-  have hpos : 0 < d + (n / 2 + 1) := by omega
-  have hlt : d + (n / 2 + 1) < n + 1 := by omega
-  have hle : n + 1 ≤ d + (n / 2 + 1) := Nat.le_of_dvd hpos hdvd
-  omega
+lemma mem_A {a : ℕ} : a ∈ A n r J ↔
+    (∃ k ∈ J, k + 1 = a) ∨ (∃ k ∈ J, n + 1 - (k + 1) = a) ∨ (r % 2 = 1 ∧ a = (n + 1) / 2) := by
+  unfold A
+  by_cases hr : r % 2 = 1
+  · simp only [hr, if_true, Finset.mem_union, Finset.mem_image, Finset.mem_singleton, true_and]
+    exact or_assoc
+  · simp [hr]
 
-private lemma neg_anti {n : ℕ} (hn : n % 2 = 1) :
-    -(((n / 2 + 1 : ℕ) : ZMod (n + 1))) = ((n / 2 + 1 : ℕ) : ZMod (n + 1)) := by
-  have hsum : (((n / 2 + 1) + (n / 2 + 1) : ℕ) : ZMod (n + 1)) = 0 := by
-    have heq : (n / 2 + 1) + (n / 2 + 1) = n + 1 := by omega
-    rw [heq, ZMod.natCast_self]
-  rw [Nat.cast_add] at hsum
-  exact eq_of_sub_eq_zero (by linear_combination -hsum)
+variable (hJ : J ⊆ Finset.range (n / 2)) (hrn : ¬ (r % 2 = 1 ∧ n % 2 = 0))
+include hJ hrn
 
-private lemma jumpSet_zero_not_mem {n r : ℕ} {S : Finset ℕ}
-    (hpar : ¬ (r % 2 = 1 ∧ n % 2 = 0)) (hS : S ⊆ Finset.Icc 1 (n / 2)) :
-    (0 : ZMod (n + 1)) ∉ jumpSet n r S := by
-  have hnotpos : (0 : ZMod (n + 1)) ∉ S.image (fun d : ℕ => (d : ZMod (n + 1))) := by
-    simp only [Finset.mem_image, not_exists, not_and]
-    intro d hd h0
-    have hdI := Finset.mem_Icc.mp (hS hd)
-    have := cast_zmod_inj (n := n) (d₁ := d) (d₂ := 0) (by omega) (by omega) (by simpa using h0)
-    omega
-  have hnotneg : (0 : ZMod (n + 1)) ∉ S.image (fun d : ℕ => -(d : ZMod (n + 1))) := by
-    simp only [Finset.mem_image, not_exists, not_and]
-    intro d hd h0
-    have hdI := Finset.mem_Icc.mp (hS hd)
-    have h0' : (d : ZMod (n + 1)) = 0 := neg_eq_zero.mp h0
-    have := cast_zmod_inj (n := n) (d₁ := d) (d₂ := 0) (by omega) (by omega) (by simpa using h0')
-    omega
-  unfold jumpSet
-  split_ifs with hr
-  · have hn : n % 2 = 1 := by omega
-    simp only [Finset.mem_union, Finset.mem_singleton, not_or]
-    refine ⟨⟨hnotpos, hnotneg⟩, ?_⟩
-    intro h0
-    have := cast_zmod_inj (n := n) (d₁ := 0) (d₂ := n / 2 + 1) (by omega) (by omega) (by simpa using h0)
-    omega
-  · simp only [Finset.mem_union, not_or]
-    exact ⟨hnotpos, hnotneg⟩
+lemma A_lt {a : ℕ} (ha : a ∈ A n r J) : 0 < a ∧ a < n + 1 := by
+  rcases mem_A.mp ha with ⟨k, hk, rfl⟩ | ⟨k, hk, rfl⟩ | ⟨hr, rfl⟩
+  · have := Finset.mem_range.mp (hJ hk); omega
+  · have := Finset.mem_range.mp (hJ hk); omega
+  · omega
 
-private lemma jumpSet_neg_mem {n r : ℕ} {S : Finset ℕ} (hpar : ¬ (r % 2 = 1 ∧ n % 2 = 0))
-    {x : ZMod (n + 1)} (hx : x ∈ jumpSet n r S) : -x ∈ jumpSet n r S := by
-  unfold jumpSet at hx ⊢
-  split_ifs at hx ⊢ with hr
-  · have hn : n % 2 = 1 := by omega
-    simp only [Finset.mem_union, Finset.mem_image, Finset.mem_singleton] at hx ⊢
-    rcases hx with (⟨d, hd, rfl⟩ | ⟨d, hd, rfl⟩) | rfl
-    · exact Or.inl (Or.inr ⟨d, hd, rfl⟩)
-    · exact Or.inl (Or.inl ⟨d, hd, (neg_neg _).symm⟩)
-    · exact Or.inr (neg_anti hn)
-  · simp only [Finset.mem_union, Finset.mem_image] at hx ⊢
-    rcases hx with ⟨d, hd, rfl⟩ | ⟨d, hd, rfl⟩
-    · exact Or.inr ⟨d, hd, rfl⟩
-    · exact Or.inl ⟨d, hd, (neg_neg _).symm⟩
-
-private lemma jumpSet_card {n r : ℕ} {S : Finset ℕ} (hpar : ¬ (r % 2 = 1 ∧ n % 2 = 0))
-    (hS : S ⊆ Finset.Icc 1 (n / 2)) (hcard : S.card = r / 2) :
-    (jumpSet n r S).card = r := by
-  have hpos_card : (S.image (fun d : ℕ => (d : ZMod (n + 1)))).card = S.card := by
+lemma A_card : (A n r J).card = 2 * J.card + (if r % 2 = 1 then 1 else 0) := by
+  have h1 : (J.image (fun k => k + 1)).card = J.card :=
+    Finset.card_image_of_injective _ (fun a b h => by simpa using h)
+  have h2 : (J.image (fun k => n + 1 - (k + 1))).card = J.card := by
     apply Finset.card_image_of_injOn
-    intro d₁ hd₁ d₂ hd₂ h
-    have h1 := Finset.mem_Icc.mp (hS hd₁)
-    have h2 := Finset.mem_Icc.mp (hS hd₂)
-    exact cast_zmod_inj (by omega) (by omega) h
-  have hneg_card : (S.image (fun d : ℕ => -(d : ZMod (n + 1)))).card = S.card := by
-    apply Finset.card_image_of_injOn
-    intro d₁ hd₁ d₂ hd₂ h
-    have h1 := Finset.mem_Icc.mp (hS hd₁)
-    have h2 := Finset.mem_Icc.mp (hS hd₂)
-    exact cast_zmod_inj (by omega) (by omega) (neg_inj.mp h)
-  have hdisj : Disjoint (S.image (fun d : ℕ => (d : ZMod (n + 1))))
-      (S.image (fun d : ℕ => -(d : ZMod (n + 1)))) := by
+    intro a ha b hb h
+    have := Finset.mem_range.mp (hJ ha); have := Finset.mem_range.mp (hJ hb)
+    simp only at h; omega
+  have d1 : Disjoint (J.image (fun k => k + 1)) (J.image (fun k => n + 1 - (k + 1))) := by
     rw [Finset.disjoint_left]
-    intro x hx1 hx2
-    rcases Finset.mem_image.mp hx1 with ⟨d₁, hd₁, rfl⟩
-    rcases Finset.mem_image.mp hx2 with ⟨d₂, hd₂, hEq⟩
-    have h1 := Finset.mem_Icc.mp (hS hd₁)
-    have h2 := Finset.mem_Icc.mp (hS hd₂)
-    exact cast_ne_neg_cast h1.1 h1.2 h2.1 h2.2 hEq.symm
-  unfold jumpSet
-  split_ifs with hr
-  · have hn : n % 2 = 1 := by omega
-    have hdisj2 : Disjoint (S.image (fun d : ℕ => (d : ZMod (n + 1))) ∪
-        S.image (fun d : ℕ => -(d : ZMod (n + 1)))) {((n / 2 + 1 : ℕ) : ZMod (n + 1))} := by
-      rw [Finset.disjoint_singleton_right]
-      simp only [Finset.mem_union, Finset.mem_image, not_or, not_exists, not_and]
-      refine ⟨fun d hd h => ?_, fun d hd h => ?_⟩
-      · have h1 := Finset.mem_Icc.mp (hS hd)
-        exact cast_ne_anti h1.1 h1.2 h
-      · have h1 := Finset.mem_Icc.mp (hS hd)
-        exact neg_cast_ne_anti hn h1.1 h1.2 h
-    rw [Finset.card_union_of_disjoint hdisj2, Finset.card_union_of_disjoint hdisj,
-        hpos_card, hneg_card, Finset.card_singleton, hcard]
-    omega
-  · rw [Finset.card_union_of_disjoint hdisj, hpos_card, hneg_card, hcard]
-    omega
+    intro a ha hb
+    obtain ⟨k, hk, rfl⟩ := Finset.mem_image.mp ha
+    obtain ⟨l, hl, e⟩ := Finset.mem_image.mp hb
+    have := Finset.mem_range.mp (hJ hk); have := Finset.mem_range.mp (hJ hl); omega
+  unfold A
+  by_cases hr : r % 2 = 1
+  · simp only [hr, if_true]
+    rw [Finset.card_union_of_disjoint, Finset.card_union_of_disjoint d1, h1, h2]
+    · simp; ring
+    · rw [Finset.disjoint_singleton_right]
+      intro h
+      rcases Finset.mem_union.mp h with h | h
+      · obtain ⟨k, hk, e⟩ := Finset.mem_image.mp h
+        have := Finset.mem_range.mp (hJ hk); omega
+      · obtain ⟨k, hk, e⟩ := Finset.mem_image.mp h
+        have := Finset.mem_range.mp (hJ hk); omega
+  · simp only [hr, if_false, Finset.union_empty]
+    rw [Finset.card_union_of_disjoint d1, h1, h2]; ring
 
-private lemma mem_jumpSet_iff {n r : ℕ} {S : Finset ℕ} (hpar : ¬ (r % 2 = 1 ∧ n % 2 = 0))
-    (hS : S ⊆ Finset.Icc 1 (n / 2)) {d : ℕ} (hd1 : 1 ≤ d) (hd2 : d ≤ n / 2) :
-    (d : ZMod (n + 1)) ∈ jumpSet n r S ↔ d ∈ S := by
+lemma E_card : (E n r J).card = 2 * J.card + (if r % 2 = 1 then 1 else 0) := by
+  unfold E
+  rw [Finset.card_image_of_injOn, A_card hJ hrn]
+  intro a ha b hb h
+  exact cast_inj (A_lt hJ hrn ha).2 (A_lt hJ hrn hb).2 h
+
+lemma zero_nmem : (0 : ZMod (n + 1)) ∉ E n r J := by
+  intro h
+  obtain ⟨a, ha, e⟩ := Finset.mem_image.mp h
+  have h0 := A_lt hJ hrn ha
+  have : a = 0 := cast_inj h0.2 (Nat.succ_pos n) (by simpa using e)
+  omega
+
+lemma neg_mem {x : ZMod (n + 1)} (hx : x ∈ E n r J) : -x ∈ E n r J := by
+  obtain ⟨a, ha, rfl⟩ := Finset.mem_image.mp hx
+  have hlt := A_lt hJ hrn ha
+  refine Finset.mem_image.mpr ⟨n + 1 - a, ?_, ?_⟩
+  · rcases mem_A.mp ha with ⟨k, hk, rfl⟩ | ⟨k, hk, rfl⟩ | ⟨hr, rfl⟩
+    · exact mem_A.mpr (Or.inr (Or.inl ⟨k, hk, rfl⟩))
+    · have := Finset.mem_range.mp (hJ hk)
+      exact mem_A.mpr (Or.inl ⟨k, hk, by omega⟩)
+    · exact mem_A.mpr (Or.inr (Or.inr ⟨hr, by omega⟩))
+  · rw [Nat.cast_sub hlt.2.le]
+    simp
+
+lemma recover {j : ℕ} (hj : j < n / 2) :
+    j ∈ J ↔ (((j + 1 : ℕ)) : ZMod (n + 1)) ∈ E n r J := by
   constructor
-  · intro hx
-    unfold jumpSet at hx
-    split_ifs at hx with hr
-    · have hn : n % 2 = 1 := by omega
-      simp only [Finset.mem_union, Finset.mem_image, Finset.mem_singleton] at hx
-      rcases hx with (⟨d', hd', hEq⟩ | ⟨d', hd', hEq⟩) | hEq
-      · have h' := Finset.mem_Icc.mp (hS hd')
-        have := cast_zmod_inj (by omega) (by omega) hEq
-        rwa [← this]
-      · have h' := Finset.mem_Icc.mp (hS hd')
-        exact False.elim (cast_ne_neg_cast hd1 hd2 h'.1 h'.2 hEq.symm)
-      · exact False.elim (cast_ne_anti hd1 hd2 hEq)
-    · simp only [Finset.mem_union, Finset.mem_image] at hx
-      rcases hx with ⟨d', hd', hEq⟩ | ⟨d', hd', hEq⟩
-      · have h' := Finset.mem_Icc.mp (hS hd')
-        have := cast_zmod_inj (by omega) (by omega) hEq
-        rwa [← this]
-      · have h' := Finset.mem_Icc.mp (hS hd')
-        exact False.elim (cast_ne_neg_cast hd1 hd2 h'.1 h'.2 hEq.symm)
-  · intro hd
-    unfold jumpSet
-    split_ifs <;> simp only [Finset.mem_union, Finset.mem_image]
-    · exact Or.inl (Or.inl ⟨d, hd, rfl⟩)
-    · exact Or.inl ⟨d, hd, rfl⟩
+  · intro h
+    exact Finset.mem_image.mpr ⟨j + 1, mem_A.mpr (Or.inl ⟨j, h, rfl⟩), rfl⟩
+  · intro h
+    obtain ⟨a, ha, e⟩ := Finset.mem_image.mp h
+    have hlt := A_lt hJ hrn ha
+    have hja : a = j + 1 := cast_inj hlt.2 (by omega) e
+    subst hja
+    rcases mem_A.mp ha with ⟨k, hk, e2⟩ | ⟨k, hk, e2⟩ | ⟨hr, e2⟩
+    · have : k = j := by omega
+      exact this ▸ hk
+    · have := Finset.mem_range.mp (hJ hk); omega
+    · omega
 
-private lemma main_proof : ∀ n r : ℕ,
-    (if r % 2 = 1 ∧ n % 2 = 0 then 0 else (n / 2).choose (r / 2)) ≤
-      Nat.card (OMA.S_mo_265125.RegularGraphs n r) := by
+end
+
+def G (n r : ℕ) (J : Finset ℕ) (hJ : J ⊆ Finset.range (n / 2))
+    (hrn : ¬ (r % 2 = 1 ∧ n % 2 = 0)) : SimpleGraph (ZMod (n + 1)) where
+  Adj x y := y - x ∈ E n r J
+  symm := ⟨fun x y h => by
+    have := neg_mem hJ hrn h
+    simpa using this⟩
+  loopless := ⟨fun x h => by
+    simp only [sub_self] at h
+    exact zero_nmem hJ hrn h⟩
+
+end MO265125
+
+open MO265125 in
+theorem OMA.solution : type_of% @OMA.S_mo_265125.main := by
   intro n r
-  split_ifs with hpar
-  · exact Nat.zero_le _
-  · let Sset : Finset (Finset ℕ) := (Finset.Icc 1 (n / 2)).powersetCard (r / 2)
-    have hScard : Sset.card = (n / 2).choose (r / 2) := by
-      simp [Sset, Finset.card_powersetCard, Nat.card_Icc]
-    let mkGraph : Sset → OMA.S_mo_265125.RegularGraphs n r := fun S =>
-      have hSsub : S.1 ⊆ Finset.Icc 1 (n / 2) := (Finset.mem_powersetCard.mp S.2).1
-      have hSlen : S.1.card = r / 2 := (Finset.mem_powersetCard.mp S.2).2
-      let G : SimpleGraph (ZMod (n + 1)) :=
-        { Adj := fun u v => v - u ∈ jumpSet n r S.1
-          symm := ⟨fun u v huv => by
-            have : u - v = -(v - u) := by ring
-            rw [this]
-            exact jumpSet_neg_mem hpar huv⟩
-          loopless := ⟨fun u hu => by
-            rw [sub_self] at hu
-            exact jumpSet_zero_not_mem hpar hSsub hu⟩ }
-      have hreg : ∀ v : ZMod (n + 1), (G.neighborSet v).ncard = r := by
-        intro v
-        have hset : G.neighborSet v = ((jumpSet n r S.1).image (fun x => v + x) : Set (ZMod (n + 1))) := by
-          ext w
-          simp only [SimpleGraph.mem_neighborSet, G, Finset.coe_image, Set.mem_image, Finset.mem_coe]
-          constructor
-          · intro h
-            exact ⟨w - v, h, by ring⟩
-          · rintro ⟨x, hx, rfl⟩
-            simpa using hx
-        rw [hset, Set.ncard_coe_finset, Finset.card_image_of_injective _ (add_right_injective v)]
-        exact jumpSet_card hpar hSsub hSlen
-      ⟨G, hreg⟩
-    have hinj : Function.Injective mkGraph := by
-      intro S₁ S₂ hEq
-      have hG : (mkGraph S₁).1 = (mkGraph S₂).1 := congrArg Subtype.val hEq
-      ext d
-      have h1sub := (Finset.mem_powersetCard.mp S₁.2).1
-      have h2sub := (Finset.mem_powersetCard.mp S₂.2).1
-      by_cases hd : d ∈ Finset.Icc 1 (n / 2)
-      · have hd' := Finset.mem_Icc.mp hd
-        have hadj : (mkGraph S₁).1.Adj 0 (d : ZMod (n + 1)) ↔ (mkGraph S₂).1.Adj 0 (d : ZMod (n + 1)) := by
-          rw [hG]
-        have h1 : (mkGraph S₁).1.Adj 0 (d : ZMod (n + 1)) ↔ d ∈ S₁.1 := by
-          change ((d : ZMod (n + 1)) - 0) ∈ jumpSet n r S₁.1 ↔ d ∈ S₁.1
-          rw [sub_zero]
-          exact mem_jumpSet_iff hpar h1sub hd'.1 hd'.2
-        have h2 : (mkGraph S₂).1.Adj 0 (d : ZMod (n + 1)) ↔ d ∈ S₂.1 := by
-          change ((d : ZMod (n + 1)) - 0) ∈ jumpSet n r S₂.1 ↔ d ∈ S₂.1
-          rw [sub_zero]
-          exact mem_jumpSet_iff hpar h2sub hd'.1 hd'.2
-        exact h1.symm.trans (hadj.trans h2)
-      · constructor <;> intro hmem
-        · exact False.elim (hd (h1sub hmem))
-        · exact False.elim (hd (h2sub hmem))
-    have hfin : Finite (OMA.S_mo_265125.RegularGraphs n r) := by
-      unfold OMA.S_mo_265125.RegularGraphs
-      infer_instance
-    rw [← hScard, ← Fintype.card_coe, ← Nat.card_eq_fintype_card]
-    exact Nat.card_le_card_of_injective mkGraph hinj
-
-end OMA.S_mo_265125_Proof
-
-theorem OMA.solution : type_of% @OMA.S_mo_265125.main :=
-  OMA.S_mo_265125_Proof.main_proof
+  by_cases hrn : r % 2 = 1 ∧ n % 2 = 0
+  · simp [hrn]
+  rw [if_neg hrn]
+  classical
+  let S := (Finset.range (n / 2)).powersetCard (r / 2)
+  have hS : S.card = (n / 2).choose (r / 2) := by
+    simp [S]
+  have hsub : ∀ J ∈ S, J ⊆ Finset.range (n / 2) := fun J hJ => (Finset.mem_powersetCard.mp hJ).1
+  have hcard : ∀ J ∈ S, J.card = r / 2 := fun J hJ => (Finset.mem_powersetCard.mp hJ).2
+  let f : S → OMA.S_mo_265125.RegularGraphs n r := fun J =>
+    ⟨G n r J.1 (hsub J.1 J.2) hrn, by
+      intro v
+      have hset : (G n r J.1 (hsub J.1 J.2) hrn).neighborSet v =
+          (fun e => v + e) '' (↑(E n r J.1) : Set (ZMod (n + 1))) := by
+        ext w
+        simp only [SimpleGraph.mem_neighborSet, Set.mem_image, Finset.mem_coe]
+        constructor
+        · intro h
+          exact ⟨w - v, h, by ring⟩
+        · rintro ⟨e, he, rfl⟩
+          show v + e - v ∈ E n r J.1
+          simpa using he
+      rw [hset, Set.ncard_image_of_injective _ (add_right_injective v), Set.ncard_coe_finset,
+        E_card (hsub J.1 J.2) hrn, hcard J.1 J.2]
+      by_cases hr : r % 2 = 1
+      · rw [if_pos hr]; omega
+      · rw [if_neg hr]; omega⟩
+  have hf : Function.Injective f := by
+    intro J1 J2 h
+    have hG : G n r J1.1 (hsub J1.1 J1.2) hrn = G n r J2.1 (hsub J2.1 J2.2) hrn :=
+      congrArg Subtype.val h
+    apply Subtype.ext
+    ext j
+    by_cases hj : j < n / 2
+    · rw [recover (hsub J1.1 J1.2) hrn hj, recover (hsub J2.1 J2.2) hrn hj]
+      have := congrArg (fun G : SimpleGraph (ZMod (n + 1)) => G.Adj 0 ((j + 1 : ℕ) : ZMod (n + 1))) hG
+      simpa [G] using this
+    · constructor
+      · intro h; exact absurd (Finset.mem_range.mp (hsub J1.1 J1.2 h)) hj
+      · intro h; exact absurd (Finset.mem_range.mp (hsub J2.1 J2.2 h)) hj
+  have : Finite (OMA.S_mo_265125.RegularGraphs n r) := by
+    unfold OMA.S_mo_265125.RegularGraphs; infer_instance
+  have := Nat.card_le_card_of_injective f hf
+  rw [Nat.card_eq_fintype_card, Fintype.card_coe, hS] at this
+  exact this

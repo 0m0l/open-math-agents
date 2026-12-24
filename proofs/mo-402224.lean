@@ -1,255 +1,267 @@
 import OMAStatements.S_mo_402224
-import Mathlib
 
-namespace OMA.MO402224
+open OMA.S_mo_402224
 
-open RootPairing
+namespace OMA402224Counterexample
 
-abbrev V2 := ℚ × ℚ
+abbrev Plane := ℚ × ℚ
 
-def dotB : V2 →ₗ[ℚ] V2 →ₗ[ℚ] ℚ :=
-  LinearMap.mk₂ ℚ (fun v w => v.1 * w.1 + v.2 * w.2)
-    (fun _ _ _ => by simp; ring) (fun _ _ _ => by simp; ring)
-    (fun _ _ _ => by simp; ring) (fun _ _ _ => by simp; ring)
+def vector : Fin 6 → Plane :=
+  ![(1, 0), (0, 1), (1, 1), (-1, 0), (0, -1), (-1, -1)]
 
-theorem dotB_apply (v w : V2) : dotB v w = v.1 * w.1 + v.2 * w.2 := rfl
+def roots : Fin 6 ↪ Plane where
+  toFun := vector
+  inj' := by
+    intro i j
+    fin_cases i <;> fin_cases j <;> decide +kernel
 
-instance : dotB.IsPerfPair := by
-  refine LinearMap.IsPerfPair.of_injective ?_ ?_
-  · intro v w h
-    have h1 := LinearMap.congr_fun h (1, 0)
-    have h2 := LinearMap.congr_fun h (0, 1)
-    simp [dotB_apply] at h1 h2
-    exact Prod.ext h1 h2
-  · intro v w h
-    have h1 := LinearMap.congr_fun h (1, 0)
-    have h2 := LinearMap.congr_fun h (0, 1)
-    simp [dotB_apply] at h1 h2
-    exact Prod.ext h1 h2
+def form : Plane →ₗ[ℚ] Plane →ₗ[ℚ] ℚ :=
+  LinearMap.mk₂ ℚ
+    (fun x y => 2 * (x.1 * y.1 + x.2 * y.2) - (x.1 * y.2 + x.2 * y.1))
+    (by intros; simp <;> ring)
+    (by intros; simp [smul_eq_mul] <;> ring)
+    (by intros; simp <;> ring)
+    (by intros; simp [smul_eq_mul] <;> ring)
 
-def rootF : Fin 6 → V2 := ![(1, 0), (0, 1), (1, 1), (-1, 0), (0, -1), (-1, -1)]
+lemma form_perfect : form.IsPerfPair := by
+  have hinj : Function.Injective form := by
+    intro x y h
+    have h₀ := congrArg (fun f : Plane →ₗ[ℚ] ℚ => f (1, 0)) h
+    have h₁ := congrArg (fun f : Plane →ₗ[ℚ] ℚ => f (0, 1)) h
+    simp only [form, LinearMap.mk₂_apply, mul_one, mul_zero, add_zero, zero_add] at h₀ h₁
+    exact Prod.ext (by linarith) (by linarith)
+  have hflip : form.flip = form := by
+    apply LinearMap.ext
+    intro x
+    apply LinearMap.ext
+    intro y
+    change form y x = form x y
+    simp only [form, LinearMap.mk₂_apply]
+    ring
+  exact LinearMap.IsPerfPair.of_injective (p := form) hinj (by
+    simpa only [hflip] using hinj)
 
-def corootF : Fin 6 → V2 := ![(2, -1), (-1, 2), (1, 1), (-2, 1), (1, -2), (-1, -1)]
+def reflectionTable (i : Fin 6) : Fin 6 → Fin 6 :=
+  match i.val % 3 with
+  | 0 => ![3, 2, 1, 0, 5, 4]
+  | 1 => ![2, 4, 0, 5, 1, 3]
+  | _ => ![4, 3, 5, 1, 0, 2]
 
-def permT : Fin 6 → Fin 6 → Fin 6 :=
-  ![![3, 2, 1, 0, 5, 4], ![2, 4, 0, 5, 1, 3], ![4, 3, 5, 1, 0, 2],
-    ![3, 2, 1, 0, 5, 4], ![2, 4, 0, 5, 1, 3], ![4, 3, 5, 1, 0, 2]]
+def reflect (i : Fin 6) : Equiv.Perm (Fin 6) where
+  toFun := reflectionTable i
+  invFun := reflectionTable i
+  left_inv := by
+    intro j
+    fin_cases i <;> fin_cases j <;> decide +kernel
+  right_inv := by
+    intro j
+    fin_cases i <;> fin_cases j <;> decide +kernel
 
-def reflP (i : Fin 6) : Equiv.Perm (Fin 6) :=
-  ⟨permT i, permT i, by revert i; decide, by revert i; decide⟩
+set_option maxHeartbeats 4000000 in
+def a2 : RootPairing (Fin 6) ℚ Plane Plane where
+  toLinearMap := form
+  isPerfPair_toLinearMap := form_perfect
+  root := roots
+  coroot := roots
+  root_coroot_two i := by
+    change form (vector i) (vector i) = 2
+    fin_cases i <;> decide +kernel
+  reflectionPerm := reflect
+  reflectionPerm_root i j := by
+    change vector j - form (vector j) (vector i) • vector i = vector (reflect i j)
+    fin_cases i <;> fin_cases j <;> decide +kernel
+  reflectionPerm_coroot i j := by
+    change vector j - form (vector i) (vector j) • vector i = vector (reflect i j)
+    fin_cases i <;> fin_cases j <;> decide +kernel
 
-theorem rootF_inj : Function.Injective rootF := by decide
+lemma vector_span : Submodule.span ℚ (Set.range vector) = ⊤ := by
+  apply top_unique
+  intro x _
+  have h₀ : vector 0 ∈ Submodule.span ℚ (Set.range vector) :=
+    Submodule.subset_span ⟨0, rfl⟩
+  have h₁ : vector 1 ∈ Submodule.span ℚ (Set.range vector) :=
+    Submodule.subset_span ⟨1, rfl⟩
+  have hx : x.1 • vector 0 + x.2 • vector 1 = x := by
+    change x.1 • ((1, 0) : Plane) + x.2 • ((0, 1) : Plane) = x
+    exact Prod.ext (by simp [smul_eq_mul]) (by simp [smul_eq_mul])
+  rw [← hx]
+  exact Submodule.add_mem _ (Submodule.smul_mem _ _ h₀) (Submodule.smul_mem _ _ h₁)
 
-theorem corootF_inj : Function.Injective corootF := by decide
+instance : a2.IsRootSystem where
+  span_root_eq_top := vector_span
+  span_coroot_eq_top := vector_span
 
-theorem refl_root : ∀ i j : Fin 6,
-    rootF j - ((rootF j).1 * (corootF i).1 + (rootF j).2 * (corootF i).2) • rootF i =
-      rootF (permT i j) := by
-  decide +kernel
-
-theorem refl_coroot : ∀ i j : Fin 6,
-    corootF j - ((rootF i).1 * (corootF j).1 + (rootF i).2 * (corootF j).2) • corootF i =
-      corootF (permT i j) := by
-  decide +kernel
-
-noncomputable def P : RootPairing (Fin 6) ℚ V2 V2 where
-  toLinearMap := dotB
-  root := ⟨rootF, rootF_inj⟩
-  coroot := ⟨corootF, corootF_inj⟩
-  root_coroot_two := by
-    have : ∀ i : Fin 6, (rootF i).1 * (corootF i).1 + (rootF i).2 * (corootF i).2 = 2 := by
+set_option maxHeartbeats 4000000 in
+instance : a2.IsReduced := by
+  apply (RootPairing.isReduced_iff a2).2
+  intro i j h
+  fin_cases i <;> fin_cases j
+  all_goals
+    first
+    | left
       decide +kernel
-    intro i
-    exact this i
-  reflectionPerm := reflP
-  reflectionPerm_root := fun i j => refl_root i j
-  reflectionPerm_coroot := fun i j => refl_coroot i j
+    | right
+      decide +kernel
+    | exfalso
+      apply h
+      apply (RootPairing.linearIndependent_iff_coxeterWeight_ne_four a2).2
+      decide +kernel
 
-theorem P_root (i : Fin 6) : P.root i = rootF i := rfl
+set_option maxHeartbeats 4000000 in
+instance : a2.IsCrystallographic where
+  exists_value i j := by
+    refine ⟨(a2.pairing i j).num, ?_⟩
+    fin_cases i <;> fin_cases j <;> decide +kernel
 
-theorem P_coroot (i : Fin 6) : P.coroot i = corootF i := rfl
+lemma simple_independent :
+    LinearIndepOn ℚ vector (↑({0, 1} : Finset (Fin 6)) : Set (Fin 6)) := by
+  rw [Finset.coe_pair]
+  apply (LinearIndepOn.pair_iff (R := ℚ) vector (by decide : (0 : Fin 6) ≠ 1)).2
+  intro c d h
+  change c • ((1, 0) : Plane) + d • ((0, 1) : Plane) = 0 at h
+  constructor
+  · simpa [smul_eq_mul] using congrArg (fun x : Plane => x.1) h
+  · simpa [smul_eq_mul] using congrArg (fun x : Plane => x.2) h
 
-theorem P_pairing (i j : Fin 6) :
-    P.pairing i j = (rootF i).1 * (corootF j).1 + (rootF i).2 * (corootF j).2 := rfl
+lemma vector_mem_or_neg_mem (i : Fin 6) :
+    vector i ∈ AddSubmonoid.closure (vector '' (↑({0, 1} : Finset (Fin 6)) : Set (Fin 6))) ∨
+    -vector i ∈ AddSubmonoid.closure (vector '' (↑({0, 1} : Finset (Fin 6)) : Set (Fin 6))) := by
+  let C := AddSubmonoid.closure (vector '' (↑({0, 1} : Finset (Fin 6)) : Set (Fin 6)))
+  have h₀ : vector 0 ∈ C := AddSubmonoid.subset_closure ⟨0, by simp, rfl⟩
+  have h₁ : vector 1 ∈ C := AddSubmonoid.subset_closure ⟨1, by simp, rfl⟩
+  have h₂ : vector 2 ∈ C := by
+    have hadd : vector 0 + vector 1 = vector 2 := by decide +kernel
+    rw [← hadd]
+    exact C.add_mem h₀ h₁
+  change vector i ∈ C ∨ -vector i ∈ C
+  fin_cases i
+  · exact Or.inl h₀
+  · exact Or.inl h₁
+  · exact Or.inl h₂
+  · right
+    change -vector 3 ∈ C
+    have hneg : -vector 3 = vector 0 := by decide +kernel
+    rw [hneg]
+    exact h₀
+  · right
+    change -vector 4 ∈ C
+    have hneg : -vector 4 = vector 1 := by decide +kernel
+    rw [hneg]
+    exact h₁
+  · right
+    change -vector 5 ∈ C
+    have hneg : -vector 5 = vector 2 := by decide +kernel
+    rw [hneg]
+    exact h₂
 
-instance : P.IsRootSystem where
-  span_root_eq_top := by
-    refine Submodule.eq_top_iff'.2 fun v => ?_
-    have hv : v = v.1 • P.root 0 + v.2 • P.root 1 := by
-      rw [P_root, P_root]
-      ext <;> simp [rootF]
-    rw [hv]
-    exact add_mem (Submodule.smul_mem _ _ (Submodule.subset_span ⟨0, rfl⟩))
-      (Submodule.smul_mem _ _ (Submodule.subset_span ⟨1, rfl⟩))
-  span_coroot_eq_top := by
-    refine Submodule.eq_top_iff'.2 fun v => ?_
-    have hv : v = ((2 * v.1 + v.2) / 3) • P.coroot 0 + ((v.1 + 2 * v.2) / 3) • P.coroot 1 := by
-      rw [P_coroot, P_coroot]
-      ext <;> simp [corootF] <;> ring
-    rw [hv]
-    exact add_mem (Submodule.smul_mem _ _ (Submodule.subset_span ⟨0, rfl⟩))
-      (Submodule.smul_mem _ _ (Submodule.subset_span ⟨1, rfl⟩))
-
-theorem li_of_det (u v : V2) (h : u.1 * v.2 - u.2 * v.1 ≠ 0) :
-    LinearIndependent ℚ ![u, v] := by
-  rw [LinearIndependent.pair_iff]
-  intro s t hst
-  have e1 : s * u.1 + t * v.1 = 0 := by simpa using congrArg Prod.fst hst
-  have e2 : s * u.2 + t * v.2 = 0 := by simpa using congrArg Prod.snd hst
-  have hs : s * (u.1 * v.2 - u.2 * v.1) = 0 := by linear_combination v.2 * e1 - v.1 * e2
-  have ht : t * (u.1 * v.2 - u.2 * v.1) = 0 := by linear_combination u.1 * e2 - u.2 * e1
-  exact ⟨(mul_eq_zero.1 hs).resolve_right h, (mul_eq_zero.1 ht).resolve_right h⟩
-
-theorem red_tab : ∀ i j : Fin 6, i ≠ j →
-    rootF i = -rootF j ∨ (rootF i).1 * (rootF j).2 - (rootF i).2 * (rootF j).1 ≠ 0 := by
-  decide +kernel
-
-instance : P.IsReduced := by
-  rw [isReduced_iff']
-  intro i j hij hdep
-  rcases red_tab i j hij with h | h
-  · exact h
-  · exact absurd (li_of_det _ _ h) hdep
-
-def intTab : Fin 6 → Fin 6 → ℤ :=
-  ![![2, -1, 1, -2, 1, -1], ![-1, 2, 1, 1, -2, -1], ![1, 1, 2, -1, -1, -2],
-    ![-2, 1, -1, 2, -1, 1], ![1, -2, -1, -1, 2, 1], ![-1, -1, -2, 1, 1, 2]]
-
-theorem int_tab : ∀ i j : Fin 6,
-    ((intTab i j : ℤ) : ℚ) = (rootF i).1 * (corootF j).1 + (rootF i).2 * (corootF j).2 := by
-  decide +kernel
-
-instance : P.IsCrystallographic :=
-  ⟨fun i j => ⟨intTab i j, by rw [P_pairing, ← int_tab]; rfl⟩⟩
-
-theorem root_eqs : rootF 2 = rootF 0 + rootF 1 ∧ -rootF 3 = rootF 0 ∧ -rootF 4 = rootF 1 ∧
-    -rootF 5 = rootF 0 + rootF 1 := by decide +kernel
-
-theorem coroot_eqs : corootF 2 = corootF 0 + corootF 1 ∧ -corootF 3 = corootF 0 ∧
-    -corootF 4 = corootF 1 ∧ -corootF 5 = corootF 0 + corootF 1 := by decide +kernel
-
-noncomputable def b : P.Base where
+def simpleBase : a2.Base where
   support := {0, 1}
-  linearIndepOn_root := by
-    rw [Finset.coe_insert, Finset.coe_singleton, LinearIndepOn.pair_iff _ (by decide)]
-    exact LinearIndependent.pair_iff.1 (li_of_det (rootF 0) (rootF 1) (by decide +kernel))
-  linearIndepOn_coroot := by
-    rw [Finset.coe_insert, Finset.coe_singleton, LinearIndepOn.pair_iff _ (by decide)]
-    exact LinearIndependent.pair_iff.1 (li_of_det (corootF 0) (corootF 1) (by decide +kernel))
-  root_mem_or_neg_mem := by
+  linearIndepOn_root := simple_independent
+  linearIndepOn_coroot := simple_independent
+  root_mem_or_neg_mem := vector_mem_or_neg_mem
+  coroot_mem_or_neg_mem := vector_mem_or_neg_mem
+
+def oppositeIndex : Fin 6 → Fin 6 := ![3, 4, 5, 0, 1, 2]
+
+def opposite : Equiv.Perm (Fin 6) where
+  toFun := oppositeIndex
+  invFun := oppositeIndex
+  left_inv := by
     intro i
-    have h0 : P.root 0 ∈ AddSubmonoid.closure (P.root '' ((({0, 1} : Finset (Fin 6))) : Set (Fin 6))) :=
-      AddSubmonoid.subset_closure ⟨0, by simp, rfl⟩
-    have h1 : P.root 1 ∈ AddSubmonoid.closure (P.root '' ((({0, 1} : Finset (Fin 6))) : Set (Fin 6))) :=
-      AddSubmonoid.subset_closure ⟨1, by simp, rfl⟩
-    obtain ⟨e2, e3, e4, e5⟩ := root_eqs
-    fin_cases i
-    · exact Or.inl h0
-    · exact Or.inl h1
-    · left; show rootF 2 ∈ _; rw [e2]; exact add_mem h0 h1
-    · right; show -rootF 3 ∈ _; rw [e3]; exact h0
-    · right; show -rootF 4 ∈ _; rw [e4]; exact h1
-    · right; show -rootF 5 ∈ _; rw [e5]; exact add_mem h0 h1
-  coroot_mem_or_neg_mem := by
+    fin_cases i <;> decide +kernel
+  right_inv := by
     intro i
-    have h0 : P.coroot 0 ∈ AddSubmonoid.closure (P.coroot '' ((({0, 1} : Finset (Fin 6))) : Set (Fin 6))) :=
-      AddSubmonoid.subset_closure ⟨0, by simp, rfl⟩
-    have h1 : P.coroot 1 ∈ AddSubmonoid.closure (P.coroot '' ((({0, 1} : Finset (Fin 6))) : Set (Fin 6))) :=
-      AddSubmonoid.subset_closure ⟨1, by simp, rfl⟩
-    obtain ⟨e2, e3, e4, e5⟩ := coroot_eqs
-    fin_cases i
-    · exact Or.inl h0
-    · exact Or.inl h1
-    · left; show corootF 2 ∈ _; rw [e2]; exact add_mem h0 h1
-    · right; show -corootF 3 ∈ _; rw [e3]; exact h0
-    · right; show -corootF 4 ∈ _; rw [e4]; exact h1
-    · right; show -corootF 5 ∈ _; rw [e5]; exact add_mem h0 h1
+    fin_cases i <;> decide +kernel
 
-def negP : Equiv.Perm (Fin 6) := ⟨![3, 4, 5, 0, 1, 2], ![3, 4, 5, 0, 1, 2], by decide, by decide⟩
+def negate : Plane ≃ₗ[ℚ] Plane where
+  toFun x := -x
+  invFun x := -x
+  left_inv x := neg_neg x
+  right_inv x := neg_neg x
+  map_add' x y := by abel
+  map_smul' c x := by
+    change -(c • x) = c • (-x)
+    exact (smul_neg c x).symm
 
-theorem neg_root : ∀ i : Fin 6, -rootF i = rootF (negP i) := by decide +kernel
+lemma coxeter_comm {I : Type*} [Subsingleton I] (M : CoxeterMatrix I)
+    (x y : M.Group) : Commute x y := by
+  let cs := M.toCoxeterSystem
+  refine cs.simple_induction (p := fun z => Commute z y) x ?_ (Commute.one_left y) ?_
+  · intro i
+    refine cs.simple_induction (p := fun z => Commute (cs.simple i) z) y ?_
+      (Commute.one_right _) ?_
+    · intro j
+      obtain rfl : j = i := Subsingleton.elim _ _
+      exact Commute.refl _
+    · intro u v hu hv
+      exact hu.mul_right hv
+  · intro u v hu hv
+    exact hu.mul_left hv
 
-theorem neg_coroot : ∀ i : Fin 6, -corootF i = corootF (negP.symm i) := by decide +kernel
+end OMA402224Counterexample
 
-noncomputable def tau : P.Aut where
-  weightMap := -LinearMap.id
-  coweightMap := -LinearMap.id
-  indexEquiv := negP
-  weight_coweight_transpose := by
-    refine LinearMap.ext fun x => LinearMap.ext fun y => ?_
-    simp [map_neg]
-  root_weightMap := by
-    funext i
-    exact neg_root i
-  coroot_coweightMap := by
-    funext i
-    exact neg_coroot i
-  bijective_weightMap := ⟨fun a c h => by simpa using h, fun a => ⟨-a, by simp⟩⟩
-  bijective_coweightMap := ⟨fun a c h => by simpa using h, fun a => ⟨-a, by simp⟩⟩
+open OMA402224Counterexample
 
-theorem tau_sq : tau ^ 2 = 1 := by
-  rw [sq]
-  ext x <;> simp [tau]
-  revert x
-  decide
-
-noncomputable def wW : P.weylGroup :=
-  ⟨Equiv.reflection P 0 * Equiv.reflection P 1 * Equiv.reflection P 0,
-    mul_mem (mul_mem (P.reflection_mem_weylGroup 0) (P.reflection_mem_weylGroup 1))
-      (P.reflection_mem_weylGroup 0)⟩
-
-theorem hw : b.support.map ((wW.val * tau).indexEquiv.toEmbedding) = b.support := by
-  decide +kernel
-
-theorem orbit_key : ∀ i ∈ b.support,
-    ({i, (wW.val * tau).indexEquiv i} : Finset (Fin 6)) = {0, 1} := by
-  decide +kernel
-
-theorem comm_of_subsingleton {B : Type*} [Subsingleton B] (i0 : B) (M : CoxeterMatrix B)
-    (x y : M.Group) : x * y = y * x := by
-  have hr : Set.range M.simple = {M.simple i0} := by
-    ext g
-    constructor
-    · rintro ⟨i, rfl⟩
-      rw [Subsingleton.elim i i0]
-      rfl
-    · rintro rfl
-      exact ⟨i0, rfl⟩
-  have htop : Subgroup.closure {M.simple i0} = ⊤ := by
-    rw [← hr]
-    exact PresentedGroup.closure_range_of _
-  obtain ⟨n, rfl⟩ := Subgroup.mem_closure_singleton.1 (htop ▸ Subgroup.mem_top x)
-  obtain ⟨m, rfl⟩ := Subgroup.mem_closure_singleton.1 (htop ▸ Subgroup.mem_top y)
-  exact zpow_mul_comm _ _ _
-
-end OMA.MO402224
-
-open OMA.MO402224 in
+set_option maxHeartbeats 4000000 in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_402224.main) := by
-  intro hmain
-  obtain ⟨e⟩ := hmain (Fin 6) V2 V2 P b tau tau_sq wW hw
-  have hsub : Subsingleton (OMA.S_mo_402224.Orbit P b (wW.val * tau).indexEquiv) := by
-    refine ⟨fun x y => ?_⟩
-    obtain ⟨x, i, hi⟩ := x
-    obtain ⟨y, j, hj⟩ := y
-    apply Subtype.ext
-    simp only
-    rw [← hi, ← hj]
-    dsimp only
-    rw [orbit_key i.1 i.2, orbit_key j.1 j.2]
-  have i0 : OMA.S_mo_402224.Orbit P b (wW.val * tau).indexEquiv :=
-    ⟨_, ⟨0, by decide +kernel⟩, rfl⟩
-  have mem : ∀ k : Fin 6, k = 0 ∨ k = 1 →
-      reflP k ∈ OMA.S_mo_402224.fixedWeylGroup P tau := by
-    intro k hk
-    refine ⟨⟨⟨RootPairing.Equiv.reflection P k, P.reflection_mem_weylGroup k⟩, rfl⟩, ?_⟩
-    show reflP k ∈ Subgroup.centralizer {negP}
-    rw [Subgroup.mem_centralizer_singleton_iff]
-    rcases hk with rfl | rfl <;> decide
-  have hc := comm_of_subsingleton i0 _ (e ⟨reflP 0, mem 0 (Or.inl rfl)⟩)
-    (e ⟨reflP 1, mem 1 (Or.inr rfl)⟩)
-  rw [← map_mul, ← map_mul] at hc
-  have h2 := congrArg Subtype.val (e.injective hc)
-  simp only [Subgroup.coe_mul] at h2
-  revert h2
-  decide
+  intro h
+  let τ : a2.Aut := RootPairing.Equiv.mk' a2 a2 negate opposite (by
+    intro i
+    change -vector i = vector (opposite i)
+    fin_cases i <;> decide +kernel)
+  have hτindex : τ.indexEquiv = opposite := rfl
+  have hτsq : τ ^ 2 = 1 := by
+    apply RootPairing.Equiv.weightHom_injective a2
+    rw [pow_two, map_mul, map_one]
+    apply LinearEquiv.ext
+    intro x
+    change -(-x) = x
+    exact neg_neg x
+  let w : a2.weylGroup := RootPairing.weylGroup.ofIdx a2 2
+  let σ : Equiv.Perm (Fin 6) := (w.val * τ).indexEquiv
+  have hσ₀ : σ 0 = 1 := by
+    change reflect 2 (opposite 0) = 1
+    decide +kernel
+  have hσ₁ : σ 1 = 0 := by
+    change reflect 2 (opposite 1) = 0
+    decide +kernel
+  have hsupport : simpleBase.support.map σ.toEmbedding = simpleBase.support := by
+    change ({0, 1} : Finset (Fin 6)).map σ.toEmbedding = {0, 1}
+    rw [Finset.map_insert, Finset.map_singleton]
+    change ({σ 0, σ 1} : Finset (Fin 6)) = {0, 1}
+    rw [hσ₀, hσ₁, Finset.pair_comm]
+  obtain ⟨e⟩ := h (Fin 6) Plane Plane a2 simpleBase τ hτsq w hsupport
+  have horbit (J : Orbit a2 simpleBase σ) : J.val = ({0, 1} : Finset (Fin 6)) := by
+    obtain ⟨i, hi⟩ := J.property
+    change ({i.val, σ i.val} : Finset (Fin 6)) = J.val at hi
+    have hm : i.val ∈ ({0, 1} : Finset (Fin 6)) := i.property
+    have hv : i.val = 0 ∨ i.val = 1 := by
+      simpa only [Finset.mem_insert, Finset.mem_singleton] using hm
+    rw [← hi]
+    rcases hv with hv | hv
+    · rw [hv, hσ₀]
+    · rw [hv, hσ₁, Finset.pair_comm]
+  letI : Subsingleton (Orbit a2 simpleBase σ) :=
+    ⟨fun i j => Subtype.ext ((horbit i).trans (horbit j).symm)⟩
+  have hfixed (i : Fin 6) : reflect i ∈ fixedWeylGroup a2 τ := by
+    change reflect i ∈ a2.weylGroupToPerm.range ∧
+      reflect i ∈ Subgroup.centralizer {τ.indexEquiv}
+    constructor
+    · rw [RootPairing.range_weylGroupToPerm]
+      exact Subgroup.subset_closure ⟨i, rfl⟩
+    · rw [Subgroup.mem_centralizer_singleton_iff, hτindex]
+      change reflect i * opposite = opposite * reflect i
+      apply Equiv.ext
+      intro j
+      change reflect i (opposite j) = opposite (reflect i j)
+      fin_cases i <;> fin_cases j <;> decide +kernel
+  let x : fixedWeylGroup a2 τ := ⟨reflect 0, hfixed 0⟩
+  let y : fixedWeylGroup a2 τ := ⟨reflect 1, hfixed 1⟩
+  have hc : e x * e y = e y * e x :=
+    (coxeter_comm (foldedMatrix a2 simpleBase σ) (e x) (e y)).eq
+  have hxy : x * y = y * x := e.injective (by simpa only [map_mul] using hc)
+  have hzero := congrArg (fun g : fixedWeylGroup a2 τ => g.val (0 : Fin 6)) hxy
+  change reflect 0 (reflect 1 0) = reflect 1 (reflect 0 0) at hzero
+  have hne : reflect 0 (reflect 1 0) ≠ reflect 1 (reflect 0 0) := by
+    decide +kernel
+  exact hne hzero

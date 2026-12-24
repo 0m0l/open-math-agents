@@ -11,20 +11,20 @@ a(n+2)^(n(n+1)) a(n)^((n+1)(n+2)) < a(n+1)^(2n(n+2)), checked exactly for n <= 8
 derived from the ratio bounds together with exp estimates for n >= 9.
 -/
 
-open OMA.S_oeis_a246065
+open OMA.S_oeis_a246065 Filter Topology
 
-private def s2wz_F (n k : ℕ) : ℚ :=
-  ((n.choose k : ℚ)) ^ 2 * (Nat.centralBinom k : ℚ) / (2 * (k : ℚ) - 1)
+private def F (n k : ℕ) : ℚ :=
+  ((n.choose k : ℚ)) ^ 2 * (k.centralBinom : ℚ) / (2 * (k : ℚ) - 1)
 
-private def s2wz_y (n k : ℕ) : ℚ :=
+private def y (n k : ℕ) : ℚ :=
   4 * ((n : ℚ) + 3) + (2 * (n : ℚ) + 3) * (4 * (n : ℚ) + 13) * (k : ℚ) -
     2 * (5 * (n : ℚ) + 11) * (k : ℚ) ^ 2 + 3 * (k : ℚ) ^ 3
 
-private def s2wz_G (n k : ℕ) : ℚ :=
-  ((n + 3).choose k : ℚ) ^ 2 * (Nat.centralBinom k : ℚ) / (2 * (k : ℚ) - 1) * (k : ℚ) ^ 3 *
-    s2wz_y n k / (((n : ℚ) + 2) ^ 2 * ((n : ℚ) + 3) ^ 2)
+private def G (n k : ℕ) : ℚ :=
+  ((n + 3).choose k : ℚ) ^ 2 * (k.centralBinom : ℚ) / (2 * (k : ℚ) - 1) * (k : ℚ) ^ 3 *
+    y n k / (((n : ℚ) + 2) ^ 2 * ((n : ℚ) + 3) ^ 2)
 
-private lemma s2wz_two_mul_sub_one_ne_zero (k : ℕ) : 2 * (k : ℚ) - 1 ≠ 0 := by
+private lemma nz (k : ℕ) : 2 * (k : ℚ) - 1 ≠ 0 := by
   cases k with
   | zero => norm_num
   | succ k =>
@@ -32,15 +32,15 @@ private lemma s2wz_two_mul_sub_one_ne_zero (k : ℕ) : 2 * (k : ℚ) - 1 ≠ 0 :
     have : (0 : ℚ) < 2 * (k : ℚ) + 1 := by positivity
     linarith
 
-private lemma s2wz_a_eq_sum (m N : ℕ) (hm : m ≤ N) :
-    a m = ∑ k ∈ Finset.range (N + 1), s2wz_F m k := by
+private lemma as (m N : ℕ) (hm : m ≤ N) :
+    a m = ∑ k ∈ Finset.range (N + 1), F m k := by
   unfold a
   apply Finset.sum_subset (Finset.range_mono (Nat.succ_le_succ hm))
   intro k _ hk
   rw [Finset.mem_range, not_lt] at hk
   simp [Nat.choose_eq_zero_of_lt hk]
 
-private lemma s2wz_choose_pred1 (n k : ℕ) (hk : k ≤ n + 3) :
+private lemma p1 (n k : ℕ) (hk : k ≤ n + 3) :
     ((n + 2).choose k : ℚ) =
       ((n + 3).choose k : ℚ) * ((n : ℚ) + 3 - k) / ((n : ℚ) + 3) := by
   have h := congrArg (Nat.cast (R := ℚ)) (Nat.choose_mul_succ_eq (n + 2) k)
@@ -49,7 +49,7 @@ private lemma s2wz_choose_pred1 (n k : ℕ) (hk : k ≤ n + 3) :
   rw [eq_div_iff (by positivity)]
   linarith
 
-private lemma s2wz_choose_pred2 (n k : ℕ) (hk : k ≤ n + 3) :
+private lemma p2 (n k : ℕ) (hk : k ≤ n + 3) :
     ((n + 1).choose k : ℚ) =
       ((n + 3).choose k : ℚ) * ((n : ℚ) + 3 - k) * ((n : ℚ) + 2 - k) /
         (((n : ℚ) + 3) * ((n : ℚ) + 2)) := by
@@ -57,7 +57,7 @@ private lemma s2wz_choose_pred2 (n k : ℕ) (hk : k ≤ n + 3) :
   · have h := congrArg (Nat.cast (R := ℚ)) (Nat.choose_mul_succ_eq (n + 1) k)
     rw [Nat.cast_mul, Nat.cast_mul, show n + 1 + 1 = n + 2 by omega, Nat.cast_sub hk2] at h
     push_cast at h
-    have hc1 := s2wz_choose_pred1 n k hk
+    have hc1 := p1 n k hk
     rw [eq_div_iff (by positivity)] at hc1
     rw [eq_div_iff (by positivity)]
     calc
@@ -72,7 +72,7 @@ private lemma s2wz_choose_pred2 (n k : ℕ) (hk : k ≤ n + 3) :
     push_cast
     ring
 
-private lemma s2wz_choose_pred3 (n k : ℕ) (hk : k ≤ n + 3) :
+private lemma p3 (n k : ℕ) (hk : k ≤ n + 3) :
     (n.choose k : ℚ) =
       ((n + 3).choose k : ℚ) * ((n : ℚ) + 3 - k) * ((n : ℚ) + 2 - k) * ((n : ℚ) + 1 - k) /
         (((n : ℚ) + 3) * ((n : ℚ) + 2) * ((n : ℚ) + 1)) := by
@@ -80,7 +80,7 @@ private lemma s2wz_choose_pred3 (n k : ℕ) (hk : k ≤ n + 3) :
   · have h := congrArg (Nat.cast (R := ℚ)) (Nat.choose_mul_succ_eq n k)
     rw [Nat.cast_mul, Nat.cast_mul, Nat.cast_sub hk1] at h
     push_cast at h
-    have hc2 := s2wz_choose_pred2 n k hk
+    have hc2 := p2 n k hk
     rw [eq_div_iff (by positivity)] at hc2
     rw [eq_div_iff (by positivity)]
     calc
@@ -100,7 +100,7 @@ private lemma s2wz_choose_pred3 (n k : ℕ) (hk : k ≤ n + 3) :
       push_cast
       ring
 
-private lemma s2wz_choose_succ (n k : ℕ) (hk : k ≤ n + 3) :
+private lemma cs (n k : ℕ) (hk : k ≤ n + 3) :
     ((n + 3).choose (k + 1) : ℚ) =
       ((n + 3).choose k : ℚ) * ((n : ℚ) + 3 - k) / ((k : ℚ) + 1) := by
   have h := congrArg (Nat.cast (R := ℚ)) (Nat.choose_succ_right_eq (n + 3) k)
@@ -109,7 +109,7 @@ private lemma s2wz_choose_succ (n k : ℕ) (hk : k ≤ n + 3) :
   rw [eq_div_iff (by positivity)]
   linarith
 
-private lemma s2wz_centralBinom_succ (k : ℕ) :
+private lemma cb (k : ℕ) :
     ((k + 1).centralBinom : ℚ) =
       (k.centralBinom : ℚ) * (2 * (2 * (k : ℚ) + 1)) / ((k : ℚ) + 1) := by
   have h := congrArg (Nat.cast (R := ℚ)) (Nat.succ_mul_centralBinom_succ k)
@@ -117,26 +117,26 @@ private lemma s2wz_centralBinom_succ (k : ℕ) :
   rw [eq_div_iff (by positivity)]
   linarith
 
-private lemma s2wz_F_mul (m k : ℕ) :
-    s2wz_F m k * (2 * (k : ℚ) - 1) = ((m.choose k : ℚ)) ^ 2 * (Nat.centralBinom k : ℚ) := by
-  unfold s2wz_F
-  exact div_mul_cancel₀ _ (s2wz_two_mul_sub_one_ne_zero k)
+private lemma Fm (m k : ℕ) :
+    F m k * (2 * (k : ℚ) - 1) = ((m.choose k : ℚ)) ^ 2 * (k.centralBinom : ℚ) := by
+  unfold F
+  exact div_mul_cancel₀ _ (nz k)
 
-private lemma s2wz_G_mul (n k : ℕ) :
-    s2wz_G n k * (2 * (k : ℚ) - 1) =
-      ((n + 3).choose k : ℚ) ^ 2 * (Nat.centralBinom k : ℚ) * (k : ℚ) ^ 3 * s2wz_y n k /
+private lemma Gm (n k : ℕ) :
+    G n k * (2 * (k : ℚ) - 1) =
+      ((n + 3).choose k : ℚ) ^ 2 * (k.centralBinom : ℚ) * (k : ℚ) ^ 3 * y n k /
         (((n : ℚ) + 2) ^ 2 * ((n : ℚ) + 3) ^ 2) := by
-  unfold s2wz_G
-  have h2k : 2 * (k : ℚ) - 1 ≠ 0 := s2wz_two_mul_sub_one_ne_zero k
+  unfold G
+  have h2k : 2 * (k : ℚ) - 1 ≠ 0 := nz k
   have hd : ((n : ℚ) + 2) ^ 2 * ((n : ℚ) + 3) ^ 2 ≠ 0 := by positivity
   field_simp
 
-private lemma s2wz_G_succ (n k : ℕ) (hk : k ≤ n + 3) :
-    s2wz_G n (k + 1) =
-      ((n + 3).choose k : ℚ) ^ 2 * ((n : ℚ) + 3 - k) ^ 2 * (Nat.centralBinom k : ℚ) * 2 *
-        s2wz_y n (k + 1) / (((n : ℚ) + 2) ^ 2 * ((n : ℚ) + 3) ^ 2) := by
-  unfold s2wz_G
-  rw [s2wz_choose_succ n k hk, s2wz_centralBinom_succ k]
+private lemma Gs (n k : ℕ) (hk : k ≤ n + 3) :
+    G n (k + 1) =
+      ((n + 3).choose k : ℚ) ^ 2 * ((n : ℚ) + 3 - k) ^ 2 * (k.centralBinom : ℚ) * 2 *
+        y n (k + 1) / (((n : ℚ) + 2) ^ 2 * ((n : ℚ) + 3) ^ 2) := by
+  unfold G
+  rw [cs n k hk, cb k]
   push_cast
   have h2k1 : 2 * ((k : ℚ) + 1) - 1 = 2 * (k : ℚ) + 1 := by ring
   rw [h2k1]
@@ -146,17 +146,17 @@ private lemma s2wz_G_succ (n k : ℕ) (hk : k ≤ n + 3) :
   have hn3 : (n : ℚ) + 3 ≠ 0 := by positivity
   field_simp
 
-private lemma s2wz_wz_pointwise (n k : ℕ) (hk : k ≤ n + 3) :
-    9 * ((n : ℚ) + 1) ^ 2 * s2wz_F n k
-      - (19 * (n : ℚ) ^ 2 + 58 * (n : ℚ) + 63) * s2wz_F (n + 1) k
-      + (11 * (n : ℚ) ^ 2 + 46 * (n : ℚ) + 47) * s2wz_F (n + 2) k
-      - ((n : ℚ) + 3) ^ 2 * s2wz_F (n + 3) k
-    = s2wz_G n (k + 1) - s2wz_G n k := by
-  apply mul_right_cancel₀ (s2wz_two_mul_sub_one_ne_zero k)
-  simp only [sub_mul, add_mul, mul_assoc, s2wz_F_mul]
-  rw [s2wz_G_mul n k, s2wz_G_succ n k hk]
-  simp only [s2wz_y]
-  rw [s2wz_choose_pred3 n k hk, s2wz_choose_pred2 n k hk, s2wz_choose_pred1 n k hk]
+private lemma wp (n k : ℕ) (hk : k ≤ n + 3) :
+    9 * ((n : ℚ) + 1) ^ 2 * F n k
+      - (19 * (n : ℚ) ^ 2 + 58 * (n : ℚ) + 63) * F (n + 1) k
+      + (11 * (n : ℚ) ^ 2 + 46 * (n : ℚ) + 47) * F (n + 2) k
+      - ((n : ℚ) + 3) ^ 2 * F (n + 3) k
+    = G n (k + 1) - G n k := by
+  apply mul_right_cancel₀ (nz k)
+  simp only [sub_mul, add_mul, mul_assoc, Fm]
+  rw [Gm n k, Gs n k hk]
+  simp only [y]
+  rw [p3 n k hk, p2 n k hk, p1 n k hk]
   push_cast
   have hn1 : (n : ℚ) + 1 ≠ 0 := by positivity
   have hn2 : (n : ℚ) + 2 ≠ 0 := by positivity
@@ -164,103 +164,90 @@ private lemma s2wz_wz_pointwise (n k : ℕ) (hk : k ≤ n + 3) :
   field_simp
   ring
 
-private def s2wz_L3 (n : ℕ) : ℚ :=
+private def L (n : ℕ) : ℚ :=
   9 * ((n : ℚ) + 1) ^ 2 * a n
     - (19 * (n : ℚ) ^ 2 + 58 * (n : ℚ) + 63) * a (n + 1)
     + (11 * (n : ℚ) ^ 2 + 46 * (n : ℚ) + 47) * a (n + 2)
     - ((n : ℚ) + 3) ^ 2 * a (n + 3)
 
-private lemma s2wz_L3_eq_zero (n : ℕ) : s2wz_L3 n = 0 := by
-  unfold s2wz_L3
-  rw [s2wz_a_eq_sum n (n + 3) (by omega),
-    s2wz_a_eq_sum (n + 1) (n + 3) (by omega),
-    s2wz_a_eq_sum (n + 2) (n + 3) (by omega),
-    s2wz_a_eq_sum (n + 3) (n + 3) (by omega)]
+private lemma L3z (n : ℕ) : L n = 0 := by
+  unfold L
+  rw [as n (n + 3) (by omega),
+    as (n + 1) (n + 3) (by omega),
+    as (n + 2) (n + 3) (by omega),
+    as (n + 3) (n + 3) (by omega)]
   simp only [Finset.mul_sum]
   rw [← Finset.sum_sub_distrib, ← Finset.sum_add_distrib, ← Finset.sum_sub_distrib]
   have hsum :
       ∑ x ∈ Finset.range (n + 4),
-        (9 * ((n : ℚ) + 1) ^ 2 * s2wz_F n x
-          - (19 * (n : ℚ) ^ 2 + 58 * (n : ℚ) + 63) * s2wz_F (n + 1) x
-          + (11 * (n : ℚ) ^ 2 + 46 * (n : ℚ) + 47) * s2wz_F (n + 2) x
-          - ((n : ℚ) + 3) ^ 2 * s2wz_F (n + 3) x)
-      = ∑ x ∈ Finset.range (n + 4), (s2wz_G n (x + 1) - s2wz_G n x) := by
+        (9 * ((n : ℚ) + 1) ^ 2 * F n x
+          - (19 * (n : ℚ) ^ 2 + 58 * (n : ℚ) + 63) * F (n + 1) x
+          + (11 * (n : ℚ) ^ 2 + 46 * (n : ℚ) + 47) * F (n + 2) x
+          - ((n : ℚ) + 3) ^ 2 * F (n + 3) x)
+      = ∑ x ∈ Finset.range (n + 4), (G n (x + 1) - G n x) := by
     apply Finset.sum_congr rfl
     intro k hk
     rw [Finset.mem_range] at hk
-    exact s2wz_wz_pointwise n k (by omega)
-  rw [hsum, Finset.sum_range_sub (s2wz_G n) (n + 4)]
-  have hG0 : s2wz_G n 0 = 0 := by simp [s2wz_G]
-  have hGend : s2wz_G n (n + 4) = 0 := by simp [s2wz_G]
+    exact wp n k (by omega)
+  rw [hsum, Finset.sum_range_sub (G n) (n + 4)]
+  have hG0 : G n 0 = 0 := by simp [G]
+  have hGend : G n (n + 4) = 0 := by simp [G]
   rw [hG0, hGend, sub_zero]
 
-private def s2wz_e (n : ℕ) : ℚ :=
+private def e (n : ℕ) : ℚ :=
   ((n : ℚ) + 2) ^ 2 * (8 * (n : ℚ) + 5) * a (n + 2)
     - (80 * (n : ℚ) ^ 3 + 234 * (n : ℚ) ^ 2 + 214 * (n : ℚ) + 63) * a (n + 1)
     + 9 * ((n : ℚ) + 1) ^ 2 * (8 * (n : ℚ) + 13) * a n
 
-private lemma s2wz_e_step (n : ℕ) :
-    s2wz_e n - s2wz_e (n + 1) = (8 * (n : ℚ) + 13) * s2wz_L3 n := by
-  unfold s2wz_e s2wz_L3
+private lemma es (n : ℕ) :
+    e n - e (n + 1) = (8 * (n : ℚ) + 13) * L n := by
+  unfold e L
   push_cast
   ring
 
-private lemma s2wz_a0 : a 0 = -1 := by
-  simp [a, Nat.centralBinom, Nat.choose]
+private lemma a0 : a 0 = -1 := by norm_num [a]
 
-private lemma s2wz_a1 : a 1 = 1 := by
-  simp [a, Finset.sum_range_succ, Nat.centralBinom, Nat.choose]
-  norm_num
+private lemma a1 : a 1 = 1 := by norm_num [a, Finset.sum_range_succ, Nat.centralBinom]
 
-private lemma s2wz_a2 : a 2 = 9 := by
-  simp [a, Finset.sum_range_succ, Nat.centralBinom, Nat.choose]
-  norm_num
-
-private lemma s2wz_e_eq_zero (n : ℕ) : s2wz_e n = 0 := by
-  induction n with
-  | zero =>
-    unfold s2wz_e
-    rw [s2wz_a0, s2wz_a1, s2wz_a2]
-    norm_num
-  | succ n ih =>
-    have hstep := s2wz_e_step n
-    rw [s2wz_L3_eq_zero n, mul_zero] at hstep
-    linarith
-
-theorem a_rec2 (n : ℕ) : ((n:ℚ)+2)^2*(8*n+5) * a (n+2) = (80*(n:ℚ)^3+234*n^2+214*n+63) * a (n+1) - 9*((n:ℚ)+1)^2*(8*n+13) * a n := by
-  have he := s2wz_e_eq_zero n
-  unfold s2wz_e at he
-  linarith
-open OMA.S_oeis_a246065 Filter Topology
-
-namespace S2Main
-
-theorem a_zero : a 0 = -1 := by norm_num [a]
-
-theorem a_one : a 1 = 1 := by norm_num [a, Finset.sum_range_succ, Nat.centralBinom]
-
-theorem a_two : a 2 = 9 := by
+private lemma a2 : a 2 = 9 := by
   norm_num [a, Finset.sum_range_succ, Nat.centralBinom, Nat.choose]
 
-theorem a_ss (n : ℕ) : a (n+2) = ((80*(n:ℚ)^3+234*n^2+214*n+63) * a (n+1) -
+private lemma ez (n : ℕ) : e n = 0 := by
+  induction n with
+  | zero =>
+    unfold e
+    rw [a0, a1, a2]
+    norm_num
+  | succ n ih =>
+    have hstep := es n
+    rw [L3z n, mul_zero] at hstep
+    linarith
+
+lemma a_rec2 (n : ℕ) : ((n:ℚ)+2)^2*(8*n+5) * a (n+2) = (80*(n:ℚ)^3+234*n^2+214*n+63) * a (n+1) - 9*((n:ℚ)+1)^2*(8*n+13) * a n := by
+  have he := ez n
+  unfold e at he
+  linarith
+namespace S2Main
+
+lemma a_ss (n : ℕ) : a (n+2) = ((80*(n:ℚ)^3+234*n^2+214*n+63) * a (n+1) -
     9*((n:ℚ)+1)^2*(8*n+13) * a n) / (((n:ℚ)+2)^2*(8*n+5)) := by
   rw [eq_div_iff (by positivity), mul_comm]
   exact a_rec2 n
 
-theorem a_three : a 3 = 39 := by rw [a_ss 1, a_two, a_one]; norm_num
-theorem a_four : a 4 = 177 := by rw [a_ss 2, a_three, a_two]; norm_num
-theorem a_five : a 5 = 927 := by rw [a_ss 3, a_four, a_three]; norm_num
-theorem a_six : a 6 = 5463 := by rw [a_ss 4, a_five, a_four]; norm_num
-theorem a_seven : a 7 = 34857 := by rw [a_ss 5, a_six, a_five]; norm_num
-theorem a_eight : a 8 = 234657 := by rw [a_ss 6, a_seven, a_six]; norm_num
-theorem a_nine : a 9 = 1641471 := by rw [a_ss 7, a_eight, a_seven]; norm_num
-theorem a_ten : a 10 = 11820135 := by rw [a_ss 8, a_nine, a_eight]; norm_num
+lemma a_three : a 3 = 39 := by rw [a_ss 1, a2, a1]; norm_num
+lemma a_four : a 4 = 177 := by rw [a_ss 2, a_three, a2]; norm_num
+lemma a_five : a 5 = 927 := by rw [a_ss 3, a_four, a_three]; norm_num
+lemma a_six : a 6 = 5463 := by rw [a_ss 4, a_five, a_four]; norm_num
+lemma a_seven : a 7 = 34857 := by rw [a_ss 5, a_six, a_five]; norm_num
+lemma a_eight : a 8 = 234657 := by rw [a_ss 6, a_seven, a_six]; norm_num
+lemma a_nine : a 9 = 1641471 := by rw [a_ss 7, a_eight, a_seven]; norm_num
+lemma a_ten : a 10 = 11820135 := by rw [a_ss 8, a_nine, a_eight]; norm_num
 
 /-- Lower ratio bound four and upper ratio bound `9n/(n+2)`, from `n = 2` on. -/
-theorem bounds (m : ℕ) : 0 < a (m+2) ∧ 4 * a (m+2) < a (m+3) ∧
+lemma bounds (m : ℕ) : 0 < a (m+2) ∧ 4 * a (m+2) < a (m+3) ∧
     ((m:ℚ)+4) * a (m+3) < 9 * ((m:ℚ)+2) * a (m+2) := by
   induction m with
-  | zero => norm_num [a_two, a_three]
+  | zero => norm_num [a2, a_three]
   | succ m ih =>
     obtain ⟨h0, h1, h2⟩ := ih
     have hr := a_rec2 (m+2)
@@ -302,7 +289,7 @@ theorem bounds (m : ℕ) : 0 < a (m+2) ∧ 4 * a (m+2) < a (m+3) ∧
       linarith
 
 /-- Lower ratio bound `9(n-1)/(n+1)` from `n = 9` on. -/
-theorem ell (m : ℕ) : 9*((m:ℚ)+8) * a (m+9) ≤ ((m:ℚ)+10) * a (m+10) := by
+lemma ell (m : ℕ) : 9*((m:ℚ)+8) * a (m+9) ≤ ((m:ℚ)+10) * a (m+10) := by
   induction m with
   | zero => norm_num [a_nine, a_ten]
   | succ m ih =>
@@ -331,13 +318,9 @@ theorem ell (m : ℕ) : 9*((m:ℚ)+8) * a (m+9) ≤ ((m:ℚ)+10) * a (m+10) := b
       9*((m:ℚ)+8)*(((m:ℚ)+9+2)^2*(8*((m:ℚ)+9)+5)) by positivity)).mp hnn
     linarith
 
-end S2Main
-
-namespace S2Main
-
-theorem aub (m : ℕ) : ((m:ℚ)+2)*((m:ℚ)+3) * a (m+2) ≤ 6 * 9^(m+1) := by
+lemma aub (m : ℕ) : ((m:ℚ)+2)*((m:ℚ)+3) * a (m+2) ≤ 6 * 9^(m+1) := by
   induction m with
-  | zero => norm_num [a_two]
+  | zero => norm_num [a2]
   | succ m ih =>
     have h := (bounds m).2.2
     have e : m+1+2 = m+3 := by omega
@@ -351,7 +334,7 @@ theorem aub (m : ℕ) : ((m:ℚ)+2)*((m:ℚ)+3) * a (m+2) ≤ 6 * 9^(m+1) := by
       _ ≤ 9 * (6 * 9^(m+1)) := by linarith
       _ = 6 * 9^(m+1+1) := by ring
 
-theorem ratio_mono_q (m : ℕ) : a (m+3) * a (m+3) < a (m+4) * a (m+2) := by
+lemma ratio_mono_q (m : ℕ) : a (m+3) * a (m+3) < a (m+4) * a (m+2) := by
   obtain ⟨h0, h1, h2⟩ := bounds m
   have hr := a_rec2 (m+2)
   push_cast at hr
@@ -382,16 +365,12 @@ theorem ratio_mono_q (m : ℕ) : a (m+3) * a (m+3) < a (m+4) * a (m+2) := by
   have h5 := pos_of_mul_pos_right h4 hP2.le
   linarith
 
-end S2Main
-
-namespace S2Main
-
-theorem I_small (n : ℕ) (h1 : 1 ≤ n) (h8 : n ≤ 8) :
+lemma I_small (n : ℕ) (h1 : 1 ≤ n) (h8 : n ≤ 8) :
     a (n+2) ^ (n*(n+1)) * a n ^ ((n+1)*(n+2)) < a (n+1) ^ (2*n*(n+2)) := by
   interval_cases n <;>
-    norm_num [a_one, a_two, a_three, a_four, a_five, a_six, a_seven, a_eight, a_nine, a_ten]
+    norm_num [a1, a2, a_three, a_four, a_five, a_six, a_seven, a_eight, a_nine, a_ten]
 
-theorem exp_nine_lt : Real.exp 9 < 18225 := by
+lemma exp_nine_lt : Real.exp 9 < 18225 := by
   have h : Real.exp 9 = Real.exp 1 ^ 9 := by
     rw [← Real.exp_nat_mul]; norm_num
   rw [h]
@@ -406,7 +385,7 @@ noncomputable def Zb (m : ℕ) : ℝ := 9*((m:ℝ)+8)/((m:ℝ)+10)
 noncomputable def wb (m : ℕ) : ℝ := ((m:ℝ)+10)^2/(((m:ℝ)+8)*((m:ℝ)+12))
 noncomputable def vb (m : ℕ) : ℝ := ((m:ℝ)+8)/((m:ℝ)+10)
 
-theorem w_pow_le (m : ℕ) : wb m ^ ((m+9)*(m+10)) ≤ Real.exp 4 := by
+lemma w_pow_le (m : ℕ) : wb m ^ ((m+9)*(m+10)) ≤ Real.exp 4 := by
   have hw : wb m = 4/(((m:ℝ)+8)*((m:ℝ)+12)) + 1 := by
     unfold wb; field_simp; ring
   have h1 : wb m ≤ Real.exp (4/(((m:ℝ)+8)*((m:ℝ)+12))) := by
@@ -423,7 +402,7 @@ theorem w_pow_le (m : ℕ) : wb m ^ ((m+9)*(m+10)) ≤ Real.exp 4 := by
         rw [mul_div_assoc', div_le_iff₀ (by positivity)]
         nlinarith
 
-theorem v_pow_ge (m : ℕ) : Real.exp (-5) ≤ vb m ^ (2*(m+9)) := by
+lemma v_pow_ge (m : ℕ) : Real.exp (-5) ≤ vb m ^ (2*(m+9)) := by
   have hv : 0 < vb m := by unfold vb; positivity
   have h1 : Real.exp (-(2/((m:ℝ)+8))) ≤ vb m := by
     rw [Real.exp_neg]
@@ -442,7 +421,7 @@ theorem v_pow_ge (m : ℕ) : Real.exp (-5) ≤ vb m ^ (2*(m+9)) := by
     _ = (Real.exp (-(2/((m:ℝ)+8))))^(2*(m+9)) := Real.exp_nat_mul _ _
     _ ≤ _ := pow_le_pow_left₀ (by positivity) h1 _
 
-theorem J_core (m : ℕ) : Xb m ^ 2 * wb m ^ ((m+9)*(m+10)) < Zb m ^ (2*(m+9)) := by
+lemma J_core (m : ℕ) : Xb m ^ 2 * wb m ^ ((m+9)*(m+10)) < Zb m ^ (2*(m+9)) := by
   have hX2 : Xb m ^ 2 = 4/(9*((m:ℝ)+9)^2*((m:ℝ)+10)^2) * 9^(2*(m+9)) := by
     unfold Xb; field_simp; ring
   have hZv : Zb m = 9 * vb m := by unfold Zb vb; ring
@@ -479,7 +458,7 @@ theorem J_core (m : ℕ) : Xb m ^ 2 * wb m ^ ((m+9)*(m+10)) < Zb m ^ (2*(m+9)) :
       apply mul_lt_mul_of_pos_left _ hp9
       rw [div_lt_iff₀ hden]; linarith
 
-theorem J_ineq (m : ℕ) :
+lemma J_ineq (m : ℕ) :
     Xb m ^ 2 * Yb m ^ ((m+9)*(m+10)) < Zb m ^ ((m+9)*(m+10) + 2*(m+9)) := by
   have hY : Yb m = Zb m * wb m := by unfold Yb Zb wb; field_simp
   have hZ : 0 < Zb m := by unfold Zb; positivity
@@ -490,25 +469,21 @@ theorem J_ineq (m : ℕ) :
         mul_lt_mul_of_pos_right (J_core m) (pow_pos hZ _)
     _ = Zb m ^ ((m+9)*(m+10) + 2*(m+9)) := by rw [pow_add]; ring
 
-end S2Main
-
-namespace S2Main
-
-theorem a_pos (n : ℕ) (hn : 1 ≤ n) : 0 < a n := by
+lemma a_pos (n : ℕ) (hn : 1 ≤ n) : 0 < a n := by
   rcases Nat.lt_or_ge n 2 with h | h
-  · interval_cases n; rw [a_one]; norm_num
+  · interval_cases n; rw [a1]; norm_num
   · obtain ⟨m, rfl⟩ : ∃ m, n = m + 2 := ⟨n - 2, by omega⟩
     exact (bounds m).1
 
-theorem a_ge (m : ℕ) : 9 ≤ a (m+2) := by
+lemma a_ge (m : ℕ) : 9 ≤ a (m+2) := by
   induction m with
-  | zero => rw [a_two]
+  | zero => rw [a2]
   | succ m ih =>
     have h := (bounds m)
     have e : m+1+2 = m+3 := by omega
     rw [e]; linarith [h.1, h.2.1]
 
-theorem a_le (m : ℕ) : a (m+2) ≤ 9^(m+2) := by
+lemma a_le (m : ℕ) : a (m+2) ≤ 9^(m+2) := by
   have h := aub m
   have h0 := (bounds m).1
   have h6 : (6:ℚ) ≤ ((m:ℚ)+2)*((m:ℚ)+3) := by nlinarith
@@ -517,7 +492,7 @@ theorem a_le (m : ℕ) : a (m+2) ≤ 9^(m+2) := by
   calc a (m+2) ≤ 9^(m+1) := this
     _ ≤ 9^(m+2) := pow_le_pow_right₀ (by norm_num) (by omega)
 
-theorem I_big (m : ℕ) : (a (m+11):ℝ)^((m+9)*(m+10)) * (a (m+9):ℝ)^((m+10)*(m+11)) <
+lemma I_big (m : ℕ) : (a (m+11):ℝ)^((m+9)*(m+10)) * (a (m+9):ℝ)^((m+10)*(m+11)) <
     (a (m+10):ℝ)^(2*(m+9)*(m+11)) := by
   have hA : (0:ℝ) < a (m+9) := by exact_mod_cast (bounds (m+7)).1
   have hB : (0:ℝ) < a (m+10) := by exact_mod_cast (bounds (m+8)).1
@@ -577,7 +552,7 @@ theorem I_big (m : ℕ) : (a (m+11):ℝ)^((m+9)*(m+10)) * (a (m+9):ℝ)^((m+10)*
         mul_lt_mul_of_pos_left core (by positivity)
     _ = (A * R)^(2*(m+9)*(m+11)) := by ring
 
-theorem I_all (n : ℕ) (hn : 1 ≤ n) :
+lemma I_all (n : ℕ) (hn : 1 ≤ n) :
     (a (n+2):ℝ) ^ (n*(n+1)) * (a n:ℝ) ^ ((n+1)*(n+2)) < (a (n+1):ℝ) ^ (2*n*(n+2)) := by
   rcases Nat.lt_or_ge n 9 with h | h
   · exact_mod_cast I_small n hn (by omega)
@@ -588,7 +563,7 @@ theorem I_all (n : ℕ) (hn : 1 ≤ n) :
     rw [e1, e2]
     convert this using 2
 
-theorem rr_eq (k : ℕ) (hk : 1 ≤ k) : rootRatio k =
+lemma rr_eq (k : ℕ) (hk : 1 ≤ k) : rootRatio k =
     Real.exp (Real.log (a (k+1)) / ((k:ℝ)+1) - Real.log (a k) / k) := by
   have h1 : (0:ℝ) < a (k+1) := by exact_mod_cast a_pos (k+1) (by omega)
   have h2 : (0:ℝ) < a k := by exact_mod_cast a_pos k hk

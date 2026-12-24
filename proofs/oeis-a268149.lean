@@ -46,7 +46,7 @@ theorem q (m : ℕ) : w m ((X+1)^(2*m)) = m^2 * m.centralBinom := by
   unfold T v
   rw [abs_of_nonpos (by omega)]
   push_cast
-  linear_combination (((k:ℤ)-m)^2+k)*h
+  grind
 
 theorem l (n : ℕ) : a n = (2*n:ℕ)^2 * (2*n).centralBinom := (c _).trans (q _)
 
@@ -56,9 +56,9 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a268149.main := by
     have e := (m+1).succ_mul_centralBinom_succ
     have f := m.succ_mul_centralBinom_succ
     zify at e f
-    linear_combination (m+1:ℤ)*e + 2*(2*m+3)*f
+    grind
   have h := e (2*k+2)
   have g := e (2*k)
   simp only [l, mul_add]
   push_cast at h g ⊢
-  linear_combination 2*((k:ℤ)+1)*(k+2)*h - 12*k^2*g
+  grind

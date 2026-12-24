@@ -5,10 +5,10 @@ import Mathlib
 # A simply connected four-manifold remains simply connected after a puncture
 
 The proof at the end covers the manifold by the puncture complement and a
-coordinate ball. Their overlap is simply connected by radial normalization.
-The van Kampen inclusion of the puncture complement is then injective.
+coordinate ball. Their overlap is simply connected by q28 normalization.
+The van Kampen q7 of the puncture complement is then injective.
 
-Van Kampen and radial normalization are adapted from PoincareLib at
+Van Kampen and q28 normalization are adapted from PoincareLib at
 frenzymath/PoincareConjecture commit 62db01af9388dc1d9b56b66d6674f4c09b2318a2.
 Copyright (c) 2026 PoincareLib contributors. Apache-2.0. Original Mapher
 attributions appear below. The sphere computation uses the accepted
@@ -62,7 +62,7 @@ theorem subpath_trans (p : Path x y) (a b c : unitInterval) :
     ((p.subpath a b).trans (p.subpath b c)).Homotopic (p.subpath a c) :=
   ⟨Path.Homotopy.subpathTransSubpath p a b c⟩
 
-/-- Paths subordinate to an open cover generate all homotopy classes of
+/-- Paths subordinate to an open q54 generate all homotopy classes of
 paths. This is the subdivision part of Hatcher Theorem 1.20 (pp. 43-46). -/
 theorem homotopicQuotient_induction_of_open_cover
     {ι : Type*} (U : ι → Set X) (hU : ∀ i, IsOpen (U i))
@@ -110,7 +110,7 @@ end
 
 section
 
-/-! Adapted from Mapher `PoincareMT/Proofs/M54/Mathlib/LocalPathTransport.lean` at
+/-! Adapted from Mapher `PoincareMT/Proofs/M54/Mathlib/q1.lean` at
 `0c5d5c4e1ecbc12703b1994e226df1b15d2e8d39`; see `references/ricci-flow/mapher/group-effects.md`. -/
 
 /-!
@@ -166,12 +166,12 @@ def verticalPath (H : C(unitInterval × unitInterval, X)) (s : unitInterval) :
 
 /-- Evaluation of a horizontal edge (Hatcher Theorem 1.20 construction,
 pp. 45-46). -/
-@[simp] theorem horizontalPath_apply (H : C(unitInterval × unitInterval, X))
+@[simp] theorem q37 (H : C(unitInterval × unitInterval, X))
     (s t : unitInterval) : H.horizontalPath t s = H (s, t) := rfl
 
 /-- Evaluation of a vertical edge (Hatcher Theorem 1.20 construction,
 pp. 45-46). -/
-@[simp] theorem verticalPath_apply (H : C(unitInterval × unitInterval, X))
+@[simp] theorem q41 (H : C(unitInterval × unitInterval, X))
     (s t : unitInterval) : H.verticalPath s t = H (s, t) := rfl
 
 /-- Restrict a square to a rectangle by affine coordinates
@@ -229,8 +229,8 @@ end ContinuousMap
 
 /-- Local group-valued transport for Hatcher's rectangle proof of
 van Kampen (Theorem 1.20, pp. 43-46). Values on paths not contained in any
-cover member are irrelevant; global transport is constructed by subdivision. -/
-structure LocalPathTransport {X ι : Type*} [TopologicalSpace X]
+q54 member are irrelevant; global transport is constructed by subdivision. -/
+structure q1 {X ι : Type*} [TopologicalSpace X]
     (U : ι → Set X) (G : Type*) [Monoid G] where
   /-- Values of small paths, with arbitrary values allowed on other paths
   (Hatcher Theorem 1.20 construction, pp. 43-46). -/
@@ -238,18 +238,18 @@ structure LocalPathTransport {X ι : Type*} [TopologicalSpace X]
   /-- Constant paths have trivial transport
   (Hatcher Theorem 1.20 construction, pp. 43-46). -/
   map_const : ∀ x, value (.const _ x) = 1
-  /-- Transport commutes around every square supported in one cover member
+  /-- Transport commutes around every square supported in one q54 member
   (Hatcher Theorem 1.20 construction, pp. 43-46). -/
   square : ∀ (H : C(unitInterval × unitInterval, X)) (i : ι),
     (∀ z, H z ∈ U i) →
       value (H.horizontalPath 0) * value (H.verticalPath 1) =
         value (H.verticalPath 0) * value (H.horizontalPath 1)
 
-namespace LocalPathTransport
+namespace q1
 
 variable {X ι G : Type*} [TopologicalSpace X] {U : ι → Set X} [Monoid G]
 
-private theorem convexComb_mem {a b x y : unitInterval}
+private theorem q51 {a b x y : unitInterval}
     (hx : x ∈ Icc a b) (hy : y ∈ Icc a b) (t : unitInterval) :
     Icc.convexComb x y t ∈ Icc a b := by
   rcases le_total x y with h | h
@@ -259,7 +259,7 @@ private theorem convexComb_mem {a b x y : unitInterval}
 
 /-- A degenerate square proves the ordered subdivision identity for a
 supported interval (Hatcher Theorem 1.20, pp. 43-46). -/
-theorem interval_mul (L : LocalPathTransport U G) (p : C(unitInterval, X))
+theorem interval_mul (L : q1 U G) (p : C(unitInterval, X))
     {a b c : unitInterval} (hab : a ≤ b) (hbc : b ≤ c) (i : ι)
     (hp : MapsTo p (Icc a c) (U i)) :
     L.value (p.intervalSubpath a b) * L.value (p.intervalSubpath b c) =
@@ -270,7 +270,7 @@ theorem interval_mul (L : LocalPathTransport U G) (p : C(unitInterval, X))
       Icc.continuous_convexComb_prod.comp
         (((Icc.continuous_convexComb a b).comp continuous_fst).prodMk
           (((Icc.continuous_convexComb a c).comp continuous_fst).prodMk continuous_snd))⟩
-  have h := L.square H i (fun z => hp (convexComb_mem
+  have h := L.square H i (fun z => hp (q51
     ⟨Icc.le_convexComb hab z.1, (Icc.convexComb_le hab z.1).trans hbc⟩
     ⟨Icc.le_convexComb (hab.trans hbc) z.1, Icc.convexComb_le (hab.trans hbc) z.1⟩ z.2))
   have hbottom : H.horizontalPath 0 = p.intervalSubpath a b := by ext t; simp [H]
@@ -279,7 +279,7 @@ theorem interval_mul (L : LocalPathTransport U G) (p : C(unitInterval, X))
   have htop : H.horizontalPath 1 = p.intervalSubpath a c := by ext t; simp [H]
   simpa only [hbottom, hright, hleft, htop, L.map_const, one_mul] using h
 
-end LocalPathTransport
+end q1
 
 end
 
@@ -321,7 +321,7 @@ variable {X : Type*} [TopologicalSpace X] (b : X)
 
 /-- Join a path to the basepoint using chosen tails. Paths in other
 components receive value one (Hatcher Theorem 1.20, pp. 43-46). -/
-noncomputable def basedTransport {x y : X} (p : Path.Homotopic.Quotient x y) :
+noncomputable def q4 {x y : X} (p : Path.Homotopic.Quotient x y) :
     (FundamentalGroup X b)ᵐᵒᵖ := by
   classical
   exact if hx : Joined b x then
@@ -332,29 +332,29 @@ noncomputable def basedTransport {x y : X} (p : Path.Homotopic.Quotient x y) :
 (Hatcher Theorem 1.20, pp. 43-46). -/
 theorem basedTransport_of_joined {x y : X} (p : Path.Homotopic.Quotient x y)
     (hx : Joined b x) (hy : Joined b y) :
-    basedTransport b tails p =
+    q4 b tails p =
       MulOpposite.op ((tails x hx).trans (p.trans (tails y hy).symm)) := by
-  simp only [basedTransport, dif_pos hx]
+  simp only [q4, dif_pos hx]
 
-/-- Transport is trivial on the other path components, in the retraction
+/-- Transport is trivial on the other path components, in the q52
 construction of Hatcher Theorem 1.20, pp. 43-46. -/
 theorem basedTransport_of_not_joined {x y : X} (p : Path.Homotopic.Quotient x y)
-    (hx : ¬ Joined b x) : basedTransport b tails p = 1 := by
-  simp only [basedTransport, dif_neg hx]
+    (hx : ¬ Joined b x) : q4 b tails p = 1 := by
+  simp only [q4, dif_neg hx]
 
 /-- Changing only the endpoint expressions leaves based transport unchanged
 (Hatcher Theorem 1.20 construction, pp. 43-46). -/
-@[simp] theorem basedTransport_cast {x y x' y' : X}
+@[simp] theorem q40 {x y x' y' : X}
     (p : Path.Homotopic.Quotient x y) (hx : x' = x) (hy : y' = y) :
-    basedTransport b tails (p.cast hx hy) = basedTransport b tails p := by
+    q4 b tails (p.cast hx hy) = q4 b tails p := by
   subst x'
   subst y'
   rw [cast_rfl_rfl]
 
 /-- A constant path has trivial based transport
 (Hatcher Theorem 1.20 construction, pp. 43-46). -/
-@[simp] theorem basedTransport_refl (x : X) :
-    basedTransport b tails (refl x) = 1 := by
+@[simp] theorem q39 (x : X) :
+    q4 b tails (refl x) = 1 := by
   classical
   by_cases hx : Joined b x
   · rw [basedTransport_of_joined b tails _ hx hx]
@@ -362,15 +362,15 @@ theorem basedTransport_of_not_joined {x y : X} (p : Path.Homotopic.Quotient x y)
     rfl
   · exact basedTransport_of_not_joined b tails _ hx
 
-private theorem symm_trans_cancel {x y z : X} (p : Path.Homotopic.Quotient x y)
+private theorem q44 {x y z : X} (p : Path.Homotopic.Quotient x y)
     (q : Path.Homotopic.Quotient y z) : p.symm.trans (p.trans q) = q := by
   rw [← trans_assoc, symm_trans, refl_trans]
 
 /-- The intermediate basepoint paths cancel in a composition, the
 algebraic step of Hatcher Theorem 1.20 (pp. 43-46). -/
-theorem basedTransport_trans {x y z : X}
+theorem q26 {x y z : X}
     (p : Path.Homotopic.Quotient x y) (q : Path.Homotopic.Quotient y z) :
-    basedTransport b tails (p.trans q) = basedTransport b tails p * basedTransport b tails q := by
+    q4 b tails (p.trans q) = q4 b tails p * q4 b tails q := by
   classical
   by_cases hx : Joined b x
   · have hy : Joined b y := hx.trans ⟨p.out⟩
@@ -382,7 +382,7 @@ theorem basedTransport_trans {x y z : X}
     change (tails x hx).trans ((p.trans q).trans (tails z hz).symm) =
       ((tails x hx).trans (p.trans (tails y hy).symm)).trans
         ((tails y hy).trans (q.trans (tails z hz).symm))
-    simp only [trans_assoc, symm_trans_cancel]
+    simp only [trans_assoc, q44]
   · have hy : ¬ Joined b y := fun hy => hx (hy.trans ⟨p.out.symm⟩)
     rw [basedTransport_of_not_joined b tails _ hx,
       basedTransport_of_not_joined b tails _ hx,
@@ -416,7 +416,7 @@ theorem square_boundary_homotopic (H : C(unitInterval × unitInterval, X)) :
   obtain ⟨K⟩ := SimplyConnectedSpace.paths_homotopic (bottom.trans right) (left.trans top)
   have h : ((bottom.trans right).map H.continuous).Homotopic
       ((left.trans top).map H.continuous) := ⟨K.map H⟩
-  with_unfolding_all simpa only [Path.map_trans, hb, hr, hl, ht, horizontalPath_apply, verticalPath_apply] using h
+  with_unfolding_all simpa only [Path.map_trans, hb, hr, hl, ht, q37, q41] using h
 
 end ContinuousMap
 
@@ -428,20 +428,20 @@ variable {X : Type*} [TopologicalSpace X] (b : X)
 /-- Transport of an interval map by adjoining the chosen basepoint paths
 (Hatcher Theorem 1.20, pp. 43-46). -/
 noncomputable def basedContinuousTransport (p : C(unitInterval, X)) :
-    (FundamentalGroup X b)ᵐᵒᵖ := basedTransport b tails (mk p.toPath)
+    (FundamentalGroup X b)ᵐᵒᵖ := q4 b tails (mk p.toPath)
 
 /-- The continuous-map and path-class descriptions of based transport agree
 (Hatcher Theorem 1.20 construction, pp. 43-46). -/
 @[simp] theorem basedContinuousTransport_path {x y : X} (p : Path x y) :
-    basedContinuousTransport b tails p.toContinuousMap = basedTransport b tails (mk p) := by
+    basedContinuousTransport b tails p.toContinuousMap = q4 b tails (mk p) := by
   have hp : p.toContinuousMap.toPath = p.cast p.source p.target := by ext t; rfl
-  rw [basedContinuousTransport, hp, mk_cast, basedTransport_cast]
+  rw [basedContinuousTransport, hp, mk_cast, q40]
 
 /-- A constant interval map has trivial based transport
 (Hatcher Theorem 1.20 construction, pp. 43-46). -/
 @[simp] theorem basedContinuousTransport_const (x : X) :
     basedContinuousTransport b tails (.const _ x) = 1 :=
-  basedTransport_refl b tails x
+  q39 b tails x
 
 /-- Based path transport commutes around all squares (Hatcher Theorem 1.20,
 pp. 45-46), even when the ambient space is disconnected. -/
@@ -458,8 +458,8 @@ theorem basedContinuousTransport_square (H : C(unitInterval × unitInterval, X))
   have mid : (mk p).trans (mk q) = (mk r).trans (mk s) := by
     rw [← mk_trans, ← mk_trans]
     exact eq.mpr H.square_boundary_homotopic
-  exact (basedTransport_trans b tails (mk p) (mk q)).symm.trans
-    ((congrArg (basedTransport b tails) mid).trans (basedTransport_trans b tails (mk r) (mk s)))
+  exact (q26 b tails (mk p) (mk q)).symm.trans
+    ((congrArg (q4 b tails) mid).trans (q26 b tails (mk r) (mk s)))
 
 end Path.Homotopic.Quotient
 
@@ -486,10 +486,10 @@ namespace unitInterval
 
 /-- The clipped dyadic mesh, for the rectangle proof of van Kampen in
 Hatcher Theorem 1.20 (pp. 43-46). -/
-noncomputable def dyadicPoint (n k : ℕ) : unitInterval :=
+noncomputable def q0 (n k : ℕ) : unitInterval :=
   projIcc 0 1 zero_le_one ((k : ℝ) * (1 / 2 : ℝ) ^ n)
 
-private theorem dyadic_scale (n : ℕ) :
+private theorem q47 (n : ℕ) :
     ((2 ^ n : ℕ) : ℝ) * (1 / 2 : ℝ) ^ n = 1 := by
   push_cast
   rw [← mul_pow]
@@ -497,42 +497,42 @@ private theorem dyadic_scale (n : ℕ) :
 
 /-- Before the last mesh point, clipping has no effect (the mesh for
 Hatcher Theorem 1.20, pp. 43-46). -/
-theorem dyadicPoint_coe (n k : ℕ) (hk : k ≤ 2 ^ n) :
-    (dyadicPoint n k : ℝ) = (k : ℝ) * (1 / 2 : ℝ) ^ n := by
+theorem q17 (n k : ℕ) (hk : k ≤ 2 ^ n) :
+    (q0 n k : ℝ) = (k : ℝ) * (1 / 2 : ℝ) ^ n := by
   have hlo : 0 ≤ (k : ℝ) * (1 / 2 : ℝ) ^ n := by positivity
   have hhi : (k : ℝ) * (1 / 2 : ℝ) ^ n ≤ 1 := by
     calc
       _ ≤ ((2 ^ n : ℕ) : ℝ) * (1 / 2 : ℝ) ^ n :=
         mul_le_mul_of_nonneg_right (by exact_mod_cast hk) (by positivity)
-      _ = 1 := dyadic_scale n
+      _ = 1 := q47 n
   exact congrArg Subtype.val (projIcc_of_mem zero_le_one ⟨hlo, hhi⟩)
 
 /-- The mesh starts at zero (Hatcher Theorem 1.20 construction,
 pp. 43-46). -/
-@[simp] theorem dyadicPoint_zero (n : ℕ) : dyadicPoint n 0 = 0 := by
+@[simp] theorem dyadicPoint_zero (n : ℕ) : q0 n 0 = 0 := by
   apply Subtype.ext
-  rw [dyadicPoint_coe n 0 (Nat.zero_le _)]
+  rw [q17 n 0 (Nat.zero_le _)]
   simp
 
 /-- The last point of the mesh is one (Hatcher Theorem 1.20 construction,
 pp. 43-46). -/
-@[simp] theorem dyadicPoint_last (n : ℕ) : dyadicPoint n (2 ^ n) = 1 := by
+@[simp] theorem q49 (n : ℕ) : q0 n (2 ^ n) = 1 := by
   apply Subtype.ext
-  rw [dyadicPoint_coe n (2 ^ n) le_rfl]
-  exact dyadic_scale n
+  rw [q17 n (2 ^ n) le_rfl]
+  exact q47 n
 
 /-- Mesh points are monotone, including the clipped tail
 (Hatcher Theorem 1.20 construction, pp. 43-46). -/
-theorem dyadicPoint_mono (n : ℕ) : Monotone (dyadicPoint n) := by
+theorem q2 (n : ℕ) : Monotone (q0 n) := by
   intro i j hij
   apply monotone_projIcc _
   exact mul_le_mul_of_nonneg_right (by exact_mod_cast hij) (by positivity)
 
 /-- Every second point of the refined mesh is an old mesh point
 (Hatcher Theorem 1.20 construction, pp. 43-46). -/
-@[simp] theorem dyadicPoint_even (n k : ℕ) :
-    dyadicPoint (n + 1) (2 * k) = dyadicPoint n k := by
-  unfold dyadicPoint
+@[simp] theorem q10 (n k : ℕ) :
+    q0 (n + 1) (2 * k) = q0 n k := by
+  unfold q0
   congr 1
   push_cast
   rw [pow_succ]
@@ -540,54 +540,54 @@ theorem dyadicPoint_mono (n : ℕ) : Monotone (dyadicPoint n) := by
 
 /-- Each dyadic cell has diameter at most its mesh size
 (Hatcher Theorem 1.20 construction, pp. 43-46). -/
-theorem dyadicPoint_dist_le {n k : ℕ} (hk : k < 2 ^ n)
-    {x : unitInterval} (hx : x ∈ Icc (dyadicPoint n k) (dyadicPoint n (k + 1))) :
-    dist x (dyadicPoint n k) ≤ (1 / 2 : ℝ) ^ n := by
-  have hlo : (dyadicPoint n k : ℝ) ≤ (x : ℝ) := hx.1
+theorem q14 {n k : ℕ} (hk : k < 2 ^ n)
+    {x : unitInterval} (hx : x ∈ Icc (q0 n k) (q0 n (k + 1))) :
+    dist x (q0 n k) ≤ (1 / 2 : ℝ) ^ n := by
+  have hlo : (q0 n k : ℝ) ≤ (x : ℝ) := hx.1
   rw [Subtype.dist_eq, Real.dist_eq, abs_of_nonneg (sub_nonneg.mpr hlo)]
-  have hhi : (x : ℝ) ≤ (dyadicPoint n (k + 1) : ℝ) := hx.2
-  rw [dyadicPoint_coe n k hk.le,
-    dyadicPoint_coe n (k + 1) (by omega)] at *
+  have hhi : (x : ℝ) ≤ (q0 n (k + 1) : ℝ) := hx.2
+  rw [q17 n k hk.le,
+    q17 n (k + 1) (by omega)] at *
   push_cast at hhi
   nlinarith
 
-/-- Every open cover of the interval admits a subordinate dyadic mesh,
+/-- Every open q54 of the interval admits a subordinate dyadic mesh,
 the compactness step in Hatcher Theorem 1.20 (pp. 43-46). -/
-theorem exists_dyadic_subordinate {ι : Type*} (U : ι → Set unitInterval)
+theorem q31 {ι : Type*} (U : ι → Set unitInterval)
     (hU : ∀ i, IsOpen (U i)) (hcover : univ ⊆ ⋃ i, U i) :
     ∃ n : ℕ, ∀ k < 2 ^ n, ∃ i,
-      Icc (dyadicPoint n k) (dyadicPoint n (k + 1)) ⊆ U i := by
+      Icc (q0 n k) (q0 n (k + 1)) ⊆ U i := by
   obtain ⟨δ, hδ, hball⟩ := lebesgue_number_lemma_of_metric isCompact_univ hU hcover
   obtain ⟨n, hn⟩ := exists_pow_lt_of_lt_one hδ (show (1 / 2 : ℝ) < 1 by norm_num)
   refine ⟨n, fun k hk => ?_⟩
-  obtain ⟨i, hi⟩ := hball (dyadicPoint n k) (mem_univ _)
-  exact ⟨i, fun x hx => hi (mem_ball.mpr ((dyadicPoint_dist_le hk hx).trans_lt hn))⟩
+  obtain ⟨i, hi⟩ := hball (q0 n k) (mem_univ _)
+  exact ⟨i, fun x hx => hi (mem_ball.mpr ((q14 hk hx).trans_lt hn))⟩
 
-/-- Every open cover of a square admits a subordinate dyadic grid,
+/-- Every open q54 of a square admits a subordinate dyadic grid,
 as in Hatcher's van Kampen homotopy argument (Theorem 1.20, pp. 45-46). -/
-theorem exists_dyadic_square_subordinate {ι : Type*}
+theorem q18 {ι : Type*}
     (U : ι → Set (unitInterval × unitInterval))
     (hU : ∀ i, IsOpen (U i)) (hcover : univ ⊆ ⋃ i, U i) :
     ∃ n : ℕ, ∀ k < 2 ^ n, ∀ l < 2 ^ n, ∃ i,
-      Icc (dyadicPoint n k) (dyadicPoint n (k + 1)) ×ˢ
-        Icc (dyadicPoint n l) (dyadicPoint n (l + 1)) ⊆ U i := by
+      Icc (q0 n k) (q0 n (k + 1)) ×ˢ
+        Icc (q0 n l) (q0 n (l + 1)) ⊆ U i := by
   obtain ⟨δ, hδ, hball⟩ := lebesgue_number_lemma_of_metric isCompact_univ hU hcover
   obtain ⟨n, hn⟩ := exists_pow_lt_of_lt_one hδ (show (1 / 2 : ℝ) < 1 by norm_num)
   refine ⟨n, fun k hk l hl => ?_⟩
-  obtain ⟨i, hi⟩ := hball (dyadicPoint n k, dyadicPoint n l) (mem_univ _)
+  obtain ⟨i, hi⟩ := hball (q0 n k, q0 n l) (mem_univ _)
   refine ⟨i, fun x hx => hi (mem_ball.mpr ?_)⟩
   rw [Prod.dist_eq]
-  exact (max_le (dyadicPoint_dist_le hk hx.1)
-    (dyadicPoint_dist_le hl hx.2)).trans_lt hn
+  exact (max_le (q14 hk hx.1)
+    (q14 hl hx.2)).trans_lt hn
 
 /-- A refined dyadic cell lies in the old cell with half its index
 (Hatcher Theorem 1.20 construction, pp. 43-46). -/
-theorem dyadic_cell_subset (n k : ℕ) :
-    Icc (dyadicPoint (n + 1) k) (dyadicPoint (n + 1) (k + 1)) ⊆
-      Icc (dyadicPoint n (k / 2)) (dyadicPoint n (k / 2 + 1)) := by
-  rw [← dyadicPoint_even n (k / 2), ← dyadicPoint_even n (k / 2 + 1)]
-  exact Icc_subset_Icc ((dyadicPoint_mono _ ) (by omega))
-    ((dyadicPoint_mono _) (by omega))
+theorem q43 (n k : ℕ) :
+    Icc (q0 (n + 1) k) (q0 (n + 1) (k + 1)) ⊆
+      Icc (q0 n (k / 2)) (q0 n (k / 2 + 1)) := by
+  rw [← q10 n (k / 2), ← q10 n (k / 2 + 1)]
+  exact Icc_subset_Icc ((q2 _ ) (by omega))
+    ((q2 _) (by omega))
 
 end unitInterval
 
@@ -624,7 +624,7 @@ theorem prod_range_pairs (f : ℕ → M) (n : ℕ) :
 
 /-- Commuting cells imply a commuting horizontal strip. This is the
 one-row case of Hatcher's rectangle argument (Theorem 1.20, pp. 45-46). -/
-theorem prod_range_strip (h v : ℕ → ℕ → M) (n j : ℕ)
+theorem q48 (h v : ℕ → ℕ → M) (n j : ℕ)
     (hc : ∀ i < n, h i j * v (i + 1) j = v i j * h i (j + 1)) :
     ((range n).map (fun i => h i j)).prod * v n j =
       v 0 j * ((range n).map (fun i => h i (j + 1))).prod := by
@@ -648,7 +648,7 @@ theorem prod_range_grid (h v : ℕ → ℕ → M) (n m : ℕ)
   | succ m ih =>
     rw [prod_range_succ, ← mul_assoc,
       ih (fun i hi j hj => hc i hi j (by omega)), mul_assoc,
-      prod_range_strip h v n m (fun i hi => hc i hi m (by omega)),
+      q48 h v n m (fun i hi => hc i hi m (by omega)),
       ← mul_assoc, ← prod_range_succ]
 
 end List
@@ -672,63 +672,63 @@ the form used for the group retractions of Morgan--Tian Proposition 15.3.
 
 open Set unitInterval
 
-namespace LocalPathTransport
+namespace q1
 
 variable {X ι G : Type*} [TopologicalSpace X] {U : ι → Set X} [Monoid G]
 
-/-- Every cell of a dyadic path partition lies in a member of the cover,
+/-- Every cell of a dyadic path partition lies in a member of the q54,
 as in Hatcher Theorem 1.20 (pp. 43-46). -/
-def Subordinate (U : ι → Set X) (p : C(unitInterval, X)) (n : ℕ) : Prop :=
-  ∀ k < 2 ^ n, ∃ i, MapsTo p (Icc (dyadicPoint n k) (dyadicPoint n (k + 1))) (U i)
+def q5 (U : ι → Set X) (p : C(unitInterval, X)) (n : ℕ) : Prop :=
+  ∀ k < 2 ^ n, ∃ i, MapsTo p (Icc (q0 n k) (q0 n (k + 1))) (U i)
 
 /-- Subordination is preserved by binary refinement, as used in
 Hatcher Theorem 1.20, pp. 43-46. -/
-theorem Subordinate.succ {p : C(unitInterval, X)} {n : ℕ} (h : Subordinate U p n) :
-    Subordinate U p (n + 1) := by
+theorem q5.succ {p : C(unitInterval, X)} {n : ℕ} (h : q5 U p n) :
+    q5 U p (n + 1) := by
   intro k hk
   have hk' : k / 2 < 2 ^ n := by
     rw [pow_succ] at hk
     omega
   obtain ⟨i, hi⟩ := h (k / 2) hk'
-  exact ⟨i, hi.mono_left (dyadic_cell_subset n k)⟩
+  exact ⟨i, hi.mono_left (q43 n k)⟩
 
 /-- Every later dyadic refinement remains subordinate, as used in
 Hatcher Theorem 1.20, pp. 43-46. -/
-theorem Subordinate.mono {p : C(unitInterval, X)} {n m : ℕ}
-    (h : Subordinate U p n) (hnm : n ≤ m) : Subordinate U p m := by
+theorem q5.mono {p : C(unitInterval, X)} {n m : ℕ}
+    (h : q5 U p n) (hnm : n ≤ m) : q5 U p m := by
   induction m, hnm using Nat.le_induction with
   | base => exact h
   | succ m _ ih => exact ih.succ
 
 /-- The ordered product of local values over one dyadic partition
 (Hatcher Theorem 1.20 construction, pp. 43-46). -/
-noncomputable def dyadicValue (L : LocalPathTransport U G) (p : C(unitInterval, X)) (n : ℕ) : G :=
+noncomputable def dyadicValue (L : q1 U G) (p : C(unitInterval, X)) (n : ℕ) : G :=
   ((List.range (2 ^ n)).map (fun k =>
-    L.value (p.intervalSubpath (dyadicPoint n k) (dyadicPoint n (k + 1))))).prod
+    L.value (p.intervalSubpath (q0 n k) (q0 n (k + 1))))).prod
 
 /-- Splitting every small segment in two preserves its ordered product
 (Hatcher Theorem 1.20, pp. 43-46). -/
-theorem dyadicValue_succ (L : LocalPathTransport U G) (p : C(unitInterval, X))
-    {n : ℕ} (h : Subordinate U p n) : L.dyadicValue p (n + 1) = L.dyadicValue p n := by
+theorem dyadicValue_succ (L : q1 U G) (p : C(unitInterval, X))
+    {n : ℕ} (h : q5 U p n) : L.dyadicValue p (n + 1) = L.dyadicValue p n := by
   unfold dyadicValue
   rw [show 2 ^ (n + 1) = 2 * 2 ^ n by omega, List.prod_range_pairs]
   congr 1
   apply List.map_congr_left
   intro k hk
   obtain ⟨i, hi⟩ := h k (List.mem_range.mp hk)
-  have hleft : dyadicPoint n k ≤ dyadicPoint (n + 1) (2 * k + 1) := by
-    rw [← dyadicPoint_even n k]
-    exact dyadicPoint_mono _ (by omega)
-  have hright : dyadicPoint (n + 1) (2 * k + 1) ≤ dyadicPoint n (k + 1) := by
-    rw [← dyadicPoint_even n (k + 1)]
-    exact dyadicPoint_mono _ (by omega)
-  simpa only [dyadicPoint_even, show 2 * k + 1 + 1 = 2 * (k + 1) by omega] using
+  have hleft : q0 n k ≤ q0 (n + 1) (2 * k + 1) := by
+    rw [← q10 n k]
+    exact q2 _ (by omega)
+  have hright : q0 (n + 1) (2 * k + 1) ≤ q0 n (k + 1) := by
+    rw [← q10 n (k + 1)]
+    exact q2 _ (by omega)
+  simpa only [q10, show 2 * k + 1 + 1 = 2 * (k + 1) by omega] using
     L.interval_mul p hleft hright i hi
 
 /-- The dyadic product stabilizes after any subordinate partition
 (Hatcher Theorem 1.20, pp. 43-46). -/
-theorem dyadicValue_stable (L : LocalPathTransport U G) (p : C(unitInterval, X))
-    {n m : ℕ} (h : Subordinate U p n) (hnm : n ≤ m) :
+theorem dyadicValue_stable (L : q1 U G) (p : C(unitInterval, X))
+    {n m : ℕ} (h : q5 U p n) (hnm : n ≤ m) :
     L.dyadicValue p m = L.dyadicValue p n := by
   induction m, hnm using Nat.le_induction with
   | base => rfl
@@ -736,9 +736,9 @@ theorem dyadicValue_stable (L : LocalPathTransport U G) (p : C(unitInterval, X))
 
 /-- Compactness produces a subordinate dyadic path partition
 (Hatcher Theorem 1.20, pp. 43-46). -/
-theorem exists_subordinate (hU : ∀ i, IsOpen (U i)) (hcover : univ ⊆ ⋃ i, U i)
-    (p : C(unitInterval, X)) : ∃ n, Subordinate U p n := by
-  apply exists_dyadic_subordinate (fun i => p ⁻¹' U i)
+theorem q16 (hU : ∀ i, IsOpen (U i)) (hcover : univ ⊆ ⋃ i, U i)
+    (p : C(unitInterval, X)) : ∃ n, q5 U p n := by
+  apply q31 (fun i => p ⁻¹' U i)
     (fun i => (hU i).preimage p.continuous)
   intro t _
   obtain ⟨i, hi⟩ := mem_iUnion.mp (hcover (mem_univ (p t)))
@@ -746,48 +746,48 @@ theorem exists_subordinate (hU : ∀ i, IsOpen (U i)) (hcover : univ ⊆ ⋃ i, 
 
 /-- Extend local path transport using any sufficiently fine dyadic mesh,
 as in the rectangle proof of Hatcher Theorem 1.20 (pp. 43-46). -/
-noncomputable def extend (L : LocalPathTransport U G)
+noncomputable def extend (L : q1 U G)
     (hU : ∀ i, IsOpen (U i)) (hcover : univ ⊆ ⋃ i, U i)
     (p : C(unitInterval, X)) : G :=
-  L.dyadicValue p (Classical.choose (exists_subordinate hU hcover p))
+  L.dyadicValue p (Classical.choose (q16 hU hcover p))
 
 /-- Every subordinate partition computes the same extended path value
 (Hatcher Theorem 1.20, pp. 43-46). -/
-theorem extend_eq_dyadicValue (L : LocalPathTransport U G)
+theorem extend_eq_dyadicValue (L : q1 U G)
     (hU : ∀ i, IsOpen (U i)) (hcover : univ ⊆ ⋃ i, U i)
-    (p : C(unitInterval, X)) {n : ℕ} (h : Subordinate U p n) :
+    (p : C(unitInterval, X)) {n : ℕ} (h : q5 U p n) :
     L.extend hU hcover p = L.dyadicValue p n := by
-  let m := Classical.choose (exists_subordinate hU hcover p)
-  have hm : Subordinate U p m := Classical.choose_spec (exists_subordinate hU hcover p)
+  let m := Classical.choose (q16 hU hcover p)
+  have hm : q5 U p m := Classical.choose_spec (q16 hU hcover p)
   exact (L.dyadicValue_stable p hm (le_max_left m n)).symm.trans
     (L.dyadicValue_stable p h (le_max_right m n))
 
 /-- The extension agrees with the given value on a supported path
 (Hatcher Theorem 1.20, pp. 43-46). -/
-theorem extend_eq_local (L : LocalPathTransport U G)
+theorem extend_eq_local (L : q1 U G)
     (hU : ∀ i, IsOpen (U i)) (hcover : univ ⊆ ⋃ i, U i)
     (p : C(unitInterval, X)) (i : ι) (hp : ∀ t, p t ∈ U i) :
     L.extend hU hcover p = L.value p := by
-  have h : Subordinate U p 0 := fun _ _ => ⟨i, fun t _ => hp t⟩
+  have h : q5 U p 0 := fun _ _ => ⟨i, fun t _ => hp t⟩
   rw [L.extend_eq_dyadicValue hU hcover p h]
-  have hlast : dyadicPoint 0 1 = 1 := dyadicPoint_last 0
+  have hlast : q0 0 1 = 1 := q49 0
   simp [dyadicValue, hlast]
 
 /-- Extended transport still sends every constant path to the identity
 (Hatcher Theorem 1.20 construction, pp. 43-46). -/
-theorem extend_const (L : LocalPathTransport U G)
+theorem extend_const (L : q1 U G)
     (hU : ∀ i, IsOpen (U i)) (hcover : univ ⊆ ⋃ i, U i) (x : X) :
     L.extend hU hcover (.const _ x) = 1 := by
   obtain ⟨i, hi⟩ := mem_iUnion.mp (hcover (mem_univ x))
   rw [L.extend_eq_local hU hcover (.const _ x) i (fun _ => hi), L.map_const]
 
-private theorem horizontal_subordinate
+private theorem q19
     (H : C(unitInterval × unitInterval, X)) (n : ℕ)
     (hgrid : ∀ k < 2 ^ n, ∀ l < 2 ^ n, ∃ i,
-      MapsTo H (Icc (dyadicPoint n k) (dyadicPoint n (k + 1)) ×ˢ
-        Icc (dyadicPoint n l) (dyadicPoint n (l + 1))) (U i))
+      MapsTo H (Icc (q0 n k) (q0 n (k + 1)) ×ˢ
+        Icc (q0 n l) (q0 n (l + 1))) (U i))
     (j : ℕ) (hj : j ≤ 2 ^ n) :
-    Subordinate U (H.horizontalPath (dyadicPoint n j)) n := by
+    q5 U (H.horizontalPath (q0 n j)) n := by
   have hpos : 0 < 2 ^ n := by positivity
   let l := min j (2 ^ n - 1)
   have hl : l < 2 ^ n := by dsimp [l]; omega
@@ -795,15 +795,15 @@ private theorem horizontal_subordinate
   have hjl : j ≤ l + 1 := by dsimp [l]; omega
   intro k hk
   obtain ⟨i, hi⟩ := hgrid k hk l hl
-  exact ⟨i, fun t ht => hi ⟨ht, dyadicPoint_mono n hlj, dyadicPoint_mono n hjl⟩⟩
+  exact ⟨i, fun t ht => hi ⟨ht, q2 n hlj, q2 n hjl⟩⟩
 
-private theorem vertical_subordinate
+private theorem q25
     (H : C(unitInterval × unitInterval, X)) (n : ℕ)
     (hgrid : ∀ k < 2 ^ n, ∀ l < 2 ^ n, ∃ i,
-      MapsTo H (Icc (dyadicPoint n k) (dyadicPoint n (k + 1)) ×ˢ
-        Icc (dyadicPoint n l) (dyadicPoint n (l + 1))) (U i))
+      MapsTo H (Icc (q0 n k) (q0 n (k + 1)) ×ˢ
+        Icc (q0 n l) (q0 n (l + 1))) (U i))
     (j : ℕ) (hj : j ≤ 2 ^ n) :
-    Subordinate U (H.verticalPath (dyadicPoint n j)) n := by
+    q5 U (H.verticalPath (q0 n j)) n := by
   have hpos : 0 < 2 ^ n := by positivity
   let k := min j (2 ^ n - 1)
   have hk : k < 2 ^ n := by dsimp [k]; omega
@@ -811,48 +811,48 @@ private theorem vertical_subordinate
   have hjk : j ≤ k + 1 := by dsimp [k]; omega
   intro l hl
   obtain ⟨i, hi⟩ := hgrid k hk l hl
-  exact ⟨i, fun t ht => hi ⟨⟨dyadicPoint_mono n hkj, dyadicPoint_mono n hjk⟩, ht⟩⟩
+  exact ⟨i, fun t ht => hi ⟨⟨q2 n hkj, q2 n hjk⟩, ht⟩⟩
 
 /-- Extended transport commutes around every square. The proof multiplies
 the local cell identities, as in Hatcher Theorem 1.20 (pp. 45-46). -/
-theorem extend_square (L : LocalPathTransport U G)
+theorem extend_square (L : q1 U G)
     (hU : ∀ i, IsOpen (U i)) (hcover : univ ⊆ ⋃ i, U i)
     (H : C(unitInterval × unitInterval, X)) :
     L.extend hU hcover (H.horizontalPath 0) * L.extend hU hcover (H.verticalPath 1) =
       L.extend hU hcover (H.verticalPath 0) * L.extend hU hcover (H.horizontalPath 1) := by
-  obtain ⟨n, hn⟩ := exists_dyadic_square_subordinate (fun i => H ⁻¹' U i)
+  obtain ⟨n, hn⟩ := q18 (fun i => H ⁻¹' U i)
     (fun i => (hU i).preimage H.continuous) (by
       intro t _
       obtain ⟨i, hi⟩ := mem_iUnion.mp (hcover (mem_univ (H t)))
       exact mem_iUnion.mpr ⟨i, hi⟩)
-  let h := fun k l => L.value ((H.horizontalPath (dyadicPoint n l)).intervalSubpath
-    (dyadicPoint n k) (dyadicPoint n (k + 1)))
-  let v := fun k l => L.value ((H.verticalPath (dyadicPoint n k)).intervalSubpath
-    (dyadicPoint n l) (dyadicPoint n (l + 1)))
+  let h := fun k l => L.value ((H.horizontalPath (q0 n l)).intervalSubpath
+    (q0 n k) (q0 n (k + 1)))
+  let v := fun k l => L.value ((H.verticalPath (q0 n k)).intervalSubpath
+    (q0 n l) (q0 n (l + 1)))
   have hc : ∀ k < 2 ^ n, ∀ l < 2 ^ n,
       h k l * v (k + 1) l = v k l * h k (l + 1) := by
     intro k hk l hl
     obtain ⟨i, hi⟩ := hn k hk l hl
-    have hs := L.square (H.rectangleRestrict (dyadicPoint n k) (dyadicPoint n (k + 1))
-      (dyadicPoint n l) (dyadicPoint n (l + 1))) i (fun z => hi
-        ⟨⟨Icc.le_convexComb (dyadicPoint_mono n (Nat.le_succ k)) z.1,
-          Icc.convexComb_le (dyadicPoint_mono n (Nat.le_succ k)) z.1⟩,
-         ⟨Icc.le_convexComb (dyadicPoint_mono n (Nat.le_succ l)) z.2,
-          Icc.convexComb_le (dyadicPoint_mono n (Nat.le_succ l)) z.2⟩⟩)
+    have hs := L.square (H.rectangleRestrict (q0 n k) (q0 n (k + 1))
+      (q0 n l) (q0 n (l + 1))) i (fun z => hi
+        ⟨⟨Icc.le_convexComb (q2 n (Nat.le_succ k)) z.1,
+          Icc.convexComb_le (q2 n (Nat.le_succ k)) z.1⟩,
+         ⟨Icc.le_convexComb (q2 n (Nat.le_succ l)) z.2,
+          Icc.convexComb_le (q2 n (Nat.le_succ l)) z.2⟩⟩)
     simpa [h, v] using hs
-  have hb : Subordinate U (H.horizontalPath 0) n := by
-    simpa using horizontal_subordinate (U := U) H n hn 0 (Nat.zero_le _)
-  have ht : Subordinate U (H.horizontalPath 1) n := by
-    simpa using horizontal_subordinate (U := U) H n hn (2 ^ n) le_rfl
-  have hl : Subordinate U (H.verticalPath 0) n := by
-    simpa using vertical_subordinate (U := U) H n hn 0 (Nat.zero_le _)
-  have hr : Subordinate U (H.verticalPath 1) n := by
-    simpa using vertical_subordinate (U := U) H n hn (2 ^ n) le_rfl
+  have hb : q5 U (H.horizontalPath 0) n := by
+    simpa using q19 (U := U) H n hn 0 (Nat.zero_le _)
+  have ht : q5 U (H.horizontalPath 1) n := by
+    simpa using q19 (U := U) H n hn (2 ^ n) le_rfl
+  have hl : q5 U (H.verticalPath 0) n := by
+    simpa using q25 (U := U) H n hn 0 (Nat.zero_le _)
+  have hr : q5 U (H.verticalPath 1) n := by
+    simpa using q25 (U := U) H n hn (2 ^ n) le_rfl
   rw [L.extend_eq_dyadicValue hU hcover _ hb, L.extend_eq_dyadicValue hU hcover _ hr,
     L.extend_eq_dyadicValue hU hcover _ hl, L.extend_eq_dyadicValue hU hcover _ ht]
   simpa [dyadicValue, h, v] using List.prod_range_grid h v (2 ^ n) (2 ^ n) hc
 
-end LocalPathTransport
+end q1
 
 end
 
@@ -874,20 +874,20 @@ monoids record this convention explicitly. Used for MT Proposition 15.3.
 open Set
 open scoped unitInterval
 
-namespace LocalPathTransport
+namespace q1
 
 variable {X ι G : Type*} [TopologicalSpace X] {U : ι → Set X} [Monoid G]
 
 /-- The extended path values satisfy the transport laws on the whole space
 (Hatcher Theorem 1.20, pp. 43-46). -/
-noncomputable def global (L : LocalPathTransport U G)
+noncomputable def global (L : q1 U G)
     (hU : ∀ i, IsOpen (U i)) (hcover : univ ⊆ ⋃ i, U i) :
-    LocalPathTransport (fun _ : Unit => (univ : Set X)) G where
+    q1 (fun _ : Unit => (univ : Set X)) G where
   value := L.extend hU hcover
   map_const := L.extend_const hU hcover
   square H _ _ := L.extend_square hU hcover H
 
-variable (L : LocalPathTransport (fun _ : Unit => (univ : Set X)) G)
+variable (L : q1 (fun _ : Unit => (univ : Set X)) G)
 
 /-- Global transport is invariant under homotopies fixing both endpoints
 (Hatcher Theorem 1.20, pp. 45-46). -/
@@ -943,7 +943,7 @@ theorem value_trans {x y z : X} (p : Path x y) (q : Path y z) :
 homomorphism. Opposites account for Mathlib's reversed concatenation
 convention (Hatcher Theorem 1.20, pp. 43-46). -/
 noncomputable def toMonoidHom
-    (L : LocalPathTransport (fun _ : Unit => (univ : Set X)) Gᵐᵒᵖ) (x : X) :
+    (L : q1 (fun _ : Unit => (univ : Set X)) Gᵐᵒᵖ) (x : X) :
     FundamentalGroup X x →* G where
   toFun := Quotient.lift (fun p : Path x x => MulOpposite.unop (L.value p.toContinuousMap))
     (fun _ _ h => congrArg MulOpposite.unop (L.value_homotopic h))
@@ -966,12 +966,12 @@ noncomputable def toMonoidHom
 /-- Evaluation of the descended map on a represented loop
 (Hatcher Theorem 1.20, pp. 43-46). -/
 @[simp] theorem toMonoidHom_mk
-    (L : LocalPathTransport (fun _ : Unit => (univ : Set X)) Gᵐᵒᵖ) (x : X)
+    (L : q1 (fun _ : Unit => (univ : Set X)) Gᵐᵒᵖ) (x : X)
     (p : Path x x) :
     L.toMonoidHom x (Path.Homotopic.Quotient.mk p) =
       MulOpposite.unop (L.value p.toContinuousMap) := rfl
 
-end LocalPathTransport
+end q1
 
 end
 
@@ -981,12 +981,12 @@ section
 `0c5d5c4e1ecbc12703b1994e226df1b15d2e8d39`; see `references/ricci-flow/mapher/group-effects.md`. -/
 
 /-!
-# Local values for the van Kampen retraction
+# Local values for the van Kampen q52
 
 For two open sets with simply connected overlap, choose the basepoint
 paths for overlap points within the overlap. Transport in the first set
 then agrees with the trivial transport in the second. This is the
-retraction case of Hatcher Theorem 1.20 (pp. 43-46), needed for
+q52 case of Hatcher Theorem 1.20 (pp. 43-46), needed for
 Morgan--Tian Proposition 15.3 (pp. 357-358).
 -/
 
@@ -1017,26 +1017,26 @@ variable {X : Type*} [TopologicalSpace X] (U V : Set X)
 
 /-- Include the overlap into the first open set (Hatcher Theorem 1.20,
 pp. 43-46). -/
-def overlapInclusion : C((U ∩ V : Set X), U) :=
+def q3 : C((U ∩ V : Set X), U) :=
   ⟨fun x => ⟨x.1, x.2.1⟩, continuous_subtype_val.subtype_mk (fun x => x.2.1)⟩
 
 /-- Choose the auxiliary basepoint path in the overlap whenever possible
 (Hatcher Theorem 1.20, pp. 43-46). -/
-noncomputable def overlapTails (x : U) (hx : Joined b x) :
+noncomputable def q6 (x : U) (hx : Joined b x) :
     Path.Homotopic.Quotient b x := by
   classical
   let : SimplyConnectedSpace (U ∩ V : Set X) := hUV
   exact if hV : x.1 ∈ V then
     Path.Homotopic.Quotient.mk
       ((PathConnectedSpace.somePath (⟨b.1, b.2, hb⟩ : (U ∩ V : Set X)) ⟨x.1, x.2, hV⟩).map
-        (overlapInclusion U V).continuous)
+        (q3 U V).continuous)
   else Path.Homotopic.Quotient.mk hx.somePath
 
 /-- Paths wholly in the simply connected overlap have trivial based
 transport (Hatcher Theorem 1.20, pp. 43-46). -/
-theorem overlap_transport_eq_one (p : C(unitInterval, U))
+theorem q15 (p : C(unitInterval, U))
     (hp : ∀ t, (p t).1 ∈ V) :
-    Path.Homotopic.Quotient.basedContinuousTransport b (overlapTails U V hUV b hb) p = 1 := by
+    Path.Homotopic.Quotient.basedContinuousTransport b (q6 U V hUV b hb) p = 1 := by
   classical
   let : SimplyConnectedSpace (U ∩ V : Set X) := hUV
   let bW : (U ∩ V : Set X) := ⟨b.1, b.2, hb⟩
@@ -1044,93 +1044,93 @@ theorem overlap_transport_eq_one (p : C(unitInterval, U))
     ⟨fun t => ⟨(p t).1, (p t).2, hp t⟩, (continuous_subtype_val.comp p.continuous).subtype_mk _⟩
   let a := PathConnectedSpace.somePath bW (pW 0)
   let c := PathConnectedSpace.somePath bW (pW 1)
-  have ha : Joined b (p 0) := ⟨a.map (overlapInclusion U V).continuous⟩
-  have hc : Joined b (p 1) := ⟨c.map (overlapInclusion U V).continuous⟩
+  have ha : Joined b (p 0) := ⟨a.map (q3 U V).continuous⟩
+  have hc : Joined b (p 1) := ⟨c.map (q3 U V).continuous⟩
   rw [Path.Homotopic.Quotient.basedContinuousTransport,
     Path.Homotopic.Quotient.basedTransport_of_joined b _ _ ha hc]
-  have htail0 : overlapTails U V hUV b hb (p 0) ha =
-      Path.Homotopic.Quotient.mk (a.map (overlapInclusion U V).continuous) := by
-    simp only [overlapTails, dif_pos (hp 0)]
+  have htail0 : q6 U V hUV b hb (p 0) ha =
+      Path.Homotopic.Quotient.mk (a.map (q3 U V).continuous) := by
+    simp only [q6, dif_pos (hp 0)]
     rfl
-  have htail1 : overlapTails U V hUV b hb (p 1) hc =
-      Path.Homotopic.Quotient.mk (c.map (overlapInclusion U V).continuous) := by
-    simp only [overlapTails, dif_pos (hp 1)]
+  have htail1 : q6 U V hUV b hb (p 1) hc =
+      Path.Homotopic.Quotient.mk (c.map (q3 U V).continuous) := by
+    simp only [q6, dif_pos (hp 1)]
     rfl
   rw [htail0, htail1]
   apply MulOpposite.unop_injective
-  change (Path.Homotopic.Quotient.mk (a.map (overlapInclusion U V).continuous)).trans
+  change (Path.Homotopic.Quotient.mk (a.map (q3 U V).continuous)).trans
       ((Path.Homotopic.Quotient.mk p.toPath).trans
-        (Path.Homotopic.Quotient.mk (c.map (overlapInclusion U V).continuous)).symm) =
+        (Path.Homotopic.Quotient.mk (c.map (q3 U V).continuous)).symm) =
     Path.Homotopic.Quotient.refl b
-  have hpath : pW.toPath.map (overlapInclusion U V).continuous = p.toPath := by ext t; rfl
+  have hpath : pW.toPath.map (q3 U V).continuous = p.toPath := by ext t; rfl
   have h := (SimplyConnectedSpace.paths_homotopic
-    (a.trans (pW.toPath.trans c.symm)) (Path.refl bW)).map (overlapInclusion U V)
+    (a.trans (pW.toPath.trans c.symm)) (Path.refl bW)).map (q3 U V)
   have hclass := Path.Homotopic.Quotient.eq.mpr h
-  have hconst : (Path.refl bW).map (overlapInclusion U V).continuous = Path.refl b := by
+  have hconst : (Path.refl bW).map (q3 U V).continuous = Path.refl b := by
     ext t
     rfl
   simp only [Path.map_trans, ← Path.map_symm, hpath, hconst] at hclass
   exact hclass
 
-/-- The two-member cover used for the retraction form of van Kampen
+/-- The two-member q54 used for the q52 form of van Kampen
 (Hatcher Theorem 1.20, pp. 43-46). -/
-def cover : Bool → Set X
+def q54 : Bool → Set X
   | false => U
   | true => V
 
 /-- A path contained in the first set is evaluated there; all other paths
 receive the identity until subdivision (Hatcher Theorem 1.20, pp. 43-46). -/
-noncomputable def localValue (p : C(unitInterval, X)) : (FundamentalGroup U b)ᵐᵒᵖ := by
+noncomputable def q20 (p : C(unitInterval, X)) : (FundamentalGroup U b)ᵐᵒᵖ := by
   classical
   exact if hp : ∀ t, p t ∈ U then
-    Path.Homotopic.Quotient.basedContinuousTransport b (overlapTails U V hUV b hb)
+    Path.Homotopic.Quotient.basedContinuousTransport b (q6 U V hUV b hb)
       (p.restrictRange U hp)
   else 1
 
 /-- On the first set, the local value is its based path transport
 (Hatcher Theorem 1.20 construction, pp. 43-46). -/
-theorem localValue_first (p : C(unitInterval, X)) (hp : ∀ t, p t ∈ U) :
-    localValue U V hUV b hb p =
-      Path.Homotopic.Quotient.basedContinuousTransport b (overlapTails U V hUV b hb)
+theorem q8 (p : C(unitInterval, X)) (hp : ∀ t, p t ∈ U) :
+    q20 U V hUV b hb p =
+      Path.Homotopic.Quotient.basedContinuousTransport b (q6 U V hUV b hb)
         (p.restrictRange U hp) := by
-  simp only [localValue, dif_pos hp]
+  simp only [q20, dif_pos hp]
 
 /-- On the second set, the local value is trivial, including paths in the
 overlap (Hatcher Theorem 1.20, pp. 43-46). -/
-theorem localValue_second (p : C(unitInterval, X)) (hp : ∀ t, p t ∈ V) :
-    localValue U V hUV b hb p = 1 := by
+theorem q12 (p : C(unitInterval, X)) (hp : ∀ t, p t ∈ V) :
+    q20 U V hUV b hb p = 1 := by
   classical
   by_cases hpU : ∀ t, p t ∈ U
-  · rw [localValue_first U V hUV b hb p hpU]
-    exact overlap_transport_eq_one U V hUV b hb _ hp
-  · simp only [localValue, dif_neg hpU]
+  · rw [q8 U V hUV b hb p hpU]
+    exact q15 U V hUV b hb _ hp
+  · simp only [q20, dif_neg hpU]
 
 /-- The overlap-adjusted path values satisfy every local square identity
 (Hatcher Theorem 1.20, pp. 43-46). -/
-noncomputable def localTransport : LocalPathTransport (cover U V) (FundamentalGroup U b)ᵐᵒᵖ where
-  value := localValue U V hUV b hb
+noncomputable def q38 : q1 (q54 U V) (FundamentalGroup U b)ᵐᵒᵖ where
+  value := q20 U V hUV b hb
   map_const x := by
     classical
     by_cases hx : x ∈ U
-    · rw [localValue_first U V hUV b hb _ (fun _ => hx)]
+    · rw [q8 U V hUV b hb _ (fun _ => hx)]
       exact Path.Homotopic.Quotient.basedContinuousTransport_const b _ ⟨x, hx⟩
-    · simp [localValue, hx]
+    · simp [q20, hx]
   square H i hH := by
     cases i with
     | false =>
       have hU : ∀ z, H z ∈ U := hH
-      rw [localValue_first U V hUV b hb _ (fun t => hU (t, 0)),
-        localValue_first U V hUV b hb _ (fun t => hU (1, t)),
-        localValue_first U V hUV b hb _ (fun t => hU (0, t)),
-        localValue_first U V hUV b hb _ (fun t => hU (t, 1))]
+      rw [q8 U V hUV b hb _ (fun t => hU (t, 0)),
+        q8 U V hUV b hb _ (fun t => hU (1, t)),
+        q8 U V hUV b hb _ (fun t => hU (0, t)),
+        q8 U V hUV b hb _ (fun t => hU (t, 1))]
       exact Path.Homotopic.Quotient.basedContinuousTransport_square b
-        (overlapTails U V hUV b hb) (H.restrictRange U hU)
+        (q6 U V hUV b hb) (H.restrictRange U hU)
     | true =>
       have hV : ∀ z, H z ∈ V := hH
-      rw [localValue_second U V hUV b hb _ (fun t => hV (t, 0)),
-        localValue_second U V hUV b hb _ (fun t => hV (1, t)),
-        localValue_second U V hUV b hb _ (fun t => hV (0, t)),
-        localValue_second U V hUV b hb _ (fun t => hV (t, 1))]
+      rw [q12 U V hUV b hb _ (fun t => hV (t, 0)),
+        q12 U V hUV b hb _ (fun t => hV (1, t)),
+        q12 U V hUV b hb _ (fun t => hV (0, t)),
+        q12 U V hUV b hb _ (fun t => hV (t, 1))]
 
 end VanKampen
 
@@ -1142,9 +1142,9 @@ section
 `0c5d5c4e1ecbc12703b1994e226df1b15d2e8d39`; see `references/ricci-flow/mapher/group-effects.md`. -/
 
 /-!
-# The retraction form of van Kampen
+# The q52 form of van Kampen
 
-If two open sets cover a space and their overlap is simply connected,
+If two open sets q54 a space and their overlap is simply connected,
 the fundamental group of the first set is a retract of the ambient group,
 at any basepoint in the overlap. Neither open set is assumed connected.
 This is the projection case of Hatcher Theorem 1.20 (pp. 43-46), used
@@ -1159,22 +1159,22 @@ namespace VanKampen
 
 variable {X : Type*} [TopologicalSpace X] (U V : Set X)
 
-/-- The continuous inclusion of a subspace, used in Hatcher
+/-- The continuous q7 of a subspace, used in Hatcher
 Theorem 1.20, pp. 43-46. -/
-def inclusion : C(U, X) := ⟨Subtype.val, continuous_subtype_val⟩
+def q7 : C(U, X) := ⟨Subtype.val, continuous_subtype_val⟩
 
-/-- The Boolean two-set cover is open (Hatcher Theorem 1.20,
+/-- The Boolean two-set q54 is open (Hatcher Theorem 1.20,
 pp. 43-46). -/
-theorem cover_open (hU : IsOpen U) (hV : IsOpen V) : ∀ i, IsOpen (cover U V i) := by
+theorem q21 (hU : IsOpen U) (hV : IsOpen V) : ∀ i, IsOpen (q54 U V i) := by
   intro i
   cases i
   · exact hU
   · exact hV
 
 omit [TopologicalSpace X] in
-/-- The Boolean two-set cover covers the ambient space
+/-- The Boolean two-set q54 covers the ambient space
 (Hatcher Theorem 1.20, pp. 43-46). -/
-theorem cover_covers (hcover : U ∪ V = univ) : univ ⊆ ⋃ i, cover U V i := by
+theorem q11 (hcover : U ∪ V = univ) : univ ⊆ ⋃ i, q54 U V i := by
   intro x _
   have hx : x ∈ U ∪ V := hcover.symm ▸ mem_univ x
   rcases hx with hx | hx
@@ -1186,34 +1186,34 @@ variable (hU : IsOpen U) (hV : IsOpen V) (hcover : U ∪ V = univ)
 
 /-- The global van Kampen homomorphism before removing the conjugation
 from the auxiliary basepoint path (Hatcher Theorem 1.20, pp. 43-46). -/
-noncomputable def preliminaryRetraction : FundamentalGroup X b.1 →* FundamentalGroup U b :=
-  ((localTransport U V hUV b hb).global (cover_open U V hU hV)
-    (cover_covers U V hcover)).toMonoidHom b.1
+noncomputable def q9 : FundamentalGroup X b.1 →* FundamentalGroup U b :=
+  ((q38 U V hUV b hb).global (q21 U V hU hV)
+    (q11 U V hcover)).toMonoidHom b.1
 
 /-- The auxiliary loop at the chosen basepoint in Hatcher's path system
 (Theorem 1.20, pp. 43-46). -/
-noncomputable def basepointLoop : FundamentalGroup U b :=
-  overlapTails U V hUV b hb b (Joined.refl b)
+noncomputable def q34 : FundamentalGroup U b :=
+  q6 U V hUV b hb b (Joined.refl b)
 
 /-- Restriction of the global homomorphism to the first set is conjugation
 by the chosen basepoint loop (Hatcher Theorem 1.20, pp. 43-46). -/
-theorem preliminaryRetraction_comp_inclusion :
-    (preliminaryRetraction U V hU hV hcover hUV b hb).comp
-        (FundamentalGroup.map (inclusion U) b) =
+theorem q13 :
+    (q9 U V hU hV hcover hUV b hb).comp
+        (FundamentalGroup.map (q7 U) b) =
       (MulAut.conj (G := FundamentalGroup U b)
-        (basepointLoop U V hUV b hb)⁻¹).toMonoidHom := by
+        (q34 U V hUV b hb)⁻¹).toMonoidHom := by
   ext q
   induction q using Path.Homotopic.Quotient.ind with
   | mk p =>
-    let L := localTransport U V hUV b hb
-    change MulOpposite.unop (L.extend (cover_open U V hU hV) (cover_covers U V hcover)
-      (p.map (inclusion U).continuous).toContinuousMap) = _
-    rw [L.extend_eq_local (cover_open U V hU hV) (cover_covers U V hcover) _ false
+    let L := q38 U V hUV b hb
+    change MulOpposite.unop (L.extend (q21 U V hU hV) (q11 U V hcover)
+      (p.map (q7 U).continuous).toContinuousMap) = _
+    rw [L.extend_eq_local (q21 U V hU hV) (q11 U V hcover) _ false
       (fun t => (p t).2)]
-    change MulOpposite.unop (localValue U V hUV b hb
-      (p.map (inclusion U).continuous).toContinuousMap) = _
-    rw [localValue_first U V hUV b hb _ (fun t => (p t).2)]
-    have hp : (p.map (inclusion U).continuous).toContinuousMap.restrictRange U
+    change MulOpposite.unop (q20 U V hUV b hb
+      (p.map (q7 U).continuous).toContinuousMap) = _
+    rw [q8 U V hUV b hb _ (fun t => (p t).2)]
+    have hp : (p.map (q7 U).continuous).toContinuousMap.restrictRange U
         (fun t => (p t).2) = p.toContinuousMap := by ext t; rfl
     rw [hp, Path.Homotopic.Quotient.basedContinuousTransport_path,
       Path.Homotopic.Quotient.basedTransport_of_joined b _ _ (Joined.refl b) (Joined.refl b)]
@@ -1221,32 +1221,32 @@ theorem preliminaryRetraction_comp_inclusion :
     rfl
 
 /-- The van Kampen projection, corrected to be a literal left inverse of
-the first inclusion (Hatcher Theorem 1.20, pp. 43-46). -/
-noncomputable def retraction : FundamentalGroup X b.1 →* FundamentalGroup U b :=
-  (MulAut.conj (G := FundamentalGroup U b) (basepointLoop U V hUV b hb)⁻¹).symm.toMonoidHom.comp
-      (preliminaryRetraction U V hU hV hcover hUV b hb)
+the first q7 (Hatcher Theorem 1.20, pp. 43-46). -/
+noncomputable def q52 : FundamentalGroup X b.1 →* FundamentalGroup U b :=
+  (MulAut.conj (G := FundamentalGroup U b) (q34 U V hUV b hb)⁻¹).symm.toMonoidHom.comp
+      (q9 U V hU hV hcover hUV b hb)
 
-/-- The first-set inclusion has the van Kampen projection as a left
+/-- The first-set q7 has the van Kampen projection as a left
 inverse (Hatcher Theorem 1.20, pp. 43-46). -/
-theorem retraction_comp_inclusion :
-    (retraction U V hU hV hcover hUV b hb).comp
-      (FundamentalGroup.map (inclusion U) b) = MonoidHom.id (FundamentalGroup U b) := by
+theorem q29 :
+    (q52 U V hU hV hcover hUV b hb).comp
+      (FundamentalGroup.map (q7 U) b) = MonoidHom.id (FundamentalGroup U b) := by
   ext q
   have h := DFunLike.congr_fun
-    (preliminaryRetraction_comp_inclusion U V hU hV hcover hUV b hb) q
-  change (MulAut.conj (G := FundamentalGroup U b) (basepointLoop U V hUV b hb)⁻¹).symm
-    (preliminaryRetraction U V hU hV hcover hUV b hb (FundamentalGroup.map (inclusion U) b q)) = q
-  rw [show preliminaryRetraction U V hU hV hcover hUV b hb
-      (FundamentalGroup.map (inclusion U) b q) = _ from h]
+    (q13 U V hU hV hcover hUV b hb) q
+  change (MulAut.conj (G := FundamentalGroup U b) (q34 U V hUV b hb)⁻¹).symm
+    (q9 U V hU hV hcover hUV b hb (FundamentalGroup.map (q7 U) b q)) = q
+  rw [show q9 U V hU hV hcover hUV b hb
+      (FundamentalGroup.map (q7 U) b q) = _ from h]
   exact MulEquiv.symm_apply_apply _ q
 
 include hU hV hcover hUV hb in
 /-- A simply connected overlap makes the first-set fundamental-group
-inclusion injective (Hatcher Theorem 1.20, pp. 43-46). -/
-theorem inclusion_injective : Function.Injective (FundamentalGroup.map (inclusion U) b) := by
-  have h : Function.LeftInverse (retraction U V hU hV hcover hUV b hb)
-      (FundamentalGroup.map (inclusion U) b) :=
-    fun q => DFunLike.congr_fun (retraction_comp_inclusion U V hU hV hcover hUV b hb) q
+q7 injective (Hatcher Theorem 1.20, pp. 43-46). -/
+theorem inclusion_injective : Function.Injective (FundamentalGroup.map (q7 U) b) := by
+  have h : Function.LeftInverse (q52 U V hU hV hcover hUV b hb)
+      (FundamentalGroup.map (q7 U) b) :=
+    fun q => DFunLike.congr_fun (q29 U V hU hV hcover hUV b hb) q
   exact h.injective
 
 end VanKampen
@@ -1382,7 +1382,7 @@ section
 /-!
 # Van Kampen at arbitrary basepoints
 
-The retraction onto either member of the cover is valid at every basepoint,
+The q52 onto either member of the q54 is valid at every basepoint,
 including components not meeting the overlap. This is the disconnected
 version of Hatcher Theorem 1.20 (pp. 43-46), needed in the reconstruction
 of Morgan--Tian Proposition 15.3 (pp. 357-358).
@@ -1398,39 +1398,39 @@ variable {X : Type*} [TopologicalSpace X] (U V : Set X)
 
 /-- Choose overlap-compatible tails at an arbitrary basepoint (Hatcher
 Theorem 1.20, pp. 43-46). -/
-noncomputable def adaptedTails (hW : IsSimplyConnected (U ∩ V))
+noncomputable def q35 (hW : IsSimplyConnected (U ∩ V))
     (w b : U) (hw : w.1 ∈ V) (x : U) (hx : Joined b x) :
     Path.Homotopic.Quotient b x := by
   classical
   exact if hbw : Joined b w then
     (Path.Homotopic.Quotient.mk hbw.somePath).trans
-      (overlapTails U V hW w hw x (hbw.symm.trans hx))
+      (q6 U V hW w hw x (hbw.symm.trans hx))
   else Path.Homotopic.Quotient.mk hx.somePath
 
 /-- Adapted transport is trivial on the overlap, also when its component
 does not contain the basepoint (Hatcher Theorem 1.20, pp. 43-46). -/
-theorem adapted_transport_eq_one (hW : IsSimplyConnected (U ∩ V))
+theorem q33 (hW : IsSimplyConnected (U ∩ V))
     (w b : U) (hw : w.1 ∈ V) (p : C(unitInterval, U))
     (hp : ∀ t, (p t).1 ∈ V) :
     Path.Homotopic.Quotient.basedContinuousTransport b
-      (adaptedTails U V hW w b hw) p = 1 := by
+      (q35 U V hW w b hw) p = 1 := by
   classical
   let : SimplyConnectedSpace (U ∩ V : Set X) := hW
   have hw0 : Joined w (p 0) :=
     ⟨(PathConnectedSpace.somePath (⟨w.1, w.2, hw⟩ : (U ∩ V : Set X))
-      ⟨(p 0).1, (p 0).2, hp 0⟩).map (overlapInclusion U V).continuous⟩
+      ⟨(p 0).1, (p 0).2, hp 0⟩).map (q3 U V).continuous⟩
   have hw1 : Joined w (p 1) := hw0.trans ⟨p.toPath⟩
   by_cases hbw : Joined b w
   · rw [Path.Homotopic.Quotient.basedContinuousTransport,
       Path.Homotopic.Quotient.basedTransport_of_joined b _ _
         (hbw.trans hw0) (hbw.trans hw1)]
-    simp only [adaptedTails, dif_pos hbw]
-    have h := overlap_transport_eq_one U V hW w hw p hp
+    simp only [q35, dif_pos hbw]
+    have h := q15 U V hW w hw p hp
     rw [Path.Homotopic.Quotient.basedContinuousTransport,
       Path.Homotopic.Quotient.basedTransport_of_joined w _ _ hw0 hw1] at h
-    have h' : (overlapTails U V hW w hw (p 0) hw0).trans
+    have h' : (q6 U V hW w hw (p 0) hw0).trans
         ((Path.Homotopic.Quotient.mk p.toPath).trans
-          (overlapTails U V hW w hw (p 1) hw1).symm) =
+          (q6 U V hW w hw (p 1) hw1).symm) =
         Path.Homotopic.Quotient.refl w := congrArg MulOpposite.unop h
     apply MulOpposite.unop_injective
     change ((Path.Homotopic.Quotient.mk hbw.somePath).trans _).trans
@@ -1446,7 +1446,7 @@ theorem adapted_transport_eq_one (hW : IsSimplyConnected (U ∩ V))
     rw [hrev]
     simp only [Path.Homotopic.Quotient.trans_assoc]
     rw [← Path.Homotopic.Quotient.trans_assoc (Path.Homotopic.Quotient.mk p.toPath),
-      ← Path.Homotopic.Quotient.trans_assoc (overlapTails U V hW w hw (p 0) hw0), h']
+      ← Path.Homotopic.Quotient.trans_assoc (q6 U V hW w hw (p 0) hw0), h']
     simp only [Path.Homotopic.Quotient.refl_trans, Path.Homotopic.Quotient.trans_symm]
   · apply Path.Homotopic.Quotient.basedTransport_of_not_joined
     exact fun hb0 => hbw (hb0.trans hw0.symm)
@@ -1458,8 +1458,8 @@ variable (b : U)
 
 /-- Extend any overlap-compatible system of tails by trivial values on
 the second set (Hatcher Theorem 1.20, pp. 43-46). -/
-noncomputable def transportOfTails :
-    LocalPathTransport (cover U V) (FundamentalGroup U b)ᵐᵒᵖ := by
+noncomputable def q24 :
+    q1 (q54 U V) (FundamentalGroup U b)ᵐᵒᵖ := by
   classical
   let val (p : C(unitInterval, X)) : (FundamentalGroup U b)ᵐᵒᵖ :=
     if hp : ∀ t, p t ∈ U then
@@ -1493,27 +1493,27 @@ noncomputable def transportOfTails :
 
 /-- The extension of compatible tails has a conjugation restriction on
 the first-set loops (Hatcher Theorem 1.20, pp. 43-46). -/
-theorem transportOfTails_restriction (hU : IsOpen U) (hV : IsOpen V)
+theorem q27 (hU : IsOpen U) (hV : IsOpen V)
     (hcover : U ∪ V = univ) :
-    (((transportOfTails U V b tails htails).global (cover_open U V hU hV)
-      (cover_covers U V hcover)).toMonoidHom b.1).comp
-      (FundamentalGroup.map (inclusion U) b) =
+    (((q24 U V b tails htails).global (q21 U V hU hV)
+      (q11 U V hcover)).toMonoidHom b.1).comp
+      (FundamentalGroup.map (q7 U) b) =
       (MulAut.conj (G := FundamentalGroup U b) (tails b (Joined.refl b))⁻¹).toMonoidHom := by
   classical
   ext q
   induction q using Path.Homotopic.Quotient.ind with
   | mk p =>
-    let L := transportOfTails U V b tails htails
-    change MulOpposite.unop (L.extend (cover_open U V hU hV) (cover_covers U V hcover)
-      (p.map (inclusion U).continuous).toContinuousMap) = _
-    rw [L.extend_eq_local (cover_open U V hU hV) (cover_covers U V hcover) _ false
+    let L := q24 U V b tails htails
+    change MulOpposite.unop (L.extend (q21 U V hU hV) (q11 U V hcover)
+      (p.map (q7 U).continuous).toContinuousMap) = _
+    rw [L.extend_eq_local (q21 U V hU hV) (q11 U V hcover) _ false
       (fun t => (p t).2)]
-    change MulOpposite.unop (if hp : ∀ t, (p.map (inclusion U).continuous) t ∈ U then
+    change MulOpposite.unop (if hp : ∀ t, (p.map (q7 U).continuous) t ∈ U then
       Path.Homotopic.Quotient.basedContinuousTransport b tails
-        ((p.map (inclusion U).continuous).toContinuousMap.restrictRange U hp) else 1) = _
-    have hpU : ∀ t, (p.map (inclusion U).continuous) t ∈ U := fun t => (p t).2
+        ((p.map (q7 U).continuous).toContinuousMap.restrictRange U hp) else 1) = _
+    have hpU : ∀ t, (p.map (q7 U).continuous) t ∈ U := fun t => (p t).2
     rw [dif_pos hpU]
-    have hp : (p.map (inclusion U).continuous).toContinuousMap.restrictRange U
+    have hp : (p.map (q7 U).continuous).toContinuousMap.restrictRange U
         (fun t => (p t).2) = p.toContinuousMap := by ext t; rfl
     rw [hp, Path.Homotopic.Quotient.basedContinuousTransport_path,
       Path.Homotopic.Quotient.basedTransport_of_joined b tails _ (Joined.refl b) (Joined.refl b)]
@@ -1521,32 +1521,32 @@ theorem transportOfTails_restriction (hU : IsOpen U) (hV : IsOpen V)
     rfl
 
 omit tails htails in
-/-- A simply connected overlap makes the first inclusion split injective
+/-- A simply connected overlap makes the first q7 split injective
 at every basepoint, with no connectedness assumption on the two sets.
 Source: Hatcher Theorem 1.20, pp. 43-46. -/
-theorem exists_retraction (hU : IsOpen U) (hV : IsOpen V) (hcover : U ∪ V = univ)
+theorem q45 (hU : IsOpen U) (hV : IsOpen V) (hcover : U ∪ V = univ)
     (hW : IsSimplyConnected (U ∩ V)) :
     ∃ r : FundamentalGroup X b.1 →* FundamentalGroup U b,
-      r.comp (FundamentalGroup.map (inclusion U) b) = MonoidHom.id _ := by
+      r.comp (FundamentalGroup.map (q7 U) b) = MonoidHom.id _ := by
   obtain ⟨w, hwU, hwV⟩ := hW.nonempty
-  let tails := adaptedTails U V hW ⟨w, hwU⟩ b hwV
-  let ht := adapted_transport_eq_one U V hW ⟨w, hwU⟩ b hwV
-  let L := transportOfTails U V b tails ht
+  let tails := q35 U V hW ⟨w, hwU⟩ b hwV
+  let ht := q33 U V hW ⟨w, hwU⟩ b hwV
+  let L := q24 U V b tails ht
   let e := MulAut.conj (G := FundamentalGroup U b) (tails b (Joined.refl b))⁻¹
   refine ⟨e.symm.toMonoidHom.comp
-    ((L.global (cover_open U V hU hV) (cover_covers U V hcover)).toMonoidHom b.1), ?_⟩
+    ((L.global (q21 U V hU hV) (q11 U V hcover)).toMonoidHom b.1), ?_⟩
   ext q
-  have hh := DFunLike.congr_fun (transportOfTails_restriction U V b tails ht hU hV hcover) q
+  have hh := DFunLike.congr_fun (q27 U V b tails ht hU hV hcover) q
   exact (congrArg e.symm hh).trans (e.symm_apply_apply q)
 
 omit tails htails in
-/-- The inclusion is injective at every basepoint under van Kampen's
+/-- The q7 is injective at every basepoint under van Kampen's
 simply connected overlap hypothesis (Hatcher Theorem 1.20, pp. 43-46). -/
 theorem inclusion_injective_at (hU : IsOpen U) (hV : IsOpen V) (hcover : U ∪ V = univ)
     (hW : IsSimplyConnected (U ∩ V)) :
-    Function.Injective (FundamentalGroup.map (inclusion U) b) := by
-  obtain ⟨r, hr⟩ := exists_retraction U V b hU hV hcover hW
-  exact (show Function.LeftInverse r (FundamentalGroup.map (inclusion U) b) from
+    Function.Injective (FundamentalGroup.map (q7 U) b) := by
+  obtain ⟨r, hr⟩ := q45 U V b hU hV hcover hW
+  exact (show Function.LeftInverse r (FundamentalGroup.map (q7 U) b) from
     fun q => DFunLike.congr_fun hr q).injective
 end VanKampen
 
@@ -1576,22 +1576,22 @@ private def i0 (m : ℕ) : Fin (m + 2 + 1) := ⟨0, by omega⟩
 private def i1 (m : ℕ) : Fin (m + 2 + 1) := ⟨1, by omega⟩
 private def i2 (m : ℕ) : Fin (m + 2 + 1) := ⟨2, by omega⟩
 
-private noncomputable def radial {m : ℕ} (y : E m) : E m := ‖y‖⁻¹ • y
+private noncomputable def q28 {m : ℕ} (y : E m) : E m := ‖y‖⁻¹ • y
 
-private theorem radial_mem {m : ℕ} (y : E m) (hy : y ≠ 0) : radial y ∈ sphere (0 : E m) 1 := by
+private theorem q36 {m : ℕ} (y : E m) (hy : y ≠ 0) : q28 y ∈ sphere (0 : E m) 1 := by
   have hn : 0 < ‖y‖ := norm_pos_iff.2 hy
-  change dist (radial y) 0 = 1
-  rw [dist_zero_right, radial, norm_smul, Real.norm_eq_abs, abs_of_nonneg (by positivity),
+  change dist (q28 y) 0 = 1
+  rw [dist_zero_right, q28, norm_smul, Real.norm_eq_abs, abs_of_nonneg (by positivity),
     inv_mul_cancel₀ hn.ne']
 
-private theorem radial_fixed {m : ℕ} (x : S m) : radial (x : E m) = x := by
-  rw [radial, norm_eq_of_mem_sphere x, inv_one, one_smul]
+private theorem q23 {m : ℕ} (x : S m) : q28 (x : E m) = x := by
+  rw [q28, norm_eq_of_mem_sphere x, inv_one, one_smul]
 
-private theorem radial_continuous {m : ℕ} : ContinuousOn (radial (m := m)) ({0}ᶜ : Set (E m)) := by
+private theorem q32 {m : ℕ} : ContinuousOn (q28 (m := m)) ({0}ᶜ : Set (E m)) := by
   exact (continuous_norm.continuousOn.inv₀
     (fun _ hy => norm_ne_zero_iff.2 (by simpa using hy))).smul continuous_id.continuousOn
 
-private theorem bernstein_coord {m : ℕ} (n : ℕ) (f : C(I, E m)) :
+private theorem q50 {m : ℕ} (n : ℕ) (f : C(I, E m)) :
     ∃ P : ℝ[X], ∀ t : I, P.eval (t : ℝ) = bernsteinApproximation n f t (i0 m) := by
   let l : E m →L[ℝ] ℝ := EuclideanSpace.proj (i0 m)
   refine ⟨∑ k : Fin (n + 1), C (l (f (bernstein.z k))) *
@@ -1602,14 +1602,14 @@ private theorem bernstein_coord {m : ℕ} (n : ℕ) (f : C(I, E m)) :
   intro k _
   simp [bernstein, Polynomial.toContinuousMapOn, Polynomial.toContinuousMap, mul_comm]
 
-private theorem radial_ratio {m : ℕ} (u : E m) (hu : u ≠ 0) :
-    radial u (i2 m) / radial u (i1 m) = u (i2 m) / u (i1 m) := by
+private theorem q46 {m : ℕ} (u : E m) (hu : u ≠ 0) :
+    q28 u (i2 m) / q28 u (i1 m) = u (i2 m) / u (i1 m) := by
   change ((‖u‖ : ℝ)⁻¹ * u (i2 m)) / ((‖u‖ : ℝ)⁻¹ * u (i1 m)) = _
   exact mul_div_mul_left _ _ (inv_ne_zero (norm_ne_zero_iff.2 hu))
 
-private theorem omits_point {m : ℕ} (g : C(I, E m)) (hn : ∀ t, g t ≠ 0)
+private theorem q53 {m : ℕ} (g : C(I, E m)) (hn : ∀ t, g t ≠ 0)
     (P : ℝ[X]) (hP : ∀ t : I, P.eval (t : ℝ) = g t (i0 m)) :
-    ∃ y : S m, ∀ t : I, radial (g t) ≠ (y : E m) := by
+    ∃ y : S m, ∀ t : I, q28 (g t) ≠ (y : E m) := by
   classical
   have h01 : i0 m ≠ i1 m := by simp [i0, i1]
   have h02 : i0 m ≠ i2 m := by simp [i0, i2, Fin.ext_iff]
@@ -1622,7 +1622,7 @@ private theorem omits_point {m : ℕ} (g : C(I, E m)) (hn : ∀ t, g t ≠ 0)
       have h0 := congrArg (fun x : E m => x (i0 m)) he
       simp only [hw0] at h0
       norm_num at h0
-    refine ⟨⟨radial w, radial_mem w hw⟩, fun t he => ?_⟩
+    refine ⟨⟨q28 w, q36 w hw⟩, fun t he => ?_⟩
     have h0 : g t (i0 m) = 0 := by simp [← hP t, h]
     have he0 := congrArg (fun x : E m => x (i0 m)) he
     change ‖g t‖⁻¹ * g t (i0 m) = ‖w‖⁻¹ * w (i0 m) at he0
@@ -1642,7 +1642,7 @@ private theorem omits_point {m : ℕ} (g : C(I, E m)) (hn : ∀ t, g t ≠ 0)
       have h1 := congrArg (fun x : E m => x (i1 m)) he
       simp only [hw1] at h1
       norm_num at h1
-    refine ⟨⟨radial w, radial_mem w hw⟩, fun t he => ?_⟩
+    refine ⟨⟨q28 w, q36 w hw⟩, fun t he => ?_⟩
     have he0 := congrArg (fun x : E m => x (i0 m)) he
     change ‖g t‖⁻¹ * g t (i0 m) = ‖w‖⁻¹ * w (i0 m) at he0
     have ht0 : P.eval (t : ℝ) = 0 := by
@@ -1651,11 +1651,11 @@ private theorem omits_point {m : ℕ} (g : C(I, E m)) (hn : ∀ t, g t ≠ 0)
       exact (mul_eq_zero.1 he0).resolve_left (inv_ne_zero (norm_ne_zero_iff.2 (hn t)))
     have heR := congrArg (fun x : E m => x (i2 m) / x (i1 m)) he
     simp only at heR
-    rw [radial_ratio _ (hn t), radial_ratio w hw, hw1, hw2] at heR
+    rw [q46 _ (hn t), q46 w hw, hw1, hw2] at heR
     change ratio t = r / 1 at heR
     exact hr ⟨t, ht0, by simpa using heR⟩
 
-private theorem homotopic_omitting {m : ℕ} {x : S m} (p : Path x x) :
+private theorem q42 {m : ℕ} {x : S m} (p : Path x x) :
     ∃ q : Path x x, p.Homotopic q ∧ ∃ y : S m, ∀ t : I, q t ≠ y := by
   let f : C(I, E m) := ⟨fun t => (p t : E m), continuous_subtype_val.comp p.continuous⟩
   have hnear : ∀ᶠ n in atTop, dist (bernsteinApproximation n f) f < 1 :=
@@ -1682,33 +1682,33 @@ private theorem homotopic_omitting {m : ℕ} {x : S m} (p : Path x x) :
     nlinarith [u.1.2.2, dist_nonneg (x := g u.2) (y := f u.2), hclose u.2]
   have g_ne (t : I) : g t ≠ 0 := by
     simpa [B] using B_ne (1, t)
-  have g_radial_cont : Continuous (fun t => radial (g t)) :=
-    radial_continuous.comp_continuous g.continuous (fun t => by simpa using g_ne t)
+  have g_radial_cont : Continuous (fun t => q28 (g t)) :=
+    q32.comp_continuous g.continuous (fun t => by simpa using g_ne t)
   let q : Path x x :=
-    { toFun := fun t => ⟨radial (g t), radial_mem _ (g_ne t)⟩
+    { toFun := fun t => ⟨q28 (g t), q36 _ (g_ne t)⟩
       continuous_toFun := g_radial_cont.subtype_mk _
-      source' := Subtype.ext (by simpa [g_zero] using radial_fixed x)
-      target' := Subtype.ext (by simpa [g_one] using radial_fixed x) }
-  have B_radial_cont : Continuous (fun u => radial (B u)) :=
-    radial_continuous.comp_continuous B_cont (fun u => by simpa using B_ne u)
+      source' := Subtype.ext (by simpa [g_zero] using q23 x)
+      target' := Subtype.ext (by simpa [g_one] using q23 x) }
+  have B_radial_cont : Continuous (fun u => q28 (B u)) :=
+    q32.comp_continuous B_cont (fun u => by simpa using B_ne u)
   refine ⟨q, ⟨{
-    toFun := fun u => ⟨radial (B u), radial_mem _ (B_ne u)⟩
+    toFun := fun u => ⟨q28 (B u), q36 _ (B_ne u)⟩
     continuous_toFun := B_radial_cont.subtype_mk _
-    map_zero_left := fun t => Subtype.ext (by simpa [B, f] using radial_fixed (p t))
+    map_zero_left := fun t => Subtype.ext (by simpa [B, f] using q23 (p t))
     map_one_left := fun t => Subtype.ext (by simp [B, q])
     prop' := ?_ }⟩, ?_⟩
   · intro t u hu
     have h := (show u = 0 ∨ u = 1 by simpa using hu)
     rcases h with rfl | rfl
     · apply Subtype.ext
-      simp [B, f, g_zero, p.source, radial_fixed x]
+      simp [B, f, g_zero, p.source, q23 x]
     · apply Subtype.ext
-      simp [B, f, g_one, p.target, radial_fixed x]
-  · obtain ⟨P, hP⟩ := bernstein_coord n f
-    obtain ⟨y, hy⟩ := omits_point g g_ne P hP
+      simp [B, f, g_one, p.target, q23 x]
+  · obtain ⟨P, hP⟩ := q50 n f
+    obtain ⟨y, hy⟩ := q53 g g_ne P hP
     exact ⟨y, fun t he => hy t (congrArg Subtype.val he)⟩
 
-private theorem punctured_simplyConnected {m : ℕ} (y : S m) :
+private theorem q30 {m : ℕ} (y : S m) :
     SimplyConnectedSpace ↥(({y} : Set (S m))ᶜ) := by
   let e := stereographic (norm_eq_of_mem_sphere y)
   have hs : e.source = ({y} : Set (S m))ᶜ :=
@@ -1728,8 +1728,8 @@ theorem sphere_simplyConnected (m : ℕ) : SimplyConnectedSpace (S m) := by
       rw [← Module.finrank_eq_rank, finrank_euclideanSpace_fin]
       norm_cast; omega) (0 : E m) zero_le_one), ?_⟩
   intro x p
-  obtain ⟨q, hpq, y, hy⟩ := homotopic_omitting p
-  have := punctured_simplyConnected y
+  obtain ⟨q, hpq, y, hy⟩ := q42 p
+  have := q30 y
   let x' : ↥(({y} : Set (S m))ᶜ) := ⟨x, by simpa [q.source] using hy 0⟩
   have hmem (t : I) : q t ∈ ({y} : Set (S m))ᶜ := by simpa using hy t
   let q' : Path x' x' :=
@@ -1802,7 +1802,7 @@ end
 
 open Set Topology
 
-private theorem connected_of_open_cover_overlap {X : Type*} [TopologicalSpace X]
+private theorem q22 {X : Type*} [TopologicalSpace X]
     [PreconnectedSpace X] {U V : Set X} (hU : IsOpen U) (hV : IsOpen V)
     (hc : U ∪ V = univ) (hW : IsConnected (U ∩ V)) : IsConnected U := by
   classical
@@ -1854,7 +1854,7 @@ theorem puncture_simply_connected (M : Type) [TopologicalSpace M] [T2Space M]
   let : SimplyConnectedSpace (Metric.sphere (0 : E) 1) := P5SphereLoops.sphere_simplyConnected 1
   let : SimplyConnectedSpace D := (Poincare.Topology.puncturedSpaceSphereHomotopyEquiv E).simplyConnectedSpace
   have hW : IsSimplyConnected (U ∩ V) := e.symm.toHomotopyEquiv.simplyConnectedSpace
-  have hconn := connected_of_open_cover_overlap hU hf.isOpen_range hc hW.isPathConnected.isConnected
+  have hconn := q22 hU hf.isOpen_range hc hW.isPathConnected.isConnected
   refine simply_connected_iff_loops_nullhomotopic.mpr ⟨isPathConnected_iff_pathConnectedSpace.mp
     (hU.isConnected_iff_isPathConnected.mp hconn), ?_⟩
   intro x loop

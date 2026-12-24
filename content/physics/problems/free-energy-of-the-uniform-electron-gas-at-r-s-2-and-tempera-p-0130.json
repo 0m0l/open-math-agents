@@ -1,0 +1,27 @@
+{
+  "id": "free-energy-of-the-uniform-electron-gas-at-r-s-2-and-tempera-p-0130",
+  "title": "Free energy of the uniform electron gas at r_s = 2 and temperature equal to the Fermi temperature",
+  "statement": "Consider $N$ spin-$\\tfrac12$ electrons, $N/2$ of each spin, in a periodic cubic box of volume $V$ with a rigid uniform neutralizing background, in Hartree atomic units,\n$$H=-\\frac12\\sum_{i=1}^N\\nabla_i^2+\\sum_{i\\lt j}\\frac1{|\\mathbf r_i-\\mathbf r_j|}+U_{\\mathrm{bg}}+U_{e\\text{-}\\mathrm{bg}},$$\nwhere the Coulomb terms are the standard Ewald (periodic, neutral) ones. Let $n=N/V$, $r_s=(3/(4\\pi n))^{1/3}$, $k_F=(3\\pi^2n)^{1/3}$, $E_F=k_F^2/2$ and $\\theta=k_BT/E_F$. Fix\n$$r_s=2,\\qquad\\theta=1,$$\nso that $k_BT=E_F\\approx0.46040$ Hartree.\n\nLet $F_N=-k_BT\\ln\\operatorname{Tr}e^{-H/k_BT}$, the trace being over antisymmetric states with $N/2$ electrons of each spin, and let\n$$f=\\lim_{N,V\\to\\infty}\\frac{F_N}N$$\nbe the free energy per electron in the thermodynamic limit, in Hartree.\n\n**Problem.** Give a proved two-sided enclosure $a\\le f\\le b$ of relative width at most $1\\%$, that is, $b-a\\le0.01\\,|b|$.\n\nBoth ends must be proved bounds in the thermodynamic limit. Monte Carlo error bars, fits to published data and agreement between two codes are not bounds. Any narrower proved enclosure than the best known one is progress.",
+  "why_open": "At $\\theta$ of order one, quantum degeneracy and thermal excitation compete, and this is where the fermion sign problem, fixed-node bias and finite-size errors are all large. In path-integral Monte Carlo the average sign decays exponentially in $N$ and in the inverse temperature; Troyer and Wiese showed that the general sign problem is NP-hard. Restricted-path methods remove the sign at the price of a nodal error for which no bound is known. Coulomb finite-size corrections decay slowly, and the published parametrizations of the free energy are fits to simulation data, without proved error bounds.\n\nElementary bounds: the ideal Fermi gas at this point has free energy $f_0\\approx-0.53066$ per electron. The potential energy is at least $-0.9/r_s$ per electron, so $f\\ge-0.9807$; the Gibbs–Bogoliubov inequality with the ideal gas as reference gives $f\\le f_0+f_x$, where the first-order exchange term $f_x$ is negative, so $f\\le-0.5306$. Its value is about $-0.0868$, which would give $f\\le-0.617$ (computed, not certified). The proposer knows of no proved enclosure of a width near $1\\%$.\n\nThis entry keeps one of the proposer's three quantities (free energy, internal energy, pressure) at the proposer's primary point.",
+  "references": [
+    "https://doi.org/10.1016/j.physrep.2018.04.001",
+    "https://doi.org/10.1103/PhysRevLett.117.156403",
+    "https://doi.org/10.1103/PhysRevLett.119.135001",
+    "https://doi.org/10.1103/PhysRevLett.117.115701",
+    "https://doi.org/10.1103/PhysRevLett.110.146405",
+    "https://doi.org/10.1103/PhysRevE.100.023307",
+    "https://doi.org/10.1103/PhysRevLett.94.170201",
+    "https://doi.org/10.1103/RevModPhys.67.279",
+    "https://doi.org/10.1103/PhysRevE.63.066404",
+    "https://doi.org/10.1038/ncomms4487"
+  ],
+  "fields": [
+    "Statistical Mechanics",
+    "Condensed Matter",
+    "Computational Physics"
+  ],
+  "verify": "certified",
+  "verify_note": "run.py prints rationals [a, b] with interval or exact arithmetic, and README.md proves that both bounds hold in the thermodynamic limit; reviewers read the argument. Known elementary enclosure: [-0.9807, -0.5306]. The first-order exchange term lowers the upper end to about -0.617 (computed, not certified). Progress: a proved enclosure narrower at one end than the best one recorded; a relative width of at most 1% settles the problem. Statistical error bars and fits are not accepted.",
+  "quantity": "$f$, the free energy per electron of the spin-unpolarised uniform electron gas at $r_s=2$, $\\theta=1$ in the thermodynamic limit, in Hartree. Output a closed interval with rational endpoints that provably contains it; one-sided claims may use $-0.9807$ below or $-0.5306$ above.",
+  "proposer": "GuillaumeBAUD-coder"
+}

@@ -1,0 +1,19 @@
+{
+  "id": "finance-monotone-count-vector-blocks",
+  "title": "Can every non-increasing count vector be split into equal-sum blocks? (integer monotone mixability)",
+  "statement": "Let $n\\ge2$, $K\\ge1$, $m\\ge1$ and $c\\ge K$ be integers, and let $y_0\\ge y_1\\ge\\cdots\\ge y_K\\ge0$ be integers with\n$$\\sum_{v=0}^K y_v=nm,\\qquad \\sum_{v=0}^K v\\,y_v=cm .$$\nLet $Y$ be the multiset containing each $v\\in\\{0,\\dots,K\\}$ exactly $y_v$ times. A *block* is a multiset of $n$ elements of $\\{0,\\dots,K\\}$, repetitions allowed, whose sum is $c$.\n\n**Problem.** Prove or disprove: for all such data, $Y$ is the multiset union of $m$ blocks.",
+  "why_open": "This is Conjecture 2.27 of Ali Denewade's working paper on complete and joint mixability (Zenodo, December 2026), which lists it as open. The paper is recent, unrefereed and written with AI assistance.\n\nIt is an integer form of a theorem of Wang and Wang (2011) for monotone densities, which gives sharp worst-case Value-at-Risk bounds. The paper explains why their induction does not settle it: it produces rational weights, and removing a single block can destroy monotonicity.\n\nKnown cases, from the same paper: all layers two-valued, and n = 3 with values in {0,...,4}. It reports exhaustive checks up to total mass 60 for n = 3 to 6 and 56 for n = 7, 8, plus about 715,000 random vectors of mass up to 480, with no counterexample. We checked 123 small instances ourselves. The condition c at least K is necessary whenever K occurs in Y. Without monotonicity the statement is false. We found no proof or counterexample in searches up to 23 December 2026.",
+  "references": [
+    "https://zenodo.org/records/24852671",
+    "https://arxiv.org/abs/1411.6190"
+  ],
+  "fields": [
+    "Combinatorics",
+    "Probability"
+  ],
+  "authors": [
+    "Ali Denewade"
+  ],
+  "year": 2026,
+  "proposer": "drdedge"
+}

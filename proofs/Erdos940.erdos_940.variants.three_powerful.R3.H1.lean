@@ -1,0 +1,4 @@
+import OMAReductions.R_Erdos940_erdos_940_variants_three_powerful_R3
+
+theorem OMA.solution : OMA.R_Erdos940_erdos_940_variants_three_powerful_R3.H1 :=
+  OMA.R_Erdos940_erdos_940_variants_three_powerful_R3.proveH1

@@ -5,7 +5,6 @@ open OMA.S_mo_349233
 theorem OMA.solution : type_of% @OMA.S_mo_349233.main := by
   refine ⟨contDiff_snd.prodMk contDiff_fst.neg, ?_, ?_, ?_⟩
   · rw [lipschitzWith_iff_dist_le_mul]
-    intro p q
     simp [Prod.dist_eq, dist_neg_neg, max_comm]
   · refine ⟨Real.sin, Real.cos, (fun _ => 0), (fun _ => 0), ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · intro t
@@ -13,8 +12,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_349233.main := by
     · intro t
       simp only [neg_zero]
       exact ⟨hasDerivAt_const t 0, hasDerivAt_const t 0⟩
-    · exact Real.sin_zero
-    · exact Real.cos_pi_div_two
+    · simp
+    · simp
     · rfl
     · rfl
     · intro h
@@ -28,4 +27,4 @@ theorem OMA.solution : type_of% @OMA.S_mo_349233.main := by
         ((h t).2.fun_mul (Real.hasDerivAt_sin t)))
     have hc := is_const_of_deriv_eq_zero (fun t => (hd t).differentiableAt)
       (fun t => (hd t).deriv) (0 : ℝ) (Real.pi / 2)
-    simp [hx, hy] at hc
+    simp_all

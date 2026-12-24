@@ -54,30 +54,21 @@ private lemma shifted (m : ℕ) :
     sum_add_distrib, ← mul_sum, ← a_succ, sum_const_zero] at h
   linear_combination h
 
-private lemma c_mul (s : ℚ⟦X⟧) (c : ℚ) (n j : ℕ) :
-    coeff n (s * (C c * X ^ j)) = if j ≤ n then c * coeff (n - j) s else 0 := by
-  rw [← mul_assoc, coeff_mul_X_pow', coeff_mul_C]; split_ifs <;> ring
-
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 3000000 in
 theorem sol : type_of% @OMA.S_oeis_a126503.main := by
   refine ⟨?_, ?_⟩
-  · have hD : ((1 - 6 * X - 5 * X ^ 2 + 3 * X ^ 3 + 2 * X ^ 4) : ℚ⟦X⟧) =
-        C 1 * X ^ 0 + C (-6) * X ^ 1 + C (-5) * X ^ 2 + C 3 * X ^ 3 + C 2 * X ^ 4 := by
-      simp only [map_neg, map_ofNat, map_one]; ring
-    have hN : (1 + 2 * X - X ^ 2 - X ^ 3 : ℚ⟦X⟧) =
-        C 1 * X ^ 0 + C 2 * X ^ 1 + C (-1) * X ^ 2 + C (-1) * X ^ 3 := by
-      simp only [map_neg, map_ofNat, map_one]; ring
+  · have e : ∀ (c : ℕ) [c.AtLeastTwo] k (p : ℚ⟦X⟧), coeff k (OfNat.ofNat c * p) = OfNat.ofNat c * coeff k p :=
+      fun c _ k p => by rw [← map_ofNat C, coeff_C_mul]
     have ar : ∀ n, (a (n + 1) : ℚ) = ((∑ d, cnt n d : ℤ) : ℚ) := fun n => by exact_mod_cast a_succ n
-    rw [hD, hN]; ext n
-    simp only [mul_add, map_add, c_mul, coeff_C_mul_X_pow, coeff_mk]
+    ext n
+    rw [show ∀ g : ℚ⟦X⟧, g * (1 - 6 * X - 5 * X ^ 2 + 3 * X ^ 3 + 2 * X ^ 4) = g - 6 * (g * X) - 5 * (g * X ^ 2) + 3 * (g * X ^ 3) + 2 * (g * X ^ 4) by intro; ring]
     by_cases hn : n ≤ 4
-    · interval_cases n <;> simp only [a0, ar] <;> decide +kernel
+    · interval_cases n <;> simp [e, coeff_mul_X_pow', coeff_X_pow, coeff_X, a0, ar] <;> decide +kernel
     · obtain ⟨m, rfl⟩ : ∃ m, n = m + 5 := ⟨n - 5, by omega⟩
       have h : (a (m + 5) : ℚ) - 6 * a (m + 4) - 5 * a (m + 3) + 3 * a (m + 2) + 2 * a (m + 1) = 0 := by
         exact_mod_cast shifted m
-      simp (disch := omega) only [if_pos, if_neg, show m + 5 - 1 = m + 4 by omega,
-        show m + 5 - 2 = m + 3 by omega, show m + 5 - 3 = m + 2 by omega, show m + 5 - 4 = m + 1 by omega]
+      simp [e, coeff_mul_X_pow', coeff_X_pow, coeff_X]
       linear_combination h
   · intro n hn
     by_cases hs : n = 4

@@ -1,1114 +1,868 @@
 import OMAStatements.S_mo_78122
 
-/-!
-Proof of `OMA.S_mo_78122.main`:
-For any prime `p` and `F = AlgebraicClosure (ZMod p)`, by Dirichlet's theorem we choose
-an unbounded sequence of primes `r_i > 5` with `r_i ≡ -1 (mod p)`, and set
-`G_i = GL₂(ZMod r_i)` acting on the `(r_i + 1)`-point projective line `ℙ¹(ZMod r_i)`.
-Because `p ∣ r_i + 1`, the trivial submodule `1` sits inside the augmentation submodule `I`
-of `F[ℙ¹(ZMod r_i)]`. Using finite Fourier inversion on the affine translations together
-with diagonal scaling, `V_i := I / 1` is a simple `F[G_i]`-module of dimension `r_i - 1`.
-Since `|G_i| ≤ r_i^4 ≤ (r_i - 1)^100`, we have `|G_i|^0.01 ≤ dim V_i`.
-Finally, the natural 1-cocycle `g ↦ (g • δ_∞ - δ_∞) mod 1` does not split because every
-elementary transvection in `SL₂(ZMod r_i)` is a commutator for `r_i > 5`, forcing any
-splitting to be constant on `ℙ¹(ZMod r_i)`. Hence `H¹(G_i, V_i) ≠ 0`.
--/
+open OMA.S_mo_78122
+open scoped MonoidAlgebra
 
 namespace OMA.P_mo_78122
 
-open scoped MonoidAlgebra
-open Matrix
+abbrev GL2 (ℓ : ℕ) := Matrix.GeneralLinearGroup (Fin 2) (ZMod ℓ)
 
-section ProjLine
+private lemma exists_prime_gt_and_dvd_succ (p n : ℕ) (hp : p.Prime) :
+    ∃ ℓ > n, ℓ.Prime ∧ p ∣ ℓ + 1 := by
+  have hcop : (p - 1).Coprime p := by
+    have h1 : p - 1 + 1 = p := Nat.sub_add_cancel hp.one_lt.le
+    rw [← h1]
+    exact Nat.coprime_self_add_right.mpr (Nat.coprime_one_right _)
+  obtain ⟨ℓ, hℓn, hℓp, hmod⟩ :=
+    Nat.forall_exists_prime_gt_and_modEq n hp.ne_zero hcop
+  refine ⟨ℓ, hℓn, hℓp, ?_⟩
+  have h2 : ℓ + 1 ≡ p - 1 + 1 [MOD p] := hmod.add_right 1
+  rw [Nat.sub_add_cancel hp.one_lt.le] at h2
+  exact Nat.dvd_of_mod_eq_zero (by simpa [Nat.ModEq] using h2)
 
-/-- Nonzero vectors in `(ZMod r)²`. -/
-abbrev NzVec (r : ℕ) := {v : Fin 2 → ZMod r // v ≠ 0}
+private noncomputable def primeSeq (p : ℕ) (hp : p.Prime) : ℕ → ℕ
+  | 0 => Classical.choose (exists_prime_gt_and_dvd_succ p 2 hp)
+  | i + 1 => Classical.choose (exists_prime_gt_and_dvd_succ p ((primeSeq p hp i) ^ 4) hp)
 
-instance instMulActionUnitsNzVec (r : ℕ) : MulAction (ZMod r)ˣ (NzVec r) where
-  smul c v := ⟨(c : ZMod r) • v.1, fun h => v.2 (by
-    have h1 := congrArg (fun w => (c⁻¹ : ZMod r) • w) h
-    simpa [smul_smul, Units.inv_mul] using h1)⟩
-  one_smul v := by
-    apply Subtype.ext; ext i
-    change ((1 : (ZMod r)ˣ) : ZMod r) * v.1 i = v.1 i
-    simp
-  mul_smul c d v := by
-    apply Subtype.ext; ext i
-    change ((c * d : (ZMod r)ˣ) : ZMod r) * v.1 i = (c : ZMod r) * ((d : ZMod r) * v.1 i)
-    simp [mul_assoc]
+private lemma primeSeq_spec (p : ℕ) (hp : p.Prime) (i : ℕ) :
+    (primeSeq p hp i).Prime ∧ p ∣ primeSeq p hp i + 1 ∧ 3 ≤ primeSeq p hp i := by
+  cases i with
+  | zero =>
+    have h := Classical.choose_spec (exists_prime_gt_and_dvd_succ p 2 hp)
+    exact ⟨h.2.1, h.2.2, h.1⟩
+  | succ i =>
+    have h := Classical.choose_spec (exists_prime_gt_and_dvd_succ p ((primeSeq p hp i) ^ 4) hp)
+    have h3 : 3 ≤ primeSeq p hp i := (primeSeq_spec p hp i).2.2
+    have hpow : 2 ≤ (primeSeq p hp i) ^ 4 :=
+      le_trans (by norm_num) (Nat.pow_le_pow_left h3 4)
+    have hgt : (primeSeq p hp i) ^ 4 < primeSeq p hp (i + 1) := h.1
+    exact ⟨h.2.1, h.2.2, by omega⟩
 
-/-- The projective line `ℙ¹(ZMod r)` as orbits of `(ZMod r)ˣ` on nonzero vectors. -/
-abbrev P1 (r : ℕ) := Quotient (MulAction.orbitRel (ZMod r)ˣ (NzVec r))
+private lemma primeSeq_gt_pow4 (p : ℕ) (hp : p.Prime) (i : ℕ) :
+    (primeSeq p hp i) ^ 4 < primeSeq p hp (i + 1) :=
+  (Classical.choose_spec (exists_prime_gt_and_dvd_succ p ((primeSeq p hp i) ^ 4) hp)).1
 
-/-- Explicit linear action of `GL₂(ZMod r)` on `ℙ¹(ZMod r)`. -/
-noncomputable instance instMulActionGLP1 (r : ℕ) :
-    MulAction (Matrix.GeneralLinearGroup (Fin 2) (ZMod r)) (P1 r) where
-  smul g := Quotient.lift (fun v : NzVec r =>
-    Quotient.mk (MulAction.orbitRel (ZMod r)ˣ (NzVec r)) ⟨g.1 *ᵥ v.1, fun h => v.2 (by
-      have h1 := congrArg (fun w => (g⁻¹ : Matrix.GeneralLinearGroup (Fin 2) (ZMod r)).1 *ᵥ w) h
-      have hmul : (g⁻¹ : Matrix.GeneralLinearGroup (Fin 2) (ZMod r)).1 * g.1 = 1 := by
-        change (g⁻¹ * g).1 = 1
-        simp
-      rw [Matrix.mulVec_mulVec, hmul, Matrix.one_mulVec, Matrix.mulVec_zero] at h1
-      exact h1)⟩) (by
-    rintro _ w ⟨c, rfl⟩
-    refine Quotient.sound (s := MulAction.orbitRel (ZMod r)ˣ (NzVec r)) ⟨c, ?_⟩
-    apply Subtype.ext
-    change (c : ZMod r) • (g.1 *ᵥ w.1) = g.1 *ᵥ ((c : ZMod r) • w.1)
-    rw [Matrix.mulVec_smul])
-  one_smul x := by
-    induction x using Quotient.inductionOn with
-    | h v =>
-      refine congrArg (Quotient.mk (MulAction.orbitRel (ZMod r)ˣ (NzVec r))) (Subtype.ext ?_)
-      exact Matrix.one_mulVec v.1
-  mul_smul g h x := by
-    induction x using Quotient.inductionOn with
-    | h v =>
-      refine congrArg (Quotient.mk (MulAction.orbitRel (ZMod r)ˣ (NzVec r))) (Subtype.ext ?_)
-      change (g.1 * h.1) *ᵥ v.1 = g.1 *ᵥ (h.1 *ᵥ v.1)
-      rw [Matrix.mulVec_mulVec]
+private def transvectionUpper {ℓ : ℕ} (b : ZMod ℓ) : GL2 ℓ where
+  val := !![1, b; 0, 1]
+  inv := !![1, -b; 0, 1]
+  val_inv := by ext i j; fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply]
+  inv_val := by ext i j; fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply]
 
-lemma p1_smul_mk (r : ℕ) (g : Matrix.GeneralLinearGroup (Fin 2) (ZMod r)) (v : NzVec r) :
-    g • (Quotient.mk (MulAction.orbitRel (ZMod r)ˣ (NzVec r)) v : P1 r) =
-      Quotient.mk (MulAction.orbitRel (ZMod r)ˣ (NzVec r)) ⟨g.1 *ᵥ v.1, fun h => v.2 (by
-        have h1 := congrArg (fun w => (g⁻¹ : Matrix.GeneralLinearGroup (Fin 2) (ZMod r)).1 *ᵥ w) h
-        have hmul : (g⁻¹ : Matrix.GeneralLinearGroup (Fin 2) (ZMod r)).1 * g.1 = 1 := by
-          change (g⁻¹ * g).1 = 1
-          simp
-        rw [Matrix.mulVec_mulVec, hmul, Matrix.one_mulVec, Matrix.mulVec_zero] at h1
-        exact h1)⟩ := rfl
+private def transvectionLower {ℓ : ℕ} (c : ZMod ℓ) : GL2 ℓ where
+  val := !![1, 0; c, 1]
+  inv := !![1, 0; -c, 1]
+  val_inv := by ext i j; fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply]
+  inv_val := by ext i j; fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply]
 
-/-- Equivalence `ℙ¹(ZMod r) ≃ Option (ZMod r)` when `r` is prime. -/
-noncomputable def p1Equiv (r : ℕ) [Fact r.Prime] : P1 r ≃ Option (ZMod r) where
-  toFun := Quotient.lift
-    (fun v : NzVec r => if v.1 1 = 0 then none else some (v.1 0 / v.1 1))
-    (by
-      rintro _ w ⟨c, rfl⟩
-      have hc : (c : ZMod r) ≠ 0 := c.ne_zero
-      change (if (c : ZMod r) * w.1 1 = 0 then none else some ((c : ZMod r) * w.1 0 / ((c : ZMod r) * w.1 1))) =
-        (if w.1 1 = 0 then none else some (w.1 0 / w.1 1))
-      by_cases hw : w.1 1 = 0
-      · simp [hw]
-      · have hcw : (c : ZMod r) * w.1 1 ≠ 0 := mul_ne_zero hc hw
-        simp only [hw, hcw, ↓reduceIte]
-        congr 1
-        rw [mul_div_mul_left _ _ hc])
-  invFun
-    | none => Quotient.mk (MulAction.orbitRel (ZMod r)ˣ (NzVec r)) ⟨![1, 0], fun h => by
-        have := congrFun h 0
-        simp at this⟩
-    | some x => Quotient.mk (MulAction.orbitRel (ZMod r)ˣ (NzVec r)) ⟨![x, 1], fun h => by
-        have := congrFun h 1
-        simp at this⟩
-  left_inv x := by
-    induction x using Quotient.inductionOn with
-    | h v =>
-      dsimp
-      by_cases hv1 : v.1 1 = 0
-      · simp only [hv1, ↓reduceIte]
-        have hv0 : v.1 0 ≠ 0 := by
-          intro h0
-          apply v.2
-          ext i
-          fin_cases i <;> simp [h0, hv1]
-        refine Eq.symm (Quotient.sound (s := MulAction.orbitRel (ZMod r)ˣ (NzVec r))
-          ⟨Units.mk0 (v.1 0) hv0, ?_⟩)
-        apply Subtype.ext
-        ext i
-        change (v.1 0) * (![1, 0] : Fin 2 → ZMod r) i = v.1 i
-        fin_cases i <;> simp [hv1]
-      · simp only [hv1, ↓reduceIte]
-        refine Eq.symm (Quotient.sound (s := MulAction.orbitRel (ZMod r)ˣ (NzVec r))
-          ⟨Units.mk0 (v.1 1) hv1, ?_⟩)
-        apply Subtype.ext
-        ext i
-        change (v.1 1) * (![v.1 0 / v.1 1, 1] : Fin 2 → ZMod r) i = v.1 i
-        fin_cases i
-        · simp [mul_div_cancel₀ _ hv1]
-        · simp
-  right_inv y := by
-    cases y with
-    | none => simp
-    | some x => simp
+private def scaleMat {ℓ : ℕ} (a : (ZMod ℓ)ˣ) : GL2 ℓ where
+  val := !![(a : ZMod ℓ), 0; 0, 1]
+  inv := !![((a⁻¹ : (ZMod ℓ)ˣ) : ZMod ℓ), 0; 0, 1]
+  val_inv := by ext i j; fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply]
+  inv_val := by ext i j; fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply]
 
-noncomputable instance instFintypeP1 (r : ℕ) [Fact r.Prime] : Fintype (P1 r) :=
-  Fintype.ofEquiv (Option (ZMod r)) (p1Equiv r).symm
+private lemma card_le_GL2 (ℓ : ℕ) [NeZero ℓ] : ℓ ≤ Fintype.card (GL2 ℓ) := by
+  have hinj : Function.Injective (transvectionUpper (ℓ := ℓ)) := by
+    intro a b hab
+    have h := congr_arg (fun g : GL2 ℓ => g.val 0 1) hab
+    simpa [transvectionUpper] using h
+  calc ℓ = Fintype.card (ZMod ℓ) := (ZMod.card ℓ).symm
+    _ ≤ Fintype.card (GL2 ℓ) := Fintype.card_le_of_injective _ hinj
 
-lemma p1_card (r : ℕ) [Fact r.Prime] : Fintype.card (P1 r) = r + 1 := by
-  rw [Fintype.card_congr (p1Equiv r), Fintype.card_option, ZMod.card]
+private lemma card_GL2_le (ℓ : ℕ) [NeZero ℓ] : Fintype.card (GL2 ℓ) ≤ ℓ ^ 4 := by
+  have hinj : Function.Injective (Units.val : GL2 ℓ → Matrix (Fin 2) (Fin 2) (ZMod ℓ)) :=
+    fun _ _ h => Units.ext h
+  have hle : Fintype.card (GL2 ℓ) ≤ Fintype.card (Matrix (Fin 2) (Fin 2) (ZMod ℓ)) :=
+    Fintype.card_le_of_injective _ hinj
+  have hcard : Fintype.card (Matrix (Fin 2) (Fin 2) (ZMod ℓ)) = ℓ ^ 4 := by
+    change Fintype.card (Fin 2 → Fin 2 → ZMod ℓ) = ℓ ^ 4
+    rw [Fintype.card_fun, Fintype.card_fun, ZMod.card, Fintype.card_fin]
+    ring
+  exact hle.trans hcard.le
 
-noncomputable def infPt (r : ℕ) [Fact r.Prime] : P1 r := (p1Equiv r).symm none
-noncomputable def affPt (r : ℕ) [Fact r.Prime] (x : ZMod r) : P1 r := (p1Equiv r).symm (some x)
+private lemma gl2_det_ne_zero {ℓ : ℕ} [Fact ℓ.Prime] (g : GL2 ℓ) :
+    g.val 0 0 * g.val 1 1 - g.val 0 1 * g.val 1 0 ≠ 0 := by
+  have hu : IsUnit (Matrix.det g.val) := Matrix.isUnit_det_of_invertible g.val
+  rw [Matrix.det_fin_two] at hu
+  exact hu.ne_zero
 
-lemma infPt_ne_affPt (r : ℕ) [Fact r.Prime] (x : ZMod r) : infPt r ≠ affPt r x := by
-  intro h
-  have := congrArg (p1Equiv r) h
-  simp [infPt, affPt] at this
+private lemma gl2_col_ne_zero {ℓ : ℕ} [Fact ℓ.Prime] (g : GL2 ℓ) (x : ZMod ℓ)
+    (h1 : g.val 1 0 * x + g.val 1 1 = 0) : g.val 0 0 * x + g.val 0 1 ≠ 0 := by
+  intro h0
+  have hdet := gl2_det_ne_zero g
+  apply hdet
+  have hcomb : g.val 1 0 * (g.val 0 0 * x + g.val 0 1) -
+      g.val 0 0 * (g.val 1 0 * x + g.val 1 1) = 0 := by
+    rw [h0, h1]; ring
+  have hcomb2 : g.val 1 1 * (g.val 0 0 * x + g.val 0 1) -
+      g.val 0 1 * (g.val 1 0 * x + g.val 1 1) = 0 := by
+    rw [h0, h1]; ring
+  have heq : (g.val 0 0 * g.val 1 1 - g.val 0 1 * g.val 1 0) * x = 0 := by
+    linear_combination hcomb2
+  have heq2 : -(g.val 0 0 * g.val 1 1 - g.val 0 1 * g.val 1 0) = 0 := by
+    linear_combination hcomb
+  linear_combination -heq2
 
-lemma affPt_injective (r : ℕ) [Fact r.Prime] : Function.Injective (affPt r) := by
-  intro x y h
-  have := congrArg (p1Equiv r) h
-  simpa [affPt] using this
+private lemma gl2_first_col_ne_zero {ℓ : ℕ} [Fact ℓ.Prime] (g : GL2 ℓ)
+    (h1 : g.val 1 0 = 0) : g.val 0 0 ≠ 0 := by
+  intro h0
+  have hdet := gl2_det_ne_zero g
+  rw [h0, h1] at hdet
+  simp at hdet
 
-lemma p1_cases (r : ℕ) [Fact r.Prime] (q : P1 r) :
-    q = infPt r ∨ ∃ x : ZMod r, q = affPt r x := by
-  rcases h : p1Equiv r q with _ | x
-  · left; simpa [infPt] using congrArg (p1Equiv r).symm h
-  · right; exact ⟨x, by simpa [affPt] using congrArg (p1Equiv r).symm h⟩
+private def p1Act {ℓ : ℕ} [Fact ℓ.Prime] (g : GL2 ℓ) : Option (ZMod ℓ) → Option (ZMod ℓ)
+  | none =>
+      if g.val 1 0 = 0 then none else some (g.val 0 0 / g.val 1 0)
+  | some x =>
+      if g.val 1 0 * x + g.val 1 1 = 0 then none
+      else some ((g.val 0 0 * x + g.val 0 1) / (g.val 1 0 * x + g.val 1 1))
 
-lemma p1_sum_split {r : ℕ} [Fact r.Prime] {M : Type*} [AddCommMonoid M] (f : P1 r → M) :
-    (∑ q : P1 r, f q) = f (infPt r) + ∑ x : ZMod r, f (affPt r x) := by
-  rw [← Equiv.sum_comp (p1Equiv r).symm f, Fintype.sum_option]
+private lemma p1Act_one {ℓ : ℕ} [Fact ℓ.Prime] (o : Option (ZMod ℓ)) :
+    p1Act (1 : GL2 ℓ) o = o := by
+  cases o with
+  | none => simp [p1Act]
+  | some x => simp [p1Act]
+
+private lemma p1Act_mul {ℓ : ℕ} [Fact ℓ.Prime] (g h : GL2 ℓ) (o : Option (ZMod ℓ)) :
+    p1Act (g * h) o = p1Act g (p1Act h o) := by
+  have hgh00 : (g * h).val 0 0 = g.val 0 0 * h.val 0 0 + g.val 0 1 * h.val 1 0 := by
+    simp [Matrix.mul_apply, Fin.sum_univ_two]
+  have hgh01 : (g * h).val 0 1 = g.val 0 0 * h.val 0 1 + g.val 0 1 * h.val 1 1 := by
+    simp [Matrix.mul_apply, Fin.sum_univ_two]
+  have hgh10 : (g * h).val 1 0 = g.val 1 0 * h.val 0 0 + g.val 1 1 * h.val 1 0 := by
+    simp [Matrix.mul_apply, Fin.sum_univ_two]
+  have hgh11 : (g * h).val 1 1 = g.val 1 0 * h.val 0 1 + g.val 1 1 * h.val 1 1 := by
+    simp [Matrix.mul_apply, Fin.sum_univ_two]
+  cases o with
+  | none =>
+    simp only [p1Act, hgh00, hgh10]
+    by_cases hh10 : h.val 1 0 = 0
+    · have hh00 : h.val 0 0 ≠ 0 := gl2_first_col_ne_zero h hh10
+      simp only [hh10, mul_zero, add_zero, ↓reduceIte, p1Act]
+      by_cases hg10 : g.val 1 0 = 0
+      · simp [hg10]
+      · have hprod : g.val 1 0 * h.val 0 0 ≠ 0 := mul_ne_zero hg10 hh00
+        simp only [hprod, hg10, ↓reduceIte, Option.some.injEq]
+        field_simp [hh00, hg10]
+    · simp only [hh10, ↓reduceIte, p1Act]
+      have hden : g.val 1 0 * (h.val 0 0 / h.val 1 0) + g.val 1 1 =
+          (g.val 1 0 * h.val 0 0 + g.val 1 1 * h.val 1 0) / h.val 1 0 := by
+        field_simp [hh10]
+      have hnum : g.val 0 0 * (h.val 0 0 / h.val 1 0) + g.val 0 1 =
+          (g.val 0 0 * h.val 0 0 + g.val 0 1 * h.val 1 0) / h.val 1 0 := by
+        field_simp [hh10]
+      rw [hden, hnum]
+      by_cases hd : g.val 1 0 * h.val 0 0 + g.val 1 1 * h.val 1 0 = 0
+      · simp [hd]
+      · have hd' : (g.val 1 0 * h.val 0 0 + g.val 1 1 * h.val 1 0) / h.val 1 0 ≠ 0 :=
+          div_ne_zero hd hh10
+        simp only [hd, hd', ↓reduceIte, Option.some.injEq]
+        field_simp [hh10, hd]
+  | some x =>
+    simp only [p1Act, hgh00, hgh01, hgh10, hgh11]
+    have hnum_id : (g.val 0 0 * h.val 0 0 + g.val 0 1 * h.val 1 0) * x +
+        (g.val 0 0 * h.val 0 1 + g.val 0 1 * h.val 1 1) =
+        g.val 0 0 * (h.val 0 0 * x + h.val 0 1) + g.val 0 1 * (h.val 1 0 * x + h.val 1 1) := by
+      ring
+    have hden_id : (g.val 1 0 * h.val 0 0 + g.val 1 1 * h.val 1 0) * x +
+        (g.val 1 0 * h.val 0 1 + g.val 1 1 * h.val 1 1) =
+        g.val 1 0 * (h.val 0 0 * x + h.val 0 1) + g.val 1 1 * (h.val 1 0 * x + h.val 1 1) := by
+      ring
+    rw [hnum_id, hden_id]
+    by_cases hh : h.val 1 0 * x + h.val 1 1 = 0
+    · have hh0 : h.val 0 0 * x + h.val 0 1 ≠ 0 := gl2_col_ne_zero h x hh
+      simp only [hh, mul_zero, add_zero, ↓reduceIte, p1Act]
+      by_cases hg10 : g.val 1 0 = 0
+      · simp [hg10]
+      · have hprod : g.val 1 0 * (h.val 0 0 * x + h.val 0 1) ≠ 0 := mul_ne_zero hg10 hh0
+        simp only [hprod, hg10, ↓reduceIte, Option.some.injEq]
+        field_simp [hh0, hg10]
+    · simp only [hh, ↓reduceIte, p1Act]
+      have hden : g.val 1 0 * ((h.val 0 0 * x + h.val 0 1) / (h.val 1 0 * x + h.val 1 1)) +
+          g.val 1 1 =
+          (g.val 1 0 * (h.val 0 0 * x + h.val 0 1) + g.val 1 1 * (h.val 1 0 * x + h.val 1 1)) /
+          (h.val 1 0 * x + h.val 1 1) := by
+        rw [← mul_div_assoc, add_div, mul_div_cancel_right₀ _ hh]
+      have hnum : g.val 0 0 * ((h.val 0 0 * x + h.val 0 1) / (h.val 1 0 * x + h.val 1 1)) +
+          g.val 0 1 =
+          (g.val 0 0 * (h.val 0 0 * x + h.val 0 1) + g.val 0 1 * (h.val 1 0 * x + h.val 1 1)) /
+          (h.val 1 0 * x + h.val 1 1) := by
+        rw [← mul_div_assoc, add_div, mul_div_cancel_right₀ _ hh]
+      rw [hden, hnum]
+      by_cases hd : g.val 1 0 * (h.val 0 0 * x + h.val 0 1) +
+          g.val 1 1 * (h.val 1 0 * x + h.val 1 1) = 0
+      · simp [hd]
+      · have hd' : (g.val 1 0 * (h.val 0 0 * x + h.val 0 1) +
+            g.val 1 1 * (h.val 1 0 * x + h.val 1 1)) / (h.val 1 0 * x + h.val 1 1) ≠ 0 :=
+          div_ne_zero hd hh
+        simp only [hd, hd', ↓reduceIte, Option.some.injEq]
+        rw [div_div_div_cancel_right₀ hh]
+
+private def p1Equiv {ℓ : ℕ} [Fact ℓ.Prime] (g : GL2 ℓ) : Option (ZMod ℓ) ≃ Option (ZMod ℓ) where
+  toFun := p1Act g
+  invFun := p1Act g⁻¹
+  left_inv o := by rw [← p1Act_mul, inv_mul_cancel, p1Act_one]
+  right_inv o := by rw [← p1Act_mul, mul_inv_cancel, p1Act_one]
+
+private abbrev F (p : ℕ) [Fact p.Prime] := AlgebraicClosure (ZMod p)
+
+section ModuleConstruction
+
+variable {p ℓ : ℕ} [Fact p.Prime] [Fact ℓ.Prime]
+
+private lemma charP_F (p : ℕ) [Fact p.Prime] : CharP (F p) p := by
+  exact charP_of_injective_algebraMap (algebraMap (ZMod p) (F p)).injective p
+
+private abbrev PermMod (p ℓ : ℕ) [Fact p.Prime] := Option (ZMod ℓ) → F p
+
+private noncomputable def gAct (g : GL2 ℓ) : PermMod p ℓ →ₗ[F p] PermMod p ℓ where
+  toFun f o := f (p1Act g⁻¹ o)
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+
+private lemma gAct_one (f : PermMod p ℓ) : gAct (p := p) (1 : GL2 ℓ) f = f := by
+  ext o
+  simp [gAct, p1Act_one]
+
+private lemma gAct_mul (g h : GL2 ℓ) (f : PermMod p ℓ) :
+    gAct (p := p) (g * h) f = gAct g (gAct h f) := by
+  ext o
+  simp [gAct, mul_inv_rev, p1Act_mul]
+
+private noncomputable def aug : PermMod p ℓ →ₗ[F p] F p where
+  toFun f := ∑ o : Option (ZMod ℓ), f o
+  map_add' f₁ f₂ := Finset.sum_add_distrib
+  map_smul' c f := by simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply, ← Finset.mul_sum]
+
+private lemma aug_gAct (g : GL2 ℓ) (f : PermMod p ℓ) : aug (gAct (p := p) g f) = aug f := by
+  simp only [aug, LinearMap.coe_mk, AddHom.coe_mk, gAct]
+  exact Equiv.sum_comp (p1Equiv g⁻¹) f
+
+private noncomputable abbrev AugSub (p ℓ : ℕ) [Fact p.Prime] [Fact ℓ.Prime] :=
+  LinearMap.ker (aug (p := p) (ℓ := ℓ))
+
+private noncomputable def uAct (g : GL2 ℓ) : AugSub p ℓ →ₗ[F p] AugSub p ℓ where
+  toFun u := ⟨gAct g u.1, by
+    change aug (gAct g u.1) = 0
+    rw [aug_gAct]
+    exact u.2⟩
+  map_add' _ _ := Subtype.ext (map_add _ _ _)
+  map_smul' _ _ := Subtype.ext (map_smul _ _ _)
+
+private lemma uAct_one (u : AugSub p ℓ) : uAct (p := p) (1 : GL2 ℓ) u = u :=
+  Subtype.ext (gAct_one u.1)
+
+private lemma uAct_mul (g h : GL2 ℓ) (u : AugSub p ℓ) :
+    uAct (p := p) (g * h) u = uAct g (uAct h u) :=
+  Subtype.ext (gAct_mul g h u.1)
+
+private noncomputable def constVec (p ℓ : ℕ) [Fact p.Prime] : PermMod p ℓ := fun _ => 1
+
+private lemma aug_constVec (hdvd : p ∣ ℓ + 1) : aug (constVec p ℓ) = 0 := by
+  haveI : CharP (F p) p := charP_F p
+  simp only [aug, LinearMap.coe_mk, AddHom.coe_mk, constVec, Finset.sum_const,
+    Finset.card_univ, Fintype.card_option, ZMod.card, nsmul_eq_mul, mul_one]
+  exact (CharP.cast_eq_zero_iff (F p) p (ℓ + 1)).mpr hdvd
+
+private noncomputable def constVecU (hdvd : p ∣ ℓ + 1) : AugSub p ℓ :=
+  ⟨constVec p ℓ, aug_constVec hdvd⟩
+
+private lemma uAct_constVecU (hdvd : p ∣ ℓ + 1) (g : GL2 ℓ) :
+    uAct g (constVecU (p := p) (ℓ := ℓ) hdvd) = constVecU hdvd := by
+  ext o
   rfl
 
-/-- Elementary upper triangular matrix `u(a) = !![1, a; 0, 1]` in `GL₂(ZMod r)`. -/
-def uMat (r : ℕ) [Fact r.Prime] (a : ZMod r) : Matrix.GeneralLinearGroup (Fin 2) (ZMod r) :=
-  Matrix.GeneralLinearGroup.mkOfDetNeZero !![1, a; 0, 1] (by simp)
+private noncomputable def constLine (hdvd : p ∣ ℓ + 1) : Submodule (F p) (AugSub p ℓ) :=
+  Submodule.span (F p) {constVecU (p := p) (ℓ := ℓ) hdvd}
 
-/-- Elementary lower triangular matrix `l(b) = !![1, 0; b, 1]` in `GL₂(ZMod r)`. -/
-def lMat (r : ℕ) [Fact r.Prime] (b : ZMod r) : Matrix.GeneralLinearGroup (Fin 2) (ZMod r) :=
-  Matrix.GeneralLinearGroup.mkOfDetNeZero !![1, 0; b, 1] (by simp)
+private abbrev HeartMod (p ℓ : ℕ) [Fact p.Prime] [Fact ℓ.Prime] (hdvd : p ∣ ℓ + 1) :=
+  AugSub p ℓ ⧸ constLine (p := p) (ℓ := ℓ) hdvd
 
-/-- Diagonal torus element `t(c) = !![c, 0; 0, 1]` in `GL₂(ZMod r)`. -/
-def tMat (r : ℕ) [Fact r.Prime] (c : (ZMod r)ˣ) : Matrix.GeneralLinearGroup (Fin 2) (ZMod r) :=
-  Matrix.GeneralLinearGroup.mkOfDetNeZero !![(c : ZMod r), 0; 0, 1] (by simp [c.ne_zero])
+private noncomputable def vAct (hdvd : p ∣ ℓ + 1) (g : GL2 ℓ) :
+    HeartMod p ℓ hdvd →ₗ[F p] HeartMod p ℓ hdvd :=
+  Submodule.mapQ (constLine hdvd) (constLine hdvd) (uAct g) (by
+    intro u hu
+    rw [constLine, Submodule.mem_span_singleton] at hu
+    rw [Submodule.mem_comap, constLine, Submodule.mem_span_singleton]
+    rcases hu with ⟨c, rfl⟩
+    refine ⟨c, ?_⟩
+    rw [map_smul, uAct_constVecU])
 
-/-- Semisimple diagonal element `t₂(c) = !![c, 0; 0, c⁻¹]` in `GL₂(ZMod r)`. -/
-def dMat (r : ℕ) [Fact r.Prime] (c : (ZMod r)ˣ) : Matrix.GeneralLinearGroup (Fin 2) (ZMod r) :=
-  Matrix.GeneralLinearGroup.mkOfDetNeZero !![(c : ZMod r), 0; 0, (c⁻¹ : ZMod r)]
-    (by simp [Matrix.det_fin_two, -ZMod.inv_coe_unit])
+private noncomputable def heartRep (hdvd : p ∣ ℓ + 1) :
+    Representation (F p) (GL2 ℓ) (HeartMod p ℓ hdvd) where
+  toFun := vAct hdvd
+  map_one' := by
+    ext u
+    change Submodule.Quotient.mk (uAct 1 u) = Submodule.Quotient.mk u
+    rw [uAct_one]
+  map_mul' g h := by
+    ext u
+    change Submodule.Quotient.mk (uAct (g * h) u) =
+      Submodule.Quotient.mk (uAct g (uAct h u))
+    rw [uAct_mul]
 
-lemma uMat_inj (r : ℕ) [Fact r.Prime] : Function.Injective (uMat r) := by
-  intro a b h
-  have := congrArg (fun g : Matrix.GeneralLinearGroup (Fin 2) (ZMod r) => g.1 0 1) h
-  simpa [uMat] using this
+private noncomputable abbrev heartObj (hdvd : p ∣ ℓ + 1) : Rep (F p) (GL2 ℓ) :=
+  Rep.of (heartRep hdvd)
 
-lemma uMat_mul (r : ℕ) [Fact r.Prime] (a b : ZMod r) : uMat r a * uMat r b = uMat r (a + b) := by
-  apply Units.ext
-  ext i j
-  fin_cases i <;> fin_cases j <;>
-    simp [uMat, Matrix.mul_apply, Fin.sum_univ_two, add_comm]
+private noncomputable def uEquiv : AugSub p ℓ ≃ₗ[F p] (ZMod ℓ → F p) where
+  toFun u x := u.1 (some x)
+  invFun h := ⟨fun o => match o with
+    | none => -(∑ x : ZMod ℓ, h x)
+    | some x => h x, by
+    change ∑ o : Option (ZMod ℓ), _ = 0
+    rw [Fintype.sum_option]
+    simp⟩
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+  left_inv u := by
+    ext o
+    cases o with
+    | none =>
+      have hu : ∑ o : Option (ZMod ℓ), u.1 o = 0 := u.2
+      rw [Fintype.sum_option] at hu
+      exact (eq_neg_of_add_eq_zero_left hu).symm
+    | some x => rfl
+  right_inv h := by
+    ext x
+    rfl
 
-lemma uMat_inv (r : ℕ) [Fact r.Prime] (a : ZMod r) : (uMat r a)⁻¹ = uMat r (-a) := by
-  apply inv_eq_of_mul_eq_one_right
-  rw [uMat_mul, add_neg_cancel]
-  apply Units.ext
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp [uMat]
-
-lemma uMat_smul_inf (r : ℕ) [Fact r.Prime] (a : ZMod r) : uMat r a • infPt r = infPt r := by
-  apply (p1Equiv r).injective
-  simp only [infPt, Equiv.apply_symm_apply]
-  change (p1Equiv r) (uMat r a • Quotient.mk (MulAction.orbitRel (ZMod r)ˣ (NzVec r)) ⟨![1, 0], _⟩) = none
-  rw [p1_smul_mk]
-  simp [p1Equiv, uMat]
-
-lemma uMat_smul_aff (r : ℕ) [Fact r.Prime] (a x : ZMod r) :
-    uMat r a • affPt r x = affPt r (x + a) := by
-  apply (p1Equiv r).injective
-  simp only [affPt, Equiv.apply_symm_apply]
-  change (p1Equiv r) (uMat r a • Quotient.mk (MulAction.orbitRel (ZMod r)ˣ (NzVec r)) ⟨![x, 1], _⟩) = some (x + a)
-  rw [p1_smul_mk]
-  simp [p1Equiv, uMat, add_comm]
-
-lemma uMat_inv_smul_inf (r : ℕ) [Fact r.Prime] (a : ZMod r) : (uMat r a)⁻¹ • infPt r = infPt r := by
-  have h := congrArg (fun q => (uMat r a)⁻¹ • q) (uMat_smul_inf r a)
-  rw [inv_smul_smul] at h
-  exact h.symm
-
-lemma uMat_inv_smul_aff (r : ℕ) [Fact r.Prime] (a x : ZMod r) :
-    (uMat r a)⁻¹ • affPt r x = affPt r (x - a) := by
-  have h := congrArg (fun q => (uMat r a)⁻¹ • q) (uMat_smul_aff r a (x - a))
-  rw [inv_smul_smul, sub_add_cancel] at h
-  exact h.symm
-
-lemma tMat_smul_inf (r : ℕ) [Fact r.Prime] (c : (ZMod r)ˣ) : tMat r c • infPt r = infPt r := by
-  apply (p1Equiv r).injective
-  simp only [infPt, Equiv.apply_symm_apply]
-  change (p1Equiv r) (tMat r c • Quotient.mk (MulAction.orbitRel (ZMod r)ˣ (NzVec r)) ⟨![1, 0], _⟩) = none
-  rw [p1_smul_mk]
-  simp [p1Equiv, tMat]
-
-lemma tMat_smul_aff (r : ℕ) [Fact r.Prime] (c : (ZMod r)ˣ) (x : ZMod r) :
-    tMat r c • affPt r x = affPt r ((c : ZMod r) * x) := by
-  apply (p1Equiv r).injective
-  simp only [affPt, Equiv.apply_symm_apply]
-  change (p1Equiv r) (tMat r c • Quotient.mk (MulAction.orbitRel (ZMod r)ˣ (NzVec r)) ⟨![x, 1], _⟩) =
-    some ((c : ZMod r) * x)
-  rw [p1_smul_mk]
-  simp [p1Equiv, tMat, mul_comm]
-
-lemma tMat_inv_smul_inf (r : ℕ) [Fact r.Prime] (c : (ZMod r)ˣ) :
-    (tMat r c)⁻¹ • infPt r = infPt r := by
-  have h := congrArg (fun q => (tMat r c)⁻¹ • q) (tMat_smul_inf r c)
-  rw [inv_smul_smul] at h
-  exact h.symm
-
-lemma tMat_inv_smul_aff (r : ℕ) [Fact r.Prime] (c : (ZMod r)ˣ) (x : ZMod r) :
-    (tMat r c)⁻¹ • affPt r x = affPt r ((c⁻¹ : ZMod r) * x) := by
-  have h := congrArg (fun q => (tMat r c)⁻¹ • q) (tMat_smul_aff r c ((c⁻¹ : ZMod r) * x))
-  have hcancel : (c : ZMod r) * ((c⁻¹ : ZMod r) * x) = x := by
-    rw [← mul_assoc, mul_inv_cancel₀ c.ne_zero, one_mul]
-  rw [inv_smul_smul, hcancel] at h
-  exact h.symm
-
-lemma uMat_commutator (r : ℕ) [Fact r.Prime] (c : (ZMod r)ˣ) (a : ZMod r) :
-    dMat r c * uMat r a * (dMat r c)⁻¹ * (uMat r a)⁻¹ =
-      uMat r (((c : ZMod r) ^ 2 - 1) * a) := by
-  have hinv_d : (dMat r c)⁻¹ = dMat r c⁻¹ := by
-    apply inv_eq_of_mul_eq_one_right
-    apply Units.ext
-    ext i j
-    fin_cases i <;> fin_cases j <;>
-      simp [dMat, Matrix.mul_apply, Fin.sum_univ_two, -ZMod.inv_coe_unit]
-  rw [hinv_d, uMat_inv]
-  apply Units.ext
-  ext i j
-  (fin_cases i <;> fin_cases j <;>
-    simp [dMat, uMat, Matrix.mul_apply, Fin.sum_univ_two, -ZMod.inv_coe_unit])
-  ring
-
-lemma lMat_commutator (r : ℕ) [Fact r.Prime] (c : (ZMod r)ˣ) (b : ZMod r) :
-    (dMat r c)⁻¹ * lMat r b * dMat r c * (lMat r b)⁻¹ =
-      lMat r (((c : ZMod r) ^ 2 - 1) * b) := by
-  have hinv_d : (dMat r c)⁻¹ = dMat r c⁻¹ := by
-    apply inv_eq_of_mul_eq_one_right
-    apply Units.ext
-    ext i j
-    fin_cases i <;> fin_cases j <;>
-      simp [dMat, Matrix.mul_apply, Fin.sum_univ_two, -ZMod.inv_coe_unit]
-  have hinv_l : (lMat r b)⁻¹ = lMat r (-b) := by
-    apply inv_eq_of_mul_eq_one_right
-    apply Units.ext
-    ext i j
-    fin_cases i <;> fin_cases j <;>
-      simp [lMat, Matrix.mul_apply, Fin.sum_univ_two]
-  rw [hinv_d, hinv_l]
-  apply Units.ext
-  ext i j
-  (fin_cases i <;> fin_cases j <;>
-    simp [dMat, lMat, Matrix.mul_apply, Fin.sum_univ_two, -ZMod.inv_coe_unit])
-  ring
-
-/-- Weyl element `w = !![0, -1; 1, 0]` as a product `l(1) * u(-1) * l(1)`. -/
-def wSL (r : ℕ) [Fact r.Prime] : Matrix.GeneralLinearGroup (Fin 2) (ZMod r) :=
-  lMat r 1 * uMat r (-1) * lMat r 1
-
-lemma wSL_smul_inf (r : ℕ) [Fact r.Prime] : wSL r • infPt r = affPt r 0 := by
-  apply (p1Equiv r).injective
-  simp only [affPt, Equiv.apply_symm_apply]
-  change (p1Equiv r) (wSL r • Quotient.mk (MulAction.orbitRel (ZMod r)ˣ (NzVec r)) ⟨![1, 0], _⟩) = some 0
-  rw [p1_smul_mk]
-  have hw : (wSL r).1 = !![0, -1; 1, 0] := by
-    ext i j
-    fin_cases i <;> fin_cases j <;> simp [wSL, lMat, uMat, Matrix.mul_apply, Fin.sum_univ_two]
-  simp [p1Equiv, hw]
-
-lemma ux_wSL_inv_smul_aff (r : ℕ) [Fact r.Prime] (x : ZMod r) :
-    (uMat r x * wSL r)⁻¹ • affPt r x = infPt r := by
-  have h : (uMat r x * wSL r) • infPt r = affPt r x := by
-    rw [mul_smul, wSL_smul_inf, uMat_smul_aff, zero_add]
-  have h2 := congrArg (fun q => (uMat r x * wSL r)⁻¹ • q) h
-  rw [inv_smul_smul] at h2
-  exact h2.symm
-
-end ProjLine
-
-section RepAndCohomology
-
-variable {p r : ℕ} [Fact p.Prime] [Fact r.Prime]
-
-/-- Permutation module `F[ℙ¹(ZMod r)]` as functions `P1 r → F`. -/
-abbrev PermFun (F : Type) (r : ℕ) := P1 r → F
-
-noncomputable instance instDistribMulActionPermFun (F : Type) [Field F] (r : ℕ) [Fact r.Prime] :
-    DistribMulAction (Matrix.GeneralLinearGroup (Fin 2) (ZMod r)) (PermFun F r) where
-  smul g f q := f (g⁻¹ • q)
-  one_smul f := by
-    ext q
-    change f ((1 : Matrix.GeneralLinearGroup (Fin 2) (ZMod r))⁻¹ • q) = f q
-    simp
-  mul_smul g h f := by
-    ext q
-    change f ((g * h)⁻¹ • q) = f (h⁻¹ • g⁻¹ • q)
-    rw [_root_.mul_inv_rev, mul_smul]
-  smul_zero g := by ext q; rfl
-  smul_add g f₁ f₂ := by ext q; rfl
-
-instance instSMulCommClassPermFun (F : Type) [Field F] (r : ℕ) [Fact r.Prime] :
-    SMulCommClass (Matrix.GeneralLinearGroup (Fin 2) (ZMod r)) F (PermFun F r) where
-  smul_comm g a f := by ext q; rfl
-
-/-- Augmentation functional `Σ f = ∑_{q ∈ ℙ¹} f q`. -/
-noncomputable def augMap (F : Type) [Field F] (r : ℕ) [Fact r.Prime] : PermFun F r →ₗ[F] F where
-  toFun f := ∑ q : P1 r, f q
-  map_add' f₁ f₂ := Finset.sum_add_distrib
-  map_smul' a f := by simp [Finset.mul_sum]
-
-lemma augMap_smul (F : Type) [Field F] (r : ℕ) [Fact r.Prime]
-    (g : Matrix.GeneralLinearGroup (Fin 2) (ZMod r)) (f : PermFun F r) :
-    augMap F r (g • f) = augMap F r f := by
-  let e : P1 r ≃ P1 r := MulAction.toPerm g⁻¹
-  change ∑ q : P1 r, f (e q) = ∑ q : P1 r, f q
-  exact Fintype.sum_equiv e (fun q => f (e q)) f (fun _ => rfl)
-
-lemma augMap_surjective (F : Type) [Field F] (r : ℕ) [Fact r.Prime] :
-    Function.Surjective (augMap F r) := by
-  classical
-  intro c
-  refine ⟨c • Pi.single (infPt r) 1, ?_⟩
-  simp [augMap]
-
-/-- Augmentation kernel `I = ker(augMap)`. -/
-noncomputable def augKer (F : Type) [Field F] (r : ℕ) [Fact r.Prime] : Submodule F (PermFun F r) :=
-  LinearMap.ker (augMap F r)
-
-noncomputable instance instDistribMulActionAugKer (F : Type) [Field F] (r : ℕ) [Fact r.Prime] :
-    DistribMulAction (Matrix.GeneralLinearGroup (Fin 2) (ZMod r)) (augKer F r) where
-  smul g f := ⟨g • f.1, by
-    change augMap F r (g • f.1) = 0
-    rw [augMap_smul]
-    exact f.2⟩
-  one_smul f := Subtype.ext (one_smul _ f.1)
-  mul_smul g h f := Subtype.ext (mul_smul g h f.1)
-  smul_zero g := Subtype.ext (smul_zero g)
-  smul_add g f₁ f₂ := Subtype.ext (smul_add g f₁.1 f₂.1)
-
-instance instSMulCommClassAugKer (F : Type) [Field F] (r : ℕ) [Fact r.Prime] :
-    SMulCommClass (Matrix.GeneralLinearGroup (Fin 2) (ZMod r)) F (augKer F r) where
-  smul_comm g a f := Subtype.ext (smul_comm g a f.1)
-
-/-- Constant function `1` on `ℙ¹(ZMod r)`. -/
-def constFun (F : Type) [Field F] (r : ℕ) : PermFun F r := fun _ => 1
-
-omit [Fact p.Prime] in
-lemma constFun_mem_augKer (F : Type) [Field F] [CharP F p] (hdvd : p ∣ r + 1) :
-    constFun F r ∈ augKer F r := by
-  rw [augKer, LinearMap.mem_ker, augMap]
-  dsimp [constFun]
-  rw [Finset.sum_const, Finset.card_univ, p1_card, nsmul_eq_mul, mul_one]
-  exact (CharP.cast_eq_zero_iff F p (r + 1)).mpr hdvd
-
-/-- The `1`-dimensional trivial submodule `F · 1 ⊆ augKer`. -/
-noncomputable def constSub (F : Type) [Field F] [CharP F p] (hdvd : p ∣ r + 1) :
-    Submodule F (augKer F r) :=
-  Submodule.span F {⟨constFun F r, constFun_mem_augKer (p := p) F hdvd⟩}
-
-omit [Fact p.Prime] in
-lemma constSub_smul (F : Type) [Field F] [CharP F p] (hdvd : p ∣ r + 1)
-    (g : Matrix.GeneralLinearGroup (Fin 2) (ZMod r))
-    {x : augKer F r} (hx : x ∈ constSub (p := p) F hdvd) :
-    g • x ∈ constSub (p := p) F hdvd := by
-  rw [constSub, Submodule.mem_span_singleton] at hx ⊢
-  rcases hx with ⟨a, rfl⟩
-  refine ⟨a, ?_⟩
-  rw [smul_comm]
-  congr 1
-
-/-- Quotient module `V = augKer / (F · 1)`. -/
-abbrev SimpleQuot (p r : ℕ) [Fact p.Prime] [Fact r.Prime] (F : Type) [Field F] [CharP F p]
-    (hdvd : p ∣ r + 1) :=
-  augKer F r ⧸ constSub (p := p) F hdvd
-
-noncomputable instance instDistribMulActionSimpleQuot (F : Type) [Field F] [CharP F p]
-    (hdvd : p ∣ r + 1) :
-    DistribMulAction (Matrix.GeneralLinearGroup (Fin 2) (ZMod r)) (SimpleQuot p r F hdvd) where
-  smul g := Submodule.mapQ (constSub (p := p) F hdvd) (constSub (p := p) F hdvd)
-    (DistribSMul.toLinearMap F (augKer F r) g)
-    (fun x hx => constSub_smul (p := p) F hdvd g hx)
-  one_smul x := by
-    induction x using Submodule.Quotient.induction_on with
-    | H x =>
-      change Submodule.Quotient.mk ((1 : Matrix.GeneralLinearGroup (Fin 2) (ZMod r)) • x) =
-        Submodule.Quotient.mk x
-      rw [one_smul]
-  mul_smul g h x := by
-    induction x using Submodule.Quotient.induction_on with
-    | H x =>
-      change Submodule.Quotient.mk ((g * h) • x) =
-        Submodule.Quotient.mk (g • (h • x))
-      rw [mul_smul]
-  smul_zero g := map_zero _
-  smul_add g x y := map_add _ x y
-
-instance instSMulCommClassSimpleQuot (F : Type) [Field F] [CharP F p] (hdvd : p ∣ r + 1) :
-    SMulCommClass (Matrix.GeneralLinearGroup (Fin 2) (ZMod r)) F (SimpleQuot p r F hdvd) where
-  smul_comm g a x := by
-    induction x using Submodule.Quotient.induction_on with
-    | H x =>
-      change Submodule.Quotient.mk (g • (a • x)) = a • Submodule.Quotient.mk (g • x)
-      rw [smul_comm]
-      rfl
-
-/-- `finrank F (SimpleQuot p r F hdvd) = r - 1`. -/
-lemma simpleQuot_finrank (F : Type) [Field F] [CharP F p] (hdvd : p ∣ r + 1) :
-    Module.finrank F (SimpleQuot p r F hdvd) = r - 1 := by
-  have hE : Module.finrank F (PermFun F r) = r + 1 := by
-    rw [Module.finrank_fintype_fun_eq_card, p1_card]
-  have hker_add := LinearMap.finrank_range_add_finrank_ker (augMap F r)
-  have hrng : Module.finrank F (LinearMap.range (augMap F r)) = 1 := by
-    rw [LinearMap.range_eq_top.mpr (augMap_surjective F r), finrank_top, Module.finrank_self]
-  have hI : Module.finrank F (augKer F r) = r := by
-    rw [hrng, hE] at hker_add
-    change 1 + Module.finrank F (augKer F r) = r + 1 at hker_add
-    omega
-  have hC : Module.finrank F (constSub (p := p) F hdvd) = 1 := by
-    rw [constSub, finrank_span_singleton]
-    intro h0
-    have := congrFun (congrArg Subtype.val h0) (infPt r)
-    simp [constFun] at this
-  have hquot : Module.finrank F (SimpleQuot p r F hdvd) +
-      Module.finrank F (constSub (p := p) F hdvd) = Module.finrank F (augKer F r) :=
-    Submodule.finrank_quotient_add_finrank (constSub (p := p) F hdvd)
-  rw [hC, hI] at hquot
-  have hr1 : 1 ≤ r := (Fact.out : r.Prime).one_lt.le
+private lemma finrank_heartObj (hdvd : p ∣ ℓ + 1) :
+    Module.finrank (F p) (heartObj (p := p) (ℓ := ℓ) hdvd) = ℓ - 1 := by
+  have hU : Module.finrank (F p) (AugSub p ℓ) = ℓ := by
+    rw [uEquiv.finrank_eq, Module.finrank_pi, ZMod.card]
+  have hne : constVecU (p := p) (ℓ := ℓ) hdvd ≠ 0 := by
+    intro h
+    have h0 := congr_arg (fun u : AugSub p ℓ => u.1 none) h
+    simp [constVecU, constVec] at h0
+  have hL : Module.finrank (F p) (constLine (p := p) (ℓ := ℓ) hdvd) = 1 :=
+    finrank_span_singleton hne
+  have hsum := Submodule.finrank_quotient_add_finrank (constLine (p := p) (ℓ := ℓ) hdvd)
+  change Module.finrank (F p) (heartObj hdvd) + Module.finrank (F p) (constLine hdvd) =
+    Module.finrank (F p) (AugSub p ℓ) at hsum
   omega
 
-/-- Existence of a primitive `r`-th root of unity in an algebraically closed field `F`
-when `p ∣ r + 1` (so `(r : F) ≠ 0`). -/
-lemma exists_primitive_root_of_dvd (F : Type) [Field F] [IsAlgClosed F] [CharP F p]
-    (hdvd : p ∣ r + 1) : ∃ ζ : F, IsPrimitiveRoot ζ r := by
-  have hr_prime : r.Prime := Fact.out
-  have hp_prime : p.Prime := Fact.out
-  have hndvd : ¬ p ∣ r := by
-    intro hpr
-    have hd1 : p ∣ 1 := (Nat.dvd_add_right hpr).mp hdvd
-    exact hp_prime.not_dvd_one hd1
-  have hrF : (r : F) ≠ 0 := by
-    rwa [Ne, CharP.cast_eq_zero_iff F p r]
-  let P : Polynomial F := ∑ i ∈ Finset.range r, Polynomial.X ^ i
-  have hP_deg : 0 < P.natDegree := by
-    have hr2 : 2 ≤ r := hr_prime.two_le
-    have hcoeff : P.coeff (r - 1) = 1 := by
-      simp [P, Finset.mem_range, show r - 1 < r by omega]
-    have hge : r - 1 ≤ P.natDegree := Polynomial.le_natDegree_of_ne_zero (by rw [hcoeff]; exact one_ne_zero)
-    omega
-  obtain ⟨ζ, hζ⟩ := IsAlgClosed.exists_root P (Polynomial.natDegree_pos_iff_degree_pos.mp hP_deg).ne'
-  have hζ_sum : ∑ i ∈ Finset.range r, ζ ^ i = 0 := by
-    simpa [P, Polynomial.eval_finsetSum] using hζ
-  have hζ_ne1 : ζ ≠ 1 := by
+private lemma ell_cast_ne_zero (hdvd : p ∣ ℓ + 1) : (ℓ : F p) ≠ 0 := by
+  haveI : CharP (F p) p := charP_F p
+  intro h
+  have hd : p ∣ ℓ := (CharP.cast_eq_zero_iff (F p) p ℓ).mp h
+  have h1 : p ∣ 1 := (Nat.dvd_add_right hd).mp hdvd
+  exact Nat.not_dvd_of_pos_of_lt Nat.zero_lt_one (Fact.out : p.Prime).one_lt h1
+
+private lemma exists_prim_root (hdvd : p ∣ ℓ + 1) (hℓ3 : 3 ≤ ℓ) :
+    ∃ ζ : F p, ζ ≠ 1 ∧ ζ ^ ℓ = 1 ∧ ∑ i ∈ Finset.range ℓ, ζ ^ i = 0 := by
+  let poly : Polynomial (F p) := ∑ i ∈ Finset.range ℓ, Polynomial.X ^ i
+  have hdeg : poly.degree ≠ 0 := by
+    intro h0
+    have hnd0 : poly.natDegree = 0 :=
+      Polynomial.natDegree_eq_zero_iff_degree_le_zero.mpr (le_of_eq h0)
+    have hc1 : poly.coeff 1 = 0 :=
+      Polynomial.coeff_eq_zero_of_natDegree_lt (by omega)
+    have hc1' : poly.coeff 1 = 1 := by
+      simp only [poly, Polynomial.finset_sum_coeff, Polynomial.coeff_X_pow]
+      rw [Finset.sum_eq_single 1]
+      · simp
+      · intro i _ hi; simp [hi.symm]
+      · intro hnot; exact (hnot (Finset.mem_range.mpr (by omega))).elim
+    exact one_ne_zero (hc1'.symm.trans hc1)
+  obtain ⟨ζ, hζ⟩ := IsAlgClosed.exists_root poly hdeg
+  have hsum : ∑ i ∈ Finset.range ℓ, ζ ^ i = 0 := by
+    simpa [poly, Polynomial.IsRoot, Polynomial.eval_finset_sum] using hζ
+  have hne : ζ ≠ 1 := by
     intro h1
-    rw [h1] at hζ_sum
-    simp at hζ_sum
-    exact hrF hζ_sum
-  have hζ_pow : ζ ^ r = 1 := by
-    have hmul : (ζ - 1) * (∑ i ∈ Finset.range r, ζ ^ i) = ζ ^ r - 1 := by
-      simpa using mul_geom_sum ζ r
-    rw [hζ_sum, mul_zero] at hmul
-    exact sub_eq_zero.mp hmul.symm
-  refine ⟨ζ, ⟨hζ_pow, fun l hl => ?_⟩⟩
-  by_contra hnd
-  have heq1 : ζ = 1 := by
-    have ho : orderOf ζ ∣ r := orderOf_dvd_of_pow_eq_one hζ_pow
-    rcases hr_prime.eq_one_or_self_of_dvd _ ho with h1 | hr_o
-    · simpa [orderOf_eq_one_iff] using h1
-    · have hl_o : orderOf ζ ∣ l := orderOf_dvd_of_pow_eq_one hl
-      rw [hr_o] at hl_o
-      exact absurd hl_o hnd
-  exact hζ_ne1 heq1
+    rw [h1] at hsum
+    simp only [one_pow, Finset.sum_const, Finset.card_range, nsmul_eq_mul, mul_one] at hsum
+    exact ell_cast_ne_zero hdvd hsum
+  have hpow : ζ ^ ℓ = 1 := by
+    have hm : (ζ - 1) * ∑ i ∈ Finset.range ℓ, ζ ^ i = ζ ^ ℓ - 1 := by
+      have := geom_sum_mul ζ ℓ
+      linear_combination this
+    rw [hsum, mul_zero] at hm
+    exact sub_eq_zero.mp hm.symm
+  exact ⟨ζ, hne, hpow, hsum⟩
 
-/-- Orthogonality of geometric sums for a primitive `r`-th root of unity. -/
-lemma root_sum_eq_zero {F : Type} [Field F] {ζ : F} (hζ : IsPrimitiveRoot ζ r)
-    {a : ZMod r} (ha : a ≠ 0) :
-    (∑ x : ZMod r, ζ ^ (a * x).val) = 0 := by
-  have hr_prime : r.Prime := Fact.out
-  let e : ZMod r ≃ ZMod r := Equiv.mulLeft₀ a ha
-  have hsum_eq : (∑ x : ZMod r, ζ ^ (a * x).val) = ∑ y : ZMod r, ζ ^ y.val :=
-    Fintype.sum_equiv e (fun x => ζ ^ (a * x).val) (fun y => ζ ^ y.val) (fun x => rfl)
-  let eFin : ZMod r ≃ Fin r :=
-    { toFun := fun x => ⟨x.val, ZMod.val_lt x⟩
-      invFun := fun i => (i : ZMod r)
-      left_inv := fun x => ZMod.natCast_zmod_val x
-      right_inv := fun i => Fin.ext (ZMod.val_natCast_of_lt i.isLt) }
-  have hsum_range : (∑ y : ZMod r, ζ ^ y.val) = ∑ i ∈ Finset.range r, ζ ^ i := by
-    rw [← Fin.sum_univ_eq_sum_range]
-    exact Fintype.sum_equiv eFin (fun y : ZMod r => ζ ^ y.val) (fun i : Fin r => ζ ^ (i : ℕ))
-      (fun _ => rfl)
-  rw [hsum_eq, hsum_range]
-  have hζ1 : ζ ≠ 1 := hζ.ne_one hr_prime.one_lt
-  have h0 : (ζ - 1) * ∑ i ∈ Finset.range r, ζ ^ i = 0 := by
-    rw [mul_geom_sum, hζ.pow_eq_one, sub_self]
-  exact (mul_eq_zero.mp h0).resolve_left (sub_ne_zero.mpr hζ1)
+private lemma zmod_pow_add {ζ : F p} (hpow : ζ ^ ℓ = 1) (a b : ZMod ℓ) :
+    ζ ^ a.val * ζ ^ b.val = ζ ^ (a + b).val := by
+  rw [← pow_add, ZMod.val_add]
+  have hmod : ∀ n : ℕ, ζ ^ (n % ℓ) = ζ ^ n := by
+    intro n
+    conv_rhs => rw [← Nat.mod_add_div n ℓ]
+    rw [pow_add, pow_mul, hpow, one_pow, mul_one]
+  exact (hmod (a.val + b.val)).symm
 
-/-- `SimpleQuot p r F hdvd` is a simple `F[GL₂(ZMod r)]`-module when `F` is algebraically
-closed of characteristic `p` and `p ∣ r + 1`. -/
-lemma simpleQuot_isSimple (F : Type) [Field F] [IsAlgClosed F] [CharP F p]
-    (hdvd : p ∣ r + 1) :
-    IsSimpleModule F[Matrix.GeneralLinearGroup (Fin 2) (ZMod r)]
-      (Rep.ofDistribMulAction F (Matrix.GeneralLinearGroup (Fin 2) (ZMod r))
-        (SimpleQuot p r F hdvd)).ρ.asModule := by
-  have hr_prime : r.Prime := Fact.out
-  have hp_prime : p.Prime := Fact.out
-  let Vrep := Rep.ofDistribMulAction F (Matrix.GeneralLinearGroup (Fin 2) (ZMod r))
-    (SimpleQuot p r F hdvd)
-  have hndvd : ¬ p ∣ r := by
-    intro hpr
-    exact hp_prime.not_dvd_one ((Nat.dvd_add_right hpr).mp hdvd)
-  have hrF : (r : F) ≠ 0 := by
-    rwa [Ne, CharP.cast_eq_zero_iff F p r]
-  have hV_nontriv : Nontrivial (SimpleQuot p r F hdvd) := by
-    have hfin : 0 < Module.finrank F (SimpleQuot p r F hdvd) := by
-      rw [simpleQuot_finrank (p := p) F hdvd]
-      have := hr_prime.two_le
-      omega
-    exact Module.nontrivial_of_finrank_pos (R := F) hfin
-  have hMod_nontriv : Nontrivial Vrep.ρ.asModule := hV_nontriv
-  rw [isSimpleModule_iff]
-  refine ⟨fun N => ?_⟩
-  -- Pull back the `F[G]`-submodule `N` to a `G`-invariant `F`-submodule `M` of `augKer`
-  let S : Submodule F (SimpleQuot p r F hdvd) :=
-    { carrier := {x | Vrep.ρ.asModuleEquiv.symm x ∈ N}
-      zero_mem' := by
-        change Vrep.ρ.asModuleEquiv.symm 0 ∈ N
-        erw [map_zero]
-        exact N.zero_mem
-      add_mem' := fun hx hy => N.add_mem hx hy
-      smul_mem' := fun c x hx => by
-        change Vrep.ρ.asModuleEquiv.symm (c • x) ∈ N
-        erw [Representation.asModuleEquiv_symm_map_smul]
-        exact N.smul_mem _ hx }
-  have hS_G : ∀ (g : Matrix.GeneralLinearGroup (Fin 2) (ZMod r))
-      {x : SimpleQuot p r F hdvd}, x ∈ S → g • x ∈ S := by
-    intro g x hx
-    change Vrep.ρ.asModuleEquiv.symm (Vrep.ρ g x) ∈ N
-    erw [Representation.asModuleEquiv_symm_map_rho]
-    exact N.smul_mem _ hx
-  let M : Submodule F (augKer F r) := S.comap (constSub (p := p) F hdvd).mkQ
-  have hC_le_M : constSub (p := p) F hdvd ≤ M := by
-    intro x hx
-    change (constSub (p := p) F hdvd).mkQ x ∈ S
-    change Submodule.Quotient.mk x ∈ S
-    rw [(Submodule.Quotient.mk_eq_zero _).mpr hx]
-    exact S.zero_mem
-  have hM_G : ∀ (g : Matrix.GeneralLinearGroup (Fin 2) (ZMod r)) {x : augKer F r},
-      x ∈ M → g • x ∈ M := by
-    intro g x hx
-    change (constSub (p := p) F hdvd).mkQ (g • x) ∈ S
-    have hmk : (constSub (p := p) F hdvd).mkQ (g • x) =
-        g • (constSub (p := p) F hdvd).mkQ x := rfl
-    rw [hmk]
-    exact hS_G g hx
-  by_cases hMC : M = constSub (p := p) F hdvd
-  · left
-    ext y
-    simp only [Submodule.mem_bot]
-    constructor
-    · intro hy
-      have hxS : Vrep.ρ.asModuleEquiv y ∈ S := by
-        change Vrep.ρ.asModuleEquiv.symm (Vrep.ρ.asModuleEquiv y) ∈ N
-        simpa using hy
-      obtain ⟨x, hx⟩ := Submodule.Quotient.mk_surjective _ (Vrep.ρ.asModuleEquiv y)
-      have hxM : x ∈ M := by
-        change Submodule.Quotient.mk x ∈ S
-        rwa [hx]
-      rw [hMC] at hxM
-      have hz : Submodule.Quotient.mk x = (0 : SimpleQuot p r F hdvd) :=
-        (Submodule.Quotient.mk_eq_zero _).mpr hxM
-      exact Vrep.ρ.asModuleEquiv.injective (by rw [← hx, hz, map_zero]; rfl)
-    · rintro rfl
-      exact N.zero_mem
-  · right
-    -- `constSub < M ≤ ⊤`: use Fourier inversion on `ℙ¹ \ {∞}` to prove `M = ⊤`
-    have h_exists_g : ∃ g : augKer F r, g ∈ M ∧ g.1 (infPt r) = 0 ∧ g.1 ≠ 0 := by
-      have hnot : ¬ M ≤ constSub (p := p) F hdvd := fun h => hMC (le_antisymm h hC_le_M)
-      obtain ⟨f, hfM, hfC⟩ := SetLike.not_le_iff_exists.mp hnot
-      let c_inf : augKer F r := ⟨constFun F r, constFun_mem_augKer (p := p) F hdvd⟩
-      have hc_mem : f.1 (infPt r) • c_inf ∈ M :=
-        hC_le_M (Submodule.smul_mem _ _ (Submodule.subset_span rfl))
-      refine ⟨f - f.1 (infPt r) • c_inf, M.sub_mem hfM hc_mem, ?_, ?_⟩
-      · simp [c_inf, constFun]
-      · intro h0
-        apply hfC
-        have hsub : f = f.1 (infPt r) • c_inf := sub_eq_zero.mp (Subtype.ext h0)
-        rw [hsub]
-        exact Submodule.smul_mem _ _ (Submodule.subset_span rfl)
-    obtain ⟨g, hgM, hg_inf, hg_ne⟩ := h_exists_g
-    obtain ⟨ζ, hζ⟩ := exists_primitive_root_of_dvd (p := p) F hdvd
-    -- Note `ζ ^ (a + b).val = ζ ^ a.val * ζ ^ b.val` since `ζ ^ r = 1`
-    have hζ_zmod_add : ∀ a b : ZMod r, ζ ^ (a + b).val = ζ ^ a.val * ζ ^ b.val := by
-      intro a b
-      have hdiv : r * ((a.val + b.val) / r) + (a.val + b.val) % r = a.val + b.val :=
-        Nat.div_add_mod (a.val + b.val) r
-      calc ζ ^ (a + b).val = ζ ^ ((a.val + b.val) % r) := by rw [ZMod.val_add]
-        _ = (ζ ^ r) ^ ((a.val + b.val) / r) * ζ ^ ((a.val + b.val) % r) := by
-            rw [hζ.pow_eq_one, one_pow, one_mul]
-        _ = ζ ^ (r * ((a.val + b.val) / r) + (a.val + b.val) % r) := by
-            rw [pow_add, pow_mul]
-        _ = ζ ^ (a.val + b.val) := by rw [hdiv]
-        _ = ζ ^ a.val * ζ ^ b.val := pow_add _ _ _
-    have hζ_zmod_neg : ∀ a : ZMod r, ζ ^ (-a).val = (ζ ^ a.val)⁻¹ := by
-      intro a
-      apply eq_inv_of_mul_eq_one_left
-      rw [← hζ_zmod_add, neg_add_cancel, ZMod.val_zero, pow_zero]
-    -- Define the Fourier mode `e_a` in `augKer F r` for `a ≠ 0`
-    let eMode : ∀ a : ZMod r, a ≠ 0 → augKer F r := fun a ha =>
-      ⟨fun q => match p1Equiv r q with | none => 0 | some x => ζ ^ (a * x).val, by
-        change augMap F r _ = 0
-        dsimp [augMap]
-        rw [p1_sum_split]
-        simp only [infPt, affPt, Equiv.apply_symm_apply, zero_add]
-        exact root_sum_eq_zero hζ ha⟩
-    -- Project `g` onto some nonzero Fourier mode `eMode a ha`
-    have h_mode_exists : ∃ (a : ZMod r) (ha : a ≠ 0), eMode a ha ∈ M := by
-      let coeff : ZMod r → F := fun a => ∑ y : ZMod r, ζ ^ ((-a * y).val) * g.1 (affPt r y)
-      have hc0 : coeff 0 = 0 := by
-        have hsum := g.2
-        change augMap F r g.1 = 0 at hsum
-        dsimp [augMap] at hsum
-        rw [p1_sum_split, hg_inf, zero_add] at hsum
-        simpa [coeff] using hsum
-      have h_fourier_g : ∀ x : ZMod r,
-          ∑ a : ZMod r, coeff a * ζ ^ (a * x).val = (r : F) * g.1 (affPt r x) := by
-        intro x
-        simp only [coeff, Finset.sum_mul]
-        rw [Finset.sum_comm]
-        have hterm : ∀ y : ZMod r,
-            (∑ a : ZMod r, ζ ^ (-a * y).val * g.1 (affPt r y) * ζ ^ (a * x).val) =
-              if y = x then (r : F) * g.1 (affPt r x) else 0 := by
-          intro y
-          have h1 : ∀ a : ZMod r,
-              ζ ^ (-a * y).val * g.1 (affPt r y) * ζ ^ (a * x).val =
-                g.1 (affPt r y) * ζ ^ (a * (x - y)).val := by
-            intro a
-            rw [mul_right_comm, mul_comm (ζ ^ (-a * y).val * ζ ^ (a * x).val), ← hζ_zmod_add]
-            congr 2
-            ring
-          simp_rw [h1, ← Finset.mul_sum]
-          by_cases hyx : y = x
-          · subst hyx
-            simp [sub_self, ZMod.card, mul_comm]
-          · have hxy0 : x - y ≠ 0 := sub_ne_zero.mpr (Ne.symm hyx)
-            have hsum0 : (∑ a : ZMod r, ζ ^ (a * (x - y)).val) = 0 := by
-              have := root_sum_eq_zero hζ hxy0
-              simpa [mul_comm] using this
-            simp [hyx, hsum0]
-        simp_rw [hterm]
-        simp
-      have hcoeff_ne : ∃ a : ZMod r, a ≠ 0 ∧ coeff a ≠ 0 := by
-        by_contra h_all0
-        push Not at h_all0
-        apply hg_ne
-        ext q
-        rcases p1_cases r q with rfl | ⟨x, rfl⟩
-        · exact hg_inf
-        · have hsum0 : ∑ a : ZMod r, coeff a * ζ ^ (a * x).val = 0 := by
-            refine Finset.sum_eq_zero fun a _ => ?_
-            by_cases ha : a = 0
-            · subst ha; simp [hc0]
-            · simp [h_all0 a ha]
-          rw [h_fourier_g x] at hsum0
-          exact (mul_eq_zero.mp hsum0).resolve_left hrF
-      obtain ⟨a, ha0, hca_ne⟩ := hcoeff_ne
-      let Pa_g : augKer F r := ∑ b : ZMod r, ζ ^ (a * b).val • (uMat r b • g)
-      have hPa_mem : Pa_g ∈ M := M.sum_mem fun b _ => M.smul_mem _ (hM_G (uMat r b) hgM)
-      have hPa_eq : Pa_g = coeff a • eMode a ha0 := by
-        ext q
-        simp only [Pa_g, AddSubmonoidClass.coe_finsetSum, SetLike.val_smul, Finset.sum_apply,
-          Pi.smul_apply, smul_eq_mul]
-        rcases p1_cases r q with rfl | ⟨x, rfl⟩
-        · have hq0 : ∀ b : ZMod r, (uMat r b • g).1 (infPt r) = 0 := fun b => by
-            change g.1 ((uMat r b)⁻¹ • infPt r) = 0
-            rw [uMat_inv_smul_inf]
-            exact hg_inf
-          simp_rw [hq0, mul_zero, Finset.sum_const_zero]
-          simp [eMode, infPt]
-        · have hterm : ∀ b : ZMod r,
-              ζ ^ (a * b).val * (uMat r b • g).1 (affPt r x) =
-                ζ ^ (a * b).val * g.1 (affPt r (x - b)) := fun b => by
+private lemma zmod_sum_char {ζ : F p} (hsum : ∑ i ∈ Finset.range ℓ, ζ ^ i = 0)
+    (k : ZMod ℓ) :
+    ∑ b : ZMod ℓ, ζ ^ (k * b).val = if k = 0 then (ℓ : F p) else 0 := by
+  by_cases hk : k = 0
+  · subst hk
+    simp [ZMod.card]
+  · simp only [hk, ↓reduceIte]
+    have hbij : Function.Bijective (fun b : ZMod ℓ => k * b) :=
+      (mulLeft_bijective₀ k hk)
+    let e : ZMod ℓ ≃ ZMod ℓ := Equiv.ofBijective _ hbij
+    change ∑ b : ZMod ℓ, ζ ^ (e b).val = 0
+    rw [Equiv.sum_comp e (fun x : ZMod ℓ => ζ ^ x.val)]
+    have hfin : ∑ x : ZMod ℓ, ζ ^ x.val = ∑ i ∈ Finset.range ℓ, ζ ^ i := by
+      rw [← Fin.sum_univ_eq_sum_range (fun i => ζ ^ i) ℓ]
+      let e2 : Fin ℓ ≃ ZMod ℓ := (ZMod.finEquiv ℓ).toEquiv
+      rw [← Equiv.sum_comp e2]
+      refine Finset.sum_congr rfl fun i _ => ?_
+      have hval : (e2 i).val = i.val := by
+        change (ZMod.finEquiv ℓ i).val = i.val
+        cases ℓ with
+        | zero => exact (NeZero.ne 0 rfl).elim
+        | succ m => rfl
+      rw [hval]
+    rw [hfin, hsum]
+
+private lemma p1Act_transvectionUpper_inv (b : ZMod ℓ) (x : ZMod ℓ) :
+    p1Act (transvectionUpper b)⁻¹ (some x) = some (x - b) := by
+  have hinv : (transvectionUpper b)⁻¹.val = !![1, -b; 0, 1] := rfl
+  simp [p1Act, hinv, sub_eq_add_neg]
+
+private lemma p1Act_scaleMat_inv (a : (ZMod ℓ)ˣ) (x : ZMod ℓ) :
+    p1Act (scaleMat a)⁻¹ (some x) = some ((a⁻¹ : (ZMod ℓ)ˣ) * x) := by
+  change (if (0 : ZMod ℓ) * x + 1 = 0 then none
+    else some ((((a⁻¹ : (ZMod ℓ)ˣ) : ZMod ℓ) * x + 0) / ((0 : ZMod ℓ) * x + 1))) = _
+  rw [zero_mul, zero_add, add_zero, div_one, if_neg one_ne_zero]
+
+private lemma isSimpleModule_heartObj (hdvd : p ∣ ℓ + 1) (hℓ3 : 3 ≤ ℓ) :
+    IsSimpleModule (F p)[GL2 ℓ] (heartObj (p := p) (ℓ := ℓ) hdvd).ρ.asModule := by
+  obtain ⟨ζ, _, hpow, hsum⟩ := exists_prim_root (p := p) (ℓ := ℓ) hdvd hℓ3
+  have hℓne : (ℓ : F p) ≠ 0 := ell_cast_ne_zero hdvd
+  let χ : ZMod ℓ → AugSub p ℓ := fun k => uEquiv.symm (fun x => ζ ^ (k * x).val)
+  let bχ : ZMod ℓ → HeartMod p ℓ hdvd := fun k => Submodule.Quotient.mk (χ k)
+  have hχ0 : χ 0 = constVecU hdvd := by
+    apply uEquiv.injective
+    ext x
+    simp [χ, uEquiv, constVecU, constVec]
+  have hbχ0 : bχ 0 = 0 := by
+    change Submodule.Quotient.mk (χ 0) = 0
+    rw [hχ0, Submodule.Quotient.mk_eq_zero]
+    exact Submodule.subset_span (Set.mem_singleton _)
+  have hFourier : ∀ v : HeartMod p ℓ hdvd, ∃ c : ZMod ℓ → F p,
+      v = ∑ k ∈ Finset.univ.erase (0 : ZMod ℓ), c k • bχ k := by
+    intro v
+    obtain ⟨u, rfl⟩ := Submodule.Quotient.mk_surjective (constLine hdvd) v
+    let c : ZMod ℓ → F p := fun k =>
+      (ℓ : F p)⁻¹ * ∑ y : ZMod ℓ, uEquiv u y * ζ ^ ((-k) * y).val
+    refine ⟨c, ?_⟩
+    have hu : u = ∑ k : ZMod ℓ, c k • χ k := by
+      apply uEquiv.injective
+      ext x
+      simp only [map_sum, map_smul, Finset.sum_apply, Pi.smul_apply, smul_eq_mul,
+        χ, LinearEquiv.apply_symm_apply, c]
+      calc uEquiv u x
+          = (ℓ : F p)⁻¹ * (uEquiv u x * (ℓ : F p)) := by field_simp [hℓne]
+        _ = (ℓ : F p)⁻¹ * ∑ y : ZMod ℓ, uEquiv u y *
+              (if x - y = 0 then (ℓ : F p) else 0) := by
             congr 1
-            change g.1 ((uMat r b)⁻¹ • affPt r x) = _
-            rw [uMat_inv_smul_aff]
-          simp_rw [hterm]
-          let sub_x : ZMod r ≃ ZMod r := Equiv.subLeft x
-          have hsum_x : (∑ b : ZMod r, ζ ^ (a * b).val * g.1 (affPt r (x - b))) =
-              ∑ y : ZMod r, ζ ^ (a * (x - y)).val * g.1 (affPt r y) :=
-            Fintype.sum_equiv sub_x _ _ (fun b => by simp [sub_x])
-          rw [hsum_x]
-          simp only [eMode, affPt, Equiv.apply_symm_apply, coeff, Finset.sum_mul]
-          refine Finset.sum_congr rfl fun y _ => ?_
-          rw [mul_assoc, mul_comm (g.1 _), ← mul_assoc]
-          congr 1
-          rw [← hζ_zmod_add]
-          congr 2
-          ring
-      refine ⟨a, ha0, ?_⟩
-      rw [hPa_eq] at hPa_mem
-      have := M.smul_mem (coeff a)⁻¹ hPa_mem
-      simpa [hca_ne] using this
-    -- All nonzero Fourier modes lie in `M` by `tMat` transitivity
-    obtain ⟨a₀, ha₀, he₀⟩ := h_mode_exists
-    have h_all_modes : ∀ (b : ZMod r) (hb : b ≠ 0), eMode b hb ∈ M := by
-      intro b hb
-      let c : (ZMod r)ˣ := Units.mk0 (a₀ * b⁻¹) (mul_ne_zero ha₀ (inv_ne_zero hb))
-      have htc := hM_G (tMat r c) he₀
-      have h_eq : tMat r c • eMode a₀ ha₀ = eMode b hb := by
-        ext q
-        rcases p1_cases r q with rfl | ⟨x, rfl⟩
-        · change (eMode a₀ ha₀).1 ((tMat r c)⁻¹ • infPt r) = (eMode b hb).1 (infPt r)
-          rw [tMat_inv_smul_inf]
-          simp [eMode, infPt]
-        · change (eMode a₀ ha₀).1 ((tMat r c)⁻¹ • affPt r x) = (eMode b hb).1 (affPt r x)
-          rw [tMat_inv_smul_aff]
-          simp only [eMode, affPt, Equiv.apply_symm_apply]
-          congr 2
-          have hcb : (c⁻¹ : ZMod r) = a₀⁻¹ * b := by
-            have hc_val : (c : ZMod r) = a₀ * b⁻¹ := rfl
-            rw [hc_val]
-            field_simp [ha₀, hb]
-          rw [← mul_assoc, mul_comm a₀ (c⁻¹ : ZMod r), hcb]
-          field_simp [ha₀]
-      rwa [h_eq] at htc
-    -- Every `h ∈ augKer F r` is in `M` by subtracting `(h infPt) • constFun` and Fourier inversion
-    have hM_top : M = ⊤ := by
-      rw [eq_top_iff]
-      intro h _
-      let c_inf : augKer F r := ⟨constFun F r, constFun_mem_augKer (p := p) F hdvd⟩
-      have hc_mem : h.1 (infPt r) • c_inf ∈ M :=
-        hC_le_M (Submodule.smul_mem _ _ (Submodule.subset_span rfl))
-      let h' : augKer F r := h - h.1 (infPt r) • c_inf
-      have hh'_inf : h'.1 (infPt r) = 0 := by simp [h', c_inf, constFun]
-      let coeff_h : ZMod r → F := fun b => ∑ y : ZMod r, ζ ^ ((-b * y).val) * h'.1 (affPt r y)
-      have hc0_h : coeff_h 0 = 0 := by
-        have hsum := h'.2
-        change augMap F r h'.1 = 0 at hsum
-        dsimp [augMap] at hsum
-        rw [p1_sum_split, hh'_inf, zero_add] at hsum
-        simpa [coeff_h] using hsum
-      have hh'_eq : h' = (r : F)⁻¹ •
-          ∑ b ∈ Finset.univ.erase (0 : ZMod r),
-            coeff_h b • (if hb : b = 0 then 0 else eMode b hb) := by
-        ext q
-        simp only [SetLike.val_smul, AddSubmonoidClass.coe_finsetSum, Finset.sum_apply,
-          Pi.smul_apply, smul_eq_mul]
-        rcases p1_cases r q with rfl | ⟨x, rfl⟩
-        · rw [hh'_inf]
-          have h0 : ∀ b ∈ Finset.univ.erase (0 : ZMod r),
-              coeff_h b * (if hb : b = 0 then (0 : augKer F r) else eMode b hb).1 (infPt r) = 0 := by
-            intro b hb
-            have hbne : b ≠ 0 := (Finset.mem_erase.mp hb).1
-            simp [hbne, eMode, infPt]
-          simp [Finset.sum_eq_zero h0]
-        · have hsum_erase : (∑ b ∈ Finset.univ.erase (0 : ZMod r),
-              coeff_h b * (if hb : b = 0 then (0 : augKer F r) else eMode b hb).1 (affPt r x)) =
-              ∑ b : ZMod r, coeff_h b * ζ ^ (b * x).val := by
-            rw [← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ (0 : ZMod r))]
-            rw [hc0_h, zero_mul, zero_add]
-            refine Finset.sum_congr rfl fun b hb => ?_
-            have hbne : b ≠ 0 := (Finset.mem_erase.mp hb).1
-            simp [hbne, eMode, affPt]
-          rw [hsum_erase]
-          have h_fourier_h : ∑ b : ZMod r, coeff_h b * ζ ^ (b * x).val = (r : F) * h'.1 (affPt r x) := by
-            simp only [coeff_h, Finset.sum_mul]
-            rw [Finset.sum_comm]
-            have hterm : ∀ y : ZMod r,
-                (∑ b : ZMod r, ζ ^ (-b * y).val * h'.1 (affPt r y) * ζ ^ (b * x).val) =
-                  if y = x then (r : F) * h'.1 (affPt r x) else 0 := by
-              intro y
-              have h1 : ∀ b : ZMod r,
-                  ζ ^ (-b * y).val * h'.1 (affPt r y) * ζ ^ (b * x).val =
-                    h'.1 (affPt r y) * ζ ^ (b * (x - y)).val := by
-                intro b
-                rw [mul_right_comm, mul_comm (ζ ^ (-b * y).val * ζ ^ (b * x).val), ← hζ_zmod_add]
-                congr 2
-                ring
-              simp_rw [h1, ← Finset.mul_sum]
-              by_cases hyx : y = x
-              · subst hyx; simp [sub_self, ZMod.card, mul_comm]
-              · have hxy0 : x - y ≠ 0 := sub_ne_zero.mpr (Ne.symm hyx)
-                have hsum0 : (∑ b : ZMod r, ζ ^ (b * (x - y)).val) = 0 := by
-                  simpa [mul_comm] using root_sum_eq_zero hζ hxy0
-                simp [hyx, hsum0]
-            simp_rw [hterm]
-            simp
-          rw [h_fourier_h, inv_mul_cancel_left₀ hrF]
-      have hh'_mem : h' ∈ M := by
-        rw [hh'_eq]
-        refine M.smul_mem _ (M.sum_mem fun b hb => M.smul_mem _ ?_)
-        have hbne : b ≠ 0 := (Finset.mem_erase.mp hb).1
-        simp [hbne, h_all_modes b hbne]
-      have h_eq : h = h' + h.1 (infPt r) • c_inf := by simp [h']
-      rw [h_eq]
-      exact M.add_mem hh'_mem hc_mem
-    -- Finally, `M = ⊤` implies `S = ⊤` implies `N = ⊤`
-    ext y
-    simp only [Submodule.mem_top, iff_true]
-    obtain ⟨x, hx⟩ := Submodule.Quotient.mk_surjective _ (Vrep.ρ.asModuleEquiv y)
-    have hxM : x ∈ M := hM_top ▸ Submodule.mem_top
-    have hxS : Vrep.ρ.asModuleEquiv y ∈ S := by
-      change Submodule.Quotient.mk x ∈ S at hxM
-      rwa [hx] at hxM
-    change Vrep.ρ.asModuleEquiv.symm (Vrep.ρ.asModuleEquiv y) ∈ N at hxS
-    simpa using hxS
-
-/-- `H¹(GL₂(ZMod r), SimpleQuot p r F hdvd)` is nontrivial for `r > 5` with `p ∣ r + 1`. -/
-lemma simpleQuot_H1_nontrivial (F : Type) [Field F] [CharP F p] (hr5 : 5 < r)
-    (hdvd : p ∣ r + 1) :
-    Nontrivial (groupCohomology.H1
-      (Rep.ofDistribMulAction F (Matrix.GeneralLinearGroup (Fin 2) (ZMod r))
-        (SimpleQuot p r F hdvd))) := by
-  classical
-  have hr_prime : r.Prime := Fact.out
-  have hp_prime : p.Prime := Fact.out
-  have hndvd : ¬ p ∣ r := by
-    intro hpr
-    exact hp_prime.not_dvd_one ((Nat.dvd_add_right hpr).mp hdvd)
-  let Vrep := Rep.ofDistribMulAction F (Matrix.GeneralLinearGroup (Fin 2) (ZMod r))
-    (SimpleQuot p r F hdvd)
-  let f₀ : PermFun F r := Pi.single (infPt r) 1
-  let c₀ : Matrix.GeneralLinearGroup (Fin 2) (ZMod r) → augKer F r := fun g =>
-    ⟨g • f₀ - f₀, by
-      change augMap F r (g • f₀ - f₀) = 0
-      rw [map_sub, augMap_smul, sub_self]⟩
-  let c : Matrix.GeneralLinearGroup (Fin 2) (ZMod r) → SimpleQuot p r F hdvd :=
-    fun g => (constSub (p := p) F hdvd).mkQ (c₀ g)
-  have hc_coc : groupCohomology.IsCocycle₁ c := by
-    intro g h
-    change (constSub (p := p) F hdvd).mkQ (c₀ (g * h)) =
-      (constSub (p := p) F hdvd).mkQ (g • c₀ h) + (constSub (p := p) F hdvd).mkQ (c₀ g)
-    rw [← map_add]
+            rw [Finset.sum_eq_single x]
+            · simp
+            · intro y _ hy
+              have hxy : x - y ≠ 0 := sub_ne_zero.mpr hy.symm
+              simp [hxy]
+            · intro hx; exact (hx (Finset.mem_univ x)).elim
+        _ = (ℓ : F p)⁻¹ * ∑ y : ZMod ℓ, uEquiv u y *
+              ∑ k : ZMod ℓ, ζ ^ ((x - y) * k).val := by
+            congr 1
+            refine Finset.sum_congr rfl fun y _ => ?_
+            rw [zmod_sum_char hsum (x - y)]
+        _ = ∑ k : ZMod ℓ, ((ℓ : F p)⁻¹ * ∑ y : ZMod ℓ, uEquiv u y * ζ ^ ((-k) * y).val) *
+              ζ ^ (k * x).val := by
+            rw [Finset.mul_sum]
+            trans ∑ y : ZMod ℓ, ∑ k : ZMod ℓ,
+                (ℓ : F p)⁻¹ * (uEquiv u y * ζ ^ ((x - y) * k).val)
+            · refine Finset.sum_congr rfl fun y _ => ?_
+              rw [Finset.mul_sum, Finset.mul_sum]
+            · rw [Finset.sum_comm]
+              refine Finset.sum_congr rfl fun k _ => ?_
+              rw [Finset.mul_sum, Finset.sum_mul]
+              refine Finset.sum_congr rfl fun y _ => ?_
+              have hmul : ζ ^ ((-k) * y).val * ζ ^ (k * x).val = ζ ^ ((x - y) * k).val := by
+                rw [zmod_pow_add hpow]
+                have heq : (-k) * y + k * x = (x - y) * k := by ring
+                rw [heq]
+              calc (ℓ : F p)⁻¹ * (uEquiv u y * ζ ^ ((x - y) * k).val)
+                  = (ℓ : F p)⁻¹ * (uEquiv u y * (ζ ^ ((-k) * y).val * ζ ^ (k * x).val)) := by
+                    rw [hmul]
+                _ = (ℓ : F p)⁻¹ * (uEquiv u y * ζ ^ ((-k) * y).val) * ζ ^ (k * x).val := by
+                    ring
+    change (constLine hdvd).mkQ u = _
+    conv_lhs => rw [hu]
+    rw [map_sum, ← Finset.add_sum_erase _ _ (Finset.mem_univ (0 : ZMod ℓ)), map_smul]
+    change c 0 • bχ 0 + _ = _
+    rw [hbχ0, smul_zero, zero_add]
+    rfl
+  have hTrans : ∀ (b k : ZMod ℓ),
+      vAct hdvd (transvectionUpper b) (bχ k) = ζ ^ (-(k * b)).val • bχ k := by
+    intro b k
+    change Submodule.Quotient.mk (uAct (transvectionUpper b) (χ k)) =
+      Submodule.Quotient.mk (ζ ^ (-(k * b)).val • χ k)
     congr 1
-    ext q
-    change ((g * h) • f₀) q - f₀ q = (g • (h • f₀ - f₀)) q + ((g • f₀) q - f₀ q)
-    rw [mul_smul, smul_sub]
-    dsimp
+    apply uEquiv.injective
+    ext x
+    simp only [map_smul, Pi.smul_apply, smul_eq_mul, χ, LinearEquiv.apply_symm_apply]
+    change (χ k).1 (p1Act (transvectionUpper b)⁻¹ (some x)) = _
+    rw [p1Act_transvectionUpper_inv]
+    change uEquiv (χ k) (x - b) = _
+    simp only [χ, LinearEquiv.apply_symm_apply]
+    rw [zmod_pow_add hpow]
+    congr 2
     ring
-  let c_coc := groupCohomology.cocyclesOfIsCocycle₁ (k := F) hc_coc
-  have hnot_cob : ¬ groupCohomology.IsCoboundary₁ c := by
-    rintro ⟨vq, hvq⟩
-    obtain ⟨w, rfl⟩ := Submodule.Quotient.mk_surjective _ vq
-    let f : PermFun F r := f₀ - w.1
-    have haug_f : augMap F r f = 1 := by
-      have hw : augMap F r w.1 = 0 := w.2
-      have hf0 : augMap F r f₀ = 1 := by
-        dsimp [augMap, f₀]
-        simp
-      rw [map_sub, hf0, hw, sub_zero]
-    have h_const_diff : ∀ g : Matrix.GeneralLinearGroup (Fin 2) (ZMod r),
-        ∃ lam : F, g • f - f = lam • constFun F r := by
+  have hScale : ∀ (a : (ZMod ℓ)ˣ) (k : ZMod ℓ),
+      vAct hdvd (scaleMat a) (bχ k) = bχ (k * (a⁻¹ : (ZMod ℓ)ˣ)) := by
+    intro a k
+    change Submodule.Quotient.mk (uAct (scaleMat a) (χ k)) =
+      Submodule.Quotient.mk (χ (k * (a⁻¹ : (ZMod ℓ)ˣ)))
+    congr 1
+    apply uEquiv.injective
+    ext x
+    simp only [χ, LinearEquiv.apply_symm_apply]
+    change (χ k).1 (p1Act (scaleMat a)⁻¹ (some x)) = _
+    rw [p1Act_scaleMat_inv]
+    change uEquiv (χ k) ((a⁻¹ : (ZMod ℓ)ˣ) * x) = _
+    simp only [χ, LinearEquiv.apply_symm_apply]
+    congr 2
+    ring
+  have hNontrivV : Nontrivial (heartObj (p := p) (ℓ := ℓ) hdvd) := by
+    have hfr : 0 < Module.finrank (F p) (heartObj (p := p) (ℓ := ℓ) hdvd) := by
+      rw [finrank_heartObj hdvd]; omega
+    exact Module.nontrivial_of_finrank_pos hfr
+  haveI : Nontrivial (Submodule (F p)[GL2 ℓ] (heartObj (p := p) (ℓ := ℓ) hdvd).ρ.asModule) := by
+    refine ⟨⟨⊥, ⊤, ?_⟩⟩
+    intro h
+    obtain ⟨x, hx⟩ := exists_ne (0 : heartObj (p := p) (ℓ := ℓ) hdvd)
+    have hmem : (heartObj (p := p) (ℓ := ℓ) hdvd).ρ.asModuleEquiv.symm x ∈
+        (⊤ : Submodule (F p)[GL2 ℓ] (heartObj (p := p) (ℓ := ℓ) hdvd).ρ.asModule) := trivial
+    rw [← h, Submodule.mem_bot] at hmem
+    exact hx ((heartObj (p := p) (ℓ := ℓ) hdvd).ρ.asModuleEquiv.symm.injective (by simpa using hmem))
+  suffices IsSimpleOrder (Submodule (F p)[GL2 ℓ] (heartObj (p := p) (ℓ := ℓ) hdvd).ρ.asModule) from
+    ⟨⟩
+  refine ⟨fun W => ?_⟩
+  by_cases hW : W = ⊥
+  · left; exact hW
+  · right
+    have hex : ∃ w : HeartMod p ℓ hdvd, w ≠ 0 ∧
+        (heartObj (p := p) (ℓ := ℓ) hdvd).ρ.asModuleEquiv.symm w ∈ W := by
+      by_contra h
+      push_neg at h
+      apply hW
+      ext x
+      simp only [Submodule.mem_bot]
+      constructor
+      · intro hx
+        by_contra hx0
+        have h1 : (heartObj (p := p) (ℓ := ℓ) hdvd).ρ.asModuleEquiv x ≠ 0 := by
+          intro hz
+          exact hx0 ((heartObj (p := p) (ℓ := ℓ) hdvd).ρ.asModuleEquiv.injective
+            (hz.trans (map_zero _).symm))
+        have hx' : (heartObj (p := p) (ℓ := ℓ) hdvd).ρ.asModuleEquiv.symm
+            ((heartObj (p := p) (ℓ := ℓ) hdvd).ρ.asModuleEquiv x) ∈ W := by
+          simpa using hx
+        exact h ((heartObj (p := p) (ℓ := ℓ) hdvd).ρ.asModuleEquiv x) h1 hx'
+      · rintro rfl; exact W.zero_mem
+    obtain ⟨w, hw0, hwW⟩ := hex
+    obtain ⟨c, hwc⟩ := hFourier w
+    have hk0 : ∃ k₀ ∈ Finset.univ.erase (0 : ZMod ℓ), c k₀ ≠ 0 := by
+      by_contra h
+      push_neg at h
+      apply hw0
+      rw [hwc]
+      exact Finset.sum_eq_zero fun k hk => by rw [h k hk, zero_smul]
+    obtain ⟨k₀, hk₀_mem, hck₀⟩ := hk0
+    have hk₀_ne : k₀ ≠ 0 := Finset.ne_of_mem_erase hk₀_mem
+    have hW_smul : ∀ (r : F p) (v : HeartMod p ℓ hdvd),
+        (heartObj (p := p) (ℓ := ℓ) hdvd).ρ.asModuleEquiv.symm v ∈ W →
+        (heartObj (p := p) (ℓ := ℓ) hdvd).ρ.asModuleEquiv.symm (r • v) ∈ W := by
+      intro r v hv
+      rw [Representation.asModuleEquiv_symm_map_smul]
+      exact W.smul_mem _ hv
+    have hW_act : ∀ (g : GL2 ℓ) (v : HeartMod p ℓ hdvd),
+        (heartObj (p := p) (ℓ := ℓ) hdvd).ρ.asModuleEquiv.symm v ∈ W →
+        (heartObj (p := p) (ℓ := ℓ) hdvd).ρ.asModuleEquiv.symm (vAct hdvd g v) ∈ W := by
+      intro g v hv
+      have h1 := W.smul_mem (MonoidAlgebra.of (F p) (GL2 ℓ) g) hv
+      rw [← Representation.asModuleEquiv_symm_map_rho] at h1
+      exact h1
+    have hproj_mem : (heartObj (p := p) (ℓ := ℓ) hdvd).ρ.asModuleEquiv.symm
+        (∑ b : ZMod ℓ, ζ ^ (k₀ * b).val • vAct hdvd (transvectionUpper b) w) ∈ W := by
+      rw [map_sum]
+      exact W.sum_mem fun b _ => hW_smul _ _ (hW_act _ _ hwW)
+    have hproj_eq : ∑ b : ZMod ℓ, ζ ^ (k₀ * b).val • vAct hdvd (transvectionUpper b) w =
+        (c k₀ * (ℓ : F p)) • bχ k₀ := by
+      rw [hwc]
+      simp_rw [map_sum, map_smul, hTrans, Finset.smul_sum, smul_smul]
+      rw [Finset.sum_comm]
+      rw [Finset.sum_eq_single k₀]
+      · rw [← Finset.sum_smul]
+        congr 1
+        have h1 : ∀ b : ZMod ℓ, ζ ^ (k₀ * b).val * (c k₀ * ζ ^ (-(k₀ * b)).val) = c k₀ := by
+          intro b
+          calc ζ ^ (k₀ * b).val * (c k₀ * ζ ^ (-(k₀ * b)).val)
+              = c k₀ * (ζ ^ (k₀ * b).val * ζ ^ (-(k₀ * b)).val) := by ring
+            _ = c k₀ * ζ ^ ((k₀ * b) + -(k₀ * b)).val := by rw [zmod_pow_add hpow]
+            _ = c k₀ := by simp
+        simp_rw [h1]
+        simp [ZMod.card, mul_comm]
+      · intro k hk hkne
+        rw [← Finset.sum_smul]
+        have hzero : ∑ b : ZMod ℓ, ζ ^ (k₀ * b).val * (c k * ζ ^ (-(k * b)).val) = 0 := by
+          have h1 : ∀ b : ZMod ℓ,
+              ζ ^ (k₀ * b).val * (c k * ζ ^ (-(k * b)).val) =
+              c k * ζ ^ ((k₀ - k) * b).val := by
+            intro b
+            calc ζ ^ (k₀ * b).val * (c k * ζ ^ (-(k * b)).val)
+                = c k * (ζ ^ (k₀ * b).val * ζ ^ (-(k * b)).val) := by ring
+              _ = c k * ζ ^ ((k₀ * b) + -(k * b)).val := by rw [zmod_pow_add hpow]
+              _ = c k * ζ ^ ((k₀ - k) * b).val := by
+                have heq : k₀ * b + -(k * b) = (k₀ - k) * b := by ring
+                rw [heq]
+          simp_rw [h1, ← Finset.mul_sum, zmod_sum_char hsum (k₀ - k)]
+          have hsub : k₀ - k ≠ 0 := sub_ne_zero.mpr hkne.symm
+          simp [hsub]
+        rw [hzero, zero_smul]
+      · intro hnot; exact (hnot hk₀_mem).elim
+    have hbχk₀ : (heartObj (p := p) (ℓ := ℓ) hdvd).ρ.asModuleEquiv.symm (bχ k₀) ∈ W := by
+      have hproj_mem' : (heartObj (p := p) (ℓ := ℓ) hdvd).ρ.asModuleEquiv.symm
+          ((c k₀ * (ℓ : F p)) • bχ k₀) ∈ W := by
+        have heq : (∑ b : ZMod ℓ, ζ ^ (k₀ * b).val • vAct hdvd (transvectionUpper b) w :
+            heartObj (p := p) (ℓ := ℓ) hdvd) = (c k₀ * (ℓ : F p)) • bχ k₀ := hproj_eq
+        rwa [heq] at hproj_mem
+      have hne : c k₀ * (ℓ : F p) ≠ 0 := mul_ne_zero hck₀ hℓne
+      have := hW_smul (c k₀ * (ℓ : F p))⁻¹ _ hproj_mem'
+      rwa [smul_smul, inv_mul_cancel₀ hne, one_smul] at this
+    have hall : ∀ k ∈ Finset.univ.erase (0 : ZMod ℓ),
+        (heartObj (p := p) (ℓ := ℓ) hdvd).ρ.asModuleEquiv.symm (bχ k) ∈ W := by
+      intro k hk
+      have hkne : k ≠ 0 := Finset.ne_of_mem_erase hk
+      let a : (ZMod ℓ)ˣ := Units.mk0 (k₀ * k⁻¹) (mul_ne_zero hk₀_ne (inv_ne_zero hkne))
+      have hact := hW_act (scaleMat a) (bχ k₀) hbχk₀
+      rw [hScale a k₀] at hact
+      have ha : k₀ * (a⁻¹ : (ZMod ℓ)ˣ) = k := by
+        have hval : ((a⁻¹ : (ZMod ℓ)ˣ) : ZMod ℓ) = (k₀ * k⁻¹)⁻¹ := by
+          simp [a]
+        rw [hval, mul_inv, inv_inv]
+        field_simp [hk₀_ne]
+      rwa [ha] at hact
+    rw [eq_top_iff]
+    intro x _
+    obtain ⟨d, hd⟩ := hFourier ((heartObj (p := p) (ℓ := ℓ) hdvd).ρ.asModuleEquiv x)
+    have hmem : ∑ k ∈ Finset.univ.erase (0 : ZMod ℓ),
+        (heartObj (p := p) (ℓ := ℓ) hdvd).ρ.asModuleEquiv.symm (d k • bχ k) ∈ W :=
+      W.sum_mem fun k hk => hW_smul (d k) (bχ k) (hall k hk)
+    have hx : x = ∑ k ∈ Finset.univ.erase (0 : ZMod ℓ),
+        (heartObj (p := p) (ℓ := ℓ) hdvd).ρ.asModuleEquiv.symm (d k • bχ k) := by
+      apply (heartObj (p := p) (ℓ := ℓ) hdvd).ρ.asModuleEquiv.injective
+      rw [map_sum]
+      simp only [LinearEquiv.apply_symm_apply]
+      exact hd
+    rwa [hx]
+
+private lemma transvectionUpper_pow (n : ℕ) :
+    (transvectionUpper (ℓ := ℓ) 1) ^ n = transvectionUpper (n : ZMod ℓ) := by
+  induction n with
+  | zero =>
+    ext i j; fin_cases i <;> fin_cases j <;> simp [transvectionUpper]
+  | succ n ih =>
+    rw [pow_succ, ih]
+    ext i j; fin_cases i <;> fin_cases j <;>
+      simp [transvectionUpper, Matrix.mul_apply, Fin.sum_univ_two, add_comm]
+
+private lemma transvectionLower_pow (n : ℕ) :
+    (transvectionLower (ℓ := ℓ) 1) ^ n = transvectionLower (n : ZMod ℓ) := by
+  induction n with
+  | zero =>
+    ext i j; fin_cases i <;> fin_cases j <;> simp [transvectionLower]
+  | succ n ih =>
+    rw [pow_succ, ih]
+    ext i j; fin_cases i <;> fin_cases j <;>
+      simp [transvectionLower, Matrix.mul_apply, Fin.sum_univ_two, add_comm]
+
+private lemma nontrivial_H1_heartObj (hdvd : p ∣ ℓ + 1) :
+    Nontrivial (groupCohomology.H1 (heartObj (p := p) (ℓ := ℓ) hdvd)) := by
+  let eInf : PermMod p ℓ := fun o => if o = none then 1 else 0
+  have haug_eInf : aug eInf = 1 := by
+    simp [aug, eInf, Fintype.sum_option]
+  let cU : GL2 ℓ → AugSub p ℓ := fun g =>
+    ⟨gAct g eInf - eInf, by
+      change aug (gAct g eInf - eInf) = 0
+      rw [map_sub, aug_gAct, sub_self]⟩
+  let c : GL2 ℓ → heartObj (p := p) (ℓ := ℓ) hdvd := fun g => Submodule.Quotient.mk (cU g)
+  have hc : c ∈ groupCohomology.cocycles₁ (heartObj (p := p) (ℓ := ℓ) hdvd) := by
+    rw [groupCohomology.mem_cocycles₁_iff]
+    intro g h
+    change (Submodule.Quotient.mk (cU (g * h)) : HeartMod p ℓ hdvd) =
+      Submodule.Quotient.mk (uAct g (cU h) + cU g)
+    congr 1
+    ext o
+    change (gAct (g * h) eInf - eInf) o = (gAct g (gAct h eInf - eInf) + (gAct g eInf - eInf)) o
+    rw [gAct_mul, map_sub]
+    simp only [Pi.sub_apply, Pi.add_apply]
+    ring
+  have hnot : c ∉ groupCohomology.coboundaries₁ (heartObj (p := p) (ℓ := ℓ) hdvd) := by
+    rintro ⟨v, hv⟩
+    obtain ⟨u, rfl⟩ := Submodule.Quotient.mk_surjective (constLine hdvd) v
+    let w : PermMod p ℓ := eInf - u.1
+    have haug_w : aug w = 1 := by
+      have hu : aug u.1 = 0 := u.2
+      rw [map_sub, haug_eInf, hu, sub_zero]
+    have hshift : ∀ g : GL2 ℓ, ∃ α : F p, gAct g w - w = α • constVec p ℓ := by
       intro g
-      have hc_eq := hvq g
-      -- `g • w - w - c₀ g ∈ constSub`
-      have hmemC : g • w - w - c₀ g ∈ constSub (p := p) F hdvd := by
-        rw [← Submodule.Quotient.mk_eq_zero]
-        change g • Submodule.Quotient.mk w - Submodule.Quotient.mk w - c g = 0
-        rw [hc_eq, sub_self]
-      rw [constSub, Submodule.mem_span_singleton] at hmemC
-      rcases hmemC with ⟨lam, hlam⟩
-      refine ⟨-lam, ?_⟩
-      have hval := congrArg Subtype.val hlam
-      ext q
-      have hq := congrFun hval q
-      simp only [SetLike.val_smul, Submodule.coe_sub, Pi.smul_apply, Pi.sub_apply, smul_eq_mul,
-        c₀] at hq
-      change (g • f₀ - g • w.1) q - (f₀ - w.1) q = -lam * constFun F r q
-      have hgw : (g • w).1 q = (g • w.1) q := rfl
-      have hlin : (g • f₀ - g • w.1) q - (f₀ - w.1) q =
-          -((g • w).1 q - w.1 q - ((g • f₀) q - f₀ q)) := by
-        simp only [Pi.sub_apply, hgw]
+      have hvg := congr_fun hv g
+      change vAct hdvd g (Submodule.Quotient.mk u) - Submodule.Quotient.mk u =
+        Submodule.Quotient.mk (cU g) at hvg
+      have hsub : Submodule.Quotient.mk (cU g - (uAct g u - u)) =
+          (0 : HeartMod p ℓ hdvd) := by
+        rw [Submodule.Quotient.mk_sub, Submodule.Quotient.mk_sub, ← hvg]
+        exact sub_self _
+      rw [Submodule.Quotient.mk_eq_zero, constLine, Submodule.mem_span_singleton] at hsub
+      rcases hsub with ⟨α, hα⟩
+      refine ⟨α, ?_⟩
+      have hval := congr_arg Subtype.val hα
+      ext o
+      have ho := congr_fun hval o
+      change α * constVec p ℓ o = (gAct g eInf - eInf - (gAct g u.1 - u.1)) o at ho
+      have hgw : (gAct g w - w) o = (gAct g eInf - eInf - (gAct g u.1 - u.1)) o := by
+        change (gAct g (eInf - u.1) - (eInf - u.1)) o = _
+        rw [map_sub]
+        simp only [Pi.sub_apply]
         ring
-      rw [hlin, ← hq]
-      ring
-    -- Extract unique scalar `λ(g)` from `g • f - f = λ(g) • constFun`
-    let lam : Matrix.GeneralLinearGroup (Fin 2) (ZMod r) → F := fun g =>
-      (g • f - f) (infPt r)
-    have hlam_spec : ∀ g, g • f - f = lam g • constFun F r := by
-      intro g
-      obtain ⟨l, hl⟩ := h_const_diff g
-      have hinf := congrFun hl (infPt r)
-      simp only [Pi.smul_apply, smul_eq_mul, constFun, mul_one] at hinf
-      change lam g = l at hinf
-      rw [hinf]
-      exact hl
-    have hlam_mul : ∀ g h, lam (g * h) = lam g + lam h := by
+      rw [hgw, ← ho]
+      rfl
+    let χ : GL2 ℓ → F p := fun g => Classical.choose (hshift g)
+    have hχ : ∀ g : GL2 ℓ, gAct g w - w = χ g • constVec p ℓ :=
+      fun g => Classical.choose_spec (hshift g)
+    have hχ_mul : ∀ g h : GL2 ℓ, χ (g * h) = χ g + χ h := by
       intro g h
-      have h1 : (g * h) • f - f = (lam h + lam g) • constFun F r := by
-        calc (g * h) • f - f = g • (h • f) - f := by rw [mul_smul]
-          _ = (g • (h • f) - g • f) + (g • f - f) := (sub_add_sub_cancel _ _ _).symm
-          _ = g • (h • f - f) + (g • f - f) := by rw [← smul_sub]
-          _ = g • (lam h • constFun F r) + lam g • constFun F r := by
-              rw [hlam_spec h, hlam_spec g]
-          _ = lam h • constFun F r + lam g • constFun F r := by
-              rw [smul_comm]
-              congr 1
-          _ = (lam h + lam g) • constFun F r := by
-              rw [add_smul]
-      have hinf := congrFun h1 (infPt r)
-      simp only [Pi.smul_apply, smul_eq_mul, constFun, mul_one] at hinf
-      change lam (g * h) = lam h + lam g at hinf
-      rw [hinf, add_comm]
-    have hlam_inv : ∀ g, lam g⁻¹ = -lam g := by
-      intro g
-      have h0 : lam (g * g⁻¹) = 0 := by
-        have h1 := congrFun (hlam_spec 1) (infPt r)
-        simp only [one_smul, sub_self, Pi.zero_apply, Pi.smul_apply, smul_eq_mul,
-          constFun, mul_one] at h1
-        rw [mul_inv_cancel]
-        exact h1.symm
-      rw [hlam_mul] at h0
-      exact eq_neg_of_add_eq_zero_right h0
-    have hlam_comm : ∀ g h, lam (g * h * g⁻¹ * h⁻¹) = 0 := by
-      intro g h
-      rw [hlam_mul, hlam_mul, hlam_mul, hlam_inv, hlam_inv]
-      ring
-    -- `2` and `3` are nonzero units in `ZMod r` since `5 < r` is prime
-    have h2_ne : (2 : ZMod r) ≠ 0 := by
-      intro h0
-      have hd : r ∣ 2 := (ZMod.natCast_eq_zero_iff 2 r).mp h0
-      have hle : r ≤ 2 := Nat.le_of_dvd (by norm_num) hd
-      omega
-    have h3_ne : (3 : ZMod r) ≠ 0 := by
-      intro h0
-      have hd : r ∣ 3 := (ZMod.natCast_eq_zero_iff 3 r).mp h0
-      have hle : r ≤ 3 := Nat.le_of_dvd (by norm_num) hd
-      omega
-    let c2 : (ZMod r)ˣ := Units.mk0 2 h2_ne
-    have h3_eq : (c2 : ZMod r) ^ 2 - 1 = 3 := by
-      change (2 : ZMod r) ^ 2 - 1 = 3
-      norm_num
-    have hlam_u : ∀ a : ZMod r, lam (uMat r a) = 0 := by
-      intro a
-      have hcomm := uMat_commutator r c2 (3⁻¹ * a)
-      rw [h3_eq, ← mul_assoc, mul_inv_cancel₀ h3_ne, one_mul] at hcomm
-      rw [← hcomm]
-      exact hlam_comm _ _
-    have hlam_l : ∀ b : ZMod r, lam (lMat r b) = 0 := by
-      intro b
-      have hcomm := lMat_commutator r c2 (3⁻¹ * b)
-      rw [h3_eq, ← mul_assoc, mul_inv_cancel₀ h3_ne, one_mul] at hcomm
-      rw [← hcomm]
-      exact hlam_comm _ _
-    have hlam_w : lam (wSL r) = 0 := by
-      simp [wSL, hlam_mul, hlam_l, hlam_u]
-    have hf_const : ∀ x : ZMod r, f (affPt r x) = f (infPt r) := by
+      have h1 : gAct (g * h) w - w = (χ g + χ h) • constVec p ℓ := by
+        calc gAct (g * h) w - w
+            = gAct g (gAct h w - w) + (gAct g w - w) := by
+              rw [gAct_mul, map_sub (gAct g) (gAct h w) w, sub_add_sub_cancel]
+          _ = gAct g (χ h • constVec p ℓ) + χ g • constVec p ℓ := by
+              rw [hχ h, hχ g]
+          _ = χ h • constVec p ℓ + χ g • constVec p ℓ := by
+              rw [map_smul]; rfl
+          _ = (χ g + χ h) • constVec p ℓ := by
+              rw [add_smul, add_comm]
+      have h2 := hχ (g * h)
+      have h3 := congr_fun (h2.symm.trans h1) none
+      simpa [constVec] using h3
+    have hχ_one : χ 1 = 0 := by
+      have h := hχ_mul 1 1
+      rw [mul_one] at h
+      exact (add_left_cancel (a := χ 1) (by simpa using h.symm)).symm
+    have hχ_pow : ∀ (g : GL2 ℓ) (n : ℕ), χ (g ^ n) = (n : F p) * χ g := by
+      intro g n
+      induction n with
+      | zero => simp [hχ_one]
+      | succ n ih =>
+        rw [pow_succ, hχ_mul, ih, Nat.cast_succ]
+        ring
+    have hχ_order : ∀ g : GL2 ℓ, g ^ ℓ = 1 → χ g = 0 := by
+      intro g hg
+      have h1 := hχ_pow g ℓ
+      rw [hg, hχ_one] at h1
+      exact (mul_eq_zero.mp h1.symm).resolve_left (ell_cast_ne_zero hdvd)
+    have hUp_pow : (transvectionUpper (ℓ := ℓ) 1) ^ ℓ = 1 := by
+      rw [transvectionUpper_pow, ZMod.natCast_self]
+      ext i j; fin_cases i <;> fin_cases j <;> simp [transvectionUpper]
+    have hLo_pow : (transvectionLower (ℓ := ℓ) 1) ^ ℓ = 1 := by
+      rw [transvectionLower_pow, ZMod.natCast_self]
+      ext i j; fin_cases i <;> fin_cases j <;> simp [transvectionLower]
+    have hw_up : gAct (transvectionUpper (ℓ := ℓ) 1) w = w := by
+      have h := hχ (transvectionUpper 1)
+      rw [hχ_order _ hUp_pow, zero_smul] at h
+      exact sub_eq_zero.mp h
+    have hw_lo : gAct (transvectionLower (ℓ := ℓ) 1) w = w := by
+      have h := hχ (transvectionLower 1)
+      rw [hχ_order _ hLo_pow, zero_smul] at h
+      exact sub_eq_zero.mp h
+    have hw_some : ∀ x : ZMod ℓ, w (some x) = w (some 0) := by
+      have hstep : ∀ x : ZMod ℓ, w (some (x - 1)) = w (some x) := by
+        intro x
+        have hx := congr_fun hw_up (some x)
+        simpa [gAct, p1Act_transvectionUpper_inv] using hx
+      have hnat : ∀ n : ℕ, w (some (n : ZMod ℓ)) = w (some 0) := by
+        intro n
+        induction n with
+        | zero => simp
+        | succ n ih =>
+          have hs := hstep ((n : ZMod ℓ) + 1)
+          rw [add_sub_cancel_right] at hs
+          rw [Nat.cast_succ, ← hs, ih]
       intro x
-      let gx := uMat r x * wSL r
-      have hgx_lam : lam gx = 0 := by simp [gx, hlam_mul, hlam_u, hlam_w]
-      have hgx_eq := hlam_spec gx
-      rw [hgx_lam, zero_smul, sub_eq_zero] at hgx_eq
-      have hx := congrFun hgx_eq (affPt r x)
-      change f (gx⁻¹ • affPt r x) = f (affPt r x) at hx
-      rw [ux_wSL_inv_smul_aff] at hx
-      exact hx.symm
-    have haug0 : augMap F r f = 0 := by
-      have heq : f = f (infPt r) • constFun F r := by
-        ext q
-        rcases p1_cases r q with rfl | ⟨x, rfl⟩
-        · simp [constFun]
-        · simp [constFun, hf_const x]
-      rw [heq, map_smul, show augMap F r (constFun F r) = 0 from constFun_mem_augKer (p := p) F hdvd,
-        smul_zero]
-    rw [haug_f] at haug0
-    exact one_ne_zero haug0
-  have hc_not_mem : (c_coc : Matrix.GeneralLinearGroup (Fin 2) (ZMod r) → Vrep) ∉
-      groupCohomology.coboundaries₁ Vrep := by
-    intro hmem
-    exact hnot_cob (groupCohomology.isCoboundary₁_of_mem_coboundaries₁ _ hmem)
-  have hpi_ne : groupCohomology.H1π Vrep c_coc ≠ 0 := by
-    rwa [Ne, groupCohomology.H1π_eq_zero_iff]
-  exact ⟨⟨groupCohomology.H1π Vrep c_coc, 0, hpi_ne⟩⟩
+      have hx : ((x.val : ℕ) : ZMod ℓ) = x := ZMod.natCast_zmod_val x
+      rw [← hx]
+      exact hnat x.val
+    have hw_none : w none = w (some 0) := by
+      have h1 := congr_fun hw_lo (some 1)
+      have hp1 : p1Act (transvectionLower (ℓ := ℓ) 1)⁻¹ (some 1) = none := by
+        have hinv : (transvectionLower (ℓ := ℓ) 1)⁻¹.val = !![1, 0; -1, 1] := rfl
+        simp [p1Act, hinv]
+      have heq : w none = w (some 1) := by
+        simpa [gAct, hp1] using h1
+      rw [heq, hw_some 1]
+    have hconst : w = w (some 0) • constVec p ℓ := by
+      ext o
+      cases o with
+      | none => simp [constVec, hw_none]
+      | some x => simp [constVec, hw_some x]
+    rw [hconst, map_smul, aug_constVec hdvd, smul_zero] at haug_w
+    exact zero_ne_one haug_w
+  let z : groupCohomology.H1 (heartObj (p := p) (ℓ := ℓ) hdvd) :=
+    groupCohomology.H1π (heartObj hdvd) ⟨c, hc⟩
+  have hz : z ≠ 0 := by
+    dsimp [z]
+    rw [groupCohomology.H1π_eq_zero_iff]
+    exact hnot
+  exact ⟨⟨z, 0, hz⟩⟩
 
-end RepAndCohomology
+end ModuleConstruction
 
-theorem main_proof :
-    ∀ {p : ℕ} [Fact p.Prime],
-      let F := AlgebraicClosure (ZMod p)
-      ∃ (G : ℕ → Type) (_ : ∀ i, Group (G i)) (_ : ∀ i, Fintype (G i))
-        (V : ∀ i, Rep F (G i)),
-        StrictMono (fun i => Fintype.card (G i)) ∧
-        ∀ i,
-          IsSimpleModule F[G i] (V i).ρ.asModule ∧
-          ((Fintype.card (G i) : ℝ) ^ (0.01 : ℝ) ≤ (Module.finrank F (V i) : ℝ)) ∧
-          Nontrivial (groupCohomology.H1 (V i)) := by
-  intro p hp F
-  classical
-  have hp_prime : p.Prime := Fact.out
-  -- For any bound `m`, Dirichlet's theorem gives a prime `r > max 5 m` with `p ∣ r + 1`
-  have h_dir : ∀ m : ℕ, ∃ r : ℕ, 5 < r ∧ m < r ∧ r.Prime ∧ p ∣ r + 1 := by
-    intro m
-    have hq : p ≠ 0 := hp_prime.ne_zero
-    have hcop : Nat.Coprime (p - 1) p := by
-      rw [Nat.coprime_comm, hp_prime.coprime_iff_not_dvd]
-      intro hdvd1
-      have hle : p ≤ p - 1 := Nat.le_of_dvd (Nat.sub_pos_of_lt hp_prime.one_lt) hdvd1
-      omega
-    obtain ⟨r, hr_gt, hr_pr, hr_mod⟩ := Nat.forall_exists_prime_gt_and_modEq (max 5 m) hq hcop
-    have hr5 : 5 < r := lt_of_le_of_lt (le_max_left 5 m) hr_gt
-    have hrm : m < r := lt_of_le_of_lt (le_max_right 5 m) hr_gt
-    have hdvd : p ∣ r + 1 := by
-      have h1 : (r + 1) ≡ (p - 1 + 1) [MOD p] := hr_mod.add_right 1
-      rw [Nat.sub_add_cancel hp_prime.pos] at h1
-      exact (Nat.modEq_zero_iff_dvd).mp (h1.trans (Nat.modEq_zero_iff_dvd.mpr dvd_rfl))
-    exact ⟨r, hr5, hrm, hr_pr, hdvd⟩
-  -- Build a strictly increasing sequence of such primes with `card (GL₂(ZMod r_i)) < r_{i+1}`
-  let SeqElem := {r : ℕ // 5 < r ∧ r.Prime ∧ p ∣ r + 1}
-  let glCard : SeqElem → ℕ := fun s =>
-    haveI : Fact s.1.Prime := ⟨s.2.2.1⟩
-    Fintype.card (Matrix.GeneralLinearGroup (Fin 2) (ZMod s.1))
-  have h_step : ∀ (m : ℕ), ∃ s : SeqElem, m < s.1 := fun m => by
-    obtain ⟨r, hr5, hrm, hr_pr, hdvd⟩ := h_dir m
-    exact ⟨⟨r, hr5, hr_pr, hdvd⟩, hrm⟩
-  let seq : ℕ → SeqElem := Nat.rec (Classical.choose (h_step 5)) fun _ s =>
-    Classical.choose (h_step (glCard s))
-  let r : ℕ → ℕ := fun i => (seq i).1
-  have hr_props : ∀ i : ℕ, 5 < r i ∧ (r i).Prime ∧ p ∣ r i + 1 := fun i => (seq i).2
-  have hr_fact : ∀ i : ℕ, Fact (r i).Prime := fun i => ⟨(hr_props i).2.1⟩
-  let G : ℕ → Type := fun i => Matrix.GeneralLinearGroup (Fin 2) (ZMod (r i))
-  let instFintypeG : ∀ i, Fintype (G i) := fun i =>
-    have : Fact (r i).Prime := hr_fact i
-    inferInstance
-  let V : ∀ i, Rep F (G i) := fun i =>
-    have : Fact (r i).Prime := hr_fact i
-    Rep.ofDistribMulAction F (G i) (SimpleQuot p (r i) F (hr_props i).2.2)
-  refine ⟨G, (fun i => inferInstance), instFintypeG, V, ?_, fun i => ?_⟩
-  · -- `StrictMono (fun i => Fintype.card (G i))`
-    refine strictMono_nat_of_lt_succ fun i => ?_
-    have h_gt : glCard (seq i) < r (i + 1) :=
-      Classical.choose_spec (h_step (glCard (seq i)))
-    have hr_next : Fact (r (i + 1)).Prime := hr_fact (i + 1)
-    have hr_curr : Fact (r i).Prime := hr_fact i
-    have h_le : r (i + 1) ≤ Fintype.card (G (i + 1)) := by
-      have hinj : Function.Injective (uMat (r (i + 1))) := uMat_inj (r (i + 1))
-      calc r (i + 1) = Fintype.card (ZMod (r (i + 1))) := (ZMod.card _).symm
-        _ ≤ Fintype.card (G (i + 1)) := Fintype.card_le_of_injective _ hinj
-    exact lt_of_lt_of_le h_gt h_le
-  · have hr_curr : Fact (r i).Prime := hr_fact i
-    refine ⟨simpleQuot_isSimple (p := p) (r := r i) F (hr_props i).2.2, ?_,
-        simpleQuot_H1_nontrivial (p := p) (r := r i) F (hr_props i).1 (hr_props i).2.2⟩
-    -- Dimension bound: `|G i| ^ 0.01 ≤ r i - 1 = finrank F (V i)`
-    have h_card_le : Fintype.card (G i) ≤ (r i) ^ 4 := by
-      have hinj : Function.Injective
-          (fun g : Matrix.GeneralLinearGroup (Fin 2) (ZMod (r i)) => g.1) :=
-        fun _ _ h => Units.ext h
-      calc Fintype.card (G i)
-          ≤ Fintype.card (Matrix (Fin 2) (Fin 2) (ZMod (r i))) :=
-            Fintype.card_le_of_injective _ hinj
-        _ = (r i) ^ 4 := by
-            rw [show Fintype.card (Matrix (Fin 2) (Fin 2) (ZMod (r i))) =
-              Fintype.card (Fin 2 → Fin 2 → ZMod (r i)) from rfl,
-              Fintype.card_fun, Fintype.card_fun, Fintype.card_fin, ZMod.card]
-            ring
-    have hr5 : 5 < r i := (hr_props i).1
-    have h_pow : (r i) ^ 4 ≤ (r i - 1) ^ 100 := by
-      have h1 : r i ≤ (r i - 1) ^ 2 := by
-        nlinarith [Nat.sub_add_cancel (by omega : 1 ≤ r i)]
-      calc (r i) ^ 4 ≤ ((r i - 1) ^ 2) ^ 4 := Nat.pow_le_pow_left h1 4
-        _ = (r i - 1) ^ 8 := by ring
-        _ ≤ (r i - 1) ^ 100 := Nat.pow_le_pow_right (by omega) (by norm_num)
-    have h_nat : Fintype.card (G i) ≤ (r i - 1) ^ 100 := h_card_le.trans h_pow
-    have h_real : (Fintype.card (G i) : ℝ) ≤ ((r i - 1 : ℕ) : ℝ) ^ (100 : ℝ) := by
-      exact_mod_cast h_nat
-    have h_fin : Module.finrank F (V i) = r i - 1 :=
-      simpleQuot_finrank (p := p) (r := r i) F (hr_props i).2.2
-    rw [h_fin]
-    have h_pos : (0 : ℝ) ≤ ((r i - 1 : ℕ) : ℝ) := Nat.cast_nonneg _
-    calc (Fintype.card (G i) : ℝ) ^ (0.01 : ℝ)
-        ≤ (((r i - 1 : ℕ) : ℝ) ^ (100 : ℝ)) ^ (0.01 : ℝ) :=
-          Real.rpow_le_rpow (Nat.cast_nonneg _) h_real (by norm_num)
-      _ = ((r i - 1 : ℕ) : ℝ) ^ ((100 : ℝ) * 0.01) :=
-          (Real.rpow_mul h_pos 100 0.01).symm
-      _ = ((r i - 1 : ℕ) : ℝ) := by norm_num
+private lemma dim_ineq {ℓ : ℕ} [NeZero ℓ] (hℓ3 : 3 ≤ ℓ) :
+    (Fintype.card (GL2 ℓ) : ℝ) ^ (0.01 : ℝ) ≤ ((ℓ - 1 : ℕ) : ℝ) := by
+  have hcard : Fintype.card (GL2 ℓ) ≤ ℓ ^ 4 := card_GL2_le ℓ
+  have hpow : ℓ ^ 4 ≤ (ℓ - 1) ^ 100 := by
+    have h1 : ℓ ≤ 2 * (ℓ - 1) := by omega
+    have h2 : 2 ≤ ℓ - 1 := by omega
+    calc ℓ ^ 4 ≤ (2 * (ℓ - 1)) ^ 4 := Nat.pow_le_pow_left h1 4
+      _ = 2 ^ 4 * (ℓ - 1) ^ 4 := by ring
+      _ ≤ (ℓ - 1) ^ 4 * (ℓ - 1) ^ 4 :=
+        Nat.mul_le_mul_right _ (Nat.pow_le_pow_left h2 4)
+      _ = (ℓ - 1) ^ 8 := by ring
+      _ ≤ (ℓ - 1) ^ 100 := Nat.pow_le_pow_right (by omega) (by omega)
+  have hle_nat : Fintype.card (GL2 ℓ) ≤ (ℓ - 1) ^ 100 := hcard.trans hpow
+  have hle_real : (Fintype.card (GL2 ℓ) : ℝ) ≤ (((ℓ - 1 : ℕ) : ℝ) ^ (100 : ℕ)) := by
+    exact_mod_cast hle_nat
+  have hnonneg : (0 : ℝ) ≤ (Fintype.card (GL2 ℓ) : ℝ) := Nat.cast_nonneg _
+  have hbase : (0 : ℝ) ≤ ((ℓ - 1 : ℕ) : ℝ) := Nat.cast_nonneg _
+  calc (Fintype.card (GL2 ℓ) : ℝ) ^ (0.01 : ℝ)
+      ≤ (((ℓ - 1 : ℕ) : ℝ) ^ (100 : ℕ)) ^ (0.01 : ℝ) :=
+        Real.rpow_le_rpow hnonneg hle_real (by norm_num)
+    _ = (((ℓ - 1 : ℕ) : ℝ) ^ ((100 : ℕ) : ℝ)) ^ (0.01 : ℝ) := by rw [Real.rpow_natCast]
+    _ = ((ℓ - 1 : ℕ) : ℝ) ^ (((100 : ℕ) : ℝ) * (0.01 : ℝ)) := by rw [← Real.rpow_mul hbase]
+    _ = ((ℓ - 1 : ℕ) : ℝ) := by norm_num
 
 end OMA.P_mo_78122
 
-theorem OMA.solution : type_of% @OMA.S_mo_78122.main :=
-  OMA.P_mo_78122.main_proof
+theorem OMA.solution : type_of% @OMA.S_mo_78122.main := by
+  intro p hp
+  let ℓ : ℕ → ℕ := OMA.P_mo_78122.primeSeq p hp.out
+  haveI hℓprime : ∀ i, Fact (ℓ i).Prime := fun i =>
+    ⟨(OMA.P_mo_78122.primeSeq_spec p hp.out i).1⟩
+  have hℓdvd : ∀ i, p ∣ ℓ i + 1 := fun i =>
+    (OMA.P_mo_78122.primeSeq_spec p hp.out i).2.1
+  have hℓ3 : ∀ i, 3 ≤ ℓ i := fun i =>
+    (OMA.P_mo_78122.primeSeq_spec p hp.out i).2.2
+  refine ⟨fun i => OMA.P_mo_78122.GL2 (ℓ i), fun _ => inferInstance, fun _ => inferInstance,
+    fun i => OMA.P_mo_78122.heartObj (hℓdvd i), ?_, ?_⟩
+  · refine strictMono_nat_of_lt_succ fun i => ?_
+    calc Fintype.card (OMA.P_mo_78122.GL2 (ℓ i))
+        ≤ (ℓ i) ^ 4 := OMA.P_mo_78122.card_GL2_le (ℓ i)
+      _ < ℓ (i + 1) := OMA.P_mo_78122.primeSeq_gt_pow4 p hp.out i
+      _ ≤ Fintype.card (OMA.P_mo_78122.GL2 (ℓ (i + 1))) :=
+        OMA.P_mo_78122.card_le_GL2 (ℓ (i + 1))
+  · intro i
+    refine ⟨OMA.P_mo_78122.isSimpleModule_heartObj (hℓdvd i) (hℓ3 i), ?_,
+      OMA.P_mo_78122.nontrivial_H1_heartObj (hℓdvd i)⟩
+    rw [OMA.P_mo_78122.finrank_heartObj (hℓdvd i)]
+    exact OMA.P_mo_78122.dim_ineq (hℓ3 i)

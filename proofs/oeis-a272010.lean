@@ -33,74 +33,33 @@ lemma nbr_far {x y : ℤ} (h : ¬(|x| ≤ 3 ∧ |y| ≤ 3)) :
       Or.inr (by cases abs_cases y <;> cases abs_cases (y + 1) <;> omega)⟩
 
 set_option maxHeartbeats 2000000 in
-lemma step1_orig (x y : ℤ) : step 1 pOrig x y = pNotCross x y := by
-  unfold step pOrig pNotCross
-  by_cases h : |x| ≤ 3 ∧ |y| ≤ 3
-  · rcases abs_le.mp h.1 with ⟨_, _⟩; rcases abs_le.mp h.2 with ⟨_, _⟩
-    interval_cases x <;> interval_cases y <;> decide +kernel
-  · rcases nbr_far h with ⟨h0, h1, h2, h3, h4⟩
-    simp only [far_not_orig h0, far_not_orig h1, far_not_orig h2,
-      far_not_orig h3, far_not_orig h4, far_not_cross h0, decide_false, decide_true, not_false_eq_true]
-    decide
-
-set_option maxHeartbeats 2000000 in
-lemma step1_notCross (x y : ℤ) : step 1 pNotCross x y = pOrig x y := by
-  unfold step pNotCross pOrig
-  by_cases h : |x| ≤ 3 ∧ |y| ≤ 3
-  · rcases abs_le.mp h.1 with ⟨_, _⟩; rcases abs_le.mp h.2 with ⟨_, _⟩
-    interval_cases x <;> interval_cases y <;> decide +kernel
-  · rcases nbr_far h with ⟨h0, h1, h2, h3, h4⟩
-    simp only [far_not_cross h0, far_not_cross h1, far_not_cross h2,
-      far_not_cross h3, far_not_cross h4, far_not_orig h0, decide_false, decide_true, not_false_eq_true]
-    decide
-
-set_option maxHeartbeats 2000000 in
-lemma step413_orig (x y : ℤ) : step 413 pOrig x y = pNotOrig x y := by
-  unfold step pOrig pNotOrig
-  by_cases h : |x| ≤ 3 ∧ |y| ≤ 3
-  · rcases abs_le.mp h.1 with ⟨_, _⟩; rcases abs_le.mp h.2 with ⟨_, _⟩
-    interval_cases x <;> interval_cases y <;> decide +kernel
-  · rcases nbr_far h with ⟨h0, h1, h2, h3, h4⟩
-    simp only [far_not_orig h0, far_not_orig h1, far_not_orig h2,
-      far_not_orig h3, far_not_orig h4, decide_false, decide_true, not_false_eq_true]
-    decide
-
-set_option maxHeartbeats 2000000 in
-lemma step413_notOrig (x y : ℤ) : step 413 pNotOrig x y = pCross x y := by
-  unfold step pNotOrig pCross
-  by_cases h : |x| ≤ 3 ∧ |y| ≤ 3
-  · rcases abs_le.mp h.1 with ⟨_, _⟩; rcases abs_le.mp h.2 with ⟨_, _⟩
-    interval_cases x <;> interval_cases y <;> decide +kernel
-  · rcases nbr_far h with ⟨h0, h1, h2, h3, h4⟩
-    simp only [far_not_orig h0, far_not_orig h1, far_not_orig h2,
-      far_not_orig h3, far_not_orig h4, far_not_cross h0, decide_false, decide_true, not_false_eq_true]
-    decide
-
-set_option maxHeartbeats 2000000 in
-lemma step413_cross (x y : ℤ) : step 413 pCross x y = pNotOrig x y := by
-  unfold step pCross pNotOrig
-  by_cases h : |x| ≤ 3 ∧ |y| ≤ 3
-  · rcases abs_le.mp h.1 with ⟨_, _⟩; rcases abs_le.mp h.2 with ⟨_, _⟩
-    interval_cases x <;> interval_cases y <;> decide +kernel
-  · rcases nbr_far h with ⟨h0, h1, h2, h3, h4⟩
-    simp only [far_not_cross h0, far_not_cross h1, far_not_cross h2,
-      far_not_cross h3, far_not_cross h4, far_not_orig h0, decide_false, decide_true, not_false_eq_true]
-    decide
+lemma steps : step 1 pOrig = pNotCross ∧ step 1 pNotCross = pOrig ∧ step 413 pOrig = pNotOrig ∧
+    step 413 pNotOrig = pCross ∧ step 413 pCross = pNotOrig := by
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;> funext x y <;> simp only [step, pOrig, pNotCross, pNotOrig, pCross] <;>
+    by_cases h : |x| ≤ 3 ∧ |y| ≤ 3
+  all_goals first
+    | (rcases abs_le.mp h.1 with ⟨_, _⟩; rcases abs_le.mp h.2 with ⟨_, _⟩
+       interval_cases x <;> interval_cases y <;> decide +kernel)
+    | (rcases nbr_far h with ⟨h0, h1, h2, h3, h4⟩
+       simp only [far_not_orig h0, far_not_orig h1, far_not_orig h2, far_not_orig h3,
+         far_not_orig h4, far_not_cross h0, far_not_cross h1, far_not_cross h2, far_not_cross h3,
+         far_not_cross h4, decide_false, decide_true, not_false_eq_true]
+       decide)
 
 lemma state1_even_odd (k : ℕ) :
     state 1 (2 * k) = pOrig ∧ state 1 (2 * k + 1) = pNotCross := by
   induction k with
   | zero =>
     refine ⟨rfl, ?_⟩
-    funext x y; exact step1_orig x y
+    exact steps.1
   | succ k ih =>
     have h1 : state 1 (2 * (k + 1)) = pOrig := by
       have heq : 2 * (k + 1) = (2 * k + 1) + 1 := by omega
       rw [heq]; change step 1 (state 1 (2 * k + 1)) = pOrig
-      rw [ih.2]; funext x y; exact step1_notCross x y
+      rw [ih.2]; exact steps.2.1
     have h2 : state 1 (2 * (k + 1) + 1) = pNotCross := by
       change step 1 (state 1 (2 * (k + 1))) = pNotCross
-      rw [h1]; funext x y; exact step1_orig x y
+      rw [h1]; exact steps.1
     exact ⟨h1, h2⟩
 
 lemma state413_odd_even (k : ℕ) :
@@ -108,19 +67,19 @@ lemma state413_odd_even (k : ℕ) :
   induction k with
   | zero =>
     have h1 : state 413 1 = pNotOrig := by
-      change step 413 pOrig = pNotOrig; funext x y; exact step413_orig x y
+      change step 413 pOrig = pNotOrig; exact steps.2.2.1
     refine ⟨h1, ?_⟩
     change step 413 (state 413 1) = pCross
-    rw [h1]; funext x y; exact step413_notOrig x y
+    rw [h1]; exact steps.2.2.2.1
   | succ k ih =>
     have h1 : state 413 (2 * (k + 1) + 1) = pNotOrig := by
       have heq : 2 * (k + 1) + 1 = (2 * k + 2) + 1 := by omega
       rw [heq]; change step 413 (state 413 (2 * k + 2)) = pNotOrig
-      rw [ih.2]; funext x y; exact step413_cross x y
+      rw [ih.2]; exact steps.2.2.2.2
     have h2 : state 413 (2 * (k + 1) + 2) = pCross := by
       have heq : 2 * (k + 1) + 2 = (2 * (k + 1) + 1) + 1 := by omega
       rw [heq]; change step 413 (state 413 (2 * (k + 1) + 1)) = pCross
-      rw [h1]; funext x y; exact step413_notOrig x y
+      rw [h1]; exact steps.2.2.2.1
     exact ⟨h1, h2⟩
 
 lemma state_diff_at_pos (t : ℕ) (ht : 1 ≤ t) (x y : ℤ) :

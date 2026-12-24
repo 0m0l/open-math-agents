@@ -1,39 +1,21 @@
 import OMAStatements.S_mo_321884
 import Mathlib
-open OMA.S_mo_321884 Filter Topology
+open OMA.S_mo_321884 Filter
 
 theorem OMA.solution : type_of% @OMA.S_mo_321884.main := by
   intro E
-  have hp : ∀ t k, ‖phase E t k‖ = 1 := fun t k => Complex.norm_exp_ofReal_mul_I _
-  refine ⟨hp, ?_, ?_⟩
-  · intro n t k
-    by_cases h : k < n <;> simp [block,h,hp]
-  intro x hx ε hε
-  let f := fun k => 4 * ‖x k‖ ^ 2
-  have hf : Summable f := hx.mul_left 4
-  have ht := hf.hasSum.tendsto_sum_nat
-  have he := (tendsto_order.mp ht).1 (∑' k, f k - ε) (by linarith)
-  obtain ⟨N,hN⟩ := eventually_atTop.1 he
+  have hp t k : ‖phase E t k‖ = 1 := Complex.norm_exp_ofReal_mul_I _
+  have hq n t k : ‖block E n t k‖ = 1 := by unfold block; split <;> simp [hp]
+  refine ⟨hp, hq, fun x hx ε hε => ?_⟩
+  have hf := hx.mul_left 4
+  obtain ⟨N, hN⟩ := eventually_atTop.1 ((tendsto_order.1 (tendsto_sum_nat_add fun k => 4 * ‖x k‖ ^ 2)).2 ε hε)
   refine ⟨N, fun n hn t => ?_⟩
-  let g := fun k => if k < n then (0:ℝ) else f k
-  have hg0 : ∀ k, 0 ≤ g k := by intro k; dsimp [g,f]; split <;> positivity
-  have hgf : ∀ k, g k ≤ f k := by intro k; dsimp [g,f]; split <;> first | positivity | rfl
-  have hg := hf.of_nonneg_of_le hg0 hgf
-  have hb (k : ℕ) : ‖block E n t k * x k - phase E t k * x k‖ ^ 2 ≤ g k := by
-    by_cases h : k < n
-    · simp [g,block,h]
-    · simp only [block,h,if_false,one_mul,g]
-      have hh := norm_sub_le (x k) (phase E t k * x k)
-      rw [norm_mul,hp,one_mul] at hh
-      dsimp [f]
-      nlinarith [sq_nonneg (2 * ‖x k‖ - ‖x k - phase E t k * x k‖), mul_nonneg (by linarith : 0 ≤ 2 * ‖x k‖ - ‖x k - phase E t k * x k‖) (by positivity : 0 ≤ 2 * ‖x k‖ + ‖x k - phase E t k * x k‖)]
-  have hs := hg.of_nonneg_of_le (fun k => sq_nonneg _) hb
-  apply lt_of_le_of_lt (hs.tsum_le_tsum hb hg)
-  have eq := hg.sum_add_tsum_nat_add n
-  have eq' := hf.sum_add_tsum_nat_add n
-  have tail (i : ℕ) : g (i+n) = f (i+n) := by simp [g]
-  simp only [tail] at eq
-  have hz : ∑ k ∈ Finset.range n, g k = 0 := Finset.sum_eq_zero fun k hk => by simp [g,Finset.mem_range.mp hk]
-  rw [hz,zero_add] at eq
-  have hh := hN n hn
-  linarith
+  have hb k : ‖block E n t k * x k - phase E t k * x k‖ ^ 2 ≤ 4 * ‖x k‖ ^ 2 := by
+    rw [← sub_mul, norm_mul, mul_pow]
+    have := norm_sub_le (block E n t k) (phase E t k)
+    rw [hq, hp] at this
+    gcongr
+    nlinarith [norm_nonneg (block E n t k - phase E t k)]
+  have hs := hf.of_nonneg_of_le (fun _ => by positivity) hb
+  rw [← hs.sum_add_tsum_nat_add n, Finset.sum_eq_zero fun k hk => by simp [block, Finset.mem_range.1 hk], zero_add]
+  exact (((summable_nat_add_iff n).2 hs).tsum_le_tsum (fun k => hb _) ((summable_nat_add_iff n).2 hf)).trans_lt (hN n hn)

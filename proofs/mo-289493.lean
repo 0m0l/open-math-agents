@@ -4,18 +4,10 @@ import OMAStatements.S_mo_289493
 open Filter MeasureTheory
 open scoped Topology
 
-namespace OMA.Work
-
-lemma natCast_not_convergent (l : ℝ) :
-    ¬ Tendsto (fun t : ℕ => (t : ℝ)) atTop (𝓝 l) := by
-  exact not_tendsto_nhds_of_tendsto_atTop tendsto_natCast_atTop_atTop l
-
-end OMA.Work
-
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_289493.main) := by
   intro claimed
   let : MeasurableSpace Unit := ⊤
-  let μ : Measure Unit := Measure.dirac ()
+  let μ := Measure.dirac ()
   let F : Filtration ℕ (⊤ : MeasurableSpace Unit) := ⊤
   have : IsProbabilityMeasure μ := by
     dsimp [μ]
@@ -41,8 +33,8 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_289493.main) := by
       change μ[(0 : Unit → ℝ) | F t] =ᵐ[μ] 0
       rw [condExp_zero]
     · intro t
-      exact Filter.Eventually.of_forall fun _ => by simp [Nat.cast_add]
+      exact Eventually.of_forall fun _ => by simp [Nat.cast_add]
   have hc' : ∃ l : ℝ, Tendsto (fun t : ℕ => (t : ℝ)) atTop (𝓝 l) := by
     simpa [μ] using hc
   obtain ⟨l, hl⟩ := hc'
-  exact OMA.Work.natCast_not_convergent l hl
+  exact not_tendsto_nhds_of_tendsto_atTop tendsto_natCast_atTop_atTop l hl

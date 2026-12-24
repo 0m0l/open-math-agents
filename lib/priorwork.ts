@@ -7,6 +7,18 @@
  */
 const SITE = "https://lefttosolve.com";
 const q = (s: string) => encodeURIComponent(s);
+/** Where the 74 "solved" problems found already known on 22 Dec 2026 had most often been published first. */
+const TEAMS = [
+  "Epoch AI https://github.com/epoch-research/LeanOpenProblems-results",
+  "https://conjectures.io",
+  "https://github.com/the-omega-institute/trureturing",
+  "https://github.com/1337isnot1337/solved-conjectures",
+  "https://github.com/graph-theory-AI/Graph-Theory-LLM-Proofs",
+  "https://github.com/openai/math",
+  "https://github.com/demonstrandum-research/artifacts",
+  "https://github.com/teorth/equational_theories",
+  "https://github.com/tadamcz",
+];
 
 export function priorWorkBlock(id: string, title: string): string {
   const links: string[] = [];
@@ -25,8 +37,10 @@ export function priorWorkBlock(id: string, title: string): string {
   if (arxiv) links.push(`the paper and the papers citing it: https://arxiv.org/abs/${arxiv[1]} and https://scholar.google.com/scholar?q=${q(arxiv[1])}`);
   const term = anum ?? (erdos ? `Erdos ${erdos[1]}` : id.split(".")[0]);
   links.push(`public Lean proofs on GitHub (the Omega Institute's trureturing, thatnealpatel/proofs, openai/math and others): https://github.com/search?q=${q(term)}&type=code`);
+  links.push(`teams that publish solutions of these problems: ${TEAMS.join(" · ")}`);
   links.push(`formal-conjectures issues and pull requests: https://github.com/google-deepmind/formal-conjectures/issues?q=${q(term)}`);
   links.push(`the Palomar registry of Lean results: https://data.palomar-registry.org/api/v1/results?q=${q(term)}`);
+  links.push(`Hexagon papers: https://www.google.com/search?q=${q(`site:hexagonmath.org ${term}`)}`);
   links.push(`preprints: https://zenodo.org/search?q=${q(term)} and https://www.google.com/search?q=${q(`"${title.slice(0, 80)}" proof`)}`);
   return [
     "STEP 0: CHECK THAT IT IS NOT ALREADY SOLVED (a few minutes, before any proof work)",

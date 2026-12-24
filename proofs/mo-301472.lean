@@ -1,5 +1,9 @@
 import OMAStatements.S_mo_301472
 
+/- Based on the proof in #78701 and Sam Hopkins's comment on MathOverflow.
+See also Per Alexandersson's answer https://mathoverflow.net/a/301490.
+For uniqueness, compare partners
+at each closing endpoint in increasing order. -/
 open Finset
 
 namespace OMA.P301472
@@ -21,94 +25,49 @@ def Ballot (s U : Finset (Fin N)) : Prop :=
   U ⊆ s ∧ (∀ k : Fin N, ((s \ U).filter (· ≤ k)).card ≤ (U.filter (· ≤ k)).card) ∧
     U.card = (s \ U).card
 
-lemma gap {s : Finset (Fin N)} {m : Fin N → Fin N} {U : Finset (Fin N)} (hm : NCMOn s m)
-    (hU : OpensOn s m U) {c : Fin N} (hc : c ∈ s) (hcU : c ∉ U)
-    (hmin : ∀ x ∈ s, x ∉ U → c ≤ x) :
-    m c < c ∧ ∀ p ∈ s, m c < p → p < c → False := by
-  have hmc := hm.1 c hc
-  have h1 : m c < c := by
-    rcases lt_or_gt_of_ne hmc.2.1 with h | h
-    · exact h
-    · exact absurd ((hU c hc).2 h) hcU
-  refine ⟨h1, fun p hp hlo hhi => ?_⟩
-  have hpU : p ∈ U := by
-    by_contra hpU; exact absurd (hmin p hp hpU) (not_le.2 hhi)
-  have hpm : p < m p := (hU p hp).1 hpU
-  have hmp := hm.1 p hp
-  have hne : m p ≠ c := by
-    intro h
-    have h2 := hmp.2.2
-    rw [h] at h2
-    exact absurd h2 (ne_of_lt hlo)
-  rcases lt_or_gt_of_ne hne with h | h
-  · have hmpU : m p ∉ U := by
-      intro hh
-      have h3 := (hU (m p) hmp.1).1 hh
-      rw [hmp.2.2] at h3
-      exact absurd h3 (not_lt.2 hpm.le)
-    exact absurd (hmin (m p) hmp.1 hmpU) (not_le.2 h)
-  · exact hm.2 (m c) hmc.1 p hp hlo (by rw [hmc.2.2]; exact hhi) (by rw [hmc.2.2]; exact h)
+section
 
-lemma restrict {s : Finset (Fin N)} {m : Fin N → Fin N} (hm : NCMOn s m) {c : Fin N}
-    (hc : c ∈ s) : NCMOn ((s.erase (m c)).erase c) m := by
-  have hmc := hm.1 c hc
-  refine ⟨fun x hx => ?_, fun a ha d hd =>
-    hm.2 a (mem_of_mem_erase (mem_of_mem_erase ha)) d (mem_of_mem_erase (mem_of_mem_erase hd))⟩
-  simp only [mem_erase] at hx ⊢
-  obtain ⟨hxc, hxmc, hxs⟩ := hx
-  have hmx := hm.1 x hxs
-  refine ⟨⟨fun h => ?_, fun h => ?_, hmx.1⟩, hmx.2.1, hmx.2.2⟩
-  · apply hxmc; rw [← hmx.2.2, h]
-  · apply hxc; rw [← hmx.2.2, h, hmc.2.2]
+open OMA.S_mo_301472
 
-lemma closer_nonempty {s : Finset (Fin N)} {m : Fin N → Fin N} {U : Finset (Fin N)}
-    (hm : NCMOn s m) (hU : OpensOn s m U) (hne : s.Nonempty) : (s.filter (· ∉ U)).Nonempty := by
-  obtain ⟨x0, hx0⟩ := hne
-  by_cases h : x0 ∈ U
-  · refine ⟨m x0, mem_filter.2 ⟨(hm.1 x0 hx0).1, ?_⟩⟩
-    intro hh
-    have h2 := (hU _ (hm.1 x0 hx0).1).1 hh
-    rw [(hm.1 x0 hx0).2.2] at h2
-    exact absurd ((hU x0 hx0).1 h) (not_lt.2 h2.le)
-  · exact ⟨x0, mem_filter.2 ⟨hx0, h⟩⟩
+variable {b : ℕ} {T : SYT b} {m m' : Equiv.Perm (Fin (2 * b))}
 
-theorem uniq : ∀ n, ∀ (s : Finset (Fin N)), s.card = n → ∀ (U : Finset (Fin N))
-    (m m' : Fin N → Fin N), NCMOn s m → NCMOn s m' → OpensOn s m U → OpensOn s m' U →
-    ∀ x ∈ s, m x = m' x := by
-  intro n
-  induction n using Nat.strong_induction_on with
-  | _ n ih =>
-  intro s hs U m m' hm hm' hU hU'
-  rcases s.eq_empty_or_nonempty with rfl | hne
-  · simp
-  have hcl := closer_nonempty hm hU hne
-  set c := (s.filter (· ∉ U)).min' hcl with hcdef
-  have hcmem := mem_filter.1 ((s.filter (· ∉ U)).min'_mem hcl)
-  rw [← hcdef] at hcmem
-  have hmin : ∀ x ∈ s, x ∉ U → c ≤ x := fun x hx hxU => min'_le _ _ (mem_filter.2 ⟨hx, hxU⟩)
-  obtain ⟨g1, g2⟩ := gap hm hU hcmem.1 hcmem.2 hmin
-  obtain ⟨g1', g2'⟩ := gap hm' hU' hcmem.1 hcmem.2 hmin
-  have hmc : m c = m' c := by
-    rcases lt_trichotomy (m c) (m' c) with h | h | h
-    · exact (g2 (m' c) (hm'.1 c hcmem.1).1 h g1').elim
-    · exact h
-    · exact (g2' (m c) (hm.1 c hcmem.1).1 h g1).elim
-  have hr := restrict hm hcmem.1
-  have hr' := restrict hm' hcmem.1
-  rw [← hmc] at hr'
-  have hcard : ((s.erase (m c)).erase c).card < n := by
-    have hc1 : c ∈ s.erase (m c) := mem_erase.2 ⟨(hm.1 c hcmem.1).2.1.symm, hcmem.1⟩
-    rw [card_erase_of_mem hc1, card_erase_of_mem (hm.1 c hcmem.1).1]
-    have := card_pos.2 hne
-    omega
-  have key := ih _ hcard _ rfl U m m' hr hr' (fun x hx => hU x (mem_of_mem_erase (mem_of_mem_erase hx)))
-    (fun x hx => hU' x (mem_of_mem_erase (mem_of_mem_erase hx)))
-  intro x hx
-  by_cases hxc : x = c
-  · rw [hxc, hmc]
-  by_cases hxmc : x = m c
-  · rw [hxmc, (hm.1 c hcmem.1).2.2, hmc, (hm'.1 c hcmem.1).2.2]
-  exact key x (mem_erase.2 ⟨hxc, mem_erase.2 ⟨hxmc, hx⟩⟩)
+/-- If the second matching takes a later opener v for c, then the first
+matching must close v strictly before c. The two matchings already agree there. -/
+lemma closer_le (h : IsPerfectMatching m ∧ IsNoncrossing m ∧ Corresponds m T)
+    (h' : IsPerfectMatching m' ∧ IsNoncrossing m' ∧ Corresponds m' T)
+    {c : Fin (2 * b)} (hc : ∃ j, T.entry (1, j) = c)
+    (ih : ∀ x, x < c → (∃ j, T.entry (1, j) = x) → m x = m' x) :
+    m' c ≤ m c := by
+  by_contra! hlt
+  let v := m' c
+  have hvc : v < c := (h'.2.2 c).2.mp hc
+  have hv : m' v = c := (h'.1 c).2
+  have ho : v < m v := (h.2.2 v).1.mp ((h'.2.2 v).1.mpr (hvc.trans_eq hv.symm))
+  have ht : m v < c := by
+    have hn := h.2.1 (m c) v hlt (by rw [(h.1 c).2]; exact hvc)
+    rw [(h.1 c).2] at hn
+    exact lt_of_le_of_ne (not_lt.mp hn) fun e =>
+      hlt.ne ((congrArg m e.symm).trans (h.1 v).2)
+  have he := ih (m v) ht ((h.2.2 (m v)).2.mpr (by rw [(h.1 v).2]; exact ho))
+  exact ht.ne (m'.injective (he.symm.trans (h.1 v).2))
+
+theorem uniq (h : IsPerfectMatching m ∧ IsNoncrossing m ∧ Corresponds m T)
+    (h' : IsPerfectMatching m' ∧ IsNoncrossing m' ∧ Corresponds m' T) : m = m' := by
+  have close (c : Fin (2 * b)) : (∃ j, T.entry (1, j) = c) → m c = m' c := by
+    induction c using WellFoundedLT.induction with
+    | ind c ih =>
+      intro hc
+      exact le_antisymm (closer_le h' h hc fun x hx hr => (ih x hx hr).symm)
+        (closer_le h h' hc ih)
+  apply Equiv.ext
+  intro i
+  rcases lt_or_gt_of_ne (h.1 i).1 with hi | hi
+  · exact close i ((h.2.2 i).2.mpr hi)
+  · have hc := close (m i) ((h.2.2 (m i)).2.mpr (by rw [(h.1 i).2]; exact hi))
+    apply m'.injective
+    rw [← hc, (h.1 i).2, (h'.1 i).2]
+
+end
 
 theorem exist : ∀ n, ∀ (s U : Finset (Fin N)), s.card = n → Ballot s U →
     ∃ m : Fin N → Fin N, NCMOn s m ∧ OpensOn s m U := by
@@ -237,39 +196,6 @@ lemma rows {b : ℕ} (T : SYT b) (i : Fin (2 * b)) :
     · exact absurd ⟨j, hi⟩ h
     · exact ⟨j, hi⟩
 
-open OMA.S_mo_301472 in
-/-- The first row of a tableau satisfies the ballot condition. -/
-lemma syt_ballot {b : ℕ} (T : SYT b) :
-    Ballot univ (univ.filter (fun i : Fin (2 * b) => ∃ j, T.entry (0, j) = i)) := by
-  classical
-  set U := univ.filter (fun i : Fin (2 * b) => ∃ j, T.entry (0, j) = i) with hUdef
-  have hcl : ∀ c, c ∉ U → T.entry (1, (T.entry.symm c).2) = c := by
-    intro c hc
-    have h1 : ¬ ∃ j, T.entry (0, j) = c := by simpa [U] using hc
-    obtain ⟨j, hj⟩ := (rows T c).2 h1
-    rw [← hj]; simp
-  have hU : U.card = b := by
-    have : U = univ.image (fun j => T.entry (0, j)) := by
-      ext i; simp [U]
-    rw [this, card_image_of_injective _ (fun j j' h => by simpa using T.entry.injective h)]
-    simp
-  refine ⟨subset_univ _, fun k => ?_, ?_⟩
-  · apply card_le_card_of_injOn (fun c => T.entry (0, (T.entry.symm c).2))
-    · intro c hc
-      have hc' := mem_filter.1 hc
-      have hcU := (mem_sdiff.1 hc'.1).2
-      refine mem_filter.2 ⟨mem_filter.2 ⟨mem_univ _, _, rfl⟩, ?_⟩
-      have := T.col_lt (T.entry.symm c).2
-      rw [hcl c hcU] at this
-      exact le_trans this.le hc'.2
-    · intro c hc c' hc' h
-      have hc1 := (mem_sdiff.1 (mem_filter.1 hc).1).2
-      have hc1' := (mem_sdiff.1 (mem_filter.1 hc').1).2
-      have h2 : (T.entry.symm c).2 = (T.entry.symm c').2 := by
-        simpa using T.entry.injective h
-      rw [← hcl c hc1, ← hcl c' hc1', h2]
-  · rw [card_univ_sdiff, hU, Fintype.card_fin]; omega
-
 /-- The smaller endpoints of a perfect matching satisfy the ballot condition. -/
 lemma pm_ballot {b : ℕ} (m : Equiv.Perm (Fin (2 * b)))
     (hm : OMA.S_mo_301472.IsPerfectMatching m) :
@@ -301,6 +227,28 @@ lemma pm_ballot {b : ℕ} (m : Equiv.Perm (Fin (2 * b)))
       · intro c _ c' _ h; exact m.injective h
 
 open OMA.S_mo_301472 in
+/-- Pair the two entries in each column. This perfect matching has
+the first row as its openers, so the same ballot argument applies. -/
+lemma syt_ballot {b : ℕ} (T : SYT b) :
+    Ballot univ (univ.filter (fun i : Fin (2 * b) => ∃ j, T.entry (0, j) = i)) := by
+  classical
+  let m := (T.entry.symm.trans
+    (Equiv.prodCongr (Equiv.swap (0 : Fin 2) 1) (Equiv.refl (Fin b)))).trans T.entry
+  have flip (r : Fin 2) (j : Fin b) :
+      m (T.entry (r, j)) = T.entry (Equiv.swap 0 1 r, j) := by simp [m]
+  have hm : IsPerfectMatching m := by
+    intro i
+    obtain ⟨⟨r, j⟩, rfl⟩ := T.entry.surjective i
+    fin_cases r <;> simp [flip]
+  have he : univ.filter (fun i => ∃ j, T.entry (0, j) = i) =
+      univ.filter (fun i => i < m i) := by
+    ext i
+    obtain ⟨⟨r, j⟩, rfl⟩ := T.entry.surjective i
+    fin_cases r <;> simp [flip, T.col_lt j, not_lt.mpr (T.col_lt j).le]
+  rw [he]
+  exact pm_ballot m hm
+
+open OMA.S_mo_301472 in
 /-- A ballot set is the first row of a tableau. -/
 lemma ballot_syt {b : ℕ} (U : Finset (Fin (2 * b))) (hB : Ballot univ U) :
     ∃ T : SYT b, (∀ i, (∃ j, T.entry (0, j) = i) ↔ i ∈ U) ∧
@@ -314,31 +262,21 @@ lemma ballot_syt {b : ℕ} (U : Finset (Fin (2 * b))) (hB : Ballot univ U) :
   set e1 := (univ \ U).orderEmbOfFin h1
   have r0 : ∀ i, (∃ j, e0 j = i) ↔ i ∈ U := by
     intro i
-    constructor
-    · rintro ⟨j, rfl⟩; exact U.orderEmbOfFin_mem h0 j
-    · intro hi
-      have h := Finset.range_orderEmbOfFin U h0
-      have h' : i ∈ Set.range (U.orderEmbOfFin h0) := by rw [h]; exact hi
-      exact h'
+    change i ∈ Set.range (U.orderEmbOfFin h0) ↔ _
+    simp [Finset.range_orderEmbOfFin]
   have r1 : ∀ i, (∃ j, e1 j = i) ↔ i ∉ U := by
     intro i
-    constructor
-    · rintro ⟨j, rfl⟩; exact (mem_sdiff.1 ((univ \ U).orderEmbOfFin_mem h1 j)).2
-    · intro hi
-      have h := Finset.range_orderEmbOfFin (univ \ U) h1
-      have h' : i ∈ Set.range ((univ \ U).orderEmbOfFin h1) := by
-        rw [h]; exact mem_sdiff.2 ⟨mem_univ _, hi⟩
-      exact h'
+    change i ∈ Set.range ((univ \ U).orderEmbOfFin h1) ↔ _
+    simp [Finset.range_orderEmbOfFin]
   let f : Fin 2 × Fin b → Fin (2 * b) := fun p => if p.1 = 0 then e0 p.2 else e1 p.2
-  have hinj : Function.Injective f := by
-    rintro ⟨r, j⟩ ⟨r', j'⟩ h
-    fin_cases r <;> fin_cases r' <;> simp [f] at h ⊢
-    · exact h
-    · exact ((r1 _).1 ⟨j', h.symm⟩) ((r0 _).1 ⟨j, rfl⟩)
-    · exact ((r1 _).1 ⟨j, h⟩) ((r0 _).1 ⟨j', rfl⟩)
-    · exact h
-  have hbij : Function.Bijective f :=
-    (Fintype.bijective_iff_injective_and_card f).2 ⟨hinj, by simp⟩
+  have hbij : Function.Bijective f := by
+    refine (Fintype.bijective_iff_surjective_and_card f).2 ⟨?_, by simp⟩
+    intro i
+    by_cases hi : i ∈ U
+    · obtain ⟨j, hj⟩ := (r0 i).2 hi
+      exact ⟨(0, j), by simpa [f] using hj⟩
+    · obtain ⟨j, hj⟩ := (r1 i).2 hi
+      exact ⟨(1, j), by simpa [f] using hj⟩
   have hcol : ∀ j, e0 j < e1 j := by
     intro j
     by_contra hlt
@@ -425,16 +363,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_301472.main := by
       simp only [mem_filter, mem_univ, true_and] at this
       exact this
     have hpm : IsPerfectMatching m := fun i => ⟨(hm0.1 i (mem_univ i)).2.1, hinv i⟩
-    refine ⟨m, ⟨hpm, fun a c h1 h2 => hm0.2 a (mem_univ _) c (mem_univ _) h1 h2, fun i => ⟨hU i, ?_⟩⟩, ?_⟩
-    · rw [rows T i, hU i, not_lt]
+    have h : IsPerfectMatching m ∧ IsNoncrossing m ∧ Corresponds m T := by
+      refine ⟨hpm, fun a c h1 h2 => hm0.2 a (mem_univ _) c (mem_univ _) h1 h2, fun i => ⟨hU i, ?_⟩⟩
+      rw [rows T i, hU i, not_lt]
       exact ⟨fun h => lt_of_le_of_ne h (hpm i).1, fun h => h.le⟩
-    · rintro m' ⟨hpm', hnc', hc'⟩
-      have hN' : NCMOn univ (m' : Fin (2 * b) → Fin (2 * b)) :=
-        ⟨fun x _ => ⟨mem_univ _, (hpm' x).1, (hpm' x).2⟩, fun a _ c _ h1 h2 => hnc' a c h1 h2⟩
-      have hO' : OpensOn univ (m' : Fin (2 * b) → Fin (2 * b))
-          (univ.filter (fun i : Fin (2 * b) => ∃ j, T.entry (0, j) = i)) := by
-        intro x _
-        simp only [mem_filter, mem_univ, true_and]
-        exact (hc' x).1
-      ext x
-      exact congrArg Fin.val (uniq _ univ rfl _ m' m0 hN' hm0 hO' hU0 x (mem_univ x))
+    exact ⟨m, h, fun _ h' => uniq h' h⟩

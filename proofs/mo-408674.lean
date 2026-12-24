@@ -12,6 +12,4 @@ theorem OMA.solution : type_of% @OMA.S_mo_408674.main := by
     refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;> simp only [Q, Qx, Qy, Qz, Qt, hP]
     · linear_combination b * h
     · linear_combination (1 + 8 * l * b) * h
-    · linear_combination (b + 8 * l * b) * h
-    · linear_combination (b + 8 * l * b) * h
-    · linear_combination (b + 8 * l * b) * h
+    all_goals linear_combination (b + 8 * l * b) * h

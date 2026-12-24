@@ -1,866 +1,663 @@
 import OMAStatements.S_mo_452771
 
--- Adapted from the Apache-2.0 open batch PR #187754 by xor2k.
+/-!
+# A flow for two enumerations of the natural numbers
 
-open OMA.S_mo_452771
+The two enumerations give a locally finite graph. Failure of the interval condition
+gives cut capacities bounded below, with individual capacities tending to zero.
+Hahn–Banach then gives a flow whose divergence is the indicator of vertex zero.
+-/
 
-namespace OMA452771Proof
+open Filter Finset
+open scoped BigOperators ENNReal Topology
 
-open Filter
+namespace Rearrangement452771
 
-abbrev HasTail (p : ℕ → Bool) (b : Bool) : Prop :=
-  ∃ N : ℕ, ∀ n ≥ N, p n = b
+noncomputable section
 
-lemma finset_bound (s : Finset ℕ) : ∃ N : ℕ, ∀ n ≥ N, n ∉ s := by
+abbrev Edge := Bool × ℕ
+
+def order (σ : Equiv.Perm ℕ) (b : Bool) : Equiv.Perm ℕ := if b then σ else 1
+def src (σ : Equiv.Perm ℕ) (e : Edge) : ℕ := order σ e.1 e.2
+def dst (σ : Equiv.Perm ℕ) (e : Edge) : ℕ := order σ e.1 (e.2 + 1)
+
+@[simp] theorem src_false (σ : Equiv.Perm ℕ) (j : ℕ) : src σ (false,j) = j := rfl
+@[simp] theorem dst_false (σ : Equiv.Perm ℕ) (j : ℕ) : dst σ (false,j) = j+1 := rfl
+@[simp] theorem src_true (σ : Equiv.Perm ℕ) (j : ℕ) : src σ (true,j) = σ j := rfl
+@[simp] theorem dst_true (σ : Equiv.Perm ℕ) (j : ℕ) : dst σ (true,j) = σ (j+1) := rfl
+
+def win (n : ℕ) : Finset Edge := univ.product (range n)
+
+@[simp] theorem mem_win {n : ℕ} {e : Edge} : e ∈ win n ↔ e.2 < n := by simp [win]
+
+def cuts (σ : Equiv.Perm ℕ) (χ : ℕ → Bool) (n : ℕ) : Finset Edge :=
+  (win n).filter (fun e => χ (src σ e) ≠ χ (dst σ e))
+
+@[simp] theorem mem_cuts {σ : Equiv.Perm ℕ} {χ : ℕ → Bool} {n : ℕ} {e : Edge} :
+    e ∈ cuts σ χ n ↔ e.2 < n ∧ χ (src σ e) ≠ χ (dst σ e) := by simp [cuts]
+
+theorem cuts_mono (σ : Equiv.Perm ℕ) (χ : ℕ → Bool) : Monotone (cuts σ χ) := by
+  intro m n h e he
+  simp only [mem_cuts] at he ⊢
+  exact ⟨he.1.trans_le h, he.2⟩
+
+def ind (s : Finset ℕ) (i : ℕ) : Bool := decide (i ∈ s)
+
+@[simp] theorem ind_true {s : Finset ℕ} {i : ℕ} : ind s i = true ↔ i ∈ s := by simp [ind]
+@[simp] theorem ind_false {s : Finset ℕ} {i : ℕ} : ind s i = false ↔ i ∉ s := by simp [ind]
+
+theorem bounded (s : Finset ℕ) : ∃ n, s ⊆ range n := by
   refine ⟨s.sup id + 1, ?_⟩
-  intro n hn hs
-  have h : id n ≤ s.sup id := Finset.le_sup hs
-  change n ≤ s.sup id at h
+  intro i hi
+  exact mem_range.mpr (Nat.lt_succ_of_le (Finset.le_sup (f := id) hi))
+
+theorem incident_bound (σ : Equiv.Perm ℕ) (s : Finset ℕ) :
+    ∃ n, ∀ e, src σ e ∈ s ∨ dst σ e ∈ s → e ∈ win n := by
+  obtain ⟨n, hn⟩ := bounded (s ∪ s.image σ.symm)
+  refine ⟨n, ?_⟩
+  rintro ⟨b,j⟩ he
+  cases b <;> simp only [src_false, dst_false, src_true, dst_true] at he
+  · rcases he with he | he
+    · exact mem_win.mpr (mem_range.mp (hn (mem_union_left _ he)))
+    · exact mem_win.mpr (Nat.lt_of_succ_lt (mem_range.mp (hn (mem_union_left _ he))))
+  · rcases he with he | he
+    · have h := mem_image_of_mem σ.symm he
+      simp only [Equiv.symm_apply_apply] at h
+      exact mem_win.mpr (mem_range.mp (hn (mem_union_right _ h)))
+    · have h := mem_image_of_mem σ.symm he
+      simp only [Equiv.symm_apply_apply] at h
+      exact mem_win.mpr (Nat.lt_of_succ_lt (mem_range.mp (hn (mem_union_right _ h))))
+
+/-- Associate an interval to each place where the indicator changes from true to false. -/
+theorem runs (χ : ℕ → Bool) (R k : ℕ)
+    (hR : ∀ i ≥ R, χ i = false)
+    (hcard : ((range R).filter (fun j => χ j = true ∧ χ (j+1) = false)).card ≤ k) :
+    OMA.S_mo_452771.IsUnionOfIntervals k {i | χ i = true} := by
+  classical
+  let ends := (range R).filter (fun j => χ j = true ∧ χ (j+1) = false)
+  have hend (j : ends) : χ j = true := (mem_filter.mp j.property).2.1
+  let P (j : ends) (l : ℕ) := l ≤ j.val ∧ ∀ x ∈ Set.Icc l j.val, χ x = true
+  have hp (j : ends) : ∃ l, P j l := by
+    refine ⟨j, le_rfl, ?_⟩
+    intro x hx
+    obtain rfl : x = j.val := le_antisymm hx.2 hx.1
+    exact hend j
+  let f := (Finset.equivFin ends).symm
+  refine ⟨ends.card, hcard, (fun j => Nat.find (hp (f j))), (fun j => (f j).val), ?_⟩
+  ext i
+  constructor
+  · intro hi
+    change χ i = true at hi
+    have hex : ∃ m, i ≤ m ∧ χ m = false := ⟨max i R, le_max_left .., hR _ (le_max_right ..)⟩
+    let m := Nat.find hex
+    have hm := Nat.find_spec hex
+    have him : i < m := lt_of_le_of_ne hm.1 (by
+      intro he
+      have hfalse : χ m = false := hm.2
+      rw [← he, hi] at hfalse
+      contradiction)
+    let j := m - 1
+    have hjm : j + 1 = m := by dsimp [j]; omega
+    have hij : i ≤ j := by dsimp [j]; omega
+    have hj (x) (hx : x ∈ Set.Icc i j) : χ x = true := by
+      cases hχ : χ x
+      · exact False.elim (Nat.find_min hex (by have := hx.2; omega) ⟨hx.1, hχ⟩)
+      · rfl
+    have hje : j ∈ ends := by
+      refine mem_filter.mpr ⟨mem_range.mpr ?_, hj j ⟨hij,le_rfl⟩, ?_⟩
+      · by_contra! h
+        have := hR j h
+        rw [hj j ⟨hij,le_rfl⟩] at this
+        contradiction
+      · rw [hjm]
+        exact hm.2
+    let je : ends := ⟨j, hje⟩
+    have hl := Nat.find_min' (hp je) (show P je i from ⟨hij, hj⟩)
+    exact Set.mem_iUnion.mpr ⟨(Finset.equivFin ends) je, by simpa [f] using And.intro hl hij⟩
+  · intro hi
+    obtain ⟨j,hj⟩ := Set.mem_iUnion.mp hi
+    exact (Nat.find_spec (hp (f j))).2 i hj
+
+theorem intervals_of_cut (σ : Equiv.Perm ℕ) (b : Bool) (s : Finset ℕ) (k : ℕ)
+    (h : ∀ n, (cuts σ (ind s) n).card ≤ k) :
+    OMA.S_mo_452771.IsUnionOfIntervals k {i | order σ b i ∈ s} := by
+  obtain ⟨R, hR⟩ := bounded (s.image (order σ b).symm)
+  have heq : {i | order σ b i ∈ s} = {i | ind s (order σ b i) = true} := by
+    ext i
+    exact ind_true.symm
+  rw [heq]
+  apply runs (fun i => ind s (order σ b i)) R k
+  · intro i hi
+    apply ind_false.mpr
+    intro hm
+    have hmem := mem_image_of_mem (order σ b).symm hm
+    rw [Equiv.symm_apply_apply] at hmem
+    exact (not_lt_of_ge hi) (mem_range.mp (hR hmem))
+  · refine (card_le_card_of_injOn (f := fun j => (b,j)) ?_ ?_).trans (h R)
+    · intro j hj
+      obtain ⟨hr, h1, h2⟩ := mem_filter.mp hj
+      exact mem_cuts.mpr ⟨mem_range.mp hr, by simp [src,dst,h1,h2]⟩
+    · intro i _ j _ hij
+      exact congrArg Prod.snd hij
+
+theorem large_cuts (σ : Equiv.Perm ℕ) (hσ : ¬ OMA.S_mo_452771.IntervalCondition σ) (k : ℕ) :
+    ∃ r, ∀ s : Finset ℕ, range r ⊆ s → ∃ n, k < (cuts σ (ind s) n).card := by
+  classical
+  by_contra! hall
+  choose T hT cutT using hall
+  let A : ℕ → Finset ℕ := Nat.rec (T 1) (fun i S => T (max (i + 2) (S.sup id + 1)))
+  have hstep (i : ℕ) : A i ⊆ A (i+1) := by
+    intro x hx
+    change x ∈ T (max (i + 2) ((A i).sup id + 1))
+    exact hT _ (mem_range.mpr ((Nat.lt_succ_of_le (Finset.le_sup (f := id) hx)).trans_le
+      (le_max_right ..)))
+  have hcover (i : ℕ) : range (i+1) ⊆ A i := by
+    cases i with
+    | zero => exact hT 1
+    | succ i =>
+      intro x hx
+      exact hT _ (mem_range.mpr ((mem_range.mp hx).trans_le (le_max_left ..)))
+  have hcut (i n : ℕ) : (cuts σ (ind (A i)) n).card ≤ k := by
+    cases i with
+    | zero => exact cutT 1 n
+    | succ i => exact cutT _ n
+  apply hσ
+  refine ⟨k, (fun i => {x | σ x ∈ A i}), monotone_nat_of_le_succ (fun i x hx => hstep i hx),
+    Set.eq_univ_of_forall (fun x => Set.mem_iUnion.mpr ⟨σ x, hcover _ (mem_range.mpr (Nat.lt_succ_self _))⟩),
+    ?_⟩
+  intro i
+  have himg : Set.image (⇑σ) {x : ℕ | σ x ∈ A i} = {x : ℕ | x ∈ A i} := by
+    ext x
+    simp only [Set.mem_image, Set.mem_ofPred_eq]
+    exact ⟨fun ⟨y,hy,he⟩ => he ▸ hy, fun hx => ⟨σ.symm x, by simpa, by simp⟩⟩
+  rw [himg]
+  exact ⟨intervals_of_cut σ true (A i) k (hcut i), intervals_of_cut σ false (A i) k (hcut i)⟩
+
+/-- Every nonempty finite subset of the complement has an edge to the rest of the complement. -/
+def Good (σ : Equiv.Perm ℕ) (s : Finset ℕ) : Prop :=
+  ∀ F : Finset ℕ, F.Nonempty → Disjoint F s →
+    ∃ e, src σ e ∉ s ∧ dst σ e ∉ s ∧ ind F (src σ e) ≠ ind F (dst σ e)
+
+theorem ind_ne {s : Finset ℕ} {u v : ℕ} : ind s u ≠ ind s v ↔ ¬ (u ∈ s ↔ v ∈ s) := by
+  by_cases hu : u ∈ s <;> by_cases hv : v ∈ s <;> simp [ind, hu, hv]
+
+/-- Maximize the vertex set among finite enlargements that introduce no new cut edges. -/
+theorem enlarge (σ : Equiv.Perm ℕ) (s : Finset ℕ) :
+    ∃ t, s ⊆ t ∧ Good σ t ∧ ∀ n, cuts σ (ind t) n ⊆ cuts σ (ind s) n := by
+  classical
+  obtain ⟨R, hR⟩ := bounded s
+  let C := (range R).powerset.filter (fun t =>
+    s ⊆ t ∧ ∀ n, cuts σ (ind t) n ⊆ cuts σ (ind s) n)
+  have hs : s ∈ C := by simp [C, hR]
+  obtain ⟨t, ht, hmax⟩ := exists_max_image C Finset.card ⟨s, hs⟩
+  have ht' := mem_filter.mp ht
+  refine ⟨t, ht'.2.1, ?_, ht'.2.2⟩
+  intro F hF hd
+  by_contra! hbad
+  have hinc (n : ℕ) : cuts σ (ind (t ∪ F)) n ⊆ cuts σ (ind t) n := by
+    intro e he
+    simp only [mem_cuts, ind_ne, mem_union] at he ⊢
+    refine ⟨he.1, ?_⟩
+    intro h
+    by_cases hsrc : src σ e ∈ t
+    · have hdst := h.mp hsrc
+      exact he.2 (by simp [hsrc, hdst])
+    · have hdst : dst σ e ∉ t := fun hm => hsrc (h.mpr hm)
+      have hF : src σ e ∈ F ↔ dst σ e ∈ F := by
+        by_contra hn
+        exact (ind_ne.mpr hn) (hbad e hsrc hdst)
+      exact he.2 (by simpa [hsrc,hdst] using hF)
+  have hts (n : ℕ) : cuts σ (ind (t ∪ F)) n ⊆ cuts σ (ind s) n :=
+    (hinc n).trans (ht'.2.2 n)
+  have hbound : t ∪ F ⊆ range R := by
+    by_contra! h
+    obtain ⟨x,hx,hxR⟩ := Finset.not_subset.mp h
+    let M := (t ∪ F).max' ⟨x,hx⟩
+    have hMR : R ≤ M :=
+      (Nat.le_of_not_lt (mt mem_range.mpr hxR)).trans (le_max' _ _ hx)
+    have hm : M ∈ t ∪ F := max'_mem ..
+    have hm' : M+1 ∉ t ∪ F := fun hm' => by
+      have := le_max' (t ∪ F) _ hm'
+      omega
+    have hcut : (false,M) ∈ cuts σ (ind (t ∪ F)) (M+1) := by
+      simp [ind, hm, hm']
+    have hn0 : M ∉ s := fun ha => (not_lt_of_ge hMR) (mem_range.mp (hR ha))
+    have hn1 : M+1 ∉ s := fun ha => (not_lt_of_ge (by omega : R ≤ M+1)) (mem_range.mp (hR ha))
+    simpa [ind, hn0, hn1] using hts _ hcut
+  have hmem : t ∪ F ∈ C :=
+    mem_filter.mpr ⟨mem_powerset.mpr hbound, ht'.2.1.trans subset_union_left, hts⟩
+  have hup := hmax (t ∪ F) hmem
+  have hcard := card_union_of_disjoint hd.symm
+  have hpos : 0 < F.card := card_pos.mpr hF
   omega
 
-lemma perm_bound (σ : Equiv.Perm ℕ) (B : ℕ) :
-    ∃ N : ℕ, ∀ n ≥ N, B ≤ σ n := by
-  obtain ⟨N, hN⟩ := finset_bound ((Finset.range B).image (fun n => σ.symm n))
-  refine ⟨N, fun n hn => ?_⟩
-  by_contra h
-  exact hN n hn (Finset.mem_image.mpr
-    ⟨σ n, Finset.mem_range.mpr (by omega), σ.symm_apply_apply n⟩)
-
-lemma tail_comp (σ : Equiv.Perm ℕ) {p : ℕ → Bool} {b : Bool}
-    (h : HasTail p b) : HasTail (p ∘ σ) b := by
-  obtain ⟨B, hB⟩ := h
-  obtain ⟨N, hN⟩ := perm_bound σ B
-  exact ⟨N, fun n hn => hB (σ n) (hN n hn)⟩
-
-def jumps (p : ℕ → Bool) (N : ℕ) : Finset ℕ :=
-  (Finset.range N).filter (fun n => p n ≠ p (n + 1))
-
-lemma jumps_mono (p : ℕ → Bool) {M N : ℕ} (h : M ≤ N) :
-    jumps p M ⊆ jumps p N := by
-  intro n hn
-  obtain ⟨hn, hj⟩ := Finset.mem_filter.mp hn
-  exact Finset.mem_filter.mpr ⟨Finset.range_mono h hn, hj⟩
-
-lemma jumps_agree {p q : ℕ → Bool} {N : ℕ} (h : ∀ n ≤ N, p n = q n) :
-    jumps p N = jumps q N := by
-  ext n
-  simp only [jumps, Finset.mem_filter]
-  constructor <;> rintro ⟨hn, hj⟩ <;> refine ⟨hn, ?_⟩
-  all_goals
-    have hn' := Finset.mem_range.mp hn
-    have h₀ := h n (by omega)
-    have h₁ := h (n + 1) (by omega)
-    simpa only [h₀, h₁] using hj
-
-lemma jumps_change {p q : ℕ → Bool} {B : ℕ}
-    (h : ∀ n ≥ B, q n = p n) (M : ℕ) :
-    (jumps q M).card ≤ (jumps p M).card + B := by
-  have hs : jumps q M ⊆ jumps p M ∪ Finset.range B := by
-    intro n hn
-    obtain ⟨hn, hj⟩ := Finset.mem_filter.mp hn
-    apply Finset.mem_union.mpr
-    by_cases hlt : n < B
-    · exact Or.inr (Finset.mem_range.mpr hlt)
-    · exact Or.inl (Finset.mem_filter.mpr ⟨hn, by
-        simpa only [h n (by omega), h (n + 1) (by omega)] using hj⟩)
-  exact (Finset.card_le_card hs).trans (by
-    simpa only [Finset.card_range] using
-      Finset.card_union_le (jumps p M) (Finset.range B))
-
-lemma constant_tail_of_jumps {p : ℕ → Bool} {D : ℕ}
-    (h : ∀ N, (jumps p N).card ≤ D) :
-    ∃ B : ℕ, ∀ n ≥ B, p n = p B := by
+theorem eventually_constant (σ : Equiv.Perm ℕ) (χ : ℕ → Bool) (k : ℕ)
+    (hk : ∀ n, (cuts σ χ n).card ≤ k) :
+    ∃ N, ∀ i ≥ N, χ i = χ N := by
   classical
-  let T := (Finset.range (D + 1)).filter (fun k => ∃ N, (jumps p N).card = k)
-  have hT (N : ℕ) : (jumps p N).card ∈ T := by
-    exact Finset.mem_filter.mpr
-      ⟨Finset.mem_range.mpr (Nat.lt_succ_of_le (h N)), ⟨N, rfl⟩⟩
-  obtain ⟨d, hd, hdmax⟩ := Finset.exists_max_image T id ⟨_, hT 0⟩
-  obtain ⟨B, hB⟩ := (Finset.mem_filter.mp hd).2
-  have hs (n : ℕ) (hn : B ≤ n) : p n = p (n + 1) := by
-    by_contra hne
-    have hsub : jumps p B ⊆ jumps p (n + 1) := jumps_mono p (by omega)
-    have hstrict : jumps p B ⊂ jumps p (n + 1) := by
-      apply (Finset.ssubset_iff_of_subset hsub).mpr
-      refine ⟨n, Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by omega), hne⟩, ?_⟩
-      intro hm
-      have hh := Finset.mem_range.mp (Finset.mem_filter.mp hm).1
-      omega
-    have hlt := Finset.card_lt_card hstrict
-    have hle : (jumps p (n + 1)).card ≤ d := hdmax _ (hT (n + 1))
+  let P (c : ℕ) := ∃ n, (cuts σ χ n).card = c
+  obtain ⟨N, hN⟩ : P (Nat.findGreatest P k) := Nat.findGreatest_spec (hk 0) ⟨0,rfl⟩
+  have hbound (n : ℕ) : (cuts σ χ n).card ≤ (cuts σ χ N).card := by
+    rw [hN]
+    exact Nat.le_findGreatest (hk n) ⟨n,rfl⟩
+  have hstep (i : ℕ) (hi : N ≤ i) : χ (i+1) = χ i := by
+    by_contra heq
+    have hsub := cuts_mono σ χ (show N ≤ i+1 by omega)
+    have hall := eq_of_subset_of_card_le hsub (hbound (i+1))
+    have hcut : (false,i) ∈ cuts σ χ (i+1) := by simpa [ne_comm] using heq
+    rw [← hall] at hcut
+    have := (mem_cuts.mp hcut).1
     omega
-  have he (k : ℕ) : p (B + k) = p B := by
+  refine ⟨N, ?_⟩
+  intro i hi
+  induction hi with
+  | refl => rfl
+  | @step i hi ih => exact (hstep i hi).trans ih
+
+/-- A finite window detects large cuts of good sets between the two prescribed radii. -/
+theorem finite_window (σ : Equiv.Perm ℕ) (r R k : ℕ)
+    (hr : ∀ s : Finset ℕ, range r ⊆ s → ∃ n, k < (cuts σ (ind s) n).card) :
+    ∃ m, ∀ s : Finset ℕ, Good σ s → range r ⊆ s → ¬ range R ⊆ s →
+        k < (cuts σ (ind s) m).card := by
+  classical
+  by_contra! h
+  choose T hgood hsmall hlarge hcut using h
+  let : TopologicalSpace Bool := ⊥
+  let : DiscreteTopology Bool := discreteTopology_bot Bool
+  let : CompactSpace Bool := Finite.compactSpace
+  obtain ⟨χ, ψ, hψ, hχ⟩ := CompactSpace.tendsto_subseq (fun i => ind (T i))
+  have hev (x : ℕ) : ∀ᶠ i in atTop, ind (T (ψ i)) x = χ x := by
+    have ht := tendsto_pi_nhds.mp hχ x
+    exact ht.eventually ((isOpen_discrete {χ x}).mem_nhds (Set.mem_singleton _))
+  have hprefix (x) (hx : x ∈ range r) : χ x = true := by
+    obtain ⟨i,hi⟩ := (hev x).exists
+    rw [← hi, ind_true]
+    exact hsmall _ hx
+  have hmissing : ∃ x ∈ range R, χ x = false := by
+    obtain ⟨i,hi⟩ := ((eventually_all_finset (range R)).mpr (fun x _ => hev x)).exists
+    obtain ⟨x,hx,hxt⟩ := Finset.not_subset.mp (hlarge (ψ i))
+    exact ⟨x,hx,(hi x hx) ▸ ind_false.mpr hxt⟩
+  have hlimited (n : ℕ) : (cuts σ χ n).card ≤ k := by
+    have hevent : ∀ᶠ i in atTop, ∀ e ∈ win n,
+        ind (T (ψ i)) (src σ e) = χ (src σ e) ∧ ind (T (ψ i)) (dst σ e) = χ (dst σ e) :=
+      (eventually_all_finset (win n)).mpr (fun e _ => (hev _).and (hev _))
+    obtain ⟨i,hi,hin⟩ := (hevent.and (eventually_ge_atTop n)).exists
+    have heq : cuts σ χ n = cuts σ (ind (T (ψ i))) n := by
+      ext e
+      simp only [mem_cuts]
+      by_cases he : e.2 < n
+      · obtain ⟨hl,hr⟩ := hi e (mem_win.mpr he)
+        rw [hl,hr]
+      · simp [he]
+    rw [heq]
+    exact (card_le_card (cuts_mono σ _ (hin.trans (hψ.id_le i)))).trans (hcut (ψ i))
+  obtain ⟨N, hN⟩ := eventually_constant σ χ k hlimited
+  cases hval : χ N
+  · let S := (range N).filter (fun x => χ x = true)
+    have hS (x) : ind S x = χ x := by
+      cases hx : χ x
+      · simp [S, hx]
+      · have hb : x < N := by
+          by_contra! hn
+          rw [hN x hn, hval] at hx
+          contradiction
+        exact ind_true.mpr (by simp [S, hb, hx])
+    obtain ⟨n,hn⟩ := hr S (fun x hx => ind_true.mp ((hS x).trans (hprefix x hx)))
+    rw [show ind S = χ from funext hS] at hn
+    exact (not_lt_of_ge (hlimited n)) hn
+  · let F := (range N).filter (fun x => χ x = false)
+    have hF (x) : x ∈ F ↔ χ x = false := by
+      simp only [F,mem_filter,mem_range]
+      exact ⟨And.right, fun hx => ⟨by
+        by_contra! hn
+        rw [hN x hn, hval] at hx
+        contradiction, hx⟩⟩
+    obtain ⟨x,_,hx⟩ := hmissing
+    obtain ⟨n,hn⟩ := incident_bound σ F
+    have hE : ∀ᶠ i in atTop, ∀ e ∈ win n,
+        ind (T (ψ i)) (src σ e) = χ (src σ e) ∧ ind (T (ψ i)) (dst σ e) = χ (dst σ e) :=
+      (eventually_all_finset (win n)).mpr (fun e _ => (hev _).and (hev _))
+    obtain ⟨i,hi,he⟩ := (((eventually_all_finset F).mpr (fun x _ => hev x)).and hE).exists
+    have hdis : Disjoint F (T (ψ i)) := Finset.disjoint_left.mpr fun y hy =>
+      ind_false.mp ((hi y hy).trans ((hF y).mp hy))
+    obtain ⟨e,hs,hd,hc⟩ := hgood (ψ i) F ⟨x,(hF x).mpr hx⟩ hdis
+    have hw : e ∈ win n := by
+      apply hn
+      by_contra! h
+      exact hc ((ind_false.mpr h.1).trans (ind_false.mpr h.2).symm)
+    obtain ⟨he1,he2⟩ := he e hw
+    have hs' := (hF _).mpr (he1.symm.trans (ind_false.mpr hs))
+    have hd' := (hF _).mpr (he2.symm.trans (ind_false.mpr hd))
+    exact hc ((ind_true.mpr hs').trans (ind_true.mpr hd').symm)
+
+theorem capacities (σ : Equiv.Perm ℕ) (hσ : ¬ OMA.S_mo_452771.IntervalCondition σ) :
+    ∃ c : ℕ → ℝ, (∀ j, 0 ≤ c j) ∧ Tendsto c atTop (𝓝 0) ∧
+      ∀ s : Finset ℕ, 0 ∈ s → ∃ n, (1 : ℝ) ≤ ∑ e ∈ cuts σ (ind s) n, c e.2 := by
+  classical
+  choose q hq using large_cuts σ hσ
+  let r : ℕ → ℕ := Nat.rec 1 (fun k R => max (R+1) (q (k+1)))
+  have hrge (k : ℕ) : k+1 ≤ r k := by
     induction k with
     | zero => rfl
-    | succ k ih => exact (hs (B + k) (by omega)).symm.trans ih
-  refine ⟨B, fun n hn => ?_⟩
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hn
-  exact he k
-
-lemma run_end {p : ℕ → Bool} (h : HasTail p false) {x : ℕ} (hx : p x = true) :
-    ∃ r : ℕ, x ≤ r ∧ p (r + 1) = false ∧
-      ∀ y, x ≤ y → y ≤ r → p y = true := by
-  obtain ⟨B, hB⟩ := h
-  have hex : ∃ r : ℕ, x ≤ r ∧ p (r + 1) = false := by
-    refine ⟨max x B, le_max_left _ _, hB _ ?_⟩
-    exact (le_max_right x B).trans (Nat.le_succ _)
-  let r := Nat.find hex
-  have hr : x ≤ r ∧ p (r + 1) = false := Nat.find_spec hex
-  refine ⟨r, hr.1, hr.2, fun y hxy hyr => ?_⟩
-  by_cases hy : y = x
-  · simpa only [hy] using hx
-  · cases e : p y with
-    | true => rfl
-    | false =>
-      have he : y - 1 + 1 = y := by omega
-      have hpred : x ≤ y - 1 ∧ p (y - 1 + 1) = false :=
-        ⟨by omega, by simpa only [he] using e⟩
-      have hle : r ≤ y - 1 := Nat.find_min' hex hpred
-      omega
-
-lemma intervals_of_jumps {p : ℕ → Bool} {K : ℕ} (h : HasTail p false)
-    (hj : ∀ N, (jumps p N).card ≤ K) :
-    IsUnionOfIntervals K {n | p n = true} := by
-  classical
-  obtain ⟨B, hB⟩ := h
-  let C := (Finset.range B).filter (fun n => p n = true ∧ p (n + 1) = false)
-  have hc : C ⊆ jumps p B := by
-    intro n hn
-    obtain ⟨hn, ht, hf⟩ := Finset.mem_filter.mp hn
-    exact Finset.mem_filter.mpr ⟨hn, by simp [ht, hf]⟩
-  have startExists (r : ↥C) :
-      ∃ l : ℕ, ∀ y, l ≤ y → y ≤ r.val → p y = true := by
-    refine ⟨r.val, fun y h₁ h₂ => ?_⟩
-    have he : y = r.val := le_antisymm h₂ h₁
-    exact he.symm ▸ (Finset.mem_filter.mp r.property).2.1
-  let l (r : ↥C) := Nat.find (startExists r)
-  let e : Fin C.card ≃ ↥C := C.equivFin.symm
-  refine ⟨C.card, (Finset.card_le_card hc).trans (hj B),
-    fun j => l (e j), fun j => (e j).val, ?_⟩
-  ext x
-  change (p x = true) ↔ x ∈ ⋃ j : Fin C.card, Set.Icc (l (e j)) (e j).val
-  rw [Set.mem_iUnion]
-  constructor
-  · intro hx
-    obtain ⟨r, hxr, hrf, hrun⟩ := run_end (show HasTail p false from ⟨B, hB⟩) hx
-    have hrt := hrun r hxr le_rfl
-    have hrB : r < B := by
-      by_contra hn
-      have hf := hB r (by omega)
-      rw [hrt] at hf
-      contradiction
-    let r' : ↥C := ⟨r, Finset.mem_filter.mpr ⟨Finset.mem_range.mpr hrB, hrt, hrf⟩⟩
-    refine ⟨e.symm r', ?_⟩
-    rw [e.apply_symm_apply]
-    exact ⟨Nat.find_min' (startExists r') hrun, hxr⟩
-  · rintro ⟨j, hx⟩
-    exact Nat.find_spec (startExists (e j)) x hx.1 hx.2
-
-lemma filtration_of_prefixes (σ : Equiv.Perm ℕ) (K : ℕ)
-    (h : ∀ B : ℕ, ∃ p : ℕ → Bool, HasTail p false ∧
-      (∀ n < B, p n = true) ∧ (∀ M, (jumps p M).card ≤ K) ∧
-      (∀ M, (jumps (p ∘ σ) M).card ≤ K)) : IntervalCondition σ := by
-  classical
-  choose p hp hprefix hj hjσ using h
-  let bound (B : ℕ) := Classical.choose (hp B)
-  have hbound (B : ℕ) : ∀ n ≥ bound B, p B n = false := Classical.choose_spec (hp B)
-  let levels : ℕ → ℕ := Nat.rec 0 (fun i r => max (i + 1) (bound r))
-  let S (i : ℕ) : Set ℕ := {n | p (levels i) (σ n) = true}
-  refine ⟨K, S, monotone_nat_of_le_succ ?_, ?_, ?_⟩
-  · intro i n hn
-    change p (levels i) (σ n) = true at hn
-    have hlt : σ n < bound (levels i) := by
-      by_contra hh
-      have hf := hbound (levels i) (σ n) (by omega)
-      rw [hn] at hf
-      contradiction
-    change p (levels (i + 1)) (σ n) = true
-    apply hprefix
-    change σ n < max (i + 1) (bound (levels i))
-    exact hlt.trans_le (le_max_right _ _)
-  · ext n
-    simp only [Set.mem_univ, iff_true, Set.mem_iUnion]
-    refine ⟨σ n + 1, ?_⟩
-    change p (levels (σ n + 1)) (σ n) = true
-    apply hprefix
-    change σ n < max (σ n + 1) (bound (levels (σ n)))
-    exact (Nat.lt_succ_self _).trans_le (le_max_left _ _)
-  · intro i
-    refine ⟨intervals_of_jumps (tail_comp σ (hp (levels i))) (hjσ (levels i)), ?_⟩
-    have himage : σ '' S i = {n | p (levels i) n = true} := by
-      ext n
-      constructor
-      · rintro ⟨j, hj', rfl⟩
-        exact hj'
-      · intro hn
-        refine ⟨σ.symm n, ?_, σ.apply_symm_apply n⟩
-        change p (levels i) (σ (σ.symm n)) = true
-        rw [σ.apply_symm_apply]
-        exact hn
-    rw [himage]
-    exact intervals_of_jumps (hp (levels i)) (hj (levels i))
-
-noncomputable def jump (p : ℕ → Bool) (n : ℕ) : ℝ :=
-  if p n ≠ p (n + 1) then 1 else 0
-
-lemma jump_nonneg (p : ℕ → Bool) (n : ℕ) : 0 ≤ jump p n := by
-  unfold jump
-  split <;> norm_num
-
-lemma sum_jump (p : ℕ → Bool) (M : ℕ) :
-    ((jumps p M).card : ℝ) = ∑ n ∈ Finset.range M, jump p n := by
-  simp only [jump, jumps, ← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul, mul_one]
-
-noncomputable def cutCost (σ : Equiv.Perm ℕ) (w : ℕ → ℝ) (p : ℕ → Bool) (M : ℕ) : ℝ :=
-  ∑ n ∈ Finset.range M, w n * (jump p n + jump (p ∘ σ) n)
-
-def Valid (σ : Equiv.Perm ℕ) (w : ℕ → ℝ) : Prop :=
-  ∀ p : ℕ → Bool, HasTail p false → p 0 = true → ∃ M, 1 ≤ cutCost σ w p M
-
-lemma cost_agree (σ : Equiv.Perm ℕ) {w v : ℕ → ℝ} {p q : ℕ → Bool} {M : ℕ}
-    (hw : ∀ n < M, w n = v n) (h₁ : ∀ n ≤ M, p n = q n)
-    (h₂ : ∀ n ≤ M, p (σ n) = q (σ n)) :
-    cutCost σ w p M = cutCost σ v q M := by
-  unfold cutCost
-  apply Finset.sum_congr rfl
-  intro n hn
-  have hn' := Finset.mem_range.mp hn
-  simp only [jump, Function.comp_apply, hw n hn', h₁ n (by omega),
-    h₁ (n + 1) (by omega), h₂ n (by omega), h₂ (n + 1) (by omega)]
-
-lemma valid_at (σ : Equiv.Perm ℕ) {w : ℕ → ℝ} (hw : ∀ n, 0 ≤ w n) (hv : Valid σ w)
-    {p : ℕ → Bool} {N : ℕ} (h₀ : p 0 = true)
-    (hN : ∀ n ≥ N, p n = false ∧ p (σ n) = false) :
-    1 ≤ cutCost σ w p N := by
-  obtain ⟨M, hM⟩ := hv p ⟨N, fun n hn => (hN n hn).1⟩ h₀
-  by_cases h : M ≤ N
-  · refine hM.trans (Finset.sum_le_sum_of_subset_of_nonneg (Finset.range_mono h) ?_)
-    intro n _ _
-    exact mul_nonneg (hw n) (add_nonneg (jump_nonneg _ _) (jump_nonneg _ _))
-  · have he : cutCost σ w p N = cutCost σ w p M := by
-      unfold cutCost
-      apply Finset.sum_subset (Finset.range_mono (show N ≤ M by omega))
-      intro n _ hn
-      have hge : N ≤ n := by
-        by_contra hh
-        exact hn (Finset.mem_range.mpr (by omega))
-      obtain ⟨h₁, h₂⟩ := hN n hge
-      obtain ⟨h₃, h₄⟩ := hN (n + 1) (by omega)
-      simp [jump, h₁, h₂, h₃, h₄]
-    exact he.symm ▸ hM
-
-lemma valid_one (σ : Equiv.Perm ℕ) : Valid σ (fun _ => 1) := by
-  intro p hp h₀
-  obtain ⟨r, hr, hrf, hrun⟩ := run_end hp h₀
-  have hj : jump p r = 1 := by simp [jump, hrun r hr le_rfl, hrf]
-  refine ⟨r + 1, ?_⟩
-  calc
-    (1 : ℝ) ≤ 1 * (jump p r + jump (p ∘ σ) r) := by
-      rw [hj, one_mul]
-      linarith only [jump_nonneg (p ∘ σ) r]
-    _ ≤ cutCost σ (fun _ => 1) p (r + 1) := by
-      unfold cutCost
-      exact Finset.single_le_sum
-        (fun n _ => mul_nonneg zero_le_one (add_nonneg (jump_nonneg p n) (jump_nonneg (p ∘ σ) n)))
-        (Finset.mem_range.mpr (Nat.lt_succ_self r))
-
-lemma counts_of_cost (σ : Equiv.Perm ℕ) {w : ℕ → ℝ} {D : ℕ} (hD : 0 < D)
-    (hw : ∀ n, 1 / (D : ℝ) ≤ w n) {p : ℕ → Bool} {M : ℕ}
-    (hc : cutCost σ w p M < 1) :
-    (jumps p M).card ≤ D ∧ (jumps (p ∘ σ) M).card ≤ D := by
-  have hD' : (0 : ℝ) < D := by exact_mod_cast hD
-  have hw₀ (n : ℕ) : 0 ≤ w n := (div_nonneg zero_le_one hD'.le).trans (hw n)
-  have aux (q : ℕ → Bool) (hq : ∀ n, jump q n ≤ jump p n + jump (p ∘ σ) n) :
-      (jumps q M).card ≤ D := by
-    have hs : (1 / (D : ℝ)) * ((jumps q M).card : ℝ) ≤ cutCost σ w p M := by
-      rw [sum_jump, Finset.mul_sum]
-      exact Finset.sum_le_sum (fun n _ =>
-        mul_le_mul (hw n) (hq n) (jump_nonneg _ _) (hw₀ n))
-    have ht : ((jumps q M).card : ℝ) / (D : ℝ) < 1 := by
-      calc
-        _ = (1 / (D : ℝ)) * ((jumps q M).card : ℝ) := by ring
-        _ < 1 := hs.trans_lt hc
-    have ht' : ((jumps q M).card : ℝ) < (D : ℝ) := by
-      simpa only [one_mul] using (div_lt_iff₀ hD').mp ht
-    exact le_of_lt (by exact_mod_cast ht')
-  exact ⟨aux p (fun n => le_add_of_nonneg_right (jump_nonneg _ _)),
-    aux (p ∘ σ) (fun n => le_add_of_nonneg_left (jump_nonneg _ _))⟩
-
-lemma eventually_agree {u : ℕ → ℕ → Bool} {p : ℕ → Bool}
-    (h : ∀ n, ∀ᶠ j in atTop, u j n = p n) (N : ℕ) :
-    ∀ᶠ j in atTop, ∀ n ≤ N, u j n = p n := by
-  induction N with
-  | zero =>
-    exact (h 0).mono (fun j hj n hn => by
-      have e : n = 0 := by omega
-      simpa only [e] using hj)
-  | succ N ih =>
-    refine (ih.and (h (N + 1))).mono (fun j hj n hn => ?_)
-    by_cases hh : n ≤ N
-    · exact hj.1 n hh
-    · have e : n = N + 1 := by omega
-      simpa only [e] using hj.2
-
-def replaceTail (w : ℕ → ℝ) (c : ℝ) (N : ℕ) (n : ℕ) : ℝ :=
-  if n < N then w n else c
-
-set_option maxHeartbeats 1500000 in
-lemma valid_replace (σ : Equiv.Perm ℕ) (hno : ¬ IntervalCondition σ)
-    {w : ℕ → ℝ} (hv : Valid σ w) {D : ℕ} (hD : 0 < D)
-    (hw : ∀ n, 1 / (D : ℝ) ≤ w n) (B : ℕ) :
-    ∃ N, B ≤ N ∧ Valid σ (replaceTail w (1 / (D : ℝ)) N) := by
-  classical
-  by_contra h
-  have bad (j : ℕ) : ∃ p : ℕ → Bool, HasTail p false ∧ p 0 = true ∧
-      ∀ M, cutCost σ (replaceTail w (1 / (D : ℝ)) (B + j)) p M < 1 := by
-    have hn : ¬ Valid σ (replaceTail w (1 / (D : ℝ)) (B + j)) :=
-      fun hh => h ⟨B + j, by omega, hh⟩
-    unfold Valid at hn
-    push Not at hn
-    exact hn
-  choose q hq hroot hc using bad
-  have hcounts (j M : ℕ) :
-      (jumps (q j) M).card ≤ D ∧ (jumps (q j ∘ σ) M).card ≤ D := by
-    apply counts_of_cost σ hD _ (hc j M)
-    intro n
-    unfold replaceTail
-    split
-    · exact hw n
-    · exact le_rfl
-  obtain ⟨p, φ, hφ, hlim⟩ := CompactSpace.tendsto_subseq q
-  have hφge (j : ℕ) : j ≤ φ j := by
-    induction j with
-    | zero => exact Nat.zero_le _
-    | succ j ih =>
-      have hh : φ j < φ (j + 1) := hφ (Nat.lt_succ_self j)
-      omega
-  have hpoint (n : ℕ) : ∀ᶠ j in atTop, q (φ j) n = p n := by
-    have ht : Tendsto (fun j => q (φ j) n) atTop (nhds (p n)) :=
-      (tendsto_pi_nhds.mp hlim) n
-    have hs : ∀ᶠ b in nhds (p n), b = p n := by
-      change ({p n} : Set Bool) ∈ nhds (p n)
-      exact mem_nhds_discrete.mpr (by simp)
-    exact ht.eventually hs
-  have hag (M : ℕ) : ∀ᶠ j in atTop,
-      (∀ n ≤ M, q (φ j) n = p n) ∧
-      (∀ n ≤ M, q (φ j) (σ n) = p (σ n)) :=
-    (eventually_agree hpoint M).and
-      (eventually_agree (u := fun j n => q (φ j) (σ n)) (p := p ∘ σ)
-        (fun n => hpoint (σ n)) M)
-  have hp0 : p 0 = true := by
-    obtain ⟨j, hj⟩ := (hpoint 0).exists
-    exact hj.symm.trans (hroot (φ j))
-  have hpcount (M : ℕ) : (jumps p M).card ≤ D := by
-    obtain ⟨j, hj⟩ := (hag M).exists
-    rw [← jumps_agree hj.1]
-    exact (hcounts (φ j) M).1
-  obtain ⟨A, hA⟩ := constant_tail_of_jumps hpcount
-  cases hb : p A with
-  | false =>
-    have htail : HasTail p false := ⟨A, fun n hn => (hA n hn).trans hb⟩
-    obtain ⟨M, hM⟩ := hv p htail hp0
-    have hlarge : ∀ᶠ j : ℕ in atTop, M ≤ j :=
-      eventually_atTop.mpr ⟨M, fun _ hj => hj⟩
-    obtain ⟨j, hj, hjM⟩ := ((hag M).and hlarge).exists
-    have he : cutCost σ (replaceTail w (1 / (D : ℝ)) (B + φ j)) (q (φ j)) M =
-        cutCost σ w p M := by
-      refine cost_agree σ ?_ hj.1 hj.2
-      intro n hn
-      have hpj := hφge j
-      exact if_pos (by omega)
-    exact (not_lt_of_ge hM) (he ▸ hc (φ j) M)
-  | true =>
-    obtain ⟨C, hC⟩ := perm_bound σ A
-    apply hno
-    apply filtration_of_prefixes σ (D + max A C)
-    intro L
-    obtain ⟨j, hj⟩ := (hag L).exists
-    let r (n : ℕ) : Bool := if n < A then true else q (φ j) n
-    have hr (n : ℕ) (hn : A ≤ n) : r n = q (φ j) n := if_neg (by omega)
-    refine ⟨r, ?_, ?_, ?_, ?_⟩
-    · obtain ⟨T, hT⟩ := hq (φ j)
-      exact ⟨max A T, fun n hn =>
-        (hr n ((le_max_left _ _).trans hn)).trans (hT n ((le_max_right _ _).trans hn))⟩
-    · intro n hn
-      by_cases hlt : n < A
-      · exact if_pos hlt
-      · exact (hr n (by omega)).trans ((hj.1 n (by omega)).trans ((hA n (by omega)).trans hb))
-    · intro M
-      exact (jumps_change (B := max A C)
-        (fun n hn => hr n ((le_max_left _ _).trans hn)) M).trans
-          (Nat.add_le_add_right (hcounts (φ j) M).1 _)
-    · intro M
-      exact (jumps_change (p := q (φ j) ∘ σ) (q := r ∘ σ) (B := max A C)
-        (fun n hn => hr (σ n) (hC n ((le_max_right _ _).trans hn))) M).trans
-          (Nat.add_le_add_right (hcounts (φ j) M).2 _)
-
-set_option maxHeartbeats 1500000 in
-lemma weights_exist (σ : Equiv.Perm ℕ) (hno : ¬ IntervalCondition σ) :
-    ∃ w : ℕ → ℝ, (∀ n, 0 ≤ w n) ∧ Valid σ w ∧
-      ∀ ε > 0, ∃ N : ℕ, ∀ n ≥ N, w n < ε := by
-  classical
-  let level (k : ℕ) : ℝ := 1 / ((k + 1 : ℕ) : ℝ)
-  have hpos (k : ℕ) : 0 < level k := by
-    exact div_pos zero_lt_one (by exact_mod_cast (Nat.succ_pos k))
-  have hanti : Antitone level := by
-    intro i j hij
-    change 1 / ((j + 1 : ℕ) : ℝ) ≤ 1 / ((i + 1 : ℕ) : ℝ)
-    apply one_div_le_one_div_of_le
-    · exact_mod_cast (Nat.succ_pos i)
-    · exact_mod_cast (show i + 1 ≤ j + 1 by omega)
-  let State (k : ℕ) := {w : ℕ → ℝ // (∀ n, level k ≤ w n) ∧ Valid σ w}
-  have step (k : ℕ) (v : State k) :
-      ∃ N, k + 1 ≤ N ∧ Valid σ (replaceTail v.val (level (k + 1)) N) := by
-    exact valid_replace σ hno v.property.2 (D := k + 2) (by omega)
-      (fun n => (hanti (show k ≤ k + 1 by omega)).trans (v.property.1 n)) (k + 1)
-  let cutoff (k : ℕ) (v : State k) := Classical.choose (step k v)
-  have hcut (k : ℕ) (v : State k) :
-      k + 1 ≤ cutoff k v ∧ Valid σ (replaceTail v.val (level (k + 1)) (cutoff k v)) :=
-    Classical.choose_spec (step k v)
-  let initial : State 0 := ⟨fun _ => 1, fun n => by norm_num [level], valid_one σ⟩
-  let next (k : ℕ) (v : State k) : State (k + 1) :=
-    ⟨replaceTail v.val (level (k + 1)) (cutoff k v), by
-      intro n
-      unfold replaceTail
-      split
-      · exact (hanti (show k ≤ k + 1 by omega)).trans (v.property.1 n)
-      · exact le_rfl, (hcut k v).2⟩
-  let W : (k : ℕ) → State k := Nat.rec (motive := State) initial next
-  let w (n : ℕ) := (W n).val n
-  have hrec (k n : ℕ) :
-      (W (k + 1)).val n = if n < cutoff k (W k) then (W k).val n else level (k + 1) :=
-    rfl
-  have hstable (n k : ℕ) (h : n ≤ k) : (W k).val n = w n := by
-    induction k with
+    | succ k ih => exact (Nat.succ_le_succ ih).trans (le_max_left ..)
+  have hr (k) (s : Finset ℕ) (hs : range (r k) ⊆ s) :
+      ∃ n, k < (cuts σ (ind s) n).card := by
+    cases k with
+    | succ k =>
+      apply hq
+      exact (range_subset_range.mpr (le_max_right ..)).trans hs
     | zero =>
-      have he : n = 0 := by omega
-      subst n
-      rfl
-    | succ k ih =>
-      by_cases hk : n ≤ k
-      · have hh := (hcut k (W k)).1
-        rw [hrec k n, if_pos (show n < cutoff k (W k) by omega)]
-        exact ih hk
-      · have he : n = k + 1 := by omega
-        subst n
-        rfl
-  have hwpos (n : ℕ) : 0 ≤ w n := (hpos n).le.trans ((W n).property.1 n)
-  refine ⟨w, hwpos, ?_, ?_⟩
-  · intro p hp hroot
-    obtain ⟨A, hA⟩ := hp
-    obtain ⟨B, hB⟩ := tail_comp σ (show HasTail p false from ⟨A, hA⟩)
-    let M := max A B
-    have hM : ∀ n ≥ M, p n = false ∧ p (σ n) = false := by
-      intro n hn
-      exact ⟨hA n ((le_max_left _ _).trans hn), hB n ((le_max_right _ _).trans hn)⟩
-    have hc := valid_at σ
-      (fun n => (hpos M).le.trans ((W M).property.1 n)) (W M).property.2 hroot hM
-    refine ⟨M, ?_⟩
-    have he : cutCost σ (W M).val p M = cutCost σ w p M :=
-      cost_agree σ (fun n hn => hstable n M (by omega)) (fun _ _ => rfl) (fun _ _ => rfl)
-    exact he ▸ hc
-  · intro ε hε
-    obtain ⟨k, hk⟩ := exists_nat_gt (1 / ε)
-    have hk' : 1 < (k : ℝ) * ε := (div_lt_iff₀ hε).mp hk
-    have hsmall : level (k + 1) < ε := by
-      change 1 / ((k + 1 + 1 : ℕ) : ℝ) < ε
-      apply (div_lt_iff₀ (show (0 : ℝ) < ((k + 1 + 1 : ℕ) : ℝ) by positivity)).mpr
-      rw [mul_comm ε]
-      exact hk'.trans_le (mul_le_mul_of_nonneg_right
-        (by exact_mod_cast (show k ≤ k + 1 + 1 by omega)) hε.le)
-    have hdecrease (n : ℕ) : Antitone (fun j => (W j).val n) := by
-      apply antitone_nat_of_succ_le
-      intro j
-      rw [hrec j n]
-      split
-      · exact le_rfl
-      · exact (hanti (show j ≤ j + 1 by omega)).trans ((W j).property.1 n)
-    refine ⟨cutoff k (W k), fun n hn => ?_⟩
-    have hkn : k + 1 ≤ n := (hcut k (W k)).1.trans hn
-    have hle : w n ≤ (W (k + 1)).val n := hdecrease n hkn
-    rw [hrec k n, if_neg (not_lt_of_ge hn)] at hle
-    exact hle.trans_lt hsmall
-
-def flag (S : Finset ℕ) (n : ℕ) : Bool :=
-  if n ∈ S then true else false
-
-noncomputable def variation (σ : Equiv.Perm ℕ) (w : ℕ → ℝ) (f : ℕ → ℝ) (N : ℕ) : ℝ :=
-  ∑ n ∈ Finset.range N, w n * (|f n - f (n + 1)| + |f (σ n) - f (σ (n + 1))|)
-
-lemma layer_abs (S : Finset ℕ) (f : ℕ → ℝ) (m : ℝ) (hm : 0 ≤ m)
-    (hout : ∀ n ∉ S, f n = 0) (hmin : ∀ n ∈ S, m ≤ f n) (x y : ℕ) :
-    |f x - f y| =
-      m * (if flag S x ≠ flag S y then (1 : ℝ) else 0) +
-      |(f x - (if x ∈ S then m else 0)) - (f y - (if y ∈ S then m else 0))| := by
-  by_cases hx : x ∈ S <;> by_cases hy : y ∈ S
-  · have he : f x - m - (f y - m) = f x - f y := by ring
-    simp [flag, hx, hy, he]
-  · have ha : 0 ≤ f x := hm.trans (hmin x hx)
-    have hb : 0 ≤ f x - m := sub_nonneg.mpr (hmin x hx)
-    simp [flag, hx, hy, hout y hy, abs_of_nonneg ha, abs_of_nonneg hb] <;> ring
-  · have ha : 0 ≤ f y := hm.trans (hmin y hy)
-    have hb : m - f y ≤ 0 := sub_nonpos.mpr (hmin y hy)
-    simp [flag, hx, hy, hout x hx, abs_of_nonneg ha, abs_of_nonpos hb] <;> ring
-  · simp [flag, hx, hy]
-
-set_option maxHeartbeats 1000000 in
-lemma variation_bound_nonneg (σ : Equiv.Perm ℕ) {w : ℕ → ℝ} (hw : ∀ n, 0 ≤ w n)
-    (hv : Valid σ w) (N : ℕ) (S : Finset ℕ) :
-    (∀ n ≥ N, n ∉ S ∧ σ n ∉ S) →
-    ∀ f : ℕ → ℝ, (∀ n, 0 ≤ f n) → (∀ n ∉ S, f n = 0) → f 0 ≤ variation σ w f N := by
-  refine Finset.strongInductionOn S ?_
-  intro S ih hN f hf hout
-  by_cases h₀ : 0 ∈ S
-  · obtain ⟨x, hx, hmin⟩ := Finset.exists_min_image S f ⟨0, h₀⟩
-    let m := f x
-    let g (n : ℕ) := f n - (if n ∈ S then m else 0)
-    have hg₀ (n : ℕ) : 0 ≤ g n := by
-      by_cases hn : n ∈ S
-      · simpa only [g, if_pos hn] using (sub_nonneg.mpr (hmin n hn) : 0 ≤ f n - m)
-      · simpa only [g, if_neg hn, sub_zero] using hf n
-    have hgout (n : ℕ) (hn : n ∉ S.erase x) : g n = 0 := by
-      by_cases hs : n ∈ S
-      · have he : n = x := by
-          by_contra hne
-          exact hn (Finset.mem_erase.mpr ⟨hne, hs⟩)
-        subst n
-        simp [g, hx, m]
-      · simp [g, hs, hout n hs]
-    have hg := ih (S.erase x) (Finset.erase_ssubset hx)
-      (fun n hn => ⟨fun h => (hN n hn).1 (Finset.mem_erase.mp h).2,
-        fun h => (hN n hn).2 (Finset.mem_erase.mp h).2⟩) g hg₀ hgout
-    have hc : 1 ≤ cutCost σ w (flag S) N :=
-      valid_at σ hw hv (by simp [flag, h₀]) (fun n hn => by
-        obtain ⟨h₁, h₂⟩ := hN n hn
-        simp [flag, h₁, h₂])
-    have he : variation σ w f N = m * cutCost σ w (flag S) N + variation σ w g N := by
-      simp only [variation, cutCost, Finset.mul_sum, ← Finset.sum_add_distrib]
-      apply Finset.sum_congr rfl
-      intro n _
-      have h₁ : |f n - f (n + 1)| = m * jump (flag S) n + |g n - g (n + 1)| :=
-        layer_abs S f m (hf x) hout hmin n (n + 1)
-      have h₂ : |f (σ n) - f (σ (n + 1))| =
-          m * jump (flag S ∘ σ) n + |g (σ n) - g (σ (n + 1))| :=
-        layer_abs S f m (hf x) hout hmin (σ n) (σ (n + 1))
-      rw [h₁, h₂]
-      ring
-    have hfg : f 0 = m + g 0 := by
-      simp only [g, if_pos h₀]
-      ring
-    have hm := mul_le_mul_of_nonneg_left hc (hf x)
-    change m * 1 ≤ m * cutCost σ w (flag S) N at hm
-    rw [hfg, he]
-    linarith only [hg, hm]
-  · rw [hout 0 h₀]
-    exact Finset.sum_nonneg (fun n _ =>
-      mul_nonneg (hw n) (add_nonneg (abs_nonneg _) (abs_nonneg _)))
-
-lemma variation_bound (σ : Equiv.Perm ℕ) {w : ℕ → ℝ} (hw : ∀ n, 0 ≤ w n)
-    (hv : Valid σ w) (N : ℕ) (S : Finset ℕ) (hN : ∀ n ≥ N, n ∉ S ∧ σ n ∉ S)
-    (f : ℕ → ℝ) (hout : ∀ n ∉ S, f n = 0) :
-    |f 0| ≤ variation σ w f N := by
-  refine (variation_bound_nonneg σ hw hv N S hN (fun n => |f n|)
-    (fun n => abs_nonneg _) (fun n hn => by simp [hout n hn])).trans ?_
-  unfold variation
-  exact Finset.sum_le_sum (fun n _ =>
-    mul_le_mul_of_nonneg_left
-      (add_le_add (abs_abs_sub_abs_le_abs_sub _ _) (abs_abs_sub_abs_le_abs_sub _ _)) (hw n))
-
-abbrev Edge := ℕ × Bool
-
-def path (σ : Equiv.Perm ℕ) (n : ℕ) : Bool → ℕ
-  | false => n
-  | true => σ n
-
-def rectangle (N : ℕ) : Finset Edge :=
-  Finset.range N ×ˢ Finset.univ
-
-lemma outside_support {ι : Type*} (f : ι →₀ ℝ) {i : ι} (h : i ∉ f.support) :
-    f i = 0 := by
-  by_contra hn
-  exact h (Finsupp.mem_support_iff.mpr hn)
-
-lemma support_bound (σ : Equiv.Perm ℕ) (S : Finset ℕ) :
-    ∃ N : ℕ, ∀ n ≥ N, n ∉ S ∧ σ n ∉ S := by
-  obtain ⟨B, hB⟩ := finset_bound S
-  obtain ⟨C, hC⟩ := perm_bound σ B
-  exact ⟨max B C, fun n hn => ⟨hB n ((le_max_left _ _).trans hn),
-    hB (σ n) (hC n ((le_max_right _ _).trans hn))⟩⟩
-
-lemma path_difference_zero (σ : Equiv.Perm ℕ) (f : ℕ →₀ ℝ) {N : ℕ}
-    (hN : ∀ n ≥ N, n ∉ f.support ∧ σ n ∉ f.support)
-    {n : ℕ} (hn : N ≤ n) (b : Bool) :
-    f (path σ n b) - f (path σ (n + 1) b) = 0 := by
-  obtain ⟨h₁, h₂⟩ := hN n hn
-  obtain ⟨h₃, h₄⟩ := hN (n + 1) (by omega)
-  cases b <;> simp [path, outside_support f h₁, outside_support f h₂,
-    outside_support f h₃, outside_support f h₄]
-
-noncomputable def gradientFun (σ : Equiv.Perm ℕ) (f : ℕ →₀ ℝ) : Edge →₀ ℝ :=
-  Finsupp.onFinset (rectangle (Classical.choose (support_bound σ f.support)))
-    (fun e => f (path σ e.1 e.2) - f (path σ (e.1 + 1) e.2)) (by
-      rintro ⟨n, b⟩ hn
-      have hN := Classical.choose_spec (support_bound σ f.support)
-      have hlt : n < Classical.choose (support_bound σ f.support) := by
-        by_contra hh
-        exact hn (path_difference_zero σ f hN (Nat.le_of_not_gt hh) b)
-      exact Finset.mem_product.mpr ⟨Finset.mem_range.mpr hlt, Finset.mem_univ _⟩)
-
-noncomputable def gradient (σ : Equiv.Perm ℕ) : (ℕ →₀ ℝ) →ₗ[ℝ] (Edge →₀ ℝ) where
-  toFun := gradientFun σ
-  map_add' := by
-    intro f g
-    apply Finsupp.ext
-    intro e
-    simp [gradientFun] <;> ring
-  map_smul' := by
-    intro r f
-    apply Finsupp.ext
-    intro e
-    simp [gradientFun, smul_eq_mul, mul_sub]
-
-lemma gradient_apply (σ : Equiv.Perm ℕ) (f : ℕ →₀ ℝ) (n : ℕ) (b : Bool) :
-    gradient σ f (n, b) = f (path σ n b) - f (path σ (n + 1) b) := by
-  change gradientFun σ f (n, b) = _
-  simp [gradientFun]
-
-lemma gradient_support (σ : Equiv.Perm ℕ) (f : ℕ →₀ ℝ) {N : ℕ}
-    (hN : ∀ n ≥ N, n ∉ f.support ∧ σ n ∉ f.support) :
-    (gradient σ f).support ⊆ rectangle N := by
-  rintro ⟨n, b⟩ h
-  have hn : n < N := by
-    by_contra hh
-    exact (Finsupp.mem_support_iff.mp h)
-      ((gradient_apply σ f n b).trans (path_difference_zero σ f hN (by omega) b))
-  exact Finset.mem_product.mpr ⟨Finset.mem_range.mpr hn, Finset.mem_univ _⟩
-
-lemma gradient_injective (σ : Equiv.Perm ℕ) : Function.Injective (gradient σ) := by
-  intro f g h
-  let d := f - g
-  have hd : gradient σ d = 0 := by
-    change gradient σ (f - g) = 0
-    rw [map_sub, h, sub_self]
-  have hc (n : ℕ) : d n = d 0 := by
-    induction n with
-    | zero => rfl
-    | succ n ih =>
-      have he := congrArg (fun z : Edge →₀ ℝ => z (n, false)) hd
-      have he' : d n - d (n + 1) = 0 := by simpa [gradient_apply, path] using he
-      exact (sub_eq_zero.mp he').symm.trans ih
-  obtain ⟨N, hN⟩ := finset_bound d.support
-  have hz : d N = 0 := outside_support d (hN N le_rfl)
-  have hdz : d = 0 := by
-    apply Finsupp.ext
-    intro n
-    exact (hc n).trans ((hc N).symm.trans hz)
-  exact sub_eq_zero.mp hdz
-
-noncomputable def weightedSum (w : ℕ → ℝ) (z : Edge →₀ ℝ) : ℝ :=
-  z.sum (fun e a => w e.1 * |a|)
-
-lemma weighted_on (w : ℕ → ℝ) (z : Edge →₀ ℝ) {S : Finset Edge}
-    (h : z.support ⊆ S) :
-    weightedSum w z = ∑ e ∈ S, w e.1 * |z e| :=
-  z.sum_of_support_subset h _ (fun _ _ => by simp)
-
-noncomputable def weightedSeminorm (w : ℕ → ℝ) (hw : ∀ n, 0 ≤ w n) :
-    Seminorm ℝ (Edge →₀ ℝ) :=
-  Seminorm.of (weightedSum w) (by
-    intro f g
-    let S := f.support ∪ g.support
-    have hf : f.support ⊆ S := fun _ h => Finset.mem_union.mpr (Or.inl h)
-    have hg : g.support ⊆ S := fun _ h => Finset.mem_union.mpr (Or.inr h)
-    have hfg : (f + g).support ⊆ S := by
+      have hne : s.Nonempty := ⟨0,hs (by change 0 ∈ range 1; decide)⟩
+      let j := s.max' hne
+      have hj : j ∈ s := max'_mem ..
+      have hj' : j+1 ∉ s := fun h => by have := le_max' s _ h; omega
+      exact ⟨j+1, card_pos.mpr ⟨(false,j), by simp [ind,hj,hj']⟩⟩
+  choose M hM using fun k => finite_window σ (r k) (r (k+1)) k (hr k)
+  let m k := max (M k) (k+1)
+  have hex (j : ℕ) : ∃ k, j < m k := ⟨j, (Nat.lt_succ_self j).trans_le (le_max_right ..)⟩
+  let idx j := Nat.find (hex j)
+  let c (j : ℕ) : ℝ := 1 / ((idx j : ℝ) + 1)
+  have hc (j : ℕ) : 0 ≤ c j := by dsimp [c]; positivity
+  refine ⟨c, hc, ?_, ?_⟩
+  · have hi : Tendsto idx atTop atTop := by
+      apply tendsto_atTop.mpr
+      intro K
+      filter_upwards [eventually_ge_atTop ((range K).sup m)] with j hj
+      by_contra! h
+      exact (not_lt_of_ge ((Finset.le_sup (mem_range.mpr h)).trans hj)) (Nat.find_spec (hex j))
+    exact tendsto_one_div_add_atTop_nhds_zero_nat.comp hi
+  intro s hs
+  obtain ⟨t,hst,hgood,hsubset⟩ := enlarge σ s
+  obtain ⟨N,hN⟩ := bounded t
+  let P (k : ℕ) := range (r k) ⊆ t
+  have hP0 : P 0 := by
+    intro x hx
+    have hx0 : x = 0 := by have : x < 1 := mem_range.mp hx; omega
+    exact hx0 ▸ hst hs
+  let k := Nat.findGreatest P N
+  have hPk : P k := Nat.findGreatest_spec (Nat.zero_le N) hP0
+  have hPnext : ¬ P (k+1) := by
+    intro h
+    have hrN : r (k+1) ≤ N := range_subset_range.mp (h.trans hN)
+    have := hrge (k+1)
+    exact Nat.findGreatest_is_greatest (Nat.lt_succ_self k) (by omega) h
+  have hcard : k < (cuts σ (ind t) (m k)).card :=
+    (hM k t hgood hPk hPnext).trans_le (card_le_card (cuts_mono σ _ (le_max_left ..)))
+  refine ⟨m k, ?_⟩
+  calc
+    1 = ((k : ℝ)+1) * (1 / ((k : ℝ)+1)) := by field_simp
+    _ ≤ ((cuts σ (ind t) (m k)).card : ℝ) * (1 / ((k : ℝ)+1)) :=
+      mul_le_mul_of_nonneg_right (by exact_mod_cast hcard) (by positivity)
+    _ = ∑ _e ∈ cuts σ (ind t) (m k), (1 / ((k : ℝ)+1)) := by simp
+    _ ≤ ∑ e ∈ cuts σ (ind t) (m k), c e.2 := by
+      apply sum_le_sum
       intro e he
-      by_contra hn
-      have hf₀ := outside_support f (fun h => hn (hf h))
-      have hg₀ := outside_support g (fun h => hn (hg h))
-      apply Finsupp.mem_support_iff.mp he
-      change f e + g e = 0
-      rw [hf₀, hg₀, add_zero]
-    rw [weighted_on w (f + g) hfg, weighted_on w f hf, weighted_on w g hg,
-      ← Finset.sum_add_distrib]
-    apply Finset.sum_le_sum
-    intro e _
-    change w e.1 * |f e + g e| ≤ w e.1 * |f e| + w e.1 * |g e|
-    rw [← mul_add]
-    exact mul_le_mul_of_nonneg_left (abs_add_le _ _) (hw _)) (by
-    intro r f
-    have hs : (r • f).support ⊆ f.support := by
+      have hidx : idx e.2 ≤ k := Nat.find_min' (hex _) (mem_cuts.mp he).1
+      apply one_div_le_one_div_of_le (by positivity)
+      exact add_le_add (by exact_mod_cast hidx) le_rfl
+    _ ≤ ∑ e ∈ cuts σ (ind s) (m k), c e.2 :=
+      sum_le_sum_of_subset_of_nonneg (hsubset _) (fun e _ _ => hc e.2)
+
+def energy (σ : Equiv.Perm ℕ) (c : ℕ → ℝ) (W : Finset Edge) (u : ℕ → ℝ) : ℝ :=
+  ∑ e ∈ W, c e.2 * |u (src σ e) - u (dst σ e)|
+
+/-- Subtracting the minimum on the support extracts a cut contribution from the energy. -/
+theorem energy_bound_nonneg (σ : Equiv.Perm ℕ) (c : ℕ → ℝ) (hc : ∀ j, 0 ≤ c j)
+    (hcut : ∀ s : Finset ℕ, 0 ∈ s → ∃ n, (1 : ℝ) ≤ ∑ e ∈ cuts σ (ind s) n, c e.2)
+    (W : Finset Edge) (S : Finset ℕ) (u : ℕ → ℝ) (hu : ∀ i, 0 ≤ u i)
+    (hz : ∀ i ∉ S, u i = 0)
+    (hW : ∀ e, src σ e ∈ S ∨ dst σ e ∈ S → e ∈ W) :
+    u 0 ≤ energy σ c W u := by
+  classical
+  revert u
+  induction S using Finset.strongInductionOn
+  next S ih =>
+    intro u hu hz
+    by_cases h0 : 0 ∈ S
+    swap
+    · rw [hz 0 h0]
+      exact sum_nonneg (fun e _ => mul_nonneg (hc e.2) (abs_nonneg _))
+    obtain ⟨i,hi,hmin⟩ := exists_min_image S u ⟨0,h0⟩
+    let m := u i
+    let v j := if j ∈ S then u j - m else 0
+    have hm : 0 ≤ m := hu i
+    have hv (j) : 0 ≤ v j := by
+      by_cases hj : j ∈ S
+      · simpa [v,hj,m] using sub_nonneg.mpr (hmin j hj)
+      · simp [v,hj]
+    have hzero (j) (hj : j ∉ S.erase i) : v j = 0 := by
+      by_cases hji : j = i
+      · subst j
+        simp [v,hi,m]
+      · have : j ∉ S := fun hs => hj (mem_erase.mpr ⟨hji,hs⟩)
+        simp [v,this]
+    have herase := erase_subset i S
+    have hrec : v 0 ≤ energy σ c W v := ih (S.erase i) (erase_ssubset hi)
+      (fun e he => hW e (he.imp (fun ha => herase ha) (fun ha => herase ha))) v hv hzero
+    let C := W.filter (fun e => ind S (src σ e) ≠ ind S (dst σ e))
+    obtain ⟨n,hn⟩ := hcut S h0
+    have hsub : cuts σ (ind S) n ⊆ C := by
       intro e he
-      by_contra hn
-      apply Finsupp.mem_support_iff.mp he
-      change r * f e = 0
-      rw [outside_support f hn, mul_zero]
-    rw [weighted_on w (r • f) hs, weighted_on w f (show f.support ⊆ f.support from fun _ h => h),
-      Finset.mul_sum]
-    apply Finset.sum_congr rfl
-    intro e _
-    change w e.1 * |r * f e| = ‖r‖ * (w e.1 * |f e|)
-    rw [Real.norm_eq_abs, abs_mul]
-    ring)
+      have hne := (mem_cuts.mp he).2
+      apply mem_filter.mpr
+      refine ⟨hW e ?_, hne⟩
+      by_contra! h
+      exact hne ((ind_false.mpr h.1).trans (ind_false.mpr h.2).symm)
+    have hC : 1 ≤ ∑ e ∈ C, c e.2 := hn.trans
+      (sum_le_sum_of_subset_of_nonneg hsub (fun e _ _ => hc e.2))
+    have hsplit : energy σ c W u = energy σ c W v + (∑ e ∈ C, c e.2) * m := by
+      simp only [energy,C,sum_mul,sum_filter, ← sum_add_distrib]
+      apply sum_congr rfl
+      intro e _
+      let a := src σ e
+      let b := dst σ e
+      change c e.2 * |u a - u b| =
+        c e.2 * |v a - v b| + (if ind S a ≠ ind S b then c e.2 else 0) * m
+      by_cases ha : a ∈ S <;> by_cases hb : b ∈ S
+      · simp [v,ind,ha,hb,sub_sub_sub_cancel_right]
+      · have hma : 0 ≤ u a - m := sub_nonneg.mpr (hmin a ha)
+        simp [v,ind,ha,hb,hz b hb,abs_of_nonneg (hu a),abs_of_nonneg hma]
+        ring
+      · have hmb : m - u b ≤ 0 := sub_nonpos.mpr (hmin b hb)
+        simp [v,ind,ha,hb,hz a ha,abs_of_nonneg (hu b)]
+        rw [abs_of_nonpos hmb]
+        ring
+      · simp [v,ind,ha,hb,hz a ha,hz b hb]
+    calc
+      u 0 = v 0 + m := by simp [v,h0]
+      _ ≤ energy σ c W v + (∑ e ∈ C, c e.2) * m := by
+        apply add_le_add hrec
+        simpa using mul_le_mul_of_nonneg_right hC hm
+      _ = energy σ c W u := hsplit.symm
 
-lemma weighted_gradient (σ : Equiv.Perm ℕ) (w : ℕ → ℝ) (f : ℕ →₀ ℝ) {N : ℕ}
-    (hN : ∀ n ≥ N, n ∉ f.support ∧ σ n ∉ f.support) :
-    weightedSum w (gradient σ f) = variation σ w f N := by
-  rw [weighted_on w (gradient σ f) (gradient_support σ f hN), rectangle, Finset.sum_product]
-  unfold variation
-  apply Finset.sum_congr rfl
-  intro n _
-  have hb : (Finset.univ : Finset Bool) = {false, true} := by
-    ext b
-    cases b <;> simp
-  rw [hb]
-  simp [gradient_apply, path, mul_add]
+abbrev Pot := ℕ →₀ ℝ
+abbrev FluxSpace := lp (fun _ : Edge => ℝ) 1
 
-lemma evaluation_bound (σ : Equiv.Perm ℕ) {w : ℕ → ℝ} (hw : ∀ n, 0 ≤ w n)
-    (hv : Valid σ w) (f : ℕ →₀ ℝ) :
-    |f 0| ≤ weightedSum w (gradient σ f) := by
-  obtain ⟨N, hN⟩ := support_bound σ f.support
-  rw [weighted_gradient σ w f hN]
-  exact variation_bound σ hw hv N f.support hN f (fun _ h => outside_support f h)
+theorem grad_mem (σ : Equiv.Perm ℕ) (c : ℕ → ℝ) (v : Pot) :
+    Memℓp (fun e : Edge => c e.2 * (v (src σ e) - v (dst σ e))) 1 := by
+  obtain ⟨n,hn⟩ := incident_bound σ v.support
+  apply memℓp_gen
+  apply summable_of_ne_finset_zero (s := win n)
+  intro e he
+  have hs : src σ e ∉ v.support := fun hf => he (hn e (Or.inl hf))
+  have hd : dst σ e ∉ v.support := fun hf => he (hn e (Or.inr hf))
+  simp [Finsupp.notMem_support_iff.mp hs, Finsupp.notMem_support_iff.mp hd]
 
-lemma functional_exists (σ : Equiv.Perm ℕ) {w : ℕ → ℝ} (hw : ∀ n, 0 ≤ w n)
-    (hv : Valid σ w) :
-    ∃ g : Module.Dual ℝ (Edge →₀ ℝ), (∀ f, g (gradient σ f) = f 0) ∧
-      ∀ z, |g z| ≤ weightedSum w z := by
-  let E := LinearEquiv.ofInjective (gradient σ) (gradient_injective σ)
-  let F : Module.Dual ℝ (gradient σ).range := (Finsupp.lapply 0).comp E.symm.toLinearMap
-  let P := weightedSeminorm w hw
-  have he (f : ℕ →₀ ℝ) : ((E f : (gradient σ).range) : Edge →₀ ℝ) = gradient σ f :=
-    LinearEquiv.ofInjective_apply (gradient σ) f
-  have hf (f : ℕ →₀ ℝ) : F (E f) = f 0 := by
-    change E.symm (E f) 0 = f 0
-    rw [E.symm_apply_apply]
-  have hF (x : (gradient σ).range) : F x ≤ P (x : Edge →₀ ℝ) := by
-    obtain ⟨f, rfl⟩ := E.surjective x
-    rw [hf, he]
-    change f 0 ≤ weightedSum w (gradient σ f)
-    exact (le_abs_self _).trans (evaluation_bound σ hw hv f)
-  obtain ⟨g, hg, hb⟩ :=
-    Module.Dual.exists_extension_of_le_seminorm_real (gradient σ).range F (p := P) hF
-  refine ⟨g, ?_, hb⟩
-  intro f
-  rw [← he f, hg (E f)]
-  exact hf f
-
-noncomputable def unitEdge (n : ℕ) (b : Bool) : Edge →₀ ℝ :=
-  Finsupp.single (n, b) 1
-
-noncomputable def previousEdge : ℕ → Bool → (Edge →₀ ℝ)
-  | 0, _ => 0
-  | n + 1, b => unitEdge n b
-
-lemma previous_apply (i n : ℕ) (b c : Bool) :
-    previousEdge i b (n, c) = if i = n + 1 ∧ b = c then (1 : ℝ) else 0 := by
-  cases i with
-  | zero => simp [previousEdge]
-  | succ i =>
-    change unitEdge i b (n, c) = if i.succ = n.succ ∧ b = c then (1 : ℝ) else 0
-    simp [unitEdge, Finsupp.single_apply, Prod.mk.injEq]
-
-lemma gradient_single (σ : Equiv.Perm ℕ) (i : ℕ) :
-    gradient σ (Finsupp.single i 1) =
-      (unitEdge i false - previousEdge i false) +
-      (unitEdge (σ.symm i) true - previousEdge (σ.symm i) true) := by
-  apply Finsupp.ext
-  rintro ⟨n, b⟩
-  cases b with
-  | false =>
-    simp [gradient_apply, path, unitEdge, previous_apply, Finsupp.single_apply, Prod.mk.injEq]
-  | true =>
-    have he (m : ℕ) : i = σ m ↔ σ.symm i = m := by
-      constructor
-      · intro h
-        rw [h, σ.symm_apply_apply]
-      · intro h
-        rw [← h, σ.apply_symm_apply]
-    simp [gradient_apply, path, unitEdge, previous_apply, Finsupp.single_apply, Prod.mk.injEq, he]
-
-lemma weighted_unit (w : ℕ → ℝ) (n : ℕ) (b : Bool) :
-    weightedSum w (unitEdge n b) = w n := by
-  simp [weightedSum, unitEdge]
-
-lemma sum_differences (u : ℕ → ℝ) (N : ℕ) :
-    (∑ i ∈ Finset.range N, (u (i + 1) - u i)) = u N - u 0 := by
-  induction N with
-  | zero => simp
-  | succ N ih =>
-    rw [Finset.sum_range_succ, ih]
+def grad (σ : Equiv.Perm ℕ) (c : ℕ → ℝ) : Pot →ₗ[ℝ] FluxSpace where
+  toFun v := ⟨fun e => c e.2 * (v (src σ e) - v (dst σ e)), grad_mem σ c v⟩
+  map_add' u v := by
+    apply lp.ext
+    funext e
+    change c e.2 * ((u+v) (src σ e) - (u+v) (dst σ e)) =
+      c e.2 * (u (src σ e) - u (dst σ e)) + c e.2 * (v (src σ e) - v (dst σ e))
+    simp only [Finsupp.add_apply]
+    ring
+  map_smul' k v := by
+    apply lp.ext
+    funext e
+    change c e.2 * ((k • v) (src σ e) - (k • v) (dst σ e)) =
+      k * (c e.2 * (v (src σ e) - v (dst σ e)))
+    simp only [Finsupp.smul_apply, smul_eq_mul]
     ring
 
-set_option maxHeartbeats 1000000 in
-lemma series_exist (σ : Equiv.Perm ℕ) (hno : ¬ IntervalCondition σ) :
-    ∃ (a : ℕ → ℝ) (s t : ℝ), SeriesTendsTo a s ∧
-      SeriesTendsTo (fun n => a (σ n)) t ∧ s ≠ t := by
-  obtain ⟨w, hw, hvalid, hdecay⟩ := weights_exist σ hno
-  obtain ⟨g, hgrad, hg⟩ := functional_exists σ hw hvalid
-  let X (b : Bool) (n : ℕ) := g (unitEdge n b)
-  let Y (b : Bool) (n : ℕ) := g (previousEdge n b)
-  have hX (b : Bool) (n : ℕ) : |X b n| ≤ w n := by
-    simpa only [X, weighted_unit] using hg (unitEdge n b)
-  have hY₀ (b : Bool) : Y b 0 = 0 := by simp [Y, previousEdge]
-  have hYs (b : Bool) (n : ℕ) : Y b (n + 1) = X b n := rfl
-  have hY (b : Bool) : Tendsto (Y b) atTop (nhds 0) := by
-    apply Metric.tendsto_atTop.mpr
-    intro ε hε
-    obtain ⟨N, hN⟩ := hdecay ε hε
-    refine ⟨N + 1, fun n hn => ?_⟩
-    cases n with
-    | zero => omega
-    | succ n =>
-      rw [Real.dist_eq, sub_zero, hYs b n]
-      exact (hX b n).trans_lt (hN n (by omega))
-  have hd (i : ℕ) :
-      X false i - Y false i + (X true (σ.symm i) - Y true (σ.symm i)) =
-        if i = 0 then 1 else 0 := by
-    simpa only [gradient_single, map_add, map_sub, Finsupp.single_apply] using
-      hgrad (Finsupp.single i 1)
-  let u (n : ℕ) : ℝ := if n = 0 then 0 else Y false n - 1
-  let v (n : ℕ) : ℝ := -Y true n
-  let a (n : ℕ) := u (n + 1) - u n
-  have hu₀ : u 0 = 0 := by simp [u]
-  have hv₀ : v 0 = 0 := by simp [v, hY₀]
-  have ha (n : ℕ) :
-      a n = X false n - Y false n - (if n = 0 then 1 else 0) := by
-    dsimp only [a, u]
-    rw [if_neg (show n + 1 ≠ 0 by omega), hYs false n]
-    by_cases hn : n = 0
-    · simp [hn, hY₀]
-    · simp only [if_neg hn, sub_zero]
-      ring
-  have hσ (n : ℕ) : a (σ n) = v (n + 1) - v n := by
-    have hh := hd (σ n)
-    rw [σ.symm_apply_apply] at hh
-    rw [ha]
-    change _ = -(Y true (n + 1)) - -(Y true n)
-    rw [hYs true n]
-    linarith only [hh]
-  have hsu (N : ℕ) : (∑ i ∈ Finset.range N, a i) = u N := by
-    change (∑ i ∈ Finset.range N, (u (i + 1) - u i)) = u N
-    rw [sum_differences, hu₀, sub_zero]
-  have hsv (N : ℕ) : (∑ i ∈ Finset.range N, a (σ i)) = v N := by
-    calc
-      _ = ∑ i ∈ Finset.range N, (v (i + 1) - v i) :=
-        Finset.sum_congr rfl (fun i _ => hσ i)
-      _ = v N := by rw [sum_differences, hv₀, sub_zero]
-  have hu : Tendsto u atTop (nhds (-1 : ℝ)) := by
-    apply Metric.tendsto_atTop.mpr
-    intro ε hε
-    obtain ⟨N, hN⟩ := Metric.tendsto_atTop.mp (hY false) ε hε
-    refine ⟨max N 1, fun n hn => ?_⟩
-    have hn₀ : n ≠ 0 := by
-      have hh := (le_max_right N 1).trans hn
-      omega
-    have he : u n - (-1) = Y false n := by
-      simp only [u, if_neg hn₀]
-      ring
-    simpa only [Real.dist_eq, he, sub_zero] using hN n ((le_max_left _ _).trans hn)
-  have hv : Tendsto v atTop (nhds 0) := by simpa [v] using (hY true).neg
-  exact ⟨a, -1, 0, by simpa only [SeriesTendsTo, hsu] using hu,
-    by simpa only [SeriesTendsTo, hsv] using hv, by norm_num⟩
+@[simp] theorem grad_apply (σ : Equiv.Perm ℕ) (c : ℕ → ℝ) (v : Pot) (e : Edge) :
+    grad σ c v e = c e.2 * (v (src σ e) - v (dst σ e)) := rfl
 
-end OMA452771Proof
+theorem grad_bound (σ : Equiv.Perm ℕ) (c : ℕ → ℝ) (hc : ∀ j, 0 ≤ c j)
+    (hcut : ∀ s : Finset ℕ, 0 ∈ s → ∃ n, (1 : ℝ) ≤ ∑ e ∈ cuts σ (ind s) n, c e.2)
+    (v : Pot) : |v 0| ≤ ‖grad σ c v‖ := by
+  obtain ⟨n,hn⟩ := incident_bound σ v.support
+  have hz (x : ℕ) (hx : x ∉ v.support) : v x = 0 := Finsupp.notMem_support_iff.mp hx
+  have henergy : ‖grad σ c v‖ = energy σ c (win n) v := by
+    rw [lp.norm_eq_tsum_rpow (by norm_num : 0 < (1 : ℝ≥0∞).toReal)]
+    simp only [ENNReal.toReal_one, Real.rpow_one, one_div, inv_one]
+    rw [tsum_eq_sum (s := win n)]
+    · apply sum_congr rfl
+      intro e _
+      simp [abs_of_nonneg (hc e.2), Real.norm_eq_abs]
+    · intro e he
+      simp [hz _ (fun hf => he (hn e (Or.inl hf))), hz _ (fun hf => he (hn e (Or.inr hf)))]
+  rw [henergy]
+  refine (energy_bound_nonneg σ c hc hcut (win n) v.support (fun j => |v j|)
+    (fun _ => abs_nonneg _) (fun j hj => by simp [hz j hj]) hn).trans ?_
+  exact sum_le_sum (fun e _ => mul_le_mul_of_nonneg_left (abs_abs_sub_abs_le_abs_sub _ _) (hc e.2))
+
+/-- Factor evaluation at zero through the range of the gradient and extend it to all edges. -/
+theorem functional (σ : Equiv.Perm ℕ) (c : ℕ → ℝ)
+    (hbound : ∀ v : Pot, |v 0| ≤ ‖grad σ c v‖) :
+    ∃ L : StrongDual ℝ FluxSpace, ‖L‖ ≤ 1 ∧ ∀ v : Pot, L (grad σ c v) = v 0 := by
+  let G := grad σ c
+  let E : Pot →ₗ[ℝ] ℝ := Finsupp.lapply 0
+  have hk : LinearMap.ker G ≤ LinearMap.ker E := by
+    intro v hv
+    have hzero := LinearMap.mem_ker.mp hv
+    have habs := hbound v
+    change G v = 0 at hzero
+    change |v 0| ≤ ‖G v‖ at habs
+    rw [hzero, norm_zero, abs_nonpos_iff] at habs
+    exact LinearMap.mem_ker.mpr habs
+  let L₀ := ((LinearMap.ker G).liftQ E hk).comp G.quotKerEquivRange.symm.toLinearMap
+  have hval (v : Pot) (h : G v ∈ LinearMap.range G) : L₀ ⟨G v,h⟩ = v 0 := by
+    change (LinearMap.ker G).liftQ E hk (G.quotKerEquivRange.symm ⟨G v,h⟩) = _
+    rw [G.quotKerEquivRange_symm_apply_image]
+    rfl
+  have hnorm (x : LinearMap.range G) : ‖L₀ x‖ ≤ (1 : ℝ) * ‖x‖ := by
+    rcases x with ⟨x, ⟨v,rfl⟩⟩
+    change ‖L₀ ⟨G v, LinearMap.mem_range_self G v⟩‖ ≤ 1 * ‖G v‖
+    rw [hval v, Real.norm_eq_abs, one_mul]
+    exact hbound v
+  let L₁ := L₀.mkContinuous 1 hnorm
+  obtain ⟨L,hL,hLnorm⟩ := exists_extension_norm_eq (LinearMap.range G) L₁
+  refine ⟨L, hLnorm.le.trans (L₀.mkContinuous_norm_le zero_le_one hnorm), ?_⟩
+  intro v
+  have hr : G v ∈ LinearMap.range G := ⟨v,rfl⟩
+  calc
+    L (grad σ c v) = L₁ ⟨G v,hr⟩ := hL ⟨G v,hr⟩
+    _ = v 0 := hval v hr
+
+def prev {α : Type*} [Zero α] (f : ℕ → α) : ℕ → α
+  | 0 => 0
+  | j+1 => f j
+
+def step (c : ℕ → ℝ) (b : Bool) (j : ℕ) : FluxSpace :=
+  lp.single 1 (b,j) (c j)
+
+theorem step_apply (c : ℕ → ℝ) (b b' : Bool) (k j : ℕ) :
+    step c b k (b',j) = if b' = b ∧ j = k then c k else 0 := by
+  simp [step, Pi.single_apply, Prod.mk.injEq, eq_comm]
+
+theorem step_diff (c : ℕ → ℝ) (b b' : Bool) (k j : ℕ) :
+    (step c b k - prev (step c b) k : FluxSpace) (b',j) =
+      if b' = b then c j * ((if j = k then 1 else 0) - (if j+1 = k then 1 else 0)) else 0 := by
+  simp only [lp.coeFn_sub, Pi.sub_apply]
+  by_cases hb : b' = b
+  · subst b'
+    cases k with
+    | zero =>
+      simp only [step_apply, prev, lp.coeFn_zero, Pi.zero_apply, true_and, if_true,
+        sub_zero, Nat.succ_ne_zero, if_false]
+      split <;> simp_all
+    | succ k =>
+      simp only [step_apply, prev, true_and, if_true, Nat.add_one, Nat.succ.injEq]
+      split_ifs with h₁ h₂ <;> simp_all
+  · cases k <;> simp [step_apply, prev, hb]
+
+theorem grad_single (σ : Equiv.Perm ℕ) (c : ℕ → ℝ) (i : ℕ) :
+    grad σ c (Finsupp.single i 1) =
+      (step c false i - prev (step c false) i) +
+      (step c true (σ.symm i) - prev (step c true) (σ.symm i)) := by
+  apply lp.ext
+  funext e
+  obtain ⟨b,j⟩ := e
+  have he (x : ℕ) : i = σ x ↔ x = σ.symm i :=
+    ⟨fun h => by rw [h, Equiv.symm_apply_apply], fun h => by rw [h, Equiv.apply_symm_apply]⟩
+  cases b <;>
+    simp only [grad_apply, lp.coeFn_add, Pi.add_apply, step_diff, src_false, dst_false, src_true,
+      dst_true, Finsupp.single_apply] <;> simp [he, eq_comm]
+
+theorem flow (σ : Equiv.Perm ℕ) (hσ : ¬ OMA.S_mo_452771.IntervalCondition σ) :
+    ∃ F : Bool → ℕ → ℝ, (∀ b, Tendsto (F b) atTop (𝓝 0)) ∧ ∀ i,
+      (F false i - prev (F false) i) + (F true (σ.symm i) - prev (F true) (σ.symm i)) =
+        if i = 0 then 1 else 0 := by
+  obtain ⟨c,hc,hcz,hcut⟩ := capacities σ hσ
+  obtain ⟨L,hL,hval⟩ := functional σ c (grad_bound σ c hc hcut)
+  let F b j := L (step c b j)
+  refine ⟨F, ?_, ?_⟩
+  · intro b
+    apply tendsto_zero_iff_norm_tendsto_zero.mpr
+    apply tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hcz
+    · intro j
+      exact norm_nonneg _
+    · intro j
+      calc
+        ‖F b j‖ ≤ ‖L‖ * ‖step c b j‖ := L.le_opNorm _
+        _ ≤ 1 * c j := by
+          rw [step, lp.norm_single (by norm_num : (0 : ℝ≥0∞) < 1), Real.norm_eq_abs, abs_of_nonneg (hc j)]
+          exact mul_le_mul_of_nonneg_right hL (hc j)
+        _ = c j := one_mul _
+  · intro i
+    have hprev (b : Bool) (j : ℕ) : L (prev (step c b) j) = prev (F b) j := by
+      cases j <;> simp [prev,F]
+    have hv := hval (Finsupp.single i 1)
+    rw [grad_single, map_add, map_sub, map_sub, hprev, hprev] at hv
+    simpa [F, Finsupp.single_apply, eq_comm] using hv
+
+theorem telescope (A : ℕ → ℝ) (hA : A 0 = 0) (n : ℕ) :
+    (∑ i ∈ range n, (A (i+1) - A i)) = A n := by
+  induction n with
+  | zero => simp [hA]
+  | succ n ih => rw [sum_range_succ, ih]; ring
+
+theorem different_sums (σ : Equiv.Perm ℕ) (hσ : ¬ OMA.S_mo_452771.IntervalCondition σ) :
+    ∃ a : ℕ → ℝ, OMA.S_mo_452771.SeriesTendsTo a 1 ∧
+      OMA.S_mo_452771.SeriesTendsTo (fun n => a (σ n)) 0 := by
+  obtain ⟨F,hF,hdiv⟩ := flow σ hσ
+  let X : ℕ → ℝ := fun
+    | 0 => 0
+    | j+1 => 1 - F false j
+  let Y := prev (F true)
+  let a i := X (i+1) - X i
+  have hx (i : ℕ) : a i = (if i = 0 then 1 else 0) - (F false i - prev (F false) i) := by
+    cases i <;> simp [a,X,prev]
+  have hy (j : ℕ) : a (σ j) = Y (j+1) - Y j := by
+    have hd := hdiv (σ j)
+    rw [Equiv.symm_apply_apply] at hd
+    rw [hx]
+    change (if σ j = 0 then 1 else 0) - (F false (σ j) - prev (F false) (σ j)) =
+      F true j - prev (F true) j
+    linarith only [hd]
+  have hX : Tendsto X atTop (𝓝 1) := by
+    apply (tendsto_add_atTop_iff_nat 1).mp
+    simpa [X] using (tendsto_const_nhds (x := (1 : ℝ))).sub (hF false)
+  have hY : Tendsto Y atTop (𝓝 0) := (tendsto_add_atTop_iff_nat 1).mp (hF true)
+  refine ⟨a, ?_, ?_⟩
+  · simpa only [OMA.S_mo_452771.SeriesTendsTo, a, telescope X rfl] using hX
+  · simpa only [OMA.S_mo_452771.SeriesTendsTo, hy, telescope Y rfl] using hY
+
+end
+end Rearrangement452771
 
 theorem OMA.solution : type_of% @OMA.S_mo_452771.main := by
-  exact OMA452771Proof.series_exist
+  intro σ hσ
+  obtain ⟨a,h₁,h₀⟩ := Rearrangement452771.different_sums σ hσ
+  exact ⟨a,1,0,h₁,h₀,one_ne_zero⟩

@@ -1,54 +1,66 @@
 import OMAStatements.S_mo_422667
 import Mathlib
+namespace Clear
+lemma one (q : ℚ) (hq : 0 < q) : ∃ n d : ℕ, 0 < n ∧ 0 < d ∧ q * d = n := by
+  refine ⟨q.num.toNat, q.den, ?_, q.den_pos, ?_⟩
+  · have : 0 < q.num := Rat.num_pos.mpr hq
+    omega
+  · have hn : 0 ≤ q.num := le_of_lt (Rat.num_pos.mpr hq)
+    rw [Rat.mul_den_eq_num]
+    have hc : (q.num.toNat : ℤ) = q.num := Int.toNat_of_nonneg hn
+    exact_mod_cast hc.symm
+lemma scale {I : Type} (s : Finset I) (f : I → ℚ) (hf : ∀ i, 0 < f i) :
+    ∃ D : ℚ, 0 < D ∧ ∀ i ∈ s, ∃ n : ℕ, 0 < n ∧ D * f i = n := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => exact ⟨1, by norm_num, by simp⟩
+  | @insert a s ha ih =>
+    obtain ⟨D, hD, h⟩ := ih
+    obtain ⟨n, d, hn, hd, he⟩ := one (D * f a) (mul_pos hD (hf a))
+    refine ⟨D * d, mul_pos hD (by exact_mod_cast hd), ?_⟩
+    intro i hi
+    rcases Finset.mem_insert.mp hi with rfl | hi
+    · exact ⟨n, hn, by nlinarith [he]⟩
+    · obtain ⟨m, hm, hem⟩ := h i hi
+      refine ⟨m * d, Nat.mul_pos hm hd, ?_⟩
+      push_cast
+      rw [← hem]
+      ring
+end Clear
 
 theorem OMA.solution : type_of% @OMA.S_mo_422667.main := by
-  refine ⟨fun {E L R} _ _ a b => ⟨fun ⟨x, y, hx, hy, he⟩ => ?_, fun ⟨x, y, hx, hy, he⟩ => ?_⟩,
-    fun p q r s => ⟨fun ⟨hp, hq, hr, hs, h1, h2, h3⟩ => ?_, fun ⟨k, hk, h1, h2, h3, h4⟩ => ?_⟩⟩
-  · classical
-    set D : ℕ := (∏ i, (x i).den) * ∏ j, (y j).den with hD
-    have hDpos : 0 < D := by
-      apply Nat.mul_pos <;> apply Finset.prod_pos <;> intro i _ <;> exact Rat.den_pos _
-    have intx : ∀ i, ∃ n : ℕ, (n : ℚ) = x i * D := by
-      intro i
-      have hdvd : (x i).den ∣ D := by
-        rw [hD]; exact Dvd.dvd.mul_right (Finset.dvd_prod_of_mem _ (Finset.mem_univ i)) _
-      obtain ⟨c, hc⟩ := hdvd
-      refine ⟨(x i).num.toNat * c, ?_⟩
-      have hnum : 0 < (x i).num := Rat.num_pos.mpr (hx i)
-      rw [hc, Nat.cast_mul, Nat.cast_mul]
-      have : ((x i).num.toNat : ℚ) = ((x i).num : ℚ) := by
-        rw [← Int.cast_natCast, Int.toNat_of_nonneg hnum.le]
-      rw [this]
-      nth_rewrite 2 [← Rat.num_div_den (x i)]
-      field_simp
-    have inty : ∀ j, ∃ n : ℕ, (n : ℚ) = y j * D := by
-      intro j
-      have hdvd : (y j).den ∣ D := by
-        rw [hD]; exact Dvd.dvd.mul_left (Finset.dvd_prod_of_mem _ (Finset.mem_univ j)) _
-      obtain ⟨c, hc⟩ := hdvd
-      refine ⟨(y j).num.toNat * c, ?_⟩
-      have hnum : 0 < (y j).num := Rat.num_pos.mpr (hy j)
-      rw [hc, Nat.cast_mul, Nat.cast_mul]
-      have : ((y j).num.toNat : ℚ) = ((y j).num : ℚ) := by
-        rw [← Int.cast_natCast, Int.toNat_of_nonneg hnum.le]
-      rw [this]
-      nth_rewrite 2 [← Rat.num_div_den (y j)]
-      field_simp
-    choose X hX using intx
-    choose Y hY using inty
-    refine ⟨X, Y, fun i => ?_, fun j => ?_, fun e => ?_⟩
-    · have : (0 : ℚ) < X i := by rw [hX]; exact mul_pos (hx i) (by exact_mod_cast hDpos)
-      exact_mod_cast this
-    · have : (0 : ℚ) < Y j := by rw [hY]; exact mul_pos (hy j) (by exact_mod_cast hDpos)
-      exact_mod_cast this
-    · have h := he e
-      have : ((∑ i, a e i * X i : ℕ) : ℚ) = ((∑ j, b e j * Y j : ℕ) : ℚ) := by
-        push_cast
-        simp only [hX, hY, ← mul_assoc, ← Finset.sum_mul, h]
-      exact_mod_cast this
-  · refine ⟨fun i => (x i : ℚ), fun j => (y j : ℚ), fun i => by dsimp only; exact_mod_cast hx i,
-      fun j => by dsimp only; exact_mod_cast hy j, fun e => by dsimp only; exact_mod_cast he e⟩
-  · obtain ⟨k, rfl⟩ : 2 ∣ r := by omega
-    exact ⟨k, by omega, by omega, by omega, by omega, by omega⟩
-  · subst h1 h2 h3 h4
-    omega
+  classical
+  constructor
+  · intro E L R _ _ a b
+    constructor
+    · rintro ⟨x, y, hx, hy, h⟩
+      obtain ⟨D, hD, hN⟩ := Clear.scale Finset.univ (Sum.elim x y) (by
+        intro i
+        cases i with
+        | inl i => exact hx i
+        | inr j => exact hy j)
+      have hN' : ∀ i : L ⊕ R, ∃ n : ℕ, 0 < n ∧ D * Sum.elim x y i = n :=
+        fun i => hN i (Finset.mem_univ i)
+      choose n hn he using hN'
+      refine ⟨fun i => n (.inl i), fun j => n (.inr j), (fun i => hn _), (fun j => hn _), ?_⟩
+      intro e
+      apply Nat.cast_injective (R := ℚ)
+      push_cast
+      simp only [← he]
+      simp only [Sum.elim_inl, Sum.elim_inr]
+      calc
+        (∑ i, (a e i : ℚ) * (D * x i)) = D * ∑ i, (a e i : ℚ) * x i := by rw [Finset.mul_sum]; congr 1; ext i; ring
+        _ = D * ∑ j, (b e j : ℚ) * y j := by rw [h e]
+        _ = ∑ j, (b e j : ℚ) * (D * y j) := by rw [Finset.mul_sum]; congr 1; ext j; ring
+    · rintro ⟨x, y, hx, hy, h⟩
+      refine ⟨fun i => (x i : ℚ), fun j => (y j : ℚ), ?_, ?_, ?_⟩
+      · intro i; dsimp; exact_mod_cast hx i
+      · intro j; dsimp; exact_mod_cast hy j
+      · intro e; dsimp; exact_mod_cast h e
+  · intro p q r s
+    constructor
+    · rintro ⟨hp, hq, hr, hs, hpr, hps, hqrs⟩
+      refine ⟨r / 2, ?_⟩
+      omega
+    · rintro ⟨k, hk, rfl, rfl, rfl, rfl⟩
+      omega

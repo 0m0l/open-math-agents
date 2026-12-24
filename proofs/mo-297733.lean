@@ -28,5 +28,5 @@ theorem OMA.solution : type_of% @OMA.S_mo_297733.main := by
     have h3 : Reach 3 := key {2} 3 (by simp) (by simp [h2]) rfl (by norm_num)
     have h7 : Reach 7 := key {2, 3} 7 (by simp) (by simp [h2, h3]) rfl (by norm_num)
     have h43 : Reach 43 := key {2, 3, 7} 43 (by simp) (by simp [h2, h3, h7]) rfl (by norm_num)
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hn
-    rcases hn with rfl | rfl | rfl | rfl | rfl <;> assumption
+    fin_cases hn <;> assumption
+

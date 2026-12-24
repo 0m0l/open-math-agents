@@ -105,43 +105,8 @@ theorem bwd (p : ℕ) (h : p ∈ ({2, 3, 5, 7, 11, 13} : Finset ℕ)) :
     distinguished p ∧ cardFactors ((p - 1) * p * (p + 1)) < 7 := by
   have key : p.Prime ∧ cardFactors ((p - 1) * p * (p + 1)) ≤ 6 := by
     simp only [Finset.mem_insert, Finset.mem_singleton] at h
-    rcases h with rfl | rfl | rfl | rfl | rfl | rfl
-    · refine ⟨Nat.prime_two, ?_⟩
-      rw [show (2 - 1) * 2 * (2 + 1) = 2 * 3 by norm_num,
-        cardFactors_mul (by norm_num) (by norm_num), cardFactors_apply_prime Nat.prime_two,
-        cardFactors_apply_prime Nat.prime_three]
-      try norm_num
-    · refine ⟨Nat.prime_three, ?_⟩
-      rw [show (3 - 1) * 3 * (3 + 1) = 2 ^ 3 * 3 by norm_num,
-        cardFactors_mul (by norm_num) (by norm_num), cardFactors_apply_prime_pow Nat.prime_two,
-        cardFactors_apply_prime Nat.prime_three]
-      try norm_num
-    · refine ⟨by norm_num, ?_⟩
-      rw [show (5 - 1) * 5 * (5 + 1) = 2 ^ 3 * 3 * 5 by norm_num,
-        cardFactors_mul (by norm_num) (by norm_num), cardFactors_mul (by norm_num) (by norm_num),
-        cardFactors_apply_prime_pow Nat.prime_two, cardFactors_apply_prime Nat.prime_three,
-        cardFactors_apply_prime (by norm_num)]
-      try norm_num
-    · refine ⟨by norm_num, ?_⟩
-      rw [show (7 - 1) * 7 * (7 + 1) = 2 ^ 4 * 3 * 7 by norm_num,
-        cardFactors_mul (by norm_num) (by norm_num), cardFactors_mul (by norm_num) (by norm_num),
-        cardFactors_apply_prime_pow Nat.prime_two, cardFactors_apply_prime Nat.prime_three,
-        cardFactors_apply_prime (by norm_num)]
-      try norm_num
-    · refine ⟨by norm_num, ?_⟩
-      rw [show (11 - 1) * 11 * (11 + 1) = 2 ^ 3 * 3 * 5 * 11 by norm_num,
-        cardFactors_mul (by norm_num) (by norm_num), cardFactors_mul (by norm_num) (by norm_num),
-        cardFactors_mul (by norm_num) (by norm_num),
-        cardFactors_apply_prime_pow Nat.prime_two, cardFactors_apply_prime Nat.prime_three,
-        cardFactors_apply_prime (by norm_num), cardFactors_apply_prime (by norm_num)]
-      try norm_num
-    · refine ⟨by norm_num, ?_⟩
-      rw [show (13 - 1) * 13 * (13 + 1) = 2 ^ 3 * 3 * 7 * 13 by norm_num,
-        cardFactors_mul (by norm_num) (by norm_num), cardFactors_mul (by norm_num) (by norm_num),
-        cardFactors_mul (by norm_num) (by norm_num),
-        cardFactors_apply_prime_pow Nat.prime_two, cardFactors_apply_prime Nat.prime_three,
-        cardFactors_apply_prime (by norm_num), cardFactors_apply_prime (by norm_num)]
-      try norm_num
+    rcases h with rfl | rfl | rfl | rfl | rfl | rfl <;> refine ⟨by norm_num, ?_⟩ <;>
+      simp [cardFactors_apply]
   exact ⟨⟨key.1, by omega⟩, by omega⟩
 
 end OMA.A106639Proof

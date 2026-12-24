@@ -8,7 +8,7 @@ import Mathlib
 namespace OMA.P_oeis_a072893
 open OMA.S_oeis_a072893 Filter
 
-theorem mem (x : ℤ) (T : ℕ) (h : step^[T] (1, x) = (1, 1)) (hx : 1 ≤ x) : InSeq x :=
+theorem mem (x : ℤ) (T : ℕ) (h : step^[T] (1, x) = (1, 1) := by decide +kernel) (hx : 1 ≤ x := by norm_num) : InSeq x :=
   ⟨hx, eventually_atTop.2 ⟨T + 1, fun k hk => by
     rw [show k = k - 1 + 1 by omega, show k - 1 = (k - 1 - T) + T by omega]
     change (step^[_ + T] _).1 = 1
@@ -16,7 +16,7 @@ theorem mem (x : ℤ) (T : ℕ) (h : step^[T] (1, x) = (1, 1)) (hx : 1 ≤ x) : 
 
 def L : List (ℤ × ℤ) := [3, 4, 5, 7].flatMap fun x => (List.range 20).map fun n => step^[n] (1, x)
 
-theorem out (x : ℤ) (hx : (1, x) ∈ L) : ¬ InSeq x := by
+theorem out (x : ℤ) (hx : (1, x) ∈ L := by decide) : ¬ InSeq x := by
   rintro ⟨-, hev⟩
   obtain ⟨K, hK⟩ := eventually_atTop.1 hev
   have hL : ∀ p ∈ L, step p ∈ L := by decide +kernel
@@ -41,11 +41,11 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a072893.main) := by
   have := h 4 (by norm_num)
   have o0 : ¬ InSeq 0 := fun h => by simpa using h.1
   have c : Nat.count (fun m : ℕ => InSeq m) 8 = 3 := by
-    simp [Nat.count_succ, o0, mem 1 0 (by decide +kernel) (by norm_num), mem 2 5 (by decide +kernel) (by norm_num),
-      out 3 (by decide), out 4 (by decide), out 5 (by decide), mem 6 11 (by decide +kernel) (by norm_num),
-      out 7 (by decide)]
-  have i8 : InSeq 8 := mem 8 10 (by decide +kernel) (by norm_num)
-  have i9 : InSeq 9 := mem 9 29 (by decide +kernel) (by norm_num)
+    simp [Nat.count_succ, o0, mem 1 0, mem 2 5,
+      out 3, out 4, out 5, mem 6 11,
+      out 7]
+  have i8 : InSeq 8 := mem 8 10
+  have i9 : InSeq 9 := mem 9 29
   have c9 : Nat.count (fun m : ℕ => InSeq m) 9 = 4 := by rw [Nat.count_succ, c]; simp [i8]
   have a4 : a 4 = 8 := by have := Nat.nth_count (p := fun m : ℕ => InSeq m) i8; rwa [c] at this
   have a5 : a 5 = 9 := by have := Nat.nth_count (p := fun m : ℕ => InSeq m) i9; rwa [c9] at this

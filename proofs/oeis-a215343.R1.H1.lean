@@ -8,9 +8,8 @@ private theorem reducePow {a d k r : ℕ} (period : a^k ≡ 1 [MOD d]) :
   simpa only [one_pow, one_mul] using (period.pow (r/k)).mul_right (a^(r%k))
 
 private theorem primePowMod {r : ℕ} (h : r.Prime) (a : ℕ) : a^r ≡ a [MOD r] := by
-  let : Fact r.Prime := ⟨h⟩
-  apply (ZMod.natCast_eq_natCast_iff _ _ _).mp
-  simpa only [Nat.cast_pow] using ZMod.pow_card (a : ZMod r)
+  have := Fact.mk h
+  simp [← ZMod.natCast_eq_natCast_iff]
 
 private theorem psp_from_order {m e : ℕ} (hm : 1 < m) (hc : ¬ m.Prime)
     (hd : m ∣ 2^e - 1) (he : e ∣ m-1) : Nat.FermatPsp m 2 := by
@@ -35,9 +34,7 @@ private theorem family (B : ℕ) : ∃ m > B, Nat.FermatPsp m 2 ∧
   have r5 : r%5=2 := hr2
   have rOdd : r%2=1 := Nat.odd_iff.mp (hpR.odd_of_ne_two (by omega))
   let T := 4^r
-  have tBig : 3*B+1024 < T := by
-    apply hrB.trans
-    exact (Nat.lt_two_pow_self (n := r)).trans_le (pow_le_pow_left' (by decide : (2:ℕ) ≤ 4) r)
+  have tBig : 3*B+1024 < T := hrB.trans (Nat.lt_pow_self (by norm_num))
   have t3 : T ≡ 1 [MOD 3] := by simpa only [one_pow] using (show 4 ≡ 1 [MOD 3] by decide).pow r
   let p := (T-1)/3
   have ep : 3*p+1=T := by
@@ -57,9 +54,7 @@ private theorem family (B : ℕ) : ∃ m > B, Nat.FermatPsp m 2 ∧
     change (p-1).gcd 341 = 1
     rw [hp4.gcd_eq]; decide
   let Q := geom5 T / 341
-  have eQ : 341*Q = geom5 T := by
-    have hh : geom5 T ≡ 0 [MOD 341] := (geom5Mod t341).trans (by decide)
-    simpa [Q, Nat.mul_comm] using Nat.div_mul_cancel (Nat.modEq_zero_iff_dvd.mp hh)
+  have eQ : 341*Q = geom5 T := Nat.mul_div_cancel' (Nat.modEq_zero_iff_dvd.mp ((geom5Mod t341).trans (by decide)))
   have qgt : 1 < Q := by
     have h : T ≤ geom5 T := by simp [geom5]; omega
     omega
@@ -81,7 +76,7 @@ private theorem family (B : ℕ) : ∃ m > B, Nat.FermatPsp m 2 ∧
   have m_comp : ¬ m.Prime := Nat.not_prime_mul (by omega) (by omega)
   have p_comp : ¬ p.Prime := by
     let U := 2^r
-    have uBig : 2 < U := by apply lt_of_lt_of_le (b:=2^2) (by decide); exact pow_le_pow_right' (by decide) (by omega)
+    have uBig : 2 < U := (by omega : 2 < r).trans Nat.lt_two_pow_self
     have h2u : U ≡ 2 [MOD 3] := by
       simpa [rOdd,U] using reducePow (r:=r) (show (2:ℕ)^2 ≡ 1 [MOD 3] by decide)
     have h3u : 3 ∣ U+1 := Nat.modEq_zero_iff_dvd.mp ((h2u.add (Nat.ModEq.refl 1)).trans (by decide))
@@ -98,8 +93,8 @@ private theorem family (B : ℕ) : ∃ m > B, Nat.FermatPsp m 2 ∧
     rw [ec]; exact Nat.not_prime_mul (by omega) (by omega)
   have pow_m : 2^(10*r) = T^5 := powTwoFive
   have pow_p : 2^(2*r) = T := by simp [T,pow_mul]
-  have cop_r_3 : Nat.Coprime r 3 := hpR.coprime_iff_not_dvd.mpr (Nat.not_dvd_of_pos_of_lt (by decide) (by omega))
-  have cop_r_1023 : Nat.Coprime r 1023 := hpR.coprime_iff_not_dvd.mpr (Nat.not_dvd_of_pos_of_lt (by decide) (by omega))
+  have cop_r_3 : Nat.Coprime r 3 := Nat.coprime_of_lt_prime (by decide) (by omega) hpR
+  have cop_r_1023 : Nat.Coprime r 1023 := Nat.coprime_of_lt_prime (by decide) (by omega) hpR
   have pr : p ≡ 1 [MOD r] := by
     apply Nat.ModEq.cancel_left_of_coprime cop_r_3
     apply Nat.ModEq.add_right_cancel' 1
@@ -114,8 +109,7 @@ private theorem family (B : ℕ) : ∃ m > B, Nat.FermatPsp m 2 ∧
   have T2 : T ≡ 0 [MOD 2] := by
     simpa only [Nat.zero_pow hpR.pos] using (show 4 ≡ 0 [MOD 2] by decide).pow r
   have pm2 : p ≡ 1 [MOD 2] := by
-    have h := T2
-    have hh : 3*p+1 ≡ 0 [MOD 2] := ep ▸ h
+    have hh : 3*p+1 ≡ 0 [MOD 2] := ep ▸ T2
     unfold Nat.ModEq at hh ⊢; omega
   have mm2 : m ≡ 1 [MOD 2] := by
     have h : T^5 ≡ 0 [MOD 2] := T2.pow 5
@@ -128,8 +122,8 @@ private theorem family (B : ℕ) : ∃ m > B, Nat.FermatPsp m 2 ∧
     apply Nat.ModEq.cancel_left_of_coprime (by decide : Nat.gcd 5 1023 = 1)
     apply Nat.ModEq.add_right_cancel' 1
     rw [em]; exact h
-  have r2 : Nat.Coprime r 2 := hpR.coprime_iff_not_dvd.mpr (Nat.not_dvd_of_pos_of_lt (by decide) (by omega))
-  have r10 : Nat.Coprime r 10 := hpR.coprime_iff_not_dvd.mpr (Nat.not_dvd_of_pos_of_lt (by decide) (by omega))
+  have r2 : Nat.Coprime r 2 := Nat.coprime_of_lt_prime (by decide) (by omega) hpR
+  have r10 : Nat.Coprime r 10 := Nat.coprime_of_lt_prime (by decide) (by omega) hpR
   have hp_order : 2*r ∣ p-1 := r2.symm.mul_dvd_of_dvd_of_dvd
     ((Nat.modEq_iff_dvd' pgt.le).mp pm2.symm) ((Nat.modEq_iff_dvd' pgt.le).mp pr.symm)
   have hm_order : 10*r ∣ m-1 := r10.symm.mul_dvd_of_dvd_of_dvd

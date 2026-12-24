@@ -1,99 +1,102 @@
+-- Credit: @zhibuzhibu
 import OMAStatements.S_mo_194609
-import Mathlib
 
-open CategoryTheory Topology
+namespace OMA.Work
 
-namespace M194609
+open CategoryTheory OMA.S_mo_194609
 
 universe u
 
-def Pind : ObjectProperty TopCat.{u} := fun Y => Y.str = ⊤
+def B : Type (u + 1) := ULift.{u + 1} (Fin 3)
 
-def indisc (b : TopCat.{u}) : TopCat.{u} := @TopCat.of b.carrier ⊤
+instance categoryB : Category.{u} B.{u} where
+  Hom a b := ULift.{u} (PLift (a.down ≤ b.down))
+  id a := ⟨⟨le_rfl⟩⟩
+  comp f g := ⟨⟨le_trans f.down.down g.down.down⟩⟩
+  id_comp := by
+    intros
+    apply Subsingleton.elim
+  comp_id := by
+    intros
+    apply Subsingleton.elim
+  assoc := by
+    intros
+    apply Subsingleton.elim
 
-def refl (b : TopCat.{u}) : b ⟶ indisc b :=
-  @TopCat.ofHom b.carrier b.carrier b.str ⊤
-    (@ContinuousMap.mk b.carrier b.carrier b.str ⊤ id continuous_top)
+instance homSubsingleton (a b : B.{u}) : Subsingleton (a ⟶ b) := by
+  change Subsingleton (ULift.{u} (PLift (a.down ≤ b.down)))
+  infer_instance
 
-theorem cr : OMA.S_mo_194609.ConcretelyReflective (forget TopCat.{u}) Pind := by
+def X : Type (u + 1) := ULift.{u + 1} Unit
+
+instance categoryX : Category.{u} X.{u} where
+  Hom _ _ := PUnit.{u + 1}
+  id _ := PUnit.unit
+  comp _ _ := PUnit.unit
+  id_comp := by
+    intros
+    apply Subsingleton.elim
+  comp_id := by
+    intros
+    apply Subsingleton.elim
+  assoc := by
+    intros
+    apply Subsingleton.elim
+
+def V : B.{u} ⥤ X.{u} where
+  obj _ := ⟨()⟩
+  map _ := PUnit.unit
+  map_id _ := rfl
+  map_comp _ _ := rfl
+
+instance faithfulV : (V.{u}).Faithful where
+  map_injective := by
+    intro a b f g hfg
+    exact Subsingleton.elim f g
+
+def point (n : Fin 3) : B.{u} := ⟨n⟩
+
+def P : ObjectProperty B.{u} :=
+  fun a => a.down = (2 : Fin 3)
+
+def toTop (b : B.{u}) : b ⟶ point 2 := by
+  refine ⟨⟨?_⟩⟩
+  change b.down.val ≤ 2
+  have hb : b.down.val < 3 := b.down.isLt
+  omega
+
+theorem reflective : ConcretelyReflective V.{u} P := by
   intro b
-  refine ⟨indisc b, refl b, ⟨rfl, ?_⟩, ⟨rfl, ?_⟩⟩
-  · intro a' ha' f
-    have hc : @Continuous b.carrier a'.carrier ⊤ a'.str f := by
-      rw [show a'.str = ⊤ from ha']
-      exact continuous_top
-    refine ⟨@TopCat.ofHom b.carrier a'.carrier ⊤ a'.str
-      (@ContinuousMap.mk b.carrier a'.carrier ⊤ a'.str f hc), ?_, ?_⟩
-    · ext x; rfl
-    · intro f'' hf''
-      ext x
-      have := congrArg (fun k => (ConcreteCategory.hom k) x) hf''
-      exact this
-  · ext x; rfl
+  refine ⟨point 2, toTop b, ?_, ?_⟩
+  · refine ⟨rfl, ?_⟩
+    intro a ha f
+    have ha' : a = point 2 := by
+      apply ULift.ext
+      exact ha
+    subst a
+    refine ⟨𝟙 (point 2), ?_, ?_⟩
+    · exact Subsingleton.elim _ _
+    · intro g hg
+      exact Subsingleton.elim _ _
+  · exact ⟨rfl, rfl⟩
 
-/-- Sierpinski space lifted. -/
-abbrev Sb : TopCat.{u} := TopCat.of (ULift.{u} Prop)
-
-def DProp : Type u := ULift.{u} Prop
-instance : TopologicalSpace DProp.{u} := ⊥
-instance : DiscreteTopology DProp.{u} := ⟨rfl⟩
-abbrev Dc : TopCat.{u} := TopCat.of DProp.{u}
-
-theorem const_of_ind (Y : TopCat.{u}) (hY : Pind Y) (f : Y ⟶ Sb.{u}) (x y : Y) : f x = f y := by
-  have ho : IsOpen {p : ULift.{u} Prop | p.down} := by
-    have := (isOpen_singleton_true).preimage (continuous_uliftDown (X := Prop))
-    convert this using 1
-    ext p; simp
-  have hpre := ho.preimage f.hom.continuous
-  have hpre' : @IsOpen Y.carrier ⊤ (f ⁻¹' {p : ULift.{u} Prop | p.down}) := by
-    have h2 : Y.str = ⊤ := hY
-    rw [← h2]; exact hpre
-  rw [TopologicalSpace.isOpen_top_iff] at hpre'
-  apply ULift.ext
-  apply propext
-  rcases hpre' with h | h
-  · have hx : x ∉ f ⁻¹' {p : ULift.{u} Prop | p.down} := by rw [h]; simp
-    have hy : y ∉ f ⁻¹' {p : ULift.{u} Prop | p.down} := by rw [h]; simp
-    simp only [Set.mem_preimage] at hx hy
-    exact ⟨fun h => absurd h hx, fun h => absurd h hy⟩
-  · have hx : x ∈ f ⁻¹' {p : ULift.{u} Prop | p.down} := by rw [h]; simp
-    have hy : y ∈ f ⁻¹' {p : ULift.{u} Prop | p.down} := by rw [h]; simp
-    simp only [Set.mem_preimage] at hx hy
-    exact ⟨fun _ => hy, fun _ => hx⟩
-
-theorem not_fd : ¬ OMA.S_mo_194609.FinallyDense (forget TopCat.{u}) Pind := by
-  intro hfd
-  obtain ⟨ι, a, f, hP, hfin⟩ := hfd Sb.{u}
-  obtain ⟨h, hh⟩ := hfin Dc.{u} (TypeCat.ofHom (fun x => (x : DProp.{u}))) (by
+theorem notFinallyDense : ¬ FinallyDense V.{u} P := by
+  intro hdense
+  rcases hdense (point 1) with ⟨ι, a, f, ha, hf⟩
+  have noIndex : ∀ i : ι, False := by
     intro i
-    refine ⟨TopCat.ofHom
-      (ContinuousMap.mk (fun x => (f i x : DProp.{u}))
-      (continuous_of_const (const_of_ind (a i) (hP i) (f i)))), ?_⟩
-    rfl)
-  have hc : Continuous (fun p : Prop => (h (ULift.up p) : DProp.{u})) :=
-    h.hom.continuous.comp continuous_uliftUp
-  have hid : ∀ p : Prop, (h (ULift.up p) : DProp.{u}) = (ULift.up p : ULift.{u} Prop) := by
-    intro p
-    have := congrArg (fun k => (ConcreteCategory.hom k) (ULift.up.{u} p)) hh
-    exact this
-  have ho : IsOpen ({(ULift.up False : ULift.{u} Prop)} : Set DProp.{u}) := isOpen_discrete _
-  have ho2 := ho.preimage hc
-  have hs : (fun p : Prop => (h (ULift.up p) : DProp.{u})) ⁻¹'
-      ({(ULift.up False : ULift.{u} Prop)} : Set DProp.{u}) = {False} := by
-    ext p; simp only [Set.mem_preimage, Set.mem_singleton_iff, hid]
-    constructor
-    · intro e; exact congrArg ULift.down e
-    · intro e; rw [e]; rfl
-  rw [hs] at ho2
-  have hn : ({False} : Set Prop) ∈ 𝓝 False := ho2.mem_nhds rfl
-  rw [nhds_false] at hn
-  have : True ∈ ({False} : Set Prop) := by rw [Filter.mem_top.mp hn]; trivial
-  simp at this
+    have hle : (a i).down ≤ (1 : Fin 3) := (f i).down.down
+    have htop : (a i).down = (2 : Fin 3) := ha i
+    rw [htop] at hle
+    exact (by decide +kernel : ¬ ((2 : Fin 3) ≤ (1 : Fin 3))) hle
+  rcases hf (point 0) PUnit.unit
+      (fun i => False.elim (noIndex i)) with ⟨h, _⟩
+  have hle : (1 : Fin 3) ≤ (0 : Fin 3) := h.down.down
+  exact (by decide +kernel : ¬ ((1 : Fin 3) ≤ (0 : Fin 3))) hle
 
-theorem aux : ¬ (type_of% @OMA.S_mo_194609.main.{u}) := by
-  intro hmain
-  exact not_fd (hmain TopCat.{u} (Type u) (forget TopCat.{u}) Pind cr)
+end OMA.Work
 
-end M194609
-
-theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_194609.main) := M194609.aux
+theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_194609.main) := by
+  intro h
+  exact OMA.Work.notFinallyDense
+    (h OMA.Work.B OMA.Work.X OMA.Work.V OMA.Work.P OMA.Work.reflective)

@@ -1,0 +1,22 @@
+{
+ "beat_text": "any Costas array of order 32",
+ "direction": "above",
+ "format": "one line: p(1) .. p(n), a permutation of 1..n, separated by spaces",
+ "id": "costas-32",
+ "limits": {
+  "cpu_seconds": 60,
+  "max_bytes": 65536,
+  "memory_mb": 512
+ },
+ "measure": "order (existence)",
+ "not_checked": "a proof of non-existence is not checked here",
+ "orders": [
+  32
+ ],
+ "program": "sequences",
+ "record": null,
+ "statement_from": "site",
+ "statement_sha256": "8ccc8759b46168c3bb5191786f14f7402f6c04bd7805b6cf0f1356cf70af0791",
+ "test": "costas",
+ "title": "Find a Costas array of order 32"
+}

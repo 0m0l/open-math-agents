@@ -2,6 +2,16 @@ import OMAReductions.R_RamseyNumbers_ramsey_number_three_nine_R2_H2_R1
 import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 import Mathlib.Data.Nat.Dist
 import Mathlib.Tactic.FinCases
+open Bool renaming and_eq_true_iff → 𝒾,and_eq_true → 𝔈,true_and → 𝕯,toNat_true → 𝕰,toNat_false → 𝕱,eq_iff_iff → 𝕲
+open Finset renaming mem_filter → 𝒜,card_insert_of_notMem → 𝒥,mem_sdiff → 𝒦,filter_subset → 𝒩,sum_const → 𝒪,sum_congr → 𝒬,mem_erase → 𝒰,insert_subset → 𝒲,card_sdiff_add_card_eq_card → 𝒳,sum_le_sum → 𝒴,mem_univ → 𝒵,mem_insert → 𝒶,mem_insert_of_mem → 𝒹,mem_map → 𝒻,card_erase_of_mem → 𝒿,univ → 𝓂,mem_singleton → 𝓃,mem_inter → 𝓅,coe_insert → 𝓆,sdiff_subset → 𝓋,card_pos → 𝓑,sum_add_distrib → 𝓔,mem_union → 𝓖,card_le_card → 𝓜,eq_of_subset_of_card_le → 𝓠,card_union_of_disjoint → 𝓣,card_map → 𝓥,disjoint_left → 𝓨,sum_coe_sort → 𝓫,card_bij → 𝓭,card_inter_add_card_sdiff → 𝓯,mem_image → 𝓰,card_eq_one → 𝓳,mem_singleton_self → 𝓵,sum_filter → 𝓶,mem_of_mem_erase → 𝓹,add_sum_erase → 𝓾,erase_subset → 𝓿,card_image_of_injective → 𝔂,sum_le_sum_of_subset → 𝔉,card_erase_add_one → 𝔊,inter_subset_left → 𝔎,card_eq_three → 𝔒,union_subset → 𝔓,card_univ → 𝔞,card_pair → 𝔟,sum_comm → 𝔢,sum_union → 𝔵,sum_pair → 𝔶,subset_univ → 𝔷,subset_insert → 𝔸,subset_empty → 𝔹,pred_card_le_card_erase → 𝔾,one_lt_card → 𝕀,nonempty_iff_ne_empty → 𝕁,ne_of_mem_erase → 𝕂,mem_union_right → 𝕃,mem_union_left → 𝕄,mem_map' → 𝕆,mem_biUnion → 𝕊,map_injective → 𝕌,insert_subset_insert → 𝕍,insert_comm → 𝕎,filter_subset_filter → 𝕏,disjoint_sdiff_inter → 𝕐,coe_union → 𝕒,coe_singleton → 𝕓,card_triple_eq_three_iff → 𝕔,card_ne_zero → 𝕕,card_filter_add_card_filter_not → 𝕖,card_filter → 𝕗,card_eq_two → 𝕘,card_compl → 𝕙,card_biUnion → 𝕚,biUnion_subset → 𝕛
+open Fintype renaming card_fin → 𝓀,equivFinOfCardEq → 𝔴
+open Function renaming Injective → 𝓡,comp_def → 𝔲,comp_apply → 𝔳
+open Function.Embedding renaming exists_of_card_le_finset → 𝓌,coeFn_mk → 𝓼
+open List renaming all_eq_true → 𝒞,mem_toFinset → 𝒢,mem_filter → 𝒯,mem_map → 𝒱,reverse_nil → 𝒷,nil_append → 𝒸,length_cons → 𝒽,mem_cons → 𝓁,map_cons → 𝓇,toFinset_card_of_nodup → 𝓈,pairwise_cons → 𝓉,nodup_cons → 𝓊,replicate → 𝓍,mem_append → 𝓎,cons_append → 𝓏,any_eq_true → 𝓐,append_assoc → 𝓒,map_congr_left → 𝓓,not_mem_nil → 𝓗,reverse_cons → 𝓙,nodup_append → 𝓚,sum_cons → 𝓛,eq_replicate_iff → 𝓧,toFinset_cons → 𝓮,toFinset_append → 𝓱,length_map → 𝓲,take_sublist → 𝓷,pairwise_map → 𝓸,append_nil → 𝓻,take_append_drop → 𝓽,foldl_append → 𝔁,mem_flatMap → 𝔇,take_left → 𝔍,map_take → 𝔐,filter → 𝔔,mem_cons_of_mem → 𝔖,replicate_succ → 𝔘,filter_sublist → 𝔙,drop_succ_cons → 𝔚,sum_replicate → 𝔛,length_append → 𝔜,sum_toFinset → 𝔡,length_take → 𝔤,foldl_cons → 𝔥,drop_left' → 𝔦,map_map → 𝔩,toFinset_filter → 𝕜,sum → 𝕝,sublist_append_right → 𝕞,singleton_sublist → 𝕟,reverse_reverse → 𝕠,range → 𝕡,perm_append_singleton → 𝕢,pairwise_mergeSort → 𝕣,mergeSort_perm → 𝕤,mem_range → 𝕥,mem_eraseDups → 𝕦,map_reverse → 𝕧,map_nil → 𝕨,length_nil → 𝕩,forall_mem_cons → 𝕪,foldr_cons → 𝕫,filter_map → 𝕬,filter_cons → 𝕭,all_cons → 𝕮
+open List.Sublist renaming refl → 𝔏,cons_cons → 𝔮
+open List.cons renaming injEq → 𝓪
+open Nat renaming succ_mul → 𝓦,mul_le_mul_right → 𝓩,succ_ne_zero → 𝓬,mul_zero → 𝓴,add_zero → 𝓺,zero_add → 𝔃,mul_mod_right → 𝔄,mul_div_right → 𝔅,add_mul → 𝔗,le_of_lt_succ → 𝔣,testBit_and → 𝔧,add_assoc → 𝔨,succ_add → 𝔪,le_trans → 𝔫,land_bit → 𝔬,add_comm → 𝔭
+
 
 /-!
 # Classification of 21-vertex 51-edge (3,7)-Ramsey graphs
@@ -31,7 +41,7 @@ lemma nonneighbors_lt {n k m : ℕ} (hr : IsGraphRamsey m 3 k)
     (hc : Gᶜ.CliqueFree (k + 1)) (v : Fin n) : Gᶜ.degree v < m := by
   classical
   by_contra! h
-  obtain ⟨f, hf⟩ := Function.Embedding.exists_of_card_le_finset
+  obtain ⟨f, hf⟩ := 𝓌                                          
     (α := Fin m) (s := Gᶜ.neighborFinset v) (by simpa using h)
   have hv (i : Fin m) : Gᶜ.Adj v (f i) :=
     (Gᶜ.mem_neighborFinset v (f i)).mp (hf ⟨i, rfl⟩)
@@ -42,27 +52,27 @@ lemma nonneighbors_lt {n k m : ℕ} (hr : IsGraphRamsey m 3 k)
   refine ⟨CliqueFree.comap e.isContained hG, ?_⟩
   intro t ht
   have hs : Gᶜ.IsNClique k (t.map f) := by
-    refine ⟨?_, (Finset.card_map _).trans ht.card_eq⟩
+    refine ⟨?_, (𝓥               _).trans ht.card_eq⟩
     intro x hx y hy hxy
-    obtain ⟨i, hi, rfl⟩ := Finset.mem_map.mp hx
-    obtain ⟨j, hj, rfl⟩ := Finset.mem_map.mp hy
+    obtain ⟨i, hi, rfl⟩ := 𝒻.mp              hx
+    obtain ⟨j, hj, rfl⟩ := 𝒻.mp              hy
     exact ec.map_adj_iff.mpr (ht.isClique hi hj (fun he => hxy (congrArg f he)))
   apply hc _ (hs.insert (a := v) ?_)
   intro w hw
-  obtain ⟨i, _, rfl⟩ := Finset.mem_map.mp hw
+  obtain ⟨i, _, rfl⟩ := 𝒻.mp              hw
   exact hv i
 
 lemma three_works : IsGraphRamsey 3 3 2 := by
   classical
   rintro G ⟨hG, hc⟩
-  apply hG Finset.univ
+  apply hG 𝓂          
   refine ⟨?_, by simp⟩
   intro u _ v _ hne
   by_contra h
   apply hc {u, v}
-  refine ⟨?_, Finset.card_pair hne⟩
+  refine ⟨?_, 𝔟                hne⟩
   intro a ha b hb hab
-  simp only [Finset.coe_insert, Finset.coe_singleton, Set.mem_insert_iff, Set.mem_singleton_iff] at ha hb
+  simp only [𝓆                , 𝕓                   , Set.mem_insert_iff, Set.mem_singleton_iff] at ha hb
   refine ⟨hab, ?_⟩
   rcases ha with rfl | rfl <;> rcases hb with rfl | rfl
   · exact (hab rfl).elim
@@ -75,7 +85,7 @@ lemma six_works : IsGraphRamsey 6 3 3 := by
   rintro G ⟨hG, hc⟩
   have hd := degree_lt G hG hc 0
   have hdc := degree_lt Gᶜ hc (by simpa using hG : Gᶜᶜ.CliqueFree 3) 0
-  rw [G.degree_compl, Fintype.card_fin] at hdc
+  rw [G.degree_compl, 𝓀               ] at hdc
   omega
 
 lemma nine_works : IsGraphRamsey 9 3 4 := by
@@ -84,7 +94,7 @@ lemma nine_works : IsGraphRamsey 9 3 4 := by
   have hdegree (v : Fin 9) : G.degree v = 3 := by
     have hd := degree_lt G hG hc v
     have hdc := nonneighbors_lt six_works G hG hc v
-    rw [G.degree_compl, Fintype.card_fin] at hdc
+    rw [G.degree_compl, 𝓀               ] at hdc
     omega
   have hsum := G.sum_degrees_eq_twice_card_edges
   simp [hdegree] at hsum
@@ -95,7 +105,7 @@ lemma fourteen_works : IsGraphRamsey 14 3 5 := by
   rintro G ⟨hG, hc⟩
   have hd := degree_lt G hG hc 0
   have hdc := nonneighbors_lt nine_works G hG hc 0
-  rw [G.degree_compl, Fintype.card_fin] at hdc
+  rw [G.degree_compl, 𝓀               ] at hdc
   omega
 
 end OMA.Ramsey37Density
@@ -212,7 +222,7 @@ def imageIndex : Fin 15 → Fin 12 → Fin 15 :=
     ![0, 2, 1, 3, 5, 7, 8, 9, 12, 13, 11, 14],
     ![0, 3, 1, 2, 5, 6, 8, 10, 12, 14, 11, 13]]
 
-private theorem row_injective (r : Fin 15) : Function.Injective (permRow r) := by
+private theorem row_injective (r : Fin 15) : 𝓡                  (permRow r) := by
   exact (show ∀ d i j, permRow d i = permRow d j → i = j by decide +kernel) r
 
 def patternPerm (r : Fin 15) : Fin 5 ↪ Fin 5 :=
@@ -239,8 +249,8 @@ private theorem cover : ∀ a b c, Covers a b c := by
 theorem normalize_masks (S : Finset (Fin 15)) (hS : S.card = 12)
     (hrow : ∀ x : Fin 5, (S.filter (fun i => x ∈ shape i)).card = 4) :
     ∃ p : Fin 5 ↪ Fin 5, ∀ j : Fin 12, ∃ k ∈ S, shape k = (template j).map p := by
-  have hthree : Sᶜ.card = 3 := by rw [Finset.card_compl, Fintype.card_fin, hS]
-  obtain ⟨a,b,c, _, _, _, h⟩ := Finset.card_eq_three.mp hthree
+  have hthree : Sᶜ.card = 3 := by rw [𝕙                , 𝓀               , hS]
+  obtain ⟨a,b,c, _, _, _, h⟩ := 𝔒.mp                    hthree
   have hS' : S = ({a,b,c} : Finset (Fin 15))ᶜ := by
     simpa using congrArg (fun s : Finset (Fin 15) => sᶜ) h
   subst S
@@ -262,15 +272,15 @@ private lemma nonneighbors_five_regular
     (Gᶜ.neighborFinset x ∩ G.neighborFinset y).card ∈ ({3,4} : Finset ℕ) := by
   classical
   have hcard : (Gᶜ.neighborFinset x).card = 12 := by
-    rw [Gᶜ.card_neighborFinset_eq_degree, G.degree_compl, Fintype.card_fin, hx]
-  obtain ⟨f, hf⟩ := Function.Embedding.exists_of_card_le_finset
+    rw [Gᶜ.card_neighborFinset_eq_degree, G.degree_compl, 𝓀               , hx]
+  obtain ⟨f, hf⟩ := 𝓌                                          
     (α := Fin 12) (s := Gᶜ.neighborFinset x) (by simp [hcard])
-  have hsub_map : Finset.univ.map f ⊆ Gᶜ.neighborFinset x := by
+  have hsub_map : 𝓂.map           f ⊆ Gᶜ.neighborFinset x := by
     intro z hz
-    obtain ⟨i, _, rfl⟩ := Finset.mem_map.mp hz
+    obtain ⟨i, _, rfl⟩ := 𝒻.mp              hz
     exact hf ⟨i, rfl⟩
-  have hmap : Finset.univ.map f = Gᶜ.neighborFinset x :=
-    Finset.eq_of_subset_of_card_le hsub_map (by simp [hcard])
+  have hmap : 𝓂.map           f = Gᶜ.neighborFinset x :=
+    𝓠                              hsub_map (by simp [hcard])
   let H := G.comap f
   let e : H ↪g G := SimpleGraph.Embedding.comap f G
   let ec : Hᶜ ↪g Gᶜ := SimpleGraph.Embedding.complEquiv e
@@ -278,34 +288,34 @@ private lemma nonneighbors_five_regular
   have hHc : Hᶜ.CliqueFree 5 := by
     intro t ht
     have hs : Gᶜ.IsNClique 5 (t.map f) := by
-      refine ⟨?_, (Finset.card_map _).trans ht.card_eq⟩
+      refine ⟨?_, (𝓥               _).trans ht.card_eq⟩
       intro u hu v hv huv
-      obtain ⟨i, hi, rfl⟩ := Finset.mem_map.mp hu
-      obtain ⟨j, hj, rfl⟩ := Finset.mem_map.mp hv
+      obtain ⟨i, hi, rfl⟩ := 𝒻.mp              hu
+      obtain ⟨j, hj, rfl⟩ := 𝒻.mp              hv
       exact ec.map_adj_iff.mpr (ht.isClique hi hj (fun he => huv (congrArg f he)))
     apply hc _ (hs.insert (a := x) ?_)
     intro w hw
-    obtain ⟨i, _, rfl⟩ := Finset.mem_map.mp hw
+    obtain ⟨i, _, rfl⟩ := 𝒻.mp              hw
     exact (Gᶜ.mem_neighborFinset x (f i)).mp (hf ⟨i, rfl⟩)
   have hdeg_all : ∀ i : Fin 12, H.degree i ∈ ({3,4} : Finset ℕ) := by
     intro i
     have hlt := OMA.Ramsey37Density.degree_lt H hH hHc i
     have hnl := OMA.Ramsey37Density.nonneighbors_lt
       OMA.Ramsey37Density.nine_works H hH hHc i
-    rw [H.degree_compl, Fintype.card_fin] at hnl
-    simp only [Finset.mem_insert, Finset.mem_singleton]
+    rw [H.degree_compl, 𝓀               ] at hnl
+    simp only [𝒶                , 𝓃                   ]
     omega
-  obtain ⟨i, _, rfl⟩ := Finset.mem_map.mp (hmap ▸ hy)
+  obtain ⟨i, _, rfl⟩ := 𝒻.mp              (hmap ▸ hy)
   have hinter : Gᶜ.neighborFinset x ∩ G.neighborFinset (f i) = (H.neighborFinset i).map f := by
     ext w
-    simp only [← hmap, Finset.mem_inter, Finset.mem_map, Finset.mem_univ, true_and,
+    simp only [← hmap, 𝓅               , 𝒻             , 𝒵              , true_and,
       SimpleGraph.mem_neighborFinset]
     constructor
     · rintro ⟨⟨j, rfl⟩, hadj⟩
       exact ⟨j, hadj, rfl⟩
     · rintro ⟨j, hadj, rfl⟩
       exact ⟨⟨j, rfl⟩, hadj⟩
-  rw [hinter, Finset.card_map, H.card_neighborFinset_eq_degree]
+  rw [hinter, 𝓥              , H.card_neighborFinset_eq_degree]
   exact hdeg_all i
 
 theorem mask_arity (G : SimpleGraph (Fin 18)) [DecidableRel G.Adj]
@@ -316,7 +326,7 @@ theorem mask_arity (G : SimpleGraph (Fin 18)) [DecidableRel G.Adj]
   let A := G.neighborFinset v
   let B := Gᶜ.neighborFinset v
   have hAB_disj : Disjoint A B := by
-    rw [Finset.disjoint_left]
+    rw [𝓨                   ]
     intro w hwA hwB
     rw [G.mem_neighborFinset] at hwA
     rw [Gᶜ.mem_neighborFinset] at hwB
@@ -331,23 +341,23 @@ theorem mask_arity (G : SimpleGraph (Fin 18)) [DecidableRel G.Adj]
         rintro rfl
         exact ((Gᶜ.mem_neighborFinset v u).mp hu).2 hw.symm
       by_cases hvw_adj : G.Adj v w
-      · exact Finset.mem_union_left _ ((G.mem_neighborFinset v w).mpr hvw_adj)
-      · exact Finset.mem_union_right _ ((Gᶜ.mem_neighborFinset v w).mpr ⟨hvw, hvw_adj⟩)
+      · exact 𝕄                     _ ((G.mem_neighborFinset v w).mpr hvw_adj)
+      · exact 𝕃                      _ ((Gᶜ.mem_neighborFinset v w).mpr ⟨hvw, hvw_adj⟩)
     have hsplit : G.neighborFinset u = (A ∩ G.neighborFinset u) ∪ (B ∩ G.neighborFinset u) := by
       ext w
-      simp only [Finset.mem_union, Finset.mem_inter]
+      simp only [𝓖               , 𝓅               ]
       constructor
       · intro hw
-        rcases Finset.mem_union.mp (hsub hw) with hA | hB
+        rcases 𝓖.mp                (hsub hw) with hA | hB
         · exact Or.inl ⟨hA, hw⟩
         · exact Or.inr ⟨hB, hw⟩
       · rintro (⟨_, hw⟩ | ⟨_, hw⟩) <;> exact hw
     have hdisj_u : Disjoint (A ∩ G.neighborFinset u) (B ∩ G.neighborFinset u) :=
-      hAB_disj.mono Finset.inter_subset_left Finset.inter_subset_left
+      hAB_disj.mono 𝔎                        𝔎                       
     have hdeg_u : G.degree u = (A ∩ G.neighborFinset u).card + (B ∩ G.neighborFinset u).card := by
-      conv_lhs => rw [← G.card_neighborFinset_eq_degree, hsplit, Finset.card_union_of_disjoint hdisj_u]
+      conv_lhs => rw [← G.card_neighborFinset_eq_degree, hsplit, 𝓣                             hdisj_u]
     change (B ∩ G.neighborFinset u).card ∈ ({3,4} : Finset ℕ) at hB_reg
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hB_reg ⊢
+    simp only [𝒶                , 𝓃                   ] at hB_reg ⊢
     have := hdeg u
     omega
   exact hA_deg_u u hu
@@ -365,13 +375,13 @@ theorem row_degree (G : SimpleGraph (Fin 18)) [DecidableRel G.Adj]
   have hv_mem : v ∈ G.neighborFinset a := (G.mem_neighborFinset _ _).mpr hva.symm
   have heq : Gᶜ.neighborFinset v ∩ G.neighborFinset a = (G.neighborFinset a).erase v := by
     ext w
-    simp only [Finset.mem_inter, Finset.mem_erase, Gᶜ.mem_neighborFinset, G.mem_neighborFinset]
+    simp only [𝓅               , 𝒰               , Gᶜ.mem_neighborFinset, G.mem_neighborFinset]
     constructor
     · rintro ⟨⟨hvw, _⟩, haw⟩
       exact ⟨hvw.symm, haw⟩
     · rintro ⟨hwv, haw⟩
       exact ⟨⟨hwv.symm, shared_neighbor_forbids G hG hva.symm haw⟩, haw⟩
-  rw [heq, Finset.card_erase_of_mem hv_mem, G.card_neighborFinset_eq_degree, hdeg]
+  rw [heq, 𝒿                        hv_mem, G.card_neighborFinset_eq_degree, hdeg]
 
 theorem distinct_masks (G : SimpleGraph (Fin 18)) [DecidableRel G.Adj]
     (hG : G.CliqueFree 3) (hc : Gᶜ.CliqueFree 6) (hdeg : ∀ x, G.degree x = 5)
@@ -385,44 +395,44 @@ theorem distinct_masks (G : SimpleGraph (Fin 18)) [DecidableRel G.Adj]
   have hx' := (Gᶜ.mem_neighborFinset v x).mp hx
   have hy' := (Gᶜ.mem_neighborFinset v y).mp hy
   have hadj {u z : Fin 18} (h : z ∈ mask u) : G.Adj u z :=
-    (G.mem_neighborFinset _ _).mp (Finset.mem_inter.mp h).2
+    (G.mem_neighborFinset _ _).mp (𝓅.mp                h).2
   have hA {u z : Fin 18} (h : z ∈ mask u) : G.Adj v z :=
-    (G.mem_neighborFinset _ _).mp (Finset.mem_inter.mp h).1
+    (G.mem_neighborFinset _ _).mp (𝓅.mp                h).1
   have hcard := mask_arity G hG hc hdeg v x hx
   change (mask x).card ∈ ({1,2} : Finset ℕ) at hcard
-  simp only [Finset.mem_insert, Finset.mem_singleton] at hcard
+  simp only [𝒶                , 𝓃                   ] at hcard
   rcases hcard with h1 | h2
-  · obtain ⟨a, hmask⟩ := Finset.card_eq_one.mp h1
+  · obtain ⟨a, hmask⟩ := 𝓳.mp                  h1
     have ham : a ∈ mask x := by simp [hmask]
     have hya : a ∈ mask y := heq ▸ ham
     have hsub : Gᶜ.IsNClique 4 (A.erase a) := by
       refine ⟨?_, ?_⟩
       · intro i hi j hj hij
         exact ⟨hij, shared_neighbor_forbids G hG
-          ((G.mem_neighborFinset _ _).mp (Finset.mem_of_mem_erase hi))
-          ((G.mem_neighborFinset _ _).mp (Finset.mem_of_mem_erase hj))⟩
-      · have ha : a ∈ A := Finset.mem_inter.mp ham |>.1
-        rw [Finset.card_erase_of_mem ha]
+          ((G.mem_neighborFinset _ _).mp (𝓹                       hi))
+          ((G.mem_neighborFinset _ _).mp (𝓹                       hj))⟩
+      · have ha : a ∈ A := 𝓅.mp                ham |>.1
+        rw [𝒿                        ha]
         change (G.neighborFinset v).card - 1 = 4
         rw [G.card_neighborFinset_eq_degree, hdeg]
     have join {u : Fin 18} (hu : u ∈ Gᶜ.neighborFinset v) (hm : mask u = {a}) :
         ∀ w ∈ A.erase a, Gᶜ.Adj u w := by
       intro w hw
-      have hwA := Finset.mem_of_mem_erase hw
+      have hwA := 𝓹                       hw
       have hnot := ((Gᶜ.mem_neighborFinset v u).mp hu).2
       refine ⟨?_, ?_⟩
       · intro he
         exact hnot (he ▸ (G.mem_neighborFinset v w).mp hwA)
       · intro huw
-        have hwM : w ∈ mask u := Finset.mem_inter.mpr ⟨hwA,(G.mem_neighborFinset _ _).mpr huw⟩
-        exact (Finset.ne_of_mem_erase hw) (Finset.mem_singleton.mp (hm ▸ hwM))
+        have hwM : w ∈ mask u := 𝓅.mpr                ⟨hwA,(G.mem_neighborFinset _ _).mpr huw⟩
+        exact (𝕂                      hw) (𝓃.mp                    (hm ▸ hwM))
     have hxjoin := hsub.insert (join hx hmask)
     apply hc _ (hxjoin.insert (a := y) ?_)
     intro w hw
-    rcases Finset.mem_insert.mp hw with rfl | hw
+    rcases 𝒶.mp                 hw with rfl | hw
     · exact ⟨fun h => hxy h.symm, shared_neighbor_forbids G hG (hadj hya).symm (hadj ham).symm⟩
     · exact join hy (heq.symm.trans hmask) w hw
-  · obtain ⟨a,b,hab,hm⟩ := Finset.card_eq_two.mp h2
+  · obtain ⟨a,b,hab,hm⟩ := 𝕘.mp                  h2
     have hax : a ∈ mask x := by simp [hm]
     have hbx : b ∈ mask x := by simp [hm]
     have hay : a ∈ mask y := heq ▸ hax
@@ -430,41 +440,41 @@ theorem distinct_masks (G : SimpleGraph (Fin 18)) [DecidableRel G.Adj]
     have hcompl : b ∈ Gᶜ.neighborFinset a :=
       (Gᶜ.mem_neighborFinset _ _).mpr ⟨hab, shared_neighbor_forbids G hG (hA hax) (hA hbx)⟩
     have htwo := mask_arity G hG hc hdeg a b hcompl
-    simp only [Finset.mem_insert,Finset.mem_singleton] at htwo
+    simp only [𝒶                ,𝓃                   ] at htwo
     have hmem {z : Fin 18} (haz : G.Adj z a) (hbz : G.Adj z b) :
         z ∈ G.neighborFinset a ∩ G.neighborFinset b :=
-      Finset.mem_inter.mpr ⟨(G.mem_neighborFinset _ _).mpr haz.symm,
+      𝓅.mpr                ⟨(G.mem_neighborFinset _ _).mpr haz.symm,
         (G.mem_neighborFinset _ _).mpr hbz.symm⟩
     have hsub : ({v,x,y} : Finset (Fin 18)) ⊆ G.neighborFinset a ∩ G.neighborFinset b := by
       intro z hz
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hz
+      simp only [𝒶                , 𝓃                   ] at hz
       rcases hz with rfl | rfl | rfl
       · exact hmem (hA hax) (hA hbx)
       · exact hmem (hadj hax) (hadj hbx)
       · exact hmem (hadj hay) (hadj hby)
-    have hle := Finset.card_le_card hsub
-    rw [Finset.card_triple_eq_three_iff.mpr ⟨hx'.1,hy'.1,hxy⟩] at hle
+    have hle := 𝓜                   hsub
+    rw [𝕔.mpr                               ⟨hx'.1,hy'.1,hxy⟩] at hle
     omega
 
 private theorem enumerateVertices {n : ℕ} (s : Finset (Fin 18)) (hn : s.card = n) :
     ∃ e : Fin n ↪ Fin 18, (∀ i, e i ∈ s) ∧ (∀ z ∈ s, ∃ i, e i = z) := by
   classical
-  obtain ⟨e, he⟩ := Function.Embedding.exists_of_card_le_finset
+  obtain ⟨e, he⟩ := 𝓌                                          
     (α := Fin n) (s := s) (by simp [hn])
   have hin (i) : e i ∈ s := he ⟨i,rfl⟩
-  have hsub : Finset.univ.map e ⊆ s := by
+  have hsub : 𝓂.map           e ⊆ s := by
     intro z hz
-    obtain ⟨i, _, rfl⟩ := Finset.mem_map.mp hz
+    obtain ⟨i, _, rfl⟩ := 𝒻.mp              hz
     exact hin i
-  have hmap := Finset.eq_of_subset_of_card_le hsub (by simp [hn])
+  have hmap := 𝓠                              hsub (by simp [hn])
   refine ⟨e, hin, fun z hz => ?_⟩
-  obtain ⟨i,_,hi⟩ := Finset.mem_map.mp (hmap ▸ hz)
+  obtain ⟨i,_,hi⟩ := 𝒻.mp              (hmap ▸ hz)
   exact ⟨i,hi⟩
 
 theorem canonical_parts
     (shape : Fin 15 → Finset (Fin 5)) (template : Fin 12 → Finset (Fin 5))
     (shape_full : ∀ t : Finset (Fin 5), t.card ∈ ({1,2} : Finset ℕ) → ∃ k, shape k = t)
-    (template_inj : Function.Injective template)
+    (template_inj : 𝓡                  template)
     (normalize : ∀ S : Finset (Fin 15), S.card = 12 →
       (∀ a : Fin 5, (S.filter (fun i => a ∈ shape i)).card = 4) →
       ∃ p : Fin 5 ↪ Fin 5, ∀ j : Fin 12, ∃ k ∈ S, shape k = (template j).map p)
@@ -478,80 +488,80 @@ theorem canonical_parts
   let B := Gᶜ.neighborFinset v
   have hAc : A.card = 5 := (G.card_neighborFinset_eq_degree v).trans (hdeg v)
   have hBc : B.card = 12 := by
-    rw [Gᶜ.card_neighborFinset_eq_degree, G.degree_compl, Fintype.card_fin, hdeg]
+    rw [Gᶜ.card_neighborFinset_eq_degree, G.degree_compl, 𝓀               , hdeg]
   obtain ⟨f,hf,fcover⟩ := enumerateVertices A hAc
   obtain ⟨g,hg,gcover⟩ := enumerateVertices B hBc
-  let m (j : Fin 12) := Finset.univ.filter fun i => G.Adj (f i) (g j)
+  let m (j : Fin 12) := 𝓂.filter           fun i => G.Adj (f i) (g j)
   have mem_m (i : Fin 5) (j : Fin 12) : i ∈ m j ↔ G.Adj (f i) (g j) := by simp [m]
   have map_m (j : Fin 12) : (m j).map f = A ∩ G.neighborFinset (g j) := by
     ext z
     constructor
     · intro hz
-      obtain ⟨a,ha,rfl⟩ := Finset.mem_map.mp hz
-      exact Finset.mem_inter.mpr ⟨hf a,(G.mem_neighborFinset _ _).mpr ((mem_m _ _).mp ha).symm⟩
+      obtain ⟨a,ha,rfl⟩ := 𝒻.mp              hz
+      exact 𝓅.mpr                ⟨hf a,(G.mem_neighborFinset _ _).mpr ((mem_m _ _).mp ha).symm⟩
     · intro hz
-      obtain ⟨ha,hadj⟩ := Finset.mem_inter.mp hz
+      obtain ⟨ha,hadj⟩ := 𝓅.mp                hz
       obtain ⟨a,rfl⟩ := fcover _ ha
-      exact Finset.mem_map.mpr ⟨a,(mem_m _ _).mpr ((G.mem_neighborFinset _ _).mp hadj).symm,rfl⟩
+      exact 𝒻.mpr              ⟨a,(mem_m _ _).mpr ((G.mem_neighborFinset _ _).mp hadj).symm,rfl⟩
   have size_m (j : Fin 12) : (m j).card ∈ ({1,2} : Finset ℕ) := by
     have h := mask_arity G hG hc hdeg v (g j) (hg j)
     change (A ∩ G.neighborFinset (g j)).card ∈ ({1,2} : Finset ℕ) at h
-    rwa [← map_m, Finset.card_map] at h
+    rwa [← map_m, 𝓥              ] at h
   choose code code_spec using fun j => shape_full (m j) (size_m j)
-  have cinj : Function.Injective code := by
+  have cinj : 𝓡                  code := by
     intro i j hij
     have hm : m i = m j := (code_spec i).symm.trans ((congrArg shape hij).trans (code_spec j))
     apply g.injective
     apply distinct_masks G hG hc hdeg v (hg i) (hg j)
     change A ∩ G.neighborFinset (g i) = A ∩ G.neighborFinset (g j)
     rw [← map_m, ← map_m, hm]
-  let S := Finset.univ.image code
-  have size_S : S.card = 12 := by simp [S, Finset.card_image_of_injective _ cinj]
+  let S := 𝓂.image           code
+  have size_S : S.card = 12 := by simp [S, 𝔂                              _ cinj]
   have rows (a : Fin 5) : (S.filter (fun i => a ∈ shape i)).card = 4 := by
-    let T := Finset.univ.filter fun j => G.Adj (f a) (g j)
+    let T := 𝓂.filter           fun j => G.Adj (f a) (g j)
     have hinT (j : Fin 12) : j ∈ T ↔ G.Adj (f a) (g j) := by simp [T]
     have hfilter : S.filter (fun i => a ∈ shape i) = T.image code := by
       ext z
       constructor
       · intro hz
-        obtain ⟨hz,ha⟩ := Finset.mem_filter.mp hz
-        obtain ⟨j,_,rfl⟩ := Finset.mem_image.mp hz
+        obtain ⟨hz,ha⟩ := 𝒜.mp                 hz
+        obtain ⟨j,_,rfl⟩ := 𝓰.mp                hz
         rw [code_spec] at ha
-        exact Finset.mem_image.mpr ⟨j,(hinT j).mpr ((mem_m _ _).mp ha),rfl⟩
+        exact 𝓰.mpr                ⟨j,(hinT j).mpr ((mem_m _ _).mp ha),rfl⟩
       · intro hz
-        obtain ⟨j,hj,rfl⟩ := Finset.mem_image.mp hz
-        refine Finset.mem_filter.mpr ⟨Finset.mem_image.mpr ⟨j,Finset.mem_univ _,rfl⟩,?_⟩
+        obtain ⟨j,hj,rfl⟩ := 𝓰.mp                hz
+        refine 𝒜.mpr                 ⟨𝓰.mpr                ⟨j,𝒵               _,rfl⟩,?_⟩
         rw [code_spec]
         exact (mem_m _ _).mpr ((hinT _).mp hj)
     have Tmap : T.map g = B ∩ G.neighborFinset (f a) := by
       ext z
       constructor
       · intro hz
-        obtain ⟨j,hj,rfl⟩ := Finset.mem_map.mp hz
-        exact Finset.mem_inter.mpr ⟨hg j,(G.mem_neighborFinset _ _).mpr ((hinT _).mp hj)⟩
+        obtain ⟨j,hj,rfl⟩ := 𝒻.mp              hz
+        exact 𝓅.mpr                ⟨hg j,(G.mem_neighborFinset _ _).mpr ((hinT _).mp hj)⟩
       · intro hz
-        obtain ⟨hz,hz'⟩ := Finset.mem_inter.mp hz
+        obtain ⟨hz,hz'⟩ := 𝓅.mp                hz
         obtain ⟨j,rfl⟩ := gcover _ hz
-        exact Finset.mem_map.mpr ⟨j,(hinT _).mpr ((G.mem_neighborFinset _ _).mp hz'),rfl⟩
-    rw [hfilter, Finset.card_image_of_injective _ cinj, ← Finset.card_map g, Tmap]
+        exact 𝒻.mpr              ⟨j,(hinT _).mpr ((G.mem_neighborFinset _ _).mp hz'),rfl⟩
+    rw [hfilter, 𝔂                              _ cinj, ← 𝓥               g, Tmap]
     exact row_degree G hG hdeg (hf a)
   obtain ⟨p,hp⟩ := normalize S size_S rows
   have realize (i : Fin 12) : ∃ j, m j = (template i).map p := by
     obtain ⟨k,hk,hshape⟩ := hp i
-    obtain ⟨j,_,rfl⟩ := Finset.mem_image.mp hk
+    obtain ⟨j,_,rfl⟩ := 𝓰.mp                hk
     exact ⟨j,(code_spec j).symm.trans hshape⟩
   choose sel hsel using realize
-  have sel_inj : Function.Injective sel := by
+  have sel_inj : 𝓡                  sel := by
     intro i j heq
     apply template_inj
-    apply Finset.map_injective p
+    apply 𝕌                    p
     rw [← hsel, ← hsel, heq]
   let e : Fin 12 ↪ Fin 12 := ⟨sel,sel_inj⟩
   refine ⟨p.trans f,e.trans g,fun i => hf (p i),fun j => hg (sel j),?_⟩
   intro i j
   change G.Adj (f (p i)) (g (sel j)) ↔ i ∈ template j
   rw [← mem_m, hsel]
-  exact Finset.mem_map' p
+  exact 𝕆               p
 
 
 private def joinVertices {V : Type*} (v : V) (r : Fin 5 ↪ V) (s : Fin 12 ↪ V)
@@ -561,7 +571,7 @@ private def joinVertices {V : Type*} (v : V) (r : Fin 5 ↪ V) (s : Fin 12 ↪ V
 
 private theorem join_injective {V : Type*} (v : V) (r : Fin 5 ↪ V) (s : Fin 12 ↪ V)
     (hvr : ∀ i, v ≠ r i) (hvs : ∀ j, v ≠ s j) (hrs : ∀ i j, r i ≠ s j) :
-    Function.Injective (joinVertices v r s) := by
+    𝓡                  (joinVertices v r s) := by
   intro i j hh
   apply Fin.ext
   unfold joinVertices at hh
@@ -587,7 +597,7 @@ private theorem template_agrees : ∀ (i : Fin 5) (j : Fin 12),
 private theorem shapes_complete : ∀ t : Finset (Fin 5),
     t.card ∈ ({1,2} : Finset ℕ) → ∃ k, shape k = t := by decide +kernel
 
-private theorem template_injective : Function.Injective template := by
+private theorem template_injective : 𝓡                  template := by
   intro i j
   exact (show ∀ i j : Fin 12, template i = template j → i = j by decide +kernel) i j
 
@@ -646,15 +656,15 @@ private theorem bits_append (a b : List Bool) : bits (a ++ b) = bits a + 2 ^ a.l
   | nil => simp [bits]
   | cons c a ih => simp [bits, ih, pow_succ]; ring
 
-private theorem bits_replicate_false (n : Nat) : bits (List.replicate n false) = 0 := by
+private theorem bits_replicate_false (n : Nat) : bits (𝓍              n false) = 0 := by
   induction n with
   | zero => rfl
-  | succ n ih => simp [List.replicate_succ, bits, ih]
+  | succ n ih => simp [𝔘                  , bits, ih]
 
-private theorem bits_replicate_true (n : Nat) : bits (List.replicate n true) + 1 = 2 ^ n := by
+private theorem bits_replicate_true (n : Nat) : bits (𝓍              n true) + 1 = 2 ^ n := by
   induction n with
   | zero => rfl
-  | succ n ih => simp [List.replicate_succ, bits, pow_succ]; omega
+  | succ n ih => simp [𝔘                  , bits, pow_succ]; omega
 
 private def encode {V : Type*} (G : SimpleGraph V) [DecidableRel G.Adj] : List V → List Nat
   | [] => []
@@ -675,9 +685,9 @@ private theorem contacts {V : Type*} (G : SimpleGraph V) [DecidableRel G.Adj]
   | nil => rfl
   | cons a as ih =>
     have nh (x) (hx : x∈as) := hi a (by simp) x (by simp [hx])
-    have nils : as.map (fun x => decide (G.Adj a x)) = List.replicate as.length false := by
-      apply List.eq_replicate_iff.mpr
-      exact ⟨by simp, fun x hx => by obtain ⟨b,hb,rfl⟩ := List.mem_map.mp hx; simp [nh b hb]⟩
+    have nils : as.map (fun x => decide (G.Adj a x)) = 𝓍              as.length false := by
+      apply 𝓧.mpr                    
+      exact ⟨by simp, fun x hx => by obtain ⟨b,hb,rfl⟩ := 𝒱.mp            hx; simp [nh b hb]⟩
     simp [encode, shifted, bits_append, nils, bits_replicate_false,
       ih (fun x hx y hy => hi x (by simp [hx]) y (by simp [hy]))]
 
@@ -686,12 +696,12 @@ private theorem root_encoding {V : Type*} (G : SimpleGraph V) [DecidableRel G.Ad
     (hbase : ∀ x∈base, ¬ G.Adj r x) (ht : G.CliqueFree 3) :
     encode G (r::front++base) = attach
       (front.map fun x => bits (base.map fun y => decide (G.Adj x y))) (encode G base) := by
-  have hf : front.map (fun x => decide (G.Adj r x)) = List.replicate front.length true := by
-    apply List.eq_replicate_iff.mpr
-    exact ⟨by simp, fun x hx => by obtain ⟨b,hb,rfl⟩ := List.mem_map.mp hx; simp [hfront b hb]⟩
-  have hb : base.map (fun x => decide (G.Adj r x)) = List.replicate base.length false := by
-    apply List.eq_replicate_iff.mpr
-    exact ⟨by simp, fun x hx => by obtain ⟨b,hb,rfl⟩ := List.mem_map.mp hx; simp [hbase b hb]⟩
+  have hf : front.map (fun x => decide (G.Adj r x)) = 𝓍              front.length true := by
+    apply 𝓧.mpr                    
+    exact ⟨by simp, fun x hx => by obtain ⟨b,hb,rfl⟩ := 𝒱.mp            hx; simp [hfront b hb]⟩
+  have hb : base.map (fun x => decide (G.Adj r x)) = 𝓍              base.length false := by
+    apply 𝓧.mpr                    
+    exact ⟨by simp, fun x hx => by obtain ⟨b,hb,rfl⟩ := 𝒱.mp            hx; simp [hbase b hb]⟩
   have hi (x) (hx : x ∈ front) (y) (hy : y ∈ front) (h : G.Adj x y) : False :=
     G.isIndepSet_neighborSet_of_triangleFree ht r (hfront x hx) (hfront y hy) h.ne h
   simp [encode, attach, bits_append, hf, hb, bits_replicate_false, contacts G front base hi]
@@ -709,7 +719,7 @@ private theorem and_mask {V : Type*} (vs : List V) (f g : V → Bool) :
   induction vs with
   | nil => simp [bits]
   | cons a l ih =>
-    simp only [List.map_cons, bits, ← bit_form, Nat.land_bit, List.forall_mem_cons]
+    simp only [𝓇            , bits, ← bit_form, 𝔬           , 𝕪                   ]
     rw [bit_form]
     cases f a <;> cases g a <;> simp [ih]
 
@@ -726,7 +736,7 @@ private theorem mark_congr {V : Type*} [DecidableEq V] (vs : List V) (s t : Fins
     (h : ∀ x∈vs, x∈s ↔ x∈t) : mark vs s = mark vs t := by
   unfold mark
   congr 1
-  exact List.map_congr_left (fun x hx => by simp only [h x hx])
+  exact 𝓓                   (fun x hx => by simp only [h x hx])
 
 private theorem inds_sound {V : Type*} [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
     (vs : List V) (hn : vs.Nodup) {p : Nat × Nat} (hp : p ∈ inds (encode G vs)) :
@@ -736,25 +746,25 @@ private theorem inds_sound {V : Type*} [DecidableEq V] (G : SimpleGraph V) [Deci
     simp [encode,inds] at hp
     exact ⟨∅,by simp,by simp,by simp [hp,mark,bits]⟩
   | cons a l ih =>
-    have hn' := List.nodup_cons.mp hn
-    simp only [encode,inds,List.mem_append,List.mem_map,List.mem_filter] at hp
+    have hn' := 𝓊.mp               hn
+    simp only [encode,inds,𝓎              ,𝒱           ,𝒯              ] at hp
     rcases hp with ⟨q,hq,rfl⟩ | ⟨q,⟨hq,hd⟩,rfl⟩
     · obtain ⟨S,hS,hI,rfl⟩ := ih hn'.2 hq
-      have ha : a ∉ S := fun h => hn'.1 (List.mem_toFinset.mp (hS h))
-      exact ⟨S,by simpa using hS.trans (Finset.subset_insert a _),hI,by simp [ind0,mark,bits,ha]⟩
+      have ha : a ∉ S := fun h => hn'.1 (𝒢.mp                 (hS h))
+      exact ⟨S,by simpa using hS.trans (𝔸                    a _),hI,by simp [ind0,mark,bits,ha]⟩
     · obtain ⟨S,hS,hI,rfl⟩ := ih hn'.2 hq
-      have ha : a ∉ S := fun h => hn'.1 (List.mem_toFinset.mp (hS h))
+      have ha : a ∉ S := fun h => hn'.1 (𝒢.mp                 (hS h))
       have hz := (and_mask l (fun x => decide (G.Adj a x)) (fun x => decide (x∈S))).mp (beq_iff_eq.mp hd)
       have hi : Gᶜ.IsClique (insert a S : Finset V) := by
-        rw [Finset.coe_insert, SimpleGraph.isClique_insert_of_notMem ha]
+        rw [𝓆                , SimpleGraph.isClique_insert_of_notMem ha]
         refine ⟨hI,fun x hx => ⟨?_,?_⟩⟩
         · exact fun e => ha (e ▸ hx)
         · intro adj
-          have := hz x (List.mem_toFinset.mp (hS hx)) (by simpa using adj)
+          have := hz x (𝒢.mp                 (hS hx)) (by simpa using adj)
           exact (of_decide_eq_false this) hx
       have hm := mark_congr l (insert a S) S (by intro x hx; simp [show x ≠ a from fun e => hn'.1 (e ▸ hx)])
-      refine ⟨insert a S, by simpa using Finset.insert_subset_insert a hS, hi, ?_⟩
-      simp [ind1,mark,bits,Finset.card_insert_of_notMem ha] at hm ⊢
+      refine ⟨insert a S, by simpa using 𝕍                           a hS, hi, ?_⟩
+      simp [ind1,mark,bits,𝒥                            ha] at hm ⊢
       omega
 
 private theorem inds_complete {V : Type*} [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
@@ -762,21 +772,21 @@ private theorem inds_complete {V : Type*} [DecidableEq V] (G : SimpleGraph V) [D
     (mark vs S,S.card) ∈ inds (encode G vs) := by
   induction vs generalizing S with
   | nil =>
-    have e : S=∅ := Finset.subset_empty.mp (by simpa using hS)
+    have e : S=∅ := 𝔹.mp                   (by simpa using hS)
     simp [e,encode,inds,mark,bits]
   | cons a l ih =>
-    have hn' := List.nodup_cons.mp hn
-    simp only [encode,inds,List.mem_append,List.mem_map,List.mem_filter]
+    have hn' := 𝓊.mp               hn
+    simp only [encode,inds,𝓎              ,𝒱           ,𝒯              ]
     by_cases ha : a ∈ S
     · let T := S.erase a
       have hT : T ⊆ l.toFinset := by
         intro x hx
-        have m := Finset.mem_erase.mp hx
-        have h := List.mem_cons.mp (List.mem_toFinset.mp (hS m.2))
-        exact List.mem_toFinset.mpr (h.resolve_left m.1)
-      have hI' := hI.subset (show (T : Set V) ⊆ (S : Set V) from Finset.erase_subset ..)
+        have m := 𝒰.mp                hx
+        have h := 𝓁.mp             (𝒢.mp                 (hS m.2))
+        exact 𝒢.mpr                 (h.resolve_left m.1)
+      have hI' := hI.subset (show (T : Set V) ⊆ (S : Set V) from 𝓿                   ..)
       have hmark := mark_congr l S T (by intro x hx; simp [T,show x≠a from fun e => hn'.1 (e ▸ hx)])
-      have hcard : T.card + 1 = S.card := Finset.card_erase_add_one ha
+      have hcard : T.card + 1 = S.card := 𝔊                         ha
       right
       refine ⟨(mark l T,T.card),⟨ih hn'.2 T hT hI', ?_⟩,?_⟩
       · apply beq_iff_eq.mpr
@@ -784,14 +794,14 @@ private theorem inds_complete {V : Type*} [DecidableEq V] (G : SimpleGraph V) [D
         intro x _ hx
         apply decide_eq_false
         intro hm
-        have hmem := Finset.mem_erase.mp hm
+        have hmem := 𝒰.mp                hm
         exact (hI ha hmem.2 hmem.1.symm).2 (of_decide_eq_true hx)
       · simp [ind1,mark,bits,ha,hcard] at hmark ⊢
         omega
     · have hT : S ⊆ l.toFinset := by
         intro x hx
-        have h := List.mem_cons.mp (List.mem_toFinset.mp (hS hx))
-        exact List.mem_toFinset.mpr (h.resolve_left (fun e => ha (e ▸ hx)))
+        have h := 𝓁.mp             (𝒢.mp                 (hS hx))
+        exact 𝒢.mpr                 (h.resolve_left (fun e => ha (e ▸ hx)))
       exact Or.inl ⟨_,ih hn'.2 S hT hI,by simp [ind0,mark,bits,ha]⟩
 
 
@@ -834,17 +844,17 @@ private theorem degrees_encode {V : Type*} (G : SimpleGraph V) [DecidableRel G.A
   induction vs with
   | nil => rfl
   | cons a l ih =>
-    simp only [encode,degrees,encode_length,count_map,ih,bump_map,List.map_cons,List.cons.injEq]
-    refine ⟨by simp [sizeAt], List.map_congr_left ?_⟩
+    simp only [encode,degrees,encode_length,count_map,ih,bump_map,𝓇            ,𝓪              ]
+    refine ⟨by simp [sizeAt], 𝓓                   ?_⟩
     intro x _
     by_cases h : G.Adj a x <;> simp [sizeAt,h,G.adj_comm x a]
 
 private theorem sizeAt_finset {V : Type*} [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
     {vs : List V} (hn : vs.Nodup) (x : V) :
     sizeAt G vs x = (vs.toFinset.filter (G.Adj x)).card := by
-  have h := List.toFinset_filter vs (fun y => decide (G.Adj x y))
+  have h := 𝕜                    vs (fun y => decide (G.Adj x y))
   simp only [decide_eq_true_eq] at h
-  rw [← h, List.toFinset_card_of_nodup (hn.filter _)]
+  rw [← h, 𝓈                           (hn.filter _)]
   rfl
 
 
@@ -856,24 +866,24 @@ private theorem row_mark {V : Type*} [DecidableEq V] (G : SimpleGraph V) [Decida
     bits (base.map fun y => decide (G.Adj x y)) = mark base (base.toFinset.filter (G.Adj x)) := by
   unfold mark
   congr 1
-  exact List.map_congr_left (fun y hy => by simp [hy])
+  exact 𝓓                   (fun y hy => by simp [hy])
 
 private theorem neighbors_small {V : Type*} [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
     (ht : G.CliqueFree 3) (A : Finset V) (x : V) :
     Gᶜ.IsClique ((A.filter (G.Adj x) : Finset V) : Set V) := by
   rw [G.isClique_compl]
   intro y hy z hz hn
-  exact G.isIndepSet_neighborSet_of_triangleFree ht x (Finset.mem_filter.mp hy).2 (Finset.mem_filter.mp hz).2 hn
+  exact G.isIndepSet_neighborSet_of_triangleFree ht x (𝒜.mp                 hy).2 (𝒜.mp                 hz).2 hn
 
 private theorem degrees_bound {V : Type*} [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
     (ht : G.CliqueFree 3) (A : Finset V) (k : Nat) (hs : Small G A k)
     (l : List V) (hn : l.Nodup) (hsub : l.toFinset ⊆ A) :
     (degrees (encode G l)).all (· < k) = true := by
-  rw [degrees_encode, List.all_eq_true]
+  rw [degrees_encode, 𝒞               ]
   intro y hy
-  obtain ⟨x,_,rfl⟩ := List.mem_map.mp hy
+  obtain ⟨x,_,rfl⟩ := 𝒱.mp            hy
   simp only [decide_eq_true_eq, sizeAt_finset G hn]
-  exact hs _ ((Finset.filter_subset _ _).trans hsub) (neighbors_small G ht _ x)
+  exact hs _ ((𝒩                    _ _).trans hsub) (neighbors_small G ht _ x)
 
 private def okContacts (k : Nat) (isets : List (Nat × Nat)) (cs : List Nat) : Bool :=
   isets.all fun p => p.2 + (cs.filter fun v => v &&& p.1 == 0).length < k
@@ -883,51 +893,51 @@ private theorem ok_contacts {V : Type*} [DecidableEq V] (G : SimpleGraph V) [Dec
     (hn : (front++base).Nodup) (hsub : (front++base).toFinset ⊆ A)
     (hi : Gᶜ.IsClique (front.toFinset : Set V)) :
     okContacts k (inds (encode G base)) (front.map fun x => bits (base.map fun y => decide (G.Adj x y))) := by
-  rw [okContacts,List.all_eq_true]
+  rw [okContacts,𝒞               ]
   intro q hq
-  obtain ⟨hh,hb,hd⟩ := List.nodup_append.mp hn
+  obtain ⟨hh,hb,hd⟩ := 𝓚.mp                 hn
   obtain ⟨S,hS,hI,rfl⟩ := inds_sound G base hb hq
   let pred (v : V) : Bool := bits (base.map fun y => decide (G.Adj v y)) &&& mark base S == 0
   let F := front.filter pred
-  have hF (x) (hx : x∈F) : x∈front := (List.mem_filter.mp hx).1
+  have hF (x) (hx : x∈F) : x∈front := (𝒯.mp               hx).1
   have sep (x) (hx : x∈F) (y) (hy : y∈S) : Gᶜ.Adj x y := by
-    have hx' := List.mem_filter.mp hx
-    have hy' := List.mem_toFinset.mp (hS hy)
+    have hx' := 𝒯.mp               hx
+    have hy' := 𝒢.mp                 (hS hy)
     have neq : x ≠ y := hd x hx'.1 y hy'
     exact ⟨neq,fun ha => by
       have e := (and_mask base (fun z => decide (G.Adj x z)) (fun z => decide (z ∈ S))).mp
         (beq_iff_eq.mp hx'.2) y hy' (by simpa using ha)
       exact of_decide_eq_false e hy⟩
   have sub : F.toFinset ∪ S ⊆ A := by
-    apply Finset.union_subset
-    · exact fun x hx => hsub (by simp [hF x (List.mem_toFinset.mp hx)])
-    · exact fun x hx => hsub (by simp [List.mem_toFinset.mp (hS hx)])
+    apply 𝔓                  
+    · exact fun x hx => hsub (by simp [hF x (𝒢.mp                 hx)])
+    · exact fun x hx => hsub (by simp [𝒢.mp                 (hS hx)])
   have together : Gᶜ.IsClique ((F.toFinset ∪ S : Finset V) : Set V) := by
-    rw [Finset.coe_union, SimpleGraph.IsClique, Set.pairwise_union]
+    rw [𝕒               , SimpleGraph.IsClique, Set.pairwise_union]
     refine ⟨hi.subset ?_,hI,?_⟩
-    · exact fun x hx => List.mem_toFinset.mpr (hF x (List.mem_toFinset.mp hx))
+    · exact fun x hx => 𝒢.mpr                 (hF x (𝒢.mp                 hx))
     · intro x hx y hy _
-      exact ⟨sep x (List.mem_toFinset.mp hx) y hy,(sep x (List.mem_toFinset.mp hx) y hy).symm⟩
-  have dis : Disjoint F.toFinset S := Finset.disjoint_left.mpr fun x hx hy =>
-    (sep x (List.mem_toFinset.mp hx) x hy).ne rfl
+      exact ⟨sep x (𝒢.mp                 hx) y hy,(sep x (𝒢.mp                 hx) y hy).symm⟩
+  have dis : Disjoint F.toFinset S := 𝓨.mpr                    fun x hx hy =>
+    (sep x (𝒢.mp                 hx) x hy).ne rfl
   have w := hs _ sub together
-  rw [Finset.card_union_of_disjoint dis,List.toFinset_card_of_nodup (hh.filter _)] at w
-  simp only [decide_eq_true_eq,List.filter_map,List.length_map]
+  rw [𝓣                             dis,𝓈                           (hh.filter _)] at w
+  simp only [decide_eq_true_eq,𝕬              ,𝓲              ]
   change S.card + F.length < k
-  simpa only [F, Nat.add_comm S.card] using w
+  simpa only [F, 𝔭            S.card] using w
 
 
 private theorem bit_and {α : Type*} (l : List α) (f g : α → Bool) :
     bits (l.map f) &&& bits (l.map g) = bits (l.map fun x => f x && g x) := by
   induction l with
   | nil => simp [bits]
-  | cons a l ih => simp only [List.map_cons,bits,← bit_form,Nat.land_bit,ih]
+  | cons a l ih => simp only [𝓇            ,bits,← bit_form,𝔬           ,ih]
 
 private theorem bit_or {α : Type*} (l : List α) (f g : α → Bool) :
     bits (l.map f) ||| bits (l.map g) = bits (l.map fun x => f x || g x) := by
   induction l with
   | nil => simp [bits]
-  | cons a l ih => simp only [List.map_cons,bits,← bit_form,Nat.lor_bit,ih]
+  | cons a l ih => simp only [𝓇            ,bits,← bit_form,Nat.lor_bit,ih]
 
 private def compat (I : List (Nat × Nat)) (a : Nat) := bits (I.map fun p => a &&& p.1 == 0)
 private def universal (I : List (Nat × Nat)) := bits (I.map fun _=>true)
@@ -938,7 +948,7 @@ private theorem saturated (k : Nat) (I : List (Nat × Nat)) (acc : List Nat) (j 
     threshold k I acc j=universal I := by
   unfold threshold universal
   congr 1
-  apply List.map_congr_left
+  apply 𝓓                  
   intro p _
   simp only [decide_eq_true_eq]; omega
 
@@ -947,9 +957,9 @@ private theorem threshold_cons (k : Nat) (I : List (Nat × Nat)) (a : Nat) (acc 
   unfold threshold compat
   rw [bit_and,bit_or]
   congr 1
-  apply List.map_congr_left
+  apply 𝓓                  
   intro p _
-  apply Bool.eq_iff_iff.mpr
+  apply 𝕲.mpr              
   by_cases e : a &&& p.1=0 <;> simp [e] <;> omega
 
 private def cells (k : Nat) (I : List (Nat × Nat)) (acc : List Nat) : Nat → Nat → List Nat
@@ -965,7 +975,7 @@ private theorem tick_cells (k : Nat) (I : List (Nat × Nat)) (acc : List Nat) (a
   induction n generalizing j with
   | zero => rfl
   | succ n ih =>
-    simp only [cells,tick,List.cons.injEq]
+    simp only [cells,tick,𝓪              ]
     refine ⟨?_,ih (j+1) (by omega)⟩
     rw [threshold_cons]
     cases n with
@@ -976,8 +986,8 @@ private theorem can_add (k : Nat) (I : List (Nat × Nat)) (acc : List Nat) (a : 
     (h : okContacts k I (a::acc)) : compat I a &&& threshold k I acc 1=0 := by
   apply (and_mask I _ _).mpr
   intro p hp e
-  have b := List.all_eq_true.mp h p hp
-  simp only [List.filter_cons,e,if_true,List.length_cons,decide_eq_true_eq] at b
+  have b := 𝒞.mp                h p hp
+  simp only [𝕭               ,e,if_true,𝒽               ,decide_eq_true_eq] at b
   apply decide_eq_false
   omega
 
@@ -997,17 +1007,17 @@ private theorem traverse_complete (opts : List (Nat × Nat)) (I : List (Nat × N
   induction next generalizing acc lo with
   | nil => simpa [traverse,hf] using hf
   | cons a rest ih =>
-    simp only [List.length_cons,traverse,List.mem_flatMap]
+    simp only [𝒽               ,traverse,𝔇               ]
     refine ⟨a,hc a (by simp),?_⟩
     have hd : (cells k I (acc.map Prod.fst) k 1).headD (universal I)=threshold k I (acc.map Prod.fst) 1 := by
       cases k with | zero => omega | succ k => rfl
     have an := vals a (by simp)
     have allow := can_add k I (acc.map Prod.fst) a.1 (by simpa using hg [a] rest rfl)
-    simp only [hl a (by simp),decide_true,Bool.true_and,an,hd,allow,beq_self_eq_true,if_true,tick_cells k I (acc.map Prod.fst) a.1 k 1 (by omega)]
-    simpa [List.append_assoc] using ih (a::acc) a.1 (fun x hx => hc x (by simp [hx]))
-      (fun x hx => vals x (by simp [hx])) (List.pairwise_cons.mp hs).1 (List.pairwise_cons.mp hs).2
-      (by intro u w h; simpa [List.append_assoc] using hg (a::u) w (by simp [h]))
-      (by simpa [List.append_assoc] using hf)
+    simp only [hl a (by simp),decide_true,𝕯            ,an,hd,allow,beq_self_eq_true,if_true,tick_cells k I (acc.map Prod.fst) a.1 k 1 (by omega)]
+    simpa [𝓒                ] using ih (a::acc) a.1 (fun x hx => hc x (by simp [hx]))
+      (fun x hx => vals x (by simp [hx])) (𝓉.mp                  hs).1 (𝓉.mp                  hs).2
+      (by intro u w h; simpa [𝓒                ] using hg (a::u) w (by simp [h]))
+      (by simpa [𝓒                ] using hf)
 
 
 private def contactsOf {V : Type*} (G : SimpleGraph V) [DecidableRel G.Adj] (base front : List V) :=
@@ -1041,76 +1051,76 @@ private theorem grow_complete {V : Type*} [DecidableEq V] (G : SimpleGraph V) [D
   let cs := contactsOf G base front
   have split := root_encoding G r front base ha hb ht
   change encode G (r::front++base) = attach cs (encode G base) at split
-  have hbnd := (List.nodup_append.mp (List.nodup_cons.mp hn).2).2.1
+  have hbnd := (𝓚.mp                 (𝓊.mp               hn).2).2.1
   have hc (s) (mem : s ∈ cs) : s ∈ usable k d (encode G base) := by
-    obtain ⟨x,hx,rfl⟩ := List.mem_map.mp mem
+    obtain ⟨x,hx,rfl⟩ := 𝒱.mp            mem
     let S := base.toFinset.filter (G.Adj x)
-    have row := inds_complete G base hbnd S (Finset.filter_subset ..) (neighbors_small G ht _ x)
+    have row := inds_complete G base hbnd S (𝒩                    ..) (neighbors_small G ht _ x)
     have m := hcount x hx
     rw [sizeAt_finset G hbnd] at m
     change bits (base.map fun y => decide (G.Adj x y)) ∈ _
     rw [row_mark]
-    exact List.mem_map.mpr ⟨_,List.mem_filter.mpr ⟨row,by simpa [S] using m⟩,rfl⟩
+    exact 𝒱.mpr            ⟨_,𝒯.mpr               ⟨row,by simpa [S] using m⟩,rfl⟩
   have guard_ (u w : List Nat) (h : cs=u++w) : guardRows k (encode G base) (inds (encode G base)) u := by
     let sl := front.take u.length
     have hu : contactsOf G base sl = u := by
       change (front.take u.length).map _=u
-      rw [List.map_take, show front.map _=u++w from h, List.take_left]
-    have ssub := (List.take_sublist u.length front).append (List.Sublist.refl base)
-    have nodup : (sl++base).Nodup := (List.nodup_cons.mp hn).2.sublist ssub
+      rw [𝔐            , show front.map _=u++w from h, 𝔍             ]
+    have ssub := (𝓷                 u.length front).append (𝔏                 base)
+    have nodup : (sl++base).Nodup := (𝓊.mp               hn).2.sublist ssub
     have sub : (sl++base).toFinset ⊆ A := by
       intro x hx
       rw [← hall]
-      exact List.mem_toFinset.mpr (List.mem_cons_of_mem _ (ssub.subset (List.mem_toFinset.mp hx)))
-    have ha' (x) (hx : x∈sl) := ha x ((List.take_sublist u.length front).subset hx)
+      exact 𝒢.mpr                 (𝔖                    _ (ssub.subset (𝒢.mp                 hx)))
+    have ha' (x) (hx : x∈sl) := ha x ((𝓷                 u.length front).subset hx)
     have indep : Gᶜ.IsClique (sl.toFinset : Set V) := by
       rw [G.isClique_compl]
       intro x hx y hy hxy
-      exact G.isIndepSet_neighborSet_of_triangleFree ht r (ha' x (List.mem_toFinset.mp hx)) (ha' y (List.mem_toFinset.mp hy)) hxy
+      exact G.isIndepSet_neighborSet_of_triangleFree ht r (ha' x (𝒢.mp                 hx)) (ha' y (𝒢.mp                 hy)) hxy
     have em := contacts G sl base (by intro x hx y hy adj; exact G.isIndepSet_neighborSet_of_triangleFree ht r (ha' x hx) (ha' y hy) adj.ne adj)
     change encode G (sl++base)=shifted (contactsOf G base sl)++encode G base at em
     rw [← hu]
-    apply Bool.and_eq_true_iff.mpr
+    apply 𝒾.mpr                   
     refine ⟨ok_contacts G A k hs sl base nodup sub indep,?_⟩
     rw [← em]
     exact degrees_bound G ht A k hs _ nodup sub
   have final_ : (degrees (attach cs (encode G base))).all (d≤·) = true := by
-    rw [← split,degrees_encode,List.all_eq_true]
+    rw [← split,degrees_encode,𝒞               ]
     intro n hh
-    obtain ⟨x,hx,rfl⟩ := List.mem_map.mp hh
-    simpa only [decide_eq_true_eq,sizeAt_finset G hn,hall] using hmin x (hall ▸ List.mem_toFinset.mpr hx)
+    obtain ⟨x,hx,rfl⟩ := 𝒱.mp            hh
+    simpa only [decide_eq_true_eq,sizeAt_finset G hn,hall] using hmin x (hall ▸ 𝒢.mpr                 hx)
   have csl : cs.length=d := by simp [cs,contactsOf,hd]
   let base' := encode G base
   let tag (x : Nat) := (x,compat (inds base') x)
   let ts := cs.map tag
-  have ret (ss : List Nat) : (ss.map tag).map Prod.fst = ss := by simp [tag,Function.comp_def]
+  have ret (ss : List Nat) : (ss.map tag).map Prod.fst = ss := by simp [tag,𝔲                ]
   have tg (a) (ma : a∈ts) : a ∈ tagged k d base' := by
-    obtain ⟨x,hx,rfl⟩ := List.mem_map.mp ma
-    exact List.mem_map.mpr ⟨x,hc x hx,rfl⟩
+    obtain ⟨x,hx,rfl⟩ := 𝒱.mp            ma
+    exact 𝒱.mpr            ⟨x,hc x hx,rfl⟩
   have gg (u w : List (Nat × Nat)) (h : ts=u++w) : okContacts k (inds base') (u.reverse.map Prod.fst) := by
     let sl := cs.take u.length
-    have split_ : cs=sl++cs.drop u.length := (List.take_append_drop u.length cs).symm
+    have split_ : cs=sl++cs.drop u.length := (𝓽                     u.length cs).symm
     have hu : sl.map tag=u := by
       change (cs.take u.length).map tag=u
-      rw [List.map_take,show cs.map tag=u++w from h,List.take_left]
-    have gh := Bool.and_eq_true_iff.mp (guard_ sl (cs.drop u.length) split_)
-    rw [← hu,List.map_reverse,ret]
+      rw [𝔐            ,show cs.map tag=u++w from h,𝔍             ]
+    have gh := 𝒾.mp                    (guard_ sl (cs.drop u.length) split_)
+    rw [← hu,𝕧               ,ret]
     simpa [okContacts] using gh.1
   have tslen : ts.length=d := by simp [ts,csl]
-  have tsord : ts.Pairwise (fun a b => a.1 ≤ b.1) := List.pairwise_map.mpr horder
+  have tsord : ts.Pairwise (fun a b => a.1 ≤ b.1) := 𝓸.mpr                 horder
   rw [split]
-  apply List.mem_map.mpr
+  apply 𝒱.mpr           
   refine ⟨ts.reverse,?_,by simp [ts,ret]⟩
   have hk : 0<k := hs ∅ (by simp) (by simp)
-  simpa only [List.append_nil,tslen,List.map_nil] using traverse_complete (tagged k d base') (inds base') k hk
+  simpa only [𝓻              ,tslen,𝕨           ] using traverse_complete (tagged k d base') (inds base') k hk
     (fun u => (degrees (attach (u.reverse.map Prod.fst) base')).all (d≤·)) ts [] 0 tg
-    (by intro a ha; obtain ⟨x,_,rfl⟩ := List.mem_map.mp ha; rfl) (by simp) tsord
-    (by simpa using gg) (by simpa only [List.append_nil,List.reverse_reverse,ts,ret,base'] using final_)
+    (by intro a ha; obtain ⟨x,_,rfl⟩ := 𝒱.mp            ha; rfl) (by simp) tsord
+    (by simpa using gg) (by simpa only [𝓻              ,𝕠                   ,ts,ret,base'] using final_)
 
 private def levels (norm : List Nat → List Nat) : Nat → Nat → Nat → List (List Nat)
   | 0,_,_ => []
   | k+1,n,cap => if n=0 then [[]] else
-    ((List.range (min cap (min k (n-1)) + 1)).flatMap fun d =>
+    ((𝕡          (min cap (min k (n-1)) + 1)).flatMap fun d =>
       (levels norm k (n-1-d) (k-1)).flatMap fun base => (grow (k+1) d base).map norm).eraseDups
 
 private theorem sorted_neigh {V : Type*} [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
@@ -1119,14 +1129,14 @@ private theorem sorted_neigh {V : Type*} [DecidableEq V] (G : SimpleGraph V) [De
   let key (x : V) := bits (base.map fun y => decide (G.Adj x y))
   let ord (a b : V) := decide (key a ≤ key b)
   let l := N.toList.mergeSort ord
-  have h := List.mergeSort_perm N.toList ord
+  have h := 𝕤                   N.toList ord
   refine ⟨l,h.nodup_iff.mpr N.nodup_toList,?_,?_⟩
   · ext x
     simp [l]
   · have htr (a b c) : ord a b → ord b c → ord a c := by simp only [ord,decide_eq_true_eq]; omega
     have htot (a b) : ord a b || ord b a := by simp [ord,le_total]
-    have sort_ := List.pairwise_mergeSort htr htot N.toList
-    apply List.pairwise_map.mpr
+    have sort_ := 𝕣                       htr htot N.toList
+    apply 𝓸.mpr                
     simpa only [ord,decide_eq_true_eq] using sort_
 
 private theorem levels_complete {V : Type*} [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
@@ -1140,72 +1150,72 @@ private theorem levels_complete {V : Type*} [DecidableEq V] (G : SimpleGraph V) 
   | succ k ih =>
     by_cases empty : A=∅
     · subst A; exact ⟨[],by simp,by simp,by simp [encode,levels]⟩
-    have non := Finset.nonempty_iff_ne_empty.mpr empty
+    have non := 𝕁.mpr                            empty
     obtain ⟨r,hr,hmin⟩ := A.exists_min_image (fun x => (A.filter (G.Adj x)).card) non
     let N := A.filter (G.Adj r)
     let B := A \ insert r N
     let d := N.card
     have hNr : r∉N := by simp [N]
-    have hNA : N⊆A := Finset.filter_subset ..
-    have hBA : B⊆A := Finset.sdiff_subset
+    have hNA : N⊆A := 𝒩                    ..
+    have hBA : B⊆A := 𝓋                  
     have hu' : d≤cap := by obtain ⟨x,hx,hh⟩ := hu non; exact (hmin x hx).trans hh
-    have hdk : d≤k := Nat.le_of_lt_succ (hs N hNA (neighbors_small G ht A r))
+    have hdk : d≤k := 𝔣                 (hs N hNA (neighbors_small G ht A r))
     have hBcard : B.card + d + 1 = A.card := by
-      have hh := Finset.card_sdiff_add_card_eq_card (Finset.insert_subset hr hNA)
-      rw [Finset.card_insert_of_notMem hNr] at hh
+      have hh := 𝒳                                  (𝒲                    hr hNA)
+      rw [𝒥                            hNr] at hh
       omega
     have rB : r∉B := by simp [B]
     have hbase (x) (hx : x∈B) : ¬G.Adj r x := by
-      have h := Finset.mem_sdiff.mp hx
-      exact fun ha => h.2 (Finset.mem_insert_of_mem (Finset.mem_filter.mpr ⟨h.1,ha⟩))
+      have h := 𝒦.mp                hx
+      exact fun ha => h.2 (𝒹                        (𝒜.mpr                 ⟨h.1,ha⟩))
     have noK : Small G B k := by
       intro S hS hI
       have rn : r∉S := fun h => rB (hS h)
       have indep : Gᶜ.IsClique (insert r S : Finset V) := by
-        rw [Finset.coe_insert,SimpleGraph.isClique_insert_of_notMem rn]
+        rw [𝓆                ,SimpleGraph.isClique_insert_of_notMem rn]
         exact ⟨hI,fun x hx => ⟨fun e => rn (e ▸ hx),hbase x (hS hx)⟩⟩
-      have hh := hs (insert r S) (Finset.insert_subset hr (hS.trans hBA)) indep
-      rw [Finset.card_insert_of_notMem rn] at hh
+      have hh := hs (insert r S) (𝒲                    hr (hS.trans hBA)) indep
+      rw [𝒥                            rn] at hh
       omega
     obtain ⟨base,hbn,hb,cls⟩ := ih B (k-1) noK (by
       rintro ⟨x,hx⟩
-      have mm := noK (B.filter (G.Adj x)) (Finset.filter_subset ..) (neighbors_small G ht B x)
+      have mm := noK (B.filter (G.Adj x)) (𝒩                    ..) (neighbors_small G ht B x)
       exact ⟨x,hx,by omega⟩)
     obtain ⟨front,hfn,hf,sorted_⟩ := sorted_neigh G N base
-    have ha (x) (hx : x∈front) : G.Adj r x := (Finset.mem_filter.mp (hf ▸ List.mem_toFinset.mpr hx)).2
-    have hnot (x) (hx : x∈base) := hbase x (hb ▸ List.mem_toFinset.mpr hx)
-    have dl : front.length=d := by rw [← List.toFinset_card_of_nodup hfn,hf]
+    have ha (x) (hx : x∈front) : G.Adj r x := (𝒜.mp                 (hf ▸ 𝒢.mpr                 hx)).2
+    have hnot (x) (hx : x∈base) := hbase x (hb ▸ 𝒢.mpr                 hx)
+    have dl : front.length=d := by rw [← 𝓈                           hfn,hf]
     have nodup : (r::front++base).Nodup := by
-      apply List.nodup_cons.mpr
+      apply 𝓊.mpr              
       constructor
       · change r ∉ front++base
-        rw [List.mem_append,not_or]
-        exact ⟨fun h => hNr (hf ▸ List.mem_toFinset.mpr h), fun h => rB (hb ▸ List.mem_toFinset.mpr h)⟩
-      · exact List.nodup_append.mpr ⟨hfn,hbn,fun x hx y hy e => hnot y hy (e ▸ ha x hx)⟩
+        rw [𝓎              ,not_or]
+        exact ⟨fun h => hNr (hf ▸ 𝒢.mpr                 h), fun h => rB (hb ▸ 𝒢.mpr                 h)⟩
+      · exact 𝓚.mpr                 ⟨hfn,hbn,fun x hx y hy e => hnot y hy (e ▸ ha x hx)⟩
     have cover : (r::front++base).toFinset=A := by
       ext x
-      simp only [List.toFinset_cons,List.toFinset_append,hf,hb,B,Finset.mem_insert,Finset.mem_union,Finset.mem_sdiff]
+      simp only [𝓮                 ,𝓱                   ,hf,hb,B,𝒶                ,𝓖               ,𝒦               ]
       have h1 : x=r → x∈A := fun h => h ▸ hr
       have h2 : x∈N → x∈A := fun h => hNA h
       grind
     have hcount (x) (hx : x∈front) : d≤ sizeAt G base x+1 ∧ sizeAt G base x+1 < k+1 := by
-      have xN : x∈N := hf ▸ List.mem_toFinset.mpr hx
+      have xN : x∈N := hf ▸ 𝒢.mpr                 hx
       have adj := ha x hx
       have eq : A.filter (G.Adj x)=insert r (B.filter (G.Adj x)) := by
         ext y
-        simp only [Finset.mem_filter,Finset.mem_insert,Finset.mem_sdiff,B]
+        simp only [𝒜                ,𝒶                ,𝒦               ,B]
         constructor
         · rintro ⟨yA,xy⟩
           by_cases yr : y=r
           · exact Or.inl yr
-          · exact Or.inr ⟨⟨yA,not_or.mpr ⟨yr,fun yN => G.isIndepSet_neighborSet_of_triangleFree ht r adj (Finset.mem_filter.mp yN).2 xy.ne xy⟩⟩,xy⟩
+          · exact Or.inr ⟨⟨yA,not_or.mpr ⟨yr,fun yN => G.isIndepSet_neighborSet_of_triangleFree ht r adj (𝒜.mp                 yN).2 xy.ne xy⟩⟩,xy⟩
         · rintro (rfl|⟨⟨yA,_⟩,xy⟩)
           · exact ⟨hr,adj.symm⟩
           · exact ⟨yA,xy⟩
       have mm := hmin x (hNA xN)
-      have mx := hs (A.filter (G.Adj x)) (Finset.filter_subset ..) (neighbors_small G ht A x)
-      have rn : r∉B.filter (G.Adj x) := fun h => rB (Finset.mem_filter.mp h).1
-      rw [eq,Finset.card_insert_of_notMem rn] at mm mx
+      have mx := hs (A.filter (G.Adj x)) (𝒩                    ..) (neighbors_small G ht A x)
+      have rn : r∉B.filter (G.Adj x) := fun h => rB (𝒜.mp                 h).1
+      rw [eq,𝒥                            rn] at mm mx
       rw [sizeAt_finset G hbn,hb]
       exact ⟨mm,mx⟩
     have grown := grow_complete G A (k+1) d ht hs r front base nodup cover dl ha hnot hcount hmin sorted_
@@ -1213,11 +1223,11 @@ private theorem levels_complete {V : Type*} [DecidableEq V] (G : SimpleGraph V) 
     refine ⟨l,hperm.nodup_iff.mpr nodup,?_,?_⟩
     · rw [← cover]
       ext x
-      exact List.mem_toFinset.trans (hperm.mem_iff.trans List.mem_toFinset.symm)
-    · rw [heq,levels,if_neg (Finset.card_ne_zero.mpr non)]
-      apply List.mem_eraseDups.mpr
-      apply List.mem_flatMap.mpr
-      refine ⟨d,List.mem_range.mpr (by omega),List.mem_flatMap.mpr ⟨encode G base,?_,List.mem_map.mpr ⟨_,grown,rfl⟩⟩⟩
+      exact 𝒢.trans                 (hperm.mem_iff.trans 𝒢.symm                )
+    · rw [heq,levels,if_neg (𝕕.mpr                   non)]
+      apply 𝕦.mpr                 
+      apply 𝔇.mpr               
+      refine ⟨d,𝕥.mpr              (by omega),𝔇.mpr                ⟨encode G base,?_,𝒱.mpr            ⟨_,grown,rfl⟩⟩⟩
       simpa only [show A.card-1-d=B.card by omega] using cls
 
 
@@ -1264,14 +1274,14 @@ private theorem swap_encode {V : Type*} (G : SimpleGraph V) [DecidableRel G.Adj]
   induction i generalizing l with
   | zero =>
     obtain ⟨a,b,t,rfl⟩ : ∃ a b t,l=a::b::t := by cases l with | nil => simp at h | cons a l => cases l with | nil => simp at h | cons b t => exact ⟨_,_,_,rfl⟩
-    by_cases adj : G.Adj a b <;> simp [swapAt,swapCode,encode,bits,adj,G.adj_comm b a,Nat.add_comm]
+    by_cases adj : G.Adj a b <;> simp [swapAt,swapCode,encode,bits,adj,G.adj_comm b a,𝔭           ]
     omega
   | succ i ih =>
     cases l with
     | nil => simp at h
     | cons a t =>
       have hi : i+2≤t.length := by simp at h; omega
-      simp only [swapAt,encode,swap_map,swapCode,List.cons.injEq]
+      simp only [swapAt,encode,swap_map,swapCode,𝓪              ]
       exact ⟨bits_swap i _ (by simpa using hi),ih t hi⟩
 
 private def relabel (swaps rows : List Nat) :=
@@ -1431,7 +1441,7 @@ theorem count_shift (n a j : Nat) : countBits (j+n) (2^j*a)=countBits n a := by
   | zero => simp
   | succ j ih =>
     have e : 2^(j+1)*a=2*(2^j*a) := by rw [pow_succ]; ring
-    rw [Nat.succ_add,countBits,e]
+    rw [𝔪           ,countBits,e]
     simp [ih]
 
 theorem count_full (d n : Nat) : countBits (d+n) (2^d-1)=d := by
@@ -1442,7 +1452,7 @@ theorem count_full (d n : Nat) : countBits (d+n) (2^d-1)=d := by
   | succ d ih =>
     have hp : 0 < 2^d := Nat.two_pow_pos _
     have split : 2^(d+1)-1=2*(2^d-1)+1 := by rw [pow_succ]; omega
-    rw [Nat.succ_add,countBits,split,half_step,ih]
+    rw [𝔪           ,countBits,split,half_step,ih]
     omega
 
 theorem shifted_length (xs : List Nat) : (shifted xs).length=xs.length := by
@@ -1453,8 +1463,8 @@ theorem edges_attached (xs b : List Nat) : edges_ (attach xs b) =
   have h (ls : List Nat) : edges_ (shifted ls++b)=(ls.map (countBits b.length)).sum+edges_ b := by
     induction ls with
     | nil => simp [shifted]
-    | cons a ls ih => simp [shifted,edges_,shifted_length,count_shift,ih,Nat.add_assoc]
-  simp [attach,edges_,shifted_length,count_full,h,Nat.add_assoc]
+    | cons a ls ih => simp [shifted,edges_,shifted_length,count_shift,ih,𝔨            ]
+  simp [attach,edges_,shifted_length,count_full,h,𝔨            ]
 
 def Extension (k d : Nat) (b cs : List Nat) : Prop :=
   cs.length = d ∧ (∀ x ∈ cs, x ∈ usable k d b) ∧ okContacts k (inds b) cs = true ∧ cs.Pairwise (· ≤ ·)
@@ -1470,41 +1480,41 @@ theorem graphExtension {V : Type*} [DecidableEq V] (G : SimpleGraph V) [Decidabl
   let cs := contactsOf G base front
   have split := root_encoding G r front base ha hb ht
   change encode G (r::front++base) = attach cs (encode G base) at split
-  have hbnd := (List.nodup_append.mp (List.nodup_cons.mp hn).2).2.1
+  have hbnd := (𝓚.mp                 (𝓊.mp               hn).2).2.1
   have hc (s) (mem : s ∈ cs) : s ∈ usable k d (encode G base) := by
-    obtain ⟨x,hx,rfl⟩ := List.mem_map.mp mem
+    obtain ⟨x,hx,rfl⟩ := 𝒱.mp            mem
     let S := base.toFinset.filter (G.Adj x)
-    have row := inds_complete G base hbnd S (Finset.filter_subset ..) (neighbors_small G ht _ x)
+    have row := inds_complete G base hbnd S (𝒩                    ..) (neighbors_small G ht _ x)
     have m := hcount x hx
     rw [sizeAt_finset G hbnd] at m
     change bits (base.map fun y => decide (G.Adj x y)) ∈ _
     rw [row_mark]
-    exact List.mem_map.mpr ⟨_,List.mem_filter.mpr ⟨row,by simpa [S] using m⟩,rfl⟩
+    exact 𝒱.mpr            ⟨_,𝒯.mpr               ⟨row,by simpa [S] using m⟩,rfl⟩
   have guard_ (u w : List Nat) (h : cs=u++w) : guardRows k (encode G base) (inds (encode G base)) u := by
     let sl := front.take u.length
     have hu : contactsOf G base sl = u := by
       change (front.take u.length).map _=u
-      rw [List.map_take, show front.map _=u++w from h, List.take_left]
-    have ssub := (List.take_sublist u.length front).append (List.Sublist.refl base)
-    have nodup : (sl++base).Nodup := (List.nodup_cons.mp hn).2.sublist ssub
+      rw [𝔐            , show front.map _=u++w from h, 𝔍             ]
+    have ssub := (𝓷                 u.length front).append (𝔏                 base)
+    have nodup : (sl++base).Nodup := (𝓊.mp               hn).2.sublist ssub
     have sub : (sl++base).toFinset ⊆ A := by
       intro x hx
       rw [← hall]
-      exact List.mem_toFinset.mpr (List.mem_cons_of_mem _ (ssub.subset (List.mem_toFinset.mp hx)))
-    have ha' (x) (hx : x∈sl) := ha x ((List.take_sublist u.length front).subset hx)
+      exact 𝒢.mpr                 (𝔖                    _ (ssub.subset (𝒢.mp                 hx)))
+    have ha' (x) (hx : x∈sl) := ha x ((𝓷                 u.length front).subset hx)
     have indep : Gᶜ.IsClique (sl.toFinset : Set V) := by
       rw [G.isClique_compl]
       intro x hx y hy hxy
-      exact G.isIndepSet_neighborSet_of_triangleFree ht r (ha' x (List.mem_toFinset.mp hx)) (ha' y (List.mem_toFinset.mp hy)) hxy
+      exact G.isIndepSet_neighborSet_of_triangleFree ht r (ha' x (𝒢.mp                 hx)) (ha' y (𝒢.mp                 hy)) hxy
     have em := contacts G sl base (by intro x hx y hy adj; exact G.isIndepSet_neighborSet_of_triangleFree ht r (ha' x hx) (ha' y hy) adj.ne adj)
     change encode G (sl++base)=shifted (contactsOf G base sl)++encode G base at em
     rw [← hu]
-    apply Bool.and_eq_true_iff.mpr
+    apply 𝒾.mpr                   
     refine ⟨ok_contacts G A k hs sl base nodup sub indep,?_⟩
     rw [← em]
     exact degrees_bound G ht A k hs _ nodup sub
   exact ⟨cs, ⟨by simp [cs,contactsOf,hd], hc,
-    (Bool.and_eq_true_iff.mp (guard_ cs [] (by simp))).1, horder⟩, split⟩
+    (𝒾.mp                    (guard_ cs [] (by simp))).1, horder⟩, split⟩
 
 theorem rootSplitting {V : Type*} [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
     (ht : G.CliqueFree 3) (norm : List Nat → List Nat)
@@ -1518,66 +1528,66 @@ theorem rootSplitting {V : Type*} [DecidableEq V] (G : SimpleGraph V) [Decidable
     let B := A \ insert r N
     let d := N.card
     have hNr : r∉N := by simp [N]
-    have hNA : N⊆A := Finset.filter_subset ..
-    have hBA : B⊆A := Finset.sdiff_subset
+    have hNA : N⊆A := 𝒩                    ..
+    have hBA : B⊆A := 𝓋                  
     have hu' : d≤cap := by obtain ⟨x,hx,hh⟩ := hu non; exact (hmin x hx).trans hh
-    have hdk : d≤k := Nat.le_of_lt_succ (hs N hNA (neighbors_small G ht A r))
+    have hdk : d≤k := 𝔣                 (hs N hNA (neighbors_small G ht A r))
     have hBcard : B.card + d + 1 = A.card := by
-      have hh := Finset.card_sdiff_add_card_eq_card (Finset.insert_subset hr hNA)
-      rw [Finset.card_insert_of_notMem hNr] at hh
+      have hh := 𝒳                                  (𝒲                    hr hNA)
+      rw [𝒥                            hNr] at hh
       omega
     have rB : r∉B := by simp [B]
     have hbase (x) (hx : x∈B) : ¬G.Adj r x := by
-      have h := Finset.mem_sdiff.mp hx
-      exact fun ha => h.2 (Finset.mem_insert_of_mem (Finset.mem_filter.mpr ⟨h.1,ha⟩))
+      have h := 𝒦.mp                hx
+      exact fun ha => h.2 (𝒹                        (𝒜.mpr                 ⟨h.1,ha⟩))
     have noK : Small G B k := by
       intro S hS hI
       have rn : r∉S := fun h => rB (hS h)
       have indep : Gᶜ.IsClique (insert r S : Finset V) := by
-        rw [Finset.coe_insert,SimpleGraph.isClique_insert_of_notMem rn]
+        rw [𝓆                ,SimpleGraph.isClique_insert_of_notMem rn]
         exact ⟨hI,fun x hx => ⟨fun e => rn (e ▸ hx),hbase x (hS hx)⟩⟩
-      have hh := hs (insert r S) (Finset.insert_subset hr (hS.trans hBA)) indep
-      rw [Finset.card_insert_of_notMem rn] at hh
+      have hh := hs (insert r S) (𝒲                    hr (hS.trans hBA)) indep
+      rw [𝒥                            rn] at hh
       omega
     obtain ⟨base,hbn,hb,cls⟩ := levels_complete G ht norm hnorm k B (k-1) noK (by
       rintro ⟨x,hx⟩
-      have mm := noK (B.filter (G.Adj x)) (Finset.filter_subset ..) (neighbors_small G ht B x)
+      have mm := noK (B.filter (G.Adj x)) (𝒩                    ..) (neighbors_small G ht B x)
       exact ⟨x,hx,by omega⟩)
     obtain ⟨front,hfn,hf,sorted_⟩ := sorted_neigh G N base
-    have ha (x) (hx : x∈front) : G.Adj r x := (Finset.mem_filter.mp (hf ▸ List.mem_toFinset.mpr hx)).2
-    have hnot (x) (hx : x∈base) := hbase x (hb ▸ List.mem_toFinset.mpr hx)
-    have dl : front.length=d := by rw [← List.toFinset_card_of_nodup hfn,hf]
+    have ha (x) (hx : x∈front) : G.Adj r x := (𝒜.mp                 (hf ▸ 𝒢.mpr                 hx)).2
+    have hnot (x) (hx : x∈base) := hbase x (hb ▸ 𝒢.mpr                 hx)
+    have dl : front.length=d := by rw [← 𝓈                           hfn,hf]
     have nodup : (r::front++base).Nodup := by
-      apply List.nodup_cons.mpr
+      apply 𝓊.mpr              
       constructor
       · change r ∉ front++base
-        rw [List.mem_append,not_or]
-        exact ⟨fun h => hNr (hf ▸ List.mem_toFinset.mpr h), fun h => rB (hb ▸ List.mem_toFinset.mpr h)⟩
-      · exact List.nodup_append.mpr ⟨hfn,hbn,fun x hx y hy e => hnot y hy (e ▸ ha x hx)⟩
+        rw [𝓎              ,not_or]
+        exact ⟨fun h => hNr (hf ▸ 𝒢.mpr                 h), fun h => rB (hb ▸ 𝒢.mpr                 h)⟩
+      · exact 𝓚.mpr                 ⟨hfn,hbn,fun x hx y hy e => hnot y hy (e ▸ ha x hx)⟩
     have cover : (r::front++base).toFinset=A := by
       ext x
-      simp only [List.toFinset_cons,List.toFinset_append,hf,hb,B,Finset.mem_insert,Finset.mem_union,Finset.mem_sdiff]
+      simp only [𝓮                 ,𝓱                   ,hf,hb,B,𝒶                ,𝓖               ,𝒦               ]
       have h1 : x=r → x∈A := fun h => h ▸ hr
       have h2 : x∈N → x∈A := fun h => hNA h
       grind
     have hcount (x) (hx : x∈front) : d≤ sizeAt G base x+1 ∧ sizeAt G base x+1 < k+1 := by
-      have xN : x∈N := hf ▸ List.mem_toFinset.mpr hx
+      have xN : x∈N := hf ▸ 𝒢.mpr                 hx
       have adj := ha x hx
       have eq : A.filter (G.Adj x)=insert r (B.filter (G.Adj x)) := by
         ext y
-        simp only [Finset.mem_filter,Finset.mem_insert,Finset.mem_sdiff,B]
+        simp only [𝒜                ,𝒶                ,𝒦               ,B]
         constructor
         · rintro ⟨yA,xy⟩
           by_cases yr : y=r
           · exact Or.inl yr
-          · exact Or.inr ⟨⟨yA,not_or.mpr ⟨yr,fun yN => G.isIndepSet_neighborSet_of_triangleFree ht r adj (Finset.mem_filter.mp yN).2 xy.ne xy⟩⟩,xy⟩
+          · exact Or.inr ⟨⟨yA,not_or.mpr ⟨yr,fun yN => G.isIndepSet_neighborSet_of_triangleFree ht r adj (𝒜.mp                 yN).2 xy.ne xy⟩⟩,xy⟩
         · rintro (rfl|⟨⟨yA,_⟩,xy⟩)
           · exact ⟨hr,adj.symm⟩
           · exact ⟨yA,xy⟩
       have mm := hmin x (hNA xN)
-      have mx := hs (A.filter (G.Adj x)) (Finset.filter_subset ..) (neighbors_small G ht A x)
-      have rn : r∉B.filter (G.Adj x) := fun h => rB (Finset.mem_filter.mp h).1
-      rw [eq,Finset.card_insert_of_notMem rn] at mm mx
+      have mx := hs (A.filter (G.Adj x)) (𝒩                    ..) (neighbors_small G ht A x)
+      have rn : r∉B.filter (G.Adj x) := fun h => rB (𝒜.mp                 h).1
+      rw [eq,𝒥                            rn] at mm mx
       rw [sizeAt_finset G hbn,hb]
       exact ⟨mm,mx⟩
     obtain ⟨cs,hcs,enc⟩ := graphExtension G A (k+1) d ht hs r front base nodup cover dl ha hnot hcount hmin sorted_
@@ -1601,7 +1611,7 @@ private theorem rowScore_cons (w : WeightedRow) (W : List WeightedRow) (cs : Lis
   | nil => simp
   | cons x cs ih =>
     by_cases e : x &&& w.1.1 = 0
-    · simp [rowScore,e,Nat.succ_mul] at ih ⊢
+    · simp [rowScore,e,𝓦           ] at ih ⊢
       omega
     · simp [rowScore,e] at ih ⊢
       omega
@@ -1615,9 +1625,9 @@ private theorem rowScore_le (b cs : List Nat) (W : List WeightedRow)
     simp [h,rowCapacity]
   | cons w W ih =>
     have sub := ih (fun t ht => valid t (.tail _ ht))
-    have hm := of_decide_eq_true (List.all_eq_true.mp good w.1 (valid w (.head _)))
+    have hm := of_decide_eq_true (𝒞.mp                good w.1 (valid w (.head _)))
     have lecap : (cs.filter (fun x => x &&& w.1.1 == 0)).length ≤ 5-w.1.2 := by omega
-    have lh := Nat.mul_le_mul_right w.2 lecap
+    have lh := 𝓩                    w.2 lecap
     rw [rowScore_cons]
     change _ ≤ (5-w.1.2)*w.2 + rowCapacity W
     omega
@@ -1631,7 +1641,7 @@ private theorem rowScore_ge (b : List Nat) (f : Nat → Bool) (edgeWeight extraW
   | cons c cs ih =>
     have hh := ih (fun x hx => h x (.tail _ hx))
     have hc := h c (.head _)
-    simp only [List.length_cons,Nat.succ_mul,List.map_cons,List.sum_cons,Nat.add_mul]
+    simp only [𝒽               ,𝓦           ,𝓇            ,𝓛            ,𝔗          ]
     omega
 
 
@@ -1645,16 +1655,16 @@ private theorem viaDualImpossible (b cs : List Nat) (d low : Nat) (W : List Weig
     (ext : Extension 6 d b cs)
     (check : dualCheckSimple 0 b d 0 low W = true) : False := by
   obtain ⟨len, mem, good, _⟩ := ext
-  obtain ⟨both, last⟩ := Bool.and_eq_true_iff.mp check
-  obtain ⟨valid, opts⟩ := Bool.and_eq_true_iff.mp both
-  have upper := rowScore_le b cs W (fun w hw => of_decide_eq_true (List.all_eq_true.mp valid w hw)) good
+  obtain ⟨both, last⟩ := 𝒾.mp                    check
+  obtain ⟨valid, opts⟩ := 𝒾.mp                    both
+  have upper := rowScore_le b cs W (fun w hw => of_decide_eq_true (𝒞.mp                valid w hw)) good
   have lower := rowScore_ge b (fun _ => false) 0 0 low W cs (fun x hx => by
-    have hx' := of_decide_eq_true (List.all_eq_true.mp opts x (mem x hx))
-    simp only [Nat.mul_zero, Nat.zero_add] at hx' ⊢
+    have hx' := of_decide_eq_true (𝒞.mp                opts x (mem x hx))
+    simp only [𝓴           , 𝔃           ] at hx' ⊢
     exact hx')
-  simp only [Nat.mul_zero, Nat.zero_add] at lower
+  simp only [𝓴           , 𝔃           ] at lower
   have hl := of_decide_eq_true last
-  simp only [Nat.mul_zero, Nat.zero_add] at hl
+  simp only [𝓴           , 𝔃           ] at hl
   rw [len] at lower
   omega
 
@@ -1664,17 +1674,17 @@ private theorem viaDual32 (b cs : List Nat) (d edgeWeight low : Nat) (W : List W
     32 ≤ edges_ (attach cs b) := by
   by_contra! small
   obtain ⟨len, mem, good, _⟩ := ext
-  obtain ⟨both, last⟩ := Bool.and_eq_true_iff.mp check
-  obtain ⟨valid, opts⟩ := Bool.and_eq_true_iff.mp both
-  have upper := rowScore_le b cs W (fun w hw => of_decide_eq_true (List.all_eq_true.mp valid w hw)) good
+  obtain ⟨both, last⟩ := 𝒾.mp                    check
+  obtain ⟨valid, opts⟩ := 𝒾.mp                    both
+  have upper := rowScore_le b cs W (fun w hw => of_decide_eq_true (𝒞.mp                valid w hw)) good
   have lower := rowScore_ge b (fun _ => false) edgeWeight 0 low W cs (fun x hx => by
-    have hx' := of_decide_eq_true (List.all_eq_true.mp opts x (mem x hx))
-    simp only [Nat.mul_zero, Nat.add_zero]
+    have hx' := of_decide_eq_true (𝒞.mp                opts x (mem x hx))
+    simp only [𝓴           , 𝓺           ]
     exact hx')
-  simp only [Nat.mul_zero, Nat.add_zero] at lower
+  simp only [𝓴           , 𝓺           ] at lower
   rw [edges_attached, len] at small
   have e : (cs.map (countBits b.length)).sum ≤ 31 - edges_ b - d := by omega
-  have he := Nat.mul_le_mul_right edgeWeight e
+  have he := 𝓩                    edgeWeight e
   have hl := of_decide_eq_true last
   rw [len] at lower
   omega
@@ -1717,7 +1727,7 @@ theorem no_deg4_18 (G : SimpleGraph (Fin 18)) [DecidableRel G.Adj]
     (ht : G.CliqueFree 3) (hi : Gᶜ.CliqueFree 6)
     (hmin : ∀ v, 4 ≤ G.degree v) (h4 : ∃ v, G.degree v = 4) : False := by
   classical
-  let U : Finset (Fin 18) := Finset.univ
+  let U : Finset (Fin 18) := 𝓂          
   have bounded : Small G U 6 := by
     intro I _ hI
     by_contra! hc
@@ -1725,7 +1735,7 @@ theorem no_deg4_18 (G : SimpleGraph (Fin 18)) [DecidableRel G.Adj]
   have low : U.Nonempty → ∃ x ∈ U, (U.filter (G.Adj x)).card ≤ 4 := by
     intro _
     obtain ⟨v, hv⟩ := h4
-    refine ⟨v, Finset.mem_univ v, ?_⟩
+    refine ⟨v, 𝒵               v, ?_⟩
     simp only [U, ← SimpleGraph.neighborFinset_eq_filter, SimpleGraph.card_neighborFinset_eq_degree]
     omega
   have hn (l : List (Fin 18)) := relabel_real G (renumber (encode G l)) l
@@ -1738,8 +1748,8 @@ theorem no_deg4_18 (G : SimpleGraph (Fin 18)) [DecidableRel G.Adj]
   have hdeq : d = 4 := by omega
   subst hdeq
   have hb' : b ∈ levels normalized 5 13 4 := by simpa [U] using hb
-  have ok := of_decide_eq_true (List.all_eq_true.mp smaller3 b hb')
-  simp only [roots3, List.mem_cons, List.not_mem_nil, or_false] at ok
+  have ok := of_decide_eq_true (𝒞.mp                smaller3 b hb')
+  simp only [roots3, 𝓁            , 𝓗               , or_false] at ok
   subst ok
   exact viaDualImpossible b3_0 cs 4 11 (allInd4 b3_0) hcs b3_0_deg4_cert
 
@@ -1764,7 +1774,7 @@ private theorem hitScore_cons (w : WeightedRow) (W : List WeightedRow) (cs : Lis
     by_cases e : x &&& w.1.1 = 0
     · simp [hitScore, e] at ih ⊢
       omega
-    · simp [hitScore, e, Nat.succ_mul] at ih ⊢
+    · simp [hitScore, e, 𝓦           ] at ih ⊢
       omega
 
 private theorem hitScore_ge (K d : Nat) (b cs : List Nat) (W : List WeightedRow)
@@ -1779,7 +1789,7 @@ private theorem hitScore_ge (K d : Nat) (b cs : List Nat) (W : List WeightedRow)
   | cons w W ih =>
     have sub := ih (fun t ht => valid t (.tail _ ht))
     have hv := valid w (.head _)
-    have hm := of_decide_eq_true (List.all_eq_true.mp good w.1 hv.1)
+    have hm := of_decide_eq_true (𝒞.mp                good w.1 hv.1)
     have hsplit : (cs.filter (fun x => x &&& w.1.1 == 0)).length +
         (cs.filter (fun x => x &&& w.1.1 != 0)).length = cs.length := by
       clear * -
@@ -1788,7 +1798,7 @@ private theorem hitScore_ge (K d : Nat) (b cs : List Nat) (W : List WeightedRow)
       | cons x xs ihs =>
         by_cases h : x &&& w.1.1 = 0 <;> simp [h] <;> omega
     have hge : d + w.1.2 + 1 - K ≤ (cs.filter (fun x => x &&& w.1.1 != 0)).length := by omega
-    have lh := Nat.mul_le_mul_right w.2 hge
+    have lh := 𝓩                    w.2 hge
     rw [hitScore_cons]
     change (d + w.1.2 + 1 - K) * w.2 + hitRhs K d W ≤ _
     omega
@@ -1802,7 +1812,7 @@ private theorem hitScore_le_sum (n ew bpos bneg : Nat) (W : List WeightedRow) (c
   | cons c cs ih =>
     have hh := ih (fun x hx => h x (.tail _ hx))
     have hc := h c (.head _)
-    simp only [List.length_cons, Nat.succ_mul, List.map_cons, List.sum_cons, Nat.add_mul]
+    simp only [𝒽               , 𝓦           , 𝓇            , 𝓛            , 𝔗          ]
     omega
 
 private theorem hitScore_tight_mem (n ew bpos bneg : Nat) (W : List WeightedRow) (cs : List Nat)
@@ -1815,12 +1825,12 @@ private theorem hitScore_tight_mem (n ew bpos bneg : Nat) (W : List WeightedRow)
   | cons c cs ih =>
     have htail := hitScore_le_sum n ew bpos bneg W cs (fun x hx => h x (.tail _ hx))
     have hc := h c (.head _)
-    simp only [List.length_cons, Nat.succ_mul, List.map_cons, List.sum_cons, Nat.add_mul] at heq
+    simp only [𝒽               , 𝓦           , 𝓇            , 𝓛            , 𝔗          ] at heq
     have hc_eq : hitScore W c + bneg = countBits n c * ew + bpos := by omega
     have htail_eq : (cs.map (hitScore W)).sum + cs.length * bneg =
         (cs.map (countBits n)).sum * ew + cs.length * bpos := by omega
     intro x hx
-    rcases List.mem_cons.mp hx with rfl | hx'
+    rcases 𝓁.mp             hx with rfl | hx'
     · exact hc_eq
     · exact ih (fun y hy => h y (.tail _ hy)) htail_eq x hx'
 
@@ -1839,19 +1849,19 @@ private theorem viaDualGen (K d minSz budget ew bpos bneg : Nat) (b cs : List Na
     (hcert : dualCheckGen K d minSz budget ew bpos bneg b W = true) : False := by
   unfold dualCheckGen at hcert
   dsimp only at hcert
-  obtain ⟨both, hlast⟩ := Bool.and_eq_true_iff.mp hcert
-  obtain ⟨hvalid, hopts⟩ := Bool.and_eq_true_iff.mp both
+  obtain ⟨both, hlast⟩ := 𝒾.mp                    hcert
+  obtain ⟨hvalid, hopts⟩ := 𝒾.mp                    both
   have hge := hitScore_ge K d b cs W hlen
-    (fun w hw => of_decide_eq_true (List.all_eq_true.mp hvalid w hw)) hok
+    (fun w hw => of_decide_eq_true (𝒞.mp                hvalid w hw)) hok
   have hpt : ∀ x ∈ cs, hitScore W x + bneg ≤ countBits b.length x * ew + bpos := by
     intro x hx
     obtain ⟨p, hp, rfl, hp1, hp2⟩ := hmem x hx
     have hpm : p.1 ∈ ((inds b).filter (fun q => minSz ≤ q.2 && q.2 < K - 1)).map Prod.fst :=
-      List.mem_map.mpr ⟨p, List.mem_filter.mpr ⟨hp, by simp [hp1, hp2]⟩, rfl⟩
-    exact of_decide_eq_true (List.all_eq_true.mp hopts p.1 hpm)
+      𝒱.mpr            ⟨p, 𝒯.mpr               ⟨hp, by simp [hp1, hp2]⟩, rfl⟩
+    exact of_decide_eq_true (𝒞.mp                hopts p.1 hpm)
   have hle := hitScore_le_sum b.length ew bpos bneg W cs hpt
   rw [hlen] at hle
-  have hmul := Nat.mul_le_mul_right ew hsum
+  have hmul := 𝓩                    ew hsum
   have hlt := of_decide_eq_true hlast
   omega
 
@@ -1874,27 +1884,27 @@ private theorem viaDualFilter (K d minSz budget ew bpos bneg : Nat) (b cs : List
     ∀ x ∈ cs, x ∈ tight := by
   unfold dualFilterGen at hcert
   dsimp only at hcert
-  obtain ⟨h123, h4⟩ := Bool.and_eq_true_iff.mp hcert
-  obtain ⟨h12, h3⟩ := Bool.and_eq_true_iff.mp h123
-  obtain ⟨h1, h2⟩ := Bool.and_eq_true_iff.mp h12
+  obtain ⟨h123, h4⟩ := 𝒾.mp                    hcert
+  obtain ⟨h12, h3⟩ := 𝒾.mp                    h123
+  obtain ⟨h1, h2⟩ := 𝒾.mp                    h12
   have hge := hitScore_ge K d b cs W hlen
-    (fun w hw => of_decide_eq_true (List.all_eq_true.mp h1 w hw)) hok
+    (fun w hw => of_decide_eq_true (𝒞.mp                h1 w hw)) hok
   have hin : ∀ x ∈ cs, x ∈ ((inds b).filter (fun q => minSz ≤ q.2 && q.2 < K - 1)).map Prod.fst := by
     intro x hx
     obtain ⟨p, hp, rfl, hp1, hp2⟩ := hmem x hx
-    exact List.mem_map.mpr ⟨p, List.mem_filter.mpr ⟨hp, by simp [hp1, hp2]⟩, rfl⟩
+    exact 𝒱.mpr            ⟨p, 𝒯.mpr               ⟨hp, by simp [hp1, hp2]⟩, rfl⟩
   have hpt : ∀ x ∈ cs, hitScore W x + bneg ≤ countBits b.length x * ew + bpos :=
-    fun x hx => of_decide_eq_true (List.all_eq_true.mp h2 x (hin x hx))
+    fun x hx => of_decide_eq_true (𝒞.mp                h2 x (hin x hx))
   have hle := hitScore_le_sum b.length ew bpos bneg W cs hpt
   rw [hlen] at hle
   have heq_rhs : budget * ew + d * bpos = hitRhs K d W + d * bneg := of_decide_eq_true h3
-  have hmul := Nat.mul_le_mul_right ew hsum
+  have hmul := 𝓩                    ew hsum
   have htot_eq : (cs.map (hitScore W)).sum + cs.length * bneg =
       (cs.map (countBits b.length)).sum * ew + cs.length * bpos := by
     rw [hlen]; omega
   have htight := hitScore_tight_mem b.length ew bpos bneg W cs hpt htot_eq
   intro x hx
-  have hx4 := List.all_eq_true.mp h4 x (hin x hx)
+  have hx4 := 𝒞.mp                h4 x (hin x hx)
   have hxt := htight x hx
   simp [hxt] at hx4
   exact hx4
@@ -1904,13 +1914,13 @@ private theorem countBits_bits_eq {n : Nat} : ∀ bs : List Bool, bs.length = n 
   | [], h => by subst h; rfl
   | b :: bs, h => by
     subst h
-    simp only [List.length_cons, countBits, bits]
+    simp only [𝒽               , countBits, bits]
     have ih := countBits_bits_eq bs rfl
     cases b
-    · simp only [Bool.toNat_false, Nat.add_zero, List.filter, id_eq,
-        Nat.mul_mod_right, Nat.mul_div_right _ (by decide : 0 < 2)]
+    · simp only [𝕱               , 𝓺           , 𝔔          , id_eq,
+        𝔄                , 𝔅                 _ (by decide : 0 < 2)]
       omega
-    · simp only [Bool.toNat_true, List.filter, id_eq, List.length_cons]
+    · simp only [𝕰              , 𝔔          , id_eq, 𝒽               ]
       have h1 : (2 * bits bs + 1) % 2 = 1 := by omega
       have h2 : (2 * bits bs + 1) / 2 = bits bs := by omega
       rw [h1, h2, ih]
@@ -1934,12 +1944,12 @@ private theorem countBits_inds_eq : ∀ (b : List Nat) (p : Nat × Nat), p ∈ i
     rfl
   | cons m ms ih =>
     intro p hp
-    simp only [inds, List.mem_append, List.mem_map, List.mem_filter] at hp
+    simp only [inds, 𝓎              , 𝒱           , 𝒯              ] at hp
     rcases hp with ⟨q, hq, rfl⟩ | ⟨q, ⟨hq, _⟩, rfl⟩
-    · simp only [ind0, List.length_cons, countBits, Nat.mul_mod_right,
-        Nat.mul_div_right _ (by decide : 0 < 2), Nat.zero_add]
+    · simp only [ind0, 𝒽               , countBits, 𝔄                ,
+        𝔅                 _ (by decide : 0 < 2), 𝔃           ]
       exact ih q hq
-    · simp only [ind1, List.length_cons, countBits]
+    · simp only [ind1, 𝒽               , countBits]
       have h1 : (2 * q.1 + 1) % 2 = 1 := by omega
       have h2 : (2 * q.1 + 1) / 2 = q.1 := by omega
       rw [h1, h2, ih q hq]
@@ -1954,7 +1964,7 @@ private theorem ext_on_rep {V : Type*} [Fintype V] [DecidableEq V]
     (target : List Nat) (hvsB_enc : encode G vsB = target) :
     ∃ (front : List V) (cs : List Nat),
       front.Nodup ∧ front.toFinset = G.neighborFinset v ∧
-      (v :: front ++ vsB).Nodup ∧ (v :: front ++ vsB).toFinset = Finset.univ ∧
+      (v :: front ++ vsB).Nodup ∧ (v :: front ++ vsB).toFinset = 𝓂           ∧
       encode G (v :: front ++ vsB) = attach cs target ∧
       cs.length = d ∧
       (∀ x ∈ cs, ∃ p ∈ inds target, p.1 = x ∧ minSz ≤ p.2 ∧ p.2 < K - 1) ∧
@@ -1967,27 +1977,27 @@ private theorem ext_on_rep {V : Type*} [Fintype V] [DecidableEq V]
   obtain ⟨front, hfn, hfcov, hfsort⟩ := sorted_neigh G N vsB
   let cs := contactsOf G vsB front
   have hfl : front.length = d := by
-    rw [← List.toFinset_card_of_nodup hfn, hfcov]
+    rw [← 𝓈                           hfn, hfcov]
     simpa [N] using hdegv
   have ha (u : V) (hu : u ∈ front) : G.Adj v u := by
-    have huN : u ∈ N := hfcov ▸ List.mem_toFinset.mpr hu
+    have huN : u ∈ N := hfcov ▸ 𝒢.mpr                 hu
     exact (G.mem_neighborFinset v u).mp huN
   have hnot (y : V) (hy : y ∈ vsB) : ¬ G.Adj v y :=
-    ((Gᶜ.mem_neighborFinset v y).mp (hvsB_cov ▸ List.mem_toFinset.mpr hy)).2
+    ((Gᶜ.mem_neighborFinset v y).mp (hvsB_cov ▸ 𝒢.mpr                 hy)).2
   have hv_notB : v ∉ B := fun h => ((Gᶜ.mem_neighborFinset v v).mp h).1 rfl
   have hv_notN : v ∉ N := fun h => (G.mem_neighborFinset v v).mp h |>.ne rfl
   have hnd : (v :: front ++ vsB).Nodup := by
-    rw [List.cons_append]
-    apply List.nodup_cons.mpr
-    refine ⟨?_, List.nodup_append.mpr ⟨hfn, hvsB_nd, fun x hx y hy e => hnot y hy (e ▸ ha x hx)⟩⟩
-    rw [List.mem_append, not_or]
-    exact ⟨fun h => hv_notN (hfcov ▸ List.mem_toFinset.mpr h),
-           fun h => hv_notB (show v ∈ Gᶜ.neighborFinset v from hvsB_cov ▸ List.mem_toFinset.mpr h)⟩
-  have hcov : (v :: front ++ vsB).toFinset = Finset.univ := by
+    rw [𝓏               ]
+    apply 𝓊.mpr              
+    refine ⟨?_, 𝓚.mpr                 ⟨hfn, hvsB_nd, fun x hx y hy e => hnot y hy (e ▸ ha x hx)⟩⟩
+    rw [𝓎              , not_or]
+    exact ⟨fun h => hv_notN (hfcov ▸ 𝒢.mpr                 h),
+           fun h => hv_notB (show v ∈ Gᶜ.neighborFinset v from hvsB_cov ▸ 𝒢.mpr                 h)⟩
+  have hcov : (v :: front ++ vsB).toFinset = 𝓂           := by
     ext x
-    rw [List.cons_append]
-    simp only [List.toFinset_cons, List.toFinset_append, hfcov, hvsB_cov,
-      Finset.mem_insert, Finset.mem_union, Finset.mem_univ, iff_true, N, B,
+    rw [𝓏               ]
+    simp only [𝓮                 , 𝓱                   , hfcov, hvsB_cov,
+      𝒶                , 𝓖               , 𝒵              , iff_true, N, B,
       SimpleGraph.mem_neighborFinset, SimpleGraph.compl_adj]
     by_cases hvx : x = v
     · exact Or.inl hvx
@@ -1999,7 +2009,7 @@ private theorem ext_on_rep {V : Type*} [Fintype V] [DecidableEq V]
   have henc : encode G (v :: front ++ vsB) = attach cs target := by
     rw [← hvsB_enc]
     exact root_encoding G v front vsB ha hnot ht
-  have hsmallK : Small G Finset.univ K := by
+  have hsmallK : Small G 𝓂           K := by
     intro I _ hI
     by_contra! hc
     exact (hi.mono hc) I ⟨hI, rfl⟩
@@ -2007,7 +2017,7 @@ private theorem ext_on_rep {V : Type*} [Fintype V] [DecidableEq V]
     have hvu : G.Adj v u := (G.mem_neighborFinset v u).mp hu
     have heq : G.neighborFinset u = insert v (B.filter (G.Adj u)) := by
       ext x
-      simp only [SimpleGraph.mem_neighborFinset, Finset.mem_insert, Finset.mem_filter, B,
+      simp only [SimpleGraph.mem_neighborFinset, 𝒶                , 𝒜                , B,
         SimpleGraph.compl_adj]
       constructor
       · intro hux
@@ -2019,14 +2029,14 @@ private theorem ext_on_rep {V : Type*} [Fintype V] [DecidableEq V]
       · rintro (rfl | ⟨_, hux⟩)
         · exact hvu.symm
         · exact hux
-    have hv_not : v ∉ B.filter (G.Adj u) := fun h => hv_notB (Finset.mem_filter.mp h).1
-    rw [← G.card_neighborFinset_eq_degree u, heq, Finset.card_insert_of_notMem hv_not]
+    have hv_not : v ∉ B.filter (G.Adj u) := fun h => hv_notB (𝒜.mp                 h).1
+    rw [← G.card_neighborFinset_eq_degree u, heq, 𝒥                            hv_not]
   have hmem : ∀ x ∈ cs, ∃ p ∈ inds target, p.1 = x ∧ minSz ≤ p.2 ∧ p.2 < K - 1 := by
     intro x hx
-    obtain ⟨u, hu, rfl⟩ := List.mem_map.mp hx
-    have huN : u ∈ N := hfcov ▸ List.mem_toFinset.mpr hu
+    obtain ⟨u, hu, rfl⟩ := 𝒱.mp            hx
+    have huN : u ∈ N := hfcov ▸ 𝒢.mpr                 hu
     let S := vsB.toFinset.filter (G.Adj u)
-    have hrow := inds_complete G vsB hvsB_nd S (Finset.filter_subset ..) (neighbors_small G ht _ u)
+    have hrow := inds_complete G vsB hvsB_nd S (𝒩                    ..) (neighbors_small G ht _ u)
     rw [hvsB_enc] at hrow
     have hScard : S.card + 1 = G.degree u := by
       simpa [S, hvsB_cov] using hdeg_split u huN
@@ -2039,25 +2049,25 @@ private theorem ext_on_rep {V : Type*} [Fintype V] [DecidableEq V]
     have hminu := hminN u huN
     refine ⟨(mark vsB S, S.card), hrow, (row_mark G vsB u).symm, by omega, by omega⟩
   have hok : okContacts K (inds target) cs = true := by
-    have hnd_app : (front ++ vsB).Nodup := (List.nodup_cons.mp hnd).2
+    have hnd_app : (front ++ vsB).Nodup := (𝓊.mp               hnd).2
     have hNcl : Gᶜ.IsClique (front.toFinset : Set V) := by
       intro x hx y hy hne
-      exact ⟨hne, hNind x (List.mem_toFinset.mp hx) y (List.mem_toFinset.mp hy)⟩
-    have h := ok_contacts G Finset.univ K hsmallK front vsB hnd_app (Finset.subset_univ _) hNcl
+      exact ⟨hne, hNind x (𝒢.mp                 hx) y (𝒢.mp                 hy)⟩
+    have h := ok_contacts G 𝓂           K hsmallK front vsB hnd_app (𝔷                  _) hNcl
     rwa [hvsB_enc] at h
   have hsum : (cs.map (countBits target.length)).sum + d = ∑ u ∈ N, G.degree u := by
     rw [← hvsB_enc, encode_length]
     have hmap : cs.map (countBits vsB.length) = front.map (fun u => (B.filter (G.Adj u)).card) := by
-      simp only [cs, contactsOf, List.map_map]
-      apply List.map_congr_left
+      simp only [cs, contactsOf, 𝔩           ]
+      apply 𝓓                  
       intro u _
-      simp only [Function.comp_apply]
-      rw [countBits_bits_eq _ (List.length_map ..), sizeAt_eq_filter_id, sizeAt_finset G hvsB_nd, hvsB_cov]
+      simp only [𝔳                  ]
+      rw [countBits_bits_eq _ (𝓲               ..), sizeAt_eq_filter_id, sizeAt_finset G hvsB_nd, hvsB_cov]
     rw [hmap]
-    have hst := List.sum_toFinset (fun u => (B.filter (G.Adj u)).card) hfn
+    have hst := 𝔡                 (fun u => (B.filter (G.Adj u)).card) hfn
     rw [hfcov] at hst
-    have hsum_deg := Finset.sum_congr (s₁ := N) (s₂ := N) rfl (fun u hu => hdeg_split u hu)
-    rw [Finset.sum_add_distrib, Finset.sum_const, smul_eq_mul, mul_one] at hsum_deg
+    have hsum_deg := 𝒬                (s₁ := N) (s₂ := N) rfl (fun u hu => hdeg_split u hu)
+    rw [𝓔                     , 𝒪               , smul_eq_mul, mul_one] at hsum_deg
     have hNc : N.card = d := by simpa [N] using hdegv
     omega
   exact ⟨front, cs, hfn, hfcov, hnd, hcov, henc, by simp [cs, contactsOf, hfl], hmem, hok, hfsort, hsum⟩
@@ -2084,28 +2094,28 @@ private theorem ext_on_subset {V : Type*} [DecidableEq V]
   obtain ⟨front, hfn, hfcov, hfsort⟩ := sorted_neigh G N vsB
   let cs := contactsOf G vsB front
   have hfl : front.length = d := by
-    rw [← List.toFinset_card_of_nodup hfn, hfcov]; exact hdegv
+    rw [← 𝓈                           hfn, hfcov]; exact hdegv
   have ha (u : V) (hu : u ∈ front) : G.Adj v u :=
-    (Finset.mem_filter.mp (hfcov ▸ List.mem_toFinset.mpr hu)).2
+    (𝒜.mp                 (hfcov ▸ 𝒢.mpr                 hu)).2
   have hnot (y : V) (hy : y ∈ vsB) : ¬ G.Adj v y := by
-    have hmem := Finset.mem_sdiff.mp (hvsB_cov ▸ List.mem_toFinset.mpr hy)
-    exact fun hadj => hmem.2 (Finset.mem_insert_of_mem (Finset.mem_filter.mpr ⟨hmem.1, hadj⟩))
+    have hmem := 𝒦.mp                (hvsB_cov ▸ 𝒢.mpr                 hy)
+    exact fun hadj => hmem.2 (𝒹                        (𝒜.mpr                 ⟨hmem.1, hadj⟩))
   have hv_notB : v ∉ B := by simp [B]
   have hv_notN : v ∉ N := by simp [N]
   have hnd : (v :: front ++ vsB).Nodup := by
-    rw [List.cons_append]
-    apply List.nodup_cons.mpr
-    refine ⟨?_, List.nodup_append.mpr ⟨hfn, hvsB_nd, fun x hx y hy e => hnot y hy (e ▸ ha x hx)⟩⟩
-    rw [List.mem_append, not_or]
-    exact ⟨fun h => hv_notN (hfcov ▸ List.mem_toFinset.mpr h),
-           fun h => hv_notB (show v ∈ A \ insert v (A.filter (G.Adj v)) from hvsB_cov ▸ List.mem_toFinset.mpr h)⟩
+    rw [𝓏               ]
+    apply 𝓊.mpr              
+    refine ⟨?_, 𝓚.mpr                 ⟨hfn, hvsB_nd, fun x hx y hy e => hnot y hy (e ▸ ha x hx)⟩⟩
+    rw [𝓎              , not_or]
+    exact ⟨fun h => hv_notN (hfcov ▸ 𝒢.mpr                 h),
+           fun h => hv_notB (show v ∈ A \ insert v (A.filter (G.Adj v)) from hvsB_cov ▸ 𝒢.mpr                 h)⟩
   have hcov : (v :: front ++ vsB).toFinset = A := by
     ext x
-    rw [List.cons_append]
-    simp only [List.toFinset_cons, List.toFinset_append, hfcov, hvsB_cov,
-      Finset.mem_insert, Finset.mem_union, Finset.mem_sdiff, B]
+    rw [𝓏               ]
+    simp only [𝓮                 , 𝓱                   , hfcov, hvsB_cov,
+      𝒶                , 𝓖               , 𝒦               , B]
     have h1 : x = v → x ∈ A := fun h => h ▸ hvA
-    have h2 : x ∈ N → x ∈ A := fun h => (Finset.mem_filter.mp h).1
+    have h2 : x ∈ N → x ∈ A := fun h => (𝒜.mp                 h).1
     grind
   have hNind : ∀ x ∈ front, ∀ y ∈ front, ¬ G.Adj x y := fun x hx y hy hxy =>
     G.isIndepSet_neighborSet_of_triangleFree ht v (ha x hx) (ha y hy) hxy.ne hxy
@@ -2113,44 +2123,44 @@ private theorem ext_on_subset {V : Type*} [DecidableEq V]
     rw [← hvsB_enc]
     exact root_encoding G v front vsB ha hnot ht
   have hdeg_split (u : V) (hu : u ∈ N) : (B.filter (G.Adj u)).card + 1 = (A.filter (G.Adj u)).card := by
-    have hvu : G.Adj v u := (Finset.mem_filter.mp hu).2
+    have hvu : G.Adj v u := (𝒜.mp                 hu).2
     have heq : A.filter (G.Adj u) = insert v (B.filter (G.Adj u)) := by
       ext x
-      simp only [Finset.mem_filter, Finset.mem_insert, Finset.mem_sdiff, B]
+      simp only [𝒜                , 𝒶                , 𝒦               , B]
       constructor
       · rintro ⟨hxA, hux⟩
         by_cases hxv : x = v
         · exact Or.inl hxv
         · refine Or.inr ⟨⟨hxA, ?_⟩, hux⟩
-          simp only [Finset.mem_insert, hxv, false_or, N, Finset.mem_filter]
+          simp only [𝒶                , hxv, false_or, N, 𝒜                ]
           rintro ⟨_, hvx⟩
           exact G.isIndepSet_neighborSet_of_triangleFree ht v hvu hvx hux.ne hux
       · rintro (rfl | ⟨⟨hxA, _⟩, hux⟩)
         · exact ⟨hvA, hvu.symm⟩
         · exact ⟨hxA, hux⟩
-    have hv_not : v ∉ B.filter (G.Adj u) := fun h => hv_notB (Finset.mem_filter.mp h).1
-    rw [heq, Finset.card_insert_of_notMem hv_not]
+    have hv_not : v ∉ B.filter (G.Adj u) := fun h => hv_notB (𝒜.mp                 h).1
+    rw [heq, 𝒥                            hv_not]
   have hmem : ∀ x ∈ cs, ∃ p ∈ inds target, p.1 = x ∧ minSz ≤ p.2 ∧ p.2 < K - 1 := by
     intro x hx
-    obtain ⟨u, hu, rfl⟩ := List.mem_map.mp hx
-    have huN : u ∈ N := hfcov ▸ List.mem_toFinset.mpr hu
+    obtain ⟨u, hu, rfl⟩ := 𝒱.mp            hx
+    have huN : u ∈ N := hfcov ▸ 𝒢.mpr                 hu
     let S := vsB.toFinset.filter (G.Adj u)
-    have hrow := inds_complete G vsB hvsB_nd S (Finset.filter_subset ..) (neighbors_small G ht _ u)
+    have hrow := inds_complete G vsB hvsB_nd S (𝒩                    ..) (neighbors_small G ht _ u)
     rw [hvsB_enc] at hrow
     have hScard : S.card + 1 = (A.filter (G.Adj u)).card := by
       simpa [S, hvsB_cov] using hdeg_split u huN
-    have hltK := hsmall (A.filter (G.Adj u)) (Finset.filter_subset ..) (neighbors_small G ht A u)
+    have hltK := hsmall (A.filter (G.Adj u)) (𝒩                    ..) (neighbors_small G ht A u)
     have hminu := hminN u huN
     refine ⟨(mark vsB S, S.card), hrow, (row_mark G vsB u).symm, by omega, by omega⟩
   have hok : okContacts K (inds target) cs = true := by
-    have hnd_app : (front ++ vsB).Nodup := (List.nodup_cons.mp (List.cons_append .. ▸ hnd)).2
+    have hnd_app : (front ++ vsB).Nodup := (𝓊.mp               (𝓏                .. ▸ hnd)).2
     have hsub_app : (front ++ vsB).toFinset ⊆ A := by
       intro x hx
-      rw [← hcov, List.cons_append, List.toFinset_cons]
-      exact Finset.mem_insert_of_mem hx
+      rw [← hcov, 𝓏               , 𝓮                 ]
+      exact 𝒹                        hx
     have hNcl : Gᶜ.IsClique (front.toFinset : Set V) := by
       intro x hx y hy hne
-      exact ⟨hne, hNind x (List.mem_toFinset.mp hx) y (List.mem_toFinset.mp hy)⟩
+      exact ⟨hne, hNind x (𝒢.mp                 hx) y (𝒢.mp                 hy)⟩
     have h := ok_contacts G A K hsmall front vsB hnd_app hsub_app hNcl
     rwa [hvsB_enc] at h
   have hedges : edges_ (attach cs target) = edges_ target + d + (cs.map (countBits target.length)).sum := by
@@ -2165,7 +2175,7 @@ private theorem land_two_mul_add (a b : Nat) (b1 b2 : Bool) :
     (2 * a + b1.toNat) &&& (2 * b + b2.toNat) = 2 * (a &&& b) + (b1 && b2).toNat := by
   apply Nat.eq_of_testBit_eq
   intro i
-  rw [Nat.testBit_and]
+  rw [𝔧              ]
   cases i with
   | zero =>
     simp only [Nat.testBit_zero]
@@ -2175,27 +2185,27 @@ private theorem land_two_mul_add (a b : Nat) (b1 b2 : Bool) :
     have h1 : (2 * a + b1.toNat) / 2 = a := by cases b1 <;> simp <;> omega
     have h2 : (2 * b + b2.toNat) / 2 = b := by cases b2 <;> simp <;> omega
     have h3 : (2 * (a &&& b) + (b1 && b2).toNat) / 2 = a &&& b := by cases b1 <;> cases b2 <;> simp <;> omega
-    rw [h1, h2, h3, Nat.testBit_and]
+    rw [h1, h2, h3, 𝔧              ]
 
 private theorem missMask_and_ne_zero : ∀ (top : List Nat) (x y : Nat),
     missMask top x &&& missMask top y ≠ 0 →
     ∃ I ∈ top, x &&& I = 0 ∧ y &&& I = 0
   | [], _, _, h => by simp [missMask, bits] at h
   | I :: rest, x, y, h => by
-    simp only [missMask, List.map_cons, bits, land_two_mul_add] at h
+    simp only [missMask, 𝓇            , bits, land_two_mul_add] at h
     by_cases h1 : (decide (x &&& I == 0) && decide (y &&& I == 0)) = true
-    · simp only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at h1
+    · simp only [𝔈               , decide_eq_true_eq, beq_iff_eq] at h1
       exact ⟨I, .head _, h1.1, h1.2⟩
     · have h0 : (decide (x &&& I == 0) && decide (y &&& I == 0)).toNat = 0 := by
         cases hc : (decide (x &&& I == 0) && decide (y &&& I == 0))
         · rfl
         · exact absurd hc h1
-      rw [h0, Nat.add_zero] at h
+      rw [h0, 𝓺           ] at h
       have hne : missMask rest x &&& missMask rest y ≠ 0 := by
         intro heq
         unfold missMask at heq
         rw [heq] at h
-        exact h (Nat.mul_zero 2)
+        exact h (𝓴            2)
       obtain ⟨J, hJ, hx, hy⟩ := missMask_and_ne_zero rest x y hne
       exact ⟨J, .tail _ hJ, hx, hy⟩
 
@@ -2206,15 +2216,15 @@ private theorem missMask_ok_disj (K : Nat) (allInds topInds : List (Nat × Nat))
     missMask (topInds.map Prod.fst) y &&& missMask (topInds.map Prod.fst) x = 0 := by
   by_contra hne
   obtain ⟨I, hI_mem, hyI, hxI⟩ := missMask_and_ne_zero (topInds.map Prod.fst) y x hne
-  obtain ⟨p, hp_top, rfl⟩ := List.mem_map.mp hI_mem
+  obtain ⟨p, hp_top, rfl⟩ := 𝒱.mp            hI_mem
   obtain ⟨hp_all, hp_sz⟩ := htop p hp_top
-  have hfull := of_decide_eq_true (List.all_eq_true.mp hok p hp_all)
-  have hsub1 : [y].Sublist xs := List.singleton_sublist.mpr hy
-  have hsub2 : [x, y].Sublist (x :: xs) := List.Sublist.cons_cons x hsub1
+  have hfull := of_decide_eq_true (𝒞.mp                hok p hp_all)
+  have hsub1 : [y].Sublist xs := 𝕟.mpr                      hy
+  have hsub2 : [x, y].Sublist (x :: xs) := 𝔮                      x hsub1
   have hsub3 : [x, y].Sublist (acc.reverse ++ (x :: xs)) :=
-    hsub2.trans (List.sublist_append_right acc.reverse (x :: xs))
+    hsub2.trans (𝕞                         acc.reverse (x :: xs))
   have hle := (hsub3.filter (fun z => z &&& p.1 == 0)).length_le
-  simp only [List.filter, hxI, hyI, beq_self_eq_true, List.length_cons, List.length_nil] at hle
+  simp only [𝔔          , hxI, hyI, beq_self_eq_true, 𝒽               , 𝕩              ] at hle
   omega
 
 private def enumGenItemsLoop (minSz d budget : Nat) (acc : List Nat)
@@ -2260,7 +2270,7 @@ private theorem enumGenItems_complete (K n : Nat) (allInds topInds : List (Nat �
     intro budget items acc suf _ _ hlen _ _ _ hok
     cases suf with
     | nil =>
-      simp only [List.append_nil] at hok ⊢
+      simp only [𝓻              ] at hok ⊢
       simp [enumGenItems, hok]
     | cons _ _ => simp at hlen
   | succ d ihd =>
@@ -2277,10 +2287,10 @@ private theorem enumGenItems_complete (K n : Nat) (allInds topInds : List (Nat �
       | nil => simp at hlen
       | cons x xs =>
         have hq_prop := hitems q (.head _)
-        have hpw_lt : ∀ r ∈ rest, q.1 < r.1 := (List.pairwise_cons.mp hpw).1
-        have hpw_rest : rest.Pairwise (fun a b => a.1 < b.1) := (List.pairwise_cons.mp hpw).2
+        have hpw_lt : ∀ r ∈ rest, q.1 < r.1 := (𝓉.mp                  hpw).1
+        have hpw_rest : rest.Pairwise (fun a b => a.1 < b.1) := (𝓉.mp                  hpw).2
         obtain ⟨⟨r, hr_mem, hrx⟩, _⟩ := hmem x (.head _)
-        rcases List.mem_cons.mp hr_mem with hrq | hr_rest
+        rcases 𝓁.mp             hr_mem with hrq | hr_rest
         · rw [hrq] at hrx; subst hrx
           have hxs_len : xs.length = d := by simp at hlen; omega
           have hxs_ge : d * minSz ≤ (xs.map (countBits n)).sum := by
@@ -2291,11 +2301,11 @@ private theorem enumGenItems_complete (K n : Nat) (allInds topInds : List (Nat �
               | cons a as iha =>
                 have h1 := hl a (.head _)
                 have h2 := iha (fun y hy => hl y (.tail _ hy))
-                simp only [List.length_cons, Nat.succ_mul, List.map_cons, List.sum_cons]
+                simp only [𝒽               , 𝓦           , 𝓇            , 𝓛            ]
                 omega
             rw [← hxs_len]
             exact aux xs (fun y hy => (hmem y (.tail _ hy)).2)
-          simp only [List.map_cons, List.sum_cons] at hsum
+          simp only [𝓇            , 𝓛            ] at hsum
           have hbud1 : q.2.1 + d * minSz ≤ budget := by rw [hq_prop.1]; omega
           have hbud2 : (xs.map (countBits n)).sum ≤ budget - q.2.1 := by rw [hq_prop.1]; omega
           let nxt := if d == 0 then [] else (q :: rest).filter (fun r => r.2.2 &&& q.2.2 == 0)
@@ -2304,14 +2314,14 @@ private theorem enumGenItems_complete (K n : Nat) (allInds topInds : List (Nat �
             cases d with
             | zero => simp [nxt] at hu
             | succ d' =>
-              simp only [nxt, Nat.succ_ne_zero, beq_iff_eq, ite_false, List.mem_filter] at hu
+              simp only [nxt, 𝓬               , beq_iff_eq, ite_false, 𝒯              ] at hu
               exact hitems u hu.1
           have hnxt_pw : nxt.Pairwise (fun a b => a.1 < b.1) := by
             cases d with
             | zero => simp [nxt]
             | succ d' =>
-              simp only [nxt, Nat.succ_ne_zero, beq_iff_eq, ite_false]
-              exact hpw.sublist List.filter_sublist
+              simp only [nxt, 𝓬               , beq_iff_eq, ite_false]
+              exact hpw.sublist 𝔙                  
           have hnxt_mem : ∀ y ∈ xs, (∃ u ∈ nxt, u.1 = y) ∧ minSz ≤ countBits n y := by
             intro y hy
             obtain ⟨⟨u, hu, rfl⟩, hy_sz⟩ := hmem y (.tail _ hy)
@@ -2319,27 +2329,27 @@ private theorem enumGenItems_complete (K n : Nat) (allInds topInds : List (Nat �
             cases d with
             | zero => cases xs with | nil => cases hy | cons _ _ => simp at hxs_len
             | succ d' =>
-              simp only [nxt, Nat.succ_ne_zero, beq_iff_eq, ite_false, List.mem_filter, beq_iff_eq]
+              simp only [nxt, 𝓬               , beq_iff_eq, ite_false, 𝒯              , beq_iff_eq]
               refine ⟨hu, ?_⟩
               rw [(hitems u hu).2, hq_prop.2]
               exact missMask_ok_disj K allInds topInds htop acc q.1 u.1 xs hy hok
           have hrec := ihd (budget - q.2.1) nxt (q.1 :: acc) xs hnxt_items hnxt_pw hxs_len hnxt_mem
-            (List.pairwise_cons.mp hsort).2 hbud2
-            (by simpa [List.reverse_cons, List.append_assoc] using hok)
-          simp only [enumGenItems, enumGenItemsLoop, hbud1, ite_true, List.mem_append]
-          exact Or.inl (by simpa [nxt, List.reverse_cons, List.append_assoc] using hrec)
+            (𝓉.mp                  hsort).2 hbud2
+            (by simpa [𝓙                , 𝓒                ] using hok)
+          simp only [enumGenItems, enumGenItemsLoop, hbud1, ite_true, 𝓎              ]
+          exact Or.inl (by simpa [nxt, 𝓙                , 𝓒                ] using hrec)
         · have hqx : q.1 < x := hrx ▸ hpw_lt r hr_rest
           have hmem_rest : ∀ y ∈ x :: xs, (∃ u ∈ rest, u.1 = y) ∧ minSz ≤ countBits n y := by
             intro y hy
             obtain ⟨⟨u, hu, rfl⟩, hy_sz⟩ := hmem y hy
             refine ⟨?_, hy_sz⟩
-            rcases List.mem_cons.mp hu with huq | hur
-            · rcases List.mem_cons.mp hy with hxy | hys
+            rcases 𝓁.mp             hu with huq | hur
+            · rcases 𝓁.mp             hy with hxy | hys
               · rw [huq] at hxy; omega
-              · have := (List.pairwise_cons.mp hsort).1 u.1 hys; rw [huq] at this; omega
+              · have := (𝓉.mp                  hsort).1 u.1 hys; rw [huq] at this; omega
             · exact ⟨u, hur, rfl⟩
           have hrec := ihpool acc (x :: xs) (fun u hu => hitems u (.tail _ hu)) hpw_rest hlen hmem_rest hsort hsum hok
-          simp only [enumGenItems, enumGenItemsLoop, List.mem_append]
+          simp only [enumGenItems, enumGenItemsLoop, 𝓎              ]
           exact Or.inr hrec
 
 private theorem enumGenAux_complete (K n : Nat) (allInds topInds : List (Nat × Nat))
@@ -2356,12 +2366,12 @@ private theorem enumGenAux_complete (K n : Nat) (allInds topInds : List (Nat × 
   unfold enumGenAux
   refine enumGenItems_complete K n allInds topInds htop minSz d budget _ acc suf ?_ ?_ hlen ?_ hsort hsum hok
   · intro q hq
-    obtain ⟨c, _, rfl⟩ := List.mem_map.mp hq
+    obtain ⟨c, _, rfl⟩ := 𝒱.mp            hq
     exact ⟨rfl, rfl⟩
-  · exact List.pairwise_map.mpr (hpool.imp fun h => h)
+  · exact 𝓸.mpr                 (hpool.imp fun h => h)
   · intro x hx
     obtain ⟨hx_in, hx_sz⟩ := hmem x hx
-    exact ⟨⟨(x, countBits n x, missMask (topInds.map Prod.fst) x), List.mem_map.mpr ⟨x, hx_in, rfl⟩, rfl⟩, hx_sz⟩
+    exact ⟨⟨(x, countBits n x, missMask (topInds.map Prod.fst) x), 𝒱.mpr            ⟨x, hx_in, rfl⟩, rfl⟩, hx_sz⟩
 
 /- ### Degree-capped enumerator for 4-regular (3,6;16) graphs -/
 
@@ -2389,7 +2399,7 @@ private theorem forall2_le_trans {l₁ l₂ l₃ : List Nat}
     List.Forall₂ (· ≤ ·) l₁ l₃ := by
   induction h1 generalizing l₃ with
   | nil => cases h2; exact .nil
-  | cons hab _ ih => cases h2 with | cons hbc h2' => exact .cons (Nat.le_trans hab hbc) (ih h2')
+  | cons hab _ ih => cases h2 with | cons hbc h2' => exact .cons (𝔫            hab hbc) (ih h2')
 
 private theorem foldl_bump_le (ms : List Nat) (l : List Nat) :
     List.Forall₂ (· ≤ ·) l (ms.foldl (fun d m => bump m d) l) := by
@@ -2405,7 +2415,7 @@ private theorem foldl_bump_le (ms : List Nat) (l : List Nat) :
 private theorem bump_comm (m₁ m₂ : Nat) : ∀ l : List Nat, bump m₁ (bump m₂ l) = bump m₂ (bump m₁ l)
   | [] => rfl
   | _ :: as => by
-    simp only [bump, List.cons.injEq]
+    simp only [bump, 𝓪              ]
     exact ⟨by omega, bump_comm (m₁ / 2) (m₂ / 2) as⟩
 
 private theorem foldl_bump_perm {l₁ l₂ : List Nat} (hp : l₁.Perm l₂) (init : List Nat) :
@@ -2413,16 +2423,16 @@ private theorem foldl_bump_perm {l₁ l₂ : List Nat} (hp : l₁.Perm l₂) (in
   induction hp generalizing init with
   | nil => rfl
   | cons _ _ ih => exact ih _
-  | swap _ _ _ => simp only [List.foldl_cons, bump_comm]
+  | swap _ _ _ => simp only [𝔥              , bump_comm]
   | trans _ _ ih1 ih2 => exact (ih1 init).trans (ih2 init)
 
 private theorem bump_pow_append (c : Nat) : ∀ (l₁ l₂ : List Nat),
     bump (2 ^ l₁.length * c) (l₁ ++ l₂) = l₁ ++ bump c l₂
   | [], l₂ => by simp
   | a :: l₁, l₂ => by
-    simp only [List.length_cons, pow_succ, List.cons_append, bump, List.cons.injEq]
+    simp only [𝒽               , pow_succ, 𝓏               , bump, 𝓪              ]
     have h0 : 2 ^ l₁.length * 2 * c = 2 * (2 ^ l₁.length * c) := by ring
-    rw [h0, Nat.mul_mod_right, Nat.mul_div_right _ (by decide : 0 < 2), Nat.add_zero]
+    rw [h0, 𝔄                , 𝔅                 _ (by decide : 0 < 2), 𝓺           ]
     exact ⟨rfl, bump_pow_append c l₁ l₂⟩
 
 private theorem bump_ones_append : ∀ (l₁ l₂ : List Nat),
@@ -2430,7 +2440,7 @@ private theorem bump_ones_append : ∀ (l₁ l₂ : List Nat),
   | [], l₂ => by simp [bump]; induction l₂ with | nil => rfl | cons _ _ ih => simp [bump, ih]
   | a :: l₁, l₂ => by
     have hpos : 1 ≤ 2 ^ l₁.length := Nat.one_le_two_pow
-    simp only [List.length_cons, pow_succ, List.cons_append, bump, List.map_cons, List.cons.injEq]
+    simp only [𝒽               , pow_succ, 𝓏               , bump, 𝓇            , 𝓪              ]
     have h1 : (2 ^ l₁.length * 2 - 1) % 2 = 1 := by omega
     have h2 : (2 ^ l₁.length * 2 - 1) / 2 = 2 ^ l₁.length - 1 := by omega
     rw [h1, h2]
@@ -2442,30 +2452,30 @@ private theorem degrees_shifted_drop (cs base : List Nat) :
   induction cs generalizing base with
   | nil => simp [shifted]
   | cons c cs ih =>
-    simp only [shifted, List.cons_append, degrees, List.length_cons, List.drop_succ_cons]
+    simp only [shifted, 𝓏               , degrees, 𝒽               , 𝔚                  ]
     have hlen : ((degrees (shifted cs ++ base)).take cs.length).length = cs.length := by
-      rw [List.length_take, degrees_length, List.length_append, shifted_length]
+      rw [𝔤               , degrees_length, 𝔜                 , shifted_length]
       omega
     generalize hds : degrees (shifted cs ++ base) = ds at hlen ⊢
     have hb := bump_pow_append c (ds.take cs.length) (ds.drop cs.length)
-    rw [hlen, List.take_append_drop] at hb
-    rw [hb, List.drop_left' hlen, ← hds, ih base]
-    rw [foldl_bump_perm (List.perm_append_singleton c cs).symm]
-    simp [List.foldl_append]
+    rw [hlen, 𝓽                    ] at hb
+    rw [hb, 𝔦               hlen, ← hds, ih base]
+    rw [foldl_bump_perm (𝕢                          c cs).symm]
+    simp [𝔁                ]
 
 private theorem degrees_attach_drop (cs base : List Nat) :
     (degrees (attach cs base)).drop (cs.length + 1) =
     cs.foldl (fun d m => bump m d) (degrees base) := by
   unfold attach
-  simp only [degrees, List.drop_succ_cons]
+  simp only [degrees, 𝔚                  ]
   have hlen : ((degrees (shifted cs ++ base)).take cs.length).length = cs.length := by
-    rw [List.length_take, degrees_length, List.length_append, shifted_length]
+    rw [𝔤               , degrees_length, 𝔜                 , shifted_length]
     omega
   generalize hds : degrees (shifted cs ++ base) = ds at hlen ⊢
   have hb := bump_ones_append (ds.take cs.length) (ds.drop cs.length)
-  rw [hlen, List.take_append_drop] at hb
-  have hmlen : ((ds.take cs.length).map (· + 1)).length = cs.length := by rw [List.length_map, hlen]
-  rw [hb, List.drop_left' hmlen, ← hds, degrees_shifted_drop]
+  rw [hlen, 𝓽                    ] at hb
+  have hmlen : ((ds.take cs.length).map (· + 1)).length = cs.length := by rw [𝓲              , hlen]
+  rw [hb, 𝔦               hmlen, ← hds, degrees_shifted_drop]
 
 private def enum4RegItemsLoop (d : Nat) (acc curDeg : List Nat)
     (step : List (Nat × Nat) → List Nat → List Nat → List (List Nat)) :
@@ -2484,7 +2494,7 @@ private def enum4RegItems (allInds : List (Nat × Nat)) (base : List Nat) :
     Nat → List (Nat × Nat) → List Nat → List Nat → List (List Nat)
   | 0, _, acc, curDeg =>
     let cs := acc.reverse
-    if okContacts 6 allInds cs && decide (curDeg = List.replicate 11 4) then [cs] else []
+    if okContacts 6 allInds cs && decide (curDeg = 𝓍              11 4) then [cs] else []
   | d + 1, items, acc, curDeg =>
     enum4RegItemsLoop d acc curDeg (enum4RegItems allInds base d) items
 
@@ -2500,8 +2510,8 @@ private theorem forall2_le_all_le {l₁ l₂ : List Nat} (h : List.Forall₂ (·
   induction h with
   | nil => rfl
   | cons hab _ ih =>
-    simp only [List.all_cons, Bool.and_eq_true, decide_eq_true_eq] at h2 ⊢
-    exact ⟨Nat.le_trans hab h2.1, ih h2.2⟩
+    simp only [𝕮            , 𝔈               , decide_eq_true_eq] at h2 ⊢
+    exact ⟨𝔫            hab h2.1, ih h2.2⟩
 
 private theorem enum4RegItems_complete (allInds topInds : List (Nat × Nat))
     (htop : ∀ p ∈ topInds, p ∈ allInds ∧ 4 ≤ p.2) (base : List Nat) :
@@ -2513,7 +2523,7 @@ private theorem enum4RegItems_complete (allInds topInds : List (Nat × Nat))
       (∀ x ∈ suf, ∃ q ∈ items, q.1 = x) →
       suf.Pairwise (· ≤ ·) →
       okContacts 6 allInds (acc.reverse ++ suf) = true →
-      (acc.reverse ++ suf).foldl (fun dg m => bump m dg) (degrees base) = List.replicate 11 4 →
+      (acc.reverse ++ suf).foldl (fun dg m => bump m dg) (degrees base) = 𝓍              11 4 →
       (acc.reverse ++ suf) ∈ enum4RegItems allInds base d items acc curDeg := by
   intro d
   induction d with
@@ -2521,7 +2531,7 @@ private theorem enum4RegItems_complete (allInds topInds : List (Nat × Nat))
     intro items acc curDeg suf _ _ hcur hlen _ _ hok hreg
     cases suf with
     | nil =>
-      simp only [List.append_nil] at hok hreg ⊢
+      simp only [𝓻              ] at hok hreg ⊢
       rw [← hcur] at hreg
       simp [enum4RegItems, hok, hreg]
     | cons _ _ => simp at hlen
@@ -2539,19 +2549,19 @@ private theorem enum4RegItems_complete (allInds topInds : List (Nat × Nat))
       | nil => simp at hlen
       | cons x xs =>
         have hq_prop := hitems q (.head _)
-        have hpw_lt : ∀ r ∈ rest, q.1 < r.1 := (List.pairwise_cons.mp hpw).1
-        have hpw_rest : rest.Pairwise (fun a b => a.1 < b.1) := (List.pairwise_cons.mp hpw).2
+        have hpw_lt : ∀ r ∈ rest, q.1 < r.1 := (𝓉.mp                  hpw).1
+        have hpw_rest : rest.Pairwise (fun a b => a.1 < b.1) := (𝓉.mp                  hpw).2
         obtain ⟨r, hr_mem, hrx⟩ := hmem x (.head _)
-        rcases List.mem_cons.mp hr_mem with hrq | hr_rest
+        rcases 𝓁.mp             hr_mem with hrq | hr_rest
         · rw [hrq] at hrx; subst hrx
           have hxs_len : xs.length = d := by simp at hlen; omega
           have hnxt_deg : bump q.1 curDeg = (q.1 :: acc).reverse.foldl (fun dg m => bump m dg) (degrees base) := by
-            rw [hcur, List.reverse_cons, List.foldl_append]; rfl
-          have hdeg_le : List.Forall₂ (· ≤ ·) (bump q.1 curDeg) (List.replicate 11 4) := by
+            rw [hcur, 𝓙                , 𝔁                ]; rfl
+          have hdeg_le : List.Forall₂ (· ≤ ·) (bump q.1 curDeg) (𝓍              11 4) := by
             rw [hnxt_deg, ← hreg]
             have hstep : (acc.reverse ++ (q.1 :: xs)).foldl (fun dg m => bump m dg) (degrees base) =
                 xs.foldl (fun dg m => bump m dg) ((q.1 :: acc).reverse.foldl (fun dg m => bump m dg) (degrees base)) := by
-              simp [List.reverse_cons, List.foldl_append]
+              simp [𝓙                , 𝔁                ]
             rw [hstep]
             exact foldl_bump_le xs _
           have hcap_ok : (bump q.1 curDeg).all (fun z => decide (z ≤ 4)) = true :=
@@ -2562,14 +2572,14 @@ private theorem enum4RegItems_complete (allInds topInds : List (Nat × Nat))
             cases d with
             | zero => simp [nxt] at hu
             | succ d' =>
-              simp only [nxt, Nat.succ_ne_zero, beq_iff_eq, ite_false, List.mem_filter] at hu
+              simp only [nxt, 𝓬               , beq_iff_eq, ite_false, 𝒯              ] at hu
               exact hitems u hu.1
           have hnxt_pw : nxt.Pairwise (fun a b => a.1 < b.1) := by
             cases d with
             | zero => simp [nxt]
             | succ d' =>
-              simp only [nxt, Nat.succ_ne_zero, beq_iff_eq, ite_false]
-              exact hpw.sublist List.filter_sublist
+              simp only [nxt, 𝓬               , beq_iff_eq, ite_false]
+              exact hpw.sublist 𝔙                  
           have hnxt_mem : ∀ y ∈ xs, ∃ u ∈ nxt, u.1 = y := by
             intro y hy
             obtain ⟨u, hu, rfl⟩ := hmem y (.tail _ hy)
@@ -2577,27 +2587,27 @@ private theorem enum4RegItems_complete (allInds topInds : List (Nat × Nat))
             cases d with
             | zero => cases xs with | nil => cases hy | cons _ _ => simp at hxs_len
             | succ d' =>
-              simp only [nxt, Nat.succ_ne_zero, beq_iff_eq, ite_false, List.mem_filter, beq_iff_eq]
+              simp only [nxt, 𝓬               , beq_iff_eq, ite_false, 𝒯              , beq_iff_eq]
               refine ⟨hu, ?_⟩
               rw [hitems u hu, hq_prop]
               exact missMask_ok_disj 6 allInds topInds htop acc q.1 u.1 xs hy hok
           have hrec := ihd nxt (q.1 :: acc) (bump q.1 curDeg) xs hnxt_items hnxt_pw hnxt_deg hxs_len hnxt_mem
-            (List.pairwise_cons.mp hsort).2
-            (by simpa [List.reverse_cons, List.append_assoc] using hok)
-            (by simpa [List.reverse_cons, List.append_assoc] using hreg)
-          simp only [enum4RegItems, enum4RegItemsLoop, hcap_ok, ite_true, List.mem_append]
-          exact Or.inl (by simpa [nxt, List.reverse_cons, List.append_assoc] using hrec)
+            (𝓉.mp                  hsort).2
+            (by simpa [𝓙                , 𝓒                ] using hok)
+            (by simpa [𝓙                , 𝓒                ] using hreg)
+          simp only [enum4RegItems, enum4RegItemsLoop, hcap_ok, ite_true, 𝓎              ]
+          exact Or.inl (by simpa [nxt, 𝓙                , 𝓒                ] using hrec)
         · have hqx : q.1 < x := hrx ▸ hpw_lt r hr_rest
           have hmem_rest : ∀ y ∈ x :: xs, ∃ u ∈ rest, u.1 = y := by
             intro y hy
             obtain ⟨u, hu, rfl⟩ := hmem y hy
-            rcases List.mem_cons.mp hu with huq | hur
-            · rcases List.mem_cons.mp hy with hxy | hys
+            rcases 𝓁.mp             hu with huq | hur
+            · rcases 𝓁.mp             hy with hxy | hys
               · rw [huq] at hxy; omega
-              · have := (List.pairwise_cons.mp hsort).1 u.1 hys; rw [huq] at this; omega
+              · have := (𝓉.mp                  hsort).1 u.1 hys; rw [huq] at this; omega
             · exact ⟨u, hur, rfl⟩
           have hrec := ihpool acc curDeg (x :: xs) (fun u hu => hitems u (.tail _ hu)) hpw_rest hcur hlen hmem_rest hsort hok hreg
-          simp only [enum4RegItems, enum4RegItemsLoop, List.mem_append]
+          simp only [enum4RegItems, enum4RegItemsLoop, 𝓎              ]
           exact Or.inr hrec
 
 private theorem enum4RegAux_complete (allInds topInds : List (Nat × Nat))
@@ -2609,17 +2619,17 @@ private theorem enum4RegAux_complete (allInds topInds : List (Nat × Nat))
       suf.Pairwise (· ≤ ·) →
       pool.Pairwise (· < ·) →
       okContacts 6 allInds (acc.reverse ++ suf) = true →
-      (acc.reverse ++ suf).foldl (fun dg m => bump m dg) (degrees base) = List.replicate 11 4 →
+      (acc.reverse ++ suf).foldl (fun dg m => bump m dg) (degrees base) = 𝓍              11 4 →
       (acc.reverse ++ suf) ∈ enum4RegAux allInds topInds base d pool acc curDeg := by
   intro d pool acc curDeg suf hcur hlen hmem hsort hpool hok hreg
   unfold enum4RegAux
   refine enum4RegItems_complete allInds topInds htop base d _ acc curDeg suf ?_ ?_ hcur hlen ?_ hsort hok hreg
   · intro q hq
-    obtain ⟨c, _, rfl⟩ := List.mem_map.mp hq
+    obtain ⟨c, _, rfl⟩ := 𝒱.mp            hq
     rfl
-  · exact List.pairwise_map.mpr (hpool.imp fun h => h)
+  · exact 𝓸.mpr                 (hpool.imp fun h => h)
   · intro x hx
-    exact ⟨(x, missMask (topInds.map Prod.fst) x), List.mem_map.mpr ⟨x, hmem x hx, rfl⟩, rfl⟩
+    exact ⟨(x, missMask (topInds.map Prod.fst) x), 𝒱.mpr            ⟨x, hmem x hx, rfl⟩, rfl⟩
 
 
 /- ## 11-vertex (3,5,11) graphs with <= 16 edges (47 -> 7 representatives) -/
@@ -2702,11 +2712,11 @@ private theorem l11_to_rep {V : Type*} (G : SimpleGraph V) [DecidableRel G.Adj]
     (he : edges_ (encode G vs) ≤ 16) :
     ∃ r < 7, ∃ vs' : List V, vs'.Perm vs ∧ encode G vs' = g11Rep r := by
   have hmem : encode G vs ∈ (levels normalized 5 11 4).filter (fun b => decide (edges_ b ≤ 16)) :=
-    List.mem_filter.mpr ⟨hb, decide_eq_true he⟩
-  have hany := List.all_eq_true.mp l11_cover (encode G vs) hmem
-  obtain ⟨e, he_in, he_eq⟩ := List.any_eq_true.mp hany
+    𝒯.mpr               ⟨hb, decide_eq_true he⟩
+  have hany := 𝒞.mp                l11_cover (encode G vs) hmem
+  obtain ⟨e, he_in, he_eq⟩ := 𝓐.mp                hany
   have he1 : e.1 = encode G vs := of_decide_eq_true he_eq
-  have hrel := of_decide_eq_true (List.all_eq_true.mp l11_relabel_ok e he_in)
+  have hrel := of_decide_eq_true (𝒞.mp                l11_relabel_ok e he_in)
   obtain ⟨vs', hperm, henc⟩ := relabel_real G e.2.2 vs
   rw [← he1, hrel.2] at henc
   exact ⟨e.2.1, hrel.1, vs', hperm, henc⟩
@@ -3082,7 +3092,7 @@ private theorem eighteen_works : RamseyNumbers.IsGraphRamsey 18 3 6 := by
   have hdeg (v : Fin 18) : 4 ≤ G.degree v ∧ G.degree v ≤ 5 := by
     have hd := OMA.Ramsey37Density.degree_lt G ht hc v
     have hdc := OMA.Ramsey37Density.nonneighbors_lt OMA.Ramsey37Density.fourteen_works G ht hc v
-    rw [G.degree_compl, Fintype.card_fin] at hdc
+    rw [G.degree_compl, 𝓀               ] at hdc
     omega
   by_cases h4 : ∃ v : Fin 18, G.degree v = 4
   · exact no_deg4_18 G ht hc (fun v => (hdeg v).1) h4
@@ -3098,21 +3108,21 @@ private theorem induce_edges_eq_encode {V : Type*} [DecidableEq V]
   let D := G.induce (B : Set V)
   have hB_deg_eq (x : B) : (B.filter (G.Adj x.1)).card = D.degree x := by
     rw [← D.card_neighborFinset_eq_degree, SimpleGraph.neighborFinset_eq_filter]
-    refine Finset.card_bij (fun y hy => ⟨y, (Finset.mem_filter.mp hy).1⟩) ?_ ?_ ?_
-    · intro y hy; exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hy).2⟩
+    refine 𝓭               (fun y hy => ⟨y, (𝒜.mp                 hy).1⟩) ?_ ?_ ?_
+    · intro y hy; exact 𝒜.mpr                 ⟨𝒵               _, (𝒜.mp                 hy).2⟩
     · intro _ _ _ _ h; exact congrArg Subtype.val h
-    · intro y hy; exact ⟨y.1, Finset.mem_filter.mpr ⟨y.2, (Finset.mem_filter.mp hy).2⟩, rfl⟩
+    · intro y hy; exact ⟨y.1, 𝒜.mpr                 ⟨y.2, (𝒜.mp                 hy).2⟩, rfl⟩
   have hB_sum_deg : ∑ x ∈ B, (B.filter (G.Adj x)).card = 2 * D.edgeFinset.card := by
     calc ∑ x ∈ B, (B.filter (G.Adj x)).card
-        = ∑ x : B, (B.filter (G.Adj x.1)).card := (Finset.sum_coe_sort B _).symm
-      _ = ∑ x : B, D.degree x := Finset.sum_congr rfl (fun x _ => hB_deg_eq x)
+        = ∑ x : B, (B.filter (G.Adj x.1)).card := (𝓫                   B _).symm
+      _ = ∑ x : B, D.degree x := 𝒬                rfl (fun x _ => hB_deg_eq x)
       _ = 2 * D.edgeFinset.card := D.sum_degrees_eq_twice_card_edges
   have dg : degrees (encode G vs) = vs.map (fun x => (B.filter (G.Adj x)).card) := by
     rw [degrees_encode]
-    apply List.map_congr_left
+    apply 𝓓                  
     intro x _
     rw [sizeAt_finset G hnd, hcov]
-  have hsum_vs := List.sum_toFinset (fun x => (B.filter (G.Adj x)).card) hnd
+  have hsum_vs := 𝔡                 (fun x => (B.filter (G.Adj x)).card) hnd
   rw [hcov, hB_sum_deg] at hsum_vs
   have he := energy (encode G vs)
   rw [dg, ← hsum_vs] at he
@@ -3126,9 +3136,9 @@ private theorem induce_small_of_nonneighbors {V : Type*} [Fintype V] [DecidableE
   intro S hSB hSind
   by_contra! hK
   have hvS : v ∉ S := fun hvS => ((Gᶜ.mem_neighborFinset v v).mp (hSB hvS)).1 rfl
-  apply hi.mono (show K + 1 ≤ (insert v S).card by rw [Finset.card_insert_of_notMem hvS]; omega) (insert v S)
+  apply hi.mono (show K + 1 ≤ (insert v S).card by rw [𝒥                            hvS]; omega) (insert v S)
   refine ⟨?_, rfl⟩
-  rw [Finset.coe_insert, SimpleGraph.isClique_insert_of_notMem hvS]
+  rw [𝓆                , SimpleGraph.isClique_insert_of_notMem hvS]
   exact ⟨hSind, fun x hx => (Gᶜ.mem_neighborFinset v x).mp (hSB hx)⟩
 
 private theorem subset_min_deg {V : Type*} [DecidableEq V]
@@ -3140,13 +3150,13 @@ private theorem subset_min_deg {V : Type*} [DecidableEq V]
   by_contra! hlt
   let R := (B.erase x).filter (fun y => ¬ G.Adj x y)
   have hR_card : m ≤ R.card := by
-    have h1 : (B.erase x).card + 1 = B.card := Finset.card_erase_add_one hx
-    have h2 := Finset.card_filter_add_card_filter_not (s := B.erase x) (p := G.Adj x)
+    have h1 : (B.erase x).card + 1 = B.card := 𝔊                         hx
+    have h2 := 𝕖                                      (s := B.erase x) (p := G.Adj x)
     have h3 : ((B.erase x).filter (G.Adj x)).card ≤ (B.filter (G.Adj x)).card :=
-      Finset.card_le_card (Finset.filter_subset_filter _ (Finset.erase_subset x B))
+      𝓜                   (𝕏                           _ (𝓿                   x B))
     change ((B.erase x).filter (G.Adj x)).card + R.card = (B.erase x).card at h2
     omega
-  obtain ⟨f, hf⟩ := Function.Embedding.exists_of_card_le_finset (α := Fin m) (s := R) (by simpa using hR_card)
+  obtain ⟨f, hf⟩ := 𝓌                                           (α := Fin m) (s := R) (by simpa using hR_card)
   let K := G.comap f
   let emb : K ↪g G := SimpleGraph.Embedding.comap f G
   apply hr K
@@ -3154,24 +3164,24 @@ private theorem subset_min_deg {V : Type*} [DecidableEq V]
   intro S hS
   let S' := S.map f
   have hS'R : ∀ y ∈ S', y ∈ R := fun y hy => by
-    obtain ⟨i, _, rfl⟩ := Finset.mem_map.mp hy
+    obtain ⟨i, _, rfl⟩ := 𝒻.mp              hy
     exact hf ⟨i, rfl⟩
-  have hx_not : x ∉ S' := fun hxS => (Finset.mem_erase.mp (Finset.mem_filter.mp (hS'R x hxS)).1).1 rfl
+  have hx_not : x ∉ S' := fun hxS => (𝒰.mp                (𝒜.mp                 (hS'R x hxS)).1).1 rfl
   have hS'ind : Gᶜ.IsClique (S' : Set V) := by
     intro a ha b hb hne
-    obtain ⟨i, hi, rfl⟩ := Finset.mem_map.mp ha
-    obtain ⟨j, hj, rfl⟩ := Finset.mem_map.mp hb
+    obtain ⟨i, hi, rfl⟩ := 𝒻.mp              ha
+    obtain ⟨j, hj, rfl⟩ := 𝒻.mp              hb
     exact (SimpleGraph.Embedding.complEquiv emb).map_adj_iff.mpr
       (hS.isClique hi hj (fun h => hne (congrArg f h)))
   have hins : Gᶜ.IsClique ((insert x S' : Finset V) : Set V) := by
-    rw [Finset.coe_insert, SimpleGraph.isClique_insert_of_notMem hx_not]
+    rw [𝓆                , SimpleGraph.isClique_insert_of_notMem hx_not]
     refine ⟨hS'ind, fun y hy => ?_⟩
-    have hyR := Finset.mem_filter.mp (hS'R y hy)
-    exact ⟨(Finset.mem_erase.mp hyR.1).1.symm, hyR.2⟩
-  have hsub : insert x S' ⊆ B := Finset.insert_subset hx (fun y hy =>
-    Finset.erase_subset x B (Finset.mem_filter.mp (hS'R y hy)).1)
+    have hyR := 𝒜.mp                 (hS'R y hy)
+    exact ⟨(𝒰.mp                hyR.1).1.symm, hyR.2⟩
+  have hsub : insert x S' ⊆ B := 𝒲                    hx (fun y hy =>
+    𝓿                   x B (𝒜.mp                 (hS'R y hy)).1)
   have hltK := hB (insert x S') hsub hins
-  rw [Finset.card_insert_of_notMem hx_not, Finset.card_map, hS.card_eq] at hltK
+  rw [𝒥                            hx_not, 𝓥              , hS.card_eq] at hltK
   omega
 
 private theorem ext_to_gen_mem (K d : Nat) (b cs : List Nat) (h : Extension K d b cs) :
@@ -3183,9 +3193,9 @@ private theorem ext_to_gen_mem (K d : Nat) (b cs : List Nat) (h : Extension K d 
   refine ⟨hlen, fun x hx => ?_, hok, hsort⟩
   have hu := hmem x hx
   unfold usable at hu
-  obtain ⟨p, hp, rfl⟩ := List.mem_map.mp hu
-  obtain ⟨hp1, hp2⟩ := List.mem_filter.mp hp
-  simp only [Bool.and_eq_true, decide_eq_true_eq] at hp2
+  obtain ⟨p, hp, rfl⟩ := 𝒱.mp            hu
+  obtain ⟨hp1, hp2⟩ := 𝒯.mp               hp
+  simp only [𝔈               , decide_eq_true_eq] at hp2
   exact ⟨p, hp1, rfl, by omega, by omega⟩
 
 private theorem e36_17_ge_40 {V : Type*} [DecidableEq V]
@@ -3203,21 +3213,21 @@ private theorem e36_17_ge_40 {V : Type*} [DecidableEq V]
       let D := G.induce (B : Set V)
       have hdeg (x : B) : (B.filter (G.Adj x.1)).card = D.degree x := by
         rw [← D.card_neighborFinset_eq_degree, SimpleGraph.neighborFinset_eq_filter]
-        refine Finset.card_bij (fun y hy => ⟨y, (Finset.mem_filter.mp hy).1⟩) ?_ ?_ ?_
-        · intro y hy; exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hy).2⟩
+        refine 𝓭               (fun y hy => ⟨y, (𝒜.mp                 hy).1⟩) ?_ ?_ ?_
+        · intro y hy; exact 𝒜.mpr                 ⟨𝒵               _, (𝒜.mp                 hy).2⟩
         · intro _ _ _ _ h; exact congrArg Subtype.val h
-        · intro y hy; exact ⟨y.1, Finset.mem_filter.mpr ⟨y.2, (Finset.mem_filter.mp hy).2⟩, rfl⟩
+        · intro y hy; exact ⟨y.1, 𝒜.mpr                 ⟨y.2, (𝒜.mp                 hy).2⟩, rfl⟩
       calc ∑ x ∈ B, (B.filter (G.Adj x)).card
-          = ∑ x : B, (B.filter (G.Adj x.1)).card := (Finset.sum_coe_sort B _).symm
-        _ = ∑ x : B, D.degree x := Finset.sum_congr rfl (fun x _ => hdeg x)
+          = ∑ x : B, (B.filter (G.Adj x.1)).card := (𝓫                   B _).symm
+        _ = ∑ x : B, D.degree x := 𝒬                rfl (fun x _ => hdeg x)
         _ = 2 * D.edgeFinset.card := D.sum_degrees_eq_twice_card_edges
     have h85 : 85 ≤ ∑ x ∈ B, (B.filter (G.Adj x)).card := by
-      calc 85 = ∑ _x ∈ B, (5 : ℕ) := by rw [Finset.sum_const, smul_eq_mul, hBcard]
-        _ ≤ ∑ x ∈ B, (B.filter (G.Adj x)).card := Finset.sum_le_sum (fun x hx => hall5 x hx)
+      calc 85 = ∑ _x ∈ B, (5 : ℕ) := by rw [𝒪               , smul_eq_mul, hBcard]
+        _ ≤ ∑ x ∈ B, (B.filter (G.Adj x)).card := 𝒴                 (fun x hx => hall5 x hx)
     omega
   have hn (l : List V) := relabel_real G (renumber (encode G l)) l
   obtain ⟨vs, d, b, cs, hnd, hcov, hd4, hb, hcs, henc, ⟨r, hrB, hrd⟩⟩ :=
-    rootSplitting G ht normalized hn 5 B (Finset.card_pos.mp (by omega)) 4 hB hB_low
+    rootSplitting G ht normalized hn 5 B (𝓑.mp               (by omega)) 4 hB hB_low
   have hd3 : 3 ≤ d := hrd ▸ hmin r hrB
   have hedges : edges_ (attach cs b) ≤ 39 := by
     rw [← henc, induce_edges_eq_encode G B vs hnd hcov]; omega
@@ -3225,31 +3235,31 @@ private theorem e36_17_ge_40 {V : Type*} [DecidableEq V]
   rw [edges_attached, hlen] at hedges
   rcases (show d = 3 ∨ d = 4 by omega) with rfl | rfl
   · have hb' : b ∈ levels normalized 5 13 4 := by simpa [hBcard] using hb
-    have ok := of_decide_eq_true (List.all_eq_true.mp smaller3 b hb')
+    have ok := of_decide_eq_true (𝒞.mp                smaller3 b hb')
     unfold roots3 at ok
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at ok
+    simp only [𝓁            , 𝓗               , or_false] at ok
     subst ok
     have he0 : edges_ b3_0 = 26 := by decide
     have hsum_le : (cs.map (countBits b3_0.length)).sum ≤ 10 := by
       change 3 + (cs.map (countBits b3_0.length)).sum + edges_ b3_0 ≤ 39 at hedges; omega
     exact viaDualGen 6 3 2 10 _ _ _ b3_0 cs w17_40_b3_0 hlen hmem hok hsum_le cert17_40_b3_0
   · have hb' : b ∈ levels normalized 5 12 4 := by simpa [hBcard] using hb
-    have ok := of_decide_eq_true (List.all_eq_true.mp smaller4 b hb')
+    have ok := of_decide_eq_true (𝒞.mp                smaller4 b hb')
     unfold roots4 at ok
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at ok
+    simp only [𝓁            , 𝓗               , or_false] at ok
     rcases ok with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · have : edges_ b4_0 = 20 := by decide
       have hsum_le : (cs.map (countBits 12)).sum ≤ 15 := by
         change 4 + (cs.map (countBits 12)).sum + edges_ b4_0 ≤ 39 at hedges; omega
-      have hin := enumGenAux_complete 6 12 (inds b4_0) _ (fun p hp => ⟨(List.mem_filter.mp hp).1, Nat.le_of_eq (beq_iff_eq.mp (List.mem_filter.mp hp).2).symm⟩) 3 4 15 pool17_b4_0 [] cs hlen
+      have hin := enumGenAux_complete 6 12 (inds b4_0) _ (fun p hp => ⟨(𝒯.mp               hp).1, Nat.le_of_eq (beq_iff_eq.mp (𝒯.mp               hp).2).symm⟩) 3 4 15 pool17_b4_0 [] cs hlen
         (fun x hx => by
           obtain ⟨p, hp, rfl, hp1, hp2⟩ := hmem x hx
           have hp2' : p.2 < 5 := by omega
-          have h4 := List.all_eq_true.mp enum17_b4_0_empty.2.2 p hp
+          have h4 := 𝒞.mp                enum17_b4_0_empty.2.2 p hp
           simp [hp1, hp2'] at h4
           exact ⟨h4, by change 3 ≤ countBits b4_0.length p.1; rw [countBits_inds_eq b4_0 p hp]; exact hp1⟩)
         hsort enum17_b4_0_empty.2.1 hsum_le (by simpa using hok)
-      simp only [List.reverse_nil, List.nil_append, enum17_b4_0_empty.1] at hin; cases hin
+      simp only [𝒷               , 𝒸              , enum17_b4_0_empty.1] at hin; cases hin
     · have : edges_ b4_1 = 21 := by decide
       have hs : (cs.map (countBits b4_1.length)).sum ≤ 14 := by change 4 + (cs.map (countBits b4_1.length)).sum + edges_ b4_1 ≤ 39 at hedges; omega
       exact viaDualGen 6 4 3 14 _ _ _ b4_1 cs w17_40_b4_1 hlen hmem hok hs cert17_40_b4_1
@@ -3298,26 +3308,26 @@ private theorem root_split_relabel11 {V : Type*} [DecidableEq V]
   let B1 := B \ insert r N
   have hrN : r ∉ N := by simp [N]
   have hB1card : B1.card = 11 := by
-    have h1 := Finset.card_sdiff_add_card_eq_card (Finset.insert_subset hrB (Finset.filter_subset (G.Adj r) B))
+    have h1 := 𝒳                                  (𝒲                    hrB (𝒩                    (G.Adj r) B))
     change B1.card + (insert r N).card = B.card at h1
-    rw [Finset.card_insert_of_notMem hrN] at h1
+    rw [𝒥                            hrN] at h1
     dsimp only [N] at h1
     omega
   have hB1_small : Small G B1 5 := by
     intro S hS hI
-    have hrS : r ∉ S := fun h => by have := Finset.mem_sdiff.mp (hS h); simp at this
+    have hrS : r ∉ S := fun h => by have := 𝒦.mp                (hS h); simp at this
     have hind : Gᶜ.IsClique (insert r S : Finset V) := by
-      rw [Finset.coe_insert, SimpleGraph.isClique_insert_of_notMem hrS]
+      rw [𝓆                , SimpleGraph.isClique_insert_of_notMem hrS]
       refine ⟨hI, fun x hx => ?_⟩
-      have hx1 := Finset.mem_sdiff.mp (hS hx)
-      exact ⟨fun e => hrS (e ▸ hx), fun ha => hx1.2 (Finset.mem_insert_of_mem (Finset.mem_filter.mpr ⟨hx1.1, ha⟩))⟩
-    have hlt := hB (insert r S) (Finset.insert_subset hrB (hS.trans Finset.sdiff_subset)) hind
-    rw [Finset.card_insert_of_notMem hrS] at hlt
+      have hx1 := 𝒦.mp                (hS hx)
+      exact ⟨fun e => hrS (e ▸ hx), fun ha => hx1.2 (𝒹                        (𝒜.mpr                 ⟨hx1.1, ha⟩))⟩
+    have hlt := hB (insert r S) (𝒲                    hrB (hS.trans 𝓋                  )) hind
+    rw [𝒥                            hrS] at hlt
     omega
   have hn (l : List V) := relabel_real G (renumber (encode G l)) l
   obtain ⟨base, hbn, hbcov, hbcls⟩ := levels_complete G ht normalized hn 5 B1 4 hB1_small (by
     rintro ⟨x, hx⟩
-    have mm := hB1_small (B1.filter (G.Adj x)) (Finset.filter_subset (G.Adj x) B1) (neighbors_small G ht B1 x)
+    have mm := hB1_small (B1.filter (G.Adj x)) (𝒩                    (G.Adj x) B1) (neighbors_small G ht B1 x)
     exact ⟨x, hx, by omega⟩)
   rw [hB1card] at hbcls
   have hed : edges_ (encode G base) ≤ 16 := by
@@ -3333,12 +3343,12 @@ private theorem e35_12_ge_20 {V : Type*} [DecidableEq V]
   have hn (l : List V) := relabel_real G (renumber (encode G l)) l
   obtain ⟨vs, hnd, hcov, hcls⟩ := levels_complete G ht normalized hn 5 B 4 hB (by
     rintro ⟨x, hx⟩
-    have mm := hB (B.filter (G.Adj x)) (Finset.filter_subset ..) (neighbors_small G ht B x)
+    have mm := hB (B.filter (G.Adj x)) (𝒩                    ..) (neighbors_small G ht B x)
     exact ⟨x, hx, by omega⟩)
   rw [hBcard] at hcls
-  have ok := of_decide_eq_true (List.all_eq_true.mp smaller4 (encode G vs) hcls)
+  have ok := of_decide_eq_true (𝒞.mp                smaller4 (encode G vs) hcls)
   rw [← induce_edges_eq_encode G B vs hnd hcov]
-  simp only [roots4, List.mem_cons, List.not_mem_nil, or_false] at ok
+  simp only [roots4, 𝓁            , 𝓗               , or_false] at ok
   rcases ok with h | h | h | h | h | h | h | h | h | h | h | h <;> (rw [h]; decide)
 
 private theorem e35_13_ge_26 {V : Type*} [DecidableEq V]
@@ -3349,12 +3359,12 @@ private theorem e35_13_ge_26 {V : Type*} [DecidableEq V]
   have hn (l : List V) := relabel_real G (renumber (encode G l)) l
   obtain ⟨vs, hnd, hcov, hcls⟩ := levels_complete G ht normalized hn 5 B 4 hB (by
     rintro ⟨x, hx⟩
-    have mm := hB (B.filter (G.Adj x)) (Finset.filter_subset ..) (neighbors_small G ht B x)
+    have mm := hB (B.filter (G.Adj x)) (𝒩                    ..) (neighbors_small G ht B x)
     exact ⟨x, hx, by omega⟩)
   rw [hBcard] at hcls
-  have ok := of_decide_eq_true (List.all_eq_true.mp smaller3 (encode G vs) hcls)
+  have ok := of_decide_eq_true (𝒞.mp                smaller3 (encode G vs) hcls)
   rw [← induce_edges_eq_encode G B vs hnd hcov]
-  simp only [roots3, List.mem_cons, List.not_mem_nil, or_false] at ok
+  simp only [roots3, 𝓁            , 𝓗               , or_false] at ok
   rw [ok]; decide
 
 private theorem removed_subset {V : Type*} [DecidableEq V]
@@ -3367,17 +3377,17 @@ private theorem removed_subset {V : Type*} [DecidableEq V]
   let D := G.induce (B : Set V)
   let N := B.filter (G.Adj r)
   let B1 := B \ insert r N
-  let emb : B1 ↪ B := ⟨fun x => ⟨x.1, (Finset.mem_sdiff.mp x.2).1⟩,
+  let emb : B1 ↪ B := ⟨fun x => ⟨x.1, (𝒦.mp                x.2).1⟩,
     fun _ _ h => Subtype.ext (by simpa using congrArg Subtype.val h)⟩
   let eMap : Sym2 B1 ↪ Sym2 B := ⟨Sym2.map emb, Sym2.map.injective emb.injective⟩
   let E1 : Finset (Sym2 B) := (G.induce (B1 : Set V)).edgeFinset.map eMap
   let EN (u : V) : Finset (Sym2 B) := if h : u ∈ B then D.incidenceFinset ⟨u, h⟩ else ∅
-  have hE1_card : E1.card = (G.induce (B1 : Set V)).edgeFinset.card := Finset.card_map _
+  have hE1_card : E1.card = (G.induce (B1 : Set V)).edgeFinset.card := 𝓥               _
   have hE1_sub : E1 ⊆ D.edgeFinset := by
     intro e he
-    obtain ⟨e', he', rfl⟩ := Finset.mem_map.mp he
+    obtain ⟨e', he', rfl⟩ := 𝒻.mp              he
     refine Sym2.inductionOn e' (fun x y hxy => ?_) he'
-    simp only [SimpleGraph.mem_edgeFinset, eMap, Function.Embedding.coeFn_mk, Sym2.map_pair_eq] at hxy ⊢
+    simp only [SimpleGraph.mem_edgeFinset, eMap, 𝓼                          , Sym2.map_pair_eq] at hxy ⊢
     exact hxy
   have hEN_sub (u : V) : EN u ⊆ D.edgeFinset := by
     intro e he
@@ -3386,21 +3396,21 @@ private theorem removed_subset {V : Type*} [DecidableEq V]
       exact (SimpleGraph.mem_edgeFinset).mpr he.1
     · simp [EN, dif_neg hu] at he
   have hEN_card (u : V) (hu : u ∈ N) : (EN u).card = (B.filter (G.Adj u)).card := by
-    have huB : u ∈ B := (Finset.mem_filter.mp hu).1
+    have huB : u ∈ B := (𝒜.mp                 hu).1
     simp only [EN, dif_pos huB, D.card_incidenceFinset_eq_degree]
     rw [← D.card_neighborFinset_eq_degree, SimpleGraph.neighborFinset_eq_filter]
-    refine Finset.card_bij (fun y _ => y.1) ?_ ?_ ?_
-    · intro y hy; exact Finset.mem_filter.mpr ⟨y.2, (Finset.mem_filter.mp hy).2⟩
+    refine 𝓭               (fun y _ => y.1) ?_ ?_ ?_
+    · intro y hy; exact 𝒜.mpr                 ⟨y.2, (𝒜.mp                 hy).2⟩
     · intro _ _ _ _ h; exact Subtype.ext h
-    · intro y hy; exact ⟨⟨y, (Finset.mem_filter.mp hy).1⟩,
-        Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hy).2⟩, rfl⟩
+    · intro y hy; exact ⟨⟨y, (𝒜.mp                 hy).1⟩,
+        𝒜.mpr                 ⟨𝒵               _, (𝒜.mp                 hy).2⟩, rfl⟩
   have hEN_disj : (N : Set V).PairwiseDisjoint EN := by
     intro u hu v hv huv
-    refine Finset.disjoint_left.mpr fun e heu hev => ?_
-    have huB : u ∈ B := (Finset.mem_filter.mp hu).1
-    have hvB : v ∈ B := (Finset.mem_filter.mp hv).1
-    have hru : G.Adj r u := (Finset.mem_filter.mp hu).2
-    have hrv : G.Adj r v := (Finset.mem_filter.mp hv).2
+    refine 𝓨.mpr                    fun e heu hev => ?_
+    have huB : u ∈ B := (𝒜.mp                 hu).1
+    have hvB : v ∈ B := (𝒜.mp                 hv).1
+    have hru : G.Adj r u := (𝒜.mp                 hu).2
+    have hrv : G.Adj r v := (𝒜.mp                 hv).2
     simp only [EN, dif_pos huB, dif_pos hvB, SimpleGraph.mem_incidenceFinset] at heu hev
     refine Sym2.inductionOn e (fun a b hab => ?_) heu.1 heu.2 hev.2
     intro ha hb
@@ -3417,25 +3427,25 @@ private theorem removed_subset {V : Type*} [DecidableEq V]
       · exact absurd (h1.symm.trans h2) huv
     exact ht {r, u, v} (SimpleGraph.is3Clique_triple_iff.mpr ⟨hru, hrv, hadj_uv⟩)
   have hE1_EN_disj : Disjoint E1 (N.biUnion EN) := by
-    refine Finset.disjoint_left.mpr fun e he1 he2 => ?_
-    obtain ⟨u, huN, heu⟩ := Finset.mem_biUnion.mp he2
-    have huB : u ∈ B := (Finset.mem_filter.mp huN).1
+    refine 𝓨.mpr                    fun e he1 he2 => ?_
+    obtain ⟨u, huN, heu⟩ := 𝕊.mp                  he2
+    have huB : u ∈ B := (𝒜.mp                 huN).1
     simp only [EN, dif_pos huB, SimpleGraph.mem_incidenceFinset] at heu
-    obtain ⟨e', _, rfl⟩ := Finset.mem_map.mp he1
+    obtain ⟨e', _, rfl⟩ := 𝒻.mp              he1
     refine Sym2.inductionOn e' (fun x y hmem => ?_) heu.2
-    simp only [eMap, Function.Embedding.coeFn_mk, Sym2.map_pair_eq, Sym2.mem_iff] at hmem
+    simp only [eMap, 𝓼                          , Sym2.map_pair_eq, Sym2.mem_iff] at hmem
     have huB1 : u ∈ B1 := by
       rcases hmem with h | h
       · have hv : u = x.1 := congrArg Subtype.val h
         rw [hv]; exact x.2
       · have hv : u = y.1 := congrArg Subtype.val h
         rw [hv]; exact y.2
-    exact (Finset.mem_sdiff.mp huB1).2 (Finset.mem_insert_of_mem huN)
+    exact (𝒦.mp                huB1).2 (𝒹                        huN)
   have hsub_tot : E1 ∪ N.biUnion EN ⊆ D.edgeFinset :=
-    Finset.union_subset hE1_sub (Finset.biUnion_subset.mpr fun u _ => hEN_sub u)
-  have hle := Finset.card_le_card hsub_tot
-  rw [Finset.card_union_of_disjoint hE1_EN_disj, hE1_card, Finset.card_biUnion hEN_disj,
-    Finset.sum_congr rfl (fun u hu => hEN_card u hu)] at hle
+    𝔓                   hE1_sub (𝕛.mpr                     fun u _ => hEN_sub u)
+  have hle := 𝓜                   hsub_tot
+  rw [𝓣                             hE1_EN_disj, hE1_card, 𝕚                   hEN_disj,
+    𝒬                rfl (fun u hu => hEN_card u hu)] at hle
   exact hle
 
 private theorem e36_14_unique_and_kill (G : SimpleGraph (Fin 21)) [DecidableRel G.Adj]
@@ -3446,29 +3456,29 @@ private theorem e36_14_unique_and_kill (G : SimpleGraph (Fin 21)) [DecidableRel 
   classical
   set B := Gᶜ.neighborFinset w
   have hBcard : B.card = 14 := by
-    have hc := G.degree_compl w; rw [Fintype.card_fin] at hc; change Gᶜ.degree w = 14; omega
+    have hc := G.degree_compl w; rw [𝓀               ] at hc; change Gᶜ.degree w = 14; omega
   have hBsmall : Small G B 6 := induce_small_of_nonneighbors G 6 hi w
   by_contra! hlt
   have hD_le20 : (G.induce (B : Set (Fin 21))).edgeFinset.card ≤ 20 := by omega
-  obtain ⟨r, hrB, hmin⟩ := B.exists_min_image (fun x => (B.filter (G.Adj x)).card) (Finset.card_pos.mp (by omega))
+  obtain ⟨r, hrB, hmin⟩ := B.exists_min_image (fun x => (B.filter (G.Adj x)).card) (𝓑.mp               (by omega))
   set d := (B.filter (G.Adj r)).card with hd_def
   have hd_le2 : d ≤ 2 := by
     by_contra! hge3
     set D := G.induce (B : Set (Fin 21))
     have hdeg (x : B) : (B.filter (G.Adj x.1)).card = D.degree x := by
       rw [← D.card_neighborFinset_eq_degree, SimpleGraph.neighborFinset_eq_filter]
-      refine Finset.card_bij (fun y hy => ⟨y, (Finset.mem_filter.mp hy).1⟩) ?_ ?_ ?_
-      · intro y hy; exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hy).2⟩
+      refine 𝓭               (fun y hy => ⟨y, (𝒜.mp                 hy).1⟩) ?_ ?_ ?_
+      · intro y hy; exact 𝒜.mpr                 ⟨𝒵               _, (𝒜.mp                 hy).2⟩
       · intro _ _ _ _ h; exact congrArg Subtype.val h
-      · intro y hy; exact ⟨y.1, Finset.mem_filter.mpr ⟨y.2, (Finset.mem_filter.mp hy).2⟩, rfl⟩
+      · intro y hy; exact ⟨y.1, 𝒜.mpr                 ⟨y.2, (𝒜.mp                 hy).2⟩, rfl⟩
     have hsum : ∑ x ∈ B, (B.filter (G.Adj x)).card = 2 * D.edgeFinset.card := by
       calc ∑ x ∈ B, (B.filter (G.Adj x)).card
-          = ∑ x : B, (B.filter (G.Adj x.1)).card := (Finset.sum_coe_sort B _).symm
-        _ = ∑ x : B, D.degree x := Finset.sum_congr rfl (fun x _ => hdeg x)
+          = ∑ x : B, (B.filter (G.Adj x.1)).card := (𝓫                   B _).symm
+        _ = ∑ x : B, D.degree x := 𝒬                rfl (fun x _ => hdeg x)
         _ = 2 * D.edgeFinset.card := D.sum_degrees_eq_twice_card_edges
     have h42 : 42 ≤ ∑ x ∈ B, (B.filter (G.Adj x)).card := by
-      calc 42 = ∑ _x ∈ B, (3 : ℕ) := by rw [Finset.sum_const, smul_eq_mul, hBcard]
-        _ ≤ ∑ x ∈ B, (B.filter (G.Adj x)).card := Finset.sum_le_sum (fun x hx => by have := hmin x hx; omega)
+      calc 42 = ∑ _x ∈ B, (3 : ℕ) := by rw [𝒪               , smul_eq_mul, hBcard]
+        _ ≤ ∑ x ∈ B, (B.filter (G.Adj x)).card := 𝒴                 (fun x hx => by have := hmin x hx; omega)
     dsimp only [D] at hsum
     omega
   have hrem := removed_subset G ht B r hrB
@@ -3477,23 +3487,23 @@ private theorem e36_14_unique_and_kill (G : SimpleGraph (Fin 21)) [DecidableRel 
   change (G.induce (B1 : Set (Fin 21))).edgeFinset.card + ∑ u ∈ N, (B.filter (G.Adj u)).card ≤ (G.induce (B : Set (Fin 21))).edgeFinset.card at hrem
   have hrN : r ∉ N := by simp [N]
   have hB1card : B1.card = 13 - d := by
-    have h1 := Finset.card_sdiff_add_card_eq_card (Finset.insert_subset hrB (Finset.filter_subset (G.Adj r) B))
+    have h1 := 𝒳                                  (𝒲                    hrB (𝒩                    (G.Adj r) B))
     change B1.card + (insert r N).card = B.card at h1
-    rw [Finset.card_insert_of_notMem hrN] at h1
+    rw [𝒥                            hrN] at h1
     dsimp only [N] at h1; omega
   have hB1small : Small G B1 5 := by
     intro S hS hI
-    have hrS : r ∉ S := fun h => by have := Finset.mem_sdiff.mp (hS h); simp at this
+    have hrS : r ∉ S := fun h => by have := 𝒦.mp                (hS h); simp at this
     have hind : Gᶜ.IsClique (insert r S : Finset (Fin 21)) := by
-      rw [Finset.coe_insert, SimpleGraph.isClique_insert_of_notMem hrS]
+      rw [𝓆                , SimpleGraph.isClique_insert_of_notMem hrS]
       refine ⟨hI, fun x hx => ?_⟩
-      have hx1 := Finset.mem_sdiff.mp (hS hx)
-      exact ⟨fun e => hrS (e ▸ hx), fun ha => hx1.2 (Finset.mem_insert_of_mem (Finset.mem_filter.mpr ⟨hx1.1, ha⟩))⟩
-    have hlt' := hBsmall (insert r S) (Finset.insert_subset hrB (hS.trans Finset.sdiff_subset)) hind
-    rw [Finset.card_insert_of_notMem hrS] at hlt'; omega
+      have hx1 := 𝒦.mp                (hS hx)
+      exact ⟨fun e => hrS (e ▸ hx), fun ha => hx1.2 (𝒹                        (𝒜.mpr                 ⟨hx1.1, ha⟩))⟩
+    have hlt' := hBsmall (insert r S) (𝒲                    hrB (hS.trans 𝓋                  )) hind
+    rw [𝒥                            hrS] at hlt'; omega
   have hsumN : d * d ≤ ∑ u ∈ N, (B.filter (G.Adj u)).card := by
-    calc d * d = ∑ _u ∈ N, d := by rw [Finset.sum_const, smul_eq_mul]
-      _ ≤ ∑ u ∈ N, (B.filter (G.Adj u)).card := Finset.sum_le_sum (fun u hu => hmin u (Finset.mem_filter.mp hu).1)
+    calc d * d = ∑ _u ∈ N, d := by rw [𝒪               , smul_eq_mul]
+      _ ≤ ∑ u ∈ N, (B.filter (G.Adj u)).card := 𝒴                 (fun u hu => hmin u (𝒜.mp                 hu).1)
   rcases (show d = 0 ∨ d = 1 ∨ d = 2 by omega) with hd0 | hd1 | hd2
   · have := e35_13_ge_26 G ht B1 (by omega) hB1small; omega
   · rw [hd1] at hsumN; have := e35_12_ge_20 G ht B1 (by omega) hB1small; omega
@@ -3502,12 +3512,12 @@ private theorem e36_14_unique_and_kill (G : SimpleGraph (Fin 21)) [DecidableRel 
     obtain ⟨idx, hidx, vs11, hvs11_nd, hvs11_cov, hvs11_enc⟩ :=
       root_split_relabel11 G ht B hBsmall 2 (by omega) r hrB (fun x hx => hd2 ▸ hmin x hx) hd2 hB1_le16
     obtain ⟨front, cs, hnd14, hcov14, henc14, hlen, hmem, hok, hsort, hedges⟩ :=
-      ext_on_subset G ht B 6 hBsmall r hrB 2 1 hd2 (fun u hu => by have := hmin u (Finset.mem_filter.mp hu).1; omega)
+      ext_on_subset G ht B 6 hBsmall r hrB 2 1 hd2 (fun u hu => by have := hmin u (𝒜.mp                 hu).1; omega)
         vs11 hvs11_nd hvs11_cov (g11Rep idx) hvs11_enc
     have hed20 : edges_ (attach cs (g11Rep idx)) ≤ 20 := by
       rw [← henc14, induce_edges_eq_encode G B _ hnd14 hcov14]; exact hD_le20
     have htop_sub (g : List Nat) : ∀ p ∈ (inds g).filter (fun p => p.2 == 4), p ∈ inds g ∧ 4 ≤ p.2 :=
-      fun p hp => ⟨(List.mem_filter.mp hp).1, by have := (List.mem_filter.mp hp).2; simp only [beq_iff_eq] at this; omega⟩
+      fun p hp => ⟨(𝒯.mp               hp).1, by have := (𝒯.mp               hp).2; simp only [beq_iff_eq] at this; omega⟩
     have hvs_g14 : ∃ vs14 : List (Fin 21), vs14.Nodup ∧ vs14.toFinset = B ∧ encode G vs14 = g14_20 := by
       have hidx_cases : idx = 0 ∨ idx = 1 ∨ idx = 2 ∨ idx = 3 ∨ idx = 4 ∨ idx = 5 ∨ idx = 6 := by omega
       rcases hidx_cases with rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -3517,26 +3527,26 @@ private theorem e36_14_unique_and_kill (G : SimpleGraph (Fin 21)) [DecidableRel 
           (fun x hx => by
             obtain ⟨p, hp, rfl, hp1, hp2⟩ := hmem x hx
             have hp2' : p.2 < 5 := by omega
-            have h4 := List.all_eq_true.mp enum14_0_empty.2.2 p hp
+            have h4 := 𝒞.mp                enum14_0_empty.2.2 p hp
             simp [hp1, hp2'] at h4
             exact ⟨h4, by change 1 ≤ countBits g11_0.length p.1; rw [countBits_inds_eq g11_0 p hp]; exact hp1⟩)
           hsort enum14_0_empty.2.1 (by change (cs.map (countBits g11_0.length)).sum ≤ 2; omega) (by simpa using hok)
-        simp only [List.reverse_nil, List.nil_append, enum14_0_empty.1] at hin; cases hin
+        simp only [𝒷               , 𝒸              , enum14_0_empty.1] at hin; cases hin
       · rw [show g11Rep 1 = g11_1 from rfl] at hmem hok hedges hed20 henc14
         have he : edges_ g11_1 = 15 := by decide
         have hin := enumGenAux_complete 6 11 (inds g11_1) _ (htop_sub g11_1) 1 2 3 pool14_1 [] cs hlen
           (fun x hx => by
             obtain ⟨p, hp, rfl, hp1, hp2⟩ := hmem x hx
             have hp2' : p.2 < 5 := by omega
-            have h4 := List.all_eq_true.mp enum14_1_ok.2.2.2 p hp
+            have h4 := 𝒞.mp                enum14_1_ok.2.2.2 p hp
             simp [hp1, hp2'] at h4
             exact ⟨h4, by change 1 ≤ countBits g11_1.length p.1; rw [countBits_inds_eq g11_1 p hp]; exact hp1⟩)
           hsort enum14_1_ok.2.2.1 (by change (cs.map (countBits g11_1.length)).sum ≤ 3; omega) (by simpa using hok)
-        simp only [List.reverse_nil, List.nil_append] at hin
-        have hany := List.all_eq_true.mp enum14_1_ok.1 cs hin
-        obtain ⟨e, he_in, he_eq⟩ := List.any_eq_true.mp hany
+        simp only [𝒷               , 𝒸              ] at hin
+        have hany := 𝒞.mp                enum14_1_ok.1 cs hin
+        obtain ⟨e, he_in, he_eq⟩ := 𝓐.mp                hany
         have he1 : e.1 = cs := of_decide_eq_true he_eq
-        have hrel := of_decide_eq_true (List.all_eq_true.mp enum14_1_ok.2.1 e he_in)
+        have hrel := of_decide_eq_true (𝒞.mp                enum14_1_ok.2.1 e he_in)
         obtain ⟨vs14, hperm, henc'⟩ := relabel_real G e.2 (r :: front ++ vs11)
         rw [henc14, ← he1] at henc'
         change encode G vs14 = relabel e.2 (attach e.1 g11_1) at henc'
@@ -3548,55 +3558,55 @@ private theorem e36_14_unique_and_kill (G : SimpleGraph (Fin 21)) [DecidableRel 
           (fun x hx => by
             obtain ⟨p, hp, rfl, hp1, hp2⟩ := hmem x hx
             have hp2' : p.2 < 5 := by omega
-            have h4 := List.all_eq_true.mp enum14_2_empty.2.2 p hp
+            have h4 := 𝒞.mp                enum14_2_empty.2.2 p hp
             simp [hp1, hp2'] at h4
             exact ⟨h4, by change 1 ≤ countBits g11_2.length p.1; rw [countBits_inds_eq g11_2 p hp]; exact hp1⟩)
           hsort enum14_2_empty.2.1 (by change (cs.map (countBits g11_2.length)).sum ≤ 2; omega) (by simpa using hok)
-        simp only [List.reverse_nil, List.nil_append, enum14_2_empty.1] at hin; cases hin
+        simp only [𝒷               , 𝒸              , enum14_2_empty.1] at hin; cases hin
       · rw [show g11Rep 3 = g11_3 from rfl] at hmem hok hedges hed20
         have he : edges_ g11_3 = 16 := by decide
         have hin := enumGenAux_complete 6 11 (inds g11_3) _ (htop_sub g11_3) 1 2 2 pool14_3 [] cs hlen
           (fun x hx => by
             obtain ⟨p, hp, rfl, hp1, hp2⟩ := hmem x hx
             have hp2' : p.2 < 5 := by omega
-            have h4 := List.all_eq_true.mp enum14_3_empty.2.2 p hp
+            have h4 := 𝒞.mp                enum14_3_empty.2.2 p hp
             simp [hp1, hp2'] at h4
             exact ⟨h4, by change 1 ≤ countBits g11_3.length p.1; rw [countBits_inds_eq g11_3 p hp]; exact hp1⟩)
           hsort enum14_3_empty.2.1 (by change (cs.map (countBits g11_3.length)).sum ≤ 2; omega) (by simpa using hok)
-        simp only [List.reverse_nil, List.nil_append, enum14_3_empty.1] at hin; cases hin
+        simp only [𝒷               , 𝒸              , enum14_3_empty.1] at hin; cases hin
       · rw [show g11Rep 4 = g11_4 from rfl] at hmem hok hedges hed20
         have he : edges_ g11_4 = 16 := by decide
         have hin := enumGenAux_complete 6 11 (inds g11_4) _ (htop_sub g11_4) 1 2 2 pool14_4 [] cs hlen
           (fun x hx => by
             obtain ⟨p, hp, rfl, hp1, hp2⟩ := hmem x hx
             have hp2' : p.2 < 5 := by omega
-            have h4 := List.all_eq_true.mp enum14_4_empty.2.2 p hp
+            have h4 := 𝒞.mp                enum14_4_empty.2.2 p hp
             simp [hp1, hp2'] at h4
             exact ⟨h4, by change 1 ≤ countBits g11_4.length p.1; rw [countBits_inds_eq g11_4 p hp]; exact hp1⟩)
           hsort enum14_4_empty.2.1 (by change (cs.map (countBits g11_4.length)).sum ≤ 2; omega) (by simpa using hok)
-        simp only [List.reverse_nil, List.nil_append, enum14_4_empty.1] at hin; cases hin
+        simp only [𝒷               , 𝒸              , enum14_4_empty.1] at hin; cases hin
       · rw [show g11Rep 5 = g11_5 from rfl] at hmem hok hedges hed20
         have he : edges_ g11_5 = 16 := by decide
         have hin := enumGenAux_complete 6 11 (inds g11_5) _ (htop_sub g11_5) 1 2 2 pool14_5 [] cs hlen
           (fun x hx => by
             obtain ⟨p, hp, rfl, hp1, hp2⟩ := hmem x hx
             have hp2' : p.2 < 5 := by omega
-            have h4 := List.all_eq_true.mp enum14_5_empty.2.2 p hp
+            have h4 := 𝒞.mp                enum14_5_empty.2.2 p hp
             simp [hp1, hp2'] at h4
             exact ⟨h4, by change 1 ≤ countBits g11_5.length p.1; rw [countBits_inds_eq g11_5 p hp]; exact hp1⟩)
           hsort enum14_5_empty.2.1 (by change (cs.map (countBits g11_5.length)).sum ≤ 2; omega) (by simpa using hok)
-        simp only [List.reverse_nil, List.nil_append, enum14_5_empty.1] at hin; cases hin
+        simp only [𝒷               , 𝒸              , enum14_5_empty.1] at hin; cases hin
       · rw [show g11Rep 6 = g11_6 from rfl] at hmem hok hedges hed20
         have he : edges_ g11_6 = 16 := by decide
         have hin := enumGenAux_complete 6 11 (inds g11_6) _ (htop_sub g11_6) 1 2 2 pool14_6 [] cs hlen
           (fun x hx => by
             obtain ⟨p, hp, rfl, hp1, hp2⟩ := hmem x hx
             have hp2' : p.2 < 5 := by omega
-            have h4 := List.all_eq_true.mp enum14_6_empty.2.2 p hp
+            have h4 := 𝒞.mp                enum14_6_empty.2.2 p hp
             simp [hp1, hp2'] at h4
             exact ⟨h4, by change 1 ≤ countBits g11_6.length p.1; rw [countBits_inds_eq g11_6 p hp]; exact hp1⟩)
           hsort enum14_6_empty.2.1 (by change (cs.map (countBits g11_6.length)).sum ≤ 2; omega) (by simpa using hok)
-        simp only [List.reverse_nil, List.nil_append, enum14_6_empty.1] at hin; cases hin
+        simp only [𝒷               , 𝒸              , enum14_6_empty.1] at hin; cases hin
     -- Now kill extending g14_20 by w (deg 6) to 21 vertices with 51 edges!
     obtain ⟨vs14, hnd14', hcov14', henc14'⟩ := hvs_g14
     have hrem_w := RamseyDeficiency.removed G ht w
@@ -3618,11 +3628,11 @@ private theorem e36_15_unique_and_kill (G : SimpleGraph (Fin 21)) [DecidableRel 
   classical
   set B := Gᶜ.neighborFinset w
   have hBcard : B.card = 15 := by
-    have hc := G.degree_compl w; rw [Fintype.card_fin] at hc; change Gᶜ.degree w = 15; omega
+    have hc := G.degree_compl w; rw [𝓀               ] at hc; change Gᶜ.degree w = 15; omega
   have hBsmall : Small G B 6 := induce_small_of_nonneighbors G 6 hi w
   by_contra! hlt
   have hD_le25 : (G.induce (B : Set (Fin 21))).edgeFinset.card ≤ 25 := by omega
-  obtain ⟨r, hrB, hmin⟩ := B.exists_min_image (fun x => (B.filter (G.Adj x)).card) (Finset.card_pos.mp (by omega))
+  obtain ⟨r, hrB, hmin⟩ := B.exists_min_image (fun x => (B.filter (G.Adj x)).card) (𝓑.mp               (by omega))
   set d := (B.filter (G.Adj r)).card with hd_def
   have hd_ge1 : 1 ≤ d := by
     have := subset_min_deg G ht B 5 14 OMA.Ramsey37Density.fourteen_works hBsmall r hrB; omega
@@ -3631,18 +3641,18 @@ private theorem e36_15_unique_and_kill (G : SimpleGraph (Fin 21)) [DecidableRel 
     set D := G.induce (B : Set (Fin 21))
     have hdeg (x : B) : (B.filter (G.Adj x.1)).card = D.degree x := by
       rw [← D.card_neighborFinset_eq_degree, SimpleGraph.neighborFinset_eq_filter]
-      refine Finset.card_bij (fun y hy => ⟨y, (Finset.mem_filter.mp hy).1⟩) ?_ ?_ ?_
-      · intro y hy; exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hy).2⟩
+      refine 𝓭               (fun y hy => ⟨y, (𝒜.mp                 hy).1⟩) ?_ ?_ ?_
+      · intro y hy; exact 𝒜.mpr                 ⟨𝒵               _, (𝒜.mp                 hy).2⟩
       · intro _ _ _ _ h; exact congrArg Subtype.val h
-      · intro y hy; exact ⟨y.1, Finset.mem_filter.mpr ⟨y.2, (Finset.mem_filter.mp hy).2⟩, rfl⟩
+      · intro y hy; exact ⟨y.1, 𝒜.mpr                 ⟨y.2, (𝒜.mp                 hy).2⟩, rfl⟩
     have hsum : ∑ x ∈ B, (B.filter (G.Adj x)).card = 2 * D.edgeFinset.card := by
       calc ∑ x ∈ B, (B.filter (G.Adj x)).card
-          = ∑ x : B, (B.filter (G.Adj x.1)).card := (Finset.sum_coe_sort B _).symm
-        _ = ∑ x : B, D.degree x := Finset.sum_congr rfl (fun x _ => hdeg x)
+          = ∑ x : B, (B.filter (G.Adj x.1)).card := (𝓫                   B _).symm
+        _ = ∑ x : B, D.degree x := 𝒬                rfl (fun x _ => hdeg x)
         _ = 2 * D.edgeFinset.card := D.sum_degrees_eq_twice_card_edges
     have h60 : 60 ≤ ∑ x ∈ B, (B.filter (G.Adj x)).card := by
-      calc 60 = ∑ _x ∈ B, (4 : ℕ) := by rw [Finset.sum_const, smul_eq_mul, hBcard]
-        _ ≤ ∑ x ∈ B, (B.filter (G.Adj x)).card := Finset.sum_le_sum (fun x hx => by have := hmin x hx; omega)
+      calc 60 = ∑ _x ∈ B, (4 : ℕ) := by rw [𝒪               , smul_eq_mul, hBcard]
+        _ ≤ ∑ x ∈ B, (B.filter (G.Adj x)).card := 𝒴                 (fun x hx => by have := hmin x hx; omega)
     dsimp only [D] at hsum
     omega
   have hrem := removed_subset G ht B r hrB
@@ -3651,40 +3661,40 @@ private theorem e36_15_unique_and_kill (G : SimpleGraph (Fin 21)) [DecidableRel 
   change (G.induce (B1 : Set (Fin 21))).edgeFinset.card + ∑ u ∈ N, (B.filter (G.Adj u)).card ≤ (G.induce (B : Set (Fin 21))).edgeFinset.card at hrem
   have hrN : r ∉ N := by simp [N]
   have hB1card : B1.card = 14 - d := by
-    have h1 := Finset.card_sdiff_add_card_eq_card (Finset.insert_subset hrB (Finset.filter_subset (G.Adj r) B))
+    have h1 := 𝒳                                  (𝒲                    hrB (𝒩                    (G.Adj r) B))
     change B1.card + (insert r N).card = B.card at h1
-    rw [Finset.card_insert_of_notMem hrN] at h1
+    rw [𝒥                            hrN] at h1
     dsimp only [N] at h1; omega
   have hB1small : Small G B1 5 := by
     intro S hS hI
-    have hrS : r ∉ S := fun h => by have := Finset.mem_sdiff.mp (hS h); simp at this
+    have hrS : r ∉ S := fun h => by have := 𝒦.mp                (hS h); simp at this
     have hind : Gᶜ.IsClique (insert r S : Finset (Fin 21)) := by
-      rw [Finset.coe_insert, SimpleGraph.isClique_insert_of_notMem hrS]
+      rw [𝓆                , SimpleGraph.isClique_insert_of_notMem hrS]
       refine ⟨hI, fun x hx => ?_⟩
-      have hx1 := Finset.mem_sdiff.mp (hS hx)
-      exact ⟨fun e => hrS (e ▸ hx), fun ha => hx1.2 (Finset.mem_insert_of_mem (Finset.mem_filter.mpr ⟨hx1.1, ha⟩))⟩
-    have hlt' := hBsmall (insert r S) (Finset.insert_subset hrB (hS.trans Finset.sdiff_subset)) hind
-    rw [Finset.card_insert_of_notMem hrS] at hlt'; omega
+      have hx1 := 𝒦.mp                (hS hx)
+      exact ⟨fun e => hrS (e ▸ hx), fun ha => hx1.2 (𝒹                        (𝒜.mpr                 ⟨hx1.1, ha⟩))⟩
+    have hlt' := hBsmall (insert r S) (𝒲                    hrB (hS.trans 𝓋                  )) hind
+    rw [𝒥                            hrS] at hlt'; omega
   have hsumN : d * d ≤ ∑ u ∈ N, (B.filter (G.Adj u)).card := by
-    calc d * d = ∑ _u ∈ N, d := by rw [Finset.sum_const, smul_eq_mul]
-      _ ≤ ∑ u ∈ N, (B.filter (G.Adj u)).card := Finset.sum_le_sum (fun u hu => hmin u (Finset.mem_filter.mp hu).1)
+    calc d * d = ∑ _u ∈ N, d := by rw [𝒪               , smul_eq_mul]
+      _ ≤ ∑ u ∈ N, (B.filter (G.Adj u)).card := 𝒴                 (fun u hu => hmin u (𝒜.mp                 hu).1)
   rcases (show d = 1 ∨ d = 2 ∨ d = 3 by omega) with hd1 | hd2 | hd3
   · have := e35_13_ge_26 G ht B1 (by omega) hB1small; omega
   · -- d = 2: B1 has 12 vertices -> b4_0..b4_11 -> 10 duals + b4_10/11 trivial!
     have hn (l : List (Fin 21)) := relabel_real G (renumber (encode G l)) l
     obtain ⟨vs12, hvs12_nd, hvs12_cov, hvs12_cls⟩ := levels_complete G ht normalized hn 5 B1 4 hB1small (by
       rintro ⟨x, hx⟩
-      have mm := hB1small (B1.filter (G.Adj x)) (Finset.filter_subset (G.Adj x) B1) (neighbors_small G ht B1 x)
+      have mm := hB1small (B1.filter (G.Adj x)) (𝒩                    (G.Adj x) B1) (neighbors_small G ht B1 x)
       exact ⟨x, hx, by omega⟩)
     rw [show B1.card = 12 by omega] at hvs12_cls
-    have ok := of_decide_eq_true (List.all_eq_true.mp smaller4 (encode G vs12) hvs12_cls)
+    have ok := of_decide_eq_true (𝒞.mp                smaller4 (encode G vs12) hvs12_cls)
     obtain ⟨_, cs, hnd15, hcov15, henc15, hlen, hmem, hok, _, hedges⟩ :=
-      ext_on_subset G ht B 6 hBsmall r hrB 2 1 hd2 (fun u hu => by have := hmin u (Finset.mem_filter.mp hu).1; omega)
+      ext_on_subset G ht B 6 hBsmall r hrB 2 1 hd2 (fun u hu => by have := hmin u (𝒜.mp                 hu).1; omega)
         vs12 hvs12_nd hvs12_cov (encode G vs12) rfl
     have hed25 : edges_ (attach cs (encode G vs12)) ≤ 25 := by
       rw [← henc15, induce_edges_eq_encode G B _ hnd15 hcov15]; exact hD_le25
     unfold roots4 at ok
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at ok
+    simp only [𝓁            , 𝓗               , or_false] at ok
     rcases ok with h | h | h | h | h | h | h | h | h | h | h | h
     · rw [h] at hmem hok hedges hed25; have : edges_ b4_0 = 20 := by decide
       have hs : (cs.map (countBits b4_0.length)).sum ≤ 3 := by change edges_ (attach cs b4_0) = edges_ b4_0 + 2 + (cs.map (countBits b4_0.length)).sum at hedges; change edges_ (attach cs b4_0) ≤ 25 at hed25; omega
@@ -3732,12 +3742,12 @@ private theorem e36_15_unique_and_kill (G : SimpleGraph (Fin 21)) [DecidableRel 
     obtain ⟨idx, hidx, vs11, hvs11_nd, hvs11_cov, hvs11_enc⟩ :=
       root_split_relabel11 G ht B hBsmall 3 (by omega) r hrB (fun x hx => hd3 ▸ hmin x hx) hd3 hB1_le16
     obtain ⟨front, cs, hnd15, hcov15, henc15, hlen, hmem, hok, hsort, hedges⟩ :=
-      ext_on_subset G ht B 6 hBsmall r hrB 3 2 hd3 (fun u hu => by have := hmin u (Finset.mem_filter.mp hu).1; omega)
+      ext_on_subset G ht B 6 hBsmall r hrB 3 2 hd3 (fun u hu => by have := hmin u (𝒜.mp                 hu).1; omega)
         vs11 hvs11_nd hvs11_cov (g11Rep idx) hvs11_enc
     have hed25 : edges_ (attach cs (g11Rep idx)) ≤ 25 := by
       rw [← henc15, induce_edges_eq_encode G B _ hnd15 hcov15]; exact hD_le25
     have htop_sub (g : List Nat) : ∀ p ∈ (inds g).filter (fun p => p.2 == 4), p ∈ inds g ∧ 4 ≤ p.2 :=
-      fun p hp => ⟨(List.mem_filter.mp hp).1, by have := (List.mem_filter.mp hp).2; simp only [beq_iff_eq] at this; omega⟩
+      fun p hp => ⟨(𝒯.mp               hp).1, by have := (𝒯.mp               hp).2; simp only [beq_iff_eq] at this; omega⟩
     have hvs_g15 : ∃ vs15 : List (Fin 21), vs15.Nodup ∧ vs15.toFinset = B ∧ encode G vs15 = g15_25 := by
       have hidx_cases : idx = 0 ∨ idx = 1 ∨ idx = 2 ∨ idx = 3 ∨ idx = 4 ∨ idx = 5 ∨ idx = 6 := by omega
       rcases hidx_cases with rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -3750,15 +3760,15 @@ private theorem e36_15_unique_and_kill (G : SimpleGraph (Fin 21)) [DecidableRel 
           (fun x hx => by
             obtain ⟨p, hp, rfl, hp1, hp2⟩ := hmem x hx
             have hp2' : p.2 < 5 := by omega
-            have h4 := List.all_eq_true.mp enum15_1_ok.2.2.2 p hp
+            have h4 := 𝒞.mp                enum15_1_ok.2.2.2 p hp
             simp [hp1, hp2'] at h4
             exact ⟨h4, by change 2 ≤ countBits g11_1.length p.1; rw [countBits_inds_eq g11_1 p hp]; exact hp1⟩)
           hsort enum15_1_ok.2.2.1 (by change (cs.map (countBits g11_1.length)).sum ≤ 7; omega) (by simpa using hok)
-        simp only [List.reverse_nil, List.nil_append] at hin
-        have hany := List.all_eq_true.mp enum15_1_ok.1 cs hin
-        obtain ⟨e, he_in, he_eq⟩ := List.any_eq_true.mp hany
+        simp only [𝒷               , 𝒸              ] at hin
+        have hany := 𝒞.mp                enum15_1_ok.1 cs hin
+        obtain ⟨e, he_in, he_eq⟩ := 𝓐.mp                hany
         have he1 : e.1 = cs := of_decide_eq_true he_eq
-        have hrel := of_decide_eq_true (List.all_eq_true.mp enum15_1_ok.2.1 e he_in)
+        have hrel := of_decide_eq_true (𝒞.mp                enum15_1_ok.2.1 e he_in)
         obtain ⟨vs15, hperm, henc'⟩ := relabel_real G e.2 (r :: front ++ vs11)
         rw [henc15, ← he1] at henc'
         change encode G vs15 = relabel e.2 (attach e.1 g11_1) at henc'
@@ -3799,7 +3809,7 @@ private theorem classify_16_le32 {V : Type*} [DecidableEq V]
     ((∃ i < 2, ∃ vs16 : List V, vs16.Nodup ∧ vs16.toFinset = B ∧ encode G vs16 = g4regRep i) ∨
      (∃ i < 3, ∃ vs16 : List V, vs16.Nodup ∧ vs16.toFinset = B ∧ encode G vs16 = g16Rep i)) := by
   classical
-  obtain ⟨r, hrB, hmin⟩ := B.exists_min_image (fun x => (B.filter (G.Adj x)).card) (Finset.card_pos.mp (by omega))
+  obtain ⟨r, hrB, hmin⟩ := B.exists_min_image (fun x => (B.filter (G.Adj x)).card) (𝓑.mp               (by omega))
   set d := (B.filter (G.Adj r)).card with hd_def
   have hd_ge2 : 2 ≤ d := by
     have := subset_min_deg G ht B 5 14 OMA.Ramsey37Density.fourteen_works hBsmall r hrB; omega
@@ -3807,53 +3817,53 @@ private theorem classify_16_le32 {V : Type*} [DecidableEq V]
     let D := G.induce (B : Set V)
     have hdeg (x : B) : (B.filter (G.Adj x.1)).card = D.degree x := by
       rw [← D.card_neighborFinset_eq_degree, SimpleGraph.neighborFinset_eq_filter]
-      refine Finset.card_bij (fun y hy => ⟨y, (Finset.mem_filter.mp hy).1⟩) ?_ ?_ ?_
-      · intro y hy; exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hy).2⟩
+      refine 𝓭               (fun y hy => ⟨y, (𝒜.mp                 hy).1⟩) ?_ ?_ ?_
+      · intro y hy; exact 𝒜.mpr                 ⟨𝒵               _, (𝒜.mp                 hy).2⟩
       · intro _ _ _ _ h; exact congrArg Subtype.val h
-      · intro y hy; exact ⟨y.1, Finset.mem_filter.mpr ⟨y.2, (Finset.mem_filter.mp hy).2⟩, rfl⟩
+      · intro y hy; exact ⟨y.1, 𝒜.mpr                 ⟨y.2, (𝒜.mp                 hy).2⟩, rfl⟩
     calc ∑ x ∈ B, (B.filter (G.Adj x)).card
-        = ∑ x : B, (B.filter (G.Adj x.1)).card := (Finset.sum_coe_sort B _).symm
-      _ = ∑ x : B, D.degree x := Finset.sum_congr rfl (fun x _ => hdeg x)
+        = ∑ x : B, (B.filter (G.Adj x.1)).card := (𝓫                   B _).symm
+      _ = ∑ x : B, D.degree x := 𝒬                rfl (fun x _ => hdeg x)
       _ = 2 * D.edgeFinset.card := D.sum_degrees_eq_twice_card_edges
   have hd_le4 : d ≤ 4 := by
     by_contra! hge5
     have h80 : 80 ≤ ∑ x ∈ B, (B.filter (G.Adj x)).card := by
-      calc 80 = ∑ _x ∈ B, (5 : ℕ) := by rw [Finset.sum_const, smul_eq_mul, hBcard]
-        _ ≤ ∑ x ∈ B, (B.filter (G.Adj x)).card := Finset.sum_le_sum (fun x hx => by have := hmin x hx; omega)
+      calc 80 = ∑ _x ∈ B, (5 : ℕ) := by rw [𝒪               , smul_eq_mul, hBcard]
+        _ ≤ ∑ x ∈ B, (B.filter (G.Adj x)).card := 𝒴                 (fun x hx => by have := hmin x hx; omega)
     omega
   have htop_sub (g : List Nat) : ∀ p ∈ (inds g).filter (fun p => p.2 == 4), p ∈ inds g ∧ 4 ≤ p.2 :=
-    fun p hp => ⟨(List.mem_filter.mp hp).1, by have := (List.mem_filter.mp hp).2; simp at this; omega⟩
+    fun p hp => ⟨(𝒯.mp               hp).1, by have := (𝒯.mp               hp).2; simp at this; omega⟩
   rcases (show d = 2 ∨ d = 3 ∨ d = 4 by omega) with hd2 | hd3 | hd4
   · -- d = 2: B1 has 13 vertices -> b3_0 -> enum16_b3_empty!
     set N := B.filter (G.Adj r)
     set B1 := B \ insert r N
     have hrN : r ∉ N := by simp [N]
     have hB1card : B1.card = 13 := by
-      have h1 := Finset.card_sdiff_add_card_eq_card (Finset.insert_subset hrB (Finset.filter_subset (G.Adj r) B))
+      have h1 := 𝒳                                  (𝒲                    hrB (𝒩                    (G.Adj r) B))
       change B1.card + (insert r N).card = B.card at h1
-      rw [Finset.card_insert_of_notMem hrN] at h1
+      rw [𝒥                            hrN] at h1
       dsimp only [N] at h1; omega
     have hB1small : Small G B1 5 := by
       intro S hS hI
-      have hrS : r ∉ S := fun h => by have := Finset.mem_sdiff.mp (hS h); simp at this
+      have hrS : r ∉ S := fun h => by have := 𝒦.mp                (hS h); simp at this
       have hind : Gᶜ.IsClique (insert r S : Finset V) := by
-        rw [Finset.coe_insert, SimpleGraph.isClique_insert_of_notMem hrS]
+        rw [𝓆                , SimpleGraph.isClique_insert_of_notMem hrS]
         refine ⟨hI, fun x hx => ?_⟩
-        have hx1 := Finset.mem_sdiff.mp (hS hx)
-        exact ⟨fun e => hrS (e ▸ hx), fun ha => hx1.2 (Finset.mem_insert_of_mem (Finset.mem_filter.mpr ⟨hx1.1, ha⟩))⟩
-      have hlt' := hBsmall (insert r S) (Finset.insert_subset hrB (hS.trans Finset.sdiff_subset)) hind
-      rw [Finset.card_insert_of_notMem hrS] at hlt'; omega
+        have hx1 := 𝒦.mp                (hS hx)
+        exact ⟨fun e => hrS (e ▸ hx), fun ha => hx1.2 (𝒹                        (𝒜.mpr                 ⟨hx1.1, ha⟩))⟩
+      have hlt' := hBsmall (insert r S) (𝒲                    hrB (hS.trans 𝓋                  )) hind
+      rw [𝒥                            hrS] at hlt'; omega
     have hn (l : List V) := relabel_real G (renumber (encode G l)) l
     obtain ⟨vs13, hvs13_nd, hvs13_cov, hvs13_cls⟩ := levels_complete G ht normalized hn 5 B1 4 hB1small (by
       rintro ⟨x, hx⟩
-      have mm := hB1small (B1.filter (G.Adj x)) (Finset.filter_subset (G.Adj x) B1) (neighbors_small G ht B1 x)
+      have mm := hB1small (B1.filter (G.Adj x)) (𝒩                    (G.Adj x) B1) (neighbors_small G ht B1 x)
       exact ⟨x, hx, by omega⟩)
     rw [hB1card] at hvs13_cls
-    have ok := of_decide_eq_true (List.all_eq_true.mp smaller3 (encode G vs13) hvs13_cls)
+    have ok := of_decide_eq_true (𝒞.mp                smaller3 (encode G vs13) hvs13_cls)
     unfold roots3 at ok
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at ok
+    simp only [𝓁            , 𝓗               , or_false] at ok
     obtain ⟨_, cs, hnd16, hcov16, henc16, hlen, hmem, hok, hsort, hedges⟩ :=
-      ext_on_subset G ht B 6 hBsmall r hrB 2 1 hd2 (fun u hu => by have := hmin u (Finset.mem_filter.mp hu).1; omega)
+      ext_on_subset G ht B 6 hBsmall r hrB 2 1 hd2 (fun u hu => by have := hmin u (𝒜.mp                 hu).1; omega)
         vs13 hvs13_nd hvs13_cov b3_0 ok
     have hed32 : edges_ (attach cs b3_0) ≤ 32 := by
       rw [← henc16, induce_edges_eq_encode G B _ hnd16 hcov16]; exact hBle32
@@ -3865,44 +3875,44 @@ private theorem classify_16_le32 {V : Type*} [DecidableEq V]
       (fun x hx => by
         obtain ⟨p, hp, rfl, hp1, hp2⟩ := hmem x hx
         have hp2' : p.2 < 5 := by omega
-        have h4 := List.all_eq_true.mp enum16_b3_empty.2.2 p hp
+        have h4 := 𝒞.mp                enum16_b3_empty.2.2 p hp
         simp [hp1, hp2'] at h4
         exact ⟨h4, by change 1 ≤ countBits b3_0.length p.1; rw [countBits_inds_eq b3_0 p hp]; exact hp1⟩)
       hsort enum16_b3_empty.2.1 hsum_le (by simpa using hok)
-    simp only [List.reverse_nil, List.nil_append, enum16_b3_empty.1] at hin; cases hin
+    simp only [𝒷               , 𝒸              , enum16_b3_empty.1] at hin; cases hin
   · -- d = 3: B1 has 12 vertices -> b4_0..b4_11 -> b4_1..11 killed by duals, b4_0 -> g16_0..2!
     set N := B.filter (G.Adj r)
     set B1 := B \ insert r N
     have hrN : r ∉ N := by simp [N]
     have hB1card : B1.card = 12 := by
-      have h1 := Finset.card_sdiff_add_card_eq_card (Finset.insert_subset hrB (Finset.filter_subset (G.Adj r) B))
+      have h1 := 𝒳                                  (𝒲                    hrB (𝒩                    (G.Adj r) B))
       change B1.card + (insert r N).card = B.card at h1
-      rw [Finset.card_insert_of_notMem hrN] at h1
+      rw [𝒥                            hrN] at h1
       dsimp only [N] at h1; omega
     have hB1small : Small G B1 5 := by
       intro S hS hI
-      have hrS : r ∉ S := fun h => by have := Finset.mem_sdiff.mp (hS h); simp at this
+      have hrS : r ∉ S := fun h => by have := 𝒦.mp                (hS h); simp at this
       have hind : Gᶜ.IsClique (insert r S : Finset V) := by
-        rw [Finset.coe_insert, SimpleGraph.isClique_insert_of_notMem hrS]
+        rw [𝓆                , SimpleGraph.isClique_insert_of_notMem hrS]
         refine ⟨hI, fun x hx => ?_⟩
-        have hx1 := Finset.mem_sdiff.mp (hS hx)
-        exact ⟨fun e => hrS (e ▸ hx), fun ha => hx1.2 (Finset.mem_insert_of_mem (Finset.mem_filter.mpr ⟨hx1.1, ha⟩))⟩
-      have hlt' := hBsmall (insert r S) (Finset.insert_subset hrB (hS.trans Finset.sdiff_subset)) hind
-      rw [Finset.card_insert_of_notMem hrS] at hlt'; omega
+        have hx1 := 𝒦.mp                (hS hx)
+        exact ⟨fun e => hrS (e ▸ hx), fun ha => hx1.2 (𝒹                        (𝒜.mpr                 ⟨hx1.1, ha⟩))⟩
+      have hlt' := hBsmall (insert r S) (𝒲                    hrB (hS.trans 𝓋                  )) hind
+      rw [𝒥                            hrS] at hlt'; omega
     have hn (l : List V) := relabel_real G (renumber (encode G l)) l
     obtain ⟨vs12, hvs12_nd, hvs12_cov, hvs12_cls⟩ := levels_complete G ht normalized hn 5 B1 4 hB1small (by
       rintro ⟨x, hx⟩
-      have mm := hB1small (B1.filter (G.Adj x)) (Finset.filter_subset (G.Adj x) B1) (neighbors_small G ht B1 x)
+      have mm := hB1small (B1.filter (G.Adj x)) (𝒩                    (G.Adj x) B1) (neighbors_small G ht B1 x)
       exact ⟨x, hx, by omega⟩)
     rw [hB1card] at hvs12_cls
-    have ok := of_decide_eq_true (List.all_eq_true.mp smaller4 (encode G vs12) hvs12_cls)
+    have ok := of_decide_eq_true (𝒞.mp                smaller4 (encode G vs12) hvs12_cls)
     obtain ⟨front, cs, hnd16, hcov16, henc16, hlen, hmem, hok, hsort, hedges⟩ :=
-      ext_on_subset G ht B 6 hBsmall r hrB 3 2 hd3 (fun u hu => by have := hmin u (Finset.mem_filter.mp hu).1; omega)
+      ext_on_subset G ht B 6 hBsmall r hrB 3 2 hd3 (fun u hu => by have := hmin u (𝒜.mp                 hu).1; omega)
         vs12 hvs12_nd hvs12_cov (encode G vs12) rfl
     have hed32 : edges_ (attach cs (encode G vs12)) ≤ 32 := by
       rw [← henc16, induce_edges_eq_encode G B _ hnd16 hcov16]; exact hBle32
     unfold roots4 at ok
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at ok
+    simp only [𝓁            , 𝓗               , or_false] at ok
     rcases ok with h | h | h | h | h | h | h | h | h | h | h | h
     · rw [h] at henc16 hmem hok hedges hed32
       have hb0 : edges_ b4_0 = 20 := by decide
@@ -3913,15 +3923,15 @@ private theorem classify_16_le32 {V : Type*} [DecidableEq V]
         (fun x hx => by
           obtain ⟨p, hp, rfl, hp1, hp2⟩ := hmem x hx
           have hp2' : p.2 < 5 := by omega
-          have h4 := List.all_eq_true.mp enum16_b40_ok.2.2.2 p hp
+          have h4 := 𝒞.mp                enum16_b40_ok.2.2.2 p hp
           simp [hp1, hp2'] at h4
           exact ⟨h4, by change 2 ≤ countBits b4_0.length p.1; rw [countBits_inds_eq b4_0 p hp]; exact hp1⟩)
         hsort enum16_b40_ok.2.2.1 hsum_le (by simpa using hok)
-      simp only [List.reverse_nil, List.nil_append] at hin
-      have hany := List.all_eq_true.mp enum16_b40_ok.1 cs hin
-      obtain ⟨e, he_in, he_eq⟩ := List.any_eq_true.mp hany
+      simp only [𝒷               , 𝒸              ] at hin
+      have hany := 𝒞.mp                enum16_b40_ok.1 cs hin
+      obtain ⟨e, he_in, he_eq⟩ := 𝓐.mp                hany
       have he1 : e.1 = cs := of_decide_eq_true he_eq
-      have hge9 := of_decide_eq_true (List.all_eq_true.mp g16Sols_edges32 e he_in)
+      have hge9 := of_decide_eq_true (𝒞.mp                g16Sols_edges32 e he_in)
       rw [he1] at hge9
       have hcard32 : (G.induce (B : Set V)).edgeFinset.card = 32 := by
         rw [← induce_edges_eq_encode G B _ hnd16 hcov16, henc16]
@@ -3929,7 +3939,7 @@ private theorem classify_16_le32 {V : Type*} [DecidableEq V]
         change edges_ (attach cs b4_0) ≤ 32 at hed32
         change edges_ (attach cs b4_0) = 32
         omega
-      have hrel := of_decide_eq_true (List.all_eq_true.mp enum16_b40_ok.2.1 e he_in)
+      have hrel := of_decide_eq_true (𝒞.mp                enum16_b40_ok.2.1 e he_in)
       obtain ⟨vs16, hperm, henc'⟩ := relabel_real G e.2.2 (r :: front ++ vs12)
       rw [henc16, ← he1, hrel.2] at henc'
       exact ⟨hcard32, Or.inr ⟨e.2.1, hrel.1, vs16, hperm.nodup_iff.mpr hnd16,
@@ -3969,18 +3979,18 @@ private theorem classify_16_le32 {V : Type*} [DecidableEq V]
       exact (viaDualGen 6 3 2 5 _ _ _ b4_11 cs w16_b4_11 hlen hmem hok hs cert16_b4_11).elim
   · -- d = 4: 4-regular (3,6;16)!
     have h64 : 64 ≤ ∑ x ∈ B, (B.filter (G.Adj x)).card := by
-      calc 64 = ∑ _x ∈ B, (4 : ℕ) := by rw [Finset.sum_const, smul_eq_mul, hBcard]
-        _ ≤ ∑ x ∈ B, (B.filter (G.Adj x)).card := Finset.sum_le_sum (fun x hx => by have := hmin x hx; omega)
+      calc 64 = ∑ _x ∈ B, (4 : ℕ) := by rw [𝒪               , smul_eq_mul, hBcard]
+        _ ≤ ∑ x ∈ B, (B.filter (G.Adj x)).card := 𝒴                 (fun x hx => by have := hmin x hx; omega)
     have hcard32 : (G.induce (B : Set V)).edgeFinset.card = 32 := by omega
     have hall4 : ∀ x ∈ B, (B.filter (G.Adj x)).card = 4 := by
       intro x hx
       by_contra hne
       have hge5 : 5 ≤ (B.filter (G.Adj x)).card := by have := hmin x hx; omega
       have hgt : 64 < ∑ y ∈ B, (B.filter (G.Adj y)).card := by
-        have hs := Finset.sum_le_sum (s := B.erase x) (fun y hy => show 4 ≤ (B.filter (G.Adj y)).card by
-          have := hmin y (Finset.mem_erase.mp hy).2; omega)
-        rw [Finset.sum_const, smul_eq_mul, Finset.card_erase_of_mem hx, hBcard] at hs
-        have hsp := Finset.add_sum_erase B (fun y => (B.filter (G.Adj y)).card) hx
+        have hs := 𝒴                 (s := B.erase x) (fun y hy => show 4 ≤ (B.filter (G.Adj y)).card by
+          have := hmin y (𝒰.mp                hy).2; omega)
+        rw [𝒪               , smul_eq_mul, 𝒿                        hx, hBcard] at hs
+        have hsp := 𝓾                    B (fun y => (B.filter (G.Adj y)).card) hx
         omega
       omega
     have hrem := removed_subset G ht B r hrB
@@ -3989,25 +3999,25 @@ private theorem classify_16_le32 {V : Type*} [DecidableEq V]
     change (G.induce (B1 : Set V)).edgeFinset.card + ∑ u ∈ N, (B.filter (G.Adj u)).card ≤ (G.induce (B : Set V)).edgeFinset.card at hrem
     have hsumN : ∑ u ∈ N, (B.filter (G.Adj u)).card = 16 := by
       calc ∑ u ∈ N, (B.filter (G.Adj u)).card
-          = ∑ _u ∈ N, (4 : ℕ) := Finset.sum_congr rfl (fun u hu => hall4 u (Finset.mem_filter.mp hu).1)
-        _ = 16 := by rw [Finset.sum_const, smul_eq_mul, show N.card = 4 from hd4]
+          = ∑ _u ∈ N, (4 : ℕ) := 𝒬                rfl (fun u hu => hall4 u (𝒜.mp                 hu).1)
+        _ = 16 := by rw [𝒪               , smul_eq_mul, show N.card = 4 from hd4]
     have hB1_le16 : (G.induce (B1 : Set V)).edgeFinset.card ≤ 16 := by omega
     obtain ⟨idx, hidx, vs11, hvs11_nd, hvs11_cov, hvs11_enc⟩ :=
       root_split_relabel11 G ht B hBsmall 4 (by omega) r hrB (fun x hx => hd4 ▸ hmin x hx) hd4 hB1_le16
     obtain ⟨front, cs, hnd16, hcov16, henc16, hlen, hmem, hok, hsort, hedges⟩ :=
-      ext_on_subset G ht B 6 hBsmall r hrB 4 3 hd4 (fun u hu => by have := hall4 u (Finset.mem_filter.mp hu).1; omega)
+      ext_on_subset G ht B 6 hBsmall r hrB 4 3 hd4 (fun u hu => by have := hall4 u (𝒜.mp                 hu).1; omega)
         vs11 hvs11_nd hvs11_cov (g11Rep idx) hvs11_enc
-    have hcs_deg : cs.foldl (fun dg m => bump m dg) (degrees (g11Rep idx)) = List.replicate 11 4 := by
+    have hcs_deg : cs.foldl (fun dg m => bump m dg) (degrees (g11Rep idx)) = 𝓍              11 4 := by
       have h1 := degrees_attach_drop cs (g11Rep idx)
       rw [← henc16, hlen, degrees_encode] at h1
-      have hmap : (r :: front ++ vs11).map (sizeAt G (r :: front ++ vs11)) = List.replicate 16 4 := by
-        apply List.eq_replicate_iff.mpr
+      have hmap : (r :: front ++ vs11).map (sizeAt G (r :: front ++ vs11)) = 𝓍              16 4 := by
+        apply 𝓧.mpr                    
         refine ⟨?_, ?_⟩
-        · rw [List.length_map, ← List.toFinset_card_of_nodup hnd16, hcov16, hBcard]
+        · rw [𝓲              , ← 𝓈                           hnd16, hcov16, hBcard]
         · intro y hy
-          obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hy
+          obtain ⟨x, hx, rfl⟩ := 𝒱.mp            hy
           rw [sizeAt_finset G hnd16, hcov16]
-          exact hall4 x (hcov16 ▸ List.mem_toFinset.mpr hx)
+          exact hall4 x (hcov16 ▸ 𝒢.mpr                 hx)
       rw [hmap] at h1
       simpa using h1.symm
     have hcs_sz3 : ∀ x ∈ cs, ∃ p ∈ inds (g11Rep idx), p.1 = x ∧ p.2 = 3 := by
@@ -4018,7 +4028,7 @@ private theorem classify_16_le32 {V : Type*} [DecidableEq V]
             l.length * 3 ≤ (l.map (countBits (g11Rep idx).length)).sum := by
           intro l hl; induction l with | nil => simp | cons a as iha =>
             have h1 := hl a (.head _); have h2 := iha (fun y hy => hl y (.tail _ hy))
-            simp only [List.length_cons, Nat.succ_mul, List.map_cons, List.sum_cons]; omega
+            simp only [𝒽               , 𝓦           , 𝓇            , 𝓛            ]; omega
         have h12 := aux cs (fun y hy => by
           obtain ⟨p, hp, rfl, hp1, _⟩ := hmem y hy; rw [countBits_inds_eq _ p hp]; exact hp1)
         rw [hlen] at h12; exact h12
@@ -4043,9 +4053,9 @@ private theorem classify_16_le32 {V : Type*} [DecidableEq V]
                   intro l
                   have hbl : (bump m l).length = l.length := by
                     clear * -; induction l generalizing m with | nil => rfl | cons _ _ ih => simp [bump, ih]
-                  simp only [List.foldl_cons, List.map_cons, List.sum_cons, ihm, hbl, hb_sum]; omega
-              have h44 := congrArg List.sum hcs_deg
-              rw [hfold, degrees_length, hlen11, List.sum_replicate, smul_eq_mul] at h44
+                  simp only [𝔥              , 𝓇            , 𝓛            , ihm, hbl, hb_sum]; omega
+              have h44 := congrArg 𝕝        hcs_deg
+              rw [hfold, degrees_length, hlen11, 𝔛                 , smul_eq_mul] at h44
               exact h44
             have hlen11 : (g11Rep idx).length = 11 := by
               have hc : idx = 0 ∨ idx = 1 ∨ idx = 2 ∨ idx = 3 ∨ idx = 4 ∨ idx = 5 ∨ idx = 6 := by omega
@@ -4067,13 +4077,13 @@ private theorem classify_16_le32 {V : Type*} [DecidableEq V]
         induction l with
         | nil => cases hm
         | cons a as iha =>
-          simp only [List.length_cons, Nat.succ_mul, List.map_cons, List.sum_cons]
-          rcases List.mem_cons.mp hm with rfl | htail
+          simp only [𝒽               , 𝓦           , 𝓇            , 𝓛            ]
+          rcases 𝓁.mp             hm with rfl | htail
           · have : as.length * 3 ≤ (as.map (countBits (g11Rep idx).length)).sum := by
               clear * - hl; induction as with | nil => simp | cons b bs ihb =>
                 have h1 := hl b (.tail _ (.head _))
-                have h2 := ihb (fun y hy => hl y (by rcases List.mem_cons.mp hy with rfl | ht; exact .head _; exact .tail _ (.tail _ ht)))
-                simp only [List.length_cons, Nat.succ_mul, List.map_cons, List.sum_cons]; omega
+                have h2 := ihb (fun y hy => hl y (by rcases 𝓁.mp             hy with rfl | ht; exact .head _; exact .tail _ (.tail _ ht)))
+                simp only [𝒽               , 𝓦           , 𝓇            , 𝓛            ]; omega
             omega
           · have h1 := hl a (.head _)
             have h2 := iha (fun y hy => hl y (.tail _ hy)) htail
@@ -4086,31 +4096,31 @@ private theorem classify_16_le32 {V : Type*} [DecidableEq V]
       have hed32 : edges_ (attach cs g11_1) = 32 := by rw [← henc16, induce_edges_eq_encode G B _ hnd16 hcov16, hcard32]
       have h15 : edges_ g11_1 = 15 := by decide
       have hsum12 : (cs.map (countBits g11_1.length)).sum = 12 := by
-        have hmap : cs.map (countBits g11_1.length) = List.replicate cs.length 3 := by
-          apply List.eq_replicate_iff.mpr
-          refine ⟨List.length_map .., fun y hy => ?_⟩
-          obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hy
+        have hmap : cs.map (countBits g11_1.length) = 𝓍              cs.length 3 := by
+          apply 𝓧.mpr                    
+          refine ⟨𝓲               .., fun y hy => ?_⟩
+          obtain ⟨x, hx, rfl⟩ := 𝒱.mp            hy
           obtain ⟨p, hp, rfl, hp3⟩ := hcs_sz3 x hx
           rw [countBits_inds_eq _ p hp, hp3]
-        rw [hmap, List.sum_replicate, smul_eq_mul, hlen]
+        rw [hmap, 𝔛                 , smul_eq_mul, hlen]
       omega
     refine ⟨hcard32, Or.inl ?_⟩
     have hidx_c : idx = 0 ∨ idx = 2 ∨ idx = 3 ∨ idx = 4 ∨ idx = 5 ∨ idx = 6 := by omega
     rcases hidx_c with rfl | rfl | rfl | rfl | rfl | rfl
     · rw [show g11Rep 0 = g11_0 from rfl] at hcs_sz3 hok hcs_deg
       have hin := enum4RegAux_complete (inds g11_0) _ (htop_sub g11_0) g11_0 4 pool4reg_0 [] (degrees g11_0) cs rfl hlen
-        (fun x hx => by obtain ⟨p, hp, rfl, hp3⟩ := hcs_sz3 x hx; have h4 := List.all_eq_true.mp enum4reg_0_empty.2.2 p hp; simp [hp3] at h4; exact h4)
+        (fun x hx => by obtain ⟨p, hp, rfl, hp3⟩ := hcs_sz3 x hx; have h4 := 𝒞.mp                enum4reg_0_empty.2.2 p hp; simp [hp3] at h4; exact h4)
         hsort enum4reg_0_empty.2.1 (by simpa using hok) (by simpa using hcs_deg)
-      simp only [List.reverse_nil, List.nil_append, enum4reg_0_empty.1] at hin; cases hin
+      simp only [𝒷               , 𝒸              , enum4reg_0_empty.1] at hin; cases hin
     · rw [show g11Rep 2 = g11_2 from rfl] at hcs_sz3 hok hcs_deg henc16
       have hin := enum4RegAux_complete (inds g11_2) _ (htop_sub g11_2) g11_2 4 pool4reg_2 [] (degrees g11_2) cs rfl hlen
-        (fun x hx => by obtain ⟨p, hp, rfl, hp3⟩ := hcs_sz3 x hx; have h4 := List.all_eq_true.mp enum4reg_2_ok.2.2.2 p hp; simp [hp3] at h4; exact h4)
+        (fun x hx => by obtain ⟨p, hp, rfl, hp3⟩ := hcs_sz3 x hx; have h4 := 𝒞.mp                enum4reg_2_ok.2.2.2 p hp; simp [hp3] at h4; exact h4)
         hsort enum4reg_2_ok.2.2.1 (by simpa using hok) (by simpa using hcs_deg)
-      simp only [List.reverse_nil, List.nil_append] at hin
-      have hany := List.all_eq_true.mp enum4reg_2_ok.1 cs hin
-      obtain ⟨e, he_in, he_eq⟩ := List.any_eq_true.mp hany
+      simp only [𝒷               , 𝒸              ] at hin
+      have hany := 𝒞.mp                enum4reg_2_ok.1 cs hin
+      obtain ⟨e, he_in, he_eq⟩ := 𝓐.mp                hany
       have he1 : e.1 = cs := of_decide_eq_true he_eq
-      have hrel := of_decide_eq_true (List.all_eq_true.mp enum4reg_2_ok.2.1 e he_in)
+      have hrel := of_decide_eq_true (𝒞.mp                enum4reg_2_ok.2.1 e he_in)
       obtain ⟨vs16, hperm, henc'⟩ := relabel_real G e.2.2 (r :: front ++ vs11)
       rw [henc16, ← he1] at henc'
       change encode G vs16 = relabel e.2.2 (attach e.1 g11_2) at henc'
@@ -4118,13 +4128,13 @@ private theorem classify_16_le32 {V : Type*} [DecidableEq V]
       exact ⟨e.2.1, hrel.1, vs16, hperm.nodup_iff.mpr hnd16, by rw [← hcov16]; ext x; simp [hperm.mem_iff], henc'⟩
     · rw [show g11Rep 3 = g11_3 from rfl] at hcs_sz3 hok hcs_deg henc16
       have hin := enum4RegAux_complete (inds g11_3) _ (htop_sub g11_3) g11_3 4 pool4reg_3 [] (degrees g11_3) cs rfl hlen
-        (fun x hx => by obtain ⟨p, hp, rfl, hp3⟩ := hcs_sz3 x hx; have h4 := List.all_eq_true.mp enum4reg_3_ok.2.2.2 p hp; simp [hp3] at h4; exact h4)
+        (fun x hx => by obtain ⟨p, hp, rfl, hp3⟩ := hcs_sz3 x hx; have h4 := 𝒞.mp                enum4reg_3_ok.2.2.2 p hp; simp [hp3] at h4; exact h4)
         hsort enum4reg_3_ok.2.2.1 (by simpa using hok) (by simpa using hcs_deg)
-      simp only [List.reverse_nil, List.nil_append] at hin
-      have hany := List.all_eq_true.mp enum4reg_3_ok.1 cs hin
-      obtain ⟨e, he_in, he_eq⟩ := List.any_eq_true.mp hany
+      simp only [𝒷               , 𝒸              ] at hin
+      have hany := 𝒞.mp                enum4reg_3_ok.1 cs hin
+      obtain ⟨e, he_in, he_eq⟩ := 𝓐.mp                hany
       have he1 : e.1 = cs := of_decide_eq_true he_eq
-      have hrel := of_decide_eq_true (List.all_eq_true.mp enum4reg_3_ok.2.1 e he_in)
+      have hrel := of_decide_eq_true (𝒞.mp                enum4reg_3_ok.2.1 e he_in)
       obtain ⟨vs16, hperm, henc'⟩ := relabel_real G e.2.2 (r :: front ++ vs11)
       rw [henc16, ← he1] at henc'
       change encode G vs16 = relabel e.2.2 (attach e.1 g11_3) at henc'
@@ -4132,19 +4142,19 @@ private theorem classify_16_le32 {V : Type*} [DecidableEq V]
       exact ⟨e.2.1, hrel.1, vs16, hperm.nodup_iff.mpr hnd16, by rw [← hcov16]; ext x; simp [hperm.mem_iff], henc'⟩
     · rw [show g11Rep 4 = g11_4 from rfl] at hcs_sz3 hok hcs_deg
       have hin := enum4RegAux_complete (inds g11_4) _ (htop_sub g11_4) g11_4 4 pool4reg_4 [] (degrees g11_4) cs rfl hlen
-        (fun x hx => by obtain ⟨p, hp, rfl, hp3⟩ := hcs_sz3 x hx; have h4 := List.all_eq_true.mp enum4reg_4_empty.2.2 p hp; simp [hp3] at h4; exact h4)
+        (fun x hx => by obtain ⟨p, hp, rfl, hp3⟩ := hcs_sz3 x hx; have h4 := 𝒞.mp                enum4reg_4_empty.2.2 p hp; simp [hp3] at h4; exact h4)
         hsort enum4reg_4_empty.2.1 (by simpa using hok) (by simpa using hcs_deg)
-      simp only [List.reverse_nil, List.nil_append, enum4reg_4_empty.1] at hin; cases hin
+      simp only [𝒷               , 𝒸              , enum4reg_4_empty.1] at hin; cases hin
     · rw [show g11Rep 5 = g11_5 from rfl] at hcs_sz3 hok hcs_deg
       have hin := enum4RegAux_complete (inds g11_5) _ (htop_sub g11_5) g11_5 4 pool4reg_5 [] (degrees g11_5) cs rfl hlen
-        (fun x hx => by obtain ⟨p, hp, rfl, hp3⟩ := hcs_sz3 x hx; have h4 := List.all_eq_true.mp enum4reg_5_empty.2.2 p hp; simp [hp3] at h4; exact h4)
+        (fun x hx => by obtain ⟨p, hp, rfl, hp3⟩ := hcs_sz3 x hx; have h4 := 𝒞.mp                enum4reg_5_empty.2.2 p hp; simp [hp3] at h4; exact h4)
         hsort enum4reg_5_empty.2.1 (by simpa using hok) (by simpa using hcs_deg)
-      simp only [List.reverse_nil, List.nil_append, enum4reg_5_empty.1] at hin; cases hin
+      simp only [𝒷               , 𝒸              , enum4reg_5_empty.1] at hin; cases hin
     · rw [show g11Rep 6 = g11_6 from rfl] at hcs_sz3 hok hcs_deg
       have hin := enum4RegAux_complete (inds g11_6) _ (htop_sub g11_6) g11_6 4 pool4reg_6 [] (degrees g11_6) cs rfl hlen
-        (fun x hx => by obtain ⟨p, hp, rfl, hp3⟩ := hcs_sz3 x hx; have h4 := List.all_eq_true.mp enum4reg_6_empty.2.2 p hp; simp [hp3] at h4; exact h4)
+        (fun x hx => by obtain ⟨p, hp, rfl, hp3⟩ := hcs_sz3 x hx; have h4 := 𝒞.mp                enum4reg_6_empty.2.2 p hp; simp [hp3] at h4; exact h4)
         hsort enum4reg_6_empty.2.1 (by simpa using hok) (by simpa using hcs_deg)
-      simp only [List.reverse_nil, List.nil_append, enum4reg_6_empty.1] at hin; cases hin
+      simp only [𝒷               , 𝒸              , enum4reg_6_empty.1] at hin; cases hin
 
 private theorem e36_16_ge_32 {V : Type*} [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj]
@@ -4166,13 +4176,13 @@ private theorem exists_deg4_e32 (G : SimpleGraph (Fin 21)) [DecidableRel G.Adj]
   have hdeg_bounds (v : Fin 21) : 3 ≤ G.degree v ∧ G.degree v ≤ 6 := by
     have hd := OMA.Ramsey37Density.degree_lt G ht hi v
     have hdc := OMA.Ramsey37Density.nonneighbors_lt eighteen_works G ht hi v
-    rw [G.degree_compl, Fintype.card_fin] at hdc
+    rw [G.degree_compl, 𝓀               ] at hdc
     omega
   have hmin3 : ∀ v, 3 ≤ G.degree v := fun v => (hdeg_bounds v).1
   let eH (v : Fin 21) : Nat := (G.induce ((Gᶜ.neighborFinset v : Finset (Fin 21)) : Set (Fin 21))).edgeFinset.card
   let lb (d : Nat) : Nat := if d = 3 then 40 else if d = 4 then 32 else if d = 5 then 26 else 21
   have hBcard (v : Fin 21) : (Gᶜ.neighborFinset v).card = 20 - G.degree v := by
-    have hc := G.degree_compl v; rw [Fintype.card_fin] at hc
+    have hc := G.degree_compl v; rw [𝓀               ] at hc
     rw [SimpleGraph.card_neighborFinset_eq_degree]; omega
   have h_eH_ge (v : Fin 21) : lb (G.degree v) ≤ eH v := by
     have hb := hdeg_bounds v
@@ -4190,20 +4200,20 @@ private theorem exists_deg4_e32 (G : SimpleGraph (Fin 21)) [DecidableRel G.Adj]
   have hsum_deg_sq : ∑ v : Fin 21, ∑ u ∈ G.neighborFinset v, G.degree u = ∑ v : Fin 21, G.degree v ^ 2 := by
     calc ∑ v : Fin 21, ∑ u ∈ G.neighborFinset v, G.degree u
         = ∑ v : Fin 21, ∑ u : Fin 21, if G.Adj v u then G.degree u else 0 := by
-          refine Finset.sum_congr rfl fun v _ => ?_
-          rw [← Finset.sum_filter, SimpleGraph.neighborFinset_eq_filter]
-      _ = ∑ u : Fin 21, ∑ v : Fin 21, if G.Adj v u then G.degree u else 0 := Finset.sum_comm
+          refine 𝒬                rfl fun v _ => ?_
+          rw [← 𝓶                , SimpleGraph.neighborFinset_eq_filter]
+      _ = ∑ u : Fin 21, ∑ v : Fin 21, if G.Adj v u then G.degree u else 0 := 𝔢              
       _ = ∑ u : Fin 21, ∑ v ∈ G.neighborFinset u, G.degree u := by
-          refine Finset.sum_congr rfl fun u _ => ?_
-          rw [SimpleGraph.neighborFinset_eq_filter, Finset.sum_filter]
-          refine Finset.sum_congr rfl fun v _ => by simp [G.adj_comm]
+          refine 𝒬                rfl fun u _ => ?_
+          rw [SimpleGraph.neighborFinset_eq_filter, 𝓶                ]
+          refine 𝒬                rfl fun v _ => by simp [G.adj_comm]
       _ = ∑ u : Fin 21, G.degree u ^ 2 := by
-          refine Finset.sum_congr rfl fun u _ => by
-            rw [Finset.sum_const, smul_eq_mul, SimpleGraph.card_neighborFinset_eq_degree, sq]
-  let V3 := Finset.univ.filter (fun v : Fin 21 => G.degree v = 3)
-  let V4 := Finset.univ.filter (fun v : Fin 21 => G.degree v = 4)
-  let V5 := Finset.univ.filter (fun v : Fin 21 => G.degree v = 5)
-  let V6 := Finset.univ.filter (fun v : Fin 21 => G.degree v = 6)
+          refine 𝒬                rfl fun u _ => by
+            rw [𝒪               , smul_eq_mul, SimpleGraph.card_neighborFinset_eq_degree, sq]
+  let V3 := 𝓂.filter           (fun v : Fin 21 => G.degree v = 3)
+  let V4 := 𝓂.filter           (fun v : Fin 21 => G.degree v = 4)
+  let V5 := 𝓂.filter           (fun v : Fin 21 => G.degree v = 5)
+  let V6 := 𝓂.filter           (fun v : Fin 21 => G.degree v = 6)
   have hpart (f : Fin 21 → Nat) :
       ∑ v : Fin 21, f v = (∑ v ∈ V3, f v) + (∑ v ∈ V4, f v) + (∑ v ∈ V5, f v) + (∑ v ∈ V6, f v) := by
     have hsplit (v : Fin 21) : f v =
@@ -4214,29 +4224,29 @@ private theorem exists_deg4_e32 (G : SimpleGraph (Fin 21)) [DecidableRel G.Adj]
     calc ∑ v : Fin 21, f v
         = ∑ v : Fin 21, ((if G.degree v = 3 then f v else 0) + (if G.degree v = 4 then f v else 0) +
             (if G.degree v = 5 then f v else 0) + (if G.degree v = 6 then f v else 0)) :=
-          Finset.sum_congr rfl (fun v _ => hsplit v)
-      _ = _ := by simp only [Finset.sum_add_distrib, ← Finset.sum_filter]; rfl
+          𝒬                rfl (fun v _ => hsplit v)
+      _ = _ := by simp only [𝓔                     , ← 𝓶                ]; rfl
   have hcnt : V3.card + V4.card + V5.card + V6.card = 21 := by
     have h := hpart (fun _ => 1)
-    simp only [Finset.sum_const, smul_eq_mul, mul_one, Finset.card_univ, Fintype.card_fin] at h
+    simp only [𝒪               , smul_eq_mul, mul_one, 𝔞               , 𝓀               ] at h
     omega
   have hdeg_sum : 3 * V3.card + 4 * V4.card + 5 * V5.card + 6 * V6.card = 102 := by
     have h := hpart (fun v => G.degree v)
     have htot := G.sum_degrees_eq_twice_card_edges
     rw [h51] at htot
     have h3 : ∑ v ∈ V3, G.degree v = 3 * V3.card := by
-      rw [Finset.sum_congr rfl (fun v hv => (Finset.mem_filter.mp hv).2), Finset.sum_const, smul_eq_mul, mul_comm]
+      rw [𝒬                rfl (fun v hv => (𝒜.mp                 hv).2), 𝒪               , smul_eq_mul, mul_comm]
     have h4 : ∑ v ∈ V4, G.degree v = 4 * V4.card := by
-      rw [Finset.sum_congr rfl (fun v hv => (Finset.mem_filter.mp hv).2), Finset.sum_const, smul_eq_mul, mul_comm]
+      rw [𝒬                rfl (fun v hv => (𝒜.mp                 hv).2), 𝒪               , smul_eq_mul, mul_comm]
     have h5 : ∑ v ∈ V5, G.degree v = 5 * V5.card := by
-      rw [Finset.sum_congr rfl (fun v hv => (Finset.mem_filter.mp hv).2), Finset.sum_const, smul_eq_mul, mul_comm]
+      rw [𝒬                rfl (fun v hv => (𝒜.mp                 hv).2), 𝒪               , smul_eq_mul, mul_comm]
     have h6 : ∑ v ∈ V6, G.degree v = 6 * V6.card := by
-      rw [Finset.sum_congr rfl (fun v hv => (Finset.mem_filter.mp hv).2), Finset.sum_const, smul_eq_mul, mul_comm]
+      rw [𝒬                rfl (fun v hv => (𝒜.mp                 hv).2), 𝒪               , smul_eq_mul, mul_comm]
     omega
   have hsq_lb : 49 * V3.card + 48 * V4.card + 51 * V5.card + 57 * V6.card +
       ∑ v ∈ V4, (eH v - 32) ≤ 1071 := by
-    have hsum_all := Finset.sum_le_sum (s := (Finset.univ : Finset (Fin 21))) (fun v _ => hlocal v)
-    rw [Finset.sum_add_distrib, hsum_deg_sq, Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul] at hsum_all
+    have hsum_all := 𝒴                 (s := (𝓂           : Finset (Fin 21))) (fun v _ => hlocal v)
+    rw [𝓔                     , hsum_deg_sq, 𝒪               , 𝔞               , 𝓀               , smul_eq_mul] at hsum_all
     have hpt_ge (v : Fin 21) : (lb (G.degree v) + G.degree v ^ 2) + (if G.degree v = 4 then eH v - 32 else 0) ≤
         eH v + G.degree v ^ 2 := by
       have hge := h_eH_ge v
@@ -4247,42 +4257,42 @@ private theorem exists_deg4_e32 (G : SimpleGraph (Fin 21)) [DecidableRel G.Adj]
         (∑ v : Fin 21, eH v) + ∑ v : Fin 21, G.degree v ^ 2 := by
       calc (∑ v : Fin 21, (lb (G.degree v) + G.degree v ^ 2)) + ∑ v ∈ V4, (eH v - 32)
           = (∑ v : Fin 21, (lb (G.degree v) + G.degree v ^ 2)) + ∑ v : Fin 21, if G.degree v = 4 then eH v - 32 else 0 := by
-            rw [Finset.sum_filter]
+            rw [𝓶                ]
         _ = ∑ v : Fin 21, ((lb (G.degree v) + G.degree v ^ 2) + if G.degree v = 4 then eH v - 32 else 0) :=
-            (Finset.sum_add_distrib).symm
-        _ ≤ ∑ v : Fin 21, (eH v + G.degree v ^ 2) := Finset.sum_le_sum (fun v _ => hpt_ge v)
-        _ = (∑ v : Fin 21, eH v) + ∑ v : Fin 21, G.degree v ^ 2 := Finset.sum_add_distrib
+            (𝓔                     ).symm
+        _ ≤ ∑ v : Fin 21, (eH v + G.degree v ^ 2) := 𝒴                 (fun v _ => hpt_ge v)
+        _ = (∑ v : Fin 21, eH v) + ∑ v : Fin 21, G.degree v ^ 2 := 𝓔                     
     have hpart_val := hpart (fun v => lb (G.degree v) + G.degree v ^ 2)
     have h3 : ∑ v ∈ V3, (lb (G.degree v) + G.degree v ^ 2) = 49 * V3.card := by
-      rw [Finset.sum_congr (g := fun _ => 49) rfl (fun v hv => by simp [(Finset.mem_filter.mp hv).2, lb]), Finset.sum_const, smul_eq_mul, mul_comm]
+      rw [𝒬                (g := fun _ => 49) rfl (fun v hv => by simp [(𝒜.mp                 hv).2, lb]), 𝒪               , smul_eq_mul, mul_comm]
     have h4 : ∑ v ∈ V4, (lb (G.degree v) + G.degree v ^ 2) = 48 * V4.card := by
-      rw [Finset.sum_congr (g := fun _ => 48) rfl (fun v hv => by simp [(Finset.mem_filter.mp hv).2, lb]), Finset.sum_const, smul_eq_mul, mul_comm]
+      rw [𝒬                (g := fun _ => 48) rfl (fun v hv => by simp [(𝒜.mp                 hv).2, lb]), 𝒪               , smul_eq_mul, mul_comm]
     have h5 : ∑ v ∈ V5, (lb (G.degree v) + G.degree v ^ 2) = 51 * V5.card := by
-      rw [Finset.sum_congr (g := fun _ => 51) rfl (fun v hv => by simp [(Finset.mem_filter.mp hv).2, lb]), Finset.sum_const, smul_eq_mul, mul_comm]
+      rw [𝒬                (g := fun _ => 51) rfl (fun v hv => by simp [(𝒜.mp                 hv).2, lb]), 𝒪               , smul_eq_mul, mul_comm]
     have h6 : ∑ v ∈ V6, (lb (G.degree v) + G.degree v ^ 2) = 57 * V6.card := by
-      rw [Finset.sum_congr (g := fun _ => 57) rfl (fun v hv => by simp [(Finset.mem_filter.mp hv).2, lb]), Finset.sum_const, smul_eq_mul, mul_comm]
+      rw [𝒬                (g := fun _ => 57) rfl (fun v hv => by simp [(𝒜.mp                 hv).2, lb]), 𝒪               , smul_eq_mul, mul_comm]
     rw [hpart_val, h3, h4, h5, h6] at hle2
     exact hle2.trans hsum_all
   have hV3_le1 : V3.card ≤ 1 := by omega
   have hV3_zero : V3.card = 0 := by
     by_contra hne
     have hV3_eq1 : V3.card = 1 := by omega
-    obtain ⟨v3, hv3⟩ := Finset.card_eq_one.mp hV3_eq1
-    have hv3_mem : v3 ∈ V3 := hv3 ▸ Finset.mem_singleton_self v3
-    have hv3_deg : G.degree v3 = 3 := (Finset.mem_filter.mp hv3_mem).2
+    obtain ⟨v3, hv3⟩ := 𝓳.mp                  hV3_eq1
+    have hv3_mem : v3 ∈ V3 := hv3 ▸ 𝓵                         v3
+    have hv3_deg : G.degree v3 = 3 := (𝒜.mp                 hv3_mem).2
     have hN_ge4 : ∀ u ∈ G.neighborFinset v3, 4 ≤ G.degree u := by
       intro u hu
       have hne' : u ≠ v3 := ((G.mem_neighborFinset v3 u).mp hu).ne.symm
       have hu_not3 : G.degree u ≠ 3 := by
         intro h3
-        have : u ∈ V3 := Finset.mem_filter.mpr ⟨Finset.mem_univ u, h3⟩
-        rw [hv3, Finset.mem_singleton] at this
+        have : u ∈ V3 := 𝒜.mpr                 ⟨𝒵               u, h3⟩
+        rw [hv3, 𝓃                   ] at this
         exact hne' this
       have := hmin3 u; omega
     have hsum12 : 12 ≤ ∑ u ∈ G.neighborFinset v3, G.degree u := by
       calc 12 = ∑ _u ∈ G.neighborFinset v3, (4 : ℕ) := by
-            rw [Finset.sum_const, smul_eq_mul, SimpleGraph.card_neighborFinset_eq_degree, hv3_deg]
-        _ ≤ ∑ u ∈ G.neighborFinset v3, G.degree u := Finset.sum_le_sum hN_ge4
+            rw [𝒪               , smul_eq_mul, SimpleGraph.card_neighborFinset_eq_degree, hv3_deg]
+        _ ≤ ∑ u ∈ G.neighborFinset v3, G.degree u := 𝒴                 hN_ge4
     have h40 : 40 ≤ eH v3 := by simpa [lb, hv3_deg] using h_eH_ge v3
     have hloc := hlocal v3
     omega
@@ -4290,31 +4300,31 @@ private theorem exists_deg4_e32 (G : SimpleGraph (Fin 21)) [DecidableRel G.Adj]
     intro v
     have h3 := hmin3 v
     by_contra! hlt
-    have hv3 : v ∈ V3 := Finset.mem_filter.mpr ⟨Finset.mem_univ v, by omega⟩
-    have := Finset.card_pos.mpr ⟨v, hv3⟩
+    have hv3 : v ∈ V3 := 𝒜.mpr                 ⟨𝒵               v, by omega⟩
+    have := 𝓑.mpr               ⟨v, hv3⟩
     omega
   refine ⟨hmin4, ?_⟩
   by_contra! hno32
   have hall_ge33 : ∀ v ∈ V4, 1 ≤ eH v - 32 := by
     intro v hv
-    have hv4 : G.degree v = 4 := (Finset.mem_filter.mp hv).2
+    have hv4 : G.degree v = 4 := (𝒜.mp                 hv).2
     have hge32 : 32 ≤ eH v := by simpa [lb, hv4] using h_eH_ge v
     have hne32 : eH v ≠ 32 := hno32 v hv4
     omega
   have hsum_v4 : V4.card ≤ ∑ v ∈ V4, (eH v - 32) := by
-    calc V4.card = ∑ _v ∈ V4, (1 : ℕ) := by rw [Finset.sum_const, smul_eq_mul, mul_one]
-      _ ≤ ∑ v ∈ V4, (eH v - 32) := Finset.sum_le_sum hall_ge33
+    calc V4.card = ∑ _v ∈ V4, (1 : ℕ) := by rw [𝒪               , smul_eq_mul, mul_one]
+      _ ≤ ∑ v ∈ V4, (eH v - 32) := 𝒴                 hall_ge33
   -- From hcnt, hdeg_sum, hsq_lb, hV3_zero, hsum_v4: V6.card = 0 (V4.card = 3) or V6.card = 1 (V4.card = 4)!
   have hV6_le1 : V6.card = 0 ∨ V6.card = 1 := by omega
   have hsum_split (s t : Finset (Fin 21)) (f : Fin 21 → Nat) :
       ∑ u ∈ s, f u = (∑ u ∈ s ∩ t, f u) + (∑ u ∈ s \ t, f u) := by
     have hu : (s ∩ t) ∪ (s \ t) = s := by
-      ext x; simp only [Finset.mem_union, Finset.mem_inter, Finset.mem_sdiff]
+      ext x; simp only [𝓖               , 𝓅               , 𝒦               ]
       by_cases hx : x ∈ t <;> simp [hx]
-    rw [← Finset.sum_union (Finset.disjoint_sdiff_inter s t).symm, hu]
+    rw [← 𝔵                (𝕐                           s t).symm, hu]
   have hV4_deg_ge2 : ∀ v ∈ V4, 2 ≤ (V4.filter (G.Adj v)).card := by
     intro v hv
-    have hv4 : G.degree v = 4 := (Finset.mem_filter.mp hv).2
+    have hv4 : G.degree v = 4 := (𝒜.mp                 hv).2
     have hge33 : 33 ≤ eH v := by have := hall_ge33 v hv; omega
     have hloc := hlocal v
     have hsum18 : ∑ u ∈ G.neighborFinset v, G.degree u ≤ 18 := by omega
@@ -4324,27 +4334,27 @@ private theorem exists_deg4_e32 (G : SimpleGraph (Fin 21)) [DecidableRel G.Adj]
       rw [hsum_split (G.neighborFinset v) V4 (fun u => G.degree u)]
       have h1 : 4 * (G.neighborFinset v ∩ V4).card ≤ ∑ u ∈ G.neighborFinset v ∩ V4, G.degree u := by
         calc 4 * (G.neighborFinset v ∩ V4).card = ∑ _u ∈ G.neighborFinset v ∩ V4, (4 : ℕ) := by
-              rw [Finset.sum_const, smul_eq_mul, mul_comm]
-          _ ≤ _ := Finset.sum_le_sum (fun u _ => hmin4 u)
+              rw [𝒪               , smul_eq_mul, mul_comm]
+          _ ≤ _ := 𝒴                 (fun u _ => hmin4 u)
       have h2 : 5 * (G.neighborFinset v \ V4).card ≤ ∑ u ∈ G.neighborFinset v \ V4, G.degree u := by
         calc 5 * (G.neighborFinset v \ V4).card = ∑ _u ∈ G.neighborFinset v \ V4, (5 : ℕ) := by
-              rw [Finset.sum_const, smul_eq_mul, mul_comm]
-          _ ≤ _ := Finset.sum_le_sum (fun u hu => by
+              rw [𝒪               , smul_eq_mul, mul_comm]
+          _ ≤ _ := 𝒴                 (fun u hu => by
               have hu4 := hmin4 u
-              have hnot4 : u ∉ V4 := (Finset.mem_sdiff.mp hu).2
-              have : G.degree u ≠ 4 := fun h => hnot4 (Finset.mem_filter.mpr ⟨Finset.mem_univ u, h⟩)
+              have hnot4 : u ∉ V4 := (𝒦.mp                hu).2
+              have : G.degree u ≠ 4 := fun h => hnot4 (𝒜.mpr                 ⟨𝒵               u, h⟩)
               omega)
       omega
     have heq_inter : G.neighborFinset v ∩ V4 = V4.filter (G.Adj v) := by
       ext u; simp [SimpleGraph.mem_neighborFinset, and_comm]
     have hcard_split : (G.neighborFinset v ∩ V4).card + (G.neighborFinset v \ V4).card = 4 := by
-      rw [Finset.card_inter_add_card_sdiff, SimpleGraph.card_neighborFinset_eq_degree, hv4]
+      rw [𝓯                               , SimpleGraph.card_neighborFinset_eq_degree, hv4]
     rw [heq_inter] at hsplit_N hcard_split
     omega
   rcases hV6_le1 with hV6_0 | hV6_1
   · -- V6 = 0 => V4.card = 3, triangle-free on 3 vertices with min deg >= 2 => K3 contradiction!
     have hV4_3 : V4.card = 3 := by omega
-    obtain ⟨a, b, c, hab, hac, hbc, hV4_eq⟩ := Finset.card_eq_three.mp hV4_3
+    obtain ⟨a, b, c, hab, hac, hbc, hV4_eq⟩ := 𝔒.mp                    hV4_3
     have ha : a ∈ V4 := hV4_eq ▸ by simp
     have hb : b ∈ V4 := hV4_eq ▸ by simp
     have hc : c ∈ V4 := hV4_eq ▸ by simp
@@ -4353,25 +4363,25 @@ private theorem exists_deg4_e32 (G : SimpleGraph (Fin 21)) [DecidableRel G.Adj]
       have h2 := hV4_deg_ge2 x hx
       have hsub : V4.filter (G.Adj x) ⊆ {y, z} := by
         intro u hu
-        obtain ⟨huV, hxu⟩ := Finset.mem_filter.mp hu
+        obtain ⟨huV, hxu⟩ := 𝒜.mp                 hu
         rw [heq] at huV
-        simp only [Finset.mem_insert, Finset.mem_singleton] at huV ⊢
+        simp only [𝒶                , 𝓃                   ] at huV ⊢
         rcases huV with rfl | rfl | rfl
         · exact (hxu.ne rfl).elim
         · exact Or.inl rfl
         · exact Or.inr rfl
-      have hcard2 : ({y, z} : Finset (Fin 21)).card = 2 := Finset.card_pair hyz
-      have heq2 : V4.filter (G.Adj x) = {y, z} := Finset.eq_of_subset_of_card_le hsub (by omega)
-      exact ⟨(Finset.mem_filter.mp (heq2 ▸ (by simp : y ∈ ({y, z} : Finset (Fin 21))))).2,
-             (Finset.mem_filter.mp (heq2 ▸ (by simp : z ∈ ({y, z} : Finset (Fin 21))))).2⟩
+      have hcard2 : ({y, z} : Finset (Fin 21)).card = 2 := 𝔟                hyz
+      have heq2 : V4.filter (G.Adj x) = {y, z} := 𝓠                              hsub (by omega)
+      exact ⟨(𝒜.mp                 (heq2 ▸ (by simp : y ∈ ({y, z} : Finset (Fin 21))))).2,
+             (𝒜.mp                 (heq2 ▸ (by simp : z ∈ ({y, z} : Finset (Fin 21))))).2⟩
     have h1 := adj_all a b c ha hab hac hbc hV4_eq
-    have h2 := adj_all b a c hb hab.symm hbc hac (by rw [hV4_eq]; exact Finset.insert_comm a b {c})
+    have h2 := adj_all b a c hb hab.symm hbc hac (by rw [hV4_eq]; exact 𝕎                  a b {c})
     exact ht {a, b, c} (SimpleGraph.is3Clique_triple_iff.mpr ⟨h1.1, h1.2, h2.2⟩)
   · -- V6 = 1, V4 = 4, V5 = 16: C4 + R(3,4)=9 argument!
     have hV4_4 : V4.card = 4 := by omega
-    obtain ⟨w, hw_eq⟩ := Finset.card_eq_one.mp hV6_1
-    have hw_mem : w ∈ V6 := hw_eq ▸ Finset.mem_singleton_self w
-    have hw6 : G.degree w = 6 := (Finset.mem_filter.mp hw_mem).2
+    obtain ⟨w, hw_eq⟩ := 𝓳.mp                  hV6_1
+    have hw_mem : w ∈ V6 := hw_eq ▸ 𝓵                         w
+    have hw6 : G.degree w = 6 := (𝒜.mp                 hw_mem).2
     -- Every v in V4 has a_4(v) = 2 (triangle-free on 4 verts with min deg >= 2 -> C4!)
     have hV4_deg_eq2 (v : Fin 21) (hv : v ∈ V4) : (V4.filter (G.Adj v)).card = 2 := by
       have hge2 := hV4_deg_ge2 v hv
@@ -4380,51 +4390,51 @@ private theorem exists_deg4_e32 (G : SimpleGraph (Fin 21)) [DecidableRel G.Adj]
       -- v is adjacent to all 3 other vertices of V4; pick any one u of them, u has >= 2 neighbors in V4,
       -- so u has a neighbor z != v in V4, giving triangle v-u-z!
       have hsub : V4.filter (G.Adj v) ⊆ V4.erase v := by
-        intro u hu; exact Finset.mem_erase.mpr ⟨(Finset.mem_filter.mp hu).2.ne.symm, (Finset.mem_filter.mp hu).1⟩
+        intro u hu; exact 𝒰.mpr                ⟨(𝒜.mp                 hu).2.ne.symm, (𝒜.mp                 hu).1⟩
       have heq3 : V4.filter (G.Adj v) = V4.erase v :=
-        Finset.eq_of_subset_of_card_le hsub (by rw [Finset.card_erase_of_mem hv, hV4_4]; omega)
-      obtain ⟨u, hu⟩ := Finset.card_pos.mp (show 0 < (V4.filter (G.Adj v)).card by omega)
-      have huV : u ∈ V4 := (Finset.mem_filter.mp hu).1
-      have hvu : G.Adj v u := (Finset.mem_filter.mp hu).2
+        𝓠                              hsub (by rw [𝒿                        hv, hV4_4]; omega)
+      obtain ⟨u, hu⟩ := 𝓑.mp               (show 0 < (V4.filter (G.Adj v)).card by omega)
+      have huV : u ∈ V4 := (𝒜.mp                 hu).1
+      have hvu : G.Adj v u := (𝒜.mp                 hu).2
       have hu2 := hV4_deg_ge2 u huV
       have hne_v : ((V4.filter (G.Adj u)).erase v).Nonempty :=
-        Finset.card_pos.mp (by have := Finset.pred_card_le_card_erase (s := V4.filter (G.Adj u)) (a := v); omega)
+        𝓑.mp               (by have := 𝔾                              (s := V4.filter (G.Adj u)) (a := v); omega)
       obtain ⟨z, hz⟩ := hne_v
-      have hzv : z ≠ v := (Finset.mem_erase.mp hz).1
-      have hzV : z ∈ V4 := (Finset.mem_filter.mp (Finset.mem_erase.mp hz).2).1
-      have huz : G.Adj u z := (Finset.mem_filter.mp (Finset.mem_erase.mp hz).2).2
-      have hvz : G.Adj v z := (Finset.mem_filter.mp (heq3 ▸ Finset.mem_erase.mpr ⟨hzv, hzV⟩)).2
+      have hzv : z ≠ v := (𝒰.mp                hz).1
+      have hzV : z ∈ V4 := (𝒜.mp                 (𝒰.mp                hz).2).1
+      have huz : G.Adj u z := (𝒜.mp                 (𝒰.mp                hz).2).2
+      have hvz : G.Adj v z := (𝒜.mp                 (heq3 ▸ 𝒰.mpr                ⟨hzv, hzV⟩)).2
       exact ht {v, u, z} (SimpleGraph.is3Clique_triple_iff.mpr ⟨hvu, hvz, huz⟩)
     -- No edge between V4 and w (since sum_{u in N(v)} d(u) <= 18 and 2 neighbors in V4 have deg 4, other 2 have deg >= 5 -> both must be 5!)
     have hV4_not_w (v : Fin 21) (hv : v ∈ V4) : ¬ G.Adj v w := by
       intro hvw
-      have hv4 : G.degree v = 4 := (Finset.mem_filter.mp hv).2
+      have hv4 : G.degree v = 4 := (𝒜.mp                 hv).2
       have hge33 : 33 ≤ eH v := by have := hall_ge33 v hv; omega
       have hloc := hlocal v
       have hsum18 : ∑ u ∈ G.neighborFinset v, G.degree u ≤ 18 := by omega
       have heq_inter : G.neighborFinset v ∩ V4 = V4.filter (G.Adj v) := by
         ext u; simp [SimpleGraph.mem_neighborFinset, and_comm]
       have hcard_diff : (G.neighborFinset v \ V4).card = 2 := by
-        have h1 := Finset.card_inter_add_card_sdiff (G.neighborFinset v) V4
+        have h1 := 𝓯                                (G.neighborFinset v) V4
         rw [SimpleGraph.card_neighborFinset_eq_degree, hv4, heq_inter, hV4_deg_eq2 v hv] at h1; omega
       have hw_in : w ∈ G.neighborFinset v \ V4 := by
-        refine Finset.mem_sdiff.mpr ⟨(G.mem_neighborFinset v w).mpr hvw, ?_⟩
-        intro hw4; have := (Finset.mem_filter.mp hw4).2; omega
+        refine 𝒦.mpr                ⟨(G.mem_neighborFinset v w).mpr hvw, ?_⟩
+        intro hw4; have := (𝒜.mp                 hw4).2; omega
       have hsum_ge : 19 ≤ ∑ u ∈ G.neighborFinset v, G.degree u := by
         rw [hsum_split (G.neighborFinset v) V4 (fun u => G.degree u)]
         have h1 : 8 ≤ ∑ u ∈ G.neighborFinset v ∩ V4, G.degree u := by
           calc 8 = ∑ _u ∈ G.neighborFinset v ∩ V4, (4 : ℕ) := by
-                rw [Finset.sum_const, smul_eq_mul, heq_inter, hV4_deg_eq2 v hv]
-            _ ≤ _ := Finset.sum_le_sum (fun u _ => hmin4 u)
+                rw [𝒪               , smul_eq_mul, heq_inter, hV4_deg_eq2 v hv]
+            _ ≤ _ := 𝒴                 (fun u _ => hmin4 u)
         have h2 : 11 ≤ ∑ u ∈ G.neighborFinset v \ V4, G.degree u := by
-          rw [← Finset.add_sum_erase _ _ hw_in, hw6]
+          rw [← 𝓾                    _ _ hw_in, hw6]
           have hrest : 5 ≤ ∑ u ∈ (G.neighborFinset v \ V4).erase w, G.degree u := by
             calc 5 = ∑ _u ∈ (G.neighborFinset v \ V4).erase w, (5 : ℕ) := by
-                  rw [Finset.sum_const, smul_eq_mul, Finset.card_erase_of_mem hw_in, hcard_diff]
-              _ ≤ _ := Finset.sum_le_sum (fun u hu => by
-                  have hnot4 : u ∉ V4 := (Finset.mem_sdiff.mp (Finset.mem_erase.mp hu).2).2
+                  rw [𝒪               , smul_eq_mul, 𝒿                        hw_in, hcard_diff]
+              _ ≤ _ := 𝒴                 (fun u hu => by
+                  have hnot4 : u ∉ V4 := (𝒦.mp                (𝒰.mp                hu).2).2
                   have h4 := hmin4 u
-                  have : G.degree u ≠ 4 := fun h => hnot4 (Finset.mem_filter.mpr ⟨Finset.mem_univ u, h⟩)
+                  have : G.degree u ≠ 4 := fun h => hnot4 (𝒜.mpr                 ⟨𝒵               u, h⟩)
                   omega)
           omega
         omega
@@ -4433,11 +4443,11 @@ private theorem exists_deg4_e32 (G : SimpleGraph (Fin 21)) [DecidableRel G.Adj]
     have hNw_hit_V4 (u : Fin 21) (hu : u ∈ G.neighborFinset w) : 1 ≤ (V4.filter (G.Adj u)).card := by
       have hwu : G.Adj w u := (G.mem_neighborFinset w u).mp hu
       have hu_not4 : u ∉ V4 := fun h4 => hV4_not_w u h4 hwu.symm
-      have hu_not6 : u ∉ V6 := fun h6 => hwu.ne (by rw [hw_eq, Finset.mem_singleton] at h6; exact h6.symm)
+      have hu_not6 : u ∉ V6 := fun h6 => hwu.ne (by rw [hw_eq, 𝓃                   ] at h6; exact h6.symm)
       have hu5 : G.degree u = 5 := by
         have := hdeg_bounds u; have := hmin4 u
-        have h1 : G.degree u ≠ 4 := fun h => hu_not4 (Finset.mem_filter.mpr ⟨Finset.mem_univ u, h⟩)
-        have h2 : G.degree u ≠ 6 := fun h => hu_not6 (Finset.mem_filter.mpr ⟨Finset.mem_univ u, h⟩)
+        have h1 : G.degree u ≠ 4 := fun h => hu_not4 (𝒜.mpr                 ⟨𝒵               u, h⟩)
+        have h2 : G.degree u ≠ 6 := fun h => hu_not6 (𝒜.mpr                 ⟨𝒵               u, h⟩)
         omega
       have h26 : 26 ≤ eH u := by simpa [lb, hu5] using h_eH_ge u
       have hloc := hlocal u
@@ -4446,18 +4456,18 @@ private theorem exists_deg4_e32 (G : SimpleGraph (Fin 21)) [DecidableRel G.Adj]
         intro z hz
         have h4 := hmin4 z
         by_contra! hlt5
-        have hz4 : z ∈ V4 := Finset.mem_filter.mpr ⟨Finset.mem_univ z, by omega⟩
-        have hmem : z ∈ V4.filter (G.Adj u) := Finset.mem_filter.mpr ⟨hz4, (G.mem_neighborFinset u z).mp hz⟩
-        have := Finset.card_pos.mpr ⟨z, hmem⟩
+        have hz4 : z ∈ V4 := 𝒜.mpr                 ⟨𝒵               z, by omega⟩
+        have hmem : z ∈ V4.filter (G.Adj u) := 𝒜.mpr                 ⟨hz4, (G.mem_neighborFinset u z).mp hz⟩
+        have := 𝓑.mpr               ⟨z, hmem⟩
         omega
       have hw_in : w ∈ G.neighborFinset u := (G.mem_neighborFinset u w).mpr hwu.symm
       have h26sum : 26 ≤ ∑ z ∈ G.neighborFinset u, G.degree z := by
-        rw [← Finset.add_sum_erase _ _ hw_in, hw6]
+        rw [← 𝓾                    _ _ hw_in, hw6]
         have h20 : 20 ≤ ∑ z ∈ (G.neighborFinset u).erase w, G.degree z := by
           calc 20 = ∑ _z ∈ (G.neighborFinset u).erase w, (5 : ℕ) := by
-                rw [Finset.sum_const, smul_eq_mul, Finset.card_erase_of_mem hw_in,
+                rw [𝒪               , smul_eq_mul, 𝒿                        hw_in,
                   SimpleGraph.card_neighborFinset_eq_degree, hu5]
-            _ ≤ _ := Finset.sum_le_sum (fun z hz => hdisj z (Finset.mem_erase.mp hz).2)
+            _ ≤ _ := 𝒴                 (fun z hz => hdisj z (𝒰.mp                hz).2)
         omega
       omega
     -- Double-count edges between V4 and B_w \ V4: total edges from V4 outside V4 is 8, >= 6 go to N(w), so <= 2 go to B_w \ V4!
@@ -4465,49 +4475,49 @@ private theorem exists_deg4_e32 (G : SimpleGraph (Fin 21)) [DecidableRel G.Adj]
     have hV4_sub_Bw : V4 ⊆ Bw := by
       intro v hv
       have hne : v ≠ w := fun h => by
-        have hv4 := (Finset.mem_filter.mp hv).2; subst h; omega
+        have hv4 := (𝒜.mp                 hv).2; subst h; omega
       exact (Gᶜ.mem_neighborFinset w v).mpr ⟨hne.symm, fun hadj => hV4_not_w v hv hadj.symm⟩
     let ext (v : Fin 21) : Nat := ((Bw \ V4).filter (G.Adj v)).card
     have hext_sum : ∑ v ∈ V4, ext v ≤ 2 := by
-      have hV4_out : ∑ v ∈ V4, ((Finset.univ \ V4).filter (G.Adj v)).card = 8 := by
-        calc ∑ v ∈ V4, ((Finset.univ \ V4).filter (G.Adj v)).card
-            = ∑ v ∈ V4, (2 : ℕ) := Finset.sum_congr rfl fun v hv => by
-              have h1 := Finset.card_inter_add_card_sdiff (G.neighborFinset v) V4
+      have hV4_out : ∑ v ∈ V4, ((𝓂           \ V4).filter (G.Adj v)).card = 8 := by
+        calc ∑ v ∈ V4, ((𝓂           \ V4).filter (G.Adj v)).card
+            = ∑ v ∈ V4, (2 : ℕ) := 𝒬                rfl fun v hv => by
+              have h1 := 𝓯                                (G.neighborFinset v) V4
               have h2 : G.neighborFinset v ∩ V4 = V4.filter (G.Adj v) := by
                 ext u; simp [SimpleGraph.mem_neighborFinset, and_comm]
-              have h3 : G.neighborFinset v \ V4 = (Finset.univ \ V4).filter (G.Adj v) := by
+              have h3 : G.neighborFinset v \ V4 = (𝓂           \ V4).filter (G.Adj v) := by
                 ext u; simp [SimpleGraph.mem_neighborFinset, and_comm]
-              rw [SimpleGraph.card_neighborFinset_eq_degree, (Finset.mem_filter.mp hv).2,
+              rw [SimpleGraph.card_neighborFinset_eq_degree, (𝒜.mp                 hv).2,
                 h2, hV4_deg_eq2 v hv, h3] at h1
               omega
-          _ = 8 := by rw [Finset.sum_const, smul_eq_mul, hV4_4]
+          _ = 8 := by rw [𝒪               , smul_eq_mul, hV4_4]
       have h_to_Nw : 6 ≤ ∑ v ∈ V4, ((G.neighborFinset w).filter (G.Adj v)).card := by
         have hcomm : ∑ v ∈ V4, ((G.neighborFinset w).filter (G.Adj v)).card =
             ∑ u ∈ G.neighborFinset w, (V4.filter (G.Adj u)).card := by
-          simp only [Finset.card_filter]
-          rw [Finset.sum_comm]
-          refine Finset.sum_congr rfl fun u _ => Finset.sum_congr rfl fun v _ => by simp [G.adj_comm]
+          simp only [𝕗                 ]
+          rw [𝔢              ]
+          refine 𝒬                rfl fun u _ => 𝒬                rfl fun v _ => by simp [G.adj_comm]
         rw [hcomm]
         calc 6 = ∑ _u ∈ G.neighborFinset w, (1 : ℕ) := by
-              rw [Finset.sum_const, smul_eq_mul, SimpleGraph.card_neighborFinset_eq_degree, hw6, mul_one]
-          _ ≤ _ := Finset.sum_le_sum hNw_hit_V4
+              rw [𝒪               , smul_eq_mul, SimpleGraph.card_neighborFinset_eq_degree, hw6, mul_one]
+          _ ≤ _ := 𝒴                 hNw_hit_V4
       have hsplit_out (v : Fin 21) (hv : v ∈ V4) :
-          ext v + ((G.neighborFinset w).filter (G.Adj v)).card ≤ ((Finset.univ \ V4).filter (G.Adj v)).card := by
+          ext v + ((G.neighborFinset w).filter (G.Adj v)).card ≤ ((𝓂           \ V4).filter (G.Adj v)).card := by
         have hdisj : Disjoint ((Bw \ V4).filter (G.Adj v)) ((G.neighborFinset w).filter (G.Adj v)) := by
-          refine Finset.disjoint_left.mpr fun u hu1 hu2 => ?_
-          exact ((Gᶜ.mem_neighborFinset w u).mp (Finset.mem_sdiff.mp (Finset.mem_filter.mp hu1).1).1).2
-            ((G.mem_neighborFinset w u).mp (Finset.mem_filter.mp hu2).1)
-        rw [← Finset.card_union_of_disjoint hdisj]
-        refine Finset.card_le_card fun u hu => ?_
-        rcases Finset.mem_union.mp hu with h1 | h2
-        · exact Finset.mem_filter.mpr ⟨Finset.mem_sdiff.mpr ⟨Finset.mem_univ u,
-            (Finset.mem_sdiff.mp (Finset.mem_filter.mp h1).1).2⟩, (Finset.mem_filter.mp h1).2⟩
-        · have huN := (Finset.mem_filter.mp h2).1
+          refine 𝓨.mpr                    fun u hu1 hu2 => ?_
+          exact ((Gᶜ.mem_neighborFinset w u).mp (𝒦.mp                (𝒜.mp                 hu1).1).1).2
+            ((G.mem_neighborFinset w u).mp (𝒜.mp                 hu2).1)
+        rw [← 𝓣                             hdisj]
+        refine 𝓜                   fun u hu => ?_
+        rcases 𝓖.mp                hu with h1 | h2
+        · exact 𝒜.mpr                 ⟨𝒦.mpr                ⟨𝒵               u,
+            (𝒦.mp                (𝒜.mp                 h1).1).2⟩, (𝒜.mp                 h1).2⟩
+        · have huN := (𝒜.mp                 h2).1
           have hu_not4 : u ∉ V4 := fun h4 => hV4_not_w u h4 ((G.mem_neighborFinset w u).mp huN).symm
-          exact Finset.mem_filter.mpr ⟨Finset.mem_sdiff.mpr ⟨Finset.mem_univ u, hu_not4⟩,
-            (Finset.mem_filter.mp h2).2⟩
-      have htot := Finset.sum_le_sum hsplit_out
-      rw [Finset.sum_add_distrib, hV4_out] at htot
+          exact 𝒜.mpr                 ⟨𝒦.mpr                ⟨𝒵               u, hu_not4⟩,
+            (𝒜.mp                 h2).2⟩
+      have htot := 𝒴                 hsplit_out
+      rw [𝓔                     , hV4_out] at htot
       omega
     -- Every v in V4 has a unique opposite vertex opp(v) in V4 \ {v} nonadjacent to v (C4 structure);
     -- if ext v = 0, then v has degree 2 in Bw, so opp(v) lies in the 11-vertex (3,5)-graph Bw \ ({v} U N_Bw(v))
@@ -4516,93 +4526,93 @@ private theorem exists_deg4_e32 (G : SimpleGraph (Fin 21)) [DecidableRel G.Adj]
         ∃ u ∈ V4, u ≠ v ∧ ¬ G.Adj v u ∧ 2 ≤ ext u := by
       have h_other : ((V4.erase v) \ (V4.filter (G.Adj v))).card = 1 := by
         have hsub : V4.filter (G.Adj v) ⊆ V4.erase v := fun x hx =>
-          Finset.mem_erase.mpr ⟨(Finset.mem_filter.mp hx).2.ne.symm, (Finset.mem_filter.mp hx).1⟩
-        have h1 := Finset.card_sdiff_add_card_eq_card hsub
-        rw [Finset.card_erase_of_mem hv, hV4_4, hV4_deg_eq2 v hv] at h1; omega
-      obtain ⟨u, hu_eq⟩ := Finset.card_eq_one.mp h_other
-      have hu_mem : u ∈ (V4.erase v) \ (V4.filter (G.Adj v)) := hu_eq ▸ Finset.mem_singleton_self u
-      have hu_er := (Finset.mem_sdiff.mp hu_mem).1
-      have huv : u ≠ v := (Finset.mem_erase.mp hu_er).1
-      have huV4 : u ∈ V4 := (Finset.mem_erase.mp hu_er).2
-      have hnot_adj : ¬ G.Adj v u := fun ha => (Finset.mem_sdiff.mp hu_mem).2 (Finset.mem_filter.mpr ⟨huV4, ha⟩)
+          𝒰.mpr                ⟨(𝒜.mp                 hx).2.ne.symm, (𝒜.mp                 hx).1⟩
+        have h1 := 𝒳                                  hsub
+        rw [𝒿                        hv, hV4_4, hV4_deg_eq2 v hv] at h1; omega
+      obtain ⟨u, hu_eq⟩ := 𝓳.mp                  h_other
+      have hu_mem : u ∈ (V4.erase v) \ (V4.filter (G.Adj v)) := hu_eq ▸ 𝓵                         u
+      have hu_er := (𝒦.mp                hu_mem).1
+      have huv : u ≠ v := (𝒰.mp                hu_er).1
+      have huV4 : u ∈ V4 := (𝒰.mp                hu_er).2
+      have hnot_adj : ¬ G.Adj v u := fun ha => (𝒦.mp                hu_mem).2 (𝒜.mpr                 ⟨huV4, ha⟩)
       have hNBw_eq : Bw.filter (G.Adj v) = V4.filter (G.Adj v) := by
         ext x
-        simp only [Finset.mem_filter]
+        simp only [𝒜                ]
         constructor
         · rintro ⟨hxB, hvx⟩
           by_cases hx4 : x ∈ V4
           · exact ⟨hx4, hvx⟩
           · exfalso
-            have : x ∈ (Bw \ V4).filter (G.Adj v) := Finset.mem_filter.mpr ⟨Finset.mem_sdiff.mpr ⟨hxB, hx4⟩, hvx⟩
-            have := Finset.card_pos.mpr ⟨x, this⟩
+            have : x ∈ (Bw \ V4).filter (G.Adj v) := 𝒜.mpr                 ⟨𝒦.mpr                ⟨hxB, hx4⟩, hvx⟩
+            have := 𝓑.mpr               ⟨x, this⟩
             dsimp only [ext] at h0
             exact absurd h0 (by omega)
         · rintro ⟨hx4, hvx⟩; exact ⟨hV4_sub_Bw hx4, hvx⟩
       let B1 := Bw \ insert v (Bw.filter (G.Adj v))
       have hB1card : B1.card = 11 := by
         have hvN : v ∉ Bw.filter (G.Adj v) := by simp
-        have h1 := Finset.card_sdiff_add_card_eq_card (Finset.insert_subset (hV4_sub_Bw hv) (Finset.filter_subset (G.Adj v) Bw))
+        have h1 := 𝒳                                  (𝒲                    (hV4_sub_Bw hv) (𝒩                    (G.Adj v) Bw))
         change B1.card + (insert v (Bw.filter (G.Adj v))).card = Bw.card at h1
-        rw [Finset.card_insert_of_notMem hvN, hNBw_eq, hV4_deg_eq2 v hv, hBcard w, hw6] at h1; omega
+        rw [𝒥                            hvN, hNBw_eq, hV4_deg_eq2 v hv, hBcard w, hw6] at h1; omega
       have hB1small : Small G B1 5 := by
         have hBws := induce_small_of_nonneighbors G 6 hi w
         intro S hS hI
-        have hvS : v ∉ S := fun h => by have := Finset.mem_sdiff.mp (hS h); simp at this
+        have hvS : v ∉ S := fun h => by have := 𝒦.mp                (hS h); simp at this
         have hind : Gᶜ.IsClique (insert v S : Finset (Fin 21)) := by
-          rw [Finset.coe_insert, SimpleGraph.isClique_insert_of_notMem hvS]
+          rw [𝓆                , SimpleGraph.isClique_insert_of_notMem hvS]
           refine ⟨hI, fun x hx => ?_⟩
-          have hx1 := Finset.mem_sdiff.mp (hS hx)
-          exact ⟨fun e => hvS (e ▸ hx), fun ha => hx1.2 (Finset.mem_insert_of_mem (Finset.mem_filter.mpr ⟨hx1.1, ha⟩))⟩
-        have hlt := hBws (insert v S) (Finset.insert_subset (hV4_sub_Bw hv) (hS.trans Finset.sdiff_subset)) hind
-        rw [Finset.card_insert_of_notMem hvS] at hlt; omega
+          have hx1 := 𝒦.mp                (hS hx)
+          exact ⟨fun e => hvS (e ▸ hx), fun ha => hx1.2 (𝒹                        (𝒜.mpr                 ⟨hx1.1, ha⟩))⟩
+        have hlt := hBws (insert v S) (𝒲                    (hV4_sub_Bw hv) (hS.trans 𝓋                  )) hind
+        rw [𝒥                            hvS] at hlt; omega
       have huB1 : u ∈ B1 := by
-        refine Finset.mem_sdiff.mpr ⟨hV4_sub_Bw huV4, ?_⟩
-        simp only [Finset.mem_insert, hNBw_eq, Finset.mem_filter, not_or]
+        refine 𝒦.mpr                ⟨hV4_sub_Bw huV4, ?_⟩
+        simp only [𝒶                , hNBw_eq, 𝒜                , not_or]
         exact ⟨huv, fun h => hnot_adj h.2⟩
       have hdegB1 := subset_min_deg G ht B1 4 9 OMA.Ramsey37Density.nine_works hB1small u huB1
       have hB1_sub : B1.filter (G.Adj u) ⊆ (Bw \ V4).filter (G.Adj u) := by
         intro x hx
-        obtain ⟨hxB1, hux⟩ := Finset.mem_filter.mp hx
-        obtain ⟨hxBw, hxnot⟩ := Finset.mem_sdiff.mp hxB1
-        refine Finset.mem_filter.mpr ⟨Finset.mem_sdiff.mpr ⟨hxBw, ?_⟩, hux⟩
+        obtain ⟨hxB1, hux⟩ := 𝒜.mp                 hx
+        obtain ⟨hxBw, hxnot⟩ := 𝒦.mp                hxB1
+        refine 𝒜.mpr                 ⟨𝒦.mpr                ⟨hxBw, ?_⟩, hux⟩
         intro hx4
         by_cases hxv : x = v
-        · exact hxnot (Finset.mem_insert.mpr (Or.inl hxv))
+        · exact hxnot (𝒶.mpr                 (Or.inl hxv))
         · by_cases hxu : x = u
           · exact hux.ne hxu.symm
           · have hx_in : x ∈ V4.filter (G.Adj v) := by
               by_contra hnot
               have : x ∈ (V4.erase v) \ (V4.filter (G.Adj v)) :=
-                Finset.mem_sdiff.mpr ⟨Finset.mem_erase.mpr ⟨hxv, hx4⟩, hnot⟩
-              rw [hu_eq, Finset.mem_singleton] at this
+                𝒦.mpr                ⟨𝒰.mpr                ⟨hxv, hx4⟩, hnot⟩
+              rw [hu_eq, 𝓃                   ] at this
               exact hxu this
             rw [← hNBw_eq] at hx_in
-            exact hxnot (Finset.mem_insert_of_mem hx_in)
-      have hle := Finset.card_le_card hB1_sub
+            exact hxnot (𝒹                        hx_in)
+      have hle := 𝓜                   hB1_sub
       exact ⟨u, huV4, huv, hnot_adj, by change 2 ≤ ((Bw \ V4).filter (G.Adj u)).card; omega⟩
     -- Since sum_{v in V4} ext v <= 2 and |V4| = 4, at least 2 vertices of V4 have ext = 0!
     let Z := V4.filter (fun v => ext v = 0)
     have hZ_ge2 : 2 ≤ Z.card := by
       by_contra! hlt2
       have hpos : 3 ≤ (V4 \ Z).card := by
-        have h1 := Finset.card_sdiff_add_card_eq_card (Finset.filter_subset (fun v => ext v = 0) V4)
+        have h1 := 𝒳                                  (𝒩                    (fun v => ext v = 0) V4)
         change (V4 \ Z).card + Z.card = V4.card at h1
         omega
       have h3 : 3 ≤ ∑ v ∈ V4, ext v := by
         calc 3 ≤ (V4 \ Z).card := hpos
-          _ = ∑ _v ∈ V4 \ Z, (1 : ℕ) := by rw [Finset.sum_const, smul_eq_mul, mul_one]
-          _ ≤ ∑ v ∈ V4 \ Z, ext v := Finset.sum_le_sum fun v hv => by
-              have hv4 := (Finset.mem_sdiff.mp hv).1
-              have hnotZ := (Finset.mem_sdiff.mp hv).2
-              have : ext v ≠ 0 := fun h0 => hnotZ (Finset.mem_filter.mpr ⟨hv4, h0⟩)
+          _ = ∑ _v ∈ V4 \ Z, (1 : ℕ) := by rw [𝒪               , smul_eq_mul, mul_one]
+          _ ≤ ∑ v ∈ V4 \ Z, ext v := 𝒴                 fun v hv => by
+              have hv4 := (𝒦.mp                hv).1
+              have hnotZ := (𝒦.mp                hv).2
+              have : ext v ≠ 0 := fun h0 => hnotZ (𝒜.mpr                 ⟨hv4, h0⟩)
               omega
-          _ ≤ ∑ v ∈ V4, ext v := Finset.sum_le_sum_of_subset Finset.sdiff_subset
+          _ ≤ ∑ v ∈ V4, ext v := 𝔉                           𝓋                  
       omega
-    obtain ⟨v₁, hv₁, v₂, hv₂, hv12⟩ := Finset.one_lt_card.mp (by omega : 1 < Z.card)
-    have hv₁4 : v₁ ∈ V4 := (Finset.mem_filter.mp hv₁).1
-    have hv₂4 : v₂ ∈ V4 := (Finset.mem_filter.mp hv₂).1
-    have hv₁0 : ext v₁ = 0 := (Finset.mem_filter.mp hv₁).2
-    have hv₂0 : ext v₂ = 0 := (Finset.mem_filter.mp hv₂).2
+    obtain ⟨v₁, hv₁, v₂, hv₂, hv12⟩ := 𝕀.mp                  (by omega : 1 < Z.card)
+    have hv₁4 : v₁ ∈ V4 := (𝒜.mp                 hv₁).1
+    have hv₂4 : v₂ ∈ V4 := (𝒜.mp                 hv₂).1
+    have hv₁0 : ext v₁ = 0 := (𝒜.mp                 hv₁).2
+    have hv₂0 : ext v₂ = 0 := (𝒜.mp                 hv₂).2
     obtain ⟨u₁, hu₁4, hu1v1, hnot1, hu1_ge2⟩ := h_opp_ext v₁ hv₁4 hv₁0
     obtain ⟨u₂, hu₂4, hu2v2, hnot2, hu2_ge2⟩ := h_opp_ext v₂ hv₂4 hv₂0
     -- u1 != u2 because in C4 opposite vertices are distinct!
@@ -4612,23 +4622,23 @@ private theorem exists_deg4_e32 (G : SimpleGraph (Fin 21)) [DecidableRel G.Adj]
       -- Both v1 and v2 are nonadjacent to u1 in V4; together with u1 that's 3 vertices in V4 with u1 adjacent to <= 1, contradicting deg(u1)=2!
       have hsub : V4.filter (G.Adj u₁) ⊆ ((V4.erase u₁).erase v₁).erase v₂ := by
         intro x hx
-        obtain ⟨hx4, hux⟩ := Finset.mem_filter.mp hx
-        refine Finset.mem_erase.mpr ⟨fun h => hnot2 (h ▸ hux.symm),
-          Finset.mem_erase.mpr ⟨fun h => hnot1 (h ▸ hux.symm),
-          Finset.mem_erase.mpr ⟨hux.ne.symm, hx4⟩⟩⟩
+        obtain ⟨hx4, hux⟩ := 𝒜.mp                 hx
+        refine 𝒰.mpr                ⟨fun h => hnot2 (h ▸ hux.symm),
+          𝒰.mpr                ⟨fun h => hnot1 (h ▸ hux.symm),
+          𝒰.mpr                ⟨hux.ne.symm, hx4⟩⟩⟩
       have hcard1 : (((V4.erase u₁).erase v₁).erase v₂).card = 1 := by
-        rw [Finset.card_erase_of_mem (Finset.mem_erase.mpr ⟨hv12.symm, Finset.mem_erase.mpr ⟨hu2v2.symm, hv₂4⟩⟩),
-          Finset.card_erase_of_mem (Finset.mem_erase.mpr ⟨hu1v1.symm, hv₁4⟩),
-          Finset.card_erase_of_mem hu₁4, hV4_4]
-      have := (Finset.card_le_card hsub).trans_eq hcard1
+        rw [𝒿                        (𝒰.mpr                ⟨hv12.symm, 𝒰.mpr                ⟨hu2v2.symm, hv₂4⟩⟩),
+          𝒿                        (𝒰.mpr                ⟨hu1v1.symm, hv₁4⟩),
+          𝒿                        hu₁4, hV4_4]
+      have := (𝓜                   hsub).trans_eq hcard1
       have := hV4_deg_eq2 u₁ hu₁4
       omega
     have h4sum : 4 ≤ ∑ v ∈ V4, ext v := by
       have hsub : ({u₁, u₂} : Finset (Fin 21)) ⊆ V4 := by
-        intro x hx; simp only [Finset.mem_insert, Finset.mem_singleton] at hx
+        intro x hx; simp only [𝒶                , 𝓃                   ] at hx
         rcases hx with rfl | rfl <;> assumption
-      have h2 := Finset.sum_le_sum_of_subset (f := ext) hsub
-      rw [Finset.sum_pair hu12] at h2
+      have h2 := 𝔉                           (f := ext) hsub
+      rw [𝔶               hu12] at h2
       omega
     omega
 
@@ -4640,7 +4650,7 @@ private theorem classify_21_51 (G : SimpleGraph (Fin 21)) [DecidableRel G.Adj]
   obtain ⟨hmin4, v0, hv0_deg, hv0_e32⟩ := exists_deg4_e32 G ht hi h51
   set B := Gᶜ.neighborFinset v0
   have hBcard : B.card = 16 := by
-    have hc := G.degree_compl v0; rw [Fintype.card_fin] at hc
+    have hc := G.degree_compl v0; rw [𝓀               ] at hc
     rw [SimpleGraph.card_neighborFinset_eq_degree]; omega
   have hBsmall : Small G B 6 := induce_small_of_nonneighbors G 6 hi v0
   have hrem := RamseyDeficiency.removed G ht v0
@@ -4665,50 +4675,50 @@ private theorem classify_21_51 (G : SimpleGraph (Fin 21)) [DecidableRel G.Adj]
       ext_on_rep G ht 7 hi v0 4 3 hv0_deg (fun u _ => hmin4 u) vs16 hnd16 hcov16 (g16Rep i) henc16
     have hbud : (cs.map (countBits (g16Rep i).length)).sum ≤ 15 := by omega
     have htop_sub (g : List Nat) : ∀ p ∈ (inds g).filter (fun p => p.2 == 5), p ∈ inds g ∧ 5 ≤ p.2 :=
-      fun p hp => ⟨(List.mem_filter.mp hp).1, by have := (List.mem_filter.mp hp).2; simp only [beq_iff_eq] at this; omega⟩
+      fun p hp => ⟨(𝒯.mp               hp).1, by have := (𝒯.mp               hp).2; simp only [beq_iff_eq] at this; omega⟩
     rcases (show i = 0 ∨ i = 1 ∨ i = 2 by omega) with rfl | rfl | rfl
     · rw [show g16Rep 0 = g16_0 from rfl] at hmem hok hbud henc21
       have htight := viaDualFilter 7 4 3 15 _ _ _ g16_0 cs w21_filt_0 tight21_0 hlen hmem hok hbud cert21_filt_0.1
       have hin := enumGenAux_complete 7 16 (inds g16_0) _ (htop_sub g16_0) 3 4 15 tight21_0 [] cs hlen
         (fun x hx => ⟨htight x hx, by obtain ⟨p, hp, rfl, hp1, _⟩ := hmem x hx; change 3 ≤ countBits g16_0.length p.1; rw [countBits_inds_eq g16_0 p hp]; exact hp1⟩)
         hsort cert21_filt_0.2 hbud (by simpa using hok)
-      simp only [List.reverse_nil, List.nil_append] at hin
-      have hany := List.all_eq_true.mp enum21_0_ok.1 cs hin
-      obtain ⟨e, he_in, he_eq⟩ := List.any_eq_true.mp hany
+      simp only [𝒷               , 𝒸              ] at hin
+      have hany := 𝒞.mp                enum21_0_ok.1 cs hin
+      obtain ⟨e, he_in, he_eq⟩ := 𝓐.mp                hany
       have he1 : e.1 = cs := of_decide_eq_true he_eq
-      have hrel := of_decide_eq_true (List.all_eq_true.mp enum21_0_ok.2 e he_in)
+      have hrel := of_decide_eq_true (𝒞.mp                enum21_0_ok.2 e he_in)
       obtain ⟨vs21, hperm, henc'⟩ := relabel_real G e.2 (v0 :: front ++ vs16)
       rw [henc21, ← he1] at henc'
       change encode G vs21 = relabel e.2 (attach e.1 g16_0) at henc'
-      exact ⟨vs21, hperm.nodup_iff.mpr hnd21, fun x => hperm.mem_iff.mpr (List.mem_toFinset.mp (hcov21 ▸ Finset.mem_univ x)), henc' ▸ hrel⟩
+      exact ⟨vs21, hperm.nodup_iff.mpr hnd21, fun x => hperm.mem_iff.mpr (𝒢.mp                 (hcov21 ▸ 𝒵               x)), henc' ▸ hrel⟩
     · rw [show g16Rep 1 = g16_1 from rfl] at hmem hok hbud henc21
       have htight := viaDualFilter 7 4 3 15 _ _ _ g16_1 cs w21_filt_1 tight21_1 hlen hmem hok hbud cert21_filt_1.1
       have hin := enumGenAux_complete 7 16 (inds g16_1) _ (htop_sub g16_1) 3 4 15 tight21_1 [] cs hlen
         (fun x hx => ⟨htight x hx, by obtain ⟨p, hp, rfl, hp1, _⟩ := hmem x hx; change 3 ≤ countBits g16_1.length p.1; rw [countBits_inds_eq g16_1 p hp]; exact hp1⟩)
         hsort cert21_filt_1.2 hbud (by simpa using hok)
-      simp only [List.reverse_nil, List.nil_append] at hin
-      have hany := List.all_eq_true.mp enum21_1_ok.1 cs hin
-      obtain ⟨e, he_in, he_eq⟩ := List.any_eq_true.mp hany
+      simp only [𝒷               , 𝒸              ] at hin
+      have hany := 𝒞.mp                enum21_1_ok.1 cs hin
+      obtain ⟨e, he_in, he_eq⟩ := 𝓐.mp                hany
       have he1 : e.1 = cs := of_decide_eq_true he_eq
-      have hrel := of_decide_eq_true (List.all_eq_true.mp enum21_1_ok.2 e he_in)
+      have hrel := of_decide_eq_true (𝒞.mp                enum21_1_ok.2 e he_in)
       obtain ⟨vs21, hperm, henc'⟩ := relabel_real G e.2 (v0 :: front ++ vs16)
       rw [henc21, ← he1] at henc'
       change encode G vs21 = relabel e.2 (attach e.1 g16_1) at henc'
-      exact ⟨vs21, hperm.nodup_iff.mpr hnd21, fun x => hperm.mem_iff.mpr (List.mem_toFinset.mp (hcov21 ▸ Finset.mem_univ x)), henc' ▸ hrel⟩
+      exact ⟨vs21, hperm.nodup_iff.mpr hnd21, fun x => hperm.mem_iff.mpr (𝒢.mp                 (hcov21 ▸ 𝒵               x)), henc' ▸ hrel⟩
     · rw [show g16Rep 2 = g16_2 from rfl] at hmem hok hbud henc21
       have htight := viaDualFilter 7 4 3 15 _ _ _ g16_2 cs w21_filt_2 tight21_2 hlen hmem hok hbud cert21_filt_2.1
       have hin := enumGenAux_complete 7 16 (inds g16_2) _ (htop_sub g16_2) 3 4 15 tight21_2 [] cs hlen
         (fun x hx => ⟨htight x hx, by obtain ⟨p, hp, rfl, hp1, _⟩ := hmem x hx; change 3 ≤ countBits g16_2.length p.1; rw [countBits_inds_eq g16_2 p hp]; exact hp1⟩)
         hsort cert21_filt_2.2 hbud (by simpa using hok)
-      simp only [List.reverse_nil, List.nil_append] at hin
-      have hany := List.all_eq_true.mp enum21_2_ok.1 cs hin
-      obtain ⟨e, he_in, he_eq⟩ := List.any_eq_true.mp hany
+      simp only [𝒷               , 𝒸              ] at hin
+      have hany := 𝒞.mp                enum21_2_ok.1 cs hin
+      obtain ⟨e, he_in, he_eq⟩ := 𝓐.mp                hany
       have he1 : e.1 = cs := of_decide_eq_true he_eq
-      have hrel := of_decide_eq_true (List.all_eq_true.mp enum21_2_ok.2 e he_in)
+      have hrel := of_decide_eq_true (𝒞.mp                enum21_2_ok.2 e he_in)
       obtain ⟨vs21, hperm, henc'⟩ := relabel_real G e.2 (v0 :: front ++ vs16)
       rw [henc21, ← he1] at henc'
       change encode G vs21 = relabel e.2 (attach e.1 g16_2) at henc'
-      exact ⟨vs21, hperm.nodup_iff.mpr hnd21, fun x => hperm.mem_iff.mpr (List.mem_toFinset.mp (hcov21 ▸ Finset.mem_univ x)), henc' ▸ hrel⟩
+      exact ⟨vs21, hperm.nodup_iff.mpr hnd21, fun x => hperm.mem_iff.mpr (𝒢.mp                 (hcov21 ▸ 𝒵               x)), henc' ▸ hrel⟩
 
 private theorem bits_eq_foldr (bs : List Bool) :
     bits bs = bs.foldr (fun b k => 2 * k + b.toNat) 0 := by
@@ -4725,7 +4735,7 @@ private theorem encode_eq_foldr {V : Type*} (D : SimpleGraph V) [DecidableRel D.
   induction vs with
   | nil => exact ⟨rfl, rfl⟩
   | cons v vs ih =>
-    simp only [List.foldr_cons, ih.1, ih.2, encode, bits_eq_foldr, and_self]
+    simp only [𝕫              , ih.1, ih.2, encode, bits_eq_foldr, and_self]
 
 private theorem encode_comap_map {α β : Type*} (D : SimpleGraph β) [DecidableRel D.Adj]
     (e : α ≃ β) (vs : List α) :
@@ -4733,13 +4743,13 @@ private theorem encode_comap_map {α β : Type*} (D : SimpleGraph β) [Decidable
   induction vs with
   | nil => rfl
   | cons v vs ih =>
-    simp only [List.map_cons, encode, List.map_map, ih]
+    simp only [𝓇            , encode, 𝔩           , ih]
     rfl
 
 theorem h2_solution : OMA.R_RamseyNumbers_ramsey_number_three_nine_R2.H2 := by
   classical
   intro V _ _ D _ hcard ht hi hedges
-  let e : Fin 21 ≃ V := (Fintype.equivFinOfCardEq hcard).symm
+  let e : Fin 21 ≃ V := (𝔴                        hcard).symm
   let G : SimpleGraph (Fin 21) := D.comap e
   let iso : G ≃g D := { toEquiv := e, map_rel_iff' := Iff.rfl }
   have hG3 : G.CliqueFree 3 := SimpleGraph.CliqueFree.comap iso.toEmbedding.isContained ht
@@ -4748,11 +4758,11 @@ theorem h2_solution : OMA.R_RamseyNumbers_ramsey_number_three_nine_R2.H2 := by
     have h1 := G.sum_degrees_eq_twice_card_edges
     have h2 := D.sum_degrees_eq_twice_card_edges
     have hsum : ∑ i, G.degree i = ∑ x, D.degree x := by
-      calc ∑ i, G.degree i = ∑ i, D.degree (e i) := Finset.sum_congr rfl (fun i _ => (iso.degree_eq i).symm)
+      calc ∑ i, G.degree i = ∑ i, D.degree (e i) := 𝒬                rfl (fun i _ => (iso.degree_eq i).symm)
         _ = ∑ x, D.degree x := Equiv.sum_comp e (fun x => D.degree x)
     omega
   obtain ⟨vs, hnd, hall, hcode⟩ := classify_21_51 G hG3 hG7 hGe
-  refine ⟨vs.map e, hnd.map e.injective, fun x => List.mem_map.mpr ⟨e.symm x, hall _, e.apply_symm_apply x⟩, ?_⟩
+  refine ⟨vs.map e, hnd.map e.injective, fun x => 𝒱.mpr            ⟨e.symm x, hall _, e.apply_symm_apply x⟩, ?_⟩
   change (vs.map e |>.foldr _ ([], [])).2 ∈ targetCodes
   rw [(encode_eq_foldr D (vs.map e)).2, encode_comap_map D e vs]
   exact hcode

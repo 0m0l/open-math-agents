@@ -1,0 +1,25 @@
+{
+  "id": "does-the-spin-1-2-kagome-heisenberg-antiferromagnet-have-a-s-p-0133",
+  "title": "Does the spin-1/2 kagome Heisenberg antiferromagnet have a spin gap?",
+  "statement": "For even $L\\ge2$ let $\\Lambda_L$ be the kagome lattice (corner-sharing triangles, coordination $4$, three sites per primitive cell) on the torus of $L\\times L$ primitive cells, with $3L^2$ sites, and let\n$$H_L=\\sum_{\\langle ij\\rangle}\\mathbf S_i\\cdot\\mathbf S_j$$\nbe the sum over its nearest-neighbour bonds, with spin-$\\tfrac12$ operators $\\mathbf S_i$. Let $E_0(L,S)$ be the lowest eigenvalue of $H_L$ on the subspace of total spin $S$, and let\n$$\\Delta_L=E_0(L,1)-E_0(L,0)$$\nbe the singlet–triplet gap. (For $L=2$ a bond that wraps around the torus is counted as it arises from the lattice quotient; this does not affect the question.)\n\n**Question.** Is $\\liminf_{L\\to\\infty}\\Delta_L>0$, where $L$ runs over the even integers?\n\n\"Yes\" (gapped) is a proof of an explicit or non-explicit constant $c>0$ with $\\Delta_L\\ge c$ for all large even $L$. \"No\" (gapless) is a proof that $\\Delta_L$ comes arbitrarily close to $0$, or below it, for arbitrarily large even $L$.",
+  "why_open": "The question divides the literature. Yan, Huse and White (Science 332, 1173 (2011)) and Depenbrock, McCulloch and Schollwöck (PRL 109, 067201 (2012)) find a nonzero gap with DMRG and argue for a gapped $\\mathbb Z_2$ spin liquid; Jiang, Wang and Balents (Nature Physics 8, 902 (2012)) extract a topological entanglement entropy near $\\ln2$. Iqbal et al. (PRB 87, 060405 (2013)) and Liao et al. (PRL 118, 137202 (2017)) argue for a gapless spin liquid. These are numerical results with extrapolations that are not bounds. The review of Norman (RMP 88, 041002 (2016)) presents the debate as open.\n\nKagome is not bipartite, so the Lieb–Mattis theorem and sign-free quantum Monte Carlo are not available. In 2026, Xu et al. (arXiv:2606.03836) proved certified upper bounds on bulk gaps, including this model, but no lower bound; they also show that lower bounds on bulk gaps are uncomputable in general. No proof of a gap or of its absence in the thermodynamic limit is known to the proposer.\n\nThe ground-state energy per site of the same model is a different entry of this catalogue (kagome-heisenberg-ground-state-energy). Proved values of $\\Delta_L$ on small tori are useful data but do not answer the question.",
+  "references": [
+    "https://doi.org/10.1126/science.1201080",
+    "https://doi.org/10.1103/PhysRevB.83.212401",
+    "https://doi.org/10.1103/PhysRevLett.118.137202",
+    "https://doi.org/10.1103/PhysRevB.87.060405",
+    "https://doi.org/10.1103/PhysRevLett.109.067201",
+    "https://doi.org/10.1103/PhysRevLett.101.117203",
+    "https://arxiv.org/abs/2606.03836",
+    "https://doi.org/10.1038/nphys2465",
+    "https://doi.org/10.1103/PhysRevB.62.1102",
+    "https://doi.org/10.1103/RevModPhys.88.041002"
+  ],
+  "fields": [
+    "Condensed Matter",
+    "Mathematical Physics"
+  ],
+  "verify": "lean",
+  "verify_note": "Formal statement: with H_L the finite matrix defined above and E_0(L,S) its lowest eigenvalue on total spin S, the liminf over even L of E_0(L,1) - E_0(L,0) is positive. A disproof shows that this liminf is at most 0. Finite-size values and extrapolations do not settle it.",
+  "proposer": "GuillaumeBAUD-coder"
+}

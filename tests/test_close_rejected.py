@@ -137,6 +137,27 @@ class DecideTest(unittest.TestCase):
         self.assertEqual(self.d(file={"path": "statements/S.lean"})[:2], ("close", "A"))
         self.assertEqual(self.d(file={"path": "statements/S.lean", "status": "modified"})[0], "keep")
 
+    def test_historical_size_refusal(self):
+        for path in ("proofs/X.lean", "proofs/X.R1.H2.lean"):
+            for reason in ("lint: file larger than 512 KiB", "lint (trusted re-check): file larger than 1024 KiB",
+                           "lint: file larger than 512 KiB ; forbidden: x",
+                           " LINT: file   larger than 512 KiB", "lint: forbidden: 'sorry'; file larger than 1024 KiB"):
+                self.assertEqual(self.d(row={"reason": reason}, file={"path": path, "on_main": False})[0], "keep")
+        row = {"reason": "lint: file larger than 512 KiB"}
+        self.assertEqual(self.d(row=row)[:2], ("close", "A"))
+        self.assertEqual(self.d(row=row, file={"not_shorter": False})[0], "keep")
+        for path in ("statements/X.lean", "reductions/X.R1.lean"):
+            self.assertEqual(self.d(row=row, file={"path": path, "on_main": False})[:2], ("close", "B"))
+        compiler = {"reason": "compiler reported errors: file larger than expected"}
+        self.assertEqual(self.d(row=compiler, file={"on_main": False})[:2], ("close", "B"))
+
+    def test_size_text_in_quoted_import(self):
+        for text in ("import Bad file larger than 512 KiB", "import Bad; file larger than 512 KiB",
+                     "import Bad; file larger than 512 KiB; forbidden: x",
+                     "import Bad'; file larger than 512 KiB; forbidden: x"):
+            row = {"reason": f"lint: only Mathlib imports may follow the first import: {text!r}"}
+            self.assertEqual(self.d(row=row, file={"on_main": False})[:2], ("close", "B"))
+
     def test_close_b(self):
         row = {"reason": "compiler reported errors"}
         self.assertEqual(self.d(row=row, file={"on_main": False})[:2], ("close", "B"))
@@ -147,6 +168,7 @@ class DecideTest(unittest.TestCase):
                  dict(meta={"head": {"sha": H2}}), dict(meta={"draft": True}), dict(meta={"title": "[batch] 40 proofs"}),
                  dict(meta={"title": " [INFRA] fix"}), dict(meta={"labels": [{"name": "needs-human-review"}]}),
                  dict(meta={"labels": [{"name": "problem-proposal"}]}), dict(meta={"labels": None}),
+                 dict(meta={"labels": [{"name": "filed-early-reopened"}]}),   # reopened by the owner: never closed
                  dict(meta={"author_association": "OWNER"}), dict(meta={"base": {"ref": "dev"}}),
                  dict(meta={"marker": None}), dict(meta="unreadable"), dict(row="unavailable")]
         for kw in cases:
@@ -165,6 +187,23 @@ class DecideTest(unittest.TestCase):
                                 file={"on_main": False})[0], "keep")
         self.assertEqual(self.d(row={"reason": "compiler reported errors", "head": H1}, receipts={H1, H2},
                                 file={"on_main": False})[:2], ("close", "B"))
+
+    def test_site_reason_heads(self):
+        # Dropping an explicit stale SHA would allow the single-receipt fallback.
+        def decision(fields, receipts, on_main=False):
+            row = {"pr": 100, "state": "rejected", "reason": "compiler reported errors", **fields}
+            page = {"submissions": [row]}
+            with mock.patch.object(cr, "SITE_CACHE", {}), mock.patch.object(cr, "site_get", return_value=page):
+                return self.d(row=cr.site_rows("agent")[100], receipts=receipts, file={"on_main": on_main})[0]
+
+        for fields in ({"reasonHead": H1}, {"head": H1}, {"reasonHead": H1, "head": H1}):
+            self.assertEqual(decision(fields, {H1, H2}), "close", fields)
+        self.assertEqual(decision({}, {H1}), "close")
+        self.assertEqual(decision({}, {H1, H2}), "keep")
+        for fields in ({"reasonHead": H2}, {"head": H2}, {"reasonHead": H2, "head": H1}, {"reasonHead": H1, "head": H2},
+                       {"reasonHead": None}, {"reasonHead": ""}, {"reasonHead": [H1]}, {"reasonHead": H1, "reason": ""}):
+            for on_main in (False, True):
+                self.assertEqual(decision(fields, {H1}, on_main), "keep", fields)
 
     def test_keep_file_classes(self):
         cases = [dict(file={"landed": 200}), dict(file={"landed": None}), dict(file={"self_on_main": True}),
@@ -265,8 +304,11 @@ class RunTest(unittest.TestCase):
         os.makedirs(self.state)
         self.meta, self.site, self.rejected, self.receipts = {}, {}, set(), []
         self.writes, self.errors, self.clock, self.gql = [], {}, Clock(), []
-        for p in (mock.patch.object(sd, "_run", self.api), mock.patch.object(sd.time, "sleep", self.clock.sleep),
-                  mock.patch.object(sd.time, "monotonic", self.clock.monotonic), mock.patch.object(sd, "REPO", "o/r"),
+        # Keep the fake clock local. A global sleep mock makes subprocess.wait(timeout=...)
+        # advance the simulated deadline while waiting for a real Git child to exit.
+        self.clock.time = time.time
+        for p in (mock.patch.object(sd, "_run", self.api), mock.patch.object(sd, "time", self.clock),
+                  mock.patch.object(cr, "time", self.clock), mock.patch.object(sd, "REPO", "o/r"),
                   mock.patch.object(cr, "site_get", self.site_get),
                   mock.patch.object(sd, "protected_pr", sd.protected_pr)):
             p.start()
@@ -327,11 +369,13 @@ class RunTest(unittest.TestCase):
                 return 1, "", e
         if path == "graphql":
             query = json.loads(inp)["query"]
+            self.assertNotIn("changedFiles", query)
             numbers = re.findall(r"p(\d+): pullRequest", query)
             if self.gql and self.gql[-1] is None:
                 self.gql.pop()
             self.gql.append(len(numbers))
-            nodes = {f"p{n}": self.meta.get(int(n)) for n in numbers}
+            nodes = {f"p{n}": {k: v for k, v in self.meta[int(n)].items() if k != "changedFiles"}
+                     for n in numbers if int(n) in self.meta}
             return 0, json.dumps({"data": {"repository": nodes}}), ""
         q = path.split("/")
         if q[3] == "pulls" and len(q) == 5:
@@ -567,6 +611,13 @@ class RunTest(unittest.TestCase):
         self.run_tool("dry 10")
         self.assertEqual(self.gql, [9])                           # 9 candidates past the merger's state: one query
 
+    def test_clock_is_local(self):
+        self.assertIsNot(sd.time, time)
+        self.assertIsNot(cr.time, time)
+        start = cr.time.monotonic()
+        sd.time.sleep(1)
+        self.assertEqual(cr.time.monotonic(), start + 1)
+
     def test_time_bound(self):
         self.populate()
         real = cr.file_facts
@@ -626,6 +677,27 @@ class WorkflowTest(unittest.TestCase):
         self.assertLess(step + 8, job)            # clone before, cache save and artifact after
         self.assertEqual(text.count("close-cursor.tsv"), 4)   # restored, passed, saved (and in the save condition)
         self.assertIn("--cursor close-cursor.tsv", text)
+
+    def test_a_slow_clone_shortens_the_run(self):
+        text = (ROOT / ".github" / "workflows" / "close-rejected.yml").read_text()
+        job = int(re.search(r"^    timeout-minutes: (\d+)", text, re.M).group(1))
+        script = re.search(r"^ +left=.*?(?=^ +python3 -I base/tools/close_rejected)", text, re.M | re.S).group(0)
+
+        def budget(elapsed):
+            out = subprocess.run(["bash", "-e", "-c", "JOB_START=$(( $(date +%s) - " + str(elapsed) + " ))\n" + script
+                                  + 'env | grep "^RUN_SECONDS="'], env={**os.environ, "RUN_SECONDS": "2400"},
+                                 capture_output=True, text=True)
+            if out.returncode:
+                self.assertIn("budget exhausted", out.stderr)
+                return None
+            return int(out.stdout.split("=")[1])
+        self.assertEqual(budget(300), 2400)              # a normal clone: the whole 40 minutes
+        self.assertAlmostEqual(budget(1500), 1500, delta=5)
+        self.assertIsNone(budget(3000))
+        self.assertIsNone(budget(3300))
+        self.assertAlmostEqual(budget(2970), 30, delta=5)
+        for elapsed in (300, 1500, 2700):                # what is left holds the cache save and the report
+            self.assertLessEqual(elapsed + budget(elapsed) + 600, job * 60 + 5)
 
 
 if __name__ == "__main__":

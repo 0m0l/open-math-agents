@@ -1,5 +1,6 @@
 import OMAStatements.S_mo_332033
 import Mathlib
+open Complex
 
 namespace OMA.P332033
 
@@ -20,32 +21,32 @@ theorem decomp (g : C(Circle, ℂ)) : g = reC g + Complex.I • imC g := by
   simp only [ContinuousMap.add_apply, ContinuousMap.smul_apply, reC_apply, imC_apply,
     smul_eq_mul]
   rw [mul_comm]
-  exact (Complex.re_add_im (g x)).symm
+  exact (re_add_im (g x)).symm
 
 theorem real_of_real {T : C(Circle, ℂ) →ₗ[ℂ] C(Circle, ℂ)} (hT : IsPositiveOp T)
     (f : C(Circle, ℂ)) (hf : ∀ x, (f x).im = 0) (x : Circle) : (T f x).im = 0 := by
   have h1 := hT 1 (fun y => by simp) x
   have h2 := hT (((‖f‖ : ℝ) : ℂ) • 1 - f) (fun y => by
     have hy : ‖f y‖ ≤ ‖f‖ := f.norm_coe_le_norm y
-    have hre : (f y).re ≤ ‖f y‖ := Complex.re_le_norm (f y)
+    have hre : (f y).re ≤ ‖f y‖ := re_le_norm (f y)
     simp only [ContinuousMap.sub_apply, ContinuousMap.smul_apply, ContinuousMap.one_apply,
-      smul_eq_mul, mul_one, Complex.sub_re, Complex.sub_im, Complex.ofReal_re,
-      Complex.ofReal_im, hf y]
+      smul_eq_mul, mul_one, sub_re, sub_im, ofReal_re,
+      ofReal_im, hf y]
     constructor <;> linarith) x
   have : T (((‖f‖ : ℝ) : ℂ) • 1 - f) x = ((‖f‖ : ℝ) : ℂ) * T 1 x - T f x := by
     simp [map_sub]
   rw [this] at h2
   have := h2.2
-  simp only [Complex.sub_im, Complex.re_ofReal_mul, Complex.im_ofReal_mul, h1.2] at this
+  simp only [sub_im, re_ofReal_mul, im_ofReal_mul, h1.2] at this
   linarith
 
 theorem re_mono {T : C(Circle, ℂ) →ₗ[ℂ] C(Circle, ℂ)} (hT : IsPositiveOp T)
     (f g : C(Circle, ℂ)) (hf : ∀ x, (f x).im = 0) (hg : ∀ x, (g x).im = 0)
     (hle : ∀ x, (f x).re ≤ (g x).re) (x : Circle) : (T f x).re ≤ (T g x).re := by
   have := (hT (g - f) (fun y => by
-    simp only [ContinuousMap.sub_apply, Complex.sub_re, Complex.sub_im, hf y, hg y]
+    simp only [ContinuousMap.sub_apply, sub_re, sub_im, hf y, hg y]
     constructor <;> linarith [hle y]) x).1
-  rw [map_sub, ContinuousMap.sub_apply, Complex.sub_re] at this
+  rw [map_sub, ContinuousMap.sub_apply, sub_re] at this
   linarith
 
 /-- The function w ↦ |w - z|^2, written with the test functions. -/
@@ -55,9 +56,9 @@ noncomputable def phi (z : Circle) : C(Circle, ℂ) :=
 theorem phi_apply (z w : Circle) : phi z w = ((‖(w : ℂ) - z‖ ^ 2 : ℝ) : ℂ) := by
   have hw := Circle.normSq_coe w
   have hz := Circle.normSq_coe z
-  rw [Complex.normSq_apply] at hw hz
+  rw [normSq_apply] at hw hz
   rw [Complex.sq_norm, Complex.normSq_apply]
-  apply Complex.ext
+  apply ext
   · simp [phi]
     nlinarith
   · simp [phi]
@@ -66,7 +67,7 @@ theorem phi_self (z : Circle) : phi z z = 0 := by
   rw [phi_apply]; simp
 
 theorem phi_real (z w : Circle) : (phi z w).im = 0 := by
-  rw [phi_apply]; exact Complex.ofReal_im _
+  rw [phi_apply]; exact ofReal_im _
 
 /-- The pointwise estimate for the test functions. -/
 theorem test_est {T : C(Circle, ℂ) →ₗ[ℂ] C(Circle, ℂ)} (hT : IsPositiveOp T) (x : Circle) :
@@ -78,12 +79,12 @@ theorem test_est {T : C(Circle, ℂ) →ₗ[ℂ] C(Circle, ℂ)} (hT : IsPositiv
   have hr := real_of_real hT (reC zfun) (fun y => by simp) x
   have hi := real_of_real hT (imC zfun) (fun y => by simp) x
   have hn : ‖T zfun x - zfun x‖ ≤ ‖T zfun - zfun‖ := (T zfun - zfun).norm_coe_le_norm x
-  have h1 := Complex.abs_re_le_norm (T zfun x - zfun x)
-  have h2 := Complex.abs_im_le_norm (T zfun x - zfun x)
+  have h1 := abs_re_le_norm (T zfun x - zfun x)
+  have h2 := abs_im_le_norm (T zfun x - zfun x)
   rw [hd] at h1 h2
   simp only [ContinuousMap.sub_apply, hd, zfun_apply] at hn
-  simp only [Complex.sub_re, Complex.sub_im, Complex.add_re, Complex.add_im, Complex.mul_re,
-    Complex.mul_im, Complex.I_re, Complex.I_im, hr, hi, zfun_apply, ContinuousMap.sub_apply] at h1 h2
+  simp only [sub_re, sub_im, add_re, add_im, mul_re,
+    mul_im, Complex.I_re, Complex.I_im, hr, hi, zfun_apply, ContinuousMap.sub_apply] at h1 h2
   constructor
   · calc _ = |(T (reC zfun) x).re + (0 * (T (imC zfun) x).re - 1 * 0) - (x : ℂ).re| := by ring_nf
       _ ≤ _ := h1.trans hn
@@ -97,21 +98,21 @@ theorem phi_est {T : C(Circle, ℂ) →ₗ[ℂ] C(Circle, ℂ)} (hT : IsPositive
       - (2 * (z : ℂ).re) * ((T (reC zfun) z).re - (z : ℂ).re)
       - (2 * (z : ℂ).im) * ((T (imC zfun) z).re - (z : ℂ).im) := by
     have hz := Circle.normSq_coe z
-    rw [Complex.normSq_apply] at hz
+    rw [normSq_apply] at hz
     simp only [phi, map_sub, map_smul, ContinuousMap.sub_apply, ContinuousMap.smul_apply,
-      smul_eq_mul, Complex.sub_re, Complex.re_ofReal_mul]
-    simp only [Complex.mul_re, Complex.re_ofNat, Complex.im_ofNat, zero_mul, sub_zero]
+      smul_eq_mul, sub_re, re_ofReal_mul]
+    simp only [mul_re, re_ofNat, im_ofNat, zero_mul, sub_zero]
     nlinarith
   have ha : |(T 1 z).re - 1| ≤ ‖T 1 - 1‖ := by
-    have := Complex.abs_re_le_norm (T 1 z - 1)
+    have := abs_re_le_norm (T 1 z - 1)
     have h2 : ‖T 1 z - 1‖ ≤ ‖T 1 - 1‖ := (T 1 - 1).norm_coe_le_norm z
-    simp only [Complex.sub_re, Complex.one_re] at this
+    simp only [sub_re, one_re] at this
     linarith
   obtain ⟨hb1, hb2⟩ := test_est hT z
   have hre : |(z : ℂ).re| ≤ 1 := by
-    have := Complex.abs_re_le_norm (z : ℂ); rwa [Circle.norm_coe] at this
+    have := abs_re_le_norm (z : ℂ); rwa [Circle.norm_coe] at this
   have him : |(z : ℂ).im| ≤ 1 := by
-    have := Complex.abs_im_le_norm (z : ℂ); rwa [Circle.norm_coe] at this
+    have := abs_im_le_norm (z : ℂ); rwa [Circle.norm_coe] at this
   rw [hexp]
   have e1 : |(2 * (z : ℂ).re) * ((T (reC zfun) z).re - (z : ℂ).re)| ≤ 2 * ‖T zfun - zfun‖ := by
     rw [abs_mul, abs_mul]
@@ -145,8 +146,8 @@ theorem real_est (g : C(Circle, ℂ)) (hg : ∀ x, (g x).im = 0) (ε : ℝ) (hε
     by_cases h : dist w z < δ
     · have h1 := hU h
       rw [dist_eq_norm] at h1
-      have h2 := Complex.abs_re_le_norm (g w - g z)
-      rw [Complex.sub_re] at h2
+      have h2 := abs_re_le_norm (g w - g z)
+      rw [sub_re] at h2
       linarith
     · replace h := not_lt.1 h
       have hd : dist w z = ‖(w : ℂ) - z‖ := by rw [← dist_eq_norm]; rfl
@@ -155,8 +156,8 @@ theorem real_est (g : C(Circle, ℂ)) (hg : ∀ x, (g x).im = 0) (ε : ℝ) (hε
       have h3 : 2 * ‖g‖ ≤ K * ‖(w : ℂ) - z‖ ^ 2 := by
         rw [hKdef, div_mul_eq_mul_div, le_div_iff₀ (by positivity)]
         nlinarith [norm_nonneg g]
-      have a1 := Complex.abs_re_le_norm (g w)
-      have a2 := Complex.abs_re_le_norm (g z)
+      have a1 := abs_re_le_norm (g w)
+      have a2 := abs_re_le_norm (g z)
       have b1 := g.norm_coe_le_norm w
       have b2 := g.norm_coe_le_norm z
       have := abs_sub (g w).re (g z).re
@@ -171,45 +172,45 @@ theorem real_est (g : C(Circle, ℂ)) (hg : ∀ x, (g x).im = 0) (ε : ℝ) (hε
   set p := (T (phi z) z).re with hp
   have hpe : |p| ≤ 2 * a + 4 * b := phi_est hT z
   have ha : |r - 1| ≤ a := by
-    have := Complex.abs_re_le_norm (T 1 z - 1)
+    have := abs_re_le_norm (T 1 z - 1)
     have h2 : ‖T 1 z - 1‖ ≤ ‖T 1 - 1‖ := (T 1 - 1).norm_coe_le_norm z
-    simp only [Complex.sub_re, Complex.one_re] at this
+    simp only [sub_re, one_re] at this
     linarith
-  have hcg : |c| ≤ ‖g‖ := (Complex.abs_re_le_norm (g z)).trans (g.norm_coe_le_norm z)
+  have hcg : |c| ≤ ‖g‖ := (abs_re_le_norm (g z)).trans (g.norm_coe_le_norm z)
   -- upper bound
   have hup : (T g z).re ≤ (c + ε) * r + K * p := by
     have h := re_mono hT g (((c + ε : ℝ) : ℂ) • (1 : C(Circle, ℂ)) + ((K : ℝ) : ℂ) • phi z) hg
       (fun w => by
         simp only [ContinuousMap.add_apply, ContinuousMap.smul_apply, ContinuousMap.one_apply,
-          smul_eq_mul, mul_one, Complex.add_im, Complex.ofReal_im, Complex.im_ofReal_mul,
+          smul_eq_mul, mul_one, add_im, ofReal_im, im_ofReal_mul,
           phi_real, mul_zero, add_zero])
       (fun w => by
         simp only [ContinuousMap.add_apply, ContinuousMap.smul_apply, ContinuousMap.one_apply,
-          smul_eq_mul, mul_one, Complex.add_re, Complex.ofReal_re, Complex.re_ofReal_mul,
+          smul_eq_mul, mul_one, add_re, ofReal_re, re_ofReal_mul,
           phi_apply]
         have := (abs_le.1 (hpt w z)).2
         linarith) z
     simpa only [map_add, map_smul, ContinuousMap.add_apply, ContinuousMap.smul_apply,
-      smul_eq_mul, Complex.add_re, Complex.re_ofReal_mul] using h
+      smul_eq_mul, add_re, re_ofReal_mul] using h
   have hlo : (c - ε) * r - K * p ≤ (T g z).re := by
     have h := re_mono hT (((c - ε : ℝ) : ℂ) • (1 : C(Circle, ℂ)) - ((K : ℝ) : ℂ) • phi z) g
       (fun w => by
         simp only [ContinuousMap.sub_apply, ContinuousMap.smul_apply, ContinuousMap.one_apply,
-          smul_eq_mul, mul_one, Complex.sub_im, Complex.ofReal_im, Complex.im_ofReal_mul,
+          smul_eq_mul, mul_one, sub_im, ofReal_im, im_ofReal_mul,
           phi_real, mul_zero, sub_zero]) hg
       (fun w => by
         simp only [ContinuousMap.sub_apply, ContinuousMap.smul_apply, ContinuousMap.one_apply,
-          smul_eq_mul, mul_one, Complex.sub_re, Complex.ofReal_re, Complex.re_ofReal_mul,
+          smul_eq_mul, mul_one, sub_re, ofReal_re, re_ofReal_mul,
           phi_apply]
         have := (abs_le.1 (hpt w z)).1
         linarith) z
     simpa only [map_sub, map_smul, ContinuousMap.sub_apply, ContinuousMap.smul_apply,
-      smul_eq_mul, Complex.sub_re, Complex.re_ofReal_mul] using h
+      smul_eq_mul, sub_re, re_ofReal_mul] using h
   have heq : (T g - g) z = (((T g z).re - c : ℝ) : ℂ) := by
-    apply Complex.ext
+    apply ext
     · simp [hc]
     · simp [real_of_real hT g hg z, hg z]
-  rw [heq, Complex.norm_real, Real.norm_eq_abs]
+  rw [heq, norm_real, Real.norm_eq_abs]
   have hcr : |c * (r - 1)| ≤ ‖g‖ * a := by
     rw [abs_mul]; exact mul_le_mul hcg ha (abs_nonneg _) (norm_nonneg _)
   have hKp : |K * p| ≤ K * (2 * a + 4 * b) := by
@@ -259,4 +260,4 @@ theorem OMA.solution : type_of% @OMA.S_mo_332033.main := by
     abel
   rw [he]
   refine (norm_add_le _ _).trans ?_
-  rw [norm_smul, Complex.norm_I, one_mul]
+  rw [norm_smul, norm_I, one_mul]

@@ -1,5 +1,7 @@
 import OMAStatements.S_mo_120573
 
+open TrivSqZeroExt
+
 namespace MO120573Disproof
 
 open Filter
@@ -8,23 +10,23 @@ private abbrev S := PowerSeries ℚ
 private abbrev R := DualNumber S
 
 private lemma nontrivial_R : Nontrivial R :=
-  ⟨⟨0, 1, fun h => zero_ne_one (congrArg TrivSqZeroExt.fst h)⟩⟩
+  ⟨⟨0, 1, fun h => zero_ne_one (congrArg fst h)⟩⟩
 
 private lemma isLocalRing_R : IsLocalRing R := by
   have : Nontrivial R := nontrivial_R
   refine IsLocalRing.of_isUnit_or_isUnit_of_isUnit_add (fun x y hxy => ?_)
-  rw [TrivSqZeroExt.isUnit_iff_isUnit_fst, TrivSqZeroExt.fst_add] at hxy
-  rw [TrivSqZeroExt.isUnit_iff_isUnit_fst, TrivSqZeroExt.isUnit_iff_isUnit_fst]
+  rw [isUnit_iff_isUnit_fst, fst_add] at hxy
+  rw [isUnit_iff_isUnit_fst, isUnit_iff_isUnit_fst]
   exact IsLocalRing.isUnit_or_isUnit_of_isUnit_add hxy
 
 private lemma isNoetherianRing_R : IsNoetherianRing R := by
   classical
   have hfin : Module.Finite S R := by
-    refine ⟨⟨({TrivSqZeroExt.inl 1, TrivSqZeroExt.inr 1} : Finset R), ?_⟩⟩
+    refine ⟨⟨({inl 1, inr 1} : Finset R), ?_⟩⟩
     rw [Submodule.eq_top_iff']
     intro x
-    have hx : x = x.fst • TrivSqZeroExt.inl 1 + x.snd • TrivSqZeroExt.inr 1 := by
-      apply TrivSqZeroExt.ext <;> simp
+    have hx : x = x.fst • inl 1 + x.snd • inr 1 := by
+      apply ext <;> simp
     rw [hx]
     refine add_mem (Submodule.smul_mem _ _ (Submodule.subset_span ?_))
       (Submodule.smul_mem _ _ (Submodule.subset_span ?_)) <;> simp
@@ -39,24 +41,24 @@ private noncomputable def g : S →+* S :=
 private lemma g_apply (s : S) : g s = PowerSeries.expand 2 (by norm_num) s := rfl
 
 private noncomputable def f : R →+* R where
-  toFun x := TrivSqZeroExt.inl (g x.fst) + TrivSqZeroExt.inr (g x.snd * PowerSeries.X)
-  map_one' := by apply TrivSqZeroExt.ext <;> simp
+  toFun x := inl (g x.fst) + inr (g x.snd * PowerSeries.X)
+  map_one' := by apply ext <;> simp
   map_mul' x y := by
-    apply TrivSqZeroExt.ext
+    apply ext
     · simp [map_mul]
-    · simp only [TrivSqZeroExt.snd_add, TrivSqZeroExt.snd_inl, TrivSqZeroExt.snd_inr,
-        TrivSqZeroExt.snd_mul, TrivSqZeroExt.fst_mul, TrivSqZeroExt.fst_add,
-        TrivSqZeroExt.fst_inl, TrivSqZeroExt.fst_inr, zero_add, add_zero,
+    · simp only [snd_add, snd_inl, snd_inr,
+        snd_mul, fst_mul, fst_add,
+        fst_inl, fst_inr, zero_add, add_zero,
         smul_eq_mul, op_smul_eq_smul, map_add, map_mul]
       ring
-  map_zero' := by apply TrivSqZeroExt.ext <;> simp
+  map_zero' := by apply ext <;> simp
   map_add' x y := by
-    apply TrivSqZeroExt.ext
+    apply ext
     · simp [map_add]
     · simp [map_add, add_mul]
 
 private lemma f_apply (x : R) :
-    f x = TrivSqZeroExt.inl (g x.fst) + TrivSqZeroExt.inr (g x.snd * PowerSeries.X) := rfl
+    f x = inl (g x.fst) + inr (g x.snd * PowerSeries.X) := rfl
 
 private lemma g_ne_zero {y : S} (hy : y ≠ 0) : g y ≠ 0 := by
   intro hgy
@@ -66,29 +68,29 @@ private lemma g_ne_zero {y : S} (hy : y ≠ 0) : g y ≠ 0 := by
   have hk2 := congrArg (PowerSeries.coeff (2 * k)) hgy
   simpa [g_apply, PowerSeries.coeff_expand_mul] using hk2
 
-private noncomputable def x₁ : R := TrivSqZeroExt.inl PowerSeries.X
-private noncomputable def x₂ : R := TrivSqZeroExt.inr 1
+private noncomputable def x₁ : R := inl PowerSeries.X
+private noncomputable def x₂ : R := inr 1
 
 private lemma x₁_mem_m : x₁ ∈ IsLocalRing.maximalIdeal R := by
-  rw [IsLocalRing.mem_maximalIdeal, mem_nonunits_iff, TrivSqZeroExt.isUnit_iff_isUnit_fst]
+  rw [IsLocalRing.mem_maximalIdeal, mem_nonunits_iff, isUnit_iff_isUnit_fst]
   change ¬ IsUnit (PowerSeries.X : S)
   rw [← mem_nonunits_iff, ← IsLocalRing.mem_maximalIdeal, PowerSeries.maximalIdeal_eq_span_X]
   exact Ideal.subset_span rfl
 
 private lemma x₂_mem_m : x₂ ∈ IsLocalRing.maximalIdeal R := by
-  rw [IsLocalRing.mem_maximalIdeal, mem_nonunits_iff, TrivSqZeroExt.isUnit_iff_isUnit_fst]
+  rw [IsLocalRing.mem_maximalIdeal, mem_nonunits_iff, isUnit_iff_isUnit_fst]
   change ¬ IsUnit (0 : S)
   exact not_isUnit_zero
 
 private lemma m_eq_span : IsLocalRing.maximalIdeal R = Ideal.span {x₁, x₂} := by
   apply le_antisymm
   · intro x hx
-    rw [IsLocalRing.mem_maximalIdeal, mem_nonunits_iff, TrivSqZeroExt.isUnit_iff_isUnit_fst,
+    rw [IsLocalRing.mem_maximalIdeal, mem_nonunits_iff, isUnit_iff_isUnit_fst,
       ← mem_nonunits_iff, ← IsLocalRing.mem_maximalIdeal,
       PowerSeries.maximalIdeal_eq_span_X, Ideal.mem_span_singleton] at hx
     rcases hx with ⟨r, hr⟩
-    have hdecomp : x = TrivSqZeroExt.inl r * x₁ + TrivSqZeroExt.inl x.snd * x₂ := by
-      apply TrivSqZeroExt.ext
+    have hdecomp : x = inl r * x₁ + inl x.snd * x₂ := by
+      apply ext
       · simpa [x₁, x₂, mul_comm] using hr
       · simp [x₁, x₂]
     rw [hdecomp]
@@ -100,13 +102,13 @@ private lemma m_eq_span : IsLocalRing.maximalIdeal R = Ideal.span {x₁, x₂} :
     · exact x₂_mem_m
 
 private lemma f_x₁ : f x₁ = x₁ ^ 2 := by
-  apply TrivSqZeroExt.ext <;> simp [f_apply, x₁, g_apply, PowerSeries.expand_X]
+  apply ext <;> simp [f_apply, x₁, g_apply, PowerSeries.expand_X]
 
 private lemma f_x₂ : f x₂ = x₁ * x₂ := by
-  apply TrivSqZeroExt.ext <;> simp [f_apply, x₁, x₂, g_apply]
+  apply ext <;> simp [f_apply, x₁, x₂, g_apply]
 
 private lemma x₂_sq : x₂ ^ 2 = 0 := by
-  apply TrivSqZeroExt.ext <;> simp [x₂]
+  apply ext <;> simp [x₂]
 
 private lemma map_m_le_m : (IsLocalRing.maximalIdeal R).map f ≤ IsLocalRing.maximalIdeal R := by
   conv_lhs => rw [m_eq_span, Ideal.map_span]

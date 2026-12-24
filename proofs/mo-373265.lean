@@ -1,20 +1,13 @@
 import OMAStatements.S_mo_373265
-
+import Mathlib
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_373265.main) := by
   intro h
-  have hsurj : Function.Surjective
-      (0 : StrongDual ℝ (StrongDual ℝ ℝ) →L[ℝ] StrongDual ℝ (StrongDual ℝ (Fin 0 → ℝ))) := by
-    intro y
-    refine ⟨0, ?_⟩
-    ext f
-    have hf : f = 0 := by
-      ext v
-      rw [Subsingleton.elim v 0, map_zero, zero_apply]
-    simp [hf]
-  obtain ⟨g, -, hg⟩ := h ℝ (Fin 0 → ℝ) 0 hsurj continuous_const
-  let x : StrongDual ℝ (StrongDual ℝ ℝ) := NormedSpace.inclusionInDoubleDual ℝ ℝ (1 : ℝ)
-  have hx : (x : WeakDual ℝ (StrongDual ℝ ℝ)) = (0 : WeakDual ℝ (StrongDual ℝ ℝ)) :=
-    (hg x).symm.trans (hg 0)
-  have h1 : x (ContinuousLinearMap.id ℝ ℝ) = (0 : StrongDual ℝ (StrongDual ℝ ℝ)) (ContinuousLinearMap.id ℝ ℝ) :=
-    congrArg (fun φ : WeakDual ℝ (StrongDual ℝ ℝ) => φ (ContinuousLinearMap.id ℝ ℝ)) hx
-  simp [x] at h1
+  obtain ⟨g, -, hg⟩ := h ℝ PUnit (0 : StrongDual ℝ (StrongDual ℝ ℝ) →L[ℝ] StrongDual ℝ (StrongDual ℝ PUnit))
+    (fun y => ⟨0, Subsingleton.elim _ _⟩) (by
+      apply continuous_const)
+  have h0 := hg 0
+  have h1 := hg (ContinuousLinearMap.apply ℝ ℝ (1:ℝ))
+  have : g ((0 : StrongDual ℝ (StrongDual ℝ ℝ) →L[ℝ] StrongDual ℝ (StrongDual ℝ PUnit)) 0) = g ((0 : StrongDual ℝ (StrongDual ℝ ℝ) →L[ℝ] StrongDual ℝ (StrongDual ℝ PUnit)) (ContinuousLinearMap.apply ℝ ℝ (1:ℝ))) := by congr 1
+  rw [h0, h1] at this
+  have := congrArg (fun z : StrongDual ℝ (StrongDual ℝ ℝ) => z (ContinuousLinearMap.id ℝ ℝ)) this
+  simp at this

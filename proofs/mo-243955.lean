@@ -1,134 +1,96 @@
 import OMAStatements.S_mo_243955
 
-theorem OMA.solution : type_of% @OMA.S_mo_243955.main := by
-  intro n k m hk hkn _ E a b hinj hE hind
+-- Credit: @menelikbaye-digitalmethod
+
+open Finset
+
+private lemma saturated {n k m : ℕ} (hk : 3 ≤ k) (hkn : k < n)
+    (E : Fin n → Fin n → Prop) (a b : Fin m → Fin k ↪ Fin n)
+    (hi : Function.Injective (fun p : Fin m × Fin k => (a p.1 p.2, b p.1 p.2)))
+    (he : ∀ x y, E x y ↔ ∃ i j, (a i j, b i j) = (x, y))
+    (hind : ∀ i j l, E (a i j) (b i l) ↔ j = l)
+    (hbig : n*(n+1-k) ≤ m*k) :
+    ∀ i j y, ¬E (a i j) y → y ∈ Set.range (b i) := by
   classical
-  by_contra hcon
-  push Not at hcon
-  set D := n + 1 - k with hD
-  let deg : Fin n → ℕ := fun x => (Finset.univ.filter (fun y => E x y)).card
-  have hcompl : ∀ x, (Finset.univ.filter (fun y => ¬ E x y)).card = n - deg x := by
-    intro x
-    have := Finset.card_filter_add_card_filter_not (s := Finset.univ) (fun y => E x y)
-    simp only [Finset.card_univ, Fintype.card_fin] at this
-    simp only [deg]; omega
-  have hsub : ∀ i j, ((Finset.univ.erase j).image (b i)) ⊆
-      Finset.univ.filter (fun y => ¬ E (a i j) y) := by
-    intro i j z hz
-    simp only [Finset.mem_image, Finset.mem_erase, Finset.mem_univ, and_true] at hz
-    obtain ⟨l, hl, rfl⟩ := hz
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-    rw [hind]; exact fun h => hl h.symm
-  have hTcard : ∀ i j, ((Finset.univ.erase j).image (b i)).card = k - 1 := by
-    intro i j
-    rw [Finset.card_image_of_injective _ (b i).injective,
-      Finset.card_erase_of_mem (Finset.mem_univ _)]
-    simp
-  have hdeg_n : ∀ x, deg x ≤ n := by
-    intro x
-    simp only [deg]; exact (Finset.card_le_univ _).trans (by simp)
-  have hdeg_le : ∀ x, deg x ≤ D := by
-    intro x
-    by_cases h : ∃ y, E x y
-    · obtain ⟨y, hy⟩ := h
-      obtain ⟨i, j, hij⟩ := (hE x y).1 hy
-      simp only [Prod.mk.injEq] at hij
-      obtain ⟨rfl, rfl⟩ := hij
-      have := Finset.card_le_card (hsub i j)
-      rw [hTcard, hcompl] at this
-      have := hdeg_n (a i j)
-      omega
-    · push Not at h
-      have : deg x = 0 := by simp [deg, h]
-      omega
-  have hsum : ∑ x, deg x = m * k := by
-    have h1 : ∑ x, deg x =
-        (Finset.univ.filter (fun p : Fin n × Fin n => E p.1 p.2)).card := by
-      simp only [deg, Finset.card_filter]
-      rw [Fintype.sum_prod_type]
-    have h2 : Finset.univ.filter (fun p : Fin n × Fin n => E p.1 p.2) =
-        Finset.univ.image (fun p : Fin m × Fin k => (a p.1 p.2, b p.1 p.2)) := by
-      ext ⟨x, y⟩
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image, Prod.exists, hE]
-    rw [h1, h2, Finset.card_image_of_injective _ hinj]
-    simp
-  have hdeg : ∀ x, deg x = D := by
+  let N (x : Fin n) := univ.filter (E x)
+  let forbidden (i : Fin m) (j : Fin k) := (univ.erase j).map (b i)
+  have avoid (i j) : N (a i j) ⊆ (forbidden i j)ᶜ := by
+    intro y hy
+    apply mem_compl.mpr
+    rintro h
+    obtain ⟨l,hl,rfl⟩ := mem_map.mp h
+    exact (mem_erase.mp hl).1 (((hind i j l).mp (mem_filter.mp hy).2).symm)
+  have room (i j) : ((forbidden i j)ᶜ).card = n+1-k := by
+    simp [forbidden,Finset.card_compl]
+    omega
+  have cap (x : Fin n) : (N x).card ≤ n+1-k := by
+    by_cases h : (N x).Nonempty
+    · obtain ⟨y,hy⟩ := h
+      obtain ⟨i,j,hh⟩ := (he x y).mp (mem_filter.mp hy).2
+      rw [← (Prod.mk.inj hh).1]
+      exact (card_le_card (avoid i j)).trans_eq (room i j)
+    · simp [not_nonempty_iff_eq_empty.mp h]
+  have total : m*k = ∑ x, (N x).card := by
+    rw [← card_sigma]
+    convert card_bij (s := (univ : Finset (Fin m × Fin k))) (t := univ.sigma N)
+      (fun p _ => Sigma.mk (a p.1 p.2) (b p.1 p.2))
+      (fun p _ => mem_sigma.mpr ⟨mem_univ _,mem_filter.mpr ⟨mem_univ _, (hind _ _ _).2 rfl⟩⟩)
+      (fun p _ q _ h => hi (congrArg (fun z : (_ : Fin n) × Fin n => (z.1,z.2)) h))
+      (fun z hz => by
+        obtain ⟨i,j,h⟩ := (he _ _).mp (mem_filter.mp (mem_sigma.mp hz).2).2
+        refine ⟨(i,j),mem_univ _,?_⟩
+        cases z
+        exact congrArg (fun w : Fin n × Fin n => (⟨w.1,w.2⟩ : (_ : Fin n) × Fin n)) h)
+      using 1 <;> simp
+  have regular (x : Fin n) : (N x).card = n+1-k := by
     by_contra h
-    push Not at h
-    obtain ⟨x, hx⟩ := h
-    have : ∑ x, deg x < ∑ _x : Fin n, D :=
-      Finset.sum_lt_sum (fun x _ => hdeg_le x)
-        ⟨x, Finset.mem_univ _, lt_of_le_of_ne (hdeg_le x) hx⟩
+    have hlt := sum_lt_sum (s := (univ : Finset (Fin n)))
+      (g := fun _ => n+1-k) (fun i _ => cap i) ⟨x,mem_univ _,lt_of_le_of_ne (cap x) h⟩
+    simp only [sum_const,card_univ,Fintype.card_fin,smul_eq_mul,← total] at hlt
+    omega
+  intro i j y h
+  have eqn := eq_of_subset_of_card_le (avoid i j) (le_of_eq ((room i j).trans (regular _).symm))
+  have hn : y ∉ N (a i j) := by simpa [N] using h
+  rw [eqn] at hn
+  have hy : y ∈ forbidden i j := by simpa using hn
+  obtain ⟨l,_,eq⟩ := mem_map.mp hy
+  exact ⟨l,eq⟩
+
+theorem OMA.solution : type_of% @OMA.S_mo_243955.main := by
+  classical
+  intro n k m hk hkn _ E a b hi he hind
+  by_contra! hbig
+  have rows := saturated hk hkn E a b hi he hind hbig
+  have cols := saturated hk hkn (fun x y => E y x) b a
+    (fun p q h => hi (congrArg Prod.swap h))
+    (fun x y => by simpa only [Prod.mk.injEq, and_comm] using he y x)
+    (fun i j l => (hind i l j).trans eq_comm) hbig
+  have hm : 0 < m := by
+    by_contra! h
+    have : m=0 := by omega
+    rw [this,zero_mul] at hbig
+    exact (not_le_of_gt (Nat.mul_pos (by omega) (by omega))) hbig
+  let i : Fin m := ⟨0,hm⟩
+  let j : Fin k := ⟨0,by omega⟩
+  have hex : ∃ w, w ∉ Set.range (a i) := by
+    by_contra! hall
+    have := Fintype.card_le_of_surjective (a i) hall
     simp at this
     omega
-  have hL : ∀ i j z, ¬ E (a i j) z → ∃ l, l ≠ j ∧ b i l = z := by
-    intro i j z hz
-    have heq := Finset.eq_of_subset_of_card_le (hsub i j)
-      (by rw [hTcard, hcompl, hdeg]; omega)
-    have : z ∈ Finset.univ.filter (fun y => ¬ E (a i j) y) := by simpa using hz
-    rw [← heq] at this
-    simp only [Finset.mem_image, Finset.mem_erase, Finset.mem_univ, and_true] at this
-    exact this
-  have key : ∀ x0 c y, ¬ E x0 c → E x0 y → ∃ x', E x' c ∧
-      (∀ c', ¬ E x0 c' → c' ≠ c → ¬ E x' c') ∧ ¬ E x' y ∧
-      (∀ y', E x0 y' → y' ≠ y → E x' y') := by
-    intro x0 c y hc hy
-    obtain ⟨i, j, hij⟩ := (hE x0 y).1 hy
-    simp only [Prod.mk.injEq] at hij
-    obtain ⟨hx0, hy0⟩ := hij
-    subst hx0 hy0
-    obtain ⟨l, hl, rfl⟩ := hL i j c hc
-    refine ⟨a i l, (hind _ _ _).2 rfl, ?_, ?_, ?_⟩
-    · intro c' hc' hne h
-      obtain ⟨l', hl', rfl⟩ := hL i j c' hc'
-      rw [hind] at h; subst h; exact hne rfl
-    · rw [hind]; exact hl
-    · intro y' hy' hne
-      by_contra h
-      obtain ⟨l', hl', rfl⟩ := hL i l y' h
-      by_cases hlj : l' = j
-      · subst hlj; exact hne rfl
-      · exact hlj ((hind i j l').1 hy').symm
-  have hn : 0 < n := by omega
-  let x0 : Fin n := ⟨0, hn⟩
-  choose g hg1 hg2 hg3 hg4 using key x0
-  let F : {c // ¬ E x0 c} × {y // E x0 y} → {x // x ≠ x0} := fun p =>
-    ⟨g p.1.1 p.2.1 p.1.2 p.2.2, fun h => p.1.2 (by
-      have := hg1 p.1.1 p.2.1 p.1.2 p.2.2; rw [h] at this; exact this)⟩
-  have hF : Function.Injective F := by
-    rintro ⟨⟨c, hc⟩, ⟨y, hy⟩⟩ ⟨⟨c', hc'⟩, ⟨y', hy'⟩⟩ h
-    simp only [F, Subtype.mk.injEq] at h
-    have hcc : c = c' := by
-      by_contra hne
-      have := hg1 c y hc hy
-      rw [h] at this
-      exact hg2 c' y' hc' hy' c hc hne this
-    have hyy : y = y' := by
-      by_contra hne
-      have := hg3 c y hc hy
-      rw [h] at this
-      exact this (hg4 c' y' hc' hy' y hy hne)
-    subst hcc hyy
-    rfl
-  have hcard := Fintype.card_le_of_injective F hF
-  rw [Fintype.card_prod, Fintype.card_subtype, Fintype.card_subtype, Fintype.card_subtype,
-    hcompl] at hcard
-  have h1 : (Finset.univ.filter (fun y => E x0 y)).card = D := hdeg x0
-  have h2 : (Finset.univ.filter (fun x : Fin n => x ≠ x0)).card = n - 1 := by
-    simp [Finset.filter_ne']
-  rw [h1, h2] at hcard
-  have hdx : deg x0 = D := hdeg x0
-  rw [hdx] at hcard
-  obtain ⟨u, hu⟩ : ∃ u, u = k - 1 := ⟨_, rfl⟩
-  have hnu : n - D = u := by omega
-  rw [hnu] at hcard
-  have hu2 : 2 ≤ u := by omega
-  have hD2 : 2 ≤ D := by omega
-  have hsum2 : u + D = n := by omega
-  have hn1 : n - 1 + 1 = n := by omega
-  have hmul : (u - 2) * (D - 2) + 2 * u + 2 * D = u * D + 4 := by
-    obtain ⟨u', rfl⟩ : ∃ u', u = u' + 2 := ⟨u - 2, by omega⟩
-    obtain ⟨d', hd'⟩ : ∃ d', D = d' + 2 := ⟨D - 2, by omega⟩
-    rw [hd']; simp only [Nat.add_sub_cancel]; ring
-  have := Nat.zero_le ((u - 2) * (D - 2))
-  omega
+  obtain ⟨w,hw⟩ := hex
+  have crossEdge (r : Fin k) : E w (b i r) := by
+    by_contra hn
+    exact hw (cols i r w hn)
+  obtain ⟨t,p,hp⟩ := (he _ _).mp (crossEdge j)
+  obtain ⟨hw',hv'⟩ := Prod.mk.inj hp
+  have hcard : 1 < ((univ : Finset (Fin k)).erase p).card := by simp; omega
+  obtain ⟨r,hr,s,hs,hrs⟩ := one_lt_card.mp hcard
+  have hn1 : ¬E (a t r) (b i j) := by
+    rw [← hv',hind]
+    exact (mem_erase.mp hr).1
+  obtain ⟨l,hl⟩ := cols i j _ hn1
+  have hn2 : ¬E (a i l) (b t s) := by rwa [hl,hind]
+  obtain ⟨q,hq⟩ := rows i l _ hn2
+  have hc := crossEdge q
+  rw [hq,← hw',hind] at hc
+  exact (mem_erase.mp hs).1 hc.symm

@@ -28,16 +28,13 @@ theorem fib (m N : ℕ) (Q : (Fin m → ℕ) → Prop) [DecidablePred Q]
   · intro y hy
     obtain ⟨-, hsurj, hq⟩ := Finset.mem_filter.1 hy
     refine Finset.mem_filter.2 ⟨Finset.mem_filter.2 ⟨Finset.mem_univ _, ?_⟩, ?_⟩
-    · exact (hQ (fun i => ((S.orderEmbOfFin rfl (y i) : Fin N)).val) (fun i => (y i).val)
-        (fun i j => hlt (y i) (y j))).2 hq
+    · grind
     · ext s
       simp only [Finset.mem_image, Finset.mem_univ, true_and]
       constructor
-      · rintro ⟨i, rfl⟩
-        exact Finset.orderEmbOfFin_mem S rfl (y i)
+      · aesop
       · intro hs
-        have h2 : s ∈ Set.range (S.orderEmbOfFin rfl) := by
-          rw [Finset.range_orderEmbOfFin]; exact hs
+        have h2 : s ∈ Set.range (S.orderEmbOfFin rfl) := by simp_all
         obtain ⟨j, rfl⟩ := h2
         obtain ⟨i, rfl⟩ := hsurj j
         exact ⟨i, rfl⟩
@@ -49,22 +46,16 @@ theorem fib (m N : ℕ) (Q : (Fin m → ℕ) → Prop) [DecidablePred Q]
     obtain ⟨-, hq⟩ := Finset.mem_filter.1 hx1
     have hmem : ∀ i, ∃ j, S.orderEmbOfFin rfl j = x i := by
       intro i
-      have h1 : x i ∈ S := by
-        rw [← himg]; exact Finset.mem_image_of_mem x (Finset.mem_univ i)
-      have h2 : x i ∈ Set.range (S.orderEmbOfFin rfl) := by
-        rw [Finset.range_orderEmbOfFin]; exact h1
+      have h1 : x i ∈ S := by grind
+      have h2 : x i ∈ Set.range (S.orderEmbOfFin rfl) := by simp_all
       exact h2
     choose y hy using hmem
     refine ⟨y, Finset.mem_filter.2 ⟨Finset.mem_univ _, ?_, ?_⟩, funext hy⟩
     · intro j
-      have h1 : S.orderEmbOfFin rfl j ∈ univ.image x := by
-        rw [himg]; exact Finset.orderEmbOfFin_mem S rfl j
+      have h1 : S.orderEmbOfFin rfl j ∈ univ.image x := by simp_all
       obtain ⟨i, -, hi⟩ := Finset.mem_image.1 h1
       exact ⟨i, (S.orderEmbOfFin rfl).injective ((hy i).trans hi)⟩
-    · refine (hQ (fun i => (x i).val) (fun i => (y i).val) (fun i j => ?_)).1 hq
-      have h3 := hlt (y i) (y j)
-      rw [hy i, hy j] at h3
-      exact h3
+    · grind
 
 /-- an order-pattern property is counted by a sum of binomials -/
 theorem pattern_count (m N : ℕ) (Q : (Fin m → ℕ) → Prop) [DecidablePred Q]
@@ -102,14 +93,6 @@ theorem hQ5 (x y : Fin 5 → ℕ) (h : ∀ i j, x i < x j ↔ y i < y j) : Q5 x 
   unfold Q5
   rw [h 0 1, h 1 2, h 2 3, h 3 4]
 
-theorem tri (x : Fin 5 → ℕ) (a b c : Fin 5) (hab : a.val + 1 = b.val)
-    (hbc : b.val + 1 = c.val) (i j k : Fin 5) (hi : i.val = a.val) (hij : i.val + 1 = j.val)
-    (hjk : j.val + 1 = k.val) (h : ¬(x a < x b ∧ x b < x c)) : ¬(x i < x j ∧ x j < x k) := by
-  have ei : i = a := Fin.ext hi
-  have ej : j = b := Fin.ext (by omega)
-  have ek : k = c := Fin.ext (by omega)
-  rw [ei, ej, ek]; exact h
-
 theorem char (n : ℕ) (x : Fin 5 → Fin (n + 1)) :
     (∀ i j k : Fin 5, i.val + 1 = j.val → j.val + 1 = k.val → ¬(x i < x j ∧ x j < x k)) ↔
       Q5 (fun i => (x i).val) := by
@@ -120,9 +103,9 @@ theorem char (n : ℕ) (x : Fin 5 → Fin (n + 1)) :
     have hk := k.isLt
     have hi3 : i.val = 0 ∨ i.val = 1 ∨ i.val = 2 := by omega
     rcases hi3 with h | h | h
-    · exact tri (fun i => (x i).val) 0 1 2 rfl rfl i j k h hij hjk h1
-    · exact tri (fun i => (x i).val) 1 2 3 rfl rfl i j k h hij hjk h2
-    · exact tri (fun i => (x i).val) 2 3 4 rfl rfl i j k h hij hjk h3
+    · grind
+    · grind
+    · grind
 
 theorem c0 : cnt 5 Q5 0 = 0 := by decide +kernel
 theorem c1 : cnt 5 Q5 1 = 1 := by decide +kernel
@@ -142,16 +125,12 @@ theorem a_sum (n : ℕ) : OMA.S_oeis_a200787.a n =
   have e1 : ∑ k ∈ range (n + 1 + 1), (n + 1).choose k * cnt 5 Q5 k =
       ∑ k ∈ range (n + 8), (n + 1).choose k * cnt 5 Q5 k := by
     refine Finset.sum_subset (Finset.range_mono (by omega)) (fun k _ hk => ?_)
-    have hk' : n + 1 < k := by
-      have := mt Finset.mem_range.2 hk
-      omega
+    have hk' : n + 1 < k := by grind
     rw [Nat.choose_eq_zero_of_lt hk', Nat.zero_mul]
   have e2 : ∑ k ∈ range 6, (n + 1).choose k * cnt 5 Q5 k =
       ∑ k ∈ range (n + 8), (n + 1).choose k * cnt 5 Q5 k := by
     refine Finset.sum_subset (Finset.range_mono (by omega)) (fun k _ hk => ?_)
-    have hk' : 5 < k := by
-      have := mt Finset.mem_range.2 hk
-      omega
+    have hk' : 5 < k := by grind
     rw [cnt_zero 5 Q5 k hk', Nat.mul_zero]
   rw [e1, ← e2]
   simp only [Finset.sum_range_succ, Finset.sum_range_zero, c0, c1, c2, c3, c4, c5]
@@ -209,10 +188,7 @@ theorem h12 (n : ℕ) : 12 * (OMA.S_oeis_a200787.a n : ℤ) =
     rw [a_sum]
     push_cast
     ring
-  have h1 : ((n + 1).choose 1 : ℤ) = (n : ℤ) + 1 := by
-    have := ch1 (n + 1)
-    push_cast at this
-    exact this
+  have h1 : ((n + 1).choose 1 : ℤ) = (n : ℤ) + 1 := by simp
   have h2 : 2 * ((n + 1).choose 2 : ℤ) = ((n : ℤ) + 1) * ((n : ℤ) + 1 - 1) := by
     have := ch2 (n + 1)
     push_cast at this
@@ -297,13 +273,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a200787.main := by
     intro n
     by_cases hn : n < 7
     · interval_cases n <;> simp [A200787.b, v1, v2, v3, v4, v5, v6]
-    · have h := hrec n (by omega)
-      rw [if_pos (by omega), if_pos (by omega), if_pos (by omega), if_pos (by omega),
-        if_pos (by omega), if_pos (by omega), if_neg (by omega), if_neg (by omega),
-        if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega),
-        hb n (by omega), hb (n - 1) (by omega), hb (n - 2) (by omega), hb (n - 3) (by omega),
-        hb (n - 4) (by omega), hb (n - 5) (by omega), hb (n - 6) (by omega), h]
-      ring
+    · grind
   have h6 : (C (6 : ℤ)) = 6 := map_ofNat _ 6
   have h15 : (C (15 : ℤ)) = 15 := map_ofNat _ 15
   have h20 : (C (20 : ℤ)) = 20 := map_ofNat _ 20

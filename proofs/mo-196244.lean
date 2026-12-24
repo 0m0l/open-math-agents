@@ -1,206 +1,169 @@
 import OMAStatements.S_mo_196244
 
-noncomputable section
+open OMA.S_mo_196244
+open CategoryTheory TopologicalSpace Opposite Topology
 
-open CategoryTheory TopologicalSpace Opposite
+namespace OMA.P_mo_196244
 
-private abbrev RingSheaf (X : TopCat.{0}) :=
-  CategoryTheory.Sheaf (Opens.grothendieckTopology X) RingCat.{0}
+abbrev D := Topology.WithUpperSet (Fin 2 × Fin 2)
 
-private def realFunctions (X : TopCat.{0}) : RingSheaf X :=
-  (sheafCompose (Opens.grothendieckTopology X) (forget₂ CommRingCat RingCat)).obj
-    ⟨TopCat.presheafToTopCommRing X (TopCommRingCat.of ℝ),
-      (TopCat.Presheaf.isSheaf_iff_isSheaf_comp (forget CommRingCat) _).mpr
-        (TopCat.sheafToTop (X := X) (TopCat.of ℝ)).property⟩
+def lo : D := Topology.WithUpperSet.toUpperSet (0, 0)
+def hi : D := Topology.WithUpperSet.toUpperSet (1, 1)
+def p : D := Topology.WithUpperSet.toUpperSet (0, 1)
+def q : D := Topology.WithUpperSet.toUpperSet (1, 0)
 
-private def pushedFunctions {X Y : TopCat.{0}} (i : Y ⟶ X) : RingSheaf X :=
-  (TopCat.Sheaf.pushforward RingCat i).obj (realFunctions Y)
+instance : PartialOrder D := inferInstanceAs (PartialOrder (Fin 2 × Fin 2))
+instance : DecidableEq D := inferInstanceAs (DecidableEq (Fin 2 × Fin 2))
 
-private def intoOpen {X Y : TopCat.{0}} (i : Y ⟶ X) (U : Opens X) :
-    TopCat.of ((Opens.map i).obj U) ⟶ TopCat.of U :=
-  TopCat.ofHom
-    ⟨fun p => ⟨i p.val, p.property⟩,
-      (i.hom.continuous.comp continuous_subtype_val).subtype_mk _⟩
+lemma lo_le (x : D) : lo ≤ x := by
+  revert x
+  change ∀ x : Fin 2 × Fin 2, (0, 0) ≤ x
+  decide
 
-private def restrictFunctions {X Y : TopCat.{0}} (i : Y ⟶ X) :
-    realFunctions X ⟶ pushedFunctions i :=
-  ⟨{ app := fun U =>
-        (forget₂ CommRingCat RingCat).map
-          (TopCat.continuousFunctions.pullback (intoOpen i U.unop).op (TopCommRingCat.of ℝ))
-     naturality := by
-       intro U V f
-       apply ConcreteCategory.hom_ext
-       intro s
-       rfl }⟩
+lemma le_hi (x : D) : x ≤ hi := by
+  revert x
+  change ∀ x : Fin 2 × Fin 2, x ≤ (1, 1)
+  decide
 
-private abbrev asModule {X : TopCat.{0}} {O P : RingSheaf X} (r : O ⟶ P) :
-    SheafOfModules.{0} O :=
-  (SheafOfModules.restrictScalars r).obj (SheafOfModules.unit P)
+lemma middle_eq {a b : D} (ha : a ≠ lo) (hb : b ≠ hi) (h : a ≤ b) : a = b := by
+  revert a b
+  change ∀ a b : Fin 2 × Fin 2, a ≠ (0, 0) → b ≠ (1, 1) → a ≤ b → a = b
+  decide
 
-private def moduleRestriction {X : TopCat.{0}} {O P : RingSheaf X} (r : O ⟶ P) :
-    SheafOfModules.unit O ⟶ asModule r :=
-  ⟨{ app := fun U => ModuleCat.ofHom (Y := (asModule r).val.obj U)
-        { toFun := fun s => r.hom.app U s
-          map_add' := (r.hom.app U).hom.map_add
-          map_smul' := (r.hom.app U).hom.map_mul }
-     naturality := by
-       intro U V f
-       apply ConcreteCategory.hom_ext
-       intro s
-       exact CategoryTheory.congr_fun (r.hom.naturality f) s }⟩
+abbrev X := TopCat.of D
+abbrev Y := TopCat.of {x : D // x ≠ hi}
 
-private abbrev Diamond := Topology.WithUpperSet (Fin 2 × Fin 2)
-private instance : DecidableEq Diamond := inferInstanceAs (DecidableEq (Fin 2 × Fin 2))
-private abbrev X := TopCat.of Diamond
-private def a : Diamond := Topology.WithUpperSet.toUpperSet (0, 0)
-private def b : Diamond := Topology.WithUpperSet.toUpperSet (0, 1)
-private def c : Diamond := Topology.WithUpperSet.toUpperSet (1, 0)
-private def d : Diamond := Topology.WithUpperSet.toUpperSet (1, 1)
-private abbrev Y := TopCat.of {x : Diamond // x ≠ d}
+def i : Y ⟶ X := TopCat.ofHom ⟨Subtype.val, continuous_subtype_val⟩
 
-private theorem a_le (p : Diamond) : a ≤ p := by
-  change (0, 0) ≤ Topology.WithUpperSet.ofUpperSet p
-  exact ⟨Fin.zero_le _, Fin.zero_le _⟩
+def V : Opens X := ⟨{x | x ≠ lo}, Topology.IsUpperSet.isOpen_iff_isUpperSet.mpr (by
+  intro a b hab ha hb
+  exact ha (le_antisymm (hb ▸ hab) (lo_le a)))⟩
 
-private theorem le_d (p : Diamond) : p ≤ d := by
-  change Topology.WithUpperSet.ofUpperSet p ≤ (1, 1)
-  exact ⟨Fin.le_last _, Fin.le_last _⟩
+def basic (x : D) : Opens X :=
+  ⟨Set.Ici x, Topology.IsUpperSet.isOpen_iff_isUpperSet.mpr (isUpperSet_Ici x)⟩
 
-private theorem openV_upper : IsUpperSet {x : Diamond | x ≠ a} := by
-  intro x y hxy hx hy
-  have hx' : x ≤ a := hy ▸ hxy
-  exact hx (le_antisymm (α := Fin 2 × Fin 2) hx' (a_le x))
+lemma upper {U : Opens X} {a b : D} (h : a ≤ b) (ha : a ∈ U) : b ∈ U :=
+  Topology.IsUpperSet.isOpen_iff_isUpperSet.mp U.isOpen h ha
 
-private def V : Opens X :=
-  ⟨{x | x ≠ a}, Topology.IsUpperSet.isOpen_iff_isUpperSet.mpr openV_upper⟩
+lemma spec {a b : D} (h : a ≤ b) : b ⤳ a :=
+  Topology.IsUpperSet.specializes_iff_le.mpr h
 
-private def intoX : Y ⟶ X :=
-  TopCat.ofHom ⟨Subtype.val, continuous_subtype_val⟩
+lemma subeq {U : Opens X} (f : TopCat.of U ⟶ TopCat.of ℤ)
+    (a b : U) (h : a.val ≤ b.val) : f a = f b :=
+  ((IsInducing.subtypeVal.specializes_iff.mp (spec h)).map f.hom.continuous).eq.symm
 
-private abbrev preV := (Opens.map intoX).obj V
-private abbrev O := realFunctions X
-private abbrev P := pushedFunctions intoX
-private abbrev restriction := restrictFunctions intoX
-private abbrev F := asModule restriction
-private abbrev φ := moduleRestriction restriction
+lemma subeqY {U : Opens Y} (f : TopCat.of U ⟶ TopCat.of ℤ)
+    (a b : U) (h : a.val.val ≤ b.val.val) : f a = f b :=
+  ((IsInducing.subtypeVal.specializes_iff.mp
+    (IsInducing.subtypeVal.specializes_iff.mp (spec h))).map f.hom.continuous).eq.symm
 
-private theorem constant_along {Z : TopCat.{0}} (f : Z ⟶ TopCat.of ℝ)
-    {p q : Z} (h : p ⤳ q) : f p = f q :=
-  (h.map f.hom.continuous).eq
+def rings (T : TopCat.{0}) : CategoryTheory.Sheaf (Opens.grothendieckTopology T) RingCat.{0} :=
+  ⟨TopCat.presheafToTopCommRing T (TopCommRingCat.of ℤ) ⋙ forget₂ CommRingCat RingCat,
+    (TopCat.Presheaf.isSheaf_iff_isSheaf_comp (forget RingCat) _).mpr
+      (TopCat.sheafToTop (X := T) (TopCat.of ℤ)).property⟩
 
-private theorem restriction_locally_surjective :
-    TopCat.Presheaf.IsLocallySurjective ((SheafOfModules.toSheaf O).map φ).hom := by
-  apply (TopCat.Presheaf.isLocallySurjective_iff _).mpr
-  intro U s x hx
-  let W : Opens X := U ⊓
-    ⟨Set.Ici x, Topology.IsUpperSet.isOpen_iff_isUpperSet.mpr (isUpperSet_Ici x)⟩
-  refine ⟨W, inf_le_left, ?_, ⟨hx, show x ≤ x from le_rfl⟩⟩
-  change TopCat.of ((Opens.map intoX).obj U) ⟶ TopCat.of ℝ at s
-  by_cases hx' : x ≠ d
-  · let p : ((Opens.map intoX).obj U : Set Y) := ⟨⟨x, hx'⟩, hx⟩
-    refine ⟨TopCat.ofHom (ContinuousMap.const W (s p)), ?_⟩
+def incl (U : Opens X) : TopCat.of ((Opens.map i).obj U) ⟶ TopCat.of U :=
+  TopCat.ofHom ⟨fun y => ⟨y.val.val, y.property⟩,
+    (show Continuous (fun y : (Opens.map i).obj U => y.val.val) from
+      continuous_subtype_val.comp continuous_subtype_val).subtype_mk _⟩
+
+instance : (Opens.map i).IsContinuous (Opens.grothendieckTopology X) (Opens.grothendieckTopology Y) :=
+  Functor.isContinuous_of_coverPreserving (compatiblePreserving_opens_map i)
+    (coverPreserving_opens_map i)
+
+def alpha : rings X ⟶ ((Opens.map i).sheafPushforwardContinuous RingCat
+    (Opens.grothendieckTopology X) (Opens.grothendieckTopology Y)).obj (rings Y) where
+  hom :=
+    { app := fun U => RingCat.ofHom {
+        toFun := fun f => incl U.unop ≫ f
+        map_one' := rfl
+        map_zero' := rfl
+        map_add' := fun _ _ => rfl
+        map_mul' := fun _ _ => rfl }
+      naturality := by intros; ext f; apply TopCat.ext; intro y; rfl }
+
+noncomputable def F : SheafOfModules.{0} (rings X) :=
+  (SheafOfModules.pushforward alpha).obj (SheafOfModules.unit (rings Y))
+
+noncomputable def phi : SheafOfModules.unit (rings X) ⟶ F :=
+  SheafOfModules.unitToPushforwardObjUnit alpha
+
+abbrev W (U : Opens X) := (Opens.map i).obj U
+
+lemma local_surj : TopCat.Presheaf.IsLocallySurjective
+    ((SheafOfModules.toSheaf (rings X)).map phi).hom := by
+  rw [TopCat.Presheaf.isLocallySurjective_iff]
+  intro U t x hx
+  have e : basic x ≤ U := fun y hy => upper hy hx
+  refine ⟨basic x, e, ?_, show x ≤ x from le_rfl⟩
+  change (TopCat.of (W U) ⟶ TopCat.of ℤ) at t
+  by_cases h : x = hi
+  · refine ⟨TopCat.ofHom (ContinuousMap.const _ 0), ?_⟩
     apply TopCat.ext
-    intro q
-    change s p = s ⟨q.val, q.property.1⟩
-    apply Eq.symm
-    apply constant_along s
-    rw [subtype_specializes_iff, subtype_specializes_iff, Topology.IsUpperSet.specializes_iff_le]
-    exact q.property.2
-  · refine ⟨TopCat.ofHom (ContinuousMap.const W 0), ?_⟩
+    intro y
+    exact (y.val.property (le_antisymm (le_hi _) (h ▸ y.property))).elim
+  · let a : W U := ⟨⟨x, h⟩, hx⟩
+    refine ⟨TopCat.ofHom (ContinuousMap.const _ (t a)), ?_⟩
     apply TopCat.ext
-    intro q
-    have hxD := not_ne_iff.mp hx'
-    have hq : (q.val.val : Diamond) = d :=
-      le_antisymm (α := Fin 2 × Fin 2) (le_d _) (hxD ▸ q.property.2)
-    exact (q.val.property hq).elim
+    intro y
+    exact subeqY t a ⟨y.val, e y.property⟩ y.property
 
-private theorem middle_eq :
-    ∀ p q : Fin 2 × Fin 2, p ≠ (0, 0) → p ≠ (1, 1) →
-      q ≠ (0, 0) → q ≠ (1, 1) → p ≤ q → p = q := by
-  rintro ⟨i, j⟩ ⟨k, l⟩
-  fin_cases i <;> fin_cases j <;> fin_cases k <;> fin_cases l <;> simp [Prod.le_def]
+lemma discreteW : DiscreteTopology (W V) := by
+  rw [discreteTopology_iff_isOpen_singleton]
+  intro y
+  apply isOpen_induced_iff.mpr
+  refine ⟨(Subtype.val : {x : D // x ≠ hi} → D) ⁻¹' Set.Ici y.val.val,
+    isOpen_induced_iff.mpr ⟨Set.Ici y.val.val,
+      Topology.IsUpperSet.isOpen_iff_isUpperSet.mpr (isUpperSet_Ici y.val.val), rfl⟩, ?_⟩
+  ext z
+  constructor
+  · intro h
+    exact Set.mem_singleton_iff.mpr (Subtype.ext (Subtype.ext
+      (middle_eq y.property z.val.property h).symm))
+  · rintro rfl
+    change z.val.val ≤ z.val.val
+    exact le_rfl
 
-private theorem preV_discrete : DiscreteTopology preV := by
-  apply discreteTopology_iff_isOpen_singleton.mpr
-  intro p
-  let proj : preV → Diamond := fun q => q.val.val
-  have hproj : Continuous proj := continuous_subtype_val.comp continuous_subtype_val
-  have he : {p} = proj ⁻¹' Set.Ici (proj p) := by
-    ext q
-    change q = p ↔ proj p ≤ proj q
-    constructor
-    · rintro rfl
-      exact le_rfl
-    · intro hq
-      apply Subtype.ext
-      apply Subtype.ext
-      exact (middle_eq _ _ p.property p.val.property q.property q.val.property hq).symm
-  rw [he]
-  exact hproj.isOpen_preimage _ (Topology.IsUpperSet.isOpen_iff_isUpperSet.mpr (isUpperSet_Ici (proj p)))
+def t : TopCat.of (W V) ⟶ TopCat.of ℤ := TopCat.ofHom
+  ⟨fun y => (Topology.WithUpperSet.ofUpperSet y.val.val).1.val,
+    by letI := discreteW; exact continuous_of_discreteTopology⟩
 
-private def pB : preV := ⟨⟨b, by decide⟩, by change b ≠ a; decide⟩
-private def pC : preV := ⟨⟨c, by decide⟩, by change c ≠ a; decide⟩
+def wp : W V := ⟨⟨p, by decide⟩, by change p ≠ lo; decide⟩
+def wq : W V := ⟨⟨q, by decide⟩, by change q ≠ lo; decide⟩
 
-private def target : TopCat.of preV ⟶ TopCat.of ℝ := by
-  classical
-  letI := preV_discrete
-  exact TopCat.ofHom ⟨fun p => if p = pB then 0 else 1, continuous_of_discreteTopology⟩
+lemma ne_t : t wp ≠ t wq := by change (0 : ℤ) ≠ 1; decide
 
-private theorem pB_ne_pC : pB ≠ pC := by
-  intro h
-  have he := congrArg (fun p : preV => (p.val.val : Fin 2 × Fin 2)) h
-  exact (show b ≠ c from by decide) he
+end OMA.P_mo_196244
 
-private theorem target_ne : target pB ≠ target pC := by
-  simp [target, pB_ne_pC.symm]
+open OMA.P_mo_196244
 
-private theorem functions_restrict_surjective :
-    Function.Surjective (O.obj.map (homOfLE (le_top : V ≤ ⊤)).op) := by
-  intro f
-  change TopCat.of V ⟶ TopCat.of ℝ at f
-  let p : V := ⟨d, by change d ≠ a; decide⟩
-  refine ⟨TopCat.ofHom (ContinuousMap.const (⊤ : Opens X) (f p)), ?_⟩
-  apply TopCat.ext
-  intro q
-  change ↥V at q
-  change f p = f q
-  have hs : p ⤳ q := (subtype_specializes_iff p q).mpr
-    (Topology.IsUpperSet.specializes_iff_le.mpr (le_d q.val))
-  exact constant_along f hs
-
-private theorem target_restrict_not_surjective :
-    ¬ Function.Surjective (F.val.presheaf.map (homOfLE (le_top : V ≤ ⊤)).op) := by
-  intro surj
-  obtain ⟨f, hf⟩ := surj target
-  change TopCat.of ((Opens.map intoX).obj (⊤ : Opens X)) ⟶ TopCat.of ℝ at f
-  let lift (q : preV) : (Opens.map intoX).obj (⊤ : Opens X) := ⟨q.val, trivial⟩
-  let p : (Opens.map intoX).obj (⊤ : Opens X) := ⟨⟨a, by decide⟩, trivial⟩
-  have he (q : preV) : f (lift q) = f p := by
-    apply constant_along f
-    rw [subtype_specializes_iff, subtype_specializes_iff, Topology.IsUpperSet.specializes_iff_le]
-    exact a_le q.val.val
-  apply target_ne
-  have ht (q : preV) : f (lift q) = target q :=
-    congrArg (fun s : TopCat.of preV ⟶ TopCat.of ℝ => s q) hf
-  rw [← ht, ← ht, he, he]
-
+set_option maxHeartbeats 800000 in
 theorem OMA.solution : type_of% @OMA.S_mo_196244.main := by
-  refine ⟨X, O, F, φ, restriction_locally_surjective, a, V, ?_, ?_,
-    functions_restrict_surjective, target_restrict_not_surjective⟩
-  · intro U ha
-    apply top_unique
-    intro x _
-    exact (Topology.IsUpperSet.isOpen_iff_isUpperSet.mp U.isOpen) (a_le x) ha
-  · intro surj
-    apply target_restrict_not_surjective
-    intro s
-    obtain ⟨r, hr⟩ := surj s
-    obtain ⟨t, ht⟩ := functions_restrict_surjective r
-    refine ⟨φ.val.app (op (⊤ : Opens X)) t, ?_⟩
-    have h := PresheafOfModules.naturality_apply φ.val
-      (homOfLE (le_top : V ≤ ⊤)).op t
-    change φ.val.app (op V) (O.obj.map (homOfLE (le_top : V ≤ ⊤)).op t) = _ at h
-    rw [ht, hr] at h
-    exact h.symm
-
-end
+  refine ⟨X, rings X, F, phi, local_surj, lo, V, ?_, ?_, ?_, ?_⟩
+  · intro U h
+    exact top_unique (fun x _ => upper (lo_le x) h)
+  · intro h
+    obtain ⟨s, hs⟩ := h t
+    change (TopCat.of V ⟶ TopCat.of ℤ) at s
+    have hp := congrArg (fun f : TopCat.of (W V) ⟶ TopCat.of ℤ => f wp) hs
+    have hq := congrArg (fun f : TopCat.of (W V) ⟶ TopCat.of ℤ => f wq) hs
+    change s ⟨p, wp.property⟩ = t wp at hp
+    change s ⟨q, wq.property⟩ = t wq at hq
+    exact ne_t (hp.symm.trans ((subeq s _ ⟨hi, by change hi ≠ lo; decide⟩ (le_hi p)).trans
+      ((subeq s _ ⟨hi, by change hi ≠ lo; decide⟩ (le_hi q)).symm.trans hq)))
+  · intro s
+    change (TopCat.of V ⟶ TopCat.of ℤ) at s
+    refine ⟨TopCat.ofHom (ContinuousMap.const _ (s ⟨hi, by change hi ≠ lo; decide⟩)), ?_⟩
+    exact TopCat.ext (fun y => (subeq s y ⟨hi, by change hi ≠ lo; decide⟩ (le_hi y.val)).symm)
+  · intro h
+    obtain ⟨s, hs⟩ := h t
+    change (TopCat.of (W ⊤) ⟶ TopCat.of ℤ) at s
+    have hp := congrArg (fun f : TopCat.of (W V) ⟶ TopCat.of ℤ => f wp) hs
+    have hq := congrArg (fun f : TopCat.of (W V) ⟶ TopCat.of ℤ => f wq) hs
+    let a : W ⊤ := ⟨⟨lo, by decide⟩, trivial⟩
+    let b : W ⊤ := ⟨wp.val, trivial⟩
+    let c : W ⊤ := ⟨wq.val, trivial⟩
+    change s b = t wp at hp
+    change s c = t wq at hq
+    exact ne_t (hp.symm.trans ((subeqY s a b (lo_le p)).symm.trans
+      ((subeqY s a c (lo_le q)).trans hq)))

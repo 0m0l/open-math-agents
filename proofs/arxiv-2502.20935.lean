@@ -13,15 +13,8 @@ import Mathlib
 
 theorem OMA.solution : type_of% @OMA.S_arxiv_2502_20935.main := by
   intro n hn
-  obtain ⟨k, rfl | rfl⟩ := Nat.even_or_odd' n
-  · refine ⟨k, 1, by omega, by norm_num, 0, ?_⟩
-    push_cast
-    ring
-  · obtain ⟨j, rfl | rfl⟩ := Nat.even_or_odd' k
-    · have hj : 0 < j := by omega
-      refine ⟨j, 2 * j * (4 * j + 1), hj, by positivity, 0, ?_⟩
-      push_cast
-      ring
-    · refine ⟨j + 1, (4 * j + 3) * (2 * j + 2), by omega, by positivity, 0, ?_⟩
-      push_cast
-      ring
+  obtain ⟨k, rfl | rfl⟩ := n.even_or_odd'
+  · exact ⟨k, 1, by omega, one_pos, 0, by push_cast; ring⟩
+  obtain ⟨j, rfl | rfl⟩ := k.even_or_odd'
+  · exact ⟨j, 2 * j * (4 * j + 1), by omega, by nlinarith, 0, by push_cast; ring⟩
+  · exact ⟨j + 1, (4 * j + 3) * (2 * j + 2), by omega, by positivity, 0, by push_cast; ring⟩

@@ -48,11 +48,10 @@ end
 
 section
 /-! OpenAI’s published weighted counting proof, specialized to the registry by Thomas Fredrickson with Codex. -/
-namespace Erdos142Fourier
 open OAI.Erdos3
 open scoped BigOperators
 
-theorem centeredSubset : OMA.R_Erdos142_erdos_142_variants_lower_R1_H2_R5_H1_R1_H1_R1_H1_R1_H1_R1_H2_R1.H1 := by
+theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R1_H2_R5_H1_R1_H1_R1_H1_R1_H1_R1_H2_R1.H1 := by
   classical
   intro k N _ μ χ ε hε hgap
   let F := fun (j : Fin k) (z : ZMod N × ZMod N) => (μ (z.1+(j.val:ZMod N)*z.2).val : ℂ)
@@ -65,7 +64,4 @@ theorem centeredSubset : OMA.R_Erdos142_erdos_142_variants_lower_R1_H2_R5_H1_R1_
       exact le_of_not_gt (fun h => hnone ⟨U,hU,h⟩))
   apply (not_le_of_gt hgap)
   simpa only [F,Finset.card_univ,Fintype.card_fin,hd,mul_sub,mul_one,Finset.expect_sub_distrib] using h
-end Erdos142Fourier
 end
-
-theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R1_H2_R5_H1_R1_H1_R1_H1_R1_H1_R1_H2_R1.H1 := Erdos142Fourier.centeredSubset

@@ -1,0 +1,23 @@
+{
+ "direction": "below",
+ "id": "matmul-rank-344",
+ "limits": {
+  "cpu_seconds": 60,
+  "max_bytes": 1048576,
+  "max_line": 65536,
+  "memory_mb": 512
+ },
+ "max_denominator_bits": 512,
+ "max_rank": 48,
+ "measure": "rank",
+ "not_checked": "lower bounds; schemes over Q(i), other number fields or F2 (the parser reads rationals only)",
+ "program": "matmul",
+ "record": 38,
+ "shape": [
+  3,
+  4,
+  4
+ ],
+ "statement_sha256": "6a16113a4131b27e9330be3f71270c99e2b33b542cf3e90c94e3db7a1d2c6356",
+ "title": "Multiply 3x4 by 4x4 matrices with fewer than 38 multiplications"
+}

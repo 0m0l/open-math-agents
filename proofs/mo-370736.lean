@@ -5,12 +5,6 @@ open Matrix Metric
 
 namespace OMA.S_mo_370736
 
-private theorem scale_dist {ι : Type*} {n : ℕ} (p : ι → Point n)
-    (a : ℝ) (ha : 0 ≤ a) (i j : ι) :
-    dist (scale a p i) (scale a p j) = a * dist (p i) (p j) := by
-  rw [scale, scale, dist_eq_norm, ← smul_sub, norm_smul, Real.norm_eq_abs, abs_of_nonneg ha,
-    ← dist_eq_norm]
-
 private theorem finite_diam_lt {n : ℕ} {S : Set (Point n)} (hS : S.Finite)
     {D : ℝ} (hD : 0 < D) :
     diam S < D ↔ ∀ x ∈ S, ∀ y ∈ S, dist x y < D := by
@@ -32,7 +26,7 @@ private theorem finite_partition {ι : Type} [Fintype ι] (n m : ℕ) (p : ι �
     (D : ℝ) (hD : 0 < D) (hbound : ∀ i j, dist (p i) (p j) ≤ D) :
     (distanceGraph (scale D⁻¹ p) 1).Colorable m ↔ smallerParts p D m := by
   have hunit (i j : ι) : dist (scale D⁻¹ p i) (scale D⁻¹ p j) = 1 ↔ dist (p i) (p j) = D := by
-    rw [scale_dist _ _ (inv_nonneg.mpr hD.le), inv_mul_eq_div, div_eq_iff hD.ne', one_mul]
+    simp [scale, dist_smul₀, abs_of_pos hD, inv_mul_eq_div, div_eq_iff hD.ne']
   constructor
   · rintro ⟨color⟩
     refine ⟨color, fun c => ?_⟩
@@ -54,61 +48,26 @@ private theorem packing {ι : Type} (n : ℕ) (p : ι → Point n)
     (hp : ∀ i j, i ≠ j → 2 ≤ dist (p i) (p j)) :
     (∀ i j, i ≠ j → Disjoint (ball (p i) 1) (ball (p j) 1)) ∧
       ballGraph p = distanceGraph p 2 := by
-  constructor
-  · intro i j hij
-    apply Set.disjoint_left.mpr
-    intro x hxi hxj
-    have hi := mem_ball.mp hxi
-    have hj := mem_ball.mp hxj
-    have ht := dist_triangle (p i) x (p j)
-    rw [dist_comm (p i) x] at ht
-    linarith [hp i j hij]
-  · ext i j
-    constructor
-    · rintro ⟨hij, x, hxi, hxj⟩
-      refine ⟨hij, le_antisymm ?_ (hp i j hij)⟩
-      have hi := mem_closedBall.mp hxi
-      have hj := mem_closedBall.mp hxj
-      have ht := dist_triangle (p i) x (p j)
-      rw [dist_comm (p i) x] at ht
-      linarith
-    · rintro ⟨hij, he⟩
-      refine ⟨hij, midpoint ℝ (p i) (p j), ?_, ?_⟩
-      · rw [mem_closedBall, dist_midpoint_left, he]
-        norm_num
-      · rw [mem_closedBall, dist_midpoint_right, he]
-        norm_num
+  refine ⟨fun i j h => ball_disjoint_ball (by linarith [hp i j h]), ?_⟩
+  ext i j
+  refine and_congr_right fun h => ⟨fun ⟨x, a, b⟩ => (hp i j h).antisymm' ?_, fun e => ⟨midpoint ℝ (p i) (p j), ?_, ?_⟩⟩
+  · linarith [dist_triangle_left (p i) (p j) x, mem_closedBall.1 a, mem_closedBall.1 b]
+  all_goals norm_num [dist_midpoint_left, dist_midpoint_right, e]
 
 private theorem opposite {ι : Type} (n : ℕ) (p : ι → Point n) (a b : ℝ)
     (ha : 0 < a) (hab : a < b)
     (h : ∀ i j, i ≠ j → dist (p i) (p j) = a ∨ dist (p i) (p j) = b) :
     (∀ i j, i ≠ j → 2 ≤ dist (scale (2 / a) p i) (scale (2 / a) p j)) ∧
       ballGraph (scale (2 / a) p) = (distanceGraph p b)ᶜ := by
-  have hscale (i j : ι) :=
-    scale_dist p (2 / a) (by positivity) i j
-  have he : 2 / a * a = 2 := div_mul_cancel₀ _ ha.ne'
-  have hscale_pos : 0 < 2 / a := by positivity
-  have hsep (i j : ι) (hij : i ≠ j) : 2 ≤ dist (scale (2 / a) p i) (scale (2 / a) p j) := by
-    have hle : a ≤ dist (p i) (p j) := by
-      obtain hz | hz := h i j hij
-      · rw [hz]
-      · rw [hz]; exact hab.le
-    calc
-      2 = 2 / a * a := he.symm
-      _ ≤ 2 / a * dist (p i) (p j) := mul_le_mul_of_nonneg_left hle hscale_pos.le
-      _ = _ := (hscale i j).symm
-  have hlt : 2 < 2 / a * b := calc
-    2 = 2 / a * a := he.symm
-    _ < _ := mul_lt_mul_of_pos_left hab hscale_pos
-  refine ⟨hsep, ?_⟩
-  rw [(packing n _ hsep).2]
+  have hs i j : dist (scale (2 / a) p i) (scale (2 / a) p j) = 2 * dist (p i) (p j) / a := by
+    simp [scale, dist_smul₀, abs_of_pos ha]; ring
+  have h2 i j (hij : i ≠ j) : 2 ≤ dist (scale (2 / a) p i) (scale (2 / a) p j) := by
+    rw [hs, le_div_iff₀ ha]; rcases h i j hij with e | e <;> linarith
+  refine ⟨h2, (packing n _ h2).2.trans ?_⟩
   ext i j
-  by_cases hij : i = j
-  · subst j
-    simp [distanceGraph]
-  obtain hd | hd := h i j hij
-  · simp [distanceGraph, hij, hscale, hd, he, hab.ne]
-  · simp [distanceGraph, hij, hscale, hd, hlt.ne']
+  simp only [distanceGraph, SimpleGraph.compl_adj, hs]
+  refine and_congr_right fun hij => ?_
+  rcases h i j hij with e | e <;> simp [e, hij, div_eq_iff ha.ne', hab.ne] <;> linarith
 
 private theorem columns_distance {n : ℕ} (B : Square n) (i j : Fin n) :
     dist (gramColumns B i) (gramColumns B j) ^ 2 =
@@ -165,25 +124,9 @@ private theorem universal_two_distances (n : ℕ) (G : SimpleGraph (Fin n)) [Dec
   · have hn' : 0 < n := Nat.pos_of_ne_zero hn
     positivity
   · exact Real.sqrt_lt_sqrt (by positivity) (by linarith)
-  · intro i j hij
-    have h := columns_distance B i j
-    rw [← hB] at h
-    have he (l : Fin n) : ((2 * (n : ℝ) + 1) • (1 : Square n) + G.adjMatrix ℝ) l l =
-        2 * n + 1 := by
-      simp [SimpleGraph.adjMatrix_apply]
-    have hz : ((2 * (n : ℝ) + 1) • (1 : Square n) + G.adjMatrix ℝ) i j =
-        if G.Adj i j then 1 else 0 := by
-      simp [Matrix.one_apply_ne hij, SimpleGraph.adjMatrix_apply]
-    rw [he, he, hz] at h
-    split_ifs with ha
-    · rw [if_pos ha] at h
-      have hp : 0 ≤ 4 * (n : ℝ) := by positivity
-      have hh := Real.sq_sqrt hp
-      exact (sq_eq_sq₀ dist_nonneg (Real.sqrt_nonneg _)).mp (by linarith)
-    · rw [if_neg ha] at h
-      have hp : 0 ≤ 4 * (n : ℝ) + 2 := by positivity
-      have hh := Real.sq_sqrt hp
-      exact (sq_eq_sq₀ dist_nonneg (Real.sqrt_nonneg _)).mp (by linarith)
+  intro i j hij
+  rw [← Real.sqrt_sq dist_nonneg, columns_distance, ← hB]
+  split_ifs <;> congr 1 <;> simp [Matrix.one_apply_ne hij, SimpleGraph.adjMatrix_apply, *] <;> ring
 
 private theorem allOnes_sq (n : ℕ) :
     allOnes n * allOnes n = (n : ℝ) • allOnes n := by

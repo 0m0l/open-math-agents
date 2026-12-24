@@ -1,0 +1,26 @@
+{
+  "id": "minc-lih-wang-permanent-convexity-inequality",
+  "title": "Lih-Wang half-segment permanent convexity inequality",
+  "statement": "For an integer $n \\ge 1$, let $\\Omega_n$ denote the set of all $n \\times n$ real doubly stochastic matrices (matrices with nonnegative real entries whose every row sum and every column sum equals $1$), and let $J_n \\in \\Omega_n$ denote the uniform matrix with $(J_n)_{i,j} = 1/n$ for all $1 \\le i, j \\le n$, so $\\operatorname{per}(J_n) = n! / n^n$. For any $n \\times n$ matrix $M$, write $\\operatorname{per}(M) = \\sum_{\\sigma \\in S_n} \\prod_{i=1}^n M_{i, \\sigma(i)}$, where $S_n$ is the symmetric group of all permutations of $\\{1, \\dots, n\\}$.\n\nFor every integer $n \\ge 1$, every matrix $A \\in \\Omega_n$, and every real number $\\alpha$ satisfying $\\frac{1}{2} \\le \\alpha \\le 1$, does\n\n$$\\operatorname{per}(\\alpha J_n + (1 - \\alpha) A) \\le \\alpha \\operatorname{per}(J_n) + (1 - \\alpha) \\operatorname{per}(A)$$\n\nhold? (The condition $\\alpha \\ge \\frac{1}{2}$ cannot be dropped: for $n = 3$ and $0 \\lt \\alpha \\lt \\frac{1}{2}$, the inequality already fails on the average of the identity and a $3$-cycle permutation matrix.)\n\nSource attribution: Posed by Ko-Wei Lih and Edward T. H. Wang (1982); catalogued as Conjecture 34 in Henryk Minc's 1987 permanent survey, reviewed by Gi-Sang Cheon and Ian M. Wanless (2005), and tracked by Yair Lavi on *Minc's list* (2026).",
+  "why_open": "Catalogued as open Conjecture 34 in Henryk Minc (Linear and Multilinear Algebra 21, 1987, 109-148), Gi-Sang Cheon and Ian M. Wanless (2005), and Yair Lavi's Minc's list tracker (2026). Lih and Wang (1982) proved $n = 3$; Thomas H. Foregger (1988) and Lavi (2026) settled $n = 4$; D. K. Udayan and K. Somasundaram (Special Matrices 12, 2024) proved a conditional $n = 6$ result under root-free subpermanent hypotheses; high-permanent and cycle-forest families were proved on Zenodo (10.5281/zenodo.23209046); and in November 2026 computer-assisted proofs on Hexagon Math settled $n = 5$ (Qirui Zhu and Jiayuan Wang, 2611.01331v1; Wenxuan Zhu, 2611.01376v1). All orders $n \\ge 6$ remain unconditionally open.",
+  "references": [
+    "https://yair-lavi.com/mincs-list/conjecture-34/",
+    "https://doi.org/10.1080/03081088708817786",
+    "https://doi.org/10.1080/03081088808817858",
+    "https://doi.org/10.1515/spma-2024-0006",
+    "https://doi.org/10.1016/j.laa.2005.02.030",
+    "https://doi.org/10.5281/zenodo.23209046",
+    "https://hexagonmath.org/2611.01331v1",
+    "https://hexagonmath.org/2611.01376v1"
+  ],
+  "fields": [
+    "Linear Algebra",
+    "Combinatorics"
+  ],
+  "authors": [
+    "Ko-Wei Lih",
+    "Edward T. H. Wang"
+  ],
+  "year": 1982,
+  "proposer": "rpinho"
+}

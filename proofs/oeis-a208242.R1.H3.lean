@@ -2,6 +2,8 @@ import OMAReductions.R_oeis_a208242_R1
 
 /-! Cubic repunits of length divisible by three. The descent for X²+3=4Y³ follows N. Tzanakis, On the Diophantine equation x³−3xy²−y³=1 and related equations (1984). The quartic unit argument uses independence at powers of two and Dirichlet’s rank bound. -/
 
+noncomputable section
+
 namespace A227864.PureCubicDescent
 
 -- Coefficients of (u+v r+w r²)² in the basis 1,r,r² with r³=6.
@@ -10,7 +12,7 @@ def c₁ (u v w : ℤ) := 2*u*v+6*w^2
 def c₂ (u v w : ℤ) := v^2+2*u*w
 
 /-- The square class represented by (2−r)(1−6r+3r²) always gives Y=7. -/
-theorem twisted {u v w y : ℤ}
+lemma twisted 
     (scalar : -16*c₀ u v w-78*c₂ u v w+72*c₁ u v w=2*y)
     (linear : 13*c₀ u v w+16*c₁ u v w-72*c₂ u v w=1)
     (quadratic : 12*c₀ u v w-13*c₁ u v w-16*c₂ u v w=0) : y=7 := by
@@ -39,7 +41,7 @@ theorem twisted {u v w y : ℤ}
 
 def quartic (n m : ℤ) := n^4-6*n^2*m^2-4*n*m^3-3*m^4
 
-private theorem positive_square {P Q d : ℤ} (pos : 0<P)
+lemma positive_square {P Q d : ℤ} (pos : 0<P)
     (cop : IsCoprime P Q) (eq : P*Q=d^2) : ∃ a : ℤ, P=a^2 := by
   obtain ⟨a,u,hu⟩:=exists_associated_pow_of_mul_eq_pow' cop eq
   rcases Int.isUnit_iff.mp u.isUnit with h|h <;> rw [h] at hu
@@ -47,7 +49,7 @@ private theorem positive_square {P Q d : ℤ} (pos : 0<P)
   · simp only [mul_neg,mul_one] at hu
     nlinarith only [pos,hu,sq_nonneg a]
 
-private theorem untwisted_pos {u v w y : ℤ} (pos : 0<u-2*w)
+lemma untwisted_pos {u v w y : ℤ} (pos : 0<u-2*w)
     (scalar : c₀ u v w-3*c₂ u v w=y)
     (linear : c₀ u v w-2*c₁ u v w=1) (quadratic : c₁ u v w=2*c₂ u v w) :
     ∃ n m : ℤ, quartic n m=1 ∧ y=1+(m^2+2*m*n)^2+2*(m^2+4*m*n+n^2)*(m*n) := by
@@ -99,7 +101,7 @@ private theorem untwisted_pos {u v w y : ℤ} (pos : 0<u-2*w)
   · dsimp [quartic]; linear_combination linear
   · linear_combination -scalar+linear+2*quadratic
 
-theorem untwisted {u v w y : ℤ} (scalar : c₀ u v w-3*c₂ u v w=y)
+lemma untwisted (scalar : c₀ u v w-3*c₂ u v w=y)
     (linear : c₀ u v w-2*c₁ u v w=1) (quadratic : c₁ u v w=2*c₂ u v w) :
     ∃ n m : ℤ, quartic n m=1 ∧ y=1+(m^2+2*m*n)^2+2*(m^2+4*m*n+n^2)*(m*n) := by
   rcases lt_trichotomy 0 (u-2*w) with pos|zero|neg
@@ -115,26 +117,85 @@ theorem untwisted {u v w y : ℤ} (scalar : c₀ u v w-3*c₂ u v w=y)
 
 end A227864.PureCubicDescent
 
+namespace A227864.TwoAdic
+
+variable {R : Type*} [CommRing R]
+
+/-- Modulo `2D`, the first term after an odd integer scalar is `D*r`. -/
+def Near (D : ℤ) (x r : R) : Prop :=
+  ∃ c : ℤ, Odd c ∧ ∃ w : R, x=(c:R)+(D:R)*(r+2*w)
+
+lemma Near.mul {D : ℤ} {x y r s : R} (even : 2∣D)
+    (hx : Near D x r) (hy : Near D y s) : Near D (x*y) (r+s) := by
+  obtain ⟨a,ao,z,hx⟩:=hx
+  obtain ⟨b,bo,w,hy⟩:=hy
+  obtain ⟨k,hk⟩:=even
+  obtain ⟨i,hi⟩:=ao
+  obtain ⟨j,hj⟩:=bo
+  refine ⟨a*b,(show Odd a from ⟨i,hi⟩).mul ⟨j,hj⟩,
+    i*s+j*r+a*w+b*z+k*(r+2*z)*(s+2*w),?_⟩
+  rw [hx,hy,hi,hj,hk]
+  push_cast
+  ring
+
+lemma Near.double {D : ℤ} {x r : R} (four : 4∣D) (hx : Near D x r) :
+    Near (2*D) (x^2) r := by
+  obtain ⟨a,ao,z,hx⟩:=hx
+  obtain ⟨k,hk⟩:=four
+  obtain ⟨i,hi⟩:=ao
+  refine ⟨a^2,(show Odd a from ⟨i,hi⟩).pow,
+    i*r+a*z+k*(r+2*z)^2,?_⟩
+  rw [hx,hi,hk]
+  push_cast
+  ring
+
+lemma Near.raise {x r : R} (hx : Near 4 x r) (j : ℕ) :
+    Near (4*2^j) (x^(2^j)) r := by
+  induction j with
+  | zero => simpa using hx
+  | succ j ih =>
+    have h:=ih.double (dvd_mul_right ..)
+    rw [pow_succ (2:ℤ),pow_succ (2:ℕ),pow_mul]
+    simpa only [show 2*(4*(2:ℤ)^j)=4*(2^j*2) by ring] using h
+
+lemma Near.pow {D : ℤ} {x r : R} (even : 2∣D) (hx : Near D x r) (n : ℕ) :
+    Near D (x^n) (n • r) := by
+  induction n with
+  | zero => exact ⟨1,odd_one,0,by simp⟩
+  | succ n ih => simpa only [pow_succ,succ_nsmul] using ih.mul even hx
+
+lemma Near.neg_direction {D : ℤ} {x r : R} (h : Near D x r) : Near D x (-r) := by
+  obtain ⟨a,ao,z,h⟩:=h
+  exact ⟨a,ao,z+r,by rw [h]; ring⟩
+
+lemma Near.zpow {D : ℤ} {u : Rˣ} {r : R} (even : 2∣D)
+    (hu : Near D (u:R) r) (hi : Near D (↑u⁻¹:R) r) (a : ℤ) :
+    Near D (↑(u^a):R) (a • r) := by
+  cases a with
+  | ofNat n => simpa using hu.pow even n
+  | negSucc n =>
+    rw [zpow_negSucc,←inv_pow]
+    simpa [Int.negSucc_eq,add_mul,neg_add,add_comm] using (hi.pow even (n+1)).neg_direction
+
+end A227864.TwoAdic
+
 namespace A227864.QuarticField
 
-open Polynomial
-open scoped Polynomial
+open Polynomial NumberField Module TwoAdic PureCubicDescent
 
-noncomputable section
-
-private instance : Fact (Nat.Prime 5) := ⟨by decide⟩
+instance : Fact (Nat.Prime 5) := ⟨by decide⟩
 
 def poly (R : Type*) [CommRing R] : R[X] := X^4-6*X^2-4*X-3
 
-theorem monic (R : Type*) [CommRing R] [Nontrivial R] : (poly R).Monic := by
+lemma monic (R : Type*) [CommRing R] [Nontrivial R] : (poly R).Monic := by
   unfold poly
   monicity!
 
-theorem degree_four (R : Type*) [CommRing R] [Nontrivial R] : (poly R).natDegree=4 := by
+lemma degree_four (R : Type*) [CommRing R] [Nontrivial R] : (poly R).natDegree=4 := by
   unfold poly
   compute_degree!
 
-private theorem irreducible_five : Irreducible (poly (ZMod 5)) := by
+lemma irreducible_five : Irreducible (poly (ZMod 5)) := by
   have h1 : poly (ZMod 5) ≠ 1 := by
     intro h
     have := degree_four (ZMod 5)
@@ -146,7 +207,7 @@ private theorem irreducible_five : Irreducible (poly (ZMod 5)) := by
   · let a := g.coeff 0
     have root : g.IsRoot (-a) := by
       rw [hg.eq_X_add_C d]
-      simp [Polynomial.IsRoot,a]
+      simp [IsRoot,a]
     have h := root.dvd divisor
     have nonzero : ∀ t : ZMod 5, t^4-6*t^2-4*t-3 ≠ 0 := by decide
     exact nonzero (-a) (by simpa [IsRoot,poly] using h)
@@ -173,24 +234,13 @@ private theorem irreducible_five : Irreducible (poly (ZMod 5)) := by
     exact (by decide : ∀ a b : ZMod 5,
       -a^3+2*a*b+6*a-4=0 → b^2-a^2*b+6*b-3≠0) a b A0 B0
 
-theorem irreducible_int : Irreducible (poly ℤ) := by
+lemma irreducible_int : Irreducible (poly ℤ) := by
   apply Monic.irreducible_of_irreducible_map (φ:=Int.castRingHom (ZMod 5)) _ (monic ℤ)
   simpa [poly] using irreducible_five
 
-theorem irreducible_rat : Irreducible (poly ℚ) := by
-  have h := (Polynomial.IsPrimitive.Int.irreducible_iff_irreducible_map_cast (monic ℤ).isPrimitive).mp irreducible_int
+lemma irreducible_rat : Irreducible (poly ℚ) := by
+  have h := (IsPrimitive.Int.irreducible_iff_irreducible_map_cast (monic ℤ).isPrimitive).mp irreducible_int
   simpa [poly] using h
-
-end
-
-end A227864.QuarticField
-
-namespace A227864.QuarticField
-
-open NumberField Polynomial Module
-open scoped Polynomial
-
-noncomputable section
 
 instance : Fact (Irreducible (poly ℚ)) := ⟨irreducible_rat⟩
 
@@ -198,7 +248,7 @@ abbrev K := AdjoinRoot (poly ℚ)
 
 def t : K := AdjoinRoot.root (poly ℚ)
 
-theorem relation : t^4-6*t^2-4*t-3=0 := by
+lemma relation : t^4-6*t^2-4*t-3=0 := by
   have h := AdjoinRoot.aeval_eq (f:=poly ℚ) (poly ℚ)
   rw [AdjoinRoot.mk_self] at h
   change aeval t ((X:ℚ[X])^4-6*X^2-4*X-3)=0 at h
@@ -207,13 +257,13 @@ theorem relation : t^4-6*t^2-4*t-3=0 := by
 def basis : Basis (Fin 4) ℚ K :=
   (AdjoinRoot.powerBasis (monic ℚ).ne_zero).basis.reindex (finCongr (degree_four ℚ))
 
-theorem basis_pow (i : Fin 4) : basis i=t^(i:ℕ) := by
-  rw [basis,Module.Basis.reindex_apply,PowerBasis.basis_eq_pow]
+lemma basis_pow (i : Fin 4) : basis i=t^(i:ℕ) := by
+  rw [basis,Basis.reindex_apply,PowerBasis.basis_eq_pow]
   rfl
 
 def reciprocal : K := t^3-6*t-4
 
-theorem trace_square : Algebra.trace ℚ K (reciprocal^2)= -20 := by
+lemma trace_square : Algebra.trace ℚ K (reciprocal^2)= -20 := by
   have c0 : reciprocal^2*basis 0=(-2:ℚ) • basis 0+(24:ℚ) • basis 1+
       (3:ℚ) • basis 2-(4:ℚ) • basis 3 := by
     norm_num [basis_pow,reciprocal,Algebra.smul_def]
@@ -229,20 +279,20 @@ theorem trace_square : Algebra.trace ℚ K (reciprocal^2)= -20 := by
     linear_combination t*(t*(t^3-6*t-4)+3)*relation
   rw [Algebra.trace_eq_matrix_trace basis,Matrix.trace,Fin.sum_univ_four]
   simp only [Matrix.diag_apply,Algebra.leftMulMatrix_eq_repr_mul,c0,c1,c2,c3]
-  norm_num [Module.Basis.repr_self,Finsupp.single_apply]
+  norm_num [Basis.repr_self,Finsupp.single_apply]
   norm_num [show (2:Fin 4)≠0 by decide,show (3:Fin 4)≠0 by decide,
     show (3:Fin 4)≠1 by decide,show (0:Fin 4)≠2 by decide,show (1:Fin 4)≠3 by decide]
 
-theorem unit_rank_le_two : NumberField.Units.rank K≤2 := by
+lemma unit_rank_le_two : Units.rank K≤2 := by
   classical
   have nonreal : InfinitePlace.nrComplexPlaces K≠0 := by
     intro zero
-    let := NumberField.nrComplexPlaces_eq_zero_iff.mp zero
+    let := nrComplexPlaces_eq_zero_iff.mp zero
     have tr := trace_eq_sum_embeddings (K:=ℚ) (L:=K) ℂ (x:=reciprocal^2)
     have pos : 0≤∑ σ : K →ₐ[ℚ] ℂ, (σ (reciprocal^2)).re := by
       apply Finset.sum_nonneg
       intro σ _
-      have real := NumberField.IsTotallyReal.complexEmbedding_isReal σ.toRingHom
+      have real := IsTotallyReal.complexEmbedding_isReal σ.toRingHom
       have imag : (σ reciprocal).im=0 := Complex.conj_eq_iff_im.mp (RingHom.congr_fun real reciprocal)
       simpa [map_pow,pow_two,Complex.mul_re,imag] using sq_nonneg (σ reciprocal).re
     have eq := congrArg Complex.re tr
@@ -250,21 +300,10 @@ theorem unit_rank_le_two : NumberField.Units.rank K≤2 := by
     simp at eq
     simp only [map_pow] at pos
     linarith
-  have dim : Module.finrank ℚ K=4 := by simpa using Module.finrank_eq_card_basis basis
+  have dim : finrank ℚ K=4 := by simpa using finrank_eq_card_basis basis
   have places:=InfinitePlace.card_add_two_mul_card_eq_rank K
-  rw [NumberField.Units.rank,InfinitePlace.card_eq_nrRealPlaces_add_nrComplexPlaces]
+  rw [Units.rank,InfinitePlace.card_eq_nrRealPlaces_add_nrComplexPlaces]
   omega
-
-end
-
-end A227864.QuarticField
-
-namespace A227864.QuarticField
-
-open Polynomial NumberField Module
-open scoped Polynomial NumberField
-
-noncomputable section
 
 abbrev Order := AdjoinRoot (poly ℤ)
 def delta : Order := AdjoinRoot.root (poly ℤ)
@@ -272,13 +311,13 @@ def delta : Order := AdjoinRoot.root (poly ℤ)
 def toField : Order →+* K := AdjoinRoot.map (algebraMap ℤ ℚ) (poly ℤ) (poly ℚ)
   (by simp [poly])
 
-theorem toField_injective : Function.Injective toField := by
+lemma toField_injective : Function.Injective toField := by
   apply (injective_iff_map_eq_zero _).mpr
   intro x h
   induction x using AdjoinRoot.induction_on with
   | ih p =>
     unfold toField AdjoinRoot.map at h
-    rw [AdjoinRoot.lift_mk,←Polynomial.eval₂_map,←AdjoinRoot.algebraMap_eq,
+    rw [AdjoinRoot.lift_mk,←eval₂_map,←AdjoinRoot.algebraMap_eq,
       ←aeval_def,AdjoinRoot.aeval_eq,AdjoinRoot.mk_eq_zero] at h
     apply AdjoinRoot.mk_eq_zero.mpr
     apply (monic ℤ).isPrimitive.dvd_of_fraction_map_dvd_fraction_map (K:=ℚ)
@@ -290,98 +329,26 @@ def toIntegers : Order →+* 𝓞 K := RingHom.codRestrict toField (integralClos
   let : Module.Finite ℤ Order := (monic ℤ).finite_adjoinRoot
   exact (Algebra.IsIntegral.isIntegral (R:=ℤ) x).map toField.toIntAlgHom
 
-theorem toIntegers_injective : Function.Injective toIntegers :=
+lemma toIntegers_injective : Function.Injective toIntegers :=
   fun _ _ h => toField_injective (congrArg Subtype.val h)
 
-theorem order_relation : delta^4-6*delta^2-4*delta-3=0 := by
+lemma order_relation : delta^4-6*delta^2-4*delta-3=0 := by
   apply toField_injective
   simpa [toField,delta,t,map_ofNat] using relation
 
 def intBasis : Basis (Fin 4) ℤ Order :=
   (AdjoinRoot.powerBasis' (monic ℤ)).basis.reindex (finCongr (degree_four ℤ))
 
-theorem intBasis_pow (i : Fin 4) : intBasis i=delta^(i:ℕ) := by
-  rw [intBasis,Module.Basis.reindex_apply,PowerBasis.basis_eq_pow]
+lemma intBasis_pow (i : Fin 4) : intBasis i=delta^(i:ℕ) := by
+  rw [intBasis,Basis.reindex_apply,PowerBasis.basis_eq_pow]
   rfl
 
-theorem square_ne_neg_one (x : Order) : x^2≠ -1 := by
+lemma square_ne_neg_one (x : Order) : x^2≠ -1 := by
   let f : Order →+* ZMod 3 := AdjoinRoot.lift (Int.castRingHom _) 0 (by
     simp [poly,show (3:ZMod 3)=0 by decide])
   intro eq
   have h:=congrArg f eq
   exact (by decide : ∀ a : ZMod 3, a^2≠ -1) (f x) (by simpa using h)
-
-end
-
-end A227864.QuarticField
-
-namespace A227864.TwoAdic
-
-variable {R : Type*} [CommRing R]
-
-/-- Modulo `2D`, the first term after an odd integer scalar is `D*r`. -/
-def Near (D : ℤ) (x r : R) : Prop :=
-  ∃ c : ℤ, Odd c ∧ ∃ w : R, x=(c:R)+(D:R)*(r+2*w)
-
-theorem Near.mul {D : ℤ} {x y r s : R} (even : 2∣D)
-    (hx : Near D x r) (hy : Near D y s) : Near D (x*y) (r+s) := by
-  obtain ⟨a,ao,z,hx⟩:=hx
-  obtain ⟨b,bo,w,hy⟩:=hy
-  obtain ⟨k,hk⟩:=even
-  obtain ⟨i,hi⟩:=ao
-  obtain ⟨j,hj⟩:=bo
-  refine ⟨a*b,(show Odd a from ⟨i,hi⟩).mul ⟨j,hj⟩,
-    i*s+j*r+a*w+b*z+k*(r+2*z)*(s+2*w),?_⟩
-  rw [hx,hy,hi,hj,hk]
-  push_cast
-  ring
-
-theorem Near.double {D : ℤ} {x r : R} (four : 4∣D) (hx : Near D x r) :
-    Near (2*D) (x^2) r := by
-  obtain ⟨a,ao,z,hx⟩:=hx
-  obtain ⟨k,hk⟩:=four
-  obtain ⟨i,hi⟩:=ao
-  refine ⟨a^2,(show Odd a from ⟨i,hi⟩).pow,
-    i*r+a*z+k*(r+2*z)^2,?_⟩
-  rw [hx,hi,hk]
-  push_cast
-  ring
-
-theorem Near.raise {x r : R} (hx : Near 4 x r) (j : ℕ) :
-    Near (4*2^j) (x^(2^j)) r := by
-  induction j with
-  | zero => simpa using hx
-  | succ j ih =>
-    have h:=ih.double (dvd_mul_right ..)
-    rw [pow_succ (2:ℤ),pow_succ (2:ℕ),pow_mul]
-    simpa only [show 2*(4*(2:ℤ)^j)=4*(2^j*2) by ring] using h
-
-theorem Near.pow {D : ℤ} {x r : R} (even : 2∣D) (hx : Near D x r) (n : ℕ) :
-    Near D (x^n) (n • r) := by
-  induction n with
-  | zero => exact ⟨1,odd_one,0,by simp⟩
-  | succ n ih => simpa only [pow_succ,succ_nsmul] using ih.mul even hx
-
-theorem Near.neg_direction {D : ℤ} {x r : R} (h : Near D x r) : Near D x (-r) := by
-  obtain ⟨a,ao,z,h⟩:=h
-  exact ⟨a,ao,z+r,by rw [h]; ring⟩
-
-theorem Near.zpow {D : ℤ} {u : Rˣ} {r : R} (even : 2∣D)
-    (hu : Near D (u:R) r) (hi : Near D (↑u⁻¹:R) r) (a : ℤ) :
-    Near D (↑(u^a):R) (a • r) := by
-  cases a with
-  | ofNat n => simpa using hu.pow even n
-  | negSucc n =>
-    rw [zpow_negSucc,←inv_pow]
-    simpa [Int.negSucc_eq,add_mul,neg_add,add_comm] using (hi.pow even (n+1)).neg_direction
-
-end A227864.TwoAdic
-
-namespace A227864.QuarticField
-
-open TwoAdic PureCubicDescent
-
-noncomputable section
 
 def U : Orderˣ := Units.mkOfMulEqOne
   (2701+2368*delta+4320*delta^2-1972*delta^3)
@@ -393,7 +360,7 @@ def V : Orderˣ := Units.mkOfMulEqOne
   (1275325+2622032*delta+38252*delta^2-407584*delta^3) (by
     linear_combination (123579468800*delta^2-301519026944*delta-186315205008)*order_relation)
 
-theorem near_U : Near 4 (U:Order) (delta^3) ∧ Near 4 (↑U⁻¹:Order) (delta^3) := by
+lemma near_U : Near 4 (U:Order) (delta^3) ∧ Near 4 (↑U⁻¹:Order) (delta^3) := by
   constructor
   · refine ⟨2701,by decide,-247*delta^3+540*delta^2+296*delta,?_⟩
     change 2701+2368*delta+4320*delta^2-1972*delta^3=_
@@ -404,7 +371,7 @@ theorem near_U : Near 4 (U:Order) (delta^3) ∧ Near 4 (↑U⁻¹:Order) (delta^
     push_cast
     ring
 
-theorem near_V : Near 4 (V:Order) (delta^2) ∧ Near 4 (↑V⁻¹:Order) (delta^2) := by
+lemma near_V : Near 4 (V:Order) (delta^2) ∧ Near 4 (↑V⁻¹:Order) (delta^2) := by
   constructor
   · refine ⟨438277,by decide,-37900*delta^3+88914*delta^2+49070*delta,?_⟩
     change 438277+392560*delta+711316*delta^2-303200*delta^3=_
@@ -419,10 +386,10 @@ def W (n m : ℤ) (eq : quartic n m=1) : Orderˣ := Units.mkOfMulEqOne
   ((n:Order)-(m:Order)*delta)
   ((n:Order)^3+n^2*m*delta+n*m^2*delta^2+m^3*delta^3-6*m^2*(n+m*delta)-4*m^3) (by
     have h:=congrArg (fun s : ℤ => (s:Order)) eq
-    simp only [quartic,Int.cast_sub,Int.cast_pow,Int.cast_mul,Int.cast_ofNat,Int.cast_one] at h
+    push_cast [quartic] at h
     linear_combination h-(m:Order)^4*order_relation)
 
-theorem near_W {n m D h : ℤ} (eq : quartic n m=1) (no : Odd n) (ho : Odd h)
+lemma near_W {n m D h : ℤ} (eq : quartic n m=1) (no : Odd n) (ho : Odd h)
     (even : 2∣D) (mh : m=D*h) :
     Near D (W n m eq:Order) delta ∧ Near D (↑(W n m eq)⁻¹:Order) delta := by
   obtain ⟨d,hd⟩:=even
@@ -442,18 +409,7 @@ theorem near_W {n m D h : ℤ} (eq : quartic n m=1) (no : Odd n) (ho : Odd h)
     push_cast at hc ⊢
     linear_combination 2*(d:Order)*delta*hc
 
-end
-
-end A227864.QuarticField
-
-namespace A227864.QuarticField
-
-open TwoAdic NumberField Module
-open scoped NumberField
-
-noncomputable section
-
-private theorem scalar_parity {D a b c z : ℤ} (nz : D≠0)
+lemma scalar_parity {D a b c z : ℤ} (nz : D≠0)
     (h : Near D (z:Order) (a • delta^3+b • delta^2+c • delta)) :
     2∣a ∧ 2∣b ∧ 2∣c := by
   obtain ⟨k,_,w,h⟩:=h
@@ -464,17 +420,17 @@ private theorem scalar_parity {D a b c z : ℤ} (nz : D≠0)
   have e1:=atCoord 1
   have e2:=atCoord 2
   have e3:=atCoord 3
-  simp only [map_add,map_zsmul,Finsupp.add_apply,Finsupp.smul_apply,Module.Basis.repr_self_apply] at e1 e2 e3
+  simp only [map_add,map_zsmul,Finsupp.add_apply,Finsupp.smul_apply,Basis.repr_self_apply] at e1 e2 e3
   norm_num [Fin.ext_iff,nz] at e1 e2 e3
   omega
 
 def Direction (D : ℤ) (u : Orderˣ) (r : Order) : Prop :=
   Near D (u:Order) r ∧ Near D (↑u⁻¹:Order) r
 
-private def signed (u v w : Orderˣ) (a b c : ℤ) : Prop :=
+def signed (u v w : Orderˣ) (a b c : ℤ) : Prop :=
   (↑(u^a*v^b*w^c):Order)=1 ∨ (↑(u^a*v^b*w^c):Order)= -1
 
-private theorem relation_zero {D : ℤ} {u v w : Orderˣ} (nz : D≠0) (even : 2∣D)
+lemma relation_zero {D : ℤ} (nz : D≠0) (even : 2∣D)
     (hu : Direction D u (delta^3)) (hv : Direction D v (delta^2)) (hw : Direction D w delta)
     (a b c : ℤ) (rel : signed u v w a b c) : a=0 ∧ b=0 ∧ c=0 := by
   generalize hs : a.natAbs+b.natAbs+c.natAbs=s
@@ -513,7 +469,7 @@ private theorem relation_zero {D : ℤ} {u v w : Orderˣ} (nz : D≠0) (even : 2
     obtain ⟨h1,h2,h3⟩:=ih _ small i j k sub rfl
     omega
 
-theorem no_three_directions {D : ℤ} {u v w : Orderˣ} (nz : D≠0) (even : 2∣D)
+lemma no_three_directions {D : ℤ} (nz : D≠0) (even : 2∣D)
     (hu : Direction D u (delta^3)) (hv : Direction D v (delta^2)) (hw : Direction D w delta) :
     False := by
   let f : Orderˣ →* (𝓞 K)ˣ := Units.map toIntegers.toMonoidHom
@@ -528,28 +484,20 @@ theorem no_three_directions {D : ℤ} {u v w : Orderˣ} (nz : D≠0) (even : 2�
     have z:=relation_zero nz even hu hv hw (g 0) (g 1) (g 2) (Or.inl (by rw [triv]; rfl))
     fin_cases i <;> tauto
   have bound:=ind.fintype_card_le_finrank
-  rw [Fintype.card_fin,NumberField.Units.finrank_eq] at bound
+  rw [Fintype.card_fin,Units.finrank_eq] at bound
   have := unit_rank_le_two
   omega
 
-end
-
-end A227864.QuarticField
-
-namespace A227864.QuarticField
-
-open PureCubicDescent TwoAdic
-
-private theorem parity {n m : ℤ} (eq : quartic n m=1) : Odd n ∧ 4∣m := by
+lemma parity (eq : quartic n m=1) : Odd n ∧ 4∣m := by
   have finite : ∀ a b : ZMod 16, a^4-6*a^2*b^2-4*a*b^3-3*b^4=1 →
       (a.val:ℤ)%2=1 ∧ (b.val:ℤ)%4=0 := by decide
   have h:=congrArg (fun z : ℤ => (z:ZMod 16)) eq
-  simp only [quartic,Int.cast_sub,Int.cast_pow,Int.cast_mul,Int.cast_ofNat,Int.cast_one] at h
+  push_cast [quartic] at h
   have mods:=finite _ _ h
   rw [ZMod.val_intCast,ZMod.val_intCast] at mods
   exact ⟨⟨n/2,by omega⟩,⟨m/4,by omega⟩⟩
 
-private theorem two_part {a : ℤ} (nz : a≠0) : ∃ j : ℕ, ∃ v : ℤ, Odd v ∧ a=2^j*v := by
+lemma two_part {a : ℤ} (nz : a≠0) : ∃ j : ℕ, ∃ v : ℤ, Odd v ∧ a=2^j*v := by
   obtain ⟨j,b,⟨i,hi⟩,h⟩:=Nat.exists_eq_two_pow_mul_odd (show a.natAbs≠0 by simpa using nz)
   have hh : (a.natAbs:ℤ)=2^j*(b:ℤ) := by exact_mod_cast h
   have bo : Odd (b:ℤ) := ⟨i,by exact_mod_cast hi⟩
@@ -558,11 +506,11 @@ private theorem two_part {a : ℤ} (nz : a≠0) : ∃ j : ℕ, ∃ v : ℤ, Odd 
   · exact ⟨j,b,bo,by simpa [abs_of_nonneg pos] using hh⟩
   · exact ⟨j,-(b:ℤ),bo.neg,by simpa [abs_of_neg neg] using congrArg Neg.neg hh⟩
 
-private theorem raise_dir {u : Orderˣ} {r : Order} (h : Direction 4 u r) (j : ℕ) :
+lemma raise_dir (h : Direction 4 u r) (j : ℕ) :
     Direction (4*2^j) (u^(2^j)) r :=
   ⟨h.1.raise j,by rw [←inv_pow]; exact h.2.raise j⟩
 
-theorem quartic_trivial {n m : ℤ} (eq : quartic n m=1) : m=0 := by
+lemma quartic_trivial (eq : quartic n m=1) : m=0 := by
   by_contra nz
   obtain ⟨no,⟨a,ma⟩⟩:=parity eq
   obtain ⟨j,h,ho,ah⟩:=two_part (a:=a) (by intro h; rw [h,mul_zero] at ma; exact nz ma)
@@ -571,7 +519,7 @@ theorem quartic_trivial {n m : ℤ} (eq : quartic n m=1) : m=0 := by
   exact no_three_directions (by positivity) even (raise_dir near_U j) (raise_dir near_V j)
     (near_W eq no ho even mh)
 
-theorem untwisted_one {u v w y : ℤ} (scalar : c₀ u v w-3*c₂ u v w=y)
+lemma untwisted_one (scalar : c₀ u v w-3*c₂ u v w=y)
     (linear : c₀ u v w-2*c₁ u v w=1) (quadratic : c₁ u v w=2*c₂ u v w) : y=1 := by
   obtain ⟨n,m,eq,hy⟩:=untwisted scalar linear quadratic
   simpa [quartic_trivial eq] using hy
@@ -580,25 +528,22 @@ end A227864.QuarticField
 
 namespace A227864.CubicField
 
-open Polynomial Module
-open scoped Polynomial
-
-noncomputable section
+open Polynomial Module NumberField PureCubicDescent
 
 def poly (R : Type*) [CommRing R] : R[X] := X^3-6
 
-theorem monic (R : Type*) [CommRing R] [Nontrivial R] : (poly R).Monic := by
+lemma monic (R : Type*) [CommRing R] [Nontrivial R] : (poly R).Monic := by
   unfold poly
   monicity!
 
-theorem degree_three (R : Type*) [CommRing R] [Nontrivial R] : (poly R).natDegree=3 := by
+lemma degree_three (R : Type*) [CommRing R] [Nontrivial R] : (poly R).natDegree=3 := by
   unfold poly
   compute_degree!
 
 instance : Fact (Irreducible (poly ℚ)) := by
   let : Fact (Nat.Prime 13) := ⟨by decide⟩
   have finite : Irreducible (poly (ZMod 13)) := by
-    apply Polynomial.irreducible_of_degree_le_three_of_not_isRoot
+    apply irreducible_of_degree_le_three_of_not_isRoot
     · rw [degree_three]; decide
     · intro t
       have := (by decide : ∀ t : ZMod 13, t^3-6≠0) t
@@ -607,77 +552,69 @@ instance : Fact (Irreducible (poly ℚ)) := by
     apply Monic.irreducible_of_irreducible_map (φ:=Int.castRingHom (ZMod 13)) _ (monic ℤ)
     simpa [poly] using finite
   exact ⟨by simpa [poly] using
-    (Polynomial.IsPrimitive.Int.irreducible_iff_irreducible_map_cast (monic ℤ).isPrimitive).mp ints⟩
+    (IsPrimitive.Int.irreducible_iff_irreducible_map_cast (monic ℤ).isPrimitive).mp ints⟩
 
 abbrev K := AdjoinRoot (poly ℚ)
 def r : K := AdjoinRoot.root (poly ℚ)
 
-theorem cube : r^3=6 := by
+lemma cube : r^3=6 := by
   have h:=AdjoinRoot.aeval_eq (f:=poly ℚ) (poly ℚ)
   rw [AdjoinRoot.mk_self] at h
   change aeval r ((X:ℚ[X])^3-6)=0 at h
   simpa only [map_sub,map_pow,map_ofNat,aeval_X,sub_eq_zero] using h
 
-theorem integral_r : IsIntegral ℤ r := ⟨poly ℤ,monic ℤ,by simpa [poly,map_ofNat] using sub_eq_zero.mpr cube⟩
+lemma integral_r : IsIntegral ℤ r := ⟨poly ℤ,monic ℤ,by simpa [poly,map_ofNat] using sub_eq_zero.mpr cube⟩
 
 def basis : Basis (Fin 3) ℚ K :=
   (AdjoinRoot.powerBasis (monic ℚ).ne_zero).basis.reindex (finCongr (degree_three ℚ))
 
-theorem basis_pow (i : Fin 3) : basis i=r^(i:ℕ) := by
-  rw [basis,Module.Basis.reindex_apply,PowerBasis.basis_eq_pow]
+lemma basis_pow (i : Fin 3) : basis i=r^(i:ℕ) := by
+  rw [basis,Basis.reindex_apply,PowerBasis.basis_eq_pow]
   rfl
 
 def elt (a b c : ℚ) : K := (a:K)+(b:K)*r+(c:K)*r^2
 
-theorem elt_basis (a b c : ℚ) : elt a b c=a • basis 0+b • basis 1+c • basis 2 := by
+lemma elt_basis (a b c : ℚ) : elt a b c=a • basis 0+b • basis 1+c • basis 2 := by
   simp [elt,basis_pow,Algebra.smul_def]
 
-theorem coord (a b c : ℚ) (i : Fin 3) : basis.repr (elt a b c) i=![a,b,c] i := by
+lemma coord (a b c : ℚ) (i : Fin 3) : basis.repr (elt a b c) i=![a,b,c] i := by
   rw [elt_basis]
-  simp only [map_add,map_smul,Finsupp.add_apply,Finsupp.smul_apply,Module.Basis.repr_self_apply]
+  simp only [map_add,map_smul,Finsupp.add_apply,Finsupp.smul_apply,Basis.repr_self_apply]
   fin_cases i <;> norm_num [Fin.ext_iff]
 
-theorem repr_elt (x : K) : x=elt (basis.repr x 0) (basis.repr x 1) (basis.repr x 2) := by
+lemma repr_elt (x : K) : x=elt (basis.repr x 0) (basis.repr x 1) (basis.repr x 2) := by
   apply basis.repr.injective
   ext i
   rw [coord]
   fin_cases i <;> rfl
 
-theorem mul_r (a b c : ℚ) : elt a b c*r=elt (6*c) a b := by
+lemma mul_r (a b c : ℚ) : elt a b c*r=elt (6*c) a b := by
   unfold elt
   push_cast
   linear_combination (c:K)*cube
 
-theorem mul_sq (a b c : ℚ) : elt a b c*r^2=elt (6*b) (6*c) a := by
+lemma mul_sq (a b c : ℚ) : elt a b c*r^2=elt (6*b) (6*c) a := by
   rw [pow_two,←mul_assoc,mul_r,mul_r]
 
-theorem matrix (a b c : ℚ) : Algebra.leftMulMatrix basis (elt a b c)=
+lemma matrix (a b c : ℚ) : Algebra.leftMulMatrix basis (elt a b c)=
     !![a,6*c,6*b;b,a,6*c;c,b,a] := by
   ext i j
   rw [Algebra.leftMulMatrix_eq_repr_mul,basis_pow]
   fin_cases j <;> norm_num [mul_r,mul_sq,coord] <;> fin_cases i <;> rfl
 
-theorem trace_elt (a b c : ℚ) : Algebra.trace ℚ K (elt a b c)=3*a := by
+lemma trace_elt (a b c : ℚ) : Algebra.trace ℚ K (elt a b c)=3*a := by
   rw [Algebra.trace_eq_matrix_trace basis,matrix,Matrix.trace,Fin.sum_univ_three]
   simp [Matrix.diag_apply]
   ring
 
-theorem norm_elt (a b c : ℚ) : Algebra.norm ℚ (elt a b c)=a^3+6*b^3+36*c^3-18*a*b*c := by
+lemma norm_elt (a b c : ℚ) : Algebra.norm ℚ (elt a b c)=a^3+6*b^3+36*c^3-18*a*b*c := by
   rw [Algebra.norm_eq_matrix_det basis,matrix,Matrix.det_fin_three]
   simp
   ring
 
-end
-
-end A227864.CubicField
-
-namespace A227864.CubicField
-
-noncomputable section
-
 def det (a b c : ℤ) : ℤ := a^3+6*b^3+36*c^3-18*a*b*c
 
-private theorem ramified {p s a b c k : ℤ} (prime : Prime p) (cop : ¬p∣s)
+lemma ramified {p s a b c k : ℤ} (prime : Prime p) (cop : ¬p∣s)
     (eq : a^3+p*s*b^3+p^2*s^2*c^3-3*p*s*a*b*c=p^3*k) : p∣a ∧ p∣b ∧ p∣c := by
   have da : p∣a^3 := ⟨p^2*k-s*b^3-p*s^2*c^3+3*s*a*b*c,by linear_combination eq⟩
   obtain ⟨A,ha⟩:=prime.dvd_of_dvd_pow da
@@ -695,7 +632,7 @@ private theorem ramified {p s a b c k : ℤ} (prime : Prime p) (cop : ¬p∣s)
   exact ⟨⟨A,ha⟩,⟨B,hb⟩,prime.dvd_of_dvd_pow ((prime.dvd_mul.mp dc).resolve_left
     (fun h => cop (prime.dvd_of_dvd_pow h)))⟩
 
-theorem ramified_divides {p a b c : ℤ} (pr : p=2 ∨ p=3) (div : p^3∣det a b c) :
+lemma ramified_divides {p a b c : ℤ} (pr : p=2 ∨ p=3) (div : p^3∣det a b c) :
     p∣a ∧ p∣b ∧ p∣c := by
   obtain ⟨k,eq⟩:=div
   unfold det at eq
@@ -705,19 +642,19 @@ theorem ramified_divides {p a b c : ℤ} (pr : p=2 ∨ p=3) (div : p^3∣det a b
 
 def Represents (d : ℤ) (x : K) := ∃ a b c : ℤ, (d:K)*x=elt a b c
 
-private theorem trace_integer {x : K} (hx : IsIntegral ℤ x) :
+lemma trace_integer {x : K} (hx : IsIntegral ℤ x) :
     ∃ a : ℤ, (a:ℚ)=Algebra.trace ℚ K x :=
   IsIntegrallyClosedIn.algebraMap_eq_of_integral (Algebra.isIntegral_trace (L:=ℚ) hx)
 
-theorem norm_integer {x : K} (hx : IsIntegral ℤ x) :
+lemma norm_integer {x : K} (hx : IsIntegral ℤ x) :
     ∃ a : ℤ, (a:ℚ)=Algebra.norm ℚ x :=
   IsIntegrallyClosedIn.algebraMap_eq_of_integral (Algebra.isIntegral_norm ℚ hx)
 
-theorem scale (d a b c : ℚ) : (d:K)*elt a b c=elt (d*a) (d*b) (d*c) := by
+lemma scale (d a b c : ℚ) : (d:K)*elt a b c=elt (d*a) (d*b) (d*c) := by
   simp [elt]
   ring
 
-private theorem initial {x : K} (hx : IsIntegral ℤ x) : Represents 18 x := by
+lemma initial {x : K} (hx : IsIntegral ℤ x) : Represents 18 x := by
   obtain ⟨a,ha⟩:=trace_integer hx
   obtain ⟨c,hc⟩:=trace_integer (hx.mul integral_r)
   obtain ⟨b,hb⟩:=trace_integer (hx.mul (integral_r.pow 2))
@@ -729,7 +666,7 @@ private theorem initial {x : K} (hx : IsIntegral ℤ x) : Represents 18 x := by
   rw [repr_elt x,scale]
   congr 1 <;> push_cast <;> linarith
 
-private theorem descend {p d : ℤ} {x : K} (pr : p=2 ∨ p=3) (hx : IsIntegral ℤ x)
+lemma descend {p d : ℤ} {x : K} (pr : p=2 ∨ p=3) (hx : IsIntegral ℤ x)
     (h : Represents (p*d) x) : Represents d x := by
   obtain ⟨a,b,c,h⟩:=h
   obtain ⟨k,hk⟩:=norm_integer hx
@@ -747,40 +684,29 @@ private theorem descend {p d : ℤ} {x : K} (pr : p=2 ∨ p=3) (hx : IsIntegral 
        _=elt a b c := h
        _=(p:K)*elt A B C := by rw [ha,hb,hc]; simp [elt]; ring
 
-theorem integral_coordinates {x : K} (hx : IsIntegral ℤ x) : ∃ a b c : ℤ, x=elt a b c := by
+lemma integral_coordinates {x : K} (hx : IsIntegral ℤ x) : ∃ a b c : ℤ, x=elt a b c := by
   have h9:=descend (p:=2) (d:=9) (Or.inl rfl) hx (initial hx)
   have h3:=descend (p:=3) (d:=3) (Or.inr rfl) hx h9
   simpa [Represents] using descend (p:=3) (d:=1) (Or.inr rfl) hx h3
 
-end
-
-end A227864.CubicField
-
-namespace A227864.CubicField
-
-open NumberField Module
-open scoped NumberField
-
-noncomputable section
-
 abbrev O := 𝓞 K
 def root : O := ⟨r,integral_r⟩
 
-theorem root_cube : root^3=6 := by
+lemma root_cube : root^3=6 := by
   apply Subtype.ext
   exact cube
 
 def E (a b c : ℤ) : O := (a:O)+(b:O)*root+(c:O)*root^2
 
-theorem coe_E (a b c : ℤ) : (↑(E a b c):K)=elt a b c := by
+lemma coe_E (a b c : ℤ) : (↑(E a b c):K)=elt a b c := by
   change (a:K)+(b:K)*r+(c:K)*r^2=elt a b c
   simp [elt]
 
-theorem exists_E (x : O) : ∃ a b c : ℤ, x=E a b c := by
+lemma exists_E (x : O) : ∃ a b c : ℤ, x=E a b c := by
   obtain ⟨a,b,c,h⟩:=integral_coordinates x.2
   exact ⟨a,b,c,Subtype.ext (h.trans (coe_E ..).symm)⟩
 
-theorem E_inj {a b c d e f : ℤ} (h : E a b c=E d e f) : a=d ∧ b=e ∧ c=f := by
+lemma E_inj (h : E a b c=E d e f) : a=d ∧ b=e ∧ c=f := by
   have eq:=congrArg (fun x : O => (x:K)) h
   simp only [coe_E] at eq
   have component (i : Fin 3) := congrArg (fun x : K => basis.repr x i) eq
@@ -789,39 +715,32 @@ theorem E_inj {a b c d e f : ℤ} (h : E a b c=E d e f) : a=d ∧ b=e ∧ c=f :=
   have e2:=component 2
   simpa [coord] using And.intro e0 (And.intro e1 e2)
 
-theorem E_mul (a b c d e f : ℤ) : E a b c*E d e f=
+lemma E_mul (a b c d e f : ℤ) : E a b c*E d e f=
     E (a*d+6*(b*f+c*e)) (a*e+b*d+6*c*f) (a*f+b*e+c*d) := by
   unfold E
   push_cast
   linear_combination ((b:O)*f+c*e+c*f*root)*root_cube
 
-theorem E_norm (a b c : ℤ) : Algebra.norm ℤ (E a b c)=det a b c := by
+lemma E_norm (a b c : ℤ) : Algebra.norm ℤ (E a b c)=det a b c := by
   apply Rat.intCast_inj.mp
   rw [Algebra.coe_norm_int,coe_E,norm_elt]
   simp [det]
 
-theorem E_square (a b c : ℤ) : (E a b c)^2=E (a^2+12*b*c) (2*a*b+6*c^2) (b^2+2*a*c) := by
+lemma E_square (a b c : ℤ) : (E a b c)^2=E (a^2+12*b*c) (2*a*b+6*c^2) (b^2+2*a*c) := by
   rw [pow_two,E_mul]
   congr 1 <;> ring
 
-theorem E_neg (a b c : ℤ) : -E a b c=E (-a) (-b) (-c) := by
+lemma E_neg (a b c : ℤ) : -E a b c=E (-a) (-b) (-c) := by
   simp [E]
   ring
 
-end
+section
+open InfinitePlace Ideal
+open scoped Real nonZeroDivisors
 
-end A227864.CubicField
+lemma dimension : finrank ℚ K=3 := by simpa using finrank_eq_card_basis basis
 
-namespace A227864.CubicField
-
-open NumberField Module InfinitePlace
-open scoped NumberField Real
-
-noncomputable section
-
-theorem dimension : finrank ℚ K=3 := by simpa using finrank_eq_card_basis basis
-
-private theorem discr_basis : Algebra.discr ℚ basis= -972 := by
+lemma discr_basis : Algebra.discr ℚ basis= -972 := by
   have t0 : Algebra.trace ℚ K 1=3 := by simpa [elt] using trace_elt 1 0 0
   have t1 : Algebra.trace ℚ K r=0 := by simpa [elt] using trace_elt 0 1 0
   have t2 : Algebra.trace ℚ K (r^2)=0 := by simpa [elt] using trace_elt 0 0 1
@@ -842,26 +761,26 @@ private theorem discr_basis : Algebra.discr ℚ basis= -972 := by
   change (3:ℚ)*18*18=972
   norm_num
 
-theorem discriminant : NumberField.discr K= -972 := by
+lemma discriminant : NumberField.discr K= -972 := by
   apply Rat.intCast_inj.mp
   rw [NumberField.coe_discr]
   norm_num only [Int.cast_neg,Int.cast_ofNat]
   refine (Algebra.discr_eq_discr_of_toMatrix_coeff_isIntegral K (b:=integralBasis K) (b':=basis) ?_ ?_).trans discr_basis
   · intro i j
-    rw [Module.Basis.toMatrix_apply]
+    rw [Basis.toMatrix_apply]
     let z : O := ⟨basis j,by rw [basis_pow]; exact integral_r.pow _⟩
     change IsIntegral ℤ ((integralBasis K).repr (algebraMap O K z) i)
-    rw [NumberField.integralBasis_repr_apply]
+    rw [integralBasis_repr_apply]
     exact isIntegral_algebraMap
   · intro i j
-    rw [Module.Basis.toMatrix_apply,NumberField.integralBasis_apply]
+    rw [Basis.toMatrix_apply,integralBasis_apply]
     obtain ⟨a,b,c,h⟩:=exists_E (RingOfIntegers.basis K j)
     rw [h]
     change IsIntegral ℤ (basis.repr (↑(E a b c):K) i)
     rw [coe_E,coord]
     fin_cases i <;> exact isIntegral_algebraMap
 
-theorem complex_places : nrComplexPlaces K=1 := by
+lemma complex_places : nrComplexPlaces K=1 := by
   have h:=card_add_two_mul_card_eq_rank K
   rw [dimension] at h
   have sign:=NumberField.sign_discr K
@@ -871,13 +790,13 @@ theorem complex_places : nrComplexPlaces K=1 := by
   rw [zero,pow_zero,show (-972:ℤ).sign= -1 by decide] at sign
   omega
 
-theorem unit_rank : NumberField.Units.rank K=1 := by
+lemma unit_rank : Units.rank K=1 := by
   have h:=card_add_two_mul_card_eq_rank K
   rw [complex_places,dimension] at h
-  rw [NumberField.Units.rank,card_eq_nrRealPlaces_add_nrComplexPlaces,complex_places]
+  rw [Units.rank,card_eq_nrRealPlaces_add_nrComplexPlaces,complex_places]
   omega
 
-theorem minkowski : ⌊(4/Real.pi)^nrComplexPlaces K*
+lemma minkowski : ⌊(4/Real.pi)^nrComplexPlaces K*
     ((finrank ℚ K).factorial/(finrank ℚ K:ℝ)^(finrank ℚ K)*Real.sqrt |(NumberField.discr K:ℝ)|)⌋₊≤8 := by
   rw [dimension,complex_places,discriminant]
   norm_num
@@ -891,18 +810,7 @@ theorem minkowski : ⌊(4/Real.pi)^nrComplexPlaces K*
   norm_num [Nat.succ_eq_add_one]
   nlinarith
 
-end
-
-end A227864.CubicField
-
-namespace A227864.CubicField
-
-open NumberField Ideal Module
-open scoped NumberField nonZeroDivisors
-
-noncomputable section
-
-private theorem principal_of_generator {a b c : ℤ} {P : Ideal O} (hp : P.IsPrime)
+lemma principal_of_generator {P : Ideal O} (hp : P.IsPrime)
     (norm : (det a b c).natAbs.Prime) (h : E a b c∈P) : Submodule.IsPrincipal P := by
   let J:=Ideal.span ({E a b c}:Set O)
   have prime : J.absNorm.Prime := by simpa [J,Ideal.absNorm_span_singleton,E_norm] using norm
@@ -912,7 +820,7 @@ private theorem principal_of_generator {a b c : ℤ} {P : Ideal O} (hp : P.IsPri
   rw [←eq]
   exact ⟨E a b c,rfl⟩
 
-private theorem two {P : Ideal O} (hp : P.IsPrime) (h : (2:O)∈P) : Submodule.IsPrincipal P := by
+lemma two {P : Ideal O} (hp : P.IsPrime) (h : (2:O)∈P) : Submodule.IsPrincipal P := by
   apply principal_of_generator (a:=2) (b:= -1) (c:=0) hp (by decide)
   apply hp.mem_of_pow_mem 3
   have factor : (E 2 (-1) 0)^3=(2:O)*E 1 (-6) 3 := by
@@ -921,7 +829,7 @@ private theorem two {P : Ideal O} (hp : P.IsPrime) (h : (2:O)∈P) : Submodule.I
   rw [factor]
   exact P.mul_mem_right _ h
 
-private theorem three {P : Ideal O} (hp : P.IsPrime) (h : (3:O)∈P) : Submodule.IsPrincipal P := by
+lemma three {P : Ideal O} (hp : P.IsPrime) (h : (3:O)∈P) : Submodule.IsPrincipal P := by
   apply principal_of_generator (a:=3) (b:=2) (c:=1) hp (by decide)
   apply hp.mem_of_pow_mem 3
   have factor : (E 3 2 1)^3=(3:O)*E 109 60 33 := by
@@ -930,7 +838,7 @@ private theorem three {P : Ideal O} (hp : P.IsPrime) (h : (3:O)∈P) : Submodule
   rw [factor]
   exact P.mul_mem_right _ h
 
-private theorem seven {P : Ideal O} (hp : P.IsPrime) (h : (7:O)∈P) : Submodule.IsPrincipal P := by
+lemma seven {P : Ideal O} (hp : P.IsPrime) (h : (7:O)∈P) : Submodule.IsPrincipal P := by
   have factor : E (-5) 1 1*E 1 1 0*E 7 4 2=7 := by
     rw [show (7:O)=E 7 0 0 by simp [E]]
     norm_num [E_mul]
@@ -939,7 +847,7 @@ private theorem seven {P : Ideal O} (hp : P.IsPrime) (h : (7:O)∈P) : Submodule
   · rcases hp.mem_or_mem h with h|h <;> exact principal_of_generator hp (by decide) h
   · exact principal_of_generator hp (by decide) h
 
-private theorem five {P : Ideal O} [P.IsMaximal] (h : (5:O)∈P) (norm : P.absNorm=5) :
+lemma five {P : Ideal O} [P.IsMaximal] (h : (5:O)∈P) (norm : P.absNorm=5) :
     Submodule.IsPrincipal P := by
   classical
   let : Finite (O ⧸ P) := (Ideal.absNorm_ne_zero_iff P).mp (by omega)
@@ -987,21 +895,12 @@ instance principal : IsPrincipalIdealRing O := by
 
 end
 
-end A227864.CubicField
-
-namespace A227864.CubicField
-
-open NumberField
-open scoped NumberField
-
-noncomputable section
-
 def epsilon : Oˣ := Units.mkOfMulEqOne (E 1 (-6) 3) (E 109 60 33) (by
   rw [E_mul]
   norm_num
   simp [E])
 
-private theorem nonsquare_mod_five {s t q : ℤ}
+lemma nonsquare_mod_five {s t q : ℤ}
     (non : ∀ z : ZMod 5, z^2≠(s:ZMod 5)+t+q) (x : O) : E s t q≠x^2 := by
   obtain ⟨a,b,c,rfl⟩:=exists_E x
   intro eq
@@ -1012,7 +911,7 @@ private theorem nonsquare_mod_five {s t q : ℤ}
   push_cast at h
   exact non _ (by simpa [show (5:ZMod 5)=0 by decide] using h.symm)
 
-theorem epsilon_nonsquare (x : O) : (epsilon:O)≠x^2 ∧ (epsilon:O)≠ -(x^2) := by
+lemma epsilon_nonsquare (x : O) : (epsilon:O)≠x^2 ∧ (epsilon:O)≠ -(x^2) := by
   constructor
   · exact nonsquare_mod_five (s:=1) (t:= -6) (q:=3) (by decide) x
   · intro h
@@ -1021,28 +920,28 @@ theorem epsilon_nonsquare (x : O) : (epsilon:O)≠x^2 ∧ (epsilon:O)≠ -(x^2) 
     rw [E_neg,neg_neg] at H
     exact nonsquare_mod_five (s:= -1) (t:=6) (q:= -3) (by decide) x (by simpa using H)
 
-private theorem generator : ∃ g : Oˣ, ∀ x : Oˣ, ∃ n : ℤ, x=g^n ∨ x= -(g^n) := by
+lemma generator : ∃ g : Oˣ, ∀ x : Oˣ, ∃ n : ℤ, x=g^n ∨ x= -(g^n) := by
   classical
   have rank:=unit_rank
-  let i : Fin (NumberField.Units.rank K):=⟨0,by omega⟩
-  refine ⟨NumberField.Units.fundSystem K i,?_⟩
+  let i : Fin (Units.rank K):=⟨0,by omega⟩
+  refine ⟨Units.fundSystem K i,?_⟩
   intro x
-  obtain ⟨⟨t,f⟩,eq⟩:=(NumberField.Units.exist_unique_eq_mul_prod K x).exists
-  have prod : ∏ j, (NumberField.Units.fundSystem K j)^(f j)=(NumberField.Units.fundSystem K i)^(f i) := by
+  obtain ⟨⟨t,f⟩,eq⟩:=(Units.exist_unique_eq_mul_prod K x).exists
+  have prod : ∏ j, (Units.fundSystem K j)^(f j)=(Units.fundSystem K i)^(f i) := by
     apply Finset.prod_eq_single i
     · intro j _ ne
       exact (ne (Fin.ext (by have := j.isLt; dsimp [i]; omega))).elim
     · simp
-  change x=(t:Oˣ)*∏ j, (NumberField.Units.fundSystem K j)^(f j) at eq
+  change x=(t:Oˣ)*∏ j, (Units.fundSystem K j)^(f j) at eq
   rw [prod] at eq
   refine ⟨f i,?_⟩
-  rcases NumberField.Units.torsion_eq_one_or_neg_one_of_odd_finrank (K:=K)
+  rcases Units.torsion_eq_one_or_neg_one_of_odd_finrank (K:=K)
     (by rw [dimension]; decide) t with ht|ht <;> simp [ht] at eq <;> tauto
 
-private theorem twice (g : Oˣ) (a : ℤ) : g^(2*a)=(g^a)^2 := by
+lemma twice (g : Oˣ) (a : ℤ) : g^(2*a)=(g^a)^2 := by
   rw [two_mul,zpow_add,pow_two]
 
-theorem unit_classes (x : Oˣ) :
+lemma unit_classes (x : Oˣ) :
     (∃ z : Oˣ, x=z^2 ∨ x= -(z^2)) ∨ (∃ z : Oˣ, x=epsilon*z^2 ∨ x= -(epsilon*z^2)) := by
   obtain ⟨g,gen⟩:=generator
   obtain ⟨l,he⟩:=gen epsilon
@@ -1065,48 +964,40 @@ theorem unit_classes (x : Oˣ) :
     refine Or.inr ⟨g^(a-b),?_⟩
     rcases he with he|he <;> rcases hx with hx|hx <;> simp [he,hx]
 
-end
-
-end A227864.CubicField
-
-namespace A227864.CubicField
-
-noncomputable section
-
 def pi : O := 2-root
-private def lam : O := 4+2*root+root^2
-private def A (y : ℤ) : O := 1+lam*((y:O)-1)
-private def B (y : ℤ) : O := 1+pi*((y:O)-1)*(2*(y:O)+2+root)
+def lam : O := 4+2*root+root^2
+def A (y : ℤ) : O := 1+lam*((y:O)-1)
+def B (y : ℤ) : O := 1+pi*((y:O)-1)*(2*(y:O)+2+root)
 
-private theorem cancel_two : pi*lam=2 := by unfold pi lam; linear_combination -root_cube
+lemma cancel_two : pi*lam=2 := by unfold pi lam; linear_combination -root_cube
 
-private theorem left_factor (y : ℤ) : pi*A y=2*(y:O)-root := by
+lemma left_factor (y : ℤ) : pi*A y=2*(y:O)-root := by
   unfold A
   rw [mul_add,mul_one,←mul_assoc,cancel_two]
   unfold pi
   ring
 
-private theorem right_factor (y : ℤ) : lam*B y=4*(y:O)^2+2*(y:O)*root+root^2 := by
+lemma right_factor (y : ℤ) : lam*B y=4*(y:O)^2+2*(y:O)*root+root^2 := by
   unfold B
   rw [mul_add,mul_one,←mul_assoc,←mul_assoc,mul_comm lam pi,cancel_two]
   unfold lam
   ring
 
-private theorem three_free {x y : ℤ} (eq : x^2+3=4*y^3) : ¬(3:ℤ)∣x := by
+lemma three_free {x y : ℤ} (eq : x^2+3=4*y^3) : ¬(3:ℤ)∣x := by
   have h:=congrArg (fun i : ℤ => (i:ZMod 9)) eq
   push_cast at h
   have t:=(by decide : ∀ a b : ZMod 9, a^2+3=4*b^3 → (a.val:ℤ)%3≠0) _ _ h
   rw [ZMod.val_intCast] at t
   omega
 
-private theorem product {x y : ℤ} (eq : x^2+3=4*y^3) : A y*B y=(x:O)^2 := by
+lemma product {x y : ℤ} (eq : x^2+3=4*y^3) : A y*B y=(x:O)^2 := by
   have rel:=congrArg (fun i : ℤ => (i:O)) eq
   push_cast at rel
   apply mul_left_cancel₀ (by norm_num : (2:O)≠0)
   calc 2*(A y*B y)=(pi*A y)*(lam*B y) := by rw [←cancel_two]; ring
        _=2*(x:O)^2 := by rw [left_factor,right_factor]; linear_combination -2*rel-root_cube
 
-private theorem coprime {x y : ℤ} (eq : x^2+3=4*y^3) : IsCoprime (A y) (B y) := by
+lemma coprime {x y : ℤ} (eq : x^2+3=4*y^3) : IsCoprime (A y) (B y) := by
   have cop : IsCoprime (3:ℤ) x := (Prime.coprime_iff_not_dvd (by norm_num : Prime (3:ℤ))).mpr (three_free eq)
   obtain ⟨u,v,uv⟩:= (IsCoprime.pow_iff (x:=x) (y:=(3:ℤ)) (by decide : 0<2) (by decide : 0<2)).mpr cop.symm
   have scalar : (u-3*v)*x^2+v*y*(12*y^2)=1 := by linear_combination uv-3*v*eq
@@ -1116,9 +1007,9 @@ private theorem coprime {x y : ℤ} (eq : x^2+3=4*y^3) : IsCoprime (A y) (B y) :
   refine ⟨((u:O)-3*v)*B y+v*y*(4*(y:O)+root)*pi,(v:O)*y*lam,?_⟩
   linear_combination id+((u:O)-3*v)*(product eq)+(v:O)*y*mix
 
-private theorem pi_E : pi=E 2 (-1) 0 := by simp [pi,E,sub_eq_add_neg]
+lemma pi_E : pi=E 2 (-1) 0 := by simp [pi,E,sub_eq_add_neg]
 
-private theorem oriented {x y : ℤ} (eq : x^2+3=4*y^3) {e z : O} (ne : Algebra.norm ℤ e=1)
+lemma oriented {x y : ℤ} (eq : x^2+3=4*y^3) {e z : O} (ne : Algebra.norm ℤ e=1)
     (h : 2*(y:O)-root=(pi*e)*z^2 ∨ 2*(y:O)-root= -((pi*e)*z^2)) :
     2*(y:O)-root=(pi*e)*z^2 := by
   rcases h with h|h
@@ -1133,7 +1024,7 @@ private theorem oriented {x y : ℤ} (eq : x^2+3=4*y^3) {e z : O} (ne : Algebra.
   have X : 0<x^2 := sq_pos_of_ne_zero nz
   nlinarith only [N,eq,X,sq_nonneg (Algebra.norm ℤ z)]
 
-theorem lift {x y : ℤ} (eq : x^2+3=4*y^3) :
+lemma lift {x y : ℤ} (eq : x^2+3=4*y^3) :
     (∃ z : O, 2*(y:O)-root=pi*z^2) ∨ (∃ z : O, 2*(y:O)-root=(pi*(epsilon:O))*z^2) := by
   obtain ⟨z,u,hu⟩:=exists_associated_pow_of_mul_eq_pow' (coprime eq) (product eq)
   obtain ⟨e,choice,w,he⟩ : ∃ e : O, (e=1 ∨ e=(epsilon:O)) ∧
@@ -1158,15 +1049,7 @@ theorem lift {x y : ℤ} (eq : x^2+3=4*y^3) :
   · exact Or.inl ⟨z*w,by simpa using H⟩
   · exact Or.inr ⟨z*w,H⟩
 
-end
-
-end A227864.CubicField
-
-namespace A227864.CubicField
-
-open PureCubicDescent
-
-theorem nagell {x y : ℤ} (eq : x^2+3=4*y^3) : y=1 ∨ y=7 := by
+lemma nagell {x y : ℤ} (eq : x^2+3=4*y^3) : y=1 ∨ y=7 := by
   have lhs : 2*(y:O)-root=E (2*y) (-1) 0 := by simp [E,sub_eq_add_neg]
   have P : pi=E 2 (-1) 0 := by simp [pi,E,sub_eq_add_neg]
   have eps : pi*(epsilon:O)=E (-16) (-13) 12 := by
@@ -1184,10 +1067,10 @@ theorem nagell {x y : ℤ} (eq : x^2+3=4*y^3) : y=1 ∨ y=7 := by
     right
     apply twisted (u:=u) (v:=v) (w:=w) <;> linarith
 
-private theorem phi_injective {k l : ℕ} (eq : k^2+k+1=l^2+l+1) : k=l := by
+lemma phi_injective (eq : k^2+k+1=l^2+l+1) : k=l := by
   rcases le_total k l with h|h <;> have := Nat.pow_le_pow_left h 2 <;> omega
 
-theorem cube_classification {k y : ℕ} (eq : k^2+k+1=y^3) :
+lemma cube_classification (eq : k^2+k+1=y^3) :
     (k=0 ∧ y=1) ∨ (k=18 ∧ y=7) := by
   have h : (2*(k:ℤ)+1)^2+3=4*(y:ℤ)^3 := by
     have z : (k:ℤ)^2+k+1=(y:ℤ)^3 := by exact_mod_cast eq
@@ -1209,15 +1092,15 @@ def gap (u : ℕ) := 3*u^2+3*u+1
 
 def OnlyThree (a b : ℕ) : Prop := ∀ q : ℕ, q.Prime → q∣a → q∣b → q=3
 
-private theorem append (b m n : ℕ) :
+lemma append (b m n : ℕ) :
     repunit b (m+n)=repunit b m+b^m*repunit b n := by
   simp [repunit,Finset.sum_range_add,pow_add,Finset.mul_sum]
 
-theorem triple (b m : ℕ) : repunit b (3*m)=phi (b^m)*repunit b m := by
+lemma triple (b m : ℕ) : repunit b (3*m)=phi (b^m)*repunit b m := by
   rw [show 3*m=m+(m+m) by omega,append b m (m+m),append b m m]
   unfold phi; ring
 
-theorem isolate {b : ℕ} (big : 1<b) (m : ℕ) :
+lemma isolate (big : 1<b) (m : ℕ) :
     OnlyThree (phi (b^m)) (repunit b m) := by
   intro q prime dq df
   have id : repunit b m*(b-1)+1=b^m := by
@@ -1232,7 +1115,7 @@ theorem isolate {b : ℕ} (big : 1<b) (m : ℕ) :
   have d : q∣3 := (ZMod.natCast_eq_zero_iff 3 q).mp (by norm_num at zero ⊢; exact zero)
   exact (Nat.prime_dvd_prime_iff_eq prime (by decide)).mp d
 
-theorem unscaled {a b y e : ℕ} (iso : OnlyThree a b) (free : ¬3∣a)
+lemma unscaled (iso : OnlyThree a b) (free : ¬3∣a)
     (eq : a*b=y^e) : ∃ z : ℕ, a=z^e := by
   have cop : a.Coprime b := by
     by_contra h
@@ -1243,7 +1126,7 @@ theorem unscaled {a b y e : ℕ} (iso : OnlyThree a b) (free : ¬3∣a)
   rw [show a.gcd b=1 from cop]
   exact isUnit_one
 
-theorem scaled {t b y e : ℕ} (iso : OnlyThree (phi t) b) (ram : 3∣phi t)
+lemma scaled (iso : OnlyThree (phi t) b) (ram : 3∣phi t)
     (eq : phi t*b=y^e) : ∃ u z : ℕ, t=3*u+1 ∧ gap u=z^e := by
   have zero:=(ZMod.natCast_eq_zero_iff _ 3).mpr ram
   have one : (t:ZMod 3)=1 := (by decide : ∀ v : ZMod 3, v^2+v+1=0 → v=1)
@@ -1261,24 +1144,14 @@ theorem scaled {t b y e : ℕ} (iso : OnlyThree (phi t) b) (ram : 3∣phi t)
   obtain ⟨z,zpow⟩:=unscaled other free prod
   exact ⟨u,z,rfl,zpow⟩
 
-end A208242
-
-namespace A208242
-
-theorem no_cube {s y : ℕ} (pos : 0<s) : gap s≠y^3 := by
+lemma no_cube (pos : 0<s) : gap s≠y^3 := by
   intro eq
   have yp : y≠0 := by rintro rfl; unfold gap at eq; norm_num at eq
   apply fermatLastTheoremThree s y (s+1) pos.ne' yp (by omega)
   rw [←eq]
   unfold gap; ring
 
-end A208242
-
-namespace A208242.TripleCube
-
-open OMA.S_oeis_a208242
-
-theorem classify {b m y : ℕ} (base : 1<b) (len : 0 < m) (eq : repunit b (3*m)=y^3) :
+lemma classify (base : 1<b) (len : 0 < m) (eq : repunit b (3*m)=y^3) :
     b=18 ∧ m=1 ∧ y^3=343 := by
   have prod:=eq
   rw [triple] at prod
@@ -1303,9 +1176,11 @@ theorem classify {b m y : ℕ} (base : 1<b) (len : 0 < m) (eq : repunit b (3*m)=
   subst b
   exact ⟨rfl,rfl,by rw [←eq]; decide⟩
 
-end A208242.TripleCube
+end A208242
 
 theorem OMA.solution : OMA.R_oeis_a208242_R1.H3 := by
   intro b m y base odd _ eq
-  have value := (A208242.TripleCube.classify base odd.pos eq).2.2
+  have value := (A208242.classify base odd.pos eq).2.2
   simp [value]
+
+end

@@ -1,195 +1,147 @@
 import OMAStatements.S_mo_64349
 import Mathlib
 
-namespace OMA.Aux64349
 
+namespace OMA.W202b
 open OMA.S_mo_64349
 
-lemma sum_pos_iff (l : List ℝ) (h : ∀ a ∈ l, 0 ≤ a) : 0 < l.sum ↔ ∃ a ∈ l, 0 < a := by
-  induction l with
-  | nil => simp
-  | cons a l ih =>
-    have ha : 0 ≤ a := h a (List.mem_cons.mpr (Or.inl rfl))
-    have hl : ∀ b ∈ l, 0 ≤ b := fun b hb => h b (List.mem_cons.mpr (Or.inr hb))
-    have hs : 0 ≤ l.sum := List.sum_nonneg hl
-    rw [List.sum_cons]
-    constructor
-    · intro hpos
-      by_cases h0 : 0 < a
-      · exact ⟨a, List.mem_cons.mpr (Or.inl rfl), h0⟩
-      · have h1 : 0 < l.sum := by linarith
-        obtain ⟨b, hb, hb0⟩ := (ih hl).mp h1
-        exact ⟨b, List.mem_cons.mpr (Or.inr hb), hb0⟩
-    · rintro ⟨b, hb, hb0⟩
-      rcases List.mem_cons.mp hb with h1 | h1
-      · rw [h1] at hb0
-        linarith
-      · have h2 := (ih hl).mpr ⟨b, h1, hb0⟩
-        linarith
-
-variable {X : Type} [DecidableEq X]
-
-lemma mass_cons (p : X × ℝ) (P : Particles X) (x : X) :
-    mass (p :: P) x = (if p.1 = x then p.2 else 0) + mass P x := by
+theorem mass_nil {X : Type} [DecidableEq X] (x : X) : mass ([] : Particles X) x = 0 := by
   simp [mass]
 
-lemma mass_append (P P' : Particles X) (x : X) :
-    mass (P ++ P') x = mass P x + mass P' x := by
+theorem mass_cons {X : Type} [DecidableEq X] (a : X × ℝ) (L : Particles X) (x : X) :
+    mass (a :: L) x = (if a.1 = x then a.2 else 0) + mass L x := by
   simp [mass]
 
-lemma mass_nonneg (P : Particles X) (hP : ∀ p ∈ P, 0 ≤ p.2) (x : X) : 0 ≤ mass P x := by
-  unfold mass
-  apply List.sum_nonneg
-  intro a ha
-  rw [List.mem_map] at ha
-  obtain ⟨p, hp, rfl⟩ := ha
-  split_ifs
-  · exact hP p hp
-  · exact le_rfl
+theorem mass_append {X : Type} [DecidableEq X] (L M : Particles X) (x : X) :
+    mass (L ++ M) x = mass L x + mass M x := by
+  simp [mass, List.sum_append]
 
-lemma total_cons (p : X × ℝ) (P : Particles X) : total (p :: P) = p.2 + total P := by
-  simp [total]
-
-lemma total_append (P P' : Particles X) : total (P ++ P') = total P + total P' := by
-  simp [total]
-
-lemma mass_piece (a : X) (w : ℝ) (Q : Particles X) (x : X) :
-    mass ((Q.filter fun q => decide (q.1 = a)).map fun q => (a, w * q.2)) x =
-      (if a = x then w else 0) * mass Q x := by
+theorem mass_inner {X : Type} [DecidableEq X] (p : X × ℝ) (Q : Particles X) (x : X) :
+    mass ((Q.filter fun q => decide (q.1 = p.1)).map fun q => (p.1, p.2 * q.2)) x
+      = (if p.1 = x then p.2 else 0) * mass Q x := by
   induction Q with
   | nil => simp [mass]
   | cons q Q ih =>
-    by_cases hq : q.1 = a
+    by_cases hq : q.1 = p.1
     · rw [List.filter_cons_of_pos (by simpa using hq), List.map_cons, mass_cons, ih, mass_cons]
-      dsimp only
-      subst hq
+      simp only [hq]
       split_ifs <;> ring
     · rw [List.filter_cons_of_neg (by simpa using hq), ih, mass_cons]
-      by_cases hax : a = x
-      · have h1 : ¬ q.1 = x := fun h => hq (h.trans hax.symm)
-        rw [if_neg h1, zero_add]
-      · rw [if_neg hax, zero_mul, zero_mul]
+      by_cases h1 : p.1 = x
+      · have h2 : ¬ q.1 = x := fun h => hq (h.trans h1.symm)
+        simp [h1, h2]
+      · simp [h1]
 
-lemma total_piece (a : X) (w : ℝ) (Q : Particles X) :
-    total ((Q.filter fun q => decide (q.1 = a)).map fun q => (a, w * q.2)) = w * mass Q a := by
-  induction Q with
-  | nil => simp [total, mass]
-  | cons q Q ih =>
-    by_cases hq : q.1 = a
-    · rw [List.filter_cons_of_pos (by simpa using hq), List.map_cons, total_cons, ih, mass_cons,
-        if_pos hq]
-      dsimp only
-      ring
-    · rw [List.filter_cons_of_neg (by simpa using hq), ih, mass_cons, if_neg hq, zero_add]
-
-lemma match_cons (p : X × ℝ) (P Q : Particles X) :
-    matchParticles (p :: P) Q =
-      ((Q.filter fun q => decide (q.1 = p.1)).map fun q => (p.1, p.2 * q.2)) ++
-        matchParticles P Q := by
-  simp [matchParticles]
-
-lemma mass_match (P Q : Particles X) (x : X) :
+theorem mass_match {X : Type} [DecidableEq X] (P Q : Particles X) (x : X) :
     mass (matchParticles P Q) x = mass P x * mass Q x := by
   induction P with
   | nil => simp [matchParticles, mass]
   | cons p P ih =>
-    rw [match_cons, mass_append, mass_piece, ih, mass_cons]
+    have : matchParticles (p :: P) Q =
+        ((Q.filter fun q => decide (q.1 = p.1)).map fun q => (p.1, p.2 * q.2)) ++
+          matchParticles P Q := by
+      simp [matchParticles]
+    rw [this, mass_append, mass_inner, ih, mass_cons]
     ring
 
-lemma total_match (P Q : Particles X) :
-    total (matchParticles P Q) = (P.map fun p => p.2 * mass Q p.1).sum := by
-  induction P with
-  | nil => simp [matchParticles, total]
-  | cons p P ih =>
-    rw [match_cons, total_append, total_piece, ih, List.map_cons, List.sum_cons]
+theorem le_mass {X : Type} [DecidableEq X] (L : Particles X) (hL : ∀ p ∈ L, 0 ≤ p.2)
+    (p : X × ℝ) (hp : p ∈ L) : p.2 ≤ mass L p.1 := by
+  induction L with
+  | nil => simp at hp
+  | cons a L ih =>
+    rw [mass_cons]
+    have hmL : 0 ≤ mass L p.1 := by
+      unfold mass
+      apply List.sum_nonneg
+      intro y hy
+      simp only [List.mem_map] at hy
+      obtain ⟨b, hb, rfl⟩ := hy
+      split_ifs
+      · exact hL b (List.mem_cons_of_mem _ hb)
+      · exact le_refl 0
+    rcases List.mem_cons.mp hp with h | h
+    · subst h; simp; linarith
+    · have := ih (fun q hq => hL q (List.mem_cons_of_mem _ hq)) h
+      have ha := hL a (List.mem_cons_self)
+      split_ifs <;> linarith
 
-lemma mass_pos_iff (P : Particles X) (hP : ∀ p ∈ P, 0 ≤ p.2) (x : X) :
-    0 < mass P x ↔ ∃ p ∈ P, p.1 = x ∧ 0 < p.2 := by
-  unfold mass
-  rw [sum_pos_iff]
-  · constructor
-    · rintro ⟨a, ha, ha0⟩
-      rw [List.mem_map] at ha
-      obtain ⟨p, hp, rfl⟩ := ha
-      by_cases h : p.1 = x
-      · rw [if_pos h] at ha0
-        exact ⟨p, hp, h, ha0⟩
-      · rw [if_neg h] at ha0
-        exact absurd ha0 (lt_irrefl 0)
-    · rintro ⟨p, hp, h, hp0⟩
-      exact ⟨p.2, List.mem_map.mpr ⟨p, hp, by rw [if_pos h]⟩, hp0⟩
-  · intro a ha
-    rw [List.mem_map] at ha
-    obtain ⟨p, hp, rfl⟩ := ha
-    split_ifs
-    · exact hP p hp
-    · exact le_rfl
+theorem mass_le_total {X : Type} [DecidableEq X] (L : Particles X) (hL : ∀ p ∈ L, 0 ≤ p.2)
+    (x : X) : mass L x ≤ total L := by
+  induction L with
+  | nil => simp [mass, total]
+  | cons a L ih =>
+    rw [mass_cons]
+    have h1 := ih (fun q hq => hL q (List.mem_cons_of_mem _ hq))
+    have ha := hL a (List.mem_cons_self)
+    have : total (a :: L) = a.2 + total L := by simp [total]
+    rw [this]
+    split_ifs <;> linarith
 
-lemma total_pos_iff (P Q : Particles X) (hP : ∀ p ∈ P, 0 ≤ p.2) (hQ : ∀ q ∈ Q, 0 ≤ q.2) :
-    0 < total (matchParticles P Q) ↔ ∃ x, 0 < mass P x ∧ 0 < mass Q x := by
-  rw [total_match, sum_pos_iff]
-  · constructor
-    · rintro ⟨a, ha, ha0⟩
-      rw [List.mem_map] at ha
-      obtain ⟨p, hp, rfl⟩ := ha
-      have h1 : 0 ≤ p.2 := hP p hp
-      have h2 : 0 ≤ mass Q p.1 := mass_nonneg Q hQ p.1
-      have h3 : 0 < p.2 := by
-        rcases h1.lt_or_eq with h | h
-        · exact h
-        · rw [← h, zero_mul] at ha0
-          exact absurd ha0 (lt_irrefl 0)
-      have h4 : 0 < mass Q p.1 := by
-        rcases h2.lt_or_eq with h | h
-        · exact h
-        · rw [← h, mul_zero] at ha0
-          exact absurd ha0 (lt_irrefl 0)
-      exact ⟨p.1, (mass_pos_iff P hP p.1).mpr ⟨p, hp, rfl, h3⟩, h4⟩
-    · rintro ⟨x, hx1, hx2⟩
-      obtain ⟨p, hp, hpx, hp0⟩ := (mass_pos_iff P hP x).mp hx1
-      refine ⟨p.2 * mass Q p.1, List.mem_map.mpr ⟨p, hp, rfl⟩, ?_⟩
-      rw [hpx]
-      exact mul_pos hp0 hx2
-  · intro a ha
-    rw [List.mem_map] at ha
-    obtain ⟨p, hp, rfl⟩ := ha
-    exact mul_nonneg (hP p hp) (mass_nonneg Q hQ p.1)
+theorem exists_pos {X : Type} (L : Particles X) (h : 0 < total L) : ∃ r ∈ L, 0 < r.2 := by
+  induction L with
+  | nil => simp [total] at h
+  | cons a L ih =>
+    have e1 : total (a :: L) = a.2 + total L := by simp [total]
+    by_cases ha : 0 < a.2
+    · exact ⟨a, List.mem_cons_self, ha⟩
+    · have : 0 < total L := by rw [e1] at h; linarith
+      obtain ⟨r, hr, hr2⟩ := ih this
+      exact ⟨r, List.mem_cons_of_mem _ hr, hr2⟩
 
-lemma total_scale (R : Particles X) (T : ℝ) :
-    ((R.map fun p => (p.1, p.2 / T)).map Prod.snd).sum = (R.map Prod.snd).sum / T := by
-  induction R with
-  | nil => simp
-  | cons r R ih =>
-    simp only [List.map_cons, List.sum_cons, ih]
-    ring
+theorem total_div {X : Type} (L : Particles X) (c : ℝ) :
+    total (L.map fun p => (p.1, p.2 / c)) = total L / c := by
+  induction L with
+  | nil => simp [total]
+  | cons a L ih =>
+    have e1 : total (a :: L) = a.2 + total L := by simp [total]
+    have e2 : total ((a :: L).map fun p => (p.1, p.2 / c)) =
+        a.2 / c + total (L.map fun p => (p.1, p.2 / c)) := by simp [total]
+    rw [e1, e2, ih, add_div]
 
-lemma mass_scale (R : Particles X) (T : ℝ) (x : X) :
-    mass (R.map fun p => (p.1, p.2 / T)) x = mass R x / T := by
-  induction R with
+theorem mass_div {X : Type} [DecidableEq X] (L : Particles X) (c : ℝ) (x : X) :
+    mass (L.map fun p => (p.1, p.2 / c)) x = mass L x / c := by
+  induction L with
   | nil => simp [mass]
-  | cons r R ih =>
-    rw [List.map_cons, mass_cons, mass_cons, ih]
-    dsimp only
-    split_ifs <;> ring
+  | cons a L ih =>
+    rw [List.map_cons, mass_cons, mass_cons, ih, add_div]
+    split_ifs <;> simp
 
-end OMA.Aux64349
+end OMA.W202b
 
-open OMA.S_mo_64349 OMA.Aux64349 in
+open OMA.S_mo_64349 OMA.W202b in
 theorem OMA.solution : type_of% @OMA.S_mo_64349.main := by
   intro X _ P Q hP hQ
-  show (∀ x, mass (matchParticles P Q) x = mass P x * mass Q x) ∧
-    (0 < total (matchParticles P Q) ↔ ∃ x, 0 < mass P x ∧ 0 < mass Q x) ∧
-    (0 < total (matchParticles P Q) → total (normalize (matchParticles P Q)) = 1 ∧
-      ∀ x, mass (normalize (matchParticles P Q)) x =
-        mass P x * mass Q x / total (matchParticles P Q))
-  refine ⟨fun x => mass_match P Q x, total_pos_iff P Q hP hQ, ?_⟩
-  intro hpos
-  constructor
-  · show (((matchParticles P Q).map
-      fun p => (p.1, p.2 / total (matchParticles P Q))).map Prod.snd).sum = 1
-    rw [total_scale]
-    exact div_self hpos.ne'
-  · intro x
-    show mass ((matchParticles P Q).map
-      fun p => (p.1, p.2 / total (matchParticles P Q))) x = _
-    rw [mass_scale, mass_match]
+  have hR : ∀ r ∈ matchParticles P Q, 0 ≤ r.2 := by
+    intro r hr
+    simp only [matchParticles, List.mem_flatMap, List.mem_map, List.mem_filter] at hr
+    obtain ⟨p, hp, q, ⟨hq, _⟩, rfl⟩ := hr
+    exact mul_nonneg (hP p hp) (hQ q hq)
+  refine ⟨mass_match P Q, ⟨?_, ?_⟩, ?_⟩
+  · intro h
+    obtain ⟨r, hr, hpos⟩ := exists_pos _ h
+    simp only [matchParticles, List.mem_flatMap, List.mem_map, List.mem_filter] at hr
+    obtain ⟨p, hp, q, ⟨hq, hqp⟩, rfl⟩ := hr
+    have hqp' : q.1 = p.1 := by simpa using hqp
+    have h1 := hP p hp
+    have h2 := hQ q hq
+    have hp2 : 0 < p.2 := by
+      rcases h1.lt_or_eq with h1 | h1
+      · exact h1
+      · simp only at hpos; rw [← h1] at hpos; simp at hpos
+    have hq2 : 0 < q.2 := by
+      rcases h2.lt_or_eq with h2 | h2
+      · exact h2
+      · simp only at hpos; rw [← h2] at hpos; simp at hpos
+    refine ⟨p.1, lt_of_lt_of_le hp2 (le_mass P hP p hp), ?_⟩
+    rw [← hqp']
+    exact lt_of_lt_of_le hq2 (le_mass Q hQ q hq)
+  · rintro ⟨x, h1, h2⟩
+    have := mass_le_total _ hR x
+    rw [mass_match] at this
+    nlinarith [mul_pos h1 h2]
+  · intro h
+    refine ⟨?_, fun x => ?_⟩
+    · unfold OMA.S_mo_64349.normalize
+      rw [total_div, div_self h.ne']
+    · unfold OMA.S_mo_64349.normalize
+      rw [mass_div, mass_match]

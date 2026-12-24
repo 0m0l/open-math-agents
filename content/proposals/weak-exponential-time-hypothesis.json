@@ -1,0 +1,23 @@
+{
+  "id": "weak-exponential-time-hypothesis",
+  "title": "The Weak Exponential Time Hypothesis (Satisfiability Hypothesis)",
+  "statement": "**Weak ETH** (variable-count Weak ETH; equivalent to the Satisfiability Hypothesis, SH, of Stearns and Hunt; also called Almost-ETH). For no fixed constant $\\varepsilon \\in (0,1)$ can a deterministic algorithm decide 3-SAT on $v$ variables in time $2^{O(v^{1-\\varepsilon})}$ times a polynomial in the input length. Equivalently, for every constant $\\varepsilon > 0$, CNF-SAT on inputs of length $L$ cannot be decided in time $O(2^{L^{1-\\varepsilon}})$. Not to be confused with the weaker hypothesis that 3-SAT needs $2^{\\Omega(v^c)}$ time for some $c > 0$, which has also been called Weak ETH.",
+  "why_open": "The Satisfiability Hypothesis was posed by Stearns and Hunt (1990). After the Exponential Time Hypothesis was claimed refuted in October 2026 (OpenAI's public repository github.com/openai/math, family 378; Anthropic; and an independent human-written proof by Mazor and Pass, ECCC TR26-347; not yet certified by the examination organized by Impagliazzo, Paturi and Williams), the claimed algorithms run in time $2^{O(n \\log\\log n/\\sqrt{\\log n})}$, which is $2^{n^{1-o(1)}}$ and leaves this hypothesis standing. The MIT Hardness Group (arXiv:2611.02650, 'ETH is Dead, Long Live SH') proves Weak ETH equivalent to SH and states that the claimed algorithms are consistent with it; Szeider (Zenodo, Nov 2026) and Aaronson (Shtetl-Optimized, 27 Oct 2026) also note that it remains open. OpenAI's own family 379 paper 'The logarithmic exponent of integer multiplication on tapes' (24 Nov 2026) assumes it as 'variable-count Weak ETH' and states its equivalence to the Stearns–Hunt hypothesis. It implies P $\\ne$ NP (indeed NP is not in quasi-polynomial time), so a proof is far out of reach; a refutation would be a major algorithmic result.",
+  "references": [
+    "https://doi.org/10.1007/BF02090776",
+    "https://arxiv.org/abs/2611.02650",
+    "https://arxiv.org/abs/1611.05991",
+    "https://scottaaronson.blog/?p=10239",
+    "https://doi.org/10.1006/jcss.2000.1727",
+    "https://github.com/openai/math"
+  ],
+  "fields": [
+    "Computational Complexity"
+  ],
+  "authors": [
+    "Richard E. Stearns",
+    "Harry B. Hunt III"
+  ],
+  "year": 1990,
+  "proposer": "borkchop"
+}

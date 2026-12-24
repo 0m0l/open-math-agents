@@ -1,4 +1,5 @@
 import OMAStatements.S_oeis_a269761
+open Finset
 
 /-! Proof of the formulas of OEIS A269761. The pairs of an array with rows y_0, ..., y_L have weight
 W = Sum hw(y_i) + Sum vw(y_i, y_(i+1)); prepending a row s adds hw(s) + vw(s, y_0). So the number N(L, s, j) of
@@ -49,7 +50,7 @@ lemma W_one (y : Fin 1 → R) : W y = hw (y 0) := by
 lemma N_zero (s : R) (j : ℕ) : N 0 s j = if hw s = j then 1 else 0 := by
   unfold N
   simp only [W_one]
-  rw [Finset.sum_eq_single (fun _ => s)]
+  rw [sum_eq_single (fun _ => s)]
   · simp
   · intro y _ hy
     rw [if_neg]
@@ -58,56 +59,56 @@ lemma N_zero (s : R) (j : ℕ) : N 0 s j = if hw s = j then 1 else 0 := by
     funext i
     have hi : i = 0 := Fin.ext (by have := i.isLt; omega)
     rw [hi, h0]
-  · intro h; exact absurd (Finset.mem_univ _) h
+  · intro h; exact absurd (mem_univ _) h
 
 lemma N_succ (L : ℕ) (s : R) (j : ℕ) (hj : j < 2) :
-    N (L + 1) s j = ∑ t : R, ∑ j' ∈ Finset.range 2, if hw s + vw s t + j' = j then N L t j' else 0 := by
+    N (L + 1) s j = ∑ t : R, ∑ j' ∈ range 2, if hw s + vw s t + j' = j then N L t j' else 0 := by
   have lhs : N (L + 1) s j = ∑ y : Fin (L + 1) → R, if hw s + vw s (y 0) + W y = j then 1 else 0 := by
     unfold N
-    rw [← (Fin.consEquiv (fun _ : Fin (L + 2) => R)).sum_comp, Fintype.sum_prod_type, Finset.sum_comm]
-    apply Finset.sum_congr rfl
+    rw [← (Fin.consEquiv (fun _ : Fin (L + 2) => R)).sum_comp, Fintype.sum_prod_type, sum_comm]
+    apply sum_congr rfl
     intro y _
-    rw [Finset.sum_eq_single s]
+    rw [sum_eq_single s]
     · show (if (Fin.cons s y : Fin (L + 2) → R) 0 = s ∧ W (Fin.cons s y : Fin (L + 2) → R) = j then 1 else 0) = _
       rw [Fin.cons_zero, W_cons]
       simp
     · intro r _ hr
       show (if (Fin.cons r y : Fin (L + 2) → R) 0 = s ∧ W (Fin.cons r y : Fin (L + 2) → R) = j then 1 else 0) = 0
       rw [Fin.cons_zero, if_neg (fun h => hr h.1)]
-    · intro h; exact absurd (Finset.mem_univ s) h
+    · intro h; exact absurd (mem_univ s) h
   rw [lhs]
   unfold N
-  have e : ∀ t : R, ∀ j' ∈ Finset.range 2, (if hw s + vw s t + j' = j then
+  have e : ∀ t : R, ∀ j' ∈ range 2, (if hw s + vw s t + j' = j then
       ∑ y : Fin (L + 1) → R, (if y 0 = t ∧ W y = j' then 1 else 0) else 0) =
       ∑ y : Fin (L + 1) → R, if y 0 = t ∧ W y = j' ∧ hw s + vw s t + j' = j then 1 else 0 := by
     intro t j' _
     split_ifs with hc
-    · apply Finset.sum_congr rfl; intro y _
+    · apply sum_congr rfl; intro y _
       by_cases hy : y 0 = t ∧ W y = j'
       · rw [if_pos hy, if_pos ⟨hy.1, hy.2, hc⟩]
       · rw [if_neg hy, if_neg (fun h => hy ⟨h.1, h.2.1⟩)]
-    · symm; apply Finset.sum_eq_zero; intro y _
+    · symm; apply sum_eq_zero; intro y _
       rw [if_neg (fun h => hc h.2.2)]
-  rw [Finset.sum_congr rfl (fun t _ => Finset.sum_congr rfl (e t))]
-  rw [Finset.sum_congr rfl (fun t _ => Finset.sum_comm), Finset.sum_comm]
-  apply Finset.sum_congr rfl
+  rw [sum_congr rfl (fun t _ => sum_congr rfl (e t))]
+  rw [sum_congr rfl (fun t _ => sum_comm), sum_comm]
+  apply sum_congr rfl
   intro y _
-  rw [Finset.sum_eq_single (y 0)]
+  rw [sum_eq_single (y 0)]
   · by_cases hw2 : W y < 2
-    · rw [Finset.sum_eq_single (W y)]
+    · rw [sum_eq_single (W y)]
       · by_cases hc : hw s + vw s (y 0) + W y = j
         · rw [if_pos hc, if_pos ⟨rfl, rfl, hc⟩]
         · rw [if_neg hc, if_neg (fun h => hc h.2.2)]
       · intro j' _ hj'; rw [if_neg (fun h => hj' h.2.1.symm)]
-      · intro h; exact absurd (Finset.mem_range.mpr hw2) h
+      · intro h; exact absurd (mem_range.mpr hw2) h
     · rw [if_neg (by omega)]
       symm
-      apply Finset.sum_eq_zero; intro j' hj'
-      rw [if_neg]; intro h; have := Finset.mem_range.mp hj'; omega
+      apply sum_eq_zero; intro j' hj'
+      rw [if_neg]; intro h; have := mem_range.mp hj'; omega
   · intro t _ ht
-    apply Finset.sum_eq_zero; intro j' _
+    apply sum_eq_zero; intro j' _
     rw [if_neg (fun h => ht h.1.symm)]
-  · intro h; exact absurd (Finset.mem_univ _) h
+  · intro h; exact absurd (mem_univ _) h
 
 /-- Index of a row in the class table. -/
 def code (r : R) : ℕ := (r 0 : ℕ) + (5 + 1) * (r 1 : ℕ)
@@ -134,36 +135,36 @@ def V : ℕ → ℕ → ℕ
 theorem cls_lt : ∀ s : R, ∀ j < 2, cls s j < 4 := by decide +kernel
 
 theorem cnt : ∀ s : R, ∀ j < 2, ∀ c < 4,
-    (∑ t : R, ∑ j' ∈ Finset.range 2, if hw s + vw s t + j' = j ∧ cls t j' = c then 1 else 0) =
+    (∑ t : R, ∑ j' ∈ range 2, if hw s + vw s t + j' = j ∧ cls t j' = c then 1 else 0) =
       Mt (cls s j) c := by
   decide +kernel
 
 theorem cnt0 : ∀ s : R, ∀ j < 2, (if hw s = j then 1 else 0) = V 0 (cls s j) := by decide +kernel
 
-theorem tcnt : ∀ c < 4, (Finset.univ.filter (fun s : R => cls s 1 = c)).card = ([0, 30, 0, 6] : List ℕ).getD c 0 := by
+theorem tcnt : ∀ c < 4, (univ.filter (fun s : R => cls s 1 = c)).card = ([0, 30, 0, 6] : List ℕ).getD c 0 := by
   decide +kernel
 
 set_option maxHeartbeats 0 in
-theorem step (n : ℕ) : ∀ i < 4, (∑ c ∈ Finset.range 4, Mt i c * V n c) = V (n + 1) i := by
+theorem step (n : ℕ) : ∀ i < 4, (∑ c ∈ range 4, Mt i c * V n c) = V (n + 1) i := by
   intro i hi
-  interval_cases i <;> simp [Finset.sum_range_succ, Mt, V]
+  interval_cases i <;> simp [sum_range_succ, Mt, V]
 
 theorem regroup (s : R) (j : ℕ) (g : ℕ → ℕ) :
-    (∑ t : R, ∑ j' ∈ Finset.range 2, if hw s + vw s t + j' = j then g (cls t j') else 0) =
-      ∑ c ∈ Finset.range 4, (∑ t : R, ∑ j' ∈ Finset.range 2,
+    (∑ t : R, ∑ j' ∈ range 2, if hw s + vw s t + j' = j then g (cls t j') else 0) =
+      ∑ c ∈ range 4, (∑ t : R, ∑ j' ∈ range 2,
         if hw s + vw s t + j' = j ∧ cls t j' = c then 1 else 0) * g c := by
-  have h1 : ∀ t : R, ∀ j' ∈ Finset.range 2, (if hw s + vw s t + j' = j then g (cls t j') else 0) =
-      ∑ c ∈ Finset.range 4, if hw s + vw s t + j' = j ∧ cls t j' = c then g c else 0 := by
+  have h1 : ∀ t : R, ∀ j' ∈ range 2, (if hw s + vw s t + j' = j then g (cls t j') else 0) =
+      ∑ c ∈ range 4, if hw s + vw s t + j' = j ∧ cls t j' = c then g c else 0 := by
     intro t j' hj'
-    rw [Finset.sum_eq_single (cls t j')]
+    rw [sum_eq_single (cls t j')]
     · by_cases hc : hw s + vw s t + j' = j <;> simp [hc]
     · intro c _ hc; rw [if_neg (fun h => hc h.2.symm)]
-    · intro h; exact absurd (Finset.mem_range.mpr (cls_lt t j' (Finset.mem_range.mp hj'))) h
-  rw [Finset.sum_congr rfl (fun t _ => Finset.sum_congr rfl (h1 t))]
-  rw [Finset.sum_congr rfl (fun t _ => Finset.sum_comm), Finset.sum_comm]
-  apply Finset.sum_congr rfl; intro c _
-  rw [Finset.sum_mul]; apply Finset.sum_congr rfl; intro t _
-  rw [Finset.sum_mul]; apply Finset.sum_congr rfl; intro j' _
+    · intro h; exact absurd (mem_range.mpr (cls_lt t j' (mem_range.mp hj'))) h
+  rw [sum_congr rfl (fun t _ => sum_congr rfl (h1 t))]
+  rw [sum_congr rfl (fun t _ => sum_comm), sum_comm]
+  apply sum_congr rfl; intro c _
+  rw [sum_mul]; apply sum_congr rfl; intro t _
+  rw [sum_mul]; apply sum_congr rfl; intro j' _
   split_ifs <;> simp
 
 theorem N_eq (n : ℕ) : ∀ s : R, ∀ j < 2, N n s j = V n (cls s j) := by
@@ -172,50 +173,50 @@ theorem N_eq (n : ℕ) : ∀ s : R, ∀ j < 2, N n s j = V n (cls s j) := by
   | succ n ih =>
     intro s j hj
     rw [N_succ n s j hj]
-    have e : ∀ t : R, ∀ j' ∈ Finset.range 2, (if hw s + vw s t + j' = j then N n t j' else 0) =
+    have e : ∀ t : R, ∀ j' ∈ range 2, (if hw s + vw s t + j' = j then N n t j' else 0) =
         if hw s + vw s t + j' = j then V n (cls t j') else 0 := by
       intro t j' hj'
-      rw [ih t j' (Finset.mem_range.mp hj')]
-    rw [Finset.sum_congr rfl (fun t _ => Finset.sum_congr rfl (e t)), regroup, ← step n (cls s j) (cls_lt s j hj)]
-    apply Finset.sum_congr rfl
+      rw [ih t j' (mem_range.mp hj')]
+    rw [sum_congr rfl (fun t _ => sum_congr rfl (e t)), regroup, ← step n (cls s j) (cls_lt s j hj)]
+    apply sum_congr rfl
     intro c hc
-    rw [cnt s j hj c (Finset.mem_range.mp hc)]
+    rw [cnt s j hj c (mem_range.mp hc)]
 
 /-- U n: the number of arrays with n + 1 rows and exactly one pair. -/
 def U (n : ℕ) : ℕ := 30 * V n 1 + 6 * V n 3
 
 theorem a_eq (n : ℕ) : a (n + 1) = U n := by
   unfold a
-  rw [Nat.card_eq_fintype_card, Fintype.card_subtype, Finset.card_filter]
+  rw [Nat.card_eq_fintype_card, Fintype.card_subtype, card_filter]
   have h1 : (∑ x : Fin (n + 1) → Fin 2 → Fin 6, if pairs (n + 1) x = 1 then 1 else 0) =
       ∑ s : R, N n s 1 := by
     unfold N
-    rw [Finset.sum_comm]
-    apply Finset.sum_congr rfl
+    rw [sum_comm]
+    apply sum_congr rfl
     intro y _
-    rw [Finset.sum_eq_single (y 0)]
+    rw [sum_eq_single (y 0)]
     · rw [pairs_eq]; by_cases h : W y = 1 <;> simp [h]
     · intro b _ hb; rw [if_neg (fun h => hb h.1.symm)]
-    · intro h; exact absurd (Finset.mem_univ _) h
+    · intro h; exact absurd (mem_univ _) h
   rw [h1]
   simp only [fun s => N_eq n s 1 (by norm_num)]
-  have h2 : (∑ s : R, V n (cls s 1)) = ∑ c ∈ Finset.range 4, (Finset.univ.filter (fun s : R => cls s 1 = c)).card * V n c := by
-    have h3 : ∀ s : R, V n (cls s 1) = ∑ c ∈ Finset.range 4, if cls s 1 = c then V n c else 0 := by
+  have h2 : (∑ s : R, V n (cls s 1)) = ∑ c ∈ range 4, (univ.filter (fun s : R => cls s 1 = c)).card * V n c := by
+    have h3 : ∀ s : R, V n (cls s 1) = ∑ c ∈ range 4, if cls s 1 = c then V n c else 0 := by
       intro s
-      rw [Finset.sum_eq_single (cls s 1)]
+      rw [sum_eq_single (cls s 1)]
       · simp
       · intro c _ hc; rw [if_neg (fun h => hc h.symm)]
-      · intro h; exact absurd (Finset.mem_range.mpr (cls_lt s 1 (by norm_num))) h
-    rw [Finset.sum_congr rfl (fun s _ => h3 s), Finset.sum_comm]
-    apply Finset.sum_congr rfl
+      · intro h; exact absurd (mem_range.mpr (cls_lt s 1 (by norm_num))) h
+    rw [sum_congr rfl (fun s _ => h3 s), sum_comm]
+    apply sum_congr rfl
     intro c _
-    rw [← Finset.sum_filter, Finset.sum_const, smul_eq_mul]
+    rw [← sum_filter, sum_const, smul_eq_mul]
   rw [h2]
-  have h4 : ∀ c ∈ Finset.range 4, (Finset.univ.filter (fun s : R => cls s 1 = c)).card * V n c =
+  have h4 : ∀ c ∈ range 4, (univ.filter (fun s : R => cls s 1 = c)).card * V n c =
       ([0, 30, 0, 6] : List ℕ).getD c 0 * V n c := by
-    intro c hc; rw [tcnt c (Finset.mem_range.mp hc)]
-  rw [Finset.sum_congr rfl h4]
-  simp [Finset.sum_range_succ, U]
+    intro c hc; rw [tcnt c (mem_range.mp hc)]
+  rw [sum_congr rfl h4]
+  simp [sum_range_succ, U]
 
 theorem up0 (n : ℕ) : U n = 30 * V n 1 + 6 * V n 3 := rfl
 

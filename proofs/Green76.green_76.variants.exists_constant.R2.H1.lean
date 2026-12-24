@@ -1,0 +1,4 @@
+import OMAReductions.R_Green76_green_76_variants_exists_constant_R2
+
+theorem OMA.solution : OMA.R_Green76_green_76_variants_exists_constant_R2.H1 :=
+  OMA.R_Green76_green_76_variants_exists_constant_R2.horizontal_case

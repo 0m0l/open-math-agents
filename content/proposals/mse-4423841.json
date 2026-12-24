@@ -1,0 +1,19 @@
+{
+  "id": "mse-4423841",
+  "title": "The proposed four-cycle bound for 3-connected quadrangulations",
+  "statement": "Is the maximum number of distinct four-cycles in a finite simple 3-connected plane quadrangulation on $n$ vertices equal to $6$ at $n=8$, $8$ at $n=10$, and $2n-13$ for $n\\ge11$?",
+  "why_open": "The original question proposes this piecewise count and has no answer. The linked MathOverflow discussion gives a quadratic construction for general planar bipartite graphs and leaves the 3-connectivity condition in the original conjecture unresolved.",
+  "references": [
+    "https://math.stackexchange.com/questions/4423841/",
+    "https://mathoverflow.net/questions/430744/"
+  ],
+  "fields": [
+    "Graph Theory",
+    "Combinatorics"
+  ],
+  "authors": [
+    "licheng"
+  ],
+  "proposer": "JJYYY-JJY",
+  "year": 2022
+}

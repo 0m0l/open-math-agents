@@ -1,0 +1,317 @@
+{
+ "_doc": "Written by tools/cs_check.py --index from the records of the programs tools/cs/on.json names; tests/test_cs_check.py compares them.",
+ "checkers": {
+  "binarycode-a-18-6": {
+   "program": "tools/cs/words.py",
+   "format": "one word per line, its symbols 0 to 1 with nothing between them, all words of the same length",
+   "beat": "more than 512 words of length 18 at distance 6",
+   "not_checked": "the upper-bound side (a proof that no larger object exists, with an exact certificate) is not checked here"
+  },
+  "binarycode-a-21-10": {
+   "program": "tools/cs/words.py",
+   "format": "one word per line, its symbols 0 to 1 with nothing between them, all words of the same length",
+   "beat": "more than 42 words of length 21 at distance 10",
+   "not_checked": "the upper-bound side (a proof that no larger object exists, with an exact certificate) is not checked here"
+  },
+  "binarycode-a-22-10": {
+   "program": "tools/cs/words.py",
+   "format": "one word per line, its symbols 0 to 1 with nothing between them, all words of the same length",
+   "beat": "more than 64 words of length 22 at distance 10",
+   "not_checked": "the upper-bound side (a proof that no larger object exists, with an exact certificate) is not checked here"
+  },
+  "binarycode-a-25-12": {
+   "program": "tools/cs/words.py",
+   "format": "one word per line, its symbols 0 to 1 with nothing between them, all words of the same length",
+   "beat": "more than 52 words of length 25 at distance 12",
+   "not_checked": "the upper-bound side (a proof that no larger object exists, with an exact certificate) is not checked here"
+  },
+  "cage-3-13": {
+   "program": "tools/cs/graphs.py",
+   "format": "first line \"N M\" (vertices 0 to N-1, M edges), then M lines \"u v\", one per edge, no edge twice",
+   "beat": "fewer than 272 vertices",
+   "not_checked": "the lower-bound side (a proof of optimality) is not checked here"
+  },
+  "cage-3-14": {
+   "program": "tools/cs/graphs.py",
+   "format": "first line \"N M\" (vertices 0 to N-1, M edges), then M lines \"u v\", one per edge, no edge twice",
+   "beat": "fewer than 372 vertices",
+   "not_checked": "the lower-bound side (a proof of optimality) is not checked here"
+  },
+  "cage-3-15": {
+   "program": "tools/cs/graphs.py",
+   "format": "first line \"N M\" (vertices 0 to N-1, M edges), then M lines \"u v\", one per edge, no edge twice",
+   "beat": "fewer than 620 vertices",
+   "not_checked": "the lower-bound side (a proof of optimality) is not checked here"
+  },
+  "cage-3-16": {
+   "program": "tools/cs/graphs.py",
+   "format": "first line \"N M\" (vertices 0 to N-1, M edges), then M lines \"u v\", one per edge, no edge twice",
+   "beat": "fewer than 702 vertices",
+   "not_checked": "the lower-bound side (a proof of optimality) is not checked here"
+  },
+  "cwcode-18-6-5": {
+   "program": "tools/cs/words.py",
+   "format": "one word per line, its symbols 0 to 1 with nothing between them, all words of the same length",
+   "beat": "more than 69 words of length 18 at distance 6, each with exactly 5 ones",
+   "not_checked": "the upper-bound side (a proof that no larger object exists, with an exact certificate) is not checked here"
+  },
+  "cwcode-23-8-6": {
+   "program": "tools/cs/words.py",
+   "format": "one word per line, its symbols 0 to 1 with nothing between them, all words of the same length",
+   "beat": "more than 77 words of length 23 at distance 8, each with exactly 6 ones",
+   "not_checked": "the upper-bound side (a proof that no larger object exists, with an exact certificate) is not checked here"
+  },
+  "cwcode-27-8-5": {
+   "program": "tools/cs/words.py",
+   "format": "one word per line, its symbols 0 to 1 with nothing between them, all words of the same length",
+   "beat": "more than 31 words of length 27 at distance 8, each with exactly 5 ones",
+   "not_checked": "the upper-bound side (a proof that no larger object exists, with an exact certificate) is not checked here"
+  },
+  "degdiam-3-5": {
+   "program": "tools/cs/graphs.py",
+   "format": "first line \"N M\" (vertices 0 to N-1, M edges), then M lines \"u v\", one per edge, no edge twice",
+   "beat": "more than 70 vertices",
+   "not_checked": "the upper-bound side (a proof that no larger object exists, with an exact certificate) is not checked here"
+  },
+  "degdiam-3-6": {
+   "program": "tools/cs/graphs.py",
+   "format": "first line \"N M\" (vertices 0 to N-1, M edges), then M lines \"u v\", one per edge, no edge twice",
+   "beat": "more than 132 vertices",
+   "not_checked": "the upper-bound side (a proof that no larger object exists, with an exact certificate) is not checked here"
+  },
+  "degdiam-3-8": {
+   "program": "tools/cs/graphs.py",
+   "format": "first line \"N M\" (vertices 0 to N-1, M edges), then M lines \"u v\", one per edge, no edge twice",
+   "beat": "more than 360 vertices",
+   "not_checked": "the upper-bound side (a proof that no larger object exists, with an exact certificate) is not checked here"
+  },
+  "degdiam-4-3": {
+   "program": "tools/cs/graphs.py",
+   "format": "first line \"N M\" (vertices 0 to N-1, M edges), then M lines \"u v\", one per edge, no edge twice",
+   "beat": "more than 41 vertices",
+   "not_checked": "the upper-bound side (a proof that no larger object exists, with an exact certificate) is not checked here"
+  },
+  "degdiam-5-3": {
+   "program": "tools/cs/graphs.py",
+   "format": "first line \"N M\" (vertices 0 to N-1, M edges), then M lines \"u v\", one per edge, no edge twice",
+   "beat": "more than 76 vertices",
+   "not_checked": "the upper-bound side (a proof that no larger object exists, with an exact certificate) is not checked here"
+  },
+  "degdiam-8-2": {
+   "program": "tools/cs/graphs.py",
+   "format": "first line \"N M\" (vertices 0 to N-1, M edges), then M lines \"u v\", one per edge, no edge twice",
+   "beat": "more than 57 vertices",
+   "not_checked": "the upper-bound side (a proof that no larger object exists, with an exact certificate) is not checked here"
+  },
+  "matmul-rank-334": {
+   "program": "tools/cs/matmul.py",
+   "format": "first line \"matmul 3 3 4\", then one product per line \"a | b | c\": the 9 entries of a[i][j], the 12 of b[j][k] and the 12 of c[k][i], row by row, each a whole number or a fraction p/q",
+   "beat": "fewer than 29 products",
+   "not_checked": "lower bounds; schemes over Q(i), other number fields or F2 (the parser reads rationals only)"
+  },
+  "matmul-rank-344": {
+   "program": "tools/cs/matmul.py",
+   "format": "first line \"matmul 3 4 4\", then one product per line \"a | b | c\": the 12 entries of a[i][j], the 16 of b[j][k] and the 12 of c[k][i], row by row, each a whole number or a fraction p/q",
+   "beat": "fewer than 38 products",
+   "not_checked": "lower bounds; schemes over Q(i), other number fields or F2 (the parser reads rationals only)"
+  },
+  "matmul-rank-445": {
+   "program": "tools/cs/matmul.py",
+   "format": "first line \"matmul 4 4 5\", then one product per line \"a | b | c\": the 16 entries of a[i][j], the 20 of b[j][k] and the 20 of c[k][i], row by row, each a whole number or a fraction p/q",
+   "beat": "fewer than 61 products",
+   "not_checked": "lower bounds; schemes over Q(i), other number fields or F2 (the parser reads rationals only)"
+  },
+  "matmul-rank-555": {
+   "program": "tools/cs/matmul.py",
+   "format": "first line \"matmul 5 5 5\", then one product per line \"a | b | c\": the 25 entries of a[i][j], the 25 of b[j][k] and the 25 of c[k][i], row by row, each a whole number or a fraction p/q",
+   "beat": "fewer than 93 products",
+   "not_checked": "lower bounds; schemes over Q(i), other number fields or F2 (the parser reads rationals only)"
+  },
+  "matmul-rank-666": {
+   "program": "tools/cs/matmul.py",
+   "format": "first line \"matmul 6 6 6\", then one product per line \"a | b | c\": the 36 entries of a[i][j], the 36 of b[j][k] and the 36 of c[k][i], row by row, each a whole number or a fraction p/q",
+   "beat": "fewer than 153 products",
+   "not_checked": "lower bounds; schemes over Q(i), other number fields or F2 (the parser reads rationals only)"
+  },
+  "miplib-sorrell7": {
+   "program": "tools/cs/words.py",
+   "format": "one word per line, its symbols 0 to 1 with nothing between them, all words of the same length",
+   "beat": "more than 198 words of length 11",
+   "not_checked": "the upper-bound side (a proof that no larger object exists, with an exact certificate) is not checked here"
+  },
+  "odd-cycle-power-independence": {
+   "program": "tools/cs/words.py",
+   "format": "one word per line, its symbols 0 to 6 with nothing between them, all words of the same length",
+   "beat": "more than 108 words of length 4; more than 367 words of length 5",
+   "not_checked": "the upper-bound side (a proof that no larger object exists, with an exact certificate) is not checked here; C7^6 (> 1120), named in 'counts' but not among the statement's targets"
+  },
+  "quaternary-code-a4-6-3": {
+   "program": "tools/cs/words.py",
+   "format": "one word per line, its symbols 0 to 3 with nothing between them, all words of the same length",
+   "beat": "more than 164 words of length 6 at distance 3; more than 512 words of length 7 at distance 3; more than 128 words of length 7 at distance 4; more than 352 words of length 8 at distance 4; more than 76 words of length 8 at distance 5",
+   "not_checked": "the other cells of Brouwer's table (n <= 12) that the page's 'counts' line also admits, and every upper bound; only the five cells named in the statement are checked"
+  },
+  "shannon-capacity-c9-lower": {
+   "program": "tools/cs/words.py",
+   "format": "one word per line, its symbols 0 to 8 with nothing between them, all words of the same length",
+   "beat": "N words of length d <= 7 with N^3 > 81^d",
+   "not_checked": "dimensions d >= 8 (an improvement there needs more than 124190 words: too slow here); recursive 'valid tuple' constructions"
+  },
+  "sortnet-depth-18": {
+   "program": "tools/cs/networks.py",
+   "format": "first line \"sort N\" (N = 18), then one comparator \"i j\" per line, i < j, in the order they act; the smaller value goes to wire i",
+   "beat": "fewer than 11 layers",
+   "not_checked": "the lower-bound side (a proof of optimality) is not checked here (UNSAT certificate)"
+  },
+  "sortnet-depth-29": {
+   "program": "tools/cs/networks.py",
+   "format": "first line \"sort N\" (N = 29 or 30 or 31 or 32), then one comparator \"i j\" per line, i < j, in the order they act; the smaller value goes to wire i",
+   "beat": "fewer than 14 layers",
+   "not_checked": "the lower-bound side (a proof of optimality) is not checked here"
+  },
+  "sortnet-size-17": {
+   "program": "tools/cs/networks.py",
+   "format": "first line \"sort N\" (N = 17), then one comparator \"i j\" per line, i < j, in the order they act; the smaller value goes to wire i",
+   "beat": "fewer than 71 comparators",
+   "not_checked": "the lower-bound side (a proof of optimality) is not checked here"
+  },
+  "sortnet-size-18": {
+   "program": "tools/cs/networks.py",
+   "format": "first line \"sort N\" (N = 18), then one comparator \"i j\" per line, i < j, in the order they act; the smaller value goes to wire i",
+   "beat": "fewer than 77 comparators",
+   "not_checked": "the lower-bound side (a proof of optimality) is not checked here"
+  },
+  "sortnet-size-24": {
+   "program": "tools/cs/networks.py",
+   "format": "first line \"sort N\" (N = 24), then one comparator \"i j\" per line, i < j, in the order they act; the smaller value goes to wire i",
+   "beat": "fewer than 120 comparators",
+   "not_checked": "the lower-bound side (a proof of optimality) is not checked here"
+  },
+  "sortnet-size-32": {
+   "program": "tools/cs/networks.py",
+   "format": "first line \"sort N\" (N = 32), then one comparator \"i j\" per line, i < j, in the order they act; the smaller value goes to wire i",
+   "beat": "fewer than 185 comparators",
+   "not_checked": "the lower-bound side (a proof of optimality) is not checked here"
+  },
+  "subspace-code-a2-7-4-3": {
+   "program": "tools/cs/words.py",
+   "format": "one subspace per line: three rows of 7 bits separated by spaces, a basis over GF(2), e.g. 1000000 0100000 0010000",
+   "beat": "more than 333 subspaces",
+   "not_checked": "the upper-bound side (a proof that no larger object exists, with an exact certificate) is not checked here"
+  },
+  "ternarycode-a3-7-3": {
+   "program": "tools/cs/words.py",
+   "format": "one word per line, its symbols 0 to 2 with nothing between them, all words of the same length",
+   "beat": "more than 99 words of length 7 at distance 3",
+   "not_checked": "the upper-bound side (a proof that no larger object exists, with an exact certificate) is not checked here"
+  },
+  "baker-matrices-k11": {
+   "program": "tools/cs/more/chains.py",
+   "format": "for each step: a line \"step m n\", then the m rows of R and the n rows of S, whole numbers separated by spaces",
+   "beat": "any valid chain between the two matrices",
+   "not_checked": "a proof of non-existence is not checked here"
+  },
+  "binary-covering-radius2-r10": {
+   "program": "tools/cs/more/boolfn.py",
+   "format": "one column per line: r characters 0 or 1, no column twice, none zero",
+   "beat": "fewer than 50 columns for r = 10",
+   "not_checked": "the lower-bound side (a proof of optimality) is not checked here; the neighbouring cells r = 8, 9, 11, 12 (no values on the page) are not offered"
+  },
+  "boomerang-uniformity-4-dim8": {
+   "program": "tools/cs/more/boolfn.py",
+   "format": "one line: S(0) to S(255), whole numbers separated by spaces",
+   "beat": "boomerang uniformity less than 6",
+   "not_checked": "a proof of non-existence is not checked here"
+  },
+  "costas-32": {
+   "program": "tools/cs/more/sequences.py",
+   "format": "one line: the permutation p(1) to p(32) of 1 to 32, separated by spaces",
+   "beat": "any Costas array of order 32",
+   "not_checked": "a proof of non-existence is not checked here"
+  },
+  "costas-33": {
+   "program": "tools/cs/more/sequences.py",
+   "format": "one line: the permutation p(1) to p(33) of 1 to 33, separated by spaces",
+   "beat": "any Costas array of order 33",
+   "not_checked": "a proof of non-existence is not checked here"
+  },
+  "covering-array-binary-strength3": {
+   "program": "tools/cs/more/boolfn.py",
+   "format": "one row per line: k characters 0 or 1",
+   "beat": "fewer than 19 rows for k = 21; fewer than 19 rows for k = 22",
+   "not_checked": "the lower-bound side (a proof of optimality) is not checked here; only k = 21 and 22 with 18 rows are offered (what the page counts); the other open cells the statement names are not"
+  },
+  "g-strips11-longest-plan-7": {
+   "program": "tools/cs/more/chains.py",
+   "format": "first line \"vars 7\", then one action per line \"action +i -j\" (when variable i is true, make j false), then \"start\" and \"goal\", each followed by 7 characters 0 or 1",
+   "beat": "a shortest plan of more than 50 actions",
+   "not_checked": "the larger question (superpolynomial plans, NP membership) is not checked here"
+  },
+  "lincode-q2-37-15": {
+   "program": "tools/cs/more/lincodes.py",
+   "format": "first line \"code 2 37 15\", then 15 independent rows of 37 symbols 0 to 1 with nothing between them (a generator matrix)",
+   "beat": "minimum distance 11 or more",
+   "not_checked": "the upper-bound side (a proof that nothing better exists, with an exact certificate) is not checked here"
+  },
+  "lincode-q2-38-19": {
+   "program": "tools/cs/more/lincodes.py",
+   "format": "first line \"code 2 38 19\", then 19 independent rows of 38 symbols 0 to 1 with nothing between them (a generator matrix)",
+   "beat": "minimum distance 9 or more",
+   "not_checked": "the upper-bound side (a proof that nothing better exists, with an exact certificate) is not checked here"
+  },
+  "lincode-q2-50-25": {
+   "program": "tools/cs/more/lincodes.py",
+   "format": "first line \"code 2 50 25\", then 25 independent rows of 50 symbols 0 to 1 with nothing between them (a generator matrix)",
+   "beat": "minimum distance 11 or more",
+   "not_checked": "the upper-bound side (a proof that nothing better exists, with an exact certificate) is not checked here"
+  },
+  "lincode-q2-72-36": {
+   "program": "tools/cs/more/lincodes.py",
+   "format": "first line \"code 2 72 36\", then 36 independent rows of 72 symbols 0 to 1 with nothing between them (a generator matrix)",
+   "beat": "minimum distance 16 or more",
+   "not_checked": "the upper-bound side (a proof that nothing better exists, with an exact certificate) is not checked here"
+  },
+  "lincode-q3-26-13": {
+   "program": "tools/cs/more/lincodes.py",
+   "format": "first line \"code 3 26 13\", then 13 independent rows of 26 symbols 0 to 2 with nothing between them (a generator matrix)",
+   "beat": "minimum distance 9 or more",
+   "not_checked": "the upper-bound side (a proof that nothing better exists, with an exact certificate) is not checked here"
+  },
+  "lincode-q4-36-18": {
+   "program": "tools/cs/more/lincodes.py",
+   "format": "first line \"code 4 36 18\", then 18 independent rows of 36 symbols 0 to 3 with nothing between them (a generator matrix); GF(4) is written 0, 1, 2 = w, 3 = w+1",
+   "beat": "minimum distance 13 or more",
+   "not_checked": "the upper-bound side (a proof that nothing better exists, with an exact certificate) is not checked here"
+  },
+  "nonlinearity-records-odd-and-balanced": {
+   "program": "tools/cs/more/boolfn.py",
+   "format": "first line \"n\" or \"n balanced\", second line the truth table: 2^n characters 0 or 1",
+   "beat": "nonlinearity more than 996 for n = 11, 4040 for n = 13, 16276 for n = 15; balanced: more than 992 for n = 11, 2010 for n = 12, 4036 for n = 13, 8120 for n = 14, 16272 for n = 15",
+   "not_checked": "the upper-bound side (a proof that nothing better exists, with an exact certificate) is not checked here"
+  },
+  "perm-supersequence-11": {
+   "program": "tools/cs/more/sequences.py",
+   "format": "one line: the sequence over 1 to 11, separated by spaces",
+   "beat": "length less than 101",
+   "not_checked": "the lower-bound side (a proof of optimality) is not checked here; n = 12..15 (the page gives no bound for them) are not offered"
+  },
+  "qcode-24-12": {
+   "program": "tools/cs/more/qcodes.py",
+   "format": "first line \"stabilizer 24 12\", then 12 generators, one per line, of 24 letters I, X, Y, Z",
+   "beat": "distance 5 or more",
+   "not_checked": "the upper-bound side (an LP/SDP certificate) is not checked here"
+  },
+  "qcode-36-18": {
+   "program": "tools/cs/more/qcodes.py",
+   "format": "first line \"stabilizer 36 18\", then 18 generators, one per line, of 36 letters I, X, Y, Z",
+   "beat": "distance 6 or more",
+   "not_checked": "the upper-bound side (an LP/SDP certificate) is not checked here"
+  },
+  "singly-even-selfdual-80-40-16": {
+   "program": "tools/cs/more/lincodes.py",
+   "format": "first line \"code 2 80 40\", then 40 independent rows of 80 symbols 0 to 1 with nothing between them (a generator matrix)",
+   "beat": "minimum distance 16 or more, self-dual and singly even",
+   "not_checked": "a non-existence proof, and the neighbouring case (s-extremal [80,40,14], covering radius) are not checked here; the code's weights are even, so 'no word of weight below 16' is d = 16"
+  }
+ }
+}

@@ -18,33 +18,6 @@ lemma sh_ext {X Y : Sh} {f g : X ⟶ Y}
   funext x
   exact ConcreteCategory.hom_ext _ _ (h x)
 
-@[simp] lemma eval_comp {X Y Z : Sh} (f : X ⟶ Y) (g : Y ⟶ Z) (x : Cᵒᵖ)
-    (a : X.obj.obj x) : (f ≫ g).hom.app x a = g.hom.app x (f.hom.app x a) := rfl
-
-@[simp] lemma eval_fst (X Y : Sh) (x : Cᵒᵖ) (a : X.obj.obj x × Y.obj.obj x) :
-    (fst X Y).hom.app x a = a.1 := rfl
-
-@[simp] lemma eval_snd (X Y : Sh) (x : Cᵒᵖ) (a : X.obj.obj x × Y.obj.obj x) :
-    (snd X Y).hom.app x a = a.2 := rfl
-
-@[simp] lemma eval_lift {X Y Z : Sh} (f : X ⟶ Y) (g : X ⟶ Z) (x : Cᵒᵖ)
-    (a : X.obj.obj x) : (lift f g).hom.app x a = (f.hom.app x a, g.hom.app x a) := by
-  apply Prod.ext
-  · exact congrArg (fun k : X ⟶ Y => k.hom.app x a) (lift_fst f g)
-  · exact congrArg (fun k : X ⟶ Z => k.hom.app x a) (lift_snd f g)
-
-@[simp] lemma eval_wleft (X : Sh) {Y Z : Sh} (f : Y ⟶ Z) (x : Cᵒᵖ)
-    (a : X.obj.obj x × Y.obj.obj x) :
-    (X ◁ f).hom.app x a = (a.1, f.hom.app x a.2) := rfl
-
-@[simp] lemma eval_wright {X Y : Sh} (f : X ⟶ Y) (Z : Sh) (x : Cᵒᵖ)
-    (a : X.obj.obj x × Z.obj.obj x) :
-    (f ▷ Z).hom.app x a = (f.hom.app x a.1, a.2) := rfl
-
-@[simp] lemma eval_assoc (X Y Z : Sh) (x : Cᵒᵖ)
-    (a : (X.obj.obj x × Y.obj.obj x) × Z.obj.obj x) :
-    (α_ X Y Z).hom.hom.app x a = (a.1.1, (a.1.2, a.2)) := rfl
-
 def turn {A : Type} (s : A → A) (b : ZMod 2) (a : A) : A :=
   if b = 0 then a else s a
 

@@ -1,70 +1,51 @@
 import OMAStatements.S_mo_180654
 import Mathlib
 
-namespace P180654
-open OMA.S_mo_180654 TopologicalSpace
+theorem OMA.mem_membership {X : Type*} [TopologicalSpace X] (s : TopologicalSpace.Closeds X) (x : X) :
+    OMA.S_mo_180654.membership s x = true ↔ x ∈ (s : Set X) := by
+  unfold OMA.S_mo_180654.membership
+  simp
 
-theorem mem_inj {X : Type*} [TopologicalSpace X] :
-    Function.Injective (membership (X := X)) := by
-  intro s t h
-  apply Closeds.ext
-  ext x
-  have := congrFun h x
-  unfold membership at this
-  simpa using this
-
-theorem mem_inf {X : Type*} [TopologicalSpace X] (s t : Closeds X) (x : X) :
-    membership (s ⊓ t) x = (membership s x && membership t x) := by
-  unfold membership
-  rw [Closeds.coe_inf]
-  by_cases hs : x ∈ (s : Set X) <;> by_cases ht : x ∈ (t : Set X) <;> simp [hs, ht]
-
-theorem mem_sup {X : Type*} [TopologicalSpace X] (s t : Closeds X) (x : X) :
-    membership (s ⊔ t) x = (membership s x || membership t x) := by
-  unfold membership
-  rw [Closeds.coe_sup]
-  by_cases hs : x ∈ (s : Set X) <;> by_cases ht : x ∈ (t : Set X) <;> simp [hs, ht]
-
-end P180654
-
-open OMA.S_mo_180654 TopologicalSpace P180654 in
 theorem OMA.solution : type_of% @OMA.S_mo_180654.main := by
-  intro X _ τ
-  have hc : Continuous (membership (X := X)) := continuous_induced_dom
+  intro X _
+  intro τ
+  have hind : τ = TopologicalSpace.induced (OMA.S_mo_180654.membership (X := X)) inferInstance := rfl
+  have hc : Continuous (OMA.S_mo_180654.membership (X := X)) := by
+    rw [hind]; exact continuous_induced_dom
+  have hinj : Function.Injective (OMA.S_mo_180654.membership (X := X)) := by
+    intro s t hst
+    ext x
+    have := congrFun hst x
+    rw [Bool.eq_iff_iff, OMA.mem_membership, OMA.mem_membership] at this
+    exact this
   refine ⟨?_, ?_, ?_, ?_⟩
-  · exact T2Space.of_injective_continuous mem_inj hc
-  · apply continuous_induced_rng.2
-    apply continuous_pi
-    intro x
-    have h1 : Continuous (fun st : Closeds X × Closeds X => membership st.1 x) :=
-      (continuous_apply x).comp (hc.comp continuous_fst)
-    have h2 : Continuous (fun st : Closeds X × Closeds X => membership st.2 x) :=
-      (continuous_apply x).comp (hc.comp continuous_snd)
-    have h3 : Continuous (fun b : Bool × Bool => b.1 && b.2) := continuous_of_discreteTopology
-    have := h3.comp (h1.prodMk h2)
-    refine this.congr ?_
-    intro st
-    simp only [Function.comp_apply]
-    rw [mem_inf]
-  · apply continuous_induced_rng.2
-    apply continuous_pi
-    intro x
-    have h1 : Continuous (fun st : Closeds X × Closeds X => membership st.1 x) :=
-      (continuous_apply x).comp (hc.comp continuous_fst)
-    have h2 : Continuous (fun st : Closeds X × Closeds X => membership st.2 x) :=
-      (continuous_apply x).comp (hc.comp continuous_snd)
-    have h3 : Continuous (fun b : Bool × Bool => b.1 || b.2) := continuous_of_discreteTopology
-    have := h3.comp (h1.prodMk h2)
-    refine this.congr ?_
-    intro st
-    simp only [Function.comp_apply]
-    rw [mem_sup]
-  · intro hT1
+  · exact (Topology.IsEmbedding.mk ⟨hind⟩ hinj).t2Space
+  · rw [hind]
+    refine continuous_induced_rng.2 (continuous_pi fun x => ?_)
+    have h1 : Continuous fun st : TopologicalSpace.Closeds X × TopologicalSpace.Closeds X =>
+        (OMA.S_mo_180654.membership st.1 x, OMA.S_mo_180654.membership st.2 x) :=
+      ((continuous_apply x).comp (hc.comp continuous_fst)).prodMk
+        ((continuous_apply x).comp (hc.comp continuous_snd))
+    have h2 := (continuous_of_discreteTopology (f := fun p : Bool × Bool => p.1 && p.2)).comp h1
+    convert h2 using 2 with st
+    rw [Bool.eq_iff_iff]
+    simp [OMA.mem_membership]
+  · rw [hind]
+    refine continuous_induced_rng.2 (continuous_pi fun x => ?_)
+    have h1 : Continuous fun st : TopologicalSpace.Closeds X × TopologicalSpace.Closeds X =>
+        (OMA.S_mo_180654.membership st.1 x, OMA.S_mo_180654.membership st.2 x) :=
+      ((continuous_apply x).comp (hc.comp continuous_fst)).prodMk
+        ((continuous_apply x).comp (hc.comp continuous_snd))
+    have h2 := (continuous_of_discreteTopology (f := fun p : Bool × Bool => p.1 || p.2)).comp h1
+    convert h2 using 2 with st
+    rw [Bool.eq_iff_iff]
+    simp [OMA.mem_membership]
+  · intro _
     constructor
-    · intro h
-      rw [discreteTopology_iff_isOpen_singleton]
-      intro x
-      have := h ⟨{x}, isClosed_singleton⟩
-      exact isClosed_compl_iff.1 this
-    · intro hd s
+    · intro H
+      refine discreteTopology_iff_isOpen_singleton.2 fun x => ?_
+      have := H ⟨{x}, isClosed_singleton⟩
+      simpa using this.isOpen_compl
+    · intro _ s
       exact isClosed_discrete _
+

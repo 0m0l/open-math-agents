@@ -1,30 +1,4 @@
 import OMAStatements.S_oeis_a366410
-import Mathlib.Combinatorics.SimpleGraph.AdjMatrix
-import Mathlib.Combinatorics.SimpleGraph.Hasse
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
-import Mathlib.LinearAlgebra.Eigenspace.Basic
-import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
-import Mathlib.LinearAlgebra.Matrix.Trace
-import Mathlib.Tactic
-import Mathlib.Algebra.Ring.GeomSum
-import Mathlib.Algebra.GroupWithZero.Units.Basic
-import Mathlib.Algebra.Ring.Parity
-import Mathlib.Tactic.LinearCombination
-import Mathlib.Tactic.NormNum
-import Mathlib.Tactic.Ring
-import Mathlib.NumberTheory.NumberField.House
-import Mathlib.Analysis.Complex.Circle
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Positivity
-import Mathlib.RingTheory.Ideal.GoingUp
-import Mathlib.RingTheory.PrincipalIdealDomain
-import Mathlib.GroupTheory.OrderOfElement
-import Mathlib.Tactic.NormNum.Prime
-import Mathlib.LinearAlgebra.Matrix.Kronecker
-import Mathlib.LinearAlgebra.Matrix.ToLin
-import Mathlib.NumberTheory.NumberField.Basic
-import Mathlib.RingTheory.RootsOfUnity.Complex
-import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 
 /-! Author: NOELOO6. License: Apache-2.0. Original problem by Dutta, Mandal, Gupta and Chatterjee. -/
 

@@ -1,0 +1,11 @@
+{
+  "id": "mo-518394-two-summing",
+  "title": "Does diagonal testing imply absolute 2-summability on two-dimensional unconditional blocks?",
+  "statement": "Let $X$ and $Y$ be complex Banach spaces with 1-unconditional finite-dimensional decompositions, with every block $F_n$ of $X$ two-dimensional. Let $T:X\\to Y$ be a bounded block-diagonal operator. For each choice of nonzero $z_n\\in F_n$, put $[z]=\\overline{\\operatorname{span}}\\{z_n:n\\ge 1\\}$. If $D=\\sup_z\\pi_2(T|_{[z]})$ is finite, must $T$ be absolutely $2$-summing with $\\pi_2(T)\\le C D$ for a universal constant $C$? Here $\\pi_2$ is the absolutely 2-summing norm, defined using the weak $\\ell_2$ norm of finite families in the domain.",
+  "why_open": "Kitover asks about diagonal testing for general summing exponents and explicitly singles out exponent two without complemented diagonals, even on the Kalton–Peck space. The known bound in the question depends on a uniform projection constant that is unavailable there. This proposal concerns the exponent-two question.",
+  "references": ["https://mathoverflow.net/questions/518394/absolutely-summing-on-every-diagonal-subspace-of-a-2-dimensional-ufdd-%E2%87%92-absolu"],
+  "fields": ["Functional Analysis", "Operator Theory"],
+  "proposer": "JJYYY-JJY",
+  "authors": ["Arkady Kitover"],
+  "year": 2026
+}

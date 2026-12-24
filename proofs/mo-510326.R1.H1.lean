@@ -1,4 +1,5 @@
 import OMAReductions.R_mo_510326_R1
+open Real
 
 -- Step mo-510326.R1.H1: hypothesis H1 of reduction mo-510326.R1
 
@@ -10,17 +11,17 @@ theorem OMA.solution : OMA.R_mo_510326_R1.H1 := by
   obtain ⟨k, m, hm3, hnm, hbound⟩ := hN n hn hodd
   refine ⟨k, m, hm3, hnm, ?_⟩
   set L := m.primeFactorsList.length
-  have hlog3 : 1 < Real.log 3 := by
-    rw [Real.lt_log_iff_exp_lt (by norm_num)]
-    have := Real.exp_one_lt_d9
+  have hlog3 : 1 < log 3 := by
+    rw [lt_log_iff_exp_lt (by norm_num)]
+    have := exp_one_lt_d9
     linarith
   have hmR : ((3:ℝ) ^ (3 ^ L)) ≤ (m : ℝ) := by exact_mod_cast hbound
-  have h1 : Real.log ((3:ℝ) ^ (3 ^ L)) ≤ Real.log m := Real.log_le_log (by positivity) hmR
-  rw [Real.log_pow] at h1
+  have h1 : log ((3:ℝ) ^ (3 ^ L)) ≤ log m := log_le_log (by positivity) hmR
+  rw [log_pow] at h1
   push_cast at h1
   have hpos : (0:ℝ) < (3:ℝ) ^ L := by positivity
-  have h2 : ((3:ℝ) ^ L) < Real.log m := by nlinarith
-  have h3 : Real.log ((3:ℝ) ^ L) < Real.log (Real.log m) := Real.log_lt_log hpos h2
-  rw [Real.log_pow] at h3
+  have h2 : ((3:ℝ) ^ L) < log m := by nlinarith
+  have h3 : log ((3:ℝ) ^ L) < log (log m) := log_lt_log hpos h2
+  rw [log_pow] at h3
   have hL : (0:ℝ) ≤ L := by positivity
-  nlinarith [mul_nonneg hL (by linarith : (0:ℝ) ≤ Real.log 3 - 1)]
+  nlinarith [mul_nonneg hL (by linarith : (0:ℝ) ≤ log 3 - 1)]

@@ -78,14 +78,14 @@ private noncomputable def Φ : SchwartzMap ℝ ℂ →L[ℂ] E :=
 
 private lemma Φ_injective : Function.Injective Φ := by
   intro f g hfg
-  have h1 : Φ₁ f = Φ₁ g := congrArg Prod.fst hfg
+  have h1 := congrArg Prod.fst hfg
   have hae_μ : (f : ℝ → ℂ) =ᵐ[μ] (g : ℝ → ℂ) := by
     have hf := f.coeFn_toLp 2 μ
     have hg := g.coeFn_toLp 2 μ
     filter_upwards [hf, hg] with x hfx hgx
     rw [← hfx, ← hgx]
     exact congrArg (fun u : Lp ℂ 2 μ => u x) h1
-  have hae : (f : ℝ → ℂ) =ᵐ[volume] (g : ℝ → ℂ) := ae_μ_iff.mp hae_μ
+  have hae := ae_μ_iff.mp hae_μ
   ext x
   exact Continuous.ae_eq_iff_eq volume f.continuous g.continuous |>.mp hae |> fun h => congrFun h x
 
@@ -120,9 +120,9 @@ private lemma isometry_Φhat : Isometry Φhat := by
 private noncomputable def wInv (x : ℝ) : ℂ := ((1 + x ^ 2 : ℝ) : ℂ)
 
 private lemma wInv_hasTemperateGrowth : wInv.HasTemperateGrowth := by
-  have hreal : Function.HasTemperateGrowth (fun x : ℝ => 1 + x ^ 2) :=
+  have hreal :=
     (Function.HasTemperateGrowth.const (1 : ℝ)).add (Function.HasTemperateGrowth.id.pow 2)
-  have hcomp : Function.HasTemperateGrowth (Complex.ofRealCLM ∘ fun x : ℝ => 1 + x ^ 2) :=
+  have hcomp :=
     Complex.ofRealCLM.hasTemperateGrowth.comp hreal
   exact hcomp
 
@@ -173,7 +173,7 @@ private lemma locallyIntegrable_of_Lp_μ (u : Lp ℂ 2 μ) :
   intro x
   refine ⟨Metric.closedBall x 1, Metric.closedBall_mem_nhds x zero_lt_one, ?_⟩
   have hmem1 : MemLp (u : ℝ → ℂ) 1 μ := (Lp.memLp u).mono_exponent (by norm_num)
-  have hint_μ : Integrable (fun y : ℝ => ‖u y‖) μ := (memLp_one_iff_integrable.mp hmem1).norm
+  have hint_μ := (memLp_one_iff_integrable.mp hmem1).norm
   have hint_vol : Integrable (fun y : ℝ => w y * ‖u y‖) volume := by
     have h := (integrable_withDensity_iff_integrable_smul₀'
       (ENNReal.measurable_ofReal.comp w_measurable).aemeasurable
@@ -221,16 +221,16 @@ private lemma ae_eq_of_toDist_eq (u : Lp ℂ 2 μ) {v : ℝ → ℂ} (hv : Local
     have hg₁ : HasCompactSupport (Complex.ofRealCLM ∘ g) := hg_cpt.comp_left rfl
     have hg₂ : ContDiff ℝ ∞ (Complex.ofRealCLM ∘ g) := by fun_prop
     let φ : SchwartzMap ℝ ℂ := hg₁.toSchwartzMap hg₂
-    have hφ_eq : toDist u φ = ∫ x : ℝ, φ x * v x ∂volume := h φ
+    have hφ_eq := h φ
     rw [toDist_apply] at hφ_eq
     have hint_u : Integrable (fun x : ℝ => φ x * u x) volume := by
-      have h1 : Integrable (fun x : ℝ => g x • u x) volume :=
+      have h1 :=
         (locallyIntegrable_of_Lp_μ u).integrable_smul_left_of_hasCompactSupport
           hg_smooth.continuous hg_cpt
       refine h1.congr (ae_of_all _ fun x => ?_)
       simp [φ, Complex.real_smul]
     have hint_v : Integrable (fun x : ℝ => φ x * v x) volume := by
-      have h1 : Integrable (fun x : ℝ => g x • v x) volume :=
+      have h1 :=
         hv.integrable_smul_left_of_hasCompactSupport hg_smooth.continuous hg_cpt
       refine h1.congr (ae_of_all _ fun x => ?_)
       simp [φ, Complex.real_smul]
@@ -295,21 +295,19 @@ private lemma completion_rel (b : UniformSpace.Completion S) :
       rw [inv_lt_comm₀ hpos hε]
       linarith
     exact (hfSeq n).trans h1
-  have h1_tend : Tendsto (fun n => Φ₁ (fSeq n)) atTop (𝓝 (Φhat b).1) :=
+  have h1_tend :=
     continuous_fst.continuousAt.tendsto.comp hΦ_tend
-  have h2_tend : Tendsto (fun n => Φ₂ (fSeq n)) atTop (𝓝 (Φhat b).2.1) :=
+  have h2_tend :=
     (continuous_fst.comp continuous_snd).continuousAt.tendsto.comp hΦ_tend
-  have h3_tend : Tendsto (fun n => Φ₃ (fSeq n)) atTop (𝓝 (Φhat b).2.2) :=
+  have h3_tend :=
     (continuous_snd.comp continuous_snd).continuousAt.tendsto.comp hΦ_tend
-  have h1_inm : TendstoInMeasure μ (fun n => (Φ₁ (fSeq n) : ℝ → ℂ)) atTop ((Φhat b).1 : ℝ → ℂ) :=
+  have h1_inm :=
     tendstoInMeasure_of_tendsto_Lp h1_tend
   obtain ⟨ns₁, hns₁_mono, hns₁_ae⟩ := h1_inm.exists_seq_tendsto_ae
-  have h2_inm : TendstoInMeasure volume
-      (fun k => (Φ₂ (fSeq (ns₁ k)) : ℝ → ℂ)) atTop ((Φhat b).2.1 : ℝ → ℂ) :=
+  have h2_inm :=
     tendstoInMeasure_of_tendsto_Lp (h2_tend.comp hns₁_mono.tendsto_atTop)
   obtain ⟨ns₂, hns₂_mono, hns₂_ae⟩ := h2_inm.exists_seq_tendsto_ae
-  have h3_inm : TendstoInMeasure volume
-      (fun k => (Φ₃ (fSeq (ns₁ (ns₂ k))) : ℝ → ℂ)) atTop ((Φhat b).2.2 : ℝ → ℂ) :=
+  have h3_inm :=
     tendstoInMeasure_of_tendsto_Lp
       ((h3_tend.comp hns₁_mono.tendsto_atTop).comp hns₂_mono.tendsto_atTop)
   obtain ⟨ns₃, hns₃_mono, hns₃_ae⟩ := h3_inm.exists_seq_tendsto_ae
@@ -329,11 +327,9 @@ private lemma completion_rel (b : UniformSpace.Completion S) :
       Tendsto (fun k => seq k (-x) - seq k x) atTop (𝓝 ((Φhat b).2.2 x)) := by
     filter_upwards [hns₃_ae, ae_all_iff.mpr fun k => coeFn_Φ₃ (seq k)] with x hx hcx
     exact hx.congr fun k => hcx k
-  have h_ae1_shift : ∀ᵐ x ∂volume,
-      Tendsto (fun k => seq k (x + Real.pi)) atTop (𝓝 ((Φhat b).1 (x + Real.pi))) :=
+  have h_ae1_shift :=
     (measurePreserving_add_right volume Real.pi).quasiMeasurePreserving.ae h_ae1
-  have h_ae1_neg : ∀ᵐ x ∂volume,
-      Tendsto (fun k => seq k (-x)) atTop (𝓝 ((Φhat b).1 (-x))) :=
+  have h_ae1_neg :=
     (Measure.measurePreserving_neg (volume : Measure ℝ)).quasiMeasurePreserving.ae h_ae1
   refine ⟨?_, ?_⟩
   · filter_upwards [h_ae1, h_ae1_shift, h_ae2] with x hx1 hxs hx2
@@ -350,9 +346,9 @@ private lemma ι_injective : Function.Injective ι := by
     rw [toDist_apply]
     simpa [ι_apply] using h0
   obtain ⟨hg, hh⟩ := completion_rel b
-  have hu_shift : (fun x : ℝ => (Φhat b).1 (x + Real.pi)) =ᵐ[volume] 0 :=
+  have hu_shift :=
     (measurePreserving_add_right volume Real.pi).quasiMeasurePreserving.ae hu0
-  have hu_neg : (fun x : ℝ => (Φhat b).1 (-x)) =ᵐ[volume] 0 :=
+  have hu_neg :=
     (Measure.measurePreserving_neg (volume : Measure ℝ)).quasiMeasurePreserving.ae hu0
   have h1 : (Φhat b).1 = 0 := by
     rw [Lp.eq_zero_iff_ae_eq_zero]
@@ -376,13 +372,12 @@ private lemma not_isExpDistribution (r : ℝ) (b : UniformSpace.Completion S) :
   have hexp_loc : LocallyIntegrable expFn volume := by
     have hcont : Continuous expFn := by unfold expFn; fun_prop
     exact hcont.locallyIntegrable
-  have hu_eq : ((Φhat b).1 : ℝ → ℂ) =ᵐ[volume] expFn :=
+  have hu_eq :=
     ae_eq_of_toDist_eq (Φhat b).1 hexp_loc fun φ => hexp φ
   obtain ⟨hg, hh⟩ := completion_rel b
-  have hu_shift : (fun x : ℝ => (Φhat b).1 (x + Real.pi)) =ᵐ[volume]
-      (fun x : ℝ => expFn (x + Real.pi)) :=
+  have hu_shift :=
     (measurePreserving_add_right volume Real.pi).quasiMeasurePreserving.ae hu_eq
-  have hu_neg : (fun x : ℝ => (Φhat b).1 (-x)) =ᵐ[volume] (fun x : ℝ => expFn (-x)) :=
+  have hu_neg :=
     (Measure.measurePreserving_neg (volume : Measure ℝ)).quasiMeasurePreserving.ae hu_eq
   by_cases hc : Complex.exp (Complex.I * ↑r * ↑Real.pi) + 1 ≠ 0
   · have hg_norm : (fun x : ℝ => ‖(Φhat b).2.1 x‖ ^ 2) =ᵐ[volume]
@@ -399,10 +394,9 @@ private lemma not_isExpDistribution (r : ℝ) (b : UniformSpace.Completion S) :
         rw [show Complex.I * ↑r * ↑x = ↑(r * x) * Complex.I by push_cast; ring]
         exact Complex.norm_exp_ofReal_mul_I (r * x)
       rw [hfactor, norm_mul, hnorm1, mul_one]
-    have hg_int : Integrable (fun x : ℝ => ‖(Φhat b).2.1 x‖ ^ 2) volume :=
+    have hg_int :=
       (Lp.memLp (Φhat b).2.1).norm.integrable_sq
-    have hconst_int :
-        Integrable (fun _ : ℝ => ‖Complex.exp (Complex.I * ↑r * ↑Real.pi) + 1‖ ^ 2) volume :=
+    have hconst_int :=
       hg_int.congr hg_norm
     rw [integrable_const_iff] at hconst_int
     rcases hconst_int with h0 | hfin
@@ -425,17 +419,17 @@ private lemma not_isExpDistribution (r : ℝ) (b : UniformSpace.Completion S) :
         have h1 : Complex.I * ↑r * ↑(-x) = -(↑(r * x) : ℂ) * Complex.I := by push_cast; ring
         have h2 : Complex.I * ↑r * ↑x = (↑(r * x) : ℂ) * Complex.I := by push_cast; ring
         rw [h1, h2]
-        have hI2 : Complex.I ^ 2 = -1 := Complex.I_sq
+        have hI2 := Complex.I_sq
         linear_combination
           (Complex.exp (-(↑(r * x) : ℂ) * Complex.I) - Complex.exp ((↑(r * x) : ℂ) * Complex.I)) * hI2
       rw [hsin, norm_mul, norm_mul, Complex.norm_real, Real.norm_eq_abs]
       have h2I : ‖(-2 : ℂ)‖ * ‖Complex.I‖ = 2 := by simp
       rw [h2I, mul_pow, sq_abs]
       ring
-    have hh_int : Integrable (fun x : ℝ => 4 * Real.sin (r * x) ^ 2) volume :=
+    have hh_int :=
       ((Lp.memLp (Φhat b).2.2).norm.integrable_sq).congr hh_norm
     let s : ℝ := Real.pi / (2 * r)
-    have hh_shift : Integrable (fun x : ℝ => 4 * Real.sin (r * (x + s)) ^ 2) volume :=
+    have hh_shift :=
       hh_int.comp_add_right s
     have hsum : Integrable (fun _ : ℝ => (4 : ℝ)) volume := by
       refine (hh_int.add hh_shift).congr (ae_of_all _ fun x => ?_)
@@ -455,7 +449,7 @@ private lemma not_isExpDistribution (r : ℝ) (b : UniformSpace.Completion S) :
 private lemma exists_periodic_in_range :
     ∃ b : UniformSpace.Completion S, ι b ≠ 0 ∧ IsPeriodicDistribution (ι b) := by
   let χ : ContDiffBump (0 : ℝ) := ⟨1, 2, zero_lt_one, one_lt_two⟩
-  have hχ_deriv_cont : Continuous (deriv χ) :=
+  have hχ_deriv_cont :=
     (χ.contDiff (n := (1 : ℕ∞))).continuous_deriv le_rfl
   obtain ⟨M₀, hM₀⟩ := (isCompact_closedBall (0 : ℝ) 2).exists_bound_of_continuousOn
     hχ_deriv_cont.continuousOn
@@ -497,7 +491,7 @@ private lemma exists_periodic_in_range :
     have hdiv : 2 ≤ |x / ((n : ℝ) + 1)| := by
       rw [abs_div, abs_of_pos hR, le_div_iff₀ hR]
       linarith
-    have h0 : χ (x / ((n : ℝ) + 1)) = 0 :=
+    have h0 :=
       χ.zero_of_le_dist (by rw [dist_zero_right, Real.norm_eq_abs]; exact hdiv)
     exact hx (by simp [raw, h0])
   let φSeq : ℕ → SchwartzMap ℝ ℂ := fun n => (hraw_cpt n).toSchwartzMap (hraw_smooth n)
@@ -516,7 +510,7 @@ private lemma exists_periodic_in_range :
       refine tendsto_integral_of_dominated_convergence (fun _ => (4 : ℝ))
         (fun n => by
           have h1 : Continuous fun x : ℝ => ‖φSeq n x - cosFn x‖ ^ 2 := by
-            have hc1 : Continuous (φSeq n) := (φSeq n).continuous
+            have hc1 := (φSeq n).continuous
             have hc2 : Continuous cosFn := by unfold cosFn; fun_prop
             fun_prop
           exact h1.aestronglyMeasurable)
@@ -543,7 +537,7 @@ private lemma exists_periodic_in_range :
           rw [abs_div, abs_of_pos hR, div_le_one hR]
           have : (N : ℝ) ≤ (n : ℝ) := Nat.cast_le.mpr hn
           linarith
-        have hχ1 : χ (x / ((n : ℝ) + 1)) = 1 :=
+        have hχ1 :=
           χ.one_of_mem_closedBall (by rw [Metric.mem_closedBall, dist_zero_right, Real.norm_eq_abs]; exact hle)
         change 0 = ‖((χ (x / ((n : ℝ) + 1)) * Real.cos x : ℝ) : ℂ) - (Real.cos x : ℂ)‖ ^ 2
         simp [hχ1]
@@ -589,9 +583,9 @@ private lemma exists_periodic_in_range :
               simp only [add_neg_cancel_right, abs_neg, abs_of_pos Real.pi_pos] at this
               linarith
             linarith
-          have hz1 : χ (x / R) = 0 :=
+          have hz1 :=
             χ.zero_of_le_dist (by rw [dist_zero_right, Real.norm_eq_abs]; exact h1)
-          have hz2 : χ ((x + Real.pi) / R) = 0 :=
+          have hz2 :=
             χ.zero_of_le_dist (by rw [dist_zero_right, Real.norm_eq_abs]; exact h2)
           change ‖((χ ((x + Real.pi) / R) * Real.cos (x + Real.pi) : ℝ) : ℂ) +
               ((χ (x / R) * Real.cos x : ℝ) : ℂ)‖ ^ 2 = 0
@@ -622,7 +616,7 @@ private lemma exists_periodic_in_range :
                 _ = M * Real.pi / R := by ring
             exact pow_le_pow_left₀ (norm_nonneg _) hdiff 2
           · rw [Set.indicator_of_notMem hx, hsupp x hx]
-        have hint_lhs : Integrable (fun x : ℝ => ‖φSeq n (x + Real.pi) + φSeq n x‖ ^ 2) volume :=
+        have hint_lhs :=
           (shiftAddId (φSeq n)).memLp 2 volume |>.norm.integrable_sq
         have hint_rhs : Integrable (K.indicator fun _ : ℝ => (M * Real.pi / R) ^ 2) volume :=
           (integrableOn_const (by rw [Real.volume_Icc]; exact ENNReal.ofReal_ne_top)).integrable_indicator
@@ -672,7 +666,7 @@ private lemma exists_periodic_in_range :
     rw [neg_div, χ.neg, Real.cos_neg, sub_self]
   have hΦ_tend : Tendsto (fun n => Φ (φSeq n)) atTop (𝓝 (cosL2, (0, 0))) :=
     h1_tend.prodMk_nhds (h2_tend.prodMk_nhds (by simp [h3_zero]))
-  have hcauchy_E : CauchySeq (fun n => Φ (φSeq n)) := hΦ_tend.cauchySeq
+  have hcauchy_E := hΦ_tend.cauchySeq
   have hcauchy_B : CauchySeq (fun n => ((eEquiv (φSeq n) : S) : UniformSpace.Completion S)) := by
     rw [Metric.cauchySeq_iff] at hcauchy_E ⊢
     intro ε hε
@@ -682,10 +676,8 @@ private lemma exists_periodic_in_range :
     rwa [← isometry_Φhat.dist_eq, Φhat_coe, Φhat_coe]
   obtain ⟨b, hb_tend⟩ := cauchySeq_tendsto_of_complete hcauchy_B
   have hΦhat_b : Φhat b = (cosL2, (0, 0)) := by
-    have h1 : Tendsto (fun n => Φhat ((eEquiv (φSeq n) : S) : UniformSpace.Completion S))
-        atTop (𝓝 (Φhat b)) := (Φhat.continuous.tendsto b).comp hb_tend
-    have h2 : Tendsto (fun n => Φhat ((eEquiv (φSeq n) : S) : UniformSpace.Completion S))
-        atTop (𝓝 (cosL2, (0, 0))) := hΦ_tend.congr fun n => (Φhat_coe (eEquiv (φSeq n))).symm
+    have h1 := (Φhat.continuous.tendsto b).comp hb_tend
+    have h2 := hΦ_tend.congr fun n => (Φhat_coe (eEquiv (φSeq n))).symm
     exact tendsto_nhds_unique h1 h2
   have hιb_apply : ∀ φ : SchwartzMap ℝ ℂ, ι b φ = ∫ x : ℝ, φ x * (Real.cos x : ℂ) ∂volume := by
     intro φ

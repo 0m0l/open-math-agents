@@ -86,12 +86,6 @@ theorem exists_F (v : V) : ∃ i, F v = pot v i :=
   max_ex (max_ex (max_ex (max_ex (max_ex (max_ex (max_ex (⟨0, rfl⟩) ⟨1, rfl⟩) ⟨2, rfl⟩) ⟨3, rfl⟩) ⟨4, rfl⟩) ⟨5, rfl⟩) ⟨6, rfl⟩) ⟨7, rfl⟩
 
 /-- A statement about every vertex class follows from the statements about each class. -/
-theorem cls (P : Fin 11 → Prop) (h0 : P 0) (h1 : P 1) (h2 : P 2) (h3 : P 3) (h4 : P 4) (h5 : P 5) (h6 : P 6) (h7 : P 7) (h8 : P 8) (h9 : P 9) (h10 : P 10) : ∀ s, P s := by
-  intro s
-  fin_cases s
-  exacts [h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10]
-
-/-- The change of the potential of facet j along the edge e. -/
 def dl (e : Fin 11 × Fin 11 × ℤ × ℤ) (j : Fin 8) : ℤ := Ac j * e.2.2.1 + Bc j * e.2.2.2 + Cc e.2.1 j - Cc e.1 j
 
 theorem E_step : ∀ e ∈ E, ∀ j : Fin 8, dl e j ≤ 1 ∧ -dl e j ≤ 1 := by
@@ -1563,14 +1557,6 @@ theorem b_shift (n : ℕ) (hn : 1 ≤ n) : b (n + 154) = b n + 22 * dv (n - 1) :
   ring
 
 /-- b on the residue class of 1 + j mod 7. -/
-theorem b_res (k j : ℕ) (hj : j < 7) : b (7 * k + (1 + j)) = dv j * k + tblV j := by
-  rw [b, if_neg (show ¬ (7 * k + (1 + j) < 1) by omega),
-    show 7 * k + (1 + j) - 1 = j + 7 * k by omega, dv, dv, Nat.add_mul_mod_self_left,
-    Nat.add_mul_div_left _ _ (by norm_num : 0 < 7), Nat.mod_eq_of_lt hj, Nat.div_eq_of_lt hj]
-  ring
-
-/-- The window at n = 3 + r: every piece length is nonnegative, the closed form agrees with b, and
-the growth over 154 terms agrees with the steps. -/
 noncomputable def periodR (r : ℕ) : Bool :=
   (allR 11 fun s => allR 8 fun i => !divN s i r || Nat.ble (wN s i) (lenN s i r)) &&
     Nat.beq (sumR 11 fun s => sumR 8 fun i => cond (divN s i r) (Nat.sub (lenN s i r) (wN s i)) 0)
@@ -1580,52 +1566,25 @@ noncomputable def periodR (r : ℕ) : Bool :=
 
 /-! The window n = 3, ..., 156, checked by the kernel in pieces of consecutive levels. -/
 
-def periodK0 : PLift (allI 0 17 periodR = true) :=
-  ⟨by decide +kernel⟩
-
-def periodK1 : PLift (allI 17 17 periodR = true) :=
-  ⟨by decide +kernel⟩
-
-def periodK2 : PLift (allI 34 17 periodR = true) :=
-  ⟨by decide +kernel⟩
-
-def periodK3 : PLift (allI 51 17 periodR = true) :=
-  ⟨by decide +kernel⟩
-
-def periodK4 : PLift (allI 68 17 periodR = true) :=
-  ⟨by decide +kernel⟩
-
-def periodK5 : PLift (allI 85 17 periodR = true) :=
-  ⟨by decide +kernel⟩
-
-def periodK6 : PLift (allI 102 17 periodR = true) :=
-  ⟨by decide +kernel⟩
-
-def periodK7 : PLift (allI 119 17 periodR = true) :=
-  ⟨by decide +kernel⟩
-
-def periodK8 : PLift (allI 136 17 periodR = true) :=
-  ⟨by decide +kernel⟩
-
-def periodK9 : PLift (allI 153 1 periodR = true) :=
-  ⟨by decide +kernel⟩
+def periodK : PLift (∀ j : Fin 10, allI (17 * j.val) (if j.val = 9 then 1 else 17) periodR = true) :=
+  ⟨fun j => by fin_cases j <;> decide +kernel⟩
 
 theorem period_facts (r : ℕ) (hr : r < 154) :
     (∀ s, s < 11 → ∀ i, i < 8 → divN s i r = true → wN s i ≤ lenN s i r) ∧
     (sumR 11 fun s => sumR 8 fun i => cond (divN s i r) (lenN s i r - wN s i) 0) = b (3 + r) ∧
     (sumR 11 fun s => sumR 8 fun i => cond (divN s i r) (mhkV i) 0) = 22 * dv (2 + r) := by
   have h : periodR r = true := by
-    rcases (show r < 17 ∨ (17 ≤ r ∧ r < 34) ∨ (34 ≤ r ∧ r < 51) ∨ (51 ≤ r ∧ r < 68) ∨ (68 ≤ r ∧ r < 85) ∨ (85 ≤ r ∧ r < 102) ∨ (102 ≤ r ∧ r < 119) ∨ (119 ≤ r ∧ r < 136) ∨ (136 ≤ r ∧ r < 153) ∨ 153 ≤ r by omega) with h | h | h | h | h | h | h | h | h | h
-    · exact allI_get _ _ _ periodK0.down r (by omega) (by omega)
-    · exact allI_get _ _ _ periodK1.down r (by omega) (by omega)
-    · exact allI_get _ _ _ periodK2.down r (by omega) (by omega)
-    · exact allI_get _ _ _ periodK3.down r (by omega) (by omega)
-    · exact allI_get _ _ _ periodK4.down r (by omega) (by omega)
-    · exact allI_get _ _ _ periodK5.down r (by omega) (by omega)
-    · exact allI_get _ _ _ periodK6.down r (by omega) (by omega)
-    · exact allI_get _ _ _ periodK7.down r (by omega) (by omega)
-    · exact allI_get _ _ _ periodK8.down r (by omega) (by omega)
-    · exact allI_get _ _ _ periodK9.down r (by omega) (by omega)
+    have hj : r / 17 < 10 := by
+      rw [Nat.div_lt_iff_lt_mul (by norm_num : 0 < 17)]
+      omega
+    have h1 : 17 * (r / 17) ≤ r := Nat.mul_div_le r 17
+    have h2 : r < 17 * (r / 17) + (if r / 17 = 9 then 1 else 17) := by
+      have hdm := Nat.div_add_mod r 17
+      have hmod := Nat.mod_lt r (by norm_num : 0 < 17)
+      by_cases hd : r / 17 = 9
+      · rw [if_pos hd]; omega
+      · rw [if_neg hd]; omega
+    exact allI_get _ _ _ (periodK.down ⟨r / 17, hj⟩) r h1 h2
   simp only [periodR, Bool.and_eq_true, Nat.beq_eq, Nat.add_eq, Nat.mul_eq, Nat.sub_eq] at h
   obtain ⟨⟨h1, h2⟩, h3⟩ := h
   refine ⟨fun s hs i hi hd => ?_, h2, h3⟩
@@ -1852,68 +1811,6 @@ theorem a_eq_b (n : ℕ) : a n = b n := by
     rw [S_eq_b n h] at h1
     exact_mod_cast h1
 
-def dconst_baseK : PLift (∀ r : ℕ, r < 7 → dtabV r = 30) :=
-  ⟨by decide +kernel⟩
-
-theorem dconst_base : ∀ r : ℕ, r < 7 → dtabV r = 30 := dconst_baseK.down
-
-theorem dv_const : ∀ t : ℕ, dv t = 30 := by
-  intro t
-  rw [dv]
-  exact dconst_base _ (Nat.mod_lt _ (by norm_num))
-
-/-- The step a(n + 7) = a(n) + 30 for n ≥ 1. -/
-theorem a_step (n : ℕ) (hn : 1 ≤ n) : a (n + 7) = a n + 30 := by
-  rw [a_eq_b, a_eq_b, b_step n hn, dv_const]
-
-/-! The steps and the values on one period, by the kernel in pieces of 8 residues, and the closed form
-per residue on each piece. -/
-
-def closedK0 : PLift (dv 0 = 30 ∧ tblV 0 = 4 ∧ dv 1 = 30 ∧ tblV 1 = 8 ∧ dv 2 = 30 ∧ tblV 2 = 14 ∧ dv 3 = 30 ∧ tblV 3 = 16 ∧ dv 4 = 30 ∧ tblV 4 = 22 ∧ dv 5 = 30 ∧ tblV 5 = 26 ∧ dv 6 = 30 ∧ tblV 6 = 30) :=
-  ⟨by decide +kernel⟩
-
-theorem a_closed0 (k : ℕ) :
-    a (7 * k + 1) = 30 * k + 4 ∧
-    a (7 * k + 2) = 30 * k + 8 ∧
-    a (7 * k + 3) = 30 * k + 14 ∧
-    a (7 * k + 4) = 30 * k + 16 ∧
-    a (7 * k + 5) = 30 * k + 22 ∧
-    a (7 * k + 6) = 30 * k + 26 ∧
-    a (7 * k + 7) = 30 * k + 30 := by
-  obtain ⟨c0, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, c11, c12, c13⟩ := closedK0.down
-  simp only [a_eq_b]
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [show 7 * k + 1 = 7 * k + (1 + 0) from rfl, b_res k 0 (by decide), c0, c1]
-  · rw [show 7 * k + 2 = 7 * k + (1 + 1) from rfl, b_res k 1 (by decide), c2, c3]
-  · rw [show 7 * k + 3 = 7 * k + (1 + 2) from rfl, b_res k 2 (by decide), c4, c5]
-  · rw [show 7 * k + 4 = 7 * k + (1 + 3) from rfl, b_res k 3 (by decide), c6, c7]
-  · rw [show 7 * k + 5 = 7 * k + (1 + 4) from rfl, b_res k 4 (by decide), c8, c9]
-  · rw [show 7 * k + 6 = 7 * k + (1 + 5) from rfl, b_res k 5 (by decide), c10, c11]
-  · rw [show 7 * k + 7 = 7 * k + (1 + 6) from rfl, b_res k 6 (by decide), c12, c13]
-
-/-- The closed form per residue of n mod 7, for n ≥ 1. -/
-theorem a_closed (k : ℕ) :
-    a (7 * k + 1) = 30 * k + 4 ∧
-    a (7 * k + 2) = 30 * k + 8 ∧
-    a (7 * k + 3) = 30 * k + 14 ∧
-    a (7 * k + 4) = 30 * k + 16 ∧
-    a (7 * k + 5) = 30 * k + 22 ∧
-    a (7 * k + 6) = 30 * k + 26 ∧
-    a (7 * k + 7) = 30 * k + 30 := by
-  obtain ⟨x0, x1, x2, x3, x4, x5, x6⟩ := a_closed0 k
-  exact ⟨x0, x1, x2, x3, x4, x5, x6⟩
-
-def controlsK : PLift ((List.range 50).map b = [1, 4, 8, 14, 16, 22, 26, 30, 34, 38, 44, 46, 52, 56, 60, 64, 68, 74, 76, 82, 86, 90, 94, 98, 104, 106, 112, 116, 120, 124, 128, 134, 136, 142, 146, 150, 154, 158, 164, 166, 172, 176, 180, 184, 188, 194, 196, 202, 206, 210]) :=
-  ⟨by decide +kernel⟩
-
-/-- Controls: the entry's data a(0..49). -/
-theorem controls : (List.range 50).map a =
-    [1, 4, 8, 14, 16, 22, 26, 30, 34, 38, 44, 46, 52, 56, 60, 64, 68, 74, 76, 82, 86, 90, 94, 98, 104, 106, 112, 116, 120, 124, 128, 134, 136, 142, 146, 150, 154, 158, 164, 166, 172, 176, 180, 184, 188, 194, 196, 202, 206, 210] := by
-  rw [show a = b from funext a_eq_b]
-  exact controlsK.down
-
-/-! The steps satisfy the recurrence, on one period of the residues (negative terms moved across). -/
-
 def drec_baseK : PLift (∀ t : ℕ, t < 7 → dv (t + 8) + dv (t + 0) = dv (t + 7) + dv (t + 1)) :=
   ⟨by decide +kernel⟩
 
@@ -2059,36 +1956,11 @@ end Count
 
 open PowerSeries in
 /-- The generating function. -/
-theorem gf : PowerSeries.mk (fun n => (a n : ℚ)) * (X ^ 8 - X ^ 7 - X + 1) =
-      X ^ 8 + 3 * X ^ 7 + 4 * X ^ 6 + 6 * X ^ 5 + 2 * X ^ 4 + 6 * X ^ 3 + 4 * X ^ 2 + 3 * X + 1 := Count.gf
-
-/-- The recurrence. -/
-theorem recur : ∀ n : ℕ, 8 < n → (a n : ℤ) = a (n - 1) + a (n - 7) - a (n - 8) := Count.recur
-
-/-- Controls: the entry's data a(0..49). -/
-theorem controls : (List.range 50).map a =
-    [1, 4, 8, 14, 16, 22, 26, 30, 34, 38, 44, 46, 52, 56, 60, 64, 68, 74, 76, 82, 86, 90, 94, 98, 104, 106, 112, 116, 120, 124, 128, 134, 136, 142, 146, 150, 154, 158, 164, 166, 172, 176, 180, 184, 188, 194, 196, 202, 206, 210] := Count.controls
-
-/-- The step a(n + 7) = a(n) + 30 for n ≥ 1. -/
-theorem a_step (n : ℕ) (hn : 1 ≤ n) : a (n + 7) = a n + 30 := Count.a_step n hn
-
-/-- The closed form per residue of n mod 7, for n ≥ 1. -/
-theorem a_closed (k : ℕ) :
-    a (7 * k + 1) = 30 * k + 4 ∧
-    a (7 * k + 2) = 30 * k + 8 ∧
-    a (7 * k + 3) = 30 * k + 14 ∧
-    a (7 * k + 4) = 30 * k + 16 ∧
-    a (7 * k + 5) = 30 * k + 22 ∧
-    a (7 * k + 6) = 30 * k + 26 ∧
-    a (7 * k + 7) = 30 * k + 30 := Count.a_closed k
-
-open PowerSeries in
-/-- main of the statement, word for word. -/
 theorem conjecture :
     PowerSeries.mk (fun n => (a n : ℚ)) * (X ^ 8 - X ^ 7 - X + 1) =
       X ^ 8 + 3 * X ^ 7 + 4 * X ^ 6 + 6 * X ^ 5 + 2 * X ^ 4 + 6 * X ^ 3 + 4 * X ^ 2 + 3 * X + 1 ∧
     ∀ n : ℕ, 8 < n → (a n : ℤ) = a (n - 1) + a (n - 7) - a (n - 8) :=
-  ⟨gf, recur⟩
+  ⟨Count.gf, Count.recur⟩
 
 end OMA.S_oeis_a312289
 

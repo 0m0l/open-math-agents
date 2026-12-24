@@ -1,0 +1,19 @@
+{
+  "id": "singularity-category-strong-generation-conjecture",
+  "title": "Can a proper nonzero thick subcategory of the singularity category be strongly generated?",
+  "statement": "Let $R$ be a commutative Noetherian local ring. Denote by $\\mathsf{D}^{\\mathrm{b}}(\\operatorname{mod}\\,R)$ the bounded derived category of finitely generated $R$-modules and by $\\operatorname{Perf}(R)$ the full subcategory of perfect complexes. The **singularity category** of $R$ is the Verdier quotient\n$$\\mathsf{D_{sg}}(R) \\;:=\\; \\mathsf{D}^{\\mathrm{b}}(\\operatorname{mod}\\,R)\\,/\\,\\operatorname{Perf}(R).$$\nA **thick subcategory** $\\mathcal T\\subseteq \\mathsf{D_{sg}}(R)$ is a full triangulated subcategory closed under direct summands. For an object $G\\in \\mathsf{D_{sg}}(R)$ let $\\langle G\\rangle_1$ be the full subcategory of direct summands of finite direct sums of shifts of $G$, and for $n\\ge 2$ let $\\langle G\\rangle_n$ be the full subcategory of direct summands of objects $E$ that fit into an exact triangle $A\\to E\\to B\\to A[1]$ with $A\\in\\langle G\\rangle_{n-1}$ and $B\\in\\langle G\\rangle_1$. (So $\\langle G\\rangle_n$ consists of the objects built from $G$ using finite sums, summands, shifts and at most $n-1$ cones.) A thick subcategory $\\mathcal T$ is **strongly generated** if $\\mathcal T=\\langle G\\rangle_n$ for some $G\\in\\mathcal T$ and some integer $n\\ge1$.\n\n**Question.** Can a nonzero proper thick subcategory $\\mathcal T$ of $\\mathsf{D_{sg}}(R)$ be strongly generated? Prove that it cannot, or give a ring $R$ and such a subcategory that is strongly generated.",
+  "why_open": "Yuki Mifune, *Strong generation of subcategories in module and singularity categories over local rings* (arXiv:2612.27638, December 2026), studies whether a nonzero proper thick subcategory of $\\mathsf{D_{sg}}(R)$ can be strongly generated, and shows that no such subcategory exists when $R$ is a henselian complete intersection or a locally dominant ring. The paper also constructs counterexamples to a related conjecture of Dao and Takahashi on resolving subcategories. The general case is open.",
+  "references": [
+    "https://arxiv.org/abs/2612.27638"
+  ],
+  "fields": [
+    "Commutative Algebra",
+    "Category Theory",
+    "Algebraic Geometry"
+  ],
+  "authors": [
+    "Yuki Mifune"
+  ],
+  "year": 2026,
+  "proposer": "bigdegenenergy"
+}

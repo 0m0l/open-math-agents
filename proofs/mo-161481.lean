@@ -47,7 +47,7 @@ private lemma arg_lt_arg_of_pos {D₁ N₁ D₂ N₂ : ℝ}
     nlinarith
   nlinarith [mul_nonneg hN₁.le hs2.le, mul_nonneg hN₂.le hs1.le]
 
-private lemma solidAngle_eval {v : Fin 4 → P3} {i : Fin 4} {a b c : P3}
+private lemma sae {v : Fin 4 → P3} {i : Fin 4} {a b c : P3}
     (ha : v (i.succAbove 0) - v i = a)
     (hb : v (i.succAbove 1) - v i = b)
     (hc : v (i.succAbove 2) - v i = c) :
@@ -76,7 +76,7 @@ private lemma quarterOct_solidAngle_0 :
     ext r; fin_cases r <;> simp [quarterOct] <;> norm_num
   have hc : quarterOct ((0 : Fin 4).succAbove 2) - quarterOct 0 = ![0, 1, -1] := by
     ext r; fin_cases r <;> simp [quarterOct] <;> norm_num
-  rw [solidAngle_eval ha hb hc]
+  rw [sae ha hb hc]
   have hlen_a : len ![0, 0, -2] = 2 := by
     unfold len; rw [dot_vec]; norm_num
   have hlen_b : len ![1, 0, -1] = Real.sqrt 2 := by
@@ -117,7 +117,7 @@ private lemma refV_solidAngle (i : Fin 4) :
     have hc : refV ((0 : Fin 4).succAbove 2) - refV 0 = ![1, 1, -1] := by
       have : (0 : Fin 4).succAbove 2 = 3 := by decide
       rw [this]; ext r; fin_cases r <;> simp [refV]
-    rw [solidAngle_eval ha hb hc]
+    rw [sae ha hb hc]
     simp only [len, dot_vec, triple_vec]
     norm_num
     congr 1
@@ -134,7 +134,7 @@ private lemma refV_solidAngle (i : Fin 4) :
     have hc : refV ((1 : Fin 4).succAbove 2) - refV 1 = ![-1, 1, -1] := by
       have : (1 : Fin 4).succAbove 2 = 3 := by decide
       rw [this]; ext r; fin_cases r <;> simp [refV] <;> norm_num
-    rw [solidAngle_eval ha hb hc]
+    rw [sae ha hb hc]
     simp only [len, dot_vec, triple_vec]
     norm_num
     congr 1
@@ -151,7 +151,7 @@ private lemma refV_solidAngle (i : Fin 4) :
     have hc : refV ((2 : Fin 4).succAbove 2) - refV 2 = ![0, 0, -2] := by
       have : (2 : Fin 4).succAbove 2 = 3 := by decide
       rw [this]; ext r; fin_cases r <;> simp [refV] <;> norm_num
-    rw [solidAngle_eval ha hb hc]
+    rw [sae ha hb hc]
     simp only [len, dot_vec, triple_vec]
     norm_num
     congr 1; ring
@@ -165,7 +165,7 @@ private lemma refV_solidAngle (i : Fin 4) :
     have hc : refV ((3 : Fin 4).succAbove 2) - refV 3 = ![0, 0, 2] := by
       have : (3 : Fin 4).succAbove 2 = 2 := by decide
       rw [this]; ext r; fin_cases r <;> simp [refV] <;> norm_num
-    rw [solidAngle_eval ha hb hc]
+    rw [sae ha hb hc]
     simp only [len, dot_vec, triple_vec]
     norm_num
     congr 1; ring
@@ -195,7 +195,7 @@ private structure BccIdx where
   s : Bool
   deriving DecidableEq
 
-private def bccOrigin (idx : BccIdx) : P3
+private def bo (idx : BccIdx) : P3
   | 0 => (2 * idx.a : ℝ)
   | 1 => (2 * idx.b : ℝ)
   | 2 => (2 * idx.c : ℝ)
@@ -205,45 +205,45 @@ private def sgn (s : Bool) : ℝ := if s then 1 else -1
 private lemma sgn_mul_self (s : Bool) : sgn s * sgn s = 1 := by cases s <;> simp [sgn]
 private lemma sgn_abs (s : Bool) : |sgn s| = 1 := by cases s <;> simp [sgn]
 
-private def applyRot (π : Equiv.Perm (Fin 3)) (s : Bool) (x : P3) : P3 :=
+private def ar (π : Equiv.Perm (Fin 3)) (s : Bool) (x : P3) : P3 :=
   fun r => (if π r = 1 then sgn s else 1) * x (π r)
 
-private def applyRotInv (π : Equiv.Perm (Fin 3)) (s : Bool) (y : P3) : P3 :=
+private def ai (π : Equiv.Perm (Fin 3)) (s : Bool) (y : P3) : P3 :=
   fun r => (if r = 1 then sgn s else 1) * y (π.symm r)
 
 private lemma applyRot_leftInv (π : Equiv.Perm (Fin 3)) (s : Bool) (x : P3) :
-    applyRotInv π s (applyRot π s x) = x := by
+    ai π s (ar π s x) = x := by
   ext r
-  dsimp [applyRotInv, applyRot]
+  dsimp [ai, ar]
   simp only [Equiv.apply_symm_apply]
   split_ifs
   · rw [← mul_assoc, sgn_mul_self, one_mul]
   · simp
 
 private lemma applyRot_rightInv (π : Equiv.Perm (Fin 3)) (s : Bool) (y : P3) :
-    applyRot π s (applyRotInv π s y) = y := by
+    ar π s (ai π s y) = y := by
   ext r
-  dsimp [applyRotInv, applyRot]
+  dsimp [ai, ar]
   simp only [Equiv.symm_apply_apply]
   split_ifs
   · rw [← mul_assoc, sgn_mul_self, one_mul]
   · simp
 
 private lemma applyRot_add (π : Equiv.Perm (Fin 3)) (s : Bool) (x y : P3) :
-    applyRot π s (x + y) = applyRot π s x + applyRot π s y := by
-  ext r; dsimp [applyRot]; ring
+    ar π s (x + y) = ar π s x + ar π s y := by
+  ext r; dsimp [ar]; ring
 
 private lemma applyRot_sub (π : Equiv.Perm (Fin 3)) (s : Bool) (x y : P3) :
-    applyRot π s (x - y) = applyRot π s x - applyRot π s y := by
-  ext r; dsimp [applyRot]; ring
+    ar π s (x - y) = ar π s x - ar π s y := by
+  ext r; dsimp [ar]; ring
 
 private lemma applyRot_smul (π : Equiv.Perm (Fin 3)) (s : Bool) (c : ℝ) (x : P3) :
-    applyRot π s (c • x) = c • applyRot π s x := by
-  ext r; dsimp [applyRot]; ring
+    ar π s (c • x) = c • ar π s x := by
+  ext r; dsimp [ar]; ring
 
 private lemma dot_applyRot (π : Equiv.Perm (Fin 3)) (s : Bool) (x y : P3) :
-    dot (applyRot π s x) (applyRot π s y) = dot x y := by
-  unfold dot applyRot
+    dot (ar π s x) (ar π s y) = dot x y := by
+  unfold dot ar
   have hterm : ∀ r : Fin 3,
       ((if π r = 1 then sgn s else 1) * x (π r)) *
         ((if π r = 1 then sgn s else 1) * y (π r)) = x (π r) * y (π r) := by
@@ -257,20 +257,20 @@ private lemma dot_applyRot (π : Equiv.Perm (Fin 3)) (s : Bool) (x y : P3) :
   exact Equiv.sum_comp π (fun r => x r * y r)
 
 private lemma len_applyRot (π : Equiv.Perm (Fin 3)) (s : Bool) (x : P3) :
-    len (applyRot π s x) = len x := by
+    len (ar π s x) = len x := by
   unfold len
   rw [dot_applyRot]
 
 private lemma abs_triple_applyRot (π : Equiv.Perm (Fin 3)) (s : Bool) (a b c : P3) :
-    |triple (applyRot π s a) (applyRot π s b) (applyRot π s c)| = |triple a b c| := by
+    |triple (ar π s a) (ar π s b) (ar π s c)| = |triple a b c| := by
   let M : Matrix (Fin 3) (Fin 3) ℝ := Matrix.of ![a, b, c]
   let Q : Matrix (Fin 3) (Fin 3) ℝ :=
     Matrix.of fun i j => if π j = i then (if i = 1 then sgn s else 1) else 0
-  have hmul : Matrix.of ![applyRot π s a, applyRot π s b, applyRot π s c] = M * Q := by
+  have hmul : Matrix.of ![ar π s a, ar π s b, ar π s c] = M * Q := by
     ext i j
     simp only [Matrix.mul_apply, Matrix.of_apply, Q, M]
     rw [Finset.sum_eq_single (π j)]
-    · fin_cases i <;> simp [applyRot, mul_comm]
+    · fin_cases i <;> simp [ar, mul_comm]
     · intro k _ hk
       rw [if_neg hk.symm, mul_zero]
     · intro hmem; exact (hmem (Finset.mem_univ _)).elim
@@ -302,16 +302,16 @@ private lemma abs_triple_applyRot (π : Equiv.Perm (Fin 3)) (s : Bool) (a b c : 
   unfold triple
   rw [hmul, Matrix.det_mul, abs_mul, hdetQ, mul_one]
 
-private def bccVerts (idx : BccIdx) (k : Fin 4) : P3 :=
-  bccOrigin idx + applyRot idx.π idx.s (refV k)
+private def bv (idx : BccIdx) (k : Fin 4) : P3 :=
+  bo idx + ar idx.π idx.s (refV k)
 
 private lemma bccVerts_solidAngle (idx : BccIdx) (i : Fin 4) :
-    solidAngle (bccVerts idx) i = solidAngle refV i := by
+    solidAngle (bv idx) i = solidAngle refV i := by
   unfold solidAngle
-  have hsub : ∀ j : Fin 4, bccVerts idx j - bccVerts idx i =
-      applyRot idx.π idx.s (refV j - refV i) := by
+  have hsub : ∀ j : Fin 4, bv idx j - bv idx i =
+      ar idx.π idx.s (refV j - refV i) := by
     intro j
-    dsimp [bccVerts]
+    dsimp [bv]
     rw [add_sub_add_left_eq_sub, applyRot_sub]
   simp only [hsub, len_applyRot, dot_applyRot, abs_triple_applyRot]
 
@@ -348,34 +348,34 @@ private lemma refV_indep : AffineIndependent ℝ refV := by
   · exact hg1
   · exact hg2
 
-private lemma bccVerts_indep (idx : BccIdx) : AffineIndependent ℝ (bccVerts idx) := by
-  rw [affineIndependent_iff_linearIndependent_vsub ℝ (bccVerts idx) (0 : Fin 4)]
+private lemma bccVerts_indep (idx : BccIdx) : AffineIndependent ℝ (bv idx) := by
+  rw [affineIndependent_iff_linearIndependent_vsub ℝ (bv idx) (0 : Fin 4)]
   have hlin := (affineIndependent_iff_linearIndependent_vsub ℝ refV (0 : Fin 4)).mp refV_indep
   rw [Fintype.linearIndependent_iff] at hlin ⊢
   intro g hg
-  change ∑ j : {x : Fin 4 // x ≠ 0}, g j • (bccVerts idx j.1 - bccVerts idx 0) = 0 at hg
+  change ∑ j : {x : Fin 4 // x ≠ 0}, g j • (bv idx j.1 - bv idx 0) = 0 at hg
   apply hlin g
   change ∑ j : {x : Fin 4 // x ≠ 0}, g j • (refV j.1 - refV 0) = 0
   have hsum : ∀ (S : Finset {x : Fin 4 // x ≠ 0}),
-      applyRot idx.π idx.s (∑ j ∈ S, g j • (refV j.1 - refV 0)) =
-        ∑ j ∈ S, g j • (bccVerts idx j.1 - bccVerts idx 0) := by
+      ar idx.π idx.s (∑ j ∈ S, g j • (refV j.1 - refV 0)) =
+        ∑ j ∈ S, g j • (bv idx j.1 - bv idx 0) := by
     intro S
     induction S using Finset.cons_induction with
-    | empty => ext r; simp [applyRot]
+    | empty => ext r; simp [ar]
     | cons a s ha ih =>
       rw [Finset.sum_cons, Finset.sum_cons, applyRot_add, ih, applyRot_smul]
       congr 2
-      dsimp [bccVerts]
+      dsimp [bv]
       rw [add_sub_add_left_eq_sub, applyRot_sub]
-  have h0 : applyRot idx.π idx.s (∑ j : {x : Fin 4 // x ≠ 0}, g j • (refV j.1 - refV 0)) = 0 := by
+  have h0 : ar idx.π idx.s (∑ j : {x : Fin 4 // x ≠ 0}, g j • (refV j.1 - refV 0)) = 0 := by
     rw [hsum Finset.univ, hg]
-  have hinv := congrArg (applyRotInv idx.π idx.s) h0
+  have hinv := congrArg (ai idx.π idx.s) h0
   rw [applyRot_leftInv] at hinv
   rw [hinv]
-  ext r; simp [applyRotInv]
+  ext r; simp [ai]
 
 private def bccTetra (idx : BccIdx) : Tetra :=
-  ⟨bccVerts idx, bccVerts_indep idx⟩
+  ⟨bv idx, bccVerts_indep idx⟩
 
 private def bccTriang : Set Tetra := Set.range bccTetra
 
@@ -406,26 +406,26 @@ private lemma mem_refV_hull {x : P3}
     (fun i _ => Set.mem_range_self i)
 
 private lemma mem_bccTetra_of_ref {idx : BccIdx} {p : P3}
-    (hx : applyRotInv idx.π idx.s (p - bccOrigin idx) ∈ convexHull ℝ (Set.range refV)) :
+    (hx : ai idx.π idx.s (p - bo idx) ∈ convexHull ℝ (Set.range refV)) :
     p ∈ (bccTetra idx).carrier := by
   unfold Tetra.carrier bccTetra
   let L : P3 →ₗ[ℝ] P3 :=
-    { toFun := applyRot idx.π idx.s
+    { toFun := ar idx.π idx.s
       map_add' := applyRot_add idx.π idx.s
       map_smul' := fun c v => applyRot_smul idx.π idx.s c v }
   let f : P3 →ᵃ[ℝ] P3 :=
-    { toFun := fun v => bccOrigin idx + applyRot idx.π idx.s v
+    { toFun := fun v => bo idx + ar idx.π idx.s v
       linear := L
       map_vadd' := fun v w => by
-        show bccOrigin idx + applyRot idx.π idx.s (w + v) =
-          applyRot idx.π idx.s w + (bccOrigin idx + applyRot idx.π idx.s v)
+        show bo idx + ar idx.π idx.s (w + v) =
+          ar idx.π idx.s w + (bo idx + ar idx.π idx.s v)
         rw [applyRot_add]; abel }
-  have hp : p = f (applyRotInv idx.π idx.s (p - bccOrigin idx)) := by
-    show p = bccOrigin idx + applyRot idx.π idx.s (applyRotInv idx.π idx.s (p - bccOrigin idx))
+  have hp : p = f (ai idx.π idx.s (p - bo idx)) := by
+    show p = bo idx + ar idx.π idx.s (ai idx.π idx.s (p - bo idx))
     rw [applyRot_rightInv, add_sub_cancel]
   rw [hp]
-  have himg : Set.range (bccVerts idx) = f '' Set.range refV := by
-    ext y; simp [bccVerts, f]
+  have himg : Set.range (bv idx) = f '' Set.range refV := by
+    ext y; simp [bv, f]
   rw [himg, ← AffineMap.image_convexHull]
   exact Set.mem_image_of_mem f hx
 
@@ -505,20 +505,20 @@ private lemma bcc_covering : (⋃ t ∈ bccTriang, t.carrier) = Set.univ := by
     · rw [decide_eq_false h, if_neg (by decide), abs_of_neg (lt_of_not_ge h)]; ring
   by_cases hpos0 : 0 ≤ q (π.symm 0)
   · let idx : BccIdx := ⟨a0, b0, c0, π, s⟩
-    have hm0eq : bccOrigin idx = m0 := by
+    have hm0eq : bo idx = m0 := by
       ext r; fin_cases r <;> rfl
     refine ⟨bccTetra idx, ⟨idx, rfl⟩, mem_bccTetra_of_ref ?_⟩
     rw [hm0eq]
     apply mem_refV_hull
-    · dsimp [applyRotInv]
+    · dsimp [ai]
       simp only [if_neg (by decide : (2 : Fin 3) ≠ 1), one_mul, if_pos rfl]
       change |q (π.symm 2)| ≤ sgn s * q (π.symm 1)
       rw [hs_abs]; exact hle21
-    · dsimp [applyRotInv]
+    · dsimp [ai]
       simp only [if_neg (by decide : (0 : Fin 3) ≠ 1), one_mul, if_pos rfl]
       change sgn s * q (π.symm 1) ≤ q (π.symm 0)
       rw [hs_abs, ← abs_of_nonneg hpos0]; exact hle10
-    · dsimp [applyRotInv]
+    · dsimp [ai]
       simp only [if_neg (by decide : (0 : Fin 3) ≠ 1), one_mul, if_pos rfl]
       change q (π.symm 0) + sgn s * q (π.symm 1) ≤ 2
       rw [hs_abs]
@@ -530,7 +530,7 @@ private lemma bcc_covering : (⋃ t ∈ bccTriang, t.carrier) = Set.univ := by
     let b1 : ℤ := if π.symm 0 = 1 then b0 - 1 else b0
     let c1 : ℤ := if π.symm 0 = 2 then c0 - 1 else c0
     let idx : BccIdx := ⟨a1, b1, c1, π, s⟩
-    have hdiff : ∀ r : Fin 3, (p - bccOrigin idx) r = q r + (if r = π.symm 0 then 2 else 0) := by
+    have hdiff : ∀ r : Fin 3, (p - bo idx) r = q r + (if r = π.symm 0 then 2 else 0) := by
       intro r
       fin_cases r
       · change p 0 - (2 * a1 : ℝ) = (p 0 - (2 * a0 : ℝ)) + (if (0 : Fin 3) = π.symm 0 then 2 else 0)
@@ -553,16 +553,16 @@ private lemma bcc_covering : (⋃ t ∈ bccTriang, t.carrier) = Set.univ := by
     have hq0_abs : |q (π.symm 0)| = -q (π.symm 0) := abs_of_neg hq0_neg
     have hne10 : π.symm 1 ≠ π.symm 0 := fun h => absurd (π.symm.injective h) (by decide)
     have hne20 : π.symm 2 ≠ π.symm 0 := fun h => absurd (π.symm.injective h) (by decide)
-    have hv0 : applyRotInv π s (p - bccOrigin idx) 0 = q (π.symm 0) + 2 := by
-      change (if (0 : Fin 3) = 1 then sgn s else 1) * (p - bccOrigin idx) (π.symm 0) = _
+    have hv0 : ai π s (p - bo idx) 0 = q (π.symm 0) + 2 := by
+      change (if (0 : Fin 3) = 1 then sgn s else 1) * (p - bo idx) (π.symm 0) = _
       simp only [if_neg (by decide : (0 : Fin 3) ≠ 1), one_mul]
       rw [hdiff (π.symm 0), if_pos rfl]
-    have hv1 : applyRotInv π s (p - bccOrigin idx) 1 = |q (π.symm 1)| := by
-      change (if (1 : Fin 3) = 1 then sgn s else 1) * (p - bccOrigin idx) (π.symm 1) = _
+    have hv1 : ai π s (p - bo idx) 1 = |q (π.symm 1)| := by
+      change (if (1 : Fin 3) = 1 then sgn s else 1) * (p - bo idx) (π.symm 1) = _
       simp only [ite_true]
       rw [hdiff (π.symm 1), if_neg hne10, add_zero, hs_abs]
-    have hv2 : applyRotInv π s (p - bccOrigin idx) 2 = q (π.symm 2) := by
-      change (if (2 : Fin 3) = 1 then sgn s else 1) * (p - bccOrigin idx) (π.symm 2) = _
+    have hv2 : ai π s (p - bo idx) 2 = q (π.symm 2) := by
+      change (if (2 : Fin 3) = 1 then sgn s else 1) * (p - bo idx) (π.symm 2) = _
       simp only [if_neg (by decide : (2 : Fin 3) ≠ 1), one_mul]
       rw [hdiff (π.symm 2), if_neg hne20, add_zero]
     apply mem_refV_hull
@@ -582,7 +582,7 @@ private def IsBccPoint (w : P3) : Prop :=
     ((Even x ∧ Even y ∧ Even z) ∨ (Odd x ∧ Odd y ∧ Odd z))
 
 private lemma isBccPoint_of_applyRot {idx : BccIdx} {v : P3} (hv : IsBccPoint v) :
-    IsBccPoint (bccOrigin idx + applyRot idx.π idx.s v) := by
+    IsBccPoint (bo idx + ar idx.π idx.s v) := by
   obtain ⟨x, y, z, hx, hy, hz, hpar⟩ := hv
   let f : Fin 3 → ℤ
     | 0 => x
@@ -597,15 +597,15 @@ private lemma isBccPoint_of_applyRot {idx : BccIdx} {v : P3} (hv : IsBccPoint v)
     | 0 => 2 * idx.a
     | 1 => 2 * idx.b
     | 2 => 2 * idx.c
-  have horig : ∀ r : Fin 3, bccOrigin idx r = (orig r : ℝ) := by
-    intro r; fin_cases r <;> simp [bccOrigin, orig]
+  have horig : ∀ r : Fin 3, bo idx r = (orig r : ℝ) := by
+    intro r; fin_cases r <;> simp [bo, orig]
   let sg : ℤ := if idx.s then 1 else -1
   have hsg : (sg : ℝ) = sgn idx.s := by
     rcases Bool.eq_false_or_eq_true idx.s with hs | hs <;> simp [sg, sgn, hs]
   let g : Fin 3 → ℤ := fun r => orig r + (if idx.π r = 1 then sg else 1) * f (idx.π r)
-  have hg : ∀ r : Fin 3, (bccOrigin idx + applyRot idx.π idx.s v) r = (g r : ℝ) := by
+  have hg : ∀ r : Fin 3, (bo idx + ar idx.π idx.s v) r = (g r : ℝ) := by
     intro r
-    simp only [Pi.add_apply, horig, applyRot, hf, ← hsg, g]
+    simp only [Pi.add_apply, horig, ar, hf, ← hsg, g]
     split_ifs <;> push_cast <;> ring
   refine ⟨g 0, g 1, g 2, hg 0, hg 1, hg 2, ?_⟩
   have horig_ev : ∀ r : Fin 3, Even (orig r) := by
@@ -630,8 +630,8 @@ private lemma isBccPoint_of_applyRot {idx : BccIdx} {v : P3} (hv : IsBccPoint v)
       exact (horig_ev r).add_odd h2
     exact ⟨hgo 0, hgo 1, hgo 2⟩
 
-private lemma bccVerts_isBccPoint (idx : BccIdx) (k : Fin 4) :
-    IsBccPoint (bccVerts idx k) := by
+private lemma bvp (idx : BccIdx) (k : Fin 4) :
+    IsBccPoint (bv idx k) := by
   apply isBccPoint_of_applyRot
   fin_cases k
   · exact ⟨0, 0, 0, by simp [refV], by simp [refV], by simp [refV], Or.inl ⟨by decide, by decide, by decide⟩⟩
@@ -640,24 +640,24 @@ private lemma bccVerts_isBccPoint (idx : BccIdx) (k : Fin 4) :
   · exact ⟨1, 1, -1, by simp [refV], by simp [refV], by simp [refV], Or.inr ⟨by decide, by decide, by decide⟩⟩
 
 private lemma isBccPoint_applyRotInv {idx : BccIdx} {w : P3} (hw : IsBccPoint w) :
-    IsBccPoint (applyRotInv idx.π idx.s (w - bccOrigin idx)) := by
+    IsBccPoint (ai idx.π idx.s (w - bo idx)) := by
   obtain ⟨x, y, z, hx, hy, hz, hpar⟩ := hw
   let d : Fin 3 → ℤ
     | 0 => x - 2 * idx.a
     | 1 => y - 2 * idx.b
     | 2 => z - 2 * idx.c
-  have hd : ∀ r : Fin 3, (w - bccOrigin idx) r = (d r : ℝ) := by
+  have hd : ∀ r : Fin 3, (w - bo idx) r = (d r : ℝ) := by
     intro r; fin_cases r
-    · simp [d, bccOrigin, hx]
-    · simp [d, bccOrigin, hy]
-    · simp [d, bccOrigin, hz]
+    · simp [d, bo, hx]
+    · simp [d, bo, hy]
+    · simp [d, bo, hz]
   let sg : ℤ := if idx.s then 1 else -1
   have hsg : (sg : ℝ) = sgn idx.s := by
     rcases Bool.eq_false_or_eq_true idx.s with hs | hs <;> simp [sg, sgn, hs]
   let g : Fin 3 → ℤ := fun r => (if r = 1 then sg else 1) * d (idx.π.symm r)
-  have hg : ∀ r : Fin 3, applyRotInv idx.π idx.s (w - bccOrigin idx) r = (g r : ℝ) := by
+  have hg : ∀ r : Fin 3, ai idx.π idx.s (w - bo idx) r = (g r : ℝ) := by
     intro r
-    simp only [applyRotInv, hd, ← hsg, g]
+    simp only [ai, hd, ← hsg, g]
     split_ifs <;> push_cast <;> ring
   refine ⟨g 0, g 1, g 2, hg 0, hg 1, hg 2, ?_⟩
   have hpar_d : (∀ r : Fin 3, Even (d r)) ∨ (∀ r : Fin 3, Odd (d r)) := by
@@ -685,7 +685,7 @@ private lemma isBccPoint_applyRotInv {idx : BccIdx} {w : P3} (hw : IsBccPoint w)
       · rw [one_mul]; exact hodd (idx.π.symm r)
     exact ⟨hgo 0, hgo 1, hgo 2⟩
 
-private noncomputable def refCenter : P3
+private noncomputable def rc : P3
   | 0 => 1
   | 1 => (1 : ℝ) / 2
   | 2 => 0
@@ -694,14 +694,14 @@ private lemma int_sq_ge_one {t : ℤ} (ht : t ≠ 0) : 1 ≤ t ^ 2 := by
   rcases lt_or_gt_of_ne ht with h | h <;> nlinarith
 
 private lemma ref_empty_sphere {w : P3} (hw : IsBccPoint w) :
-    (5 : ℝ) / 4 ≤ dot (w - refCenter) (w - refCenter) ∧
-      (dot (w - refCenter) (w - refCenter) = 5 / 4 ↔ w ∈ Set.range refV) := by
+    (5 : ℝ) / 4 ≤ dot (w - rc) (w - rc) ∧
+      (dot (w - rc) (w - rc) = 5 / 4 ↔ w ∈ Set.range refV) := by
   obtain ⟨x, y, z, hx, hy, hz, hpar⟩ := hw
-  have hval : 4 * dot (w - refCenter) (w - refCenter) =
+  have hval : 4 * dot (w - rc) (w - rc) =
       ((4 * (x - 1) ^ 2 + (2 * y - 1) ^ 2 + 4 * z ^ 2 : ℤ) : ℝ) := by
     unfold dot
     rw [Fin.sum_univ_three]
-    simp only [Pi.sub_apply, hx, hy, hz, refCenter]
+    simp only [Pi.sub_apply, hx, hy, hz, rc]
     push_cast
     ring
   have hint : 5 ≤ 4 * (x - 1) ^ 2 + (2 * y - 1) ^ 2 + 4 * z ^ 2 ∧
@@ -788,67 +788,67 @@ private lemma ref_empty_sphere {w : P3} (hw : IsBccPoint w) :
       fin_cases k <;> {
         unfold dot
         rw [Fin.sum_univ_three]
-        simp [refCenter, refV]
+        simp [rc, refV]
         norm_num
       }
 
-private noncomputable def bccCenter (idx : BccIdx) : P3 :=
-  bccOrigin idx + applyRot idx.π idx.s refCenter
+private noncomputable def bc (idx : BccIdx) : P3 :=
+  bo idx + ar idx.π idx.s rc
 
-private lemma bcc_empty_sphere (idx : BccIdx) {w : P3} (hw : IsBccPoint w) :
-    (5 : ℝ) / 4 ≤ dot (w - bccCenter idx) (w - bccCenter idx) ∧
-      (dot (w - bccCenter idx) (w - bccCenter idx) = 5 / 4 ↔ w ∈ Set.range (bccVerts idx)) := by
-  let u := applyRotInv idx.π idx.s (w - bccOrigin idx)
+private lemma bes (idx : BccIdx) {w : P3} (hw : IsBccPoint w) :
+    (5 : ℝ) / 4 ≤ dot (w - bc idx) (w - bc idx) ∧
+      (dot (w - bc idx) (w - bc idx) = 5 / 4 ↔ w ∈ Set.range (bv idx)) := by
+  let u := ai idx.π idx.s (w - bo idx)
   have hu_bcc : IsBccPoint u := isBccPoint_applyRotInv hw
-  have hsub : w - bccCenter idx = applyRot idx.π idx.s (u - refCenter) := by
-    dsimp [bccCenter, u]
+  have hsub : w - bc idx = ar idx.π idx.s (u - rc) := by
+    dsimp [bc, u]
     rw [applyRot_sub, applyRot_rightInv]
     abel
   rw [hsub, dot_applyRot]
-  have hmem : u ∈ Set.range refV ↔ w ∈ Set.range (bccVerts idx) := by
+  have hmem : u ∈ Set.range refV ↔ w ∈ Set.range (bv idx) := by
     constructor
     · rintro ⟨k, hk⟩
       refine ⟨k, ?_⟩
-      dsimp [bccVerts]
+      dsimp [bv]
       rw [hk]
       dsimp [u]
       rw [applyRot_rightInv, add_sub_cancel]
     · rintro ⟨k, rfl⟩
       refine ⟨k, ?_⟩
-      dsimp [u, bccVerts]
+      dsimp [u, bv]
       rw [add_sub_cancel_left, applyRot_leftInv]
   rw [← hmem]
   exact ref_empty_sphere hu_bcc
 
-private noncomputable def liftAff (idx : BccIdx) (p : P3) : ℝ :=
-  2 * dot p (bccCenter idx) - dot (bccCenter idx) (bccCenter idx) + 5 / 4
+private noncomputable def la (idx : BccIdx) (p : P3) : ℝ :=
+  2 * dot p (bc idx) - dot (bc idx) (bc idx) + 5 / 4
 
-private lemma liftAff_def (idx : BccIdx) (w : P3) :
-    dot w w - liftAff idx w = dot (w - bccCenter idx) (w - bccCenter idx) - 5 / 4 := by
-  unfold liftAff dot
+private lemma lad (idx : BccIdx) (w : P3) :
+    dot w w - la idx w = dot (w - bc idx) (w - bc idx) - 5 / 4 := by
+  unfold la dot
   simp only [Fin.sum_univ_three, Pi.sub_apply]
   ring
 
-private lemma liftAff_sum (idx : BccIdx) {ι : Type*} (S : Finset ι) (w : ι → ℝ) (v : ι → P3)
+private lemma las (idx : BccIdx) {ι : Type*} (S : Finset ι) (w : ι → ℝ) (v : ι → P3)
     (hsum : ∑ i ∈ S, w i = 1) :
-    liftAff idx (∑ i ∈ S, w i • v i) = ∑ i ∈ S, w i * liftAff idx (v i) := by
-  unfold liftAff dot
+    la idx (∑ i ∈ S, w i • v i) = ∑ i ∈ S, w i * la idx (v i) := by
+  unfold la dot
   simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Fin.sum_univ_three]
-  have h0 : ∑ i ∈ S, w i * (v i 0 * bccCenter idx 0) =
-      (∑ i ∈ S, w i * v i 0) * bccCenter idx 0 := by
+  have h0 : ∑ i ∈ S, w i * (v i 0 * bc idx 0) =
+      (∑ i ∈ S, w i * v i 0) * bc idx 0 := by
     rw [Finset.sum_mul]; refine Finset.sum_congr rfl fun i _ => by ring
-  have h1 : ∑ i ∈ S, w i * (v i 1 * bccCenter idx 1) =
-      (∑ i ∈ S, w i * v i 1) * bccCenter idx 1 := by
+  have h1 : ∑ i ∈ S, w i * (v i 1 * bc idx 1) =
+      (∑ i ∈ S, w i * v i 1) * bc idx 1 := by
     rw [Finset.sum_mul]; refine Finset.sum_congr rfl fun i _ => by ring
-  have h2 : ∑ i ∈ S, w i * (v i 2 * bccCenter idx 2) =
-      (∑ i ∈ S, w i * v i 2) * bccCenter idx 2 := by
+  have h2 : ∑ i ∈ S, w i * (v i 2 * bc idx 2) =
+      (∑ i ∈ S, w i * v i 2) * bc idx 2 := by
     rw [Finset.sum_mul]; refine Finset.sum_congr rfl fun i _ => by ring
-  have hlin : ∑ i ∈ S, w i * (2 * (v i 0 * bccCenter idx 0 + v i 1 * bccCenter idx 1 + v i 2 * bccCenter idx 2) -
-      (bccCenter idx 0 * bccCenter idx 0 + bccCenter idx 1 * bccCenter idx 1 + bccCenter idx 2 * bccCenter idx 2) + 5 / 4) =
-      2 * ((∑ i ∈ S, w i * v i 0) * bccCenter idx 0 + (∑ i ∈ S, w i * v i 1) * bccCenter idx 1 +
-        (∑ i ∈ S, w i * v i 2) * bccCenter idx 2) +
-      (∑ i ∈ S, w i) * (-(bccCenter idx 0 * bccCenter idx 0 + bccCenter idx 1 * bccCenter idx 1 +
-        bccCenter idx 2 * bccCenter idx 2) + 5 / 4) := by
+  have hlin : ∑ i ∈ S, w i * (2 * (v i 0 * bc idx 0 + v i 1 * bc idx 1 + v i 2 * bc idx 2) -
+      (bc idx 0 * bc idx 0 + bc idx 1 * bc idx 1 + bc idx 2 * bc idx 2) + 5 / 4) =
+      2 * ((∑ i ∈ S, w i * v i 0) * bc idx 0 + (∑ i ∈ S, w i * v i 1) * bc idx 1 +
+        (∑ i ∈ S, w i * v i 2) * bc idx 2) +
+      (∑ i ∈ S, w i) * (-(bc idx 0 * bc idx 0 + bc idx 1 * bc idx 1 +
+        bc idx 2 * bc idx 2) + 5 / 4) := by
     rw [← h0, ← h1, ← h2, Finset.sum_mul, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib,
       Finset.mul_sum, ← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun i _ => by ring
@@ -868,44 +868,44 @@ private lemma bcc_face_to_face :
     rw [Finset.affineCombination_eq_weightedVSubOfPoint_vadd_of_sum_eq_one _ _ _ hα1 (0 : P3)] at hpα
     rw [Finset.affineCombination_eq_weightedVSubOfPoint_vadd_of_sum_eq_one _ _ _ hβ1 (0 : P3)] at hpβ
     simp only [Finset.weightedVSubOfPoint_apply, vsub_eq_sub, sub_zero, vadd_eq_add, add_zero] at hpα hpβ
-    have hle12 : liftAff idx₂ p ≤ liftAff idx₁ p := by
-      rw [← hpα, liftAff_sum idx₂ S₁ α _ hα1, liftAff_sum idx₁ S₁ α _ hα1]
+    have hle12 : la idx₂ p ≤ la idx₁ p := by
+      rw [← hpα, las idx₂ S₁ α _ hα1, las idx₁ S₁ α _ hα1]
       refine Finset.sum_le_sum fun i hi => ?_
       apply mul_le_mul_of_nonneg_left _ (hα0 i hi)
-      have h1 := (bcc_empty_sphere idx₁ (bccVerts_isBccPoint idx₁ i)).2.mpr ⟨i, rfl⟩
-      have h2 := (bcc_empty_sphere idx₂ (bccVerts_isBccPoint idx₁ i)).1
-      have hd1 := liftAff_def idx₁ (bccVerts idx₁ i)
-      have hd2 := liftAff_def idx₂ (bccVerts idx₁ i)
+      have h1 := (bes idx₁ (bvp idx₁ i)).2.mpr ⟨i, rfl⟩
+      have h2 := (bes idx₂ (bvp idx₁ i)).1
+      have hd1 := lad idx₁ (bv idx₁ i)
+      have hd2 := lad idx₂ (bv idx₁ i)
       linarith
-    have hle21 : liftAff idx₁ p ≤ liftAff idx₂ p := by
-      rw [← hpβ, liftAff_sum idx₁ S₂ β _ hβ1, liftAff_sum idx₂ S₂ β _ hβ1]
+    have hle21 : la idx₁ p ≤ la idx₂ p := by
+      rw [← hpβ, las idx₁ S₂ β _ hβ1, las idx₂ S₂ β _ hβ1]
       refine Finset.sum_le_sum fun i hi => ?_
       apply mul_le_mul_of_nonneg_left _ (hβ0 i hi)
-      have h1 := (bcc_empty_sphere idx₂ (bccVerts_isBccPoint idx₂ i)).2.mpr ⟨i, rfl⟩
-      have h2 := (bcc_empty_sphere idx₁ (bccVerts_isBccPoint idx₂ i)).1
-      have hd1 := liftAff_def idx₂ (bccVerts idx₂ i)
-      have hd2 := liftAff_def idx₁ (bccVerts idx₂ i)
+      have h1 := (bes idx₂ (bvp idx₂ i)).2.mpr ⟨i, rfl⟩
+      have h2 := (bes idx₁ (bvp idx₂ i)).1
+      have hd1 := lad idx₂ (bv idx₂ i)
+      have hd2 := lad idx₁ (bv idx₂ i)
       linarith
-    have heq_aff : liftAff idx₁ p = liftAff idx₂ p := le_antisymm hle21 hle12
-    have hsum_zero : ∑ i ∈ S₁, α i * (liftAff idx₁ (bccVerts idx₁ i) - liftAff idx₂ (bccVerts idx₁ i)) = 0 := by
-      have h1 : ∑ i ∈ S₁, α i * liftAff idx₁ (bccVerts idx₁ i) = liftAff idx₁ p := by
-        rw [← hpα, liftAff_sum idx₁ S₁ α _ hα1]
-      have h2 : ∑ i ∈ S₁, α i * liftAff idx₂ (bccVerts idx₁ i) = liftAff idx₂ p := by
-        rw [← hpα, liftAff_sum idx₂ S₁ α _ hα1]
-      have h3 : ∑ i ∈ S₁, α i * (liftAff idx₁ (bccVerts idx₁ i) - liftAff idx₂ (bccVerts idx₁ i)) =
-          (∑ i ∈ S₁, α i * liftAff idx₁ (bccVerts idx₁ i)) -
-            ∑ i ∈ S₁, α i * liftAff idx₂ (bccVerts idx₁ i) := by
+    have heq_aff : la idx₁ p = la idx₂ p := le_antisymm hle21 hle12
+    have hsum_zero : ∑ i ∈ S₁, α i * (la idx₁ (bv idx₁ i) - la idx₂ (bv idx₁ i)) = 0 := by
+      have h1 : ∑ i ∈ S₁, α i * la idx₁ (bv idx₁ i) = la idx₁ p := by
+        rw [← hpα, las idx₁ S₁ α _ hα1]
+      have h2 : ∑ i ∈ S₁, α i * la idx₂ (bv idx₁ i) = la idx₂ p := by
+        rw [← hpα, las idx₂ S₁ α _ hα1]
+      have h3 : ∑ i ∈ S₁, α i * (la idx₁ (bv idx₁ i) - la idx₂ (bv idx₁ i)) =
+          (∑ i ∈ S₁, α i * la idx₁ (bv idx₁ i)) -
+            ∑ i ∈ S₁, α i * la idx₂ (bv idx₁ i) := by
         rw [← Finset.sum_sub_distrib]
         refine Finset.sum_congr rfl fun i _ => by ring
       rw [h3, h1, h2, heq_aff, sub_self]
     have hterm_nonneg : ∀ i ∈ S₁,
-        0 ≤ α i * (liftAff idx₁ (bccVerts idx₁ i) - liftAff idx₂ (bccVerts idx₁ i)) := by
+        0 ≤ α i * (la idx₁ (bv idx₁ i) - la idx₂ (bv idx₁ i)) := by
       intro i hi
       apply mul_nonneg (hα0 i hi)
-      have h1 := (bcc_empty_sphere idx₁ (bccVerts_isBccPoint idx₁ i)).2.mpr ⟨i, rfl⟩
-      have h2 := (bcc_empty_sphere idx₂ (bccVerts_isBccPoint idx₁ i)).1
-      have hd1 := liftAff_def idx₁ (bccVerts idx₁ i)
-      have hd2 := liftAff_def idx₂ (bccVerts idx₁ i)
+      have h1 := (bes idx₁ (bvp idx₁ i)).2.mpr ⟨i, rfl⟩
+      have h2 := (bes idx₂ (bvp idx₁ i)).1
+      have hd1 := lad idx₁ (bv idx₁ i)
+      have hd2 := lad idx₂ (bv idx₁ i)
       linarith
     have hzero_each := (Finset.sum_eq_zero_iff_of_nonneg hterm_nonneg).mp hsum_zero
     let S₁' := S₁.filter (fun i => α i ≠ 0)
@@ -916,8 +916,8 @@ private lemma bcc_face_to_face :
       rw [Finset.mem_filter] at hnot
       push Not at hnot
       exact hnot hi
-    have hp_S1' : S₁'.centerMass α (bccVerts idx₁) = p := by
-      rw [Finset.centerMass_eq_of_sum_1 S₁' (bccVerts idx₁) hsum_S1', ← hpα]
+    have hp_S1' : S₁'.centerMass α (bv idx₁) = p := by
+      rw [Finset.centerMass_eq_of_sum_1 S₁' (bv idx₁) hsum_S1', ← hpα]
       refine Finset.sum_subset (Finset.filter_subset _ _) ?_
       intro i hi hnot
       rw [Finset.mem_filter] at hnot
@@ -930,12 +930,12 @@ private lemma bcc_face_to_face :
     rw [Finset.mem_filter] at hi
     refine ⟨⟨i, rfl⟩, ?_⟩
     have hz := hzero_each i hi.1
-    have hdiff0 : liftAff idx₁ (bccVerts idx₁ i) - liftAff idx₂ (bccVerts idx₁ i) = 0 :=
+    have hdiff0 : la idx₁ (bv idx₁ i) - la idx₂ (bv idx₁ i) = 0 :=
       (mul_eq_zero.mp hz).resolve_left hi.2
-    have h1 := (bcc_empty_sphere idx₁ (bccVerts_isBccPoint idx₁ i)).2.mpr ⟨i, rfl⟩
-    have hd1 := liftAff_def idx₁ (bccVerts idx₁ i)
-    have hd2 := liftAff_def idx₂ (bccVerts idx₁ i)
-    exact (bcc_empty_sphere idx₂ (bccVerts_isBccPoint idx₁ i)).2.mp (by linarith)
+    have h1 := (bes idx₁ (bvp idx₁ i)).2.mpr ⟨i, rfl⟩
+    have hd1 := lad idx₁ (bv idx₁ i)
+    have hd2 := lad idx₂ (bv idx₁ i)
+    exact (bes idx₂ (bvp idx₁ i)).2.mp (by linarith)
   · intro p hp
     exact ⟨convexHull_mono Set.inter_subset_left hp, convexHull_mono Set.inter_subset_right hp⟩
 
@@ -956,27 +956,27 @@ private lemma bcc_locally_finite (r : ℝ) :
     have h1 : ‖p c‖ ≤ ‖p‖ := norm_le_pi_norm p c
     rw [Real.norm_eq_abs] at h1
     exact le_trans (le_trans h1 hp_ball) (le_max_left r 0)
-  have horig_coord : ∀ c : Fin 3, |bccOrigin idx c| ≤ max r 0 + 2 := by
+  have horig_coord : ∀ c : Fin 3, |bo idx c| ≤ max r 0 + 2 := by
     intro c
-    have hbound : p ∈ {x : P3 | |x c - bccOrigin idx c| ≤ 2} := by
-      have hconv : Convex ℝ {x : P3 | |x c - bccOrigin idx c| ≤ 2} := by
+    have hbound : p ∈ {x : P3 | |x c - bo idx c| ≤ 2} := by
+      have hconv : Convex ℝ {x : P3 | |x c - bo idx c| ≤ 2} := by
         intro x hx y hy a b ha hb hab
         simp only [Set.mem_setOf_eq, Pi.add_apply, Pi.smul_apply, smul_eq_mul] at hx hy ⊢
-        have hrew : a * x c + b * y c - bccOrigin idx c =
-            a * (x c - bccOrigin idx c) + b * (y c - bccOrigin idx c) := by
-          have : bccOrigin idx c = (a + b) * bccOrigin idx c := by rw [hab, one_mul]
+        have hrew : a * x c + b * y c - bo idx c =
+            a * (x c - bo idx c) + b * (y c - bo idx c) := by
+          have : bo idx c = (a + b) * bo idx c := by rw [hab, one_mul]
           linarith
         rw [hrew]
-        calc |a * (x c - bccOrigin idx c) + b * (y c - bccOrigin idx c)|
-            ≤ |a * (x c - bccOrigin idx c)| + |b * (y c - bccOrigin idx c)| := abs_add_le _ _
-          _ = a * |x c - bccOrigin idx c| + b * |y c - bccOrigin idx c| := by
+        calc |a * (x c - bo idx c) + b * (y c - bo idx c)|
+            ≤ |a * (x c - bo idx c)| + |b * (y c - bo idx c)| := abs_add_le _ _
+          _ = a * |x c - bo idx c| + b * |y c - bo idx c| := by
               rw [abs_mul, abs_mul, abs_of_nonneg ha, abs_of_nonneg hb]
           _ ≤ a * 2 + b * 2 := by nlinarith
           _ = 2 := by linarith
       refine (convexHull_min ?_ hconv) hp_car
       rintro _ ⟨k, rfl⟩
-      simp only [Set.mem_setOf_eq, bccTetra, bccVerts, Pi.add_apply, add_sub_cancel_left]
-      dsimp [applyRot]
+      simp only [Set.mem_setOf_eq, bccTetra, bv, Pi.add_apply, add_sub_cancel_left]
+      dsimp [ar]
       rw [abs_mul]
       have hs : |if idx.π c = 1 then sgn idx.s else 1| = 1 := by
         split_ifs
@@ -991,7 +991,7 @@ private lemma bcc_locally_finite (r : ℝ) :
     constructor <;> linarith
   have ha : -M ≤ idx.a ∧ idx.a ≤ M := by
     have h0 := horig_coord 0
-    dsimp [bccOrigin] at h0
+    dsimp [bo] at h0
     have hM : max r 0 + 2 ≤ (M : ℝ) := Int.le_ceil _
     rw [abs_le] at h0
     have h1 : (-M : ℝ) ≤ idx.a := by linarith
@@ -999,7 +999,7 @@ private lemma bcc_locally_finite (r : ℝ) :
     exact ⟨by exact_mod_cast h1, by exact_mod_cast h2⟩
   have hb : -M ≤ idx.b ∧ idx.b ≤ M := by
     have h1 := horig_coord 1
-    dsimp [bccOrigin] at h1
+    dsimp [bo] at h1
     have hM : max r 0 + 2 ≤ (M : ℝ) := Int.le_ceil _
     rw [abs_le] at h1
     have h1' : (-M : ℝ) ≤ idx.b := by linarith
@@ -1007,7 +1007,7 @@ private lemma bcc_locally_finite (r : ℝ) :
     exact ⟨by exact_mod_cast h1', by exact_mod_cast h2'⟩
   have hc : -M ≤ idx.c ∧ idx.c ≤ M := by
     have h2 := horig_coord 2
-    dsimp [bccOrigin] at h2
+    dsimp [bo] at h2
     have hM : max r 0 + 2 ≤ (M : ℝ) := Int.le_ceil _
     rw [abs_le] at h2
     have h1' : (-M : ℝ) ≤ idx.c := by linarith
@@ -1024,7 +1024,7 @@ theorem disproof :
   have htri : IsTriangulation bccTriang := ⟨bcc_covering, bcc_face_to_face, bcc_locally_finite⟩
   obtain ⟨_, ⟨idx, rfl⟩, i, hle⟩ := hmain bccTriang htri
   have hlt : quarterOctMin < solidAngle (bccTetra idx).v i := by
-    change quarterOctMin < solidAngle (bccVerts idx) i
+    change quarterOctMin < solidAngle (bv idx) i
     rw [bccVerts_solidAngle]
     exact quarterOctMin_lt_refV i
   linarith

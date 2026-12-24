@@ -1,734 +1,388 @@
 import OMAStatements.S_mo_489404
-import Mathlib
 
-/-!
-# Solution to MathOverflow 489404
+open OMA.S_mo_489404
+open Set
 
-Credit: @Andyi955
+namespace OMA.P_mo_489404
 
-We prove that there exist `p = 1` and `q = 2` and a nonempty compact totally disconnected subset
-`A ⊆ ℓ¹ ∩ ℓ²` such that `A` is a fractal in `ℓ¹` and non-fractal in `ℓ²`:
+open Set Filter Topology
 
-- Using the pairing bijection `Nat.pairEquiv : ℕ × ℕ ≃ ℕ`, for each binary sequence `ω : ℕ → Bool`
-  we define `seq ω : ℕ → ℝ` by placing `blockSize k = 4 ^ (k * k)` copies of
-  `coeff k = (1 / 2) ^ (k + 1) / blockSize k` in the `k`-th block when `ω k = true`, and `0`
-  otherwise.
-- Every `seq ω` belongs to `ℓ¹ ⊆ ℓ²`.
-- Both embeddings `phi1 : (ℕ → Bool) → ℓ¹` and `phi2 : (ℕ → Bool) → ℓ²` are continuous injections
-  from the compact Cantor space into Hausdorff metric spaces, hence homeomorphisms onto `A` in `ℓ¹`
-  and `ℓ²`. Since `ℕ → Bool` is compact, Hausdorff, nonempty, and totally disconnected, both `A` in
-  `ℓ¹` and `A` in `ℓ²` have a clopen topological basis and therefore `smallInductiveDimension = 0`.
-- In `ℓ¹`, the 1-Lipschitz summation functional `x ↦ ∑' n, x n` maps `A` onto `[0, 1]` (via binary
-  expansions), so `1 = dimH [0, 1] ≤ dimH A`, making `A` a fractal in `ℓ¹`.
-- In `ℓ²`, the `2 ^ N` level-`N` cylinder images cover `A` by sets of `ℓ²`-diameter at most
-  `(1 / 2) ^ (N * N)`. For every `d > 0`, `2 ^ N * ((1 / 2) ^ (N * N)) ^ d → 0`, so `μH[d] A = 0`
-  and hence `dimH A = 0`, making `A` non-fractal in `ℓ²`.
--/
+noncomputable def s (n : ℕ) : ℝ := (1/4 : ℝ) ^ (n * n)
 
-namespace MO489404
+lemma s_pos (n : ℕ) : 0 < s n := by unfold s; positivity
 
-open scoped ENNReal NNReal MeasureTheory Topology
-open OMA.S_mo_489404 Filter Set MeasureTheory
+lemma s_le_one (n : ℕ) : s n ≤ 1 := pow_le_one₀ (by norm_num) (by norm_num)
 
-private abbrev E1 := ↥(lp (fun _ : ℕ => ℝ) 1)
-private abbrev E2 := ↥(lp (fun _ : ℕ => ℝ) 2)
+lemma s_anti {n m : ℕ} (h : n ≤ m) : s m ≤ s n :=
+  pow_le_pow_of_le_one (by norm_num) (by norm_num) (Nat.mul_le_mul h h)
 
-private local instance : Fact ((1 : ENNReal) ≤ 1) := ⟨le_rfl⟩
-private local instance : Fact ((1 : ENNReal) ≤ 2) := ⟨by norm_num⟩
+lemma s_tendsto : Tendsto s atTop (𝓝 0) := by
+  refine squeeze_zero (fun n => (s_pos n).le) (fun n => ?_)
+    (tendsto_pow_atTop_nhds_zero_of_lt_one (r := (1/4 : ℝ)) (by norm_num) (by norm_num))
+  exact pow_le_pow_of_le_one (by norm_num) (by norm_num) (Nat.le_mul_self n)
 
-private def blockSize (k : ℕ) : ℕ := 4 ^ (k * k)
+noncomputable def cc (n j : ℕ) : ℝ := (1/2 : ℝ) ^ (n + 1) * s n * (1 - s n) ^ j
 
-private noncomputable def coeff (k : ℕ) : ℝ :=
-  (1 / 2 : ℝ) ^ (k + 1) / (blockSize k : ℝ)
-
-private lemma blockSize_pos (k : ℕ) : 0 < blockSize k := by
-  unfold blockSize
+lemma cc_nonneg (n j : ℕ) : 0 ≤ cc n j := by
+  unfold cc
+  have := s_pos n
+  have : 0 ≤ 1 - s n := by linarith [s_le_one n]
   positivity
 
-private lemma blockSize_cast_pos (k : ℕ) : (0 : ℝ) < (blockSize k : ℝ) := by
-  exact_mod_cast blockSize_pos k
+lemma cc_le (n j : ℕ) : cc n j ≤ s n := by
+  unfold cc
+  have h1 := s_pos n
+  have h2 := s_le_one n
+  have a : (1/2 : ℝ) ^ (n + 1) ≤ 1 := pow_le_one₀ (by norm_num) (by norm_num)
+  have b : (1 - s n) ^ j ≤ 1 := pow_le_one₀ (by linarith) (by linarith)
+  have b0 : 0 ≤ (1 - s n) ^ j := pow_nonneg (by linarith) _
+  calc (1/2 : ℝ) ^ (n + 1) * s n * (1 - s n) ^ j ≤ 1 * s n * 1 := by gcongr
+    _ = s n := by ring
 
-private lemma blockSize_mono {a b : ℕ} (h : a ≤ b) : blockSize a ≤ blockSize b := by
-  unfold blockSize
-  exact Nat.pow_le_pow_right (by norm_num) (Nat.mul_le_mul h h)
+lemma hasSum_cc (n : ℕ) : HasSum (cc n) ((1/2 : ℝ) ^ (n + 1)) := by
+  have h1 := s_pos n
+  have h2 := s_le_one n
+  have hg := (hasSum_geometric_of_lt_one (r := 1 - s n) (by linarith) (by linarith)).mul_left
+    ((1/2 : ℝ) ^ (n + 1) * s n)
+  have e : (1/2 : ℝ) ^ (n + 1) = (1/2 : ℝ) ^ (n + 1) * s n * (1 - (1 - s n))⁻¹ := by
+    rw [sub_sub_cancel, mul_assoc, mul_inv_cancel₀ h1.ne', mul_one]
+  rw [e]
+  exact hg
 
-private lemma coeff_pos (k : ℕ) : 0 < coeff k := by
-  unfold coeff
-  exact div_pos (by positivity) (blockSize_cast_pos k)
+noncomputable def c (k : ℕ) : ℝ := cc (Nat.unpair k).1 (Nat.unpair k).2
 
-private lemma blockSize_mul_coeff (k : ℕ) :
-    (blockSize k : ℝ) * coeff k = (1 / 2 : ℝ) ^ (k + 1) := by
-  unfold coeff
-  have hne : (blockSize k : ℝ) ≠ 0 := (blockSize_cast_pos k).ne'
-  field_simp [hne]
+lemma c_nonneg (k : ℕ) : 0 ≤ c k := cc_nonneg _ _
 
-private lemma blockSize_mul_coeff_sq (k : ℕ) :
-    (blockSize k : ℝ) * (coeff k) ^ 2 = (1 / 4 : ℝ) ^ (k + 1) / (blockSize k : ℝ) := by
-  unfold coeff
-  have hne : (blockSize k : ℝ) ≠ 0 := (blockSize_cast_pos k).ne'
-  have hpow : ((1 / 2 : ℝ) ^ (k + 1)) ^ 2 = (1 / 4 : ℝ) ^ (k + 1) := by
-    rw [← pow_mul, mul_comm, pow_mul]
-    norm_num
-  rw [div_pow, hpow]
-  field_simp [hne]
+lemma c_le_s (k : ℕ) : c k ≤ s (Nat.unpair k).1 := cc_le _ _
 
-private noncomputable def seq (ω : ℕ → Bool) (n : ℕ) : ℝ :=
-  let p := Nat.unpair n
-  if p.2 < blockSize p.1 ∧ ω p.1 = true then coeff p.1 else 0
+lemma summable_unpair_iff (G : ℕ → ℕ → ℝ) :
+    Summable (fun k => G (Nat.unpair k).1 (Nat.unpair k).2) ↔
+      Summable (fun p : ℕ × ℕ => G p.1 p.2) :=
+  Nat.pairEquiv.symm.summable_iff (f := fun p : ℕ × ℕ => G p.1 p.2)
 
-private lemma seq_pair (ω : ℕ → Bool) (k j : ℕ) :
-    seq ω (Nat.pair k j) = if j < blockSize k ∧ ω k = true then coeff k else 0 := by
-  simp [seq, Nat.unpair_pair]
+lemma tsum_unpair (G : ℕ → ℕ → ℝ) (hG : Summable (fun p : ℕ × ℕ => G p.1 p.2)) :
+    ∑' k, G (Nat.unpair k).1 (Nat.unpair k).2 = ∑' n, ∑' j, G n j := by
+  have h := Nat.pairEquiv.symm.tsum_eq (fun p : ℕ × ℕ => G p.1 p.2)
+  rw [show (∑' k, G (Nat.unpair k).1 (Nat.unpair k).2) = ∑' p : ℕ × ℕ, G p.1 p.2 from h]
+  exact hG.tsum_prod' (fun n => hG.prod_factor n)
 
-private lemma seq_nonneg (ω : ℕ → Bool) (n : ℕ) : 0 ≤ seq ω n := by
-  unfold seq
-  dsimp only
-  split_ifs
-  · exact (coeff_pos _).le
-  · exact le_rfl
+lemma summable_cc_prod : Summable (fun p : ℕ × ℕ => cc p.1 p.2) := by
+  rw [summable_prod_of_nonneg (fun p => cc_nonneg p.1 p.2)]
+  refine ⟨fun n => (hasSum_cc n).summable, ?_⟩
+  have : (fun n : ℕ => ∑' j, cc n j) = fun n => (1/2 : ℝ) ^ (n + 1) :=
+    funext fun n => (hasSum_cc n).tsum_eq
+  show Summable (fun n : ℕ => ∑' j, cc n j)
+  rw [this]
+  exact ((summable_geometric_of_lt_one (r := (1/2 : ℝ)) (by norm_num) (by norm_num)).mul_right
+    (1/2)).congr (fun n => by ring)
 
-private lemma summable_half_pow : Summable (fun k : ℕ => (1 / 2 : ℝ) ^ (k + 1)) := by
-  have h : Summable (fun k : ℕ => (1 / 2 : ℝ) ^ k) :=
-    summable_geometric_of_lt_one (by norm_num) (by norm_num)
-  simpa [pow_succ'] using h.mul_left (1 / 2 : ℝ)
+lemma summable_c : Summable c := (summable_unpair_iff cc).2 summable_cc_prod
 
-private lemma summable_quarter_pow : Summable (fun k : ℕ => (1 / 4 : ℝ) ^ (k + 1)) := by
-  have h : Summable (fun k : ℕ => (1 / 4 : ℝ) ^ k) :=
-    summable_geometric_of_lt_one (by norm_num) (by norm_num)
-  simpa [pow_succ'] using h.mul_left (1 / 4 : ℝ)
+noncomputable def X (ε : ℕ → Fin 2) (k : ℕ) : ℝ := (ε (Nat.unpair k).1 : ℝ) * c k
 
-private lemma tsum_half_pow_shift (N : ℕ) :
-    (∑' m : ℕ, (1 / 2 : ℝ) ^ (N + m + 1)) = (1 / 2 : ℝ) ^ N := by
-  have hgeom : (∑' m : ℕ, (1 / 2 : ℝ) ^ m) = 2 := by
-    rw [tsum_geometric_of_lt_one (by norm_num) (by norm_num)]
-    norm_num
-  have hrewrite :
-      (fun m : ℕ => (1 / 2 : ℝ) ^ (N + m + 1)) =
-        fun m : ℕ => (1 / 2 : ℝ) ^ (N + 1) * (1 / 2 : ℝ) ^ m := by
-    ext m
-    rw [← pow_add]
-    congr 1
-    omega
-  rw [hrewrite, tsum_mul_left, hgeom, pow_succ]
-  ring
+lemma digit_bounds (a : Fin 2) : 0 ≤ (a : ℝ) ∧ (a : ℝ) ≤ 1 := by
+  fin_cases a <;> simp
 
-private lemma tsum_quarter_pow : (∑' k : ℕ, (1 / 4 : ℝ) ^ (k + 1)) = 1 / 3 := by
-  have hgeom : (∑' k : ℕ, (1 / 4 : ℝ) ^ k) = 4 / 3 := by
-    rw [tsum_geometric_of_lt_one (by norm_num) (by norm_num)]
-    norm_num
-  have hrewrite : (fun k : ℕ => (1 / 4 : ℝ) ^ (k + 1)) = fun k => (1 / 4 : ℝ) * (1 / 4 : ℝ) ^ k := by
-    ext k
-    rw [pow_succ']
-  rw [hrewrite, tsum_mul_left, hgeom]
-  ring
+lemma abs_X_le (ε : ℕ → Fin 2) (k : ℕ) : |X ε k| ≤ c k := by
+  unfold X
+  obtain ⟨h0, h1⟩ := digit_bounds (ε (Nat.unpair k).1)
+  rw [abs_mul, abs_of_nonneg h0, abs_of_nonneg (c_nonneg k)]
+  exact mul_le_of_le_one_left (c_nonneg k) h1
 
-private lemma hasSum_seq_fiber (ω : ℕ → Bool) (k : ℕ) :
-    HasSum (fun j : ℕ => seq ω (Nat.pair k j))
-      (if ω k = true then (1 / 2 : ℝ) ^ (k + 1) else 0) := by
-  have hsupp : ∀ j ∉ Finset.range (blockSize k), seq ω (Nat.pair k j) = 0 := by
-    intro j hj
-    rw [Finset.mem_range, not_lt] at hj
-    rw [seq_pair, if_neg]
-    intro h
-    exact (not_lt_of_ge hj) h.1
-  have hhs :
-      HasSum (fun j : ℕ => seq ω (Nat.pair k j))
-        (∑ j ∈ Finset.range (blockSize k), seq ω (Nat.pair k j)) :=
-    hasSum_sum_of_ne_finset_zero hsupp
-  have hval :
-      (∑ j ∈ Finset.range (blockSize k), seq ω (Nat.pair k j)) =
-        if ω k = true then (1 / 2 : ℝ) ^ (k + 1) else 0 := by
-    by_cases hω : ω k = true
-    · simp only [hω, seq_pair, and_true, ↓reduceIte]
-      have hsum :
-          (∑ j ∈ Finset.range (blockSize k), if j < blockSize k then coeff k else 0) =
-            ∑ _j ∈ Finset.range (blockSize k), coeff k := by
-        refine Finset.sum_congr rfl fun j hj => ?_
-        rw [if_pos (Finset.mem_range.mp hj)]
-      rw [hsum, Finset.sum_const, Finset.card_range, nsmul_eq_mul, blockSize_mul_coeff]
-    · simp [hω, seq_pair]
-  rwa [hval] at hhs
+lemma abs_X_sub_le (ε ε' : ℕ → Fin 2) (n : ℕ) (h : ∀ m < n, ε m = ε' m) (k : ℕ) :
+    |X ε k - X ε' k| ≤ if n ≤ (Nat.unpair k).1 then c k else 0 := by
+  unfold X
+  split_ifs with hk
+  · obtain ⟨a0, a1⟩ := digit_bounds (ε (Nat.unpair k).1)
+    obtain ⟨b0, b1⟩ := digit_bounds (ε' (Nat.unpair k).1)
+    rw [← sub_mul, abs_mul, abs_of_nonneg (c_nonneg k)]
+    have : |(ε (Nat.unpair k).1 : ℝ) - ε' (Nat.unpair k).1| ≤ 1 :=
+      abs_sub_le_iff.2 ⟨by linarith, by linarith⟩
+    exact mul_le_of_le_one_left (c_nonneg k) this
+  · simp [h _ (not_le.1 hk)]
 
-private lemma summable_seq_prod (ω : ℕ → Bool) :
-    Summable (fun p : ℕ × ℕ => seq ω (Nat.pair p.1 p.2)) := by
-  rw [summable_prod_of_nonneg (fun p => seq_nonneg ω _)]
-  refine ⟨fun k => (hasSum_seq_fiber ω k).summable, ?_⟩
-  refine Summable.of_nonneg_of_le (fun k => tsum_nonneg fun j => seq_nonneg ω _) (fun k => ?_)
-    summable_half_pow
-  rw [(hasSum_seq_fiber ω k).tsum_eq]
-  split_ifs
-  · exact le_rfl
-  · positivity
+lemma memX1 (ε : ℕ → Fin 2) : Memℓp (X ε) 1 := by
+  apply memℓp_gen
+  simp only [ENNReal.toReal_one, Real.rpow_one, Real.norm_eq_abs]
+  exact Summable.of_nonneg_of_le (fun k => abs_nonneg _) (abs_X_le ε) summable_c
 
-private lemma seq_memℓp_one (ω : ℕ → Bool) : Memℓp (seq ω) 1 := by
-  rw [memℓp_gen_iff (by simp : 0 < (1 : ENNReal).toReal)]
-  have h : Summable (fun n : ℕ => seq ω n) := by
-    rw [← Nat.pairEquiv.summable_iff]
-    exact summable_seq_prod ω
-  refine h.congr fun n => ?_
-  simp [Real.norm_eq_abs, abs_of_nonneg (seq_nonneg ω n)]
+lemma memX (p : ENNReal) (hp : 1 ≤ p) (ε : ℕ → Fin 2) : Memℓp (X ε) p :=
+  (memX1 ε).of_exponent_ge hp
 
-private lemma seq_memℓp_two (ω : ℕ → Bool) : Memℓp (seq ω) 2 :=
-  (seq_memℓp_one ω).of_exponent_ge (by norm_num)
+noncomputable def Φ (p : ENNReal) [Fact (1 ≤ p)] (ε : ℕ → Fin 2) : lp (fun _ : ℕ => ℝ) p :=
+  ⟨X ε, memX p Fact.out ε⟩
 
-private noncomputable def phi1 (ω : ℕ → Bool) : E1 :=
-  ⟨seq ω, seq_memℓp_one ω⟩
+lemma X_injective : Function.Injective X := by
+  intro ε ε' h
+  funext n
+  have h1 := congrFun h (Nat.pair n 0)
+  simp only [X, Nat.unpair_pair] at h1
+  have hc : 0 < c (Nat.pair n 0) := by
+    simp only [c, Nat.unpair_pair, cc, pow_zero, mul_one]
+    have := s_pos n
+    positivity
+  have := mul_right_cancel₀ hc.ne' h1
+  exact Fin.ext (by exact_mod_cast this)
 
-private noncomputable def phi2 (ω : ℕ → Bool) : E2 :=
-  ⟨seq ω, seq_memℓp_two ω⟩
+lemma Φ_injective (p : ENNReal) [Fact (1 ≤ p)] : Function.Injective (Φ p) := fun ε ε' h =>
+  X_injective (congrArg (fun x : lp (fun _ : ℕ => ℝ) p => (x : ℕ → ℝ)) h)
 
-private def ASet : Set (ℕ → ℝ) := Set.range seq
-
-private lemma asSubsetOfLp_one_eq : asSubsetOfLp 1 ASet = Set.range phi1 := by
+lemma set_eq (p : ENNReal) [Fact (1 ≤ p)] : asSubsetOfLp p (range X) = range (Φ p) := by
   ext x
-  simp only [asSubsetOfLp, ASet, Set.mem_ofPred_eq, Set.mem_range]
+  simp only [asSubsetOfLp, mem_ofPred_eq, mem_range]
   constructor
-  · rintro ⟨ω, hω⟩
-    exact ⟨ω, Subtype.ext hω⟩
-  · rintro ⟨ω, rfl⟩
-    exact ⟨ω, rfl⟩
+  · rintro ⟨ε, hε⟩
+    exact ⟨ε, lp.ext hε⟩
+  · rintro ⟨ε, rfl⟩
+    exact ⟨ε, rfl⟩
 
-private lemma asSubsetOfLp_two_eq : asSubsetOfLp 2 ASet = Set.range phi2 := by
-  ext x
-  simp only [asSubsetOfLp, ASet, Set.mem_ofPred_eq, Set.mem_range]
-  constructor
-  · rintro ⟨ω, hω⟩
-    exact ⟨ω, Subtype.ext hω⟩
-  · rintro ⟨ω, rfl⟩
-    exact ⟨ω, rfl⟩
+lemma norm_one_eq (f : lp (fun _ : ℕ => ℝ) 1) : ‖f‖ = ∑' k, |f k| := by
+  rw [lp.norm_eq_tsum_rpow (by simp)]
+  simp
 
-private lemma seq_injective : Function.Injective seq := by
-  intro ω₁ ω₂ h
-  ext k
-  have hk := congr_fun h (Nat.pair k 0)
-  rw [seq_pair, seq_pair] at hk
-  have h0 : 0 < blockSize k := blockSize_pos k
-  simp only [h0, true_and] at hk
-  cases h1 : ω₁ k <;> cases h2 : ω₂ k
-  · rfl
-  · simp [h1, h2] at hk
-    linarith [coeff_pos k]
-  · simp [h1, h2] at hk
-    linarith [coeff_pos k]
-  · rfl
+lemma summable_abs_lp1 (f : lp (fun _ : ℕ => ℝ) 1) : Summable fun k => |f k| := by
+  have := (lp.memℓp f).summable (by simp : 0 < (1:ENNReal).toReal)
+  simpa using this
 
-private lemma phi1_injective : Function.Injective phi1 := fun _ _ h =>
-  seq_injective (congr_arg Subtype.val h)
+noncomputable def T (n : ℕ) : ℝ := ∑' k, (if n ≤ (Nat.unpair k).1 then c k else 0)
 
-private lemma phi2_injective : Function.Injective phi2 := fun _ _ h =>
-  seq_injective (congr_arg Subtype.val h)
+lemma T_tendsto : Tendsto T atTop (𝓝 0) := by
+  unfold T
+  have := tendsto_tsum_of_dominated_convergence
+    (f := fun n k => if n ≤ (Nat.unpair k).1 then c k else 0) (g := fun _ => (0:ℝ))
+    (bound := c) (𝓕 := atTop) summable_c ?_ ?_
+  · simpa using this
+  · intro k
+    apply tendsto_const_nhds.congr'
+    filter_upwards [eventually_gt_atTop (Nat.unpair k).1] with n hn
+    simp [not_le.2 hn]
+  · exact Eventually.of_forall fun n k => by
+      split_ifs <;> simp [abs_of_nonneg (c_nonneg k), c_nonneg k]
 
-private lemma abs_sub_seq_pair (ω₁ ω₂ : ℕ → Bool) (k j : ℕ) :
-    |seq ω₁ (Nat.pair k j) - seq ω₂ (Nat.pair k j)| =
-      if j < blockSize k ∧ ω₁ k ≠ ω₂ k then coeff k else 0 := by
-  rw [seq_pair, seq_pair]
-  by_cases hj : j < blockSize k
-  · cases h1 : ω₁ k <;> cases h2 : ω₂ k <;> simp [hj, abs_of_pos (coeff_pos k)]
-  · simp [hj]
+lemma dist1_le (ε ε' : ℕ → Fin 2) (n : ℕ) (h : ∀ m < n, ε m = ε' m) :
+    dist (Φ 1 ε) (Φ 1 ε') ≤ T n := by
+  rw [dist_eq_norm, norm_one_eq, T]
+  refine Summable.tsum_le_tsum (fun k => ?_) (summable_abs_lp1 _) ?_
+  · simp only [lp.coeFn_sub, Pi.sub_apply]
+    exact abs_X_sub_le ε ε' n h k
+  · exact Summable.of_nonneg_of_le (fun k => by split_ifs <;> simp [c_nonneg k])
+      (fun k => by split_ifs <;> simp [c_nonneg k]) summable_c
 
-private lemma hasSum_abs_sub_fiber (ω₁ ω₂ : ℕ → Bool) (k : ℕ) :
-    HasSum (fun j : ℕ => |seq ω₁ (Nat.pair k j) - seq ω₂ (Nat.pair k j)|)
-      (if ω₁ k ≠ ω₂ k then (1 / 2 : ℝ) ^ (k + 1) else 0) := by
-  have hsupp : ∀ j ∉ Finset.range (blockSize k),
-      |seq ω₁ (Nat.pair k j) - seq ω₂ (Nat.pair k j)| = 0 := by
-    intro j hj
-    rw [Finset.mem_range, not_lt] at hj
-    rw [abs_sub_seq_pair, if_neg]
-    intro h
-    exact (not_lt_of_ge hj) h.1
-  have hhs :
-      HasSum (fun j : ℕ => |seq ω₁ (Nat.pair k j) - seq ω₂ (Nat.pair k j)|)
-        (∑ j ∈ Finset.range (blockSize k), |seq ω₁ (Nat.pair k j) - seq ω₂ (Nat.pair k j)|) :=
-    hasSum_sum_of_ne_finset_zero hsupp
-  have hval :
-      (∑ j ∈ Finset.range (blockSize k), |seq ω₁ (Nat.pair k j) - seq ω₂ (Nat.pair k j)|) =
-        if ω₁ k ≠ ω₂ k then (1 / 2 : ℝ) ^ (k + 1) else 0 := by
-    by_cases hne : ω₁ k ≠ ω₂ k
-    · rw [if_pos hne]
-      have hsum :
-          (∑ j ∈ Finset.range (blockSize k), |seq ω₁ (Nat.pair k j) - seq ω₂ (Nat.pair k j)|) =
-            ∑ _j ∈ Finset.range (blockSize k), coeff k := by
-        refine Finset.sum_congr rfl fun j hj => ?_
-        rw [abs_sub_seq_pair, if_pos ⟨Finset.mem_range.mp hj, hne⟩]
-      rw [hsum, Finset.sum_const, Finset.card_range, nsmul_eq_mul, blockSize_mul_coeff]
-    · simp [hne, abs_sub_seq_pair]
-  rwa [hval] at hhs
+lemma dist2_le (ε ε' : ℕ → Fin 2) (n : ℕ) (h : ∀ m < n, ε m = ε' m) :
+    dist (Φ 2 ε) (Φ 2 ε') ≤ Real.sqrt (s n * ∑' k, c k) := by
+  rw [dist_eq_norm]
+  apply Real.le_sqrt_of_sq_le
+  have h2 : (0:ℝ) < (2:ENNReal).toReal := by simp
+  have key := lp.norm_rpow_eq_tsum h2 (Φ 2 ε - Φ 2 ε')
+  have hsum := (lp.memℓp (Φ 2 ε - Φ 2 ε')).summable h2
+  simp only [ENNReal.toReal_ofNat, Real.rpow_two] at key hsum
+  rw [key, ← tsum_mul_left]
+  refine Summable.tsum_le_tsum (fun k => ?_) hsum (summable_c.mul_left _)
+  simp only [lp.coeFn_sub, Pi.sub_apply, Real.norm_eq_abs, sq_abs]
+  show (X ε k - X ε' k) ^ 2 ≤ s n * c k
+  have hb := abs_X_sub_le ε ε' n h k
+  have hs := s_pos n
+  have hc := c_nonneg k
+  split_ifs at hb with hk
+  · have h3 : c k ≤ s n := (c_le_s k).trans (s_anti hk)
+    calc (X ε k - X ε' k) ^ 2 = |X ε k - X ε' k| ^ 2 := (sq_abs _).symm
+      _ ≤ c k ^ 2 := pow_le_pow_left₀ (abs_nonneg _) hb 2
+      _ = c k * c k := sq _
+      _ ≤ s n * c k := mul_le_mul_of_nonneg_right h3 hc
+  · have : |X ε k - X ε' k| = 0 := le_antisymm hb (abs_nonneg _)
+    rw [abs_eq_zero] at this
+    rw [this, zero_pow two_ne_zero]
+    exact mul_nonneg hs.le hc
 
-private lemma hasSum_sq_sub_fiber (ω₁ ω₂ : ℕ → Bool) (k : ℕ) :
-    HasSum (fun j : ℕ => |seq ω₁ (Nat.pair k j) - seq ω₂ (Nat.pair k j)| ^ 2)
-      (if ω₁ k ≠ ω₂ k then (1 / 4 : ℝ) ^ (k + 1) / (blockSize k : ℝ) else 0) := by
-  have hsupp : ∀ j ∉ Finset.range (blockSize k),
-      |seq ω₁ (Nat.pair k j) - seq ω₂ (Nat.pair k j)| ^ 2 = 0 := by
-    intro j hj
-    rw [Finset.mem_range, not_lt] at hj
-    rw [abs_sub_seq_pair, if_neg]
+lemma cont_of_bound {Y : Type*} [PseudoMetricSpace Y] (F : (ℕ → Fin 2) → Y) (δ : ℕ → ℝ)
+    (hδ : Tendsto δ atTop (𝓝 0))
+    (hF : ∀ n ε ε', (∀ m < n, ε m = ε' m) → dist (F ε) (F ε') ≤ δ n) : Continuous F := by
+  rw [continuous_iff_continuousAt]
+  intro ε
+  rw [Metric.continuousAt_iff']
+  intro η hη
+  obtain ⟨n, hn⟩ := (hδ.eventually (gt_mem_nhds hη)).exists
+  have hm : ∀ m, ∀ᶠ ε' in 𝓝 ε, ε' m = ε m := fun m =>
+    (continuous_apply m).continuousAt.eventually_mem ((isOpen_discrete {ε m}).mem_nhds
+      (mem_singleton _))
+  filter_upwards [(Filter.eventually_all_finset (Finset.range n)).2 (fun m _ => hm m)] with ε' h'
+  exact (hF n ε' ε (fun m hm' => h' m (Finset.mem_range.2 hm'))).trans_lt hn
+
+lemma dim_zero {Y : Type*} [MetricSpace Y] (F : (ℕ → Fin 2) → Y) (hc : Continuous F)
+    (hi : Function.Injective F) :
+    smallInductiveDimension (range F) = ((0 : ℕ∞) : WithBot ℕ∞) := by
+  let e : (ℕ → Fin 2) ≃ₜ range F :=
+    Continuous.homeoOfEquivCompactToT2 (f := Equiv.ofInjective F hi) (hc.subtype_mk _)
+  haveI : TotallyDisconnectedSpace (range F) := e.totallyDisconnectedSpace
+  haveI : CompactSpace (range F) := isCompact_iff_compactSpace.1 (isCompact_range hc)
+  refine (smallInductiveDimension_eq 0 ?_ ?_).trans (by simp)
+  · exact hasSmallInductiveDimensionLT_one_iff.2 isTopologicalBasis_isClopen
+  · rw [hasSmallInductiveDimensionLT_zero_iff, not_isEmpty_iff]
+    exact ⟨⟨F (fun _ => 0), mem_range_self _⟩⟩
+
+lemma cont1 : Continuous (Φ 1) :=
+  cont_of_bound (Φ 1) T T_tendsto (fun n ε ε' h => dist1_le ε ε' n h)
+
+lemma sqrt_tendsto : Tendsto (fun n => Real.sqrt (s n * ∑' k, c k)) atTop (𝓝 0) := by
+  have := (s_tendsto.mul_const (∑' k, c k)).sqrt
+  simpa using this
+
+lemma cont2 : Continuous (Φ 2) :=
+  cont_of_bound (Φ 2) _ sqrt_tendsto (fun n ε ε' h => dist2_le ε ε' n h)
+
+noncomputable def g (x : lp (fun _ : ℕ => ℝ) 1) : ℝ := ∑' k, x k
+
+lemma g_lip : LipschitzWith 1 g := by
+  refine LipschitzWith.of_dist_le_mul fun x y => ?_
+  have hx : Summable fun k => x k := Summable.of_norm (by simpa using summable_abs_lp1 x)
+  have hy : Summable fun k => y k := Summable.of_norm (by simpa using summable_abs_lp1 y)
+  have hs := summable_abs_lp1 (x - y)
+  simp only [lp.coeFn_sub, Pi.sub_apply] at hs
+  rw [NNReal.coe_one, one_mul, Real.dist_eq, dist_eq_norm, norm_one_eq, g, g,
+    ← Summable.tsum_sub hx hy]
+  simp only [lp.coeFn_sub, Pi.sub_apply]
+  simpa [Real.norm_eq_abs] using
+    norm_tsum_le_tsum_norm (f := fun k => x k - y k) (by simpa [Real.norm_eq_abs] using hs)
+
+lemma g_Φ (ε : ℕ → Fin 2) : g (Φ 1 ε) = Real.ofDigits ε := by
+  have hsum : Summable (fun p : ℕ × ℕ => (ε p.1 : ℝ) * cc p.1 p.2) :=
+    Summable.of_nonneg_of_le (fun p => mul_nonneg (digit_bounds _).1 (cc_nonneg _ _))
+      (fun p => mul_le_of_le_one_left (cc_nonneg _ _) (digit_bounds _).2) summable_cc_prod
+  calc g (Φ 1 ε) = ∑' n, ∑' j, (ε n : ℝ) * cc n j :=
+        tsum_unpair (fun n j => (ε n : ℝ) * cc n j) hsum
+    _ = Real.ofDigits ε := by
+        unfold Real.ofDigits
+        congr 1
+        funext n
+        rw [tsum_mul_left, (hasSum_cc n).tsum_eq]
+        simp [Real.ofDigitsTerm, one_div, inv_pow]
+
+lemma dimH1 : 1 ≤ dimH (range (Φ 1)) := by
+  have hsub : Icc (0:ℝ) 1 ⊆ g '' range (Φ 1) := by
+    intro y hy
+    obtain ⟨ε, -, hε⟩ := Real.ofDigits_SurjOn (b := 2) (by norm_num) hy
+    exact ⟨Φ 1 ε, mem_range_self ε, (g_Φ ε).trans hε⟩
+  have hI : dimH (Icc (0:ℝ) 1) = 1 := by
+    rw [Real.dimH_of_nonempty_interior]
     · simp
-    · intro h; exact (not_lt_of_ge hj) h.1
-  have hhs :
-      HasSum (fun j : ℕ => |seq ω₁ (Nat.pair k j) - seq ω₂ (Nat.pair k j)| ^ 2)
-        (∑ j ∈ Finset.range (blockSize k), |seq ω₁ (Nat.pair k j) - seq ω₂ (Nat.pair k j)| ^ 2) :=
-    hasSum_sum_of_ne_finset_zero hsupp
-  have hval :
-      (∑ j ∈ Finset.range (blockSize k), |seq ω₁ (Nat.pair k j) - seq ω₂ (Nat.pair k j)| ^ 2) =
-        if ω₁ k ≠ ω₂ k then (1 / 4 : ℝ) ^ (k + 1) / (blockSize k : ℝ) else 0 := by
-    by_cases hne : ω₁ k ≠ ω₂ k
-    · rw [if_pos hne]
-      have hsum :
-          (∑ j ∈ Finset.range (blockSize k), |seq ω₁ (Nat.pair k j) - seq ω₂ (Nat.pair k j)| ^ 2) =
-            ∑ _j ∈ Finset.range (blockSize k), (coeff k) ^ 2 := by
-        refine Finset.sum_congr rfl fun j hj => ?_
-        rw [abs_sub_seq_pair, if_pos ⟨Finset.mem_range.mp hj, hne⟩]
-      rw [hsum, Finset.sum_const, Finset.card_range, nsmul_eq_mul, blockSize_mul_coeff_sq]
-    · simp [hne, abs_sub_seq_pair]
-  rwa [hval] at hhs
+    · rw [interior_Icc]
+      exact nonempty_Ioo.2 (by norm_num)
+  calc (1 : ENNReal) = dimH (Icc (0:ℝ) 1) := hI.symm
+    _ ≤ dimH (g '' range (Φ 1)) := dimH_mono hsub
+    _ ≤ dimH (range (Φ 1)) := g_lip.dimH_image_le _
 
-private lemma dist_phi1_le (ω₁ ω₂ : ℕ → Bool) (N : ℕ) (hN : ∀ k < N, ω₁ k = ω₂ k) :
-    dist (phi1 ω₁) (phi1 ω₂) ≤ (1 / 2 : ℝ) ^ N := by
-  rw [dist_eq_norm, lp.norm_eq_tsum_rpow (by simp : 0 < (1 : ENNReal).toReal)]
-  have hnorm :
-      (∑' n : ℕ, ‖(phi1 ω₁ - phi1 ω₂) n‖ ^ (1 : ENNReal).toReal) ^ (1 / (1 : ENNReal).toReal) =
-        ∑' n : ℕ, |seq ω₁ n - seq ω₂ n| := by
-    simp only [ENNReal.toReal_one, Real.rpow_one, div_one]
-    refine tsum_congr fun n => ?_
-    change ‖seq ω₁ n - seq ω₂ n‖ = |seq ω₁ n - seq ω₂ n|
-    exact Real.norm_eq_abs _
-  rw [hnorm]
-  have hsum_nat : Summable (fun n : ℕ => |seq ω₁ n - seq ω₂ n|) := by
-    have h := (lp.memℓp (phi1 ω₁ - phi1 ω₂)).summable (by simp : 0 < (1 : ENNReal).toReal)
-    refine h.congr fun n => ?_
-    change ‖seq ω₁ n - seq ω₂ n‖ ^ (1 : ENNReal).toReal = |seq ω₁ n - seq ω₂ n|
-    simp [Real.norm_eq_abs]
-  have hsum_prod :
-      Summable (fun p : ℕ × ℕ => |seq ω₁ (Nat.pair p.1 p.2) - seq ω₂ (Nat.pair p.1 p.2)|) :=
-    (Nat.pairEquiv.summable_iff.mpr hsum_nat).congr fun ⟨_, _⟩ => rfl
-  have htsum_eq :
-      (∑' n : ℕ, |seq ω₁ n - seq ω₂ n|) =
-        ∑' p : ℕ × ℕ, |seq ω₁ (Nat.pair p.1 p.2) - seq ω₂ (Nat.pair p.1 p.2)| := by
-    rw [← Nat.pairEquiv.tsum_eq]
-    exact tsum_congr fun ⟨_, _⟩ => rfl
-  rw [htsum_eq, hsum_prod.tsum_prod' (fun k => (hasSum_abs_sub_fiber ω₁ ω₂ k).summable)]
-  have hinner :
-      (fun k : ℕ => ∑' j : ℕ, |seq ω₁ (Nat.pair k j) - seq ω₂ (Nat.pair k j)|) =
-        fun k : ℕ => if ω₁ k ≠ ω₂ k then (1 / 2 : ℝ) ^ (k + 1) else 0 := by
-    ext k
-    exact (hasSum_abs_sub_fiber ω₁ ω₂ k).tsum_eq
-  rw [hinner]
-  have hsum_outer : Summable (fun k : ℕ => if ω₁ k ≠ ω₂ k then (1 / 2 : ℝ) ^ (k + 1) else 0) := by
-    refine Summable.of_nonneg_of_le (fun k => by split_ifs <;> positivity) (fun k => ?_)
-      summable_half_pow
-    split_ifs <;> [exact le_rfl; positivity]
-  have hsum_tail : Summable (fun k : ℕ => if N ≤ k then (1 / 2 : ℝ) ^ (k + 1) else 0) := by
-    refine Summable.of_nonneg_of_le (fun k => by split_ifs <;> positivity) (fun k => ?_)
-      summable_half_pow
-    split_ifs <;> [exact le_rfl; positivity]
-  have hle :
-      (∑' k : ℕ, if ω₁ k ≠ ω₂ k then (1 / 2 : ℝ) ^ (k + 1) else 0) ≤
-        ∑' k : ℕ, if N ≤ k then (1 / 2 : ℝ) ^ (k + 1) else 0 := by
-    refine hsum_outer.tsum_le_tsum (fun k => ?_) hsum_tail
-    by_cases hk : k < N
-    · simp [hN k hk, not_le.mpr hk]
-    · have hk' : N ≤ k := not_lt.mp hk
-      simp only [hk', ↓reduceIte]
-      split_ifs <;> [exact le_rfl; positivity]
-  refine hle.trans ?_
-  have htail_eq :
-      (∑' k : ℕ, if N ≤ k then (1 / 2 : ℝ) ^ (k + 1) else 0) =
-        ∑' m : ℕ, (1 / 2 : ℝ) ^ (N + m + 1) := by
-    have hsplit := hsum_tail.sum_add_tsum_nat_add N
-    have hfirst :
-        (∑ k ∈ Finset.range N, if N ≤ k then (1 / 2 : ℝ) ^ (k + 1) else 0) = 0 := by
-      refine Finset.sum_eq_zero fun k hk => ?_
-      rw [if_neg (not_le.mpr (Finset.mem_range.mp hk))]
-    rw [hfirst, zero_add] at hsplit
-    rw [← hsplit]
-    refine tsum_congr fun m => ?_
-    rw [if_pos (Nat.le_add_left N m), add_comm m N]
-  rw [htail_eq, tsum_half_pow_shift]
+lemma key_tendsto (ρ : ℝ) (h0 : 0 < ρ) (h1 : ρ < 1) :
+    Tendsto (fun n : ℕ => (2:ℝ) ^ n * ρ ^ (n * n)) atTop (𝓝 0) := by
+  obtain ⟨N, hN⟩ := exists_pow_lt_of_lt_one (by norm_num : (0:ℝ) < 1/4) h1
+  refine squeeze_zero' (Eventually.of_forall fun n => by positivity) ?_
+    (tendsto_pow_atTop_nhds_zero_of_lt_one (r := (1/2:ℝ)) (by norm_num) (by norm_num))
+  filter_upwards [eventually_ge_atTop N] with n hn
+  have a : ρ ^ (n * n) ≤ ρ ^ (N * n) :=
+    pow_le_pow_of_le_one h0.le h1.le (Nat.mul_le_mul_right n hn)
+  have b : ρ ^ (N * n) ≤ (1/4 : ℝ) ^ n := by
+    rw [pow_mul]
+    exact pow_le_pow_left₀ (pow_nonneg h0.le _) hN.le n
+  calc (2:ℝ) ^ n * ρ ^ (n * n) ≤ 2 ^ n * (1/4 : ℝ) ^ n := by gcongr; exact a.trans b
+    _ = (1/2 : ℝ) ^ n := by rw [← mul_pow]; norm_num
 
-private lemma dist_phi2_le (ω₁ ω₂ : ℕ → Bool) (N : ℕ) (hN : ∀ k < N, ω₁ k = ω₂ k) :
-    dist (phi2 ω₁) (phi2 ω₂) ≤ (1 / 2 : ℝ) ^ (N * N) := by
-  have hsq : dist (phi2 ω₁) (phi2 ω₂) ^ 2 ≤ ((1 / 2 : ℝ) ^ (N * N)) ^ 2 := by
-    have hnorm2 :
-        dist (phi2 ω₁) (phi2 ω₂) ^ 2 = ∑' n : ℕ, |seq ω₁ n - seq ω₂ n| ^ 2 := by
-      have h := lp.norm_rpow_eq_tsum (by simp : 0 < (2 : ENNReal).toReal) (phi2 ω₁ - phi2 ω₂)
-      rw [dist_eq_norm]
-      have h2 : (2 : ENNReal).toReal = (2 : ℕ) := by norm_num
-      rw [h2, Real.rpow_natCast] at h
-      rw [h]
-      refine tsum_congr fun n => ?_
-      change ‖seq ω₁ n - seq ω₂ n‖ ^ ((2 : ℕ) : ℝ) = |seq ω₁ n - seq ω₂ n| ^ 2
-      rw [Real.rpow_natCast, Real.norm_eq_abs]
-    rw [hnorm2]
-    have hsum_nat : Summable (fun n : ℕ => |seq ω₁ n - seq ω₂ n| ^ 2) := by
-      have h := (lp.memℓp (phi2 ω₁ - phi2 ω₂)).summable (by simp : 0 < (2 : ENNReal).toReal)
-      refine h.congr fun n => ?_
-      change ‖seq ω₁ n - seq ω₂ n‖ ^ (2 : ENNReal).toReal = |seq ω₁ n - seq ω₂ n| ^ 2
-      have h2 : (2 : ENNReal).toReal = (2 : ℕ) := by norm_num
-      rw [h2, Real.rpow_natCast, Real.norm_eq_abs]
-    have hsum_prod :
-        Summable (fun p : ℕ × ℕ => |seq ω₁ (Nat.pair p.1 p.2) - seq ω₂ (Nat.pair p.1 p.2)| ^ 2) :=
-      (Nat.pairEquiv.summable_iff.mpr hsum_nat).congr fun ⟨_, _⟩ => rfl
-    have htsum_eq :
-        (∑' n : ℕ, |seq ω₁ n - seq ω₂ n| ^ 2) =
-          ∑' p : ℕ × ℕ, |seq ω₁ (Nat.pair p.1 p.2) - seq ω₂ (Nat.pair p.1 p.2)| ^ 2 := by
-      rw [← Nat.pairEquiv.tsum_eq]
-      exact tsum_congr fun ⟨_, _⟩ => rfl
-    rw [htsum_eq, hsum_prod.tsum_prod' (fun k => (hasSum_sq_sub_fiber ω₁ ω₂ k).summable)]
-    have hinner :
-        (fun k : ℕ => ∑' j : ℕ, |seq ω₁ (Nat.pair k j) - seq ω₂ (Nat.pair k j)| ^ 2) =
-          fun k : ℕ => if ω₁ k ≠ ω₂ k then (1 / 4 : ℝ) ^ (k + 1) / (blockSize k : ℝ) else 0 := by
-      ext k
-      exact (hasSum_sq_sub_fiber ω₁ ω₂ k).tsum_eq
-    rw [hinner]
-    have hsum_outer :
-        Summable (fun k : ℕ => if ω₁ k ≠ ω₂ k then (1 / 4 : ℝ) ^ (k + 1) / (blockSize k : ℝ) else 0) := by
-      refine Summable.of_nonneg_of_le (fun k => by split_ifs <;> positivity) (fun k => ?_)
-        summable_quarter_pow
-      split_ifs
-      · exact div_le_self (by positivity) (by exact_mod_cast blockSize_pos k)
-      · positivity
-    have hsum_bound : Summable (fun k : ℕ => (1 / 4 : ℝ) ^ (k + 1) / (blockSize N : ℝ)) :=
-      summable_quarter_pow.div_const _
-    have hle :
-        (∑' k : ℕ, if ω₁ k ≠ ω₂ k then (1 / 4 : ℝ) ^ (k + 1) / (blockSize k : ℝ) else 0) ≤
-          ∑' k : ℕ, (1 / 4 : ℝ) ^ (k + 1) / (blockSize N : ℝ) := by
-      refine hsum_outer.tsum_le_tsum (fun k => ?_) hsum_bound
-      by_cases hk : k < N
-      · simp only [hN k hk, ne_eq, not_true_eq_false, ↓reduceIte]
-        positivity
-      · have hk' : N ≤ k := not_lt.mp hk
-        split_ifs
-        · exact div_le_div_of_nonneg_left (by positivity) (blockSize_cast_pos N)
-            (by exact_mod_cast blockSize_mono hk')
-        · positivity
-    refine hle.trans ?_
-    rw [tsum_div_const, tsum_quarter_pow]
-    have hblock : ((1 / 2 : ℝ) ^ (N * N)) ^ 2 = 1 / (blockSize N : ℝ) := by
-      unfold blockSize
-      rw [← pow_mul, mul_comm, pow_mul]
-      push_cast
-      rw [show ((1 / 2 : ℝ) ^ 2) = (4 : ℝ)⁻¹ by norm_num, inv_pow, one_div]
-    rw [hblock]
-    have hpos : (0 : ℝ) < (blockSize N : ℝ) := blockSize_cast_pos N
-    exact div_le_div_of_nonneg_right (by norm_num) hpos.le
-  nlinarith [dist_nonneg (x := phi2 ω₁) (y := phi2 ω₂),
-    show (0 : ℝ) ≤ (1 / 2 : ℝ) ^ (N * N) by positivity]
-
-private lemma isOpen_cylinder (ω₁ : ℕ → Bool) (N : ℕ) :
-    IsOpen {ω : ℕ → Bool | ∀ k ∈ Finset.range N, ω k = ω₁ k} := by
-  have heq :
-      {ω : ℕ → Bool | ∀ k ∈ Finset.range N, ω k = ω₁ k} =
-        ⋂ k ∈ Finset.range N, (fun ω : ℕ → Bool => ω k) ⁻¹' {ω₁ k} := by
-    ext ω
+lemma dimH2 : dimH (range (Φ 2)) = 0 := by
+  borelize ↥(lp (fun _ : ℕ => ℝ) 2)
+  set C := ∑' k, c k with hC
+  have hC0 : 0 ≤ C := tsum_nonneg c_nonneg
+  refine le_antisymm ?_ (by simp)
+  apply dimH_le
+  intro d hd
+  by_contra hpos
+  have dne : d ≠ 0 := by
+    rintro rfl
+    simp at hpos
+  have dpos : (0:ℝ) < d := NNReal.coe_pos.2 (pos_iff_ne_zero.2 dne)
+  have hr : Tendsto (fun n => ENNReal.ofReal (Real.sqrt (s n * C))) atTop (𝓝 0) := by
+    simpa using ENNReal.tendsto_ofReal sqrt_tendsto
+  have hle := MeasureTheory.Measure.hausdorffMeasure_le_liminf_sum (d : ℝ) (range (Φ 2)) (l := atTop)
+    (fun n => ENNReal.ofReal (Real.sqrt (s n * C))) hr
+    (fun n (σ : Fin n → Fin 2) => Φ 2 '' {ε | ∀ i : Fin n, ε i = σ i}) ?_ ?_
+  rotate_left
+  · refine Eventually.of_forall fun n σ => Metric.ediam_le ?_
+    rintro _ ⟨ε, hε, rfl⟩ _ ⟨ε', hε', rfl⟩
+    rw [edist_dist]
+    apply ENNReal.ofReal_le_ofReal
+    apply dist2_le ε ε' n
+    intro m hm
+    exact (hε ⟨m, hm⟩).trans (hε' ⟨m, hm⟩).symm
+  · refine Eventually.of_forall fun n => ?_
+    rintro _ ⟨ε, rfl⟩
+    exact mem_iUnion.2 ⟨fun i => ε i, ε, fun i => rfl, rfl⟩
+  -- the real sequence
+  set ρ : ℝ := (1/2 : ℝ) ^ (d : ℝ) with hρ
+  have ρ0 : 0 < ρ := Real.rpow_pos_of_pos (by norm_num) _
+  have ρ1 : ρ < 1 := Real.rpow_lt_one (by norm_num) (by norm_num) dpos
+  have hpow : ∀ m : ℕ, ((1/2:ℝ) ^ m) ^ (d:ℝ) = ρ ^ m := fun m => by
+    rw [hρ, ← Real.rpow_natCast, ← Real.rpow_mul (by norm_num), mul_comm,
+      Real.rpow_mul (by norm_num), Real.rpow_natCast]
+  have hsq : ∀ n, Real.sqrt (s n * C) = (1/2:ℝ) ^ (n * n) * Real.sqrt C := fun n => by
+    rw [Real.sqrt_mul (s_pos n).le, s, show (1/4:ℝ) = (1/2)^2 by norm_num, ← pow_mul,
+      mul_comm 2, pow_mul, Real.sqrt_sq (by positivity)]
+  have hw : Tendsto (fun n : ℕ => (2:ℝ) ^ n * (Real.sqrt (s n * C)) ^ (d:ℝ)) atTop (𝓝 0) := by
+    have := (key_tendsto ρ ρ0 ρ1).const_mul (Real.sqrt C ^ (d:ℝ))
+    rw [mul_zero] at this
+    refine this.congr fun n => ?_
+    rw [hsq, Real.mul_rpow (by positivity) (Real.sqrt_nonneg _), hpow]
+    ring
+  have hv : ∀ n : ℕ, ((2:ENNReal) ^ n) * (ENNReal.ofReal (Real.sqrt (s n * C))) ^ (d:ℝ) =
+      ENNReal.ofReal ((2:ℝ) ^ n * (Real.sqrt (s n * C)) ^ (d:ℝ)) := by
+    intro n
+    rw [ENNReal.ofReal_mul (by positivity),
+      ENNReal.ofReal_rpow_of_nonneg (Real.sqrt_nonneg _) dpos.le,
+      ENNReal.ofReal_pow (by norm_num)]
     simp
-  rw [heq]
-  exact isOpen_biInter_finset fun k _ => (isOpen_discrete _).preimage (continuous_apply k)
+  have hvT : Tendsto (fun n : ℕ => ((2:ENNReal) ^ n) *
+      (ENNReal.ofReal (Real.sqrt (s n * C))) ^ (d:ℝ)) atTop (𝓝 0) := by
+    simp_rw [hv]
+    simpa using ENNReal.tendsto_ofReal hw
+  have hbound : ∀ n : ℕ, (∑ σ : Fin n → Fin 2, Metric.ediam (Φ 2 '' {ε | ∀ i : Fin n, ε i = σ i})
+      ^ (d:ℝ)) ≤ ((2:ENNReal) ^ n) * (ENNReal.ofReal (Real.sqrt (s n * C))) ^ (d:ℝ) := by
+    intro n
+    calc (∑ σ : Fin n → Fin 2, Metric.ediam (Φ 2 '' {ε | ∀ i : Fin n, ε i = σ i}) ^ (d:ℝ))
+        ≤ ∑ σ : Fin n → Fin 2, (ENNReal.ofReal (Real.sqrt (s n * C))) ^ (d:ℝ) := by
+          refine Finset.sum_le_sum fun σ _ => ENNReal.rpow_le_rpow ?_ dpos.le
+          refine Metric.ediam_le ?_
+          rintro _ ⟨ε, hε, rfl⟩ _ ⟨ε', hε', rfl⟩
+          rw [edist_dist]
+          apply ENNReal.ofReal_le_ofReal
+          apply dist2_le ε ε' n
+          intro m hm
+          exact (hε ⟨m, hm⟩).trans (hε' ⟨m, hm⟩).symm
+      _ = ((2:ENNReal) ^ n) * (ENNReal.ofReal (Real.sqrt (s n * C))) ^ (d:ℝ) := by
+          simp [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+  have hlim : liminf (fun n : ℕ => ∑ σ : Fin n → Fin 2,
+      Metric.ediam (Φ 2 '' {ε | ∀ i : Fin n, ε i = σ i}) ^ (d:ℝ)) atTop = 0 := by
+    refine le_antisymm ?_ (by simp)
+    calc _ ≤ liminf (fun n : ℕ => ((2:ENNReal) ^ n) *
+          (ENNReal.ofReal (Real.sqrt (s n * C))) ^ (d:ℝ)) atTop :=
+          liminf_le_liminf (Eventually.of_forall hbound)
+      _ = 0 := hvT.liminf_eq
+  rw [hlim, nonpos_iff_eq_zero] at hle
+  rw [hle] at hd
+  exact ENNReal.zero_ne_top hd
 
-private lemma continuous_phi1 : Continuous phi1 := by
-  rw [continuous_iff_continuousAt]
-  intro ω₁
-  rw [Metric.continuousAt_iff']
-  intro ε hε
-  obtain ⟨N, hN⟩ := exists_pow_lt_of_lt_one hε (by norm_num : (1 / 2 : ℝ) < 1)
-  have hmem : {ω : ℕ → Bool | ∀ k ∈ Finset.range N, ω k = ω₁ k} ∈ 𝓝 ω₁ :=
-    (isOpen_cylinder ω₁ N).mem_nhds (by simp)
-  filter_upwards [hmem] with ω₂ hω₂
-  have hagree : ∀ k < N, ω₂ k = ω₁ k := fun k hk => hω₂ k (Finset.mem_range.mpr hk)
-  exact (dist_phi1_le ω₂ ω₁ N hagree).trans_lt hN
+end OMA.P_mo_489404
 
-private lemma continuous_phi2 : Continuous phi2 := by
-  rw [continuous_iff_continuousAt]
-  intro ω₁
-  rw [Metric.continuousAt_iff']
-  intro ε hε
-  obtain ⟨N, hN⟩ := exists_pow_lt_of_lt_one hε (by norm_num : (1 / 2 : ℝ) < 1)
-  have hmem : {ω : ℕ → Bool | ∀ k ∈ Finset.range N, ω k = ω₁ k} ∈ 𝓝 ω₁ :=
-    (isOpen_cylinder ω₁ N).mem_nhds (by simp)
-  filter_upwards [hmem] with ω₂ hω₂
-  have hagree : ∀ k < N, ω₂ k = ω₁ k := fun k hk => hω₂ k (Finset.mem_range.mpr hk)
-  have hpow : (1 / 2 : ℝ) ^ (N * N) ≤ (1 / 2 : ℝ) ^ N :=
-    pow_le_pow_of_le_one (by norm_num) (by norm_num) (Nat.le_mul_self N)
-  exact ((dist_phi2_le ω₂ ω₁ N hagree).trans hpow).trans_lt hN
-
-private lemma smallInductiveDimension_range_eq_zero {X : Type*} [MetricSpace X]
-    (f : (ℕ → Bool) → X) (hf_cont : Continuous f) (hf_inj : Function.Injective f) :
-    smallInductiveDimension (Set.range f) = (0 : ℕ) := by
-  let e : (ℕ → Bool) ≃ₜ Set.range f :=
-    Continuous.homeoOfEquivCompactToT2 (f := Equiv.ofInjective f hf_inj)
-      (hf_cont.subtype_mk _)
-  have : CompactSpace (Set.range f) := e.compactSpace
-  have : TotallyDisconnectedSpace (Set.range f) := e.totallyDisconnectedSpace
-  have : Nonempty (Set.range f) := ⟨⟨f (fun _ => false), ⟨_, rfl⟩⟩⟩
-  apply smallInductiveDimension_eq 0
-  · rw [HasSmallInductiveDimensionLE, hasSmallInductiveDimensionLT_one_iff]
-    exact isTopologicalBasis_isClopen
-  · rw [hasSmallInductiveDimensionLT_zero_iff]
-    exact not_isEmpty_of_nonempty _
-
-private lemma smallInductiveDimension_A1 :
-    smallInductiveDimension (asSubsetOfLp 1 ASet) = (0 : ℕ) := by
-  rw [asSubsetOfLp_one_eq]
-  exact smallInductiveDimension_range_eq_zero phi1 continuous_phi1 phi1_injective
-
-private lemma smallInductiveDimension_A2 :
-    smallInductiveDimension (asSubsetOfLp 2 ASet) = (0 : ℕ) := by
-  rw [asSubsetOfLp_two_eq]
-  exact smallInductiveDimension_range_eq_zero phi2 continuous_phi2 phi2_injective
-
-private noncomputable def sumFun (x : E1) : ℝ := ∑' n : ℕ, x n
-
-private lemma lipschitzWith_sumFun : LipschitzWith 1 sumFun := by
-  rw [lipschitzWith_iff_dist_le_mul]
-  intro x y
-  simp only [NNReal.coe_one, one_mul]
-  have hx : Summable (fun n : ℕ => x n) := by
-    have h := (lp.memℓp x).summable (by simp : 0 < (1 : ENNReal).toReal)
-    exact Summable.of_norm (by simpa using h)
-  have hy : Summable (fun n : ℕ => y n) := by
-    have h := (lp.memℓp y).summable (by simp : 0 < (1 : ENNReal).toReal)
-    exact Summable.of_norm (by simpa using h)
-  have hsub : Summable (fun n : ℕ => ‖(x - y) n‖) := by
-    have h := (lp.memℓp (x - y)).summable (by simp : 0 < (1 : ENNReal).toReal)
-    simpa using h
-  rw [Real.dist_eq, sumFun, sumFun, ← hx.tsum_sub hy]
-  calc
-    |∑' n : ℕ, (x n - y n)| = ‖∑' n : ℕ, (x - y) n‖ := rfl
-    _ ≤ ∑' n : ℕ, ‖(x - y) n‖ := norm_tsum_le_tsum_norm hsub
-    _ = ‖x - y‖ := by
-      rw [lp.norm_eq_tsum_rpow (by simp : 0 < (1 : ENNReal).toReal)]
-      simp
-    _ = dist x y := (dist_eq_norm x y).symm
-
-private lemma sumFun_phi1 (ω : ℕ → Bool) :
-    sumFun (phi1 ω) = ∑' k : ℕ, if ω k = true then (1 / 2 : ℝ) ^ (k + 1) else 0 := by
-  unfold sumFun phi1
-  change (∑' n : ℕ, seq ω n) = _
-  have htsum_eq : (∑' n : ℕ, seq ω n) = ∑' p : ℕ × ℕ, seq ω (Nat.pair p.1 p.2) := by
-    rw [← Nat.pairEquiv.tsum_eq]
-    exact tsum_congr fun ⟨_, _⟩ => rfl
-  rw [htsum_eq, (summable_seq_prod ω).tsum_prod' (fun k => (hasSum_seq_fiber ω k).summable)]
-  refine tsum_congr fun k => ?_
-  exact (hasSum_seq_fiber ω k).tsum_eq
-
-private noncomputable def binRem (t : ℝ) : ℕ → ℝ
-  | 0 => t
-  | k + 1 =>
-    open Classical in
-    if (1 / 2 : ℝ) ^ (k + 1) ≤ binRem t k then binRem t k - (1 / 2 : ℝ) ^ (k + 1) else binRem t k
-
-private noncomputable def binBit (t : ℝ) (k : ℕ) : Bool :=
-  open Classical in
-  if (1 / 2 : ℝ) ^ (k + 1) ≤ binRem t k then true else false
-
-private lemma binRem_succ (t : ℝ) (k : ℕ) :
-    binRem t (k + 1) =
-      open Classical in
-      if (1 / 2 : ℝ) ^ (k + 1) ≤ binRem t k then binRem t k - (1 / 2 : ℝ) ^ (k + 1) else binRem t k :=
-  rfl
-
-private lemma binRem_bounds {t : ℝ} (ht0 : 0 ≤ t) (ht1 : t ≤ 1) (n : ℕ) :
-    0 ≤ binRem t n ∧ binRem t n ≤ (1 / 2 : ℝ) ^ n := by
-  induction n with
-  | zero => exact ⟨ht0, by simpa [binRem] using ht1⟩
-  | succ k ih =>
-    rw [binRem_succ]
-    split_ifs with h
-    · constructor
-      · linarith
-      · have hhalf : (1 / 2 : ℝ) ^ k - (1 / 2 : ℝ) ^ (k + 1) = (1 / 2 : ℝ) ^ (k + 1) := by
-          rw [pow_succ]; ring
-        linarith [ih.2]
-    · exact ⟨ih.1, le_of_not_ge h⟩
-
-private lemma binRem_sum {t : ℝ} (n : ℕ) :
-    (∑ k ∈ Finset.range n, if binBit t k = true then (1 / 2 : ℝ) ^ (k + 1) else 0) +
-      binRem t n = t := by
-  induction n with
-  | zero => simp [binRem]
-  | succ k ih =>
-    rw [Finset.sum_range_succ, add_assoc]
-    have hstep :
-        (if binBit t k = true then (1 / 2 : ℝ) ^ (k + 1) else 0) + binRem t (k + 1) =
-          binRem t k := by
-      rw [binBit, binRem_succ]
-      by_cases h : (1 / 2 : ℝ) ^ (k + 1) ≤ binRem t k
-      · rw [if_pos h, if_pos h, if_pos rfl]
-        ring
-      · rw [if_neg h, if_neg h, if_neg Bool.false_ne_true]
-        ring
-    rw [hstep, ih]
-
-private lemma exists_binary_expansion {t : ℝ} (ht : t ∈ Set.Icc (0 : ℝ) 1) :
-    ∃ ω : ℕ → Bool,
-      (∑' k : ℕ, if ω k = true then (1 / 2 : ℝ) ^ (k + 1) else 0) = t := by
-  refine ⟨binBit t, ?_⟩
-  have hhas : HasSum (fun k : ℕ => if binBit t k = true then (1 / 2 : ℝ) ^ (k + 1) else 0) t := by
-    rw [hasSum_iff_tendsto_nat_of_nonneg (fun k => by split_ifs <;> positivity)]
-    have hrem_tendsto : Tendsto (binRem t) atTop (𝓝 0) := by
-      refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
-        (tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num) (by norm_num))
-        (fun n => (binRem_bounds ht.1 ht.2 n).1)
-        (fun n => (binRem_bounds ht.1 ht.2 n).2)
-    have hsub :
-        (fun n : ℕ => ∑ k ∈ Finset.range n,
-            if binBit t k = true then (1 / 2 : ℝ) ^ (k + 1) else 0) =
-          fun n : ℕ => t - binRem t n := by
-      ext n
-      linarith [binRem_sum (t := t) n]
-    rw [hsub]
-    simpa using tendsto_const_nhds.sub hrem_tendsto
-  exact hhas.tsum_eq
-
-private lemma one_le_dimH_A1 : (1 : ENNReal) ≤ dimH (asSubsetOfLp 1 ASet) := by
-  have hsub : Set.Icc (0 : ℝ) 1 ⊆ sumFun '' asSubsetOfLp 1 ASet := by
-    intro t ht
-    obtain ⟨ω, hω⟩ := exists_binary_expansion ht
-    refine ⟨phi1 ω, ?_, ?_⟩
-    · rw [asSubsetOfLp_one_eq]
-      exact ⟨ω, rfl⟩
-    · rw [sumFun_phi1, hω]
-  have hIcc : dimH (Set.Icc (0 : ℝ) 1) = 1 := by
-    have hne : (interior (Set.Icc (0 : ℝ) 1)).Nonempty := by
-      rw [interior_Icc]
-      exact ⟨1 / 2, by norm_num, by norm_num⟩
-    simpa using Real.dimH_of_nonempty_interior hne
-  calc
-    (1 : ENNReal) = dimH (Set.Icc (0 : ℝ) 1) := hIcc.symm
-    _ ≤ dimH (sumFun '' asSubsetOfLp 1 ASet) := dimH_mono hsub
-    _ ≤ dimH (asSubsetOfLp 1 ASet) := lipschitzWith_sumFun.dimH_image_le _
-
-private lemma dimH_A2_eq_zero : dimH (asSubsetOfLp 2 ASet) = 0 := by
-  borelize E2
-  have hle : ∀ d : ℝ≥0, 0 < d → dimH (asSubsetOfLp 2 ASet) ≤ d := by
-    intro d hd
-    have hμ : μH[(d : ℝ)] (asSubsetOfLp 2 ASet) = 0 := by
-      let r : ℕ → ENNReal := fun N => ENNReal.ofReal ((1 / 2 : ℝ) ^ (N * N))
-      let t : ∀ N : ℕ, (Fin N → Bool) → Set E2 :=
-        fun N p => phi2 '' {ω : ℕ → Bool | ∀ i : Fin N, ω i.1 = p i}
-      have hr : Tendsto r atTop (𝓝 0) := by
-        have hreal : Tendsto (fun N : ℕ => (1 / 2 : ℝ) ^ (N * N)) atTop (𝓝 0) := by
-          refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
-            (tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num) (by norm_num))
-            (fun N => by positivity)
-            (fun N => pow_le_pow_of_le_one (by norm_num) (by norm_num) (Nat.le_mul_self N))
-        have hcomp : Tendsto r atTop (𝓝 (ENNReal.ofReal 0)) :=
-          (ENNReal.continuous_ofReal.tendsto 0).comp hreal
-        rwa [ENNReal.ofReal_zero] at hcomp
-      have ht : ∀ᶠ N in atTop, ∀ p : Fin N → Bool, Metric.ediam (t N p) ≤ r N := by
-        refine Eventually.of_forall fun N p => ?_
-        refine Metric.ediam_le fun x hx y hy => ?_
-        rcases hx with ⟨ω₁, hω₁, rfl⟩
-        rcases hy with ⟨ω₂, hω₂, rfl⟩
-        rw [edist_dist]
-        refine ENNReal.ofReal_le_ofReal (dist_phi2_le ω₁ ω₂ N fun k hk => ?_)
-        rw [hω₁ ⟨k, hk⟩, hω₂ ⟨k, hk⟩]
-      have hcov : ∀ᶠ N in atTop, asSubsetOfLp 2 ASet ⊆ ⋃ p : Fin N → Bool, t N p := by
-        refine Eventually.of_forall fun N x hx => ?_
-        rw [asSubsetOfLp_two_eq] at hx
-        rcases hx with ⟨ω, rfl⟩
-        refine Set.mem_iUnion.mpr ⟨fun i : Fin N => ω i.1, ?_⟩
-        exact ⟨ω, fun i => rfl, rfl⟩
-      have hlim :
-          Tendsto (fun N : ℕ => ∑' p : Fin N → Bool, Metric.ediam (t N p) ^ (d : ℝ)) atTop (𝓝 0) := by
-        have hd_pos : (0 : ℝ) < (d : ℝ) := NNReal.coe_pos.mpr hd
-        obtain ⟨N₀, hN₀⟩ := exists_nat_gt (2 / (d : ℝ))
-        have hN₀' : 2 ≤ (N₀ : ℝ) * (d : ℝ) := by
-          have := (div_lt_iff₀ hd_pos).mp hN₀
-          linarith
-        have hbound_real :
-            ∀ᶠ N : ℕ in atTop,
-              (2 : ℝ) ^ N * ((1 / 2 : ℝ) ^ (N * N)) ^ (d : ℝ) ≤ (1 / 2 : ℝ) ^ N := by
-          filter_upwards [eventually_ge_atTop N₀] with N hN
-          have hNd : 2 ≤ (N : ℝ) * (d : ℝ) := by
-            have hNN₀ : (N₀ : ℝ) ≤ (N : ℝ) := by exact_mod_cast hN
-            nlinarith
-          have hexp : 2 * (N : ℝ) ≤ ((N * N : ℕ) : ℝ) * (d : ℝ) := by
-            push_cast
-            nlinarith
-          have hrpow :
-              ((1 / 2 : ℝ) ^ (N * N)) ^ (d : ℝ) ≤ (1 / 2 : ℝ) ^ (2 * N) := by
-            rw [← Real.rpow_natCast (1 / 2 : ℝ) (N * N), ← Real.rpow_mul (by norm_num)]
-            rw [← Real.rpow_natCast (1 / 2 : ℝ) (2 * N)]
-            exact Real.rpow_le_rpow_of_exponent_ge (by norm_num) (by norm_num)
-              (by simpa [Nat.cast_mul] using hexp)
-          calc
-            (2 : ℝ) ^ N * ((1 / 2 : ℝ) ^ (N * N)) ^ (d : ℝ)
-                ≤ (2 : ℝ) ^ N * (1 / 2 : ℝ) ^ (2 * N) :=
-              mul_le_mul_of_nonneg_left hrpow (by positivity)
-            _ = (1 / 2 : ℝ) ^ N := by
-              rw [two_mul, pow_add, ← mul_assoc, ← mul_pow]
-              norm_num
-        have hbound_enn :
-            ∀ᶠ N : ℕ in atTop,
-              (∑' p : Fin N → Bool, Metric.ediam (t N p) ^ (d : ℝ)) ≤
-                ENNReal.ofReal ((1 / 2 : ℝ) ^ N) := by
-          filter_upwards [ht, hbound_real] with N hdiam hbr
-          rw [tsum_fintype]
-          have hsum_le :
-              (∑ p : Fin N → Bool, Metric.ediam (t N p) ^ (d : ℝ)) ≤
-                ∑ _p : Fin N → Bool, (r N) ^ (d : ℝ) := by
-            refine Finset.sum_le_sum fun p _ => ?_
-            exact ENNReal.rpow_le_rpow (hdiam p) hd_pos.le
-          refine hsum_le.trans ?_
-          rw [Finset.sum_const, Finset.card_univ, Fintype.card_fun, Fintype.card_bool,
-            Fintype.card_fin, nsmul_eq_mul]
-          have hrpow_eq :
-              (r N) ^ (d : ℝ) = ENNReal.ofReal (((1 / 2 : ℝ) ^ (N * N)) ^ (d : ℝ)) := by
-            simp only [r]
-            rw [ENNReal.ofReal_rpow_of_pos (by positivity)]
-          rw [hrpow_eq, Nat.cast_pow, Nat.cast_ofNat]
-          have h2pow : ((2 : ENNReal) ^ N) = ENNReal.ofReal ((2 : ℝ) ^ N) := by
-            rw [ENNReal.ofReal_pow (by norm_num)]
-            simp
-          rw [h2pow, ← ENNReal.ofReal_mul (by positivity)]
-          exact ENNReal.ofReal_le_ofReal hbr
-        have h12 : Tendsto (fun N : ℕ => (1 / 2 : ℝ) ^ N) atTop (𝓝 0) :=
-          tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num) (by norm_num)
-        have htop0 : Tendsto (fun N : ℕ => ENNReal.ofReal ((1 / 2 : ℝ) ^ N)) atTop (𝓝 0) := by
-          have hcomp : Tendsto (fun N : ℕ => ENNReal.ofReal ((1 / 2 : ℝ) ^ N)) atTop
-              (𝓝 (ENNReal.ofReal 0)) :=
-            (ENNReal.continuous_ofReal.tendsto 0).comp h12
-          rwa [ENNReal.ofReal_zero] at hcomp
-        exact tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds htop0
-          (Eventually.of_forall fun _ => bot_le) hbound_enn
-      have hμ_le := Measure.hausdorffMeasure_le_liminf_tsum (d : ℝ) (asSubsetOfLp 2 ASet) r hr t ht hcov
-      rw [hlim.liminf_eq] at hμ_le
-      exact le_antisymm hμ_le bot_le
-    exact dimH_le_of_hausdorffMeasure_ne_top (by simp [hμ])
-  by_contra hne
-  have hpos : (0 : ENNReal) < dimH (asSubsetOfLp 2 ASet) := pos_iff_ne_zero.mpr hne
-  obtain ⟨d, hd0, hdl⟩ := ENNReal.lt_iff_exists_nnreal_btwn.mp hpos
-  have hd_pos : (0 : ℝ≥0) < d := by exact_mod_cast hd0
-  exact not_lt_of_ge (hle d hd_pos) hdl
-
-private lemma main_proof :
-    ∃ (p q : ENNReal) (hp : 1 ≤ p) (_ : p ≠ ⊤) (hq : 1 ≤ q) (_ : q ≠ ⊤)
-      (A : Set (ℕ → ℝ)),
-      A.Nonempty ∧
-      (∀ a ∈ A, Memℓp a p ∧ Memℓp a q) ∧
-      IsFractalInLp p hp A ∧
-      ¬ IsFractalInLp q hq A := by
-  refine ⟨1, 2, le_rfl, ENNReal.one_ne_top, by norm_num, by norm_num, ASet, ?_, ?_, ?_, ?_⟩
-  · exact ⟨seq (fun _ => false), ⟨fun _ => false, rfl⟩⟩
-  · rintro a ⟨ω, rfl⟩
-    exact ⟨seq_memℓp_one ω, seq_memℓp_two ω⟩
-  · unfold IsFractalInLp IsFractal
-    change (smallInductiveDimension (asSubsetOfLp 1 ASet)).map ENat.toENNReal ≠
-      (dimH (asSubsetOfLp 1 ASet) : WithBot ENNReal)
-    rw [smallInductiveDimension_A1]
-    intro heq
-    have h0 : dimH (asSubsetOfLp 1 ASet) = 0 := by
-      simpa using heq
-    have h1 := one_le_dimH_A1
-    rw [h0] at h1
-    exact not_lt_of_ge h1 zero_lt_one
-  · unfold IsFractalInLp IsFractal
-    change ¬ ((smallInductiveDimension (asSubsetOfLp 2 ASet)).map ENat.toENNReal ≠
-      (dimH (asSubsetOfLp 2 ASet) : WithBot ENNReal))
-    rw [not_not, smallInductiveDimension_A2, dimH_A2_eq_zero]
+theorem OMA.solution : type_of% @OMA.S_mo_489404.main := by
+  refine ⟨1, 2, le_rfl, ENNReal.one_ne_top, one_le_two, by norm_num, range OMA.P_mo_489404.X,
+    ⟨OMA.P_mo_489404.X (fun _ => 0), mem_range_self _⟩, ?_, ?_, ?_⟩
+  · rintro _ ⟨ε, rfl⟩
+    exact ⟨OMA.P_mo_489404.memX1 ε, OMA.P_mo_489404.memX 2 one_le_two ε⟩
+  · show IsFractal (asSubsetOfLp 1 (range OMA.P_mo_489404.X))
+    rw [OMA.P_mo_489404.set_eq, IsFractal,
+      OMA.P_mo_489404.dim_zero _ OMA.P_mo_489404.cont1 (OMA.P_mo_489404.Φ_injective 1)]
+    simp only [WithBot.map_coe, ENat.toENNReal_zero, ne_eq, WithBot.coe_inj]
+    intro h
+    have := OMA.P_mo_489404.dimH1
+    rw [← h] at this
+    exact absurd this (by norm_num)
+  · show ¬ IsFractal (asSubsetOfLp 2 (range OMA.P_mo_489404.X))
+    rw [OMA.P_mo_489404.set_eq, IsFractal,
+      OMA.P_mo_489404.dim_zero _ OMA.P_mo_489404.cont2 (OMA.P_mo_489404.Φ_injective 2),
+      OMA.P_mo_489404.dimH2]
     simp
-
-end MO489404
-
-theorem OMA.solution : type_of% @OMA.S_mo_489404.main :=
-  MO489404.main_proof

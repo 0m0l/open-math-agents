@@ -1,5 +1,6 @@
 import OMAStatements.S_oeis_a368096
 import Mathlib
+open Finset
 
 namespace OMA.A368096Proof
 
@@ -8,21 +9,21 @@ open OMA.S_oeis_a368096
 theorem card_image_congr {α β γ : Type*} [DecidableEq β] [DecidableEq γ] (X : Finset α)
     (f : α → β) (g : α → γ) (h : ∀ x ∈ X, ∀ y ∈ X, f x = f y ↔ g x = g y) :
     (X.image f).card = (X.image g).card := by
-  have e1 : (X.image (fun x => (f x, g x))).image Prod.fst = X.image f := Finset.image_image
-  have e2 : (X.image (fun x => (f x, g x))).image Prod.snd = X.image g := Finset.image_image
+  have e1 : (X.image (fun x => (f x, g x))).image Prod.fst = X.image f := image_image
+  have e2 : (X.image (fun x => (f x, g x))).image Prod.snd = X.image g := image_image
   have i1 : Set.InjOn Prod.fst ((X.image (fun x => (f x, g x)) : Finset (β × γ)) : Set (β × γ)) := by
     intro u hu v hv huv
-    rw [Finset.mem_coe, Finset.mem_image] at hu hv
+    rw [mem_coe, mem_image] at hu hv
     obtain ⟨x, hx, rfl⟩ := hu
     obtain ⟨y, hy, rfl⟩ := hv
     exact Prod.ext huv ((h x hx y hy).1 huv)
   have i2 : Set.InjOn Prod.snd ((X.image (fun x => (f x, g x)) : Finset (β × γ)) : Set (β × γ)) := by
     intro u hu v hv huv
-    rw [Finset.mem_coe, Finset.mem_image] at hu hv
+    rw [mem_coe, mem_image] at hu hv
     obtain ⟨x, hx, rfl⟩ := hu
     obtain ⟨y, hy, rfl⟩ := hv
     exact Prod.ext ((h x hx y hy).2 huv) huv
-  rw [← e1, ← e2, Finset.card_image_of_injOn i1, Finset.card_image_of_injOn i2]
+  rw [← e1, ← e2, card_image_of_injOn i1, card_image_of_injOn i2]
 
 /-- The action of a permutation on a set-system. -/
 def act {n : ℕ} (σ : Equiv.Perm (Fin n)) (S : Finset (Finset (Fin n))) : Finset (Finset (Fin n)) :=
@@ -30,11 +31,11 @@ def act {n : ℕ} (σ : Equiv.Perm (Fin n)) (S : Finset (Finset (Fin n))) : Fins
 
 theorem mem_orb {n : ℕ} (S X : Finset (Finset (Fin n))) :
     X ∈ orb n S ↔ ∃ σ : Equiv.Perm (Fin n), act σ S = X := by
-  simp only [orb, act, Finset.mem_image, Finset.mem_univ, true_and]
+  simp only [orb, act, mem_image, mem_univ, true_and]
 
 theorem act_trans {n : ℕ} (σ τ : Equiv.Perm (Fin n)) (S : Finset (Finset (Fin n))) :
     act τ (act σ S) = act (σ.trans τ) S := by
-  simp only [act, Finset.image_image, Function.comp_def, Finset.map_map, Equiv.trans_toEmbedding]
+  simp only [act, image_image, Function.comp_def, map_map, Equiv.trans_toEmbedding]
 
 theorem act_refl {n : ℕ} (S : Finset (Finset (Fin n))) : act (Equiv.refl (Fin n)) S = S := by
   simp [act]
@@ -70,12 +71,12 @@ def rsz {n : ℕ} (p : Finset (Fin n) × Finset (Fin n)) : ℕ × ℕ × ℕ :=
 
 /-- Ordered pairs giving the two-block systems of weight `n`, the smaller block first. -/
 def Good (n : ℕ) : Finset (Finset (Fin n) × Finset (Fin n)) :=
-  Finset.univ.filter (fun p => p.1.Nonempty ∧ p.2.Nonempty ∧ p.1 ≠ p.2 ∧
+  univ.filter (fun p => p.1.Nonempty ∧ p.2.Nonempty ∧ p.1 ≠ p.2 ∧
     p.1.card + p.2.card = n ∧ p.1.card ≤ p.2.card)
 
 theorem act_pr {n : ℕ} (σ : Equiv.Perm (Fin n)) (A B : Finset (Fin n)) :
     act σ {A, B} = {A.map σ.toEmbedding, B.map σ.toEmbedding} := by
-  simp only [act, Finset.image_insert, Finset.image_singleton]
+  simp only [act, image_insert, image_singleton]
 
 theorem rsz_map {n : ℕ} (σ : Equiv.Perm (Fin n)) (A B : Finset (Fin n)) :
     rsz (A.map σ.toEmbedding, B.map σ.toEmbedding) = rsz (A, B) := by
@@ -85,19 +86,19 @@ theorem rsz_eq_of_orb {n : ℕ} {p q : Finset (Fin n) × Finset (Fin n)} (hp : p
     (hq : q ∈ Good n) (h : orb n (pr p) = orb n (pr q)) : rsz p = rsz q := by
   obtain ⟨A, B⟩ := p
   obtain ⟨A', B'⟩ := q
-  simp only [Good, Finset.mem_filter, Finset.mem_univ, true_and] at hp hq
+  simp only [Good, mem_filter, mem_univ, true_and] at hp hq
   obtain ⟨σ, hσ⟩ := (orb_eq_iff _ _).1 h
   simp only [pr, act_pr] at hσ
   have h1 : A.map σ.toEmbedding ∈ ({A', B'} : Finset (Finset (Fin n))) := by
     rw [← hσ]
-    exact Finset.mem_insert_self _ _
+    exact mem_insert_self _ _
   have h2 : A' ∈ ({A.map σ.toEmbedding, B.map σ.toEmbedding} : Finset (Finset (Fin n))) := by
     rw [hσ]
-    exact Finset.mem_insert_self _ _
+    exact mem_insert_self _ _
   have h3 : B' ∈ ({A.map σ.toEmbedding, B.map σ.toEmbedding} : Finset (Finset (Fin n))) := by
     rw [hσ]
-    exact Finset.mem_insert_of_mem (Finset.mem_singleton_self _)
-  rw [Finset.mem_insert, Finset.mem_singleton] at h1 h2 h3
+    exact mem_insert_of_mem (mem_singleton_self _)
+  rw [mem_insert, mem_singleton] at h1 h2 h3
   rcases h1 with e1 | e1
   · rcases h3 with e3 | e3
     · exact absurd (e1.symm.trans e3.symm) hq.2.2.1
@@ -106,16 +107,16 @@ theorem rsz_eq_of_orb {n : ℕ} {p q : Finset (Fin n) × Finset (Fin n)} (hp : p
     · exact absurd (e2.trans e1) hq.2.2.1
     · have hc : B.card ≤ A.card := by
         have hh := hq.2.2.2.2
-        rw [e2, ← e1, Finset.card_map, Finset.card_map] at hh
+        rw [e2, ← e1, card_map, card_map] at hh
         exact hh
-      have k1 := Finset.card_sdiff_add_card_inter A B
-      have k2 := Finset.card_sdiff_add_card_inter B A
-      rw [Finset.inter_comm B A] at k2
+      have k1 := card_sdiff_add_card_inter A B
+      have k2 := card_sdiff_add_card_inter B A
+      rw [inter_comm B A] at k2
       have hd : (A \ B).card = (B \ A).card := by
         have := hp.2.2.2.2
         omega
       rw [← e1, e2, rsz_map]
-      simp only [rsz, Finset.inter_comm B A, hd]
+      simp only [rsz, inter_comm B A, hd]
 
 /-- The region label of a vertex. -/
 def lab {n : ℕ} (A B : Finset (Fin n)) (x : Fin n) : Bool × Bool := (decide (x ∈ A), decide (x ∈ B))
@@ -163,20 +164,20 @@ theorem exists_perm_of_rsz {n : ℕ} {A B A' B' : Finset (Fin n)} (h : rsz (A, B
   simp only [rsz, Prod.mk.injEq] at h
   obtain ⟨h1, h2, h3⟩ := h
   have hU : (A ∪ B).card = (A' ∪ B').card := by
-    have k1 := Finset.card_union_add_card_inter A B
-    have k2 := Finset.card_union_add_card_inter A' B'
-    have k3 := Finset.card_sdiff_add_card_inter A B
-    have k4 := Finset.card_sdiff_add_card_inter A' B'
-    have k5 := Finset.card_sdiff_add_card_inter B A
-    have k6 := Finset.card_sdiff_add_card_inter B' A'
-    rw [Finset.inter_comm B A] at k5
-    rw [Finset.inter_comm B' A'] at k6
+    have k1 := card_union_add_card_inter A B
+    have k2 := card_union_add_card_inter A' B'
+    have k3 := card_sdiff_add_card_inter A B
+    have k4 := card_sdiff_add_card_inter A' B'
+    have k5 := card_sdiff_add_card_inter B A
+    have k6 := card_sdiff_add_card_inter B' A'
+    rw [inter_comm B A] at k5
+    rw [inter_comm B' A'] at k6
     omega
   have hf : ∀ c : Bool × Bool,
       Fintype.card {x // lab A B x = c} = Fintype.card {x // lab A' B' x = c} := by
     intro c
     rcases c with ⟨_ | _, _ | _⟩
-    · rw [fib_ff, fib_ff, Finset.card_compl, Finset.card_compl, hU]
+    · rw [fib_ff, fib_ff, card_compl, card_compl, hU]
     · rw [fib_ft, fib_ft, h3]
     · rw [fib_tf, fib_tf, h2]
     · rw [fib_tt, fib_tt, h1]
@@ -185,12 +186,12 @@ theorem exists_perm_of_rsz {n : ℕ} {A B A' B' : Finset (Fin n)} (h : rsz (A, B
   have key : ∀ x, lab A' B' (Equiv.ofFiberEquiv e x) = lab A B x := Equiv.ofFiberEquiv_map e
   refine ⟨Equiv.ofFiberEquiv e, ?_, ?_⟩
   · ext y
-    rw [Finset.mem_map_equiv]
+    rw [mem_map_equiv]
     have k := lab_eq_iff (key ((Equiv.ofFiberEquiv e).symm y))
     rw [Equiv.apply_symm_apply] at k
     exact k.1.symm
   · ext y
-    rw [Finset.mem_map_equiv]
+    rw [mem_map_equiv]
     have k := lab_eq_iff (key ((Equiv.ofFiberEquiv e).symm y))
     rw [Equiv.apply_symm_apply] at k
     exact k.2.symm
@@ -203,45 +204,45 @@ theorem orb_eq_of_rsz {n : ℕ} {p q : Finset (Fin n) × Finset (Fin n)} (h : rs
   rw [orb_eq_iff]
   exact ⟨σ, by simp only [pr, act_pr, h1, h2]⟩
 
-theorem sys_eq (n : ℕ) : Finset.univ.filter (IsSys n 2) = (Good n).image pr := by
+theorem sys_eq (n : ℕ) : univ.filter (IsSys n 2) = (Good n).image pr := by
   ext S
-  simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image, Good, Prod.exists,
+  simp only [mem_filter, mem_univ, true_and, mem_image, Good, Prod.exists,
     IsSys]
   constructor
   · rintro ⟨hne, hc, hs⟩
-    obtain ⟨A, B, hAB, rfl⟩ := Finset.card_eq_two.1 hc
-    rw [Finset.sum_pair hAB] at hs
+    obtain ⟨A, B, hAB, rfl⟩ := card_eq_two.1 hc
+    rw [sum_pair hAB] at hs
     have hA : A.Nonempty := hne A (by simp)
     have hB : B.Nonempty := hne B (by simp)
     rcases le_total A.card B.card with hle | hle
     · exact ⟨A, B, ⟨hA, hB, hAB, hs, hle⟩, rfl⟩
-    · exact ⟨B, A, ⟨hB, hA, hAB.symm, by omega, hle⟩, Finset.pair_comm B A⟩
+    · exact ⟨B, A, ⟨hB, hA, hAB.symm, by omega, hle⟩, pair_comm B A⟩
   · rintro ⟨A, B, ⟨hA, hB, hAB, hs, _⟩, rfl⟩
-    refine ⟨?_, Finset.card_pair hAB, ?_⟩
+    refine ⟨?_, card_pair hAB, ?_⟩
     · intro s hs'
-      simp only [pr, Finset.mem_insert, Finset.mem_singleton] at hs'
+      simp only [pr, mem_insert, mem_singleton] at hs'
       rcases hs' with rfl | rfl
       · exact hA
       · exact hB
     · simp only [pr]
-      rw [Finset.sum_pair hAB]
+      rw [sum_pair hAB]
       exact hs
 
 theorem T_two_eq (n : ℕ) : T n 2 = ((Good n).image rsz).card := by
   unfold T
-  rw [sys_eq, Finset.image_image]
+  rw [sys_eq, image_image]
   apply card_image_congr
   intro p hp q hq
   exact ⟨rsz_eq_of_orb hp hq, orb_eq_of_rsz⟩
 
 /-- The admissible region-size triples `(c, a, b)`. -/
 def Q (n : ℕ) : Finset (ℕ × ℕ × ℕ) :=
-  ((Finset.range (n + 1)) ×ˢ ((Finset.range (n + 1)) ×ˢ (Finset.range (n + 1)))).filter
+  ((range (n + 1)) ×ˢ ((range (n + 1)) ×ˢ (range (n + 1)))).filter
     (fun t => t.2.1 ≤ t.2.2 ∧ t.2.1 + t.2.2 + 2 * t.1 = n ∧ 1 ≤ t.2.1 + t.1 ∧ 1 ≤ t.2.1 + t.2.2)
 
 theorem mem_Q (n c a b : ℕ) :
     (c, a, b) ∈ Q n ↔ (a ≤ b ∧ a + b + 2 * c = n ∧ 1 ≤ a + c ∧ 1 ≤ a + b) := by
-  simp only [Q, Finset.mem_filter, Finset.mem_product, Finset.mem_range]
+  simp only [Q, mem_filter, mem_product, mem_range]
   constructor
   · rintro ⟨_, h⟩
     exact h
@@ -249,12 +250,12 @@ theorem mem_Q (n c a b : ℕ) :
     exact ⟨⟨by omega, by omega, by omega⟩, h1, h2, h3, h4⟩
 
 theorem card_Iv (n lo hi : ℕ) (h : hi ≤ n) :
-    (Finset.univ.filter (fun x : Fin n => lo ≤ x.val ∧ x.val < hi)).card = hi - lo := by
-  rw [← Finset.card_map Fin.valEmbedding, ← Nat.card_Ico lo hi]
+    (univ.filter (fun x : Fin n => lo ≤ x.val ∧ x.val < hi)).card = hi - lo := by
+  rw [← card_map Fin.valEmbedding, ← Nat.card_Ico lo hi]
   congr 1
   ext k
-  simp only [Finset.mem_map, Finset.mem_filter, Finset.mem_univ, true_and, Fin.valEmbedding_apply,
-    Finset.mem_Ico]
+  simp only [mem_map, mem_filter, mem_univ, true_and, Fin.valEmbedding_apply,
+    mem_Ico]
   constructor
   · rintro ⟨x, hx, rfl⟩
     exact hx
@@ -265,21 +266,21 @@ theorem realize (n c a b : ℕ) (h1 : a ≤ b) (h2 : a + b + 2 * c = n) (h3 : 1 
     (h4 : 1 ≤ a + b) :
     ∃ A B : Finset (Fin n), (A.Nonempty ∧ B.Nonempty ∧ A ≠ B ∧ A.card + B.card = n ∧
       A.card ≤ B.card) ∧ rsz (A, B) = (c, a, b) := by
-  obtain ⟨A, hA⟩ : ∃ A : Finset (Fin n), A = Finset.univ.filter (fun x : Fin n => x.val < a + c) :=
+  obtain ⟨A, hA⟩ : ∃ A : Finset (Fin n), A = univ.filter (fun x : Fin n => x.val < a + c) :=
     ⟨_, rfl⟩
   obtain ⟨B, hB⟩ : ∃ B : Finset (Fin n),
-      B = Finset.univ.filter (fun x : Fin n => a ≤ x.val ∧ x.val < a + c + b) := ⟨_, rfl⟩
-  have eI : A ∩ B = Finset.univ.filter (fun x : Fin n => a ≤ x.val ∧ x.val < a + c) := by
+      B = univ.filter (fun x : Fin n => a ≤ x.val ∧ x.val < a + c + b) := ⟨_, rfl⟩
+  have eI : A ∩ B = univ.filter (fun x : Fin n => a ≤ x.val ∧ x.val < a + c) := by
     ext x
-    simp only [hA, hB, Finset.mem_inter, Finset.mem_filter, Finset.mem_univ, true_and]
+    simp only [hA, hB, mem_inter, mem_filter, mem_univ, true_and]
     constructor <;> intro h <;> omega
-  have eD1 : A \ B = Finset.univ.filter (fun x : Fin n => 0 ≤ x.val ∧ x.val < a) := by
+  have eD1 : A \ B = univ.filter (fun x : Fin n => 0 ≤ x.val ∧ x.val < a) := by
     ext x
-    simp only [hA, hB, Finset.mem_sdiff, Finset.mem_filter, Finset.mem_univ, true_and]
+    simp only [hA, hB, mem_sdiff, mem_filter, mem_univ, true_and]
     constructor <;> intro h <;> omega
-  have eD2 : B \ A = Finset.univ.filter (fun x : Fin n => a + c ≤ x.val ∧ x.val < a + c + b) := by
+  have eD2 : B \ A = univ.filter (fun x : Fin n => a + c ≤ x.val ∧ x.val < a + c + b) := by
     ext x
-    simp only [hA, hB, Finset.mem_sdiff, Finset.mem_filter, Finset.mem_univ, true_and]
+    simp only [hA, hB, mem_sdiff, mem_filter, mem_univ, true_and]
     constructor <;> intro h <;> omega
   have cI : (A ∩ B).card = c := by
     have := card_Iv n a (a + c) (by omega)
@@ -293,10 +294,10 @@ theorem realize (n c a b : ℕ) (h1 : a ≤ b) (h2 : a + b + 2 * c = n) (h3 : 1 
     have := card_Iv n (a + c) (a + c + b) (by omega)
     rw [← eD2] at this
     omega
-  have k1 := Finset.card_sdiff_add_card_inter A B
-  have k2 := Finset.card_sdiff_add_card_inter B A
-  rw [Finset.inter_comm B A] at k2
-  refine ⟨A, B, ⟨Finset.card_pos.1 (by omega), Finset.card_pos.1 (by omega), ?_, by omega,
+  have k1 := card_sdiff_add_card_inter A B
+  have k2 := card_sdiff_add_card_inter B A
+  rw [inter_comm B A] at k2
+  refine ⟨A, B, ⟨card_pos.1 (by omega), card_pos.1 (by omega), ?_, by omega,
     by omega⟩, ?_⟩
   · intro hAB
     rw [hAB, Finset.sdiff_self, Finset.card_empty] at cD1 cD2
@@ -306,22 +307,22 @@ theorem realize (n c a b : ℕ) (h1 : a ≤ b) (h2 : a + b + 2 * c = n) (h3 : 1 
 theorem image_rsz (n : ℕ) : (Good n).image rsz = Q n := by
   ext ⟨c, a, b⟩
   rw [mem_Q]
-  simp only [Finset.mem_image, Good, Finset.mem_filter, Finset.mem_univ, true_and, Prod.exists]
+  simp only [mem_image, Good, mem_filter, mem_univ, true_and, Prod.exists]
   constructor
   · rintro ⟨A, B, ⟨hA, hB, hAB, hs, hle⟩, he⟩
     simp only [rsz, Prod.mk.injEq] at he
     obtain ⟨rfl, rfl, rfl⟩ := he
-    have k1 := Finset.card_sdiff_add_card_inter A B
-    have k2 := Finset.card_sdiff_add_card_inter B A
-    rw [Finset.inter_comm B A] at k2
-    have hA' := Finset.card_pos.2 hA
+    have k1 := card_sdiff_add_card_inter A B
+    have k2 := card_sdiff_add_card_inter B A
+    rw [inter_comm B A] at k2
+    have hA' := card_pos.2 hA
     have hab : 1 ≤ (A \ B).card + (B \ A).card := by
       by_contra hc
       apply hAB
-      have e1 : A \ B = ∅ := Finset.card_eq_zero.1 (by omega)
-      have e2 : B \ A = ∅ := Finset.card_eq_zero.1 (by omega)
-      exact Finset.Subset.antisymm (Finset.sdiff_eq_empty_iff_subset.1 e1)
-        (Finset.sdiff_eq_empty_iff_subset.1 e2)
+      have e1 : A \ B = ∅ := card_eq_zero.1 (by omega)
+      have e2 : B \ A = ∅ := card_eq_zero.1 (by omega)
+      exact Finset.Subset.antisymm (sdiff_eq_empty_iff_subset.1 e1)
+        (sdiff_eq_empty_iff_subset.1 e2)
     exact ⟨by omega, by omega, by omega, hab⟩
   · rintro ⟨h1, h2, h3, h4⟩
     obtain ⟨A, B, hg, he⟩ := realize n c a b h1 h2 h3 h4
@@ -331,7 +332,7 @@ theorem Q_filter_not (n : ℕ) :
     (Q (n + 2)).filter (fun t : ℕ × ℕ × ℕ => ¬ (t.1 = 0 ∨ (t.1 = 1 ∧ t.2.1 = 0))) =
       (Q n).image (fun t : ℕ × ℕ × ℕ => (t.1 + 1, t.2.1, t.2.2)) := by
   ext ⟨c, a, b⟩
-  simp only [Finset.mem_filter, Finset.mem_image, mem_Q, Prod.exists, Prod.mk.injEq]
+  simp only [mem_filter, mem_image, mem_Q, Prod.exists, Prod.mk.injEq]
   constructor
   · rintro ⟨⟨h1, h2, h3, h4⟩, h5⟩
     exact ⟨c - 1, a, b, ⟨h1, by omega, by omega, h4⟩, by omega, rfl, rfl⟩
@@ -342,7 +343,7 @@ theorem Q_filter (n : ℕ) (hn : 1 ≤ n) :
     (Q (n + 2)).filter (fun t : ℕ × ℕ × ℕ => t.1 = 0 ∨ (t.1 = 1 ∧ t.2.1 = 0)) =
       insert (1, 0, n) ((Finset.Icc 1 ((n + 2) / 2)).image (fun a : ℕ => ((0 : ℕ), a, n + 2 - a))) := by
   ext ⟨c, a, b⟩
-  simp only [Finset.mem_filter, Finset.mem_insert, Finset.mem_image, Finset.mem_Icc, mem_Q,
+  simp only [mem_filter, mem_insert, mem_image, mem_Icc, mem_Q,
     Prod.mk.injEq]
   constructor
   · rintro ⟨⟨h1, h2, h3, h4⟩, h5⟩
@@ -368,21 +369,21 @@ theorem Q_card_step (n : ℕ) (hn : 1 ≤ n) :
     exact congrArg (fun t : ℕ × ℕ × ℕ => t.2.1) h
   have hnm : (1, 0, n) ∉ (Finset.Icc 1 ((n + 2) / 2)).image (fun a : ℕ => ((0 : ℕ), a, n + 2 - a)) := by
     intro hm
-    rw [Finset.mem_image] at hm
+    rw [mem_image] at hm
     obtain ⟨x, _, hx⟩ := hm
     have h0 : (0 : ℕ) = 1 := congrArg Prod.fst hx
     omega
-  have hsplit := Finset.card_filter_add_card_filter_not (s := Q (n + 2))
+  have hsplit := card_filter_add_card_filter_not (s := Q (n + 2))
     (fun t : ℕ × ℕ × ℕ => t.1 = 0 ∨ (t.1 = 1 ∧ t.2.1 = 0))
-  rw [Q_filter n hn, Q_filter_not n, Finset.card_insert_of_notMem hnm,
-    Finset.card_image_of_injective _ inj2, Finset.card_image_of_injective _ inj1,
+  rw [Q_filter n hn, Q_filter_not n, card_insert_of_notMem hnm,
+    card_image_of_injective _ inj2, card_image_of_injective _ inj1,
     Nat.card_Icc] at hsplit
   omega
 
 theorem Q_two : Q 2 = {(0, 1, 1)} := by
   ext ⟨c, a, b⟩
   rw [mem_Q]
-  simp only [Finset.mem_singleton, Prod.mk.injEq]
+  simp only [mem_singleton, Prod.mk.injEq]
   constructor
   · intro h
     omega
@@ -392,7 +393,7 @@ theorem Q_two : Q 2 = {(0, 1, 1)} := by
 theorem Q_three : Q 3 = {(0, 1, 2), (1, 0, 1)} := by
   ext ⟨c, a, b⟩
   rw [mem_Q]
-  simp only [Finset.mem_insert, Finset.mem_singleton, Prod.mk.injEq]
+  simp only [mem_insert, mem_singleton, Prod.mk.injEq]
   constructor
   · intro h
     omega

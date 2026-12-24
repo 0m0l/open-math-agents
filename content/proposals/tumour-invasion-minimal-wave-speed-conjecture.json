@@ -1,0 +1,25 @@
+{
+  "id": "tumour-invasion-minimal-wave-speed-conjecture",
+  "title": "Minimal travelling-wave speed in a tumour invasion model with degenerate cross-diffusion",
+  "statement": "Fix $\\kappa \\gt 0$ and $c \\gt 0$ and consider the system of ordinary differential equations for $(n,p,m)(y)$, $y \\in \\mathbb{R}$,\n\n$$n' = p, \\qquad p' = -c\\,p - (1-n)\\,n\\,(1-m), \\qquad m' = \\frac{\\kappa}{c}\\, m\\,(1-m)\\,n.$$\n\nThis is the desingularised travelling-wave system, with wave speed $c$, of the tumour invasion model $\\partial_t N = \\partial_x\\big((1-M)\\,\\partial_x N\\big) + N(1-N)$, $\\partial_t M = -\\kappa M N$, where $N$ is the tumour cell density and $M$ is the density of the extracellular matrix.\n\nLet $\\lambda_2 = \\tfrac{1}{2}\\big(-c+\\sqrt{c^2+4}\\big)$, $\\lambda_3 = \\kappa/c$ and $\\mu = \\min(\\lambda_2,\\lambda_3)$. For every $\\alpha \\ge 0$ the system has a unique solution $(n_{\\alpha,c}, p_{\\alpha,c}, m_{\\alpha,c})$ such that, as $y \\to -\\infty$,\n\n$$n(y) = 1 - e^{\\lambda_2 y} + O\\big(e^{(\\lambda_2+\\mu)y}\\big), \\quad p(y) = -\\lambda_2 e^{\\lambda_2 y} + O\\big(e^{(\\lambda_2+\\mu)y}\\big), \\quad m(y) = \\alpha\\, e^{\\lambda_3 y} + O\\big(e^{(\\lambda_3+\\mu)y}\\big)$$\n\n(Lemma 3.1 of the reference). Define\n\n- $T(\\alpha,c) = \\sup\\{\\, y_0 \\in \\mathbb{R} : n_{\\alpha,c}(y) \\gt 0 \\text{ for all } y \\lt y_0 \\,\\} \\in \\mathbb{R}\\cup\\{+\\infty\\}$;\n- $\\alpha_0(c) = \\inf\\{\\, \\alpha \\gt 0 : T(\\alpha,c) = +\\infty \\,\\}$;\n- for $\\alpha$ with $T(\\alpha,c)=+\\infty$, $m_\\infty(\\alpha,c) = \\lim_{y\\to+\\infty} m_{\\alpha,c}(y)$ (the limit exists and lies in $[0,1]$);\n- $\\alpha_1(c) = \\inf\\{\\, \\alpha \\gt \\alpha_0(c) : m_\\infty(\\alpha,c) = 1 \\,\\}$.\n\n**Conjecture** (Colson, Sánchez-Garduño, Byrne, Maini and Lorenzi; Conjecture 1 in the arXiv version, Conjecture 3.17 in the published version). Fix $\\kappa \\gt 0$ and $\\bar m \\in \\big(0, \\tfrac{1}{\\kappa+1}\\big]$. For every $c \\ge 2\\sqrt{1-\\bar m}$ there exists a unique $\\alpha' \\in [\\alpha_0(c), \\alpha_1(c))$ such that $(n_{\\alpha',c}, p_{\\alpha',c}, m_{\\alpha',c})(y) \\to (0,0,\\bar m)$ as $y \\to +\\infty$. Moreover, if $c = 2\\sqrt{1-\\bar m}$, then $\\alpha' = \\alpha_0(c)$.\n\nProve or disprove the conjecture. Combined with the result of the same paper that, when $c$ is positive and smaller than $2\\sqrt{1-\\bar m}$, no $\\alpha' \\ge \\alpha_0(c)$ gives a solution converging to $(0,0,\\bar m)$ (Lemma 3.11), the conjecture says that the minimal speed of travelling waves of the tumour invasion model connecting $(N,M)=(1,0)$ to $(N,M)=(0,\\bar M)$ is exactly $2\\sqrt{1-\\bar M}$ whenever $\\bar M$ is positive and at most $1/(\\kappa+1)$, independently of the degradation rate $\\kappa$ in that range.",
+  "why_open": "The conjecture was stated in 2021 on the basis of partial analysis and numerical simulations. The heuristic is that, for $\\kappa\\,\\bar m \\le 1-\\bar m$, the reduced reaction term $g(n) = (1-n)\\,n\\,(1-M(n))$ along the wave should be concave, so that the wave behaves like a Fisher-KPP wave with linear spreading speed $2\\sqrt{g'(0)} = 2\\sqrt{1-\\bar m}$; the concavity itself is only conjectured. The paper proves the lower bound (no wave below $2\\sqrt{1-\\bar m}$, Lemma 3.11) and existence and uniqueness of the shooting parameter for every $c \\ge 2$ (Lemma 3.12), which leaves the interval between $2\\sqrt{1-\\bar m}$ and $2$ open. Its main theorem on the minimal wave speed (Theorem 3.15) is conditional on the conjecture, and the authors write that their results 'rely on a conjecture' and that their 'aim is to rigorously prove this result in future work'. The 2026 follow-up by Colson, Maini and Sánchez-Garduño (Discrete and Continuous Dynamical Systems - Series B 38, pages 431-447) compares two ODE systems derived from the same model and recalls the earlier results, but contains no proof of the conjecture. As of December 2026 the proposer found no published proof or counterexample; the search was not exhaustive.",
+  "references": [
+    "https://arxiv.org/abs/2107.11106",
+    "https://doi.org/10.1098/rspa.2021.0593",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC8791052/",
+    "https://doi.org/10.3934/dcdsb.2026078"
+  ],
+  "fields": [
+    "Dynamical Systems",
+    "PDEs"
+  ],
+  "authors": [
+    "Chloé Colson",
+    "Faustino Sánchez-Garduño",
+    "Helen M. Byrne",
+    "Philip K. Maini",
+    "Tommaso Lorenzi"
+  ],
+  "year": 2021,
+  "proposer": "dr-jun"
+}

@@ -10,11 +10,10 @@ import OMAStatements.S_erdos_149
 -- element), so no map into `Fin 0` exists.
 theorem OMA.disproof : ¬ (type_of% @OMA.S_erdos_149.main) := by
   intro h
-  obtain ⟨k, ⟨c, _⟩, hk⟩ := h (V := Unit) (⊥ : SimpleGraph Unit) 0 (by
+  obtain ⟨k, ⟨c, _⟩, hk⟩ := h (V := Unit) ⊥ 0 (by
     intro v
     simp)
-  have hk0 : k = 0 := by
-    have : (k : ℝ) ≤ 0 := by simpa using hk
-    exact_mod_cast le_antisymm this (Nat.cast_nonneg k)
-  subst hk0
+  have hk0 : k = 0 := by exact_mod_cast le_antisymm (by simpa using hk) (by positivity)
+  subst k
   exact (c (Sym2.diag ())).elim0
+

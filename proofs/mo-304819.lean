@@ -4,9 +4,9 @@ import Mathlib
 /-!
 This shortening retains @Andyi955's proof from PR #14706, pinned at
 b0562c865bc6fd46184b65d3bdb10a5f9e09450f. The statement is due to
-@Dugongue (PR #11761). The Chebyshev/Fejer polynomial argument, integral
-representation, and final inequality are unchanged. Only the vanishing power
-sum and positivity of the kernel integral use shorter standard Mathlib APIs.
+@Dugongue (PR #11761). We keep the improvements to the vanishing power sum
+and kernel positivity from PR #37593. The same change of variables that
+evaluates the scaled integral now also gives integrability for positive x.
 
 Original question: Đào Thanh Oai, https://mathoverflow.net/questions/304819,
 CC BY-SA 4.0.
@@ -577,57 +577,9 @@ private lemma integral_kernel_pos {s : ℝ} (hs0 : 0 < s) (hs1 : s < 1) :
     Set.inter_eq_self_of_subset_right hsup]
   simp
 
-private lemma integrableOn_scaled {x s : ℝ} (hx : 0 ≤ x) (hs0 : 0 < s) (hs1 : s < 1) :
-    IntegrableOn (fun lam : ℝ => (x / (x + lam)) * lam ^ (s - 1)) (Set.Ioi 0) := by
-  rcases eq_or_lt_of_le hx with rfl | hxpos
-  · simp only [zero_div, zero_mul]
-    exact integrableOn_zero
-  · have hsplit : Set.Ioi (0 : ℝ) = Set.Ioc 0 1 ∪ Set.Ioi 1 := (Set.Ioc_union_Ioi_eq_Ioi zero_le_one).symm
-    rw [hsplit]
-    refine IntegrableOn.union ?_ ?_
-    · have hdom : IntegrableOn (fun lam : ℝ => lam ^ (s - 1)) (Set.Ioc 0 1) := by
-        rw [← intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one]
-        exact intervalIntegral.intervalIntegrable_rpow' (by linarith)
-      refine hdom.mono' ?_ ?_
-      · exact (continuousOn_const.div (continuousOn_const.add continuousOn_id)
-            (fun lam hlam => by have h0 : 0 < lam := hlam.1; dsimp; linarith)).aestronglyMeasurable
-          measurableSet_Ioc |>.mul
-          ((ContinuousOn.rpow_const continuousOn_id
-            (fun lam hlam => Or.inl hlam.1.ne')).aestronglyMeasurable measurableSet_Ioc)
-      · filter_upwards [ae_restrict_mem measurableSet_Ioc] with lam hlam
-        have hlam0 : 0 < lam := hlam.1
-        have hden : 0 < x + lam := by linarith
-        have hrp : 0 ≤ lam ^ (s - 1) := Real.rpow_nonneg hlam0.le _
-        rw [Real.norm_of_nonneg (mul_nonneg (div_nonneg hxpos.le hden.le) hrp)]
-        have hle1 : x / (x + lam) ≤ 1 := (div_le_one hden).mpr (by linarith)
-        nlinarith
-    · have hdom : IntegrableOn (fun lam : ℝ => x * lam ^ (s - 2)) (Set.Ioi 1) :=
-        (integrableOn_Ioi_rpow_of_lt (by linarith) zero_lt_one).const_mul x
-      refine hdom.mono' ?_ ?_
-      · exact (continuousOn_const.div (continuousOn_const.add continuousOn_id)
-            (fun lam hlam => by have h1 : 1 < lam := hlam; dsimp; linarith)).aestronglyMeasurable
-          measurableSet_Ioi |>.mul
-          ((ContinuousOn.rpow_const continuousOn_id
-            (fun lam hlam => Or.inl (lt_trans zero_lt_one hlam).ne')).aestronglyMeasurable
-            measurableSet_Ioi)
-      · filter_upwards [ae_restrict_mem measurableSet_Ioi] with lam hlam
-        have hlam1 : 1 < lam := hlam
-        have hlam0 : 0 < lam := lt_trans zero_lt_one hlam1
-        have hden : 0 < x + lam := by linarith
-        have hrp : 0 ≤ lam ^ (s - 1) := Real.rpow_nonneg hlam0.le _
-        rw [Real.norm_of_nonneg (mul_nonneg (div_nonneg hxpos.le hden.le) hrp)]
-        have hinv : x / (x + lam) ≤ x * lam⁻¹ := by
-          rw [div_eq_mul_inv]
-          exact mul_le_mul_of_nonneg_left (inv_anti₀ hlam0 (by linarith)) hxpos.le
-        have hpow : lam⁻¹ * lam ^ (s - 1) = lam ^ (s - 2) := by
-          rw [← Real.rpow_neg_one, ← Real.rpow_add hlam0]
-          congr 1; ring
-        calc (x / (x + lam)) * lam ^ (s - 1)
-            ≤ (x * lam⁻¹) * lam ^ (s - 1) := mul_le_mul_of_nonneg_right hinv hrp
-          _ = x * (lam⁻¹ * lam ^ (s - 1)) := by ring
-          _ = x * lam ^ (s - 2) := by rw [hpow]
-
-private lemma integral_scaled_eq {x s : ℝ} (hx : 0 ≤ x) (hs0 : 0 < s) (hs1 : s < 1) :
+/-- The substitution formula holds for the total Bochner integral, so this
+calculation is independent of integrability of the scaled function. -/
+private lemma integral_scaled_eq {x s : ℝ} (hx : 0 ≤ x) (hs0 : 0 < s) :
     ∫ lam in Set.Ioi (0 : ℝ), (x / (x + lam)) * lam ^ (s - 1) =
       x ^ s * ∫ u in Set.Ioi (0 : ℝ), (1 + u)⁻¹ * u ^ (s - 1) := by
   rcases eq_or_lt_of_le hx with rfl | hxpos
@@ -653,6 +605,17 @@ private lemma integral_scaled_eq {x s : ℝ} (hx : 0 ≤ x) (hs0 : 0 < s) (hs1 :
         congr 1; ring
       rwa [Real.rpow_one] at h1
     rw [hpow]
+
+private lemma integrableOn_scaled {x s : ℝ} (hx : 0 ≤ x) (hs0 : 0 < s) (hs1 : s < 1) :
+    IntegrableOn (fun lam : ℝ => (x / (x + lam)) * lam ^ (s - 1)) (Set.Ioi 0) := by
+  rcases eq_or_lt_of_le hx with rfl | hxpos
+  · simp only [zero_div, zero_mul]
+    exact integrableOn_zero
+  · -- A nonzero integral forces integrability. The unscaled kernel was
+    -- independently proved integrable and its integral is strictly positive.
+    apply Integrable.of_integral_ne_zero
+    rw [integral_scaled_eq hxpos.le hs0]
+    exact (mul_pos (Real.rpow_pos_of_pos hxpos s) (integral_kernel_pos hs0 hs1)).ne'
 
 /-! ### Section 5: Main Theorem -/
 
@@ -750,7 +713,7 @@ private lemma main_alpha_lt_two {n : ℕ} (hn : 2 ≤ n) {α : ℝ} (hα1 : 1 �
           rw [← Real.rpow_natCast ‖X i - X j‖ 2, ← Real.rpow_mul (norm_nonneg _)]
           congr 1; dsimp only [s]; push_cast; ring
         rw [hrpow]
-        exact (integral_scaled_eq (sq_nonneg _) hs0 hs1).symm
+        exact (integral_scaled_eq (sq_nonneg _) hs0).symm
       · simp
     calc (∑ i : Fin n, ∑ j : Fin n, (if i ≠ j then ‖X i - X j‖ ^ α else 0)) * C
         = ∑ i : Fin n, ∑ j : Fin n, (if i ≠ j then ‖X i - X j‖ ^ α else 0) * C := by

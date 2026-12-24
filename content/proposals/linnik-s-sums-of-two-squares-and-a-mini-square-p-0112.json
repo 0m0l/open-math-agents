@@ -1,0 +1,24 @@
+{
+  "id": "linnik-s-sums-of-two-squares-and-a-mini-square-p-0112",
+  "title": "Linnik's sums of two squares and a mini-square",
+  "statement": "For every real $\\varepsilon>0$ there is a real constant $C\\ge0$ such that for every natural number $n$ with $n\\bmod 8\\notin\\{0,4,7\\}$ there exist natural numbers $x,y,z$ with\n$$x^2+y^2+z^2=n$$\nand $z\\le C\\,n^{\\varepsilon}$.",
+  "why_open": "Bourgain, Rudnick and Sarnak state this consequence of Linnik's shrinking-set conjecture in Section 1 of arXiv:1606.05880, and the curated sheet records it as OPEN with no progress. The bound is for every admissible $n$ ($n\\bmod 8\\notin\\{0,4,7\\}$), with $z=O(n^\\varepsilon)$ for every $\\varepsilon>0$. Sun and Zhao, arXiv:2609.13894 (September 2026), prove the sharp microsquare bound only for almost all admissible $n$; Burrin and Groebner, arXiv:2502.17678v2, prove $|z|\\lesssim n^{1/3+\\varepsilon}$ conditionally on the Lindelöf hypothesis for all admissible levels. Earlier results of Golubeva-Fomenko, Humphries-Radziwill and Wooley are weaker than the individual $O(n^\\varepsilon)$ assertion. A literature search in December 2026 found no proof for every admissible $n$, and Left to Solve and public proposal searches found no duplicate.\n\nThe final two links give the Lean draft and the index of related drafts.",
+  "references": [
+    "https://arxiv.org/abs/1606.05880",
+    "https://arxiv.org/abs/2609.13894",
+    "https://arxiv.org/abs/2502.17678",
+    "https://arxiv.org/abs/1302.1454",
+    "https://github.com/paatai/bourgain-problems/blob/main/problems/p393-linnik-s-conjecture-shrinking-regions/problem.pdf",
+    "https://github.com/artnoage/open-math-agents/blob/e7e68ec1977b5d70f97b0d7096c543da2ff6f3fe/drafts/bourgain/statements/bourgain-p393.lean",
+    "https://github.com/artnoage/open-math-agents/tree/e7e68ec1977b5d70f97b0d7096c543da2ff6f3fe/drafts/bourgain"
+  ],
+  "fields": [
+    "Number Theory"
+  ],
+  "authors": [
+    "Jean Bourgain",
+    "Zeév Rudnick",
+    "Peter Sarnak"
+  ],
+  "proposer": "GuillaumeBAUD-coder"
+}

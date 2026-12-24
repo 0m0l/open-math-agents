@@ -453,11 +453,8 @@ end LLL
 
 abbrev Grid := ℤ × ℤ
 
-noncomputable def center (x : Grid) : ℂ :=
-  ⟨(x.1 : ℝ) / 4 + 1 / 8, (x.2 : ℝ) / 4 + 1 / 8⟩
-
 def inBox (x : Grid) (z : ℂ) : Prop :=
-  |z.re - (center x).re| ≤ 1 / 3 ∧ |z.im - (center x).im| ≤ 1 / 3
+  |z.re - x.1 / 4 - 1 / 8| ≤ 1 / 3 ∧ |z.im - x.2 / 4 - 1 / 8| ≤ 1 / 3
 
 def nbr (x : Grid) : Finset Grid :=
   Finset.Icc (x.1 - 6) (x.1 + 6) ×ˢ Finset.Icc (x.2 - 6) (x.2 + 6)
@@ -472,23 +469,16 @@ lemma self_mem_nbr (x : Grid) : x ∈ nbr x := by
 
 lemma card_nbr (x : Grid) : (nbr x).card = 169 := by
   simp only [nbr, Finset.card_product, Int.card_Icc]
-  have h1 : x.1 + 6 + 1 - (x.1 - 6) = 13 := by omega
-  have h2 : x.2 + 6 + 1 - (x.2 - 6) = 13 := by omega
-  rw [h1, h2]
+  rw [show x.1 + 6 + 1 - (x.1 - 6) = 13 by omega, show x.2 + 6 + 1 - (x.2 - 6) = 13 by omega]
   rfl
 
 lemma disjoint_nbr_of_far {x y : Grid}
     (h : 13 ≤ |x.1 - y.1| ∨ 13 ≤ |x.2 - y.2|) : Disjoint (nbr x) (nbr y) := by
   rw [Finset.disjoint_left]
-  intro z hzx hzy
-  rw [mem_nbr] at hzx hzy
-  rcases h with h1 | h2
-  · rcases le_or_gt 0 (x.1 - y.1) with hpos | hneg
-    · rw [abs_of_nonneg hpos] at h1; omega
-    · rw [abs_of_neg hneg] at h1; omega
-  · rcases le_or_gt 0 (x.2 - y.2) with hpos | hneg
-    · rw [abs_of_nonneg hpos] at h2; omega
-    · rw [abs_of_neg hneg] at h2; omega
+  intro z h1 h2
+  rw [mem_nbr] at h1 h2
+  rw [le_abs, le_abs] at h
+  omega
 
 def isSelected (a : Grid → Bool) (x : Grid) : Prop :=
   a x = true ∧ ∀ y ∈ nbr x, y ≠ x → a y = false
@@ -496,89 +486,36 @@ def isSelected (a : Grid → Bool) (x : Grid) : Prop :=
 def redSet (a : Grid → Bool) : Set ℂ :=
   {z : ℂ | ∃ x : Grid, isSelected a x ∧ inBox x z}
 
-lemma dist_sq_eq_re_im (z w : ℂ) :
-    dist z w ^ 2 = (z.re - w.re) ^ 2 + (z.im - w.im) ^ 2 := by
-  rw [Complex.dist_eq, Complex.sq_norm, Complex.normSq_apply]
-  simp only [Complex.sub_re, Complex.sub_im]
-  ring
+lemma near_box {p q : ℝ} {i : ℤ} (h1 : |p - i / 4 - 1 / 8| ≤ 1 / 3)
+    (h2 : |q - i / 4 - 1 / 8| ≤ 1 / 3) : (p - q) ^ 2 ≤ 4 / 9 := by
+  rw [abs_le] at h1 h2
+  nlinarith
+
+lemma far_box {p q : ℝ} {i k : ℤ} (h1 : |p - i / 4 - 1 / 8| ≤ 1 / 3)
+    (h2 : |q - k / 4 - 1 / 8| ≤ 1 / 3) (h : 7 ≤ |i - k|) : 1 < (p - q) ^ 2 := by
+  have h : (7 : ℝ) ≤ |(i : ℝ) - k| := by exact_mod_cast h
+  rw [abs_le] at h1 h2
+  rw [le_abs] at h
+  rcases h with h | h <;> nlinarith
 
 lemma redSet_pairwise_dist_ne_one (a : Grid → Bool) :
     (redSet a).Pairwise (fun z w => dist z w ≠ 1) := by
-  rintro z ⟨x, hx, hzx⟩ w ⟨y, hy, hwy⟩ _
-  intro hdist
+  rintro z ⟨x, hx, h1, h2⟩ w ⟨y, hy, h3, h4⟩ - h
   have hsq : (z.re - w.re) ^ 2 + (z.im - w.im) ^ 2 = 1 := by
-    rw [← dist_sq_eq_re_im, hdist, one_pow]
+    rw [← one_pow 2, ← h, Complex.dist_eq, Complex.sq_norm, Complex.normSq_apply]
+    simp only [Complex.sub_re, Complex.sub_im]
+    ring
   by_cases hxy : x = y
   · subst hxy
-    have hre : |z.re - w.re| ≤ 2 / 3 := by
-      have h1 := hzx.1
-      have h2 := hwy.1
-      rw [abs_le] at h1 h2 ⊢
-      constructor <;> linarith
-    have him : |z.im - w.im| ≤ 2 / 3 := by
-      have h1 := hzx.2
-      have h2 := hwy.2
-      rw [abs_le] at h1 h2 ⊢
-      constructor <;> linarith
-    have hre2 : (z.re - w.re) ^ 2 ≤ (2 / 3 : ℝ) ^ 2 := by
-      rw [← sq_abs]
-      nlinarith [abs_nonneg (z.re - w.re)]
-    have him2 : (z.im - w.im) ^ 2 ≤ (2 / 3 : ℝ) ^ 2 := by
-      rw [← sq_abs]
-      nlinarith [abs_nonneg (z.im - w.im)]
-    linarith
-  · have hnotnbr : y ∉ nbr x := by
-      intro hmem
-      have hfalse := hx.2 y hmem (Ne.symm hxy)
-      rw [hy.1] at hfalse
-      exact Bool.noConfusion hfalse
-    rw [mem_nbr] at hnotnbr
-    have hfar : (7 : ℤ) ≤ |x.1 - y.1| ∨ (7 : ℤ) ≤ |x.2 - y.2| := by
-      by_contra h
-      push Not at h
-      apply hnotnbr
-      rcases h with ⟨h1, h2⟩
-      rw [abs_lt] at h1 h2
+    nlinarith [near_box h1 h3, near_box h2 h4]
+  · have : y ∉ nbr x := fun h => by simpa [hy.1] using hx.2 y h (Ne.symm hxy)
+    rw [mem_nbr] at this
+    have : 7 ≤ |x.1 - y.1| ∨ 7 ≤ |x.2 - y.2| := by
+      rw [le_abs, le_abs]
       omega
-    rcases hfar with hfar1 | hfar2
-    · have hfarR : (7 : ℝ) ≤ |(x.1 : ℝ) - (y.1 : ℝ)| := by
-        have : (7 : ℝ) ≤ ((|x.1 - y.1| : ℤ) : ℝ) := by exact_mod_cast hfar1
-        simpa [Int.cast_abs, Int.cast_sub] using this
-      have hre : (13 / 12 : ℝ) ≤ |z.re - w.re| := by
-        have h1 := hzx.1
-        have h2 := hwy.1
-        simp only [center] at h1 h2
-        rw [abs_le] at h1 h2
-        rcases le_or_gt 0 ((x.1 : ℝ) - (y.1 : ℝ)) with hpos | hneg
-        · rw [abs_of_nonneg hpos] at hfarR
-          have : 13 / 12 ≤ z.re - w.re := by linarith
-          exact this.trans (le_abs_self _)
-        · rw [abs_of_neg hneg] at hfarR
-          have : 13 / 12 ≤ w.re - z.re := by linarith
-          exact this.trans (by rw [abs_sub_comm]; exact le_abs_self _)
-      have hre2 : (13 / 12 : ℝ) ^ 2 ≤ (z.re - w.re) ^ 2 := by
-        rw [← sq_abs (z.re - w.re)]
-        nlinarith [abs_nonneg (z.re - w.re)]
-      nlinarith [sq_nonneg (z.im - w.im)]
-    · have hfarR : (7 : ℝ) ≤ |(x.2 : ℝ) - (y.2 : ℝ)| := by
-        have : (7 : ℝ) ≤ ((|x.2 - y.2| : ℤ) : ℝ) := by exact_mod_cast hfar2
-        simpa [Int.cast_abs, Int.cast_sub] using this
-      have him : (13 / 12 : ℝ) ≤ |z.im - w.im| := by
-        have h1 := hzx.2
-        have h2 := hwy.2
-        simp only [center] at h1 h2
-        rw [abs_le] at h1 h2
-        rcases le_or_gt 0 ((x.2 : ℝ) - (y.2 : ℝ)) with hpos | hneg
-        · rw [abs_of_nonneg hpos] at hfarR
-          have : 13 / 12 ≤ z.im - w.im := by linarith
-          exact this.trans (le_abs_self _)
-        · rw [abs_of_neg hneg] at hfarR
-          have : 13 / 12 ≤ w.im - z.im := by linarith
-          exact this.trans (by rw [abs_sub_comm]; exact le_abs_self _)
-      have him2 : (13 / 12 : ℝ) ^ 2 ≤ (z.im - w.im) ^ 2 := by
-        rw [← sq_abs (z.im - w.im)]
-        nlinarith [abs_nonneg (z.im - w.im)]
-      nlinarith [sq_nonneg (z.re - w.re)]
+    rcases this with h5 | h5
+    · nlinarith [far_box h1 h3 h5, sq_nonneg (z.im - w.im)]
+    · nlinarith [far_box h2 h4 h5, sq_nonneg (z.re - w.re)]
 
 /-- Parameters of a discretized `(10 * m)`-AP of step ~1. -/
 structure APParam (m : ℕ) where
@@ -591,220 +528,96 @@ structure APParam (m : ℕ) where
   hdir : 70 * (m : ℤ) ≤ |b₁| ∨ 70 * (m : ℤ) ≤ |b₂|
   deriving DecidableEq
 
-noncomputable def apPtRe (m : ℕ) (γ : APParam m) (j : Fin m) : ℝ :=
-  (γ.a₁ : ℝ) / 10 + (j.1 : ℝ) * (γ.b₁ : ℝ) / (10 * (m : ℝ))
-
-noncomputable def apPtIm (m : ℕ) (γ : APParam m) (j : Fin m) : ℝ :=
-  (γ.a₂ : ℝ) / 10 + (j.1 : ℝ) * (γ.b₂ : ℝ) / (10 * (m : ℝ))
+/-- One coordinate of the `j`-th point of a discretized AP. -/
+noncomputable def ptc (m : ℕ) (a b : ℤ) (j : ℕ) : ℝ :=
+  a / 10 + j * b / (10 * m)
 
 noncomputable def apGridPt (m : ℕ) (γ : APParam m) (j : Fin m) : Grid :=
-  (⌊4 * apPtRe m γ j⌋, ⌊4 * apPtIm m γ j⌋)
+  (⌊4 * ptc m γ.a₁ γ.b₁ j⌋, ⌊4 * ptc m γ.a₂ γ.b₂ j⌋)
 
 noncomputable def apSupport (m : ℕ) (γ : APParam m) : Finset Grid :=
   Finset.univ.biUnion (fun j : Fin m => nbr (apGridPt m γ j))
 
-lemma apGridPt_pairwiseDisjoint_nbr {m : ℕ} (hm : 1 ≤ m) (γ : APParam m) :
-    (Set.univ : Set (Fin m)).PairwiseDisjoint (fun j => nbr (apGridPt m γ j)) := by
-  intro j₁ _ j₂ _ hne
-  have hmpos : (0 : ℝ) < (m : ℝ) := by exact_mod_cast (by omega : 0 < m)
-  have hjdiff : (1 : ℝ) ≤ |(j₁.1 : ℝ) - (j₂.1 : ℝ)| := by
-    have : (j₁.1 : ℤ) ≠ (j₂.1 : ℤ) := by
-      intro h
-      apply hne
-      ext
-      exact_mod_cast h
-    have h1 : (1 : ℤ) ≤ |(j₁.1 : ℤ) - (j₂.1 : ℤ)| := by rw [le_abs]; omega
-    have h2 : (1 : ℝ) ≤ ((|(j₁.1 : ℤ) - (j₂.1 : ℤ)| : ℤ) : ℝ) := by exact_mod_cast h1
-    simpa [Int.cast_abs, Int.cast_sub] using h2
-  apply disjoint_nbr_of_far
-  rcases γ.hdir with hdir1 | hdir2
-  · left
-    have hb : (70 : ℝ) * (m : ℝ) ≤ |(γ.b₁ : ℝ)| := by
-      have : ((70 * (m : ℤ) : ℤ) : ℝ) ≤ ((|γ.b₁| : ℤ) : ℝ) := by exact_mod_cast hdir1
-      simpa [Int.cast_abs] using this
-    have hdiff : (28 : ℝ) ≤ |4 * apPtRe m γ j₁ - 4 * apPtRe m γ j₂| := by
-      have heq : 4 * apPtRe m γ j₁ - 4 * apPtRe m γ j₂ =
-          4 * (((j₁.1 : ℝ) - (j₂.1 : ℝ)) * (γ.b₁ : ℝ) / (10 * (m : ℝ))) := by
-        unfold apPtRe; ring
-      rw [heq, abs_mul, abs_div, abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 4),
-        abs_of_pos (by positivity : (0 : ℝ) < 10 * (m : ℝ))]
-      rw [← mul_div_assoc, le_div_iff₀ (by positivity : (0 : ℝ) < 10 * (m : ℝ))]
-      have hmul : (70 : ℝ) * (m : ℝ) ≤ |(j₁.1 : ℝ) - (j₂.1 : ℝ)| * |(γ.b₁ : ℝ)| :=
-        le_trans (by linarith) (mul_le_mul hjdiff hb (by positivity) (by positivity))
-      linarith
-    have hf1 := Int.floor_le (4 * apPtRe m γ j₁)
-    have hf2 := Int.lt_floor_add_one (4 * apPtRe m γ j₁)
-    have hg1 := Int.floor_le (4 * apPtRe m γ j₂)
-    have hg2 := Int.lt_floor_add_one (4 * apPtRe m γ j₂)
-    have hR : (13 : ℝ) ≤ |(⌊4 * apPtRe m γ j₁⌋ : ℝ) - (⌊4 * apPtRe m γ j₂⌋ : ℝ)| := by
-      rcases le_or_gt 0 (4 * apPtRe m γ j₁ - 4 * apPtRe m γ j₂) with hpos | hneg
-      · rw [abs_of_nonneg hpos] at hdiff
-        have : 13 ≤ (⌊4 * apPtRe m γ j₁⌋ : ℝ) - (⌊4 * apPtRe m γ j₂⌋ : ℝ) := by linarith
-        exact this.trans (le_abs_self _)
-      · rw [abs_of_neg hneg] at hdiff
-        have : 13 ≤ (⌊4 * apPtRe m γ j₂⌋ : ℝ) - (⌊4 * apPtRe m γ j₁⌋ : ℝ) := by linarith
-        exact this.trans (by rw [abs_sub_comm]; exact le_abs_self _)
-    have hcast : ((13 : ℤ) : ℝ) ≤ ((|⌊4 * apPtRe m γ j₁⌋ - ⌊4 * apPtRe m γ j₂⌋| : ℤ) : ℝ) := by
-      simpa [Int.cast_abs, Int.cast_sub] using hR
-    exact_mod_cast hcast
-  · right
-    have hb : (70 : ℝ) * (m : ℝ) ≤ |(γ.b₂ : ℝ)| := by
-      have : ((70 * (m : ℤ) : ℤ) : ℝ) ≤ ((|γ.b₂| : ℤ) : ℝ) := by exact_mod_cast hdir2
-      simpa [Int.cast_abs] using this
-    have hdiff : (28 : ℝ) ≤ |4 * apPtIm m γ j₁ - 4 * apPtIm m γ j₂| := by
-      have heq : 4 * apPtIm m γ j₁ - 4 * apPtIm m γ j₂ =
-          4 * (((j₁.1 : ℝ) - (j₂.1 : ℝ)) * (γ.b₂ : ℝ) / (10 * (m : ℝ))) := by
-        unfold apPtIm; ring
-      rw [heq, abs_mul, abs_div, abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 4),
-        abs_of_pos (by positivity : (0 : ℝ) < 10 * (m : ℝ))]
-      rw [← mul_div_assoc, le_div_iff₀ (by positivity : (0 : ℝ) < 10 * (m : ℝ))]
-      have hmul : (70 : ℝ) * (m : ℝ) ≤ |(j₁.1 : ℝ) - (j₂.1 : ℝ)| * |(γ.b₂ : ℝ)| :=
-        le_trans (by linarith) (mul_le_mul hjdiff hb (by positivity) (by positivity))
-      linarith
-    have hf1 := Int.floor_le (4 * apPtIm m γ j₁)
-    have hf2 := Int.lt_floor_add_one (4 * apPtIm m γ j₁)
-    have hg1 := Int.floor_le (4 * apPtIm m γ j₂)
-    have hg2 := Int.lt_floor_add_one (4 * apPtIm m γ j₂)
-    have hR : (13 : ℝ) ≤ |(⌊4 * apPtIm m γ j₁⌋ : ℝ) - (⌊4 * apPtIm m γ j₂⌋ : ℝ)| := by
-      rcases le_or_gt 0 (4 * apPtIm m γ j₁ - 4 * apPtIm m γ j₂) with hpos | hneg
-      · rw [abs_of_nonneg hpos] at hdiff
-        have : 13 ≤ (⌊4 * apPtIm m γ j₁⌋ : ℝ) - (⌊4 * apPtIm m γ j₂⌋ : ℝ) := by linarith
-        exact this.trans (le_abs_self _)
-      · rw [abs_of_neg hneg] at hdiff
-        have : 13 ≤ (⌊4 * apPtIm m γ j₂⌋ : ℝ) - (⌊4 * apPtIm m γ j₁⌋ : ℝ) := by linarith
-        exact this.trans (by rw [abs_sub_comm]; exact le_abs_self _)
-    have hcast : ((13 : ℤ) : ℝ) ≤ ((|⌊4 * apPtIm m γ j₁⌋ - ⌊4 * apPtIm m γ j₂⌋| : ℤ) : ℝ) := by
-      simpa [Int.cast_abs, Int.cast_sub] using hR
-    exact_mod_cast hcast
+lemma far1 {m : ℕ} (hm : 1 ≤ m) {a b : ℤ} (hb : 70 * (m : ℤ) ≤ |b|) {i j : ℕ} (hij : i ≠ j) :
+    13 ≤ |⌊4 * ptc m a b i⌋ - ⌊4 * ptc m a b j⌋| := by
+  have hm : (0 : ℝ) < m := by exact_mod_cast hm
+  have h1 : (1 : ℝ) ≤ |(i : ℝ) - j| := by
+    have : (1 : ℤ) ≤ |(i : ℤ) - j| := Int.one_le_abs (sub_ne_zero.2 (by exact_mod_cast hij))
+    exact_mod_cast this
+  have h2 : 70 * (m : ℝ) ≤ |(b : ℝ)| := by exact_mod_cast hb
+  have h3 : 28 ≤ |4 * ptc m a b i - 4 * ptc m a b j| := by
+    rw [show 4 * ptc m a b i - 4 * ptc m a b j = 2 * ((i - j) * b) / (5 * m) by
+        unfold ptc; field_simp; ring,
+      abs_div, abs_mul, abs_mul, abs_two, abs_of_pos (by positivity : (0 : ℝ) < 5 * m),
+      le_div_iff₀ (by positivity)]
+    nlinarith [mul_le_mul h1 h2 (by positivity) (abs_nonneg _)]
+  have := Int.floor_le (4 * ptc m a b i)
+  have := Int.lt_floor_add_one (4 * ptc m a b i)
+  have := Int.floor_le (4 * ptc m a b j)
+  have := Int.lt_floor_add_one (4 * ptc m a b j)
+  have : (13 : ℝ) ≤ |(⌊4 * ptc m a b i⌋ : ℝ) - ⌊4 * ptc m a b j⌋| := by
+    rw [le_abs] at h3 ⊢
+    rcases h3 with h3 | h3
+    · left; linarith
+    · right; linarith
+  exact_mod_cast this
 
-lemma apSupport_coord_bound {m : ℕ} (hm : 1 ≤ m) (γ : APParam m) {w : Grid}
-    (hw : w ∈ apSupport m γ) :
-    |(w.1 : ℝ) - 4 * (γ.a₁ : ℝ) / 10| ≤ 40 * (m : ℝ) + 7 ∧
-    |(w.2 : ℝ) - 4 * (γ.a₂ : ℝ) / 10| ≤ 40 * (m : ℝ) + 7 := by
-  have hmpos : (0 : ℝ) < (m : ℝ) := by exact_mod_cast (by omega : 0 < m)
-  rcases Finset.mem_biUnion.1 hw with ⟨j, _, hwj⟩
-  rw [mem_nbr] at hwj
-  have hjle : (j.1 : ℝ) ≤ (m : ℝ) := by exact_mod_cast le_of_lt j.2
-  have hjnn : (0 : ℝ) ≤ (j.1 : ℝ) := by positivity
-  have hb₁ : |(γ.b₁ : ℝ)| ≤ 100 * (m : ℝ) := by
-    have : ((|γ.b₁| : ℤ) : ℝ) ≤ ((100 * (m : ℤ) : ℤ) : ℝ) := by exact_mod_cast γ.hb₁
-    simpa [Int.cast_abs] using this
-  have hb₂ : |(γ.b₂ : ℝ)| ≤ 100 * (m : ℝ) := by
-    have : ((|γ.b₂| : ℤ) : ℝ) ≤ ((100 * (m : ℤ) : ℤ) : ℝ) := by exact_mod_cast γ.hb₂
-    simpa [Int.cast_abs] using this
-  constructor
-  · have hterm : |4 * ((j.1 : ℝ) * (γ.b₁ : ℝ) / (10 * (m : ℝ)))| ≤ 40 * (m : ℝ) := by
-      rw [abs_mul, abs_div, abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 4),
-        abs_of_nonneg hjnn, abs_of_pos (by positivity : (0 : ℝ) < 10 * (m : ℝ))]
-      rw [← mul_div_assoc, div_le_iff₀ (by positivity : (0 : ℝ) < 10 * (m : ℝ))]
-      have : (j.1 : ℝ) * |(γ.b₁ : ℝ)| ≤ (m : ℝ) * (100 * (m : ℝ)) :=
-        mul_le_mul hjle hb₁ (abs_nonneg _) (by positivity)
-      linarith
-    have hfl1 := Int.floor_le (4 * apPtRe m γ j)
-    have hfl2 := Int.lt_floor_add_one (4 * apPtRe m γ j)
-    have hw1l : ((⌊4 * apPtRe m γ j⌋ : ℤ) : ℝ) - 6 ≤ (w.1 : ℝ) := by
-      have : ⌊4 * apPtRe m γ j⌋ - 6 ≤ w.1 := hwj.1.1
-      exact_mod_cast this
-    have hw1u : (w.1 : ℝ) ≤ ((⌊4 * apPtRe m γ j⌋ : ℤ) : ℝ) + 6 := by
-      have : w.1 ≤ ⌊4 * apPtRe m γ j⌋ + 6 := hwj.1.2
-      exact_mod_cast this
-    have hpt : 4 * apPtRe m γ j = 4 * (γ.a₁ : ℝ) / 10 + 4 * ((j.1 : ℝ) * (γ.b₁ : ℝ) / (10 * (m : ℝ))) := by
-      unfold apPtRe; ring
-    rw [abs_le] at hterm ⊢
-    constructor <;> linarith
-  · have hterm : |4 * ((j.1 : ℝ) * (γ.b₂ : ℝ) / (10 * (m : ℝ)))| ≤ 40 * (m : ℝ) := by
-      rw [abs_mul, abs_div, abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 4),
-        abs_of_nonneg hjnn, abs_of_pos (by positivity : (0 : ℝ) < 10 * (m : ℝ))]
-      rw [← mul_div_assoc, div_le_iff₀ (by positivity : (0 : ℝ) < 10 * (m : ℝ))]
-      have : (j.1 : ℝ) * |(γ.b₂ : ℝ)| ≤ (m : ℝ) * (100 * (m : ℝ)) :=
-        mul_le_mul hjle hb₂ (abs_nonneg _) (by positivity)
-      linarith
-    have hfl1 := Int.floor_le (4 * apPtIm m γ j)
-    have hfl2 := Int.lt_floor_add_one (4 * apPtIm m γ j)
-    have hw2l : ((⌊4 * apPtIm m γ j⌋ : ℤ) : ℝ) - 6 ≤ (w.2 : ℝ) := by
-      have : ⌊4 * apPtIm m γ j⌋ - 6 ≤ w.2 := hwj.2.1
-      exact_mod_cast this
-    have hw2u : (w.2 : ℝ) ≤ ((⌊4 * apPtIm m γ j⌋ : ℤ) : ℝ) + 6 := by
-      have : w.2 ≤ ⌊4 * apPtIm m γ j⌋ + 6 := hwj.2.2
-      exact_mod_cast this
-    have hpt : 4 * apPtIm m γ j = 4 * (γ.a₂ : ℝ) / 10 + 4 * ((j.1 : ℝ) * (γ.b₂ : ℝ) / (10 * (m : ℝ))) := by
-      unfold apPtIm; ring
-    rw [abs_le] at hterm ⊢
-    constructor <;> linarith
+lemma apGridPt_pairwiseDisjoint_nbr {m : ℕ} (hm : 1 ≤ m) (γ : APParam m) :
+    (Set.univ : Set (Fin m)).PairwiseDisjoint (fun j => nbr (apGridPt m γ j)) :=
+  fun _ _ _ _ h => disjoint_nbr_of_far (γ.hdir.imp (fun hb => far1 hm hb (Fin.val_injective.ne h))
+    (fun hb => far1 hm hb (Fin.val_injective.ne h)))
+
+lemma coord1 {m : ℕ} (hm : 1 ≤ m) {a b w : ℤ} (hb : |b| ≤ 100 * (m : ℤ)) (j : Fin m)
+    (hw : ⌊4 * ptc m a b j⌋ - 6 ≤ w ∧ w ≤ ⌊4 * ptc m a b j⌋ + 6) :
+    |(w : ℝ) - 4 * a / 10| ≤ 40 * m + 7 := by
+  have hm : (0 : ℝ) < m := by exact_mod_cast hm
+  have hj : (j.1 : ℝ) ≤ m := by exact_mod_cast j.2.le
+  have hb : |(b : ℝ)| ≤ 100 * m := by exact_mod_cast hb
+  have := Int.floor_le (4 * ptc m a b j)
+  have := Int.lt_floor_add_one (4 * ptc m a b j)
+  have h2 : ((⌊4 * ptc m a b j⌋ : ℤ) : ℝ) - 6 ≤ w := by exact_mod_cast hw.1
+  have h3 : (w : ℝ) ≤ ⌊4 * ptc m a b j⌋ + 6 := by exact_mod_cast hw.2
+  have h5 : |(j.1 : ℝ) * b / m| ≤ 100 * m := by
+    rw [abs_div, Nat.abs_cast, div_le_iff₀ hm, abs_mul, Nat.abs_cast]
+    nlinarith [mul_le_mul hj hb (abs_nonneg _) hm.le]
+  have h4 : 4 * ptc m a b j = 4 * a / 10 + 2 / 5 * (j.1 * b / m) := by unfold ptc; ring
+  rw [abs_le] at h5 ⊢
+  constructor <;> linarith
 
 /-- Dependency degree bound: at most `10^12 * m^4` discretized APs share a grid support vertex. -/
 lemma apSupport_deg_bound {m : ℕ} (hm : 1 ≤ m) (F : Finset (APParam m)) (γ : APParam m) :
     (F.filter (fun γ' => ¬ Disjoint (apSupport m γ) (apSupport m γ'))).card ≤ 10 ^ 12 * m ^ 4 := by
-  let R : ℤ := 235 * (m : ℤ)
-  let B : ℤ := 100 * (m : ℤ)
-  let box : Finset (ℤ × ℤ × ℤ × ℤ) :=
-    Finset.Icc (γ.a₁ - R) (γ.a₁ + R) ×ˢ
-    Finset.Icc (γ.a₂ - R) (γ.a₂ + R) ×ˢ
-    Finset.Icc (-B) B ×ˢ
-    Finset.Icc (-B) B
-  let embed : APParam m → ℤ × ℤ × ℤ × ℤ := fun γ' => (γ'.a₁, γ'.a₂, γ'.b₁, γ'.b₂)
-  have hinj : Function.Injective embed := by
-    intro x y h
-    simp only [embed, Prod.mk.injEq] at h
+  have key : ∀ {a a' w : ℤ}, |(w : ℝ) - 4 * a / 10| ≤ 40 * m + 7 →
+      |(w : ℝ) - 4 * a' / 10| ≤ 40 * m + 7 → a - 300 * m ≤ a' ∧ a' ≤ a + 300 * m := by
+    intro a a' w h1 h2
+    have : (1 : ℝ) ≤ m := by exact_mod_cast hm
+    rw [abs_le] at h1 h2
+    exact ⟨by exact_mod_cast (by linarith : (a : ℝ) - 300 * m ≤ a'),
+      by exact_mod_cast (by linarith : (a' : ℝ) ≤ a + 300 * m)⟩
+  refine (Finset.card_le_card_of_injOn (fun γ' => (γ'.a₁, γ'.a₂, γ'.b₁, γ'.b₂))
+    (t := Finset.Icc (γ.a₁ - 300 * m) (γ.a₁ + 300 * m) ×ˢ Finset.Icc (γ.a₂ - 300 * m) (γ.a₂ + 300 * m) ×ˢ
+      Finset.Icc ((0 : ℤ) - 300 * m) (0 + 300 * m) ×ˢ Finset.Icc ((0 : ℤ) - 300 * m) (0 + 300 * m)) ?_ ?_).trans ?_
+  · intro γ' hγ'
+    obtain ⟨w, hw1, hw2⟩ := Finset.not_disjoint_iff.1 (Finset.mem_filter.1 hγ').2
+    obtain ⟨i, -, hi⟩ := Finset.mem_biUnion.1 hw1
+    obtain ⟨j, -, hj⟩ := Finset.mem_biUnion.1 hw2
+    rw [mem_nbr] at hi hj
+    have h1 := key (coord1 hm γ.hb₁ i hi.1) (coord1 hm γ'.hb₁ j hj.1)
+    have h2 := key (coord1 hm γ.hb₂ i hi.2) (coord1 hm γ'.hb₂ j hj.2)
+    have h3 := γ'.hb₁
+    have h4 := γ'.hb₂
+    rw [abs_le] at h3 h4
+    simp only [Finset.mem_coe, Finset.mem_product, Finset.mem_Icc]
+    omega
+  · intro x _ y _ h
     cases x; cases y
     simp_all
-  have hsub : (F.filter (fun γ' => ¬ Disjoint (apSupport m γ) (apSupport m γ'))).image embed ⊆ box := by
-    intro t ht
-    rcases Finset.mem_image.1 ht with ⟨γ', hγ', rfl⟩
-    have hnd : ¬ Disjoint (apSupport m γ) (apSupport m γ') := (Finset.mem_filter.1 hγ').2
-    rw [Finset.not_disjoint_iff] at hnd
-    rcases hnd with ⟨w, hw1, hw2⟩
-    have hb1 := apSupport_coord_bound hm γ hw1
-    have hb2 := apSupport_coord_bound hm γ' hw2
-    have ha₁ : |(γ'.a₁ : ℝ) - (γ.a₁ : ℝ)| ≤ (R : ℝ) := by
-      have h1 := hb1.1; have h2 := hb2.1
-      rw [abs_le] at h1 h2 ⊢
-      have hmR : (1 : ℝ) ≤ (m : ℝ) := by exact_mod_cast hm
-      have hR : (R : ℝ) = 235 * (m : ℝ) := by simp [R]
-      rw [hR]
-      constructor <;> linarith
-    have ha₂ : |(γ'.a₂ : ℝ) - (γ.a₂ : ℝ)| ≤ (R : ℝ) := by
-      have h1 := hb1.2; have h2 := hb2.2
-      rw [abs_le] at h1 h2 ⊢
-      have hmR : (1 : ℝ) ≤ (m : ℝ) := by exact_mod_cast hm
-      have hR : (R : ℝ) = 235 * (m : ℝ) := by simp [R]
-      rw [hR]
-      constructor <;> linarith
-    have ha₁Z : |γ'.a₁ - γ.a₁| ≤ R := by
-      have : ((|γ'.a₁ - γ.a₁| : ℤ) : ℝ) ≤ (R : ℝ) := by
-        simpa [Int.cast_abs, Int.cast_sub] using ha₁
-      exact_mod_cast this
-    have ha₂Z : |γ'.a₂ - γ.a₂| ≤ R := by
-      have : ((|γ'.a₂ - γ.a₂| : ℤ) : ℝ) ≤ (R : ℝ) := by
-        simpa [Int.cast_abs, Int.cast_sub] using ha₂
-      exact_mod_cast this
-    have hb₁Z : |γ'.b₁| ≤ B := γ'.hb₁
-    have hb₂Z : |γ'.b₂| ≤ B := γ'.hb₂
-    rw [abs_le] at ha₁Z ha₂Z hb₁Z hb₂Z
-    simp only [box, embed, Finset.mem_product, Finset.mem_Icc]
-    omega
-  have hcard1 : (F.filter (fun γ' => ¬ Disjoint (apSupport m γ) (apSupport m γ'))).card ≤ box.card := by
-    rw [← Finset.card_image_of_injective _ hinj]
-    exact Finset.card_le_card hsub
-  have hbox : box.card ≤ 10 ^ 12 * m ^ 4 := by
-    simp only [box, Finset.card_product, Int.card_Icc]
-    have h1 : (γ.a₁ + R + 1 - (γ.a₁ - R)).toNat = 470 * m + 1 := by
-      have : γ.a₁ + R + 1 - (γ.a₁ - R) = (470 * m + 1 : ℕ) := by push_cast [R]; ring
-      rw [this, Int.toNat_natCast]
-    have h2 : (γ.a₂ + R + 1 - (γ.a₂ - R)).toNat = 470 * m + 1 := by
-      have : γ.a₂ + R + 1 - (γ.a₂ - R) = (470 * m + 1 : ℕ) := by push_cast [R]; ring
-      rw [this, Int.toNat_natCast]
-    have h3 : (B + 1 - -B).toNat = 200 * m + 1 := by
-      have : B + 1 - -B = (200 * m + 1 : ℕ) := by push_cast [B]; ring
-      rw [this, Int.toNat_natCast]
-    rw [h1, h2, h3]
-    have h471 : 470 * m + 1 ≤ 500 * m := by omega
-    have h201 : 200 * m + 1 ≤ 300 * m := by omega
-    calc (470 * m + 1) * ((470 * m + 1) * ((200 * m + 1) * (200 * m + 1)))
-        ≤ (500 * m) * ((500 * m) * ((300 * m) * (300 * m))) := by gcongr
-      _ = 22500000000 * m ^ 4 := by ring
-      _ ≤ 10 ^ 12 * m ^ 4 := by gcongr; norm_num
-  exact hcard1.trans hbox
+  · have h : ∀ c : ℤ, (c + 300 * m + 1 - (c - 300 * m)).toNat = 600 * m + 1 := fun c => by omega
+    simp only [Finset.card_product, Int.card_Icc, h]
+    calc (600 * m + 1) * ((600 * m + 1) * ((600 * m + 1) * (600 * m + 1)))
+        ≤ (601 * m) * ((601 * m) * ((601 * m) * (601 * m))) := by gcongr <;> omega
+      _ = 601 ^ 4 * m ^ 4 := by ring
+      _ ≤ 10 ^ 12 * m ^ 4 := Nat.mul_le_mul_right _ (by norm_num)
 
 /- ### Part 4: Finite Existence via LLL & Global Existence via Compactness -/
 
@@ -991,175 +804,79 @@ lemma exists_global_coloring :
   simp only [Set.mem_iInter, G, Set.mem_ofPred_eq] at ha
   exact ⟨a, ha⟩
 
+
 /- ### Part 5: Connecting Discretized APs to Arbitrary Unit-Step APs in `ℂ` -/
 
+lemma bnd1 {m : ℕ} {x : ℝ} (h : |x| ≤ 1) : |⌊100 * m * x⌋| ≤ 100 * (m : ℤ) := by
+  have hm : (0 : ℝ) ≤ m := by positivity
+  have := Int.floor_le (100 * m * x)
+  rw [abs_le] at h ⊢
+  constructor
+  · exact Int.le_floor.2 (by push_cast; nlinarith)
+  · exact_mod_cast (by nlinarith : (⌊100 * m * x⌋ : ℝ) ≤ 100 * m)
+
+lemma dir1 {m : ℕ} {x : ℝ} (h : 7 / 10 ≤ |x|) : 70 * (m : ℤ) ≤ |⌊100 * m * x⌋| := by
+  have hm : (0 : ℝ) ≤ m := by positivity
+  have := Int.floor_le (100 * m * x)
+  rw [le_abs] at h ⊢
+  rcases h with h | h
+  · exact Or.inl (Int.le_floor.2 (by push_cast; nlinarith))
+  · exact Or.inr (by exact_mod_cast (by nlinarith : 70 * (m : ℝ) ≤ -⌊100 * m * x⌋))
+
 lemma norm_eq_one_imp_coord_ge {d : ℂ} (hd : ‖d‖ = 1) :
-    (7 / 10 : ℝ) ≤ |d.re| ∨ (7 / 10 : ℝ) ≤ |d.im| := by
-  have hsq : d.re ^ 2 + d.im ^ 2 = 1 := by
-    have := Complex.sq_norm d
-    rw [hd, one_pow, Complex.normSq_apply] at this
-    linarith
+    7 / 10 ≤ |d.re| ∨ 7 / 10 ≤ |d.im| := by
+  have := Complex.sq_norm d
+  rw [hd, Complex.normSq_apply] at this
   by_contra h
   push Not at h
-  have h1 : d.re ^ 2 < (7 / 10 : ℝ) ^ 2 := by
-    rw [← sq_abs]
-    nlinarith [abs_nonneg d.re, h.1]
-  have h2 : d.im ^ 2 < (7 / 10 : ℝ) ^ 2 := by
-    rw [← sq_abs]
-    nlinarith [abs_nonneg d.im, h.2]
-  linarith
+  nlinarith [abs_mul_abs_self d.re, abs_mul_abs_self d.im, abs_nonneg d.re, abs_nonneg d.im]
+
+lemma hit1 {m : ℕ} (hm : 1 ≤ m) (z d : ℝ) (j : Fin m) :
+    |z + 10 * j.1 * d - ⌊4 * ptc m ⌊10 * z⌋ ⌊100 * m * d⌋ j⌋ / 4 - 1 / 8| ≤ 1 / 3 := by
+  have hm : (0 : ℝ) < m := by exact_mod_cast hm
+  have hj : (j.1 : ℝ) ≤ m := by exact_mod_cast j.2.le
+  have := Int.floor_le (10 * z)
+  have := Int.lt_floor_add_one (10 * z)
+  have h1 := Int.floor_le (100 * m * d)
+  have h2 := Int.lt_floor_add_one (100 * m * d)
+  have := Int.floor_le (4 * ptc m ⌊10 * z⌋ ⌊100 * m * d⌋ j)
+  have := Int.lt_floor_add_one (4 * ptc m ⌊10 * z⌋ ⌊100 * m * d⌋ j)
+  have h3 : z + 10 * j.1 * d - ptc m ⌊10 * z⌋ ⌊100 * m * d⌋ j =
+      z - ⌊10 * z⌋ / 10 + j.1 * (100 * m * d - ⌊100 * m * d⌋) / (10 * m) := by
+    unfold ptc; field_simp; ring
+  have h4 : j.1 * (100 * m * d - ⌊100 * m * d⌋) / (10 * m) ≤ 1 / 10 := by
+    rw [div_le_iff₀ (by positivity)]
+    nlinarith [mul_le_mul hj (by linarith : 100 * m * d - ⌊100 * m * d⌋ ≤ 1) (by linarith) hm.le]
+  have h5 : 0 ≤ j.1 * (100 * m * d - ⌊100 * m * d⌋) / (10 * m) :=
+    div_nonneg (mul_nonneg (Nat.cast_nonneg _) (by linarith)) (by positivity)
+  rw [abs_le]
+  constructor <;> linarith
 
 lemma ap_hits_redSet {m : ℕ} (hm : 1 ≤ m) {a : Grid → Bool}
     (ha : ∀ γ : APParam m, ∃ j : Fin m, isSelected a (apGridPt m γ j))
     (z d : ℂ) (hd : ‖d‖ = 1) :
     ∃ n : ℕ, n < 10 * m ∧ z + n • d ∈ redSet a := by
-  have hmpos : (0 : ℝ) < (m : ℝ) := by exact_mod_cast (by omega : 0 < m)
-  have hd_re_le : |d.re| ≤ 1 := by
-    have := Complex.abs_re_le_norm d
-    linarith
-  have hd_im_le : |d.im| ≤ 1 := by
-    have := Complex.abs_im_le_norm d
-    linarith
-  let a₁ : ℤ := ⌊10 * z.re⌋
-  let a₂ : ℤ := ⌊10 * z.im⌋
-  let b₁ : ℤ := ⌊100 * (m : ℝ) * d.re⌋
-  let b₂ : ℤ := ⌊100 * (m : ℝ) * d.im⌋
-  have hb₁ : |b₁| ≤ 100 * (m : ℤ) := by
-    rw [abs_le] at hd_re_le ⊢
-    constructor
-    · have : ((-(100 * (m : ℤ)) : ℤ) : ℝ) ≤ 100 * (m : ℝ) * d.re := by
-        push_cast; nlinarith
-      exact Int.le_floor.2 this
-    · have hfl := Int.floor_le (100 * (m : ℝ) * d.re)
-      have : (b₁ : ℝ) ≤ ((100 * (m : ℤ) : ℤ) : ℝ) := by
-        push_cast; nlinarith
-      exact_mod_cast this
-  have hb₂ : |b₂| ≤ 100 * (m : ℤ) := by
-    rw [abs_le] at hd_im_le ⊢
-    constructor
-    · have : ((-(100 * (m : ℤ)) : ℤ) : ℝ) ≤ 100 * (m : ℝ) * d.im := by
-        push_cast; nlinarith
-      exact Int.le_floor.2 this
-    · have hfl := Int.floor_le (100 * (m : ℝ) * d.im)
-      have : (b₂ : ℝ) ≤ ((100 * (m : ℤ) : ℤ) : ℝ) := by
-        push_cast; nlinarith
-      exact_mod_cast this
-  have hdir : 70 * (m : ℤ) ≤ |b₁| ∨ 70 * (m : ℤ) ≤ |b₂| := by
-    rcases norm_eq_one_imp_coord_ge hd with hre | him
-    · left
-      rcases le_or_gt 0 d.re with hpos | hneg
-      · rw [abs_of_nonneg hpos] at hre
-        have hle : ((70 * (m : ℤ) : ℤ) : ℝ) ≤ 100 * (m : ℝ) * d.re := by push_cast; nlinarith
-        have hge : 70 * (m : ℤ) ≤ b₁ := Int.le_floor.2 hle
-        exact hge.trans (le_abs_self b₁)
-      · rw [abs_of_neg hneg] at hre
-        have hfl := Int.floor_le (100 * (m : ℝ) * d.re)
-        have : (b₁ : ℝ) ≤ ((-(70 * (m : ℤ)) : ℤ) : ℝ) := by push_cast; nlinarith
-        have hle : b₁ ≤ -(70 * (m : ℤ)) := by exact_mod_cast this
-        have : 70 * (m : ℤ) ≤ -b₁ := by omega
-        exact this.trans (neg_le_abs b₁)
-    · right
-      rcases le_or_gt 0 d.im with hpos | hneg
-      · rw [abs_of_nonneg hpos] at him
-        have hle : ((70 * (m : ℤ) : ℤ) : ℝ) ≤ 100 * (m : ℝ) * d.im := by push_cast; nlinarith
-        have hge : 70 * (m : ℤ) ≤ b₂ := Int.le_floor.2 hle
-        exact hge.trans (le_abs_self b₂)
-      · rw [abs_of_neg hneg] at him
-        have hfl := Int.floor_le (100 * (m : ℝ) * d.im)
-        have : (b₂ : ℝ) ≤ ((-(70 * (m : ℤ)) : ℤ) : ℝ) := by push_cast; nlinarith
-        have hle : b₂ ≤ -(70 * (m : ℤ)) := by exact_mod_cast this
-        have : 70 * (m : ℤ) ≤ -b₂ := by omega
-        exact this.trans (neg_le_abs b₂)
-  let γ : APParam m := ⟨a₁, a₂, b₁, b₂, hb₁, hb₂, hdir⟩
-  rcases ha γ with ⟨j, hsel⟩
-  refine ⟨10 * j.1, by omega, apGridPt m γ j, hsel, ?_⟩
-  have hjle : (j.1 : ℝ) ≤ (m : ℝ) := by exact_mod_cast le_of_lt j.2
-  have hjnn : (0 : ℝ) ≤ (j.1 : ℝ) := by positivity
-  have hre_pt : (z + (10 * j.1) • d).re = z.re + (10 * (j.1 : ℝ)) * d.re := by
-    rw [nsmul_eq_mul]
-    simp [Complex.add_re, Complex.mul_re]
-  have him_pt : (z + (10 * j.1) • d).im = z.im + (10 * (j.1 : ℝ)) * d.im := by
-    rw [nsmul_eq_mul]
-    simp [Complex.add_im, Complex.mul_im]
-  constructor
-  · rw [hre_pt]
-    have ha1l := Int.floor_le (10 * z.re)
-    have ha1u := Int.lt_floor_add_one (10 * z.re)
-    have hb1l := Int.floor_le (100 * (m : ℝ) * d.re)
-    have hb1u := Int.lt_floor_add_one (100 * (m : ℝ) * d.re)
-    have hfl1 := Int.floor_le (4 * apPtRe m γ j)
-    have hfl2 := Int.lt_floor_add_one (4 * apPtRe m γ j)
-    have hdiff_z : 0 ≤ z.re - (a₁ : ℝ) / 10 ∧ z.re - (a₁ : ℝ) / 10 ≤ 1 / 10 := by
-      constructor <;> linarith
-    have hdiff_d : 0 ≤ d.re - (b₁ : ℝ) / (100 * (m : ℝ)) ∧
-        d.re - (b₁ : ℝ) / (100 * (m : ℝ)) ≤ 1 / (100 * (m : ℝ)) := by
-      constructor
-      · rw [sub_nonneg, div_le_iff₀ (by positivity : (0 : ℝ) < 100 * (m : ℝ))]
-        linarith
-      · rw [sub_le_iff_le_add, ← add_div, le_div_iff₀ (by positivity : (0 : ℝ) < 100 * (m : ℝ))]
-        linarith
-    have hmul_d : 0 ≤ (10 * (j.1 : ℝ)) * (d.re - (b₁ : ℝ) / (100 * (m : ℝ))) ∧
-        (10 * (j.1 : ℝ)) * (d.re - (b₁ : ℝ) / (100 * (m : ℝ))) ≤ 1 / 10 := by
-      constructor
-      · exact mul_nonneg (by positivity) hdiff_d.1
-      · calc (10 * (j.1 : ℝ)) * (d.re - (b₁ : ℝ) / (100 * (m : ℝ)))
-            ≤ (10 * (m : ℝ)) * (1 / (100 * (m : ℝ))) :=
-              mul_le_mul (by linarith) hdiff_d.2 hdiff_d.1 (by positivity)
-          _ = 1 / 10 := by field_simp; norm_num
-    have hcomb : (z.re + 10 * (j.1 : ℝ) * d.re) - apPtRe m γ j =
-        (z.re - (a₁ : ℝ) / 10) + (10 * (j.1 : ℝ)) * (d.re - (b₁ : ℝ) / (100 * (m : ℝ))) := by
-      simp only [apPtRe, γ]
-      field_simp
-      ring
-    simp only [center, apGridPt]
-    rw [abs_le]
-    constructor <;> linarith
-  · rw [him_pt]
-    have ha2l := Int.floor_le (10 * z.im)
-    have ha2u := Int.lt_floor_add_one (10 * z.im)
-    have hb2l := Int.floor_le (100 * (m : ℝ) * d.im)
-    have hb2u := Int.lt_floor_add_one (100 * (m : ℝ) * d.im)
-    have hfl1 := Int.floor_le (4 * apPtIm m γ j)
-    have hfl2 := Int.lt_floor_add_one (4 * apPtIm m γ j)
-    have hdiff_z : 0 ≤ z.im - (a₂ : ℝ) / 10 ∧ z.im - (a₂ : ℝ) / 10 ≤ 1 / 10 := by
-      constructor <;> linarith
-    have hdiff_d : 0 ≤ d.im - (b₂ : ℝ) / (100 * (m : ℝ)) ∧
-        d.im - (b₂ : ℝ) / (100 * (m : ℝ)) ≤ 1 / (100 * (m : ℝ)) := by
-      constructor
-      · rw [sub_nonneg, div_le_iff₀ (by positivity : (0 : ℝ) < 100 * (m : ℝ))]
-        linarith
-      · rw [sub_le_iff_le_add, ← add_div, le_div_iff₀ (by positivity : (0 : ℝ) < 100 * (m : ℝ))]
-        linarith
-    have hmul_d : 0 ≤ (10 * (j.1 : ℝ)) * (d.im - (b₂ : ℝ) / (100 * (m : ℝ))) ∧
-        (10 * (j.1 : ℝ)) * (d.im - (b₂ : ℝ) / (100 * (m : ℝ))) ≤ 1 / 10 := by
-      constructor
-      · exact mul_nonneg (by positivity) hdiff_d.1
-      · calc (10 * (j.1 : ℝ)) * (d.im - (b₂ : ℝ) / (100 * (m : ℝ)))
-            ≤ (10 * (m : ℝ)) * (1 / (100 * (m : ℝ))) :=
-              mul_le_mul (by linarith) hdiff_d.2 hdiff_d.1 (by positivity)
-          _ = 1 / 10 := by field_simp; norm_num
-    have hcomb : (z.im + 10 * (j.1 : ℝ) * d.im) - apPtIm m γ j =
-        (z.im - (a₂ : ℝ) / 10) + (10 * (j.1 : ℝ)) * (d.im - (b₂ : ℝ) / (100 * (m : ℝ))) := by
-      simp only [apPtIm, γ]
-      field_simp
-      ring
-    simp only [center, apGridPt]
-    rw [abs_le]
-    constructor <;> linarith
+  have h1 : |d.re| ≤ 1 := hd ▸ Complex.abs_re_le_norm d
+  have h2 : |d.im| ≤ 1 := hd ▸ Complex.abs_im_le_norm d
+  obtain ⟨j, hsel⟩ := ha ⟨⌊10 * z.re⌋, ⌊10 * z.im⌋, _, _, bnd1 h1, bnd1 h2,
+    (norm_eq_one_imp_coord_ge hd).imp dir1 dir1⟩
+  refine ⟨10 * j, by omega, _, hsel, ?_, ?_⟩
+  · have e : (z + (10 * j.1) • d).re = z.re + 10 * j.1 * d.re := by simp
+    rw [e]
+    exact hit1 hm z.re d.re j
+  · have e : (z + (10 * j.1) • d).im = z.im + 10 * j.1 * d.im := by simp
+    rw [e]
+    exact hit1 hm z.im d.im j
 
 end Erdos188Solution
 
+open Erdos188Solution in
 theorem OMA.solution : type_of% @Erdos188.erdos_188.variants.nonempty := by
-  rcases Erdos188Solution.exists_global_coloring with ⟨m, hm, a, ha⟩
-  refine ⟨10 * m, Set.univ \ Erdos188Solution.redSet a, ?_, ?_⟩
-  · have hcompl : Set.univ \ (Set.univ \ Erdos188Solution.redSet a) = Erdos188Solution.redSet a := by
-      ext z
-      simp
-    rw [hcompl]
-    exact Erdos188Solution.redSet_pairwise_dist_ne_one a
-  · rintro ⟨bs, hbs, z, d, hd, hap⟩
-    rcases Erdos188Solution.ap_hits_redSet hm ha z d hd with ⟨n, hn, hred⟩
-    have hmem_bs : z + n • d ∈ bs := by
-      rw [hap.eq]
-      exact ⟨n, by exact_mod_cast hn, rfl⟩
-    exact (hbs hmem_bs).2 hred
+  obtain ⟨m, hm, a, ha⟩ := exists_global_coloring
+  refine ⟨10 * m, Set.univ \ redSet a, by simpa using redSet_pairwise_dist_ne_one a, ?_⟩
+  rintro ⟨bs, hbs, z, d, hd, hap⟩
+  obtain ⟨n, hn, hred⟩ := ap_hits_redSet hm ha z d hd
+  have : z + n • d ∈ bs := by
+    rw [hap.eq]
+    exact ⟨n, by exact_mod_cast hn, rfl⟩
+  exact (hbs this).2 hred

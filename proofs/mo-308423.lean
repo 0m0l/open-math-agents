@@ -23,9 +23,7 @@ end OMA
 theorem OMA.solution : type_of% @OMA.S_mo_308423.main := by
   refine ⟨3, ⊥, {0, 1}, {2}, ?_, ?_, ?_⟩
   · simp
-  · intro h
-    rcases h with ⟨U, V, hAU, hBV, hUV, TU, TV⟩
-    rcases TU with ⟨T, hTle, htree⟩
+  · rintro ⟨U, _, hAU, _, _, ⟨T, hTle, htree⟩, _⟩
     have h0U : (0 : Fin 3) ∈ U := hAU (by simp)
     have h1U : (1 : Fin 3) ∈ U := hAU (by simp)
     haveI : Nontrivial {u // u ∈ U} :=
@@ -34,20 +32,15 @@ theorem OMA.solution : type_of% @OMA.S_mo_308423.main := by
     have hb : (⊥ : SimpleGraph (Fin 3)).Adj (0 : Fin 3) u.1 := hTle hadj
     simp at hb
   · intro A' hA B' hB hcard
-    have hcases : B' = ∅ ∨ B' = {2} := Finset.subset_singleton_iff.mp hB
-    rcases hcases with rfl | rfl
-    · have hAempty : A' = ∅ := by
-        apply Finset.card_eq_zero.mp
-        simpa using hcard
+    rcases Finset.subset_singleton_iff.mp hB with rfl | rfl
+    · have : A' = ∅ := by simpa using hcard
       subst A'
       exact OMA.independent_of_mem_singletons (a := 0) (b := 2) (by decide) (by simp) (by simp)
     · have hAcard : A'.card = 1 := by simpa using hcard
       obtain ⟨a, rfl⟩ := Finset.card_eq_one.mp hAcard
       have ha2 : a ≠ 2 := by
-        intro h
-        subst a
-        have : (2 : Fin 3) ∈ ({0, 1} : Finset (Fin 3)) := hA (by simp)
-        simp at this
+        rintro rfl
+        simp at hA
       exact OMA.independent_of_mem_singletons (a := a) (b := 2) ha2 (by simp) (by simp)
 
 

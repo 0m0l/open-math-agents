@@ -225,15 +225,14 @@ variable {R : Type*} [CommRing R] {m n : Type*} [Fintype m] [DecidableEq m] [Fin
 theorem det_mul_eq_sum_det_submatrix_mul_prod (A : Matrix m n R) (B : Matrix n m R) :
     (A * B).det = ∑ g : m → n, (A.submatrix id g).det * ∏ i, B (g i) i := by
   conv_lhs => rw [det_apply']
-  simp_rw [mul_apply, Fintype.prod_sum, Finset.mul_sum]
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun g _ => ?_
-  rw [det_apply', Finset.sum_mul]
-  refine Finset.sum_congr rfl fun σ _ => ?_
-  simp only [submatrix_apply, id_eq, Finset.prod_mul_distrib]
+  simp_rw [mul_apply, Fintype.prod_sum, mul_sum]
+  rw [sum_comm]
+  refine sum_congr rfl fun g _ => ?_
+  rw [det_apply', sum_mul]
+  refine sum_congr rfl fun σ _ => ?_
+  simp only [submatrix_apply, id_eq, prod_mul_distrib]
   ring
 
-omit [Fintype n] in
 
 private theorem fiberSum (A : Matrix m n R) (B : Matrix n m R)
     (φ : Fin (Fintype.card m) → n) :
@@ -255,8 +254,8 @@ private theorem fiberSum (A : Matrix m n R) (B : Matrix n m R)
       (∏ i, B (φ (π (e i))) i) = ∏ a, B (φ (π a)) (e.symm a) :=
     fun π => Fintype.prod_equiv e _ _ fun i => by simp
   simp_rw [hA, hB]
-  rw [det_apply' (B.submatrix φ e.symm), Finset.mul_sum]
-  refine Finset.sum_congr rfl fun π _ => ?_
+  rw [det_apply' (B.submatrix φ e.symm), mul_sum]
+  refine sum_congr rfl fun π _ => ?_
   simp only [submatrix_apply]
   ring
 
@@ -264,43 +263,40 @@ section Regroup
 
 variable [LinearOrder n]
 
-omit [DecidableEq m] [Fintype n] in
 private theorem card_image_univ {g : m → n} (hg : Function.Injective g) :
-    (Finset.image g Finset.univ).card = Fintype.card m := by
-  rw [Finset.card_image_of_injective _ hg, Finset.card_univ]
+    (image g univ).card = Fintype.card m := by
+  rw [card_image_of_injective _ hg, card_univ]
 
 
 private noncomputable def cbPerm {g : m → n} (hg : Function.Injective g) :
     Equiv.Perm (Fin (Fintype.card m)) :=
   Equiv.ofBijective
-    (fun a => ((Finset.image g Finset.univ).orderIsoOfFin (card_image_univ hg)).symm
-      ⟨g ((Fintype.equivFin m).symm a), Finset.mem_image_of_mem g (Finset.mem_univ _)⟩)
+    (fun a => ((image g univ).orderIsoOfFin (card_image_univ hg)).symm
+      ⟨g ((Fintype.equivFin m).symm a), mem_image_of_mem g (mem_univ _)⟩)
     (Function.Injective.bijective_of_finite (by
       intro a b hab
-      have h3 := ((Finset.image g Finset.univ).orderIsoOfFin
+      have h3 := ((image g univ).orderIsoOfFin
         (card_image_univ hg)).symm.injective hab
       exact (Fintype.equivFin m).symm.injective (hg (Subtype.ext_iff.mp h3))))
 
-omit [DecidableEq m] [Fintype n] in
 private theorem cbPerm_spec {g : m → n} (hg : Function.Injective g) (j : m) :
-    (Finset.image g Finset.univ).orderEmbOfFin (card_image_univ hg)
+    (image g univ).orderEmbOfFin (card_image_univ hg)
       (cbPerm hg (Fintype.equivFin m j)) = g j := by
-  rw [← Finset.coe_orderIsoOfFin_apply]
+  rw [← coe_orderIsoOfFin_apply]
   simp only [cbPerm, Equiv.ofBijective_apply, Equiv.symm_apply_apply,
     OrderIso.apply_symm_apply]
 
-omit [DecidableEq m] [Fintype n] in
 private theorem image_comp_orderEmbOfFin (S : Finset n) (hS : S.card = Fintype.card m)
     (π : Equiv.Perm (Fin (Fintype.card m))) :
-    Finset.image (fun j => S.orderEmbOfFin hS (π (Fintype.equivFin m j))) Finset.univ = S := by
+    image (fun j => S.orderEmbOfFin hS (π (Fintype.equivFin m j))) univ = S := by
   ext x
-  simp only [Finset.mem_image, Finset.mem_univ, true_and]
+  simp only [mem_image, mem_univ, true_and]
   constructor
   · rintro ⟨j, rfl⟩; exact S.orderEmbOfFin_mem hS _
   · intro hx
-    have hx' : x ∈ Finset.image (S.orderEmbOfFin hS) Finset.univ := by
-      rw [Finset.image_orderEmbOfFin_univ]; exact hx
-    simp only [Finset.mem_image, Finset.mem_univ, true_and] at hx'
+    have hx' : x ∈ image (S.orderEmbOfFin hS) univ := by
+      rw [image_orderEmbOfFin_univ]; exact hx
+    simp only [mem_image, mem_univ, true_and] at hx'
     obtain ⟨a, ha⟩ := hx'
     exact ⟨(Fintype.equivFin m).symm (π.symm a), by
       rw [Equiv.apply_symm_apply, Equiv.apply_symm_apply]; exact ha⟩
@@ -314,23 +310,23 @@ theorem det_mul_cauchyBinet (A : Matrix m n R) (B : Matrix n m R) :
   classical
   rw [det_mul_eq_sum_det_submatrix_mul_prod]
   simp_rw [← fiberSum A B]
-  rw [Finset.sum_sigma']
+  rw [sum_sigma']
   have hvanish : ∀ g : m → n, ¬ Function.Injective g →
       (A.submatrix id g).det * ∏ i, B (g i) i = 0 := by
     intro g hg
     rw [Function.not_injective_iff] at hg
     obtain ⟨a, b, hgab, hab⟩ := hg
     rw [det_zero_of_column_eq hab fun x => by simp [submatrix_apply, hgab], zero_mul]
-  rw [← Finset.sum_subset (Finset.filter_subset (fun g => Function.Injective g) Finset.univ)
-    (fun g _ hgf => hvanish g fun hinj => hgf (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hinj⟩))]
+  rw [← sum_subset (filter_subset (fun g => Function.Injective g) univ)
+    (fun g _ hgf => hvanish g fun hinj => hgf (mem_filter.mpr ⟨mem_univ _, hinj⟩))]
   symm
-  refine Finset.sum_bij
+  refine sum_bij
     (fun p _ => fun j => p.1.1.orderEmbOfFin p.1.2 (p.2 (Fintype.equivFin m j)))
     ?hi ?inj ?surj ?h
   case hi =>
     intro p _
-    rw [Finset.mem_filter]
-    refine ⟨Finset.mem_univ _, fun a b hab => ?_⟩
+    rw [mem_filter]
+    refine ⟨mem_univ _, fun a b hab => ?_⟩
     exact (Fintype.equivFin m).injective
       (p.2.injective ((p.1.1.orderEmbOfFin p.1.2).injective hab))
   case inj =>
@@ -347,9 +343,9 @@ theorem det_mul_cauchyBinet (A : Matrix m n R) (B : Matrix n m R) :
     rw [hπ]
   case surj =>
     intro g hg
-    rw [Finset.mem_filter] at hg
-    refine ⟨⟨⟨Finset.image g Finset.univ, card_image_univ hg.2⟩, cbPerm hg.2⟩,
-      Finset.mem_sigma.mpr ⟨Finset.mem_univ _, Finset.mem_univ _⟩, ?_⟩
+    rw [mem_filter] at hg
+    refine ⟨⟨⟨image g univ, card_image_univ hg.2⟩, cbPerm hg.2⟩,
+      mem_sigma.mpr ⟨mem_univ _, mem_univ _⟩, ?_⟩
     funext j
     exact cbPerm_spec hg.2 j
   case h =>
@@ -397,35 +393,17 @@ theorem orientedIncMatrix_mul_self :
   · simp [h]
 
 
-theorem orientedIncMatrix_apply_mul_apply_of_adj (hadj : G.Adj u w) :
-    G.orientedIncMatrix R u s(u, w) * G.orientedIncMatrix R w s(u, w) = -1 := by
-  have hne : u ≠ w := hadj.ne
-  have hu : s(u, w) ∈ G.incidenceSet u := G.mk'_mem_incidenceSet_left_iff.2 hadj
-  have hw : s(u, w) ∈ G.incidenceSet w := G.mk'_mem_incidenceSet_right_iff.2 hadj
-  rw [orientedIncMatrix_apply, orientedIncMatrix_apply, if_pos hu, if_pos hw, sup_mk]
-  rcases lt_or_gt_of_ne hne with hlt | hgt
-  · have hs : u ⊔ w = w := sup_eq_right.2 hlt.le
-    rw [if_neg (fun h => hlt.ne (h.trans hs)), if_pos hs.symm]
-    simp
-  · have hs : u ⊔ w = u := sup_eq_left.2 hgt.le
-    rw [if_pos hs.symm, if_neg (fun h => hgt.ne (h.trans hs))]
-    simp
-
-
 theorem orientedIncMatrix_apply_add_apply_of_adj (hadj : G.Adj u w) :
     G.orientedIncMatrix R u s(u, w) + G.orientedIncMatrix R w s(u, w) = 0 := by
-  have hne : u ≠ w := hadj.ne
-  have hu : s(u, w) ∈ G.incidenceSet u := G.mk'_mem_incidenceSet_left_iff.2 hadj
-  have hw : s(u, w) ∈ G.incidenceSet w := G.mk'_mem_incidenceSet_right_iff.2 hadj
-  rw [orientedIncMatrix_apply, orientedIncMatrix_apply, if_pos hu, if_pos hw, sup_mk]
-  rcases lt_or_gt_of_ne hne with hlt | hgt
-  · have hs : u ⊔ w = w := sup_eq_right.2 hlt.le
-    rw [if_neg (fun h => hlt.ne (h.trans hs)), if_pos hs.symm]
-    simp
-  · have hs : u ⊔ w = u := sup_eq_left.2 hgt.le
-    rw [if_pos hs.symm, if_neg (fun h => hgt.ne (h.trans hs))]
-    simp
+  rw [orientedIncMatrix_apply, orientedIncMatrix_apply, if_pos (G.mk'_mem_incidenceSet_left_iff.2 hadj),
+    if_pos (G.mk'_mem_incidenceSet_right_iff.2 hadj), sup_mk]
+  rcases lt_or_gt_of_ne hadj.ne with h | h <;> simp [h.le, h.ne]
 
+theorem orientedIncMatrix_apply_mul_apply_of_adj (hadj : G.Adj u w) :
+    G.orientedIncMatrix R u s(u, w) * G.orientedIncMatrix R w s(u, w) = -1 := by
+  have h := G.orientedIncMatrix_apply_add_apply_of_adj (R := R) hadj
+  rw [eq_neg_of_add_eq_zero_left h, neg_mul, orientedIncMatrix_mul_self,
+    G.incMatrix_of_mem_incidenceSet (G.mk'_mem_incidenceSet_right_iff.2 hadj)]
 
 theorem orientedIncMatrix_apply_mul_apply_of_ne (hne : u ≠ w) (he : e ≠ s(u, w)) :
     G.orientedIncMatrix R u e * G.orientedIncMatrix R w e = 0 := by
@@ -454,12 +432,12 @@ theorem orientedIncMatrix_mul_transpose :
       adjMatrix_apply, if_neg (G.irrefl), sub_zero]
   · rw [lapMatrix, Matrix.sub_apply, degMatrix, diagonal_apply_ne _ huw, adjMatrix_apply, zero_sub]
     by_cases hadj : G.Adj u w
-    · rw [if_pos hadj, Finset.sum_eq_single s(u, w)
+    · rw [if_pos hadj, sum_eq_single s(u, w)
         (fun e _ he => G.orientedIncMatrix_apply_mul_apply_of_ne huw he)
         (fun he => absurd (mem_univ _) he)]
       exact G.orientedIncMatrix_apply_mul_apply_of_adj hadj
     · rw [if_neg hadj, neg_zero]
-      refine Finset.sum_eq_zero fun e _ => ?_
+      refine sum_eq_zero fun e _ => ?_
       rcases eq_or_ne e s(u, w) with rfl | he
       · rw [G.orientedIncMatrix_of_notMem_incidenceSet
           (fun hmem => hadj (G.mk'_mem_incidenceSet_left_iff.1 hmem)), zero_mul]
@@ -508,7 +486,7 @@ theorem det_reducedLapMatrix_eq_sum_sq [CommRing R] :
           ((G.reducedIncMatrix R v₀).submatrix
             (Fintype.equivFin {v // v ≠ v₀}).symm (S.1.orderEmbOfFin S.2)).det ^ 2 := by
   rw [reducedLapMatrix_eq_mul_transpose, Matrix.det_mul_cauchyBinet]
-  refine Finset.sum_congr rfl fun S _ => ?_
+  refine sum_congr rfl fun S _ => ?_
   rw [sq]
   congr 1
   rw [← Matrix.det_transpose, transpose_submatrix, Matrix.transpose_transpose]
@@ -633,17 +611,17 @@ theorem det_minor_eq_zero_of_not_connected [CommRing R] [IsDomain R]
     have hGadj : G.Adj a b := G.mem_edgeSet.1 (hsub hxS)
     have hHadj : H.Adj a b := by
       rw [hH, fromEdgeSet_adj]; exact ⟨hxS, hGadj.ne⟩
-    have hsupp : ∀ v ∈ (Finset.univ : Finset V), v ∉ ({a, b} : Finset V) →
+    have hsupp : ∀ v ∈ (univ : Finset V), v ∉ ({a, b} : Finset V) →
         wt v * G.orientedIncMatrix R v s(a, b) = 0 := by
       intro v _ hv
-      simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hv
+      simp only [mem_insert, mem_singleton, not_or] at hv
       rw [G.orientedIncMatrix_of_notMem_incidenceSet, mul_zero]
       intro hmem
       rcases (Sym2.mem_iff).1 hmem.2 with rfl | rfl
       · exact hv.1 rfl
       · exact hv.2 rfl
-    rw [← Finset.sum_subset (Finset.subset_univ ({a, b} : Finset V)) hsupp,
-      Finset.sum_pair hGadj.ne]
+    rw [← sum_subset (subset_univ ({a, b} : Finset V)) hsupp,
+      sum_pair hGadj.ne]
     have hreach : wt a = wt b := by
       simp only [hwt]
       by_cases h : H.Reachable a u₀
@@ -671,17 +649,17 @@ theorem det_minor_eq_zero_of_not_connected [CommRing R] [IsDomain R]
         = ∑ u : {v : V // v ≠ v₀}, wt ↑u
           * G.orientedIncMatrix R ↑u (S.orderEmbOfFin hS j) :=
           Fintype.sum_equiv e.symm _ _ fun i => rfl
-      _ = ∑ v ∈ Finset.univ.erase v₀, wt v
+      _ = ∑ v ∈ univ.erase v₀, wt v
           * G.orientedIncMatrix R v (S.orderEmbOfFin hS j) := by
-          exact (Finset.sum_subtype (Finset.univ.erase v₀)
-            (fun x => by simp [Finset.mem_erase])
+          exact (sum_subtype (univ.erase v₀)
+            (fun x => by simp [mem_erase])
             (fun v => wt v * G.orientedIncMatrix R v (S.orderEmbOfFin hS j))).symm
       _ = 0 := by
-          have h2 : (∑ v ∈ Finset.univ.erase v₀,
+          have h2 : (∑ v ∈ univ.erase v₀,
                 wt v * G.orientedIncMatrix R v (S.orderEmbOfFin hS j))
               + wt v₀ * G.orientedIncMatrix R v₀ (S.orderEmbOfFin hS j)
               = ∑ v, wt v * G.orientedIncMatrix R v (S.orderEmbOfFin hS j) :=
-            Finset.sum_erase_add Finset.univ _ (Finset.mem_univ v₀)
+            sum_erase_add univ _ (mem_univ v₀)
           rw [hwt_v₀, zero_mul, add_zero] at h2
           rw [h2]
           exact hsum
@@ -714,7 +692,7 @@ theorem sq_det_minor_eq_one_of_connected [CommRing R]
       treeParent_adj v₀ hconn u
     rw [fromEdgeSet_adj] at h1
     rw [parentEdge]
-    exact Finset.mem_coe.1 h1.1
+    exact mem_coe.1 h1.1
   -- parent edges are G-edges, incident to their vertex
   have hpe_inc : ∀ u : {v : V // v ≠ v₀}, parentEdge v₀ hconn u ∈ G.incidenceSet ↑u := by
     intro u
@@ -751,7 +729,7 @@ theorem sq_det_minor_eq_one_of_connected [CommRing R]
     (Equiv.ofBijective _ hbij).trans (S.orderIsoOfFin hS).toEquiv.symm with hce
   have hce_apply : ∀ u, S.orderEmbOfFin hS (ce u) = parentEdge v₀ hconn u := by
     intro u
-    rw [← Finset.coe_orderIsoOfFin_apply]
+    rw [← coe_orderIsoOfFin_apply]
     simp [hce]
   -- the recolumned matrix is M reindexed by (e, ce)
   set T : Matrix {v : V // v ≠ v₀} {v : V // v ≠ v₀} R :=
@@ -772,24 +750,24 @@ theorem sq_det_minor_eq_one_of_connected [CommRing R]
       rw [← Int.cast_pow, ← Units.val_pow_eq_pow_val, Int.units_sq, Units.val_one, Int.cast_one]
     rw [hsgn, one_mul]
   -- sort the index by the key: an equiv Fin k ≃ {v ≠ v₀} along which the key is strictly mono
-  have hkeycard : (Finset.univ.image key).card = k := by
-    rw [Finset.card_image_of_injective _ hkey_inj, Finset.card_univ]
+  have hkeycard : (univ.image key).card = k := by
+    rw [card_image_of_injective _ hkey_inj, card_univ]
   have hbij2 : Function.Bijective
       (fun u : {v : V // v ≠ v₀} =>
-        (⟨key u, Finset.mem_image_of_mem key (Finset.mem_univ u)⟩ :
-          {x // x ∈ Finset.univ.image key})) := by
+        (⟨key u, mem_image_of_mem key (mem_univ u)⟩ :
+          {x // x ∈ univ.image key})) := by
     rw [Fintype.bijective_iff_injective_and_card]
     refine ⟨fun u u' h => hkey_inj (Subtype.ext_iff.1 h), ?_⟩
     rw [Fintype.card_coe, hkeycard]
   set σ : Fin k ≃ {v : V // v ≠ v₀} :=
-    ((Finset.univ.image key).orderIsoOfFin hkeycard).toEquiv.trans
+    ((univ.image key).orderIsoOfFin hkeycard).toEquiv.trans
       (Equiv.ofBijective _ hbij2).symm with hσ
-  have hσ_key : ∀ i, key (σ i) = (Finset.univ.image key).orderEmbOfFin hkeycard i := by
+  have hσ_key : ∀ i, key (σ i) = (univ.image key).orderEmbOfFin hkeycard i := by
     intro i
-    rw [← Finset.coe_orderIsoOfFin_apply]
-    have h3 : (⟨key (σ i), Finset.mem_image_of_mem key (Finset.mem_univ _)⟩ :
-        {x // x ∈ Finset.univ.image key})
-        = (Finset.univ.image key).orderIsoOfFin hkeycard i := by
+    rw [← coe_orderIsoOfFin_apply]
+    have h3 : (⟨key (σ i), mem_image_of_mem key (mem_univ _)⟩ :
+        {x // x ∈ univ.image key})
+        = (univ.image key).orderIsoOfFin hkeycard i := by
       rw [hσ]
       exact (Equiv.ofBijective _ hbij2).apply_symm_apply _
     exact Subtype.ext_iff.1 h3
@@ -797,7 +775,7 @@ theorem sq_det_minor_eq_one_of_connected [CommRing R]
     intro i j hij
     show key (σ i) < key (σ j)
     rw [hσ_key, hσ_key]
-    exact ((Finset.univ.image key).orderEmbOfFin hkeycard).strictMono hij
+    exact ((univ.image key).orderEmbOfFin hkeycard).strictMono hij
   -- triangularity of the sorted matrix
   have htri : (T.submatrix σ σ).BlockTriangular id := by
     intro i j hji
@@ -807,8 +785,8 @@ theorem sq_det_minor_eq_one_of_connected [CommRing R]
     · exact absurd (hσ_mono.lt_iff_lt.1 h) (not_lt.2 hji.le)
   -- assemble
   have hdet' : (T.submatrix σ σ).det = T.det := Matrix.det_submatrix_equiv_self σ T
-  rw [← hdet_sq, ← hdet', Matrix.det_of_isUpperTriangular htri, ← Finset.prod_pow]
-  refine Finset.prod_eq_one fun i _ => ?_
+  rw [← hdet_sq, ← hdet', Matrix.det_of_isUpperTriangular htri, ← prod_pow]
+  refine prod_eq_one fun i _ => ?_
   rw [submatrix_apply]
   exact hdiag (σ i)
 
@@ -863,7 +841,6 @@ theorem card_ne_root_add_one : Fintype.card {v : V // v ≠ v₀} + 1 = Fintype.
   have h2 : 1 ≤ Fintype.card V := Fintype.card_pos_iff.2 ⟨v₀⟩
   omega
 
-omit [DecidableRel G.Adj] in
 
 theorem connected_fromEdgeSet_iff_isTree (S : Finset (Sym2 V))
     (hS : S.card = Fintype.card {v : V // v ≠ v₀}) (hsub : ↑S ⊆ G.edgeSet) :
@@ -885,7 +862,7 @@ open scoped Classical in
 
 theorem det_reducedLapMatrix_eq_card_spanningTrees [CommRing R] [IsDomain R] :
     (G.reducedLapMatrix R v₀).det
-      = ((Finset.univ.filter
+      = ((univ.filter
           (fun S : {s : Finset (Sym2 V) // s.card = Fintype.card {v : V // v ≠ v₀}} =>
             ↑S.1 ⊆ G.edgeSet ∧ (fromEdgeSet (↑S.1 : Set (Sym2 V))).IsTree)).card : R) := by
   rw [det_reducedLapMatrix_eq_sum_sq]
@@ -895,12 +872,12 @@ theorem det_reducedLapMatrix_eq_card_spanningTrees [CommRing R] [IsDomain R] :
       = ∑ S : {s : Finset (Sym2 V) // s.card = Fintype.card {v : V // v ≠ v₀}},
           if ↑S.1 ⊆ G.edgeSet ∧ (fromEdgeSet (↑S.1 : Set (Sym2 V))).IsTree
             then (1 : R) else 0 := by
-        refine Finset.sum_congr rfl fun S _ => ?_
+        refine sum_congr rfl fun S _ => ?_
         rw [sq_det_minor_eq_ite R G v₀ S.1 S.2]
         refine if_congr (and_congr_right fun hsub => ?_) rfl rfl
         exact connected_fromEdgeSet_iff_isTree G v₀ S.1 S.2 hsub
     _ = _ := by
-        rw [Finset.sum_boole]
+        rw [sum_boole]
 
 end SimpleGraph
 end
@@ -926,18 +903,18 @@ private theorem treeDet {V:Type*} [Fintype V] [LinearOrder V] (G:SimpleGraph V)
   rw [G.det_reducedLapMatrix_eq_card_spanningTrees]
   congr 1
   let k := Fintype.card {u:V // u≠v}
-  let good := Finset.univ.filter (fun S:{s:Finset (Sym2 V)//s.card=k} =>
+  let good := univ.filter (fun S:{s:Finset (Sym2 V)//s.card=k} =>
     (S.1:Set (Sym2 V))⊆G.edgeSet ∧ (fromEdgeSet (S.1:Set (Sym2 V))).IsTree)
   change good.card=Nat.card (Trees G)
   have ok (S:good) : (S.val.val:Set (Sym2 V))⊆G.edgeSet ∧ (fromEdgeSet (S.val.val:Set (Sym2 V))).IsTree :=
-    (Finset.mem_filter.mp S.property).2
+    (mem_filter.mp S.property).2
   have ed (S:good) : (fromEdgeSet (S.val.val:Set (Sym2 V))).edgeSet=S.val.val := by
     rw [edgeSet_fromEdgeSet]; exact sdiff_eq_left.mpr (Set.disjoint_left.mpr fun x hx hd => G.not_isDiag_of_mem_edgeSet ((ok S).1 hx) hd)
   let e : good ≃ Trees G := {
     toFun := fun S => ⟨fromEdgeSet (S.val.val:Set (Sym2 V)),edgeSet_subset_edgeSet.mp (by rw [ed]; exact (ok S).1),(ok S).2⟩
     invFun := fun H => ⟨⟨H.val.edgeFinset,edgeCard v H.val H.property.2⟩,by
-      apply Finset.mem_filter.mpr; exact ⟨Finset.mem_univ _,by simpa using edgeSet_mono H.property.1,by simpa using H.property.2⟩⟩
-    left_inv := fun S => by apply Subtype.ext; apply Subtype.ext; apply Finset.coe_injective; simp [ed]
+      apply mem_filter.mpr; exact ⟨mem_univ _,by simpa using edgeSet_mono H.property.1,by simpa using H.property.2⟩⟩
+    left_inv := fun S => by apply Subtype.ext; apply Subtype.ext; apply coe_injective; simp [ed]
     right_inv := fun H => by apply Subtype.ext; simp }
   rw [←Nat.card_congr e,Nat.card_eq_fintype_card,Fintype.card_coe]
 
@@ -948,10 +925,10 @@ private theorem parentBound {V:Type*} [Fintype V] [DecidableEq V] (G:SimpleGraph
   let N := {z:V // z≠v}
   let f (H:Trees G) (u:N) : G.neighborSet u.val :=
     ⟨treeParent v H.property.2.connected u,H.property.1 (treeParent_adj v H.property.2.connected u)⟩
-  have allEdges (H:Trees G) : H.val.edgeFinset=Finset.univ.image (parentEdge v H.property.2.connected) := by
-    symm; apply Finset.eq_of_subset_of_card_le
-    · intro e he; obtain ⟨u,_,rfl⟩ := Finset.mem_image.mp he; exact H.val.mem_edgeFinset.mpr (parentEdge_mem_edgeSet v H.property.2.connected u)
-    · rw [edgeCard v H.val H.property.2,Finset.card_image_of_injective _ (parentEdge_injective v H.property.2.connected),Finset.card_univ]
+  have allEdges (H:Trees G) : H.val.edgeFinset=univ.image (parentEdge v H.property.2.connected) := by
+    symm; apply eq_of_subset_of_card_le
+    · intro e he; obtain ⟨u,_,rfl⟩ := mem_image.mp he; exact H.val.mem_edgeFinset.mpr (parentEdge_mem_edgeSet v H.property.2.connected u)
+    · rw [edgeCard v H.val H.property.2,card_image_of_injective _ (parentEdge_injective v H.property.2.connected),card_univ]
   have inj : Function.Injective f := by
     intro H T h
     apply Subtype.ext; apply edgeFinset_inj.mp; rw [allEdges,allEdges]
@@ -961,7 +938,7 @@ private theorem parentBound {V:Type*} [Fintype V] [DecidableEq V] (G:SimpleGraph
   change Nat.card (Trees G)≤_
   refine b.trans (le_of_eq ?_)
   rw [Nat.card_eq_fintype_card,Fintype.card_pi]
-  apply Finset.prod_congr rfl; intro u _
+  apply prod_congr rfl; intro u _
   rw [←SimpleGraph.card_neighborSet_eq_degree]
 
 private theorem count_pos {V:Type*} [Finite V] {G:SimpleGraph V} (h:G.Connected) : 0<count G := by
@@ -1067,14 +1044,14 @@ private theorem twinDiv {U H:Type*} [Fintype U] [Fintype H] [DecidableEq U] [Dec
   let B : Matrix (U⊕H) U ℤ := fromRows (-1:Matrix U U ℤ) 0
   let T : Matrix (U⊕(U⊕H)) (U⊕(U⊕H)) ℤ := fromBlocks 1 0 B 1
   let V : Matrix (U⊕(U⊕H)) (U⊕(U⊕H)) ℤ := fromBlocks 1 0 (-B) 1
-  have t : T.det=1 := by simp [T,det_fromBlocks_zero₁₂]
-  have v : V.det=1 := by simp [V,det_fromBlocks_zero₁₂]
+  have t : T.det=1 := by simp [T]
+  have v : V.det=1 := by simp [V]
   let C := fromCols (0:Matrix U U ℤ) R
   let D := fromBlocks X R S Y
   have cb : C*B=0 := by simp [C,B,fromCols_mul_fromRows]
   have db : fromRows (0:Matrix U U ℤ) S+D*B=B*X := by
     rw [show D*B=fromRows (-X) (-S) by simp [D,B,fromBlocks_mul_fromRows]]
-    simp only [B,fromRows_mul,neg_mul,one_mul,zero_mul]
+    simp only [B,fromRows_mul,neg_mul,one_mul]
     ext (i|i) j <;> simp
   have alg : V*(L*T)=fromBlocks X C 0 ((-B)*C+D) := by
     dsimp only [V,L,twinMatrix,T]; change fromBlocks 1 0 (-B) 1*(fromBlocks X C (fromRows 0 S) D*fromBlocks 1 0 B 1)=_
@@ -1120,9 +1097,9 @@ private theorem degSum {V:Type*} [Fintype V] (G:SimpleGraph V) [DecidableRel G.A
     G.degree v=∑w:V,flag (G.Adj v w) := by
   calc
     _ = ∑w:V,if G.Adj v w then 1 else 0 := by
-      rw [Finset.sum_boole,←G.card_neighborFinset_eq_degree]
+      rw [sum_boole,←G.card_neighborFinset_eq_degree]
       congr 1; ext x; simp
-    _ = _ := Finset.sum_congr rfl fun _ _=>(flagEq _).symm
+    _ = _ := sum_congr rfl fun _ _=>(flagEq _).symm
 
 private theorem twinDegree {U H:Type*} [Fintype U] [Fintype H] (D:SimpleGraph U)
     (L:U→Finset H) (u:U) :
@@ -1131,7 +1108,7 @@ private theorem twinDegree {U H:Type*} [Fintype U] [Fintype H] (D:SimpleGraph U)
   classical
   have sum : (∑h:H,flag (h∈L u))=(L u).card := by
     calc
-      _ = ∑h:H,if h∈L u then 1 else 0 := Finset.sum_congr rfl fun _ _=>flagEq _
+      _ = ∑h:H,if h∈L u then 1 else 0 := sum_congr rfl fun _ _=>flagEq _
       _ = _ := by simp
   constructor <;> rw [degSum,Fintype.sum_option,Fintype.sum_sum_type,Fintype.sum_sum_type]
   · change flag True+((∑j,flag (D.Adj u j))+((∑_:U,flag False)+∑h:H,flag (h∈L u)))=_
@@ -1188,14 +1165,14 @@ private theorem blockDiv {U H:Type*} [Fintype U] [Fintype H] (D:SimpleGraph U) (
     all_goals rw [de]
     · change (if Sum.inl u=Sum.inl v then _ else offDiag (D.Adj u v))=localBlock D L u v
       by_cases h:u=v
-      · subst v; simp only [if_pos rfl,localBlock,G,(twinDegree D L u).1]
+      · subst v; simp only [localBlock,G,(twinDegree D L u).1]
       · rw [if_neg (fun e=>h (Sum.inl.inj e)),localBlock,if_neg h]
     · rw [if_neg (by simp)]; exact if_neg id
     · rw [if_neg (by simp)]; rfl
     · rw [if_neg (by simp)]; exact if_neg id
     · change (if Sum.inr (Sum.inl u)=Sum.inr (Sum.inl v) then _ else offDiag (D.Adj u v))=localBlock D L u v
       by_cases h:u=v
-      · subst v; simp only [if_pos rfl,localBlock,G,(twinDegree D L u).2]
+      · subst v; simp only [localBlock,G,(twinDegree D L u).2]
       · rw [if_neg (fun e=>h (Sum.inl.inj (Sum.inr.inj e))),localBlock,if_neg h]
     · rw [if_neg (by simp)]; rfl
     · rw [if_neg (by simp)]; rfl
@@ -1227,12 +1204,12 @@ private theorem pathsDegree {m:ℕ} (i:positions m) : (paths m).degree i≤2 := 
   rw [degSum,Fintype.sum_sum_type]
   cases i with
   | inl i =>
-    simpa only [paths,SimpleGraph.sum_adj,Finset.sum_const_zero,add_zero,←degSum,show flag False=0 by simp [flag]] using pathDegree i
+    simpa only [paths,SimpleGraph.sum_adj,sum_const_zero,add_zero,←degSum,show flag False=0 by simp [flag]] using pathDegree i
   | inr i =>
-    simpa only [paths,SimpleGraph.sum_adj,Finset.sum_const_zero,zero_add,←degSum,show flag False=0 by simp [flag]] using pathDegree i
+    simpa only [paths,SimpleGraph.sum_adj,sum_const_zero,zero_add,←degSum,show flag False=0 by simp [flag]] using pathDegree i
 
 private noncomputable def links {m q a:ℕ} (w:Fin (m+1)→Fin q) (ha:q+2≤a) (i:positions m) : Finset (Fin a) :=
-  Finset.Iio ⟨letter w i-1-(paths m).degree i,by have := letterBounds w i; omega⟩
+  Iio ⟨letter w i-1-(paths m).degree i,by have := letterBounds w i; omega⟩
 private theorem fixedDegree {m q a:ℕ} (w:Fin (m+1)→Fin q) (ha:q+2≤a) (i:positions m) :
     1+(paths m).degree i+(links w ha i).card=letter w i := by
   rw [links,Fin.card_Iio]; dsimp
@@ -1260,7 +1237,7 @@ private theorem properties {m q a n:ℕ} (w:Fin (m+1)→Fin q) (ha:q+2≤a) (hn:
   have sz : Fintype.card (Option I)=n := by simp [I,U,Core,positions,hn]; omega
   have conn : G.Connected := twinConnected _ _
   have div : (localBlock (paths m) (links w ha)).det∣(total w ha:ℤ) := by
-    convert! blockDiv D L using 2 <;> congr!
+    convert! blockDiv D L using 2
   rw [twoBlocks,Matrix.det_fromBlocks_zero₁₂] at div
   have d1 := Int.natAbs_dvd_natAbs.mpr ((dvd_mul_right _ _).trans div)
   have d2 := Int.natAbs_dvd_natAbs.mpr ((dvd_mul_left _ _).trans div)
@@ -1277,11 +1254,11 @@ private theorem properties {m q a n:ℕ} (w:Fin (m+1)→Fin q) (ha:q+2≤a) (hn:
   apply bound.trans
   have split : (∏j:U⊕Fin a,f (.inr j))=(∏j:U,f (.inr (.inl j)))*(∏j:Fin a,f (.inr (.inr j))) := Fintype.prod_sum_type _
   rw [Fintype.prod_sum_type,split]
-  have b1 := Finset.prod_le_prod' (s:=Finset.univ) (fun u _=> (forU u).1)
-  have b2 := Finset.prod_le_prod' (s:=Finset.univ) (fun u _=> (forU u).2)
-  have b3 := Finset.prod_le_prod' (s:=Finset.univ) (fun h _=> forH h)
+  have b1 := prod_le_prod' (s:=univ) (fun u _=> (forU u).1)
+  have b2 := prod_le_prod' (s:=univ) (fun u _=> (forU u).2)
+  have b3 := prod_le_prod' (s:=univ) (fun h _=> forH h)
   refine (Nat.mul_le_mul b1 (Nat.mul_le_mul b2 b3)).trans_eq ?_
-  simp [U,positions,←mul_assoc,←pow_add]; ring_nf <;> simp
+  simp [U,positions,←mul_assoc,←pow_add]; ring_nf; simp
 open Filter Asymptotics
 private theorem polyPow (C d:ℕ) : ∀ᶠ n:ℕ in atTop,C*n^d≤2^n := by
   have h := (isLittleO_pow_const_const_pow_of_one_lt (R:=ℝ) d (by norm_num : (1:ℝ)<2)).const_mul_left (C:ℝ)
@@ -1320,15 +1297,15 @@ private theorem divisorBound : ∃ C:ℕ,∀ t:ℕ,0<t → t.divisors.card^32≤
         _ = B^e := by rw [←pow_mul,Nat.mul_comm e 32]; exact pow_mul 2 32 e
         _ ≤ _ := Nat.pow_le_pow_left (by omega) _
   have small : (s.filter (·<B)).card≤B := by
-    have inc : s.filter (·<B)⊆Finset.range B := fun x hx=>Finset.mem_range.mpr (Finset.mem_filter.mp hx).2
-    simpa using Finset.card_le_card inc
-  have mult := Finset.prod_le_prod' single
-  rw [Nat.card_divisors ht.ne',←Finset.prod_pow]
+    have inc : s.filter (·<B)⊆range B := fun x hx=>mem_range.mpr (mem_filter.mp hx).2
+    simpa using card_le_card inc
+  have mult := prod_le_prod' single
+  rw [Nat.card_divisors ht.ne',←prod_pow]
   apply mult.trans
-  rw [Finset.prod_mul_distrib,←Nat.prod_primeFactors_pow_factorization ht.ne']
+  rw [prod_mul_distrib,←Nat.prod_primeFactors_pow_factorization ht.ne']
   apply Nat.mul_le_mul_right
   have cut : (∏p∈s,if p<B then A else 1)=A^(s.filter (·<B)).card := by
-    simp [←Finset.prod_filter]
+    simp [←prod_filter]
   rw [cut]; exact Nat.pow_le_pow_right (by omega) small
 
 private noncomputable def pair {m q:ℕ} (w:Fin (m+1)→Fin q) : ℕ×ℕ :=
@@ -1356,11 +1333,11 @@ private theorem countWords {m q a n:ℕ} (hq:2≤q) (ha:q+2≤a) (hn:n=4*m+3+a) 
   classical
   let W := Fin (m+1)→Fin q
   let f (w:W) := total w ha
-  let V := Finset.univ.image f
-  have mem (w:W) : f w∈V := Finset.mem_image_of_mem _ (Finset.mem_univ _)
+  let V := univ.image f
+  have mem (w:W) : f w∈V := mem_image_of_mem _ (mem_univ _)
   let z : W := fun _=>⟨0,by omega⟩
   obtain ⟨t,ht,largest⟩ := V.exists_max_image (fun x=>x.divisors.card) ⟨f z,mem z⟩
-  obtain ⟨v,_,rfl⟩ := Finset.mem_image.mp ht
+  obtain ⟨v,_,rfl⟩ := mem_image.mp ht
   have prop := properties v ha hn
   refine ⟨f v,prop.2.1,prop.2.2.2.2,?_⟩
   let encode (w:W) : Σ i:V, (↑i.val.divisors × ↑i.val.divisors) :=
@@ -1370,13 +1347,13 @@ private theorem countWords {m q a n:ℕ} (hq:2≤q) (ha:q+2≤a) (hn:n=4*m+3+a) 
     intro w u he
     exact pairInj (congrArg (fun t:Σ i:V, (↑i.val.divisors × ↑i.val.divisors)=> (t.2.1.val,t.2.2.val)) he)
   have h := Fintype.card_le_of_injective encode inject
-  simp only [W,Fintype.card_pi,Finset.prod_const,Finset.card_univ,Fintype.card_fin,Fintype.card_sigma,Fintype.card_prod,Fintype.card_coe] at h
+  simp only [W,Fintype.card_pi,prod_const,card_univ,Fintype.card_fin,Fintype.card_sigma,Fintype.card_prod,Fintype.card_coe] at h
   have vsize : V.card≤(OMA.S_mo_100816.A n).ncard := by
     rw [←Set.ncard_coe_finset]; apply Set.ncard_le_ncard _ (finiteA n)
-    rintro x hx; obtain ⟨w,_,rfl⟩ := Finset.mem_image.mp hx; exact (properties w ha hn).1
+    rintro x hx; obtain ⟨w,_,rfl⟩ := mem_image.mp hx; exact (properties w ha hn).1
   calc
     _ ≤ _ := h
-    _ ≤ ∑_:V,(f v).divisors.card^2 := Finset.sum_le_sum fun u _=>by
+    _ ≤ ∑_:V,(f v).divisors.card^2 := sum_le_sum fun u _=>by
       rw [sq]; exact Nat.mul_le_mul (largest _ u.property) (largest _ u.property)
     _ ≤ _ := by simpa using Nat.mul_le_mul_right ((f v).divisors.card^2) vsize
 private theorem spectrumLower (C m q a n t:ℕ) (hq:2≤q) (ht:0<t)
@@ -1400,7 +1377,7 @@ private theorem spectrumLower (C m q a n t:ℕ) (hq:2≤q) (ht:0<t)
       Nat.mul_le_mul_left _ (Nat.pow_le_pow_left (Nat.mul_le_mul_left _ bp) _)
     _ = _ := by rw [mul_pow,mul_pow,expq,expn]; ring
 
-private theorem eventuallyLarge (k:ℕ) : ∀ᶠ n:ℕ in atTop,(k+1)^n≤(OMA.S_mo_100816.A n).ncard := by
+private theorem eventuallyLarge (k:ℕ) : ∀ᶠ n:ℕ in atTop,(k:ℝ)^n≤(OMA.S_mo_100816.A n).ncard := by
   obtain ⟨C,hC⟩ := divisorBound
   let q := 2*(k+1)^32
   have hq : 2≤q := by dsimp [q]; have := Nat.one_le_pow 32 (k+1) (by omega); omega
@@ -1421,26 +1398,9 @@ private theorem eventuallyLarge (k:ℕ) : ∀ᶠ n:ℕ in atTop,(k+1)^n≤(OMA.S
   rw [show q=2*(k+1)^32 by rfl,mul_pow,mul_comm (2^n)] at htop
   have hsmall := Nat.le_of_mul_le_mul_right htop (show 0<2^n by positivity)
   rw [←pow_mul,Nat.mul_comm 32,pow_mul] at hsmall
-  exact (Nat.pow_le_pow_iff_left (by decide : 32≠0)).mp hsmall
+  exact_mod_cast (Nat.pow_le_pow_left k.le_succ n).trans ((Nat.pow_le_pow_iff_left (by decide : 32≠0)).mp hsmall)
 
 end SpanningSpectrum
 
-open Filter Asymptotics SpanningSpectrum in
-theorem mo100816_root_main : type_of% @OMA.S_mo_100816.main := by
-  intro k
-  have less := isLittleO_pow_pow_of_lt_left (show 0≤(k:ℝ) by positivity) (show (k:ℝ)<(k+1:ℝ) by linarith)
-  apply less.trans_isBigO
-  apply IsBigO.of_norm_eventuallyLE
-  filter_upwards [eventuallyLarge k] with n hn
-  simp only [Real.norm_eq_abs,abs_of_nonneg (by positivity : 0≤(k+1:ℝ)^n)]
-  exact_mod_cast hn
-
-open Filter Asymptotics in
 theorem OMA.solution : OMA.R_mo_100816_R1.H2 := by
-  intro k
-  have h := (mo100816_root_main k).bound (show (0 : ℝ) < 1 by norm_num)
-  obtain ⟨M, hM⟩ := Filter.eventually_atTop.mp h
-  refine ⟨M, fun n hn => ?_⟩
-  have := hM n hn
-  rw [one_mul, Real.norm_of_nonneg (by positivity), Real.norm_of_nonneg (by positivity)] at this
-  exact this
+  exact fun k => Filter.eventually_atTop.1 (SpanningSpectrum.eventuallyLarge k)

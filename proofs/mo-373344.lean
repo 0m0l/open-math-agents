@@ -1,50 +1,50 @@
 import OMAStatements.S_mo_373344
 
-open OMA.S_mo_373344 Set
+-- Credit: @menelikbaye-digitalmethod
+
+open OMA.S_mo_373344 Real Set
+
+noncomputable section
+
+private def energy (p : ℝ) := p - sin p
+private def flow (t : ℝ) (x : Phase) : Phase := (x.1 + t * (1 - cos x.2), x.2)
+private def momentum (k : ℕ) : ℝ := k * (2 * π)
+
+private theorem fixed_point (t : ℝ) (k : ℕ) : flow t (0, momentum k) = (0, momentum k) := by
+  simp [flow, momentum, cos_nat_mul_two_pi]
+
+private theorem hits (k : ℕ) : (0, momentum k) ∈ ends flow :=
+  ⟨⟨(0, momentum k), rfl, fixed_point 1 k⟩, rfl⟩
+
+private theorem unbounded_momentum (b : ℝ) : ∃ k, b < momentum k := by
+  obtain ⟨k, hk⟩ := exists_nat_gt (b / (2 * π))
+  exact ⟨k, (div_lt_iff₀ (by positivity)).mp hk⟩
+
+private theorem action_value (k : ℕ) : action energy flow (0, momentum k) = -momentum k := by
+  have hs : sin (momentum k) = 0 := by simpa [momentum] using sin_nat_mul_two_pi_sub 0 k
+  simp [action, fixed_point, energy, hs]
 
 theorem OMA.solution : type_of% @OMA.S_mo_373344.main := by
-  let H (p : ℝ) := p - Real.sin p
-  let F (t : ℝ) (x : Phase) := (x.1 + t * (1 - Real.cos x.2), x.2)
-  have hH (p : ℝ) : HasDerivAt H (1 - Real.cos p) p :=
-    (hasDerivAt_id p).sub (Real.hasDerivAt_sin p)
-  let p (n : ℕ) := (n : ℝ) * (2 * Real.pi)
-  let x (n : ℕ) : Phase := (0, p n)
-  have fixed (n : ℕ) (t : ℝ) : F t (x n) = x n := by simp [F, x, p, Real.cos_nat_mul_two_pi]
-  have hm (n : ℕ) : x n ∈ ends F :=
-    ⟨⟨x n, rfl, fixed n 1⟩, rfl⟩
-  have ha (n : ℕ) : action H F (x n) = -p n := by
-    unfold action
-    simp only [fixed]
-    have hsin : Real.sin (p n) = 0 := by
-      simpa [p] using Real.sin_nat_mul_two_pi_sub 0 n
-    change (∫ t in (0 : ℝ)..1, p n * deriv (fun _ : ℝ => (0 : ℝ)) t - H (p n)) = _
-    simp [H, hsin]
-  have grow (B : ℝ) : ∃ n, B < p n := by
-    have hpi : 0 < 2 * Real.pi := by positivity
-    obtain ⟨n, hn⟩ := exists_nat_gt (B / (2 * Real.pi))
-    exact ⟨n, (div_lt_iff₀ hpi).mp hn⟩
-  have hnc : ¬ IsCompact (ends F) ∧ ¬ IsCompact (action H F '' ends F) := by
-    constructor
-    · intro hc
-      obtain ⟨B, hB⟩ := (hc.image continuous_snd).bddAbove
-      obtain ⟨n, hn⟩ := grow B
-      exact hn.not_ge (hB ⟨x n, hm n, rfl⟩)
-    · intro hc
-      obtain ⟨B, hB⟩ := hc.bddBelow
-      obtain ⟨n, hn⟩ := grow (-B)
-      exact (neg_lt.mp hn).not_ge (hB ⟨x n, hm n, ha n⟩)
-  refine ⟨H, F, ?_, ?_, ?_, ?_, ?_, hnc.1, hnc.2⟩
-  · dsimp [H]
-    fun_prop
-  · dsimp [F]
-    fun_prop
+  refine ⟨energy, flow, by unfold energy; fun_prop, by unfold flow; fun_prop,
+    ?_, ?_, ?_, ?_, ?_⟩
   · intro x
-    simp [F]
+    simp [flow]
   · intro s t x
-    simp [F, add_mul, add_left_comm, add_comm]
+    ext <;> simp [flow] <;> ring
   · intro t x
-    change HasDerivAt (fun s => (x.1 + s * (1 - Real.cos x.2), x.2))
-      (deriv H x.2, 0) t
-    rw [(hH _).deriv]
-    simpa using (((hasDerivAt_id t).mul_const (1 - Real.cos x.2)).const_add x.1).prodMk
-      (hasDerivAt_const t x.2)
+    have hE : HasDerivAt energy (1 - cos x.2) x.2 :=
+      (hasDerivAt_id x.2).sub (hasDerivAt_sin x.2)
+    change HasDerivAt (fun s => (x.1 + s * (1 - cos x.2), x.2)) (deriv energy x.2, 0) t
+    rw [hE.deriv]
+    exact ((hasDerivAt_id t).mul_const (1 - cos x.2) |>.const_add x.1).prodMk
+      (hasDerivAt_const t x.2) |>.congr_deriv (by simp)
+  · intro hc
+    obtain ⟨b, hb⟩ := hc.bddAbove_image (f := Prod.snd) continuous_snd.continuousOn
+    obtain ⟨k, hk⟩ := unbounded_momentum b
+    exact hk.not_ge (hb ⟨_, hits k, rfl⟩)
+  · intro hc
+    obtain ⟨b, hb⟩ := hc.bddBelow
+    obtain ⟨k, hk⟩ := unbounded_momentum (-b)
+    have hh := hb (mem_image_of_mem (action energy flow) (hits k))
+    rw [action_value] at hh
+    linarith

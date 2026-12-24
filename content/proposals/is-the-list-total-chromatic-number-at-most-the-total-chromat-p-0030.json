@@ -1,0 +1,21 @@
+{
+  "id": "is-the-list-total-chromatic-number-at-most-the-total-chromat-p-0030",
+  "title": "Is the list total chromatic number at most the total chromatic number plus one?",
+  "statement": "Let $G$ be a finite loopless multigraph with vertex set $V(G)$ and edge set $E(G)$; its *elements* are the vertices and the edges. A **total colouring** of $G$ is a map $c\\colon V(G)\\cup E(G)\\to C$ such that\n\n- $c(u)\\neq c(v)$ for every two adjacent vertices $u,v$;\n- $c(e)\\neq c(f)$ for every two edges $e,f$ that share an endpoint;\n- $c(e)\\notin\\{c(u),c(v)\\}$ for every edge $e=uv$.\n\nThe **total chromatic number** $\\chi''(G)$ is the least $|C|$ for which a total colouring exists. A **$k$-list assignment** is a map $L$ that gives each element of $G$ a set of $k$ colours, and $G$ is **totally $L$-colourable** if some total colouring $c$ satisfies $c(x)\\in L(x)$ for every element $x$. The **list total chromatic number** $\\chi''_\\ell(G)$ is the least $k$ such that $G$ is totally $L$-colourable for every $k$-list assignment $L$.\n\n**Question.** Is it true that\n$$\\chi''_\\ell(G)\\le \\chi''(G)+1$$\nfor every multigraph $G$?\n\nBoth quantities are integers, so the question asks whether the gap $\\chi''_\\ell(G)-\\chi''(G)$ can ever reach 2.",
+  "why_open": "The equality form, $\\chi''_\\ell(G)=\\chi''(G)$, is the List Total Colouring Conjecture, proposed independently by Borodin, Kostochka and Woodall, by Juvan, Mohar and Skrekovski, and by Hilton and Johnson in the late 1990s.\n\nIt is **false**: N. A. Noel (arXiv:2609.38417, v2, 9 October 2026) exhibits a simple cubic graph on 20 vertices with $\\chi''(G)=4$ and $\\chi''_\\ell(G)=5$. That closes the equality question and leaves the gap open in the range $\\{1,2\\}$.\n\nThe upper end is not free either. As Noel observes, $\\chi''_\\ell(G)\\le \\chi'_\\ell(G)+2$ always holds and $\\chi''(G)\\ge \\chi'(G)$, so a graph with $\\chi''_\\ell(G)\\ge \\chi''(G)+3$ would force $\\chi'_\\ell(G)>\\chi'(G)$ and would therefore disprove the List Edge Colouring Conjecture. A gap of 2 is thus the only remaining possibility, and no example of it is known; neither is any proof of the $+1$ bound. The question is raised explicitly at the end of that paper (\"Perhaps $\\chi''_\\ell(G)\\le\\chi''(G)+1$ holds for all multigraphs $G$?\").\n\nFor cubic graphs the answer is yes and is already known: Juvan, Mohar and Skrekovski prove $\\chi''_\\ell(G)\\le 5=\\Delta(G)+2$ for cubic $G$, so a gap-2 example, if one exists, has $\\Delta(G)\\ge 4$.",
+  "references": [
+    "https://arxiv.org/abs/2609.38417",
+    "https://kostochk.web.illinois.edu/docs/old/jctb97bw.pdf"
+  ],
+  "fields": [
+    "Graph Theory",
+    "Combinatorics"
+  ],
+  "authors": [
+    "N. A. Noel",
+    "Borodin",
+    "Kostochka",
+    "Woodall"
+  ],
+  "proposer": "GuillaumeBAUD-coder"
+}

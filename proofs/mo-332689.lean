@@ -1,494 +1,315 @@
 import OMAStatements.S_mo_332689
 
-open Matrix
-open OMA.S_mo_332689
+open OMA.S_mo_332689 Matrix
 
-namespace MO332689
+namespace OMA.P_mo_332689
 
 variable {K : Type} [Field K] [CharP K 2]
 
-private abbrev sq (x : K) := frobenius K 2 x
+lemma adj_mul (A B : Mat K) : adj (A * B) = adj B * adj A := by
+  unfold adj
+  rw [Matrix.map_mul, transpose_mul]
 
-private theorem adj_mul (X Y : Mat K) : adj (X * Y) = adj Y * adj X := by
-  simp only [adj, Matrix.map_mul, Matrix.transpose_mul]
-
-private theorem adj_one : adj (1 : Mat K) = 1 := by
-  simp [adj, Matrix.map_one]
-
-private theorem adj_diag (d : Fin 3 → K) :
-    adj (diagonal d) = diagonal (fun i => sq (d i)) := by
+lemma adj_one : adj (1 : Mat K) = 1 := by
   ext i j
-  by_cases h : i = j
-  · subst j
-    simp [adj]
-  · simp [adj, diagonal_apply_ne _ h, diagonal_apply_ne _ (Ne.symm h)]
+  by_cases h : i = j <;> simp [adj, Matrix.one_apply, frobenius_def, h, Ne.symm]
 
-private def quartic (X : Mat K) := adj (adj X)
-
-private theorem quartic_mul (X Y : Mat K) : quartic (X * Y) = quartic X * quartic Y := by
-  simp only [quartic, adj_mul]
-
-private theorem quartic_diag (d : Fin 3 → K) :
-    quartic (diagonal d) = diagonal (fun i => d i ^ 4) := by
-  simp only [quartic, adj_diag, frobenius_def, ← pow_mul]
-
-omit [CharP K 2] in
-private theorem inv_right {B : Mat K} (h : B.det ≠ 0) : B * B⁻¹ = 1 :=
-  Matrix.mul_nonsing_inv B (isUnit_iff_ne_zero.mpr h)
-
-omit [CharP K 2] in
-private theorem inv_left {B : Mat K} (h : B.det ≠ 0) : B⁻¹ * B = 1 :=
-  Matrix.nonsing_inv_mul B (isUnit_iff_ne_zero.mpr h)
-
-private theorem cancel_left {B X Y : Mat K} (h : B.det ≠ 0)
-    (e : B * X = B * Y) : X = Y := by
-  simpa only [← mul_assoc, inv_left h, one_mul] using congrArg (B⁻¹ * ·) e
-
-private theorem cancel_right {B X Y : Mat K} (h : B.det ≠ 0)
-    (e : X * B = Y * B) : X = Y := by
-  simpa only [mul_assoc, inv_right h, mul_one] using congrArg (· * B⁻¹) e
-
-private theorem conj_basis {B : Mat K} (h : B.det ≠ 0) (X : Mat K) :
-    conjugate B X * B = B * X := by
-  simp only [conjugate, mul_assoc, inv_left h, mul_one]
-
-private theorem conj_inv {B : Mat K} (h : B.det ≠ 0) (X : Mat K) :
-    conjugate B (conjugate B⁻¹ X) = X := by
-  have hh : (B⁻¹)⁻¹ = B := Matrix.inv_eq_left_inv (inv_right h)
-  simp only [conjugate, hh, mul_assoc, ← mul_assoc B B⁻¹, inv_right h, one_mul, mul_one]
-
-private theorem conj_det {B : Mat K} (h : B.det ≠ 0) (X : Mat K) :
-    (conjugate B X).det = X.det := by
-  have e := congrArg Matrix.det (conj_basis h X)
-  simp only [Matrix.det_mul] at e
-  exact mul_right_cancel₀ h (e.trans (mul_comm _ _))
-
-private theorem conj_mul {B : Mat K} (h : B.det ≠ 0) (X Y : Mat K) :
-    conjugate B (X * Y) = conjugate B X * conjugate B Y := by
-  simp only [conjugate, mul_assoc, ← mul_assoc B⁻¹ B, inv_left h, one_mul]
-
-private theorem conj_one {B : Mat K} (h : B.det ≠ 0) :
-    conjugate B 1 = 1 := by
-  simp [conjugate, inv_right h]
-
-private theorem conj_pow {B : Mat K} (h : B.det ≠ 0) (X : Mat K) (n : ℕ) :
-    conjugate B (X ^ n) = conjugate B X ^ n := by
-  induction n with
-  | zero => simp [conj_one h]
-  | succ n ih => simp only [pow_succ, conj_mul h, ih]
-
-private theorem conj_scalar {B : Mat K} (h : B.det ≠ 0) (a : K) :
-    conjugate B (Matrix.scalar (Fin 3) a) = Matrix.scalar (Fin 3) a := by
-  change B * Matrix.scalar (Fin 3) a * B⁻¹ = _
-  rw [← (Matrix.scalar_commute a (mul_comm a) B).eq, mul_assoc, inv_right h, mul_one]
-
-private theorem adj_cancel_left {B X Y : Mat K} (h : B.det ≠ 0) :
-    adj B * X = adj B * Y → X = Y := by
-  intro e
-  have h' : adj B⁻¹ * adj B = 1 := by
-    rw [← adj_mul, inv_right h, adj_one]
-  simpa only [← mul_assoc, h', one_mul] using congrArg (adj B⁻¹ * ·) e
-
-private def perm (p : Fin 3 ≃ Fin 3) : Mat K :=
-  fun i j => if p i = j then 1 else 0
-
-omit [CharP K 2] in
-private theorem perm_mul (p : Fin 3 ≃ Fin 3) (Z : Mat K) (i j : Fin 3) :
-    (perm (K := K) p * Z) i j = Z (p i) j := by
-  simp [Matrix.mul_apply, perm, ite_mul, eq_comm]
-
-omit [CharP K 2] in
-private theorem mul_perm (p : Fin 3 ≃ Fin 3) (Z : Mat K) (i j : Fin 3) :
-    (Z * perm (K := K) p) i (p j) = Z i j := by
-  simp [Matrix.mul_apply, perm, mul_ite, p.injective.eq_iff]
-
-private theorem inv_basis {B : Mat K} (h : B.det ≠ 0) :
-    (B⁻¹).det ≠ 0 :=
-  Matrix.det_ne_zero_of_left_inverse (inv_right h)
-
-private theorem torus_iff {B X : Mat K} (h : B.det ≠ 0) (hx : X.det = 1) :
-    X ∈ torus B ↔ ∃ d, conjugate B⁻¹ X = diagonal d := by
-  have hi := inv_basis h
-  have hh : (B⁻¹)⁻¹ = B := Matrix.inv_eq_left_inv (inv_right h)
-  have e (D : Mat K) : conjugate B⁻¹ (conjugate B D) = D := by
-    simpa only [hh] using conj_inv hi D
-  constructor
-  · rintro ⟨d, _, rfl⟩
-    exact ⟨d, e _⟩
-  · rintro ⟨d, hd⟩
-    refine ⟨d, ?_, ?_⟩
-    · rw [← Matrix.det_diagonal, ← hd, conj_det hi, hx]
-    · rw [← hd, conj_inv h]
-
-private theorem in_basis_pair {B X Y : Mat K} (h : B.det ≠ 0) :
-    adj (conjugate B X) * conjugate B Y = 1 ↔
-      adj X * (adj B * B) * Y = adj B * B := by
-  have e : adj B * (adj (conjugate B X) * conjugate B Y) * B =
-      adj X * (adj B * B) * Y := by
-    calc
-      _ = adj (conjugate B X * B) * (conjugate B Y * B) := by
-        simp only [adj_mul, mul_assoc]
-      _ = _ := by simp only [conj_basis h, adj_mul, mul_assoc]
-  constructor
-  · intro he
-    rw [← e, he, mul_one]
-  · intro he
-    apply adj_cancel_left h
-    apply cancel_right h
-    simpa only [mul_one] using e.trans he
-
-omit [CharP K 2] in
-private theorem prod_ne {d : Fin 3 → K} (h : (∏ i, d i) = 1) (i : Fin 3) : d i ≠ 0 := by
-  intro e
-  rw [Finset.prod_eq_zero (Finset.mem_univ i) e] at h
-  exact zero_ne_one h
-
-omit [CharP K 2] in
-private theorem diagonal_of_off {Z : Mat K} (h : ∀ i j, i ≠ j → Z i j = 0) :
-    Z = diagonal (fun i => Z i i) := by
+lemma adj_diag (d : Fin 3 → K) :
+    adj (diagonal d) = diagonal (fun i => d i ^ 2) := by
   ext i j
-  by_cases e : i = j
-  · subst j
-    simp
-  · simp [diagonal_apply_ne _ e, h i j e]
+  by_cases h : i = j <;> simp [adj, diagonal_apply, frobenius_def, h, Ne.symm]
 
-private theorem stable_torus {B : Mat K} (hb : B.det ≠ 0) (p : Fin 3 ≃ Fin 3)
-    (gram : adj B * B = perm p) : stable (torus B) := by
-  intro X Y hx hy hf
-  let U := conjugate B⁻¹ X
-  let V := conjugate B⁻¹ Y
-  have he := (in_basis_pair (X := U) (Y := V) hb).mp (by
-    dsimp only [U, V]
-    simpa only [conj_inv hb] using hf)
-  rw [gram] at he
-  rw [torus_iff hb hx, torus_iff hb hy]
-  change (∃ d, U = diagonal d) ↔ ∃ d, V = diagonal d
+lemma invs (B : Mat K) (h : B.det ≠ 0) :
+    B * B⁻¹ = 1 ∧ B⁻¹ * B = 1 :=
+  ⟨mul_nonsing_inv _ (isUnit_iff_ne_zero.mpr h), nonsing_inv_mul _ (isUnit_iff_ne_zero.mpr h)⟩
+
+lemma conj_mul (B D E : Mat K) (h : B.det ≠ 0) :
+    conjugate B (D * E) = conjugate B D * conjugate B E := by
+  simp [conjugate, mul_assoc, Matrix.nonsing_inv_mul_cancel_left _ _ (isUnit_iff_ne_zero.mpr h)]
+
+lemma conj_one (B : Mat K) (h : B.det ≠ 0) : conjugate B 1 = 1 := by
+  simp [conjugate, (invs B h).1]
+
+lemma conj_inj (B : Mat K) (h : B.det ≠ 0) : Function.Injective (conjugate B) := by
+  intro D E he
+  have hh := congrArg (fun X => B⁻¹ * X * B) he
+  simpa [conjugate, mul_assoc, (invs B h).2, Matrix.nonsing_inv_mul_cancel_left _ _ (isUnit_iff_ne_zero.mpr h)] using hh
+
+lemma conj_surj (B X : Mat K) (h : B.det ≠ 0) :
+    conjugate B (B⁻¹ * X * B) = X := by
+  simp [conjugate, mul_assoc, (invs B h).1, Matrix.mul_nonsing_inv_cancel_left _ _ (isUnit_iff_ne_zero.mpr h)]
+
+lemma conj_det (B D : Mat K) (h : B.det ≠ 0) :
+    (conjugate B D).det = D.det := by
+  have hh := congrArg Matrix.det (invs B h).1
+  simp only [det_mul, det_one] at hh
+  simp only [conjugate, det_mul]
+  rw [mul_right_comm, hh, one_mul]
+
+lemma adj_conj (B D : Mat K) (h : B.det ≠ 0) :
+    adj (conjugate B D) = adj B⁻¹ * adj D * adj B := by
+  simp [conjugate, adj_mul, mul_assoc]
+
+lemma sandwich (B D E : Mat K) (h : B.det ≠ 0)
+    (he : adj (conjugate B D) * conjugate B E = 1) :
+    adj D * (adj B * B) * E = adj B * B := by
+  have hi := congrArg adj (invs B h).2
+  rw [adj_mul, adj_one] at hi
+  have hh := congrArg (fun X => adj B * X * B) he
+  rw [adj_conj B D h] at hh
+  have hi' (T : Mat K) : adj B * (adj B⁻¹ * T) = T := by rw [← mul_assoc, hi, one_mul]
+  simpa [conjugate, mul_assoc, hi', (invs B h).2] using hh
+
+lemma sandwich_rev (B D E : Mat K) (h : B.det ≠ 0)
+    (he : adj D * (adj B * B) * E = adj B * B) :
+    adj (conjugate B D) * conjugate B E = 1 := by
+  have hi := congrArg adj (invs B h).1
+  rw [adj_mul, adj_one] at hi
+  have hh := congrArg (fun X => adj B⁻¹ * X * B⁻¹) he
+  rw [adj_conj B D h]
+  simpa [conjugate, mul_assoc, hi, (invs B h).1] using hh
+
+lemma pm_apply (p : Equiv.Perm (Fin 3)) (i j : Fin 3) :
+    (p.permMatrix K) i j = if p i = j then 1 else 0 := by
+  simp [PEquiv.toMatrix_apply, Equiv.toPEquiv_apply, eq_comm]
+
+lemma pm_left (p : Equiv.Perm (Fin 3)) (D : Mat K) (i j : Fin 3) :
+    (p.permMatrix K * D) i j = D (p i) j := by
+  rw [Equiv.Perm.permMatrix, PEquiv.toMatrix_toPEquiv_mul]
+  rfl
+
+lemma pm_right (p : Equiv.Perm (Fin 3)) (D : Mat K) (i j : Fin 3) :
+    (D * p.permMatrix K) i j = D i (p.symm j) := by
+  rw [Equiv.Perm.permMatrix, PEquiv.mul_toMatrix_toPEquiv]
+  rfl
+
+lemma diag_of_off (D : Mat K) (h : ∀ i j, i ≠ j → D i j = 0) :
+    D = diagonal (fun i => D i i) := by
+  ext i j
+  by_cases hij : i = j
+  · subst j; simp
+  · simp [diagonal_apply, hij, h i j hij]
+
+lemma nonzero_diag (d : Fin 3 → K) (h : ∏ i, d i = 1) (i : Fin 3) :
+    d i ≠ 0 := by
+  exact Finset.prod_ne_zero_iff.mp (h ▸ one_ne_zero) i (Finset.mem_univ i)
+
+lemma stab (B : Mat K) (p : Equiv.Perm (Fin 3)) (h : B.det ≠ 0)
+    (hp : adj B * B = p.permMatrix K) : stable (torus B) := by
+  intro X Y hx hy hxy
+  obtain ⟨D,rfl⟩ : ∃ D, X = conjugate B D := ⟨B⁻¹ * X * B, (conj_surj B X h).symm⟩
+  obtain ⟨E,rfl⟩ : ∃ E, Y = conjugate B E := ⟨B⁻¹ * Y * B, (conj_surj B Y h).symm⟩
+  have hh := sandwich B D E h hxy
+  rw [hp] at hh
   constructor
-  · rintro ⟨d, hd⟩
-    have hp : (∏ i, d i) = 1 := by
-      rw [← Matrix.det_diagonal, ← hd, conj_det (inv_basis hb), hx]
-    rw [hd, adj_diag, mul_assoc] at he
-    refine ⟨_, diagonal_of_off (fun i j hij => ?_)⟩
-    have hh := congrArg (fun M : Mat K => M (p.symm i) j) he
-    simp only [Matrix.diagonal_mul, perm_mul, Equiv.apply_symm_apply, perm,
-      if_neg hij] at hh
-    exact (mul_eq_zero.mp hh).resolve_left (fun h => prod_ne hp _ ((frobenius K 2).injective
-      (h.trans (map_zero _).symm)))
-  · rintro ⟨d, hd⟩
-    have hp : (∏ i, d i) = 1 := by
-      rw [← Matrix.det_diagonal, ← hd, conj_det (inv_basis hb), hy]
-    rw [hd] at he
-    have hdiag : adj U = diagonal (fun i => adj U i i) := by
-      apply diagonal_of_off
+  · rintro ⟨d,hd,he⟩
+    have he' := conj_inj B h he
+    subst D
+    rw [adj_diag, mul_assoc] at hh
+    have he0 : ∀ i j, i ≠ j → E i j = 0 := by
       intro i j hij
-      have hh := congrArg (fun M : Mat K => M i (p j)) he
-      simp only [Matrix.mul_diagonal, mul_perm, perm, p.injective.eq_iff, if_neg hij] at hh
-      exact (mul_eq_zero.mp hh).resolve_right (prod_ne hp _)
-    refine ⟨_, diagonal_of_off (fun i j hij => ?_)⟩
-    have hh := congrArg (fun M : Mat K => M j i) hdiag
-    apply (frobenius K 2).injective
-    simpa [adj, diagonal_apply_ne _ (Ne.symm hij)] using hh
+      have hh' := congrArg (fun M : Mat K => M (p.symm i) j) hh
+      simp [diagonal_mul, pm_left, pm_apply, hij] at hh'
+      exact hh'.resolve_left (nonzero_diag d hd _)
+    refine ⟨fun i => E i i, ?_, congrArg (conjugate B) (diag_of_off E he0)⟩
+    rw [conj_det B E h, diag_of_off E he0, det_diagonal] at hy
+    exact hy
+  · rintro ⟨d,hd,he⟩
+    have he' := conj_inj B h he
+    subst E
+    have he0 : ∀ i j, i ≠ j → D i j = 0 := by
+      intro i j hij
+      have hh' := congrArg (fun M : Mat K => M j (p i)) hh
+      simp [mul_diagonal, pm_right, pm_apply, adj, frobenius_def, hij, Ne.symm hij] at hh'
+      exact hh'.resolve_right (nonzero_diag d hd _)
+    refine ⟨fun i => D i i, ?_, congrArg (conjugate B) (diag_of_off D he0)⟩
+    rw [conj_det B D h, diag_of_off D he0, det_diagonal] at hx
+    exact hx
 
-private theorem rat_coords {B : Mat K} (hb : B.det ≠ 0) (p : Fin 3 ≃ Fin 3)
-    (gram : adj B * B = perm p) {d : Fin 3 → K}
-    (h : rational (conjugate B (diagonal d))) :
-    ∀ i, d i ^ 2 * d (p i) = 1 := by
-  intro i
-  have e := (in_basis_pair hb).mp h.2
-  rw [gram, adj_diag] at e
-  have hh := congrArg (fun M : Mat K => M i (p i)) e
-  simpa [Matrix.mul_diagonal, Matrix.diagonal_mul, perm, frobenius_def] using hh
+lemma rat_diag (B : Mat K) (p : Equiv.Perm (Fin 3)) (h : B.det ≠ 0)
+    (hp : adj B * B = p.permMatrix K) (d : Fin 3 → K)
+    (hr : rational (conjugate B (diagonal d))) (i : Fin 3) :
+    d i ^ 2 * d (p i) = 1 := by
+  have hh := sandwich B _ _ h hr.2
+  rw [hp, adj_diag, mul_assoc] at hh
+  have he := congrArg (fun M : Mat K => M i (p i)) hh
+  simpa [diagonal_mul, pm_left, pm_apply] using he
 
-private def swap : Fin 3 ≃ Fin 3 where
-  toFun := ![1, 0, 2]
-  invFun := ![1, 0, 2]
-  left_inv := by intro i; fin_cases i <;> decide
-  right_inv := by intro i; fin_cases i <;> decide
+lemma scalar_conj (B : Mat K) (h : B.det ≠ 0) (a : K) :
+    conjugate B (diagonal (fun _ => a)) = diagonal (fun _ => a) := by
+  have hh : B * diagonal (fun _ => a) = diagonal (fun _ => a) * B := by
+    ext i j
+    simp [mul_diagonal, diagonal_mul, mul_comm]
+  rw [conjugate, hh, mul_assoc, (invs B h).1, mul_one]
 
-private def cycle : Fin 3 ≃ Fin 3 where
-  toFun := ![1, 2, 0]
-  invFun := ![2, 0, 1]
-  left_inv := by intro i; fin_cases i <;> decide
-  right_inv := by intro i; fin_cases i <;> decide
+def permB : Equiv.Perm (Fin 3) := Fin.cycleRange 1
+def permC : Equiv.Perm (Fin 3) := Fin.cycleRange 2
 
-omit [CharP K 2] in
-private theorem equal_components {a b c : K} (h : a * b * c = 1)
-    (e : a ^ 2 * b = 1) : a = c := by
-  have nz : a * b ≠ 0 := by
-    intro z
-    rw [z, zero_mul] at h
-    exact zero_ne_one h
-  apply mul_left_cancel₀ nz
-  calc
-    a * b * a = a ^ 2 * b := by ring
-    _ = 1 := e
-    _ = a * b * c := h.symm
+lemma pB (i : Fin 3) : permB i = ![1,0,2] i := by
+  fin_cases i <;> decide
 
-private theorem fixed_scalar {B : Mat K} (hb : B.det ≠ 0) (p : Fin 3 ≃ Fin 3)
-    (hp : p = swap ∨ p = cycle) (gram : adj B * B = perm p) :
-    {X | X ∈ torus B ∧ rational X} =
-      {X | ∃ a : K, a ^ 3 = 1 ∧ X = Matrix.scalar (Fin 3) a} := by
+lemma pC (i : Fin 3) : permC i = ![1,2,0] i := by
+  fin_cases i <;> decide
+
+lemma const_diag (p : Equiv.Perm (Fin 3)) (hp : p = permB ∨ p = permC)
+    (d : Fin 3 → K) (hd : ∏ i, d i = 1) (hr : ∀ i, d i ^ 2 * d (p i) = 1) :
+    d = fun _ => d 0 := by
+  have h0 := hr 0
+  have h1 := hr 1
+  have h2 := hr 2
+  simp only [Fin.prod_univ_three] at hd
+  rcases hp with rfl | rfl
+  · simp [pB] at h0 h1 h2
+    have e1 : d 1 = d 0 := by
+      apply mul_right_cancel₀ (mul_ne_zero (nonzero_diag d (by simpa [Fin.prod_univ_three] using hd) 0) (nonzero_diag d (by simpa [Fin.prod_univ_three] using hd) 1))
+      linear_combination h1 - h0
+    have e2 : d 2 = d 0 := by
+      rw [e1] at hd h0
+      apply mul_right_cancel₀ (pow_ne_zero 2 (nonzero_diag d (by simpa [Fin.prod_univ_three, e1] using hd) 0))
+      linear_combination hd - h0
+    funext i; fin_cases i <;> simp_all
+  · simp [pC] at h0 h1 h2
+    have e2 : d 2 = d 0 := by
+      apply mul_right_cancel₀ (mul_ne_zero (nonzero_diag d (by simpa [Fin.prod_univ_three] using hd) 0) (nonzero_diag d (by simpa [Fin.prod_univ_three] using hd) 1))
+      linear_combination hd - h0
+    have e1 : d 1 = d 0 := by
+      apply mul_right_cancel₀ (mul_ne_zero (nonzero_diag d (by simpa [Fin.prod_univ_three] using hd) 1) (nonzero_diag d (by simpa [Fin.prod_univ_three] using hd) 2))
+      linear_combination h1 - hd
+    funext i; fin_cases i <;> simp_all
+
+lemma same_rat (B C : Mat K) (hb : B.det ≠ 0) (hc : C.det ≠ 0)
+    (hB : adj B * B = permB.permMatrix K) (hC : adj C * C = permC.permMatrix K) :
+    {X | X ∈ torus B ∧ rational X} = {X | X ∈ torus C ∧ rational X} := by
   ext X
+  change (X ∈ torus B ∧ rational X) ↔ (X ∈ torus C ∧ rational X)
   constructor
-  · rintro ⟨⟨d, hd, rfl⟩, hr⟩
-    have e := rat_coords hb p gram hr
-    rw [Fin.prod_univ_three] at hd
-    have h0 : d 0 ^ 2 * d 1 = 1 := by
-      rcases hp with rfl | rfl <;> exact e 0
-    have h02 := equal_components hd h0
-    have h10 : d 1 = d 0 := by
-      rcases hp with rfl | rfl
-      · have h1 : d 1 ^ 2 * d 0 = 1 := e 1
-        exact (equal_components (by linear_combination hd) h1).trans h02.symm
-      · have h1 : d 1 ^ 2 * d 2 = 1 := e 1
-        exact equal_components (by linear_combination hd) h1
-    have dc : d = fun _ => d 0 := by
-      funext i
-      fin_cases i
-      · rfl
-      · exact h10
-      · exact h02.symm
-    refine ⟨d 0, ?_, ?_⟩
-    · rw [h10] at h0
-      linear_combination h0
-    · rw [dc, ← Matrix.scalar_apply, conj_scalar hb]
-  · rintro ⟨a, ha, rfl⟩
-    refine ⟨⟨fun _ => a, ?_, ?_⟩, ?_⟩
-    · rw [Fin.prod_univ_three]
-      linear_combination ha
-    · rw [← Matrix.scalar_apply, conj_scalar hb]
-    · rw [rational, Matrix.scalar_apply, Matrix.det_diagonal, Fin.prod_univ_three,
-        adj_diag, Matrix.diagonal_mul_diagonal, ← Matrix.diagonal_one]
-      constructor
-      · linear_combination ha
-      · congr 1
-        funext i
-        change a ^ 2 * a = 1
-        linear_combination ha
+  · rintro ⟨⟨d,hd,rfl⟩,hr⟩
+    have he := const_diag permB (Or.inl rfl) d hd (rat_diag B permB hb hB d hr)
+    exact ⟨⟨d,hd, by rw [he, scalar_conj B hb, scalar_conj C hc]⟩,hr⟩
+  · rintro ⟨⟨d,hd,rfl⟩,hr⟩
+    have he := const_diag permC (Or.inr rfl) d hd (rat_diag C permC hc hC d hr)
+    exact ⟨⟨d,hd, by rw [he, scalar_conj B hb, scalar_conj C hc]⟩,hr⟩
 
-/-- A basis whose unitary Gram matrix is the transposition of the first two indices. -/
-private def B (w : K) : Mat K :=
-  !![1, w, 0; 1, w ^ 2, 0; 0, 0, 1]
+end OMA.P_mo_332689
 
-/-- A basis whose unitary Gram matrix is a three-cycle. -/
-private def C (r w : K) : Mat K :=
-  !![1, 1, 1; r, r * w ^ 2, r * w; r ^ 2, r ^ 2 * w, r ^ 2 * w ^ 2]
+open OMA.P_mo_332689
 
-private theorem gram_det {A : Mat K} {p : Fin 3 ≃ Fin 3} (hp : p = swap ∨ p = cycle)
-    (h : adj A * A = perm p) : A.det ≠ 0 := by
-  have e := congrArg Matrix.det h
-  rw [Matrix.det_mul] at e
-  have hn : (perm (K := K) p).det ≠ 0 := by
-    rcases hp with rfl | rfl
-    · simp [Matrix.det_fin_three, perm, swap]
-    · simp [Matrix.det_fin_three, perm, cycle]
-  exact fun z => hn (by rw [← e, z, mul_zero])
+namespace OMA.P_mo_332689
 
-private theorem char_two : (1 : K) + 1 = 0 := by
-  simpa only [one_add_one_eq_two, Nat.cast_ofNat] using CharP.cast_eq_zero K 2
+variable {K : Type} [Field K] [CharP K 2]
 
-omit [CharP K 2] in
-private theorem reduce_cube {w : K} (hw : w ^ 3 = 1) (n : ℕ) :
-    w ^ n = w ^ (n % 3) := by
-  calc
-    w ^ n = w ^ (n % 3 + 3 * (n / 3)) := by rw [Nat.mod_add_div]
-    _ = _ := by rw [pow_add, pow_mul, hw, one_pow, mul_one]
-
-private theorem gram_B {w : K} (hw : w ^ 2 + w + 1 = 0) (hw3 : w ^ 3 = 1) :
-    adj (B w) * B w = perm swap := by
-  have htwo : (1 : K) + 1 = 0 := char_two
-  have hw_sum : w ^ 2 + w = 1 := by linear_combination hw - htwo
-  ext i j
-  fin_cases i <;> fin_cases j <;>
-    simp [adj, frobenius_def, Matrix.mul_apply, Fin.sum_univ_three, B, perm, swap] <;>
-    ring_nf <;>
-    (try simp only [hw3, reduce_cube hw3 4, reduce_cube hw3 6]) <;> norm_num <;>
-    first | linear_combination hw_sum | linear_combination htwo | linear_combination htwo * w
-
-private theorem gram_C {r w : K} (hr : r ^ 3 = w) (hw : w ^ 2 + w + 1 = 0)
-    (hw3 : w ^ 3 = 1) : adj (C r w) * C r w = perm cycle := by
-  have htwo : (1 : K) + 1 = 0 := char_two
-  have h6 : r ^ 6 = w ^ 2 := by rw [show 6 = 3 * 2 by decide, pow_mul, hr]
-  ext i j
-  fin_cases i <;> fin_cases j <;>
-    simp [adj, frobenius_def, Matrix.mul_apply, Fin.sum_univ_three, C, perm, cycle] <;>
-    ring_nf <;> (try simp only [hr, h6]) <;> ring_nf <;>
-    (try simp only [reduce_cube hw3 8, reduce_cube hw3 7, reduce_cube hw3 6, reduce_cube hw3 5,
-      reduce_cube hw3 4, hw3]) <;> norm_num <;>
-    first | linear_combination hw | linear_combination htwo
-
-private theorem quartic_B {w : K} (hb : (B w).det ≠ 0)
-    (gram : adj (B w) * B w = perm swap) : quartic (B w) = B w := by
-  apply adj_cancel_left hb
-  rw [quartic, ← adj_mul, gram]
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp [adj, perm, swap]
-
-private theorem quartic_C {r w : K} (hc : (C r w).det ≠ 0)
-    (gram : adj (C r w) * C r w = perm cycle) :
-    quartic (C r w) = C r w * perm cycle := by
-  apply adj_cancel_left hc
-  rw [quartic, ← adj_mul, ← mul_assoc, gram]
-  ext i j
-  rw [perm_mul]
-  fin_cases i <;> fin_cases j <;> simp [adj, perm, cycle]
-
-private theorem quartic_rational {G : Mat K} (h : rational G) : quartic G = G := by
-  have hG : G.det ≠ 0 := by rw [h.1]; exact one_ne_zero
-  have hh : G⁻¹ = adj G := Matrix.inv_eq_left_inv h.2
-  have hg : G * adj G = 1 := hh ▸ inv_right hG
-  have e := congrArg adj h.2
-  rw [adj_mul, adj_one] at e
-  calc
-    quartic G = (G * adj G) * quartic G := by rw [hg, one_mul]
-    _ = G := by rw [mul_assoc, quartic, e, mul_one]
-
-private theorem quartic_conj {A X : Mat K} (ha : A.det ≠ 0)
-    (hA : quartic A = A) (hX : quartic X = X) :
-    quartic (conjugate A X) = conjugate A X := by
-  apply cancel_right ha
-  have e := congrArg quartic (conj_basis ha X)
-  rw [quartic_mul, quartic_mul, hA, hX] at e
-  rwa [conj_basis ha]
-
-private theorem conj_injective {A : Mat K} (ha : A.det ≠ 0) :
-    Function.Injective (conjugate A) := by
-  intro X Y h
-  apply cancel_left ha
-  rw [← conj_basis ha X, ← conj_basis ha Y, h]
-
-omit [CharP K 2] in
-private theorem fourth_of_cube {x : K} (h : x ^ 3 = 1) : x ^ 4 = x := by
-  rw [show (4 : ℕ) = 3 + 1 by decide, pow_succ, h, one_mul]
-
-/-- The quartic Frobenius cycles the three eigenlines of the second torus. -/
-private theorem cycling_scalar {A : Mat K} (ha : A.det ≠ 0)
-    (hA : quartic A = A * perm cycle) (d : Fin 3 → K)
-    (hq : quartic (conjugate A (diagonal d)) = conjugate A (diagonal d))
-    (hc : conjugate A (diagonal d) ^ 3 = 1) :
-    ∃ a : K, conjugate A (diagonal d) = Matrix.scalar (Fin 3) a := by
-  have hpow : diagonal d ^ 3 = 1 := by
-    apply conj_injective ha
-    rwa [conj_pow ha, conj_one ha]
-  have hd : ∀ i, d i ^ 3 = 1 := by
-    rw [diagonal_pow, ← Matrix.diagonal_one] at hpow
-    intro i
-    exact congrFun (Matrix.diagonal_injective hpow) i
-  have hD : quartic (diagonal d) = diagonal d := by
-    rw [quartic_diag]
-    congr 1
-    funext i
-    exact fourth_of_cube (hd i)
-  have e := congrArg quartic (conj_basis ha (diagonal d))
-  rw [quartic_mul, quartic_mul, hq, hA, hD,
-    ← mul_assoc (conjugate A (diagonal d)), conj_basis ha] at e
-  repeat rw [mul_assoc A] at e
-  have eq := cancel_left ha e
-  have hp (i : Fin 3) : d i = d (cycle i) := by
-    have entry := congrArg (fun M : Mat K => M i (cycle i)) eq
-    simpa [Matrix.diagonal_mul, Matrix.mul_diagonal, perm] using entry
-  have h01 : d 0 = d 1 := hp 0
-  have h12 : d 1 = d 2 := hp 1
-  have hconst : d = fun _ => d 0 := by
-    funext i
-    fin_cases i
-    · rfl
-    · exact h01.symm
-    · exact (h01.trans h12).symm
-  exact ⟨d 0, by rw [hconst, ← Matrix.scalar_apply, conj_scalar ha]⟩
-
-private theorem not_conjugate {r w : K} (hw1 : w ≠ 1) (hw3 : w ^ 3 = 1)
-    (hb : (B w).det ≠ 0) (hc : (C r w).det ≠ 0)
-    (gb : adj (B w) * B w = perm swap) (gc : adj (C r w) * C r w = perm cycle) :
+lemma special (B C : Mat K) (hb : B.det ≠ 0) (hc : C.det ≠ 0)
+    (hB : adj B * B = permB.permMatrix K) (hC : adj C * C = permC.permMatrix K)
+    (w : K) (hw : w ^ 3 = 1) (hn : w ≠ 1) :
     ¬ ∃ g : Mat K, rational g ∧ ∀ X : Mat K,
-          X ∈ torus (B w) ↔ conjugate g X ∈ torus (C r w) := by
-  rintro ⟨g, hg, h⟩
-  let d : Fin 3 → K := ![1, w, w ^ 2]
-  let X := conjugate (B w) (diagonal d)
-  have hdprod : (∏ i, d i) = 1 := by
-    rw [Fin.prod_univ_three]
-    change 1 * w * w ^ 2 = 1
-    linear_combination hw3
-  have hd3 (i : Fin 3) : d i ^ 3 = 1 := by
-    fin_cases i
-    · change (1 : K) ^ 3 = 1
-      simp
-    · exact hw3
-    · change (w ^ 2) ^ 3 = 1
-      rw [← pow_mul, mul_comm 2 3, pow_mul, hw3, one_pow]
-  have hx3 : X ^ 3 = 1 := by
-    change conjugate (B w) (diagonal d) ^ 3 = 1
-    rw [← conj_pow hb, diagonal_pow]
-    have e : d ^ 3 = (fun _ => (1 : K)) := funext hd3
-    rw [e, Matrix.diagonal_one, conj_one hb]
-  have hxq : quartic X = X := by
-    apply quartic_conj hb (quartic_B hb gb)
-    rw [quartic_diag]
-    congr 1
-    exact funext (fun i => fourth_of_cube (hd3 i))
-  obtain ⟨e, _, he⟩ := (h X).mp ⟨d, hdprod, rfl⟩
-  have hg0 : g.det ≠ 0 := by rw [hg.1]; exact one_ne_zero
-  have hyq : quartic (conjugate g X) = conjugate g X :=
-    quartic_conj hg0 (quartic_rational hg) hxq
-  have hy3 : conjugate g X ^ 3 = 1 := by rw [← conj_pow hg0, hx3, conj_one hg0]
-  rw [he] at hyq hy3
-  obtain ⟨a, ha⟩ := cycling_scalar hc (quartic_C hc gc) e hyq hy3
-  have hxscalar : X = Matrix.scalar (Fin 3) a := by
-    apply conj_injective hg0
-    rw [he, ha, conj_scalar hg0]
-  have hdscalar : diagonal d = Matrix.scalar (Fin 3) a := by
-    apply conj_injective hb
-    exact hxscalar.trans (conj_scalar hb a).symm
-  rw [Matrix.scalar_apply] at hdscalar
-  have e0 : (1 : K) = a := congrFun (Matrix.diagonal_injective hdscalar) 0
-  have e1 : w = a := congrFun (Matrix.diagonal_injective hdscalar) 1
-  exact hw1 (e1.trans e0.symm)
+          X ∈ torus B ↔ conjugate g X ∈ torus C := by
+  intro ⟨g,hg,hgc⟩
+  let d : Fin 3 → K := ![w,w^2,1]
+  let X := conjugate B (diagonal d)
+  have hd : ∏ i, d i = 1 := by
+    simp [Fin.prod_univ_three, d, ← pow_succ', hw, pow_succ]
+    linear_combination hw
+  have hX : X ∈ torus B := ⟨d,hd,rfl⟩
+  have hXX : adj X * (X * X) = 1 := by
+    change adj (conjugate B (diagonal d)) * (conjugate B (diagonal d) * conjugate B (diagonal d)) = 1
+    rw [← conj_mul B _ _ hb, diagonal_mul_diagonal]
+    apply sandwich_rev B _ _ hb
+    rw [hB, adj_diag, mul_assoc]
+    ext i j
+    fin_cases i <;> fin_cases j <;> simp [diagonal_mul, pm_apply, pm_left, pB, d, diagonal_apply] <;> ring_nf <;> linear_combination (w^3+1) * hw
+  have hg0 : g.det ≠ 0 := by simp [hg.1]
+  have hginv : adj g = g⁻¹ := by
+    have h := congrArg (fun M => M * g⁻¹) hg.2
+    simpa [mul_assoc, (invs g hg0).1] using h
+  have hginv' : adj g⁻¹ = g := by
+    have h := congrArg adj (invs g hg0).2
+    rw [adj_mul, adj_one, hginv] at h
+    have h' := congrArg (fun M => g * M) h
+    simpa [← mul_assoc, (invs g hg0).1] using h'
+  obtain ⟨e,he,heq⟩ := (hgc X).mp hX
+  have hY : adj (conjugate g X) * (conjugate g X * conjugate g X) = 1 := by
+    rw [adj_conj g X hg0, hginv, hginv', ← conj_mul g _ _ hg0]
+    change conjugate g (adj X) * conjugate g (X * X) = 1
+    rw [← conj_mul g _ _ hg0, hXX, conj_one g hg0]
+  rw [heq, ← conj_mul C _ _ hc, diagonal_mul_diagonal] at hY
+  have hh := sandwich C _ _ hc hY
+  rw [hC, adj_diag, mul_assoc] at hh
+  have hrel (i : Fin 3) : (e i * e (permC i)) ^ 2 = 1 := by
+    have h := congrArg (fun M : Mat K => M i (permC i)) hh
+    rw [mul_pow]
+    simpa [diagonal_mul, pm_apply, pm_left, pow_two] using h
+  have hrel' (i : Fin 3) : e i * e (permC i) = 1 := by
+    apply (frobenius K 2).injective
+    simpa [frobenius_def] using hrel i
+  have hz0 := hrel' 0
+  have hz1 := hrel' 1
+  have hz2 := hrel' 2
+  simp [pC] at hz0 hz1 hz2
+  simp only [Fin.prod_univ_three] at he
+  have e2 : e 2 = 1 := by rw [hz0, one_mul] at he; exact he
+  have e1 : e 1 = 1 := by simpa [e2] using hz1
+  have e0 : e 0 = 1 := by simpa [e1] using hz0
+  have ee : e = fun _ => 1 := by funext i; fin_cases i <;> assumption
+  have heg : conjugate g X = 1 := by rw [heq, ee, diagonal_one, conj_one C hc]
+  have hX1 := conj_inj g hg0 (heg.trans (conj_one g hg0).symm)
+  change conjugate B (diagonal d) = 1 at hX1
+  have hh' := conj_inj B hb (hX1.trans (conj_one B hb).symm)
+  exact hn (by simpa [d, Matrix.one_apply] using congrArg (fun M : Mat K => M 0 0) hh')
 
-omit [CharP K 2] in
-private theorem roots [IsAlgClosed K] :
-    ∃ r w : K, r ^ 3 = w ∧ w ^ 2 + w + 1 = 0 := by
-  open Polynomial in
-  let P : K[X] := X ^ 2 + X + 1
-  have hP : P.degree ≠ 0 := by
-    intro h
-    have hc : P.coeff 2 = 0 := by
-      apply Polynomial.coeff_eq_zero_of_degree_lt
-      rw [h]
-      decide
-    simp [P, Polynomial.coeff_add, Polynomial.coeff_X_pow, Polynomial.coeff_X,
-      Polynomial.coeff_one] at hc
-  obtain ⟨w, hw⟩ := IsAlgClosed.exists_root P hP
-  let Q : Polynomial K := Polynomial.X ^ 3 - Polynomial.C w
-  have hQn : Q.natDegree = 3 := Polynomial.natDegree_X_pow_sub_C
-  have hQ : Q.degree ≠ 0 := by
-    intro h
-    have hnat : Q.natDegree = 0 := by
-      change Q.degree.unbotD 0 = 0
-      rw [h]
-      rfl
-    omega
-  obtain ⟨r, hr⟩ := IsAlgClosed.exists_root Q hQ
-  refine ⟨r, w, ?_, ?_⟩
-  · exact sub_eq_zero.mp (by simpa [Polynomial.IsRoot, Q] using hr)
-  · simpa [Polynomial.IsRoot, P] using hw
+lemma root_sum (w : K) (hw : w ^ 3 = 1) (hn : w ≠ 1) : 1 + w + w ^ 2 = 0 := by
+  apply (mul_eq_zero.mp (show (w-1)*(1+w+w^2)=0 by linear_combination hw)).resolve_left
+  exact sub_ne_zero.mpr hn
 
-end MO332689
+lemma gramB (w : K) (hw : w ^ 3 = 1) (hn : w ≠ 1) :
+    adj (!![1,w,0;1,w^2,0;0,0,1] : Mat K) * !![1,w,0;1,w^2,0;0,0,1] = permB.permMatrix K := by
+  have hsum := root_sum w hw hn
+  have h2 : (2 : K) = 0 := CharTwo.two_eq_zero
+  have h4 : w ^ 4 = w := by linear_combination w * hw
+  have h6 : w ^ 6 = 1 := by rw [show (6 : ℕ) = 3*2 by decide, pow_mul, hw, one_pow]
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [adj, frobenius_def, Matrix.mul_apply, Fin.sum_univ_three, pm_apply, pB] <;>
+    ring_nf <;> simp_all [h2, h4, h6] <;> first | linear_combination hsum | linear_combination hsum - h2 | linear_combination -hsum + h2 | linear_combination -hsum | linear_combination h2 | linear_combination -h2
 
-open MO332689 in
+lemma gramC (t : K) (ht : t ^ 9 = 1) (hn : t ^ 3 ≠ 1) :
+    adj (!![1,1,1;t,t^7,t^4;t^2,t^14,t^8] : Mat K) * !![1,1,1;t,t^7,t^4;t^2,t^14,t^8] = permC.permMatrix K := by
+  have hsum : 1 + t ^ 3 + t ^ 6 = 0 := by
+    simpa [← pow_mul] using root_sum (t^3) (by rw [← pow_mul]; exact ht) hn
+  have h2 : (2 : K) = 0 := CharTwo.two_eq_zero
+  have h3 : (3 : K) = 1 := by linear_combination h2
+  have hp (n m k : ℕ) (h : n = m + 9*k) : t ^ n = t ^ m := by
+    rw [h, pow_add, pow_mul, ht, one_pow, mul_one]
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [adj, frobenius_def, Matrix.mul_apply, Fin.sum_univ_three, pm_apply, pC] <;>
+    ring_nf <;> simp_all [hp 9 0 1 rfl, hp 18 0 2 rfl, hp 27 0 3 rfl, hp 36 0 4 rfl,
+      hp 15 6 1 rfl, hp 30 3 3 rfl, hp 21 3 2 rfl, hp 42 6 4 rfl,
+      hp 12 3 1 rfl, hp 24 6 2 rfl, hp 6 6 0 rfl, hp 3 3 0 rfl] <;>
+    first | linear_combination hsum | linear_combination hsum - h2 | linear_combination -hsum + h2 | linear_combination -hsum | linear_combination h2 | linear_combination -h2
+
+lemma gram_det (B : Mat K) (p : Equiv.Perm (Fin 3)) (h : adj B * B = p.permMatrix K) :
+    B.det ≠ 0 := by
+  intro hz
+  have he := congrArg Matrix.det h
+  rw [Matrix.det_mul, hz, mul_zero, Matrix.det_permutation] at he
+  rcases Int.units_eq_one_or p.sign with hs | hs <;> simp [hs] at he
+
+end OMA.P_mo_332689
+
 theorem OMA.solution : type_of% @OMA.S_mo_332689.main := by
   intro K _ _ _
-  obtain ⟨r, w, hr, hw⟩ := roots (K := K)
-  have htwo : (1 : K) + 1 = 0 := char_two
-  have hw3 : w ^ 3 = 1 := by linear_combination (w - 1) * hw
-  have hw1 : w ≠ 1 := by
-    intro e
-    rw [e, one_pow, htwo, zero_add] at hw
-    exact one_ne_zero hw
-  have gb := gram_B hw hw3
-  have gc := gram_C hr hw hw3
-  have hb := gram_det (Or.inl rfl) gb
-  have hc := gram_det (Or.inr rfl) gc
-  refine ⟨B w, C r w, hb, hc, stable_torus hb swap gb, stable_torus hc cycle gc, ?_,
-    not_conjugate hw1 hw3 hb hc gb gc⟩
-  exact (fixed_scalar hb swap (Or.inl rfl) gb).trans
-    (fixed_scalar hc cycle (Or.inr rfl) gc).symm
+  letI : NeZero (9 : K) := ⟨by
+    have h2 : (2 : K) = 0 := CharTwo.two_eq_zero
+    have h9 : (9 : K) = 1 := by linear_combination 4*h2
+    rw [h9]; exact one_ne_zero⟩
+  obtain ⟨t,ht⟩ := HasEnoughRootsOfUnity.exists_primitiveRoot K 9
+  let w := t ^ 3
+  have hw : w ^ 3 = 1 := by change (t^3)^3=1; rw [← pow_mul]; exact ht.pow_eq_one
+  have hn : w ≠ 1 := ht.pow_ne_one_of_pos_of_lt (by decide) (by decide)
+  let B : Mat K := !![1,w,0;1,w^2,0;0,0,1]
+  let C : Mat K := !![1,1,1;t,t^7,t^4;t^2,t^14,t^8]
+  have hB := gramB w hw hn
+  have hC := gramC t ht.pow_eq_one hn
+  have hb := gram_det B permB hB
+  have hc := gram_det C permC hC
+  exact ⟨B,C,hb,hc,stab B permB hb hB,stab C permC hc hC,same_rat B C hb hc hB hC,special B C hb hc hB hC w hw hn⟩

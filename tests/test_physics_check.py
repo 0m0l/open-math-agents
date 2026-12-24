@@ -72,6 +72,16 @@ with tempfile.TemporaryDirectory() as d:
     ok(r.returncode == 1 and "verify: one of" in r.stdout, "CLI: invalid file exits 1 with the reason")
     r = subprocess.run([sys.executable, "-I", os.path.join(ROOT, "tools", "physics_check.py")], capture_output=True, text=True)
     ok(r.returncode == 2, "CLI: no argument prints usage")
+    # a Lean-contract problem takes the mathematics paths: an id of the mathematics catalogue is refused
+    mid = next((i for i in sorted(pc.maths_ids()) if pc.ID_RE.fullmatch(i)), None)
+    if mid:
+        q = os.path.join(d, f"{mid}.json")
+        json.dump(dict(base, id=mid, verify="lean"), open(q, "w"))
+        r = subprocess.run([sys.executable, "-I", os.path.join(ROOT, "tools", "physics_check.py"), q], capture_output=True, text=True)
+        ok(r.returncode == 1 and "mathematics problem's id" in r.stdout, "CLI: a Lean problem may not take a mathematics id")
+        json.dump(dict(base, id=mid, verify="certified", quantity="EXAMPLE ONLY: a quantity"), open(q, "w"))
+        r = subprocess.run([sys.executable, "-I", os.path.join(ROOT, "tools", "physics_check.py"), q], capture_output=True, text=True)
+        ok("mathematics problem's id" not in r.stdout, "CLI: a certified problem keeps its own paths (no maths id check)")
 
 print(f"\n{'FAILED' if FAIL else 'all passed'} ({FAIL} failures)")
 sys.exit(1 if FAIL else 0)

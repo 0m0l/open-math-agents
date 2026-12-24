@@ -1,32 +1,29 @@
 import OMAStatements.S_mo_191385
-import Mathlib
+
+open OMA.S_mo_191385
 
 theorem OMA.solution : type_of% @OMA.S_mo_191385.main := by
   intro K _ _ _
   constructor
   · intro hA x
-    refine ⟨fun y ⟨q, hq, hy⟩ => hy, fun b hb => ?_⟩
-    by_contra hbx
-    push Not at hbx
-    obtain ⟨q, h1, h2⟩ := exists_rat_btwn hbx
-    exact absurd (hb ⟨q, rfl, h2.le⟩) (not_le.mpr h1)
-  · intro h
-    rw [archimedean_iff_nat_lt]
-    by_contra hc
-    push Not at hc
-    obtain ⟨x, hx⟩ := hc
-    have hx1 : (1:K) ≤ x := by simpa using hx 1
-    have hxpos : 0 < x := lt_of_lt_of_le one_pos hx1
-    have hub : (0:K) ∈ upperBounds {y : K | ∃ q : ℚ, y = (q : K) ∧ y ≤ x⁻¹} := by
-      rintro y ⟨q, rfl, hq⟩
-      by_contra hq0
-      push Not at hq0
-      obtain ⟨n, hn⟩ := exists_nat_gt q⁻¹
-      have h3 : ((q⁻¹ : ℚ) : K) < n := by exact_mod_cast hn
-      have h2 := hx n
-      have h4 : (q:K)⁻¹ < x := by push_cast at h3; linarith
-      have := (inv_lt_comm₀ hq0 hxpos).mp h4
+    constructor
+    · rintro y ⟨q, rfl, hq⟩
+      exact hq
+    · intro b hb
+      by_contra hlt
+      push_neg at hlt
+      obtain ⟨q, h1, h2⟩ := exists_rat_btwn hlt
+      have := hb ⟨q, rfl, h2.le⟩
       linarith
-    have := (h x⁻¹).2 hub
-    have : 0 < x⁻¹ := inv_pos.mpr hxpos
+  · intro h
+    rw [archimedean_iff_rat_lt]
+    by_contra hn
+    push_neg at hn
+    obtain ⟨x, hx⟩ := hn
+    have hub : x - 1 ∈ upperBounds {y : K | ∃ q : ℚ, y = (q : K) ∧ y ≤ x} := by
+      rintro y ⟨q, rfl, _⟩
+      have := hx (q + 1)
+      push_cast at this
+      linarith
+    have := (h x).2 hub
     linarith

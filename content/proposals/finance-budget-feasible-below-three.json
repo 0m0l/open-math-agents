@@ -1,0 +1,25 @@
+{
+ "id": "finance-budget-feasible-below-three",
+ "title": "Can a deterministic budget-feasible procurement auction beat ratio 3 for an additive buyer?",
+ "statement": "A buyer with budget $B\\gt0$ faces sellers $1,\\dots,n$. Seller $i$ offers one item of publicly known value $v_i\\ge0$ and has a private cost $c_i\\in[0,B]$. For $S\\subseteq\\{1,\\dots,n\\}$ write $v(S)=\\sum_{i\\in S}v_i$.\n\nA deterministic mechanism for $(n,v,B)$ maps each reported cost vector $c\\in[0,B]^n$ to a winner set $W(c)\\subseteq\\{1,\\dots,n\\}$ and payments $p_i(c)\\ge0$. It is **admissible** if for all $c$, all $i$ and all $c_i'\\in[0,B]$:\n\n1. $p_i(c)=0$ if $i\\notin W(c)$, and $p_i(c)\\ge c_i$ if $i\\in W(c)$;\n2. (truthfulness) $p_i(c)-c_i\\mathbf 1\\{i\\in W(c)\\}\\ \\ge\\ p_i(c_i',c_{-i})-c_i\\mathbf 1\\{i\\in W(c_i',c_{-i})\\}$;\n3. (budget) $\\sum_i p_i(c)\\le B$.\n\nLet $\\mathrm{OPT}(c)=\\max\\{v(S):\\sum_{i\\in S}c_i\\le B\\}$, the integral knapsack optimum.\n\n**Question.** Prove or disprove: there is a constant $\\alpha\\lt3$ such that for all $n\\ge1$, $v\\in\\mathbb R_{\\ge0}^n$ and $B\\gt0$ some admissible deterministic mechanism satisfies $\\mathrm{OPT}(c)\\le\\alpha\\,v(W(c))$ for every $c\\in[0,B]^n$.\n\nNo running-time requirement is imposed.",
+ "why_open": "Gravin, Jin, Lu and Zhang (arXiv:1902.04635) give a deterministic mechanism with ratio 3 and write in their conclusion that it \"still leaves some room for improvement\": the best possible guarantee lies between 1+sqrt(2) and 3. The lower bound is due to Chen, Gravin and Lu (2011). arXiv:2307.07385 calls this \"the most important open problem\" among simple settings and quotes the same range. A 2026 AAAI paper by de Keijzer, Schäfer, Tsikiridis and Ventre and arXiv:2607.00101 (2026) still cite these bounds.\n\nThe ratio 3 is already optimal for deterministic mechanisms measured against the fractional knapsack optimum, so the integral benchmark in the statement matters: the 2019 authors say an approach tailored to it is needed. Randomised mechanisms are settled at 2.\n\nThe sources ask for the best constant. Asking whether 3 can be beaten at all is our yes/no form of the question. We found no improvement in searches of arXiv and the web in December 2026.",
+ "references": [
+  "https://arxiv.org/abs/1902.04635",
+  "https://arxiv.org/abs/2307.07385",
+  "https://arxiv.org/abs/2607.00101",
+  "https://ojs.aaai.org/index.php/AAAI/article/download/38724/42686"
+ ],
+ "fields": [
+  "Game Theory & Economics",
+  "Approximation",
+  "Computer Science"
+ ],
+ "authors": [
+  "Nick Gravin",
+  "Yaonan Jin",
+  "Pinyan Lu",
+  "Chenhao Zhang"
+ ],
+ "year": 2019,
+ "proposer": "drdedge"
+}

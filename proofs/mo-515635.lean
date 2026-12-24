@@ -1,56 +1,19 @@
 import OMAStatements.S_mo_515635
-import Mathlib
-open OMA.S_mo_515635
-private theorem persist {A : Type*} (F : A → A) (x : A) (n : ℕ) (h : F (F^[n] x) = F^[n] x) (k : ℕ) : F^[n+k] x = F^[n] x := by
-  induction k with
-  | zero => rfl
-  | succ k ih => rw [Nat.add_succ, Function.iterate_succ_apply', ih, h]
 
+open OMA.S_mo_515635 Function in
 theorem OMA.solution : type_of% @OMA.S_mo_515635.main := by
-  refine ⟨?_, ?_, ?_⟩
-  · intro L P M inst φ
-    dsimp only
-    let F := update (M := M) φ
-    change (Monotone F → _) ∧ _
-    refine ⟨?_, ?_, ?_⟩
-    · intro h
-      let f : State P M →o State P M := ⟨F,h⟩
-      exact ⟨f.lfp, f.map_lfp, fun _ ht => f.lfp_le ht⟩
-    · intro n hn
-      change partialFP F = F^[n] ⊥
-      unfold partialFP
-      split
-      next h => exact (persist F ⊥ h.choose h.choose_spec n).symm.trans (by rw [Nat.add_comm]; exact persist F ⊥ n hn h.choose)
-      next h => exact False.elim (h ⟨n,hn⟩)
-    · intro h
-      exact dif_neg h
-  · intro M E
-    constructor
-    · funext x z
-      apply propext
-      constructor
-      · rintro (h | ⟨y,h,e⟩)
-        · exact .single h
-        · exact h.tail e
-      · intro h
-        cases h with
-        | single e => exact Or.inl e
-        | tail h e => exact Or.inr ⟨_,h,e⟩
-    · intro s hs x z h
-      induction h with
-      | single e => exact hs _ _ (Or.inl e)
-      | tail h e ih => exact hs _ _ (Or.inr ⟨_,ih,e⟩)
-  · intro A step
-    let s (n : ℕ) : A := Nat.strongRecOn n (fun k rec => step k (fun i => rec i i.isLt))
-    have eqn (n : ℕ) : s n = step n (fun i => s i) :=
-      Nat.strongRecOn_eq (motive := fun _ => A) (fun k rec => step k (fun i => rec i i.isLt)) n
-    refine ⟨s, eqn, ?_⟩
-    intro t ht
-    apply funext
-    intro n
-    induction n using Nat.strong_induction_on with
-    | h n ih =>
-      rw [ht n, eqn n]
-      congr 1
-      funext i
-      exact ih i i.isLt
+  refine ⟨fun L P M _ φ => ?_, fun M E => ⟨funext₂ fun x z => propext (Relation.transGen_iff E x z).symm,
+    fun s hs x z h => ?_⟩, fun A step => ?_⟩
+  · intro F
+    refine ⟨fun h => let f : State P M →o _ := ⟨F, h⟩; ⟨_, f.map_lfp, fun _ => f.lfp_le⟩,
+      fun n hn => ?_, fun h => dif_neg h⟩
+    rw [partialFP, dif_pos ⟨n, hn⟩]
+    generalize_proofs h
+    rw [← iterate_fixed h.choose_spec n, ← iterate_add_apply, add_comm, iterate_add_apply, iterate_fixed hn]
+  · induction h with
+    | single e => exact hs _ _ (.inl e)
+    | tail _ e ih => exact hs _ _ (.inr ⟨_, ih, e⟩)
+  · let s (n : ℕ) : A := Nat.strongRecOn n fun k r => step k fun i => r i i.2
+    have e n : s n = step n fun i => s i := Nat.strongRecOn_eq _ n
+    exact ⟨s, e, fun t ht => funext fun n => n.strong_induction_on fun n ih => by
+      rw [ht, e]; congr 1; exact funext fun i => ih i i.2⟩

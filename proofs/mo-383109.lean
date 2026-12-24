@@ -16,8 +16,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_383109.main := by
     exact add_lt_add_of_le_of_lt (hp.2 x hx) hnorm
   · intro i
     have hrev : i.rev ≠ i := by fin_cases i <;> decide
-    have hcoord (j : Fin 2) : j = i ∨ j = i.rev := by
-      fin_cases i <;> fin_cases j <;> decide
+    have hcoord (j : Fin 2) : j = i ∨ j = i.rev := by omega
     have hcost (x : Fin 2 → ℝ) :
         exampleCost i x = -(x i * x i.rev) - x i := by
       fin_cases i <;> norm_num [exampleCost, Fin.rev] <;> ring
@@ -48,11 +47,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_383109.main := by
       unfold regularized
       rw [hcost, henergy]
       ring
-    have hzmin : regularized (exampleCost i) z = -1 / 3 := by
-      have hh := hshape z
-      rw [hz₁, hz₂] at hh
-      norm_num at hh
-      linarith
+    have hzmin : regularized (exampleCost i) z = -1 / 3 := by grind
     refine ⟨?_, ?_, ?_⟩
     · intro hconvex
       have hhalf : 0 ≤ (1 / 2 : ℝ) := by norm_num
@@ -81,12 +76,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_383109.main := by
         have hh := hx.2 z hz
         rw [hzmin] at hh
         have he := hshape x
-        have hleft : (x i - 2 / 3)^2 ≤ 0 := by
-          nlinarith [sq_nonneg ((x i - 2 / 3) - (x i.rev - 1 / 3)),
-            sq_nonneg (x i.rev - 1 / 3)]
-        have hright : (x i.rev - 1 / 3)^2 ≤ 0 := by
-          nlinarith [sq_nonneg ((x i - 2 / 3) - (x i.rev - 1 / 3)),
-            sq_nonneg (x i - 2 / 3)]
+        have hleft : (x i - 2 / 3)^2 ≤ 0 := by nlinarith
+        have hright : (x i.rev - 1 / 3)^2 ≤ 0 := by nlinarith
         have hx₁ : x i = 2 / 3 := by nlinarith
         have hx₂ : x i.rev = 1 / 3 := by nlinarith
         funext j

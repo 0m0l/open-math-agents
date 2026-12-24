@@ -1,72 +1,57 @@
 import OMAStatements.S_mo_290294
-import Mathlib
 
-open CategoryTheory
+open CategoryTheory Set OMA.S_mo_290294
 
-theorem OMA.setLemma {α β : Type _} (g : α → β) (A B : Set α) (hAB : A ≠ B)
-    (h : g '' A = g '' B) : ∃ C : Set α, C ≠ A ∧ C ≠ B ∧ g '' C = g '' A := by
-  by_cases hBA : B ⊆ A
-  · have hne : ¬ A ⊆ B := fun h' => hAB (Set.Subset.antisymm h' hBA)
-    obtain ⟨x, hxA, hxB⟩ := Set.not_subset.mp hne
-    have : g x ∈ g '' B := h ▸ Set.mem_image_of_mem g hxA
-    obtain ⟨y, hyB, hgy⟩ := this
-    have hxy : x ≠ y := fun e => hxB (e ▸ hyB)
-    refine ⟨A \ {y}, ?_, ?_, ?_⟩
+private theorem thirdSubsetWithExtra {α β : Type*} (g : α → β) (A B : Set α)
+    (heq : g '' A = g '' B) (x : α) (hx : x ∈ A) (hxb : x ∉ B) :
+    ∃ C : Set α, C ≠ A ∧ C ≠ B ∧ g '' C = g '' A := by
+  classical
+  by_cases h : B ⊆ A
+  · have hxImage : g x ∈ g '' B := heq ▸ mem_image_of_mem g hx
+    obtain ⟨y, hy, hg⟩ := hxImage
+    have hxy : x ≠ y := fun e => hxb (e.symm ▸ hy)
+    have hyNot : y ∉ A \ {y} := by simp
+    refine ⟨A \ {y}, fun e => hyNot (e.symm ▸ h hy), fun e => hyNot (e.symm ▸ hy), ?_⟩
+    apply Subset.antisymm (image_mono sdiff_subset)
+    rintro _ ⟨z, hz, rfl⟩
+    by_cases he : z = y
+    · subst z
+      exact ⟨x, by simp [hx, hxy], hg.symm⟩
+    · exact ⟨z, by simp [hz, he], rfl⟩
+  · refine ⟨A ∪ B, ?_, ?_, ?_⟩
     · intro e
-      have : y ∈ A \ {y} := by rw [e]; exact hBA hyB
-      exact this.2 rfl
+      apply h
+      intro y hy
+      have hy' : y ∈ A ∪ B := Or.inr hy
+      rwa [e] at hy'
     · intro e
-      have : y ∈ A \ {y} := by rw [e]; exact hyB
-      exact this.2 rfl
-    · apply Set.Subset.antisymm (Set.image_mono Set.sdiff_subset)
-      rintro _ ⟨w, hwA, rfl⟩
-      by_cases hw : w = y
-      · subst hw
-        exact ⟨x, ⟨hxA, hxy⟩, hgy.symm⟩
-      · exact ⟨w, ⟨hwA, hw⟩, rfl⟩
-  · by_cases hAB' : A ⊆ B
-    · obtain ⟨x, hxB, hxA⟩ := Set.not_subset.mp hBA
-      have : g x ∈ g '' A := h.symm ▸ Set.mem_image_of_mem g hxB
-      obtain ⟨y, hyA, hgy⟩ := this
-      have hxy : x ≠ y := fun e => hxA (e ▸ hyA)
-      refine ⟨B \ {y}, ?_, ?_, ?_⟩
-      · intro e
-        have : y ∈ B \ {y} := by rw [e]; exact hyA
-        exact this.2 rfl
-      · intro e
-        have : y ∈ B \ {y} := by rw [e]; exact hAB' hyA
-        exact this.2 rfl
-      · rw [h]
-        apply Set.Subset.antisymm (Set.image_mono Set.sdiff_subset)
-        rintro _ ⟨w, hwB, rfl⟩
-        by_cases hw : w = y
-        · subst hw
-          exact ⟨x, ⟨hxB, hxy⟩, hgy.symm⟩
-        · exact ⟨w, ⟨hwB, hw⟩, rfl⟩
-    · refine ⟨A ∪ B, ?_, ?_, ?_⟩
-      · intro e; exact hBA (e ▸ Set.subset_union_right)
-      · intro e; exact hAB' (e ▸ Set.subset_union_left)
-      · rw [Set.image_union, h, Set.union_self]
+      exact hxb (e ▸ (show x ∈ A ∪ B from Or.inl hx))
+    · rw [image_union, heq, union_self]
 
 theorem OMA.solution : type_of% @OMA.S_mo_290294.main := by
-  intro T G e X Y f a b hab hfab
-  have key : ∀ t, e.hom.app Y (T.map f t) = (fun x => G.map f x) '' (e.hom.app X t) :=
-    fun t => by rw [NatTrans.naturality_apply]; rfl
-  have hA : e.hom.app X a ≠ e.hom.app X b := by
-    intro h
-    apply hab
-    have := congrArg (e.inv.app X) h
-    simpa using this
-  have himg : (fun x => G.map f x) '' (e.hom.app X a) = (fun x => G.map f x) '' (e.hom.app X b) := by
-    rw [← key, ← key, hfab]
-  have rt : ∀ (s : Set (G.obj X)), e.hom.app X (e.inv.app X s) = s :=
-    fun s => Iso.inv_hom_id_app_apply e X s
-  have rtY : ∀ t, e.inv.app Y (e.hom.app Y t) = t :=
-    fun t => Iso.hom_inv_id_app_apply e Y t
-  obtain ⟨C, h1, h2, h3⟩ := OMA.setLemma _ _ _ hA himg
-  refine ⟨e.inv.app X C, ?_, ?_, ?_⟩
-  · intro h; apply h1; rw [← h, rt]
-  · intro h; apply h2; rw [← h, rt]
-  · have hh : e.hom.app Y (T.map f (e.inv.app X C)) = e.hom.app Y (T.map f a) := by
-      rw [key, key, rt]; exact h3
-    rw [← rtY (T.map f (e.inv.app X C)), hh, rtY]
+  intro T G e X Y f a b hab heq
+  let E : T.obj X ≃ Set (G.obj X) := (e.app X).toEquiv
+  let D : T.obj Y ≃ Set (G.obj Y) := (e.app Y).toEquiv
+  let g : G.obj X → G.obj Y := fun z => G.map f z
+  have naturality (z : T.obj X) : D (T.map f z) = g '' E z :=
+    congrArg (fun q : T.obj X ⟶ (G ⋙ powerset).obj Y => q z) (e.hom.naturality f)
+  have hsets : E a ≠ E b := fun h => hab (E.injective h)
+  have himage : g '' E a = g '' E b := by
+    rw [← naturality a, ← naturality b, heq]
+  have hex : ∃ C : Set (G.obj X), C ≠ E a ∧ C ≠ E b ∧ g '' C = g '' E a := by
+    by_cases h : E a ⊆ E b
+    · have h' : ¬ E b ⊆ E a := fun h' => hsets (Subset.antisymm h h')
+      obtain ⟨x, hx, hxa⟩ := not_subset.1 h'
+      obtain ⟨C, hCb, hCa, hC⟩ := thirdSubsetWithExtra g _ _ himage.symm x hx hxa
+      exact ⟨C, hCa, hCb, hC.trans himage.symm⟩
+    · obtain ⟨x, hx, hxb⟩ := not_subset.1 h
+      exact thirdSubsetWithExtra g _ _ himage x hx hxb
+  obtain ⟨C, hCa, hCb, hC⟩ := hex
+  refine ⟨E.symm C, ?_, ?_, D.injective ?_⟩
+  · intro h
+    apply hCa
+    simpa only [Equiv.apply_symm_apply] using congrArg E h
+  · intro h
+    apply hCb
+    simpa only [Equiv.apply_symm_apply] using congrArg E h
+  · simpa only [naturality, Equiv.apply_symm_apply] using hC

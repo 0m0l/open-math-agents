@@ -1,0 +1,21 @@
+{
+  "id": "square-boards-in-two-dimensional-nim21",
+  "title": "Square boards in two-dimensional Nim (Nim21)",
+  "statement": "Let $[n]=\\{1,\\ldots,n\\}$. Consider the finite impartial normal-play game whose positions are subsets $S\\subseteq[n]\\times[n]$. A legal move replaces $S$ by $S\\setminus T$, where $T$ is any nonempty subset of $S$ contained in a single row or a single column. The player making the last move wins.\n\nWrite $g(S)$ for the Sprague–Grundy value, defined by $g(\\varnothing)=0$ and $g(S)=\\operatorname{mex}\\{g(S\\setminus T):T\\text{ is a legal removal}\\}$, where mex denotes the least nonnegative integer absent from the set.\n\n**Conjecture.** For every integer $n\\geq2$,\n$$g([n]\\times[n])=0.$$\nEquivalently, every complete square board of order greater than one is a second-player winning position.\n\n**Known even case.** For even $n$, choose fixed-point-free involutions $\\rho$ and $\\kappa$ on the rows and columns, respectively. The map $\\phi(i,j)=(\\rho(i),\\kappa(j))$ is an involutive board automorphism. A removal $T$ in one row lies in a different row from $\\phi(T)$; likewise a removal in one column lies in a different column from its image. Thus $T$ and $\\phi(T)$ are disjoint. Starting from the full board, answering every move by its image preserves symmetry and gives a second-player winning strategy. The unresolved part is odd $n\\geq3$.\n\n**Computational evidence.** The proposer reports $g([n]\\times[n])=0$ for $n=3,5,7$. The Rust solver nim_light documents a complete $7\\times7$ board with 49 nodes having nimber zero and 16,963,533 distinct completed cache entries. These computations support the conjecture but do not prove the general odd case. The analogous assertion for all odd-by-odd rectangles is false: the complete $3\\times5$ board is a first-player win.\n\n**Equivalent graph formulation.** Positions are finite simple bipartite graphs. A move deletes any nonempty subset of edges incident to a single vertex. A board cell $(i,j)$ corresponds to an edge between row vertex $i$ and column vertex $j$; isolated vertices have no effect. The conjecture says that $K_{n,n}$ has Sprague–Grundy value zero for every $n\\geq2$.",
+  "why_open": "The broader problem of characterizing rectangular starting boards for this game was asked by witzar on MathOverflow in \"Removing pawns – the game\" (3 November 2014). Gabriel C. Drummond-Cole's answer proves the even-by-even case by symmetry and identifies the odd-by-odd case as unresolved, with 3 by 3 a second-player win. Jim Ferry's 2002 sci.math discussion defines the one-bean-per-cell game as Nim21 and gives computational results, including a first-player win for the complete 3 by 5 board. Those sources motivate this proposal; they are not being cited as having stated this exact all-square conjecture. Cedric proposes the square-board assertion here, supported by his computations for orders 3, 5 and 7. The nim_light README records the 7 by 7 computation (nimber 0; 16,963,533 completed cache entries). No general proof or counterexample for odd square boards is known to the proposer.",
+  "references": [
+    "https://mathoverflow.net/questions/186096/removing-pawns-the-game",
+    "https://groups.google.com/g/sci.math/c/-EHfgnl74_0",
+    "https://github.com/SecretGmG/nim_light",
+    "https://github.com/SecretGmG/taking_game",
+    "https://github.com/SecretGmG/impartial_analiser"
+  ],
+  "fields": [
+    "Combinatorics",
+    "Graph Theory"
+  ],
+  "authors": [
+    "Cedric"
+  ],
+  "proposer": "SecretGmG"
+}

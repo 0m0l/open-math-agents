@@ -83,23 +83,13 @@ theorem mem_S_iff (n : ℕ) : n ∈ S ↔ n = 5 ∨ 7 ≤ n := by
     · intro _; exact ⟨by omega, h3⟩
 
 theorem den_gt (n : ℕ) (hn : n = 5 ∨ 7 ≤ n) : 3 < ((2 : ℚ) / (n : ℚ)).den := by
-  by_contra hd
-  have hd := not_lt.mp hd
-  set r : ℚ := (2 : ℚ) / (n : ℚ) with hr
-  have hn0 : (n : ℚ) ≠ 0 := by
-    have : 0 < n := by omega
-    exact_mod_cast this.ne'
-  have h1 : r * (r.den : ℚ) = (r.num : ℚ) := Rat.mul_den_eq_num r
-  have h2 : (2 * (r.den : ℤ) : ℚ) = (r.num : ℚ) * (n : ℤ) := by
-    rw [← h1, hr]; field_simp; push_cast; ring
-  have h3 : (2 * (r.den : ℤ) : ℤ) = r.num * (n : ℤ) := by exact_mod_cast h2
-  have hpos : 0 < r.den := r.den_pos
-  have h4 : (n : ℤ) ∣ 2 * (r.den : ℤ) := ⟨r.num, by rw [h3]; ring⟩
-  have h5 : n ∣ 2 * r.den := by exact_mod_cast h4
-  have h6 := Nat.le_of_dvd (by omega) h5
   rcases hn with rfl | hn
-  · obtain ⟨c, hc⟩ := h5; omega
-  · omega
+  · norm_num
+  · have hn0 : 0 < n := by omega
+    have := Nat.gcd_dvd_right 2 n
+    rw [div_eq_mul_inv, Rat.mul_den]
+    rcases (Nat.dvd_prime Nat.prime_two).mp (Nat.gcd_dvd_left 2 n) with h | h <;>
+      simp [Rat.inv_natCast_num_of_pos hn0, hn0.ne', h] at * <;> omega
 
 theorem irr_side (n : ℕ) (hn : n = 5 ∨ 7 ≤ n) :
     ∃ k : ℤ, Irrational (Real.sin ((k : ℝ) * Real.pi / (n : ℝ)) ^ 2) := by

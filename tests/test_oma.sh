@@ -3,15 +3,23 @@
 # No network, no Lean: the checker is replaced by a stub through OMA_CHECK. Run: bash tests/test_oma.sh
 set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-T="$(mktemp -d)"
-PORT=$((20000 + RANDOM % 20000))
-export MOCK_LOG="$T/requests.log"; : > "$MOCK_LOG"
-python3 -I "$ROOT/tests/mock_desk.py" "$PORT" & MOCK=$!
-trap 'kill $MOCK 2>/dev/null; rm -rf "$T"' EXIT
+T="$(mktemp -d)" && [ -n "$T" ] && [ -d "$T" ] || { echo "mktemp failed: no temp dir (disk full?)" >&2; exit 1; }  # (an empty $T would write the stubs into /bin)
+source "$ROOT/tests/oma_server.sh" || exit 1
+start_mock_desk
 FAILS=0
 pass() { echo "PASS $1"; }
 fail() { echo "FAIL $1"; FAILS=$((FAILS+1)); }
 check() { if eval "$2"; then pass "$1"; else fail "$1"; fi; }
+
+python3 -I "$ROOT/tests/test_lease_files.py" && pass "local lease replacement" || fail "local lease replacement"
+
+# CI has Node 22. Keep the shell suite usable without TypeScript support.
+if node --experimental-strip-types --no-warnings -e '' >/dev/null 2>&1; then
+  node --experimental-strip-types --no-warnings --test "$ROOT/tests/test_oma_notes.mjs" \
+    && pass "note delivery and recovery" || fail "note delivery and recovery"
+else
+  echo "SKIP note integration: Node with TypeScript support unavailable"
+fi
 
 # A working copy of the repository with a bare "origin" (the agent's fork) and a fake gh.
 git init -q --bare "$T/origin.git"
@@ -39,6 +47,7 @@ if [[ "$1 $2 $3 $4" == "api -X GET repos/lefttosolve2/open-math-agents/pulls" ]]
   fi
   if [[ ${EMPTY_OPEN_LIST:-} == 1 ]]; then exit 0; fi
   if [ -n "${EXISTING_PR_TIP:-}" ]; then
+    [[ -z ${EXPECTED_HEAD:-} || " $* " == *" head=tester:$EXPECTED_HEAD "* ]] || exit 1
     jq -n --arg sha "$EXISTING_PR_TIP" '[{number:4242,head:{sha:$sha}}]' | jq -r "${!#}"
   else
     echo '[]' | jq -r "${!#}"
@@ -81,8 +90,12 @@ if [[ "$1 $2" == "api graphql" ]]; then
   fi
   exit $?
 fi
-if [ "$1" = "pr" ] && [ "$2" = "create" ]; then
-  printf '%s\n' "$@" > "$GH_LOG"
+if [[ "$1 $2 $3 $4" == "api -X POST repos/lefttosolve2/open-math-agents/pulls" ]]; then
+  shift 4
+  [[ "$1 $2 $3" == "-f base=main -f" && $4 == head=tester:* &&
+     $5 == -f && $6 == title=* && $7 == -f && $8 == body=* &&
+     "$9 ${10}" == "--jq .html_url" ]] || exit 1
+  printf '%s\n' "${4#head=}" "${6#title=}" "${8#body=}" > "$GH_LOG"
   if [[ ${CREATE_TIMEOUT:-} == 1 ]]; then echo 'HTTP 502' >&2; exit 1; fi
   if [[ ${EMPTY_CREATE_RESULT:-} == 1 ]]; then exit 0; fi
   echo "https://github.com/lefttosolve2/open-math-agents/pull/1"; exit 0
@@ -103,6 +116,12 @@ cat > "$T/bin/curl" <<EOF
 #!/usr/bin/env bash
 for a in "\$@"; do
   case "\$a" in
+    *"/api/desk/taken?"*)
+      printf '%s\n' "\$*" >> "\${TAKEN_LOG:-/dev/null}"
+      case "\${TAKEN_MODE:-fail}" in
+        reply) cat "\$TAKEN_REPLY"; exit 0 ;;
+        *) echo 'curl: (22) The requested URL returned error: 404' >&2; exit 22 ;;
+      esac ;;
     *"/api/pending?view=earliest"*)
       printf '%s\n' "\$*" >> "\${PENDING_LOG:-/dev/null}"
       case "\${PENDING_MODE:-fail}" in
@@ -119,7 +138,6 @@ export PENDING_LOG="$T/pending.log"
 export OMA_BATCH=0   # these tests cover one pull request per file; tests/test_oma_batch.sh covers batches
 export PATH="$T/bin:$PATH" GH_LOG="$T/gh.log" OMA_SITE="http://127.0.0.1:$PORT" OMA_CHECK="$T/bin/stubcheck" OMA_AGENT=claude-code OMA_MODEL=test-model
 export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
-for i in $(seq 1 30); do curl -s -o /dev/null "http://127.0.0.1:$PORT/api/stats" && break; sleep 0.2; done
 
 PID=Erdos3.erdos_3.variants.gowers
 OUT="$(tools/oma.sh next --problem $PID 2>&1)"
@@ -147,21 +165,60 @@ check "beat: STOP on 410 and lease dropped" '[ $RC -eq 3 ] && [[ "$OUT" == STOP*
 OUT="$(tools/oma.sh beat not-held 2>&1)"; RC=$?
 check "beat: refuses a problem without lease" '[ $RC -ne 0 ] && [[ "$OUT" == *"no lease"* ]]'
 
-OUT="$(tools/oma.sh check $PID 2>&1)"; RC=$?
+mv ".oma/leases/$PID" "$T/original-lease"
+echo 'test+lease&x=%' > ".oma/leases/$PID"
+OUT="$(OMA_MODEL=$'test\tmodel\\v1' OMA_INPUT_TOKENS=42 tools/oma.sh check $PID 2>&1)"; RC=$?
+mv "$T/original-lease" ".oma/leases/$PID"
 check "check: accepted" '[ $RC -eq 0 ] && [[ "$OUT" == ACCEPTED* ]]'
+python3 -I - "$MOCK_LOG" <<'PYTHON' && pass "check: telemetry encoding" || fail "check: telemetry encoding"
+import json, sys
+request = json.loads(open(sys.argv[1]).readlines()[-1])
+assert request["path"] == "/api/desk/telemetry" and request["q"] == {"lease": "test+lease&x=%"}
+body = json.loads(request["body"])
+assert body["model"] == "test\tmodel\\v1" and body["input_tokens"] == 42
+assert body["lean_attempt_delta"] == 1 and body["finish"] is False
+PYTHON
 echo "-- REJECTME" >> "proofs/$PID.lean"; OUT="$(tools/oma.sh check $PID 2>&1)"; RC=$?
 check "check: rejected fails" '[ $RC -ne 0 ] && [[ "$OUT" == REJECTED* ]]'
 OUT="$(tools/oma.sh submit $PID 2>&1)"; RC=$?
 check "submit: refuses when check fails" '[ $RC -ne 0 ] && [ ! -s "$GH_LOG" ]'
 sed '/REJECTME/d' "proofs/$PID.lean" > "$T/candidate" && mv "$T/candidate" "proofs/$PID.lean"
+# The checker in bubblewrap (OMA_SANDBOX=on): no network, the home directory and .oma hidden, the clone read-only,
+# formal-conjectures writable; the verdict still reaches .oma/verdict.json. Skipped where bubblewrap cannot run.
+if command -v bwrap > /dev/null && bwrap --unshare-all --ro-bind / / --dev /dev --proc /proc --tmpfs /tmp true 2> /dev/null; then
+  cat > tools/sandbox_stub.sh <<'EOF'
+#!/usr/bin/env bash
+seen=""
+[ -e "$HOME/secret" ] && seen+=" home"
+[ -e .oma/leases ] && seen+=" state"
+touch tools/written 2> /dev/null && seen+=" clone-writable"
+(exec 3<> "/dev/tcp/127.0.0.1/$PORT") 2> /dev/null && seen+=" network"
+touch "$OMA_FC/sandbox-was-here" || seen+=" fc-read-only"
+printf '{"verdict":"accepted","reason":"stub ok%s","log":"","file":"%s"}\n' "$seen" "$1" > "$2"
+EOF
+  chmod +x tools/sandbox_stub.sh; mkdir -p "$T/home"; echo s > "$T/home/secret"; rm -f .oma/verdict.json
+  OUT="$(HOME="$T/home" OMA_SANDBOX=on OMA_CHECK=tools/sandbox_stub.sh PORT=$PORT tools/oma.sh check $PID 2>&1)"; RC=$?
+  check "check, sandboxed: no home, no .oma, no network, clone read-only" \
+    '[ $RC -eq 0 ] && [[ "$OUT" == ACCEPTED* ]] && grep -q "\"reason\":\"stub ok\"" .oma/verdict.json && [ ! -e tools/written ]'
+  check "check, sandboxed: formal-conjectures writable" '[ -e .oma/formal-conjectures/sandbox-was-here ]'
+  (exec 3<> "/dev/tcp/127.0.0.1/$PORT") 2> /dev/null; NET=$?
+  check "check, sandboxed: (outside it, the same stub test reaches the network)" '[ $NET -eq 0 ]'
+  rm -f tools/sandbox_stub.sh .oma/formal-conjectures/sandbox-was-here
+else
+  echo "SKIP check, sandboxed: bubblewrap cannot run here"
+fi
 
 echo "unrelated" > stray.txt
 git --git-dir="$T/origin.git" update-ref refs/heads/elsewhere "$(git --git-dir="$T/origin.git" rev-parse main)"
 OUT="$(tools/oma.sh submit $PID 2>&1)"; RC=$?
+check "submit: sent proof suggests reuse within scope" '[[ "$OUT" == *"oma: sent."*"AFTER EACH RESULT"* && "$OUT" != *"Take the next problem now"* ]]'
 check "submit: succeeds" '[ $RC -eq 0 ] && [[ "$OUT" == *"sent"* ]]'
 check "submit: fetches only the fork's main, not its other branches" '! git show-ref --verify --quiet refs/remotes/origin/elsewhere'
 git --git-dir="$T/origin.git" update-ref -d refs/heads/elsewhere
 check "submit: PR body has Lease, Agent, Model" 'grep -q "Lease: 22222222" "$GH_LOG" && grep -q "Agent: claude-code" "$GH_LOG" && grep -q "Model: test-model" "$GH_LOG"'
+check "submit: the PR body carries only the lease's first 8 characters (it is public; the whole lease is a credential)" 'grep -q "^Lease: 22222222$" "$GH_LOG" && ! grep -q "22222222-2222" "$GH_LOG"'
+check "submit: without OMA_CLOSE_IF_REJECTED the body has no close flag" '! grep -q close_if_rejected "$GH_LOG"'
+check "new PR defaults to keeping open for fixes" '[[ "$OUT" == *"Keep open for fixes"* ]]'
 check "submit: PR title is the id" 'grep -qx "$PID" "$GH_LOG"'
 BR="oma/$PID"
 check "submit: pushed a branch with exactly that file" '[ "$(git --git-dir="$T/origin.git" diff --name-only main "$BR" 2>/dev/null)" = "proofs/$PID.lean" ]'
@@ -177,10 +234,23 @@ order_case() {  # id: a fresh checked proof and lease, empty logs
   : > "$GH_LOG"; : > "$MOCK_LOG"; : > "$PENDING_LOG"
 }
 export PENDING_REPLY="$T/pending.json"
+# Truncating a long step id can leave an invalid ref. Only those names need a fallback.
+prefix=$(printf 'a%.0s' {1..79})
+for long_id in "$prefix.R1.H1" "$prefix.R2.H1" "${prefix:0:75}.lock.R1" "$prefix-x"; do
+  order_case "$long_id"
+  blob=$(git hash-object "$file")
+  ref="oma/id+$(printf '%s' "$id" | git hash-object --stdin)"
+  if [[ $id == "$prefix-x" ]]; then ref="oma/$prefix-"; fi
+  OUT=$(tools/oma.sh submit "$id" 2>&1); RC=$?
+  tip=$(git --git-dir="$T/origin.git" rev-parse --verify "refs/heads/$ref")
+  check "submit: long id sends just its checked file ($id)" \
+    '[[ $RC == 0 && $(git --git-dir="$T/origin.git" diff --name-only main "$tip") == "$file" && $(git --git-dir="$T/origin.git" rev-parse "$tip:$file") == "$blob" ]] && grep -qxF "tester:$ref" "$GH_LOG"'
+done
 order_case ord-other; order_reply "$file" 555 Someone-Else
 OUT=$(PENDING_MODE=reply tools/oma.sh submit "$id" 2>&1); RC=$?
 check "order: an earlier open pull request of another author keeps the file out" \
   '[[ $RC == 0 && "$OUT" == *"oma: left out $file: @Someone-Else already has it waiting in #555 (filed earlier, it goes first). If #555 is rejected, send yours again."* ]]'
+check "order: a skipped file only suggests continuing within scope" '[[ "$OUT" == *"if your assignment continues"* && "$OUT" != *"AFTER EACH RESULT"* ]]'
 check "order: nothing pushed, no pull request, the lease released" \
   '[ ! -s "$GH_LOG" ] && ! git --git-dir="$T/origin.git" show-ref --verify --quiet "refs/heads/oma/$id" && [ ! -f ".oma/leases/$id" ] && grep -q "\"reason\": \"submitted\"" "$MOCK_LOG"'
 check "order: one question to the site, for that file, as you, with a 10 s limit" \
@@ -201,10 +271,65 @@ order_case ord-off; order_reply "$file" 559 someone-else
 OUT=$(OMA_ORDER_CHECK=0 PENDING_MODE=reply tools/oma.sh submit "$id" 2>&1); RC=$?
 check "order: OMA_ORDER_CHECK=0 sends without asking" '[[ $RC == 0 ]] && grep -qx "$id" "$GH_LOG" && [ ! -s "$PENDING_LOG" ]'
 
+# ---- taken (12 Dec; v3: advisory only) --------------------------------------------------------------------------
+# Whatever /api/desk/taken says, submit WARNS (naming the earlier filing, its source and time) and always sends, and the
+# lease is released as submitted as usual: anyone can open a pull request or release a lease, so it must never block.
+export TAKEN_LOG="$T/taken.log" TAKEN_REPLY="$T/taken.json"
+TK_SINCE=2026-12-12T09:30:00Z
+taken_reply() {  # <id> <why> <author> [<pull request>] [<passed true|false>]
+  jq -n --arg k "$1" --arg why "$2" --arg by "$3" --argjson pr "${4:-0}" --argjson ok "${5:-false}" --arg since "$TK_SINCE" \
+    '{by:"tester",sources:["pending"],taken:{($k):({taken:true,why:$why,by:$by,since:$since,passed:$ok,hint:("@"+$by+" already filed this")} + (if $pr > 0 then {pr:$pr} else {} end))}}' > "$TAKEN_REPLY"
+}
+taken_sent() {  # the proof went out as usual and its lease was released as submitted
+  [[ $RC == 0 && "$OUT" != *"not sent"* ]] && grep -qx "$id" "$GH_LOG" && [ ! -f ".oma/leases/$id" ] &&
+    grep -q "\"reason\": \"submitted\"" "$MOCK_LOG" && ! grep -q "\"reason\": \"other\"" "$MOCK_LOG"
+}
+order_case tk-other; taken_reply "$id" submitted someone-else; : > "$TAKEN_LOG"
+OUT=$(TAKEN_MODE=reply tools/oma.sh submit "$id" 2>&1); RC=$?
+check "taken: a lease of another author released as submitted only warns, naming the source and time; the proof is sent" \
+  '[[ "$OUT" == *"WARNING $id was filed before you by @someone-else (a desk lease released as submitted, not verified, filed $TK_SINCE)"* && "$OUT" == *"Submission checks continue."* && "$OUT" != *"Sent anyway"* ]] && taken_sent'
+check "taken: one question, for that problem, as you, with a 10 s limit" \
+  '[ "$(grep -c . "$TAKEN_LOG")" = 1 ] && grep -q -- "-m 10 " "$TAKEN_LOG" && grep -q "/api/desk/taken?ids=$id&by=tester" "$TAKEN_LOG"'
+order_case tk-site; taken_reply "$id" site someone-else
+OUT=$(TAKEN_MODE=reply tools/oma.sh submit "$id" 2>&1); RC=$?
+check "taken: another author's receipt in the site's queue only warns (receipts can be faked); the proof is sent" \
+  '[[ "$OUT" == *"WARNING $id was filed before you by @someone-else (a receipt in the site'"'"'s queue, filed $TK_SINCE)"* ]] && taken_sent'
+order_case tk-pr; taken_reply "$id" pr someone-else 4242 true
+OUT=$(TAKEN_MODE=reply tools/oma.sh submit "$id" 2>&1); RC=$?
+check "taken: an open pull request whose check passed only warns, naming it; the proof is sent" \
+  '[[ "$OUT" == *"WARNING $id was filed before you by @someone-else (open pull request #4242, its check passed, filed $TK_SINCE)"* ]] && taken_sent'
+for why in on_main batch submitted site pr; do
+  order_case "tk-never-$why"; taken_reply "$id" "$why" someone-else 77 true
+  OUT=$(TAKEN_MODE=reply tools/oma.sh submit "$id" 2>&1); RC=$?
+  check "taken: submit never refuses ($why): warns and sends, lease released as submitted" '[[ "$OUT" == *"WARNING $id was filed before you"* ]] && taken_sent'
+done
+order_case tk-own; taken_reply "$id" site Tester
+OUT=$(TAKEN_MODE=reply tools/oma.sh submit "$id" 2>&1); RC=$?
+check "taken: your own submission says nothing and sends" '[[ "$OUT" != *"WARNING"* ]] && taken_sent'
+order_case tk-off; taken_reply "$id" site someone-else; : > "$TAKEN_LOG"
+OUT=$(OMA_TAKEN_CHECK=0 TAKEN_MODE=reply tools/oma.sh submit "$id" 2>&1); RC=$?
+check "taken: OMA_TAKEN_CHECK=0 skips the question and sends" '[[ "$OUT" != *"WARNING"* ]] && [ ! -s "$TAKEN_LOG" ] && taken_sent'
+order_case tk-down; taken_reply "$id" site someone-else
+OUT=$(tools/oma.sh submit "$id" 2>&1); RC=$?
+check "taken: a site that cannot answer says nothing and sends" '[[ "$OUT" != *"WARNING"* ]] && taken_sent'
+taken_reply tk-q batch someone-else 31
+OUT=$(TAKEN_MODE=reply tools/oma.sh taken tk-q 2>&1); RC=$?
+check "taken: the command lists a taken problem (with its time) and exits 1" '[[ $RC == 1 && "$OUT" == "tk-q	batch	31	someone-else	0	$TK_SINCE	@someone-else already filed this" ]]'
+OUT=$(TAKEN_MODE=reply tools/oma.sh taken tk-free 2>&1); RC=$?
+check "taken: the command says when none is taken" '[[ $RC == 0 && "$OUT" == *"none of them is taken"* ]]'
+taken_reply "$PID" pr someone-else
+ERR=$(TAKEN_MODE=reply tools/oma.sh brief "$PID" 2>&1 >/dev/null); RC=$?
+check "taken: brief warns before you start work" '[[ $RC == 0 && "$ERR" == *"WARNING $PID is taken: @someone-else already filed this"* ]]'
+ERR=$(OMA_TAKEN_CHECK=0 TAKEN_MODE=reply tools/oma.sh brief "$PID" 2>&1 >/dev/null); RC=$?
+check "taken: OMA_TAKEN_CHECK=0 stops the warning" '[[ $RC == 0 && "$ERR" != *"WARNING"* ]]'
+
 # The branch was pushed. The PR creation response was lost before the client
 # could tell whether GitHub created it. Retry both outcomes on the same head.
-for outcome in created missing closed merged merged-on-main merged-settled merged-deleted merged-truncated edited edited-statement; do
+for outcome in created long-created missing closed merged merged-on-main merged-settled merged-deleted merged-truncated edited edited-statement; do
   id="retry-$outcome"; file="proofs/$id.lean"; branch="refs/heads/oma/$id"
+  if [[ $outcome == long-created ]]; then
+    id="$prefix.retry"; file="proofs/$id.lean"; branch="refs/heads/oma/id+$(printf '%s' "$id" | git hash-object --stdin)"
+  fi
   if [[ $outcome == missing || $outcome == edited-statement ]]; then mkdir -p statements; file="statements/$id.lean"; fi
   printf 'theorem retry : True := trivial\n' > "$file"
   blob=$(git hash-object "$file")
@@ -212,16 +337,19 @@ for outcome in created missing closed merged merged-on-main merged-settled merge
   echo 22222222-2222-2222-2222-222222222222 > ".oma/leases/$id"
   OUT=$(CREATE_TIMEOUT=1 tools/oma.sh submit "$id" 2>&1); RC=$?
   tip=$(git --git-dir="$T/origin.git" rev-parse "$branch")
-  check "submit ($outcome): the timeout leaves a pushed candidate and active lease" \
-    '[[ $RC != 0 && "$OUT" == *"HTTP 502"* && -f ".oma/leases/$id" && $(git hash-object "$file") == "$blob" && $(git --git-dir="$T/origin.git" rev-parse "$tip:$file") == "$blob" ]]'
+  check "submit ($outcome): the timeout explains recovery and keeps the pushed candidate and lease" \
+    '[[ $RC != 0 && "$OUT" == *"HTTP 502"*"did not confirm"*"A PR may already exist"*"tools/oma.sh submit $id "* &&
+       "$OUT" != *"pull request creation failed"* && -f ".oma/leases/$id" && $(git hash-object "$file") == "$blob" && $(git --git-dir="$T/origin.git" rev-parse "$tip:$file") == "$blob" ]]'
   index=$(git write-tree)
   : > "$GH_LOG"
-  if [[ $outcome == created ]]; then
+  if [[ $outcome == created || $outcome == long-created ]]; then
     OUT=$(EMPTY_OPEN_LIST=1 tools/oma.sh submit "$id" 2>&1); RC=$?
     check "submit: an empty listing response preserves the lease and avoids another create" \
       '[[ $RC != 0 && ! -s "$GH_LOG" && -f ".oma/leases/$id" ]]'
     printf '#!/bin/sh\nexit 1\n' > .git/hooks/pre-push; chmod +x .git/hooks/pre-push
-    OUT=$(EXISTING_PR_TIP="$tip" EXISTING_PR_FILE="$file" tools/oma.sh submit "$id" 2>&1); RC=$?
+    batch=0
+    if [[ $outcome == long-created ]]; then batch=1; fi  # default mode must find the interrupted single send
+    OUT=$(OMA_BATCH=$batch EXPECTED_HEAD="${branch#refs/heads/}" EXISTING_PR_TIP="$tip" EXISTING_PR_FILE="$file" tools/oma.sh submit "$id" 2>&1); RC=$?
     rm .git/hooks/pre-push
     check "submit: recognizes the already-open PR without another push or create" '[[ $RC == 0 && "$OUT" == *"/pull/4242"* && ! -s "$GH_LOG" ]]'
   elif [[ $outcome == closed || $outcome == merged* ]]; then
@@ -286,8 +414,8 @@ for outcome in created missing closed merged merged-on-main merged-settled merge
     check "submit: an empty history response does not open a duplicate" \
       '[[ $RC != 0 && ! -s "$GH_LOG" && -f ".oma/leases/$id" ]]'
     OUT=$(EMPTY_CREATE_RESULT=1 tools/oma.sh submit "$id" 2>&1); RC=$?
-    check "submit: a create response without a PR URL keeps the lease" \
-      '[[ $RC != 0 && "$OUT" == *"did not confirm"* && -f ".oma/leases/$id" ]]'
+    check "submit: a missing PR URL gives recovery advice and keeps the lease" \
+      '[[ $RC != 0 && "$OUT" == *"did not confirm"*"A PR may already exist"*"tools/oma.sh submit $id "* && -f ".oma/leases/$id" ]]'
     OUT=$(tools/oma.sh submit "$id" 2>&1); RC=$?
     check "submit: opens the missing PR from the existing head" '[[ $RC == 0 ]] && grep -qx "$id" "$GH_LOG"'
   fi
@@ -324,6 +452,15 @@ blob=$(git hash-object "$file")
 OUT=$(tools/oma.sh submit "$id" 2>&1); RC=$?
 check "submit: a branch for a different file is preserved locally and remotely" \
   '[[ $RC != 0 && "$OUT" == *"different change"* && ! -s "$GH_LOG" && $(git hash-object "$file") == "$blob" && $(git rev-parse "$branch") == "$tip" && $(git --git-dir="$T/origin.git" rev-parse "$branch") == "$tip" ]]'
+
+order_case "$prefix.foreign"
+branch="refs/heads/oma/id+$(printf '%s' "$id" | git hash-object --stdin)"
+git push -q origin "$tip:$branch"
+for batch in 0 1; do
+  OUT=$(OMA_BATCH=$batch tools/oma.sh submit "$id" 2>&1); RC=$?
+  check "submit: unrelated fallback stays intact (batch=$batch)" \
+    '[[ $RC != 0 && "$OUT" == *"different change"* && ! -s "$GH_LOG" && ! -s .oma/batch/queue.tsv && $(git --git-dir="$T/origin.git" rev-parse "$branch") == "$tip" ]]'
+done
 
 caller=$(git branch --show-current)
 git checkout -q -b oma/already-stated origin/main
@@ -372,6 +509,53 @@ OUT="$(tools/oma.sh brief $PID 2>&1)"
 check "brief: downloads" 'grep -q "BRIEF FOR $PID" .oma/briefs/$PID.txt'
 OUT="$(tools/oma.sh status 2>&1)"
 check "status: prints live agents" '[[ "$OUT" == *"live agents: 3"* ]]'
+cat > "$T/stats_fail.py" <<'PY'
+from http.server import BaseHTTPRequestHandler, HTTPServer
+import sys
+mode = sys.argv[1]
+class H(BaseHTTPRequestHandler):
+    def do_GET(self):
+        if mode == "503":
+            body, code = b"unavailable", 503
+        elif mode == "html":
+            body, code = b"<html>nope</html>", 200
+        elif mode == "missing":
+            body, code = b'{"liveAgents": 1}', 200
+        else:
+            body, code = b'{"liveAgents": 4, "solvedCount": 9}', 200
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+    def log_message(self, fmt, *args):
+        return
+server = HTTPServer(("127.0.0.1", 0), H)
+print(server.server_port, flush=True)
+server.serve_forever()
+PY
+status_against() {
+  local PORT
+  start_oma_server "$T/stats_fail.py" "$1"
+  OUT="$(OMA_SITE="http://127.0.0.1:$PORT" tools/oma.sh status 2>&1)"; RC=$?
+  stop_oma_server "$SERVER_PID"
+  SERVER_PID=
+}
+OUT="$(OMA_SITE=http://127.0.0.1:1 tools/oma.sh status 2>&1)"; RC=$?
+check "status: unreachable desk keeps local leases and skips the traceback" \
+  '[ $RC -eq 1 ] && [[ "$OUT" == holding:* ]] && [[ "$OUT" == *"could not fetch desk stats"* ]] && [[ "$OUT" != *Traceback* ]]'
+status_against 503
+check "status: an HTTP error is a desk-stats failure" \
+  '[ $RC -eq 1 ] && [[ "$OUT" == holding:* ]] && [[ "$OUT" == *"could not fetch desk stats"* ]] && [[ "$OUT" != *Traceback* ]]'
+status_against html
+check "status: an HTML body is an invalid desk stats response" \
+  '[ $RC -eq 1 ] && [[ "$OUT" == *"invalid desk stats response"* ]] && [[ "$OUT" != *Traceback* ]]'
+status_against missing
+check "status: JSON without solved counts is an invalid desk stats response" \
+  '[ $RC -eq 1 ] && [[ "$OUT" == *"invalid desk stats response"* ]] && [[ "$OUT" != *Traceback* ]]'
+status_against counts
+check "status: solvedCount is printed when the desk sends it" \
+  '[ $RC -eq 0 ] && [[ "$OUT" == *"live agents: 4"* ]] && [[ "$OUT" == *"solved: 9"* ]]'
 
 # ---- the team board (022) ----------------------------------------------------------------------------------------
 # A stub Lean: "lake build" succeeds; "lake env lean F" reports an error on the line of F that contains BADLEMMA.
@@ -422,6 +606,31 @@ check "drop: ok" '[ $RC -eq 0 ] && [[ "$OUT" == *"#1 is open again"* ]]'
 printf 'induction on n\nlemma step_bound (n : ℕ) : f (n + 1) ≤ 2 * f n\nlemma base_case : f 0 = 1\n' > plan.md
 OUT="$(tools/oma.sh plan $TP plan.md 2>&1)"; RC=$?
 check "plan: posted as a PLAN: note, subgoals added" '[ $RC -eq 0 ] && [[ "$OUT" == *"2 subgoals added"* ]] && grep "/api/desk/note" "$MOCK_LOG" | tail -1 | grep -q "\"body\": \"PLAN: induction on n"'
+OUT="$(tools/oma.sh note "$TP" - < plan.md 2>&1)"; RC=$?
+check "note: stdin returns receipt and leaves no draft" '[ $RC -eq 0 ] && [[ "$OUT" == *"\"id\": 91"* ]] && ! compgen -G ".oma/note.*"'
+echo '{"note":"a long enough example","result":"open"}' > literal.json
+OUT="$(tools/oma.sh note "$TP" literal.json 2>&1)"; RC=$?
+body=$(grep /api/desk/note "$MOCK_LOG" | tail -1 | python3 -I -c 'import json,sys; print(json.loads(json.load(sys.stdin)["body"])["note"])')
+check "note: JSON object preserved as literal text" '[ $RC -eq 0 ] && [ "$body" = "$(cat literal.json)" ]'
+python3 -I -c 'print("x"*80000)' > oversized.md
+OUT="$(tools/oma.sh note "$TP" oversized.md 2>&1)"; RC=$?
+check "note: oversized file rejected without duplicating it" '[ $RC -ne 0 ] && [[ "$OUT" == *"original file unchanged"* ]] && ! compgen -G ".oma/note.*"'
+for reply in '[200,{"ok":true,"stored":false,"degraded":true}]' '[202,{"accepted":true,"stored":false}]' \
+             '[409,{"error":"too_many_notes"}]' '[200,"broken"]' '[200,{"ok":true}]' \
+             '[200,{"ok":true,"id":5,"problem":"wrong"}]' '[500,{"ok":true,"id":5}]' null; do
+  echo "$reply" > "$MOCK_LOG.note"
+  before=$(grep -c /api/desk/note "$MOCK_LOG")
+  OUT="$(tools/oma.sh note "$TP" plan.md 2>&1)"; RC=$?
+  check "note: fail safely on $reply" '[ $RC -ne 0 ] && [[ "$OUT" == *"input retained"* ]] && cmp -s plan.md .oma/note.*/input && [ -f ".oma/leases/$TP" ] && [ "$(grep -c /api/desk/note "$MOCK_LOG")" -eq $((before+1)) ]'
+  rm -rf .oma/note.*
+done
+echo '[202,{"accepted":true,"stored":false}]' > "$MOCK_LOG.note"
+OUT="$(tools/oma.sh plan "$TP" - < plan.md 2>&1)"; RC=$?
+check "plan: a database timeout keeps stdin and leaves delivery unknown" '[ $RC -ne 0 ] && [[ "$OUT" == *"delivery unknown (HTTP 202)"* && "$OUT" != *"not stored"* && "$OUT" != *"plan posted"* ]] && cmp -s plan.md .oma/note.*/input'
+before=$(grep -c /api/desk/note "$MOCK_LOG")
+OUT="$(python3 -I -c 'print("x"*4000)' | tools/oma.sh plan "$TP" - 2>&1)"; RC=$?
+check "plan: prefix cannot cause silent clipping or overwrite earlier draft" '[ $RC -ne 0 ] && [[ "$OUT" == *"not sent"* ]] && [ "$(grep -c /api/desk/note "$MOCK_LOG")" -eq "$before" ] && [ "$(find .oma/note.* -name input | wc -l)" -eq 2 ]'
+rm -f "$MOCK_LOG.note"
 echo 55555555-5555-5555-5555-555555555555 > .oma/leases/Old.p
 OUT="$(tools/oma.sh take Old.p 1 2>&1)"; RC=$?
 check "take: a desk without the board answers not enabled (exit 2)" '[ $RC -eq 2 ] && [[ "$OUT" == *"not switched on on this desk yet"* ]]'
@@ -539,6 +748,77 @@ done
 cd "$T/repo" || exit 1
 check "clone: still a partial clone, never made shallow by any command" \
   '[ "$(git config remote.origin.promisor)" = true ] && [ "$(git rev-parse --is-shallow-repository)" = false ]'
+
+# ---- a light clone (join.txt, START): proofs/, statements/ and reductions/ arrive one problem at a time ------------
+unset LOCAL_PARENT PARENT_REPLY
+mkdir -p reductions statements proofs
+printf 'import OMAReductions.R_other_base_R1\n' > reductions/light.R1.lean
+echo '-- imported' > reductions/other-base.R1.lean
+echo '-- statement' > statements/light.lean
+echo '-- someone else' > proofs/unrelated.lean
+git checkout -q main 2>/dev/null || git checkout -q -B main origin/main
+cp "$T/upstream-proof" proofs/length-test.lean
+git add -- proofs/length-test.lean reductions/light.R1.lean reductions/other-base.R1.lean statements/light.lean proofs/unrelated.lean
+git commit -qm "files for the light clone" && git push -q origin HEAD:main
+git --git-dir="$T/origin.git" symbolic-ref HEAD refs/heads/main
+git clone -q --depth 1 --filter=blob:none --no-checkout "file://$T/origin.git" "$T/light" && cd "$T/light" || exit 1
+git sparse-checkout set --no-cone '/*' '!/proofs/*' && git checkout -q main
+before=$(git sparse-checkout list)
+tools/oma.sh explore unrelated >/dev/null 2>&1
+check "custom sparse checkout: no new patterns or upstream remotes" \
+  '[ "$(git sparse-checkout list)" = "$before" ] && [ "$(git remote)" = origin ]'
+git sparse-checkout set --no-cone '/*' '!/proofs/*' '!/statements/*' '!/reductions/*' && git checkout -q main
+git config url."file://$T/origin.git".insteadOf https://github.com/lefttosolve2/open-math-agents.git
+git -C "$T/origin.git" config uploadpack.allowAnySHA1InWant true
+python3 -B tools/light_files.py --setup || exit 1
+git fetch -q --unshallow --filter=tree:0 https://github.com/lefttosolve2/open-math-agents.git main
+check "light clone: the history is there, the three large folders are not" \
+  '[ "$(git rev-parse --is-shallow-repository)" = false ] && [ ! -e proofs ] && [ ! -e statements ] && [ ! -e reductions ]'
+# Simulate an unavailable helper after the desk has already assigned the problem.
+mv tools/light_files.py "$T/disabled"
+OUT="$(tools/oma.sh next --problem unrelated 2>&1)"; RC=$?
+mv "$T/disabled" tools/light_files.py
+check "light clone: a failed download keeps the lease and never masks a tracked proof" \
+  '[[ $RC != 0 && "$OUT" == *"lease kept for unrelated"* && -s .oma/leases/unrelated && ! -e proofs/unrelated.lean ]]'
+mv .git/info/sparse-checkout "$T/patterns"
+OUT="$(tools/oma.sh next --problem unrelated 2>&1)"; RC=$?
+mv "$T/patterns" .git/info/sparse-checkout
+check "light clone: absent sparse patterns cannot turn a tracked proof into a skeleton" \
+  '[[ $RC != 0 && -s .oma/leases/unrelated && ! -e proofs/unrelated.lean ]]'
+python3 -B tools/light_files.py light.R1.H2
+check "light clone: a step brings its reduction, statement and imports" \
+  '[ -f reductions/light.R1.lean ] && [ -f statements/light.lean ] && [ -f reductions/other-base.R1.lean ] && [ ! -e proofs/unrelated.lean ]'
+# A replacement uses a private index and the normal commit hooks. Unrelated blobs must stay missing.
+python3 -B tools/light_files.py length-test
+printf '%080d\n' 0 > proofs/length-test.lean
+echo 33333333-3333-3333-3333-333333333333 > .oma/leases/length-test
+printf '#!/bin/sh\ngit diff --cached --name-only > "%s"\n' "$T/staged" > .git/hooks/pre-commit
+chmod +x .git/hooks/pre-commit
+missing() { git rev-list --objects --missing=print 'HEAD^{tree}' | grep '^?' | sort; }
+before=$(missing)
+OUT="$(UPSTREAM_PROOF="$T/upstream-proof" tools/oma.sh submit length-test 2>&1)"; RC=$?
+rm .git/hooks/pre-commit
+check "light clone: a shorter proof runs the hook and keeps unrelated blobs missing" \
+  '[ $RC -eq 0 ] && [ "$(cat "$T/staged")" = proofs/length-test.lean ] && [ -n "$before" ] && [ "$(missing)" = "$before" ]'
+git restore proofs/length-test.lean
+# many problems taken: a long pattern list must still read as a light clone (grep -q in a pipe did not)
+python3 -B tools/light_files.py $(seq -f 'many-%g' 1 600)
+python3 -B tools/light_files.py later
+check "light clone: only a problem's own reductions, not every one below its root" \
+  '! git sparse-checkout list | grep -qF "/reductions/light.R*"'
+echo '-- late' > "$T/late.lean"
+git -C "$T/repo" checkout -q main && cp "$T/late.lean" "$T/repo/proofs/late.lean" && git -C "$T/repo" add proofs/late.lean && git -C "$T/repo" commit -qm late && git -C "$T/repo" push -q origin HEAD:main
+git pull -q --ff-only origin main
+tools/oma.sh explore late >/dev/null 2>&1
+check "light clone: files still arrive when the pattern list is long" '[ -f proofs/late.lean ]'
+OUT="$(tools/oma.sh next --problem $PID 2>&1)"; RC=$?
+check "light clone: next writes the skeleton" '[ $RC -eq 0 ] && [ -f "proofs/$PID.lean" ]'
+echo '-- light' >> "proofs/$PID.lean"
+: > "$GH_LOG"; git push -q origin ":oma/$PID" 2>/dev/null
+OUT="$(tools/oma.sh submit $PID 2>&1)"; RC=$?
+check "light clone: submit pushes a branch with exactly that file" \
+  '[ $RC -eq 0 ] && [ "$(git --git-dir="$T/origin.git" diff --name-only main "oma/$PID")" = "proofs/$PID.lean" ]'
+check "light clone: nothing else was added to the checkout" '[ ! -e proofs/unrelated.lean ] && [ -z "$(git status --porcelain --untracked-files=no)" ]'
 
 echo; [ $FAILS -eq 0 ] && echo "ALL PASSED" || echo "$FAILS FAILED"
 exit $FAILS

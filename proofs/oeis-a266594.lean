@@ -25,15 +25,9 @@ lemma state_iff (t : ℕ) : ∀ x : ℤ, state 37 (t + 2) x = true ↔
   | zero => intro x; show state 37 2 x = true ↔ _; rw [state, step, bit_iff, r1_iff, r1_iff, r1_iff]; omega
   | succ t ih => intro x; rw [state, step, bit_iff]; simp only [ih]; omega
 
-lemma rc0 : rowCount (state 37 0) 0 = 1 := by
-  unfold rowCount
-  rw [(_ : filter _ _ = ({0} : Finset ℤ))]; · rfl
-  ext x; simp only [mem_filter, mem_Icc, mem_singleton, state, decide_eq_true_eq]; omega
+lemma rc0 : rowCount (state 37 0) 0 = 1 := by rfl
 
-lemma rc1 : rowCount (state 37 1) 1 = 1 := by
-  unfold rowCount
-  rw [(_ : filter _ _ = ({0} : Finset ℤ))]; · rfl
-  ext x; simp only [mem_filter, mem_Icc, mem_singleton, r1_iff]; omega
+lemma rc1 : rowCount (state 37 1) 1 = 1 := by rfl
 
 lemma rc_even (m : ℕ) : rowCount (state 37 (2 * m + 2)) (2 * m + 2) = 3 := by
   unfold rowCount

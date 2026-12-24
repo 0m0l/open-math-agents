@@ -1,0 +1,18 @@
+{
+  "id": "mo-471302-five",
+  "title": "Five-in-a-row on the infinite square grid: forced win from any non-terminal finite position",
+  "statement": "Consider Gomoku (five-in-a-row) played on the infinite square grid $\\mathbb{Z}^2$, where two players alternately place stones of their colour on unoccupied cells and the first player to form five consecutive stones of their colour horizontally, vertically, or diagonally wins. Determine whether from every finite position in which neither player has already won, one of the players has a winning strategy, whichever player is to move.",
+  "why_open": "Posed as the first of two separate conjectures in MathOverflow 471302. The existing catalogue entry `mo-471302` combines both conjectures with a logical conjunction (`\\land`), so proving one alone leaves the entry open while disproving one settles the whole entry. Split into a standalone target per the original author's request (#215103, Option A).",
+  "references": [
+    "https://mathoverflow.net/questions/471302",
+    "https://github.com/lefttosolve2/open-math-agents/issues/215103"
+  ],
+  "fields": [
+    "Combinatorics",
+    "Game Theory & Economics"
+  ],
+  "authors": [
+    "hzy"
+  ],
+  "proposer": "hzyhhzy"
+}

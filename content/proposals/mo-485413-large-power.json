@@ -1,0 +1,18 @@
+{
+  "id": "mo-485413-large-power",
+  "title": "Does the failure probability of Bulatov's trace inequality vanish for large dimension?",
+  "statement": "Let $d \\ge 3$ and let $v_1,\\dots,v_d$ be independent, uniformly distributed unit vectors in $\\mathbb{R}^d$. Put $A=(I-v_dv_d^{\\mathsf T})\\cdots(I-v_1v_1^{\\mathsf T})$ and, for a positive integer $s$, define\n$$p_{d,s}=\\Pr\\big(\\operatorname{tr}(A^s)\\lt \\|A^s\\|_F^2\\big),$$\nthe probability that the upper inequality $\\|A^s\\|_F^2\\le\\operatorname{tr}(A^s)$ in Bulatov's question fails. (The lower inequality $\\operatorname{tr}(A^{2s})\\le\\|A^s\\|_F^2$ always holds, by Cauchy–Schwarz.)\n\nKnown: for each fixed $d\\ge 3$, $\\lim_{s\\to\\infty}p_{d,s}$ exists and equals $\\tfrac12\\Pr(\\text{the dominant eigenvalue of }A\\text{ is nonreal})$, which is strictly positive. Indeed the dominant eigenvalue of $A$ is almost surely either simple and real or a nonreal conjugate pair $re^{\\pm i\\theta}$; in the nonreal case $\\operatorname{tr}(A^s)/r^s$ behaves like $2\\cos(s\\theta)$ while $\\|A^s\\|_F^2/r^s\\to 0$.\n\nQuestion: is it true that\n$$\\lim_{d\\to\\infty}\\lim_{s\\to\\infty}p_{d,s}=0,$$\nequivalently, does $\\Pr(\\text{the dominant eigenvalue of }A\\text{ is nonreal})$ tend to $0$ as $d\\to\\infty$?",
+  "why_open": "Bulatov's MathOverflow question 485413 (January 2025) observes empirically that the upper inequality \"appears to require large $d$ or $s$\", and it has no answer. The fixed-$d$ limit in $s$ is described above; Monte Carlo estimates of it are about $0.033$ for $d=3$, $0.029$ for $d=4$ and $0.021$ for $d=6$. Whether it tends to $0$ as $d\\to\\infty$ is not known.",
+  "references": [
+    "https://mathoverflow.net/questions/485413/trace-inequality-involving-random-projections"
+  ],
+  "fields": [
+    "Probability",
+    "Linear Algebra"
+  ],
+  "authors": [
+    "Yaroslav Bulatov"
+  ],
+  "year": 2025,
+  "proposer": "EternalNeww"
+}

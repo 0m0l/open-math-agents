@@ -1,5 +1,16 @@
 import OMAReductions.R_Erdos101_erdos_101_R1_H1_R1
 import Mathlib
+open Algebra.FormallyEtale renaming of_isSeparable → 𝔉,of_isLocalization → 𝔊,comp → 𝔍
+open Finset renaming mem_filter → 𝒜,mem_image → 𝒞,mem_product → 𝒢,card_le_card → 𝒩,filter_subset → 𝒪,card_image_of_injOn → 𝒰,sum_le_sum → 𝒱,mem_image_of_mem → 𝒲,coe_subset → 𝒳,mem_range → 𝒶,card_biUnion_le → 𝒸,mem_biUnion → 𝒹,exists_subset_card_eq → 𝒾,sum_card_bipartiteAbove_eq_sum_card_bipartiteBelow → 𝓀,mem_union_left → 𝓂,sum_congr → 𝓃,mem_powersetCard → 𝓅,mem_union_right → 𝓇,card_union_le → 𝓉,range → 𝓋,mem_univ → 𝓒,card_product → 𝓔,mem_attach → 𝓘,card_range → 𝓙,mem_insert_of_mem → 𝓠,univ → 𝓣,mul_sum → 𝓦,card_image_le → 𝓧,card_attach → 𝓩,mem_inter → 𝓫,card_image_of_injective → 𝓭,card_pos → 𝓯,ssubset_iff_subset_ne → 𝓰,card_le_card_of_injOn → 𝓱,filter_eq_empty_iff → 𝓴,inter_subset_left → 𝓷,sum_add_distrib → 𝓺,mem_insert_self → 𝓻,prod_eq_zero → 𝓾,offDiag_card → 𝓿,card_lt_card → 𝔀,card_eq_zero → 𝔁,sum_filter → 𝔈,union_subset → 𝕐,sup_mono → 𝕒,sum_subset → 𝕓,sum_mul_sq_le_sq_mul_sq → 𝕔,sum_insert → 𝕕,sum_apply → 𝕖,sdiff_nonempty_of_card_lt_card → 𝕗,prod_ne_zero_iff → 𝕘,one_lt_card → 𝕙,not_subset → 𝕚,not_nonempty_iff_eq_empty → 𝕛,min'_mem → 𝕜,min'_le → 𝕝,mem_singleton → 𝕞,mem_sdiff → 𝕟,mem_offDiag → 𝕠,le_sup → 𝕡,inter_eq_right → 𝕢,induction_on → 𝕣,image_subset_image → 𝕤,image_inter_of_injOn → 𝕥,image_image → 𝕦,filter_subset_filter → 𝕧,exists_mem_ne → 𝕨,diag_eq_filter → 𝕩,card_univ → 𝕪,card_powersetCard → 𝕫,card_le_three → 𝕬,card_le_mul_card_image → 𝕭,card_insert_le → 𝕮,card_filter_le → 𝕯,card_filter_add_card_filter_not → 𝕰,card_eq_sum_card_image → 𝕱,card → 𝕲
+open Fintype renaming card → 𝓹,card_fin → 𝔇,card_sigma → 𝔴,card_prod → 𝔵,card_fun → 𝔶,card_coe → 𝔷,card_bool → 𝔸
+open Function renaming Injective → 𝒽,Surjective → 𝓽,extend → 𝔲,comp_def → 𝔳
+open Matrix renaming mulVec_smul → 𝒵,mulVec_mulVec → 𝓑,mulVec → 𝓛,map_mul → 𝓳,dotProduct_mulVec → 𝓶,one_mulVec → 𝔄,mulVec_add → 𝔅,map_one → 𝔎,zero_vecMul → 𝕂,vecMul_vecMul → 𝕃,vecMul_one → 𝕄,smul_vecMul → 𝕆,mul_assoc → 𝕊,mul_apply → 𝕌,map_apply → 𝕍,cons_val_zero → 𝕎,cons_val_one → 𝕏
+open Multiset renaming mem_toFinset → 𝓁,toFinset_card_le → 𝓊,prod_eq_zero_iff → 𝓲,prod_hom → 𝔬,prod_cons → 𝔭,mem_map → 𝔮,induction_on → 𝔯,dvd_prod → 𝔰,card_cons → 𝔱
+open MvPolynomial renaming eval → 𝒿,aeval → 𝓌,ringHom_ext → 𝓬,mkDerivation_X → 𝔔,mkDerivation → 𝔖,map_surjective → 𝔗,map_X → 𝔘,map_C → 𝔙,le_totalDegree → 𝔚,ext → 𝔛,eval_monomial → 𝔜
+open Nat renaming mul_le_mul_left → 𝒥,mul_le_mul_right → 𝒦,add_le_add → 𝓆,div_le_div_right → 𝓍,lt_succ_of_le → 𝓏,add_le_add_right → 𝓓,pow_le_pow_left → 𝓖,add_le_add_left → 𝓗,le_of_mul_le_mul_right → 𝓚,eq_zero_of_le_zero → 𝓢,mod_add_div → 𝓥,mul_comm → 𝓮,mul_le_mul → 𝓸,cast_nonneg → 𝔑,mul_assoc → 𝔒,mul_add → 𝔓,mod_lt → 𝔞
+open Polynomial renaming aeval → 𝒯,C → 𝒷,natDegree_sum_le_of_forall_le → 𝓈,mem_roots → 𝓎,card_roots' → 𝓜,X → 𝓨,natDegree_mul_le → 𝓪,natDegree_prod_le → 𝔟,natDegree_pow_le → 𝔡,natDegree_map_le → 𝔢,natDegree_derivative_le → 𝔣,natDegree_add_le → 𝔤,natDegree_C → 𝔥,eval_map_apply → 𝔦,evalRingHom → 𝔧,eq_zero_of_infinite_isRoot → 𝔨,eq_C_of_natDegree_eq_zero → 𝔩,aeval_algHom_apply → 𝔪,aeval_C → 𝔫
+open Set renaming range → 𝒬,InjOn → 𝒴,mem_range_self → 𝒻,mem_singleton_iff → 𝓐,encard_pair → 𝓵,singleton_subset_iff → 𝓼,pair_eq_singleton → 𝔂,encard_singleton → 𝔃,finite_range → 𝔏,Icc_infinite → 𝔐
+
 
 /-! Curve capture for external centers of four-point secants.
 
@@ -18,7 +29,7 @@ open scoped Classical
 
 abbrev Pos := ℕ × ℕ
 
-def grid (n : ℕ) : Finset Pos := Finset.range n ×ˢ Finset.range n
+def grid (n : ℕ) : Finset Pos := 𝓋            n ×ˢ 𝓋            n
 def block (k : ℕ) (p : Pos) : Pos := (p.1/k,p.2/k)
 def fiber (G : Finset Pos) (k : ℕ) (c : Pos) := G.filter (fun p => block k p = c)
 def occupied (G : Finset Pos) (k : ℕ) := G.image (block k)
@@ -27,9 +38,9 @@ def good (G : Finset Pos) (k r : ℕ) := (occupied G k).filter (fun c => r ≤ (
 lemma fiber_card_le (G : Finset Pos) {k : ℕ} (hk : 0 < k) (c : Pos) :
     (fiber G k c).card ≤ k^2 := by
   let rem : Pos → Pos := fun p => (p.1%k,p.2%k)
-  have hinj : Set.InjOn rem (fiber G k c : Finset Pos) := by
+  have hinj : 𝒴         rem (fiber G k c : Finset Pos) := by
     intro p hp q hq he
-    have h := (Finset.mem_filter.mp hp).2.trans (Finset.mem_filter.mp hq).2.symm
+    have h := (𝒜.mp                 hp).2.trans (𝒜.mp                 hq).2.symm
     have hx := congrArg Prod.fst h
     have hy := congrArg Prod.snd h
     change p.1/k = q.1/k at hx
@@ -39,24 +50,24 @@ lemma fiber_card_le (G : Finset Pos) {k : ℕ} (hk : 0 < k) (c : Pos) :
     change p.1%k = q.1%k at h₁
     change p.2%k = q.2%k at h₂
     apply Prod.ext
-    · rw [← Nat.mod_add_div p.1 k,h₁,hx,Nat.mod_add_div]
-    · rw [← Nat.mod_add_div p.2 k,h₂,hy,Nat.mod_add_div]
+    · rw [← 𝓥               p.1 k,h₁,hx,𝓥              ]
+    · rw [← 𝓥               p.2 k,h₂,hy,𝓥              ]
   have hsub : (fiber G k c).image rem ⊆ grid k := by
     intro p hp
-    obtain ⟨q,_,rfl⟩ := Finset.mem_image.mp hp
-    exact Finset.mem_product.mpr ⟨Finset.mem_range.mpr (Nat.mod_lt _ hk),
-      Finset.mem_range.mpr (Nat.mod_lt _ hk)⟩
-  rw [← Finset.card_image_of_injOn hinj]
-  simpa [grid,pow_two] using Finset.card_le_card hsub
+    obtain ⟨q,_,rfl⟩ := 𝒞.mp                hp
+    exact 𝒢.mpr                  ⟨𝒶.mpr                (𝔞          _ hk),
+      𝒶.mpr                (𝔞          _ hk)⟩
+  rw [← 𝒰                          hinj]
+  simpa [grid,pow_two] using 𝒩                   hsub
 
 lemma occupied_subset {G : Finset Pos} {n : ℕ} (h : G ⊆ grid n) (k : ℕ) :
     occupied G k ⊆ grid (n/k+1) := by
   intro p hp
-  obtain ⟨x,hx,rfl⟩ := Finset.mem_image.mp hp
-  obtain ⟨ha,hb⟩ := Finset.mem_product.mp (h hx)
-  exact Finset.mem_product.mpr
-    ⟨Finset.mem_range.mpr (Nat.lt_succ_of_le (Nat.div_le_div_right (Finset.mem_range.mp ha).le)),
-     Finset.mem_range.mpr (Nat.lt_succ_of_le (Nat.div_le_div_right (Finset.mem_range.mp hb).le))⟩
+  obtain ⟨x,hx,rfl⟩ := 𝒞.mp                hp
+  obtain ⟨ha,hb⟩ := 𝒢.mp                  (h hx)
+  exact 𝒢.mpr                 
+    ⟨𝒶.mpr                (𝓏                 (𝓍                    (𝒶.mp                ha).le)),
+     𝒶.mpr                (𝓏                 (𝓍                    (𝒶.mp                hb).le))⟩
 
 lemma graph_count {G : Finset Pos} {k r : ℕ} (hk : 0 < k) :
     G.card ≤ (occupied G k).card*r + (good G k r).card*k^2 := by
@@ -66,25 +77,25 @@ lemma graph_count {G : Finset Pos} {k r : ℕ} (hk : 0 < k) :
     · exact (fiber_card_le G hk c).trans (by omega)
     · omega
   calc
-    G.card = ∑ c ∈ occupied G k, (fiber G k c).card := Finset.card_eq_sum_card_image .. 
+    G.card = ∑ c ∈ occupied G k, (fiber G k c).card := 𝕱                             .. 
     _ ≤ ∑ c ∈ occupied G k, (r + (if r ≤ (fiber G k c).card then k^2 else 0)) :=
-      Finset.sum_le_sum (fun c _ => hfib c)
+      𝒱                 (fun c _ => hfib c)
     _ = (occupied G k).card*r + (good G k r).card*k^2 := by
-      simp [Finset.sum_add_distrib,← Finset.sum_filter,good]
+      simp [𝓺                     ,← 𝔈                ,good]
 
 lemma good_per_graph {G : Finset Pos} {n t k r b : ℕ} (hk : 0 < k) (hn : k ≤ n)
     (large : 4*t*r*b ≤ k) (occ : (occupied G k).card ≤ b*(n/k+1)) (hrich : n ≤ t*G.card) :
     n ≤ 2*t*k^2*(good G k r).card := by
   have hd : 1 ≤ n/k := (Nat.le_div_iff_mul_le hk).mpr (by simpa using hn)
   have hm : 2*(t*((occupied G k).card*r)) ≤ n := calc
-    _ ≤ 2*(t*((b*(n/k+1))*r)) := Nat.mul_le_mul_left _ (Nat.mul_le_mul_left _ (Nat.mul_le_mul_right _ occ))
+    _ ≤ 2*(t*((b*(n/k+1))*r)) := 𝒥                   _ (𝒥                   _ (𝒦                    _ occ))
     _ = (2*t*r*b)*(n/k+1) := by ring
-    _ ≤ (2*t*r*b)*(n/k+n/k) := Nat.mul_le_mul_left _ (Nat.add_le_add_left hd _)
+    _ ≤ (2*t*r*b)*(n/k+n/k) := 𝒥                   _ (𝓗                   hd _)
     _ = (4*t*r*b)*(n/k) := by ring
-    _ ≤ k*(n/k) := Nat.mul_le_mul_right _ large
-    _ = (n/k)*k := Nat.mul_comm ..
+    _ ≤ k*(n/k) := 𝒦                    _ large
+    _ = (n/k)*k := 𝓮            ..
     _ ≤ n := Nat.div_mul_le_self n k
-  have bound := Nat.mul_le_mul_left t (graph_count (G := G) (r := r) hk)
+  have bound := 𝒥                   t (graph_count (G := G) (r := r) hk)
   nlinarith only [hrich,bound,hm]
 
 lemma good_per_cell {ι : Type*} (A : Finset ι) (graphs : ι → Finset Pos) {n k r M : ℕ}
@@ -97,21 +108,21 @@ lemma good_per_cell {ι : Type*} (A : Finset ι) (graphs : ι → Finset Pos) {n
   have hsub : A.filter (fun i => c ∈ good (graphs i) k r) ⊆
       samples.biUnion (fun T => A.filter (fun i => T ⊆ graphs i)) := by
     intro i hi
-    obtain ⟨hiA,hgood⟩ := Finset.mem_filter.mp hi
-    obtain ⟨T,hT,hsize⟩ := Finset.exists_subset_card_eq (Finset.mem_filter.mp hgood).2
-    have hTP : T ⊆ P := hT.trans (Finset.filter_subset_filter _ (hg i hiA))
-    exact Finset.mem_biUnion.mpr ⟨T,Finset.mem_powersetCard.mpr ⟨hTP,hsize⟩,
-      Finset.mem_filter.mpr ⟨hiA,hT.trans (Finset.filter_subset ..)⟩⟩
+    obtain ⟨hiA,hgood⟩ := 𝒜.mp                 hi
+    obtain ⟨T,hT,hsize⟩ := 𝒾                            (𝒜.mp                 hgood).2
+    have hTP : T ⊆ P := hT.trans (𝕧                           _ (hg i hiA))
+    exact 𝒹.mpr                  ⟨T,𝓅.mpr                       ⟨hTP,hsize⟩,
+      𝒜.mpr                 ⟨hiA,hT.trans (𝒪                    ..)⟩⟩
   have hnum : samples.card ≤ k^(2*r) := calc
-    samples.card = P.card.choose r := Finset.card_powersetCard ..
+    samples.card = P.card.choose r := 𝕫                        ..
     _ ≤ P.card^r := Nat.choose_le_pow ..
-    _ ≤ (k^2)^r := Nat.pow_le_pow_left (fiber_card_le _ hk _) r
+    _ ≤ (k^2)^r := 𝓖                   (fiber_card_le _ hk _) r
     _ = _ := (pow_mul ..).symm
   calc
-    _ ≤ _ := (Finset.card_le_card hsub).trans Finset.card_biUnion_le
-    _ ≤ ∑ _T ∈ samples, M := Finset.sum_le_sum (fun T hT => hm T (Finset.mem_powersetCard.mp hT).2)
+    _ ≤ _ := (𝒩                   hsub).trans 𝒸                     
+    _ ≤ ∑ _T ∈ samples, M := 𝒱                 (fun T hT => hm T (𝓅.mp                       hT).2)
     _ = samples.card*M := by simp
-    _ ≤ _ := Nat.mul_le_mul_right M hnum
+    _ ≤ _ := 𝒦                    M hnum
 
 /-- A rich family of bounded block occupancy has linear size when prescribed
 r-point sets lie on at most M family members. -/
@@ -124,33 +135,33 @@ theorem rich_components (A : Finset ι) (graphs : ι → Finset Pos) {n t k r b 
   let cells := grid (n/k+1)
   have hn' : 0 < n := by omega
   have cellsub {i : ι} (hi : i ∈ A) : good (graphs i) k r ⊆ cells :=
-    (Finset.filter_subset ..).trans (occupied_subset (hg i hi) k)
+    (𝒪                    ..).trans (occupied_subset (hg i hi) k)
   have decomp {i : ι} (hi : i ∈ A) :
       cells.filter (fun c => c ∈ good (graphs i) k r) = good (graphs i) k r := by
     ext c
-    exact Finset.mem_filter.trans (and_iff_right_of_imp (fun h => cellsub hi h))
+    exact 𝒜.trans                 (and_iff_right_of_imp (fun h => cellsub hi h))
   have hsum : ∑ i ∈ A, (good (graphs i) k r).card ≤ cells.card*(k^(2*r)*M) := calc
     _ = ∑ i ∈ A, (cells.filter (fun c => c ∈ good (graphs i) k r)).card :=
-      Finset.sum_congr rfl (fun i hi => by rw [decomp hi])
+      𝓃                rfl (fun i hi => by rw [decomp hi])
     _ = ∑ c ∈ cells, (A.filter (fun i => c ∈ good (graphs i) k r)).card :=
-      Finset.sum_card_bipartiteAbove_eq_sum_card_bipartiteBelow ..
-    _ ≤ ∑ _c ∈ cells, k^(2*r)*M := Finset.sum_le_sum (fun c _ => good_per_cell A graphs hk hg hm c)
+      𝓀                                                         ..
+    _ ≤ ∑ _c ∈ cells, k^(2*r)*M := 𝒱                 (fun c _ => good_per_cell A graphs hk hg hm c)
     _ = _ := by simp
   have bound : cells.card ≤ 4*n^2 := by
     have hd := Nat.div_le_self n k
     calc
       cells.card = (n/k+1)^2 := by simp [cells,grid,pow_two]
-      _ ≤ (2*n)^2 := Nat.pow_le_pow_left (by omega) 2
+      _ ≤ (2*n)^2 := 𝓖                   (by omega) 2
       _ = _ := by ring
   have htotal : A.card*n ≤ (8*t*k^(2+2*r)*M*n)*n := calc
     _ = ∑ _i ∈ A, n := by simp
     _ ≤ ∑ i ∈ A, (2*t*k^2)*(good (graphs i) k r).card :=
-      Finset.sum_le_sum (fun i hi => good_per_graph hk hn large (hc i hi) (hr i hi))
-    _ = (2*t*k^2)*∑ i ∈ A, (good (graphs i) k r).card := (Finset.mul_sum ..).symm
-    _ ≤ (2*t*k^2)*(cells.card*(k^(2*r)*M)) := Nat.mul_le_mul_left _ hsum
-    _ ≤ (2*t*k^2)*((4*n^2)*(k^(2*r)*M)) := Nat.mul_le_mul_left _ (Nat.mul_le_mul_right _ bound)
+      𝒱                 (fun i hi => good_per_graph hk hn large (hc i hi) (hr i hi))
+    _ = (2*t*k^2)*∑ i ∈ A, (good (graphs i) k r).card := (𝓦              ..).symm
+    _ ≤ (2*t*k^2)*(cells.card*(k^(2*r)*M)) := 𝒥                   _ hsum
+    _ ≤ (2*t*k^2)*((4*n^2)*(k^(2*r)*M)) := 𝒥                   _ (𝒦                    _ bound)
     _ = _ := by rw [pow_add]; ring
-  exact Nat.le_of_mul_le_mul_right htotal hn'
+  exact 𝓚                          htotal hn'
 
 end Erdos101OrderedGrid
 
@@ -162,36 +173,36 @@ def rank (X : Finset ℝ) (x : ℝ) := (X.filter (· < x)).card
 def ranks (X : Finset ℝ) (p : ℝ × ℝ) : Pos := (rank X p.1,rank X p.2)
 lemma rank_mono (X : Finset ℝ) : Monotone (rank X) := by
   intro x y h
-  apply Finset.card_le_card
+  apply 𝒩                  
   intro z hz
-  exact Finset.mem_filter.mpr ⟨(Finset.mem_filter.mp hz).1,(Finset.mem_filter.mp hz).2.trans_le h⟩
+  exact 𝒜.mpr                 ⟨(𝒜.mp                 hz).1,(𝒜.mp                 hz).2.trans_le h⟩
 
 lemma rank_strict (X : Finset ℝ) {x y : ℝ} (hx : x ∈ X) (h : x < y) : rank X x < rank X y := by
-  apply Finset.card_lt_card
-  refine Finset.ssubset_iff_subset_ne.mpr ⟨?_,?_⟩
+  apply 𝔀                  
+  refine 𝓰.mpr                            ⟨?_,?_⟩
   · intro z hz
-    exact Finset.mem_filter.mpr ⟨(Finset.mem_filter.mp hz).1,(Finset.mem_filter.mp hz).2.trans h⟩
+    exact 𝒜.mpr                 ⟨(𝒜.mp                 hz).1,(𝒜.mp                 hz).2.trans h⟩
   · intro he
-    have hm : x ∈ X.filter (· < y) := Finset.mem_filter.mpr ⟨hx,h⟩
+    have hm : x ∈ X.filter (· < y) := 𝒜.mpr                 ⟨hx,h⟩
     rw [← he] at hm
-    exact (lt_irrefl x) (Finset.mem_filter.mp hm).2
+    exact (lt_irrefl x) (𝒜.mp                 hm).2
 
 lemma rank_lt_card (X : Finset ℝ) {x : ℝ} (hx : x ∈ X) : rank X x < X.card := by
-  apply Finset.card_lt_card
-  refine Finset.ssubset_iff_subset_ne.mpr ⟨Finset.filter_subset ..,?_⟩
+  apply 𝔀                  
+  refine 𝓰.mpr                            ⟨𝒪                    ..,?_⟩
   intro he
   have hm : x ∈ X.filter (· < x) := by rw [he]; exact hx
-  exact (lt_irrefl x) (Finset.mem_filter.mp hm).2
+  exact (lt_irrefl x) (𝒜.mp                 hm).2
 
-lemma ranks_inj (X : Finset ℝ) : Set.InjOn (ranks X) (↑(X ×ˢ X) : Set (ℝ × ℝ)) := by
+lemma ranks_inj (X : Finset ℝ) : 𝒴         (ranks X) (↑(X ×ˢ X) : Set (ℝ × ℝ)) := by
   have inj {x y : ℝ} (hx : x ∈ X) (hy : y ∈ X) (he : rank X x = rank X y) : x = y := by
     rcases lt_trichotomy x y with h|h|h
     · exact False.elim ((rank_strict X hx h).ne he)
     · exact h
     · exact False.elim ((rank_strict X hy h).ne he.symm)
   intro p hp q hq h
-  obtain ⟨hx,hy⟩ := Finset.mem_product.mp hp
-  obtain ⟨hz,hw⟩ := Finset.mem_product.mp hq
+  obtain ⟨hx,hy⟩ := 𝒢.mp                  hp
+  obtain ⟨hz,hw⟩ := 𝒢.mp                  hq
   exact Prod.ext (inj hx hz (congrArg Prod.fst h)) (inj hy hw (congrArg Prod.snd h))
 def richPairs (T : Finset ℝ²) (Y : ℝ² → Finset ℝ) (n t : ℕ) :=
   (T ×ˢ T).filter (fun e => e.1 ≠ e.2 ∧ n ≤ t*(Y e.1 ∩ Y e.2).card)
@@ -212,79 +223,79 @@ lemma density_bound (T : Finset ℝ²) (X : Finset ℝ) (Y : ℝ² → Finset �
   let Z := ∑ e ∈ D, O e
   have roweq {p : ℝ²} (hp : p ∈ T) : X.filter (fun y => y ∈ Y p) = Y p := by
     ext y
-    exact Finset.mem_filter.trans (and_iff_right_of_imp (fun h => hY p hp h))
+    exact 𝒜.trans                 (and_iff_right_of_imp (fun h => hY p hp h))
   have inc : ∑ p ∈ T, (Y p).card = I := calc
-    _ = ∑ p ∈ T, (X.filter (fun y => y ∈ Y p)).card := Finset.sum_congr rfl (fun p hp => by rw [roweq hp])
-    _ = I := Finset.sum_card_bipartiteAbove_eq_sum_card_bipartiteBelow (fun p y => y ∈ Y p)
+    _ = ∑ p ∈ T, (X.filter (fun y => y ∈ Y p)).card := 𝓃                rfl (fun p hp => by rw [roweq hp])
+    _ = I := 𝓀                                                         (fun p y => y ∈ Y p)
   have rn : T.card*n ≤ s*I := calc
     _ = ∑ _p ∈ T, n := by simp
-    _ ≤ ∑ p ∈ T, s*(Y p).card := Finset.sum_le_sum rows
-    _ = _ := by rw [← Finset.mul_sum,inc]
+    _ ≤ ∑ p ∈ T, s*(Y p).card := 𝒱                 rows
+    _ = _ := by rw [← 𝓦             ,inc]
   have dense : n^2 ≤ s^2*I := calc
-    _ ≤ (s*T.card)*n := by simpa [pow_two] using Nat.mul_le_mul_right n many
-    _ = s*(T.card*n) := Nat.mul_assoc ..
-    _ ≤ s*(s*I) := Nat.mul_le_mul_left s rn
+    _ ≤ (s*T.card)*n := by simpa [pow_two] using 𝒦                    n many
+    _ = s*(T.card*n) := 𝔒             ..
+    _ ≤ s*(s*I) := 𝒥                   s rn
     _ = _ := by ring
   have squares : ∑ y ∈ X, (V y).card^2 = Z := by
     have byY (y : ℝ) : (V y).card^2 = (D.filter (fun e => y ∈ Y e.1 ∧ y ∈ Y e.2)).card := by
       have eq : (V y ×ˢ V y) = D.filter (fun e => y ∈ Y e.1 ∧ y ∈ Y e.2) := by
         ext e
-        simp only [D,V,Finset.mem_product,Finset.mem_filter]
+        simp only [D,V,𝒢                 ,𝒜                ]
         tauto
-      rw [← eq,Finset.card_product,pow_two]
+      rw [← eq,𝓔                  ,pow_two]
     have byE (e : ℝ² × ℝ²) (he : e ∈ D) :
         X.filter (fun y => y ∈ Y e.1 ∧ y ∈ Y e.2) = Y e.1 ∩ Y e.2 := by
       ext y
-      simp only [Finset.mem_filter,Finset.mem_inter]
-      exact and_iff_right_of_imp (fun h => hY e.1 (Finset.mem_product.mp he).1 h.1)
+      simp only [𝒜                ,𝓫               ]
+      exact and_iff_right_of_imp (fun h => hY e.1 (𝒢.mp                  he).1 h.1)
     calc
       _ = ∑ y ∈ X, (D.filter (fun e => y ∈ Y e.1 ∧ y ∈ Y e.2)).card :=
-        Finset.sum_congr rfl (fun y _ => byY y)
+        𝓃                rfl (fun y _ => byY y)
       _ = ∑ e ∈ D, (X.filter (fun y => y ∈ Y e.1 ∧ y ∈ Y e.2)).card :=
-        Finset.sum_card_bipartiteAbove_eq_sum_card_bipartiteBelow (fun y (e : ℝ² × ℝ²) => y ∈ Y e.1 ∧ y ∈ Y e.2)
-      _ = _ := Finset.sum_congr rfl (fun e he => congrArg Finset.card (byE e he))
+        𝓀                                                         (fun y (e : ℝ² × ℝ²) => y ∈ Y e.1 ∧ y ∈ Y e.2)
+      _ = _ := 𝓃                rfl (fun e he => congrArg 𝕲           (byE e he))
   have cs : I^2 ≤ X.card*Z := by
-    have := Finset.sum_mul_sq_le_sq_mul_sq X (fun _ => (1 : ℕ)) (fun y => (V y).card)
+    have := 𝕔                              X (fun _ => (1 : ℕ)) (fun y => (V y).card)
     simpa [squares,I] using this
   have moment : n^3*n ≤ (s^4*Z)*n := calc
     _ = (n^2)^2 := by ring
-    _ ≤ (s^2*I)^2 := Nat.pow_le_pow_left dense 2
+    _ ≤ (s^2*I)^2 := 𝓖                   dense 2
     _ = s^4*I^2 := by ring
-    _ ≤ s^4*(X.card*Z) := Nat.mul_le_mul_left _ cs
-    _ ≤ s^4*(n*Z) := Nat.mul_le_mul_left _ (Nat.mul_le_mul_right _ hX)
+    _ ≤ s^4*(X.card*Z) := 𝒥                   _ cs
+    _ ≤ s^4*(n*Z) := 𝒥                   _ (𝒦                    _ hX)
     _ = _ := by ring
   have lower : 2*n^3 ≤ t*Z := by
     change 2*n^3 ≤ (2*s^4)*Z
     rw [mul_assoc]
-    exact Nat.mul_le_mul_left _ (Nat.le_of_mul_le_mul_right moment hn)
+    exact 𝒥                   _ (𝓚                          moment hn)
   have heach (e : ℝ² × ℝ²) (he : e ∈ D) :
       t*O e ≤ n + (if e.1 = e.2 then t*n else 0) + (if e ∈ A then t*n else 0) := by
-    have bound : t*O e ≤ t*n := Nat.mul_le_mul_left _ ((Finset.card_le_card
-      ((Finset.inter_subset_left).trans (hY e.1 (Finset.mem_product.mp he).1))).trans hX)
+    have bound : t*O e ≤ t*n := 𝒥                   _ ((𝒩                  
+      ((𝓷                       ).trans (hY e.1 (𝒢.mp                  he).1))).trans hX)
     by_cases h₁ : e.1 = e.2
     · simp [h₁]
       omega
     · by_cases h₂ : e ∈ A
       · simp [h₁,h₂]
         omega
-      · have lt : ¬ n ≤ t*O e := fun hh => h₂ (Finset.mem_filter.mpr ⟨he,h₁,hh⟩)
+      · have lt : ¬ n ≤ t*O e := fun hh => h₂ (𝒜.mpr                 ⟨he,h₁,hh⟩)
         simp [h₁,h₂]
         omega
-  have hdiag : D.filter (fun e => e.1 = e.2) = T.diag := (Finset.diag_eq_filter ..).symm
-  have hA : D ∩ A = A := Finset.inter_eq_right.mpr (Finset.filter_subset ..)
+  have hdiag : D.filter (fun e => e.1 = e.2) = T.diag := (𝕩                     ..).symm
+  have hA : D ∩ A = A := 𝕢.mpr                     (𝒪                    ..)
   have small : D.card ≤ n^2 := by
-    simpa [D,pow_two] using Nat.mul_le_mul hT hT
+    simpa [D,pow_two] using 𝓸              hT hT
   have upper : t*Z ≤ n^3 + t*n^2 + K*t*n^2 := calc
-    _ = ∑ e ∈ D, t*O e := Finset.mul_sum ..
+    _ = ∑ e ∈ D, t*O e := 𝓦              ..
     _ ≤ ∑ e ∈ D, (n + (if e.1 = e.2 then t*n else 0) + (if e ∈ A then t*n else 0)) :=
-      Finset.sum_le_sum heach
+      𝒱                 heach
     _ = D.card*n + T.card*(t*n) + A.card*(t*n) := by
-      simp [Finset.sum_add_distrib,← Finset.sum_filter,hdiag,hA]
-    _ ≤ n^2*n + n*(t*n) + (K*n)*(t*n) := Nat.add_le_add (Nat.add_le_add
-      (Nat.mul_le_mul_right _ small) (Nat.mul_le_mul_right _ hT)) (Nat.mul_le_mul_right _ few)
+      simp [𝓺                     ,← 𝔈                ,hdiag,hA]
+    _ ≤ n^2*n + n*(t*n) + (K*n)*(t*n) := 𝓆              (𝓆             
+      (𝒦                    _ small) (𝒦                    _ hT)) (𝒦                    _ few)
     _ = _ := by ring
   have finalBound : n*n^2 ≤ (t*(1+K))*n^2 := by nlinarith only [lower,upper]
-  exact Nat.le_of_mul_le_mul_right finalBound (pow_pos hn _)
+  exact 𝓚                          finalBound (pow_pos hn _)
 end Erdos101Parabola
 end
 
@@ -315,11 +326,11 @@ theorem three_pencils {V P : Type*} [AddCommGroup V] [Module k V] [AddTorsor V P
   choose x hx y hy z hz h using hQ
   let f (q : P) := if hq : q ∈ Q then ((x q hq,y q hq),z q hq) else ((a,b),c)
   have count : Q.card ≤ ((A ×ˢ B) ×ˢ C).card := by
-    apply Finset.card_le_card_of_injOn f
+    apply 𝓱                            f
     · intro q hq
       change q ∈ Q at hq
       change f q ∈ (A ×ˢ B) ×ˢ C
-      simp only [f,dif_pos hq,Finset.mem_product]
+      simp only [f,dif_pos hq,𝒢                 ]
       exact ⟨⟨hx q hq,hy q hq⟩,hz q hq⟩
     · intro q hq r hr he
       change q ∈ Q at hq
@@ -339,23 +350,23 @@ theorem three_pencils {V P : Type*} [AddCommGroup V] [Module k V] [AddTorsor V P
   simpa using count
 
 private lemma affine_substitution_degree {σ : Type*} (F : MvPolynomial σ k) (u : σ → Polynomial k)
-    (hu : ∀ i, (u i).natDegree ≤ 1) : ((eval₂Hom Polynomial.C u) F).natDegree ≤ F.totalDegree := by
-  let φ := eval₂Hom Polynomial.C u
+    (hu : ∀ i, (u i).natDegree ≤ 1) : ((eval₂Hom 𝒷            u) F).natDegree ≤ F.totalDegree := by
+  let φ := eval₂Hom 𝒷            u
   have he : φ F = ∑ v ∈ F.support, φ (monomial v (coeff v F)) := by
     simpa only [map_sum] using congrArg φ F.as_sum
   change (φ F).natDegree ≤ _
   rw [he]
-  apply Polynomial.natDegree_sum_le_of_forall_le
+  apply 𝓈                                       
   intro v hv
-  change ((eval₂Hom Polynomial.C u) (monomial v (coeff v F))).natDegree ≤ _
+  change ((eval₂Hom 𝒷            u) (monomial v (coeff v F))).natDegree ≤ _
   rw [eval₂Hom_monomial]
   calc
-    _ ≤ (Polynomial.C (coeff v F)).natDegree + (v.prod (fun i e => (u i)^e)).natDegree :=
-      Polynomial.natDegree_mul_le
-    _ = (v.prod (fun i e => (u i)^e)).natDegree := by rw [Polynomial.natDegree_C,zero_add]
-    _ ≤ ∑ i ∈ v.support, ((u i)^(v i)).natDegree := Polynomial.natDegree_prod_le ..
-    _ ≤ ∑ i ∈ v.support, v i := Finset.sum_le_sum (fun i _ =>
-      Polynomial.natDegree_pow_le.trans (by simpa using Nat.mul_le_mul_left (v i) (hu i)))
+    _ ≤ (𝒷            (coeff v F)).natDegree + (v.prod (fun i e => (u i)^e)).natDegree :=
+      𝓪                          
+    _ = (v.prod (fun i e => (u i)^e)).natDegree := by rw [𝔥                     ,zero_add]
+    _ ≤ ∑ i ∈ v.support, ((u i)^(v i)).natDegree := 𝔟                            ..
+    _ ≤ ∑ i ∈ v.support, v i := 𝒱                 (fun i _ =>
+      𝔡.trans                           (by simpa using 𝒥                   (v i) (hu i)))
     _ ≤ F.totalDegree := le_totalDegree hv
 
 /-- A line through a point outside a hypersurface has at most its degree
@@ -364,11 +375,11 @@ theorem line_section {σ : Type*} (F : MvPolynomial σ k) (p x : σ → k)
     (hp : eval p F ≠ 0) (Y : Finset (σ → k))
     (hY : ∀ y ∈ Y, y ∈ line[k,p,x] ∧ eval y F = 0) : Y.card ≤ F.totalDegree := by
   classical
-  let u (i : σ) : Polynomial k := Polynomial.C (p i)+Polynomial.C (x i-p i)*Polynomial.X
-  let g := (eval₂Hom Polynomial.C u) F
+  let u (i : σ) : Polynomial k := 𝒷            (p i)+𝒷            (x i-p i)*𝓨           
+  let g := (eval₂Hom 𝒷            u) F
   have hv (t : k) : g.eval t = eval ((AffineMap.lineMap p x) t) F := by
-    have comp : (Polynomial.evalRingHom t).comp Polynomial.C = RingHom.id k := by ext; simp
-    change (eval₂ Polynomial.C u F).eval t = _
+    have comp : (𝔧                      t).comp 𝒷            = RingHom.id k := by ext; simp
+    change (eval₂ 𝒷            u F).eval t = _
     rw [polynomial_eval_eval₂,comp,eval₂_id]
     apply congrArg (fun v : σ → k => eval v F)
     funext i
@@ -382,13 +393,13 @@ theorem line_section {σ : Type*} (F : MvPolynomial σ k) (p x : σ → k)
     intro y hy
     obtain ⟨hline,hzero⟩ := hY y hy
     obtain ⟨t,ht⟩ := mem_affineSpan_pair_iff_exists_lineMap_eq.mp hline
-    exact Finset.mem_image.mpr ⟨t,Multiset.mem_toFinset.mpr ((Polynomial.mem_roots hn).mpr
+    exact 𝒞.mpr                ⟨t,𝓁.mpr                     ((𝓎                    hn).mpr
       (by change g.eval t = 0; rw [hv,ht,hzero])),ht⟩
   have hu (i : σ) : (u i).natDegree ≤ 1 := by
-    exact (Polynomial.natDegree_add_le ..).trans (max_le (by simp)
-      (Polynomial.natDegree_mul_le.trans (by simp)))
-  exact (Finset.card_le_card hsub).trans (Finset.card_image_le.trans
-    ((Multiset.toFinset_card_le _).trans ((Polynomial.card_roots' g).trans (affine_substitution_degree F u hu))))
+    exact (𝔤                           ..).trans (max_le (by simp)
+      (𝓪.trans                           (by simp)))
+  exact (𝒩                   hsub).trans (𝓧.trans                   
+    ((𝓊                         _).trans ((𝓜                      g).trans (affine_substitution_degree F u hu))))
 
 /-- Each of three fixed source endpoints gives a line through the same
 external center p. Every possible partner q must join each target endpoint
@@ -408,22 +419,22 @@ theorem three_sample_fiber (F : MvPolynomial (Fin 2) k)
   let C := Q.attach.image (fun q => c q.val q.property)
   have ha' := line_section F p x₁ hp A (by
     intro v hv
-    obtain ⟨q,_,rfl⟩ := Finset.mem_image.mp hv
+    obtain ⟨q,_,rfl⟩ := 𝒞.mp                hv
     exact ⟨la _ q.property,ha _ q.property⟩)
   have hb' := line_section F p x₂ hp B (by
     intro v hv
-    obtain ⟨q,_,rfl⟩ := Finset.mem_image.mp hv
+    obtain ⟨q,_,rfl⟩ := 𝒞.mp                hv
     exact ⟨lb _ q.property,hb _ q.property⟩)
   have hc' := line_section F p x₃ hp C (by
     intro v hv
-    obtain ⟨q,_,rfl⟩ := Finset.mem_image.mp hv
+    obtain ⟨q,_,rfl⟩ := 𝒞.mp                hv
     exact ⟨lc _ q.property,hc _ q.property⟩)
   have hcount := three_pencils Q A B C z₁ z₂ z₃ hn (by
     intro q h
-    exact ⟨_,Finset.mem_image.mpr ⟨⟨q,h⟩,Finset.mem_attach ..,rfl⟩,
-      _,Finset.mem_image.mpr ⟨⟨q,h⟩,Finset.mem_attach ..,rfl⟩,
-      _,Finset.mem_image.mpr ⟨⟨q,h⟩,Finset.mem_attach ..,rfl⟩,qa q h,qb q h,qc q h⟩)
-  exact hcount.trans ((Nat.mul_le_mul (Nat.mul_le_mul ha' hb') hc').trans_eq (by ring))
+    exact ⟨_,𝒞.mpr                ⟨⟨q,h⟩,𝓘                 ..,rfl⟩,
+      _,𝒞.mpr                ⟨⟨q,h⟩,𝓘                 ..,rfl⟩,
+      _,𝒞.mpr                ⟨⟨q,h⟩,𝓘                 ..,rfl⟩,qa q h,qb q h,qc q h⟩)
+  exact hcount.trans ((𝓸              (𝓸              ha' hb') hc').trans_eq (by ring))
 
 
 end Erdos101SecantFibers
@@ -444,54 +455,54 @@ theorem repeated_sample (A : Finset ι) (graphs : ι → Finset Pos) {n t k r b 
     ∃ T ⊆ grid n, T.card=r ∧ A.card ≤ 8*t*k^(2+2*r)*(A.filter (fun i => T ⊆ graphs i)).card*n := by
   classical
   let m (T : Finset Pos) := (A.filter (fun i => T ⊆ graphs i)).card
-  obtain ⟨T₀,hs₀,hn₀⟩ := Finset.exists_subset_card_eq space
+  obtain ⟨T₀,hs₀,hn₀⟩ := 𝒾                            space
   obtain ⟨T,hT,hmax⟩ := ((grid n).powersetCard r).exists_max_image m
-    ⟨T₀,Finset.mem_powersetCard.mpr ⟨hs₀,hn₀⟩⟩
-  obtain ⟨hsub,hcard⟩ := Finset.mem_powersetCard.mp hT
+    ⟨T₀,𝓅.mpr                       ⟨hs₀,hn₀⟩⟩
+  obtain ⟨hsub,hcard⟩ := 𝓅.mp                       hT
   refine ⟨T,hsub,hcard,rich_components A graphs hk hn large hg hc hr ?_⟩
   intro B hB
   by_cases h : B ⊆ grid n
-  · exact hmax B (Finset.mem_powersetCard.mpr ⟨h,hB⟩)
+  · exact hmax B (𝓅.mpr                       ⟨h,hB⟩)
   · have he : A.filter (fun i => B ⊆ graphs i) = ∅ :=
-      Finset.filter_eq_empty_iff.mpr (fun i hi hs => h (hs.trans (hg i hi)))
+      𝓴.mpr                          (fun i hi hs => h (hs.trans (hg i hi)))
     simp [he]
 
 private lemma line_card (S : Finset ℝ²) (hcap : NonCollinearFor 5 (S : Set ℝ²)) (a b : ℝ²) :
     (S.filter (fun p => p ∈ line[ℝ,a,b])).card ≤ 4 := by
   by_contra! h
-  obtain ⟨U,hs,hn⟩ := Finset.exists_subset_card_eq (show 5 ≤ _ from h)
-  apply hcap (U : Set ℝ²) (Finset.coe_subset.mpr (hs.trans (Finset.filter_subset ..))) U.finite_toSet (by simpa using hn)
+  obtain ⟨U,hs,hn⟩ := 𝒾                            (show 5 ≤ _ from h)
+  apply hcap (U : Set ℝ²) (𝒳.mpr                 (hs.trans (𝒪                    ..))) U.finite_toSet (by simpa using hn)
   apply (collinear_iff_exists_forall_eq_smul_vadd _).mpr
   refine ⟨a,b -ᵥ a,?_⟩
   intro p hp
-  obtain ⟨u,hu⟩ := mem_affineSpan_pair_iff_exists_lineMap_eq.mp (Finset.mem_filter.mp (hs hp)).2
+  obtain ⟨u,hu⟩ := mem_affineSpan_pair_iff_exists_lineMap_eq.mp (𝒜.mp                 (hs hp)).2
   exact ⟨u,hu.symm⟩
 
 private lemma avoid_pairs (E : Finset ι) (S : Finset ℝ²) (left right : ι → ℝ²)
     (hs : ∀ i ∈ E, left i ∈ S ∧ right i ∈ S) (hcap : NonCollinearFor 5 (S : Set ℝ²))
-    (hl : Set.InjOn left E) (hr : Set.InjOn right E) (P : Finset (ι × ι)) (hN : 8*P.card < E.card) :
+    (hl : 𝒴         left E) (hr : 𝒴         right E) (P : Finset (ι × ι)) (hN : 8*P.card < E.card) :
     ∃ c ∈ E, ∀ z ∈ P, left c ∉ line[ℝ,left z.1,left z.2] ∧ right c ∉ line[ℝ,right z.1,right z.2] := by
   classical
   let hit (f : ι → ℝ²) (z : ι × ι) := E.filter (fun i => f i ∈ line[ℝ,f z.1,f z.2])
-  have hcount (f : ι → ℝ²) (hinj : Set.InjOn f E) (hf : ∀ i ∈ E, f i ∈ S) (z) :
+  have hcount (f : ι → ℝ²) (hinj : 𝒴         f E) (hf : ∀ i ∈ E, f i ∈ S) (z) :
       (hit f z).card ≤ 4 := by
     apply le_trans _ (line_card S hcap (f z.1) (f z.2))
-    apply Finset.card_le_card_of_injOn f
+    apply 𝓱                            f
     · intro i hi
-      exact Finset.mem_filter.mpr ⟨hf i (Finset.mem_filter.mp hi).1,(Finset.mem_filter.mp hi).2⟩
-    · exact hinj.mono (Finset.coe_subset.mpr (Finset.filter_subset ..))
+      exact 𝒜.mpr                 ⟨hf i (𝒜.mp                 hi).1,(𝒜.mp                 hi).2⟩
+    · exact hinj.mono (𝒳.mpr                 (𝒪                    ..))
   let B := P.biUnion (fun z => hit left z ∪ hit right z)
   have hB : B.card ≤ 8*P.card := calc
-    _ ≤ ∑ z ∈ P, (hit left z ∪ hit right z).card := Finset.card_biUnion_le
-    _ ≤ ∑ _z ∈ P, 8 := Finset.sum_le_sum (fun z _ => (Finset.card_union_le ..).trans
-      (Nat.add_le_add (hcount left hl (fun i hi => (hs i hi).1) z)
+    _ ≤ ∑ z ∈ P, (hit left z ∪ hit right z).card := 𝒸                     
+    _ ≤ ∑ _z ∈ P, 8 := 𝒱                 (fun z _ => (𝓉                    ..).trans
+      (𝓆              (hcount left hl (fun i hi => (hs i hi).1) z)
         (hcount right hr (fun i hi => (hs i hi).2) z)))
     _ = _ := by simp [mul_comm]
-  obtain ⟨c,hc⟩ := Finset.sdiff_nonempty_of_card_lt_card (hB.trans_lt hN)
-  obtain ⟨hcE,hout⟩ := Finset.mem_sdiff.mp hc
+  obtain ⟨c,hc⟩ := 𝕗                                     (hB.trans_lt hN)
+  obtain ⟨hcE,hout⟩ := 𝕟.mp                hc
   refine ⟨c,hcE,fun z hz => ⟨fun h => hout ?_,fun h => hout ?_⟩⟩
-  · exact Finset.mem_biUnion.mpr ⟨z,hz,Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨hcE,h⟩)⟩
-  · exact Finset.mem_biUnion.mpr ⟨z,hz,Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨hcE,h⟩)⟩
+  · exact 𝒹.mpr                  ⟨z,hz,𝓂                     _ (𝒜.mpr                 ⟨hcE,h⟩)⟩
+  · exact 𝒹.mpr                  ⟨z,hz,𝓇                      _ (𝒜.mpr                 ⟨hcE,h⟩)⟩
 
 def independentTriple (left right : ι → ℝ²) (a b c : ι) : Prop :=
   (¬ Collinear ℝ ({left a,left b,left c} : Set ℝ²)) ∧
@@ -505,7 +516,7 @@ def frame (left right : ι → ℝ²) (a b c d : ι) : Prop :=
 member of a projective frame on both sides. -/
 theorem frame_with_first (E : Finset ι) (S : Finset ℝ²) (left right : ι → ℝ²)
     (hs : ∀ i ∈ E, left i ∈ S ∧ right i ∈ S) (hcap : NonCollinearFor 5 (S : Set ℝ²))
-    (hl : Set.InjOn left E) (hr : Set.InjOn right E) (hN : 25 ≤ E.card) {a : ι} (ha : a ∈ E) :
+    (hl : 𝒴         left E) (hr : 𝒴         right E) (hN : 25 ≤ E.card) {a : ι} (ha : a ∈ E) :
     ∃ b ∈ E, ∃ c ∈ E, ∃ d ∈ E, frame left right a b c d := by
   classical
   have noncol {p q r : ℝ²} (hpq : p ≠ q) (hn : r ∉ line[ℝ,p,q]) :
@@ -515,14 +526,14 @@ theorem frame_with_first (E : Finset ι) (S : Finset ℝ²) (left right : ι →
       (h : left v ∉ line[ℝ,left i,left j] ∧ right v ∉ line[ℝ,right i,right j]) :
       independentTriple left right i j v :=
     ⟨noncol (fun e => hne (hl hi hj e)) h.1,noncol (fun e => hne (hr hi hj e)) h.2⟩
-  obtain ⟨b,hb,hba⟩ := Finset.exists_mem_ne (s := E) (show 1 < E.card by omega) a
+  obtain ⟨b,hb,hba⟩ := 𝕨                    (s := E) (show 1 < E.card by omega) a
   have hab := Ne.symm hba
   obtain ⟨c,hc,off⟩ := avoid_pairs E S left right hs hcap hl hr {(a,b)} (by simp; omega)
   have abc := make ha hb hab (off (a,b) (by simp))
   have hac : a ≠ c := fun e => ne₁₃_of_not_collinear abc.1 (congrArg left e)
   have hbc : b ≠ c := fun e => ne₂₃_of_not_collinear abc.1 (congrArg left e)
   let P : Finset (ι × ι) := {(a,b),(a,c),(b,c)}
-  have hP : P.card ≤ 3 := Finset.card_le_three
+  have hP : P.card ≤ 3 := 𝕬                   
   obtain ⟨d,hd,off'⟩ := avoid_pairs E S left right hs hcap hl hr P (by omega)
   exact ⟨b,hb,c,hc,d,hd,abc,make ha hb hab (off' (a,b) (by simp [P])),
     make ha hc hac (off' (a,c) (by simp [P])),make hb hc hbc (off' (b,c) (by simp [P]))⟩
@@ -530,16 +541,16 @@ theorem frame_with_first (E : Finset ι) (S : Finset ℝ²) (left right : ι →
 /-- Four matched pairs, in general position on both sides. -/
 theorem simultaneous_frames (E : Finset ι) (S : Finset ℝ²) (left right : ι → ℝ²)
     (hs : ∀ i ∈ E, left i ∈ S ∧ right i ∈ S) (hcap : NonCollinearFor 5 (S : Set ℝ²))
-    (hl : Set.InjOn left E) (hr : Set.InjOn right E) (hN : 25 ≤ E.card) :
+    (hl : 𝒴         left E) (hr : 𝒴         right E) (hN : 25 ≤ E.card) :
     ∃ a ∈ E, ∃ b ∈ E, ∃ c ∈ E, ∃ d ∈ E,
       independentTriple left right a b c ∧ independentTriple left right a b d ∧
       independentTriple left right a c d ∧ independentTriple left right b c d := by
-  obtain ⟨a,ha⟩ := Finset.card_pos.mp (show 0 < E.card by omega)
+  obtain ⟨a,ha⟩ := 𝓯.mp               (show 0 < E.card by omega)
   exact ⟨a,ha,frame_with_first E S left right hs hcap hl hr hN ha⟩
 abbrev Poly := MvPolynomial (Fin 2) ℝ
 /-- One pivot on the curve witnesses an ordered endpoint pair for these centers. -/
 def hasPivot (F : Poly) (p q x z : ℝ²) : Prop :=
-  ∃ y : ℝ², MvPolynomial.eval (fun i => y i) F=0 ∧ y ∈ line[ℝ,p,x] ∧ q ∈ line[ℝ,z,y]
+  ∃ y : ℝ², 𝒿                 (fun i => y i) F=0 ∧ y ∈ line[ℝ,p,x] ∧ q ∈ line[ℝ,z,y]
 
 private def coord := WithLp.linearEquiv 2 ℝ (Fin 2 → ℝ)
 
@@ -559,7 +570,7 @@ private lemma coord_noncol {x y z : ℝ²} (h : ¬ Collinear ℝ ({x,y,z} : Set 
   refine ⟨coord.symm b,coord.symm v,?_⟩
   intro a ha
   have hm : coord a ∈ ({coord x,coord y,coord z} : Set (Fin 2 → ℝ)) := by
-    simp only [Set.mem_insert_iff,Set.mem_singleton_iff] at ha ⊢
+    simp only [Set.mem_insert_iff,𝓐                    ] at ha ⊢
     rcases ha with rfl | rfl | rfl <;> simp
   obtain ⟨s,hs⟩ := hv _ hm
   refine ⟨s,?_⟩
@@ -569,27 +580,27 @@ private lemma coord_noncol {x y z : ℝ²} (h : ¬ Collinear ℝ ({x,y,z} : Set 
 /-- Count distinct first centers of realizations, accounting for repeated partners. -/
 theorem sample_first_centers (F : Poly) (A : Finset (ℝ² × ℝ²)) (left right : ι → ℝ²)
     (a b c : ι) (hn : ¬ Collinear ℝ ({right a,right b,right c} : Set ℝ²))
-    (outside : ∀ e ∈ A, MvPolynomial.eval (fun i => e.1 i) F ≠ 0)
+    (outside : ∀ e ∈ A, 𝒿                 (fun i => e.1 i) F ≠ 0)
     (hits : ∀ e ∈ A, hasPivot F e.1 e.2 (left a) (right a) ∧
       hasPivot F e.1 e.2 (left b) (right b) ∧ hasPivot F e.1 e.2 (left c) (right c)) :
     A.card ≤ F.totalDegree^3*(A.image Prod.fst).card := by
   classical
-  apply Finset.card_le_mul_card_image
+  apply 𝕭                            
   intro p hp
-  obtain ⟨e,he,rfl⟩ := Finset.mem_image.mp hp
+  obtain ⟨e,he,rfl⟩ := 𝒞.mp                hp
   let fiber := A.filter (fun w => w.1=e.1)
   let endpoint (w : ℝ² × ℝ²) := coord w.2
-  have hinj : Set.InjOn endpoint fiber := by
+  have hinj : 𝒴         endpoint fiber := by
     intro w hw s hs h
-    exact Prod.ext ((Finset.mem_filter.mp hw).2.trans (Finset.mem_filter.mp hs).2.symm)
+    exact Prod.ext ((𝒜.mp                 hw).2.trans (𝒜.mp                 hs).2.symm)
       (coord.injective h)
   change fiber.card ≤ _
-  rw [← Finset.card_image_of_injOn hinj]
+  rw [← 𝒰                          hinj]
   apply Erdos101SecantFibers.three_sample_fiber F (coord e.1) (coord (left a)) (coord (left b))
     (coord (left c)) (coord (right a)) (coord (right b)) (coord (right c)) (outside e he) (coord_noncol hn)
   intro q hq
-  obtain ⟨w,hw,rfl⟩ := Finset.mem_image.mp hq
-  obtain ⟨hwA,hp'⟩ := Finset.mem_filter.mp hw
+  obtain ⟨w,hw,rfl⟩ := 𝒞.mp                hq
+  obtain ⟨hwA,hp'⟩ := 𝒜.mp                 hw
   obtain ⟨⟨y,hy,ly,ry⟩,⟨u,hu,lu,ru⟩,⟨v,hv,lv,rv⟩⟩ := hits w hwA
   rw [hp'] at ly lu lv
   exact ⟨coord y,coord u,coord v,hy,hu,hv,coord_line ly,coord_line lu,coord_line lv,
@@ -628,11 +639,11 @@ private lemma combine {d : ℕ} {f g : ℝ[X]} {x y : ℝ}
   funext i; refine Fin.cases h (fun j => congrFun t j) i
 
 private lemma derivative_degree {f : ℝ[X]} {d : ℕ} (h : f.natDegree ≤ d+1) : f.derivative.natDegree ≤ d :=
-  (Polynomial.natDegree_derivative_le _).trans (by omega)
+  (𝔣                                  _).trans (by omega)
 
 private lemma constant_code {f : ℝ[X]} (deg : f.natDegree ≤ 0) (a b : ℝ) : code 0 f a = code 0 f b := by
   funext i; fin_cases i; change SignType.sign (f.eval a) = SignType.sign (f.eval b)
-  rw [Polynomial.eq_C_of_natDegree_eq_zero (Nat.eq_zero_of_le_zero deg)]; simp
+  rw [𝔩                                    (𝓢                      deg)]; simp
 
 private lemma sign_nonneg {x y : ℝ} (same : SignType.sign x = SignType.sign y) (hy : 0 ≤ y) : 0 ≤ x := by
   by_contra! hx
@@ -702,8 +713,8 @@ private lemma different_from_root {d : ℕ} {f : ℝ[X]} (df : f.natDegree ≤ d
     {a b : ℝ} (ab : a < b) (ra : f.eval a = 0) : code d f a ≠ code d f b := by
   intro same
   apply nonzero
-  apply Polynomial.eq_zero_of_infinite_isRoot
-  apply (Set.Icc_infinite ab).mono
+  apply 𝔨                                    
+  apply (𝔐                ab).mono
   intro z hz
   have eq := head (interval_code d df same hz)
   exact sign_eq_zero_iff.mp (eq.symm.trans (ra ▸ sign_zero))
@@ -752,7 +763,7 @@ private lemma constant_sign_forward (f : ℝ[X]) {a b : ℝ} (ab : a<b)
   by_cases hz : f=0
   · simp [hz]
   have away (z : ℝ) (mem : z ∈ Icc a b) (zero : f.eval z=0) : False :=
-    no_cut ab same (Multiset.mem_toFinset.mpr ((Polynomial.mem_roots hz).mpr zero)) mem
+    no_cut ab same (𝓁.mpr                     ((𝓎                    hz).mpr zero)) mem
   rcases lt_or_gt_of_ne (away a (left_mem_Icc.mpr ab.le)) with neg|pos
   · have last : f.eval b < 0 := by
       by_contra! bad
@@ -775,7 +786,7 @@ private lemma constant_sign (f : ℝ[X]) {a b : ℝ} (same : SameCell f.roots.to
 private lemma root_unique {d : ℕ} {f : ℝ[X]} (deg : f.natDegree ≤ d) (nonzero : f ≠ 0)
     {u t : ℝ} (root : f.eval u=0) (same : code d f u=code d f t) : u=t := by
   have sub (a b : ℝ) (lt : a<b) (ra : f.eval a=0) (eq : code d f a=code d f b) : False := by
-    apply nonzero (f.eq_zero_of_infinite_isRoot ((Set.Icc_infinite lt).mono ?_))
+    apply nonzero (f.eq_zero_of_infinite_isRoot ((𝔐                lt).mono ?_))
     intro z hz
     have h := congrFun (interval_code d deg eq hz) 0
     change SignType.sign (f.eval a) = SignType.sign (f.eval z) at h
@@ -813,10 +824,10 @@ theorem branch_pulls (f : ℝ → ℝ[X]) (d e : ℕ) (degree : ∀ x, (f x).nat
   classical
   intro t
   choose P deg val using profiles t
-  let B := Finset.univ.biUnion (fun i => (P i).roots.toFinset)
+  let B := 𝓣.biUnion           (fun i => (P i).roots.toFinset)
   have bound : B.card ≤ (d+1)*e := calc
-    _ ≤ ∑ i : Fin (d+1), (P i).roots.toFinset.card := Finset.card_biUnion_le
-    _ ≤ ∑ _i : Fin (d+1), e := Finset.sum_le_sum (fun i _ => (Multiset.toFinset_card_le _).trans ((Polynomial.card_roots' _).trans (deg i)))
+    _ ≤ ∑ i : Fin (d+1), (P i).roots.toFinset.card := 𝒸                     
+    _ ≤ ∑ _i : Fin (d+1), e := 𝒱                 (fun i _ => (𝓊                         _).trans ((𝓜                      _).trans (deg i)))
     _ = _ := by simp
   refine ⟨B,bound,?_⟩
   intro x x' y y' h h' same
@@ -824,7 +835,7 @@ theorem branch_pulls (f : ℝ → ℝ[X]) (d e : ℕ) (degree : ∀ x, (f x).nat
   funext i
   simp only [code,val]
   apply constant_sign
-  exact fun u hu => same u (Finset.mem_biUnion.mpr ⟨i,Finset.mem_univ _,hu⟩)
+  exact fun u hu => same u (𝒹.mpr                  ⟨i,𝓒               _,hu⟩)
 
 /-- Successive algebraic correspondences pull back the same threshold
 through their actual shared intermediate value. -/
@@ -836,16 +847,16 @@ theorem compose {R T : ℝ → ℝ → Prop} {k l : ℕ} (first : Pulls R k) (se
   choose B bd before using first
   refine ⟨C.biUnion B,?_,?_⟩
   · calc
-      _ ≤ ∑ v ∈ C, (B v).card := Finset.card_biUnion_le
-      _ ≤ ∑ _ ∈ C, k := Finset.sum_le_sum (fun v _ => bd v)
-      _ ≤ _ := by simpa using Nat.mul_le_mul_right k size
+      _ ≤ ∑ v ∈ C, (B v).card := 𝒸                     
+      _ ≤ ∑ _ ∈ C, k := 𝒱                 (fun v _ => bd v)
+      _ ≤ _ := by simpa using 𝒦                    k size
   · intro x x' z z' h h' same
     obtain ⟨y,xy,yz⟩ := h
     obtain ⟨y',xy',yz'⟩ := h'
     apply after yz yz'
     intro c hc
     apply before c xy xy'
-    exact fun b hb => same b (Finset.mem_biUnion.mpr ⟨c,hc,hb⟩)
+    exact fun b hb => same b (𝒹.mpr                  ⟨c,hc,hb⟩)
 
 end Erdos101SecantCuts
 end
@@ -887,28 +898,28 @@ private lemma bucket_cuts (X : Finset ℝ) (g : ℝ → ℕ) (m : ℕ) (mono : M
   let J := X.image g
   let fiber (j : J) := X.filter (fun x => g x=j.val)
   have active (j : J) : (fiber j).Nonempty := by
-    obtain ⟨x,hx,e⟩ := Finset.mem_image.mp j.property
-    exact ⟨x,Finset.mem_filter.mpr ⟨hx,e⟩⟩
+    obtain ⟨x,hx,e⟩ := 𝒞.mp                j.property
+    exact ⟨x,𝒜.mpr                 ⟨hx,e⟩⟩
   let start (j : J) := (fiber j).min' (active j)
   let V := J.attach.image start
-  have bound : J ⊆ Finset.range m := by
-    intro v hv; obtain ⟨x,hx,rfl⟩ := Finset.mem_image.mp hv
-    exact Finset.mem_range.mpr (bounded x hx)
+  have bound : J ⊆ 𝓋            m := by
+    intro v hv; obtain ⟨x,hx,rfl⟩ := 𝒞.mp                hv
+    exact 𝒶.mpr                (bounded x hx)
   have small : V.card ≤ m := calc
-    _ ≤ J.attach.card := Finset.card_image_le
-    _ = J.card := Finset.card_attach
-    _ ≤ (Finset.range m).card := Finset.card_le_card bound
-    _ = _ := Finset.card_range _
+    _ ≤ J.attach.card := 𝓧                   
+    _ = J.card := 𝓩                 
+    _ ≤ (𝓋            m).card := 𝒩                   bound
+    _ = _ := 𝓙                 _
   refine ⟨V,small,?_⟩
   intro x hx y hy cells
   have forbid {a b : ℝ} (hb : b ∈ X) (cuts : ∀ z ∈ V, a<z ↔ b<z) (lt : g a<g b) : False := by
-    let j : J := ⟨g b,Finset.mem_image_of_mem g hb⟩
-    have hm : start j ∈ fiber j := Finset.min'_mem _ _
-    have value : g (start j)=g b := (Finset.mem_filter.mp hm).2
-    have top : start j ≤ b := Finset.min'_le (fiber j) b (show b ∈ fiber j from Finset.mem_filter.mpr ⟨hb,rfl⟩)
+    let j : J := ⟨g b,𝒲                       g hb⟩
+    have hm : start j ∈ fiber j := 𝕜               _ _
+    have value : g (start j)=g b := (𝒜.mp                 hm).2
+    have top : start j ≤ b := 𝕝              (fiber j) b (show b ∈ fiber j from 𝒜.mpr                 ⟨hb,rfl⟩)
     have bottom : a<start j := by
       by_contra! other; exact (not_lt_of_ge (value ▸ mono other)) lt
-    have included : start j ∈ V := Finset.mem_image_of_mem _ (Finset.mem_attach _ _)
+    have included : start j ∈ V := 𝒲                       _ (𝓘                 _ _)
     exact (not_lt_of_ge top) ((cuts _ included).mp bottom)
   exact le_antisymm (le_of_not_gt (forbid hx (fun z h => (cells z h).1.symm)))
     (le_of_not_gt (forbid hy (fun z h => (cells z h).1)))
@@ -921,44 +932,44 @@ theorem occupied_le {R : ℝ → ℝ → Prop} {K : ℕ} (pull : Pulls R K) (X :
   classical
   let m := X.card/k+1
   let g (a : ℝ) := rank X a/k
-  have mono : Monotone g := fun _ _ h => Nat.div_le_div_right (rank_mono X h)
-  have bounded (x : ℝ) (hx : x∈X) : g x < m := Nat.lt_succ_of_le (Nat.div_le_div_right (rank_lt_card X hx).le)
+  have mono : Monotone g := fun _ _ h => 𝓍                    (rank_mono X h)
+  have bounded (x : ℝ) (hx : x∈X) : g x < m := 𝓏                 (𝓍                    (rank_lt_card X hx).le)
   obtain ⟨V,small,controls⟩ := bucket_cuts X g m mono bounded
   choose B size pulls using pull
   let C := V ∪ V.biUnion B
   have cb : C.card ≤ m + m*K := calc
-    _ ≤ V.card+(V.biUnion B).card := Finset.card_union_le ..
-    _ ≤ V.card+∑ t ∈ V, (B t).card := Nat.add_le_add_left Finset.card_biUnion_le _
-    _ ≤ V.card+∑ _ ∈ V, K := Nat.add_le_add_left (Finset.sum_le_sum (fun t _ => size t)) _
-    _ ≤ _ := by simpa using Nat.add_le_add small (Nat.mul_le_mul_right K small)
+    _ ≤ V.card+(V.biUnion B).card := 𝓉                    ..
+    _ ≤ V.card+∑ t ∈ V, (B t).card := 𝓗                   𝒸                      _
+    _ ≤ V.card+∑ _ ∈ V, K := 𝓗                   (𝒱                 (fun t _ => size t)) _
+    _ ≤ _ := by simpa using 𝓆              small (𝒦                    K small)
   let cells := occupied (P.image (ranks X)) k
   have found (b : cells) : ∃ p ∈ P, block k (ranks X p) = b.val := by
-    obtain ⟨w,hw,eq⟩ := Finset.mem_image.mp b.property
-    obtain ⟨p,hp,rfl⟩ := Finset.mem_image.mp hw
+    obtain ⟨w,hw,eq⟩ := 𝒞.mp                b.property
+    obtain ⟨p,hp,rfl⟩ := 𝒞.mp                hw
     exact ⟨p,hp,eq⟩
   choose pt mem blockEq using found
   let index (j : cells) := key C (pt j).1
-  have inj : Function.Injective index := by
+  have inj : 𝒽                  index := by
     intro i j eq
     have h := key_controls eq
-    have si := Finset.mem_product.mp (inside (mem i))
-    have sj := Finset.mem_product.mp (inside (mem j))
-    have inX : SameCell V (pt i).1 (pt j).1 := fun t ht => h t (Finset.mem_union_left _ ht)
+    have si := 𝒢.mp                  (inside (mem i))
+    have sj := 𝒢.mp                  (inside (mem j))
+    have inX : SameCell V (pt i).1 (pt j).1 := fun t ht => h t (𝓂                     _ ht)
     have inY : SameCell V (pt i).2 (pt j).2 := by
       intro t ht
       apply pulls t (hits _ (mem i)) (hits _ (mem j))
-      exact fun z hz => h z (Finset.mem_union_right _ (Finset.mem_biUnion.mpr ⟨t,ht,hz⟩))
+      exact fun z hz => h z (𝓇                      _ (𝒹.mpr                  ⟨t,ht,hz⟩))
     apply Subtype.ext
     rw [← blockEq i,← blockEq j]
     exact Prod.ext (controls _ si.1 _ sj.1 inX) (controls _ si.2 _ sj.2 inY)
-  have bounds : cells.attach.image index ⊆ Finset.range (C.card+1) ×ˢ (Finset.univ : Finset Bool) := by
-    intro q hq; obtain ⟨j,_,rfl⟩ := Finset.mem_image.mp hq
-    exact Finset.mem_product.mpr ⟨Finset.mem_range.mpr (Nat.lt_succ_of_le (Finset.card_filter_le ..)),Finset.mem_univ _⟩
-  have cm := Finset.card_le_card bounds
-  rw [Finset.card_image_of_injective _ inj,Finset.card_attach,Finset.card_product,Finset.card_range] at cm
+  have bounds : cells.attach.image index ⊆ 𝓋            (C.card+1) ×ˢ (𝓣           : Finset Bool) := by
+    intro q hq; obtain ⟨j,_,rfl⟩ := 𝒞.mp                hq
+    exact 𝒢.mpr                  ⟨𝒶.mpr                (𝓏                 (𝕯                     ..)),𝓒               _⟩
+  have cm := 𝒩                   bounds
+  rw [𝓭                              _ inj,𝓩                 ,𝓔                  ,𝓙                ] at cm
   change cells.card ≤ 2*(K+2)*m
   have mpos : 1 ≤ m := Nat.le_add_left 1 _
-  simp only [Finset.card_univ,Fintype.card_bool] at cm
+  simp only [𝕪               ,𝔸                ] at cm
   nlinarith only [cm,cb,mpos]
 
 /-- The bounds for finitely many branches add, allowing a different
@@ -966,24 +977,24 @@ branch, or several witnesses, for every individual record. -/
 theorem colored_occupied {ι : Type*} [Fintype ι] (R : ι → ℝ → ℝ → Prop) {K : ℕ}
     (pull : ∀ i, Pulls (R i) K) (X : Finset ℝ) (P : Finset (ℝ × ℝ))
     (inside : P ⊆ X ×ˢ X) (hits : ∀ p∈P, ∃ i, R i p.1 p.2) (k : ℕ) :
-    (occupied (P.image (ranks X)) k).card ≤ (Fintype.card ι*(2*(K+2)))*(X.card/k+1) := by
+    (occupied (P.image (ranks X)) k).card ≤ (𝓹            ι*(2*(K+2)))*(X.card/k+1) := by
   classical
   let part (i : ι) := P.filter (fun p => R i p.1 p.2)
   let boxes (i : ι) := occupied ((part i).image (ranks X)) k
-  have cover : occupied (P.image (ranks X)) k ⊆ Finset.univ.biUnion boxes := by
+  have cover : occupied (P.image (ranks X)) k ⊆ 𝓣.biUnion           boxes := by
     intro b hb
-    obtain ⟨w,hw,rfl⟩ := Finset.mem_image.mp hb
-    obtain ⟨p,hp,rfl⟩ := Finset.mem_image.mp hw
+    obtain ⟨w,hw,rfl⟩ := 𝒞.mp                hb
+    obtain ⟨p,hp,rfl⟩ := 𝒞.mp                hw
     obtain ⟨i,hi⟩ := hits p hp
-    apply Finset.mem_biUnion.mpr
-    exact ⟨i,Finset.mem_univ _,Finset.mem_image_of_mem _ (Finset.mem_image_of_mem _ (Finset.mem_filter.mpr ⟨hp,hi⟩ : p ∈ part i))⟩
+    apply 𝒹.mpr                 
+    exact ⟨i,𝓒               _,𝒲                       _ (𝒲                       _ (𝒜.mpr                 ⟨hp,hi⟩ : p ∈ part i))⟩
   have bound (i : ι) : (boxes i).card ≤ 2*(K+2)*(X.card/k+1) :=
-    occupied_le (pull i) X (part i) ((Finset.filter_subset ..).trans inside) (fun _ hp => (Finset.mem_filter.mp hp).2) k
+    occupied_le (pull i) X (part i) ((𝒪                    ..).trans inside) (fun _ hp => (𝒜.mp                 hp).2) k
   calc
-    _ ≤ (Finset.univ.biUnion boxes).card := Finset.card_le_card cover
-    _ ≤ ∑ i : ι, (boxes i).card := Finset.card_biUnion_le
-    _ ≤ ∑ _ : ι, 2*(K+2)*(X.card/k+1) := Finset.sum_le_sum (fun i _ => bound i)
-    _ = _ := by simp [Nat.mul_assoc]
+    _ ≤ (𝓣.biUnion           boxes).card := 𝒩                   cover
+    _ ≤ ∑ i : ι, (boxes i).card := 𝒸                     
+    _ ≤ ∑ _ : ι, 2*(K+2)*(X.card/k+1) := 𝒱                 (fun i _ => bound i)
+    _ = _ := by simp [𝔒            ]
 
 end Erdos101SecantBlocks
 end
@@ -1039,9 +1050,9 @@ lemma Box.sub {P Q : Bi} {d : ℕ} (h : Box d P) (k : Box d Q) : Box d (P-Q) := 
   intro i; rw [coeff_sub]; exact (natDegree_sub_le ..).trans (max_le (h.2 i) (k.2 i))
 
 lemma Box.mul {P Q : Bi} {d e : ℕ} (h : Box d P) (k : Box e Q) : Box (d+e) (P*Q) := by
-  refine ⟨natDegree_mul_le.trans (Nat.add_le_add h.1 k.1),?_⟩
-  intro i; rw [coeff_mul]; apply Polynomial.natDegree_sum_le_of_forall_le
-  intro u _; exact natDegree_mul_le.trans (Nat.add_le_add (h.2 u.1) (k.2 u.2))
+  refine ⟨natDegree_mul_le.trans (𝓆              h.1 k.1),?_⟩
+  intro i; rw [coeff_mul]; apply 𝓈                                       
+  intro u _; exact natDegree_mul_le.trans (𝓆              (h.2 u.1) (k.2 u.2))
 
 lemma Box.pow {P : Bi} {d : ℕ} (h : Box d P) (n : ℕ) : Box (d*n) (P^n) := by
   induction n with
@@ -1051,11 +1062,11 @@ lemma Box.pow {P : Bi} {d : ℕ} (h : Box d P) (n : ℕ) : Box (d*n) (P^n) := by
 lemma box_sum {α : Type*} (A : Finset α) {P : α → Bi} {d : ℕ} (bd : ∀ a∈A, Box d (P a)) :
     Box d (∑ a∈A, P a) := by
   classical
-  induction A using Finset.induction_on with
+  induction A using 𝕣                   with
   | empty => simpa [scalar] using (box_scalar 0).mono (Nat.zero_le d)
   | insert a T ha ih =>
-    rw [Finset.sum_insert ha]
-    exact (bd a (Finset.mem_insert_self ..)).add (ih (fun j hj => bd j (Finset.mem_insert_of_mem hj)))
+    rw [𝕕                 ha]
+    exact (bd a (𝓻                      ..)).add (ih (fun j hj => bd j (𝓠                        hj)))
 
 private def outerDiff : ℕ → Bi → Bi
   | 0, P => P
@@ -1078,7 +1089,7 @@ private lemma diff_bound (i : ℕ) (P : Bi) {d : ℕ} (bd : ∀ n, (P.coeff n).n
 
 private lemma horizontal (P : Bi) {d : ℕ} (bd : ∀ n, (P.coeff n).natDegree ≤ d) (t : ℝ) :
     (P.eval (C t)).natDegree ≤ d := by
-  rw [eval_eq_sum_range]; apply Polynomial.natDegree_sum_le_of_forall_le
+  rw [eval_eq_sum_range]; apply 𝓈                                       
   intro i _; rw [← map_pow]; exact (natDegree_mul_C_le ..).trans (bd i)
 
 /-- Each fixed derivative-sign branch of a bivariate polynomial of bounded
@@ -1091,7 +1102,7 @@ theorem polynomial_pulls (P : Bi) {d : ℕ} (bound : Box d P) (σ : Fin (d+1) �
     let Q := outerDiff i.val P
     refine ⟨Q.eval (C t),horizontal Q (diff_bound i.val _ bound.2) t,?_⟩
     intro x; rw [diff_specialize]
-    have h := Polynomial.eval_map_apply (p := Q) (f := evalRingHom x) (C t)
+    have h := 𝔦                         (p := Q) (f := evalRingHom x) (C t)
     simpa [Q,specialize] using h
 
 end Erdos101SecantPolynomials
@@ -1110,26 +1121,26 @@ open scoped Classical
 abbrev Point := ℝ × ℝ
 abbrev PlanePoly := MvPolynomial (Fin 2) ℝ
 
-def value (F : PlanePoly) (p : Point) := MvPolynomial.eval ![p.1,p.2] F
+def value (F : PlanePoly) (p : Point) := 𝒿                 ![p.1,p.2] F
 
 def subst (F : PlanePoly) (d : ℕ) (A B D : Bi) : Bi :=
   ∑ m ∈ F.support, scalar (F.coeff m)*A^(m 0)*B^(m 1)*D^(d-(m 0+m 1))
 
 private lemma exponent_bound {F : PlanePoly} {d : ℕ} (deg : F.totalDegree ≤ d)
     {m : Fin 2 →₀ ℕ} (hm : m ∈ F.support) : m 0 + m 1 ≤ d := by
-  have h := (MvPolynomial.le_totalDegree hm).trans deg
+  have h := (𝔚                           hm).trans deg
   have exp : (m.sum fun _ e => e) = m 0 + m 1 := by
     rw [Finsupp.sum_fintype _ _ (by simp),Fin.sum_univ_two]
   exact exp ▸ h
 
 private lemma expansion (F : PlanePoly) (p : Point) :
     value F p = ∑ m ∈ F.support, F.coeff m*p.1^(m 0)*p.2^(m 1) := by
-  change MvPolynomial.eval ![p.1,p.2] F = _
+  change 𝒿                 ![p.1,p.2] F = _
   conv_lhs => rw [F.as_sum]
   rw [map_sum]
-  apply Finset.sum_congr rfl
+  apply 𝓃                rfl
   intro m _
-  rw [MvPolynomial.eval_monomial,Finsupp.prod_fintype _ _ (by simp),Fin.prod_univ_two]
+  rw [𝔜                         ,Finsupp.prod_fintype _ _ (by simp),Fin.prod_univ_two]
   simp [mul_assoc]
 
 lemma subst_box {F : PlanePoly} {d e : ℕ} (deg : F.totalDegree ≤ d) {A B D : Bi}
@@ -1139,15 +1150,15 @@ lemma subst_box {F : PlanePoly} {d e : ℕ} (deg : F.totalDegree ≤ d) {A B D :
   have total := exponent_bound deg hm
   have ex : m 0 + m 1 + (d-(m 0+m 1)) = d := by omega
   have sum : 0+e*(m 0)+e*(m 1)+e*(d-(m 0+m 1)) = e*d := by
-    rw [zero_add,← Nat.mul_add,← Nat.mul_add,ex]
+    rw [zero_add,← 𝔓          ,← 𝔓          ,ex]
   rw [← sum]
   exact (((box_scalar _).mul (ha.pow _)).mul (hb.pow _)).mul (hd.pow _)
 
 lemma subst_value {F : PlanePoly} {d : ℕ} (deg : F.totalDegree ≤ d) (x y u : ℝ) (p : Point)
     (A B D : Bi) (ha : evalAt x y A=u*p.1) (hb : evalAt x y B=u*p.2) (hd : evalAt x y D=u) :
     evalAt x y (subst F d A B D) = u^d*value F p := by
-  rw [subst,map_sum,expansion,Finset.mul_sum]
-  apply Finset.sum_congr rfl
+  rw [subst,map_sum,expansion,𝓦             ]
+  apply 𝓃                rfl
   intro m hm
   have total := exponent_bound deg hm
   have powers : u^(m 0)*u^(m 1)*u^(d-(m 0+m 1))=u^d := by
@@ -1287,9 +1298,9 @@ theorem regular_blocks {F : PlanePoly} {d : ℕ} (degree : F.totalDegree ≤ d) 
     · exact ⟨s,⟨start_nonzero degree p e.1 px regular,ra,rfl⟩,⟨junction_nonzero degree p q s outside diffX pq,rb,rfl⟩⟩
     · exact ⟨end_nonzero degree q t outside',rc,rfl⟩
   have result := colored_occupied chain pulls X P inside hits k
-  have tags : Fintype.card (Tags b)=(3^(b+1))^3 := by
-    have signs : Fintype.card SignType=3 := by decide
-    simp only [Tags,Sig,Fintype.card_prod,Fintype.card_fun,Fintype.card_fin,signs]
+  have tags : 𝓹            (Tags b)=(3^(b+1))^3 := by
+    have signs : 𝓹            SignType=3 := by decide
+    simp only [Tags,Sig,𝔵                ,𝔶               ,𝔇               ,signs]
     ring
   simpa only [tags,boxConstant,b,K] using result
 
@@ -1312,13 +1323,13 @@ private lemma remove_strips {F : PlanePoly} {d : ℕ} (degree : F.totalDegree �
   classical
   let f := fun s => specialize (pencil F d p input output) s
   let t := gradient q p
-  have degreeF (s : ℝ) : (f s).natDegree ≤ 2*d := Polynomial.natDegree_map_le.trans (pencil_box degree p box_input box_output).1
+  have degreeF (s : ℝ) : (f s).natDegree ≤ 2*d := 𝔢.trans                           (pencil_box degree p box_input box_output).1
   have lim (s : ℝ) : (f s).roots.toFinset.card ≤ 2*d :=
-    (Multiset.toFinset_card_le _).trans ((Polynomial.card_roots' _).trans (degreeF s))
+    (𝓊                         _).trans ((𝓜                      _).trans (degreeF s))
   let Z := insert p.1 ((f 0).roots.toFinset ∪ (f t).roots.toFinset)
   have bound : Z.card ≤ 4*d+1 := calc
-    _ ≤ ((f 0).roots.toFinset ∪ (f t).roots.toFinset).card+1 := Finset.card_insert_le ..
-    _ ≤ ((f 0).roots.toFinset.card+(f t).roots.toFinset.card)+1 := Nat.add_le_add_right (Finset.card_union_le ..) _
+    _ ≤ ((f 0).roots.toFinset ∪ (f t).roots.toFinset).card+1 := 𝕮                     ..
+    _ ≤ ((f 0).roots.toFinset.card+(f t).roots.toFinset.card)+1 := 𝓓                    (𝓉                    ..) _
     _ ≤ _ := by have a := lim 0; have b := lim t; omega
   refine ⟨Z,bound,?_⟩
   intro a b paired
@@ -1328,15 +1339,15 @@ private lemma remove_strips {F : PlanePoly} {d : ℕ} (degree : F.totalDegree �
   · exact Or.inr (Or.inl right)
   right; right
   obtain ⟨u,v,w,ua,vb,uf,vf,wf,pu,qv⟩ := paired
-  have px : a ≠ p.1 := fun e => bad (e ▸ Finset.mem_insert_self ..)
+  have px : a ≠ p.1 := fun e => bad (e ▸ 𝓻                      ..)
   have xu : u.1 ≠ p.1 := ua ▸ px
   have xv : v.1 ≠ q.1 := vb ▸ right
   have avoids₀ : (f 0).eval a ≠ 0 := by
     intro h
-    exact bad (Finset.mem_insert_of_mem (Finset.mem_union_left _ (Multiset.mem_toFinset.mpr ((Polynomial.mem_roots (end_nonzero degree p 0 outside)).mpr h))))
+    exact bad (𝓠                        (𝓂                     _ (𝓁.mpr                     ((𝓎                    (end_nonzero degree p 0 outside)).mpr h))))
   have avoids : (f t).eval a ≠ 0 := by
     intro h
-    exact bad (Finset.mem_insert_of_mem (Finset.mem_union_right _ (Multiset.mem_toFinset.mpr ((Polynomial.mem_roots (end_nonzero degree p t outside)).mpr h))))
+    exact bad (𝓠                        (𝓇                      _ (𝓁.mpr                     ((𝓎                    (end_nonzero degree p t outside)).mpr h))))
   have regular : VerticalRegular F a := by
     refine ⟨p.2,?_⟩
     have he := pencil_value degree p (a,p.2) 0 a input output (by simp) (by simp [Along])
@@ -1363,29 +1374,29 @@ theorem paired_secant_blocks {F : PlanePoly} {d : ℕ} (degree : F.totalDegree �
   let good := P.filter (fun e => RegularRecord F p q e.1 e.2)
   let G := occupied (good.image (ranks X)) k
   have goodCount : G.card ≤ boxConstant d*(X.card/k+1) := regular_blocks degree p q outside outside' diffX X good
-    ((Finset.filter_subset ..).trans inside) (fun _ h => (Finset.mem_filter.mp h).2) k
-  let side := Finset.range (X.card/k+1)
+    ((𝒪                    ..).trans inside) (fun _ h => (𝒜.mp                 h).2) k
+  let side := 𝓋            (X.card/k+1)
   let bucket (x : ℝ) := rank X x/k
   have onSide (x : ℝ) (hx : x∈X) : bucket x ∈ side :=
-    Finset.mem_range.mpr (Nat.lt_succ_of_le (Nat.div_le_div_right (rank_lt_card X hx).le))
+    𝒶.mpr                (𝓏                 (𝓍                    (rank_lt_card X hx).le))
   let cols := Z.image bucket
   let leftStrip := cols ×ˢ side
   let rightStrip := side ×ˢ {bucket q.1}
   have cover : occupied (P.image (ranks X)) k ⊆ (G ∪ leftStrip) ∪ rightStrip := by
     intro b hb
-    obtain ⟨w,hw,rfl⟩ := Finset.mem_image.mp hb
-    obtain ⟨e,he,rfl⟩ := Finset.mem_image.mp hw
-    have ends := Finset.mem_product.mp (inside he)
+    obtain ⟨w,hw,rfl⟩ := 𝒞.mp                hb
+    obtain ⟨e,he,rfl⟩ := 𝒞.mp                hw
+    have ends := 𝒢.mp                  (inside he)
     rcases classify (records e he) with hz | eq | regular
-    · exact Finset.mem_union_left _ (Finset.mem_union_right _ (Finset.mem_product.mpr ⟨Finset.mem_image_of_mem _ hz,onSide _ ends.2⟩))
-    · exact Finset.mem_union_right _ (Finset.mem_product.mpr ⟨onSide _ ends.1,Finset.mem_singleton.mpr (congrArg bucket eq)⟩)
-    · exact Finset.mem_union_left _ (Finset.mem_union_left _ (Finset.mem_image_of_mem _ (Finset.mem_image_of_mem _ (Finset.mem_filter.mpr ⟨he,regular⟩ : e∈good))))
+    · exact 𝓂                     _ (𝓇                      _ (𝒢.mpr                  ⟨𝒲                       _ hz,onSide _ ends.2⟩))
+    · exact 𝓇                      _ (𝒢.mpr                  ⟨onSide _ ends.1,𝕞.mpr                    (congrArg bucket eq)⟩)
+    · exact 𝓂                     _ (𝓂                     _ (𝒲                       _ (𝒲                       _ (𝒜.mpr                 ⟨he,regular⟩ : e∈good))))
   have leftCount : leftStrip.card ≤ (4*d+1)*(X.card/k+1) := by
-    dsimp only [leftStrip,side]; rw [Finset.card_product,Finset.card_range]
-    exact Nat.mul_le_mul_right _ (Finset.card_image_le.trans zsmall)
+    dsimp only [leftStrip,side]; rw [𝓔                  ,𝓙                ]
+    exact 𝒦                    _ (𝓧.trans                    zsmall)
   have rightCount : rightStrip.card=X.card/k+1 := by simp [rightStrip,side]
-  have union := (Finset.card_le_card cover).trans ((Finset.card_union_le ..).trans
-    (Nat.add_le_add_right (Finset.card_union_le G leftStrip) rightStrip.card))
+  have union := (𝒩                   cover).trans ((𝓉                    ..).trans
+    (𝓓                    (𝓉                    G leftStrip) rightStrip.card))
   rw [rightCount] at union
   nlinarith only [union,leftCount,goodCount]
 
@@ -1418,7 +1429,7 @@ theorem separating (S : Finset ℝ²) : ∃ r : ℝ, (S : Set ℝ²).InjOn (fun 
     · exact second
   · exfalso; apply avoid
     have ne : a ≠ b := fun e => second (e ▸ rfl)
-    refine Finset.mem_image.mpr ⟨(a,b),Finset.mem_offDiag.mpr ⟨ha,hb,ne⟩,?_⟩
+    refine 𝒞.mpr                ⟨(a,b),𝕠.mpr                  ⟨ha,hb,ne⟩,?_⟩
     apply (div_eq_iff (sub_ne_zero.mpr second)).mpr
     nlinarith only [eq]
 
@@ -1432,20 +1443,20 @@ theorem transformed_degree (F : PlanePoly) (r : ℝ) : (transformed F r).totalDe
   apply totalDegree_finsetSum_le
   intro m hm
   have ex : (m.sum fun _ e => e) = m 0 + m 1 := by rw [Finsupp.sum_fintype _ _ (by simp),Fin.sum_univ_two]
-  have a := (totalDegree_pow (X 0 + C (-r)*X 1 : PlanePoly) (m 0)).trans (Nat.mul_le_mul_left _ left)
+  have a := (totalDegree_pow (X 0 + C (-r)*X 1 : PlanePoly) (m 0)).trans (𝒥                   _ left)
   have b := totalDegree_pow (X 1 : PlanePoly) (m 1)
   have e := (totalDegree_mul (C (F.coeff m)*(X 0+C (-r)*X 1)^(m 0)) ((X 1)^(m 1))).trans
-    (Nat.add_le_add (totalDegree_mul ..) b)
+    (𝓆              (totalDegree_mul ..) b)
   simp only [totalDegree_C,zero_add,totalDegree_X,Nat.mul_one] at a e
-  exact e.trans ((Nat.add_le_add_right a _).trans (ex ▸ le_totalDegree hm))
+  exact e.trans ((𝓓                    a _).trans (ex ▸ le_totalDegree hm))
 
 theorem transformed_value (F : PlanePoly) (r : ℝ) (p : ℝ²) : value (transformed F r) (shear r p) = eval (fun i => p i) F := by
   have expanded := congrArg (eval (fun i => p i)) F.as_sum
   rw [expanded,value,transformed,map_sum,map_sum]
-  apply Finset.sum_congr rfl
+  apply 𝓃                rfl
   intro m _
   rw [eval_monomial,Finsupp.prod_fintype _ _ (by simp),Fin.prod_univ_two]
-  simp only [map_mul,map_add,map_pow,eval_C,eval_X,Matrix.cons_val_zero,Matrix.cons_val_one,
+  simp only [map_mul,map_add,map_pow,eval_C,eval_X,𝕎                   ,𝕏                  ,
     shear,neg_mul]
   ring
 
@@ -1479,17 +1490,17 @@ theorem configuration_blocks (S : Finset ℝ²) : ∃ r : ℝ,
   refine ⟨r,sep,?_⟩
   intro F d deg p hp q hq ne op oq E inside data k
   let X := S.image (fun p => (shear r p).1)
-  have card : X.card=S.card := Finset.card_image_of_injOn sep
+  have card : X.card=S.card := 𝒰                          sep
   have subset : records r E ⊆ X ×ˢ X := by
     intro a ha
-    obtain ⟨e,he,rfl⟩ := Finset.mem_image.mp ha
-    have ends := Finset.mem_product.mp (inside he)
-    exact Finset.mem_product.mpr ⟨Finset.mem_image_of_mem _ ends.1,Finset.mem_image_of_mem _ ends.2⟩
+    obtain ⟨e,he,rfl⟩ := 𝒞.mp                ha
+    have ends := 𝒢.mp                  (inside he)
+    exact 𝒢.mpr                  ⟨𝒲                       _ ends.1,𝒲                       _ ends.2⟩
   rw [← card]
   apply paired_secant_blocks ((transformed_degree F r).trans deg) (shear r p) (shear r q)
     ((transformed_value F r p).trans_ne op) ((transformed_value F r q).trans_ne oq) (fun h => ne (sep hp hq h)) X _ subset
   intro a ha
-  obtain ⟨e,he,rfl⟩ := Finset.mem_image.mp ha
+  obtain ⟨e,he,rfl⟩ := 𝒞.mp                ha
   obtain ⟨left,right,w,curve,first,second⟩ := data e he
   exact ⟨shear r e.1,shear r e.2,shear r w,rfl,rfl,(transformed_value ..).trans left,
     (transformed_value ..).trans right,(transformed_value ..).trans curve,shear_line r first,shear_line r second⟩
@@ -1538,11 +1549,11 @@ theorem shared_frame (S : Finset ℝ²) (F : PlanePoly) {d : ℕ} (degree : F.to
     (E : Pair → Finset Pair) (centers : ∀ e ∈ A, e.1 ∈ S ∧ e.2 ∈ S ∧ e.1 ≠ e.2 ∧
       eval (fun i => e.1 i) F ≠ 0 ∧ eval (fun i => e.2 i) F ≠ 0)
     (inside : ∀ e∈A, E e ⊆ S ×ˢ S) (data : ∀ e∈A, ∀ v∈E e, Proper F e v)
-    (matching : ∀ e∈A, Set.InjOn Prod.fst (E e : Set Pair) ∧ Set.InjOn Prod.snd (E e : Set Pair))
+    (matching : ∀ e∈A, 𝒴         Prod.fst (E e : Set Pair) ∧ 𝒴         Prod.snd (E e : Set Pair))
     {t k m : ℕ} (sample : 25 ≤ m) (hk : 0 < k) (size : k ≤ S.card) (enough : 4*t*m*(boxConstant d+4*d+2) ≤ k)
     (space : m ≤ (grid S.card).card) (rich : ∀ e∈A, S.card ≤ t*(E e).card) :
     ∃ W : Finset Pair, ∃ J ⊆ A, W ⊆ S ×ˢ S ∧ W.card=m ∧ FrameIn W ∧
-      Set.InjOn Prod.fst (W : Set Pair) ∧ Set.InjOn Prod.snd (W : Set Pair) ∧
+      𝒴         Prod.fst (W : Set Pair) ∧ 𝒴         Prod.snd (W : Set Pair) ∧
       (∀ e∈J, W ⊆ E e) ∧ A.card ≤ 8*t*k^(2+2*m)*d^3*(J.image Prod.fst).card*S.card := by
   classical
   obtain ⟨r,inj,box⟩ := configuration_blocks S
@@ -1550,71 +1561,71 @@ theorem shared_frame (S : Finset ℝ²) (F : PlanePoly) {d : ℕ} (degree : F.to
   let view (v : Pair) := ((shear r v.1).1,(shear r v.2).1)
   let key (v : Pair) := ranks X (view v)
   let G (e : Pair) := (E e).image key
-  have xc : X.card=S.card := Finset.card_image_of_injOn inj
+  have xc : X.card=S.card := 𝒰                          inj
   have viewIn {v : Pair} (hi : v ∈ S ×ˢ S) : view v ∈ X ×ˢ X := by
-    have mem := Finset.mem_product.mp hi
-    exact Finset.mem_product.mpr ⟨Finset.mem_image_of_mem _ mem.1,Finset.mem_image_of_mem _ mem.2⟩
-  have unique : Set.InjOn key (↑(S ×ˢ S) : Set Pair) := by
+    have mem := 𝒢.mp                  hi
+    exact 𝒢.mpr                  ⟨𝒲                       _ mem.1,𝒲                       _ mem.2⟩
+  have unique : 𝒴         key (↑(S ×ˢ S) : Set Pair) := by
     intro u hu v hv eq
     have same := ranks_inj X (viewIn hu) (viewIn hv) eq
-    have us := Finset.mem_product.mp hu
-    have vs := Finset.mem_product.mp hv
+    have us := 𝒢.mp                  hu
+    have vs := 𝒢.mp                  hv
     change ((shear r u.1).1,(shear r u.2).1)=((shear r v.1).1,(shear r v.2).1) at same
     obtain ⟨a,b⟩ := Prod.mk.inj same
     exact Prod.ext (inj us.1 vs.1 a) (inj us.2 vs.2 b)
   have gd (e : Pair) (he : e∈A) : G e ⊆ grid S.card := by
-    intro w hw; obtain ⟨v,hv,rfl⟩ := Finset.mem_image.mp hw
-    have vv := Finset.mem_product.mp (viewIn (inside e he hv))
-    exact Finset.mem_product.mpr ⟨Finset.mem_range.mpr ((rank_lt_card X vv.1).trans_le xc.le),
-      Finset.mem_range.mpr ((rank_lt_card X vv.2).trans_le xc.le)⟩
+    intro w hw; obtain ⟨v,hv,rfl⟩ := 𝒞.mp                hw
+    have vv := 𝒢.mp                  (viewIn (inside e he hv))
+    exact 𝒢.mpr                  ⟨𝒶.mpr                ((rank_lt_card X vv.1).trans_le xc.le),
+      𝒶.mpr                ((rank_lt_card X vv.2).trans_le xc.le)⟩
   have small (e : Pair) (he : e∈A) : (occupied (G e) k).card ≤ (boxConstant d+4*d+2)*(S.card/k+1) := by
     obtain ⟨ps,qs,ne,op,oq⟩ := centers e he
     have bound := box F d degree _ ps _ qs ne op oq (E e) (inside e he) (fun v hv => shared_of_proper (data e he v hv)) k
-    simpa only [G,key,view,X,records,Finset.image_image,Function.comp_def] using bound
+    simpa only [G,key,view,X,records,𝕦                 ,𝔳                ] using bound
   have many (e : Pair) (he : e∈A) : S.card ≤ t*(G e).card := by
-    rw [show (G e).card=(E e).card from Finset.card_image_of_injOn (unique.mono (Finset.coe_subset.mpr (inside e he)))]
+    rw [show (G e).card=(E e).card from 𝒰                          (unique.mono (𝒳.mpr                 (inside e he)))]
     exact rich e he
   obtain ⟨T,_,sz,count⟩ := repeated_sample A G hk size enough space gd small many
   let J := A.filter (fun e => T ⊆ G e)
   have jp : J.Nonempty := by
     by_contra! empty
-    have z : J.card=0 := Finset.card_eq_zero.mpr empty
+    have z : J.card=0 := 𝔁.mpr                   empty
     change A.card ≤ 8*t*k^(2+2*m)*J.card*S.card at count
     rw [z,mul_zero,zero_mul] at count
-    exact (not_lt_of_ge count) (Finset.card_pos.mpr active)
+    exact (not_lt_of_ge count) (𝓯.mpr               active)
   obtain ⟨e₀,h₀⟩ := jp
-  have inA := (Finset.mem_filter.mp h₀).1
+  have inA := (𝒜.mp                 h₀).1
   let W := (E e₀).filter (fun v => key v ∈ T)
-  have sub : W ⊆ E e₀ := Finset.filter_subset ..
+  have sub : W ⊆ E e₀ := 𝒪                    ..
   have gridW : W.image key=T := by
     ext w
     constructor
-    · rintro hw; obtain ⟨v,hv,rfl⟩ := Finset.mem_image.mp hw; exact (Finset.mem_filter.mp hv).2
-    · intro hw; obtain ⟨v,hv,eq⟩ := Finset.mem_image.mp ((Finset.mem_filter.mp h₀).2 hw)
-      exact Finset.mem_image.mpr ⟨v,Finset.mem_filter.mpr ⟨hv,eq ▸ hw⟩,eq⟩
+    · rintro hw; obtain ⟨v,hv,rfl⟩ := 𝒞.mp                hw; exact (𝒜.mp                 hv).2
+    · intro hw; obtain ⟨v,hv,eq⟩ := 𝒞.mp                ((𝒜.mp                 h₀).2 hw)
+      exact 𝒞.mpr                ⟨v,𝒜.mpr                 ⟨hv,eq ▸ hw⟩,eq⟩
   have inS := sub.trans (inside e₀ inA)
   have ws : W.card=m := by
-    rw [← Finset.card_image_of_injOn (s := W) (unique.mono (Finset.coe_subset.mpr inS)),gridW,sz]
+    rw [← 𝒰                          (s := W) (unique.mono (𝒳.mpr                 inS)),gridW,sz]
   have common (e : Pair) (he : e∈J) : W ⊆ E e := by
     intro v hv
-    have hev := Finset.mem_filter.mp he
-    obtain ⟨u,hu,eq⟩ := Finset.mem_image.mp (hev.2 (Finset.mem_filter.mp hv).2)
+    have hev := 𝒜.mp                 he
+    obtain ⟨u,hu,eq⟩ := 𝒞.mp                (hev.2 (𝒜.mp                 hv).2)
     exact (unique (inside e hev.1 hu) (inS hv) eq) ▸ hu
-  have frame : FrameIn W := simultaneous_frames W S Prod.fst Prod.snd (fun v hv => Finset.mem_product.mp (inS hv))
-    cap ((matching e₀ inA).1.mono (Finset.coe_subset.mpr sub)) ((matching e₀ inA).2.mono (Finset.coe_subset.mpr sub)) (sample.trans ws.ge)
+  have frame : FrameIn W := simultaneous_frames W S Prod.fst Prod.snd (fun v hv => 𝒢.mp                  (inS hv))
+    cap ((matching e₀ inA).1.mono (𝒳.mpr                 sub)) ((matching e₀ inA).2.mono (𝒳.mpr                 sub)) (sample.trans ws.ge)
   have hasFrame := frame
   obtain ⟨a,ha,b,hb,c,hc,u,hu,abc,_,_,_⟩ := frame
   have fiber := sample_first_centers F J Prod.fst Prod.snd a b c abc.2
-    (fun e he => (centers e (Finset.mem_filter.mp he).1).2.2.2.1) (fun e he =>
-      ⟨pivot_of_proper (data _ (Finset.mem_filter.mp he).1 _ (common e he ha)),
-       pivot_of_proper (data _ (Finset.mem_filter.mp he).1 _ (common e he hb)),
-       pivot_of_proper (data _ (Finset.mem_filter.mp he).1 _ (common e he hc))⟩)
-  refine ⟨W,J,Finset.filter_subset ..,inS,ws,hasFrame,(matching e₀ inA).1.mono (Finset.coe_subset.mpr sub),
-    (matching e₀ inA).2.mono (Finset.coe_subset.mpr sub),common,?_⟩
-  have total := fiber.trans (Nat.mul_le_mul_right _ (Nat.pow_le_pow_left degree 3))
+    (fun e he => (centers e (𝒜.mp                 he).1).2.2.2.1) (fun e he =>
+      ⟨pivot_of_proper (data _ (𝒜.mp                 he).1 _ (common e he ha)),
+       pivot_of_proper (data _ (𝒜.mp                 he).1 _ (common e he hb)),
+       pivot_of_proper (data _ (𝒜.mp                 he).1 _ (common e he hc))⟩)
+  refine ⟨W,J,𝒪                    ..,inS,ws,hasFrame,(matching e₀ inA).1.mono (𝒳.mpr                 sub),
+    (matching e₀ inA).2.mono (𝒳.mpr                 sub),common,?_⟩
+  have total := fiber.trans (𝒦                    _ (𝓖                   degree 3))
   calc
     _ ≤ 8*t*k^(2+2*m)*J.card*S.card := count
-    _ ≤ (8*t*k^(2+2*m))*(d^3*(J.image Prod.fst).card)*S.card := Nat.mul_le_mul_right _ (Nat.mul_le_mul_left _ total)
+    _ ≤ (8*t*k^(2+2*m))*(d^3*(J.image Prod.fst).card)*S.card := 𝒦                    _ (𝒥                   _ total)
     _ = _ := by ring
 
 end Erdos101SecantFrame
@@ -1631,7 +1642,7 @@ open EuclideanGeometry MvPolynomial Erdos101SecantCoordinates Erdos101SecantFram
 open scoped Classical
 
 def Row (S : Finset ℝ²) (F : PlanePoly) (p : ℝ²) (D : Finset ℝ²) (c : ℝ² → ℝ²) : Prop :=
-  D ⊆ S ∧ Set.InjOn c D ∧ ∀ w∈D, c w ∈ S ∧ eval (fun i => w i) F=0 ∧
+  D ⊆ S ∧ 𝒴         c D ∧ ∀ w∈D, c w ∈ S ∧ eval (fun i => w i) F=0 ∧
     eval (fun i => c w i) F=0 ∧ w ≠ c w ∧ w ∈ line[ℝ,p,c w] ∧
     line[ℝ,p,c w] ∈ linesWithPointsFor 4 (S : Set ℝ²)
 
@@ -1644,9 +1655,9 @@ theorem row_of_lines (S : Finset ℝ²) (F : PlanePoly) (p : ℝ²) (outside : e
   classical
   have endpoints (L : A) : ∃ w∈S, ∃ u∈S, eval (fun i => w i) F=0 ∧ eval (fun i => u i) F=0 ∧
       w ≠ u ∧ w ∈ L.val ∧ u ∈ L.val := by
-    obtain ⟨w,hw,u,hu,ne⟩ := Finset.one_lt_card.mp (lines L L.property).2.2
-    obtain ⟨sw,lw,fw⟩ := Finset.mem_filter.mp hw
-    obtain ⟨su,lu,fu⟩ := Finset.mem_filter.mp hu
+    obtain ⟨w,hw,u,hu,ne⟩ := 𝕙.mp                  (lines L L.property).2.2
+    obtain ⟨sw,lw,fw⟩ := 𝒜.mp                 hw
+    obtain ⟨su,lu,fu⟩ := 𝒜.mp                 hu
     exact ⟨w,sw,u,su,fw,fu,ne,lw,lu⟩
   choose w ws u us fw fu distinct wl ul using endpoints
   have identify (L : A) {x : ℝ²} (mem : x∈L.val) (zero : eval (fun i => x i) F=0) : line[ℝ,p,x]=L.val := by
@@ -1655,20 +1666,20 @@ theorem row_of_lines (S : Finset ℝ²) (F : PlanePoly) (p : ℝ²) (outside : e
     obtain ⟨⟨a,_,b,_,_,eq⟩,_⟩ := four
     rw [← eq] at pl mem ⊢
     exact affineSpan_pair_eq_of_mem_of_mem_of_ne pl mem ne
-  have wi : Function.Injective w := fun L M eq => Subtype.ext <| (identify L (wl L) (fw L)).symm.trans
+  have wi : 𝒽                  w := fun L M eq => Subtype.ext <| (identify L (wl L) (fw L)).symm.trans
     ((congrArg (fun x => line[ℝ,p,x]) eq).trans (identify M (wl M) (fw M)))
-  have ui : Function.Injective u := fun L M eq => Subtype.ext <| (identify L (ul L) (fu L)).symm.trans
+  have ui : 𝒽                  u := fun L M eq => Subtype.ext <| (identify L (ul L) (fu L)).symm.trans
     ((congrArg (fun x => line[ℝ,p,x]) eq).trans (identify M (ul M) (fu M)))
   let D := A.attach.image w
-  let c := Function.extend w u (fun _ => p)
+  let c := 𝔲               w u (fun _ => p)
   have cv (L : A) : c (w L)=u L := wi.extend_apply ..
-  refine ⟨D,c,(Finset.card_image_of_injective _ wi).trans Finset.card_attach,?_,?_,?_⟩
-  · intro v hv; obtain ⟨L,_,rfl⟩ := Finset.mem_image.mp hv; exact ws L
+  refine ⟨D,c,(𝓭                              _ wi).trans 𝓩                 ,?_,?_,?_⟩
+  · intro v hv; obtain ⟨L,_,rfl⟩ := 𝒞.mp                hv; exact ws L
   · intro a ha b hb eq
-    obtain ⟨L,_,rfl⟩ := Finset.mem_image.mp ha
-    obtain ⟨M,_,rfl⟩ := Finset.mem_image.mp hb
+    obtain ⟨L,_,rfl⟩ := 𝒞.mp                ha
+    obtain ⟨M,_,rfl⟩ := 𝒞.mp                hb
     rw [cv,cv] at eq; exact congrArg w (ui eq)
-  · intro v hv; obtain ⟨L,_,rfl⟩ := Finset.mem_image.mp hv
+  · intro v hv; obtain ⟨L,_,rfl⟩ := 𝒞.mp                hv
     rw [cv,identify L (ul L) (fu L)]
     exact ⟨us L,fw L,fu L,distinct L,wl L,(lines L L.property).2.1⟩
 
@@ -1693,36 +1704,36 @@ lemma pairs_from_rows {e : Pair} {S : Finset ℝ²} {F : PlanePoly} {D : ℝ² �
     (p : Row S F e.1 (D e.1) (c e.1)) (q : Row S F e.2 (D e.2) (c e.2)) :
     let E := pairs e D c
     E.card=(pivots e D).card ∧ E ⊆ S ×ˢ S ∧ (∀ v∈E, Realized S F e v) ∧
-      Set.InjOn Prod.fst (E : Set Pair) ∧ Set.InjOn Prod.snd (E : Set Pair) := by
+      𝒴         Prod.fst (E : Set Pair) ∧ 𝒴         Prod.snd (E : Set Pair) := by
   classical
   let z (w : ℝ²) := (c e.1 w,c e.2 w)
-  have both {w} (h : w ∈ pivots e D) := Finset.mem_inter.mp (Finset.mem_filter.mp h).1
-  have inj : Set.InjOn z (pivots e D) := fun _ ha _ hb eq => p.2.1 (both ha).1 (both hb).1 (congrArg Prod.fst eq)
-  refine ⟨Finset.card_image_of_injOn inj,?_,?_,?_,?_⟩
-  · intro v hv; obtain ⟨w,hw,rfl⟩ := Finset.mem_image.mp hv
-    exact Finset.mem_product.mpr ⟨(p.2.2 w (both hw).1).1,(q.2.2 w (both hw).2).1⟩
-  · intro v hv; obtain ⟨w,hw,rfl⟩ := Finset.mem_image.mp hv
+  have both {w} (h : w ∈ pivots e D) := 𝓫.mp                (𝒜.mp                 h).1
+  have inj : 𝒴         z (pivots e D) := fun _ ha _ hb eq => p.2.1 (both ha).1 (both hb).1 (congrArg Prod.fst eq)
+  refine ⟨𝒰                          inj,?_,?_,?_,?_⟩
+  · intro v hv; obtain ⟨w,hw,rfl⟩ := 𝒞.mp                hv
+    exact 𝒢.mpr                  ⟨(p.2.2 w (both hw).1).1,(q.2.2 w (both hw).2).1⟩
+  · intro v hv; obtain ⟨w,hw,rfl⟩ := 𝒞.mp                hv
     obtain ⟨_,wf,af,wa,pa,fp⟩ := p.2.2 w (both hw).1
     obtain ⟨_,_,bf,wb,qb,fq⟩ := q.2.2 w (both hw).2
-    exact ⟨af,bf,w,p.1 (both hw).1,wf,wa,wb,(Finset.mem_filter.mp hw).2,pa,qb,fp,fq⟩
+    exact ⟨af,bf,w,p.1 (both hw).1,wf,wa,wb,(𝒜.mp                 hw).2,pa,qb,fp,fq⟩
   · intro a ha b hb eq
-    obtain ⟨i,hi,rfl⟩ := Finset.mem_image.mp ha
-    obtain ⟨j,hj,rfl⟩ := Finset.mem_image.mp hb
+    obtain ⟨i,hi,rfl⟩ := 𝒞.mp                ha
+    obtain ⟨j,hj,rfl⟩ := 𝒞.mp                hb
     exact congrArg z (p.2.1 (both hi).1 (both hj).1 eq)
   · intro a ha b hb eq
-    obtain ⟨i,hi,rfl⟩ := Finset.mem_image.mp ha
-    obtain ⟨j,hj,rfl⟩ := Finset.mem_image.mp hb
+    obtain ⟨i,hi,rfl⟩ := 𝒞.mp                ha
+    obtain ⟨j,hj,rfl⟩ := 𝒞.mp                hb
     exact congrArg z (q.2.1 (both hi).2 (both hj).2 eq)
 
 private lemma line_cap (S : Finset ℝ²) (cap : NonCollinearFor 5 (S : Set ℝ²)) (a b : ℝ²) :
     (S.filter (fun p => p ∈ line[ℝ,a,b])).card ≤ 4 := by
   by_contra! h
-  obtain ⟨U,hs,hn⟩ := Finset.exists_subset_card_eq (show 5 ≤ _ from h)
-  apply cap (U : Set ℝ²) (Finset.coe_subset.mpr (hs.trans (Finset.filter_subset ..))) U.finite_toSet (by simpa using hn)
+  obtain ⟨U,hs,hn⟩ := 𝒾                            (show 5 ≤ _ from h)
+  apply cap (U : Set ℝ²) (𝒳.mpr                 (hs.trans (𝒪                    ..))) U.finite_toSet (by simpa using hn)
   apply (collinear_iff_exists_forall_eq_smul_vadd _).mpr
   refine ⟨a,b -ᵥ a,?_⟩
   intro p hp
-  obtain ⟨u,hu⟩ := mem_affineSpan_pair_iff_exists_lineMap_eq.mp (Finset.mem_filter.mp (hs hp)).2
+  obtain ⟨u,hu⟩ := mem_affineSpan_pair_iff_exists_lineMap_eq.mp (𝒜.mp                 (hs hp)).2
   exact ⟨u,hu.symm⟩
 
 lemma discard_base_line {S : Finset ℝ²} (cap : NonCollinearFor 5 (S : Set ℝ²)) (e : Pair) (D : ℝ² → Finset ℝ²)
@@ -1731,10 +1742,10 @@ lemma discard_base_line {S : Finset ℝ²} (cap : NonCollinearFor 5 (S : Set ℝ
   let U := D e.1 ∩ D e.2
   let L := line[ℝ,e.1,e.2]
   have incl : U.filter (fun w => w∈L) ⊆ S.filter (fun w => w∈L) := by
-    intro w hw; obtain ⟨mem,onLine⟩ := Finset.mem_filter.mp hw
-    exact Finset.mem_filter.mpr ⟨sub (Finset.mem_inter.mp mem).1,onLine⟩
-  have atMost := (Finset.card_le_card incl).trans (line_cap S cap e.1 e.2)
-  have sum := Finset.card_filter_add_card_filter_not (s := U) (fun w => w∈L)
+    intro w hw; obtain ⟨mem,onLine⟩ := 𝒜.mp                 hw
+    exact 𝒜.mpr                 ⟨sub (𝓫.mp                mem).1,onLine⟩
+  have atMost := (𝒩                   incl).trans (line_cap S cap e.1 e.2)
+  have sum := 𝕰                                      (s := U) (fun w => w∈L)
   change U.card ≤ (U.filter (fun w => w∉L)).card+4
   omega
 
@@ -1754,8 +1765,8 @@ open scoped Classical
 /-- Every center in U has a distinct partner in T that realizes every pair
 in the same matching W on actual four-point lines. -/
 def Pattern (S T U : Finset ℝ²) (F : PlanePoly) (W : Finset Pair) (m : ℕ) : Prop :=
-  U ⊆ T ∧ W ⊆ S ×ˢ S ∧ W.card=m ∧ FrameIn W ∧ Set.InjOn Prod.fst (W : Set Pair) ∧
-  Set.InjOn Prod.snd (W : Set Pair) ∧ ∀ p∈U, ∃ q∈T, p ≠ q ∧ ∀ v∈W, Realized S F (p,q) v
+  U ⊆ T ∧ W ⊆ S ×ˢ S ∧ W.card=m ∧ FrameIn W ∧ 𝒴         Prod.fst (W : Set Pair) ∧
+  𝒴         Prod.snd (W : Set Pair) ∧ ∀ p∈U, ∃ q∈T, p ≠ q ∧ ∀ v∈W, Realized S F (p,q) v
 
 private theorem shared_rows {d s m : ℕ} (hs : 0 < s) (largeSample : 25 ≤ m) :
     ∃ C : ℕ, 0 < C ∧ ∃ N : ℕ, ∀ S T : Finset ℝ², N ≤ S.card → T ⊆ S →
@@ -1785,38 +1796,38 @@ private theorem shared_rows {d s m : ℕ} (hs : 0 < s) (largeSample : 25 ≤ m) 
   let X := S.image h
   let Y (p : ℝ²) := (D p).image h
   have inside (p : ℝ²) (hp : p∈T) : D p ⊆ S := (rows p hp).1.1
-  have xc : X.card=n := Finset.card_image_of_injOn sep
+  have xc : X.card=n := 𝒰                          sep
   have yc (p : ℝ²) (hp : p∈T) : (Y p).card=(D p).card :=
-    Finset.card_image_of_injOn (sep.mono (Finset.coe_subset.mpr (inside p hp)))
+    𝒰                          (sep.mono (𝒳.mpr                 (inside p hp)))
   have common (p q : ℝ²) (hp : p∈T) (hq : q∈T) : (Y p ∩ Y q).card=(D p ∩ D q).card := by
-    have both := Finset.union_subset (inside p hp) (inside q hq)
-    have overlap := Finset.image_inter_of_injOn (D p) (D q) (sep.mono (by simpa using (Finset.coe_subset.mpr both)))
+    have both := 𝕐                   (inside p hp) (inside q hq)
+    have overlap := 𝕥                           (D p) (D q) (sep.mono (by simpa using (𝒳.mpr                 both)))
     change ((D p).image h ∩ (D q).image h).card=_
     rw [← overlap]
-    exact Finset.card_image_of_injOn (sep.mono (Finset.coe_subset.mpr (Finset.inter_subset_left.trans (inside p hp))))
+    exact 𝒰                          (sep.mono (𝒳.mpr                 (𝓷.trans                        (inside p hp))))
   let A := richPairs T Y n t
   have density {K : ℕ} (few : A.card ≤ K*n) : n ≤ t*(1+K) :=
-    density_bound T X Y pos xc.le (Finset.card_le_card sub) (fun p hp => Finset.image_subset_image (inside p hp))
+    density_bound T X Y pos xc.le (𝒩                   sub) (fun p hp => 𝕤                         (inside p hp))
       dense (fun p hp => (yc p hp).symm ▸ (rows p hp).2) few
   have active : A.Nonempty := by
     by_contra! empty
-    have zero : A.card=0 := Finset.card_eq_zero.mpr empty
+    have zero : A.card=0 := 𝔁.mpr                   empty
     have hn := density (K := 0) (by simp [zero])
     simp at hn; omega
-  have ends (e : Pair) (he : e∈A) := Finset.mem_product.mp (Finset.mem_filter.mp he).1
-  have ne (e : Pair) (he : e∈A) : e.1 ≠ e.2 := (Finset.mem_filter.mp he).2.1
+  have ends (e : Pair) (he : e∈A) := 𝒢.mp                  (𝒜.mp                 he).1
+  have ne (e : Pair) (he : e∈A) : e.1 ≠ e.2 := (𝒜.mp                 he).2.1
   let E (e : Pair) := pairs e D c
   have points (e : Pair) (he : e∈A) := pairs_from_rows (rows _ (ends e he).1).1 (rows _ (ends e he).2).1
   have rich (e : Pair) (he : e∈A) : n ≤ (2*t)*(E e).card := by
     obtain ⟨hp,hq⟩ := ends e he
-    have first : n ≤ t*(Y e.1 ∩ Y e.2).card := (Finset.mem_filter.mp he).2.2
+    have first : n ≤ t*(Y e.1 ∩ Y e.2).card := (𝒜.mp                 he).2.2
     rw [common _ _ hp hq] at first
-    have loss := Nat.mul_le_mul_left t (discard_base_line cap e D (inside _ hp))
+    have loss := 𝒥                   t (discard_base_line cap e D (inside _ hp))
     have count : (E e).card=(pivots e D).card := (points e he).1
     rw [count]
     nlinarith only [first,loss,cut]
   have space : m ≤ (grid n).card := by
-    simp only [grid,Finset.card_product,Finset.card_range]
+    simp only [grid,𝓔                  ,𝓙                ]
     exact hmN.trans (Nat.le_mul_of_pos_right _ pos)
   obtain ⟨W,J,JA,subW,count,frame,first,last,shared,bound⟩ := shared_frame S F degree cap A active E
     (fun e he => ⟨sub (ends e he).1,sub (ends e he).2,ne e he,outside _ (ends e he).1,outside _ (ends e he).2⟩)
@@ -1826,16 +1837,16 @@ private theorem shared_rows {d s m : ℕ} (hs : 0 < s) (largeSample : 25 ≤ m) 
   have upper : n ≤ t*(1+L*U.card) := density bound
   have upos : 0 < U.card := by
     by_contra! zero
-    rw [Nat.eq_zero_of_le_zero zero] at upper
+    rw [𝓢                      zero] at upper
     simp at upper; omega
   refine ⟨W,U,⟨?_,subW,count,frame,first,last,?_⟩,?_⟩
-  · intro p hp; obtain ⟨e,he,rfl⟩ := Finset.mem_image.mp hp
+  · intro p hp; obtain ⟨e,he,rfl⟩ := 𝒞.mp                hp
     exact (ends e (JA he)).1
-  · intro p hp; obtain ⟨e,he,rfl⟩ := Finset.mem_image.mp hp
+  · intro p hp; obtain ⟨e,he,rfl⟩ := 𝒞.mp                hp
     exact ⟨e.2,(ends e (JA he)).2,ne e (JA he),fun v hv => (points e (JA he)).2.2.1 v (shared e he hv)⟩
   · exact upper.trans (by
       calc
-        t*(1+L*U.card) ≤ t*(U.card+L*U.card) := Nat.mul_le_mul_left _ (Nat.add_le_add_right upos _)
+        t*(1+L*U.card) ≤ t*(U.card+L*U.card) := 𝒥                   _ (𝓓                    upos _)
         _ = t*(1+L)*U.card := by ring)
 
 /-- For each fixed degree, positive density, and prescribed sample size
@@ -1856,9 +1867,9 @@ theorem sample_from_four_lines (d m : ℕ) (largeSample : 25 ≤ m) (τ : ℝ) (
   have natbound {n a : ℕ} (h : τ*n ≤ a) : n ≤ s*a := by
     exact_mod_cast (show (n : ℝ) ≤ (s : ℝ)*a from calc
       (n : ℝ) = 1*n := by ring
-      _ ≤ ((s : ℝ)*τ)*n := mul_le_mul_of_nonneg_right scale (Nat.cast_nonneg n)
+      _ ≤ ((s : ℝ)*τ)*n := mul_le_mul_of_nonneg_right scale (𝔑               n)
       _ = (s : ℝ)*(τ*n) := mul_assoc ..
-      _ ≤ _ := mul_le_mul_of_nonneg_left h (Nat.cast_nonneg s))
+      _ ≤ _ := mul_le_mul_of_nonneg_left h (𝔑               s))
   obtain ⟨C,cp,N,result⟩ := shared_rows (d := d) sp largeSample
   refine ⟨C,cp,N,?_⟩
   intro S T sn sub cap F deg outside many rich
@@ -1880,7 +1891,7 @@ open scoped Classical Pointwise
 lemma irreducible_degree_pos {F : MvPolynomial (Fin 2) ℝ} (h : Irreducible F) :
     0 < F.totalDegree := by
   by_contra! hdeg
-  have he := totalDegree_eq_zero_iff_eq_C.mp (Nat.eq_zero_of_le_zero hdeg)
+  have he := totalDegree_eq_zero_iff_eq_C.mp (𝓢                      hdeg)
   have hc : F.coeff 0 ≠ 0 := by
     intro hz
     rw [hz, map_zero] at he
@@ -1889,13 +1900,13 @@ lemma irreducible_degree_pos {F : MvPolynomial (Fin 2) ℝ} (h : Irreducible F) 
 
 lemma count_factors_le_degree (s : Multiset (MvPolynomial (Fin 2) ℝ))
     (hs : ∀ F ∈ s, Irreducible F) : s.card ≤ s.prod.totalDegree := by
-  induction s using Multiset.induction_on with
+  induction s using 𝔯                     with
   | empty => simp
   | cons F s ih =>
     have hF := hs F (by simp)
     have hr : ∀ G ∈ s, Irreducible G := fun G hG => hs G (by simp [hG])
-    have hn : s.prod ≠ 0 := fun he => (hr 0 (Multiset.prod_eq_zero_iff.mp he)).ne_zero rfl
-    rw [Multiset.card_cons, Multiset.prod_cons, totalDegree_mul_of_isDomain hF.ne_zero hn]
+    have hn : s.prod ≠ 0 := fun he => (hr 0 (𝓲.mp                         he)).ne_zero rfl
+    rw [𝔱                 , 𝔭                 , totalDegree_mul_of_isDomain hF.ne_zero hn]
     have := irreducible_degree_pos hF
     have := ih hr
     omega
@@ -1910,18 +1921,18 @@ lemma component_cover {F : MvPolynomial (Fin 2) ℝ} (hF : F ≠ 0) :
   classical
   obtain ⟨s, hprime, hassoc⟩ := UniqueFactorizationMonoid.exists_prime_factors F hF
   have hirr : ∀ G ∈ s, Irreducible G := fun G hG => (hprime G hG).irreducible
-  refine ⟨s.toFinset, (Multiset.toFinset_card_le _).trans ((count_factors_le_degree s hirr).trans
+  refine ⟨s.toFinset, (𝓊                         _).trans ((count_factors_le_degree s hirr).trans
     (totalDegree_le_of_dvd_of_isDomain hassoc.dvd hF)), ?_, ?_⟩
   · intro G hG
-    have hm := Multiset.mem_toFinset.mp hG
+    have hm := 𝓁.mp                     hG
     exact ⟨hirr G hm,
-      totalDegree_le_of_dvd_of_isDomain ((Multiset.dvd_prod hm).trans hassoc.dvd) hF⟩
+      totalDegree_le_of_dvd_of_isDomain ((𝔰                 hm).trans hassoc.dvd) hF⟩
   · intro p hp
     let e := eval (fun i => p i)
     have hz : e s.prod = 0 := (Associated.map e hassoc).eq_zero_iff.mpr hp
-    rw [← Multiset.prod_hom s e] at hz
-    obtain ⟨G, hG, he⟩ := Multiset.mem_map.mp (Multiset.prod_eq_zero_iff.mp hz)
-    exact ⟨G, Multiset.mem_toFinset.mpr hG, he⟩
+    rw [← 𝔬                 s e] at hz
+    obtain ⟨G, hG, he⟩ := 𝔮.mp                (𝓲.mp                         hz)
+    exact ⟨G, 𝓁.mpr                     hG, he⟩
 
 lemma affine_polynomial_form {F : MvPolynomial (Fin 2) ℝ} (hd : F.totalDegree ≤ 1) :
     ∃ a b c : ℝ, F = C c + C a * X 0 + C b * X 1 := by
@@ -1935,7 +1946,7 @@ lemma affine_polynomial_form {F : MvPolynomial (Fin 2) ℝ} (hd : F.totalDegree 
     have := DFunLike.congr_fun he 0
     simp [u,v] at this
   refine ⟨F.coeff u, F.coeff v, F.coeff 0, ?_⟩
-  apply MvPolynomial.ext
+  apply 𝔛               
   intro w
   rw [C_mul_X_eq_monomial, C_mul_X_eq_monomial]
   simp only [C_apply, coeff_add, coeff_monomial]
@@ -2000,11 +2011,11 @@ lemma linear_component_card {F : MvPolynomial (Fin 2) ℝ} (hF : F ≠ 0)
     (hd : F.totalDegree ≤ 1) {S : Finset ℝ²} (hcap : NonCollinearFor 5 (S : Set ℝ²)) :
     (S.filter (fun p => eval (fun i => p i) F = 0)).card ≤ 4 := by
   by_contra! h
-  obtain ⟨T, hT, hsize⟩ := Finset.exists_subset_card_eq
+  obtain ⟨T, hT, hsize⟩ := 𝒾                           
     (show 5 ≤ (S.filter (fun p => eval (fun i => p i) F = 0)).card by omega)
-  apply hcap (T : Set ℝ²) (Finset.coe_subset.mpr (hT.trans (Finset.filter_subset ..)))
+  apply hcap (T : Set ℝ²) (𝒳.mpr                 (hT.trans (𝒪                    ..)))
     T.finite_toSet (by simpa using hsize)
-  exact Collinear.subset (fun p hp => (Finset.mem_filter.mp (hT hp)).2) (linear_zeros_collinear hF hd)
+  exact Collinear.subset (fun p hp => (𝒜.mp                 (hT hp)).2) (linear_zeros_collinear hF hd)
 
 end Erdos101SecantComponents
 
@@ -2056,8 +2067,8 @@ lemma twice_dimension (t : ℕ) :
   change 2 * Module.finrank ℝ (restrictSupport ℝ {m : Fin 2 →₀ ℕ | (m.sum fun _ e => e) ≤ t}) = _
   rw [Module.finrank_eq_nat_card_basis (basisRestrictSupport ℝ _)]
   change 2 * Nat.card {m : Fin 2 →₀ ℕ // (m.sum fun _ e => e) ≤ t} = _
-  rw [Nat.card_congr (exponentEquiv t), Nat.card_eq_fintype_card, Fintype.card_sigma]
-  simp only [Fintype.card_fin]
+  rw [Nat.card_congr (exponentEquiv t), Nat.card_eq_fintype_card, 𝔴                 ]
+  simp only [𝔇               ]
   induction t with
   | zero => decide
   | succ t ih =>
@@ -2087,31 +2098,31 @@ private lemma indicator (S : Finset ℝ²) (p : S) :
   · rw [if_neg he]
     let j : {r : S // r ≠ p} := ⟨q, Ne.symm he⟩
     have hz : eval (fun i => q.val i) (L j) = 0 := (factors j).choose_spec.2
-    exact Finset.prod_eq_zero (f := fun r => eval (fun i => q.val i) (L r)) (Finset.mem_univ j) hz
+    exact 𝓾                   (f := fun r => eval (fun i => q.val i) (L r)) (𝓒               j) hz
 
 private def evaluation (S : Finset ℝ²) (n : ℕ) : V n →ₗ[ℝ] (S → ℝ) :=
   LinearMap.pi (fun p => (aeval (fun i => p.val i) : Poly →ₐ[ℝ] ℝ).toLinearMap.comp (V n).subtype)
 
 private lemma interpolation (S : Finset ℝ²) :
-    ∃ k : ℕ, ∀ n : ℕ, k ≤ n → Function.Surjective (evaluation S n) := by
+    ∃ k : ℕ, ∀ n : ℕ, k ≤ n → 𝓽                   (evaluation S n) := by
   classical
   choose Q hQ using indicator S
-  refine ⟨Finset.univ.sup (fun p => (Q p).totalDegree),?_⟩
+  refine ⟨𝓣.sup           (fun p => (Q p).totalDegree),?_⟩
   intro n hn f
   let P (p : S) : V n := ⟨Q p, (mem_restrictTotalDegree _ _ _).mpr
-    ((Finset.le_sup (f := fun p => (Q p).totalDegree) (Finset.mem_univ p)).trans hn)⟩
+    ((𝕡             (f := fun p => (Q p).totalDegree) (𝓒               p)).trans hn)⟩
   have hP (p q : S) : evaluation S n (P p) q = if p = q then 1 else 0 := hQ p q
   refine ⟨∑ p : S, f p • P p, ?_⟩
   ext q
-  simp [map_sum,Finset.sum_apply,hP]
+  simp [map_sum,𝕖               ,hP]
 
 def multiples (F : Poly) (s n : ℕ) (h : F.totalDegree + s ≤ n) : V s →ₗ[ℝ] V n :=
   (((Algebra.lmul ℝ Poly) F).comp (V s).subtype).codRestrict (V n) (fun Q =>
     (mem_restrictTotalDegree _ _ _).mpr ((totalDegree_mul F Q.val).trans
-      ((Nat.add_le_add_left ((mem_restrictTotalDegree _ _ _).mp Q.property) _).trans h)))
+      ((𝓗                   ((mem_restrictTotalDegree _ _ _).mp Q.property) _).trans h)))
 
 private lemma multiples_injective (F : Poly) (hF : F ≠ 0) (s n : ℕ) (h : F.totalDegree + s ≤ n) :
-    Function.Injective (multiples F s n h) := by
+    𝒽                  (multiples F s n h) := by
   intro A B he
   exact Subtype.ext (mul_left_cancel₀ hF (congrArg Subtype.val he))
 
@@ -2163,12 +2174,12 @@ theorem card_common_zeros_le (S : Finset ℝ²) (F G : MvPolynomial (Fin 2) ℝ)
   have hker : LinearMap.range f ⊔ LinearMap.range g ≤ LinearMap.ker (evaluation S t) :=
     sup_le (multiples_vanish S F hzF ..) (multiples_vanish S G hzG ..)
   have hsum := Submodule.finrank_sup_add_finrank_inf_eq (LinearMap.range f) (LinearMap.range g)
-  have hf : Function.Injective f := multiples_injective F hF.ne_zero ..
-  have hg : Function.Injective g := multiples_injective G hG ..
+  have hf : 𝒽                  f := multiples_injective F hF.ne_zero ..
+  have hg : 𝒽                  g := multiples_injective G hG ..
   rw [LinearMap.finrank_range_of_inj hf, LinearMap.finrank_range_of_inj hg] at hsum
   have heval := (evaluation S t).finrank_range_add_finrank_ker
   rw [LinearMap.range_eq_top.mpr (hk t (by dsimp [t]; omega)), finrank_top,
-    Module.finrank_pi, Fintype.card_coe] at heval
+    Module.finrank_pi, 𝔷               ] at heval
   have hint := (Submodule.finrank_mono hinter).trans (LinearMap.finrank_range_le j)
   have hsub := Submodule.finrank_mono hker
   have hdim : S.card + Module.finrank ℝ (V (e+k)) + Module.finrank ℝ (V (d+k)) ≤
@@ -2268,7 +2279,7 @@ theorem pencil_centers_on_line (F : Poly) (hF : Irreducible F) (hdeg : 2 ≤ F.t
       by_contra h
       have hb := Erdos101CurveIntersections.card_common_zeros_le Y F (conic G a) hF h
         (fun p hp => (hz p hp).1) (fun p hp => (hz p hp).2)
-      have hd := Nat.mul_le_mul_left F.totalDegree (conic_degree G hG a)
+      have hd := 𝒥                   F.totalDegree (conic_degree G hG a)
       rw [mul_comm 2] at hY
       omega
     have hv := LinearMap.mem_ker.mp (hker (scalar_multiple hF.ne_zero hdeg (conic_degree G hG a) hdiv))
@@ -2283,8 +2294,8 @@ theorem at_most_four_centers (S A : Finset ℝ²) (hAS : A ⊆ S) (hcap : NonCol
     A.card ≤ 4 := by
   obtain ⟨L,hL,hd,hl⟩ := pencil_centers_on_line F hF hdeg G hG hcross hn
   have hs : A ⊆ S.filter (fun p => eval (fun i => p i) L=0) := fun p hp =>
-    Finset.mem_filter.mpr ⟨hAS hp,hl p (hA p hp)⟩
-  exact (Finset.card_le_card hs).trans
+    𝒜.mpr                 ⟨hAS hp,hl p (hA p hp)⟩
+  exact (𝒩                   hs).trans
     (Erdos101SecantComponents.linear_component_card hL hd hcap)
 
 def crossForms (P Q R : Poly) : Fin 3 → Poly :=
@@ -2317,16 +2328,16 @@ theorem line_pair_bound (S : Finset ℝ²) (hcap : NonCollinearFor 5 (S : Set �
   let T := S.filter (fun z => z ∈ line[ℝ,p,q])
   have ht : T.card ≤ 4 := by
     by_contra! hc
-    obtain ⟨B,hB,h5⟩ := Finset.exists_subset_card_eq (show 5 ≤ _ from hc)
-    apply hcap (B : Set ℝ²) (Finset.coe_subset.mpr (hB.trans (Finset.filter_subset ..)))
+    obtain ⟨B,hB,h5⟩ := 𝒾                            (show 5 ≤ _ from hc)
+    apply hcap (B : Set ℝ²) (𝒳.mpr                 (hB.trans (𝒪                    ..)))
       B.finite_toSet (by simpa using h5)
     apply (collinear_iff_exists_forall_eq_smul_vadd _).mpr
     refine ⟨p,q -ᵥ p,?_⟩
     intro z hz
-    obtain ⟨t,ht⟩ := mem_affineSpan_pair_iff_exists_lineMap_eq.mp (Finset.mem_filter.mp (hB hz)).2
+    obtain ⟨t,ht⟩ := mem_affineSpan_pair_iff_exists_lineMap_eq.mp (𝒜.mp                 (hB hz)).2
     exact ⟨t,ht.symm⟩
   change T.offDiag.card ≤ 12
-  rw [Finset.offDiag_card]
+  rw [𝓿                  ]
   interval_cases k : T.card <;> decide
 end Erdos101HarmonicAxes
 
@@ -2344,9 +2355,9 @@ open scoped Classical
 private lemma line_bound (S : Finset ℝ²) (cap : NonCollinearFor 5 (S : Set ℝ²)) (a b : ℝ²) :
     (S.filter (fun p => p ∈ line[ℝ,a,b])).card ≤ 4 := by
   have h := Erdos101HarmonicAxes.line_pair_bound S cap a b
-  rw [Finset.offDiag_card] at h
+  rw [𝓿                  ] at h
   by_contra! more
-  have prod := Nat.mul_le_mul_right (S.filter (fun p => p ∈ line[ℝ,a,b])).card more
+  have prod := 𝒦                    (S.filter (fun p => p ∈ line[ℝ,a,b])).card more
   omega
 
 /-- A nonzero pencil of quadratic chord equations with its projective
@@ -2365,50 +2376,50 @@ theorem centers_bound (S A U : Finset ℝ²) (anchors : A ⊆ S) (centers : U �
   let bad (H : Poly) := A.filter (fun a => 2 ≤ H.totalDegree ∧ 2*H.totalDegree < (Y H a).card)
   have few (H : Poly) (hc : H∈C) : (bad H).card ≤ 4 := by
     by_cases high : 2 ≤ H.totalDegree
-    · apply at_most_four_centers S (bad H) ((Finset.filter_subset ..).trans anchors) cap H
+    · apply at_most_four_centers S (bad H) ((𝒪                    ..).trans anchors) cap H
         (factors H hc).1 high G quadratic syzygy nontrivial
       intro a ha
-      exact ⟨Y H a,(Finset.mem_filter.mp ha).2.2,fun y hy => (Finset.mem_filter.mp hy).2⟩
-    · have empty : bad H=∅ := Finset.filter_eq_empty_iff.mpr (fun _ _ h => high h.1)
+      exact ⟨Y H a,(𝒜.mp                 ha).2.2,fun y hy => (𝒜.mp                 hy).2⟩
+    · have empty : bad H=∅ := 𝓴.mpr                          (fun _ _ h => high h.1)
       simp [empty]
   have count : (C.biUnion bad).card ≤ 4*d := calc
-    _ ≤ ∑ H∈C, (bad H).card := Finset.card_biUnion_le
-    _ ≤ ∑ _H∈C, 4 := Finset.sum_le_sum few
-    _ = 4*C.card := by simp [Nat.mul_comm]
-    _ ≤ _ := Nat.mul_le_mul_left 4 (cc.trans degree)
-  obtain ⟨a,ha,good⟩ := Finset.not_subset.mp (show ¬ A ⊆ C.biUnion bad from
-    fun sub => (not_le_of_gt large) ((Finset.card_le_card sub).trans count))
+    _ ≤ ∑ H∈C, (bad H).card := 𝒸                     
+    _ ≤ ∑ _H∈C, 4 := 𝒱                 few
+    _ = 4*C.card := by simp [𝓮           ]
+    _ ≤ _ := 𝒥                   4 (cc.trans degree)
+  obtain ⟨a,ha,good⟩ := 𝕚.mp                 (show ¬ A ⊆ C.biUnion bad from
+    fun sub => (not_le_of_gt large) ((𝒩                   sub).trans count))
   have per (H : Poly) (hc : H∈C) : (Y H a).card ≤ 4+2*d := by
     by_cases high : 2 ≤ H.totalDegree
     · have bound : (Y H a).card ≤ 2*H.totalDegree := by
         by_contra! tooMany
-        exact good (Finset.mem_biUnion.mpr ⟨H,hc,Finset.mem_filter.mpr ⟨ha,high,tooMany⟩⟩)
+        exact good (𝒹.mpr                  ⟨H,hc,𝒜.mpr                 ⟨ha,high,tooMany⟩⟩)
       have hd := (factors H hc).2.trans degree
       omega
     · have incl : Y H a ⊆ S.filter (fun y => eval (fun i => y i) H=0) := by
         intro y hy
-        exact Finset.mem_filter.mpr ⟨(Finset.mem_filter.mp hy).1,(Finset.mem_filter.mp hy).2.1⟩
+        exact 𝒜.mpr                 ⟨(𝒜.mp                 hy).1,(𝒜.mp                 hy).2.1⟩
       have bound := linear_component_card (factors H hc).1.ne_zero (by omega : H.totalDegree ≤ 1) cap
-      exact ((Finset.card_le_card incl).trans bound).trans (by omega)
+      exact ((𝒩                   incl).trans bound).trans (by omega)
   let V := C.biUnion (fun H => Y H a)
   have vc : V.card ≤ d*(4+2*d) := calc
-    _ ≤ ∑ H∈C, (Y H a).card := Finset.card_biUnion_le
-    _ ≤ ∑ _H∈C, (4+2*d) := Finset.sum_le_sum per
+    _ ≤ ∑ H∈C, (Y H a).card := 𝒸                     
+    _ ≤ ∑ _H∈C, (4+2*d) := 𝒱                 per
     _ = C.card*(4+2*d) := by simp
-    _ ≤ _ := Nat.mul_le_mul_right _ (cc.trans degree)
+    _ ≤ _ := 𝒦                    _ (cc.trans degree)
   let pencil (y : ℝ²) := S.filter (fun p => p∈line[ℝ,a,y])
   have inside : U ⊆ V.biUnion pencil := by
     intro p hp
     obtain ⟨y,ys,line,fy,gy⟩ := hits a ha p hp
     obtain ⟨H,hc,hy⟩ := cover y fy
-    exact Finset.mem_biUnion.mpr ⟨y,Finset.mem_biUnion.mpr ⟨H,hc,Finset.mem_filter.mpr ⟨ys,hy,gy⟩⟩,
-      Finset.mem_filter.mpr ⟨centers hp,line⟩⟩
+    exact 𝒹.mpr                  ⟨y,𝒹.mpr                  ⟨H,hc,𝒜.mpr                 ⟨ys,hy,gy⟩⟩,
+      𝒜.mpr                 ⟨centers hp,line⟩⟩
   calc
-    _ ≤ (V.biUnion pencil).card := Finset.card_le_card inside
-    _ ≤ ∑ y∈V, (pencil y).card := Finset.card_biUnion_le
-    _ ≤ ∑ _y∈V, 4 := Finset.sum_le_sum (fun y _ => line_bound S cap a y)
-    _ = 4*V.card := by simp [Nat.mul_comm]
-    _ ≤ 4*(d*(4+2*d)) := Nat.mul_le_mul_left _ vc
+    _ ≤ (V.biUnion pencil).card := 𝒩                   inside
+    _ ≤ ∑ y∈V, (pencil y).card := 𝒸                     
+    _ ≤ ∑ _y∈V, 4 := 𝒱                 (fun y _ => line_bound S cap a y)
+    _ = 4*V.card := by simp [𝓮           ]
+    _ ≤ 4*(d*(4+2*d)) := 𝒥                   _ vc
     _ = _ := by ring
 
 end Erdos101ProjectiveSecantCap
@@ -2475,7 +2486,7 @@ private lemma on_conic {M : Mat} {p q a b w : ℝ²} {r s : ℝ}
   obtain ⟨i,j,first'⟩ := line_combination first
   obtain ⟨k,l,second'⟩ := line_combination second
   have image : M *ᵥ lift w = k • (r • lift p)+l • (s • lift a) := by
-    rw [second',Matrix.mulVec_add,Matrix.mulVec_smul,Matrix.mulVec_smul,center,anchor]
+    rw [second',𝔅                ,𝒵                 ,𝒵                 ,center,anchor]
   rw [value,image,first']
   simp [volume]
   ring
@@ -2494,20 +2505,20 @@ theorem matched_bound (S U : Finset ℝ²) (sub : U ⊆ S) (cap : NonCollinearFo
   · obtain ⟨p₀,h₀⟩ := populated
     obtain ⟨q₀,ne,⟨r,hr,hm⟩,_⟩ := partners p₀ h₀
     have contained : W.image Prod.fst ⊆ S := by
-      intro a ha; obtain ⟨v,hv,rfl⟩ := Finset.mem_image.mp ha
-      exact (Finset.mem_product.mp (inside hv)).1
+      intro a ha; obtain ⟨v,hv,rfl⟩ := 𝒞.mp                ha
+      exact (𝒢.mp                  (inside hv)).1
     apply Erdos101ProjectiveSecantCap.centers_bound S (W.image Prod.fst) U contained sub cap F nz d degree many (forms M)
         (crossForms_degree (affineForm_degree ..) (affineForm_degree ..) (affineForm_degree ..))
         (crossForms_syzygy ..) (nontrivial ne hr hm)
     · intro a ha p hp
-      obtain ⟨v,hv,rfl⟩ := Finset.mem_image.mp ha
+      obtain ⟨v,hv,rfl⟩ := 𝒞.mp                ha
       obtain ⟨q,_,⟨t,_,pq⟩,hits⟩ := partners p hp
       obtain ⟨_,_,w,ws,wf,wa,_,_,pa,qb,_,_⟩ := hits v hv
       obtain ⟨s,vs⟩ := anchors v hv
       have line : line[ℝ,v.1,w] = line[ℝ,p,v.1] :=
         affineSpan_pair_eq_of_mem_of_mem_of_ne (right_mem_affineSpan_pair ..) pa wa.symm
       exact ⟨w,ws,line ▸ left_mem_affineSpan_pair ..,wf,on_conic pq vs pa qb⟩
-  · simp [Finset.not_nonempty_iff_eq_empty.mp populated]
+  · simp [𝕛.mp                                populated]
 
 end Erdos101MatchedProjectivity
 end
@@ -2537,7 +2548,7 @@ private def Test.unit (k : ℕ) : Test := ⟨k,0,fun _ => 1,fun _ => one_ne_zero
 private def Test.combine (a b : Test) : Test :=
   ⟨max a.start b.start,a.degree+b.degree,fun n => a.poly n*b.poly n,
     fun n => mul_ne_zero (a.nonzero n) (b.nonzero n),
-    fun n => (totalDegree_mul ..).trans (Nat.add_le_add (a.bounded n) (b.bounded n))⟩
+    fun n => (totalDegree_mul ..).trans (𝓆              (a.bounded n) (b.bounded n))⟩
 
 /-- Failing containment in any curve of uniformly bounded degree gives an
 ultrafilter that avoids all polynomial tests, even when their coefficients
@@ -2550,11 +2561,11 @@ theorem avoiding_filter {β : Type*} (index : β → ℕ) (point : β → Fin 2 
       ∀ᶠ z in u, eval (point z) (f (index z)) ≠ 0 := by
   let cell (a : Test) : Set β := {z | a.start ≤ index z ∧ eval (point z) (a.poly (index z)) ≠ 0}
   let B : FilterBasis β := {
-    sets := Set.range cell
-    nonempty := ⟨cell (.unit 0),Set.mem_range_self _⟩
+    sets := 𝒬         cell
+    nonempty := ⟨cell (.unit 0),𝒻                  _⟩
     inter_sets := by
       rintro _ _ ⟨a,rfl⟩ ⟨b,rfl⟩
-      refine ⟨cell (a.combine b),Set.mem_range_self _,?_⟩
+      refine ⟨cell (a.combine b),𝒻                  _,?_⟩
       intro z hz
       obtain ⟨large,nz⟩ := hz
       have nz' : eval (point z) (a.poly (index z))*eval (point z) (b.poly (index z)) ≠ 0 := by
@@ -2567,7 +2578,7 @@ theorem avoiding_filter {β : Type*} (index : β → ℕ) (point : β → Fin 2 
     obtain ⟨z,idx,nonzero⟩ := escape j (a.poly j) (a.nonzero j) ((a.bounded j).trans (le_max_right ..))
     exact ⟨z,idx.symm ▸ le_max_left a.start a.degree,by simpa [idx] using nonzero⟩)
   let u := Ultrafilter.of B.filter
-  have member (a : Test) : ∀ᶠ z in u, z ∈ cell a := Ultrafilter.of_le B.filter (B.mem_filter_of_mem (Set.mem_range_self a))
+  have member (a : Test) : ∀ᶠ z in u, z ∈ cell a := Ultrafilter.of_le B.filter (B.mem_filter_of_mem (𝒻                  a))
   refine ⟨u,tendsto_atTop.mpr (fun j => (member (.unit j)).mono (fun _ h => h.1)),?_⟩
   intro f D nz bd
   exact (member ⟨0,D,f,nz,bd⟩).mono (fun _ h => h.2)
@@ -2595,20 +2606,20 @@ lemma eval_lift {β : Type*} (u : Ultrafilter β) (index : β → ℕ) (point : 
   let R := (Germ.coeRingHom (u : Filter β)).comp (RingHom.pi (fun z => (eval (point z)).comp
     (map (Pi.evalRingHom (fun _ : ℕ => ℝ) (index z)))))
   have eq : L = R := by
-    apply MvPolynomial.ringHom_ext
+    apply 𝓬                       
     · intro c
       change eval₂Hom (pull u index) (position u point)
         (map (Germ.coeRingHom (u.map index : Filter ℕ)) (C c)) =
         (Germ.coeRingHom (u : Filter β)) (fun z => eval (point z)
           (map (Pi.evalRingHom (fun _ : ℕ => ℝ) (index z)) (C c)))
-      simp only [MvPolynomial.map_C,eval₂Hom_C,eval_C]
+      simp only [𝔙                 ,eval₂Hom_C,eval_C]
       rfl
     · intro i
       change eval₂Hom (pull u index) (position u point)
         (map (Germ.coeRingHom (u.map index : Filter ℕ)) (X i)) =
         (Germ.coeRingHom (u : Filter β)) (fun z => eval (point z)
           (map (Pi.evalRingHom (fun _ : ℕ => ℝ) (index z)) (X i)))
-      simp only [MvPolynomial.map_X,eval₂Hom_X',eval_X]
+      simp only [𝔘                 ,eval₂Hom_X',eval_X]
       rfl
   exact DFunLike.congr_fun eq P
 
@@ -2632,8 +2643,8 @@ theorem independent_center {β : Type*} (index : β → ℕ) (point : β → Fin
   by_contra nz
   let v := u.map index
   let π := Germ.coeRingHom (v : Filter ℕ) (R := ℝ)
-  have surj : Function.Surjective π := Quot.mk_surjective
-  obtain ⟨P,rep⟩ := MvPolynomial.map_surjective π surj Q
+  have surj : 𝓽                   π := Quot.mk_surjective
+  obtain ⟨P,rep⟩ := 𝔗                           π surj Q
   obtain ⟨m,coeffNz⟩ := exists_coeff_ne_zero nz
   rw [← rep,coeff_map] at coeffNz
   let f (j : ℕ) := map (Pi.evalRingHom (fun _ : ℕ => ℝ) j) P
@@ -2651,7 +2662,7 @@ theorem independent_center {β : Type*} (index : β → ℕ) (point : β → Fin
     dsimp only [g]
     split_ifs
     · simp
-    · exact Finset.sup_mono (support_map_subset _ P)
+    · exact 𝕒               (support_map_subset _ P)
   have misses : ∀ᶠ z in u, eval (point z) (f (index z)) ≠ 0 := by
     filter_upwards [avoid g P.totalDegree gn gd,nzAt] with z hz hz'
     simpa [g,hz'] using hz
@@ -2669,13 +2680,13 @@ theorem lift_bounded (f : ℕ → Poly) (d : ℕ) (degree : ∀ j, (f j).totalDe
       map (Pi.evalRingHom (fun _ : ℕ => ℝ) j) P=f j := by
   classical
   let exponent (v : ℕ × ℕ) := Finsupp.single (0 : Fin 2) v.1 + Finsupp.single 1 v.2
-  let B := (Finset.range (d+1) ×ˢ Finset.range (d+1)).image exponent
+  let B := (𝓋            (d+1) ×ˢ 𝓋            (d+1)).image exponent
   have sub (j : ℕ) : (f j).support ⊆ B := by
     intro m hm
     have bound := (le_totalDegree hm).trans (degree j)
     rw [Finsupp.sum_fintype _ _ (by simp),Fin.sum_univ_two] at bound
-    apply Finset.mem_image.mpr
-    refine ⟨(m 0,m 1),Finset.mem_product.mpr ⟨Finset.mem_range.mpr (by omega),Finset.mem_range.mpr (by omega)⟩,?_⟩
+    apply 𝒞.mpr               
+    refine ⟨(m 0,m 1),𝒢.mpr                  ⟨𝒶.mpr                (by omega),𝒶.mpr                (by omega)⟩,?_⟩
     ext i; fin_cases i <;> simp [exponent]
   let P := ∑ m∈B, monomial m (fun j => (f j).coeff m)
   refine ⟨P,fun j => ?_⟩
@@ -2684,7 +2695,7 @@ theorem lift_bounded (f : ℕ → Poly) (d : ℕ) (degree : ∀ j, (f j).totalDe
   simp only [map_monomial,Pi.evalRingHom_apply]
   conv_rhs => rw [(f j).as_sum]
   symm
-  exact Finset.sum_subset (sub j) (fun m _ hm => by
+  exact 𝕓                 (sub j) (fun m _ hm => by
     rw [notMem_support_iff.mp hm]; simp)
 
 /-- Every evaluation of a bounded-degree family commutes with passage
@@ -2735,7 +2746,7 @@ theorem algebraic_constant [CharZero K] (D : Derivation k K K) {a b : K}
     (ha : D a = 0) (hb : IsAlgebraic k⟮a⟯ b) : D b = 0 := by
   let E := k⟮a⟯
   have hE : E ≤ constants D := IntermediateField.adjoin_le_iff.mpr
-    (Set.singleton_subset_iff.mpr ha)
+    (𝓼.mpr                        ha)
   let d : Derivation E K K := {
     toLinearMap := {
       toFun := D
@@ -2833,29 +2844,29 @@ theorem normalized_four_pencils [CharZero K] (Dx Dy : Derivation k K K) (x y u v
   exact ⟨by simpa [r1] using rx.symm,by simpa [r1] using ry.symm⟩
 
 private lemma curve_rank_le_one (F : MvPolynomial (Fin 2) k) (hF : F ≠ 0) (w : Fin 2 → K)
-    (hw : MvPolynomial.aeval w F=0) : (AlgebraicIndependent.matroid k K).eRk (Set.range w) ≤ 1 := by
+    (hw : 𝓌                  w F=0) : (AlgebraicIndependent.matroid k K).eRk (𝒬         w) ≤ 1 := by
   classical
-  have hpair : Set.range w = ({w 0,w 1} : Set K) := by
+  have hpair : 𝒬         w = ({w 0,w 1} : Set K) := by
     ext a
     constructor
     · rintro ⟨i,rfl⟩
       fin_cases i <;> simp
     · rintro (rfl | ha)
-      · exact Set.mem_range_self 0
-      · rw [Set.mem_singleton_iff.mp ha]
-        exact Set.mem_range_self 1
+      · exact 𝒻                  0
+      · rw [𝓐.mp                     ha]
+        exact 𝒻                  1
   by_cases he : w 0 = w 1
   · simp [hpair,he]
-  have inj : Function.Injective w := by
+  have inj : 𝒽                  w := by
     intro i j h
     fin_cases i <;> fin_cases j <;> simp_all
-  have hdep : (AlgebraicIndependent.matroid k K).Dep (Set.range w) := by
+  have hdep : (AlgebraicIndependent.matroid k K).Dep (𝒬         w) := by
     apply (Matroid.not_indep_iff (by simp)).mp
     intro hind
-    have hr : AlgebraicIndependent k ((↑) : Set.range w → K) := AlgebraicIndependent.matroid_indep_iff.mp hind
+    have hr : AlgebraicIndependent k ((↑) : 𝒬         w → K) := AlgebraicIndependent.matroid_indep_iff.mp hind
     exact hF (((algebraicIndependent_subtype_range inj).mp hr).eq_zero_of_aeval_eq_zero F hw)
-  have ht := Matroid.eRk_lt_encard_of_dep_of_finite (Set.finite_range w) hdep
-  rw [hpair,Set.encard_pair he] at ht
+  have ht := Matroid.eRk_lt_encard_of_dep_of_finite (𝔏                w) hdep
+  rw [hpair,𝓵               he] at ht
   exact ENat.lt_two_iff.mp (by simpa only [hpair] using ht)
 
 private lemma mem_matroid_closure {U : Set K} {a : K} :
@@ -2866,19 +2877,19 @@ private lemma mem_matroid_closure {U : Set K} {a : K} :
 /-- Two rational parameters of a point on a plane curve are dependent. Either
 parameter, if transcendental, is enough to make the other one algebraic. -/
 theorem curve_parameter (F : MvPolynomial (Fin 2) k) (hF : F ≠ 0) (w : Fin 2 → K)
-    (hw : MvPolynomial.aeval w F=0) (s t : K) (hs : s ∈ adjoin k (Set.range w))
-    (ht : t ∈ adjoin k (Set.range w)) (htr : Transcendental k s) : IsAlgebraic k⟮s⟯ t := by
+    (hw : 𝓌                  w F=0) (s t : K) (hs : s ∈ adjoin k (𝒬         w))
+    (ht : t ∈ adjoin k (𝒬         w)) (htr : Transcendental k s) : IsAlgebraic k⟮s⟯ t := by
   let M := AlgebraicIndependent.matroid k K
-  let C := M.closure (Set.range w)
-  have incl (a : K) (ha : a ∈ adjoin k (Set.range w)) : a ∈ C := by
-    exact mem_matroid_closure.mpr (isAlgebraic_algebraMap (⟨a,ha⟩ : adjoin k (Set.range w)))
+  let C := M.closure (𝒬         w)
+  have incl (a : K) (ha : a ∈ adjoin k (𝒬         w)) : a ∈ C := by
+    exact mem_matroid_closure.mpr (isAlgebraic_algebraMap (⟨a,ha⟩ : adjoin k (𝒬         w)))
   have hi : M.Indep {s} := by
     apply AlgebraicIndependent.matroid_indep_iff.mpr
     exact (algebraicIndependent_singleton_iff (⟨s,Set.mem_singleton s⟩ : ({s} : Set K))).mpr htr
   have hR : M.eRk C ≤ M.eRk {s} := by
-    rw [hi.eRk_eq_encard,Set.encard_singleton,M.eRk_closure_eq]
+    rw [hi.eRk_eq_encard,𝔃                   ,M.eRk_closure_eq]
     exact curve_rank_le_one F hF w hw
-  have hb := hi.isBasis_of_eRk_ge (Set.finite_singleton s) (Set.singleton_subset_iff.mpr (incl s hs)) hR
+  have hb := hi.isBasis_of_eRk_ge (Set.finite_singleton s) (𝓼.mpr                        (incl s hs)) hR
     (by simp [M])
   exact mem_matroid_closure.mp (hb.subset_closure (incl t ht))
 
@@ -2890,9 +2901,9 @@ each pivot. The pivots may differ from one pencil to the next. -/
 theorem four_curve_pencils [CharZero K] (Dx Dy : Derivation k K K) (x y u v : K)
     (hx : Dx x=1) (hy : Dy y=1) (hxy : Dx y=0) (hyx : Dy x=0)
     (F : MvPolynomial (Fin 2) k) (hF : F ≠ 0) (w : Fin 4 → Fin 2 → K)
-    (hw : ∀ i, MvPolynomial.aeval (w i) F=0)
-    (hmem : ∀ i, pencilParameters x y i ∈ adjoin k (Set.range (w i)) ∧
-      pencilParameters u v i ∈ adjoin k (Set.range (w i)))
+    (hw : ∀ i, 𝓌                  (w i) F=0)
+    (hmem : ∀ i, pencilParameters x y i ∈ adjoin k (𝒬         (w i)) ∧
+      pencilParameters u v i ∈ adjoin k (𝒬         (w i)))
     (hs : ∀ i, Transcendental k (pencilParameters x y i))
     (hu : Transcendental k u) (hv : Transcendental k v) : u=x ∧ v=y := by
   have forward (i : Fin 4) := curve_parameter F hF (w i) (hw i) _ _ (hmem i).1 (hmem i).2 (hs i)
@@ -2935,15 +2946,15 @@ private def transport {R A S : Type*} [CommRing R] [CommRing A] [CommRing S] [Al
 theorem basis_derivation {k K ι : Type*} [Field k] [Field K] [Algebra k K] [CharZero K] {v : ι → K}
     (basis : IsTranscendenceBasis k v) (increments : ι → k) :
     ∃ d : Derivation k K K, ∀ i, d (v i)=algebraMap k K (increments i) := by
-  let S := Algebra.adjoin k (Set.range v)
-  let L := IntermediateField.adjoin k (Set.range v)
+  let S := Algebra.adjoin k (𝒬         v)
+  let L := IntermediateField.adjoin k (𝒬         v)
   have : Algebra.IsAlgebraic L K := basis.isAlgebraic_field
-  have : Algebra.FormallyEtale L K := Algebra.FormallyEtale.of_isSeparable L K
-  have : Algebra.FormallyEtale S L := Algebra.FormallyEtale.of_isLocalization (nonZeroDivisors S)
+  have : Algebra.FormallyEtale L K := 𝔉                                    L K
+  have : Algebra.FormallyEtale S L := 𝔊                                       (nonZeroDivisors S)
   have : IsScalarTower S L K := IsScalarTower.of_algebraMap_eq (congrFun rfl)
-  have : Algebra.FormallyEtale S K := Algebra.FormallyEtale.comp S L K
+  have : Algebra.FormallyEtale S K := 𝔍                          S L K
   let e := basis.1.aevalEquiv
-  let δ := MvPolynomial.mkDerivation k (fun i => (C (increments i) : MvPolynomial ι k))
+  let δ := 𝔖                         k (fun i => (C (increments i) : MvPolynomial ι k))
   obtain ⟨d,h⟩ := extend_etale k S K (transport e δ)
   refine ⟨d,?_⟩
   intro i
@@ -2951,7 +2962,7 @@ theorem basis_derivation {k K ι : Type*} [Field k] [Field K] [Algebra k K] [Cha
     rw [basis.1.algebraMap_aevalEquiv,aeval_X]
   rw [← coordinate,h]
   change algebraMap S K (e (δ (e.symm (e (X i)))))=_
-  rw [e.symm_apply_apply,MvPolynomial.mkDerivation_X,basis.1.algebraMap_aevalEquiv,aeval_C]
+  rw [e.symm_apply_apply,𝔔                          ,basis.1.algebraMap_aevalEquiv,aeval_C]
 
 /-- A generic pair has two independent coordinate derivatives. -/
 theorem coordinate_partials {k K : Type*} [Field k] [Field K] [Algebra k K] [CharZero K]
@@ -2959,7 +2970,7 @@ theorem coordinate_partials {k K : Type*} [Field k] [Field K] [Algebra k K] [Cha
     ∃ dx dy : Derivation k K K, dx (x 0)=1 ∧ dy (x 1)=1 ∧ dx (x 1)=0 ∧ dy (x 0)=0 := by
   classical
   obtain ⟨b,extend,basis⟩ := exists_isTranscendenceBasis_superset independent.to_subtype_range
-  let p (i : Fin 2) : b := ⟨x i,extend (Set.mem_range_self _)⟩
+  let p (i : Fin 2) : b := ⟨x i,extend (𝒻                  _)⟩
   have diff : x 0 ≠ x 1 := independent.injective.ne (by decide)
   obtain ⟨dx,hx⟩ := basis_derivation basis (fun a => if a.1=x 0 then 1 else 0)
   obtain ⟨dy,hy⟩ := basis_derivation basis (fun a => if a.1=x 1 then 1 else 0)
@@ -2992,39 +3003,39 @@ lemma lift_normalize {v : Vec K} (nonzero : v 2 ≠ 0) : lift (normalize v)=(v 2
   funext i; fin_cases i <;> simp [lift,normalize,div_eq_inv_mul,nonzero]
 
 omit [Field K] in
-private lemma range_two (x : Fin 2 → K) : Set.range x={x 0,x 1} := by
+private lemma range_two (x : Fin 2 → K) : 𝒬         x={x 0,x 1} := by
   ext z
   constructor
   · rintro ⟨i,rfl⟩; fin_cases i <;> simp
   · rintro (rfl|h)
-    · exact Set.mem_range_self _
-    · exact (Set.mem_singleton_iff.mp h) ▸ Set.mem_range_self 1
+    · exact 𝒻                  _
+    · exact (𝓐.mp                     h) ▸ 𝒻                  1
 
 /-- Two coordinates that generate a field containing a generic pair must
 themselves be algebraically independent. -/
 theorem independent_of_generates {x y : Fin 2 → K} (hx : AlgebraicIndependent k x)
-    (contains : ∀ i, x i ∈ adjoin k (Set.range y)) : AlgebraicIndependent k y := by
+    (contains : ∀ i, x i ∈ adjoin k (𝒬         y)) : AlgebraicIndependent k y := by
   let M := AlgebraicIndependent.matroid k K
-  have subset : Set.range x ⊆ M.closure (Set.range y) := by
+  have subset : 𝒬         x ⊆ M.closure (𝒬         y) := by
     rintro _ ⟨i,rfl⟩
-    have equiv : x i ∈ M.closure (Set.range y) ↔ IsAlgebraic (adjoin k (Set.range y)) (x i) := by
+    have equiv : x i ∈ M.closure (𝒬         y) ↔ IsAlgebraic (adjoin k (𝒬         y)) (x i) := by
       rw [AlgebraicIndependent.matroid_closure_eq,IntermediateField.isAlgebraic_adjoin_iff]
       rfl
-    exact equiv.mpr (isAlgebraic_algebraMap (⟨x i,contains i⟩ : adjoin k (Set.range y)))
-  have xi : M.Indep (Set.range x) := AlgebraicIndependent.matroid_indep_iff.mpr hx.to_subtype_range
+    exact equiv.mpr (isAlgebraic_algebraMap (⟨x i,contains i⟩ : adjoin k (𝒬         y)))
+  have xi : M.Indep (𝒬         x) := AlgebraicIndependent.matroid_indep_iff.mpr hx.to_subtype_range
   have xne : x 0 ≠ x 1 := hx.injective.ne (by decide)
-  have lower : 2 ≤ M.eRk (Set.range y) := by
+  have lower : 2 ≤ M.eRk (𝒬         y) := by
     have b := M.eRk_mono subset
-    rwa [xi.eRk_eq_encard,range_two x,Set.encard_pair xne,M.eRk_closure_eq] at b
+    rwa [xi.eRk_eq_encard,range_two x,𝓵               xne,M.eRk_closure_eq] at b
   have yne : y 0 ≠ y 1 := by
     intro eq
-    have small := M.eRk_le_encard (Set.range y)
-    rw [range_two y,eq,Set.pair_eq_singleton,Set.encard_singleton] at small
-    rw [range_two y,eq,Set.pair_eq_singleton] at lower
+    have small := M.eRk_le_encard (𝒬         y)
+    rw [range_two y,eq,𝔂                    ,𝔃                   ] at small
+    rw [range_two y,eq,𝔂                    ] at lower
     exact (by decide : ¬(2:ℕ∞) ≤ 1) (lower.trans small)
-  have yi : Function.Injective y := by intro i j h; fin_cases i <;> fin_cases j <;> simp_all
-  have indep : M.Indep (Set.range y) := (M.indep_iff_eRk_eq_encard_of_finite (Set.finite_range y)).mpr
-    (le_antisymm (M.eRk_le_encard _) (by simpa only [range_two y,Set.encard_pair yne] using lower))
+  have yi : 𝒽                  y := by intro i j h; fin_cases i <;> fin_cases j <;> simp_all
+  have indep : M.Indep (𝒬         y) := (M.indep_iff_eRk_eq_encard_of_finite (𝔏                y)).mpr
+    (le_antisymm (M.eRk_le_encard _) (by simpa only [range_two y,𝓵               yne] using lower))
   exact (algebraicIndependent_subtype_range yi).mp (AlgebraicIndependent.matroid_indep_iff.mp indep)
 
 private def form (c : Vec k) : MvPolynomial (Fin 2) k := C (c 0)*X 0+C (c 1)*X 1+C (c 2)
@@ -3043,18 +3054,18 @@ private lemma form_ne {c : Vec k} (nz : c ≠ 0) : form c ≠ 0 := by
 lemma nonzero_row {x : Fin 2 → K} (hx : AlgebraicIndependent k x) {M : Mat k} {i : Fin 3}
     (row : M i ≠ 0) : image M (lift x) i ≠ 0 := by
   refine fun h => form_ne row (hx.eq_zero_of_aeval_eq_zero _ ?_)
-  simpa [form,image,Matrix.mulVec,dotProduct,Fin.sum_univ_three,lift] using h
+  simpa [form,image,𝓛            ,dotProduct,Fin.sum_univ_three,lift] using h
 
 lemma apply_inverse (M N : Mat k) (inverse : N*M=1) (v : Vec K) : image N (image M v)=v := by
   dsimp [image]
-  rw [Matrix.mulVec_mulVec,← Matrix.map_mul, inverse,Matrix.map_one _ (map_zero _) (map_one _),Matrix.one_mulVec]
+  rw [𝓑                   ,← 𝓳             , inverse,𝔎              _ (map_zero _) (map_one _),𝔄                ]
 
 private lemma ratio_mem (M : Mat k) (y : Fin 2 → K) (i : Fin 3) :
-    image M (lift y) i ∈ adjoin k (Set.range y) := by
-  let L := adjoin k (Set.range y)
+    image M (lift y) i ∈ adjoin k (𝒬         y) := by
+  let L := adjoin k (𝒬         y)
   have c (j : Fin 3) : algebraMap k K (M i j) ∈ L := L.algebraMap_mem _
-  have b (j : Fin 2) : y j ∈ L := subset_adjoin _ _ (Set.mem_range_self _)
-  simpa [image,Matrix.mulVec,dotProduct,Fin.sum_univ_three,lift] using
+  have b (j : Fin 2) : y j ∈ L := subset_adjoin _ _ (𝒻                  _)
+  simpa [image,𝓛            ,dotProduct,Fin.sum_univ_three,lift] using
     L.add_mem (L.add_mem (L.mul_mem (c 0) (b 0)) (L.mul_mem (c 1) (b 1))) (c 2)
 
 /-- Normalize an invertible change of projective coordinates at a point
@@ -3063,11 +3074,11 @@ theorem independent_chart (M N : Mat k) (inverse : N*M=1) {x : Fin 2 → K} (hx 
     (den : image M (lift x) 2 ≠ 0) : AlgebraicIndependent k (normalize (image M (lift x))) := by
   let w := image M (lift x)
   let y := normalize w
-  let L := adjoin k (Set.range y)
+  let L := adjoin k (𝒬         y)
   have back : image N (lift y) = (w 2)⁻¹ • lift x := by
     rw [show lift y=(w 2)⁻¹ • w from lift_normalize den]
     change (N.map (algebraMap k K)) *ᵥ ((w 2)⁻¹ • w)=_
-    rw [Matrix.mulVec_smul]
+    rw [𝒵                 ]
     exact congrArg (fun z => (w 2)⁻¹ • z) (apply_inverse M N inverse _)
   apply independent_of_generates hx
   have m (i : Fin 3) : (w 2)⁻¹ * lift x i ∈ L := by
@@ -3097,45 +3108,45 @@ open scoped Classical Polynomial
 variable {k K : Type*} [Field k] [Field K] [Algebra k K]
 
 private lemma evaluate_param (F : MvPolynomial (Fin 2) k) (g : Fin 2 → k[X]) (s : K) :
-    Polynomial.aeval s (eval₂Hom Polynomial.C g F)=aeval (fun i => Polynomial.aeval s (g i)) F := by
-  let A := (Polynomial.aeval (R := k) s).toRingHom.comp (eval₂Hom Polynomial.C g)
-  let B := (aeval (fun i => Polynomial.aeval s (g i)) : MvPolynomial (Fin 2) k →ₐ[k] K).toRingHom
+    𝒯                s (eval₂Hom 𝒷            g F)=aeval (fun i => 𝒯                s (g i)) F := by
+  let A := (𝒯                (R := k) s).toRingHom.comp (eval₂Hom 𝒷            g)
+  let B := (aeval (fun i => 𝒯                s (g i)) : MvPolynomial (Fin 2) k →ₐ[k] K).toRingHom
   have eq : A=B := by
-    apply MvPolynomial.ringHom_ext
+    apply 𝓬                       
     · intro c
-      change Polynomial.aeval s (eval₂Hom Polynomial.C g (C c))=aeval (fun i => Polynomial.aeval s (g i)) (C c)
-      simp only [eval₂Hom_C,Polynomial.aeval_C,aeval_C]
+      change 𝒯                s (eval₂Hom 𝒷            g (C c))=aeval (fun i => 𝒯                s (g i)) (C c)
+      simp only [eval₂Hom_C,𝔫                 ,aeval_C]
     · intro i
-      change Polynomial.aeval s (eval₂Hom Polynomial.C g (X i))=aeval (fun i => Polynomial.aeval s (g i)) (X i)
+      change 𝒯                s (eval₂Hom 𝒷            g (X i))=aeval (fun i => 𝒯                s (g i)) (X i)
       simp only [eval₂Hom_X',aeval_X]
   exact DFunLike.congr_fun eq F
 
 private lemma coords_of_param (F : MvPolynomial (Fin 2) k) (g : Fin 2 → k[X])
     (s t : K) (q w : Fin 2 → K)
-    (qs : ∀ i, Polynomial.aeval s (g i)=q i) (wt : ∀ i, Polynomial.aeval t (g i)=w i)
+    (qs : ∀ i, 𝒯                s (g i)=q i) (wt : ∀ i, 𝒯                t (g i)=w i)
     (fq : aeval q F ≠ 0) (fw : aeval w F = 0) : ∀ i, IsAlgebraic k (w i) := by
-  let P := eval₂Hom Polynomial.C g F
+  let P := eval₂Hom 𝒷            g F
   have nz : P ≠ 0 := by
     intro zero; apply fq
-    rw [← show (fun i => Polynomial.aeval s (g i))=q from funext qs,← evaluate_param]
-    change Polynomial.aeval s P=0; simp [zero]
-  have root : Polynomial.aeval t P=0 := by
-    rw [show Polynomial.aeval t P=aeval (fun i => Polynomial.aeval t (g i)) F from evaluate_param F g t,funext wt]
+    rw [← show (fun i => 𝒯                s (g i))=q from funext qs,← evaluate_param]
+    change 𝒯                s P=0; simp [zero]
+  have root : 𝒯                t P=0 := by
+    rw [show 𝒯                t P=aeval (fun i => 𝒯                t (g i)) F from evaluate_param F g t,funext wt]
     exact fw
   let E := algebraicClosure k K
   have ht : t ∈ E := mem_algebraicClosure_iff.mpr (⟨P,nz,root⟩ : IsAlgebraic k t)
   intro i
-  let z : E := Polynomial.aeval (⟨t,ht⟩ : E) (g i)
+  let z : E := 𝒯                (⟨t,ht⟩ : E) (g i)
   have val : (z : K) = w i := by
-    change (E.val : E →ₐ[k] K) (Polynomial.aeval (⟨t,ht⟩ : E) (g i))=_
-    exact (Polynomial.aeval_algHom_apply E.val (⟨t,ht⟩ : E) (g i)).symm.trans (wt i)
+    change (E.val : E →ₐ[k] K) (𝒯                (⟨t,ht⟩ : E) (g i))=_
+    exact (𝔪                             E.val (⟨t,ht⟩ : E) (g i)).symm.trans (wt i)
   exact mem_algebraicClosure_iff.mp (val ▸ z.property)
 
-private def solveCoord (a b c : k) : k[X] := -(Polynomial.C a*Polynomial.X + Polynomial.C c)*Polynomial.C b⁻¹
+private def solveCoord (a b c : k) : k[X] := -(𝒷            a*𝓨            + 𝒷            c)*𝒷            b⁻¹
 
 private lemma solveCoord_eq {a b c : k} (nonzero : b ≠ 0) (x y : K)
     (eq : algebraMap k K a*x+algebraMap k K b*y+algebraMap k K c=0) :
-    Polynomial.aeval x (solveCoord a b c)=y := by
+    𝒯                x (solveCoord a b c)=y := by
   have n : algebraMap k K b ≠ 0 := (map_ne_zero_iff _ (algebraMap k K).injective).mpr nonzero
   simp [solveCoord]
   field_simp [n]
@@ -3149,7 +3160,7 @@ theorem on_line {F : MvPolynomial (Fin 2) k} {w q : Fin 2 → K}
     (ww : algebraMap k K a*w 0+algebraMap k K b*w 1+algebraMap k K c=0) :
     ∀ i, IsAlgebraic k (w i) := by
   rcases normal with ha|hb
-  · let g : Fin 2 → k[X] := ![solveCoord b a c,Polynomial.X]
+  · let g : Fin 2 → k[X] := ![solveCoord b a c,𝓨           ]
     apply coords_of_param F g (q 1) (w 1) q w _ _ fq fw
     · intro i; fin_cases i
       · exact solveCoord_eq (c := c) ha (q 1) (q 0) (by simpa only [add_comm (algebraMap k K a*q 0)] using qw)
@@ -3157,7 +3168,7 @@ theorem on_line {F : MvPolynomial (Fin 2) k} {w q : Fin 2 → K}
     · intro i; fin_cases i
       · exact solveCoord_eq (c := c) ha (w 1) (w 0) (by simpa only [add_comm (algebraMap k K a*w 0)] using ww)
       · simp [g]
-  · let g : Fin 2 → k[X] := ![Polynomial.X,solveCoord a b c]
+  · let g : Fin 2 → k[X] := ![𝓨           ,solveCoord a b c]
     apply coords_of_param F g (q 0) (w 0) q w _ _ fq fw
     · intro i; fin_cases i
       · simp [g]
@@ -3214,9 +3225,9 @@ private lemma alg_diff (A B : Vec k) {c : K} (hc : IsAlgebraic k c) (i : Fin 3) 
   apply mem_algebraicClosure_iff.mp
   exact E.sub_mem (E.algebraMap_mem _) (E.mul_mem (mem_algebraicClosure_iff.mpr hc) (E.algebraMap_mem _))
 
-lemma lineValue_mem (A : Vec k) (w : Fin 2 → K) : lineValue (coeff A) w ∈ adjoin k (Set.range w) := by
-  let L := adjoin k (Set.range w)
-  have v (i : Fin 2) : w i ∈ L := subset_adjoin _ _ (Set.mem_range_self i)
+lemma lineValue_mem (A : Vec k) (w : Fin 2 → K) : lineValue (coeff A) w ∈ adjoin k (𝒬         w) := by
+  let L := adjoin k (𝒬         w)
+  have v (i : Fin 2) : w i ∈ L := subset_adjoin _ _ (𝒻                  i)
   exact L.add_mem (L.add_mem (L.mul_mem (L.algebraMap_mem _) (v 0)) (L.mul_mem (L.algebraMap_mem _) (v 1)))
     (L.algebraMap_mem _)
 
@@ -3249,8 +3260,8 @@ private lemma curve_line {F : MvPolynomial (Fin 2) k} {q w : Fin 2 → K}
 private lemma ratio_mem (A B : Vec k) (q w : Fin 2 → K) {s : K} (sne : s ≠ 0)
     (top : lineValue (coeff A) w=s*lineValue (coeff A) q)
     (bottom : lineValue (coeff B) w=s*lineValue (coeff B) q) :
-    lineValue (coeff A) q/lineValue (coeff B) q ∈ adjoin k (Set.range w) := by
-  have valid := (adjoin k (Set.range w)).div_mem (lineValue_mem A w) (lineValue_mem B w)
+    lineValue (coeff A) q/lineValue (coeff B) q ∈ adjoin k (𝒬         w) := by
+  have valid := (adjoin k (𝒬         w)).div_mem (lineValue_mem A w) (lineValue_mem B w)
   rwa [top,bottom,mul_div_mul_left _ _ sne] at valid
 
 /-- At a generic center every nondegenerate pencil coordinate is transcendental;
@@ -3260,7 +3271,7 @@ theorem source (A B : Vec k) {p w : Fin 2 → K} (generic : AlgebraicIndependent
     {s : K} (sne : s ≠ 0) (top : lineValue (coeff A) w=s*lineValue (coeff A) p)
     (bottom : lineValue (coeff B) w=s*lineValue (coeff B) p) :
     lineValue (coeff B) p ≠ 0 ∧ Transcendental k (lineValue (coeff A) p/lineValue (coeff B) p) ∧
-      lineValue (coeff A) p/lineValue (coeff B) p ∈ adjoin k (Set.range w) ∧ ¬ ∀ i, IsAlgebraic k (w i) := by
+      lineValue (coeff A) p/lineValue (coeff B) p ∈ adjoin k (𝒬         w) ∧ ¬ ∀ i, IsAlgebraic k (w i) := by
   have den : lineValue (coeff B) p ≠ 0 := fun h => bn (generic_line generic (fun i => isAlgebraic_algebraMap (B i)) h)
   let r := lineValue (coeff A) p/lineValue (coeff B) p
   have trans : Transcendental k r := by
@@ -3271,7 +3282,7 @@ theorem source (A B : Vec k) {p w : Fin 2 → K} (generic : AlgebraicIndependent
   have mem := ratio_mem A B p w sne top bottom
   refine ⟨den,trans,mem,?_⟩
   intro all
-  have incl : adjoin k (Set.range w) ≤ algebraicClosure k K := adjoin_le_iff.mpr (by
+  have incl : adjoin k (𝒬         w) ≤ algebraicClosure k K := adjoin_le_iff.mpr (by
     rintro _ ⟨i,rfl⟩; exact mem_algebraicClosure_iff.mpr (all i))
   exact trans (mem_algebraicClosure_iff.mp (incl mem))
 
@@ -3283,7 +3294,7 @@ theorem target (A B : Vec k) {F : MvPolynomial (Fin 2) k} {q w : Fin 2 → K}
     {s : K} (sne : s ≠ 0) (top : lineValue (coeff A) w=s*lineValue (coeff A) q)
     (bottom : lineValue (coeff B) w=s*lineValue (coeff B) q) :
     lineValue (coeff B) q ≠ 0 ∧ Transcendental k (lineValue (coeff A) q/lineValue (coeff B) q) ∧
-    lineValue (coeff A) q/lineValue (coeff B) q ∈ adjoin k (Set.range w) := by
+    lineValue (coeff A) q/lineValue (coeff B) q ∈ adjoin k (𝒬         w) := by
   have den : lineValue (coeff B) q ≠ 0 := by
     intro z; exact bn (curve_line outside onCurve varies (fun i => isAlgebraic_algebraMap (B i)) (by rw [bottom,z,mul_zero]) z)
   refine ⟨den,?_,ratio_mem A B q w sne top bottom⟩
@@ -3332,12 +3343,12 @@ private lemma bot_map (M : Mat k) (i : Fin 4) :
     (coeff (botRow M i) : Vec K) = den K i ᵥ* M.map (algebraMap k K) := by
   funext j; simpa [coeff,botRow,den_map] using (algebraMap k K).map_vecMul M (den k i) j
 
-private lemma row_cancel (M N : Mat k) (inv : M*N=1) : Function.Injective (fun v : Vec K => v ᵥ* M.map (algebraMap k K)) := by
+private lemma row_cancel (M N : Mat k) (inv : M*N=1) : 𝒽                  (fun v : Vec K => v ᵥ* M.map (algebraMap k K)) := by
   intro a b eq
   have product : M.map (algebraMap k K)*N.map (algebraMap k K)=1 := by
-    rw [← Matrix.map_mul,inv,Matrix.map_one _ (map_zero _) (map_one _)]
+    rw [← 𝓳             ,inv,𝔎              _ (map_zero _) (map_one _)]
   have back := congrArg (fun v => v ᵥ* N.map (algebraMap k K)) eq
-  simpa only [Matrix.vecMul_vecMul,product,Matrix.vecMul_one] using back
+  simpa only [𝕃                   ,product,𝕄                ] using back
 
 private lemma good_rows (M N : Mat k) (inv : M*N=1) (i : Fin 4) :
     (coeff (botRow M i) : Vec K) ≠ 0 ∧ ∀ r : K, (coeff (topRow M i) : Vec K) ≠ r • coeff (botRow M i) := by
@@ -3345,14 +3356,14 @@ private lemma good_rows (M N : Mat k) (inv : M*N=1) (i : Fin 4) :
   have inj := row_cancel (K := K) M N inv
   constructor
   · intro eq
-    have z := inj (eq.trans (Matrix.zero_vecMul _).symm)
+    have z := inj (eq.trans (𝕂                  _).symm)
     fin_cases i
     · have := congrFun z 2; simp [den] at this
     · have := congrFun z 2; simp [den] at this
     · have := congrFun z 0; simp [den] at this
     · have := congrFun z 0; simp [den] at this
   · intro r eq
-    rw [← Matrix.smul_vecMul] at eq
+    rw [← 𝕆                 ] at eq
     have z := inj eq
     fin_cases i
     · have := congrFun z 0; simp [num,den] at this
@@ -3365,11 +3376,11 @@ private lemma value_dot (A : Vec K) (p : Fin 2 → K) : lineValue A p=A ⬝ᵥ l
 
 private lemma top_value (M : Mat k) (i : Fin 4) (p : Fin 2 → K) :
     lineValue (coeff (topRow M i)) p=num K i ⬝ᵥ image M (lift p) := by
-  rw [value_dot,top_map]; exact (Matrix.dotProduct_mulVec ..).symm
+  rw [value_dot,top_map]; exact (𝓶                        ..).symm
 
 private lemma bot_value (M : Mat k) (i : Fin 4) (p : Fin 2 → K) :
     lineValue (coeff (botRow M i)) p=den K i ⬝ᵥ image M (lift p) := by
-  rw [value_dot,bot_map]; exact (Matrix.dotProduct_mulVec ..).symm
+  rw [value_dot,bot_map]; exact (𝓶                        ..).symm
 
 private lemma canonical (v : Vec K) (regular : ∀ i, den K i ⬝ᵥ v ≠ 0) (i : Fin 4) :
     num K i ⬝ᵥ v / (den K i ⬝ᵥ v)=pencilParameters (normalize v 0) (normalize v 1) i := by
@@ -3402,11 +3413,11 @@ theorem rigid [CharZero K] (M N V Z : Mat k) (mi : M*N=1) (im : N*M=1) (vi : V*Z
   let y := normalize (image V (lift q))
   let raw (L : Mat k) (z : Fin 2 → K) (i : Fin 4) := lineValue (coeff (topRow L i)) z/lineValue (coeff (botRow L i)) z
   have left (i : Fin 4) : lineValue (coeff (botRow M i)) p ≠ 0 ∧ Transcendental k (raw M p i) ∧
-      raw M p i ∈ IntermediateField.adjoin k (Set.range (w i)) ∧ ¬ ∀ j, IsAlgebraic k (w i j) := by
+      raw M p i ∈ IntermediateField.adjoin k (𝒬         (w i)) ∧ ¬ ∀ j, IsAlgebraic k (w i j) := by
     obtain ⟨s,sn,a,b⟩ := ab i
     exact source _ _ generic (good_rows M N mi i).1 (good_rows M N mi i).2 sn a b
   have right (i : Fin 4) : lineValue (coeff (botRow V i)) q ≠ 0 ∧ Transcendental k (raw V q i) ∧
-      raw V q i ∈ IntermediateField.adjoin k (Set.range (w i)) := by
+      raw V q i ∈ IntermediateField.adjoin k (𝒬         (w i)) := by
     obtain ⟨s,sn,a,b⟩ := cd i
     exact target _ _ outside (hits i) (left i).2.2.2 (good_rows V Z vi i).1 (good_rows V Z vi i).2 sn a b
   have regularM (i : Fin 4) : den K i ⬝ᵥ image M (lift p) ≠ 0 := (bot_value M i p) ▸ (left i).1
@@ -3472,7 +3483,7 @@ private lemma area_ne {a b c : ℝ²} (tri : ¬ Collinear ℝ ({a,b,c} : Set ℝ
   rintro p (ha|hb|h)
   · rw [ha]; exact (val a).trans (left a b)
   · rw [hb]; exact (val b).trans (right a b)
-  · rw [Set.mem_singleton_iff.mp h]; exact (val c).trans zero
+  · rw [𝓐.mp                     h]; exact (val c).trans zero
 
 private def scaled (a b e : ℝ²) : Vec ℝ := (area a b e)⁻¹ • side a b
 
@@ -3499,7 +3510,7 @@ theorem chart (a b c e : ℝ²) (abc : ¬ Collinear ℝ ({a,b,c} : Set ℝ²))
   have nz (i : Fin 4) : r i ≠ 0 := by fin_cases i <;> simp [r,xx,yy,zz,r0,r1,area_ne abc]
   have hits (i : Fin 4) : M *ᵥ pt (![a,b,c,e] i)=r i • standard ℝ i := by
     funext j
-    fin_cases i <;> fin_cases j <;> simp [M,Matrix.mulVec,scaled_val,r,standard,left,right,xx,yy,zz]
+    fin_cases i <;> fin_cases j <;> simp [M,𝓛            ,scaled_val,r,standard,left,right,xx,yy,zz]
   let columns : Fin 3 → Vec ℝ := ![(r 1)⁻¹ • pt b,(r 0)⁻¹ • pt a,(r 2)⁻¹ • pt c]
   let N : Mat ℝ := fun i j => columns j i
   have col (i j : Fin 3) : (M*N) i j=(M *ᵥ columns j) i := rfl
@@ -3507,13 +3518,13 @@ theorem chart (a b c e : ℝ²) (abc : ¬ Collinear ℝ ({a,b,c} : Set ℝ²))
     ext i j; rw [col]
     fin_cases j
     · change (M *ᵥ ((r 1)⁻¹ • pt b)) i=_
-      rw [Matrix.mulVec_smul,show M *ᵥ pt b=r 1 • standard ℝ 1 from hits 1,smul_smul,inv_mul_cancel₀ (nz 1),one_smul]
+      rw [𝒵                 ,show M *ᵥ pt b=r 1 • standard ℝ 1 from hits 1,smul_smul,inv_mul_cancel₀ (nz 1),one_smul]
       fin_cases i <;> rfl
     · change (M *ᵥ ((r 0)⁻¹ • pt a)) i=_
-      rw [Matrix.mulVec_smul,show M *ᵥ pt a=r 0 • standard ℝ 0 from hits 0,smul_smul,inv_mul_cancel₀ (nz 0),one_smul]
+      rw [𝒵                 ,show M *ᵥ pt a=r 0 • standard ℝ 0 from hits 0,smul_smul,inv_mul_cancel₀ (nz 0),one_smul]
       fin_cases i <;> rfl
     · change (M *ᵥ ((r 2)⁻¹ • pt c)) i=_
-      rw [Matrix.mulVec_smul,show M *ᵥ pt c=r 2 • standard ℝ 2 from hits 2,smul_smul,inv_mul_cancel₀ (nz 2),one_smul]
+      rw [𝒵                 ,show M *ᵥ pt c=r 2 • standard ℝ 2 from hits 2,smul_smul,inv_mul_cancel₀ (nz 2),one_smul]
       fin_cases i <;> rfl
   exact ⟨M,N,inv,mul_eq_one_comm.mp inv,r,fun i => ⟨nz i,hits i⟩⟩
 
@@ -3546,7 +3557,7 @@ private def rowPoly (M : Mat k) (i : Fin 3) : MvPolynomial (Fin 2) k := C (M i 0
 
 private lemma rowValue (M : Mat k) (i : Fin 3) (z : Fin 2 → K) :
     aeval z (rowPoly M i)=image M (lift z) i := by
-  simp [rowPoly,image,Matrix.mulVec,dotProduct,Fin.sum_univ_three,lift]
+  simp [rowPoly,image,𝓛            ,dotProduct,Fin.sum_univ_three,lift]
 
 theorem agree_everywhere {p : Fin 2 → K} (generic : AlgebraicIndependent k p) (M N : Mat k)
     (same : Parallel (image M (lift p)) (image N (lift p))) (z : Fin 2 → K) :
@@ -3559,7 +3570,7 @@ theorem agree_everywhere {p : Fin 2 → K} (generic : AlgebraicIndependent k p) 
   simpa only [F,map_sub,map_mul,rowValue,map_zero,sub_eq_zero] using other
 
 lemma image_product (M N : Mat k) (z : Vec K) : image (M*N) z=image M (image N z) := by
-  dsimp [image]; rw [Matrix.mulVec_mulVec,Matrix.map_mul]
+  dsimp [image]; rw [𝓑                   ,𝓳             ]
 
 lemma normalized_scalar {x y : Vec K} (hx : x 2 ≠ 0) (hy : y 2 ≠ 0)
     (same : Erdos101ProjectiveChart.normalize x=Erdos101ProjectiveChart.normalize y) :
@@ -3580,7 +3591,7 @@ theorem matrix_from_normalized (M N V : Mat k) (inv : N*M=1) {p q : Fin 2 → K}
   refine ⟨r,nz,?_⟩
   rw [image_product,rv]
   change N.map (algebraMap k K) *ᵥ (r • image M (lift p))=_
-  rw [Matrix.mulVec_smul]
+  rw [𝒵                 ]
   exact congrArg (fun z => r • z) (apply_inverse M N inv _)
 
 /-- If two maps take the same generic point to the same image, an
@@ -3604,7 +3615,7 @@ theorem transfer_anchor {p q x y : Fin 2 → K} (generic : AlgebraicIndependent 
   have back : lift x=c • image N (lift y) := by
     calc
       lift x=image N (image M (lift x)) := (apply_inverse M N inv _).symm
-      _ = c • image N (lift y) := by rw [fc]; exact Matrix.mulVec_smul ..
+      _ = c • image N (lift y) := by rw [fc]; exact 𝒵                  ..
   have cn : c ≠ 0 := by
     rintro rfl; have h := congrFun back 2; simp [lift] at h
   exact ⟨c⁻¹,inv_ne_zero cn,by rw [back,smul_smul,inv_mul_cancel₀ cn,one_smul]⟩
@@ -3650,7 +3661,7 @@ lemma point_lift (u : Ultrafilter β) (x : β → ℝ²) : lift (xy u x)=seqVec 
 
 lemma mat_mul (u : Ultrafilter β) (M N : β → Mat ℝ) :
     seqMat u (fun z => M z*N z)=seqMat u M*seqMat u N := by
-  ext i j; simp only [seqMat,Matrix.mul_apply,Fin.sum_univ_three]; rfl
+  ext i j; simp only [seqMat,𝕌               ,Fin.sum_univ_three]; rfl
 
 lemma mat_one (u : Ultrafilter β) : seqMat u (fun _ => (1 : Mat ℝ))=1 := by
   ext i j
@@ -3667,7 +3678,7 @@ local instance (u : Ultrafilter β) (J : β → ℕ) : Algebra (Base u J) (Limit
 lemma action (u : Ultrafilter β) (J : β → ℕ) (M : ℕ → Mat ℝ) (v : β → Vec ℝ) :
     image (seqMat (u.map J) M) (seqVec u v)=seqVec u (fun z => M (J z) *ᵥ v z) := by
   funext i
-  simp only [image,seqMat,seqVec,Matrix.map_apply,Matrix.mulVec,dotProduct,Fin.sum_univ_three]
+  simp only [image,seqMat,seqVec,𝕍               ,𝓛            ,dotProduct,Fin.sum_univ_three]
   rfl
 
 lemma num_dot (u : Ultrafilter β) (i : Fin 4) (v : β → Vec ℝ) :
@@ -3695,7 +3706,7 @@ private lemma real_direction (M : Mat ℝ) (i : Fin 4) (a p w : ℝ²) (r : ℝ)
     rw [← ht]; funext j; fin_cases j <;> simp [pt,AffineMap.lineMap_apply_module]
   have evalRow (b : Vec ℝ) (zero : b ⬝ᵥ standard ℝ i=0) :
       b ⬝ᵥ (M *ᵥ pt w)=(1-t)*(b ⬝ᵥ (M *ᵥ pt p)) := by
-    rw [combo,Matrix.mulVec_add,Matrix.mulVec_smul,Matrix.mulVec_smul,anchor,dotProduct_add]
+    rw [combo,𝔅                ,𝒵                 ,𝒵                 ,anchor,dotProduct_add]
     simp only [dotProduct_smul,smul_eq_mul,zero,mul_zero,add_zero]
   exact ⟨1-t,tn,evalRow _ (standard_zeros i).1,evalRow _ (standard_zeros i).2⟩
 
@@ -3742,11 +3753,11 @@ structure Frame where
   right : ∀ i, r i ≠ 0 ∧ V *ᵥ pt (v i).2=r i • standard ℝ i
 
 theorem frameAt (W : Finset Pair) (S : Finset ℝ²) (inside : W ⊆ S ×ˢ S)
-    (cap : NonCollinearFor 5 (S : Set ℝ²)) (left : Set.InjOn Prod.fst (W : Set Pair))
-    (right : Set.InjOn Prod.snd (W : Set Pair)) (many : 25 ≤ W.card) (a : Pair) (ha : a ∈ W) :
+    (cap : NonCollinearFor 5 (S : Set ℝ²)) (left : 𝒴         Prod.fst (W : Set Pair))
+    (right : 𝒴         Prod.snd (W : Set Pair)) (many : 25 ≤ W.card) (a : Pair) (ha : a ∈ W) :
     ∃ f : Frame, f.v 0=a ∧ ∀ i, f.v i ∈ W := by
   obtain ⟨b,hb,c,hc,d,hd,abc,abd,acd,bcd⟩ := Erdos101SecantSamples.frame_with_first W S Prod.fst Prod.snd
-    (fun p h => Finset.mem_product.mp (inside h)) cap left right many ha
+    (fun p h => 𝒢.mp                  (inside h)) cap left right many ha
   obtain ⟨M,N,mn,nm,l,hl⟩ := chart _ _ _ _ abc.1 abd.1 acd.1 bcd.1
   obtain ⟨V,Z,vz,zv,r,hr⟩ := chart _ _ _ _ abc.2 abd.2 acd.2 bcd.2
   let v : Fin 4 → Pair := ![a,b,c,d]
@@ -3760,14 +3771,14 @@ def Frame.backward (f : Frame) := f.N*f.V
 
 theorem Frame.inverse (f : Frame) : f.backward*f.forward=1 := by
   calc
-    (f.N*f.V)*(f.Z*f.M)=f.N*((f.V*f.Z)*f.M) := by simp only [Matrix.mul_assoc]
+    (f.N*f.V)*(f.Z*f.M)=f.N*((f.V*f.Z)*f.M) := by simp only [𝕊               ]
     _ = 1 := by rw [f.vz,one_mul,f.nm]
 
 theorem Frame.anchor (f : Frame) (i : Fin 4) :
     f.forward *ᵥ pt (f.v i).1=(f.l i/f.r i) • pt (f.v i).2 := by
   have back := congrArg (fun x => f.Z *ᵥ x) (f.right i).2
-  simp only [Matrix.mulVec_mulVec,f.zv,Matrix.one_mulVec,Matrix.mulVec_smul] at back
-  rw [Frame.forward,← Matrix.mulVec_mulVec,(f.left i).2,Matrix.mulVec_smul,back,smul_smul,div_mul_cancel₀ _ (f.right i).1]
+  simp only [𝓑                   ,f.zv,𝔄                ,𝒵                 ] at back
+  rw [Frame.forward,← 𝓑                   ,(f.left i).2,𝒵                 ,back,smul_smul,div_mul_cancel₀ _ (f.right i).1]
 
 end Erdos101MatchedFrames
 end
@@ -3810,12 +3821,12 @@ theorem maps_of_real (u : Ultrafilter β) (J : β → ℕ) {M : ℕ → Mat ℝ}
   exact .of_forall eq
 
 def Pivots (uFrame : Frame) (F : Poly) (p q : ℝ²) : Prop :=
-  ∀ i, ∃ w : ℝ², MvPolynomial.eval (fun j => w j) F=0 ∧ w ≠ (uFrame.v i).1 ∧ w ≠ (uFrame.v i).2 ∧
+  ∀ i, ∃ w : ℝ², 𝒿                 (fun j => w j) F=0 ∧ w ≠ (uFrame.v i).1 ∧ w ≠ (uFrame.v i).2 ∧
     w∈line[ℝ,p,(uFrame.v i).1] ∧ w∈line[ℝ,q,(uFrame.v i).2]
 
 theorem frame_maps (u : Ultrafilter β) (J : β → ℕ) (f : ℕ → Frame) (p q : β → ℝ²)
     (generic : AlgebraicIndependent (Base u J) (xy u p)) (F : ℕ → Poly) (d : ℕ)
-    (degree : ∀ n, (F n).totalDegree ≤ d) (outside : ∀ z, MvPolynomial.eval (fun i => q z i) (F (J z)) ≠ 0)
+    (degree : ∀ n, (F n).totalDegree ≤ d) (outside : ∀ z, 𝒿                 (fun i => q z i) (F (J z)) ≠ 0)
     (pivot : ∀ z, Pivots (f (J z)) (F (J z)) (p z) (q z)) :
     MapsAt u J (fun n => (f n).forward) p q ∧ MapsAt u J (fun n => (f n).backward) q p := by
   let _ : CharZero (Limit u) := limitCharZero u
@@ -3830,10 +3841,10 @@ theorem frame_maps (u : Ultrafilter β) (J : β → ℕ) (f : ℕ → Frame) (p 
   have zv : Z*V=1 := mat_inverse v _ _ (fun n => (f n).zv)
   obtain ⟨P,evalP⟩ := transfer_curve u J F d degree
   choose w hit wl wr lp lq using fun (i : Fin 4) z => pivot z i
-  have nonzero : MvPolynomial.aeval (xy u q) P ≠ 0 := by
+  have nonzero : 𝓌                  (xy u q) P ≠ 0 := by
     change MvPolynomial.eval₂Hom (pull u J) _ P ≠ 0
     rw [evalP]; exact (germ_nonzero u).mpr (.of_forall outside)
-  have hits (i : Fin 4) : MvPolynomial.aeval (xy u (w i)) P=0 := by
+  have hits (i : Fin 4) : 𝓌                  (xy u (w i)) P=0 := by
     change MvPolynomial.eval₂Hom (pull u J) _ P=0
     rw [evalP]; exact Germ.coe_eq.mpr (.of_forall (hit i))
   have left (i : Fin 4) : Direction M i (xy u p) (xy u (w i)) :=
@@ -3891,8 +3902,8 @@ structure Configuration (d : ℕ) where
   centers : U ⊆ S
   cap : NonCollinearFor 5 (S : Set ℝ²)
   inside : W ⊆ S ×ˢ S
-  first : Set.InjOn Prod.fst (W : Set Pair)
-  second : Set.InjOn Prod.snd (W : Set Pair)
+  first : 𝒴         Prod.fst (W : Set Pair)
+  second : 𝒴         Prod.snd (W : Set Pair)
   size : 25 ≤ W.card
   distinct : 4*d < (W.image Prod.fst).card
   partners : ∀ p∈U, ∃ q : ℝ², p ≠ q ∧ eval (fun i => q i) F ≠ 0 ∧ ∀ v∈W, Realized S F (p,q) v
@@ -3905,9 +3916,9 @@ private theorem through_finite (U : Finset ℝ²) : ∃ F : Poly, F ≠ 0 ∧ F.
     have h := congrArg (eval (![p 0+1,0] : Fin 2 → ℝ)) eq
     simp [l] at h
   have degree (p : ℝ²) : (l p).totalDegree ≤ 1 := (totalDegree_sub ..).trans (by simp)
-  refine ⟨∏ p∈U, l p,Finset.prod_ne_zero_iff.mpr (fun p _ => nz p),
-    (totalDegree_finsetProd U l).trans ((Finset.sum_le_sum (fun p (_ : p∈U) => degree p)).trans_eq (by simp)),?_⟩
-  intro p hp; rw [map_prod]; exact Finset.prod_eq_zero hp (by simp [l])
+  refine ⟨∏ p∈U, l p,𝕘.mpr                       (fun p _ => nz p),
+    (totalDegree_finsetProd U l).trans ((𝒱                 (fun p (_ : p∈U) => degree p)).trans_eq (by simp)),?_⟩
+  intro p hp; rw [map_prod]; exact 𝓾                   hp (by simp [l])
 
 /-- Along any escaping sequence the same matrix works, at once, for all
 anchors and for the selected centers in a uniformly bounded subset. -/
@@ -3917,7 +3928,7 @@ private theorem bounded_subfamily {d : ℕ} (A : ℕ → Configuration d)
     ∃ B : ℕ → Finset ℝ², (∀ n, (B n).card ≤ 4*d*(4+2*d)) ∧ ∀ᶠ z in u, p z∈B (J z) := by
   classical
   choose q unequal outside realized using fun z => (A (J z)).partners (p z) (hp z)
-  have nonempty (n : ℕ) : (A n).W.Nonempty := Finset.card_pos.mp (by have := (A n).size; omega)
+  have nonempty (n : ℕ) : (A n).W.Nonempty := 𝓯.mp               (by have := (A n).size; omega)
   have frameFor (n : ℕ) (a : Pair) (ha : a∈(A n).W) := frameAt (A n).W (A n).S (A n).inside
     (A n).cap (A n).first (A n).second (A n).size a ha
   have usable (f : ℕ → Frame) (inW : ∀ n i, (f n).v i ∈ (A n).W) :
@@ -3949,13 +3960,13 @@ private theorem bounded_subfamily {d : ℕ} (A : ℕ → Configuration d)
   let B (n : ℕ) := if ∀ v∈(A n).W, anchor n v then (A n).U.filter (works n) else ∅
   refine ⟨B,?_,?_⟩
   · intro n; dsimp only [B]; split_ifs with h
-    · exact Erdos101MatchedProjectivity.matched_bound (A n).S _ ((Finset.filter_subset ..).trans (A n).centers)
+    · exact Erdos101MatchedProjectivity.matched_bound (A n).S _ ((𝒪                    ..).trans (A n).centers)
         (A n).cap (A n).F (A n).nonzero (A n).degree (A n).W (A n).inside (A n).distinct (M n) h
-        (fun v hv => (Finset.mem_filter.mp hv).2)
+        (fun v hv => (𝒜.mp                 hv).2)
     · simp
   · filter_upwards [anchors,forCenters] with z hz center
     rw [show B (J z)=(A (J z)).U.filter (works (J z)) from if_pos hz]
-    exact Finset.mem_filter.mpr ⟨hp z,q z,unequal z,center,realized z⟩
+    exact 𝒜.mpr                 ⟨hp z,q z,unequal z,center,realized z⟩
 
 /-- All first centers in a configuration realizing the same sufficiently
 large matching lie on one nonzero curve. Its degree depends only on d. -/
@@ -3983,27 +3994,27 @@ theorem fraction_locus (d : ℕ) : ∃ D : ℕ, ∀ C : ℕ, 0 < C →
     ∀ S T U : Finset ℝ², T ⊆ S → U ⊆ T → NonCollinearFor 5 (S : Set ℝ²) →
     ∀ F : Poly, F ≠ 0 → F.totalDegree ≤ d → (∀ p∈T, eval (fun i => p i) F ≠ 0) →
     S.card ≤ C*U.card → ∀ W : Finset Pair, W ⊆ S ×ˢ S → max 25 (4*d+1) ≤ W.card →
-    Set.InjOn Prod.fst (W : Set Pair) → Set.InjOn Prod.snd (W : Set Pair) →
+    𝒴         Prod.fst (W : Set Pair) → 𝒴         Prod.snd (W : Set Pair) →
     (∀ p∈U, ∃ q∈T, p ≠ q ∧ ∀ v∈W, Realized S F (p,q) v) →
     ∃ G : Poly, G ≠ 0 ∧ G.totalDegree ≤ D ∧
       (1/(C : ℝ))*S.card ≤ (T.filter (fun p => eval (fun i => p i) G=0)).card := by
   obtain ⟨D,locus⟩ := uniform_locus d
   refine ⟨D,?_⟩
   intro C cp S T U ts ut cap F nz degree outside many W ws size first second partners
-  have large : 4*d < (W.image Prod.fst).card := by rw [Finset.card_image_of_injOn first]; omega
+  have large : 4*d < (W.image Prod.fst).card := by rw [𝒰                          first]; omega
   let A : Configuration d := ⟨S,U,W,F,nz,degree,ut.trans ts,cap,ws,first,second,
     (le_max_left ..).trans size,large,fun p hp => by
       obtain ⟨q,hq,different,r⟩ := partners p hp
       exact ⟨q,different,outside q hq,r⟩⟩
   obtain ⟨G,gn,gd,all⟩ := locus A
   have sub : U ⊆ T.filter (fun p => eval (fun i => p i) G=0) := fun p hp =>
-    Finset.mem_filter.mpr ⟨ut hp,all p hp⟩
+    𝒜.mpr                 ⟨ut hp,all p hp⟩
   have pos : (0 : ℝ) < C := by exact_mod_cast cp
   refine ⟨G,gn,gd,?_⟩
   calc
     (1/(C : ℝ))*S.card=(S.card : ℝ)/C := by ring
-    _ ≤ U.card := (div_le_iff₀ pos).mpr (by exact_mod_cast (show S.card ≤ U.card*C by simpa [Nat.mul_comm] using many))
-    _ ≤ _ := by exact_mod_cast Finset.card_le_card sub
+    _ ≤ U.card := (div_le_iff₀ pos).mpr (by exact_mod_cast (show S.card ≤ U.card*C by simpa [𝓮           ] using many))
+    _ ≤ _ := by exact_mod_cast 𝒩                   sub
 
 end Erdos101FixedSecantLocus
 end

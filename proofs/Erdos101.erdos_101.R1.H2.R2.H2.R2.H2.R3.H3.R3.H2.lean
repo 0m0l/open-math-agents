@@ -1,18 +1,9 @@
 import OMAReductions.R_Erdos101_erdos_101_R1_H2_R2_H2_R2_H2_R3_H3_R3
 
+open MvPolynomial in
 theorem OMA.solution : OMA.R_Erdos101_erdos_101_R1_H2_R2_H2_R2_H2_R3_H3_R3.H2 := by
   intro F
-  classical
-  rw [MvPolynomial.totalDegree]
-  apply Finset.sup_le
-  intro m hm
-  rw [MvPolynomial.mem_support_iff, MvPolynomial.coeff_pderiv] at hm
-  have hF : m + Finsupp.single 1 1 ∈ F.support := by
-    rw [MvPolynomial.mem_support_iff]
-    intro h0
-    apply hm
-    rw [h0, zero_mul]
-  have hle : (m.sum fun _ e => e) ≤ (m + Finsupp.single 1 1).sum fun _ e => e := by
-    rw [Finsupp.sum_add_index' (fun _ => rfl) (fun _ _ _ => rfl)]
-    exact Nat.le_add_right _ _
-  exact hle.trans (MvPolynomial.le_totalDegree hF)
+  refine Finset.sup_le fun m h => ?_
+  have := mem_support_iff.1 h
+  rw [coeff_pderiv] at this
+  exact (by simp : m.degree ≤ (m + Finsupp.single 1 1).degree).trans (le_totalDegree (mem_support_iff.2 (left_ne_zero_of_mul this)))

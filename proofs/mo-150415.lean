@@ -1,9 +1,7 @@
 import OMAStatements.S_mo_150415
-import Mathlib
 open CategoryTheory HomotopicalAlgebra OMA.S_mo_150415
 theorem OMA.solution : type_of% @OMA.S_mo_150415.main := by
-  intro C _ _ _ A B L _ _ h hsat loc
-  obtain ⟨_, inc, inst⟩ := loc
+  rintro C _ _ _ A B L _ _ h hsat ⟨_, inc, inst⟩
   rw [sup_eq_right.mpr h] at inst
   letI := inst
   apply le_antisymm inc

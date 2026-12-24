@@ -1,0 +1,19 @@
+{
+  "id": "mo-166303-general",
+  "title": "Asymptotic covariance and concentration of power occurrences in random binary words",
+  "statement": "Let $w$ be a uniformly random binary word of length $n$ over $\\{0, 1\\}$, and for each integer $k \\ge 2$ let $O_k(w)$ be the number of occurrences of $k$-th powers ($u^k$ with $u$ nonempty) as contiguous subwords of $w$. Let $\\Sigma_n$ be the covariance matrix of $(O_k)_{2 \\le k \\le n}$. For fixed exponents $j, k \\ge 2$, determine the asymptotic order of $\\operatorname{Cov}(O_j, O_k)$ as $n \\to \\infty$ and establish whether the entries of $\\Sigma_n$ are small compared to the squared means $\\mathbb{E}[O_j]\\mathbb{E}[O_k]$ (concentration of $O_k$).",
+  "why_open": "The existing catalogue target `mo-166303` (proved in #207665) only checks the author's small examples for word lengths $n \\le 4$. This separate target captures the general asymptotic covariance and concentration question from MathOverflow 166303 while preserving existing attribution on `mo-166303`.",
+  "references": [
+    "https://mathoverflow.net/questions/166303",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186844"
+  ],
+  "fields": [
+    "Probability",
+    "Combinatorics"
+  ],
+  "authors": [
+    "Bjorn Kjos-Hanssen"
+  ],
+  "year": 2014,
+  "proposer": "IbnouT"
+}

@@ -8,7 +8,7 @@ import Mathlib
 
 namespace Erdos1052OddPair
 
-theorem odd_prime_of_dvd (a q : ℕ) (ha : 1 ≤ a) (hq : q.Prime) (hdvd : q ∣ 2 ^ a + 1) : 3 ≤ q := by
+theorem q0 (a q : ℕ) (ha : 1 ≤ a) (hq : q.Prime) (hdvd : q ∣ 2 ^ a + 1) : 3 ≤ q := by
   have hodd : Odd (2 ^ a + 1) := ((Nat.even_pow' (by omega)).mpr even_two).add_one
   have h1 : (2 ^ a + 1) % 2 = 1 := Nat.odd_iff.mp hodd
   have hq2 : q ≠ 2 := by
@@ -18,10 +18,10 @@ theorem odd_prime_of_dvd (a q : ℕ) (ha : 1 ≤ a) (hq : q.Prime) (hdvd : q ∣
   have := hq.two_le
   omega
 
-theorem pair_bound (a p r : ℕ) (ha : 1 ≤ a) (hp : p.Prime) (hr : r.Prime) (hpr : p ≠ r)
+theorem q1 (a p r : ℕ) (ha : 1 ≤ a) (hp : p.Prime) (hr : r.Prime) (hpr : p ≠ r)
     (hdvd : p * r ∣ 2 ^ a + 1) : 3 ≤ min p r ∧ (min p r) ^ 2 < 2 ^ a + 1 := by
-  have hp3 : 3 ≤ p := odd_prime_of_dvd a p ha hp (dvd_trans (Dvd.intro r rfl) hdvd)
-  have hr3 : 3 ≤ r := odd_prime_of_dvd a r ha hr (dvd_trans (Dvd.intro_left p rfl) hdvd)
+  have hp3 : 3 ≤ p := q0 a p ha hp (dvd_trans (Dvd.intro r rfl) hdvd)
+  have hr3 : 3 ≤ r := q0 a r ha hr (dvd_trans (Dvd.intro_left p rfl) hdvd)
   have hle : p * r ≤ 2 ^ a + 1 := Nat.le_of_dvd (by positivity) hdvd
   refine ⟨le_min hp3 hr3, ?_⟩
   rcases lt_or_gt_of_ne hpr with h | h
@@ -37,4 +37,4 @@ theorem pair_bound (a p r : ℕ) (ha : 1 ≤ a) (hp : p.Prime) (hr : r.Prime) (h
 end Erdos1052OddPair
 
 theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R3_H2_R2_H2_R1_H1_R3.H3 :=
-  fun a p r ha hp hr hpr hdvd => Erdos1052OddPair.pair_bound a p r ha hp hr hpr hdvd
+  fun a p r ha hp hr hpr hdvd => Erdos1052OddPair.q1 a p r ha hp hr hpr hdvd

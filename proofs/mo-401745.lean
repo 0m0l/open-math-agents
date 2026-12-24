@@ -1,420 +1,307 @@
 import OMAStatements.S_mo_401745
-import Mathlib.Analysis.Complex.Basic
-import Mathlib.Analysis.Fourier.AddCircle
-import Mathlib.Analysis.InnerProductSpace.l2Space
-import Mathlib.Analysis.Normed.Operator.Basic
-import Mathlib.Logic.Equiv.Nat
-import Mathlib.MeasureTheory.Integral.DominatedConvergence
-import Mathlib.Order.Atoms
-import Mathlib.Topology.Algebra.InfiniteSum.Module
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import Mathlib.MeasureTheory.Measure.SeparableMeasure
 
-/-!
-# A finite continuous-kernel transform without a bounded square root
+open MeasureTheory Set Filter
+open scoped ENNReal NNReal
 
-In the Fourier basis, a uniformly convergent kernel realizes a weighted
-unilateral shift. The closure of its range is a hyperplane, and the
-closure of the range of its square is strictly smaller. A bounded
-square root would force these two closed ranges to coincide. The
-measure-preserving interval parametrization carries the example to
-Lebesgue measure on the unit interval.
+namespace Mo401745Disproof
 
-Question: Asma.
-Source: https://mathoverflow.net/questions/401745
-Formalization: Maurizio Parton with Codex.
--/
+open OMA.S_mo_401745
 
-namespace FiniteIntegralTransform
+private lemma measurableEmbedding_val : MeasurableEmbedding (Subtype.val : UnitInterval → ℝ) :=
+  MeasurableEmbedding.subtype_coe measurableSet_Ioc
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+private lemma intervalMeasure_univ : intervalMeasure (Set.univ : Set UnitInterval) = 1 := by
+  rw [intervalMeasure, Measure.comap_apply _ Subtype.val_injective
+    (fun s hs => measurableEmbedding_val.measurableSet_image.mpr hs) _ MeasurableSet.univ]
+  have himg : Subtype.val '' (Set.univ : Set UnitInterval) = Ioc (0 : ℝ) (0 + 1) := by
+    ext x
+    simp [UnitInterval]
+  rw [himg, Real.volume_Ioc]
+  norm_num
 
-abbrev Operator := E →L[ℂ] E
+private instance : IsFiniteMeasure intervalMeasure :=
+  ⟨by rw [intervalMeasure_univ]; exact ENNReal.one_lt_top⟩
 
-noncomputable def closedRange (A : Operator (E := E)) : Submodule ℂ E :=
-  A.toLinearMap.range.topologicalClosure
+private instance : MeasurableSpace.CountablyGenerated ℝ := by
+  obtain ⟨B, hBcount, _, hBgen⟩ := TopologicalSpace.exists_countable_basis ℝ
+  refine ⟨B, hBcount, ?_⟩
+  rw [BorelSpace.measurable_eq (α := ℝ), borel_eq_generateFrom_of_subbasis hBgen.eq_generateFrom]
 
-theorem closedRange_comp (A B : Operator (E := E)) :
-    closedRange (A.comp B) = (Submodule.map A.toLinearMap (closedRange B)).topologicalClosure := by
-  apply SetLike.coe_injective
-  change closure (Set.range (A ∘ B)) = closure (A '' closure (Set.range B))
-  rw [closure_image_closure A.continuous, Set.range_comp]
-
-theorem closedRange_self_comp_le (A : Operator (E := E)) :
-    closedRange (A.comp A) ≤ closedRange A := by
-  apply Submodule.topologicalClosure_mono
-  rintro _ ⟨x, rfl⟩
-  exact ⟨A x, rfl⟩
-
-theorem no_square_root_of_closed_ranges (T : Operator (E := E))
-    (hplane : IsCoatom (closedRange T)) (hshrink : closedRange (T.comp T) ≠ closedRange T) :
-    ¬ ∃ S : Operator (E := E), S.comp S = T := by
-  rintro ⟨S, rfl⟩
-  have hsub := closedRange_self_comp_le S
-  rcases hplane.le_iff.mp hsub with htop | hstable
-  · apply hplane.ne_top
-    rw [closedRange_comp, htop, Submodule.map_top]
-    exact htop
-  · apply hshrink
-    have hperm : (Submodule.map S.toLinearMap (closedRange S)).topologicalClosure = closedRange S :=
-      (closedRange_comp _ _).symm.trans hstable.symm
-    have hcomp : (S.comp S).comp (S.comp S) = S.comp (S.comp (S.comp S)) := by rfl
-    rw [hcomp, closedRange_comp, closedRange_comp S (S.comp S), ← hstable, hperm, hperm]
-
-end FiniteIntegralTransform
-
-namespace FiniteIntegralTransform
-
-open InnerProductSpace
-
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E] [CompleteSpace E]
-
-noncomputable def weight (n : ℕ) : ℂ := (1 / 2) ^ (n + 1)
-
-noncomputable def shiftTerm (b : HilbertBasis ℕ ℂ E) (n : ℕ) : Operator (E := E) :=
-  weight n • rankOne ℂ (b (n + 1)) (b n)
-
-noncomputable def weightedShift (b : HilbertBasis ℕ ℂ E) : Operator (E := E) :=
-  ∑' n, shiftTerm b n
-
-theorem shiftTerm_summable (b : HilbertBasis ℕ ℂ E) : Summable (shiftTerm b) := by
-  apply Summable.of_norm
-  have hn : ‖(1 / 2 : ℂ)‖ < 1 := by norm_num
-  have h := (summable_geometric_of_norm_lt_one hn).norm
-  have ht := (summable_nat_add_iff (f := fun n => ‖(1 / 2 : ℂ) ^ n‖) 1).2 h
-  simpa [shiftTerm, weight, norm_smul, b.orthonormal.norm_eq_one] using ht
-
-theorem weightedShift_apply (b : HilbertBasis ℕ ℂ E) (x : E) :
-    weightedShift b x = ∑' n, (weight n * inner ℂ (b n) x) • b (n + 1) := by
-  simpa [weightedShift, shiftTerm, smul_smul] using
-    (ContinuousLinearMap.apply ℂ E x).map_tsum (shiftTerm_summable b)
-
-theorem weightedShift_basis (b : HilbertBasis ℕ ℂ E) (n : ℕ) :
-    weightedShift b (b n) = weight n • b (n + 1) := by
-  rw [weightedShift_apply, tsum_eq_single n]
-  · simp [b.orthonormal.norm_eq_one]
-  · intro j hj
-    simp [orthonormal_iff_ite.mp b.orthonormal, hj]
-
-theorem weightedShift_hit_basis (b : HilbertBasis ℕ ℂ E) (n : ℕ) :
-    b (n + 1) ∈ (weightedShift b).toLinearMap.range := by
-  have hw : weight n ≠ 0 := pow_ne_zero _ (by norm_num)
-  refine ⟨(weight n)⁻¹ • b n, ?_⟩
-  change weightedShift b ((weight n)⁻¹ • b n) = _
-  rw [map_smul, weightedShift_basis, smul_smul, inv_mul_cancel₀ hw, one_smul]
-
-private theorem shift_coordinates (b : HilbertBasis ℕ ℂ E) (k : ℕ) (x : E) :
-    HasSum (fun n => weight n * inner ℂ (b n) x * inner ℂ (b k) (b (n + 1)))
-      (inner ℂ (b k) (weightedShift b x)) := by
-  have hs := (ContinuousLinearMap.apply ℂ E x).hasSum (shiftTerm_summable b).hasSum
-  simpa [weightedShift, shiftTerm, smul_smul, mul_assoc] using (innerSL ℂ (b k)).hasSum hs
-
-theorem first_coordinate_zero (b : HilbertBasis ℕ ℂ E) (x : E) :
-    inner ℂ (b 0) (weightedShift b x) = 0 := by
-  rw [← (shift_coordinates b 0 x).tsum_eq]
-  simp [orthonormal_iff_ite.mp b.orthonormal]
-
-theorem second_coordinate (b : HilbertBasis ℕ ℂ E) (x : E) :
-    inner ℂ (b 1) (weightedShift b x) = weight 0 * inner ℂ (b 0) x := by
-  rw [← (shift_coordinates b 1 x).tsum_eq, tsum_eq_single 0]
-  · simp [b.orthonormal.norm_eq_one]
-  · intro j hj
-    simp [orthonormal_iff_ite.mp b.orthonormal, hj]
-
-theorem closedRange_weightedShift (b : HilbertBasis ℕ ℂ E) :
-    closedRange (weightedShift b) = (innerSL ℂ (b 0)).ker := by
-  apply le_antisymm
-  · apply Submodule.topologicalClosure_minimal _ _ (innerSL ℂ (b 0)).isClosed_ker
-    rintro _ ⟨x, rfl⟩
-    exact first_coordinate_zero b x
-  · intro x hx
-    refine mem_closure_of_tendsto (b.hasSum_repr x) (Filter.Eventually.of_forall ?_)
-    intro s
-    refine sum_mem ?_
-    intro i hi
-    cases i with
-    | zero =>
-      have hzero : inner ℂ (b 0) x = 0 := hx
-      simp [b.repr_apply_apply, hzero]
-    | succ i =>
-      exact Submodule.smul_mem _ _ (weightedShift_hit_basis b i)
-
-private theorem first_coordinate_hyperplane (b : HilbertBasis ℕ ℂ E) :
-    IsCoatom (innerSL ℂ (b 0)).ker := by
-  let F : E →L[ℂ] ℂ := innerSL ℂ (b 0)
-  have hb : F (b 0) = 1 := by
-    simpa [F] using (orthonormal_iff_ite.mp b.orthonormal 0 0)
-  refine ⟨?_, ?_⟩
-  · intro heq
-    have hmem : b 0 ∈ F.ker := by rw [heq]; trivial
-    exact one_ne_zero (hb.symm.trans hmem)
-  · intro M hM
-    obtain ⟨x, hx, hxker⟩ := SetLike.not_le_iff_exists.mp (not_le_of_gt hM)
-    change F x ≠ 0 at hxker
-    apply top_unique
-    intro y _
-    let c := F y / F x
-    have hker : y - c • x ∈ F.ker := by
-      change F (y - c • x) = 0
-      rw [map_sub, map_smul, smul_eq_mul, div_mul_cancel₀ _ hxker, sub_self]
-    simpa using M.add_mem (hM.le hker) (M.smul_mem c hx)
-
-theorem weightedShift_no_square_root (b : HilbertBasis ℕ ℂ E) :
-    ¬ ∃ S : Operator (E := E), S.comp S = weightedShift b := by
-  apply no_square_root_of_closed_ranges
-  · rw [closedRange_weightedShift]
-    exact first_coordinate_hyperplane b
-  · intro hsame
-    have hsecond : closedRange ((weightedShift b).comp (weightedShift b)) ≤
-        (innerSL ℂ (b 1)).ker := by
-      apply Submodule.topologicalClosure_minimal _ _ (innerSL ℂ (b 1)).isClosed_ker
-      rintro _ ⟨x, rfl⟩
-      change inner ℂ (b 1) (weightedShift b (weightedShift b x)) = 0
-      rw [second_coordinate, first_coordinate_zero, mul_zero]
-    have hmem := (weightedShift b).toLinearMap.range.le_topologicalClosure
-      (weightedShift_hit_basis b 0)
-    have hz : inner ℂ (b 1) (b 1) = 0 := hsecond (hsame.symm ▸ hmem)
-    rw [orthonormal_iff_ite.mp b.orthonormal, if_pos rfl] at hz
-    exact one_ne_zero hz
-
-end FiniteIntegralTransform
-
-open MeasureTheory AddCircle InnerProductSpace
-open scoped ENNReal ComplexConjugate
-
-namespace FiniteIntegralTransform
-
-abbrev Domain := AddCircle (1 : ℝ)
-
-local instance positivePeriod : Fact (0 < (1 : ℝ)) := ⟨by norm_num⟩
-
-noncomputable abbrev circleProbability : Measure Domain := haarAddCircle
-
-noncomputable abbrev CircleL2 := Lp ℂ 2 circleProbability
-
-noncomputable def monomial (n : ℕ) : C(Domain, ℂ) :=
-  fourier (Equiv.intEquivNat.symm n)
-
-theorem norm_monomial_apply (n : ℕ) (x : Domain) : ‖monomial n x‖ = 1 := by
-  simp [monomial, fourier_apply, Circle.norm_coe]
-
-noncomputable def circleBasis : HilbertBasis ℕ ℂ CircleL2 := by
-  let b : HilbertBasis ℤ ℂ CircleL2 := fourierBasis
-  apply HilbertBasis.mk (b.orthonormal.comp Equiv.intEquivNat.symm Equiv.intEquivNat.symm.injective)
-  rw [Set.range_comp, Equiv.intEquivNat.symm.range_eq_univ, Set.image_univ, b.dense_span]
-
-theorem circleBasis_apply (n : ℕ) : circleBasis n = fourierBasis (Equiv.intEquivNat.symm n) := by
-  unfold circleBasis
-  rw [HilbertBasis.coe_mk]
-  rfl
-
-theorem monomial_toLp (n : ℕ) :
-    ContinuousMap.toLp 2 circleProbability ℂ (monomial n) = circleBasis n := by
-  rw [circleBasis_apply, coe_fourierBasis]
-  rfl
-
-theorem circleBasis_coefficient (f : CircleL2) (n : ℕ) :
-    inner ℂ (circleBasis n) f = fourierCoeff f (Equiv.intEquivNat.symm n) := by
-  rw [circleBasis_apply, ← HilbertBasis.repr_apply_apply, fourierBasis_repr]
-
-noncomputable def kernelTerm (n : ℕ) : C(Domain × Domain, ℂ) where
-  toFun p := weight n * monomial (n + 1) p.1 * conj (monomial n p.2)
+private def kernel : C(ℝ × ℝ, ℂ) where
+  toFun p := ((2 * p.1 - 1 : ℝ) : ℂ)
   continuous_toFun := by fun_prop
 
-noncomputable def shiftKernel : C(Domain × Domain, ℂ) := ∑' n, kernelTerm n
+private def uFun (x : UnitInterval) : ℂ := ((2 * x.val - 1 : ℝ) : ℂ)
 
-theorem summable_norm_weight : Summable (fun n => ‖weight n‖) := by
-  have h := (summable_geometric_of_norm_lt_one (by norm_num : ‖(1 / 2 : ℂ)‖ < 1)).norm
-  exact (summable_nat_add_iff (f := fun n => ‖(1 / 2 : ℂ) ^ n‖) 1).2 h
+private lemma memLp_uFun : MemLp uFun 2 intervalMeasure := by
+  refine MemLp.of_bound ?_ 1 ?_
+  · exact (Continuous.aestronglyMeasurable (by unfold uFun; fun_prop))
+  · refine Filter.Eventually.of_forall fun x => ?_
+    simp only [uFun, Complex.norm_real, Real.norm_eq_abs]
+    have hx := x.property
+    simp only [UnitInterval, zero_add, mem_Ioc] at hx
+    rw [abs_le]
+    constructor <;> linarith
 
-theorem norm_kernelTerm_apply (n : ℕ) (p : Domain × Domain) : ‖kernelTerm n p‖ = ‖weight n‖ := by
-  simp [kernelTerm, norm_monomial_apply]
+private lemma memLp_oneFun : MemLp (fun _ : UnitInterval => (1 : ℂ)) 2 intervalMeasure :=
+  memLp_const (1 : ℂ)
 
-theorem kernelTerm_summable : Summable kernelTerm := by
-  apply Summable.of_norm
-  refine summable_norm_weight.of_nonneg_of_le (fun _ => norm_nonneg _) (fun n => ?_)
-  exact (ContinuousMap.norm_le _ (norm_nonneg _)).2 fun p => (norm_kernelTerm_apply n p).le
+private noncomputable def uL2 : IntervalL2 := memLp_uFun.toLp uFun
 
-theorem shiftKernel_apply (p : Domain × Domain) : shiftKernel p = ∑' n, kernelTerm n p := by
-  exact (ContinuousMap.evalCLM ℂ p).map_tsum kernelTerm_summable
+private noncomputable def oneL2 : IntervalL2 := memLp_oneFun.toLp (fun _ => (1 : ℂ))
 
-noncomputable def outputTerm (f : CircleL2) (n : ℕ) : C(Domain, ℂ) :=
-  (weight n * fourierCoeff f (Equiv.intEquivNat.symm n)) • monomial (n + 1)
+private noncomputable def opT : IntervalL2 →L[ℂ] IntervalL2 :=
+  (innerSL ℂ oneL2).smulRight uL2
 
-theorem outputTerm_summable (f : CircleL2) : Summable (outputTerm f) := by
-  apply Summable.of_norm
-  refine (summable_norm_weight.mul_right ‖f‖).of_nonneg_of_le (fun _ => norm_nonneg _) (fun n => ?_)
-  apply (ContinuousMap.norm_le _ (by positivity)).2
-  intro x
-  rw [outputTerm, ContinuousMap.smul_apply, smul_eq_mul, norm_mul, norm_monomial_apply, mul_one,
-    norm_mul, ← circleBasis_coefficient]
-  exact mul_le_mul_of_nonneg_left (by
-    simpa [circleBasis.orthonormal.norm_eq_one] using norm_inner_le_norm (circleBasis n) f)
-    (norm_nonneg _)
+private lemma inner_oneL2 (f : IntervalL2) :
+    inner ℂ oneL2 f = ∫ y : UnitInterval, f y ∂intervalMeasure := by
+  rw [L2.inner_def]
+  refine integral_congr_ae ?_
+  filter_upwards [memLp_oneFun.coeFn_toLp] with y hy
+  have hy' : oneL2 y = 1 := hy
+  rw [hy']
+  simp
 
-theorem outputTerm_integral (f : CircleL2) (n : ℕ) (x : Domain) :
-    outputTerm f n x = ∫ y, kernelTerm n (x, y) * f y ∂circleProbability := by
-  have heq : (fun y => kernelTerm n (x, y) * f y) =
-      fun y => (weight n * monomial (n + 1) x) *
-        (fourier (-Equiv.intEquivNat.symm n) y * f y) := by
-    funext y
-    rw [fourier_neg]
-    simp only [kernelTerm, ContinuousMap.coe_mk, monomial]
-    ring
-  rw [heq, integral_const_mul]
-  simp only [outputTerm, ContinuousMap.smul_apply, smul_eq_mul, fourierCoeff]
-  ring
+private lemma integral_uFun : ∫ y : UnitInterval, uFun y ∂intervalMeasure = 0 := by
+  have h1 : ∫ y : UnitInterval, uFun y ∂intervalMeasure =
+      ∫ y in Ioc (0 : ℝ) (0 + 1), ((2 * y - 1 : ℝ) : ℂ) ∂volume := by
+    exact MeasureTheory.integral_subtype_comap measurableSet_Ioc (fun y : ℝ => ((2 * y - 1 : ℝ) : ℂ))
+  rw [h1, zero_add]
+  have hreal : ∫ y in Ioc (0 : ℝ) 1, ((2 * y - 1 : ℝ) : ℂ) ∂volume =
+      ((∫ y in Ioc (0 : ℝ) 1, (2 * y - 1 : ℝ) ∂volume : ℝ) : ℂ) :=
+    integral_ofReal
+  rw [hreal]
+  norm_cast
+  rw [← intervalIntegral.integral_of_le (by norm_num : (0 : ℝ) ≤ 1)]
+  have hderiv : ∀ x ∈ Set.uIcc (0 : ℝ) 1,
+      HasDerivAt (fun y : ℝ => y ^ 2 - y) (2 * x - 1) x := by
+    intro x _
+    have h1 : HasDerivAt (fun y : ℝ => y ^ 2 - y) (((2 : ℕ) : ℝ) * x ^ (2 - 1) - 1) x :=
+      (hasDerivAt_pow 2 x).sub (hasDerivAt_id' x)
+    simpa [pow_one] using h1
+  have hint : IntervalIntegrable (fun y : ℝ => 2 * y - 1) volume 0 1 :=
+    (Continuous.intervalIntegrable (by fun_prop) 0 1)
+  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv hint]
+  norm_num
 
-theorem output_has_kernel (f : CircleL2) (x : Domain) :
-    (∑' n, outputTerm f n) x = ∫ y, shiftKernel (x, y) * f y ∂circleProbability := by
-  have hf : Integrable f circleProbability := (Lp.memLp f).integrable (by norm_num)
-  have hterms (n : ℕ) : Integrable (fun y => kernelTerm n (x, y) * f y) circleProbability := by
-    apply hf.bdd_mul
-    · exact ((kernelTerm n).continuous.comp (continuous_const.prodMk continuous_id)).aestronglyMeasurable
-    · exact Filter.Eventually.of_forall fun y => (norm_kernelTerm_apply n (x, y)).le
-  have hnorm (n : ℕ) : (∫ y, ‖kernelTerm n (x, y) * f y‖ ∂circleProbability) =
-      ‖weight n‖ * ∫ y, ‖f y‖ ∂circleProbability := by
-    simp_rw [norm_mul, norm_kernelTerm_apply, integral_const_mul]
-  have hlim := integral_tsum_of_summable_integral_norm hterms
-    (by simpa only [hnorm] using summable_norm_weight.mul_right (∫ y, ‖f y‖ ∂circleProbability))
-  have hprod (y : Domain) : Summable (fun n => kernelTerm n (x, y)) :=
-    ((ContinuousMap.evalCLM ℂ (x, y)).hasSum kernelTerm_summable.hasSum).summable
-  rw [show (∑' n, outputTerm f n) x = ∑' n, outputTerm f n x from
-    (ContinuousMap.evalCLM ℂ x).map_tsum (outputTerm_summable f)]
-  simp_rw [outputTerm_integral]
-  rw [hlim]
-  congr 1
-  funext y
-  rw [(hprod y).tsum_mul_right, shiftKernel_apply]
+private lemma opT_represents : representsKernel kernel opT := by
+  intro f
+  have hsmul : (opT f : UnitInterval → ℂ) =ᵐ[intervalMeasure]
+      (inner ℂ oneL2 f) • (uL2 : UnitInterval → ℂ) :=
+    Lp.coeFn_smul (inner ℂ oneL2 f) uL2
+  filter_upwards [hsmul, memLp_uFun.coeFn_toLp] with x hx hu
+  have hu' : uL2 x = uFun x := hu
+  rw [hx, Pi.smul_apply, smul_eq_mul, hu', inner_oneL2, mul_comm]
+  symm
+  simpa [kernel, uFun] using
+    (MeasureTheory.integral_const_mul (uFun x) (fun y : UnitInterval => (f y : ℂ)))
 
-theorem circleShift_representation (f : CircleL2) :
-    (weightedShift circleBasis f : Domain → ℂ) =ᵐ[circleProbability]
-      fun x => ∫ y, shiftKernel (x, y) * f y ∂circleProbability := by
-  have hL2 : ContinuousMap.toLp 2 circleProbability ℂ (∑' n, outputTerm f n) =
-      weightedShift circleBasis f := by
-    rw [(ContinuousMap.toLp 2 circleProbability ℂ).map_tsum (outputTerm_summable f), weightedShift_apply]
-    congr 1
-    funext n
-    rw [outputTerm, map_smul, monomial_toLp, circleBasis_coefficient]
-  rw [← hL2]
-  exact (ContinuousMap.coeFn_toLp (μ := circleProbability) (∑' n, outputTerm f n)).trans
-    (Filter.Eventually.of_forall (output_has_kernel f))
+private lemma opT_oneL2 : opT oneL2 = uL2 := by
+  have h1 : inner ℂ oneL2 oneL2 = (1 : ℂ) := by
+    rw [inner_oneL2]
+    have hcongr : ∫ y : UnitInterval, oneL2 y ∂intervalMeasure =
+        ∫ _ : UnitInterval, (1 : ℂ) ∂intervalMeasure :=
+      integral_congr_ae memLp_oneFun.coeFn_toLp
+    rw [hcongr, integral_const, Measure.real_def, intervalMeasure_univ]
+    simp
+  change (inner ℂ oneL2 oneL2) • uL2 = uL2
+  rw [h1, one_smul]
 
-theorem continuous_kernel_without_bounded_square_root :
-    ∃ (K : C(Domain × Domain, ℂ)) (T : CircleL2 →L[ℂ] CircleL2),
-      (∀ f, (T f : Domain → ℂ) =ᵐ[circleProbability]
-        fun x => ∫ y, K (x, y) * f y ∂circleProbability) ∧
-      ¬ ∃ S : CircleL2 →L[ℂ] CircleL2, S.comp S = T :=
-  ⟨shiftKernel, weightedShift circleBasis, circleShift_representation,
-    weightedShift_no_square_root circleBasis⟩
+private lemma opT_uL2 : opT uL2 = 0 := by
+  have h1 : inner ℂ oneL2 uL2 = (0 : ℂ) := by
+    rw [inner_oneL2]
+    have hcongr : ∫ y : UnitInterval, uL2 y ∂intervalMeasure =
+        ∫ y : UnitInterval, uFun y ∂intervalMeasure :=
+      integral_congr_ae memLp_uFun.coeFn_toLp
+    rw [hcongr, integral_uFun]
+  change (inner ℂ oneL2 uL2) • uL2 = 0
+  rw [h1, zero_smul]
 
-end FiniteIntegralTransform
+private lemma uL2_ne_zero : uL2 ≠ 0 := by
+  intro h0
+  have hae : uFun =ᵐ[intervalMeasure] (0 : UnitInterval → ℂ) := by
+    have h1 := memLp_uFun.coeFn_toLp
+    have h2 : (uL2 : UnitInterval → ℂ) =ᵐ[intervalMeasure] (0 : UnitInterval → ℂ) := by
+      rw [h0]
+      exact Lp.coeFn_zero ℂ 2 intervalMeasure
+    exact h1.symm.trans h2
+  let S : Set UnitInterval := {x | (1 / 2 : ℝ) < x.val}
+  have hS_sub : S ⊆ {x : UnitInterval | uFun x ≠ 0} := by
+    intro x hx
+    change uFun x ≠ 0
+    simp only [uFun, ne_eq, Complex.ofReal_eq_zero]
+    have hx' : (1 / 2 : ℝ) < x.val := hx
+    linarith
+  have hzero : intervalMeasure {x : UnitInterval | uFun x ≠ 0} = 0 := by
+    rw [← ae_iff]
+    exact hae
+  have hS0 : intervalMeasure S = 0 := measure_mono_null hS_sub hzero
+  have hSm : intervalMeasure S = volume (Ioc (1 / 2 : ℝ) 1) := by
+    rw [intervalMeasure, Measure.comap_apply _ Subtype.val_injective
+      (fun s hs => measurableEmbedding_val.measurableSet_image.mpr hs)]
+    · congr 1
+      ext y
+      simp only [S, UnitInterval, zero_add, mem_image, Subtype.exists, mem_Ioc]
+      constructor
+      · rintro ⟨a, ⟨_, ha1⟩, ha2, rfl⟩
+        exact ⟨ha2, ha1⟩
+      · rintro ⟨ha1, ha2⟩
+        exact ⟨y, ⟨by linarith, ha2⟩, ha1, rfl⟩
+    · exact (isOpen_lt continuous_const continuous_subtype_val).measurableSet
+  rw [hSm, Real.volume_Ioc] at hS0
+  have hpos : (0 : ℝ≥0∞) < ENNReal.ofReal (1 - 1 / 2) := by
+    rw [ENNReal.ofReal_pos]; norm_num
+  exact hpos.ne' hS0
 
-open MeasureTheory AddCircle Set
-open scoped ENNReal
+private lemma uncountable_Icc_nnreal : ¬ (Set.Icc (0 : ℝ≥0) 1).Countable := by
+  intro hc
+  have himg : ((fun x : ℝ≥0 => (x : ℝ)) '' Set.Icc (0 : ℝ≥0) 1).Countable := hc.image _
+  have heq : (fun x : ℝ≥0 => (x : ℝ)) '' Set.Icc (0 : ℝ≥0) 1 = Set.Icc (0 : ℝ) 1 := by
+    ext r
+    simp only [mem_image, mem_Icc]
+    constructor
+    · rintro ⟨x, ⟨_, hx1⟩, rfl⟩
+      exact ⟨x.2, hx1⟩
+    · rintro ⟨hr0, hr1⟩
+      exact ⟨⟨r, hr0⟩, ⟨zero_le, hr1⟩, rfl⟩
+  rw [heq] at himg
+  have h0 : (volume : Measure ℝ) (Set.Icc (0 : ℝ) 1) = 0 := himg.measure_zero volume
+  rw [Real.volume_Icc] at h0
+  norm_num at h0
 
-namespace FiniteIntegralTransform
+private lemma not_hasFractionalSemigroup_opT : ¬ hasFractionalSemigroup opT := by
+  rintro ⟨S, _, hS1, hSadd⟩
+  have hSu_mem : ∀ t : ℝ≥0, ∃ c : ℂ, S t uL2 = c • uL2 := by
+    intro t
+    have h1 : S t uL2 = opT (S t oneL2) := by
+      calc S t uL2 = S t (opT oneL2) := by rw [opT_oneL2]
+        _ = (S t).comp (S 1) oneL2 := by rw [hS1]; rfl
+        _ = S (t + 1) oneL2 := by rw [← hSadd]
+        _ = S (1 + t) oneL2 := by rw [add_comm]
+        _ = (S 1).comp (S t) oneL2 := by rw [hSadd]
+        _ = opT (S t oneL2) := by rw [hS1]; rfl
+    rw [h1]
+    exact ⟨inner ℂ oneL2 (S t oneL2), rfl⟩
+  choose lam hlam using hSu_mem
+  have hlam_add : ∀ s t : ℝ≥0, lam (s + t) = lam s * lam t := by
+    intro s t
+    have h1 : lam (s + t) • uL2 = (lam s * lam t) • uL2 := by
+      calc lam (s + t) • uL2 = S (s + t) uL2 := (hlam (s + t)).symm
+        _ = S s (S t uL2) := by rw [hSadd]; rfl
+        _ = S s (lam t • uL2) := by rw [hlam t]
+        _ = lam t • S s uL2 := map_smul (S s) (lam t) uL2
+        _ = lam t • (lam s • uL2) := by rw [hlam s]
+        _ = (lam s * lam t) • uL2 := by rw [smul_smul, mul_comm]
+    exact smul_left_injective ℂ uL2_ne_zero h1
+  have hlam_one : lam 1 = 0 := by
+    have h1 : lam 1 • uL2 = (0 : ℂ) • uL2 := by
+      rw [← hlam 1, hS1, opT_uL2, zero_smul]
+    exact smul_left_injective ℂ uL2_ne_zero h1
+  have hlam_nsmul : ∀ (n : ℕ) (t : ℝ≥0), 0 < n → lam (n • t) = lam t ^ n := by
+    intro n t hn
+    induction n with
+    | zero => omega
+    | succ k ih =>
+      cases k with
+      | zero => simp
+      | succ m =>
+        rw [succ_nsmul, hlam_add, ih (by omega)]
+        ring
+  have hlam_pos : ∀ t : ℝ≥0, 0 < t → lam t = 0 := by
+    intro t ht
+    obtain ⟨n, hn⟩ := exists_nat_gt (1 / (t : ℝ))
+    have hn_pos : 0 < n := by
+      by_contra h
+      have hn0 : n = 0 := by omega
+      rw [hn0] at hn
+      have : (0 : ℝ) < 1 / (t : ℝ) := by positivity
+      linarith
+    have h1le : (1 : ℝ≥0) ≤ n • t := by
+      rw [← NNReal.coe_le_coe, NNReal.coe_one, nsmul_eq_mul, NNReal.coe_mul, NNReal.coe_natCast]
+      have htR : (0 : ℝ) < (t : ℝ) := ht
+      have := (div_lt_iff₀ htR).mp hn
+      linarith
+    obtain ⟨r, hr⟩ := exists_add_of_le h1le
+    have hpow : lam t ^ n = 0 := by
+      rw [← hlam_nsmul n t hn_pos, hr, hlam_add, hlam_one, zero_mul]
+    exact eq_zero_of_pow_eq_zero hpow
+  have hS_pos_u : ∀ t : ℝ≥0, 0 < t → S t uL2 = 0 := by
+    intro t ht
+    rw [hlam t, hlam_pos t ht, zero_smul]
+  let w : ℝ≥0 → IntervalL2 := fun t => S t oneL2
+  have hsep : ∀ s t : ℝ≥0, s ∈ Set.Icc (0 : ℝ≥0) 1 → t ∈ Set.Icc (0 : ℝ≥0) 1 → s < t →
+      ‖uL2‖ ≤ ‖S (1 - s)‖ * ‖w s - w t‖ := by
+    intro s t hs _ hst
+    have hs1 : (1 - s) + s = 1 := tsub_add_cancel_of_le hs.2
+    have h1 : S (1 - s) (w s) = uL2 := by
+      calc S (1 - s) (S s oneL2) = S ((1 - s) + s) oneL2 := by rw [hSadd]; rfl
+        _ = S 1 oneL2 := by rw [hs1]
+        _ = uL2 := by rw [hS1, opT_oneL2]
+    have h2 : S (1 - s) (w t) = 0 := by
+      have hst_eq : (1 - s) + t = (t - s) + 1 := by
+        rw [← NNReal.coe_inj]
+        push_cast [NNReal.coe_sub hs.2, NNReal.coe_sub hst.le]
+        ring
+      calc S (1 - s) (S t oneL2) = S ((1 - s) + t) oneL2 := by rw [hSadd]; rfl
+        _ = S ((t - s) + 1) oneL2 := by rw [hst_eq]
+        _ = S (t - s) (S 1 oneL2) := by rw [hSadd]; rfl
+        _ = S (t - s) uL2 := by rw [hS1, opT_oneL2]
+        _ = 0 := hS_pos_u (t - s) (tsub_pos_of_lt hst)
+    have hdiff : S (1 - s) (w s - w t) = uL2 := by
+      rw [map_sub, h1, h2, sub_zero]
+    calc ‖uL2‖ = ‖S (1 - s) (w s - w t)‖ := by rw [hdiff]
+      _ ≤ ‖S (1 - s)‖ * ‖w s - w t‖ := ContinuousLinearMap.le_opNorm _ _
+  have hcov : Set.Icc (0 : ℝ≥0) 1 ⊆ ⋃ n : ℕ, {s ∈ Set.Icc (0 : ℝ≥0) 1 | ‖S (1 - s)‖ ≤ (n + 1 : ℝ)} := by
+    intro s hs
+    obtain ⟨n, hn⟩ := exists_nat_gt ‖S (1 - s)‖
+    exact mem_iUnion.mpr ⟨n, hs, by linarith⟩
+  have hex : ∃ n : ℕ, ¬ ({s ∈ Set.Icc (0 : ℝ≥0) 1 | ‖S (1 - s)‖ ≤ (n + 1 : ℝ)}).Countable := by
+    by_contra hall
+    push Not at hall
+    exact uncountable_Icc_nnreal ((Set.countable_iUnion hall).mono hcov)
+  obtain ⟨N, hN⟩ := hex
+  let E : Set ℝ≥0 := {s ∈ Set.Icc (0 : ℝ≥0) 1 | ‖S (1 - s)‖ ≤ (N + 1 : ℝ)}
+  let δ : ℝ := ‖uL2‖ / (N + 1 : ℝ)
+  have hδ : 0 < δ := div_pos (norm_pos_iff.mpr uL2_ne_zero) (by positivity)
+  have hdist : ∀ s ∈ E, ∀ t ∈ E, s ≠ t → δ ≤ dist (w s) (w t) := by
+    intro s hs t ht hne
+    have hbound : ∀ a ∈ E, ∀ b ∈ E, a < b → δ ≤ dist (w a) (w b) := by
+      intro a ha b hb hab
+      have h1 := hsep a b ha.1 hb.1 hab
+      have h2 : ‖S (1 - a)‖ * ‖w a - w b‖ ≤ (N + 1 : ℝ) * ‖w a - w b‖ :=
+        mul_le_mul_of_nonneg_right ha.2 (norm_nonneg _)
+      have h3 : ‖uL2‖ ≤ (N + 1 : ℝ) * ‖w a - w b‖ := h1.trans h2
+      rw [dist_eq_norm]
+      exact (div_le_iff₀ (by positivity : (0 : ℝ) < (N + 1 : ℝ))).mpr (by linarith)
+    rcases lt_or_gt_of_ne hne with hlt | hgt
+    · exact hbound s hs t ht hlt
+    · rw [dist_comm]; exact hbound t ht s hs hgt
+  have : Fact ((2 : ℝ≥0∞) ≠ ∞) := ⟨by norm_num⟩
+  have : SecondCountableTopology IntervalL2 := Lp.SecondCountableTopology
+  obtain ⟨D, hDcount, hDdense⟩ := TopologicalSpace.exists_countable_dense IntervalL2
+  have hpick : ∀ s : E, ∃ d : D, dist (w s.val) d.val < δ / 2 := by
+    intro s
+    obtain ⟨d, hd, hdD⟩ := Metric.dense_iff.mp hDdense (w s.val) (δ / 2) (half_pos hδ)
+    exact ⟨⟨d, hdD⟩, by simpa [Metric.mem_ball, dist_comm] using hd⟩
+  choose g hg using hpick
+  have hinj : Function.Injective g := by
+    intro s t hst
+    by_contra hne
+    have h1 := hdist s.val s.prop t.val t.prop (fun h => hne (Subtype.ext h))
+    have h2 : dist (w s.val) (w t.val) ≤ dist (w s.val) (g s).val + dist (g s).val (w t.val) :=
+      dist_triangle _ _ _
+    have h3 : dist (g s).val (w t.val) = dist (w t.val) (g t).val := by
+      rw [hst, dist_comm]
+    linarith [hg s, hg t]
+  have : Countable D := hDcount.to_subtype
+  have : Countable E := hinj.countable
+  exact hN (Set.countable_coe_iff.mp inferInstance)
 
-abbrev UnitInterval := Ioc (0 : ℝ) (0 + 1)
-
-noncomputable abbrev intervalMeasure : Measure UnitInterval := Measure.comap Subtype.val volume
-
-noncomputable abbrev IntervalL2 := Lp ℂ 2 intervalMeasure
-
-local instance positiveIntervalPeriod : Fact (0 < (1 : ℝ)) := ⟨by norm_num⟩
-
-noncomputable def intervalEquiv : Domain ≃ᵐ UnitInterval := AddCircle.measurableEquivIoc 1 0
-
-theorem measurePreserving_intervalEquiv : MeasurePreserving intervalEquiv circleProbability intervalMeasure := by
-  have hμ : (volume : Measure Domain) = circleProbability := by
-    rw [AddCircle.volume_eq_smul_haarAddCircle]
-    simp [circleProbability]
-  rw [← hμ]
-  exact AddCircle.measurePreserving_equivIoc 1
-
-theorem measurePreserving_intervalEquiv_symm :
-    MeasurePreserving intervalEquiv.symm intervalMeasure circleProbability :=
-  measurePreserving_intervalEquiv.symm intervalEquiv
-
-noncomputable def toCircleL2 : IntervalL2 →L[ℂ] CircleL2 :=
-  (Lp.compMeasurePreservingₗᵢ ℂ intervalEquiv measurePreserving_intervalEquiv).toContinuousLinearMap
-
-noncomputable def fromCircleL2 : CircleL2 →L[ℂ] IntervalL2 :=
-  (Lp.compMeasurePreservingₗᵢ ℂ intervalEquiv.symm measurePreserving_intervalEquiv_symm).toContinuousLinearMap
-
-theorem fromCircle_toCircle (f : IntervalL2) : fromCircleL2 (toCircleL2 f) = f := by
-  apply Lp.ext
-  have h₁ := Lp.coeFn_compMeasurePreserving (toCircleL2 f) measurePreserving_intervalEquiv_symm
-  have h₂ := measurePreserving_intervalEquiv_symm.quasiMeasurePreserving.ae_eq_comp
-    (Lp.coeFn_compMeasurePreserving f measurePreserving_intervalEquiv)
-  exact (h₁.trans h₂).trans (Filter.Eventually.of_forall fun x => by simp [Function.comp_apply])
-
-theorem toCircle_fromCircle (f : CircleL2) : toCircleL2 (fromCircleL2 f) = f := by
-  apply Lp.ext
-  have h₁ := Lp.coeFn_compMeasurePreserving (fromCircleL2 f) measurePreserving_intervalEquiv
-  have h₂ := measurePreserving_intervalEquiv.quasiMeasurePreserving.ae_eq_comp
-    (Lp.coeFn_compMeasurePreserving f measurePreserving_intervalEquiv_symm)
-  exact (h₁.trans h₂).trans (Filter.Eventually.of_forall fun x => by simp [Function.comp_apply])
-
-noncomputable def intervalKernel : C(ℝ × ℝ, ℂ) where
-  toFun p := shiftKernel ((p.1 : Domain), (p.2 : Domain))
-  continuous_toFun := shiftKernel.continuous.comp
-    (((AddCircle.continuous_mk' 1).comp continuous_fst).prodMk
-      ((AddCircle.continuous_mk' 1).comp continuous_snd))
-
-noncomputable def intervalShift : IntervalL2 →L[ℂ] IntervalL2 :=
-  fromCircleL2.comp ((weightedShift circleBasis).comp toCircleL2)
-
-theorem intervalShift_integral (f : IntervalL2) :
-    (intervalShift f : UnitInterval → ℂ) =ᵐ[intervalMeasure]
-      fun x => ∫ y : UnitInterval, intervalKernel (x.val, y.val) * f y ∂intervalMeasure := by
-  have hf : ⇑(toCircleL2 f) =ᵐ[circleProbability] f ∘ intervalEquiv :=
-    Lp.coeFn_compMeasurePreserving f measurePreserving_intervalEquiv
-  have hout : ⇑(intervalShift f) =ᵐ[intervalMeasure]
-      (⇑(weightedShift circleBasis (toCircleL2 f))) ∘ intervalEquiv.symm :=
-    Lp.coeFn_compMeasurePreserving _ measurePreserving_intervalEquiv_symm
-  have hkernel := measurePreserving_intervalEquiv_symm.quasiMeasurePreserving.ae_eq_comp
-    (circleShift_representation (toCircleL2 f))
-  filter_upwards [hout, hkernel] with x hx hxk
-  calc
-    intervalShift f x = ∫ z, shiftKernel (intervalEquiv.symm x, z) * toCircleL2 f z ∂circleProbability :=
-      hx.trans hxk
-    _ = ∫ z, intervalKernel (x.val, (intervalEquiv z).val) * f (intervalEquiv z) ∂circleProbability := by
-      apply integral_congr_ae
-      filter_upwards [hf] with z hz
-      simp only [Function.comp_apply] at hz
-      rw [hz]
-      change shiftKernel ((x.val : Domain), z) * f (intervalEquiv z) =
-        shiftKernel ((x.val : Domain), ((intervalEquiv z).val : Domain)) * f (intervalEquiv z)
-      rw [show ((intervalEquiv z).val : Domain) = z from intervalEquiv.symm_apply_apply z]
-    _ = ∫ y : UnitInterval, intervalKernel (x.val, y.val) * f y ∂intervalMeasure :=
-      measurePreserving_intervalEquiv.integral_comp' (fun y : UnitInterval =>
-        intervalKernel (x.val, y.val) * f y)
-
-theorem intervalShift_no_square_root : ¬ ∃ S : IntervalL2 →L[ℂ] IntervalL2,
-    S.comp S = intervalShift := by
-  rintro ⟨S, hS⟩
-  apply weightedShift_no_square_root circleBasis
-  let R := toCircleL2.comp (S.comp fromCircleL2)
-  refine ⟨R, ContinuousLinearMap.ext fun f => ?_⟩
-  change toCircleL2 (S (fromCircleL2 (toCircleL2 (S (fromCircleL2 f))))) = weightedShift circleBasis f
-  rw [fromCircle_toCircle, show S (S (fromCircleL2 f)) = intervalShift (fromCircleL2 f) from
-    DFunLike.congr_fun hS (fromCircleL2 f)]
-  simp only [intervalShift, ContinuousLinearMap.comp_apply, toCircle_fromCircle]
-
-theorem interval_kernel_without_root :
-    ∃ (K : C(ℝ × ℝ, ℂ)) (T : IntervalL2 →L[ℂ] IntervalL2),
-      (∀ f, (T f : UnitInterval → ℂ) =ᵐ[intervalMeasure]
-        fun x => ∫ y : UnitInterval, K (x.val, y.val) * f y ∂intervalMeasure) ∧
-      ¬ ∃ S : IntervalL2 →L[ℂ] IntervalL2, S.comp S = T :=
-  ⟨intervalKernel, intervalShift, intervalShift_integral, intervalShift_no_square_root⟩
-
-end FiniteIntegralTransform
-
-open scoped NNReal
+end Mo401745Disproof
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_401745.main) := by
-  intro h
-  obtain ⟨K, T, hK, hroot⟩ := FiniteIntegralTransform.interval_kernel_without_root
-  obtain ⟨S, _, hone, hadd⟩ := h K T hK
-  apply hroot
-  refine ⟨S (1 / 2), ?_⟩
-  rw [← hadd, show (1 / 2 : ℝ≥0) + 1 / 2 = 1 by norm_num, hone]
+  intro hmain
+  exact Mo401745Disproof.not_hasFractionalSemigroup_opT
+    (hmain Mo401745Disproof.kernel Mo401745Disproof.opT Mo401745Disproof.opT_represents)

@@ -9,8 +9,7 @@ n! * [x^n] g(E(x)) = (V^n g)(0). Since phi * F n = V^n (phi * exp), column zero 
 n! * [x^n] (phi(E) * exp(E)) = n! * [x^n] (exp(E))', which is (n+1)! * [x^(n+1)] exp(E).
 -/
 
-namespace OMA.S_oeis_a379458
-
+open OMA.S_oeis_a379458
 open PowerSeries
 
 theorem cc_subst {E : ℚ⟦X⟧} (h : constantCoeff E = 0) (f : ℚ⟦X⟧) :
@@ -115,11 +114,7 @@ theorem deriv_E {E : ℚ⟦X⟧} (h0 : constantCoeff E = 0)
 theorem F_zero : F 0 = exp ℚ := by
   ext k; simp [F, T, coeff_exp]
 
-theorem conjecture :
-    ∀ E : PowerSeries ℚ, PowerSeries.constantCoeff E = 0 →
-      (2 • PowerSeries.log ℚ - PowerSeries.X).subst E = (PowerSeries.X : PowerSeries ℚ) →
-      ∀ n : ℕ, T n 0 =
-        ((n + 1).factorial : ℚ) * PowerSeries.coeff (n + 1) ((PowerSeries.exp ℚ).subst E) := by
+theorem OMA.solution : type_of% @OMA.S_oeis_a379458.main := by
   intro E h0 hrev n
   have hs : HasSubst E := HasSubst.of_constantCoeff_zero' h0
   have hE := deriv_E h0 hrev
@@ -138,7 +133,3 @@ theorem conjecture :
   push_cast
   ring
 
-end OMA.S_oeis_a379458
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a379458.main :=
-  OMA.S_oeis_a379458.conjecture

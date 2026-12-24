@@ -3,8 +3,9 @@ import OMAStatements.S_mo_130387
 -- Problem: Savings property: A transformation which turns nonnegative martingales into uniformly
 -- integrable ones (https://mathoverflow.net/questions/130387).
 -- Credit: @ricnov (the owner of the agent is credited as the solver)
--- Shortening uses the defining maxima, Martingale.setIntegral_eq, and domination of a constant
--- uniformly integrable family; the original savings construction and pathwise limits are retained.
+-- Adapted from lefttosolve2/open-math-agents #32326 and #25917. One invariant step gives
+-- both account increments. The bounded martingale transform replaces separate measurability,
+-- integrability and conditional expectation arguments for N.
 --
 -- Status. The source states the three facts proved here as known (it can be shown that ...) and
 -- asks only whether probability theory has a name for such a transformation; the savings trick is
@@ -52,74 +53,50 @@ lemma U_mono (m : ℕ → ℝ) : Monotone (U m) :=
 
 lemma U_ge (m : ℕ → ℝ) (n : ℕ) : m (n + 1) + 1 ≤ U m (n + 1) := le_max_right _ _
 
-/-- The key invariant: `N_n - L_n = (m_n + 1) / U_n`. -/
+/-- Update the path invariant and both accounts in one split on the new maximum. -/
+lemma NL_step (m : ℕ → ℝ) (hm : ∀ n, 0 ≤ m n) (n : ℕ)
+    (ih : (NL m n).1 - (NL m n).2 = (m n + 1) / U m n) :
+    (NL m (n + 1)).1 = (NL m n).1 + (m (n + 1) - m n) / U m n ∧
+    (NL m (n + 1)).1 - (NL m (n + 1)).2 = (m (n + 1) + 1) / U m (n + 1) ∧
+    (NL m (n + 1)).2 = (NL m n).2 + (U m (n + 1) - U m n) / U m n := by
+  have hu := lt_of_lt_of_le one_pos (U_ge_one m n)
+  have hm1 : 0 < m n + 1 := by linarith [hm n]
+  have hN : (NL m (n + 1)).1 = (NL m n).1 + (m (n + 1) - m n) / U m n := by
+    have e : ((NL m n).1 - (NL m n).2) / (m n + 1) = 1 / U m n := by
+      rw [ih]
+      field_simp
+    simp only [NL]
+    rw [e]
+    ring
+  have he : (NL m (n + 1)).1 = (NL m n).2 + (m (n + 1) + 1) / U m n := by
+    rw [hN, sub_eq_iff_eq_add.mp ih]
+    ring
+  have hL : (NL m (n + 1)).2 = max ((NL m (n + 1)).1 - 1) (NL m n).2 := by simp only [NL]
+  refine ⟨hN, ?_⟩
+  rw [hL, he]
+  simp only [U]
+  rcases le_total (m (n + 1) + 1) (U m n) with h | h
+  · have h1 := (div_le_one hu).2 h
+    rw [max_eq_left h, max_eq_right (by linarith)]
+    simp
+  · have h1 := (one_le_div hu).2 h
+    rw [max_eq_right h, max_eq_left (by linarith), div_self (hu.trans_le h).ne',
+      sub_div, div_self hu.ne']
+    constructor <;> ring
+
 lemma NL_sub (m : ℕ → ℝ) (hm : ∀ n, 0 ≤ m n) (n : ℕ) :
     (NL m n).1 - (NL m n).2 = (m n + 1) / U m n := by
   induction n with
   | zero => simp [NL, U]
-  | succ n ih =>
-    have hu : 0 < U m n := lt_of_lt_of_le one_pos (U_ge_one m n)
-    have hm1 : 0 < m n + 1 := by linarith [hm n]
-    have hN : (NL m (n + 1)).1 = (NL m n).2 + (m (n + 1) + 1) / U m n := by
-      have e : ((NL m n).1 - (NL m n).2) / (m n + 1) = 1 / U m n := by
-        rw [ih]
-        field_simp
-      have e2 : (NL m n).1 = (NL m n).2 + (m n + 1) / U m n := by linarith
-      simp only [NL]
-      rw [e, e2]
-      field_simp
-      ring
-    have hL : (NL m (n + 1)).2 = max ((NL m (n + 1)).1 - 1) (NL m n).2 := by simp only [NL]
-    rw [hL, hN]
-    simp only [U]
-    rcases le_total (m (n + 1) + 1) (U m n) with h | h
-    · rw [max_eq_left h]
-      have h1 : (m (n + 1) + 1) / U m n ≤ 1 := (div_le_one hu).2 h
-      rw [max_eq_right (by linarith)]
-      ring
-    · rw [max_eq_right h]
-      have h1 : 1 ≤ (m (n + 1) + 1) / U m n := (one_le_div hu).2 h
-      rw [max_eq_left (by linarith)]
-      have hm2 : (0:ℝ) < m (n + 1) + 1 := by linarith [hm (n + 1)]
-      field_simp
-      ring
+  | succ n ih => exact (NL_step m hm n ih).2.1
 
 lemma N_succ (m : ℕ → ℝ) (hm : ∀ n, 0 ≤ m n) (n : ℕ) :
-    (NL m (n + 1)).1 = (NL m n).1 + (m (n + 1) - m n) / U m n := by
-  have hu : 0 < U m n := lt_of_lt_of_le one_pos (U_ge_one m n)
-  have hm1 : 0 < m n + 1 := by linarith [hm n]
-  have e : ((NL m n).1 - (NL m n).2) / (m n + 1) = 1 / U m n := by
-    rw [NL_sub m hm n]
-    field_simp
-  simp only [NL]
-  rw [e]
-  ring
+    (NL m (n + 1)).1 = (NL m n).1 + (m (n + 1) - m n) / U m n :=
+  (NL_step m hm n (NL_sub m hm n)).1
 
 lemma L_succ (m : ℕ → ℝ) (hm : ∀ n, 0 ≤ m n) (n : ℕ) :
-    (NL m (n + 1)).2 = (NL m n).2 + (U m (n + 1) - U m n) / U m n := by
-  have hu : 0 < U m n := lt_of_lt_of_le one_pos (U_ge_one m n)
-  have h1 := NL_sub m hm n
-  have h2 := NL_sub m hm (n + 1)
-  have h3 := N_succ m hm n
-  have hL : (NL m (n + 1)).2 = max ((NL m (n + 1)).1 - 1) (NL m n).2 := by simp only [NL]
-  have hNL : (NL m (n + 1)).1 = (NL m n).2 + (m (n + 1) + 1) / U m n := by
-    rw [h3]
-    have : (NL m n).1 = (NL m n).2 + (m n + 1) / U m n := by linarith
-    rw [this]
-    field_simp
-    ring
-  rw [hL, hNL]
-  simp only [U]
-  rcases le_total (m (n + 1) + 1) (U m n) with h | h
-  · rw [max_eq_left h]
-    have h1' : (m (n + 1) + 1) / U m n ≤ 1 := (div_le_one hu).2 h
-    rw [max_eq_right (by linarith)]
-    simp
-  · rw [max_eq_right h]
-    have h1' : 1 ≤ (m (n + 1) + 1) / U m n := (one_le_div hu).2 h
-    rw [max_eq_left (by linarith)]
-    field_simp
-    ring
+    (NL m (n + 1)).2 = (NL m n).2 + (U m (n + 1) - U m n) / U m n :=
+  (NL_step m hm n (NL_sub m hm n)).2.2
 
 lemma L_nonneg (m : ℕ → ℝ) (n : ℕ) : 0 ≤ (NL m n).2 := by
   induction n with
@@ -243,82 +220,41 @@ lemma U_meas {Ω : Type} [m0 : MeasurableSpace Ω] {G : Filtration ℕ m0} {M : 
       (hM (k + 1)).measurable.add_const 1
     exact h1.max h2
 
-lemma N_meas {Ω : Type} [m0 : MeasurableSpace Ω] {G : Filtration ℕ m0} {M : ℕ → Ω → ℝ}
-    (hM : StronglyAdapted G M) (hnn : ∀ n ω, 0 ≤ M n ω) (n : ℕ) :
-    Measurable[G n] (fun ω => (NL (fun k => M k ω) n).1) := by
-  induction n with
-  | zero => exact (hM 0).measurable.add_const 1
-  | succ k ih =>
-    have hfun : (fun ω => (NL (fun j => M j ω) (k + 1)).1)
-        = fun ω => (NL (fun j => M j ω) k).1
-            + (M (k + 1) ω - M k ω) / U (fun j => M j ω) k := by
-      funext ω
-      exact N_succ (fun j => M j ω) (fun j => hnn j ω) k
-    rw [hfun]
-    have h1 : Measurable[G (k + 1)] (fun ω => (NL (fun j => M j ω) k).1) :=
-      ih.mono (G.mono (Nat.le_succ k)) le_rfl
-    have hk1 : Measurable[G (k + 1)] (M (k + 1)) := (hM (k + 1)).measurable
-    have hk0 : Measurable[G (k + 1)] (M k) :=
-      (hM k).measurable.mono (G.mono (Nat.le_succ k)) le_rfl
-    have h2 : Measurable[G (k + 1)] (fun ω => M (k + 1) ω - M k ω) := hk1.sub hk0
-    have h3 : Measurable[G (k + 1)] (fun ω => U (fun j => M j ω) k) :=
-      (U_meas hM k).mono (G.mono (Nat.le_succ k)) le_rfl
-    exact h1.add (h2.div h3)
-
-lemma N_integrable {Ω : Type} [m0 : MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
-    {G : Filtration ℕ m0} {M : ℕ → Ω → ℝ} (hM : Martingale M G P) (hnn : ∀ n ω, 0 ≤ M n ω)
-    (n : ℕ) : Integrable (fun ω => (NL (fun k => M k ω) n).1) P := by
-  induction n with
-  | zero => exact (hM.integrable 0).add (integrable_const 1)
-  | succ k ih =>
-    have hfun : (fun ω => (NL (fun j => M j ω) (k + 1)).1)
-        = fun ω => (NL (fun j => M j ω) k).1
-            + (M (k + 1) ω - M k ω) / U (fun j => M j ω) k := by
-      funext ω
-      exact N_succ (fun j => M j ω) (fun j => hnn j ω) k
-    rw [hfun]
-    refine ih.add ?_
-    have hD : Integrable (fun ω => |M (k + 1) ω - M k ω|) P :=
-      ((hM.integrable (k + 1)).sub (hM.integrable k)).abs
-    have hk1 : Measurable (M (k + 1)) := (hM.1 (k + 1)).measurable.mono (G.le _) le_rfl
-    have hk0 : Measurable (M k) := (hM.1 k).measurable.mono (G.le _) le_rfl
-    have hmeas : Measurable (fun ω => (M (k + 1) ω - M k ω) / U (fun j => M j ω) k) :=
-      (hk1.sub hk0).div ((U_meas hM.1 k).mono (G.le _) le_rfl)
-    refine hD.mono' hmeas.aestronglyMeasurable (Eventually.of_forall fun ω => ?_)
-    have hU1 : 1 ≤ U (fun j => M j ω) k := U_ge_one _ k
-    rw [Real.norm_eq_abs, abs_div, abs_of_pos (lt_of_lt_of_le one_pos hU1)]
-    exact div_le_self (abs_nonneg _) hU1
-
-/-- Fact (1): `N` is a martingale. -/
+/-- The bounded transform of both M and its negative is a submartingale.
+Adding the initial balance therefore gives a martingale. -/
 lemma N_martingale {Ω : Type} [m0 : MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
     {G : Filtration ℕ m0} {M : ℕ → Ω → ℝ} (hM : Martingale M G P) (hnn : ∀ n ω, 0 ≤ M n ω) :
     Martingale (fun n ω => (NL (fun k => M k ω) n).1) G P := by
-  refine martingale_of_condExp_sub_eq_zero_nat
-    (fun n => (N_meas hM.1 hnn n).stronglyMeasurable) (fun n => N_integrable hM hnn n) fun i => ?_
-  have hfun : ((fun ω => (NL (fun k => M k ω) (i + 1)).1) - fun ω => (NL (fun k => M k ω) i).1)
-      = (fun ω => (U (fun k => M k ω) i)⁻¹) * (M (i + 1) - M i) := by
-    funext ω
-    simp only [Pi.sub_apply, Pi.mul_apply]
-    rw [N_succ (fun k => M k ω) (fun k => hnn k ω) i]
-    ring
-  rw [hfun]
-  have hξ : StronglyMeasurable[G i] (fun ω => (U (fun k => M k ω) i)⁻¹) :=
-    (U_meas hM.1 i).inv.stronglyMeasurable
-  have hbound : ∀ᵐ ω ∂P, ‖(U (fun k => M k ω) i)⁻¹‖ ≤ 1 := Eventually.of_forall fun ω => by
-    have hU1 : 1 ≤ U (fun k => M k ω) i := U_ge_one _ i
-    rw [Real.norm_eq_abs, abs_of_pos (inv_pos.2 (lt_of_lt_of_le one_pos hU1))]
-    exact inv_le_one_of_one_le₀ hU1
-  have h1 := condExp_stronglyMeasurable_mul_of_bound (G.le i) hξ
-    ((hM.integrable (i + 1)).sub (hM.integrable i)) 1 hbound
-  have h2 := condExp_sub (hM.integrable (i + 1)) (hM.integrable i) (G i)
-  have h3 := hM.2 i (i + 1) (Nat.le_succ i)
-  have h4 := hM.2 i i le_rfl
-  filter_upwards [h1, h2, h3, h4] with ω hω1 hω2 hω3 hω4
-  rw [hω1]
-  simp only [Pi.mul_apply, Pi.zero_apply]
-  rw [hω2]
-  simp only [Pi.sub_apply]
-  rw [hω3, hω4, sub_self, mul_zero]
+  let ξ (k : ℕ) (ω : Ω) := (U (fun j => M j ω) k)⁻¹
+  have hξ : StronglyAdapted G ξ := fun k => (U_meas hM.1 k).inv.stronglyMeasurable
+  have hb : ∀ k ω, ξ k ω ≤ 1 := fun k ω => inv_le_one_of_one_le₀ (U_ge_one _ k)
+  have hn : ∀ k ω, 0 ≤ ξ k ω := fun k ω => inv_nonneg.mpr (zero_le_one.trans (U_ge_one _ k))
+  let T (A : ℕ → Ω → ℝ) (n : ℕ) := ∑ k ∈ Finset.range n, ξ k * (A (k + 1) - A k)
+  have hneg : T (-M) = -T M := by
+    funext n ω
+    simp only [T, Pi.neg_apply, Finset.sum_apply, Pi.mul_apply, Pi.sub_apply,
+      ← Finset.sum_neg_distrib]
+    exact Finset.sum_congr rfl fun k _ => by ring
+  have hT : Martingale (T M) G P := by
+    have hminus : Submartingale (T (-M)) G P :=
+      hM.neg.submartingale.sum_mul_sub hξ hb hn
+    rw [hneg] at hminus
+    exact martingale_iff.mpr ⟨by simpa only [neg_neg] using hminus.neg,
+      hM.submartingale.sum_mul_sub hξ hb hn⟩
+  have h0 : Martingale (fun (_ : ℕ) (ω : Ω) => M 0 ω + 1) G P :=
+    martingale_const_fun G P ((hM.1 0).measurable.add_const 1).stronglyMeasurable
+      ((hM.integrable 0).add (integrable_const 1))
+  have he : (fun n ω => (NL (fun k => M k ω) n).1) =
+      (fun (_ : ℕ) (ω : Ω) => M 0 ω + 1) + T M := by
+    funext n ω
+    simp only [Pi.add_apply, T, Finset.sum_apply, Pi.mul_apply, Pi.sub_apply, ξ]
+    induction n with
+    | zero => simp [NL]
+    | succ n ih =>
+      rw [N_succ (fun k => M k ω) (fun k => hnn k ω) n, ih, Finset.sum_range_succ]
+      ring
+  rw [he]
+  exact h0.add hT
 
 /-- A sequence dominated by an integrable function is uniformly integrable. -/
 lemma ui_of_dominated {Ω : Type} [MeasurableSpace Ω] {P : Measure Ω} [IsFiniteMeasure P]
@@ -342,7 +278,7 @@ lemma N_ui {Ω : Type} [m0 : MeasurableSpace Ω] {P : Measure Ω} [IsProbability
     UniformIntegrable (fun n ω => (NL (fun k => M k ω) n).1) 1 P := by
   have hN := N_martingale hM hnn
   have hNm : ∀ n, Measurable (fun ω => (NL (fun k => M k ω) n).1) :=
-    fun n => (N_meas hM.1 hnn n).mono (G.le n) le_rfl
+    fun n => (hN.1 n).measurable.mono (G.le n) le_rfl
   have hMm : ∀ n, Measurable (M n) := fun n => (hM.1 n).measurable.mono (G.le n) le_rfl
   have hUm : ∀ n, Measurable (fun ω => U (fun k => M k ω) n) :=
     fun n => (U_meas hM.1 n).mono (G.le n) le_rfl

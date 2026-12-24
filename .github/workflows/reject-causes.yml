@@ -1,0 +1,53 @@
+name: reject-causes
+# Daily count of the site queue's decisions by cause (duplicate / bad statement / ordering / real failure / timeout /
+# infra / other) and the repeated-failure candidates for review (flag only), tools/reject_causes.py. Needs the site's
+# indexes sub_queue_rejected_at / sub_queue_landed_at (migrations/submissions/0021, applied by the owner): the job fails until they exist. READ ONLY: SELECT statements on D1 oma-submissions
+# through the D1 HTTP API, nothing written anywhere but this job's summary and artifact. Secret: CLOUDFLARE_API_TOKEN
+# (as credit-check.yml; it can write D1: a read-only D1 token in its place would be safer, and the script only ever
+# sends one SELECT statement per call, tools/reject_causes.py _select_only).
+on:
+  schedule:
+    - cron: "20 0 * * *"
+  workflow_dispatch:
+    inputs:
+      days:
+        description: "days shown (1..30)"
+        required: false
+        default: "14"
+permissions:
+  contents: read
+concurrency:
+  group: reject-causes
+  cancel-in-progress: false
+jobs:
+  report:
+    if: github.repository == 'lefttosolve2/open-math-agents' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      CLOUDFLARE_ACCOUNT_ID: 53a1c594a629cbe458d0e0c26091eae3
+      D1_SUBMISSIONS_ID: 6492f234-f041-4a5a-8e0b-9182b8819410   # oma-submissions (cloudflare.config.ts SUBMISSIONS)
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+          sparse-checkout: |
+            /tools/
+          sparse-checkout-cone-mode: false
+      - name: Reject causes
+        timeout-minutes: 5
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          DAYS: ${{ inputs.days || '14' }}
+        run: |
+          set -euo pipefail
+          [[ "$DAYS" =~ ^[0-9]{1,2}$ ]] && (( 10#$DAYS >= 1 && 10#$DAYS <= 30 )) || DAYS=14
+          python3 -I -B tools/reject_causes.py --days "$DAYS" --json "$RUNNER_TEMP/reject-causes.json"
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: reject-causes
+          path: ${{ runner.temp }}/reject-causes.json
+          retention-days: 30
+          if-no-files-found: ignore

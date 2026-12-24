@@ -1,0 +1,32 @@
+{
+ "balanced": {
+  "11": 992,
+  "12": 2010,
+  "13": 4036,
+  "14": 8120,
+  "15": 16272
+ },
+ "beat_text": "nonlinearity above 996 / 4040 / 16276 (n = 11 / 13 / 15), balanced above 992 / 2010 / 4036 / 8120 / 16272 (n = 11 .. 15)",
+ "direction": "above",
+ "format": "first line `n` or `n balanced`, second line the truth table f(0) .. f(2^n - 1) as 2^n characters 0/1",
+ "general": {
+  "11": 996,
+  "13": 4040,
+  "15": 16276
+ },
+ "id": "nonlinearity-records-odd-and-balanced",
+ "limits": {
+  "cpu_seconds": 60,
+  "max_bytes": 65536,
+  "max_line": 65536,
+  "memory_mb": 512
+ },
+ "measure": "nonlinearity",
+ "not_checked": "the upper-bound side (a proof that nothing better exists, with an exact certificate) is not checked here",
+ "program": "boolfn",
+ "record": null,
+ "statement_from": "site",
+ "statement_sha256": "a66c8bb05f37f6edd78e321ffd7d1be7a70725fa1a7a2f0e1bbe3f329969a76b",
+ "test": "nonlinearity",
+ "title": "Boolean functions beating the nonlinearity records in 11, 13, 15 variables (and balanced 11-15)"
+}

@@ -105,12 +105,16 @@ setup() {
     "$fx/claim.json" "$fx/out" "$fx/result.json" "$fx/result.real" "$fx/jobstate" "$fx/gh.log" "$fx/evil"* "$fx/big" "$fx/runs.json" \
     "$fx/arts.json" "$fx/art.zip" "$fx/cancels" "$fx/land.out" "$fx/zip"
   git init -q --bare -b main "$fx/origin.git"; git init -q -b main "$fx/seed"
+  git -C "$fx/origin.git" config uploadpack.allowFilter true   # (partial clones as on GitHub: lazy reads exercised)
+  git -C "$fx/origin.git" config uploadpack.allowAnySHA1InWant true   # (a tree asked for by id, as GitHub allows: tree_ready)
   mkdir -p "$fx/seed/statements" "$fx/seed/proofs" "$fx/seed/data"; echo '{}' > "$fx/seed/data/catalog.json"
   echo "s2" > "$fx/seed/statements/s2.lean"; echo "s3" > "$fx/seed/statements/s3.lean"; echo "a long proof of s3" > "$fx/seed/proofs/s3.lean"
   git -C "$fx/seed" add -A && GIT_COMMITTER_DATE="2026-11-01T00:00:00Z" git -C "$fx/seed" commit -qm main
   git -C "$fx/seed" push -q "file://$fx/origin.git" main
-  local w; for w in claim work land; do
-    git clone -q --filter=blob:none --no-checkout "file://$fx/origin.git" "$fx/ws-$w" 2>/dev/null; git -C "$fx/ws-$w" checkout -q main
+  local w f; for w in claim work land; do
+    # (as the workflows: the claim and land jobs blob-less, the rented work job tree-less)
+    f=blob:none; [[ $w != work ]] || f=tree:0
+    git clone -q --filter=$f --no-checkout "file://$fx/origin.git" "$fx/ws-$w" 2>/dev/null; git -C "$fx/ws-$w" checkout -q main
   done
   mkdir -p "$fx/repo/tools"
   cp "$TOOLS/site_batch.sh" "$TOOLS/site_batch_remote.sh" "$TOOLS/site_split.sh" "$TOOLS/batch_lib.sh" "$TOOLS/leanfast.py" "$fx/repo/tools/"
@@ -654,32 +658,55 @@ DLIVE=$mb dok "$(mk "$mb" -- proofs/s2.lean p2 100644)" 1 && fail "11: a replaci
 DLIVE=$mb DSTAT="A M A" dok "$(mk "$mb" -- proofs/s2.lean evil 100644)" 1 && fail "11: a replacing proof with other bytes let through"
 DLIVE=$mbs DSTAT="M A A" dok "$(mk "$mbs" -- statements/d0.lean d0 100644)" 0 && fail "11: a replaced statement let through"
 # (and the land job runs it on the commit it pushes, after commit-tree, before the push)
-awk '/^land_accepted\(\)/ { f = 1 } f && /commit-tree/ { c = 1 } f && c && /\[\[ \$SPLIT != land \]\] \|\| split_diff_ok "\$LIVE" "\$C" "\$\{LANDED\[@\]\}" \|\| die/ { d = 1 } f && /push -q origin "\$C:refs\/heads\/main"/ { p = 1; if (!d) bad = 1 } END { exit !(d && p && !bad) }' \
+awk '/^land_accepted\(\)/ { f = 1 } f && /commit-tree/ { c = 1 } f && c && /\[\[ \$SPLIT != land \]\] \|\| split_diff_ok "\$LIVE" "\$C" "\$\{LANDED\[@\]\}" \|\| die/ { d = 1 } f && /push -q origin --force-with-lease="refs\/heads\/main:\$LIVE" "\$C:refs\/heads\/main"/ { p = 1; if (!d) bad = 1 } END { exit !(d && p && !bad) }' \
   "$here/tools/site_batch.sh" || fail "11: the land job does not check the landing commit before its push"
 
 # 12. batch-pr.yml and rented-lane.yml: the switch, each job's permissions, runner and secrets, what the land job reads.
 python3 -I - "$here/.github/workflows/batch-pr.yml" "$here/.github/workflows/test.yml" "$here/.github/workflows/rented-lane.yml" <<'PY' || fail "12: batch-pr.yml or rented-lane.yml"
 import json, re, subprocess, sys, yaml
-w = yaml.safe_load(open(sys.argv[1])); J = w["jobs"]
+w = yaml.safe_load(open(sys.argv[1])); J = {n: j for n, j in w["jobs"].items() if n != "ax_lane"}   # (ax_lane reads the runs, nothing more: tests/test_site_lane.sh)
 R = yaml.safe_load(open(sys.argv[3])); RT = open(sys.argv[3]).read()
-def ev(expr, inputs, vars, needs=None):
+def ev(expr, inputs, vars, needs=None, repo="lefttosolve2/open-math-agents"):
     e = expr.strip(); assert e.startswith("${{") and e.endswith("}}"), e
-    py = e[3:-2].strip().replace("&&", " and ").replace("||", " or ").replace("!(", " not (")
+    py = re.sub(r"!(?!=)", " not ", e[3:-2].strip().replace("&&", " and ").replace("||", " or "))
     names = set(re.findall(r"[A-Za-z_][A-Za-z_.]*", re.sub(r"'[^']*'", "", py)))
-    assert names <= {"and", "or", "not", "inputs.lane", "vars.RENTED_RUNNER_LABEL", "vars.SITE_LANE_SPLIT", "fromJSON", "format", "toJSON"}, names
-    py = py.replace("inputs.lane", "I").replace("vars.RENTED_RUNNER_LABEL", "V").replace("vars.SITE_LANE_SPLIT", "S")
+    OTHER = {"inputs.pr": "P", "inputs.dry_run": "D", "inputs.credit_only": "C", "inputs.site_release": "R"}
+    assert names <= {"and", "or", "not", "inputs.lane", "vars.RENTED_RUNNER_LABEL", "vars.SITE_LANE_SPLIT", "github.repository", "fromJSON", "format", "toJSON"} | set(OTHER), names
+    py = py.replace("github.repository", "G").replace("inputs.lane", "I").replace("vars.RENTED_RUNNER_LABEL", "V").replace("vars.SITE_LANE_SPLIT", "S")
+    for k, v in OTHER.items():
+        py = py.replace(k, v)
     fmt = lambda f, *a: re.sub(r"\{(\d+)\}", lambda m: str(a[int(m.group(1))]), f)
-    return eval(py, {"I": inputs.get("lane", ""), "V": vars.get("RENTED_RUNNER_LABEL", ""), "S": vars.get("SITE_LANE_SPLIT", ""),
-                     "fromJSON": json.loads, "toJSON": json.dumps, "format": fmt})
+    return eval(py, {"G": repo, "I": inputs.get("lane", ""), "V": vars.get("RENTED_RUNNER_LABEL", ""), "S": vars.get("SITE_LANE_SPLIT", ""),
+                     "fromJSON": json.loads, "toJSON": json.dumps, "format": fmt,
+                     **{v: inputs.get(k.split(".")[1], "") for k, v in OTHER.items()}})
 on = {"SITE_LANE_SPLIT": "1", "RENTED_RUNNER_LABEL": "lts-rented"}
 # the switch: the split only for a lane's run with both variables; else the batch job, as before
 for inp, var, split in (({"lane": "site-0"}, on, True), ({}, on, False), ({"lane": "site-1"}, {"RENTED_RUNNER_LABEL": "x"}, False),
                         ({"lane": "site-0"}, {"SITE_LANE_SPLIT": "1"}, False), ({"lane": "site-0"}, {"SITE_LANE_SPLIT": "true", "RENTED_RUNNER_LABEL": "x"}, False),
                         ({"lane": "site-0"}, {}, False)):
     assert bool(ev(J["batch"]["if"], inp, var)) is (not split) and bool(ev(J["site_claim"]["if"], inp, var)) is split, (inp, var)
-assert set(J) == {"batch", "site_claim", "site_renew", "site_land", "site_final"}, set(J)
-# every job of batch-pr.yml GitHub-hosted, the batch job included, whatever the variables say
+    for j in ("batch", "site_claim", "gate"):   # (a fork: none of them, tests/test_workflow_repository_guard.py)
+        assert not ev(J[j]["if"], inp, var, repo="someone/open-math-agents"), (j, inp, var)
+assert set(J) == {"batch", "setup_retry", "lane_failed", "site_claim", "site_renew", "site_land", "site_final", "gate"}, set(J)
+# (22 Dec) the loop's one restart after a failed setup: never a lane's run, hosted, no secret, may only start a workflow
+sr = J["setup_retry"]
+assert sr["needs"] == "batch" and "!inputs.lane" in sr["if"] and "inputs.after_failure != '1'" in sr["if"], sr["if"]
+assert sr["runs-on"] == "ubuntu-latest" and sr["permissions"] == {"actions": "write"} and "secrets." not in json.dumps(sr), sr
+# (lane=gate: the site gate alone, tests/test_site_gate.sh; never the batch job or the split. With pr, dry_run,
+# credit_only or site_release too: never the gate or the split; the batch job, whose input check refuses the run,
+# with the split's variables set too: review round 3, a refusal, never a run skipped without a word)
+for var in ({}, on):
+    assert not ev(J["batch"]["if"], {"lane": "gate"}, var) and not ev(J["site_claim"]["if"], {"lane": "gate"}, var), var
+    for k, v in (("pr", "12"), ("dry_run", True), ("credit_only", True), ("site_release", "5")):
+        inp = {"lane": "gate", k: v}
+        assert not ev(J["site_claim"]["if"], inp, var) and not ev(J["gate"]["if"], inp, var), (inp, var)
+        assert ev(J["batch"]["if"], inp, var), (inp, var)
+# every job of batch-pr.yml GitHub-hosted, the batch job included, whatever the variables say (the gate: a call of
+# site-gate.yml, whose every job is ubuntu-latest, tests/test_site_lane.sh)
 for j in J:
+    if j == "gate":
+        assert J[j]["uses"] == "./.github/workflows/site-gate.yml" and "environment" not in J[j], J[j]
+        continue
     assert J[j]["runs-on"] == "ubuntu-latest", (j, J[j]["runs-on"])
     assert "environment" not in J[j] and not re.search(r"LEANFAST_SITELANE_|rented-check", json.dumps(J[j])), j
 SHA_PIN = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_./-]+@[0-9a-f]{40}$")
@@ -692,8 +719,11 @@ cl = J["site_claim"]; ct = json.dumps(cl)
 assert cl["permissions"] == {"contents": "read", "pull-requests": "read", "id-token": "write", "actions": "write"}, cl["permissions"]
 for k in ("claimed", "work", "claim", "sha256", "claimed_at", "receipts", "needloc", "landed", "correlation"):
     assert cl["outputs"][k] == "${{ steps.claim.outputs.%s }}" % k, k
-assert set(re.findall(r"secrets\.([A-Za-z0-9_]+)", ct)) == {"LEANFAST_KEY_ID", "LEANFAST_SECRET"}
+# (round 7: and the decision store's URL, for the credit the claim job sends itself: a publisher landing's credit needs
+# the store's word, else it stays owed; the CA variable written to a file of its own)
+assert set(re.findall(r"secrets\.([A-Za-z0-9_]+)", ct)) == {"LEANFAST_KEY_ID", "LEANFAST_SECRET", "OMA_WRITER_PG_URL"}
 st = {s.get("name"): s for s in cl["steps"]}
+assert st["Claim"]["env"]["OMA_WRITER_PG_URL"] == "${{ secrets.OMA_WRITER_PG_URL }}" and "OMA_WRITER_PG_CA_FILE" in st["Claim"]["run"], st["Claim"]["env"]
 assert "SITE_SPLIT=claim" in st["Claim"]["run"] and st["Claim"]["id"] == "claim"
 assert 'correlation=$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$c' in st["Claim"]["run"]
 d = st["The work run (rented-lane.yml, on the rented runner)"]
@@ -711,16 +741,22 @@ rn = J["site_renew"]
 assert rn["permissions"] == {"contents": "read", "actions": "read", "id-token": "write"}, rn["permissions"]
 rnr = "\n".join(s.get("run", "") for s in rn["steps"])
 assert [u.split("@")[0] for u in uses(rn)] == ["actions/checkout"] and 'SITE_SPLIT_WATCH="site-land site-final"' in rnr, rnr
-assert rn["if"] == "${{ needs.site_claim.outputs.work == '1' }}" and 'SITE_SPLIT_CLAIM_ID="$CLAIM_ID"' in rnr, rnr
+assert rn["if"] == "${{ github.repository == 'lefttosolve2/open-math-agents' && (needs.site_claim.outputs.work == '1') }}" and 'SITE_SPLIT_CLAIM_ID="$CLAIM_ID"' in rnr, rnr
 # the land job: after the claim job succeeded (no cancel); downloads claim.json from this run only; finds the work run
 # and its artifact itself (tools/site_split.sh: the API, its own token); gives back from the claim job's outputs
 ld = J["site_land"]; lt = json.dumps(ld)
 assert ld["name"] == "site-land" and ld["needs"] == "site_claim" and ld["permissions"] == {"contents": "write", "id-token": "write", "actions": "write"}, ld
-assert ld["if"] == "${{ !cancelled() && needs.site_claim.result == 'success' && (needs.site_claim.outputs.claimed == '1' || needs.site_claim.outputs.work == '0') }}", ld["if"]
+assert ld["if"] == "${{ github.repository == 'lefttosolve2/open-math-agents' && (!cancelled() && needs.site_claim.result == 'success' && (needs.site_claim.outputs.claimed == '1' || needs.site_claim.outputs.work == '0')) }}", ld["if"]
 # (a claim that got nothing: work=0, so site-land runs and starts the lane's next run, empties counted)
 clr = [s for s in J["site_claim"]["steps"] if s.get("id") == "claim"][0]["run"]
 assert "if (( rc == 0 )) && ! grep -qE '^(work|emptynote)=' \"$SITE_SPLIT_OUT\" 2> /dev/null; then printf 'claimed=0\\nwork=0\\n' >> \"$GITHUB_OUTPUT\"; fi" in clr, clr
-assert "(( try < 4 && $(date +%s) + 300 + 55 * 60 <= CLAIM_T0 + 75 * 60 )) || break" in clr and cl["timeout-minutes"] == 75, clr
+# (the tries' time gate, read once as "more": no other try without it, after an emptynote answer or a plain empty one)
+assert "more=0; (( try < 4 && $(date +%s) + 300 + 55 * 60 <= CLAIM_T0 + 100 * 60 )) && more=1" in clr and cl["timeout-minutes"] == "${{ (inputs.lane == 'site-0' || inputs.lane == 'site-1') && 100 || 135 }}", clr
+slot = [s for s in cl["steps"] if s.get("id") == "slot"][0]["run"]   # (site-2 and up: the clone slot's wait has its own reserve)
+assert '(( d <= 2100 )) || d=2100' in slot and 'echo "CLAIM_T0=$(( CLAIM_T0 + d ))" >> "$GITHUB_ENV"' in slot, slot
+assert "--single-branch --branch main --no-tags --filter=blob:none --no-checkout" in st["Main with history, for the rules"]["run"]
+assert "::warning title=Unconfirmed site claim::" in clr
+assert "if (( ! more )); then echo" in clr and "(( more )) || break" in clr, clr
 assert '"$SITE_SPLIT_OUT" || (( $? == 1 )); } >> "$GITHUB_OUTPUT"' in clr and '"$GITHUB_OUTPUT" || true' not in clr, clr
 assert cl["steps"][0]["run"] == 'echo "CLAIM_T0=$(date +%s)" >> "$GITHUB_ENV"', cl["steps"][0]
 dl = [s for s in ld["steps"] if str(s.get("uses", "")).startswith("actions/download-artifact@")]
@@ -733,11 +769,15 @@ assert 'SITE_SPLIT_LANDED="$LANDED"' in step["run"], step["run"]
 assert ld["steps"][0]["run"] == 'echo "LAND_T0=$(date +%s)" >> "$GITHUB_ENV"' and "SITE_DEADLINE=$(( LAND_T0 + 230 * 60 ))" in step["run"]
 assert step["id"] == "land" and "SITE_DEADLINE=" in step["run"] and "SITE_SPLIT_CORRELATION=\"$CORR\"" in step["run"]
 assert "upload-artifact" not in lt
-assert set(re.findall(r"secrets\.([A-Za-z0-9_]+)", lt)) == {"LEANFAST_KEY_ID", "LEANFAST_SECRET"}, re.findall(r"secrets\.\w+", lt)
+assert set(re.findall(r"secrets\.([A-Za-z0-9_]+)", lt)) == {"LEANFAST_KEY_ID", "LEANFAST_SECRET", "OMA_WRITER_PG_URL"}, re.findall(r"secrets\.\w+", lt)
+# (the decision store, for a [site] landing through the publisher under .github/publisher-lanes: the owner's secret)
+assert step["env"]["OMA_WRITER_PG_URL"] == "${{ secrets.OMA_WRITER_PG_URL }}" and "OMA_WRITER_PG_CA_FILE" in step["run"], step["env"]
 assert step["env"]["LEANFAST_KEY_ID"] == "${{ secrets.LEANFAST_KEY_ID }}" and step["env"]["LEANFAST_SECRET"] == "${{ secrets.LEANFAST_SECRET }}", step["env"]
 again = [s for s in ld["steps"] if s.get("name") == "Start this lane again"][0]
 assert again["if"] == "${{ !cancelled() && (needs.site_claim.outputs.work == '0' || (steps.land.outcome == 'success' && steps.land.outputs.work == 'success' && steps.land.outputs.progress == '1')) }}", again["if"]
 assert "(( n >= 3 ))" in again["run"] and '-f empties="$n"' in again["run"]
+# (a lane's next run that failed to start, startup_failure: dispatched again once, tools/lane_dispatch.sh, never this step's failure)
+assert 'RUN_ID=${{ github.run_id }} bash tools/lane_dispatch.sh check "$LANE" "$d0" -f lane="$LANE" -f empties="$n" || true' in again["run"], again["run"]
 # (the land job never runs anything of the rented runner's: main's tools from its own checkout of main, run as
 # tools/<script>; the download goes to runner.temp, apart from it, and is named to the tools only as data,
 # SITE_SPLIT_CLAIM: never sourced, run, evaluated, made executable or used as a directory)
@@ -753,12 +793,15 @@ for s in ld["steps"]:
     data = r.replace('SITE_SPLIT_CLAIM="$D/claim/claim.json"', "")
     assert "$D/claim" not in data and "split/claim" not in data and "result" not in data.replace('"$D/land.out"', ""), r
     assert not re.search(r"(^|[;&|(\s])(source|eval|exec|\.|chmod|python3?|node|sh|zsh)\s", r), r
-    assert re.findall(r"\bbash\b[^\n]*", r) in ([], ["bash tools/site_batch.sh || rc=$?"]), re.findall(r"\bbash\b[^\n]*", r)
+    # (main's tools from this job's own checkout only: the landing, and the lane's clone slot and count, tools/site_lanes.sh)
+    assert re.findall(r"\bbash\b[^\n]*", r) in ([], ["bash tools/site_batch.sh || rc=$?"], ['bash tools/site_lanes.sh slot "$LANE") && [[ $d =~ ^[0-9]+$ ]] || d=0'],
+                                                   ['bash tools/site_lanes.sh past "$LANE"; then echo "the lane $LANE: not started again"; exit 0; fi',
+                                                    'bash tools/lane_dispatch.sh check "$LANE" "$d0" -f lane="$LANE" -f empties="$n" || true']), re.findall(r"\bbash\b[^\n]*", r)
     assert not re.search(r"\$\{?\{?\s*(steps|needs)\.[^}]*outputs\.[^}]*\}\}[^\n]*\|\s*(bash|sh)", r), r
 # the final job: after a failure or a cancel, the claim given back from the claim job's outputs (no artifact, no key)
 fn = J["site_final"]; ft = json.dumps(fn)
 assert fn["name"] == "site-final" and fn["needs"] == ["site_claim", "site_land"] and fn["permissions"] == {"contents": "read", "id-token": "write"}, fn
-assert fn["if"] == "${{ (failure() || cancelled()) && needs.site_claim.outputs.work == '1' }}", fn["if"]
+assert fn["if"] == "${{ github.repository == 'lefttosolve2/open-math-agents' && ((failure() || cancelled()) && needs.site_claim.outputs.work == '1') }}", fn["if"]
 assert "SITE_SPLIT=release" in ft and "secrets." not in ft and "download-artifact" not in ft
 # rented-lane.yml: dispatched only, on rented-lane, its run named by the correlation id; one job, actions: read only, the
 # environment rented-check, the rented label; no cache, no token but the read one for site-claim, no key but its own
@@ -800,6 +843,20 @@ for k, v in (("SHA", "a" * 63), ("RUN", "77; true"), ("CORR", "78-1-c20261207111
     assert runs(gi, **dict(okin, **{k: v})) == 1, (k, v)
 # CI runs this script
 assert "bash tests/test_site_lane_split.sh" in open(sys.argv[2]).read()
+# the claim job's check of the checking server (tools/site_batch.sh exits 9 without it for SITE_SPLIT=claim): before
+# main's clone, the same test as site_batch.sh's REMOTE; never after the claim
+names = [s.get("name") for s in cl["steps"]]
+pf = st["The checking server (the split has no Lean)"]
+assert names.index("The checking server (the split has no Lean)") < names.index("Main with history, for the rules") < names.index("Claim"), names
+assert pf["env"] == {"WAVES": "${{ vars.SITE_REMOTE_WAVES || '0' }}", "URL": "${{ vars.LEANFAST_SITE_URL || vars.LEANFAST_URL || '' }}",
+                     "KEYS": "${{ secrets.LEANFAST_KEY_ID != '' && secrets.LEANFAST_SECRET != '' && '1' || '' }}",
+                     "AX": "${{ inputs.lane == vars.SITE_AX_LANE && '1' || '' }}"}, pf["env"]
+okpf = dict(WAVES="1", URL="https://leanfast.example", KEYS="1", AX="")
+assert runs(pf, **okpf) == 0 and runs(pf, **dict(okpf, AX="1")) == 0
+# (a new server on one lane, SITE_AX_LANE: never the split's, whose jobs have no Lean to check its verdicts with)
+assert "SITE_AX_LANE names this lane" in pf["run"] and not any("_AX_" in str(s.get("env", "")) for s in cl["steps"] if s is not pf), names
+for k, v in (("WAVES", "0"), ("WAVES", "true"), ("WAVES", ""), ("URL", ""), ("KEYS", "")):
+    assert runs(pf, **dict(okpf, **{k: v})) == 9, (k, v)
 PY
 
 # 12b. The land job's tools never run what the downloads hold: claim.json (SITE_SPLIT_CLAIM) and the work run's
@@ -842,7 +899,8 @@ for n, t in src.items():
     for l in code_lines(t):
         assert not re.search(r"(^|[;&|({\s])eval\s", l), (n, l)
         for m in re.finditer(r"\bsource\s+(\S+)|(?:^|[;&|]|\b(?:then|do|else))\s*\.\s+(\S+)", l):
-            assert re.fullmatch(r'"\$ROOT/tools/[a-z_]+\.sh"', m.group(1) or m.group(2)), (n, l)
+            operand = (m.group(1) or m.group(2)).removesuffix(";")
+            assert re.fullmatch(r'"\$ROOT/tools/[a-z_]+\.sh"', operand), (n, l)
         if n != "site_split.sh":
             assert "SITE_SPLIT_CLAIM" not in l and "SITE_SPLIT_RESULT" not in l and "split.result" not in l, (n, l)
 t = src["site_split.sh"]
@@ -1077,6 +1135,32 @@ case_rerun() {
   (( RC == 0 )) && [[ $(main_now) == "$m" && $(reported 51) == "landed $m" && $(reported 52) == "landed $m" ]] || fail "rerun: rc $RC, $(reported 51) / $(reported 52), main $(main_now) (was $m)"
   [[ $(jq -r .seq "$MOCK_SITE/credits.log" 2>/dev/null | sort | tr '\n' ' ') == "51 52 " ]] || fail "rerun: credit $(cat "$MOCK_SITE/credits.log" 2>/dev/null)"
 }
+# 16c (round 6). The rerun finds this claim's landing on main (split_landed_here: REASON "") and the decision store names
+# that commit the publisher's (here the stub's record of it): the store's credit of both files is settled before their
+# credit is recorded ok. 7695359 settled only rows taken as "landed earlier", so a split land job's own landing through
+# the publisher stayed open for good (the rollback of 035 refused, credit_stop filling).
+case_rerun_publisher() {
+  local m pub="$fx/pub"
+  forged ""; echo 20 > "$MOCK_SITE/report503"; run_land; rm -f "$MOCK_SITE/report503"
+  m=$(main_now); only_landed rerun_publisher proofs/s2.lean p-s2 statements/f1.lean f1
+  # (round 7: the landing made the publisher's as the real one builds it: the same tree and parent, its message ending
+  # with the Published-by line; a landing without the line is a lane's own, and the store is never asked about it)
+  m=$(GIT_AUTHOR_NAME="github-actions[bot]" GIT_AUTHOR_EMAIL="41898282+github-actions[bot]@users.noreply.github.com" \
+    GIT_COMMITTER_NAME="github-actions[bot]" GIT_COMMITTER_EMAIL="41898282+github-actions[bot]@users.noreply.github.com" \
+    git --git-dir="$fx/origin.git" commit-tree "$m^{tree}" -p "$m^" \
+      -m "$(git --git-dir="$fx/origin.git" log -1 --format=%B "$m")" -m "Published-by: oma-sole-publisher")
+  git --git-dir="$fx/origin.git" update-ref refs/heads/main "$m"
+  rm -rf "$pub"; mkdir -p "$pub"; echo "$m" > "$pub/answered.log"
+  rm -f "$MOCK_SITE/credits.log"
+  PUB="$pub" PUB_ORIGIN="$fx/origin.git" PUBLISHER_CLI="python3 -I $here/tests/publisher_stub.py" run_land
+  (( RC == 0 )) && [[ $(main_now) == "$m" && $(reported 51) == "landed $m" && $(reported 52) == "landed $m" ]] ||
+    fail "rerun_publisher: rc $RC, $(reported 51) / $(reported 52) $(tail -3 "$fx/err.land")"
+  [[ $(sort "$pub/settles.log" 2>/dev/null | tr '\n' '|') == "site $m proofs/s2.lean|site $m statements/f1.lean|" ]] ||
+    fail "rerun_publisher: the store's credit not settled: $(cat "$pub/settles.log" 2>/dev/null)"
+  [[ $(jq -r '"\(.seq) \(.credit)"' "$MOCK_SITE/credits.log" 2>/dev/null | sort | tr '\n' ' ') == "51 ok 52 ok " ]] ||
+    fail "rerun_publisher: credit $(cat "$MOCK_SITE/credits.log" 2>/dev/null)"
+  rm -rf "$pub"
+}
 # (the same with the site's detail: site_final checks the landing on main (path, bytes, a claim that held it) and reports
 # both landed at once, their credit owed; nothing deferred)
 case_rerun_detail() {
@@ -1141,7 +1225,18 @@ case_release() {
   (( RC == 0 && $(grep -c . "$MOCK_SITE/reports.log") == n )) && grep -q 'holds nothing any more' "$fx/err.rel" || fail "release again: rc $RC $(tail -2 "$fx/err.rel")"
   # (main's history unreadable: nothing given back, the claim left to lapse (a receipt it pushed is never deferred))
   setup; claim <<< $'73 statements/h3.lean alice h3'; run_claim; rm -f "$fx/claim.json"
-  SITE_SPLIT_MAIN_URL="file://$fx/nowhere.git" rel
+  # Keep the real failed fetches, but record their backoff instead of waiting for a missing local repo.
+  RC=0
+  (
+    sleep() {
+      if [[ ${FUNCNAME[1]:-} == split_main_since ]]; then echo "$*" >> "$MOCK_SITE/retry-waits"
+      else command sleep "$@"; fi
+    }
+    export -f sleep
+    SITE_SPLIT_MAIN_URL="file://$fx/nowhere.git" rel
+    exit "$RC"
+  ) || RC=$?
+  [[ $(cat "$MOCK_SITE/retry-waits") == $'5\n10' ]] || fail "release: expected history retries after 5 and 10 seconds"
   (( RC != 0 )) && ! jq -e 'select(.seq == 73)' "$MOCK_SITE/reports.log" > /dev/null 2>&1 && grep -q "history could not be read" "$fx/err.rel" ||
     fail "release: unreadable history: rc $RC $(tail -2 "$fx/err.rel")"
   rm -f "$fx/nowhere.git"
@@ -1251,11 +1346,13 @@ vland() {
   git -C "$d" push -q origin HEAD:main 2>/dev/null; git -C "$d" rev-parse HEAD
 }
 # (the give-back's check of main: a landing is believed only with the receipt's bytes at its path, from a claim that held
-# it; any path the site accepts (an apostrophe); a receipt a claim held more than ten days ago is left held, unknown)
+# it; any path the site accepts (an apostrophe); a receipt a claim held more than ten days ago is left held, unknown;
+# round 12: and only in a commit that changed the file: 76's Receipt: line is on a commit after another one brought
+# its very bytes)
 case_verify() {
-  local cl0 c73 c74 o71 k
+  local cl0 c73 c74 o71 k d
   setup
-  claim <<< $'71 statements/h1.lean alice h1\n72 statements/h2.lean bob h2\n73 statements/h3.lean carol h3\n74 statements/o\'k.lean dave h4\n75 statements/h5.lean erin h5'
+  claim <<< $'71 statements/h1.lean alice h1\n72 statements/h2.lean bob h2\n73 statements/h3.lean carol h3\n74 statements/o\'k.lean dave h4\n75 statements/h5.lean erin h5\n76 statements/h6.lean frank h6'
   CL=$(cid 600 7); cl0=$(jq -r '.[0].claims[0]' "$MOCK_SITE/claim.json")
   o71=$(cid 7200 55)   # (a claim that held 71 alone: its landing of 72 is not 72's)
   jq -c --arg o "$o71" 'map(if .seq == 75 then .claims = ["c2020010100000011"] elif .seq == 71 then .claims += [$o] else . end)' "$MOCK_SITE/claim.json" > "$MOCK_SITE/claimfiles.json"
@@ -1265,9 +1362,15 @@ case_verify() {
   # (73's landing message over a pipe's buffer, as a 200-file landing's is: its parents still counted)
   { echo; for (( k = 0; k < 3000; k++ )); do printf 'Submitted-by: someone-with-a-long-handle-%05d via an agent and a model name\n' "$k"; done; } > "$fx/bigmsg"
   c73=$(vland "$(jq -r '.[2].claims[0]' "$MOCK_SITE/claim.json")" 73 statements/h3.lean h3 carol "$fx/bigmsg"); c74=$(vland "$CL" 74 "statements/o'k.lean" h4 dave)
-  RC=0; WS="$fx/ws-claim" BC="$fx/bc-rel" SITE_SPLIT=release SITE_SPLIT_CLAIM_ID="$CL" SITE_SPLIT_RECEIPTS="71 72 73 74 75" SITE_SPLIT_NEEDLOC="" \
+  d="$fx/vl"; rm -rf "$d"; git clone -q "file://$fx/origin.git" "$d" 2>/dev/null; printf '%s' h6 > "$d/statements/h6.lean"
+  git -C "$d" add -A && git -C "$d" commit -qm "h6 (#9)"
+  GIT_AUTHOR_NAME="github-actions[bot]" GIT_AUTHOR_EMAIL="41898282+github-actions[bot]@users.noreply.github.com" \
+    GIT_COMMITTER_NAME="github-actions[bot]" GIT_COMMITTER_EMAIL="41898282+github-actions[bot]@users.noreply.github.com" \
+    git -C "$d" commit -q --allow-empty -m "[site] 1 files (claim $(jq -r '.[5].claims[0]' "$MOCK_SITE/claim.json"))" -m "Receipt: 76 statements/h6.lean frank"
+  git -C "$d" push -q origin HEAD:main 2>/dev/null
+  RC=0; WS="$fx/ws-claim" BC="$fx/bc-rel" SITE_SPLIT=release SITE_SPLIT_CLAIM_ID="$CL" SITE_SPLIT_RECEIPTS="71 72 73 74 75 76" SITE_SPLIT_NEEDLOC="" \
     LEANFAST_URL="" LEANFAST_KEY_ID="" LEANFAST_SECRET="" sb > /dev/null 2> "$fx/err.rel" || RC=$?
-  (( RC == 0 )) && [[ $(reported 71) == defer* && $(reported 72) == defer* && $(reported 73) == "landed $c73" && $(reported 74) == "landed $c74" ]] &&
+  (( RC == 0 )) && [[ $(reported 71) == defer* && $(reported 72) == defer* && $(reported 73) == "landed $c73" && $(reported 74) == "landed $c74" && $(reported 76) == defer* ]] &&
     (( $(nrep 75) == 0 )) && grep -q 'receipt 75: whether it landed cannot be told' "$fx/err.rel" ||
     fail "verify: rc $RC $(cat "$MOCK_SITE/reports.log" 2>/dev/null) $(tail -3 "$fx/err.rel")"
 }
@@ -1286,8 +1389,51 @@ case_earlylanded() {
 }
 CASES=(case_basic case_gone_credit case_bytes case_cap45 case_dup case_alien case_shorttry case_week case_boxn case_runs case_art
   case_noremote case_worknotime case_rerun case_partial case_release case_claimlink case_presend case_refused case_heldback
-  case_sibling case_lostanswers case_rerun_detail case_verify case_earlylanded)
+  case_sibling case_lostanswers case_rerun_detail case_verify case_earlylanded case_rerun_publisher)
+# (SPLIT_CASES: only these cases, and no mutation checks: a quick run of one case)
+if [[ -n ${SPLIT_CASES:-} ]]; then
+  for c in $SPLIT_CASES; do "$c"; done
+  (( FAILS == 0 )) || { echo "$FAILS failures" >&2; exit 1; }
+  echo "site lane split: the cases asked for passed ($SPLIT_CASES)"; exit 0
+fi
 for c in "${CASES[@]}"; do "$c"; done
+
+# 17b. The land audit's stop (.github/land-audit-stop on main, Phase C C1a). Reaching main between the work job and the
+# land job: the land job decides in check mode, so the server's accepts go back for a hosted runner (needsLocal) and
+# nothing lands; its rejections stay. On main before the claim: the claim job claims nothing (the lanes' "nothing
+# claimed" line, claimed=0 work=0), no claim at the site.
+stop_main() {
+  git clone -q "file://$fx/origin.git" "$fx/stopper" 2>/dev/null && mkdir -p "$fx/stopper/.github" &&
+    echo "stop 1 x y site" > "$fx/stopper/.github/land-audit-stop" && git -C "$fx/stopper" add -A &&
+    git -C "$fx/stopper" commit -qm "Land audit stop" && git -C "$fx/stopper" push -q origin HEAD:main; rm -rf "$fx/stopper"
+}
+setup
+printf '%s\n' "1711 statements/n1.lean alice n1" "1712 statements/n4.lean carol rejectme" | claim
+run_claim; run_work; stop_main; m17=$(main_now)
+run_land
+(( RC == 0 )) || fail "17b: rc $RC $(tail -3 "$fx/err.land")"
+[[ $(main_now) == "$m17" ]] || fail "17b: landed under the stop: $(landed_diff "$m17" "$(main_now)")"
+[[ $(reported 1711) == defer* ]] && jq -e 'select(.seq == 1711) | .needsLocal == true' "$MOCK_SITE/reports.log" > /dev/null ||
+  fail "17b: the accept under the stop: $(reported 1711) $(jq -c 'select(.seq == 1711)' "$MOCK_SITE/reports.log")"
+[[ $(reported 1712) == rejected* ]] || fail "17b: the rejection: $(reported 1712)"
+grep -q "land audit stop" "$fx/err.land" || fail "17b: the stop not logged"
+setup; stop_main
+echo "1713 statements/n1.lean alice n1" | claim
+run_claim
+(( RC == 0 )) && [[ $(sed -n 's/^claimed=//p' "$fx/out" 2>/dev/null) != 1 ]] || fail "17b claim: rc $RC, out $(cat "$fx/out" 2>/dev/null)"
+! jq -e 'select(.action == "claim")' "$MOCK_SITE/requests.log" > /dev/null 2>&1 || fail "17b claim: claimed under the stop"
+grep -qxE "[0-9]{2}:[0-9]{2}:[0-9]{2} the checking server[^:]*: nothing claimed" "$fx/err.claim" || fail "17b claim: $(tail -2 "$fx/err.claim")"
+
+# 17c. (review P1-5) split_progress: a file of a batch this job looked up that the site credited at the checking
+# server's accept (VERDICT credited: final there, mirrored to main later) is progress, as one landed or rejected; one
+# still waiting is not (before: credited was not counted, so the lane's split runs stalled)
+(
+  eval "$(sed -n '/^split_progress() {/,/^}/p' "$here/tools/site_split.sh")"
+  split_out() { printf '%s\n' "$*"; }
+  N=2; declare -A RBAT=([0]=b1 [1]=b1) SPLIT_HERE=() LANDED_AT=(); VERDICT=(defer credited)
+  [[ $(split_progress) == progress=1 ]] || { echo "credited not progress"; exit 1; }
+  VERDICT=(defer defer); [[ -z $(split_progress) ]] || { echo "a deferral taken as progress"; exit 1; }
+) || fail "17c: split_progress and a credited file"
 
 # 18. Mutation checks: each guard below, broken in a copy of the tools (TOOLS), makes its case fail.
 # mutant <name> <case> <file> <from> <to> [<from> <to>]...: every <from> in <file> exactly once, else the check itself fails
@@ -1325,7 +1471,7 @@ mutant "a try timeout no shorter than the lane's" case_shorttry site_split.sh \
 mutant "a batch view must name its try timeout" case_shorttry site_split.sh \
   'elif ($b.try_timeout_s | type) != "number" or $b.try_timeout_s != ($b.try_timeout_s | floor) then' 'elif false then'
 mutant "a kept receipt to a hosted runner" case_refused site_split.sh 'if [[ ${REFUSED[$i]:-0} =~ ^[1-9][0-9]*$ ]]; then' 'if false; then'
-mutant "progress only for a check's own outcome" case_week site_split.sh '|| ${VERDICT[$i]:-} == rejected ]]; then split_out' '|| -n ${VERDICT[$i]:-} ]]; then split_out'
+mutant "progress only for a check's own outcome" case_week site_split.sh '|| ${VERDICT[$i]:-} == rejected || ${VERDICT[$i]:-} == credited ]]; then split_out' '|| -n ${VERDICT[$i]:-} ]]; then split_out'
 mutant "release: unreadable history gives nothing back" case_release site_split.sh '      return 1
     fi
     landed=""' '      ver=""
@@ -1346,7 +1492,9 @@ mutant "a lost claim answer read again" case_lostanswers site_split.sh '  if [[ 
   '  elif [[ -z $rs ]]; then' '  elif false; then'
 mutant "site_final reports a checked landing landed" case_rerun_detail site_split.sh '    if ! ver=$(split_verified_landings "$c" "$det"); then' '    if ! ver=$(true); then'
 mutant "a landing believed only with the receipt's bytes at its path" case_verify site_split.sh \
-  '      [[ $(git -C "$BC/rel.git" rev-parse -q --verify "$h:$p" 2> /dev/null) == "${DB[$s]}" ]] && printf' '      true && printf'
+  '      [[ $(git -C "$BC/rel.git" rev-parse -q --verify "$h:$p" 2> /dev/null) == "${DB[$s]}" &&' '      [[ 1 &&'
+mutant "a landing believed only where the commit changed the file (round 12)" case_verify site_split.sh \
+  '         $(git -C "$BC/rel.git" rev-parse -q --verify "$h^1:$p" 2> /dev/null) != "${DB[$s]}" ]] && printf' '         1 ]] && printf'
 mutant "a landing believed only from a claim that held the receipt" case_verify site_split.sh \
   '[[ -n ${DP[$s]:-} && ${DP[$s]} == "$p" && ${DC[$s]} == *" $cl "* ]] || continue' '[[ -n ${DP[$s]:-} && ${DP[$s]} == "$p" ]] || continue'
 mutant "parents counted from the whole commit object" case_verify site_split.sh \

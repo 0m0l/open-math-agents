@@ -25,8 +25,7 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_2510_08947.main := by
     apply strictMono_nat_of_lt_succ
     intro n
     have := hstep n
-    have hp : 0 < q ^ n * (((d : ℝ) - α) - q * ((d : ℝ) - 2)) := mul_pos (pow_pos hq n) hc
-    linarith
+    linarith [mul_pos (pow_pos hq n) hc]
   refine ⟨hmono, ?_⟩
   intro t ht hcase
   have hex : ∃ j : ℕ, t ≤ τ j := by
@@ -70,17 +69,12 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_2510_08947.main := by
       have h2 := hlin n
       linarith
   classical
-  refine ⟨Nat.find hex, ?_, Nat.find_spec hex, ?_⟩
-  · rcases Nat.eq_zero_or_pos (Nat.find hex) with e | e
+  have hpos : 0 < Nat.find hex := by
+    rcases Nat.eq_zero_or_pos (Nat.find hex) with e | e
     · have := Nat.find_spec hex
       rw [e] at this
       linarith
     · exact e
-  · have hpos : 0 < Nat.find hex := by
-      rcases Nat.eq_zero_or_pos (Nat.find hex) with e | e
-      · have := Nat.find_spec hex
-        rw [e] at this
-        linarith
-      · exact e
-    have := Nat.find_min hex (Nat.sub_lt hpos Nat.one_pos)
-    exact not_le.mp this
+  refine ⟨Nat.find hex, hpos, Nat.find_spec hex, ?_⟩
+  have := Nat.find_min hex (Nat.sub_lt hpos Nat.one_pos)
+  exact not_le.mp this

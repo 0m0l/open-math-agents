@@ -7,7 +7,6 @@ theorem OMA.solution : type_of% @OMA.S_mo_165534.main := by
   intro n N S _ B hB
   let G := grid B (S : Set (Point n))
   have hG : G.Finite := by
-    let M (x : Point n) := fun i => dotProduct (B i) x
     have hcart : {y : Fin n → ℝ | ∀ i, y i ∈ projection (B i) S}.Finite :=
       Set.Finite.pi' (fun i => S.finite_toSet.image (dotProduct (B i)))
     exact hcart.preimage hB.injOn
@@ -28,14 +27,10 @@ theorem OMA.solution : type_of% @OMA.S_mo_165534.main := by
       have he : Pi.single i (1:ℝ) ∈ H j := eq ▸ Submodule.mem_top
       change dotProduct (Pi.single i (1:ℝ)) _ = _ at he
       simpa [single_dotProduct] using he
-    have hn : (⋃ j : Pair, (H j : Set (Point n))) ≠ Set.univ := by
-      intro h
-      obtain ⟨j, hj⟩ := Subspace.exists_eq_top_of_iUnion_eq_univ h
-      exact proper j hj
-    have hout : ∃ w, w ∉ ⋃ j : Pair, (H j : Set (Point n)) := by
+    obtain ⟨w, hw⟩ : ∃ w, w ∉ ⋃ j : Pair, (H j : Set (Point n)) := by
       by_contra! hall
-      exact hn (Set.eq_univ_of_forall hall)
-    obtain ⟨w, hw⟩ := hout
+      obtain ⟨j, hj⟩ := Subspace.exists_eq_top_of_iUnion_eq_univ (Set.eq_univ_of_forall hall)
+      exact proper j hj
     refine ⟨w, ?_⟩
     intro x hx y hy he
     by_contra hne
@@ -51,3 +46,4 @@ theorem OMA.solution : type_of% @OMA.S_mo_165534.main := by
       exact hinj (inside hy) hxG he ▸ hy
     · intro hx v _
       exact ⟨x,hx,rfl⟩
+

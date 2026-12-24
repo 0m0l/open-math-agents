@@ -1,565 +1,435 @@
 import OMAStatements.S_mo_137614
-import Mathlib
 
-namespace OMA.D137614
-open Set Metric Topology
+open Filter Metric Set Topology
+open Topology.RelCWComplex
+open OMA.S_mo_137614
 
-theorem exists_inj_seq {α : Type*} (T : ℕ → Set α) (hT : ∀ k, (T k).Infinite) :
-    ∃ c : ℕ → α, Function.Injective c ∧ ∀ k, c k ∈ T k := by
+universe u v
+
+namespace OMA.Mo137614
+
+private abbrev Cells (Z : Type*) [TopologicalSpace Z] [CWComplex (univ : Set Z)] :=
+  Σ n, cell (univ : Set Z) n
+
+section MetricCW
+
+variable {Z : Type*} [MetricSpace Z] [CWComplex (univ : Set Z)]
+
+-- adapted from `closedCell_finite_openCells` in mo-267669.lean
+private theorem closedCell_finite_openCells (j : Cells Z) :
+    ∃ F : Finset (Cells Z), closedCell j.1 j.2 ⊆ ⋃ k ∈ F, openCell k.1 k.2 := by
   classical
-  let pick : ℕ → List α → α := fun k l => Classical.choose ((hT k).exists_notMem_finset l.toFinset)
-  have hpick : ∀ k l, pick k l ∈ T k ∧ pick k l ∉ l.toFinset := fun k l =>
-    Classical.choose_spec ((hT k).exists_notMem_finset l.toFinset)
-  let L : ℕ → List α := fun k => Nat.rec [] (fun k l => l ++ [pick k l]) k
-  have hL : ∀ k, L (k + 1) = L k ++ [pick k (L k)] := fun k => rfl
-  have hmem : ∀ j k, j < k → pick j (L j) ∈ L k := by
-    intro j k hjk
-    induction k with
-    | zero => omega
-    | succ k ih =>
-      rw [hL]
-      rcases Nat.lt_succ_iff_lt_or_eq.mp hjk with h | h
-      · exact List.mem_append_left _ (ih h)
-      · subst h; exact List.mem_append_right _ (List.mem_singleton_self _)
-  refine ⟨fun k => pick k (L k), ?_, fun k => (hpick k (L k)).1⟩
-  intro j k hjk
-  simp only at hjk
-  by_contra hne
-  rcases Nat.lt_or_gt_of_ne hne with h | h
-  · have := hmem j k h
-    rw [hjk] at this
-    exact (hpick k (L k)).2 (List.mem_toFinset.mpr this)
-  · have := hmem k j h
-    rw [← hjk] at this
-    exact (hpick j (L j)).2 (List.mem_toFinset.mpr this)
+  obtain ⟨I, hI⟩ := cellFrontier_subset_finite_openCell j.1 j.2
+  let F : Finset (Cells Z) := insert j ((Finset.range j.1).sigma I)
+  refine ⟨F, ?_⟩
+  rw [← cellFrontier_union_openCell_eq_closedCell]
+  intro x hx
+  rcases hx with hx | hx
+  · obtain ⟨m, hm, k, hk, hxk⟩ := by
+      simpa only [empty_union, mem_iUnion, exists_prop] using hI hx
+    exact mem_iUnion.2 ⟨⟨m, k⟩, mem_iUnion.2 ⟨by simp [F, hm, hk], hxk⟩⟩
+  · exact mem_iUnion.2 ⟨j, mem_iUnion.2 ⟨by simp [F], hx⟩⟩
 
-section CW
-open Topology.RelCWComplex Topology.CWComplex
-variable {P : Type*} [MetricSpace P] [Topology.CWComplex (univ : Set P)]
-
-abbrev Cl (P : Type*) [MetricSpace P] [Topology.CWComplex (univ : Set P)] :=
-  Σ n, Topology.RelCWComplex.cell (univ : Set P) n
-
-theorem closedCell_sub (σ : Cl P) : ∃ F : Finset (Cl P),
-    closedCell (C := (univ : Set P)) σ.1 σ.2 ⊆ ⋃ τ ∈ F, openCell (C := (univ : Set P)) τ.1 τ.2 := by
+-- adapted from `compact_meets_finite_cells` in mo-267669.lean
+private theorem compact_meets_finite_cells {K : Set Z} (hK : IsCompact K) :
+    {j : Cells Z | (K ∩ openCell j.1 j.2).Nonempty}.Finite := by
   classical
-  obtain ⟨I, hI⟩ := CWComplex.cellFrontier_subset_finite_openCell (C := (univ : Set P)) σ.1 σ.2
-  refine ⟨insert σ ((Finset.range σ.1).biUnion fun m => (I m).map ⟨Sigma.mk m, sigma_mk_injective⟩), ?_⟩
-  rw [← RelCWComplex.cellFrontier_union_openCell_eq_closedCell]
-  intro z hz
-  rcases hz with hz | hz
-  · have := hI hz
-    simp only [mem_iUnion] at this
-    obtain ⟨m, hm, j, hj, hz'⟩ := this
-    simp only [mem_iUnion]
-    refine ⟨⟨m, j⟩, ?_, hz'⟩
-    simp only [Finset.mem_insert, Finset.mem_biUnion, Finset.mem_range, Finset.mem_map,
-      Function.Embedding.coeFn_mk]
-    exact Or.inr ⟨m, hm, j, hj, rfl⟩
-  · simp only [mem_iUnion]
-    exact ⟨σ, Finset.mem_insert_self _ _, hz⟩
-
-theorem isClosed_of_sparse (S : Set P)
-    (hS : ∀ τ : Cl P, (S ∩ openCell (C := (univ : Set P)) τ.1 τ.2).Subsingleton) : IsClosed S := by
-  rw [CWComplex.closed (univ : Set P) S (subset_univ _)]
-  intro n j
-  obtain ⟨F, hF⟩ := closedCell_sub (⟨n, j⟩ : Cl P)
-  apply Set.Finite.isClosed
-  apply Set.Finite.subset (Set.Finite.biUnion (Finset.finite_toSet F)
-    (fun τ _ => (hS τ).finite))
-  intro z hz
-  have := hF hz.2
-  simp only [mem_iUnion] at this
-  obtain ⟨τ, hτ, hz'⟩ := this
-  simp only [mem_iUnion]
-  exact ⟨τ, hτ, hz.1, hz'⟩
-
-theorem mem_some_openCell (z : P) : ∃ τ : Cl P, z ∈ openCell (C := (univ : Set P)) τ.1 τ.2 := by
-  have h := CWComplex.iUnion_openCell_eq_complex (C := (univ : Set P))
-  have hz : z ∈ ⋃ (n : ℕ) (j : Topology.RelCWComplex.cell (univ : Set P) n),
-      openCell (C := (univ : Set P)) n j := by rw [h]; trivial
-  simp only [mem_iUnion] at hz
-  obtain ⟨n, j, h⟩ := hz
-  exact ⟨⟨n, j⟩, h⟩
-
-theorem cell_eq_of_mem {τ σ : Cl P} {z : P} (h1 : z ∈ openCell (C := (univ : Set P)) τ.1 τ.2)
-    (h2 : z ∈ openCell (C := (univ : Set P)) σ.1 σ.2) : τ = σ := by
-  have := RelCWComplex.eq_of_not_disjoint_openCell (C := (univ : Set P)) (n := τ.1) (j := τ.2)
-    (m := σ.1) (i := σ.2) (Set.not_disjoint_iff.mpr ⟨z, h1, h2⟩)
-  exact this
-
-theorem locally_finite (x : P) : ∃ ε > 0,
-    {τ : Cl P | (openCell (C := (univ : Set P)) τ.1 τ.2 ∩ ball x ε).Nonempty}.Finite := by
-  by_contra hcon
-  push Not at hcon
-  have hinf : ∀ k : ℕ, {τ : Cl P | (openCell (C := (univ : Set P)) τ.1 τ.2 ∩
-      ball x (1 / ((k : ℝ) + 1))).Nonempty}.Infinite := fun k =>
-    Set.not_finite.mp (hcon _ (by positivity))
-  obtain ⟨c, hcinj, hc⟩ := exists_inj_seq _ hinf
-  choose y hy using hc
-  set S := {z | ∃ k, y k = z ∧ z ≠ x} with hSdef
-  have hsparse : ∀ τ : Cl P, (S ∩ openCell (C := (univ : Set P)) τ.1 τ.2).Subsingleton := by
-    rintro τ a ⟨⟨k, rfl, -⟩, ha⟩ b ⟨⟨l, rfl, -⟩, hb⟩
-    have e1 := cell_eq_of_mem (hy k).1 ha
-    have e2 := cell_eq_of_mem (hy l).1 hb
-    rw [hcinj (e1.trans e2.symm)]
-  have hclosed := isClosed_of_sparse S hsparse
-  have hxS : x ∉ S := by rintro ⟨k, -, hk⟩; exact hk rfl
-  apply hxS
-  rw [← hclosed.closure_eq, Metric.mem_closure_iff]
-  intro ε hε
-  obtain ⟨k, hk⟩ := exists_nat_one_div_lt hε
-  have hmono : ∀ m, k ≤ m → dist x (y m) < ε := by
-    intro m hm
-    have h1 := (hy m).2
-    rw [mem_ball] at h1
-    have : 1 / ((m : ℝ) + 1) ≤ 1 / ((k : ℝ) + 1) := by
-      apply one_div_le_one_div_of_le (by positivity); exact_mod_cast Nat.add_le_add_right hm 1
-    rw [dist_comm]; linarith
-  by_cases hk1 : y k = x
-  · by_cases hk2 : y (k + 1) = x
-    · exfalso
-      have h1 : x ∈ openCell (C := (univ : Set P)) (c k).1 (c k).2 := hk1 ▸ (hy k).1
-      have h2 : x ∈ openCell (C := (univ : Set P)) (c (k + 1)).1 (c (k + 1)).2 := hk2 ▸ (hy (k + 1)).1
-      have := hcinj (cell_eq_of_mem h1 h2)
-      omega
-    · exact ⟨y (k + 1), ⟨k + 1, rfl, hk2⟩, hmono _ (by omega)⟩
-  · exact ⟨y k, ⟨k, rfl, hk1⟩, hmono _ le_rfl⟩
-
-theorem compact_nbhd (x : P) : ∃ ε > 0, IsCompact (closedBall x ε) := by
-  obtain ⟨ε, hε, hfin⟩ := locally_finite x
-  refine ⟨ε / 2, by positivity, ?_⟩
-  have hK : IsCompact (⋃ τ ∈ hfin.toFinset, closedCell (C := (univ : Set P)) τ.1 τ.2) :=
-    (hfin.toFinset).isCompact_biUnion (fun τ _ => RelCWComplex.isCompact_closedCell)
-  apply hK.of_isClosed_subset isClosed_closedBall
-  intro z hz
-  obtain ⟨τ, hτ⟩ := mem_some_openCell z
-  simp only [mem_iUnion]
-  refine ⟨τ, ?_, RelCWComplex.openCell_subset_closedCell _ _ hτ⟩
-  rw [Set.Finite.mem_toFinset]
-  refine ⟨z, hτ, ?_⟩
-  rw [mem_ball]
-  rw [mem_closedBall] at hz
-  linarith
-
-end CW
-end OMA.D137614
-namespace OMA.D137614
-open Set Metric Topology
-
-universe u v
-
-abbrev Y0 := ↥(closedBall (0 : Fin 1 → ℝ) 1)
-
-def clampV (v : Fin 1 → ℝ) : Fin 1 → ℝ := fun i => max (-1) (min 1 (v i))
-
-theorem clampV_cont : Continuous clampV :=
-  continuous_pi fun i => continuous_const.max (continuous_const.min (continuous_apply i))
-
-theorem clampV_mem (v : Fin 1 → ℝ) : clampV v ∈ closedBall (0 : Fin 1 → ℝ) 1 := by
-  rw [mem_closedBall, dist_zero_right, pi_norm_le_iff_of_nonneg zero_le_one]
-  intro i
-  rw [Real.norm_eq_abs, abs_le, clampV]
-  constructor
-  · exact le_max_left _ _
-  · exact max_le (by norm_num) (min_le_left _ _)
-
-theorem clampV_of_mem {v : Fin 1 → ℝ} (hv : v ∈ closedBall (0 : Fin 1 → ℝ) 1) : clampV v = v := by
-  rw [mem_closedBall, dist_zero_right, pi_norm_le_iff_of_nonneg zero_le_one] at hv
-  funext i
-  have h := hv i
-  rw [Real.norm_eq_abs, abs_le] at h
-  rw [clampV, min_eq_right h.2, max_eq_right h.1]
-
-abbrev Yu := ULift.{v} Y0
-
-def toY (v : Fin 1 → ℝ) : Yu.{v} := ⟨⟨clampV v, clampV_mem v⟩⟩
-
-theorem toY_cont : Continuous toY.{v} :=
-  continuous_uliftUp.comp (clampV_cont.subtype_mk _)
-
-def endpt (b : Bool) : Yu.{v} := ⟨⟨fun _ => if b then 1 else -1, by
-  rw [mem_closedBall, dist_zero_right, pi_norm_le_iff_of_nonneg zero_le_one]
-  intro i; split_ifs <;> simp⟩⟩
-
-def cellY : ℕ → Type v
-  | 0 => ULift.{v} Bool
-  | 1 => PUnit.{v + 1}
-  | _ + 2 => PEmpty.{v + 1}
-
-def pt0Map {Z : Type*} (z : Z) : PartialEquiv (Fin 0 → ℝ) Z where
-  toFun _ := z
-  invFun _ := 0
-  source := ball 0 1
-  target := {z}
-  map_source' _ _ := rfl
-  map_target' _ _ := mem_ball_self one_pos
-  left_inv' _ _ := Subsingleton.elim _ _
-  right_inv' _ hy := (mem_singleton_iff.mp hy).symm
-
-def segMap : PartialEquiv (Fin 1 → ℝ) Yu.{v} where
-  toFun := toY
-  invFun y := y.down.val
-  source := ball 0 1
-  target := {y | y.down.val ∈ ball (0 : Fin 1 → ℝ) 1}
-  map_source' v hv := by
-    show clampV v ∈ ball (0 : Fin 1 → ℝ) 1
-    rw [clampV_of_mem (ball_subset_closedBall hv)]; exact hv
-  map_target' y hy := hy
-  left_inv' v hv := clampV_of_mem (ball_subset_closedBall hv)
-  right_inv' y _ := by
-    apply ULift.ext; apply Subtype.ext
-    exact clampV_of_mem y.down.2
-
-def mapY : (n : ℕ) → cellY.{v} n → PartialEquiv (Fin n → ℝ) Yu.{v}
-  | 0, b => pt0Map (endpt (ULift.down b))
-  | 1, _ => segMap
-  | _ + 2, e => PEmpty.elim e
-
-end OMA.D137614
-namespace OMA.D137614
-open Set Metric Topology
-
-universe u v
-
-theorem endpt_norm (b : Bool) : ‖((endpt.{v} b).down : Fin 1 → ℝ)‖ = 1 := by
-  have : ((endpt.{v} b).down : Fin 1 → ℝ) = fun _ => if b then 1 else -1 := rfl
-  rw [this, pi_norm_const]
-  split_ifs <;> simp
-
-theorem endpt_inj : endpt.{v} true ≠ endpt.{v} false := by
-  intro h
-  have := congrArg (fun y : Yu.{v} => (y.down : Fin 1 → ℝ) 0) h
-  simp [endpt] at this
-  norm_num at this
-
-theorem endpt_injective : Function.Injective endpt.{v} := by
-  intro a b h
-  cases a <;> cases b
-  · rfl
-  · exact absurd h.symm endpt_inj
-  · exact absurd h endpt_inj
-  · rfl
-
-theorem img0 (b : Bool) : (pt0Map (endpt.{v} b)) '' ball (0 : Fin 0 → ℝ) 1 = {endpt.{v} b} := by
-  ext y
-  simp only [mem_image, mem_singleton_iff]
-  constructor
-  · rintro ⟨_, _, rfl⟩; rfl
-  · rintro rfl; exact ⟨0, mem_ball_self one_pos, rfl⟩
-
-theorem img1 : (segMap.{v}) '' ball (0 : Fin 1 → ℝ) 1 ⊆ {y | y.down.val ∈ ball (0 : Fin 1 → ℝ) 1} :=
-  fun _ ⟨v, hv, h⟩ => h ▸ segMap.map_source' hv
-
-theorem endpt_not_mem (b : Bool) : endpt.{v} b ∉ {y : Yu.{v} | y.down.val ∈ ball (0 : Fin 1 → ℝ) 1} := by
-  intro h
-  simp only [mem_setOf_eq, mem_ball, dist_zero_right] at h
-  rw [endpt_norm] at h
-  exact lt_irrefl _ h
-
-theorem cellY_empty : ∀ᶠ n in Filter.atTop, IsEmpty (cellY.{v} n) := by
-  rw [Filter.eventually_atTop]
-  refine ⟨2, fun n hn => ?_⟩
-  obtain ⟨m, rfl⟩ : ∃ m, n = m + 2 := ⟨n - 2, by omega⟩
-  show IsEmpty PEmpty
-  infer_instance
-
-theorem cellY_finite : ∀ n, Finite (cellY.{v} n)
-  | 0 => show Finite (ULift Bool) from inferInstance
-  | 1 => show Finite PUnit from inferInstance
-  | _ + 2 => show Finite PEmpty from inferInstance
-
-theorem mapY_source : ∀ n (i : cellY.{v} n), (mapY n i).source = ball 0 1
-  | 0, _ => rfl
-  | 1, _ => rfl
-  | _ + 2, e => PEmpty.elim e
-
-theorem mapY_cont : ∀ n (i : cellY.{v} n), ContinuousOn (mapY n i) (closedBall 0 1)
-  | 0, _ => continuousOn_const
-  | 1, _ => toY_cont.continuousOn
-  | _ + 2, e => PEmpty.elim e
-
-theorem mapY_cont_symm : ∀ n (i : cellY.{v} n), ContinuousOn (mapY n i).symm (mapY n i).target
-  | 0, _ => continuousOn_const
-  | 1, _ => (continuous_subtype_val.comp continuous_uliftDown).continuousOn
-  | _ + 2, e => PEmpty.elim e
-
-theorem mapY_disj : (univ : Set (Σ n, cellY.{v} n)).PairwiseDisjoint
-    (fun ni => mapY ni.1 ni.2 '' ball 0 1) := by
-  rintro ⟨_ | _ | n, i⟩ _ ⟨_ | _ | m, j⟩ _ hne
-  · simp only [Function.onFun]
-    change Disjoint ((pt0Map (endpt i.down)) '' ball (0 : Fin 0 → ℝ) 1)
-      ((pt0Map (endpt j.down)) '' ball (0 : Fin 0 → ℝ) 1)
-    rw [img0, img0, disjoint_singleton]
-    intro h
-    apply hne
-    have hij : i.down = j.down := endpt_injective h
-    rw [show i = j from ULift.ext _ _ hij]
-  · simp only [Function.onFun]
-    change Disjoint ((pt0Map (endpt i.down)) '' ball (0 : Fin 0 → ℝ) 1) (segMap '' ball (0 : Fin 1 → ℝ) 1)
-    rw [img0, disjoint_singleton_left]
-    exact fun h => endpt_not_mem _ (img1 h)
-  · exact PEmpty.elim j
-  · simp only [Function.onFun]
-    change Disjoint (segMap '' ball (0 : Fin 1 → ℝ) 1) ((pt0Map (endpt j.down)) '' ball (0 : Fin 0 → ℝ) 1)
-    rw [img0, disjoint_singleton_right]
-    exact fun h => endpt_not_mem _ (img1 h)
-  · exact absurd rfl hne
-  · exact PEmpty.elim j
-  · exact PEmpty.elim i
-  · exact PEmpty.elim i
-  · exact PEmpty.elim i
-
-theorem mapY_mapsTo : ∀ n (i : cellY.{v} n), MapsTo (mapY n i) (sphere 0 1)
-    (⋃ (m < n) (j : cellY.{v} m), mapY m j '' closedBall 0 1)
-  | 0, _ => by
-    intro x hx
-    exfalso
-    rw [mem_sphere, dist_zero_right, show x = 0 from Subsingleton.elim _ _, norm_zero] at hx
-    norm_num at hx
-  | 1, _ => by
-    intro x hx
-    have hx0 : x = fun _ => x 0 := by funext i; fin_cases i; rfl
-    rw [mem_sphere, dist_zero_right, hx0, pi_norm_const, Real.norm_eq_abs] at hx
-    have hb : toY.{v} x = endpt (decide (x 0 = 1)) := by
-      apply ULift.ext; apply Subtype.ext
-      funext i
-      fin_cases i
-      show clampV x 0 = (if decide (x 0 = 1) then 1 else -1)
-      rcases abs_eq (zero_le_one) |>.mp hx with h | h
-      · simp [clampV, h]
-      · norm_num [clampV, h]
-    simp only [mem_iUnion]
-    refine ⟨0, Nat.zero_lt_one, ⟨decide (x 0 = 1)⟩, 0, mem_closedBall_self zero_le_one, ?_⟩
-    exact hb.symm
-  | _ + 2, e => PEmpty.elim e
-
-end OMA.D137614
-namespace OMA.D137614
-open Set Metric Topology
-
-universe u v
-
-theorem mapY_union : ⋃ (n : ℕ) (j : cellY.{v} n), mapY n j '' closedBall 0 1 = univ := by
-  apply eq_univ_of_forall
-  intro y
-  simp only [mem_iUnion]
-  refine ⟨1, PUnit.unit, y.down.val, y.down.2, ?_⟩
-  show toY y.down.val = y
-  apply ULift.ext; apply Subtype.ext
-  exact clampV_of_mem y.down.2
-
-instance cwY : Topology.CWComplex (univ : Set Yu.{v}) :=
-  Topology.CWComplex.mkFinite univ cellY mapY cellY_empty cellY_finite mapY_source mapY_cont
-    mapY_cont_symm mapY_disj mapY_mapsTo mapY_union
-
-instance finY : Topology.RelCWComplex.Finite (univ : Set Yu.{v}) :=
-  Topology.CWComplex.finite_mkFinite univ cellY mapY cellY_empty cellY_finite mapY_source mapY_cont
-    mapY_cont_symm mapY_disj mapY_mapsTo mapY_union
-
-abbrev Xu := ULift.{u} Unit
-
-def cellX : ℕ → Type u
-  | 0 => PUnit.{u + 1}
-  | _ + 1 => PEmpty.{u + 1}
-
-def mapX : (n : ℕ) → cellX.{u} n → PartialEquiv (Fin n → ℝ) Xu.{u}
-  | 0, _ => pt0Map (⟨()⟩ : Xu.{u})
-  | _ + 1, e => PEmpty.elim e
-
-theorem cellX_empty : ∀ᶠ n in Filter.atTop, IsEmpty (cellX.{u} n) := by
-  rw [Filter.eventually_atTop]
-  refine ⟨1, fun n hn => ?_⟩
-  obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
-  show IsEmpty PEmpty
-  infer_instance
-
-theorem cellX_finite : ∀ n, Finite (cellX.{u} n)
-  | 0 => show Finite PUnit from inferInstance
-  | _ + 1 => show Finite PEmpty from inferInstance
-
-theorem mapX_source : ∀ n (i : cellX.{u} n), (mapX n i).source = ball 0 1
-  | 0, _ => rfl
-  | _ + 1, e => PEmpty.elim e
-
-theorem mapX_cont : ∀ n (i : cellX.{u} n), ContinuousOn (mapX n i) (closedBall 0 1)
-  | 0, _ => continuousOn_const
-  | _ + 1, e => PEmpty.elim e
-
-theorem mapX_cont_symm : ∀ n (i : cellX.{u} n), ContinuousOn (mapX n i).symm (mapX n i).target
-  | 0, _ => continuousOn_const
-  | _ + 1, e => PEmpty.elim e
-
-theorem mapX_disj : (univ : Set (Σ n, cellX.{u} n)).PairwiseDisjoint
-    (fun ni => mapX ni.1 ni.2 '' ball 0 1) := by
-  rintro ⟨_ | n, i⟩ _ ⟨_ | m, j⟩ _ hne
-  · exact absurd rfl hne
-  · exact PEmpty.elim j
-  · exact PEmpty.elim i
-  · exact PEmpty.elim i
-
-theorem mapX_mapsTo : ∀ n (i : cellX.{u} n), MapsTo (mapX n i) (sphere 0 1)
-    (⋃ (m < n) (j : cellX.{u} m), mapX m j '' closedBall 0 1)
-  | 0, _ => by
-    intro x hx
-    exfalso
-    rw [mem_sphere, dist_zero_right, show x = 0 from Subsingleton.elim _ _, norm_zero] at hx
-    norm_num at hx
-  | _ + 1, e => PEmpty.elim e
-
-theorem mapX_union : ⋃ (n : ℕ) (j : cellX.{u} n), mapX n j '' closedBall 0 1 = univ := by
-  apply eq_univ_of_forall
-  intro y
-  simp only [mem_iUnion]
-  exact ⟨0, PUnit.unit, 0, mem_closedBall_self zero_le_one, Subsingleton.elim _ _⟩
-
-instance cwX : Topology.CWComplex (univ : Set Xu.{u}) :=
-  Topology.CWComplex.mkFinite univ cellX mapX cellX_empty cellX_finite mapX_source mapX_cont
-    mapX_cont_symm mapX_disj mapX_mapsTo mapX_union
-
-instance finX : Topology.RelCWComplex.Finite (univ : Set Xu.{u}) :=
-  Topology.CWComplex.finite_mkFinite univ cellX mapX cellX_empty cellX_finite mapX_source mapX_cont
-    mapX_cont_symm mapX_disj mapX_mapsTo mapX_union
-
-def gmap : C(Xu.{u}, Yu.{v}) := ContinuousMap.const _ (endpt true)
-
-theorem gmap_cellular : OMA.S_mo_137614.IsCellular gmap.{u, v} := by
-  intro n x _
-  show endpt true ∈ (Topology.RelCWComplex.skeleton (univ : Set Yu.{v}) n).carrier
-  rw [Topology.RelCWComplex.Subcomplex.mem_carrier, SetLike.mem_coe, Topology.RelCWComplex.mem_skeleton_iff]
-  right
-  refine ⟨0, by simp, (⟨true⟩ : cellY.{v} 0), ?_⟩
-  show endpt true ∈ (mapY 0 (⟨true⟩ : cellY.{v} 0)) '' ball 0 1
-  exact ⟨0, mem_ball_self one_pos, rfl⟩
-
-end OMA.D137614
-namespace OMA.D137614
-open Set Metric Topology
-
-universe u v
-
-abbrev PS := OMA.S_mo_137614.MappingPathSpace gmap.{u, v}
-
-def x0 : PS.{u, v} := ⟨(⟨()⟩, ContinuousMap.const _ (endpt true)), rfl⟩
-
-theorem const_mem (c : ℝ) (h0 : 0 ≤ c) (h1 : c ≤ 1) :
-    (fun _ : Fin 1 => c) ∈ closedBall (0 : Fin 1 → ℝ) 1 := by
-  rw [mem_closedBall, dist_zero_right, pi_norm_const, Real.norm_eq_abs, abs_of_nonneg h0]
-  exact h1
-
-def rampV (δ : ℝ) (n : ℕ) (t : unitInterval) : ℝ := 1 - δ * min 1 ((2 : ℝ) ^ n * (t : ℝ))
-
-theorem rampV_bounds (δ : ℝ) (h0 : 0 ≤ δ) (h1 : δ ≤ 1) (n : ℕ) (t : unitInterval) :
-    0 ≤ rampV δ n t ∧ rampV δ n t ≤ 1 := by
-  have ht : 0 ≤ (t : ℝ) := t.2.1
-  have hm0 : 0 ≤ min 1 ((2 : ℝ) ^ n * (t : ℝ)) := le_min zero_le_one (by positivity)
-  have hm1 : min 1 ((2 : ℝ) ^ n * (t : ℝ)) ≤ 1 := min_le_left _ _
-  unfold rampV
-  constructor <;> nlinarith
-
-def gam (δ : ℝ) (h0 : 0 ≤ δ) (h1 : δ ≤ 1) (n : ℕ) : C(unitInterval, Yu.{v}) where
-  toFun t := ⟨⟨fun _ => rampV δ n t, const_mem _ (rampV_bounds δ h0 h1 n t).1
-    (rampV_bounds δ h0 h1 n t).2⟩⟩
-  continuous_toFun := by
-    apply continuous_uliftUp.comp
-    apply Continuous.subtype_mk
-    apply continuous_pi
-    intro _
-    unfold rampV
-    fun_prop
-
-theorem dist_Yu (a b : Yu.{v}) : dist a b = dist (a.down : Fin 1 → ℝ) (b.down : Fin 1 → ℝ) := rfl
-
-def pp (δ : ℝ) (h0 : 0 ≤ δ) (h1 : δ ≤ 1) (n : ℕ) : PS.{u, v} :=
-  ⟨(⟨()⟩, gam δ h0 h1 n), by
-    apply ULift.ext; apply Subtype.ext
-    funext i
-    show rampV δ n 0 = (if true then 1 else -1)
-    simp [rampV]⟩
-
-theorem pp_close (δ : ℝ) (h0 : 0 ≤ δ) (h1 : δ ≤ 1) (n : ℕ) : dist (pp.{u, v} δ h0 h1 n) x0 ≤ δ := by
-  rw [Subtype.dist_eq, Prod.dist_eq]
-  apply max_le
-  · exact (dist_eq_zero.mpr (Subsingleton.elim _ _)).le.trans h0
-  · apply (ContinuousMap.dist_le h0).mpr
-    intro t
-    rw [dist_Yu]
-    show dist (fun _ : Fin 1 => rampV δ n t) (fun _ : Fin 1 => (if true then (1 : ℝ) else -1)) ≤ δ
-    rw [dist_pi_const, Real.dist_eq]
-    simp only [if_true, rampV]
-    have hm0 : 0 ≤ min 1 ((2 : ℝ) ^ n * (t : ℝ)) := le_min zero_le_one (by have := t.2.1; positivity)
-    have hm1 : min 1 ((2 : ℝ) ^ n * (t : ℝ)) ≤ 1 := min_le_left _ _
-    rw [abs_le]; constructor <;> nlinarith
-
-theorem pp_sep (δ : ℝ) (h0 : 0 ≤ δ) (h1 : δ ≤ 1) (n m : ℕ) (hnm : n < m) :
-    δ / 2 ≤ dist (pp.{u, v} δ h0 h1 n) (pp δ h0 h1 m) := by
-  rw [Subtype.dist_eq, Prod.dist_eq]
-  refine le_trans ?_ (le_max_right _ _)
-  have ht : (1 / (2 : ℝ) ^ m) ∈ unitInterval := by
+  let U : Set (Cells Z) := {j | (K ∩ openCell j.1 j.2).Nonempty}
+  let pick (j : U) : Z := j.property.choose
+  have hp (j : U) : pick j ∈ K ∩ openCell j.val.1 j.val.2 := j.property.choose_spec
+  have eqCell {i j : Cells Z} {x : Z}
+      (hi : x ∈ openCell i.1 i.2) (hj : x ∈ openCell j.1 j.2) : i = j := by
+    by_contra h
+    exact (Set.disjoint_left.mp (disjoint_openCell_of_ne h)) hi hj
+  have hinj : Function.Injective pick := by
+    intro i j hij
+    exact Subtype.ext (eqCell (hp i).2 (hij.symm ▸ (hp j).2))
+  have hclosed (A : Set U) : IsClosed (pick '' A) := by
+    apply (CWComplex.closed (univ : Set Z) _ (subset_univ _)).2
+    intro n i
+    obtain ⟨F, hF⟩ := closedCell_finite_openCells (Z := Z) ⟨n, i⟩
+    have hsub :
+        pick '' A ∩ closedCell n i ⊆ pick '' (Subtype.val ⁻¹' (↑F : Set (Cells Z))) := by
+      rintro x ⟨⟨j, _, rfl⟩, hx⟩
+      obtain ⟨k, hk, hxk⟩ := by
+        simpa only [mem_iUnion, exists_prop] using hF hx
+      refine ⟨j, ?_, rfl⟩
+      change j.val ∈ F
+      rwa [eqCell (hp j).2 hxk]
+    exact (((F.finite_toSet.preimage Subtype.val_injective.injOn).image pick).subset hsub).isClosed
+  have hrange : IsClosed (range pick) := by simpa only [image_univ] using hclosed univ
+  have hcompact : IsCompact (range pick) :=
+    hK.of_isClosed_subset hrange (by rintro _ ⟨j, rfl⟩; exact (hp j).1)
+  have hdisc : IsDiscrete (range pick) := by
+    rw [isDiscrete_iff_forall_mem_exists_isOpen]
+    rintro x ⟨j, rfl⟩
+    refine ⟨(pick '' ({j}ᶜ : Set U))ᶜ, (hclosed _).isOpen_compl, ?_⟩
+    ext x
+    simp only [mem_inter_iff, mem_range, mem_compl_iff, mem_image, mem_singleton_iff]
     constructor
-    · positivity
-    · rw [div_le_one (by positivity)]; exact one_le_pow₀ (by norm_num)
-  refine le_trans ?_ (ContinuousMap.dist_apply_le_dist (⟨1 / (2 : ℝ) ^ m, ht⟩ : unitInterval))
-  rw [dist_Yu]
-  show δ / 2 ≤ dist (fun _ : Fin 1 => rampV δ n ⟨1 / (2 : ℝ) ^ m, ht⟩)
-    (fun _ : Fin 1 => rampV δ m ⟨1 / (2 : ℝ) ^ m, ht⟩)
-  rw [dist_pi_const, Real.dist_eq]
-  simp only [rampV]
-  have e1 : (2 : ℝ) ^ m * (1 / 2 ^ m) = 1 := by field_simp
-  have e2 : (2 : ℝ) ^ n * (1 / 2 ^ m) ≤ 1 / 2 := by
-    rw [mul_one_div, div_le_iff₀ (by positivity)]
-    have : (2 : ℝ) ^ m = 2 ^ n * 2 ^ (m - n) := by rw [← pow_add]; congr 1; omega
-    rw [this]
-    have : (2 : ℝ) ≤ 2 ^ (m - n) := by
-      calc (2 : ℝ) = 2 ^ 1 := by norm_num
-        _ ≤ 2 ^ (m - n) := pow_le_pow_right₀ (by norm_num) (by omega)
-    nlinarith [pow_pos (by norm_num : (0 : ℝ) < 2) n]
-  have hpos : 0 ≤ (2 : ℝ) ^ n * (1 / 2 ^ m) := by positivity
-  rw [e1, min_self, min_eq_right (by linarith)]
-  have hx1 : (2 : ℝ) ^ n * (1 / 2 ^ m) ≤ 1 := by linarith
-  rw [abs_of_nonneg (by nlinarith [mul_le_mul_of_nonneg_left hx1 h0])]
-  nlinarith [mul_le_mul_of_nonneg_left e2 h0]
+    · rintro ⟨hx, k, rfl⟩
+      by_contra h
+      exact hx ⟨k, fun he => h (congrArg pick he), rfl⟩
+    · rintro rfl
+      exact ⟨fun ⟨k, hk, he⟩ => hk (hinj he), ⟨j, rfl⟩⟩
+  have hfin : (range pick).Finite := hcompact.finite hdisc
+  have : Finite (range pick) := Set.finite_coe_iff.mpr hfin
+  let embed (j : U) : range pick := ⟨pick j, mem_range_self j⟩
+  have : Finite U := Finite.of_injective embed (fun _ _ h => hinj (congrArg Subtype.val h))
+  exact Set.finite_coe_iff.mp ‹Finite U›
 
-theorem no_cw (cw : Topology.CWComplex (univ : Set PS.{u, v})) : False := by
-  obtain ⟨ε, hε, hK⟩ := @compact_nbhd PS.{u, v} _ cw x0.{u, v}
-  set δ := min ε 1 with hδ
-  have h0 : 0 ≤ δ := le_min hε.le zero_le_one
-  have hδpos : 0 < δ := lt_min hε zero_lt_one
-  have h1 : δ ≤ 1 := min_le_right _ _
-  have hδε : δ ≤ ε := min_le_left _ _
-  obtain ⟨t, htfin, hcover⟩ := Metric.totallyBounded_iff.mp hK.totallyBounded (δ / 4) (by positivity)
-  have hmem : ∀ n, ∃ y ∈ t, pp.{u, v} δ h0 h1 n ∈ ball y (δ / 4) := by
-    intro n
-    have hn : pp.{u, v} δ h0 h1 n ∈ closedBall x0.{u, v} ε := by
-      rw [mem_closedBall]; exact (pp_close.{u, v} δ h0 h1 n).trans hδε
-    have := hcover hn
-    simp only [mem_iUnion] at this
-    obtain ⟨y, hy, h⟩ := this
-    exact ⟨y, hy, h⟩
-  choose f hf using hmem
-  haveI : Finite t := htfin.to_subtype
-  obtain ⟨n, m, hnm, heq⟩ := Finite.exists_ne_map_eq_of_infinite (fun n => (⟨f n, (hf n).1⟩ : t))
-  have heq' : f n = f m := congrArg Subtype.val heq
-  have d1 := (hf n).2
-  have d2 := (hf m).2
-  rw [mem_ball] at d1 d2
-  rw [heq'] at d1
-  have hd : dist (pp.{u, v} δ h0 h1 n) (pp.{u, v} δ h0 h1 m) < δ / 2 := by
-    calc dist (pp.{u, v} δ h0 h1 n) (pp.{u, v} δ h0 h1 m) ≤ dist (pp.{u, v} δ h0 h1 n) (f m) + dist (f m) (pp.{u, v} δ h0 h1 m) :=
-          dist_triangle _ _ _
-      _ < δ / 4 + δ / 4 := by rw [dist_comm (f m)]; linarith
-      _ = δ / 2 := by ring
-  rcases Nat.lt_or_gt_of_ne hnm with hlt | hlt
-  · have := pp_sep.{u, v} δ h0 h1 n m hlt
-    linarith
-  · have := pp_sep.{u, v} δ h0 h1 m n hlt
-    rw [dist_comm] at this
-    linarith
+private theorem exists_compact_nhds (z : Z) : ∃ K : Set Z, IsCompact K ∧ K ∈ 𝓝 z := by
+  classical
+  by_contra! h
+  have cover (x : Z) : ∃ j : Cells Z, x ∈ openCell j.1 j.2 := by
+    have hx : x ∈ (univ : Set Z) := trivial
+    rw [← CWComplex.iUnion_openCell_eq_complex (C := (univ : Set Z))] at hx
+    obtain ⟨n, i, hi⟩ := mem_iUnion₂.mp hx
+    exact ⟨⟨n, i⟩, hi⟩
+  let r (n : ℕ) : ℝ := 1 / ((n : ℝ) + 1)
+  have hr (n : ℕ) : 0 < r n := by dsimp [r]; positivity
+  have escape (n : ℕ) (F : Finset (Cells Z)) :
+      ∃ p : Z × Cells Z, p.1 ∈ ball z (r n) ∧ p.2 ∉ F ∧
+        p.1 ∈ openCell p.2.1 p.2.2 := by
+    let K := ⋃ j ∈ F, closedCell j.1 j.2
+    have hK : IsCompact K :=
+      F.isCompact_biUnion fun _ _ => isCompact_closedCell
+    have hnot : ¬ ball z (r n) ⊆ K :=
+      fun hsub => h K hK (mem_of_superset (ball_mem_nhds z (hr n)) hsub)
+    obtain ⟨x, hx, hxK⟩ := not_subset.mp hnot
+    obtain ⟨j, hj⟩ := cover x
+    refine ⟨(x, j), hx, ?_, hj⟩
+    exact fun hjF => hxK (mem_iUnion₂.mpr ⟨j, hjF, openCell_subset_closedCell _ _ hj⟩)
+  let pick (n : ℕ) (F : Finset (Cells Z)) := (escape n F).choose
+  have hp (n : ℕ) (F : Finset (Cells Z)) := (escape n F).choose_spec
+  let used : ℕ → Finset (Cells Z) :=
+    Nat.rec ∅ fun n F => insert (pick n F).2 F
+  let seq (n : ℕ) := (pick n (used n)).1
+  let label (n : ℕ) := (pick n (used n)).2
+  have hmono : Monotone used :=
+    monotone_nat_of_le_succ fun n => Finset.subset_insert _ _
+  have hlt {m n : ℕ} (hmn : m < n) : label m ≠ label n := by
+    have hmem : label m ∈ used (m + 1) := Finset.mem_insert_self _ _
+    intro he
+    have hn : label n ∈ used n := he ▸ hmono (Nat.succ_le_of_lt hmn) hmem
+    exact (hp n (used n)).2.1 hn
+  have hinj : Function.Injective label := by
+    intro m n he
+    exact le_antisymm (le_of_not_gt fun hn => hlt hn he.symm)
+      (le_of_not_gt fun hm => hlt hm he)
+  have hlim : Tendsto seq atTop (𝓝 z) := by
+    rw [Metric.tendsto_nhds]
+    intro ε hε
+    have hrad : Tendsto r atTop (𝓝 0) := tendsto_one_div_add_atTop_nhds_zero_nat
+    filter_upwards [(tendsto_order.mp hrad).2 ε hε] with n hn
+    exact lt_trans (hp n (used n)).1 hn
+  have hfinite := compact_meets_finite_cells hlim.isCompact_insert_range
+  have hsub : range label ⊆
+      {j : Cells Z | ((insert z (range seq)) ∩ openCell j.1 j.2).Nonempty} := by
+    rintro _ ⟨n, rfl⟩
+    exact ⟨seq n, mem_insert_of_mem _ (mem_range_self n), (hp n (used n)).2.2⟩
+  exact (Set.infinite_range_of_injective hinj) (hfinite.subset hsub)
 
-end OMA.D137614
+end MetricCW
 
-open OMA.D137614 in
-theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_137614.main) := by
-  intro h
-  obtain ⟨cw⟩ := h Xu Yu gmap gmap_cellular
-  exact no_cw cw
+private abbrev LiftedInterval := ULift.{u} ↑unitInterval
+
+private def vertex (b : Bool) : LiftedInterval.{u} :=
+  ULift.up (if b then 1 else 0)
+
+private def vertexMap (b : Bool) : PartialEquiv (Fin 0 → ℝ) LiftedInterval.{u} where
+  toFun := fun _ => vertex b
+  invFun := fun _ => 0
+  source := ball 0 1
+  target := {vertex b}
+  map_source' := fun _ _ => rfl
+  map_target' := fun _ _ => by simp
+  left_inv' := fun _ _ => Subsingleton.elim _ _
+  right_inv' := fun _ hx => hx.symm
+
+private noncomputable def edgeValue (t : Fin 1 → ℝ) : LiftedInterval.{u} :=
+  ULift.up (projIcc 0 1 zero_le_one ((t 0 + 1) / 2))
+
+private theorem edgeValue_val {t : Fin 1 → ℝ} (ht : |t 0| ≤ 1) :
+    (edgeValue t : LiftedInterval.{u}).down.val = (t 0 + 1) / 2 := by
+  obtain ⟨hlo, hhi⟩ := abs_le.mp ht
+  exact congrArg Subtype.val (projIcc_of_mem zero_le_one ⟨by linarith, by linarith⟩)
+
+private theorem edge_abs (t : Fin 1 → ℝ) : ‖t‖ = |t 0| := by
+  simp [Pi.norm_def]
+
+private noncomputable def edgeInverse (y : LiftedInterval.{u}) : Fin 1 → ℝ :=
+  fun _ => 2 * y.down.val - 1
+
+private theorem edgeInverse_mem_closedBall (y : LiftedInterval.{u}) :
+    edgeInverse y ∈ closedBall (0 : Fin 1 → ℝ) 1 := by
+  rw [mem_closedBall_zero_iff, edge_abs, abs_le]
+  have hy := y.down.property
+  exact ⟨by dsimp [edgeInverse]; linarith [hy.1], by dsimp [edgeInverse]; linarith [hy.2]⟩
+
+private theorem edgeValue_inverse (y : LiftedInterval.{u}) :
+    edgeValue (edgeInverse y) = y := by
+  apply ULift.ext
+  apply Subtype.ext
+  have h := edgeInverse_mem_closedBall y
+  rw [mem_closedBall_zero_iff, edge_abs] at h
+  rw [edgeValue_val h]
+  dsimp [edgeInverse]
+  ring
+
+private noncomputable def edgeMap : PartialEquiv (Fin 1 → ℝ) LiftedInterval.{u} where
+  toFun := edgeValue
+  invFun := edgeInverse
+  source := ball 0 1
+  target := {y | y.down.val ∈ Ioo (0 : ℝ) 1}
+  map_source' := by
+    intro t ht
+    rw [mem_ball_zero_iff, edge_abs, abs_lt] at ht
+    change (edgeValue t : LiftedInterval.{u}).down.val ∈ Ioo (0 : ℝ) 1
+    rw [edgeValue_val (abs_le.mpr ⟨ht.1.le, ht.2.le⟩)]
+    exact ⟨by linarith [ht.1], by linarith [ht.2]⟩
+  map_target' := by
+    intro y hy
+    change y.down.val ∈ Ioo (0 : ℝ) 1 at hy
+    rw [mem_ball_zero_iff, edge_abs, abs_lt]
+    exact ⟨by dsimp [edgeInverse]; linarith [hy.1],
+      by dsimp [edgeInverse]; linarith [hy.2]⟩
+  left_inv' := by
+    intro t ht
+    rw [mem_ball_zero_iff, edge_abs] at ht
+    funext i
+    rw [show i = 0 from Subsingleton.elim _ _]
+    change 2 * (edgeValue t : LiftedInterval.{u}).down.val - 1 = t 0
+    rw [edgeValue_val ht.le]
+    ring
+  right_inv' := fun y _ => edgeValue_inverse y
+
+private def intervalCells : ℕ → Type u
+  | 0 => ULift Bool
+  | 1 => PUnit
+  | _ + 2 => PEmpty
+
+private noncomputable def intervalChar :
+    (n : ℕ) → intervalCells.{u} n → PartialEquiv (Fin n → ℝ) LiftedInterval.{u}
+  | 0, i => vertexMap i.down
+  | 1, _ => edgeMap
+  | _ + 2, i => i.elim
+
+private theorem intervalCells_eventually_empty : ∀ᶠ n in atTop, IsEmpty (intervalCells.{u} n) := by
+  rw [eventually_atTop]
+  refine ⟨2, fun n hn => ?_⟩
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
+  exact inferInstanceAs (IsEmpty PEmpty)
+
+private theorem intervalCells_finite (n : ℕ) : Finite (intervalCells.{u} n) := by
+  rcases n with _ | _ | _
+  · exact inferInstanceAs (Finite (ULift Bool))
+  · exact inferInstanceAs (Finite PUnit)
+  · exact inferInstanceAs (Finite PEmpty)
+
+private theorem vertex_not_interior (b : Bool) : vertex b ∉ (edgeMap.{u}).target := by
+  cases b <;> simp [vertex, edgeMap]
+
+private theorem edge_closedCell_onto (y : LiftedInterval.{u}) :
+    y ∈ edgeMap '' closedBall (0 : Fin 1 → ℝ) 1 :=
+  ⟨edgeInverse y, edgeInverse_mem_closedBall y, edgeValue_inverse y⟩
+
+private noncomputable abbrev intervalCW : CWComplex (univ : Set LiftedInterval.{u}) :=
+  CWComplex.mkFinite univ intervalCells intervalChar intervalCells_eventually_empty
+    intervalCells_finite
+    (by
+      rintro (_ | _ | n) i
+      · rfl
+      · rfl
+      · exact i.elim)
+    (by
+      rintro (_ | _ | n) i
+      · exact continuousOn_const
+      · exact (continuous_uliftUp.comp (continuous_projIcc.comp (by fun_prop))).continuousOn
+      · exact i.elim)
+    (by
+      rintro (_ | _ | n) i
+      · exact continuousOn_const
+      · exact (continuous_pi fun _ =>
+          (continuous_const.mul (continuous_subtype_val.comp continuous_uliftDown)).sub
+            continuous_const).continuousOn
+      · exact i.elim)
+    (by
+      have hvertex (b : Bool) :
+          Disjoint ((vertexMap b : PartialEquiv _ LiftedInterval.{u}) '' ball 0 1)
+            (edgeMap '' ball 0 1) := by
+        refine disjoint_left.mpr ?_
+        rintro _ ⟨t, ht, rfl⟩ ⟨s, hs, he⟩
+        apply vertex_not_interior b
+        change edgeMap s = vertex b at he
+        rw [← he]
+        exact edgeMap.map_source hs
+      rintro ⟨(_ | _ | n), i⟩ _ ⟨(_ | _ | m), j⟩ _ hne
+      · refine disjoint_left.mpr ?_
+        rintro _ ⟨x, hx, rfl⟩ ⟨y, hy, h⟩
+        apply hne
+        have hb : i.down = j.down := by
+          change vertex j.down = (vertex i.down : LiftedInterval.{u}) at h
+          cases hi : i.down <;> cases hj : j.down <;> simp_all [vertex]
+        cases i
+        cases j
+        cases hb
+        rfl
+      · exact hvertex i.down
+      · exact j.elim
+      · exact (hvertex j.down).symm
+      · exact (hne (by congr)).elim
+      · exact j.elim
+      · exact i.elim
+      · exact i.elim
+      · exact i.elim)
+    (by
+      rintro (_ | _ | n) i t ht
+      · simp [sphere_eq_empty_of_subsingleton] at ht
+      · have hnorm : |t 0| = 1 := by
+          rw [mem_sphere_zero_iff_norm] at ht
+          exact (edge_abs t).symm.trans ht
+        have hend : ∃ b, edgeValue t = (vertex b : LiftedInterval.{u}) := by
+          rcases (abs_eq zero_le_one).mp hnorm with he | he
+          · refine ⟨true, ?_⟩
+            apply ULift.ext
+            apply Subtype.ext
+            rw [edgeValue_val hnorm.le, he]
+            norm_num [vertex]
+          · refine ⟨false, ?_⟩
+            apply ULift.ext
+            apply Subtype.ext
+            rw [edgeValue_val hnorm.le, he]
+            norm_num [vertex]
+        obtain ⟨b, hb⟩ := hend
+        exact mem_iUnion₂.mpr ⟨0, zero_lt_one, mem_iUnion.mpr
+          ⟨ULift.up b, ⟨0, by simp, hb.symm⟩⟩⟩
+      · exact i.elim)
+    (by
+      apply eq_univ_of_forall
+      intro y
+      exact mem_iUnion₂.mpr ⟨1, PUnit.unit, edge_closedCell_onto y⟩)
+
+private theorem intervalFinite :
+    let _ := intervalCW.{u}
+    RelCWComplex.Finite (univ : Set LiftedInterval.{u}) := by
+  let _ := intervalCW.{u}
+  exact { eventually_isEmpty_cell := intervalCells_eventually_empty
+          finite_cell := intervalCells_finite }
+
+private def intervalMap : C(LiftedInterval.{u}, LiftedInterval.{v}) :=
+  ⟨fun x => ULift.up x.down, continuous_uliftUp.comp continuous_uliftDown⟩
+
+private theorem intervalMap_cellular :
+    @IsCellular _ _ _ _ _ _ intervalCW.{u} intervalCW.{v} intervalMap.{u,v} := by
+  let _ := intervalCW.{u}
+  let _ := intervalCW.{v}
+  intro n x hx
+  cases n with
+  | zero =>
+    have hx' : x ∈ (skeleton (univ : Set LiftedInterval.{u}) 0 : Set LiftedInterval.{u}) := hx
+    obtain ⟨m, hm, i, t, ht, rfl⟩ := CWComplex.mem_skeleton_iff.mp hx'
+    have hm' : m = 0 := by
+      have h : (m : ℕ∞) ≤ (0 : ℕ∞) := by exact hm
+      norm_cast at h
+      omega
+    subst m
+    exact CWComplex.closedCell_subset_skeleton 0 (ULift.up i.down)
+      ⟨0, by simp, rfl⟩
+  | succ n =>
+    have hcell : intervalMap.{u,v} x ∈ closedCell (C := (univ : Set LiftedInterval.{v}))
+        1 PUnit.unit := edge_closedCell_onto _
+    exact skeleton_mono (by exact_mod_cast Nat.succ_pos n)
+      (closedCell_subset_skeleton 1 PUnit.unit hcell)
+
+private abbrev PathPairs := MappingPathSpace intervalMap.{u,v}
+
+private def constantZero : PathPairs.{u,v} :=
+  ⟨(ULift.up 0, ContinuousMap.const _ (ULift.up 0)), rfl⟩
+
+private noncomputable def ramp (a : ℝ) (ha : 0 ≤ a) (ha' : a ≤ 1)
+    (τ : ↑unitInterval) (hτ : 0 < τ.val) : PathPairs.{u,v} := by
+  let f (t : ↑unitInterval) : ℝ := a * min 1 (t.val / τ.val)
+  have nonneg (t : ↑unitInterval) : 0 ≤ f t :=
+    mul_nonneg ha (le_min zero_le_one (div_nonneg t.property.1 hτ.le))
+  have leAmplitude (t : ↑unitInterval) : f t ≤ a := by
+    exact mul_le_of_le_one_right ha (min_le_left _ _)
+  have hf : Continuous f := by dsimp [f]; fun_prop
+  let path : C(↑unitInterval, LiftedInterval.{v}) :=
+    ⟨fun t => ULift.up ⟨f t, nonneg t, (leAmplitude t).trans ha'⟩,
+      continuous_uliftUp.comp (hf.subtype_mk _)⟩
+  refine ⟨(ULift.up 0, path), ?_⟩
+  apply ULift.ext
+  apply Subtype.ext
+  change f 0 = 0
+  simp [f]
+
+/-- A compact family of paths has uniformly small variation at the initial time. -/
+private theorem no_compact_nhds_constantZero :
+    ¬ ∃ K : Set PathPairs.{u,v}, IsCompact K ∧ K ∈ 𝓝 constantZero.{u,v} := by
+  rintro ⟨K, hK, hKn⟩
+  obtain ⟨r, hr, hrK⟩ := Metric.mem_nhds_iff.mp hKn
+  let a := min (r / 2) (1 / 2)
+  have ha : 0 < a := lt_min (by linarith) (by norm_num)
+  have ha1 : a ≤ 1 := (min_le_right _ _).trans (by norm_num)
+  have har : a < r := (min_le_left _ _).trans_lt (by linarith)
+  let ev (p : PathPairs.{u,v} × ↑unitInterval) : ℝ := (p.1.val.2 p.2).down.val
+  let start (p : PathPairs.{u,v} × ↑unitInterval) : ℝ := (p.1.val.2 0).down.val
+  have hproj : Continuous (fun p : PathPairs.{u,v} × ↑unitInterval => p.1.val.2) :=
+    (continuous_snd.comp continuous_subtype_val).comp continuous_fst
+  have hev : Continuous ev :=
+    continuous_subtype_val.comp
+      (continuous_uliftDown.comp (continuous_eval.comp (hproj.prodMk continuous_snd)))
+  have hstart : Continuous start :=
+    continuous_subtype_val.comp
+      (continuous_uliftDown.comp ((continuous_eval_const 0).comp hproj))
+  let V := {p | ev p - start p < a}
+  have hV : IsOpen V := isOpen_lt (hev.sub hstart) continuous_const
+  have hKV : K ×ˢ ({0} : Set ↑unitInterval) ⊆ V := by
+    rintro ⟨p, τ⟩ ⟨hp, hτ⟩
+    have hτ' : τ = 0 := hτ
+    subst τ
+    simpa [V, ev, start] using ha
+  obtain ⟨U, W, _, hW, hKU, h0W, hUW⟩ :=
+    generalized_tube_lemma hK isCompact_singleton hV hKV
+  obtain ⟨δ, hδ, hδW⟩ := Metric.mem_nhds_iff.mp (hW.mem_nhds (h0W (mem_singleton 0)))
+  let t : ℝ := min (δ / 2) (1 / 2)
+  have ht : 0 < t := lt_min (by linarith) (by norm_num)
+  let τ : ↑unitInterval := ⟨t, ht.le, (min_le_right _ _).trans (by norm_num)⟩
+  have hτW : τ ∈ W := hδW (by
+    change |t - 0| < δ
+    rw [sub_zero, abs_of_pos ht]
+    exact (min_le_left _ _).trans_lt (by linarith))
+  let p : PathPairs.{u,v} := ramp a ha.le ha1 τ ht
+  have hpK : p ∈ K := hrK (by
+    change dist p.val constantZero.{u,v}.val < r
+    rw [Prod.dist_eq, max_lt_iff]
+    refine ⟨?_, ?_⟩
+    · change dist (ULift.up (0 : ↑unitInterval) : LiftedInterval.{u}) (ULift.up 0) < r
+      simpa only [dist_self] using hr
+    apply lt_of_le_of_lt _ har
+    apply (ContinuousMap.dist_le ha.le).2
+    intro s
+    change |a * min 1 (s.val / t) - 0| ≤ a
+    rw [sub_zero, abs_of_nonneg (mul_nonneg ha.le
+      (le_min zero_le_one (div_nonneg s.property.1 ht.le)))]
+    exact mul_le_of_le_one_right ha.le (min_le_left _ _))
+  have hpVal : ev (p, τ) - start (p, τ) < a := hUW (mk_mem_prod (hKU hpK) hτW)
+  change a * min 1 (t / t) - a * min 1 ((0 : ℝ) / t) < a at hpVal
+  simp [div_self ht.ne'] at hpVal
+
+private theorem interval_counterexample : ¬ (type_of% @OMA.S_mo_137614.main.{u,v}) := by
+  intro claim
+  let _ : CWComplex (univ : Set LiftedInterval.{u}) := intervalCW
+  let _ : CWComplex (univ : Set LiftedInterval.{v}) := intervalCW
+  let _ : RelCWComplex.Finite (univ : Set LiftedInterval.{u}) := intervalFinite
+  let _ : RelCWComplex.Finite (univ : Set LiftedInterval.{v}) := intervalFinite
+  obtain ⟨cw⟩ := claim LiftedInterval.{u} LiftedInterval.{v} intervalMap intervalMap_cellular
+  let _ := cw
+  exact no_compact_nhds_constantZero (exists_compact_nhds constantZero)
+
+end OMA.Mo137614
+
+open OMA.Mo137614 in
+theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_137614.main) :=
+  interval_counterexample

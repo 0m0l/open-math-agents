@@ -1,4 +1,5 @@
 import OMAStatements.S_mo_255410
+open MeasureTheory Set
 
 -- Problem: Minkowski's convex body theorem (MathOverflow 255410)
 -- Upstream: formal-conjectures statements/mo-255410.lean (declaration OMA.S_mo_255410.main)
@@ -9,14 +10,14 @@ import OMAStatements.S_mo_255410
 theorem OMA.solution : type_of% @OMA.S_mo_255410.main := by
   classical
   intro n b s hconv hsymm hvol
-  haveI hc : Countable (Submodule.span ℤ (Set.range b)) := inferInstance
-  haveI : Countable (Submodule.span ℤ (Set.range b)).toAddSubgroup := hc
-  have fund := ZSpan.isAddFundamentalDomain' b MeasureTheory.volume
-  have hF : MeasureTheory.volume (ZSpan.fundamentalDomain b) * 2 ^ Module.finrank ℝ (Fin n → ℝ)
-      < MeasureTheory.volume s := by
+  haveI hc : Countable (Submodule.span ℤ (range b)) := inferInstance
+  haveI : Countable (Submodule.span ℤ (range b)).toAddSubgroup := hc
+  have fund := ZSpan.isAddFundamentalDomain' b volume
+  have hF : volume (ZSpan.fundamentalDomain b) * 2 ^ Module.finrank ℝ (Fin n → ℝ)
+      < volume s := by
     rw [ZSpan.volume_fundamentalDomain, Module.finrank_fin_fun]
     exact hvol
   obtain ⟨x, hx0, hxs⟩ :=
-    MeasureTheory.exists_ne_zero_mem_lattice_of_measure_mul_two_pow_lt_measure fund hsymm hconv hF
+    exists_ne_zero_mem_lattice_of_measure_mul_two_pow_lt_measure fund hsymm hconv hF
   refine ⟨x, x.2, fun h => hx0 ?_, hxs⟩
   exact Subtype.ext h

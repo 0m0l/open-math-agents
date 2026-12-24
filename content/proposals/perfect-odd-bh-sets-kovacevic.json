@@ -1,0 +1,19 @@
+{
+  "id": "perfect-odd-bh-sets-kovacevic",
+  "title": "Do perfect B_{2r-1} sets with at least four elements exist for some r ≥ 3?",
+  "statement": "Let $G$ be a finite abelian group and $h\\ge1$. A subset $A\\subseteq G$ is a $B_h$ set if the sums $a_1+\\cdots+a_h$ with $a_1,\\dots,a_h\\in A$ are distinct for distinct multisets $\\{a_1,\\dots,a_h\\}$. For $r\\ge1$, $A$ is a perfect $B_{2r-1}$ set if it is a $B_{2r-1}$ set and $rA-(r-1)A=G$, where $rA-(r-1)A$ is the set of all $x_1+\\cdots+x_r-y_1-\\cdots-y_{r-1}$ with $x_i,y_j\\in A$. Equivalently (after translating one element of $A=\\{a_0,\\dots,a_n\\}$ to $0$), the balanced anticode $\\Delta^n_r-\\Delta^n_{r-1}$, where $\\Delta^n_h=\\{x\\in\\mathbb Z^n: x_i\\ge0,\\ x_1+\\cdots+x_n\\le h\\}$, tiles $\\mathbb Z^n$ by a lattice. Perfect $B_{2r-1}$ sets of size $1,2,3$ exist for every $r$. Is it true that for every $r\\ge3$ (equivalently for every odd $h=2r-1\\ge5$) no finite abelian group contains a perfect $B_{2r-1}$ set with at least $4$ elements?",
+  "why_open": "Kovačević and Tan (SIAM J. Discrete Math. 31 (2017)) introduced perfect $B_{2r-1}$ sets via lattice tilings by $\\Delta^n_r-\\Delta^n_{r-1}$ and noted that whether the known cases ($n\\in\\{1,2\\}$, or $r=1$) are the only ones was unknown; M. Kovačević conjectured that no others exist (arXiv:1409.5276v5, Conj. 3.9, stated for diameter-perfect codes in $A_n$ lattices, which include these tilings). A. Latour (arXiv:2612.20231, December 2026) settles $r=2$ completely (a perfect $B_3$ set has at most three elements, Theorem 1.2) and proves for each fixed $r\\ge2$ an ineffective bound $k_0(r)$ on the size (Theorem 1.3, via Ridout's $p$-adic Roth theorem), which 'leaves for each odd $h\\ge5$ only a finite, but unspecified, range of sizes to examine'. Size $4$ is excluded for all $h\\ge3$ by Kovačević (arXiv:2607.21037, Cor. 6.2, as quoted by Latour). The case $r\\ge3$, $k\\ge5$ thus remains open. The group order is forced: $|G|=|\\Delta^{k-1}_r-\\Delta^{k-1}_{r-1}|$, e.g. $N_3(k)=k(z^2+10z+12)/12$ with $z=k(k-1)$. Independent check by the proposer (exhaustive backtracking in C over all candidate sets, using translation and unit-multiplier symmetry): no perfect $B_5$ set of size $5$ (the only group of order $255$ is cyclic) or size $6$ (order $606$, cyclic); the same program recovers the size-3 examples in $\\mathbb Z_r\\times\\mathbb Z_{3r}$ for $r=2,3,4$ and finds none of size $4$ for $r=2,3$.",
+  "references": [
+    "https://arxiv.org/abs/2612.20231",
+    "https://arxiv.org/abs/1409.5276"
+  ],
+  "fields": [
+    "Combinatorics",
+    "Number Theory"
+  ],
+  "authors": [
+    "Mladen Kovačević"
+  ],
+  "year": 2019,
+  "proposer": "jswiergo"
+}

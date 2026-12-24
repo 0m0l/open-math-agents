@@ -74,12 +74,8 @@ theorem upEq_cons_succ {n : ℕ} (r : Row) (B : Fin n → Row) (i : Fin n) (j : 
     simp only [UpEq, Fin.exists_fin_succ (n := n), Fin.cons_zero, Fin.cons_succ, Fin.val_zero,
       Fin.val_succ]
     constructor
-    · rintro (⟨h1, h2⟩ | ⟨i', h1, h2⟩)
-      · exact Or.inl ⟨by omega, h2⟩
-      · exact Or.inr ⟨i', by omega, h2⟩
-    · rintro (⟨h1, h2⟩ | ⟨i', h1, h2⟩)
-      · exact Or.inl ⟨by omega, h2⟩
-      · exact Or.inr ⟨i', by omega, h2⟩
+    · simp
+    · simp
   by_cases hi : i.val = 0
   · have : ¬ UpEq B i j := by rintro ⟨i', hi', _⟩; omega
     simp [h, hi, this, upInd]
@@ -101,7 +97,7 @@ theorem newT_spec (t : ℕ) (r : Row) (h : ∀ j, ∀ v < r j, v.val < t ∨ ∃
   by_cases ht : 3 ≤ t
   · have : t ≤ newT t r := le_max_left _ _
     have := v.isLt
-    exact ⟨fun _ => by omega, fun _ => Or.inl (by omega)⟩
+    omega
   · have key : ∀ t : Fin 3, ∀ r : Row, (∀ j, ∀ v < r j, v.val < t.val ∨ ∃ j' < j, r j' = v) →
         ∀ v : Fin 3, ((v.val < t.val ∨ ∃ j', r j' = v) ↔ v.val < newT t.val r) := by
       decide +kernel
@@ -133,8 +129,7 @@ theorem F_succ (t : ℕ) (p : Option Row) (n : ℕ) :
   refine Finset.sum_congr rfl fun r _ => ?_
   simp only [Fin.consEquiv, Equiv.coe_fn_mk, ext_cons]
   by_cases h : rowOK t p r
-  · rw [if_pos h, F, Finset.card_filter]
-    exact Finset.sum_congr rfl fun B _ => by simp [h]
+  · aesop
   · simp [h]
 
 def cnt : ℕ → ℕ → Option Row → ℕ
@@ -203,7 +198,7 @@ theorem W_zero (n : ℕ) : ∀ t q, 1 ≤ t → t ≤ 3 → (∀ j, (q j).val < 
     · exact ih _ _ (newT_ge t r) (newT_le t r h2) (newT_gt t r)
     · rfl
 
-theorem a1 : a 1 = 5 := by rw [a_eq]; decide +kernel
+theorem a1 : a 1 = 5 := by rfl
 theorem a2 : a 2 = 96 := by rw [a_eq]; decide +kernel
 theorem a3 : a 3 = 2040 := by rw [a_eq]; decide +kernel
 
@@ -265,15 +260,14 @@ theorem closed (m : ℕ) : (a (m + 2) : ℝ) = R (m + 2) ∧ (a (m + 3) : ℝ) =
   have hs : Real.sqrt 105 ^ 2 = 105 := Real.sq_sqrt (by norm_num)
   have hus : Real.sqrt (3 / 35) * Real.sqrt 105 = 3 := by
     rw [← Real.sqrt_mul (by norm_num), show (3 / 35 : ℝ) * 105 = 3 ^ 2 by norm_num]
-    exact Real.sqrt_sq (by norm_num)
+    simp
   induction m with
   | zero =>
     refine ⟨?_, ?_⟩
     · rw [a2, R]; push_cast
-      linear_combination (-(814 + 2 * Real.sqrt 105 ^ 2) / 32) * hus + (-(6 : ℝ) / 32) * hs
+      grind
     · rw [a3, R]; push_cast
-      linear_combination (-(12100 + 92 * Real.sqrt 105 ^ 2) / 32) * hus +
-        (-(276 : ℝ) / 32) * hs
+      grind
   | succ m ih =>
     obtain ⟨h1, h2⟩ := ih
     refine ⟨h2, ?_⟩
@@ -289,4 +283,3 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a208253.main := by
   refine ⟨gf, fun n hn => ?_⟩
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 2 := ⟨n - 2, by omega⟩
   exact (closed m).1
-

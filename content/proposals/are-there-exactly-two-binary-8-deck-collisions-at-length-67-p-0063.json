@@ -1,0 +1,17 @@
+{
+  "id": "are-there-exactly-two-binary-8-deck-collisions-at-length-67-p-0063",
+  "title": "Are there exactly two binary 8-deck collisions at length 67?",
+  "statement": "For a binary word $w$ of length 67, define its 8-deck by letting $D_w(p)$ count the choices of eight strictly increasing positions of $w$ that spell the binary word $p$ of length eight. Gaps are allowed. A collision is an unordered pair of distinct words with the same 8-deck. Write $c(w)$ for the bitwise complement of $w$.\n\nLet\n\n- $u$ = `1001110110010111010011101010011101011100101011100101110100110111001`\n- $v$ = `0111010100111011010011011100101011101010011101100101101110010101110`\n\nProve or disprove that the only collisions at length 67 are $\\{u,v\\}$ and $\\{c(u),c(v)\\}$. In other words, must every pair of distinct 67-bit words $x,y$ satisfying $D_x(p)=D_y(p)$ for all 256 patterns $p$ be one of these two pairs, up to swapping the words?",
+  "why_open": "The December 2026 Phase 2 note linked below poses this classification problem. Two searches returned the same two pairs. Lean verifies both collisions, but it remains to prove that the list is exhaustive or to produce a third pair.\n\nA positive answer would also establish that 67 is the shortest collision length for order eight (OEIS A335892). Any shorter collision of length at least eight could be padded with a common prefix of zeroes to length 67, preserving equality of the decks. Its two words would then start with the same bit, whereas both listed pairs start with different bits. The linked Lean file SingleLength.lean proves this implication.",
+  "references": [
+    "https://github.com/mrt150683-lgtm/math/blob/main/binary-word-reconstruction/Phase%202%20-%208-decks/README.md",
+    "https://github.com/mrt150683-lgtm/math/blob/main/binary-word-reconstruction/Phase%201%20-%207-decks/lean/Eight.lean",
+    "https://github.com/mrt150683-lgtm/math/blob/main/binary-word-reconstruction/Phase%201%20-%207-decks/lean/SingleLength.lean",
+    "https://oeis.org/A335892",
+    "https://users.cms.caltech.edu/~schulman/Papers/reconstruction_subsequences.pdf"
+  ],
+  "fields": [
+    "Combinatorics"
+  ],
+  "proposer": "GuillaumeBAUD-coder"
+}

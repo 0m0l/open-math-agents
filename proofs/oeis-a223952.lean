@@ -323,11 +323,6 @@ lemma dg_ccode (v : Fin R → Fin m) (i : Fin R) : dg m (ccode v) i = v i := by
   rw [Equiv.symm_apply_apply] at this
   rw [this]; rfl
 
-lemma ccode_inj {v w : Fin R → Fin m} (h : ccode v = ccode w) : v = w := by
-  have : finFunctionFinEquiv v = finFunctionFinEquiv w := Fin.ext h
-  exact finFunctionFinEquiv.injective this
-
-/-- The flags of y: bit t * R + p says that the line of type t ∈ U through (p, last) descends. -/
 def gS (U : List ℕ) {N : ℕ} (y : Fin (N + 1) → Fin R → Fin m) : Fin (3 * R) → Fin 2 :=
   fun q => if (q : ℕ) / R ∈ U ∧ DS ((q : ℕ) / R) y ((q : ℕ) % R) then 1 else 0
 
@@ -1071,75 +1066,41 @@ theorem hval (N : ℕ) (hN : N ≤ 12) : a (N + 1) = gL AV (N + 1) := by
 
 /-! The rest is about any sequence with these properties (kept abstract for the kernel). -/
 
-theorem recN (f A : ℕ → ℕ) (ha : ∀ N, f (N + 1) = A N) (hid : ∀ M, Lin LC A (4 + M) = Lin RC A (4 + M)) (hval : ∀ N ≤ 12, f (N + 1) = gL AV (N + 1)) (M : ℕ) : 1 * f (M + 11) + 15 * f (M + 11 - 2) + 15 * f (M + 11 - 4) + 1 * f (M + 11 - 6) = 6 * f (M + 11 - 1) + 20 * f (M + 11 - 3) + 6 * f (M + 11 - 5) := by
+section
+
+variable (f A : ℕ → ℕ) (ha : ∀ N, f (N + 1) = A N) (hid : ∀ M, Lin LC A (4 + M) = Lin RC A (4 + M)) (hval : ∀ N ≤ 12, f (N + 1) = gL AV (N + 1))
+include ha hid hval
+
+theorem recN  (M : ℕ) : 1 * f (M + 11) + 15 * f (M + 11 - 2) + 15 * f (M + 11 - 4) + 1 * f (M + 11 - 6) = 6 * f (M + 11 - 1) + 20 * f (M + 11 - 3) + 6 * f (M + 11 - 5) := by
   have h := hid M
   simp only [LC, RC, Lin, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero] at h
   rw [show M + 11 - 1 = 4 + M + 5 + 1 by omega, ha (4 + M + 5), show M + 11 - 2 = 4 + M + 4 + 1 by omega, ha (4 + M + 4), show M + 11 - 3 = 4 + M + 3 + 1 by omega, ha (4 + M + 3), show M + 11 - 4 = 4 + M + 2 + 1 by omega, ha (4 + M + 2), show M + 11 - 5 = 4 + M + 1 + 1 by omega, ha (4 + M + 1), show M + 11 - 6 = 4 + M + 1 by omega, ha (4 + M), show M + 11 = 4 + M + 6 + 1 by omega, ha (4 + M + 6)]
   omega
 
-theorem recZ (f A : ℕ → ℕ) (ha : ∀ N, f (N + 1) = A N) (hid : ∀ M, Lin LC A (4 + M) = Lin RC A (4 + M)) (hval : ∀ N ≤ 12, f (N + 1) = gL AV (N + 1)) (n : ℕ) (hn : 9 < n) : (f n : ℤ) = 6 * f (n - 1) - 15 * f (n - 2) + 20 * f (n - 3) - 15 * f (n - 4) + 6 * f (n - 5) - f (n - 6) := by
-  have v1 : f 1 = 32 := hval 0 (by norm_num)
-  have v2 : f 2 = 243 := hval 1 (by norm_num)
-  have v3 : f 3 = 596 := hval 2 (by norm_num)
-  have v4 : f 4 = 1062 := hval 3 (by norm_num)
-  have v5 : f 5 = 1821 := hval 4 (by norm_num)
-  have v6 : f 6 = 3115 := hval 5 (by norm_num)
-  have v7 : f 7 = 5233 := hval 6 (by norm_num)
-  have v8 : f 8 = 8564 := hval 7 (by norm_num)
-  have v9 : f 9 = 13613 := hval 8 (by norm_num)
-  have v10 : f 10 = 21017 := hval 9 (by norm_num)
-  have v11 : f 11 = 31561 := hval 10 (by norm_num)
-  have v12 : f 12 = 46194 := hval 11 (by norm_num)
-  have v13 : f 13 = 66045 := hval 12 (by norm_num)
+theorem recZ  (n : ℕ) (hn : 9 < n) : (f n : ℤ) = 6 * f (n - 1) - 15 * f (n - 2) + 20 * f (n - 3) - 15 * f (n - 4) + 6 * f (n - 5) - f (n - 6) := by
   by_cases hb : 11 ≤ n
   · obtain ⟨M, rfl⟩ : ∃ M, n = M + 11 := ⟨n - 11, by omega⟩
     have := recN f A ha hid hval M
     omega
-  · interval_cases n <;> norm_num [v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13]
+  · interval_cases n <;> norm_num [hval, gL, AV]
 
-theorem recQ (f A : ℕ → ℕ) (ha : ∀ N, f (N + 1) = A N) (hid : ∀ M, Lin LC A (4 + M) = Lin RC A (4 + M)) (hval : ∀ N ≤ 12, f (N + 1) = gL AV (N + 1)) (n : ℕ) (hn : 9 < n) : (f n : ℚ) = 6 * (f (n - 1) : ℚ) - 15 * (f (n - 2) : ℚ) + 20 * (f (n - 3) : ℚ) - 15 * (f (n - 4) : ℚ) + 6 * (f (n - 5) : ℚ) - (f (n - 6) : ℚ) := by
+theorem recQ  (n : ℕ) (hn : 9 < n) : (f n : ℚ) = 6 * (f (n - 1) : ℚ) - 15 * (f (n - 2) : ℚ) + 20 * (f (n - 3) : ℚ) - 15 * (f (n - 4) : ℚ) + 6 * (f (n - 5) : ℚ) - (f (n - 6) : ℚ) := by
   have := recZ f A ha hid hval n hn
   exact_mod_cast this
 
-theorem poly (f A : ℕ → ℕ) (ha : ∀ N, f (N + 1) = A N) (hid : ∀ M, Lin LC A (4 + M) = Lin RC A (4 + M)) (hval : ∀ N ≤ 12, f (N + 1) = gL AV (N + 1)) (n : ℕ) (hn : 3 < n) : (f n : ℚ) = (2/15) * (n : ℚ) ^ 5 + (1/6) * (n : ℚ) ^ 4 + (23/6) * (n : ℚ) ^ 3 + (89/6) * (n : ℚ) ^ 2 + (1501/30) * (n : ℚ) + 200 := by
-  have v1 : f 1 = 32 := hval 0 (by norm_num)
-  have v2 : f 2 = 243 := hval 1 (by norm_num)
-  have v3 : f 3 = 596 := hval 2 (by norm_num)
-  have v4 : f 4 = 1062 := hval 3 (by norm_num)
-  have v5 : f 5 = 1821 := hval 4 (by norm_num)
-  have v6 : f 6 = 3115 := hval 5 (by norm_num)
-  have v7 : f 7 = 5233 := hval 6 (by norm_num)
-  have v8 : f 8 = 8564 := hval 7 (by norm_num)
-  have v9 : f 9 = 13613 := hval 8 (by norm_num)
-  have v10 : f 10 = 21017 := hval 9 (by norm_num)
-  have v11 : f 11 = 31561 := hval 10 (by norm_num)
-  have v12 : f 12 = 46194 := hval 11 (by norm_num)
-  have v13 : f 13 = 66045 := hval 12 (by norm_num)
+theorem poly  (n : ℕ) (hn : 3 < n) : (f n : ℚ) = (2/15) * (n : ℚ) ^ 5 + (1/6) * (n : ℚ) ^ 4 + (23/6) * (n : ℚ) ^ 3 + (89/6) * (n : ℚ) ^ 2 + (1501/30) * (n : ℚ) + 200 := by
   induction n using Nat.strong_induction_on with
   | _ n ih =>
   by_cases hs : n ≤ 9
-  · interval_cases n <;> norm_num [v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13]
+  · interval_cases n <;> norm_num [hval, gL, AV]
   · obtain ⟨k, rfl⟩ : ∃ k, n = k + 6 := ⟨n - 6, by omega⟩
     rw [recQ f A ha hid hval (k + 6) (by omega), ih (k + 6 - 1) (by omega) (by omega), ih (k + 6 - 2) (by omega) (by omega), ih (k + 6 - 3) (by omega) (by omega), ih (k + 6 - 4) (by omega) (by omega), ih (k + 6 - 5) (by omega) (by omega), ih (k + 6 - 6) (by omega) (by omega)]
     simp only [show k + 6 - 1 = k + 5 by omega, show k + 6 - 2 = k + 4 by omega, show k + 6 - 3 = k + 3 by omega, show k + 6 - 4 = k + 2 by omega, show k + 6 - 5 = k + 1 by omega, show k + 6 - 6 = k + 0 by omega]
     push_cast
     ring
 
-theorem gf (f A : ℕ → ℕ) (ha : ∀ N, f (N + 1) = A N) (hid : ∀ M, Lin LC A (4 + M) = Lin RC A (4 + M)) (hval : ∀ N ≤ 12, f (N + 1) = gL AV (N + 1)) : PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (f n : ℚ)) * (1 - X) ^ 6 =
+theorem gf  : PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (f n : ℚ)) * (1 - X) ^ 6 =
     X * (32 + 51 * X - 382 * X ^ 2 + 491 * X ^ 3 + 9 * X ^ 4 - 348 * X ^ 5 + 132 * X ^ 6 + 68 * X ^ 7 - 37 * X ^ 8) := by
-  have v1 : f 1 = 32 := hval 0 (by norm_num)
-  have v2 : f 2 = 243 := hval 1 (by norm_num)
-  have v3 : f 3 = 596 := hval 2 (by norm_num)
-  have v4 : f 4 = 1062 := hval 3 (by norm_num)
-  have v5 : f 5 = 1821 := hval 4 (by norm_num)
-  have v6 : f 6 = 3115 := hval 5 (by norm_num)
-  have v7 : f 7 = 5233 := hval 6 (by norm_num)
-  have v8 : f 8 = 8564 := hval 7 (by norm_num)
-  have v9 : f 9 = 13613 := hval 8 (by norm_num)
-  have v10 : f 10 = 21017 := hval 9 (by norm_num)
-  have v11 : f 11 = 31561 := hval 10 (by norm_num)
-  have v12 : f 12 = 46194 := hval 11 (by norm_num)
-  have v13 : f 13 = 66045 := hval 12 (by norm_num)
   set F : PowerSeries ℚ := PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (f n : ℚ)) with hF
   have hmul : F * (1 - X) ^ 6 = F - C (6 : ℚ) * (X ^ 1 * F) + C (15 : ℚ) * (X ^ 2 * F) - C (20 : ℚ) * (X ^ 3 * F) + C (15 : ℚ) * (X ^ 4 * F) - C (6 : ℚ) * (X ^ 5 * F) + X ^ 6 * F := by
     (try simp only [map_ofNat]); ring
@@ -1174,14 +1135,16 @@ theorem gf (f A : ℕ → ℕ) (ha : ∀ N, f (N + 1) = A N) (hid : ∀ M, Lin L
       mul_zero, sub_zero, add_zero, mul_one, neg_zero]
     rw [recQ f A ha hid hval n (by omega)]
     ring
-  · interval_cases n <;> norm_num [v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13]
+  · interval_cases n <;> norm_num [hval, gL, AV]
 
-theorem final (f A : ℕ → ℕ) (ha : ∀ N, f (N + 1) = A N) (hid : ∀ M, Lin LC A (4 + M) = Lin RC A (4 + M)) (hval : ∀ N ≤ 12, f (N + 1) = gL AV (N + 1)) :
+theorem final  :
     (∀ n : ℕ, 3 < n → (f n : ℚ) = (2/15) * (n : ℚ) ^ 5 + (1/6) * (n : ℚ) ^ 4 + (23/6) * (n : ℚ) ^ 3 + (89/6) * (n : ℚ) ^ 2 + (1501/30) * (n : ℚ) + 200) ∧
     PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (f n : ℚ)) * (1 - X) ^ 6 =
       X * (32 + 51 * X - 382 * X ^ 2 + 491 * X ^ 3 + 9 * X ^ 4 - 348 * X ^ 5 + 132 * X ^ 6 + 68 * X ^ 7 - 37 * X ^ 8) ∧
     ∀ n : ℕ, 9 < n → (f n : ℤ) = 6 * f (n - 1) - 15 * f (n - 2) + 20 * f (n - 3) - 15 * f (n - 4) + 6 * f (n - 5) - f (n - 6) :=
   ⟨fun n hn => poly f A ha hid hval n hn, gf f A ha hid hval, fun n hn => recZ f A ha hid hval n hn⟩
+
+end
 
 end PA223952
 

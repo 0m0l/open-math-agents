@@ -9,32 +9,14 @@ import Mathlib
 namespace OMA.P_mo_186227
 open OMA.S_mo_186227 Finset
 
-lemma sum_mod_a (n m : ℕ) (h : n ≤ m + 1) :
-    ∑ i ∈ Icc n m, i % 2 = (m + 1) / 2 - n / 2 := by
+lemma sum_mod (c n m : ℕ) (h : n ≤ m + 1) :
+    ∑ i ∈ Icc n m, (i + c) % 2 = (m + 1 + c) / 2 - (n + c) / 2 := by
   induction m with
-  | zero =>
-    interval_cases n <;> rfl
+  | zero => interval_cases n <;> simp; omega
   | succ m ih =>
     rcases Nat.lt_or_ge (m + 1) n with h' | h'
-    · obtain rfl : n = m + 2 := by omega
-      rw [Finset.Icc_eq_empty (by omega), Finset.sum_empty]
-      omega
-    · rw [Finset.sum_Icc_succ_top h', ih h']
-      omega
-
-lemma sum_mod_b (n m : ℕ) (h : n ≤ m + 1) :
-    ∑ i ∈ Icc n m, (i + 1) % 2 = (m + 2) / 2 - (n + 1) / 2 := by
-  induction m with
-  | zero =>
-    interval_cases n <;> rfl
-  | succ m ih =>
-    rcases Nat.lt_or_ge (m + 1) n with h' | h'
-    · obtain rfl : n = m + 2 := by omega
-      rw [Finset.Icc_eq_empty (by omega), Finset.sum_empty]
-      omega
-    · rw [Finset.sum_Icc_succ_top h', ih h']
-      omega
-
+    · rw [Finset.Icc_eq_empty (by omega), Finset.sum_empty]; omega
+    · rw [Finset.sum_Icc_succ_top h', ih h']; omega
 lemma split_abs (s L : ℕ) (hL : 0 < L) :
     |(s : ℝ) / L - 1 / 2| = |(2 * s : ℝ) - L| / (2 * L) := by
   have hL' : (0 : ℝ) < L := by exact_mod_cast hL
@@ -44,40 +26,20 @@ lemma split_abs (s L : ℕ) (hL : 0 < L) :
 
 lemma term_ge (s L : ℕ) (hL : 0 < L) :
     ((L % 2 : ℕ) : ℝ) / (2 * L) ≤ |(s : ℝ) / L - 1 / 2| := by
-  have hL' : (0 : ℝ) < L := by exact_mod_cast hL
   rw [split_abs s L hL]
-  rcases Nat.mod_two_eq_zero_or_one L with h | h
-  · rw [h]
-    simp only [Nat.cast_zero, zero_div]
-    positivity
-  · rw [h]
-    have h1 : (1 : ℤ) ≤ |(2 * s : ℤ) - L| := by
-      rw [le_abs]
-      omega
-    have h2 : (1 : ℝ) ≤ |(2 * s : ℝ) - L| := by
-      have := (Int.cast_le (R := ℝ)).mpr h1
-      push_cast at this
-      exact this
-    rw [Nat.cast_one]
-    gcongr
+  gcongr
+  have := (Int.cast_le (R := ℝ)).2 (show ((L % 2 : ℕ) : ℤ) ≤ |2 * (s : ℤ) - L| by rw [le_abs]; omega)
+  push_cast at this
+  exact this
 
 lemma term_eq (s L : ℕ) (hL : 0 < L)
     (h : (L % 2 = 0 ∧ 2 * s = L) ∨ (L % 2 = 1 ∧ (2 * s = L + 1 ∨ 2 * s + 1 = L))) :
     |(s : ℝ) / L - 1 / 2| = ((L % 2 : ℕ) : ℝ) / (2 * L) := by
   rw [split_abs s L hL]
-  rcases h with ⟨h1, h2⟩ | ⟨h1, h2 | h2⟩
-  · rw [h1]
-    have : (2 * s : ℝ) = L := by exact_mod_cast h2
-    rw [this]
-    simp
-  · rw [h1]
-    have : (2 * s : ℝ) = L + 1 := by exact_mod_cast h2
-    rw [this]
-    simp
-  · rw [h1]
-    have : (2 * s : ℝ) + 1 = L := by exact_mod_cast h2
-    rw [← this]
-    simp
+  congr 1
+  have := congrArg (Int.cast (R := ℝ)) (show |2 * (s : ℤ) - L| = ((L % 2 : ℕ) : ℤ) by rw [abs_eq (by positivity)]; omega)
+  push_cast at this
+  exact this
 
 /-- The summand of `G`. -/
 noncomputable def gs (p : ℕ) (f : ℕ → ℕ) (n m : ℕ) : ℝ :=
@@ -128,58 +90,28 @@ lemma G_ge (p : ℕ) (hp : 0 < p) (he : Even p) (f : ℕ → ℕ) (hf : Adm p (p
   rw [G_eq, C]
   exact sum_le_sum fun n _ => sum_le_sum fun m _ => le_term p hp he f hf n m
 
-lemma G_alt (p : ℕ) (hp : 0 < p) (he : Even p) (g : ℕ → ℕ) (hg : Adm p (p / 2) g)
-    (hw : ∀ n ∈ Icc 1 p, ∀ m ∈ Icc 1 p, n < m →
-      ((m + 1 - n) % 2 = 0 ∧ 2 * (∑ i ∈ Icc n m, g i) = m + 1 - n) ∨
-      ((m + 1 - n) % 2 = 1 ∧ (2 * (∑ i ∈ Icc n m, g i) = m + 1 - n + 1 ∨
-        2 * (∑ i ∈ Icc n m, g i) + 1 = m + 1 - n))) :
-    G p g = C p := by
+lemma G_alt (p c : ℕ) (hp : 0 < p) (he : Even p) (g : ℕ → ℕ) (hg : Adm p (p / 2) g)
+    (hc : ∀ i ∈ Icc 1 p, g i = (i + c) % 2) : G p g = C p := by
   rw [G_eq, C]
   refine sum_congr rfl fun n hn => sum_congr rfl fun m hm => ?_
   by_cases h : n < m
   · rw [cs, if_pos h, term_rw p hp he g hg n m h, cterm]
-    exact term_eq _ _ (by omega) (hw n hn m hm h)
+    rw [mem_Icc] at hn hm
+    refine term_eq _ _ (by omega) ?_
+    rw [sum_congr rfl fun i hi => hc i (by rw [mem_Icc] at hi ⊢; omega), sum_mod c n m (by omega)]
+    omega
   · rw [cs, gs, if_neg h, if_neg h]
 
-lemma win_b (p n m : ℕ) (g : ℕ → ℕ) (hg : ∀ i ∈ Icc 1 p, g i = (i + 1) % 2)
-    (hn : n ∈ Icc 1 p) (hm : m ∈ Icc 1 p) (hnm : n < m) :
-    ((m + 1 - n) % 2 = 0 ∧ 2 * (∑ i ∈ Icc n m, g i) = m + 1 - n) ∨
-      ((m + 1 - n) % 2 = 1 ∧ (2 * (∑ i ∈ Icc n m, g i) = m + 1 - n + 1 ∨
-        2 * (∑ i ∈ Icc n m, g i) + 1 = m + 1 - n)) := by
-  rw [mem_Icc] at hn hm
-  have hs : ∑ i ∈ Icc n m, g i = ∑ i ∈ Icc n m, (i + 1) % 2 := by
-    refine sum_congr rfl fun i hi => hg i ?_
-    rw [mem_Icc] at hi ⊢
-    omega
-  rw [hs, sum_mod_b n m (by omega)]
-  omega
-
-lemma win_a (p n m : ℕ) (g : ℕ → ℕ) (hg : ∀ i ∈ Icc 1 p, g i = i % 2)
-    (hn : n ∈ Icc 1 p) (hm : m ∈ Icc 1 p) (hnm : n < m) :
-    ((m + 1 - n) % 2 = 0 ∧ 2 * (∑ i ∈ Icc n m, g i) = m + 1 - n) ∨
-      ((m + 1 - n) % 2 = 1 ∧ (2 * (∑ i ∈ Icc n m, g i) = m + 1 - n + 1 ∨
-        2 * (∑ i ∈ Icc n m, g i) + 1 = m + 1 - n)) := by
-  rw [mem_Icc] at hn hm
-  have hs : ∑ i ∈ Icc n m, g i = ∑ i ∈ Icc n m, i % 2 := by
-    refine sum_congr rfl fun i hi => hg i ?_
-    rw [mem_Icc] at hi ⊢
-    omega
-  rw [hs, sum_mod_a n m (by omega)]
-  omega
-
-lemma adm_b (p : ℕ) : Adm p (p / 2) (fun i => (i + 1) % 2) := by
-  refine ⟨fun i _ => by dsimp only; omega, ?_⟩
-  rw [sum_mod_b 1 p (by omega)]
-  omega
-
-theorem solution : ∀ p : ℕ, 0 < p → Even p → ∀ α : ℕ → ℕ, Adm p (p / 2) α →
-    ((∀ β : ℕ → ℕ, Adm p (p / 2) β → G p α ≤ G p β) ↔
-      ((∀ i ∈ Finset.Icc 1 p, α i = (i + 1) % 2) ∨ (∀ i ∈ Finset.Icc 1 p, α i = i % 2))) := by
+lemma adm_b (p : ℕ) : Adm p (p / 2) (fun i => (i + 1) % 2) :=
+  ⟨fun i _ => Nat.lt_succ_iff.1 (Nat.mod_lt _ two_pos), by rw [sum_mod 1 1 p (by omega)]; omega⟩
+end OMA.P_mo_186227
+open OMA.P_mo_186227 OMA.S_mo_186227 Finset in
+theorem OMA.solution : type_of% @OMA.S_mo_186227.main := by
   intro p hp he α hα
   constructor
   · intro hmin
     have hGb : G p (fun i => (i + 1) % 2) = C p :=
-      G_alt p hp he _ (adm_b p) fun n hn m hm h => win_b p n m _ (fun _ _ => rfl) hn hm h
+      G_alt p 1 hp he _ (adm_b p) fun _ _ => rfl
     have hGa : G p α = C p := le_antisymm (hGb ▸ hmin _ (adm_b p)) (G_ge p hp he α hα)
     rw [G_eq, C] at hGa
     have outer := (Finset.sum_eq_sum_iff_of_le fun n _ =>
@@ -203,38 +135,16 @@ theorem solution : ∀ p : ℕ, 0 < p → Even p → ∀ α : ℕ → ℕ, Adm p
       have : ((α n : ℝ) + α (n + 1)) = 1 := by linarith
       exact_mod_cast this
     have h1 : α 1 ≤ 1 := hα.1 1 (by rw [mem_Icc]; omega)
-    have hform : ∀ i, 1 ≤ i → i ≤ p → α i = (α 1 + i + 1) % 2 := by
-      intro i
-      induction i with
-      | zero => intro h; omega
-      | succ i ih =>
-        intro hi1 hi2
-        rcases Nat.lt_or_ge i 1 with h | h
-        · obtain rfl : i = 0 := by omega
-          simp only [Nat.zero_add]
-          omega
-        · have ih' := ih h (by omega)
-          have := hadj i h hi2
-          omega
-    rcases Nat.le_one_iff_eq_zero_or_eq_one.mp h1 with h0 | h0
-    · left
-      intro i hi
-      rw [mem_Icc] at hi
-      have := hform i hi.1 hi.2
-      omega
-    · right
-      intro i hi
-      rw [mem_Icc] at hi
-      have := hform i hi.1 hi.2
-      omega
+    have hform (i) (hi1 : 1 ≤ i) : i ≤ p → α i = (α 1 + i + 1) % 2 := by
+      induction i, hi1 using Nat.le_induction with
+      | base => omega
+      | succ i h ih => intro hi2; have := ih (by omega); have := hadj i h hi2; omega
+    rcases Nat.le_one_iff_eq_zero_or_eq_one.mp h1 with h0 | h0 <;> [left; right] <;> intro i hi <;> rw [mem_Icc] at hi <;> have := hform i hi.1 hi.2 <;> omega
   · intro h β hβ
     have hGa : G p α = C p := by
       rcases h with h | h
-      · exact G_alt p hp he α hα fun n hn m hm hnm => win_b p n m α h hn hm hnm
-      · exact G_alt p hp he α hα fun n hn m hm hnm => win_a p n m α h hn hm hnm
+      · exact G_alt p 1 hp he α hα h
+      · exact G_alt p 0 hp he α hα (by simpa using h)
     rw [hGa]
     exact G_ge p hp he β hβ
 
-end OMA.P_mo_186227
-
-theorem OMA.solution : type_of% @OMA.S_mo_186227.main := OMA.P_mo_186227.solution

@@ -6,6 +6,9 @@ https://github.com/connoranderson/open-math-agents/blob/d0737db4a9c33695504d37c1
 Source question by kd202149 and geometric/gradient-flow arguments by Pietro Majer:
 https://mathoverflow.net/questions/486704 (CC BY-SA 4.0). Mathematical source unchanged.
 
+This shortening uses one first-order condition for both linear tilts and bounds
+the distance sublevel by thickening the set of minimizers.
+
 The supporting hyperplanes at a minimizer and at the exterior point provide the
 two endpoint tilts. For each intermediate tilt, minimize on both sides of the
 distance level, inside a common compact ball. Continuity of the minimum values
@@ -28,36 +31,19 @@ private theorem supporting {d : ℕ} {f : E d → ℝ} (hc : ConvexOn ℝ univ f
   simpa [slope, l] using hconv.le_slope_of_hasDerivAt (Set.mem_univ (0:ℝ))
     (Set.mem_univ (1:ℝ)) zero_lt_one hh'
 
-private theorem supporting_unique {d : ℕ} {f : E d → ℝ} (hf : Differentiable ℝ f)
-    (x : E d) (L : E d →L[ℝ] ℝ) (h : ∀ y, L (y-x) ≤ f y-f x) :
-    L = fderiv ℝ f x := by
-  have hmin : IsMinOn (fun y => f y - L y) univ x := isMinOn_univ_iff.mpr fun y => by
-    have := h y
-    rw [map_sub] at this
-    linarith
-  have hzero := (hmin.isLocalMin univ_mem).fderiv_eq_zero
-  have deriv := ((hf x).hasFDerivAt.sub (L.hasFDerivAt (x := x))).fderiv
-  change fderiv ℝ (f - ⇑L) x = 0 at hzero
-  rw [deriv] at hzero
-  exact (sub_eq_zero.mp hzero).symm
+private theorem tilt_eq {d : ℕ} {f : E d → ℝ} (hf : Differentiable ℝ f)
+    (x : E d) (L : E d →L[ℝ] ℝ) (h : IsLocalMin (fun y => f y - L y) x) :
+    fderiv ℝ f x = L := by
+  have hd : HasFDerivAt (fun y => f y - L y) (fderiv ℝ f x - L) x :=
+    (hf x).hasFDerivAt.sub L.hasFDerivAt
+  exact sub_eq_zero.mp (hd.fderiv.symm.trans h.fderiv_eq_zero)
 
-private theorem level_bounded {d : ℕ} {f : E d → ℝ}
-    (hf : Continuous f) (hne : (minimizers f).Nonempty)
+private theorem level_bounded {d : ℕ} {f : E d → ℝ} (hne : (minimizers f).Nonempty)
     (hb : Bornology.IsBounded (minimizers f)) (δ : ℝ) :
-    Bornology.IsBounded {x | infDist x (minimizers f) ≤ δ} := by
-  have hclosed : IsClosed (minimizers f) := by
-    change IsClosed {x | ∀ y, f x ≤ f y}
-    simp only [ofPred_forall]
-    exact isClosed_iInter fun y => isClosed_le hf continuous_const
-  obtain ⟨R,hR⟩ := hb.subset_ball (0 : E d)
-  refine (isBounded_closedBall (x := (0:E d)) (r := R+δ)).subset ?_
-  intro x hx
-  obtain ⟨p,hp,he⟩ := hclosed.exists_infDist_eq_dist hne x
-  have hpx := hR hp
-  change dist p 0 < R at hpx
-  change infDist x (minimizers f) ≤ δ at hx
-  change dist x 0 ≤ R+δ
-  linarith [dist_triangle x p 0]
+    Bornology.IsBounded {x | infDist x (minimizers f) ≤ δ} :=
+  (hb.thickening (δ := δ+1)).subset fun _ hx =>
+    (mem_thickening_iff_infDist_lt hne).2 (lt_of_le_of_lt hx (lt_add_one δ))
+
 private theorem crossing {d : ℕ} (K : Set (E d)) (hK : IsCompact K)
     (F : ℝ → E d → ℝ) (hF : Continuous ↿F) (hc : ∀ t, ConvexOn ℝ K (F t))
     (D : E d → ℝ) (hD : Continuous D) (δ : ℝ) (a b : E d)
@@ -113,16 +99,11 @@ private theorem boundary_tilt {d : ℕ} {f : E d → ℝ} (hc : ConvexOn ℝ uni
   let a := hne.choose
   have ha := hne.choose_spec
   have haD : D a ≤ δ := (infDist_zero_of_mem ha).trans_le hδ.le
-  obtain ⟨R,hR⟩ := (level_bounded hf.continuous hne hb δ).subset_ball (0:E d)
-  let r := max R (‖y‖ + 1)
+  obtain ⟨r,hr⟩ := ((level_bounded hne hb δ).insert y).subset_ball (0:E d)
   let K := closedBall (0:E d) r
-  have hA (x : E d) (hx : D x ≤ δ) : x ∈ ball (0:E d) r :=
-    lt_of_lt_of_le (show dist x 0 < R from hR hx) (le_max_left _ _)
+  have hA (x : E d) (hx : D x ≤ δ) : x ∈ ball (0:E d) r := hr (.inr hx)
   have hK : Convex ℝ K := convex_closedBall _ _
-  have hyK : y ∈ K := by
-    change dist y 0 ≤ max R (‖y‖+1)
-    rw [dist_zero_right]
-    exact (by linarith : ‖y‖ ≤ ‖y‖+1).trans (le_max_right _ _)
+  have hyK : y ∈ K := ball_subset_closedBall (hr (.inl rfl))
   let L := fderiv ℝ f y
   let F := fun (t : ℝ) (x : E d) => f x - t * L x
   have hF : Continuous ↿F := by
@@ -141,9 +122,8 @@ private theorem boundary_tilt {d : ℕ} {f : E d → ℝ} (hc : ConvexOn ℝ uni
     (continuous_infDist_pt _) δ a y (ball_subset_closedBall (hA a haD)) hyK haD hy h0 h1
   have hloc : IsLocalMin (F t) z := (isMinOn_iff.mpr hmin).isLocalMin
     (mem_of_superset (isOpen_ball.mem_nhds (hA z hz.le)) ball_subset_closedBall)
-  have hderiv : HasFDerivAt (F t) (fderiv ℝ f z - t • L) z :=
-    (hf z).hasFDerivAt.sub ((t • L).hasFDerivAt (x := z))
-  exact ⟨z,hz,t,ht,sub_eq_zero.mp (hderiv.fderiv.symm.trans hloc.fderiv_eq_zero)⟩
+  exact ⟨z,hz,t,ht,tilt_eq hf z (t • L) hloc⟩
+
 private theorem boundary_min {d : ℕ} {f : E d → ℝ} (hc : ConvexOn ℝ univ f)
     (hf : Differentiable ℝ f) (hne : (minimizers f).Nonempty)
     (hb : Bornology.IsBounded (minimizers f)) (δ : ℝ) (w : E d)
@@ -153,7 +133,7 @@ private theorem boundary_min {d : ℕ} {f : E d → ℝ} (hc : ConvexOn ℝ univ
   let X := {x | infDist x (minimizers f) = δ}
   have hX : IsCompact X := isCompact_of_isClosed_isBounded
     (isClosed_eq (continuous_infDist_pt _) continuous_const)
-    ((level_bounded hf.continuous hne hb δ).subset fun _ hx => (show _ = _ from hx).le)
+    ((level_bounded hne hb δ).subset fun _ hx => (show _ = _ from hx).le)
   let D := E d →L[ℝ] ℝ
   let M := ‖fderiv ℝ f w‖
   let C : Set (E d × D) := {p | ∀ y, p.2 (y-p.1) ≤ f y - f p.1}
@@ -168,9 +148,15 @@ private theorem boundary_min {d : ℕ} {f : E d → ℝ} (hc : ConvexOn ℝ univ
       (x,fderiv ℝ f x) ∈ K := ⟨⟨hx, by simpa [mem_closedBall] using hn⟩,supporting hc hf x⟩
   obtain ⟨p,hp,hmin⟩ := hK.exists_isMinOn ⟨_,mem w hw le_rfl⟩
     (f := fun p : E d × D => ‖p.2‖) continuous_snd.norm.continuousOn
-  have hpD := supporting_unique hf p.1 p.2 hp.2
+  have hpD : fderiv ℝ f p.1 = p.2 := by
+    apply tilt_eq hf
+    apply IsMinOn.isLocalMin (s := univ) _ univ_mem
+    refine isMinOn_univ_iff.mpr fun y => ?_
+    have h := hp.2 y
+    rw [map_sub] at h
+    linarith
   refine ⟨p.1,hp.1.1,fun x hx => ?_⟩
-  rw [← hpD]
+  rw [hpD]
   by_cases hn : ‖fderiv ℝ f x‖ ≤ M
   · exact hmin (mem x hx hn)
   · exact (show ‖p.2‖ ≤ M by simpa [mem_closedBall] using hp.1.2).trans (le_of_not_ge hn)
@@ -182,7 +168,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_486704.main := by
   intro d hd f hc hf hne hb δ hδ
   have npos : NeZero d := ⟨hd.ne'⟩
   have tilt := boundary_tilt hc hf hne hb δ hδ
-  obtain ⟨R,hR⟩ := (level_bounded hf.continuous hne hb δ).subset_ball (0 : E d)
+  obtain ⟨R,hR⟩ := (level_bounded hne hb δ).subset_ball (0 : E d)
   obtain ⟨y,hy⟩ := NormedSpace.exists_lt_norm ℝ (E d) R
   have hdist : δ < infDist y (minimizers f) := by
     by_contra! h
@@ -201,4 +187,3 @@ theorem OMA.solution : type_of% @OMA.S_mo_486704.main := by
       _ ≤ _ := mul_le_of_le_one_left (norm_nonneg _) ht.2
   · obtain ⟨v,hv,t,ht,he⟩ := tilt x hx.le
     exact ⟨v,hv,t,ht,by simp [gradient,he]⟩
-

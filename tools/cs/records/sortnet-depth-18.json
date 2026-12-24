@@ -1,0 +1,20 @@
+{
+ "direction": "below",
+ "id": "sortnet-depth-18",
+ "limits": {
+  "cpu_seconds": 60,
+  "max_bytes": 1048576,
+  "memory_mb": 512
+ },
+ "max_comparators": 400,
+ "measure": "depth",
+ "not_checked": "the lower-bound side (a proof of optimality) is not checked here (UNSAT certificate)",
+ "program": "networks",
+ "record": 11,
+ "statement_sha256": "7900fef2bc70a3250cf7767f56c9ed1796fdca5fcdf465517f955e4ec06bd556",
+ "test": "sort",
+ "title": "Is there a depth-10 sorting network for 18 inputs?",
+ "wires": [
+  18
+ ]
+}

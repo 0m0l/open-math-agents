@@ -33,32 +33,23 @@ theorem OMA.solution : type_of% @OMA.S_mo_461305.main := by
     have ha' : 0 < a := ha
     have hab2 : a ^ 2 < b ^ 2 := by nlinarith
     obtain ⟨j, hj⟩ : ∃ j, 0 < w j := by
-      by_contra h
-      have hle : ∀ i, w i ≤ 0 := fun i => not_lt.1 (fun hi => h ⟨i, hi⟩)
-      have := Finset.sum_nonpos (fun i (_ : i ∈ Finset.univ) => hle i)
-      linarith
+      by_contra! h
+      linarith [Finset.sum_nonpos (fun i (_ : i ∈ Finset.univ) => h i)]
     apply Finset.sum_lt_sum
-    · intro i _
-      refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ?_) (hw i)
-      have := mul_le_mul_of_nonneg_left hab2.le (NNReal.coe_nonneg (v i))
-      linarith
-    · refine ⟨j, Finset.mem_univ _, mul_lt_mul_of_pos_left (Real.exp_lt_exp.2 ?_) hj⟩
-      have := mul_lt_mul_of_pos_left hab2 (NNReal.coe_pos.2 (hv j))
-      linarith
+    · exact fun i _ => mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 (by
+        linarith [mul_le_mul_of_nonneg_left hab2.le (NNReal.coe_nonneg (v i))])) (hw i)
+    · exact ⟨j, Finset.mem_univ _, mul_lt_mul_of_pos_left (Real.exp_lt_exp.2 (by
+        linarith [mul_lt_mul_of_pos_left hab2 (NNReal.coe_pos.2 (hv j))])) hj⟩
   · have hterm : ∀ i, Tendsto (fun t : ℝ => w i * Real.exp (-((v i : ℝ) * t ^ 2 / 2)))
         atTop (𝓝 0) := by
       intro i
       have h1 : Tendsto (fun t : ℝ => (v i : ℝ) * t ^ 2 / 2) atTop atTop :=
         ((tendsto_pow_atTop two_ne_zero).const_mul_atTop (NNReal.coe_pos.2 (hv i))).atTop_div_const
           two_pos
-      have h2 : Tendsto (fun t : ℝ => Real.exp (-((v i : ℝ) * t ^ 2 / 2))) atTop (𝓝 0) :=
-        Real.tendsto_exp_atBot.comp (tendsto_neg_atTop_atBot.comp h1)
-      have h3 := h2.const_mul (w i)
-      rwa [mul_zero] at h3
+      simpa using (Real.tendsto_exp_atBot.comp (tendsto_neg_atTop_atBot.comp h1)).const_mul (w i)
     have hf := tendsto_finsetSum (Finset.univ : Finset (Fin n)) (fun i _ => hterm i)
     rw [Finset.sum_const_zero] at hf
     have hc := (Complex.continuous_ofReal.tendsto 0).comp hf
     rw [Complex.ofReal_zero] at hc
     convert hc using 1
-    funext t
-    exact hcf t
+    exact funext hcf

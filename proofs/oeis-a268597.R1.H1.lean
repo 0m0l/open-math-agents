@@ -1,41 +1,28 @@
 import OMAReductions.R_oeis_a268597_R1
 import Mathlib
 
-/-! Positive witnesses for the finite part of OEIS A268597. Each table
-entry stores the witness minus one, so positivity is automatic. Euler's
-product formula makes the 201 remainder checks small kernel computations. -/
+/-!
+# oeis-a268597.R1.H1: every remainder `n ≤ 200` is attained
 
-private def offsets : List ℕ :=
-  [0, 3, 8, 7, 24, 17, 14, 15, 20, 49, 34, 35,
-   32, 97, 38, 31, 64, 53, 50, 99, 44, 69, 94, 71,
-   68, 337, 62, 195, 160, 109, 86, 63, 92, 129, 74, 107,
-   216, 181, 98, 199, 184, 169, 122, 139, 116, 189, 214, 143,
-   140, 249, 234, 675, 328, 161, 158, 391, 152, 321, 370, 219,
-   176, 493, 134, 127, 304, 289, 426, 259, 200, 309, 334, 215,
-   212, 433, 206, 363, 244, 637, 510, 399, 188, 369, 394, 339,
-   248, 517, 414, 279, 580, 409, 266, 379, 260, 429, 622, 287,
-   1500, 601, 278, 499, 484, 461, 302, 1351, 224, 657, 514, 323,
-   320, 349, 230, 783, 544, 529, 338, 643, 296, 741, 538, 439,
-   1330, 1633, 1242, 987, 624, 509, 254, 255, 272, 609, 634, 579,
-   392, 853, 350, 519, 916, 569, 410, 619, 284, 669, 362, 431,
-   384, 937, 422, 867, 1528, 549, 446, 727, 452, 489, 754, 1275,
-   1056, 1021, 470, 799, 784, 485, 1098, 739, 356, 789, 454, 679,
-   344, 649, 458, 1035, 1168, 829, 374, 559, 864, 1161, 1210, 819,
-   536, 2053, 398, 759, 904, 889, 846, 859, 404, 1245, 1990, 575,
-   572, 3001, 506, 1203, 964, 869, 590, 999, 596]
+A table gives for each `n ≤ 200` an `x` (the least one, at most `3002`) with
+`(x - 1) % φ(x) = n`; the kernel evaluates `Nat.totient` directly.
+-/
 
-private def remainder (w : ℕ) : ℕ :=
-  let x := w+1
-  w % ((x / ∏ p ∈ x.primeFactors, p) * ∏ p ∈ x.primeFactors, (p-1))
+namespace OMA.A268597H1
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 800000 in
-private theorem table : offsets.map remainder = List.range 201 := by decide +kernel
+def W : List ℕ := [1, 4, 9, 8, 25, 18, 15, 16, 21, 50, 35, 36, 33, 98, 39, 32, 65, 54, 51, 100, 45, 70, 95, 72, 69, 338, 63, 196, 161, 110, 87, 64, 93, 130, 75, 108, 217, 182, 99, 200, 185, 170, 123, 140, 117, 190, 215, 144, 141, 250, 235, 676, 329, 162, 159, 392, 153, 322, 371, 220, 177, 494, 135, 128, 305, 290, 427, 260, 201, 310, 335, 216, 213, 434, 207, 364, 245, 638, 511, 400, 189, 370, 395, 340, 249, 518, 415, 280, 581, 410, 267, 380, 261, 430, 623, 288, 1501, 602, 279, 500, 485, 462, 303, 1352, 225, 658, 515, 324, 321, 350, 231, 784, 545, 530, 339, 644, 297, 742, 539, 440, 1331, 1634, 1243, 988, 625, 510, 255, 256, 273, 610, 635, 580, 393, 854, 351, 520, 917, 570, 411, 620, 285, 670, 363, 432, 385, 938, 423, 868, 1529, 550, 447, 728, 453, 490, 755, 1276, 1057, 1022, 471, 800, 785, 486, 1099, 740, 357, 790, 455, 680, 345, 650, 459, 1036, 1169, 830, 375, 560, 865, 1162, 1211, 820, 537, 2054, 399, 760, 905, 890, 847, 860, 405, 1246, 1991, 576, 573, 3002, 507, 1204, 965, 870, 591, 1000, 597]
 
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+lemma tab : ∀ n, n < 201 → (decide (0 < W.getD n 0) &&
+    ((W.getD n 0 - 1) % Nat.totient (W.getD n 0) == n)) = true := by
+  decide +kernel
+
+end OMA.A268597H1
+
+open OMA.A268597H1 in
 theorem OMA.solution : OMA.R_oeis_a268597_R1.H1 := by
   intro n hn
-  have h : n ∈ offsets.map remainder := table ▸ List.mem_range.mpr (by omega)
-  obtain ⟨w,_,hw⟩ := List.mem_map.mp h
-  refine ⟨w+1, by omega, ?_⟩
-  rw [Nat.totient_eq_div_primeFactors_mul, Nat.add_sub_cancel]
-  exact hw
+  have h := tab n (by omega)
+  simp only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at h
+  exact ⟨W.getD n 0, h.1, h.2⟩

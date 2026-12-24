@@ -1,72 +1,66 @@
 import OMAStatements.S_mo_289114
-import Mathlib
 
-theorem dc_289114 {α : Type*} [Fintype α] [DecidableEq α] (S : Finset (Finset α)) :
-    ∑ t ∈ S, t.card = ∑ i, (S.filter (fun t => i ∈ t)).card := by
-  calc ∑ t ∈ S, t.card = ∑ t ∈ S, ∑ i, (if i ∈ t then 1 else 0) := by
-        refine Finset.sum_congr rfl (fun t _ => ?_)
-        rw [Finset.sum_boole, Finset.filter_mem_eq_inter, Finset.univ_inter]; simp
-    _ = ∑ i, ∑ t ∈ S, (if i ∈ t then 1 else 0) := Finset.sum_comm
-    _ = ∑ i, (S.filter (fun t => i ∈ t)).card := by
-        refine Finset.sum_congr rfl (fun i _ => ?_)
-        rw [Finset.sum_boole]; simp
+open Finset
 
-open Finset in
+private theorem sum_incidence_card (n : ℕ) (S : Finset (Finset (Fin n))) :
+    (∑ i : Fin n, (S.filter fun t => i ∈ t).card) = ∑ t ∈ S, t.card := by
+  have hfilter (t : Finset (Fin n)) : (univ.filter fun i => i ∈ t) = t := by
+    ext i
+    simp
+  simpa only [Finset.bipartiteAbove, Finset.bipartiteBelow, hfilter] using
+    (Finset.sum_card_bipartiteAbove_eq_sum_card_bipartiteBelow
+      (s := S) (t := univ) (fun (t : Finset (Fin n)) (i : Fin n) => i ∈ t)).symm
+
 theorem OMA.solution : type_of% @OMA.S_mo_289114.main := by
-  intro q T hT G
+  intro q T hT
   constructor
   · rintro ⟨C, hCT, hC⟩
-    have hsum := dc_289114 C
-    have h1 : ∑ t ∈ C, t.card = C.card * 3 := by
-      rw [Finset.sum_congr rfl (fun t ht => hT t (hCT ht)), Finset.sum_const, smul_eq_mul]
-    have h2 : ∑ i : Fin (3 * q), (C.filter (fun t => i ∈ t)).card = 3 * q := by
-      rw [Finset.sum_congr rfl (fun i _ => hC i)]; simp
-    refine ⟨C, fun t ht => Finset.mem_union_left _ (hCT ht), by omega, fun _ => 1, fun i => ?_⟩
-    have := hC i
-    rw [Finset.sum_boole]
-    exact_mod_cast this
-  · rintro ⟨S, hSG, hScard, a, ha⟩
-    have hcov : ∀ i, 1 ≤ (S.filter (fun t => i ∈ t)).card := by
-      intro i
-      by_contra h0
-      push Not at h0
-      have hempty : S.filter (fun t => i ∈ t) = ∅ := Finset.card_eq_zero.1 (by omega)
-      have := ha i
-      rw [Finset.sum_eq_zero (fun t ht => ?_)] at this
-      · exact absurd this (by norm_num)
-      · rw [if_neg]
-        intro hit
-        have : t ∈ S.filter (fun t => i ∈ t) := Finset.mem_filter.2 ⟨ht, hit⟩
-        rw [hempty] at this; simp at this
-    have hsize : ∀ t ∈ S, t.card ≤ 3 := by
-      intro t ht
-      rcases Finset.mem_union.1 (hSG ht) with h | h
-      · rw [hT t h]
-      · obtain ⟨i, _, rfl⟩ := Finset.mem_image.1 h; simp
-    have hsum := dc_289114 S
-    have hle : ∑ t ∈ S, t.card ≤ S.card * 3 := by
-      calc ∑ t ∈ S, t.card ≤ ∑ t ∈ S, 3 := Finset.sum_le_sum hsize
-        _ = S.card * 3 := by rw [Finset.sum_const, smul_eq_mul]
-    have hge : 3 * q ≤ ∑ i : Fin (3 * q), (S.filter (fun t => i ∈ t)).card := by
-      calc 3 * q = ∑ _i : Fin (3 * q), 1 := by simp
-        _ ≤ _ := Finset.sum_le_sum (fun i _ => hcov i)
-    have hexact : ∀ i, (S.filter (fun t => i ∈ t)).card = 1 := by
-      intro i
-      by_contra hne
-      have hlt : ∑ _i : Fin (3 * q), 1 < ∑ i : Fin (3 * q), (S.filter (fun t => i ∈ t)).card :=
-        Finset.sum_lt_sum (fun j _ => hcov j) ⟨i, Finset.mem_univ _, by have := hcov i; omega⟩
-      simp at hlt
-      omega
-    have h3 : ∀ t ∈ S, t.card = 3 := by
-      intro t ht
-      by_contra hne
-      have hlt : ∑ t ∈ S, t.card < ∑ _t ∈ S, 3 :=
-        Finset.sum_lt_sum hsize ⟨t, ht, by have := hsize t ht; omega⟩
-      rw [Finset.sum_const, smul_eq_mul] at hlt
-      omega
-    refine ⟨S, fun t ht => ?_, hexact⟩
-    rcases Finset.mem_union.1 (hSG ht) with h | h
-    · exact h
-    · obtain ⟨i, _, rfl⟩ := Finset.mem_image.1 h
-      have := h3 _ ht
-      simp at this
+    have hcard : 3 * q = C.card * 3 := by
+      calc
+        3 * q = ∑ i : Fin (3 * q), (C.filter fun t => i ∈ t).card := by simp [hC]
+        _ = ∑ t ∈ C, t.card := sum_incidence_card _ _
+        _ = C.card * 3 := by
+          calc
+            _ = ∑ _t ∈ C, (3 : ℕ) := sum_congr rfl fun t ht => hT t (hCT ht)
+            _ = _ := by simp
+    refine ⟨C, hCT.trans subset_union_left, by omega, fun _ => 1, ?_⟩
+    intro i
+    rw [← sum_filter]
+    simpa using congrArg (fun m : ℕ => (m : ℤ)) (hC i)
+  · rintro ⟨S, hSG, hSq, a, ha⟩
+    have hgenerator (t : Finset (Fin (3 * q))) (ht : t ∈ S) : t ∈ T ∨ t.card = 1 := by
+      rcases mem_union.mp (hSG ht) with htT | htSingleton
+      · exact Or.inl htT
+      · obtain ⟨i, _, rfl⟩ := mem_image.mp htSingleton
+        exact Or.inr (card_singleton i)
+    have hsize (t : Finset (Fin (3 * q))) (ht : t ∈ S) : t.card ≤ 3 := by
+      rcases hgenerator t ht with htT | ht1
+      · exact (hT t htT).le
+      · simp [ht1]
+    have hcover (i : Fin (3 * q)) : 1 ≤ (S.filter fun t => i ∈ t).card := by
+      rw [one_le_card]
+      by_contra h
+      have hzero : (∑ t ∈ S, if i ∈ t then a t else 0) = 0 := by
+        apply sum_eq_zero
+        intro t ht
+        exact if_neg fun hi => h ⟨t, mem_filter.mpr ⟨ht, hi⟩⟩
+      exact zero_ne_one (hzero.symm.trans (ha i))
+    -- Count incidences first by coordinate and then by selected set.
+    have hlower : (∑ _i : Fin (3 * q), (1 : ℕ)) ≤
+        ∑ i : Fin (3 * q), (S.filter fun t => i ∈ t).card :=
+      sum_le_sum fun i _ => hcover i
+    have hupper : (∑ t ∈ S, t.card) ≤ ∑ _t ∈ S, (3 : ℕ) :=
+      sum_le_sum hsize
+    have hbudget : (∑ _t ∈ S, (3 : ℕ)) ≤ ∑ _i : Fin (3 * q), (1 : ℕ) := by
+      simpa [Nat.mul_comm] using Nat.mul_le_mul_right 3 hSq
+    have hcount := sum_incidence_card (3 * q) S
+    have hcoordinates := le_antisymm hlower (hcount.le.trans (hupper.trans hbudget))
+    have hsets := le_antisymm hupper (hbudget.trans (hlower.trans hcount.le))
+    refine ⟨S, ?_, ?_⟩
+    · intro t ht
+      have ht3 := (sum_eq_sum_iff_of_le hsize).mp hsets t ht
+      rcases hgenerator t ht with htT | ht1
+      · exact htT
+      · omega
+    · intro i
+      exact ((sum_eq_sum_iff_of_le fun j _ => hcover j).mp hcoordinates i (mem_univ i)).symm

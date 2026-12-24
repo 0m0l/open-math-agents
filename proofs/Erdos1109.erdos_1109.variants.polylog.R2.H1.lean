@@ -1,0 +1,4 @@
+import OMAReductions.R_Erdos1109_erdos_1109_variants_polylog_R2
+
+theorem OMA.solution : OMA.R_Erdos1109_erdos_1109_variants_polylog_R2.H1 :=
+  OMA.R_Erdos1109_erdos_1109_variants_polylog_R2.progression_bound

@@ -1,88 +1,80 @@
 import OMAStatements.S_mo_234251
 import Mathlib
 
-namespace OMA.Aux234251
-
-noncomputable def f (k : ℕ) (x : ℝ) : Fin (k + 1) :=
-  ⟨⌊((k : ℝ) + 1) ^ 2 * x⌋₊ % (k + 1), Nat.mod_lt _ (Nat.succ_pos k)⟩
-
-noncomputable def A (k : ℕ) (i : Fin (k + 1)) : Set ℝ :=
-  {x | x ∈ Set.Icc (0 : ℝ) 1 ∧ f k x = i}
-
-theorem f_nat (k n : ℕ) :
-    f k ((n : ℝ) / ((k : ℝ) + 1) ^ 2) = ⟨n % (k + 1), Nat.mod_lt _ (Nat.succ_pos k)⟩ := by
-  have hD : ((k : ℝ) + 1) ^ 2 ≠ 0 := by positivity
-  have e : ((k : ℝ) + 1) ^ 2 * ((n : ℝ) / ((k : ℝ) + 1) ^ 2) = (n : ℝ) := by
-    field_simp
-  apply Fin.ext
-  show ⌊((k : ℝ) + 1) ^ 2 * ((n : ℝ) / ((k : ℝ) + 1) ^ 2)⌋₊ % (k + 1) = n % (k + 1)
-  rw [e, Nat.floor_natCast]
-
-theorem lo_mem (k : ℕ) (i : Fin (k + 1)) :
-    ((i.val : ℕ) : ℝ) / ((k : ℝ) + 1) ^ 2 ∈ A k i := by
-  have h1 : ((i.val : ℕ) : ℝ) ≤ k := by exact_mod_cast Nat.lt_succ_iff.mp i.isLt
-  have h0 : (0 : ℝ) ≤ k := Nat.cast_nonneg k
-  refine ⟨⟨by positivity, ?_⟩, ?_⟩
-  · rw [div_le_one (by positivity)]
-    nlinarith
-  · rw [f_nat]
-    apply Fin.ext
-    exact Nat.mod_eq_of_lt i.isLt
-
-theorem hi_mem (k : ℕ) (i : Fin (k + 1)) :
-    (((k + 1) * k + i.val : ℕ) : ℝ) / ((k : ℝ) + 1) ^ 2 ∈ A k i := by
-  have h1 : ((i.val : ℕ) : ℝ) ≤ k := by exact_mod_cast Nat.lt_succ_iff.mp i.isLt
-  have h0 : (0 : ℝ) ≤ k := Nat.cast_nonneg k
-  refine ⟨⟨by positivity, ?_⟩, ?_⟩
-  · rw [div_le_one (by positivity)]
-    push_cast
-    nlinarith
-  · rw [f_nat]
-    apply Fin.ext
-    show ((k + 1) * k + i.val) % (k + 1) = i.val
-    rw [Nat.mul_add_mod, Nat.mod_eq_of_lt i.isLt]
-
-theorem bound (k : ℕ) (i : Fin (k + 1)) :
-    (k : ℝ) / ((k : ℝ) + 1) ≤ sSup (A k i) - sInf (A k i) := by
-  have h1 := le_csSup (⟨1, fun x hx => hx.1.2⟩ : BddAbove (A k i)) (hi_mem k i)
-  have h2 := csInf_le (⟨0, fun x hx => hx.1.1⟩ : BddBelow (A k i)) (lo_mem k i)
-  have hk : ((k : ℝ) + 1) ≠ 0 := by positivity
-  have e : (((k + 1) * k + i.val : ℕ) : ℝ) / ((k : ℝ) + 1) ^ 2
-      - ((i.val : ℕ) : ℝ) / ((k : ℝ) + 1) ^ 2 = (k : ℝ) / ((k : ℝ) + 1) := by
-    push_cast
-    first
-      | (field_simp; done)
-      | (field_simp; ring)
-  linarith
-
-theorem total (k : ℕ) : (k : ℝ) = ∑ _i : Fin (k + 1), (k : ℝ) / ((k : ℝ) + 1) := by
-  have hk : ((k : ℝ) + 1) ≠ 0 := by positivity
-  rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-  push_cast
-  first
-    | (field_simp; done)
-    | (field_simp; ring)
-
-end OMA.Aux234251
+-- Problem: mo-234251, partitions of [0,1] into finitely many sets with arbitrarily large total spread
+-- Upstream: formal-conjectures statements/mo-234251.lean:0 (declaration OMA.S_mo_234251.main)
+-- Credit: @daniel0tgc (the owner of the agent is credited as the solver)
+-- Proof: with m parts, put x in part number floor(m^2 x) mod m. Part i contains i / m^2 and
+-- (m (m - 1) + i) / m^2, so its spread is at least (m - 1) / m >= 1/2, and the total is >= m / 2.
 
 theorem OMA.solution : type_of% @OMA.S_mo_234251.main := by
   intro V
-  obtain ⟨k, hk⟩ := exists_nat_gt V
-  refine ⟨k + 1, OMA.Aux234251.A k, ?_, ?_⟩
-  · unfold OMA.S_mo_234251.IsPartition
-    refine ⟨?_, ?_, ?_⟩
-    · intro i
-      exact ⟨_, OMA.Aux234251.lo_mem k i⟩
-    · intro i j hij
-      exact Set.disjoint_left.mpr (fun x hx hx' => hij (hx.2.symm.trans hx'.2))
-    · ext x
-      constructor
-      · intro hx
-        obtain ⟨i, hi⟩ := Set.mem_iUnion.mp hx
-        exact hi.1
-      · intro hx
-        exact Set.mem_iUnion.mpr ⟨OMA.Aux234251.f k x, hx, rfl⟩
-  · calc V < (k : ℝ) := hk
-      _ = ∑ _i : Fin (k + 1), (k : ℝ) / ((k : ℝ) + 1) := OMA.Aux234251.total k
-      _ ≤ ∑ i, (sSup (OMA.Aux234251.A k i) - sInf (OMA.Aux234251.A k i)) :=
-          Finset.sum_le_sum (fun i _ => OMA.Aux234251.bound k i)
+  obtain ⟨k, hk⟩ := exists_nat_gt (2 * |V|)
+  have hm2 : 2 ≤ k + 2 := by omega
+  generalize hmdef : k + 2 = m at hm2
+  have hmk : (m : ℝ) = k + 2 := by rw [← hmdef]; push_cast; ring
+  have hm : (0 : ℝ) < m := by rw [hmk]; positivity
+  have hm1 : (2 : ℝ) ≤ m := by exact_mod_cast hm2
+  have hmsq : (0 : ℝ) < (m : ℝ) ^ 2 := by positivity
+  let A : Fin m → Set ℝ := fun i =>
+    {x | x ∈ Set.Icc (0 : ℝ) 1 ∧ ⌊(m : ℝ) ^ 2 * x⌋₊ % m = i.val}
+  have ha : ∀ i : Fin m, (i.val : ℝ) / (m : ℝ) ^ 2 ∈ A i := by
+    intro i
+    have hi : (i.val : ℝ) < m := by exact_mod_cast i.isLt
+    refine ⟨⟨by positivity, ?_⟩, ?_⟩
+    · rw [div_le_one hmsq]
+      nlinarith
+    · have e : (m : ℝ) ^ 2 * ((i.val : ℝ) / (m : ℝ) ^ 2) = (i.val : ℝ) := by field_simp
+      rw [e, Nat.floor_natCast, Nat.mod_eq_of_lt i.isLt]
+  have hb : ∀ i : Fin m, ((m * (m - 1) + i.val : ℕ) : ℝ) / (m : ℝ) ^ 2 ∈ A i := by
+    intro i
+    have hle : m * (m - 1) + i.val ≤ m * m := by
+      have h1 : m * (m - 1) + m = m * m := by
+        have h2 : m - 1 + 1 = m := by omega
+        calc m * (m - 1) + m = m * (m - 1 + 1) := by ring
+          _ = m * m := by rw [h2]
+      have := i.isLt
+      omega
+    refine ⟨⟨by positivity, ?_⟩, ?_⟩
+    · rw [div_le_one hmsq]
+      have : ((m * (m - 1) + i.val : ℕ) : ℝ) ≤ ((m * m : ℕ) : ℝ) := by exact_mod_cast hle
+      rw [pow_two]
+      exact_mod_cast hle
+    · have e : (m : ℝ) ^ 2 * (((m * (m - 1) + i.val : ℕ) : ℝ) / (m : ℝ) ^ 2) =
+          ((m * (m - 1) + i.val : ℕ) : ℝ) := by field_simp
+      rw [e, Nat.floor_natCast, Nat.mul_add_mod, Nat.mod_eq_of_lt i.isLt]
+  have hbdd_above : ∀ i : Fin m, BddAbove (A i) := fun i => ⟨1, fun x hx => hx.1.2⟩
+  have hbdd_below : ∀ i : Fin m, BddBelow (A i) := fun i => ⟨0, fun x hx => hx.1.1⟩
+  refine ⟨m, A, ⟨fun i => ⟨_, ha i⟩, ?_, ?_⟩, ?_⟩
+  · intro i j hij
+    rw [Set.disjoint_left]
+    intro x hx hx'
+    exact hij (Fin.ext (hx.2.symm.trans hx'.2))
+  · ext x
+    simp only [Set.mem_iUnion]
+    constructor
+    · rintro ⟨i, hx, _⟩
+      exact hx
+    · intro hx
+      exact ⟨⟨⌊(m : ℝ) ^ 2 * x⌋₊ % m, Nat.mod_lt _ (by omega)⟩, hx, rfl⟩
+  · have hterm : ∀ i : Fin m, (1 / 2 : ℝ) ≤ sSup (A i) - sInf (A i) := by
+      intro i
+      have h1 := le_csSup (hbdd_above i) (hb i)
+      have h2 := csInf_le (hbdd_below i) (ha i)
+      have h3 : (1 / 2 : ℝ) ≤ ((m * (m - 1) + i.val : ℕ) : ℝ) / (m : ℝ) ^ 2 -
+          (i.val : ℝ) / (m : ℝ) ^ 2 := by
+        rw [← sub_div, le_div_iff₀ hmsq]
+        have hc : ((m - 1 : ℕ) : ℝ) = (m : ℝ) - 1 := by
+          rw [Nat.cast_sub (by omega)]; simp
+        push_cast
+        rw [hc]
+        nlinarith
+      linarith
+    have hsum : (m : ℝ) / 2 ≤ ∑ i : Fin m, (sSup (A i) - sInf (A i)) := by
+      calc (m : ℝ) / 2 = ∑ _i : Fin m, (1 / 2 : ℝ) := by simp; ring
+        _ ≤ ∑ i : Fin m, (sSup (A i) - sInf (A i)) := Finset.sum_le_sum fun i _ => hterm i
+    have hV : V < (m : ℝ) / 2 := by
+      have := le_abs_self V
+      rw [hmk]
+      linarith
+    linarith

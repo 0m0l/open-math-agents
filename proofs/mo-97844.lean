@@ -9,29 +9,23 @@ variable {D : Type} [DistribLattice D] [BoundedOrder D]
 instance intervalDistrib (a : D) : DistribLattice (Iic a) :=
   { (inferInstance : Lattice (Iic a)) with le_sup_inf := fun _ _ _ => le_sup_inf }
 
-def pairIso {a b : D} (h : IsCompl a b) : D ≃o Iic a × Iic b where
-  toFun x := (⟨x ⊓ a, inf_le_right⟩, ⟨x ⊓ b, inf_le_right⟩)
-  invFun f := f.1.val ⊔ f.2.val
-  left_inv x := by
-    change (x ⊓ a) ⊔ (x ⊓ b) = x
-    rw [← inf_sup_left, h.sup_eq_top, inf_top_eq]
-  right_inv f := by
-    apply Prod.ext <;> apply Subtype.ext
-    · change (f.1.val ⊔ f.2.val) ⊓ a = f.1.val
-      rw [inf_sup_right, inf_eq_left.mpr f.1.property,
-        disjoint_iff.mp (h.disjoint.symm.mono_left f.2.property), sup_bot_eq]
-    · change (f.1.val ⊔ f.2.val) ⊓ b = f.2.val
-      rw [inf_sup_right, disjoint_iff.mp (h.disjoint.mono_left f.1.property),
-        inf_eq_left.mpr f.2.property, bot_sup_eq]
-  map_rel_iff' := by
-    intro x y
-    constructor
-    · intro hxy
-      have h' : x ⊓ a ⊔ x ⊓ b ≤ y ⊓ a ⊔ y ⊓ b :=
-        sup_le_sup hxy.1 hxy.2
-      simpa only [← inf_sup_left, h.sup_eq_top, inf_top_eq] using h'
-    · intro hxy
-      exact ⟨inf_le_inf_right a hxy, inf_le_inf_right b hxy⟩
+def pairIso {a b : D} (h : IsCompl a b) : D ≃o Iic a × Iic b :=
+  Equiv.toOrderIso
+    { toFun x := (⟨x ⊓ a, inf_le_right⟩, ⟨x ⊓ b, inf_le_right⟩)
+      invFun f := f.1.val ⊔ f.2.val
+      left_inv x := by
+        change (x ⊓ a) ⊔ (x ⊓ b) = x
+        rw [← inf_sup_left, h.sup_eq_top, inf_top_eq]
+      right_inv f := by
+        apply Prod.ext <;> apply Subtype.ext
+        · change (f.1.val ⊔ f.2.val) ⊓ a = f.1.val
+          rw [inf_sup_right, inf_eq_left.mpr f.1.property,
+            disjoint_iff.mp (h.disjoint.symm.mono_left f.2.property), sup_bot_eq]
+        · change (f.1.val ⊔ f.2.val) ⊓ b = f.2.val
+          rw [inf_sup_right, disjoint_iff.mp (h.disjoint.mono_left f.1.property),
+            inf_eq_left.mpr f.2.property, bot_sup_eq] }
+    (fun _ _ hxy => ⟨inf_le_inf_right a hxy, inf_le_inf_right b hxy⟩)
+    (fun _ _ hxy => sup_le_sup hxy.1 hxy.2)
 
 lemma eq_bot_or_top (hD : DirectlyIndecomposable D) {a b : D} (h : IsCompl a b) :
     a = ⊥ ∨ a = ⊤ := by
@@ -50,33 +44,24 @@ def partitionIso {I : Type} [Fintype I] (a : I → D)
   have hleft (x : D) : joinParts (restrictToParts x) = x := by
     change (univ.sup fun i => x ⊓ a i) = x
     rw [← Finset.sup_inf_distrib_left, ht, inf_top_eq]
-  refine ⟨⟨restrictToParts, joinParts, hleft, ?_⟩, ?_⟩
-  · intro v
-    funext i
-    apply Subtype.ext
-    change (univ.sup fun j => (v j).val) ⊓ a i = (v i).val
-    rw [Finset.sup_inf_distrib_right]
-    apply le_antisymm
-    · apply Finset.sup_le
-      intro j _
-      by_cases hji : j = i
-      · subst j
-        exact inf_le_left
-      · rw [disjoint_iff.mp ((hd j i hji).mono_left (v j).property)]
-        exact bot_le
-    · exact (inf_eq_left.mpr (v i).property).ge.trans (Finset.le_sup (f := fun j => (v j).val ⊓ a i)
-        (Finset.mem_univ i))
-  · intro x y
-    constructor
-    · intro hxy
-      change ∀ i, (restrictToParts x i).val ≤ (restrictToParts y i).val at hxy
-      rw [← hleft x, ← hleft y]
-      change univ.sup (fun i => (restrictToParts x i).val) ≤
-        univ.sup (fun i => (restrictToParts y i).val)
-      exact Finset.sup_le fun i hi => (hxy i).trans
-        (Finset.le_sup (f := fun j => (restrictToParts y j).val) hi)
-    · intro hxy i
-      exact inf_le_inf_right (a i) hxy
+  refine Equiv.toOrderIso ⟨restrictToParts, joinParts, hleft, ?_⟩
+    (fun _ _ hxy i => inf_le_inf_right (a i) hxy)
+    (fun _ _ hvw => Finset.sup_mono_fun fun i _ => hvw i)
+  intro v
+  funext i
+  apply Subtype.ext
+  change (univ.sup fun j => (v j).val) ⊓ a i = (v i).val
+  rw [Finset.sup_inf_distrib_right]
+  apply le_antisymm
+  · apply Finset.sup_le
+    intro j _
+    by_cases hji : j = i
+    · subst j
+      exact inf_le_left
+    · rw [disjoint_iff.mp ((hd j i hji).mono_left (v j).property)]
+      exact bot_le
+  · exact (inf_eq_left.mpr (v i).property).ge.trans (Finset.le_sup (f := fun j => (v j).val ⊓ a i)
+      (Finset.mem_univ i))
 
 lemma refine_partition (s : Finset D) (hs : IsUnitPartition s)
     {a u v : D} (ha : a ∈ s) (hu : u ≠ ⊥) (hv : v ≠ ⊥) (hd : Disjoint u v)
@@ -101,18 +86,15 @@ lemma refine_partition (s : Finset D) (hs : IsUnitPartition s)
     · exact hu
     · exact hv
     · exact hs.1 x (Finset.mem_erase.mp hx).2
-  · intro x hx y hy hxy
-    simp only [Finset.mem_insert] at hx hy
-    rcases hx with rfl | rfl | hx <;> rcases hy with rfl | rfl | hy
-    · exact (hxy rfl).elim
-    · exact hd
-    · exact (hdis y hy).mono_left huLe
-    · exact hd.symm
-    · exact (hxy rfl).elim
-    · exact (hdis y hy).mono_left hvLe
-    · exact (hdis x hx).symm.mono_right huLe
-    · exact (hdis x hx).symm.mono_right hvLe
-    · exact hs.2.1 x (Finset.mem_erase.mp hx).2 y (Finset.mem_erase.mp hy).2 hxy
+  · change (↑(insert u (insert v (s.erase a))) : Set D).PairwiseDisjoint id
+    simpa only [Finset.coe_insert] using
+      ((Set.PairwiseDisjoint.subset (f := id) hs.2.1
+        (Finset.erase_subset a s)).insert
+          (fun x hx _ => (hdis x hx).mono_left hvLe)).insert
+            (by
+              rintro x (rfl | hx) _
+              · exact hd
+              · exact (hdis x hx).mono_left huLe)
   · rw [Finset.sup_insert, Finset.sup_insert]
     change u ⊔ (v ⊔ (s.erase a).sup id) = ⊤
     rw [← sup_assoc, hj]
@@ -253,14 +235,8 @@ lemma max_partition_of_decomp {n : ℕ} (h : HasDecomposition D n) :
     simpa using Fintype.card_le_of_injective f hfi
 
 noncomputable abbrev intervalBoolean {B : Type} [BooleanAlgebra B] (a : B) :
-    BooleanAlgebra (Iic a) := by
-  letI : ComplementedLattice (Iic a) := ⟨fun x => by
-    refine ⟨⟨(x.val)ᶜ ⊓ a, inf_le_right⟩, Iic.isCompl_iff.mpr ⟨?_, ?_⟩⟩
-    · apply disjoint_iff.mpr
-      rw [← inf_assoc, inf_compl_eq_bot, bot_inf_eq]
-    · change x.val ⊔ (x.valᶜ ⊓ a) = a
-      rw [sup_inf_left, sup_compl_eq_top, top_inf_eq, sup_eq_right.mpr x.property]⟩
-  exact DistribLattice.booleanAlgebraOfComplemented (Iic a)
+    BooleanAlgebra (Iic a) :=
+  DistribLattice.booleanAlgebraOfComplemented (Iic a)
 
 lemma booleanIrreducible_card {B : Type} [BooleanAlgebra B]
     (hB : BooleanIrreducible B) : Nat.card B = 2 := by
@@ -349,19 +325,7 @@ lemma mapPartition {A : Type} [DistribLattice A] [BoundedOrder A] [DecidableEq A
 lemma mem_lower_sup {V I : Type} [PartialOrder V] (s : Finset I)
     (f : I → LowerSet V) (x : V) :
     x ∈ s.sup f ↔ ∃ i ∈ s, x ∈ f i := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert i s hi ih =>
-    rw [Finset.sup_insert, LowerSet.mem_sup_iff, ih]
-    constructor
-    · rintro (hx | ⟨j, hj, hx⟩)
-      · exact ⟨i, Finset.mem_insert_self _ _, hx⟩
-      · exact ⟨j, Finset.mem_insert_of_mem hj, hx⟩
-    · rintro ⟨j, hj, hx⟩
-      rcases Finset.mem_insert.mp hj with rfl | hj
-      · exact Or.inl hx
-      · exact Or.inr ⟨j, hj, hx⟩
+  simp [Finset.sup_eq_iSup]
 
 lemma comp_mk_eq_of_le {V : Type} [PartialOrder V] {x y : V} (h : x ≤ y) :
     (comparability V).connectedComponentMk x = (comparability V).connectedComponentMk y := by

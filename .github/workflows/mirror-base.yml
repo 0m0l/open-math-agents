@@ -1,0 +1,43 @@
+name: Mirror base bundle
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 3 * * 0'
+permissions:
+  contents: read
+concurrency:
+  group: mirror-base
+  cancel-in-progress: false
+jobs:
+  base:
+    if: ${{ github.repository == 'lefttosolve2/open-math-agents' && (github.event_name == 'workflow_dispatch' || vars.OMA_MIRROR_URL != '') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 210
+    env:
+      WS: /mnt/oma/ws
+      GIT_TERMINAL_PROMPT: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+          sparse-checkout: tools
+      - name: Initialize the job-local repository
+        run: |
+          sudo mkdir -p /mnt/oma
+          sudo chown "$(id -u):$(id -g)" /mnt/oma
+          git init -q --initial-branch=main "$WS"
+      - name: Build and publish a new base
+        # The single full fetch uses the producer's bounded retry loop and private authentication.
+        # Publish to the existing oma-mirror bucket (OMA_MIRROR_R2_BUCKET secret).
+        # Consumers use OMA_MIRROR_URL=https://mirror.lefttosolve.com.
+        # Actions supplies the token fallback; hz1 reads /etc/lts/github-read.token.
+        env:
+          OMA_MIRROR_BASE_REPO: /mnt/oma/ws
+          OMA_MIRROR_STATE: /mnt/oma/mirror-base-state
+          OMA_MIRROR_GITHUB_TOKEN: ${{ github.token }}
+          OMA_MIRROR_R2_ACCOUNT_ID: ${{ secrets.OMA_MIRROR_R2_ACCOUNT_ID }}
+          OMA_MIRROR_R2_BUCKET: ${{ secrets.OMA_MIRROR_R2_BUCKET }}
+          OMA_MIRROR_R2_ACCESS_KEY_ID: ${{ secrets.OMA_MIRROR_R2_ACCESS_KEY_ID }}
+          OMA_MIRROR_R2_SECRET_ACCESS_KEY: ${{ secrets.OMA_MIRROR_R2_SECRET_ACCESS_KEY }}
+        run: bash tools/mirror_snapshot.sh --base

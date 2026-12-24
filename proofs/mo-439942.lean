@@ -1,392 +1,259 @@
 import OMAStatements.S_mo_439942
 
-open scoped InnerProduct Topology
+/- References:
+N. Aronszajn, Theory of Reproducing Kernels, Section 7, 1950, https://doi.org/10.1090/S0002-9947-1950-0051437-7
+Athere, RKHS lying in another RKHS, 2023, https://mathoverflow.net/questions/439942
+Open Math Agents, proofs/arxiv-2312.14711.lean, https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/arxiv-2312.14711.lean
+-/
 
-namespace OMA.P_mo_439942
+open OMA.S_mo_439942
 
-private lemma norm_sum_smul_sq {X H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
-    (kx : X → H) (s : Finset X) (c : X → ℝ) :
-    ‖∑ x ∈ s, c x • kx x‖ ^ 2 =
-      ∑ x ∈ s, ∑ y ∈ s, c x * c y * inner ℝ (kx x) (kx y) := by
+namespace RKHS439942
+
+variable {X E F : Type*}
+variable [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+variable [NormedAddCommGroup F] [InnerProductSpace ℝ F]
+
+lemma dense_sections [CompleteSpace E] (a : X → E) (h : ∀ z : E, (∀ x, inner ℝ z (a x) = 0) → z = 0) :
+    DenseRange ((Finsupp.linearCombination ℝ a) : (X →₀ ℝ) → E) := by
+  change Dense (Set.range (Finsupp.linearCombination ℝ a))
+  rw [← LinearMap.coe_range, Finsupp.range_linearCombination,
+    Submodule.dense_iff_topologicalClosure_eq_top, Submodule.topologicalClosure_eq_top_iff]
+  apply le_antisymm _ bot_le
+  intro z hz
+  have hz0 := h z fun x =>
+    (Submodule.mem_orthogonal' _ _ |>.mp hz) _ (Submodule.subset_span ⟨x, rfl⟩)
+  simp [hz0]
+
+lemma gram_sum {G : Type*} [NormedAddCommGroup G] [InnerProductSpace ℝ G]
+    (a : X → G) (s : Finset X) (c : X → ℝ) :
+    (∑ x ∈ s, ∑ y ∈ s, c x * c y * inner ℝ (a x) (a y)) =
+      ‖∑ x ∈ s, c x • a x‖ ^ 2 := by
   rw [← real_inner_self_eq_norm_sq, sum_inner]
-  refine Finset.sum_congr rfl fun x _ => ?_
+  apply Finset.sum_congr rfl
+  intro x _
   rw [inner_sum]
-  refine Finset.sum_congr rfl fun y _ => ?_
+  apply Finset.sum_congr rfl
+  intro y _
   rw [real_inner_smul_left, real_inner_smul_right, mul_assoc]
 
-private lemma kernel_psd_of_map {X E F : Type*}
-    [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-    [NormedAddCommGroup F] [InnerProductSpace ℝ F]
-    (T : E →L[ℝ] F) (u : X → E) (v : X → F) (C : ℝ) (hC : 0 ≤ C)
-    (hT : ‖T‖ ≤ C) (huv : ∀ x : X, T (u x) = v x) :
-    OMA.S_mo_439942.IsKernelPSD
-      (fun x y => C ^ 2 * inner ℝ (u x) (u y) - inner ℝ (v x) (v y)) := by
-  intro s c
-  let w : E := ∑ x ∈ s, c x • u x
-  have hTw : T w = ∑ x ∈ s, c x • v x := by
-    simp only [w, map_sum, map_smul, huv]
-  have hnorm : ‖T w‖ ≤ C * ‖w‖ :=
-    (T.le_opNorm w).trans (mul_le_mul_of_nonneg_right hT (norm_nonneg w))
-  have hsq : ‖T w‖ ^ 2 ≤ C ^ 2 * ‖w‖ ^ 2 := by
-    calc
-      ‖T w‖ ^ 2 ≤ (C * ‖w‖) ^ 2 :=
-        sq_le_sq₀ (norm_nonneg _) (mul_nonneg hC (norm_nonneg _)) |>.mpr hnorm
-      _ = C ^ 2 * ‖w‖ ^ 2 := mul_pow C ‖w‖ 2
-  have hdiff : 0 ≤ C ^ 2 * ‖w‖ ^ 2 - ‖T w‖ ^ 2 := sub_nonneg.mpr hsq
-  have hw_sq : ‖w‖ ^ 2 = ∑ x ∈ s, ∑ y ∈ s, c x * c y * inner ℝ (u x) (u y) :=
-    norm_sum_smul_sq u s c
-  have hTw_sq : ‖T w‖ ^ 2 = ∑ x ∈ s, ∑ y ∈ s, c x * c y * inner ℝ (v x) (v y) := by
-    rw [hTw]
-    exact norm_sum_smul_sq v s c
-  rw [hw_sq, hTw_sq] at hdiff
-  have hexpand :
-      C ^ 2 * (∑ x ∈ s, ∑ y ∈ s, c x * c y * inner ℝ (u x) (u y)) -
-          ∑ x ∈ s, ∑ y ∈ s, c x * c y * inner ℝ (v x) (v y) =
-        ∑ x ∈ s, ∑ y ∈ s, c x * c y * (C ^ 2 * inner ℝ (u x) (u y) - inner ℝ (v x) (v y)) := by
-    rw [Finset.mul_sum, ← Finset.sum_sub_distrib]
-    refine Finset.sum_congr rfl fun x _ => ?_
-    rw [Finset.mul_sum, ← Finset.sum_sub_distrib]
-    refine Finset.sum_congr rfl fun y _ => ?_
-    ring
-  rwa [hexpand] at hdiff
+lemma psd_iff_sums (a : X → E) (b : X → F) (C : ℝ) (hC : 0 ≤ C) :
+    IsKernelPSD (fun x y => C ^ 2 * inner ℝ (a x) (a y) - inner ℝ (b x) (b y)) ↔
+      ∀ (s : Finset X) (c : X → ℝ), ‖∑ x ∈ s, c x • b x‖ ≤ C * ‖∑ x ∈ s, c x • a x‖ := by
+  unfold IsKernelPSD
+  have expand (s : Finset X) (c : X → ℝ) :
+      (∑ x ∈ s, ∑ y ∈ s, c x * c y *
+        (C ^ 2 * inner ℝ (a x) (a y) - inner ℝ (b x) (b y))) =
+        (C * ‖∑ x ∈ s, c x • a x‖) ^ 2 - ‖∑ x ∈ s, c x • b x‖ ^ 2 := by
+    trans ∑ x ∈ s, ∑ y ∈ s,
+      (C ^ 2 * (c x * c y * inner ℝ (a x) (a y)) - c x * c y * inner ℝ (b x) (b y))
+    · apply Finset.sum_congr rfl
+      intro x _
+      apply Finset.sum_congr rfl
+      intro y _
+      ring
+    · simp only [Finset.sum_sub_distrib, ← Finset.mul_sum, gram_sum, mul_pow]
+  constructor <;> intro h s c
+  · have hs := h s c
+    rw [expand, sub_nonneg] at hs
+    exact (sq_le_sq₀ (norm_nonneg _) (mul_nonneg hC (norm_nonneg _))).mp hs
+  · rw [expand, sub_nonneg]
+    exact (sq_le_sq₀ (norm_nonneg _) (mul_nonneg hC (norm_nonneg _))).mpr (h s c)
 
-private lemma incl_exists {X H₁ H₂ : Type*}
-    [NormedAddCommGroup H₁] [InnerProductSpace ℝ H₁] [CompleteSpace H₁]
-    [NormedAddCommGroup H₂] [InnerProductSpace ℝ H₂] [CompleteSpace H₂]
-    (eval₁ : H₁ →ₗ[ℝ] (X → ℝ))
-    (kx₁ : X → H₁) (hrep₁ : ∀ (x : X) (f : H₁), inner ℝ f (kx₁ x) = eval₁ f x)
-    (eval₂ : H₂ →ₗ[ℝ] (X → ℝ)) (hinj₂ : Function.Injective eval₂)
-    (kx₂ : X → H₂) (hrep₂ : ∀ (x : X) (g : H₂), inner ℝ g (kx₂ x) = eval₂ g x)
-    (hsub : ∀ f : H₁, ∃ g : H₂, eval₂ g = eval₁ f) :
-    ∃ ιC : H₁ →L[ℝ] H₂, ∀ f : H₁, eval₂ (ιC f) = eval₁ f := by
-  classical
-  let ιFun : H₁ → H₂ := fun f => Classical.choose (hsub f)
-  have hιFun : ∀ f : H₁, eval₂ (ιFun f) = eval₁ f :=
-    fun f => Classical.choose_spec (hsub f)
-  let ι : H₁ →ₗ[ℝ] H₂ :=
-    { toFun := ιFun
-      map_add' := fun f₁ f₂ => hinj₂ <| by
-        rw [hιFun, map_add, map_add, hιFun, hιFun]
-      map_smul' := fun r f => hinj₂ <| by
-        rw [RingHom.id_apply, hιFun, map_smul, map_smul, hιFun] }
-  have hcont : Continuous ι := by
-    refine ι.continuous_of_seq_closed_graph fun u f g huf hug => ?_
-    refine hinj₂ (funext fun x => ?_)
-    have h1 : Filter.Tendsto (fun n => eval₁ (u n) x) Filter.atTop (𝓝 (eval₁ f x)) := by
-      have ht : Filter.Tendsto (fun v : H₁ => inner ℝ v (kx₁ x)) (𝓝 f) (𝓝 (inner ℝ f (kx₁ x))) :=
-        (continuous_id.inner continuous_const).continuousAt.tendsto
-      simpa only [Function.comp_def, hrep₁] using ht.comp huf
-    have h2 : Filter.Tendsto (fun n => eval₂ (ι (u n)) x) Filter.atTop (𝓝 (eval₂ g x)) := by
-      have ht : Filter.Tendsto (fun w : H₂ => inner ℝ w (kx₂ x)) (𝓝 g) (𝓝 (inner ℝ g (kx₂ x))) :=
-        (continuous_id.inner continuous_const).continuousAt.tendsto
-      simpa only [Function.comp_def, hrep₂] using ht.comp hug
-    have h12 : (fun n => eval₂ (ι (u n)) x) = (fun n => eval₁ (u n) x) := by
-      funext n
-      exact congrFun (hιFun (u n)) x
-    rw [h12] at h2
-    change eval₂ g x = eval₂ (ιFun f) x
-    rw [congrFun (hιFun f) x]
-    exact tendsto_nhds_unique h2 h1
-  exact ⟨⟨ι, hcont⟩, hιFun⟩
+lemma separating (ev : E →ₗ[ℝ] (X → ℝ)) (hinj : Function.Injective ev)
+    (a : X → E) (ha : ∀ x z, inner ℝ z (a x) = ev z x) :
+    ∀ z : E, (∀ x, inner ℝ z (a x) = 0) → z = 0 := by
+  intro z hz
+  apply hinj
+  funext x
+  simpa [← ha] using hz x
 
-private lemma closed_range_iff_bound {X H₁ H₂ : Type*}
-    [NormedAddCommGroup H₁] [InnerProductSpace ℝ H₁] [CompleteSpace H₁]
-    [NormedAddCommGroup H₂] [InnerProductSpace ℝ H₂] [CompleteSpace H₂]
-    (eval₁ : H₁ →ₗ[ℝ] (X → ℝ)) (hinj₁ : Function.Injective eval₁)
-    (eval₂ : H₂ →ₗ[ℝ] (X → ℝ))
-    (ιC : H₁ →L[ℝ] H₂) (hι : ∀ f : H₁, eval₂ (ιC f) = eval₁ f) :
-    (∃ C : ℝ, 0 < C ∧ ∀ f : H₁, ‖f‖ ≤ C * ‖ιC f‖) ↔ IsClosed (Set.range ιC) := by
-  have hι_inj : Function.Injective ιC := fun f₁ f₂ hf => by
-    apply hinj₁
-    rw [← hι f₁, ← hι f₂, hf]
-  constructor
-  · rintro ⟨C, hC, hbd⟩
-    refine IsSeqClosed.isClosed fun u y hu hy => ?_
-    choose f hf using hu
-    have hcauchy_u : CauchySeq u := hy.cauchySeq
-    have hcauchy_f : CauchySeq f := by
-      rw [Metric.cauchySeq_iff] at hcauchy_u ⊢
-      intro ε hε
-      obtain ⟨N, hN⟩ := hcauchy_u (ε / C) (div_pos hε hC)
-      refine ⟨N, fun m hm n hn => ?_⟩
-      have hdist : dist (u m) (u n) < ε / C := hN m hm n hn
-      rw [dist_eq_norm, ← hf m, ← hf n, ← map_sub] at hdist
-      rw [dist_eq_norm]
-      calc
-        ‖f m - f n‖ ≤ C * ‖ιC (f m - f n)‖ := hbd (f m - f n)
-        _ < C * (ε / C) := mul_lt_mul_of_pos_left hdist hC
-        _ = ε := mul_div_cancel₀ ε hC.ne'
-    obtain ⟨f₀, hf₀⟩ := cauchySeq_tendsto_of_complete hcauchy_f
-    have hy' : Filter.Tendsto u Filter.atTop (𝓝 (ιC f₀)) := by
-      have hcomp := (ιC.continuous.tendsto f₀).comp hf₀
-      simpa only [Function.comp_def, hf] using hcomp
-    exact ⟨f₀, (tendsto_nhds_unique hy hy').symm⟩
-  · intro hclosed
-    let R : Submodule ℝ H₂ := LinearMap.range ιC.toLinearMap
-    have hR_set : (R : Set H₂) = Set.range ιC := rfl
-    have : CompleteSpace R := (hR_set ▸ hclosed).completeSpace_coe
-    let ιR : H₁ →L[ℝ] R := ιC.codRestrict R fun f => ⟨f, rfl⟩
-    have hker : LinearMap.ker ιR.toLinearMap = ⊥ := by
-      rw [LinearMap.ker_eq_bot]
-      intro f₁ f₂ h12
-      exact hι_inj (congrArg Subtype.val h12)
-    have hsurj : LinearMap.range ιR.toLinearMap = ⊤ := by
-      rw [LinearMap.range_eq_top]
-      rintro ⟨y, f, rfl⟩
-      exact ⟨f, rfl⟩
-    let e : H₁ ≃L[ℝ] R := ContinuousLinearEquiv.ofBijective ιR hker hsurj
-    refine ⟨max ‖(e.symm : R →L[ℝ] H₁)‖ 1, lt_of_lt_of_le zero_lt_one (le_max_right _ _), fun f => ?_⟩
-    have hsymm : e.symm (ιR f) = f := ContinuousLinearEquiv.ofBijective_symm_apply_apply ιR hker hsurj f
-    calc
-      ‖f‖ = ‖(e.symm : R →L[ℝ] H₁) (ιR f)‖ := by nth_rw 1 [← hsymm]; rfl
-      _ ≤ ‖(e.symm : R →L[ℝ] H₁)‖ * ‖ιR f‖ := (e.symm : R →L[ℝ] H₁).le_opNorm (ιR f)
-      _ ≤ max ‖(e.symm : R →L[ℝ] H₁)‖ 1 * ‖ιC f‖ := by
-        exact mul_le_mul_of_nonneg_right (le_max_left _ _) (norm_nonneg (ιC f))
+variable [CompleteSpace E] [CompleteSpace F]
 
-private lemma denseRange_linearCombination_kx {X H : Type*}
-    [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
-    (eval : H →ₗ[ℝ] (X → ℝ)) (hinj : Function.Injective eval)
-    (kx : X → H) (hrep : ∀ (x : X) (f : H), inner ℝ f (kx x) = eval f x) :
-    DenseRange (Finsupp.linearCombination ℝ kx) := by
-  let eL : (X →₀ ℝ) →ₗ[ℝ] H := Finsupp.linearCombination ℝ kx
-  let S : Submodule ℝ H := LinearMap.range eL
-  have hS_orth : Sᗮ = ⊥ := by
-    rw [Submodule.eq_bot_iff]
-    intro u hu
-    apply hinj
-    rw [map_zero]
-    funext x
-    have hkx : kx x ∈ S := ⟨Finsupp.single x 1, by simp [eL]⟩
-    rw [Pi.zero_apply, ← hrep x u]
-    exact (Submodule.mem_orthogonal' S u).mp hu (kx x) hkx
-  have hS_top : S.topologicalClosure = ⊤ := Submodule.topologicalClosure_eq_top_iff.mpr hS_orth
-  have hS_dense : Dense (S : Set H) := Submodule.dense_iff_topologicalClosure_eq_top.mpr hS_top
-  rw [DenseRange]
-  simpa only [S, LinearMap.coe_range] using hS_dense
-
-private lemma kernel_psd_sufficient {X H₁ H₂ : Type*}
-    [NormedAddCommGroup H₁] [InnerProductSpace ℝ H₁] [CompleteSpace H₁]
-    [NormedAddCommGroup H₂] [InnerProductSpace ℝ H₂] [CompleteSpace H₂]
-    (eval₁ : H₁ →ₗ[ℝ] (X → ℝ)) (hinj₁ : Function.Injective eval₁)
-    (kx₁ : X → H₁) (hrep₁ : ∀ (x : X) (f : H₁), inner ℝ f (kx₁ x) = eval₁ f x)
-    (eval₂ : H₂ →ₗ[ℝ] (X → ℝ))
-    (kx₂ : X → H₂) (hrep₂ : ∀ (x : X) (g : H₂), inner ℝ g (kx₂ x) = eval₂ g x)
-    (hsub : ∀ f : H₁, ∃ g : H₂, eval₂ g = eval₁ f)
-    (ιC : H₁ →L[ℝ] H₂) (hι : ∀ f : H₁, eval₂ (ιC f) = eval₁ f)
-    (C : ℝ) (hC : 0 ≤ C)
-    (hpsd : OMA.S_mo_439942.IsKernelPSD
-      (fun x y => C ^ 2 * eval₁ (kx₁ x) y - eval₂ (kx₂ x) y)) :
-    Set.range eval₂ = Set.range eval₁ ∧ ∀ f : H₁, ‖f‖ ≤ C * ‖ιC f‖ := by
-  let eL : (X →₀ ℝ) →ₗ[ℝ] H₁ := Finsupp.linearCombination ℝ kx₁
-  let fL : (X →₀ ℝ) →ₗ[ℝ] H₂ := Finsupp.linearCombination ℝ kx₂
-  have hdense : DenseRange eL := denseRange_linearCombination_kx eval₁ hinj₁ kx₁ hrep₁
-  have hnorm : ∀ c : X →₀ ℝ, ‖fL c‖ ≤ C * ‖eL c‖ := by
-    intro c
-    have hec : eL c = ∑ x ∈ c.support, c x • kx₁ x := Finsupp.linearCombination_apply ℝ c
-    have hfc : fL c = ∑ x ∈ c.support, c x • kx₂ x := Finsupp.linearCombination_apply ℝ c
-    have hpsdc := hpsd c.support c
-    have he_sq : ‖eL c‖ ^ 2 = ∑ x ∈ c.support, ∑ y ∈ c.support, c x * c y * eval₁ (kx₁ x) y := by
-      rw [hec, norm_sum_smul_sq]
-      refine Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun y _ => ?_
-      rw [hrep₁ y (kx₁ x)]
-    have hf_sq : ‖fL c‖ ^ 2 = ∑ x ∈ c.support, ∑ y ∈ c.support, c x * c y * eval₂ (kx₂ x) y := by
-      rw [hfc, norm_sum_smul_sq]
-      refine Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun y _ => ?_
-      rw [hrep₂ y (kx₂ x)]
-    have hdiff : 0 ≤ C ^ 2 * ‖eL c‖ ^ 2 - ‖fL c‖ ^ 2 := by
-      rw [he_sq, hf_sq]
-      have hexpand :
-          C ^ 2 * (∑ x ∈ c.support, ∑ y ∈ c.support, c x * c y * eval₁ (kx₁ x) y) -
-              ∑ x ∈ c.support, ∑ y ∈ c.support, c x * c y * eval₂ (kx₂ x) y =
-            ∑ x ∈ c.support, ∑ y ∈ c.support,
-              c x * c y * (C ^ 2 * eval₁ (kx₁ x) y - eval₂ (kx₂ x) y) := by
-        rw [Finset.mul_sum, ← Finset.sum_sub_distrib]
-        refine Finset.sum_congr rfl fun x _ => ?_
-        rw [Finset.mul_sum, ← Finset.sum_sub_distrib]
-        refine Finset.sum_congr rfl fun y _ => ?_
-        ring
-      rwa [hexpand]
-    have hsq : ‖fL c‖ ^ 2 ≤ (C * ‖eL c‖) ^ 2 := by
-      rw [mul_pow]
-      exact sub_nonneg.mp hdiff
-    exact (sq_le_sq₀ (norm_nonneg _) (mul_nonneg hC (norm_nonneg _))).mp hsq
-  let T : H₁ →L[ℝ] H₂ := fL.extendOfNorm eL
-  have hTkx : ∀ x : X, T (kx₁ x) = kx₂ x := fun x => by
-    have hx1 : eL (Finsupp.single x 1) = kx₁ x := by simp [eL]
-    have hx2 : fL (Finsupp.single x 1) = kx₂ x := by simp [fL]
-    rw [← hx1, LinearMap.extendOfNorm_eq hdense ⟨C, hnorm⟩, hx2]
-  have hTnorm : ‖T‖ ≤ C := LinearMap.opNorm_extendOfNorm_le hdense hC hnorm
-  have hTadj_eval : ∀ g : H₂, eval₁ ((T†) g) = eval₂ g := fun g => by
-    funext x
-    rw [← hrep₁ x ((T†) g), ContinuousLinearMap.adjoint_inner_left, hTkx x, hrep₂ x g]
-  have hrange : Set.range eval₂ = Set.range eval₁ := by
-    apply Set.Subset.antisymm
-    · rintro _ ⟨g, rfl⟩
-      exact ⟨(T†) g, hTadj_eval g⟩
-    · rintro _ ⟨f, rfl⟩
-      obtain ⟨g, hg⟩ := hsub f
-      exact ⟨g, hg⟩
-  refine ⟨hrange, fun f => ?_⟩
-  have hleft : (T†) (ιC f) = f := hinj₁ <| by
-    rw [hTadj_eval (ιC f), hι f]
-  have hTadj_norm : ‖T†‖ ≤ C := by
-    simpa only [LinearIsometryEquiv.norm_map] using hTnorm
-  calc
-    ‖f‖ = ‖(T†) (ιC f)‖ := by rw [hleft]
-    _ ≤ ‖T†‖ * ‖ιC f‖ := (T†).le_opNorm (ιC f)
-    _ ≤ C * ‖ιC f‖ := mul_le_mul_of_nonneg_right hTadj_norm (norm_nonneg _)
-
-private lemma kernel_psd_of_range_eq {X H₁ H₂ : Type*}
-    [NormedAddCommGroup H₁] [InnerProductSpace ℝ H₁] [CompleteSpace H₁]
-    [NormedAddCommGroup H₂] [InnerProductSpace ℝ H₂] [CompleteSpace H₂]
-    (eval₁ : H₁ →ₗ[ℝ] (X → ℝ)) (hinj₁ : Function.Injective eval₁)
-    (kx₁ : X → H₁) (hrep₁ : ∀ (x : X) (f : H₁), inner ℝ f (kx₁ x) = eval₁ f x)
-    (eval₂ : H₂ →ₗ[ℝ] (X → ℝ)) (hinj₂ : Function.Injective eval₂)
-    (kx₂ : X → H₂) (hrep₂ : ∀ (x : X) (g : H₂), inner ℝ g (kx₂ x) = eval₂ g x)
-    (ιC : H₁ →L[ℝ] H₂) (hι : ∀ f : H₁, eval₂ (ιC f) = eval₁ f)
-    (hrange : Set.range eval₁ = Set.range eval₂)
-    (C : ℝ) (hC : 0 ≤ C) (hbd : ∀ f : H₁, ‖f‖ ≤ C * ‖ιC f‖) :
-    OMA.S_mo_439942.IsKernelPSD
-      (fun x y => C ^ 2 * eval₁ (kx₁ x) y - eval₂ (kx₂ x) y) := by
-  have hker : LinearMap.ker ιC.toLinearMap = ⊥ := by
-    rw [LinearMap.ker_eq_bot]
-    intro f₁ f₂ h12
-    change ιC f₁ = ιC f₂ at h12
-    apply hinj₁
-    rw [← hι f₁, ← hι f₂, h12]
-  have hsurj : LinearMap.range ιC.toLinearMap = ⊤ := by
-    rw [LinearMap.range_eq_top]
-    intro g
-    have hg : eval₂ g ∈ Set.range eval₁ := hrange ▸ ⟨g, rfl⟩
-    obtain ⟨f, hf⟩ := hg
-    exact ⟨f, hinj₂ ((hι f).trans hf)⟩
-  let e : H₁ ≃L[ℝ] H₂ := ContinuousLinearEquiv.ofBijective ιC hker hsurj
-  let S : H₂ →L[ℝ] H₁ := e.symm
-  have hS_inv : ∀ g : H₂, ιC (S g) = g :=
-    ContinuousLinearEquiv.ofBijective_apply_symm_apply ιC hker hsurj
-  have hS_norm : ‖S‖ ≤ C := by
-    refine S.opNorm_le_bound hC fun g => ?_
-    calc
-      ‖S g‖ ≤ C * ‖ιC (S g)‖ := hbd (S g)
-      _ = C * ‖g‖ := by rw [hS_inv g]
-  have hSadj_norm : ‖S†‖ ≤ C := by
-    simpa only [LinearIsometryEquiv.norm_map] using hS_norm
-  have hSadj_kx : ∀ x : X, (S†) (kx₁ x) = kx₂ x := fun x => by
-    refine ext_inner_left ℝ fun g => ?_
-    rw [ContinuousLinearMap.adjoint_inner_right, hrep₁ x (S g), ← hι (S g), hS_inv g, hrep₂ x g]
-  have hpsd := kernel_psd_of_map (S†) kx₁ kx₂ C hC hSadj_norm hSadj_kx
-  intro s c
-  have hcongr :
-      (∑ x ∈ s, ∑ y ∈ s, c x * c y * (C ^ 2 * eval₁ (kx₁ x) y - eval₂ (kx₂ x) y)) =
-        ∑ x ∈ s, ∑ y ∈ s,
-          c x * c y * (C ^ 2 * inner ℝ (kx₁ x) (kx₁ y) - inner ℝ (kx₂ x) (kx₂ y)) := by
-    refine Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun y _ => ?_
-    rw [hrep₁ y (kx₁ x), hrep₂ y (kx₂ x)]
-  rw [hcongr]
-  exact hpsd s c
-
-private lemma closed_subspace_proj_iff {X H₁ H₂ : Type*}
-    [NormedAddCommGroup H₁] [InnerProductSpace ℝ H₁] [CompleteSpace H₁]
-    [NormedAddCommGroup H₂] [InnerProductSpace ℝ H₂] [CompleteSpace H₂]
-    (eval₁ : H₁ →ₗ[ℝ] (X → ℝ)) (hinj₁ : Function.Injective eval₁)
-    (kx₁ : X → H₁) (hrep₁ : ∀ (x : X) (f : H₁), inner ℝ f (kx₁ x) = eval₁ f x)
-    (eval₂ : H₂ →ₗ[ℝ] (X → ℝ)) (hinj₂ : Function.Injective eval₂)
-    (kx₂ : X → H₂) (hrep₂ : ∀ (x : X) (g : H₂), inner ℝ g (kx₂ x) = eval₂ g x)
-    (ιC : H₁ →L[ℝ] H₂) (hι : ∀ f : H₁, eval₂ (ιC f) = eval₁ f)
-    (hclosed : IsClosed (Set.range ιC))
-    (P : H₂ →L[ℝ] H₂)
-    (hP1 : ∀ g : H₂, P g ∈ Set.range ιC)
-    (hP2 : ∀ (g : H₂) (f : H₁), inner ℝ (g - P g) (ιC f) = 0)
+lemma kernel_criterion (a : X → E) (b : X → F)
+    (ha : ∀ z : E, (∀ x, inner ℝ z (a x) = 0) → z = 0)
     (C : ℝ) (hC : 0 ≤ C) :
-    (∀ f : H₁, ‖f‖ ≤ C * ‖ιC f‖) ↔
-      OMA.S_mo_439942.IsKernelPSD
-        (fun x y => C ^ 2 * eval₁ (kx₁ x) y - inner ℝ (P (kx₂ x)) (P (kx₂ y))) := by
-  let R : Submodule ℝ H₂ := LinearMap.range ιC.toLinearMap
-  have hR_set : (R : Set H₂) = Set.range ιC := rfl
-  have : CompleteSpace R := (hR_set ▸ hclosed).completeSpace_coe
-  let evalR : R →ₗ[ℝ] (X → ℝ) := eval₂.comp R.subtype
-  have hinjR : Function.Injective evalR := fun r₁ r₂ h12 =>
-    Subtype.ext (hinj₂ h12)
-  let kxR : X → R := fun x => ⟨P (kx₂ x), hP1 (kx₂ x)⟩
-  have hrepR : ∀ (x : X) (r : R), inner ℝ r (kxR x) = evalR r x := fun x r => by
-    obtain ⟨f, hf⟩ := r.2
-    have horth : inner ℝ (kx₂ x - P (kx₂ x)) r.1 = 0 := by
-      rw [← hf]
-      exact hP2 (kx₂ x) f
-    change inner ℝ r.1 (P (kx₂ x)) = eval₂ r.1 x
-    rw [real_inner_comm, inner_sub_right, hrep₂ x r.1] at horth
-    linarith
-  have hsubR : ∀ f : H₁, ∃ r : R, evalR r = eval₁ f := fun f =>
-    ⟨⟨ιC f, f, rfl⟩, hι f⟩
-  let ιR : H₁ →L[ℝ] R := ιC.codRestrict R fun f => ⟨f, rfl⟩
-  have hιR : ∀ f : H₁, evalR (ιR f) = eval₁ f := fun f => hι f
-  have hrangeR : Set.range eval₁ = Set.range evalR := by
-    apply Set.Subset.antisymm
-    · rintro _ ⟨f, rfl⟩
-      exact ⟨⟨ιC f, f, rfl⟩, hι f⟩
-    · rintro _ ⟨⟨y, f, rfl⟩, rfl⟩
-      exact ⟨f, (hι f).symm⟩
-  have hkP : ∀ x y : X, evalR (kxR x) y = inner ℝ (P (kx₂ x)) (P (kx₂ y)) := fun x y => by
-    rw [← hrepR y (kxR x)]
-    rfl
-  have hpsd_congr :
-      OMA.S_mo_439942.IsKernelPSD
-        (fun x y => C ^ 2 * eval₁ (kx₁ x) y - evalR (kxR x) y) ↔
-      OMA.S_mo_439942.IsKernelPSD
-        (fun x y => C ^ 2 * eval₁ (kx₁ x) y - inner ℝ (P (kx₂ x)) (P (kx₂ y))) := by
-    simp only [OMA.S_mo_439942.IsKernelPSD, hkP]
-  have hbd_congr :
-      (∀ f : H₁, ‖f‖ ≤ C * ‖ιR f‖) ↔ (∀ f : H₁, ‖f‖ ≤ C * ‖ιC f‖) := by
-    refine forall_congr' fun f => ?_
-    rfl
-  rw [← hbd_congr, ← hpsd_congr]
+    IsKernelPSD (fun x y => C ^ 2 * inner ℝ (a x) (a y) - inner ℝ (b x) (b y)) ↔
+      ∃ T : F →L[ℝ] E, (∀ (z : F) x, inner ℝ (T z) (a x) = inner ℝ z (b x)) ∧
+        ∀ z, ‖T z‖ ≤ C * ‖z‖ := by
+  rw [psd_iff_sums a b C hC]
   constructor
-  · intro hbd
-    exact kernel_psd_of_range_eq eval₁ hinj₁ kx₁ hrep₁ evalR hinjR kxR hrepR
-      ιR hιR hrangeR C hC hbd
-  · intro hpsd
-    exact (kernel_psd_sufficient eval₁ hinj₁ kx₁ hrep₁ evalR kxR hrepR hsubR
-      ιR hιR C hC hpsd).2
+  · intro hs
+    classical
+    let A := Finsupp.linearCombination ℝ a
+    let B := Finsupp.linearCombination ℝ b
+    have hb (c : X →₀ ℝ) : ‖B c‖ ≤ C * ‖A c‖ := by
+      simpa [A, B, Finsupp.linearCombination_apply, Finsupp.sum] using hs c.support c
+    -- The norm bound makes the linear map on finite combinations well defined.
+    have hk : A.ker ≤ B.ker := by
+      intro c hc
+      rw [LinearMap.mem_ker] at hc ⊢
+      simpa [hc] using hb c
+    let W : A.range →ₗ[ℝ] F := (A.ker.liftQ B hk).comp A.quotKerEquivRange.symm.toLinearMap
+    have hw (c : X →₀ ℝ) : W (A.rangeRestrict c) = B c := by
+      change (A.ker.liftQ B hk) (A.quotKerEquivRange.symm ⟨A c, _⟩) = B c
+      rw [LinearMap.quotKerEquivRange_symm_apply_image]
+      exact Submodule.liftQ_apply _ _ _
+    have hw_bound (z : A.range) : ‖W z‖ ≤ C * ‖z‖ := by
+      obtain ⟨c, hc⟩ := z.property
+      have hzc : z = A.rangeRestrict c := Subtype.ext hc.symm
+      rw [hzc, hw]
+      exact hb c
+    let S := W.mkContinuous C hw_bound
+    let V := S.extend A.range.subtypeL
+    have hd : DenseRange A.range.subtypeL := (dense_sections a ha).of_comp
+      (g := A.rangeRestrict) (f := A.range.subtypeL)
+    have hi : Isometry A.range.subtypeL := Isometry.of_dist_eq fun _ _ => rfl
+    have hv : ‖V‖ ≤ C := by
+      have hex := S.opNorm_extend_le (N := 1) hd (fun z => by simp [Submodule.coe_norm])
+      exact (by simpa [V] using hex : ‖V‖ ≤ ‖S‖).trans (S.opNorm_le_bound hC hw_bound)
+    have hVa (x : X) : V (a x) = b x := by
+      have q := S.extend_eq hd hi.isUniformInducing (A.rangeRestrict (Finsupp.single x 1))
+      change V (A (Finsupp.single x 1)) = W (A.rangeRestrict (Finsupp.single x 1)) at q
+      rw [hw] at q
+      simpa [A, B, Finsupp.linearCombination_single] using q
+    -- Taking the adjoint turns section matching into equality of evaluations.
+    refine ⟨V.adjoint, fun z x => ?_, fun z => ?_⟩
+    · rw [V.adjoint_inner_left, hVa]
+    · exact (V.adjoint.le_opNorm z).trans
+        (mul_le_mul_of_nonneg_right (by rwa [ContinuousLinearMap.adjoint.norm_map]) (norm_nonneg _))
+  · rintro ⟨T, hT, hbound⟩ s c
+    have hk (x : X) : T.adjoint (a x) = b x := by
+      have hz (z : F) : inner ℝ z (T.adjoint (a x)) = inner ℝ z (b x) := by
+        rw [T.adjoint_inner_right, hT]
+      have hzero : inner ℝ (T.adjoint (a x) - b x) (T.adjoint (a x) - b x) = 0 := by
+        rw [inner_sub_right, hz, sub_self]
+      exact sub_eq_zero.mp (inner_self_eq_zero.mp hzero)
+    rw [← show T.adjoint (∑ x ∈ s, c x • a x) = ∑ x ∈ s, c x • b x by
+      simp only [map_sum, map_smul, hk]]
+    exact (T.adjoint.le_opNorm _).trans
+      (mul_le_mul_of_nonneg_right
+        (by rw [ContinuousLinearMap.adjoint.norm_map]; exact T.opNorm_le_bound hC hbound)
+        (norm_nonneg _))
 
-end OMA.P_mo_439942
 
+lemma inclusion (ev₁ : E →ₗ[ℝ] (X → ℝ)) (ev₂ : F →ₗ[ℝ] (X → ℝ))
+    (hinj : Function.Injective ev₂) (a : X → E) (b : X → F)
+    (ha : ∀ x z, inner ℝ z (a x) = ev₁ z x) (hb : ∀ x z, inner ℝ z (b x) = ev₂ z x)
+    (h : ∀ z : E, ∃ w : F, ev₂ w = ev₁ z) :
+    ∃ T : E →L[ℝ] F, ∀ z, ev₂ (T z) = ev₁ z := by
+  classical
+  choose t ht using h
+  let L : E →ₗ[ℝ] F :=
+    ⟨⟨t, fun z w => hinj (by simp only [map_add, ht])⟩,
+      fun r z => hinj (by simp only [map_smul, RingHom.id_apply, ht])⟩
+  refine ⟨⟨L, L.continuous_of_seq_closed_graph fun s z w hs hLs => hinj (funext fun j => ?_)⟩, ht⟩
+  have hc₁ : Continuous fun x : E => ev₁ x j := by
+    simp only [← ha]
+    exact continuous_id.inner continuous_const
+  have hc₂ : Continuous fun x : F => ev₂ x j := by
+    simp only [← hb]
+    exact continuous_id.inner continuous_const
+  have h₂ := (hc₂.tendsto w).comp hLs
+  change Filter.Tendsto (fun n => ev₂ (t (s n)) j) _ _ at h₂
+  simp only [ht] at h₂
+  exact (tendsto_nhds_unique h₂ ((hc₁.tendsto z).comp hs)).trans (congrFun (ht z) j).symm
+
+lemma inverse_equiv (T : E →L[ℝ] F) (hi : Function.Injective T) (hs : Function.Surjective T) :
+    ∃ V : F →L[ℝ] E, (∀ x, V (T x) = x) ∧ ∀ y, T (V y) = y := by
+  let e := ContinuousLinearEquiv.ofBijective T (LinearMap.ker_eq_bot.mpr hi)
+    (LinearMap.range_eq_top.mpr hs)
+  exact ⟨e.symm.toContinuousLinearMap, e.symm_apply_apply, e.apply_symm_apply⟩
+
+lemma closed_range_iff (T : E →L[ℝ] F) (hi : Function.Injective T) :
+    (∃ C : ℝ, 0 < C ∧ ∀ x, ‖x‖ ≤ C * ‖T x‖) ↔ IsClosed (Set.range T) := by
+  constructor
+  · rintro ⟨C, hC, hb⟩
+    have hanti : AntilipschitzWith ⟨C, hC.le⟩ T := by
+      apply AntilipschitzWith.of_le_mul_dist
+      intro x y
+      change dist x y ≤ C * dist (T x) (T y)
+      simpa only [dist_eq_norm, map_sub] using hb (x - y)
+    exact hanti.isClosed_range T.uniformContinuous
+  · intro hc
+    let U := T.rangeRestrict
+    have : CompleteSpace ((T : E →ₗ[ℝ] F).range) := hc.completeSpace_coe
+    obtain ⟨V, hV, _⟩ := inverse_equiv U (fun x y hxy => hi (congrArg Subtype.val hxy))
+      (by rintro ⟨y, x, hx⟩; exact ⟨x, Subtype.ext hx⟩)
+    refine ⟨‖V‖ + 1, by positivity, fun x => ?_⟩
+    have h := V.le_opNorm (U x)
+    rw [hV] at h
+    exact h.trans (mul_le_mul_of_nonneg_right (by linarith) (norm_nonneg _))
+
+lemma reverse_criterion (T : E →L[ℝ] F) (hi : Function.Injective T)
+    (hs : Function.Surjective T) (a : X → E) (b : X → F)
+    (ha : ∀ z : E, (∀ x, inner ℝ z (a x) = 0) → z = 0)
+    (hT : ∀ z x, inner ℝ (T z) (b x) = inner ℝ z (a x))
+    (C : ℝ) (hC : 0 ≤ C) :
+    (∀ z, ‖z‖ ≤ C * ‖T z‖) ↔
+      IsKernelPSD (fun x y => C ^ 2 * inner ℝ (a x) (a y) - inner ℝ (b x) (b y)) := by
+  rw [kernel_criterion a b ha C hC]
+  constructor
+  · intro hb
+    obtain ⟨V, _, hV⟩ := inverse_equiv T hi hs
+    refine ⟨V, ?_, ?_⟩
+    · intro w x
+      rw [← hT, hV]
+    · intro w
+      simpa only [hV] using hb (V w)
+  · rintro ⟨V, hV, hb⟩ z
+    have hz : V (T z) = z := by
+      apply sub_eq_zero.mp
+      apply ha
+      intro x
+      rw [inner_sub_left, hV, hT, sub_self]
+    simpa only [hz] using hb (T z)
+
+end RKHS439942
+
+open RKHS439942
 theorem OMA.solution : type_of% @OMA.S_mo_439942.main := by
-  intro X H₁ H₂ _ _ _ _ _ _ eval₁ hinj₁ kx₁ hrep₁ eval₂ hinj₂ kx₂ hrep₂ hsub
+  intro X E F _ _ _ _ _ _ ev₁ hi₁ a ha ev₂ hi₂ b hb h
   dsimp only
-  obtain ⟨ιC, hι⟩ := OMA.P_mo_439942.incl_exists eval₁ kx₁ hrep₁ eval₂ hinj₂ kx₂ hrep₂ hsub
-  refine ⟨ιC, hι, ?_, ?_, ?_, ?_, ?_⟩
-  · have hadj : ∀ x : X, (ιC†) (kx₂ x) = kx₁ x := fun x => by
-      refine ext_inner_left ℝ fun f => ?_
-      rw [ContinuousLinearMap.adjoint_inner_right, hrep₂ x (ιC f), hι f, hrep₁ x f]
-    have hnorm_adj : ‖ιC†‖ ≤ ‖ιC‖ := by
-      simp only [LinearIsometryEquiv.norm_map, le_refl]
-    have hpsd := OMA.P_mo_439942.kernel_psd_of_map (ιC†) kx₂ kx₁ ‖ιC‖ (norm_nonneg _)
-      hnorm_adj hadj
-    intro s c
-    have hcongr :
-        (∑ x ∈ s, ∑ y ∈ s, c x * c y * (‖ιC‖ ^ 2 * eval₂ (kx₂ x) y - eval₁ (kx₁ x) y)) =
-          ∑ x ∈ s, ∑ y ∈ s,
-            c x * c y * (‖ιC‖ ^ 2 * inner ℝ (kx₂ x) (kx₂ y) - inner ℝ (kx₁ x) (kx₁ y)) := by
-      refine Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun y _ => ?_
-      rw [hrep₂ y (kx₂ x), hrep₁ y (kx₁ x)]
-    rw [hcongr]
-    exact hpsd s c
-  · exact OMA.P_mo_439942.closed_range_iff_bound eval₁ hinj₁ eval₂ ιC hι
+  obtain ⟨T, hT⟩ := inclusion ev₁ ev₂ hi₂ a b ha hb h
+  have hi : Function.Injective T := fun x y hxy => hi₁ (by rw [← hT, hxy, hT])
+  have hTa z x : inner ℝ (T z) (b x) = inner ℝ z (a x) := by
+    rw [hb, hT, ha]
+  have sep₁ := separating ev₁ hi₁ a ha
+  have sep₂ := separating ev₂ hi₂ b hb
+  simp only [← ha, ← hb]
+  refine ⟨T, hT, ?_, closed_range_iff T hi, ?_, ?_, ?_⟩
+  · exact (kernel_criterion b a sep₂ ‖T‖ (norm_nonneg _)).mpr ⟨T, hTa, T.le_opNorm⟩
   · intro C hC hpsd
-    exact OMA.P_mo_439942.kernel_psd_sufficient eval₁ hinj₁ kx₁ hrep₁ eval₂ kx₂ hrep₂
-      hsub ιC hι C hC hpsd
-  · intro hrange C hC
-    refine ⟨fun hbd => OMA.P_mo_439942.kernel_psd_of_range_eq eval₁ hinj₁ kx₁ hrep₁
-        eval₂ hinj₂ kx₂ hrep₂ ιC hι hrange C hC hbd,
-      fun hpsd => (OMA.P_mo_439942.kernel_psd_sufficient eval₁ hinj₁ kx₁ hrep₁ eval₂ kx₂ hrep₂
-        hsub ιC hι C hC hpsd).2⟩
-  · intro hclosed
-    constructor
-    · let R : Submodule ℝ H₂ := LinearMap.range ιC.toLinearMap
-      have hR_set : (R : Set H₂) = Set.range ιC := rfl
-      have : CompleteSpace R := (hR_set ▸ hclosed).completeSpace_coe
-      refine ⟨R.starProjection, fun g => R.starProjection_apply_mem g, fun g f => ?_⟩
-      exact Submodule.starProjection_inner_eq_zero g (ιC f) ⟨f, rfl⟩
-    · intro P hP1 hP2 C hC
-      exact OMA.P_mo_439942.closed_subspace_proj_iff eval₁ hinj₁ kx₁ hrep₁ eval₂ hinj₂
-        kx₂ hrep₂ ιC hι hclosed P hP1 hP2 C hC
+    obtain ⟨V, hV, hbound⟩ := (kernel_criterion a b sep₁ C hC).mp hpsd
+    have hev (w : F) : ev₁ (V w) = ev₂ w :=
+      funext fun x => by rw [← ha, ← hb, hV]
+    refine ⟨Set.Subset.antisymm ?_ ?_, fun z => ?_⟩
+    · rintro _ ⟨w, rfl⟩
+      exact ⟨V w, hev w⟩
+    · rintro _ ⟨z, rfl⟩
+      exact ⟨T z, hT z⟩
+    · have hz : V (T z) = z := hi₁ ((hev (T z)).trans (hT z))
+      simpa only [hz] using hbound (T z)
+  · intro heq C hC
+    have hs : Function.Surjective T := by
+      intro w
+      obtain ⟨z, hz⟩ : ev₂ w ∈ Set.range ev₁ := heq.symm ▸ Set.mem_range_self w
+      exact ⟨z, hi₂ ((hT z).trans hz)⟩
+    exact reverse_criterion T hi hs a b sep₁ hTa C hC
+  · intro hc
+    let M := (T : E →ₗ[ℝ] F).range
+    have : CompleteSpace M := hc.completeSpace_coe
+    refine ⟨⟨M.starProjection, fun w => (M.orthogonalProjectionOnto w).property, ?_⟩, ?_⟩
+    · intro w z
+      exact (Submodule.mem_orthogonal' M _).mp (M.sub_starProjection_mem_orthogonal w)
+        _ ⟨z, rfl⟩
+    · intro P hP horth C hC
+      let U := T.rangeRestrict
+      -- Orthogonality makes the projected sections reproduce evaluations on the range.
+      let bP (x : X) : M := ⟨P (b x), hP (b x)⟩
+      have hU : Function.Injective U := fun x y hxy => hi (congrArg Subtype.val hxy)
+      have hUs : Function.Surjective U := by
+        rintro ⟨w, z, hz⟩
+        exact ⟨z, Subtype.ext hz⟩
+      have hrep z x : inner ℝ (U z) (bP x) = inner ℝ z (a x) := by
+        change inner ℝ (T z) (P (b x)) = _
+        have hh := horth (b x) z
+        rw [inner_sub_left, sub_eq_zero] at hh
+        rw [real_inner_comm (P (b x)) (T z), ← hh, real_inner_comm (T z) (b x), hTa]
+      exact reverse_criterion U hU hUs a bP sep₁ hrep C hC

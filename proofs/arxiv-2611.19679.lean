@@ -1,63 +1,46 @@
 import OMAStatements.S_arxiv_2611_19679
 import Mathlib
 
-namespace OMA.P_arxiv_2611_19679
-open OMA.S_arxiv_2611_19679
+open Set OMA.S_arxiv_2611_19679
 
-lemma sInf_insert_eq_of_least {A : Set ℝ} {T c : ℝ} (hc : c ∈ A) (hcT : c < T)
-    (hlb : ∀ a ∈ A, c ≤ a) : sInf (insert T A) = c := by
-  apply IsLeast.csInf_eq
-  refine ⟨Set.mem_insert_of_mem _ hc, ?_⟩
-  rintro a (rfl | ha)
-  · exact hcT.le
-  · exact hlb a ha
-
-lemma ttc_eq_of_firstContact (Z : Prediction) (T s : ℝ) (x : State) (c : ℝ)
-    (h : firstContact Z T s x c) : ttc Z T s x = c - s := by
-  obtain ⟨⟨hcmem, hclb⟩, hcT, hc2⟩ := h
-  have h : sInf (insert T {r | r ∈ Set.Icc s T ∧ (Z s x r).1 = 0 ∧ (Z s x r).2 < 0}) = c := by
-    refine sInf_insert_eq_of_least ?_ hcT ?_
-    · exact ⟨hcmem.1, hcmem.2, hc2⟩
-    rintro a ⟨ha1, ha2, _⟩
-    exact hclb ⟨ha1, ha2⟩
+private lemma time_eq {Z : Prediction} {T s c : ℝ} {x : State} (h : firstContact Z T s x c) : ttc Z T s x = c - s := by
+  rcases h with ⟨⟨hm, hl⟩, ht, hn⟩
   unfold ttc
-  rw [h]
+  congr 1
+  apply IsLeast.csInf_eq
+  constructor
+  · exact Or.inr ⟨hm.1, hm.2, hn⟩
+  · intro r hr
+    rcases hr with he | hr
+    · simpa [he] using ht.le
+    · exact hl ⟨hr.1, hr.2.1⟩
 
-theorem solution_main : type_of% @OMA.S_arxiv_2611_19679.main := by
-  intro Z T hinit hcoc hcont s x hdom k hk0 hk
-  obtain ⟨hs0, hsT, hx1, c, hc⟩ := hdom
-  have httc := ttc_eq_of_firstContact Z T s x c hc
-  rw [httc] at hk
-  obtain ⟨⟨hcmem, hclb⟩, hcT, hc2⟩ := hc
-  have hsc' : s ≤ c := hcmem.1.1
-  have hsc : s + k < c := by linarith
-  have hsIcc : s ∈ Set.Icc (0:ℝ) (T + 1) := ⟨hs0, by linarith⟩
-  have hs'Icc : s + k ∈ Set.Icc (0:ℝ) (T + 1) := ⟨by linarith, by linarith⟩
-  have heq : ∀ r ∈ Set.Icc (0:ℝ) (T + 1), Z (s + k) (Z s x (s + k)) r = Z s x r :=
-    fun r hr => hcoc s hsIcc x (s + k) hs'Icc r hr
-  have hpos : 0 < (Z s x (s + k)).1 := by
-    by_contra hne
-    rw [not_lt] at hne
-    have hcont' : ContinuousOn (fun r => (Z s x r).1) (Set.Icc s (s + k)) :=
-      (hcont s hsIcc x).mono (Set.Icc_subset_Icc hs0 hs'Icc.2)
-    have hmem : (0:ℝ) ∈ Set.Icc ((Z s x (s + k)).1) ((Z s x s).1) :=
-      ⟨hne, by rw [hinit s hsIcc x]; exact hx1.le⟩
-    obtain ⟨r, hr, hr0⟩ := intermediate_value_Icc' (by linarith) hcont' hmem
-    have hrr : r ≤ s + k := hr.2
-    have := hclb ⟨⟨hr.1, by linarith⟩, hr0⟩
-    linarith
-  have hfc : firstContact Z T (s + k) (Z s x (s + k)) c := by
-    refine ⟨⟨⟨⟨hsc.le, hcT.le⟩, ?_⟩, ?_⟩, hcT, ?_⟩
-    · rw [heq c ⟨by linarith, by linarith⟩]; exact hcmem.2
-    · rintro r ⟨⟨hr1, hr2⟩, hr0⟩
-      rw [heq r ⟨by linarith, by linarith⟩] at hr0
-      exact hclb ⟨⟨by linarith, hr2⟩, hr0⟩
-    · rw [heq c ⟨by linarith, by linarith⟩]; exact hc2
-  refine ⟨⟨by linarith, by linarith, hpos, c, hfc⟩, ?_⟩
-  rw [ttc_eq_of_firstContact Z T (s + k) _ c hfc, httc]
-  ring
-
-end OMA.P_arxiv_2611_19679
-
-theorem OMA.solution : type_of% @OMA.S_arxiv_2611_19679.main :=
-  OMA.P_arxiv_2611_19679.solution_main
+theorem OMA.solution : type_of% @OMA.S_arxiv_2611_19679.main := by
+  intro Z T hi hf hC s x hd k hk hkt
+  obtain ⟨hs, hst, hx, c, hc⟩ := hd
+  have et := time_eq hc
+  rw [et] at hkt
+  obtain ⟨⟨hm, hl⟩, ht, hn⟩ := hc
+  have ha : s + k < c := by linarith
+  have hsI : s ∈ Icc 0 (T+1) := ⟨hs, by linarith⟩
+  have hkI : s+k ∈ Icc 0 (T+1) := ⟨by linarith, by linarith⟩
+  have flow := hf s hsI x (s+k) hkI
+  have ec := flow c ⟨by linarith, by linarith⟩
+  have hc' : firstContact Z T (s+k) (Z s x (s+k)) c := by
+    refine ⟨⟨⟨⟨ha.le, ht.le⟩, ?_⟩, ?_⟩, ht, ?_⟩
+    · rw [ec]; exact hm.2
+    · intro r hr
+      have h1 := hr.1.1
+      have h2 := hr.1.2
+      have hz := hr.2
+      rw [flow r ⟨by linarith, by linarith⟩] at hz
+      exact hl ⟨⟨by linarith, h2⟩, hz⟩
+    · rwa [ec]
+  refine ⟨⟨by linarith, by linarith, ?_, c, hc'⟩, ?_⟩
+  · by_contra! hb
+    have hcI := (hC s hsI x).mono (Icc_subset_Icc hs hkI.2)
+    have hstart : 0 ≤ (Z s x s).1 := by rw [hi s hsI x]; exact hx.le
+    obtain ⟨r, hr, hz⟩ := intermediate_value_Icc' (show s ≤ s+k by linarith) hcI (show 0 ∈ Icc (Z s x (s+k)).1 (Z s x s).1 from ⟨hb, hstart⟩)
+    have hcr := hl (a := r) ⟨⟨hr.1, by linarith [hr.2]⟩, hz⟩
+    linarith [hr.2]
+  · rw [time_eq hc', et]; ring

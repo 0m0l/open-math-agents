@@ -1,8 +1,9 @@
 import OMAStatements.S_mo_73858
 import Mathlib
+open Real
 open OMA.S_mo_73858
 
-private noncomputable def gauss : Family := fun t n => (Real.exp (-(Real.pi * (n : ℝ)^2) * t) : ℂ)
+private noncomputable def gauss : Family := fun t n => (exp (-(π * (n : ℝ)^2) * t) : ℂ)
 
 private theorem gaussTheta : Theta 1 gauss := by
   intro t ht n
@@ -14,26 +15,26 @@ private theorem gaussTheta : Theta 1 gauss := by
 
 private theorem gaussHoriz : Horizontal 1 gauss := by
   intro t ht n
-  have h := (Real.hasDerivAt_exp (-(Real.pi * (n : ℝ)^2) * t)).comp t
-    ((hasDerivAt_id t).const_mul (-(Real.pi * (n : ℝ)^2)))
+  have h := (hasDerivAt_exp (-(π * (n : ℝ)^2) * t)).comp t
+    ((hasDerivAt_id t).const_mul (-(π * (n : ℝ)^2)))
   have hc := Complex.ofRealCLM.hasFDerivAt.comp_hasDerivAt t h
   simpa only [gauss, Nat.cast_one, div_one, Function.comp_def, Complex.ofRealCLM_apply, Complex.ofReal_mul, mul_one, mul_comm] using hc
 
-private theorem summ (t : ℝ) (ht : 0 < t) : Summable (fun n : ℤ => Real.exp (- (2 * Real.pi * t) * (n : ℝ)^2)) := by
+private theorem summ (t : ℝ) (ht : 0 < t) : Summable (fun n : ℤ => exp (- (2 * π * t) * (n : ℝ)^2)) := by
   rw [summable_int_iff_summable_nat_and_neg]
-  have hg : Summable (fun n : ℕ => Real.exp ((n : ℝ) * (-(2 * Real.pi * t)))) :=
-    Real.summable_exp_nat_mul_iff.mpr (by have := Real.pi_pos; nlinarith)
-  have hh : Summable (fun n : ℕ => Real.exp (-(2 * Real.pi * t) * (n : ℝ)^2)) := by
-    refine hg.of_nonneg_of_le (fun _ => (Real.exp_pos _).le) (fun n => Real.exp_le_exp.mpr ?_)
+  have hg : Summable (fun n : ℕ => exp ((n : ℝ) * (-(2 * π * t)))) :=
+    summable_exp_nat_mul_iff.mpr (by have := pi_pos; nlinarith)
+  have hh : Summable (fun n : ℕ => exp (-(2 * π * t) * (n : ℝ)^2)) := by
+    refine hg.of_nonneg_of_le (fun _ => (exp_pos _).le) (fun n => exp_le_exp.mpr ?_)
     have hn : (n : ℝ) ≤ (n : ℝ)^2 := by exact_mod_cast (Nat.le_pow (a := n) (b := 2) (by decide))
-    nlinarith [mul_nonneg (show 0 ≤ 2 * Real.pi * t by positivity) (sub_nonneg.mpr hn)]
+    nlinarith [mul_nonneg (show 0 ≤ 2 * π * t by positivity) (sub_nonneg.mpr hn)]
   constructor <;> simpa using hh
 
-private theorem value (t : ℝ) : multiply gauss gauss t 0 = (↑(∑' n : ℤ, Real.exp (-(2 * Real.pi * t) * (n : ℝ)^2)) : ℂ) := by
+private theorem value (t : ℝ) : multiply gauss gauss t 0 = (↑(∑' n : ℤ, exp (-(2 * π * t) * (n : ℝ)^2)) : ℂ) := by
   rw [Complex.ofReal_tsum]
   apply tsum_congr
   intro n
-  simp only [gauss, zero_sub, Int.cast_neg, neg_sq, ← Complex.ofReal_mul, ← Real.exp_add]
+  simp only [gauss, zero_sub, Int.cast_neg, neg_sq, ← Complex.ofReal_mul, ← exp_add]
   congr 2
   ring
 
@@ -52,9 +53,9 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_73858.main) := by
   have her := congrArg Complex.re he
   rw [value, value, Complex.ofReal_re, Complex.ofReal_re] at her
   have hlt := Summable.tsum_lt_tsum (i := (1 : ℤ))
-    (show (fun n : ℤ => Real.exp (-(2 * Real.pi * 2) * (n : ℝ)^2)) ≤
-          (fun n : ℤ => Real.exp (-(2 * Real.pi * 1) * (n : ℝ)^2)) from
-      fun n => Real.exp_le_exp.mpr (by nlinarith [mul_nonneg Real.pi_pos.le (sq_nonneg (n : ℝ))]))
-    (Real.exp_lt_exp.mpr (by push_cast; nlinarith [Real.pi_pos]))
+    (show (fun n : ℤ => exp (-(2 * π * 2) * (n : ℝ)^2)) ≤
+          (fun n : ℤ => exp (-(2 * π * 1) * (n : ℝ)^2)) from
+      fun n => exp_le_exp.mpr (by nlinarith [mul_nonneg pi_pos.le (sq_nonneg (n : ℝ))]))
+    (exp_lt_exp.mpr (by push_cast; nlinarith [pi_pos]))
     (summ 2 (by norm_num)) (summ 1 (by norm_num))
   exact hlt.ne her.symm

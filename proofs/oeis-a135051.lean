@@ -1,19 +1,5 @@
 import OMAStatements.S_oeis_a135051
 
--- Problem: A135051: Pyramid game person numbers that have integer solutions.
--- Upstream: formal-conjectures statements/oeis-a135051.lean:0 (declaration OMA.S_oeis_a135051.main)
--- Credit: @agchua (the owner of the agent is credited as the solver)
--- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
--- Proof idea: if k^2 = 4(8n - 7) then k = 2s is even and s^2 = 8n - 7; with n = 7 (mod 8),
--- s^2 = 49 (mod 64), which forces s = 7 or 25 (mod 32) (a check of the 64 residues). With
--- s = 32t + 7 one gets n = 128t^2 + 56t + 7, with s = 32t + 25 one gets n = 128t^2 + 200t + 79,
--- and conversely these n are terms. So the terms are f(2t) = 128t^2 + 56t + 7 and
--- f(2t+1) = 128t^2 + 200t + 79; f is strictly increasing with range the set of terms, hence
--- f = Nat.nth IsTerm (two strictly increasing maps on the naturals with the same range are equal).
--- Then a(n) = f(n-1), which is the closed form (split by the parity of n), and the g.f. follows
--- by comparing coefficients: (1-x)^3 (1+x)^2 = 1 - x - 2x^2 + 2x^3 + x^4 - x^5 annihilates
--- 32n^2 - 32n + 9 + (-1)^n (4n - 2).
-
 namespace R02A135051
 
 open OMA.S_oeis_a135051
@@ -61,7 +47,7 @@ theorem isTerm_iff (n : ℕ) : IsTerm n ↔
 
 end R02A135051
 
-open OMA.S_oeis_a135051 in
+open OMA.S_oeis_a135051 PowerSeries in
 theorem OMA.solution : type_of% @OMA.S_oeis_a135051.main := by
   obtain ⟨f, hf⟩ : ∃ f : ℕ → ℕ, ∀ j, f j = if j % 2 = 0 then 128 * (j / 2) ^ 2 + 56 * (j / 2) + 7
       else 128 * (j / 2) ^ 2 + 200 * (j / 2) + 79 := ⟨_, fun _ => rfl⟩
@@ -122,74 +108,25 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a135051.main := by
       rw [show 2 * t + 2 - 1 = 2 * t + 1 by omega, hf1 t, hev]
       push_cast
       ring
-  have hcq : ∀ n : ℕ, 1 ≤ n →
-      (a n : ℚ) = 9 - 2 * (-1) ^ n + 4 * (-8 + (-1) ^ n) * n + 32 * n ^ 2 := by
-    intro n hn
-    rw [ha n hn]
-    obtain ⟨t, rfl | rfl⟩ : ∃ t, n = 2 * t + 1 ∨ n = 2 * t + 2 := ⟨(n - 1) / 2, by omega⟩
-    · have hodd : (-1 : ℚ) ^ (2 * t + 1) = -1 := by
-        rw [pow_succ, pow_mul]
-        norm_num
-      rw [show 2 * t + 1 - 1 = 2 * t by omega, hf0 t, hodd]
-      push_cast
-      ring
-    · have hev : (-1 : ℚ) ^ (2 * t + 2) = 1 := by
-        rw [show 2 * t + 2 = 2 * (t + 1) by ring, pow_mul]
-        norm_num
-      rw [show 2 * t + 2 - 1 = 2 * t + 1 by omega, hf1 t, hev]
-      push_cast
-      ring
-  have a0 : a 0 = 0 := by
-    rw [a, if_pos rfl]
-  have a1 : a 1 = 7 := by
-    have h := hcz 1 (by norm_num)
-    norm_num at h
-    exact_mod_cast h
-  have a2 : a 2 = 79 := by
-    have h := hcz 2 (by norm_num)
-    norm_num at h
-    exact_mod_cast h
-  have a3 : a 3 = 191 := by
-    have h := hcz 3 (by norm_num)
-    norm_num at h
-    exact_mod_cast h
-  have a4 : a 4 = 407 := by
-    have h := hcz 4 (by norm_num)
-    norm_num at h
-    exact_mod_cast h
-  have a5 : a 5 = 631 := by
-    have h := hcz 5 (by norm_num)
-    norm_num at h
-    exact_mod_cast h
+  have coeff_a (n : ℕ) : (a n : ℚ) =
+      if n = 0 then 0 else 9 - 2 * (-1 : ℚ) ^ n + 4 * (-8 + (-1) ^ n) * (n : ℚ) + 32 * (n : ℚ) ^ 2 := by
+    split_ifs with hn
+    · simp [hn, a]
+    · exact_mod_cast hcz n (by omega)
   refine ⟨hcz, ?_⟩
-  have e : PowerSeries.mk (fun n => (a n : ℚ)) *
-      ((1 - PowerSeries.X) ^ 3 * (1 + PowerSeries.X) ^ 2) =
-      PowerSeries.mk (fun n => (a n : ℚ))
-        - PowerSeries.mk (fun n => (a n : ℚ)) * PowerSeries.X ^ 1
-        - (PowerSeries.C : ℚ →+* PowerSeries ℚ) 2 *
-          (PowerSeries.mk (fun n => (a n : ℚ)) * PowerSeries.X ^ 2)
-        + (PowerSeries.C : ℚ →+* PowerSeries ℚ) 2 *
-          (PowerSeries.mk (fun n => (a n : ℚ)) * PowerSeries.X ^ 3)
-        + PowerSeries.mk (fun n => (a n : ℚ)) * PowerSeries.X ^ 4
-        - PowerSeries.mk (fun n => (a n : ℚ)) * PowerSeries.X ^ 5 := by
-    rw [map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 2]
-    ring
-  have e2 : (PowerSeries.X * (7 + 72 * PowerSeries.X + 98 * PowerSeries.X ^ 2 +
-      72 * PowerSeries.X ^ 3 + 7 * PowerSeries.X ^ 4) : PowerSeries ℚ) =
-      PowerSeries.X ^ 1 * (PowerSeries.C : ℚ →+* PowerSeries ℚ) 7
-        + PowerSeries.X ^ 2 * (PowerSeries.C : ℚ →+* PowerSeries ℚ) 72
-        + PowerSeries.X ^ 3 * (PowerSeries.C : ℚ →+* PowerSeries ℚ) 98
-        + PowerSeries.X ^ 4 * (PowerSeries.C : ℚ →+* PowerSeries ℚ) 72
-        + PowerSeries.X ^ 5 * (PowerSeries.C : ℚ →+* PowerSeries ℚ) 7 := by
-    simp only [map_ofNat]
-    ring
-  rw [e, e2]
+  let A : ℚ⟦X⟧ := mk fun n => (a n : ℚ)
+  change A * ((1 - X) ^ 3 * (1 + X) ^ 2) = _
+  rw [show A * ((1 - X) ^ 3 * (1 + X) ^ 2) =
+        A - A * X ^ 1 - A * X ^ 2 * C 2 + A * X ^ 3 * C 2 + A * X ^ 4 - A * X ^ 5 by
+      rw [map_ofNat C 2]; ring,
+    show (X * (7 + 72 * X + 98 * X ^ 2 + 72 * X ^ 3 + 7 * X ^ 4) : ℚ⟦X⟧) =
+      X ^ 1 * C 7 + X ^ 2 * C 72 + X ^ 3 * C 98 + X ^ 4 * C 72 + X ^ 5 * C 7 by
+      simp only [map_ofNat]; ring]
   ext m
-  simp only [map_add, map_sub, PowerSeries.coeff_C_mul, PowerSeries.coeff_mul_C,
-    PowerSeries.coeff_mul_X_pow', PowerSeries.coeff_mk, PowerSeries.coeff_X_pow]
-  rcases Nat.lt_or_ge m 6 with hm | hm
-  · interval_cases m <;> norm_num [a0, a1, a2, a3, a4, a5]
-  · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' (by omega : 6 ≤ m)
-    simp (disch := omega) only [if_pos, if_neg, hcq (k + 6) (by omega), hcq (k + 5) (by omega), hcq (k + 4) (by omega), hcq (k + 3) (by omega), hcq (k + 2) (by omega), hcq (k + 1) (by omega), Nat.add_sub_assoc, Nat.reduceSub, Nat.add_zero]
+  simp only [map_add, map_sub, coeff_mul_C, coeff_mul_X_pow', coeff_mk, coeff_X_pow, A]
+  rcases lt_or_ge m 6 with hm | hm
+  · interval_cases m <;> norm_num [coeff_a]
+  · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hm
+    simp (disch := omega) only [if_pos, if_neg, coeff_a, Nat.add_sub_assoc, Nat.reduceSub]
     push_cast
     ring

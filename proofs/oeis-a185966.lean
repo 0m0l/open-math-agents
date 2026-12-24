@@ -1,6 +1,8 @@
 import OMAStatements.S_oeis_a185966
 import Mathlib
 
+-- Credit: @SSmurf (merged proof: differentiate the algebraic relation twice, clear the denominator, read off coefficients).
+
 open PowerSeries in
 set_option maxHeartbeats 4000000 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a185966.main := by
@@ -77,23 +79,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a185966.main := by
     rw [← hXG, coeff_succ_X_mul]
   simp only [map_add, coeff_C_mul, coeff_X_pow_mul', θc, coeff_X_pow] at key
   rw [show j + 5 = (j + 4) + 1 from rfl, coeff_succ_X_mul] at key
-  simp only [map_add, coeff_C_mul, θc] at key
-  have e2 : j + 4 + 1 - 2 = j + 3 := by omega
-  have e3 : j + 4 + 1 - 3 = j + 2 := by omega
-  have e4 : j + 4 + 1 - 4 = j + 1 := by omega
-  have c2 : 2 ≤ j + 4 + 1 := by omega
-  have c3 : 3 ≤ j + 4 + 1 := by omega
-  have c4 : 4 ≤ j + 4 + 1 := by omega
-  have d4 : ¬ (j + 4 + 1 = 4) := by omega
-  have d3 : ¬ (j + 4 + 1 = 3) := by omega
-  have d2 : ¬ (j + 4 + 1 = 2) := by omega
-  simp only [if_pos c2, if_pos c3, if_pos c4, if_neg d4, if_neg d3, if_neg d2, e2, e3, e4] at key
-  have f1 : j + 4 - 1 = j + 3 := by omega
-  have f2 : j + 4 - 2 = j + 2 := by omega
-  have f3 : j + 4 - 3 = j + 1 := by omega
-  have f4 : j + 4 - 4 = j := by omega
-  rw [f1, f2, f3, f4]
-  simp only [hg]
+  simp (disch := omega) only [map_add, coeff_C_mul, θc, if_pos, if_neg, Nat.reduceSubDiff, hg] at key ⊢
   simp only [Nat.add_assoc, Nat.reduceAdd] at key ⊢
   push_cast at key ⊢
   linear_combination key

@@ -76,14 +76,14 @@ lemma successor (C : Data n S) {p r : ℕ} (hp : p.Prime) (hp2 : p ≠ 2)
   rw [simple C hp hp2 h absent, pow_one, add_comm] at g
   exact oddCancel hr hr2 (hrp.trans g)
 
-lemma repeatLow (C : Data n S) {p r : ℕ} (hp : p.Prime) (hp2 : p ≠ 2)
-    (hr : r.Prime) (hr2 : r ≠ 2) (hrp : r ∣ p+1) (hl : r < 5057)
-    (bad : r ∉ Allowed) (h : p ∣ n) : p ∈ S := by
+lemma repeatLow (C : Data n S) {p r : ℕ} (h : p ∣ n) (hp : p.Prime := by norm_num) (hp2 : p ≠ 2 := by decide)
+    (hr : r.Prime := by norm_num) (hr2 : r ≠ 2 := by decide) (hrp : r ∣ p+1 := by decide) (hl : r < 5057 := by decide)
+    (bad : r ∉ Allowed := by decide) : p ∈ S := by
   by_contra absent
   exact bad (C.low _ hr (successor C hp hp2 hr hr2 hrp h absent) hl)
 
-lemma repeatThree (C : Data n S) {p : ℕ} (hp : p.Prime) (hp2 : p ≠ 2)
-    (hp5 : p ≠ 5) (h3 : 3 ∣ 1+p) (h : p ∣ n) : p ∈ S := by
+lemma repeatThree (C : Data n S) {p : ℕ} (h : p ∣ n) (hp : p.Prime := by norm_num) (hp2 : p ≠ 2 := by decide)
+    (hp5 : p ≠ 5 := by decide) (h3 : 3 ∣ 1+p := by decide) : p ∈ S := by
   by_contra absent
   have e5 := simple C (p:=5) (by decide) (by decide) C.five (fun h => by have := C.floor 5 h; omega)
   have sub : ({p,5} : Finset ℕ) ⊆ n.primeFactors := by
@@ -99,12 +99,12 @@ lemma repeatThree (C : Data n S) {p : ℕ} (hp : p.Prime) (hp2 : p ≠ 2)
   have := C.floor 3 ((C.mem 3).mpr ⟨by decide,by decide,hnine⟩)
   omega
 
-lemma phase (C : Data n S) {p x d : ℕ} (hx : x ∈ n.primeFactors)
-    (hp : p.Prime) (hne : p ≠ 2) (hc : p ∣ x^d+1)
-    (ht : n.factorization x % (2*d) = d) : p ∣ n := by
-  exact oddCancel hp hne ((liftDvd hc ht).trans (by simpa [add_comm] using component C hx))
+lemma phase (C : Data n S) {p x d k : ℕ} (hx : x ∈ n.primeFactors)
+    (ht : n.factorization x % (2*d) = d) (hp : p.Prime := by norm_num) (hne : p ≠ 2 := by decide)
+    (hk : d < 2^k := by decide) (hc : (residue x p k d + 1)%p = 0 := by decide) : p ∣ n := by
+  exact oddCancel hp hne ((liftDvd (cert hk hc) ht).trans (by simpa [add_comm] using component C hx))
 
-lemma anchorMem (C : Data n S) {x : ℕ} (hx : x ∈ Anchors) : x ∈ n.primeFactors := by
+lemma anchorMem (C : Data n S) {x : ℕ} (hx : x ∈ Anchors := by decide) : x ∈ n.primeFactors := by
   obtain ⟨hp,_,hd⟩ := (C.mem _).mp (C.inc hx)
   exact Nat.mem_primeFactors.mpr ⟨hp,(dvd_pow_self x (by decide : 2 ≠ 0)).trans hd,C.perfect.2.ne'⟩
 
@@ -123,8 +123,7 @@ lemma cut (C : Data n S) {T : Finset ℕ} {b q : ℕ}
 
 
 lemma binary {n : ℕ} {d : ℕ} (hmod : padicValNat 2 n % 32 = 16)
-    (h5 : 5 ∣ padicValNat 2 n) (hc : Nat.Coprime 80 d)
-    (hd : d ∣ padicValNat 2 n) :
+    (h5 : 5 ∣ padicValNat 2 n) (hd : d ∣ padicValNat 2 n) (hc : Nat.Coprime 80 d := by decide) :
     n.factorization 2 % (2*(80*d)) = 80*d := by
   rw [Nat.factorization_def n Nat.prime_two]
   generalize padicValNat 2 n = a at *
@@ -165,234 +164,25 @@ lemma twoMem (C : Data n S) (hm : padicValNat 2 n % 32 = 16) : 2 ∈ n.primeFact
   have hd : 0 < n.factorization 2 := by rw [Nat.factorization_def n Nat.prime_two]; omega
   exact Nat.mem_primeFactors.mpr ⟨Nat.prime_two,Nat.dvd_of_factorization_pos hd.ne',C.perfect.2.ne'⟩
 
-lemma force5441 (C : Data n S) (hm : padicValNat 2 n % 32 = 16)
-    (h5 : 5 ∣ padicValNat 2 n) (hd : 17 ∣ padicValNat 2 n) : 5441 ∈ S := by
-  apply repeatThree C (by norm_num) (by decide) (by decide) (by decide)
-  exact phase C (twoMem C hm) (by norm_num) (by decide)
-    (cert (x:=2) (m:=5441) (d:=1360) (k:=11) (by decide) (by decide))
-    (binary hm h5 (by decide) hd)
-
-lemma force12161 (C : Data n S) (hm : padicValNat 2 n % 32 = 16)
-    (h5 : 5 ∣ padicValNat 2 n) (hd : 19 ∣ padicValNat 2 n) : 12161 ∈ S := by
-  apply repeatThree C (by norm_num) (by decide) (by decide) (by decide)
-  exact phase C (twoMem C hm) (by norm_num) (by decide)
-    (cert (x:=2) (m:=12161) (d:=1520) (k:=11) (by decide) (by decide))
-    (binary hm h5 (by decide) hd)
-
-lemma force5953 (C : Data n S) (hm : padicValNat 2 n % 32 = 16)
-    (h5 : 5 ∣ padicValNat 2 n) (hd : 31 ∣ padicValNat 2 n) : 5953 ∈ S := by
-  apply repeatLow C (r:=13) (by norm_num) (by decide) (by norm_num) (by decide) (by decide) (by decide) (by decide)
-  exact phase C (twoMem C hm) (by norm_num) (by decide)
-    (cert (x:=2) (m:=5953) (d:=2480) (k:=12) (by decide) (by decide))
-    (binary hm h5 (by decide) hd)
-
-lemma force7873 (C : Data n S) (hm : padicValNat 2 n % 32 = 16)
-    (h5 : 5 ∣ padicValNat 2 n) (hd : 41 ∣ padicValNat 2 n) : 7873 ∈ S := by
-  apply repeatLow C (r:=127) (by norm_num) (by decide) (by norm_num) (by decide) (by decide) (by decide) (by decide)
-  exact phase C (twoMem C hm) (by norm_num) (by decide)
-    (cert (x:=2) (m:=7873) (d:=3280) (k:=12) (by decide) (by decide))
-    (binary hm h5 (by decide) hd)
-
-lemma force15937 (C : Data n S) (hm : padicValNat 2 n % 32 = 16)
-    (h5 : 5 ∣ padicValNat 2 n) (hd : 83 ∣ padicValNat 2 n) : 15937 ∈ S := by
-  apply repeatLow C (r:=13) (by norm_num) (by decide) (by norm_num) (by decide) (by decide) (by decide) (by decide)
-  exact phase C (twoMem C hm) (by norm_num) (by decide)
-    (cert (x:=2) (m:=15937) (d:=6640) (k:=13) (by decide) (by decide))
-    (binary hm h5 (by decide) hd)
-
-lemma force6977 (C : Data n S) (hm : padicValNat 2 n % 32 = 16)
-    (h5 : 5 ∣ padicValNat 2 n) (hd : 109 ∣ padicValNat 2 n) : 6977 ∈ S := by
-  apply repeatThree C (by norm_num) (by decide) (by decide) (by decide)
-  exact phase C (twoMem C hm) (by norm_num) (by decide)
-    (cert (x:=2) (m:=6977) (d:=8720) (k:=14) (by decide) (by decide))
-    (binary hm h5 (by decide) hd)
-
-lemma force36161 (C : Data n S) (hm : padicValNat 2 n % 32 = 16)
-    (h5 : 5 ∣ padicValNat 2 n) (hd : 113 ∣ padicValNat 2 n) : 36161 ∈ S := by
-  apply repeatThree C (by norm_num) (by decide) (by decide) (by decide)
-  exact phase C (twoMem C hm) (by norm_num) (by decide)
-    (cert (x:=2) (m:=36161) (d:=9040) (k:=14) (by decide) (by decide))
-    (binary hm h5 (by decide) hd)
-
-lemma force14657 (C : Data n S) (hm : padicValNat 2 n % 32 = 16)
-    (h5 : 5 ∣ padicValNat 2 n) (hd : 229 ∣ padicValNat 2 n) : 14657 ∈ S := by
-  apply repeatThree C (by norm_num) (by decide) (by decide) (by decide)
-  exact phase C (twoMem C hm) (by norm_num) (by decide)
-    (cert (x:=2) (m:=14657) (d:=18320) (k:=15) (by decide) (by decide))
-    (binary hm h5 (by decide) hd)
-
-lemma force44417 (C : Data n S) (hm : padicValNat 2 n % 32 = 16)
-    (h5 : 5 ∣ padicValNat 2 n) (hd : 347 ∣ padicValNat 2 n) : 44417 ∈ S := by
-  apply repeatThree C (by norm_num) (by decide) (by decide) (by decide)
-  exact phase C (twoMem C hm) (by norm_num) (by decide)
-    (cert (x:=2) (m:=44417) (d:=27760) (k:=15) (by decide) (by decide))
-    (binary hm h5 (by decide) hd)
-
-lemma force28097 (C : Data n S) (hm : padicValNat 2 n % 32 = 16)
-    (h5 : 5 ∣ padicValNat 2 n) (hd : 439 ∣ padicValNat 2 n) : 28097 ∈ S := by
-  apply repeatThree C (by norm_num) (by decide) (by decide) (by decide)
-  exact phase C (twoMem C hm) (by norm_num) (by decide)
-    (cert (x:=2) (m:=28097) (d:=35120) (k:=16) (by decide) (by decide))
-    (binary hm h5 (by decide) hd)
-
-lemma force29633 (C : Data n S) (hm : padicValNat 2 n % 32 = 16)
-    (h5 : 5 ∣ padicValNat 2 n) (hd : 463 ∣ padicValNat 2 n) : 29633 ∈ S := by
-  apply repeatThree C (by norm_num) (by decide) (by decide) (by decide)
-  exact phase C (twoMem C hm) (by norm_num) (by decide)
-    (cert (x:=2) (m:=29633) (d:=37040) (k:=16) (by decide) (by decide))
-    (binary hm h5 (by decide) hd)
-
-lemma force36929 (C : Data n S) (hm : padicValNat 2 n % 32 = 16)
-    (h5 : 5 ∣ padicValNat 2 n) (hd : 577 ∣ padicValNat 2 n) : 36929 ∈ S := by
-  apply repeatThree C (by norm_num) (by decide) (by decide) (by decide)
-  exact phase C (twoMem C hm) (by norm_num) (by decide)
-    (cert (x:=2) (m:=36929) (d:=46160) (k:=16) (by decide) (by decide))
-    (binary hm h5 (by decide) hd)
-
-lemma force42689 (C : Data n S) (hm : padicValNat 2 n % 32 = 16)
-    (h5 : 5 ∣ padicValNat 2 n) (hd : 667 ∣ padicValNat 2 n) : 42689 ∈ S := by
-  apply repeatThree C (by norm_num) (by decide) (by decide) (by decide)
-  exact phase C (twoMem C hm) (by norm_num) (by decide)
-    (cert (x:=2) (m:=42689) (d:=53360) (k:=16) (by decide) (by decide))
-    (binary hm h5 (by decide) hd)
-
-lemma force48449 (C : Data n S) (hm : padicValNat 2 n % 32 = 16)
-    (h5 : 5 ∣ padicValNat 2 n) (hd : 757 ∣ padicValNat 2 n) : 48449 ∈ S := by
-  apply repeatThree C (by norm_num) (by decide) (by decide) (by decide)
-  exact phase C (twoMem C hm) (by norm_num) (by decide)
-    (cert (x:=2) (m:=48449) (d:=60560) (k:=16) (by decide) (by decide))
-    (binary hm h5 (by decide) hd)
-
-lemma force581377 (C : Data n S) (hm : padicValNat 2 n % 32 = 16)
-    (h5 : 5 ∣ padicValNat 2 n) (hd : 757 ∣ padicValNat 2 n) : 581377 ∈ S := by
-  apply repeatLow C (r:=131) (by norm_num) (by decide) (by norm_num) (by decide) (by decide) (by decide) (by decide)
-  exact phase C (twoMem C hm) (by norm_num) (by decide)
-    (cert (x:=2) (m:=581377) (d:=60560) (k:=16) (by decide) (by decide))
-    (binary hm h5 (by decide) hd)
-
 lemma force47681 (C : Data n S) (hm : padicValNat 2 n % 32 = 16)
-    (h5 : 5 ∣ padicValNat 2 n) (hd : 149 ∣ padicValNat 2 n) : 47681 ∈ S := by
-  apply repeatThree C (by norm_num) (by decide) (by decide) (by decide)
-  exact phase C (twoMem C hm) (by norm_num) (by decide)
-    (cert (x:=2) (m:=47681) (d:=11920) (k:=14) (by decide) (by decide))
-    (binary hm h5 (by decide) hd)
+    (h5 : 5 ∣ padicValNat 2 n) (hd : 149 ∣ padicValNat 2 n) : 47681 ∈ S :=
+  repeatThree C (p:=47681) (phase C (twoMem C hm) (binary hm h5 hd) (k:=14))
 
-lemma force619841 (C : Data n S) (hm : padicValNat 2 n % 32 = 16)
-    (h5 : 5 ∣ padicValNat 2 n) (hd : 1937 ∣ padicValNat 2 n) : 619841 ∈ S := by
-  apply repeatThree C (by norm_num) (by decide) (by decide) (by decide)
-  exact phase C (twoMem C hm) (by norm_num) (by decide)
-    (cert (x:=2) (m:=619841) (d:=154960) (k:=18) (by decide) (by decide))
-    (binary hm h5 (by decide) hd)
+lemma sm (C : Data n S) {q : ℕ} (h : q ∈ S) (lt : q < 44787 := by decide) : False :=
+  Nat.not_le_of_lt lt (baseFloor C h)
 
-lemma force448193 (C : Data n S) (hm : padicValNat 2 n % 32 = 16)
-    (h5 : 5 ∣ padicValNat 2 n) (hd : 7003 ∣ padicValNat 2 n) : 448193 ∈ S := by
-  apply repeatThree C (by norm_num) (by decide) (by decide) (by decide)
-  exact phase C (twoMem C hm) (by norm_num) (by decide)
-    (cert (x:=2) (m:=448193) (d:=560240) (k:=20) (by decide) (by decide))
-    (binary hm h5 (by decide) hd)
-
-lemma force505409 (C : Data n S) (hm : padicValNat 2 n % 32 = 16)
-    (h5 : 5 ∣ padicValNat 2 n) (hd : 7897 ∣ padicValNat 2 n) : 505409 ∈ S := by
-  apply repeatThree C (by norm_num) (by decide) (by decide) (by decide)
-  exact phase C (twoMem C hm) (by norm_num) (by decide)
-    (cert (x:=2) (m:=505409) (d:=631760) (k:=20) (by decide) (by decide))
-    (binary hm h5 (by decide) hd)
-
-lemma force677057 (C : Data n S) (hm : padicValNat 2 n % 32 = 16)
-    (h5 : 5 ∣ padicValNat 2 n) (hd : 10579 ∣ padicValNat 2 n) : 677057 ∈ S := by
-  apply repeatThree C (by norm_num) (by decide) (by decide) (by decide)
-  exact phase C (twoMem C hm) (by norm_num) (by decide)
-    (cert (x:=2) (m:=677057) (d:=846320) (k:=20) (by decide) (by decide))
-    (binary hm h5 (by decide) hd)
-
-lemma force17921 (C : Data n S) (ht : n.factorization 414721 % 2560 = 1280) : 17921 ∈ S := by
-  apply repeatThree C (by norm_num) (by decide) (by decide) (by decide)
-  exact phase C (anchorMem C (x:=414721) (by decide)) (by norm_num) (by decide)
-    (cert (x:=414721) (m:=17921) (d:=1280) (k:=11) (by decide) (by decide))
-    ht
-
-lemma force40961 (C : Data n S) (ht : n.factorization 414721 % 4096 = 2048) : 40961 ∈ S := by
-  apply repeatThree C (by norm_num) (by decide) (by decide) (by decide)
-  exact phase C (anchorMem C (x:=414721) (by decide)) (by norm_num) (by decide)
-    (cert (x:=414721) (m:=40961) (d:=2048) (k:=12) (by decide) (by decide))
-    ht
-
-lemma force18433 (C : Data n S) (ht : n.factorization 414721 % 6144 = 3072) : 18433 ∈ S := by
-  apply repeatLow C (r:=13) (by norm_num) (by decide) (by norm_num) (by decide) (by decide) (by decide) (by decide)
-  exact phase C (anchorMem C (x:=414721) (by decide)) (by norm_num) (by decide)
-    (cert (x:=414721) (m:=18433) (d:=3072) (k:=12) (by decide) (by decide))
-    ht
-
-lemma force26113 (C : Data n S) (ht : n.factorization 414721 % 8704 = 4352) : 26113 ∈ S := by
-  apply repeatLow C (r:=11) (by norm_num) (by decide) (by norm_num) (by decide) (by decide) (by decide) (by decide)
-  exact phase C (anchorMem C (x:=414721) (by decide)) (by norm_num) (by decide)
-    (cert (x:=414721) (m:=26113) (d:=4352) (k:=13) (by decide) (by decide))
-    ht
-
-lemma force32257 (C : Data n S) (ht : n.factorization 414721 % 10752 = 5376) : 32257 ∈ S := by
-  apply repeatLow C (r:=127) (by norm_num) (by decide) (by norm_num) (by decide) (by decide) (by decide) (by decide)
-  exact phase C (anchorMem C (x:=414721) (by decide)) (by norm_num) (by decide)
-    (cert (x:=414721) (m:=32257) (d:=5376) (k:=13) (by decide) (by decide))
-    ht
-
-lemma force11777 (C : Data n S) (ht : n.factorization 414721 % 11776 = 5888) : 11777 ∈ S := by
-  apply repeatThree C (by norm_num) (by decide) (by decide) (by decide)
-  exact phase C (anchorMem C (x:=414721) (by decide)) (by norm_num) (by decide)
-    (cert (x:=414721) (m:=11777) (d:=5888) (k:=13) (by decide) (by decide))
-    ht
-
-lemma force37889 (C : Data n S) (ht : n.factorization 414721 % 18944 = 9472) : 37889 ∈ S := by
-  apply repeatThree C (by norm_num) (by decide) (by decide) (by decide)
-  exact phase C (anchorMem C (x:=414721) (by decide)) (by norm_num) (by decide)
-    (cert (x:=414721) (m:=37889) (d:=9472) (k:=14) (by decide) (by decide))
-    ht
-
-lemma force25601 (C : Data n S) (ht : n.factorization 414721 % 25600 = 12800) : 25601 ∈ S := by
-  apply repeatThree C (by norm_num) (by decide) (by decide) (by decide)
-  exact phase C (anchorMem C (x:=414721) (by decide)) (by norm_num) (by decide)
-    (cert (x:=414721) (m:=25601) (d:=12800) (k:=14) (by decide) (by decide))
-    ht
-
-lemma force39937 (C : Data n S) (ht : n.factorization 414721 % 39936 = 19968) : 39937 ∈ S := by
-  apply repeatLow C (r:=1051) (by norm_num) (by decide) (by norm_num) (by decide) (by decide) (by decide) (by decide)
-  exact phase C (anchorMem C (x:=414721) (by decide)) (by norm_num) (by decide)
-    (cert (x:=414721) (m:=39937) (d:=19968) (k:=15) (by decide) (by decide))
-    ht
-
-lemma force13537 (C : Data n S) (ht : n.factorization 44479210368001 % 4 = 2) : 13537 ∈ S := by
-  apply repeatLow C (r:=967) (by norm_num) (by decide) (by norm_num) (by decide) (by decide) (by decide) (by decide)
-  exact phase C (anchorMem C (x:=44479210368001) (by decide)) (by norm_num) (by decide)
-    (cert (x:=44479210368001) (m:=13537) (d:=2) (k:=2) (by decide) (by decide))
-    ht
-
-lemma force6529 (C : Data n S) (ht : n.factorization 44479210368001 % 128 = 64) : 6529 ∈ S := by
-  apply repeatLow C (r:=653) (by norm_num) (by decide) (by norm_num) (by decide) (by decide) (by decide) (by decide)
-  exact phase C (anchorMem C (x:=44479210368001) (by decide)) (by norm_num) (by decide)
-    (cert (x:=44479210368001) (m:=6529) (d:=64) (k:=7) (by decide) (by decide))
-    ht
-
-lemma force619009 (C : Data n S) (ht : n.factorization 44479210368001 % 64 = 32) : 619009 ∈ S := by
-  apply repeatLow C (r:=37) (by norm_num) (by decide) (by norm_num) (by decide) (by decide) (by decide) (by decide)
-  exact phase C (anchorMem C (x:=44479210368001) (by decide)) (by norm_num) (by decide)
-    (cert (x:=44479210368001) (m:=619009) (d:=32) (k:=6) (by decide) (by decide))
-    ht
-
-lemma force163841 (C : Data n S) (ht : n.factorization 414721 % 8192 = 4096) : 163841 ∈ S := by
-  apply repeatThree C (by norm_num) (by decide) (by decide) (by decide)
-  exact phase C (anchorMem C (x:=414721) (by decide)) (by norm_num) (by decide)
-    (cert (x:=414721) (m:=163841) (d:=4096) (k:=13) (by decide) (by decide))
-    ht
+lemma lg (C : Data n S) (extra : 47681 ∈ S) {q : ℕ} (h : q ∈ S) (lt : q < 737915 := by decide)
+    (fresh : q ∉ Extended := by decide) : False :=
+  Nat.not_le_of_lt lt (extraFloor C extra h fresh)
 
 lemma forbidFour (C : Data n S) (extra : 47681 ∈ S)
     (ht : n.factorization 44479210368001 % 8 = 4) : False := by
   have absent (p : ℕ) (lt : p < 737915) (fresh : p ∉ Extended) : p ∉ S :=
     fun h => (Nat.not_le_of_lt lt) (extraFloor C extra h fresh)
-  have hd : 584281 ∣ n := phase C (anchorMem C (x:=44479210368001) (by decide))
-    (by norm_num) (by decide) (cert (k:=3) (d:=4) (by decide) (by decide)) ht
+  have hd : 584281 ∣ n := phase C (anchorMem C) (d:=4) ht (k:=3)
   have hs := successor C (p:=584281) (r:=292141) (by norm_num) (by decide)
     (by norm_num) (by decide) (by decide) hd (absent _ (by decide) (by decide))
-  exact absent _ (by decide) (by decide) (repeatLow C (p:=292141) (r:=43) (by norm_num)
-    (by decide) (by norm_num) (by decide) (by decide) (by decide) (by decide) hs)
+  exact absent _ (by decide) (by decide) (repeatLow C (r:=43) hs)
 
 lemma doubleDvd {d t : ℕ} (hd : d ∣ t) (hne : t % (2*d) ≠ d) : (2*d) ∣ t := by
   obtain ⟨k,rfl⟩ := hd
@@ -413,67 +203,62 @@ theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H1_R1_H1_R1_H2_
   dsimp only
   intro hn hS inc cap low fixed _ hm h5 hf8 hf16 hf128 floor evenF
   have C : Data n S := ⟨hn,hS,inc,cap,low,fixed 5 (by decide),floor⟩
-  have small {q : ℕ} (lt : q < 44787) (h : q ∈ S) : False :=
-    Nat.not_le_of_lt lt (baseFloor C h)
   have extra := force47681 C hm h5
-  have large {q : ℕ} (lt : q < 737915) (fresh : q ∉ Extended)
-      (h149 : 149 ∣ padicValNat 2 n) (h : q ∈ S) : False :=
-    Nat.not_le_of_lt lt (extraFloor C (extra h149) h fresh)
   refine ⟨fun _ => baseFloor C, ?_, ?_, ?_, ?_, ?_⟩
   · intro d member hd
     simp only [Finset.mem_insert,Finset.mem_singleton] at member
     rcases member with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    · exact small (by decide) (force5441 C hm h5 hd)
-    · exact small (by decide) (force12161 C hm h5 hd)
-    · exact small (by decide) (force5953 C hm h5 hd)
-    · exact small (by decide) (force7873 C hm h5 hd)
-    · exact small (by decide) (force15937 C hm h5 hd)
-    · exact small (by decide) (force6977 C hm h5 hd)
-    · exact small (by decide) (force36161 C hm h5 hd)
-    · exact small (by decide) (force14657 C hm h5 hd)
-    · exact small (by decide) (force44417 C hm h5 hd)
-    · exact small (by decide) (force28097 C hm h5 hd)
-    · exact small (by decide) (force29633 C hm h5 hd)
-    · exact small (by decide) (force36929 C hm h5 hd)
-    · exact small (by decide) (force42689 C hm h5 hd)
-    · have first := force48449 C hm h5 hd
-      have second := force581377 C hm h5 hd
+    · exact sm C (repeatThree C (p:=5441) (phase C (twoMem C hm) (binary hm h5 hd) (k:=11)))
+    · exact sm C (repeatThree C (p:=12161) (phase C (twoMem C hm) (binary hm h5 hd) (k:=11)))
+    · exact sm C (repeatLow C (r:=13) (p:=5953) (phase C (twoMem C hm) (binary hm h5 hd) (k:=12)))
+    · exact sm C (repeatLow C (r:=127) (p:=7873) (phase C (twoMem C hm) (binary hm h5 hd) (k:=12)))
+    · exact sm C (repeatLow C (r:=13) (p:=15937) (phase C (twoMem C hm) (binary hm h5 hd) (k:=13)))
+    · exact sm C (repeatThree C (p:=6977) (phase C (twoMem C hm) (binary hm h5 hd) (k:=14)))
+    · exact sm C (repeatThree C (p:=36161) (phase C (twoMem C hm) (binary hm h5 hd) (k:=14)))
+    · exact sm C (repeatThree C (p:=14657) (phase C (twoMem C hm) (binary hm h5 hd) (k:=15)))
+    · exact sm C (repeatThree C (p:=44417) (phase C (twoMem C hm) (binary hm h5 hd) (k:=15)))
+    · exact sm C (repeatThree C (p:=28097) (phase C (twoMem C hm) (binary hm h5 hd) (k:=16)))
+    · exact sm C (repeatThree C (p:=29633) (phase C (twoMem C hm) (binary hm h5 hd) (k:=16)))
+    · exact sm C (repeatThree C (p:=36929) (phase C (twoMem C hm) (binary hm h5 hd) (k:=16)))
+    · exact sm C (repeatThree C (p:=42689) (phase C (twoMem C hm) (binary hm h5 hd) (k:=16)))
+    · have first := repeatThree C (p:=48449) (phase C (twoMem C hm) (binary hm h5 hd) (k:=16))
+      have second := repeatLow C (r:=131) (p:=581377) (phase C (twoMem C hm) (binary hm h5 hd) (k:=16))
       have sub : insert 48449 Anchors ⊆ S := Finset.insert_subset_iff.mpr ⟨first,inc⟩
       have impossible := cut (b:=581377) C sub second (by decide)
         (by norm_num [weight,Anchors,Finset.prod_insert])
       exact (Nat.lt_irrefl _) impossible
-    · exact large (q:=619841) (by decide) (by decide) ((by decide : 149 ∣ 1937).trans hd) (force619841 C hm h5 hd)
-    · exact large (q:=448193) (by decide) (by decide) ((by decide : 149 ∣ 7003).trans hd) (force448193 C hm h5 hd)
-    · exact large (q:=505409) (by decide) (by decide) ((by decide : 149 ∣ 7897).trans hd) (force505409 C hm h5 hd)
-    · exact large (q:=677057) (by decide) (by decide) ((by decide : 149 ∣ 10579).trans hd) (force677057 C hm h5 hd)
+    · exact lg C (extra ((by decide : 149 ∣ 1937).trans hd)) (repeatThree C (p:=619841) (phase C (twoMem C hm) (binary hm h5 hd) (k:=18)))
+    · exact lg C (extra ((by decide : 149 ∣ 7003).trans hd)) (repeatThree C (p:=448193) (phase C (twoMem C hm) (binary hm h5 hd) (k:=20)))
+    · exact lg C (extra ((by decide : 149 ∣ 7897).trans hd)) (repeatThree C (p:=505409) (phase C (twoMem C hm) (binary hm h5 hd) (k:=20)))
+    · exact lg C (extra ((by decide : 149 ∣ 10579).trans hd)) (repeatThree C (p:=677057) (phase C (twoMem C hm) (binary hm h5 hd) (k:=20)))
   · intro d member ht
     simp only [Finset.mem_insert,Finset.mem_singleton] at member
     rcases member with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    · exact small (by decide) (force17921 C ht)
-    · exact small (by decide) (force40961 C ht)
-    · exact small (by decide) (force18433 C ht)
-    · exact small (by decide) (force26113 C ht)
-    · exact small (by decide) (force32257 C ht)
-    · exact small (by decide) (force11777 C ht)
-    · exact small (by decide) (force37889 C ht)
-    · exact small (by decide) (force25601 C ht)
-    · exact small (by decide) (force39937 C ht)
+    · exact sm C (repeatThree C (p:=17921) (phase C (anchorMem C) (d:=1280) ht (k:=11)))
+    · exact sm C (repeatThree C (p:=40961) (phase C (anchorMem C) (d:=2048) ht (k:=12)))
+    · exact sm C (repeatLow C (r:=13) (p:=18433) (phase C (anchorMem C) (d:=3072) ht (k:=12)))
+    · exact sm C (repeatLow C (r:=11) (p:=26113) (phase C (anchorMem C) (d:=4352) ht (k:=13)))
+    · exact sm C (repeatLow C (r:=127) (p:=32257) (phase C (anchorMem C) (d:=5376) ht (k:=13)))
+    · exact sm C (repeatThree C (p:=11777) (phase C (anchorMem C) (d:=5888) ht (k:=13)))
+    · exact sm C (repeatThree C (p:=37889) (phase C (anchorMem C) (d:=9472) ht (k:=14)))
+    · exact sm C (repeatThree C (p:=25601) (phase C (anchorMem C) (d:=12800) ht (k:=14)))
+    · exact sm C (repeatLow C (r:=1051) (p:=39937) (phase C (anchorMem C) (d:=19968) ht (k:=15)))
   · have h2 : n.factorization 44479210368001 % 4 ≠ 2 := fun ht =>
-      small (by decide) (force13537 C ht)
+      sm C (repeatLow C (r:=967) (p:=13537) (phase C (anchorMem C) (d:=2) ht (k:=2)))
     obtain ⟨k,hk⟩ := evenF
     omega
-  · exact fun ht => small (by decide) (force6529 C ht)
+  · exact fun ht => sm C (repeatLow C (r:=653) (p:=6529) (phase C (anchorMem C) (d:=64) ht (k:=7)))
   · intro hd
     have hX := extra hd
     refine ⟨hX, fun _ h fresh => extraFloor C hX h fresh, ?_, ?_⟩
     · have h2 : n.factorization 44479210368001 % 4 ≠ 2 := fun ht =>
-        small (by decide) (force13537 C ht)
+        sm C (repeatLow C (r:=967) (p:=13537) (phase C (anchorMem C) (d:=2) ht (k:=2)))
       have h4 := forbidFour C hX
       have h32 : n.factorization 44479210368001 % 64 ≠ 32 := fun ht =>
-        large (q:=619009) (by decide) (by decide) hd (force619009 C ht)
+        lg C (extra hd) (repeatLow C (r:=37) (p:=619009) (phase C (anchorMem C) (d:=32) ht (k:=6)))
       have h64 : n.factorization 44479210368001 % 128 ≠ 64 := fun ht =>
-        small (by decide) (force6529 C ht)
+        sm C (repeatLow C (r:=653) (p:=6529) (phase C (anchorMem C) (d:=64) ht (k:=7)))
       have two : 2 ∣ n.factorization 44479210368001 := even_iff_two_dvd.mp evenF
       exact doubleDvd (doubleDvd (doubleDvd (doubleDvd (doubleDvd
         (doubleDvd (doubleDvd two h2) h4) hf8) hf16) h32) h64) hf128
-    · exact fun ht => large (q:=163841) (by decide) (by decide) hd (force163841 C ht)
+    · exact fun ht => lg C (extra hd) (repeatThree C (p:=163841) (phase C (anchorMem C) (d:=4096) ht (k:=13)))

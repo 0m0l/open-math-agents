@@ -7,49 +7,49 @@ open OMA.S_mo_32704
 
 variable {R : Type*} [CommRing R] {m : ℕ}
 
-private def minor (a : ℕ → R) (r c : Fin m → ℕ) : R :=
+private def q0 (a : ℕ → R) (r c : Fin m → ℕ) : R :=
   (Matrix.of fun i j => a (r i + c j)).det
 
-private def shift (v : Fin m → ℕ) (s : Finset (Fin m)) (i : Fin m) : ℕ :=
+private def q1 (v : Fin m → ℕ) (s : Finset (Fin m)) (i : Fin m) : ℕ :=
   v i + if i ∈ s then 1 else 0
 
-private def subsets (m t : ℕ) : Finset (Finset (Fin m)) :=
+private def q2 (m t : ℕ) : Finset (Finset (Fin m)) :=
   univ.filter fun s => s.card = t
 
 /-- In each term of the determinant expansion the permutation matches
 the shifted rows bijectively to a set of shifted columns. -/
-private theorem transfer_sum (a : ℕ → R) (r c : Fin m → ℕ) (t : ℕ) :
-    ∑ s ∈ subsets m t, minor a (shift r s) c =
-    ∑ s ∈ subsets m t, minor a r (shift c s) := by
+private theorem q3 (a : ℕ → R) (r c : Fin m → ℕ) (t : ℕ) :
+    ∑ s ∈ q2 m t, q0 a (q1 r s) c =
+    ∑ s ∈ q2 m t, q0 a r (q1 c s) := by
   classical
-  simp only [minor, Matrix.det_apply', Matrix.of_apply]
-  rw [sum_comm, sum_comm (s := subsets m t)]
+  simp only [q0, Matrix.det_apply', Matrix.of_apply]
+  rw [sum_comm, sum_comm (s := q2 m t)]
   apply sum_congr rfl
   intro σ _
   apply sum_equiv σ.symm.finsetCongr
   · intro s
-    simp [subsets, Equiv.finsetCongr_apply]
+    simp [q2, Equiv.finsetCongr_apply]
   · intro s _
     congr 1
     apply prod_congr rfl
     intro i _
-    simp only [shift, Equiv.finsetCongr_apply, mem_map_equiv, Equiv.symm_symm]
+    simp only [q1, Equiv.finsetCongr_apply, mem_map_equiv, Equiv.symm_symm]
     rw [Nat.add_right_comm, Nat.add_assoc]
 
-private def energy (v : Fin m → ℕ) : ℕ := ∑ i, (v i) ^ 2
+private def q4 (v : Fin m → ℕ) : ℕ := ∑ i, (v i) ^ 2
 
 /-- Among sets of its cardinality, shifting the indices above the gap
 uniquely maximizes the sum of squares. -/
-private theorem energy_lt (v : Fin m → ℕ) (g : ℕ) (s u : Finset (Fin m))
+private theorem q5 (v : Fin m → ℕ) (g : ℕ) (s u : Finset (Fin m))
     (hi : ∀ i ∈ s, g ≤ v i) (lo : ∀ i ∉ s, v i < g)
     (hc : u.card = s.card) (hne : u ≠ s) :
-    energy (shift v u) < energy (shift v s) := by
+    q4 (q1 v u) < q4 (q1 v s) := by
   let cost (t : Finset (Fin m)) (i : Fin m) := if i ∈ t then 2 * g else 0
   have total (t : Finset (Fin m)) : ∑ i, cost t i = t.card * (2*g) := by
     simp [cost]
   have one (i : Fin m) :
-      (shift v u i)^2 + cost s i ≤ (shift v s i)^2 + cost u i := by
-    by_cases hs : i ∈ s <;> by_cases hu : i ∈ u <;> simp [shift, cost, hs, hu]
+      (q1 v u i)^2 + cost s i ≤ (q1 v s i)^2 + cost u i := by
+    by_cases hs : i ∈ s <;> by_cases hu : i ∈ u <;> simp [q1, cost, hs, hu]
     · have := hi i hs
       nlinarith
     · have := lo i hs
@@ -58,22 +58,22 @@ private theorem energy_lt (v : Fin m → ℕ) (g : ℕ) (s u : Finset (Fin m))
     by_contra! h
     exact hne (Finset.ext h)
   obtain ⟨i, h⟩ := diff
-  have strict : (shift v u i)^2 + cost s i < (shift v s i)^2 + cost u i := by
-    by_cases hs : i ∈ s <;> by_cases hu : i ∈ u <;> simp_all [shift, cost]
+  have strict : (q1 v u i)^2 + cost s i < (q1 v s i)^2 + cost u i := by
+    by_cases hs : i ∈ s <;> by_cases hu : i ∈ u <;> simp_all [q1, cost]
     all_goals first | nlinarith [hi i hs] | nlinarith [lo i hs]
   have hsum := Finset.sum_lt_sum (s := univ) (fun j _ => one j)
     ⟨i, mem_univ _, strict⟩
-  simpa only [Finset.sum_add_distrib, total, hc, Nat.add_lt_add_iff_right, energy] using hsum
+  simpa only [Finset.sum_add_distrib, total, hc, Nat.add_lt_add_iff_right, q4] using hsum
 
-private def Common (a : ℕ → R) (m : ℕ) (d : R) (p q : ℕ) : Prop :=
-  ∀ r c : Fin m → ℕ, (∀ i, r i < p) → (∀ j, c j < q) → d ∣ minor a r c
+private def q6 (a : ℕ → R) (m : ℕ) (d : R) (p q : ℕ) : Prop :=
+  ∀ r c : Fin m → ℕ, (∀ i, r i < p) → (∀ j, c j < q) → d ∣ q0 a r c
 
-private theorem exchange {a : ℕ → R} {d : R} {p q : ℕ} (hm : m ≤ p)
-    (H : Common a m d p (q+1)) : Common a m d (p+1) q := by
+private theorem q7 {a : ℕ → R} {d : R} {p q : ℕ} (hm : m ≤ p)
+    (H : q6 a m d p (q+1)) : q6 a m d (p+1) q := by
   classical
   intro r c hr hc
-  suffices aux : ∀ E (v : Fin m → ℕ), energy v = E → (∀ i, v i < p+1) →
-      d ∣ minor a v c by
+  suffices aux : ∀ E (v : Fin m → ℕ), q4 v = E → (∀ i, v i < p+1) →
+      d ∣ q0 a v c by
     exact aux _ r rfl hr
   intro E
   induction E using Nat.strong_induction_on with
@@ -105,46 +105,46 @@ private theorem exchange {a : ℕ → R} {d : R} {p q : ℕ} (hm : m ≤ p)
         simp [b, hs]
         omega
       · exact lt_of_lt_of_le (lo i hs) hg
-    have restore : shift b s = v := by
+    have restore : q1 b s = v := by
       funext i
       by_cases hs : i ∈ s
       · have := (mems i).mp hs
-        simp [shift, b, hs]
+        simp [q1, b, hs]
         omega
-      · simp [shift, b, hs]
-    have hs : s ∈ subsets m s.card := by simp [subsets]
-    let f (u : Finset (Fin m)) := minor a (shift b u) c
-    have htotal : d ∣ ∑ u ∈ subsets m s.card, f u := by
+      · simp [q1, b, hs]
+    have hs : s ∈ q2 m s.card := by simp [q2]
+    let f (u : Finset (Fin m)) := q0 a (q1 b u) c
+    have htotal : d ∣ ∑ u ∈ q2 m s.card, f u := by
       dsimp only [f]
-      rw [transfer_sum]
+      rw [q3]
       apply Finset.dvd_sum
       intro u _
       apply H _ _ hb
       intro i
       have := hc i
-      unfold shift
+      unfold q1
       split <;> omega
-    have hrest : d ∣ ∑ u ∈ (subsets m s.card).erase s, f u := by
+    have hrest : d ∣ ∑ u ∈ (q2 m s.card).erase s, f u := by
       apply Finset.dvd_sum
       intro u hu
       obtain ⟨hne, hu'⟩ := mem_erase.mp hu
       have hsize : u.card = s.card := (mem_filter.mp hu').2
-      have hlt := energy_lt b g s u hi lo hsize hne
+      have hlt := q5 b g s u hi lo hsize hne
       rw [restore, he] at hlt
       apply ih _ hlt _ rfl
       intro i
       have := hb i
-      unfold shift
+      unfold q1
       split <;> omega
     rw [← add_sum_erase _ f hs] at htotal
     have hf : d ∣ f s := (dvd_add_left hrest).mp htotal
     simpa only [f, restore] using hf
 
-private theorem swap_common {a : ℕ → R} {d : R} {p q : ℕ}
-    (H : Common a m d p q) : Common a m d q p := by
+private theorem q8 {a : ℕ → R} {d : R} {p q : ℕ}
+    (H : q6 a m d p q) : q6 a m d q p := by
   intro r c hr hc
-  have he : minor a c r = minor a r c := by
-    unfold minor
+  have he : q0 a c r = q0 a r c := by
+    unfold q0
     rw [← Matrix.det_transpose]
     congr 1
     ext i j
@@ -152,8 +152,8 @@ private theorem swap_common {a : ℕ → R} {d : R} {p q : ℕ}
   rw [← he]
   exact H c r hc hr
 
-private theorem common_iff [NormalizedGCDMonoid R] (a : ℕ → R) (n w m : ℕ) (d : R) :
-    d ∣ minorGcd (corner a n w) m ↔ Common a m d (n+1-w) w := by
+private theorem q9 [NormalizedGCDMonoid R] (a : ℕ → R) (n w m : ℕ) (d : R) :
+    d ∣ minorGcd (corner a n w) m ↔ q6 a m d (n+1-w) w := by
   classical
   unfold minorGcd
   rw [Finset.dvd_gcd_iff]
@@ -175,7 +175,7 @@ private theorem common_iff [NormalizedGCDMonoid R] (a : ℕ → R) (n w m : ℕ)
   · intro H ⟨rows, cols⟩ _
     have h := H (fun i => (rows i).val) (fun j => (cols j).rev.val)
       (fun i => (rows i).isLt) (fun j => (cols j).rev.isLt)
-    simpa only [minor, corner, Matrix.submatrix, Matrix.of_apply, Fin.val_rev,
+    simpa only [q0, corner, Matrix.submatrix, Matrix.of_apply, Fin.val_rev,
       Nat.sub_sub, Nat.add_comm] using h
 
 end OMA.ToeplitzProof
@@ -186,13 +186,13 @@ theorem OMA.solution : type_of% @OMA.S_mo_32704.main := by
   have hrows : n + 1 - (k - 1) = (n + 1 - k) + 1 := by omega
   have hcols : k - 1 + 1 = k := by omega
   have heq (d : R) : d ∣ minorGcd (corner a n (k-1)) m ↔ d ∣ minorGcd (corner a n k) m := by
-    rw [common_iff, common_iff, hrows]
+    rw [q9, q9, hrows]
     constructor
     · intro H
-      have h := swap_common (exchange hm (swap_common H))
+      have h := q8 (q7 hm (q8 H))
       rwa [hcols] at h
     · intro H
-      apply exchange (by omega)
+      apply q7 (by omega)
       rwa [hcols]
   apply dvd_antisymm_of_normalize_eq (Finset.normalize_gcd ..) (Finset.normalize_gcd ..)
   · exact (heq _).mp dvd_rfl

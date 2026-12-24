@@ -7,62 +7,18 @@ open OMA.S_mo_338589
 private theorem line_length (x v : ℝ × ℝ) :
     (¬ IntegrableOn (fun t : ℝ => Real.exp ((x.1 + t * v.1) - (x.2 + t * v.2)^2)) (Ici 0)) ↔
       v.2 = 0 ∧ 0 ≤ v.1 := by
-  classical
-  let F := fun t : ℝ => Real.exp ((x.1 + t * v.1) - (x.2 + t * v.2)^2)
-  have hc : Continuous F := by unfold F; fun_prop
-  change (¬ IntegrableOn F (Ici 0)) ↔ _
-  constructor
-  · intro hn
-    by_cases hy : v.2 = 0
-    · refine ⟨hy, le_of_not_gt (fun ha => hn ?_)⟩
-      have h : IntegrableOn (fun t : ℝ => Real.exp (v.1 * t)) (Ici 0) := by
-        rw [integrableOn_Ici_iff_integrableOn_Ioi]
-        exact integrableOn_exp_mul_Ioi ha 0
-      have he : F = (fun t : ℝ => Real.exp (x.1 - x.2^2) * Real.exp (v.1 * t)) := by
-        funext t
-        dsimp [F]
-        rw [hy, mul_zero, add_zero, ← Real.exp_add]
-        congr 1
-        ring
-      rw [he]
-      exact h.const_mul _
-    · exfalso
-      apply hn
-      let a := v.2 ^ 2
-      let b := v.1 - 2 * x.2 * v.2 + 1
-      let c := x.1 - x.2 ^ 2
-      have ha : 0 < a := sq_pos_of_ne_zero hy
-      let T := max 1 ((|b| + |c|) / a)
-      have hT : 1 ≤ T := le_max_left _ _
-      have htail : IntegrableOn F (Ioi T) := by
-        have hi : IntegrableOn (fun t : ℝ => Real.exp ((-1 : ℝ) * t)) (Ioi T) := integrableOn_exp_mul_Ioi (by norm_num) T
-        apply hi.mono' hc.aestronglyMeasurable
-        filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht
-        have ht1 : 1 ≤ t := hT.trans (le_of_lt ht)
-        have ht0 : 0 ≤ t := by linarith
-        have hh : |b| + |c| ≤ a * t := by
-          have hh' : (|b| + |c|) / a ≤ t := (le_max_right _ _).trans (le_of_lt ht)
-          simpa [mul_comm] using (div_le_iff₀ ha).mp hh'
-        have hb := mul_le_mul_of_nonneg_right (le_abs_self b) ht0
-        have hcc := mul_le_mul_of_nonneg_left ht1 (abs_nonneg c)
-        have hhh := mul_le_mul_of_nonneg_right hh ht0
-        rw [Real.norm_eq_abs, abs_of_nonneg (Real.exp_pos _).le]
-        apply Real.exp_le_exp.mpr
-        have he : x.1 + t * v.1 - (x.2 + t * v.2) ^ 2 + t = c + b * t - a * t * t := by dsimp [a,b,c]; ring
-        rw [add_mul] at hhh
-        linarith [le_abs_self c]
-      have hinit : IntegrableOn F (Icc 0 T) := hc.continuousOn.integrableOn_Icc
-      have he : Icc (0 : ℝ) T ∪ Ioi T = Ici 0 := by
-        ext t
-        simp only [mem_union, mem_Icc, mem_Ioi, mem_Ici]
-        constructor
-        · rintro (⟨h,_⟩|h) <;> linarith
-        · intro h
-          rcases le_or_gt t T with ht|ht
-          · exact Or.inl ⟨h,ht⟩
-          · exact Or.inr ht
-      rw [← he]
-      exact hinit.union htail
+  refine ⟨fun hn => ?_, ?_⟩
+  · by_cases hy : v.2 = 0
+    · refine ⟨hy, le_of_not_gt fun ha => hn ?_⟩
+      rw [integrableOn_Ici_iff_integrableOn_Ioi]
+      refine IntegrableOn.congr_fun ((integrableOn_exp_mul_Ioi ha 0).const_mul (Real.exp (x.1 - x.2 ^ 2))) (fun t _ => ?_) measurableSet_Ioi
+      rw [hy]
+      simp only [mul_zero, add_zero, ← Real.exp_add]
+      ring_nf
+    · refine (hn (((integrable_cexp_quadratic' (b := ((-v.2 ^ 2 : ℝ) : ℂ)) (by rw [Complex.ofReal_re]; exact neg_neg_of_pos (sq_pos_of_ne_zero hy)) ((v.1 - 2 * x.2 * v.2 : ℝ) : ℂ) ((x.1 - x.2 ^ 2 : ℝ) : ℂ)).norm.congr (.of_forall fun t => ?_)).integrableOn)).elim
+      simp only [Complex.norm_exp]
+      norm_cast
+      ring_nf
   · rintro ⟨hy,hx⟩ h
     have hlow : IntegrableOn (fun _ : ℝ => Real.exp (x.1 - x.2 ^ 2)) (Ici 0) := by
       apply h.mono' stronglyMeasurable_const.aestronglyMeasurable

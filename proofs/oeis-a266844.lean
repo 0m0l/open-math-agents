@@ -1,172 +1,97 @@
 import OMAStatements.S_oeis_a266844
+import Mathlib
 
-namespace OMA.S_oeis_a266844
+open OMA.S_oeis_a266844 PowerSeries
 
-open PowerSeries
-
-
-
-
-theorem eca70 (A B C : Prop) [Decidable A] [Decidable B] [Decidable C] :
-    eca 70 (decide A) (decide B) (decide C) = decide ((B ∧ ¬C) ∨ (¬A ∧ ¬B ∧ C)) := by
-  by_cases hA : A <;> by_cases hB : B <;> by_cases hC : C <;> simp [hA, hB, hC] <;> decide
-
-/-- The ON cells of stage `t`. -/
-def Q (t : ℕ) (i : ℤ) : Prop := -(t : ℤ) ≤ i ∧ i ≤ 0 ∧ (i % 2 = 0 ∨ i = -(t : ℤ))
-
-instance (t : ℕ) (i : ℤ) : Decidable (Q t i) := by unfold Q; infer_instance
-
-theorem state_pattern (t : ℕ) (i : ℤ) : state t i = decide (Q t i) := by
-  induction t generalizing i with
-  | zero =>
-    show decide (i = 0) = _
-    apply Bool.decide_congr; unfold Q; omega
+set_option maxHeartbeats 4000000 in
+lemma state_iff : ∀ (t : ℕ) (i : ℤ), state t i = true ↔
+    (-(t : ℤ) ≤ i ∧ i ≤ 0 ∧ (i % 2 = 0 ∨ i = -(t : ℤ))) := by
+  intro t
+  induction t with
+  | zero => intro i; simp [state] <;> omega
   | succ t ih =>
-    show eca 70 (state t (i - 1)) (state t i) (state t (i + 1)) = _
-    rw [ih, ih, ih, eca70]
-    apply Bool.decide_congr
-    unfold Q
-    omega
+    intro i
+    have a1 := ih (i - 1)
+    have a2 := ih i
+    have a3 := ih (i + 1)
+    rw [state]
+    cases h1 : state t (i - 1) <;> cases h2 : state t i <;> cases h3 : state t (i + 1) <;>
+      simp [eca, Nat.testBit, h1, h2, h3] at a1 a2 a3 ⊢ <;> push_cast <;> omega
 
-/-- The digits of stage `n` sit at the positions `n - 2j` and, for odd `n`, at `0`. -/
-theorem support (n : ℕ) :
-    (Finset.range (2 * n + 1)).filter (fun k : ℕ => Q n ((k : ℤ) - (n : ℤ))) =
-      (Finset.range (n / 2 + 1)).image (fun j => n - 2 * j) ∪
-        (if n % 2 = 1 then {0} else ∅) := by
-  ext k
-  rw [Finset.mem_filter, Finset.mem_range, Finset.mem_union, Finset.mem_image]
-  unfold Q
-  split_ifs with h
-  · rw [Finset.mem_singleton]
-    constructor
-    · rintro ⟨hk, h1, h2, h3⟩
-      rcases h3 with h3 | h3
-      · left; exact ⟨(n - k) / 2, by rw [Finset.mem_range]; omega, by omega⟩
-      · right; omega
-    · rintro (⟨j, hj, rfl⟩ | rfl)
-      · rw [Finset.mem_range] at hj
-        refine ⟨by omega, by omega, by omega, Or.inl ?_⟩; omega
-      · refine ⟨by omega, by omega, by omega, Or.inr ?_⟩; omega
-  · rw [or_iff_left (Finset.notMem_empty k)]
-    constructor
-    · rintro ⟨hk, h1, h2, h3⟩
-      rcases h3 with h3 | h3
-      · exact ⟨(n - k) / 2, by rw [Finset.mem_range]; omega, by omega⟩
-      · exact ⟨n / 2, by rw [Finset.mem_range]; omega, by omega⟩
-    · rintro ⟨j, hj, rfl⟩
-      rw [Finset.mem_range] at hj
-      refine ⟨by omega, by omega, by omega, Or.inl ?_⟩; omega
-
-theorem a_eq (n : ℕ) :
-    a n = (∑ j ∈ Finset.range (n / 2 + 1), 10 ^ (n + 2 * j)) +
-      (if n % 2 = 1 then 10 ^ (2 * n) else 0) := by
+lemma trunc (t : ℕ) : a t = ∑ k ∈ Finset.range (t + 1),
+    if state t ((k : ℤ) - t) = true then 10 ^ (2 * t - k) else 0 := by
   unfold a
-  simp only [state_pattern, decide_eq_true_eq]
-  rw [← Finset.sum_filter, support]
-  have hdisj : Disjoint ((Finset.range (n / 2 + 1)).image (fun j => n - 2 * j))
-      (if n % 2 = 1 then ({0} : Finset ℕ) else ∅) := by
-    split_ifs with h
-    · rw [Finset.disjoint_singleton_right, Finset.mem_image]
-      rintro ⟨j, hj, hj0⟩
-      rw [Finset.mem_range] at hj
-      omega
-    · exact Finset.disjoint_empty_right _
-  rw [Finset.sum_union hdisj]
-  have hinj : Set.InjOn (fun j => n - 2 * j) (Finset.range (n / 2 + 1)) := by
-    intro x hx y hy h
-    simp only [Finset.coe_range, Set.mem_Iio] at hx hy
-    simp only at h
-    omega
-  rw [Finset.sum_image hinj]
-  congr 1
-  · apply Finset.sum_congr rfl
-    intro j hj
-    rw [Finset.mem_range] at hj
-    congr 1
-    omega
-  · split_ifs <;> simp
+  exact (Finset.sum_subset (Finset.range_subset_range.2 (by omega)) fun j hj hj' => by
+    simp only [Finset.mem_range] at hj hj'
+    simp only [state_iff]
+    rw [if_neg (by omega)]).symm
 
-
-theorem geom (m : ℕ) : 99 * (∑ j ∈ Finset.range m, (100 : ℤ) ^ j) = 100 ^ m - 1 := by
-  have := geom_sum_mul (100 : ℤ) m
-  linarith
-
-/-- Barker's closed form, as `198 a(n) = 209·100^n - 9·(-100)^n - 2·10^n`. -/
-theorem closed_form (n : ℕ) :
-    198 * (a n : ℤ) = 209 * 100 ^ n - 9 * (-100) ^ n - 2 * 10 ^ n := by
-  rw [a_eq]
+set_option maxHeartbeats 4000000 in
+lemma step (n : ℕ) : a (n + 2) + (if n % 2 = 1 then 10 ^ (2 * n + 2) else 0) =
+    100 * a n + 10 ^ (2 * n + 4) + (if n % 2 = 1 then 10 ^ (2 * n + 3) else 0) := by
+  have hm : ∑ k ∈ Finset.range n, (if state (n + 2) (((3 + k : ℕ) : ℤ) - ((n + 2 : ℕ) : ℤ)) = true then
+      10 ^ (2 * (n + 2) - (3 + k)) else 0) = 100 * ∑ k ∈ Finset.range n,
+      (if state n (((1 + k : ℕ) : ℤ) - n) = true then 10 ^ (2 * n - (1 + k)) else 0) := by
+    rw [Finset.mul_sum]
+    refine Finset.sum_congr rfl fun k hk => ?_
+    rw [Finset.mem_range] at hk
+    simp only [state_iff]
+    split_ifs <;> first | omega | (rw [show 2 * (n + 2) - (3 + k) = 2 * n - (1 + k) + 2 by omega, pow_add]; ring)
+  rw [trunc (n + 2), trunc n, show n + 2 + 1 = 3 + n by ring, Finset.sum_range_add _ 3 n,
+    show n + 1 = 1 + n by ring, Finset.sum_range_add _ 1 n, hm]
+  simp only [Finset.sum_range_succ, Finset.sum_range_zero, state_iff, zero_add, Nat.add_zero, Nat.sub_zero,
+    show 2 * (n + 2) - 1 = 2 * n + 3 by omega, show 2 * (n + 2) - 2 = 2 * n + 2 by omega]
   push_cast
-  have hs : ∀ j, (10 : ℤ) ^ (n + 2 * j) = 10 ^ n * 100 ^ j := by
-    intro j; rw [pow_add, pow_mul]; norm_num
-  simp only [hs, ← Finset.mul_sum]
-  rcases Nat.even_or_odd n with hev | hod
-  · obtain ⟨m, hm⟩ := hev
-    have h1 : n / 2 = m := by omega
-    rw [h1, if_neg (by omega)]
-    have g := geom (m + 1)
-    have e1 : (10 : ℤ) ^ n = 100 ^ m := by rw [hm, ← two_mul, pow_mul]; norm_num
-    have e2 : (100 : ℤ) ^ n = 100 ^ m * 100 ^ m := by rw [hm, pow_add]
-    have e3 : (-100 : ℤ) ^ n = 100 ^ m * 100 ^ m := by rw [Even.neg_pow ⟨m, hm⟩, e2]
-    rw [e1, e2, e3]
-    rw [pow_succ] at g
-    push_cast
-    linear_combination 2 * (100 : ℤ) ^ m * g
-  · obtain ⟨m, hm⟩ := hod
-    have h1 : n / 2 = m := by omega
-    rw [h1, if_pos (by omega)]
-    have g := geom (m + 1)
-    have e1 : (10 : ℤ) ^ n = 10 * 100 ^ m := by
-      rw [hm, pow_succ, pow_mul]; norm_num; ring
-    have e2 : (100 : ℤ) ^ n = 100 * (100 ^ m * 100 ^ m) := by
-      rw [hm, pow_succ, two_mul, pow_add]; ring
-    have e3 : (-100 : ℤ) ^ n = -(100 * (100 ^ m * 100 ^ m)) := by
-      rw [Odd.neg_pow ⟨m, hm⟩, e2]
-    have e4 : (10 : ℤ) ^ (2 * n) = 100 * (100 ^ m * 100 ^ m) := by
-      rw [pow_mul]; norm_num; exact e2
-    push_cast
-    rw [e4, e1, e2, e3]
-    rw [pow_succ] at g
-    linear_combination 20 * (100 : ℤ) ^ m * g
+  split_ifs <;> first | omega | ring
 
-/-- Barker's recurrence. -/
-theorem recurrence (n : ℕ) (hn : 2 < n) :
-    (a n : ℤ) = 10 * a (n - 1) + 10000 * a (n - 2) - 100000 * a (n - 3) := by
-  obtain ⟨k, rfl⟩ : ∃ k, n = k + 3 := ⟨n - 3, by omega⟩
-  rw [show k + 3 - 1 = k + 2 by omega, show k + 3 - 2 = k + 1 by omega,
-    show k + 3 - 3 = k by omega]
-  have c3 := closed_form (k + 3)
-  have c2 := closed_form (k + 2)
-  have c1 := closed_form (k + 1)
-  have c0 := closed_form k
-  simp only [pow_succ] at c3 c2 c1
-  have h : 198 * ((a (k + 3) : ℤ) - (10 * a (k + 2) + 10000 * a (k + 1) - 100000 * a k)) = 0 := by
-    linear_combination c3 - 10 * c2 - 10000 * c1 + 100000 * c0
-  have := (mul_eq_zero.mp h).resolve_left (by norm_num)
-  linarith
+lemma sg (n : ℕ) : (-100 : ℤ) ^ n = if n % 2 = 0 then 100 ^ n else -100 ^ n := by
+  rcases Nat.even_or_odd n with h | h
+  · simp [h.neg_pow, Nat.even_iff.mp h]
+  · simp [h.neg_pow, Nat.odd_iff.mp h]
 
-/-- Barker's g.f. with the denominator cleared:
-`A(x) (1 - 10x)(1 - 100x)(1 + 100x) = 1 + 100x - 1000x^2`. -/
-theorem gf : mk (fun n => (a n : ℤ)) * ((1 - 10 * X) * (1 - 100 * X) * (1 + 100 * X)) =
-    (1 + 100 * X - 1000 * X ^ 2 : PowerSeries ℤ) := by
-  set A : PowerSeries ℤ := mk (fun n => (a n : ℤ)) with hA
-  have hD : A * ((1 - 10 * X) * (1 - 100 * X) * (1 + 100 * X)) =
-      A - C 10 * (A * X ^ 1) - C 10000 * (A * X ^ 2) + C 100000 * (A * X ^ 3) := by
-    rw [map_ofNat C 10, map_ofNat C 10000, map_ofNat C 100000]; ring
-  have hN : (1 + 100 * X - 1000 * X ^ 2 : PowerSeries ℤ) =
-      1 + C 100 * X ^ 1 - C 1000 * X ^ 2 := by rw [map_ofNat C 100, map_ofNat C 1000]; ring
-  rw [hD, hN]
-  ext n
-  simp only [map_sub, map_add, coeff_C_mul, coeff_mul_X_pow', hA, coeff_mk, coeff_one,
-    coeff_X_pow, coeff_C]
-  rcases Nat.lt_or_ge n 3 with h | h
-  · interval_cases n <;> simp [a_eq, Finset.sum_range_succ]
-  · have r := recurrence n (by omega)
-    simp only [show 1 ≤ n by omega, show 2 ≤ n by omega, show 3 ≤ n by omega, if_true,
-      show n ≠ 0 by omega, show n ≠ 1 by omega, show n ≠ 2 by omega,
-      show n - 1 ≠ 0 by omega, show n - 2 ≠ 0 by omega, if_false]
-    linear_combination r
+lemma p100 (n : ℕ) : (100 : ℤ) ^ n = 10 ^ (2 * n) := by rw [pow_mul]; norm_num
 
-end OMA.S_oeis_a266844
+def F (n : ℕ) : ℤ := 209 * 100 ^ n - 9 * (-100) ^ n - 2 * 10 ^ n
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a266844.main :=
-  ⟨OMA.S_oeis_a266844.closed_form, OMA.S_oeis_a266844.recurrence, OMA.S_oeis_a266844.gf⟩
+lemma aq (m : ℕ) : 198 * (a m : ℤ) = F m ∧ 198 * (a (m + 1) : ℤ) = F (m + 1) := by
+  induction m with
+  | zero => exact ⟨by decide +kernel, by decide +kernel⟩
+  | succ m ih =>
+    refine ⟨ih.2, ?_⟩
+    show 198 * (a (m + 2) : ℤ) = F (m + 2)
+    have h := congrArg (Nat.cast : ℕ → ℤ) (step m)
+    push_cast at h
+    simp only [F, sg, p100] at ih ⊢
+    split_ifs at h ih ⊢ <;> first | omega | linear_combination 198 * h + 100 * ih.1
+
+set_option maxHeartbeats 2000000 in
+theorem OMA.solution : type_of% @OMA.S_oeis_a266844.main := by
+  have v : a 0 = 1 ∧ a 1 = 110 ∧ a 2 = 10100 := by decide +kernel
+  obtain ⟨v0, v1, v2⟩ := v
+  have hr : ∀ k, (a (k + 3) : ℤ) = 10 * a (k + 2) + 10000 * a (k + 1) - 100000 * a k := fun k => by
+    have f0 := (aq k).1
+    have f1 := (aq (k + 1)).1
+    have f2 := (aq (k + 2)).1
+    have f3 := (aq (k + 3)).1
+    simp only [F] at f0 f1 f2 f3
+    have : 198 * ((a (k + 3) : ℤ) - (10 * a (k + 2) + 10000 * a (k + 1) - 100000 * a k)) = 0 := by
+      linear_combination f3 - 10 * f2 - 10000 * f1 + 100000 * f0
+    omega
+  refine ⟨fun n => (aq n).1, fun n hn => ?_, ?_⟩
+  · obtain ⟨k, rfl⟩ : ∃ k, n = k + 3 := ⟨n - 3, by omega⟩
+    simp only [show k + 3 - 1 = k + 2 by omega, show k + 3 - 2 = k + 1 by omega, show k + 3 - 3 = k by omega]
+    exact hr k
+  · have e : ((1 - 10 * X) * (1 - 100 * X) * (1 + 100 * X) : PowerSeries ℤ) =
+        1 - X ^ 1 * C 10 - X ^ 2 * C 10000 + X ^ 3 * C 100000 := by
+      simp only [map_ofNat]; ring
+    have f : (1 + 100 * X - 1000 * X ^ 2 : PowerSeries ℤ) = 1 + X ^ 1 * C 100 - X ^ 2 * C 1000 := by
+      simp only [map_ofNat]; ring
+    rw [e, f]
+    ext n
+    simp only [mul_add, mul_sub, ← mul_assoc, mul_one, map_add, map_sub, coeff_mul_C,
+      coeff_mul_X_pow', coeff_X_pow, coeff_mk, coeff_one]
+    rcases n.lt_or_ge 3 with h | h
+    · interval_cases n <;> simp [v0, v1, v2] <;> norm_num
+    · obtain ⟨m, rfl⟩ : ∃ m, n = m + 3 := ⟨n - 3, by omega⟩
+      simp (disch := omega) [show m + 3 - 1 = m + 2 by omega, show m + 3 - 2 = m + 1 by omega,
+        show m + 3 - 3 = m by omega] <;> linarith [hr m]

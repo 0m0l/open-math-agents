@@ -1,0 +1,24 @@
+{
+  "id": "periodic-airy-kdv-strichartz-estimate-in-l8-p-0097",
+  "title": "Periodic Airy (KdV) Strichartz estimate in L⁸",
+  "statement": "For an integer $N\\ge1$, coefficients $b=(b_1,\\dots,b_N)\\in\\mathbb C^N$, and $(x,y)\\in[0,1]^2$, define the periodic Airy evolution with frequencies $1,\\dots,N$ by\n$$F_{N,b}(x,y)=\\sum_{n=1}^N b_n e^{2\\pi i(nx+n^3y)}.$$\n\nIs it true that for every real $\\varepsilon>0$ there is a constant $C_\\varepsilon>0$, independent of $N$ and $b$, such that for every $N\\ge1$ and every $b\\in\\mathbb C^N$,\n$$\\int_{[0,1]^2}|F_{N,b}(x,y)|^8\\,dx\\,dy\\le C_\\varepsilon N^\\varepsilon\\left(\\sum_{n=1}^N|b_n|^2\\right)^4\\,?$$\nThis is the eighth-moment (periodic $L^8$ Airy/KdV Strichartz) estimate with at most an $N^\\varepsilon$ loss.",
+  "why_open": "Bourgain asks for this estimate at the end of Remark (v) in Section 7 of Part II of his KdV paper (1993), noting that the power is $8$ for $x^3$ and that checking it up to $N^\\varepsilon$ in the periodic case is an interesting and difficult problem. The sharp bound with loss $N^{1/2-4/p+\\varepsilon}$ is known for $p\\ge10$ (Hughes and Wooley), but the $L^8$ endpoint with only $N^\\varepsilon$ loss remains open. In November 2026 Lai and Wu proved an improved discrete $L^8$ restriction bound on the cubic curve with an extra $N^{7/15+\\varepsilon}$ loss, and in December 2026 Maldague treated sharp high-amplitude $L^8$ estimates rather than the full bounded-coefficient bound. A literature search in December 2026 found no proof of the conjectured $N^\\varepsilon$ estimate.\n\nThe final two links give the Lean draft and the index of related drafts.",
+  "references": [
+    "https://doi.org/10.1007/BF01895688",
+    "https://arxiv.org/abs/1911.12262",
+    "https://arxiv.org/abs/2606.16174",
+    "https://arxiv.org/abs/2611.32210",
+    "https://arxiv.org/abs/2612.07774",
+    "https://github.com/paatai/bourgain-problems/blob/main/problems/p109-periodic-airy-kdv-strichartz-estimate-l/problem.pdf",
+    "https://github.com/artnoage/open-math-agents/blob/c33cdfd00721aa90d33a6f058d37cb455c345b80/drafts/bourgain/statements/bourgain-p109.lean",
+    "https://github.com/artnoage/open-math-agents/tree/c33cdfd00721aa90d33a6f058d37cb455c345b80/drafts/bourgain"
+  ],
+  "fields": [
+    "Harmonic Analysis",
+    "PDEs"
+  ],
+  "authors": [
+    "Jean Bourgain"
+  ],
+  "proposer": "GuillaumeBAUD-coder"
+}

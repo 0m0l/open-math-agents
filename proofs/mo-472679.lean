@@ -1,55 +1,41 @@
 import OMAStatements.S_mo_472679
-import Mathlib
+open OMA.S_mo_472679
+namespace OMAAux_S_mo_472679
 
-open OMA.S_mo_472679 in
-theorem OMA.mo472679_lift {r n : ℕ} (A : IntegralLattice r →ₗ[ℤ] IntegralLattice n)
-    (hA : Function.Injective A) (f : IntegralLattice n →ₗ[ℤ] IntegralLattice n)
-    (hf : ∀ x ∈ LinearMap.range A, f x ∈ LinearMap.range A) :
-    ∃! B : IntegralLattice r →ₗ[ℤ] IntegralLattice r, f.comp A = A.comp B := by
-  let e := LinearEquiv.ofInjective A hA
-  let g : IntegralLattice r →ₗ[ℤ] LinearMap.range A :=
-    LinearMap.codRestrict (LinearMap.range A) (f.comp A) (fun y => hf _ ⟨y, rfl⟩)
-  refine ⟨e.symm.toLinearMap.comp g, ?_, ?_⟩
-  · refine LinearMap.ext fun y => ?_
-    have h := e.apply_symm_apply (g y)
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe]
-    have h2 : (e (e.symm (g y)) : IntegralLattice n) = A (e.symm (g y)) := rfl
-    rw [← h2, h]
-    rfl
-  · intro B hB
-    refine LinearMap.ext fun y => ?_
-    apply hA
-    have h1 := LinearMap.congr_fun hB y
-    simp only [LinearMap.comp_apply] at h1
-    rw [← h1]
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe]
-    have h2 : (e (e.symm (g y)) : IntegralLattice n) = A (e.symm (g y)) := rfl
-    rw [← h2, e.apply_symm_apply]
-    rfl
-
-theorem OMA.solution : type_of% @OMA.S_mo_472679.main := by
+theorem main_aux : ∀ (G : Type*) [Group G] [Finite G] (n : ℕ)
+    (ρ : G →* IntegralLattice n ≃ₗ[ℤ] IntegralLattice n) (H : Submodule ℤ (IntegralLattice n)),
+  (∀ g : G, ∀ x ∈ H, ρ g x ∈ H) ↔
+  ∃ (r : ℕ) (_ : r ≤ n) (A : IntegralLattice r →ₗ[ℤ] IntegralLattice n),
+    Function.Injective A ∧ LinearMap.range A = H ∧
+    ∀ g : G, ∃! B : IntegralLattice r →ₗ[ℤ] IntegralLattice r,
+      (ρ g).toLinearMap.comp A = A.comp B  := by
   intro G _ _ n ρ H
   constructor
   · intro hH
-    obtain ⟨r, b⟩ := Submodule.basisOfPid (Pi.basisFun ℤ (Fin n)) H
-    have hr : r ≤ n := by
-      have h1 := Submodule.finrank_le H
-      rw [Module.finrank_eq_card_basis b, Module.finrank_fin_fun] at h1
-      simpa using h1
-    let A : (Fin r → ℤ) →ₗ[ℤ] (Fin n → ℤ) := H.subtype.comp b.equivFun.symm.toLinearMap
-    have hA : Function.Injective A :=
-      H.injective_subtype.comp b.equivFun.symm.injective
-    have hR : LinearMap.range A = H := by
-      simp only [A, LinearMap.range_comp, LinearEquiv.range, Submodule.map_top,
-        Submodule.range_subtype]
-    refine ⟨r, hr, A, hA, hR, fun g => OMA.mo472679_lift A hA _ ?_⟩
-    intro x hx
-    rw [hR] at hx ⊢
-    exact hH g x hx
-  · rintro ⟨r, -, A, hA, hR, hB⟩ g x hx
-    rw [← hR] at hx ⊢
+    let b := Module.finBasis ℤ H
+    let E : H ≃ₗ[ℤ] (Fin (Module.finrank ℤ H) → ℤ) := b.equivFun
+    have hr : Module.finrank ℤ H ≤ n := by
+      have := Submodule.finrank_le H
+      simpa using this
+    refine ⟨Module.finrank ℤ H, hr, H.subtype.comp E.symm.toLinearMap, ?_, ?_, ?_⟩
+    · intro x y h
+      exact E.symm.injective (Subtype.val_injective h)
+    · rw [LinearMap.range_comp, LinearEquiv.range, Submodule.map_top, Submodule.range_subtype]
+    · intro g
+      let T : H →ₗ[ℤ] H := ((ρ g).toLinearMap).restrict (hH g)
+      have hA : (ρ g).toLinearMap.comp (H.subtype.comp E.symm.toLinearMap)
+          = (H.subtype.comp E.symm.toLinearMap).comp (E.toLinearMap.comp (T.comp E.symm.toLinearMap)) := by
+        refine LinearMap.ext fun x => ?_
+        simp [T, LinearMap.restrict_apply]
+      refine ⟨_, hA, fun B' hB' => ?_⟩
+      refine LinearMap.ext fun x => ?_
+      have h1 := LinearMap.congr_fun (hB'.symm.trans hA) x
+      exact E.symm.injective (Subtype.val_injective h1)
+  · rintro ⟨r, _, A, _, hA, hB⟩ g x hx
+    rw [← hA] at hx ⊢
     obtain ⟨y, rfl⟩ := hx
-    obtain ⟨B, hB1, -⟩ := hB g
-    have := LinearMap.congr_fun hB1 y
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at this
-    exact ⟨B y, this.symm⟩
+    obtain ⟨B, h, -⟩ := hB g
+    exact ⟨B y, (LinearMap.congr_fun h y).symm⟩
+end OMAAux_S_mo_472679
+
+theorem OMA.solution : type_of% @OMA.S_mo_472679.main := by exact @OMAAux_S_mo_472679.main_aux

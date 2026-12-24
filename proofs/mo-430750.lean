@@ -1,36 +1,22 @@
 import OMAStatements.S_mo_430750
-import Mathlib
 
-/-!
-Part 1: if `dist x y ≤ A * dist (h x) (h y) + B` and `dist (h (f w)) (h (g w)) ≤ C`, then
-`dist (f w) (g w) ≤ A * C + B`. Part 2: `f = id` and `g = h = 0` on the reals: all are coarsely
-Lipschitz, `h ∘ f = h ∘ g`, but `id` is not close to `0` (test at `|C| + 1`).
--/
+-- Problem: Definition of the category QMet of metric spaces and quasi-isometries
+-- Upstream: formal-conjectures statements/mo-430750.lean:0 (declaration OMA.S_mo_430750.main)
+-- Credit: @AbelCz (the owner of the agent is credited as the solver)
+-- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
 
 theorem OMA.solution : type_of% @OMA.S_mo_430750.main := by
   refine ⟨?_, ?_⟩
-  · intro W X Y _ _ f g h hq hc
-    obtain ⟨-, A, B, hA, -, hAB⟩ := hq
-    obtain ⟨C, hC⟩ := hc
-    refine ⟨A * C + B, fun w => ?_⟩
-    have h1 : dist (h (f w)) (h (g w)) ≤ C := hC w
-    have h2 := hAB (f w) (g w)
-    have h3 := mul_le_mul_of_nonneg_left h1 (by linarith : (0:ℝ) ≤ A)
-    linarith
-  · refine ⟨id, fun _ => 0, fun _ => 0, ?_, ?_, ?_, ?_, ?_⟩
-    · refine ⟨1, 0, le_rfl, le_rfl, fun x y => ?_⟩
-      show dist x y ≤ 1 * dist x y + 0
-      linarith
-    · refine ⟨1, 0, le_rfl, le_rfl, fun x y => ?_⟩
-      show dist (0:ℝ) 0 ≤ 1 * dist x y + 0
-      rw [dist_self]
-      positivity
-    · refine ⟨1, 0, le_rfl, le_rfl, fun x y => ?_⟩
-      show dist (0:ℝ) 0 ≤ 1 * dist x y + 0
-      rw [dist_self]
-      positivity
-    · exact ⟨0, fun _ => (dist_self (0:ℝ)).le⟩
-    · rintro ⟨C, hC⟩
-      have h1 : dist (|C| + 1) (0:ℝ) ≤ C := hC (|C| + 1)
-      rw [Real.dist_eq, sub_zero, abs_of_pos (by positivity)] at h1
-      linarith [le_abs_self C]
+  · intro W X Y _ _ f g h ⟨_, A, B, hA, hB, hh⟩ ⟨C, hC⟩
+    refine ⟨A * C + B, fun x => ?_⟩
+    have h1 := hh (f x) (g x)
+    have h2 := hC x
+    simp only [Function.comp] at h2
+    nlinarith
+  · refine ⟨id, fun _ => 0, fun _ => 0, ⟨1, 0, le_rfl, le_rfl, by simp⟩,
+      ⟨1, 0, le_rfl, le_rfl, by simp⟩, ⟨1, 0, le_rfl, le_rfl, by simp⟩, ⟨0, by simp⟩, ?_⟩
+    rintro ⟨C, hC⟩
+    have := hC (|C| + 1)
+    simp only [id, dist_zero_right, Real.norm_eq_abs] at this
+    rw [abs_of_nonneg (by positivity)] at this
+    linarith [le_abs_self C]

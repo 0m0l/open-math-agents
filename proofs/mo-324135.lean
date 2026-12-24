@@ -1,54 +1,45 @@
 import OMAStatements.S_mo_324135
-import Mathlib
+
+open OMA.S_mo_324135
+
+private theorem vector_two (w x y z : ℝ) : (![w,x,y,z] : V) 2 = y := rfl
+
+private theorem vector_three (w x y z : ℝ) : (![w,x,y,z] : V) 3 = z := rfl
 
 theorem OMA.solution : type_of% @OMA.S_mo_324135.main := by
-  open OMA.S_mo_324135 in
-  refine ⟨by simp [omega, a, f], by simp [omega, b, g], fun x hA hB => ?_, fun x => ⟨x 0 - x 2, x 1, x 2, x 3, ?_⟩,
-    by simp [volume, omega, a, f, b, g], ?_⟩
-  · obtain ⟨h2, h3⟩ := hA
-    obtain ⟨h0, h1⟩ := hB
-    funext i; fin_cases i <;> simp [h0, h1, h2, h3]
-  · funext i; fin_cases i <;> simp [a, f, b, g]
-  · rintro ⟨J, ⟨hJ2, hJω, hJpos⟩, hJA, hJB⟩
-    have a0 : a 0 = 1 := rfl
-    have a1 : a 1 = 0 := rfl
-    have a2 : a 2 = 0 := rfl
-    have a3 : a 3 = 0 := rfl
-    have b0 : b 0 = 1 := rfl
-    have b1 : b 1 = 0 := rfl
-    have b2 : b 2 = 1 := rfl
-    have b3 : b 3 = 0 := rfl
-    have g0 : g 0 = 0 := rfl
-    have g1 : g 1 = 0 := rfl
-    have g2 : g 2 = 0 := rfl
-    have g3 : g 3 = 1 := rfl
-    have ha := hJA a ⟨a2, a3⟩
-    have hb := hJB b ⟨by rw [b0, b2], b1⟩
-    have hβ := hJpos a (by intro h; have := congrFun h 0; rw [a0] at this; simp at this)
-    have hδ := hJpos b (by intro h; have := congrFun h 0; rw [b0] at this; simp at this)
-    simp only [omega, a0, a1, a2, a3, b0, b1, b2, b3] at hβ hδ
-    have hab := hJω a b
-    simp only [omega, a0, a1, a2, a3, b0, b1, b2, b3] at hab
-    obtain ⟨ha2, ha3⟩ := ha
-    obtain ⟨hb0, hb1⟩ := hb
-    rw [hb1] at hδ
-    rw [ha2, ha3, hb1] at hab
-    have hβ' : 0 < J a 1 := by linarith
-    have hJb0 : J b 0 = 0 := by
-      have : J a 1 * J b 0 = 0 := by linarith
-      rcases mul_eq_zero.mp this with h | h
-      · linarith
-      · exact h
-    have hJb : J b = (J b 3) • g := by
-      funext i; fin_cases i <;> simp [g0, g1, g2, g3, hJb0, hb1, ← hb0]
-    have hJJ := hJ2 b
-    rw [hJb, map_smul] at hJJ
-    have e0 := congrFun hJJ 0
-    have e1 := congrFun hJJ 1
-    simp only [Pi.smul_apply, smul_eq_mul, Pi.neg_apply, b0, b1] at e0 e1
-    have hag := hJω a g
-    simp only [omega, a0, a1, a2, a3, g0, g1, g2, g3] at hag
-    rw [ha2, ha3] at hag
-    have : J a 1 = 0 := by
-      linear_combination (J b 3) * hag - (J a 0) * e1 + (J a 1) * e0
-    linarith
+  refine ⟨by norm_num [omega,a,f,vector_two,vector_three],by norm_num [omega,b,g,vector_two,vector_three],?_,?_,
+    by norm_num [volume,omega,a,f,b,g,vector_two,vector_three],?_⟩
+  · intro x hx hy
+    funext i
+    fin_cases i
+    · exact hy.1.trans hx.1
+    · exact hy.2
+    · exact hx.1
+    · exact hx.2
+  · intro x
+    refine ⟨x 0-x 2,x 1,x 2,x 3,?_⟩
+    funext i
+    fin_cases i <;> simp [a,f,b,g]
+  · rintro ⟨J,⟨hSquare,hPres,hPos⟩,hA,hB⟩
+    have ha : A a := by norm_num [A,a,vector_two,vector_three]
+    have hb : B b := by norm_num [B,b,vector_two]
+    have ha0 : a ≠ 0 := by
+      intro h
+      have h0 := congrFun h (0 : Fin 4)
+      norm_num [a] at h0
+    -- The pairing of a with the second plane vanishes, and J preserves
+    -- that pairing and acts invertibly on the second plane.
+    have hcross {x : V} (hx : B x) : omega a x = 0 := by
+      simpa [omega,a] using hx.2
+    have hpre : B (-J b) := by
+      refine ⟨?_,?_⟩
+      · simpa only [Pi.neg_apply,neg_inj] using (hB b hb).1
+      · simpa only [Pi.neg_apply,neg_eq_zero] using (hB b hb).2
+    have ht := hPres a (-J b)
+    rw [map_neg,hSquare b,neg_neg,hcross hpre] at ht
+    have hJa : (J a) 1 = 0 := by
+      simpa [omega,b,(hA a ha).2] using ht
+    have hz : omega a (J a) = 0 := by
+      change (1 : ℝ)*(J a) 1-0*(J a) 0+0*(J a) 3-0*(J a) 2 = 0
+      simp [hJa]
+    exact (hPos a ha0).ne' hz

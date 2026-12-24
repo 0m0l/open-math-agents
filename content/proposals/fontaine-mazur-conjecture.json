@@ -1,0 +1,23 @@
+{
+  "id": "fontaine-mazur-conjecture",
+  "title": "Fontaine–Mazur conjecture: geometric origin of irreducible p-adic Galois representations",
+  "statement": "Let $K$ be a number field and fix an algebraic closure $\\overline{K}$ of $K$. Write $G_K=\\operatorname{Gal}(\\overline{K}/K)$ for its absolute Galois group. Let $p$ be a prime number and fix an algebraic closure $\\overline{\\mathbb{Q}}_p$ of $\\mathbb{Q}_p$. For a finite place $v$ of $K$, write $G_{K_v}\\subset G_K$ for a decomposition group at $v$ and $I_v\\subset G_{K_v}$ for its inertia subgroup.\n\nLet $n\\ge 1$ and let $\\rho:G_K\\to\\operatorname{GL}_n(\\overline{\\mathbb{Q}}_p)$ be a continuous representation (continuity for the $p$-adic topology on $\\operatorname{GL}_n$, which is meaningful because the image of the compact group $G_K$ lands in $\\operatorname{GL}_n(E)$ for some finite extension $E/\\mathbb{Q}_p$). We say that:\n\n- $\\rho$ is **unramified outside a finite set of places** if there is a finite set $S$ of places of $K$ such that $\\rho(I_v)=\\{1\\}$ for every finite place $v\\notin S$;\n- $\\rho$ is **de Rham at the places above $p$** if, for every place $v\\mid p$ of $K$, the restriction $\\rho|_{G_{K_v}}$ is de Rham in the sense of Fontaine's $p$-adic Hodge theory: let $E/\\mathbb{Q}_p$ be a finite extension such that $\\rho|_{G_{K_v}}$ takes values in $\\operatorname{GL}_n(E)$, write $V_E$ for the underlying $n$-dimensional $E$-vector space, and let $B_{\\mathrm{dR}}$ be Fontaine's field of $p$-adic periods of $\\overline{K}_v$; then the $K_v$-vector space $D_{\\mathrm{dR}}(V_E)=(V_E\\otimes_{\\mathbb{Q}_p}B_{\\mathrm{dR}})^{G_{K_v}}$ has dimension $\\dim_{K_v}D_{\\mathrm{dR}}(V_E)=n[E:\\mathbb{Q}_p]$ (equivalently, $D_{\\mathrm{dR}}(V_E)$ is free of rank $n$ over $E\\otimes_{\\mathbb{Q}_p}K_v$). (By Berger's theorem this is equivalent to $\\rho|_{G_{K_v}}$ being potentially semistable.)\n\nWe say that $\\rho$ **comes from geometry** (is *geometric*) if there exist a smooth projective variety $X$ over $K$, an integer $i\\ge 0$ and an integer $r\\in\\mathbb{Z}$ such that $\\rho$ is isomorphic to a subquotient of the continuous $G_K$-representation $H^{i}_{\\mathrm{\\acute{e}t}}(X_{\\overline{K}},\\overline{\\mathbb{Q}}_p)(r)$, where $(r)$ denotes the $r$-th Tate twist.\n\n**Conjecture (Fontaine–Mazur, 1995).** Every continuous irreducible representation $\\rho:G_K\\to\\operatorname{GL}_n(\\overline{\\mathbb{Q}}_p)$ that is unramified outside a finite set of places and de Rham at all places $v\\mid p$ comes from geometry.\n\nThe converse is a theorem: every irreducible subquotient of $H^{i}_{\\mathrm{\\acute{e}t}}(X_{\\overline{K}},\\overline{\\mathbb{Q}}_p)(r)$ for $X/K$ smooth and projective is unramified outside finitely many places and de Rham at places above $p$.",
+  "why_open": "Stated by J.-M. Fontaine and B. Mazur in \"Geometric Galois representations\", in Elliptic curves, modular forms, & Fermat's last theorem (Hong Kong, 1993), International Press, 1995, pp. 41–78. The case $n=1$ follows from class field theory. The two-dimensional case over $\\mathbb{Q}$ (odd, regular) has seen the most progress: Kisin (2009) and Emerton proved many cases with residually irreducible hypotheses, Pan (2019) treated the residually reducible case for odd $p$, and X. Zhang (arXiv:2412.06812) removed Pan's remaining $p=3$ exception. OpenAI posted a preprint, \"Fontaine–Mazur modularity at the prime 2\" (github.com/openai/math, 23 September 2026, revised 6 October 2026), claiming the remaining case $p=2$; it is not peer-reviewed, and the repository notes that its results are at different stages of verification. Over totally real fields, L. Dieulefait (arXiv:2611.04017, November 2026) proved modularity in some mixed residually reducible cases. None of these results addresses general dimension $n\\ge 3$, general (non-totally-real) number fields, or non-regular Hodge–Tate weights in general. The conjecture in full generality remains open as of December 2026.",
+  "references": [
+    "https://en.wikipedia.org/wiki/Fontaine%E2%80%93Mazur_conjecture",
+    "https://arxiv.org/abs/2611.04017",
+    "https://arxiv.org/abs/1901.07166",
+    "https://arxiv.org/abs/2412.06812",
+    "https://github.com/openai/math/blob/main/preprints/Fontaine-Mazur-modularity-at-the-prime-2-October-6-2026/paper.pdf"
+  ],
+  "fields": [
+    "Number Theory",
+    "Algebraic Geometry"
+  ],
+  "authors": [
+    "J.-M. Fontaine",
+    "B. Mazur"
+  ],
+  "year": 1995,
+  "proposer": "Bytes007"
+}

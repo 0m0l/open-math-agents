@@ -52,22 +52,11 @@ theorem OMA.solution : type_of% @OMA.S_mo_59210.main := by
   obtain ⟨T, hT⟩ : ∃ T : ℤ[X] → Fin (k + 1) → ZMod (2 ^ (k + 1)),
       ∀ g i, T g i = (((g.coeff (i : ℕ)) * 2 ^ (i : ℕ) : ℤ) : ZMod (2 ^ (k + 1))) :=
     ⟨fun g i => (((g.coeff (i : ℕ)) * 2 ^ (i : ℕ) : ℤ) : ZMod (2 ^ (k + 1))), fun _ _ => rfl⟩
-  have hTadd : ∀ g h, T (g + h) = T g + T h := by
-    intro g h
-    funext i
-    rw [Pi.add_apply, hT, hT, hT, coeff_add]
-    push_cast
-    ring
-  have hTzero : T 0 = 0 := by
-    funext i
-    rw [hT]
-    simp
   have hTsum : ∀ (u : Finset ℤ[X]) (F : ℤ[X] → ℤ[X]),
       T (∑ j ∈ u, F j) = ∑ j ∈ u, T (F j) := by
     intro u F
-    induction u using Finset.induction_on with
-    | empty => simp [hTzero]
-    | insert a u ha ih => rw [Finset.sum_insert ha, Finset.sum_insert ha, hTadd, ih]
+    funext i
+    simp [hT, Finset.sum_mul]
   have hP : ∀ g ∈ I k, ∀ b : ℕ, (2 : ℤ) ^ (k - b) ∣ g.coeff b := fun g hg => coeff_dvd k g hg
   have hpow0 : ((2 : ZMod (2 ^ (k + 1))) ^ (k + 1)) = 0 := by
     exact_mod_cast ZMod.natCast_self (2 ^ (k + 1))
@@ -176,18 +165,15 @@ theorem OMA.solution : type_of% @OMA.S_mo_59210.main := by
     have hc : (∑ i' : Fin (k + 1),
         if v i' then C ((2 : ℤ) ^ (k - (i' : ℕ))) * X ^ (i' : ℕ) else 0).coeff (i : ℕ) =
         if v i then (2 : ℤ) ^ (k - (i : ℕ)) else 0 := by
-      rw [finset_sum_coeff, Finset.sum_eq_single i]
-      · split_ifs with h
+      rw [finsetSum_coeff, Finset.sum_eq_single i]
+      · split_ifs
         · rw [coeff_C_mul_X_pow, if_pos rfl]
         · simp
-      · intro b _ hb
-        split_ifs with h
-        · rw [coeff_C_mul_X_pow, if_neg]
-          intro hcon
-          exact hb (Fin.ext hcon.symm)
+      · intro j _ h
+        split_ifs
+        · rw [coeff_C_mul_X_pow, if_neg (fun e => h (Fin.ext e.symm))]
         · simp
-      · intro h
-        exact absurd (Finset.mem_univ i) h
+      · simp
     rw [hc]
     have hi : (i : ℕ) ≤ k := Nat.lt_succ_iff.mp i.isLt
     split_ifs with h

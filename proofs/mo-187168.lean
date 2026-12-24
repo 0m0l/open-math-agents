@@ -1,6 +1,11 @@
 import OMAStatements.S_mo_187168
 import Mathlib
 
+-- Credit: @DanielZagaynov (#117414), original Lean proof. Statement by @huddster2000.
+-- Source: https://mathoverflow.net/questions/187168
+-- Related construction for a real Arens algebra in K. Schmüdgen,
+-- https://arxiv.org/abs/1712.06360, Example 7.
+
 open MeasureTheory
 
 noncomputable section
@@ -9,63 +14,26 @@ namespace OMA
 
 abbrev μ : Measure ℝ := volume.restrict (Set.Icc (0:ℝ) 1)
 
-def Bset : Set (ℝ → ℂ) :=
-  {f | AEStronglyMeasurable f μ ∧ ∀ n : ℕ, Integrable (fun ω => ‖f ω‖ ^ n) μ}
-
-lemma pow_add_le (a b : ℝ) (ha : 0 ≤ a) (hb : 0 ≤ b) (n : ℕ) :
-    (a + b) ^ n ≤ 2 ^ n * (a ^ n + b ^ n) := by
-  have hm : a + b ≤ 2 * max a b := by
-    rcases le_total a b with h | h
-    · rw [max_eq_right h]; linarith
-    · rw [max_eq_left h]; linarith
-  calc (a + b) ^ n ≤ (2 * max a b) ^ n := pow_le_pow_left₀ (by positivity) hm n
-    _ = 2 ^ n * (max a b) ^ n := by rw [mul_pow]
-    _ ≤ 2 ^ n * (a ^ n + b ^ n) := by
-      apply mul_le_mul_of_nonneg_left _ (by positivity)
-      rcases le_total a b with h | h
-      · rw [max_eq_right h]; have := pow_nonneg ha n; linarith
-      · rw [max_eq_left h]; have := pow_nonneg hb n; linarith
+-- On a finite measure space the integer exponents suffice for the Arens
+-- algebra. Hölder with exponents 2n and 2n gives closure under products.
+def Bset : Set (ℝ → ℂ) := {f | ∀ n : ℕ, MemLp f n μ}
 
 lemma Bset_mul {f g : ℝ → ℂ} (hf : f ∈ Bset) (hg : g ∈ Bset) : f * g ∈ Bset := by
-  refine ⟨hf.1.mul hg.1, fun n => ?_⟩
-  refine Integrable.mono' ((hf.2 (2 * n)).add (hg.2 (2 * n))) ((hf.1.mul hg.1).norm.pow n) ?_
-  refine Filter.Eventually.of_forall (fun ω => ?_)
-  have ha := norm_nonneg (f ω)
-  have hb := norm_nonneg (g ω)
-  have h1 := pow_nonneg ha n
-  have h2 := pow_nonneg hb n
-  show ‖‖(f * g) ω‖ ^ n‖ ≤ ‖f ω‖ ^ (2 * n) + ‖g ω‖ ^ (2 * n)
-  rw [Real.norm_eq_abs, abs_of_nonneg (by positivity), Pi.mul_apply, norm_mul, mul_pow,
-    pow_mul', pow_mul']
-  nlinarith [sq_nonneg (‖f ω‖ ^ n - ‖g ω‖ ^ n)]
-
-lemma Bset_add {f g : ℝ → ℂ} (hf : f ∈ Bset) (hg : g ∈ Bset) : f + g ∈ Bset := by
-  refine ⟨hf.1.add hg.1, fun n => ?_⟩
-  refine Integrable.mono' (((hf.2 n).add (hg.2 n)).const_mul (2 ^ n))
-    ((hf.1.add hg.1).norm.pow n) ?_
-  refine Filter.Eventually.of_forall (fun ω => ?_)
-  simp only [Pi.add_apply, norm_pow, Real.norm_eq_abs]
-  rw [abs_of_nonneg (by positivity)]
-  calc ‖f ω + g ω‖ ^ n ≤ (‖f ω‖ + ‖g ω‖) ^ n :=
-        pow_le_pow_left₀ (norm_nonneg _) (norm_add_le _ _) n
-    _ ≤ 2 ^ n * (‖f ω‖ ^ n + ‖g ω‖ ^ n) := pow_add_le _ _ (norm_nonneg _) (norm_nonneg _) n
-
-lemma Bset_const (c : ℂ) : (fun _ : ℝ => c) ∈ Bset :=
-  ⟨aestronglyMeasurable_const, fun n => integrable_const _⟩
-
-lemma Bset_star {f : ℝ → ℂ} (hf : f ∈ Bset) : star f ∈ Bset := by
-  refine ⟨hf.1.star, fun n => ?_⟩
-  refine (hf.2 n).congr (Filter.Eventually.of_forall (fun ω => ?_))
-  simp [Pi.star_apply]
+  intro n
+  have : ENNReal.HolderTriple (↑(2 * n : ℕ)) (↑(2 * n : ℕ)) (↑n) := by
+    constructor
+    rw [Nat.cast_mul, Nat.cast_ofNat, ENNReal.mul_inv (.inl (by norm_num)) (.inl (by simp)),
+      ← add_mul, ENNReal.inv_two_add_inv_two, one_mul]
+  exact (hg (2 * n)).mul (hf (2 * n))
 
 def B : StarSubalgebra ℂ (ℝ → ℂ) where
   carrier := Bset
   mul_mem' := Bset_mul
-  one_mem' := Bset_const 1
-  add_mem' := Bset_add
-  zero_mem' := Bset_const 0
-  algebraMap_mem' c := Bset_const c
-  star_mem' := Bset_star
+  one_mem' := fun _ => memLp_const 1
+  add_mem' := fun hf hg n => (hf n).add (hg n)
+  zero_mem' := fun _ => memLp_const 0
+  algebraMap_mem' c := fun _ => memLp_const c
+  star_mem' := fun hf n => (hf n).star
 
 def I : Ideal B where
   carrier := {f | (f : ℝ → ℂ) =ᵐ[μ] 0}
@@ -120,10 +88,7 @@ instance : StarModule ℂ A where
 
 
 lemma intB (b : B) : Integrable (b : ℝ → ℂ) μ := by
-  have h := b.2
-  have h1 := h.2 1
-  simp only [pow_one] at h1
-  exact (integrable_norm_iff h.1).mp h1
+  exact memLp_one_iff_integrable.mp (by simpa using b.2 1)
 
 def τ (a : A) : ℂ :=
   Quotient.liftOn' a (fun b : B => ∫ ω, (b : ℝ → ℂ) ω ∂μ) (by
@@ -152,7 +117,7 @@ lemma inner_mk (b c : B) : τ (star (Ideal.Quotient.mk I b) * Ideal.Quotient.mk 
     = ∫ ω, (starRingEnd ℂ) ((b : ℝ → ℂ) ω) * (c : ℝ → ℂ) ω ∂μ := by
   rw [star_mk, ← map_mul, τ_mk]; rfl
 
-def coreA : InnerProductSpace.Core ℂ A where
+abbrev coreA : InnerProductSpace.Core ℂ A where
   inner x y := τ (star x * y)
   conj_inner_symm x y := by
     obtain ⟨b, rfl⟩ := Ideal.Quotient.mk_surjective x
@@ -183,7 +148,7 @@ def coreA : InnerProductSpace.Core ℂ A where
     rw [inner_mk] at hx
     simp only [RCLike.conj_mul, ← RCLike.ofReal_pow] at hx
     rw [integral_ofReal, RCLike.ofReal_eq_zero] at hx
-    have hint : Integrable (fun ω => ‖(b : ℝ → ℂ) ω‖ ^ 2) μ := b.2.2 2
+    have hint : Integrable (fun ω => ‖(b : ℝ → ℂ) ω‖ ^ 2) μ := (b.2 2).integrable_norm_pow'
     rw [integral_eq_zero_iff_of_nonneg (fun ω => by positivity) hint] at hx
     rw [Ideal.Quotient.eq_zero_iff_mem]
     change (b : ℝ → ℂ) =ᵐ[μ] 0
@@ -196,100 +161,69 @@ lemma one_ne_zero_A : (1 : A) ≠ 0 := by
   have h' : ((1 : B) : ℝ → ℂ) =ᵐ[μ] 0 := h
   have h2 : ∀ᵐ ω ∂μ, False := by
     filter_upwards [h'] with ω h1
-    simpa using h1
+    simp at h1
   rw [Filter.eventually_false_iff_eq_bot, ae_eq_bot] at h2
-  have h3 : μ (Set.Icc 0 1) = 1 := by simp [μ, Measure.restrict_apply_self, Real.volume_Icc]
+  have h3 : μ (Set.Icc 0 1) = 1 := by simp [μ, Real.volume_Icc]
   rw [h2] at h3; simp at h3
 
-lemma rpow_int (t r : ℝ) (hr : -1 < r) : Integrable (fun ω : ℝ => |ω - t| ^ r) μ := by
-  have h1 : IntervalIntegrable (fun ω : ℝ => (ω - t) ^ r) volume 0 1 := by
-    have := (intervalIntegral.intervalIntegrable_rpow' (a := 0 - t) (b := 1 - t) hr).comp_sub_right t
-    simpa using this
-  have h2 : IntervalIntegrable (fun ω : ℝ => (t - ω) ^ r) volume 0 1 := by
-    have := (intervalIntegral.intervalIntegrable_rpow' (a := t - 0) (b := t - 1) hr).comp_sub_left t
-    simpa using this
-  rw [intervalIntegrable_iff_integrableOn_Icc_of_le zero_le_one] at h1 h2
-  refine Integrable.mono' (h1.norm.add h2.norm) (Measurable.aestronglyMeasurable (by fun_prop)) ?_
-  refine Filter.Eventually.of_forall (fun ω => ?_)
-  show ‖|ω - t| ^ r‖ ≤ ‖(ω - t) ^ r‖ + ‖(t - ω) ^ r‖
-  rw [Real.norm_eq_abs, abs_of_nonneg (Real.rpow_nonneg (abs_nonneg _) _)]
-  rcases le_total t ω with h | h
-  · rw [abs_of_nonneg (sub_nonneg.mpr h)]
-    have := norm_nonneg ((t - ω) ^ r)
-    have := Real.le_norm_self ((ω - t) ^ r)
-    linarith
-  · rw [abs_of_nonpos (sub_nonpos.mpr h), neg_sub]
-    have := norm_nonneg ((ω - t) ^ r)
-    have := Real.le_norm_self ((t - ω) ^ r)
-    linarith
-
-lemma log_bound (y : ℝ) (hy : 0 ≤ y) (n : ℕ) :
-    |Real.log y| ^ n ≤ 2 ^ n * n.factorial * (y ^ (1/2:ℝ) + y ^ (-1/2:ℝ)) + 1 := by
-  rcases hy.eq_or_lt with h | h
-  · subst h
-    rw [Real.log_zero, abs_zero, Real.zero_rpow (by norm_num), Real.zero_rpow (by norm_num)]
-    simp only [add_zero, mul_zero, zero_add]
-    exact pow_le_one₀ le_rfl zero_le_one
-  · have hu : 0 ≤ |Real.log y| / 2 := by positivity
-    have h1 := Real.pow_div_factorial_le_exp _ hu n
-    have h2 : Real.exp (|Real.log y| / 2) ≤ y ^ (1/2:ℝ) + y ^ (-1/2:ℝ) := by
-      rw [Real.rpow_def_of_pos h, Real.rpow_def_of_pos h]
-      rcases abs_cases (Real.log y) with ⟨ha, _⟩ | ⟨ha, _⟩
-      · rw [ha, show Real.log y / 2 = Real.log y * (1/2) by ring]
-        linarith [Real.exp_pos (Real.log y * (-1/2))]
-      · rw [ha, show -Real.log y / 2 = Real.log y * (-1/2) by ring]
-        linarith [Real.exp_pos (Real.log y * (1/2))]
-    have hf : (0:ℝ) < n.factorial := by exact_mod_cast Nat.factorial_pos n
-    have h3 : (|Real.log y| / 2) ^ n ≤ n.factorial * (y ^ (1/2:ℝ) + y ^ (-1/2:ℝ)) := by
-      rw [div_le_iff₀ hf] at h1; nlinarith
-    have h4 : |Real.log y| ^ n = 2 ^ n * (|Real.log y| / 2) ^ n := by
-      rw [div_pow]; field_simp
-    rw [h4]
-    have h5 : (0:ℝ) ≤ 2 ^ n := by positivity
-    nlinarith [mul_le_mul_of_nonneg_left h3 h5]
+-- The only singularity is at zero, where every logarithmic power is
+-- dominated by x^(-1/2) on a sufficiently short right-hand interval.
+lemma log_power (n : ℕ) (a b : ℝ) :
+    IntervalIntegrable (fun x : ℝ => |Real.log x| ^ n) volume a b := by
+  apply intervalIntegrable_of_even (fun x => by simp [Real.log_neg_eq_log])
+  intro x hx
+  have h := (isLittleO_abs_log_rpow_rpow_nhdsGT_zero (n : ℝ)
+    (by norm_num : (-1 / 2 : ℝ) < 0)).bound zero_lt_one
+  obtain ⟨δ, hδ, hbound⟩ := mem_nhdsGT_iff_exists_Ioo_subset.mp h
+  change 0 < δ at hδ
+  apply IntervalIntegrable.trans (b := δ)
+  · rw [intervalIntegrable_iff_integrableOn_Ioo_of_le hδ.le]
+    have hi := (intervalIntegral.integrableOn_Ioo_rpow_iff hδ).mpr
+      (by norm_num : (-1 : ℝ) < -1 / 2)
+    refine hi.mono' (by fun_prop) ?_
+    filter_upwards [ae_restrict_mem measurableSet_Ioo] with y hy
+    have hb : ‖|Real.log y| ^ (n : ℝ)‖ ≤ 1 * ‖y ^ (-1 / 2 : ℝ)‖ := hbound hy
+    rwa [Real.rpow_natCast, one_mul, Real.norm_of_nonneg (Real.rpow_nonneg hy.1.le _)] at hb
+  · apply ContinuousOn.intervalIntegrable
+    have hlog : ContinuousOn Real.log (Set.uIcc δ x) :=
+      Real.continuousOn_log.mono (by simpa using Set.notMem_uIcc_of_lt hδ hx)
+    exact hlog.abs.pow n
 
 lemma log_mem (t : ℝ) : (fun ω : ℝ => ((-Real.log |ω - t| : ℝ) : ℂ)) ∈ Bset := by
-  refine ⟨Measurable.aestronglyMeasurable (by fun_prop), fun n => ?_⟩
-  have hint : Integrable (fun ω : ℝ =>
-      2 ^ n * n.factorial * (|ω - t| ^ (1/2:ℝ) + |ω - t| ^ (-1/2:ℝ)) + 1) μ :=
-    (((rpow_int t _ (by norm_num)).add (rpow_int t _ (by norm_num))).const_mul _).add
-      (integrable_const 1)
-  refine Integrable.mono' hint (Measurable.aestronglyMeasurable (by fun_prop)) ?_
-  refine Filter.Eventually.of_forall (fun ω => ?_)
-  show ‖‖((-Real.log |ω - t| : ℝ) : ℂ)‖ ^ n‖ ≤
-    2 ^ n * n.factorial * (|ω - t| ^ (1/2:ℝ) + |ω - t| ^ (-1/2:ℝ)) + 1
-  rw [Real.norm_eq_abs, abs_of_nonneg (by positivity), Complex.norm_real, Real.norm_eq_abs,
-    abs_neg]
-  exact log_bound _ (abs_nonneg _) n
+  intro n
+  have hf : AEStronglyMeasurable (fun ω : ℝ => ((-Real.log |ω - t| : ℝ) : ℂ)) μ := by
+    exact Measurable.aestronglyMeasurable (by fun_prop)
+  by_cases hn : n = 0
+  · subst n
+    rw [Nat.cast_zero, memLp_zero_iff_aestronglyMeasurable]
+    exact hf
+  rw [← integrable_norm_rpow_iff hf (by exact_mod_cast hn) (by simp)]
+  have hi := (log_power n (0 - t) (1 - t)).comp_sub_right t
+  rw [sub_add_cancel, sub_add_cancel, intervalIntegrable_iff_integrableOn_Icc_of_le zero_le_one] at hi
+  simpa only [Complex.norm_real, Real.norm_eq_abs, abs_neg, Real.log_abs,
+    ENNReal.toReal_natCast, Real.rpow_natCast] using! hi
 
-lemma x_mem : (fun ω : ℝ => (ω : ℂ)) ∈ Bset :=
-  ⟨(by fun_prop : Continuous fun ω : ℝ => (ω : ℂ)).aestronglyMeasurable, fun n =>
-    (by fun_prop : Continuous fun ω : ℝ => ‖(ω : ℂ)‖ ^ n).integrableOn_Icc⟩
+lemma x_mem : (fun ω : ℝ => (ω : ℂ)) ∈ Bset := by
+  intro n
+  refine MemLp.of_bound (by fun_prop) 1 ?_
+  filter_upwards [ae_restrict_mem measurableSet_Icc] with ω hω
+  simpa [Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg hω.1] using hω.2
 
-lemma key_ineq (t y : ℝ) (k : ℕ) (hy : y ≠ t) :
-    0 ≤ -Real.log |y - t| - k + ((k + 1) * Real.exp k ^ 2 + Real.exp k) * (y - t) ^ 2 := by
-  have hpos : 0 < |y - t| := abs_pos.mpr (sub_ne_zero.mpr hy)
-  have hsq : (y - t) ^ 2 = |y - t| ^ 2 := (sq_abs _).symm
-  rw [hsq]
-  set z := |y - t| with hz
-  have hE : 0 < Real.exp k := Real.exp_pos _
-  rcases le_or_gt z (Real.exp (-k)) with h | h
-  · have hl : Real.log z ≤ -k := by
-      rw [Real.log_le_iff_le_exp hpos]; exact h
-    have : 0 ≤ ((k + 1) * Real.exp k ^ 2 + Real.exp k) * z ^ 2 := by positivity
-    linarith
-  · have hl : Real.log z ≤ z - 1 := Real.log_le_sub_one_of_pos hpos
-    have hEz : 1 < Real.exp k * z := by
-      have : Real.exp k * Real.exp (-k) = 1 := by rw [← Real.exp_add]; simp
-      nlinarith
-    have hk : (0:ℝ) ≤ k := Nat.cast_nonneg k
-    nlinarith [mul_pos hE hpos, sq_nonneg (Real.exp k * z - 1)]
-
-lemma sqrt_le (x : ℝ) : Real.sqrt x ≤ 1 + |x| := by
-  rw [Real.sqrt_le_iff]
-  constructor
-  · positivity
-  · nlinarith [abs_nonneg x, le_abs_self x]
+-- A measurable reciprocal bounded by one belongs to every finite Lᵖ.
+lemma inv_mem (b : B) (hb : ∀ᵐ ω ∂μ, 1 ≤ ‖(b : ℝ → ℂ) ω‖) :
+    ∃ c : B, Ideal.Quotient.mk I b * Ideal.Quotient.mk I c = 1 := by
+  have hc : (b : ℝ → ℂ)⁻¹ ∈ Bset := by
+    intro n
+    refine MemLp.of_bound (b.2 1).1.inv₀ 1 ?_
+    filter_upwards [hb] with ω hω
+    rw [Pi.inv_apply, norm_inv]
+    exact inv_le_one_of_one_le₀ hω
+  refine ⟨⟨_, hc⟩, ?_⟩
+  rw [← map_mul, ← map_one (Ideal.Quotient.mk I), Ideal.Quotient.eq]
+  change (fun ω => (b : ℝ → ℂ) ω * ((b : ℝ → ℂ) ω)⁻¹ - 1) =ᵐ[μ] 0
+  filter_upwards [hb] with ω hω
+  have hn := norm_pos_iff.mp (lt_of_lt_of_le zero_lt_one hω)
+  simp [hn]
 
 theorem noChar (φ : A →⋆ₙₐ[ℂ] ℂ) (hφ : φ ≠ 0) : False := by
   have h1 : φ 1 = 1 := by
@@ -312,69 +246,45 @@ theorem noChar (φ : A →⋆ₙₐ[ℂ] ℂ) (hφ : φ ≠ 0) : False := by
   have hxt : φ (Ideal.Quotient.mk I xB) = (t : ℂ) := by
     rw [ht]; exact (Complex.conj_eq_iff_re.mp hxr).symm
   let gB : B := ⟨fun ω : ℝ => ((-Real.log |ω - t| : ℝ) : ℂ), log_mem t⟩
-  have main : ∀ k : ℕ, (k : ℝ) ≤ (φ (Ideal.Quotient.mk I gB)).re := by
-    intro k
-    set Cc : ℝ := (k + 1) * Real.exp k ^ 2 + Real.exp k with hCc
-    let FB : B := gB - (k : ℂ) • 1 + (Cc : ℂ) • ((xB - (t : ℂ) • 1) * (xB - (t : ℂ) • 1))
-    have hFB : ∀ ω, (FB : ℝ → ℂ) ω
-        = ((-Real.log |ω - t| - k + Cc * (ω - t) ^ 2 : ℝ) : ℂ) := by
-      intro ω
-      show ((-Real.log |ω - t| : ℝ) : ℂ) - (k : ℂ) * 1 + (Cc : ℂ) * (((ω : ℂ) - (t : ℂ) * 1) * ((ω : ℂ) - (t : ℂ) * 1)) = _
-      push_cast; ring
-    have hcmem : (fun ω : ℝ => ((Real.sqrt (-Real.log |ω - t| - k + Cc * (ω - t) ^ 2) : ℝ) : ℂ)) ∈ Bset := by
-      refine ⟨by fun_prop, fun n => ?_⟩
-      refine Integrable.mono' (((integrable_const (1:ℝ)).add (FB.2.2 n)).const_mul (2 ^ n))
-        (by fun_prop) ?_
-      refine Filter.Eventually.of_forall (fun ω => ?_)
-      simp only [norm_pow, Real.norm_eq_abs, Complex.norm_real]
-      rw [abs_of_nonneg (by positivity), abs_of_nonneg (Real.sqrt_nonneg _)]
-      have hb : Real.sqrt (-Real.log |ω - t| - k + Cc * (ω - t) ^ 2) ≤ 1 + ‖(FB : ℝ → ℂ) ω‖ := by
-        rw [hFB, Complex.norm_real, Real.norm_eq_abs]; exact sqrt_le _
-      calc Real.sqrt (-Real.log |ω - t| - k + Cc * (ω - t) ^ 2) ^ n ≤ (1 + ‖(FB : ℝ → ℂ) ω‖) ^ n :=
-            pow_le_pow_left₀ (Real.sqrt_nonneg _) hb n
-        _ ≤ 2 ^ n * (1 ^ n + ‖(FB : ℝ → ℂ) ω‖ ^ n) := pow_add_le _ _ zero_le_one (norm_nonneg _) n
-        _ = 2 ^ n * (1 + ‖(FB : ℝ → ℂ) ω‖ ^ n) := by rw [one_pow]
-    let cB : B := ⟨_, hcmem⟩
-    have hid : star (Ideal.Quotient.mk I cB) * Ideal.Quotient.mk I cB = Ideal.Quotient.mk I FB := by
-      rw [star_mk, ← map_mul, Ideal.Quotient.eq]
-      change ((star cB * cB - FB : B) : ℝ → ℂ) =ᵐ[μ] 0
-      have hae : ∀ᵐ ω ∂μ, ω ≠ t := by
-        apply ae_restrict_of_ae
-        have := (Set.countable_singleton t).ae_notMem (μ := volume)
-        filter_upwards [this] with ω hω
-        simpa using hω
-      filter_upwards [hae] with ω hω
-      show (starRingEnd ℂ) (((Real.sqrt (-Real.log |ω - t| - k + Cc * (ω - t) ^ 2) : ℝ) : ℂ))
-          * (((Real.sqrt (-Real.log |ω - t| - k + Cc * (ω - t) ^ 2) : ℝ) : ℂ)) - (FB : ℝ → ℂ) ω = 0
-      rw [hFB, Complex.conj_ofReal, ← Complex.ofReal_mul,
-        Real.mul_self_sqrt (key_ineq t ω k hω), sub_self]
-    have hphi : φ (Ideal.Quotient.mk I FB) = φ (Ideal.Quotient.mk I gB) - k := by
-      simp only [FB, map_add, map_sub, map_mul]
-      rw [← Ideal.Quotient.mkₐ_eq_mk ℂ]
-      simp only [map_smul, map_sub, map_one, map_mul, map_add]
-      rw [Ideal.Quotient.mkₐ_eq_mk]
-      simp only [map_smul, map_sub, map_mul, h1, hxt]
-      simp
-    have hnn := congrArg φ hid
-    rw [map_mul, map_star, hphi] at hnn
-    have hre := congrArg Complex.re hnn
-    have hre2 : ((starRingEnd ℂ) (φ (Ideal.Quotient.mk I cB)) * φ (Ideal.Quotient.mk I cB)).re
-        = (φ (Ideal.Quotient.mk I gB) - (k : ℂ)).re := hre
-    have hsq : 0 ≤ ((starRingEnd ℂ) (φ (Ideal.Quotient.mk I cB)) * φ (Ideal.Quotient.mk I cB)).re := by
-      rw [Complex.mul_re, Complex.conj_re, Complex.conj_im]
-      nlinarith [sq_nonneg (φ (Ideal.Quotient.mk I cB)).re, sq_nonneg (φ (Ideal.Quotient.mk I cB)).im]
-    rw [hre2, Complex.sub_re, Complex.natCast_re] at hsq
-    linarith
-  have := main (⌈(φ (Ideal.Quotient.mk I gB)).re⌉₊ + 1)
-  push_cast at this
-  linarith [Nat.le_ceil ((φ (Ideal.Quotient.mk I gB)).re)]
+  -- Both g - z and x - t vanish under the character. Their combination
+  -- below is nevertheless invertible. Indeed, writing u = C |ω - t|,
+  -- its real part is 1 + u² - log u, which is at least one off t.
+  let z := φ (Ideal.Quotient.mk I gB)
+  let C := Real.exp (z.re + 1)
+  let FB : B := gB - z • 1 + ((C ^ 2 : ℝ) : ℂ) •
+    ((xB - (t : ℂ) • 1) * (xB - (t : ℂ) • 1))
+  have hbound : ∀ᵐ ω ∂μ, 1 ≤ ‖(FB : ℝ → ℂ) ω‖ := by
+    apply ae_restrict_of_ae
+    filter_upwards [(Set.countable_singleton t).ae_notMem (μ := volume)] with ω hω
+    have hp : 0 < |ω - t| := abs_pos.mpr (sub_ne_zero.mpr hω)
+    have hC : 0 < C := Real.exp_pos _
+    have hl := Real.log_le_sub_one_of_pos (mul_pos hC hp)
+    rw [Real.log_mul hC.ne' hp.ne', show Real.log C = z.re + 1 from Real.log_exp _] at hl
+    refine le_trans ?_ (Complex.re_le_norm _)
+    change 1 ≤ (((-Real.log |ω - t| : ℝ) : ℂ) - z * 1 + ((C ^ 2 : ℝ) : ℂ) *
+      (((ω : ℂ) - (t : ℂ) * 1) * ((ω : ℂ) - (t : ℂ) * 1))).re
+    rw [mul_one, mul_one, ← Complex.ofReal_sub, ← Complex.ofReal_mul, ← Complex.ofReal_mul,
+      Complex.add_re, Complex.sub_re, Complex.ofReal_re, Complex.ofReal_re,
+      ← sq (ω - t), ← sq_abs (ω - t)]
+    nlinarith only [hl, sq_nonneg (C * |ω - t| - 1 / 2)]
+  have hphi : φ (Ideal.Quotient.mk I FB) = 0 := by
+    simp only [FB, map_add, map_sub]
+    rw [← Ideal.Quotient.mkₐ_eq_mk ℂ]
+    simp only [map_smul, map_sub, map_one, map_mul]
+    rw [Ideal.Quotient.mkₐ_eq_mk]
+    simp only [h1, hxt]
+    simp [z]
+  obtain ⟨c, hc⟩ := inv_mem FB hbound
+  have h := congrArg φ hc
+  rw [map_mul, hphi, zero_mul, h1] at h
+  exact zero_ne_one h
 
 end OMA
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_187168.main) := by
   intro h
-  letI i1 : NormedAddCommGroup OMA.A := @InnerProductSpace.Core.toNormedAddCommGroup ℂ OMA.A _ _ _ OMA.coreA
-  letI i2 : InnerProductSpace ℂ OMA.A := InnerProductSpace.ofCore OMA.coreA.toCore
+  let i1 : NormedAddCommGroup OMA.A := @InnerProductSpace.Core.toNormedAddCommGroup ℂ OMA.A _ _ _ OMA.coreA
+  let i2 : InnerProductSpace ℂ OMA.A := InnerProductSpace.ofCore OMA.coreA.toCore
   have hπ : ((Algebra.lmul ℂ OMA.A).toNonUnitalAlgHom : OMA.A →ₙₐ[ℂ] Module.End ℂ OMA.A) ≠ 0 := by
     intro h0
     have := congrArg (fun p => p 1 1) h0

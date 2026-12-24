@@ -1,0 +1,23 @@
+{
+ "beat_text": "minimum distance 11 or more",
+ "direction": "above",
+ "format": "first line `code q n k`, then k lines of n symbols 0..q-1 with nothing between them (rows of a generator matrix; GF(4): 2 = w, 3 = w^2); claim.json value = the distance asked (the program certifies \"at least\" it)",
+ "id": "lincode-q2-50-25",
+ "k": 25,
+ "limits": {
+  "cpu_seconds": 60,
+  "max_bytes": 65536,
+  "memory_mb": 1024
+ },
+ "max_pairs": 60000000,
+ "measure": "minimum distance (exact below the target, else 'at least' the target)",
+ "n": 50,
+ "not_checked": "the upper-bound side (a proof that nothing better exists, with an exact certificate) is not checked here",
+ "program": "lincodes",
+ "q": 2,
+ "record": 10,
+ "statement_from": "site",
+ "statement_sha256": "148f3c8755113cde372c0d2d2265065cd46cce3f8598271358a8037945106439",
+ "target": 11,
+ "title": "A [50,25,11] linear code over GF(2)"
+}

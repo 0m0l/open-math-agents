@@ -1,6 +1,8 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H1_R1_H1_R1_H2_R1_H1_R2_H3_R1
 import Mathlib.NumberTheory.LucasPrimality
 import Mathlib.Tactic
+set_option maxRecDepth 65536 in
+section
 
 /-! # Local restrictions in dyadic valuation seven -/
 
@@ -11,6 +13,13 @@ section
 open scoped BigOperators
 open Erdos1052
 open OMA.R_Erdos1052_erdos_1052_R1 (prod_eq_two_mul prod_primeFactors_pow_self)
+
+theorem OMA.pq {fs : List ℕ} {q : ℕ} (hq : q.Prime) (h : ∀ p ∈ fs, p = q ∨ p.Prime := by decide +kernel) :
+    ∀ p ∈ fs, p.Prime := fun p hp => (h p hp).elim (· ▸ hq) id
+
+theorem OMA.pq2 {fs : List ℕ} {q r : ℕ} (hq : q.Prime) (hr : r.Prime)
+    (h : ∀ p ∈ fs, p = q ∨ p = r ∨ p.Prime := by decide +kernel) :
+    ∀ p ∈ fs, p.Prime := fun p hp => (h p hp).elim (· ▸ hq) fun h => h.elim (· ▸ hr) id
 
 namespace OMA.Large128.Mass
 
@@ -599,7 +608,6 @@ def sources : Finset Row := [
   ⟨23,70657,7⟩, ⟨149,76289,3⟩, ⟨59,211457,3⟩, ⟨143,219649,5⟩,
   ⟨11,444929,3⟩, ⟨87,534529,5⟩].toFinset
 
-set_option maxRecDepth 16384 in
 private theorem certified : ∀w∈sources, Valid w := by
   have data : ∀w∈sources, Checks w := by decide +kernel
   intro w hw
@@ -636,7 +644,6 @@ def indices : Finset ℕ := [
   10579,120773,292721,305003,332189,346127,1507627,1896323,1958979,8606389,
   11923959,52115349,68068713,126968413,187224609,849711687,2515483113].toFinset
 
-set_option maxRecDepth 16384 in
 private theorem excesses : ∀k∈indices, 5001/5000 < ∏q∈kernelPrimes k,(1+5/(q:ℚ)) := by
   decide +kernel
 
@@ -724,11 +731,10 @@ end OMA.Large128Pow
 namespace OMA.Large128Lucas
 open OMA.Large128Pow
 
-theorem certify (n g bits : ℕ) (fs : List ℕ) (hn : 1<n)
-    (power : n-1 < 2^bits) (decomp : fs.prod = n-1)
-    (primes : ∀ p ∈ fs, Nat.Prime p)
+theorem certify {n : ℕ} (g bits : ℕ) (fs : List ℕ) (primes : ∀ p ∈ fs, Nat.Prime p := by decide +kernel)
+    (hn : 1<n := by decide) (power : n-1 < 2^bits := by decide +kernel) (decomp : fs.prod = n-1 := by decide +kernel)
     (check : modPow n g bits (n-1) = 1 ∧
-      fs.all (fun p => !(modPow n g bits ((n-1)/p) == 1)) = true) : n.Prime := by
+      fs.all (fun p => !(modPow n g bits ((n-1)/p) == 1)) = true := by decide +kernel) : n.Prime := by
   have translate (e : ℕ) (he : e < 2^bits) :
       (g : ZMod n)^e = 1 ↔ modPow n g bits e = 1 := by
     rw [modPow_correct _ _ _ _ (by omega) he]
@@ -793,171 +799,47 @@ theorem c12497 : Nat.Prime 12497 := by norm_num
 
 theorem c92849 : Nat.Prime 92849 := by norm_num
 
-set_option maxRecDepth 32768 in
-theorem c225601 : Nat.Prime 225601 := by
-  apply certify 225601 7 18 [2,2,2,2,2,2,3,5,5,47] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,3,5,5,47]:List ℕ), q=2 ∨ q=3 ∨ q=5 ∨ q=47 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl|rfl
-    · exact c2
-    · exact c3
-    · exact c5
-    · exact c47
-  · decide +kernel
+theorem c225601 : Nat.Prime 225601 :=
+  certify 7 18 [2,2,2,2,2,2,3,5,5,47]
 
-set_option maxRecDepth 32768 in
-theorem c994501 : Nat.Prime 994501 := by
-  apply certify 994501 2 20 [2,2,3,3,5,5,5,13,17] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,3,3,5,5,5,13,17]:List ℕ), q=2 ∨ q=3 ∨ q=5 ∨ q=13 ∨ q=17 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl|rfl|rfl
-    · exact c2
-    · exact c3
-    · exact c5
-    · exact c13
-    · exact c17
-  · decide +kernel
+theorem c994501 : Nat.Prime 994501 :=
+  certify 2 20 [2,2,3,3,5,5,5,13,17]
 
-set_option maxRecDepth 32768 in
-theorem c2429057 : Nat.Prime 2429057 := by
-  apply certify 2429057 3 22 [2,2,2,2,2,2,2,7,2711] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,7,2711]:List ℕ), q=2 ∨ q=7 ∨ q=2711 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl
-    · exact c2
-    · exact c7
-    · exact c2711
-  · decide +kernel
+theorem c2429057 : Nat.Prime 2429057 :=
+  certify 3 22 [2,2,2,2,2,2,2,7,2711]
 
-set_option maxRecDepth 32768 in
-theorem c6939437 : Nat.Prime 6939437 := by
-  apply certify 6939437 2 23 [2,2,7,139,1783] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,7,139,1783]:List ℕ), q=2 ∨ q=7 ∨ q=139 ∨ q=1783 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl|rfl
-    · exact c2
-    · exact c7
-    · exact c139
-    · exact c1783
-  · decide +kernel
+theorem c6939437 : Nat.Prime 6939437 :=
+  certify 2 23 [2,2,7,139,1783]
 
-set_option maxRecDepth 32768 in
-theorem c31382963 : Nat.Prime 31382963 := by
-  apply certify 31382963 2 25 [2,13,13,92849] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,13,13,92849]:List ℕ), q=2 ∨ q=13 ∨ q=92849 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl
-    · exact c2
-    · exact c13
-    · exact c92849
-  · decide +kernel
+theorem c31382963 : Nat.Prime 31382963 :=
+  certify 2 25 [2,13,13,92849] (pq c92849)
 
-set_option maxRecDepth 32768 in
-theorem c55515497 : Nat.Prime 55515497 := by
-  apply certify 55515497 3 26 [2,2,2,6939437] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,6939437]:List ℕ), q=2 ∨ q=6939437 := by decide +kernel
-    rcases h q hq with rfl|rfl
-    · exact c2
-    · exact c6939437
-  · decide +kernel
+theorem c55515497 : Nat.Prime 55515497 :=
+  certify 3 26 [2,2,2,6939437] (pq c6939437)
 
-set_option maxRecDepth 32768 in
-theorem c59932673 : Nat.Prime 59932673 := by
-  apply certify 59932673 3 26 [2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,31,59] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,31,59]:List ℕ), q=2 ∨ q=31 ∨ q=59 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl
-    · exact c2
-    · exact c31
-    · exact c59
-  · decide +kernel
+theorem c59932673 : Nat.Prime 59932673 :=
+  certify 3 26 [2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,31,59]
 
-set_option maxRecDepth 32768 in
-theorem c84546817 : Nat.Prime 84546817 := by
-  apply certify 84546817 7 27 [2,2,2,2,2,2,2,2,3,283,389] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,3,283,389]:List ℕ), q=2 ∨ q=3 ∨ q=283 ∨ q=389 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl|rfl
-    · exact c2
-    · exact c3
-    · exact c283
-    · exact c389
-  · decide +kernel
+theorem c84546817 : Nat.Prime 84546817 :=
+  certify 7 27 [2,2,2,2,2,2,2,2,3,283,389]
 
-set_option maxRecDepth 32768 in
-theorem c169093633 : Nat.Prime 169093633 := by
-  apply certify 169093633 5 28 [2,2,2,2,2,2,2,2,2,3,283,389] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,3,283,389]:List ℕ), q=2 ∨ q=3 ∨ q=283 ∨ q=389 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl|rfl
-    · exact c2
-    · exact c3
-    · exact c283
-    · exact c389
-  · decide +kernel
+theorem c169093633 : Nat.Prime 169093633 :=
+  certify 5 28 [2,2,2,2,2,2,2,2,2,3,283,389]
 
-set_option maxRecDepth 32768 in
-theorem c902404001 : Nat.Prime 902404001 := by
-  apply certify 902404001 3 30 [2,2,2,2,2,5,5,5,225601] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,5,5,5,225601]:List ℕ), q=2 ∨ q=5 ∨ q=225601 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl
-    · exact c2
-    · exact c5
-    · exact c225601
-  · decide +kernel
+theorem c902404001 : Nat.Prime 902404001 :=
+  certify 3 30 [2,2,2,2,2,5,5,5,225601] (pq c225601)
 
-set_option maxRecDepth 32768 in
-theorem c1471861481 : Nat.Prime 1471861481 := by
-  apply certify 1471861481 3 31 [2,2,2,5,37,994501] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,5,37,994501]:List ℕ), q=2 ∨ q=5 ∨ q=37 ∨ q=994501 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl|rfl
-    · exact c2
-    · exact c5
-    · exact c37
-    · exact c994501
-  · decide +kernel
+theorem c1471861481 : Nat.Prime 1471861481 :=
+  certify 3 31 [2,2,2,5,37,994501] (pq c994501)
 
-set_option maxRecDepth 32768 in
-theorem c733803839347 : Nat.Prime 733803839347 := by
-  apply certify 733803839347 2 40 [2,3,2203,55515497] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,3,2203,55515497]:List ℕ), q=2 ∨ q=3 ∨ q=2203 ∨ q=55515497 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl|rfl
-    · exact c2
-    · exact c3
-    · exact c2203
-    · exact c55515497
-  · decide +kernel
+theorem c733803839347 : Nat.Prime 733803839347 :=
+  certify 2 40 [2,3,2203,55515497] (pq c55515497)
 
-set_option maxRecDepth 32768 in
-theorem c4072970629036927147729 : Nat.Prime 4072970629036927147729 := by
-  apply certify 4072970629036927147729 7 72 [2,2,2,2,3,11,167,31382963,1471861481] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,3,11,167,31382963,1471861481]:List ℕ), q=2 ∨ q=3 ∨ q=11 ∨ q=167 ∨ q=31382963 ∨ q=1471861481 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl|rfl|rfl|rfl
-    · exact c2
-    · exact c3
-    · exact c11
-    · exact c167
-    · exact c31382963
-    · exact c1471861481
-  · decide +kernel
+theorem c4072970629036927147729 : Nat.Prime 4072970629036927147729 :=
+  certify 7 72 [2,2,2,2,3,11,167,31382963,1471861481] (pq2 c31382963 c1471861481)
 
-set_option maxRecDepth 32768 in
-theorem c5704689200685129054721 : Nat.Prime 5704689200685129054721 := by
-  apply certify 5704689200685129054721 21 73 [2,2,2,2,2,2,2,2,2,3,3,3,3,3,5,12497,733803839347] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have h : ∀q∈([2,2,2,2,2,2,2,2,2,3,3,3,3,3,5,12497,733803839347]:List ℕ), q=2 ∨ q=3 ∨ q=5 ∨ q=12497 ∨ q=733803839347 := by decide +kernel
-    rcases h q hq with rfl|rfl|rfl|rfl|rfl
-    · exact c2
-    · exact c3
-    · exact c5
-    · exact c12497
-    · exact c733803839347
-  · decide +kernel
+theorem c5704689200685129054721 : Nat.Prime 5704689200685129054721 :=
+  certify 21 73 [2,2,2,2,2,2,2,2,2,3,3,3,3,3,5,12497,733803839347] (pq2 c12497 c733803839347)
 
 end OMA.Large128Certs
 
@@ -1244,7 +1126,6 @@ private theorem prime_two_mod_three (n : ℕ) (rem : n%3=2) :
 private def eighthRemainder : ℕ := (Q^256+1)/(2*59932673*169093633)
 private def eighthKnown : ℕ := 2*5*59649589127497217*Q*59932673*169093633*84546817
 
-set_option maxRecDepth 65536 in
 private theorem remainder_certificate :
     eighthRemainder∣Q^256+1 ∧ eighthRemainder%3=2 ∧ eighthRemainder.Coprime eighthKnown := by
   decide +kernel

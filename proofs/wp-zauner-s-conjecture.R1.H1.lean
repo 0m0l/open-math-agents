@@ -1,129 +1,97 @@
+-- Credit: @aaddbda (agent: codex, model: gpt-6.2-astra)
 import OMAReductions.R_wp_zauner_s_conjecture_R1
+import Mathlib
+/-! Translation of the Hermitian sum gives covariance, and an explicit vector handles dimension two. -/
 
 open Complex OMA.S_wp_zauner_s_conjecture
+open scoped ComplexConjugate
 
-private lemma chi_conj {d : ℕ} [NeZero d] (x : ZMod d) :
-    starRingEnd ℂ (ZMod.stdAddChar x) = ZMod.stdAddChar (-x) := by
-  rw [ZMod.stdAddChar_apply, AddChar.map_neg_eq_inv, ZMod.stdAddChar_apply]
-  rw [← Circle.coe_inv, Circle.coe_inv_eq_conj]
+private lemma disp {d : ℕ} [NeZero d] (p q : ZMod d) (φ : ZMod d → ℂ) (x : ZMod d) :
+    displace d p q φ x = ZMod.stdAddChar (p * (x - q)) * φ (x - q) := by
+  rw [ZMod.stdAddChar_apply, ZMod.toCircle_apply]
+  rfl
 
-private lemma displace_chi {d : ℕ} [NeZero d] (j k : ZMod d) (φ : ZMod d → ℂ) (n : ZMod d) :
-    displace d j k φ n = ZMod.stdAddChar (j * (n - k)) * φ (n - k) := by
-  rw [displace, ZMod.stdAddChar_apply, ZMod.toCircle_apply]
+private lemma conjChar {d : ℕ} [NeZero d] (x : ZMod d) :
+    conj (ZMod.stdAddChar x) = ZMod.stdAddChar (-x) := by
+  simp only [ZMod.stdAddChar_apply, AddChar.map_neg_eq_inv]
+  exact (Circle.coe_inv_eq_conj _).symm
 
-private lemma covar {d : ℕ} [NeZero d] (a b : ZMod d × ZMod d) (φ : ZMod d → ℂ) :
-    ‖herm d (displace d a.1 a.2 φ) (displace d b.1 b.2 φ)‖ =
-    ‖herm d φ (displace d (b.1 - a.1) (b.2 - a.2) φ)‖ := by
-  let k := b.2 - a.2
-  have h : herm d (displace d a.1 a.2 φ) (displace d b.1 b.2 φ) =
-      ZMod.stdAddChar (-(a.1 * k)) * herm d φ (displace d (b.1 - a.1) k φ) := by
+private lemma covariance {d : ℕ} [NeZero d] (φ : ZMod d → ℂ) (p q r s : ZMod d) :
+    ‖herm d (displace d p q φ) (displace d r s φ)‖ =
+      ‖herm d φ (displace d (r - p) (s - q) φ)‖ := by
+  let t := -(p * (s - q))
+  have he : herm d (displace d p q φ) (displace d r s φ) =
+      ZMod.stdAddChar t * herm d φ (displace d (r - p) (s - q) φ) := by
     unfold herm
     rw [Finset.mul_sum]
-    calc
-      _ = ∑ n : ZMod d, starRingEnd ℂ (displace d a.1 a.2 φ (n + a.2)) *
-          displace d b.1 b.2 φ (n + a.2) := by
-        symm
-        exact Equiv.sum_comp (Equiv.addRight a.2) (fun n : ZMod d => starRingEnd ℂ (displace d a.1 a.2 φ n) * displace d b.1 b.2 φ n)
-      _ = _ := by
-        apply Finset.sum_congr rfl
-        intro n hn
-        have ha : n + a.2 - a.2 = n := by abel
-        have hb : n + a.2 - b.2 = n - k := by dsimp [k]; abel
-        simp only [displace_chi, ha, hb, map_mul, chi_conj]
-        have hindex : -(a.1 * n) + b.1 * (n - k) =
-            -(a.1 * k) + (b.1 - a.1) * (n - k) := by ring
-        have he := congrArg (ZMod.stdAddChar (N := d)) hindex
-        simp only [AddChar.map_add_eq_mul] at he
-        linear_combination (starRingEnd ℂ (φ n) * φ (n - k)) * he
-  rw [h, norm_mul, ZMod.stdAddChar_apply, Circle.norm_coe, one_mul]
-private lemma four_char2 : ZMod.stdAddChar (1 : ZMod 2) = -1 := by
-  rw [ZMod.stdAddChar_apply, ZMod.toCircle_apply]
-  norm_num [show (1 : ZMod 2).val = 1 by decide]
-  convert Complex.exp_pi_mul_I using 1 <;> ring
+    conv_lhs => rw [← Equiv.sum_comp (Equiv.addRight q)]
+    apply Finset.sum_congr rfl
+    intro x _
+    simp only [show (Equiv.addRight q) x = x + q by rfl, disp, add_sub_cancel_right, map_mul, conjChar]
+    rw [show x + q - s = x - (s - q) by abel]
+    have hphase : ZMod.stdAddChar (-(p * x)) * ZMod.stdAddChar (r * (x - (s - q))) =
+        ZMod.stdAddChar t * ZMod.stdAddChar ((r - p) * (x - (s - q))) := by
+      rw [← AddChar.map_add_eq_mul, ← AddChar.map_add_eq_mul]
+      congr 1
+      dsimp [t]
+      ring
+    linear_combination hphase * conj (φ x) * φ (x - (s - q))
+  rw [he, norm_mul, ZMod.stdAddChar_apply, Circle.norm_coe, one_mul]
 
-private lemma sum_two (f : ZMod 2 → ℂ) : ∑ n, f n = f 0 + f 1 := by
-  rw [show (Finset.univ : Finset (ZMod 2)) = {0, 1} by decide]
-  simp [show (0 : ZMod 2) ≠ 1 by decide]
-
-private lemma qubit (a t : ℝ) (hn : a^2 + 2*t^2 = 1)
-    (hz : (a^2 - 2*t^2)^2 = 1/3) (hx : (2*a*t)^2 = 1/3) :
-    ∃ φ : ZMod 2 → ℂ, herm 2 φ φ = 1 ∧
-      ∀ c : ZMod 2 × ZMod 2, c ≠ (0, 0) →
-        ‖herm 2 φ (displace 2 c.1 c.2 φ)‖ ^ 2 = 1 / ((2 : ℝ) + 1) := by
-  let φ : ZMod 2 → ℂ := fun n => if n = 0 then (a : ℂ) else ⟨t,t⟩
-  have h0 : φ 0 = (a : ℂ) := by simp [φ]
-  have h1 : φ 1 = ⟨t,t⟩ := by simp [φ, show (1 : ZMod 2) ≠ 0 by decide]
-  have h01 : (0 : ZMod 2) - 1 = 1 := by decide
-  have calc01 : herm 2 φ (displace 2 0 1 φ) = ⟨2*a*t,0⟩ := by
-    rw [herm, sum_two]
-    simp only [displace_chi, h0, h1, h01, sub_self, zero_mul, AddChar.map_zero_eq_one, one_mul]
-    apply Complex.ext <;> simp [Complex.mul_re, Complex.mul_im, Complex.add_re, Complex.add_im] <;> ring
-  have calc10 : herm 2 φ (displace 2 1 0 φ) = ⟨a^2-2*t^2,0⟩ := by
-    rw [herm, sum_two]
-    simp only [displace_chi, h0, h1, sub_zero, mul_zero, mul_one, AddChar.map_zero_eq_one, one_mul, four_char2]
-    apply Complex.ext <;> simp [Complex.mul_re, Complex.mul_im, Complex.add_re, Complex.add_im] <;> ring
-  have calc11 : herm 2 φ (displace 2 1 1 φ) = ⟨0,-2*a*t⟩ := by
-    rw [herm, sum_two]
-    simp only [displace_chi, h0, h1, h01, sub_self, mul_zero, mul_one, AddChar.map_zero_eq_one, one_mul, four_char2]
-    apply Complex.ext <;> simp [Complex.mul_re, Complex.mul_im, Complex.add_re, Complex.add_im] <;> ring
-  have choices : ∀ c : ZMod 2 × ZMod 2,
-      c = (0,0) ∨ c = (0,1) ∨ c = (1,0) ∨ c = (1,1) := by decide
+private lemma twoVector :
+    ∃ φ : ZMod 2 → ℂ, herm 2 φ φ = 1 ∧ ∀ c : ZMod 2 × ZMod 2, c ≠ (0, 0) →
+      ‖herm 2 φ (displace 2 c.1 c.2 φ)‖ ^ 2 = 1 / (2 + 1 : ℝ) := by
+  let t := Real.sqrt (1 / 3)
+  let u := Real.sqrt ((1 + t) / 2)
+  let v := Real.sqrt ((1 - t) / 4)
+  have ht : t ^ 2 = 1 / 3 := Real.sq_sqrt (by norm_num)
+  have hu : u ^ 2 = (1 + t) / 2 := Real.sq_sqrt (by dsimp [t]; positivity)
+  have hv : v ^ 2 = (1 - t) / 4 := Real.sq_sqrt (by nlinarith [sq_nonneg (t - 1)])
+  let φ : ZMod 2 → ℂ := fun i ↦ if i = 0 then ⟨u, 0⟩ else ⟨v, v⟩
+  have sum₂ (f : ZMod 2 → ℂ) : ∑ i, f i = f 0 + f 1 := by
+    change ∑ i : Fin 2, f i = _
+    exact Fin.sum_univ_two _
+  have phase : ZMod.stdAddChar (1 : ZMod 2) = -1 := by
+    rw [ZMod.stdAddChar_apply, ZMod.toCircle_apply]
+    rw [show (1 : ZMod 2).val = 1 by rfl]
+    push_cast
+    convert Complex.exp_pi_mul_I using 2
+    ring
+  have sub₂ : (0 - 1 : ZMod 2) = 1 := by decide
   refine ⟨φ, ?_, ?_⟩
-  · rw [herm, sum_two, h0, h1]
-    apply Complex.ext <;> simp [Complex.mul_re, Complex.mul_im, Complex.add_re, Complex.add_im] <;> first | linear_combination hn | ring
-  · intro c hc
-    rcases choices c with h | h | h | h
-    · exact (hc h).elim
-    · rw [h, calc01, ← Complex.normSq_eq_norm_sq]
-      norm_num [Complex.normSq_apply]
-      nlinarith only [hx]
-    · rw [h, calc10, ← Complex.normSq_eq_norm_sq]
-      norm_num [Complex.normSq_apply]
-      nlinarith only [hz]
-    · rw [h, calc11, ← Complex.normSq_eq_norm_sq]
-      norm_num [Complex.normSq_apply]
-      nlinarith only [hx]
+  · apply Complex.ext <;>
+      norm_num [herm, sum₂, φ, Complex.add_re, Complex.mul_re, Complex.add_im, Complex.mul_im,
+        Complex.conj_re, Complex.conj_im]
+    nlinarith
+  · rintro ⟨j, k⟩ h
+    have classify (i : ZMod 2) : i = 0 ∨ i = 1 := by fin_cases i <;> first | exact Or.inl rfl | exact Or.inr rfl
+    rcases classify j with rfl | rfl <;> rcases classify k with rfl | rfl
+    all_goals first | exact (h rfl).elim | skip
+    all_goals
+      rw [Complex.sq_norm, Complex.normSq_apply]
+      norm_num [herm, sum₂, disp, φ, sub₂, show (-1 : ZMod 2) = 1 by decide, phase, AddChar.map_zero_eq_one, Complex.add_re,
+        Complex.mul_re, Complex.add_im, Complex.mul_im, Complex.conj_re, Complex.conj_im]
+      try rw [show ZMod.stdAddChar (-1 : ZMod 2) = (-1 : ℂ) by
+        rw [show (-1 : ZMod 2) = 1 by decide, phase]]
+      try norm_num
+      ring_nf
+      simp only [show u ^ 4 = (u ^ 2) ^ 2 by ring, show v ^ 4 = (v ^ 2) ^ 2 by ring, hu, hv]
+      nlinarith
 
-private lemma qubit_exists : ∃ φ : ZMod 2 → ℂ, herm 2 φ φ = 1 ∧
-      ∀ c : ZMod 2 × ZMod 2, c ≠ (0, 0) →
-        ‖herm 2 φ (displace 2 c.1 c.2 φ)‖ ^ 2 = 1 / ((2 : ℝ) + 1) := by
-  let s : ℝ := 1 / √3
-  have h3 : (√(3 : ℝ)) ^ 2 = 3 := Real.sq_sqrt (by norm_num)
-  have hs : s^2 = 1/3 := by dsimp [s]; rw [div_pow, h3, one_pow]
-  have hs₀ : 0 ≤ s := by dsimp [s]; positivity
-  have hs₁ : s ≤ 1 := by nlinarith [sq_nonneg (s - 1)]
-  let a := √((1+s)/2)
-  let t := √((1-s)/4)
-  have ha : a^2 = (1+s)/2 := Real.sq_sqrt (by linarith)
-  have ht : t^2 = (1-s)/4 := Real.sq_sqrt (by linarith)
-  apply qubit a t
-  · rw [ha, ht]; ring
-  · rw [ha, ht]
-    linear_combination hs
-  · calc
-      (2*a*t)^2 = 4*a^2*t^2 := by ring
-      _ = 1/3 := by rw [ha, ht]; linear_combination -hs/2
 theorem OMA.solution : OMA.R_wp_zauner_s_conjecture_R1.H1 := by
-  intro h d hd hd0
-  have transfer (φ : ZMod d → ℂ) (hφ : herm d φ φ = 1)
-      (hc : ∀ c : ZMod d × ZMod d, c ≠ (0,0) →
-        ‖herm d φ (displace d c.1 c.2 φ)‖^2 = 1 / ((d : ℝ) + 1)) :
-      ∃ ψ : ZMod d → ℂ, herm d ψ ψ = 1 ∧
-        ∀ a b : ZMod d × ZMod d, a ≠ b →
-          ‖herm d (displace d a.1 a.2 ψ) (displace d b.1 b.2 ψ)‖^2 = 1 / ((d : ℝ) + 1) := by
-    refine ⟨φ, hφ, ?_⟩
-    intro a b hab
-    rw [covar a b φ]
-    apply hc (b.1 - a.1, b.2 - a.2)
-    intro he
-    apply hab
-    refine Prod.ext ?_ ?_
-    · exact (sub_eq_zero.mp (congrArg Prod.fst he)).symm
-    · exact (sub_eq_zero.mp (congrArg Prod.snd he)).symm
-  by_cases h3 : 3 ≤ d
-  · obtain ⟨φ, hn, hh⟩ := h d h3
-    exact transfer φ hn hh
-  · have h2 : d = 2 := by omega
-    subst d
-    obtain ⟨φ, hn, hh⟩ := qubit_exists
-    exact transfer φ hn hh
+  intro h d hd inst
+  have core : ∃ φ : ZMod d → ℂ, herm d φ φ = 1 ∧ ∀ c : ZMod d × ZMod d, c ≠ (0, 0) →
+      ‖herm d φ (displace d c.1 c.2 φ)‖ ^ 2 = 1 / ((d : ℝ) + 1) := by
+    rcases eq_or_lt_of_le hd with he | hl
+    · subst d
+      exact_mod_cast twoVector
+    · exact h d hl
+  obtain ⟨φ, hφ, hc⟩ := core
+  refine ⟨φ, hφ, ?_⟩
+  rintro ⟨p, q⟩ ⟨r, s⟩ hne
+  rw [covariance]
+  apply hc (r - p, s - q)
+  intro he
+  apply hne
+  exact Prod.ext (sub_eq_zero.mp (congrArg Prod.fst he)).symm
+    (sub_eq_zero.mp (congrArg Prod.snd he)).symm

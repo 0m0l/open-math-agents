@@ -1,128 +1,61 @@
 import OMAStatements.S_mo_100254
 import Mathlib
+open OMA.S_mo_100254 Filter
+noncomputable section
 
-open OMA.S_mo_100254
+private def q (n : ℕ) : ℝ := (1/2)^(n+1)
 
-private lemma likelihood_nonneg (p : ℕ → ℝ) (hp : ∀ n, 0 ≤ p n) (w : List ℕ) :
-    0 ≤ likelihood p w := by
-  unfold likelihood
+private def p (k n : ℕ) : ℝ := q n / 2 + if n = k then 1/2 else 0
+
+private lemma bound (k : ℕ) (w : List ℕ) : (w.map (fun n => q n / 2)).prod ≤ likelihood (p k) w := by
   induction w with
-  | nil => simp
-  | cons a t ih =>
-    simp only [List.map_cons, List.prod_cons]
-    exact mul_nonneg (hp a) ih
+  | nil => simp [likelihood]
+  | cons a w ih =>
+    simp only [List.map_cons, List.prod_cons, likelihood] at *
+    apply mul_le_mul _ ih
+    · apply List.prod_nonneg; simp only [List.mem_map]; rintro _ ⟨n, _, rfl⟩; unfold q; positivity
+    · unfold p q; split <;> positivity
+    · unfold p; split <;> linarith
 
-private lemma likelihood_pos (p : ℕ → ℝ) (hp : ∀ n, 0 < p n) (w : List ℕ) :
-    0 < likelihood p w := by
-  unfold likelihood
-  induction w with
-  | nil => simp
-  | cons a t ih =>
-    simp only [List.map_cons, List.prod_cons]
-    exact mul_pos (hp a) ih
+private lemma qs : HasSum q 1 := by
+  have hh := (hasSum_geometric_of_norm_lt_one (ξ := (1/2 : ℝ)) (by norm_num)).mul_right (1/2)
+  norm_num at hh
+  change HasSum (fun n : ℕ => (1/2 : ℝ)^(n+1)) 1
+  simpa [pow_succ] using hh
 
-private lemma likelihood_mono (p₁ p₂ : ℕ → ℝ) (hp₁ : ∀ n, 0 ≤ p₁ n) (hle : ∀ n, p₁ n ≤ p₂ n)
-    (w : List ℕ) : likelihood p₁ w ≤ likelihood p₂ w := by
-  unfold likelihood
-  induction w with
-  | nil => simp
-  | cons a t ih =>
-    simp only [List.map_cons, List.prod_cons]
-    exact mul_le_mul (hle a) ih (likelihood_nonneg p₁ hp₁ t) (le_trans (hp₁ a) (hle a))
+private lemma qm : Summable (fun n : ℕ => -(n : ℝ) * q n) := by
+  have hh := ((summable_pow_mul_geometric_of_norm_lt_one 1 (r := (1/2 : ℝ)) (by norm_num)).mul_right (1/2)).neg
+  apply hh.congr
+  intro n; simp [q, pow_succ, mul_assoc]
+
+private lemma law (k : ℕ) : UnboundedLaw (p k) ((∑' n : ℕ, -(n : ℝ) * q n)/2 - k/2) := by
+  have h (n : ℕ) : 0 < q n := by unfold q; positivity
+  have hp (n : ℕ) : 0 < p k n := by unfold p; split <;> linarith [h n]
+  refine ⟨fun n => (hp n).le, ?_, ?_, fun N => ⟨N, le_rfl, hp N⟩⟩
+  · have hh := (qs.div_const 2).add (hasSum_ite_eq k (1/2 : ℝ))
+    norm_num at hh
+    change HasSum (fun n => q n / 2 + if n = k then 1/2 else 0) 1
+    simpa using hh
+  · have hh := (qm.hasSum.div_const 2).add (hasSum_ite_eq k (-(k : ℝ)/2))
+    rw [sub_eq_add_neg, ← neg_div]
+    apply hh.congr
+    intro s; apply Finset.sum_congr rfl; intro n _; dsimp only [p]; split_ifs with e <;> try subst n <;> ring
+    grind
 
 theorem OMA.solution : type_of% @OMA.S_mo_100254.main := by
-  rintro ⟨c, hc_nonneg, hc_sum⟩
-  let q : ℕ → ℝ := fun n => (1 / 2 : ℝ) ^ (n + 1)
-  have hq_pos : ∀ n, 0 < q n := fun n => by positivity
-  have hq_sum : HasSum q 1 := by
-    have h := hasSum_geometric_two.mul_left (1 / 2 : ℝ)
-    have hfun : (fun n : ℕ => (1 / 2 : ℝ) * (1 / 2 : ℝ) ^ n) = q := by
-      funext n
-      simp [q, pow_succ']
-    rw [hfun] at h
-    norm_num at h
-    exact h
-  have hq_mean_summable : Summable (fun n : ℕ => -(n : ℝ) * q n) := by
-    have hs := summable_pow_mul_geometric_of_norm_lt_one (k := 1) (r := (1 / 2 : ℝ)) (by norm_num)
-    have hs2 := hs.mul_left (-1 / 2 : ℝ)
-    have hfun : (fun n : ℕ => (-1 / 2 : ℝ) * ((n : ℝ) ^ 1 * (1 / 2 : ℝ) ^ n)) =
-        (fun n : ℕ => -(n : ℝ) * q n) := by
-      funext n
-      simp [q, pow_succ']
-      ring
-    rwa [hfun] at hs2
-  obtain ⟨μ₀, hμ₀⟩ := hq_mean_summable
-  let p : ℕ → ℕ → ℝ := fun N n => (1 / 2 : ℝ) * q n + if n = N then (1 / 2 : ℝ) else 0
-  let μ : ℕ → ℝ := fun N => (1 / 2 : ℝ) * μ₀ - (N : ℝ) / 2
-  have hp_unbounded : ∀ N, UnboundedLaw (p N) (μ N) := by
-    intro N
-    refine ⟨?_, ?_, ?_, ?_⟩
-    · intro n
-      have := hq_pos n
-      dsimp [p]
-      split_ifs <;> positivity
-    · have h1 := hq_sum.mul_left (1 / 2 : ℝ)
-      have h2 := hasSum_ite_eq N (1 / 2 : ℝ)
-      have h12 := h1.add h2
-      have hfun : (fun n : ℕ => (1 / 2 : ℝ) * q n + (if n = N then (1 / 2 : ℝ) else 0)) = p N := rfl
-      rw [hfun] at h12
-      norm_num at h12
-      exact h12
-    · have h1 := hμ₀.mul_left (1 / 2 : ℝ)
-      have h2 := hasSum_ite_eq N (-(N : ℝ) * (1 / 2 : ℝ))
-      have h12 := h1.add h2
-      have hfun : (fun n : ℕ => (1 / 2 : ℝ) * (-(n : ℝ) * q n) +
-          (if n = N then -(N : ℝ) * (1 / 2 : ℝ) else 0)) =
-          (fun n : ℕ => -(n : ℝ) * p N n) := by
-        funext n
-        simp only [p]
-        split_ifs with h
-        · subst h; ring
-        · ring
-      rw [hfun] at h12
-      have hval : (1 / 2 : ℝ) * μ₀ + -(N : ℝ) * (1 / 2 : ℝ) = μ N := by
-        dsimp [μ]; ring
-      rwa [hval] at h12
-    · intro K
-      refine ⟨K, le_rfl, ?_⟩
-      have := hq_pos K
-      dsimp [p]
-      split_ifs <;> positivity
-  have hc_zero : ∀ w, c w = 0 := by
-    intro w
-    let r : ℕ → ℝ := fun n => (1 / 2 : ℝ) * q n
-    have hr_pos : ∀ n, 0 < r n := fun n => by have := hq_pos n; dsimp [r]; positivity
-    have hC_nonneg : 0 ≤ c w * likelihood r w :=
-      mul_nonneg (hc_nonneg w) (likelihood_nonneg r (fun n => le_of_lt (hr_pos n)) w)
-    have hC_le : ∀ N, c w * likelihood r w ≤ Real.exp (μ N) := by
-      intro N
-      have hsumN := hc_sum (p N) (μ N) (hp_unbounded N)
-      have hle_sum : c w * likelihood (p N) w ≤ Real.exp (μ N) := by
-        refine le_hasSum hsumN w (fun u _ => ?_)
-        exact mul_nonneg (hc_nonneg u) (likelihood_nonneg (p N) (hp_unbounded N).1 u)
-      have hlik : likelihood r w ≤ likelihood (p N) w := by
-        refine likelihood_mono r (p N) (fun n => le_of_lt (hr_pos n)) (fun n => ?_) w
-        dsimp [r, p]
-        split_ifs <;> linarith
-      exact le_trans (mul_le_mul_of_nonneg_left hlik (hc_nonneg w)) hle_sum
-    have hC_zero : c w * likelihood r w = 0 := by
-      by_contra hne
-      have hC_pos : 0 < c w * likelihood r w := lt_of_le_of_ne hC_nonneg (Ne.symm hne)
-      obtain ⟨N, hN⟩ := exists_nat_gt (μ₀ - 2 * Real.log (c w * likelihood r w))
-      have hlt : μ N < Real.log (c w * likelihood r w) := by
-        dsimp [μ]
-        linarith
-      have hexp : Real.exp (μ N) < c w * likelihood r w := by
-        calc Real.exp (μ N) < Real.exp (Real.log (c w * likelihood r w)) := Real.exp_lt_exp.mpr hlt
-          _ = c w * likelihood r w := Real.exp_log hC_pos
-      linarith [hC_le N]
-    rcases mul_eq_zero.mp hC_zero with h | h
-    · exact h
-    · exact absurd h (ne_of_gt (likelihood_pos r hr_pos w))
-  have h0 := hc_sum (p 0) (μ 0) (hp_unbounded 0)
-  have hfun0 : (fun w => c w * likelihood (p 0) w) = (fun _ => (0 : ℝ)) := by
-    funext w
-    simp [hc_zero w]
-  rw [hfun0] at h0
-  have heq0 : Real.exp (μ 0) = 0 := h0.unique hasSum_zero
-  exact absurd heq0 (ne_of_gt (Real.exp_pos (μ 0)))
+  rintro ⟨c,hc,H⟩
+  have zero (w : List ℕ) : c w = 0 := by
+    by_contra hn
+    have hp : 0 < (w.map (fun n => q n / 2)).prod := by
+      apply List.prod_pos; simp only [List.mem_map]; rintro _ ⟨n, _, rfl⟩; unfold q; positivity
+    let x := c w * (w.map (fun n => q n / 2)).prod
+    have hx : 0 < x := mul_pos (lt_of_le_of_ne (hc w) (Ne.symm hn)) hp
+    obtain ⟨k,hk⟩ := exists_nat_gt (2*((∑' n : ℕ, -(n : ℝ)*q n)/2 - Real.log x))
+    have hs := H _ _ (law k)
+    have hl := hs.summable.le_tsum w (fun j _ => mul_nonneg (hc j) (le_trans (List.prod_nonneg (by simp only [List.mem_map]; rintro _ ⟨n, _, rfl⟩; unfold q; positivity)) (bound k j)))
+    rw [hs.tsum_eq] at hl
+    have hle : x ≤ Real.exp _ := (mul_le_mul_of_nonneg_left (bound k w) (hc w)).trans hl
+    have := (Real.log_le_log hx hle); rw [Real.log_exp] at this; linarith
+  have hs := H _ _ (law 0)
+  simp only [zero, zero_mul] at hs
+  exact Real.exp_ne_zero _ (hs.unique hasSum_zero)

@@ -47,6 +47,15 @@ enough (60 submissions of 8 MB an hour is 11.5 GB a day from one account), so th
   (no statement of the batch carries `meta.size_after`), nothing is received either (`503 store_size_unknown`). The Worker variable
   `SUBMIT_DB_MAX_BYTES` sets it, declared in `cloudflare.config.ts` so the deploy keeps it. Near the cap, make room
   (files already on main need not stay in `sub_blobs` once backed up) or raise it knowingly.
+- **Where the contents go:** the Worker variable `SUBMIT_BLOB_STORE` (`cloudflare.config.ts`; `lib/hfbucket.ts`):
+  `d1` (default) as above; `shadow`, D1 and a copy in the private Hugging Face bucket `Left-To-Solve/proof-intake`
+  (`blobs/<sha[0:2]>/<sha256>.lean`, never overwritten), whose failure fails no submission (`GET /api/submit`
+  `blobStore.putFailed`, per isolate); `hf`, the bucket only: a submission whose files it did not take gets `503
+  blob_store_unavailable` and no receipt, and D1 keeps the file's row with empty content (`sub_blobs.store = 'hf'`).
+  Claims, credit and the purge read such files from the bucket, checked against their SHA-256; a claimed submission
+  whose file cannot be read is given back to the queue (`unserved` in the claim's answer), never handed out with other
+  bytes. The keys are the Worker secrets `HF_S3_KEY_ID` and `HF_S3_SECRET`. For rows marked `hf` the bucket, not the
+  `sub_blobs` export, is the payload backup below. Moving the old bodies: `tools/hf_blob_backfill.md`.
 
 A submission counts its files (all of them, as sent), `LIMITS.rowBytesPerFile` (1,500 bytes) per file for the rows it
 adds besides the contents (its receipt, indexes, and for a live receipt its queue and claim rows: many tiny files cost

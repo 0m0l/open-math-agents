@@ -1,128 +1,124 @@
 import OMAStatements.S_mo_445343
+import Mathlib.CategoryTheory.Sites.Closed
+import Mathlib.Topology.Order
+
+open OMA.S_mo_445343
+open CategoryTheory
+
+namespace OMA.P_mo_445343
 
 universe u v w
-
-open CategoryTheory OMA.S_mo_445343 Set
-
-private theorem uniformDepth (D : Word → Prop) (hD : ∀ a, ∃ n, D (pathPrefix a n)) :
-    ∃ N : ℕ, ∀ a : Fin N → Bool, ∃ n : Fin (N + 1), D (shortPrefix a n) := by
-  classical
-  letI : TopologicalSpace Bool := ⊥
-  haveI : DiscreteTopology Bool := ⟨rfl⟩
-  choose length hit using hD
-  let cylinder (a : ℕ → Bool) : Set (ℕ → Bool) :=
-    (Set.Iio (length a)).pi (fun i => {a i})
-  have hopen (a : ℕ → Bool) : IsOpen (cylinder a) :=
-    isOpen_set_pi (Set.finite_Iio _) (fun _ _ => isOpen_discrete _)
-  have hcover : (Set.univ : Set (ℕ → Bool)) ⊆ ⋃ a, cylinder a := by
-    intro a _
-    exact Set.mem_iUnion.mpr ⟨a, fun _ _ => rfl⟩
-  obtain ⟨T, hT⟩ := isCompact_univ.elim_finite_subcover cylinder hopen hcover
-  refine ⟨T.sup length, fun a => ?_⟩
-  let extended (i : ℕ) : Bool := if hi : i < T.sup length then a ⟨i, hi⟩ else false
-  obtain ⟨b, hb, hab⟩ := Set.mem_iUnion₂.mp (hT (Set.mem_univ extended))
-  have hle : length b ≤ T.sup length := Finset.le_sup hb
-  refine ⟨⟨length b, Nat.lt_succ_of_le hle⟩, ?_⟩
-  have heq : shortPrefix a ⟨length b, Nat.lt_succ_of_le hle⟩ = pathPrefix b (length b) := by
-    refine congrArg (Sigma.mk (length b)) (funext fun i => ?_)
-    have hlt : i.val < T.sup length := Nat.lt_of_lt_of_le i.isLt hle
-    change a ⟨i.val, hlt⟩ = b i.val
-    have h := hab i.val i.isLt
-    change extended i.val = b i.val at h
-    simpa only [extended, dif_pos hlt] using h
-  rw [heq]
-  exact hit b
-
 variable {C : Type u} [Category.{v} C] {X : C} {J : GrothendieckTopology C}
 
-private def inFiber (p : GrothendieckTopology.Point.{w} J) (x : p.fiber.obj X)
-    (S : Sieve X) : Prop :=
-  ∃ (Y : C) (f : Y ⟶ X), S f ∧ ∃ y : p.fiber.obj Y, p.fiber.map f y = x
+def constPath (J : GrothendieckTopology C) (X : C) (a : ℕ → Bool) : Path J X where
+  bit i b := if a i = b then ⊤ else J.close ⊥
+  closed i b Y f h := by
+    by_cases hEq : a i = b <;> simp only [hEq, if_pos, if_neg] at h ⊢
+    · exact Sieve.top_apply f
+    · exact J.close_isClosed _ f h
+  total i := by cases h : a i <;> simp [h, J.top_mem]
+  disjoint i Y f h₀ h₁ := by
+    cases h : a i
+    · simpa [h, GrothendieckTopology.close, GrothendieckTopology.covers_iff,
+        Sieve.pullback_bot] using h₁
+    · simpa [h, GrothendieckTopology.close, GrothendieckTopology.covers_iff,
+        Sieve.pullback_bot] using h₀
 
-private theorem inFiber_inter (p : GrothendieckTopology.Point.{w} J) (x : p.fiber.obj X)
-    {S T : Sieve X} (hs : inFiber p x S) (ht : inFiber p x T) :
-    inFiber p x (S ⊓ T) := by
-  obtain ⟨Y, f, hf, y, hy⟩ := hs
-  obtain ⟨Z, g, hg, z, hz⟩ := ht
-  let fy := CategoryOfElements.homMk ⟨Y, y⟩ ⟨X, x⟩ f hy
-  let gz := CategoryOfElements.homMk ⟨Z, z⟩ ⟨X, x⟩ g hz
-  obtain ⟨U, l, r, e⟩ := IsCofiltered.cospan fy gz
-  have he : l.val ≫ f = r.val ≫ g := congrArg Subtype.val e
-  refine ⟨U.1, l.val ≫ f, ⟨S.downward_closed hf l.val, ?_⟩, U.2, ?_⟩
-  · rw [he]
-    exact T.downward_closed hg r.val
-  · rw [p.fiber.map_comp]
-    exact (congrArg (p.fiber.map f) l.property).trans hy
-
-private theorem inFiber_finite (p : GrothendieckTopology.Point.{w} J) (x : p.fiber.obj X)
-    {ι : Type*} (S : ι → Sieve X) (T : Finset ι)
-    (h : ∀ i ∈ T, inFiber p x (S i)) :
-    ∃ (Y : C) (f : Y ⟶ X), (∀ i ∈ T, S i f) ∧ ∃ y : p.fiber.obj Y, p.fiber.map f y = x := by
-  classical
-  induction T using Finset.induction_on with
-  | empty => exact ⟨X, 𝟙 X, by simp, x, by simp⟩
-  | @insert i T hi ih =>
-    let common : Sieve X :=
-      { arrows := fun _ f => ∀ k ∈ T, S k f
-        downward_closed := fun hf g k hk => (S k).downward_closed (hf k hk) g }
-    have ht : inFiber p x common := ih (fun k hk => h k (Finset.mem_insert_of_mem hk))
-    obtain ⟨Y, f, ⟨hf, ht⟩, y, hy⟩ :=
-      inFiber_inter p x (h i (Finset.mem_insert_self i T)) ht
-    exact ⟨Y, f, fun k hk => by
-      rcases Finset.mem_insert.mp hk with rfl | hk
-      · exact hf
-      · exact ht k hk, y, hy⟩
-
-private theorem constantAtPoint (B : Word → Sieve X) (hB : IsBar J B)
-    (p : GrothendieckTopology.Point.{w} J) (x : p.fiber.obj X) (a : ℕ → Bool) :
-    ∃ n, inFiber p x (B (pathPrefix a n)) := by
-  classical
-  let emptyStage : Sieve X :=
-    { arrows := fun Y _ => (⊥ : Sieve Y) ∈ J Y
-      downward_closed := fun hf g => J.pullback_stable g hf }
-  let path : Path J X :=
-    { bit := fun i b => if a i = b then ⊤ else emptyStage
-      closed := fun i b Y f hf => by
-        by_cases he : a i = b
-        · simp [he]
-        · simp only [he, if_false] at hf ⊢
-          exact J.transitive hf ⊥ (fun _ _ hg => hg)
-      total := fun i => by
-        cases ha : a i <;> simpa [ha] using J.top_mem X
-      disjoint := fun i Y f hf ht => by
-        cases ha : a i
-        · simpa [ha, emptyStage] using ht
-        · simpa [ha, emptyStage] using hf }
-  obtain ⟨Y, f, ⟨⟨n, s⟩, hs, hp⟩, y, hy⟩ :=
-    p.jointly_surjective _ (hB (𝟙 X) path) x
-  have e : s = fun i : Fin n => a i.val := by
-    funext i
-    by_contra hne
-    have hh : a i.val ≠ s i := Ne.symm hne
-    have he : (⊥ : Sieve Y) ∈ J Y := by simpa [path, hh, emptyStage] using hp i
-    obtain ⟨_, _, hfalse, _, _⟩ := p.jointly_surjective _ he y
-    exact hfalse
+lemma constant_hit (Φ : GrothendieckTopology.Point.{w} J) (x : Φ.fiber.obj X)
+    (B : Word → Sieve X) (hB : IsBar J B) (a : ℕ → Bool) :
+    ∃ n : ℕ, ∃ (Y : C) (f : Y ⟶ X), B (pathPrefix a n) f ∧
+      ∃ y : Φ.fiber.obj Y, Φ.fiber.map f y = x := by
+  have h := hB (𝟙 X) (constPath J X a)
+  obtain ⟨Y, f, hf, y, hy⟩ := Φ.jointly_surjective _ h x
+  obtain ⟨⟨n, s⟩, hs, ha⟩ := hf
+  have he : ∀ i : Fin n, a i.val = s i := by
+    intro i
+    by_contra hn
+    have hbad : J.Covers (⊥ : Sieve X) f := by
+      simpa [constPath, hn, GrothendieckTopology.close] using ha i
+    have hbot : (⊥ : Sieve Y) ∈ J Y := by
+      simpa [GrothendieckTopology.covers_iff, Sieve.pullback_bot] using hbad
+    obtain ⟨Z, g, hg, z, hz⟩ := Φ.jointly_surjective _ hbot y
+    exact (Sieve.bot_apply g).mp hg
+  have heq : s = fun i : Fin n => a i.val := funext fun i => (he i).symm
   subst s
-  exact ⟨n, Y, f, by simpa [Sieve.pullback, pathPrefix] using hs, y, hy⟩
+  refine ⟨n, Y, f, ?_, y, hy⟩
+  simpa [pathPrefix, Sieve.pullback_apply] using hs
+
+lemma common (Φ : GrothendieckTopology.Point.{w} J) (x : Φ.fiber.obj X)
+    {ι : Type*} (S : ι → Sieve X) (t : Finset ι)
+    (h : ∀ i ∈ t, ∃ (Y : C) (f : Y ⟶ X), S i f ∧
+        ∃ y : Φ.fiber.obj Y, Φ.fiber.map f y = x) :
+    ∃ (Y : C) (f : Y ⟶ X), (∀ i ∈ t, S i f) ∧
+      ∃ y : Φ.fiber.obj Y, Φ.fiber.map f y = x := by
+  classical
+  induction t using Finset.induction_on with
+  | empty =>
+    exact ⟨X, 𝟙 X, by simp, x, by simp⟩
+  | @insert i t hi ih =>
+    obtain ⟨Y, f, hf, y, hy⟩ := h i (Finset.mem_insert_self _ _)
+    obtain ⟨Z, g, hg, z, hz⟩ := ih (fun j hj => h j (Finset.mem_insert_of_mem hj))
+    let F := Φ.fiber
+    let f' : F.elementsMk Y y ⟶ F.elementsMk X x := ⟨f, hy⟩
+    let g' : F.elementsMk Z z ⟶ F.elementsMk X x := ⟨g, hz⟩
+    obtain ⟨W, p, q, hpq⟩ := IsCofiltered.cospan f' g'
+    have he : p.val ≫ f = q.val ≫ g := congrArg Subtype.val hpq
+    refine ⟨W.1, p.val ≫ f, ?_, W.2, ?_⟩
+    · intro j hj
+      rcases Finset.mem_insert.mp hj with rfl | hj
+      · exact (S _).downward_closed hf p.val
+      · rw [he]
+        exact (S j).downward_closed (hg j hj) q.val
+    · change F.map (p.val ≫ f) W.2 = x
+      simpa [p.property] using hy
+
+lemma point_finite (Φ : GrothendieckTopology.Point.{w} J) (x : Φ.fiber.obj X)
+    (B : Word → Sieve X) (hB : IsBar J B) :
+    ∃ (Y : C) (f : Y ⟶ X), finiteSubcover B f ∧
+      ∃ y : Φ.fiber.obj Y, Φ.fiber.map f y = x := by
+  classical
+  choose n hn using constant_hit Φ x B hB
+  let U (a : ℕ → Bool) : Set (ℕ → Bool) :=
+    ⋂ i : Fin (n a), (fun b : ℕ → Bool => b i.val) ⁻¹' {a i.val}
+  have hopen (a : ℕ → Bool) : IsOpen (U a) :=
+    isOpen_iInter_of_finite fun i =>
+      (isOpen_discrete {a i.val}).preimage (continuous_apply i.val)
+  have hself (a : ℕ → Bool) : a ∈ U a := by simp [U]
+  obtain ⟨t, ht⟩ := isCompact_univ.elim_finite_subcover U hopen
+    (fun a _ => Set.mem_iUnion.mpr ⟨a, hself a⟩)
+  obtain ⟨Y, f, hf, y, hy⟩ := common Φ x (fun a => B (pathPrefix a (n a))) t
+    (fun a _ => hn a)
+  let N := t.sup n
+  refine ⟨Y, f, ⟨N, ?_⟩, y, hy⟩
+  intro a
+  let b : ℕ → Bool := fun i => if h : i < N then a ⟨i, h⟩ else false
+  obtain ⟨c, hc, hbc⟩ := Set.mem_iUnion₂.mp (ht (Set.mem_univ b))
+  have hle : n c ≤ N := Finset.le_sup hc
+  let m : Fin (N + 1) := ⟨n c, Nat.lt_succ_of_le hle⟩
+  refine ⟨m, ?_⟩
+  have he : shortPrefix a m = pathPrefix c (n c) := by
+    have hh (i : Fin (n c)) : b i.val = c i.val :=
+      Set.mem_singleton_iff.mp (Set.mem_iInter.mp hbc i)
+    unfold shortPrefix pathPrefix
+    congr 1
+    funext i
+    have hi : i.val < N := Nat.lt_of_lt_of_le i.isLt hle
+    simpa [b, hi, m] using hh i
+  rw [he]
+  exact hf c hc
+
+end OMA.P_mo_445343
+
+open OMA.P_mo_445343
 
 theorem OMA.solution : type_of% @OMA.S_mo_445343.main := by
-  intro C _ X J hpoints B hB
+  intro C _ X J hJ B hB
   classical
-  obtain ⟨P, hsmall, hP⟩ := GrothendieckTopology.HasEnoughPoints.exists_objectProperty J
-  letI : ObjectProperty.Small P := hsmall
-  let R := finiteSubcover B
-  let I := Σ Y : C, {f : Y ⟶ X // R f}
-  let g (i : I) : i.1 ⟶ X := i.2.val
-  apply J.superset_covering (S := Sieve.ofArrows _ g)
-  · rw [Sieve.generate_le_iff, Presieve.ofArrows_le_iff]
-    exact fun i => i.2.property
-  · apply (hP.jointly_reflect_ofArrows_mem_of_small g).mpr
-    intro p x
-    let D (s : Word) := inFiber p.obj x (B s)
-    have hD (a : ℕ → Bool) : ∃ n, D (pathPrefix a n) :=
-      constantAtPoint B hB p.obj x a
-    obtain ⟨N, hN⟩ := uniformDepth D hD
-    choose n hn using hN
-    obtain ⟨Y, f, hf, y, hy⟩ := inFiber_finite p.obj x
-      (fun a => B (shortPrefix a (n a))) Finset.univ (fun a _ => hn a)
-    exact ⟨⟨Y, f, N, fun a => ⟨n a, hf a (Finset.mem_univ a)⟩⟩, y, hy⟩
+  obtain ⟨P, hsmall, hP⟩ := hJ.exists_objectProperty
+  obtain ⟨I, Y, f, he⟩ := (finiteSubcover B).exists_eq_ofArrows
+  rw [he, hP.jointly_reflect_ofArrows_mem]
+  intro Φ x
+  obtain ⟨Z, g, hg, z, hz⟩ := point_finite Φ.obj x B hB
+  rw [he] at hg
+  obtain ⟨i, k, rfl⟩ := Sieve.ofArrows.exists hg
+  exact ⟨i, Φ.obj.fiber.map k z, by simpa using hz⟩

@@ -1,0 +1,18 @@
+{
+  "id": "laver-table-period-32",
+  "title": "Can the first row of a classical Laver table have least period 32? (No large cardinal axioms)",
+  "statement": "For each integer $n\\ge 0$, put $N=2^n$. The classical Laver table $A_n$ is the unique binary operation $\\star_n$ on $\\mathbb Z/N\\mathbb Z$ satisfying\n$$\na\\star_n 1=a+1,\\qquad a\\star_n(b\\star_n c)=(a\\star_n b)\\star_n(a\\star_n c)\n$$\nfor all $a,b,c$. Here $0$ represents the entry usually labelled $N$.\n\nLet $p_n$ be the least positive integer $p$ such that $1\\star_n(j+p)=1\\star_n j$ for every integer $j\\ge 0$, with column indices reduced modulo $N$.\n\n**Does there exist $n\\ge 0$ with $p_n=32$?**\n\nA solution must supply a Lean proof of this assertion or its negation using only the platform’s standard axioms (`propext`, `Classical.choice`, `Quot.sound`). In particular, no assumption of $I3$ or any other large-cardinal axiom is allowed.\n\nIf such an $n$ exists, a finite computation could in principle verify it even in weak arithmetic. This observation alone supplies neither a witness nor a proof that the search terminates. An explicit value of $n$ is not required.",
+  "why_open": "Philippe Biane discusses this specific question in §7.2 of *Laver Tables and Combinatorics* (2019). We have $p_9=16$, and each successive period stays the same or doubles. The question is therefore whether the first-row period ever rises above $16$. Laver's theorem gives a positive answer assuming $I3$. MathOverflow question 518290 asks for a direct finite-table argument in ZFC. This version allows any proof method within Lean’s standard foundations. The linked Lean development gives a lower bound for the first such $n$ conditional on its existence. I know of no unconditional proof or refutation.",
+  "references": [
+    "https://mathoverflow.net/questions/518290/does-any-classical-laver-table-have-first-row-period-32",
+    "https://emis.de/ft/25635#page=18",
+    "https://arxiv.org/abs/math/9209202",
+    "https://github.com/hzyhhzy/laver-table-results/tree/main/laver_table_lower_bounds/lean"
+  ],
+  "fields": [
+    "General Algebra",
+    "Logic & Foundations",
+    "Combinatorics"
+  ],
+  "proposer": "hzyhhzy"
+}

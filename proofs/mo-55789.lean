@@ -13,7 +13,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_55789.main := by
       weights (h 0 y) (h 1 y) (h 2 y) (h 4 y) (h 3 y)
         (ha y 0 (by decide)) (ha y 1 (by decide)) (ha y 2 (by decide)),
       hb y 4 (by decide), hb y 3 (by decide)]
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hy
+    simp at hy
     rcases hy with rfl | rfl <;> norm_num [m3,m4] <;> decide
   · intro y hy
     have flip {x y u : ℚ} (h : x = (y+u)/2) : x = (u+y)/2 := by rwa [add_comm]
@@ -21,5 +21,5 @@ theorem OMA.solution : type_of% @OMA.S_mo_55789.main := by
       (flip (ga y 4 (by decide))) (flip (ga y 3 (by decide))) (flip (ga y 2 (by decide)))
     rw [Finset.sum_pair (by decide : (3 : ZMod 5) ≠ 4),m3,m4,add_comm,eq,
       gb y 0 (by decide),gb y 1 (by decide)]
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hy
+    simp at hy
     rcases hy with rfl | rfl <;> norm_num [m0,m1] <;> decide

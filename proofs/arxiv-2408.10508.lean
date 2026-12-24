@@ -1,406 +1,287 @@
 import OMAStatements.S_arxiv_2408_10508
 import Mathlib
 
-/-- firing indicator -/
-def OMA.X {V : Type} [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj] (τ : V → ℕ) (v : V) : ℤ :=
-  if G.degree v ≤ τ v then 1 else 0
+/-!
+A quantitative form of Ji, Li and Wang's middle-stair conjecture. Theorem
+`ParallelFiring.transient` gives a polynomial bound on the time to period two.
+The argument uses a centered integer potential on the entire orbit.
+The earlier proof of the qualitative result is by @DanielZagaynov
+(commit 7512fe06e0ed2e82aa0aa274d9c8d62ed634e182). The firing indicator,
+odometer, and their update equations below adapt that proof.
+See also Wang and Lannan, arXiv:2608.04153, for the qualitative result.
+-/
 
-/-- neighbour sum -/
-def OMA.nb {V : Type} [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj] (f : V → ℤ) (v : V) : ℤ :=
-  ∑ w, if G.Adj v w then f w else 0
+namespace ParallelFiring
+open Finset Matrix OMA.S_arxiv_2408_10508
 
-/-- odometer -/
-def OMA.u {V : Type} [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj] (s : ℕ → V → ℕ)
-    (k : ℕ) (v : V) : ℤ :=
-  ∑ j ∈ Finset.range k, OMA.X G (s j) v
+variable {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
 
-theorem OMA.nb_symm {V : Type} [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj] (a b : V → ℤ) :
-    ∑ v, a v * OMA.nb G b v = ∑ v, b v * OMA.nb G a v := by
-  unfold OMA.nb
-  simp only [Finset.mul_sum]
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun v _ => Finset.sum_congr rfl fun w _ => ?_
-  by_cases h : G.Adj v w
-  · rw [if_pos h, if_pos h.symm]; ring
-  · rw [if_neg h, if_neg (fun h' => h h'.symm)]; ring
+private theorem symmetry (u v : V → ℤ) :
+    u ⬝ᵥ (G.lapMatrix ℤ *ᵥ v) = v ⬝ᵥ (G.lapMatrix ℤ *ᵥ u) := by
+  simpa only [(G.isSymm_lapMatrix ℤ).eq] using dotProduct_transpose_mulVec (G.lapMatrix ℤ) u v
 
-theorem OMA.nb_one {V : Type} [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj] (v : V) :
-    OMA.nb G (fun _ => 1) v = (G.degree v : ℤ) := by
-  unfold OMA.nb
-  rw [← SimpleGraph.card_neighborFinset_eq_degree, SimpleGraph.neighborFinset_eq_filter,
-    Finset.card_filter]
-  push_cast
-  rfl
+private theorem mass_zero (u : V → ℤ) : ∑ v, (G.lapMatrix ℤ *ᵥ u) v = 0 := by
+  rw [← one_dotProduct, symmetry,
+    show G.lapMatrix ℤ *ᵥ 1 = 0 from G.lapMatrix_mulVec_const_eq_zero, dotProduct_zero]
 
-theorem OMA.nb_add {V : Type} [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj] (f g : V → ℤ)
-    (v : V) : OMA.nb G (fun w => f w + g w) v = OMA.nb G f v + OMA.nb G g v := by
-  unfold OMA.nb
-  rw [← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun w _ => ?_
-  split_ifs <;> simp
+variable (σ : V → ℕ)
 
-theorem OMA.nb_sum {V : Type} [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj] (f : V → ℤ) :
-    ∑ v, OMA.nb G f v = ∑ v, (G.degree v : ℤ) * f v := by
-  have h := OMA.nb_symm G (fun _ => 1) f
-  simp only [one_mul, OMA.nb_one] at h
-  rw [h]
-  exact Finset.sum_congr rfl fun v _ => mul_comm _ _
+def chips (t : ℕ) (v : V) : ℤ := (step G)^[t] σ v
 
-theorem OMA.step_cast {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
-    [DecidableRel G.Adj] (τ : V → ℕ) (v : V) :
-    ((OMA.S_arxiv_2408_10508.step G τ v : ℕ) : ℤ)
-      = (τ v : ℤ) - (G.degree v : ℤ) * OMA.X G τ v + OMA.nb G (OMA.X G τ) v := by
-  have hcard : (((G.neighborFinset v).filter fun w => G.degree w ≤ τ w).card : ℤ)
-      = OMA.nb G (OMA.X G τ) v := by
-    unfold OMA.nb OMA.X
-    rw [SimpleGraph.neighborFinset_eq_filter, Finset.filter_filter, Finset.card_filter]
-    push_cast
-    refine Finset.sum_congr rfl fun w _ => ?_
-    by_cases h1 : G.Adj v w <;> by_cases h2 : G.degree w ≤ τ w <;> simp [h1, h2]
-  rw [← hcard]
-  unfold OMA.S_arxiv_2408_10508.step OMA.X
-  by_cases h : G.degree v ≤ τ v
-  · rw [if_pos h, if_pos h, Nat.cast_add, Nat.cast_sub h]; ring
-  · rw [if_neg h, if_neg h, Nat.sub_zero, Nat.cast_add]; ring
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/db00a0d20f97bd3e1ab8f5e0fefcdbd1bfad8c23/proofs/arxiv-2408.10508.lean#L5-L6 (via LTS Wiki)
+def fire (t : ℕ) (v : V) : ℤ := if G.degree v ≤ (step G)^[t] σ v then 1 else 0
 
-theorem OMA.step_sum {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
-    [DecidableRel G.Adj] (τ : V → ℕ) :
-    ∑ v, OMA.S_arxiv_2408_10508.step G τ v = ∑ v, τ v := by
-  have h : ((∑ v, OMA.S_arxiv_2408_10508.step G τ v : ℕ) : ℤ) = ((∑ v, τ v : ℕ) : ℤ) := by
-    rw [Nat.cast_sum, Nat.cast_sum]
-    simp only [OMA.step_cast]
-    rw [Finset.sum_add_distrib, Finset.sum_sub_distrib, OMA.nb_sum]
-    ring
-  exact_mod_cast h
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/db00a0d20f97bd3e1ab8f5e0fefcdbd1bfad8c23/proofs/arxiv-2408.10508.lean#L13-L15 (via LTS Wiki)
+def odom : ℕ → V → ℤ
+  | 0 => 0
+  | t+1 => odom t + fire G σ t
 
-theorem OMA.hR {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
-    (s : ℕ → V → ℕ) (hs : ∀ k, s (k + 1) = OMA.S_arxiv_2408_10508.step G (s k)) (k : ℕ) (v : V) :
-    (s (k + 1) v : ℤ)
-      = (s k v : ℤ) - (G.degree v : ℤ) * OMA.X G (s k) v + OMA.nb G (OMA.X G (s k)) v := by
-  rw [hs k]; exact OMA.step_cast G (s k) v
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/db00a0d20f97bd3e1ab8f5e0fefcdbd1bfad8c23/proofs/arxiv-2408.10508.lean#L49-L64 (via LTS Wiki)
+private theorem advance (t : ℕ) :
+    chips G σ (t+1) = chips G σ t - G.lapMatrix ℤ *ᵥ fire G σ t := by
+  funext v
+  rw [Pi.sub_apply, G.lapMatrix_mulVec_apply]
+  simp only [chips, Function.iterate_succ_apply', step, fire, sum_boole]
+  split <;> simp [*]
+  omega
 
-theorem OMA.hN {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
-    (s : ℕ → V → ℕ) (hs : ∀ k, s (k + 1) = OMA.S_arxiv_2408_10508.step G (s k)) (k : ℕ) :
-    ∑ v, (s k v : ℤ) = ∑ v, (s 0 v : ℤ) := by
-  induction k with
-  | zero => rfl
-  | succ n ih =>
-    rw [← ih]
-    have h := OMA.step_sum G (s n)
-    rw [← hs n] at h
-    exact_mod_cast h
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/db00a0d20f97bd3e1ab8f5e0fefcdbd1bfad8c23/proofs/arxiv-2408.10508.lean#L105-L114 (via LTS Wiki)
+private theorem balance (t : ℕ) :
+    G.lapMatrix ℤ *ᵥ odom G σ t = chips G σ 0 - chips G σ t := by
+  induction t with
+  | zero => simp [odom]
+  | succ t ih => rw [odom, mulVec_add, ih, advance]; abel
 
-theorem OMA.u_succ {V : Type} [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj]
-    (s : ℕ → V → ℕ) (k : ℕ) (v : V) :
-    OMA.u G s (k + 1) v = OMA.u G s k v + OMA.X G (s k) v := by
-  unfold OMA.u; rw [Finset.sum_range_succ]
+private theorem total (t : ℕ) :
+    ∑ v, chips G σ t v = (∑ v, σ v : ℕ) := by
+  have h := mass_zero G (odom G σ t)
+  rw [balance] at h
+  simp only [Pi.sub_apply, sum_sub_distrib, sub_eq_zero, chips, Function.iterate_zero,
+    id_eq, ← Nat.cast_sum] at h
+  simpa only [chips, Nat.cast_sum] using h.symm
 
-theorem OMA.nb_u_succ {V : Type} [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj]
-    (s : ℕ → V → ℕ) (k : ℕ) (v : V) :
-    OMA.nb G (OMA.u G s (k + 1)) v = OMA.nb G (OMA.u G s k) v + OMA.nb G (OMA.X G (s k)) v := by
-  have h : OMA.u G s (k + 1) = fun w => OMA.u G s k w + OMA.X G (s k) w :=
-    funext fun w => OMA.u_succ G s k w
-  rw [h, OMA.nb_add]
-
-theorem OMA.hLU {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
-    (s : ℕ → V → ℕ) (hs : ∀ k, s (k + 1) = OMA.S_arxiv_2408_10508.step G (s k)) (k : ℕ) (v : V) :
-    (s k v : ℤ)
-      = (s 0 v : ℤ) - (G.degree v : ℤ) * OMA.u G s k v + OMA.nb G (OMA.u G s k) v := by
-  induction k with
-  | zero => simp [OMA.u, OMA.nb]
-  | succ n ih =>
-    have h1 := OMA.hR G s hs n v
-    rw [OMA.nb_u_succ, OMA.u_succ]
-    linear_combination h1 + ih
-
-theorem OMA.hPsi {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
-    (s : ℕ → V → ℕ) (hs : ∀ k, s (k + 1) = OMA.S_arxiv_2408_10508.step G (s k)) (k : ℕ) :
-    ∑ v, OMA.u G s (k + 1) v * ((s 0 v : ℤ) + (s (k + 1) v : ℤ))
-      = ∑ v, OMA.u G s k v * ((s 0 v : ℤ) + (s k v : ℤ))
-        + ∑ v, OMA.X G (s k) v * ((s k v : ℤ) + (s (k + 1) v : ℤ)) := by
-  have hpt : ∀ v, OMA.u G s (k + 1) v * ((s 0 v : ℤ) + (s (k + 1) v : ℤ))
-      = OMA.u G s k v * ((s 0 v : ℤ) + (s k v : ℤ))
-        + OMA.X G (s k) v * ((s k v : ℤ) + (s (k + 1) v : ℤ))
-        + (OMA.u G s k v * OMA.nb G (OMA.X G (s k)) v
-            - OMA.X G (s k) v * OMA.nb G (OMA.u G s k) v) := by
-    intro v
-    have h1 := OMA.hR G s hs k v
-    have h2 := OMA.hLU G s hs k v
-    rw [OMA.u_succ]
-    linear_combination (OMA.u G s k v) * h1 - (OMA.X G (s k) v) * h2
-  have hsym := OMA.nb_symm G (OMA.u G s k) (OMA.X G (s k))
-  rw [Finset.sum_congr rfl (fun v _ => hpt v), Finset.sum_add_distrib, Finset.sum_add_distrib,
-    Finset.sum_sub_distrib, hsym]
-  ring
-
-theorem OMA.hTel {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
-    (s : ℕ → V → ℕ) (hs : ∀ k, s (k + 1) = OMA.S_arxiv_2408_10508.step G (s k)) (n : ℕ) :
-    ∑ v, OMA.u G s n v * ((s 0 v : ℤ) + (s n v : ℤ))
-      = ∑ k ∈ Finset.range n, ∑ v, OMA.X G (s k) v * ((s k v : ℤ) + (s (k + 1) v : ℤ)) := by
-  induction n with
-  | zero => simp [OMA.u]
-  | succ m ih => rw [Finset.sum_range_succ, ← ih, OMA.hPsi G s hs m]
-
-theorem OMA.harmonic_const {V : Type} [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj]
-    (hc : G.Connected) (f : V → ℤ)
-    (hf : ∀ v, (G.degree v : ℤ) * f v = OMA.nb G f v) : ∃ m : ℤ, ∀ v, f v = m := by
-  obtain ⟨v0⟩ := hc.nonempty
-  obtain ⟨vm, -, hmax⟩ := Finset.exists_max_image Finset.univ f ⟨v0, Finset.mem_univ _⟩
-  have stepadj : ∀ a b, G.Adj a b → f a = f vm → f b = f vm := by
-    intro a b hab ha
-    have h1 : (G.degree a : ℤ) * f a = ∑ w, (if G.Adj a w then f w else 0) := hf a
-    have h2 : ∑ w, (if G.Adj a w then (1 : ℤ) else 0) = (G.degree a : ℤ) := OMA.nb_one G a
-    have h0 : ∑ w, (if G.Adj a w then (f vm - f w) else 0) = 0 := by
-      have e : ∑ w, (if G.Adj a w then (f vm - f w) else 0)
-          = f vm * ∑ w, (if G.Adj a w then (1 : ℤ) else 0)
-            - ∑ w, (if G.Adj a w then f w else 0) := by
-        rw [Finset.mul_sum, ← Finset.sum_sub_distrib]
-        refine Finset.sum_congr rfl fun w _ => ?_
-        split_ifs <;> ring
-      rw [e, h2, ← h1, ha]; ring
-    have hnn : ∀ w ∈ Finset.univ, 0 ≤ (if G.Adj a w then (f vm - f w) else 0) := by
-      intro w _
-      split_ifs
-      · have := hmax w (Finset.mem_univ _); linarith
-      · exact le_rfl
-    have h3 := (Finset.sum_eq_zero_iff_of_nonneg hnn).mp h0 b (Finset.mem_univ _)
-    rw [if_pos hab] at h3
+/-- Truncate the odometer at its height at y. Its new Laplacian is still
+bounded above by the initial chips. At y the edge to x absorbs the drop. -/
+private theorem edge_bound (t : ℕ) {x y : V} (h : G.Adj x y) :
+    odom G σ t x - odom G σ t y ≤ (∑ v, σ v : ℕ) := by
+  let u := odom G σ t
+  let f (v : V) := max (u v - u y) 0
+  have hf (v : V) : 0 ≤ f v := le_max_right _ _
+  have cap (v : V) (_ : v ∈ univ) : 0 ≤ (σ v : ℤ) - (G.lapMatrix ℤ *ᵥ f) v := by
+    rw [G.lapMatrix_mulVec_apply]
+    by_cases hv : u v ≤ u y
+    · rw [show f v = 0 from max_eq_right (by omega), mul_zero]
+      have := sum_nonneg (s := G.neighborFinset v) (fun w _ => hf w)
+      omega
+    have hh : (G.lapMatrix ℤ *ᵥ u) v = (σ v : ℤ) - chips G σ t v :=
+      congrFun (balance G σ t) v
+    rw [G.lapMatrix_mulVec_apply] at hh
+    have hle := sum_le_sum (s := G.neighborFinset v)
+      (fun w _ => (le_max_left (u w - u y) 0 : u w - u y ≤ f w))
+    rw [sum_sub_distrib, sum_const, G.card_neighborFinset_eq_degree, nsmul_eq_mul] at hle
+    rw [show f v = u v - u y from max_eq_left (by omega), mul_sub]
+    have hc : 0 ≤ chips G σ t v := Int.natCast_nonneg _
     linarith
-  have key : ∀ a b, G.Reachable a b → f a = f vm → f b = f vm := by
-    intro a b hab
-    obtain ⟨p⟩ := hab
+  have hi := single_le_sum cap (mem_univ y)
+  rw [sum_sub_distrib, mass_zero, G.lapMatrix_mulVec_apply, show f y = 0 by simp [f]] at hi
+  have hj := single_le_sum (s := G.neighborFinset y) (fun v _ => hf v)
+    ((G.mem_neighborFinset y x).mpr h.symm)
+  rw [Nat.cast_sum]
+  change u x - u y ≤ _
+  linarith [show u x - u y ≤ f x from le_max_left _ _, Int.natCast_nonneg (σ y)]
+
+private theorem spread (hc : G.Connected) (t : ℕ) (x y : V) :
+    odom G σ t x - odom G σ t y ≤ (G.diam : ℤ) * (∑ v, σ v : ℕ) := by
+  have := hc.nonempty
+  have walk {a b : V} (p : G.Walk a b) :
+      odom G σ t a - odom G σ t b ≤ (p.length : ℤ) * (∑ v, σ v : ℕ) := by
     induction p with
-    | nil => exact id
-    | cons hadj _ ih => exact fun h => ih (stepadj _ _ hadj h)
-  exact ⟨f vm, fun v => key vm v (hc.preconnected vm v) rfl⟩
+    | nil => simp
+    | cons h p ih =>
+      rw [SimpleGraph.Walk.length_cons, Nat.cast_add, Nat.cast_one]
+      linarith [edge_bound G σ t h]
+  obtain ⟨p,hp⟩ := hc.exists_walk_length_eq_dist x y
+  have h := (hp.le.trans (G.dist_le_diam (SimpleGraph.connected_iff_ediam_ne_top.mp hc)))
+  exact (walk p).trans (mul_le_mul_of_nonneg_right (by exact_mod_cast h) (by positivity))
 
-theorem OMA.sumlem (q g a c : ℕ → ℤ) (n κ : ℤ)
-    (h : ∀ k, q k = (g (k + 1) - g k) + 2 * a k + 2 * c k - n - κ) (T : ℕ) :
-    ∑ k ∈ Finset.range T, q k
-      = (g T - g 0) + 2 * ∑ k ∈ Finset.range T, a k + 2 * ∑ k ∈ Finset.range T, c k
-        - T * n - T * κ := by
-  induction T with
-  | zero => simp
-  | succ t ih =>
-    rw [Finset.sum_range_succ, Finset.sum_range_succ, Finset.sum_range_succ, ih, h t]
-    push_cast
-    ring
+/-- Distance in chips from the upper end of the open band. -/
+def gap : ℤ := 2 * (G.edgeFinset.card : ℤ) - (∑ v, σ v : ℕ)
 
-theorem OMA.sumlem2 (q g a : ℕ → ℤ) (n : ℤ)
-    (h : ∀ k, q k = (g (k + 1) - g k) + 2 * a k - n) (T : ℕ) :
-    ∑ k ∈ Finset.range T, q k
-      = (g T - g 0) + 2 * ∑ k ∈ Finset.range T, a k - T * n := by
-  induction T with
-  | zero => simp
-  | succ t ih =>
-    rw [Finset.sum_range_succ, Finset.sum_range_succ, ih, h t]
-    push_cast
-    ring
+def margin : ℤ := min (gap G σ) (Fintype.card V - gap G σ)
 
-theorem OMA.pt {V : Type} [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj] (τ τ' : V → ℕ)
-    (v : V) :
-    (OMA.X G τ' v + OMA.X G τ v - 1)
-        ≤ (OMA.X G τ' v + OMA.X G τ v - 1) * (2 * (τ' v : ℤ) - 2 * (G.degree v : ℤ) + 1)
-    ∧ -(OMA.X G τ' v + OMA.X G τ v - 1)
-        ≤ (OMA.X G τ' v + OMA.X G τ v - 1) * (2 * (τ' v : ℤ) - 2 * (G.degree v : ℤ) + 1)
-    ∧ ((OMA.X G τ' v + OMA.X G τ v - 1) * (2 * (τ' v : ℤ) - 2 * (G.degree v : ℤ) + 1) ≤ 0
-        → OMA.X G τ' v + OMA.X G τ v - 1 = 0) := by
-  unfold OMA.X
-  by_cases h1 : G.degree v ≤ τ' v <;> by_cases h2 : G.degree v ≤ τ v
-  · rw [if_pos h1, if_pos h2]
-    have h : (G.degree v : ℤ) ≤ τ' v := by exact_mod_cast h1
-    refine ⟨by nlinarith, by nlinarith, fun h' => by nlinarith⟩
-  · rw [if_pos h1, if_neg h2]
-    refine ⟨by norm_num, by norm_num, fun _ => by norm_num⟩
-  · rw [if_neg h1, if_pos h2]
-    refine ⟨by norm_num, by norm_num, fun _ => by norm_num⟩
-  · rw [if_neg h1, if_neg h2]
-    have h : (τ' v : ℤ) + 1 ≤ G.degree v := by exact_mod_cast (Nat.lt_of_not_le h1)
-    refine ⟨by nlinarith, by nlinarith, fun h' => by nlinarith⟩
+/-- Center the firing thresholds without changing the sign decision. -/
+def score (t : ℕ) (v : V) : ℤ :=
+  Fintype.card V * (chips G σ t v - G.degree v) + gap G σ
 
-def OMA.gk {V : Type} [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj] (s : ℕ → V → ℕ)
-    (k : ℕ) : ℤ :=
-  ∑ v, OMA.X G (s k) v * (2 * (s k v : ℤ) + (1 - 2 * (G.degree v : ℤ)))
-
-def OMA.Ak {V : Type} [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj] (s : ℕ → V → ℕ)
-    (k : ℕ) : ℤ :=
-  ∑ v, OMA.X G (s k) v * ((s k v : ℤ) + (s (k + 1) v : ℤ))
-
-def OMA.Ck {V : Type} [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj] (s : ℕ → V → ℕ)
-    (k : ℕ) : ℤ :=
-  ∑ v, OMA.X G (s k) v * (1 - 2 * (G.degree v : ℤ))
-
-def OMA.Qk {V : Type} [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj] (s : ℕ → V → ℕ)
-    (k : ℕ) : ℤ :=
-  ∑ v, (OMA.X G (s (k + 1)) v + OMA.X G (s k) v - 1)
-    * (2 * (s (k + 1) v : ℤ) - 2 * (G.degree v : ℤ) + 1)
-
-def OMA.Yk {V : Type} [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj] (s : ℕ → V → ℕ)
-    (k : ℕ) : ℤ :=
-  ∑ v, (OMA.X G (s (k + 1)) v + OMA.X G (s k) v - 1)
-
-def OMA.cnt {V : Type} [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj] (s : ℕ → V → ℕ)
-    (k : ℕ) : ℤ :=
-  ∑ v, OMA.X G (s k) v
-
-theorem OMA.hq {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
-    (s : ℕ → V → ℕ) (hs : ∀ k, s (k + 1) = OMA.S_arxiv_2408_10508.step G (s k)) (k : ℕ) :
-    OMA.Qk G s k = (OMA.gk G s (k + 1) - OMA.gk G s k) + 2 * OMA.Ak G s k + 2 * OMA.Ck G s k
-      - 2 * ∑ v, (s 0 v : ℤ) - ∑ v, (1 - 2 * (G.degree v : ℤ)) := by
-  rw [← OMA.hN G s hs (k + 1)]
-  unfold OMA.Qk OMA.gk OMA.Ak OMA.Ck
-  simp only [Finset.mul_sum, ← Finset.sum_add_distrib, ← Finset.sum_sub_distrib]
-  refine Finset.sum_congr rfl fun v _ => ?_
+private theorem centered (t : ℕ) : ∑ v, score G σ t v = 0 := by
+  unfold score gap
+  rw [sum_add_distrib, ← mul_sum, sum_sub_distrib, total, ← Nat.cast_sum,
+    G.sum_degrees_eq_twice_card_edges, sum_const, card_univ, nsmul_eq_mul]
+  push_cast
   ring
 
-theorem OMA.hy {V : Type} [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj] (s : ℕ → V → ℕ)
-    (k : ℕ) :
-    OMA.Yk G s k = (OMA.cnt G s (k + 1) - OMA.cnt G s k) + 2 * OMA.cnt G s k
-      - (Fintype.card V : ℤ) := by
-  have h1 : ∑ _v : V, (1 : ℤ) = (Fintype.card V : ℤ) := by simp
-  unfold OMA.Yk OMA.cnt
-  rw [Finset.sum_sub_distrib, Finset.sum_add_distrib, h1]
+private theorem score_balance (t : ℕ) : score G σ t =
+    score G σ 0 - (Fintype.card V : ℤ) • (G.lapMatrix ℤ *ᵥ odom G σ t) := by
+  rw [balance]
+  funext v
+  simp only [score, Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
   ring
 
-theorem OMA.periodic {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
-    [DecidableRel G.Adj] (hc : G.Connected) (s : ℕ → V → ℕ)
-    (hs : ∀ k, s (k + 1) = OMA.S_arxiv_2408_10508.step G (s k))
-    (T : ℕ) (hT : 0 < T) (hper : s T = s 0)
-    (h1 : 2 * G.edgeFinset.card - Fintype.card V < ∑ v, s 0 v)
-    (h2 : ∑ v, s 0 v < 2 * G.edgeFinset.card) :
-    s 2 = s 0 ∧ s 1 ≠ s 0 := by
-  have hw : ∀ v, (G.degree v : ℤ) * OMA.u G s T v = OMA.nb G (OMA.u G s T) v := by
-    intro v
-    have h := OMA.hLU G s hs T v
-    rw [hper] at h
-    linarith
-  obtain ⟨m, hm⟩ := OMA.harmonic_const G hc (OMA.u G s T) hw
-  have hm' : ∀ v, ∑ k ∈ Finset.range T, OMA.X G (s k) v = m := hm
-  have hA : ∑ k ∈ Finset.range T, OMA.Ak G s k = 2 * m * ∑ v, (s 0 v : ℤ) := by
-    have h := OMA.hTel G s hs T
-    rw [hper] at h
-    unfold OMA.Ak
-    rw [← h, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun v _ => ?_
-    rw [hm v]; ring
-  have hC : ∑ k ∈ Finset.range T, OMA.Ck G s k = m * ∑ v, (1 - 2 * (G.degree v : ℤ)) := by
-    unfold OMA.Ck
-    rw [Finset.sum_comm, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun v _ => ?_
-    rw [← Finset.sum_mul, hm' v]
-  have hcnt : ∑ k ∈ Finset.range T, OMA.cnt G s k = m * (Fintype.card V : ℤ) := by
-    unfold OMA.cnt
-    rw [Finset.sum_comm, Finset.sum_congr rfl (fun v _ => hm' v), Finset.sum_const,
-      Finset.card_univ, nsmul_eq_mul, mul_comm]
-  have hg : OMA.gk G s T = OMA.gk G s 0 := by unfold OMA.gk; rw [hper]
-  have hcT : OMA.cnt G s T = OMA.cnt G s 0 := by unfold OMA.cnt; rw [hper]
-  have hdeg : ∑ v, (G.degree v : ℤ) = 2 * (G.edgeFinset.card : ℤ) := by
-    exact_mod_cast G.sum_degrees_eq_twice_card_edges
-  have hK : ∑ v, (1 - 2 * (G.degree v : ℤ))
-      = (Fintype.card V : ℤ) - 2 * (2 * (G.edgeFinset.card : ℤ)) := by
-    rw [Finset.sum_sub_distrib, ← Finset.mul_sum, hdeg]
-    simp
-  have hNc : ∑ v, (s 0 v : ℤ) = ((∑ v, s 0 v : ℕ) : ℤ) := by rw [Nat.cast_sum]
-  have h1z : 2 * (G.edgeFinset.card : ℤ) - (Fintype.card V : ℤ) < ((∑ v, s 0 v : ℕ) : ℤ) := by
-    omega
-  have h2z : ((∑ v, s 0 v : ℕ) : ℤ) < 2 * (G.edgeFinset.card : ℤ) := by omega
-  have hTot := OMA.sumlem (OMA.Qk G s) (OMA.gk G s) (OMA.Ak G s) (OMA.Ck G s) _ _
-    (OMA.hq G s hs) T
-  have hYs := OMA.sumlem2 (OMA.Yk G s) (OMA.cnt G s) (OMA.cnt G s) _ (OMA.hy G s) T
-  rw [hg, hA, hC, hNc, hK] at hTot
-  rw [hcT, hcnt] at hYs
-  have hle1 : ∑ k ∈ Finset.range T, OMA.Yk G s k ≤ ∑ k ∈ Finset.range T, OMA.Qk G s k := by
-    refine Finset.sum_le_sum fun k _ => ?_
-    unfold OMA.Yk OMA.Qk
-    exact Finset.sum_le_sum fun v _ => (OMA.pt G (s k) (s (k + 1)) v).1
-  have hle2 : -∑ k ∈ Finset.range T, OMA.Yk G s k ≤ ∑ k ∈ Finset.range T, OMA.Qk G s k := by
-    rw [← Finset.sum_neg_distrib]
-    refine Finset.sum_le_sum fun k _ => ?_
-    unfold OMA.Yk OMA.Qk
-    rw [← Finset.sum_neg_distrib]
-    exact Finset.sum_le_sum fun v _ => (OMA.pt G (s k) (s (k + 1)) v).2.1
-  have hA0 : 2 * m - (T : ℤ) = 0 := by
-    rcases lt_trichotomy (2 * m - (T : ℤ)) 0 with h | h | h
-    · exfalso
-      have hp := mul_pos (neg_pos.mpr h) (sub_pos.mpr h1z)
-      nlinarith
-    · exact h
-    · exfalso
-      have hp := mul_pos h (sub_pos.mpr h2z)
-      nlinarith
-  have hQ0 : ∑ k ∈ Finset.range T, OMA.Qk G s k = 0 := by
-    have e : ∑ k ∈ Finset.range T, OMA.Qk G s k
-        = (2 * m - (T : ℤ)) * (2 * ((∑ v, s 0 v : ℕ) : ℤ)
-            + ((Fintype.card V : ℤ) - 2 * (2 * (G.edgeFinset.card : ℤ)))) := by
-      rw [hTot]; ring
-    rw [e, hA0, zero_mul]
-  have hQnn : ∀ k ∈ Finset.range T, 0 ≤ OMA.Qk G s k := by
-    intro k _
-    unfold OMA.Qk
-    refine Finset.sum_nonneg fun v _ => ?_
-    have h := OMA.pt G (s k) (s (k + 1)) v
-    linarith [h.1, h.2.1]
-  have hQ00 := (Finset.sum_eq_zero_iff_of_nonneg hQnn).mp hQ0 0 (Finset.mem_range.mpr hT)
-  have hy : ∀ v, OMA.X G (s 1) v + OMA.X G (s 0) v - 1 = 0 := by
-    intro v
-    unfold OMA.Qk at hQ00
-    have hnn : ∀ w ∈ Finset.univ, 0 ≤ (OMA.X G (s (0 + 1)) w + OMA.X G (s 0) w - 1)
-        * (2 * (s (0 + 1) w : ℤ) - 2 * (G.degree w : ℤ) + 1) := by
-      intro w _
-      have h := OMA.pt G (s 0) (s (0 + 1)) w
-      linarith [h.1, h.2.1]
-    have h3 := (Finset.sum_eq_zero_iff_of_nonneg hnn).mp hQ00 v (Finset.mem_univ _)
-    exact (OMA.pt G (s 0) (s (0 + 1)) v).2.2 (le_of_eq h3)
+private theorem score_bound (hc : G.Connected) (hk : gap G σ < Fintype.card V)
+    (hk' : 0 < gap G σ) (t j : ℕ) :
+    odom G σ t ⬝ᵥ score G σ j ≤
+      (G.diam : ℤ) * (∑ v, σ v : ℕ) * Fintype.card V * (∑ v, σ v : ℕ) := by
+  have := hc.nonempty
+  have : Nontrivial V := Fintype.one_lt_card_iff_nontrivial.mp (by omega)
+  obtain ⟨a,_,hl⟩ := exists_min_image univ (odom G σ t) univ_nonempty
+  rw [← total G σ j]
+  let D := (G.diam : ℤ) * (∑ v, chips G σ j v)
+  calc
+    _ = ∑ v, (odom G σ t v - odom G σ t a) * score G σ j v := by
+      simp only [sub_mul, sum_sub_distrib, ← mul_sum, centered, mul_zero, sub_zero, dotProduct]
+    _ ≤ ∑ v, D * Fintype.card V * chips G σ j v := by
+      refine sum_le_sum fun v hv => ?_
+      have hdeg : (1 : ℤ) ≤ G.degree v := by
+        exact_mod_cast hc.preconnected.degree_pos_of_nontrivial v
+      have hle : score G σ j v ≤ Fintype.card V * chips G σ j v := by
+        unfold score
+        nlinarith
+      have hD : odom G σ t v - odom G σ t a ≤ D := by
+        unfold D
+        rw [total]
+        exact spread G σ hc t v a
+      rw [mul_assoc]
+      exact (mul_le_mul_of_nonneg_left hle (sub_nonneg.mpr (hl v hv))).trans
+        (mul_le_mul_of_nonneg_right hD (mul_nonneg (Int.natCast_nonneg _) (Int.natCast_nonneg _)))
+    _ = _ := by rw [← mul_sum]
+
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/db00a0d20f97bd3e1ab8f5e0fefcdbd1bfad8c23/proofs/arxiv-2408.10508.lean#L116-L134 (via LTS Wiki)
+/-- The cross term uses successive odometers, so a two-step change in
+the odometer appears after taking a single difference in the potential. -/
+def potential (t : ℕ) : ℤ :=
+  odom G σ t ⬝ᵥ score G σ 0 + odom G σ (t+1) ⬝ᵥ score G σ t
+
+private theorem increment (t : ℕ) :
+    potential G σ (t+1) - potential G σ t =
+      (fire G σ t + fire G σ (t+1) - 1) ⬝ᵥ score G σ (t+1) := by
+  have swap : potential G σ t =
+      odom G σ (t+1) ⬝ᵥ score G σ 0 + odom G σ t ⬝ᵥ score G σ (t+1) := by
+    unfold potential
+    rw [score_balance G σ t, score_balance G σ (t+1), dotProduct_sub, dotProduct_sub,
+      dotProduct_smul, dotProduct_smul, symmetry]
+    ring
+  rw [swap, potential, add_sub_add_left_eq_sub, ← sub_dotProduct,
+    sub_dotProduct (fire G σ t + _), one_dotProduct, centered, sub_zero]
+  congr 1
+  rw [odom, odom]
+  abel
+
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/db00a0d20f97bd3e1ab8f5e0fefcdbd1bfad8c23/proofs/arxiv-2408.10508.lean#L200-L219 (via LTS Wiki)
+omit [DecidableEq V] in
+/-- Each vertex that repeats its firing decision contributes at least
+the distance to the closer endpoint of the chip band. -/
+private theorem contribution (t : ℕ) (v : V) :
+    (if fire G σ t v = fire G σ (t+1) v then margin G σ else 0) ≤
+      (fire G σ t v + fire G σ (t+1) v - 1) * score G σ (t+1) v := by
+  unfold score chips margin fire
+  have hp := Int.natCast_nonneg (Fintype.card V)
+  by_cases h : G.degree v ≤ (step G)^[t+1] σ v
+  · have hz : 0 ≤ ((step G)^[t+1] σ v : ℤ) - G.degree v := by omega
+    have := mul_nonneg hp hz
+    split_ifs <;> norm_num only [zero_mul, one_mul] <;> omega
+  · have hz : ((step G)^[t+1] σ v : ℤ) - G.degree v ≤ -1 := by omega
+    have := mul_le_mul_of_nonneg_left hz hp
+    rw [mul_neg_one] at this
+    split_ifs <;> norm_num only [zero_mul, neg_one_mul] <;> omega
+
+
+def repeats (t : ℕ) : ℕ :=
+  (univ.filter fun v => fire G σ t v = fire G σ (t+1) v).card
+
+/-- A bound on the weighted number of repeats. -/
+noncomputable def budget : ℤ :=
+  2 * G.diam * (∑ v, σ v : ℕ) * Fintype.card V * (∑ v, σ v : ℕ)
+
+/-- Count all vertex-time pairs that break alternation, over any time horizon. -/
+theorem repeat_bound (hc : G.Connected) (hm : 0 < margin G σ) (T : ℕ) :
+    (∑ t ∈ range T, repeats G σ t : ℕ) * margin G σ ≤ budget G σ := by
+  obtain ⟨hg,hk⟩ := lt_min_iff.mp hm
+  have start : 0 ≤ potential G σ 0 := by
+    simp only [potential, odom, zero_dotProduct, zero_add]
+    apply sum_nonneg
+    intro v _
+    unfold fire score chips
+    split
+    next h =>
+      rw [one_mul]
+      exact add_nonneg (mul_nonneg (Int.natCast_nonneg _) (by omega)) hg.le
+    next => simp
+  have step (t : ℕ) : (repeats G σ t : ℤ) * margin G σ ≤
+      potential G σ (t+1) - potential G σ t := by
+    rw [increment]
+    have h := sum_le_sum (s := univ) (fun v _ => contribution G σ t v)
+    rw [← sum_filter, sum_const, nsmul_eq_mul] at h
+    exact h
+  rw [Nat.cast_sum, sum_mul]
+  refine (sum_le_sum (fun t _ => step t)).trans ?_
+  rw [sum_range_sub]
+  have bound := score_bound G σ hc (sub_pos.mp hk) hg
+  have h := add_le_add (bound T 0) (bound (T+1) T)
+  unfold budget
+  unfold potential at start ⊢
+  linarith
+
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/db00a0d20f97bd3e1ab8f5e0fefcdbd1bfad8c23/proofs/arxiv-2408.10508.lean#L265-L373 (via LTS Wiki)
+private theorem two_cycle (t : ℕ) (hc : G.Connected) (ht : repeats G σ t = 0) :
+    (step G)^[t+2] σ = (step G)^[t] σ ∧ (step G)^[t+1] σ ≠ (step G)^[t] σ := by
+  have halt : fire G σ t + fire G σ (t+1) = 1 := by
+    funext v
+    have ne : fire G σ t v ≠ fire G σ (t+1) v := by
+      intro he
+      have pos : 0 < repeats G σ t := card_pos.mpr ⟨v, mem_filter.mpr ⟨mem_univ _,he⟩⟩
+      omega
+    simp only [Pi.add_apply, Pi.one_apply, fire] at ne ⊢
+    split_ifs <;> omega
   constructor
-  · funext v
-    have e1 : (s 2 v : ℤ) = (s 1 v : ℤ) - (G.degree v : ℤ) * OMA.X G (s 1) v
-        + OMA.nb G (OMA.X G (s 1)) v := OMA.hR G s hs 1 v
-    have e0 : (s 1 v : ℤ) = (s 0 v : ℤ) - (G.degree v : ℤ) * OMA.X G (s 0) v
-        + OMA.nb G (OMA.X G (s 0)) v := OMA.hR G s hs 0 v
-    have enb : OMA.nb G (OMA.X G (s 0)) v + OMA.nb G (OMA.X G (s 1)) v = (G.degree v : ℤ) := by
-      rw [← OMA.nb_add, ← OMA.nb_one G v]
-      congr 1
-      funext w
-      have := hy w
-      linarith
-    have e2 : (s 2 v : ℤ) = (s 0 v : ℤ) := by
-      linear_combination e1 + e0 + enb - (G.degree v : ℤ) * hy v
-    exact_mod_cast e2
-  · intro h
-    obtain ⟨v0⟩ := hc.nonempty
-    have h3 := hy v0
-    rw [h] at h3
+  · have h : chips G σ (t+2) = chips G σ t := by
+      rw [advance, advance, sub_sub, ← mulVec_add, halt,
+        show G.lapMatrix ℤ *ᵥ 1 = 0 from G.lapMatrix_mulVec_const_eq_zero, sub_zero]
+    exact funext fun v => Nat.cast_injective (R := ℤ) (congrFun h v)
+  · intro he
+    obtain ⟨v⟩ := hc.nonempty
+    have h := congrFun halt v
+    simp only [Pi.add_apply, Pi.one_apply, fire, he] at h
     omega
+
+/-- If the total M is inside the open middle band, period two starts
+by time 2 diam(G) |V| M² divided by the distance to the nearer endpoint. -/
+theorem transient (hc : G.Connected)
+    (h1 : 2 * G.edgeFinset.card - Fintype.card V < ∑ v, σ v)
+    (h2 : ∑ v, σ v < 2 * G.edgeFinset.card) :
+    ∃ t : ℕ, (t : ℤ) * margin G σ ≤ budget G σ ∧
+      (step G)^[t+2] σ = (step G)^[t] σ ∧ (step G)^[t+1] σ ≠ (step G)^[t] σ := by
+  have hm : 0 < margin G σ := by unfold margin gap; omega
+  have bound := repeat_bound G σ hc hm
+  by_contra h
+  have all (T : ℕ) : T ≤ ∑ t ∈ range T, repeats G σ t := by
+    induction T with
+    | zero => omega
+    | succ T ih =>
+      rw [sum_range_succ]
+      by_cases hr : repeats G σ T = 0
+      · have ht := (mul_le_mul_of_nonneg_right (Int.ofNat_le.mpr ih) hm.le).trans (bound T)
+        exact (h ⟨T, ht, two_cycle G σ T hc hr⟩).elim
+      · omega
+  let T := (budget G σ).toNat + 1
+  have hle := (mul_le_mul_of_nonneg_right (Int.ofNat_le.mpr (all T)) hm.le).trans (bound T)
+  have hlow : (T : ℤ) ≤ T * margin G σ :=
+    le_mul_of_one_le_right (Int.natCast_nonneg _) (by omega)
+  dsimp [T] at hle hlow
+  omega
+
+end ParallelFiring
 
 theorem OMA.solution : type_of% @OMA.S_arxiv_2408_10508.main := by
-  intro V _ _ G _ hconn σ h1 h2
-  have hsum : ∀ k, ∑ v, (OMA.S_arxiv_2408_10508.step G)^[k] σ v = ∑ v, σ v := by
-    intro k
-    induction k with
-    | zero => rfl
-    | succ n ih => rw [Function.iterate_succ_apply', OMA.step_sum, ih]
-  have hfin : (Set.univ.pi fun _ : V => Set.Iic (∑ v, σ v)).Finite :=
-    Set.Finite.pi fun _ => Set.finite_Iic _
-  have hmem : ∀ k, (OMA.S_arxiv_2408_10508.step G)^[k] σ
-      ∈ (Set.univ.pi fun _ : V => Set.Iic (∑ v, σ v)) := by
-    intro k
-    rw [Set.mem_univ_pi]
-    intro v
-    rw [Set.mem_Iic, ← hsum k]
-    exact Finset.single_le_sum (fun _ _ => Nat.zero_le _) (Finset.mem_univ v)
-  obtain ⟨a, b, hab, heq⟩ := Set.Finite.exists_lt_map_eq_of_forall_mem
-    (f := fun k => (OMA.S_arxiv_2408_10508.step G)^[k] σ) hmem hfin
-  have hper : (OMA.S_arxiv_2408_10508.step G)^[b - a] ((OMA.S_arxiv_2408_10508.step G)^[a] σ)
-      = (OMA.S_arxiv_2408_10508.step G)^[a] σ := by
-    rw [← Function.iterate_add_apply, Nat.sub_add_cancel hab.le]
-    exact heq.symm
-  have h1' : 2 * G.edgeFinset.card - Fintype.card V
-      < ∑ v, (OMA.S_arxiv_2408_10508.step G)^[a] σ v := by rw [hsum a]; exact h1
-  have h2' : ∑ v, (OMA.S_arxiv_2408_10508.step G)^[a] σ v < 2 * G.edgeFinset.card := by
-    rw [hsum a]; exact h2
-  have key := OMA.periodic G hconn
-    (fun k => (OMA.S_arxiv_2408_10508.step G)^[k] ((OMA.S_arxiv_2408_10508.step G)^[a] σ))
-    (fun k => Function.iterate_succ_apply' _ _ _) (b - a) (Nat.sub_pos_of_lt hab) hper h1' h2'
-  refine ⟨a, ?_, ?_⟩
-  · rw [add_comm a 2, Function.iterate_add_apply]; exact key.1
-  · rw [add_comm a 1, Function.iterate_add_apply]; exact key.2
+  intro V _ _ G _ hc σ h1 h2
+  obtain ⟨t, _, h⟩ := ParallelFiring.transient G σ hc h1 h2
+  exact ⟨t, h⟩

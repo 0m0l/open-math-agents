@@ -1,312 +1,251 @@
 import OMAStatements.S_mo_436298
 
+open OMA.S_mo_436298
 open scoped OnePoint Topology
-open Set Filter Function
+open Set Filter
 
-namespace OMA.S_mo_436298
+namespace OMA.P_mo_436298
 
-noncomputable section
+noncomputable def q : Sphere → Sphere := OnePoint.map (fun z : ℂ => z ^ 2)
+def B : Set Sphere := {∞, ↑(0 : ℂ)}
+def R : Set Sphere := {↑(1 : ℂ), ↑(-1 : ℂ)}
 
-private def square : Sphere → Sphere := OnePoint.map (fun z : ℂ => z ^ 2)
+noncomputable def negH : Sphere ≃ₜ Sphere :=
+  Homeomorph.onePointCongr {
+    toFun := fun z : ℂ => -z
+    invFun := fun z => -z
+    left_inv := by intro z; simp
+    right_inv := by intro z; simp
+    continuous_toFun := continuous_neg
+    continuous_invFun := continuous_neg }
 
-private def baseBranch : Set Sphere := {↑(0 : ℂ), ∞}
+@[simp] lemma neg_coe (z : ℂ) : negH (z : Sphere) = ↑(-z) := rfl
+@[simp] lemma neg_inf : negH ∞ = ∞ := rfl
+@[simp] lemma q_coe (z : ℂ) : q (z : Sphere) = ↑(z^2) := rfl
+@[simp] lemma q_inf : q ∞ = ∞ := rfl
 
-private def recip : Sphere → Sphere :=
-  fun x => x.elim (↑(0 : ℂ)) (fun z : ℂ => if z = 0 then ∞ else ↑(z⁻¹ : ℂ))
+lemma q_cont : Continuous q := by
+  apply OnePoint.continuous_map (continuous_id.pow 2)
+  rw [coclosedCompact_eq_cocompact, ← Metric.cobounded_eq_cocompact]
+  exact tendsto_pow_cobounded_cobounded (by decide)
 
-private theorem recipInvolutive : Involutive recip := by
-  intro x
-  cases x using OnePoint.rec with
-  | infty => simp [recip]
-  | coe z =>
-    by_cases hz : z = 0 <;> simp [recip, hz]
+lemma q_surj : Function.Surjective q := by
+  intro y
+  induction y using OnePoint.rec with
+  | infty => exact ⟨∞, rfl⟩
+  | coe y =>
+    obtain ⟨z,hz⟩ := IsAlgClosed.exists_pow_nat_eq y (n := 2) (by decide)
+    exact ⟨↑z, by simp [hz]⟩
 
-private theorem continuousRecip : Continuous recip := by
-  rw [OnePoint.continuous_iff]
-  have hcc : coclosedCompact ℂ = Bornology.cobounded ℂ := by
-    rw [coclosedCompact_eq_cocompact, Metric.cobounded_eq_cocompact]
+lemma q_fiber (x y : Sphere) : q x = q y ↔ y = x ∨ y = negH x := by
+  induction x using OnePoint.rec <;> induction y using OnePoint.rec <;>
+    simp [sq_eq_sq_iff_eq_or_eq_neg]
   constructor
-  · change Tendsto (fun z : ℂ => if z = 0 then ∞ else (↑z⁻¹ : Sphere))
-      (coclosedCompact ℂ) (𝓝 (↑(0 : ℂ) : Sphere))
-    have h : Tendsto (fun z : ℂ => (↑z⁻¹ : Sphere)) (coclosedCompact ℂ)
-        (𝓝 (↑(0 : ℂ) : Sphere)) := by
-      exact OnePoint.continuous_coe.continuousAt.tendsto.comp
-        (hcc ▸ (tendsto_inv₀_cobounded (α := ℂ)))
-    apply h.congr'
-    have hmem : ({(0 : ℂ)}ᶜ : Set ℂ) ∈ coclosedCompact ℂ :=
-      isCompact_singleton.compl_mem_coclosedCompact_of_isClosed isClosed_singleton
-    filter_upwards [hmem] with z hz
-    simp [show z ≠ 0 from hz]
+  · rintro (h | h)
+    · exact Or.inl h.symm
+    · right; linear_combination h
+  · rintro (h | h)
+    · exact Or.inl h.symm
+    · right; linear_combination h
+
+lemma q_fixed (x : Sphere) : negH x = x ↔ q x ∈ B := by
+  induction x using OnePoint.rec with
+  | infty => simp [B]
+  | coe z =>
+    simp [B]
+    constructor
+    · intro h; linear_combination -h / 2
+    · rintro rfl; simp
+
+lemma q_branch (y : Sphere) : y ∈ B ↔ ∃ z, q ⁻¹' {y} = {z} := by
+  obtain ⟨z,rfl⟩ := q_surj y
+  rw [← q_fixed]
+  constructor
+  · intro h
+    exact ⟨z, by ext w; simp [eq_comm (a := q w), q_fiber, h]⟩
+  · rintro ⟨w,hw⟩
+    have hz : z ∈ q ⁻¹' {q z} := rfl
+    have hn : negH z ∈ q ⁻¹' {q z} := by
+      exact (q_fiber z (negH z)).2 (Or.inr rfl) |>.symm
+    rw [hw] at hz hn
+    exact (mem_singleton_iff.mp hn).trans (mem_singleton_iff.mp hz).symm
+
+lemma preB : q ⁻¹' Bᶜ = Bᶜ := by
+  ext x
+  induction x using OnePoint.rec <;> simp [B]
+
+noncomputable def chart : {z : ℂ // z ≠ 0} ≃ₜ ↥(Bᶜ) := by
+  have hs : Bᶜ ⊆ range ((↑) : ℂ → Sphere) := by
+    intro x hx
+    induction x using OnePoint.rec <;> simp_all [B]
+  exact (Homeomorph.setCongr (show {z : ℂ | z ≠ 0} = ((↑) : ℂ → Sphere) ⁻¹' Bᶜ by
+    ext z; simp [B])).trans (OnePoint.isOpenEmbedding_coe.isEmbedding.homeomorphOfSubsetRange hs)
+
+@[simp] lemma chart_val (z : {z : ℂ // z ≠ 0}) : (chart z : Sphere) = ↑(z : ℂ) := rfl
+
+lemma q_cover : IsCoveringMapOn q Bᶜ := by
+  have hc : IsClosed B := by
+    rw [B, ← singleton_union]
+    exact isClosed_singleton.union isClosed_singleton
+  have ho : IsOpen Bᶜ := hc.isOpen_compl
+  refine IsCoveringMapOn.of_isCoveringMap_restrictPreimage (s := Bᶜ) (f := q) ho (ho.preimage q_cont) ?_
+  let e : {z : ℂ // z ≠ 0} ≃ₜ ↥(q ⁻¹' Bᶜ) := chart.trans (Homeomorph.setCongr preB.symm)
+  apply (IsCoveringMap.comp_homeomorph_iff e).mp
+  apply (IsCoveringMap.homeomorph_comp_iff chart.symm).mp
+  convert isCoveringMap_npow (𝕜 := ℂ) 2 (by norm_num) using 1
+  funext z
+  apply chart.injective
+  apply Subtype.ext
+  simp only [Function.comp_apply, Homeomorph.apply_symm_apply, chart_val]
+  change q (chart z : Sphere) = ↑((z : ℂ)^2)
+  simp
+
+lemma q_double : DoubleCover q B := by
+  refine ⟨?_, q_cont, q_surj, q_cover, q_branch, negH, ?_, q_fiber⟩
+  · refine ⟨1,0,0,0,0,1,by simp,by simp,by simp [projectiveValue],?_⟩
+    intro z; simp [projectiveValue]
+  · intro x; induction x using OnePoint.rec <;> simp
+
+noncomputable def invS : Sphere → Sphere :=
+  fun x => x.elim (↑(0 : ℂ)) (fun z => if z = 0 then ∞ else ↑z⁻¹)
+
+@[simp] lemma inv_inf : invS ∞ = ↑(0 : ℂ) := rfl
+@[simp] lemma inv_coe (z : ℂ) : invS (z : Sphere) = if z = 0 then ∞ else ↑z⁻¹ := rfl
+
+lemma inv_invS (x : Sphere) : invS (invS x) = x := by
+  induction x using OnePoint.rec with
+  | infty => simp
+  | coe z => by_cases h : z = 0 <;> simp [h]
+
+lemma inv_cont : Continuous invS := by
+  rw [OnePoint.continuous_iff]
+  constructor
+  · rw [inv_inf, coclosedCompact_eq_cocompact, ← Metric.cobounded_eq_cocompact]
+    refine (OnePoint.continuous_coe.continuousAt.tendsto.comp (tendsto_inv₀_cobounded (α := ℂ))).congr' ?_
+    filter_upwards [Bornology.eventually_ne_cobounded (0 : ℂ)] with z hz
+    simp [hz]
   · rw [continuous_iff_continuousAt]
     intro z
-    change ContinuousAt (fun w : ℂ => if w = 0 then ∞ else (↑w⁻¹ : Sphere)) z
     by_cases hz : z = 0
     · subst z
-      rw [ContinuousAt, if_pos rfl]
-      rw [← nhdsNE_sup_pure (0 : ℂ), tendsto_sup]
-      refine ⟨?_, ?_⟩
-      swap
-      · simpa using
-          (tendsto_pure_nhds (fun w : ℂ => if w = 0 then ∞ else (↑w⁻¹ : Sphere)) 0)
-      have h : Tendsto (fun w : ℂ => (↑w⁻¹ : Sphere)) (𝓝[≠] 0) (𝓝 ∞) :=
-        OnePoint.tendsto_coe_infty.comp (hcc ▸ (tendsto_inv₀_nhdsNE_zero (α := ℂ)))
-      apply h.congr'
-      have hmem : ({(0 : ℂ)}ᶜ : Set ℂ) ∈ 𝓝[≠] (0 : ℂ) := self_mem_nhdsWithin
-      filter_upwards [hmem] with w hw
-      simp [show w ≠ 0 from hw]
-    · have h : Tendsto (fun w : ℂ => (↑w⁻¹ : Sphere)) (𝓝 z) (𝓝 (↑z⁻¹ : Sphere)) :=
-        OnePoint.continuous_coe.continuousAt.tendsto.comp (tendsto_inv₀ hz)
-      rw [ContinuousAt, if_neg hz]
-      apply h.congr'
-      filter_upwards [eventually_ne_nhds hz] with w hw
-      simp [hw]
+      rw [continuousAt_iff_punctured_nhds]
+      simp only [inv_coe, if_pos rfl]
+      have ht : Tendsto (Inv.inv : ℂ → ℂ) (𝓝[≠] 0) (coclosedCompact ℂ) := by
+        rw [coclosedCompact_eq_cocompact, ← Metric.cobounded_eq_cocompact]
+        exact tendsto_inv₀_nhdsNE_zero
+      refine (OnePoint.tendsto_coe_infty.comp ht).congr' ?_
+      filter_upwards [self_mem_nhdsWithin] with z hz
+      simp [show z ≠ (0 : ℂ) from hz]
+    · refine (OnePoint.continuous_coe.continuousAt.comp (continuousAt_inv₀ hz)).congr ?_
+      filter_upwards [(isOpen_ne.mem_nhds hz)] with w hw
+      simp [show w ≠ (0 : ℂ) from hw]
 
-private def reciprocal : Sphere ≃ₜ Sphere :=
-  { toEquiv := ⟨recip, recip, recipInvolutive, recipInvolutive⟩
-    continuous_toFun := continuousRecip
-    continuous_invFun := continuousRecip }
+noncomputable def invH : Sphere ≃ₜ Sphere :=
+  ⟨⟨invS,invS,inv_invS,inv_invS⟩,inv_cont,inv_cont⟩
 
-private def translate (a : ℂ) : Sphere ≃ₜ Sphere := (Homeomorph.addRight a).onePointCongr
+noncomputable def shift (a : ℂ) : Sphere ≃ₜ Sphere :=
+  Homeomorph.onePointCongr {
+    toFun := fun z : ℂ => z+a
+    invFun := fun z => z-a
+    left_inv := by intro z; ring
+    right_inv := by intro z; ring
+    continuous_toFun := continuous_id.add continuous_const
+    continuous_invFun := continuous_id.sub continuous_const }
 
-private def scale (a : ℂ) (ha : a ≠ 0) : Sphere ≃ₜ Sphere :=
-  (Homeomorph.mulLeft₀ a ha).onePointCongr
+noncomputable def scale : Sphere ≃ₜ Sphere :=
+  Homeomorph.onePointCongr (Homeomorph.mulLeft₀ (2 : ℂ) (by norm_num))
 
-private def mobius : Sphere ≃ₜ Sphere :=
-  (((translate (-1)).trans reciprocal).trans (scale 2 (by norm_num))).trans (translate 1)
+@[simp] lemma shift_coe (a z : ℂ) : shift a (z : Sphere) = ↑(z+a) := rfl
+@[simp] lemma shift_inf (a : ℂ) : shift a ∞ = ∞ := rfl
+@[simp] lemma scale_coe (z : ℂ) : scale (z : Sphere) = ↑(2*z) := rfl
+@[simp] lemma scale_inf : scale ∞ = ∞ := rfl
 
-private def shift : Sphere ≃ₜ Sphere := translate 2
+noncomputable def m : Sphere ≃ₜ Sphere := ((shift 1).trans invH).trans (scale.trans (shift (-1)))
+lemma m_inf : m ∞ = ↑(-1 : ℂ) := by simp [m, invH]
+lemma m_zero : m ↑(0 : ℂ) = ↑(1 : ℂ) := by norm_num [m, invH, invS]
+lemma m_preB : m.symm ⁻¹' B = R := by
+  ext x
+  change m.symm x ∈ B ↔ x ∈ R
+  simp only [B,R, mem_insert_iff,mem_singleton_iff, m.symm_apply_eq, m_inf,m_zero]
+  tauto
 
-private def swap : Sphere ≃ₜ Sphere := scale (-1) (by norm_num)
+noncomputable def p : Sphere → Sphere := m ∘ q
 
-private theorem continuousSquare : Continuous square := by
-  apply OnePoint.continuous_map (by fun_prop)
-  rw [coclosedCompact_eq_cocompact, ← Metric.cobounded_eq_cocompact]
-  exact tendsto_pow_cobounded_cobounded (by decide : (2 : ℕ) ≠ 0)
+lemma p_quad : ProjectiveQuadratic p := by
+  refine ⟨-1,0,1,1,0,1,by simp,?_,?_,?_⟩
+  · intro z
+    simp
+    by_contra! h
+    rcases h with ⟨h₁,h₂⟩
+    have he : (2 : ℂ) = 0 := by linear_combination h₁ + h₂
+    norm_num at he
+  · simp [p,m_inf, projectiveValue]
+  · intro z
+    simp only [p, Function.comp_apply, q_coe, m, Homeomorph.trans_apply, shift_coe,
+      invH, inv_coe]
+    by_cases h : z^2 + 1 = 0
+    · simp [h, projectiveValue]
+    · simp [h, projectiveValue]
+      field_simp
+      ring
 
-private theorem squarePreimage : square ⁻¹' baseBranch = baseBranch := by
-  ext z
-  cases z using OnePoint.rec <;> simp [square, baseBranch]
-
-private theorem squareCover : IsCoveringMapOn square baseBranchᶜ := by
-  have ho : IsOpen baseBranchᶜ := by
-    exact ((finite_singleton (∞ : Sphere)).insert ↑(0 : ℂ)).isClosed.isOpen_compl
-  refine .of_isCoveringMap_restrictPreimage _ ho (ho.preimage continuousSquare) ?_
-  let incl := (OnePoint.isOpenEmbedding_coe (X := ℂ)).isEmbedding
-  have hs : baseBranchᶜ ⊆ range ((↑) : ℂ → Sphere) := by
-    intro z hz
-    rw [← OnePoint.compl_infty]
-    exact fun h => hz (by simp [baseBranch, h])
-  let e : {z : ℂ // z ≠ 0} ≃ₜ ↥(baseBranchᶜ) :=
-    (Homeomorph.setCongr (s := {z : ℂ | z ≠ 0}) (by ext z; simp [baseBranch])).trans
-      (incl.homeomorphOfSubsetRange hs)
-  let ep := (Homeomorph.setCongr (by
-    rw [preimage_compl, squarePreimage]) : ↥(square ⁻¹' baseBranchᶜ) ≃ₜ ↥(baseBranchᶜ))
-  let f : {z : ℂ // z ≠ 0} → {z : ℂ // z ≠ 0} := fun z => ⟨z ^ 2, pow_ne_zero 2 z.2⟩
-  have hc : IsCoveringMap f := isCoveringMap_npow 2 (by norm_num : (2 : ℂ) ≠ 0)
-  convert! (hc.homeomorph_comp e).comp_homeomorph (ep.trans e.symm) using 1
-  ext z : 1
-  apply Subtype.ext
-  change square z.val = (e (f (e.symm (ep z)))).val
-  have he (w : {w : ℂ // w ≠ 0}) : (e w).val = (↑w.val : Sphere) := rfl
-  have hep : (ep z).val = z.val := rfl
-  have h := congrArg Subtype.val (e.apply_symm_apply (ep z))
-  rw [he, hep] at h
-  rw [he, ← h]
-  rfl
-
-private theorem squareSurj : Surjective square := by
-  intro z
-  cases z using OnePoint.rec with
-  | infty => exact ⟨∞, rfl⟩
-  | coe w =>
-    refine ⟨↑(w ^ ((2 : ℂ)⁻¹)), ?_⟩
-    exact OnePoint.coe_eq_coe.mpr (Complex.cpow_nat_inv_pow w (by decide : (2 : ℕ) ≠ 0))
-
-private theorem swapApply (z : ℂ) : swap (↑z) = (↑(-z) : Sphere) := by
-  change (↑((-1 : ℂ) * z) : Sphere) = ↑(-z)
-  simp
-
-private theorem swapInvolutive : Involutive swap := by
-  intro z
-  cases z using OnePoint.rec with
-  | infty => rfl
-  | coe z => rw [swapApply, swapApply, neg_neg]
-
-private theorem squareFiber (x y : Sphere) :
-    square x = square y ↔ y = x ∨ y = swap x := by
-  cases x using OnePoint.rec <;> cases y using OnePoint.rec
-  · simp
-  · simp [square, show swap ∞ = ∞ from rfl]
-  · simp [square, swapApply]
-  · rename_i a b
-    simp only [square, OnePoint.map_some, swapApply, OnePoint.coe_eq_coe]
-    constructor
-    · exact fun h => eq_or_eq_neg_of_sq_eq_sq b a h.symm
-    · rintro (rfl | h)
-      · rfl
-      · rw [h, neg_sq]
-
-private theorem branchFixed (z : Sphere) :
-    square z ∈ baseBranch ↔ swap z = z := by
-  cases z using OnePoint.rec
-  · simp [square, baseBranch]
-    rfl
-  · simp [square, baseBranch, swapApply, neg_eq_self]
-
-private theorem postcomposeDouble (m : Sphere ≃ₜ Sphere)
-    (hq : ProjectiveQuadratic (m ∘ square)) :
-    DoubleCover (m ∘ square) (m '' baseBranch) := by
-  have hopen : m.symm ⁻¹' baseBranchᶜ = (m '' baseBranch)ᶜ := by
-    rw [m.image_eq_preimage_symm, preimage_compl]
-  refine ⟨hq, m.continuous.comp continuousSquare, m.surjective.comp squareSurj,
-    hopen ▸ squareCover.homeomorph_comp m, ?_, swap, swapInvolutive, ?_⟩
+lemma p_double : DoubleCover p R := by
+  refine ⟨p_quad, m.continuous.comp q_cont, m.surjective.comp q_surj, ?_, ?_, negH, ?_, ?_⟩
+  · have h := q_cover.homeomorph_comp m
+    rw [preimage_compl, m_preB] at h
+    exact h
   · intro y
-    obtain ⟨z, rfl⟩ := (m.surjective.comp squareSurj) y
-    have hm : (m ∘ square) z ∈ m '' baseBranch ↔ swap z = z := by
-      rw [comp_apply, m.injective.mem_set_image, branchFixed]
-    rw [hm]
-    have hf : (m ∘ square) ⁻¹' {(m ∘ square) z} = {z, swap z} := by
-      ext w
-      simpa [eq_comm (a := square w)] using squareFiber z w
-    rw [hf]
-    constructor
-    · intro hz
-      exact ⟨z, by simp [hz]⟩
-    · rintro ⟨w, hw⟩
-      have h1 : z ∈ ({z, swap z} : Set Sphere) := by simp
-      have h2 : swap z ∈ ({z, swap z} : Set Sphere) := by simp
-      rw [hw] at h1 h2
-      exact h2.trans h1.symm
-  · intro x y
-    simpa using squareFiber x y
+    have h : p ⁻¹' {y} = q ⁻¹' {m.symm y} := by
+      ext z
+      change m (q z) = y ↔ q z = m.symm y
+      exact ⟨fun h => m.injective (h.trans (m.apply_symm_apply y).symm),
+        fun h => by rw [h, m.apply_symm_apply]⟩
+    rw [h, ← q_branch, ← m_preB]
+    rfl
+  · intro x; induction x using OnePoint.rec <;> simp
+  · intro x y; exact (m.injective.eq_iff).trans (q_fiber x y)
 
-private theorem mobiusCoe (z : ℂ) : mobius (↑z) = projectiveValue (z + 1) (z - 1) := by
-  change (OnePoint.map (fun w : ℂ => w + 1))
-    (OnePoint.map (fun w : ℂ => 2 * w) (recip (↑(z + -1) : Sphere))) = _
-  rw [show z + -1 = z - 1 by ring]
-  by_cases hz : z - 1 = 0
-  · simp [recip, projectiveValue, hz]
-  · simp only [recip, OnePoint.elim_some, if_neg hz, OnePoint.map_some,
-      projectiveValue, OnePoint.coe_eq_coe]
-    field_simp
-    ring
+end OMA.P_mo_436298
 
-private theorem mobiusQuad : ProjectiveQuadratic (mobius ∘ square) := by
-  refine ⟨1, 0, 1, 1, 0, -1, Or.inl one_ne_zero, ?_, ?_, ?_⟩
-  · intro z
-    simp only [one_mul, zero_mul, add_zero]
-    by_cases h : z ^ 2 + 1 = 0
-    · right
-      intro h'
-      exact (by norm_num : (2 : ℂ) ≠ 0) (by linear_combination h - h')
-    · exact Or.inl h
-  · change (↑(2 * 0 + 1 : ℂ) : Sphere) = _
-    simp [projectiveValue]
-  · intro z
-    simpa [square, sub_eq_add_neg] using mobiusCoe (z ^ 2)
-
-private theorem shiftQuad : ProjectiveQuadratic (shift ∘ square) := by
-  refine ⟨1, 0, 2, 0, 0, 1, Or.inl one_ne_zero, by simp, ?_, ?_⟩
-  · simp [shift, translate, square, projectiveValue]
-  · intro z
-    change (↑(z ^ 2 + 2 : ℂ) : Sphere) = _
-    simp [projectiveValue]
-
-private theorem mobiusBranch : mobius '' baseBranch = {↑(-1 : ℂ), ↑(1 : ℂ)} := by
-  have h₀ : mobius (↑(0 : ℂ)) = (↑(-1 : ℂ) : Sphere) := by
-    rw [mobiusCoe]
-    norm_num [projectiveValue]
-  have hInf : mobius ∞ = (↑(1 : ℂ) : Sphere) := by
-    change (↑(2 * 0 + 1 : ℂ) : Sphere) = ↑(1 : ℂ)
-    norm_num
-  rw [baseBranch, image_insert_eq, image_singleton, h₀, hInf]
-
-private theorem shiftBranch : shift '' baseBranch = {↑(2 : ℂ), ∞} := by
-  change shift '' {↑(0 : ℂ), ∞} = _
-  rw [image_insert_eq, image_singleton]
-  change ({↑(0 + 2 : ℂ), ∞} : Set Sphere) = _
-  simp
-
-private theorem inclusionKernel {R C : Set Sphere} (hEq : C = R) (h : C ⊆ R)
-    (x : ↥(Rᶜ)) (γ : FundamentalGroup ↥(Rᶜ) x)
-    (hγ : FundamentalGroup.map (inclusionCompl h) x γ = 1) : γ = 1 := by
-  subst C
-  change (FundamentalGroupoid.map (ContinuousMap.id _)).mapEnd _ γ = 1 at hγ
-  rwa [FundamentalGroupoid.map_id] at hγ
-
-/-- The square map followed by a Möbius map branches over {-1, 1}.
-The equality of the two puncture sets is suggested by the source comment
-at https://mathoverflow.net/questions/436298#comment1127621_436298.
-The square map followed by translation by two has exactly this fiber above
-three. Both original covers have degree two. -/
-theorem counterexample : type_of% @main := by
-  let R : Set Sphere := {↑(-1 : ℂ), ↑(1 : ℂ)}
-  let B : Set Sphere := {↑(2 : ℂ), ∞}
-  let p : Sphere → Sphere := mobius ∘ square
-  let q : Sphere → Sphere := shift ∘ square
-  let r : Sphere := ↑(-1 : ℂ)
-  let x : ↥(Rᶜ) := ⟨∞, by simp [R]⟩
-  have hp : DoubleCover p R := by
-    simpa only [mobiusBranch, p, R] using postcomposeDouble mobius mobiusQuad
-  have hq : DoubleCover q B := by
-    simpa only [shiftBranch, q, B] using postcomposeDouble shift shiftQuad
-  have hqCoe (z : ℂ) : q (↑z) = (↑(z ^ 2 + 2 : ℂ) : Sphere) := rfl
-  have hqR : q r = (↑(3 : ℂ) : Sphere) := by
-    dsimp [r]; rw [hqCoe]; norm_num
-  have hqOne : q (↑(1 : ℂ)) = (↑(3 : ℂ) : Sphere) := by
-    rw [hqCoe]; norm_num
-  have hEq : q ⁻¹' {q r} = R := by
-    rw [hqR]
-    ext z
-    cases z using OnePoint.rec with
-    | infty => simp [q, square, shift, translate, R]
-    | coe w =>
-      simp only [mem_preimage, mem_singleton_iff, hqCoe, OnePoint.coe_eq_coe,
-        R, mem_insert_iff]
-      constructor
-      · intro hw
-        have hsq : w ^ 2 = (1 : ℂ) ^ 2 := by linear_combination hw
-        exact (eq_or_eq_neg_of_sq_eq_sq w 1 hsq).symm
-      · rintro (rfl | rfl) <;> norm_num
-  have hD : Disjoint R B := by
-    rw [Set.disjoint_left]
-    intro z hz hz'
-    rcases (show z = ↑(-1 : ℂ) ∨ z = ↑(1 : ℂ) from by simpa [R] using hz) with rfl | rfl
-    · norm_num [B] at hz'
-    · norm_num [B] at hz'
-  have hD' : Disjoint R (q ⁻¹' B) := by
-    rw [Set.disjoint_left]
-    intro z hz hz'
-    rcases (show z = ↑(-1 : ℂ) ∨ z = ↑(1 : ℂ) from by simpa [R] using hz) with rfl | rfl
-    · change q r ∈ B at hz'
-      rw [hqR] at hz'
-      norm_num [B] at hz'
-    · change q (↑(1 : ℂ)) ∈ B at hz'
-      rw [hqOne] at hz'
-      norm_num [B] at hz'
-  refine ⟨p, q, R, B, r, x, hp, hq, by simp [R, r], hD, hD', hEq.subset,
-    hp.2.2.2.1.isCoveringMap_restrictPreimage, ?_⟩
-  have oneFiber : p (↑(1 : ℂ)) = ∞ := by
-    rw [show p (↑(1 : ℂ)) = mobius (↑(1 ^ 2 : ℂ)) from rfl, mobiusCoe]
-    norm_num [projectiveValue]
-  have negFiber : p (↑(-1 : ℂ)) = ∞ := by
-    rw [show p (↑(-1 : ℂ)) = mobius (↑((-1) ^ 2 : ℂ)) from rfl, mobiusCoe]
-    norm_num [projectiveValue]
-  let u : (Rᶜ.restrictPreimage p) ⁻¹' {x} :=
-    ⟨⟨↑(1 : ℂ), by change p (↑(1 : ℂ)) ∈ Rᶜ; rw [oneFiber]; exact x.2⟩,
-      Subtype.ext oneFiber⟩
-  let v : (Rᶜ.restrictPreimage p) ⁻¹' {x} :=
-    ⟨⟨↑(-1 : ℂ), by change p (↑(-1 : ℂ)) ∈ Rᶜ; rw [negFiber]; exact x.2⟩,
-      Subtype.ext negFiber⟩
-  refine ⟨u, v, ?_⟩
-  rintro ⟨γ, hγ, huv⟩
-  rw [inclusionKernel hEq hEq.subset x γ hγ, map_one] at huv
-  have he : u = v := huv
-  have he' : (1 : ℂ) = -1 := OnePoint.coe_eq_coe.mp (congrArg (fun a => a.val.val) he)
-  norm_num at he'
-
-end
-
-end OMA.S_mo_436298
-
-theorem OMA.solution : type_of% @OMA.S_mo_436298.main := OMA.S_mo_436298.counterexample
+open OMA.P_mo_436298
+set_option maxHeartbeats 1000000 in
+theorem OMA.solution : type_of% @OMA.S_mo_436298.main := by
+  let x : ↥(Rᶜ) := ⟨↑(0 : ℂ), by simp [R]⟩
+  have hx : p ↑(1 : ℂ) = x := by norm_num [p, m, invH, invS, x]
+  have hy : p ↑(-1 : ℂ) = x := by norm_num [p, m, invH, invS, x]
+  have hEq : q ⁻¹' {q ↑(1 : ℂ)} = R := by
+    ext y
+    change q y = q ↑(1 : ℂ) ↔ y ∈ R
+    rw [eq_comm (a := q y), q_fiber]
+    simp [R]
+  have h : q ⁻¹' {q ↑(1 : ℂ)} ⊆ R := hEq.le
+  have hp := p_double.2.2.2.1.isCoveringMap_restrictPreimage
+  refine ⟨p,q,R,B,↑(1 : ℂ),x,p_double,q_double,by simp [R],?_,?_,h,hp,?_⟩
+  · simp [R,B, Set.disjoint_insert_left]
+  · have he : q ⁻¹' B = B := by
+      exact compl_injective (by simpa [preimage_compl] using preB)
+    rw [he]
+    simp [R,B, Set.disjoint_insert_left]
+  · let u : (Rᶜ.restrictPreimage p) ⁻¹' {x} :=
+      ⟨⟨↑(1 : ℂ),by change p ↑(1 : ℂ) ∉ R; rw [hx]; exact x.property⟩,Subtype.ext hx⟩
+    let v : (Rᶜ.restrictPreimage p) ⁻¹' {x} :=
+      ⟨⟨↑(-1 : ℂ),by change p ↑(-1 : ℂ) ∉ R; rw [hy]; exact x.property⟩,Subtype.ext hy⟩
+    refine ⟨u,v,?_⟩
+    intro ⟨γ,hγ,hmon⟩
+    have h1 : γ = 1 := by
+      revert hγ
+      generalize hEq' : q ⁻¹' {q ↑(1 : ℂ)} = C at h
+      revert h
+      rw [hEq] at hEq'
+      subst C
+      intro h hγ
+      have hi : inclusionCompl h = ContinuousMap.id _ := by ext z; rfl
+      rw [hi] at hγ
+      have hm : FundamentalGroup.map (ContinuousMap.id _) x γ = γ := by
+        rcases γ with ⟨g⟩
+        rfl
+      exact hm.symm.trans hγ
+    rw [h1, map_one] at hmon
+    have he : (↑(1 : ℂ) : Sphere) = ↑(-1 : ℂ) :=
+      congrArg (fun w : (Rᶜ.restrictPreimage p) ⁻¹' {x} => w.1.1) hmon
+    norm_num at he

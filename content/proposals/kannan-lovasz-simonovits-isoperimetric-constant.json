@@ -1,0 +1,24 @@
+{
+  "id": "kannan-lovasz-simonovits-isoperimetric-constant",
+  "title": "Exact value of the Kannan–Lovász–Simonovits (KLS) isoperimetric constant",
+  "statement": "Let $\\mu$ be an isotropic log-concave probability measure on $\\mathbb{R}^n$ (barycenter $0$ and covariance matrix $I_n$). For a Borel set $A \\subset \\mathbb{R}^n$, let $\\mu^+(A) = \\liminf_{\\varepsilon \\to 0^+} (\\mu(A_\\varepsilon) - \\mu(A))/\\varepsilon$ be its outer Minkowski boundary measure, where $A_\\varepsilon = \\{x \\in \\mathbb{R}^n : \\operatorname{dist}(x, A) \\le \\varepsilon\\}$. The *Cheeger constant* of $\\mu$ is $h_\\mu = \\inf_{A:\\,0 < \\mu(A)<1} \\mu^+(A) / \\min(\\mu(A), 1 - \\mu(A))$, and its inverse is $\\psi_\\mu = 1/h_\\mu$. Define $\\psi_n = \\sup \\psi_\\mu$ over all isotropic log-concave probability measures $\\mu$ on $\\mathbb{R}^n$, and let\n$$C_{20c} = \\sup_{n \\ge 1} \\psi_n.$$\n\nDetermine the exact value of $C_{20c}$.",
+  "why_open": "Ravi Kannan, László Lovász, and Miklós Simonovits (Discrete Comput. Geom. 13, 1995) conjectured that $C_{20c} \\lt \\infty$. In October 2026, two preprints (Bizeul, Klartag, and Lehec, arXiv:2610.05474; Song and Zhang, arXiv:2610.01447) announced proofs that $C_{20c} \\lt \\infty$. Even with dimension-free finiteness, the exact value of $C_{20c}$ remains open: as recorded in Terence Tao's optimization-constants repository (`constants/20c.md`, checked 1 December 2026), the best known lower bounds are $\\sqrt{3} \\approx 1.732051$ (1D uniform measure) and $\\sqrt{2\\pi} \\approx 2.50663^*$ (product-measure CLT lifting, Lean-formalized, 2026), while no sharp explicit upper bound is known.",
+  "references": [
+    "https://github.com/teorth/optimizationproblems/blob/main/constants/20c.md",
+    "https://arxiv.org/abs/2610.05474",
+    "https://arxiv.org/abs/2610.01447",
+    "https://arxiv.org/abs/1807.03465"
+  ],
+  "fields": [
+    "Convex & Discrete Geometry",
+    "Probability",
+    "Functional Analysis"
+  ],
+  "authors": [
+    "Ravi Kannan",
+    "László Lovász",
+    "Miklós Simonovits"
+  ],
+  "year": 1995,
+  "proposer": "rpinho"
+}

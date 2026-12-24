@@ -2,39 +2,30 @@ import OMAReductions.R_mo_83550_R1
 
 theorem OMA.solution : OMA.R_mo_83550_R1.H1 := by
   intro h
-  rw [Filter.tendsto_atTop]
-  intro b
-  obtain ⟨N, hN⟩ := h (b * Real.pi / 2)
-  rw [Filter.eventually_atTop]
-  refine ⟨N, fun n hn => ?_⟩
-  have hpi := Real.pi_pos
-  set m : ℤ := round ((n : ℝ) / Real.pi)
-  have hr : |(n : ℝ) / Real.pi - m| ≤ 1 / 2 := abs_sub_round _
-  set x : ℝ := (n : ℝ) - m * Real.pi
-  have hx : |x| ≤ Real.pi / 2 := by
-    have : x = ((n : ℝ) / Real.pi - m) * Real.pi := by
-      simp only [x]; field_simp
-    rw [this, abs_mul, abs_of_pos hpi]
-    nlinarith
-  have hsin : |Real.sin n| = |Real.sin x| := by
-    have : (n : ℝ) = x + m * Real.pi := by simp only [x]; ring
-    rw [this, Real.sin_add_int_mul_pi, abs_mul, abs_zpow, abs_neg, abs_one, one_zpow, one_mul]
-  have hj : 2 / Real.pi * |x| ≤ |Real.sin x| := by
-    rcases le_total 0 x with h0 | h0
-    · rw [abs_of_nonneg h0]
-      have := Real.mul_le_sin h0 (by rw [abs_of_nonneg h0] at hx; exact hx)
-      exact this.trans (le_abs_self _)
-    · rw [abs_of_nonpos h0]
-      have := Real.mul_le_sin (neg_nonneg.mpr h0) (by rw [abs_of_nonpos h0] at hx; exact hx)
-      rw [Real.sin_neg] at this
-      exact this.trans (neg_le_abs _)
-  have h1 := hN n hn m
-  rw [hsin]
-  have hn2 : (0 : ℝ) ≤ (n : ℝ) ^ 2 := by positivity
-  have h2 : b ≤ (n : ℝ) ^ 2 * (2 / Real.pi * |x|) := by
-    have e : (n : ℝ) ^ 2 * (2 / Real.pi * |x|) = 2 / Real.pi * ((n : ℝ) ^ 2 * |x|) := by ring
-    have e2 : b = 2 / Real.pi * (b * Real.pi / 2) := by field_simp
-    rw [e]
-    conv_lhs => rw [e2]
-    exact mul_le_mul_of_nonneg_left h1 (by positivity)
-  exact h2.trans (mul_le_mul_of_nonneg_left hj hn2)
+  refine Filter.tendsto_atTop.2 fun C => Filter.eventually_atTop.2 ?_
+  obtain ⟨N, hN⟩ := h (C * (Real.pi / 2))
+  refine ⟨N, ?_⟩
+  intro n hn
+  let m : ℤ := round ((n : ℝ) / Real.pi)
+  have hdist : |(n : ℝ) - (m : ℝ) * Real.pi| ≤ Real.pi / 2 := by
+    have hfactor : (n : ℝ) - (m : ℝ) * Real.pi =
+        ((n : ℝ) / Real.pi - (m : ℝ)) * Real.pi := by
+      rw [sub_mul, div_mul_cancel₀ _ Real.pi_ne_zero]
+    rw [hfactor, abs_mul, abs_of_pos Real.pi_pos]
+    calc
+      _ ≤ 1 / 2 * Real.pi :=
+        mul_le_mul_of_nonneg_right (abs_sub_round ((n : ℝ) / Real.pi)) Real.pi_pos.le
+      _ = Real.pi / 2 := by ring
+  have hsin : |Real.sin ((n : ℝ) - (m : ℝ) * Real.pi)| = |Real.sin n| := by
+    rw [Real.sin_sub_int_mul_pi, abs_mul, abs_zpow]
+    simp
+  have hbound := Real.mul_abs_le_abs_sin hdist
+  rw [hsin] at hbound
+  have hscale : 0 ≤ 2 / Real.pi := div_nonneg (by norm_num) Real.pi_pos.le
+  calc
+    C = C * (Real.pi / 2) * (2 / Real.pi) := by
+      rw [← inv_div Real.pi 2, mul_assoc, mul_inv_cancel₀ Real.pi_div_two_pos.ne', mul_one]
+    _ ≤ ((n : ℝ) ^ 2 * |(n : ℝ) - (m : ℝ) * Real.pi|) * (2 / Real.pi) :=
+      mul_le_mul_of_nonneg_right (hN n hn m) hscale
+    _ = (n : ℝ) ^ 2 * (2 / Real.pi * |(n : ℝ) - (m : ℝ) * Real.pi|) := by ring
+    _ ≤ (n : ℝ) ^ 2 * |Real.sin n| := mul_le_mul_of_nonneg_left hbound (sq_nonneg _)

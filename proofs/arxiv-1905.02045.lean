@@ -1,117 +1,66 @@
 import OMAStatements.S_arxiv_1905_02045
 import Mathlib
 
-namespace OMA.P02045
+open Filter MeasureTheory Set Complex
+open MeasureTheory Set Complex
 
-open Complex
+private lemma cut {w : ℂ} (hw : ∀ x : ℝ, x ≤ 1 → w ≠ x) {r : ℝ} (hr : 0 ≤ r) (hr' : r ≤ 1) : 1 - (r : ℂ) / w ∈ slitPlane := by
+  rcases hr.eq_or_lt with e|hr
+  · simp [← e]
+  by_cases hi : w.im = 0
+  · have he : w = (w.re : ℂ) := Complex.ext (by simp) (by simp [hi])
+    have h : 1 < w.re := lt_of_not_ge (fun hn => hw _ hn he)
+    have hh : 0 < 1 - r / w.re := sub_pos.mpr ((div_lt_one (lt_trans zero_lt_one h)).mpr (lt_of_le_of_lt hr' h))
+    rw [he, ← Complex.ofReal_div, ← Complex.ofReal_one, ← Complex.ofReal_sub]
+    exact Or.inl hh
+  · right
+    simp [Complex.div_im, hi, ne_of_gt hr, show w ≠ 0 from fun e => hi (by simp [e])]
 
-theorem slit (ω : ℂ) (hω : ∀ x : ℝ, x ≤ 1 → ω ≠ (x : ℂ)) (s : ℝ) (hs0 : 0 < s) (hs1 : s ≤ 1) :
-    (1 - ω⁻¹ * (s : ℂ)) ∈ slitPlane := by
-  have hω0 : ω ≠ 0 := fun h => hω 0 (by norm_num) (by simp [h])
-  rw [Complex.mem_slitPlane_iff]
-  by_contra h
-  push Not at h
-  obtain ⟨hre, him⟩ := h
-  generalize hr : (1 - ω⁻¹ * (s : ℂ)).re = r at hre him
-  have hz : (1 - ω⁻¹ * (s : ℂ)) = (r : ℂ) :=
-    Complex.ext (by rw [Complex.ofReal_re, hr]) (by rw [Complex.ofReal_im]; exact him)
-  have e1 : ω⁻¹ * (s : ℂ) = 1 - (r : ℂ) := by linear_combination -hz
-  have hne : (1 : ℂ) - (r : ℂ) ≠ 0 := by
-    rw [← Complex.ofReal_one, ← Complex.ofReal_sub]
-    exact_mod_cast (by linarith : (0 : ℝ) < 1 - r).ne'
-  have hm : (s : ℂ) = ω * (1 - (r : ℂ)) := by
-    rw [← e1, ← mul_assoc, mul_inv_cancel₀ hω0, one_mul]
-  have hωe : ω = (s : ℂ) / (1 - (r : ℂ)) := eq_div_of_mul_eq hne hm.symm
-  apply hω (s / (1 - r))
-  · rw [div_le_one (by linarith)]; linarith
-  · rw [hωe]; push_cast; ring
-
-theorem deriv1 (ω : ℂ) (hω : ∀ x : ℝ, x ≤ 1 → ω ≠ (x : ℂ)) (t : ℝ) (ht : 0 ≤ t) :
-    HasDerivAt (fun t : ℝ => (1 / (2 * (Real.pi : ℂ))) *
-        Complex.log (1 - ω⁻¹ * ((Real.exp (-(2 * Real.pi * t)) : ℝ) : ℂ)))
-      (1 / (ω * (Real.exp (2 * Real.pi * t) : ℂ) - 1)) t := by
-  have hω0 : ω ≠ 0 := fun h => hω 0 (by norm_num) (by simp [h])
-  have hs0 : 0 < Real.exp (-(2 * Real.pi * t)) := Real.exp_pos _
-  have hs1 : Real.exp (-(2 * Real.pi * t)) ≤ 1 := by
-    rw [Real.exp_le_one_iff]; nlinarith [Real.pi_pos]
-  have hsl := slit ω hω _ hs0 hs1
-  have h1 : HasDerivAt (fun x : ℝ => Real.exp (-(2 * Real.pi * x)))
-      (Real.exp (-(2 * Real.pi * t)) * -(2 * Real.pi * 1)) t :=
-    ((hasDerivAt_id' t).const_mul (2 * Real.pi)).neg.exp
-  have h3 := (h1.ofReal_comp.const_mul ω⁻¹).const_sub 1
-  have h5 := (h3.clog_real hsl).const_mul (1 / (2 * (Real.pi : ℂ)))
-  refine h5.congr_deriv ?_
-  have he : Real.exp (-(2 * Real.pi * t)) = (Real.exp (2 * Real.pi * t))⁻¹ := Real.exp_neg _
-  have hE : (Real.exp (2 * Real.pi * t) : ℂ) ≠ 0 := by exact_mod_cast (Real.exp_pos _).ne'
-  have hg := Complex.slitPlane_ne_zero hsl
-  rw [he] at hg ⊢
-  generalize Real.exp (2 * Real.pi * t) = E at hg hE ⊢
-  push_cast at hg ⊢
-  have hπ : (Real.pi : ℂ) ≠ 0 := by exact_mod_cast Real.pi_ne_zero
-  have hd : ω * (E : ℂ) - 1 ≠ 0 := by
-    intro h0
-    apply hg
-    field_simp
-    linear_combination h0
-  field_simp
-  try ring
-
-end OMA.P02045
-
-open OMA.P02045 in
 theorem OMA.solution : type_of% @OMA.S_arxiv_1905_02045.main := by
-  intro ω hω
-  have hω0 : ω ≠ 0 := fun h => hω 0 (by norm_num) (by simp [h])
-  -- lower bound on the distance from ω to [0,1]
-  obtain ⟨s0, hs0, hmin⟩ := (isCompact_Icc : IsCompact (Set.Icc (0 : ℝ) 1)).exists_isMinOn
-    (Set.nonempty_Icc.2 zero_le_one)
-    ((continuous_const.sub Complex.continuous_ofReal).norm.continuousOn :
-      ContinuousOn (fun s : ℝ => ‖ω - (s : ℂ)‖) _)
-  have hc : 0 < ‖ω - (s0 : ℂ)‖ := norm_pos_iff.2 (sub_ne_zero.2 (hω s0 hs0.2))
-  set c := ‖ω - (s0 : ℂ)‖ with hcdef
-  have hbound : ∀ t : ℝ, 0 ≤ t →
-      ‖1 / (ω * (Real.exp (2 * Real.pi * t) : ℂ) - 1)‖ ≤ c⁻¹ * Real.exp (-(2 * Real.pi) * t) := by
-    intro t ht
-    set e := Real.exp (2 * Real.pi * t) with hedef
-    have he1 : 1 ≤ e := Real.one_le_exp (by positivity)
-    have he0 : 0 < e := by linarith
-    have hs : Real.exp (-(2 * Real.pi) * t) = e⁻¹ := by rw [neg_mul, Real.exp_neg]
-    have hmem : e⁻¹ ∈ Set.Icc (0 : ℝ) 1 := ⟨by positivity, inv_le_one_of_one_le₀ he1⟩
-    have hle : c ≤ ‖ω - ((e⁻¹ : ℝ) : ℂ)‖ := hmin hmem
-    have hee : (e : ℂ) * ((e⁻¹ : ℝ) : ℂ) = 1 := by
-      rw [← Complex.ofReal_mul, mul_inv_cancel₀ he0.ne', Complex.ofReal_one]
-    have key : ω * (e : ℂ) - 1 = (e : ℂ) * (ω - ((e⁻¹ : ℝ) : ℂ)) := by
-      linear_combination hee
-    have hn : ‖ω * (e : ℂ) - 1‖ = e * ‖ω - ((e⁻¹ : ℝ) : ℂ)‖ := by
-      rw [key, norm_mul, Complex.norm_of_nonneg he0.le]
-    rw [hs, norm_div, norm_one, hn]
-    rw [one_div, ← mul_inv, mul_comm c e]
-    exact inv_anti₀ (by positivity) (mul_le_mul_of_nonneg_left hle he0.le)
-  have hint : MeasureTheory.IntegrableOn
-      (fun t : ℝ => 1 / (ω * (Real.exp (2 * Real.pi * t) : ℂ) - 1)) (Set.Ioi 0) := by
-    refine MeasureTheory.Integrable.mono'
-      ((exp_neg_integrableOn_Ioi 0 (by positivity : (0 : ℝ) < 2 * Real.pi)).const_mul c⁻¹)
-      ?_ ?_
-    · exact (by fun_prop : Measurable
-        (fun t : ℝ => 1 / (ω * (Real.exp (2 * Real.pi * t) : ℂ) - 1))).aestronglyMeasurable
-    · exact MeasureTheory.ae_restrict_of_forall_mem measurableSet_Ioi
-        (fun t ht => hbound t (le_of_lt ht))
-  have hlim : Filter.Tendsto (fun t : ℝ => (1 / (2 * (Real.pi : ℂ))) *
-        Complex.log (1 - ω⁻¹ * ((Real.exp (-(2 * Real.pi * t)) : ℝ) : ℂ)))
-      Filter.atTop (nhds 0) := by
-    have hexp : Filter.Tendsto (fun t : ℝ => Real.exp (-(2 * Real.pi * t))) Filter.atTop
-        (nhds 0) :=
-      Real.tendsto_exp_neg_atTop_nhds_zero.comp
-        (Filter.tendsto_id.const_mul_atTop (by positivity))
-    have hc1 : Filter.Tendsto (fun t : ℝ => 1 - ω⁻¹ * ((Real.exp (-(2 * Real.pi * t)) : ℝ) : ℂ))
-        Filter.atTop (nhds 1) := by
-      have := ((Complex.continuous_ofReal.tendsto 0).comp hexp).const_mul ω⁻¹ |>.const_sub 1
-      simpa using this
-    have hl := ((continuousAt_clog (by simp : (1 : ℂ) ∈ Complex.slitPlane)).tendsto.comp
-      hc1).const_mul (1 / (2 * (Real.pi : ℂ)))
-    simpa using hl
-  rw [MeasureTheory.integral_Ioi_of_hasDerivAt_of_tendsto
-    (deriv1 ω hω 0 le_rfl).continuousAt.continuousWithinAt
-    (fun t ht => deriv1 ω hω t (le_of_lt ht)) hint hlim]
-  simp
-  ring
+  intro w hw
+  let k := 2 * Real.pi
+  have hk : 0 < k := by dsimp [k]; positivity
+  have hk' : (k : ℂ) ≠ 0 := by exact_mod_cast hk.ne'
+  have hw' : w ≠ 0 := by simpa using hw 0 (by norm_num)
+  let f := fun t : ℝ => Real.exp (-(k*t))
+  have hd (x : ℝ) : HasDerivAt f (f x * -k) x := by
+    simpa [f] using (((hasDerivAt_id x).const_mul k).neg.exp)
+  have him : f '' Ioi 0 = Ioo 0 1 := by
+    ext y
+    constructor
+    · rintro ⟨x,hx,rfl⟩
+      exact ⟨Real.exp_pos _, Real.exp_lt_one_iff.mpr (neg_lt_zero.mpr (mul_pos hk hx))⟩
+    · intro hy
+      refine ⟨-Real.log y / k, div_pos (neg_pos.mpr (Real.log_neg hy.1 hy.2)) hk, ?_⟩
+      dsimp [f]; rw [show -(k * (-Real.log y / k)) = Real.log y by field_simp, Real.exp_log hy.1]
+  have hinj : InjOn f (Ioi 0) := by
+    intro x hx y hy h
+    exact mul_left_cancel₀ hk.ne' (neg_injective (Real.exp_injective h))
+  let g := fun y : ℝ => (1 : ℂ) / (w - y) / k
+  have H := integral_image_eq_integral_abs_deriv_smul measurableSet_Ioi (fun x (_ : x ∈ Ioi 0) => (hd x).hasDerivWithinAt) hinj g
+  rw [him, ← integral_Ioc_eq_integral_Ioo] at H
+  have hne (y : ℝ) (hy : y ≤ 1) : w - y ≠ 0 := sub_ne_zero.mpr (hw y hy)
+  have hind (x : ℝ) (hx : x ∈ Ioi 0) : |f x * -k| • g (f x) = 1 / (w * (Real.exp (k*x) : ℂ) - 1) := by
+    have hp : 0 < f x := Real.exp_pos _
+    have hq := hne (f x) (le_of_lt ((him ▸ mem_image_of_mem f hx : f x ∈ Ioo 0 1).2))
+    rw [abs_mul, abs_of_pos hp, abs_neg, abs_of_pos hk, Complex.real_smul]
+    dsimp [g,f] at hq ⊢
+    rw [Complex.ofReal_mul, Real.exp_neg, Complex.ofReal_inv]
+    rw [Real.exp_neg, Complex.ofReal_inv] at hq
+    have he : (Real.exp (k*x) : ℂ) ≠ 0 := by exact_mod_cast (Real.exp_pos _).ne'
+    field_simp at hq ⊢ <;> grind
+  change (∫ x in Ioi 0, 1 / (w * (Real.exp (k*x) : ℂ) - 1)) = _
+  rw [← setIntegral_congr_fun measurableSet_Ioi hind, ← H, ← intervalIntegral.integral_of_le (by norm_num : (0:ℝ) ≤ 1)]
+  have D (x : ℝ) (hx : x ∈ uIcc 0 1) : HasDerivAt (fun y : ℝ => -Complex.log (1 - (y : ℂ)/w) / k) (g x) x := by
+    rw [uIcc_of_le (by norm_num)] at hx
+    have d := (((((hasDerivAt_id (x:ℂ)).div_const w).const_sub 1).clog (cut hw hx.1 hx.2)).comp_ofReal.neg.div_const (k:ℂ))
+    apply d.congr_deriv
+    change -(-(1 / w) / (1 - (x:ℂ)/w)) / k = 1 / (w - x) / k
+    field_simp [hw', hk', hne x hx.2] <;> ring
+  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt D]
+  · simp [k]; ring
+  · apply ContinuousOn.intervalIntegrable
+    apply ContinuousOn.div_const
+    apply continuousOn_const.div (by fun_prop)
+    intro x hx
+    exact hne x ((uIcc_of_le (by norm_num : (0:ℝ) ≤ 1)) ▸ hx : x ∈ Icc 0 1).2

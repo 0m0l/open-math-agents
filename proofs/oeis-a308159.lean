@@ -26,12 +26,10 @@ lemma a_eq_legs (n : ℕ) : a n = ∑ l ∈ legs n, max l (n - 2 * l) := by
     have hl' : l < n + 1 ∧ n < 4 * l ∧ 2 * l < n := by simpa [legs] using hl
     by_cases h : n - 2 * l ≤ l
     · rw [if_pos h]
-      simp only [tri, Finset.mem_coe, Finset.mem_filter, mem_product, mem_range, le_refl,
-        or_true, true_or, and_true, true_and]
+      simp [tri, Finset.mem_coe, mem_product]
       omega
     · rw [if_neg h]
-      simp only [tri, Finset.mem_coe, Finset.mem_filter, mem_product, mem_range, le_refl,
-        or_true, true_or, and_true, true_and]
+      simp [tri, Finset.mem_coe, mem_product]
       omega
   · intro t ht
     obtain ⟨x, y, z⟩ := t
@@ -44,12 +42,12 @@ lemma a_eq_legs (n : ℕ) : a n = ∑ l ∈ legs n, max l (n - 2 * l) := by
     by_cases h : x = y
     · rw [if_pos h]
       by_cases h2 : n - 2 * x ≤ x
-      · rw [if_pos h2]; simp only [Prod.mk.injEq, true_and, and_true]; omega
-      · rw [if_neg h2]; simp only [Prod.mk.injEq, true_and, and_true]; omega
+      · rw [if_pos h2]; simp; omega
+      · rw [if_neg h2]; simp; omega
     · rw [if_neg h]
       by_cases h2 : n - 2 * z ≤ z
-      · rw [if_pos h2]; simp only [Prod.mk.injEq, true_and, and_true]; omega
-      · rw [if_neg h2]; simp only [Prod.mk.injEq, true_and, and_true]; omega
+      · rw [if_pos h2]; simp; omega
+      · rw [if_neg h2]; simp; omega
   · intro l hl
     have hl' : l < n + 1 ∧ n < 4 * l ∧ 2 * l < n := by simpa [legs] using hl
     by_cases h : n - 2 * l ≤ l
@@ -106,17 +104,17 @@ lemma legs_sum_eq (n : ℕ) (hn : 1 ≤ n) : ((∑ l ∈ legs n, max l (n - 2 * 
   rw [← sum_filter_add_sum_filter_not (legs n) (fun l => 3 * l < n)]
   rw [← sum_filter_add_sum_filter_not ((legs n).filter (fun l => ¬ 3 * l < n)) (fun l => 3 * l = n)]
   have h1 : (legs n).filter (fun l => 3 * l < n) = Icc (n / 4 + 1) ((n + 2) / 3 - 1) := by
-    ext l; simp only [legs, mem_filter, mem_range, mem_Icc]; omega
+    ext l; simp [legs]; omega
   have h3 : ((legs n).filter (fun l => ¬ 3 * l < n)).filter (fun l => ¬ 3 * l = n) =
       Icc (n / 3 + 1) ((n + 1) / 2 - 1) := by
-    ext l; simp only [legs, mem_filter, mem_range, mem_Icc]; omega
+    ext l; simp [legs]; omega
   have h2 : ((legs n).filter (fun l => ¬ 3 * l < n)).filter (fun l => 3 * l = n) =
       if n % 3 = 0 then {n / 3} else ∅ := by
     ext l
-    simp only [legs, mem_filter, mem_range]
+    simp [legs]
     split_ifs with h
     · simp only [mem_singleton]; omega
-    · simp only [Finset.notMem_empty, iff_false]; omega
+    · simp; omega
   rw [h1, h2, h3]
   have e1 : ∀ l ∈ Icc (n / 4 + 1) ((n + 2) / 3 - 1), ((max l (n - 2 * l) : ℕ) : ℚ) =
       ((n - 2 * l : ℕ) : ℚ) := by
@@ -197,15 +195,12 @@ lemma mul_den : A * den = num := by
       A - A * X ^ 3 - A * X ^ 4 - A * X ^ 4 + A * X ^ 7 + A * X ^ 7 + A * X ^ 8 - A * X ^ 11 := by
     ring
   rw [e]
-  simp only [map_sub, map_add, coeff_mul_X_pow', coeff_X_pow, A, coeff_mk]
+  simp [coeff_mul_X_pow', coeff_X_pow, A, coeff_mk]
   obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11⟩ := a_small
   rcases Nat.lt_or_ge n 12 with hn | hn
   · interval_cases n <;> simp [h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11] <;> norm_num
   · have hr := recurrence n (by omega)
-    simp only [show 3 ≤ n by omega, show 4 ≤ n by omega, show 7 ≤ n by omega,
-      show 8 ≤ n by omega, show 11 ≤ n by omega, if_true, show ¬ (n = 3) by omega,
-      show ¬ (n = 5) by omega, show ¬ (n = 6) by omega, show ¬ (n = 7) by omega,
-      show ¬ (n = 8) by omega, show ¬ (n = 9) by omega, if_false]
+    simp [show 3 ≤ n by omega, show 4 ≤ n by omega, show 7 ≤ n by omega, show 8 ≤ n by omega, show 11 ≤ n by omega, show ¬ (n = 3) by omega, show ¬ (n = 5) by omega, show ¬ (n = 6) by omega, show ¬ (n = 7) by omega, show ¬ (n = 8) by omega, show ¬ (n = 9) by omega]
     have hq : (a n : ℚ) = a (n - 3) + 2 * a (n - 4) - 2 * a (n - 7) - a (n - 8) + a (n - 11) := by
       exact_mod_cast hr
     linarith

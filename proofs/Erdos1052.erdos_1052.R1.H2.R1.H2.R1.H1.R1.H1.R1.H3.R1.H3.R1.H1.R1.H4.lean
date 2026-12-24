@@ -1,5 +1,6 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H1_R1_H1_R1_H3_R1_H3_R1_H1_R1
 
+
 -- Derived from the merged proof of Erdos1052.erdos_1052.R1.H2.R1.H2.R1.H1.R1.H1.R1.H3.R1.H3.R1.H1:
 -- only the shared header and the slice proving case 4 are copied; the step is that case.
 
@@ -16,110 +17,61 @@ The structural H1 is separately proved from the physical component equations.
 
 namespace OMA.OddMinimumCompletion
 
+def Extend (n : ℕ) (S : Finset ℕ) : Prop :=
+  ∀ N : Finset ℕ, S ⊆ N → (∀ z ∈ N, z.Prime ∧ 128 ≤ z ∧ N.card + 3 ≤ z) →
+    ∏ z ∈ N, (((z : ℚ) + 1) / ((z : ℚ) - 2 - (N.card : ℚ))) ≤ 2101 / 2097 →
+    (∃ z ∈ N, z ∣ 2 ^ padicValNat 2 n + 1 ∧ z % 3 = 2) ∧
+    ∀ z ∈ N, z % 3 = 2 → Even (n.factorization z)
+
+def Cand (z : ℕ) : Prop :=
+  ∀ q : ℕ, q.Prime → q ≠ 2 → q < 1899 → q ∣ z+1 →
+    (q = 19 ∨ q = 991 ∨ q = 1783) ∧ ¬ q^2 ∣ z+1
+
+def Small (n : ℕ) : Prop :=
+  ∀ q : ℕ, q.Prime → q ∣ n → q < 1899 →
+    q = 2 ∨ q = 3 ∨ q = 5 ∨ q = 7 ∨ q = 19 ∨ q = 31 ∨ q = 223 ∨ q = 991 ∨ q = 1783
+
 def H1 : Prop :=
   ∀ z n : ℕ, z.Prime → 2622 ≤ z → z < 250100 →
     z ∈ ({7927,8191,16381,37657,131071,228223} : Finset ℕ) →
-    (∀ q : ℕ, q.Prime → q ≠ 2 → q < 1899 → q ∣ z+1 →
-      (q = 19 ∨ q = 991 ∨ q = 1783) ∧ ¬ q^2 ∣ z+1) →
+    Cand z →
     Erdos1052.IsUnitaryPerfect n → ¬ Squarefree (n / 2 ^ padicValNat 2 n) →
     ∀ S : Finset ℕ, (∀ p, p ∈ S ↔ p.Prime ∧ p ≠ 2 ∧ p ^ 2 ∣ n) →
     (∀ z ∈ S, 128 ≤ z ∧ S.card + 3 ≤ z) →
     ∏ z ∈ S, (((z : ℚ) + 1) / ((z : ℚ) - 2 - (S.card : ℚ))) ≤ 2101 / 2097 →
     4 ∣ padicValNat 2 n → 3 ∣ n → 5 ∣ n → 7 ∣ n → 19 ∣ n →
-    (∀ N : Finset ℕ, S ⊆ N → (∀ z ∈ N, z.Prime ∧ 128 ≤ z ∧ N.card + 3 ≤ z) →
-      ∏ z ∈ N, (((z : ℚ) + 1) / ((z : ℚ) - 2 - (N.card : ℚ))) ≤ 2101 / 2097 →
-      (∃ z ∈ N, z ∣ 2 ^ padicValNat 2 n + 1 ∧ z % 3 = 2) ∧
-      ∀ z ∈ N, z % 3 = 2 → Even (n.factorization z)) →
+Extend n S →
     16 ∣ padicValNat 2 n → padicValNat 2 n % 64 ≠ 32 →
     31 ∣ n →
-    (∀ q : ℕ, q.Prime → q ∣ n → q < 1899 →
-      q = 2 ∨ q = 3 ∨ q = 5 ∨ q = 7 ∨ q = 19 ∨ q = 31 ∨ q = 223 ∨ q = 991 ∨ q = 1783) →
+    Small n →
     223 ∣ n → 991 ∣ n → 1783 ∣ n → 48 ≤ padicValNat 2 n →
     2501 / 2500 < ∏ z ∈ S, (1 + 5 / (z : ℚ)) →
     2 ≤ S.card → 128 ∣ padicValNat 2 n →
     S.card ≤ 20 → z ∈ S → (∀ p ∈ S, z ≤ p) → Odd (n.factorization z) →
     z ∈ ({7927,8191,16381} : Finset ℕ)
 
-def H2 : Prop :=
+def Hbase (z : ℕ) : Prop :=
   ∃ A : ℕ, ∀ n : ℕ,
-    (∀ q : ℕ, q.Prime → q ≠ 2 → q < 1899 → q ∣ 7927+1 →
-      (q = 19 ∨ q = 991 ∨ q = 1783) ∧ ¬ q^2 ∣ 7927+1) →
+    Cand z →
     Erdos1052.IsUnitaryPerfect n → ¬ Squarefree (n / 2 ^ padicValNat 2 n) →
     ∀ S : Finset ℕ, (∀ p, p ∈ S ↔ p.Prime ∧ p ≠ 2 ∧ p ^ 2 ∣ n) →
     (∀ z ∈ S, 128 ≤ z ∧ S.card + 3 ≤ z) →
     ∏ z ∈ S, (((z : ℚ) + 1) / ((z : ℚ) - 2 - (S.card : ℚ))) ≤ 2101 / 2097 →
     4 ∣ padicValNat 2 n → 3 ∣ n → 5 ∣ n → 7 ∣ n → 19 ∣ n →
-    (∀ N : Finset ℕ, S ⊆ N → (∀ z ∈ N, z.Prime ∧ 128 ≤ z ∧ N.card + 3 ≤ z) →
-      ∏ z ∈ N, (((z : ℚ) + 1) / ((z : ℚ) - 2 - (N.card : ℚ))) ≤ 2101 / 2097 →
-      (∃ z ∈ N, z ∣ 2 ^ padicValNat 2 n + 1 ∧ z % 3 = 2) ∧
-      ∀ z ∈ N, z % 3 = 2 → Even (n.factorization z)) →
+Extend n S →
     16 ∣ padicValNat 2 n → padicValNat 2 n % 64 ≠ 32 →
     31 ∣ n →
-    (∀ q : ℕ, q.Prime → q ∣ n → q < 1899 →
-      q = 2 ∨ q = 3 ∨ q = 5 ∨ q = 7 ∨ q = 19 ∨ q = 31 ∨ q = 223 ∨ q = 991 ∨ q = 1783) →
+    Small n →
     223 ∣ n → 991 ∣ n → 1783 ∣ n → 48 ≤ padicValNat 2 n →
     2501 / 2500 < ∏ z ∈ S, (1 + 5 / (z : ℚ)) →
     2 ≤ S.card → 128 ∣ padicValNat 2 n →
-    S.card ≤ 20 → 7927 ∈ S → (∀ p ∈ S, 7927 ≤ p) → Odd (n.factorization 7927) → padicValNat 2 n ≤ A
+    S.card ≤ 20 → z ∈ S → (∀ p ∈ S, z ≤ p) → Odd (n.factorization z) → padicValNat 2 n ≤ A
 
-def H3 : Prop :=
-  ∃ A : ℕ, ∀ n : ℕ,
-    (∀ q : ℕ, q.Prime → q ≠ 2 → q < 1899 → q ∣ 8191+1 →
-      (q = 19 ∨ q = 991 ∨ q = 1783) ∧ ¬ q^2 ∣ 8191+1) →
-    Erdos1052.IsUnitaryPerfect n → ¬ Squarefree (n / 2 ^ padicValNat 2 n) →
-    ∀ S : Finset ℕ, (∀ p, p ∈ S ↔ p.Prime ∧ p ≠ 2 ∧ p ^ 2 ∣ n) →
-    (∀ z ∈ S, 128 ≤ z ∧ S.card + 3 ≤ z) →
-    ∏ z ∈ S, (((z : ℚ) + 1) / ((z : ℚ) - 2 - (S.card : ℚ))) ≤ 2101 / 2097 →
-    4 ∣ padicValNat 2 n → 3 ∣ n → 5 ∣ n → 7 ∣ n → 19 ∣ n →
-    (∀ N : Finset ℕ, S ⊆ N → (∀ z ∈ N, z.Prime ∧ 128 ≤ z ∧ N.card + 3 ≤ z) →
-      ∏ z ∈ N, (((z : ℚ) + 1) / ((z : ℚ) - 2 - (N.card : ℚ))) ≤ 2101 / 2097 →
-      (∃ z ∈ N, z ∣ 2 ^ padicValNat 2 n + 1 ∧ z % 3 = 2) ∧
-      ∀ z ∈ N, z % 3 = 2 → Even (n.factorization z)) →
-    16 ∣ padicValNat 2 n → padicValNat 2 n % 64 ≠ 32 →
-    31 ∣ n →
-    (∀ q : ℕ, q.Prime → q ∣ n → q < 1899 →
-      q = 2 ∨ q = 3 ∨ q = 5 ∨ q = 7 ∨ q = 19 ∨ q = 31 ∨ q = 223 ∨ q = 991 ∨ q = 1783) →
-    223 ∣ n → 991 ∣ n → 1783 ∣ n → 48 ≤ padicValNat 2 n →
-    2501 / 2500 < ∏ z ∈ S, (1 + 5 / (z : ℚ)) →
-    2 ≤ S.card → 128 ∣ padicValNat 2 n →
-    S.card ≤ 20 → 8191 ∈ S → (∀ p ∈ S, 8191 ≤ p) → Odd (n.factorization 8191) → padicValNat 2 n ≤ A
+def H2 : Prop := Hbase 7927
 
-def H4 : Prop :=
-  ∃ A : ℕ, ∀ n : ℕ,
-    (∀ q : ℕ, q.Prime → q ≠ 2 → q < 1899 → q ∣ 16381+1 →
-      (q = 19 ∨ q = 991 ∨ q = 1783) ∧ ¬ q^2 ∣ 16381+1) →
-    Erdos1052.IsUnitaryPerfect n → ¬ Squarefree (n / 2 ^ padicValNat 2 n) →
-    ∀ S : Finset ℕ, (∀ p, p ∈ S ↔ p.Prime ∧ p ≠ 2 ∧ p ^ 2 ∣ n) →
-    (∀ z ∈ S, 128 ≤ z ∧ S.card + 3 ≤ z) →
-    ∏ z ∈ S, (((z : ℚ) + 1) / ((z : ℚ) - 2 - (S.card : ℚ))) ≤ 2101 / 2097 →
-    4 ∣ padicValNat 2 n → 3 ∣ n → 5 ∣ n → 7 ∣ n → 19 ∣ n →
-    (∀ N : Finset ℕ, S ⊆ N → (∀ z ∈ N, z.Prime ∧ 128 ≤ z ∧ N.card + 3 ≤ z) →
-      ∏ z ∈ N, (((z : ℚ) + 1) / ((z : ℚ) - 2 - (N.card : ℚ))) ≤ 2101 / 2097 →
-      (∃ z ∈ N, z ∣ 2 ^ padicValNat 2 n + 1 ∧ z % 3 = 2) ∧
-      ∀ z ∈ N, z % 3 = 2 → Even (n.factorization z)) →
-    16 ∣ padicValNat 2 n → padicValNat 2 n % 64 ≠ 32 →
-    31 ∣ n →
-    (∀ q : ℕ, q.Prime → q ∣ n → q < 1899 →
-      q = 2 ∨ q = 3 ∨ q = 5 ∨ q = 7 ∨ q = 19 ∨ q = 31 ∨ q = 223 ∨ q = 991 ∨ q = 1783) →
-    223 ∣ n → 991 ∣ n → 1783 ∣ n → 48 ≤ padicValNat 2 n →
-    2501 / 2500 < ∏ z ∈ S, (1 + 5 / (z : ℚ)) →
-    2 ≤ S.card → 128 ∣ padicValNat 2 n →
-    S.card ≤ 20 → 16381 ∈ S → (∀ p ∈ S, 16381 ≤ p) → Odd (n.factorization 16381) → padicValNat 2 n ≤ A
+def H3 : Prop := Hbase 8191
 
-theorem main : H1 → H2 → H3 → H4 → OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H1_R1_H1_R1_H3_R1_H3_R1.H1 := by
-  intro locate h₂ h₃ h₄
-  obtain ⟨A,t₂⟩ := h₂
-  obtain ⟨B,t₃⟩ := h₃
-  obtain ⟨C,t₄⟩ := h₄
-  intro z
-  refine ⟨max A (max B C), ?_⟩
-  intro n zp zl zh cand test hn sq S reps geo adm h4 d3 d5 d7 d19 ext h16 mod64 d31 small d223 d991 d1783 ha thick card h128 card20 mem low odd
-  have loc := locate z n zp zl zh cand test hn sq S reps geo adm h4 d3 d5 d7 d19 ext h16 mod64 d31 small d223 d991 d1783 ha thick card h128 card20 mem low odd
-  simp only [Finset.mem_insert,Finset.mem_singleton] at loc
-  rcases loc with rfl|rfl|rfl
-  · exact (t₂ n test hn sq S reps geo adm h4 d3 d5 d7 d19 ext h16 mod64 d31 small d223 d991 d1783 ha thick card h128 card20 mem low odd).trans (le_max_left ..)
-  · exact (t₃ n test hn sq S reps geo adm h4 d3 d5 d7 d19 ext h16 mod64 d31 small d223 d991 d1783 ha thick card h128 card20 mem low odd).trans ((le_max_left ..).trans (le_max_right ..))
-  · exact (t₄ n test hn sq S reps geo adm h4 d3 d5 d7 d19 ext h16 mod64 d31 small d223 d991 d1783 ha thick card h128 card20 mem low odd).trans ((le_max_right ..).trans (le_max_right ..))
+def H4 : Prop := Hbase 16381
 
 end OMA.OddMinimumCompletion
 
@@ -144,8 +96,7 @@ open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H1_R1_H1_R1.Erdos1052C9
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H1_R1_H1_R1.Erdos1052C11
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H1_R1_H1_R1.Erdos1052C16
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 3000000 in
+
 theorem improved_nleaf {N : Finset ℕ} (hN : ∀ z ∈ N, z.Prime ∧ 2100 ≤ z) (D : ℚ) (hD1 : D < 1)
     (hD : ∀ U : Finset ℕ, (∀ u ∈ U, u ≠ 0 ∧ u ≠ 1 ∧ ∀ r : ℕ, r.Prime → r ∣ u → r ∈ N) →
       ∑ u ∈ U, (if u = 16381 then (2 / 1572574 : ℚ) else (if u % 3 = 1 then 4 / (3 * (u : ℚ) - 4) else 2 / (3 * (u : ℚ) - 2))) ≤ D)
@@ -229,8 +180,7 @@ theorem improved_nleaf {N : Finset ℕ} (hN : ∀ z ∈ N, z.Prime ∧ 2100 ≤ 
   have hcmp : (1 : ℚ) - D ≤ 1 - ∑ u ∈ U, (if u = 16381 then (2 / 1572574 : ℚ) else (if u % 3 = 1 then 4 / (3 * (u : ℚ) - 4) else 2 / (3 * (u : ℚ) - 2))) := by linarith
   nlinarith [mul_le_mul_of_nonneg_right hcmp hP0]
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 3000000 in
+
 theorem mersenne_refined (β : ℕ → ℚ) (L : Finset ℕ) (hLp : ∀ q ∈ L, q.Prime)
     (hLm : ∀ q ∈ L, ∃ k, q + 1 = 2 ^ k)
     (hLβ : ∀ q ∈ L, 0 < β q ∧ β q ≤ ((q : ℚ) + 1) / ((q : ℚ) - 1))
@@ -325,8 +275,7 @@ theorem mersenne_refined (β : ℕ → ℚ) (L : Finset ℕ) (hLp : ∀ q ∈ L,
   exact mul_le_mul hsmall (mul_le_mul hmid htail hnnB (by linarith))
     (mul_nonneg hnnA hnnB) hM
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 3000000 in
+
 theorem improved_master {m K K' : ℕ} {N P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧ p ≠ 2)
     (hN : ∀ z ∈ N, z.Prime ∧ 128 ≤ z ∧ N.card + 3 ≤ z)
     (hK : ∀ c : ℕ, c.Prime → c ∣ K → c ∈ N)
@@ -488,8 +437,7 @@ namespace OMA.Minimum16381
 open Finset
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H1_R1_H1_R1.Erdos1052C7
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H1_R1_H1_R1.Erdos1052C11
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 3000000 in
+
 theorem mass {N : Finset ℕ} (pr : ∀z∈N,z.Prime ∧ 16381≤z)
     (geom : ∀z∈N,N.card+3≤z)
     (adm : (∏z∈N,(((z:ℚ)+1)/((z:ℚ)-2-(N.card:ℚ))))≤2101/2097)
@@ -614,8 +562,7 @@ open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H1_R1_H1_R1.Erdos1052C9
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H1_R1_H1_R1.Erdos1052C11
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H1_R1_H1_R1.Erdos1052C16
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 3000000 in
+
 theorem bound_in {m K K' : ℕ} {N P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧ p ≠ 2)
     (hN : ∀ z ∈ N, z.Prime ∧ 128 ≤ z ∧ N.card + 3 ≤ z)
     (hK : ∀ c : ℕ, c.Prime → c ∣ K → c ∈ N)
@@ -818,8 +765,7 @@ theorem bound_in {m K K' : ℕ} {N P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime �
   · rw [b3, b7, b31, b127, b8191]; norm_num
 
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 3000000 in
+
 theorem bound_out {m K K' : ℕ} {N P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧ p ≠ 2)
     (hN : ∀ z ∈ N, z.Prime ∧ 128 ≤ z ∧ N.card + 3 ≤ z)
     (hK : ∀ c : ℕ, c.Prime → c ∣ K → c ∈ N)
@@ -1044,8 +990,7 @@ open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H1_R1 hiding H1 H2 H3 main
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H1_R1_H1_R1.Erdos1052C7
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H1_R1_H1_R1.Erdos1052C11
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 3000000 in
+
 private theorem collision {n z p q : ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
     (hz : z ∈ n.primeFactors) (hp : p ∈ n.primeFactors) (hne : z ≠ p)
     (he : n.factorization p = 1) (hq : q.Prime) (hq2 : q ≠ 2)
@@ -1067,8 +1012,7 @@ private theorem collision {n z p q : ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
   have hcop : q.Coprime 2 := (Nat.coprime_primes hq Nat.prime_two).mpr hq2
   exact hqs ((hcop.pow_left 2).dvd_of_dvd_mul_left hdiv)
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 3000000 in
+
 private theorem local_sieve {n z : ℕ} {S : Finset ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
     (hS : ∀ p, p ∈ S ↔ p.Prime ∧ p ≠ 2 ∧ p^2 ∣ n) (zmem : z ∈ n.primeFactors) (zlo : 1899 ≤ z)
     (hbig : ∀ t ∈ S, 2622 ≤ t)
@@ -1106,19 +1050,17 @@ private theorem local_sieve {n z : ℕ} {S : Finset ℕ} (hn : Erdos1052.IsUnita
   · simp
   · simp
 
+
 set_option maxRecDepth 16000 in
-set_option maxHeartbeats 3000000 in
 private theorem odd_parts : ∀ t ∈ ({19,991,1783,7927,8191,16381,37657,131071,228223} : Finset ℕ).powerset,
     (∏ q ∈ t, q) ≤ 250100 → (∏ q ∈ t, q) ∈ ({1,19,991,1783,7927,8191,16381,18829,33877,37657,131071,150613,155629,228223} : Finset ℕ) := by decide
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 3000000 in
+
 private theorem next_primes : ∀ v ∈ ({1,19,991,1783,7927,8191,16381,18829,33877,37657,131071,150613,155629,228223} : Finset ℕ), ∀ j ∈ Finset.range 18,
     let p := 2^j*v-1
     1899 ≤ p → p < 250100 → p ∈ ({7927,8191,16381,37657,131071,228223} : Finset ℕ) ∨ ∃ d ∈ ({2,3,5,7,11,13,17,19,23,71,83,167,181,317} : Finset ℕ), 1 < d ∧ d < p ∧ d ∣ p := by decide
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 3000000 in
+
 private theorem closed_step {p : ℕ} (hp : p.Prime) (hlo : 1899 ≤ p) (hhi : p < 250100)
     (hodd : ∀ q : ℕ, q.Prime → q ≠ 2 → q ∣ p+1 → q ∈ ({19,991,1783,7927,8191,16381,37657,131071,228223} : Finset ℕ) ∧ ¬ q^2 ∣ p+1) :
     p ∈ ({7927,8191,16381,37657,131071,228223} : Finset ℕ) := by
@@ -1156,8 +1098,7 @@ private theorem closed_step {p : ℕ} (hp : p.Prime) (hlo : 1899 ≤ p) (hhi : p
   · rcases (Nat.dvd_prime hp).mp hd with h | h
     · exact (Nat.ne_of_gt h1 h).elim
     · exact (Nat.ne_of_lt h2 h).elim
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 3000000 in
+
 private theorem descent {n z : ℕ} {S : Finset ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
     (hS : ∀ p, p ∈ S ↔ p.Prime ∧ p ≠ 2 ∧ p^2 ∣ n)
     (hbig : ∀ t ∈ S, 2622 ≤ t) (hmin : ∀ t ∈ S, z ≤ t) (hzb : z < 250100)
@@ -1201,20 +1142,17 @@ private theorem descent {n z : ℕ} {S : Finset ℕ} (hn : Erdos1052.IsUnitaryPe
       exact Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem mem))
 
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 3000000 in
+
 private theorem donor_options :
     ∀t∈({19,1783,7927}:Finset ℕ).powerset, 19∈t → (∏r∈t,r)≤622477 →
       (∏r∈t,r)∈({19,33877,150613}:Finset ℕ) := by decide
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 3000000 in
+
 private theorem donor_composite : ∀v∈({19,33877,150613}:Finset ℕ), ∀k∈Finset.range 20,
     let p:=2^k*v-1
     1899≤p → p<622477 → ∃t∈({2,3,5,7,11,71,167,317}:Finset ℕ), 1<t ∧ t<p ∧ t∣p := by decide
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 3000000 in
+
 theorem donor_floor {p : ℕ} (pp : p.Prime) (pl : 1899≤p) (edge : 19∣p+1)
     (allowed : ∀r : ℕ,r.Prime → r≠2 → r<16381 → r∣p+1 →
       (r=19 ∨ r=1783 ∨ r=7927) ∧ ¬r^2∣p+1) : 622477≤p := by
@@ -1270,8 +1208,7 @@ theorem donor_floor {p : ℕ} (pp : p.Prime) (pl : 1899≤p) (edge : 19∣p+1)
   · exact (Nat.ne_of_gt one e).elim
   · exact (Nat.ne_of_lt lt e).elim
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 3000000 in
+
 theorem terminal8191 {n : ℕ} {S : Finset ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
     (hS : ∀p,p∈S ↔ p.Prime ∧ p≠2 ∧ p^2∣n)
     (zm : 16381∈S) (lo : ∀p∈S,16381≤p) (odd : Odd (n.factorization 16381)) :
@@ -1296,8 +1233,8 @@ theorem terminal8191 {n : ℕ} {S : Finset ℕ} (hn : Erdos1052.IsUnitaryPerfect
   have diff : 16381≠p := fun eq => by rw [eq,pe] at zle; exact (by decide : ¬2≤1) zle
   exact collision hn zin (Nat.mem_primeFactors.mpr ⟨prime,pd,hn.2.ne'⟩) diff pe qp (by decide) qs supply edge
 
+
 set_option maxRecDepth 16000 in
-set_option maxHeartbeats 3000000 in
 theorem impossible {n : ℕ} {S : Finset ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
     (hS : ∀p,p∈S ↔ p.Prime ∧ p≠2 ∧ p^2∣n) (geom : ∀p∈S,S.card+3≤p)
     (adm : (∏p∈S,(((p:ℚ)+1)/((p:ℚ)-2-(S.card:ℚ))))≤2101/2097)
@@ -1391,8 +1328,7 @@ theorem impossible {n : ℕ} {S : Finset ℕ} (hn : Erdos1052.IsUnitaryPerfect n
 
 end OMA.Minimum16381
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 3000000 in
+
 theorem OMA.OddMinimumCompletion.case4 : OMA.OddMinimumCompletion.H4 := by
   refine ⟨0,?_⟩
   intro n test hn sq S reps geo adm h4 d3 d5 d7 d19 ext h16 mod64 d31 small d223 d991 d1783 ha thick card h128 card20 mem low odd

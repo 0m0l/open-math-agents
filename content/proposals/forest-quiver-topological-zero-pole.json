@@ -1,0 +1,21 @@
+{
+  "id": "forest-quiver-topological-zero-pole",
+  "title": "The pole at zero of a forest quiver's topological zeta function",
+  "statement": "Let $P$ be a finite poset whose undirected Hasse diagram is a forest, write $m=|P|$, and let $n\\geq1$. The topological representation zeta function $Z_{Q(P),n}(s)$ has a pole of order $m$ at zero, and $\\lim_{s\\to0}Z_{Q(P),n}(s)/(\\zeta_{\\mathfrak o^n}^{\\mathrm{top}}(s))^m=e(P)/m!$, where $e(P)$ counts linear extensions and $\\zeta_{\\mathfrak o^n}^{\\mathrm{top}}(s)=\\prod_{j=0}^{n-1}(s-j)^{-1}$. Order zero for the empty forest denotes a regular nonzero value.",
+  "why_open": "Lee, Maglione and Voll pose this assertion as Conjecture 5.2 of arXiv:2612.05568v1. They give the maximal-chain formula and verify the conjecture for rank one and for small examples and finite ranges. The general pole and constant are posed as open.",
+  "references": [
+    "https://arxiv.org/html/2612.05568v1#S5",
+    "https://arxiv.org/abs/2612.05568v1"
+  ],
+  "fields": [
+    "Representation Theory",
+    "Order & Lattices"
+  ],
+  "authors": [
+    "Seungjai Lee",
+    "Joshua Maglione",
+    "Christopher Voll"
+  ],
+  "year": 2026,
+  "proposer": "JJYYY-JJY"
+}

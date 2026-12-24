@@ -3,10 +3,6 @@ import OMAStatements.S_oeis_a267960
 open OMA.S_oeis_a267960
 open PowerSeries
 
-
-
-
-
 /-- Number of columns of length m that pass the scan from the state (r, p). -/
 def N (r : Option (Fin 3)) (p : Fin 3) (m : ℕ) : ℕ :=
   ∑ y : Fin m → Fin 3, if ok r p (List.ofFn y) = true then 1 else 0
@@ -113,40 +109,6 @@ theorem a_vals : a 1 = 3 ∧ a 2 = 9 ∧ a 3 = 24 ∧ a 4 = 63 ∧ a 5 = 159 ∧
 
 lemma coeff_gf (n : ℕ) : coeff n gf = if n = 0 then 0 else (a n : ℚ) := by simp [gf]
 
-/-- Barker's g.f. -/
-theorem gf_eq : gf = X * (3 - 9 * X - 3 * X ^ 2 + 24 * X ^ 3 - 3 * X ^ 4 - 17 * X ^ 5) *
-    ((1 + X) ^ 2 * (1 - 2 * X) ^ 4)⁻¹ := by
-  set D : ℚ⟦X⟧ := (1 + X) ^ 2 * (1 - 2 * X) ^ 4 with hD
-  have hden : constantCoeff D ≠ 0 := by rw [hD]; simp
-  obtain ⟨v1, v2, v3, v4, v5, v6⟩ := a_vals
-  have key : gf * D = X * (3 - 9 * X - 3 * X ^ 2 + 24 * X ^ 3 - 3 * X ^ 4 - 17 * X ^ 5) := by
-    have e : gf * D = gf - C 6 * (gf * X ^ 1) + C 9 * (gf * X ^ 2) + C 8 * (gf * X ^ 3) -
-        C 24 * (gf * X ^ 4) + C 16 * (gf * X ^ 6) := by
-      rw [hD]; simp only [map_ofNat]; ring
-    have en : (X : ℚ⟦X⟧) * (3 - 9 * X - 3 * X ^ 2 + 24 * X ^ 3 - 3 * X ^ 4 - 17 * X ^ 5) =
-        C 3 * X ^ 1 - C 9 * X ^ 2 - C 3 * X ^ 3 + C 24 * X ^ 4 - C 3 * X ^ 5 - C 17 * X ^ 6 := by
-      simp only [map_ofNat]; ring
-    rw [e, en]
-    ext n
-    simp only [map_sub, map_add, coeff_mul_X_pow', coeff_gf, coeff_C_mul, coeff_X_pow]
-    rcases Nat.lt_or_ge n 7 with hn | hn
-    · interval_cases n <;> simp [v1, v2, v3, v4, v5, v6] <;> norm_num
-    · have hr := recurrence n hn
-      have hq : (a n : ℚ) = 6 * a (n - 1) - 9 * a (n - 2) - 8 * a (n - 3) + 24 * a (n - 4) -
-          16 * a (n - 6) := by
-        exact_mod_cast hr
-      simp only [show 1 ≤ n by omega, show 2 ≤ n by omega, show 3 ≤ n by omega,
-        show 4 ≤ n by omega, show 5 ≤ n by omega, show 6 ≤ n by omega, if_true,
-        show n ≠ 0 by omega, show n - 1 ≠ 0 by omega, show n - 2 ≠ 0 by omega,
-        show n - 3 ≠ 0 by omega, show n - 4 ≠ 0 by omega, show n - 5 ≠ 0 by omega,
-        show n - 6 ≠ 0 by omega, if_false,
-        show n ≠ 1 by omega, show n ≠ 2 by omega, show n ≠ 3 by omega, show n ≠ 4 by omega,
-        show n ≠ 5 by omega, show n ≠ 6 by omega, coeff_C]
-      linarith
-  calc gf = gf * (D * D⁻¹) := by rw [PowerSeries.mul_inv_cancel _ hden, mul_one]
-    _ = (gf * D) * D⁻¹ := (mul_assoc gf _ _).symm
-    _ = _ := by rw [key]
-
 /-- 7776 a(n) = 2^n (9n^3 + 396n^2 + 4005n + 7622) + (-1)^n (96n + 640). -/
 def F (n : ℕ) : ℤ :=
   2 ^ n * (9 * n * (n * (n + 44) + 445) + 7622) + (-1) ^ n * (96 * n + 640)
@@ -199,16 +161,19 @@ theorem closed_odd (n : ℕ) (h1 : 1 ≤ n) (ho : Odd n) :
   push_cast
   linear_combination hq / 7776
 
-/-- Barker's three conjectures. -/
-theorem OMA.solution : type_of% @OMA.S_oeis_a267960.main :=
-  ⟨gf_eq, closed_even, closed_odd⟩
-
-/-- Controls: a(1..14), the entry's data. -/
-example : a 1 = 3 ∧ a 2 = 9 ∧ a 3 = 24 ∧ a 4 = 63 ∧ a 5 = 159 ∧ a 6 = 394 ∧ a 7 = 957 ∧
-    a 8 = 2292 ∧ a 9 = 5419 ∧ a 10 = 12678 ∧ a 11 = 29385 ∧ a 12 = 67560 ∧ a 13 = 154215 ∧
-    a 14 = 349770 := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> rw [a_succ] <;> rfl
-
-/-- Control by direct enumeration of the 81 columns of length 4. -/
-example : a 4 = 63 := by decide
-
+open OMA.S_oeis_a267960 PowerSeries in
+theorem OMA.solution : type_of% @OMA.S_oeis_a267960.main := by
+  refine ⟨?_, closed_even, closed_odd⟩
+  rw [eq_mul_inv_iff_mul_eq (by simp), show ((1 + X) ^ 2 * (1 - 2 * X) ^ 4 : ℚ⟦X⟧) = 1 - 6 * X ^ 1 + 9 * X ^ 2 + 8 * X ^ 3 - 24 * X ^ 4 + 16 * X ^ 6 by ring,
+    show (X * (3 - 9 * X - 3 * X ^ 2 + 24 * X ^ 3 - 3 * X ^ 4 - 17 * X ^ 5) : ℚ⟦X⟧) = 3 * X ^ 1 - 9 * X ^ 2 - 3 * X ^ 3 + 24 * X ^ 4 - 3 * X ^ 5 - 17 * X ^ 6 by ring]
+  ext n
+  simp only [mul_sub, mul_add, mul_one, ← map_ofNat (C (R := ℚ)), map_add, map_sub, coeff_C_mul,
+    mul_left_comm _ (C _), coeff_mul_X_pow', coeff_X_pow, coeff_C, coeff_one, gf, coeff_mk]
+  obtain ⟨v1, v2, v3, v4, v5, v6⟩ := a_vals
+  rcases Nat.lt_or_ge n 7 with hn | hn
+  · interval_cases n <;> simp [v1, v2, v3, v4, v5, v6] <;> norm_num
+  · obtain ⟨m, rfl⟩ : ∃ m, n = m + 7 := ⟨n - 7, by omega⟩
+    have h := recurrence (m + 7) (by omega)
+    simp (disch := omega) only [Nat.reduceSubDiff, if_pos, if_neg] at h ⊢
+    qify at h
+    linear_combination h

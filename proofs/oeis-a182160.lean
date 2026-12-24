@@ -25,15 +25,15 @@ theorem collision {b C D s : ℕ} {w : ℕ → ℕ} (base : 1 < b)
     (fun k _ => Finset.mem_range.mpr (Nat.lt_succ_of_le (inv.iterate k (bound start))))
   simp only [Finset.mem_range] at hi hj
   rcases ne.lt_or_gt with h | h
-  · exact ⟨i+1, j+1, by omega, by omega, eq⟩
-  · exact ⟨j+1, i+1, by omega, by omega, eq.symm⟩
+  · aesop
+  · aesop
 
 /-- The first two binomial terms already dominate the largest possible digit sum. -/
 theorem powerFits {b e D : ℕ} (base : 1 < b) (h : e < D) : D*(b-1)^e < b^D := by
   have expansion := pow_add_mul_le_add_pow (Nat.zero_le (b-1)) (Nat.zero_le (2*(b-1)+1)) D
   rw [mul_one, Nat.sub_add_cancel (by omega : 1 ≤ b)] at expansion
   apply (Nat.mul_le_mul_left D (Nat.pow_le_pow_right (by omega) (show e ≤ D-1 by omega))).trans_lt
-  exact (Nat.lt_add_of_pos_left (pow_pos (by omega : 0 < b-1) D)).trans_le expansion
+  grind
 
 end DigitWeightOrbit
 

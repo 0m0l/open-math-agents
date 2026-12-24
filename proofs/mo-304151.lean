@@ -1,53 +1,48 @@
 import OMAStatements.S_mo_304151
 import Mathlib
 
-private lemma choose_two_eq (r : ℝ) : Ring.choose r 2 = r * (r - 1) / 2 := by
-  have h := Ring.choose_smul_choose r (show 1 ≤ 2 by decide)
-  have h1 : Nat.choose 2 1 = 2 := by decide
-  have h2 : 2 - 1 = 1 := by decide
-  rw [h1, h2, Ring.choose_one_right, Ring.choose_one_right, nsmul_eq_mul] at h
-  simp only [Nat.cast_ofNat, Nat.cast_one] at h
+namespace OMA.P_mo_304151
+
+open OMA.S_mo_304151
+
+lemma choose_two (r : ℝ) : Ring.choose r 2 = r * (r - 1) / 2 := by
+  have h := Ring.descPochhammer_eq_factorial_smul_choose r 2
+  have h2 : (descPochhammer ℤ 2).smeval r = r * (r - 1) := by
+    rw [descPochhammer_succ_right, Polynomial.smeval_mul, descPochhammer_one]
+    simp [Polynomial.smeval_sub, Polynomial.smeval_X]
+  rw [h2] at h
+  simp at h
   linarith
 
-private lemma firstSum_one (n : ℕ) :
-    OMA.S_mo_304151.firstSum n 1 = 4 * (n : ℝ) - 1 / 2 := by
-  unfold OMA.S_mo_304151.firstSum
-  rw [Finset.sum_range_succ, Finset.sum_range_one]
-  simp only [Nat.sub_zero, Nat.sub_self, Ring.choose_zero_right, Ring.choose_one_right,
-    Nat.cast_zero, Nat.cast_one]
+lemma first_one (n : ℕ) : firstSum n 1 = 4 * (n:ℝ) - 1 / 2 := by
+  unfold firstSum
+  simp [Finset.sum_range_succ]
   ring
 
-private lemma firstSum_two (n : ℕ) :
-    OMA.S_mo_304151.firstSum n 2 = 8 * (n : ℝ) ^ 2 - 8 * (n : ℝ) + 7 / 4 := by
-  unfold OMA.S_mo_304151.firstSum
-  rw [Finset.sum_range_succ, Finset.sum_range_succ, Finset.sum_range_one]
-  have h21 : 2 - 1 = 1 := by decide
-  simp only [Nat.sub_zero, Nat.sub_self, h21, Ring.choose_zero_right, Ring.choose_one_right,
-    choose_two_eq, Nat.cast_zero, Nat.cast_one, Nat.cast_ofNat]
+lemma first_two (n : ℕ) : firstSum n 2 = 8 * (n:ℝ)^2 - 8 * (n:ℝ) + 7 / 4 := by
+  unfold firstSum
+  simp [Finset.sum_range_succ, choose_two]
   ring
 
-theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_304151.main) := by
-  rintro ⟨⟨a, ha⟩, _⟩
-  obtain ⟨N, hN⟩ := ha (1 / 16) (by norm_num)
-  set n : ℕ := max N 2
-  have hnN : N ≤ n := le_max_left N 2
-  have hn2 : 2 ≤ n := le_max_right N 2
-  have hn1 : 1 ≤ n := by omega
-  have h1 := (hN n hnN 1 hn1).2
-  rw [firstSum_one, Ring.choose_one_right] at h1
-  simp only [Nat.cast_one, mul_one] at h1
-  have h2 := (hN n hnN 2 hn2).1
-  rw [firstSum_two, choose_two_eq] at h2
-  simp only [Nat.cast_ofNat] at h2
-  have hnR : (2 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn2
-  set c : ℝ := a + 1 / 16 with hc_def
-  have hc : c ≤ 5 / 8 := by linarith
-  have hprod : 0 ≤ (6 - 8 * c) * ((n : ℝ) - 2) :=
-    mul_nonneg (by linarith) (by linarith)
-  have hsq : 0 ≤ (c - 1 / 2) ^ 2 := sq_nonneg (c - 1 / 2)
-  have hid :
-      (4 * (n : ℝ) - c * 2) * (4 * (n : ℝ) - c * 2 - 1) / 2 -
-        (8 * (n : ℝ) ^ 2 - 8 * (n : ℝ) + 7 / 4) =
-      (6 - 8 * c) * ((n : ℝ) - 2) + 2 * (c - 1 / 2) ^ 2 + (39 / 4 - 13 * c) := by
-    ring
-  linarith
+theorem disproof_aux : ¬ (hasUniformShift firstSum ∧ hasUniformShift secondSum) := by
+  rintro ⟨⟨a, ha⟩, -⟩
+  obtain ⟨N, hN⟩ := ha (1/20) (by norm_num)
+  obtain ⟨m, hn, h2⟩ : ∃ m : ℕ, m ≥ N ∧ 2 ≤ m := ⟨max N 2, le_max_left _ _, le_max_right _ _⟩
+  have b1 := hN m hn 1 (by omega)
+  have b2 := hN m hn 2 h2
+  have hx : (2:ℝ) ≤ (m : ℝ) := by exact_mod_cast h2
+  unfold bounds at b1 b2
+  rw [first_one] at b1
+  rw [first_two] at b2
+  simp only [Ring.choose_one_right, choose_two] at b1 b2
+  obtain ⟨b1l, b1u⟩ := b1
+  obtain ⟨b2l, -⟩ := b2
+  push_cast at b1l b1u b2l
+  have ha1 : a ≤ 11/20 := by linarith
+  have ha2 : 9/20 ≤ a := by linarith
+  nlinarith [mul_nonneg (sub_nonneg.2 ha1) (sub_nonneg.2 hx), mul_nonneg (sub_nonneg.2 ha2) (sub_nonneg.2 ha1), sq_nonneg (a + 1/20)]
+
+end OMA.P_mo_304151
+
+theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_304151.main) :=
+  OMA.P_mo_304151.disproof_aux

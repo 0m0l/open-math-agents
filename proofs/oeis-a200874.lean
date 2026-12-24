@@ -1,4 +1,5 @@
 import OMAStatements.S_oeis_a200874
+open Finset
 
 namespace OMA.S_oeis_a200874
 
@@ -10,7 +11,7 @@ variable {k : ℕ} (P : (Fin k → ℕ) → Prop) [DecidablePred P]
 
 /-- The number of surjective patterns g : Fin k → Fin j with the property. -/
 def pc (j : ℕ) : ℕ :=
-  (Finset.univ.filter (fun g : Fin k → Fin j => Function.Surjective g ∧ P (fun i => (g i : ℕ)))).card
+  (univ.filter (fun g : Fin k → Fin j => Function.Surjective g ∧ P (fun i => (g i : ℕ)))).card
 
 variable {P}
 
@@ -18,13 +19,13 @@ variable {P}
 theorem fiber_card (hP : ∀ (m : ℕ) (e₁ e₂ : Fin m ↪o ℕ) (g : Fin k → Fin m),
       P (fun i => e₁ (g i)) ↔ P (fun i => e₂ (g i)))
     {n : ℕ} (S : Finset (Fin (n + 1))) :
-    ((Finset.univ.filter (fun x : Fin k → Fin (n + 1) => P (fun i => (x i : ℕ)))).filter
-      (fun x => Finset.univ.image x = S)).card = pc P S.card := by
+    ((univ.filter (fun x : Fin k → Fin (n + 1) => P (fun i => (x i : ℕ)))).filter
+      (fun x => univ.image x = S)).card = pc P S.card := by
   symm
   unfold pc
-  apply Finset.card_bij (fun g _ => fun i => S.orderEmbOfFin rfl (g i))
+  apply card_bij (fun g _ => fun i => S.orderEmbOfFin rfl (g i))
   · intro g hg
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hg ⊢
+    simp only [mem_filter, mem_univ, true_and] at hg ⊢
     obtain ⟨hs, hp⟩ := hg
     refine ⟨?_, ?_⟩
     · have h := hP S.card ((S.orderEmbOfFin rfl).trans (Fin.valOrderEmb (n + 1)))
@@ -32,13 +33,13 @@ theorem fiber_card (hP : ∀ (m : ℕ) (e₁ e₂ : Fin m ↪o ℕ) (g : Fin k �
       simp only [RelEmbedding.trans_apply, Fin.valOrderEmb_apply] at h
       exact h.2 hp
     · ext y
-      simp only [Finset.mem_image, Finset.mem_univ, true_and]
+      simp only [mem_image, mem_univ, true_and]
       constructor
       · rintro ⟨i, rfl⟩
-        exact Finset.orderEmbOfFin_mem S rfl (g i)
+        exact orderEmbOfFin_mem S rfl (g i)
       · intro hy
         have hy' : y ∈ Set.range (S.orderEmbOfFin rfl) := by
-          rw [Finset.range_orderEmbOfFin]
+          rw [range_orderEmbOfFin]
           exact hy
         obtain ⟨j, hj⟩ := hy'
         obtain ⟨i, hi⟩ := hs j
@@ -47,22 +48,22 @@ theorem fiber_card (hP : ∀ (m : ℕ) (e₁ e₂ : Fin m ↪o ℕ) (g : Fin k �
     funext i
     exact (S.orderEmbOfFin rfl).injective (congrFun h i)
   · intro x hx
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hx
+    simp only [mem_filter, mem_univ, true_and] at hx
     obtain ⟨hp, himg⟩ := hx
     have hmem : ∀ i, x i ∈ S := fun i => by
       rw [← himg]
-      exact Finset.mem_image_of_mem x (Finset.mem_univ i)
+      exact mem_image_of_mem x (mem_univ i)
     have hx_eq : ∀ i, S.orderEmbOfFin rfl ((S.orderIsoOfFin rfl).symm ⟨x i, hmem i⟩) = x i := by
       intro i
-      rw [← Finset.coe_orderIsoOfFin_apply, OrderIso.apply_symm_apply]
+      rw [← coe_orderIsoOfFin_apply, OrderIso.apply_symm_apply]
     refine ⟨fun i => (S.orderIsoOfFin rfl).symm ⟨x i, hmem i⟩, ?_, ?_⟩
-    · simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+    · simp only [mem_filter, mem_univ, true_and]
       refine ⟨?_, ?_⟩
       · intro j
-        have hj : S.orderEmbOfFin rfl j ∈ Finset.univ.image x := by
+        have hj : S.orderEmbOfFin rfl j ∈ univ.image x := by
           rw [himg]
-          exact Finset.orderEmbOfFin_mem S rfl j
-        simp only [Finset.mem_image, Finset.mem_univ, true_and] at hj
+          exact orderEmbOfFin_mem S rfl j
+        simp only [mem_image, mem_univ, true_and] at hj
         obtain ⟨i, hi⟩ := hj
         refine ⟨i, ?_⟩
         apply (S.orderEmbOfFin rfl).injective
@@ -79,32 +80,32 @@ theorem fiber_card (hP : ∀ (m : ℕ) (e₁ e₂ : Fin m ↪o ℕ) (g : Fin k �
 /-- The count of arrays as a sum over pattern sizes. -/
 theorem count_eq (hP : ∀ (m : ℕ) (e₁ e₂ : Fin m ↪o ℕ) (g : Fin k → Fin m),
       P (fun i => e₁ (g i)) ↔ P (fun i => e₂ (g i))) (n : ℕ) :
-    (Finset.univ.filter (fun x : Fin k → Fin (n + 1) => P (fun i => (x i : ℕ)))).card =
-      ∑ j ∈ Finset.range (k + 1), (n + 1).choose j * pc P j := by
-  rw [Finset.card_eq_sum_card_fiberwise (f := fun x : Fin k → Fin (n + 1) => Finset.univ.image x)
-    (t := Finset.univ) (by intro x _; simp)]
-  refine (Finset.sum_congr rfl (fun S _ => fiber_card hP S)).trans ?_
-  rw [← Finset.powerset_univ, Finset.sum_powerset_apply_card (f := pc P)]
-  simp only [Finset.card_univ, Fintype.card_fin, smul_eq_mul]
+    (univ.filter (fun x : Fin k → Fin (n + 1) => P (fun i => (x i : ℕ)))).card =
+      ∑ j ∈ range (k + 1), (n + 1).choose j * pc P j := by
+  rw [card_eq_sum_card_fiberwise (f := fun x : Fin k → Fin (n + 1) => univ.image x)
+    (t := univ) (by intro x _; simp)]
+  refine (sum_congr rfl (fun S _ => fiber_card hP S)).trans ?_
+  rw [← powerset_univ, sum_powerset_apply_card (f := pc P)]
+  simp only [card_univ, Fintype.card_fin, smul_eq_mul]
   have hz : ∀ j, k < j → pc P j = 0 := by
     intro j hj
     unfold pc
-    rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
+    rw [card_eq_zero, filter_eq_empty_iff]
     rintro g - ⟨hs, -⟩
     have := Fintype.card_le_of_surjective g hs
     simp only [Fintype.card_fin] at this
     omega
-  have e1 : ∑ m ∈ Finset.range (n + 1 + 1), (n + 1).choose m * pc P m =
-      ∑ m ∈ Finset.range (n + k + 2), (n + 1).choose m * pc P m := by
-    apply Finset.sum_subset (Finset.range_subset_range.2 (by omega))
+  have e1 : ∑ m ∈ range (n + 1 + 1), (n + 1).choose m * pc P m =
+      ∑ m ∈ range (n + k + 2), (n + 1).choose m * pc P m := by
+    apply sum_subset (range_subset_range.2 (by omega))
     intro m _ hm
-    simp only [Finset.mem_range, not_lt] at hm
+    simp only [mem_range, not_lt] at hm
     rw [Nat.choose_eq_zero_of_lt (by omega), zero_mul]
-  have e2 : ∑ m ∈ Finset.range (k + 1), (n + 1).choose m * pc P m =
-      ∑ m ∈ Finset.range (n + k + 2), (n + 1).choose m * pc P m := by
-    apply Finset.sum_subset (Finset.range_subset_range.2 (by omega))
+  have e2 : ∑ m ∈ range (k + 1), (n + 1).choose m * pc P m =
+      ∑ m ∈ range (n + k + 2), (n + 1).choose m * pc P m := by
+    apply sum_subset (range_subset_range.2 (by omega))
     intro m _ hm
-    simp only [Finset.mem_range, not_lt] at hm
+    simp only [mem_range, not_lt] at hm
     rw [hz m (by omega), mul_zero]
   rw [e1, e2]
 
@@ -116,23 +117,23 @@ variable {k : ℕ} (P : (Fin (k + 1) → ℕ) → Prop) [DecidablePred P]
 
 /-- Splitting a count of functions on Fin (k + 1) by the value at 0. -/
 theorem card_by_head {j : ℕ} (Q : (Fin (k + 1) → Fin j) → Prop) [DecidablePred Q] :
-    (Finset.univ.filter Q).card =
-      ∑ v : Fin j, (Finset.univ.filter (fun h : Fin k → Fin j => Q (Fin.cons v h))).card := by
-  rw [Finset.card_eq_sum_card_fiberwise (f := fun g : Fin (k + 1) → Fin j => g 0) (t := Finset.univ)
+    (univ.filter Q).card =
+      ∑ v : Fin j, (univ.filter (fun h : Fin k → Fin j => Q (Fin.cons v h))).card := by
+  rw [card_eq_sum_card_fiberwise (f := fun g : Fin (k + 1) → Fin j => g 0) (t := univ)
     (by intro x _; simp)]
-  refine Finset.sum_congr rfl (fun v _ => ?_)
+  refine sum_congr rfl (fun v _ => ?_)
   symm
-  apply Finset.card_bij (fun h _ => (Fin.cons v h : Fin (k + 1) → Fin j))
+  apply card_bij (fun h _ => (Fin.cons v h : Fin (k + 1) → Fin j))
   · intro h hh
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hh ⊢
+    simp only [mem_filter, mem_univ, true_and] at hh ⊢
     exact ⟨hh, by simp⟩
   · intro h₁ _ h₂ _ e
     simpa using congrArg Fin.tail e
   · intro g hg
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hg
+    simp only [mem_filter, mem_univ, true_and] at hg
     obtain ⟨hq, h0⟩ := hg
     refine ⟨Fin.tail g, ?_, ?_⟩
-    · simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+    · simp only [mem_filter, mem_univ, true_and]
       rw [← h0, Fin.cons_self_tail]
       exact hq
     · show Fin.cons v (Fin.tail g) = g
@@ -200,15 +201,15 @@ section SCount
 /-- The number of h : Fin k → Fin j passing the test Q whose values, together with `used`, cover
 Fin j. A branch is cut as soon as too few positions are left to cover the missing values. -/
 def scnt : (k j : ℕ) → Finset (Fin j) → ((Fin k → Fin j) → Bool) → ℕ
-  | 0, _, used, Q => if used = Finset.univ ∧ Q Fin.elim0 = true then 1 else 0
+  | 0, _, used, Q => if used = univ ∧ Q Fin.elim0 = true then 1 else 0
   | k + 1, j, used, Q =>
-      if k + 1 < (Finset.univ \ used).card then 0
+      if k + 1 < (univ \ used).card then 0
       else ∑ v : Fin j, scnt k j (insert v used) (fun h => Q (Fin.cons v h))
 
 lemma image_cons {k j : ℕ} (v : Fin j) (h : Fin k → Fin j) :
-    Finset.univ.image (Fin.cons v h : Fin (k + 1) → Fin j) = insert v (Finset.univ.image h) := by
+    univ.image (Fin.cons v h : Fin (k + 1) → Fin j) = insert v (univ.image h) := by
   ext y
-  simp only [Finset.mem_image, Finset.mem_univ, true_and, Finset.mem_insert, Fin.exists_fin_succ,
+  simp only [mem_image, mem_univ, true_and, mem_insert, Fin.exists_fin_succ,
     Fin.cons_zero, Fin.cons_succ]
   constructor
   · rintro (h1 | ⟨i, hi⟩)
@@ -219,43 +220,43 @@ lemma image_cons {k j : ℕ} (v : Fin j) (h : Fin k → Fin j) :
     · exact Or.inr ⟨i, hi⟩
 
 theorem scnt_eq : ∀ (k j : ℕ) (used : Finset (Fin j)) (Q : (Fin k → Fin j) → Bool),
-    scnt k j used Q = (Finset.univ.filter
-      (fun h : Fin k → Fin j => used ∪ Finset.univ.image h = Finset.univ ∧ Q h = true)).card
+    scnt k j used Q = (univ.filter
+      (fun h : Fin k → Fin j => used ∪ univ.image h = univ ∧ Q h = true)).card
   | 0, j, used, Q => by
     rw [scnt]
-    have hu : (Finset.univ : Finset (Fin 0 → Fin j)) = {Fin.elim0} := by
+    have hu : (univ : Finset (Fin 0 → Fin j)) = {Fin.elim0} := by
       ext g
-      simp only [Finset.mem_univ, Finset.mem_singleton, true_iff]
+      simp only [mem_univ, mem_singleton, true_iff]
       funext i
       exact i.elim0
-    have him : Finset.univ.image (Fin.elim0 : Fin 0 → Fin j) = ∅ := by simp
-    rw [hu, Finset.filter_singleton, him, Finset.union_empty]
+    have him : univ.image (Fin.elim0 : Fin 0 → Fin j) = ∅ := by simp
+    rw [hu, filter_singleton, him, union_empty]
     split_ifs <;> simp_all
   | k + 1, j, used, Q => by
     rw [scnt]
     split_ifs with hlt
     · symm
-      rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
+      rw [card_eq_zero, filter_eq_empty_iff]
       rintro g - ⟨hcov, -⟩
-      have h1 : Finset.univ \ used ⊆ Finset.univ.image g := by
+      have h1 : univ \ used ⊆ univ.image g := by
         intro y hy
-        have hy' : y ∈ used ∪ Finset.univ.image g := by rw [hcov]; exact Finset.mem_univ y
-        rcases Finset.mem_union.1 hy' with h | h
-        · exact absurd h (Finset.mem_sdiff.1 hy).2
+        have hy' : y ∈ used ∪ univ.image g := by rw [hcov]; exact mem_univ y
+        rcases mem_union.1 hy' with h | h
+        · exact absurd h (mem_sdiff.1 hy).2
         · exact h
-      have h2 := Finset.card_le_card h1
-      have h3 : (Finset.univ.image g).card ≤ k + 1 := by
-        calc (Finset.univ.image g).card ≤ (Finset.univ : Finset (Fin (k + 1))).card :=
-              Finset.card_image_le
+      have h2 := card_le_card h1
+      have h3 : (univ.image g).card ≤ k + 1 := by
+        calc (univ.image g).card ≤ (univ : Finset (Fin (k + 1))).card :=
+              card_image_le
           _ = k + 1 := by simp
       omega
     · rw [card_by_head]
-      refine Finset.sum_congr rfl (fun v _ => ?_)
+      refine sum_congr rfl (fun v _ => ?_)
       rw [scnt_eq k j (insert v used) _]
       congr 1
       ext h
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and, image_cons, Finset.union_insert,
-        Finset.insert_union]
+      simp only [mem_filter, mem_univ, true_and, image_cons, union_insert,
+        insert_union]
 
 theorem pc_eq_scnt {k : ℕ} (P : (Fin k → ℕ) → Prop) [DecidablePred P] (j : ℕ)
     (T : (Fin k → Fin j) → Bool) (hT : ∀ g, T g = true ↔ P (fun i => (g i : ℕ))) :
@@ -264,16 +265,16 @@ theorem pc_eq_scnt {k : ℕ} (P : (Fin k → ℕ) → Prop) [DecidablePred P] (j
   unfold pc
   congr 1
   ext g
-  simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.empty_union, hT]
+  simp only [mem_filter, mem_univ, true_and, empty_union, hT]
   constructor
   · rintro ⟨hs, hp⟩
     refine ⟨?_, hp⟩
     ext y
-    simp only [Finset.mem_image, Finset.mem_univ, true_and, iff_true]
+    simp only [mem_image, mem_univ, true_and, iff_true]
     exact hs y
   · rintro ⟨hs, hp⟩
     refine ⟨fun y => ?_, hp⟩
-    have hy : y ∈ Finset.univ.image g := by rw [hs]; exact Finset.mem_univ y
+    have hy : y ∈ univ.image g := by rw [hs]; exact mem_univ y
     simpa using hy
 
 end SCount
@@ -299,7 +300,7 @@ lemma pc_tst (j : ℕ) : pc good j = scnt 6 j ∅ (tst j) :=
 /-- The patterns onto Fin j with first value v. -/
 def sc (j : ℕ) (v : Fin j) : ℕ := scnt 5 j (insert v ∅) (fun h => tst j (Fin.cons v h))
 
-lemma scnt_split (j : ℕ) (hj : ¬ 5 + 1 < (Finset.univ \ (∅ : Finset (Fin j))).card) :
+lemma scnt_split (j : ℕ) (hj : ¬ 5 + 1 < (univ \ (∅ : Finset (Fin j))).card) :
     scnt 6 j ∅ (tst j) = ∑ v : Fin j, sc j v := by
   rw [scnt, if_neg hj]
   rfl
@@ -398,7 +399,7 @@ lemma a_eq (n : ℕ) : (a n : ℚ) =
   unfold a
   rw [h]
   obtain ⟨p0, p1, p2, p3, p4, p5, p6⟩ := pcv
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, p0, p1, p2, p3, p4, p5, p6]
+  simp only [sum_range_succ, sum_range_zero, p0, p1, p2, p3, p4, p5, p6]
   push_cast
   simp only [ch2, ch3, ch4, ch5, ch6]
   simp

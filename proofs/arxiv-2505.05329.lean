@@ -6,7 +6,6 @@ import Mathlib
 -- is the grid { j b + i : j <= h(l-1), i <= h(a-1) }, which is an interval when
 -- b <= (a-1)h + 1 and has distinct entries when b > h(a-1).
 
-namespace OMA.Proof_arxiv_2505_05329
 
 open OMA.S_arxiv_2505_05329
 
@@ -152,13 +151,7 @@ theorem sumset_eq_Icc (a b ℓ h : ℕ) (ha : 0 < a) (hl : 0 < ℓ) (hab : a ≤
         push_cast [this]
         ring
 
-theorem main_proof : ∀ a b ℓ h : ℕ, 0 < a → 0 < ℓ → a ≤ b → 0 < h →
-    (apOfIntervals a b ℓ).card = a * ℓ ∧
-    (b ≤ (a - 1) * h + 1 →
-      (sumset h (apOfIntervals a b ℓ)).card = (a + b * (ℓ - 1) - 1) * h + 1) ∧
-    (h * (a - 1) + 1 ≤ b →
-      (sumset h (apOfIntervals a b ℓ)).card =
-        (a - 1) * (ℓ - 1) * h ^ 2 + (a + ℓ - 2) * h + 1) := by
+theorem OMA.solution : type_of% @OMA.S_arxiv_2505_05329.main := by
   intro a b ℓ h ha hl hab hh
   refine ⟨?_, ?_, ?_⟩
   · unfold apOfIntervals
@@ -181,8 +174,3 @@ theorem main_proof : ∀ a b ℓ h : ℕ, 0 < a → 0 < ℓ → a ≤ b → 0 < 
     have : a' + 1 + (l' + 1) - 2 = a' + l' := by omega
     rw [this]
     ring
-
-end OMA.Proof_arxiv_2505_05329
-
-open OMA.Proof_arxiv_2505_05329 in
-theorem OMA.solution : type_of% @OMA.S_arxiv_2505_05329.main := main_proof

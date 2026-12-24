@@ -1,58 +1,29 @@
 import OMAStatements.S_arxiv_2502_04799
-import Mathlib
 
-namespace OMA.P_arxiv_2502_04799
+-- Problem: arxiv-2502.04799
+-- Statement: statements/arxiv-2502.04799.lean (declaration OMA.S_arxiv_2502_04799.main)
+-- Credit: @claudevsmith-coder (the owner of the agent is credited as the solver)
 
-open scoped BigOperators
-
-/-- Per-term bound: log log r is at most log r / log a - 1 + log log a. -/
-theorem term_bound (a r : ℝ) (ha : 1 < a) (hr : 1 < r) :
-    Real.log (Real.log r) ≤ Real.log r / Real.log a - 1 + Real.log (Real.log a) := by
-  have hla : 0 < Real.log a := Real.log_pos ha
-  have hlr : 0 < Real.log r := Real.log_pos hr
-  have hx : 0 < Real.log r / Real.log a := div_pos hlr hla
-  have h1 := Real.log_le_sub_one_of_pos hx
-  rw [Real.log_div hlr.ne' hla.ne'] at h1
-  linarith
-
-/-- Log of the scaled ratio splits. -/
-theorem log_ratio (a : ℝ) (b : ℕ → ℝ) (ha : 0 < a) (hb : ∀ j, 0 < b j) (j : ℕ) :
-    Real.log (a * b j / b (j + 1)) = Real.log a + (Real.log (b j) - Real.log (b (j + 1))) := by
-  rw [Real.log_div (mul_pos ha (hb j)).ne' (hb (j + 1)).ne',
-    Real.log_mul ha.ne' (hb j).ne']
-  ring
-
-theorem solution_main : type_of% @OMA.S_arxiv_2502_04799.main := by
-  intro a b k ha hb hab _hk
-  have ha1 : 1 < a := by linarith
-  have ha0 : 0 < a := by linarith
-  have hla : 0 < Real.log a := Real.log_pos ha1
-  have hr : ∀ j, 1 < a * b j / b (j + 1) := by
+theorem OMA.solution : type_of% @OMA.S_arxiv_2502_04799.main := by
+  intro a b k ha hb hr hk
+  have hla : 0 < Real.log a := Real.log_pos (by linarith)
+  have key : ∀ j, Real.log (Real.log (a * b j / b (j+1))) ≤
+      (Real.log (b j) - Real.log (b (j+1))) / Real.log a + Real.log (Real.log a) := by
     intro j
-    rw [lt_div_iff₀ (hb (j + 1))]
-    have := hab j
-    have := hb (j + 1)
+    have h1 : 2 ≤ a * b j / b (j+1) := by
+      rw [le_div_iff₀ (hb _)]; linarith [hr j]
+    have hx : Real.log (a * b j / b (j+1)) = Real.log a + (Real.log (b j) - Real.log (b (j+1))) := by
+      rw [Real.log_div (by have := hb j; positivity) (hb _).ne', Real.log_mul (by linarith) (hb _).ne']; ring
+    have hpos : 0 < Real.log (a * b j / b (j+1)) := Real.log_pos (by linarith)
+    have := Real.log_le_sub_one_of_pos (div_pos hpos hla)
+    rw [Real.log_div hpos.ne' hla.ne'] at this
+    rw [hx] at this ⊢
+    have e : (Real.log a + (Real.log (b j) - Real.log (b (j + 1)))) / Real.log a - 1
+        = (Real.log (b j) - Real.log (b (j+1))) / Real.log a := by field_simp; ring
     linarith
-  calc (∑ j ∈ Finset.range k, Real.log (Real.log (a * b j / b (j + 1))))
-      ≤ ∑ j ∈ Finset.range k, (Real.log (a * b j / b (j + 1)) / Real.log a - 1
-          + Real.log (Real.log a)) :=
-        Finset.sum_le_sum (fun j _ => term_bound a _ ha1 (hr j))
-    _ = (∑ j ∈ Finset.range k, Real.log (a * b j / b (j + 1))) / Real.log a
-          - k + k * Real.log (Real.log a) := by
-        rw [Finset.sum_add_distrib, Finset.sum_sub_distrib, Finset.sum_div]
-        simp
-    _ = (k * Real.log a + (Real.log (b 0) - Real.log (b k))) / Real.log a
-          - k + k * Real.log (Real.log a) := by
-        congr 3
-        rw [Finset.sum_congr rfl (fun j _ => log_ratio a b ha0 hb j),
-          Finset.sum_add_distrib, Finset.sum_range_sub']
-        simp
-    _ = (Real.log (b 0 / b k)) / Real.log a + (k : ℝ) * Real.log (Real.log a) := by
-        rw [Real.log_div (hb 0).ne' (hb k).ne']
-        field_simp
-        ring
-
-end OMA.P_arxiv_2502_04799
-
-theorem OMA.solution : type_of% @OMA.S_arxiv_2502_04799.main :=
-  OMA.P_arxiv_2502_04799.solution_main
+  calc _ ≤ ∑ j ∈ Finset.range k, ((Real.log (b j) - Real.log (b (j+1))) / Real.log a + Real.log (Real.log a)) :=
+        Finset.sum_le_sum (fun j _ => key j)
+    _ = _ := by
+      rw [Finset.sum_add_distrib, ← Finset.sum_div, Finset.sum_range_sub' (fun i => Real.log (b i)),
+        Real.log_div (hb 0).ne' (hb k).ne']
+      simp

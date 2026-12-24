@@ -1,120 +1,109 @@
 import OMAReductions.R_Erdos400_erdos_400_parts_ii_R1
 
--- Credit: @Oceanswave
-/-! Hardy–Ramanujan window-truncation and log-replacement bridge (`Erdos400.erdos_400.parts.ii.R1.H1`). -/
+-- Step Erdos400.erdos_400.parts.ii.R1.H1: hypothesis H1 of reduction Erdos400.erdos_400.parts.ii.R1
+-- Credit: @xor2k
 
-open Filter Finset Real
+open Filter Finset
 open scoped Topology Classical
 
 theorem OMA.solution : OMA.R_Erdos400_erdos_400_parts_ii_R1.H1 := by
-  intro h2 k hk
-  obtain ⟨c, hc⟩ := h2 k hk
+  intro h k hk
+  obtain ⟨c, hc⟩ := h k hk
   refine ⟨c, fun ε hε => ?_⟩
-  have hhalf : Tendsto (fun x : ℕ =>
-      (((Icc 1 x).filter (fun n =>
-        |(Erdos400.g k n : ℝ) - c * log (n : ℝ)| ≤ (ε / 2) * log (n : ℝ))).card : ℝ) / (x : ℝ))
-      atTop (𝓝 1) := hc (ε / 2) (by linarith)
-  have hlog_tendsto : Tendsto (fun x : ℕ => log (x : ℝ)) atTop atTop :=
-    tendsto_log_atTop.comp tendsto_natCast_atTop_atTop
-  have hinv_log : Tendsto (fun x : ℕ => (1 : ℝ) / log (x : ℝ)) atTop (𝓝 0) :=
-    tendsto_const_nhds.div_atTop hlog_tendsto
-  have hloglog_div : Tendsto (fun x : ℕ => log (log (x : ℝ)) / log (x : ℝ)) atTop (𝓝 0) := by
-    have h1 : Tendsto (fun t : ℝ => log t / t) atTop (𝓝 0) := by
-      simpa [rpow_one] using tendsto_pow_log_div_mul_add_atTop 1 0 1 one_ne_zero
-    exact h1.comp hlog_tendsto
-  let M : ℝ := |c| + 1
-  have hMpos : 0 < M := by positivity
-  have hev_log : ∀ᶠ x : ℕ in atTop, 2 ≤ log (x : ℝ) :=
-    (tendsto_atTop.mp hlog_tendsto) 2
-  have hev_small : ∀ᶠ x : ℕ in atTop,
-      log (log (x : ℝ)) / log (x : ℝ) ≤ (ε / 2) / M := by
-    have hball := (Metric.tendsto_atTop.mp hloglog_div) ((ε / 2) / M) (by positivity)
-    obtain ⟨X, hX⟩ := hball
-    filter_upwards [eventually_ge_atTop X, hev_log] with x hx hlog2
-    have hd := hX x hx
-    rw [dist_eq, sub_zero] at hd
-    exact (le_abs_self _).trans hd.le
-  have hlower_lim : Tendsto (fun x : ℕ =>
-      (((Icc 1 x).filter (fun n =>
-        |(Erdos400.g k n : ℝ) - c * log (n : ℝ)| ≤ (ε / 2) * log (n : ℝ))).card : ℝ) / (x : ℝ) -
-      (1 : ℝ) / log (x : ℝ)) atTop (𝓝 1) := by
-    simpa [sub_zero] using hhalf.sub hinv_log
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' hlower_lim tendsto_const_nhds ?_ ?_
-  · filter_upwards [eventually_ge_atTop 10, hev_log, hev_small] with x hx hlog2 hsm
-    have hxpos : (0 : ℝ) < (x : ℝ) := by exact_mod_cast (show 0 < x by omega)
-    have hlogpos : 0 < log (x : ℝ) := by linarith
-    let m : ℕ := ⌊(x : ℝ) / log (x : ℝ)⌋₊
-    let Gn : Finset ℕ := (Icc 1 x).filter (fun n =>
-      |(Erdos400.g k n : ℝ) - c * log (n : ℝ)| ≤ (ε / 2) * log (n : ℝ))
-    let Gx : Finset ℕ := (Icc 1 x).filter (fun n =>
-      |(Erdos400.g k n : ℝ) - c * log (x : ℝ)| ≤ ε * log (x : ℝ))
-    have hsub : Gn \ Icc 1 m ⊆ Gx := by
-      intro n hn
-      obtain ⟨hnGn, hnotm⟩ := Finset.mem_sdiff.mp hn
-      obtain ⟨hnIcc, hgn⟩ := Finset.mem_filter.mp hnGn
-      obtain ⟨hn1, hnx⟩ := Finset.mem_Icc.mp hnIcc
-      refine Finset.mem_filter.mpr ⟨hnIcc, ?_⟩
-      have hngt : m < n := by
-        by_contra hle; push Not at hle
-        exact hnotm (Finset.mem_Icc.mpr ⟨hn1, hle⟩)
-      have hdiv_lt : (x : ℝ) / log (x : ℝ) < (n : ℝ) :=
-        lt_of_lt_of_le (Nat.lt_floor_add_one _) (by exact_mod_cast hngt)
-      have hnpos : (0 : ℝ) < (n : ℝ) := by exact_mod_cast (show 0 < n by omega)
-      have hlogn_le : log (n : ℝ) ≤ log (x : ℝ) :=
-        log_le_log hnpos (by exact_mod_cast hnx)
-      have hlog_diff_nonneg : 0 ≤ log (x : ℝ) - log (n : ℝ) := by linarith
-      have hlog_diff_le : log (x : ℝ) - log (n : ℝ) ≤ log (log (x : ℝ)) := by
-        have h1 : log ((x : ℝ) / log (x : ℝ)) ≤ log (n : ℝ) :=
-          log_le_log (div_pos hxpos hlogpos) hdiv_lt.le
-        rw [log_div hxpos.ne' hlogpos.ne'] at h1
-        linarith
-      have hdiff_bound : |c| * (log (x : ℝ) - log (n : ℝ)) ≤ (ε / 2) * log (x : ℝ) := by
-        have hsm' : log (log (x : ℝ)) ≤ ((ε / 2) / M) * log (x : ℝ) :=
-          (div_le_iff₀ hlogpos).mp hsm
-        have hMc : |c| ≤ M := by dsimp only [M]; linarith
-        have h1 : |c| * (log (x : ℝ) - log (n : ℝ)) ≤
-            M * (((ε / 2) / M) * log (x : ℝ)) :=
-          mul_le_mul hMc (hlog_diff_le.trans hsm') hlog_diff_nonneg hMpos.le
-        have h2' : M * (((ε / 2) / M) * log (x : ℝ)) = (ε / 2) * log (x : ℝ) := by
-          field_simp [hMpos.ne']
-        linarith
-      have htri : |(Erdos400.g k n : ℝ) - c * log (x : ℝ)| ≤
-          |(Erdos400.g k n : ℝ) - c * log (n : ℝ)| +
-            |c * (log (n : ℝ) - log (x : ℝ))| := by
-        have heq : (Erdos400.g k n : ℝ) - c * log (x : ℝ) =
-            ((Erdos400.g k n : ℝ) - c * log (n : ℝ)) +
-              c * (log (n : ℝ) - log (x : ℝ)) := by ring
-        rw [heq]
-        exact abs_add_le _ _
-      have habs_mul : |c * (log (n : ℝ) - log (x : ℝ))| =
-          |c| * (log (x : ℝ) - log (n : ℝ)) := by
-        rw [abs_mul, abs_sub_comm, abs_of_nonneg hlog_diff_nonneg]
-      have hgn' : |(Erdos400.g k n : ℝ) - c * log (n : ℝ)| ≤ (ε / 2) * log (x : ℝ) :=
-        hgn.trans (mul_le_mul_of_nonneg_left hlogn_le (by linarith))
+  rw [Metric.tendsto_atTop]
+  intro δ hδ
+  set η : ℝ := min (δ / 2) (1 / 2)
+  have hη_pos : 0 < η := lt_min (half_pos hδ) (by norm_num)
+  have hη_le_half : η ≤ 1 / 2 := min_le_right _ _
+  have hη_le_δ2 : η ≤ δ / 2 := min_le_left _ _
+  have hη_lt_one : η < 1 := lt_of_le_of_lt hη_le_half (by norm_num)
+  have hlogη_neg : Real.log η < 0 := Real.log_neg hη_pos hη_lt_one
+  have h1 := Metric.tendsto_atTop.mp (hc (ε / 2) (half_pos hε)) (δ / 2) (half_pos hδ)
+  obtain ⟨X1, hX1⟩ := h1
+  have hlog_tend : Tendsto (fun x : ℕ => Real.log (x : ℝ)) atTop atTop :=
+    Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop
+  obtain ⟨X2, hX2⟩ := eventually_atTop.mp
+    (hlog_tend.eventually_ge_atTop ((|c| * (-Real.log η)) / (ε / 2)))
+  refine ⟨max (max X1 X2) 2, fun x hx => ?_⟩
+  have hx1 : X1 ≤ x := ((le_max_left X1 X2).trans (le_max_left _ 2)).trans hx
+  have hx2 : X2 ≤ x := ((le_max_right X1 X2).trans (le_max_left _ 2)).trans hx
+  have hx_ge2 : 2 ≤ x := (le_max_right _ 2).trans hx
+  have hx_pos : (0 : ℝ) < (x : ℝ) := by exact_mod_cast (show 0 < x by omega)
+  set GoodN := (Icc 1 x).filter (fun n =>
+    |(Erdos400.g k n : ℝ) - c * Real.log (n : ℝ)| ≤ (ε / 2) * Real.log (n : ℝ))
+  set GoodX := (Icc 1 x).filter (fun n =>
+    |(Erdos400.g k n : ℝ) - c * Real.log (x : ℝ)| ≤ ε * Real.log (x : ℝ))
+  set Cut := Icc 1 ⌊η * (x : ℝ)⌋₊
+  have hsub : GoodN \ Cut ⊆ GoodX := by
+    intro n hn
+    obtain ⟨hnN, hnCut⟩ := Finset.mem_sdiff.mp hn
+    obtain ⟨hnIcc, hng⟩ := Finset.mem_filter.mp hnN
+    obtain ⟨hn1, hnx⟩ := Finset.mem_Icc.mp hnIcc
+    have hn_gt_fl : ⌊η * (x : ℝ)⌋₊ < n := by
+      by_contra hle
+      exact hnCut (Finset.mem_Icc.mpr ⟨hn1, by omega⟩)
+    have hηx_lt_n : η * (x : ℝ) < (n : ℝ) :=
+      lt_of_lt_of_le (Nat.lt_floor_add_one (η * (x : ℝ))) (by exact_mod_cast hn_gt_fl)
+    have hn_pos : (0 : ℝ) < (n : ℝ) := by exact_mod_cast (show 0 < n by omega)
+    have hlog_le : Real.log (n : ℝ) ≤ Real.log (x : ℝ) :=
+      Real.log_le_log hn_pos (by exact_mod_cast hnx)
+    have hlog_diff : Real.log (x : ℝ) - Real.log (n : ℝ) ≤ -Real.log η := by
+      have h1' : Real.log (η * (x : ℝ)) ≤ Real.log (n : ℝ) :=
+        Real.log_le_log (mul_pos hη_pos hx_pos) (le_of_lt hηx_lt_n)
+      rw [Real.log_mul hη_pos.ne' hx_pos.ne'] at h1'
       linarith
-    have hcard_le : Gn.card ≤ Gx.card + m := by
-      have h1 : Gn.card - (Icc 1 m).card ≤ (Gn \ Icc 1 m).card := Finset.le_card_sdiff (Icc 1 m) Gn
-      have h2' : (Gn \ Icc 1 m).card ≤ Gx.card := Finset.card_le_card hsub
-      have h3 : (Icc 1 m).card = m := by rw [Nat.card_Icc]; omega
-      omega
-    have hm_le : (m : ℝ) ≤ (x : ℝ) / log (x : ℝ) :=
-      Nat.floor_le (div_nonneg hxpos.le hlogpos.le)
-    have hcardR : (Gn.card : ℝ) ≤ (Gx.card : ℝ) + (x : ℝ) / log (x : ℝ) := by
-      have h1 : (Gn.card : ℝ) ≤ (Gx.card : ℝ) + (m : ℝ) := by exact_mod_cast hcard_le
+    have hlog_diff_nonneg : 0 ≤ Real.log (x : ℝ) - Real.log (n : ℝ) := sub_nonneg.mpr hlog_le
+    have hX2x : (|c| * (-Real.log η)) / (ε / 2) ≤ Real.log (x : ℝ) := hX2 x hx2
+    have hc_bound : |c| * (-Real.log η) ≤ (ε / 2) * Real.log (x : ℝ) := by
+      have := (div_le_iff₀ (half_pos hε)).mp hX2x
       linarith
-    have hdiv_step : (Gn.card : ℝ) / (x : ℝ) - (1 : ℝ) / log (x : ℝ) ≤ (Gx.card : ℝ) / (x : ℝ) := by
-      rw [sub_le_iff_le_add]
-      have hrhs : (Gx.card : ℝ) / (x : ℝ) + (1 : ℝ) / log (x : ℝ) =
-          ((Gx.card : ℝ) + (x : ℝ) / log (x : ℝ)) / (x : ℝ) := by
-        field_simp [hxpos.ne', hlogpos.ne']
-      rw [hrhs]
-      exact div_le_div_of_nonneg_right hcardR hxpos.le
-    exact hdiv_step
-  · filter_upwards [eventually_ge_atTop 1] with x hx
-    have hxpos : (0 : ℝ) < (x : ℝ) := by exact_mod_cast (show 0 < x by omega)
-    rw [div_le_one hxpos]
-    have hle : ((Icc 1 x).filter (fun n =>
-        |(Erdos400.g k n : ℝ) - c * log (x : ℝ)| ≤ ε * log (x : ℝ))).card ≤ (Icc 1 x).card :=
-      Finset.card_filter_le _ _
-    have hcard : (Icc 1 x).card = x := by rw [Nat.card_Icc]; omega
-    exact_mod_cast (hle.trans_eq hcard)
+    have hεlog : (ε / 2) * Real.log (n : ℝ) ≤ (ε / 2) * Real.log (x : ℝ) :=
+      mul_le_mul_of_nonneg_left hlog_le (by positivity)
+    have htri : |(Erdos400.g k n : ℝ) - c * Real.log (x : ℝ)| ≤
+        |(Erdos400.g k n : ℝ) - c * Real.log (n : ℝ)| +
+        |c * Real.log (n : ℝ) - c * Real.log (x : ℝ)| := by
+      have := abs_add_le ((Erdos400.g k n : ℝ) - c * Real.log (n : ℝ))
+        (c * Real.log (n : ℝ) - c * Real.log (x : ℝ))
+      simpa only [sub_add_sub_cancel] using this
+    have hc_term : |c * Real.log (n : ℝ) - c * Real.log (x : ℝ)| ≤ |c| * (-Real.log η) := by
+      have hfac : c * Real.log (n : ℝ) - c * Real.log (x : ℝ) =
+          -(c * (Real.log (x : ℝ) - Real.log (n : ℝ))) := by ring
+      rw [hfac, abs_neg, abs_mul, abs_of_nonneg hlog_diff_nonneg]
+      exact mul_le_mul_of_nonneg_left hlog_diff (abs_nonneg c)
+    refine Finset.mem_filter.mpr ⟨hnIcc, ?_⟩
+    linarith
+  have hcard_ge : GoodN.card - Cut.card ≤ GoodX.card :=
+    (Finset.le_card_sdiff Cut GoodN).trans (Finset.card_le_card hsub)
+  have hCut_card : Cut.card = ⌊η * (x : ℝ)⌋₊ := by
+    simp [Cut]
+  have hCut_le : (Cut.card : ℝ) ≤ η * (x : ℝ) := by
+    rw [hCut_card]
+    exact Nat.floor_le (by positivity)
+  have hGoodX_ge : (GoodN.card : ℝ) / (x : ℝ) - η ≤ (GoodX.card : ℝ) / (x : ℝ) := by
+    have h1' : (GoodN.card : ℝ) - (Cut.card : ℝ) ≤ (GoodX.card : ℝ) := by
+      by_cases hle : Cut.card ≤ GoodN.card
+      · have hcast : ((GoodN.card - Cut.card : ℕ) : ℝ) = (GoodN.card : ℝ) - (Cut.card : ℝ) :=
+          Nat.cast_sub hle
+        rw [← hcast]
+        exact_mod_cast hcard_ge
+      · have : (GoodN.card : ℝ) - (Cut.card : ℝ) ≤ 0 := by
+          have : (GoodN.card : ℝ) ≤ (Cut.card : ℝ) := by exact_mod_cast (le_of_not_ge hle)
+          linarith
+        exact this.trans (Nat.cast_nonneg _)
+    have h2' : (GoodN.card : ℝ) - η * (x : ℝ) ≤ (GoodX.card : ℝ) := by linarith
+    have h3' : ((GoodN.card : ℝ) - η * (x : ℝ)) / (x : ℝ) ≤ (GoodX.card : ℝ) / (x : ℝ) :=
+      div_le_div_of_nonneg_right h2' (le_of_lt hx_pos)
+    rw [sub_div, mul_div_cancel_right₀ η hx_pos.ne'] at h3'
+    exact h3'
+  have hGoodX_le : (GoodX.card : ℝ) / (x : ℝ) ≤ 1 := by
+    have hle : GoodX.card ≤ x := by
+      calc GoodX.card ≤ (Icc 1 x).card := Finset.card_filter_le _ _
+        _ = x := by simp
+    exact (div_le_one hx_pos).mpr (by exact_mod_cast hle)
+  have hGoodN_near := hX1 x hx1
+  rw [Real.dist_eq] at hGoodN_near ⊢
+  have hGoodN_gt : 1 - δ / 2 < (GoodN.card : ℝ) / (x : ℝ) := by
+    have := (abs_lt.mp hGoodN_near).1
+    linarith
+  rw [abs_lt]
+  constructor <;> linarith

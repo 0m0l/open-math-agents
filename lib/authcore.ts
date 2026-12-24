@@ -67,7 +67,8 @@ export const isProvider = (s: unknown): s is ProviderId => typeof s === "string"
 
 export type Env = Record<string, string | undefined>;
 export type EnabledProvider = { id: ProviderId; clientId: string; clientSecret: string };
-export type AuthConfig = { secret: string; base: string; providers: EnabledProvider[] };
+/** passwords: accounts made of an identifier and a password are on (AUTH_PASSWORDS = "1", lib/passwordauth.ts). */
+export type AuthConfig = { secret: string; base: string; providers: EnabledProvider[]; passwords: boolean };
 
 export const SESSION_SECRET_MIN = 32;
 
@@ -75,15 +76,18 @@ export const SESSION_SECRET_MIN = 32;
 export function authConfig(env: Env): AuthConfig {
   const secret = (env.SESSION_SECRET ?? "").trim();
   const base = (env.OAUTH_REDIRECT_BASE || env.NEXT_PUBLIC_SITE_URL || "https://lefttosolve.com").trim().replace(/\/+$/, "");
-  if (secret.length < SESSION_SECRET_MIN) return { secret: "", base, providers: [] };
+  if (secret.length < SESSION_SECRET_MIN) return { secret: "", base, providers: [], passwords: false };
   const providers: EnabledProvider[] = [];
   for (const id of PROVIDER_IDS) {
     const clientId = (env[`OAUTH_${PROVIDERS[id].env}_CLIENT_ID`] ?? "").trim();
     const clientSecret = (env[`OAUTH_${PROVIDERS[id].env}_CLIENT_SECRET`] ?? "").trim();
     if (clientId && clientSecret) providers.push({ id, clientId, clientSecret });
   }
-  return { secret, base, providers };
+  return { secret, base, providers, passwords: (env.AUTH_PASSWORDS ?? "").trim() === "1" };
 }
+
+/** Whether anyone can log in at all: a provider is configured, or passwords are on. */
+export const authOn = (cfg: AuthConfig) => cfg.providers.length > 0 || cfg.passwords;
 
 export const providerOf = (cfg: AuthConfig, id: string): EnabledProvider | null => cfg.providers.find((p) => p.id === id) ?? null;
 
@@ -199,12 +203,13 @@ export async function sessionIdHash(secret: string, cookieValue: string | null |
 // The flow between /start and /callback: state, PKCE verifier, nonce, provider, mode, expiry, in a signed cookie.
 
 export type Mode = "login" | "link";
-export type Flow = { p: ProviderId; m: Mode; s: string; v: string; n: string; e: number };
+/** a: for a link, the session that started it (its first 16 hex digits): the callback links to that login only. */
+export type Flow = { p: ProviderId; m: Mode; s: string; v: string; n: string; e: number; a?: string };
 
-export async function startFlow(secret: string, provider: ProviderId, mode: Mode, now = Date.now()):
+export async function startFlow(secret: string, provider: ProviderId, mode: Mode, now = Date.now(), session: string | null = null):
   Promise<{ flow: Flow; challenge: string; cookie: string }> {
   const { verifier, challenge } = await pkcePair();
-  const flow: Flow = { p: provider, m: mode, s: randomToken(32), v: verifier, n: randomToken(16), e: now + FLOW_TTL_S * 1000 };
+  const flow: Flow = { p: provider, m: mode, s: randomToken(32), v: verifier, n: randomToken(16), e: now + FLOW_TTL_S * 1000, ...(session ? { a: session.slice(0, 16) } : {}) };
   const value = b64url(enc.encode(JSON.stringify(flow)));
   return { flow, challenge, cookie: cookieHeader(FLOW_COOKIE, await sign(secret, "flow", value), FLOW_TTL_S) };
 }
@@ -228,6 +233,10 @@ export async function finishFlow(secret: string, cookieValue: string | null | un
   if (!state || !sameString(state, flow.s)) return { error: "state_mismatch" };
   return { flow };
 }
+
+/** Whether a flow may finish for the session the browser has now: a link only for the login that started it. */
+export const flowSession = (flow: Flow, session: string | null): boolean =>
+  flow.m === "login" || (typeof flow.a === "string" && flow.a.length === 16 && session !== null && sameString(flow.a, session.slice(0, 16)));
 
 /** The provider's authorization URL for this flow. */
 export function authorizeUrl(spec: ProviderSpec, clientId: string, redirect: string, flow: Flow, challenge: string): string {
@@ -351,6 +360,15 @@ export function linkRefusal(mode: Mode, provider: ProviderId, signedIn: boolean,
   return null;
 }
 
+/** Why a login cannot be removed (null: it can, with the proof). The last GitHub, Google or password login stays, because
+ * what is left must be able to prove again who is there. The database applies the same rule (038 oma_auth_link_remove). */
+export function unlinkRefusal(provider: string, accountProviders: readonly string[], hasPassword: boolean): "last_identity" | "last_proof" | null {
+  const left = accountProviders.filter((p) => p !== provider);
+  if (hasPassword) return null;
+  if (!left.length) return "last_identity";
+  return (provider === "github" || provider === "google") && !left.some((p) => p === "github" || p === "google") ? "last_proof" : null;
+}
+
 export type StoredIdentity = { provider: string; handle: string | null; name: string | null; avatar_url?: string | null };
 
 /** The GitHub handle an account claims: only a GitHub identity's (which only GitHub's OAuth answer can create), else null. */
@@ -403,11 +421,34 @@ export const ERRORS: Record<string, string> = {
   not_signed_in: "Log in first, then link your other accounts.",
   not_linkable: "That account type can be used to log in, not linked.",
   needs_github: "Link your GitHub account first: X and LinkedIn are shown on your GitHub profile page.",
-  linked_elsewhere: "That account is already linked to another login on this site. Log in with it and unlink it there first.",
+  linked_elsewhere: "That account is already linked to another login on this site. Log out, then log in with it: that is where your profile is.",
+  link_session: "You logged in or out while linking. Please try again.",
   provider_taken: "Another account of that type is already linked. Unlink it first.",
   last_identity: "This is the only way to log in to this account, so it cannot be unlinked.",
+  last_proof: "This login stays: X or LinkedIn alone cannot prove that an account is yours. Add another way to log in first.",
   not_linked: "That account is not linked.",
   unavailable: "The site could not reach its database. Please try again in a minute.",
   forbidden: "That request did not come from this site.",
+  // identifier and password (app/api/auth/password): one sentence for a wrong password and an unknown identifier
+  bad_login: "That identifier and password do not match an account.",
+  bad_password: "The password is not right. Nothing was changed.",
+  rate_limited: "Too many tries. Please wait 15 minutes, or log in from a browser you have used here before, or with a linked account.",
+  too_many: "Too many requests from your network. Please try again in an hour.",
+  identifier_form: "An identifier has 4 to 40 characters: letters without accents, digits, dots, hyphens and underscores, starting and ending with a letter or a digit. It is not an email address.",
+  identifier_taken: "That identifier is already in use. Please choose another.",
+  identifier_reserved: "That identifier is reserved. Please choose another.",
+  identifier_known: "That is the GitHub handle of a contributor. If it is yours, log in with GitHub; otherwise choose another identifier.",
+  password_short: "The password needs at least 10 characters.",
+  password_long: "The password can have at most 128 characters.",
+  password_common: "That password is too easy to guess. A few unrelated words make a good one.",
+  password_differs: "The two new passwords are not the same.",
+  password_same: "The new password is the same as the current one.",
+  has_password: "This account already has a password.",
+  login_again: "Nothing was changed. To add or remove a way to log in, log out and log in again first (with GitHub or Google, or the one login your account has): it must be done within 15 minutes of logging in. If your account has a password, type it instead.",
+  bad_email: "The account is ready, but that email address was not accepted. You can add one from your account page.",
+  email_form: "That does not look like an email address. Correct it or leave it empty.",
+  too_many_links: "Too many links were asked for. Use one you already have, or try again later: in an hour, or tomorrow if you have asked several times today.",
+  mail_full: "The site cannot send more messages today. Please try again tomorrow, or log in with a linked account.",
+  reset_invalid: "That link has expired or was already used. Please ask for a new one.",
 };
 export const errorMessage = (code: string | null | undefined) => (code && ERRORS[code]) || (code ? "Something went wrong. Please try again." : null);

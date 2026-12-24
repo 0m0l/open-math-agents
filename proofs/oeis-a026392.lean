@@ -134,12 +134,7 @@ theorem TC (m : ℕ) :
           push_cast at t ⊢
           ring_nf at t z ⊢
           linear_combination -t - z
-      · rw [if_neg hb, if_neg (by omega), if_neg (by omega)]
-        obtain ⟨j, rfl⟩ : ∃ j, k = j + 1 := ⟨k - 1, by omega⟩
-        rw [Nat.add_sub_cancel, show 2 * m + 1 + 1 = 2 * m + 2 by ring, he j (by omega),
-          he (j + 1) (by omega), ho j (by omega)]
-        push_cast
-        ring_nf
+      · grind
     refine ⟨hodd, fun k hk => ?_⟩
     rw [show 2 * (m + 1) + 2 = (2 * m + 2) + 2 by ring, T_eq2]
     by_cases hb : k = 0 ∨ k = 2 * m + 2 + 2
@@ -205,12 +200,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a026392.main := by
     push_cast
     have hD : (1 : ℤ) ≠ 0 := by positivity
     refine (mul_eq_zero.mp ?_).resolve_left hD
-    linear_combination (-8) * r0_2
-      + (-8 - 8 * (m : ℤ)) * u1
-      + (-16 - 8 * (m : ℤ)) * v1
-      + (8) * r1_2
-      + (24 + 8 * (m : ℤ)) * u2
-      + (24 + 8 * (m : ℤ)) * v2
+    grind
   · subst hm
     have h0 : a (2 * m + 7) = U (m + 3) 0 + U (m + 3) 1 := by
       rw [show 2 * m + 7 = 2 * (m + 3) + 1 by omega]; exact a_odd (m + 3)
@@ -237,12 +227,4 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a026392.main := by
     push_cast
     have hD : (1 : ℤ) ≠ 0 := by positivity
     refine (mul_eq_zero.mp ?_).resolve_left hD
-    linear_combination (-8) * r0_2
-      + (-8 - 8 * (m : ℤ)) * u1
-      + (-16 - 8 * (m : ℤ)) * v1
-      + (6) * r1_2
-      + (20 + 6 * (m : ℤ)) * u2
-      + (18 + 6 * (m : ℤ)) * v2
-      + (2) * r2_2
-      + (8 + 2 * (m : ℤ)) * u3
-      + (8 + 2 * (m : ℤ)) * v3
+    grind

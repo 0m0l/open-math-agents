@@ -1,29 +1,30 @@
 import OMAStatements.S_mo_44549
-import Mathlib
+import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Algebra.Order.Chebyshev
+import Mathlib.RingTheory.Polynomial.Vieta
+import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.NormNum
+import Mathlib.Tactic.Positivity
+import Mathlib.Tactic.Ring
+
+-- Uses the upstream Laguerre–Samuelson reduction and applies the library
+-- Cauchy–Schwarz inequality to a finite enumeration of the remaining roots.
+-- https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-44549.lean
+
 open Nat Real Multiset
 
 open Polynomial
 
 private theorem cs_aux (t : Multiset ℝ) :
     (t.sum) ^ 2 ≤ (card t : ℝ) * (t.map (fun z => z ^ 2)).sum := by
-  induction t using Multiset.induction_on with
-  | empty => simp
-  | cons z u ih =>
-    simp only [sum_cons, card_cons, map_cons, cast_add, cast_one]
-    have hV : 0 ≤ (u.map (fun z => z ^ 2)).sum :=
-      sum_nonneg (fun x hx => by
-        obtain ⟨y, -, rfl⟩ := mem_map.1 hx; positivity)
-    have hk : (0:ℝ) ≤ card u := by positivity
-    set U := u.sum
-    set V := (u.map (fun z => z ^ 2)).sum
-    set k : ℝ := (card u : ℝ)
-    rcases hk.lt_or_eq with hk0 | hk0
-    · have h1 : 0 ≤ k * (k * z ^ 2 - 2 * z * U + V) := by nlinarith [sq_nonneg (k * z - U)]
-      have h2 : 0 ≤ k * z ^ 2 - 2 * z * U + V := nonneg_of_mul_nonneg_right (by linarith) hk0
-      nlinarith
-    · rw [← hk0] at ih ⊢
-      have hU : U = 0 := by nlinarith [sq_nonneg U]
-      rw [hU]; nlinarith
+  obtain ⟨l, rfl⟩ := Quotient.exists_rep t
+  change l.sum ^ 2 ≤ (l.length : ℝ) * (l.map fun x => x ^ 2).sum
+  have h := sq_sum_le_card_mul_sum_sq (s := Finset.univ) (f := l.get)
+  rw [Finset.card_fin, ← List.sum_ofFn, ← List.sum_ofFn] at h
+  change _ ≤ _ * (List.ofFn ((fun x : ℝ => x ^ 2) ∘ l.get)).sum at h
+  rwa [← List.map_ofFn, List.ofFn_get] at h
 
 private theorem esymm_two (s : Multiset ℝ) :
     s.sum ^ 2 = (s.map (fun z => z ^ 2)).sum + 2 * s.esymm 2 := by
@@ -49,12 +50,8 @@ private theorem samuelson (s : Multiset ℝ) (y : ℝ) (hy : y ∈ s) :
   have hm : (0:ℝ) ≤ m := by positivity
   nlinarith [mul_nonneg (by linarith : (0:ℝ) ≤ m + 1) (by linarith : (0:ℝ) ≤ m * Q - T ^ 2)]
 
-private theorem mainX (n : ℕ) (hn : 2 ≤ n) (p : ℝ[X]) (hmon : p.Monic) (hdeg : p.natDegree = n)
-    (hcard : p.roots.card = n) (x : ℝ) (hx : x ∈ p.roots) :
-        -p.coeff (n - 1) / n - (n - 1) / n *
-            Real.sqrt (p.coeff (n - 1) ^ 2 - 2 * n / (n - 1) * p.coeff (n - 2)) ≤ x ∧
-        x ≤ -p.coeff (n - 1) / n + (n - 1) / n *
-            Real.sqrt (p.coeff (n - 1) ^ 2 - 2 * n / (n - 1) * p.coeff (n - 2)) := by
+theorem OMA.solution : type_of% @OMA.S_mo_44549.main := by
+  intro n hn p hmon hdeg hcard x hx
   have hp : (p.roots.map fun a => X - C a).prod = p :=
     prod_multiset_X_sub_C_of_monic_of_roots_card_eq hmon (by rw [hcard, hdeg])
   set s := p.roots with hs
@@ -97,7 +94,3 @@ private theorem mainX (n : ℕ) (hn : 2 ≤ n) (p : ℝ[X]) (hmon : p.Monic) (hd
     nlinarith [hsq]
   · rw [← add_div, le_div_iff₀ hn0]
     nlinarith [hsq]
-
-theorem OMA.solution : type_of% @OMA.S_mo_44549.main := by
-  intro n hn p hmon hdeg hcard x hx
-  exact mainX n hn p hmon hdeg hcard x hx

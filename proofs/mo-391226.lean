@@ -1,134 +1,121 @@
 import OMAStatements.S_mo_391226
-import Mathlib.Topology.MetricSpace.Lipschitz
-import Mathlib.Topology.ContinuousMap.Compact
 
-open Filter MeasureTheory OMA.S_mo_391226
-open scoped BigOperators ENNReal NNReal Topology
+open OMA.S_mo_391226
+open Filter MeasureTheory
+open scoped BigOperators Topology InnerProductSpace
 
-namespace OMA.S_mo_391226
+namespace OMA.P_mo_391226
 
-private theorem clip_bounds {R : ℝ} (hR : 0 ≤ R) (x : ℝ) :
-    |clip R x| ≤ R := by
-  exact abs_le.mpr ⟨le_max_left _ _, max_le (neg_le_self hR) (min_le_right _ _)⟩
-
-private theorem clip_eq {R x : ℝ} (h : |x| ≤ R) : clip R x = x := by
-  rw [clip, min_eq_left (abs_le.mp h).2, max_eq_right (abs_le.mp h).1]
-
-private theorem clippedPower_lipschitz (R : ℝ≥0) (p : ℕ) :
-    LipschitzWith ((p : ℝ≥0) * R ^ (p - 1)) (fun x : ℝ => (clip R x) ^ p) := by
-  have hclip : LipschitzWith 1 (clip (R : ℝ)) := by
-    change LipschitzWith 1 (fun x : ℝ => max (-(R : ℝ)) (min x (R : ℝ)))
-    exact (LipschitzWith.id.min_const (R : ℝ)).const_max (-(R : ℝ))
-  apply LipschitzWith.of_dist_le_mul
-  intro x y
-  rw [Real.dist_eq, Real.dist_eq, NNReal.coe_mul, NNReal.coe_natCast, NNReal.coe_pow]
+lemma clip_bound (R x y : ℝ) (hR : 0 ≤ R) (hy : |y| ≤ R) (p : ℕ) :
+    |clip R x ^ p - y ^ p| ≤ (p : ℝ) * R ^ (p - 1) * |x-y| := by
+  have hcx : |clip R x| ≤ R := by
+    rw [abs_le]
+    exact ⟨le_max_left _ _, max_le (by linarith) (min_le_right _ _)⟩
+  have hcy : clip R y = y := by
+    have hy' := abs_le.mp hy
+    unfold clip
+    rw [min_eq_left hy'.2, max_eq_right hy'.1]
+  have hd : |clip R x - y| ≤ |x-y| := by
+    calc
+      _ = |clip R x - clip R y| := by rw [hcy]
+      _ ≤ |min x R - min y R| := by
+        unfold clip
+        simpa using abs_max_sub_max_le_max (-R) (min x R) (-R) (min y R)
+      _ ≤ |x-y| := by simpa using abs_min_sub_min_le_max x R y R
   calc
-    |clip R x ^ p - clip R y ^ p| ≤
-        |clip R x - clip R y| * p * max |clip R x| |clip R y| ^ (p - 1) :=
-      abs_pow_sub_pow_le (clip R x) (clip R y) p
-    _ ≤ |x - y| * p * (R : ℝ) ^ (p - 1) := by
-      have hd := hclip.dist_le_mul x y
-      simp only [Real.dist_eq, NNReal.coe_one, one_mul] at hd
+    _ ≤ |clip R x - y| * (p : ℝ) * max |clip R x| |y| ^ (p - 1) :=
+      abs_pow_sub_pow_le _ _ _
+    _ ≤ |x-y| * (p : ℝ) * R ^ (p - 1) := by
       gcongr
-      exact max_le (clip_bounds R.coe_nonneg x) (clip_bounds R.coe_nonneg y)
-    _ = (p * (R : ℝ) ^ (p - 1)) * |x - y| := by ring
+      exact max_le hcx hy
+    _ = _ := by ring
 
-private theorem coefficient_eq_inner {d : ℕ} (f y : C(Sphere d, ℝ)) :
+lemma coeff_inner {d : ℕ} (f y : C(Sphere d, ℝ)) :
     coefficient f y =
-      inner ℝ (ContinuousMap.toLp 2 (surface d) ℝ y) (ContinuousMap.toLp 2 (surface d) ℝ f) := by
-  simpa [coefficient] using (ContinuousMap.inner_toLp (surface d) y f).symm
+      ⟪ContinuousMap.toLp 2 (surface d) ℝ y, ContinuousMap.toLp 2 (surface d) ℝ f⟫_ℝ := by
+  rw [ContinuousMap.inner_toLp]
+  simp [coefficient]
 
-end OMA.S_mo_391226
+end OMA.P_mo_391226
 
+open OMA.P_mo_391226
+
+set_option maxHeartbeats 1000000 in
 theorem OMA.solution : type_of% @OMA.S_mo_391226.main := by
   classical
-  intro d ι Y basis hY f p hp k
+  intro d ι Y basis hb f p hp k
   let L : C(Sphere d, ℝ) →L[ℝ] SphereL2 d := ContinuousMap.toLp 2 (surface d) ℝ
   let a : ι → ℝ := fun i => coefficient f (Y i)
-  let partialSum (s : Finset ι) : C(Sphere d, ℝ) := ∑ i ∈ s, a i • Y i
-  have hLY (i : ι) : L (Y i) = basis i := (hY i).symm
-  have ha (i : ι) : basis.repr (L f) i = a i := by
-    rw [basis.repr_apply_apply, hY]
-    exact (coefficient_eq_inner f (Y i)).symm
-  have hs : Tendsto (fun s => L (partialSum s)) atTop (𝓝 (L f)) := by
+  let g : Finset ι → C(Sphere d, ℝ) := fun s => ∑ i ∈ s, a i • Y i
+  have ha (i : ι) : a i = ⟪basis i, L f⟫_ℝ := by
+    change coefficient f (Y i) = _
+    rw [hb i, coeff_inner]
+  have hg (s : Finset ι) : L (g s) = ∑ i ∈ s, a i • basis i := by
+    simp [g, L, hb]
+  have hga (s : Finset ι) (x : Sphere d) : g s x = ∑ i ∈ s, a i * Y i x := by
+    simp [g, ContinuousMap.coe_sum, Finset.sum_apply, ContinuousMap.smul_apply]
+  have hconv : Tendsto (fun s => L (g s)) atTop (𝓝 (L f)) := by
     have h := basis.hasSum_repr (L f)
-    change Tendsto (fun s : Finset ι => ∑ i ∈ s, basis.repr (L f) i • basis i)
-      atTop (𝓝 (L f)) at h
-    simpa only [partialSum, map_sum, map_smul, ha, hY] using h
-  have tail_eq (s : Finset ι) : ‖L (partialSum s) - L f‖ = tailNorm a s := by
-    let w := basis.repr (L (partialSum s) - L f)
-    have hw (i : ι) : w i = (if i ∈ s then a i else 0) - a i := by
-      change basis.repr (L (partialSum s) - L f) i = _
-      simp only [partialSum, map_sub, map_sum, map_smul, lp.coeFn_sub, Pi.sub_apply,
-        ha, hLY, basis.repr_self, lp.coeFn_sum, Finset.sum_apply, lp.coeFn_smul, Pi.smul_apply,
-        lp.single_apply, Pi.single_apply, smul_eq_mul, mul_ite, mul_one, mul_zero]
-      rw [Finset.sum_ite_eq]
-    have hw_sq : ‖w‖ ^ 2 = ∑' i, if i ∈ s then 0 else a i ^ 2 := by
-      calc
-        ‖w‖ ^ 2 = ∑' i, ‖w i‖ ^ 2 := by
-          simpa only [ENNReal.toReal_ofNat, Real.rpow_two] using
-            lp.norm_rpow_eq_tsum (by norm_num : 0 < (2 : ℝ≥0∞).toReal) w
-        _ = ∑' i, if i ∈ s then 0 else a i ^ 2 := by
-          congr 1
-          funext i
-          by_cases hi : i ∈ s <;> simp [hw, hi]
-    rw [tailNorm, ← hw_sq, Real.sqrt_sq (norm_nonneg _)]
-    exact (basis.repr.norm_map _).symm
-  have converges (R : ℕ) (hR : ‖f‖ ≤ R) :
-      Tendsto (approximation Y a p k R) atTop (𝓝 (coefficient (f ^ p) (Y k))) ∧
-      ∀ s : Finset ι, |approximation Y a p k R s - coefficient (f ^ p) (Y k)| ≤
+    simpa only [HasSum, SummationFilter.unconditional_filter, HilbertBasis.repr_apply_apply, hg, ← ha] using h
+  have htail (s : Finset ι) : tailNorm a s = ‖L (g s) - L f‖ := by
+    let v := L (g s) - L f
+    have hv (i : ι) : ⟪basis i, v⟫_ℝ = if i ∈ s then 0 else -(a i) := by
+      have ho := orthonormal_iff_ite.mp basis.orthonormal
+      dsimp [v]
+      rw [inner_sub_right, hg, ← ha]
+      simp [inner_sum, inner_smul_right, ho]
+      split_ifs <;> simp_all
+    have h := basis.tsum_inner_mul_inner v v
+    rw [real_inner_self_eq_norm_sq] at h
+    have hs : (∑' i, (if i ∈ s then 0 else a i ^ 2)) = ‖v‖ ^ 2 := by
+      rw [← h]
+      congr 1
+      funext i
+      rw [real_inner_comm (basis i) v, hv]
+      split_ifs <;> ring
+    unfold tailNorm
+    rw [hs, Real.sqrt_sq (norm_nonneg v)]
+  have herr (R : ℕ) (hR : ‖f‖ ≤ R) (s : Finset ι) :
+      |approximation Y a p k R s - coefficient (f ^ p) (Y k)| ≤
         (p : ℝ) * (R : ℝ) ^ (p - 1) * tailNorm a s := by
-    let Q : C(ℝ, ℝ) := ⟨fun x => (clip R x) ^ p,
-      (clippedPower_lipschitz (R : ℝ≥0) p).continuous⟩
-    have hQ : LipschitzWith ((p : ℝ≥0) * (R : ℝ≥0) ^ (p - 1)) Q :=
-      clippedPower_lipschitz (R : ℝ≥0) p
-    have hQ0 : Q 0 = 0 := by
-      change (clip (R : ℝ) 0) ^ p = 0
-      rw [clip_eq (by simp), zero_pow hp.ne']
-    have hcomp (g : C(Sphere d, ℝ)) : L (Q.comp g) = hQ.compLp hQ0 (L g) := by
-      apply Lp.ext
-      filter_upwards [(Q.comp g).coeFn_toLp (p := 2) (𝕜 := ℝ) (surface d),
-        g.coeFn_toLp (p := 2) (𝕜 := ℝ) (surface d),
-        hQ.coeFn_compLp hQ0 (L g)] with x hleft hx hright
-      exact hleft.trans (hright.trans (congrArg Q hx)).symm
-    have hpow : Q.comp f = f ^ p := by
-      ext x
-      change (clip R (f x)) ^ p = (f ^ p) x
-      rw [clip_eq ((Real.norm_eq_abs (f x)) ▸ (f.norm_coe_le_norm x).trans hR)]
-      simp
-    have hsQ : Tendsto (fun s => L (Q.comp (partialSum s))) atTop
-        (𝓝 (L (f ^ p))) := by
-      have ht := ((hQ.continuous_compLp hQ0).tendsto (L f)).comp hs
-      change Tendsto (fun s => hQ.compLp hQ0 (L (partialSum s))) atTop
-        (𝓝 (hQ.compLp hQ0 (L f))) at ht
-      simpa only [← hcomp, hpow] using ht
-    have hcoeff (s : Finset ι) :
-        coefficient (Q.comp (partialSum s)) (Y k) = approximation Y a p k R s := by
-      simp [coefficient, approximation, Q, partialSum, smul_eq_mul]
-      rfl
-    have hc : Continuous (fun v : SphereL2 d => inner ℝ (L (Y k)) v) :=
-      continuous_const.inner continuous_id
-    constructor
-    · rw [coefficient_eq_inner]
-      apply ((hc.tendsto (L (f ^ p))).comp hsQ).congr'
-      exact Eventually.of_forall fun s =>
-        (coefficient_eq_inner (Q.comp (partialSum s)) (Y k)).symm.trans (hcoeff s)
-    · intro s
-      have hk : ‖L (Y k)‖ = 1 := by
-        change ‖ContinuousMap.toLp 2 (surface d) ℝ (Y k)‖ = 1
-        rw [← hY]
-        exact basis.orthonormal.norm_eq_one k
-      rw [← hcoeff s, coefficient_eq_inner, coefficient_eq_inner, ← inner_sub_right]
-      calc
-        _ ≤ ‖L (Q.comp (partialSum s)) - L (f ^ p)‖ := by
-          simpa only [Real.norm_eq_abs, hk, one_mul] using
-            (norm_inner_le_norm (𝕜 := ℝ) (L (Y k)) (L (Q.comp (partialSum s)) - L (f ^ p)))
-        _ ≤ _ := by
-          rw [← hpow, hcomp, hcomp, ← tail_eq s]
-          simpa only [NNReal.coe_mul, NNReal.coe_natCast, NNReal.coe_pow] using
-            hQ.norm_compLp_sub_le hQ0 (L (partialSum s)) (L f)
-  refine ⟨converges, ?_⟩
-  obtain ⟨R₀, hR₀⟩ := exists_nat_gt ‖f‖
-  refine tendsto_const_nhds.congr' ?_
-  filter_upwards [eventually_ge_atTop R₀] with R hR
-  exact (converges R (hR₀.le.trans (Nat.cast_le.mpr hR))).1.limUnder_eq.symm
+    let u : C(Sphere d, ℝ) :=
+      ⟨fun x => clip R (g s x) ^ p,
+        ((continuous_const.max ((g s).continuous.min continuous_const))).pow p⟩
+    have hu : approximation Y a p k R s = coefficient u (Y k) := by
+      unfold approximation coefficient
+      congr 1
+      funext x
+      change _ = clip R (g s x) ^ p * Y k x
+      rw [hga]
+    rw [hu, coeff_inner, coeff_inner, ← inner_sub_right, ← map_sub, ← hb, htail]
+    have hn : ‖L (u - f ^ p)‖ ≤
+        (p : ℝ) * (R : ℝ) ^ (p - 1) * ‖L (g s) - L f‖ := by
+      rw [← map_sub]
+      apply Lp.norm_le_mul_norm_of_ae_le_mul
+      filter_upwards [(u - f ^ p).coeFn_toLp (p := 2) (surface d) (𝕜 := ℝ),
+        (g s - f).coeFn_toLp (p := 2) (surface d) (𝕜 := ℝ)] with x hx hy
+      change (L (u - f ^ p)) x = _ at hx
+      change (L (g s - f)) x = _ at hy
+      rw [hx, hy]
+      change |clip R (g s x) ^ p - f x ^ p| ≤ _ * |g s x - f x|
+      exact clip_bound _ _ _ (by positivity) ((f.norm_coe_le_norm x).trans hR) _
+    calc
+      _ ≤ ‖basis k‖ * ‖L (u - f ^ p)‖ := abs_real_inner_le_norm _ _
+      _ = ‖L (u - f ^ p)‖ := by rw [basis.orthonormal.norm_eq_one, one_mul]
+      _ ≤ _ := hn
+  have hlim (R : ℕ) (hR : ‖f‖ ≤ R) :
+      Tendsto (approximation Y a p k R) atTop (𝓝 (coefficient (f ^ p) (Y k))) := by
+    rw [tendsto_iff_dist_tendsto_zero]
+    have hzero : Tendsto (fun s => ‖L (g s) - L f‖) atTop (𝓝 0) := by
+      simpa only [dist_eq_norm] using (tendsto_iff_dist_tendsto_zero.mp hconv)
+    have hbnd : Tendsto (fun s => (p : ℝ) * (R : ℝ) ^ (p - 1) * ‖L (g s) - L f‖) atTop (𝓝 0) := by
+      simpa using tendsto_const_nhds.mul hzero
+    refine squeeze_zero (fun _ => dist_nonneg) (fun s => ?_) hbnd
+    simpa only [Real.dist_eq, htail] using herr R hR s
+  constructor
+  · intro R hR
+    exact ⟨hlim R hR, herr R hR⟩
+  · obtain ⟨N, hN⟩ := exists_nat_ge ‖f‖
+    apply (tendsto_const_nhds (x := coefficient (f ^ p) (Y k))).congr'
+    filter_upwards [eventually_ge_atTop N] with R hNR
+    exact (hlim R (hN.trans (by exact_mod_cast hNR))).limUnder_eq.symm

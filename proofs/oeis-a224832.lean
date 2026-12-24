@@ -15,7 +15,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a224832.main := fun hC => by
     simp (disch := norm_num) only [sigma_one_apply_prime_pow]
     norm_num [sigma_one_apply, Nat.Prime.sum_divisors, sum_range_succ]
   have e : (2 * M).divisors.filter Even = M.divisors.map ⟨(2 * ·), mul_right_injective₀ two_ne_zero⟩ := by
-    ext d; simp only [mem_filter, Nat.mem_divisors, mem_map, even_iff_two_dvd, Function.Embedding.coeFn_mk]
+    ext d; simp [even_iff_two_dvd]
     exact ⟨fun ⟨⟨h, _⟩, e, he⟩ => ⟨e, ⟨Nat.dvd_of_mul_dvd_mul_left two_pos (he ▸ h), by omega⟩, he.symm⟩,
       fun ⟨w, ⟨h, _⟩, he⟩ => ⟨⟨he ▸ mul_dvd_mul_left 2 h, by omega⟩, w, he.symm⟩⟩
   have h3 : recipEven (2 * M) = 3 := by

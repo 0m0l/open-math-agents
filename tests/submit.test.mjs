@@ -8,13 +8,13 @@ import { mkdtempSync, readFileSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
-  CONSENT_V1, MANIFEST_HEADER, NAMESPACE, LIMITS, acceptSubmission, gitBlobId, parseKeys, parseManifest, parseSshSig,
+  CONSENT_V1, MANIFEST_HEADER, NAMESPACE, LIMITS, acceptSubmission, deadOnMain, hintsFrom, gitBlobId, parseKeys, parseManifest, parseSshSig,
   receiptLine, sha256hex, verifyChain, verifySshSig, parseResults, parseCredits, receiptAsPr, receiptUrl, githubKeyLookup, earliestView,
   readLimited, QUEUE_BODY_MAX, parseRestoreGuard, restoreGate, checkpointState, restoreGuardReader, GUARD_KEYS, GUARD_TTL_MS, GUARD_STALE_MS,
-  kvSeqMark, SEQ_MARK_KEY, earliestCacheKey, EARLIEST_TTL,
+  kvSeqMark, SEQ_MARK_KEY, earliestCacheKey, EARLIEST_TTL, openPrNumbers, openPrSet, deadBatchSet, DEAD_BATCHES_MAX,
 } from "../lib/submitcore.ts";
 import { isShorter, normLen } from "../lib/mainindex.ts";
-import { D1SubmitStore, SECOND_TRY_NOTE, KEEP_HOURS, KEEP_LONE_HOURS, KEEP_MAX, KEEP_MAX_HOURS, MAX_ATTEMPTS, LAPSES_ALONE, LAPSES_ALONE_MAX,
+import { D1SubmitStore, DEPENDENT_WAIT_RE, HOLD_RANGES, claimTimeBad, ORDER_HOLD_SECONDS, SECOND_TRY_NOTE, KEEP_HOURS, KEEP_LONE_HOURS, KEEP_MAX, KEEP_MAX_HOURS, MAX_ATTEMPTS, LAPSES_ALONE, LAPSES_ALONE_MAX,
   WASTE_MIN_DECIDED, WASTE_PENALTY_HOURS, WASTE_WINDOW_DAYS, isWaste, BLOCKER_RE } from "../lib/submitstore.ts";
 
 const dir = mkdtempSync(join(tmpdir(), "oma-submit-"));
@@ -46,7 +46,8 @@ async function manifest(handle, files, { time = new Date().toISOString().replace
 }
 async function body(handle, files, key = ED.key, opts = {}) {
   const m = opts.manifest ?? await manifest(handle, files, opts);
-  return { manifest: m, signature: sign(key, m, opts.ns), files };
+  // (as tools/oma.sh since 21 Dec: it understands the door's fail-closed answers; opts.oldClient: a client from before)
+  return { manifest: m, signature: sign(key, m, opts.ns), files, ...(opts.oldClient ? {} : { accepts: ["already_on_main", "main_index_unavailable"] }) };
 }
 
 class MemStore {
@@ -212,7 +213,8 @@ test("the door: the restore guard (closed, or a checkpoint the log does not hold
   assert.equal(await verifyChain(s.receipts), true);
 });
 
-// main as the site's index knows it (opts.main, lib/mainindex.ts): never a refusal at the door, only advisory mainHints
+// main as the site's index knows it (opts.main, lib/mainindex.ts): an EXACT copy of main is refused at the door (21 Dec,
+// deadOnMain: not receipted); anything else is receipted, with advisory mainHints
 const squeeze = (src) => [...src.replace(/\s+/gu, "")].length;   // a stand-in for normLen (tools/prooflen.py, lib/mainindex.ts)
 async function mainOf(files, { normLen = squeeze, commit = "c".repeat(40) } = {}) {   // path -> content on main
   const on = new Map();
@@ -222,7 +224,7 @@ async function mainOf(files, { normLen = squeeze, commit = "c".repeat(40) } = {}
   return { asked, reads, on, view: async (paths) => { reads.n++; asked.push(...paths); return { commit, files: new Map(paths.filter((p) => on.has(p)).map((p) => [p, on.get(p)])), normLen, isShorter }; } };
 }
 const hintsOf = (r) => (r.mainHints ?? []).map((x) => [x.path, x.reason]).sort();
-test("the door never refuses a file on the site's copy of main: every file receipted, those it says cannot land hinted (already_on_main, not_shorter) (round 5)", async () => {
+test("the door refuses an exact copy of a proof and any statement or reduction already on main (not receipted, already_on_main); every other file receipted, those it says cannot land hinted (not_shorter) (21 Dec; round 5)", async () => {
   const s = new MemStore();
   const old = "theorem p : True := by\n  " + "simp only [and_self]; ".repeat(20) + "trivial\n";   // 22 + 20*19 + 7 = 409 counted
   const main = await mainOf({
@@ -239,17 +241,81 @@ test("the door never refuses a file on the site's copy of main: every file recei
   };
   const r = await acceptSubmission(s, lookup, await body("alice", files), new Date(), { live: true, main: main.view });
   assert.equal(r.ok, true, JSON.stringify(r));
-  assert.deepEqual(r.rejected, []);
-  assert.deepEqual(r.receipts.map((x) => x.path).sort(), Object.keys(files).sort(), "every file receipted");
-  assert.equal(s.subs[0].accepted, 6);
-  assert.equal(s.blobs.size, 6);
-  assert.deepEqual(hintsOf(r), [
-    ["proofs/long.lean", "not_shorter"], ["proofs/same.lean", "already_on_main"], ["reductions/a.R1.lean", "already_on_main"], ["statements/a.lean", "already_on_main"],
-  ]);
+  const gone = ["proofs/same.lean", "reductions/a.R1.lean", "statements/a.lean"];
+  const refused = gone.map((path) => ({ path, reason: "already_on_main", mainCommit: "d".repeat(40) }));
+  assert.deepEqual(r.rejected, refused, "refused (in the manifest's order), with the commit of the copy it was read on");
+  assert.deepEqual(r.receipts.map((x) => x.path).sort(), Object.keys(files).filter((p) => !gone.includes(p)).sort(), "every other file receipted");
+  assert.equal(s.subs[0].accepted, 3);
+  assert.equal(s.blobs.size, 3, "the refused files' bodies not stored");
+  assert.deepEqual(hintsOf(r), [["proofs/long.lean", "not_shorter"]]);
   assert.ok(r.mainHints.every((x) => x.mainCommit === "d".repeat(40)), "each hint names the commit of the copy it was read on");
-  assert.deepEqual([...new Set(main.asked)].sort(), Object.keys(files).sort());   // one read for the receipted paths
-  assert.equal(main.reads.n, 1, "read once, after the receipts are stored");
-  assert.deepEqual(s.subs[0].rejected, [], "nothing of the hints is stored");
+  assert.deepEqual([...new Set(main.asked)].sort(), Object.keys(files).sort());   // one read for all the paths
+  assert.equal(main.reads.n, 1, "read once per submission, before the receipts");
+  assert.deepEqual(s.subs[0].rejected, refused, "the refusal is stored with the submission, the hints are not");
+  // shadow mode refuses nothing (it receipts only)
+  const sh = new MemStore();
+  const rs = await acceptSubmission(sh, lookup, await body("alice", files), new Date(), { live: false, main: main.view });
+  assert.deepEqual(rs.rejected, []);
+  assert.equal(rs.receipts.length, 6);
+});
+
+test("desk-fail-closed r1 P1-A/E: an old client (no accepts) gets what it got before: receipted with hints, never refused, never a 503; a copy older than 1 h refuses nothing and is a 503 for a new client", async () => {
+  const f = { "proofs/x.lean": "theorem x : True := trivial\n", "statements/s.lean": "theorem s : Prop := True\n" };
+  const main = await mainOf({ "proofs/x.lean": f["proofs/x.lean"], "statements/s.lean": "theorem s : Prop := False\n" });
+  const old = await acceptSubmission(new MemStore(), lookup, await body("alice", f, ED.key, { oldClient: true }), new Date(), { live: true, main: main.view, mainRequired: true });
+  assert.equal(old.ok, true, JSON.stringify(old));
+  assert.deepEqual(old.rejected, []);
+  assert.equal(old.receipts.length, 2);
+  assert.deepEqual(hintsOf(old), [["proofs/x.lean", "already_on_main"], ["statements/s.lean", "already_on_main"]]);
+  const none = await acceptSubmission(new MemStore(), lookup, await body("alice", f, ED.key, { oldClient: true }), new Date(), { live: true, main: async () => null, mainRequired: true });
+  assert.equal(none.ok, true, "no index: an old client is receipted as before, never a 503");
+  // a client naming only one of the two answers gets only that one
+  const b1 = await body("alice", f); b1.accepts = ["already_on_main"];
+  const half = await acceptSubmission(new MemStore(), lookup, b1, new Date(), { live: true, main: async () => null, mainRequired: true });
+  assert.equal(half.ok, true, "no 503 for a client that did not name main_index_unavailable");
+  // refusable: false (a copy older than ON_MAIN_MAX_AGE_MS): no refusal; a new client gets the 503 (nothing received)
+  const oldCopy = async (paths) => ({ ...(await main.view(paths)), refusable: false, fresh: false });
+  const r = await acceptSubmission(new MemStore(), lookup, await body("alice", f), new Date(), { live: true, main: oldCopy, mainRequired: true });
+  assert.equal(r.status, 503);
+  assert.equal(r.error, "main_index_unavailable");
+  const r2 = await acceptSubmission(new MemStore(), lookup, await body("alice", f), new Date(), { live: true, main: oldCopy });
+  assert.equal(r2.ok, true);
+  assert.deepEqual(r2.rejected, [], "SUBMIT_FAIL_OPEN=1 and an old copy: nothing refused on it");
+  assert.equal(r2.receipts.length, 2);
+});
+
+test("the door fails closed (21 Dec): live, mainRequired and no usable copy of main = 503 main_index_unavailable, nothing received; an old copy refuses but hints nothing", async () => {
+  const f = { "proofs/x.lean": "theorem x : True := trivial\n", "proofs/y.lean": "theorem y : True := by\n  trivial\n" };
+  // no index (null), or the reader throws: nothing received, and the same manifest can be sent again
+  for (const view of [async () => null, async () => { throw new Error("d1"); }]) {
+    const s = new MemStore();
+    const sent = await body("alice", f);
+    const r = await acceptSubmission(s, lookup, sent, new Date(), { live: true, main: view, mainRequired: true });
+    assert.equal(r.ok, false);
+    assert.equal(r.status, 503);
+    assert.equal(r.error, "main_index_unavailable");
+    assert.equal(s.receipts.length, 0, "nothing receipted");
+    assert.equal(s.subs.length, 0, "nothing stored");
+    const again = await acceptSubmission(s, lookup, sent, new Date(), { live: true });
+    assert.equal(again.ok, true, "the nonce was given back: " + JSON.stringify(again));
+  }
+  // without mainRequired (DESK_FAIL_OPEN=1), or in shadow mode: received as before
+  assert.equal((await acceptSubmission(new MemStore(), lookup, await body("alice", f), new Date(), { live: true, main: async () => null })).ok, true);
+  assert.equal((await acceptSubmission(new MemStore(), lookup, await body("alice", f), new Date(), { live: false, main: async () => null, mainRequired: true })).ok, true);
+  // a copy too old for hints (fresh: false) still refuses the exact copy, and hints nothing
+  const main = await mainOf({ "proofs/x.lean": f["proofs/x.lean"], "proofs/y.lean": "theorem y : True := by\n  trivial\n  -- x\n" });
+  const oldView = async (paths) => ({ ...(await main.view(paths)), fresh: false });
+  const r = await acceptSubmission(new MemStore(), lookup, await body("alice", f), new Date(), { live: true, main: oldView, mainRequired: true });
+  assert.equal(r.ok, true, JSON.stringify(r));
+  assert.deepEqual(r.rejected.map((x) => [x.path, x.reason]), [["proofs/x.lean", "already_on_main"]]);
+  assert.deepEqual(r.receipts.map((x) => x.path), ["proofs/y.lean"]);
+  assert.equal("mainHints" in r, false);
+  // every file refused: still a 200 (tools/oma.sh sends a pull request for any other status), nothing receipted
+  const all = await acceptSubmission(new MemStore(), lookup, await body("alice", { "proofs/x.lean": f["proofs/x.lean"] }), new Date(), { live: true, main: main.view, mainRequired: true });
+  assert.equal(all.ok, true, JSON.stringify(all));
+  assert.equal(all.status, 200);
+  assert.deepEqual(all.receipts, []);
+  assert.deepEqual(all.rejected.map((x) => x.reason), ["already_on_main"]);
 });
 
 test("the door's hints fail open: no index, a stale or unreadable one, a path it does not list, an unknown length: no hint, every file receipted", async () => {
@@ -267,15 +333,18 @@ test("the door's hints fail open: no index, a stale or unreadable one, a path it
     const s = new MemStore();
     const r = await acceptSubmission(s, lookup, await body("alice", files), new Date(), { live: true, main });
     assert.equal(r.ok, true, name);
-    assert.deepEqual(r.rejected, [], name);
-    assert.equal(r.receipts.length, 2, name);
+    // (normLenThrows lists the statement on main: refused since 21 Dec, whatever its bytes; its proof still unhinted)
+    const refused = name === "normLenThrows" ? ["statements/b.lean"] : [];
+    assert.deepEqual(r.rejected.map((x) => x.path), refused, name);
+    assert.equal(r.receipts.length, 2 - refused.length, name);
     assert.equal("mainHints" in r, false, name);
   }
-  // a proof on main whose length the index does not know: no hint for it (the statement there is still hinted)
+  // a proof on main whose length the index does not know: no hint for it (the statement there is refused since 21 Dec)
   const unknown = await mainOf({ ...onMain, "proofs/b.lean": null });
   const r = await acceptSubmission(new MemStore(), lookup, await body("alice", files), new Date(), { live: true, main: unknown.view });
-  assert.deepEqual(hintsOf(r), [["statements/b.lean", "already_on_main"]]);
-  assert.deepEqual(r.receipts.map((x) => x.path).sort(), ["proofs/b.lean", "statements/b.lean"]);
+  assert.deepEqual(hintsOf(r), []);
+  assert.deepEqual(r.rejected.map((x) => [x.path, x.reason]), [["statements/b.lean", "already_on_main"]]);
+  assert.deepEqual(r.receipts.map((x) => x.path).sort(), ["proofs/b.lean"]);
 });
 
 test("the door's hints and earlier receipts: your own, a landed one and a queued one keep their answers, as before; hints only for files receipted", async () => {
@@ -294,30 +363,30 @@ test("the door's hints and earlier receipts: your own, a landed one and a queued
   assert.deepEqual(landed.rejected, [{ path: "statements/c.lean", reason: "identical_to_an_earlier_receipt", receipt: 1 }]);
 });
 
-test("the door's co-submissions stay together: {statement, proof} and {reduction, proof} receipted whole whatever the copy of main says of the prerequisite (round 4 Codex 2 / Antigravity 1, moot)", async () => {
+test("the door's co-submissions: a statement or reduction the copy of main already has is refused (21 Dec, Julian's review: only a proof is ever replaced), its proof receipted alone (round 4 Codex 2 superseded)", async () => {
   for (const pre of ["statements/cs.lean", "reductions/cs.R1.lean"]) {
     const s = new MemStore();
     const files = { [pre]: "theorem cs : Prop := True\n", "proofs/cs.lean": "theorem cs_p : True := trivial\n" };
     // the copy of main lists the prerequisite with other bytes (main may have removed it since: the copy lags)
     const main = await mainOf({ [pre]: "theorem cs : Prop := False\n" });
     const r = await acceptSubmission(s, lookup, await body("alice", files), new Date(), { live: true, main: main.view });
-    assert.deepEqual(r.receipts.map((x) => x.path).sort(), Object.keys(files).sort(), pre);
-    assert.deepEqual(r.rejected, [], pre);
-    assert.deepEqual(s.receipts.map((x) => x.submission), [s.subs[0].id, s.subs[0].id], "one submission: filed together");
-    assert.deepEqual(hintsOf(r), [[pre, "already_on_main"]], pre);
+    assert.deepEqual(r.receipts.map((x) => x.path), ["proofs/cs.lean"], pre);
+    assert.deepEqual(r.rejected.map((x) => [x.path, x.reason]), [[pre, "already_on_main"]], pre);
+    assert.deepEqual(hintsOf(r), [], pre);
   }
 });
 
-test("the door reads the copy of main once, after the receipts are stored: a conflict and a retry never change what is receipted", async () => {
+test("the door reads the copy of main once per submission: a conflict and a retry never change what is receipted or refused", async () => {
   const s = new MemStore();
-  const f = { "proofs/moved.lean": "theorem moved : True := trivial\n" };
-  const main = await mainOf({ "proofs/moved.lean": "theorem moved : True := trivial\n" }, { commit: "1".repeat(40) });
+  const f = { "proofs/moved.lean": "theorem moved : True := trivial\n", "proofs/copy.lean": "theorem copy : True := trivial\n" };
+  const main = await mainOf({ "proofs/moved.lean": "theorem moved : True := by\n  trivial\n", "proofs/copy.lean": f["proofs/copy.lean"] }, { commit: "1".repeat(40) });
   s.conflicts = 1;
   const r = await acceptSubmission(s, lookup, await body("alice", f), new Date(), { live: true, main: main.view });
   assert.equal(r.ok, true, JSON.stringify(r));
   assert.equal(main.reads.n, 1, "not read per attempt");
   assert.deepEqual(r.receipts.map((x) => x.path), ["proofs/moved.lean"]);
-  assert.deepEqual(r.mainHints, [{ path: "proofs/moved.lean", reason: "already_on_main", mainCommit: "1".repeat(40) }]);
+  assert.deepEqual(r.rejected, [{ path: "proofs/copy.lean", reason: "already_on_main", mainCommit: "1".repeat(40) }]);
+  assert.deepEqual(r.mainHints, [{ path: "proofs/moved.lean", reason: "not_shorter", mainCommit: "1".repeat(40) }]);
 });
 
 test("isShorter (lib/mainindex.ts) is tools/prooflen.py's shortest-proof rule (5% and 20 characters), value for value", async () => {
@@ -827,6 +896,9 @@ test("the queue: claims never overlap, whole submissions, leases, reports, credi
   assert.equal(db.prepare("SELECT credit FROM sub_queue WHERE seq = 1").get().credit, "ok");
   const rec = await s.receiptForCredit(2);
   assert.equal(rec.landedSha, sha);
+  // when the landing was recorded: the verdict route scores the credit at that time (lib/points.ts pointsAtMerge)
+  assert.equal(rec.landedAt, db.prepare("SELECT landed_at FROM sub_queue WHERE seq = 2").get().landed_at);
+  assert.ok(Number.isFinite(Date.parse(rec.landedAt)));
   const pr = receiptAsPr(rec, "https://lefttosolve.com/", "added");
   assert.equal(pr.url, "https://lefttosolve.com/r/2#statements/q1.lean");   // (manifest order: by path)
   assert.equal(pr.handle, "alice");
@@ -2342,6 +2414,190 @@ test("blocking batches: the open batches queued receipts wait behind, from their
   assert.ok(plan.some((r) => /sub_queue_waiting_reason/.test(String(r.detail))), JSON.stringify(plan));
 });
 
+test("filing-order hold: a deferral due again while its pull request or batch is still open waits, not claimed again", { skip: !sqlite && "node:sqlite unavailable" }, async () => {
+  const db = new sqlite.DatabaseSync(":memory:");
+  const s = new D1SubmitStore(d1(db));
+  const ta = new Date();
+  for (let i = 0; i < 6; i++) {
+    assert.ok((await acceptSubmission(s, lookup, await body("alice", { [`proofs/h${i}.lean`]: `h${i}` }), ta, { live: true })).ok);
+  }
+  const t0 = new Date(ta.getTime() + 120_000), past = ta.toISOString(), later = new Date(t0.getTime() + 600_000).toISOString();
+  const has = (n) => `an earlier open batch from another author (#${n}) has this file: it goes first`;
+  const pr = (n) => `an earlier open pull request from another author (#${n}) is waiting with this problem: it goes first`;
+  const unread = (n) => `an open batch from another author opened before this file was received (#${n}) could not be read yet (filing order)`;
+  const set = (seq, reason, retry) => db.prepare("UPDATE sub_queue SET state = 'queued', reason = ?, retry_at = ? WHERE seq = ?").run(reason, retry, seq);
+  set(1, has(100), past);      // behind open batch #100: held
+  set(2, pr(200), past);       // behind open pull request #200: held
+  set(3, has(300), past);      // #300 closed (not on the list): claimable
+  set(4, unread(100), past);   // not read yet: never held by the open list
+  set(5, has(100), later);     // not due yet: untouched
+  set(6, "second try: no verdict", past);
+  const open = new Set([100, 200]);
+  const got = (await s.claim(10, 8e6, "claimhold001", 3600, t0, FAR, { openPrs: open })).map((f) => f.seq).sort((a, b) => a - b);
+  assert.deepEqual(got, [3, 4, 6]);
+  const retry = (seq) => db.prepare("SELECT retry_at AS r FROM sub_queue WHERE seq = ?").get(seq).r;
+  const want = new Date(t0.getTime() + ORDER_HOLD_SECONDS * 1000).toISOString();
+  assert.deepEqual([retry(1), retry(2), retry(5)], [want, want, later]);
+  // once the blocker leaves the list (merged or closed), the file is claimed at the next claim after its hold
+  const t1 = new Date(t0.getTime() + (ORDER_HOLD_SECONDS + 60) * 1000);
+  const got2 = (await s.claim(10, 8e6, "claimhold002", 3600, t1, FAR, { openPrs: new Set([200]) })).map((f) => f.seq).sort((a, b) => a - b);
+  // (3, 4 and 6 again too: the first claim's lease ran out)
+  assert.deepEqual(got2, [1, 3, 4, 5, 6]);
+  // no list (or an empty one): nothing held, as before
+  set(2, pr(200), past);
+  const got3 = (await s.claim(10, 8e6, "claimhold003", 3600, t1, FAR, {})).map((f) => f.seq);
+  assert.deepEqual(got3, [2]);
+  // the read searches the hold index by due time (never a scan of every waiting row)
+  const q = HOLD_RANGES.replace(/reason/g, "q.reason");
+  const plan = db.prepare(`EXPLAIN QUERY PLAN SELECT q.seq FROM sub_queue q INDEXED BY sub_queue_hold WHERE q.state = 'queued' AND ${q} AND q.retry_at <= ? ORDER BY q.retry_at, q.seq LIMIT 5`).all("c");
+  assert.ok(plan.some((r) => /SEARCH .*sub_queue_hold/.test(String(r.detail))), JSON.stringify(plan));
+});
+
+test("filing-order hold: the open list ([batch] included, rejected not), siblings, the week rule, many rows at once", { skip: !sqlite && "node:sqlite unavailable" }, async () => {
+  // the published open list: every open pull request, [batch] titles included; rejected ones, repeats and junk left out
+  assert.deepEqual(openPrNumbers([{ pr: 9, id: "[batch] 12 files from @a" }, { pr: 3, id: "x", st: "rejected" }, { pr: 4, id: "y", st: "verdict" },
+    { pr: 9 }, { pr: 0 }, { pr: -2 }, { pr: 1.5 }, { pr: "7" }, null, { pr: 2 ** 60 }]), [4, 9]);
+  assert.deepEqual([...openPrSet([5, 5, 0, "6", 7.5, 8])], [5, 8]);
+  assert.deepEqual([...openPrSet(undefined)], []);
+  const db = new sqlite.DatabaseSync(":memory:");
+  const s = new D1SubmitStore(d1(db));
+  const ta = new Date();
+  // 1, 2: a submission of two files (1 blocked, 2 free); 3: blocked, first claimed 8 days ago; 4..123: one submission, blocked
+  assert.ok((await acceptSubmission(s, lookup, await body("alice", { "proofs/s1.lean": "s1", "proofs/s2.lean": "s2" }), ta, { live: true })).ok);
+  assert.ok((await acceptSubmission(s, lookup, await body("alice", { "proofs/m3.lean": "m3" }), ta, { live: true })).ok);
+  const many = {};
+  for (let i = 4; i <= 123; i++) many[`proofs/m${i}.lean`] = `m${i}`;
+  assert.ok((await acceptSubmission(s, lookup, await body("alice", many), ta, { live: true })).ok);
+  const t0 = new Date(ta.getTime() + 120_000), past = ta.toISOString();
+  const has = (n) => `an earlier open batch from another author (#${n}) has this file: it goes first`;
+  const set = (seq, reason) => db.prepare("UPDATE sub_queue SET state = 'queued', reason = ?, retry_at = ? WHERE seq = ?").run(reason, past, seq);
+  set(1, has(100)); set(2, "second try: no verdict");
+  for (let i = 3; i <= 123; i++) set(i, has(100));
+  const old = new Date(t0.getTime() - 8 * 86400_000).toISOString().replace(/[-:T]/g, "").slice(0, 14);
+  db.prepare("INSERT INTO sub_claim_files (claim, seq) VALUES (?, 3)").run(`c${old}000000001`);
+  const fresh = new Date(t0.getTime() - 86400_000).toISOString().replace(/[-:T]/g, "").slice(0, 14);
+  db.prepare("INSERT INTO sub_claim_files (claim, seq) VALUES (?, 4)").run(`c${fresh}000000001`);
+  // held: 4..123 (120 rows, one statement); not 1 (its sibling 2 is due), not 3 (first claimed over a week ago)
+  assert.equal((await s.holdBlocked(new Set([100]), t0)).held, 120);
+  const retry = (seq) => db.prepare("SELECT retry_at AS r FROM sub_queue WHERE seq = ?").get(seq).r;
+  const want = new Date(t0.getTime() + ORDER_HOLD_SECONDS * 1000).toISOString();
+  assert.deepEqual([retry(1), retry(2), retry(3), retry(4), retry(123)], [past, past, past, want, want]);
+  // held already: a second pass changes nothing
+  assert.equal((await s.holdBlocked(new Set([100]), t0)).held, 0);
+  // the claim takes the submission of 1 and 2 whole, and 3 (for the job's week rule), none of 4..123
+  const got = (await s.claim(200, 8e6, "claimhold010", 3600, t0, FAR, { openPrs: new Set([100]) })).map((f) => f.seq).sort((a, b) => a - b);
+  assert.deepEqual(got, [1, 2, 3]);
+  // a receipt a claim of another id held (its first try unreadable here): never held
+  db.prepare("UPDATE sub_queue SET state = 'queued', retry_at = ? WHERE seq = 4").run(past);
+  db.prepare("INSERT INTO sub_claim_files (claim, seq) VALUES ('legacy-claim-001', 4)").run();
+  assert.equal((await s.holdBlocked(new Set([100]), new Date(t0.getTime() + 60_000))).held, 0);
+  // ids shaped as a time but no real one, or in the future: never held either
+  const y = t0.getUTCFullYear();
+  // the time test alone, on fixed ids: no real time (normalized away or unparsed) is bad, a real one (a leap day) is not
+  const bad = (id) => db.prepare(`SELECT (${claimTimeBad("?1")}) AS b`).get(id).b === 1;
+  for (const id of ["c20260229000000001", "c20260230000000001", "c20260431000000001", "c20261208240000001", "c20261208245959001",
+    "c20261208236000001", "c20261208235960001", "c20261232000000001", "c20261300000000001", "c20260001000000001", "c99999999999999001"]) {
+    assert.ok(bad(id), id);
+  }
+  for (const id of ["c20240229000000001", "c20261208235959001", "c20261208000000001", "c202612091014293140529494"]) assert.ok(!bad(id), id);
+  // (hour 24, minute 60, second 60 of yesterday: inside the week, so only the time test keeps them out)
+  for (const bad of [`c${fresh.slice(0, 8)}240000001`, `c${fresh.slice(0, 8)}245959001`, `c${fresh.slice(0, 10)}6000001`, `c${fresh.slice(0, 12)}60001`,
+    `c${y}1301101429001`, "c99999999999999001", `c${y + 1}0101101429001`]) {
+    db.prepare("DELETE FROM sub_claim_files WHERE seq = 4").run();
+    db.prepare("INSERT INTO sub_claim_files (claim, seq) VALUES (?, 4)").run(bad);
+    assert.equal((await s.holdBlocked(new Set([100]), new Date(t0.getTime() + 60_000))).held, 0, bad);
+  }
+  db.prepare("DELETE FROM sub_claim_files WHERE seq = 4").run();
+  db.prepare("INSERT INTO sub_claim_files (claim, seq) VALUES (?, 4)").run(`c${fresh}000000001`);
+  assert.equal((await s.holdBlocked(new Set([100]), new Date(t0.getTime() + 60_000))).held, 1);
+  // the plans: the sibling read driven by the candidates (sub_queue_submission), the write by primary key
+  const sib = db.prepare(`EXPLAIN QUERY PLAN SELECT q.seq FROM json_each(?) s CROSS JOIN sub_queue q INDEXED BY sub_queue_submission ON q.submission = s.value
+    WHERE (q.state = 'queued' AND (q.retry_at IS NULL OR q.retry_at <= ?)) OR (q.state = 'claimed' AND q.claim_until < ?)`).all("[]", "x", "x");
+  assert.ok(sib.some((r) => /SEARCH q USING INDEX sub_queue_submission/.test(String(r.detail))), JSON.stringify(sib));
+  const upd = db.prepare(`EXPLAIN QUERY PLAN WITH j(seq, reason) AS MATERIALIZED (SELECT json_extract(value, '$[0]'), json_extract(value, '$[1]') FROM json_each(?))
+    UPDATE sub_queue SET retry_at = ? FROM j WHERE sub_queue.seq = j.seq AND sub_queue.reason = j.reason AND sub_queue.state = 'queued' AND sub_queue.retry_at <= ?`).all("[]", "x", "x");
+  assert.ok(upd.some((r) => /SEARCH sub_queue USING INTEGER PRIMARY KEY/.test(String(r.detail))) && !upd.some((r) => /CORRELATED/.test(String(r.detail))), JSON.stringify(upd));
+});
+
+test("filing-order hold: a batch the job found cannot land (dead) holds nothing at the claim; one that can still holds", { skip: !sqlite && "node:sqlite unavailable" }, async () => {
+  // the claim's dead: whole numbers > 0 only, at most DEAD_BATCHES_MAX; anything else drops nothing (every hold stands)
+  assert.deepEqual([...deadBatchSet([7, 7, 9])], [7, 9]);
+  for (const bad of [undefined, null, "7", 7, {}, [7, 0], [7, -1], [7, 1.5], [7, "8"], [7, 2 ** 60], Array(DEAD_BATCHES_MAX + 1).fill(3)]) {
+    assert.deepEqual([...deadBatchSet(bad)], [], JSON.stringify(bad)?.slice(0, 40));
+  }
+  assert.equal(deadBatchSet(Array.from({ length: DEAD_BATCHES_MAX }, (_, i) => i + 1)).size, DEAD_BATCHES_MAX);
+  // the open set less the dead ones; the open list's own checks unchanged
+  assert.deepEqual([...openPrSet([5, 6, 0, 8], deadBatchSet([6, 99]))], [5, 8]);
+  assert.deepEqual([...openPrSet([5, 6], deadBatchSet("junk"))], [5, 6]);
+  const db = new sqlite.DatabaseSync(":memory:");
+  const s = new D1SubmitStore(d1(db));
+  const ta = new Date();
+  // 1: behind batch #100 (has the file), 2: behind pull request #100, 3: behind batch #200, 4: behind batch #300 (closed)
+  for (const f of ["d1", "d2", "d3", "d4"]) assert.ok((await acceptSubmission(s, lookup, await body("alice", { [`proofs/${f}.lean`]: f }), ta, { live: true })).ok);
+  const t0 = new Date(ta.getTime() + 120_000), past = ta.toISOString();
+  const set = (seq, reason) => db.prepare("UPDATE sub_queue SET state = 'queued', reason = ?, retry_at = ? WHERE seq = ?").run(reason, past, seq);
+  set(1, "an earlier open batch from another author (#100) has this file: it goes first");
+  set(2, "an earlier open pull request from another author (#100) is waiting with this problem: it goes first");
+  set(3, "an earlier open batch from another author (#200) has this file: it goes first");
+  set(4, "an earlier open batch from another author (#300) has this file: it goes first");
+  // #100 and #200 open on the merger's list; the job's map found #100 cannot land (no head, or unrelated to main)
+  const openPrs = openPrSet([100, 200], deadBatchSet([100, 300]));
+  const cid = (t, k) => `c${t.toISOString().replace(/[-:T]/g, "").slice(0, 14)}00000000${k}`;   // (a claim id the week rule reads)
+  const got = (await s.claim(200, 8e6, cid(t0, 1), 3600, t0, FAR, { openPrs })).map((f) => f.seq).sort((a, b) => a - b);
+  // 1, 2 (behind the dead #100) and 4 (behind a closed one) handed out, for the job's map to decide; 3 still held behind #200
+  assert.deepEqual(got, [1, 2, 4]);
+  assert.equal(db.prepare("SELECT state AS s FROM sub_queue WHERE seq = 3").get().s, "queued");
+  // without dead, as before: 1, 2 held too
+  db.prepare("UPDATE sub_queue SET state = 'queued', claim = NULL, claim_until = NULL WHERE seq IN (1, 2, 4)").run();
+  set(1, "an earlier open batch from another author (#100) has this file: it goes first");
+  set(2, "an earlier open pull request from another author (#100) is waiting with this problem: it goes first");
+  set(3, "an earlier open batch from another author (#200) has this file: it goes first");
+  set(4, "an earlier open batch from another author (#300) has this file: it goes first");
+  const t1 = new Date(t0.getTime() + 60_000);
+  const got2 = (await s.claim(200, 8e6, cid(t1, 2), 3600, t1, FAR, { openPrs: openPrSet([100, 200]) })).map((f) => f.seq).sort((a, b) => a - b);
+  assert.deepEqual(got2, [4]);
+});
+
+
+test("filing-order hold: a dependent waiting on a held file of its own submission waits with it; any other due file frees it", { skip: !sqlite && "node:sqlite unavailable" }, async () => {
+  assert.equal(DEPENDENT_WAIT_RE.exec("its statements/a.b_c'd-1.lean waits")[1], "statements/a.b_c'd-1.lean");
+  assert.equal(DEPENDENT_WAIT_RE.exec("its reductions/x.R1.H2.lean waits")[1], "reductions/x.R1.H2.lean");
+  for (const no of ["its proofs/x.lean waits", "its statements/a/b.lean waits", "its statements/x.lean waits!", "second try: its statements/x.lean waits", "its statements/x y.lean waits"]) {
+    assert.equal(DEPENDENT_WAIT_RE.exec(no), null, no);
+  }
+  const db = new sqlite.DatabaseSync(":memory:");
+  const s = new D1SubmitStore(d1(db));
+  const ta = new Date();
+  const sub = async (files) => assert.ok((await acceptSubmission(s, lookup, await body("alice", files), ta, { live: true })).ok);
+  await sub({ "statements/t1.lean": "a", "proofs/t1.lean": "b" });                                   // 1, 2: held together
+  await sub({ "statements/t2.lean": "c", "proofs/t2.lean": "d" });                                   // 3, 4: names another submission's file: frees
+  await sub({ "statements/t3.lean": "e", "reductions/t3.R1.lean": "f", "proofs/t3.R1.H1.lean": "g" }); // 5, 6, 7: a chain, held
+  await sub({ "statements/t4.lean": "h", "proofs/t4.lean": "i", "reductions/t4.R1.lean": "j" });    // 8, 9, 10: a free third: frees
+  const seqOf = (p) => db.prepare("SELECT seq FROM sub_receipts WHERE path = ?").get(p).seq;
+  const t0 = new Date(ta.getTime() + 120_000), past = ta.toISOString();
+  const has = (n) => `an earlier open batch from another author (#${n}) has this file: it goes first`;
+  const set = (p, reason) => db.prepare("UPDATE sub_queue SET state = 'queued', reason = ?, retry_at = ? WHERE seq = ?").run(reason, past, seqOf(p));
+  set("statements/t1.lean", has(100)); set("proofs/t1.lean", "its statements/t1.lean waits");
+  set("statements/t2.lean", has(100)); set("proofs/t2.lean", "its statements/t1.lean waits");
+  set("statements/t3.lean", has(100)); set("reductions/t3.R1.lean", "its statements/t3.lean waits"); set("proofs/t3.R1.H1.lean", "its reductions/t3.R1.lean waits");
+  set("statements/t4.lean", has(100)); set("proofs/t4.lean", "its statements/t4.lean waits"); set("reductions/t4.R1.lean", "second try: no verdict");
+  const st = await s.holdBlocked(new Set([100]), t0);
+  assert.deepEqual(st, { held: 2, due: 4, open: 4, freed: 2 });
+  const retry = (p) => db.prepare("SELECT retry_at AS r FROM sub_queue WHERE seq = ?").get(seqOf(p)).r;
+  const want = new Date(t0.getTime() + ORDER_HOLD_SECONDS * 1000).toISOString();
+  assert.deepEqual(["statements/t1.lean", "statements/t2.lean", "statements/t3.lean", "statements/t4.lean"].map(retry), [want, past, want, past]);
+  // the claim: t2 and t4 whole; neither t1 nor t3 (each waits with its held statement)
+  const paths = async (claim, at, open) => (await s.claim(200, 8e6, claim, 3600, at, FAR, { openPrs: open })).map((f) => f.path).sort();
+  assert.deepEqual(await paths("claimdep0001", t0, new Set([100])),
+    ["proofs/t2.lean", "proofs/t4.lean", "reductions/t4.R1.lean", "statements/t2.lean", "statements/t4.lean"]);
+  // #100 closed and the hold over: t1 and t3 whole (t2 and t4 again too: the first claim's lease ran out)
+  const t1 = new Date(t0.getTime() + (ORDER_HOLD_SECONDS + 60) * 1000);
+  const second = await paths("claimdep0002", t1, new Set([999]));
+  for (const p of ["proofs/t1.lean", "proofs/t3.R1.H1.lean", "reductions/t3.R1.lean", "statements/t1.lean", "statements/t3.lean"]) assert.ok(second.includes(p), p);
+  // nothing behind an open one: open 0
+  assert.deepEqual(await s.holdBlocked(new Set([999]), t1), { held: 0, due: 0, open: 0, freed: 0 });
+});
+
 test("the earliest view without an author: per path the earliest receipt and the earliest from another handle, one read for every author", { skip: !sqlite && "node:sqlite unavailable" }, async () => {
   const db = new sqlite.DatabaseSync(":memory:");
   const s = new D1SubmitStore(d1(db));
@@ -2459,7 +2715,7 @@ test("the earliest view: one cache key per set of paths and author; a 200-path r
   const db = new sqlite.DatabaseSync(":memory:");
   const inner = d1(db);
   let n = 0;
-  const counting = { ...inner, prepare: (sql) => { if (/FROM sub_receipts r JOIN sub_queue q/.test(sql)) n++; return inner.prepare(sql); } };
+  const counting = { ...inner, prepare: (sql) => { if (/FROM sub_receipts r INDEXED BY sub_receipts_path CROSS JOIN sub_queue q/.test(sql)) n++; return inner.prepare(sql); } };
   const s = new D1SubmitStore(counting);
   await s.init();
   const paths = Array.from({ length: 200 }, (_, i) => `proofs/p${i}.lean`);
@@ -3083,9 +3339,9 @@ test("the D1 store's index snapshot at the door: one batch, null while a sync is
   const reader = async (paths) => { const x = await s.mainSnapshot(paths, t0); return x ? { commit: x.commit, files: x.files, normLen, isShorter } : null; };
   const f = { "statements/dsn.lean": "theorem dsn : Prop := True\n" };
   const r = await acceptSubmission(s, lookup, await body("alice", f, ED.key, { time: t0.toISOString().replace(/\.\d+Z$/, "Z") }), t0, { live: true, main: reader });
-  assert.deepEqual(r.rejected, []);
-  assert.equal(r.receipts.length, 1);
-  assert.deepEqual(r.mainHints, [{ path: "statements/dsn.lean", reason: "already_on_main", mainCommit: C1 }]);
+  assert.deepEqual(r.rejected, [{ path: "statements/dsn.lean", reason: "already_on_main", mainCommit: C1 }], "on main: refused (21 Dec)");
+  assert.equal(r.receipts.length, 0);
+  assert.equal("mainHints" in r, false);
   // a delta under way (pending): no snapshot, no hint
   // (observed a second later: two observations of different commits in one second are unordered, lib/mainindex.ts)
   assert.equal(await s.mainSync(chunk({ commit: C2, base: C1, syncId: "sync-door-2", more: true, observedAt: new Date(t0.getTime() + 1000).toISOString(), removed: ["statements/dsn.lean"] }), new Date(t0.getTime() + 1000)), "ok");
@@ -3093,6 +3349,35 @@ test("the D1 store's index snapshot at the door: one batch, null while a sync is
   const r2 = await acceptSubmission(s, lookup, await body("alice", { "statements/dsn.lean": "theorem dsn : Prop := True -- again\n" }, ED.key, { time: t0.toISOString().replace(/\.\d+Z$/, "Z") }), t0, { live: true, main: reader });
   assert.equal(r2.receipts.length, 1);
   assert.equal("mainHints" in r2, false);
+});
+
+test("Jannes's two-chunk delta (r2 hold, 21 Dec): while a sync is in progress the door makes no terminal decision: a new client gets 503 (nothing received), an old one a receipt; once published, the refusal names the commit that has the file", { skip: !sqlite && "node:sqlite unavailable" }, async () => {
+  const db = new sqlite.DatabaseSync(":memory:");
+  const s = new D1SubmitStore(d1(db));
+  const t0 = new Date("2026-12-04T00:00:00Z"), t1 = new Date(t0.getTime() + 1000), C1 = "1".repeat(40), C2 = "2".repeat(40);
+  const chunk = (o) => ({ base: null, expect: null, syncId: "sync-j-1", seq: 1, reset: false, more: false, observedAt: t0.toISOString(), added: [], removed: [], expectSync: null, ...o });
+  const newProof = "theorem jn : True := trivial\n";
+  const row = async (path, src) => ({ path, blob: await gitBlobId(enc.encode(src)), normLen: 10, addedAt: t0.toISOString() });
+  assert.equal(await s.mainSync(chunk({ commit: C1, reset: true, added: [await row("proofs/old.lean", "theorem old : True := trivial\n")] }), t0), "ok");
+  // chunk 1 of C1 -> C2 (more: true) adds proofs/jn.lean; observed_at already moves to C2's observation
+  assert.equal(await s.mainSync(chunk({ commit: C2, base: C1, syncId: "sync-j-2", more: true, observedAt: t1.toISOString(), added: [await row("proofs/jn.lean", newProof)] }), t1), "ok");
+  // the route's reader (app/api/submit/route.ts): a snapshot at most 1 h old, none while a sync is in progress
+  const reader = async (paths) => { const x = await s.mainSnapshot(paths, t1, 3600_000); return x ? { commit: x.commit, files: x.files, normLen, isShorter, fresh: true, refusable: true } : null; };
+  const f = { "proofs/jn.lean": newProof };
+  const time = t1.toISOString().replace(/\.\d+Z$/, "Z");
+  const mid = await acceptSubmission(s, lookup, await body("alice", f, ED.key, { time }), t1, { live: true, main: reader, mainRequired: true });
+  assert.equal(mid.status, 503, "no refusal from partial rows: " + JSON.stringify(mid));
+  assert.equal(mid.error, "main_index_unavailable");
+  // (an old client, its receipts in a store of their own: the same copy of main)
+  const old = await acceptSubmission(new MemStore(), lookup, await body("alice", f, ED.key, { time, oldClient: true }), t1, { live: true, main: reader, mainRequired: true });
+  assert.equal(old.ok, true, JSON.stringify(old));
+  assert.deepEqual(old.rejected, [], "an old client: receipted as before");
+  assert.equal(old.receipts.length, 1);
+  // the sync publishes C2: now the exact copy is refused, against C2
+  assert.equal(await s.mainSync(chunk({ commit: C2, base: C1, syncId: "sync-j-2", seq: 2, observedAt: t1.toISOString() }), t1), "ok");
+  const after = await acceptSubmission(s, lookup, await body("alice", f, ED.key, { time }), t1, { live: true, main: reader, mainRequired: true });
+  assert.equal(after.ok, true, JSON.stringify(after));
+  assert.deepEqual(after.rejected, [{ path: "proofs/jn.lean", reason: "already_on_main", mainCommit: C2 }]);
 });
 
 // --- the purge, round 2: never a receipt ever claimed or lapsed; the index generation; budgets; the cursor; the gate ---
@@ -3367,7 +3652,8 @@ test("the queue route: the purge's two actions behind the strict gate with the f
   const env = readFileSync(new URL("../lib/submitenv.ts", import.meta.url), "utf8");
   assert.match(env, /strictFloor: \(\) => theMark\(\)\.strictFloor!\(\)/);
   const submit = readFileSync(new URL("../app/api/submit/route.ts", import.meta.url), "utf8");
-  assert.match(submit, /return snap \? \{ commit: snap\.commit, files: snap\.files, normLen, isShorter \} : null;/, "the door's view: hints only");
+  // (since 21 Dec the door's view carries refusals too, from a copy at most ON_MAIN_MAX_AGE_MS old: desk-fail-closed)
+  assert.match(submit, /return \{ commit: snap\.commit, files: snap\.files, normLen, isShorter, fresh: age <= hintAge, refusable: age <= ON_MAIN_MAX_AGE_MS \};/, "the door's view");
   assert.doesNotMatch(submit, /MAIN_GEN_GUARD/, "no generation-guarded commit at the door");
   const store = readFileSync(new URL("../lib/submitstore.ts", import.meta.url), "utf8");
   assert.doesNotMatch(store, /purgeDead/, "no purge on the site's copy alone");
@@ -3642,14 +3928,24 @@ test("POST /api/submit's core on D1: upstream changed with the copy of main at t
   const reader = async (paths) => { const x = await s.mainSnapshot(paths, t0); return x ? { commit: x.commit, files: x.files, normLen, isShorter } : null; };
   // upstream main has since REMOVED statements/ru.lean and LENGTHENED proofs/rp.lean; no sync yet: the copy is still C1
   db.prepare("INSERT OR REPLACE INTO sub_meta (k, v) VALUES ('purge_after', '999999')").run();   // (the sweep past them all)
-  const a = await acceptSubmission(s, lookup, await body("alice", { "statements/ru.lean": "theorem ru : Prop := True\n", "proofs/rp.lean": mineRp }, ED.key, { time }), t0, { live: true, main: reader });
+  // what the door says on the copy (C1) since 21 Dec: the statement refused (on main, whatever the bytes), the proof
+  // receipted and hinted not_shorter
+  const aFiles = { "statements/ru.lean": "theorem ru : Prop := True\n", "proofs/rp.lean": mineRp };
+  const asFiles = await Promise.all(Object.entries(aFiles).map(async ([path, c]) => ({ path, content: c, gitBlob: await gitBlobId(enc.encode(c)), sha256: "x" + path })));
+  const at = await reader(Object.keys(aFiles));
+  assert.deepEqual([...deadOnMain(at, asFiles).keys], ["xstatements/ru.lean statements/ru.lean"]);
+  assert.deepEqual(hintsFrom(at, asFiles.filter((x) => x.path.startsWith("proofs/"))).map((x) => [x.path, x.reason, x.mainCommit]), [["proofs/rp.lean", "not_shorter", C1]]);
+  // here both are receipted while the door's copy could not be read (no reader: as with DESK_FAIL_OPEN=1), so the purge
+  // below still meets a co-submission
+  const a = await acceptSubmission(s, lookup, await body("alice", aFiles, ED.key, { time }), t0, { live: true });
   assert.equal(a.ok, true, JSON.stringify(a));
-  assert.deepEqual(a.rejected, [], "nothing refused on the copy of main");
+  assert.deepEqual(a.rejected, []);
   assert.deepEqual(a.receipts.map((x) => x.path).sort(), ["proofs/rp.lean", "statements/ru.lean"]);
-  assert.deepEqual(hintsOf(a), [["proofs/rp.lean", "not_shorter"], ["statements/ru.lean", "already_on_main"]]);
-  assert.ok(a.mainHints.every((x) => x.mainCommit === C1));
-  const b = await acceptSubmission(s, lookup, await body("bob", { "proofs/rq.lean": rq }, OTHER.key, { time }), t0, { live: true, main: reader });
-  assert.deepEqual(b.mainHints, [{ path: "proofs/rq.lean", reason: "already_on_main", mainCommit: C1 }]);
+  // (an exact copy of the copy of main is refused at the door since 21 Dec: bob's rq is receipted here while the door's
+  // copy could not be read, as when the index is stale, so the purge below still meets one)
+  const b = await acceptSubmission(s, lookup, await body("bob", { "proofs/rq.lean": rq }, OTHER.key, { time }), t0, { live: true });
+  assert.equal("mainHints" in b, false);
+  assert.deepEqual(b.receipts.map((x) => x.path), ["proofs/rq.lean"]);
   assert.equal((await s.mainSnapshot([], t0)).gen, gen, "the same generation throughout");
   assert.deepEqual(db.prepare("SELECT state FROM sub_queue ORDER BY seq").all().map((x) => x.state), ["queued", "queued", "queued"], "all queued");
   // the purge: no paths named (no sync), the sweep past them, yet the tail offers them; the statement is not offered while
@@ -3728,4 +4024,44 @@ test("the purge's tail: cut by its share of the scan, it is not drained (tailDon
   assert.deepEqual([r2.rejected.map((x) => x.seq), r2.tailDone], [[seqs[1]], false]);
   const r3 = await purge(s, later, { scan: 4 });
   assert.deepEqual([r3.rejected.map((x) => x.seq), r3.tailDone], [[seqs[2]], true], "then drained");
+});
+
+test("D1 refuses long GLOB/LIKE patterns (\"LIKE or GLOB pattern too complex\"): no SQL pattern in lib/submitstore.ts has more than 8 character classes", () => {
+  // (node:sqlite accepts them, production D1 does not: the filing-order hold failed open on every claim because of one)
+  const src = readFileSync(new URL("../lib/submitstore.ts", import.meta.url), "utf8");
+  for (const m of src.matchAll(/(?:GLOB|LIKE)\s+'([^']*)'/g)) {
+    const classes = (m[1].match(/\[[^\]]*\]/g) ?? []).length;
+    assert.ok(classes <= 8, `pattern too complex for D1: ${m[1]}`);
+  }
+});
+
+test("a failed first selection can retry the same claim id; a completed id cannot take another lot", { skip: !sqlite }, async () => {
+  const db = new sqlite.DatabaseSync(":memory:");
+  const base = d1(db);
+  let fail = true, replayed = 0;
+  const store = new D1SubmitStore({ ...base, prepare(sql) {
+    if (fail && sql.includes("WITH c AS MATERIALIZED")) {
+      fail = false;
+      throw new Error("simulated D1 timeout");
+    }
+    return base.prepare(sql);
+  } });
+  const now = new Date();
+  for (const id of ["one", "two"]) {
+    assert.ok((await acceptSubmission(store, lookup, await body("alice", { [`proofs/${id}.lean`]: id }), now, { live: true })).ok);
+  }
+  const acquire = () => store.claim(1, 8e6, "retrytimeout01", 3600, now, FAR, { onReplay: () => { replayed++; } });
+  await assert.rejects(acquire(), /simulated D1 timeout/);
+  assert.equal(db.prepare("SELECT COUNT(*) n FROM sub_claim_ids").get().n, 0);
+  assert.deepEqual((await acquire()).map(f => f.seq), [1]);
+  assert.equal(replayed, 0);
+  assert.deepEqual((await acquire()).map(f => f.seq), [1]);
+  assert.equal(replayed, 1);
+  assert.equal(db.prepare("SELECT sum(attempts) n FROM sub_queue").get().n, 1);
+  assert.equal(db.prepare("SELECT count(*) n FROM sub_claim_files").get().n, 1);
+  assert.deepEqual(await store.claim(1, 8e6, "earlyempty01", 3600, now, "2000-01-01T00:00:00Z"), []);
+  assert.deepEqual(await store.claim(1, 8e6, "earlyempty01", 3600, now, FAR, { onReplay: () => { replayed++; } }), []);
+  assert.equal(replayed, 2);
+  assert.deepEqual((await store.claim(1, 8e6, "newrequest02", 3600, now, FAR)).map(f => f.seq), [2]);
+  db.close();
 });

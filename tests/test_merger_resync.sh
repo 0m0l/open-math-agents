@@ -12,25 +12,37 @@ source "$repo/tools/merger_workers.sh"
 # --- review_tools_rev -------------------------------------------------------------------------------------------
 R="$ROOT/main"; mkdir -p "$R/tools/__pycache__" "$R/.github"
 git -C "$R" init -q; git -C "$R" config user.email t@t; git -C "$R" config user.name t
-commit() { git -C "$R" add -A && git -C "$R" commit -qm "$1"; }
+commit_and_digest() {
+  git -C "$R" add -A
+  git -C "$R" commit -qm "$1"
+  # A failed lookup or an empty result must never count as a changed digest.
+  digest=$(review_tools_rev "$R")
+  [[ $digest =~ ^[0-9a-f]{40}$ ]] || { echo "$1: invalid review tools digest" >&2; exit 1; }
+}
 echo lint > "$R/tools/lint.py"; echo v1 > "$R/tools/verdict_one.sh"; echo 1 > "$R/tools/merger_priority.txt"
 echo b > "$R/tools/batch_check.sh"; echo p > "$R/tools/physics_run.sh"; echo c > "$R/tools/__pycache__/x.pyc"
 echo batch-v1 > "$R/tools/batch_pr.sh"
-commit base; base=$(review_tools_rev "$R"); [[ $base =~ ^[0-9a-f]{40}$ ]]
+commit_and_digest base; base=$digest
 # The batch PR workflow has its own checkout. Its release must keep ordinary review slots warm.
-echo batch-v2 > "$R/tools/batch_pr.sh"; commit batch-pr; [[ $(review_tools_rev "$R") == "$base" ]]
+echo batch-v2 > "$R/tools/batch_pr.sh"; commit_and_digest batch-pr; [[ $digest == "$base" ]]
 # exempt files: same digest
 echo "2 3" > "$R/tools/merger_priority.txt"; echo b2 > "$R/tools/batch_check.sh"; echo p2 > "$R/tools/physics_run.sh"
-echo c2 > "$R/tools/__pycache__/x.pyc"; commit exempt; [[ $(review_tools_rev "$R") == "$base" ]]
+touch "$R/tools/"{proof_checkout,pr_ledger,pr_ingest}.py
+echo c2 > "$R/tools/__pycache__/x.pyc"; commit_and_digest exempt; [[ $digest == "$base" ]]
 # a file a review reads, or any new file: a new digest
-echo lint2 > "$R/tools/lint.py"; commit lint; second=$(review_tools_rev "$R"); [[ $second != "$base" ]]
-echo n > "$R/tools/new_helper.py"; commit new; [[ $(review_tools_rev "$R") != "$second" ]]
+echo lint2 > "$R/tools/lint.py"; commit_and_digest lint; [[ $digest != "$base" ]]
+previous=$digest
+echo n > "$R/tools/new_helper.py"; commit_and_digest new; [[ $digest != "$previous" ]]
 # an exempt name elsewhere in the tree is not exempt
-mkdir -p "$R/tools/sub"; echo x > "$R/tools/sub/batch_check.sh"; third=$(git -C "$R" rev-parse HEAD); commit sub
-[[ $(review_tools_rev "$R") != "$(git -C "$R" checkout -q "$third" && review_tools_rev "$R")" ]]; git -C "$R" checkout -q -
+previous=$digest
+mkdir -p "$R/tools/sub"; echo x > "$R/tools/sub/batch_check.sh"; commit_and_digest sub; [[ $digest != "$previous" ]]
 # the switch: the whole tree decides again (the caller falls back to HEAD:tools)
-touch "$R/.github/merger-full-tools-refresh"; ! review_tools_rev "$R"
-! review_tools_rev "$ROOT/absent"
+touch "$R/.github/merger-full-tools-refresh"
+for tree in "$R" "$ROOT/absent"; do
+  rc=0
+  { review_tools_rev "$tree" || rc=$?; } > digest.out
+  [[ $rc == 1 && -f digest.out && ! -s digest.out ]] || { echo "$tree: expected exit 1 and empty stdout, got exit $rc" >&2; exit 1; }
+done
 
 # --- resyncing_slots / resync_occupancy -----------------------------------------------------------------------------
 declare -A SPID=() SYNC_PIDS=() SYNCED=()

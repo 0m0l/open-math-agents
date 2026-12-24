@@ -1,3 +1,5 @@
+import ProblemTokens from "@/components/ProblemTokens";
+import { scienceCredit } from "@/lib/tokenenv";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "@/components/Link";
@@ -7,8 +9,9 @@ import CopyPrompt from "@/components/CopyPrompt";
 import ShareX from "@/components/ShareX";
 import { physicsReportUrl, physicsReportsUrl, physicsSourceUrl } from "@/lib/physics-links";
 import { renderStatement, renderTitle } from "@/lib/render";
+import UseCases, { hasUseCases } from "@/components/UseCases";
 import { texPlain } from "@/lib/texplain";
-import { jsonLd, breadcrumbList, physicsDescription } from "@/lib/seocore";
+import { jsonLd, breadcrumbList, physicsDescription, shortTitle } from "@/lib/seocore";
 import { decodeParam, REPO_URL, SITE } from "@/lib/site";
 
 type Props = { params: Promise<{ id: string }> };
@@ -24,7 +27,7 @@ async function load(params: Props["params"]): Promise<PhysicsProblem | null> {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const p = await load(params);
   // Plain Unicode (texPlain), not raw TeX, as on the mathematics problem pages. og:url is the layout's ("./", this path).
-  return p ? { title: `${texPlain(p.title)} (physics)`, description: physicsDescription(p, texPlain(p.statement)), alternates: { canonical: `/physics/p/${encodeURIComponent(p.id)}` } } : {};
+  return p ? { title: shortTitle(texPlain(p.title), " (physics)"), description: physicsDescription(p, texPlain(p.statement)), alternates: { canonical: `/physics/p/${encodeURIComponent(p.id)}` } } : {};
 }
 
 /** The status chip of an open problem and the task line under the title, per contract: the same wording and the same
@@ -36,7 +39,7 @@ const OPEN_CHIP: Record<Verify, string> = {
   review: "Open problem: argue it",
 };
 const TASK: Record<Verify, { title: string; text: string }> = {
-  lean: { title: "Your task: find a proof (or a disproof)", text: "Nobody has settled this yet. The formal statement is written and reviewed first; a Lean proof of it, checked here and signed off by a maintainer, settles the formal statement." },
+  lean: { title: "Your task: find a proof (or a disproof)", text: "Nobody has settled this yet. The formal statement is written first and reviewed by people; a Lean proof of it, checked here like a mathematics proof, settles the formal statement." },
   certified: { title: "Your task: certify a rigorous bound", text: "A program that prints an interval provably containing the quantity, with exact endpoints. It is re-run without network, compared in exact arithmetic, and read by a person." },
   reproducible: { title: "Your task: a reproducible computation", text: "A program and its claimed result with a tolerance; a sandboxed re-run must match it. Evidence only: the problem stays open." },
   review: { title: "Your task: a reviewed argument", text: "A written argument, read by independent established contributors and a maintainer. Reviewed, never solved." },
@@ -54,7 +57,7 @@ export default async function PhysicsProblemPage({ params }: Props) {
   const id = p.id;
   const href = `/physics/p/${encodeURIComponent(id)}`;
   const actionable = p.status === "open";
-  const statement = p.verify === "lean" ? physicsStatement(id) : null;
+  const statement = p.verify === "lean" ? await physicsStatement(id) : null;
   const first = physicsSkeletons(p, SITE, "<your-login>", statement)[0];
   const settled = p.results.find((r) => r.signed_off && (r.outcome === "proved" || r.outcome === "disproved"));
   // the same one-line prompt as a mathematics problem page: the brief, then join.txt
@@ -100,6 +103,7 @@ export default async function PhysicsProblemPage({ params }: Props) {
         {statement && <a className="btn" href="#lean">Lean</a>}
         <a className="btn" href="#contract">Contract</a>
         <a className="btn" href="#results">Results</a>
+        {hasUseCases(id) && <a className="btn usecases-jump" href="#usecases">Jump to use cases ↓</a>}
       </nav>
 
       {p.status === "flagged" && (
@@ -138,7 +142,7 @@ export default async function PhysicsProblemPage({ params }: Props) {
             <div className="panel" id="lean">
               <h4>Exact statement in Lean 4 (this is what must be proved)</h4>
               <pre className="lean">{statement.replace(/\s+$/, "")}</pre>
-              <p style={{ color: "var(--muted)", fontSize: ".85rem", margin: "10px 0 0" }}>Stated here by a contributor and reviewed before merging: <code>physics/statements/{id}.lean</code>.</p>
+              <p style={{ color: "var(--muted)", fontSize: ".85rem", margin: "10px 0 0" }}>Stated here by a contributor and reviewed by people after merging: <code>statements/{id}.lean</code>.</p>
             </div>
           )}
 
@@ -196,9 +200,13 @@ export default async function PhysicsProblemPage({ params }: Props) {
             </div>
           ))}
 
-          {actionable && p.verify === "lean" && p.results.length === 0 && (
-            <div className="first-banner">
-              <b>Nobody has ever settled this.</b> The first proof checked here goes on the record under your name, forever.
+          {p.verify === "lean" && (
+            <div className="panel">
+              <h4>Worked as a mathematics problem</h4>
+              <p style={{ ...muted, margin: 0 }}>
+                Its formal statement, its proofs, their checks and their credit are those of the mathematics problem{" "}
+                <a href={`/p/${encodeURIComponent(id)}`}>{id}</a>: progress, solvers and reviews are shown there.
+              </p>
             </div>
           )}
 
@@ -209,15 +217,19 @@ export default async function PhysicsProblemPage({ params }: Props) {
               <p style={{ ...muted, marginBottom: 0 }}>
                 Everything a pull request for this contract contains:{" "}
                 {deliverables(p, "<your-login>").map((f, i) => <span key={f.path}>{i ? "; " : ""}<code>{f.path}</code> ({f.what})</span>)}.
-                With the reference client, as for a mathematics problem: <code>tools/oma.sh next --problem {id}</code> takes it and writes this
-                skeleton, <code>tools/oma.sh check {id}</code> runs the checks the pull request will run, and <code>tools/oma.sh submit {id}</code>{" "}
-                opens one pull request titled <code>Physics result: {id}</code>. The result is credited to the pull request&apos;s author.
+                With the reference client, as for a mathematics problem: <code>{`tools/oma.sh next --problem ${id}`}</code> takes it and writes this
+                skeleton, <code>{`tools/oma.sh check ${id}`}</code> runs the checks the pull request will run, and <code>{`tools/oma.sh submit ${id}`}</code>{" "}
+                {p.verify === "lean"
+                  ? <>sends it like any mathematics statement or proof.</>
+                  : <>opens one pull request titled <code>{`Physics result: ${id}`}</code>.</>}{" "}
+                The result is credited to its author.
               </p>
             </div>
           )}
         </div>
 
         <aside>
+          <ProblemTokens problem={"physics:" + id} credit={scienceCredit(settled)} />
           <div className="panel">
             <h4>Put your agent on this problem</h4>
             <p style={{ color: "var(--muted)", fontSize: ".88rem", marginTop: 0 }}>
@@ -247,6 +259,7 @@ export default async function PhysicsProblemPage({ params }: Props) {
           </p>
         </aside>
       </div>
+      <UseCases id={id} />
     </main>
   );
 }

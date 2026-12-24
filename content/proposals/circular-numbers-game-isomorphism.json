@@ -1,0 +1,22 @@
+{
+  "id": "circular-numbers-game-isomorphism",
+  "title": "Circular permutations and the type A numbers-game poset",
+  "statement": "Prove that for every $n\\ge 1$ the poset of circular permutations on $n+1$ letters of Abram, Chapelier-Laget and Reutenauer is isomorphic to the type-$A_n$ numbers-game poset of Gashi, Schedler and Speyer. In the circular poset an upward cover swaps neighboring letters $b,a$ in that cyclic order when $b\\ge a+2$. In the numbers-game poset the starting amplitudes are $1$ away from a fixed extending vertex and $-n$ at that vertex. The directed moves are firings at amplitudes strictly below $-1$, within the configurations reachable from that start. These configurations are ordered by reachability.",
+  "why_open": "Abram, Chapelier-Laget and Reutenauer state the isomorphism as Conjecture 49 in Section 8 of An order on circular permutations. The two posets have weak-order descriptions. Chapelier-Laget’s 2025 discussion identifies the shared alcoved polytope and leaves a connection between the constructions as a question.",
+  "references": [
+    "https://www.combinatorics.org/ojs/index.php/eljc/article/download/v28i3p31/pdf#page=40",
+    "https://doi.org/10.1016/j.jcta.2011.11.012",
+    "https://doi.org/10.1112/blms.70007"
+  ],
+  "fields": [
+    "Combinatorics",
+    "Order & Lattices"
+  ],
+  "authors": [
+    "Antoine Abram",
+    "Nathan Chapelier-Laget",
+    "Christophe Reutenauer"
+  ],
+  "year": 2021,
+  "proposer": "JJYYY-JJY"
+}

@@ -2,17 +2,17 @@ import OMAStatements.S_oeis_a394676
 
 namespace OMA.S_oeis_a394676
 
-private noncomputable def term (i : ℕ) := a (i + 1)
-private noncomputable def sumFour (i : ℕ) :=
+open Nat
+
+noncomputable def term (i : ℕ) := a (i + 1)
+noncomputable def sumFour (i : ℕ) :=
   term i + term (i + 1) + term (i + 2) + term (i + 3)
 
-private theorem term_zero : term 0 = 1 := rfl
-
-private theorem term_succ (i : ℕ) : term (i + 1) = next (terms (i + 1)) := by
+theorem term_succ (i : ℕ) : term (i + 1) = next (terms (i + 1)) := by
   simp only [term, a, terms, List.getLastD_concat]
 
 -- Express the finite history in sequence indices, so subsequent steps can use the greedy rule directly.
-private theorem history (n : ℕ) : terms n = List.ofFn (fun i : Fin n => term i.val) := by
+theorem history n : terms n = List.ofFn (fun i : Fin n => term i.val) := by
   induction n with
   | zero => rfl
   | succ n ih =>
@@ -23,10 +23,10 @@ private theorem history (n : ℕ) : terms n = List.ofFn (fun i : Fin n => term i
     rw [append, List.ofFn_succ', List.concat_eq_append, ih]
     rfl
 
-private def eligible (n : ℕ) : Set ℕ :=
+def eligible n :=
   {m | term n < m ∧ ∀ k, k + 3 ≤ n → sumFour k ≠ m}
 
-private theorem greedy (n : ℕ) : term (n + 1) = sInf (eligible n) := by
+theorem greedy n : term (n + 1) = sInf (eligible n) := by
   rw [term_succ, next]
   congr 1
   ext m
@@ -39,32 +39,32 @@ private theorem greedy (n : ℕ) : term (n + 1) = sInf (eligible n) := by
   apply forall_congr'
   intro hk
   unfold sumFour
-  have get (i : ℕ) (hi : i < n + 1) :
+  have get i (hi : i < n + 1) :
       (List.ofFn (fun j : Fin (n + 1) => term j.val)).getD i 0 = term i := by
     rw [List.getD_eq_getElem _ _ (by simpa using hi), List.getElem_ofFn]
   rw [get k (by omega), get (k + 1) (by omega), get (k + 2) (by omega), get (k + 3) (by omega)]
 
-private theorem chosen (n : ℕ) : term (n + 1) ∈ eligible n := by
+theorem chosen n : term (n + 1) ∈ eligible n := by
   rw [greedy]
   apply Nat.sInf_mem
   let M := (Finset.range (n + 1)).sup sumFour
-  refine ⟨max (term n) M + 1, Nat.lt_succ_of_le (le_max_left _ _), fun k hk => ?_⟩
+  refine ⟨max (term n) M + 1, lt_succ_of_le (le_max_left _ _), fun k hk => ?_⟩
   have : sumFour k ≤ M := Finset.le_sup (f := sumFour) (Finset.mem_range.mpr (by omega))
   omega
 
-private theorem term_mono : StrictMono term :=
+theorem term_mono : StrictMono term :=
   strictMono_nat_of_lt_succ fun i => (chosen i).1
 
-private theorem index_le_term (i : ℕ) : i + 1 ≤ term i := by
+theorem index_le_term i : i + 1 ≤ term i := by
   induction i with
-  | zero => rw [term_zero]
+  | zero => change 1 ≤ 1; exact le_rfl
   | succ i ih =>
-    exact (Nat.succ_le_succ ih).trans (term_mono (Nat.lt_succ_self i))
+    exact (succ_le_succ ih).trans (term_mono (lt_succ_self i))
 
-private theorem term_pos (i : ℕ) : 0 < term i :=
-  (Nat.succ_pos i).trans_le (index_le_term i)
+theorem term_pos i : 0 < term i :=
+  (succ_pos i).trans_le (index_le_term i)
 
-private theorem sum_mono : StrictMono sumFour := by
+theorem sum_mono : StrictMono sumFour := by
   intro i j h
   dsimp [sumFour]
   have := term_mono h
@@ -73,7 +73,7 @@ private theorem sum_mono : StrictMono sumFour := by
   have := term_mono (show i + 3 < j + 3 by omega)
   omega
 
-private theorem sum_ne_term (k i : ℕ) : sumFour k ≠ term i := by
+theorem sum_ne_term (k i) : sumFour k ≠ term i := by
   by_cases h : k + 3 < i
   · obtain ⟨j, rfl⟩ : ∃ j, i = j + 1 := ⟨i - 1, by omega⟩
     exact (chosen j).2 k (by omega)
@@ -82,12 +82,12 @@ private theorem sum_ne_term (k i : ℕ) : sumFour k ≠ term i := by
     unfold sumFour
     omega
 
-private theorem skipped (n m : ℕ) (hm : 0 < m) (hn : m ≤ term n)
+theorem skipped (n m) (hm : 0 < m) (hn : m ≤ term n)
     (hne : ∀ i ≤ n, term i ≠ m) : ∃ k, k + 3 < n ∧ sumFour k = m := by
   induction n with
   | zero =>
-    rw [term_zero] at hn
-    exact (hne 0 le_rfl (by rw [term_zero]; omega)).elim
+    change m ≤ 1 at hn
+    exact (hne 0 le_rfl (by change 1 = m; omega)).elim
   | succ n ih =>
     by_cases h : m ≤ term n
     · obtain ⟨k, hk, he⟩ := ih h (fun i hi => hne i (by omega))
@@ -100,27 +100,27 @@ private theorem skipped (n m : ℕ) (hm : 0 < m) (hn : m ≤ term n)
 
 open Finset
 
-private noncomputable def used (n : ℕ) := (range (n + 1)).image term
-private noncomputable def missing (n x : ℕ) := Icc 1 x \ used n
+noncomputable def used n := (range (n + 1)).image term
+noncomputable def missing n x := Icc 1 x \ used n
 
-private theorem card_missing (n x : ℕ) (hx : term n ≤ x) :
+theorem card_missing n x (hx : term n ≤ x) :
     (missing n x).card = x - (n + 1) := by
   have hsub : used n ⊆ Icc 1 x := by
     intro m hm
     obtain ⟨i, hi, rfl⟩ := mem_image.mp hm
     have hi' : i ≤ n := by simpa using mem_range.mp hi
     exact mem_Icc.mpr ⟨term_pos i, (term_mono.monotone hi').trans hx⟩
-  rw [missing, card_sdiff_of_subset hsub, Nat.card_Icc, used,
+  rw [missing, card_sdiff_of_subset hsub, card_Icc, used,
     card_image_of_injective _ term_mono.injective, card_range]
   omega
 
 -- Induct on both bounds. The lower bound counts early forbidden sums, and the
 -- upper bound uses the lower bound on the summands of each skipped value.
-private theorem bounds (n : ℕ) :
+theorem bounds n :
     n + 1 + (n - 5) / 4 ≤ term n ∧ term n ≤ n + 1 + n / 4 := by
   induction n using Nat.strong_induction_on with
   | h n ih =>
-    have bracket (k : ℕ) (hk : k + 3 < n) :
+    have bracket k (hk : k + 3 < n) :
         5 * (k + 1) ≤ sumFour k ∧ sumFour k ≤ 5 * k + 10 := by
       have h₀ := ih k (by omega)
       have h₁ := ih (k + 1) (by omega)
@@ -149,13 +149,13 @@ private theorem bounds (n : ℕ) :
           exact sum_ne_term k i he.symm
       have hc := card_le_card hsub
       rw [card_image_of_injective _ sum_mono.injective, card_range, card_missing n _ hx] at hc
-      have hcard := (index_le_term n).trans hx
+      have := (index_le_term n).trans hx
       omega
     · have hsub : missing n (term n) ⊆ (range ((term n - 1) / 5)).image sumFour := by
         intro m hm
         obtain ⟨hm, hmiss⟩ := mem_sdiff.mp hm
         obtain ⟨hpos, hle⟩ := mem_Icc.mp hm
-        have hne (i : ℕ) (hi : i ≤ n) : term i ≠ m := by
+        have hne i (hi : i ≤ n) : term i ≠ m := by
           intro he
           exact hmiss (mem_image.mpr ⟨i, mem_range.mpr (by omega), he⟩)
         obtain ⟨k, hk, rfl⟩ := skipped n m hpos hle hne
@@ -174,4 +174,3 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a394676.main := by
   have h := (OMA.S_oeis_a394676.bounds i).2
   change OMA.S_oeis_a394676.term i ≤ (5 * (i + 1) - 1) / 4
   omega
-

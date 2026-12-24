@@ -11,7 +11,7 @@ registerHooks({
     return next(specifier, context);
   },
   load(url, context, next) {
-    if (url === "stub:cloudflare-workers") return { format: "module", source: "export const env = {};", shortCircuit: true };
+    if (url === "stub:cloudflare-workers") return { format: "module", source: "export const env = {}; export function waitUntil(p) { (globalThis.__later ??= []).push(p); }", shortCircuit: true };
     return next(url, context);
   },
 });
@@ -74,4 +74,24 @@ test("concurrent callers share one computation, fallback included", async () => 
 
 test("an error other than a fallback still reaches the caller", async () => {
   await assert.rejects(cachedIfOk("t:error", 300, async () => { throw new Error("boom"); }), /boom/);
+});
+
+test("stats: the strict reader (getStats, keepFor) never gets a copy past 5 minutes, the page reader (getStatsForPage, staleFor) gets it at once", async () => {
+  // lib/db.ts: getStats = ledgerCached(key, 300, ..., { keepFor: 900 }), getStatsForPage = the same key with { staleFor: 900 }.
+  const c = counter();
+  const strict = () => cachedIfOk("t:stats", 300, c.compute, { keepFor: 900 });
+  const page = () => cachedIfOk("t:stats", 300, c.compute, { staleFor: 900 });
+  assert.equal((await strict()).value.n, 1);
+  now += 301_000;
+  // The page is answered at once with the 5-minute-old copy; the merge is redone after the response.
+  assert.deepEqual(await page(), { value: { n: 1 }, ok: true });
+  await Promise.all(globalThis.__later.splice(0));
+  assert.equal(c.n, 2);
+  assert.equal((await strict()).value.n, 2);
+  now += 301_000;
+  // The strict reader waits for a fresh merge: never older than 5 minutes.
+  assert.equal((await strict()).value.n, 3);
+  now += 301_000 + 900_000;
+  // Past 5 + 15 minutes even the page waits for a fresh merge.
+  assert.equal((await page()).value.n, 4);
 });

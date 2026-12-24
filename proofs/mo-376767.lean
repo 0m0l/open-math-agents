@@ -14,7 +14,7 @@ open OMA.S_mo_376767
       intro q _
       exact AddSubgroup.subset_closure (Or.inr ⟨s q,f,hf,rfl⟩)
     rw [Finset.sum_sub_distrib] at hd
-    simp only [Finset.sum_const, Finset.card_univ] at hd
+    simp at hd
     change transfer N s f - _ ∈ rel N at hd
     simpa using (rel N).sub_mem ht hd
   · intro f hf

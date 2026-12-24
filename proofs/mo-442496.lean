@@ -89,9 +89,7 @@ private theorem stable {s : Finset (Fin 6)} {x : Coord 6} (hx : x ∈ simplex s)
     · simpa [moveMass] using hx0
     · simpa [moveMass] using hx0
 
-private theorem noOpp : ∀ s ∈ oct, (0 ∉ s ∨ 1 ∉ s) ∧ (2 ∉ s ∨ 3 ∉ s) ∧ (4 ∉ s ∨ 5 ∉ s) := by
-  intro s hs
-  fin_cases hs <;> decide +kernel
+private theorem noOpp : ∀ s ∈ oct, (0 ∉ s ∨ 1 ∉ s) ∧ (2 ∉ s ∨ 3 ∉ s) ∧ (4 ∉ s ∨ 5 ∉ s) := by decide
 
 private theorem separatedMass (a b : ℝ) (ha : 0 ≤ a) (hb : 0 ≤ b) (hz : a = 0 ∨ b = 0) :
     a = max 0 (a-b) ∧ b = max 0 (b-a) := by
@@ -120,12 +118,12 @@ private theorem embedInjective {x y : Coord 6} (hx : x ∈ carrier oct) (hy : y 
   simp [emb] at e0 e1 e2
   funext j
   fin_cases j
-  · exact x0.trans ((congrArg (max 0) e0).trans y0.symm)
-  · exact x1.trans ((congrArg (max 0) (by linarith only [e0] : x 1-x 0 = y 1-y 0)).trans y1.symm)
-  · exact x2.trans ((congrArg (max 0) e1).trans y2.symm)
-  · exact x3.trans ((congrArg (max 0) (by linarith only [e1] : x 3-x 2 = y 3-y 2)).trans y3.symm)
-  · exact x4.trans ((congrArg (max 0) e2).trans y4.symm)
-  · exact x5.trans ((congrArg (max 0) (by linarith only [e2] : x 5-x 4 = y 5-y 4)).trans y5.symm)
+  · grind
+  · grind
+  · grind
+  · grind
+  · grind
+  · grind
 
 private theorem monoS {s u : Finset (Fin 6)} (hs : s ⊆ u) {x : Coord 6} (hx : x ∈ simplex s) : x ∈ simplex u :=
   ⟨hx.1,hx.2.1,fun i hi => hx.2.2 i (fun h => hi (hs h))⟩
@@ -167,10 +165,10 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_442496.main) := by
   have hbad := all 6 oct fold surface pl disjointImages aIn bIn
   have ha : h a = 1/8 := by
     change max 0 (min ((1:ℝ)/4 - 1/8) ((1:ℝ)/2 - 1/8)) = 1/8
-    norm_num [min_def, max_def]
+    grind
   have hb : h b = 1/4 := by
     change max 0 (min ((3:ℝ)/8 - 1/8) ((3:ℝ)/8 - 1/8)) = 1/4
-    norm_num [min_def, max_def]
+    grind
   have he : fold a = fold b := by
     unfold fold
     rw [ha, hb]

@@ -1,24 +1,19 @@
 import OMAStatements.S_mo_415555
-import Mathlib
 
-open MeasureTheory TopologicalSpace
-
+open MeasureTheory TopologicalSpace in
 theorem OMA.solution : type_of% @OMA.S_mo_415555.main := by
   intro E _ _ _
   constructor
   · rintro ⟨m, hm⟩
-    let _ : MeasurableSpace E := m
-    have hprob : IsProbabilityMeasure (Measure.dirac (0 : E)) :=
-      Measure.dirac.isProbabilityMeasure
-    have hsm : StronglyMeasurable (id : E → E) :=
-      (hm E m (Measure.dirac (0 : E)) hprob id).mpr measurable_id
-    have hsep : TopologicalSpace.IsSeparable (Set.range (id : E → E)) := hsm.isSeparable_range
-    rw [Set.range_id] at hsep
-    exact isSeparable_univ_iff.mp hsep
+    have h := hm E m (@Measure.dirac E m 0) (@Measure.dirac.isProbabilityMeasure E m 0)
+      id
+    have h2 : @StronglyMeasurable E E _ m id := h.mpr (@measurable_id E m)
+    have h3 := h2.isSeparable_range
+    rw [Set.range_id] at h3
+    exact isSeparable_univ_iff.mp h3
   · intro hsep
-    let _ : MeasurableSpace E := borel E
-    have : BorelSpace E := ⟨rfl⟩
-    have : SecondCountableTopology E := UniformSpace.secondCountable_of_separable E
-    refine ⟨borel E, fun Ω mΩ P _ X => ?_⟩
-    let _ : MeasurableSpace Ω := mΩ
-    exact stronglyMeasurable_iff_measurable
+    refine ⟨borel E, ?_⟩
+    intro Ω mΩ P _ X
+    letI : MeasurableSpace E := borel E
+    haveI : BorelSpace E := ⟨rfl⟩
+    exact ⟨fun h => h.measurable, fun h => h.stronglyMeasurable⟩

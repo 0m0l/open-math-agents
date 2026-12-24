@@ -8,7 +8,8 @@ tools/check.sh as today, so the official Lean toolchain stays the only thing tha
 Configuration, all from the environment (repository secrets / variables, never committed):
   LEANFAST_URL     base URL, e.g. https://leanfast.example.org   (unset: the client refuses to run)
   LEANFAST_KEY_ID  key id sent in X-LF-Key
-  LEANFAST_SECRET  HMAC secret (hex string, used as given)
+  LEANFAST_SECRET  HMAC secret (hex string, used as given); LEANFAST_SECRET_FILE: read from that file instead (when
+                   LEANFAST_SECRET is unset)
 
 Auth (server spec): X-LF-Timestamp = unix seconds; X-LF-Signature = hex HMAC-SHA256(secret,
   timestamp + "." + METHOD + "." + path + "." + sha256_hex(body)); requests more than 5 min off are rejected.
@@ -20,8 +21,11 @@ Auth (server spec): X-LF-Timestamp = unix seconds; X-LF-Signature = hex HMAC-SHA
 
 Usage:
   leanfast.py check FILE [--commit SHA]            one file (POST /v1/check, waits up to 60 s); prints the JSON result
-  leanfast.py batch --commit SHA FILE...           POST /v1/batches, then follows /events until batch.done;
-                                                   prints one JSON result per line (id = file path)
+  leanfast.py batch --commit SHA [--order N] FILE...
+                                                   POST /v1/batches, then follows /events until batch.done;
+                                                   prints one JSON result per line (id = file path). --order N: the
+                                                   files' server order keys, N, N+1, ... in the order given (absent:
+                                                   no order sent, the server's own)
 
 Steps for tools/site_batch.sh (the site's remote lanes, SITE_REMOTE_WAVES=1). Each prints ONE JSON line
 {"status": HTTP status as the server sent it (202 stays 202; 0: no answer), "retry_after": s or null, "body": the
@@ -37,6 +41,17 @@ server's JSON or null} and exits 0 (never raises: the caller decides what an err
 import hashlib, hmac, http.client, json, os, secrets, sys, time, urllib.error, urllib.parse, urllib.request
 
 TIMEOUT = 90
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    """A 3xx is never followed: it comes back as urllib.error.HTTPError with its own status. urllib's default handler
+    follows it and sends the X-LF-* headers (and the body) again to wherever the Location points, http:// included."""
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+# (no redirects, and no proxy from the environment: the request goes straight to LEANFAST_URL or fails)
+OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect)
 
 
 def _key(secret: str) -> bytes:
@@ -62,10 +77,24 @@ def verify_callback(secret: str, headers: dict, method: str, path: str, body: by
         return False
 
 
+def _secret_file() -> str:
+    """LEANFAST_SECRET_FILE (only when LEANFAST_SECRET is unset): the secret read from that file (tools/accept_lane.py on
+    the checking box: its own gateway key, a 0400 file, never in the environment); "" when unset or unreadable."""
+    f = os.environ.get("LEANFAST_SECRET_FILE", "").strip()
+    if not f:
+        return ""
+    try:
+        with open(f, encoding="utf-8") as h:
+            return h.read().strip()
+    except (OSError, UnicodeDecodeError):
+        return ""
+
+
 def _config():
     url, key, secret = (os.environ.get(k, "").strip() for k in ("LEANFAST_URL", "LEANFAST_KEY_ID", "LEANFAST_SECRET"))
+    secret = secret or _secret_file()
     if not (url and key and secret):
-        sys.exit("leanfast: LEANFAST_URL, LEANFAST_KEY_ID and LEANFAST_SECRET must all be set")
+        sys.exit("leanfast: LEANFAST_URL, LEANFAST_KEY_ID and LEANFAST_SECRET (or LEANFAST_SECRET_FILE) must all be set")
     return url.rstrip("/"), key, secret
 
 
@@ -87,7 +116,7 @@ def _send(method: str, path: str, payload=None, timeout: int = TIMEOUT):
     req.add_header("X-LF-Signature", sign(secret, ts, method, u.path + ("?" + u.query if u.query else ""), body))
     if payload is not None:
         req.add_header("Content-Type", "application/json")
-    with urllib.request.urlopen(req, timeout=timeout) as r:
+    with OPENER.open(req, timeout=timeout) as r:   # (no redirect followed, no proxy: OPENER)
         return r.status, r.read(), r.headers
 
 
@@ -180,12 +209,18 @@ def events(batch_id: str, after: int = 0, wait: int = 30):
     return ev.get("events", []), int(ev.get("next_after", after)), bool(ev.get("batch_done"))
 
 
-def batch(paths: list[str], commit: str, deadline_s: int = 3600):
+def batch(paths: list[str], commit: str, deadline_s: int = 3600, order: int | None = None):
     """Yields one result per file as it finishes; a file with no answer by the deadline yields verdict 'fault'.
     `commit` must be a commit on main (the server refuses others); the server's lts-check runs Lean on the file itself,
     against that main (its own reviewed copy of tools/check.sh's rules, PARITY.md: not the commit's tools/batch_check.sh).
-    A proof whose statement is not on main yet gets the missing-prerequisite rejection."""
-    b = request("POST", "/v1/batches", {"oma_commit": commit, "files": [_file(p) for p in paths]})
+    A proof whose statement is not on main yet gets the missing-prerequisite rejection.
+    `order`: the first file's order key (the server hands out jobs by order, then batch time), the next ones order + 1,
+    ...; None: no order sent (the server's own)."""
+    files = [_file(p) for p in paths]
+    if order is not None:
+        for i, f in enumerate(files):
+            f["order"] = order + i
+    b = request("POST", "/v1/batches", {"oma_commit": commit, "files": files})
     bid, after, left = b["batch_id"], 0, set(paths)
     end = time.time() + deadline_s
     while left and time.time() < end:
@@ -216,8 +251,11 @@ def main(argv):
         print(json.dumps(check(argv[1], commit)))
     elif argv[:1] == ["batch"] and "--commit" in argv:
         i = argv.index("--commit")
-        commit, files = argv[i + 1], argv[1:i] + argv[i + 2:]
-        for r in batch(files, commit):
+        commit, files, order = argv[i + 1], argv[1:i] + argv[i + 2:], None
+        if "--order" in files:
+            j = files.index("--order")
+            order, files = int(files[j + 1]), files[:j] + files[j + 2:]
+        for r in batch(files, commit, order=order):
             print(json.dumps(r), flush=True)
     elif argv[:1] == ["capacity"]:
         print(json.dumps(call("GET", "/v1/capacity", timeout=30)))

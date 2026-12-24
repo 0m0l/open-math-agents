@@ -1,315 +1,223 @@
 import OMAStatements.S_mo_288838
 
 open OMA.S_mo_288838
+open Module Submodule Matrix
 
-lemma kr_card_orbit_free {G X : Type*} [Group G] [MulAction G X] (x : X)
-    (hfree : ∀ (g : G) (y : X), g • y = y → g = 1) :
-    Nat.card (MulAction.orbit G x) = Nat.card G := by
-  symm
-  apply Nat.card_congr
-  refine Equiv.ofBijective (fun g => ⟨g • x, MulAction.mem_orbit x g⟩) ⟨?_, ?_⟩
-  · intro g h hgh
-    have h1 : g • x = h • x := congrArg Subtype.val hgh
-    have : (h⁻¹ * g) • x = x := by rw [mul_smul, h1, inv_smul_smul]
-    have := hfree _ _ this
-    exact (inv_mul_eq_one.mp this).symm
-  · rintro ⟨_, g, rfl⟩
-    exact ⟨g, rfl⟩
+namespace OMA
 
-lemma kr_card_orbitRel_mul {G X : Type*} [Group G] [MulAction G X] [Finite X]
-    (hfree : ∀ (g : G) (y : X), g • y = y → g = 1) :
-    Nat.card (MulAction.orbitRel.Quotient G X) * Nat.card G = Nat.card X := by
-  classical
-  have : Finite (MulAction.orbitRel.Quotient G X) := Quotient.finite _
-  have : Fintype (MulAction.orbitRel.Quotient G X) := Fintype.ofFinite _
-  rw [Nat.card_congr (MulAction.selfEquivSigmaOrbits G X)]
-  have : ∀ ω : MulAction.orbitRel.Quotient G X, Finite (MulAction.orbit G ω.out) :=
-    fun ω => Finite.of_injective (fun y : MulAction.orbit G ω.out => (y : X)) Subtype.val_injective
-  rw [Nat.card_sigma]
-  simp only [kr_card_orbit_free _ hfree, Finset.sum_const, Finset.card_univ]
-  rw [smul_eq_mul, Nat.card_eq_fintype_card]
-
-
-
-section KrPart
 variable {K : Type} [Field K] {n m : ℕ}
 
-def krS (A : KronRep K n 1 m) : Submodule K (Fin m → K) := ⨆ i, LinearMap.range (A i)
-
-lemma kr_apply (V : Type) [AddCommGroup V] [Module K V] (f : (Fin 1 → K) →ₗ[K] V) (x : Fin 1 → K) :
-    f x = x 0 • f (fun _ => 1) := by
-  rw [← map_smul]
-  congr 1
-  funext j
-  fin_cases j
+private theorem onevec (x : Fin 1 → K) : x = x 0 • (1 : Fin 1 → K) := by
+  ext i
+  fin_cases i
   simp
 
-lemma kr_indec_iff (A : KronRep K n 1 m) : Indecomposable K A ↔ krS A = ⊤ := by
+private theorem indec_iff (A : KronRep K n 1 m) :
+    Indecomposable K A ↔ span K (Set.range fun i => A i 1) = ⊤ := by
   constructor
-  · rintro ⟨-, h⟩
-    by_contra hS
-    obtain ⟨W, hW⟩ := Submodule.exists_isCompl (krS A)
-    have h1 := h ⊤ ⊥ (krS A) W isCompl_top_bot hW
-      (fun i x _ => le_iSup (fun i => LinearMap.range (A i)) i ⟨x, rfl⟩)
+  · intro h
+    obtain ⟨W, hw⟩ := Submodule.exists_isCompl (span K (Set.range fun i => A i 1))
+    have hd := h.2 ⊤ ⊥ _ W isCompl_top_bot hw
+      (fun i x _ => by
+        rw [onevec x, map_smul]
+        exact smul_mem _ _ (subset_span ⟨i, rfl⟩))
       (fun i x hx => by
-        rw [(Submodule.mem_bot K).1 hx, map_zero]
-        exact W.zero_mem)
-    rcases h1 with ⟨h0, -⟩ | ⟨-, hW0⟩
-    · have := (Submodule.eq_bot_iff _).1 h0 (fun _ => 1) trivial
-      have := congrFun this 0
-      simp at this
-    · have := hW.sup_eq_top
-      rw [hW0, sup_bot_eq] at this
-      exact hS this
-  · intro hS
-    refine ⟨by omega, ?_⟩
-    intro W0 W0' W1 W1' h0 h1 hA hA'
-    have hfin := Submodule.finrank_add_eq_of_isCompl h0
-    rw [Module.finrank_fin_fun] at hfin
-    by_cases hz : Module.finrank K W0' = 0
-    · have hW0' : W0' = ⊥ := Submodule.finrank_eq_zero.1 hz
-      have hW0 : W0 = ⊤ := by
-        have := h0.sup_eq_top
-        rwa [hW0', sup_bot_eq] at this
-      have hle : krS A ≤ W1 := by
-        refine iSup_le fun i => ?_
-        rintro _ ⟨x, rfl⟩
-        exact hA i x (by rw [hW0]; trivial)
-      have hW1 : W1 = ⊤ := by
-        rw [hS] at hle
-        exact top_le_iff.1 hle
-      have := h1.inf_eq_bot
-      rw [hW1, top_inf_eq] at this
-      exact Or.inr ⟨hW0', this⟩
-    · have hz0 : Module.finrank K W0 = 0 := by omega
-      have hW0 : W0 = ⊥ := Submodule.finrank_eq_zero.1 hz0
-      have hW0' : W0' = ⊤ := by
-        have := h0.sup_eq_top
-        rwa [hW0, bot_sup_eq] at this
-      have hle : krS A ≤ W1' := by
-        refine iSup_le fun i => ?_
-        rintro _ ⟨x, rfl⟩
-        exact hA' i x (by rw [hW0']; trivial)
-      have hW1 : W1' = ⊤ := by
-        rw [hS] at hle
-        exact top_le_iff.1 hle
-      have := h1.inf_eq_bot
-      rw [hW1, inf_top_eq] at this
-      exact Or.inl ⟨hW0, this⟩
+        have hx0 : x = 0 := by simpa using hx
+        simp [hx0])
+    rcases hd with hd | hd
+    · exact (top_ne_bot hd.1).elim
+    · simpa [hd.2] using hw.sup_eq_top
+  · intro h
+    haveI : IsSimpleOrder (Submodule K (Fin 1 → K)) :=
+      is_simple_module_of_finrank_eq_one (K := K) (by simp)
+    refine ⟨by omega, fun U U' V V' hu hv ha hb => ?_⟩
+    rcases eq_bot_or_eq_top U with rfl | rfl
+    · have hu' : U' = ⊤ := by simpa using hu.sup_eq_top
+      have hv' : V' = ⊤ := by
+        apply top_unique
+        rw [← h, span_le]
+        rintro _ ⟨i, rfl⟩
+        exact hb i 1 (by simp [hu'])
+      exact Or.inl ⟨rfl, eq_bot_of_isCompl_top (hv' ▸ hv)⟩
+    · have hv' : V = ⊤ := by
+        apply top_unique
+        rw [← h, span_le]
+        rintro _ ⟨i, rfl⟩
+        exact ha i 1 (by simp)
+      exact Or.inr ⟨eq_bot_of_top_isCompl hu, eq_bot_of_top_isCompl (hv' ▸ hv)⟩
 
-abbrev KrX (K : Type) [Field K] (n m : ℕ) := {A : KronRep K n 1 m // krS A = ⊤}
-
-instance : MulAction ((Fin m → K) ≃ₗ[K] (Fin m → K)) (KrX K n m) where
-  smul g A := ⟨fun i => (g : (Fin m → K) →ₗ[K] (Fin m → K)) ∘ₗ A.1 i, by
-    have : krS (fun i => (g : (Fin m → K) →ₗ[K] (Fin m → K)) ∘ₗ A.1 i)
-        = Submodule.map (g : (Fin m → K) →ₗ[K] (Fin m → K)) (krS A.1) := by
-      simp only [krS, Submodule.map_iSup, LinearMap.range_comp]
-    rw [this, A.2, Submodule.map_top]
-    exact LinearEquiv.range g⟩
-  one_smul A := Subtype.ext (funext fun i => LinearMap.ext fun x => rfl)
-  mul_smul g h A := Subtype.ext (funext fun i => LinearMap.ext fun x => rfl)
-
-lemma kr_free (g : (Fin m → K) ≃ₗ[K] (Fin m → K)) (A : KrX K n m) (h : g • A = A) : g = 1 := by
-  have hg : ∀ i x, g (A.1 i x) = A.1 i x := fun i x => by
-    have := congrArg (fun B : KrX K n m => B.1 i x) h
-    exact this
-  have hle : krS A.1 ≤ LinearMap.ker ((g : (Fin m → K) →ₗ[K] (Fin m → K)) - LinearMap.id) := by
-    refine iSup_le fun i => ?_
-    rintro _ ⟨x, rfl⟩
-    simp [hg]
-  rw [A.2] at hle
-  refine LinearEquiv.ext fun x => ?_
-  have := hle (Submodule.mem_top : x ∈ (⊤ : Submodule K (Fin m → K)))
-  simpa [LinearMap.mem_ker, sub_eq_zero] using this
-
-lemma kr_iso_iff (A B : KronRep K n 1 m) : IsoRel K A B ↔
-    ∃ g : (Fin m → K) ≃ₗ[K] (Fin m → K),
-      ∀ i, (g : (Fin m → K) →ₗ[K] (Fin m → K)) ∘ₗ A i = B i := by
-  constructor
-  · rintro ⟨e0, e1, h⟩
-    have hc0 : e0.symm (fun _ => 1) 0 ≠ 0 := by
-      intro h0
-      have h1 : e0.symm (fun _ => (1 : K)) = 0 := by
-        funext j
-        fin_cases j
-        simpa using h0
-      have h2 := e0.symm.injective (h1.trans (map_zero e0.symm).symm)
-      have := congrFun h2 0
-      simp at this
-    refine ⟨(LinearEquiv.smulOfNeZero K _ _ hc0).trans e1, fun i => LinearMap.ext fun x => ?_⟩
-    have hx := LinearMap.congr_fun (h i) (e0.symm x)
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply] at hx
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.trans_apply,
-      LinearEquiv.smulOfNeZero_apply]
-    have hxx : e0.symm x = x 0 • e0.symm (fun _ => 1) := by
-      rw [← map_smul]
-      congr 1
-      funext j
-      fin_cases j
-      simp
-    rw [← hx]
-    congr 1
-    rw [kr_apply _ (A i) x, kr_apply _ (A i) (e0.symm x), hxx]
-    simp [smul_smul, mul_comm]
-  · rintro ⟨g, h⟩
-    exact ⟨LinearEquiv.refl K _, g, fun i => by simpa using h i⟩
-
-end KrPart
-
-section KrCount
-variable {K : Type} [Field K] {n m : ℕ}
-
-def krMat (A : KronRep K n 1 m) : Fin m → Fin n → K := fun j i => A i (fun _ => 1) j
-
-def krEquiv (K : Type) [Field K] (n m : ℕ) : KronRep K n 1 m ≃ (Fin m → Fin n → K) where
-  toFun := krMat
-  invFun M := fun i => (LinearMap.proj (0 : Fin 1)).smulRight (fun j => M j i)
+private noncomputable def repMatrix : KronRep K n 1 m ≃ Matrix (Fin m) (Fin n) K where
+  toFun A := Matrix.of fun j i => A i 1 j
+  invFun M i := (LinearMap.proj 0).smulRight (M.col i)
   left_inv A := by
     funext i
-    refine LinearMap.ext fun x => ?_
-    show x 0 • (fun j => krMat A j i) = A i x
-    rw [kr_apply _ (A i) x]
+    apply LinearMap.ext
+    intro x
+    conv_rhs => rw [onevec x, map_smul]
     rfl
   right_inv M := by
-    funext j i
-    show (1 : K) • M j i = M j i
-    simp
+    ext j i
+    simp [Matrix.col]
 
-lemma kr_top_iff (A : KronRep K n 1 m) : krS A = ⊤ ↔ LinearIndependent K (krMat A) := by
-  classical
-  let M : Matrix (Fin m) (Fin n) K := krMat A
-  have hS : krS A = Submodule.span K (Set.range M.col) := by
-    apply le_antisymm
-    · refine iSup_le fun i => ?_
-      rintro _ ⟨x, rfl⟩
-      rw [kr_apply _ (A i) x]
-      exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨i, rfl⟩)
-    · refine Submodule.span_le.2 ?_
-      rintro _ ⟨i, rfl⟩
-      exact le_iSup (fun i => LinearMap.range (A i)) i ⟨_, rfl⟩
-  have hrank : M.rank = Module.finrank K (Submodule.span K (Set.range M.col)) :=
-    M.rank_eq_finrank_span_cols
-  have hrow : M.rank = Module.finrank K (Submodule.span K (Set.range M.row)) :=
-    M.rank_eq_finrank_span_row
-  rw [hS]
+private theorem mat_iff (A : KronRep K n 1 m) :
+    Indecomposable K A ↔ LinearIndependent K (repMatrix A).row := by
+  rw [indec_iff, linearIndependent_iff_card_eq_finrank_span, Set.finrank,
+    ← Matrix.rank_eq_finrank_span_row, Fintype.card_fin, Matrix.rank_eq_finrank_span_cols]
+  change span K (Set.range fun i => A i 1) = ⊤ ↔
+    m = finrank K (span K (Set.range fun i => A i 1))
   constructor
   · intro h
-    have h1 : M.rank = m := by
-      rw [hrank, h, finrank_top, Module.finrank_fin_fun]
-    have : LinearIndependent K M.row := by
-      refine linearIndependent_iff_card_eq_finrank_span.2 ?_
-      rw [Set.finrank, Fintype.card_fin, ← hrow, h1]
-    exact this
+    rw [h, finrank_top]
+    simp
   · intro h
-    have h1 : M.rank = Fintype.card (Fin m) := LinearIndependent.rank_matrix h
-    refine Submodule.eq_top_of_finrank_eq ?_
-    rw [← hrank, h1, Module.finrank_fin_fun, Fintype.card_fin]
+    apply eq_top_of_finrank_eq
+    simpa using h.symm
 
-lemma kr_card_X_le [Fintype K] (hmn : m ≤ n) :
-    Nat.card (KrX K n m) = ∏ i : Fin m, (Fintype.card K ^ n - Fintype.card K ^ (i : ℕ)) := by
-  rw [Nat.card_congr (Equiv.subtypeEquiv (krEquiv K n m)
-    (q := fun s : Fin m → Fin n → K => LinearIndependent K s) (fun A => kr_top_iff A))]
-  have := card_linearIndependent (K := K) (V := Fin n → K) (k := m)
-    (by rw [Module.finrank_fin_fun]; exact hmn)
-  rw [this, Module.finrank_fin_fun]
+private noncomputable def repLI :
+    {A : KronRep K n 1 m // Indecomposable K A} ≃
+      {s : Fin m → Fin n → K // LinearIndependent K s} :=
+  repMatrix.subtypeEquiv (fun A => mat_iff A)
 
-lemma kr_card_X_gt [Fintype K] (hmn : n < m) : Nat.card (KrX K n m) = 0 := by
-  rw [Nat.card_congr (Equiv.subtypeEquiv (krEquiv K n m)
-    (q := fun s : Fin m → Fin n → K => LinearIndependent K s) (fun A => kr_top_iff A))]
-  have : IsEmpty {s : Fin m → (Fin n → K) // LinearIndependent K s} :=
-    ⟨fun ⟨s, hs⟩ => by
-      have := hs.fintype_card_le_finrank
-      rw [Module.finrank_fin_fun, Fintype.card_fin] at this
-      omega⟩
-  exact Nat.card_of_isEmpty
+private theorem iso_one (A B : KronRep K n 1 m) :
+    IsoRel K A B ↔ ∃ e : (Fin m → K) ≃ₗ[K] (Fin m → K),
+      ∀ i, e.toLinearMap ∘ₗ A i = B i := by
+  constructor
+  · rintro ⟨e0,e1,h⟩
+    obtain ⟨c,hc,_⟩ := e0.toLinearMap.existsUnique_eq_smul_id_of_finrank_eq_one (by simp)
+    have hn : c ≠ 0 := by
+      intro hz
+      have hh := LinearMap.congr_fun hc (1 : Fin 1 → K)
+      have hzero : e0 (1 : Fin 1 → K) = e0 0 := by simpa [hz] using hh
+      exact one_ne_zero (e0.injective hzero)
+    refine ⟨e1.trans (LinearEquiv.smulOfNeZero K (Fin m → K) c⁻¹ (inv_ne_zero hn)), fun i => ?_⟩
+    apply LinearMap.ext
+    intro x
+    have hh := LinearMap.congr_fun (h i) x
+    change e1 (A i x) = B i (e0 x) at hh
+    have hx := LinearMap.congr_fun hc x
+    change e0 x = c • x at hx
+    rw [hx, map_smul] at hh
+    change c⁻¹ • e1 (A i x) = B i x
+    rw [hh, smul_smul, inv_mul_cancel₀ hn, one_smul]
+  · rintro ⟨e,h⟩
+    exact ⟨LinearEquiv.refl K _, e, fun i => by simpa using h i⟩
 
-lemma kr_card_H [Fintype K] :
-    Nat.card ((Fin m → K) ≃ₗ[K] (Fin m → K))
-      = ∏ i : Fin m, (Fintype.card K ^ m - Fintype.card K ^ (i : ℕ)) := by
-  have e : Matrix.GeneralLinearGroup (Fin m) K ≃* ((Fin m → K) ≃ₗ[K] (Fin m → K)) :=
-    Matrix.GeneralLinearGroup.toLin.trans
-      (LinearMap.GeneralLinearGroup.generalLinearEquiv K (Fin m → K))
-  rw [← Nat.card_congr e.toEquiv, Matrix.card_GL_field]
+private theorem post_indec (A : KronRep K n 1 m) (ha : Indecomposable K A)
+    (e : (Fin m → K) ≃ₗ[K] (Fin m → K)) :
+    Indecomposable K (fun i => e.toLinearMap ∘ₗ A i) := by
+  rw [indec_iff] at ha ⊢
+  change span K (Set.range fun i => e.toLinearMap (A i 1)) = ⊤
+  rw [Set.range_comp' (e.toLinearMap : (Fin m → K) → Fin m → K),
+    ← Submodule.map_span, ha, ← LinearMap.range_eq_map, LinearEquiv.range]
 
-lemma kr_orbits_mul [Fintype K] :
-    Nat.card (Quotient (Setoid.comap
+private noncomputable def fiberEquiv
+    (q : Quotient (Setoid.comap
         (Subtype.val : {A : KronRep K n 1 m // Indecomposable K A} → KronRep K n 1 m)
-        (isoSetoid K n 1 m)))
-      * Nat.card ((Fin m → K) ≃ₗ[K] (Fin m → K)) = Nat.card (KrX K n m) := by
-  have hX : Finite (KrX K n m) :=
-    Finite.of_injective (fun A : KrX K n m => krEquiv K n m A.1)
-      ((krEquiv K n m).injective.comp Subtype.val_injective)
-  let e : Quotient (Setoid.comap
-        (Subtype.val : {A : KronRep K n 1 m // Indecomposable K A} → KronRep K n 1 m)
-        (isoSetoid K n 1 m)) ≃ MulAction.orbitRel.Quotient ((Fin m → K) ≃ₗ[K] (Fin m → K))
-          (KrX K n m) :=
-    Quotient.congr (Equiv.subtypeEquivRight (fun A => kr_indec_iff A)) (fun A B => by
-      show IsoRel K A.1 B.1 ↔ _
-      rw [MulAction.orbitRel_apply, MulAction.mem_orbit_iff]
-      constructor
-      · intro h
-        obtain ⟨g, hg⟩ := (kr_iso_iff _ _).1 ((isoSetoid K n 1 m).iseqv.symm h)
-        exact ⟨g, Subtype.ext (funext hg)⟩
-      · rintro ⟨g, hg⟩
-        have hg' : ∀ i, (g : (Fin m → K) →ₗ[K] (Fin m → K)) ∘ₗ B.1 i = A.1 i :=
-          fun i => congrFun (congrArg Subtype.val hg) i
-        exact (isoSetoid K n 1 m).iseqv.symm ((kr_iso_iff B.1 A.1).2 ⟨g, hg'⟩))
-  rw [Nat.card_congr e]
-  exact kr_card_orbitRel_mul (fun g y h => kr_free g y h)
+        (isoSetoid K n 1 m))) :
+    ((Fin m → K) ≃ₗ[K] (Fin m → K)) ≃
+      {a : {A : KronRep K n 1 m // Indecomposable K A} // Quotient.mk _ a = q} := by
+  let a := q.out
+  have ha : Quotient.mk _ a = q := Quotient.out_eq q
+  refine Equiv.ofBijective (fun e => ⟨⟨fun i => e.toLinearMap ∘ₗ a.val i,
+    post_indec a.val a.property e⟩, ?_⟩) ⟨?_, ?_⟩
+  · rw [← ha]
+    apply Quotient.sound
+    apply (iso_one _ _).mpr
+    exact ⟨e.symm, fun i => by ext x; simp⟩
+  · intro e f h
+    have hv : ∀ i, e (a.val i 1) = f (a.val i 1) := fun i =>
+      LinearMap.congr_fun (congrFun (congrArg (fun z => z.val.val) h) i) 1
+    apply LinearEquiv.toLinearMap_injective
+    exact LinearMap.ext_on_range ((indec_iff _).mp a.property) hv
+  · intro b
+    have hh := Quotient.exact (ha.trans b.property.symm)
+    obtain ⟨e,he⟩ := (iso_one _ _).mp hh
+    exact ⟨e, Subtype.ext (Subtype.ext (funext he))⟩
 
-lemma kr_arith (q n m N : ℕ) (hq : 0 < q)
-    (U : N * ∏ i ∈ Finset.range m, (q ^ m - q ^ i) = ∏ i ∈ Finset.range m, (q ^ n - q ^ i)) :
-    N * ∏ i ∈ Finset.range m, (q ^ (i + 1) - 1) = ∏ i ∈ Finset.range m, (q ^ (n - i) - 1) := by
-  have key : ∀ a b : ℕ, q ^ a - q ^ b = q ^ b * (q ^ (a - b) - 1) := by
-    intro a b
-    rcases le_total b a with h | h
-    · rw [Nat.mul_sub_one, ← pow_add, Nat.add_sub_cancel' h]
-    · rw [Nat.sub_eq_zero_of_le (Nat.pow_le_pow_right hq h), Nat.sub_eq_zero_of_le h]
+private noncomputable def autLI :
+    ((Fin m → K) ≃ₗ[K] (Fin m → K)) ≃
+      {s : Fin m → Fin m → K // LinearIndependent K s} := by
+  let e : ((Fin m → K) →ₗ[K] (Fin m → K)) ≃ Matrix (Fin m) (Fin m) K :=
+    LinearMap.toMatrix'.toEquiv
+  refine Equiv.ofBijective (fun f => ⟨e f.toLinearMap, ?_⟩) ⟨?_, ?_⟩
+  · change LinearIndependent K (e f.toLinearMap).row
+    have h : (e f.toLinearMap).mulVecLin = f.toLinearMap := Matrix.toLin'_toMatrix' _
+    have hr : (e f.toLinearMap).rank = m := by
+      unfold Matrix.rank
+      rw [h, LinearEquiv.range, finrank_top]
       simp
-  have hD : ∏ i ∈ Finset.range m, (q ^ (m - i) - 1) = ∏ i ∈ Finset.range m, (q ^ (i + 1) - 1) := by
-    rw [← Finset.prod_range_reflect (fun j => q ^ (j + 1) - 1) m]
-    refine Finset.prod_congr rfl fun j hj => ?_
-    have : m - 1 - j + 1 = m - j := by
-      have := Finset.mem_range.1 hj
-      omega
-    simp only [this]
-  have hQ : 0 < ∏ i ∈ Finset.range m, q ^ i := Finset.prod_pos fun i _ => pow_pos hq i
-  simp only [key m, key n, Finset.prod_mul_distrib, hD] at U
-  refine Nat.eq_of_mul_eq_mul_left hQ ?_
-  calc (∏ i ∈ Finset.range m, q ^ i) * (N * ∏ i ∈ Finset.range m, (q ^ (i + 1) - 1))
-      = N * ((∏ i ∈ Finset.range m, q ^ i) * ∏ i ∈ Finset.range m, (q ^ (i + 1) - 1)) := by ring
-    _ = _ := U
+    rw [linearIndependent_iff_card_eq_finrank_span, Set.finrank,
+      ← Matrix.rank_eq_finrank_span_row, Fintype.card_fin, hr]
+  · intro f g h
+    exact LinearEquiv.toLinearMap_injective (e.injective (congrArg Subtype.val h))
+  · intro s
+    have hr := s.property.rank_matrix
+    have hsur : Function.Surjective (e.symm s.val) := by
+      apply LinearMap.range_eq_top.mp
+      apply eq_top_of_finrank_eq
+      let M : Matrix (Fin m) (Fin m) K := Matrix.of s.val
+      change finrank K (LinearMap.range M.mulVecLin) = _
+      change M.rank = _ at hr
+      simpa [Matrix.rank] using hr
+    let f := LinearEquiv.ofBijective (e.symm s.val)
+      ⟨(LinearMap.injective_iff_surjective).mpr hsur, hsur⟩
+    exact ⟨f, Subtype.ext (e.apply_symm_apply s.val)⟩
 
-end KrCount
+end OMA
+
+open OMA
 
 theorem OMA.solution : type_of% @OMA.S_mo_288838.main := by
+  classical
   intro K _ _ n m
-  have hq : 0 < Fintype.card K := Fintype.card_pos
-  refine kr_arith _ n m _ hq ?_
-  have hH' : Nat.card ((Fin m → K) ≃ₗ[K] (Fin m → K))
-      = ∏ i ∈ Finset.range m, (Fintype.card K ^ m - Fintype.card K ^ i) := by
-    rw [kr_card_H]
-    exact Fin.prod_univ_eq_prod_range (fun i => Fintype.card K ^ m - Fintype.card K ^ i) m
-  rw [← hH']
-  rcases le_or_gt m n with hmn | hmn
-  · have hX' : Nat.card (KrX K n m)
-        = ∏ i ∈ Finset.range m, (Fintype.card K ^ n - Fintype.card K ^ i) := by
-      rw [kr_card_X_le hmn]
-      exact Fin.prod_univ_eq_prod_range (fun i => Fintype.card K ^ n - Fintype.card K ^ i) m
-    rw [← hX']
-    exact kr_orbits_mul
-  · have h0 := kr_orbits_mul (K := K) (n := n) (m := m)
-    rw [kr_card_X_gt hmn] at h0
-    have hfin : Finite ((Fin m → K) ≃ₗ[K] (Fin m → K)) :=
-      Finite.of_injective (fun g : (Fin m → K) ≃ₗ[K] (Fin m → K) => (g : (Fin m → K) → (Fin m → K)))
-        (fun g h hgh => LinearEquiv.ext (congrFun hgh))
-    have hH : 0 < Nat.card ((Fin m → K) ≃ₗ[K] (Fin m → K)) := Nat.card_pos
-    have hN : Nat.card (Quotient (Setoid.comap
-        (Subtype.val : {A : KronRep K n 1 m // Indecomposable K A} → KronRep K n 1 m)
-        (isoSetoid K n 1 m))) = 0 := by
-      rcases Nat.mul_eq_zero.1 h0 with h | h
-      · exact h
-      · omega
-    rw [hN, zero_mul]
-    exact (Finset.prod_eq_zero (f := fun i => Fintype.card K ^ n - Fintype.card K ^ i) (i := n)
-      (Finset.mem_range.2 hmn) (Nat.sub_self _)).symm
+  let A := {a : KronRep K n 1 m // Indecomposable K a}
+  let Q := Quotient (Setoid.comap (Subtype.val : A → KronRep K n 1 m) (isoSetoid K n 1 m))
+  let f : A → Q := Quotient.mk _
+  have hc : Nat.card A = Nat.card Q * Nat.card ((Fin m → K) ≃ₗ[K] (Fin m → K)) := by
+    rw [← Nat.card_prod]
+    exact Nat.card_congr ((Equiv.sigmaFiberEquiv f).symm.trans
+      (Equiv.sigmaEquivProdOfEquiv fun q => (fiberEquiv q).symm))
+  by_cases h : m ≤ n
+  · rw [Nat.card_congr repLI, card_linearIndependent (by simpa using h),
+      Nat.card_congr autLI, card_linearIndependent (by simp)] at hc
+    simp only [Module.finrank_fintype_fun_eq_card, Fintype.card_fin] at hc
+    let q := Fintype.card K
+    have hq : 0 < q := Fintype.card_pos
+    have fact (k : ℕ) (hk : m ≤ k) :
+        (∏ i : Fin m, (q ^ k - q ^ i.val)) =
+          (∏ i : Fin m, q ^ i.val) * ∏ i : Fin m, (q ^ (k-i.val) - 1) := by
+      rw [← Finset.prod_mul_distrib]
+      apply Finset.prod_congr rfl
+      intro i _
+      rw [Nat.mul_sub_left_distrib, mul_one, ← pow_add]
+      congr 2
+      omega
+    change _ * ∏ i ∈ Finset.range m, (q ^ (i+1)-1) =
+      ∏ i ∈ Finset.range m, (q ^ (n-i)-1)
+    rw [fact n h, fact m le_rfl] at hc
+    have hp : 0 < ∏ i : Fin m, q ^ i.val := Finset.prod_pos fun i _ => pow_pos hq _
+    have hc' : (∏ i : Fin m, (q ^ (n-i.val)-1)) =
+        Nat.card Q * ∏ i : Fin m, (q ^ (m-i.val)-1) := by
+      apply Nat.eq_of_mul_eq_mul_left hp
+      simpa [mul_left_comm] using hc
+    rw [← Fin.prod_univ_eq_prod_range]
+    have hr : (∏ i : Fin m, (q ^ (m-i.val)-1)) =
+        ∏ i : Fin m, (q ^ (i.val+1)-1) := by
+      apply Fintype.prod_equiv (Fin.revPerm : Fin m ≃ Fin m)
+      intro i
+      congr 2
+      simp [Fin.val_rev]
+      omega
+    rw [hr] at hc'
+    rw [← Fin.prod_univ_eq_prod_range]
+    exact hc'.symm
+  · have hz : IsEmpty A := ⟨fun a => h (by
+      simpa using (repLI a).property.fintype_card_le_finrank)⟩
+    haveI : IsEmpty Q := ⟨fun x => hz.false x.out⟩
+    change Nat.card Q * _ = _
+    rw [Nat.card_of_isEmpty, zero_mul]
+    symm
+    apply Finset.prod_eq_zero (i := n)
+    · simp; omega
+    · simp
+

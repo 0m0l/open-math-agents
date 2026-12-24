@@ -1,738 +1,724 @@
 import OMAStatements.S_mo_394655
+import Mathlib
 
-namespace OMA394655
+namespace OMA.MO394655
 
 open OMA.S_mo_394655
 
-/-! ### Convergent algebra for an arbitrary sequence of partial quotients -/
+/-! ### Generic recurrences -/
 
-theorem cf_num_two (b : ℕ → ℤ) (n : ℕ) :
-    num b (n + 2) = b (n + 2) * num b (n + 1) + num b n := rfl
+/-- Shifted numerators: `PP a 0 = 1`, `PP a (n + 1) = num a n`. -/
+def PP (a : ℕ → ℤ) : ℕ → ℤ
+  | 0 => 1
+  | 1 => a 0
+  | n + 2 => a (n + 1) * PP a (n + 1) + PP a n
 
-theorem cf_den_two (b : ℕ → ℤ) (n : ℕ) :
-    den b (n + 2) = b (n + 2) * den b (n + 1) + den b n := rfl
+/-- Shifted denominators: `QQ a 0 = 0`, `QQ a (n + 1) = den a n`. -/
+def QQ (a : ℕ → ℤ) : ℕ → ℤ
+  | 0 => 0
+  | 1 => 1
+  | n + 2 => a (n + 1) * QQ a (n + 1) + QQ a n
 
-theorem cf_det (b : ℕ → ℤ) : ∀ n, num b (n + 1) * den b n - num b n * den b (n + 1) = (-1) ^ n
-  | 0 => by
-    show (b 1 * b 0 + 1) * 1 - b 0 * b 1 = (-1) ^ 0
-    ring
+lemma PP_rec (a : ℕ → ℤ) (n : ℕ) : PP a (n + 2) = a (n + 1) * PP a (n + 1) + PP a n := rfl
+
+lemma QQ_rec (a : ℕ → ℤ) (n : ℕ) : QQ a (n + 2) = a (n + 1) * QQ a (n + 1) + QQ a n := rfl
+
+lemma PP_num (a : ℕ → ℤ) : ∀ n, PP a (n + 1) = num a n ∧ PP a (n + 2) = num a (n + 1)
+  | 0 => ⟨rfl, rfl⟩
   | n + 1 => by
-    have ih := cf_det b n
-    rw [cf_num_two b n, cf_den_two b n, pow_succ]
-    linear_combination (-1 : ℤ) * ih
+    obtain ⟨h1, h2⟩ := PP_num a n
+    refine ⟨h2, ?_⟩
+    rw [PP_rec, h2, h1]
+    rfl
 
-theorem cf_pos (b : ℕ → ℤ) (hb : ∀ n, 1 ≤ b n) : ∀ n,
-    1 ≤ num b n ∧ 1 ≤ den b n ∧ num b n ≤ num b (n + 1) ∧ den b n ≤ den b (n + 1)
-  | 0 => by
-    have h0 := hb 0
-    have h1 := hb 1
-    refine ⟨h0, le_refl _, ?_, h1⟩
-    show b 0 ≤ b 1 * b 0 + 1
-    nlinarith
+lemma QQ_den (a : ℕ → ℤ) : ∀ n, QQ a (n + 1) = den a n ∧ QQ a (n + 2) = den a (n + 1)
+  | 0 => ⟨rfl, by simp [QQ, den]⟩
   | n + 1 => by
-    obtain ⟨h1, h2, h3, h4⟩ := cf_pos b hb n
-    have h5 := hb (n + 2)
-    have e1 : num b (n + 2) = b (n + 2) * num b (n + 1) + num b n := rfl
-    have e2 : den b (n + 2) = b (n + 2) * den b (n + 1) + den b n := rfl
-    refine ⟨by omega, by omega, ?_, ?_⟩
-    · show num b (n + 1) ≤ num b (n + 2)
-      have := mul_le_mul_of_nonneg_right h5 (show (0 : ℤ) ≤ num b (n + 1) by omega)
-      rw [e1]
-      linarith
-    · show den b (n + 1) ≤ den b (n + 2)
-      have := mul_le_mul_of_nonneg_right h5 (show (0 : ℤ) ≤ den b (n + 1) by omega)
-      rw [e2]
-      linarith
+    obtain ⟨h1, h2⟩ := QQ_den a n
+    refine ⟨h2, ?_⟩
+    rw [QQ_rec, h2, h1]
+    rfl
 
-theorem cf_shift (b c : ℕ → ℤ) (hc : ∀ i, c i = b (i + 1)) : ∀ n,
-    num b (n + 1) = b 0 * num c n + den c n ∧ den b (n + 1) = num c n
-  | 0 => by
-    have e0 : c 0 = b 1 := hc 0
-    refine ⟨?_, ?_⟩
-    · show b 1 * b 0 + 1 = b 0 * c 0 + 1
-      rw [e0]; ring
-    · show b 1 = c 0
-      rw [e0]
-  | 1 => by
-    have e0 : c 0 = b 1 := hc 0
-    have e1 : c 1 = b 2 := hc 1
-    refine ⟨?_, ?_⟩
-    · show b 2 * (b 1 * b 0 + 1) + b 0 = b 0 * (c 1 * c 0 + 1) + c 1
-      rw [e0, e1]; ring
-    · show b 2 * b 1 + 1 = c 1 * c 0 + 1
-      rw [e0, e1]
-  | n + 2 => by
-    obtain ⟨h1, h2⟩ := cf_shift b c hc n
-    obtain ⟨h3, h4⟩ := cf_shift b c hc (n + 1)
-    have e : c (n + 2) = b (n + 3) := hc (n + 2)
-    refine ⟨?_, ?_⟩
-    · show b (n + 3) * num b (n + 2) + num b (n + 1) =
-        b 0 * (c (n + 2) * num c (n + 1) + num c n) + (c (n + 2) * den c (n + 1) + den c n)
-      rw [h3, h1, e]; ring
-    · show b (n + 3) * den b (n + 2) + den b (n + 1) = c (n + 2) * num c (n + 1) + num c n
-      rw [h4, h2, e]
+lemma det (a : ℕ → ℤ) : ∀ n, QQ a (n + 1) * PP a n - QQ a n * PP a (n + 1) = (-1) ^ n
+  | 0 => by simp [PP, QQ]
+  | n + 1 => by
+    have h := det a n
+    rw [PP_rec, QQ_rec, pow_succ]
+    linear_combination (-1 : ℤ) * h
 
-theorem cf_sub (b b' : ℕ → ℤ) (c : ℤ) (h0 : b' 0 = b 0 - c) (h1 : ∀ i, b' (i + 1) = b (i + 1)) :
-    ∀ n, num b' n = num b n - c * den b n ∧ den b' n = den b n
-  | 0 => by
-    refine ⟨?_, rfl⟩
-    show b' 0 = b 0 - c * 1
-    rw [h0]; ring
-  | 1 => by
-    have e : b' 1 = b 1 := h1 0
-    refine ⟨?_, ?_⟩
-    · show b' 1 * b' 0 + 1 = b 1 * b 0 + 1 - c * b 1
-      rw [h0, e]; ring
-    · show b' 1 = b 1
-      exact e
-  | n + 2 => by
-    obtain ⟨h2, h3⟩ := cf_sub b b' c h0 h1 n
-    obtain ⟨h4, h5⟩ := cf_sub b b' c h0 h1 (n + 1)
-    have e : b' (n + 2) = b (n + 2) := h1 (n + 1)
-    refine ⟨?_, ?_⟩
-    · show b' (n + 2) * num b' (n + 1) + num b' n =
-        b (n + 2) * num b (n + 1) + num b n - c * (b (n + 2) * den b (n + 1) + den b n)
-      rw [e, h2, h4]; ring
-    · show b' (n + 2) * den b' (n + 1) + den b' n = b (n + 2) * den b (n + 1) + den b n
-      rw [e, h3, h5]
-
-theorem cf_coprime (b : ℕ → ℤ) (n : ℕ) : IsCoprime (num b n) (den b n) := by
-  have h := cf_det b n
-  have hsq : ((-1 : ℤ) ^ n) * ((-1 : ℤ) ^ n) = 1 := by
-    rw [← mul_pow]; norm_num
-  exact ⟨-(-1) ^ n * den b (n + 1), (-1) ^ n * num b (n + 1),
-    by linear_combination (-1 : ℤ) ^ n * h + hsq⟩
-
-theorem cf_alg (z N D : ℤ) (hN : (N : ℚ) ≠ 0) :
-    (z : ℚ) + ((N : ℚ) / (D : ℚ))⁻¹ = ((z * N + D : ℤ) : ℚ) / (N : ℚ) := by
-  rw [inv_div]
+lemma comb (a : ℕ → ℤ) (n : ℕ) (x y : ℤ) : ∃ c c' : ℤ, ∀ α : ℝ,
+    (x : ℝ) + y * α = c * (PP a (n + 1) - QQ a (n + 1) * α) + c' * (PP a n - QQ a n * α) := by
+  refine ⟨-((-1) ^ n * (x * QQ a n + y * PP a n)),
+    (-1) ^ n * (x * QQ a (n + 1) + y * PP a (n + 1)), fun α => ?_⟩
+  have h1 : ((QQ a (n + 1) : ℝ) * PP a n - QQ a n * PP a (n + 1)) = (-1) ^ n := by
+    exact_mod_cast det a n
+  have h2 : ((-1 : ℝ) ^ n) * (-1) ^ n = 1 := by rw [← mul_pow]; simp
   push_cast
-  rw [add_div, mul_div_cancel_right₀ _ hN]
+  linear_combination (-((-1 : ℝ) ^ n * (x + y * α))) * h1 + (-(x + y * α)) * h2
 
-/-! ### Basic facts about `√d` and the complete quotients -/
-
-theorem cf_basic (d : ℕ) (hd : 5 ≤ d) (hns : ¬ IsSquare d) :
-    2 ≤ ⌊Real.sqrt d⌋ ∧ (⌊Real.sqrt d⌋ : ℝ) < Real.sqrt d ∧ Real.sqrt d < ⌊Real.sqrt d⌋ + 1 ∧
-      Real.sqrt d * Real.sqrt d = d ∧ 2 < Real.sqrt d := by
-  have hs : Real.sqrt d * Real.sqrt d = d := Real.mul_self_sqrt (Nat.cast_nonneg d)
-  have hs0 : 0 ≤ Real.sqrt d := Real.sqrt_nonneg _
-  have hd' : (5 : ℝ) ≤ d := by exact_mod_cast hd
-  have h2 : 2 < Real.sqrt d := by nlinarith
-  have hirr : Irrational (Real.sqrt d) := irrational_sqrt_natCast_iff.mpr hns
-  refine ⟨?_, ?_, Int.lt_floor_add_one _, hs, h2⟩
-  · rw [Int.le_floor]; push_cast; linarith
-  · exact lt_of_le_of_ne (Int.floor_le _) (fun h => hirr.ne_int _ h.symm)
-
-theorem cf_irr (d : ℕ) (hns : ¬ IsSquare d) : ∀ n, Irrational (cq d n)
+lemma Trec (a : ℕ → ℤ) (x : ℕ → ℝ) (hx : ∀ n, x n - a n = (x (n + 1))⁻¹)
+    (hne : ∀ n, x (n + 1) ≠ 0) : ∀ n, (PP a n : ℝ) - QQ a n * x 0 =
+      -x (n + 1) * (PP a (n + 1) - QQ a (n + 1) * x 0)
   | 0 => by
-    have h : Irrational (Real.sqrt d) := irrational_sqrt_natCast_iff.mpr hns
-    show Irrational ((⌊Real.sqrt d⌋ : ℝ) + Real.sqrt d)
-    exact h.intCast_add _
-  | n + 1 => by
-    show Irrational (Int.fract (cq d n))⁻¹
-    have h := cf_irr d hns n
-    rw [← Int.self_sub_floor]
-    exact (h.sub_intCast _).inv
-
-theorem cf_fract_pos (d : ℕ) (hns : ¬ IsSquare d) (n : ℕ) : 0 < Int.fract (cq d n) := by
-  rw [Int.fract_pos]
-  exact (cf_irr d hns n).ne_int _
-
-theorem cf_gt_one (d : ℕ) (hns : ¬ IsSquare d) (n : ℕ) : 1 < cq d (n + 1) := by
-  show 1 < (Int.fract (cq d n))⁻¹
-  rw [one_lt_inv₀ (cf_fract_pos d hns n)]
-  exact Int.fract_lt_one _
-
-theorem cf_pq0 (d : ℕ) : pq d 0 = 2 * ⌊Real.sqrt d⌋ := by
-  show ⌊((⌊Real.sqrt d⌋ : ℤ) : ℝ) + Real.sqrt d⌋ = 2 * ⌊Real.sqrt d⌋
-  rw [Int.floor_intCast_add]; ring
-
-theorem cf_fract0 (d : ℕ) : Int.fract (cq d 0) = Real.sqrt d - ⌊Real.sqrt d⌋ := by
-  show Int.fract (((⌊Real.sqrt d⌋ : ℤ) : ℝ) + Real.sqrt d) = _
-  rw [Int.fract_intCast_add, ← Int.self_sub_floor]
-
-theorem cf_pq_pos (d : ℕ) (hd : 5 ≤ d) (hns : ¬ IsSquare d) : ∀ n, 1 ≤ pq d n
-  | 0 => by
-    rw [cf_pq0]
-    have := (cf_basic d hd hns).1
-    omega
-  | n + 1 => by
-    show 1 ≤ ⌊cq d (n + 1)⌋
-    rw [Int.le_floor]
+    have h2 : x 1 * (x 0 - a 0) = 1 := by rw [hx 0]; exact mul_inv_cancel₀ (hne 0)
+    simp only [PP, QQ]
     push_cast
-    exact (cf_gt_one d hns n).le
-
-theorem cf_step (d : ℕ) (hns : ¬ IsSquare d) (n : ℕ) : (cq d n - pq d n) * cq d (n + 1) = 1 := by
-  show (cq d n - ⌊cq d n⌋) * (Int.fract (cq d n))⁻¹ = 1
-  rw [Int.self_sub_floor]
-  exact mul_inv_cancel₀ (cf_fract_pos d hns n).ne'
-
-/-! ### Error terms `e n = x 0 * q n - p n` -/
-
-theorem cf_err (d : ℕ) (hns : ¬ IsSquare d) : ∀ n,
-    (cq d 0 * den (pq d) (n + 1) - num (pq d) (n + 1)) * cq d (n + 2) =
-      -(cq d 0 * den (pq d) n - num (pq d) n)
-  | 0 => by
-    have h0 : (cq d 0 - pq d 0) * cq d 1 = 1 := cf_step d hns 0
-    have h1 : (cq d 1 - pq d 1) * cq d 2 = 1 := cf_step d hns 1
-    have e1 : ((num (pq d) 1 : ℤ) : ℝ) = (pq d 1 : ℝ) * (pq d 0 : ℝ) + 1 := by
-      rw [show num (pq d) 1 = pq d 1 * pq d 0 + 1 from rfl]; push_cast; ring
-    have e2 : ((den (pq d) 1 : ℤ) : ℝ) = (pq d 1 : ℝ) := rfl
-    have e3 : ((num (pq d) 0 : ℤ) : ℝ) = (pq d 0 : ℝ) := rfl
-    have e4 : ((den (pq d) 0 : ℤ) : ℝ) = 1 := by
-      rw [show den (pq d) 0 = 1 from rfl]; push_cast; ring
-    show (cq d 0 * den (pq d) 1 - num (pq d) 1) * cq d 2 = -(cq d 0 * den (pq d) 0 - num (pq d) 0)
-    rw [e1, e2, e3, e4]
-    linear_combination (-(cq d 0 - (pq d 0 : ℝ))) * h1 + cq d 2 * h0
+    linear_combination (-1 : ℝ) * h2
   | n + 1 => by
-    have ih := cf_err d hns n
-    have hst : (cq d (n + 2) - pq d (n + 2)) * cq d (n + 3) = 1 := cf_step d hns (n + 2)
-    have e1 : ((num (pq d) (n + 2) : ℤ) : ℝ) =
-        (pq d (n + 2) : ℝ) * (num (pq d) (n + 1) : ℝ) + (num (pq d) n : ℝ) := by
-      rw [cf_num_two]; push_cast; ring
-    have e2 : ((den (pq d) (n + 2) : ℤ) : ℝ) =
-        (pq d (n + 2) : ℝ) * (den (pq d) (n + 1) : ℝ) + (den (pq d) n : ℝ) := by
-      rw [cf_den_two]; push_cast; ring
-    show (cq d 0 * den (pq d) (n + 2) - num (pq d) (n + 2)) * cq d (n + 3) =
-      -(cq d 0 * den (pq d) (n + 1) - num (pq d) (n + 1))
-    rw [e1, e2]
-    linear_combination (-(cq d 0 * den (pq d) (n + 1) - num (pq d) (n + 1))) * hst + cq d (n + 3) * ih
+    have ih := Trec a x hx hne n
+    have h2 : x (n + 2) * (x (n + 1) - a (n + 1)) = 1 := by
+      rw [hx (n + 1)]; exact mul_inv_cancel₀ (hne (n + 1))
+    rw [PP_rec, QQ_rec]
+    push_cast
+    linear_combination (x (n + 2)) * ih - (PP a (n + 1) - QQ a (n + 1) * x 0) * h2
 
-theorem cf_err_sign (d : ℕ) (hns : ¬ IsSquare d) : ∀ n,
-    0 < (-1 : ℝ) ^ n * (cq d 0 * den (pq d) n - num (pq d) n)
-  | 0 => by
-    have h := cf_fract_pos d hns 0
-    rw [← Int.self_sub_floor] at h
-    have e4 : ((den (pq d) 0 : ℤ) : ℝ) = 1 := by
-      rw [show den (pq d) 0 = 1 from rfl]; push_cast; ring
-    rw [pow_zero, one_mul, e4, mul_one]
-    exact h
+lemma gen_bound (a : ℕ → ℤ) (x : ℕ → ℝ) (hx : ∀ n, x n - a n = (x (n + 1))⁻¹)
+    (hgt : ∀ n, 1 < x (n + 1)) : ∀ n, |(PP a n : ℝ) - QQ a n * x 0| ≤ 1
+  | 0 => by simp [PP, QQ]
   | n + 1 => by
-    have ih := cf_err_sign d hns n
-    have he := cf_err d hns n
-    have hx : 1 < cq d (n + 2) := cf_gt_one d hns (n + 1)
-    have key : (-1 : ℝ) ^ (n + 1) * (cq d 0 * den (pq d) (n + 1) - num (pq d) (n + 1)) * cq d (n + 2) =
-        (-1) ^ n * (cq d 0 * den (pq d) n - num (pq d) n) := by
-      rw [mul_assoc, he, pow_succ]; ring
-    have h3 : 0 < (-1 : ℝ) ^ (n + 1) * (cq d 0 * den (pq d) (n + 1) - num (pq d) (n + 1)) *
-        cq d (n + 2) := by
-      rw [key]; exact ih
-    exact (mul_pos_iff_of_pos_right (by linarith)).mp h3
+    have ih := gen_bound a x hx hgt n
+    have h := Trec a x hx (fun n => (lt_trans zero_lt_one (hgt n)).ne') n
+    rw [h, abs_mul, abs_neg, abs_of_pos (lt_trans zero_lt_one (hgt n))] at ih
+    have h0 := abs_nonneg ((PP a (n + 1) : ℝ) - QQ a (n + 1) * x 0)
+    nlinarith [hgt n]
 
-/-! ### Link with Mathlib's `Real.convergent` -/
+lemma QQ_nonneg (a : ℕ → ℤ) (ha : ∀ n, 1 ≤ a n) : ∀ n, 0 ≤ QQ a n ∧ 1 ≤ QQ a (n + 1)
+  | 0 => by simp [QQ]
+  | n + 1 => by
+    obtain ⟨h1, h2⟩ := QQ_nonneg a ha n
+    refine ⟨by linarith, ?_⟩
+    rw [QQ_rec]
+    nlinarith [ha (n + 1)]
 
-theorem cf_conv (d : ℕ) (hd : 5 ≤ d) (hns : ¬ IsSquare d) : ∀ n j,
-    Real.convergent (cq d j) n =
-      (num (fun i => pq d (j + i)) n : ℚ) / (den (fun i => pq d (j + i)) n : ℚ)
-  | 0, j => by
-    rw [Real.convergent_zero]
-    show ((⌊cq d j⌋ : ℤ) : ℚ) = ((⌊cq d (j + 0)⌋ : ℤ) : ℚ) / ((1 : ℤ) : ℚ)
-    simp
-  | n + 1, j => by
-    have ih := cf_conv d hd hns n (j + 1)
-    have hc : ∀ i, pq d (j + 1 + i) = pq d (j + (i + 1)) := by
-      intro i; rw [show j + 1 + i = j + (i + 1) by omega]
-    obtain ⟨h1, h2⟩ := cf_shift (fun i => pq d (j + i)) (fun i => pq d (j + 1 + i)) hc n
-    have hpos : 1 ≤ num (fun i => pq d (j + 1 + i)) n :=
-      (cf_pos _ (fun i => cf_pq_pos d hd hns _) n).1
-    have hN : ((num (fun i => pq d (j + 1 + i)) n : ℤ) : ℚ) ≠ 0 := by
-      have : (0 : ℤ) < num (fun i => pq d (j + 1 + i)) n := by omega
-      exact_mod_cast this.ne'
-    rw [Real.convergent_succ, show (Int.fract (cq d j))⁻¹ = cq d (j + 1) from rfl, ih, h1, h2]
-    exact cf_alg _ _ _ hN
-
-theorem cf_tendsto (ξ : ℝ) :
-    Filter.Tendsto (fun n => ((ξ.convergent n : ℚ) : ℝ)) Filter.atTop (nhds ξ) := by
-  have h := GenContFract.of_convergence ξ
-  have e : (GenContFract.of ξ).convs = fun n => ((ξ.convergent n : ℚ) : ℝ) :=
-    funext (Real.convs_eq_convergent ξ)
-  rw [e] at h
-  exact h
-
-theorem cf_period_eq (d : ℕ) (hd : 5 ≤ d) (hns : ¬ IsSquare d) (t : ℕ)
-    (ht : ∀ n, pq d (n + t) = pq d n) : cq d t = cq d 0 := by
-  have hf : (fun i => pq d (t + i)) = (fun i => pq d (0 + i)) := by
-    funext i; rw [Nat.add_comm t i, ht i, Nat.zero_add]
-  have e : (fun n => ((Real.convergent (cq d t) n : ℚ) : ℝ)) =
-      (fun n => ((Real.convergent (cq d 0) n : ℚ) : ℝ)) := by
-    funext n; rw [cf_conv d hd hns n t, cf_conv d hd hns n 0, hf]
-  have h1 := cf_tendsto (cq d t)
-  rw [e] at h1
-  exact tendsto_nhds_unique h1 (cf_tendsto (cq d 0))
-
-/-! ### Quadratic facts and the norm at the period -/
-
-theorem cf_lin (d : ℕ) (hns : ¬ IsSquare d) (A B : ℤ) (h : (A : ℝ) * cq d 0 + B = 0) :
-    A = 0 ∧ B = 0 := by
-  have hirr := cf_irr d hns 0
-  by_cases hA : A = 0
-  · subst hA
-    refine ⟨rfl, ?_⟩
-    simpa using h
-  · exfalso
-    have h2 : Irrational ((A : ℝ) * cq d 0 + B) := (hirr.intCast_mul hA).add_intCast B
-    rw [h] at h2
-    exact h2.ne_zero rfl
-
-theorem cf_norm_period (d : ℕ) (hd : 5 ≤ d) (hns : ¬ IsSquare d) (t : ℕ) (ht1 : 0 < t)
-    (hx : cq d t = cq d 0) :
-    (num (pq d) (t - 1) - ⌊Real.sqrt d⌋ * den (pq d) (t - 1)) ^ 2 -
-      d * den (pq d) (t - 1) ^ 2 = (-1) ^ t := by
-  obtain ⟨_, _, _, hs, _⟩ := cf_basic d hd hns
-  have e0 : cq d 0 = ⌊Real.sqrt d⌋ + Real.sqrt d := rfl
-  have hp0 : pq d 0 = 2 * ⌊Real.sqrt d⌋ := cf_pq0 d
-  obtain ⟨m, rfl⟩ : ∃ m, t = m + 1 := ⟨t - 1, by omega⟩
-  rcases m with _ | m
-  · have hstep : (cq d 0 - pq d 0) * cq d 1 = 1 := cf_step d hns 0
-    have hx' : cq d 1 = cq d 0 := hx
-    rw [hx', hp0, e0] at hstep
-    push_cast at hstep
-    have hreal : ((d : ℤ) : ℝ) = ((⌊Real.sqrt d⌋ ^ 2 + 1 : ℤ) : ℝ) := by
-      push_cast
-      linear_combination hstep - hs
-    have hint : (d : ℤ) = ⌊Real.sqrt d⌋ ^ 2 + 1 := by exact_mod_cast hreal
-    show (num (pq d) 0 - ⌊Real.sqrt d⌋ * den (pq d) 0) ^ 2 - d * den (pq d) 0 ^ 2 = (-1) ^ 1
-    rw [show num (pq d) 0 = pq d 0 from rfl, show den (pq d) 0 = 1 from rfl, hp0, hint]
-    ring
-  · have hx' : cq d (m + 2) = cq d 0 := hx
-    have E := cf_err d hns m
-    rw [hx'] at E
-    have hdet := cf_det (pq d) m
-    have hlin := cf_lin d hns
-      (2 * ⌊Real.sqrt d⌋ * den (pq d) (m + 1) + den (pq d) m - num (pq d) (m + 1))
-      (den (pq d) (m + 1) * (d - ⌊Real.sqrt d⌋ ^ 2) - num (pq d) m) (by
-        push_cast
-        rw [e0] at E ⊢
-        linear_combination E - (den (pq d) (m + 1) : ℝ) * hs)
-    obtain ⟨hA, hB⟩ := hlin
-    show (num (pq d) (m + 1) - ⌊Real.sqrt d⌋ * den (pq d) (m + 1)) ^ 2 -
-      d * den (pq d) (m + 1) ^ 2 = (-1) ^ (m + 2)
-    linear_combination hdet - num (pq d) (m + 1) * hA - den (pq d) (m + 1) * hB
-
-/-! ### Converse: a solution at index `n` forces `x (n + 2) = x 1` -/
-
-theorem cf_alg_X (s P Q P' Q' X η ε D : ℝ)
-    (H1 : (s * Q - P) * X = P' - s * Q') (H2 : s * s = D) (H3 : P ^ 2 - D * Q ^ 2 = η)
-    (H4 : η ^ 2 = 1) (H5 : P' * Q - Q' * P = -ε) (H6 : η * ε = 1) :
-    X = -η * (P' * P - D * Q' * Q) + s := by
-  linear_combination (-η * (s * Q + P)) * H1 - X * H4 - η * X * H3 +
-    (η * X * Q ^ 2 + η * Q' * Q) * H2 + s * H6 - η * s * H5
-
-theorem cf_alg_sign (s P Q η ε E D : ℝ) (hE : E = s * Q - P) (hsign : 0 < -ε * E)
-    (hpos : 0 < P + s * Q) (H2 : s * s = D) (H3 : P ^ 2 - D * Q ^ 2 = η)
-    (hη : η = 1 ∨ η = -1) (hε : ε = 1 ∨ ε = -1) : η * ε = 1 := by
-  have key : η * ε = (-ε * E) * (P + s * Q) := by
-    rw [hE, ← H3]; linear_combination ε * Q ^ 2 * H2
-  have hp : 0 < η * ε := by rw [key]; exact mul_pos hsign hpos
-  rcases hη with rfl | rfl <;> rcases hε with rfl | rfl <;> linarith
-
-theorem cf_conv_core (s x0 X ε : ℝ) (a0 p1 q1 p0 q0 D : ℤ)
-    (hx0 : x0 = a0 + s) (hs : s * s = D)
-    (E : (x0 * q1 - p1) * X = -(x0 * q0 - p0))
-    (hsign : 0 < -ε * (x0 * q1 - p1))
-    (hdet : (p1 : ℝ) * q0 - p0 * q1 = ε)
-    (hε : ε = 1 ∨ ε = -1)
-    (hpos : 0 < (p1 : ℝ) - a0 * q1 + s * q1)
-    (hη : (p1 - a0 * q1) ^ 2 - D * q1 ^ 2 = 1 ∨ (p1 - a0 * q1) ^ 2 - D * q1 ^ 2 = -1) :
-    ∃ M : ℤ, X = M + s := by
-  have hηR : ((p1 : ℝ) - a0 * q1) ^ 2 - D * q1 ^ 2 = 1 ∨
-      ((p1 : ℝ) - a0 * q1) ^ 2 - D * q1 ^ 2 = -1 := by
-    rcases hη with h | h
-    · left; exact_mod_cast h
-    · right; exact_mod_cast h
-  have H6 := cf_alg_sign s ((p1 : ℝ) - a0 * q1) q1 (((p1 : ℝ) - a0 * q1) ^ 2 - D * q1 ^ 2) ε
-    (x0 * q1 - p1) D (by rw [hx0]; ring) hsign hpos hs rfl hηR hε
-  have H4 : (((p1 : ℝ) - a0 * q1) ^ 2 - D * q1 ^ 2) ^ 2 = 1 := by
-    rcases hηR with h | h <;> rw [h] <;> norm_num
-  have H1 : (s * q1 - ((p1 : ℝ) - a0 * q1)) * X = ((p0 : ℝ) - a0 * q0) - s * q0 := by
-    rw [hx0] at E; linear_combination E
-  have H5 : ((p0 : ℝ) - a0 * q0) * q1 - q0 * ((p1 : ℝ) - a0 * q1) = -ε := by
-    linear_combination -hdet
-  have hX := cf_alg_X s ((p1 : ℝ) - a0 * q1) q1 ((p0 : ℝ) - a0 * q0) q0 X
-    (((p1 : ℝ) - a0 * q1) ^ 2 - D * q1 ^ 2) ε D H1 hs rfl H4 H5 H6
-  refine ⟨-((p1 - a0 * q1) ^ 2 - D * q1 ^ 2) * ((p0 - a0 * q0) * (p1 - a0 * q1) - D * q0 * q1), ?_⟩
-  push_cast
-  linear_combination hX
-
-theorem cf_converse (d : ℕ) (hd : 5 ≤ d) (hns : ¬ IsSquare d) (n : ℕ)
-    (h : (num (pq d) n - ⌊Real.sqrt d⌋ * den (pq d) n) ^ 2 - d * den (pq d) n ^ 2 = 1 ∨
-      (num (pq d) n - ⌊Real.sqrt d⌋ * den (pq d) n) ^ 2 - d * den (pq d) n ^ 2 = -1) :
-    cq d (n + 2) = cq d 1 := by
-  obtain ⟨ha2, hlt, hlt2, hs, hs2⟩ := cf_basic d hd hns
-  have e0 : cq d 0 = ⌊Real.sqrt d⌋ + Real.sqrt d := rfl
-  have hp0 : pq d 0 = 2 * ⌊Real.sqrt d⌋ := cf_pq0 d
-  rcases n with _ | m
-  · have hn0 : num (pq d) 0 = 2 * ⌊Real.sqrt d⌋ := hp0
-    have hd0 : den (pq d) 0 = 1 := rfl
-    rw [hn0, hd0] at h
-    have h0 : (0 : ℝ) ≤ ⌊Real.sqrt d⌋ := by exact_mod_cast (by omega : (0 : ℤ) ≤ ⌊Real.sqrt d⌋)
-    have hsq : (⌊Real.sqrt d⌋ : ℝ) ^ 2 < d := by
-      nlinarith [mul_self_lt_mul_self h0 hlt]
-    have hsqZ : ⌊Real.sqrt d⌋ ^ 2 < (d : ℤ) := by exact_mod_cast hsq
-    have hdd : (d : ℤ) = ⌊Real.sqrt d⌋ ^ 2 + 1 := by
-      rcases h with h | h
-      · have h' : ⌊Real.sqrt d⌋ ^ 2 - (d : ℤ) = 1 := by linear_combination h
-        linarith
-      · linear_combination -h
-    have hddR : (d : ℝ) = (⌊Real.sqrt d⌋ : ℝ) ^ 2 + 1 := by exact_mod_cast hdd
-    have h10 : cq d 1 = cq d 0 := by
-      show (Int.fract (cq d 0))⁻¹ = cq d 0
-      rw [cf_fract0]
-      apply inv_eq_of_mul_eq_one_right
-      show (Real.sqrt d - ⌊Real.sqrt d⌋) * (⌊Real.sqrt d⌋ + Real.sqrt d) = 1
-      linear_combination hs + hddR
-    show (Int.fract (cq d 1))⁻¹ = cq d 1
-    rw [h10]
-    exact h10
-  · have hp := cf_pos (pq d) (cf_pq_pos d hd hns) (m + 1)
-    have hp1 : (1 : ℝ) ≤ num (pq d) (m + 1) := by exact_mod_cast hp.1
-    have hq1 : (1 : ℝ) ≤ den (pq d) (m + 1) := by exact_mod_cast hp.2.1
-    obtain ⟨M, hM⟩ := cf_conv_core (Real.sqrt d) (cq d 0) (cq d (m + 2)) ((-1 : ℝ) ^ m)
-      ⌊Real.sqrt d⌋ (num (pq d) (m + 1)) (den (pq d) (m + 1)) (num (pq d) m) (den (pq d) m) d
-      rfl (by push_cast; exact hs) (cf_err d hns m)
-      (by convert cf_err_sign d hns (m + 1) using 1; ring)
-      (by exact_mod_cast cf_det (pq d) m)
-      (neg_one_pow_eq_or ℝ m)
-      (by
-        have := mul_pos (sub_pos.mpr hlt) (show (0 : ℝ) < den (pq d) (m + 1) by linarith)
-        nlinarith)
-      h
-    show (Int.fract (cq d (m + 2)))⁻¹ = (Int.fract (cq d 0))⁻¹
-    rw [hM, Int.fract_intCast_add, cf_fract0, ← Int.self_sub_floor]
-
-theorem cf_shift_cq (d n : ℕ) (h : cq d (n + 2) = cq d 1) :
-    ∀ j, cq d (n + 1 + (j + 1)) = cq d (j + 1)
-  | 0 => h
-  | j + 1 => by
-    show (Int.fract (cq d (n + 1 + (j + 1))))⁻¹ = (Int.fract (cq d (j + 1)))⁻¹
-    rw [cf_shift_cq d n h j]
-
-theorem cf_period_le (d t n : ℕ) (ht : IsLeast {s : ℕ | 0 < s ∧ ∀ n, pq d (n + s) = pq d n} t)
-    (h : ∀ j, pq d (n + 1 + (j + 1)) = pq d (j + 1)) : t ≤ n + 1 := by
-  obtain ⟨⟨ht0, htp⟩, hmin⟩ := ht
-  have hmem : n + 1 ∈ {s : ℕ | 0 < s ∧ ∀ n, pq d (n + s) = pq d n} := by
-    show 0 < n + 1 ∧ ∀ k, pq d (k + (n + 1)) = pq d k
-    refine ⟨Nat.succ_pos n, fun k => ?_⟩
-    rcases k with _ | k
-    · obtain ⟨t', rfl⟩ : ∃ t', t = t' + 1 := ⟨t - 1, by omega⟩
-      have e1 : pq d (n + 1 + (t' + 1)) = pq d (n + 1) := htp (n + 1)
-      have e2 : pq d (n + 1 + (t' + 1)) = pq d (t' + 1) := h t'
-      have e3 : pq d (0 + (t' + 1)) = pq d 0 := htp 0
-      rw [Nat.zero_add] at e3 ⊢
-      exact e1.symm.trans (e2.trans e3)
-    · rw [show k + 1 + (n + 1) = n + 1 + (k + 1) by omega]
-      exact h k
-  exact hmin hmem
-
-/-! ### Legendre: every solution is a convergent -/
-
-theorem cf_legendre (d : ℕ) (hd : 5 ≤ d) (hns : ¬ IsSquare d) (x y : ℤ) (hx : 1 ≤ x)
-    (hy : 1 ≤ y) (h : x ^ 2 - d * y ^ 2 = 1 ∨ x ^ 2 - d * y ^ 2 = -1) :
-    ∃ n, x + ⌊Real.sqrt d⌋ * y = num (pq d) n ∧ y = den (pq d) n := by
-  obtain ⟨ha2, hlt, hlt2, hs, hs2⟩ := cf_basic d hd hns
-  have hcop : IsCoprime x y := by
-    rcases h with h | h
-    · exact ⟨x, -(d * y), by linear_combination h⟩
-    · exact ⟨-x, d * y, by linear_combination -h⟩
-  have hcop2 : IsCoprime (x + ⌊Real.sqrt d⌋ * y) y := hcop.add_mul_right_left _
-  obtain ⟨v, rfl⟩ : ∃ v : ℕ, y = v := ⟨y.toNat, (Int.toNat_of_nonneg (by omega)).symm⟩
-  have hv : (1 : ℝ) ≤ (v : ℝ) := by exact_mod_cast hy
-  have hxr : (1 : ℝ) ≤ (x : ℝ) := by exact_mod_cast hx
-  have hsv : 0 < Real.sqrt d * v := mul_pos (by linarith) (by linarith)
-  have hsum : 0 < Real.sqrt d * v + x := by linarith
-  have hw : |Real.sqrt d * v - x| * (Real.sqrt d * v + x) = 1 := by
-    rw [← abs_of_pos hsum, ← abs_mul]
-    have e : (Real.sqrt d * v - x) * (Real.sqrt d * v + x) =
-        -(((x ^ 2 - d * (v : ℤ) ^ 2 : ℤ)) : ℝ) := by
-      push_cast; linear_combination (v : ℝ) ^ 2 * hs
-    rw [e, abs_neg]
-    rcases h with h | h <;> rw [h] <;> simp
-  have hw1 : |Real.sqrt d * v - x| = 1 / (Real.sqrt d * v + x) := by
-    rw [eq_div_iff hsum.ne']; exact hw
-  have hv0 : (v : ℝ) ≠ 0 := (by linarith : (0 : ℝ) < v).ne'
-  have hdiff : cq d 0 - ((x : ℝ) + ⌊Real.sqrt d⌋ * v) / v = (Real.sqrt d * v - x) / v := by
-    show (⌊Real.sqrt d⌋ : ℝ) + Real.sqrt d - _ = _
-    field_simp
-    ring
-  have hAss : Real.ContfracLegendre.Ass (cq d 0) (x + ⌊Real.sqrt d⌋ * v) v := by
-    unfold Real.ContfracLegendre.Ass
-    refine ⟨hcop2, fun hv1 => ?_, ?_⟩
-    · have hv1' : (v : ℝ) = 1 := by exact_mod_cast hv1
-      have e : cq d 0 - ((x + ⌊Real.sqrt d⌋ * v : ℤ) : ℝ) = Real.sqrt d * v - x := by
-        show (⌊Real.sqrt d⌋ : ℝ) + Real.sqrt d - _ = _
-        push_cast; rw [hv1']; ring
-      rw [e]
-      have h3 : |Real.sqrt d * v - x| < 1 / 2 := by
-        rw [hw1]; apply one_div_lt_one_div_of_lt (by norm_num); nlinarith
-      have := neg_abs_le (Real.sqrt d * v - x)
-      linarith
-    · push_cast
-      rw [hdiff, abs_div, abs_of_pos (by linarith : (0 : ℝ) < v), hw1, div_div, inv_eq_one_div]
-      have h2 : 2 * (v : ℝ) - 1 < Real.sqrt d * v + x := by nlinarith
-      apply one_div_lt_one_div_of_lt
-      · nlinarith
-      · nlinarith [mul_lt_mul_of_pos_left h2 (by linarith : (0 : ℝ) < v)]
-  obtain ⟨n, hn⟩ := Real.exists_rat_eq_convergent' hAss
-  rw [cf_conv d hd hns n 0] at hn
-  have hf : (fun i => pq d (0 + i)) = pq d := by funext i; rw [Nat.zero_add]
-  rw [hf] at hn
-  have hpos := cf_pos (pq d) (cf_pq_pos d hd hns) n
-  have hq0 : 0 < den (pq d) n := by have := hpos.2.1; omega
-  have key := Rat.div_int_inj (a := x + ⌊Real.sqrt d⌋ * v) (b := (v : ℤ))
-    (c := num (pq d) n) (d := den (pq d) n) (by omega) hq0
-    (Int.isCoprime_iff_nat_coprime.mp hcop2)
-    (Int.isCoprime_iff_nat_coprime.mp (cf_coprime (pq d) n))
-    (by rw [Int.cast_natCast]; exact hn)
-  exact ⟨n, key.1, key.2⟩
-
-/-- Part A (continued fractions): the pair is a positive solution of `x^2 - d y^2 = ±1`
-and is the smallest positive one in both coordinates. -/
-theorem partA (d t : ℕ) (hd : 1 < d) (hsq : Squarefree d) (h4 : d % 4 = 1)
-    (ht : IsLeast {s : ℕ | 0 < s ∧ ∀ n, pq d (n + s) = pq d n} t) :
-    ∃ P Q : ℤ, P = num (pq d) (t - 1) - den (pq d) (t - 1) * ⌊Real.sqrt d⌋ ∧
-      Q = den (pq d) (t - 1) ∧ 1 ≤ P ∧ 1 ≤ Q ∧
-      (P ^ 2 - d * Q ^ 2 = 1 ∨ P ^ 2 - d * Q ^ 2 = -1) ∧
-      ∀ x y : ℤ, 1 ≤ x → 1 ≤ y → (x ^ 2 - d * y ^ 2 = 1 ∨ x ^ 2 - d * y ^ 2 = -1) →
-        P ≤ x ∧ Q ≤ y := by
-  have hd5 : 5 ≤ d := by omega
-  have hns : ¬ IsSquare d := by
-    rintro ⟨r, hr⟩
-    have h1 : IsUnit r := hsq r ⟨1, by rw [mul_one]; exact hr⟩
-    rw [Nat.isUnit_iff] at h1
-    subst h1
-    omega
-  have ht0 : 0 < t := ht.1.1
-  have htp : ∀ n, pq d (n + t) = pq d n := ht.1.2
-  have hx : cq d t = cq d 0 := cf_period_eq d hd5 hns t htp
-  have hnorm := cf_norm_period d hd5 hns t ht0 hx
-  have hapos := cf_pq_pos d hd5 hns
-  have ha2 := (cf_basic d hd5 hns).1
-  have hsub := cf_sub (pq d) (fun i => if i = 0 then ⌊Real.sqrt d⌋ else pq d i) ⌊Real.sqrt d⌋
-    (by
-      show (if (0 : ℕ) = 0 then ⌊Real.sqrt d⌋ else pq d 0) = pq d 0 - ⌊Real.sqrt d⌋
-      rw [if_pos rfl, cf_pq0]; ring)
-    (fun i => by simp)
-  have hb'pos : ∀ i, 1 ≤ (fun i => if i = 0 then ⌊Real.sqrt d⌋ else pq d i) i := by
-    intro i
-    by_cases hi : i = 0
-    · simp only [hi, if_pos]; omega
-    · simp only [hi, if_neg, not_false_eq_true]; exact hapos i
-  have hmono_r : Monotone (num (fun i => if i = 0 then ⌊Real.sqrt d⌋ else pq d i)) :=
-    monotone_nat_of_le_succ (fun n => (cf_pos _ hb'pos n).2.2.1)
-  have hmono_q : Monotone (den (pq d)) :=
-    monotone_nat_of_le_succ (fun n => (cf_pos _ hapos n).2.2.2)
-  refine ⟨_, _, rfl, rfl, ?_, ?_, ?_, ?_⟩
-  · have := (cf_pos _ hb'pos (t - 1)).1
-    rw [(hsub (t - 1)).1] at this
+lemma QQ_ge (a : ℕ → ℤ) (ha : ∀ n, 1 ≤ a n) : ∀ n : ℕ, (n : ℤ) ≤ QQ a (n + 2)
+  | 0 => by
+    have := (QQ_nonneg a ha 2).1
+    simpa using this
+  | n + 1 => by
+    have ih := QQ_ge a ha n
+    have h1 := (QQ_nonneg a ha n).2
+    have h0 := (QQ_nonneg a ha (n + 2)).1
+    have h3 := mul_le_mul_of_nonneg_right (ha (n + 2)) h0
+    rw [QQ_rec]
+    push_cast
     linarith
-  · exact (cf_pos _ hapos (t - 1)).2.1
-  · have e : num (pq d) (t - 1) - den (pq d) (t - 1) * ⌊Real.sqrt d⌋ =
-        num (pq d) (t - 1) - ⌊Real.sqrt d⌋ * den (pq d) (t - 1) := by ring
-    rw [e, hnorm]
-    exact neg_one_pow_eq_or ℤ t
-  · intro x y hx1 hy1 hxy
-    obtain ⟨n, hn1, hn2⟩ := cf_legendre d hd5 hns x y hx1 hy1 hxy
-    have hxn : x = num (pq d) n - ⌊Real.sqrt d⌋ * den (pq d) n := by rw [← hn2]; linarith
-    have hconv := cf_converse d hd5 hns n (by rw [← hxn, ← hn2]; exact hxy)
-    have hle : t ≤ n + 1 := cf_period_le d t n ht (fun j => by
-      show ⌊cq d (n + 1 + (j + 1))⌋ = ⌊cq d (j + 1)⌋
-      rw [cf_shift_cq d n hconv j])
-    have hle' : t - 1 ≤ n := by omega
-    constructor
-    · have h1 := hmono_r hle'
-      rw [(hsub (t - 1)).1, (hsub n).1] at h1
+
+/-! ### The complete quotients -/
+
+lemma sqrt_irr (d : ℕ) (hd : ¬IsSquare d) : Irrational (Real.sqrt d) :=
+  irrational_sqrt_natCast_iff.2 hd
+
+lemma cq_zero (d : ℕ) : cq d 0 = ⌊Real.sqrt d⌋ + Real.sqrt d := rfl
+
+lemma cq_succ (d n : ℕ) : cq d (n + 1) = (Int.fract (cq d n))⁻¹ := rfl
+
+lemma cq_irr_gt (d : ℕ) (hd : ¬IsSquare d) (hd1 : 1 < d) :
+    ∀ n, Irrational (cq d n) ∧ 1 < cq d n
+  | 0 => by
+    have hω : (1 : ℝ) < Real.sqrt d := by
+      rw [show (1 : ℝ) = Real.sqrt 1 by simp]
+      exact Real.sqrt_lt_sqrt (by norm_num) (by exact_mod_cast hd1)
+    have hfl : (1 : ℤ) ≤ ⌊Real.sqrt d⌋ := Int.le_floor.2 (by exact_mod_cast hω.le)
+    have hfl' : (1 : ℝ) ≤ (⌊Real.sqrt d⌋ : ℝ) := by exact_mod_cast hfl
+    refine ⟨?_, ?_⟩
+    · rw [cq_zero]
+      exact (sqrt_irr d hd).intCast_add _
+    · rw [cq_zero]
       linarith
-    · rw [hn2]; exact hmono_q hle'
+  | n + 1 => by
+    obtain ⟨hi, hg⟩ := cq_irr_gt d hd hd1 n
+    have hfr : Irrational (Int.fract (cq d n)) := by
+      rw [← Int.self_sub_floor]
+      exact hi.sub_intCast _
+    have h0 : 0 < Int.fract (cq d n) :=
+      lt_of_le_of_ne (Int.fract_nonneg _) (Ne.symm hfr.ne_zero)
+    have h1 : Int.fract (cq d n) < 1 := Int.fract_lt_one _
+    refine ⟨?_, ?_⟩
+    · rw [cq_succ]
+      exact hfr.inv
+    · rw [cq_succ]
+      exact (one_lt_inv₀ h0).2 h1
 
+lemma cq_step (d n : ℕ) : cq d n - pq d n = (cq d (n + 1))⁻¹ := by
+  rw [cq_succ, inv_inv]
+  exact Int.self_sub_floor _
 
-open Zsqrtd
+lemma pq_pos (d : ℕ) (hd : ¬IsSquare d) (hd1 : 1 < d) (n : ℕ) : 1 ≤ pq d n :=
+  Int.le_floor.2 (by exact_mod_cast (cq_irr_gt d hd hd1 n).2.le)
 
-lemma un_h0 (d : ℕ) : (0 : ℤ) ≤ (d : ℤ) := Int.natCast_nonneg d
+/-- The conjugates of the complete quotients. -/
+noncomputable def cj (d : ℕ) : ℕ → ℝ
+  | 0 => ⌊Real.sqrt d⌋ - Real.sqrt d
+  | n + 1 => (cj d n - pq d n)⁻¹
 
-lemma un_nonsq (d : ℕ) (hd : ¬ IsSquare d) : ∀ n : ℤ, (d : ℤ) ≠ n * n := by
-  intro n h
-  apply hd
-  refine ⟨n.natAbs, ?_⟩
-  zify
-  rw [h, abs_mul_abs_self]
+lemma cj_zero (d : ℕ) : cj d 0 = ⌊Real.sqrt d⌋ - Real.sqrt d := rfl
 
-lemma un_two_le (d : ℕ) (hd : ¬ IsSquare d) : 2 ≤ d := by
-  rcases Nat.lt_or_ge d 2 with h | h
-  · exfalso
-    interval_cases d
-    · exact hd ⟨0, rfl⟩
-    · exact hd ⟨1, rfl⟩
-  · exact h
+lemma cj_succ (d n : ℕ) : cj d (n + 1) = (cj d n - pq d n)⁻¹ := rfl
 
-lemma un_ss (d : ℕ) : Real.sqrt d * Real.sqrt d = d := Real.mul_self_sqrt (Nat.cast_nonneg d)
-
-lemma un_s_gt (d : ℕ) (hd : ¬ IsSquare d) : 1 < Real.sqrt d := by
-  have h2 : (2 : ℝ) ≤ d := by exact_mod_cast un_two_le d hd
-  rw [show (1 : ℝ) = Real.sqrt 1 by simp]
-  exact Real.sqrt_lt_sqrt (by norm_num) (by linarith)
-
-noncomputable def un_rho (d : ℕ) : ℤ√(d : ℤ) →+* ℝ := Zsqrtd.toReal (un_h0 d)
-
-lemma un_rho_apply (d : ℕ) (z : ℤ√(d : ℤ)) :
-    un_rho d z = (z.re : ℝ) + (z.im : ℝ) * Real.sqrt d := by
-  simp [un_rho]
-
-lemma un_rho_inj (d : ℕ) (hd : ¬ IsSquare d) : Function.Injective (un_rho d) :=
-  Zsqrtd.toReal_injective (un_h0 d) (un_nonsq d hd)
-
-lemma un_norm_unit (d : ℕ) (w : (ℤ√(d : ℤ))ˣ) :
-    (w : ℤ√(d : ℤ)).re ^ 2 - d * (w : ℤ√(d : ℤ)).im ^ 2 = 1 ∨
-      (w : ℤ√(d : ℤ)).re ^ 2 - d * (w : ℤ√(d : ℤ)).im ^ 2 = -1 := by
-  have h := (Zsqrtd.norm_eq_one_iff (x := (w : ℤ√(d : ℤ)))).mpr w.isUnit
-  rw [Int.natAbs_eq_iff, Zsqrtd.norm_def] at h
-  rcases h with h | h
-  · left; push_cast at h; linear_combination h
-  · right; push_cast at h; linear_combination h
-
-lemma un_key0 (d : ℕ) (hd : ¬ IsSquare d) (x y : ℤ)
-    (hN : x ^ 2 - d * y ^ 2 = 1 ∨ x ^ 2 - d * y ^ 2 = -1)
-    (hw : 1 < (x : ℝ) + y * Real.sqrt d) : 1 ≤ x ∧ 1 ≤ y := by
-  have hs := un_ss d
-  have hs1 := un_s_gt d hd
-  have hb : -1 < (x : ℝ) - y * Real.sqrt d ∧ (x : ℝ) - y * Real.sqrt d < 1 := by
-    rcases hN with h | h
-    · have h1 : ((x ^ 2 - d * y ^ 2 : ℤ) : ℝ) = 1 := by exact_mod_cast h
-      push_cast at h1
-      have h' : ((x : ℝ) + y * Real.sqrt d) * (x - y * Real.sqrt d) = 1 := by
-        linear_combination h1 - (y : ℝ) ^ 2 * hs
-      constructor <;> nlinarith
-    · have h1 : ((x ^ 2 - d * y ^ 2 : ℤ) : ℝ) = -1 := by exact_mod_cast h
-      push_cast at h1
-      have h' : ((x : ℝ) + y * Real.sqrt d) * (x - y * Real.sqrt d) = -1 := by
-        linear_combination h1 - (y : ℝ) ^ 2 * hs
-      constructor <;> nlinarith
-  obtain ⟨hb1, hb2⟩ := hb
-  have hx : (0 : ℝ) < x := by linarith
-  have hy : (0 : ℝ) < y := by
-    by_contra hne
-    have hne' := not_lt.mp hne
+lemma cj_bd (d : ℕ) (hd : ¬IsSquare d) (hd1 : 1 < d) : ∀ n, -1 < cj d n ∧ cj d n < 0
+  | 0 => by
+    have h1 := Int.floor_le (Real.sqrt d)
+    have h2 := Int.lt_floor_add_one (Real.sqrt d)
+    have h3 := (sqrt_irr d hd).ne_int ⌊Real.sqrt d⌋
+    rw [cj_zero]
+    refine ⟨by linarith, ?_⟩
+    have : (⌊Real.sqrt d⌋ : ℝ) < Real.sqrt d := lt_of_le_of_ne h1 (Ne.symm h3)
+    linarith
+  | n + 1 => by
+    obtain ⟨h1, h2⟩ := cj_bd d hd hd1 n
+    have hp : (1 : ℝ) ≤ (pq d n : ℝ) := by exact_mod_cast pq_pos d hd hd1 n
+    have hy : cj d n - pq d n < -1 := by linarith
+    have hy0 : cj d n - pq d n < 0 := by linarith
+    have hm : (cj d n - pq d n) * (cj d n - pq d n)⁻¹ = 1 := mul_inv_cancel₀ hy0.ne
+    have hi : (cj d n - pq d n)⁻¹ < 0 := inv_lt_zero.2 hy0
+    rw [cj_succ]
+    refine ⟨?_, hi⟩
+    by_contra hcon
+    rw [not_lt] at hcon
     nlinarith
-  have hx' : (0 : ℤ) < x := by exact_mod_cast hx
-  have hy' : (0 : ℤ) < y := by exact_mod_cast hy
-  omega
 
-lemma un_key (d : ℕ) (hd : ¬ IsSquare d) (P Q : ℤ)
-    (hmin : ∀ x y : ℤ, 1 ≤ x → 1 ≤ y → (x ^ 2 - d * y ^ 2 = 1 ∨ x ^ 2 - d * y ^ 2 = -1) →
-      P ≤ x ∧ Q ≤ y)
-    (w : (ℤ√(d : ℤ))ˣ) (hw : 1 < un_rho d w) :
-    (P : ℝ) + Q * Real.sqrt d ≤ un_rho d w := by
-  have hN := un_norm_unit d w
-  rw [un_rho_apply] at hw ⊢
-  obtain ⟨hx, hy⟩ := un_key0 d hd _ _ hN hw
-  obtain ⟨h1, h2⟩ := hmin _ _ hx hy hN
-  have h1' : (P : ℝ) ≤ (w : ℤ√(d : ℤ)).re := by exact_mod_cast h1
-  have h2' : (Q : ℝ) ≤ (w : ℤ√(d : ℤ)).im := by exact_mod_cast h2
-  have hs1 := un_s_gt d hd
+lemma cj_step (d n : ℕ) : cj d n - pq d n = (cj d (n + 1))⁻¹ := by
+  rw [cj_succ, inv_inv]
+
+/-- `T d n = p_{n-1} - q_{n-1} α`. -/
+noncomputable def T (d n : ℕ) : ℝ := PP (pq d) n - QQ (pq d) n * cq d 0
+
+/-- The conjugate of `T d n`. -/
+noncomputable def T' (d n : ℕ) : ℝ := PP (pq d) n - QQ (pq d) n * cj d 0
+
+lemma cq_pos (d : ℕ) (hd : ¬IsSquare d) (hd1 : 1 < d) (n : ℕ) : 0 < cq d n :=
+  lt_trans zero_lt_one (cq_irr_gt d hd hd1 n).2
+
+lemma T_rec (d : ℕ) (hd : ¬IsSquare d) (hd1 : 1 < d) (n : ℕ) :
+    T d n = -cq d (n + 1) * T d (n + 1) :=
+  Trec (pq d) (cq d) (cq_step d) (fun n => (cq_pos d hd hd1 (n + 1)).ne') n
+
+lemma T'_rec (d : ℕ) (hd : ¬IsSquare d) (hd1 : 1 < d) (n : ℕ) :
+    T' d n = -cj d (n + 1) * T' d (n + 1) :=
+  Trec (pq d) (cj d) (cj_step d) (fun n => (cj_bd d hd hd1 (n + 1)).2.ne) n
+
+lemma T_zero (d : ℕ) : T d 0 = 1 := by simp [T, PP, QQ]
+
+lemma T'_zero (d : ℕ) : T' d 0 = 1 := by simp [T', PP, QQ]
+
+lemma T_ne (d : ℕ) (hd : ¬IsSquare d) (hd1 : 1 < d) : ∀ n, T d n ≠ 0
+  | 0 => by rw [T_zero]; exact one_ne_zero
+  | n + 1 => fun h => T_ne d hd hd1 n (by rw [T_rec d hd hd1 n, h, mul_zero])
+
+lemma T'_ne (d : ℕ) (hd : ¬IsSquare d) (hd1 : 1 < d) : ∀ n, T' d n ≠ 0
+  | 0 => by rw [T'_zero]; exact one_ne_zero
+  | n + 1 => fun h => T'_ne d hd hd1 n (by rw [T'_rec d hd hd1 n, h, mul_zero])
+
+lemma T_abs (d : ℕ) (hd : ¬IsSquare d) (hd1 : 1 < d) (n : ℕ) :
+    |T d n| = cq d (n + 1) * |T d (n + 1)| := by
+  rw [T_rec d hd hd1 n, abs_mul, abs_neg, abs_of_pos (cq_pos d hd hd1 (n + 1))]
+
+lemma T_small (d : ℕ) (hd : ¬IsSquare d) (hd1 : 1 < d) (ε : ℝ) (hε : 0 < ε) :
+    ∃ n, |T d n| < ε := by
+  have step2 : ∀ n, |T d (n + 2)| ≤ |T d n| / 2 := by
+    intro n
+    have e1 := T_abs d hd hd1 n
+    have e2 := T_abs d hd hd1 (n + 1)
+    have hs := cq_step d (n + 1)
+    have hc2 := (cq_irr_gt d hd hd1 (n + 2)).2
+    have hp : (1 : ℝ) ≤ (pq d (n + 1) : ℝ) := by exact_mod_cast pq_pos d hd hd1 (n + 1)
+    have hprod : cq d (n + 1) * cq d (n + 2) = pq d (n + 1) * cq d (n + 2) + 1 := by
+      have : (cq d (n + 1) - pq d (n + 1)) * cq d (n + 2) = 1 := by
+        rw [hs]; exact inv_mul_cancel₀ (cq_pos d hd hd1 (n + 2)).ne'
+      linarith
+    have h0 := abs_nonneg (T d (n + 2))
+    have : |T d n| = cq d (n + 1) * cq d (n + 2) * |T d (n + 2)| := by
+      rw [e1, e2]; ring
+    rw [this, hprod]
+    have hge : (2 : ℝ) ≤ pq d (n + 1) * cq d (n + 2) + 1 := by nlinarith
+    have h4 := mul_le_mul_of_nonneg_right hge h0
+    linarith
+  have hpow : ∀ k, |T d (2 * k)| ≤ (1 / 2 : ℝ) ^ k := by
+    intro k
+    induction k with
+    | zero => simp [T_zero]
+    | succ k ih =>
+      have := step2 (2 * k)
+      rw [show 2 * (k + 1) = 2 * k + 2 by ring, pow_succ]
+      linarith
+  obtain ⟨k, hk⟩ := exists_pow_lt_of_lt_one hε (by norm_num : (1 / 2 : ℝ) < 1)
+  exact ⟨2 * k, lt_of_le_of_lt (hpow k) hk⟩
+
+
+/-! ### The two real embeddings of `ℤ√d` -/
+
+noncomputable def e1 (d : ℕ) (z : ℤ√(d : ℤ)) : ℝ := z.re + z.im * Real.sqrt d
+
+noncomputable def e2 (d : ℕ) (z : ℤ√(d : ℤ)) : ℝ := z.re - z.im * Real.sqrt d
+
+lemma sq_sqrt' (d : ℕ) : Real.sqrt d * Real.sqrt d = d := Real.mul_self_sqrt (Nat.cast_nonneg d)
+
+lemma e1_mul (d : ℕ) (z w : ℤ√(d : ℤ)) : e1 d (z * w) = e1 d z * e1 d w := by
+  simp only [e1, Zsqrtd.re_mul, Zsqrtd.im_mul]
+  push_cast
+  linear_combination (-((z.im : ℝ) * w.im)) * sq_sqrt' d
+
+lemma e2_mul (d : ℕ) (z w : ℤ√(d : ℤ)) : e2 d (z * w) = e2 d z * e2 d w := by
+  simp only [e2, Zsqrtd.re_mul, Zsqrtd.im_mul]
+  push_cast
+  linear_combination (-((z.im : ℝ) * w.im)) * sq_sqrt' d
+
+lemma e1_one (d : ℕ) : e1 d 1 = 1 := by simp [e1]
+
+lemma e2_one (d : ℕ) : e2 d 1 = 1 := by simp [e2]
+
+lemma e1_neg (d : ℕ) (z : ℤ√(d : ℤ)) : e1 d (-z) = -e1 d z := by
+  simp only [e1, Zsqrtd.re_neg, Zsqrtd.im_neg]
+  push_cast
+  ring
+
+lemma e2_neg (d : ℕ) (z : ℤ√(d : ℤ)) : e2 d (-z) = -e2 d z := by
+  simp only [e2, Zsqrtd.re_neg, Zsqrtd.im_neg]
+  push_cast
+  ring
+
+lemma e1_pow (d : ℕ) (z : ℤ√(d : ℤ)) (k : ℕ) : e1 d (z ^ k) = e1 d z ^ k := by
+  induction k with
+  | zero => simp [e1_one]
+  | succ k ih => rw [pow_succ, pow_succ, e1_mul, ih]
+
+lemma lin_irr (d : ℕ) (hd : ¬IsSquare d) (p q : ℤ) (h : (p : ℝ) + q * Real.sqrt d = 0) :
+    p = 0 ∧ q = 0 := by
+  have hq : q = 0 := by
+    by_contra hq
+    exact (((sqrt_irr d hd).intCast_mul hq).intCast_add p).ne_zero h
+  subst hq
+  simp only [Int.cast_zero, zero_mul, add_zero] at h
+  exact ⟨by exact_mod_cast h, rfl⟩
+
+lemma e1_inj (d : ℕ) (hd : ¬IsSquare d) {z w : ℤ√(d : ℤ)} (h : e1 d z = e1 d w) : z = w := by
+  simp only [e1] at h
+  obtain ⟨h1, h2⟩ := lin_irr d hd (z.re - w.re) (z.im - w.im) (by push_cast; linarith)
+  exact Zsqrtd.ext (by linarith) (by linarith)
+
+lemma e1e2 (d : ℕ) (z : ℤ√(d : ℤ)) :
+    e1 d z * e2 d z = ((z.re * z.re - (d : ℤ) * z.im * z.im : ℤ) : ℝ) := by
+  simp only [e1, e2]
+  push_cast
+  linear_combination (-((z.im : ℝ) * z.im)) * sq_sqrt' d
+
+lemma unit_norm (d : ℕ) (z : (ℤ√(d : ℤ))ˣ) : |e1 d z * e2 d z| = 1 := by
+  rw [e1e2]
+  have h := Zsqrtd.norm_eq_one_iff.2 z.isUnit
+  rw [Zsqrtd.norm_def] at h
+  have h' : |((z : ℤ√(d : ℤ)).re * (z : ℤ√(d : ℤ)).re
+      - (d : ℤ) * (z : ℤ√(d : ℤ)).im * (z : ℤ√(d : ℤ)).im)| = 1 := by
+    rw [Int.abs_eq_natAbs, h]
+    rfl
+  exact_mod_cast h'
+
+/-- The element `p_{n-1} - q_{n-1} α` of `ℤ√d`. -/
+noncomputable def tau (d n : ℕ) : ℤ√(d : ℤ) :=
+  ⟨PP (pq d) n - QQ (pq d) n * ⌊Real.sqrt d⌋, -QQ (pq d) n⟩
+
+lemma e1_tau (d n : ℕ) : e1 d (tau d n) = T d n := by
+  simp only [e1, tau, T, cq_zero]
+  push_cast
+  ring
+
+lemma e2_tau (d n : ℕ) : e2 d (tau d n) = T' d n := by
+  simp only [e2, tau, T', cj_zero]
+  push_cast
+  ring
+
+lemma TT_ge (d : ℕ) (hd : ¬IsSquare d) (hd1 : 1 < d) (n : ℕ) : 1 ≤ |T d n * T' d n| := by
+  have h := e1e2 d (tau d n)
+  rw [e1_tau, e2_tau] at h
+  rw [h]
+  have hne : ((tau d n).re * (tau d n).re - (d : ℤ) * (tau d n).im * (tau d n).im) ≠ 0 := by
+    intro h0
+    rw [h0] at h
+    simp only [Int.cast_zero, mul_eq_zero] at h
+    rcases h with h | h
+    · exact T_ne d hd hd1 n h
+    · exact T'_ne d hd hd1 n h
+  exact_mod_cast Int.one_le_abs hne
+
+/-! ### The adjacency lemma for reduced numbers -/
+
+lemma adj (α β : ℝ) (hα : 1 < α) (hβ1 : -1 < β) (hβ0 : β < 0) (c c' : ℤ)
+    (h1 : |(c : ℝ) - c' * β| < 1) (h2 : |(c : ℝ) - c' * α| < α) : c = 0 ∧ c' = 0 := by
+  rw [abs_lt] at h1 h2
+  rcases lt_trichotomy c' 0 with hc | hc | hc
+  · exfalso
+    have hc1 : (c' : ℝ) ≤ -1 := by
+      have : c' ≤ -1 := by omega
+      exact_mod_cast this
+    have hpos : 0 < (c' : ℝ) * β := mul_pos_of_neg_of_neg (by linarith) hβ0
+    have hcge : (-1 : ℝ) < c := by linarith [h1.1]
+    have hc0 : (0 : ℤ) ≤ c := by
+      have : (-1 : ℤ) < c := by exact_mod_cast hcge
+      omega
+    have hc0' : (0 : ℝ) ≤ c := by exact_mod_cast hc0
+    have h3 : 0 ≤ (-(c' : ℝ) - 1) * α := mul_nonneg (by linarith) (by linarith)
+    linarith [h2.2]
+  · subst hc
+    have a1 : (-1 : ℝ) < c := by simpa using h1.1
+    have a2 : (c : ℝ) < 1 := by simpa using h1.2
+    have b1 : -1 < c := by exact_mod_cast a1
+    have b2 : c < 1 := by exact_mod_cast a2
+    exact ⟨by omega, rfl⟩
+  · exfalso
+    have hc1 : (1 : ℝ) ≤ c' := by
+      have : 1 ≤ c' := by omega
+      exact_mod_cast this
+    have hneg : (c' : ℝ) * β < 0 := mul_neg_of_pos_of_neg (by linarith) hβ0
+    have hclt : (c : ℝ) < 1 := by linarith [h1.2]
+    have hc0 : c ≤ 0 := by
+      have : c < 1 := by exact_mod_cast hclt
+      omega
+    have hc0' : (c : ℝ) ≤ 0 := by exact_mod_cast hc0
+    have h3 : 0 ≤ ((c' : ℝ) - 1) * α := mul_nonneg (by linarith) (by linarith)
+    linarith [h2.1]
+
+/-- Every element of norm `±1` in `(0, 1)` is some `|T_n|`. -/
+lemma unit_is_T (d : ℕ) (hd : ¬IsSquare d) (hd1 : 1 < d) (x y : ℤ) (ε ε' : ℝ)
+    (hε : ε = x + y * cq d 0) (hε' : ε' = x + y * cj d 0) (hN : |ε * ε'| = 1)
+    (h0 : 0 < ε) (h1 : ε < 1) : ∃ n, ε = |T d n| := by
+  classical
+  have hex := T_small d hd hd1 ε h0
+  have hfind := Nat.find_spec hex
+  have hne0 : Nat.find hex ≠ 0 := by
+    intro h
+    rw [h, T_zero] at hfind
+    simp only [abs_one] at hfind
+    linarith
+  obtain ⟨n, hn⟩ := Nat.exists_eq_succ_of_ne_zero hne0
+  have hge : ε ≤ |T d n| := not_lt.1 (Nat.find_min hex (by omega))
+  rw [hn] at hfind
+  obtain ⟨c, c', hc⟩ := comb (pq d) n x y
+  have hr := T_rec d hd hd1 n
+  have hr' := T'_rec d hd hd1 n
+  have e1' : ε = T d (n + 1) * (c - c' * cq d (n + 1)) := by
+    rw [hε, hc (cq d 0)]
+    simp only [T] at hr ⊢
+    linear_combination (c' : ℝ) * hr
+  have e2' : ε' = T' d (n + 1) * (c - c' * cj d (n + 1)) := by
+    rw [hε', hc (cj d 0)]
+    simp only [T'] at hr' ⊢
+    linear_combination (c' : ℝ) * hr'
+  have hT1 : 0 < |T d (n + 1)| := abs_pos.2 (T_ne d hd hd1 (n + 1))
+  have hεm : ε = |T d (n + 1)| * |(c : ℝ) - c' * cq d (n + 1)| := by
+    rw [← abs_mul, ← e1', abs_of_pos h0]
+  have hm1 : 1 < |(c : ℝ) - c' * cq d (n + 1)| := by
+    by_contra hcon
+    rw [not_lt] at hcon
+    nlinarith
+  have hmle : |(c : ℝ) - c' * cq d (n + 1)| ≤ cq d (n + 1) := by
+    have h3 := T_abs d hd hd1 n
+    rw [h3, hεm] at hge
+    by_contra hcon
+    rw [not_le] at hcon
+    nlinarith
+  have hprod : |T d (n + 1) * T' d (n + 1)| *
+      (|(c : ℝ) - c' * cq d (n + 1)| * |(c : ℝ) - c' * cj d (n + 1)|) = 1 := by
+    have h3 : ε * ε' = (T d (n + 1) * T' d (n + 1)) *
+        (((c : ℝ) - c' * cq d (n + 1)) * ((c : ℝ) - c' * cj d (n + 1))) := by
+      rw [e1', e2']; ring
+    rw [← abs_mul ((c : ℝ) - c' * cq d (n + 1)), ← abs_mul, ← h3]
+    exact hN
+  have hTT := TT_ge d hd hd1 (n + 1)
+  have hmm : |(c : ℝ) - c' * cq d (n + 1)| * |(c : ℝ) - c' * cj d (n + 1)| ≤ 1 := by
+    by_contra hcon
+    rw [not_le] at hcon
+    nlinarith
+  have hm'1 : |(c : ℝ) - c' * cj d (n + 1)| < 1 := by
+    by_contra hcon
+    rw [not_lt] at hcon
+    nlinarith [abs_nonneg ((c : ℝ) - c' * cq d (n + 1))]
+  have hcq := (cq_irr_gt d hd hd1 (n + 1)).2
+  have hcj := cj_bd d hd hd1 (n + 1)
+  have hmeq : |(c : ℝ) - c' * cq d (n + 1)| = cq d (n + 1) := by
+    by_contra hne
+    have hlt := lt_of_le_of_ne hmle hne
+    obtain ⟨hc0, hc0'⟩ := adj (cq d (n + 1)) (cj d (n + 1)) hcq hcj.1 hcj.2 c c' hm'1 hlt
+    rw [hc0, hc0'] at hm1
+    simp at hm1
+    linarith
+  exact ⟨n, by rw [hεm, hmeq, T_abs d hd hd1 n]; ring⟩
+
+/-! ### Periodicity -/
+
+lemma cq_per (d : ℕ) (hd : ¬IsSquare d) (hd1 : 1 < d) (t : ℕ)
+    (ht : ∀ n, pq d (n + t) = pq d n) : cq d t = cq d 0 := by
+  have hx : ∀ n, cq d (n + t) - pq d n = (cq d (n + 1 + t))⁻¹ := by
+    intro n
+    rw [← ht n, Nat.add_right_comm]
+    exact cq_step d (n + t)
+  have b1 := gen_bound (pq d) (cq d) (cq_step d) (fun n => (cq_irr_gt d hd hd1 (n + 1)).2)
+  have b2 := gen_bound (pq d) (fun j => cq d (j + t)) hx
+    (fun n => (cq_irr_gt d hd hd1 (n + 1 + t)).2)
+  have b2' : ∀ n, |(PP (pq d) n : ℝ) - QQ (pq d) n * cq d t| ≤ 1 := by
+    intro n
+    have := b2 n
+    simpa using this
+  by_contra hne
+  have hpos : 0 < |cq d t - cq d 0| := abs_pos.2 (sub_ne_zero.2 hne)
+  obtain ⟨N, hN⟩ := exists_nat_gt (2 / |cq d t - cq d 0|)
+  have hQ := QQ_ge (pq d) (pq_pos d hd hd1) N
+  have hQ' : (N : ℝ) ≤ QQ (pq d) (N + 2) := by exact_mod_cast hQ
+  have h1 := b1 (N + 2)
+  have h2 := b2' (N + 2)
+  have h3 : |(QQ (pq d) (N + 2) : ℝ) * (cq d t - cq d 0)| ≤ 2 := by
+    have h4 : (QQ (pq d) (N + 2) : ℝ) * (cq d t - cq d 0) =
+        (PP (pq d) (N + 2) - QQ (pq d) (N + 2) * cq d 0) -
+        (PP (pq d) (N + 2) - QQ (pq d) (N + 2) * cq d t) := by ring
+    rw [h4]
+    exact (abs_sub _ _).trans (by linarith)
+  rw [abs_mul] at h3
+  have hQabs : (N : ℝ) ≤ |(QQ (pq d) (N + 2) : ℝ)| := hQ'.trans (le_abs_self _)
+  rw [div_lt_iff₀ hpos] at hN
   nlinarith
 
-lemma un_rho_ne (d : ℕ) (v : (ℤ√(d : ℤ))ˣ) : un_rho d v ≠ 0 := by
-  intro h
-  have : un_rho d v * un_rho d ((v⁻¹ : (ℤ√(d : ℤ))ˣ) : ℤ√(d : ℤ)) = 1 := by
-    rw [← map_mul, Units.mul_inv, map_one]
-  rw [h, zero_mul] at this
-  exact zero_ne_one this
+lemma cq_shift (d s : ℕ) (h : cq d s = cq d 0) : ∀ j, cq d (j + s) = cq d j
+  | 0 => by rw [zero_add]; exact h
+  | j + 1 => by rw [Nat.add_right_comm, cq_succ, cq_succ, cq_shift d s h j]
 
-lemma un_rho_zpow (d : ℕ) (E : (ℤ√(d : ℤ))ˣ) (n : ℤ) :
-    un_rho d ((E ^ n : (ℤ√(d : ℤ))ˣ) : ℤ√(d : ℤ)) = (un_rho d E) ^ n := by
-  have hφ : ∀ z : (ℤ√(d : ℤ))ˣ,
-      ((Units.map (un_rho d).toMonoidHom z : ℝˣ) : ℝ) = un_rho d z := fun z => rfl
-  rw [← hφ, map_zpow, Units.val_zpow_eq_zpow_val, hφ]
+lemma T_per (d : ℕ) (hd : ¬IsSquare d) (hd1 : 1 < d) (t : ℕ)
+    (h : ∀ j, cq d (j + t) = cq d j) : ∀ n, |T d (n + t)| = |T d n| * |T d t|
+  | 0 => by rw [zero_add, T_zero]; simp
+  | n + 1 => by
+    have ih := T_per d hd hd1 t h n
+    have a1 := T_abs d hd hd1 (n + t)
+    have a2 := T_abs d hd hd1 n
+    have hc : cq d (n + t + 1) = cq d (n + 1) := by
+      rw [Nat.add_right_comm]; exact h (n + 1)
+    have hpos := cq_pos d hd hd1 (n + 1)
+    rw [a1, a2, hc] at ih
+    rw [Nat.add_right_comm n 1 t]
+    have h3 : cq d (n + 1) * |T d (n + t + 1)| = cq d (n + 1) * (|T d (n + 1)| * |T d t|) := by
+      rw [ih]; ring
+    exact mul_left_cancel₀ hpos.ne' h3
 
-lemma un_descent_pos (d : ℕ) (hd : ¬ IsSquare d) (P Q : ℤ) (hP : 1 ≤ P) (hQ : 1 ≤ Q)
-    (hmin : ∀ x y : ℤ, 1 ≤ x → 1 ≤ y → (x ^ 2 - d * y ^ 2 = 1 ∨ x ^ 2 - d * y ^ 2 = -1) →
-      P ≤ x ∧ Q ≤ y)
-    (E : (ℤ√(d : ℤ))ˣ) (hE : (E : ℤ√(d : ℤ)) = ⟨P, Q⟩)
-    (v : (ℤ√(d : ℤ))ˣ) (hv : 0 < un_rho d v) : ∃ k : ℤ, v = E ^ k := by
-  have hεv : un_rho d E = P + Q * Real.sqrt d := by rw [hE, un_rho_apply]
-  have hs1 := un_s_gt d hd
-  have hP' : (1 : ℝ) ≤ P := by exact_mod_cast hP
-  have hQ' : (1 : ℝ) ≤ Q := by exact_mod_cast hQ
-  have hε1 : 1 < un_rho d E := by rw [hεv]; nlinarith
-  obtain ⟨k, hk1, hk2⟩ := exists_mem_Ico_zpow hv hε1
-  have ht : 0 < (un_rho d E) ^ k := zpow_pos (by linarith) k
-  have hw : un_rho d ((v * E ^ (-k) : (ℤ√(d : ℤ))ˣ) : ℤ√(d : ℤ)) =
-      un_rho d v / (un_rho d E) ^ k := by
-    rw [Units.val_mul, map_mul, un_rho_zpow, zpow_neg, div_eq_mul_inv]
-  have hw1 : 1 ≤ un_rho d ((v * E ^ (-k) : (ℤ√(d : ℤ))ˣ) : ℤ√(d : ℤ)) := by
-    rw [hw, le_div_iff₀ ht]; linarith
-  have hw2 : un_rho d ((v * E ^ (-k) : (ℤ√(d : ℤ))ˣ) : ℤ√(d : ℤ)) < un_rho d E := by
-    rw [hw, div_lt_iff₀ ht, ← zpow_one_add₀ (by linarith), add_comm]; exact hk2
-  have hw3 : un_rho d ((v * E ^ (-k) : (ℤ√(d : ℤ))ˣ) : ℤ√(d : ℤ)) = 1 := by
-    by_contra hne
-    have := un_key d hd P Q hmin _ (lt_of_le_of_ne hw1 (Ne.symm hne))
-    rw [← hεv] at this
-    linarith
-  have h1 : v * E ^ (-k) = 1 := by
-    apply Units.ext
-    apply un_rho_inj d hd
-    rw [hw3, Units.val_one, map_one]
+lemma T_per_pow (d : ℕ) (hd : ¬IsSquare d) (hd1 : 1 < d) (t : ℕ)
+    (h : ∀ j, cq d (j + t) = cq d j) (k r : ℕ) :
+    |T d (t * k + r)| = |T d t| ^ k * |T d r| := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [show t * (k + 1) + r = (t * k + r) + t by ring, T_per d hd hd1 t h, ih]
+    ring
+
+/-! ### The unit and its minimality -/
+
+/-- The inverse (up to sign) of `tau d (n + 1)` when `n + 1` is a period. -/
+noncomputable def sig (d n : ℕ) : ℤ√(d : ℤ) :=
+  ⟨(-1) ^ n * (-QQ (pq d) n - QQ (pq d) (n + 1) * ⌊Real.sqrt d⌋),
+    (-1) ^ n * (-QQ (pq d) (n + 1))⟩
+
+lemma w_unit (d : ℕ) (hd : ¬IsSquare d) (hd1 : 1 < d) (n : ℕ) (hc : cq d (n + 1) = cq d 0) :
+    tau d (n + 1) * sig d n = 1 := by
+  apply e1_inj d hd
+  rw [e1_mul, e1_tau, e1_one]
+  have hdet : ((QQ (pq d) (n + 1) : ℝ) * PP (pq d) n - QQ (pq d) n * PP (pq d) (n + 1))
+      = (-1) ^ n := by exact_mod_cast det (pq d) n
+  have h2 : ((-1 : ℝ) ^ n) * (-1) ^ n = 1 := by rw [← mul_pow]; simp
+  have hrec := T_rec d hd hd1 n
+  rw [hc] at hrec
+  simp only [e1, sig, T, cq_zero] at hrec ⊢
+  push_cast
+  linear_combination ((-1 : ℝ) ^ n) * hdet + h2 - ((-1 : ℝ) ^ n * QQ (pq d) (n + 1)) * hrec
+
+lemma no_small_unit (d : ℕ) (hd : ¬IsSquare d) (hd1 : 1 < d) (n : ℕ)
+    (hu : IsUnit (tau d (n + 1))) : cq d (n + 1) = cq d 0 := by
+  obtain ⟨σ, hσ⟩ := hu.exists_right_inv
+  have s1 : T d (n + 1) * e1 d σ = 1 := by rw [← e1_tau, ← e1_mul, hσ, e1_one]
+  have s2 : T' d (n + 1) * e2 d σ = 1 := by rw [← e2_tau, ← e2_mul, hσ, e2_one]
+  obtain ⟨ρ, hρ⟩ : ∃ ρ : ℤ√(d : ℤ), ρ = -(tau d n * σ) := ⟨_, rfl⟩
+  have r1 : e1 d ρ = cq d (n + 1) := by
+    rw [hρ, e1_neg, e1_mul, e1_tau, T_rec d hd hd1 n]
+    linear_combination (cq d (n + 1)) * s1
+  have r2 : e2 d ρ = cj d (n + 1) := by
+    rw [hρ, e2_neg, e2_mul, e2_tau, T'_rec d hd hd1 n]
+    linear_combination (cj d (n + 1)) * s2
+  have hcq := (cq_irr_gt d hd hd1 (n + 1)).2
+  have hcj := cj_bd d hd hd1 (n + 1)
+  have hcj0 := cj_bd d hd hd1 0
+  have hω : 0 < Real.sqrt d := Real.sqrt_pos.2 (by exact_mod_cast (by omega : 0 < d))
+  simp only [e1] at r1
+  simp only [e2] at r2
+  have hV : 0 < ρ.im := by
+    have h3 : (0 : ℝ) < ρ.im := by
+      by_contra hcon
+      rw [not_lt] at hcon
+      have h4 : (ρ.im : ℝ) * Real.sqrt d ≤ 0 := mul_nonpos_of_nonpos_of_nonneg hcon hω.le
+      linarith [hcj.2]
+    exact_mod_cast h3
+  obtain ⟨lam, hlam⟩ : ∃ lam : ℤ√(d : ℤ), lam = tau d (n + 1) * ⟨⌊Real.sqrt d⌋, 1⟩ := ⟨_, rfl⟩
+  obtain ⟨c, c', hc⟩ := comb (pq d) n (lam.re - lam.im * ⌊Real.sqrt d⌋) lam.im
+  have hl1 : e1 d lam = T d (n + 1) * cq d 0 := by
+    rw [hlam, e1_mul, e1_tau]
+    simp [e1, cq_zero]
+  have hl2 : e1 d lam = T d (n + 1) * (c - c' * cq d (n + 1)) := by
+    have h := hc (cq d 0)
+    have hr := T_rec d hd hd1 n
+    simp only [T] at hr ⊢
+    simp only [e1, cq_zero] at h hr ⊢
+    push_cast at h
+    linear_combination h + (c' : ℝ) * hr
+  have hT := T_ne d hd hd1 (n + 1)
+  have hlin : cq d 0 = c - c' * cq d (n + 1) := mul_left_cancel₀ hT (hl1.symm.trans hl2)
+  rw [← r1, cq_zero] at hlin
+  have hz := lin_irr d hd (⌊Real.sqrt d⌋ - c + c' * ρ.re) (1 + c' * ρ.im)
+    (by push_cast; linear_combination hlin)
+  have hV1 : ρ.im = 1 := by
+    have h1 : ρ.im ∣ 1 := Dvd.intro_left (-c') (by linear_combination -hz.2)
+    exact Int.eq_one_of_dvd_one hV.le h1
+  have hU : ρ.re = ⌊Real.sqrt d⌋ := by
+    rw [hV1] at r2
+    rw [cj_zero] at hcj0
+    push_cast at r2
+    have h1 : ((ρ.re - ⌊Real.sqrt d⌋ : ℤ) : ℝ) < 1 := by
+      push_cast; linarith [hcj.1, hcj.2, hcj0.1, hcj0.2]
+    have h2 : (-1 : ℝ) < ((ρ.re - ⌊Real.sqrt d⌋ : ℤ) : ℝ) := by
+      push_cast; linarith [hcj.1, hcj.2, hcj0.1, hcj0.2]
+    have h1' : ρ.re - ⌊Real.sqrt d⌋ < 1 := by exact_mod_cast h1
+    have h2' : -1 < ρ.re - ⌊Real.sqrt d⌋ := by exact_mod_cast h2
+    omega
+  rw [← r1, hV1, hU, cq_zero]
+  push_cast
+  ring
+
+/-! ### Bookkeeping in the unit group -/
+
+lemma fin1 {R : Type} [CommRing R] (v w : Rˣ) (k : ℕ)
+    (h : (v : R) = (w : R) ^ k ∨ (v : R) = -(w : R) ^ k) : ∃ j : ℤ, v = w ^ j ∨ v = -w ^ j := by
   refine ⟨k, ?_⟩
-  rw [zpow_neg, mul_inv_eq_one] at h1
-  exact h1
+  rcases h with h | h
+  · left
+    ext
+    rw [zpow_natCast, Units.val_pow_eq_pow_val]
+    exact h
+  · right
+    ext
+    rw [Units.val_neg, zpow_natCast, Units.val_pow_eq_pow_val]
+    exact h
 
-lemma un_descent (d : ℕ) (hd : ¬ IsSquare d) (P Q : ℤ) (hP : 1 ≤ P) (hQ : 1 ≤ Q)
-    (hmin : ∀ x y : ℤ, 1 ≤ x → 1 ≤ y → (x ^ 2 - d * y ^ 2 = 1 ∨ x ^ 2 - d * y ^ 2 = -1) →
-      P ≤ x ∧ Q ≤ y)
-    (E : (ℤ√(d : ℤ))ˣ) (hE : (E : ℤ√(d : ℤ)) = ⟨P, Q⟩)
-    (v : (ℤ√(d : ℤ))ˣ) : ∃ k : ℤ, v = E ^ k ∨ v = -E ^ k := by
-  rcases lt_or_gt_of_ne (un_rho_ne d v) with h | h
-  · have h' : 0 < un_rho d ((-v : (ℤ√(d : ℤ))ˣ) : ℤ√(d : ℤ)) := by
-      rw [Units.val_neg, map_neg]; linarith
-    obtain ⟨k, hk⟩ := un_descent_pos d hd P Q hP hQ hmin E hE (-v) h'
-    exact ⟨k, Or.inr (neg_eq_iff_eq_neg.mp hk)⟩
-  · obtain ⟨k, hk⟩ := un_descent_pos d hd P Q hP hQ hmin E hE v h
-    exact ⟨k, Or.inl hk⟩
+lemma fin_neg {R : Type} [CommRing R] (v w : Rˣ) (h : ∃ j : ℤ, -v = w ^ j ∨ -v = -w ^ j) :
+    ∃ j : ℤ, v = w ^ j ∨ v = -w ^ j := by
+  obtain ⟨j, h | h⟩ := h
+  · exact ⟨j, Or.inr (by rw [← h, neg_neg])⟩
+  · exact ⟨j, Or.inl (neg_injective h)⟩
 
-lemma un_prod (d : ℕ) (P Q : ℤ) :
-    (⟨P, -Q⟩ : ℤ√(d : ℤ)) * ⟨P, Q⟩ = ((P ^ 2 - d * Q ^ 2 : ℤ) : ℤ√(d : ℤ)) := by
-  ext <;> simp only [Zsqrtd.re_mul, Zsqrtd.im_mul, Zsqrtd.re_intCast, Zsqrtd.im_intCast] <;> ring
+lemma fin_inv {R : Type} [CommRing R] (v w : Rˣ) (h : ∃ j : ℤ, v⁻¹ = w ^ j ∨ v⁻¹ = -w ^ j) :
+    ∃ j : ℤ, v = w ^ j ∨ v = -w ^ j := by
+  obtain ⟨j, h | h⟩ := h
+  · exact ⟨-j, Or.inl (by rw [zpow_neg, ← h, inv_inv])⟩
+  · have h2 : (-w ^ j)⁻¹ = -(w ^ j)⁻¹ :=
+      inv_eq_of_mul_eq_one_right (by rw [neg_mul_neg, mul_inv_cancel])
+    exact ⟨-j, Or.inr (by rw [zpow_neg, ← h2, ← h, inv_inv])⟩
 
-theorem partB (d : ℕ) (hd : ¬ IsSquare d) (P Q : ℤ) (hP : 1 ≤ P) (hQ : 1 ≤ Q)
-    (hN : P ^ 2 - d * Q ^ 2 = 1 ∨ P ^ 2 - d * Q ^ 2 = -1)
-    (hmin : ∀ x y : ℤ, 1 ≤ x → 1 ≤ y → (x ^ 2 - d * y ^ 2 = 1 ∨ x ^ 2 - d * y ^ 2 = -1) →
-      P ≤ x ∧ Q ≤ y) :
-    ∃ u : (ℤ√(d : ℤ))ˣ, (u : ℤ√(d : ℤ)) = ⟨P, -Q⟩ ∧
-      ∀ v : (ℤ√(d : ℤ))ˣ, ∃ k : ℤ, v = u ^ k ∨ v = -u ^ k := by
-  have h0 := un_prod d P Q
-  rcases hN with h | h
-  · rw [h, Int.cast_one] at h0
-    let u : (ℤ√(d : ℤ))ˣ := ⟨⟨P, -Q⟩, ⟨P, Q⟩, h0, by rw [mul_comm]; exact h0⟩
-    refine ⟨u, rfl, fun v => ?_⟩
-    obtain ⟨k, hk⟩ := un_descent d hd P Q hP hQ hmin u⁻¹ rfl v
-    refine ⟨-k, ?_⟩
-    rw [inv_zpow'] at hk
-    exact hk
-  · rw [h, Int.cast_neg, Int.cast_one] at h0
-    let u : (ℤ√(d : ℤ))ˣ := ⟨⟨P, -Q⟩, -⟨P, Q⟩, by rw [mul_neg, h0, neg_neg],
-      by rw [neg_mul, mul_comm, h0, neg_neg]⟩
-    refine ⟨u, rfl, fun v => ?_⟩
-    have hE : ((-u⁻¹ : (ℤ√(d : ℤ))ˣ) : ℤ√(d : ℤ)) = ⟨P, Q⟩ := by
-      rw [Units.val_neg]
-      exact neg_neg _
-    obtain ⟨k, hk⟩ := un_descent d hd P Q hP hQ hmin (-u⁻¹) hE v
-    refine ⟨-k, ?_⟩
-    rcases Int.even_or_odd k with he | ho
-    · rw [Even.neg_zpow he, inv_zpow'] at hk
-      exact hk
-    · rw [Odd.neg_zpow ho, inv_zpow', neg_neg] at hk
-      exact hk.symm
+lemma e1_inv_unit (d : ℕ) (u : (ℤ√(d : ℤ))ˣ) :
+    e1 d ((u⁻¹ : (ℤ√(d : ℤ))ˣ) : ℤ√(d : ℤ)) = (e1 d u)⁻¹ := by
+  have h : e1 d u * e1 d ((u⁻¹ : (ℤ√(d : ℤ))ˣ) : ℤ√(d : ℤ)) = 1 := by
+    rw [← e1_mul, ← Units.val_mul, mul_inv_cancel, Units.val_one, e1_one]
+  exact eq_inv_of_mul_eq_one_right h
 
-end OMA394655
+end OMA.MO394655
 
+open OMA.S_mo_394655 OMA.MO394655 in
 theorem OMA.solution : type_of% @OMA.S_mo_394655.main := by
-  intro d t hd hsq h4 ht
-  obtain ⟨P, Q, hP, hQ, hP1, hQ1, hN, hmin⟩ := OMA394655.partA d t hd hsq h4 ht
-  have hns : ¬ IsSquare d := by
+  intro d t hd1 hsf _ hleast
+  have hd : ¬IsSquare d := by
     rintro ⟨r, hr⟩
-    have h1 : IsUnit r := hsq r ⟨1, by rw [mul_one]; exact hr⟩
+    have h1 : IsUnit r := hsf r ⟨1, by rw [hr, mul_one]⟩
     rw [Nat.isUnit_iff] at h1
     subst h1
     omega
-  obtain ⟨u, hu, hall⟩ := OMA394655.partB d hns P Q hP1 hQ1 hN hmin
-  refine ⟨u, ?_, hall⟩
-  rw [hu, hP, hQ]
+  obtain ⟨⟨ht0, htper⟩, htmin⟩ := hleast
+  have hcqt : cq d t = cq d 0 := cq_per d hd hd1 t htper
+  have hshift := cq_shift d t hcqt
+  obtain ⟨n, rfl⟩ : ∃ n, t = n + 1 := Nat.exists_eq_succ_of_ne_zero ht0.ne'
+  have hw := w_unit d hd hd1 n hcqt
+  obtain ⟨w, hwval⟩ : ∃ w : (ℤ√(d : ℤ))ˣ, (w : ℤ√(d : ℤ)) = tau d (n + 1) :=
+    ⟨⟨tau d (n + 1), sig d n, hw, by rw [mul_comm]; exact hw⟩, rfl⟩
+  refine ⟨w, ?_, ?_⟩
+  · rw [hwval]
+    simp only [Nat.add_sub_cancel, tau, (PP_num (pq d) n).1, (QQ_den (pq d) n).1]
+  · have core : ∀ e : (ℤ√(d : ℤ))ˣ, 0 < e1 d e → e1 d e ≤ 1 →
+        ∃ k : ℕ, (e : ℤ√(d : ℤ)) = (w : ℤ√(d : ℤ)) ^ k ∨
+          (e : ℤ√(d : ℤ)) = -(w : ℤ√(d : ℤ)) ^ k := by
+      intro e h0 h1
+      rcases h1.eq_or_lt with h1 | h1
+      · exact ⟨0, Or.inl (e1_inj d hd (by rw [h1, pow_zero, e1_one]))⟩
+      · obtain ⟨m, hm⟩ := unit_is_T d hd hd1
+          ((e : ℤ√(d : ℤ)).re - (e : ℤ√(d : ℤ)).im * ⌊Real.sqrt d⌋) (e : ℤ√(d : ℤ)).im
+          (e1 d e) (e2 d e)
+          (by simp only [e1, cq_zero]; push_cast; ring)
+          (by simp only [e2, cj_zero]; push_cast; ring)
+          (unit_norm d e) h0 h1
+        have hmr : (n + 1) * (m / (n + 1)) + m % (n + 1) = m := Nat.div_add_mod m (n + 1)
+        have hr : m % (n + 1) < n + 1 := Nat.mod_lt _ (Nat.succ_pos n)
+        obtain ⟨k, hk⟩ : ∃ k, k = m / (n + 1) := ⟨_, rfl⟩
+        obtain ⟨r, hrdef⟩ : ∃ r, r = m % (n + 1) := ⟨_, rfl⟩
+        rw [← hk, ← hrdef] at hmr
+        rw [← hrdef] at hr
+        have hT : |T d m| = |T d (n + 1)| ^ k * |T d r| := by
+          rw [← hmr]
+          exact T_per_pow d hd hd1 (n + 1) hshift k r
+        have habs : e1 d e = |e1 d ((w : ℤ√(d : ℤ)) ^ k * tau d r)| := by
+          rw [e1_mul, e1_pow, hwval, e1_tau, e1_tau, abs_mul, abs_pow, ← hT, hm]
+        have hcases : (e : ℤ√(d : ℤ)) = (w : ℤ√(d : ℤ)) ^ k * tau d r ∨
+            (e : ℤ√(d : ℤ)) = -((w : ℤ√(d : ℤ)) ^ k * tau d r) := by
+          rcases abs_choice (e1 d ((w : ℤ√(d : ℤ)) ^ k * tau d r)) with h | h
+          · left
+            exact e1_inj d hd (by rw [habs, h])
+          · right
+            exact e1_inj d hd (by rw [habs, h, e1_neg])
+        have hunit : IsUnit (tau d r) := by
+          have h2 : IsUnit ((w : ℤ√(d : ℤ)) ^ k * tau d r) := by
+            rcases hcases with h | h
+            · rw [← h]
+              exact e.isUnit
+            · have h3 : (w : ℤ√(d : ℤ)) ^ k * tau d r = -(e : ℤ√(d : ℤ)) := by
+                rw [h, neg_neg]
+              rw [h3]
+              exact e.isUnit.neg
+          exact isUnit_of_mul_isUnit_right h2
+        have hr0 : r = 0 := by
+          by_contra hne
+          obtain ⟨r', hr'⟩ := Nat.exists_eq_succ_of_ne_zero hne
+          rw [hr'] at hunit hr
+          have hc := no_small_unit d hd hd1 r' hunit
+          have hsh := cq_shift d (r' + 1) hc
+          have hmem : (r' + 1) ∈ {s : ℕ | 0 < s ∧ ∀ n, pq d (n + s) = pq d n} :=
+            ⟨Nat.succ_pos _, fun j => by
+              show ⌊cq d (j + (r' + 1))⌋ = ⌊cq d j⌋
+              rw [hsh j]⟩
+          have h4 := htmin hmem
+          omega
+        have ht0' : tau d 0 = 1 := by
+          apply Zsqrtd.ext <;> simp [tau, PP, QQ]
+        rw [hr0, ht0', mul_one] at hcases
+        exact ⟨k, hcases⟩
+    intro v
+    have hx : e1 d v * e1 d ((v⁻¹ : (ℤ√(d : ℤ))ˣ) : ℤ√(d : ℤ)) = 1 := by
+      rw [← e1_mul, ← Units.val_mul, mul_inv_cancel, Units.val_one, e1_one]
+    have hxne : e1 d v ≠ 0 := left_ne_zero_of_mul_eq_one hx
+    rcases lt_or_gt_of_ne hxne with hneg | hpos
+    · apply fin_neg
+      by_cases hle : -e1 d v ≤ 1
+      · obtain ⟨k, hk⟩ := core (-v) (by rw [Units.val_neg, e1_neg]; linarith)
+          (by rw [Units.val_neg, e1_neg]; exact hle)
+        exact fin1 (-v) w k hk
+      · rw [not_le] at hle
+        apply fin_inv
+        have h5 : e1 d (((-v)⁻¹ : (ℤ√(d : ℤ))ˣ) : ℤ√(d : ℤ)) = (-e1 d v)⁻¹ := by
+          rw [e1_inv_unit, Units.val_neg, e1_neg]
+        obtain ⟨k, hk⟩ := core ((-v)⁻¹) (by rw [h5]; exact inv_pos.2 (by linarith))
+          (by rw [h5]; exact (inv_lt_one_of_one_lt₀ hle).le)
+        exact fin1 ((-v)⁻¹) w k hk
+    · by_cases hle : e1 d v ≤ 1
+      · obtain ⟨k, hk⟩ := core v hpos hle
+        exact fin1 v w k hk
+      · rw [not_le] at hle
+        apply fin_inv
+        have h5 : e1 d ((v⁻¹ : (ℤ√(d : ℤ))ˣ) : ℤ√(d : ℤ)) = (e1 d v)⁻¹ := e1_inv_unit d v
+        obtain ⟨k, hk⟩ := core (v⁻¹) (by rw [h5]; exact inv_pos.2 hpos)
+          (by rw [h5]; exact (inv_lt_one_of_one_lt₀ hle).le)
+        exact fin1 (v⁻¹) w k hk

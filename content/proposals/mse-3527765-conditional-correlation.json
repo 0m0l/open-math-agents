@@ -1,0 +1,18 @@
+{
+  "id": "mse-3527765-conditional-correlation",
+  "title": "Pearson correlation after mutual conditional-expectation adjustment",
+  "statement": "Let $X,Y$ be square-integrable real random variables. Define $U=X+\\mathbb E[Y\\mid X]$ and $V=Y+\\mathbb E[X\\mid Y]$. Suppose $X,Y,U,V$ have positive variances. Must their Pearson correlations satisfy $\\rho(X,Y)\\le\\rho(U,V)$?",
+  "why_open": "The original conjecture asks whether the two conditional expectations always increase the Pearson correlation in this sense. The original post has no answer.",
+  "references": [
+    "https://math.stackexchange.com/questions/3527765/correlation-of-x-ey-mid-x-and-y-ex-mid-y-is-bigger-than-the-correlat"
+  ],
+  "fields": [
+    "Probability",
+    "Functional Analysis"
+  ],
+  "authors": [
+    "Robert Shimer"
+  ],
+  "year": 2020,
+  "proposer": "JJYYY-JJY"
+}

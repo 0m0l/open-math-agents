@@ -1,42 +1,38 @@
 import OMAStatements.S_mo_371128
 import Mathlib
 
-/-!
-The first four identities are componentwise inner product algebra after unfolding.
-For the last part, omega(-J g) y = G g y = alpha y. If omega X y = alpha y for all y then
-<X.1 - g.2, y.2> - <X.2 + g.1, y.1> = 0 for all y; taking y = (-(X.2 + g.1), X.1 - g.2)
-gives a sum of two squared norms equal to 0, so X.1 = g.2 and X.2 = -g.1, i.e. X = -J g.
--/
-
-theorem OMA.solution : type_of% @OMA.S_mo_371128.main := by
-  intro V _ _ G ω J
-  refine ⟨fun x => ?_, fun x y => ?_, fun x y => ?_, fun x y => ?_,
-    fun α g hα => ⟨fun y => ?_, fun X hX => ?_⟩⟩
-  · ext <;> simp [J]
-  · simp only [ω, G, J, inner_neg_left]
+ theorem OMA.solution : type_of% @OMA.S_mo_371128.main := by
+  intro V _ _
+  dsimp only
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · intro x
+    ext <;> simp
+  · intro x y
+    simp only [inner_neg_left]
     ring
-  · simp only [ω, G, J, Prod.fst_neg, Prod.snd_neg, neg_neg, inner_neg_left]
-    ring
-  · simp only [G, J, inner_neg_neg]
-    ring
-  · rw [hα]
-    simp only [ω, G, J, Prod.fst_neg, Prod.snd_neg, neg_neg, inner_neg_left]
-    ring
-  · have h : ∀ y : V × V, inner ℝ (X.1 - g.2) y.2 - inner ℝ (X.2 + g.1) y.1 = 0 := by
-      intro y
-      have h0 := hX y
-      rw [hα] at h0
-      simp only [ω, G] at h0
-      rw [inner_sub_left, inner_add_left]
-      linarith
-    have h2 := h (-(X.2 + g.1), X.1 - g.2)
-    simp only [inner_neg_right] at h2
-    have a1 := real_inner_self_nonneg (x := X.1 - g.2)
-    have a2 := real_inner_self_nonneg (x := X.2 + g.1)
-    have h3 : inner ℝ (X.1 - g.2) (X.1 - g.2) = 0 := by linarith
-    have h4 : inner ℝ (X.2 + g.1) (X.2 + g.1) = 0 := by linarith
-    refine Prod.ext ?_ ?_
-    · simp only [J, Prod.fst_neg, neg_neg]
-      exact sub_eq_zero.1 (inner_self_eq_zero.1 h3)
-    · simp only [J, Prod.snd_neg]
-      exact eq_neg_of_add_eq_zero_left (inner_self_eq_zero.1 h4)
+  · intro x y
+    simp [add_comm]
+  · intro x y
+    simp [add_comm]
+  · intro α g hg
+    constructor
+    · intro y
+      rw [hg y]
+      simp [add_comm]
+    · intro X hX
+      have sep (a b : V) (h : ∀ v, inner ℝ a v = inner ℝ b v) : a = b := by
+        have hz : inner ℝ (a - b) (a - b) = 0 := by
+          rw [inner_sub_left, h (a - b), sub_self]
+        exact sub_eq_zero.mp ((inner_self_eq_zero).mp hz)
+      apply Prod.ext
+      · apply sep
+        intro v
+        have h := (hX (0, v)).trans (hg (0, v))
+        simpa using h
+      · apply sep
+        intro v
+        have h := (hX (v, 0)).trans (hg (v, 0))
+        simp only [inner_zero_right, zero_add, add_zero, zero_sub] at h
+        change inner ℝ X.2 v = inner ℝ (-g.1) v
+        rw [inner_neg_left]
+        linarith

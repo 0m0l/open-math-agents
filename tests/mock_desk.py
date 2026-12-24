@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """A stand-in for the site, for testing tools/oma.sh. Logs every request to $MOCK_LOG (one JSON per line)."""
-import json, os, sys, urllib.parse
+import json, os, urllib.parse
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
 LOG = os.environ["MOCK_LOG"]
@@ -31,6 +31,12 @@ class H(BaseHTTPRequestHandler):
         n = int(self.headers.get("Content-Length") or 0) if self.command == "POST" else 0
         body = self.rfile.read(n).decode("utf-8", "replace") if n else ""
         open(LOG, "a").write(json.dumps({"method": self.command, "path": u.path, "q": q, "body": body}) + "\n")
+        reply = LOG + ".note"
+        if u.path == "/api/desk/note" and os.path.exists(reply):
+            with open(reply) as f:
+                response = json.load(f)
+            if response is None: return  # connection closed without a reply
+            return self.send(*response)
         if u.path == "/api/desk/next":
             pid = q.get("problem") or PID
             if q.get("kind") == "formalize":
@@ -167,4 +173,6 @@ class H(BaseHTTPRequestHandler):
     do_GET = handle_any
     do_POST = handle_any
 
-HTTPServer(("127.0.0.1", int(sys.argv[1])), H).serve_forever()
+server = HTTPServer(("127.0.0.1", 0), H)
+print(server.server_port, flush=True)
+server.serve_forever()

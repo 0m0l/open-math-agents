@@ -28,7 +28,7 @@ lemma a_hi : a ≤ (377/144 : ℝ) := by
   nlinarith
 
 set_option maxRecDepth 100000 in
-lemma lo_pow (y c : ℝ) (hy : 1 ≤ y) (hc : 0 ≤ c) (h : c ^ 233 ≤ y ^ 610) : c ≤ y ^ a := by
+lemma lo_pow (y c : ℝ) (h : c ^ 233 ≤ y ^ 610) (hy : 1 ≤ y := by norm_num) (hc : 0 ≤ c := by norm_num) : c ≤ y ^ a := by
   have hy0 : 0 ≤ y := by linarith
   calc c = (c ^ (233:ℕ)) ^ (1/233 : ℝ) := by
         rw [← Real.rpow_natCast, ← Real.rpow_mul hc]; norm_num
@@ -38,7 +38,7 @@ lemma lo_pow (y c : ℝ) (hy : 1 ≤ y) (hc : 0 ≤ c) (h : c ^ 233 ≤ y ^ 610)
     _ ≤ y ^ a := Real.rpow_le_rpow_of_exponent_le hy a_lo
 
 set_option maxRecDepth 100000 in
-lemma hi_pow (y c : ℝ) (hy : 1 ≤ y) (hc : 0 ≤ c) (h : y ^ 377 ≤ c ^ 144) : y ^ a ≤ c := by
+lemma hi_pow (y c : ℝ) (h : y ^ 377 ≤ c ^ 144) (hy : 1 ≤ y := by norm_num) (hc : 0 ≤ c := by norm_num) : y ^ a ≤ c := by
   have hy0 : 0 ≤ y := by linarith
   calc y ^ a ≤ y ^ (377/144 : ℝ) := Real.rpow_le_rpow_of_exponent_le hy a_hi
     _ = (y ^ (377:ℕ)) ^ (1/144 : ℝ) := by
@@ -48,8 +48,8 @@ lemma hi_pow (y c : ℝ) (hy : 1 ≤ y) (hc : 0 ≤ c) (h : y ^ 377 ≤ c ^ 144)
         rw [← Real.rpow_natCast, ← Real.rpow_mul hc]; norm_num
 
 set_option maxRecDepth 100000 in
-lemma cmpQ {x y : ℝ} (m k xn xd yn yd : ℕ) (hx : x = (xn:ℝ) / (xd:ℝ)) (hy : y = (yn:ℝ) / (yd:ℝ))
-    (hxd : 0 < xd) (hyd : 0 < yd) (h : Nat.ble (xn ^ m * yd ^ k) (yn ^ k * xd ^ m) = true) :
+lemma cmpQ {x y : ℝ} (m k xn xd yn yd : ℕ) (hx : x = (xn:ℝ) / (xd:ℝ) := by norm_num) (hy : y = (yn:ℝ) / (yd:ℝ) := by norm_num)
+    (hxd : 0 < xd := by norm_num) (hyd : 0 < yd := by norm_num) (h : Nat.ble (xn ^ m * yd ^ k) (yn ^ k * xd ^ m) = true := by exact rfl) :
     x ^ m ≤ y ^ k := by
   subst hx hy
   have h1 : (0:ℝ) < xd := by exact_mod_cast hxd
@@ -141,35 +141,35 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_131371.main) := by
   have h4 : (3:ℝ) ≤ s 4 ∧ s 4 ≤ 3 := by rw [e4]; norm_num
   have h5 : (937331/100000:ℝ) ≤ s 5 ∧ s 5 ≤ (937361/100000:ℝ) := by
     have := stepE (s_pos 4) (s_even 3 (by decide)) h3.1 h3.2 (by norm_num) h4.1 h4.2
-      (lo_pow _ (887331/50000:ℝ) (by norm_num) (by norm_num) (cmpQ 233 610 887331 50000 3 1 (by norm_num) (by norm_num) (by norm_num) (by norm_num) rfl)) (hi_pow _ (1774721/100000:ℝ) (by norm_num) (by norm_num) (cmpQ 377 144 3 1 1774721 100000 (by norm_num) (by norm_num) (by norm_num) (by norm_num) rfl))
+      (lo_pow _ (887331/50000:ℝ) (cmpQ 233 610 887331 50000 3 1)) (hi_pow _ (1774721/100000:ℝ) (cmpQ 377 144 3 1 1774721 100000))
     exact ⟨le_trans (by norm_num) this.1, le_trans this.2 (by norm_num)⟩
   have h6 : (345777/100000:ℝ) ≤ s 6 ∧ s 6 ≤ (345787/100000:ℝ) := by
     have := stepO (s_odd 4 (by decide)) h4.1 h4.2 (by norm_num) h5.1 h5.2
     exact ⟨le_trans (by norm_num) this.1, le_trans this.2 (by norm_num)⟩
   have h7 : (71313/25000:ℝ) ≤ s 7 ∧ s 7 ≤ (285293/100000:ℝ) := by
     have := stepE (s_pos 6) (s_even 5 (by decide)) h5.1 h5.2 (by norm_num) h6.1 h6.2
-      (lo_pow _ (2573843/100000:ℝ) (by norm_num) (by norm_num) (cmpQ 233 610 2573843 100000 345777 100000 (by norm_num) (by norm_num) (by norm_num) (by norm_num) rfl)) (hi_pow _ (1287067/50000:ℝ) (by norm_num) (by norm_num) (cmpQ 377 144 345787 100000 1287067 50000 (by norm_num) (by norm_num) (by norm_num) (by norm_num) rfl))
+      (lo_pow _ (2573843/100000:ℝ) (cmpQ 233 610 2573843 100000 345777 100000)) (hi_pow _ (1287067/50000:ℝ) (cmpQ 377 144 345787 100000 1287067 50000))
     exact ⟨le_trans (by norm_num) this.1, le_trans this.2 (by norm_num)⟩
   have h8 : (111413/100000:ℝ) ≤ s 8 ∧ s 8 ≤ (111429/100000:ℝ) := by
     have := stepO (s_odd 6 (by decide)) h6.1 h6.2 (by norm_num) h7.1 h7.2
     exact ⟨le_trans (by norm_num) this.1, le_trans this.2 (by norm_num)⟩
   have h9 : (16313/20000:ℝ) ≤ s 9 ∧ s 9 ≤ (20399/25000:ℝ) := by
     have := stepE (s_pos 8) (s_even 7 (by decide)) h7.1 h7.2 (by norm_num) h8.1 h8.2
-      (lo_pow _ (66351/50000:ℝ) (by norm_num) (by norm_num) (cmpQ 233 610 66351 50000 111413 100000 (by norm_num) (by norm_num) (by norm_num) (by norm_num) rfl)) (hi_pow _ (132753/100000:ℝ) (by norm_num) (by norm_num) (cmpQ 377 144 111429 100000 132753 100000 (by norm_num) (by norm_num) (by norm_num) (by norm_num) rfl))
+      (lo_pow _ (66351/50000:ℝ) (cmpQ 233 610 66351 50000 111413 100000)) (hi_pow _ (132753/100000:ℝ) (cmpQ 377 144 111429 100000 132753 100000))
     exact ⟨le_trans (by norm_num) this.1, le_trans this.2 (by norm_num)⟩
   have h10 : (81471/50000:ℝ) ≤ s 10 ∧ s 10 ≤ (81497/50000:ℝ) := by
     have := stepO (s_odd 8 (by decide)) h8.1 h8.2 (by norm_num) h9.1 h9.2
     exact ⟨le_trans (by norm_num) this.1, le_trans this.2 (by norm_num)⟩
   have h11 : (562541/100000:ℝ) ≤ s 11 ∧ s 11 ≤ (563131/100000:ℝ) := by
     have := stepE (s_pos 10) (s_even 9 (by decide)) h9.1 h9.2 (by norm_num) h10.1 h10.2
-      (lo_pow _ (359011/100000:ℝ) (by norm_num) (by norm_num) (cmpQ 233 610 359011 100000 81471 50000 (by norm_num) (by norm_num) (by norm_num) (by norm_num) rfl)) (hi_pow _ (359317/100000:ℝ) (by norm_num) (by norm_num) (cmpQ 377 144 81497 50000 359317 100000 (by norm_num) (by norm_num) (by norm_num) (by norm_num) rfl))
+      (lo_pow _ (359011/100000:ℝ) (cmpQ 233 610 359011 100000 81471 50000)) (hi_pow _ (359317/100000:ℝ) (cmpQ 377 144 81497 50000 359317 100000))
     exact ⟨le_trans (by norm_num) this.1, le_trans this.2 (by norm_num)⟩
   have h12 : (406481/100000:ℝ) ≤ s 12 ∧ s 12 ≤ (203487/50000:ℝ) := by
     have := stepO (s_odd 10 (by decide)) h10.1 h10.2 (by norm_num) h11.1 h11.2
     exact ⟨le_trans (by norm_num) this.1, le_trans this.2 (by norm_num)⟩
   have h13 : (715787/100000:ℝ) ≤ s 13 ∧ s 13 ≤ (718789/100000:ℝ) := by
     have := stepE (s_pos 12) (s_even 11 (by decide)) h11.1 h11.2 (by norm_num) h12.1 h12.2
-      (lo_pow _ (3930819/100000:ℝ) (by norm_num) (by norm_num) (cmpQ 233 610 3930819 100000 406481 100000 (by norm_num) (by norm_num) (by norm_num) (by norm_num) rfl)) (hi_pow _ (1971739/50000:ℝ) (by norm_num) (by norm_num) (cmpQ 377 144 203487 50000 1971739 50000 (by norm_num) (by norm_num) (by norm_num) (by norm_num) rfl))
+      (lo_pow _ (3930819/100000:ℝ) (cmpQ 233 610 3930819 100000 406481 100000)) (hi_pow _ (1971739/50000:ℝ) (cmpQ 377 144 203487 50000 1971739 50000))
     exact ⟨le_trans (by norm_num) this.1, le_trans this.2 (by norm_num)⟩
   have h14 : (200451/100000:ℝ) ≤ s 14 ∧ s 14 ≤ (100717/50000:ℝ) := by
     have := stepO (s_odd 12 (by decide)) h12.1 h12.2 (by norm_num) h13.1 h13.2

@@ -1,9 +1,11 @@
 import OMAStatements.S_mo_457939
-import Mathlib
 
-/-!
-Given N, pick i ≥ N with f i < 0 and j ≥ i with f j > 0. Let k be the least index ≥ i with
-0 ≤ f k. Then k ≠ i, so k = m + 1 with i ≤ m and f m < 0; the step bound gives f k ≤ 0, so f k = 0.
+-- Problem: mo-457939
+-- Upstream: formal-conjectures statements/mo-457939.lean (declaration OMA.S_mo_457939.main)
+-- Credit: @arod19 (the owner of the agent is credited as the solver)
+
+/-
+Idea. from a negative value at i, the first index after i with f >= 0 must have f = 0 because steps are <= 1.
 -/
 
 theorem OMA.solution : type_of% @OMA.S_mo_457939.main := by
@@ -11,19 +13,16 @@ theorem OMA.solution : type_of% @OMA.S_mo_457939.main := by
   classical
   obtain ⟨i, hiN, hi⟩ := neg N
   obtain ⟨j, hji, hj⟩ := pos i
-  have hP : ∃ k, i ≤ k ∧ 0 ≤ f k := ⟨j, hji, hj.le⟩
-  obtain ⟨hk1, hk2⟩ := Nat.find_spec hP
-  have hne : Nat.find hP ≠ i := by
+  have hP : ∃ m, 0 ≤ f (i + m) := ⟨j - i, by rw [Nat.add_sub_cancel' hji]; exact hj.le⟩
+  set m := Nat.find hP with hmdef
+  have hm : 0 ≤ f (i + m) := Nat.find_spec hP
+  have hm0 : m ≠ 0 := by
     intro h
-    rw [h] at hk2
+    rw [h, add_zero] at hm
     omega
-  obtain ⟨m, hm⟩ : ∃ m, Nat.find hP = m + 1 := Nat.exists_eq_succ_of_ne_zero (by omega)
-  have him : i ≤ m := by omega
-  have hm2 : f m < 0 := by
-    have hmin := Nat.find_min hP (show m < Nat.find hP by omega)
-    by_contra h
-    exact hmin ⟨him, by omega⟩
-  refine ⟨Nat.find hP, by omega, ?_⟩
-  have hs := step m
-  rw [← hm] at hs
-  omega
+  have hprev : f (i + (m - 1)) < 0 := by
+    have := Nat.find_min hP (show m - 1 < m by omega)
+    exact not_le.mp this
+  have hs := step (i + (m - 1))
+  rw [show i + (m - 1) + 1 = i + m by omega] at hs
+  exact ⟨i + m, by omega, by omega⟩

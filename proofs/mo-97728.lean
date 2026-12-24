@@ -1,26 +1,4 @@
 import OMAStatements.S_mo_97728
-import Mathlib.Combinatorics.HalesJewett
-import Mathlib.Algebra.Group.Hom.Defs
-import Mathlib.Algebra.Colimit.DirectLimit
-import Mathlib.Data.Countable.Basic
-import Mathlib.Data.Finset.Lattice.Fold
-import Mathlib.Topology.Instances.Real.Lemmas
-import Mathlib.Order.Filter.AtTopBot.Finset
-import Mathlib.Data.Fintype.EquivFin
-import Mathlib.GroupTheory.FreeGroup.Reduce
-import Mathlib.GroupTheory.Coset.Basic
-import Mathlib.Algebra.BigOperators.Ring.Finset
-import Mathlib.Algebra.Order.BigOperators.Group.Finset
-import Mathlib.Data.Fintype.Prod
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.NormNum
-import Mathlib.SetTheory.Cardinal.Free
-import Mathlib.Algebra.Group.Subgroup.Ker
-import Mathlib.GroupTheory.Perm.Basic
-import Mathlib.Tactic
-import Mathlib.Logic.Denumerable
-import Mathlib.Logic.Equiv.Basic
-import Mathlib.Data.Set.Finite.Basic
 
 /-!
 # Central invariance without amenability

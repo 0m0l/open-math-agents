@@ -1,138 +1,130 @@
 import OMAStatements.S_mo_455840
 import Mathlib
 
-namespace SnRec
-
-def f (a : Fin 4) : Fin 4 := OMA.S_mo_455840.sub a 0
-def s (a : Fin 4) : Fin 4 := OMA.S_mo_455840.sub a 1
-
-def L : List (List (Fin 4)) :=
-  [[0,1,1,2,1], [0,1,1,2,2], [0,1,1,2,3], [0,1,2,3,0], [0,1,3,0,2], [0,2,3,0,1], [0,3,0,2,3],
-   [1,1,2,1,2], [1,1,2,2,3], [1,1,2,3,0], [1,2,1,2,3], [1,2,2,3,0], [1,2,3,0,1], [1,2,3,0,2],
-   [1,2,3,0,3], [1,3,0,2,3], [2,1,2,3,0], [2,2,3,0,1], [2,3,0,1,1], [2,3,0,1,2], [2,3,0,1,3],
-   [2,3,0,2,3], [2,3,0,3,0], [3,0,1,1,2], [3,0,1,2,3], [3,0,1,3,0], [3,0,2,3,0], [3,0,3,0,2]]
-
-theorem closure : ∀ a b c d e : Fin 4, [a,b,c,d,e] ∈ L →
-    [f a, s a, f b, s b, f c] ∈ L ∧ [s a, f b, s b, f c, s c] ∈ L := by
-  decide +kernel
-
-def win0 : List (Fin 4) → List (Fin 4)
-  | [a,b,c,d,_] => [f a, s a, f b, s b, f c, s c, f d, s d]
-  | _ => []
-
-def win1 : List (Fin 4) → List (Fin 4)
-  | [a,b,c,d,e] => [s a, f b, s b, f c, s c, f d, s d, f e]
-  | _ => []
-
-theorem final : ∀ w1 ∈ L, ∀ w2 ∈ L,
-    (win0 w1 = win0 w2 → w1.getD 0 0 = w2.getD 0 0) ∧
-    (win1 w1 = win1 w2 → w1.getD 0 0 = w2.getD 0 0) ∧
-    win0 w1 ≠ win1 w2 ∧ win1 w1 ≠ win0 w2 := by
-  decide +kernel
-
-end SnRec
-
+set_option synthInstance.maxSize 4096 in
+set_option synthInstance.maxHeartbeats 400000 in
+open OMA.S_mo_455840 in
 theorem OMA.solution : type_of% @OMA.S_mo_455840.main := by
-  intro u h0 h1
-  have hf : ∀ n, u (2 * n) = SnRec.f (u n) := h0
-  have hs : ∀ n, u (2 * n + 1) = SnRec.s (u n) := h1
-  have inv : ∀ m, [u m, u (m+1), u (m+2), u (m+3), u (m+4)] ∈ SnRec.L := by
-    intro m
-    induction m using Nat.strong_induction_on with
-    | _ m ih =>
-      by_cases hm : m = 0
-      · subst hm
-        have e0 : u 0 = SnRec.f (u 0) := hf 0
-        have e1 : u 1 = SnRec.s (u 0) := hs 0
-        have e2 : u 2 = SnRec.f (u 1) := hf 1
-        have e3 : u 3 = SnRec.s (u 1) := hs 1
-        have e4 : u 4 = SnRec.f (u 2) := hf 2
-        have key : ∀ x : Fin 4, x = SnRec.f x → x = 0 ∨ x = 1 := by decide
-        show [u 0, u 1, u 2, u 3, u 4] ∈ SnRec.L
-        rcases key _ e0 with h | h
-        · rw [e4, e3, e2, e1, h]; decide
-        · rw [e4, e3, e2, e1, h]; decide
-      · obtain ⟨k, hk | hk⟩ := Nat.even_or_odd' m
-        · have hlt : k < m := by omega
-          have := (SnRec.closure _ _ _ _ _ (ih k hlt)).1
-          subst hk
-          have p0 : u (2*k) = SnRec.f (u k) := hf k
-          have p1 : u (2*k+1) = SnRec.s (u k) := hs k
-          have p2 : u (2*k+2) = SnRec.f (u (k+1)) := by
-            have := hf (k+1); rwa [show 2*(k+1) = 2*k+2 by ring] at this
-          have p3 : u (2*k+3) = SnRec.s (u (k+1)) := by
-            have := hs (k+1); rwa [show 2*(k+1)+1 = 2*k+3 by ring] at this
-          have p4 : u (2*k+4) = SnRec.f (u (k+2)) := by
-            have := hf (k+2); rwa [show 2*(k+2) = 2*k+4 by ring] at this
-          rw [p0, p1, p2, p3, p4]; exact this
-        · have hlt : k < m := by omega
-          have := (SnRec.closure _ _ _ _ _ (ih k hlt)).2
-          subst hk
-          have p1 : u (2*k+1) = SnRec.s (u k) := hs k
-          have p2 : u (2*k+1+1) = SnRec.f (u (k+1)) := by
-            have := hf (k+1); rwa [show 2*(k+1) = 2*k+1+1 by ring] at this
-          have p3 : u (2*k+1+2) = SnRec.s (u (k+1)) := by
-            have := hs (k+1); rwa [show 2*(k+1)+1 = 2*k+1+2 by ring] at this
-          have p4 : u (2*k+1+3) = SnRec.f (u (k+2)) := by
-            have := hf (k+2); rwa [show 2*(k+2) = 2*k+1+3 by ring] at this
-          have p5 : u (2*k+1+4) = SnRec.s (u (k+2)) := by
-            have := hs (k+2); rwa [show 2*(k+2)+1 = 2*k+1+4 by ring] at this
-          rw [p1, p2, p3, p4, p5]; exact this
-  have W0 : ∀ a, [u (2*a), u (2*a+1), u (2*a+2), u (2*a+3), u (2*a+4), u (2*a+5), u (2*a+6),
-      u (2*a+7)] = SnRec.win0 [u a, u (a+1), u (a+2), u (a+3), u (a+4)] := by
-    intro a
-    have p0 : u (2*a) = SnRec.f (u a) := hf a
-    have p1 : u (2*a+1) = SnRec.s (u a) := hs a
-    have p2 : u (2*a+2) = SnRec.f (u (a+1)) := by
-      have := hf (a+1); rwa [show 2*(a+1) = 2*a+2 by ring] at this
-    have p3 : u (2*a+3) = SnRec.s (u (a+1)) := by
-      have := hs (a+1); rwa [show 2*(a+1)+1 = 2*a+3 by ring] at this
-    have p4 : u (2*a+4) = SnRec.f (u (a+2)) := by
-      have := hf (a+2); rwa [show 2*(a+2) = 2*a+4 by ring] at this
-    have p5 : u (2*a+5) = SnRec.s (u (a+2)) := by
-      have := hs (a+2); rwa [show 2*(a+2)+1 = 2*a+5 by ring] at this
-    have p6 : u (2*a+6) = SnRec.f (u (a+3)) := by
-      have := hf (a+3); rwa [show 2*(a+3) = 2*a+6 by ring] at this
-    have p7 : u (2*a+7) = SnRec.s (u (a+3)) := by
-      have := hs (a+3); rwa [show 2*(a+3)+1 = 2*a+7 by ring] at this
-    rw [p0, p1, p2, p3, p4, p5, p6, p7]; rfl
-  have W1 : ∀ a, [u (2*a+1), u (2*a+1+1), u (2*a+1+2), u (2*a+1+3), u (2*a+1+4), u (2*a+1+5),
-      u (2*a+1+6), u (2*a+1+7)] = SnRec.win1 [u a, u (a+1), u (a+2), u (a+3), u (a+4)] := by
-    intro a
-    have p1 : u (2*a+1) = SnRec.s (u a) := hs a
-    have p2 : u (2*a+1+1) = SnRec.f (u (a+1)) := by
-      have := hf (a+1); rwa [show 2*(a+1) = 2*a+1+1 by ring] at this
-    have p3 : u (2*a+1+2) = SnRec.s (u (a+1)) := by
-      have := hs (a+1); rwa [show 2*(a+1)+1 = 2*a+1+2 by ring] at this
-    have p4 : u (2*a+1+3) = SnRec.f (u (a+2)) := by
-      have := hf (a+2); rwa [show 2*(a+2) = 2*a+1+3 by ring] at this
-    have p5 : u (2*a+1+4) = SnRec.s (u (a+2)) := by
-      have := hs (a+2); rwa [show 2*(a+2)+1 = 2*a+1+4 by ring] at this
-    have p6 : u (2*a+1+5) = SnRec.f (u (a+3)) := by
-      have := hf (a+3); rwa [show 2*(a+3) = 2*a+1+5 by ring] at this
-    have p7 : u (2*a+1+6) = SnRec.s (u (a+3)) := by
-      have := hs (a+3); rwa [show 2*(a+3)+1 = 2*a+1+6 by ring] at this
-    have p8 : u (2*a+1+7) = SnRec.f (u (a+4)) := by
-      have := hf (a+4); rwa [show 2*(a+4) = 2*a+1+7 by ring] at this
-    rw [p1, p2, p3, p4, p5, p6, p7, p8]; rfl
-  intro i j hm
-  have hl : [u i, u (i+1), u (i+2), u (i+3), u (i+4), u (i+5), u (i+6), u (i+7)] =
-      [u j, u (j+1), u (j+2), u (j+3), u (j+4), u (j+5), u (j+6), u (j+7)] := by
-    have := hm 0 (by norm_num); have := hm 1 (by norm_num); have := hm 2 (by norm_num)
-    have := hm 3 (by norm_num); have := hm 4 (by norm_num); have := hm 5 (by norm_num)
-    have := hm 6 (by norm_num); have := hm 7 (by norm_num)
-    simp_all
-  obtain ⟨a, ha | ha⟩ := Nat.even_or_odd' i <;> obtain ⟨b, hb | hb⟩ := Nat.even_or_odd' j <;>
-    subst ha <;> subst hb
-  · rw [W0, W0] at hl
-    have := (SnRec.final _ (inv a) _ (inv b)).1 hl
-    refine ⟨by omega, ?_⟩
-    rw [show 2*a/2 = a by omega, show 2*b/2 = b by omega]; exact this
-  · rw [W0, W1] at hl
-    exact absurd hl (SnRec.final _ (inv a) _ (inv b)).2.2.1
-  · rw [W1, W0] at hl
-    exact absurd hl (SnRec.final _ (inv a) _ (inv b)).2.2.2
-  · rw [W1, W1] at hl
-    have := (SnRec.final _ (inv a) _ (inv b)).2.1 hl
-    refine ⟨by omega, ?_⟩
-    rw [show (2*a+1)/2 = a by omega, show (2*b+1)/2 = b by omega]; exact this
+  intro u h0 h1 i j h
+  -- no ccc and no bbb
+  have fA : ∀ x : Fin 4, ¬(sub x 0 = 2 ∧ sub x 1 = 2) := by decide
+  have fB : ∀ x : Fin 4, ¬(sub x 0 = 1 ∧ sub x 1 = 1) := by decide
+  have A : ∀ m, ¬(u m = 2 ∧ u (m + 1) = 2 ∧ u (m + 2) = 2) := by
+    rintro m ⟨a, b, c⟩
+    rcases Nat.even_or_odd' m with ⟨k, rfl | rfl⟩
+    · rw [h0] at a; rw [h1] at b
+      exact fA _ ⟨a, b⟩
+    · rw [show 2 * k + 1 + 1 = 2 * (k + 1) by ring, h0] at b
+      rw [show 2 * k + 1 + 2 = 2 * (k + 1) + 1 by ring, h1] at c
+      exact fA _ ⟨b, c⟩
+  have B : ∀ m, ¬(u m = 1 ∧ u (m + 1) = 1 ∧ u (m + 2) = 1) := by
+    rintro m ⟨a, b, c⟩
+    rcases Nat.even_or_odd' m with ⟨k, rfl | rfl⟩
+    · rw [h0] at a; rw [h1] at b
+      exact fB _ ⟨a, b⟩
+    · rw [show 2 * k + 1 + 1 = 2 * (k + 1) by ring, h0] at b
+      rw [show 2 * k + 1 + 2 = 2 * (k + 1) + 1 by ring, h1] at c
+      exact fB _ ⟨b, c⟩
+  -- no adad and no cbcb
+  have fC : ∀ x : Fin 4, ¬(sub x 0 = 0 ∧ sub x 1 = 3) := by decide
+  have fD : ∀ x : Fin 4, ¬(sub x 0 = 2 ∧ sub x 1 = 1) := by decide
+  have gC : ∀ x y z : Fin 4, sub x 1 = 0 → sub y 0 = 3 → sub z 0 = 3 →
+      x = 2 ∧ y = 2 ∧ z = 2 := by decide
+  have gD : ∀ x y z : Fin 4, sub x 1 = 2 → sub y 0 = 1 → sub z 0 = 1 →
+      x = 1 ∧ y = 1 ∧ z = 1 := by decide
+  have C : ∀ n, ¬(u n = 0 ∧ u (n + 1) = 3 ∧ u (n + 2) = 0 ∧ u (n + 3) = 3) := by
+    rintro n ⟨a, b, c, d⟩
+    rcases Nat.even_or_odd' n with ⟨k, rfl | rfl⟩
+    · rw [h0] at a; rw [h1] at b
+      exact fC _ ⟨a, b⟩
+    · rw [h1] at a
+      rw [show 2 * k + 1 + 1 = 2 * (k + 1) by ring, h0] at b
+      rw [show 2 * k + 1 + 3 = 2 * (k + 2) by ring, h0] at d
+      exact A k (gC _ _ _ a b d)
+  have D : ∀ n, ¬(u n = 2 ∧ u (n + 1) = 1 ∧ u (n + 2) = 2 ∧ u (n + 3) = 1) := by
+    rintro n ⟨a, b, c, d⟩
+    rcases Nat.even_or_odd' n with ⟨k, rfl | rfl⟩
+    · rw [h0] at a; rw [h1] at b
+      exact fD _ ⟨a, b⟩
+    · rw [h1] at a
+      rw [show 2 * k + 1 + 1 = 2 * (k + 1) by ring, h0] at b
+      rw [show 2 * k + 1 + 3 = 2 * (k + 2) by ring, h0] at d
+      exact B k (gD _ _ _ a b d)
+  have step : ∀ x y y' : Fin 4, sub x 0 = sub y 1 → sub x 1 = sub y' 0 →
+      y = ![2, 0, 3, 1] x ∧ y' = ![1, 3, 0, 2] x := by decide
+  have fin : ∀ x0 x1 x2 x3 : Fin 4, (![1, 3, 0, 2] : Fin 4 → Fin 4) x0 = ![2, 0, 3, 1] x1 →
+      (![1, 3, 0, 2] : Fin 4 → Fin 4) x1 = ![2, 0, 3, 1] x2 →
+      (![1, 3, 0, 2] : Fin 4 → Fin 4) x2 = ![2, 0, 3, 1] x3 →
+      ((x0 = 0 ∧ x1 = 3 ∧ x2 = 0 ∧ x3 = 3) ∨ (x0 = 2 ∧ x1 = 1 ∧ x2 = 2 ∧ x3 = 1)) ∨
+      (((![2, 0, 3, 1] : Fin 4 → Fin 4) x0 = 0 ∧ (![2, 0, 3, 1] : Fin 4 → Fin 4) x1 = 3 ∧
+          (![2, 0, 3, 1] : Fin 4 → Fin 4) x2 = 0 ∧ (![2, 0, 3, 1] : Fin 4 → Fin 4) x3 = 3) ∨
+        ((![2, 0, 3, 1] : Fin 4 → Fin 4) x0 = 2 ∧ (![2, 0, 3, 1] : Fin 4 → Fin 4) x1 = 1 ∧
+          (![2, 0, 3, 1] : Fin 4 → Fin 4) x2 = 2 ∧ (![2, 0, 3, 1] : Fin 4 → Fin 4) x3 = 1)) ∨
+      (((![2, 0, 3, 1] : Fin 4 → Fin 4) x1 = 0 ∧ (![2, 0, 3, 1] : Fin 4 → Fin 4) x2 = 3 ∧
+          (![2, 0, 3, 1] : Fin 4 → Fin 4) x3 = 0 ∧ (![1, 3, 0, 2] : Fin 4 → Fin 4) x3 = 3) ∨
+        ((![2, 0, 3, 1] : Fin 4 → Fin 4) x1 = 2 ∧ (![2, 0, 3, 1] : Fin 4 → Fin 4) x2 = 1 ∧
+          (![2, 0, 3, 1] : Fin 4 → Fin 4) x3 = 2 ∧ (![1, 3, 0, 2] : Fin 4 → Fin 4) x3 = 1)) := by
+    decide
+  have cross : ∀ p q, (∀ m < 8, u (2 * p + m) = u (2 * q + 1 + m)) → False := by
+    intro p q hw
+    have a0 : sub (u p) 0 = sub (u q) 1 := by
+      have t := hw 0 (by norm_num)
+      rw [show 2 * p + 0 = 2 * p by ring, show 2 * q + 1 + 0 = 2 * q + 1 by ring, h0 p, h1 q] at t
+      exact t
+    have a1 : sub (u p) 1 = sub (u (q + 1)) 0 := by
+      have t := hw 1 (by norm_num)
+      rw [show 2 * p + 1 = 2 * p + 1 by ring, show 2 * q + 1 + 1 = 2 * (q + 1) by ring, h1 p, h0 (q + 1)] at t
+      exact t
+    have a2 : sub (u (p + 1)) 0 = sub (u (q + 1)) 1 := by
+      have t := hw 2 (by norm_num)
+      rw [show 2 * p + 2 = 2 * (p + 1) by ring, show 2 * q + 1 + 2 = 2 * (q + 1) + 1 by ring, h0 (p + 1), h1 (q + 1)] at t
+      exact t
+    have a3 : sub (u (p + 1)) 1 = sub (u (q + 2)) 0 := by
+      have t := hw 3 (by norm_num)
+      rw [show 2 * p + 3 = 2 * (p + 1) + 1 by ring, show 2 * q + 1 + 3 = 2 * (q + 2) by ring, h1 (p + 1), h0 (q + 2)] at t
+      exact t
+    have a4 : sub (u (p + 2)) 0 = sub (u (q + 2)) 1 := by
+      have t := hw 4 (by norm_num)
+      rw [show 2 * p + 4 = 2 * (p + 2) by ring, show 2 * q + 1 + 4 = 2 * (q + 2) + 1 by ring, h0 (p + 2), h1 (q + 2)] at t
+      exact t
+    have a5 : sub (u (p + 2)) 1 = sub (u (q + 3)) 0 := by
+      have t := hw 5 (by norm_num)
+      rw [show 2 * p + 5 = 2 * (p + 2) + 1 by ring, show 2 * q + 1 + 5 = 2 * (q + 3) by ring, h1 (p + 2), h0 (q + 3)] at t
+      exact t
+    have a6 : sub (u (p + 3)) 0 = sub (u (q + 3)) 1 := by
+      have t := hw 6 (by norm_num)
+      rw [show 2 * p + 6 = 2 * (p + 3) by ring, show 2 * q + 1 + 6 = 2 * (q + 3) + 1 by ring, h0 (p + 3), h1 (q + 3)] at t
+      exact t
+    have a7 : sub (u (p + 3)) 1 = sub (u (q + 4)) 0 := by
+      have t := hw 7 (by norm_num)
+      rw [show 2 * p + 7 = 2 * (p + 3) + 1 by ring, show 2 * q + 1 + 7 = 2 * (q + 4) by ring, h1 (p + 3), h0 (q + 4)] at t
+      exact t
+    obtain ⟨e0, e1⟩ := step _ _ _ a0 a1
+    obtain ⟨e2, e3⟩ := step _ _ _ a2 a3
+    obtain ⟨e4, e5⟩ := step _ _ _ a4 a5
+    obtain ⟨e6, e7⟩ := step _ _ _ a6 a7
+    have r := fin (u p) (u (p + 1)) (u (p + 2)) (u (p + 3)) (e1.symm.trans e2)
+      (e3.symm.trans e4) (e5.symm.trans e6)
+    rw [← e0, ← e2, ← e4, ← e6, ← e7] at r
+    rcases r with (hx | hx) | (hx | hx) | (hx | hx)
+    · exact C p hx
+    · exact D p hx
+    · exact C q hx
+    · exact D q hx
+    · exact C (q + 1) hx
+    · exact D (q + 1) hx
+  have inj0 : ∀ x y : Fin 4, sub x 0 = sub y 0 → x = y := by decide
+  have inj1 : ∀ x y : Fin 4, sub x 1 = sub y 1 → x = y := by decide
+  rcases Nat.even_or_odd' i with ⟨p, rfl | rfl⟩ <;> rcases Nat.even_or_odd' j with ⟨q, rfl | rfl⟩
+  · refine ⟨by omega, ?_⟩
+    have a0 := h 0 (by norm_num)
+    rw [Nat.add_zero, Nat.add_zero, h0, h0] at a0
+    rw [Nat.mul_div_cancel_left _ (by norm_num), Nat.mul_div_cancel_left _ (by norm_num)]
+    exact inj0 _ _ a0
+  · exact (cross p q h).elim
+  · exact (cross q p (fun m hm => (h m hm).symm)).elim
+  · refine ⟨by omega, ?_⟩
+    have a0 := h 0 (by norm_num)
+    rw [Nat.add_zero, Nat.add_zero, h1, h1] at a0
+    rw [show (2 * p + 1) / 2 = p by omega, show (2 * q + 1) / 2 = q by omega]
+    exact inj1 _ _ a0

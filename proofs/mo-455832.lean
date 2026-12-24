@@ -1,161 +1,149 @@
 import OMAStatements.S_mo_455832
 import Mathlib
 
-namespace OMA.P_j5_455832
-
 open Polynomial
 
-variable {K : Type*} [Field K]
+namespace OMA.S_mo_455832
 
-noncomputable def genP (n : ℕ) : (MvPolynomial (Option (Fin n)) K)[X] :=
-  C (MvPolynomial.X none) * ∏ i : Fin n, (X - C (MvPolynomial.X (some i)))
+universe u
+variable {K : Type u} [Field K]
 
-noncomputable def genF {n : ℕ} (F : MvPolynomial (Fin (n + 1)) K) :
-    MvPolynomial (Option (Fin n)) K :=
-  MvPolynomial.bind₁ (fun k : Fin (n + 1) => (genP (K := K) n).coeff k) F
+theorem split_mem {n : ℕ} (G : Subgroup (Equiv.Perm (Fin n))) (s : Finset K) (hs : s.card = n)
+    (c : K) (hc : c ≠ 0) (p : K[X]) (hp : p = (∏ a ∈ s, (X - C a)) * C c) : p ∈ E K n G := by
+  have hm : (∏ a ∈ s, (X - C a) : K[X]).Monic := monic_prod_X_sub_C (fun a : K => a) s
+  have hp0 : p ≠ 0 := by
+    rw [hp]
+    exact mul_ne_zero hm.ne_zero (C_ne_zero.2 hc)
+  have hev : ∀ (L : Type u) [Field L] [Algebra K L] (x : L),
+      aeval x p = (∏ a ∈ s, (x - algebraMap K L a)) * algebraMap K L c := by
+    intro L _ _ x
+    rw [hp]
+    simp only [map_mul, map_prod, map_sub, aeval_X, aeval_C]
+  refine ⟨?_, ?_, ?_⟩
+  · rw [hp, natDegree_mul_C hc]
+    exact (natDegree_finsetProd_X_sub_C_eq_card s (fun a : K => a)).trans hs
+  · rw [hp]
+    exact (separable_prod_X_sub_C_iff'.2 (fun x _ y _ h => h)).mul_unit (isUnit_C.2 hc.isUnit)
+  · have hroot : ∀ x : p.SplittingField, x ∈ p.rootSet p.SplittingField ↔
+        ∃ a ∈ s, algebraMap K p.SplittingField a = x := by
+      intro x
+      rw [mem_rootSet, hev p.SplittingField x]
+      constructor
+      · rintro ⟨-, hx⟩
+        rcases mul_eq_zero.1 hx with h | h
+        · obtain ⟨a, ha, h0⟩ := Finset.prod_eq_zero_iff.1 h
+          exact ⟨a, ha, (sub_eq_zero.1 h0).symm⟩
+        · exact absurd ((map_eq_zero _).1 h) hc
+      · rintro ⟨a, ha, rfl⟩
+        refine ⟨hp0, ?_⟩
+        rw [Finset.prod_eq_zero (f := fun b => algebraMap K p.SplittingField a -
+          algebraMap K p.SplittingField b) ha (sub_self _), zero_mul]
+    let e : s ≃ p.rootSet p.SplittingField :=
+      Equiv.ofBijective
+        (fun a => ⟨algebraMap K p.SplittingField a, (hroot _).2 ⟨a, a.2, rfl⟩⟩)
+        ⟨fun a b h => Subtype.ext
+            ((algebraMap K p.SplittingField).injective (congrArg Subtype.val h)),
+          fun x => by
+            obtain ⟨a, ha, h⟩ := (hroot x).1 x.2
+            exact ⟨⟨a, ha⟩, Subtype.ext h⟩⟩
+    refine ⟨(Finset.equivFinOfCardEq hs).symm.trans e, fun σ => ⟨1, G.one_mem, fun i => ?_⟩⟩
+    exact AlgEquiv.commutes (σ : p.SplittingField ≃ₐ[K] p.SplittingField)
+      (((Finset.equivFinOfCardEq hs).symm i : s) : K)
 
-theorem aeval_genF {n : ℕ} (L : Type*) [CommRing L] [Algebra K L] (w : Option (Fin n) → L)
-    (F : MvPolynomial (Fin (n + 1)) K) :
-    MvPolynomial.aeval w (genF F) = MvPolynomial.aeval (fun k : Fin (n + 1) =>
-      (C (w none) * ∏ i : Fin n, (X - C (w (some i)))).coeff k) F := by
-  rw [genF, MvPolynomial.aeval_bind₁]
-  have hpoly : (C (w none) * ∏ i : Fin n, (X - C (w (some i))) : L[X]) =
-      (genP (K := K) n).map (MvPolynomial.aeval w).toRingHom := by
-    simp [genP, Polynomial.map_prod]
-  have hfun : (fun i : Fin (n + 1) => MvPolynomial.aeval w ((genP (K := K) n).coeff i)) =
-      (fun k : Fin (n + 1) => (C (w none) * ∏ i : Fin n, (X - C (w (some i)))).coeff k) := by
-    funext k
-    rw [hpoly, Polynomial.coeff_map]
-    rfl
-  rw [hfun]
+theorem line_eval {n : ℕ} (F : MvPolynomial (Fin (n + 1)) K) (p q : K[X]) (t : K) :
+    (MvPolynomial.aeval
+      (fun i : Fin (n + 1) => C (p.coeff (i : ℕ)) + C (q.coeff (i : ℕ)) * X) F : K[X]).eval t =
+    MvPolynomial.eval (fun i : Fin (n + 1) => (p + C t * q).coeff (i : ℕ)) F := by
+  induction F using MvPolynomial.induction_on with
+  | C a => rw [MvPolynomial.aeval_C, MvPolynomial.eval_C, ← C_eq_algebraMap, eval_C]
+  | add f g hf hg => simp only [map_add, eval_add, hf, hg]
+  | mul_X f i hf =>
+    simp only [map_mul, eval_mul, hf, MvPolynomial.aeval_X, MvPolynomial.eval_X]
+    rw [eval_add, eval_C, eval_mul, eval_C, eval_X, coeff_add, coeff_C_mul, mul_comm t]
 
-theorem genF_eq_zero [Infinite K] {n : ℕ} (F : MvPolynomial (Fin (n + 1)) K)
-    (h : ∀ (c : K) (r : Fin n → K), c ≠ 0 → Function.Injective r →
-      MvPolynomial.eval (fun k : Fin (n + 1) => (C c * ∏ i : Fin n, (X - C (r i))).coeff k) F = 0) :
-    genF F = 0 := by
+theorem key {n : ℕ} [Infinite K] (G : Subgroup (Equiv.Perm (Fin n)))
+    (F : MvPolynomial (Fin (n + 1)) K)
+    (hF : ∀ p ∈ E K n G, MvPolynomial.eval (fun i : Fin (n + 1) => p.coeff (i : ℕ)) F = 0)
+    (j : ℕ) : ∀ (s : Finset K) (r : K[X]), s.card + j = n → r.natDegree = j → r ≠ 0 →
+      MvPolynomial.eval
+        (fun i : Fin (n + 1) => ((∏ a ∈ s, (X - C a)) * r).coeff (i : ℕ)) F = 0 := by
   classical
-  let D : MvPolynomial (Option (Fin n)) K := MvPolynomial.X none *
-    ∏ p ∈ (Finset.univ : Finset (Fin n × Fin n)).filter (fun p => p.1 ≠ p.2),
-      (MvPolynomial.X (some p.1) - MvPolynomial.X (some p.2))
-  have hD : D ≠ 0 := by
-    refine mul_ne_zero (MvPolynomial.X_ne_zero _) (Finset.prod_ne_zero_iff.mpr fun p hp => ?_)
-    intro h0
-    have hne := (Finset.mem_filter.mp hp).2
-    exact hne (Option.some_injective _ (MvPolynomial.X_injective (sub_eq_zero.mp h0)))
-  have hDG : D * genF F = 0 := by
-    apply MvPolynomial.funext
-    intro v
-    rw [map_mul, map_zero]
-    by_cases hc : v none = 0
-    · simp [D, hc]
-    by_cases hinj : Function.Injective (fun i : Fin n => v (some i))
-    · have h2 : MvPolynomial.eval v (genF F) = 0 := by
-        have e1 := aeval_genF K v F
-        simp only [MvPolynomial.aeval_eq_eval] at e1
-        rw [e1]
-        exact h (v none) (fun i => v (some i)) hc hinj
-      rw [h2, mul_zero]
-    · obtain ⟨i, j, hij, hne⟩ : ∃ i j, v (some i) = v (some j) ∧ i ≠ j := by
-        simp only [Function.Injective, not_forall] at hinj
-        obtain ⟨i, j, hij, hne⟩ := hinj
-        exact ⟨i, j, hij, hne⟩
-      have hD0 : MvPolynomial.eval v D = 0 := by
-        simp only [D, map_mul, map_prod]
-        rw [Finset.prod_eq_zero (i := (i, j)) (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hne⟩)]
-        · simp
-        · simp [hij]
-      rw [hD0, zero_mul]
-  exact (mul_eq_zero.mp hDG).resolve_left hD
+  induction j with
+  | zero =>
+    intro s r hs hr hr0
+    obtain ⟨c, rfl⟩ : ∃ c, r = C c := ⟨_, eq_C_of_natDegree_eq_zero hr⟩
+    exact hF _ (split_mem G s (by omega) c (C_ne_zero.1 hr0) _ rfl)
+  | succ j ih =>
+    intro s r hs hr hr0
+    obtain ⟨m, hm⟩ : ∃ m : K[X], m = ∏ a ∈ s, (X - C a) := ⟨_, rfl⟩
+    rw [← hm]
+    obtain ⟨u, hu⟩ : ∃ u : K[X], u = MvPolynomial.aeval
+      (fun i : Fin (n + 1) => C ((m * r).coeff (i : ℕ)) + C (m.coeff (i : ℕ)) * X) F := ⟨_, rfl⟩
+    have hroots : ∀ b : K, b ∉ s → (u.comp (-r)).IsRoot b := by
+      intro b hb
+      rw [IsRoot, eval_comp, hu, line_eval]
+      have hroot : (r - C (r.eval b)).IsRoot b := by simp
+      have hfac := mul_divByMonic_eq_iff_isRoot.2 hroot
+      obtain ⟨r2, hr2⟩ : ∃ r2 : K[X], r2 = (r - C (r.eval b)) /ₘ (X - C b) := ⟨_, rfl⟩
+      rw [← hr2] at hfac
+      have hdeg : r2.natDegree = j := by
+        rw [hr2, natDegree_divByMonic _ (monic_X_sub_C b), natDegree_sub_C, hr,
+          natDegree_X_sub_C]
+        omega
+      have hr2ne : r2 ≠ 0 := by
+        intro h0
+        rw [h0, mul_zero] at hfac
+        have h1 := congrArg natDegree hfac
+        rw [natDegree_sub_C, hr] at h1
+        simp at h1
+      have h2 := ih (insert b s) r2 (by rw [Finset.card_insert_of_notMem hb]; omega) hdeg hr2ne
+      have heq : (∏ a ∈ insert b s, (X - C a)) * r2 = m * r + C (eval b (-r)) * m := by
+        rw [Finset.prod_insert hb, ← hm, mul_right_comm, hfac]
+        simp only [eval_neg, C_neg]
+        ring
+      rw [← heq]
+      exact h2
+    have hu0 : u.comp (-r) = 0 :=
+      eq_zero_of_infinite_isRoot _
+        ((s.finite_toSet.infinite_compl).mono (fun b hb => hroots b (by simpa using hb)))
+    have hu' : u = 0 := by
+      rcases comp_eq_zero_iff.1 hu0 with h | ⟨-, h⟩
+      · exact h
+      · exfalso
+        have h1 := congrArg natDegree h
+        rw [natDegree_neg, hr, natDegree_C] at h1
+        omega
+    have h3 := line_eval F (m * r) m 0
+    rw [← hu, hu'] at h3
+    simpa using h3.symm
 
-theorem F_eq_zero {n : ℕ} (F : MvPolynomial (Fin (n + 1)) K) (hG : genF F = 0) : F = 0 := by
-  classical
-  let L := AlgebraicClosure K
-  have hall : ∀ a : Fin (n + 1) → L, a (Fin.last n) ≠ 0 → MvPolynomial.aeval a F = 0 := by
-    intro a ha
-    let q : L[X] := ∑ k : Fin (n + 1), C (a k) * X ^ (k : ℕ)
-    have hcoeff : ∀ k : Fin (n + 1), q.coeff k = a k := by
-      intro k
-      simp [q, Polynomial.finset_sum_coeff, Polynomial.coeff_C_mul_X_pow, Fin.val_inj]
-    have hdeg : q.natDegree = n := by
-      apply natDegree_eq_of_le_of_coeff_ne_zero
-      · apply Polynomial.natDegree_sum_le_of_forall_le
-        intro k _
-        exact (natDegree_C_mul_X_pow_le _ _).trans (Nat.lt_succ_iff.mp k.2)
-      · have := hcoeff (Fin.last n)
-        simp only [Fin.val_last] at this
-        rw [this]; exact ha
-    have hlead : q.leadingCoeff = a (Fin.last n) := by
-      rw [leadingCoeff, hdeg]
-      have := hcoeff (Fin.last n)
-      simpa using this
-    have hroots : Multiset.card q.roots = q.natDegree :=
-      splits_iff_card_roots.mp (IsAlgClosed.splits q)
-    have hq := C_leadingCoeff_mul_prod_multiset_X_sub_C hroots
-    set l := q.roots.toList with hl
-    have hlen : l.length = n := by rw [hl, Multiset.length_toList, hroots, hdeg]
-    let w : Option (Fin n) → L := fun o => o.elim (a (Fin.last n)) (fun i => l.getD i 0)
-    have hprod : (∏ i : Fin n, (X - C (w (some i)))) = (q.roots.map fun x => X - C x).prod := by
-      rw [← Multiset.coe_toList q.roots, Multiset.map_coe, Multiset.prod_coe, ← hl,
-        ← List.prod_ofFn]
-      congr 1
-      apply List.ext_getElem (by simp [hlen])
-      intro i h1 h2
-      have hi : i < l.length := by simp at h2; exact h2
-      simp [w, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi]
-    have hpoly : C (w none) * ∏ i : Fin n, (X - C (w (some i))) = q := by
-      rw [hprod]
-      simp only [w, Option.elim_none]
-      rw [← hlead]
-      exact hq
-    have := congrArg (MvPolynomial.aeval w) hG
-    rw [aeval_genF L w F, map_zero, hpoly] at this
-    rw [show a = (fun k : Fin (n + 1) => q.coeff k) from funext fun k => (hcoeff k).symm]
-    exact this
-  have hmap : MvPolynomial.map (algebraMap K L) F = 0 := by
-    have hX : MvPolynomial.X (Fin.last n) * MvPolynomial.map (algebraMap K L) F = 0 := by
-      apply MvPolynomial.funext
-      intro a
-      rw [map_mul, map_zero, MvPolynomial.eval_X, MvPolynomial.eval_map]
-      by_cases ha : a (Fin.last n) = 0
-      · rw [ha, zero_mul]
-      · rw [← MvPolynomial.aeval_def, hall a ha, mul_zero]
-    exact (mul_eq_zero.mp hX).resolve_left (MvPolynomial.X_ne_zero _)
-  exact MvPolynomial.map_injective (algebraMap K L) (algebraMap K L).injective
-    (by rw [hmap, map_zero])
+end OMA.S_mo_455832
 
-end OMA.P_j5_455832
+open OMA.S_mo_455832
 
-open Polynomial in
 theorem OMA.solution : type_of% @OMA.S_mo_455832.main := by
   intro K _ _ n G F hF
-  classical
-  apply OMA.P_j5_455832.F_eq_zero
-  apply OMA.P_j5_455832.genF_eq_zero
-  intro c r hc hr
-  apply hF
-  have hQsep : (∏ i : Fin n, (X - C (r i))).Separable := separable_prod_X_sub_C_iff.mpr hr
-  have hsep : (C c * ∏ i : Fin n, (X - C (r i))).Separable := by
-    rw [mul_comm]
-    exact hQsep.mul_unit (isUnit_C.mpr (IsUnit.mk0 c hc))
-  have hdeg : (C c * ∏ i : Fin n, (X - C (r i))).natDegree = n := by
-    rw [natDegree_C_mul hc, natDegree_prod_of_monic _ _ (fun i _ => monic_X_sub_C (r i))]
-    simp
-  refine ⟨hdeg, hsep, ?_⟩
-  have hcard : Fintype.card ((C c * ∏ i : Fin n, (X - C (r i))).rootSet
-      (C c * ∏ i : Fin n, (X - C (r i))).SplittingField) = n := by
-    rw [card_rootSet_eq_natDegree hsep (SplittingField.splits _), hdeg]
-  refine ⟨(Fintype.equivFinOfCardEq hcard).symm, fun σ => ⟨1, G.one_mem, fun i => ?_⟩⟩
-  rw [Equiv.Perm.one_apply]
-  have hx := ((Fintype.equivFinOfCardEq hcard).symm i).2
-  rw [mem_rootSet] at hx
-  obtain ⟨_, hx0⟩ := hx
-  obtain ⟨j, hj⟩ : ∃ j, (((Fintype.equivFinOfCardEq hcard).symm i :
-      (C c * ∏ i : Fin n, (X - C (r i))).SplittingField)) =
-      algebraMap K _ (r j) := by
-    simp only [map_mul, aeval_C, map_prod, map_sub, aeval_X] at hx0
-    rcases mul_eq_zero.mp hx0 with h | h
-    · exact absurd h (by simpa using hc)
-    · obtain ⟨j, _, hj⟩ := Finset.prod_eq_zero_iff.mp h
-      exact ⟨j, sub_eq_zero.mp hj⟩
-  rw [hj]
-  exact σ.commutes _
+  have h := key G F hF n ∅
+  have hz : ∀ v : Fin (n + 1) → K,
+      MvPolynomial.eval v (F * MvPolynomial.X (Fin.last n)) = 0 := by
+    intro v
+    by_cases hv : v (Fin.last n) = 0
+    · simp [hv]
+    · obtain ⟨r, hr⟩ : ∃ r : K[X], r = ∑ i : Fin (n + 1), C (v i) * X ^ (i : ℕ) := ⟨_, rfl⟩
+      have hcoeff : ∀ i : Fin (n + 1), r.coeff (i : ℕ) = v i := by
+        intro i
+        simp [hr, coeff_C_mul, coeff_X_pow, Fin.val_inj]
+      have hr0 : r ≠ 0 := fun h0 => hv (by rw [← hcoeff, h0, coeff_zero])
+      have hdeg : r.natDegree = n := by
+        apply le_antisymm
+        · have h1 := degree_sum_fin_lt v
+          rw [← hr] at h1
+          exact Nat.lt_succ_iff.1 ((natDegree_lt_iff_degree_lt hr0).2 h1)
+        · exact le_natDegree_of_ne_zero (by rw [← Fin.val_last n, hcoeff]; exact hv)
+      have h4 := h r (by simp) hdeg hr0
+      simp only [Finset.prod_empty, one_mul] at h4
+      rw [funext hcoeff] at h4
+      simp [h4]
+  have h5 := MvPolynomial.funext (p := F * MvPolynomial.X (Fin.last n)) (q := 0)
+    (by simpa using hz)
+  exact (mul_eq_zero.1 h5).resolve_right (MvPolynomial.X_ne_zero _)

@@ -1,5 +1,7 @@
 import OMAStatements.S_oeis_a224669
 import Mathlib
+open Real
+open Finset
 
 open PowerSeries
 
@@ -7,26 +9,26 @@ namespace IdempotentRows
 
 open OMA.S_oeis_a224669
 
-private theorem term_rec (k : ℕ) : term (k+4)+term (k+1) = 2*term (k+3) := by
+lemma term_rec (k : ℕ) : term (k+4)+term (k+1) = 2*term (k+3) := by
   have h (r : Row) : completions (k+4) r + completions (k+1) r = 2 * completions (k+3) r := by
     induction k generalizing r with
     | zero => revert r; decide
     | succ k ih =>
       rw [completions.eq_2 (n := k+4), completions.eq_2 (n := k+1), completions.eq_2 (n := k+3),
-        ← Finset.sum_add_distrib, Finset.mul_sum]
-      exact Finset.sum_congr rfl fun s _ => by split_ifs <;> simp [ih]
-  simp only [term, ← Finset.sum_add_distrib, Finset.mul_sum, h]
+        ← sum_add_distrib, mul_sum]
+      exact sum_congr rfl fun s _ => by split_ifs <;> simp [ih]
+  simp only [term, ← sum_add_distrib, mul_sum, h]
 
-private theorem terms : term 1 = 12 ∧ term 2 = 25 ∧ term 3 = 41 := by decide
+lemma terms : term 1 = 12 ∧ term 2 = 25 ∧ term 3 = 41 := by decide
 
-private noncomputable def closed (n : ℕ) : ℝ :=
-  -4 + (((1-Real.sqrt 5)/2)^n*(-19+13*Real.sqrt 5) +
-        ((1+Real.sqrt 5)/2)^n*(19+13*Real.sqrt 5))/(2*Real.sqrt 5)
+noncomputable def closed (n : ℕ) : ℝ :=
+  -4 + (((1-sqrt 5)/2)^n*(-19+13*sqrt 5) +
+        ((1+sqrt 5)/2)^n*(19+13*sqrt 5))/(2*sqrt 5)
 
-private theorem term_closed (n : ℕ) (hn : 1 ≤ n) : (term n : ℝ) = closed n := by
-  have hs : Real.sqrt 5 ^ 2 = 5 := Real.sq_sqrt (by norm_num)
-  have h₃ : Real.sqrt 5 ^ 3 = 5 * Real.sqrt 5 := by rw [pow_succ, hs]
-  have h₄ : Real.sqrt 5 ^ 4 = 25 := by linear_combination (Real.sqrt 5 ^ 2 + 5) * hs
+lemma term_closed (n : ℕ) (hn : 1 ≤ n) : (term n : ℝ) = closed n := by
+  have hs : sqrt 5 ^ 2 = 5 := sq_sqrt (by norm_num)
+  have h₃ : sqrt 5 ^ 3 = 5 * sqrt 5 := by rw [pow_succ, hs]
+  have h₄ : sqrt 5 ^ 4 = 25 := by linear_combination (sqrt 5 ^ 2 + 5) * hs
   induction n using Nat.strong_induction_on with
   | h n ih =>
     by_cases hn3 : n ≤ 3
@@ -38,10 +40,10 @@ private theorem term_closed (n : ℕ) (hn : 1 ≤ n) : (term n : ℝ) = closed n
     have root (x : ℝ) (h : x^2 - x - 1 = 0) : x^(k+4) + x^(k+1) = 2*x^(k+3) := by
       linear_combination x^(k+1)*(x-1)*h
     unfold closed
-    linear_combination -((-19+13*Real.sqrt 5)/(2*Real.sqrt 5))*root _ (by linear_combination (1/4:ℝ)*hs : ((1-Real.sqrt 5)/2)^2 - (1-Real.sqrt 5)/2 - 1 = 0) -
-      ((19+13*Real.sqrt 5)/(2*Real.sqrt 5))*root _ (by linear_combination (1/4:ℝ)*hs : ((1+Real.sqrt 5)/2)^2 - (1+Real.sqrt 5)/2 - 1 = 0)
+    linear_combination -((-19+13*sqrt 5)/(2*sqrt 5))*root _ (by linear_combination (1/4:ℝ)*hs : ((1-sqrt 5)/2)^2 - (1-sqrt 5)/2 - 1 = 0) -
+      ((19+13*sqrt 5)/(2*sqrt 5))*root _ (by linear_combination (1/4:ℝ)*hs : ((1+sqrt 5)/2)^2 - (1+sqrt 5)/2 - 1 = 0)
 
-private theorem generating : ((1-X)*(1-X-X^2))*series = X*(12+X-9*X^2) := by
+lemma generating : ((1-X)*(1-X-X^2))*series = X*(12+X-9*X^2) := by
   obtain ⟨h1, h2, h3⟩ := terms
   ext n
   rw [show ((1-X)*(1-X-X^2) : ℚ⟦X⟧) = 1 - C 2 * X^1 + X^3 by simp only [map_ofNat]; ring,

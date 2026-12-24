@@ -43,8 +43,7 @@ lemma li : LinearIndependent ℂ (fun k : ℕ => T (k + 1)) := by
   rw [linearIndependent_iff']
   intro s g hg i hi
   have := congrFun hg i
-  simp only [Function.comp_apply, L_T, Finset.sum_apply, Pi.smul_apply, smul_eq_mul,
-    Pi.zero_apply] at this
+  simp [L_T] at this
   simpa [hi] using this
 
 theorem disproof : ¬ (type_of% @OMA.S_mo_415004.main) := by

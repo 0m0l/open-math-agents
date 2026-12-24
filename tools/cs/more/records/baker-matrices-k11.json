@@ -1,0 +1,43 @@
+{
+ "beat_text": "any valid chain",
+ "direction": "above",
+ "end": [
+  [
+   1,
+   132
+  ],
+  [
+   1,
+   1
+  ]
+ ],
+ "format": "blocks `step m n`, then m lines of n integers (R), then n lines of m integers (S); R1 S1 = [[1,12],[11,1]], S_i R_i = R_(i+1) S_(i+1), S_L R_L = [[1,132],[1,1]]",
+ "id": "baker-matrices-k11",
+ "limits": {
+  "cpu_seconds": 60,
+  "max_bytes": 1048576,
+  "max_line": 16384,
+  "memory_mb": 512
+ },
+ "max_size": 200,
+ "max_steps": 1000,
+ "max_work": 30000000,
+ "measure": "number of steps (existence)",
+ "not_checked": "a proof of non-existence is not checked here",
+ "program": "chains",
+ "record": null,
+ "start": [
+  [
+   1,
+   12
+  ],
+  [
+   11,
+   1
+  ]
+ ],
+ "statement_from": "site",
+ "statement_sha256": "e69792e004d2c8a0a3a4eaee541a8a0dce4813314d7b132435d13ca7f6d8267b",
+ "test": "baker",
+ "title": "Baker's matrices for k = 11: find the chain"
+}

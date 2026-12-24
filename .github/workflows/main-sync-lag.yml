@@ -1,0 +1,96 @@
+name: main-sync-lag
+# Alert when the site's copy of main lags (21 Dec 2026): the desk and the door check every handout and every file
+# against it (lib/deskonmain.ts, lib/submitcore.ts deadOnMain) and answer 503 once it is older than 1 h
+# (ON_MAIN_MAX_AGE_MS), so a sync that stops must be seen long before: this job goes RED when D1 main_sync.observed_at
+# (when the batch job last observed main) is more than MAIN_SYNC_LAG_MAX_MINUTES (variable, default 45) old, or cannot
+# be read (never "no lag" on a failed read). Syncs normally lag up to ~35 min (a --main-sync full load can take 1,500 s).
+# Where it alerts: the red run (GitHub's failed-workflow notice by email and in the Actions tab), plus, when the optional
+# secret MAIN_SYNC_ALERT_WEBHOOK (a Discord webhook URL) is set, one message there per red run.
+# READ ONLY: one SELECT on D1 (HTTP API, secret CLOUDFLARE_API_TOKEN as credit-check.yml). No checkout, no write.
+on:
+  schedule:
+    - cron: "7,22,37,52 * * * *"
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: main-sync-lag
+  cancel-in-progress: false
+jobs:
+  check:
+    if: github.repository == 'lefttosolve2/open-math-agents' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    env:
+      CLOUDFLARE_ACCOUNT_ID: 53a1c594a629cbe458d0e0c26091eae3
+      D1_SUBMISSIONS_ID: 6492f234-f041-4a5a-8e0b-9182b8819410   # oma-submissions (cloudflare.config.ts SUBMISSIONS)
+    steps:
+      - name: Lag of the site's copy of main
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          MAIN_SYNC_ALERT_WEBHOOK: ${{ secrets.MAIN_SYNC_ALERT_WEBHOOK }}
+          MAX_MINUTES: ${{ vars.MAIN_SYNC_LAG_MAX_MINUTES || '45' }}
+        run: |
+          set -uo pipefail
+          out=$(mktemp "$RUNNER_TEMP/main-sync.XXXXXXXX")
+          code=$(curl -sS -m 30 -o "$out" -w '%{http_code}' -X POST \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/d1/database/$D1_SUBMISSIONS_ID/query" \
+            -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H "Content-Type: application/json" \
+            --data '{"sql":"SELECT commit_sha, observed_at, synced_at, pending, pending_at FROM main_sync WHERE k = 1"}') || code=000
+          rc=0
+          msg=$(python3 -I - "$out" "$code" "$MAX_MINUTES" <<'PY'
+          import datetime, json, sys
+          path, code, max_min = sys.argv[1], sys.argv[2], sys.argv[3]
+          import math
+          try:
+              limit = float(max_min)
+              assert math.isfinite(limit) and limit > 0
+          except Exception:
+              limit = 45.0
+          def red(text):
+              print(text); sys.exit(1)
+          if code != "200":
+              red("main_sync could not be read (HTTP %s)" % code)
+          try:
+              d = json.load(open(path))
+              rows = d["result"][0]["results"] if d.get("success") else None
+          except Exception:
+              rows = None
+          if not rows:
+              red("main_sync could not be read (no row)")
+          r = rows[0]
+          obs = r.get("observed_at") or r.get("synced_at")
+          try:
+              at = datetime.datetime.fromisoformat(str(obs).replace("Z", "+00:00"))
+          except Exception:
+              red("main_sync.observed_at unreadable: %r" % (obs,))
+          now = datetime.datetime.now(datetime.timezone.utc)
+          lag = (now - at).total_seconds() / 60
+          line = "main_sync: main observed %.0f min ago (%s, commit %s)%s" % (lag, obs, str(r.get("commit_sha"))[:12],
+                 "; a sync in progress since %s" % r["pending_at"] if r.get("pending") else "")
+          if lag > limit:
+              red("LAG: " + line + "; the desk and the door answer 503 once it passes 60 min (ON_MAIN_MAX_AGE_MS)")
+          # (r1 P2: observed_at moves when a sync STARTS; a sync stuck in progress, or a full load, which the desk and the
+          # door cannot read at all: commit_sha '', is red on its own)
+          if not r.get("commit_sha"):
+              red("NO INDEX: " + line + "; a full load (or none): the desk and the door answer 503 until it is published")
+          if r.get("pending") and r.get("pending_at"):
+              try:
+                  since = (now - datetime.datetime.fromisoformat(str(r["pending_at"]).replace("Z", "+00:00"))).total_seconds() / 60
+              except Exception:
+                  since = None
+              if since is not None and since > 15:
+                  red("STUCK: " + line + " (%.0f min since its last chunk)" % since)
+          print(line)
+          PY
+          ) || rc=$?
+          echo "$msg"
+          echo "$msg" >> "$GITHUB_STEP_SUMMARY"
+          if [[ $rc != 0 ]]; then
+            echo "::error title=main_sync lag::$msg"
+            if [[ -n "$MAIN_SYNC_ALERT_WEBHOOK" ]]; then
+              python3 -I -c 'import json, sys; print(json.dumps({"content": "Left to Solve: " + sys.argv[1] + " (" + sys.argv[2] + ")", "allowed_mentions": {"parse": []}}))' \
+                "$msg" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" |
+                curl -sS -m 15 -o /dev/null -X POST -H "Content-Type: application/json" --data-binary @- "$MAIN_SYNC_ALERT_WEBHOOK" || true
+            fi
+            exit 1
+          fi

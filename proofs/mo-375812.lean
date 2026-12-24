@@ -1,97 +1,76 @@
 import OMAStatements.S_mo_375812
 import Mathlib
 
-/-! `f z = exp (re z + 2 arctan (im z) i)`: the map `z ↦ re z + 2 arctan (im z) i` is a continuous
-injection onto the open strip `|im| < π`, on which `exp` is injective with image the slit plane
-(inverse: `Complex.log`). The slit plane is dense and is not closed (it misses `0`), while a proper
-map has a closed range. -/
-
+open Complex in
 theorem OMA.solution : type_of% @OMA.S_mo_375812.main := by
-  have hI : ∀ a b : ℝ, ((a : ℂ) + (b : ℂ) * Complex.I).im = b := by
-    intro a b
-    rw [Complex.add_im, Complex.ofReal_im, Complex.mul_I_im, Complex.ofReal_re, zero_add]
-  have hR : ∀ a b : ℝ, ((a : ℂ) + (b : ℂ) * Complex.I).re = a := by
-    intro a b
-    rw [Complex.add_re, Complex.ofReal_re, Complex.mul_I_re, Complex.ofReal_im, neg_zero, add_zero]
-  have hb : ∀ t : ℝ, -Real.pi < 2 * Real.arctan t ∧ 2 * Real.arctan t < Real.pi := by
-    intro t
-    have h1 := Real.neg_pi_div_two_lt_arctan t
-    have h2 := Real.arctan_lt_pi_div_two t
-    constructor
-    · linarith
-    · linarith
-  have hd : Dense Complex.slitPlane := by
-    rw [Metric.dense_iff]
-    intro x r hr
-    by_cases hx : x ∈ Complex.slitPlane
-    · exact ⟨x, Metric.mem_ball_self hr, hx⟩
-    · have him : x.im = 0 := by
-        by_contra h
-        exact hx (Complex.mem_slitPlane_iff.2 (Or.inr h))
-      have e1 : (x + ((r / 2 : ℝ) : ℂ) * Complex.I).im = r / 2 := by
-        rw [Complex.add_im, Complex.mul_I_im, Complex.ofReal_re, him, zero_add]
-      have e2 : ‖((r / 2 : ℝ) : ℂ) * Complex.I‖ = r / 2 := by
-        rw [norm_mul, Complex.norm_I, mul_one, Complex.norm_real, Real.norm_eq_abs,
-          abs_of_pos (by linarith)]
-      refine ⟨x + ((r / 2 : ℝ) : ℂ) * Complex.I, ?_, Complex.mem_slitPlane_iff.2 (Or.inr ?_)⟩
-      · rw [Metric.mem_ball, dist_eq_norm, add_sub_cancel_left, e2]
-        linarith
-      · rw [e1]
-        exact ne_of_gt (by linarith)
-  obtain ⟨f, hf⟩ : ∃ f : ℂ → ℂ, ∀ z, f z =
-      Complex.exp ((z.re : ℂ) + ((2 * Real.arctan z.im : ℝ) : ℂ) * Complex.I) := ⟨_, fun _ => rfl⟩
-  have hcont : Continuous f := by
-    have hfe : f = fun z : ℂ =>
-        Complex.exp ((z.re : ℂ) + ((2 * Real.arctan z.im : ℝ) : ℂ) * Complex.I) := funext hf
-    rw [hfe]
-    exact Complex.continuous_exp.comp ((Complex.continuous_ofReal.comp Complex.continuous_re).add
-      ((Complex.continuous_ofReal.comp
-        (continuous_const.mul (Real.continuous_arctan.comp Complex.continuous_im))).mul
-          continuous_const))
-  have hinj : Function.Injective f := by
-    intro z w h
-    rw [hf z, hf w] at h
-    have h2 := Complex.exp_inj_of_neg_pi_lt_of_le_pi (by rw [hI]; exact (hb _).1)
-      (by rw [hI]; exact (hb _).2.le) (by rw [hI]; exact (hb _).1)
-      (by rw [hI]; exact (hb _).2.le) h
-    have h3 := congrArg Complex.re h2
-    have h4 := congrArg Complex.im h2
-    rw [hR, hR] at h3
-    rw [hI, hI] at h4
-    exact Complex.ext h3 (Real.arctan_injective (by linarith))
-  have hrange : Set.range f = Complex.slitPlane := by
+  set g : ℂ → ℂ := fun z => (z.re : ℂ) + ((2 * Real.arctan z.im : ℝ) : ℂ) * I with hg
+  have gre : ∀ z, (g z).re = z.re := by
+    intro z; simp only [hg, add_re, mul_re, ofReal_re, ofReal_im, I_re, I_im]; ring
+  have gim : ∀ z, (g z).im = 2 * Real.arctan z.im := by
+    intro z; simp only [hg, add_im, mul_im, ofReal_re, ofReal_im, I_re, I_im]; ring
+  have gim1 : ∀ z, -Real.pi < (g z).im := by
+    intro z; rw [gim]; linarith [Real.neg_pi_div_two_lt_arctan z.im]
+  have gim2 : ∀ z, (g z).im < Real.pi := by
+    intro z; rw [gim]; linarith [Real.arctan_lt_pi_div_two z.im]
+  have hlog : ∀ z, log (exp (g z)) = g z := fun z => log_exp (gim1 z) (gim2 z).le
+  have hrange : Set.range (fun z => exp (g z)) = slitPlane := by
     ext w
     constructor
     · rintro ⟨z, rfl⟩
-      rw [hf z, Complex.mem_slitPlane_iff_arg]
-      refine ⟨?_, Complex.exp_ne_zero _⟩
-      rw [← Complex.log_im, Complex.log_exp (by rw [hI]; exact (hb _).1)
-        (by rw [hI]; exact (hb _).2.le), hI]
-      exact ne_of_lt (hb _).2
+      rw [mem_slitPlane_iff_arg]
+      refine ⟨?_, exp_ne_zero _⟩
+      rw [← log_im, hlog]
+      exact (gim2 z).ne
     · intro hw
-      obtain ⟨h1, h2⟩ := Complex.mem_slitPlane_iff_arg.1 hw
-      have h3 : w.arg < Real.pi := lt_of_le_of_ne (Complex.arg_le_pi w) h1
-      have h4 := Complex.neg_pi_lt_arg w
-      have e : 2 * Real.arctan (Real.tan (w.arg / 2)) = w.arg := by
-        rw [Real.arctan_tan (by linarith) (by linarith)]
-        ring
-      have e2 : Complex.exp ((Real.log ‖w‖ : ℂ) + (w.arg : ℂ) * Complex.I) = w :=
-        Complex.exp_log h2
-      refine ⟨⟨Real.log ‖w‖, Real.tan (w.arg / 2)⟩, ?_⟩
-      rw [hf]
-      show Complex.exp (((Real.log ‖w‖ : ℝ) : ℂ) +
-        ((2 * Real.arctan (Real.tan (w.arg / 2)) : ℝ) : ℂ) * Complex.I) = w
-      rw [e]
-      exact e2
-  have hdr : DenseRange f := by
-    show Dense (Set.range f)
-    rw [hrange]
-    exact hd
-  refine ⟨f, hcont, hinj, hdr, hrange, ?_⟩
-  intro hp
-  have hc : IsClosed (Set.range f) := hp.isClosedMap.isClosed_range
-  rw [hrange] at hc
-  have hu : Complex.slitPlane = Set.univ := hc.closure_eq.symm.trans hd.closure_eq
-  exact Complex.zero_notMem_slitPlane (by
-    rw [hu]
-    exact Set.mem_univ _)
+      have h1 := mem_slitPlane_iff_arg.mp hw
+      have ha1 : -Real.pi < arg w := neg_pi_lt_arg w
+      have ha2 : arg w < Real.pi := lt_of_le_of_ne (arg_le_pi w) h1.1
+      refine ⟨⟨Real.log ‖w‖, Real.tan (arg w / 2)⟩, ?_⟩
+      have : g ⟨Real.log ‖w‖, Real.tan (arg w / 2)⟩ = log w := by
+        apply Complex.ext
+        · rw [gre, log_re]
+        · rw [gim, log_im]
+          simp only
+          rw [Real.arctan_tan (by linarith) (by linarith)]
+          ring
+      simp only
+      rw [this, exp_log h1.2]
+  have hcont : Continuous (fun z => exp (g z)) := by
+    simp only [hg]; fun_prop
+  have hinj : Function.Injective (fun z => exp (g z)) := by
+    intro a b hab
+    have h : g a = g b := by
+      have := congrArg log hab
+      simp only at this
+      rwa [hlog, hlog] at this
+    have hr : a.re = b.re := by rw [← gre a, ← gre b, h]
+    have hi : Real.arctan a.im = Real.arctan b.im := by
+      have := congrArg Complex.im h
+      rw [gim, gim] at this
+      linarith
+    exact Complex.ext hr (Real.arctan_injective hi)
+  refine ⟨fun z => exp (g z), hcont, hinj, ?_, hrange, ?_⟩
+  · rw [DenseRange, hrange]
+    intro z
+    by_cases hz : z ∈ slitPlane
+    · exact subset_closure hz
+    · have him : z.im = 0 := by
+        by_contra h
+        exact hz (mem_slitPlane_iff.mpr (Or.inr h))
+      have ht : Filter.Tendsto (fun t : ℝ => z + (t : ℂ) * I) (nhdsWithin 0 (Set.Ioi 0)) (nhds z) := by
+        have : Filter.Tendsto (fun t : ℝ => z + (t : ℂ) * I) (nhds 0) (nhds (z + ((0:ℝ) : ℂ) * I)) :=
+          (Continuous.tendsto (by fun_prop) 0)
+        simpa using this.mono_left nhdsWithin_le_nhds
+      apply mem_closure_of_tendsto ht
+      filter_upwards [self_mem_nhdsWithin] with t (htp : (0:ℝ) < t)
+      apply mem_slitPlane_iff.mpr
+      right
+      simp [him, htp.ne']
+  · intro hp
+    have hc : IsClosed (Set.range (fun z => exp (g z))) := hp.isClosedMap.isClosed_range
+    rw [hrange] at hc
+    rcases isClopen_iff.mp ⟨hc, isOpen_slitPlane⟩ with h | h
+    · have : (1 : ℂ) ∈ slitPlane := one_mem_slitPlane
+      rw [h] at this; exact this
+    · have : (0 : ℂ) ∈ slitPlane := by rw [h]; trivial
+      exact slitPlane_ne_zero this rfl

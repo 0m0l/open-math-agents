@@ -250,43 +250,6 @@ end
 /- RadialCellBound -/
 section
 namespace A263979RadialCell
-theorem center_bounds (L δ ε a m s c : ℝ) (hL : 0 ≤ L) (hδ : 0 ≤ δ)
-    (hm : m = L+δ) (ha : L ≤ a) (ha' : a ≤ L+2*δ)
-    (hs : |Real.sin m-s| ≤ ε) (hc : |Real.cos m-c| ≤ ε) :
-    |Real.sin a| ≤ |s|+ε+δ ∧
-    |Real.sin a-a*Real.cos a| ≤ |s-m*c|+(1+m)*ε+(L+2*δ)*δ := by
-  have hdist : |a-m| ≤ δ := abs_le.mpr ⟨by linarith,by linarith⟩
-  have hm₀ : 0 ≤ m := by linarith
-  have hR : 0 ≤ L+2*δ := by linarith
-  have hs₀ := Real.abs_sin_sub_sin_le a m
-  have hsin : |Real.sin a| ≤ |s|+ε+δ := by
-    calc
-      _ = |(Real.sin a-Real.sin m)+(Real.sin m-s)+s| := by ring_nf
-      _ ≤ |(Real.sin a-Real.sin m)+(Real.sin m-s)|+|s| := abs_add_le _ _
-      _ ≤ _ := by linarith only [abs_add_le (Real.sin a-Real.sin m) (Real.sin m-s),hs₀,hdist,hs]
-  let f := fun x : ℝ => Real.sin x-x*Real.cos x
-  have hf (x : ℝ) : HasDerivAt f (x*Real.sin x) x := by
-    have hd := (Real.hasDerivAt_sin x).sub ((hasDerivAt_id x).mul (Real.hasDerivAt_cos x))
-    rw [show x*Real.sin x = Real.cos x-(1*Real.cos x+x*(-Real.sin x)) by ring]
-    exact hd
-  have hbound (x : ℝ) (hx : x ∈ Set.Icc L (L+2*δ)) : ‖deriv f x‖ ≤ L+2*δ := by
-    rw [(hf x).deriv,Real.norm_eq_abs,abs_mul,abs_of_nonneg (hL.trans hx.1)]
-    simpa only [mul_one] using mul_le_mul hx.2 (Real.abs_sin_le_one x) (abs_nonneg _) hR
-  have hv := (convex_Icc L (L+2*δ)).norm_image_sub_le_of_norm_deriv_le
-    (fun x _ => (hf x).differentiableAt) hbound (x := m) (y := a)
-    (show m ∈ Set.Icc L (L+2*δ) from ⟨by linarith,by linarith⟩) ⟨ha,ha'⟩
-  rw [Real.norm_eq_abs,Real.norm_eq_abs] at hv
-  have hcenter : |f m-(s-m*c)| ≤ (1+m)*ε := by
-    rw [show f m-(s-m*c) = (Real.sin m-s)-m*(Real.cos m-c) by dsimp [f]; ring]
-    calc
-      _ ≤ |Real.sin m-s|+|m*(Real.cos m-c)| := abs_sub _ _
-      _ ≤ _ := by rw [abs_mul,abs_of_nonneg hm₀]; linarith only [hs,mul_le_mul_of_nonneg_left hc hm₀]
-  refine ⟨hsin,?_⟩
-  calc
-    |f a| = |(f a-f m)+(f m-(s-m*c))+(s-m*c)| := by ring_nf
-    _ ≤ |(f a-f m)+(f m-(s-m*c))|+|s-m*c| := abs_add_le _ _
-    _ ≤ _ := by
-      linarith only [abs_add_le (f a-f m) (f m-(s-m*c)),hcenter,hv,mul_le_mul_of_nonneg_left hdist hR]
 theorem normalizer_lower :
     (66604/10000:ℝ) ≤ (13/2*Real.cosh (13/2)-Real.sinh (13/2))/(13/2)^3 := by
   have hexp : (665135/1000:ℝ) < Real.exp (13/2) := by
@@ -297,56 +260,6 @@ theorem normalizer_lower :
   linarith only [hexp,hneg]
 noncomputable def factor (L : ℝ) : ℝ :=
   ((L^2+(13/2)^2)/(34657359/100000000)^2+401/100)/((66604/10000)*L^3)
-private theorem factor_eq (x : ℝ) (hx : 0 < x) :
-    factor x = 1/((66604/10000)*(34657359/100000000)^2*x) +
-      (((13/2:ℝ)^2/(34657359/100000000)^2)+401/100)/((66604/10000)*x^3) := by
-  unfold factor
-  field_simp
-  ring
-theorem factor_anti {x y : ℝ} (hx : 0 < x) (hxy : x ≤ y) : factor y ≤ factor x := by
-  rw [factor_eq x hx,factor_eq y (hx.trans_le hxy)]
-  apply add_le_add
-  · apply one_div_le_one_div_of_le (by positivity)
-    exact mul_le_mul_of_nonneg_left hxy (by norm_num)
-  · apply div_le_div_of_nonneg_left (by norm_num) (by positivity)
-    exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hx.le hxy 3) (by norm_num)
-theorem quotient_factor (t L : ℝ) (w : ℂ) (hL : 0 < L) (ha : L ≤ w.re)
-    (hrad : (Real.log 2/2)^2*(t^2+4) ≤ w.re^2+(13/2)^2+401/100*(Real.log 2/2)^2) :
-    let D : ℝ := (13/2*Real.cosh (13/2)-Real.sinh (13/2))/(13/2)^3
-    (t^2+4)*‖(Complex.sin w-w*Complex.cos w)/((D:ℂ)*w^3)‖ ≤
-      factor L * ‖Complex.sin w-w*Complex.cos w‖ := by
-  let h := Real.log 2/2
-  let D : ℝ := (13/2*Real.cosh (13/2)-Real.sinh (13/2))/(13/2)^3
-  let q : ℝ := 34657359/100000000
-  let d : ℝ := 66604/10000
-  have hq : 0 < q := by norm_num [q]
-  have hd : 0 < d := by norm_num [d]
-  have hD : d ≤ D := normalizer_lower
-  have hD' : 0 < D := hd.trans_le hD
-  have hh : q ≤ h := by dsimp [q,h]; linarith only [Real.log_two_gt_d9]
-  have hh' : 0 < h := hq.trans_le hh
-  have hw : 0 < w.re := hL.trans_le ha
-  have hw' : 0 < ‖w‖ := hw.trans_le (Complex.re_le_norm _)
-  have hbase : 0 ≤ w.re^2+(13/2:ℝ)^2 := by positivity
-  have ht : t^2+4 ≤ (w.re^2+(13/2:ℝ)^2)/q^2+401/100 := by
-    change h^2*(t^2+4) ≤ w.re^2+(13/2)^2+401/100*h^2 at hrad
-    have he : t^2+4-401/100 ≤ (w.re^2+(13/2:ℝ)^2)/h^2 := by
-      apply (le_div_iff₀ (by positivity)).mpr
-      linarith only [hrad]
-    have hh₂ := div_le_div_of_nonneg_left hbase (pow_pos hq 2) (pow_le_pow_left₀ hq.le hh 2)
-    linarith only [he,hh₂]
-  have hcoef : (t^2+4)/(D*‖w‖^3) ≤ factor w.re := by
-    change _ ≤ ((w.re^2+(13/2)^2)/q^2+401/100)/(d*w.re^3)
-    calc
-      _ ≤ (t^2+4)/(d*w.re^3) := by
-        apply div_le_div_of_nonneg_left (by positivity) (by positivity)
-        exact mul_le_mul hD (pow_le_pow_left₀ hw.le (Complex.re_le_norm _) 3) (by positivity) hD'.le
-      _ ≤ _ := div_le_div_of_nonneg_right ht (by positivity)
-  change (t^2+4)*‖(Complex.sin w-w*Complex.cos w)/((D:ℂ)*w^3)‖ ≤ _
-  rw [norm_div,norm_mul,norm_pow,Complex.norm_real,Real.norm_eq_abs,abs_of_pos hD']
-  calc
-    _ = ((t^2+4)/(D*‖w‖^3))*‖Complex.sin w-w*Complex.cos w‖ := by ring
-    _ ≤ _ := mul_le_mul_of_nonneg_right (hcoef.trans (factor_anti hL ha)) (norm_nonneg _)
 end A263979RadialCell
 end
 
@@ -922,10 +835,6 @@ def check (M : ℚ) : ℕ → ℚ → ℚ → Bool
   | n+1, lower, upper =>
     if cellEnvelope lower upper < M^2 then true else
       check M n lower (center lower upper) && check M n (center lower upper) upper
-set_option maxRecDepth 14000 in
-set_option maxHeartbeats 0 in
-theorem lower_cutoff_check : check (31/10) 9 (3811/1000) 10 = true := by
-  decide +kernel
 end A263979RadialGrid
 end
 
@@ -989,11 +898,6 @@ theorem at_cutoff (T A : ℝ) (hT : 1 ≤ T) (hA : 3811/1000 ≤ A)
   apply (sq_le_sq₀ (abs_nonneg _) (by norm_num)).mp
   rw [sq_abs]
   linarith only [hc',hh₂]
-theorem cutoff_3 (z w : ℂ)
-    (ht : 217417/10000 ≤ |z.re|) (hη : |z.im| ≤ 1/10)
-    (ha : 0 ≤ w.re) (hw : w^2 = (((Real.log 2/2:ℝ):ℂ)*z)^2-((13/2:ℝ):ℂ)^2) :
-    Bounds (3811/1000) z w :=
-  at_cutoff (217417/10000) (3811/1000) (by norm_num) (by norm_num) (by norm_num) z w ht hη ha hw
 end A263979NarrowRoot
 end
 
@@ -1138,72 +1042,6 @@ end
 section
 namespace A263979RadialTaylor
 open Finset
-private noncomputable def TaylorTerm (parity : ℕ) (x : ℝ) (n : ℕ) : ℝ :=
-  (-1)^n * x^(2*n+parity) / ((2*n+parity).factorial:ℝ)
-private theorem abs_term (parity : ℕ) (x : ℝ) (n : ℕ) :
-    |TaylorTerm parity x n| = |x|^(2*n+parity) / ((2*n+parity).factorial:ℝ) := by
-  unfold TaylorTerm
-  simp [abs_div, abs_mul, abs_pow, abs_of_nonneg (show (0:ℝ) ≤ (2*n+parity).factorial by positivity)]
-private theorem abs_term_succ (parity : ℕ) (x : ℝ) (n : ℕ) :
-    |TaylorTerm parity x (n+1)| = |TaylorTerm parity x n| *
-      (|x|^2 / ((2*(n:ℝ)+parity+1)*(2*(n:ℝ)+parity+2))) := by
-  let k := 2*n+parity
-  have hk : 2*(n+1)+parity = k+1+1 := by dsimp [k]; omega
-  rw [abs_term, abs_term, hk, Nat.factorial_succ (k+1), Nat.factorial_succ k,
-    pow_succ |x| (k+1), pow_succ |x| k]
-  change _ = |x|^k / (k.factorial:ℝ) * (|x|^2 / _)
-  push_cast
-  dsimp only [k]
-  push_cast
-  have ha : (2*(n:ℝ)+(parity:ℝ)+1) ≠ 0 := by positivity
-  have hb : (2*(n:ℝ)+(parity:ℝ)+1+1) ≠ 0 := by positivity
-  have hc : (2*(n:ℝ)+(parity:ℝ)+2) ≠ 0 := by positivity
-  field_simp
-  ring
-private theorem tail_majorant (parity : ℕ) (hp : parity ≤ 1) {x : ℝ} (hx : |x| ≤ 10) (k : ℕ) :
-    |TaylorTerm parity x (k+25)| ≤ (1/100000000000000:ℝ)*(1/20:ℝ)^k := by
-  induction k with
-  | zero =>
-    rw [zero_add, pow_zero, mul_one, abs_term]
-    calc
-      _ ≤ (10:ℝ)^(2*25+parity) / ((2*25+parity).factorial:ℝ) :=
-        div_le_div_of_nonneg_right (pow_le_pow_left₀ (abs_nonneg _) hx _) (by positivity)
-      _ ≤ _ := by interval_cases parity <;> norm_num [Nat.factorial_succ]
-  | succ k ih =>
-    rw [show k+1+25 = (k+25)+1 by omega, abs_term_succ, pow_succ (1/20:ℝ) k, ← mul_assoc]
-    apply mul_le_mul ih _ (by positivity) (by positivity)
-    have hs := pow_le_pow_left₀ (abs_nonneg x) hx 2
-    have hl : 51 ≤ 2*((k+25:ℕ):ℝ)+(parity:ℝ)+1 := by
-      push_cast
-      linarith [Nat.cast_nonneg (α:=ℝ) k, Nat.cast_nonneg (α:=ℝ) parity]
-    have hu : 52 ≤ 2*((k+25:ℕ):ℝ)+(parity:ℝ)+2 := by linarith
-    rw [div_le_iff₀ (mul_pos (by linarith) (by linarith))]
-    nlinarith only [hs, mul_le_mul hl hu (by norm_num) (by linarith)]
-private theorem taylor_error (parity : ℕ) (hp : parity ≤ 1) {x v : ℝ} (hx : |x| ≤ 10)
-    (hv : HasSum (TaylorTerm parity x) v) :
-    |v-(∑ k ∈ range 25, TaylorTerm parity x k)| ≤ 1/1000000000000 := by
-  let g (k : ℕ) := (1/100000000000000:ℝ)*(1/20:ℝ)^k
-  have hg : HasSum g ((1/100000000000000:ℝ)*(1-1/20)⁻¹) :=
-    (hasSum_geometric_of_lt_one (by norm_num : (0:ℝ) ≤ 1/20)
-      (by norm_num : (1/20:ℝ) < 1)).mul_left (1/100000000000000:ℝ)
-  have hnorm : Summable (fun k : ℕ => ‖TaylorTerm parity x (k+25)‖) :=
-    Summable.of_nonneg_of_le (fun _ => norm_nonneg _) (fun k => by
-      simpa only [Real.norm_eq_abs] using tail_majorant parity hp hx k) hg.summable
-  have h := (hasSum_nat_add_iff' 25).mpr hv
-  rw [← h.tsum_eq, ← Real.norm_eq_abs]
-  calc
-    _ ≤ ∑' k : ℕ, ‖TaylorTerm parity x (k+25)‖ := norm_tsum_le_tsum_norm hnorm
-    _ ≤ ∑' k, g k := hnorm.tsum_le_tsum (fun k => by
-      simpa only [Real.norm_eq_abs] using tail_majorant parity hp hx k) hg.summable
-    _ ≤ _ := by rw [hg.tsum_eq]; norm_num
-theorem sin_taylor {x : ℝ} (hx : |x| ≤ 10) :
-    |Real.sin x - (∑ k ∈ range 25, (-1)^k*x^(2*k+1)/((2*k+1).factorial:ℝ))| ≤
-      1/1000000000000 :=
-  taylor_error 1 (by decide) hx (Real.hasSum_sin x)
-theorem cos_taylor {x : ℝ} (hx : |x| ≤ 10) :
-    |Real.cos x - (∑ k ∈ range 25, (-1)^k*x^(2*k)/((2*k).factorial:ℝ))| ≤
-      1/1000000000000 :=
-  taylor_error 0 (by decide) hx (Real.hasSum_cos x)
 end A263979RadialTaylor
 end
 
@@ -1211,148 +1049,12 @@ end
 section
 namespace A263979NarrowStrip
 open A263979RadialGrid
-private theorem cast_taylor (parity : ℕ) (m : ℚ) :
-    ((taylor parity m : ℚ):ℝ) =
-      ∑ k ∈ Finset.range 25, (-1)^k*(m:ℝ)^(2*k+parity)/((2*k+parity).factorial:ℝ) := by
-  unfold taylor
-  push_cast
-  rfl
-private theorem interval_quotient (t M : ℝ) (w : ℂ) (L U : ℚ) (hM : 0 < M)
-    (hL : 0 < (L:ℝ)) (ha : (L:ℝ) ≤ w.re) (ha' : w.re ≤ (U:ℝ))
-    (hm : |((center L U:ℚ):ℝ)| ≤ 10) (hc : |w.im| ≤ 7/100)
-    (hrad : (Real.log 2/2)^2*(t^2+4) ≤ w.re^2+(13/2)^2+401/100*(Real.log 2/2)^2)
-    (hcell : ((cellEnvelope L U:ℚ):ℝ) < M^2) :
-    let D : ℝ := (13/2*Real.cosh (13/2)-Real.sinh (13/2))/(13/2)^3
-    (t^2+4)*‖(Complex.sin w-w*Complex.cos w)/((D:ℂ)*w^3)‖ < M := by
-  let num := Complex.sin w-w*Complex.cos w
-  let F : ℝ := A263979RadialCell.factor L
-  let A : ℝ := 10025/10000*(kernelEnvelope L U:ℝ)+491/100000
-  let B : ℝ := (U:ℝ)*(sinEnvelope L U:ℝ)*(701/10000)+2/10000
-  have hsin : |Real.sin (center L U:ℝ) - (sine L U:ℝ)| ≤ 1/10^12 := by
-    rw [sine, cast_taylor]
-    norm_num
-    exact A263979RadialTaylor.sin_taylor hm
-  have hcos : |Real.cos (center L U:ℝ) - (cosine L U:ℝ)| ≤ 1/10^12 := by
-    rw [cosine, cast_taylor]
-    norm_num
-    exact A263979RadialTaylor.cos_taylor hm
-  let δ : ℝ := halfWidth L U
-  have hm' : (center L U:ℝ) = (L:ℝ)+δ := by norm_num [center,δ]
-  have hu : (U:ℝ) = (L:ℝ)+2*δ := by
-    dsimp [δ,halfWidth]
-    push_cast
-    ring
-  have hδ : 0 ≤ δ := by linarith only [ha,ha',hu]
-  have ⟨hse,hke⟩ := A263979RadialCell.center_bounds (L:ℝ) δ (1/10^12) w.re (center L U:ℝ)
-    (sine L U:ℝ) (cosine L U:ℝ) hL.le hδ hm' ha (hu ▸ ha') hsin hcos
-  have hse' : |Real.sin w.re| ≤ (sinEnvelope L U:ℝ) := by
-    unfold sinEnvelope
-    push_cast
-    norm_num [error, δ] at hse ⊢
-    exact hse
-  have hke' : |Real.sin w.re - w.re*Real.cos w.re| ≤ (kernelEnvelope L U:ℝ) := by
-    unfold kernelEnvelope
-    push_cast
-    norm_num [error] at hke ⊢
-    rw [← hu] at hke
-    exact hke
-  obtain ⟨h₁,h₂⟩ := A263979SmallNumerator.numerator_bounds w hc
-  have hA : |num.re| ≤ A := by
-    change |(Complex.sin w-w*Complex.cos w).re| ≤ A
-    unfold A
-    linarith only [h₁, mul_le_mul_of_nonneg_left hke' (show (0:ℝ) ≤ 10025/10000 by norm_num)]
-  have hw : 0 < w.re := hL.trans_le ha
-  have hB : |num.im| ≤ B := by
-    rw [abs_of_pos hw] at h₂
-    have hmain := mul_le_mul ha' hse' (abs_nonneg _) (hw.le.trans ha')
-    unfold B
-    linarith only [h₂,mul_le_mul_of_nonneg_left hmain (show (0:ℝ)≤701/10000 by norm_num)]
-  have hbound : ‖num‖^2 ≤ A^2+B^2 := by
-    rw [Complex.sq_norm, Complex.normSq_apply]
-    have e₁ := pow_le_pow_left₀ (abs_nonneg _) hA 2
-    have e₂ := pow_le_pow_left₀ (abs_nonneg _) hB 2
-    rw [sq_abs] at e₁ e₂
-    nlinarith only [e₁,e₂]
-  have hF : 0 ≤ F := by dsimp [F,A263979RadialCell.factor]; positivity
-  have htest : F^2*(A^2+B^2) < M^2 := by
-    unfold cellEnvelope at hcell
-    dsimp only [F,A,B,A263979RadialCell.factor]
-    push_cast at hcell
-    unfold factor at hcell
-    push_cast at hcell
-    convert hcell using 1
-    ring
-  have hfin : F*‖num‖ < M := by
-    apply (sq_lt_sq₀ (mul_nonneg hF (norm_nonneg _)) hM.le).mp
-    rw [mul_pow]
-    exact (mul_le_mul_of_nonneg_left hbound (sq_nonneg F)).trans_lt htest
-  exact (A263979RadialCell.quotient_factor t (L:ℝ) w hL ha hrad).trans_lt hfin
-private theorem from_check (M : ℚ) (d : ℕ) {L U : ℚ} {z w : ℂ}
-    (hM : 0 < (M:ℝ)) (hL : 0 < (L:ℝ)) (hU : (U:ℝ) ≤ 10)
-    (ha : (L:ℝ) ≤ w.re) (ha' : w.re ≤ (U:ℝ))
-    (hc : |w.im| ≤ 7/100)
-    (hrad : (Real.log 2/2)^2*(z.re^2+4) ≤ w.re^2+(13/2)^2+401/100*(Real.log 2/2)^2)
-    (hcheck : check M d L U = true) :
-    let D : ℝ := (13/2*Real.cosh (13/2)-Real.sinh (13/2))/(13/2)^3
-    (z.re^2+4)*‖(Complex.sin w-w*Complex.cos w)/((D:ℂ)*w^3)‖ < (M:ℝ) := by
-  have center_eq (l u : ℚ) : (center l u:ℝ) = ((l:ℝ)+(u:ℝ))/2 := by
-    unfold center halfWidth
-    push_cast
-    ring
-  have interval_case {l u : ℚ} (hl : 0 < (l:ℝ)) (hu : (u:ℝ) ≤ 10)
-      (hlw : (l:ℝ) ≤ w.re) (hwu : w.re ≤ (u:ℝ)) (ht : cellEnvelope l u < M^2) :
-      (z.re^2+4)*‖(Complex.sin w-w*Complex.cos w)/
-        (((13/2*Real.cosh (13/2)-Real.sinh (13/2))/(13/2)^3:ℝ)*w^3)‖ < (M:ℝ) := by
-    have hm : |(center l u:ℝ)| ≤ 10 := by
-      rw [center_eq]
-      exact abs_le.mpr ⟨by linarith,by linarith⟩
-    exact interval_quotient z.re M w l u hM hl hlw hwu hm hc hrad (by exact_mod_cast ht)
-  induction d generalizing L U with
-  | zero => exact interval_case hL hU ha ha' (of_decide_eq_true hcheck)
-  | succ d ih =>
-    by_cases hpass : cellEnvelope L U < M^2
-    · exact interval_case hL hU ha ha' hpass
-    · have htests : check M d L (center L U) = true ∧ check M d (center L U) U = true := by
-        simpa only [check,if_neg hpass,Bool.and_eq_true] using hcheck
-      have hmid := center_eq L U
-      rcases le_total w.re (center L U:ℝ) with hle | hle
-      · exact ih hL (by linarith) ha hle htests.1
-      · exact ih (by linarith) hU hle ha' htests.2
-private theorem from_checked_cutoff (start M : ℚ) (d : ℕ)
-    (hstart : 0 < (start:ℝ)) (hM : (183/100:ℝ) ≤ (M:ℝ))
-    (htable : check M d start 10 = true)
-    {z w : ℂ} (hroot : A263979NarrowRoot.Bounds (start:ℝ) z w) :
-    let D : ℝ := (13/2*Real.cosh (13/2)-Real.sinh (13/2))/(13/2)^3
-    (z.re^2+4)*‖(Complex.sin w-w*Complex.cos w)/((D:ℂ)*w^3)‖ < (M:ℝ) := by
-  rcases le_or_gt 10 w.re with hlarge | hsmall
-  · exact (A263979NarrowTail.log_two_tail_quotient z.re _ w
-      A263979RadialCell.normalizer_lower hlarge hroot.im_upper hroot.radial).trans_le hM
-  · exact from_check M d (by linarith) hstart (by norm_num)
-      hroot.re_lower (by exact_mod_cast hsmall.le) hroot.im_upper hroot.radial htable
 private noncomputable def h : ℝ := Real.log 2 / 2
 private noncomputable def b : ℝ := 13 / 2
 private noncomputable def D : ℝ := (b*Real.cosh b-Real.sinh b)/b^3
 noncomputable def transform (z : ℂ) : ℂ :=
   ∫ u in -h..h, ((A263979RadialShape.profile b (u/h)/(4*h*D) : ℝ):ℂ) *
       Complex.exp (Complex.I*z*(u:ℂ))
-private theorem transform_eq (z w : ℂ) (hw : w^2 = ((h:ℂ)*z)^2-(b:ℂ)^2)
-    (hpos : 0 < w.re) :
-    transform z = (Complex.sin w-w*Complex.cos w)/((D:ℂ)*w^3) := by
-  have hw' : w ≠ 0 := by intro he; rw [he,Complex.zero_re] at hpos; exact lt_irrefl _ hpos
-  exact A263979RadialFourier.profile_transform b h (by norm_num [b])
-    (half_pos (Real.log_pos (by norm_num))).ne' z w hw' hw
-theorem narrow_lower (z : ℂ) (ht : 217417/10000 ≤ |z.re|) (hη : |z.im| ≤ 1/10) :
-    (z.re^2+4)*‖transform z‖ < 310/100 := by
-  obtain ⟨w,hw,hre⟩ := A263979NarrowRoot.exists_root z
-  have hroot := A263979NarrowRoot.cutoff_3 z w ht hη hre hw
-  rw [transform_eq z w hw (by linarith [hroot.re_lower])]
-  have hroot' : A263979NarrowRoot.Bounds (((3811/1000:ℚ):ℝ)) z w := by
-    rw [show (((3811/1000:ℚ):ℝ)) = (3811/1000:ℝ) by norm_num]
-    exact hroot
-  have hbound := from_checked_cutoff (3811/1000) (31/10) 9
-    (by norm_num) (by norm_num) lower_cutoff_check hroot'
-  norm_num [D,b] at hbound ⊢
-  exact hbound
 end A263979NarrowStrip
 end
 

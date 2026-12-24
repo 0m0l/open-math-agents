@@ -1,193 +1,149 @@
 import OMAStatements.S_mo_381547
 
-namespace OMA.S_mo_381547
+open OMA.S_mo_381547
 
-open scoped ENNReal
-
-noncomputable section
+namespace OMA.P_mo_381547
 
 variable {F B : Type*} [MetricSpace F] [NormedAddCommGroup B] [NormedSpace ℝ B]
 
-omit [NormedSpace ℝ B] in
-private theorem dist_square (x y : Total F B) :
+abbrev pt (f : F) (b : B) : Total F B := WithLp.toLp 2 (f,b)
+
+lemma dsq (x y : Total F B) :
     dist x y ^ 2 = dist x.fst y.fst ^ 2 + dist x.snd y.snd ^ 2 := by
-  have hp : (2 : ℝ≥0∞).toReal = (2 : ℝ) := by norm_num
-  rw [WithLp.prod_dist_eq_add (by rw [hp]; norm_num), hp, ← Real.sqrt_eq_rpow]
-  norm_cast
-  exact Real.sq_sqrt (by positivity)
+  rw [WithLp.prod_dist_eq_add (by norm_num : 0 < (2 : ENNReal).toReal)]
+  norm_num [← Real.sqrt_eq_rpow, Real.sq_sqrt, add_nonneg, sq_nonneg]
 
-private def boundedDifference (x y : Total F B) : Prop :=
-  ∃ K : ℝ, ∀ z : Total F B, dist x z ^ 2 - dist y z ^ 2 ≤ K
-
-private theorem boundedDifference_iff (M : ℝ) (hM : ∀ u v : F, dist u v ≤ M)
-    (x y : Total F B) : boundedDifference x y ↔ x.snd = y.snd := by
+lemma samebase (M : ℝ) (hM : ∀ f g : F, dist f g ≤ M) (x y : Total F B) :
+    x.snd = y.snd ↔ ∀ z : Total F B, dist x z ^ 2 - dist y z ^ 2 ≤ M ^ 2 := by
   constructor
-  · rintro ⟨K, hK⟩
-    by_contra hne
-    let b := y.snd - x.snd
-    have hb : 0 < ‖b‖ := norm_pos_iff.mpr (sub_ne_zero.mpr (fun he => hne he.symm))
-    let t : ℝ := (|K| + 1) / ‖b‖ ^ 2
-    have ht : 0 ≤ t := by dsimp [t]; positivity
-    have htprod : t * ‖b‖ ^ 2 = |K| + 1 := by
-      dsimp [t]
-      exact div_mul_cancel₀ _ (pow_ne_zero _ hb.ne')
-    let z : Total F B := WithLp.toLp 2 (y.fst, y.snd + t • b)
-    have hx : dist x.snd z.snd = (t + 1) * ‖b‖ := by
-      change dist x.snd (y.snd + t • b) = _
-      rw [dist_eq_norm, show x.snd - (y.snd + t • b) = (-(t + 1)) • b by dsimp [b]; module,
-        norm_smul, Real.norm_eq_abs, abs_neg, abs_of_nonneg (by linarith)]
-    have hy : dist y.snd z.snd = t * ‖b‖ := by
-      change dist y.snd (y.snd + t • b) = _
-      rw [dist_eq_norm, show y.snd - (y.snd + t • b) = (-t) • b by module,
-        norm_smul, Real.norm_eq_abs, abs_neg, abs_of_nonneg ht]
-    have hk := hK z
-    rw [dist_square, dist_square, hx, hy] at hk
-    change dist x.fst y.fst ^ 2 + ((t + 1) * ‖b‖) ^ 2 -
-      (dist y.fst y.fst ^ 2 + (t * ‖b‖) ^ 2) ≤ K at hk
-    rw [dist_self, zero_pow (by decide : (2 : ℕ) ≠ 0)] at hk
-    nlinarith [le_abs_self K, sq_nonneg (dist x.fst y.fst), sq_nonneg ‖b‖]
+  · intro h z
+    rw [dsq, dsq, h]
+    have h1 := hM x.fst z.fst
+    have h2 := dist_nonneg (x := x.fst) (y := z.fst)
+    have h3 := sq_nonneg (dist y.fst z.fst)
+    nlinarith
   · intro h
-    refine ⟨M ^ 2, fun z => ?_⟩
-    rw [dist_square, dist_square, h]
-    have hz := hM x.fst z.fst
-    have hsq := pow_le_pow_left₀ dist_nonneg hz 2
-    linarith [sq_nonneg (dist y.fst z.fst)]
+    by_contra hn
+    let d := ‖x.snd - y.snd‖
+    have hd : 0 < d := norm_pos_iff.mpr (sub_ne_zero.mpr hn)
+    let t := (M ^ 2 + 1) / d ^ 2
+    have ht : 0 ≤ t := by positivity
+    have ht2 : t * d ^ 2 = M ^ 2 + 1 := by
+      dsimp [t]
+      field_simp
+    let z := pt y.fst (y.snd - t • (x.snd - y.snd))
+    have hx : dist x.snd z.snd = (1 + t) * d := by
+      change dist x.snd (y.snd - t • (x.snd - y.snd)) = _
+      rw [dist_eq_norm, show x.snd - (y.snd - t • (x.snd - y.snd)) =
+        (1 + t) • (x.snd - y.snd) by rw [add_smul, one_smul]; abel,
+        norm_smul, Real.norm_eq_abs, abs_of_nonneg (by positivity)]
+    have hy : dist y.snd z.snd = t * d := by
+      change dist y.snd (y.snd - t • (x.snd - y.snd)) = _
+      rw [dist_eq_norm, sub_sub_cancel, norm_smul, Real.norm_eq_abs, abs_of_nonneg ht]
+    have H := h z
+    rw [dsq, dsq, hx, hy] at H
+    change dist x.fst y.fst ^ 2 + _ - (dist y.fst y.fst ^ 2 + _) ≤ _ at H
+    rw [dist_self] at H
+    nlinarith [sq_nonneg d, sq_nonneg (dist x.fst y.fst)]
 
-private theorem snd_eq_of_snd_eq (M : ℝ) (hM : ∀ u v : F, dist u v ≤ M)
-    (e : Total F B ≃ᵢ Total F B) {x y : Total F B} (h : x.snd = y.snd) :
+lemma preserve (M : ℝ) (hM : ∀ f g : F, dist f g ≤ M)
+    (e : Total F B ≃ᵢ Total F B) (x y : Total F B) (h : x.snd = y.snd) :
     (e x).snd = (e y).snd := by
-  obtain ⟨K, hK⟩ := (boundedDifference_iff M hM x y).mpr h
-  apply (boundedDifference_iff M hM _ _).mp
-  refine ⟨K, fun z => ?_⟩
+  apply (samebase M hM _ _).mpr
+  intro z
   obtain ⟨w, rfl⟩ := e.surjective z
-  simpa only [e.dist_eq] using hK w
+  simpa only [e.dist_eq] using (samebase M hM x y).mp h w
 
-private def baseFun (e : Total F B ≃ᵢ Total F B) (f₀ : F) (b : B) : B :=
-  (e (WithLp.toLp 2 (f₀, b))).snd
+noncomputable def bm (f₀ : F) (e : Total F B ≃ᵢ Total F B) (b : B) : B := (e (pt f₀ b)).snd
 
-private theorem snd_eq_baseFun (M : ℝ) (hM : ∀ u v : F, dist u v ≤ M)
-    (e : Total F B ≃ᵢ Total F B) (f₀ : F) (x : Total F B) :
-    (e x).snd = baseFun e f₀ x.snd :=
-  snd_eq_of_snd_eq M hM e (show x.snd = (WithLp.toLp 2 (f₀, x.snd)).snd from rfl)
+lemma bm_eq (M : ℝ) (hM : ∀ f g : F, dist f g ≤ M) (f₀ : F) (e : Total F B ≃ᵢ Total F B) (x : Total F B) :
+    bm f₀ e x.snd = (e x).snd := preserve M hM e _ _ rfl
 
-private theorem baseFun_inverse (M : ℝ) (hM : ∀ u v : F, dist u v ≤ M)
-    (e : Total F B ≃ᵢ Total F B) (f₀ : F) (b : B) :
-    baseFun e.symm f₀ (baseFun e f₀ b) = b := by
-  let x : Total F B := WithLp.toLp 2 (f₀, b)
-  have h := snd_eq_baseFun M hM e.symm f₀ (e x)
-  rw [e.symm_apply_apply] at h
-  exact h.symm
+lemma bm_le (f₀ : F) (e : Total F B ≃ᵢ Total F B) (b c : B) :
+    dist (bm f₀ e b) (bm f₀ e c) ≤ dist b c := by
+  have h := congrArg (fun r : ℝ => r ^ 2) (e.dist_eq (pt f₀ b) (pt f₀ c))
+  simp only [dsq, bm, show (pt f₀ b).fst = f₀ from rfl,
+    show (pt f₀ c).fst = f₀ from rfl, dist_self, zero_pow (by decide : 2 ≠ 0), zero_add] at h
+  apply (sq_le_sq₀ dist_nonneg dist_nonneg).mp
+  change dist (e (pt f₀ b)).snd (e (pt f₀ c)).snd ^ 2 ≤ dist b c ^ 2
+  change _ = dist b c ^ 2 at h
+  linarith [sq_nonneg (dist (e (pt f₀ b)).fst (e (pt f₀ c)).fst)]
 
-omit [NormedSpace ℝ B] in
-private theorem baseFun_nonexpanding (e : Total F B ≃ᵢ Total F B) (f₀ : F) (b c : B) :
-    dist (baseFun e f₀ b) (baseFun e f₀ c) ≤ dist b c := by
-  let x : Total F B := WithLp.toLp 2 (f₀, b)
-  let y : Total F B := WithLp.toLp 2 (f₀, c)
-  have h := e.dist_eq x y
-  have hsq := congrArg (fun r : ℝ => r ^ 2) h
-  simp only [dist_square] at hsq
-  change dist (e x).fst (e y).fst ^ 2 + dist (baseFun e f₀ b) (baseFun e f₀ c) ^ 2 =
-      dist f₀ f₀ ^ 2 + dist b c ^ 2 at hsq
-  rw [dist_self, zero_pow (by decide : (2 : ℕ) ≠ 0), zero_add] at hsq
-  nlinarith [dist_nonneg (x := baseFun e f₀ b) (y := baseFun e f₀ c),
-    dist_nonneg (x := b) (y := c), sq_nonneg (dist (e x).fst (e y).fst)]
+lemma bm_inv (M : ℝ) (hM : ∀ f g : F, dist f g ≤ M) (f₀ : F) (e : Total F B ≃ᵢ Total F B) (b : B) :
+    bm f₀ e.symm (bm f₀ e b) = b := by
+  change bm f₀ e.symm (e (pt f₀ b)).snd = b
+  rw [bm_eq M hM f₀, e.symm_apply_apply]
+  rfl
 
-private theorem baseFun_isometry (M : ℝ) (hM : ∀ u v : F, dist u v ≤ M)
-    (e : Total F B ≃ᵢ Total F B) (f₀ : F) : Isometry (baseFun e f₀) := by
-  apply Isometry.of_dist_eq
-  intro b c
-  apply le_antisymm (baseFun_nonexpanding e f₀ b c)
-  have h := baseFun_nonexpanding e.symm f₀ (baseFun e f₀ b) (baseFun e f₀ c)
-  simpa only [baseFun_inverse M hM e f₀] using h
+lemma bm_dist (M : ℝ) (hM : ∀ f g : F, dist f g ≤ M) (f₀ : F) (e : Total F B ≃ᵢ Total F B) (b c : B) :
+    dist (bm f₀ e b) (bm f₀ e c) = dist b c := by
+  apply le_antisymm (bm_le f₀ e b c)
+  simpa only [bm_inv M hM] using bm_le f₀ e.symm (bm f₀ e b) (bm f₀ e c)
 
-private theorem fst_dist (M : ℝ) (hM : ∀ u v : F, dist u v ≤ M)
-    (e : Total F B ≃ᵢ Total F B) (f₀ : F) (x y : Total F B) :
-    dist (e x).fst (e y).fst = dist x.fst y.fst := by
-  have h := congrArg (fun r : ℝ => r ^ 2) (e.dist_eq x y)
-  simp only [dist_square, snd_eq_baseFun M hM e f₀,
-    (baseFun_isometry M hM e f₀).dist_eq] at h
-  nlinarith [dist_nonneg (x := (e x).fst) (y := (e y).fst),
-    dist_nonneg (x := x.fst) (y := y.fst)]
+noncomputable def fm (e : Total F B ≃ᵢ Total F B) (f : F) : F := (e (pt f 0)).fst
 
-private theorem decomposition (M : ℝ) (hM : ∀ u v : F, dist u v ≤ M) (f₀ : F)
-    (e : Total F B ≃ᵢ Total F B) :
-    ∃! p : (F ≃ᵢ F) × (B ≃ᵢ B),
-      ∀ x : Total F B, e x = WithLp.toLp 2 (p.1 x.fst, p.2 x.snd) := by
-  let a : F → F := fun f => (e (WithLp.toLp 2 (f, 0))).fst
-  have ha : Isometry a := Isometry.of_dist_eq fun f g =>
-    fst_dist M hM e f₀ (WithLp.toLp 2 (f, 0)) (WithLp.toLp 2 (g, 0))
-  have ha_apply (x : Total F B) : (e x).fst = a x.fst := by
-    apply eq_of_dist_eq_zero
-    exact (fst_dist M hM e f₀ x (WithLp.toLp 2 (x.fst, 0))).trans (dist_self _)
-  have ha_surjective : Function.Surjective a := by
-    intro f
-    obtain ⟨x, hx⟩ := e.surjective (WithLp.toLp 2 (f, 0))
-    refine ⟨x.fst, (ha_apply x).symm.trans ?_⟩
-    exact congrArg WithLp.fst hx
-  let A : F ≃ᵢ F := ⟨Equiv.ofBijective a ⟨ha.injective, ha_surjective⟩, ha⟩
-  let G : B ≃ᵢ B :=
-    ⟨⟨baseFun e f₀, baseFun e.symm f₀, baseFun_inverse M hM e f₀,
-      baseFun_inverse M hM e.symm f₀⟩, baseFun_isometry M hM e f₀⟩
-  refine ⟨(A, G), fun x => ?_, ?_⟩
-  · apply (WithLp.equiv 2 (F × B)).injective
-    exact Prod.ext (ha_apply x) (snd_eq_baseFun M hM e f₀ x)
-  · rintro ⟨A', G'⟩ h
-    apply Prod.ext
-    · apply DFunLike.ext
-      intro f
-      exact (congrArg WithLp.fst (h (WithLp.toLp 2 (f, 0)))).symm
-    · apply DFunLike.ext
-      intro b
-      exact (congrArg WithLp.snd (h (WithLp.toLp 2 (f₀, b)))).symm
+lemma fm_eq (M : ℝ) (hM : ∀ f g : F, dist f g ≤ M) (f₀ : F) (e : Total F B ≃ᵢ Total F B) (x : Total F B) :
+    fm e x.fst = (e x).fst := by
+  have h := congrArg (fun r : ℝ => r ^ 2) (e.dist_eq (pt x.fst (0 : B)) x)
+  simp only [dsq, ← bm_eq M hM f₀ e, bm_dist M hM f₀ e] at h
+  change dist (fm e x.fst) (e x).fst ^ 2 + dist (0 : B) x.snd ^ 2 =
+    dist x.fst x.fst ^ 2 + dist (0 : B) x.snd ^ 2 at h
+  rw [dist_self] at h
+  apply eq_of_dist_eq_zero
+  nlinarith [dist_nonneg (x := fm e x.fst) (y := (e x).fst)]
 
-omit [NormedSpace ℝ B] in
-private def pairEquiv (p : (F ≃ᵢ F) × (B ≃ᵢ B)) : Total F B ≃ᵢ Total F B where
-  toEquiv := ((WithLp.equiv 2 (F × B)).trans (p.1.toEquiv.prodCongr p.2.toEquiv)).trans
-    (WithLp.equiv 2 (F × B)).symm
-  isometry_toFun := by
-    apply Isometry.of_dist_eq
-    intro x y
-    let x' : Total F B := WithLp.toLp 2 (p.1 x.fst, p.2 x.snd)
-    let y' : Total F B := WithLp.toLp 2 (p.1 y.fst, p.2 y.snd)
-    change dist x' y' = dist x y
-    have hsq : dist x' y' ^ 2 = dist x y ^ 2 := by
-      rw [dist_square, dist_square]
-      change dist (p.1 x.fst) (p.1 y.fst) ^ 2 + dist (p.2 x.snd) (p.2 y.snd) ^ 2 =
-        dist x.fst y.fst ^ 2 + dist x.snd y.snd ^ 2
-      rw [p.1.dist_eq, p.2.dist_eq]
-    nlinarith [dist_nonneg (x := x') (y := y'), dist_nonneg (x := x) (y := y)]
+lemma fm_dist (M : ℝ) (hM : ∀ f g : F, dist f g ≤ M) (f₀ : F) (e : Total F B ≃ᵢ Total F B) (f g : F) :
+    dist (fm e f) (fm e g) = dist f g := by
+  have h := congrArg (fun r : ℝ => r ^ 2) (e.dist_eq (pt f (0 : B)) (pt g 0))
+  simp only [dsq, ← bm_eq M hM f₀ e, bm_dist M hM f₀ e] at h
+  change dist (fm e f) (fm e g) ^ 2 + dist (0 : B) 0 ^ 2 =
+    dist f g ^ 2 + dist (0 : B) 0 ^ 2 at h
+  exact le_antisymm ((sq_le_sq₀ dist_nonneg dist_nonneg).mp (by linarith))
+    ((sq_le_sq₀ dist_nonneg dist_nonneg).mp (by linarith))
 
-omit [NormedSpace ℝ B] in
-private def pairHom : ((F ≃ᵢ F) × (B ≃ᵢ B)) →* (Total F B ≃ᵢ Total F B) where
-  toFun := pairEquiv
-  map_one' := by
-    apply DFunLike.ext
-    intro x
-    rfl
-  map_mul' p q := by
-    apply DFunLike.ext
-    intro x
-    rfl
+lemma fm_inv (M : ℝ) (hM : ∀ f g : F, dist f g ≤ M) (f₀ : F) (e : Total F B ≃ᵢ Total F B) (f : F) :
+    fm e.symm (fm e f) = f := by
+  change fm e.symm (e (pt f 0)).fst = f
+  rw [fm_eq M hM f₀, e.symm_apply_apply]
+  rfl
 
+noncomputable def fe (M : ℝ) (hM : ∀ f g : F, dist f g ≤ M) (f₀ : F) (e : Total F B ≃ᵢ Total F B) : F ≃ᵢ F :=
+  ⟨⟨fm e, fm e.symm, fm_inv M hM f₀ e, fm_inv M hM f₀ e.symm⟩,
+    Isometry.of_dist_eq (fm_dist M hM f₀ e)⟩
 
-end
+noncomputable def be (M : ℝ) (hM : ∀ f g : F, dist f g ≤ M) (f₀ : F) (e : Total F B ≃ᵢ Total F B) : B ≃ᵢ B :=
+  ⟨⟨bm f₀ e, bm f₀ e.symm, bm_inv M hM f₀ e, bm_inv M hM f₀ e.symm⟩,
+    Isometry.of_dist_eq (bm_dist M hM f₀ e)⟩
 
-end OMA.S_mo_381547
+end OMA.P_mo_381547
 
-open OMA.S_mo_381547
+open OMA.P_mo_381547
 
 theorem OMA.solution : type_of% @OMA.S_mo_381547.main := by
-  intro F B _ _ _
-  rintro ⟨M, hM⟩ ⟨f₀⟩
-  have hinj : Function.Injective (pairHom (F := F) (B := B)) := by
-    intro p q h
-    obtain ⟨r, _, hr⟩ := decomposition M hM f₀ (pairHom p)
-    have hp : p = r := hr p fun x => rfl
-    have hq : q = r := hr q fun x => by rw [h]; rfl
-    exact hp.trans hq.symm
-  have hsurj : Function.Surjective (pairHom (F := F) (B := B)) := by
-    intro e
-    obtain ⟨p, hp, _⟩ := decomposition M hM f₀ e
-    exact ⟨p, DFunLike.ext _ _ (fun x => (hp x).symm)⟩
-  exact ⟨MulEquiv.ofBijective pairHom ⟨hinj, hsurj⟩, fun _ _ => rfl⟩
-
+  intro F B _ _ _ ⟨M,hM⟩ ⟨f₀⟩
+  classical
+  let pmap : ((F ≃ᵢ F) × (B ≃ᵢ B)) → (Total F B ≃ᵢ Total F B) :=
+    fun p => p.1.withLpProdCongr 2 p.2
+  have hb : Function.Bijective pmap := by
+    constructor
+    · intro p q h
+      apply Prod.ext
+      · apply IsometryEquiv.ext
+        intro f
+        exact congrArg WithLp.fst (congrArg (fun e : Total F B ≃ᵢ Total F B => e (pt f 0)) h)
+      · apply IsometryEquiv.ext
+        intro b
+        exact congrArg WithLp.snd (congrArg (fun e : Total F B ≃ᵢ Total F B => e (pt f₀ b)) h)
+    · intro e
+      refine ⟨(fe M hM f₀ e, be M hM f₀ e), ?_⟩
+      apply IsometryEquiv.ext
+      intro x
+      apply (WithLp.ext_iff 2).mpr
+      exact Prod.ext (fm_eq M hM f₀ e x) (bm_eq M hM f₀ e x)
+  refine ⟨{ Equiv.ofBijective pmap hb with map_mul' := ?_ }, ?_⟩
+  · intro p q
+    apply IsometryEquiv.ext
+    intro x
+    rfl
+  · intro p x
+    rfl

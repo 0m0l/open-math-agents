@@ -1,18 +1,19 @@
 import OMAReductions.R_oeis_a293657_R1
 
-/-!
-`1013` has base-4 digits `[1,1,3,3,3]` (least significant first). All of its digit rotations are prime,
-and its digits are not all equal.
--/
+-- Step oeis-a293657.R1.H1: hypothesis H1 of reduction oeis-a293657.R1
+-- 1013 has base-4 digits 33311; all five rotations are prime, and the digits differ.
 
+open OMA.S_oeis_a293657 in
 theorem OMA.solution : OMA.R_oeis_a293657_R1.H1 := by
-  unfold OMA.R_oeis_a293657_R1.H1 OMA.S_oeis_a293657.IsCircularPrime OMA.S_oeis_a293657.HasEqualDigits
-  simp only [Set.mem_ofPred_eq]
-  have hd : Nat.digits 4 1013 = [1,1,3,3,3] := by norm_num
-  rw [hd]
-  refine ⟨fun k => ?_, fun h => ?_⟩
-  · rw [← List.rotate_mod]
-    have hm : k % ([1,1,3,3,3] : List ℕ).length < 5 := Nat.mod_lt _ (by simp)
-    generalize k % ([1,1,3,3,3] : List ℕ).length = m at hm ⊢
-    interval_cases m <;> norm_num [List.rotate, Nat.ofDigits]
-  · exact absurd (h 1 (by simp) 3 (by simp)) (by decide)
+  show 1013 ∈ {n : ℕ | IsCircularPrime n ∧ ¬ HasEqualDigits n}
+  have hd : Nat.digits 4 1013 = [1, 1, 3, 3, 3] := by norm_num
+  refine ⟨?_, ?_⟩
+  · intro k
+    rw [hd, ← List.rotate_mod]
+    have hk : k % List.length [1, 1, 3, 3, 3] < 5 := Nat.mod_lt _ (by norm_num)
+    generalize k % List.length [1, 1, 3, 3, 3] = j at hk
+    revert j
+    decide +kernel
+  · unfold HasEqualDigits
+    rw [hd]
+    decide

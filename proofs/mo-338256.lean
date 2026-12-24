@@ -1,10 +1,8 @@
 import OMAStatements.S_mo_338256
-import Mathlib
 
 -- If n ∣ m then g^m = 1 since g^n = 1 in a group of order n. Conversely the cyclic group
 -- Multiplicative (ZMod n) has an element of order n, so g^m = 1 forces n ∣ m.
 
-open OMA.S_mo_338256 in
 theorem OMA.solution : type_of% @OMA.S_mo_338256.main := by
   intro m n hn
   constructor

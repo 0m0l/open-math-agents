@@ -6,7 +6,6 @@ import Mathlib
 -- diagonal cells (+-1, +-1). Hence a n = 2^(n+1) - 2 + (-1)^n, from which the g.f., the
 -- recurrence and the binomial sum (via sum of choose and the alternating sum) follow.
 
-namespace OMA.P_oeis_a284353
 open OMA.S_oeis_a284353
 open PowerSeries
 
@@ -108,13 +107,7 @@ lemma a_closed (n : ℕ) : a n = 2^(n+1) - 2 + (-1)^n := by
   · have e : Odd (2*k+1) := ⟨k, rfl⟩
     rw [a_odd, e.neg_one_pow]; ring
 
-theorem main_proof :
-    (PowerSeries.mk a * ((1 - X) * (1 + X) * (1 - 2 * X)) =
-      1 - X + 4 * X ^ 2) ∧
-    (∀ n : ℕ, n % 2 = 0 → a n = 2 ^ (n + 1) - 1) ∧
-    (∀ n : ℕ, n % 2 = 1 → a n = 2 ^ (n + 1) - 3) ∧
-    (∀ n : ℕ, 2 < n → a n = 2 * a (n - 1) + a (n - 2) - 2 * a (n - 3)) ∧
-    (∀ n : ℕ, 0 < n → a n = ∑ k ∈ Finset.range n, (n.choose k : ℤ) * (2 - (-1)^k)) := by
+theorem OMA.solution : type_of% @OMA.S_oeis_a284353.main := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · have hp : ((1 - X) * (1 + X) * (1 - 2 * X) : PowerSeries ℤ) =
         1 - C (2:ℤ) * X^1 - X^2 + C (2:ℤ) * X^3 := by
@@ -160,6 +153,3 @@ theorem main_proof :
     simp only [Nat.choose_self, Nat.cast_one] at h1' h2
     linear_combination (-2) * h1' + h2
 
-end OMA.P_oeis_a284353
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a284353.main := OMA.P_oeis_a284353.main_proof

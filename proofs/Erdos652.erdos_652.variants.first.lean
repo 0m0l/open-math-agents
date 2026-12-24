@@ -1,23 +1,22 @@
 import FormalConjectures.ErdosProblems.«652»
 
-/-! Use the complex roots of unity as equally spaced points on the unit circle. -/
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/ce90b952d4df11e16704da7d857be57f5b72ef32/proofs/Erdos652.erdos_652.variants.first.lean
+/-! The unit circle is preconnected and contains distinct antipodal points.
+Choose a finite subset of the circle and adjoin its center. -/
 
-open Finset Polynomial
+open Finset
 open scoped EuclideanGeometry
 
 theorem OMA.solution : type_of% @Erdos652.erdos_652.variants.first := by
-  let : DecidableEq ℝ² := Classical.decEq _
   intro n hn
-  let k := n - 1
-  have hk : 0 < k := by dsimp [k]; omega
-  let e := Complex.orthonormalBasisOneI.repr
-  let s := (nthRootsFinset k (1 : ℂ)).map e.toEquiv.toEmbedding
-  have hc : s.card = k := (card_map _).trans (Complex.isPrimitiveRoot_exp k hk.ne').card_nthRootsFinset
-  have hd (x) (hx : x ∈ s) : dist x 0 = 1 := by
-    obtain ⟨z, hz, rfl⟩ := mem_map.1 hx
-    simpa [dist_zero_right] using
-      (e.norm_map z).trans (Complex.norm_eq_one_of_pow_eq_one ((mem_nthRootsFinset hk 1).1 hz) hk.ne')
-  have hz : 0 ∉ s := fun h => by simpa using hd 0 h
-  refine ⟨insert 0 s, by rw [card_insert_of_notMem hz, hc]; omega, 0, mem_insert_self .., ?_⟩
-  rw [distinctDistancesFrom, erase_insert hz, image_congr hd, image_const (card_pos.1 (hc ▸ hk))]
+  let : DecidableEq ℝ² := Classical.decEq _
+  obtain ⟨x, hx⟩ := (NormedSpace.sphere_nonempty (x := (0 : ℝ²))).mpr zero_le_one
+  obtain ⟨s, hs, hc⟩ := ((isPreconnected_sphere (by simp [← Module.finrank_eq_rank])
+    (0 : ℝ²) 1).infinite_of_nontrivial
+      ⟨x, hx, -x, by simpa using hx,
+        fun h => ne_neg_of_mem_unit_sphere ℝ ⟨x, hx⟩ (Subtype.ext h)⟩).exists_subset_card_eq (n - 1)
+  have hz : 0 ∉ s := fun h => by simpa using hs h
+  refine ⟨insert 0 s, by simp [hz, hc]; omega, 0, by simp, ?_⟩
+  rw [distinctDistancesFrom, erase_insert hz, image_congr (fun _ hx => hs hx),
+    image_const (card_pos.1 (by omega))]
   simp

@@ -1,53 +1,56 @@
 import OMAStatements.S_mo_356351
-import Mathlib
 
-private def psi : (ZMod 3)ˣ →* ℤˣ where
-  toFun u := if u = 1 then 1 else -1
-  map_one' := by simp
-  map_mul' := by decide
+open OMA.S_mo_356351
+
+private def mo356351SignHom : Multiplicative (ZMod 2) →* ℤˣ where
+  toFun x := if x.toAdd = 0 then 1 else -1
+  map_one' := by decide
+  map_mul' x y := by
+    change (if x.toAdd + y.toAdd = 0 then (1 : ℤˣ) else -1) =
+      (if x.toAdd = 0 then 1 else -1) * (if y.toAdd = 0 then 1 else -1)
+    generalize x.toAdd = a
+    generalize y.toAdd = b
+    fin_cases a <;> fin_cases b <;> decide
 
 theorem OMA.solution : type_of% @OMA.S_mo_356351.main := by
   intro A _ _
+  classical
   constructor
   · rintro ⟨χ, hχ⟩
-    obtain ⟨a, ha⟩ := DFunLike.ne_iff.1 hχ
-    have ha' : χ a = -1 := (Int.units_eq_one_or (χ a)).resolve_left (by simpa using ha)
-    have hpow : χ a ^ orderOf a = 1 := by rw [← map_pow, pow_orderOf_eq_one, map_one]
-    rw [ha', neg_one_pow_eq_one_iff_even (by decide)] at hpow
-    exact (even_iff_two_dvd.1 hpow).trans (orderOf_dvd_card)
-  · intro h2
-    haveI : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
-    obtain ⟨g, hg⟩ := exists_prime_orderOf_dvd_card 2 h2
-    set sq : A →* A := powMonoidHom 2 with hsq
-    have hni : ¬ Function.Injective sq := by
-      intro hinj
-      have : sq g = sq 1 := by
-        simp [hsq, ← hg, pow_orderOf_eq_one]
-      have := hinj this
-      rw [this, orderOf_one] at hg
-      exact absurd hg (by decide)
-    have hns : ¬ Function.Surjective sq := fun hs =>
-      hni (Finite.injective_iff_surjective.2 hs)
-    obtain ⟨a, ha⟩ : ∃ a, a ∉ sq.range := by
-      by_contra hc; push_neg at hc
-      exact hns fun b => hc b
-    set Q := A ⧸ sq.range
-    have hQ : ∀ q : Q, q ^ 2 = 1 := by
-      intro q
-      induction q using QuotientGroup.induction_on with
-      | H b =>
-        rw [← QuotientGroup.mk_pow, QuotientGroup.eq_one_iff]
-        exact ⟨b, rfl⟩
-    have hexp : Monoid.exponent Q ∣ 3 - 1 := Monoid.exponent_dvd_of_forall_pow_eq_one hQ
-    haveI : Fact (Nat.Prime 3) := ⟨Nat.prime_three⟩
-    haveI : HasEnoughRootsOfUnity (ZMod 3) (Monoid.exponent Q) :=
-      HasEnoughRootsOfUnity.of_dvd (ZMod 3) hexp
-    have hq : (QuotientGroup.mk a : Q) ≠ 1 := by
-      rwa [Ne, QuotientGroup.eq_one_iff]
-    obtain ⟨φ, hφ⟩ := CommGroup.exists_apply_ne_one_of_hasEnoughRootsOfUnity Q (ZMod 3) hq
-    refine ⟨(psi.comp φ).comp (QuotientGroup.mk' sq.range), fun h => ?_⟩
-    have := DFunLike.congr_fun h a
-    simp only [MonoidHom.comp_apply, QuotientGroup.mk'_apply, MonoidHom.one_apply, psi,
-      MonoidHom.coe_mk, OneHom.coe_mk] at this
-    rw [QuotientGroup.mk'_apply, if_neg hφ] at this
-    exact absurd this (by decide)
+    have hx : ∃ x, χ x ≠ 1 := by
+      by_contra! h
+      apply hχ
+      apply MonoidHom.ext
+      intro x
+      exact h x
+    obtain ⟨x, hx⟩ := hx
+    have hn : χ x = -1 := (Int.units_eq_one_or (χ x)).resolve_left hx
+    have ho : orderOf (χ x) = 2 := by
+      apply orderOf_eq_prime _ hx
+      rw [hn]
+      simp
+    have hd := orderOf_map_dvd χ x
+    rw [ho] at hd
+    exact dvd_trans hd (orderOf_dvd_card (x := x))
+  · intro h
+    obtain ⟨ι, inst, n, hn, ⟨e⟩⟩ :=
+      CommGroup.equiv_prod_multiplicative_zmod_of_finite A
+    letI : ∀ i, NeZero (n i) := fun i => ⟨by have := hn i; omega⟩
+    have hc : Fintype.card A = ∏ i, n i := by
+      rw [Fintype.card_congr e.toEquiv]
+      simp
+    rw [hc] at h
+    obtain ⟨i, _, hi⟩ := ((Nat.prime_iff.mp Nat.prime_two).dvd_finsetProd_iff n).mp h
+    let f := (ZMod.castHom hi (ZMod 2)).toAddMonoidHom.toMultiplicative
+    let χ := mo356351SignHom.comp (f.comp ((Pi.evalMonoidHom _ i).comp e.toMonoidHom))
+    refine ⟨χ, ?_⟩
+    intro he
+    have hs : Function.Surjective f := ZMod.castHom_surjective hi
+    obtain ⟨z, hz⟩ := hs (Multiplicative.ofAdd (1 : ZMod 2))
+    let a := e.symm (Function.update 1 i z)
+    have ha : χ a = mo356351SignHom (Multiplicative.ofAdd (1 : ZMod 2)) := by
+      change mo356351SignHom (f ((e a) i)) = _
+      simp [a, hz]
+    rw [he] at ha
+    change (1 : ℤˣ) = mo356351SignHom (Multiplicative.ofAdd (1 : ZMod 2)) at ha
+    exact (by decide : (1 : ℤˣ) ≠ mo356351SignHom (Multiplicative.ofAdd (1 : ZMod 2))) ha

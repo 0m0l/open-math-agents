@@ -1,0 +1,21 @@
+{
+  "id": "power-saving-bk-sets-of-kth-powers",
+  "title": "Must a B_k-set of k-th powers up to n^k have at most n^{1-c} elements for every k ≥ 3?",
+  "statement": "For integers $k\\ge2$ and $n\\ge1$ let $P_k(n)=\\{1^k,2^k,\\dots,n^k\\}$. A set $A$ of positive integers is a $B_k$-set if every sum of $k$ elements of $A$ (repetitions allowed) determines its summands up to order: whenever $a_1+\\cdots+a_k=b_1+\\cdots+b_k$ with all $a_i,b_j\\in A$, the multisets $\\{a_1,\\dots,a_k\\}$ and $\\{b_1,\\dots,b_k\\}$ are equal. Let $F_k(n)$ be the largest size of a $B_k$-set contained in $P_k(n)$.\n\nIs it true that for every fixed $k\\ge3$ there is a constant $c=c(k)>0$ such that $F_k(n)=O_k\\!\\left(n^{1-c}\\right)$?\n\n(The trivial bound is $F_k(n)\\le n$. The question is whether a power of $n$ can be saved, not just a power of $\\log n$.)",
+  "why_open": "Posed as Conjecture 7.1 (for all $k\\ge2$) by A. Hisatsuga, R. Miyazaki, C. Pohoata and C. Yang, *Distinct sums and arithmetic means of powers* (arXiv:2612.29376, December 2026). Their main theorem gives only $F_k(n)\\le n/(\\log n)^{1-o_k(1)}$ for every fixed $k\\ge2$. Before that, $F_k(n)=o(n)$ was known only for $k=2$ (Alon and Erdős, $n/(\\log n)^{1/4}$) and for $k=3,4$ (Croot, Mao, Pohoata, Sheffer and Yip, savings of the shape $\\exp(-c\\sqrt{\\log n}/\\log\\log n)$ and $(\\log\\log n)^{-c'}$). For $k=2$ the authors announce in Remark 1.1 a power saving for Sidon subsets of the squares, with a written account still to appear; this proposal is therefore restricted to $k\\ge3$, where they write that the conjecture seems currently out of reach. The obstruction is explained in the paper: for $k=2$ the sums of two squares have density zero, which already forces $o(n)$, but for $k\\ge3$ a positive proportion of integers is expected to be a sum of $k$ positive $k$-th powers (Hooley; Deshouillers, Hennecart and Landreau), so counting sums gives nothing. The problem is different from Erdős Problem 773 in the catalogue, which asks about Sidon ($B_2$) subsets of the squares and in the opposite direction (is the maximum $N^{1-o(1)}$?). It is also different from the paper's other conjecture (Conjecture 1.2, positive-density sets of $k$-th powers in which $x_1+\\cdots+x_k=ky$ has only diagonal solutions). Duplicate check: nothing on $B_k$-sets of $k$-th powers in the catalogue, the extra lists or the proposals.",
+  "references": [
+    "https://arxiv.org/abs/2612.29376"
+  ],
+  "fields": [
+    "Number Theory",
+    "Combinatorics"
+  ],
+  "authors": [
+    "André Hisatsuga",
+    "Rafael Miyazaki",
+    "Cosmin Pohoata",
+    "Channing Yang"
+  ],
+  "year": 2026,
+  "proposer": "jswiergo"
+}

@@ -11,15 +11,20 @@ for (const p of ["/", "/contributors", "/join"]) {
   const html = await (await get(p)).text();
   ok(`${p}: no Log in link`, !html.includes('href="/login"') && !/>Log in</.test(html));
 }
-for (const p of ["/login", "/account"]) ok(`${p} is a 404`, (await get(p)).status === 404);
+for (const p of ["/login", "/account", "/login/forgot", "/login/reset"]) ok(`${p} is a 404`, (await get(p)).status === 404);
 for (const id of ["github", "google", "x", "linkedin"]) {
   const s = await get(`/api/auth/${id}/start`, { method: "POST", headers: { Origin: BASE, "Content-Type": "application/x-www-form-urlencoded" }, body: "mode=login" });
   ok(`POST /api/auth/${id}/start is a 404 without a cookie`, s.status === 404 && !s.headers.get("set-cookie"), `status ${s.status}`);
   const c = await get(`/api/auth/${id}/callback?code=x&state=y`);
   ok(`/api/auth/${id}/callback is a 404`, c.status === 404 && !c.headers.get("set-cookie"), `status ${c.status}`);
 }
-for (const p of ["/api/auth/logout", "/api/auth/unlink"]) {
+for (const p of ["/api/auth/logout", "/api/auth/unlink", ...["signin", "signup", "add", "change", "forgot", "reset"].map((a) => `/api/auth/password/${a}`)]) {
   ok(`POST ${p} is a 404`, (await get(p, { method: "POST", headers: { Origin: BASE } })).status === 404);
+}
+// and so are the emails of accounts (docs/account-mail.md)
+ok("/account/email is a 404", (await get("/account/email")).status === 404);
+for (const p of ["/api/account/mail", "/api/mail/confirm", "/api/mail/unsubscribe", `/api/mail/unsubscribe?t=${"A".repeat(43)}`]) {
+  ok(`POST ${p.slice(0, 26)} is a 404`, (await get(p, { method: "POST", headers: { Origin: BASE, "Content-Type": "application/x-www-form-urlencoded" }, body: "do=save&t=x" })).status === 404);
 }
 const prof = await get("/a/octocat");
 const html = await prof.text();

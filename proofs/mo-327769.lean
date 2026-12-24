@@ -1,5 +1,8 @@
 import OMAStatements.S_mo_327769
 
+-- Credit: @simondev-yt-bot (#83824) and Brendan McKay's unsigned incidence argument.
+-- Source: https://mathoverflow.net/questions/327769
+
 open OMA.S_mo_327769
 open Matrix SimpleGraph Finset
 open scoped Matrix
@@ -20,23 +23,14 @@ private theorem incidenceRows {V : Type} [Fintype V] [DecidableEq V]
     simp only [Matrix.mul_apply, Matrix.transpose_apply, incidenceEntry]
     let term (e : Sym2 V) := G.incMatrix ℝ v e * G.incMatrix ℝ w e
     change ∑ e : G.edgeSet, term e.val = ∑ e : Sym2 V, term e
-    calc
-      _ = ∑ e ∈ (Finset.univ.filter fun e : Sym2 V => e ∈ G.edgeSet), term e := by
-        apply Finset.sum_bij (fun e _ => e.val)
-        · intro e _
-          exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, e.property⟩
-        · intro e _ f _ h
-          exact Subtype.ext h
-        · intro e he
-          exact ⟨⟨e, (Finset.mem_filter.mp he).2⟩, Finset.mem_univ _, rfl⟩
-        · intro e _
-          rfl
-      _ = _ := by
-        apply Finset.sum_subset (Finset.filter_subset _ _)
-        intro e _ he
-        have hn : e ∉ G.edgeSet := fun hm => he (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hm⟩)
-        unfold term
-        rw [G.incMatrix_of_notMem_incidenceSet fun hm => hn hm.1, zero_mul]
+    -- As in McKay's answer, CCᵀ is the signless Laplacian D + A.
+    -- Mathlib indexes all unordered pairs, with zero columns outside the edge set.
+    rw [Finset.sum_set_coe (f := term) G.edgeSet]
+    apply Finset.sum_subset (Finset.subset_univ _)
+    intro e _ he
+    rw [Set.mem_toFinset] at he
+    unfold term
+    rw [G.incMatrix_of_notMem_incidenceSet fun hm => he hm.1, zero_mul]
   rw [hproduct, G.incMatrix_mul_transpose]
   ext v w
   by_cases h : v = w
@@ -83,20 +77,15 @@ private theorem incidenceColumns {V : Type} [Fintype V] [DecidableEq V]
 private noncomputable def componentEquiv {V : Type} (G : SimpleGraph V) :
     (totalGraph G).ConnectedComponent ≃ G.ConnectedComponent := by
   classical
-  have existsVertex (e : G.edgeSet) : ∃ v : V, v ∈ e.val := by
-    let prove (s : Sym2 V) : ∃ v : V, v ∈ s := by
-      induction s using Sym2.ind with
-      | h a b => exact ⟨a, Sym2.mem_iff.mpr (Or.inl rfl)⟩
-    exact prove e.val
-  choose endpoint hendpoint using existsVertex
+  -- Both endpoints have the same component, so an edge can be labelled by either.
+  let endpoint (e : G.edgeSet) := e.val.out.1
   have sameComponent (e : G.edgeSet) (v : V) (hv : v ∈ e.val) :
       G.connectedComponentMk v = G.connectedComponentMk (endpoint e) := by
     by_cases he : v = endpoint e
     · rw [he]
-    · have hs := (Sym2.mem_and_mem_iff he).mp ⟨hv, hendpoint e⟩
-      have hedge := e.property
-      rw [hs] at hedge
-      exact SimpleGraph.ConnectedComponent.sound ((G.mem_edgeSet.mp hedge).reachable)
+    · apply SimpleGraph.ConnectedComponent.connectedComponentMk_eq_of_adj
+      rw [← G.mem_edgeSet, ← (Sym2.mem_and_mem_iff he).mp ⟨hv, Sym2.out_fst_mem e.val⟩]
+      exact e.property
   let label : V ⊕ G.edgeSet → G.ConnectedComponent :=
     Sum.elim G.connectedComponentMk (G.connectedComponentMk ∘ endpoint)
   have hadj (a b : V ⊕ G.edgeSet) (h : (totalGraph G).Adj a b) : label a = label b := by
@@ -117,22 +106,13 @@ private noncomputable def componentEquiv {V : Type} (G : SimpleGraph V) :
       induction w with
       | nil => rfl
       | cons h _ ih => exact (hadj _ _ h).trans ih)
-  let toTotal : G.ConnectedComponent → (totalGraph G).ConnectedComponent :=
-    Quot.lift (fun v => (totalGraph G).connectedComponentMk (Sum.inl v)) (by
-      rintro v w ⟨p⟩
-      induction p with
-      | nil => rfl
-      | cons h _ ih =>
-        exact (SimpleGraph.ConnectedComponent.sound (SimpleGraph.Adj.reachable
-          (show (totalGraph G).Adj (Sum.inl _) (Sum.inl _) from h))).trans ih)
-  refine ⟨fromTotal, toTotal, ?_, ?_⟩
+  let incl : G →g totalGraph G := ⟨Sum.inl, fun {_ _} h => h⟩
+  refine ⟨fromTotal, SimpleGraph.ConnectedComponent.map incl, ?_, ?_⟩
   · apply SimpleGraph.ConnectedComponent.ind
-    intro a
-    cases a with
-    | inl v => rfl
-    | inr e =>
-      exact SimpleGraph.ConnectedComponent.sound (SimpleGraph.Adj.reachable
-        (show (totalGraph G).Adj (Sum.inl (endpoint e)) (Sum.inr e) from hendpoint e))
+    rintro (v | e)
+    · rfl
+    · exact SimpleGraph.ConnectedComponent.connectedComponentMk_eq_of_adj
+        (show (totalGraph G).Adj (Sum.inl (endpoint e)) (Sum.inr e) from Sym2.out_fst_mem e.val)
   · apply SimpleGraph.ConnectedComponent.ind
     intro v
     rfl
@@ -160,6 +140,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_327769.main := by
     rw [hcard, Fintype.card_sum] at h₂
     have hmatrix : totalLaplacian G = (totalGraph G).lapMatrix ℝ := by
       unfold totalLaplacian
-      congr 1 <;> exact Subsingleton.elim _ _
+      congr 1
+      exact Subsingleton.elim _ _
     rw [hmatrix]
     omega

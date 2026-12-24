@@ -78,26 +78,12 @@ private theorem hcentral (g : M) (hg : sympl 2 K g) (hgx : g * x = x * g) :
     g * s = s * g := by
   have hgd : g * d = d * g := by
     rw [← xd, ← mul_assoc, hgx, mul_assoc, hgx, mul_assoc]
-  have e (a b : Fin 4) := congrArg (fun t : M => t a b) hgd
-  have z01 : g 0 1 = 0 := by simpa [d, Matrix.mul_apply, Fin.sum_univ_four] using e 0 1
-  have z02 : g 0 2 = 0 := by simpa [d, Matrix.mul_apply, Fin.sum_univ_four] using e 0 2
-  have z10 : g 1 0 = 0 := by simpa [d, Matrix.mul_apply, Fin.sum_univ_four, eq_comm] using e 1 0
-  have z13 : g 1 3 = 0 := by simpa [d, Matrix.mul_apply, Fin.sum_univ_four, eq_comm] using e 1 3
-  have z20 : g 2 0 = 0 := by simpa [d, Matrix.mul_apply, Fin.sum_univ_four, eq_comm] using e 2 0
-  have z23 : g 2 3 = 0 := by simpa [d, Matrix.mul_apply, Fin.sum_univ_four, eq_comm] using e 2 3
-  have z31 : g 3 1 = 0 := by simpa [d, Matrix.mul_apply, Fin.sum_univ_four] using e 3 1
-  have z32 : g 3 2 = 0 := by simpa [d, Matrix.mul_apply, Fin.sum_univ_four] using e 3 2
-  have f (a b : Fin 4) := congrArg (fun t : M => t a b) hgx
-  have z30 : g 3 0 = 0 := by simpa [x, Matrix.mul_apply, Fin.sum_univ_four, eq_comm] using f 0 0
-  have z21 : g 2 1 = 0 := by
-    have hh : g 1 1 + 0 = g 1 1 + g 2 1 := by
-      simpa [x, Matrix.mul_apply, Fin.sum_univ_four] using f 1 1
-    exact (add_left_cancel hh).symm
-  have a03 : g 0 0 = g 3 3 := by simpa [x, Matrix.mul_apply, Fin.sum_univ_four] using f 0 3
-  have a12 : g 1 1 = g 2 2 := by
-    have hh : g 1 1 + g 1 2 = g 1 2 + g 2 2 := by
-      simpa [x, Matrix.mul_apply, Fin.sum_univ_four] using f 1 2
-    exact add_right_cancel (hh.trans (add_comm _ _))
+  have hd := Matrix.ext_iff.mpr hgd
+  have f := Matrix.ext_iff.mpr hgx
+  simp [d, x, Matrix.mul_apply, Fin.sum_univ_four, Fin.forall_fin_succ, @eq_comm K 0] at hd f
+  obtain ⟨⟨z01, z02⟩, ⟨z10, z13⟩, ⟨z20, z23⟩, z31, z32⟩ := hd
+  obtain ⟨⟨z30, -, -, a03⟩, ⟨-, z21, h12, -⟩, -⟩ := f
+  have a12 : g 1 1 = g 2 2 := by linear_combination h12
   unfold sympl at hg
   rw [form_eq] at hg
   have q (a b : Fin 4) := congrArg (fun t : M => t a b) hg

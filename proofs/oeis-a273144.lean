@@ -1,8 +1,9 @@
 import OMAStatements.S_oeis_a273144
 
+open OMA.S_oeis_a273144 PowerSeries
+
 namespace A273144Aux
 
-open OMA.S_oeis_a273144 in
 lemma step_gen (code t : ℕ) (f g : ℤ → ℤ → Bool)
     (hf : ∀ i j, cell code t i j = f i j)
     (h : ∀ (i j : ℤ), g i j = code.testBit ((f i j).toNat + 2 * ((f (i + 1) j).toNat +
@@ -161,7 +162,6 @@ lemma tr_q (t : ℕ) (i j : ℤ) : q (t + 1) i j = Nat.testBit 597 ((q t i j).to
     congr 1
     ring
 
-open OMA.S_oeis_a273144 in
 lemma cN (t : ℕ) : ∀ i j, cell 597 t i j = q t i j := by
   induction t with
   | zero =>
@@ -240,10 +240,8 @@ lemma radial_count (g : ℕ → ℕ) (n : ℕ) :
 def B (t : ℕ) : ℕ :=
   ∑ k ∈ Finset.range (t + 1), (if k = 0 then 1 else 4 * k) * (if v t k then 0 else 1)
 
-open OMA.S_oeis_a273144 in
 lemma on0 : onCount 597 0 = 1 := by tauto
 
-open OMA.S_oeis_a273144 in
 lemma onB (t : ℕ) : onCount 597 t + B t = (2 * t + 1) * (2 * t + 1) := by
   rcases Nat.eq_zero_or_pos t with h0 | hpos
   · aesop
@@ -347,34 +345,24 @@ lemma C5 : Cn 5 = 104 := by rw [C_odd 1 (by norm_num), C1]
 lemma C6 : Cn 6 = 116 := by rw [C_even 2 (by norm_num), C2]
 lemma C7 : Cn 7 = 193 := by rw [C_odd 3 (by norm_num), C3]
 
-open OMA.S_oeis_a273144 in
 lemma a_eq (n : ℕ) : (a n : ℚ) = (Cn n : ℚ) := by tauto
 
-open OMA.S_oeis_a273144 in
 lemma e0 : (a 0 : ℚ) = 1 := by tauto
 
-open OMA.S_oeis_a273144 in
 lemma e1 : (a 1 : ℚ) = 8 := by tauto
 
-open OMA.S_oeis_a273144 in
 lemma e2 : (a 2 : ℚ) = 20 := by tauto
 
-open OMA.S_oeis_a273144 in
 lemma e3 : (a 3 : ℚ) = 41 := by tauto
 
-open OMA.S_oeis_a273144 in
 lemma e4 : (a 4 : ℚ) = 57 := by tauto
 
-open OMA.S_oeis_a273144 in
 lemma e5 : (a 5 : ℚ) = 104 := by constructor <;> grind
 
-open OMA.S_oeis_a273144 in
 lemma e6 : (a 6 : ℚ) = 116 := by simp [a_eq, C6]
 
-open OMA.S_oeis_a273144 in
 lemma e7 : (a 7 : ℚ) = 193 := by simp [a_eq, C7]
 
-open OMA.S_oeis_a273144 in
 lemma recQ (m : ℕ) : (a (m + 8) : ℚ) = 2 * a (m + 6) - 2 * a (m + 2) + a m := by
   rw [a_eq, a_eq, a_eq, a_eq]
   have h := C_rec m
@@ -382,16 +370,15 @@ lemma recQ (m : ℕ) : (a (m + 8) : ℚ) = 2 * a (m + 6) - 2 * a (m + 2) + a m :
     exact_mod_cast h
   grind
 
-open PowerSeries in
 lemma coeff_term (f : ℕ → ℚ) (c : ℚ) (k n : ℕ) :
     coeff n (mk f * (C c * X ^ k)) = if k ≤ n then c * f (n - k) else 0 := by
   rw [← mul_assoc, mul_comm (mk f) (C c), mul_assoc, coeff_C_mul, coeff_mul_X_pow']
   split_ifs <;> simp [coeff_mk]
 
 end A273144Aux
+open A273144Aux
 
 set_option maxHeartbeats 1600000 in
-open OMA.S_oeis_a273144 A273144Aux PowerSeries in
 theorem OMA.solution : type_of% @OMA.S_oeis_a273144.main := by
   refine ⟨?_, ?_⟩
   · intro n hn
@@ -399,14 +386,14 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a273144.main := by
     simp only [show m + 8 - 2 = m + 6 by omega, show m + 8 - 6 = m + 2 by omega, show m + 8 - 8 = m by omega]
     linarith [recQ m]
   · have hD : ((1 - X) ^ 3 * (1 + X) ^ 3 * (1 + X ^ 2) : PowerSeries ℚ) =
-        PowerSeries.C 1 * PowerSeries.X ^ 0 + PowerSeries.C (-2) * PowerSeries.X ^ 2 + PowerSeries.C 2 * PowerSeries.X ^ 6 + PowerSeries.C (-1) * PowerSeries.X ^ 8 := by
+        C 1 * X ^ 0 + C (-2) * X ^ 2 + C 2 * X ^ 6 + C (-1) * X ^ 8 := by
       simp only [map_one, map_ofNat, map_neg]; ring
     have hN : (1 + 8 * X + 18 * X ^ 2 + 25 * X ^ 3 + 17 * X ^ 4 + 22 * X ^ 5 + 4 * X ^ 6 + X ^ 7 : PowerSeries ℚ) =
-        PowerSeries.C 1 * PowerSeries.X ^ 0 + PowerSeries.C 8 * PowerSeries.X ^ 1 + PowerSeries.C 18 * PowerSeries.X ^ 2 + PowerSeries.C 25 * PowerSeries.X ^ 3 + PowerSeries.C 17 * PowerSeries.X ^ 4 + PowerSeries.C 22 * PowerSeries.X ^ 5 + PowerSeries.C 4 * PowerSeries.X ^ 6 + PowerSeries.C 1 * PowerSeries.X ^ 7 := by
+        C 1 * X ^ 0 + C 8 * X ^ 1 + C 18 * X ^ 2 + C 25 * X ^ 3 + C 17 * X ^ 4 + C 22 * X ^ 5 + C 4 * X ^ 6 + C 1 * X ^ 7 := by
       simp only [map_one, map_ofNat]; ring
     rw [hD, hN]
     ext n
-    simp only [mul_add, map_add, coeff_term, PowerSeries.coeff_C_mul_X_pow]
+    simp only [mul_add, map_add, coeff_term, coeff_C_mul_X_pow]
     rcases n with _ | _ | _ | _ | _ | _ | _ | _ | n
     · norm_num [e0]
     · norm_num [e1]

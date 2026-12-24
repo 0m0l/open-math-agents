@@ -6,49 +6,32 @@ open scoped ENNReal
   intro n Ω inst P prob X K A dec hA hX h0 rc mark x
   let F (m k : ℕ) : Set Ω := {w | ∃ i : ℕ, i ≤ k ∧ X ((i:ℝ)*step m) w ∈ A}
   have val (m k : ℕ) (y : E n) : P y (F m k) = bell (K (step m)) A k y := by
+    have pos (k) (y) (hy : y ∈ A) : P y (F m k) = 1 := by
+      rw [← measure_univ (μ := P y)]
+      exact measure_congr (by filter_upwards [h0 y] with w hw; exact propext (iff_true_intro ⟨0, Nat.zero_le _, by simpa [hw] using hy⟩))
     induction k generalizing y with
     | zero =>
-      by_cases hy : y ∈ A
-      · rw [bell, if_pos hy, ← measure_univ (μ := P y)]
-        apply measure_congr
-        filter_upwards [h0 y] with w hw
-        apply propext
-        change (∃ i : ℕ, i ≤ 0 ∧ X ((i:ℝ)*step m) w ∈ A) ↔ True
-        simp [hw,hy]
-      · rw [bell, if_neg hy, ← measure_empty (μ := P y)]
-        apply measure_congr
-        filter_upwards [h0 y] with w hw
-        apply propext
-        change (∃ i : ℕ, i ≤ 0 ∧ X ((i:ℝ)*step m) w ∈ A) ↔ False
-        simp [hw,hy]
+      rw [bell]; split_ifs with hy; exact pos 0 y hy
+      rw [← measure_empty (μ := P y)]
+      exact measure_congr (by filter_upwards [h0 y] with w hw; exact propext (iff_false_intro fun ⟨i, hi, ha⟩ => hy (by simpa [show i = 0 by omega, hw] using ha)))
     | succ k ih =>
-      rw [bell]
-      by_cases hy : y ∈ A
-      · rw [if_pos hy, ← measure_univ (μ := P y)]
-        apply measure_congr
-        filter_upwards [h0 y] with w hw
-        apply propext
-        change (∃ i : ℕ, i ≤ k+1 ∧ X ((i:ℝ)*step m) w ∈ A) ↔ True
-        exact iff_true_intro ⟨0, Nat.zero_le _, by simpa [hw] using hy⟩
-      · rw [if_neg hy]
-        let B : Set (ℕ → E n) := {z | ∃ i : ℕ, i ≤ k ∧ z i ∈ A}
-        have hb : MeasurableSet B := by
-          have he : B = ⋃ i : ℕ, ⋃ (_ : i ≤ k), {z | z i ∈ A} := by ext z; simp [B]
-          rw [he]
-          exact MeasurableSet.iUnion fun i => MeasurableSet.iUnion fun _ => (measurable_pi_apply i) hA.measurableSet
-        rw [← lintegral_congr (fun z => ih z)]
-        apply Eq.trans _ (mark (step m) (by unfold step; positivity) y B hb)
-        apply measure_congr
-        filter_upwards [h0 y] with w hw
-        apply propext
-        change (∃ i : ℕ, i ≤ k+1 ∧ X ((i:ℝ)*step m) w ∈ A) ↔ ∃ i : ℕ, i ≤ k ∧ X (((i:ℝ)+1)*step m) w ∈ A
-        constructor
-        · rintro ⟨i, hi, ha⟩
-          cases i with
-          | zero => simp [hw, hy] at ha
-          | succ i => exact ⟨i, by omega, by simpa using ha⟩
-        · rintro ⟨i, hi, ha⟩
-          exact ⟨i+1, by omega, by simpa using ha⟩
+      rw [bell]; split_ifs with hy; exact pos _ y hy
+      let B : Set (ℕ → E n) := {z | ∃ i : ℕ, i ≤ k ∧ z i ∈ A}
+      have hb : MeasurableSet B := by
+        simp only [B, Set.ofPred_exists]; exact .iUnion fun i => .inter (.const _) (measurable_pi_apply i hA.measurableSet)
+      rw [← lintegral_congr (fun z => ih z)]
+      apply Eq.trans _ (mark (step m) (by unfold step; positivity) y B hb)
+      apply measure_congr
+      filter_upwards [h0 y] with w hw
+      apply propext
+      change (∃ i : ℕ, i ≤ k+1 ∧ X ((i:ℝ)*step m) w ∈ A) ↔ ∃ i : ℕ, i ≤ k ∧ X (((i:ℝ)+1)*step m) w ∈ A
+      constructor
+      · rintro ⟨i, hi, ha⟩
+        cases i with
+        | zero => simp [hw, hy] at ha
+        | succ i => exact ⟨i, by omega, by simpa using ha⟩
+      · rintro ⟨i, hi, ha⟩
+        exact ⟨i+1, by omega, by simpa using ha⟩
   simp_rw [← val]
   let G (m : ℕ) := ⋃ k, F m k
   have mono : Monotone G := monotone_nat_of_le_succ fun m w hw => by

@@ -26,10 +26,10 @@ Credit: @LDJAI. The existing four-attachment and two-line bounds are credited in
 
 /-!
 Local geometry in the affine dual of a projective point configuration.
-Use an affine coordinate in which all the finitely many lines are graphs,
+Use an affine coordinate in which all the finitely many lines are q19,
 and the vertex being tested uniquely maximizes the horizontal coordinate.
 Translating the vertex to the origin makes its incident lines precisely
-the graphs with zero intercept.
+the q19 with zero intercept.
 -/
 namespace KellyMoser
 namespace Dual
@@ -47,14 +47,14 @@ theorem Line.ext {l k : Line} (ha : l.slope = k.slope) (hb : l.intercept = k.int
 def val (l : Line) (x : ℝ) := l.slope * x + l.intercept
 
 /-- Every intersection of distinct-slope lines occurs at or left of the origin. -/
-def Rightmost (S : Finset Line) : Prop :=
+def q17 (S : Finset Line) : Prop :=
   ∀ l ∈ S, ∀ k ∈ S, l.slope ≠ k.slope → ∀ x, val l x = val k x → x ≤ 0
 
-/-- A singleton slope class represents an ordinary intersection with the line at infinity. -/
-def SingletonSlope (S : Finset Line) (l : Line) : Prop :=
+/-- A singleton slope class represents an ordinary intersection with the line at q21. -/
+def q2 (S : Finset Line) (l : Line) : Prop :=
   ∀ k ∈ S, k.slope = l.slope → k = l
 
-theorem crossing_sign {S : Finset Line} (hr : Rightmost S)
+theorem q39 {S : Finset Line} (hr : q17 S)
     {l k : Line} (hl : l ∈ S) (hk : k ∈ S) (h0 : l.intercept = 0) :
     0 ≤ k.intercept * (k.slope - l.slope) := by
   by_cases he : l.slope = k.slope
@@ -72,16 +72,16 @@ theorem crossing_sign {S : Finset Line} (hr : Rightmost S)
     0 ≤ -(x * (l.slope - k.slope)^2) := neg_nonneg.mpr hs
     _ = k.intercept * (k.slope - l.slope) := by rw [← hx]; ring
 
-/-- All lines strictly between two incident slopes are singletons, if they
-pass through the exposed vertex. -/
-theorem middle_singleton {S : Finset Line} (hr : Rightmost S)
+/-- All lines strictly between two incident q3 are singletons, if they
+pass through the q16 vertex. -/
+theorem q29 {S : Finset Line} (hr : q17 S)
     {l m u : Line} (hl : l ∈ S) (hu : u ∈ S)
     (hl0 : l.intercept = 0) (hm0 : m.intercept = 0) (hu0 : u.intercept = 0)
     (hlm : l.slope < m.slope) (hmu : m.slope < u.slope) :
-    SingletonSlope S m := by
+    q2 S m := by
   intro k hk he
-  have hlo := crossing_sign hr hl hk hl0
-  have hhi := crossing_sign hr hu hk hu0
+  have hlo := q39 hr hl hk hl0
+  have hhi := q39 hr hu hk hu0
   rw [he] at hlo hhi
   have hi : k.intercept ≤ 0 := by
     by_contra! h
@@ -93,14 +93,14 @@ theorem middle_singleton {S : Finset Line} (hr : Rightmost S)
 
 /-- Signs of the barycentric coordinates of an off-vertex line relative to
 two incident lines. This is the affine content of triangular attachment. -/
-theorem sector {S : Finset Line} (hr : Rightmost S) {l u k : Line}
+theorem sector {S : Finset Line} (hr : q17 S) {l u k : Line}
     (hl : l ∈ S) (hu : u ∈ S) (hk : k ∈ S)
     (hl0 : l.intercept = 0) (hu0 : u.intercept = 0)
     (h : k.intercept ≠ 0) :
     (0 < k.intercept ∧ l.slope ≤ k.slope ∧ u.slope ≤ k.slope) ∨
     (k.intercept < 0 ∧ k.slope ≤ l.slope ∧ k.slope ≤ u.slope) := by
-  have ha := crossing_sign hr hl hk hl0
-  have hb := crossing_sign hr hu hk hu0
+  have ha := q39 hr hl hk hl0
+  have hb := q39 hr hu hk hu0
   rcases lt_or_gt_of_ne h with hn | hp
   · right
     exact ⟨hn, sub_nonpos.mp (nonpos_of_mul_nonneg_right ha hn),
@@ -109,19 +109,19 @@ theorem sector {S : Finset Line} (hr : Rightmost S) {l u k : Line}
     exact ⟨hp, sub_nonneg.mp (nonneg_of_mul_nonneg_right ha hp),
       sub_nonneg.mp (nonneg_of_mul_nonneg_right hb hp)⟩
 
-/-- With non-singleton slopes on either side of an interior incident slope,
-finite arrangement vertices occur strictly on both sides of the middle line. -/
-theorem straddling {S : Finset Line} (hr : Rightmost S)
+/-- With non-singleton q3 on either side of an interior incident slope,
+finite arrangement q4 occur strictly on both sides of the middle line. -/
+theorem straddling {S : Finset Line} (hr : q17 S)
     {l m u : Line} (hl : l ∈ S) (hu : u ∈ S)
     (hl0 : l.intercept = 0) (hm0 : m.intercept = 0) (hu0 : u.intercept = 0)
     (hlm : l.slope < m.slope) (hmu : m.slope < u.slope)
-    (hls : ¬ SingletonSlope S l) (hus : ¬ SingletonSlope S u) :
+    (hls : ¬ q2 S l) (hus : ¬ q2 S u) :
     (∃ a ∈ S, ∃ b ∈ S, a.slope ≠ b.slope ∧
       ∃ x, val a x = val b x ∧ val m x < val a x) ∧
     (∃ a ∈ S, ∃ b ∈ S, a.slope ≠ b.slope ∧
       ∃ x, val a x = val b x ∧ val a x < val m x) := by
   classical
-  unfold SingletonSlope at hls hus
+  unfold q2 at hls hus
   push Not at hls hus
   obtain ⟨l', hl', hel, hnl⟩ := hls
   obtain ⟨u', hu', heu, hnu⟩ := hus
@@ -151,12 +151,12 @@ end KellyMoser
 namespace KellyMoser.Dual
 open scoped Classical
 
-def OrdinaryAt (S : Finset Line) (x y : ℝ) : Prop :=
+def q5 (S : Finset Line) (x y : ℝ) : Prop :=
   (S.filter (fun l => val l x = y)).card = 2
 
-/-- Choose the outermost two slopes and a strictly interior slope
+/-- Choose the outermost two q3 and a strictly interior slope
 at a vertex incident with at least three distinct lines. -/
-theorem incident_three {S : Finset Line}
+theorem q33 {S : Finset Line}
     (h : 3 ≤ (S.filter (fun l => l.intercept = 0)).card) :
     ∃ l ∈ S, ∃ m ∈ S, ∃ u ∈ S, l.intercept = 0 ∧ m.intercept = 0 ∧ u.intercept = 0 ∧
       l.slope < m.slope ∧ m.slope < u.slope := by
@@ -180,22 +180,22 @@ theorem incident_three {S : Finset Line}
     (member _ hm).2,(member _ hu).2,lt_of_le_of_ne (hmin m hm) (ne_slope l hl hmne.1).symm,
     lt_of_le_of_ne (hmax m hm) (ne_slope u hu hmne.2)⟩
 
-theorem ordinary_of_no_singleton {S : Finset Line} (hr : Rightmost S)
+theorem q43 {S : Finset Line} (hr : q17 S)
     (atLeastTwo : 2 ≤ (S.filter (fun l => l.intercept = 0)).card)
-    (hno : ∀ m ∈ S, ¬ SingletonSlope S m) : OrdinaryAt S 0 0 := by
+    (hno : ∀ m ∈ S, ¬ q2 S m) : q5 S 0 0 := by
   classical
   have hle : (S.filter (fun l => l.intercept = 0)).card ≤ 2 := by
     by_contra! hgt
-    obtain ⟨l,hl,m,hm,u,hu,hl0,hm0,hu0,hlm,hmu⟩ := incident_three hgt
-    exact hno m hm (middle_singleton hr hl hu hl0 hm0 hu0 hlm hmu)
-  simpa [OrdinaryAt, val] using le_antisymm hle atLeastTwo
+    obtain ⟨l,hl,m,hm,u,hu,hl0,hm0,hu0,hlm,hmu⟩ := q33 hgt
+    exact hno m hm (q29 hr hl hu hl0 hm0 hu0 hlm hmu)
+  simpa [q5, val] using le_antisymm hle atLeastTwo
 
 /-- A nonordinary extreme vertex when there is only one singleton direction
-lies on its line, and actual vertices of the arrangement lie on both sides. -/
-theorem one_singleton_bad_vertex {S : Finset Line} (hr : Rightmost S)
+lies on its line, and actual q4 of the arrangement lie on both sides. -/
+theorem q44 {S : Finset Line} (hr : q17 S)
     (atLeastTwo : 2 ≤ (S.filter (fun l => l.intercept = 0)).card)
-    (bad : ¬ OrdinaryAt S 0 0) {s : Line}
-    (unique : ∀ m ∈ S, SingletonSlope S m → m = s) :
+    (bad : ¬ q5 S 0 0) {s : Line}
+    (unique : ∀ m ∈ S, q2 S m → m = s) :
     s.intercept = 0 ∧
     (∃ a ∈ S, ∃ b ∈ S, a.slope ≠ b.slope ∧
       ∃ x, val a x = val b x ∧ val s x < val a x) ∧
@@ -203,29 +203,29 @@ theorem one_singleton_bad_vertex {S : Finset Line} (hr : Rightmost S)
       ∃ x, val a x = val b x ∧ val a x < val s x) := by
   classical
   have hne : (S.filter (fun l => l.intercept = 0)).card ≠ 2 := by
-    simpa [OrdinaryAt, val] using bad
+    simpa [q5, val] using bad
   have hgt : 3 ≤ (S.filter (fun l => l.intercept = 0)).card := by omega
-  obtain ⟨l,hl,m,hm,u,hu,hl0,hm0,hu0,hlm,hmu⟩ := incident_three hgt
-  obtain rfl := unique m hm (middle_singleton hr hl hu hl0 hm0 hu0 hlm hmu)
-  have hls : ¬ SingletonSlope S l := fun H => hlm.ne (congrArg Line.slope (unique l hl H))
-  have hus : ¬ SingletonSlope S u := fun H => hmu.ne' (congrArg Line.slope (unique u hu H))
+  obtain ⟨l,hl,m,hm,u,hu,hl0,hm0,hu0,hlm,hmu⟩ := q33 hgt
+  obtain rfl := unique m hm (q29 hr hl hu hl0 hm0 hu0 hlm hmu)
+  have hls : ¬ q2 S l := fun H => hlm.ne (congrArg Line.slope (unique l hl H))
+  have hus : ¬ q2 S u := fun H => hmu.ne' (congrArg Line.slope (unique u hu H))
   exact ⟨hm0,straddling hr hl hu hl0 hm0 hu0 hlm hmu hls hus⟩
 
 end KellyMoser.Dual
 -- KellyMoserSector
 namespace KellyMoser.Dual
 
-def SameSign (a b c : ℝ) := (0 ≤ a ∧ 0 ≤ b ∧ 0 ≤ c) ∨ (a ≤ 0 ∧ b ≤ 0 ∧ c ≤ 0)
+def q24 (a b c : ℝ) := (0 ≤ a ∧ 0 ≤ b ∧ 0 ≤ c) ∨ (a ≤ 0 ∧ b ≤ 0 ∧ c ≤ 0)
 
 /-- Homogeneous-coordinate certificate for the triangular face incident
-to an ordinary rightmost vertex and the line at infinity. The signed
+to an ordinary rightmost vertex and the line at q21. The signed
 boundary vectors are −(l.slope,1,0), (u.slope,1,0), and (0,0,1). -/
-theorem signed_coordinates {S : Finset Line} {l u : Line} (hr : Rightmost S)
+theorem q48 {S : Finset Line} {l u : Line} (hr : q17 S)
     (hl : l ∈ S) (hu : u ∈ S) (hlu : l.slope < u.slope)
     (hl0 : l.intercept = 0) (hu0 : u.intercept = 0)
     (two : ∀ k ∈ S, k.intercept = 0 → k = l ∨ k = u) :
     ∀ k ∈ S, ∃ a b c : ℝ, k.slope = -a*l.slope+b*u.slope ∧
-      1 = -a+b ∧ k.intercept = c ∧ SameSign a b c := by
+      1 = -a+b ∧ k.intercept = c ∧ q24 a b c := by
   intro k hk
   by_cases hz : k.intercept = 0
   · rcases two k hk hz with rfl | rfl
@@ -257,7 +257,7 @@ A(x−x₀)+B(y−y₀) and new vertical coordinate y−y₀. -/
 noncomputable def change (A B x₀ y₀ : ℝ) (l : Line) : Line :=
   ⟨l.slope / (A + B*l.slope), A * (val l x₀ - y₀) / (A + B*l.slope)⟩
 
-theorem change_val {A B x₀ y₀ : ℝ} (l : Line) (hd : A + B*l.slope ≠ 0) (x : ℝ) :
+theorem q46 {A B x₀ y₀ : ℝ} (l : Line) (hd : A + B*l.slope ≠ 0) (x : ℝ) :
     val (change A B x₀ y₀ l) (A*(x-x₀) + B*(val l x-y₀)) = val l x-y₀ := by
   dsimp [change, val]
   apply (mul_left_cancel₀ hd)
@@ -265,7 +265,7 @@ theorem change_val {A B x₀ y₀ : ℝ} (l : Line) (hd : A + B*l.slope ≠ 0) (
   have h₂ := div_mul_cancel₀ (A * (l.slope*x₀+l.intercept-y₀)) hd
   linear_combination (A*(x-x₀)+B*(l.slope*x+l.intercept-y₀))*h₁ + h₂
 
-theorem change_slope_eq {A B x₀ y₀ : ℝ} {l k : Line} (ha : A ≠ 0)
+theorem q7 {A B x₀ y₀ : ℝ} {l k : Line} (ha : A ≠ 0)
     (hl : A+B*l.slope ≠ 0) (hk : A+B*k.slope ≠ 0) :
     (change A B x₀ y₀ l).slope = (change A B x₀ y₀ k).slope ↔ l.slope = k.slope := by
   change l.slope / _ = k.slope / _ ↔ _
@@ -278,16 +278,16 @@ theorem change_slope_eq {A B x₀ y₀ : ℝ} {l k : Line} (ha : A ≠ 0)
   · intro h
     rw [h]
 
-theorem change_intercept_zero {A B x₀ y₀ : ℝ} (l : Line) (ha : A ≠ 0)
+theorem q12 {A B x₀ y₀ : ℝ} (l : Line) (ha : A ≠ 0)
     (hl : A+B*l.slope ≠ 0) :
     (change A B x₀ y₀ l).intercept = 0 ↔ val l x₀ = y₀ := by
   simp [change, div_eq_zero_iff, hl, ha, sub_eq_zero]
 
-theorem change_injective_on {S : Finset Line} {A B x₀ y₀ : ℝ} (ha : A ≠ 0)
+theorem q41 {S : Finset Line} {A B x₀ y₀ : ℝ} (ha : A ≠ 0)
     (hden : ∀ l ∈ S, A+B*l.slope ≠ 0) :
     (S : Set Line).InjOn (change A B x₀ y₀) := by
   intro l hl k hk e
-  have hs := (change_slope_eq ha (hden l hl) (hden k hk)).mp (congrArg Line.slope e)
+  have hs := (q7 ha (hden l hl) (hden k hk)).mp (congrArg Line.slope e)
   apply Line.ext hs
   have hb := congrArg Line.intercept e
   change A * (val l x₀ - y₀) / _ = A * (val k x₀ - y₀) / _ at hb
@@ -299,17 +299,17 @@ theorem change_injective_on {S : Finset Line} {A B x₀ y₀ : ℝ} (ha : A ≠ 
   linarith only [hv]
 
 /-- A maximizing vertex becomes a rightmost vertex in its supporting chart. -/
-theorem supporting_chart {S : Finset Line} {A B x₀ y₀ : ℝ} (ha : A ≠ 0)
+theorem q54 {S : Finset Line} {A B x₀ y₀ : ℝ} (ha : A ≠ 0)
     (hden : ∀ l ∈ S, A+B*l.slope ≠ 0)
     (hsupport : ∀ l ∈ S, ∀ k ∈ S, l.slope ≠ k.slope → ∀ x,
       val l x = val k x → A*x+B*val l x ≤ A*x₀+B*y₀) :
-    Rightmost (S.image (change A B x₀ y₀)) := by
+    q17 (S.image (change A B x₀ y₀)) := by
   classical
   rintro _ hm₁ _ hm₂ hn X he
   obtain ⟨l, hl, rfl⟩ := Finset.mem_image.mp hm₁
   obtain ⟨k, hk, rfl⟩ := Finset.mem_image.mp hm₂
   have hne : l.slope ≠ k.slope := fun e =>
-    hn ((change_slope_eq ha (hden l hl) (hden k hk)).mpr e)
+    hn ((q7 ha (hden l hl) (hden k hk)).mpr e)
   let x := (k.intercept-l.intercept)/(l.slope-k.slope)
   have hmul : x*(l.slope-k.slope) = k.intercept-l.intercept :=
     div_mul_cancel₀ _ (sub_ne_zero.mpr hne)
@@ -317,9 +317,9 @@ theorem supporting_chart {S : Finset Line} {A B x₀ y₀ : ℝ} (ha : A ≠ 0)
   let X' := A*(x-x₀) + B*(val l x-y₀)
   have he' : val (change A B x₀ y₀ l) X' = val (change A B x₀ y₀ k) X' := by
     calc
-      _ = val l x - y₀ := change_val l (hden l hl) x
+      _ = val l x - y₀ := q46 l (hden l hl) x
       _ = val k x - y₀ := by rw [hx]
-      _ = _ := by simpa [X', hx] using (change_val (x₀ := x₀) (y₀ := y₀) k (hden k hk) x).symm
+      _ = _ := by simpa [X', hx] using (q46 (x₀ := x₀) (y₀ := y₀) k (hden k hk) x).symm
   have hXX : X = X' := by
     apply sub_eq_zero.mp
     apply (mul_eq_zero.mp (show ((change A B x₀ y₀ l).slope -
@@ -339,26 +339,26 @@ def score (A B : ℝ) (z : XY) := A*z.1+B*z.2
 
 /-- The first coefficient and the directional derivative along each of the
 input graph lines are nonzero. These conditions make the supporting chart invertible. -/
-def admissible (slopes : Finset ℝ) (A B : ℝ) : Prop :=
-  A ≠ 0 ∧ ∀ a ∈ slopes, A+B*a ≠ 0
+def q62 (q3 : Finset ℝ) (A B : ℝ) : Prop :=
+  A ≠ 0 ∧ ∀ a ∈ q3, A+B*a ≠ 0
 
 open scoped Classical in
-noncomputable def exposed (V : Finset XY) (slopes : Finset ℝ) : Finset XY :=
-  V.filter (fun v => ∃ A B, admissible slopes A B ∧ ∀ u ∈ V, score A B u ≤ score A B v)
+noncomputable def q16 (V : Finset XY) (q3 : Finset ℝ) : Finset XY :=
+  V.filter (fun v => ∃ A B, q62 q3 A B ∧ ∀ u ∈ V, score A B u ≤ score A B v)
 
 /-- Every open half-plane that contains a member of a finite vertex set
 also contains a maximizer with a permissible supporting direction. -/
-theorem exposed_half_plane {V : Finset XY} (slopes : Finset ℝ) {v : XY} (hv : v ∈ V)
+theorem q11 {V : Finset XY} (q3 : Finset ℝ) {v : XY} (hv : v ∈ V)
     (A B c : ℝ) (hgood : c < score A B v) :
-    ∃ w ∈ exposed V slopes, c < score A B w := by
+    ∃ w ∈ q16 V q3, c < score A B w := by
   classical
   obtain ⟨u, _, hu⟩ := V.exists_max_image (fun u => |u.1-v.1|) ⟨v,hv⟩
   let K := |u.1-v.1|+1
   have hK : 0 < K := by dsimp [K]; positivity
-  let forbidden := insert (-A) (slopes.image fun a => -(A+B*a))
+  let forbidden := insert (-A) (q3.image fun a => -(A+B*a))
   obtain ⟨t, ⟨ht, ht'⟩, hout⟩ :=
     (Set.Ioo_infinite (div_pos (sub_pos.mpr hgood) hK)).exists_notMem_finset forbidden
-  have hA : admissible slopes (A+t) B := by
+  have hA : q62 q3 (A+t) B := by
     constructor
     · intro h
       exact hout (Finset.mem_insert.mpr (Or.inl (by linarith only [h])))
@@ -373,28 +373,28 @@ theorem exposed_half_plane {V : Finset XY} (slopes : Finset ℝ) {v : XY} (hv : 
   unfold score at hvw hlim ⊢
   linarith only [hvw, htw, hlim]
 
-theorem exposed_both_sides {V : Finset XY} (slopes : Finset ℝ) (A B c : ℝ)
+theorem q42 {V : Finset XY} (q3 : Finset ℝ) (A B c : ℝ)
     {u v : XY} (hu : u ∈ V) (hv : v ∈ V) (hu' : score A B u < c) (hv' : c < score A B v) :
-    (∃ p ∈ exposed V slopes, score A B p < c) ∧ (∃ q ∈ exposed V slopes, c < score A B q) := by
+    (∃ p ∈ q16 V q3, score A B p < c) ∧ (∃ q ∈ q16 V q3, c < score A B q) := by
   have hneg (z : XY) : score (-A) (-B) z = - score A B z := by unfold score; ring
-  obtain ⟨p, hp, h⟩ := exposed_half_plane slopes hu (-A) (-B) (-c) (by rw [hneg]; linarith)
-  exact ⟨⟨p, hp, by rw [hneg] at h; linarith⟩, exposed_half_plane slopes hv A B c hv'⟩
+  obtain ⟨p, hp, h⟩ := q11 q3 hu (-A) (-B) (-c) (by rw [hneg]; linarith)
+  exact ⟨⟨p, hp, by rw [hneg] at h; linarith⟩, q11 q3 hv A B c hv'⟩
 
-/-- Three noncollinear vertices force three distinct exposed vertices.
+/-- Three noncollinear q4 force three distinct q16 q4.
 Here noncollinearity means that no affine line contains the entire set. -/
-theorem three_exposed {V : Finset XY} (slopes : Finset ℝ)
+theorem three_exposed {V : Finset XY} (q3 : Finset ℝ)
     (nc : ∀ A B c : ℝ, A ≠ 0 ∨ B ≠ 0 → ∃ v ∈ V, score A B v ≠ c) :
-    3 ≤ (exposed V slopes).card := by
+    3 ≤ (q16 V q3).card := by
   classical
-  let E := exposed V slopes
+  let E := q16 V q3
   have E_nc (A B c : ℝ) (hAB : A ≠ 0 ∨ B ≠ 0) : ∃ v ∈ E, score A B v ≠ c := by
     obtain ⟨v, hv, hne⟩ := nc A B c hAB
     rcases lt_or_gt_of_ne hne with hlt | hgt
     · have hneg (z : XY) : score (-A) (-B) z = -score A B z := by unfold score; ring
-      obtain ⟨p, hp, h⟩ := exposed_half_plane slopes hv (-A) (-B) (-c)
+      obtain ⟨p, hp, h⟩ := q11 q3 hv (-A) (-B) (-c)
         (by rw [hneg]; linarith)
       exact ⟨p, hp, by rw [hneg] at h; linarith⟩
-    · obtain ⟨p, hp, h⟩ := exposed_half_plane slopes hv A B c hgt
+    · obtain ⟨p, hp, h⟩ := q11 q3 hv A B c hgt
       exact ⟨p, hp, h.ne'⟩
   obtain ⟨p, hp, _⟩ := E_nc 1 0 0 (Or.inl one_ne_zero)
   obtain ⟨q, hq, hqp⟩ := E_nc 1 0 (score 1 0 p) (Or.inl one_ne_zero)
@@ -417,44 +417,44 @@ end KellyMoser
 namespace KellyMoser.Dual
 open scoped Classical
 
-noncomputable def crossX (l k : Line) := (k.intercept-l.intercept)/(l.slope-k.slope)
-noncomputable def crossPt (p : Line × Line) : XY :=
-  (crossX p.1 p.2, val p.1 (crossX p.1 p.2))
+noncomputable def q32 (l k : Line) := (k.intercept-l.intercept)/(l.slope-k.slope)
+noncomputable def q58 (p : Line × Line) : XY :=
+  (q32 p.1 p.2, val p.1 (q32 p.1 p.2))
 
-noncomputable def vertices (S : Finset Line) : Finset XY :=
-  ((S ×ˢ S).filter (fun p => p.1.slope ≠ p.2.slope)).image crossPt
+noncomputable def q4 (S : Finset Line) : Finset XY :=
+  ((S ×ˢ S).filter (fun p => p.1.slope ≠ p.2.slope)).image q58
 
-theorem cross_iff {l k : Line} (h : l.slope ≠ k.slope) (x : ℝ) :
-    val l x = val k x ↔ x = crossX l k := by
-  unfold val crossX
+theorem q23 {l k : Line} (h : l.slope ≠ k.slope) (x : ℝ) :
+    val l x = val k x ↔ x = q32 l k := by
+  unfold val q32
   rw [eq_div_iff (sub_ne_zero.mpr h)]
   constructor <;> intro e <;> linarith only [e]
 
-theorem mem_vertices {S : Finset Line} {v : XY} :
-    v ∈ vertices S ↔ ∃ l ∈ S, ∃ k ∈ S, l.slope ≠ k.slope ∧ val l v.1 = v.2 ∧ val k v.1 = v.2 := by
+theorem q18 {S : Finset Line} {v : XY} :
+    v ∈ q4 S ↔ ∃ l ∈ S, ∃ k ∈ S, l.slope ≠ k.slope ∧ val l v.1 = v.2 ∧ val k v.1 = v.2 := by
   constructor
   · rintro hv
     obtain ⟨⟨l,k⟩, h, rfl⟩ := Finset.mem_image.mp hv
     obtain ⟨hmem,hne⟩ := Finset.mem_filter.mp h
     have hpair := Finset.mem_product.mp hmem
-    exact ⟨l,hpair.1,k,hpair.2,hne,rfl,((cross_iff hne _).mpr rfl).symm⟩
+    exact ⟨l,hpair.1,k,hpair.2,hne,rfl,((q23 hne _).mpr rfl).symm⟩
   · rintro ⟨l,hl,k,hk,hne,hlv,hkv⟩
-    have hx := (cross_iff hne _).mp (hlv.trans hkv.symm)
+    have hx := (q23 hne _).mp (hlv.trans hkv.symm)
     exact Finset.mem_image.mpr ⟨(l,k),Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨hl,hk⟩,hne⟩,
-      Prod.ext hx.symm (by simpa [crossPt, ← hx] using hlv)⟩
+      Prod.ext hx.symm (by simpa [q58, ← hx] using hlv)⟩
 
-theorem changed_singleton {S : Finset Line} {A B x₀ y₀ : ℝ} (ha : A ≠ 0)
+theorem q26 {S : Finset Line} {A B x₀ y₀ : ℝ} (ha : A ≠ 0)
     (hden : ∀ l ∈ S, A+B*l.slope ≠ 0) {l : Line} (hl : l ∈ S) :
-    SingletonSlope (S.image (change A B x₀ y₀)) (change A B x₀ y₀ l) ↔ SingletonSlope S l := by
+    q2 (S.image (change A B x₀ y₀)) (change A B x₀ y₀ l) ↔ q2 S l := by
   constructor
   · intro h k hk hslope
-    exact change_injective_on ha hden hk hl
-      (h _ (Finset.mem_image_of_mem _ hk) ((change_slope_eq ha (hden _ hk) (hden _ hl)).mpr hslope))
+    exact q41 ha hden hk hl
+      (h _ (Finset.mem_image_of_mem _ hk) ((q7 ha (hden _ hk) (hden _ hl)).mpr hslope))
   · rintro h _ hmem hslope
     obtain ⟨k, hk, rfl⟩ := Finset.mem_image.mp hmem
-    exact congrArg _ (h _ hk ((change_slope_eq ha (hden _ hk) (hden _ hl)).mp hslope))
+    exact congrArg _ (h _ hk ((q7 ha (hden _ hk) (hden _ hl)).mp hslope))
 
-theorem change_inc_card {S : Finset Line} {A B x₀ y₀ : ℝ} (ha : A ≠ 0)
+theorem q40 {S : Finset Line} {A B x₀ y₀ : ℝ} (ha : A ≠ 0)
     (hden : ∀ l ∈ S, A+B*l.slope ≠ 0) :
     ((S.image (change A B x₀ y₀)).filter (fun l => l.intercept = 0)).card =
       (S.filter (fun l => val l x₀ = y₀)).card := by
@@ -464,14 +464,14 @@ theorem change_inc_card {S : Finset Line} {A B x₀ y₀ : ℝ} (ha : A ≠ 0)
       S.filter (fun a => val a x₀ = y₀) := by
     apply Finset.filter_congr
     intro l hl
-    exact change_intercept_zero l ha (hden _ hl)
+    exact q12 l ha (hden _ hl)
   rw [eq]
   exact Finset.card_image_of_injOn (fun _ hl _ hk =>
-    change_injective_on ha hden (Finset.mem_filter.mp hl).1 (Finset.mem_filter.mp hk).1)
+    q41 ha hden (Finset.mem_filter.mp hl).1 (Finset.mem_filter.mp hk).1)
 
-theorem two_at_vertex {S : Finset Line} {v : XY} (hv : v ∈ vertices S) :
+theorem q35 {S : Finset Line} {v : XY} (hv : v ∈ q4 S) :
     2 ≤ (S.filter (fun l => val l v.1 = v.2)).card := by
-  obtain ⟨l,hl,k,hk,hn,hlv,hkv⟩ := mem_vertices.mp hv
+  obtain ⟨l,hl,k,hk,hn,hlv,hkv⟩ := q18.mp hv
   have hne : l ≠ k := fun e => hn (congrArg Line.slope e)
   have hsub : ({l,k} : Finset Line) ⊆ S.filter (fun l => val l v.1 = v.2) := by
     intro i hi
@@ -481,42 +481,42 @@ theorem two_at_vertex {S : Finset Line} {v : XY} (hv : v ∈ vertices S) :
       exact Finset.mem_filter.mpr ⟨hk,hkv⟩
   simpa [hne] using Finset.card_le_card hsub
 
-noncomputable def slopes (S : Finset Line) := S.image Line.slope
+noncomputable def q3 (S : Finset Line) := S.image Line.slope
 
-/-- Every admissibly exposed vertex is rightmost in its supporting chart. -/
-theorem exists_chart {S : Finset Line} {v : XY} (hv : v ∈ exposed (vertices S) (slopes S)) :
+/-- Every admissibly q16 vertex is rightmost in its supporting chart. -/
+theorem q31 {S : Finset Line} {v : XY} (hv : v ∈ q16 (q4 S) (q3 S)) :
     ∃ A B : ℝ, A ≠ 0 ∧ (∀ l ∈ S, A+B*l.slope ≠ 0) ∧
-      Rightmost (S.image (change A B v.1 v.2)) := by
+      q17 (S.image (change A B v.1 v.2)) := by
   obtain ⟨_,A,B,⟨ha,hd⟩,hmax⟩ := Finset.mem_filter.mp hv
   have hden (l : Line) (hl : l ∈ S) := hd l.slope (Finset.mem_image_of_mem _ hl)
-  refine ⟨A,B,ha,hden,supporting_chart ha hden ?_⟩
+  refine ⟨A,B,ha,hden,q54 ha hden ?_⟩
   intro l hl k hk hne x e
-  have hV : (x,val l x) ∈ vertices S := mem_vertices.mpr ⟨l,hl,k,hk,hne,rfl,e.symm⟩
+  have hV : (x,val l x) ∈ q4 S := q18.mpr ⟨l,hl,k,hk,hne,rfl,e.symm⟩
   exact hmax _ hV
 
-theorem ordinary_of_exposed_no_singleton {S : Finset Line} {v : XY}
-    (hv : v ∈ exposed (vertices S) (slopes S))
-    (hno : ∀ l ∈ S, ¬ SingletonSlope S l) : OrdinaryAt S v.1 v.2 := by
-  obtain ⟨A,B,ha,hd,hr⟩ := exists_chart hv
-  have eq := change_inc_card (x₀ := v.1) (y₀ := v.2) ha hd
-  have hh := two_at_vertex (Finset.mem_filter.mp hv).1
-  have no' : ∀ m ∈ S.image (change A B v.1 v.2), ¬ SingletonSlope (S.image (change A B v.1 v.2)) m := by
+theorem q36 {S : Finset Line} {v : XY}
+    (hv : v ∈ q16 (q4 S) (q3 S))
+    (hno : ∀ l ∈ S, ¬ q2 S l) : q5 S v.1 v.2 := by
+  obtain ⟨A,B,ha,hd,hr⟩ := q31 hv
+  have eq := q40 (x₀ := v.1) (y₀ := v.2) ha hd
+  have hh := q35 (Finset.mem_filter.mp hv).1
+  have no' : ∀ m ∈ S.image (change A B v.1 v.2), ¬ q2 (S.image (change A B v.1 v.2)) m := by
     rintro _ hm' H
     obtain ⟨m,hm,rfl⟩ := Finset.mem_image.mp hm'
-    exact hno _ hm ((changed_singleton ha hd hm).mp H)
-  have h := ordinary_of_no_singleton hr (by omega) no'
-  unfold OrdinaryAt at *
+    exact hno _ hm ((q26 ha hd hm).mp H)
+  have h := q43 hr (by omega) no'
+  unfold q5 at *
   simp only [val, mul_zero, zero_add] at h
   exact eq.symm.trans h
 
 /-- The inverse chart sends actual intersections back to actual intersections,
 and rescales signed vertical distance to a line by a nonzero constant. -/
-theorem unchange_side {S : Finset Line} {A B x₀ y₀ : ℝ} (ha : A ≠ 0)
+theorem q34 {S : Finset Line} {A B x₀ y₀ : ℝ} (ha : A ≠ 0)
     (hd : ∀ l ∈ S, A+B*l.slope ≠ 0) {m : Line} (hm : m ∈ S) {X Y : ℝ}
-    (hv : (X,Y) ∈ vertices (S.image (change A B x₀ y₀))) :
-    ∃ v ∈ vertices S, (Y-val (change A B x₀ y₀ m) X)*(A+B*m.slope) =
+    (hv : (X,Y) ∈ q4 (S.image (change A B x₀ y₀))) :
+    ∃ v ∈ q4 S, (Y-val (change A B x₀ y₀ m) X)*(A+B*m.slope) =
       A*(v.2-val m v.1) := by
-  obtain ⟨_,hl',_,hk',hne,h₁,h₂⟩ := mem_vertices.mp hv
+  obtain ⟨_,hl',_,hk',hne,h₁,h₂⟩ := q18.mp hv
   obtain ⟨l,hl,rfl⟩ := Finset.mem_image.mp hl'
   obtain ⟨k,hk,rfl⟩ := Finset.mem_image.mp hk'
   let x := x₀ + (X-B*Y)/A
@@ -527,14 +527,14 @@ theorem unchange_side {S : Finset Line} {A B x₀ y₀ : ℝ} (ha : A ≠ 0)
     ring
   have ident (j : Line) (hj : j ∈ S) :
       (Y-val (change A B x₀ y₀ j) X)*(A+B*j.slope) = A*(y-val j x) := by
-    have e := change_val (x₀ := x₀) (y₀ := y₀) j (hd _ hj) x
+    have e := q46 (x₀ := x₀) (y₀ := y₀) j (hd _ hj) x
     have hs := div_mul_cancel₀ j.slope (hd j hj)
     have hh := div_mul_cancel₀ (A * (val j x₀-y₀)) (hd j hj)
     have he : A*(x-x₀)+B*Y = X := by simpa [y] using hX
     dsimp [change, val, y] at hs hh ⊢
     linear_combination -X*hs - hh + j.slope * he
-  refine ⟨(x,y),mem_vertices.mpr ⟨l,hl,k,hk,?_,?_,?_⟩,ident m hm⟩
-  · exact fun e => hne ((change_slope_eq ha (hd l hl) (hd k hk)).mpr e)
+  refine ⟨(x,y),q18.mpr ⟨l,hl,k,hk,?_,?_,?_⟩,ident m hm⟩
+  · exact fun e => hne ((q7 ha (hd l hl) (hd k hk)).mpr e)
   · have he := ident l hl
     change val (change A B x₀ y₀ l) X = Y at h₁
     rw [h₁,sub_self,zero_mul] at he
@@ -544,31 +544,31 @@ theorem unchange_side {S : Finset Line} {A B x₀ y₀ : ℝ} (ha : A ≠ 0)
     rw [h₂,sub_self,zero_mul] at he
     exact (sub_eq_zero.mp ((mul_eq_zero.mp he.symm).resolve_left ha)).symm
 
-theorem one_singleton_exposed {S : Finset Line} {s : Line} (hs : s ∈ S)
-    (unique : ∀ m ∈ S, SingletonSlope S m → m = s) {v : XY}
-    (hv : v ∈ exposed (vertices S) (slopes S)) (hbad : ¬ OrdinaryAt S v.1 v.2) :
-    val s v.1 = v.2 ∧ ∃ u ∈ vertices S, ∃ w ∈ vertices S,
+theorem q37 {S : Finset Line} {s : Line} (hs : s ∈ S)
+    (unique : ∀ m ∈ S, q2 S m → m = s) {v : XY}
+    (hv : v ∈ q16 (q4 S) (q3 S)) (hbad : ¬ q5 S v.1 v.2) :
+    val s v.1 = v.2 ∧ ∃ u ∈ q4 S, ∃ w ∈ q4 S,
       (u.2-val s u.1)*(w.2-val s w.1) < 0 := by
   classical
-  obtain ⟨A,B,ha,hd,hr⟩ := exists_chart hv
+  obtain ⟨A,B,ha,hd,hr⟩ := q31 hv
   let f := change A B v.1 v.2
-  have eq := change_inc_card (x₀ := v.1) (y₀ := v.2) ha hd
-  have hh := two_at_vertex (Finset.mem_filter.mp hv).1
-  have bad : ¬ OrdinaryAt (S.image f) 0 0 := by
-    unfold OrdinaryAt at *
+  have eq := q40 (x₀ := v.1) (y₀ := v.2) ha hd
+  have hh := q35 (Finset.mem_filter.mp hv).1
+  have bad : ¬ q5 (S.image f) 0 0 := by
+    unfold q5 at *
     simpa [val, f, eq] using hbad
-  have unique' : ∀ m ∈ S.image f, SingletonSlope (S.image f) m → m = f s := by
+  have unique' : ∀ m ∈ S.image f, q2 (S.image f) m → m = f s := by
     rintro _ hm' H
     obtain ⟨m,hm,rfl⟩ := Finset.mem_image.mp hm'
-    exact congrArg f (unique m hm ((changed_singleton ha hd hm).mp H))
+    exact congrArg f (unique m hm ((q26 ha hd hm).mp H))
   obtain ⟨hzero,⟨a,ha',b,hb',hab,x,hex,hx⟩,⟨c,hc,d,hd',hcd,y,hey,hy⟩⟩ :=
-    one_singleton_bad_vertex hr (by omega) bad unique'
-  refine ⟨(change_intercept_zero s ha (hd s hs)).mp hzero, ?_⟩
+    q44 hr (by omega) bad unique'
+  refine ⟨(q12 s ha (hd s hs)).mp hzero, ?_⟩
   have vert (l k : Line) (hl : l ∈ S.image f) (hk : k ∈ S.image f)
       (hne : l.slope ≠ k.slope) (z : ℝ) (he : val l z = val k z) :
-      (z,val l z) ∈ vertices (S.image f) := mem_vertices.mpr ⟨l,hl,k,hk,hne,rfl,he.symm⟩
-  obtain ⟨u,hu,eu⟩ := unchange_side ha hd hs (vert a b ha' hb' hab x hex)
-  obtain ⟨w,hw,ew⟩ := unchange_side ha hd hs (vert c d hc hd' hcd y hey)
+      (z,val l z) ∈ q4 (S.image f) := q18.mpr ⟨l,hl,k,hk,hne,rfl,he.symm⟩
+  obtain ⟨u,hu,eu⟩ := q34 ha hd hs (vert a b ha' hb' hab x hex)
+  obtain ⟨w,hw,ew⟩ := q34 ha hd hs (vert c d hc hd' hcd y hey)
   refine ⟨u,hu,w,hw,?_⟩
   have hn := mul_neg_of_pos_of_neg (sub_pos.mpr hx) (sub_neg.mpr hy)
   have hm := mul_neg_of_neg_of_pos hn (sq_pos_of_ne_zero (hd s hs))
@@ -580,44 +580,44 @@ theorem one_singleton_exposed {S : Finset Line} {s : Line} (hs : s ∈ S)
   rw [hp] at hm
   exact neg_of_mul_neg_left hm (sq_nonneg A)
 
-/-- Among the exposed vertices, three are ordinary with no singleton slopes,
+/-- Among the q16 q4, three are ordinary with no singleton q3,
 and at least two are ordinary with a single singleton slope. -/
 theorem local_counts (S : Finset Line)
-    (nc : ∀ A B c : ℝ, A ≠ 0 ∨ B ≠ 0 → ∃ v ∈ vertices S, score A B v ≠ c) :
-    let O := (exposed (vertices S) (slopes S)).filter (fun v => OrdinaryAt S v.1 v.2)
-    ((∀ m ∈ S, ¬ SingletonSlope S m) → 3 ≤ O.card) ∧
-    (∀ s ∈ S, (∀ m ∈ S, SingletonSlope S m → m = s) → 2 ≤ O.card) := by
+    (nc : ∀ A B c : ℝ, A ≠ 0 ∨ B ≠ 0 → ∃ v ∈ q4 S, score A B v ≠ c) :
+    let O := (q16 (q4 S) (q3 S)).filter (fun v => q5 S v.1 v.2)
+    ((∀ m ∈ S, ¬ q2 S m) → 3 ≤ O.card) ∧
+    (∀ s ∈ S, (∀ m ∈ S, q2 S m → m = s) → 2 ≤ O.card) := by
   classical
-  let E := exposed (vertices S) (slopes S)
+  let E := q16 (q4 S) (q3 S)
   have large : 3 ≤ E.card := three_exposed _ nc
-  have all (ho : ∀ v ∈ E, OrdinaryAt S v.1 v.2) :
-      E.filter (fun v => OrdinaryAt S v.1 v.2) = E := Finset.filter_true_of_mem ho
+  have all (ho : ∀ v ∈ E, q5 S v.1 v.2) :
+      E.filter (fun v => q5 S v.1 v.2) = E := Finset.filter_true_of_mem ho
   constructor
   · intro h
-    exact (all (fun _ hv => ordinary_of_exposed_no_singleton hv h)).symm ▸ large
+    exact (all (fun _ hv => q36 hv h)).symm ▸ large
   · intro s hs hu
-    by_cases good : ∀ v ∈ E, OrdinaryAt S v.1 v.2
+    by_cases good : ∀ v ∈ E, q5 S v.1 v.2
     · change 2 ≤ (E.filter _).card
       rw [all good]
       omega
     push Not at good
     obtain ⟨v,hv,hb⟩ := good
-    obtain ⟨_,u,hu',w,hw',hop⟩ := one_singleton_exposed hs hu hv hb
+    obtain ⟨_,u,hu',w,hw',hop⟩ := q37 hs hu hv hb
     have hsides (z : XY) : score (-s.slope) 1 z - s.intercept = z.2-val s z.1 := by
       dsimp [score,val]; ring
     rw [← hsides, ← hsides] at hop
     have sides : (∃ p ∈ E, score (-s.slope) 1 p < s.intercept) ∧
         (∃ q ∈ E, s.intercept < score (-s.slope) 1 q) := by
       rcases mul_neg_iff.mp hop with h | h
-      · exact exposed_both_sides _ _ _ _ hw' hu' (sub_neg.mp h.2) (sub_pos.mp h.1)
-      · exact exposed_both_sides _ _ _ _ hu' hw' (sub_neg.mp h.1) (sub_pos.mp h.2)
+      · exact q42 _ _ _ _ hw' hu' (sub_neg.mp h.2) (sub_pos.mp h.1)
+      · exact q42 _ _ _ _ hu' hw' (sub_neg.mp h.1) (sub_pos.mp h.2)
     obtain ⟨⟨p,hp,hn⟩,⟨q,hq,hpos⟩⟩ := sides
     have off (z : XY) (hz : z ∈ E) (hne : score (-s.slope) 1 z ≠ s.intercept) :
-        z ∈ E.filter (fun z => OrdinaryAt S z.1 z.2) := by
+        z ∈ E.filter (fun z => q5 S z.1 z.2) := by
       apply Finset.mem_filter.mpr
       refine ⟨hz,?_⟩
       by_contra bad
-      have he := (one_singleton_exposed hs hu hz bad).1
+      have he := (q37 hs hu hz bad).1
       exact hne (sub_eq_zero.mp ((hsides z).trans (sub_eq_zero.mpr he.symm)))
     exact Finset.one_lt_card.mpr ⟨p, off p hp hn.ne, q, off q hq hpos.ne',
       fun e => (hn.trans hpos).ne (congrArg (score (-s.slope) 1) e)⟩
@@ -627,24 +627,24 @@ end KellyMoser.Dual
 namespace KellyMoser.Dual
 open scoped Classical
 
-theorem grid_noncollinear {S : Finset Line} {l l' k k' : Line}
+theorem q51 {S : Finset Line} {l l' k k' : Line}
     (hl : l ∈ S) (hl' : l' ∈ S) (hk : k ∈ S) (hk' : k' ∈ S)
     (hll : l.slope = l'.slope) (hkk : k.slope = k'.slope)
     (hnl : l ≠ l') (hnk : k ≠ k') (hsep : l.slope ≠ k.slope) :
-    ∀ A B c : ℝ, A ≠ 0 ∨ B ≠ 0 → ∃ v ∈ vertices S, score A B v ≠ c := by
+    ∀ A B c : ℝ, A ≠ 0 ∨ B ≠ 0 → ∃ v ∈ q4 S, score A B v ≠ c := by
   intro A B c nonzero
   by_contra! h
   have onCross (a b : Line) (ha : a ∈ S) (hb : b ∈ S) (hne : a.slope ≠ b.slope) :
-      score A B (crossPt (a,b)) = c :=
+      score A B (q58 (a,b)) = c :=
     h _ (Finset.mem_image.mpr ⟨(a,b),Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨ha,hb⟩,hne⟩,rfl⟩)
   have constrain (a b d : Line) (ha : a ∈ S) (hb : b ∈ S) (hd : d ∈ S)
       (hab : a.slope ≠ b.slope) (hbd : b.slope = d.slope) (hnd : b ≠ d) :
       A+B*a.slope = 0 := by
     have had : a.slope ≠ d.slope := hbd ▸ hab
-    have xne : crossX a b ≠ crossX a d := by
+    have xne : q32 a b ≠ q32 a d := by
       intro he
-      have e₁ := (cross_iff hab _).mpr rfl
-      have e₂ := (cross_iff had _).mpr rfl
+      have e₁ := (q23 hab _).mpr rfl
+      have e₂ := (q23 had _).mpr rfl
       rw [← he] at e₂
       apply hnd (Line.ext hbd ?_)
       have hx := e₁.symm.trans e₂
@@ -653,8 +653,8 @@ theorem grid_noncollinear {S : Finset Line} {l l' k k' : Line}
       linarith
     have h₁ := onCross a b ha hb hab
     have h₂ := onCross a d ha hd had
-    dsimp only [crossPt,score,val] at h₁ h₂
-    apply (mul_eq_zero.mp (show (A+B*a.slope)*(crossX a b-crossX a d) = 0 by
+    dsimp only [q58,score,val] at h₁ h₂
+    apply (mul_eq_zero.mp (show (A+B*a.slope)*(q32 a b-q32 a d) = 0 by
       linear_combination h₁-h₂)).resolve_right (sub_ne_zero.mpr xne)
   have ha := constrain l k k' hl hk hk' hsep hkk hnk
   have hb := constrain k l l' hk hl hl' hsep.symm hll hnl
@@ -663,40 +663,40 @@ theorem grid_noncollinear {S : Finset Line} {l l' k k' : Line}
   rw [hz,zero_mul,add_zero] at ha
   exact nonzero.elim (fun H => H ha) (fun H => H hz)
 
-/-- If three distinct slopes occur and at most one line is the sole line
+/-- If three distinct q3 occur and at most one line is the sole line
 of its slope, there are two nonsingleton slope classes. -/
-theorem grid_of_three {S : Finset Line} (three : 3 ≤ (slopes S).card)
-    (one : ∀ l ∈ S, ∀ k ∈ S, SingletonSlope S l → SingletonSlope S k → l = k) :
-    ∀ A B c : ℝ, A ≠ 0 ∨ B ≠ 0 → ∃ v ∈ vertices S, score A B v ≠ c := by
+theorem grid_of_three {S : Finset Line} (three : 3 ≤ (q3 S).card)
+    (one : ∀ l ∈ S, ∀ k ∈ S, q2 S l → q2 S k → l = k) :
+    ∀ A B c : ℝ, A ≠ 0 ∨ B ≠ 0 → ∃ v ∈ q4 S, score A B v ≠ c := by
   classical
-  let N := S.filter (fun l => ¬ SingletonSlope S l)
-  let U := S.filter (SingletonSlope S)
+  let N := S.filter (fun l => ¬ q2 S l)
+  let U := S.filter (q2 S)
   have hU : U.card ≤ 1 := by
     apply Finset.card_le_one.mpr
     intro l hl k hk
     exact one _ (Finset.mem_filter.mp hl).1 _ (Finset.mem_filter.mp hk).1
       (Finset.mem_filter.mp hl).2 (Finset.mem_filter.mp hk).2
-  have sub : slopes S ⊆ slopes N ∪ slopes U := by
+  have sub : q3 S ⊆ q3 N ∪ q3 U := by
     rintro a ha
     obtain ⟨l,hl,rfl⟩ := Finset.mem_image.mp ha
-    by_cases h : SingletonSlope S l
+    by_cases h : q2 S l
     · exact Finset.mem_union_right _ (Finset.mem_image_of_mem _ (Finset.mem_filter.mpr ⟨hl,h⟩))
     · exact Finset.mem_union_left _ (Finset.mem_image_of_mem _ (Finset.mem_filter.mpr ⟨hl,h⟩))
-  have two : 1 < (slopes N).card := by
-    have hu' : (slopes U).card ≤ U.card := Finset.card_image_le
+  have two : 1 < (q3 N).card := by
+    have hu' : (q3 U).card ≤ U.card := Finset.card_image_le
     have hsub := Finset.card_le_card sub
-    have hun := Finset.card_union_le (slopes N) (slopes U)
+    have hun := Finset.card_union_le (q3 N) (q3 U)
     omega
   obtain ⟨a,ha,b,hb,hn⟩ := Finset.one_lt_card.mp two
   obtain ⟨l,hl,rfl⟩ := Finset.mem_image.mp ha
   obtain ⟨k,hk,rfl⟩ := Finset.mem_image.mp hb
   obtain ⟨hls,hl'⟩ := Finset.mem_filter.mp hl
   obtain ⟨hks,hk'⟩ := Finset.mem_filter.mp hk
-  unfold SingletonSlope at hl' hk'
+  unfold q2 at hl' hk'
   push Not at hl' hk'
   obtain ⟨l',hl',hs₁,hn₁⟩ := hl'
   obtain ⟨k',hk',hs₂,hn₂⟩ := hk'
-  exact grid_noncollinear hls hl' hks hk' hs₁.symm hs₂.symm hn₁.symm hn₂.symm hn
+  exact q51 hls hl' hks hk' hs₁.symm hs₂.symm hn₁.symm hn₂.symm hn
 
 end KellyMoser.Dual
 -- KellyMoserCounting
@@ -706,7 +706,7 @@ open Finset
 open scoped BigOperators Classical
 
 /-- The sum of the row counts and the sum of the column counts count the same flags. -/
-theorem countFlags {P L : Type*} (s : Finset P) (t : Finset L) (I : P → L → Prop) :
+theorem q61 {P L : Type*} (s : Finset P) (t : Finset L) (I : P → L → Prop) :
     ∑ p ∈ s, (t.filter (I p)).card = ∑ l ∈ t, (s.filter (fun p => I p l)).card := by
   classical
   simp only [Finset.card_filter]
@@ -726,10 +726,10 @@ theorem countOrdinary {P L : Type*} (s : Finset P) (t : Finset L)
   let d (p : P) := (t.filter (inc p)).card
   let a (p : P) := (t.filter (att p)).card
   have hd : ∑ p ∈ s, d p = 2 * t.card := by
-    rw [show (∑ p ∈ s, d p) = _ from countFlags s t inc]
+    rw [show (∑ p ∈ s, d p) = _ from q61 s t inc]
     simpa [Nat.mul_comm] using Finset.sum_congr (s₁ := t) (s₂ := t) rfl incTwo
   have ha : ∑ p ∈ s, a p ≤ 4 * t.card := by
-    rw [show (∑ p ∈ s, a p) = _ from countFlags s t att]
+    rw [show (∑ p ∈ s, a p) = _ from q61 s t att]
     simpa [Nat.mul_comm] using Finset.sum_le_sum attFour
   -- Pointwise weighting absorbs the order-two exception without a separate count.
   have point (p : P) (hp : p ∈ s) : 6 ≤ 3 * d p + 2 * a p := by
@@ -757,7 +757,7 @@ abbrev P := EuclideanSpace ℝ (Fin 2)
 abbrev H := Fin 3 → ℝ
 def lift (p : P) : H := ![p 0,p 1,1]
 
-theorem point_eq {p q : P} (h₀ : p 0 = q 0) (h₁ : p 1 = q 1) : p=q := by
+theorem q13 {p q : P} (h₀ : p 0 = q 0) (h₁ : p 1 = q 1) : p=q := by
   ext i
   fin_cases i
   · exact h₀
@@ -775,13 +775,13 @@ theorem on_join {p q : P} (hne : p ≠ q) (A B C : ℝ) (hn : A ≠ 0 ∨ B ≠ 
     linear_combination (1-t)*hp+t*hq
   · intro hz
     by_cases he : p 0=q 0
-    · have h1 : q 1-p 1 ≠ 0 := sub_ne_zero.mpr (fun h => hne (point_eq he h.symm))
+    · have h1 : q 1-p 1 ≠ 0 := sub_ne_zero.mpr (fun h => hne (q13 he h.symm))
       have hB : B=0 := (mul_eq_zero.mp (show B*(q 1-p 1)=0 by
         linear_combination hq-hp+A*he)).resolve_right h1
       have hA := hn.resolve_right (not_not.mpr hB)
       have hx : z 0=p 0 := sub_eq_zero.mp ((mul_eq_zero.mp (show A*(z 0-p 0)=0 by
         rw [hB] at hp hz; linarith only [hp,hz])).resolve_left hA)
-      refine ⟨(z 1-p 1)/(q 1-p 1),point_eq ?_ ?_⟩
+      refine ⟨(z 1-p 1)/(q 1-p 1),q13 ?_ ?_⟩
       · rw [AffineMap.lineMap_apply_module']
         change _*(q 0-p 0)+p 0=z 0
         rw [he,sub_self,mul_zero,zero_add,← he,hx]
@@ -796,7 +796,7 @@ theorem on_join {p q : P} (hne : p ≠ q) (A B C : ℝ) (hn : A ≠ 0 ∨ B ≠ 
         exact hd h
       let t := (z 0-p 0)/(q 0-p 0)
       have htx : t*(q 0-p 0)=z 0-p 0 := div_mul_cancel₀ _ hd
-      refine ⟨t,point_eq ?_ ?_⟩
+      refine ⟨t,q13 ?_ ?_⟩
       · rw [AffineMap.lineMap_apply_module']
         change t*(q 0-p 0)+p 0=z 0
         linarith only [htx]
@@ -819,7 +819,7 @@ theorem exists_valid (s : Finset P) (w : P) : ∃ t, valid s w t := by
   by_cases hd : dx w z = 0
   · have h0 : z 0 = w 0 := sub_eq_zero.mp hd
     have h1 : z 1 = w 1 := by simpa [den,hd,sub_eq_zero] using h
-    exact (Finset.mem_erase.mp hz).1 (point_eq h0 h1)
+    exact (Finset.mem_erase.mp hz).1 (q13 h0 h1)
   · apply ht (Finset.mem_image.mpr ⟨z,hz,?_⟩)
     apply Eq.symm
     rw [eq_div_iff hd]
@@ -828,7 +828,7 @@ theorem exists_valid (s : Finset P) (w : P) : ∃ t, valid s w t := by
 
 noncomputable def graph (t : ℝ) (w z : P) : Line :=
   ⟨-dx w z / den t w z, 1 / den t w z⟩
-noncomputable def graphs (s : Finset P) (w : P) (t : ℝ) := (s.erase w).image (graph t w)
+noncomputable def q19 (s : Finset P) (w : P) (t : ℝ) := (s.erase w).image (graph t w)
 
 theorem graph_inj {s : Finset P} {w : P} {t : ℝ} (h : valid s w t) :
     ((s.erase w : Finset P) : Set P).InjOn (graph t w) := by
@@ -841,9 +841,9 @@ theorem graph_inj {s : Finset P} {w : P} {t : ℝ} (h : valid s w t) :
   rw [hd] at hs
   have hx := (div_left_inj' (h q hq)).mp hs
   dsimp [dx,den] at hx hd
-  exact point_eq (by linarith only [hx]) (by linear_combination hd+t*hx)
+  exact q13 (by linarith only [hx]) (by linear_combination hd+t*hx)
 
-theorem slope_iff_join {s : Finset P} {w : P} {t : ℝ} (h : valid s w t)
+theorem q15 {s : Finset P} {w : P} {t : ℝ} (h : valid s w t)
     {p z : P} (hp : p ∈ s.erase w) (hz : z ∈ s.erase w) :
     (graph t w z).slope = (graph t w p).slope ↔ z ∈ line[ℝ,w,p] := by
   let A := den t w p-t*dx w p
@@ -862,12 +862,12 @@ theorem slope_iff_join {s : Finset P} {w : P} {t : ℝ} (h : valid s w t)
   dsimp [A,B,C,dx,den]
   constructor <;> intro e <;> linarith only [e]
 
-def evalForm (w : P) (t : ℝ) (v : XY) (z : P) := dx w z*v.1+den t w z*v.2
+def q9 (w : P) (t : ℝ) (v : XY) (z : P) := dx w z*v.1+den t w z*v.2
 
-theorem graph_pass {s : Finset P} {w : P} {t : ℝ} (h : valid s w t)
+theorem q10 {s : Finset P} {w : P} {t : ℝ} (h : valid s w t)
     {z : P} (hz : z ∈ s.erase w) (v : XY) :
-    val (graph t w z) v.1 = v.2 ↔ evalForm w t v z = 1 := by
-  dsimp [val,graph,evalForm]
+    val (graph t w z) v.1 = v.2 ↔ q9 w t v z = 1 := by
+  dsimp [val,graph,q9]
   have hd := h z hz
   constructor
   · intro he
@@ -885,29 +885,29 @@ open KellyMoser.Dual EuclideanGeometry
 open scoped Classical
 
 noncomputable def cut (w : P) (t : ℝ) (v : XY) : AffineSubspace ℝ P where
-  carrier := {z | evalForm w t v z = 1}
+  carrier := {z | q9 w t v z = 1}
   smul_vsub_vadd_mem' c p q z hp hq hz := by
-    change evalForm w t v p = 1 at hp
-    change evalForm w t v q = 1 at hq
-    change evalForm w t v z = 1 at hz
+    change q9 w t v p = 1 at hp
+    change q9 w t v q = 1 at hq
+    change q9 w t v z = 1 at hz
     change ((c*(p 0-q 0)+z 0)-w 0)*v.1 +
       (((c*(p 1-q 1)+z 1)-w 1)+t*((c*(p 0-q 0)+z 0)-w 0))*v.2 = 1
-    dsimp only [evalForm,den,dx] at hp hq hz
+    dsimp only [q9,den,dx] at hp hq hz
     linear_combination c*hp-c*hq+hz
 
-theorem not_mem_cut (w : P) (t : ℝ) (v : XY) : w ∉ cut w t v := by
-  change ¬ evalForm w t v w = 1
-  simp [evalForm,dx,den]
+theorem q55 (w : P) (t : ℝ) (v : XY) : w ∉ cut w t v := by
+  change ¬ q9 w t v w = 1
+  simp [q9,dx,den]
 
 theorem join_eq_cut {w p q : P} {t : ℝ} {v : XY} (hne : p ≠ q)
     (hp : p ∈ cut w t v) (hq : q ∈ cut w t v) : line[ℝ,p,q] = cut w t v := by
-  change evalForm w t v p = 1 at hp
-  change evalForm w t v q = 1 at hq
+  change q9 w t v p = 1 at hp
+  change q9 w t v q = 1 at hq
   let A := v.1+t*v.2
   let B := v.2
   let C := 1 + A*w 0+B*w 1
-  have eqn (z : P) : A*z 0+B*z 1=C ↔ evalForm w t v z=1 := by
-    dsimp [A,B,C,evalForm,den,dx]
+  have eqn (z : P) : A*z 0+B*z 1=C ↔ q9 w t v z=1 := by
+    dsimp [A,B,C,q9,den,dx]
     constructor <;> intro h <;> linarith only [h]
   have hn : A ≠ 0 ∨ B ≠ 0 := by
     by_contra! h
@@ -920,54 +920,54 @@ theorem join_eq_cut {w p q : P} {t : ℝ} {v : XY} (hne : p ≠ q)
 
 theorem card_cut {s : Finset P} {w : P} {t : ℝ} (h : valid s w t) (v : XY) :
     (s.filter (fun z => z ∈ cut w t v)).card =
-      ((graphs s w t).filter (fun l => val l v.1 = v.2)).card := by
-  unfold graphs
+      ((q19 s w t).filter (fun l => val l v.1 = v.2)).card := by
+  unfold q19
   rw [Finset.filter_image, Finset.card_image_of_injOn]
   · congr 1
     ext z
     simp only [Finset.mem_filter, Finset.mem_erase]
     constructor
     · rintro ⟨hz,hv⟩
-      have hzw : z ≠ w := fun e => not_mem_cut w t v (e ▸ hv)
-      exact ⟨⟨hzw,hz⟩,(graph_pass h (Finset.mem_erase.mpr ⟨hzw,hz⟩) v).mpr hv⟩
+      have hzw : z ≠ w := fun e => q55 w t v (e ▸ hv)
+      exact ⟨⟨hzw,hz⟩,(q10 h (Finset.mem_erase.mpr ⟨hzw,hz⟩) v).mpr hv⟩
     · rintro ⟨⟨hne,hz⟩,hv⟩
-      exact ⟨hz,(graph_pass h (Finset.mem_erase.mpr ⟨hne,hz⟩) v).mp hv⟩
+      exact ⟨hz,(q10 h (Finset.mem_erase.mpr ⟨hne,hz⟩) v).mp hv⟩
   · intro a ha b hb he
     exact graph_inj h (Finset.mem_filter.mp ha).1 (Finset.mem_filter.mp hb).1 he
 
-theorem cut_of_vertex {s : Finset P} {w : P} {t : ℝ} (h : valid s w t)
-    {v : XY} (hv : v ∈ vertices (graphs s w t)) :
+theorem q27 {s : Finset P} {w : P} {t : ℝ} (h : valid s w t)
+    {v : XY} (hv : v ∈ q4 (q19 s w t)) :
     ∃ p ∈ s.erase w, ∃ q ∈ s.erase w, (graph t w p).slope ≠ (graph t w q).slope ∧
       p ∈ cut w t v ∧ q ∈ cut w t v := by
-  obtain ⟨l,hl,k,hk,hn,hlv,hkv⟩ := mem_vertices.mp hv
+  obtain ⟨l,hl,k,hk,hn,hlv,hkv⟩ := q18.mp hv
   obtain ⟨p,hp,rfl⟩ := Finset.mem_image.mp hl
   obtain ⟨q,hq,rfl⟩ := Finset.mem_image.mp hk
-  exact ⟨p,hp,q,hq,hn,(graph_pass h hp v).mp hlv,(graph_pass h hq v).mp hkv⟩
+  exact ⟨p,hp,q,hq,hn,(q10 h hp v).mp hlv,(q10 h hq v).mp hkv⟩
 
 theorem ordinary_cut {s : Finset P} {w : P} {t : ℝ} (h : valid s w t)
-    {v : XY} (hv : v ∈ vertices (graphs s w t)) (ho : OrdinaryAt (graphs s w t) v.1 v.2) :
+    {v : XY} (hv : v ∈ q4 (q19 s w t)) (ho : q5 (q19 s w t) v.1 v.2) :
     cut w t v ∈ ordinaryLines s := by
-  obtain ⟨p,hp,q,hq,hn,hlv,hkv⟩ := cut_of_vertex h hv
+  obtain ⟨p,hp,q,hq,hn,hlv,hkv⟩ := q27 h hv
   have hne : p ≠ q := fun e => hn (e ▸ rfl)
   exact mem_ordinaryLines.mpr ⟨⟨p,(Finset.mem_erase.mp hp).2,q,(Finset.mem_erase.mp hq).2,
     hne,join_eq_cut hne hlv hkv⟩,(card_cut h v).trans ho⟩
 
 theorem cut_injective {s : Finset P} {w : P} {t : ℝ} (h : valid s w t) :
-    ((vertices (graphs s w t) : Finset XY) : Set XY).InjOn (cut w t) := by
+    ((q4 (q19 s w t) : Finset XY) : Set XY).InjOn (cut w t) := by
   intro v hv v' _ he
-  obtain ⟨p,hp,q,hq,hn,hl,hk⟩ := cut_of_vertex h hv
-  have h₁ := (graph_pass h hp v).mpr hl
-  have h₂ := (graph_pass h hq v).mpr hk
-  have h₃ := (graph_pass h hp v').mpr (show p ∈ cut w t v' from he ▸ hl)
-  have h₄ := (graph_pass h hq v').mpr (show q ∈ cut w t v' from he ▸ hk)
-  have hx := ((cross_iff hn _).mp (h₁.trans h₂.symm)).trans
-    ((cross_iff hn _).mp (h₃.trans h₄.symm)).symm
+  obtain ⟨p,hp,q,hq,hn,hl,hk⟩ := q27 h hv
+  have h₁ := (q10 h hp v).mpr hl
+  have h₂ := (q10 h hq v).mpr hk
+  have h₃ := (q10 h hp v').mpr (show p ∈ cut w t v' from he ▸ hl)
+  have h₄ := (q10 h hq v').mpr (show q ∈ cut w t v' from he ▸ hk)
+  have hx := ((q23 hn _).mp (h₁.trans h₂.symm)).trans
+    ((q23 hn _).mp (h₃.trans h₄.symm)).symm
   exact Prod.ext hx (h₁.symm.trans ((congrArg _ hx).trans h₃))
 
 /-- A singleton slope gives an ordinary original line through w. -/
-theorem singleton_line {s : Finset P} {w : P} {t : ℝ} (h : valid s w t)
+theorem q25 {s : Finset P} {w : P} {t : ℝ} (h : valid s w t)
     (hw : w ∈ s) {p : P} (hp : p ∈ s.erase w)
-    (single : SingletonSlope (graphs s w t) (graph t w p)) :
+    (single : q2 (q19 s w t) (graph t w p)) :
     line[ℝ,w,p] ∈ (ordinaryLines s).filter (fun L => w ∈ L) := by
   have hn := (Finset.mem_erase.mp hp).1
   have eq : s.filter (fun z => z ∈ line[ℝ,w,p]) = {w,p} := by
@@ -979,7 +979,7 @@ theorem singleton_line {s : Finset P} {w : P} {t : ℝ} (h : valid s w t)
       · exact Or.inl H
       · have he := Finset.mem_erase.mpr ⟨H,hz⟩
         exact Or.inr (graph_inj h he hp (single _ (Finset.mem_image_of_mem _ he)
-          ((slope_iff_join h hp he).mpr hl)))
+          ((q15 h hp he).mpr hl)))
     · rintro (rfl | rfl)
       · exact ⟨hw,left_mem_affineSpan_pair ..⟩
       · exact ⟨(Finset.mem_erase.mp hp).2,right_mem_affineSpan_pair ..⟩
@@ -988,9 +988,9 @@ theorem singleton_line {s : Finset P} {w : P} {t : ℝ} (h : valid s w t)
 
 theorem singleton_inj {s : Finset P} {w : P} {t : ℝ} (h : valid s w t)
     {p q : P} (hp : p ∈ s.erase w) (hq : q ∈ s.erase w)
-    (si : SingletonSlope (graphs s w t) (graph t w p)) (e : line[ℝ,w,p]=line[ℝ,w,q]) :
+    (si : q2 (q19 s w t) (graph t w p)) (e : line[ℝ,w,p]=line[ℝ,w,q]) :
     graph t w q = graph t w p :=
-  si _ (Finset.mem_image_of_mem _ hq) ((slope_iff_join h hp hq).mpr
+  si _ (Finset.mem_image_of_mem _ hq) ((q15 h hp hq).mpr
     (e.symm ▸ right_mem_affineSpan_pair ℝ w q))
 
 end KellyMoser.Primal
@@ -1003,40 +1003,40 @@ namespace OMA.OrdinaryAttachment
 
 abbrev HVec := Fin 3 → ℝ
 
-def homogeneous (p : KellyMoser.Primal.P) : HVec := ![p 0, p 1, 1]
+def q1 (p : KellyMoser.Primal.P) : HVec := ![p 0, p 1, 1]
 
-private def height (p q : KellyMoser.Primal.P) : HVec →ₗ[ℝ] ℝ where
+private def q8 (p q : KellyMoser.Primal.P) : HVec →ₗ[ℝ] ℝ where
   toFun v := (q 0 - p 0) * (v 1 - p 1 * v 2) - (q 1 - p 1) * (v 0 - p 0 * v 2)
   map_add' x y := by simp only [Pi.add_apply]; ring
   map_smul' a x := by simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply]; ring
 
-private theorem hp_height (p q : KellyMoser.Primal.P) : height p q (homogeneous p) = 0 := by
-  simp [height, homogeneous]
+private theorem q53 (p q : KellyMoser.Primal.P) : q8 p q (q1 p) = 0 := by
+  simp [q8, q1]
 
-private theorem hq_height (p q : KellyMoser.Primal.P) : height p q (homogeneous q) = 0 := by
-  simp [height, homogeneous]
+private theorem q52 (p q : KellyMoser.Primal.P) : q8 p q (q1 q) = 0 := by
+  simp [q8, q1]
   ring
 
-private theorem point_eq {p q : KellyMoser.Primal.P} (h₀ : p 0 = q 0) (h₁ : p 1 = q 1) : p = q := by
+private theorem q13 {p q : KellyMoser.Primal.P} (h₀ : p 0 = q 0) (h₁ : p 1 = q 1) : p = q := by
   ext i
   fin_cases i
   · exact h₀
   · exact h₁
 
-private theorem height_ne_zero {p q w : KellyMoser.Primal.P} (hpq : p ≠ q)
-    (hw : w ∉ line[ℝ, p, q]) : height p q (homogeneous w) ≠ 0 := by
+private theorem q63 {p q w : KellyMoser.Primal.P} (hpq : p ≠ q)
+    (hw : w ∉ line[ℝ, p, q]) : q8 p q (q1 w) ≠ 0 := by
   intro h
   apply hw
   apply mem_affineSpan_pair_iff_exists_lineMap_eq.2
   have hh : (q 0 - p 0) * (w 1 - p 1) = (q 1 - p 1) * (w 0 - p 0) := by
-    simpa [height, homogeneous, sub_eq_zero] using h
+    simpa [q8, q1, sub_eq_zero] using h
   by_cases h₀ : p 0 = q 0
-  · have h₁ : q 1 - p 1 ≠ 0 := fun hz => hpq (point_eq h₀ (sub_eq_zero.1 hz).symm)
+  · have h₁ : q 1 - p 1 ≠ 0 := fun hz => hpq (q13 h₀ (sub_eq_zero.1 hz).symm)
     have hw₀ : w 0 = p 0 := by
       have he : (q 1 - p 1) * (w 0 - p 0) = 0 := by simpa [h₀] using hh.symm
       exact sub_eq_zero.1 ((mul_eq_zero.1 he).resolve_left h₁)
     let t := (w 1 - p 1) / (q 1 - p 1)
-    refine ⟨t, point_eq ?_ ?_⟩
+    refine ⟨t, q13 ?_ ?_⟩
     · rw [AffineMap.lineMap_apply_module']
       change t * (q 0 - p 0) + p 0 = w 0
       simp [h₀, hw₀]
@@ -1045,7 +1045,7 @@ private theorem height_ne_zero {p q w : KellyMoser.Primal.P} (hpq : p ≠ q)
       rw [div_mul_cancel₀ _ h₁, sub_add_cancel]
   · have h₀' : q 0 - p 0 ≠ 0 := sub_ne_zero.2 (Ne.symm h₀)
     let t := (w 0 - p 0) / (q 0 - p 0)
-    refine ⟨t, point_eq ?_ ?_⟩
+    refine ⟨t, q13 ?_ ?_⟩
     · rw [AffineMap.lineMap_apply_module']
       change ((w 0 - p 0) / (q 0 - p 0)) * (q 0 - p 0) + p 0 = w 0
       rw [div_mul_cancel₀ _ h₀', sub_add_cancel]
@@ -1060,47 +1060,47 @@ private theorem height_ne_zero {p q w : KellyMoser.Primal.P} (hpq : p ≠ q)
       rw [hw₁, sub_add_cancel]
 
 private theorem pair_coeff {p q : KellyMoser.Primal.P} (hpq : p ≠ q) {a b : ℝ}
-    (h : a • homogeneous p + b • homogeneous q = 0) : a = 0 ∧ b = 0 := by
-  have h2 : a + b = 0 := by simpa [homogeneous] using congrFun h 2
+    (h : a • q1 p + b • q1 q = 0) : a = 0 ∧ b = 0 := by
+  have h2 : a + b = 0 := by simpa [q1] using congrFun h 2
   have key (i : Fin 2) : b * (q i - p i) = 0 := by
     have hi : a * p i + b * q i = 0 := by
       fin_cases i
-      · simpa [homogeneous] using congrFun h 0
-      · simpa [homogeneous] using congrFun h 1
+      · simpa [q1] using congrFun h 0
+      · simpa [q1] using congrFun h 1
     linear_combination hi - (p i) * h2
   have hb : b = 0 := by
     by_contra hb
-    exact hpq (point_eq ((sub_eq_zero.1 ((mul_eq_zero.1 (key 0)).resolve_left hb)).symm)
+    exact hpq (q13 ((sub_eq_zero.1 ((mul_eq_zero.1 (key 0)).resolve_left hb)).symm)
       ((sub_eq_zero.1 ((mul_eq_zero.1 (key 1)).resolve_left hb)).symm))
   exact ⟨by simpa [hb] using h2, hb⟩
 
-private theorem sign_cases {a : ℝ} (ha : a ^ 2 = 1) : a = 1 ∨ a = -1 := by
+private theorem q30 {a : ℝ} (ha : a ^ 2 = 1) : a = 1 ∨ a = -1 := by
   have hz : (a - 1) * (a + 1) = 0 := by nlinarith only [ha]
   rcases mul_eq_zero.1 hz with h | h
   · exact Or.inl (by linarith only [h])
   · exact Or.inr (by linarith only [h])
 
-private theorem orient_nonneg {p q w z : KellyMoser.Primal.P} {ε δ δ' : ℝ}
+private theorem q45 {p q w z : KellyMoser.Primal.P} {ε δ δ' : ℝ}
     (hδ' : δ' ^ 2 = 1)
-    (hsign : (δ' * height p q (homogeneous z)) * (δ * height p q (homogeneous w)) > 0)
+    (hsign : (δ' * q8 p q (q1 z)) * (δ * q8 p q (q1 w)) > 0)
     (hex : ∃ a b c : ℝ,
-      homogeneous z = a • homogeneous p + b • (ε • homogeneous q) + c • (δ • homogeneous w) ∧
+      q1 z = a • q1 p + b • (ε • q1 q) + c • (δ • q1 w) ∧
       ((0 ≤ a ∧ 0 ≤ b ∧ 0 ≤ c) ∨ (a ≤ 0 ∧ b ≤ 0 ∧ c ≤ 0))) :
-    ∃ a b c : ℝ, δ' • homogeneous z =
-      a • homogeneous p + b • (ε • homogeneous q) + c • (δ • homogeneous w) ∧
+    ∃ a b c : ℝ, δ' • q1 z =
+      a • q1 p + b • (ε • q1 q) + c • (δ • q1 w) ∧
       0 ≤ a ∧ 0 ≤ b ∧ 0 < c := by
   obtain ⟨a, b, c, hz, hcone⟩ := hex
-  have hheight : height p q (homogeneous z) = c * (δ * height p q (homogeneous w)) := by
+  have hheight : q8 p q (q1 z) = c * (δ * q8 p q (q1 w)) := by
     conv_lhs => rw [hz]
-    simp [hp_height, hq_height]
+    simp [q53, q52]
   have hcc : 0 < δ' * c := by
-    have hs : 0 < (δ' * c) * (δ * height p q (homogeneous w)) ^ 2 := by
+    have hs : 0 < (δ' * c) * (δ * q8 p q (q1 w)) ^ 2 := by
       calc
-        _ < (δ' * height p q (homogeneous z)) * (δ * height p q (homogeneous w)) := hsign
+        _ < (δ' * q8 p q (q1 z)) * (δ * q8 p q (q1 w)) := hsign
         _ = _ := by rw [hheight]; ring
     exact pos_of_mul_pos_left hs (sq_nonneg _)
   have hab : 0 ≤ δ' * a ∧ 0 ≤ δ' * b := by
-    rcases sign_cases hδ' with rfl | rfl
+    rcases q30 hδ' with rfl | rfl
     · rw [one_mul, one_mul]
       rw [one_mul] at hcc
       rcases hcone with h | h
@@ -1118,35 +1118,35 @@ private theorem orient_nonneg {p q w z : KellyMoser.Primal.P} {ε δ δ' : ℝ}
 
 private theorem cones_unique {p q w z : KellyMoser.Primal.P} (hpq : p ≠ q)
     {ε δ δ' : ℝ} (hε : ε ≠ 0) (hδ' : δ' ≠ 0)
-    (hw : δ * height p q (homogeneous w) ≠ 0)
-    (hf : ∃ a b c : ℝ, δ' • homogeneous z =
-      a • homogeneous p + b • (ε • homogeneous q) + c • (δ • homogeneous w) ∧
+    (hw : δ * q8 p q (q1 w) ≠ 0)
+    (hf : ∃ a b c : ℝ, δ' • q1 z =
+      a • q1 p + b • (ε • q1 q) + c • (δ • q1 w) ∧
       0 ≤ a ∧ 0 ≤ b ∧ 0 < c)
-    (hg : ∃ a b c : ℝ, δ • homogeneous w =
-      a • homogeneous p + b • (ε • homogeneous q) + c • (δ' • homogeneous z) ∧
+    (hg : ∃ a b c : ℝ, δ • q1 w =
+      a • q1 p + b • (ε • q1 q) + c • (δ' • q1 z) ∧
       0 ≤ a ∧ 0 ≤ b ∧ 0 < c) :
     w = z := by
   obtain ⟨a, b, c, hf, ha, hb, hc⟩ := hf
   obtain ⟨a', b', c', hg, ha', hb', hc'⟩ := hg
-  have hzw : δ' * height p q (homogeneous z) = c * (δ * height p q (homogeneous w)) := by
-    simpa [hp_height, hq_height] using congrArg (height p q) hf
-  have hwz : δ * height p q (homogeneous w) = c' * (δ' * height p q (homogeneous z)) := by
-    simpa [hp_height, hq_height] using congrArg (height p q) hg
+  have hzw : δ' * q8 p q (q1 z) = c * (δ * q8 p q (q1 w)) := by
+    simpa [q53, q52] using congrArg (q8 p q) hf
+  have hwz : δ * q8 p q (q1 w) = c' * (δ' * q8 p q (q1 z)) := by
+    simpa [q53, q52] using congrArg (q8 p q) hg
   rw [hzw] at hwz
   have hcc : c' * c = 1 := by
     apply mul_right_cancel₀ hw
     simpa only [one_mul, mul_assoc] using hwz.symm
-  have hsum : δ • homogeneous w =
-      (a' + c' * a) • homogeneous p + (b' + c' * b) • (ε • homogeneous q) +
-      (c' * c) • (δ • homogeneous w) := by
+  have hsum : δ • q1 w =
+      (a' + c' * a) • q1 p + (b' + c' * b) • (ε • q1 q) +
+      (c' * c) • (δ • q1 w) := by
     calc
       _ = _ := hg
       _ = _ := by
         conv_lhs => rw [hf]
         module
   rw [hcc, one_smul] at hsum
-  have hs0 : (a' + c' * a) • homogeneous p + (b' + c' * b) • (ε • homogeneous q) = 0 := by
-    simpa using congrArg (fun v : HVec => v - δ • homogeneous w) hsum.symm
+  have hs0 : (a' + c' * a) • q1 p + (b' + c' * b) • (ε • q1 q) = 0 := by
+    simpa using congrArg (fun v : HVec => v - δ • q1 w) hsum.symm
   obtain ⟨hsa, hsb⟩ := pair_coeff hpq (by simpa only [smul_smul] using hs0)
   have ha0 : a = 0 := by
     have hz : c' * a = 0 := le_antisymm (by linarith only [hsa, ha']) (mul_nonneg hc'.le ha)
@@ -1157,27 +1157,27 @@ private theorem cones_unique {p q w z : KellyMoser.Primal.P} (hpq : p ≠ q)
     exact (mul_eq_zero.1 hz).resolve_left hc'.ne'
   simp only [ha0, hb0, zero_smul, zero_add] at hf
   have he : δ' = c * δ := by
-    simpa [homogeneous] using congrFun hf 2
+    simpa [q1] using congrFun hf 2
   have hcoord (i : Fin 2) : δ' * z i = (c * δ) * w i := by
     fin_cases i
-    · simpa [homogeneous, mul_assoc] using congrFun hf 0
-    · simpa [homogeneous, mul_assoc] using congrFun hf 1
+    · simpa [q1, mul_assoc] using congrFun hf 0
+    · simpa [q1, mul_assoc] using congrFun hf 1
   have hwz (i : Fin 2) : w i = z i := by
     apply mul_left_cancel₀ hδ'
     rw [hcoord, he]
-  exact point_eq (hwz 0) (hwz 1)
+  exact q13 (hwz 0) (hwz 1)
 
 private theorem swap_order {s : Finset KellyMoser.Primal.P} {p q w : KellyMoser.Primal.P} {ε δ : ℝ}
     (hε : ε ^ 2 = 1)
     (h : ∀ z ∈ s, ∃ a b c : ℝ,
-      homogeneous z = a • homogeneous q + b • (ε • homogeneous p) + c • (δ • homogeneous w) ∧
+      q1 z = a • q1 q + b • (ε • q1 p) + c • (δ • q1 w) ∧
       ((0 ≤ a ∧ 0 ≤ b ∧ 0 ≤ c) ∨ (a ≤ 0 ∧ b ≤ 0 ∧ c ≤ 0))) :
     ∀ z ∈ s, ∃ a b c : ℝ,
-      homogeneous z = a • homogeneous p + b • (ε • homogeneous q) + c • ((ε * δ) • homogeneous w) ∧
+      q1 z = a • q1 p + b • (ε • q1 q) + c • ((ε * δ) • q1 w) ∧
       ((0 ≤ a ∧ 0 ≤ b ∧ 0 ≤ c) ∨ (a ≤ 0 ∧ b ≤ 0 ∧ c ≤ 0)) := by
   intro z hz
   obtain ⟨a, b, c, he, hs⟩ := h z hz
-  rcases sign_cases hε with rfl | rfl
+  rcases q30 hε with rfl | rfl
   · exact ⟨b, a, c, by simpa [add_comm] using he, hs.imp
       (fun h => ⟨h.2.1, h.1, h.2.2⟩) (fun h => ⟨h.2.1, h.1, h.2.2⟩)⟩
   · refine ⟨-b, -a, -c, ?_, ?_⟩
@@ -1195,8 +1195,8 @@ theorem four_attachments (s : Finset KellyMoser.Primal.P) (L : AffineSubspace �
       ∃ p ∈ s, ∃ q ∈ s, p ≠ q ∧ p ∈ L ∧ q ∈ L ∧ w ∉ L ∧
         ∃ ε δ : ℝ, ε ^ 2 = 1 ∧ δ ^ 2 = 1 ∧
           ∀ z ∈ s, ∃ a b c : ℝ,
-            homogeneous z = a • homogeneous p + b • (ε • homogeneous q) +
-              c • (δ • homogeneous w) ∧
+            q1 z = a • q1 p + b • (ε • q1 q) +
+              c • (δ • q1 w) ∧
             ((0 ≤ a ∧ 0 ≤ b ∧ 0 ≤ c) ∨ (a ≤ 0 ∧ b ≤ 0 ∧ c ≤ 0)))).card ≤ 4 := by
   classical
   obtain ⟨p, q, hpq, hpqL⟩ := card_eq_two.1 ((mem_ordinaryLines.1 hL).2)
@@ -1204,8 +1204,8 @@ theorem four_attachments (s : Finset KellyMoser.Primal.P) (L : AffineSubspace �
     ∃ p ∈ s, ∃ q ∈ s, p ≠ q ∧ p ∈ L ∧ q ∈ L ∧ w ∉ L ∧
       ∃ ε δ : ℝ, ε ^ 2 = 1 ∧ δ ^ 2 = 1 ∧
         ∀ z ∈ s, ∃ a b c : ℝ,
-          homogeneous z = a • homogeneous p + b • (ε • homogeneous q) +
-            c • (δ • homogeneous w) ∧
+          q1 z = a • q1 p + b • (ε • q1 q) +
+            c • (δ • q1 w) ∧
           ((0 ≤ a ∧ 0 ≤ b ∧ 0 ≤ c) ∨ (a ≤ 0 ∧ b ≤ 0 ∧ c ≤ 0)))
   have hmem (x : KellyMoser.Primal.P) : x ∈ s ∧ x ∈ L ↔ x = p ∨ x = q := by
     rw [← mem_filter, hpqL]
@@ -1214,8 +1214,8 @@ theorem four_attachments (s : Finset KellyMoser.Primal.P) (L : AffineSubspace �
   have hqL : q ∈ L := ((hmem q).2 (Or.inr rfl)).2
   have hchoice (w : W) : ∃ ε δ : ℝ, ε ^ 2 = 1 ∧ δ ^ 2 = 1 ∧ (w : KellyMoser.Primal.P) ∉ L ∧
       ∀ z ∈ s, ∃ a b c : ℝ,
-        homogeneous z = a • homogeneous p + b • (ε • homogeneous q) +
-          c • (δ • homogeneous w) ∧
+        q1 z = a • q1 p + b • (ε • q1 q) +
+          c • (δ • q1 w) ∧
         ((0 ≤ a ∧ 0 ≤ b ∧ 0 ≤ c) ∨ (a ≤ 0 ∧ b ≤ 0 ∧ c ≤ 0)) := by
     obtain ⟨p', hp', q', hq', hn, hp'L, hq'L, hw, ε, δ, hε, hδ, hcone⟩ := (mem_filter.1 w.2).2
     rcases (hmem p').1 ⟨hp', hp'L⟩ with rfl | rfl
@@ -1226,20 +1226,20 @@ theorem four_attachments (s : Finset KellyMoser.Primal.P) (L : AffineSubspace �
       · exact ⟨ε, ε * δ, hε, by rw [mul_pow, hε, hδ, one_mul], hw, swap_order hε hcone⟩
       · exact (hn rfl).elim
   choose ε δ hε hδ houtside hcone using hchoice
-  let depth (w : W) := δ w * height p q (homogeneous w)
+  let depth (w : W) := δ w * q8 p q (q1 w)
   have depth_ne (w : W) : depth w ≠ 0 := by
     have hd0 : δ w ≠ 0 := by
       intro hd
       simpa [hd] using hδ w
     exact mul_ne_zero hd0
-      (height_ne_zero hpq (fun h => houtside w (affineSpan_pair_le_of_mem_of_mem hpL hqL h)))
+      (q63 hpq (fun h => houtside w (affineSpan_pair_le_of_mem_of_mem hpL hqL h)))
   let label (w : W) : Bool × Bool := (decide (ε w = 1), decide (0 < depth w))
   have inj : Function.Injective label := by
     intro w z he
     have h₁ : decide (ε w = 1) = decide (ε z = 1) := congrArg Prod.fst he
     have h₂ : decide (0 < depth w) = decide (0 < depth z) := congrArg Prod.snd he
     have heps : ε w = ε z := by
-      rcases sign_cases (hε w) with hw | hw <;> rcases sign_cases (hε z) with hz | hz
+      rcases q30 (hε w) with hw | hw <;> rcases q30 (hε z) with hz | hz
       · exact hw.trans hz.symm
       · norm_num [hw, hz] at h₁
       · norm_num [hw, hz] at h₁
@@ -1253,8 +1253,8 @@ theorem four_attachments (s : Finset KellyMoser.Primal.P) (L : AffineSubspace �
       · exact mul_pos (hequiv.1 hw) hw
     have hzS : (z : KellyMoser.Primal.P) ∈ s := (mem_filter.1 z.2).1
     have hwS : (w : KellyMoser.Primal.P) ∈ s := (mem_filter.1 w.2).1
-    have hfor := orient_nonneg (hδ z) signs (hcone w z hzS)
-    have hback := orient_nonneg (hδ w) (by simpa [mul_comm] using signs) (hcone z w hwS)
+    have hfor := q45 (hδ z) signs (hcone w z hzS)
+    have hback := q45 (hδ w) (by simpa [mul_comm] using signs) (hcone z w hwS)
     rw [← heps] at hback
     have hε0 : ε w ≠ 0 := by
       intro h
@@ -1270,7 +1270,7 @@ theorem four_attachments (s : Finset KellyMoser.Primal.P) (L : AffineSubspace �
 end OMA.OrdinaryAttachment
 namespace OMA.TwoPencils
 
-private theorem generated {L : AffineSubspace ℝ KellyMoser.Primal.P}
+private theorem q22 {L : AffineSubspace ℝ KellyMoser.Primal.P}
     (hL : Module.finrank ℝ L.direction = 1) {a b : KellyMoser.Primal.P}
     (ha : a ∈ L) (hb : b ∈ L) (hab : a ≠ b) : line[ℝ, a, b] = L := by
   apply (AffineSubspace.eq_iff_direction_eq_of_mem
@@ -1280,7 +1280,7 @@ private theorem generated {L : AffineSubspace ℝ KellyMoser.Primal.P}
   · rw [direction_affineSpan, vectorSpan_pair, finrank_span_singleton (vsub_ne_zero.mpr hab)]
     exact hL.symm
 
-private theorem collinear_subset {s : Set KellyMoser.Primal.P} {L : AffineSubspace ℝ KellyMoser.Primal.P}
+private theorem q38 {s : Set KellyMoser.Primal.P} {L : AffineSubspace ℝ KellyMoser.Primal.P}
     (hL : Module.finrank ℝ L.direction = 1) (hs : s ⊆ L) : Collinear ℝ s := by
   rw [collinear_iff_finrank_le_one]
   have hle : vectorSpan ℝ s ≤ L.direction := by
@@ -1298,17 +1298,17 @@ theorem count (s : Finset KellyMoser.Primal.P) (hs : 4 ≤ s.card) (hc : ¬ Coll
   let I := s.filter (fun p => p ∈ L ∧ p ∈ M)
   have hLM : L ≠ M := by
     rintro rfl
-    exact hc (collinear_subset hL (fun p hp => (hcov p hp).elim id id))
+    exact hc (q38 hL (fun p hp => (hcov p hp).elim id id))
   have hA : A.Nonempty := by
     by_contra h
-    apply hc (collinear_subset hM ?_)
+    apply hc (q38 hM ?_)
     intro p hp
     by_contra hpm
     have hpl := (hcov p hp).resolve_right hpm
     exact h ⟨p, mem_filter.2 ⟨hp, hpl, hpm⟩⟩
   have hB : B.Nonempty := by
     by_contra h
-    apply hc (collinear_subset hL ?_)
+    apply hc (q38 hL ?_)
     intro p hp
     by_contra hpl
     have hpm := (hcov p hp).resolve_left hpl
@@ -1319,7 +1319,7 @@ theorem count (s : Finset KellyMoser.Primal.P) (hs : 4 ≤ s.card) (hc : ¬ Coll
     by_contra h
     obtain ⟨_, haL, haM⟩ := mem_filter.1 ha
     obtain ⟨_, hbL, hbM⟩ := mem_filter.1 hb
-    exact hLM ((generated hL haL hbL h).symm.trans (generated hM haM hbM h))
+    exact hLM ((q22 hL haL hbL h).symm.trans (q22 hM haM hbM h))
   have hcard : s.card ≤ A.card + B.card + 1 := by
     have hsub : s ⊆ A ∪ B ∪ I := by
       intro p hp
@@ -1350,12 +1350,12 @@ theorem count (s : Finset KellyMoser.Primal.P) (hs : 4 ≤ s.card) (hc : ¬ Coll
       rcases hcov z hzs with hzL | hzM
       · have hza : z = a := by
           by_contra hh
-          have he := (generated hN hzN haN hh).symm.trans (generated hL hzL haL hh)
+          have he := (q22 hN hzN haN hh).symm.trans (q22 hL hzL haL hh)
           exact hbL (he ▸ hbN)
         simp [hza]
       · have hzb : z = b := by
           by_contra hh
-          have he := (generated hN hzN hbN hh).symm.trans (generated hM hzM hbM hh)
+          have he := (q22 hN hzN hbN hh).symm.trans (q22 hM hzM hbM hh)
           exact haM (he ▸ haN)
         simp [hzb]
     · intro hz
@@ -1406,10 +1406,10 @@ namespace KellyMoser.Primal
 open KellyMoser.Dual
 open scoped Classical
 
-def basisLine (l : Line) : H := ![l.slope,1,l.intercept]
-def infinity : H := ![0,0,1]
+def q20 (l : Line) : H := ![l.slope,1,l.intercept]
+def q21 : H := ![0,0,1]
 
-def affineChart (w : P) (t A B x y : ℝ) : H →ₗ[ℝ] H where
+def q14 (w : P) (t A B x y : ℝ) : H →ₗ[ℝ] H where
   toFun z :=
     let u := -(z 0-w 0*z 2)
     let d := z 1-w 1*z 2+t*(z 0-w 0*z 2)
@@ -1417,8 +1417,8 @@ def affineChart (w : P) (t A B x y : ℝ) : H →ₗ[ℝ] H where
   map_add' z v := by ext i; fin_cases i <;> simp <;> ring
   map_smul' c z := by ext i; fin_cases i <;> simp <;> ring
 
-theorem affineChart_inj {w : P} {t A B x y : ℝ} (ha : A ≠ 0) :
-    Function.Injective (affineChart w t A B x y) := by
+theorem q57 {w : P} {t A B x y : ℝ} (ha : A ≠ 0) :
+    Function.Injective (q14 w t A B x y) := by
   intro z v he
   let u (p : H) := -(p 0-w 0*p 2)
   let d (p : H) := p 1-w 1*p 2+t*(p 0-w 0*p 2)
@@ -1447,7 +1447,7 @@ noncomputable def scale (w : P) (t A B : ℝ) (z : P) :=
 
 theorem chart_graph {w z : P} {t A B x y : ℝ} (hd : den t w z ≠ 0)
     (hd' : A+B*(graph t w z).slope ≠ 0) :
-    affineChart w t A B x y (lift z) = scale w t A B z • basisLine (change A B x y (graph t w z)) := by
+    q14 w t A B x y (lift z) = scale w t A B z • q20 (change A B x y (graph t w z)) := by
   let l := graph t w z
   let d := den t w z
   let D := A+B*l.slope
@@ -1456,8 +1456,8 @@ theorem chart_graph {w z : P} {t A B x y : ℝ} (hd : den t w z ≠ 0)
   have e₃ : (change A B x y l).slope * D = l.slope := div_mul_cancel₀ _ hd'
   have e₄ : (change A B x y l).intercept * D = A*(l.slope*x+l.intercept-y) := div_mul_cancel₀ _ hd'
   let u := -dx w z
-  have lhs : affineChart w t A B x y (lift z) = ![u,A*d+B*u,A*(u*x+1-d*y)] := by
-    ext i; fin_cases i <;> simp [affineChart,lift,u,d,dx,den]
+  have lhs : q14 w t A B x y (lift z) = ![u,A*d+B*u,A*(u*x+1-d*y)] := by
+    ext i; fin_cases i <;> simp [q14,lift,u,d,dx,den]
   rw [lhs]
   ext i
   fin_cases i
@@ -1469,12 +1469,12 @@ theorem chart_graph {w z : P} {t A B x y : ℝ} (hd : den t w z ≠ 0)
   · change A*((-dx w z)*x+1-d*y)=(d*D)*(change A B x y l).intercept
     linear_combination -A*x*e₁-A*e₂-d*e₄
 
-theorem chart_infinity (w : P) (t A B x y : ℝ) :
-    affineChart w t A B x y (lift w) = A • infinity := by
-  ext i; fin_cases i <;> simp [affineChart,lift,infinity]
+theorem q64 (w : P) (t A B x y : ℝ) :
+    q14 w t A B x y (lift w) = A • q21 := by
+  ext i; fin_cases i <;> simp [q14,lift,q21]
 
-theorem sign_mul {a b c : ℝ} (h : SameSign a b c) (r : ℝ) :
-    SameSign (r*a) (r*b) (r*c) := by
+theorem sign_mul {a b c : ℝ} (h : q24 a b c) (r : ℝ) :
+    q24 (r*a) (r*b) (r*c) := by
   rcases h with h | h <;> rcases le_total 0 r with hr | hr
   · exact Or.inl ⟨mul_nonneg hr h.1,mul_nonneg hr h.2.1,mul_nonneg hr h.2.2⟩
   · exact Or.inr ⟨mul_nonpos_of_nonpos_of_nonneg hr h.1,mul_nonpos_of_nonpos_of_nonneg hr h.2.1,
@@ -1484,39 +1484,39 @@ theorem sign_mul {a b c : ℝ} (h : SameSign a b c) (r : ℝ) :
   · exact Or.inl ⟨mul_nonneg_of_nonpos_of_nonpos hr h.1,mul_nonneg_of_nonpos_of_nonpos hr h.2.1,
       mul_nonneg_of_nonpos_of_nonpos hr h.2.2⟩
 
-noncomputable def orientSign (x : ℝ) : ℝ := if x < 0 then -1 else 1
-theorem sign_sq (x : ℝ) : orientSign x ^ 2=1 := by unfold orientSign; split <;> norm_num
-theorem sign_abs (x : ℝ) : orientSign x * |x|=x := by
-  unfold orientSign
+noncomputable def q6 (x : ℝ) : ℝ := if x < 0 then -1 else 1
+theorem q49 (x : ℝ) : q6 x ^ 2=1 := by unfold q6; split <;> norm_num
+theorem sign_abs (x : ℝ) : q6 x * |x|=x := by
+  unfold q6
   split <;> rename_i h
   · rw [abs_of_neg h]; ring
   · rw [abs_of_nonneg (le_of_not_gt h),one_mul]
 
-def Attached (s : Finset P) (w : P) (L : AffineSubspace ℝ P) : Prop :=
+def q60 (s : Finset P) (w : P) (L : AffineSubspace ℝ P) : Prop :=
   ∃ p ∈ s, ∃ q ∈ s, p ≠ q ∧ p ∈ L ∧ q ∈ L ∧ w ∉ L ∧
     ∃ ε δ : ℝ, ε^2=1 ∧ δ^2=1 ∧ ∀ z ∈ s, ∃ a b c : ℝ,
-      lift z = a • lift p+b • (ε • lift q)+c • (δ • lift w) ∧ SameSign a b c
+      lift z = a • lift p+b • (ε • lift q)+c • (δ • lift w) ∧ q24 a b c
 
 theorem cone_rescale {s : Finset P} {p q w : P} (i j k : ℝ)
-    (h : ∀ z ∈ s, ∃ a b c : ℝ, lift z = a • (i • lift p)+b • (j • lift q)+c • (k • lift w) ∧ SameSign a b c) :
+    (h : ∀ z ∈ s, ∃ a b c : ℝ, lift z = a • (i • lift p)+b • (j • lift q)+c • (k • lift w) ∧ q24 a b c) :
     ∃ ε δ : ℝ, ε^2=1 ∧ δ^2=1 ∧ ∀ z ∈ s, ∃ a b c : ℝ,
-      lift z = a • lift p+b • (ε • lift q)+c • (δ • lift w) ∧ SameSign a b c := by
-  refine ⟨orientSign i*orientSign j,orientSign i*orientSign k,?_,?_,?_⟩
-  · rw [mul_pow,sign_sq,sign_sq,one_mul]
-  · rw [mul_pow,sign_sq,sign_sq,one_mul]
+      lift z = a • lift p+b • (ε • lift q)+c • (δ • lift w) ∧ q24 a b c := by
+  refine ⟨q6 i*q6 j,q6 i*q6 k,?_,?_,?_⟩
+  · rw [mul_pow,q49,q49,one_mul]
+  · rw [mul_pow,q49,q49,one_mul]
   intro z hz
   obtain ⟨a,b,c,eq,hsg⟩ := h z hz
-  have sgn : SameSign (a*|i|) (b*|j|) (c*|k|) := by
+  have sgn : q24 (a*|i|) (b*|j|) (c*|k|) := by
     rcases hsg with h | h
     · exact Or.inl ⟨mul_nonneg h.1 (abs_nonneg _),mul_nonneg h.2.1 (abs_nonneg _),
         mul_nonneg h.2.2 (abs_nonneg _)⟩
     · exact Or.inr ⟨mul_nonpos_of_nonpos_of_nonneg h.1 (abs_nonneg _),
         mul_nonpos_of_nonpos_of_nonneg h.2.1 (abs_nonneg _),mul_nonpos_of_nonpos_of_nonneg h.2.2 (abs_nonneg _)⟩
-  refine ⟨_,_,_,?_,sign_mul sgn (orientSign i)⟩
+  refine ⟨_,_,_,?_,sign_mul sgn (q6 i)⟩
   rw [eq,smul_smul,smul_smul,smul_smul,smul_smul,smul_smul]
-  have e₁ : a*i=orientSign i*(a*|i|) := by linear_combination -a*sign_abs i
-  have e₂ (b j : ℝ) : b*j=orientSign i*(b*|j|)*(orientSign i*orientSign j) := by
-    linear_combination -b*sign_abs j - b * |j| * orientSign j*sign_sq i
+  have e₁ : a*i=q6 i*(a*|i|) := by linear_combination -a*sign_abs i
+  have e₂ (b j : ℝ) : b*j=q6 i*(b*|j|)*(q6 i*q6 j) := by
+    linear_combination -b*sign_abs j - b * |j| * q6 j*q49 i
   rw [e₁,e₂ b j,e₂ c k]
 
 end KellyMoser.Primal
@@ -1525,32 +1525,32 @@ namespace KellyMoser.Primal
 open KellyMoser.Dual EuclideanGeometry
 open scoped Classical
 
-/-- Turn an exposed ordinary dual vertex into the signed cone certificate
+/-- Turn an q16 ordinary dual vertex into the signed cone certificate
 used in the four-attachment bound. -/
-theorem attached_vertex {s : Finset P} {w : P} {t : ℝ} (h : valid s w t)
-    {v : XY} (hv : v ∈ exposed (vertices (graphs s w t)) (slopes (graphs s w t)))
-    (ho : OrdinaryAt (graphs s w t) v.1 v.2) : Attached s w (cut w t v) := by
+theorem q56 {s : Finset P} {w : P} {t : ℝ} (h : valid s w t)
+    {v : XY} (hv : v ∈ q16 (q4 (q19 s w t)) (q3 (q19 s w t)))
+    (ho : q5 (q19 s w t) v.1 v.2) : q60 s w (cut w t v) := by
   classical
-  let S := graphs s w t
-  obtain ⟨A,B,ha,hd,hr⟩ := exists_chart hv
+  let S := q19 s w t
+  obtain ⟨A,B,ha,hd,hr⟩ := q31 hv
   let f := change A B v.1 v.2
   let G := fun z => f (graph t w z)
   let I := (S.image f).filter (fun l => l.intercept=0)
-  let T := affineChart w t A B v.1 v.2
+  let T := q14 w t A B v.1 v.2
   let κ := scale w t A B
-  have CI : I.card=2 := (change_inc_card (x₀ := v.1) (y₀ := v.2) ha hd).trans ho
+  have CI : I.card=2 := (q40 (x₀ := v.1) (y₀ := v.2) ha hd).trans ho
   have hG (z : P) (hz : z ∈ s.erase w) : G z ∈ S.image f :=
     Finset.mem_image_of_mem _ (Finset.mem_image_of_mem _ hz)
   have hκ (z : P) (hz : z ∈ s.erase w) : κ z ≠ 0 :=
     mul_ne_zero (h z hz) (hd _ (Finset.mem_image_of_mem _ hz))
-  have chart (z : P) (hz : z ∈ s.erase w) : T (lift z) = κ z • basisLine (G z) :=
+  have chart (z : P) (hz : z ∈ s.erase w) : T (lift z) = κ z • q20 (G z) :=
     chart_graph (h z hz) (hd _ (Finset.mem_image_of_mem _ hz))
   have inc (z : P) (hz : z ∈ s.erase w) :
       (G z).intercept=0 ↔ z ∈ cut w t v :=
-    (change_intercept_zero _ ha (hd _ (Finset.mem_image_of_mem _ hz))).trans (graph_pass h hz v)
-  obtain ⟨p₀,hp₀,q₀,hq₀,hsep,he₁,he₂⟩ := cut_of_vertex h (Finset.mem_filter.mp hv).1
+    (q12 _ ha (hd _ (Finset.mem_image_of_mem _ hz))).trans (q10 h hz v)
+  obtain ⟨p₀,hp₀,q₀,hq₀,hsep,he₁,he₂⟩ := q27 h (Finset.mem_filter.mp hv).1
   have hn : (G p₀).slope ≠ (G q₀).slope := fun e => hsep
-    ((change_slope_eq ha (hd _ (Finset.mem_image_of_mem _ hp₀)) (hd _ (Finset.mem_image_of_mem _ hq₀))).mp e)
+    ((q7 ha (hd _ (Finset.mem_image_of_mem _ hp₀)) (hd _ (Finset.mem_image_of_mem _ hq₀))).mp e)
   have ordered : ∃ p ∈ s.erase w, ∃ q ∈ s.erase w, (G p).slope < (G q).slope ∧
       p ∈ cut w t v ∧ q ∈ cut w t v := by
     rcases lt_or_gt_of_ne hn with hlt | hgt
@@ -1573,7 +1573,7 @@ theorem attached_vertex {s : Finset P} {w : P} {t : ℝ} (h : valid s w t)
     have hm : k ∈ I := Finset.mem_filter.mpr ⟨hk,hk0⟩
     simpa [← Ie] using hm
   refine ⟨p,(Finset.mem_erase.mp hp).2,q,(Finset.mem_erase.mp hq).2,
-    fun e => pne (congrArg G e),hep,heq,not_mem_cut w t v,?_⟩
+    fun e => pne (congrArg G e),hep,heq,q55 w t v,?_⟩
   apply cone_rescale (-(κ p)⁻¹) ((κ q)⁻¹) (A⁻¹)
   intro z hz
   by_cases hw : z=w
@@ -1584,18 +1584,18 @@ theorem attached_vertex {s : Finset P} {w : P} {t : ℝ} (h : valid s w t)
       · exact Or.inl ⟨le_rfl,le_rfl,H⟩
       · exact Or.inr ⟨le_rfl,le_rfl,H⟩
   have he := Finset.mem_erase.mpr ⟨hw,hz⟩
-  obtain ⟨a,b,c,es,em,ei,sgn⟩ := signed_coordinates hr (hG p hp) (hG q hq) hlt hp0 hq0 two (G z) (hG z he)
-  have vec : basisLine (G z) = (-a) • basisLine (G p)+b • basisLine (G q)+c • infinity := by
+  obtain ⟨a,b,c,es,em,ei,sgn⟩ := q48 hr (hG p hp) (hG q hq) hlt hp0 hq0 two (G z) (hG z he)
+  have vec : q20 (G z) = (-a) • q20 (G p)+b • q20 (G q)+c • q21 := by
     ext i
     fin_cases i
-    · simpa [basisLine,infinity] using es
-    · simpa [basisLine,infinity] using em
-    · simpa [basisLine,infinity,hp0,hq0] using ei
+    · simpa [q20,q21] using es
+    · simpa [q20,q21] using em
+    · simpa [q20,q21,hp0,hq0] using ei
   refine ⟨κ z*a,κ z*b,κ z*c,?_,sign_mul sgn (κ z)⟩
-  apply (affineChart_inj (w := w) (t := t) (B := B) (x := v.1) (y := v.2) ha)
+  apply (q57 (w := w) (t := t) (B := B) (x := v.1) (y := v.2) ha)
   change T (lift z) = T _
   rw [map_add,map_add,map_smul,map_smul,map_smul,map_smul,map_smul,map_smul,
-      chart z he,chart p hp,chart q hq,show T (lift w) = A • infinity from chart_infinity ..,vec]
+      chart z he,chart p hp,chart q hq,show T (lift w) = A • q21 from q64 ..,vec]
   simp [smul_add,smul_smul,hκ p hp,hκ q hq,ha]
 
 end KellyMoser.Primal
@@ -1604,15 +1604,15 @@ namespace KellyMoser.Primal
 open KellyMoser.Dual EuclideanGeometry
 open scoped Classical
 
-def TwoCovered (s : Finset P) : Prop :=
+def q47 (s : Finset P) : Prop :=
   ∃ L M : AffineSubspace ℝ P, Module.finrank ℝ L.direction=1 ∧
     Module.finrank ℝ M.direction=1 ∧ (∀ z ∈ s, z ∈ L ∨ z ∈ M)
 
 theorem many_slopes {s : Finset P} {w : P} {t : ℝ} (h : valid s w t)
-    (n : 4 ≤ s.card) (hw : w ∈ s) (uncov : ¬ TwoCovered s) :
-    3 ≤ (slopes (graphs s w t)).card := by
+    (n : 4 ≤ s.card) (hw : w ∈ s) (uncov : ¬ q47 s) :
+    3 ≤ (q3 (q19 s w t)).card := by
   classical
-  let U := slopes (graphs s w t)
+  let U := q3 (q19 s w t)
   have hm (z : P) (hz : z ∈ s.erase w) : (graph t w z).slope ∈ U :=
     Finset.mem_image_of_mem _ (Finset.mem_image_of_mem _ hz)
   have rank (z : P) (hz : z ∈ s.erase w) : Module.finrank ℝ (line[ℝ,w,z]).direction=1 := by
@@ -1636,51 +1636,51 @@ theorem many_slopes {s : Finset P} {w : P} {t : ℝ} (h : valid s w t)
     have hz' := Finset.mem_erase.mpr ⟨he,hz⟩
     have hh := hm z hz'
     rw [← e,Finset.mem_insert,Finset.mem_singleton] at hh
-    exact hh.imp ((slope_iff_join h hp hz').mp) ((slope_iff_join h hq hz').mp)
+    exact hh.imp ((q15 h hp hz').mp) ((q15 h hq hz').mp)
   · refine ⟨_,_,rank p hp,rank p hp,?_⟩
     intro z hz
     by_cases he : z=w
     · exact Or.inl (he ▸ left_mem_affineSpan_pair ℝ w p)
     have hz' := Finset.mem_erase.mpr ⟨he,hz⟩
-    exact Or.inl ((slope_iff_join h hp hz').mp (by
+    exact Or.inl ((q15 h hp hz').mp (by
       by_contra e
       exact diff ⟨z,hz',Ne.symm e⟩))
 
-noncomputable def degree (s : Finset P) (w : P) :=
+noncomputable def q59 (s : Finset P) (w : P) :=
   ((ordinaryLines s).filter (fun L => w ∈ L)).card
 
-noncomputable def attachedCount (s : Finset P) (w : P) :=
-  ((ordinaryLines s).filter (Attached s w)).card
+noncomputable def q28 (s : Finset P) (w : P) :=
+  ((ordinaryLines s).filter (q60 s w)).card
 
-theorem point_counts {s : Finset P} (n : 4 ≤ s.card) (uncov : ¬ TwoCovered s)
-    {w : P} (hw : w ∈ s) (hdeg : degree s w ≤ 1) :
-    (degree s w=0 → 3 ≤ attachedCount s w) ∧ 2 ≤ attachedCount s w := by
+theorem q50 {s : Finset P} (n : 4 ≤ s.card) (uncov : ¬ q47 s)
+    {w : P} (hw : w ∈ s) (hdeg : q59 s w ≤ 1) :
+    (q59 s w=0 → 3 ≤ q28 s w) ∧ 2 ≤ q28 s w := by
   classical
   obtain ⟨t,h⟩ := exists_valid s w
-  let S := graphs s w t
-  let E := exposed (vertices S) (slopes S)
-  let O := E.filter (fun v => OrdinaryAt S v.1 v.2)
+  let S := q19 s w t
+  let E := q16 (q4 S) (q3 S)
+  let O := E.filter (fun v => q5 S v.1 v.2)
   let D := (ordinaryLines s).filter (fun L => w ∈ L)
   have one (l : Line) (hl : l ∈ S) (k : Line) (hk : k ∈ S)
-      (H : SingletonSlope S l) (K : SingletonSlope S k) : l=k := by
+      (H : q2 S l) (K : q2 S k) : l=k := by
     obtain ⟨p,hp,rfl⟩ := Finset.mem_image.mp hl
     obtain ⟨q,hq,rfl⟩ := Finset.mem_image.mp hk
-    have eq := (Finset.card_le_one (s := D)).mp hdeg _ (singleton_line h hw hp H) _ (singleton_line h hw hq K)
+    have eq := (Finset.card_le_one (s := D)).mp hdeg _ (q25 h hw hp H) _ (q25 h hw hq K)
     exact (singleton_inj h hp hq H eq).symm
   have nc := grid_of_three (many_slopes h n hw uncov) one
   obtain ⟨hz,ho⟩ := local_counts S nc
-  have card : O.card ≤ attachedCount s w := by
+  have card : O.card ≤ q28 s w := by
     apply Finset.card_le_card_of_injOn (cut w t)
     · intro v hv
       obtain ⟨he,hord⟩ := Finset.mem_filter.mp hv
-      exact Finset.mem_filter.mpr ⟨ordinary_cut h (Finset.mem_filter.mp he).1 hord, attached_vertex h he hord⟩
+      exact Finset.mem_filter.mpr ⟨ordinary_cut h (Finset.mem_filter.mp he).1 hord, q56 h he hord⟩
     · intro v hv v' hv' eq
       exact cut_injective h (Finset.mem_filter.mp (Finset.mem_filter.mp hv).1).1
         (Finset.mem_filter.mp (Finset.mem_filter.mp hv').1).1 eq
-  by_cases single : ∃ l ∈ S, SingletonSlope S l
+  by_cases single : ∃ l ∈ S, q2 S l
   · obtain ⟨l,hl,hlS⟩ := single
     obtain ⟨p,hp,rfl⟩ := Finset.mem_image.mp hl
-    have hd : 0 < degree s w := Finset.card_pos.mpr ⟨_,singleton_line h hw hp hlS⟩
+    have hd : 0 < q59 s w := Finset.card_pos.mpr ⟨_,q25 h hw hp hlS⟩
     refine ⟨fun e => (hd.ne' e).elim,?_⟩
     exact (ho _ (Finset.mem_image_of_mem _ hp) (fun k hk H => one _ hk _ (Finset.mem_image_of_mem _ hp) H hlS)).trans card
   · push Not at single
@@ -1729,11 +1729,11 @@ theorem configuration (s : Finset P) (hc : ¬ Collinear ℝ (s : Set P))
   · have h := three_point hn hc
     omega
   have hn' : 4 ≤ s.card := by omega
-  by_cases cov : TwoCovered s
+  by_cases cov : q47 s
   · obtain ⟨L,M,hL,hM,hcov⟩ := cov
     have h := OMA.TwoPencils.count s hn' hc L M hL hM hcov
     omega
-  apply countOrdinary s (ordinaryLines s) (fun p L => p ∈ L) (Attached s)
+  apply countOrdinary s (ordinaryLines s) (fun p L => p ∈ L) (q60 s)
   · exact fun L hL => (mem_ordinaryLines.mp hL).2
   · intro L hL
     refine (Finset.card_le_card ?_).trans (OMA.OrdinaryAttachment.four_attachments s L hL)
@@ -1742,10 +1742,10 @@ theorem configuration (s : Finset P) (hc : ¬ Collinear ℝ (s : Set P))
     apply Finset.mem_filter.mpr
     exact ⟨hw,hatt⟩
   · intro p hp h0
-    change degree s p = 0 at h0
-    exact (point_counts hn' cov hp (by omega)).1 h0
+    change q59 s p = 0 at h0
+    exact (q50 hn' cov hp (by omega)).1 h0
   · intro p hp h1
-    exact (point_counts hn' cov hp (show degree s p ≤ 1 from h1.le)).2
+    exact (q50 hn' cov hp (show q59 s p ≤ 1 from h1.le)).2
 
 end KellyMoser.Primal
 

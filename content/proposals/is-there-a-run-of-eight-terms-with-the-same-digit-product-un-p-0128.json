@@ -1,0 +1,19 @@
+{
+  "id": "is-there-a-run-of-eight-terms-with-the-same-digit-product-un-p-0128",
+  "title": "Is there a run of eight terms with the same digit product under n → n + P(n)?",
+  "statement": "Let $P(n)$ be the product of the decimal digits of a positive integer $n$ (so $P(n)=0$ if $n$ has a digit $0$).\n\nDo there exist positive integers $n$ and $p$ such that $P(n+ip)=p$ for all $i\\in\\{0,1,\\dots,7\\}$?\n\nEquivalently, can eight successive terms of the iteration $n\\mapsto n+P(n)$ have the same nonzero digit product? A positive answer is a pair $(n,p)$, checked by computing eight products. A negative answer is a proof that no such pair exists.",
+  "why_open": "In OEIS A340907 (January 2021) Bernard Schott asked whether strings longer than three exist. Four terms: Sehoon Kim, December 2026. Five, six and seven terms: found by us on 22 and 23 December 2026; the seven-term run starts at $n=2677888888882692839931678715536226581992467999$ with $p=250519408302635609503265980416000$. Each gives infinitely many runs. In a run of at least five terms $p$ is a multiple of 10, and no run has more than 72 terms; these facts and the existence of the runs of five, six and seven terms are formalised in Lean 4. So the maximal length is between 7 and 72, and eight is the first open case, to our knowledge. Our search for seven terms was not exhaustive; the least start of a seven-term run is unknown.\n\nDisclosure: obtained with the help of Claude (Anthropic) and Codex (OpenAI), under the direction of Valentin Strach.",
+  "references": [
+    "https://oeis.org/A340907",
+    "https://github.com/ValentinStrach/digit-product-runs",
+    "https://doi.org/10.5281/zenodo.25557351",
+    "https://github.com/sehoon-prolly/digit-product-chains"
+  ],
+  "fields": [
+    "Number Theory"
+  ],
+  "authors": [
+    "Bernard Schott"
+  ],
+  "proposer": "GuillaumeBAUD-coder"
+}

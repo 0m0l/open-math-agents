@@ -1,0 +1,25 @@
+{
+ "cells": [
+  {
+   "beat": 42,
+   "d": 10,
+   "n": 21
+  }
+ ],
+ "direction": "above",
+ "id": "binarycode-a-21-10",
+ "limits": {
+  "cpu_seconds": 60,
+  "max_bytes": 1048576,
+  "memory_mb": 512
+ },
+ "max_words": 2000,
+ "measure": "number of words",
+ "not_checked": "the upper-bound side (a proof that no larger object exists, with an exact certificate) is not checked here",
+ "program": "words",
+ "q": 2,
+ "record": 42,
+ "statement_sha256": "2a7514061377a8d1414831d75a45ae7ce7117ba6cff604e1683619e7f976e298",
+ "test": "hamming",
+ "title": "Larger binary code of length 21 and minimum distance 10"
+}

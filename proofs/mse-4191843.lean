@@ -3,37 +3,17 @@ import Mathlib
 
 open OMA.S_mse_4191843
 
-lemma S2_4191843_rot (p q : Point) : sqDist (rotate p) (rotate q) = sqDist p q := by
-  have hs : Real.sqrt 3 ^ 2 = 3 := Real.sq_sqrt (by norm_num)
-  simp only [sqDist, rotate]
-  linear_combination (((p.1 - q.1) ^ 2 + (p.2 - q.2) ^ 2) / 4) * hs
-
-lemma S2_4191843_refl (p q : Point) : sqDist (reflect p) (reflect q) = sqDist p q := by
-  simp only [sqDist, reflect]; ring
-
-lemma S2_4191843_rot0 : rotate (0, 0) = (0, 0) := by simp [rotate]
-
-lemma S2_4191843_refl0 : reflect (0, 0) = (0, 0) := by simp [reflect]
-
-lemma S2_4191843_sym (f : Point → Point) (hf : f ∈ symmetries) :
-    (∀ p q, sqDist (f p) (f q) = sqDist p q) ∧ f (0, 0) = (0, 0) := by
-  simp only [symmetries, List.mem_cons, List.not_mem_nil, or_false] at hf
-  rcases hf with rfl | rfl | rfl | rfl | rfl | rfl
-  · exact ⟨fun p q => rfl, rfl⟩
-  · exact ⟨S2_4191843_rot, S2_4191843_rot0⟩
-  · refine ⟨fun p q => ?_, ?_⟩
-    · simp only [Function.comp_apply, S2_4191843_rot]
-    · simp only [Function.comp_apply, S2_4191843_rot0]
-  · exact ⟨S2_4191843_refl, S2_4191843_refl0⟩
-  all_goals
-    refine ⟨fun p q => ?_, ?_⟩
-    · simp only [Function.comp_apply, S2_4191843_rot, S2_4191843_refl]
-    · simp only [Function.comp_apply, S2_4191843_rot0, S2_4191843_refl0]
-
 theorem OMA.solution : type_of% @OMA.S_mse_4191843.main := by
   have hs : Real.sqrt 3 ^ 2 = 3 := Real.sq_sqrt (by norm_num)
   have hs0 : 0 ≤ Real.sqrt 3 := Real.sqrt_nonneg 3
   have hs1 : 45 / 26 ≤ Real.sqrt 3 := by nlinarith
+  have r1 : ∀ p q, sqDist (rotate p) (rotate q) = sqDist p q := fun p q => by
+    simp only [sqDist, rotate]
+    linear_combination (((p.1 - q.1) ^ 2 + (p.2 - q.2) ^ 2) / 4) * hs
+  have f1 : ∀ p q, sqDist (reflect p) (reflect q) = sqDist p q := fun p q => by
+    simp only [sqDist, reflect]; ring
+  have r2 : rotate (0, 0) = (0, 0) := by simp [rotate]
+  have f2 : reflect (0, 0) = (0, 0) := by simp [reflect]
   let φ : ℝ → ℝ := fun θ =>
     sqDist (2 - Real.sqrt 3 + (Real.sqrt 3 - 3 / 2) * Real.cos θ,
       (Real.sqrt 3 - 3 / 2) * Real.sin θ) circumcenter
@@ -50,7 +30,10 @@ theorem OMA.solution : type_of% @OMA.S_mse_4191843.main := by
   refine ⟨(2 - Real.sqrt 3 + (Real.sqrt 3 - 3 / 2) * Real.cos θ,
       (Real.sqrt 3 - 3 / 2) * Real.sin θ), ?_⟩
   intro f hf
-  obtain ⟨hiso, h00⟩ := S2_4191843_sym f hf
+  have : (∀ p q, sqDist (f p) (f q) = sqDist p q) ∧ f (0, 0) = (0, 0) := by
+    simp only [symmetries, List.mem_cons, List.not_mem_nil, or_false] at hf
+    rcases hf with rfl | rfl | rfl | rfl | rfl | rfl <;> simp [Function.comp, r1, r2, f1, f2]
+  obtain ⟨hiso, h00⟩ := this
   refine ⟨?_, ?_, ?_⟩
   · rw [hiso]
     simp only [sqDist, incenter, inradius]

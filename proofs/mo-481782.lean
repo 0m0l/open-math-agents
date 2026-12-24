@@ -2,50 +2,21 @@ import OMAStatements.S_mo_481782
 
 open OMA.S_mo_481782
 
-namespace MO481782Proof
-
-private lemma compl_le_compl_iff {L : Type*} [OrthocomplementedLattice L] {a b : L} :
-    bᶜ ≤ aᶜ ↔ a ≤ b := by
-  constructor <;> intro h
-  · simpa [OrthocomplementedLattice.compl_compl] using OrthocomplementedLattice.compl_antitone h
-  · exact OrthocomplementedLattice.compl_antitone h
-
-private lemma compl_sup_eq {L : Type*} [OrthocomplementedLattice L] (a b : L) :
-    (a ⊔ b)ᶜ = aᶜ ⊓ bᶜ := by
-  apply le_antisymm
-  · exact le_inf
-      (OrthocomplementedLattice.compl_antitone le_sup_left)
-      (OrthocomplementedLattice.compl_antitone le_sup_right)
-  · rw [← compl_le_compl_iff, OrthocomplementedLattice.compl_compl]
-    exact sup_le
-      (compl_le_compl_iff.mp (by rw [OrthocomplementedLattice.compl_compl]; exact inf_le_left))
-      (compl_le_compl_iff.mp (by rw [OrthocomplementedLattice.compl_compl]; exact inf_le_right))
-
-end MO481782Proof
-
-open MO481782Proof in
 theorem OMA.solution : type_of% @OMA.S_mo_481782.main := by
   intro L _
-  constructor
-  · intro hOM p q hC
-    unfold Commutes at hC ⊢
-    have hp_c := by
-      have := congrArg Compl.compl hC
-      rwa [compl_sup_eq] at this
-    have hq_le : q ≤ (p ⊓ qᶜ)ᶜ := compl_le_compl_iff.mp (by rw [OrthocomplementedLattice.compl_compl]; exact inf_le_right)
-    calc
-      q = (p ⊓ q) ⊔ (q ⊓ (p ⊓ q)ᶜ) := hOM (p ⊓ q) q inf_le_right
-      _ = (q ⊓ p) ⊔ (q ⊓ pᶜ) := by
-        rw [← inf_comm p q, hp_c, inf_comm (p ⊓ q)ᶜ, ← inf_assoc, inf_eq_left.mpr hq_le]
-  · intro hSym p q hpq
-    have hC' := hSym p q (by
-      unfold Commutes
-      rw [inf_eq_left.mpr hpq,
-        show p ⊓ qᶜ = ⊥ from by
-          rw [← le_bot_iff]
-          calc
-            p ⊓ qᶜ ≤ q ⊓ qᶜ := inf_le_inf_right qᶜ hpq
-            _ = ⊥ := OrthocomplementedLattice.inf_compl_eq_bot q,
-        sup_bot_eq])
-    unfold Commutes at hC'
-    rwa [inf_eq_right.mpr hpq] at hC'
+  have cc := @OrthocomplementedLattice.compl_compl L _
+  have ca := @OrthocomplementedLattice.compl_antitone L _
+  have sw {a b : L} (h : a ≤ bᶜ) : b ≤ aᶜ := by have := ca h; rwa [cc] at this
+  have dm (a b : L) : aᶜ ⊓ bᶜ ≤ (a ⊔ b)ᶜ := by
+    rw [← cc (aᶜ ⊓ bᶜ)]
+    exact ca (sup_le (sw inf_le_left) (sw inf_le_right))
+  refine ⟨fun h p q hC => ?_, fun h p q hpq => ?_⟩
+  · unfold Commutes at hC ⊢
+    rw [inf_comm q p]
+    convert h _ q inf_le_right using 2
+    refine le_antisymm (inf_le_inf_left _ (ca inf_le_left)) (le_inf inf_le_left ?_)
+    exact (le_inf inf_le_right (inf_le_left.trans (sw inf_le_right))).trans ((dm _ _).trans (by rw [← hC]))
+  · have := h p q (by
+      rw [Commutes, inf_eq_left.2 hpq, le_bot_iff.1 ((inf_le_inf_right _ hpq).trans
+        (OrthocomplementedLattice.inf_compl_eq_bot q).le), sup_bot_eq])
+    rwa [Commutes, inf_eq_right.2 hpq] at this

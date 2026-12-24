@@ -1,40 +1,13 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R2_H2_R2_H2_R3_H2_R2_H3_R3
 
-private theorem pow_mod_two_odd {p k : ℕ} (h : p % 3 = 2) : p ^ (2 * k + 1) % 3 = 2 := by
-  induction k with
-  | zero => simpa using h
-  | succ k ih =>
-    have hk : 2 * (k + 1) + 1 = 2 * k + 1 + 2 := by omega
-    have hsq : p ^ 2 % 3 = 1 := by rw [pow_two, Nat.mul_mod, h]
-    rw [hk, pow_add, Nat.mul_mod, ih, hsq]
-
-private theorem pow_mod_one {p e : ℕ} (h : p % 3 = 1) : p ^ e % 3 = 1 := by
-  induction e with
-  | zero => rfl
-  | succ e ih => rw [pow_succ, Nat.mul_mod, ih, h]
-
-private theorem pow_mod_two_even {p k : ℕ} (h : p % 3 = 2) : p ^ (k + k) % 3 = 1 := by
-  have hsq : p ^ 2 % 3 = 1 := by rw [pow_two, Nat.mul_mod, h]
-  have hk : k + k = 2 * k := by omega
-  rw [hk, pow_mul]
-  exact pow_mod_one hsq
+-- Copied from the accepted proof of step Erdos1052.erdos_1052.R2.H1.R1.H2.R1.H1.R2.H1.
 
 theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R2_H2_R3_H2_R2_H3_R3.H1 := by
   intro p e
-  refine ⟨?_, ?_⟩
-  · intro h
-    rcases h with ⟨hp, hodd⟩
-    obtain ⟨k, rfl⟩ := hodd
-    rw [Nat.dvd_iff_mod_eq_zero, Nat.add_mod, pow_mod_two_odd hp]
-  · intro h hdiv
-    rw [Nat.dvd_iff_mod_eq_zero] at hdiv
-    rcases h with hp | ⟨hp, heven⟩
-    · have hpow : p ^ e % 3 = 1 := pow_mod_one hp
-      rw [Nat.add_mod, hpow] at hdiv
-      revert hdiv
-      decide
-    · obtain ⟨k, rfl⟩ := heven
-      have hpow : p ^ (k + k) % 3 = 1 := pow_mod_two_even hp
-      rw [Nat.add_mod, hpow] at hdiv
-      revert hdiv
-      decide
+  refine ⟨fun ⟨h1,h2⟩ => ?_,fun h => ?_⟩
+  · simpa [add_comm] using (by omega : 3 ∣ p+1).trans (h2.nat_add_dvd_pow_add_pow p 1)
+  · have : p^e%3=1 := by
+      rcases h with h|⟨h,r,rfl⟩
+      · simp [Nat.pow_mod,h]
+      · simp [← two_mul,pow_mul,Nat.pow_mod,h]
+    omega

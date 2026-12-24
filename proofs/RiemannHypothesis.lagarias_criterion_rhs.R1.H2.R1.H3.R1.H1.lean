@@ -1,346 +1,228 @@
--- Credit: @MBimrose
 import OMAReductions.R_RiemannHypothesis_lagarias_criterion_rhs_R1_H2_R1_H3_R1
-import Mathlib
 
-/-!
-# Alaoglu--Erdos (1944) structural theorem for colossally abundant integers
-
-Formalizes the proof of L. Alaoglu and P. Erdos, *On highly composite and similar numbers*,
-Trans. Amer. Math. Soc. 56 (1944), 448--469, https://doi.org/10.1090/S0002-9947-1944-0011087-2
-(unconditional structural statement, as fixed by
-`reductions/RiemannHypothesis.lagarias_criterion_rhs.R1.H2.R1.H3.R1.lean`).
-
--- Proof ported from proofs/RiemannHypothesis.robin_criterion.R1.H1.R2.H3.R1.H1.lean
-   (lefttosolve main), identical statement: the `H1` definitions of
-   `RiemannHypothesis.robin_criterion.R1.H1.R2.H3.R1` and
-   `RiemannHypothesis.lagarias_criterion_rhs.R1.H2.R1.H3.R1` are textually identical, so the
-   merged proof applies verbatim with the target module substituted.
--/
-
-
-namespace LagariasCAErdos
-
-open Real Finset
 open scoped ArithmeticFunction.sigma
 
-lemma sigma_prime_pow_real (p : ℕ) (hp : p.Prime) (a : ℕ) :
-    (σ 1 (p ^ a) : ℝ) = ((p : ℝ) ^ (a + 1) - 1) / ((p : ℝ) - 1) := by
-  have h1 : σ 1 (p ^ a) = ∑ i ∈ range (a + 1), p ^ i := by
-    simpa [pow_one] using ArithmeticFunction.sigma_one_apply_prime_pow (p := p) (i := a) hp
-  have h2 : (σ 1 (p ^ a) : ℝ) = ∑ i ∈ range (a + 1), (p : ℝ) ^ i := by
-    exact_mod_cast h1
-  rw [h2]
-  have hp1 : (1 : ℝ) < p := by exact_mod_cast hp.one_lt
-  have hgeom : (∑ i ∈ range (a + 1), (p : ℝ) ^ i) * ((p : ℝ) - 1) = (p : ℝ) ^ (a + 1) - 1 :=
-    geom_sum_mul (p : ℝ) (a + 1)
-  rw [eq_div_iff (by linarith : (p : ℝ) - 1 ≠ 0)]
-  exact hgeom
+namespace CAStructure
 
-lemma sigma_eq_prod_primeFactors {m : ℕ} (hm : m ≠ 0) :
-    σ 1 m = ∏ p ∈ m.primeFactors, σ 1 (p ^ m.factorization p) := by
-  rw [ArithmeticFunction.sigma_one_apply, Nat.sum_divisors hm]
-  apply Finset.prod_congr rfl
-  intro p hp
-  have h1 := ArithmeticFunction.sigma_one_apply_prime_pow (p := p) (i := m.factorization p)
-    (Nat.prime_of_mem_primeFactors hp)
-  simpa [pow_one] using h1.symm
+noncomputable def fw (e : ℝ) (k : ℕ) : ℝ := (σ 1 k : ℝ) / k / (k : ℝ) ^ e
 
-lemma split_prime_power {m p : ℕ} (hm : m ≠ 0) (hp : p.Prime) :
-    ∃ m' : ℕ, 0 < m' ∧ Nat.Coprime p m' ∧ m = p ^ m.factorization p * m' := by
-  let a := m.factorization p
-  have hdvd : p ^ a ∣ m := Nat.ordProj_dvd m p
-  let m' := m / p ^ a
-  have hmul : p ^ a * m' = m := Nat.mul_div_cancel' hdvd
-  have hm'_pos : 0 < m' := by
-    by_contra h0
-    have hm'0 : m' = 0 := Nat.eq_zero_of_not_pos h0
-    rw [hm'0, mul_zero] at hmul
-    exact hm hmul.symm
-  have hnot : ¬ p ∣ m' := by
-    intro hpm
-    have hpow : p ^ (a + 1) ∣ m := by
-      rw [← hmul, pow_succ]
-      exact mul_dvd_mul_left (p ^ a) hpm
-    have hle := (hp.pow_dvd_iff_le_factorization hm).mp hpow
-    omega
-  exact ⟨m', hm'_pos, (hp.coprime_iff_not_dvd).mpr hnot, hmul.symm⟩
+lemma sigma_split {p a r : ℕ} (hr : p.Coprime r) :
+    σ 1 (p ^ a * r) = σ 1 (p ^ a) * σ 1 r :=
+  ArithmeticFunction.isMultiplicative_sigma.map_mul_of_coprime (hr.pow_left a)
 
-lemma ca_step_ratio {m p b c : ℕ} {e : ℝ} (hm : 0 < m) (hp : p.Prime)
-    (hmax : ∀ k : ℕ, 0 < k → (σ 1 k : ℝ) / k / (k : ℝ) ^ e ≤ (σ 1 m : ℝ) / m / (m : ℝ) ^ e)
-    (hb : b = m.factorization p) :
-    (σ 1 (p ^ c) : ℝ) / ((p ^ c : ℕ) : ℝ) / (((p ^ c : ℕ) : ℝ) ^ e) ≤
-      (σ 1 (p ^ b) : ℝ) / ((p ^ b : ℕ) : ℝ) / (((p ^ b : ℕ) : ℝ) ^ e) := by
-  obtain ⟨m', hm'_pos, hcop, hmul⟩ := split_prime_power hm.ne' hp
-  rw [← hb] at hmul
-  have hcop_b : Nat.Coprime (p ^ b) m' := hcop.pow_left b
-  have hcop_c : Nat.Coprime (p ^ c) m' := hcop.pow_left c
-  let k := p ^ c * m'
-  have hk_pos : 0 < k := Nat.mul_pos (pow_pos hp.pos c) hm'_pos
-  have hk_ineq := hmax k hk_pos
-  have hsig_m : σ 1 m = σ 1 (p ^ b) * σ 1 m' := by
-    rw [hmul, ArithmeticFunction.isMultiplicative_sigma.map_mul_of_coprime hcop_b]
-  have hsig_k : σ 1 k = σ 1 (p ^ c) * σ 1 m' :=
-    ArithmeticFunction.isMultiplicative_sigma.map_mul_of_coprime hcop_c
-  have hm'_rpos : (0 : ℝ) < m' := by exact_mod_cast hm'_pos
-  have hsig_m'_pos : (0 : ℝ) < σ 1 m' := by
-    have : 0 < σ 1 m' := by rw [ArithmeticFunction.sigma_pos_iff]; exact hm'_pos
+lemma sigma_pos' {n : ℕ} (hn : 0 < n) : (0 : ℝ) < σ 1 n := by
+  have : 0 < σ 1 n := ArithmeticFunction.sigma_pos 1 n hn.ne'
+  exact_mod_cast this
+
+lemma fw_pos (e : ℝ) {k : ℕ} (hk : 0 < k) : 0 < fw e k := by
+  unfold fw
+  have h1 := sigma_pos' hk
+  have h2 : (0 : ℝ) < k := by exact_mod_cast hk
+  positivity
+
+lemma ident (e : ℝ) {p b r : ℕ} (hp : p.Prime) (hr : p.Coprime r) (r0 : 0 < r) :
+    fw e (p ^ (b + 1) * r) * ((σ 1 (p ^ b) : ℝ) * (p : ℝ) ^ (1 + e)) =
+      fw e (p ^ b * r) * σ 1 (p ^ (b + 1)) := by
+  unfold fw
+  rw [sigma_split hr, sigma_split hr]
+  have hp0 : (0 : ℝ) < p := by exact_mod_cast hp.pos
+  have hk0 : (0 : ℝ) < ((p ^ b * r : ℕ) : ℝ) := by
+    have : 0 < p ^ b * r := Nat.mul_pos (pow_pos hp.pos _) r0
     exact_mod_cast this
-  have hfactor_pos : (0 : ℝ) < (σ 1 m' : ℝ) / (m' : ℝ) / ((m' : ℝ) ^ e) := by positivity
-  have hmul_k : (σ 1 k : ℝ) / k / (k : ℝ) ^ e =
-      ((σ 1 (p ^ c) : ℝ) / ((p ^ c : ℕ) : ℝ) / (((p ^ c : ℕ) : ℝ) ^ e)) *
-      ((σ 1 m' : ℝ) / (m' : ℝ) / ((m' : ℝ) ^ e)) := by
-    rw [hsig_k]
-    have hk_cast : (k : ℝ) = ((p ^ c : ℕ) : ℝ) * (m' : ℝ) := by exact_mod_cast rfl
-    rw [hk_cast, Real.mul_rpow (by positivity) (by positivity)]
-    push_cast
-    ring
-  have hmul_m : (σ 1 m : ℝ) / m / (m : ℝ) ^ e =
-      ((σ 1 (p ^ b) : ℝ) / ((p ^ b : ℕ) : ℝ) / (((p ^ b : ℕ) : ℝ) ^ e)) *
-      ((σ 1 m' : ℝ) / (m' : ℝ) / ((m' : ℝ) ^ e)) := by
-    rw [hsig_m]
-    have hm_cast : (m : ℝ) = ((p ^ b : ℕ) : ℝ) * (m' : ℝ) := by exact_mod_cast hmul
-    rw [hm_cast, Real.mul_rpow (by positivity) (by positivity)]
-    push_cast
-    ring
-  rw [hmul_k, hmul_m] at hk_ineq
-  exact le_of_mul_le_mul_right hk_ineq hfactor_pos
+  have hk1 : ((p ^ (b + 1) * r : ℕ) : ℝ) = (p : ℝ) * ((p ^ b * r : ℕ) : ℝ) := by
+    push_cast; ring
+  rw [hk1, Real.mul_rpow hp0.le hk0.le, Real.rpow_add hp0, Real.rpow_one]
+  have h1 : (0 : ℝ) < (p : ℝ) ^ e := Real.rpow_pos_of_pos hp0 e
+  have h2 : (0 : ℝ) < ((p ^ b * r : ℕ) : ℝ) ^ e := Real.rpow_pos_of_pos hk0 e
+  field_simp
+  push_cast
+  ring
 
-lemma ca_upper_bound {m p : ℕ} {e : ℝ} (hm : 0 < m) (hp : p.Prime)
-    (hmax : ∀ k : ℕ, 0 < k → (σ 1 k : ℝ) / k / (k : ℝ) ^ e ≤ (σ 1 m : ℝ) / m / (m : ℝ) ^ e) :
-    ((p : ℝ) ^ (m.factorization p + 2) - 1) / ((p : ℝ) ^ (m.factorization p + 1) - 1) ≤
-      (p : ℝ) ^ (1 + e) := by
+lemma sigma_geom {p : ℕ} (hp : p.Prime) (j : ℕ) :
+    (σ 1 (p ^ j) : ℝ) = ((p : ℝ) ^ (j + 1) - 1) / ((p : ℝ) - 1) := by
+  rw [ArithmeticFunction.sigma_one_apply_prime_pow hp]
+  push_cast
+  have : (p : ℝ) ≠ 1 := by exact_mod_cast hp.one_lt.ne'
+  exact geom_sum_eq this _
+
+lemma local_up {e : ℝ} {m : ℕ} (m0 : m ≠ 0)
+    (hmax : ∀ k : ℕ, 0 < k → (σ 1 k : ℝ) / k / (k : ℝ) ^ e ≤ (σ 1 m : ℝ) / m / (m : ℝ) ^ e)
+    {p : ℕ} (hp : p.Prime) :
+    (σ 1 (p ^ (m.factorization p + 1)) : ℝ) ≤ σ 1 (p ^ m.factorization p) * (p : ℝ) ^ (1 + e) := by
   set a := m.factorization p
-  have h := ca_step_ratio (c := a + 1) hm hp hmax rfl
-  rw [sigma_prime_pow_real p hp (a + 1), sigma_prime_pow_real p hp a] at h
-  have hp1 : (1 : ℝ) < p := by exact_mod_cast hp.one_lt
-  have hp0 : (0 : ℝ) < p := by linarith
-  have hpa_pos : (0 : ℝ) < (p : ℝ) ^ a := by positivity
-  have hpa1_pos : (0 : ℝ) < (p : ℝ) ^ (a + 1) - 1 := by
-    have : (1 : ℝ) < (p : ℝ) ^ (a + 1) := one_lt_pow₀ hp1 (Nat.succ_ne_zero a)
+  set r := m / p ^ a
+  have hm : p ^ a * r = m := Nat.ordProj_mul_ordCompl_eq_self m p
+  have hr : p.Coprime r := Nat.coprime_ordCompl hp m0
+  have r0 : 0 < r := Nat.ordCompl_pos p m0
+  have key := ident e (b := a) hp hr r0
+  rw [hm] at key
+  have h1 : fw e (p ^ (a + 1) * r) ≤ fw e m := hmax _ (Nat.mul_pos (pow_pos hp.pos _) r0)
+  have f0 : 0 < fw e m := fw_pos e (Nat.pos_of_ne_zero m0)
+  have hs : (0 : ℝ) ≤ (σ 1 (p ^ a) : ℝ) * (p : ℝ) ^ (1 + e) := by positivity
+  have : fw e m * σ 1 (p ^ (a + 1)) ≤ fw e m * ((σ 1 (p ^ a) : ℝ) * (p : ℝ) ^ (1 + e)) := by
+    rw [← key]; exact mul_le_mul_of_nonneg_right h1 hs
+  exact le_of_mul_le_mul_left this f0
+
+lemma local_down {e : ℝ} {m : ℕ} (m0 : m ≠ 0)
+    (hmax : ∀ k : ℕ, 0 < k → (σ 1 k : ℝ) / k / (k : ℝ) ^ e ≤ (σ 1 m : ℝ) / m / (m : ℝ) ^ e)
+    {p : ℕ} (hp : p.Prime) (ha : 1 ≤ m.factorization p) :
+    (σ 1 (p ^ (m.factorization p - 1)) : ℝ) * (p : ℝ) ^ (1 + e) ≤ σ 1 (p ^ m.factorization p) := by
+  set a := m.factorization p
+  set r := m / p ^ a
+  have hm : p ^ a * r = m := Nat.ordProj_mul_ordCompl_eq_self m p
+  have hr : p.Coprime r := Nat.coprime_ordCompl hp m0
+  have r0 : 0 < r := Nat.ordCompl_pos p m0
+  have key := ident e (b := a - 1) hp hr r0
+  rw [Nat.sub_add_cancel ha, hm] at key
+  have h1 : fw e (p ^ (a - 1) * r) ≤ fw e m := hmax _ (Nat.mul_pos (pow_pos hp.pos _) r0)
+  have f0 : 0 < fw e m := fw_pos e (Nat.pos_of_ne_zero m0)
+  have hs : (0 : ℝ) ≤ (σ 1 (p ^ a) : ℝ) := by positivity
+  have : fw e m * ((σ 1 (p ^ (a - 1)) : ℝ) * (p : ℝ) ^ (1 + e)) ≤ fw e m * σ 1 (p ^ a) := by
+    rw [key]; exact mul_le_mul_of_nonneg_right h1 hs
+  exact le_of_mul_le_mul_left this f0
+
+
+lemma up_form {p a : ℕ} (hp : p.Prime) {X : ℝ}
+    (h : (σ 1 (p ^ (a + 1)) : ℝ) ≤ σ 1 (p ^ a) * X) :
+    ((p : ℝ) ^ (a + 2) - 1) / ((p : ℝ) ^ (a + 1) - 1) ≤ X := by
+  rw [sigma_geom hp, sigma_geom hp] at h
+  have p1 : (1 : ℝ) < p := by exact_mod_cast hp.one_lt
+  have d0 : (0 : ℝ) < (p : ℝ) - 1 := by linarith
+  have q0 : (0 : ℝ) < (p : ℝ) ^ (a + 1) - 1 := by
+    have : (1 : ℝ) < (p : ℝ) ^ (a + 1) := one_lt_pow₀ p1 (by omega)
     linarith
-  have hp_sub_pos : (0 : ℝ) < (p : ℝ) - 1 := by linarith
-  have hpe_pos : (0 : ℝ) < (p : ℝ) ^ (1 + e) := Real.rpow_pos_of_pos hp0 (1 + e)
-  have hrpow_split : (((p ^ (a + 1) : ℕ) : ℝ) ^ e) = (((p ^ a : ℕ) : ℝ) ^ e) * (p : ℝ) ^ e := by
-    have hcast : ((p ^ (a + 1) : ℕ) : ℝ) = ((p ^ a : ℕ) : ℝ) * (p : ℝ) := by
-      push_cast [pow_succ]; rfl
-    rw [hcast, Real.mul_rpow (by positivity) hp0.le]
-  have hrpow_a_pos : (0 : ℝ) < (((p ^ a : ℕ) : ℝ) ^ e) :=
-    Real.rpow_pos_of_pos (by exact_mod_cast pow_pos hp.pos a) e
-  rw [hrpow_split] at h
-  have h1 : (((p : ℝ) ^ (a + 2) - 1) / ((p : ℝ) - 1)) / ((p : ℝ) ^ a * (p : ℝ)) / (p : ℝ) ^ e ≤
-      (((p : ℝ) ^ (a + 1) - 1) / ((p : ℝ) - 1)) / (p : ℝ) ^ a := by
-    have hL : (((p : ℝ) ^ (a + 1 + 1) - 1) / ((p : ℝ) - 1)) / ((p ^ (a + 1) : ℕ) : ℝ) /
-          ((((p ^ a : ℕ) : ℝ) ^ e) * (p : ℝ) ^ e) =
-        ((((p : ℝ) ^ (a + 2) - 1) / ((p : ℝ) - 1)) / ((p : ℝ) ^ a * (p : ℝ)) / (p : ℝ) ^ e) /
-          (((p ^ a : ℕ) : ℝ) ^ e) := by
-      push_cast [pow_succ]; ring
-    have hR : (((p : ℝ) ^ (a + 1) - 1) / ((p : ℝ) - 1)) / ((p ^ a : ℕ) : ℝ) /
-          (((p ^ a : ℕ) : ℝ) ^ e) =
-        ((((p : ℝ) ^ (a + 1) - 1) / ((p : ℝ) - 1)) / (p : ℝ) ^ a) /
-          (((p ^ a : ℕ) : ℝ) ^ e) := by
-      push_cast; ring
-    rw [hL, hR] at h
-    exact (div_le_div_iff_of_pos_right hrpow_a_pos).mp h
-  have h2 : ((p : ℝ) ^ (a + 2) - 1) / ((p : ℝ) * (p : ℝ) ^ e) ≤ (p : ℝ) ^ (a + 1) - 1 := by
-    have hfac : (0 : ℝ) < ((p : ℝ) - 1) * (p : ℝ) ^ a := by positivity
-    have hL : (((p : ℝ) ^ (a + 2) - 1) / ((p : ℝ) - 1)) / ((p : ℝ) ^ a * (p : ℝ)) / (p : ℝ) ^ e =
-        (((p : ℝ) ^ (a + 2) - 1) / ((p : ℝ) * (p : ℝ) ^ e)) / (((p : ℝ) - 1) * (p : ℝ) ^ a) := by
-      field_simp
-    have hR : (((p : ℝ) ^ (a + 1) - 1) / ((p : ℝ) - 1)) / (p : ℝ) ^ a =
-        ((p : ℝ) ^ (a + 1) - 1) / (((p : ℝ) - 1) * (p : ℝ) ^ a) := by
-      field_simp
-    rw [hL, hR] at h1
-    exact (div_le_div_iff_of_pos_right hfac).mp h1
-  have h1e : (p : ℝ) * (p : ℝ) ^ e = (p : ℝ) ^ (1 + e) := by
-    rw [Real.rpow_add hp0, Real.rpow_one]
-  rw [h1e, div_le_iff₀ hpe_pos] at h2
-  rw [div_le_iff₀ hpa1_pos]
+  rw [div_le_iff₀ q0]
+  rw [div_mul_eq_mul_div, div_le_div_iff_of_pos_right d0] at h
   linarith
 
-lemma ca_lower_bound {m p : ℕ} {e : ℝ} (hm : 0 < m) (hp : p.Prime)
-    (ha : 1 ≤ m.factorization p)
-    (hmax : ∀ k : ℕ, 0 < k → (σ 1 k : ℝ) / k / (k : ℝ) ^ e ≤ (σ 1 m : ℝ) / m / (m : ℝ) ^ e) :
-    (p : ℝ) ^ (1 + e) ≤
-      ((p : ℝ) ^ (m.factorization p + 1) - 1) / ((p : ℝ) ^ (m.factorization p) - 1) := by
-  set a := m.factorization p with ha_def
-  obtain ⟨b, hb⟩ : ∃ b, a = b + 1 := ⟨a - 1, by omega⟩
-  have h := ca_step_ratio (b := b + 1) (c := b) hm hp hmax (hb.symm.trans ha_def)
-  rw [hb]
-  rw [sigma_prime_pow_real p hp b, sigma_prime_pow_real p hp (b + 1)] at h
-  have hp1 : (1 : ℝ) < p := by exact_mod_cast hp.one_lt
-  have hp0 : (0 : ℝ) < p := by linarith
-  have hpb_pos : (0 : ℝ) < (p : ℝ) ^ b := by positivity
-  have hpb1_pos : (0 : ℝ) < (p : ℝ) ^ (b + 1) - 1 := by
-    have : (1 : ℝ) < (p : ℝ) ^ (b + 1) := one_lt_pow₀ hp1 (Nat.succ_ne_zero b)
+lemma down_form {p a : ℕ} (hp : p.Prime) (ha : 1 ≤ a) {X : ℝ}
+    (h : (σ 1 (p ^ (a - 1)) : ℝ) * X ≤ σ 1 (p ^ a)) :
+    X ≤ ((p : ℝ) ^ (a + 1) - 1) / ((p : ℝ) ^ a - 1) := by
+  rw [sigma_geom hp, sigma_geom hp, Nat.sub_add_cancel ha] at h
+  have p1 : (1 : ℝ) < p := by exact_mod_cast hp.one_lt
+  have d0 : (0 : ℝ) < (p : ℝ) - 1 := by linarith
+  have q0 : (0 : ℝ) < (p : ℝ) ^ a - 1 := by
+    have : (1 : ℝ) < (p : ℝ) ^ a := one_lt_pow₀ p1 (by omega)
     linarith
-  have hp_sub_pos : (0 : ℝ) < (p : ℝ) - 1 := by linarith
-  have hpe_pos : (0 : ℝ) < (p : ℝ) ^ (1 + e) := Real.rpow_pos_of_pos hp0 (1 + e)
-  have hrpow_split : (((p ^ (b + 1) : ℕ) : ℝ) ^ e) = (((p ^ b : ℕ) : ℝ) ^ e) * (p : ℝ) ^ e := by
-    have hcast : ((p ^ (b + 1) : ℕ) : ℝ) = ((p ^ b : ℕ) : ℝ) * (p : ℝ) := by
-      push_cast [pow_succ]; rfl
-    rw [hcast, Real.mul_rpow (by positivity) hp0.le]
-  have hrpow_b_pos : (0 : ℝ) < (((p ^ b : ℕ) : ℝ) ^ e) :=
-    Real.rpow_pos_of_pos (by exact_mod_cast pow_pos hp.pos b) e
-  rw [hrpow_split] at h
-  have h1 : (((p : ℝ) ^ (b + 1) - 1) / ((p : ℝ) - 1)) / (p : ℝ) ^ b ≤
-      (((p : ℝ) ^ (b + 2) - 1) / ((p : ℝ) - 1)) / ((p : ℝ) ^ b * (p : ℝ)) / (p : ℝ) ^ e := by
-    have hL : (((p : ℝ) ^ (b + 1) - 1) / ((p : ℝ) - 1)) / ((p ^ b : ℕ) : ℝ) /
-          (((p ^ b : ℕ) : ℝ) ^ e) =
-        ((((p : ℝ) ^ (b + 1) - 1) / ((p : ℝ) - 1)) / (p : ℝ) ^ b) /
-          (((p ^ b : ℕ) : ℝ) ^ e) := by
-      push_cast; ring
-    have hR : (((p : ℝ) ^ (b + 1 + 1) - 1) / ((p : ℝ) - 1)) / ((p ^ (b + 1) : ℕ) : ℝ) /
-          ((((p ^ b : ℕ) : ℝ) ^ e) * (p : ℝ) ^ e) =
-        ((((p : ℝ) ^ (b + 2) - 1) / ((p : ℝ) - 1)) / ((p : ℝ) ^ b * (p : ℝ)) / (p : ℝ) ^ e) /
-          (((p ^ b : ℕ) : ℝ) ^ e) := by
-      push_cast [pow_succ]; ring
-    rw [hL, hR] at h
-    exact (div_le_div_iff_of_pos_right hrpow_b_pos).mp h
-  have h2 : (p : ℝ) ^ (b + 1) - 1 ≤ ((p : ℝ) ^ (b + 2) - 1) / ((p : ℝ) * (p : ℝ) ^ e) := by
-    have hfac : (0 : ℝ) < ((p : ℝ) - 1) * (p : ℝ) ^ b := by positivity
-    have hL : (((p : ℝ) ^ (b + 1) - 1) / ((p : ℝ) - 1)) / (p : ℝ) ^ b =
-        ((p : ℝ) ^ (b + 1) - 1) / (((p : ℝ) - 1) * (p : ℝ) ^ b) := by
-      field_simp
-    have hR : (((p : ℝ) ^ (b + 2) - 1) / ((p : ℝ) - 1)) / ((p : ℝ) ^ b * (p : ℝ)) / (p : ℝ) ^ e =
-        (((p : ℝ) ^ (b + 2) - 1) / ((p : ℝ) * (p : ℝ) ^ e)) / (((p : ℝ) - 1) * (p : ℝ) ^ b) := by
-      field_simp
-    rw [hL, hR] at h1
-    exact (div_le_div_iff_of_pos_right hfac).mp h1
-  have h1e : (p : ℝ) * (p : ℝ) ^ e = (p : ℝ) ^ (1 + e) := by
-    rw [Real.rpow_add hp0, Real.rpow_one]
-  rw [h1e, le_div_iff₀ hpe_pos] at h2
-  rw [le_div_iff₀ hpb1_pos]
+  rw [le_div_iff₀ q0]
+  rw [div_mul_eq_mul_div, div_le_div_iff_of_pos_right d0] at h
   linarith
 
-theorem alaoglu_erdos_H1 :
-    OMA.R_RiemannHypothesis_lagarias_criterion_rhs_R1_H2_R1_H3_R1.H1 := by
-  intro m hm hcard e he0 _he28 hmax
-  have hm_pos : 0 < m := by omega
-  have hm_ne0 : m ≠ 0 := hm_pos.ne'
-  have hne : m.primeFactors.Nonempty := Finset.card_pos.mp (by omega)
-  let P := m.primeFactors.max' hne
-  have hP_mem : P ∈ m.primeFactors := Finset.max'_mem m.primeFactors hne
-  have hP_pr : P.Prime := Nat.prime_of_mem_primeFactors hP_mem
-  have hP7 : 7 ≤ P := by
-    by_contra hlt
-    have hsub : m.primeFactors ⊆ {2, 3, 5} := by
-      intro p hp
-      have hpr := Nat.prime_of_mem_primeFactors hp
-      have hle : p ≤ P := Finset.le_max' m.primeFactors p hp
-      have hlt7 : p < 7 := by omega
-      simp only [Finset.mem_insert, Finset.mem_singleton]
-      interval_cases p <;> (try omega) <;> exact absurd hpr (by decide)
-    have hle3 : m.primeFactors.card ≤ 3 := (Finset.card_le_card hsub).trans (by decide)
-    omega
-  have hnot_mem_ge : ∀ q : ℕ, q.Prime → q ∉ m.primeFactors → 1 + 1 / (q : ℝ) ≤ (q : ℝ) ^ e := by
-    intro q hq hqn
-    have hq0 : m.factorization q = 0 := by
-      by_contra hnz
-      exact hqn (by rwa [← Nat.support_factorization, Finsupp.mem_support_iff])
-    have hub := ca_upper_bound hm_pos hq hmax
-    rw [hq0] at hub
-    have hq1 : (1 : ℝ) < q := by exact_mod_cast hq.one_lt
-    have hq_pos : (0 : ℝ) < q := by linarith
-    have hsimp : ((q : ℝ) ^ (0 + 2) - 1) / ((q : ℝ) ^ (0 + 1) - 1) = (q : ℝ) + 1 := by
-      have hne1 : (q : ℝ) ^ (0 + 1) - 1 ≠ 0 := by
-        simp only [zero_add, pow_one]; linarith
-      rw [div_eq_iff hne1]
-      ring
-    rw [hsimp, Real.rpow_add hq_pos, Real.rpow_one] at hub
-    have hdiv : ((q : ℝ) + 1) / (q : ℝ) ≤ (q : ℝ) ^ e := by
-      rw [div_le_iff₀ hq_pos]; linarith
-    have heq : 1 + 1 / (q : ℝ) = ((q : ℝ) + 1) / (q : ℝ) := by field_simp
-    rw [heq]
-    exact hdiv
-  have hmem_le : ∀ p ∈ m.primeFactors, (p : ℝ) ^ e ≤ 1 + 1 / (p : ℝ) := by
-    intro p hp
-    have hpr := Nat.prime_of_mem_primeFactors hp
-    have ha1 : 1 ≤ m.factorization p := Nat.pos_of_ne_zero (by
-      rwa [← Finsupp.mem_support_iff, Nat.support_factorization])
-    have hlb := ca_lower_bound hm_pos hpr ha1 hmax
-    have hp1 : (1 : ℝ) < p := by exact_mod_cast hpr.one_lt
-    have hp_pos : (0 : ℝ) < p := by linarith
-    have hpa_ge : (p : ℝ) ≤ (p : ℝ) ^ m.factorization p := by
-      simpa using pow_le_pow_right₀ hp1.le ha1
-    have hden_pos : (0 : ℝ) < (p : ℝ) ^ m.factorization p - 1 := by linarith
-    have hle_p1 : ((p : ℝ) ^ (m.factorization p + 1) - 1) / ((p : ℝ) ^ m.factorization p - 1) ≤
-        (p : ℝ) + 1 := by
-      rw [div_le_iff₀ hden_pos]
-      rw [pow_succ]
-      nlinarith
-    have hcomb : (p : ℝ) ^ (1 + e) ≤ (p : ℝ) + 1 := hlb.trans hle_p1
-    rw [Real.rpow_add hp_pos, Real.rpow_one] at hcomb
-    have hdiv : (p : ℝ) ^ e ≤ ((p : ℝ) + 1) / (p : ℝ) := by
-      rw [le_div_iff₀ hp_pos]; linarith
-    have heq : 1 + 1 / (p : ℝ) = ((p : ℝ) + 1) / (p : ℝ) := by field_simp
-    rw [heq]
-    exact hdiv
-  have hsupp : m.primeFactors = Nat.primesLE P := by
-    ext q
+lemma ratio_le {p a : ℕ} (hp : p.Prime) (ha : 1 ≤ a) :
+    ((p : ℝ) ^ (a + 1) - 1) / ((p : ℝ) ^ a - 1) ≤ p + 1 := by
+  have p1 : (1 : ℝ) < p := by exact_mod_cast hp.one_lt
+  have q0 : (0 : ℝ) < (p : ℝ) ^ a - 1 := by
+    have : (1 : ℝ) < (p : ℝ) ^ a := one_lt_pow₀ p1 (by omega)
+    linarith
+  have hpa : (p : ℝ) ≤ (p : ℝ) ^ a := by
+    calc (p : ℝ) = (p : ℝ) ^ 1 := (pow_one _).symm
+      _ ≤ (p : ℝ) ^ a := pow_le_pow_right₀ p1.le ha
+  rw [div_le_iff₀ q0, pow_succ]
+  nlinarith
+
+lemma rpow_split {p : ℕ} (hp : p.Prime) (e : ℝ) :
+    (p : ℝ) ^ (1 + e) = (p : ℝ) * (p : ℝ) ^ e := by
+  have hp0 : (0 : ℝ) < p := by exact_mod_cast hp.pos
+  rw [Real.rpow_add hp0, Real.rpow_one]
+
+lemma absent {e : ℝ} {m : ℕ} (m0 : m ≠ 0)
+    (hmax : ∀ k : ℕ, 0 < k → (σ 1 k : ℝ) / k / (k : ℝ) ^ e ≤ (σ 1 m : ℝ) / m / (m : ℝ) ^ e)
+    {q : ℕ} (hq : q.Prime) (hqm : m.factorization q = 0) :
+    1 + 1 / (q : ℝ) ≤ (q : ℝ) ^ e := by
+  have h := local_up m0 hmax hq
+  have s1 : (σ 1 q : ℝ) = 1 + q := by
+    have := ArithmeticFunction.sigma_one_apply_prime_pow hq (i := 1)
+    rw [pow_one] at this
+    rw [this]
+    simp [Finset.sum_range_succ]
+  have s0 : (σ 1 1 : ℝ) = 1 := by
+    rw [ArithmeticFunction.isMultiplicative_sigma.map_one]; simp
+  rw [hqm, zero_add, pow_zero, pow_one, s1, s0, one_mul, rpow_split hq] at h
+  have q0 : (0 : ℝ) < q := by exact_mod_cast hq.pos
+  have hh : 1 + 1 / (q : ℝ) = (1 + q) / q := by field_simp; ring
+  rw [hh, div_le_iff₀ q0]
+  linarith
+
+lemma present_upper {e : ℝ} {m : ℕ} (m0 : m ≠ 0)
+    (hmax : ∀ k : ℕ, 0 < k → (σ 1 k : ℝ) / k / (k : ℝ) ^ e ≤ (σ 1 m : ℝ) / m / (m : ℝ) ^ e)
+    {p : ℕ} (hp : p.Prime) (ha : 1 ≤ m.factorization p) :
+    (p : ℝ) ^ e ≤ 1 + 1 / (p : ℝ) := by
+  have h := (down_form hp ha (local_down m0 hmax hp ha)).trans (ratio_le hp ha)
+  rw [rpow_split hp] at h
+  have p0 : (0 : ℝ) < p := by exact_mod_cast hp.pos
+  have hh : 1 + 1 / (p : ℝ) = (p + 1) / p := by field_simp
+  rw [hh, le_div_iff₀ p0]
+  linarith
+
+theorem solution_main : OMA.R_RiemannHypothesis_lagarias_criterion_rhs_R1_H2_R1_H3_R1.H1 := by
+  intro m hm h4 e he _ hmax
+  have m0 : m ≠ 0 := by omega
+  have hne : m.primeFactors.Nonempty := by
+    rw [← Finset.card_pos]; omega
+  set P := m.primeFactors.max' hne with hPdef
+  have hPmem : P ∈ m.primeFactors := Finset.max'_mem _ _
+  have hPp : P.Prime := Nat.prime_of_mem_primeFactors hPmem
+  have hle : ∀ p ∈ m.primeFactors, p ≤ P := fun p hp => Finset.le_max' _ p hp
+  have fac_pos : ∀ p ∈ m.primeFactors, 1 ≤ m.factorization p := fun p hp =>
+    (Nat.prime_of_mem_primeFactors hp).factorization_pos_of_dvd m0 (Nat.dvd_of_mem_primeFactors hp)
+  have fac_zero : ∀ p, p ∉ m.primeFactors → m.factorization p = 0 := fun p hp => by
+    rwa [← Nat.support_factorization, Finsupp.notMem_support_iff] at hp
+  have hseg : m.primeFactors = Nat.primesLE P := by
+    ext p
     rw [Nat.mem_primesLE]
     constructor
-    · intro hq
-      exact ⟨Finset.le_max' m.primeFactors q hq, Nat.prime_of_mem_primeFactors hq⟩
-    · rintro ⟨hqle, hqpr⟩
-      by_contra hqn
-      have hq_lt_P : q < P := by
-        rcases eq_or_lt_of_le hqle with rfl | hlt
-        · exact absurd hP_mem hqn
-        · exact hlt
-      have hq_r : (q : ℝ) < (P : ℝ) := by exact_mod_cast hq_lt_P
-      have hq_pos : (0 : ℝ) < q := by exact_mod_cast hqpr.pos
-      have hP_pos : (0 : ℝ) < P := by exact_mod_cast hP_pr.pos
-      have h1 := hnot_mem_ge q hqpr hqn
-      have h2 := hmem_le P hP_mem
-      have h3 : (q : ℝ) ^ e < (P : ℝ) ^ e := Real.rpow_lt_rpow hq_pos.le hq_r he0
-      have h4 : 1 + 1 / (P : ℝ) < 1 + 1 / (q : ℝ) := by
-        have := one_div_lt_one_div_of_lt hq_pos hq_r
-        linarith
+    · intro hp
+      exact ⟨hle p hp, Nat.prime_of_mem_primeFactors hp⟩
+    · rintro ⟨hpP, hp⟩
+      by_contra hpm
+      have hlt : p < P := lt_of_le_of_ne hpP (fun h => hpm (h ▸ hPmem))
+      have h1 := absent m0 hmax hp (fac_zero p hpm)
+      have h2 := present_upper m0 hmax hPp (fac_pos P hPmem)
+      have p0 : (0 : ℝ) < p := by exact_mod_cast hp.pos
+      have hlt' : (p : ℝ) < P := by exact_mod_cast hlt
+      have h3 : (p : ℝ) ^ e < (P : ℝ) ^ e := Real.rpow_lt_rpow p0.le hlt' he
+      have h4 : 1 / (P : ℝ) < 1 / (p : ℝ) := one_div_lt_one_div_of_lt p0 hlt'
       linarith
-  refine ⟨P, hP_pr, hP7, hsupp, ?_, ?_, ?_, ?_⟩
+  have hP7 : 7 ≤ P := by
+    by_contra h7
+    have hsub : m.primeFactors ⊆ Nat.primesLE 6 := by
+      intro p hp
+      rw [Nat.mem_primesLE]
+      exact ⟨by have := hle p hp; omega, Nat.prime_of_mem_primeFactors hp⟩
+    have hc := Finset.card_le_card hsub
+    have : (Nat.primesLE 6).card = 3 := by decide
+    omega
+  refine ⟨P, hPp, hP7, hseg, ?_, ?_, ?_, ?_⟩
   · intro p hp
-    have hp_mem : p ∈ m.primeFactors := by rwa [hsupp]
-    have hpr := Nat.prime_of_mem_primeFactors hp_mem
-    have ha1 : 1 ≤ m.factorization p := Nat.pos_of_ne_zero (by
-      rwa [← Finsupp.mem_support_iff, Nat.support_factorization])
-    exact ⟨ha1, ca_upper_bound hm_pos hpr hmax, ca_lower_bound hm_pos hpr ha1 hmax⟩
-  · intro q hq hqP
-    have hqn : q ∉ m.primeFactors := by
-      rw [hsupp, Nat.mem_primesLE]
-      omega
-    exact hnot_mem_ge q hq hqn
-  · have hsig_prod : (σ 1 m : ℝ) = ∏ p ∈ m.primeFactors, (σ 1 (p ^ m.factorization p) : ℝ) := by
-      exact_mod_cast sigma_eq_prod_primeFactors hm_ne0
-    have hm_prod : (m : ℝ) = ∏ p ∈ m.primeFactors, ((p : ℝ) ^ m.factorization p) := by
-      have := Nat.prod_primeFactors_pow_factorization hm_ne0
-      exact_mod_cast this
-    rw [hsig_prod, hm_prod, ← Finset.prod_div_distrib, hsupp, ← Finset.prod_mul_distrib]
+    rw [← hseg] at hp
+    have hpp := Nat.prime_of_mem_primeFactors hp
+    have ha := fac_pos p hp
+    exact ⟨ha, up_form hpp (local_up m0 hmax hpp), down_form hpp ha (local_down m0 hmax hpp ha)⟩
+  · intro q hq hPq
+    apply absent m0 hmax hq
+    apply fac_zero
+    intro hqm
+    have := hle q hqm
+    omega
+  · rw [← hseg]
+    have hs := ArithmeticFunction.isMultiplicative_sigma.multiplicative_factorization (σ 1) m0
+    have hm' := Nat.prod_factorization_pow_eq_self m0
+    rw [Finsupp.prod, Nat.support_factorization] at hs hm'
+    conv_lhs => rw [hs]; arg 2; rw [← hm']
+    push_cast
+    rw [← Finset.prod_div_distrib, ← Finset.prod_mul_distrib]
     apply Finset.prod_congr rfl
     intro p hp
-    have hpr := Nat.prime_of_mem_primesLE hp
-    rw [sigma_prime_pow_real p hpr (m.factorization p)]
-    have hp1 : (1 : ℝ) < p := by exact_mod_cast hpr.one_lt
-    have hp_pos : (0 : ℝ) < p := by linarith
-    have hp_sub : (p : ℝ) - 1 ≠ 0 := by linarith
-    have hpa_ne : (p : ℝ) ^ m.factorization p ≠ 0 := by positivity
-    have hpa1_ne : (p : ℝ) ^ (m.factorization p + 1) ≠ 0 := by positivity
+    have hpp := Nat.prime_of_mem_primeFactors hp
+    rw [sigma_geom hpp]
+    have p1 : (1 : ℝ) < p := by exact_mod_cast hpp.one_lt
+    have d0 : (p : ℝ) - 1 ≠ 0 := by linarith
+    have p0 : (p : ℝ) ≠ 0 := by linarith
     field_simp
-    rw [pow_succ]
     ring
-  · have hm_prod : (m : ℝ) = ∏ p ∈ Nat.primesLE P, ((p : ℝ) ^ m.factorization p) := by
-      have := Nat.prod_primeFactors_pow_factorization hm_ne0
-      rw [hsupp] at this
-      exact_mod_cast this
-    rw [hm_prod, Real.log_prod]
-    · apply Finset.sum_congr rfl
-      intro p _
-      exact Real.log_pow (p : ℝ) (m.factorization p)
-    · intro p hp
-      have hpr := Nat.prime_of_mem_primesLE hp
-      have hp_pos : (0 : ℝ) < p := by exact_mod_cast hpr.pos
-      positivity
+  · rw [Real.log_nat_eq_sum_factorization, Finsupp.sum, Nat.support_factorization, hseg]
 
-end LagariasCAErdos
+end CAStructure
 
 theorem OMA.solution : OMA.R_RiemannHypothesis_lagarias_criterion_rhs_R1_H2_R1_H3_R1.H1 :=
-  LagariasCAErdos.alaoglu_erdos_H1
+  CAStructure.solution_main

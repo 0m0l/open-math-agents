@@ -12,7 +12,7 @@ section OMAHelpers
 
 open Arxiv.«1609.08688»
 
-lemma oma_bddAbove_lengths (n : ℕ) :
+lemma q0 (n : ℕ) :
     BddAbove { List.length s | (s : List (Fin 3 → ℕ))
       (_ : ∀ a ∈ s, Set.range a ⊆ Set.Icc 1 n) (_ : IsIncreasing₂ s) } := by
   refine ⟨max 1 (n ^ 2), ?_⟩
@@ -43,35 +43,35 @@ lemma oma_bddAbove_lengths (n : ℕ) :
       have hlt := isIncreasing₂_const_length hs_inc h_const
       omega
 
-lemma oma_exists_attaining (n : ℕ) :
+lemma q1 (n : ℕ) :
     ∃ s : List (Fin 3 → ℕ), (∀ a ∈ s, Set.range a ⊆ Set.Icc 1 n) ∧
       IsIncreasing₂ s ∧ s.length = maximalLength n := by
   have hne : { List.length s | (s : List (Fin 3 → ℕ))
       (_ : ∀ a ∈ s, Set.range a ⊆ Set.Icc 1 n) (_ : IsIncreasing₂ s) }.Nonempty :=
     ⟨0, [], by simp, isIncreasing₂_nil, rfl⟩
-  obtain ⟨s, hs_range, hs_inc, hlen⟩ := Nat.sSup_mem hne (oma_bddAbove_lengths n)
+  obtain ⟨s, hs_range, hs_inc, hlen⟩ := Nat.sSup_mem hne (q0 n)
   exact ⟨s, hs_range, hs_inc, hlen⟩
 
-lemma oma_le_maximalLength {n : ℕ} {s : List (Fin 3 → ℕ)}
+lemma q2 {n : ℕ} {s : List (Fin 3 → ℕ)}
     (hs_range : ∀ a ∈ s, Set.range a ⊆ Set.Icc 1 n) (hs_inc : IsIncreasing₂ s) :
     s.length ≤ maximalLength n :=
-  le_csSup (oma_bddAbove_lengths n) ⟨s, hs_range, hs_inc, rfl⟩
+  le_csSup (q0 n) ⟨s, hs_range, hs_inc, rfl⟩
 
-lemma oma_maximalLength_mono {m n : ℕ} (hmn : m ≤ n) :
+lemma q3 {m n : ℕ} (hmn : m ≤ n) :
     maximalLength m ≤ maximalLength n := by
-  obtain ⟨s, hs_range, hs_inc, hlen⟩ := oma_exists_attaining m
+  obtain ⟨s, hs_range, hs_inc, hlen⟩ := q1 m
   rw [← hlen]
-  refine oma_le_maximalLength (fun a ha => ?_) hs_inc
+  refine q2 (fun a ha => ?_) hs_inc
   exact Set.Subset.trans (hs_range a ha) (Set.Icc_subset_Icc_right hmn)
 
-def oma_comb (n : ℕ) (a b : Fin 3 → ℕ) : Fin 3 → ℕ :=
+def q4 (n : ℕ) (a b : Fin 3 → ℕ) : Fin 3 → ℕ :=
   fun i => (a i - 1) * n + b i
 
-lemma oma_comb_lt₂_left {m n : ℕ} {a₁ a₂ b₁ b₂ : Fin 3 → ℕ}
+lemma q5₂_left {m n : ℕ} {a₁ a₂ b₁ b₂ : Fin 3 → ℕ}
     (ha₁ : Set.range a₁ ⊆ Set.Icc 1 m)
     (hb₁ : Set.range b₁ ⊆ Set.Icc 1 n)
     (hb₂ : Set.range b₂ ⊆ Set.Icc 1 n)
-    (h : lt₂ a₁ a₂) : lt₂ (oma_comb n a₁ b₁) (oma_comb n a₂ b₂) := by
+    (h : lt₂ a₁ a₂) : lt₂ (q4 n a₁ b₁) (q4 n a₂ b₂) := by
   obtain ⟨i, j, hij, hi, hj⟩ := h
   have hc (k : Fin 3) (hk : a₁ k < a₂ k) :
       (a₁ k - 1) * n + b₁ k < (a₂ k - 1) * n + b₂ k := by
@@ -82,39 +82,39 @@ lemma oma_comb_lt₂_left {m n : ℕ} {a₁ a₂ b₁ b₂ : Fin 3 → ℕ}
     linarith [Nat.succ_mul (a₁ k - 1) n]
   exact ⟨i, j, hij, hc i hi, hc j hj⟩
 
-lemma oma_comb_lt₂_right {n : ℕ} (a : Fin 3 → ℕ) {b₁ b₂ : Fin 3 → ℕ}
-    (h : lt₂ b₁ b₂) : lt₂ (oma_comb n a b₁) (oma_comb n a b₂) := by
+lemma q5₂_right {n : ℕ} (a : Fin 3 → ℕ) {b₁ b₂ : Fin 3 → ℕ}
+    (h : lt₂ b₁ b₂) : lt₂ (q4 n a b₁) (q4 n a b₂) := by
   obtain ⟨i, j, hij, hi, hj⟩ := h
-  exact ⟨i, j, hij, by dsimp [oma_comb]; omega, by dsimp [oma_comb]; omega⟩
+  exact ⟨i, j, hij, by dsimp [q4]; omega, by dsimp [q4]; omega⟩
 
-lemma oma_comb_range {m n : ℕ} {a b : Fin 3 → ℕ}
+lemma q6 {m n : ℕ} {a b : Fin 3 → ℕ}
     (ha : Set.range a ⊆ Set.Icc 1 m) (hb : Set.range b ⊆ Set.Icc 1 n) :
-    Set.range (oma_comb n a b) ⊆ Set.Icc 1 (m * n) := by
+    Set.range (q4 n a b) ⊆ Set.Icc 1 (m * n) := by
   rintro x ⟨i, rfl⟩
   have hai := Set.mem_Icc.1 (ha ⟨i, rfl⟩)
   have hbi := Set.mem_Icc.1 (hb ⟨i, rfl⟩)
   rw [Set.mem_Icc]
-  dsimp [oma_comb]
+  dsimp [q4]
   refine ⟨by omega, ?_⟩
   have hsub : (a i - 1) + 1 ≤ m := by omega
   have hmul : ((a i - 1) + 1) * n ≤ m * n := Nat.mul_le_mul_right n hsub
   linarith [Nat.succ_mul (a i - 1) n]
 
-lemma oma_flatMap_isIncreasing₂ {m n : ℕ} :
+lemma q7₂ {m n : ℕ} :
     ∀ {s : List (Fin 3 → ℕ)},
       (∀ a ∈ s, Set.range a ⊆ Set.Icc 1 m) →
       IsIncreasing₂ s →
       ∀ {t : List (Fin 3 → ℕ)},
         (∀ b ∈ t, Set.range b ⊆ Set.Icc 1 n) →
         IsIncreasing₂ t →
-        IsIncreasing₂ (s.flatMap (fun a => t.map (oma_comb n a)))
+        IsIncreasing₂ (s.flatMap (fun a => t.map (q4 n a)))
   | [], _, _, _, _, _ => by simp [IsIncreasing₂]
   | a :: s, hs_range, hs_inc, t, ht_range, ht_inc => by
     rw [IsIncreasing₂, List.flatMap_cons, List.pairwise_append]
     have hcons := List.pairwise_cons.1 hs_inc
     refine ⟨?_, ?_, ?_⟩
-    · exact List.Pairwise.map (oma_comb n a) (fun b₁ b₂ hb => oma_comb_lt₂_right a hb) ht_inc
-    · exact oma_flatMap_isIncreasing₂ (fun x hx => hs_range x (List.mem_cons_of_mem a hx))
+    · exact List.Pairwise.map (q4 n a) (fun b₁ b₂ hb => q5₂_right a hb) ht_inc
+    · exact q7₂ (fun x hx => hs_range x (List.mem_cons_of_mem a hx))
         hcons.2 ht_range ht_inc
     · intro x hx y hy
       rw [List.mem_map] at hx
@@ -123,36 +123,36 @@ lemma oma_flatMap_isIncreasing₂ {m n : ℕ} :
       rcases hy with ⟨a₂, ha₂, hy'⟩
       rw [List.mem_map] at hy'
       rcases hy' with ⟨b₂, hb₂, rfl⟩
-      exact oma_comb_lt₂_left (hs_range a List.mem_cons_self)
+      exact q5₂_left (hs_range a List.mem_cons_self)
         (ht_range b₁ hb₁) (ht_range b₂ hb₂) (hcons.1 a₂ ha₂)
 
-lemma oma_flatMap_length {α β γ : Type*} (f : α → β → γ) :
+lemma q8 {α β γ : Type*} (f : α → β → γ) :
     ∀ (s : List α) (t : List β),
       (s.flatMap (fun a => t.map (f a))).length = s.length * t.length
   | [], t => by simp
   | a :: s, t => by
-    simp [List.flatMap_cons, oma_flatMap_length f s t, Nat.add_mul, Nat.add_comm]
+    simp [List.flatMap_cons, q8 f s t, Nat.add_mul, Nat.add_comm]
 
-lemma oma_maximalLength_mul (m n : ℕ) :
+lemma q9 (m n : ℕ) :
     maximalLength m * maximalLength n ≤ maximalLength (m * n) := by
-  obtain ⟨s, hs_range, hs_inc, hslen⟩ := oma_exists_attaining m
-  obtain ⟨t, ht_range, ht_inc, htlen⟩ := oma_exists_attaining n
-  rw [← hslen, ← htlen, ← oma_flatMap_length (oma_comb n) s t]
-  refine oma_le_maximalLength ?_ (oma_flatMap_isIncreasing₂ hs_range hs_inc ht_range ht_inc)
+  obtain ⟨s, hs_range, hs_inc, hslen⟩ := q1 m
+  obtain ⟨t, ht_range, ht_inc, htlen⟩ := q1 n
+  rw [← hslen, ← htlen, ← q8 (q4 n) s t]
+  refine q2 ?_ (q7₂ hs_range hs_inc ht_range ht_inc)
   intro x hx
   rw [List.mem_flatMap] at hx
   rcases hx with ⟨a, ha, hx'⟩
   rw [List.mem_map] at hx'
   rcases hx' with ⟨b, hb, rfl⟩
-  exact oma_comb_range (hs_range a ha) (ht_range b hb)
+  exact q6 (hs_range a ha) (ht_range b hb)
 
-lemma oma_maximalLength_pow_nat (n k : ℕ) :
+lemma q10 (n k : ℕ) :
     maximalLength n ^ k ≤ maximalLength (n ^ k) := by
   induction k with
   | zero => simp [maximalLength_one]
   | succ k ih =>
     rw [pow_succ, pow_succ]
-    exact le_trans (Nat.mul_le_mul_right (maximalLength n) ih) (oma_maximalLength_mul (n ^ k) n)
+    exact le_trans (Nat.mul_le_mul_right (maximalLength n) ih) (q9 (n ^ k) n)
 
 end OMAHelpers
 
@@ -163,7 +163,7 @@ theorem OMA.solution : type_of% @Arxiv.«1609.08688».maximalLength_pow_eventual
   have hn1 : (1 : ℝ) < (n : ℝ) := by exact_mod_cast hn
   have hn0 : (0 : ℝ) < (n : ℝ) := by linarith
   have hFn_ge_one : 1 ≤ maximalLength n := by
-    simpa [maximalLength_one] using oma_maximalLength_mono (Nat.le_of_lt hn)
+    simpa [maximalLength_one] using q3 (Nat.le_of_lt hn)
   have hne_ge_one : (1 : ℝ) ≤ (n : ℝ) ^ e := by
     rw [← h]
     exact_mod_cast hFn_ge_one
@@ -183,7 +183,7 @@ theorem OMA.solution : type_of% @Arxiv.«1609.08688».maximalLength_pow_eventual
   have hk_low : n ^ k ≤ m := Nat.pow_log_le_self n hm_ne_zero
   have hk_high : m < n ^ (k + 1) := Nat.lt_pow_succ_log_self hn m
   have hFm_nat : maximalLength n ^ k ≤ maximalLength m :=
-    le_trans (oma_maximalLength_pow_nat n k) (oma_maximalLength_mono hk_low)
+    le_trans (q10 n k) (q3 hk_low)
   have hFm_real : ((n : ℝ) ^ e) ^ k ≤ (maximalLength m : ℝ) := by
     rw [← h]
     exact_mod_cast hFm_nat

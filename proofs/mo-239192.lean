@@ -65,12 +65,16 @@ lemma stewart (a0 a1 c0 c1 α β : ℝ) (hα : 0 ≤ α) (hβ : 0 ≤ β)
   nlinarith [s1, s2, s3]
 
 /-- One point (p) in the triangle of the other three. -/
-lemma L13 (p0 p1 q0 q1 r0 r1 s0 s1 wp wq wr ws : ℝ) (hq : 0 ≤ wq) (hr : 0 ≤ wr)
-    (hs : 0 ≤ ws) (hpos : 0 < wq + wr + ws) (hsum : wp + wq + wr + ws = 0)
-    (e0 : wp * p0 + wq * q0 + wr * r0 + ws * s0 = 0)
-    (e1 : wp * p1 + wq * q1 + wr * r1 + ws * s1 = 0)
-    (dq : 1 ≤ (p0 - q0) ^ 2 + (p1 - q1) ^ 2) (dr : 1 ≤ (p0 - r0) ^ 2 + (p1 - r1) ^ 2)
-    (ds : 1 ≤ (p0 - s0) ^ 2 + (p1 - s1) ^ 2) :
+lemma L13 (p0 p1 q0 q1 r0 r1 s0 s1 wp wq wr ws : ℝ) (hq : 0 ≤ wq := by linarith)
+    (hr : 0 ≤ wr := by linarith) (hs : 0 ≤ ws := by linarith)
+    (hpos : 0 < wq + wr + ws := by
+      by_contra hh; exact nz ⟨by linarith, by linarith, by linarith, by linarith⟩)
+    (hsum : wp + wq + wr + ws = 0 := by linarith)
+    (e0 : wp * p0 + wq * q0 + wr * r0 + ws * s0 = 0 := by linarith)
+    (e1 : wp * p1 + wq * q1 + wr * r1 + ws * s1 = 0 := by linarith)
+    (dq : 1 ≤ (p0 - q0) ^ 2 + (p1 - q1) ^ 2 := by linarith)
+    (dr : 1 ≤ (p0 - r0) ^ 2 + (p1 - r1) ^ 2 := by linarith)
+    (ds : 1 ≤ (p0 - s0) ^ 2 + (p1 - s1) ^ 2 := by linarith) :
     3 ≤ (q0 - r0) ^ 2 + (q1 - r1) ^ 2 ∨ 3 ≤ (r0 - s0) ^ 2 + (r1 - s1) ^ 2 ∨
       3 ≤ (q0 - s0) ^ 2 + (q1 - s1) ^ 2 := by
   have := inner_case (q0 - p0) (q1 - p1) (r0 - p0) (r1 - p1) (s0 - p0) (s1 - p1) wq wr ws
@@ -91,12 +95,17 @@ lemma fin22 (S2 PQ RS W : ℝ) (hS2 : 0 < S2) (st : S2 * (1 - PQ / 4) ≤ W * RS
   nlinarith [mul_le_mul_of_nonneg_right hw hRS, mul_pos hS2 (sub_pos.mpr hcon)]
 
 /-- Two crossing segments pq and rs. -/
-lemma L22 (p0 p1 q0 q1 r0 r1 s0 s1 wp wq wr ws : ℝ) (hp : 0 ≤ wp) (hq : 0 ≤ wq)
-    (hr : wr ≤ 0) (hs : ws ≤ 0) (hpos : 0 < wp + wq) (hsum : wp + wq + wr + ws = 0)
-    (e0 : wp * p0 + wq * q0 + wr * r0 + ws * s0 = 0)
-    (e1 : wp * p1 + wq * q1 + wr * r1 + ws * s1 = 0)
-    (dpr : 1 ≤ (p0 - r0) ^ 2 + (p1 - r1) ^ 2) (dqr : 1 ≤ (q0 - r0) ^ 2 + (q1 - r1) ^ 2)
-    (dps : 1 ≤ (p0 - s0) ^ 2 + (p1 - s1) ^ 2) (dqs : 1 ≤ (q0 - s0) ^ 2 + (q1 - s1) ^ 2) :
+lemma L22 (p0 p1 q0 q1 r0 r1 s0 s1 wp wq wr ws : ℝ) (hp : 0 ≤ wp := by linarith)
+    (hq : 0 ≤ wq := by linarith) (hr : wr ≤ 0 := by linarith) (hs : ws ≤ 0 := by linarith)
+    (hpos : 0 < wp + wq := by
+      by_contra hh; exact nz ⟨by linarith, by linarith, by linarith, by linarith⟩)
+    (hsum : wp + wq + wr + ws = 0 := by linarith)
+    (e0 : wp * p0 + wq * q0 + wr * r0 + ws * s0 = 0 := by linarith)
+    (e1 : wp * p1 + wq * q1 + wr * r1 + ws * s1 = 0 := by linarith)
+    (dpr : 1 ≤ (p0 - r0) ^ 2 + (p1 - r1) ^ 2 := by linarith)
+    (dqr : 1 ≤ (q0 - r0) ^ 2 + (q1 - r1) ^ 2 := by linarith)
+    (dps : 1 ≤ (p0 - s0) ^ 2 + (p1 - s1) ^ 2 := by linarith)
+    (dqs : 1 ≤ (q0 - s0) ^ 2 + (q1 - s1) ^ 2 := by linarith) :
     4 ≤ ((p0 - q0) ^ 2 + (p1 - q1) ^ 2) + ((r0 - s0) ^ 2 + (r1 - s1) ^ 2) := by
   have st1 := stewart (p0 - r0) (p1 - r1) (q0 - r0) (q1 - r1) wp wq hp hq dpr dqr
   have st2 := stewart (p0 - s0) (p1 - s1) (q0 - s0) (q1 - s1) wp wq hp hq dps dqs
@@ -184,33 +193,33 @@ lemma core (a0 a1 b0 b1 c0 c1 d0 d1 : ℝ)
   rcases le_total 0 w with hw | hw <;> rcases le_total 0 x with hx | hx <;>
     rcases le_total 0 y with hy | hy <;> rcases le_total 0 z with hz | hz <;>
   first
-    | (have h := L13 a0 a1 b0 b1 c0 c1 d0 d1 w x y z (by linarith) (by linarith) (by linarith) (by by_contra hh; exact nz ⟨by linarith, by linarith, by linarith, by linarith⟩) (by linarith) (by linarith) (by linarith) (by linarith) (by linarith) (by linarith);
+    | (have h := L13 a0 a1 b0 b1 c0 c1 d0 d1 w x y z;
         rcases h with h | h | h <;> (first | (left; linarith) | (right; left; linarith) | (right; right; linarith)))
-    | (have h := L13 a0 a1 b0 b1 c0 c1 d0 d1 (-w) (-x) (-y) (-z) (by linarith) (by linarith) (by linarith) (by by_contra hh; exact nz ⟨by linarith, by linarith, by linarith, by linarith⟩) (by linarith) (by linarith) (by linarith) (by linarith) (by linarith) (by linarith);
+    | (have h := L13 a0 a1 b0 b1 c0 c1 d0 d1 (-w) (-x) (-y) (-z);
         rcases h with h | h | h <;> (first | (left; linarith) | (right; left; linarith) | (right; right; linarith)))
-    | (have h := L13 b0 b1 a0 a1 c0 c1 d0 d1 x w y z (by linarith) (by linarith) (by linarith) (by by_contra hh; exact nz ⟨by linarith, by linarith, by linarith, by linarith⟩) (by linarith) (by linarith) (by linarith) (by linarith) (by linarith) (by linarith);
+    | (have h := L13 b0 b1 a0 a1 c0 c1 d0 d1 x w y z;
         rcases h with h | h | h <;> (first | (left; linarith) | (right; left; linarith) | (right; right; linarith)))
-    | (have h := L13 b0 b1 a0 a1 c0 c1 d0 d1 (-x) (-w) (-y) (-z) (by linarith) (by linarith) (by linarith) (by by_contra hh; exact nz ⟨by linarith, by linarith, by linarith, by linarith⟩) (by linarith) (by linarith) (by linarith) (by linarith) (by linarith) (by linarith);
+    | (have h := L13 b0 b1 a0 a1 c0 c1 d0 d1 (-x) (-w) (-y) (-z);
         rcases h with h | h | h <;> (first | (left; linarith) | (right; left; linarith) | (right; right; linarith)))
-    | (have h := L13 c0 c1 a0 a1 b0 b1 d0 d1 y w x z (by linarith) (by linarith) (by linarith) (by by_contra hh; exact nz ⟨by linarith, by linarith, by linarith, by linarith⟩) (by linarith) (by linarith) (by linarith) (by linarith) (by linarith) (by linarith);
+    | (have h := L13 c0 c1 a0 a1 b0 b1 d0 d1 y w x z;
         rcases h with h | h | h <;> (first | (left; linarith) | (right; left; linarith) | (right; right; linarith)))
-    | (have h := L13 c0 c1 a0 a1 b0 b1 d0 d1 (-y) (-w) (-x) (-z) (by linarith) (by linarith) (by linarith) (by by_contra hh; exact nz ⟨by linarith, by linarith, by linarith, by linarith⟩) (by linarith) (by linarith) (by linarith) (by linarith) (by linarith) (by linarith);
+    | (have h := L13 c0 c1 a0 a1 b0 b1 d0 d1 (-y) (-w) (-x) (-z);
         rcases h with h | h | h <;> (first | (left; linarith) | (right; left; linarith) | (right; right; linarith)))
-    | (have h := L13 d0 d1 a0 a1 b0 b1 c0 c1 z w x y (by linarith) (by linarith) (by linarith) (by by_contra hh; exact nz ⟨by linarith, by linarith, by linarith, by linarith⟩) (by linarith) (by linarith) (by linarith) (by linarith) (by linarith) (by linarith);
+    | (have h := L13 d0 d1 a0 a1 b0 b1 c0 c1 z w x y;
         rcases h with h | h | h <;> (first | (left; linarith) | (right; left; linarith) | (right; right; linarith)))
-    | (have h := L13 d0 d1 a0 a1 b0 b1 c0 c1 (-z) (-w) (-x) (-y) (by linarith) (by linarith) (by linarith) (by by_contra hh; exact nz ⟨by linarith, by linarith, by linarith, by linarith⟩) (by linarith) (by linarith) (by linarith) (by linarith) (by linarith) (by linarith);
+    | (have h := L13 d0 d1 a0 a1 b0 b1 c0 c1 (-z) (-w) (-x) (-y);
         rcases h with h | h | h <;> (first | (left; linarith) | (right; left; linarith) | (right; right; linarith)))
-    | (have h := L22 a0 a1 b0 b1 c0 c1 d0 d1 w x y z (by linarith) (by linarith) (by linarith) (by linarith) (by by_contra hh; exact nz ⟨by linarith, by linarith, by linarith, by linarith⟩) (by linarith) (by linarith) (by linarith) (by linarith) (by linarith) (by linarith) (by linarith);
+    | (have h := L22 a0 a1 b0 b1 c0 c1 d0 d1 w x y z (by linarith) (by linarith);
         (first | (left; linarith) | (right; left; linarith) | (right; right; linarith)))
-    | (have h := L22 a0 a1 c0 c1 b0 b1 d0 d1 w y x z (by linarith) (by linarith) (by linarith) (by linarith) (by by_contra hh; exact nz ⟨by linarith, by linarith, by linarith, by linarith⟩) (by linarith) (by linarith) (by linarith) (by linarith) (by linarith) (by linarith) (by linarith);
+    | (have h := L22 a0 a1 c0 c1 b0 b1 d0 d1 w y x z (by linarith) (by linarith);
         (first | (left; linarith) | (right; left; linarith) | (right; right; linarith)))
-    | (have h := L22 a0 a1 d0 d1 b0 b1 c0 c1 w z x y (by linarith) (by linarith) (by linarith) (by linarith) (by by_contra hh; exact nz ⟨by linarith, by linarith, by linarith, by linarith⟩) (by linarith) (by linarith) (by linarith) (by linarith) (by linarith) (by linarith) (by linarith);
+    | (have h := L22 a0 a1 d0 d1 b0 b1 c0 c1 w z x y (by linarith) (by linarith);
         (first | (left; linarith) | (right; left; linarith) | (right; right; linarith)))
-    | (have h := L22 b0 b1 c0 c1 a0 a1 d0 d1 x y w z (by linarith) (by linarith) (by linarith) (by linarith) (by by_contra hh; exact nz ⟨by linarith, by linarith, by linarith, by linarith⟩) (by linarith) (by linarith) (by linarith) (by linarith) (by linarith) (by linarith) (by linarith);
+    | (have h := L22 b0 b1 c0 c1 a0 a1 d0 d1 x y w z (by linarith) (by linarith);
         (first | (left; linarith) | (right; left; linarith) | (right; right; linarith)))
-    | (have h := L22 b0 b1 d0 d1 a0 a1 c0 c1 x z w y (by linarith) (by linarith) (by linarith) (by linarith) (by by_contra hh; exact nz ⟨by linarith, by linarith, by linarith, by linarith⟩) (by linarith) (by linarith) (by linarith) (by linarith) (by linarith) (by linarith) (by linarith);
+    | (have h := L22 b0 b1 d0 d1 a0 a1 c0 c1 x z w y (by linarith) (by linarith);
         (first | (left; linarith) | (right; left; linarith) | (right; right; linarith)))
-    | (have h := L22 c0 c1 d0 d1 a0 a1 b0 b1 y z w x (by linarith) (by linarith) (by linarith) (by linarith) (by by_contra hh; exact nz ⟨by linarith, by linarith, by linarith, by linarith⟩) (by linarith) (by linarith) (by linarith) (by linarith) (by linarith) (by linarith) (by linarith);
+    | (have h := L22 c0 c1 d0 d1 a0 a1 b0 b1 y z w x (by linarith) (by linarith);
         (first | (left; linarith) | (right; left; linarith) | (right; right; linarith)))
 
 end MO239192

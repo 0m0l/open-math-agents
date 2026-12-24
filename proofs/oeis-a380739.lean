@@ -1,8 +1,4 @@
 import OMAStatements.S_oeis_a380739
-import Mathlib.Order.Bounds.Basic
-import Mathlib.Tactic
-import Mathlib.Data.Nat.Digits.Lemmas
-import Mathlib.Data.Nat.Prime.Basic
 -- oeis-a380739: shorter proof (unused auxiliary lemmas removed)
 -- Credit: @yongukpark
 
@@ -12,67 +8,46 @@ If each row takes its least eligible unused column and the eligibility
 matrix is symmetric, the resulting assignment is an involution.
 -/
 
-namespace Conjectures.GreedyMatching
+namespace G
 
 theorem involution (f : ℕ → ℕ) (r : ℕ → ℕ → Prop)
     (symm : ∀ {i j}, r i j → r j i) (rel : ∀ i, r i (f i))
     (inj : Function.Injective f)
     (least : ∀ i j, r i j → (∀ k < i, f k ≠ j) → f i ≤ j) :
     Function.Involutive f := by
-  have inverseBelow (n : ℕ) : ∀ i < n, f i < n → f (f i)=i := by
-    induction n with
-    | zero => omega
-    | succ n ih =>
-      have close (i : ℕ) (hi : i < n) (e : f i=n) : f n=i := by
-        have avail : ∀ k < n, f k≠i := by
-          intro k hk eq
-          have h:=ih k hk (eq ▸ hi)
-          rw [eq,e] at h
-          omega
-        have le:=least n i (e ▸ symm (rel i)) avail
-        by_contra he
-        have lt : f n < i := by omega
-        have q:=least (f n) n (symm (rel n)) (by
-          intro k hk eq
-          have := inj (eq.trans e.symm)
-          omega)
-        rcases lt_or_eq_of_le q with small|eq
-        · have hh:=ih (f n) (by omega) small
-          have same:=inj hh
-          omega
-        · have := inj (eq.trans e.symm)
-          omega
-      intro i hi hout
-      rcases lt_or_eq_of_le (Nat.le_of_lt_succ hi) with hi|hei
-      · rcases lt_or_eq_of_le (Nat.le_of_lt_succ hout) with h|h
-        · exact ih i hi h
-        · simpa [h] using close i hi h
-      · subst i
-        rcases lt_or_eq_of_le (Nat.le_of_lt_succ hout) with h|h
-        · have existsEarlier : ∃ k < n, f k=n := by
-            by_contra! missing
-            have le:=least (f n) n (symm (rel n)) (fun k hk => missing k (by omega))
-            have strict : f (f n)<n := lt_of_le_of_ne le (missing _ h)
-            have eq:=inj (ih (f n) h strict)
-            omega
-          obtain ⟨k,hk,e⟩:=existsEarlier
-          rw [close k hk e,e]
-        · rw [h,h]
   intro i
-  exact inverseBelow (max i (f i)+1) i (by omega) (by omega)
+  induction i using Nat.strong_induction_on with
+  | _ i ih =>
+  rcases lt_trichotomy (f i) i with h | h | h
+  · exact inj (ih _ h)
+  · rw [h, h]
+  have := least (f i) i (symm (rel i)) fun k hk e => by
+    rcases lt_trichotomy k i with h' | rfl | h'
+    · have := ih k h'
+      rw [e] at this
+      omega
+    · omega
+    · have := least i k (e ▸ symm (rel k)) fun k' hk' e' => by
+        have := ih k' hk'
+        rw [e'] at this
+        omega
+      omega
+  rcases this.lt_or_eq with h' | h'
+  · exact inj (inj (ih _ h'))
+  · exact h'
 
-end Conjectures.GreedyMatching
+end G
 
 /-! # Binary weights and the greedy sequence of Sycamore
 
 The sequence definitions follow Sudharsan Rajendiran’s LeftToSolve #58006.
 -/
 
-namespace Conjectures.BinaryGreedy
+namespace B
 
 export OMA.S_oeis_a380739 (wt next terms a)
 
-def PowTwo (n : ℕ) := ∃ k : ℕ, n=2^k
+abbrev PowTwo (n : ℕ) := ∃ k : ℕ, n=2^k
 
 theorem wt_double (n : ℕ) : wt (2*n)=wt n := by
   rcases eq_or_ne n 0 with rfl|hn
@@ -89,16 +64,8 @@ theorem wt_shift (t n : ℕ) : wt (2^t*n)=wt n := by
   | zero => simp
   | succ t ih => rw [pow_succ',mul_assoc,wt_double,ih]
 
-theorem wt_pos {n : ℕ} (hn : 0 < n) : 0 < wt n := by
-  induction n using Nat.binaryRec' with
-  | zero => omega
-  | bit b k hn' ih =>
-    cases b
-    · change 0 < wt (2*k)
-      rw [wt_double]
-      exact ih (by change 0 < 2*k at hn;omega)
-    · change 0 < wt (2*k+1)
-      rw [wt_odd];omega
+theorem wt_pos {n : ℕ} (hn : 0 < n) : 0 < wt n :=
+  (Nat.pos_of_ne_zero (Nat.getLast_digit_ne_zero 2 hn.ne')).trans_le (List.le_sum_of_mem (List.getLast_mem _))
 
 theorem power_iff (n : ℕ) : PowTwo n ↔ wt n=1 := by
   constructor
@@ -131,48 +98,21 @@ theorem mem_terms {k v : ℕ} : v∈terms k ↔ ∃ i, 0 < i ∧ i ≤ k ∧ a i
     rw [terms,List.mem_cons,← a_succ,ih]
     constructor
     · rintro (e|⟨i,hi,hle,e⟩)
-      · exact ⟨k+1,by omega,by omega,e.symm⟩
-      · exact ⟨i,hi,by omega,e⟩
+      exacts [⟨k+1,by omega,le_rfl,e.symm⟩, ⟨i,hi,by omega,e⟩]
     · rintro ⟨i,hi,h,e⟩
-      rcases lt_or_eq_of_le h with lt|rfl
-      · exact Or.inr ⟨i,hi,by omega,e⟩
-      · exact Or.inl e.symm
+      rcases h.lt_or_eq with lt|rfl
+      exacts [Or.inr ⟨i,hi,by omega,e⟩, Or.inl e.symm]
 
 theorem specs {k : ℕ} (hp : ¬ PowTwo (k+1)) :
-    let n:=k+1
-    a n ∉ terms k ∧ a n ≠ n ∧ wt (a n)=wt n ∧ 1 < Nat.gcd n (a n) := by
-  classical
-  let n:=k+1
-  let B:=(terms k).sum+n+1
-  let v:=2^B*n
-  have grow : B < v := lt_of_lt_of_le (Nat.lt_two_pow_self) (Nat.le_mul_of_pos_right _ (by dsimp [n];omega))
-  have fresh : v∉terms k := by
-    intro h
-    have := List.le_sum_of_mem h
-    dsimp [B] at grow
-    omega
-  have ne : v≠n := by dsimp [B] at grow;omega
-  have hn : 1 < n := by
-    by_contra! le
-    have eq : n=1 := by dsimp [n] at *;omega
-    exact hp ⟨0,eq⟩
-  have div : n∣v := ⟨2^B,Nat.mul_comm _ _⟩
-  have ex : ∃ v, v∉terms k ∧ v≠n ∧ wt v=wt n ∧ 1 < Nat.gcd n v :=
-    ⟨v,fresh,ne,wt_shift _ _,by rwa [Nat.gcd_eq_left div]⟩
-  change _ ∉ _ ∧ _ ≠ _ ∧ _ = _ ∧ _ < _
-  unfold PowTwo at hp
-  simp only [a_succ,next,if_neg hp]
-  exact Nat.sInf_mem ex
+    a (k+1) ∉ terms k ∧ a (k+1) ≠ k+1 ∧ wt (a (k+1)) = wt (k+1) ∧ 1 < Nat.gcd (k+1) (a (k+1)) := by
+  rw [a_succ, next, if_neg hp]
+  have : (terms k).sum+k+2 < 2^((terms k).sum+k+2)*(k+1) := Nat.lt_two_pow_self.trans_le (Nat.le_mul_of_pos_right _ (by omega))
+  exact Nat.sInf_mem (s := {v | v ∉ terms k ∧ v ≠ k+1 ∧ wt v = wt (k+1) ∧ 1 < Nat.gcd (k+1) v})
+    ⟨2^((terms k).sum+k+2)*(k+1), fun h => by have := List.le_sum_of_mem h; omega, by omega, wt_shift _ _, by rw [Nat.gcd_eq_left ⟨_, Nat.mul_comm _ _⟩]; rcases k with _|k; exacts [(hp ⟨0, rfl⟩).elim, by omega]⟩
 
 theorem fixed_power {k : ℕ} (h : PowTwo (k+1)) : a (k+1)=k+1 := by
-  unfold PowTwo at h
   rw [a_succ,next,if_pos h]
 
-end Conjectures.BinaryGreedy
-
-/-! # The binary-weight greedy sequence is its own inverse -/
-
-namespace Conjectures.BinaryGreedy
 
 theorem weight_eq (i : ℕ) : wt (a i)=wt i := by
   cases i with
@@ -182,21 +122,15 @@ theorem weight_eq (i : ℕ) : wt (a i)=wt i := by
     · rw [fixed_power hp]
     · exact (specs hp).2.2.1
 
-theorem positive {i : ℕ} (h : 0 < i) : 0 < a i := by
-  have hw : 0 < wt (a i) := weight_eq i ▸ wt_pos h
-  by_contra! he
-  have eq : a i=0 := by omega
-  rw [eq] at hw
-  exact Nat.lt_irrefl 0 hw
+theorem positive {i : ℕ} (h : 0 < i) : 0 < a i :=
+  Nat.pos_of_ne_zero fun e => by have := wt_pos h; rw [← weight_eq, e] at this; simp [wt] at this
 
 theorem ordinary_fresh {i j : ℕ} (h : i < j) : a i≠a j := by
   cases j with
   | zero => omega
   | succ j =>
     rcases Nat.eq_zero_or_pos i with rfl|hi
-    · change 0≠a (j+1)
-      exact (positive (Nat.zero_lt_succ _)).ne'
-         |>.symm
+    · exact (positive j.succ_pos).ne
     · by_cases hp : PowTwo (j+1)
       · intro eq
         have val : a i=j+1 := eq.trans (fixed_power hp)
@@ -208,12 +142,9 @@ theorem ordinary_fresh {i j : ℕ} (h : i < j) : a i≠a j := by
         apply (specs hp).1
         exact mem_terms.mpr ⟨i,hi,by omega,eq⟩
 
-theorem injective : Function.Injective a := by
-  intro i j eq
+theorem injective : Function.Injective a := fun i j e => by
   rcases lt_trichotomy i j with h|h|h
-  · exact False.elim (ordinary_fresh h eq)
-  · exact h
-  · exact False.elim (ordinary_fresh h eq.symm)
+  exacts [(ordinary_fresh h e).elim, h, (ordinary_fresh h e.symm).elim]
 
 def eligible (i j : ℕ) : Prop :=
   (i=j ∧ (i=0 ∨ PowTwo i)) ∨
@@ -253,32 +184,16 @@ theorem greedy_le (i j : ℕ) (rel : eligible i j) (avail : ∀ k < i,a k≠j) :
           intro mem
           obtain ⟨k,_,hle,e⟩:=mem_terms.mp mem
           exact avail k (by omega) e
-        unfold PowTwo at hp
         rw [a_succ,next,if_neg hp]
         exact Nat.sInf_le ⟨fresh,hne.symm,hw.symm,hg⟩
 
 theorem involutive : Function.Involutive a :=
-  GreedyMatching.involution a eligible rel_symm rel_actual injective greedy_le
+  G.involution a eligible rel_symm rel_actual injective greedy_le
 
 theorem bijective : Set.BijOn a {n : ℕ | 1 ≤ n} {m : ℕ | 1 ≤ m} :=
   ⟨fun _ h => positive h,injective.injOn,fun j hj => ⟨a j,positive hj,involutive j⟩⟩
 
-end Conjectures.BinaryGreedy
+end B
 
-/-! # Location of primes in Sycamore's sequence -/
 
-namespace Conjectures.BinaryGreedy
-
-end Conjectures.BinaryGreedy
-
-/-! # A380739. Involution and exact positions of primes
-
-For odd primes p the terms at positions p and 2p are 2p and p.
-The prime 2 is fixed by the power-of-two clause.
--/
-
-namespace Conjectures.BinaryGreedy
-
-end Conjectures.BinaryGreedy
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a380739.main := Conjectures.BinaryGreedy.bijective
+theorem OMA.solution : type_of% @OMA.S_oeis_a380739.main := B.bijective

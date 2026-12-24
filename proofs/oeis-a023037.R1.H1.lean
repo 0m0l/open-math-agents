@@ -31,7 +31,7 @@ private def umbral (p : ℕ) (P : Polynomial (ZMod p)) : ZMod p :=
 private lemma umbral_add (p : ℕ) (P Q : Polynomial (ZMod p)) :
     umbral p (P + Q) = umbral p P + umbral p Q := by
   unfold umbral
-  exact Polynomial.sum_add_index P Q (fun i c => c * (Nat.bell i : ZMod p)) (fun _ => zero_mul _) (fun _ _ _ => add_mul _ _ _)
+  exact sum_add_index P Q (fun i c => c * (Nat.bell i : ZMod p)) (fun _ => zero_mul _) (fun _ _ _ => add_mul _ _ _)
 
 private lemma umbral_sub (p : ℕ) (P Q : Polynomial (ZMod p)) :
     umbral p (P - Q) = umbral p P - umbral p Q := by
@@ -43,13 +43,13 @@ private lemma umbral_zero (p : ℕ) : umbral p 0 = 0 := by
   unfold umbral; simp
 
 private lemma umbral_monomial (p n : ℕ) (c : ZMod p) :
-    umbral p (Polynomial.monomial n c) = c * (Nat.bell n : ZMod p) := by
+    umbral p (monomial n c) = c * (Nat.bell n : ZMod p) := by
   unfold umbral
-  exact Polynomial.sum_monomial_index c (fun i a => a * (Nat.bell i : ZMod p)) (zero_mul _)
+  exact sum_monomial_index c (fun i a => a * (Nat.bell i : ZMod p)) (zero_mul _)
 
 private lemma umbral_X_pow (p n : ℕ) :
     umbral p (X ^ n) = (Nat.bell n : ZMod p) := by
-  rw [Polynomial.X_pow_eq_monomial, umbral_monomial, one_mul]
+  rw [X_pow_eq_monomial, umbral_monomial, one_mul]
 
 private lemma umbral_C_mul (p : ℕ) (c : ZMod p) (P : Polynomial (ZMod p)) :
     umbral p (C c * P) = c * umbral p P := by
@@ -57,17 +57,17 @@ private lemma umbral_C_mul (p : ℕ) (c : ZMod p) (P : Polynomial (ZMod p)) :
   | add P Q ihP ihQ =>
     rw [mul_add, umbral_add, umbral_add, mul_add, ihP, ihQ]
   | monomial n a =>
-    rw [Polynomial.C_mul_monomial, umbral_monomial, umbral_monomial, mul_assoc]
+    rw [C_mul_monomial, umbral_monomial, umbral_monomial, mul_assoc]
 
 private lemma umbral_comp_X_add_one (p : ℕ) (P : Polynomial (ZMod p)) :
     umbral p (P.comp (X + 1)) = umbral p (X * P) := by
   induction P using Polynomial.induction_on' with
   | add P Q ihP ihQ =>
-    rw [Polynomial.add_comp, mul_add, umbral_add, umbral_add, ihP, ihQ]
+    rw [add_comp, mul_add, umbral_add, umbral_add, ihP, ihQ]
   | monomial n c =>
-    have hmon : Polynomial.monomial n c = C c * X ^ n := by
-      rw [Polynomial.C_mul_X_pow_eq_monomial]
-    rw [hmon, Polynomial.mul_comp, Polynomial.C_comp, Polynomial.pow_comp, Polynomial.X_comp]
+    have hmon : monomial n c = C c * X ^ n := by
+      rw [C_mul_X_pow_eq_monomial]
+    rw [hmon, mul_comp, C_comp, pow_comp, X_comp]
     rw [mul_left_comm, umbral_C_mul, umbral_C_mul]
     congr 1
     rw [add_pow, ← pow_succ', umbral_X_pow]
@@ -110,11 +110,11 @@ private lemma umbral_falling_mul (p : ℕ) :
     intro P
     rw [Finset.prod_range_succ, mul_assoc]
     have hstep := ih ((X - C (k : ZMod p)) * P)
-    rw [hstep, Polynomial.mul_comp, Polynomial.sub_comp, Polynomial.X_comp, Polynomial.C_comp]
+    rw [hstep, mul_comp, sub_comp, X_comp, C_comp]
     have hcancel : (X + C (k : ZMod p) - C (k : ZMod p)) = X := by ring
-    rw [hcancel, ← umbral_comp_X_add_one, Polynomial.comp_assoc]
+    rw [hcancel, ← umbral_comp_X_add_one, comp_assoc]
     have hcomp : (X + C (k : ZMod p)).comp (X + 1) = X + C ((k + 1 : ℕ) : ZMod p) := by
-      simp [Polynomial.add_comp, Polynomial.X_comp, add_assoc, add_comm]
+      simp [add_comp, X_comp, add_assoc, add_comm]
     rw [hcomp]
 
 private lemma prod_X_sub_eq_X_pow_sub_X {p : ℕ} (hp : p.Prime) :
@@ -131,30 +131,30 @@ private lemma prod_X_sub_eq_X_pow_sub_X {p : ℕ} (hp : p.Prime) :
   have hdvd : (∏ a : ZMod p, (X - C a)) ∣ X ^ p - X := by
     refine Finset.prod_dvd_of_coprime ?_ ?_
     · intro a _ b _ hab
-      exact Polynomial.isCoprime_X_sub_C_of_isUnit_sub (isUnit_iff_ne_zero.mpr (sub_ne_zero.mpr hab))
+      exact isCoprime_X_sub_C_of_isUnit_sub (isUnit_iff_ne_zero.mpr (sub_ne_zero.mpr hab))
     · intro a _
-      rw [Polynomial.dvd_iff_isRoot, Polynomial.IsRoot, eval_sub, eval_pow, eval_X, ZMod.pow_card,
+      rw [dvd_iff_isRoot, IsRoot, eval_sub, eval_pow, eval_X, ZMod.pow_card,
         sub_self]
   have hmon1 : (∏ a : ZMod p, (X - C a)).Monic :=
-    Polynomial.monic_prod_of_monic _ _ (fun _ _ => Polynomial.monic_X_sub_C _)
+    monic_prod_of_monic _ _ (fun _ _ => monic_X_sub_C _)
   have hmon2 : (X ^ p - X : Polynomial (ZMod p)).Monic := by
     have hlt : (X : Polynomial (ZMod p)).degree < (X ^ p : Polynomial (ZMod p)).degree := by
-      rw [Polynomial.degree_X, Polynomial.degree_X_pow]; exact_mod_cast hp.one_lt
-    exact (Polynomial.monic_X_pow p).sub_of_left hlt
+      rw [degree_X, degree_X_pow]; exact_mod_cast hp.one_lt
+    exact (monic_X_pow p).sub_of_left hlt
   have hdeg1 : (∏ a : ZMod p, (X - C a)).natDegree = p := by
-    rw [Polynomial.natDegree_prod_of_monic _ _ (fun _ _ => Polynomial.monic_X_sub_C _)]
+    rw [natDegree_prod_of_monic _ _ (fun _ _ => monic_X_sub_C _)]
     simp [ZMod.card p]
   have hdeg2 : (X ^ p - X : Polynomial (ZMod p)).natDegree ≤ p := by
-    refine (Polynomial.natDegree_sub_le _ _).trans (max_le (Polynomial.natDegree_X_pow_le p) ?_)
-    rw [Polynomial.natDegree_X]; exact hp.one_le
-  exact (Polynomial.eq_of_monic_of_dvd_of_natDegree_le hmon1 hmon2 hdvd (by omega)).symm
+    refine (natDegree_sub_le _ _).trans (max_le (natDegree_X_pow_le p) ?_)
+    rw [natDegree_X]; exact hp.one_le
+  exact (eq_of_monic_of_dvd_of_natDegree_le hmon1 hmon2 hdvd (by omega)).symm
 
 private lemma umbral_touchard_mul {p : ℕ} (hp : p.Prime) (P : Polynomial (ZMod p)) :
     umbral p ((X ^ p - X - 1) * P) = 0 := by
   have h := umbral_falling_mul p p P
   rw [prod_X_sub_eq_X_pow_sub_X hp] at h
   have hp0 : (p : ZMod p) = 0 := ZMod.natCast_self p
-  rw [hp0, map_zero, add_zero, Polynomial.comp_X] at h
+  rw [hp0, map_zero, add_zero, comp_X] at h
   have hsub : (X ^ p - X - 1) * P = (X ^ p - X) * P - P := by ring
   rw [hsub, umbral_sub, h, sub_self]
 
@@ -196,15 +196,15 @@ private lemma dvd_X_pow_period_sub_one {p : ℕ} (hp : p.Prime) :
         have h1 : (X ^ p - X - 1 : Polynomial (ZMod p)) = X ^ p + (-(X + 1)) := by ring
         dsimp [M]; rw [h1]
         have hlt : (-(X + 1) : Polynomial (ZMod p)).natDegree < (X ^ p : Polynomial (ZMod p)).natDegree := by
-          rw [Polynomial.natDegree_neg, Polynomial.natDegree_X_pow]
+          rw [natDegree_neg, natDegree_X_pow]
           have : (X + 1 : Polynomial (ZMod p)).natDegree ≤ 1 := by compute_degree!
           omega
-        rw [Polynomial.natDegree_add_eq_left_of_natDegree_lt hlt, Polynomial.natDegree_X_pow]
+        rw [natDegree_add_eq_left_of_natDegree_lt hlt, natDegree_X_pow]
       have hM_ne0 : M ≠ 0 := by
         intro h0; rw [h0] at hdegM; simp at hdegM; have := hp.two_le; omega
-      have hdeg_lhs : (C (n : ZMod p)).natDegree = 0 := Polynomial.natDegree_C _
+      have hdeg_lhs : (C (n : ZMod p)).natDegree = 0 := natDegree_C _
       have hdeg_rhs : (M * Q).natDegree = M.natDegree + Q.natDegree :=
-        Polynomial.natDegree_mul hM_ne0 hQ_ne0
+        natDegree_mul hM_ne0 hQ_ne0
       rw [hQ, hdeg_rhs, hdegM] at hdeg_lhs
       have := hp.two_le
       omega
@@ -263,6 +263,8 @@ private lemma dvd_X_pow_period_sub_one {p : ℕ} (hp : p.Prime) :
 
 end OeisA023037R1H1Proof
 
+open Polynomial Finset
+
 
 private lemma omaBell_eq (n : Nat) : OMA.S_oeis_a023037.bell n = Nat.bell n := by
   induction n using Nat.strong_induction_on with
@@ -296,14 +298,14 @@ theorem OMA.solution : OMA.R_oeis_a023037_R1.H1 := by
   have hp2 : 2 ≤ p := hp.two_le
   set N := (p ^ p - 1) / (p - 1)
   obtain ⟨Q, hQ⟩ := OeisA023037R1H1Proof.dvd_X_pow_period_sub_one hp
-  have hmul : (Polynomial.X ^ (n + N) - Polynomial.X ^ n : Polynomial (ZMod p)) =
-      (Polynomial.X ^ p - Polynomial.X - 1) * (Polynomial.X ^ n * Q) := by
+  have hmul : (X ^ (n + N) - X ^ n : Polynomial (ZMod p)) =
+      (X ^ p - X - 1) * (X ^ n * Q) := by
     calc
-      (Polynomial.X ^ (n + N) - Polynomial.X ^ n : Polynomial (ZMod p)) =
-          Polynomial.X ^ n * (Polynomial.X ^ N - 1) := by rw [pow_add]; ring
-      _ = Polynomial.X ^ n * ((Polynomial.X ^ p - Polynomial.X - 1) * Q) := by rw [hQ]
-      _ = (Polynomial.X ^ p - Polynomial.X - 1) * (Polynomial.X ^ n * Q) := by ring
-  have h0 : OeisA023037R1H1Proof.umbral p (Polynomial.X ^ (n + N) - Polynomial.X ^ n) = 0 := by
+      (X ^ (n + N) - X ^ n : Polynomial (ZMod p)) =
+          X ^ n * (X ^ N - 1) := by rw [pow_add]; ring
+      _ = X ^ n * ((X ^ p - X - 1) * Q) := by rw [hQ]
+      _ = (X ^ p - X - 1) * (X ^ n * Q) := by ring
+  have h0 : OeisA023037R1H1Proof.umbral p (X ^ (n + N) - X ^ n) = 0 := by
     rw [hmul]
     exact OeisA023037R1H1Proof.umbral_touchard_mul hp _
   rw [OeisA023037R1H1Proof.umbral_sub, OeisA023037R1H1Proof.umbral_X_pow,

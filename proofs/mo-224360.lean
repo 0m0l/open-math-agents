@@ -16,7 +16,7 @@ lemma closed_of_normal_fi {G : Type} [Group G] (K : Subgroup G) [K.Normal] [K.Fi
   rw [← isOpen_compl_iff]
   have : (K : Set G)ᶜ = ⋃ g ∈ (K : Set G)ᶜ, {x : G | g⁻¹ * x ∈ K} := by
     ext x
-    simp only [Set.mem_compl_iff, SetLike.mem_coe, Set.mem_iUnion, exists_prop, Set.mem_ofPred_eq]
+    simp
     constructor
     · intro hx
       exact ⟨x, hx, by simp⟩
@@ -47,12 +47,12 @@ theorem OMA.solution : type_of% @OMA.S_mo_224360.main := by
     ⨅ (y : {y : X // e y < 0}), ⨅ (m : ℕ+), (psi (y : X) (m : ℕ)).ker
   have memH : ∀ w, w ∈ H ↔ ∀ y : X, e y < 0 → ∀ m : ℕ+, psi y (m : ℕ) w = 1 := by
     intro w
-    simp only [H, Subgroup.mem_iInf, MonoidHom.mem_ker, Subtype.forall]
+    simp [H]
   have hcomp : ∀ (y : X) (m : ℕ), (psi y m).comp α.toMonoidHom = psi (σ.symm y) m := by
     intro y m
     apply FreeGroup.ext_hom
     intro x
-    simp only [psi, MonoidHom.coe_comp, Function.comp_apply, FreeGroup.lift_apply_of]
+    simp [psi]
     show (FreeGroup.lift _) (FreeGroup.map σ (FreeGroup.of x)) = _
     rw [FreeGroup.map.of, FreeGroup.lift_apply_of]
     congr 2

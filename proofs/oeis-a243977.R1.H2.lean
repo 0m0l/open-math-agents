@@ -1,139 +1,107 @@
 import OMAReductions.R_oeis_a243977_R1
 
-/-!
-`a 71 = 0`: powers of `71` end in arbitrarily long runs of the digit `1`.
-
-Write `R m` for the repunit of length `m`. We start from `71 ^ 13 ≡ 1111 (mod 10 ^ 4)` and
-`71 ^ 250 = 1 + 10 ^ 4 * w₀` with `w₀ ≡ 3 (mod 10)`.
-
-* Lifting: for `m ≥ 2`, `(1 + 10 ^ m * w) ^ 10 = 1 + 10 ^ (m + 1) * w'` with `w' ≡ w (mod 10)`.
-  So for every `m ≥ 4` some `L > 0` has `71 ^ L = 1 + 10 ^ m * w` with `w ≡ 3 (mod 10)`.
-* Step: if `71 ^ k ≡ 1 * R m (mod 10 ^ m)`, then
-  `71 ^ (k + j * L) ≡ 71 ^ k + j * w * 71 ^ k * 10 ^ m (mod 10 ^ (m + 1))`. The last digit of `w * 71 ^ k`
-  is `3`, so as `j` runs over `1, …, 10` the digit in position `m` takes every value, and one choice of `j`
-  gives `71 ^ (k + j * L) ≡ 1 * R (m + 1) (mod 10 ^ (m + 1))`.
-
-Hence every length `m ≥ 4` is attained (with exponent `k ≥ m`, so `71 ^ k ≥ 10 ^ (m - 1)`), the set of
-lengths has no upper bound, and its supremum in `ℕ` is `0`.
--/
-
 open OMA.S_oeis_a243977
 
-theorem a243977_71_repunit_succ (m : ℕ) : repunit (m + 1) = 10 ^ m + repunit m := by
+private theorem repunit_add (m : ℕ) : repunit (m + 1) = repunit m + 10 ^ m := by
   induction m with
-  | zero => rfl
+  | zero => decide
   | succ m ih =>
-    show 1 + 10 * repunit (m + 1) = 10 ^ (m + 1) + (1 + 10 * repunit m)
-    rw [ih]
+    calc
+      repunit (m + 1 + 1) = 1 + 10 * repunit (m + 1) := rfl
+      _ = 1 + 10 * (repunit m + 10 ^ m) := by rw [ih]
+      _ = repunit (m + 1) + 10 ^ (m + 1) := by rw [repunit, pow_succ]; ring
+
+private theorem repunit_lt (m : ℕ) : repunit m < 10 ^ m := by
+  induction m with
+  | zero => decide
+  | succ m ih => rw [repunit, pow_succ]; omega
+
+-- A tenth power lifts the modulus by one decimal digit and retains the coefficient 3.
+private theorem lift_generator (n : ℕ) :
+    ∃ t : ℕ, 71 ^ (250 * 10 ^ n) = 1 + (3 + 10 * t) * 10 ^ (n + 4) := by
+  induction n with
+  | zero =>
+    refine ⟨71 ^ 250 / 100000, ?_⟩
+    decide +kernel
+  | succ n ih =>
+    obtain ⟨t, ht⟩ := ih
+    let q := 10 ^ (n + 2)
+    let c := 3 + 10 * t
+    let x := c * (100 * q)
+    let P := 45 + 120*x + 210*x^2 + 252*x^3 + 210*x^4 + 120*x^5 + 45*x^6 + 10*x^7 + x^8
+    have hx : (1 + x)^10 = 1 + 10*x + x^2*P := by dsimp only [P]; ring
+    have hM : 10 ^ (n + 4) = 100 * q := by
+      dsimp [q]
+      rw [show n + 4 = n + 2 + 2 by omega, pow_add]
+      ring
+    have he : 250 * 10 ^ (n + 1) = (250 * 10 ^ n) * 10 := by rw [pow_succ]; ring
+    have hN : 10 ^ (n + 1 + 4) = (100 * q) * 10 := by
+      rw [show n + 1 + 4 = (n + 4) + 1 by omega, pow_succ, hM]
+    refine ⟨t + q*c^2*P, ?_⟩
+    rw [he, pow_mul, ht, hM, hN]
+    change (1 + x)^10 = _
+    rw [hx]
+    dsimp only [x, c]
     ring
 
-theorem a243977_71_nine_repunit (m : ℕ) : 9 * repunit m + 1 = 10 ^ m := by
-  induction m with
-  | zero => rfl
-  | succ m ih =>
-    rw [show repunit (m + 1) = 1 + 10 * repunit m from rfl, pow_succ, ← ih]
-    ring
-
-/-- Raising `1 + 10 ^ m * w` to the tenth power gains one factor of `10` and keeps the next digit. -/
-theorem a243977_71_lift (m w : ℕ) (hm : 2 ≤ m) :
-    ∃ w', (1 + 10 ^ m * w) ^ 10 = 1 + 10 ^ (m + 1) * w' ∧ w' % 10 = w % 10 := by
-  obtain ⟨t, rfl⟩ : ∃ t, m = t + 2 := ⟨m - 2, by omega⟩
-  refine ⟨w + 10 * (10 ^ t * w ^ 2 * (45 + 120 * (10 ^ (t + 2) * w) + 210 * (10 ^ (t + 2) * w) ^ 2
-    + 252 * (10 ^ (t + 2) * w) ^ 3 + 210 * (10 ^ (t + 2) * w) ^ 4 + 120 * (10 ^ (t + 2) * w) ^ 5
-    + 45 * (10 ^ (t + 2) * w) ^ 6 + 10 * (10 ^ (t + 2) * w) ^ 7 + (10 ^ (t + 2) * w) ^ 8)), ?_, ?_⟩
-  · ring
-  · exact Nat.add_mul_mod_self_left _ _ _
-
-theorem a243977_71_period (n m0 L0 w0 : ℕ) (hm0 : 2 ≤ m0) (hL0 : 0 < L0)
-    (h0 : n ^ L0 = 1 + 10 ^ m0 * w0) (m : ℕ) (hm : m0 ≤ m) :
-    ∃ L w, 0 < L ∧ n ^ L = 1 + 10 ^ m * w ∧ w % 10 = w0 % 10 := by
-  induction m, hm using Nat.le_induction with
-  | base => exact ⟨L0, w0, hL0, h0, rfl⟩
-  | succ m hm ih =>
-    obtain ⟨L, w, hL, hLw, hw⟩ := ih
-    obtain ⟨w', h1, h2⟩ := a243977_71_lift m w (by omega)
-    exact ⟨L * 10, w', by omega, by rw [pow_mul, hLw, h1], by rw [h2, hw]⟩
-
-theorem a243977_71_binom (m w j : ℕ) :
-    ∃ e, (1 + 10 ^ m * w) ^ j = 1 + j * (10 ^ m * w) + 10 ^ m * 10 ^ m * e := by
+private theorem adjust (M t q : ℕ) (hM : M = 10*q) (j : ℕ) :
+    ∃ r : ℕ, (1 + (3+10*t)*M)^j = 1 + (3*j+10*r)*M := by
   induction j with
   | zero => exact ⟨0, by simp⟩
   | succ j ih =>
-    obtain ⟨e, he⟩ := ih
-    refine ⟨j * w ^ 2 + e + e * (10 ^ m * w), ?_⟩
-    rw [pow_succ, he]
+    obtain ⟨r, hr⟩ := ih
+    refine ⟨r+t+q*(3*j+10*r)*(3+10*t), ?_⟩
+    rw [pow_succ, hr, hM]
     ring
 
-/-- One more digit: from a run of length `m` to a run of length `m + 1`. -/
-theorem a243977_71_step (n d m k L w c : ℕ) (hm : 1 ≤ m) (hd : d < 10)
-    (hk : n ^ k % 10 ^ m = d * repunit m) (hL : n ^ L = 1 + 10 ^ m * w)
-    (hc : w % 10 * d % 10 = c)
-    (hunit : ∀ r < 10, ∃ j < 11, 1 ≤ j ∧ (r + j * c) % 10 = d) :
-    ∃ j, 1 ≤ j ∧ n ^ (k + j * L) % 10 ^ (m + 1) = d * repunit (m + 1) := by
-  obtain ⟨t, rfl⟩ : ∃ t, m = t + 1 := ⟨m - 1, by omega⟩
-  obtain ⟨q, hdiv⟩ : ∃ q, 10 ^ (t + 1) * q + d * repunit (t + 1) = n ^ k :=
-    ⟨n ^ k / 10 ^ (t + 1), by rw [← hk]; exact Nat.div_add_mod _ _⟩
-  have hA10 : n ^ k % 10 = d := by
-    rw [← Nat.mod_mod_of_dvd (n ^ k) (dvd_pow_self 10 (Nat.succ_ne_zero t)), hk,
-      show repunit (t + 1) = 1 + 10 * repunit t from rfl, mul_add, mul_one,
-      show d * (10 * repunit t) = 10 * (d * repunit t) by ring, Nat.add_mul_mod_self_left]
-    exact Nat.mod_eq_of_lt hd
-  have hc10 : c < 10 := by rw [← hc]; exact Nat.mod_lt _ (by norm_num)
-  obtain ⟨j, -, hj1, hj⟩ := hunit (q % 10) (Nat.mod_lt _ (by norm_num))
-  refine ⟨j, hj1, ?_⟩
-  obtain ⟨e, he⟩ := a243977_71_binom (t + 1) w j
-  have hX : (q + j * (w * n ^ k)) % 10 = d := by
-    have h2 : w * n ^ k ≡ c [MOD 10] := by
-      show w * n ^ k % 10 = c % 10
-      rw [Nat.mul_mod, hA10, hc, Nat.mod_eq_of_lt hc10]
-    have h3 : (q + j * (w * n ^ k)) % 10 = (q % 10 + j * c) % 10 :=
-      Nat.ModEq.add (Nat.mod_modEq q 10).symm (Nat.ModEq.mul_left j h2)
-    rw [h3]
-    exact hj
-  obtain ⟨Y, hY⟩ : ∃ Y, 10 * Y + d = q + j * (w * n ^ k) :=
-    ⟨(q + j * (w * n ^ k)) / 10, by rw [← hX]; exact Nat.div_add_mod _ _⟩
-  have hR : d * repunit (t + 1 + 1) < 10 ^ (t + 1 + 1) := by
-    have h9 := a243977_71_nine_repunit (t + 1 + 1)
-    have : d * repunit (t + 1 + 1) ≤ 9 * repunit (t + 1 + 1) := Nat.mul_le_mul_right _ (by omega)
-    omega
-  have key : n ^ (k + j * L) =
-      d * repunit (t + 1 + 1) + 10 ^ (t + 1 + 1) * (Y + 10 ^ t * (n ^ k * e)) := by
-    rw [pow_add n k (j * L), pow_mul' n j L, hL, he, a243977_71_repunit_succ (t + 1)]
-    apply Nat.cast_injective (R := ℤ)
-    have hdiv' : (10 : ℤ) ^ (t + 1) * q + d * repunit (t + 1) = (n : ℤ) ^ k := by exact_mod_cast hdiv
-    have hY' : (10 : ℤ) * Y + d = q + j * (w * (n : ℤ) ^ k) := by exact_mod_cast hY
-    push_cast
-    linear_combination (-1 : ℤ) * hdiv' - (10 : ℤ) ^ (t + 1) * hY'
-  rw [key, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hR]
-
-theorem a243977_71_runs (n d m0 k0 L0 w0 c : ℕ) (hd : d < 10) (hm0 : 2 ≤ m0) (hL0 : 0 < L0)
-    (h0 : n ^ L0 = 1 + 10 ^ m0 * w0) (hk0 : m0 ≤ k0) (hrun0 : n ^ k0 % 10 ^ m0 = d * repunit m0)
-    (hc : w0 % 10 * d % 10 = c)
-    (hunit : ∀ r < 10, ∃ j < 11, 1 ≤ j ∧ (r + j * c) % 10 = d) (m : ℕ) (hm : m0 ≤ m) :
-    ∃ k, m ≤ k ∧ n ^ k % 10 ^ m = d * repunit m := by
-  induction m, hm using Nat.le_induction with
-  | base => exact ⟨k0, hk0, hrun0⟩
-  | succ m hm ih =>
-    obtain ⟨k, hk, hkm⟩ := ih
-    obtain ⟨L, w, hL, hLw, hw⟩ := a243977_71_period n m0 L0 w0 hm0 hL0 h0 m hm
-    obtain ⟨j, hj, hjm⟩ :=
-      a243977_71_step n d m k L w c (by omega) hd hkm hLw (by rw [hw]; exact hc) hunit
-    refine ⟨k + j * L, ?_, hjm⟩
-    have : 0 < j * L := Nat.mul_pos (by omega) hL
-    omega
-
-theorem a243977_71_hasRun (m : ℕ) (hm : 4 ≤ m) : HasRun 71 m := by
-  obtain ⟨k, hk, hkm⟩ := a243977_71_runs 71 1 4 13 250 ((71 ^ 250 - 1) / 10 ^ 4) 3
-    (by norm_num) (by norm_num) (by norm_num) (by decide +kernel) (by norm_num)
-    (by decide +kernel) (by decide +kernel) (by decide) m hm
-  unfold HasRun
-  refine ⟨by omega, k, 1, by omega, by norm_num, ?_, hkm⟩
-  calc 10 ^ (m - 1) ≤ 10 ^ k := Nat.pow_le_pow_right (by norm_num) (by omega)
-    _ ≤ 71 ^ k := Nat.pow_le_pow_left (by norm_num) k
+-- Starting with the suffix 1111, multiply by a suitable power of the lifted generator.
+private theorem runs (n : ℕ) :
+    ∃ k s : ℕ, 0 < k ∧ 71^k = repunit (n+4) + s*10^(n+4) := by
+  induction n with
+  | zero =>
+    refine ⟨13, 71^13/10000, by decide, ?_⟩
+    decide +kernel
+  | succ n ih =>
+    obtain ⟨k, s, hk, hs⟩ := ih
+    obtain ⟨t, ht⟩ := lift_generator n
+    let M := 10^(n+4)
+    let q := 10^(n+3)
+    let R := repunit (n+4)
+    let j := 7*(11 - s%10)
+    let C := s+3*j
+    have hM : M = 10*q := by dsimp [M,q]; rw [pow_succ]; ring
+    have hR : R = 1 + 10*repunit (n+3) := rfl
+    have hC : C % 10 = 1 := by dsimp [C,j]; omega
+    have hC' : C = 1 + 10*(C/10) := by omega
+    obtain ⟨r, hr⟩ := adjust M t q hM j
+    let u := 3*j+10*r
+    let v := r + u*repunit (n+3) + u*s*q
+    refine ⟨k + (250*10^n)*j, C/10 + v, by omega, ?_⟩
+    have hN : 10^(n+1+4) = M*10 := by
+      rw [show n+1+4 = (n+4)+1 by omega, pow_succ]
+    have hrep : repunit (n+1+4) = R+M := repunit_add (n+4)
+    rw [pow_add, pow_mul, hs, ht, hrep, hN]
+    change (R+s*M)*(1+(3+10*t)*M)^j = _
+    rw [hr]
+    calc
+      (R+s*M)*(1+u*M) = R + M*(C + 10*v) := by
+        dsimp only [C,v,u]
+        rw [hR, hM]
+        ring
+      _ = R + M + (C/10 + v)*(M*10) := by
+        conv_lhs => rw [hC']
+        ring
 
 theorem OMA.solution : OMA.R_oeis_a243977_R1.H2 := by
-  unfold OMA.R_oeis_a243977_R1.H2 OMA.S_oeis_a243977.a
+  unfold OMA.R_oeis_a243977_R1.H2 a
   apply Nat.sSup_of_not_bddAbove
-  rintro ⟨B, hB⟩
-  have h := hB (a243977_71_hasRun (B + 4) (by omega))
+  rintro ⟨b, hb⟩
+  obtain ⟨k, s, hk, hs⟩ := runs b
+  have h : HasRun 71 (b+4) := by
+    refine ⟨by omega, k, 1, hk, by decide, ?_, ?_⟩
+    · rw [show b+4-1 = b+3 by omega, hs, repunit_add (b+3)]
+      omega
+    · rw [hs, Nat.add_mod]
+      simp [Nat.mod_eq_of_lt (repunit_lt (b+4))]
+  have hbound := hb h
   omega

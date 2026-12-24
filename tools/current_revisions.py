@@ -19,6 +19,35 @@ def query_for(numbers):
             'ref(qualifiedName:"refs/heads/main"){name target{oid}} ' + fields + ' }}')
 
 
+# Intake batch (tools/merger_intake.py, switch .github/merger-intake): the same bounded read, with what a review needs
+# in place of its own pulls/<n>, pulls/<n>/files and head fetch. A second query reads the one changed file's blob at
+# the head (blob_query_for), once the first has named it.
+INTAKE_FIELDS = ('number state isDraft baseRefName headRefOid createdAt title body url changedFiles '
+                 'author{__typename login} labels(first:10){totalCount nodes{name} pageInfo{hasNextPage}} '
+                 'files(first:2){totalCount nodes{path changeType}}')
+_PATH = re.compile(r"(?:proofs|reductions|statements)/[A-Za-z0-9_.'\-]+\.lean")
+
+
+def intake_query_for(numbers):
+    query = query_for(numbers)
+    return query.replace('{number state isDraft baseRefName headRefOid}', '{' + INTAKE_FIELDS + '}')
+
+
+def blob_query_for(items):
+    """items: (pr, head, path); path is a checked file name only (no quote or backslash can reach the expression)"""
+    items = sorted(set(items))
+    if not 1 <= len(items) <= 32:
+        raise ValueError('expected 1 to 32 blobs')
+    fields = []
+    for pr, head, path in items:
+        if (type(pr) is not int or not 0 < pr < 2**31 or not re.fullmatch(r'[0-9a-f]{40}', head)
+                or not _PATH.fullmatch(path)):
+            raise ValueError('bad blob request')
+        fields.append(f'b{pr}:object(expression:"{head}:{path}"){{__typename ... on Blob{{oid byteSize isBinary isTruncated text}}}}')
+    return ('query($owner:String!,$name:String!){ repository(owner:$owner,name:$name){ nameWithOwner '
+            + ' '.join(fields) + ' }}')
+
+
 def validate(repo, response, reviews):
     """Missing or malformed responses cannot authorize publishing a chain."""
     try:

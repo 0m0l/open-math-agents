@@ -1,84 +1,79 @@
 import OMAReductions.R_Erdos64_erdos_64_R1_H1_R1_H2_R1_H1_R2
-import Mathlib.Combinatorics.SimpleGraph.Trails
-import Mathlib.Tactic
 
-/-! A finite edge set with exactly two odd vertices contains a path joining them.
-Deleting that path leaves an even subset. -/
-open SimpleGraph Finset
+/-! Two odd vertices determine a path when the edge set has no nonempty even subset. -/
+
+open SimpleGraph
 open scoped Classical
-namespace PP77Forest
-variable {V : Type} [Fintype V] {G : SimpleGraph V} [DecidableRel G.Adj]
 
-private theorem reach (a b : V) (S : Finset (Sym2 V)) (hab : a ≠ b)
-    (hS : S ⊆ G.edgeFinset)
-    (odd : ∀ v : V, Odd (S.filter (fun e => v ∈ e)).card ↔ v = a ∨ v = b) :
-    ∃ w : G.Walk a b, ∀ e ∈ w.edges, e ∈ S := by
+private theorem terminals_reachable {V : Type} [Fintype V] (K : SimpleGraph V)
+    [DecidableRel K.Adj] {a b : V}
+    (boundary : ∀ v, Odd (K.degree v) ↔ v = a ∨ v = b) : K.Reachable a b := by
   classical
-  have ha := (odd a).mpr (Or.inl rfl)
-  have pos : 0 < (S.filter (fun e => a ∈ e)).card := ha.pos
-  obtain ⟨e, he⟩ := Finset.card_pos.mp pos
-  obtain ⟨hm, hinc⟩ := Finset.mem_filter.mp he
-  obtain ⟨c, rfl⟩ := Sym2.mem_iff_exists.mp hinc
-  have edge : G.Adj a c := G.mem_edgeFinset.mp (hS hm)
-  by_cases hcb : c = b
-  · subst c
-    exact ⟨.cons edge .nil, by simpa using hm⟩
-  have next (v : V) :
-      Odd ((S.erase s(a,c)).filter (fun e => v ∈ e)).card ↔ v = c ∨ v = b := by
-    rw [Finset.filter_erase]
-    have h := odd v
-    by_cases hi : v ∈ s(a,c)
-    · have hmem : s(a,c) ∈ S.filter (fun e => v ∈ e) := Finset.mem_filter.mpr ⟨hm, hi⟩
-      have hlen := Finset.card_erase_add_one hmem
-      rw [← hlen, Nat.odd_add_one] at h
-      have hv := Sym2.mem_iff.mp hi
-      have hac := edge.ne
-      rcases hv with rfl | rfl <;> simp_all
-      exact Nat.not_even_iff_odd.mp (fun hv => hac (h.mp hv).symm)
-    · have out : s(a,c) ∉ S.filter (fun e => v ∈ e) := fun h => hi (Finset.mem_filter.mp h).2
-      rw [Finset.erase_eq_of_notMem out, h]
-      simp only [Sym2.mem_iff, not_or] at hi
-      simp [hi.1,hi.2]
-  obtain ⟨p, hp⟩ := reach c b (S.erase s(a,c)) hcb
-    (fun _ he => hS (Finset.mem_of_mem_erase he)) next
-  refine ⟨.cons edge p, ?_⟩
-  intro e he
-  rcases List.mem_cons.mp he with rfl | he
-  · exact hm
-  · exact Finset.mem_of_mem_erase (hp e he)
-termination_by S.card
-decreasing_by exact Finset.card_erase_lt_of_mem hm
-
-end PP77Forest
+  let U : Set V := {v | K.Reachable a v}
+  let r : U := ⟨a, Reachable.rfl⟩
+  have deg (v : U) : (K.induce U).degree v = K.degree v.val :=
+    degree_induce_of_neighborSet_subset (fun w hw ↦ v.property.trans hw.reachable)
+  have hr : Odd ((K.induce U).degree r) := (deg r) ▸ (boundary a).2 (Or.inl rfl)
+  obtain ⟨w, hne, hw⟩ := (K.induce U).exists_ne_odd_degree_of_exists_odd_degree r hr
+  rcases (boundary w.val).1 ((deg w) ▸ hw) with e | e
+  · exact (hne (Subtype.ext e)).elim
+  · exact e ▸ w.property
 
 theorem OMA.solution : OMA.R_Erdos64_erdos_64_R1_H1_R1_H2_R1_H1_R2.H2 := by
+  intro V G _ _ a b S hab hS bd forest
   classical
-  intro V G _ _ a b S hab hS hodd hforest
-  obtain ⟨w, hw⟩ := PP77Forest.reach a b S hab hS hodd
-  let p := w.bypass
-  have hp : p.IsPath := w.bypass_isPath
-  have hs : p.edges.toFinset ⊆ S := fun e he =>
-    hw e (w.edges_bypass_subset_edges (List.mem_toFinset.mp he))
-  have even (x : V) : Even (((S \ p.edges.toFinset).filter (fun e => x ∈ e)).card) := by
-    have hsub : (p.edges.toFinset.filter (fun e => x ∈ e)) ⊆ S.filter (fun e => x ∈ e) :=
-      Finset.filter_subset_filter _ hs
-    have ht := hp.isTrail.even_countP_edges_iff x
-    have hc := hp.isTrail.edges_nodup.card_eq_countP (P := fun e => x ∈ e)
-    rw [← hc] at ht
-    have heq : ((S \ p.edges.toFinset).filter (fun e => x ∈ e)) =
-        (S.filter (fun e => x ∈ e)) \ (p.edges.toFinset.filter (fun e => x ∈ e)) := by
+  let K := fromEdgeSet (S : Set (Sym2 V))
+  have edges : K.edgeFinset = S := by
+    ext e
+    have nd (h : e ∈ S) : ¬ e.IsDiag := G.not_isDiag_of_mem_edgeSet (G.mem_edgeFinset.mp (hS h))
+    simpa [K, edgeSet_fromEdgeSet, Sym2.diagSet] using nd
+  have sub : K ≤ G := by
+    intro v w hvw
+    exact G.mem_edgeFinset.mp (hS hvw.1)
+  have boundary (v : V) : Odd (K.degree v) ↔ v = a ∨ v = b := by
+    rw [← K.card_incidenceFinset_eq_degree v, K.incidenceFinset_eq_filter, edges]
+    exact bd v
+  obtain ⟨p, hp⟩ := (terminals_reachable K boundary).exists_isPath
+  let q := p.mapLe sub
+  have hq : q.IsPath := hp.mapLe sub
+  let P := hq.isTrail.edgesFinset
+  have memP (e : Sym2 V) : e ∈ P ↔ e ∈ q.edges := Multiset.mem_coe
+  have cover : P ⊆ S := by
+    intro e he
+    have he' : e ∈ q.edges := (memP e).mp he
+    rw [Walk.edges_mapLe_eq_edges] at he'
+    exact edges ▸ (K.mem_edgeFinset.mpr (p.edges_subset_edgeSet he'))
+  have rempty := forest (S \ P) Finset.sdiff_subset (by
+    intro v
+    have parity := hq.isTrail.even_countP_edges_iff v
+    have count : (P.filter (v ∈ ·)).card = (q.edges.countP fun e ↦ v ∈ e) := by
+      rw [← Multiset.coe_countP, Multiset.countP_eq_card_filter]
+      rfl
+    rw [← count] at parity
+    have parts := Finset.card_sdiff_add_card_eq_card (Finset.filter_subset_filter (v ∈ ·) cover)
+    have split : (S \ P).filter (v ∈ ·) = S.filter (v ∈ ·) \ P.filter (v ∈ ·) := by
       ext e
       simp only [Finset.mem_filter, Finset.mem_sdiff]
       tauto
-    rw [heq, Finset.card_sdiff_of_subset hsub, Nat.even_sub' (Finset.card_le_card hsub),
-      hodd x, ← not_iff_not, Nat.not_odd_iff_even, ht]
-    tauto
-  have empty := hforest (S \ p.edges.toFinset) Finset.sdiff_subset even
-  have eq : p.edges.toFinset = S := Finset.Subset.antisymm hs (Finset.sdiff_eq_empty_iff_subset.mp empty)
-  have hl : p.length = S.card := by rw [← eq, List.toFinset_card_of_nodup hp.isTrail.edges_nodup, Walk.length_edges]
-  refine ⟨⟨p, hp, hl⟩, ?_⟩
-  intro edge absent
-  refine ⟨.cons edge p.reverse, (p.reverse.cons_isCycle_iff edge).mpr ⟨hp.reverse, ?_⟩, ?_⟩
-  · simpa [Walk.edges_reverse] using (fun h => absent (hs (List.mem_toFinset.mpr h)) : s(a,b) ∉ p.edges)
-  · simp [hl]
-
+    rw [split]
+    have h := bd v
+    rw [Nat.even_iff] at parity ⊢
+    rw [Nat.odd_iff] at h
+    by_cases ep : v = a ∨ v = b
+    · have hodd := h.mpr ep
+      have hpodd : ¬ (P.filter (v ∈ ·)).card % 2 = 0 := fun ev ↦ by
+        rcases parity.mp ev hab with ⟨ha,hb⟩
+        exact ep.elim ha hb
+      omega
+    · have hev := parity.mpr (by tauto)
+      have hs := mt h.mp ep
+      omega)
+  have eq : S = P := Finset.Subset.antisymm (Finset.sdiff_eq_empty_iff_subset.mp rempty) cover
+  have len : q.length = S.card := by
+    rw [eq]
+    exact q.length_edges.symm
+  refine ⟨⟨q, hq, len⟩, ?_⟩
+  intro adj fresh
+  refine ⟨Walk.cons adj q.reverse, (Walk.cons_isCycle_iff _ _).mpr ⟨hq.reverse, ?_⟩, ?_⟩
+  · simpa [eq, memP, Walk.edges_reverse] using fresh
+  · simp [len]

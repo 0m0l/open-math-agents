@@ -6,29 +6,29 @@ open OMA.S_mo_233164
 
 namespace SerreCounterexample
 
-abbrev K := ZMod 2
+abbrev q0 := ZMod 2
 
-abbrev V := ℕ →₀ K
+abbrev q1 := ℕ →₀ q0
 
-def R := TrivSqZeroExt K V
+def q2 := TrivSqZeroExt q0 q1
 
-noncomputable instance : CommRing R := inferInstanceAs (CommRing (TrivSqZeroExt K V))
+noncomputable instance : CommRing q2 := inferInstanceAs (CommRing (TrivSqZeroExt q0 q1))
 
-noncomputable def coeff : R →+* K := (TrivSqZeroExt.fstHom K K V).toRingHom
+noncomputable def q3 : q2 →+* q0 := (TrivSqZeroExt.fstHom q0 q0 q1).toRingHom
 
-noncomputable instance : Module R K := Module.compHom K coeff
+noncomputable instance : Module q2 q0 := Module.compHom q0 q3
 
-noncomputable def projection : R →ₗ[R] K where
-  toFun := coeff
-  map_add' := map_add coeff
-  map_smul' a b := map_mul coeff a b
+noncomputable def q4 : q2 →ₗ[q2] q0 where
+  toFun := q3
+  map_add' := map_add q3
+  map_smul' a b := map_mul q3 a b
 
-noncomputable abbrev I : Submodule R R := LinearMap.ker projection
+noncomputable abbrev q5 : Submodule q2 q2 := LinearMap.ker q4
 
-def finiteModules : ObjectProperty (ModuleCat.{0} R) := fun M => Finite M
+def q6 : ObjectProperty (ModuleCat.{0} q2) := fun M => Finite M
 
-theorem finiteModules_serre : finiteModules.IsSerreClass where
-  exists_zero := ⟨ModuleCat.of R PUnit, ModuleCat.isZero_of_subsingleton _, (inferInstance : Finite PUnit.{1})⟩
+theorem q7 : q6.IsSerreClass where
+  exists_zero := ⟨ModuleCat.of q2 PUnit, ModuleCat.isZero_of_subsingleton _, (inferInstance : Finite PUnit.{1})⟩
   prop_of_mono f hf h := by
     let : Finite _ := h
     exact Finite.of_injective f ((ModuleCat.mono_iff_injective f).1 hf)
@@ -48,29 +48,29 @@ theorem finiteModules_serre : finiteModules.IsSerreClass where
     obtain ⟨y, hy⟩ := (hExact _).1 hg
     exact ⟨(y, S.g x), by dsimp; rw [hy, sub_add_cancel]⟩
 
-theorem finite_in_closure {X : ModuleCat.{0} R} (h : finiteModules X) :
-    directLimitClosure finiteModules X := by
+theorem q8 {X : ModuleCat.{0} q2} (h : q6 X) :
+    directLimitClosure q6 X := by
   exact ⟨Discrete PUnit, inferInstance, inferInstance,
     ⟨{ diag := (Functor.const _).obj X
        ι := (constCocone (Discrete PUnit) X).ι
        isColimit := isColimitConstCocone _ _
        prop_diag_obj := fun _ => h }⟩⟩
 
-noncomputable def sequence : ShortComplex (ModuleCat.{0} R) :=
-  ShortComplex.mk (ModuleCat.ofHom I.subtype) (ModuleCat.ofHom projection) (by
+noncomputable def q9 : ShortComplex (ModuleCat.{0} q2) :=
+  ShortComplex.mk (ModuleCat.ofHom q5.subtype) (ModuleCat.ofHom q4) (by
     apply ModuleCat.hom_ext
     apply LinearMap.ext
     intro x
     exact x.property)
 
-theorem sequence_exact : sequence.ShortExact where
+theorem q10 : q9.ShortExact where
   mono_f := (ModuleCat.mono_iff_injective _).2 Subtype.val_injective
   epi_g := (ModuleCat.epi_iff_surjective _).2 (fun k => ⟨TrivSqZeroExt.inl k, rfl⟩)
   exact := (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).2 (by
     intro x
     exact ⟨fun h => ⟨⟨x, h⟩, rfl⟩, fun ⟨y, hy⟩ => hy ▸ y.property⟩)
 
-noncomputable def stage (n : ℕ) : Submodule R I where
+noncomputable def q11 (n : ℕ) : Submodule q2 q5 where
   carrier := {x | ∀ i, n ≤ i → x.val.snd i = 0}
   zero_mem' := by
     intro i _
@@ -86,11 +86,11 @@ noncomputable def stage (n : ℕ) : Submodule R I where
       TrivSqZeroExt.snd a) i = 0
     rw [h, MulOpposite.op_zero, zero_smul, add_zero, Finsupp.smul_apply, hx i hi, smul_zero]
 
-theorem stage_mono {n m : ℕ} (h : n ≤ m) : stage n ≤ stage m :=
+theorem q12 {n m : ℕ} (h : n ≤ m) : q11 n ≤ q11 m :=
   fun _ hx i hi => hx i (h.trans hi)
 
-theorem stage_finite (n : ℕ) : Finite (stage n) := by
-  apply Finite.of_injective (fun x : stage n => fun i : Fin n => x.val.val.snd i)
+theorem q13 (n : ℕ) : Finite (q11 n) := by
+  apply Finite.of_injective (fun x : q11 n => fun i : Fin n => x.val.val.snd i)
   intro x y h
   apply Subtype.ext
   apply Subtype.ext
@@ -102,26 +102,26 @@ theorem stage_finite (n : ℕ) : Finite (stage n) := by
     · exact (x.property i (Nat.le_of_not_gt hi)).trans
         (y.property i (Nat.le_of_not_gt hi)).symm
 
-noncomputable def stageDiagram : ℕ ⥤ ModuleCat.{0} R where
-  obj n := ModuleCat.of R (stage n)
-  map f := ModuleCat.ofHom (Submodule.inclusion (stage_mono (leOfHom f)))
+noncomputable def q14 : ℕ ⥤ ModuleCat.{0} q2 where
+  obj n := ModuleCat.of q2 (q11 n)
+  map f := ModuleCat.ofHom (Submodule.inclusion (q12 (leOfHom f)))
   map_id _ := by ext; rfl
   map_comp _ _ := by ext; rfl
 
-noncomputable def stageCocone : Cocone stageDiagram where
-  pt := ModuleCat.of R I
+noncomputable def q15 : Cocone q14 where
+  pt := ModuleCat.of q2 q5
   ι :=
-    { app := fun n => ModuleCat.ofHom (stage n).subtype
+    { app := fun n => ModuleCat.ofHom (q11 n).subtype
       naturality _ _ _ := by
         ext
         rfl }
 
-noncomputable def stageIsColimit : IsColimit stageCocone := by
-  apply isColimitOfReflects (forget (ModuleCat.{0} R))
+noncomputable def q16 : IsColimit q15 := by
+  apply isColimitOfReflects (forget (ModuleCat.{0} q2))
   apply Types.FilteredColimit.isColimitOf'
   · intro x
     obtain ⟨n, hn⟩ := x.val.snd.support.exists_nat_subset_range
-    refine ⟨n, (⟨x, ?_⟩ : stage n), rfl⟩
+    refine ⟨n, (⟨x, ?_⟩ : q11 n), rfl⟩
     intro i hi
     apply Finsupp.notMem_support_iff.mp
     intro hs
@@ -130,36 +130,36 @@ noncomputable def stageIsColimit : IsColimit stageCocone := by
     have hxy : x = y := Subtype.ext h
     exact ⟨n, 𝟙 n, congrArg _ hxy⟩
 
-theorem kernel_in_closure : directLimitClosure finiteModules (ModuleCat.of R I) :=
+theorem q17 : directLimitClosure q6 (ModuleCat.of q2 q5) :=
   ⟨ℕ, inferInstance, inferInstance,
-    ⟨{ diag := stageDiagram
-       ι := stageCocone.ι
-       isColimit := stageIsColimit
-       prop_diag_obj := stage_finite }⟩⟩
+    ⟨{ diag := q14
+       ι := q15.ι
+       isColimit := q16
+       prop_diag_obj := q13 }⟩⟩
 
-theorem regular_not_in_closure :
-    ¬ directLimitClosure finiteModules (ModuleCat.of R R) := by
+theorem q18 :
+    ¬ directLimitClosure q6 (ModuleCat.of q2 q2) := by
   rintro ⟨J, hJ, hFiltered, ⟨p⟩⟩
-  let c := (forget (ModuleCat.{0} R)).mapCocone p.cocone
-  have hc : IsColimit c := isColimitOfPreserves (forget (ModuleCat.{0} R)) p.isColimit
-  obtain ⟨j, y, hy⟩ := Types.jointly_surjective_of_isColimit hc (1 : R)
-  change p.ι.app j y = (1 : R) at hy
+  let c := (forget (ModuleCat.{0} q2)).mapCocone p.cocone
+  have hc : IsColimit c := isColimitOfPreserves (forget (ModuleCat.{0} q2)) p.isColimit
+  obtain ⟨j, y, hy⟩ := Types.jointly_surjective_of_isColimit hc (1 : q2)
+  change p.ι.app j y = (1 : q2) at hy
   let : Finite (p.diag.obj j) := p.prop_diag_obj j
-  have hf : Function.Injective (fun r : R => r • y) := by
+  have hf : Function.Injective (fun r : q2 => r • y) := by
     intro a b hab
     have h := congrArg (fun t : p.diag.obj j => p.ι.app j t) hab
     change p.ι.app j (a • y) = p.ι.app j (b • y) at h
     simpa only [map_smul, hy, smul_eq_mul, mul_one] using h
-  let : Finite R := Finite.of_injective _ hf
-  let : Infinite R := Infinite.of_injective (fun v : V => (TrivSqZeroExt.inr v : R))
+  let : Finite q2 := Finite.of_injective _ hf
+  let : Infinite q2 := Infinite.of_injective (fun v : q1 => (TrivSqZeroExt.inr v : q2))
     (fun _ _ h => congrArg TrivSqZeroExt.snd h)
-  exact not_finite R
+  exact not_finite q2
 
 end SerreCounterexample
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_233164.main) := by
   open SerreCounterexample in
   intro h
-  have : (directLimitClosure finiteModules).IsSerreClass := h (ModuleCat.{0} R) finiteModules finiteModules_serre
-  exact regular_not_in_closure ((directLimitClosure finiteModules).prop_X₂_of_shortExact
-    sequence_exact kernel_in_closure (finite_in_closure (X := ModuleCat.of R K) (inferInstance : Finite K)))
+  have : (directLimitClosure q6).IsSerreClass := h (ModuleCat.{0} q2) q6 q7
+  exact q18 ((directLimitClosure q6).prop_X₂_of_shortExact
+    q10 q17 (q8 (X := ModuleCat.of q2 q0) (inferInstance : Finite q0)))

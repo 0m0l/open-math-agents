@@ -1,235 +1,167 @@
 import OMAStatements.S_arxiv_1810_08963
 import Mathlib
 
-namespace OMA.S_arxiv_1810_08963
+namespace W291A
+open OMA.S_arxiv_1810_08963
 
-private lemma times_one (n : ℕ) (hn : 1 ≤ n) : times n 1 = 1 := by
+theorem op_le (x y : ℕ) : op x y ≤ 7 := by
+  unfold op
+  apply Finset.sup_le
+  intro c hc
+  have := (Finset.mem_filter.1 hc).1
+  simp [S] at this
+  simp only [id]
+  omega
+
+theorem times_one (n : ℕ) : times (n + 1) 1 = 1 := by
   induction n with
-  | zero => omega
-  | succ n ih =>
-    cases n with
-    | zero => rfl
-    | succ m =>
-      have h := ih (by omega)
-      change op (times (m + 1) 1) 1 = 1
-      rw [h]
-      decide
+  | zero => rfl
+  | succ k ih => show op (times (k + 1) 1) 1 = 1; rw [ih]; decide
 
-private lemma arch_iff (B : Finset ℕ) :
-    IsArchSubsemigroup B ↔
-      B ⊆ S ∧ (∀ a ∈ B, ∀ b ∈ B, op a b ∈ B) ∧ (1 ∈ B → ∀ b ∈ B, b = 1) := by
+theorem times_le (n a : ℕ) (h : 2 ≤ n) : times n a ≤ 7 := by
+  obtain ⟨m, rfl⟩ : ∃ m, n = m + 2 := ⟨n - 2, by omega⟩
+  exact op_le _ _
+
+theorem arch_iff (a b : ℕ) (ha : a ∈ S) (hb : b ∈ S) :
+    (∃ n, 1 ≤ n ∧ b ≤ times n a) ↔ b ≤ times 7 a := by
   constructor
-  · rintro ⟨hsub, hcl, harch⟩
-    refine ⟨hsub, hcl, fun h1 b hb => ?_⟩
-    obtain ⟨n, hn, hle⟩ := harch 1 h1 b hb
-    rw [times_one n hn] at hle
-    have hbS : b ∈ S := hsub hb
-    simp only [S, Finset.mem_insert, Finset.mem_singleton] at hbS
-    omega
-  · rintro ⟨hsub, hcl, h1⟩
-    refine ⟨hsub, hcl, fun a ha b hb => ?_⟩
-    by_cases ha1 : a = 1
-    · subst ha1
-      have hb1 : b = 1 := h1 ha b hb
-      subst hb1
-      exact ⟨1, le_rfl, by decide⟩
-    · refine ⟨3, by norm_num, ?_⟩
-      have haS : a ∈ S := hsub ha
-      have hbS : b ∈ S := hsub hb
-      simp only [S, Finset.mem_insert, Finset.mem_singleton] at haS hbS
-      rcases haS with rfl | rfl | rfl | rfl | rfl
-      · exact absurd rfl ha1
-      all_goals rcases hbS with rfl | rfl | rfl | rfl | rfl <;> decide
+  · rintro ⟨n, hn, hb'⟩
+    simp only [S, Finset.mem_insert, Finset.mem_singleton] at ha hb
+    rcases ha with rfl | rfl | rfl | rfl | rfl
+    · obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
+      rw [times_one] at hb'
+      show b ≤ times (6 + 1) 1
+      rw [times_one]; exact hb'
+    all_goals
+      first
+        | (have e7 : times 7 3 = 7 := by decide); rw [e7]; omega
+        | (have e7 : times 7 4 = 7 := by decide); rw [e7]; omega
+        | (have e7 : times 7 6 = 7 := by decide); rw [e7]; omega
+        | (have e7 : times 7 7 = 7 := by decide); rw [e7]; omega
+  · intro h; exact ⟨7, by omega, h⟩
 
-private lemma arch_singleton_one : IsArchSubsemigroup {1} := by
-  rw [arch_iff]
-  refine ⟨by decide, fun a ha b hb => ?_, fun _ b hb => Finset.mem_singleton.mp hb⟩
-  simp only [Finset.mem_singleton] at ha hb
-  subst ha; subst hb
-  decide
+abbrev ArchD (B : Finset ℕ) : Prop :=
+  B ⊆ S ∧ (∀ a ∈ B, ∀ b ∈ B, op a b ∈ B) ∧ (∀ a ∈ B, ∀ b ∈ B, b ≤ times 7 a)
 
-private lemma arch_rest : IsArchSubsemigroup {3, 4, 6, 7} := by
-  rw [arch_iff]
-  refine ⟨by decide, fun a ha b hb => ?_, fun h1 => by exfalso; exact (by decide : 1 ∉ ({3, 4, 6, 7} : Finset ℕ)) h1⟩
-  simp only [Finset.mem_insert, Finset.mem_singleton] at ha hb ⊢
-  rcases ha with rfl | rfl | rfl | rfl <;> rcases hb with rfl | rfl | rfl | rfl <;> decide
-
-private lemma block_iff (B : Finset ℕ) : IsBlock B ↔ (B = {1} ∨ B = {3, 4, 6, 7}) := by
+theorem arch_eq (B : Finset ℕ) : IsArchSubsemigroup B ↔ ArchD B := by
+  unfold IsArchSubsemigroup ArchD
   constructor
-  · rintro ⟨harch, hmax⟩
-    have h := (arch_iff B).mp harch
-    by_cases h1 : 1 ∈ B
-    · left
-      have hsub1 : B ⊆ {1} := fun b hb => Finset.mem_singleton.mpr (h.2.2 h1 b hb)
-      have hsub2 : {1} ⊆ B := Finset.singleton_subset_iff.mpr h1
-      exact Finset.Subset.antisymm hsub1 hsub2
-    · right
-      have hsubR : B ⊆ {3, 4, 6, 7} := by
-        intro b hb
-        have hbS := h.1 hb
-        simp only [S, Finset.mem_insert, Finset.mem_singleton] at hbS ⊢
-        rcases hbS with rfl | hrest
-        · exact absurd hb h1
-        · exact hrest
-      exact (hmax {3, 4, 6, 7} arch_rest hsubR).symm
-  · rintro (rfl | rfl)
-    · refine ⟨arch_singleton_one, fun B' hB' hsub => ?_⟩
-      have h1 : 1 ∈ B' := hsub (Finset.mem_singleton_self 1)
-      have hB'' := (arch_iff B').mp hB'
-      exact Finset.Subset.antisymm (fun b hb => Finset.mem_singleton.mpr (hB''.2.2 h1 b hb)) hsub
-    · refine ⟨arch_rest, fun B' hB' hsub => ?_⟩
-      have hB'' := (arch_iff B').mp hB'
-      have hnot1 : 1 ∉ B' := by
-        intro h1
-        have h3 : 3 ∈ B' := hsub (by decide)
-        have := hB''.2.2 h1 3 h3
-        omega
-      refine Finset.Subset.antisymm (fun b hb => ?_) hsub
-      have hbS := hB''.1 hb
-      simp only [S, Finset.mem_insert, Finset.mem_singleton] at hbS ⊢
-      rcases hbS with rfl | hrest
-      · exact absurd hb hnot1
-      · exact hrest
+  · rintro ⟨h1, h2, h3⟩
+    exact ⟨h1, h2, fun a ha b hb => (arch_iff a b (h1 ha) (h1 hb)).1 (h3 a ha b hb)⟩
+  · rintro ⟨h1, h2, h3⟩
+    exact ⟨h1, h2, fun a ha b hb => (arch_iff a b (h1 ha) (h1 hb)).2 (h3 a ha b hb)⟩
 
-private lemma sim1_equiv {A : Type} {d : A → A → ℕ} (hd : IsSMetric d) :
-    (∀ x, sim1 d x x) ∧
-    (∀ x y, sim1 d x y → sim1 d y x) ∧
-    (∀ x y z, sim1 d x y → sim1 d y z → sim1 d x z) := by
-  refine ⟨fun x => Or.inl rfl, fun x y h => ?_, fun x y z hxy hyz => ?_⟩
-  · rcases h with rfl | hle
-    · exact Or.inl rfl
-    · right; rw [hd.2.1]; exact hle
-  · rcases hxy with rfl | hxy'
-    · exact hyz
-    · rcases hyz with rfl | hyz'
-      · exact Or.inr hxy'
-      · by_cases hxz : x = z
-        · exact Or.inl hxz
-        · by_cases hxy_ne : x = y
-          · subst hxy_ne; exact Or.inr hyz'
-          · by_cases hyz_ne : y = z
-            · subst hyz_ne; exact Or.inr hxy'
-            · right
-              have h1 : d x y = 1 := by
-                have hm := hd.1 x y hxy_ne
-                simp only [S, Finset.mem_insert, Finset.mem_singleton] at hm
-                omega
-              have h2 : d y z = 1 := by
-                have hm := hd.1 y z hyz_ne
-                simp only [S, Finset.mem_insert, Finset.mem_singleton] at hm
-                omega
-              have htri := hd.2.2 x y z hxy_ne hyz_ne hxz
-              rw [h1, h2] at htri
-              have hop11 : op 1 1 = 1 := by decide
-              omega
+theorem fin_check : ∀ B ∈ S.powerset,
+    ((ArchD B ∧ ∀ B' ∈ S.powerset, ArchD B' → B ⊆ B' → B' = B) ↔
+      (B = {1} ∨ B = {3, 4, 6, 7})) := by decide
 
-private lemma ball_step_bound {A : Type} {d : A → A → ℕ} (hd : IsSMetric d)
-    {u u' v v' : A} (hu : sim1 d u u') (hv : sim1 d v v')
-    (hne : u' ≠ v') (hle4 : d u v ≤ 4) (hne0 : u ≠ v) : d u' v' ≤ 4 := by
-  have hop_step : ∀ a b c : A, sim1 d a b → b ≠ c → a ≠ c → d a c ≤ 4 → d b c ≤ 4 := by
-    intro a b c hab hbc hac hle
-    rcases hab with rfl | hab'
-    · exact hle
-    · by_cases hab_ne : a = b
-      · subst hab_ne; exact hle
-      · have h1 : d b a = 1 := by
-          rw [hd.2.1]
-          have hm := hd.1 a b hab_ne
-          simp only [S, Finset.mem_insert, Finset.mem_singleton] at hm
-          omega
-        have htri := hd.2.2 b a c (Ne.symm hab_ne) hac hbc
-        rw [h1] at htri
-        have hm := hd.1 a c hac
-        simp only [S, Finset.mem_insert, Finset.mem_singleton] at hm
-        rcases hm with h | h | h | h | h
-        · rw [h] at htri
-          have hop : op 1 1 = 1 := by decide
-          omega
-        · rw [h] at htri
-          have hop : op 1 3 = 4 := by decide
-          omega
-        · rw [h] at htri
-          have hop : op 1 4 = 4 := by decide
-          omega
-        · omega
-        · omega
-  by_cases huv' : u = v'
-  · subst huv'
-    rcases (sim1_equiv hd).2.1 u u' hu with heq | hle
-    · exact absurd heq hne
-    · omega
-  · have h1 : d u v' ≤ 4 := by
-      rw [hd.2.1]
-      exact hop_step v v' u hv (Ne.symm huv') (Ne.symm hne0) (by rw [hd.2.1]; exact hle4)
-    exact hop_step u u' v' hu hne huv' h1
-
-private theorem w_main :
-    (∀ a ∈ S, ∀ b ∈ S, op a b ∈ S) ∧
-    (∀ a ∈ S, ∀ b ∈ S, ∀ c ∈ S, op (op a b) c = op a (op b c)) ∧
-    (∀ B : Finset ℕ, IsBlock B ↔ (B = {1} ∨ B = {3, 4, 6, 7})) ∧
-    (∀ (A : Type) (d : A → A → ℕ), IsSMetric d → ∀ u0 v0 : A, ball d u0 ≠ ball d v0 →
-      (∀ u ∈ ball d u0, ∀ v ∈ ball d v0, d u v = 3 ∨ d u v = 4) ∨
-      (∀ u ∈ ball d u0, ∀ v ∈ ball d v0, d u v = 6 ∨ d u v = 7)) := by
-  refine ⟨by decide, by decide, block_iff, ?_⟩
-  intro A d hd u0 v0 hne_ball
-  obtain ⟨hrefl, hsymm, htrans⟩ := sim1_equiv hd
-  have hnot_sim : ∀ u ∈ ball d u0, ∀ v ∈ ball d v0, ¬ sim1 d u v := by
-    intro u hu v hv huv
-    apply hne_ball
-    ext w
-    simp only [ball, Set.mem_ofPred_eq]
+theorem block_iff (B : Finset ℕ) : IsBlock B ↔ (B = {1} ∨ B = {3, 4, 6, 7}) := by
+  by_cases hB : B ⊆ S
+  · rw [← fin_check B (Finset.mem_powerset.2 hB)]
+    unfold IsBlock
+    simp only [arch_eq]
     constructor
-    · intro hw
-      exact htrans v0 v w hv (htrans v u w (hsymm u v huv) (htrans u u0 w (hsymm u0 u hu) hw))
-    · intro hw
-      exact htrans u0 u w hu (htrans u v w huv (htrans v v0 w (hsymm v0 v hv) hw))
-  have hmem_rest : ∀ u ∈ ball d u0, ∀ v ∈ ball d v0, u ≠ v ∧ (d u v = 3 ∨ d u v = 4 ∨ d u v = 6 ∨ d u v = 7) := by
+    · rintro ⟨h1, h2⟩
+      exact ⟨h1, fun B' _ hB' hsub => h2 B' hB' hsub⟩
+    · rintro ⟨h1, h2⟩
+      exact ⟨h1, fun B' hB' hsub => h2 B' (Finset.mem_powerset.2 hB'.1) hB' hsub⟩
+  · constructor
+    · intro h; exact absurd h.1.1 hB
+    · rintro (rfl | rfl) <;> exact absurd (by decide) hB
+
+theorem vals : ∀ a ∈ S, ∀ b ∈ S, ¬ a ≤ 1 → ¬ b ≤ 1 → a ≤ op 1 b → b ≤ op 1 a →
+    ((a = 3 ∨ a = 4) ↔ (b = 3 ∨ b = 4)) := by decide
+
+theorem one_of (a : ℕ) (h : a ∈ S) (h1 : a ≤ 1) : a = 1 := by
+  simp [S] at h; omega
+
+theorem six_seven (a : ℕ) (h : a ∈ S) (h1 : ¬ a ≤ 1) (h2 : ¬ (a = 3 ∨ a = 4)) :
+    a = 6 ∨ a = 7 := by
+  simp [S] at h; omega
+
+section
+variable {A : Type} {d : A → A → ℕ}
+
+theorem sim_symm (hd : IsSMetric d) {u v : A} (h : sim1 d u v) : sim1 d v u := by
+  rcases h with h | h
+  · exact Or.inl h.symm
+  · exact Or.inr (by rw [hd.2.1]; exact h)
+
+theorem sim_trans (hd : IsSMetric d) {a b c : A} (h1 : sim1 d a b) (h2 : sim1 d b c) :
+    sim1 d a c := by
+  rcases h1 with rfl | h1
+  · exact h2
+  rcases h2 with rfl | h2
+  · exact Or.inr h1
+  by_cases hab : a = b
+  · subst hab; exact Or.inr h2
+  by_cases hbc : b = c
+  · subst hbc; exact Or.inr h1
+  by_cases hac : a = c
+  · exact Or.inl hac
+  right
+  have e1 := one_of _ (hd.1 a b hab) h1
+  have e2 := one_of _ (hd.1 b c hbc) h2
+  have := hd.2.2 a b c hab hbc hac
+  rw [e1, e2] at this
+  have h11 : op 1 1 = 1 := by decide
+  omega
+
+theorem L (hd : IsSMetric d) {x y y' : A} (h : sim1 d y y') (hy : ¬ sim1 d y x)
+    (hy' : ¬ sim1 d y' x) :
+    ((d y x = 3 ∨ d y x = 4) ↔ (d y' x = 3 ∨ d y' x = 4)) := by
+  rcases h with rfl | h
+  · exact Iff.rfl
+  have hyx : y ≠ x := fun e => hy (Or.inl e)
+  have hy'x : y' ≠ x := fun e => hy' (Or.inl e)
+  have hn : ¬ d y x ≤ 1 := fun e => hy (Or.inr e)
+  have hn' : ¬ d y' x ≤ 1 := fun e => hy' (Or.inr e)
+  by_cases hyy : y = y'
+  · subst hyy; exact Iff.rfl
+  have e1 := one_of _ (hd.1 y y' hyy) h
+  have t1 := hd.2.2 y y' x hyy hy'x hyx
+  have t2 := hd.2.2 y' y x (Ne.symm hyy) hyx hy'x
+  rw [hd.2.1 y' y, e1] at t2
+  rw [e1] at t1
+  exact vals _ (hd.1 y x hyx) _ (hd.1 y' x hy'x) hn hn' t1 t2
+
+theorem ball_eq (hd : IsSMetric d) {u v : A} (h : sim1 d u v) : ball d u = ball d v := by
+  ext w
+  constructor
+  · intro hw; exact sim_trans hd (sim_symm hd h) hw
+  · intro hw; exact sim_trans hd h hw
+
+theorem part4 (hd : IsSMetric d) (u0 v0 : A) (hne : ball d u0 ≠ ball d v0) :
+    (∀ u ∈ ball d u0, ∀ v ∈ ball d v0, d u v = 3 ∨ d u v = 4) ∨
+    (∀ u ∈ ball d u0, ∀ v ∈ ball d v0, d u v = 6 ∨ d u v = 7) := by
+  have ns : ∀ u ∈ ball d u0, ∀ v ∈ ball d v0, ¬ sim1 d u v := by
+    intro u hu v hv h
+    apply hne
+    apply ball_eq hd
+    exact sim_trans hd (sim_trans hd hu h) (sim_symm hd hv)
+  have key : ∀ u ∈ ball d u0, ∀ v ∈ ball d v0,
+      ((d u v = 3 ∨ d u v = 4) ↔ (d u0 v0 = 3 ∨ d u0 v0 = 4)) := by
     intro u hu v hv
-    have hns := hnot_sim u hu v hv
-    have hne : u ≠ v := fun h => hns (Or.inl h)
-    have hgt1 : ¬ d u v ≤ 1 := fun h => hns (Or.inr h)
-    have hm := hd.1 u v hne
-    simp only [S, Finset.mem_insert, Finset.mem_singleton] at hm
-    refine ⟨hne, ?_⟩
-    rcases hm with h | h | h | h | h
-    · omega
-    · exact Or.inl h
-    · exact Or.inr (Or.inl h)
-    · exact Or.inr (Or.inr (Or.inl h))
-    · exact Or.inr (Or.inr (Or.inr h))
-  have h0 := hmem_rest u0 (hrefl u0) v0 (hrefl v0)
-  rcases h0.2 with h3 | h4 | h6 | h7
+    have hu0 : u0 ∈ ball d u0 := Or.inl rfl
+    have hv0 : v0 ∈ ball d v0 := Or.inl rfl
+    have i1 := L hd (x := v) (y := u0) (y' := u) hu (ns u0 hu0 v hv) (ns u hu v hv)
+    have i2 := L hd (x := u0) (y := v0) (y' := v) hv
+      (fun h => ns u0 hu0 v0 hv0 (sim_symm hd h)) (fun h => ns u0 hu0 v hv (sim_symm hd h))
+    rw [hd.2.1 v u0, hd.2.1 v0 u0] at i2
+    exact i1.symm.trans i2.symm
+  by_cases hc : d u0 v0 = 3 ∨ d u0 v0 = 4
   · left
     intro u hu v hv
-    have hstep := ball_step_bound hd hu hv (hmem_rest u hu v hv).1 (by omega) h0.1
-    rcases (hmem_rest u hu v hv).2 with h | h | h | h <;> omega
-  · left
-    intro u hu v hv
-    have hstep := ball_step_bound hd hu hv (hmem_rest u hu v hv).1 (by omega) h0.1
-    rcases (hmem_rest u hu v hv).2 with h | h | h | h <;> omega
+    exact (key u hu v hv).2 hc
   · right
     intro u hu v hv
-    rcases (hmem_rest u hu v hv).2 with h | h | h | h
-    · exfalso
-      have hstep := ball_step_bound hd (hsymm u0 u hu) (hsymm v0 v hv) h0.1 (by omega) (hmem_rest u hu v hv).1
-      omega
-    · exfalso
-      have hstep := ball_step_bound hd (hsymm u0 u hu) (hsymm v0 v hv) h0.1 (by omega) (hmem_rest u hu v hv).1
-      omega
-    · exact Or.inl h
-    · exact Or.inr h
-  · right
-    intro u hu v hv
-    rcases (hmem_rest u hu v hv).2 with h | h | h | h
-    · exfalso
-      have hstep := ball_step_bound hd (hsymm u0 u hu) (hsymm v0 v hv) h0.1 (by omega) (hmem_rest u hu v hv).1
-      omega
-    · exfalso
-      have hstep := ball_step_bound hd (hsymm u0 u hu) (hsymm v0 v hv) h0.1 (by omega) (hmem_rest u hu v hv).1
-      omega
-    · exact Or.inl h
-    · exact Or.inr h
+    have huv : u ≠ v := fun e => ns u hu v hv (Or.inl e)
+    exact six_seven _ (hd.1 u v huv) (fun e => ns u hu v hv (Or.inr e))
+      (fun e => hc ((key u hu v hv).1 e))
 
-end OMA.S_arxiv_1810_08963
+end
+end W291A
 
-theorem OMA.solution : type_of% @OMA.S_arxiv_1810_08963.main := OMA.S_arxiv_1810_08963.w_main
+open OMA.S_arxiv_1810_08963 in
+theorem OMA.solution : type_of% @OMA.S_arxiv_1810_08963.main :=
+  ⟨by decide, by decide, W291A.block_iff, fun _ _ hd u0 v0 hne => W291A.part4 hd u0 v0 hne⟩

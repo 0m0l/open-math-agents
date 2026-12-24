@@ -1,364 +1,294 @@
 import OMAStatements.S_mo_159109
 import Mathlib
 
--- Adapted from the Apache-2.0 open batch PR #187111 by xor2k.
-
-open Set Filter MeasureTheory Asymptotics
+open Filter MeasureTheory
 open scoped Topology
+
+namespace OMA.P_mo_159109
+
 open OMA.S_mo_159109
 
-namespace OMA
-namespace Collapse
+private noncomputable def posSq (x : ℝ) : ℝ := (max x 0)^2
 
-noncomputable section
+private noncomputable def drive (y t : ℝ) : ℝ := y^2 * (1 - Real.exp (-3*t))
 
-private def field (z : State 2) : State 2 :=
-  ![z 0 - (z 1)^2 * Real.sqrt (max 0 (z 0)), -z 1]
+private noncomputable def yflow (y t : ℝ) : ℝ := y * Real.exp (-t)
 
-private def amount (y t : ℝ) : ℝ :=
-  y^2 * (1 - Real.exp (-(5*t/2))) / 5
+/-- Positive x trajectories can reach the vertical axis in finite time.
+The negative half-line evolves by exponential scaling. -/
+private noncomputable def xflow (x y t : ℝ) : ℝ :=
+  Real.exp t ^ 2 * (posSq (Real.sqrt x - drive y t) + min x 0)
 
-private def first (x y t : ℝ) : ℝ :=
-  Real.exp t * (min 0 x + (max 0 (Real.sqrt (max 0 x) - amount y t))^2)
+private noncomputable def flow (z : State 2) (t : ℝ) : State 2 :=
+  ![xflow (z 0) (z 1) t, yflow (z 1) t]
 
-private def flow (z : State 2) (t : ℝ) : State 2 :=
-  ![first (z 0) (z 1) t, z 1 * Real.exp (-t)]
+private noncomputable def field (z : State 2) : State 2 :=
+  ![2 * z 0 - 6 * z 1 ^ 2 * Real.sqrt (z 0), -z 1]
 
-private theorem amount_nonneg (y : ℝ) {t : ℝ} (ht : 0 ≤ t) : 0 ≤ amount y t := by
-  have he : Real.exp (-(5*t/2)) ≤ 1 := Real.exp_le_one_iff.mpr (by linarith)
-  unfold amount
-  positivity
+private theorem drive_nonneg (y : ℝ) {t : ℝ} (ht : 0 ≤ t) : 0 ≤ drive y t :=
+  mul_nonneg (sq_nonneg _) (sub_nonneg.mpr (Real.exp_le_one_iff.mpr (by linarith)))
 
-private theorem first_neg {x y t : ℝ} (hx : x ≤ 0) (ht : 0 ≤ t) :
-    first x y t = Real.exp t * x := by
-  simp [first, min_eq_right hx, max_eq_left hx, max_eq_left (neg_nonpos.mpr (amount_nonneg y ht))]
+private theorem restart_coordinates (x y : ℝ) {t : ℝ} (ht : 0 ≤ t) :
+    Real.sqrt (xflow x y t) = Real.exp t * max (Real.sqrt x - drive y t) 0 ∧
+    min (xflow x y t) 0 = Real.exp t ^ 2 * min x 0 := by
+  by_cases hx : 0 ≤ x
+  · have hh : 0 ≤ max (Real.sqrt x - drive y t) 0 := le_max_right _ _
+    have hp : 0 ≤ Real.exp t ^ 2 * (max (Real.sqrt x - drive y t) 0)^2 := by positivity
+    simp [xflow, posSq, min_eq_right hx, Real.sqrt_mul (sq_nonneg (Real.exp t)),
+      Real.sqrt_sq (Real.exp_pos t).le, Real.sqrt_sq hh, min_eq_right hp]
+  · have hx' : x ≤ 0 := le_of_not_ge hx
+    have hh : Real.sqrt x - drive y t ≤ 0 := by rw [Real.sqrt_eq_zero_of_nonpos hx']; linarith [drive_nonneg y ht]
+    have hp : Real.exp t ^ 2 * x ≤ 0 := mul_nonpos_of_nonneg_of_nonpos (sq_nonneg _) hx'
+    simp [xflow, posSq, max_eq_right hh, min_eq_left hx', min_eq_left hp,
+      Real.sqrt_eq_zero_of_nonpos hp]
 
-private theorem first_pos {x y t : ℝ} (hx : 0 ≤ x) :
-    first x y t = Real.exp t * (max 0 (Real.sqrt x - amount y t))^2 := by
-  simp [first, min_eq_left hx, max_eq_right hx]
-
-private theorem sqrt_first {x y t : ℝ} (ht : 0 ≤ t) :
-    Real.sqrt (max 0 (first x y t)) =
-      Real.exp (t/2) * max 0 (Real.sqrt (max 0 x) - amount y t) := by
-  rcases le_total x 0 with hx | hx
-  · rw [first_neg hx ht, max_eq_left (mul_nonpos_of_nonneg_of_nonpos (Real.exp_pos _).le hx),
-      max_eq_left hx]
-    simp [max_eq_left (neg_nonpos.mpr (amount_nonneg y ht))]
-  · rw [first_pos hx, max_eq_right hx, max_eq_right (by positivity : 0 ≤
-      Real.exp t * (max 0 (Real.sqrt x - amount y t))^2), Real.sqrt_mul (Real.exp_pos _).le,
-      Real.sqrt_sq (le_max_left _ _)]
+private theorem drive_add (y s t : ℝ) :
+    Real.exp s * (drive y (s+t) - drive y s) = drive (yflow y s) t := by
+  have he : Real.exp s * Real.exp (-3*s) = Real.exp (-s)^2 := by
+    rw [← Real.exp_add, ← Real.exp_nat_mul]
     congr 1
-    have he : (Real.exp (t/2))^2 = Real.exp t := by
-      rw [pow_two, ← Real.exp_add]
-      congr 1
-      ring
-    rw [← he, Real.sqrt_sq (Real.exp_pos _).le]
-
-private theorem amount_add (y s t : ℝ) :
-    amount y (s+t) = amount y s + Real.exp (-(s/2)) * amount (y * Real.exp (-s)) t := by
-  have h₁ : Real.exp (-(5*(s+t)/2)) =
-      Real.exp (-(5*s/2)) * Real.exp (-(5*t/2)) := by
-    rw [← Real.exp_add]; congr 1; ring
-  have h₂ : Real.exp (-(s/2)) * (Real.exp (-s))^2 = Real.exp (-(5*s/2)) := by
-    rw [pow_two, ← Real.exp_add, ← Real.exp_add]; congr 1; ring
-  unfold amount
-  rw [h₁, mul_pow]
-  calc
-    _ = y^2 * (1 - Real.exp (-(5*s/2))) / 5 +
-        (Real.exp (-(s/2)) * (Real.exp (-s))^2) *
-          (y^2 * (1 - Real.exp (-(5*t/2))) / 5) := by rw [h₂]; ring
-    _ = _ := by ring
-
-private theorem max_scale (a u : ℝ) (ha : 0 ≤ a) : max 0 (a*u) = a * max 0 u := by
-  rcases le_total u 0 with h | h
-  · rw [max_eq_left h, max_eq_left (mul_nonpos_of_nonneg_of_nonpos ha h), mul_zero]
-  · rw [max_eq_right h, max_eq_right (mul_nonneg ha h)]
-
-private theorem max_sub (u b : ℝ) (hb : 0 ≤ b) :
-    max 0 (max 0 u - b) = max 0 (u - b) := by
-  rcases le_total u 0 with h | h
-  · rw [max_eq_left h, max_eq_left (by linarith : 0 - b ≤ 0),
-      max_eq_left (by linarith : u - b ≤ 0)]
-  · rw [max_eq_right h]
-
-private theorem exp_half_square (s : ℝ) : (Real.exp (s/2))^2 = Real.exp s := by
-  rw [pow_two, ← Real.exp_add]; congr 1; ring
-
-private theorem first_add (x y s t : ℝ) (hs : 0 ≤ s) (ht : 0 ≤ t) :
-    first (first x y s) (y * Real.exp (-s)) t = first x y (s+t) := by
-  rcases le_total x 0 with hx | hx
-  · rw [first_neg hx hs, first_neg (mul_nonpos_of_nonneg_of_nonpos (Real.exp_pos _).le hx) ht,
-      first_neg hx (add_nonneg hs ht), Real.exp_add]
+    push_cast
     ring
-  · have hpos : 0 ≤ first x y s := by rw [first_pos hx]; positivity
-    have hl := sqrt_first (x := x) (y := y) hs
-    rw [max_eq_right hpos, max_eq_right hx] at hl
-    have hinv : Real.exp (s/2) * Real.exp (-(s/2)) = 1 := by
-      rw [← Real.exp_add, add_neg_cancel, Real.exp_zero]
-    have hfactor :
-        Real.exp (s/2) * max 0 (Real.sqrt x - amount y s) -
-            amount (y * Real.exp (-s)) t =
-        Real.exp (s/2) * (max 0 (Real.sqrt x - amount y s) -
-            Real.exp (-(s/2)) * amount (y * Real.exp (-s)) t) := by
-      rw [mul_sub, ← mul_assoc, hinv, one_mul]
-    rw [first_pos hpos, hl, hfactor, max_scale _ _ (Real.exp_pos _).le,
-      max_sub _ _ (mul_nonneg (Real.exp_pos _).le (amount_nonneg _ ht)), mul_pow, exp_half_square,
-      first_pos hx, amount_add, Real.exp_add, ← sub_sub]
-    ring
+  rw [drive, drive, drive, yflow, show -3*(s+t) = -3*s + -3*t by ring,
+    Real.exp_add, mul_pow, ← he]
+  ring
 
-private theorem flow_cont : Continuous (Function.uncurry flow) := by
-  apply continuous_pi
-  intro i
-  fin_cases i
-  · change Continuous (fun p : State 2 × ℝ => first (p.1 0) (p.1 1) p.2)
-    unfold first amount
-    fun_prop
-  · change Continuous (fun p : State 2 × ℝ => p.1 1 * Real.exp (-p.2))
-    fun_prop
+private theorem clamp_sub (a b : ℝ) (hb : 0 ≤ b) :
+    max (max a 0 - b) 0 = max (a - b) 0 := by
+  by_cases ha : 0 ≤ a
+  · rw [max_eq_left ha]
+  · have ha' : a ≤ 0 := le_of_not_ge ha
+    rw [max_eq_right ha', max_eq_right (by linarith : 0 - b ≤ 0),
+      max_eq_right (by linarith : a - b ≤ 0)]
+
+private theorem xflow_add (x y : ℝ) {s t : ℝ} (hs : 0 ≤ s) (ht : 0 ≤ t) :
+    xflow (xflow x y s) (yflow y s) t = xflow x y (s+t) := by
+  obtain ⟨hroot, hmin⟩ := restart_coordinates x y hs
+  have he := (Real.exp_pos s).le
+  change Real.exp t ^ 2 * ((max (Real.sqrt (xflow x y s) - drive (yflow y s) t) 0)^2 +
+      min (xflow x y s) 0) =
+    Real.exp (s+t)^2 * ((max (Real.sqrt x - drive y (s+t)) 0)^2 + min x 0)
+  rw [hroot, hmin, mul_max_of_nonneg _ _ he, mul_zero,
+    clamp_sub _ _ (drive_nonneg _ ht)]
+  have ha : Real.exp s * (Real.sqrt x - drive y s) - drive (yflow y s) t =
+      Real.exp s * (Real.sqrt x - drive y (s+t)) := by
+    rw [← drive_add]
+    ring
+  rw [ha, show max (Real.exp s * (Real.sqrt x - drive y (s+t))) 0 =
+      Real.exp s * max (Real.sqrt x - drive y (s+t)) 0 by
+    rw [mul_max_of_nonneg _ _ he, mul_zero], Real.exp_add]
+  ring
 
 private theorem flow_zero (z : State 2) : flow z 0 = z := by
-  have h : Real.sqrt (max 0 (z 0))^2 = max 0 (z 0) :=
-    Real.sq_sqrt (le_max_left _ _)
-  have he : first (z 0) (z 1) 0 = z 0 := by
-    simp [first, amount, h, min_add_max]
-  ext i
+  funext i
   fin_cases i
-  · exact he
-  · simp [flow]
+  · simp [flow, xflow, drive, posSq, Real.sqrt_nonneg, Real.sq_sqrt', max_add_min]
+  · simp [flow, yflow]
 
 private theorem flow_add (z : State 2) (s t : ℝ) (hs : 0 ≤ s) (ht : 0 ≤ t) :
     flow (flow z s) t = flow z (s+t) := by
-  ext i
+  funext i
   fin_cases i
-  · exact first_add _ _ _ _ hs ht
-  · change (z 1 * Real.exp (-s)) * Real.exp (-t) = z 1 * Real.exp (-(s+t))
-    rw [neg_add, Real.exp_add, mul_assoc]
-
-private theorem deriv_clamp (u : ℝ) :
-    HasDerivAt (fun v : ℝ => (max 0 v)^2) (2 * max 0 u) u := by
-  rcases lt_trichotomy u 0 with hu | rfl | hu
-  · rw [max_eq_left hu.le, mul_zero]
-    apply (hasDerivAt_const u (0 : ℝ)).congr_of_eventuallyEq
-    filter_upwards [gt_mem_nhds hu] with v hv
-    simp [max_eq_left hv.le]
-  · rw [max_self, mul_zero, hasDerivAt_iff_isLittleO]
-    simp only [max_self, ne_eq, zero_pow, OfNat.ofNat_ne_zero, not_false_eq_true,
-      sub_zero, smul_zero]
-    refine IsBigO.trans_isLittleO ?_ (isLittleO_pow_id (𝕜 := ℝ) (n := 2) (by decide))
-    apply IsBigO.of_bound'
-    apply Eventually.of_forall
-    intro v
-    rw [Real.norm_of_nonneg (sq_nonneg _), Real.norm_of_nonneg (sq_nonneg _)]
-    rcases le_total v 0 with hv | hv
-    · simpa [max_eq_left hv] using sq_nonneg v
-    · rw [max_eq_right hv]
-  · rw [max_eq_right hu.le]
-    apply (show HasDerivAt (fun v : ℝ => v^2) (2*u) u by
-      simpa using (hasDerivAt_pow 2 u : _)).congr_of_eventuallyEq
-    filter_upwards [lt_mem_nhds hu] with v hv
-    simp [max_eq_right hv.le]
-
-private theorem deriv_amount (y t : ℝ) :
-    HasDerivAt (amount y) (y^2 / 2 * Real.exp (-(5*t/2))) t := by
-  have h : HasDerivAt (fun u : ℝ => -(5*u/2)) (-(5/2)) t := by
-    simpa only [id_eq, mul_one, Pi.neg_def] using (((hasDerivAt_id t).const_mul 5).div_const 2).neg
-  exact (((h.exp.const_sub 1).const_mul (y^2)).div_const 5).congr_deriv (by ring)
-
-private theorem deriv_first (x y t : ℝ) (ht : 0 ≤ t) :
-    HasDerivAt (first x y)
-      (first x y t - (y * Real.exp (-t))^2 * Real.sqrt (max 0 (first x y t))) t := by
-  have h := (deriv_clamp (Real.sqrt (max 0 x) - amount y t)).comp t
-    ((deriv_amount y t).const_sub (Real.sqrt (max 0 x)))
-  have hh := (Real.hasDerivAt_exp t).mul (h.const_add (min 0 x))
-  rw [sqrt_first ht]
-  have he : Real.exp t * Real.exp (-(5*t/2)) =
-      (Real.exp (-t))^2 * Real.exp (t/2) := by
-    rw [pow_two, ← Real.exp_add, ← Real.exp_add, ← Real.exp_add]
-    congr 1
+  · simpa [flow] using xflow_add (z 0) (z 1) hs ht
+  · change yflow (yflow (z 1) s) t = yflow (z 1) (s+t)
+    unfold yflow
+    rw [show -(s+t) = -s + -t by ring, Real.exp_add]
     ring
-  apply hh.congr_deriv
-  unfold first
-  simp only [Function.comp_apply]
-  rw [mul_pow]
-  linear_combination
-    -(y^2 * max 0 (Real.sqrt (max 0 x) - amount y t)) * he
 
-private theorem flow_ode (z : State 2) (t : ℝ) (ht : 0 ≤ t) :
-    HasDerivWithinAt (flow z) (field (flow z t)) (Ici 0) t := by
-  apply HasDerivAt.hasDerivWithinAt
-  apply hasDerivAt_pi.mpr
+private theorem flow_continuous : Continuous (Function.uncurry flow) := by
+  apply continuous_pi
   intro i
   fin_cases i
-  · exact deriv_first (z 0) (z 1) t ht
-  · change HasDerivAt (fun u : ℝ => z 1 * Real.exp (-u)) (-(z 1 * Real.exp (-t))) t
-    simpa [neg_mul, mul_neg] using ((hasDerivAt_id t).neg.exp).const_mul (z 1)
+  · change Continuous (fun z : State 2 × ℝ => xflow (z.1 0) (z.1 1) z.2)
+    unfold xflow posSq drive
+    fun_prop
+  · change Continuous (fun z : State 2 × ℝ => yflow (z.1 1) z.2)
+    unfold yflow
+    fun_prop
 
-private def proj (i : Fin 2) : State 2 →L[ℝ] ℝ := ContinuousLinearMap.proj i
-
-private theorem remainder :
-    HasFDerivAt (fun z : State 2 => (z 1)^2 * Real.sqrt (max 0 (z 0))) (0 : State 2 →L[ℝ] ℝ) 0 := by
-  rw [hasFDerivAt_iff_isLittleO]
-  simp only [Pi.zero_apply, zero_pow (by decide : 2 ≠ 0), zero_mul,
-    zero_apply, sub_zero]
-  refine IsBigO.trans_isLittleO ?_ (isLittleO_norm_pow_id (E' := State 2) (n := 2) (by decide))
-  apply IsBigO.of_bound'
-  have hn : ∀ᶠ z : State 2 in 𝓝 0, ‖z‖ < 1 := by
-    filter_upwards [Metric.ball_mem_nhds (0 : State 2) (by norm_num : (0 : ℝ) < 1)] with z hz
-    simpa only [Metric.mem_ball, dist_zero_right] using hz
-  filter_upwards [hn] with z hz
-  have hcoord (i : Fin 2) : |z i| ≤ ‖z‖ := by
-    simpa [Real.norm_eq_abs] using norm_le_pi_norm z i
-  have hx : Real.sqrt (max 0 (z 0)) ≤ 1 := by
-    have h : max 0 (z 0) ≤ 1 := max_le (by norm_num)
-      ((le_abs_self _).trans ((hcoord 0).trans hz.le))
-    simpa using Real.sqrt_le_sqrt h
-  have hy : (z 1)^2 ≤ ‖z‖^2 := by
+private theorem hasDerivAt_posSq (x : ℝ) :
+    HasDerivAt posSq (2 * max x 0) x := by
+  rcases lt_trichotomy x 0 with hx | rfl | hx
+  · rw [max_eq_right hx.le, mul_zero]
+    apply (hasDerivAt_const x (0 : ℝ)).congr_of_eventuallyEq
+    filter_upwards [gt_mem_nhds hx] with y hy
+    simp [posSq, max_eq_right hy.le]
+  · simp only [max_self, mul_zero]
+    apply HasDerivAt.of_isLittleO
+    rw [Asymptotics.isLittleO_iff]
+    intro c hc
+    filter_upwards [Metric.ball_mem_nhds (0 : ℝ) hc] with y hy
+    simp only [Metric.mem_ball, dist_zero_right] at hy
+    simp only [posSq, max_self, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow,
+      sub_zero, smul_zero, Real.norm_eq_abs, abs_of_nonneg (sq_nonneg (max y 0))]
+    have h₁ : max y 0 ≤ |y| := max_le (le_abs_self y) (abs_nonneg y)
+    have h₂ : max y 0 ≤ c := h₁.trans (by simpa [Real.norm_eq_abs] using hy.le)
     calc
-      _ = |z 1|^2 := (sq_abs _).symm
-      _ ≤ _ := pow_le_pow_left₀ (abs_nonneg _) (hcoord 1) 2
-  rw [Real.norm_of_nonneg (by positivity), Real.norm_of_nonneg (sq_nonneg _)]
-  exact (mul_le_of_le_one_right (sq_nonneg _) hx).trans hy
+      max y 0 ^ 2 = max y 0 * max y 0 := sq _
+      _ ≤ c * |y| := mul_le_mul h₂ h₁ (le_max_right _ _) hc.le
+  · rw [max_eq_left hx.le]
+    have hp : HasDerivAt (fun y : ℝ => y^2) (2*x) x := by
+      simpa using (hasDerivAt_id x).fun_pow 2
+    apply hp.congr_of_eventuallyEq
+    filter_upwards [lt_mem_nhds hx] with y hy
+    simp [posSq, max_eq_left hy.le]
 
-private def linearization : State 2 →L[ℝ] State 2 :=
-  ContinuousLinearMap.pi (fun i : Fin 2 => ![proj 0, -proj 1] i)
+private theorem hasDerivAt_drive (y t : ℝ) :
+    HasDerivAt (drive y) (3 * y^2 * Real.exp (-3*t)) t := by
+  have hi : HasDerivAt (fun v : ℝ => -3*v) (-3) t := by
+    simpa only [id_eq, mul_one] using (hasDerivAt_id t).const_mul (-3)
+  have he := (Real.hasDerivAt_exp (-3*t)).comp t hi
+  exact (((hasDerivAt_const t (1 : ℝ)).sub he).const_mul (y^2)).congr_deriv (by ring)
 
-private theorem unstable : IsUnstableEquilibrium field (0 : State 2) := by
-  refine ⟨?_, linearization, 1, 0, ![1, 0], 0, ?_, by norm_num, Or.inl ?_, ?_, ?_⟩
-  · ext i
-    fin_cases i <;> simp [field]
-  · apply hasFDerivAt_pi'.mpr
+private theorem hasDerivAt_yflow (y t : ℝ) :
+    HasDerivAt (yflow y) (-yflow y t) t := by
+  have he := (Real.hasDerivAt_exp (-t)).comp t (hasDerivAt_neg' t)
+  exact (he.const_mul y).congr_deriv (by unfold yflow; ring)
+
+private theorem hasDerivAt_xflow (x y : ℝ) {t : ℝ} (ht : 0 ≤ t) :
+    HasDerivAt (xflow x y)
+      (2 * xflow x y t - 6 * yflow y t ^ 2 * Real.sqrt (xflow x y t)) t := by
+  have harg := (hasDerivAt_const t (Real.sqrt x)).sub (hasDerivAt_drive y t)
+  have hpos := (hasDerivAt_posSq (Real.sqrt x - drive y t)).comp t harg
+  have he : Real.exp t ^ 2 * Real.exp (-3*t) = Real.exp (-t)^2 * Real.exp t := by
+    rw [← Real.exp_nat_mul, ← Real.exp_nat_mul, ← Real.exp_add, ← Real.exp_add]
+    congr 1
+    push_cast
+    ring
+  refine (((Real.hasDerivAt_exp t).fun_pow 2).mul (hpos.add_const (min x 0))).congr_deriv ?_
+  rw [(restart_coordinates x y ht).1]
+  simp only [xflow, yflow, Function.comp_apply, Pi.sub_apply, Nat.reduceSub, pow_one]
+  calc
+    _ = 2 * (Real.exp t ^ 2 * (posSq (Real.sqrt x - drive y t) + min x 0)) -
+        6 * y^2 * (Real.exp t ^ 2 * Real.exp (-3*t)) * max (Real.sqrt x - drive y t) 0 := by ring
+    _ = _ := by rw [he]; ring
+
+private theorem flow_derivative (z : State 2) (t : ℝ) (ht : 0 ≤ t) :
+    HasDerivWithinAt (flow z) (field (flow z t)) (Set.Ici 0) t := by
+  apply HasDerivAt.hasDerivWithinAt
+  rw [hasDerivAt_pi]
+  intro i
+  fin_cases i
+  · simpa [flow, field] using hasDerivAt_xflow (z 0) (z 1) ht
+  · simpa [flow, field] using hasDerivAt_yflow (z 1) t
+
+open Asymptotics in
+private theorem hasFDerivAt_correction :
+    HasFDerivAt (𝕜 := ℝ) (fun z : State 2 => z 1 ^ 2 * Real.sqrt (z 0)) 0 0 := by
+  have hy : HasFDerivAt (𝕜 := ℝ) (fun z : State 2 => z 1 ^ 2) 0 0 := by
+    simpa using (hasFDerivAt_apply (𝕜 := ℝ) (f := (0 : State 2)) 1).pow 2
+  have hy' : (fun z : State 2 => z 1 ^ 2) =o[𝓝 (0 : State 2)] (fun z => z) := by
+    simpa using hy.isLittleO
+  have hc : Continuous (fun z : State 2 => Real.sqrt (z 0)) := by fun_prop
+  have hb : (fun z : State 2 => Real.sqrt (z 0)) =O[𝓝 (0 : State 2)] (fun _ => (1 : ℝ)) :=
+    hc.continuousAt.tendsto.isBigO_one ℝ
+  apply HasFDerivAt.of_isLittleO
+  have ho : (fun z : State 2 => z 1 ^ 2 * Real.sqrt (z 0)) =o[𝓝 (0 : State 2)]
+      (fun z => ‖z‖) := by
+    simpa using hy'.norm_right.mul_isBigO hb
+  simpa using ho.of_norm_right
+
+private theorem unstable : IsUnstableEquilibrium field 0 := by
+  let pr (i : Fin 2) : State 2 →L[ℝ] ℝ := ContinuousLinearMap.proj i
+  let D : State 2 →L[ℝ] State 2 := ContinuousLinearMap.pi ![(2 : ℝ) • pr 0, -pr 1]
+  refine ⟨by ext i; fin_cases i <;> simp [field], D, 2, 0, ![1, 0], 0, ?_, by norm_num, ?_, ?_, ?_⟩
+  · apply hasFDerivAt_pi''
     intro i
     fin_cases i
-    · change HasFDerivAt (fun z : State 2 => z 0 - (z 1)^2 * Real.sqrt (max 0 (z 0)))
-        ((ContinuousLinearMap.proj 0).comp linearization) 0
-      have h : ((ContinuousLinearMap.proj 0).comp linearization) = proj 0 := by
-        ext z
-        rfl
-      rw [h]
-      have hx : HasFDerivAt (fun z : State 2 => z 0) (proj 0) 0 := (proj 0).hasFDerivAt
-      rw [← sub_zero (proj 0)]
-      exact hx.sub remainder
-    · change HasFDerivAt (fun z : State 2 => -z 1)
-        ((ContinuousLinearMap.proj 1).comp linearization) 0
-      have h : ((ContinuousLinearMap.proj 1).comp linearization) = -proj 1 := by
-        ext z
-        rfl
-      rw [h]
-      exact ((proj 1).hasFDerivAt (x := (0 : State 2))).neg
-  · intro h
-    have hz := congrFun h 0
-    norm_num at hz
+    · have h := (((hasFDerivAt_apply (𝕜 := ℝ) (f := (0 : State 2)) 0).const_mul 2).sub
+          (hasFDerivAt_correction.const_mul 6)).congr_of_eventuallyEq
+          (f₁ := fun z : State 2 => 2 * z 0 - 6 * z 1 ^ 2 * Real.sqrt (z 0))
+          (Eventually.of_forall fun z => by simp only [Pi.sub_apply, mul_assoc])
+      simpa [field, D, pr, ContinuousLinearMap.comp_apply] using h
+    · have h := (hasFDerivAt_apply (𝕜 := ℝ) (f := (0 : State 2)) 1).neg.congr_of_eventuallyEq
+          (f₁ := fun z : State 2 => -z 1) (Eventually.of_forall fun _ => rfl)
+      simpa [field, D, pr, ContinuousLinearMap.comp_apply] using h
+  · left
+    intro he
+    have h := congrFun he 0
+    norm_num at h
   · ext i
-    fin_cases i <;> simp [linearization, proj]
+    fin_cases i <;> norm_num [D, pr, ContinuousLinearMap.pi_apply]
   · simp
 
-private def energy (z : State 2) : ℝ := -(z 0)^2 + (z 1)^8
-
+/-- The eighth power bounds the mixed term in the derivative of the Lyapunov function. -/
 private theorem lyapunov :
-    ∃ V : State 2 → ℝ, ∀ z, ∃ dV : State 2 →L[ℝ] ℝ,
-      HasFDerivAt V dV z ∧ (field z ≠ 0 → dV (field z) < 0) := by
-  refine ⟨energy, fun z => ?_⟩
-  have hx : HasFDerivAt (fun z : State 2 => z 0) (proj 0) z := (proj 0).hasFDerivAt
-  have hy : HasFDerivAt (fun z : State 2 => z 1) (proj 1) z := (proj 1).hasFDerivAt
-  refine ⟨_, (hx.pow 2).neg.add (hy.pow 8), fun hne => ?_⟩
-  simp only [add_apply, neg_apply,
-    smul_apply, nsmul_eq_mul, smul_eq_mul] 
-  change -(2 * (z 0)^1 * (z 0 - (z 1)^2 * Real.sqrt (max 0 (z 0)))) +
-    8 * (z 1)^7 * (-(z 1)) < 0
-  by_cases hy0 : z 1 = 0
-  · have hx0 : z 0 ≠ 0 := by
-      intro hx0
-      apply hne
-      ext i
-      fin_cases i <;> simp [field, hx0, hy0]
-    have hsq := sq_pos_of_ne_zero hx0
-    simp only [hy0, zero_pow (by decide : 2 ≠ 0), zero_pow (by decide : 7 ≠ 0), zero_mul,
-      sub_zero, pow_one]
-    nlinarith
-  · have hY : 0 < (z 1)^8 := by
-      rw [show (8 : ℕ) = 2*4 by decide, pow_mul]
-      exact pow_pos (sq_pos_of_ne_zero hy0) _
-    have hbound : z 0 * (z 1)^2 * Real.sqrt (max 0 (z 0)) ≤ (z 0)^2 + (z 1)^8 := by
-      rcases le_total (z 0) 0 with hz | hz
-      · simp only [max_eq_left hz, Real.sqrt_zero, mul_zero]
-        positivity
-      · rw [max_eq_right hz]
-        let r := Real.sqrt (z 0)
-        have hr : 0 ≤ r := Real.sqrt_nonneg _
-        have hr2 : r^2 = z 0 := Real.sq_sqrt hz
-        change z 0 * (z 1)^2 * r ≤ (z 0)^2 + (z 1)^8
-        rw [← hr2]
-        rcases le_total ((z 1)^2) r with h | h
-        · have hb := mul_le_mul_of_nonneg_left h (show 0 ≤ r^2 * r by positivity)
-          nlinarith
-        · have hb := pow_le_pow_left₀ hr h 3
-          have hb' := mul_le_mul_of_nonneg_right hb (sq_nonneg (z 1))
-          nlinarith [sq_nonneg (r^2)]
-    linarith only [show
-      -(2 * (z 0)^1 * (z 0 - (z 1)^2 * Real.sqrt (max 0 (z 0)))) +
-      8 * (z 1)^7 * (-(z 1)) =
-      -2 * (z 0)^2 + 2 * (z 0 * (z 1)^2 * Real.sqrt (max 0 (z 0))) - 8 * (z 1)^8 by ring,
-      hbound, hY]
+    ∃ V : State 2 → ℝ, ∀ z : State 2,
+      ∃ dV : State 2 →L[ℝ] ℝ, HasFDerivAt V dV z ∧ (field z ≠ 0 → dV (field z) < 0) := by
+  refine ⟨fun z => -(z 0 ^ 2) + 11 * z 1 ^ 8 + z 1 ^ 2, fun z => ?_⟩
+  have h₀ := hasFDerivAt_apply (𝕜 := ℝ) (f := z) 0
+  have h₁ := hasFDerivAt_apply (𝕜 := ℝ) (f := z) 1
+  have hV := (((h₀.pow 2).neg).add ((h₁.pow 8).const_mul 11)).add (h₁.pow 2)
+  refine ⟨_, hV, fun hn => ?_⟩
+  have hz : z 0 ≠ 0 ∨ z 1 ≠ 0 := by
+    by_contra! hu
+    apply hn
+    ext i
+    fin_cases i <;> simp [field, hu.1, hu.2]
+  simp only [add_apply, neg_apply, smul_apply, ContinuousLinearMap.proj_apply, smul_eq_mul,
+    nsmul_eq_mul, Nat.cast_ofNat, Nat.reduceSub, pow_one,
+    field, Matrix.cons_val_zero, Matrix.cons_val_one]
+  set x := z 0
+  set y := z 1
+  have hsum : 0 < x^2 + y^2 := by
+    rcases hz with h | h
+    · linarith [sq_pos_of_ne_zero h, sq_nonneg y]
+    · linarith [sq_nonneg x, sq_pos_of_ne_zero h]
+  by_cases hx : 0 ≤ x
+  · have hu := Real.sq_sqrt hx
+    have hp : 0 ≤ (Real.sqrt x - 3 * y^2)^2 *
+        ((Real.sqrt x)^2 + 2 * y^2 * Real.sqrt x + 3 * (y^2)^2) := by positivity
+    have hv : 3 * x^2 - 12 * y^2 * x * Real.sqrt x + 81 * y^8 =
+        3 * ((Real.sqrt x - 3 * y^2)^2 *
+          ((Real.sqrt x)^2 + 2 * y^2 * Real.sqrt x + 3 * (y^2)^2)) := by
+      nth_rw 1 2 [← hu]
+      ring
+    nlinarith only [hsum, hp, hv, pow_nonneg (sq_nonneg y) 4]
+  · rw [Real.sqrt_eq_zero_of_nonpos (le_of_not_ge hx)]
+    nlinarith only [hsum, pow_nonneg (sq_nonneg y) 4]
 
-private def basinBox : Set (State 2) :=
-  (fun z : State 2 => z 0) ⁻¹' Ioo 0 (1/100) ∩ (fun z : State 2 => z 1) ⁻¹' Ioo 1 2
+private theorem tends_to_equilibrium (z : State 2) (hx : 0 < z 0)
+    (hxy : Real.sqrt (z 0) < z 1 ^ 2) : Tendsto (flow z) atTop (𝓝 0) := by
+  have he : Tendsto (fun t : ℝ => Real.exp (-3*t)) atTop (𝓝 0) := by
+    have ht : Tendsto (fun t : ℝ => 3*t) atTop atTop := tendsto_id.const_mul_atTop (by norm_num)
+    simpa only [Function.comp_def, neg_mul] using Real.tendsto_exp_neg_atTop_nhds_zero.comp ht
+  have hd : Tendsto (drive (z 1)) atTop (𝓝 (z 1 ^ 2)) := by
+    change Tendsto (fun t : ℝ => z 1 ^ 2 * (1 - Real.exp (-3*t))) atTop (𝓝 (z 1 ^ 2))
+    simpa only [sub_zero, mul_one] using (tendsto_const_nhds (x := z 1 ^ 2)).mul
+      ((tendsto_const_nhds (x := (1 : ℝ))).sub he)
+  have hz : ∀ᶠ t in (atTop : Filter ℝ), flow z t 0 = 0 := by
+    filter_upwards [hd.eventually_const_lt hxy] with t ht
+    simp [flow, xflow, posSq, min_eq_right hx.le, max_eq_right (sub_nonpos.mpr ht.le)]
+  apply tendsto_pi_nhds.mpr
+  intro i
+  fin_cases i
+  · change Tendsto (fun t => flow z t 0) atTop (𝓝 0)
+    apply tendsto_const_nhds.congr'
+    filter_upwards [hz] with t ht
+    exact ht.symm
+  · simpa [flow, yflow] using (tendsto_const_nhds (x := z 1)).mul Real.tendsto_exp_neg_atTop_nhds_zero
 
-private theorem box_open : IsOpen basinBox :=
-  (isOpen_Ioo.preimage (continuous_apply 0)).inter (isOpen_Ioo.preimage (continuous_apply 1))
-
-private theorem box_nonempty : basinBox.Nonempty := by
-  refine ⟨![1/200, 3/2], ?_⟩
-  change ((0 : ℝ) < 1/200 ∧ (1/200 : ℝ) < 1/100) ∧ ((1 : ℝ) < 3/2 ∧ (3/2 : ℝ) < 2)
-  norm_num
-
-private theorem box_limit {z : State 2} (hz : z ∈ basinBox) :
-    IsOmegaLimitPoint (flow z) 0 := by
-  obtain ⟨⟨hx0, hx1⟩, ⟨hy0, _⟩⟩ : (0 < z 0 ∧ z 0 < 1/100) ∧ (1 < z 1 ∧ z 1 < 2) := hz
-  have hvanish (t : ℝ) (ht : 1 ≤ t) : first (z 0) (z 1) t = 0 := by
-    have hs : Real.sqrt (z 0) ≤ 1/10 := by
-      have hh := Real.sqrt_le_sqrt hx1.le
-      have hc : Real.sqrt (1/100 : ℝ) = 1/10 := by
-        have h : (1/100 : ℝ) = (1/10 : ℝ)^2 := by norm_num
-        rw [h, Real.sqrt_sq (by norm_num)]
-      rwa [hc] at hh
-    have he : Real.exp (-(5*t/2)) ≤ 1/2 := by
-      have hh := Real.add_one_le_exp (5*t/2)
-      rw [Real.exp_neg, inv_le_comm₀ (Real.exp_pos _) (by norm_num : (0 : ℝ) < 1/2)]
-      norm_num
-      linarith
-    have ha : 1/10 ≤ amount (z 1) t := by
-      unfold amount
-      have h := mul_le_mul (show (1 : ℝ) ≤ (z 1)^2 by nlinarith) (show (1 : ℝ)/2 ≤
-        1 - Real.exp (-(5*t/2)) by linarith) (by norm_num) (sq_nonneg _)
-      norm_num at h
-      linarith
-    rw [first_pos hx0.le, max_eq_left (sub_nonpos.mpr (hs.trans ha))]
-    ring
-  have hy : Tendsto (fun t : ℝ => z 1 * Real.exp (-t)) atTop (𝓝 0) := by
-    simpa using (tendsto_const_nhds (x := z 1)).mul Real.tendsto_exp_neg_atTop_nhds_zero
-  have hlim : Tendsto (flow z) atTop (𝓝 (0 : State 2)) := by
-    rw [tendsto_pi_nhds]
-    intro i
-    fin_cases i
-    · apply (tendsto_const_nhds (x := (0 : ℝ))).congr'
-      filter_upwards [eventually_ge_atTop (1 : ℝ)] with t ht
-      exact (hvanish t ht).symm
-    · exact hy
+private theorem basin_positive :
+    0 < volume {z : State 2 | ∃ p : State 2, IsUnstableEquilibrium field p ∧
+      IsOmegaLimitPoint (flow z) p} := by
+  let U : Set (State 2) := {z | 0 < z 0 ∧ Real.sqrt (z 0) < z 1 ^ 2}
+  have ho : IsOpen U := by
+    apply IsOpen.inter
+    · exact isOpen_lt continuous_const (continuous_apply 0)
+    · change IsOpen {z : State 2 | Real.sqrt (z 0) < z 1 ^ 2}
+      exact isOpen_lt (Real.continuous_sqrt.comp (continuous_apply 0)) ((continuous_apply 1).pow 2)
+  have hne : U.Nonempty := ⟨![1, 2], by norm_num [U]⟩
+  refine (ho.measure_pos volume hne).trans_le (measure_mono ?_)
+  rintro z ⟨hx, hxy⟩
+  refine ⟨0, unstable, ?_⟩
   intro T ε hε
-  obtain ⟨S, hS⟩ := Metric.tendsto_atTop.mp hlim ε hε
-  exact ⟨max (max 0 T) S, le_max_left _ _, hS _ (le_max_right _ _)⟩
+  obtain ⟨B, hB⟩ := Metric.tendsto_atTop.mp (tends_to_equilibrium z hx hxy) ε hε
+  exact ⟨max (max 0 T) B, le_max_left _ _, hB _ (le_max_right _ _)⟩
 
-end
-end Collapse
-end OMA
+end OMA.P_mo_159109
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_159109.main) := by
   intro h
-  open OMA.Collapse in
-  have he := h 2 field flow flow_cont.continuousOn flow_zero flow_add flow_ode lyapunov
-  open OMA.Collapse in
-  apply box_open.measure_ne_zero volume box_nonempty
-  have hsub : basinBox ⊆ {x : State 2 | ∃ p : State 2,
-      IsUnstableEquilibrium field p ∧ IsOmegaLimitPoint (flow x) p} :=
-    fun x hx => ⟨0, unstable, box_limit hx⟩
-  exact le_antisymm ((measure_mono hsub).trans_eq he) bot_le
+  open OMA.P_mo_159109 in
+  exact (ne_of_gt basin_positive)
+    (h 2 field flow flow_continuous.continuousOn flow_zero flow_add flow_derivative lyapunov)

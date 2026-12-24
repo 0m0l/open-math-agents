@@ -1,93 +1,63 @@
 import OMAStatements.S_mo_406523
 import Mathlib
-
-open MeasureTheory
-open OMA.S_mo_406523
+open MeasureTheory OMA.S_mo_406523
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_406523.main) := by
-  intro h
-  set f : ℝ × Space → ℝ := fun z => 27 / 5 * z.1 ^ (2 / 3 : ℝ) + (z.2 0) ^ 2 + (z.2 1) ^ 2 + (z.2 2) ^ 2
-    with hf
-  have hsm : ContDiffOn ℝ ⊤ f {z | 0 < z.1} := by
+  intro H
+  set f : ℝ × Space → ℝ := fun z => z.2 0 * z.1⁻¹ with hf
+  have hdt : ∀ s x, dt f s x = x 0 * (-(s ^ 2)⁻¹) := by
+    intro s x
+    show deriv (fun s : ℝ => x 0 * s⁻¹) s = _
+    rw [deriv_const_mul_field']
+    show x 0 * deriv (fun y : ℝ => y⁻¹) s = _
+    rw [deriv_inv]
+  have hlap : ∀ t x, lap f t x = 0 := by
+    intro t x
+    simp only [lap, hf]
+    apply Finset.sum_eq_zero
+    intro i _
+    fin_cases i <;> simp [Function.update_apply]
+  have hcd : ContDiffOn ℝ ⊤ f {z | 0 < z.1} := by
     intro z hz
     apply ContDiffAt.contDiffWithinAt
-    have h1 : ContDiffAt ℝ ⊤ (fun z : ℝ × Space => z.1 ^ (2 / 3 : ℝ)) z :=
-      (Real.contDiffAt_rpow_const_of_ne (ne_of_gt hz)).comp z contDiffAt_fst
-    have hc : ∀ i : Fin 3, ContDiff ℝ ⊤ (fun z : ℝ × Space => (z.2 i) ^ 2) := fun i =>
-      ((contDiff_apply ℝ ℝ i).comp contDiff_snd).pow 2
-    exact ((((contDiffAt_const (c := (27 / 5 : ℝ))).mul h1).add (hc 0).contDiffAt).add
-      (hc 1).contDiffAt).add (hc 2).contDiffAt
-  have hdt : ∀ s : ℝ, 0 < s → ∀ x : Space, dt f s x = 27 / 5 * ((2 / 3) * s ^ ((2 / 3 : ℝ) - 1)) := by
-    intro s hs x
-    unfold dt
-    have hd : HasDerivAt (fun s' => f (s', x)) (27 / 5 * ((2 / 3) * s ^ ((2 / 3 : ℝ) - 1))) s := by
-      have := ((Real.hasDerivAt_rpow_const (p := (2 / 3 : ℝ)) (Or.inl (ne_of_gt hs))).const_mul
-        (27 / 5 : ℝ)).add_const ((x 0) ^ 2 + (x 1) ^ 2 + (x 2) ^ 2)
-      have e : (fun s' => f (s', x)) =
-          fun s' => 27 / 5 * s' ^ (2 / 3 : ℝ) + ((x 0) ^ 2 + (x 1) ^ 2 + (x 2) ^ 2) := by
-        funext s'
-        simp only [hf]
-        ring
-      rw [e]; exact this
-    exact hd.deriv
-  have hlap : ∀ t : ℝ, ∀ x : Space, lap f t x = 6 := by
-    intro t x
-    unfold lap
-    have hi : ∀ i : Fin 3, (fun r => f (t, Function.update x i r)) =
-        fun r => r ^ 2 + (f (t, x) - (x i) ^ 2) := by
-      intro i
-      funext r
-      fin_cases i <;> simp [hf] <;> ring
-    have hd : ∀ (i : Fin 3) (s : ℝ), deriv (fun r => f (t, Function.update x i r)) s = 2 * s := by
-      intro i s
-      rw [hi i]
-      have := (hasDerivAt_pow 2 s).add_const (f (t, x) - (x i) ^ 2)
-      rw [this.deriv]
-      push_cast
-      ring
-    have hd2 : ∀ (i : Fin 3) (y : ℝ),
-        deriv (fun s => deriv (fun r => f (t, Function.update x i r)) s) y = 2 := by
-      intro i y
-      simp_rw [hd i]
-      have := (hasDerivAt_id y).const_mul (2 : ℝ)
-      simp [this.deriv]
-    simp only [hd2, Finset.sum_const, Finset.card_univ, Fintype.card_fin]
-    norm_num
+    apply ContDiffAt.mul
+    · exact ((contDiff_apply ℝ ℝ (0 : Fin 3)).comp contDiff_snd).contDiffAt
+    · exact contDiffAt_fst.inv (ne_of_gt hz)
   have heq : ∀ t : ℝ, 0 < t → ∀ x : Space,
       deriv (fun s => dt f s x) t + (2 / t) * dt f t x - t ^ (-4/3 : ℝ) * lap f t x = 0 := by
     intro t ht x
-    have hev : (fun s => dt f s x) =ᶠ[nhds t] (fun s => 27 / 5 * ((2 / 3) * s ^ ((2 / 3 : ℝ) - 1))) := by
-      filter_upwards [Ioi_mem_nhds ht] with s hs
-      exact hdt s hs x
-    have hD : HasDerivAt (fun s => 27 / 5 * ((2 / 3) * s ^ ((2 / 3 : ℝ) - 1)))
-        (27 / 5 * ((2 / 3) * (((2 / 3 : ℝ) - 1) * t ^ ((2 / 3 : ℝ) - 1 - 1)))) t :=
-      ((Real.hasDerivAt_rpow_const (p := (2 / 3 : ℝ) - 1) (Or.inl (ne_of_gt ht))).const_mul
-        (2 / 3 : ℝ)).const_mul (27 / 5 : ℝ)
-    rw [(hD.congr_of_eventuallyEq hev).deriv, hdt t ht x, hlap t x]
-    have e1 : t ^ ((2 / 3 : ℝ) - 1) = t * t ^ (-4/3 : ℝ) := by
-      rw [show ((2 / 3 : ℝ) - 1) = 1 + (-4/3 : ℝ) by norm_num, Real.rpow_add ht, Real.rpow_one]
-    have e2 : t ^ ((2 / 3 : ℝ) - 1 - 1) = t ^ (-4/3 : ℝ) := by norm_num
-    rw [e1, e2]
+    simp only [hdt, hlap]
+    have hd : HasDerivAt (fun s : ℝ => x 0 * -(s ^ 2)⁻¹) _ t :=
+      (((hasDerivAt_pow 2 t).inv (by positivity)).neg.const_mul (x 0))
+    rw [hd.deriv]
+    simp only [Nat.cast_ofNat]
     field_simp
     ring
-  obtain ⟨C, hC, T, hT, hbound⟩ := h f hsm heq
-  set t := max T (C + 1) with ht_def
-  have htT : T ≤ t := le_max_left _ _
-  have htC : C + 1 ≤ t := le_max_right _ _
-  have ht : 0 < t := lt_of_lt_of_le hT htT
-  have hb := hbound t htT
-  have hconst : dt f t = fun _ => 27 / 5 * ((2 / 3) * t ^ ((2 / 3 : ℝ) - 1)) := by
-    funext x; exact hdt t ht x
-  rw [hconst, eLpNormEssSup_const _ (NeZero.ne _)] at hb
-  have hpos : 0 < 27 / 5 * ((2 / 3) * t ^ ((2 / 3 : ℝ) - 1)) := by positivity
-  rw [Real.enorm_eq_ofReal hpos.le] at hb
-  have hq : 0 ≤ C * t ^ (-4/3 : ℝ) := by positivity
-  rw [ENNReal.ofReal_le_ofReal_iff hq] at hb
-  have e1 : t ^ ((2 / 3 : ℝ) - 1) = t * t ^ (-4/3 : ℝ) := by
-    rw [show ((2 / 3 : ℝ) - 1) = 1 + (-4/3 : ℝ) by norm_num, Real.rpow_add ht, Real.rpow_one]
-  rw [e1] at hb
-  have hp : 0 < t ^ (-4/3 : ℝ) := Real.rpow_pos_of_pos ht _
-  have : 18 / 5 * t ≤ C := by
-    have h2 : (18 / 5 * t) * t ^ (-4/3 : ℝ) ≤ C * t ^ (-4/3 : ℝ) := by nlinarith
-    exact le_of_mul_le_mul_right h2 hp
-  linarith
+  obtain ⟨C, hC, T, hT, hb⟩ := H f hcd heq
+  have hae := enorm_ae_le_eLpNormEssSup (dt f T) volume
+  set c := C * T ^ (-4/3 : ℝ) with hc
+  have hae2 : ∀ᵐ x ∂(volume : Measure Space), ‖dt f T x‖ₑ ≤ ENNReal.ofReal c := by
+    filter_upwards [hae] with x hx
+    exact hx.trans (hb T le_rfl)
+  set U : Set Space := {x | c * T ^ 2 < x 0} with hU
+  have hUo : IsOpen U := isOpen_lt continuous_const (continuous_apply 0)
+  have hUn : U.Nonempty := ⟨fun _ => c * T ^ 2 + 1, by simp [hU]⟩
+  have hpos := hUo.measure_pos (volume : Measure Space) hUn
+  rw [ae_iff] at hae2
+  apply hpos.ne'
+  apply measure_mono_null _ hae2
+  intro x hx
+  simp only [Set.mem_setOf_eq, not_le]
+  have hx' : c * T ^ 2 < x 0 := hx
+  have hT2 : 0 < T ^ 2 := by positivity
+  have hc0 : 0 ≤ c := by positivity
+  rw [hdt, Real.enorm_eq_ofReal_abs]
+  have : |x 0 * -(T ^ 2)⁻¹| = x 0 / T ^ 2 := by
+    rw [abs_of_nonpos]
+    · field_simp
+    · have : 0 < x 0 := lt_of_le_of_lt (by positivity) hx'
+      have : 0 < (T^2)⁻¹ := by positivity
+      nlinarith
+  rw [this, ENNReal.ofReal_lt_ofReal_iff (by have := lt_of_le_of_lt (by positivity : 0 ≤ c * T^2) hx'; positivity)]
+  rw [lt_div_iff₀ hT2]
+  exact hx'

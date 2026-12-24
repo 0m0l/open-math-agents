@@ -2,8 +2,6 @@ import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H1_R1_H1_R1_H2_R1_H2_
 
 -- Step Erdos1052.erdos_1052.R1.H2.R1.H2.R1.H1.R1.H1.R1.H2.R1.H2.R3.H3: 7933 is prime and divides 2n = prod (1+p^e) (prod_eq_two_mul of reduction Erdos1052.erdos_1052.R1), so it divides some 1+q^e; a fourth power is never -1 mod 7933 because 7932 = 4*1983 with 1983 odd (Fermat), so 4 does not divide e, and q is not 2 since 4 divides v2(n).
 
-namespace OMA.P_Erdos1052_p7933
-
 theorem prime7933 : Nat.Prime 7933 := by norm_num
 
 theorem zero_ne_neg_one : (0 : ZMod 7933) ≠ -1 := by decide
@@ -33,9 +31,7 @@ theorem not_four_dvd (q e : ℕ) (h : 7933 ∣ 1 + q ^ e) : ¬ 4 ∣ e := by
   rw [← pow_mul, mul_comm k 4]
   linear_combination h'
 
-theorem step : ∀ n : ℕ, Erdos1052.IsUnitaryPerfect n → 7933 ∣ n →
-    4 ∣ padicValNat 2 n →
-    ∃ q ∈ n.primeFactors, q ≠ 2 ∧ 7933 ∣ 1 + q^n.factorization q ∧ ¬ 4 ∣ n.factorization q := by
+theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H1_R1_H1_R1_H2_R1_H2_R3.H3 := by
   intro n hn h7 h4
   have hprod := OMA.R_Erdos1052_erdos_1052_R1.prod_eq_two_mul hn
   have hd : 7933 ∣ ∏ p ∈ n.primeFactors, (1 + p ^ n.factorization p) := by
@@ -46,8 +42,3 @@ theorem step : ∀ n : ℕ, Erdos1052.IsUnitaryPerfect n → 7933 ∣ n →
   rintro rfl
   rw [Nat.factorization_def n Nat.prime_two] at hqd
   exact not_four_dvd 2 _ hqd h4
-
-end OMA.P_Erdos1052_p7933
-
-theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H1_R1_H1_R1_H2_R1_H2_R3.H3 :=
-  OMA.P_Erdos1052_p7933.step

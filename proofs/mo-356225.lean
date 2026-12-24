@@ -1,5 +1,5 @@
--- Credit: @zhibuzhibu
 import OMAStatements.S_mo_356225
+-- Credit: @zhibuzhibu
 
 namespace OMA.Work
 
@@ -11,12 +11,7 @@ theorem trivial_augmentation_ideal :
   apply le_antisymm
   · intro x hx
     change x = 0
-    have expansion : x = MonoidAlgebra.single () (x.coeff ()) := by
-      apply MonoidAlgebra.coeff_injective
-      apply Finsupp.ext
-      intro u
-      cases u
-      simp
+    have expansion : x = MonoidAlgebra.single () (x.coeff ()) := by aesop
     have vanishes : augHom Unit x = 0 := hx
     rw [expansion] at vanishes
     have coefficient_zero : x.coeff () = 0 := by
@@ -38,11 +33,7 @@ theorem top_right_flat (R : Type) [Ring R] :
   intro k m r relation
   refine ⟨1, (fun _ => ⟨1, by simp⟩),
     (fun _ i => (m i : R)), ?_, ?_⟩
-  · intro i
-    apply Subtype.ext
-    simp only [Fin.sum_univ_one]
-    change (m i : R) = (1 : R) * (m i : R)
-    exact (one_mul _).symm
+  · simp
   · intro j
     have underlying := congrArg
       (fun z : (⊤ : Submodule Rᵐᵒᵖ R) => (z : R)) relation

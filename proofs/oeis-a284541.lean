@@ -308,30 +308,15 @@ private def stepCheck (t x y : ℕ) : Bool :=
      (tblN t (y + 1) x).toNat + (tblN t (predAbs y) x).toNat) ==
   tblN (t + 1) y x
 
-private lemma tbl_step_0 : ∀ x : Fin 2, ∀ y : Fin 2, stepCheck 0 x.1 y.1 = true := by decide
-private lemma tbl_step_1 : ∀ x : Fin 3, ∀ y : Fin 3, stepCheck 1 x.1 y.1 = true := by decide
-private lemma tbl_step_2 : ∀ x : Fin 4, ∀ y : Fin 4, stepCheck 2 x.1 y.1 = true := by decide
-private lemma tbl_step_3 : ∀ x : Fin 5, ∀ y : Fin 5, stepCheck 3 x.1 y.1 = true := by decide
-private lemma tbl_step_4 : ∀ x : Fin 6, ∀ y : Fin 6, stepCheck 4 x.1 y.1 = true := by decide
-private lemma tbl_step_5 : ∀ x : Fin 7, ∀ y : Fin 7, stepCheck 5 x.1 y.1 = true := by decide
-private lemma tbl_step_6 : ∀ x : Fin 8, ∀ y : Fin 8, stepCheck 6 x.1 y.1 = true := by decide
-private lemma tbl_step_7 : ∀ x : Fin 9, ∀ y : Fin 9, stepCheck 7 x.1 y.1 = true := by decide
+private lemma tbl_step_fin : ∀ t : Fin 8, ∀ x : Fin (t.1 + 2), ∀ y : Fin (t.1 + 2),
+    stepCheck t.1 x.1 y.1 = true := by decide
 
 private lemma tbl_step_nat (t x y : ℕ) (ht : t < 8) (hx : x ≤ t + 1) (hy : y ≤ t + 1) :
     fastRule (tblN t y x)
       ((tblN t y (x + 1)).toNat + (tblN t y (predAbs x)).toNat +
        (tblN t (y + 1) x).toNat + (tblN t (predAbs y) x).toNat) =
     tblN (t + 1) y x := by
-  have hchk : stepCheck t x y = true := by
-    interval_cases t
-    · exact tbl_step_0 ⟨x, by omega⟩ ⟨y, by omega⟩
-    · exact tbl_step_1 ⟨x, by omega⟩ ⟨y, by omega⟩
-    · exact tbl_step_2 ⟨x, by omega⟩ ⟨y, by omega⟩
-    · exact tbl_step_3 ⟨x, by omega⟩ ⟨y, by omega⟩
-    · exact tbl_step_4 ⟨x, by omega⟩ ⟨y, by omega⟩
-    · exact tbl_step_5 ⟨x, by omega⟩ ⟨y, by omega⟩
-    · exact tbl_step_6 ⟨x, by omega⟩ ⟨y, by omega⟩
-    · exact tbl_step_7 ⟨x, by omega⟩ ⟨y, by omega⟩
+  have hchk : stepCheck t x y = true := tbl_step_fin ⟨t, ht⟩ ⟨x, by show x < t + 2; omega⟩ ⟨y, by show y < t + 2; omega⟩
   simpa [stepCheck] using hchk
 
 private lemma tbl_neg_x (t : ℕ) (i j : ℤ) : tbl t (-i) j = tbl t i j := by
@@ -808,51 +793,13 @@ private lemma a_eq_tbl_sum (n : ℕ) (hn : n ≤ 8) :
   simp only [tbl, Int.natAbs_zero, Int.natAbs_natCast]
   rfl
 
-private lemma a_0 : a 0 = 1 := by
-  rw [a_eq_tbl_sum 0 (by omega)]
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, tblN]
-  norm_num
-
-private lemma a_1 : a 1 = 11 := by
-  rw [a_eq_tbl_sum 1 (by omega)]
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, tblN]
-  norm_num
-
-private lemma a_2 : a 2 = 111 := by
-  rw [a_eq_tbl_sum 2 (by omega)]
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, tblN]
-  norm_num
-
-private lemma a_3 : a 3 = 1011 := by
-  rw [a_eq_tbl_sum 3 (by omega)]
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, tblN]
-  norm_num
-
-private lemma a_4 : a 4 = 10111 := by
-  rw [a_eq_tbl_sum 4 (by omega)]
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, tblN]
-  norm_num
-
-private lemma a_5 : a 5 = 101011 := by
-  rw [a_eq_tbl_sum 5 (by omega)]
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, tblN]
-  norm_num
-
-private lemma a_6 : a 6 = 1000111 := by
-  rw [a_eq_tbl_sum 6 (by omega)]
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, tblN]
-  norm_num
-
-private lemma a_7 : a 7 = 11011011 := by
-  rw [a_eq_tbl_sum 7 (by omega)]
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, tblN]
-  norm_num
-
-private lemma a_8 : a 8 = 111110111 := by
-  rw [a_eq_tbl_sum 8 (by omega)]
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, tblN]
-  norm_num
-
+private lemma a_below :
+    a 0 = 1 ∧ a 1 = 11 ∧ a 2 = 111 ∧ a 3 = 1011 ∧ a 4 = 10111 ∧ a 5 = 101011 ∧
+    a 6 = 1000111 ∧ a 7 = 11011011 ∧ a 8 = 111110111 := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+    (rw [a_eq_tbl_sum _ (by omega)]
+     simp only [Finset.sum_range_succ, Finset.sum_range_zero, tblN]
+     norm_num)
 private lemma S_9 : S 9 = 111111111 := by
   simp only [S, Finset.sum_range_succ, Finset.sum_range_zero]; norm_num
 
@@ -892,10 +839,10 @@ private lemma a_rec_int (n : ℕ) (hn : 9 ≤ n) :
     rw [hS1, hS2, hC1, hC2]
     ring
   · interval_cases n
-    · norm_num [a_9, a_8, a_5, a_4]
-    · norm_num [a_10, a_9, a_6, a_5]
-    · norm_num [a_11, a_10, a_7, a_6]
-    · norm_num [a_12, a_11, a_8, a_7]
+    · norm_num [a_below, a_9]
+    · norm_num [a_below, a_10, a_9]
+    · norm_num [a_below, a_11, a_10]
+    · norm_num [a_below, a_12, a_11]
 
 private lemma a_rec_rat (n : ℕ) (hn : 9 ≤ n) :
     (a n : ℚ) = 10 * a (n - 1) + a (n - 4) - 10 * a (n - 5) := by
@@ -953,7 +900,7 @@ private lemma gf_eq :
     have hrec := a_rec_rat n hn
     linarith
   · interval_cases n <;>
-      norm_num [a_0, a_1, a_2, a_3, a_4, a_5, a_6, a_7, a_8]
+      norm_num [a_below]
 
 end OMA.S_oeis_a284541.Proof
 

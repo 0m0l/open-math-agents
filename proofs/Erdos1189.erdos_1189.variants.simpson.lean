@@ -5,66 +5,34 @@ residue classes with moduli in `N` covering `2 ^ N.card` consecutive integers co
 
 open Polynomial Finset
 
-theorem ev {ι : Type*} (s : Finset ι) (b ω : ι → ℂ) (hω : ∀ i ∈ s, ω i ≠ 0) (x : ℤ)
-    (h : ∀ z : ℤ, x ≤ z → z < x + s.card → ∑ i ∈ s, b i * ω i ^ z = 0) :
+theorem ev {ι : Type*} (s : Finset ι) (ω : ι → ℂ) (hω : ∀ i, ω i ≠ 0) (x : ℤ) : ∀ b : ι → ℂ,
+    (∀ z, x ≤ z → z < x + s.card → ∑ i ∈ s, b i * ω i ^ z = 0) →
     ∀ z : ℤ, ∑ i ∈ s, b i * ω i ^ z = 0 := by
   classical
-  set P := ∏ i ∈ s, (X - C (ω i)) with hP
-  have d : P.natDegree = s.card := natDegree_finsetProd_X_sub_C_eq_card s ω
-  have c : P.coeff 0 ≠ 0 := by
-    rw [hP, coeff_zero_eq_eval_zero, eval_prod]
-    exact prod_ne_zero_iff.2 fun i hi => by simpa using hω i hi
-  have r : ∀ i ∈ s, P.eval (ω i) = 0 := fun i hi => by
-    rw [hP, eval_prod]; exact prod_eq_zero hi (by simp)
-  have l : P.coeff s.card = 1 := by
-    rw [← d]; exact (monic_prod_of_monic _ _ fun i _ => monic_X_sub_C _).coeff_natDegree
-  have e : ∀ z : ℤ, ∑ t ∈ range (s.card + 1),
-      P.coeff t * ∑ i ∈ s, b i * ω i ^ (z + (t : ℤ)) = 0 := by
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert j s hj ih =>
+    intro b h
+    simp only [card_insert_of_notMem hj] at h
+    have e (z : ℤ) : ∑ i ∈ insert j s, b i * ω i ^ (z + 1) = ω j * (∑ i ∈ insert j s, b i * ω i ^ z) +
+        ∑ i ∈ s, b i * (ω i - ω j) * ω i ^ z := by
+      simp only [sum_insert hj, zpow_add_one₀ (hω _), mul_add, mul_sum, add_assoc, ← sum_add_distrib]
+      congr 1
+      · ring
+      · exact sum_congr rfl fun i _ => by ring
+    have k := ih _ fun z h1 h2 => by
+      have := e z
+      rw [h _ (by omega) (by push_cast; omega), h _ h1 (by push_cast; omega)] at this
+      simpa using this.symm
+    simp only [k, add_zero] at e
     intro z
-    simp only [mul_sum]
-    rw [sum_comm]
-    refine sum_eq_zero fun i hi => ?_
-    have := r i hi
-    rw [eval_eq_sum_range, d] at this
-    calc _ = b i * ω i ^ z * ∑ t ∈ range (s.card + 1), P.coeff t * ω i ^ t := by
-          rw [mul_sum]
-          exact sum_congr rfl fun t _ => by rw [zpow_add₀ (hω i hi), zpow_natCast]; ring
-      _ = 0 := by rw [this, mul_zero]
-  have f : ∀ j : ℕ, ∑ i ∈ s, b i * ω i ^ (x + (j : ℤ)) = 0 := by
-    intro j
-    induction j using Nat.strong_induction_on with
-    | _ j ih =>
-      by_cases hj : j < s.card
-      · exact h _ (by omega) (by omega)
-      · rw [not_lt] at hj
-        have hr := e (x + ((j - s.card : ℕ) : ℤ))
-        rw [sum_range_succ, sum_eq_zero, zero_add, l, one_mul] at hr
-        · rwa [show x + ((j - s.card : ℕ) : ℤ) + (s.card : ℤ) = x + (j : ℤ) by
-            rw [Nat.cast_sub hj]; ring] at hr
-        · intro t ht
-          rw [mem_range] at ht
-          rw [show x + ((j - s.card : ℕ) : ℤ) + (t : ℤ) = x + ((j - s.card + t : ℕ) : ℤ) by
-            push_cast; ring, ih _ (by omega), mul_zero]
-  have g : ∀ j : ℕ, ∀ z : ℤ, x - j ≤ z → ∑ i ∈ s, b i * ω i ^ z = 0 := by
-    intro j
-    induction j with
-    | zero =>
-      intro z hz
-      rw [show z = x + ((z - x).toNat : ℤ) by rw [Int.toNat_of_nonneg (by simpa using hz)]; ring]
-      exact f _
-    | succ j ih =>
-      intro z hz
-      by_cases hz' : x - j ≤ z
-      · exact ih z hz'
-      · have hr := e z
-        rw [sum_range_succ', sum_eq_zero, zero_add] at hr
-        · simpa [c] using hr
-        · intro t _
-          rw [ih _ (by push_cast at hz ⊢; omega), mul_zero]
-  intro z
-  refine g (x - z).toNat z ?_
-  have := Int.self_le_toNat (x - z)
-  omega
+    induction z using Int.inductionOn' (b := x) with
+    | zero => exact h _ le_rfl (by push_cast; omega)
+    | succ z _ ih => rw [e, ih, mul_zero]
+    | pred z _ ih =>
+      have := e (z - 1)
+      rw [sub_add_cancel, ih] at this
+      simpa [hω] using this.symm
 
 /-- Crittenden--Vanden Eynden: residue classes with moduli in `N` that cover `2 ^ N.card`
 consecutive integers cover all the integers. -/
@@ -86,15 +54,8 @@ theorem cw (N : Finset ℕ) (p : ∀ m ∈ N, 0 < m) (a : ℕ → ℤ) (x : ℤ)
       rw [sub_eq_add_neg z, zpow_add₀ (q m)]; ring, prod_add]
     refine sum_congr rfl fun t _ => ?_
     rw [prod_const_one, mul_one, prod_mul_distrib, prod_zpow]
-  have k := ev N.powerset (fun t => ∏ m ∈ t, (-(ζ m ^ (-a m)))) (fun t => ∏ m ∈ t, ζ m)
-    (fun t _ => prod_ne_zero_iff.2 fun m _ => q m) x (by
-      intro z hz1 hz2
-      rw [← v, ← u]
-      apply w z hz1
-      simpa [card_powerset] using hz2)
-  intro z
-  rw [u, v]
-  exact k z
+  simp only [u, v] at w ⊢
+  exact ev _ _ (fun t => prod_ne_zero_iff.2 fun m _ => q m) x _ (by simpa using w)
 
 theorem OMA.solution : type_of% @Erdos1189.erdos_1189.variants.simpson := by
   intro M hM n hn

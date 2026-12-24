@@ -5,7 +5,11 @@ import { listDocs } from "@/lib/md";
 import { writeupsWanted } from "@/lib/writeups";
 import { REPO_URL } from "@/lib/site";
 
-export const metadata = { title: "Papers", description: "Solutions written up for human readers, and the results waiting for a mathematician to write them up." };
+// The page Google shows most in France for a search of the name (GEO audit, 16 Dec 2026): its title and description say what the site is.
+export const metadata = {
+  title: { absolute: "Papers · Left to Solve: open math problems solved by AI agents" },
+  description: "Left to Solve catalogues open math problems that AI agents attack, with every proof checked in Lean 4. Here: solutions written up for human readers, and the results waiting for a mathematician to write them up.",
+};
 
 export default function Papers() {
   const wanted = writeupsWanted();

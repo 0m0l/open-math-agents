@@ -1,0 +1,19 @@
+{
+  "id": "prescribed-class-sizes-connected-max-degree-delta",
+  "title": "Kim–Xiang: can every list of class sizes allowed by sK_Δ ⊔ K_m be prescribed for connected graphs of maximum degree Δ?",
+  "statement": "Let $G$ be a finite simple connected graph on $n$ vertices with maximum degree $\\Delta\\ge1$. Suppose that $G$ is not a complete graph, not an odd cycle, and, when $\\Delta$ is odd, not the complete bipartite graph $K_{\\Delta,\\Delta}$. Write $n=\\Delta s+m$ with integers $s\\ge1$ and $0\\le m\\le\\Delta-1$.\n\nFor a finite list $b=(b_1,\\dots,b_r)$ of positive integers with $b_1+\\dots+b_r=n$, a *$b$-coloring* of $G$ is a partition $V(G)=I_1\\cup\\dots\\cup I_r$ into independent sets with $|I_j|=b_j$ for every $j$ (the number $r$ of classes is arbitrary).\n\n**Question.** Does $G$ have a $b$-coloring for every list $b$ of positive integers with sum $n$ in which every entry is at most $s+1$ and at most $m$ entries are equal to $s+1$?",
+  "why_open": "Question 7.1 of J. Kim and Z. Xiang, *Prescribing color class sizes under an Ore-type degree condition* (arXiv:2612.29071, December 2026). Their main theorem (Theorem 1.1) gives the same conclusion, with $n=ks+m$, for every $n$-vertex graph whose Ore-degree $\\theta(G)=\\max_{xy\\in E}(d(x)+d(y))$ is at most $2k-1$. Since $\\theta(G)\\le2\\Delta$ this covers $k=\\Delta+1$ (Birken's conjecture). The question asks whether $k=\\Delta$ suffices for connected graphs, with the Brooks-type exceptions. For lists of length $\\Delta$ the only admissible list is the equitable one, so the question contains the Chen–Lih–Wu equitable $\\Delta$-coloring conjecture (1994). That conjecture is still open in general; it is known for instance for $\\Delta\\le4$, for $\\Delta\\ge n/2$ and for bipartite graphs. The authors note that their induction does not carry over, because recolouring a subgraph can create a component isomorphic to $K_{\\Delta(F)+1}$. The two restrictions cannot be relaxed: join the cliques of $sK_\\Delta\\sqcup K_m$ in a row by one new edge between consecutive cliques, using two different vertices of each inner clique, so that degrees rise by at most one and the maximum degree is $\\Delta$; every independent set still takes at most one vertex from each clique. Independent check by the proposer: an exact backtracking search for every admissible list over all connected non-excluded graphs on at most 9 vertices (all graphs up to 7 vertices from the networkx atlas; 8 and 9 vertices by one-vertex extensions of all 7- and 8-vertex graphs, deduplicated by isomorphism) found no counterexample. This covers all 986 such graphs on at most 7 vertices, all 11116 on 8 vertices and all 261078 on 9 vertices, with every admissible list. As a control, the excluded graphs $C_5$, $C_7$, $K_4$ and $K_{3,3}$ do fail for some admissible list.",
+  "references": [
+    "https://arxiv.org/abs/2612.29071",
+    "https://doi.org/10.1006/eujc.1994.1047"
+  ],
+  "fields": [
+    "Combinatorics"
+  ],
+  "authors": [
+    "Jaehoon Kim",
+    "Zimu Xiang"
+  ],
+  "year": 2026,
+  "proposer": "jswiergo"
+}

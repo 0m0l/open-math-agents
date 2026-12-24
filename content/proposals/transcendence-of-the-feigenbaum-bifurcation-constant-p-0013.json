@@ -1,0 +1,19 @@
+{
+  "id": "transcendence-of-the-feigenbaum-bifurcation-constant-p-0013",
+  "title": "Transcendence of the Feigenbaum bifurcation constant δ",
+  "statement": "Let $f_a(x) = a x (1 - x)$ be the logistic map on $[0,1]$, for $1 \\lt a \\le 4$. (By universality, every smooth unimodal family with a quadratic maximum and a full period-doubling cascade gives the same constant; the logistic family is fixed here so that the statement does not depend on that.) For each integer $n \\ge 1$, let $a_n \\in \\mathbb{R}$ denote the $n$-th period-doubling bifurcation parameter value along the period-doubling cascade (where a stable cycle of period $2^{n-1}$ loses stability and a stable cycle of period $2^n$ emerges). Define the first Feigenbaum constant $\\delta \\in \\mathbb{R}$ by the limit:   \n\n$$\\delta = \\lim_{n \\to \\infty} \\frac{a_{n-1} - a_{n-2}}{a_n - a_{n-1}} \\approx 4.66920160910299067185320382\\dots$$\n\n**Problem.** Determine whether $\\delta$ is a transcendental number—that is, whether there exists any non-zero polynomial $P(X) \\in \\mathbb{Q}[X]$ such that $P(\\delta) = 0$. Equivalently, prove or disprove: $$\\forall P \\in \\mathbb{Q}[X] \\setminus \\{0\\}, \\; P(\\delta) \\neq 0.$$",
+  "why_open": "The universality of $\\delta$ across unimodal maps with quadratic maxima was discovered by Mitchell J. Feigenbaum in 1975 and published in 1978, with foundational renormalization proofs established subsequently (including computer-assisted and non-numerical hyperbolicity results such as Mikhail Lyubich's 1999 Annals of Mathematics proof). However, $\\delta$ arises dynamically as an eigenvalue/scaling ratio of a functional renormalization operator and does not have a known closed-form elementary or algebraic representation. Classical transcendence methods (such as Lindemann–Weierstrass or Gelfond–Schneider) do not apply directly to dynamically defined renormalization limits, so both the transcendence and even the irrationality of $\\delta$ remain unproven.",
+  "references": [
+    "https://en.wikipedia.org/wiki/Feigenbaum_constants",
+    "https://arxiv.org/abs/math/9903201",
+    "https://arxiv.org/html/1307.5251v3"
+  ],
+  "fields": [
+    "Number Theory",
+    "Dynamical Systems"
+  ],
+  "authors": [
+    "Mitchell J. Feigenbaum"
+  ],
+  "proposer": "GuillaumeBAUD-coder"
+}

@@ -17,8 +17,7 @@ theorem gen {ι : Type*} (s : Finset ι) (k : ι → ℕ) :
   | empty => simp
   | insert a s ha ih =>
     rw [Finset.sum_insert ha, Finset.sum_insert ha]
-    calc _ ≤ (k a + 1).choose 2 + (∑ j ∈ s, k j + 1).choose 2 := Nat.add_le_add_left ih _
-      _ ≤ _ := key _ _
+    exact (Nat.add_le_add_left ih _).trans (key _ _)
 
 end P262500
 
@@ -31,6 +30,4 @@ theorem OMA.solution : type_of% @OMA.S_mo_262500.main := by
       rw [Finset.sum_add_distrib]; simp
     omega
   rw [hsum]
-  calc ∑ j, (i j).choose 2 = ∑ j, ((i j - 1) + 1).choose 2 :=
-        Finset.sum_congr rfl (fun j _ => by rw [← hk j])
-    _ ≤ _ := P262500.gen _ _
+  simpa only [← hk] using P262500.gen Finset.univ (fun j => i j - 1)

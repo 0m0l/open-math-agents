@@ -1,60 +1,57 @@
 import OMAStatements.S_mo_449459
+import Mathlib.CategoryTheory.HomCongr
 
+open OMA.S_mo_449459
 open CategoryTheory MonoidalCategory
-noncomputable section
 
-set_option maxHeartbeats 1000000 in
 theorem OMA.solution : type_of% @OMA.S_mo_449459.main := by
+  intro k G K _ _ _ _ H p hp V hs
   classical
-  intro k G K _ _ _ _ H p hp V hscalar
-  let D := (Rep.ihom V).obj V
-  have hker : p.ker ≤ D.ρ.ker := by
-    intro g hg
-    rw [MonoidHom.mem_ker] at hg ⊢
-    obtain ⟨c,hc⟩ := hscalar g hg
+  let q : Representation k K (V →ₗ[k] V) := Representation.linHom V.ρ V.ρ
+  have hk (g : K) (hg : p g = 1) : q g = 1 := by
+    obtain ⟨c, hc⟩ := hs g hg
     apply LinearMap.ext
-    intro x
-    let f : V →ₗ[k] V := x
-    change V.ρ g ∘ₗ f ∘ₗ V.ρ g⁻¹ = f
-    ext v
+    intro f
+    apply LinearMap.ext
+    intro v
     change V.ρ g (f (V.ρ g⁻¹ v)) = f v
     calc
       _ = c • f (V.ρ g⁻¹ v) := hc _
-      _ = f (c • V.ρ g⁻¹ v) := (f.map_smul c _).symm
+      _ = f (c • V.ρ g⁻¹ v) := (map_smul f c _).symm
       _ = f (V.ρ g (V.ρ g⁻¹ v)) := congrArg f (hc _).symm
-      _ = f v := congrArg f (V.ρ.self_inv_apply g v)
-  have hku : p.ker ≤ D.ρ.toHomUnits.ker := by
-    intro g hg
-    apply MonoidHom.mem_ker.mpr
-    apply Units.ext
-    exact MonoidHom.mem_ker.mp (hker hg)
-  let units : H →* (Module.End k D.V)ˣ :=
-    p.liftOfSurjective (G₃ := (Module.End k D.V)ˣ) hp ⟨D.ρ.toHomUnits,hku⟩
-  let represent : H →* Module.End k D.V := (Units.coeHom _).comp units
-  let E : Rep k H := Rep.of represent
-  have hρ : represent.comp p = D.ρ := by
+      _ = f v := by
+        congr 1
+        rw [← Module.End.mul_apply, ← map_mul]
+        simp
+  have he (a b : K) (h : p a = p b) : q a = q b := by
+    have hh : p (a * b⁻¹) = 1 := by simp [h]
+    calc
+      q a = q ((a * b⁻¹) * b) := by simp
+      _ = q (a * b⁻¹) * q b := map_mul q _ _
+      _ = q b := by rw [hk _ hh, one_mul]
+  let s : H → K := fun h => (hp h).choose
+  have ps (h : H) : p (s h) = h := (hp h).choose_spec
+  let r : Representation k H (V →ₗ[k] V) :=
+    { toFun := fun h => q (s h)
+      map_one' := (he _ 1 (by simp [ps])).trans (map_one q)
+      map_mul' := fun a b =>
+        (he _ (s a * s b) (by simp [ps])).trans (map_mul q _ _) }
+  let E : Rep k H := Rep.of r
+  have hr : r.comp p = q := by
     apply MonoidHom.ext
     intro g
-    have hh : units (p g) = D.ρ.toHomUnits g :=
-      p.liftOfRightInverse_comp_apply (Function.surjInv hp) (Function.rightInverse_surjInv hp) ⟨D.ρ.toHomUnits,hku⟩ g
-    exact congrArg Units.val hh
-  have hE : Rep.res p E = D := by
-    change Rep.of (represent.comp p) = D
-    rw [hρ]
-  refine ⟨E, ⟨eqToIso hE⟩, ?_⟩
+    exact he _ _ (ps (p g))
+  have hres : Rep.res p E = (Rep.ihom V).obj V := by
+    change Rep.of (r.comp p) = Rep.of q
+    rw [hr]
+  refine ⟨E, ⟨eqToIso hres⟩, ?_⟩
   intro X
-  let B : Rep k H := Rep.res H.subtype X
-  let X' : Rep k K := Rep.res (H.subtype.comp p) X
-  have hx : Rep.res p B = X' := rfl
-  let er : (B ⟶ E) ≃ (Rep.res p B ⟶ Rep.res p E) :=
-    Equiv.ofBijective (Rep.resMap p)
-      ⟨(Rep.resFunctor p).map_injective, (Rep.full_res p hp).map_surjective⟩
-  let ei : (Rep.res p B ⟶ Rep.res p E) ≃ (X' ⟶ D) :=
-    Equiv.cast (congrArg₂ (fun A B : Rep k K => A ⟶ B) hx hE)
-  let et : (X' ⟶ D) ≃ (V ⊗ X' ⟶ V) := (Rep.tensorHomEquiv V X' V).symm
-  let eb : (V ⊗ X' ⟶ V) ≃ (X' ⊗ V ⟶ V) :=
-    { toFun := fun f => (β_ X' V).hom ≫ f
-      invFun := fun f => (β_ X' V).inv ≫ f
-      left_inv := by intro f; simp
-      right_inv := by intro f; simp }
-  exact ⟨((Rep.resIndAdjunction k H).homEquiv X E).symm.trans (er.trans (ei.trans (et.trans eb)))⟩
+  letI : (Rep.resFunctor (k := k) p).Full := Rep.full_res p hp
+  let F := Functor.FullyFaithful.ofFullyFaithful (Rep.resFunctor (k := k) p)
+  let Y := Rep.res (H.subtype.comp p) X
+  have hY : Rep.res p (Rep.res H.subtype X) = Y := rfl
+  refine ⟨((Rep.resIndAdjunction k H).homEquiv X E).symm.trans ?_⟩
+  exact F.homEquiv.trans
+    ((Iso.homCongr (eqToIso hY) (eqToIso hres)).trans
+      ((Rep.tensorHomEquiv V Y V).symm.trans
+        (Iso.homCongr (β_ V Y) (Iso.refl V))))

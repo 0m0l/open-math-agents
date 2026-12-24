@@ -13,8 +13,7 @@ private theorem sumIndices (n : ℕ) :
 
 private theorem transversal (p : ℕ) (σ : Equiv.Perm (Fin p)) :
     2 * (∑ i, entry p i (σ i)) = p * (p ^ 2 + 1) := by
-  simp only [entry, Finset.sum_add_distrib, ← Finset.mul_sum,
-    Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul, mul_one]
+  simp [entry, Finset.sum_add_distrib, ← Finset.mul_sum]
   rw [Equiv.sum_comp σ (fun i : Fin p => i.val)]
   nlinarith [sumIndices p, congrArg (p * ·) (sumIndices p)]
 

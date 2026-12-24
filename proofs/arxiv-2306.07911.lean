@@ -1,98 +1,66 @@
 import OMAStatements.S_arxiv_2306_07911
-import Mathlib
 
-open Nat
-
-private lemma factorial_mul_centralBinom (n : ℕ) :
-    n ! * centralBinom n = (2 * n - 1)‼ * 2 ^ n := by
+open Nat in
+theorem OMA.key1 (n : ℕ) : n ! * Nat.centralBinom n = (2 * n - 1)‼ * 2 ^ n := by
   induction n with
   | zero => simp
   | succ n ih =>
-    have hcb := succ_mul_centralBinom_succ n
-    have hdf : (2 * (n + 1) - 1)‼ = (2 * n + 1) * (2 * n - 1)‼ := by
-      cases n with
-      | zero => simp
-      | succ m =>
-        have h1 : 2 * (m + 1 + 1) - 1 = (2 * (m + 1) - 1) + 2 := by omega
-        have h2 : 2 * (m + 1) - 1 + 2 = 2 * (m + 1) + 1 := by omega
-        rw [h1, doubleFactorial_add_two, h2]
-    calc
-      (n + 1)! * centralBinom (n + 1)
-        = n ! * ((n + 1) * centralBinom (n + 1)) := by
-          rw [factorial_succ]; ring
-      _ = n ! * (2 * (2 * n + 1) * centralBinom n) := by
-          rw [hcb]
-      _ = 2 * (2 * n + 1) * (n ! * centralBinom n) := by ring
-      _ = 2 * (2 * n + 1) * ((2 * n - 1)‼ * 2 ^ n) := by rw [ih]
-      _ = (2 * (n + 1) - 1)‼ * 2 ^ (n + 1) := by
-          rw [hdf, pow_succ]; ring
+    have h1 := Nat.succ_mul_centralBinom_succ n
+    have h2 : (2 * (n + 1) - 1)‼ = (2 * n + 1) * (2 * n - 1)‼ := by
+      have := Nat.doubleFactorial_add_one (2 * n)
+      rw [show 2 * (n + 1) - 1 = 2 * n + 1 by omega]
+      exact this
+    rw [h2, Nat.factorial_succ, pow_succ]
+    calc (n + 1) * n ! * (n + 1).centralBinom
+        = n ! * ((n + 1) * (n + 1).centralBinom) := by ring
+      _ = n ! * (2 * (2 * n + 1) * n.centralBinom) := by rw [h1]
+      _ = 2 * (2 * n + 1) * (n ! * n.centralBinom) := by ring
+      _ = _ := by rw [ih]; ring
 
-private lemma factorial_mul_catalan (n : ℕ) (hn : 1 ≤ n) :
-    n ! * catalan (n - 1) = (2 * n - 3)‼ * 2 ^ (n - 1) := by
-  cases n with
-  | zero => omega
-  | succ m =>
-    simp only [add_tsub_cancel_right]
-    have hc : (m + 1) * catalan m = centralBinom m := by
-      rw [catalan_eq_centralBinom_div]
-      exact Nat.mul_div_cancel' (succ_dvd_centralBinom m)
-    have h2 : 2 * (m + 1) - 3 = 2 * m - 1 := by omega
-    calc
-      (m + 1)! * catalan m = m ! * ((m + 1) * catalan m) := by rw [factorial_succ]; ring
-      _ = m ! * centralBinom m := by rw [hc]
-      _ = (2 * m - 1)‼ * 2 ^ m := factorial_mul_centralBinom m
-      _ = (2 * (m + 1) - 3)‼ * 2 ^ m := by rw [h2]
+open Nat in
+theorem OMA.key2 (n : ℕ) : (n + 1) ! * catalan n = (2 * n - 1)‼ * 2 ^ n := by
+  rw [← OMA.key1, Nat.factorial_succ]
+  have := succ_mul_catalan_eq_centralBinom n
+  calc (n + 1) * n ! * catalan n = n ! * ((n + 1) * catalan n) := by ring
+    _ = _ := by rw [this]
 
-private lemma doubleFactorial_pos_local (n : ℕ) : 0 < n‼ := by
-  induction n using Nat.strong_induction_on with
-  | h n ih =>
-    match n with
-    | 0 => simp
-    | 1 => simp
-    | k + 2 =>
-      rw [doubleFactorial_add_two]
-      exact Nat.mul_pos (by omega) (ih k (by omega))
-
-private lemma num_eq_prod_mul_denom (k m : ℕ) (hk : 1 ≤ k) :
-    (4 * k + 2 * m - 3)‼ * 2 ^ (2 * k + m - 1) =
-      (∏ i ∈ Finset.range m, 2 * (4 * k - 1 + 2 * i)) *
-        ((2 * k)! * catalan (2 * k - 1)) := by
+open Nat in
+theorem OMA.key3 (j m : ℕ) :
+    (4 * j + 1)‼ * ∏ i ∈ Finset.range m, (4 * j + 3 + 2 * i) = (4 * j + 1 + 2 * m)‼ := by
   induction m with
-  | zero =>
-    simp only [mul_zero, add_zero, Finset.range_zero, Finset.prod_empty, one_mul]
-    have hk2 : 1 ≤ 2 * k := by omega
-    have hcat := factorial_mul_catalan (2 * k) hk2
-    have h1 : 2 * (2 * k) - 3 = 4 * k - 3 := by omega
-    rw [h1] at hcat
-    exact hcat.symm
+  | zero => simp
   | succ m ih =>
-    have h1 : 4 * k + 2 * (m + 1) - 3 = (4 * k + 2 * m - 3) + 2 := by omega
-    have h2 : 2 * k + (m + 1) - 1 = (2 * k + m - 1) + 1 := by omega
-    have h3 : 4 * k + 2 * m - 3 + 2 = 4 * k - 1 + 2 * m := by omega
-    rw [h1, doubleFactorial_add_two, h2, pow_succ, h3]
-    calc
-      (4 * k - 1 + 2 * m) * (4 * k + 2 * m - 3)‼ * (2 ^ (2 * k + m - 1) * 2)
-        = (2 * (4 * k - 1 + 2 * m)) * ((4 * k + 2 * m - 3)‼ * 2 ^ (2 * k + m - 1)) := by
-          ring
-      _ = (2 * (4 * k - 1 + 2 * m)) *
-            ((∏ i ∈ Finset.range m, 2 * (4 * k - 1 + 2 * i)) *
-              ((2 * k)! * catalan (2 * k - 1))) := by rw [ih]
-      _ = (∏ i ∈ Finset.range (m + 1), 2 * (4 * k - 1 + 2 * i)) *
-            ((2 * k)! * catalan (2 * k - 1)) := by
-          rw [Finset.prod_range_succ]; ring
+    rw [Finset.prod_range_succ, ← mul_assoc, ih,
+      show 4 * j + 1 + 2 * (m + 1) = (4 * j + 1 + 2 * m) + 2 by ring, Nat.doubleFactorial_add_two]
+    ring
 
+open Nat OMA.S_arxiv_2306_07911 in
 theorem OMA.solution : type_of% @OMA.S_arxiv_2306_07911.main := by
   intro k m hkm
-  by_cases hk : k = 0
-  · subst hk
-    have hm : 1 ≤ m := by omega
-    simp only [OMA.S_arxiv_2306_07911.attachmentCount, if_pos rfl, mul_zero, zero_add,
-      factorial_zero, zero_tsub, catalan_zero, mul_one, Nat.div_one]
-    exact factorial_mul_catalan m hm
-  · have hk1 : 1 ≤ k := Nat.pos_of_ne_zero hk
-    simp only [OMA.S_arxiv_2306_07911.attachmentCount, if_neg hk]
-    rw [num_eq_prod_mul_denom k m hk1]
-    have hden : 0 < (2 * k)! * catalan (2 * k - 1) := by
-      rw [factorial_mul_catalan (2 * k) (by omega)]
-      exact Nat.mul_pos (doubleFactorial_pos_local _) (by positivity)
-    exact (Nat.mul_div_cancel _ hden).symm
+  unfold attachmentCount
+  rcases Nat.eq_zero_or_pos k with rfl | hk
+  · obtain ⟨n, rfl⟩ : ∃ n, m = n + 1 := ⟨m - 1, by omega⟩
+    simp only [if_true]
+    have := OMA.key2 n
+    simp only [Nat.add_sub_cancel, mul_zero, zero_add, Nat.sub_zero, Nat.factorial_zero, catalan_zero, mul_one, Nat.zero_sub]
+    rw [this, show 2 * (n + 1) - 3 = 2 * n - 1 by omega]
+    simp
+  · obtain ⟨j, rfl⟩ : ∃ j, k = j + 1 := ⟨k - 1, by omega⟩
+    rw [if_neg (by omega)]
+    have hP := OMA.key2 (2 * j + 1)
+    rw [show 2 * (2 * j + 1) - 1 = 4 * j + 1 by omega] at hP
+    have e1 : 2 * (j + 1) = 2 * j + 1 + 1 := by ring
+    have e2 : 2 * (j + 1) - 1 = 2 * j + 1 := by omega
+    have e3 : 4 * (j + 1) + 2 * m - 3 = 4 * j + 1 + 2 * m := by omega
+    have e4 : 2 * (j + 1) + m - 1 = (2 * j + 1) + m := by omega
+    have e5 : ∀ i, 4 * (j + 1) - 1 + 2 * i = 4 * j + 3 + 2 * i := fun i => by omega
+    rw [e2, e3, e4, e1, hP]
+    simp only [e5]
+    have h3 := OMA.key3 j m
+    rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_range]
+    symm
+    apply Nat.div_eq_of_eq_mul_left
+    · have : 0 < (4 * j + 1)‼ := Nat.doubleFactorial_pos _
+      positivity
+    · rw [← h3, pow_add]
+      ring

@@ -1,0 +1,21 @@
+{
+  "id": "finance-max-min-greedy-matching",
+  "title": "Max-min greedy matching: is the best price-order guarantee two thirds?",
+  "statement": "Let $G=(U,V;E)$ be a finite bipartite graph with $|U|=|V|=n$ and a perfect matching. For a total order $\\pi$ on $V$ and a total order $\\sigma$ on $U$, let $M_G[\\sigma,\\pi]$ be the matching obtained when the vertices of $U$ arrive in order $\\sigma$ and each takes its $\\pi$-first unmatched neighbour, if any. Let $\\rho(G)=\\frac1n\\max_\\pi\\min_\\sigma |M_G[\\sigma,\\pi]|$ and $\\rho=\\inf_G\\rho(G)$.\n\nProve or disprove: $\\rho=2/3$, that is, every such graph has an order $\\pi$ with $|M_G[\\sigma,\\pi]|\\ge 2n/3$ for all $\\sigma$.\n\nIn market terms: $\\pi$ is a ranking of items by posted price and $\\sigma$ is the order in which unit-demand buyers arrive.",
+  "why_open": "Eden, Feige and Feldman state as the main open problem that finding a tight bound on rho remains open. The bounds known are 5/9 (Rakhmatullin and Pashkovich, Waterloo thesis 2024, which says the ratio can be improved further) and 2/3 (the 6-cycle). The sources ask for the tight value; the question of whether it equals 2/3 is this proposal's sharp form, not a conjecture made there. No resolution found in searches made in December 2026.",
+  "references": [
+    "https://arxiv.org/abs/1803.05501",
+    "https://uwspace.uwaterloo.ca/items/4345ee33-c013-4d94-9d79-11c40236af5e/full"
+  ],
+  "fields": [
+    "Game Theory & Economics",
+    "Graph Theory"
+  ],
+  "authors": [
+    "Alon Eden",
+    "Uriel Feige",
+    "Michal Feldman"
+  ],
+  "year": 2018,
+  "proposer": "drdedge"
+}

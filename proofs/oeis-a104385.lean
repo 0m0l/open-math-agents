@@ -10,23 +10,23 @@ private def triples (m : ℕ) : Finset (ℕ × ℕ × ℕ) :=
 
 private theorem mem_triples (m x y z : ℕ) :
     (x, y, z) ∈ triples m ↔ 0 < x ∧ x < y ∧ y < z ∧ x + y + z = m := by
-  simp only [triples, mem_filter, mem_product, mem_range]
+  simp [triples]
   omega
 
 private theorem high_card (m : ℕ) : ((triples (m + 6)).filter (fun t => 3 ≤ t.1)).card = p3 m := by
   change ((triples (m + 6)).filter (fun t => 3 ≤ t.1)).card = (triples m).card
   apply card_bij (fun t _ => (t.1 - 2, t.2.1 - 2, t.2.2 - 2))
   · rintro ⟨x, y, z⟩ ht
-    simp only [mem_filter, mem_triples] at ht ⊢
+    simp [mem_triples] at ht ⊢
     omega
   · rintro ⟨x, y, z⟩ ht ⟨x', y', z'⟩ ht' he
-    simp only [mem_filter, mem_triples] at ht ht'
-    simp only [Prod.mk.injEq] at he ⊢
+    simp [mem_triples] at ht ht'
+    simp at he ⊢
     omega
   · rintro ⟨x, y, z⟩ ht
     simp only [mem_triples] at ht
     refine ⟨(x + 2, y + 2, z + 2), ?_, ?_⟩
-    · simp only [mem_filter, mem_triples]
+    · simp [mem_triples]
       omega
     · simp
 
@@ -35,14 +35,14 @@ private theorem fixed_first (m a : ℕ) (ha : 0 < a) :
   rw [← Nat.card_Icc]
   apply card_bij (fun t _ => t.2.1)
   · rintro ⟨x, y, z⟩ ht
-    simp only [mem_filter, mem_triples, mem_Icc] at ht ⊢
+    simp [mem_triples] at ht ⊢
     omega
   · rintro ⟨x, y, z⟩ ht ⟨x', y', z'⟩ ht' he
-    simp only [mem_filter, mem_triples] at ht ht'
-    simp only [Prod.mk.injEq] at he ⊢
+    simp [mem_triples] at ht ht'
+    simp at he ⊢
     omega
   · intro y hy
-    simp only [mem_Icc] at hy
+    simp at hy
     refine ⟨(a, y, m - a - y), ?_, rfl⟩
     simp only [mem_filter, mem_triples]
     have hbalance : a + 2 * y + 1 ≤ m := by omega
@@ -54,7 +54,7 @@ private theorem step (m : ℕ) (hm : 1 ≤ m) : p3 (m + 6) = p3 m + m := by
       S.filter (fun t => t.1 = 1) ∪ S.filter (fun t => t.1 = 2) := by
     ext t
     rcases t with ⟨x, y, z⟩
-    simp only [S, mem_union, mem_filter, mem_triples]
+    simp [S, mem_triples]
     omega
   have hd : Disjoint (S.filter (fun t => t.1 = 1)) (S.filter (fun t => t.1 = 2)) := by
     rw [Finset.disjoint_left]

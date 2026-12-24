@@ -1,0 +1,22 @@
+{
+  "id": "theta-sum-odd-part-positive-for-every-modulus",
+  "title": "Positivity of the odd-parity part of the theta-function sum S(k) at every modulus",
+  "statement": "For integers $h\\ge 1$ and $k\\ge 2$ let $$S(h,k)=\\sum_{j=1}^{k-1}(-1)^{\\,j+1+\\lfloor hj/k\\rfloor}$$ (a Hardy sum; it occurs in the transformation formula of the classical theta function $\\theta_3$), and let $$A(k)=\\sum_{\\substack{1\\le h\\le k-1\\\\ h+k\\ \\mathrm{odd}}}S(h,k).$$\n\nIs $A(k)>0$ for every integer $k\\ge 2$?\n\nEquivalent form. Let $S(k)=\\sum_{h=1}^{k-1}S(h,k)$, let $P(k)=\\sum_{i=1}^{k}\\gcd(i,k)$ be Pillai's gcd-sum function, let $v_2(k)$ be the exponent of $2$ in $k$, and put $\\epsilon_k=1$ for odd $k$ and $\\epsilon_k=0$ for even $k$. For every $k\\ge 2$ one has $$S(k)=A(k)+k-1+\\frac{\\epsilon_k}{2}-\\frac{P(k)}{v_2(k)+2},$$ so the question asks whether $$S(k)>k-1+\\frac{\\epsilon_k}{2}-\\frac{P(k)}{v_2(k)+2}\\qquad\\text{for every }k\\ge 2.$$ For a prime $k$ the right-hand side is $0$ and $A(k)=S(k)$, so for odd primes this is Conjecture 1.1 of Berndt, Bhat, Meyer, Xie and Zaharescu: $S(p)>0$.",
+  "why_open": "The case of odd primes is Conjecture 1.1 of Berndt, Bhat, Meyer, Xie and Zaharescu (arXiv:2501.03234; Results in Mathematics 81 (2026)), listed on this site as Arxiv.2501.03234.conjecture_1_1 and still open. Fraser (Zenodo, November 2026, not refereed) proved $S(p)=\\frac{p}{2}\\log p+O(p(\\log p)^{19/20})$ for primes $p$, which gives $S(p)>0$ for all sufficiently large primes with a threshold that has not been computed, and reports exact computation for all primes up to $6\\cdot 10^6$.\n\nFor composite $k$ the sum $S(k)$ itself is not always positive: Berndt et al. found 151 negative values for $k\\le 10^4$ and remarked that $S(k)/k$ is perhaps unbounded below. The identity in the statement shows where the negative values come from, namely the divisor term $P(k)/(v_2(k)+2)$, and it leaves $A(k)$ as the part for which positivity can hold at every modulus. For odd $k$ the identity is contained in Lemma 1 of a preprint of Yu (Zenodo, 1 December 2026). For every $k\\ge 1$ it is proved, together with the bound $|A(k)|\\le\\frac{2}{\\pi^2}k(\\log k+2)^2$ and the fact that $S(k)/k$ is unbounded below, in the note linked last below, with a Lean 4 formalization of these three results. That note (December 2026, produced in sessions with Claude) states the present question as a conjecture.\n\nThe upper bound does not decide the sign, and no proof of $A(k)>0$ for composite $k$ is known to the proposer. Evidence: exact computation gives $A(k)>0$ for all $2\\le k\\le 100000$. For odd $k$ this range was in effect covered earlier: code attached to a GitHub issue of 24 October 2026 (linked below) reports that the half-sum $\\mathrm{rest}(k)=\\sum_{h=2}^{(k-1)/2}\\sum_{i=1}^{(k-1)/2}(-1)^{\\lfloor h(2i-1)/k\\rfloor}$ is nonnegative for all odd $k\\le 100000$, and for odd $k$ one has $A(k)=k-1+2\\,\\mathrm{rest}(k)+E(k)$, where $E(k)\\ge 0$ is the sum of $\\varphi(d)$ over the divisors $d\\ge 3$ of $k$ with $k/d\\equiv 3\\pmod 4$ (proved in the note). The issue states no conjecture for composite $k$ and does not treat even $k$. In that range $A(k)>k$ except for $k=2,3,4,5,8$, and $A(k)>3k$ for $k>5774$; for $501\\le k\\le 100000$ the quantity $A(k)/k-\\frac12\\log k$ has mean $0.2399$ and standard deviation $0.51$, and the constant term in Fraser's expansion $S(p)=\\frac{p}{2}\\log p+c_0p+\\cdots$ for primes is $c_0=0.2399\\ldots$. An asymptotic formula $A(k)\\sim\\frac{k}{2}\\log k$ for all $k$ would settle large $k$; none is known that covers every composite $k$. The fifth version of the note (13 December 2026, Theorem 36 and Corollary 37) proves that $\\sum_{k\\le x}\\bigl(A(k)-\\frac{k}{2}\\log k-c_0k\\bigr)^2=O(x^3)$. Hence the formula holds for almost all $k$, and $A(k)\\le 0$ for at most $O(x/(\\log x)^2)$ integers $k\\le x$. The steps of that proof were tested numerically; it is not formalized, and it decides no single $k$.",
+  "references": [
+    "https://arxiv.org/abs/2501.03234",
+    "https://doi.org/10.1007/s00025-025-02584-2",
+    "https://doi.org/10.5281/zenodo.23935368",
+    "https://doi.org/10.5281/zenodo.24712485",
+    "https://github.com/google-deepmind/formal-conjectures/issues/7589",
+    "https://github.com/surjray/theta-sum-composite"
+  ],
+  "fields": [
+    "Number Theory"
+  ],
+  "authors": [
+    "Surjyendu Ray"
+  ],
+  "year": 2026,
+  "proposer": "surjray"
+}

@@ -1,57 +1,58 @@
 import OMAStatements.S_mo_183107
 import Mathlib
+open Real
 
 open OMA.S_mo_183107
 
 namespace OMA.P183107
 
 theorem pw (m : ℕ) (w : ℝ) (hw : 0 < w) :
-    w ^ ((m : ℝ) + 1 / 2) * Real.sqrt (Real.pi / (2 * w)) = Real.sqrt (Real.pi / 2) * w ^ m := by
-  rw [Real.rpow_add hw, Real.rpow_natCast, ← Real.sqrt_eq_rpow]
-  have : Real.sqrt w * Real.sqrt (Real.pi / (2 * w)) = Real.sqrt (Real.pi / 2) := by
-    rw [← Real.sqrt_mul hw.le]
+    w ^ ((m : ℝ) + 1 / 2) * √ (π / (2 * w)) = √ (π / 2) * w ^ m := by
+  rw [rpow_add hw, rpow_natCast, ← sqrt_eq_rpow]
+  have : √ w * √ (π / (2 * w)) = √ (π / 2) := by
+    rw [← sqrt_mul hw.le]
     congr 1
     field_simp
-  calc w ^ m * Real.sqrt w * Real.sqrt (Real.pi / (2 * w))
-      = w ^ m * (Real.sqrt w * Real.sqrt (Real.pi / (2 * w))) := by ring
+  calc w ^ m * √ w * √ (π / (2 * w))
+      = w ^ m * (√ w * √ (π / (2 * w))) := by ring
     _ = _ := by rw [this]; ring
 
 theorem hs (a w : ℝ) (hw : 0 < w) :
-    HasDerivAt (fun w : ℝ => Real.sqrt (w ^ 2 + a ^ 2)) (w / Real.sqrt (w ^ 2 + a ^ 2)) w := by
+    HasDerivAt (fun w : ℝ => √ (w ^ 2 + a ^ 2)) (w / √ (w ^ 2 + a ^ 2)) w := by
   have hpos : 0 < w ^ 2 + a ^ 2 := by positivity
   have h1 : HasDerivAt (fun w : ℝ => w ^ 2 + a ^ 2) (2 * w) w := by
     simpa using (hasDerivAt_pow 2 w).add_const (a ^ 2)
   have := h1.sqrt hpos.ne'
   convert this using 1
-  have : Real.sqrt (w ^ 2 + a ^ 2) ≠ 0 := (Real.sqrt_pos.2 hpos).ne'
+  have : √ (w ^ 2 + a ^ 2) ≠ 0 := (sqrt_pos.2 hpos).ne'
   field_simp
 
 theorem step (a c : ℝ) (Q Q' f : ℝ → ℝ) (hQ : ∀ w, 0 < w → HasDerivAt Q (Q' w) w)
-    (hf : ∀ w, 0 < w → f w = c * Real.exp (-w) * Q w) (w : ℝ) (hw : 0 < w) :
-    T a f w = c * Real.exp (-w) *
-      (Q w + Real.sqrt (w ^ 2 + a ^ 2) / w * (Q w - Q' w)) := by
-  have hg : HasDerivAt (fun w => c * Real.exp (-w) * Q w)
-      (c * (Real.exp (-w) * -1) * Q w + c * Real.exp (-w) * Q' w) w := by
-    have h1 : HasDerivAt (fun w : ℝ => Real.exp (-w)) (Real.exp (-w) * -1) w :=
+    (hf : ∀ w, 0 < w → f w = c * exp (-w) * Q w) (w : ℝ) (hw : 0 < w) :
+    T a f w = c * exp (-w) *
+      (Q w + √ (w ^ 2 + a ^ 2) / w * (Q w - Q' w)) := by
+  have hg : HasDerivAt (fun w => c * exp (-w) * Q w)
+      (c * (exp (-w) * -1) * Q w + c * exp (-w) * Q' w) w := by
+    have h1 : HasDerivAt (fun w : ℝ => exp (-w)) (exp (-w) * -1) w :=
       (hasDerivAt_neg w).exp
     exact ((h1.const_mul c).mul (hQ w hw))
-  have hev : f =ᶠ[nhds w] fun w => c * Real.exp (-w) * Q w := by
+  have hev : f =ᶠ[nhds w] fun w => c * exp (-w) * Q w := by
     filter_upwards [Ioi_mem_nhds hw] with x hx using hf x hx
-  have hd : deriv f w = c * (Real.exp (-w) * -1) * Q w + c * Real.exp (-w) * Q' w := by
+  have hd : deriv f w = c * (exp (-w) * -1) * Q w + c * exp (-w) * Q' w := by
     rw [hev.deriv_eq]; exact hg.deriv
   unfold T
   rw [hd, hf w hw]
   ring
 
 theorem pw2 (z : ℝ) (hz : 0 < z) :
-    z ^ (-(1 / 2 : ℝ)) * Real.sqrt (Real.pi / (2 * z)) = Real.sqrt (Real.pi / 2) / z := by
+    z ^ (-(1 / 2 : ℝ)) * √ (π / (2 * z)) = √ (π / 2) / z := by
   have h := pw 0 z hz
   simp only [Nat.cast_zero, zero_add, pow_zero, mul_one] at h
-  have hp : 0 < z ^ (1 / 2 : ℝ) := Real.rpow_pos_of_pos hz _
+  have hp : 0 < z ^ (1 / 2 : ℝ) := rpow_pos_of_pos hz _
   have hsq : z ^ (1 / 2 : ℝ) * z ^ (1 / 2 : ℝ) = z := by
-    rw [← Real.rpow_add hz]; norm_num
-  rw [Real.rpow_neg hz.le]
-  have : Real.sqrt (Real.pi / (2 * z)) = Real.sqrt (Real.pi / 2) / z ^ (1 / 2 : ℝ) := by
+    rw [← rpow_add hz]; norm_num
+  rw [rpow_neg hz.le]
+  have : √ (π / (2 * z)) = √ (π / 2) / z ^ (1 / 2 : ℝ) := by
     field_simp; linarith
   rw [this]
   field_simp
@@ -59,7 +60,7 @@ theorem pw2 (z : ℝ) (hz : 0 < z) :
 
 theorem Fform (m : ℕ) (w : ℝ) (hw : 0 < w) :
     w ^ (((m + 1 : ℕ) : ℝ) - 1 / 2) * Kh m w =
-      Real.sqrt (Real.pi / 2) * Real.exp (-w) *
+      √ (π / 2) * exp (-w) *
         (w ^ m * ∑ k ∈ Finset.range (m + 1),
           ((m + k).factorial : ℝ) / ((k.factorial * (m - k).factorial : ℕ) : ℝ) / (2 * w) ^ k) := by
   have h := pw m w hw
@@ -70,21 +71,21 @@ theorem Fform (m : ℕ) (w : ℝ) (hw : 0 < w) :
   ring
 
 theorem rhs (z : ℝ) (hz : 0 < z) :
-    z ^ (-(1 / 2 : ℝ)) * Kh 0 z = Real.sqrt (Real.pi / 2) * Real.exp (-z) / z := by
-  have hK : Kh 0 z = Real.sqrt (Real.pi / (2 * z)) * Real.exp (-z) := by simp [Kh]
+    z ^ (-(1 / 2 : ℝ)) * Kh 0 z = √ (π / 2) * exp (-z) / z := by
+  have hK : Kh 0 z = √ (π / (2 * z)) * exp (-z) := by simp [Kh]
   have := pw2 z hz
   rw [hK, show ∀ A B C : ℝ, A * (B * C) = (A * B) * C from fun _ _ _ => by ring, this]
   ring
 
 theorem main3 (a z : ℝ) (hz : 0 < z) :
     ((T a)^[3] (fun w => w ^ (((3 : ℕ) : ℝ) - 1 / 2) * Kh (3 - 1) w)) z =
-      (z + Real.sqrt (z ^ 2 + a ^ 2)) ^ 3 * z ^ (-(1 / 2 : ℝ)) * Kh 0 z := by
-  set c := Real.sqrt (Real.pi / 2) with hc
-  set s : ℝ → ℝ := fun w => Real.sqrt (w ^ 2 + a ^ 2) with hsdef
-  have hspos : ∀ w, 0 < w → 0 < s w := fun w hw => Real.sqrt_pos.2 (by positivity)
+      (z + √ (z ^ 2 + a ^ 2)) ^ 3 * z ^ (-(1 / 2 : ℝ)) * Kh 0 z := by
+  set c := √ (π / 2) with hc
+  set s : ℝ → ℝ := fun w => √ (w ^ 2 + a ^ 2) with hsdef
+  have hspos : ∀ w, 0 < w → 0 < s w := fun w hw => sqrt_pos.2 (by positivity)
   have hsd : ∀ w, 0 < w → HasDerivAt s (w / s w) w := fun w hw => hs a w hw
   set F : ℝ → ℝ := fun w => w ^ (((3 : ℕ) : ℝ) - 1 / 2) * Kh (3 - 1) w with hF
-  have hF' : ∀ w, 0 < w → F w = c * Real.exp (-w) * (w ^ 2 + 3 * w + 3) := by
+  have hF' : ∀ w, 0 < w → F w = c * exp (-w) * (w ^ 2 + 3 * w + 3) := by
     intro w hw
     have h0 := Fform 2 w hw
     have h0' : F w = _ := h0
@@ -101,7 +102,7 @@ theorem main3 (a z : ℝ) (hz : 0 < z) :
     first | (norm_num; done) | (simp [id]; done) | (simp [id]; ring) | (norm_num; ring)
   have h1 := step a c _ _ F hQ0 hF'
   set Q1 : ℝ → ℝ := fun w => w ^ 2 + 3 * w + s w * (w + 1) + 3 with hQ1
-  have hF1 : ∀ w, 0 < w → T a F w = c * Real.exp (-w) * Q1 w := by
+  have hF1 : ∀ w, 0 < w → T a F w = c * exp (-w) * Q1 w := by
     intro w hw
     rw [h1 w hw]
     have : s w ≠ 0 := (hspos w hw).ne'
@@ -117,7 +118,7 @@ theorem main3 (a z : ℝ) (hz : 0 < z) :
     first | (norm_num; done) | (simp [id]; done) | (simp [id]; ring) | (norm_num; ring)
   have h2 := step a c _ _ _ hdQ1 hF1
   set Q2 : ℝ → ℝ := fun w => (w + s w) ^ 2 + 2 * (w + s w) + 2 with hQ2
-  have hF2 : ∀ w, 0 < w → T a (T a F) w = c * Real.exp (-w) * Q2 w := by
+  have hF2 : ∀ w, 0 < w → T a (T a F) w = c * exp (-w) * Q2 w := by
     intro w hw
     rw [h2 w hw]
     have : s w ≠ 0 := (hspos w hw).ne'
@@ -133,7 +134,7 @@ theorem main3 (a z : ℝ) (hz : 0 < z) :
     refine this.congr_deriv ?_
     first | (norm_num; done) | (simp [id]; done) | (simp [id]; ring) | (norm_num; ring)
   have h3 := step a c _ _ _ hdQ2 hF2
-  have hfin : T a (T a (T a F)) z = c * Real.exp (-z) * ((z + s z) ^ 3 / z) := by
+  have hfin : T a (T a (T a F)) z = c * exp (-z) * ((z + s z) ^ 3 / z) := by
     rw [h3 z hz]
     have : s z ≠ 0 := (hspos z hz).ne'
     simp only [hQ2, hsdef] at *
@@ -143,19 +144,19 @@ theorem main3 (a z : ℝ) (hz : 0 < z) :
   have e3 : (T a)^[3] F = T a (T a (T a F)) := by
     simp [Function.iterate_succ_apply']
   rw [e3, hfin]
-  rw [show (z + Real.sqrt (z ^ 2 + a ^ 2)) ^ 3 * z ^ (-(1 / 2 : ℝ)) * Kh 0 z =
-    (z + Real.sqrt (z ^ 2 + a ^ 2)) ^ 3 * (z ^ (-(1 / 2 : ℝ)) * Kh 0 z) by ring, rhs z hz]
+  rw [show (z + √ (z ^ 2 + a ^ 2)) ^ 3 * z ^ (-(1 / 2 : ℝ)) * Kh 0 z =
+    (z + √ (z ^ 2 + a ^ 2)) ^ 3 * (z ^ (-(1 / 2 : ℝ)) * Kh 0 z) by ring, rhs z hz]
   simp only [hsdef]
   ring
 
 theorem main1 (a z : ℝ) (hz : 0 < z) :
     ((T a)^[1] (fun w => w ^ (((1 : ℕ) : ℝ) - 1 / 2) * Kh (1 - 1) w)) z =
-      (z + Real.sqrt (z ^ 2 + a ^ 2)) ^ 1 * z ^ (-(1 / 2 : ℝ)) * Kh 0 z := by
-  set c := Real.sqrt (Real.pi / 2) with hc
-  set s : ℝ → ℝ := fun w => Real.sqrt (w ^ 2 + a ^ 2) with hsdef
-  have hspos : ∀ w, 0 < w → 0 < s w := fun w hw => Real.sqrt_pos.2 (by positivity)
+      (z + √ (z ^ 2 + a ^ 2)) ^ 1 * z ^ (-(1 / 2 : ℝ)) * Kh 0 z := by
+  set c := √ (π / 2) with hc
+  set s : ℝ → ℝ := fun w => √ (w ^ 2 + a ^ 2) with hsdef
+  have hspos : ∀ w, 0 < w → 0 < s w := fun w hw => sqrt_pos.2 (by positivity)
   set F : ℝ → ℝ := fun w => w ^ (((1 : ℕ) : ℝ) - 1 / 2) * Kh (1 - 1) w with hF
-  have hF' : ∀ w, 0 < w → F w = c * Real.exp (-w) * 1 := by
+  have hF' : ∀ w, 0 < w → F w = c * exp (-w) * 1 := by
     intro w hw
     have h0 := Fform 0 w hw
     have h0' : F w = _ := h0
@@ -163,7 +164,7 @@ theorem main1 (a z : ℝ) (hz : 0 < z) :
     simp [Finset.sum_range_succ, Nat.factorial]
   have hQ0 : ∀ w, 0 < w → HasDerivAt (fun _ : ℝ => (1 : ℝ)) 0 w := fun w _ => hasDerivAt_const w 1
   have h1 := step a c _ _ F hQ0 hF'
-  have hfin : T a F z = c * Real.exp (-z) * ((z + s z) / z) := by
+  have hfin : T a F z = c * exp (-z) * ((z + s z) / z) := by
     rw [h1 z hz]
     have : s z ≠ 0 := (hspos z hz).ne'
     simp only [hsdef]
@@ -172,20 +173,20 @@ theorem main1 (a z : ℝ) (hz : 0 < z) :
     ring
   have e3 : (T a)^[1] F = T a F := by simp
   rw [e3, hfin]
-  rw [show (z + Real.sqrt (z ^ 2 + a ^ 2)) ^ 1 * z ^ (-(1 / 2 : ℝ)) * Kh 0 z =
-    (z + Real.sqrt (z ^ 2 + a ^ 2)) ^ 1 * (z ^ (-(1 / 2 : ℝ)) * Kh 0 z) by ring, rhs z hz]
+  rw [show (z + √ (z ^ 2 + a ^ 2)) ^ 1 * z ^ (-(1 / 2 : ℝ)) * Kh 0 z =
+    (z + √ (z ^ 2 + a ^ 2)) ^ 1 * (z ^ (-(1 / 2 : ℝ)) * Kh 0 z) by ring, rhs z hz]
   simp only [hsdef]
   ring
 
 theorem main2 (a z : ℝ) (hz : 0 < z) :
     ((T a)^[2] (fun w => w ^ (((2 : ℕ) : ℝ) - 1 / 2) * Kh (2 - 1) w)) z =
-      (z + Real.sqrt (z ^ 2 + a ^ 2)) ^ 2 * z ^ (-(1 / 2 : ℝ)) * Kh 0 z := by
-  set c := Real.sqrt (Real.pi / 2) with hc
-  set s : ℝ → ℝ := fun w => Real.sqrt (w ^ 2 + a ^ 2) with hsdef
-  have hspos : ∀ w, 0 < w → 0 < s w := fun w hw => Real.sqrt_pos.2 (by positivity)
+      (z + √ (z ^ 2 + a ^ 2)) ^ 2 * z ^ (-(1 / 2 : ℝ)) * Kh 0 z := by
+  set c := √ (π / 2) with hc
+  set s : ℝ → ℝ := fun w => √ (w ^ 2 + a ^ 2) with hsdef
+  have hspos : ∀ w, 0 < w → 0 < s w := fun w hw => sqrt_pos.2 (by positivity)
   have hsd : ∀ w, 0 < w → HasDerivAt s (w / s w) w := fun w hw => hs a w hw
   set F : ℝ → ℝ := fun w => w ^ (((2 : ℕ) : ℝ) - 1 / 2) * Kh (2 - 1) w with hF
-  have hF' : ∀ w, 0 < w → F w = c * Real.exp (-w) * (w + 1) := by
+  have hF' : ∀ w, 0 < w → F w = c * exp (-w) * (w + 1) := by
     intro w hw
     have h0 := Fform 1 w hw
     have h0' : F w = _ := h0
@@ -199,7 +200,7 @@ theorem main2 (a z : ℝ) (hz : 0 < z) :
     exact (hasDerivAt_id w).add_const 1
   have h1 := step a c _ _ F hQ0 hF'
   set Q1 : ℝ → ℝ := fun w => w + s w + 1 with hQ1
-  have hF1 : ∀ w, 0 < w → T a F w = c * Real.exp (-w) * Q1 w := by
+  have hF1 : ∀ w, 0 < w → T a F w = c * exp (-w) * Q1 w := by
     intro w hw
     rw [h1 w hw]
     have : s w ≠ 0 := (hspos w hw).ne'
@@ -211,7 +212,7 @@ theorem main2 (a z : ℝ) (hz : 0 < z) :
     intro w hw
     exact ((hasDerivAt_id w).add (hsd w hw)).add_const 1
   have h2 := step a c _ _ _ hdQ1 hF1
-  have hfin : T a (T a F) z = c * Real.exp (-z) * ((z + s z) ^ 2 / z) := by
+  have hfin : T a (T a F) z = c * exp (-z) * ((z + s z) ^ 2 / z) := by
     rw [h2 z hz]
     have : s z ≠ 0 := (hspos z hz).ne'
     simp only [hQ1, hsdef] at *
@@ -221,8 +222,8 @@ theorem main2 (a z : ℝ) (hz : 0 < z) :
   have e3 : (T a)^[2] F = T a (T a F) := by
     simp [Function.iterate_succ_apply']
   rw [e3, hfin]
-  rw [show (z + Real.sqrt (z ^ 2 + a ^ 2)) ^ 2 * z ^ (-(1 / 2 : ℝ)) * Kh 0 z =
-    (z + Real.sqrt (z ^ 2 + a ^ 2)) ^ 2 * (z ^ (-(1 / 2 : ℝ)) * Kh 0 z) by ring, rhs z hz]
+  rw [show (z + √ (z ^ 2 + a ^ 2)) ^ 2 * z ^ (-(1 / 2 : ℝ)) * Kh 0 z =
+    (z + √ (z ^ 2 + a ^ 2)) ^ 2 * (z ^ (-(1 / 2 : ℝ)) * Kh 0 z) by ring, rhs z hz]
   simp only [hsdef]
   ring
 

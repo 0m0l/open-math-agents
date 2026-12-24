@@ -146,84 +146,11 @@ lemma sqrt_ss_sub_le' {α β : Type*} [Fintype α] [Fintype β] (A B : Matrix α
 def OpBound {α β : Type*} [Fintype α] [Fintype β] (M : Matrix α β ℂ) (C : ℝ) : Prop :=
   0 ≤ C ∧ ∀ v : β → ℂ, ∑ i, ‖(M.mulVec v) i‖ ^ 2 ≤ C ^ 2 * ∑ j, ‖v j‖ ^ 2
 
-lemma opBound_add {α β : Type*} [Fintype α] [Fintype β]
-    {A B : Matrix α β ℂ} {C1 C2 : ℝ} (hA : OpBound A C1) (hB : OpBound B C2) :
-    OpBound (A + B) (C1 + C2) := by
-  refine ⟨add_nonneg hA.1 hB.1, fun v => ?_⟩
-  let u1 : EuclideanSpace ℂ α := WithLp.toLp 2 (A.mulVec v)
-  let u2 : EuclideanSpace ℂ α := WithLp.toLp 2 (B.mulVec v)
-  have hnorm : ∀ w : α → ℂ, ‖(WithLp.toLp 2 w : EuclideanSpace ℂ α)‖ ^ 2 = ∑ i, ‖w i‖ ^ 2 :=
-    fun w => EuclideanSpace.norm_sq_eq _
-  have hu : u1 + u2 = WithLp.toLp 2 ((A + B).mulVec v) := by
-    ext i; simp [u1, u2, Matrix.add_mulVec]
-  have hv_nn : 0 ≤ ∑ j, ‖v j‖ ^ 2 := Finset.sum_nonneg fun _ _ => sq_nonneg _
-  have h1 : ‖u1‖ ≤ C1 * Real.sqrt (∑ j, ‖v j‖ ^ 2) := by
-    rw [← Real.sqrt_sq (norm_nonneg u1), ← Real.sqrt_sq hA.1, ← Real.sqrt_mul (sq_nonneg C1)]
-    exact Real.sqrt_le_sqrt (by rw [hnorm]; exact hA.2 v)
-  have h2 : ‖u2‖ ≤ C2 * Real.sqrt (∑ j, ‖v j‖ ^ 2) := by
-    rw [← Real.sqrt_sq (norm_nonneg u2), ← Real.sqrt_sq hB.1, ← Real.sqrt_mul (sq_nonneg C2)]
-    exact Real.sqrt_le_sqrt (by rw [hnorm]; exact hB.2 v)
-  have h3 : ‖u1 + u2‖ ≤ (C1 + C2) * Real.sqrt (∑ j, ‖v j‖ ^ 2) := by
-    calc ‖u1 + u2‖ ≤ ‖u1‖ + ‖u2‖ := norm_add_le u1 u2
-      _ ≤ _ := by linarith
-  have h4 := pow_le_pow_left₀ (norm_nonneg _) h3 2
-  rw [hu, hnorm, mul_pow, Real.sq_sqrt hv_nn] at h4
-  exact h4
-
 lemma vec_norm_sq_eq_dot {α : Type*} [Fintype α] (v : α → ℂ) :
     ((∑ i, ‖v i‖ ^ 2 : ℝ) : ℂ) = star v ⬝ᵥ v := by
   simp only [dotProduct, Pi.star_apply, Complex.ofReal_sum]
   refine Finset.sum_congr rfl fun i _ => ?_
   rw [Complex.star_def, Complex.conj_mul', Complex.ofReal_pow]
-
-lemma opBound_conjTranspose {α β : Type*} [Fintype α] [Fintype β] {M : Matrix α β ℂ} {C : ℝ}
-    (hM : OpBound M C) : OpBound Mᴴ C := by
-  refine ⟨hM.1, fun u => ?_⟩
-  let w : β → ℂ := Mᴴ.mulVec u
-  have hdot : (star w ⬝ᵥ w) = star u ⬝ᵥ (M.mulVec w) := by
-    symm
-    rw [Matrix.dotProduct_mulVec]
-    have hvm : star u ᵥ* M = star (Mᴴ.mulVec u) := by
-      ext j
-      simp [Matrix.vecMul, Matrix.mulVec, dotProduct, Matrix.conjTranspose_apply, mul_comm]
-    rw [hvm]
-  have hcs : ‖star u ⬝ᵥ (M.mulVec w)‖ ≤
-      Real.sqrt (∑ i, ‖u i‖ ^ 2) * Real.sqrt (∑ i, ‖(M.mulVec w) i‖ ^ 2) := by
-    let eu : EuclideanSpace ℂ α := WithLp.toLp 2 u
-    let em : EuclideanSpace ℂ α := WithLp.toLp 2 (M.mulVec w)
-    have h1 : @inner ℂ _ _ eu em = star u ⬝ᵥ M.mulVec w := by
-      rw [EuclideanSpace.inner_eq_star_dotProduct]
-      simp only [dotProduct, Pi.star_apply, eu, em]
-      refine Finset.sum_congr rfl fun i _ => mul_comm _ _
-    have h2 : ‖eu‖ = Real.sqrt (∑ i, ‖u i‖ ^ 2) := by
-      rw [← Real.sqrt_sq (norm_nonneg eu), EuclideanSpace.norm_sq_eq]
-    have h3 : ‖em‖ = Real.sqrt (∑ i, ‖(M.mulVec w) i‖ ^ 2) := by
-      rw [← Real.sqrt_sq (norm_nonneg em), EuclideanSpace.norm_sq_eq]
-    rw [← h1, ← h2, ← h3]
-    exact norm_inner_le_norm eu em
-  have hw_nn : 0 ≤ ∑ j, ‖w j‖ ^ 2 := Finset.sum_nonneg fun _ _ => sq_nonneg _
-  have hu_nn : 0 ≤ ∑ i, ‖u i‖ ^ 2 := Finset.sum_nonneg fun _ _ => sq_nonneg _
-  have hnorm_w : ∑ j, ‖w j‖ ^ 2 = ‖star w ⬝ᵥ w‖ := by
-    rw [← vec_norm_sq_eq_dot, Complex.norm_real, Real.norm_of_nonneg hw_nn]
-  have hbound : ∑ j, ‖w j‖ ^ 2 ≤ C * Real.sqrt (∑ i, ‖u i‖ ^ 2) * Real.sqrt (∑ j, ‖w j‖ ^ 2) := by
-    calc ∑ j, ‖w j‖ ^ 2 = ‖star u ⬝ᵥ M.mulVec w‖ := by rw [hnorm_w, hdot]
-      _ ≤ Real.sqrt (∑ i, ‖u i‖ ^ 2) * Real.sqrt (∑ i, ‖(M.mulVec w) i‖ ^ 2) := hcs
-      _ ≤ Real.sqrt (∑ i, ‖u i‖ ^ 2) * Real.sqrt (C ^ 2 * ∑ j, ‖w j‖ ^ 2) := by
-          gcongr; exact hM.2 w
-      _ = C * Real.sqrt (∑ i, ‖u i‖ ^ 2) * Real.sqrt (∑ j, ‖w j‖ ^ 2) := by
-          rw [Real.sqrt_mul (sq_nonneg C), Real.sqrt_sq hM.1]; ring
-  by_cases hw0 : ∑ j, ‖w j‖ ^ 2 = 0
-  · rw [hw0]; positivity
-  · have hw_pos : 0 < Real.sqrt (∑ j, ‖w j‖ ^ 2) :=
-      Real.sqrt_pos.2 (lt_of_le_of_ne hw_nn (Ne.symm hw0))
-    have hsq : Real.sqrt (∑ j, ‖w j‖ ^ 2) ≤ C * Real.sqrt (∑ i, ‖u i‖ ^ 2) := by
-      have hmul : Real.sqrt (∑ j, ‖w j‖ ^ 2) * Real.sqrt (∑ j, ‖w j‖ ^ 2) ≤
-          (C * Real.sqrt (∑ i, ‖u i‖ ^ 2)) * Real.sqrt (∑ j, ‖w j‖ ^ 2) := by
-        rw [Real.mul_self_sqrt hw_nn]; exact hbound
-      exact le_of_mul_le_mul_right hmul hw_pos
-    have hpow := pow_le_pow_left₀ (Real.sqrt_nonneg _) hsq 2
-    rw [Real.sq_sqrt hw_nn, mul_pow, Real.sq_sqrt hu_nn] at hpow
-    exact hpow
 
 lemma ss_mul_left_le' {α β γ : Type*} [Fintype α] [Fintype β] [Fintype γ]
     {Y : Matrix α β ℂ} {C : ℝ} (hY : OpBound Y C) (A : Matrix β γ ℂ) :
@@ -396,113 +323,6 @@ lemma hermFn_ss {α : Type*} [Fintype α] [DecidableEq α]
   rw [← re_trace_conjTranspose_mul_self, (hermFn_isHermitian A hA f).eq, hermFn_mul, hermFn_re_trace]
   refine Finset.sum_congr rfl fun i _ => by ring
 
-lemma hermFn_posSemidef_of_nonneg {α : Type*} [Fintype α] [DecidableEq α]
-    (A : Matrix α α ℂ) (hA : A.IsHermitian) (f : ℝ → ℝ)
-    (hf : ∀ i, 0 ≤ f (hA.eigenvalues i)) : (hermFn A hA f).PosSemidef := by
-  unfold hermFn
-  have hd : (Matrix.diagonal (fun i => (f (hA.eigenvalues i) : ℂ))).PosSemidef := by
-    rw [Matrix.posSemidef_diagonal_iff]
-    intro i
-    exact Complex.le_def.2 ⟨hf i, rfl⟩
-  have h1 := hd.conjTranspose_mul_mul_same (star (hA.eigenvectorUnitary : Matrix α α ℂ))
-  rwa [← Matrix.star_eq_conjTranspose, star_star] at h1
-
-/-- Crucial spectral uniqueness: intertwining two diagonalizable Hermitian matrices transfers
-to arbitrary functions `f : ℝ → ℝ`! -/
-lemma diag_intertwine_fn {α β : Type*} [Fintype α] [Fintype β] [DecidableEq α] [DecidableEq β]
-    {μ : α → ℝ} {ν : β → ℝ} {Q : Matrix α β ℂ}
-    (hQ : Matrix.diagonal (fun i => (μ i : ℂ)) * Q = Q * Matrix.diagonal (fun j => (ν j : ℂ)))
-    (f : ℝ → ℝ) :
-    Matrix.diagonal (fun i => (f (μ i) : ℂ)) * Q = Q * Matrix.diagonal (fun j => (f (ν j) : ℂ)) := by
-  ext i j
-  have hij := congrFun (congrFun hQ i) j
-  simp only [Matrix.diagonal_mul, Matrix.mul_diagonal] at hij ⊢
-  by_cases h0 : Q i j = 0
-  · simp [h0]
-  · have heq : (μ i : ℂ) = (ν j : ℂ) := by
-      have : ((μ i : ℂ) - (ν j : ℂ)) * Q i j = 0 := by linear_combination hij
-      exact sub_eq_zero.1 ((mul_eq_zero.1 this).resolve_right h0)
-    have hre : μ i = ν j := Complex.ofReal_injective heq
-    rw [hre, mul_comm]
-
-lemma hermFn_intertwine {α β : Type*} [Fintype α] [Fintype β] [DecidableEq α] [DecidableEq β]
-    {A : Matrix α α ℂ} (hA : A.IsHermitian) {B : Matrix β β ℂ} (hB : B.IsHermitian)
-    {X : Matrix α β ℂ} (hX : A * X = X * B) (f : ℝ → ℝ) :
-    hermFn A hA f * X = X * hermFn B hB f := by
-  let UA := (hA.eigenvectorUnitary : Matrix α α ℂ)
-  let UB := (hB.eigenvectorUnitary : Matrix β β ℂ)
-  let Q := star UA * X * UB
-  have hUA1 : star UA * UA = 1 := Unitary.star_mul_self_of_mem hA.eigenvectorUnitary.2
-  have hUA2 : UA * star UA = 1 := Unitary.mul_star_self_of_mem hA.eigenvectorUnitary.2
-  have hUB1 : star UB * UB = 1 := Unitary.star_mul_self_of_mem hB.eigenvectorUnitary.2
-  have hUB2 : UB * star UB = 1 := Unitary.mul_star_self_of_mem hB.eigenvectorUnitary.2
-  have hQ : Matrix.diagonal (fun i => (hA.eigenvalues i : ℂ)) * Q =
-      Q * Matrix.diagonal (fun j => (hB.eigenvalues j : ℂ)) := by
-    have hAeq : A = UA * Matrix.diagonal (fun i => (hA.eigenvalues i : ℂ)) * star UA :=
-      (hermFn_id A hA).symm
-    have hBeq : B = UB * Matrix.diagonal (fun j => (hB.eigenvalues j : ℂ)) * star UB :=
-      (hermFn_id B hB).symm
-    have h1 : star UA * (A * X) * UB = star UA * (X * B) * UB := congrArg (fun M => star UA * M * UB) hX
-    rw [hAeq, hBeq] at h1
-    have lhs_eq : star UA * (UA * diagonal (fun i => (hA.eigenvalues i : ℂ)) * star UA * X) * UB =
-        diagonal (fun i => (hA.eigenvalues i : ℂ)) * Q := by
-      simp only [Q, Matrix.mul_assoc]
-      rw [← Matrix.mul_assoc (star UA) UA, hUA1, Matrix.one_mul]
-    have rhs_eq : star UA * (X * (UB * diagonal (fun j => (hB.eigenvalues j : ℂ)) * star UB)) * UB =
-        Q * diagonal (fun j => (hB.eigenvalues j : ℂ)) := by
-      simp only [Q, Matrix.mul_assoc, hUB1, Matrix.mul_one]
-    rw [lhs_eq, rhs_eq] at h1
-    exact h1
-  have hQf := diag_intertwine_fn hQ f
-  have h2 : UA * (diagonal (fun i => (f (hA.eigenvalues i) : ℂ)) * Q) * star UB =
-      UA * (Q * diagonal (fun j => (f (hB.eigenvalues j) : ℂ))) * star UB :=
-    congrArg (fun M => UA * M * star UB) hQf
-  have lhs2 : UA * (diagonal (fun i => (f (hA.eigenvalues i) : ℂ)) * Q) * star UB =
-      hermFn A hA f * X := by
-    unfold hermFn
-    simp only [Q, UA, UB, Matrix.mul_assoc, hUB2, Matrix.mul_one]
-  have rhs2 : UA * (Q * diagonal (fun j => (f (hB.eigenvalues j) : ℂ))) * star UB =
-      X * hermFn B hB f := by
-    unfold hermFn
-    simp only [Q, UA, UB, Matrix.mul_assoc]
-    rw [← Matrix.mul_assoc UA (star UA), hUA2, Matrix.one_mul]
-  rw [lhs2, rhs2] at h2
-  exact h2
-
-lemma hermFn_indep_diag {α : Type*} [Fintype α] [DecidableEq α]
-    {A : Matrix α α ℂ} (hA : A.IsHermitian)
-    {U : Matrix α α ℂ} (hU : U ∈ Matrix.unitaryGroup α ℂ) (μ : α → ℝ)
-    (hdiag : A = U * Matrix.diagonal (fun i => (μ i : ℂ)) * star U) (f : ℝ → ℝ) :
-    hermFn A hA f = U * Matrix.diagonal (fun i => (f (μ i) : ℂ)) * star U := by
-  let D : Matrix α α ℂ := Matrix.diagonal (fun i => (μ i : ℂ))
-  have hD : D.IsHermitian := by
-    change Dᴴ = D; ext i j
-    by_cases h : i = j
-    · subst h; simp [D, Matrix.conjTranspose_apply]
-    · simp [D, Matrix.conjTranspose_apply, h, Ne.symm h]
-  have hUA : A * U = U * D := by
-    rw [hdiag, Matrix.mul_assoc, Matrix.mul_assoc, Unitary.star_mul_self_of_mem hU, Matrix.mul_one]
-  have hinter := hermFn_intertwine hA hD hUA f
-  have hDf : hermFn D hD f = Matrix.diagonal (fun i => (f (μ i) : ℂ)) := by
-    let UD := (hD.eigenvectorUnitary : Matrix α α ℂ)
-    have hUD1 : star UD * UD = 1 := Unitary.star_mul_self_of_mem hD.eigenvectorUnitary.2
-    have hUD2 : UD * star UD = 1 := Unitary.mul_star_self_of_mem hD.eigenvectorUnitary.2
-    have hQ : D * UD = UD * Matrix.diagonal (fun i => (hD.eigenvalues i : ℂ)) := by
-      have h1 : D = UD * Matrix.diagonal (fun i => (hD.eigenvalues i : ℂ)) * star UD :=
-        (hermFn_id D hD).symm
-      calc D * UD = UD * diagonal (fun i => (hD.eigenvalues i : ℂ)) * (star UD * UD) := by
-            conv_lhs => rw [h1]
-            simp only [Matrix.mul_assoc]
-        _ = UD * diagonal (fun i => (hD.eigenvalues i : ℂ)) := by rw [hUD1, Matrix.mul_one]
-    have hQf := diag_intertwine_fn hQ f
-    calc hermFn D hD f = UD * diagonal (fun i => (f (hD.eigenvalues i) : ℂ)) * star UD := rfl
-      _ = diagonal (fun i => (f (μ i) : ℂ)) * UD * star UD := by rw [← hQf]
-      _ = diagonal (fun i => (f (μ i) : ℂ)) := by rw [Matrix.mul_assoc, hUD2, Matrix.mul_one]
-  rw [hDf] at hinter
-  calc hermFn A hA f = hermFn A hA f * U * star U := by
-        rw [Matrix.mul_assoc, Unitary.mul_star_self_of_mem hU, Matrix.mul_one]
-    _ = U * diagonal (fun i => (f (μ i) : ℂ)) * star U := by rw [hinter]
-
 lemma hermFn_eig_upper_of_posSemidef {α : Type*} [Fintype α] [DecidableEq α]
     {A : Matrix α α ℂ} (hA : A.IsHermitian) {b : ℝ}
     (h : ((b : ℂ) • (1 : Matrix α α ℂ) - A).PosSemidef) (i : α) :
@@ -546,13 +366,6 @@ lemma posSemidef_trace_mul_nonneg {α : Type*} [Fintype α] [DecidableEq α]
     rw [hSsa, Matrix.trace_mul_comm (S * B) S, ← Matrix.mul_assoc, hSsq]
   rw [htr]
   exact posSemidef_re_trace_nonneg (hB.conjTranspose_mul_mul_same S)
-
-lemma posSemidef_trace_mul_le {α : Type*} [Fintype α] [DecidableEq α]
-    {A B C : Matrix α α ℂ} (hA : A.PosSemidef) (hBC : (C - B).PosSemidef) :
-    ((A * B).trace).re ≤ ((A * C).trace).re := by
-  have h := posSemidef_trace_mul_nonneg hA hBC
-  rw [mul_sub, Matrix.trace_sub, Complex.sub_re] at h
-  linarith
 
 lemma posSemidef_conjTranspose_mul_self {α β : Type*} [Fintype α] [Fintype β] [DecidableEq α]
     (A : Matrix α β ℂ) : (Aᴴ * A).PosSemidef := by
@@ -636,10 +449,6 @@ lemma IsProj.hermFn_indicator {α : Type*} [Fintype α] [DecidableEq α]
   rw [hermFn_mul]
   refine hermFn_congr A hA fun i => ?_
   split_ifs <;> ring
-
-lemma proj_le_symm {α : Type*} [Fintype α] [DecidableEq α] {P Q : Matrix α α ℂ}
-    (hP : IsProj P) (hQ : IsProj Q) (h : P * Q = P) : Q * P = P := by
-  have := congrArg star h; rwa [star_mul, hP.1, hQ.1] at this
 
 lemma proj_dist_sq {α : Type*} [Fintype α] [DecidableEq α] {P Q : Matrix α α ℂ}
     (hP : IsProj P) (hQ : IsProj Q) :
@@ -843,11 +652,6 @@ noncomputable def energy {α ι : Type*} [Fintype α] [Fintype ι]
     (u : ι → Matrix α α ℂ) (x : Matrix α α ℂ) : ℝ :=
   (1 / (4 * (Fintype.card ι : ℝ) * (Fintype.card α : ℝ))) *
     ∑ a : ι, ss (u a * x - x * u a)
-
-noncomputable def interDefect {α β ι : Type*} [Fintype α] [Fintype β] [Fintype ι]
-    (u : ι → Matrix α α ℂ) (v : ι → Matrix β β ℂ) (Y : Matrix β α ℂ) : ℝ :=
-  (1 / (4 * (Fintype.card ι : ℝ) * (Fintype.card α : ℝ))) *
-    ∑ a : ι, ss (v a * Y - Y * u a)
 
 noncomputable def ntrace {α : Type*} [Fintype α] (A : Matrix α α ℂ) : ℝ :=
   ((A.trace).re) / (Fintype.card α : ℝ)

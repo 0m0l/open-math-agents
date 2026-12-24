@@ -106,8 +106,7 @@ lemma term_eq {a : ℕ → ℕ} (ha : IsSeq a) {n y : ℕ} (hn : 2 < n)
     (he : Eligible a n y) (hl : ∀ z, Eligible a n z → y ≤ z) : a n = y :=
   Nat.le_antisymm (least ha hn he) (hl _ (chosen ha hn))
 
-lemma initial_terms {a : ℕ → ℕ} (ha : IsSeq a) :
-    a 3 = 6 ∧ a 4 = 9 ∧ a 5 = 2 ∧ a 6 = 10 ∧ a 7 = 3 ∧ a 8 = 14 := by
+lemma init {a : ℕ → ℕ} (ha : IsSeq a) : a 4 = 9 := by
   have h1 := ha.1
   have h2 := ha.2.1
   have h3 : a 3 = 6 := by
@@ -116,28 +115,12 @@ lemma initial_terms {a : ℕ → ℕ} (ha : IsSeq a) :
     by_contra h
     have hz5 : z ≤ 5 := by omega
     interval_cases z <;> norm_num [Eligible, h1, h2] at hz
-  have h4 : a 4 = 9 := by
-    refine term_eq ha (by omega) ⟨by decide, fun m hm hb => by interval_cases m <;> simp_all,
-      by decide, by decide⟩ fun z hz => ?_
-    by_contra h
-    have hz8 : z ≤ 8 := by omega
-    interval_cases z <;> norm_num [Eligible, h1, h2, h3] at hz
-    exact hz 3 (by omega) (by omega) h3
-  have h5 : a 5 = 2 := prime_position ha (by decide : Nat.Prime 2)
-  have h6 : a 6 = 10 := by
-    refine term_eq ha (by omega) ⟨by decide, fun m hm hb => by interval_cases m <;> simp_all,
-      by decide, by decide⟩ fun z hz => ?_
-    by_contra h
-    have hz9 : z ≤ 9 := by omega
-    interval_cases z <;> norm_num [Eligible, h1, h2, h3, h4, h5] at hz
-  have h7 : a 7 = 3 := prime_position ha (by decide : Nat.Prime 3)
-  have h8 : a 8 = 14 := by
-    refine term_eq ha (by omega) ⟨by decide, fun m hm hb => by interval_cases m <;> simp_all,
-      by decide, by decide⟩ fun z hz => ?_
-    by_contra h
-    have hz13 : z ≤ 13 := by omega
-    interval_cases z <;> norm_num [Eligible, h1, h2, h3, h4, h5, h6, h7] at hz
-  exact ⟨h3, h4, h5, h6, h7, h8⟩
+  refine term_eq ha (by omega) ⟨by decide, fun m hm hb => by interval_cases m <;> simp_all,
+    by decide, by decide⟩ fun z hz => ?_
+  by_contra h
+  have hz8 : z ≤ 8 := by omega
+  interval_cases z <;> norm_num [Eligible, h1, h2, h3] at hz
+  exact hz 3 (by omega) (by omega) h3
 
 lemma eligible_exists (a : ℕ → ℕ) (n : ℕ) (hn : 2 < n) : ∃ y, Eligible a n y := by
   let b := (Finset.range n).sup a
@@ -282,7 +265,9 @@ lemma double_prime_unused {a : ℕ → ℕ} (ha : IsSeq a) {p : ℕ} (hp : p.Pri
     obtain ⟨j, hj⟩ := hnodd
     omega
   subst n
-  obtain ⟨h3, h4, h5, h6, h7, h8⟩ := initial_terms ha
+  have h4 := init ha
+  have h5 : a 5 = 2 := prime_position ha (by decide : Nat.Prime 2)
+  have h7 : a 7 = 3 := prime_position ha (by decide : Nat.Prime 3)
   by_cases hp7 : p ≤ 7
   · interval_cases p <;> norm_num at hp <;> omega
   have hb := even_count_bound ha hn3 hnodd he {1, 4, 7} (by

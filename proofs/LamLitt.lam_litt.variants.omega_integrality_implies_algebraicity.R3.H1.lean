@@ -1,0 +1,4 @@
+import OMAReductions.R_LamLitt_lam_litt_variants_omega_integrality_implies_algebraicity_R3
+
+theorem OMA.solution : OMA.R_LamLitt_lam_litt_variants_omega_integrality_implies_algebraicity_R3.H1 :=
+  OMA.R_LamLitt_lam_litt_variants_omega_integrality_implies_algebraicity_R3.homogeneous_case

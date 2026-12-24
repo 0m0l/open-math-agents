@@ -45,11 +45,8 @@ theorem key (G : ℚ⟦X⟧)
   have hdisc : (-972 * X ^ 2 + 9477 * X ^ 3 - 16038 * X ^ 4 + 7533 * X ^ 5 : ℚ⟦X⟧) ≠ 0 := by
     have e : (-972 * X ^ 2 + 9477 * X ^ 3 - 16038 * X ^ 4 + 7533 * X ^ 5 : ℚ⟦X⟧) = X ^ 2 * (-972 + 9477 * X - 16038 * X ^ 2 + 7533 * X ^ 3 : ℚ⟦X⟧) := by ring
     rw [e]
-    exact mul_ne_zero (pow_ne_zero 2 X_ne_zero) hd0
-  have hPG : (3 - 6 * X + 3 * X ^ 2 : ℚ⟦X⟧) + (-6 + 14 * X - 8 * X ^ 2 : ℚ⟦X⟧) * G + (3 - 9 * X + 9 * X ^ 2 : ℚ⟦X⟧) * G ^ 2 ≠ 0 := by
-    intro h
-    rw [h, mul_zero] at hres
-    exact hdisc hres.symm
+    simp_all
+  have hPG : (3 - 6 * X + 3 * X ^ 2 : ℚ⟦X⟧) + (-6 + 14 * X - 8 * X ^ 2 : ℚ⟦X⟧) * G + (3 - 9 * X + 9 * X ^ 2 : ℚ⟦X⟧) * G ^ 2 ≠ 0 := by aesop
   have h2 := (mul_eq_zero.mp hfull).resolve_left (pow_ne_zero 3 hPG)
   linear_combination h2
 
@@ -149,9 +146,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a186185.main := by
     intro h
     have h' := congrArg PowerSeries.constantCoeff h
     simp [] at h'
-  have hM : ((-1 : PowerSeries ℚ) * PowerSeries.X ^ 1) * (((1) + (-1) * PowerSeries.X + (-1) * PowerSeries.X * T) ^ 3 * ((-1 + 2 * PowerSeries.X - PowerSeries.X ^ 2 : PowerSeries ℚ) + (3 - 6 * PowerSeries.X + 3 * PowerSeries.X ^ 2 : PowerSeries ℚ) * G + (-3 + 7 * PowerSeries.X - 4 * PowerSeries.X ^ 2 : PowerSeries ℚ) * G ^ 2 + (1 - 3 * PowerSeries.X + 3 * PowerSeries.X ^ 2 : PowerSeries ℚ) * G ^ 3)) = 0 := by
-    linear_combination ((1) * PowerSeries.X ^ 3 + (-2) * PowerSeries.X ^ 4 + (1) * PowerSeries.X ^ 5) * hT +
-      ((-1) * PowerSeries.X + (2) * PowerSeries.X * G + (-1) * PowerSeries.X * G ^ 2 + (4) * PowerSeries.X ^ 2 + (3) * PowerSeries.X ^ 2 * T + (-8) * PowerSeries.X ^ 2 * G + (-5) * PowerSeries.X ^ 2 * G * T + (5) * PowerSeries.X ^ 2 * G ^ 2 + (2) * PowerSeries.X ^ 2 * G ^ 2 * T + (-7) * PowerSeries.X ^ 3 + (-8) * PowerSeries.X ^ 3 * T + (-3) * PowerSeries.X ^ 3 * T ^ 2 + (11) * PowerSeries.X ^ 3 * G + (16) * PowerSeries.X ^ 3 * G * T + (3) * PowerSeries.X ^ 3 * G * T ^ 2 + (-10) * PowerSeries.X ^ 3 * G ^ 2 + (-8) * PowerSeries.X ^ 3 * G ^ 2 * T + (-1) * PowerSeries.X ^ 3 * G ^ 2 * T ^ 2 + (6) * PowerSeries.X ^ 4 + (7) * PowerSeries.X ^ 4 * T + (6) * PowerSeries.X ^ 4 * T ^ 2 + (-6) * PowerSeries.X ^ 4 * G + (-16) * PowerSeries.X ^ 4 * G * T + (-7) * PowerSeries.X ^ 4 * G * T ^ 2 + (9) * PowerSeries.X ^ 4 * G ^ 2 + (12) * PowerSeries.X ^ 4 * G ^ 2 * T + (3) * PowerSeries.X ^ 4 * G ^ 2 * T ^ 2 + (-2) * PowerSeries.X ^ 5 + (-2) * PowerSeries.X ^ 5 * T + (-3) * PowerSeries.X ^ 5 * T ^ 2 + (1) * PowerSeries.X ^ 5 * G + (5) * PowerSeries.X ^ 5 * G * T + (4) * PowerSeries.X ^ 5 * G * T ^ 2 + (-3) * PowerSeries.X ^ 5 * G ^ 2 + (-6) * PowerSeries.X ^ 5 * G ^ 2 * T + (-3) * PowerSeries.X ^ 5 * G ^ 2 * T ^ 2) * hG
+  have hM : ((-1 : PowerSeries ℚ) * PowerSeries.X ^ 1) * (((1) + (-1) * PowerSeries.X + (-1) * PowerSeries.X * T) ^ 3 * ((-1 + 2 * PowerSeries.X - PowerSeries.X ^ 2 : PowerSeries ℚ) + (3 - 6 * PowerSeries.X + 3 * PowerSeries.X ^ 2 : PowerSeries ℚ) * G + (-3 + 7 * PowerSeries.X - 4 * PowerSeries.X ^ 2 : PowerSeries ℚ) * G ^ 2 + (1 - 3 * PowerSeries.X + 3 * PowerSeries.X ^ 2 : PowerSeries ℚ) * G ^ 3)) = 0 := by grind
   have hLne : ((-1 : PowerSeries ℚ) * PowerSeries.X ^ 1) ≠ 0 := mul_ne_zero (neg_ne_zero.mpr one_ne_zero) (pow_ne_zero 1 PowerSeries.X_ne_zero)
   have hP : (-1 + 2 * PowerSeries.X - PowerSeries.X ^ 2 : PowerSeries ℚ) + (3 - 6 * PowerSeries.X + 3 * PowerSeries.X ^ 2 : PowerSeries ℚ) * G + (-3 + 7 * PowerSeries.X - 4 * PowerSeries.X ^ 2 : PowerSeries ℚ) * G ^ 2 + (1 - 3 * PowerSeries.X + 3 * PowerSeries.X ^ 2 : PowerSeries ℚ) * G ^ 3 = 0 :=
     (mul_eq_zero.mp ((mul_eq_zero.mp hM).resolve_left hLne)).resolve_left (pow_ne_zero 3 hN1)

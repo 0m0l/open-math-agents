@@ -8,12 +8,10 @@ theorem OMA.solution : type_of% @OMA.S_mo_103137.main := by
   let h := fun i : ℤ => if i % 2 = 0 then a else b
   refine ⟨h, ?_, ?_, ?_⟩
   · intro i
-    have e : (i + 2*(n : ℤ)) % 2 = i % 2 := by omega
-    simp [h,e]
+    simp [h]
   · intro i
-    simp [h, Int.add_emod]
+    simp [h]
   · intro t i
     have e (k : ℤ) : h (i-k) = h (i+k) := by
-      have eq : (i-k)%2 = (i+k)%2 := by omega
-      grind
+      simp only [h, show (i-k)%2 = (i+k)%2 by omega]
     simp [rhs,d1,d3,e]

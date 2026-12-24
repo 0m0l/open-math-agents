@@ -1,0 +1,30 @@
+{
+  "id": "certified-enclosure-of-the-staggered-magnetization-of-the-sp-p-0048",
+  "title": "Certified enclosure of the staggered magnetization of the spin-1/2 Heisenberg antiferromagnet on the square lattice",
+  "statement": "**Model.** For even $L \\ge 4$ let $\\Lambda_L = (\\mathbb{Z}/L\\mathbb{Z})^2$ be the $L \\times L$ torus, with $e_1 = (1,0)$ and $e_2 = (0,1)$, and let\n$$H_L = \\sum_{x \\in \\Lambda_L} \\sum_{i=1}^{2} \\mathbf{S}_x \\cdot \\mathbf{S}_{x+e_i}$$\nact on $(\\mathbb{C}^2)^{\\otimes \\Lambda_L}$, where $\\mathbf{S}_x = \\tfrac12 \\boldsymbol{\\sigma}_x$ is the spin-1/2 operator at site $x$ (Pauli matrices acting on the factor $x$). By the Lieb–Mattis theorem $H_L$ has a unique ground state $\\Omega_L$, which is a spin singlet.\n\n**Quantity.** Let $M_L = \\sum_{x \\in \\Lambda_L} (-1)^{x_1+x_2} S^{1}_x$ (well defined because $L$ is even) and\n$$\\mu_L = \\frac{\\langle \\Omega_L, M_L^2 \\Omega_L \\rangle}{L^4}, \\qquad \\underline{\\mu} = \\liminf_{L\\to\\infty} \\mu_L, \\qquad \\overline{\\mu} = \\limsup_{L\\to\\infty} \\mu_L$$\n(limits over even $L$). The staggered magnetization is $m_s = \\sqrt{3\\mu}$ whenever $\\underline{\\mu} = \\overline{\\mu} = \\mu$.\n\n**Known.** Trivially $\\overline{\\mu} \\le 1/12$ (i.e. $m_s \\le 1/2$). The best certified lower bound is $\\underline{\\mu} \\ge 7.63 \\times 10^{-4}$ (Chadha et al., 2026, preprint). Quantum Monte Carlo gives $m_s = 0.307447(2)$, i.e. $\\mu \\approx 0.031508$, without rigorous error control.\n\n**Answer criterion (certified computation).** Submit a proof that reduces the claimed bounds to a finite computation, and a program that carries out this computation in exact rational or outward-rounded interval arithmetic and outputs rationals $a \\le b$ with\n$$a \\le \\underline{\\mu} \\quad\\text{and}\\quad \\overline{\\mu} \\le b .$$\nA submission counts as progress if $a > 7.63 \\times 10^{-4}$ or $b < 1/12$. Milestones: (i) $a \\ge 0.01$; (ii) $b \\le 0.05$; (iii) $b - a \\le 10^{-3}$, which settles the problem.",
+  "why_open": "Dyson, Lieb and Simon (1978) proved Néel order for the Heisenberg antiferromagnet in $d \\ge 3$ for $S \\ge 1$. Kennedy, Lieb and Shastry (1988) extended this to the ground state for $S = 1/2$ in $d = 3$ and gave short-distance correlation inequalities, each of which would imply order for $S = 1/2$ in $d = 2$. That case stayed open for decades; Löw (2007) combined the inequalities with Monte Carlo data, which is not a proof. In November 2026 Chadha, Wang, Nosov, Scheer and Khalaf (arXiv:2611.03241, preprint, not yet peer reviewed) gave a computer-assisted bootstrap proof with exact rational certificates that $\\mu \\ge 7.63 \\times 10^{-4}$. This is about 41 times smaller than the numerical value $\\mu \\approx 0.0315$ (Sandvik 2026). The upper bound $\\mu \\le 0.059$ mentioned in that paper is numerically checked, not certified. To our knowledge there is no certified upper bound below the trivial $1/12$ and no certified enclosure of $m_s$.",
+  "references": [
+    "https://arxiv.org/abs/2611.03241",
+    "https://arxiv.org/abs/2601.20189",
+    "https://doi.org/10.1007/BF01023854",
+    "https://doi.org/10.1007/BF01106729",
+    "https://arxiv.org/abs/0704.0713",
+    "https://arxiv.org/abs/0807.0682"
+  ],
+  "fields": [
+    "Condensed Matter",
+    "Quantum Mechanics",
+    "Mathematical Physics"
+  ],
+  "verify": "certified",
+  "verify_note": "run.py prints rationals [a, b] by exact rational or outward-rounded interval arithmetic; README.md proves the reduction of both bounds (uniform in large even L) to that finite computation, and reviewers read it. Known: a = 7.63e-4 (2026 preprint, computer-assisted) and b = 1/12 (trivial). Progress: a above 7.63e-4 or b below 1/12; a width of at most 1e-3 settles the problem.",
+  "quantity": "$\\mu$ as an enclosure of both limits: rationals $a\\le b$ with $a\\le\\liminf\\mu_L$ and $\\limsup\\mu_L\\le b$ over even $L$, dimensionless (the staggered magnetization is $\\sqrt{3\\mu}$). One-sided claims may use $0$ below or $1/12$ above.",
+  "authors": [
+    "Dyson",
+    "Lieb",
+    "Simon",
+    "Kennedy",
+    "Shastry"
+  ],
+  "proposer": "GuillaumeBAUD-coder"
+}

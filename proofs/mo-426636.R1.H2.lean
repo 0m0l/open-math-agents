@@ -66,7 +66,7 @@ open scoped Topology
 
 namespace SobolevSharp
 
-theorem radial_power_integral {δ u : ℝ} (hu : 0 < u) :
+theorem ze {δ u : ℝ} (hu : 0 < u) :
     (∫ r in (0 : ℝ)..δ, r ^ (u - 1)) = δ ^ u / u := by
   rw [integral_rpow (Or.inl (by linarith : -1 < u - 1)), sub_add_cancel,
     Real.zero_rpow hu.ne', sub_zero]
@@ -97,7 +97,7 @@ theorem radial_error_bound {δ u α C L : ℝ} {f : ℝ → ℝ}
         rw [show u + α - 1 = u - 1 + α by ring, Real.rpow_add hr.1]
         ring
   have hconstant : u * (∫ r in (0 : ℝ)..δ, r ^ (u - 1) * L) = δ ^ u * L := by
-    rw [intervalIntegral.integral_mul_const, radial_power_integral hu]
+    rw [intervalIntegral.integral_mul_const, ze hu]
     field_simp [hu.ne']
   rw [← hconstant, ← mul_sub, ← intervalIntegral.integral_sub hf hg, abs_mul,
     abs_of_pos hu]
@@ -108,10 +108,10 @@ theorem radial_error_bound {δ u α C L : ℝ} {f : ℝ → ℝ}
     _ ≤ u * (∫ r in (0 : ℝ)..δ, C * r ^ (u + α - 1)) :=
       mul_le_mul_of_nonneg_left hmeasure hu.le
     _ = _ := by
-      rw [intervalIntegral.integral_const_mul, radial_power_integral (add_pos hu hα)]
+      rw [intervalIntegral.integral_const_mul, ze (add_pos hu hα)]
       ring
 
-theorem tendsto_radial_integral {δ α C L : ℝ} {f : ℝ → ℝ}
+theorem zk {δ α C L : ℝ} {f : ℝ → ℝ}
     (hδ : 0 < δ) (hα : 0 < α)
     (hf : ∀ (u : ℝ), 0 < u → IntervalIntegrable (fun r : ℝ => r ^ (u - 1) * f r) volume 0 δ)
     (error : ∀ r ∈ Ioo (0 : ℝ) δ, |f r - L| ≤ C * r ^ α) :
@@ -299,7 +299,7 @@ namespace SobolevSharp
 
 noncomputable section
 
-private def sphereIsometry {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+private def zn {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     (U : E ≃ₗᵢ[ℝ] E) : sphere (0 : E) 1 ≃ₜ sphere (0 : E) 1 :=
   U.toHomeomorph.subtype fun x => by
     change x ∈ sphere (0 : E) 1 ↔ U x ∈ sphere (0 : E) 1
@@ -308,9 +308,9 @@ private def sphereIsometry {E : Type*} [NormedAddCommGroup E] [InnerProductSpace
 private theorem sphereIsometry_measurePreserving {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
     (U : E ≃ₗᵢ[ℝ] E) :
-    MeasurePreserving (sphereIsometry U) (volume : Measure E).toSphere
+    MeasurePreserving (zn U) (volume : Measure E).toSphere
       (volume : Measure E).toSphere := by
-  let V := sphereIsometry U
+  let V := zn U
   refine ⟨V.continuous.measurable, Measure.ext fun A hA => ?_⟩
   rw [Measure.map_apply V.continuous.measurable hA,
     Measure.toSphere_apply' _ (V.continuous.measurable hA), Measure.toSphere_apply' _ hA]
@@ -332,7 +332,7 @@ private theorem sphereIsometry_measurePreserving {E : Type*} [NormedAddCommGroup
         rwa [V.apply_symm_apply]
   rw [hcone, U.measurePreserving.measure_preimage_emb U.toHomeomorph.measurableEmbedding]
 
-theorem angular_directional_moment (m : ℕ) {q : ℝ} (hq : 0 < q)
+theorem zh (m : ℕ) {q : ℝ} (hq : 0 < q)
     (T : EuclideanSpace ℝ (Fin (m + 1)) →L[ℝ] ℝ) :
     let E := EuclideanSpace ℝ (Fin (m + 1))
     (∫ ω : sphere (0 : E) 1, |T (ω : E)| ^ q ∂(volume : Measure E).toSphere) =
@@ -372,11 +372,11 @@ theorem angular_directional_moment (m : ℕ) {q : ℝ} (hq : 0 < q)
         rw [hinner]
   let F : sphere (0 : E) 1 → ℝ := fun ω => |(ω : E) 0| ^ q
   have hfun (ω : sphere (0 : E) 1) :
-      |T (ω : E)| ^ q = ‖T‖ ^ q * F (sphereIsometry U ω) := by
+      |T (ω : E)| ^ q = ‖T‖ ^ q * F (zn U ω) := by
     rw [heval, abs_mul, abs_of_nonneg (norm_nonneg T), Real.mul_rpow (norm_nonneg T) (abs_nonneg _)]
     rfl
   have hcomp := (sphereIsometry_measurePreserving U).integral_comp
-    (sphereIsometry U).measurableEmbedding F
+    (zn U).measurableEmbedding F
   change (∫ ω : sphere (0 : E) 1, |T (ω : E)| ^ q ∂(volume : Measure E).toSphere) = _
   simp only [hfun]
   rw [integral_const_mul, hcomp]
@@ -422,7 +422,7 @@ theorem tendsto_integrated_radial {X : Type*} [MeasurableSpace X] (μ : Measure 
         ∫ r in (0 : ℝ)..δ, r ^ (u - 1) * A r := by
     simpa only [K, A, intervalIntegral.integral_of_le hδ.le, integral_const_mul] using
       (integral_prod (K u) (hprod u hu)).symm.trans (integral_prod_symm (K u) (hprod u hu))
-  refine (tendsto_radial_integral hδ hα hradial hA).congr' ?_
+  refine (zk hδ hα hradial hA).congr' ?_
   filter_upwards [self_mem_nhdsWithin] with u hu
   rw [hswap u hu]
 
@@ -575,7 +575,7 @@ open Function MeasureTheory
 
 namespace SobolevSharp
 
-theorem integral_pair_sub_swap {E : Type*} [AddCommGroup E] [MeasurableSpace E]
+theorem zo {E : Type*} [AddCommGroup E] [MeasurableSpace E]
     [MeasurableAdd E] (μ : Measure E) [SFinite μ] [μ.IsAddRightInvariant]
     {G : E → E → ℝ} (hG : Integrable (uncurry G) (μ.prod μ)) :
     (∫ x, ∫ y, G x (y - x) ∂μ ∂μ) = ∫ z, ∫ x, G x z ∂μ ∂μ := by
@@ -586,7 +586,7 @@ theorem integral_pair_sub_swap {E : Type*} [AddCommGroup E] [MeasurableSpace E]
         simpa only [sub_eq_add_neg] using integral_add_right_eq_self (μ := μ) (G x) (-x)
     _ = _ := integral_integral_swap hG
 
-private theorem abs_sub_rpow_le {a b p : ℝ} (hp : 0 ≤ p) :
+private theorem zq {a b p : ℝ} (hp : 0 ≤ p) :
     |a - b| ^ p ≤ (2 : ℝ) ^ p * (|a| ^ p + |b| ^ p) := by
   let m := max |a| |b|
   have hm : 0 ≤ m := (abs_nonneg a).trans (le_max_left _ _)
@@ -606,7 +606,7 @@ private theorem abs_sub_rpow_le {a b p : ℝ} (hp : 0 ≤ p) :
     _ = 2 ^ p * m ^ p := Real.mul_rpow (by norm_num) hm
     _ ≤ _ := mul_le_mul_of_nonneg_left hmax (Real.rpow_nonneg (by norm_num) _)
 
-theorem translated_power_integral_bound {E : Type*} [NormedAddCommGroup E] [MeasurableSpace E]
+theorem qE {E : Type*} [NormedAddCommGroup E] [MeasurableSpace E]
     [BorelSpace E] [MeasurableAdd E] (μ : Measure E) [μ.IsAddRightInvariant]
     {f : E → ℝ} (hf : Continuous f) {p : ℝ} (hp : 0 ≤ p)
     (hI : Integrable (fun x => |f x| ^ p) μ) (z : E) :
@@ -622,11 +622,11 @@ theorem translated_power_integral_bound {E : Type*} [NormedAddCommGroup E] [Meas
   have hstep : Integrable (fun x => |f (x + z) - f x| ^ p) μ := by
     refine hdom.mono' hcont.aestronglyMeasurable (Filter.Eventually.of_forall fun x => ?_)
     rw [Real.norm_eq_abs, abs_of_nonneg (Real.rpow_nonneg (abs_nonneg _) _)]
-    exact abs_sub_rpow_le hp
+    exact zq hp
   refine ⟨hstep, ?_⟩
   calc
     _ ≤ ∫ x, (2 : ℝ) ^ p * (|f (x + z)| ^ p + |f x| ^ p) ∂μ :=
-      integral_mono hstep hdom (fun _ => abs_sub_rpow_le hp)
+      integral_mono hstep hdom (fun _ => zq hp)
     _ = _ := by
       rw [integral_const_mul, integral_add hshift hI,
         integral_add_right_eq_self (μ := μ) (fun x => |f x| ^ p) z, two_mul]
@@ -646,7 +646,7 @@ theorem tendsto_full_radial_of_decay {p Cnear Ctail L : ℝ} (hp : 0 < p) {A : �
     (hfe : ∀ r ∈ Ioi (1 : ℝ), |A r| ≤ Ctail * r ^ (-p)) :
     Tendsto (fun u : ℝ => u * (∫ r in Ioi (0 : ℝ), r ^ (u - 1) * A r))
       (𝓝[>] (0 : ℝ)) (𝓝 L) := by
-  have hlimNear := tendsto_radial_integral (α := 1) (C := Cnear) zero_lt_one zero_lt_one hnear
+  have hlimNear := zk (α := 1) (C := Cnear) zero_lt_one zero_lt_one hnear
     (fun r hr => by simpa only [Real.rpow_one] using hne r hr)
   have hlimFar := tendsto_radial_tail hp hfe
   have hlim : Tendsto (fun u : ℝ =>
@@ -711,7 +711,7 @@ open scoped ContDiff
 
 namespace SobolevSharp
 
-abbrev TestSpace (m : ℕ) := EuclideanSpace ℝ (Fin (m + 1))
+abbrev qA (m : ℕ) := EuclideanSpace ℝ (Fin (m + 1))
 
 noncomputable def shiftMass {E : Type*} [NormedAddCommGroup E] [MeasureSpace E]
     (f : E → ℝ) (p : ℝ) (h : E) : ℝ :=
@@ -725,7 +725,7 @@ noncomputable def rayTangentProfile {E : Type*} [NormedAddCommGroup E] [NormedSp
     [MeasureSpace E] (f : E → ℝ) (p : ℝ) (v : E) : ℝ :=
   ∫ x, |fderiv ℝ f x v| ^ p
 
-theorem integrable_abs_rpow_of_hasCompactSupport {E : Type*} [TopologicalSpace E]
+theorem qB {E : Type*} [TopologicalSpace E]
     [MeasurableSpace E] [OpensMeasurableSpace E] {μ : Measure E} [IsLocallyFiniteMeasure μ]
     {g : E → ℝ} (hg : Continuous g) (hs : HasCompactSupport g) {p : ℝ} (hp : 0 < p) :
     Integrable (fun x => |g x| ^ p) μ := by
@@ -734,7 +734,7 @@ theorem integrable_abs_rpow_of_hasCompactSupport {E : Type*} [TopologicalSpace E
   simpa only [Real.norm_eq_abs] using
     hcont.integrable_of_hasCompactSupport (μ := μ) (hs.norm.rpow_const hp.ne')
 
-theorem rayTestProfile_eq_shiftMass_div {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+theorem qO {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [MeasureSpace E] (f : E → ℝ) (p : ℝ) (v : E) {r : ℝ} (hr : 0 < r) :
     rayTestProfile f p v r = shiftMass f p (r • v) / r ^ p := by
   have heq (x : E) : |(f (x + r • v) - f x) / r| ^ p =
@@ -742,48 +742,48 @@ theorem rayTestProfile_eq_shiftMass_div {E : Type*} [NormedAddCommGroup E] [Norm
     rw [abs_div, abs_of_pos hr, Real.div_rpow (abs_nonneg _) hr.le]
   simp_rw [rayTestProfile, shiftMass, heq, integral_div]
 
-theorem shiftMass_measurable {m : ℕ} {f : TestSpace m → ℝ} (hf : Continuous f) (p : ℝ) :
+theorem qW {m : ℕ} {f : qA m → ℝ} (hf : Continuous f) (p : ℝ) :
     Measurable (shiftMass f p) := by
-  have hg : Measurable (fun z : TestSpace m × TestSpace m => |f (z.2 + z.1) - f z.2| ^ p) :=
+  have hg : Measurable (fun z : qA m × qA m => |f (z.2 + z.1) - f z.2| ^ p) :=
     (continuous_abs.measurable.comp ((hf.measurable.comp (measurable_snd.add measurable_fst)).sub
       (hf.measurable.comp measurable_snd))).pow measurable_const
   exact hg.stronglyMeasurable.integral_prod_right'.measurable
 
-theorem shiftMass_nonneg {m : ℕ} (f : TestSpace m → ℝ) (p : ℝ) (h : TestSpace m) :
+theorem qP {m : ℕ} (f : qA m → ℝ) (p : ℝ) (h : qA m) :
     0 ≤ shiftMass f p h :=
   integral_nonneg (fun _ => Real.rpow_nonneg (abs_nonneg _) _)
 
-theorem shiftMass_bound {m : ℕ} {f : TestSpace m → ℝ}
+theorem zP {m : ℕ} {f : qA m → ℝ}
     (hf : Continuous f) (hcs : HasCompactSupport f) {p : ℝ} (hp : 1 < p) :
-    ∃ B ≥ 0, ∀ h : TestSpace m, shiftMass f p h ≤ B := by
+    ∃ B ≥ 0, ∀ h : qA m, shiftMass f p h ≤ B := by
   have hp0 : 0 < p := zero_lt_one.trans hp
-  have hI := integrable_abs_rpow_of_hasCompactSupport (μ := (volume : Measure (TestSpace m)))
+  have hI := qB (μ := (volume : Measure (qA m)))
     hf hcs hp0
   let B := (2 : ℝ) ^ p * (2 * ∫ x, |f x| ^ p)
   have hB : 0 ≤ B := mul_nonneg (Real.rpow_nonneg (by norm_num) _)
     (mul_nonneg (by norm_num) (integral_nonneg (fun _ => Real.rpow_nonneg (abs_nonneg _) _)))
-  exact ⟨B, hB, fun h => (translated_power_integral_bound volume hf hp0.le hI h).2⟩
+  exact ⟨B, hB, fun h => (qE volume hf hp0.le hI h).2⟩
 
-theorem spatial_test_profile_estimates {m : ℕ} {f : TestSpace m → ℝ}
+theorem qx {m : ℕ} {f : qA m → ℝ}
     (hf : ContDiff ℝ ∞ f) (hcs : HasCompactSupport f) {p : ℝ} (hp : 1 < p) :
     ∃ B C : ℝ, 0 ≤ B ∧ 0 ≤ C ∧
-      ∀ (v : TestSpace m) (r : ℝ), ‖v‖ ≤ 1 → 0 < r → r ≤ 1 →
+      ∀ (v : qA m) (r : ℝ), ‖v‖ ≤ 1 → 0 < r → r ≤ 1 →
         rayTestProfile f p v r ≤ B ∧ |rayTestProfile f p v r - rayTangentProfile f p v| ≤ C * r := by
   obtain ⟨B, C, hB, hC, hbound⟩ := smooth_test_profile_bounds hf hcs hp
-  obtain ⟨R, hR⟩ := (isBounded_iff_subset_closedBall (0 : TestSpace m)).mp hcs.isBounded
-  let K := closedBall (0 : TestSpace m) (R + 1)
-  let μ := (volume : Measure (TestSpace m)).restrict K
+  obtain ⟨R, hR⟩ := (isBounded_iff_subset_closedBall (0 : qA m)).mp hcs.isBounded
+  let K := closedBall (0 : qA m) (R + 1)
+  let μ := (volume : Measure (qA m)).restrict K
   have : IsFiniteMeasure μ := ⟨by
-    change (volume : Measure (TestSpace m)).restrict K univ < ⊤
+    change (volume : Measure (qA m)).restrict K univ < ⊤
     rw [Measure.restrict_apply_univ]
     exact (isCompact_closedBall _ _).measure_lt_top⟩
   have hp0 : 0 < p := zero_lt_one.trans hp
   refine ⟨B * μ.real univ, C * μ.real univ, mul_nonneg hB ENNReal.toReal_nonneg,
     mul_nonneg hC ENNReal.toReal_nonneg, ?_⟩
   intro v r hv hr hr1
-  let A (x : TestSpace m) := |(f (x + r • v) - f x) / r| ^ p
-  let L (x : TestSpace m) := |fderiv ℝ f x v| ^ p
-  have hz (x : TestSpace m) (hx : x ∉ K) : A x = 0 ∧ L x = 0 := by
+  let A (x : qA m) := |(f (x + r • v) - f x) / r| ^ p
+  let L (x : qA m) := |fderiv ℝ f x v| ^ p
+  have hz (x : qA m) (hx : x ∉ K) : A x = 0 ∧ L x = 0 := by
     have hnorm : R + 1 < ‖x‖ := lt_of_not_ge (by
       simpa only [K, mem_closedBall, dist_zero_right] using hx)
     obtain ⟨h₁, h₂⟩ := finite_difference_outside_support_ball hR x v hnorm hv hr.le hr1
@@ -827,78 +827,78 @@ open scoped ContDiff Topology
 
 namespace SobolevSharp
 
-abbrev UnitDirections (m : ℕ) := sphere (0 : TestSpace m) 1
+abbrev qC (m : ℕ) := sphere (0 : qA m) 1
 
-noncomputable def directionSurface (m : ℕ) : Measure (UnitDirections m) :=
-  (volume : Measure (TestSpace m)).toSphere
+noncomputable def directionSurface (m : ℕ) : Measure (qC m) :=
+  (volume : Measure (qA m)).toSphere
 
-noncomputable def averagedTestProfile {m : ℕ} (f : TestSpace m → ℝ) (p r : ℝ) : ℝ :=
-  ∫ w : UnitDirections m, rayTestProfile f p (w : TestSpace m) r ∂directionSurface m
+noncomputable def averagedTestProfile {m : ℕ} (f : qA m → ℝ) (p r : ℝ) : ℝ :=
+  ∫ w : qC m, rayTestProfile f p (w : qA m) r ∂directionSurface m
 
 noncomputable def directionalGammaFactor (m : ℕ) (p : ℝ) : ℝ :=
   2 * Real.pi ^ ((m : ℝ) / 2) * Real.Gamma ((p + 1) / 2) /
     Real.Gamma (((m : ℝ) + 1 + p) / 2)
 
-theorem measurable_averagedTestProfile {m : ℕ} {f : TestSpace m → ℝ}
+theorem zY {m : ℕ} {f : qA m → ℝ}
     (hf : Continuous f) (p : ℝ) : Measurable (averagedTestProfile f p) := by
   have : IsFiniteMeasure (directionSurface m) := by
     unfold directionSurface
     infer_instance
-  have hray (r : ℝ) (v : TestSpace m) :
+  have hray (r : ℝ) (v : qA m) :
       rayTestProfile f p v r = shiftMass f p (r • v) / |r| ^ p := by
-    have heq (x : TestSpace m) : |(f (x + r • v) - f x) / r| ^ p =
+    have heq (x : qA m) : |(f (x + r • v) - f x) / r| ^ p =
         |f (x + r • v) - f x| ^ p / |r| ^ p := by
       rw [abs_div, Real.div_rpow (abs_nonneg _) (abs_nonneg _)]
     simp_rw [rayTestProfile, shiftMass, heq, integral_div]
-  have hg : Measurable (fun z : ℝ × UnitDirections m =>
-      shiftMass f p (z.1 • (z.2 : TestSpace m)) / |z.1| ^ p) := by
-    have hz : Measurable (fun z : ℝ × UnitDirections m => z.1 • (z.2 : TestSpace m)) :=
+  have hg : Measurable (fun z : ℝ × qC m =>
+      shiftMass f p (z.1 • (z.2 : qA m)) / |z.1| ^ p) := by
+    have hz : Measurable (fun z : ℝ × qC m => z.1 • (z.2 : qA m)) :=
       measurable_fst.smul (measurable_subtype_coe.comp measurable_snd)
-    exact ((shiftMass_measurable hf p).comp hz).div
+    exact ((qW hf p).comp hz).div
       ((continuous_abs.measurable.comp measurable_fst).pow measurable_const)
-  change Measurable (fun r : ℝ => ∫ w : UnitDirections m,
-    rayTestProfile f p (w : TestSpace m) r ∂directionSurface m)
+  change Measurable (fun r : ℝ => ∫ w : qC m,
+    rayTestProfile f p (w : qA m) r ∂directionSurface m)
   simpa only [hray] using
     (hg.stronglyMeasurable.integral_prod_right' (ν := directionSurface m)).measurable
 
-theorem tangent_surface_integral {m : ℕ} {f : TestSpace m → ℝ}
+theorem tangent_surface_integral {m : ℕ} {f : qA m → ℝ}
     (hf : ContDiff ℝ ∞ f) (hcs : HasCompactSupport f) {p : ℝ} (hp : 0 < p) :
-    Integrable (fun w : UnitDirections m => rayTangentProfile f p (w : TestSpace m))
+    Integrable (fun w : qC m => rayTangentProfile f p (w : qA m))
       (directionSurface m) ∧
-    (∫ w : UnitDirections m, rayTangentProfile f p (w : TestSpace m) ∂directionSurface m) =
+    (∫ w : qC m, rayTangentProfile f p (w : qA m) ∂directionSurface m) =
       directionalGammaFactor m p * ∫ x, ‖fderiv ℝ f x‖ ^ p := by
   let σ := directionSurface m
   have : IsFiniteMeasure σ := by
-    change IsFiniteMeasure (volume : Measure (TestSpace m)).toSphere
+    change IsFiniteMeasure (volume : Measure (qA m)).toSphere
     infer_instance
   have hD : Continuous (fderiv ℝ f) := hf.continuous_fderiv (by simp)
   have hpow : Integrable (fun x => ‖fderiv ℝ f x‖ ^ p) := by
     exact (hD.norm.rpow_const (fun _ => Or.inr hp.le)).integrable_of_hasCompactSupport
       ((hcs.fderiv ℝ).norm.rpow_const hp.ne')
-  let G (z : UnitDirections m × TestSpace m) := |fderiv ℝ f z.2 (z.1 : TestSpace m)| ^ p
-  have hDapply : Continuous (fun z : UnitDirections m × TestSpace m =>
-      fderiv ℝ f z.2 (z.1 : TestSpace m)) :=
+  let G (z : qC m × qA m) := |fderiv ℝ f z.2 (z.1 : qA m)| ^ p
+  have hDapply : Continuous (fun z : qC m × qA m =>
+      fderiv ℝ f z.2 (z.1 : qA m)) :=
     (hD.comp continuous_snd).clm_apply (continuous_subtype_val.comp continuous_fst)
   have hGcont : Continuous G := hDapply.abs.rpow_const (fun _ => Or.inr hp.le)
   have hdom := (integrable_const (μ := σ) (1 : ℝ)).mul_prod hpow
   have hint : Integrable G (σ.prod volume) := by
     refine hdom.mono' hGcont.aestronglyMeasurable (Eventually.of_forall fun z => ?_)
-    have hw : ‖(z.1 : TestSpace m)‖ = 1 := mem_sphere_zero_iff_norm.mp z.1.property
-    have hb : |fderiv ℝ f z.2 (z.1 : TestSpace m)| ≤ ‖fderiv ℝ f z.2‖ := by
+    have hw : ‖(z.1 : qA m)‖ = 1 := mem_sphere_zero_iff_norm.mp z.1.property
+    have hb : |fderiv ℝ f z.2 (z.1 : qA m)| ≤ ‖fderiv ℝ f z.2‖ := by
       simpa only [hw, mul_one, Real.norm_eq_abs] using
-        (fderiv ℝ f z.2).le_opNorm (z.1 : TestSpace m)
+        (fderiv ℝ f z.2).le_opNorm (z.1 : qA m)
     simpa only [G, Real.norm_eq_abs, abs_of_nonneg (Real.rpow_nonneg (abs_nonneg _) _), one_mul]
       using Real.rpow_le_rpow (abs_nonneg _) hb hp.le
   refine ⟨hint.integral_prod_left, ?_⟩
   calc
-    _ = ∫ x, ∫ w : UnitDirections m, |fderiv ℝ f x (w : TestSpace m)| ^ p ∂σ :=
+    _ = ∫ x, ∫ w : qC m, |fderiv ℝ f x (w : qA m)| ^ p ∂σ :=
       integral_integral_swap hint
     _ = ∫ x, ‖fderiv ℝ f x‖ ^ p * directionalGammaFactor m p := by
       apply integral_congr_ae
-      exact Eventually.of_forall fun x => angular_directional_moment m hp (fderiv ℝ f x)
+      exact Eventually.of_forall fun x => zh m hp (fderiv ℝ f x)
     _ = _ := by rw [integral_mul_const, mul_comm]
 
-private theorem integrable_weighted_radial {A : ℝ → ℝ} (hA : Measurable A)
+private theorem zg {A : ℝ → ℝ} (hA : Measurable A)
     {S : Set ℝ} (hS : MeasurableSet S) (hpos : S ⊆ Ioi 0)
     {q b C : ℝ} (hbound : ∀ r ∈ S, |A r| ≤ C * r ^ b)
     (hpow : IntegrableOn (fun r : ℝ => r ^ (q + b)) S) :
@@ -915,33 +915,33 @@ private theorem integrable_weighted_radial {A : ℝ → ℝ} (hA : Measurable A)
     _ = _ := by rw [Real.rpow_add hr0]; ring
 
 set_option maxHeartbeats 500000 in
-theorem tendsto_averaged_test_profile {m : ℕ} {f : TestSpace m → ℝ}
+theorem tendsto_averaged_test_profile {m : ℕ} {f : qA m → ℝ}
     (hf : ContDiff ℝ ∞ f) (hcs : HasCompactSupport f) {p : ℝ} (hp : 1 < p) :
     Tendsto (fun u : ℝ => u * (∫ r in Ioi (0 : ℝ), r ^ (u - 1) * averagedTestProfile f p r))
       (𝓝[>] (0 : ℝ))
       (𝓝 (directionalGammaFactor m p * ∫ x, ‖fderiv ℝ f x‖ ^ p)) := by
   let σ := directionSurface m
   have : IsFiniteMeasure σ := by
-    change IsFiniteMeasure (volume : Measure (TestSpace m)).toSphere
+    change IsFiniteMeasure (volume : Measure (qA m)).toSphere
     infer_instance
   have hp0 : 0 < p := zero_lt_one.trans hp
-  obtain ⟨B, C, _, _, hnear⟩ := spatial_test_profile_estimates hf hcs hp
-  obtain ⟨D, _, hfar⟩ := shiftMass_bound hf.continuous hcs hp
+  obtain ⟨B, C, _, _, hnear⟩ := qx hf hcs hp
+  obtain ⟨D, _, hfar⟩ := zP hf.continuous hcs hp
   obtain ⟨hTan, hTanEq⟩ := tangent_surface_integral hf hcs hp0
-  have hmeas := measurable_averagedTestProfile hf.continuous p
+  have hmeas := zY hf.continuous p
   have hRayMeas (r : ℝ) (hr : 0 < r) :
-      Measurable (fun w : UnitDirections m => rayTestProfile f p (w : TestSpace m) r) := by
-    simp_rw [rayTestProfile_eq_shiftMass_div f p _ hr]
-    have hscale : Measurable (fun w : UnitDirections m => r • (w : TestSpace m)) :=
-      ((continuous_const : Continuous (fun _ : UnitDirections m => r)).smul
+      Measurable (fun w : qC m => rayTestProfile f p (w : qA m) r) := by
+    simp_rw [qO f p _ hr]
+    have hscale : Measurable (fun w : qC m => r • (w : qA m)) :=
+      ((continuous_const : Continuous (fun _ : qC m => r)).smul
         continuous_subtype_val).measurable
-    exact ((shiftMass_measurable hf.continuous p).comp hscale).div measurable_const
-  have hRayNonneg (v : TestSpace m) (r : ℝ) : 0 ≤ rayTestProfile f p v r :=
+    exact ((qW hf.continuous p).comp hscale).div measurable_const
+  have hRayNonneg (v : qA m) (r : ℝ) : 0 ≤ rayTestProfile f p v r :=
     integral_nonneg (fun _ => Real.rpow_nonneg (abs_nonneg _) _)
-  have hw (w : UnitDirections m) : ‖(w : TestSpace m)‖ ≤ 1 :=
+  have hw (w : qC m) : ‖(w : qA m)‖ ≤ 1 :=
     (mem_sphere_zero_iff_norm.mp w.property).le
   have hnearB (r : ℝ) (hr : r ∈ Ioc (0 : ℝ) 1) : |averagedTestProfile f p r| ≤ B * σ.real univ := by
-    change |∫ w : UnitDirections m, rayTestProfile f p (w : TestSpace m) r ∂σ| ≤ _
+    change |∫ w : qC m, rayTestProfile f p (w : qA m) r ∂σ| ≤ _
     rw [← Real.norm_eq_abs]
     apply norm_integral_le_of_norm_le_const
     exact Eventually.of_forall fun w => by
@@ -949,31 +949,31 @@ theorem tendsto_averaged_test_profile {m : ℕ} {f : TestSpace m → ℝ}
       exact (hnear _ _ (hw w) hr.1 hr.2).1
   have hnearC (r : ℝ) (hr : r ∈ Ioo (0 : ℝ) 1) :
       |averagedTestProfile f p r -
-        (∫ w : UnitDirections m, rayTangentProfile f p (w : TestSpace m) ∂σ)| ≤ C * σ.real univ * r := by
-    have hI : Integrable (fun w : UnitDirections m => rayTestProfile f p (w : TestSpace m) r) σ :=
+        (∫ w : qC m, rayTangentProfile f p (w : qA m) ∂σ)| ≤ C * σ.real univ * r := by
+    have hI : Integrable (fun w : qC m => rayTestProfile f p (w : qA m) r) σ :=
       (integrable_const B).mono' (hRayMeas r hr.1).aestronglyMeasurable
       (Eventually.of_forall fun w => by
         rw [Real.norm_eq_abs, abs_of_nonneg (hRayNonneg _ _)]
         exact (hnear _ _ (hw w) hr.1 hr.2.le).1)
-    change |(∫ w : UnitDirections m, rayTestProfile f p (w : TestSpace m) r ∂σ) - _| ≤ _
+    change |(∫ w : qC m, rayTestProfile f p (w : qA m) r ∂σ) - _| ≤ _
     rw [← integral_sub hI hTan, ← Real.norm_eq_abs, mul_right_comm C]
     apply norm_integral_le_of_norm_le_const
     exact Eventually.of_forall fun w => by
       simpa only [Real.norm_eq_abs] using (hnear _ _ (hw w) hr.1 hr.2.le).2
   have hfarB (r : ℝ) (hr : r ∈ Ioi (1 : ℝ)) : |averagedTestProfile f p r| ≤ D * σ.real univ * r ^ (-p) := by
     have hr0 : 0 < r := zero_lt_one.trans hr
-    change |∫ w : UnitDirections m, rayTestProfile f p (w : TestSpace m) r ∂σ| ≤ _
+    change |∫ w : qC m, rayTestProfile f p (w : qA m) r ∂σ| ≤ _
     rw [← Real.norm_eq_abs, mul_right_comm D]
     apply norm_integral_le_of_norm_le_const
     exact Eventually.of_forall fun w => by
-      rw [Real.norm_eq_abs, abs_of_nonneg (hRayNonneg _ _), rayTestProfile_eq_shiftMass_div f p _ hr0,
+      rw [Real.norm_eq_abs, abs_of_nonneg (hRayNonneg _ _), qO f p _ hr0,
         Real.rpow_neg hr0.le, div_eq_mul_inv]
       exact mul_le_mul_of_nonneg_right (hfar _) (inv_nonneg.mpr (Real.rpow_nonneg hr0.le _))
   rw [← hTanEq]
   apply tendsto_full_radial_of_decay hp0 ?_ hnearC ?_ hfarB
   · intro u hu
     rw [intervalIntegrable_iff, uIoc_of_le zero_le_one]
-    refine integrable_weighted_radial hmeas measurableSet_Ioc (fun _ hr => hr.1) (b := 0)
+    refine zg hmeas measurableSet_Ioc (fun _ hr => hr.1) (b := 0)
       (fun r hr => by simpa only [Real.rpow_zero, mul_one] using hnearB r hr) ?_
     simpa only [add_zero] using
       (intervalIntegral.intervalIntegrable_rpow' (a := 0) (b := 1)
@@ -982,7 +982,7 @@ theorem tendsto_averaged_test_profile {m : ℕ} {f : TestSpace m → ℝ}
     have hpos : Ioi (1 : ℝ) ⊆ Ioi 0 := by
       intro r hr
       exact mem_Ioi.mpr (zero_lt_one.trans (mem_Ioi.mp hr))
-    exact integrable_weighted_radial hmeas measurableSet_Ioi hpos
+    exact zg hmeas measurableSet_Ioi hpos
       hfarB (integrableOn_Ioi_rpow_of_lt (by linarith : u - 1 + (-p) < -1) zero_lt_one)
 
 end SobolevSharp
@@ -991,14 +991,14 @@ open scoped ContDiff Topology
 
 namespace SobolevSharp
 
-noncomputable def displacementKernel {m : ℕ} (f : TestSpace m → ℝ) (p s : ℝ)
-    (h : TestSpace m) : ℝ :=
+noncomputable def displacementKernel {m : ℕ} (f : qA m → ℝ) (p s : ℝ)
+    (h : qA m) : ℝ :=
   shiftMass f p h / ‖h‖ ^ ((m : ℝ) + 1 + s * p)
 
-theorem shiftMass_small_radius {m : ℕ} {f : TestSpace m → ℝ}
+theorem shiftMass_small_radius {m : ℕ} {f : qA m → ℝ}
     (hf : ContDiff ℝ ∞ f) (hcs : HasCompactSupport f) {p : ℝ} (hp : 1 < p) :
-    ∃ B ≥ 0, ∀ h : TestSpace m, ‖h‖ ≤ 1 → shiftMass f p h ≤ B * ‖h‖ ^ p := by
-  obtain ⟨B, _, hB, _, hprofile⟩ := spatial_test_profile_estimates hf hcs hp
+    ∃ B ≥ 0, ∀ h : qA m, ‖h‖ ≤ 1 → shiftMass f p h ≤ B * ‖h‖ ^ p := by
+  obtain ⟨B, _, hB, _, hprofile⟩ := qx hf hcs hp
   refine ⟨B, hB, fun h hh => ?_⟩
   by_cases hz : h = 0
   · simp [hz, shiftMass, Real.zero_rpow (zero_lt_one.trans hp).ne']
@@ -1012,7 +1012,7 @@ theorem shiftMass_small_radius {m : ℕ} {f : TestSpace m → ℝ}
       dsimp [v]
       rw [smul_smul, mul_inv_cancel₀ hr.ne', one_smul]
     have hquot := (hprofile v ‖h‖ hv hr hh).1
-    rw [rayTestProfile_eq_shiftMass_div f p v hr, hdir] at hquot
+    rw [qO f p v hr, hdir] at hquot
     exact (div_le_iff₀ (Real.rpow_pos_of_pos hr _)).mp hquot
 
 private theorem split_positive_radii : Ioc (0 : ℝ) 1 ∪ Ioi 1 = Ioi 0 := by
@@ -1027,13 +1027,13 @@ private theorem split_positive_radii : Ioc (0 : ℝ) 1 ∪ Ioi 1 = Ioi 0 := by
     · exact Or.inl ⟨hr, h⟩
     · exact Or.inr (lt_of_not_ge h)
 
-theorem integrable_displacement_kernel {m : ℕ} {f : TestSpace m → ℝ}
+theorem qT {m : ℕ} {f : qA m → ℝ}
     (hf : ContDiff ℝ ∞ f) (hcs : HasCompactSupport f) {p s : ℝ}
     (hp : 1 < p) (hs : 0 < s) (hs₁ : s < 1) :
     Integrable (displacementKernel f p s) := by
   have hp0 : 0 < p := zero_lt_one.trans hp
   obtain ⟨B, hB, hnear⟩ := shiftMass_small_radius hf hcs hp
-  obtain ⟨C, hC, hfar⟩ := shiftMass_bound hf.continuous hcs hp
+  obtain ⟨C, hC, hfar⟩ := zP hf.continuous hcs hp
   let d : ℝ := (m : ℝ) + 1 + s * p
   let u := p * (1 - s)
   let F (r : ℝ) := if r ≤ 1 then B * r ^ (p - d) else C * r ^ (-d)
@@ -1054,9 +1054,9 @@ theorem integrable_displacement_kernel {m : ℕ} {f : TestSpace m → ℝ}
       refine hI.congr_fun ?_ measurableSet_Ioi
       intro r hr
       simp [H, not_le_of_gt (mem_Ioi.mp hr)]
-  have hdim : Module.finrank ℝ (TestSpace m) - 1 = m := by simp [TestSpace]
-  have hF : Integrable (fun h : TestSpace m => F ‖h‖) := by
-    apply (integrable_fun_norm_addHaar (volume : Measure (TestSpace m))).mpr
+  have hdim : Module.finrank ℝ (qA m) - 1 = m := by simp [qA]
+  have hF : Integrable (fun h : qA m => F ‖h‖) := by
+    apply (integrable_fun_norm_addHaar (volume : Measure (qA m))).mpr
     refine hH.congr_fun ?_ measurableSet_Ioi
     intro r hr
     have hr0 : 0 < r := mem_Ioi.mp hr
@@ -1075,14 +1075,14 @@ theorem integrable_displacement_kernel {m : ℕ} {f : TestSpace m → ℝ}
           rw [← Real.rpow_add hr0, show (m : ℝ) + (-d) = -1 - s * p by dsimp [d]; ring]
         _ = _ := by ring
   have hme : Measurable (displacementKernel f p s) :=
-    (shiftMass_measurable hf.continuous p).div (measurable_norm.pow measurable_const)
+    (qW hf.continuous p).div (measurable_norm.pow measurable_const)
   refine hF.mono' hme.aestronglyMeasurable (Eventually.of_forall fun h => ?_)
   change ‖shiftMass f p h / ‖h‖ ^ d‖ ≤ F ‖h‖
   rw [Real.norm_eq_abs, abs_of_nonneg
-    (div_nonneg (shiftMass_nonneg f p h) (Real.rpow_nonneg (norm_nonneg h) _))]
+    (div_nonneg (qP f p h) (Real.rpow_nonneg (norm_nonneg h) _))]
   by_cases hzero : h = 0
   · subst h
-    have hShift : shiftMass f p (0 : TestSpace m) = 0 := by
+    have hShift : shiftMass f p (0 : qA m) = 0 := by
       simp [shiftMass, Real.zero_rpow hp0.ne']
     simp only [hShift, zero_div, norm_zero, F, zero_le_one, if_true]
     exact mul_nonneg hB (Real.rpow_nonneg le_rfl _)
@@ -1095,18 +1095,18 @@ theorem integrable_displacement_kernel {m : ℕ} {f : TestSpace m → ℝ}
       rw [Real.rpow_neg hr.le, ← div_eq_mul_inv]
       exact div_le_div_of_nonneg_right (hfar h) (Real.rpow_nonneg hr.le _)
 
-theorem integrable_ordered_displacement_kernel {m : ℕ} {f : TestSpace m → ℝ}
+theorem qD {m : ℕ} {f : qA m → ℝ}
     (hf : ContDiff ℝ ∞ f) (hcs : HasCompactSupport f) {p s : ℝ}
     (hp : 1 < p) (hs : 0 < s) (hs₁ : s < 1) :
-    Integrable (fun z : TestSpace m × TestSpace m =>
+    Integrable (fun z : qA m × qA m =>
       |f (z.1 + z.2) - f z.1| ^ p / ‖z.2‖ ^ ((m : ℝ) + 1 + s * p))
-      ((volume : Measure (TestSpace m)).prod volume) := by
+      ((volume : Measure (qA m)).prod volume) := by
   let d : ℝ := (m : ℝ) + 1 + s * p
-  let G (z : TestSpace m × TestSpace m) := |f (z.1 + z.2) - f z.1| ^ p / ‖z.2‖ ^ d
+  let G (z : qA m × qA m) := |f (z.1 + z.2) - f z.1| ^ p / ‖z.2‖ ^ d
   have hp0 : 0 < p := zero_lt_one.trans hp
-  have hI := integrable_abs_rpow_of_hasCompactSupport (μ := (volume : Measure (TestSpace m)))
+  have hI := qB (μ := (volume : Measure (qA m)))
     hf.continuous hcs hp0
-  have hdif : Measurable (fun z : TestSpace m × TestSpace m => f (z.1 + z.2) - f z.1) :=
+  have hdif : Measurable (fun z : qA m × qA m => f (z.1 + z.2) - f z.1) :=
     (hf.continuous.measurable.comp (measurable_fst.add measurable_snd)).sub
       (hf.continuous.measurable.comp measurable_fst)
   have hme : Measurable G :=
@@ -1114,14 +1114,14 @@ theorem integrable_ordered_displacement_kernel {m : ℕ} {f : TestSpace m → �
       ((measurable_norm.comp measurable_snd).pow measurable_const)
   refine (integrable_prod_iff' hme.aestronglyMeasurable).mpr ⟨?_, ?_⟩
   · exact Eventually.of_forall fun h =>
-      (translated_power_integral_bound volume hf.continuous hp0.le hI h).1.div_const (‖h‖ ^ d)
-  · have hEq (x h : TestSpace m) :
+      (qE volume hf.continuous hp0.le hI h).1.div_const (‖h‖ ^ d)
+  · have hEq (x h : qA m) :
         ‖G (x, h)‖ = |f (x + h) - f x| ^ p / ‖h‖ ^ d := by
       rw [Real.norm_eq_abs]
       exact abs_of_nonneg (div_nonneg (Real.rpow_nonneg (abs_nonneg _) _)
         (Real.rpow_nonneg (norm_nonneg _) _))
     simp_rw [hEq, integral_div]
-    exact integrable_displacement_kernel hf hcs hp hs hs₁
+    exact qT hf hcs hp hs hs₁
 
 end SobolevSharp
 open Filter Function MeasureTheory Metric Set
@@ -1129,7 +1129,7 @@ open scoped ContDiff Topology NNReal
 
 namespace SobolevSharp
 
-theorem integral_radius_first {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+theorem zM {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [FiniteDimensional ℝ E] [Nontrivial E] [MeasurableSpace E] [BorelSpace E]
     (μ : Measure E) [μ.IsAddHaarMeasure] {f : E → ℝ} (hf : Integrable f μ) :
     (∫ x, f x ∂μ) = ∫ r in Ioi (0 : ℝ), r ^ (Module.finrank ℝ E - 1) *
@@ -1167,16 +1167,16 @@ theorem integral_radius_first {E : Type*} [NormedAddCommGroup E] [NormedSpace �
         rw [NNReal.smul_def, Real.coe_toNNReal _ (pow_nonneg hr.out.le _), smul_eq_mul]
       · fun_prop
 
-theorem test_energy_eq_radial {m : ℕ} {f : TestSpace m → ℝ}
+theorem test_energy_eq_radial {m : ℕ} {f : qA m → ℝ}
     (hf : ContDiff ℝ ∞ f) (hcs : HasCompactSupport f) {p s : ℝ}
     (hp : 1 < p) (hs : 0 < s) (hs₁ : s < 1) :
     (∫ x, ∫ y, |f x - f y| ^ p / ‖x - y‖ ^ ((m : ℝ) + 1 + s * p)) =
       ∫ r in Ioi (0 : ℝ), r ^ (p * (1 - s) - 1) * averagedTestProfile f p r := by
   let d : ℝ := (m : ℝ) + 1 + s * p
-  let G (x h : TestSpace m) := |f (x + h) - f x| ^ p / ‖h‖ ^ d
-  have hG : Integrable (uncurry G) ((volume : Measure (TestSpace m)).prod volume) :=
-    integrable_ordered_displacement_kernel hf hcs hp hs hs₁
-  have hdim : Module.finrank ℝ (TestSpace m) - 1 = m := by simp [TestSpace]
+  let G (x h : qA m) := |f (x + h) - f x| ^ p / ‖h‖ ^ d
+  have hG : Integrable (uncurry G) ((volume : Measure (qA m)).prod volume) :=
+    qD hf hcs hp hs hs₁
+  have hdim : Module.finrank ℝ (qA m) - 1 = m := by simp [qA]
   calc
     _ = ∫ x, ∫ y, G x (y - x) := by
       apply integral_congr_ae
@@ -1185,31 +1185,31 @@ theorem test_energy_eq_radial {m : ℕ} {f : TestSpace m → ℝ}
         exact Eventually.of_forall fun y => by
           have hxy : x + (y - x) = y := by abel
           simp only [G, d, hxy, norm_sub_rev y x, abs_sub_comm (f y) (f x)]
-    _ = ∫ h, ∫ x, G x h := integral_pair_sub_swap volume hG
+    _ = ∫ h, ∫ x, G x h := zo volume hG
     _ = ∫ h, displacementKernel f p s h := by
       simp only [G, d, displacementKernel, shiftMass, integral_div]
-    _ = ∫ r in Ioi (0 : ℝ), r ^ m * (∫ w : UnitDirections m,
-        displacementKernel f p s (r • (w : TestSpace m)) ∂directionSurface m) := by
-      simpa only [hdim, directionSurface] using integral_radius_first volume
-        (integrable_displacement_kernel hf hcs hp hs hs₁)
+    _ = ∫ r in Ioi (0 : ℝ), r ^ m * (∫ w : qC m,
+        displacementKernel f p s (r • (w : qA m)) ∂directionSurface m) := by
+      simpa only [hdim, directionSurface] using zM volume
+        (qT hf hcs hp hs hs₁)
     _ = _ := by
       refine setIntegral_congr_fun measurableSet_Ioi fun r hr => ?_
       have hr0 : 0 < r := mem_Ioi.mp hr
-      have hray (w : UnitDirections m) :
-          displacementKernel f p s (r • (w : TestSpace m)) =
-            r ^ (p - d) * rayTestProfile f p (w : TestSpace m) r := by
-        have hw : ‖(w : TestSpace m)‖ = 1 := mem_sphere_zero_iff_norm.mp w.property
+      have hray (w : qC m) :
+          displacementKernel f p s (r • (w : qA m)) =
+            r ^ (p - d) * rayTestProfile f p (w : qA m) r := by
+        have hw : ‖(w : qA m)‖ = 1 := mem_sphere_zero_iff_norm.mp w.property
         rw [displacementKernel, norm_smul, hw, mul_one, Real.norm_eq_abs, abs_of_pos hr0,
-          rayTestProfile_eq_shiftMass_div f p _ hr0, Real.rpow_sub hr0]
-        change shiftMass f p (r • (w : TestSpace m)) / r ^ d =
-          (r ^ p / r ^ d) * (shiftMass f p (r • (w : TestSpace m)) / r ^ p)
+          qO f p _ hr0, Real.rpow_sub hr0]
+        change shiftMass f p (r • (w : qA m)) / r ^ d =
+          (r ^ p / r ^ d) * (shiftMass f p (r • (w : qA m)) / r ^ p)
         field_simp [(Real.rpow_pos_of_pos hr0 p).ne', (Real.rpow_pos_of_pos hr0 d).ne']
       simp only [hray, integral_const_mul, averagedTestProfile, ← mul_assoc]
       rw [← Real.rpow_natCast, ← Real.rpow_add hr0,
         show (m : ℝ) + (p - d) = p * (1 - s) - 1 by dsimp [d]; ring]
 
 /-- Bourgain–Brezis–Mironescu limit for the ordered-pair energy used by the target. -/
-theorem tendsto_fixed_test_energy {m : ℕ} {f : TestSpace m → ℝ}
+theorem tendsto_fixed_test_energy {m : ℕ} {f : qA m → ℝ}
     (hf : ContDiff ℝ ∞ f) (hcs : HasCompactSupport f) {p : ℝ} (hp : 1 < p) :
     Tendsto (fun s : ℝ => (1 - s) *
         (∫ x, ∫ y, |f x - f y| ^ p / ‖x - y‖ ^ ((m : ℝ) + 1 + s * p)))
@@ -1246,7 +1246,7 @@ open scoped NNReal
 
 namespace SobolevSharp
 
-private theorem abs_add_rpow_two {a b p : ℝ} (hp : 1 ≤ p) :
+private theorem zp {a b p : ℝ} (hp : 1 ≤ p) :
     |a + b| ^ p ≤ (2 : ℝ) ^ (p - 1) * (|a| ^ p + |b| ^ p) := by
   have h := NNReal.rpow_add_le_mul_rpow_add_rpow
     (⟨|a|, abs_nonneg a⟩ : ℝ≥0) (⟨|b|, abs_nonneg b⟩ : ℝ≥0) hp
@@ -1262,7 +1262,7 @@ theorem translated_power_double {E : Type*} [NormedAddCommGroup E] [MeasurableSp
       (2 : ℝ) ^ p * ∫ x, |f (x + z) - f x| ^ p ∂μ := by
   have hp0 : 0 ≤ p := by linarith
   let A (x : E) := |f (x + z) - f x| ^ p
-  have hA : Integrable A μ := (translated_power_integral_bound μ hf hp0 hI z).1
+  have hA : Integrable A μ := (qE μ hf hp0 hI z).1
   have hshift : Integrable (fun x => A (x + z)) μ :=
     (measurePreserving_add_right μ z).integrable_comp_of_integrable hA
   have hsum : Integrable (fun x => (2 : ℝ) ^ (p - 1) * (A (x + z) + A x)) μ :=
@@ -1275,14 +1275,14 @@ theorem translated_power_double {E : Type*} [NormedAddCommGroup E] [MeasurableSp
       rw [← add_assoc]
       ring
     rw [hsplit]
-    exact abs_add_rpow_two hp
+    exact zp hp
   have hcoeff : (2 : ℝ) ^ (p - 1) * 2 = 2 ^ p := by
     calc
       _ = (2 : ℝ) ^ (p - 1) * (2 : ℝ) ^ (1 : ℝ) := by rw [Real.rpow_one]
       _ = _ := by rw [← Real.rpow_add (by norm_num : (0 : ℝ) < 2), sub_add_cancel]
   calc
     _ ≤ ∫ x, (2 : ℝ) ^ (p - 1) * (A (x + z) + A x) ∂μ :=
-      integral_mono (translated_power_integral_bound μ hf hp0 hI (z + z)).1 hsum hpoint
+      integral_mono (qE μ hf hp0 hI (z + z)).1 hsum hpoint
     _ = _ := by
       rw [integral_const_mul, integral_add hshift hA, integral_add_right_eq_self (μ := μ) A z,
         ← two_mul, ← mul_assoc, hcoeff]
@@ -1461,7 +1461,7 @@ open scoped NNReal
 
 namespace SobolevSharp
 
-theorem integrable_radius_first {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+theorem zm {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [FiniteDimensional ℝ E] [Nontrivial E] [MeasurableSpace E] [BorelSpace E]
     (μ : Measure E) [μ.IsAddHaarMeasure] {f : E → ℝ} (hf : Integrable f μ) :
     IntegrableOn (fun r : ℝ => r ^ (Module.finrank ℝ E - 1) *
@@ -1493,76 +1493,76 @@ theorem integrable_radius_first {E : Type*} [NormedAddCommGroup E] [NormedSpace 
   simp only [Function.comp_apply, weight, Real.coe_toNNReal _ (pow_nonneg r.property.out.le _),
     smul_eq_mul, g, polar, homeomorphUnitSphereProd_symm_apply_coe, d]
 
-noncomputable def angularShiftMass {m : ℕ} (f : TestSpace m → ℝ) (p r : ℝ) : ℝ :=
-  ∫ w : UnitDirections m, shiftMass f p (r • (w : TestSpace m)) ∂directionSurface m
+noncomputable def angularShiftMass {m : ℕ} (f : qA m → ℝ) (p r : ℝ) : ℝ :=
+  ∫ w : qC m, shiftMass f p (r • (w : qA m)) ∂directionSurface m
 
-theorem angularShiftMass_double {m : ℕ} {f : TestSpace m → ℝ}
+theorem angularShiftMass_double {m : ℕ} {f : qA m → ℝ}
     (hf : Continuous f) (hcs : HasCompactSupport f) {p : ℝ} (hp : 1 < p) (r : ℝ) :
     angularShiftMass f p (2 * r) ≤ (2 : ℝ) ^ p * angularShiftMass f p r := by
   have : IsFiniteMeasure (directionSurface m) := by unfold directionSurface; infer_instance
-  obtain ⟨B, _, hB⟩ := shiftMass_bound hf hcs hp
-  have hA (t : ℝ) : Integrable (fun w : UnitDirections m => shiftMass f p (t • (w : TestSpace m)))
+  obtain ⟨B, _, hB⟩ := zP hf hcs hp
+  have hA (t : ℝ) : Integrable (fun w : qC m => shiftMass f p (t • (w : qA m)))
       (directionSurface m) := by
-    have hts : Measurable (fun _ : UnitDirections m => t) := measurable_const
-    have hme := (shiftMass_measurable hf p).comp (hts.smul measurable_subtype_coe)
+    have hts : Measurable (fun _ : qC m => t) := measurable_const
+    have hme := (qW hf p).comp (hts.smul measurable_subtype_coe)
     refine (integrable_const B).mono' hme.aestronglyMeasurable (Eventually.of_forall fun w => ?_)
-    rw [Real.norm_of_nonneg (shiftMass_nonneg f p _)]
+    rw [Real.norm_of_nonneg (qP f p _)]
     exact hB _
   have hp₀ : 0 < p := zero_lt_one.trans hp
-  have hI := integrable_abs_rpow_of_hasCompactSupport (μ := (volume : Measure (TestSpace m))) hf hcs hp₀
+  have hI := qB (μ := (volume : Measure (qA m))) hf hcs hp₀
   unfold angularShiftMass
   rw [← integral_const_mul]
   refine integral_mono (hA (2 * r)) ((hA r).const_mul _) fun w => ?_
-  have hdouble : (2 * r) • (w : TestSpace m) = r • (w : TestSpace m) + r • (w : TestSpace m) := by
+  have hdouble : (2 * r) • (w : qA m) = r • (w : qA m) + r • (w : qA m) := by
     rw [two_mul, add_smul]
   rw [hdouble]
   exact translated_power_double volume hf hp.le hI _
 
-theorem fractional_annulus_le_normalized_displacement {m : ℕ} {f : TestSpace m → ℝ}
+theorem qm {m : ℕ} {f : qA m → ℝ}
     (hf : Continuous f) (hcs : HasCompactSupport f) {p s R : ℝ} (hp : 1 < p) (hs : s < 1)
     (hR : 0 < R) (hint : Integrable (displacementKernel f p s)) :
-    (∫ h in {h : TestSpace m | ‖h‖ ∈ Ioc R (2 * R)}, displacementKernel f p s h) /
+    (∫ h in {h : qA m | ‖h‖ ∈ Ioc R (2 * R)}, displacementKernel f p s h) /
         (p * Real.log 2) ≤ (1 - s) * ∫ h, displacementKernel f p s h := by
-  let A : Set (TestSpace m) := {h | ‖h‖ ∈ Ioc R (2 * R)}
+  let A : Set (qA m) := {h | ‖h‖ ∈ Ioc R (2 * R)}
   let K (r : ℝ) := r ^ (-1 - s * p) * angularShiftMass f p r
   let G := displacementKernel f p s
-  have hdim : Module.finrank ℝ (TestSpace m) - 1 = m := by simp [TestSpace]
-  have hnorm (r : ℝ) (hr : 0 < r) (w : UnitDirections m) : ‖r • (w : TestSpace m)‖ = r := by
+  have hdim : Module.finrank ℝ (qA m) - 1 = m := by simp [qA]
+  have hnorm (r : ℝ) (hr : 0 < r) (w : qC m) : ‖r • (w : qA m)‖ = r := by
     rw [norm_smul, mem_sphere_zero_iff_norm.mp w.property, mul_one, Real.norm_eq_abs, abs_of_pos hr]
   have hprofile (r : ℝ) (hr : 0 < r) :
-      r ^ m * (∫ w : UnitDirections m, G (r • (w : TestSpace m)) ∂directionSurface m) = K r := by
+      r ^ m * (∫ w : qC m, G (r • (w : qA m)) ∂directionSurface m) = K r := by
     simp only [G, displacementKernel, hnorm r hr, integral_div, K, angularShiftMass]
     rw [← Real.rpow_natCast, div_eq_mul_inv, ← Real.rpow_neg hr.le]
-    rw [show (r ^ (m : ℝ)) * ((∫ w : UnitDirections m,
-        shiftMass f p (r • (w : TestSpace m)) ∂directionSurface m) *
+    rw [show (r ^ (m : ℝ)) * ((∫ w : qC m,
+        shiftMass f p (r • (w : qA m)) ∂directionSurface m) *
         r ^ (-((m : ℝ) + 1 + s * p))) = (r ^ (m : ℝ) * r ^ (-((m : ℝ) + 1 + s * p))) *
-          (∫ w : UnitDirections m, shiftMass f p (r • (w : TestSpace m)) ∂directionSurface m) by ring]
+          (∫ w : qC m, shiftMass f p (r • (w : qA m)) ∂directionSurface m) by ring]
     rw [← Real.rpow_add hr, show (m : ℝ) + (-((m : ℝ) + 1 + s * p)) = -1 - s * p by ring]
   have hKr : IntegrableOn K (Ioi 0) := by
-    have h := integrable_radius_first (volume : Measure (TestSpace m)) hint
+    have h := zm (volume : Measure (qA m)) hint
     rw [hdim] at h
     exact h.congr_fun (fun r hr => hprofile r hr) measurableSet_Ioi
   have hK0 (r : ℝ) (hr : 0 < r) : 0 ≤ K r :=
-    mul_nonneg (Real.rpow_nonneg hr.le _) (integral_nonneg (fun _ => shiftMass_nonneg f p _))
+    mul_nonneg (Real.rpow_nonneg hr.le _) (integral_nonneg (fun _ => qP f p _))
   have hscale (r : ℝ) (hr : 0 < r) : (2 : ℝ) ^ (1 - p * (1 - s)) * K (2 * r) ≤ K r :=
     radial_kernel_scaling (fun r _ => angularShiftMass_double hf hcs hp r) hr
   have hfull : (∫ h, G h) = ∫ r in Ioi (0 : ℝ), K r := by
-    rw [integral_radius_first (volume : Measure (TestSpace m)) hint, hdim]
+    rw [zM (volume : Measure (qA m)) hint, hdim]
     exact setIntegral_congr_fun measurableSet_Ioi fun r hr => hprofile r hr
   have hA : MeasurableSet A := measurable_norm measurableSet_Ioc
   have hsubset : Ioc R (2 * R) ⊆ Ioi 0 := fun _ h => hR.trans h.1
   have hann : (∫ h in A, G h) = ∫ r in Ioc R (2 * R), K r := by
-    rw [← integral_indicator hA, integral_radius_first (volume : Measure (TestSpace m)) (hint.indicator hA), hdim]
+    rw [← integral_indicator hA, zM (volume : Measure (qA m)) (hint.indicator hA), hdim]
     conv_rhs => rw [← Set.inter_eq_right.mpr hsubset, ← setIntegral_indicator measurableSet_Ioc]
     refine setIntegral_congr_fun measurableSet_Ioi fun r hr => ?_
-    change r ^ m * (∫ w : UnitDirections m, A.indicator G (r • (w : TestSpace m)) ∂directionSurface m) =
+    change r ^ m * (∫ w : qC m, A.indicator G (r • (w : qA m)) ∂directionSurface m) =
       (Ioc R (2 * R)).indicator K r
     by_cases h : r ∈ Ioc R (2 * R)
-    · have hremove (w : UnitDirections m) : A.indicator G (r • (w : TestSpace m)) = G (r • (w : TestSpace m)) := by
+    · have hremove (w : qC m) : A.indicator G (r • (w : qA m)) = G (r • (w : qA m)) := by
         exact indicator_of_mem (by simpa [A, hnorm r hr w] using h) _
       simp only [indicator_of_mem h, hremove]
       exact hprofile r hr
-    · have hzero (w : UnitDirections m) : A.indicator G (r • (w : TestSpace m)) = 0 := by
+    · have hzero (w : qC m) : A.indicator G (r • (w : qA m)) = 0 := by
         exact indicator_of_notMem (by simpa [A, hnorm r hr w] using h) _
       simp only [indicator_of_notMem h, hzero, integral_zero, mul_zero]
   change (∫ h in A, G h) / (p * Real.log 2) ≤ (1 - s) * ∫ h, G h
@@ -1589,7 +1589,7 @@ theorem measureReal_sdiff_preimage_ge {E : Type*} [MeasurableSpace E]
   have hsum := measureReal_sdiff_add_inter (μ := μ) (s := D) (hT.measurable hA) hDf
   linarith
 
-theorem measureReal_dyadic_annulus {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+theorem zK {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
     (μ : Measure E) [μ.IsAddHaarMeasure] {R : ℝ} (hR : 0 < R) :
     μ.real {h : E | ‖h‖ ∈ Ioc R (2 * R)} = R ^ Module.finrank ℝ E *
@@ -1617,7 +1617,7 @@ theorem exists_dyadic_annulus_of_double_measure {E : Type*} [NormedAddCommGroup 
   have hbase : 0 < 2 * a / C := div_pos (by linarith) hC
   have hR : 0 < R := Real.rpow_pos_of_pos hbase _
   refine ⟨R, hR, ?_⟩
-  rw [measureReal_dyadic_annulus μ hR]
+  rw [zK μ hR]
   change R ^ d * C = 2 * a
   have hd : (d : ℝ) ≠ 0 := (Nat.cast_pos.mpr hE).ne'
   rw [← Real.rpow_natCast, ← Real.rpow_mul hbase.le, one_div_mul_cancel hd, Real.rpow_one,
@@ -1633,7 +1633,7 @@ namespace SobolevSharp
 noncomputable def dyadicLevelCut (k : ℤ) (t : ℝ) : ℝ :=
   min (max (t - (2 : ℝ) ^ k) 0) ((2 : ℝ) ^ k)
 
-theorem monotone_dyadicLevelCut (k : ℤ) : Monotone (dyadicLevelCut k) :=
+theorem zl (k : ℤ) : Monotone (dyadicLevelCut k) :=
   fun _ _ hab => min_le_min_right _ (max_le_max_right _ (sub_le_sub_right hab _))
 
 theorem dyadicLevelCut_eq_min_sub (k : ℤ) (t : ℝ) :
@@ -1668,7 +1668,7 @@ theorem sum_dyadicLevelCut_increment_le (S : Finset ℤ) {a b : ℝ} (hab : a �
     simp only [dyadicLevelCut_eq_min_sub, D]
     ring
   have hnonneg (k : ℤ) : 0 ≤ dyadicLevelCut k b - dyadicLevelCut k a :=
-    sub_nonneg.mpr (monotone_dyadicLevelCut k hab)
+    sub_nonneg.mpr (zl k hab)
   let N := S.sup Int.natAbs + 1
   have hbound : S ⊆ Finset.Ico (-(N : ℤ)) N := by
     intro k hk
@@ -1696,7 +1696,7 @@ theorem sum_dyadicLevelCut_power_le (S : Finset ℤ) {a b p : ℝ} (hp : 1 ≤ p
     · simpa only [abs_sub_comm] using ordered h
   intro a b hab
   let δ (k : ℤ) := dyadicLevelCut k b - dyadicLevelCut k a
-  have hδ (k : ℤ) : 0 ≤ δ k := sub_nonneg.mpr (monotone_dyadicLevelCut k hab)
+  have hδ (k : ℤ) : 0 ≤ δ k := sub_nonneg.mpr (zl k hab)
   have hsum : ∑ k ∈ S, δ k ≤ b - a := sum_dyadicLevelCut_increment_le S hab
   have hpoint (k : ℤ) (hk : k ∈ S) : δ k ^ p ≤ δ k * (b - a) ^ (p - 1) := by
     by_cases hz : δ k = 0
@@ -1730,7 +1730,7 @@ namespace SobolevSharp
 noncomputable def levelCutFunction {E : Type*} (f : E → ℝ) (k : ℤ) (x : E) : ℝ :=
   dyadicLevelCut k |f x|
 
-theorem continuous_levelCutFunction {E : Type*} [TopologicalSpace E] {f : E → ℝ}
+theorem zf {E : Type*} [TopologicalSpace E] {f : E → ℝ}
     (hf : Continuous f) (k : ℤ) : Continuous (levelCutFunction f k) := by
   unfold levelCutFunction dyadicLevelCut
   exact ((hf.abs.sub continuous_const).max continuous_const).min continuous_const
@@ -1754,24 +1754,24 @@ theorem levelCutFunction_eq_height {E : Type*} {f : E → ℝ} {x : E} {k : ℤ}
   unfold levelCutFunction dyadicLevelCut
   rw [min_eq_right ((show (2 : ℝ) ^ k ≤ |f x| - (2 : ℝ) ^ k by linarith).trans (le_max_left _ _))]
 
-noncomputable def orderedDisplacementKernel {m : ℕ} (f : TestSpace m → ℝ) (p s : ℝ)
-    (z : TestSpace m × TestSpace m) : ℝ :=
+noncomputable def orderedDisplacementKernel {m : ℕ} (f : qA m → ℝ) (p s : ℝ)
+    (z : qA m × qA m) : ℝ :=
   |f (z.1 + z.2) - f z.1| ^ p / ‖z.2‖ ^ ((m : ℝ) + 1 + s * p)
 
-theorem orderedDisplacementKernel_nonneg {m : ℕ} (f : TestSpace m → ℝ) (p s : ℝ)
-    (z : TestSpace m × TestSpace m) : 0 ≤ orderedDisplacementKernel f p s z :=
+theorem qG {m : ℕ} (f : qA m → ℝ) (p s : ℝ)
+    (z : qA m × qA m) : 0 ≤ orderedDisplacementKernel f p s z :=
   div_nonneg (Real.rpow_nonneg (abs_nonneg _) _) (Real.rpow_nonneg (norm_nonneg _) _)
 
-theorem measurable_orderedDisplacementKernel {m : ℕ} {f : TestSpace m → ℝ}
+theorem qM {m : ℕ} {f : qA m → ℝ}
     (hf : Continuous f) (p s : ℝ) : Measurable (orderedDisplacementKernel f p s) := by
   unfold orderedDisplacementKernel
-  have hdif : Measurable (fun z : TestSpace m × TestSpace m => f (z.1 + z.2) - f z.1) :=
+  have hdif : Measurable (fun z : qA m × qA m => f (z.1 + z.2) - f z.1) :=
     (hf.measurable.comp (measurable_fst.add measurable_snd)).sub (hf.measurable.comp measurable_fst)
   exact ((continuous_abs.measurable.comp hdif).pow measurable_const).div
     ((measurable_norm.comp measurable_snd).pow measurable_const)
 
-theorem sum_orderedLevelKernel_le {m : ℕ} (f : TestSpace m → ℝ) {p : ℝ} (hp : 1 ≤ p) (s : ℝ)
-    (S : Finset ℤ) (z : TestSpace m × TestSpace m) :
+theorem zi {m : ℕ} (f : qA m → ℝ) {p : ℝ} (hp : 1 ≤ p) (s : ℝ)
+    (S : Finset ℤ) (z : qA m × qA m) :
     (∑ k ∈ S, orderedDisplacementKernel (levelCutFunction f k) p s z) ≤ orderedDisplacementKernel f p s z := by
   unfold orderedDisplacementKernel
   rw [← Finset.sum_div]
@@ -1779,47 +1779,47 @@ theorem sum_orderedLevelKernel_le {m : ℕ} (f : TestSpace m → ℝ) {p : ℝ} 
   exact (sum_dyadicLevelCut_power_le S hp).trans
     (Real.rpow_le_rpow (abs_nonneg _) (abs_abs_sub_abs_le_abs_sub _ _) (zero_le_one.trans hp))
 
-theorem integrable_orderedLevelKernel {m : ℕ} {f : TestSpace m → ℝ} (hf : Continuous f)
+theorem zZ {m : ℕ} {f : qA m → ℝ} (hf : Continuous f)
     {p s : ℝ} (hp : 1 ≤ p) (k : ℤ)
-    (hI : Integrable (orderedDisplacementKernel f p s) ((volume : Measure (TestSpace m)).prod volume)) :
+    (hI : Integrable (orderedDisplacementKernel f p s) ((volume : Measure (qA m)).prod volume)) :
     Integrable (orderedDisplacementKernel (levelCutFunction f k) p s)
-      ((volume : Measure (TestSpace m)).prod volume) := by
-  refine hI.mono' (measurable_orderedDisplacementKernel (continuous_levelCutFunction hf k) p s).aestronglyMeasurable
+      ((volume : Measure (qA m)).prod volume) := by
+  refine hI.mono' (qM (zf hf k) p s).aestronglyMeasurable
     (Eventually.of_forall fun z => ?_)
-  rw [Real.norm_of_nonneg (orderedDisplacementKernel_nonneg _ _ _ _)]
-  simpa only [Finset.sum_singleton] using sum_orderedLevelKernel_le f hp s {k} z
+  rw [Real.norm_of_nonneg (qG _ _ _ _)]
+  simpa only [Finset.sum_singleton] using zi f hp s {k} z
 
-theorem integrable_displacement_of_ordered {m : ℕ} {f : TestSpace m → ℝ} {p s : ℝ}
-    (hI : Integrable (orderedDisplacementKernel f p s) ((volume : Measure (TestSpace m)).prod volume)) :
+theorem integrable_displacement_of_ordered {m : ℕ} {f : qA m → ℝ} {p s : ℝ}
+    (hI : Integrable (orderedDisplacementKernel f p s) ((volume : Measure (qA m)).prod volume)) :
     Integrable (displacementKernel f p s) := by
   change Integrable (fun h => displacementKernel f p s h)
   simpa only [orderedDisplacementKernel, displacementKernel, shiftMass, integral_div] using hI.integral_prod_right
 
-theorem integral_displacement_eq_prod {m : ℕ} {f : TestSpace m → ℝ} {p s : ℝ}
-    (hI : Integrable (orderedDisplacementKernel f p s) ((volume : Measure (TestSpace m)).prod volume)) :
+theorem qH {m : ℕ} {f : qA m → ℝ} {p s : ℝ}
+    (hI : Integrable (orderedDisplacementKernel f p s) ((volume : Measure (qA m)).prod volume)) :
     (∫ h, displacementKernel f p s h) =
-      ∫ z, orderedDisplacementKernel f p s z ∂(volume : Measure (TestSpace m)).prod volume := by
+      ∫ z, orderedDisplacementKernel f p s z ∂(volume : Measure (qA m)).prod volume := by
   simpa only [orderedDisplacementKernel, displacementKernel, shiftMass, integral_div] using
     (integral_prod_symm _ hI).symm
 
-theorem sum_displacementLevelEnergy_le {m : ℕ} {f : TestSpace m → ℝ} (hf : Continuous f)
+theorem zW {m : ℕ} {f : qA m → ℝ} (hf : Continuous f)
     {p s : ℝ} (hp : 1 ≤ p) (hs : s ≤ 1) (S : Finset ℤ)
-    (hI : Integrable (orderedDisplacementKernel f p s) ((volume : Measure (TestSpace m)).prod volume)) :
+    (hI : Integrable (orderedDisplacementKernel f p s) ((volume : Measure (qA m)).prod volume)) :
     (∑ k ∈ S, (1 - s) * ∫ h, displacementKernel (levelCutFunction f k) p s h) ≤
       (1 - s) * ∫ h, displacementKernel f p s h := by
-  let μ := (volume : Measure (TestSpace m)).prod (volume : Measure (TestSpace m))
+  let μ := (volume : Measure (qA m)).prod (volume : Measure (qA m))
   have hlevel (k : ℤ) (_ : k ∈ S) : Integrable (orderedDisplacementKernel (levelCutFunction f k) p s) μ :=
-    integrable_orderedLevelKernel hf hp k hI
+    zZ hf hp k hI
   rw [← Finset.mul_sum]
   apply mul_le_mul_of_nonneg_left _ (sub_nonneg.mpr hs)
   calc
     _ = ∑ k ∈ S, ∫ z, orderedDisplacementKernel (levelCutFunction f k) p s z ∂μ :=
-      Finset.sum_congr rfl fun k hk => integral_displacement_eq_prod (hlevel k hk)
+      Finset.sum_congr rfl fun k hk => qH (hlevel k hk)
     _ = ∫ z, ∑ k ∈ S, orderedDisplacementKernel (levelCutFunction f k) p s z ∂μ :=
       (integral_finsetSum S hlevel).symm
     _ ≤ ∫ z, orderedDisplacementKernel f p s z ∂μ :=
-      integral_mono (integrable_finsetSum S hlevel) hI (sum_orderedLevelKernel_le f hp s S)
-    _ = _ := (integral_displacement_eq_prod hI).symm
+      integral_mono (integrable_finsetSum S hlevel) hI (zi f hp s S)
+    _ = _ := (qH hI).symm
 
 end SobolevSharp
 open Filter Function MeasureTheory Metric Set
@@ -1860,11 +1860,11 @@ theorem integral_prod_ge_from_sections {X Y : Type*} [MeasurableSpace X] [Measur
 noncomputable def dyadicLevelSet {E : Type*} (f : E → ℝ) (k : ℤ) : Set E :=
   {x | (2 : ℝ) ^ k < |f x|}
 
-theorem measurableSet_dyadicLevelSet {E : Type*} [TopologicalSpace E] [MeasurableSpace E]
+theorem ql {E : Type*} [TopologicalSpace E] [MeasurableSpace E]
     [OpensMeasurableSpace E] {f : E → ℝ} (hf : Continuous f) (k : ℤ) : MeasurableSet (dyadicLevelSet f k) :=
   measurableSet_lt measurable_const hf.abs.measurable
 
-theorem volume_dyadicLevelSet_ne_top {E : Type*} [TopologicalSpace E] [MeasureSpace E]
+theorem qk {E : Type*} [TopologicalSpace E] [MeasureSpace E]
     [IsLocallyFiniteMeasure (volume : Measure E)] {f : E → ℝ} (hf : HasCompactSupport f) (k : ℤ) :
     volume (dyadicLevelSet f k) ≠ ⊤ := by
   refine measure_ne_top_of_subset (t := dyadicLevelSet f k) (s := tsupport f) ?_ hf.measure_lt_top.ne
@@ -1873,42 +1873,42 @@ theorem volume_dyadicLevelSet_ne_top {E : Type*} [TopologicalSpace E] [MeasureSp
   have hx' : 0 < |f x| := (zpow_pos (by norm_num : (0 : ℝ) < 2) k).trans hx
   exact mem_support.mpr (abs_pos.mp hx')
 
-theorem annular_levelCut_energy_lower {m : ℕ} {f : TestSpace m → ℝ} (hf : Continuous f)
+theorem annular_levelCut_energy_lower {m : ℕ} {f : qA m → ℝ} (hf : Continuous f)
     (hcs : HasCompactSupport f) {p s : ℝ} (hp : 1 < p) (hs : 0 ≤ s) (hs₁ : s < 1)
-    (k : ℤ) (ha : 0 < (volume : Measure (TestSpace m)).real (dyadicLevelSet f k))
-    (hI : Integrable (orderedDisplacementKernel f p s) ((volume : Measure (TestSpace m)).prod volume)) :
-    ∃ R : ℝ, 0 < R ∧ (volume : Measure (TestSpace m)).real {h | ‖h‖ ∈ Set.Ioc R (2 * R)} =
-        2 * (volume : Measure (TestSpace m)).real (dyadicLevelSet f k) ∧
-      ((volume : Measure (TestSpace m)).real (dyadicLevelSet f (k + 1)) *
-          ((volume : Measure (TestSpace m)).real (dyadicLevelSet f k) *
+    (k : ℤ) (ha : 0 < (volume : Measure (qA m)).real (dyadicLevelSet f k))
+    (hI : Integrable (orderedDisplacementKernel f p s) ((volume : Measure (qA m)).prod volume)) :
+    ∃ R : ℝ, 0 < R ∧ (volume : Measure (qA m)).real {h | ‖h‖ ∈ Set.Ioc R (2 * R)} =
+        2 * (volume : Measure (qA m)).real (dyadicLevelSet f k) ∧
+      ((volume : Measure (qA m)).real (dyadicLevelSet f (k + 1)) *
+          ((volume : Measure (qA m)).real (dyadicLevelSet f k) *
             (((2 : ℝ) ^ k) ^ p / (2 * R) ^ ((m : ℝ) + 1 + s * p)))) / (p * Real.log 2) ≤
         (1 - s) * ∫ h, displacementKernel (levelCutFunction f k) p s h := by
-  let μ : Measure (TestSpace m) := volume
+  let μ : Measure (qA m) := volume
   let A := dyadicLevelSet f k
   let B := dyadicLevelSet f (k + 1)
-  have hdim : 0 < Module.finrank ℝ (TestSpace m) := by simp [TestSpace]
+  have hdim : 0 < Module.finrank ℝ (qA m) := by simp [qA]
   obtain ⟨R, hR, hvolume⟩ := exists_dyadic_annulus_of_double_measure μ hdim ha
-  let D : Set (TestSpace m) := {h | ‖h‖ ∈ Set.Ioc R (2 * R)}
-  let T (x h : TestSpace m) := x + h
-  let good (x : TestSpace m) := D \ (T x) ⁻¹' A
+  let D : Set (qA m) := {h | ‖h‖ ∈ Set.Ioc R (2 * R)}
+  let T (x h : qA m) := x + h
+  let good (x : qA m) := D \ (T x) ⁻¹' A
   let q := (m : ℝ) + 1 + s * p
   let c := ((2 : ℝ) ^ k) ^ p / (2 * R) ^ q
   let g := levelCutFunction f k
-  have hAm : MeasurableSet A := measurableSet_dyadicLevelSet hf k
-  have hBm : MeasurableSet B := measurableSet_dyadicLevelSet hf (k + 1)
+  have hAm : MeasurableSet A := ql hf k
+  have hBm : MeasurableSet B := ql hf (k + 1)
   have hDm : MeasurableSet D := measurable_norm measurableSet_Ioc
-  have hAfin : μ A ≠ ⊤ := volume_dyadicLevelSet_ne_top hcs k
-  have hBfin : μ B ≠ ⊤ := volume_dyadicLevelSet_ne_top hcs (k + 1)
+  have hAfin : μ A ≠ ⊤ := qk hcs k
+  have hBfin : μ B ≠ ⊤ := qk hcs (k + 1)
   have hDfin : μ D ≠ ⊤ := measure_ne_top_of_subset (s := closedBall 0 (2 * R))
     (fun h hh => by simpa only [mem_closedBall, dist_zero_right] using hh.2)
     (isCompact_closedBall _ _).measure_lt_top.ne
-  have hTm (x : TestSpace m) : MeasurePreserving (T x) μ μ := measurePreserving_add_left μ x
-  have hgood (x : TestSpace m) : MeasurableSet (good x) := hDm.diff ((hTm x).measurable hAm)
-  have hvol (x : TestSpace m) (_ : x ∈ B) : μ.real A ≤ μ.real (good x) :=
+  have hTm (x : qA m) : MeasurePreserving (T x) μ μ := measurePreserving_add_left μ x
+  have hgood (x : qA m) : MeasurableSet (good x) := hDm.diff ((hTm x).measurable hAm)
+  have hvol (x : qA m) (_ : x ∈ B) : μ.real A ≤ μ.real (good x) :=
     measureReal_sdiff_preimage_ge (hTm x) hAm hAfin hDfin hvolume.ge
   have hheight : 0 < (2 : ℝ) ^ k := zpow_pos (by norm_num) _
   have hc : 0 ≤ c := div_nonneg (Real.rpow_nonneg hheight.le _) (Real.rpow_nonneg (by positivity) _)
-  have hpoint (x : TestSpace m) (hx : x ∈ B) (h : TestSpace m) (hh : h ∈ good x) :
+  have hpoint (x : qA m) (hx : x ∈ B) (h : qA m) (hh : h ∈ good x) :
       c ≤ orderedDisplacementKernel g p s (x, h) := by
     have hx' : (2 : ℝ) ^ (k + 1) < |f x| := hx
     have hh' : ¬ (2 : ℝ) ^ k < |f (x + h)| := hh.2
@@ -1919,19 +1919,19 @@ theorem annular_levelCut_energy_lower {m : ℕ} {f : TestSpace m → ℝ} (hf : 
     rw [hxg, hhg, zero_sub, abs_neg, abs_of_pos hheight]
     exact div_le_div_of_nonneg_left (Real.rpow_nonneg hheight.le _) (Real.rpow_pos_of_pos hnormpos _)
       (Real.rpow_le_rpow hnormpos.le hh.1.2 (by dsimp [q]; positivity))
-  have hlevelI := integrable_orderedLevelKernel hf hp.le k hI
+  have hlevelI := zZ hf hp.le k hI
   have hlower : μ.real B * (μ.real A * c) ≤
       ∫ h in D, ∫ x, orderedDisplacementKernel g p s (x, h) ∂μ ∂μ :=
-    integral_prod_ge_from_sections hlevelI (orderedDisplacementKernel_nonneg g p s)
+    integral_prod_ge_from_sections hlevelI (qG g p s)
       hc hBm hBfin hDfin hgood (fun _ => sdiff_subset) hvol hpoint
-  have hrewrite (h : TestSpace m) : (∫ x, orderedDisplacementKernel g p s (x, h) ∂μ) =
+  have hrewrite (h : qA m) : (∫ x, orderedDisplacementKernel g p s (x, h) ∂μ) =
       displacementKernel g p s h := by simp only [orderedDisplacementKernel, displacementKernel, shiftMass, integral_div, μ]
   have hlower' : μ.real B * (μ.real A * c) ≤ ∫ h in D, displacementKernel g p s h ∂μ :=
     hlower.trans_eq (setIntegral_congr_fun hDm fun h _ => hrewrite h)
   refine ⟨R, hR, hvolume, ?_⟩
   exact (div_le_div_of_nonneg_right hlower' (mul_nonneg (zero_lt_one.trans hp).le
     (Real.log_pos (by norm_num)).le)).trans
-    (fractional_annulus_le_normalized_displacement (continuous_levelCutFunction hf k)
+    (qm (zf hf k)
       (hasCompactSupport_levelCutFunction hcs k) hp hs₁ hR (integrable_displacement_of_ordered hlevelI))
 
 end SobolevSharp
@@ -2011,7 +2011,7 @@ theorem exists_dyadic_level_below {t : ℝ} (ht : 0 < t) :
 noncomputable def dyadicLevelMass {E : Type*} [MeasureSpace E]
     (f : E → ℝ) (q : ℝ) (k : ℤ) : ℝ := ((2 : ℝ) ^ k) ^ q * volume.real (dyadicLevelSet f k)
 
-theorem dyadicLevelMass_nonneg {E : Type*} [MeasureSpace E] (f : E → ℝ) (q : ℝ) (k : ℤ) :
+theorem qS {E : Type*} [MeasureSpace E] (f : E → ℝ) (q : ℝ) (k : ℤ) :
     0 ≤ dyadicLevelMass f q k := mul_nonneg (Real.rpow_nonneg (zpow_nonneg (by norm_num) _) _) ENNReal.toReal_nonneg
 
 theorem integral_power_le_dyadicLevelMass {E : Type*} [TopologicalSpace E] [MeasureSpace E]
@@ -2020,8 +2020,8 @@ theorem integral_power_le_dyadicLevelMass {E : Type*} [TopologicalSpace E] [Meas
     (hSum : Summable (dyadicLevelMass f q)) :
     (∫ x, |f x| ^ q) / (2 : ℝ) ^ q ≤ ∑' k : ℤ, dyadicLevelMass f q k := by
   let F (k : ℤ) : E → ℝ≥0∞ := (dyadicLevelSet f k).indicator (fun _ => ENNReal.ofReal (((2 : ℝ) ^ k) ^ q))
-  have hF (k : ℤ) : Measurable (F k) := measurable_const.indicator (measurableSet_dyadicLevelSet hf k)
-  have hI := (integrable_abs_rpow_of_hasCompactSupport (μ := (volume : Measure E)) hf hcs hq).div_const
+  have hF (k : ℤ) : Measurable (F k) := measurable_const.indicator (ql hf k)
+  have hI := (qB (μ := (volume : Measure E)) hf hcs hq).div_const
     ((2 : ℝ) ^ q)
   have hnonneg (x : E) : 0 ≤ |f x| ^ q / (2 : ℝ) ^ q :=
     div_nonneg (Real.rpow_nonneg (abs_nonneg _) _) (Real.rpow_nonneg (by norm_num) _)
@@ -2042,17 +2042,17 @@ theorem integral_power_le_dyadicLevelMass {E : Type*} [TopologicalSpace E] [Meas
         _ ≤ _ := ENNReal.le_tsum k
   have hlin (k : ℤ) : (∫⁻ x, F k x) = ENNReal.ofReal (dyadicLevelMass f q k) := by
     dsimp only [F]
-    rw [lintegral_indicator_const (measurableSet_dyadicLevelSet hf k), dyadicLevelMass,
+    rw [lintegral_indicator_const (ql hf k), dyadicLevelMass,
       ENNReal.ofReal_mul (Real.rpow_nonneg (zpow_nonneg (by norm_num) _) _)]
-    rw [Measure.real, ENNReal.ofReal_toReal (volume_dyadicLevelSet_ne_top hcs k)]
-  apply (ENNReal.ofReal_le_ofReal_iff (tsum_nonneg (dyadicLevelMass_nonneg f q))).mp
+    rw [Measure.real, ENNReal.ofReal_toReal (qk hcs k)]
+  apply (ENNReal.ofReal_le_ofReal_iff (tsum_nonneg (qS f q))).mp
   calc
     _ = ∫⁻ x, ENNReal.ofReal (|f x| ^ q / (2 : ℝ) ^ q) := by
       rw [← integral_div, ofReal_integral_eq_lintegral_ofReal hI (Eventually.of_forall hnonneg)]
     _ ≤ ∫⁻ x, ∑' k : ℤ, F k x := lintegral_mono hpoint
     _ = ∑' k : ℤ, ∫⁻ x, F k x := lintegral_tsum fun k => (hF k).aemeasurable
     _ = _ := by
-      rw [ENNReal.ofReal_tsum_of_nonneg (dyadicLevelMass_nonneg f q) hSum]
+      rw [ENNReal.ofReal_tsum_of_nonneg (qS f q) hSum]
       simp_rw [hlin]
 
 theorem summable_of_weighted_adjacent {b : ℤ → ℝ} {M t : ℝ} (hM : 0 < M) (ht : 0 ≤ t)
@@ -2077,14 +2077,14 @@ open scoped BigOperators ContDiff
 
 namespace SobolevSharp
 
-theorem annularCoefficient_pos {m : ℕ} (μ : Measure (TestSpace m)) [μ.IsAddHaarMeasure] :
+theorem zb {m : ℕ} (μ : Measure (qA m)) [μ.IsAddHaarMeasure] :
     0 < ((2 : ℝ) ^ (m + 1) - 1) * μ.real (ball 0 1) := by
-  have hball : 0 < μ (ball (0 : TestSpace m) 1) :=
+  have hball : 0 < μ (ball (0 : qA m) 1) :=
     isOpen_ball.measure_pos μ (nonempty_ball.mpr zero_lt_one)
   exact mul_pos (sub_pos.mpr (one_lt_pow₀ (by norm_num) (Nat.succ_ne_zero m)))
     (ENNReal.toReal_pos hball.ne' measure_ball_lt_top.ne)
 
-theorem dyadicLevelMass_zero_next {E : Type*} [TopologicalSpace E] [MeasureSpace E]
+theorem zj {E : Type*} [TopologicalSpace E] [MeasureSpace E]
     [IsLocallyFiniteMeasure (volume : Measure E)] {f : E → ℝ} (hcs : HasCompactSupport f)
     (q : ℝ) (k : ℤ) (hk : dyadicLevelMass f q k = 0) : dyadicLevelMass f q (k + 1) = 0 := by
   let μ : Measure E := volume
@@ -2097,7 +2097,7 @@ theorem dyadicLevelMass_zero_next {E : Type*} [TopologicalSpace E] [MeasureSpace
       rw [zpow_add_one₀ (by norm_num : (2 : ℝ) ≠ 0)]
       linarith
     exact hpow.trans_lt hx
-  have hmass' := measureReal_mono_null (μ := μ) hsubset hmass (volume_dyadicLevelSet_ne_top hcs k)
+  have hmass' := measureReal_mono_null (μ := μ) hsubset hmass (qk hcs k)
   unfold dyadicLevelMass
   rw [hmass', mul_zero]
 
@@ -2125,17 +2125,17 @@ theorem exists_dyadicLevelMass_bound {E : Type*} [TopologicalSpace E] [MeasureSp
     simp only [dyadicLevelMass, hempty, measureReal_empty, mul_zero]
     exact zero_le_one.trans (le_max_left _ _)
 
-theorem fractional_displacement_coercivity {m : ℕ} {f : TestSpace m → ℝ} (hf : Continuous f)
+theorem fractional_displacement_coercivity {m : ℕ} {f : qA m → ℝ} (hf : Continuous f)
     (hcs : HasCompactSupport f) {p s : ℝ} (hp : 1 < p) (hpn : p < (m : ℝ) + 1) (hs : 0 < s) (hs₁ : s < 1)
-    (hI : Integrable (orderedDisplacementKernel f p s) ((volume : Measure (TestSpace m)).prod volume)) :
+    (hI : Integrable (orderedDisplacementKernel f p s) ((volume : Measure (qA m)).prod volume)) :
     let n : ℝ := (m : ℝ) + 1
     let q := n * p / (n - s * p)
-    let C := ((2 : ℝ) ^ (m + 1) - 1) * (volume : Measure (TestSpace m)).real (ball 0 1)
+    let C := ((2 : ℝ) ^ (m + 1) - 1) * (volume : Measure (qA m)).real (ball 0 1)
     let factor := (2 ^ (n + s * p) * (2 / C) ^ (1 + s * p / n))⁻¹ / (p * Real.log 2)
     (factor * (2 : ℝ) ^ (-q - p)) * (∫ x, |f x| ^ q) ^ (p / q) ≤
       (1 - s) * ∫ h, displacementKernel f p s h := by
   intro n q C factor
-  let μ : Measure (TestSpace m) := volume
+  let μ : Measure (qA m) := volume
   let t := s * p / n
   let b := dyadicLevelMass f q
   let E := (1 - s) * ∫ h, displacementKernel f p s h
@@ -2153,7 +2153,7 @@ theorem fractional_displacement_coercivity {m : ℕ} {f : TestSpace m → ℝ} (
     rw [hratio, div_mul_div_comm]
     exact (eq_div_iff (mul_ne_zero hden.ne' hn.ne')).mpr (by ring)
   have hθ : p / q = 1 - t := (div_eq_iff hq.ne').mpr (hqp.trans (mul_comm _ _))
-  have hC : 0 < C := annularCoefficient_pos μ
+  have hC : 0 < C := zb μ
   have hF : 0 < factor := by
     dsimp [factor]
     exact div_pos (inv_pos.mpr (mul_pos (Real.rpow_pos_of_pos (by norm_num) _)
@@ -2161,20 +2161,20 @@ theorem fractional_displacement_coercivity {m : ℕ} {f : TestSpace m → ℝ} (
   let F := factor * (2 : ℝ) ^ (-q)
   have hF₀ : 0 < F := mul_pos hF (Real.rpow_pos_of_pos (by norm_num) _)
   have hcut₀ (k : ℤ) : 0 ≤ cutEnergy k := mul_nonneg (sub_nonneg.mpr hs₁.le)
-    (integral_nonneg fun h => div_nonneg (shiftMass_nonneg _ _ _) (Real.rpow_nonneg (norm_nonneg _) _))
+    (integral_nonneg fun h => div_nonneg (qP _ _ _) (Real.rpow_nonneg (norm_nonneg _) _))
   have hcut (k : ℤ) : F * (b (k + 1) * b k ^ (-t)) ≤ cutEnergy k := by
     let a (j : ℤ) := μ.real (dyadicLevelSet f j)
     by_cases ha : a k = 0
     · have hzero : b k = 0 := by
         change ((2 : ℝ) ^ k) ^ q * a k = 0
         rw [ha, mul_zero]
-      have hnext : b (k + 1) = 0 := dyadicLevelMass_zero_next hcs q k hzero
+      have hnext : b (k + 1) = 0 := zj hcs q k hzero
       rw [hnext, zero_mul, mul_zero]
       exact hcut₀ k
     · have ha₀ : 0 < a k := ENNReal.toReal_nonneg.lt_of_ne (Ne.symm ha)
       obtain ⟨R, hR, hvol, hlower⟩ := annular_levelCut_energy_lower hf hcs hp hs.le hs₁ k ha₀ hI
-      have hvolume := measureReal_dyadic_annulus μ hR
-      have hdim : Module.finrank ℝ (TestSpace m) = m + 1 := by simp [TestSpace]
+      have hvolume := zK μ hR
+      have hdim : Module.finrank ℝ (qA m) = m + 1 := by simp [qA]
       have hRn : R ^ n * C = 2 * a k := by
         rw [show n = ((m + 1 : ℕ) : ℝ) by simp [n], Real.rpow_natCast]
         simpa only [μ, C, a, hdim] using hvolume.symm.trans hvol
@@ -2192,33 +2192,33 @@ theorem fractional_displacement_coercivity {m : ℕ} {f : TestSpace m → ℝ} (
             _ = _ := by dsimp [t]; rw [← hweight]; ring
         _ ≤ _ := hlower
   have hw : Summable (fun k : ℤ => b (k + 1) * b k ^ (-t)) := by
-    apply summable_of_sum_le (fun k => mul_nonneg (dyadicLevelMass_nonneg f q (k + 1)) (Real.rpow_nonneg
-      (dyadicLevelMass_nonneg f q k) _)) (c := E / F)
+    apply summable_of_sum_le (fun k => mul_nonneg (qS f q (k + 1)) (Real.rpow_nonneg
+      (qS f q k) _)) (c := E / F)
     intro S
     apply (le_div_iff₀ hF₀).mpr
     rw [mul_comm, Finset.mul_sum]
-    exact (Finset.sum_le_sum (fun k _ => hcut k)).trans (sum_displacementLevelEnergy_le hf hp.le hs₁.le S hI)
+    exact (Finset.sum_le_sum (fun k _ => hcut k)).trans (zW hf hp.le hs₁.le S hI)
   obtain ⟨M, hM, hbound⟩ := exists_dyadicLevelMass_bound hf hcs hq
-  have hzero (k : ℤ) : b k = 0 → b (k + 1) = 0 := dyadicLevelMass_zero_next hcs q k
-  have hB := summable_of_weighted_adjacent hM ht (dyadicLevelMass_nonneg f q) hbound hzero hw
+  have hzero (k : ℤ) : b k = 0 → b (k + 1) = 0 := zj hcs q k
+  have hB := summable_of_weighted_adjacent hM ht (qS f q) hbound hzero hw
   let L : ℝ := ∫ x, |f x| ^ q
   have hL₀ : 0 ≤ L := integral_nonneg fun _ => Real.rpow_nonneg (abs_nonneg _) _
   by_cases hL : L = 0
   · rw [show (∫ x, |f x| ^ q) = 0 from hL, Real.zero_rpow (div_pos hp₀ hq).ne', mul_zero]
     exact mul_nonneg (sub_nonneg.mpr hs₁.le) (integral_nonneg fun h =>
-      div_nonneg (shiftMass_nonneg f p h) (Real.rpow_nonneg (norm_nonneg _) _))
+      div_nonneg (qP f p h) (Real.rpow_nonneg (norm_nonneg _) _))
   have hLpos : 0 < L := hL₀.lt_of_ne (Ne.symm hL)
   have h2q : 0 < (2 : ℝ) ^ q := Real.rpow_pos_of_pos (by norm_num) _
   have hmass : L / (2 : ℝ) ^ q ≤ ∑' k, b k := integral_power_le_dyadicLevelMass hf hcs hq hB
   have hsumPos : 0 < ∑' k, b k := (div_pos hLpos h2q).trans_le hmass
-  have hwlower := adjacent_level_sum_lower_bound b (dyadicLevelMass_nonneg f q) ht hB hsumPos hzero hw
+  have hwlower := adjacent_level_sum_lower_bound b (qS f q) ht hB hsumPos hzero hw
   have hwupper : ∑' k, b (k + 1) * b k ^ (-t) ≤ E / F := by
-    apply Real.tsum_le_of_sum_le (fun k => mul_nonneg (dyadicLevelMass_nonneg f q (k + 1))
-      (Real.rpow_nonneg (dyadicLevelMass_nonneg f q k) _))
+    apply Real.tsum_le_of_sum_le (fun k => mul_nonneg (qS f q (k + 1))
+      (Real.rpow_nonneg (qS f q k) _))
     intro S
     apply (le_div_iff₀ hF₀).mpr
     rw [mul_comm, Finset.mul_sum]
-    exact (Finset.sum_le_sum (fun k _ => hcut k)).trans (sum_displacementLevelEnergy_le hf hp.le hs₁.le S hI)
+    exact (Finset.sum_le_sum (fun k _ => hcut k)).trans (zW hf hp.le hs₁.le S hI)
   have hmain : (L / (2 : ℝ) ^ q) ^ (p / q) ≤ E / F := by
     have hval := Real.rpow_le_rpow (div_nonneg hL₀ h2q.le) hmass (div_pos hp₀ hq).le
     rw [hθ] at hval ⊢
@@ -2231,11 +2231,11 @@ theorem fractional_displacement_coercivity {m : ℕ} {f : TestSpace m → ℝ} (
   rw [sub_eq_add_neg, Real.rpow_add (by norm_num : (0 : ℝ) < 2)]
   simpa only [F, mul_comm, mul_left_comm, mul_assoc] using hfinal
 
-theorem ordered_pair_integral_eq_displacement {m : ℕ} {f : TestSpace m → ℝ} {p s : ℝ}
-    (hI : Integrable (orderedDisplacementKernel f p s) ((volume : Measure (TestSpace m)).prod volume)) :
+theorem qf {m : ℕ} {f : qA m → ℝ} {p s : ℝ}
+    (hI : Integrable (orderedDisplacementKernel f p s) ((volume : Measure (qA m)).prod volume)) :
     (∫ x, ∫ y, |f x - f y| ^ p / ‖x - y‖ ^ ((m : ℝ) + 1 + s * p)) =
       ∫ h, displacementKernel f p s h := by
-  let G (x h : TestSpace m) := orderedDisplacementKernel f p s (x, h)
+  let G (x h : qA m) := orderedDisplacementKernel f p s (x, h)
   calc
     _ = ∫ x, ∫ y, G x (y - x) := by
       apply integral_congr_ae
@@ -2244,25 +2244,25 @@ theorem ordered_pair_integral_eq_displacement {m : ℕ} {f : TestSpace m → ℝ
         exact Eventually.of_forall fun y => by
           simp only [G, orderedDisplacementKernel, show x + (y - x) = y by abel,
             norm_sub_rev y x, abs_sub_comm (f y) (f x)]
-    _ = ∫ h, ∫ x, G x h := integral_pair_sub_swap volume hI
+    _ = ∫ h, ∫ x, G x h := zo volume hI
     _ = _ := by simp only [G, orderedDisplacementKernel, displacementKernel, shiftMass, integral_div]
 
 /-- The critical fractional Sobolev coercivity factor has a uniform positive lower bound
 over the whole range of orders below one. -/
 theorem uniform_fractional_coercivity {m : ℕ} {p : ℝ} (hp : 1 < p) (hpn : p < (m : ℝ) + 1) :
-    ∃ δ > 0, ∀ s ∈ Set.Ioo (0 : ℝ) 1, ∀ f : TestSpace m → ℝ,
+    ∃ δ > 0, ∀ s ∈ Set.Ioo (0 : ℝ) 1, ∀ f : qA m → ℝ,
       ContDiff ℝ ∞ f → HasCompactSupport f →
       let n : ℝ := (m : ℝ) + 1
       let q := n * p / (n - s * p)
       δ * (∫ x, |f x| ^ q) ^ (p / q) ≤
         (1 - s) * ∫ x, ∫ y, |f x - f y| ^ p / ‖x - y‖ ^ (n + s * p) := by
   let n : ℝ := (m : ℝ) + 1
-  let C := ((2 : ℝ) ^ (m + 1) - 1) * (volume : Measure (TestSpace m)).real (ball 0 1)
+  let C := ((2 : ℝ) ^ (m + 1) - 1) * (volume : Measure (qA m)).real (ball 0 1)
   let q (s : ℝ) := n * p / (n - s * p)
   let D (s : ℝ) := (2 : ℝ) ^ (n + s * p) * (2 / C) ^ (1 + s * p / n)
   let F (s : ℝ) := (D s)⁻¹ / (p * Real.log 2) * (2 : ℝ) ^ (-q s - p)
   have hp₀ : 0 < p := zero_lt_one.trans hp
-  have hC : 0 < C := annularCoefficient_pos (volume : Measure (TestSpace m))
+  have hC : 0 < C := zb (volume : Measure (qA m))
   have htwo : 0 < (2 : ℝ) := by norm_num
   have hden (s : ℝ) (hs : s ∈ Set.Icc (0 : ℝ) 1) : 0 < n - s * p := by
     have hle : s * p ≤ p := by simpa only [one_mul] using mul_le_mul_of_nonneg_right hs.2 hp₀.le
@@ -2284,12 +2284,12 @@ theorem uniform_fractional_coercivity {m : ℕ} {p : ℝ} (hp : 1 < p) (hpn : p 
     mul_pos (div_pos (inv_pos.mpr (hposD s)) hpLog) (Real.rpow_pos_of_pos htwo _)
   obtain ⟨δ, hδ, hmin⟩ := isCompact_Icc.exists_forall_le' hcontF hposF
   refine ⟨δ, hδ, fun s hs f hf hcs => ?_⟩
-  have hI : Integrable (orderedDisplacementKernel f p s) ((volume : Measure (TestSpace m)).prod volume) :=
-    integrable_ordered_displacement_kernel hf hcs hp hs.1 hs.2
+  have hI : Integrable (orderedDisplacementKernel f p s) ((volume : Measure (qA m)).prod volume) :=
+    qD hf hcs hp hs.1 hs.2
   have hbound := fractional_displacement_coercivity hf.continuous hcs hp hpn hs.1 hs.2 hI
   change δ * (∫ x, |f x| ^ (q s)) ^ (p / q s) ≤
     (1 - s) * ∫ x, ∫ y, |f x - f y| ^ p / ‖x - y‖ ^ (n + s * p)
-  rw [ordered_pair_integral_eq_displacement hI]
+  rw [qf hI]
   exact (mul_le_mul_of_nonneg_right (hmin s ⟨hs.1.le, hs.2.le⟩)
     (Real.rpow_nonneg (integral_nonneg fun _ => Real.rpow_nonneg (abs_nonneg _) _) _)).trans hbound
 
@@ -2298,19 +2298,19 @@ open Filter Function MeasureTheory Metric Set
 
 namespace SobolevSharp
 
-theorem shiftMass_two_displacements {m : ℕ} {f : TestSpace m → ℝ}
-    (hf : Continuous f) (hcs : HasCompactSupport f) {p : ℝ} (hp : 1 ≤ p) (h k : TestSpace m) :
+theorem shiftMass_two_displacements {m : ℕ} {f : qA m → ℝ}
+    (hf : Continuous f) (hcs : HasCompactSupport f) {p : ℝ} (hp : 1 ≤ p) (h k : qA m) :
     shiftMass f p h ≤ (2 : ℝ) ^ (p - 1) * (shiftMass f p k + shiftMass f p (h + k)) := by
-  let μ : Measure (TestSpace m) := volume
+  let μ : Measure (qA m) := volume
   have hp₀ : 0 < p := zero_lt_one.trans_le hp
-  have hI := integrable_abs_rpow_of_hasCompactSupport (μ := μ) hf hcs hp₀
-  let A (x : TestSpace m) := |f (x + k) - f x| ^ p
-  let B (x : TestSpace m) := |f (x + (h + k)) - f x| ^ p
-  have ha : Integrable A μ := (translated_power_integral_bound μ hf hp₀.le hI k).1
-  have hb : Integrable B μ := (translated_power_integral_bound μ hf hp₀.le hI (h + k)).1
+  have hI := qB (μ := μ) hf hcs hp₀
+  let A (x : qA m) := |f (x + k) - f x| ^ p
+  let B (x : qA m) := |f (x + (h + k)) - f x| ^ p
+  have ha : Integrable A μ := (qE μ hf hp₀.le hI k).1
+  have hb : Integrable B μ := (qE μ hf hp₀.le hI (h + k)).1
   have hat : Integrable (fun x => A (x + h)) μ :=
     (measurePreserving_add_right μ h).integrable_comp_of_integrable ha
-  have hpoint (x : TestSpace m) : |f (x + h) - f x| ^ p ≤
+  have hpoint (x : qA m) : |f (x + h) - f x| ^ p ≤
       (2 : ℝ) ^ (p - 1) * (A (x + h) + B x) := by
     have hsplit : f (x + h) - f x =
         (f (x + h) - f ((x + h) + k)) + (f (x + (h + k)) - f x) := by
@@ -2318,68 +2318,68 @@ theorem shiftMass_two_displacements {m : ℕ} {f : TestSpace m → ℝ}
       ring
     rw [hsplit]
     simpa only [A, B, abs_sub_comm (f (x + h)) (f ((x + h) + k))] using
-      (abs_add_rpow_two (a := f (x + h) - f ((x + h) + k))
+      (zp (a := f (x + h) - f ((x + h) + k))
         (b := f (x + (h + k)) - f x) hp)
   calc
     _ ≤ ∫ x, (2 : ℝ) ^ (p - 1) * (A (x + h) + B x) ∂μ :=
-      integral_mono (translated_power_integral_bound μ hf hp₀.le hI h).1 ((hat.add hb).const_mul _) hpoint
+      integral_mono (qE μ hf hp₀.le hI h).1 ((hat.add hb).const_mul _) hpoint
     _ = _ := by
       rw [integral_const_mul, integral_add hat hb, integral_add_right_eq_self (μ := μ) A h]
       rfl
 
-theorem integrableOn_shiftMass_of_finite_volume {m : ℕ} {f : TestSpace m → ℝ}
+theorem qR {m : ℕ} {f : qA m → ℝ}
     (hf : Continuous f) (hcs : HasCompactSupport f) {p : ℝ} (hp : 1 < p)
-    {D : Set (TestSpace m)} (hD : (volume : Measure (TestSpace m)) D ≠ ⊤) :
+    {D : Set (qA m)} (hD : (volume : Measure (qA m)) D ≠ ⊤) :
     IntegrableOn (shiftMass f p) D := by
-  obtain ⟨B, _, hB⟩ := shiftMass_bound hf hcs hp
+  obtain ⟨B, _, hB⟩ := zP hf hcs hp
   exact (integrableOn_const hD (C := B)).mono'
-    (shiftMass_measurable hf p).aestronglyMeasurable (Eventually.of_forall fun h => by
-      rw [Real.norm_of_nonneg (shiftMass_nonneg f p h)]
+    (qW hf p).aestronglyMeasurable (Eventually.of_forall fun h => by
+      rw [Real.norm_of_nonneg (qP f p h)]
       exact hB h)
 
-theorem shiftMass_integral_annulus_le {m : ℕ} {f : TestSpace m → ℝ}
+theorem shiftMass_integral_annulus_le {m : ℕ} {f : qA m → ℝ}
     (hf : Continuous f) (hcs : HasCompactSupport f) {p s R : ℝ} (hp : 1 < p) (hs : 0 ≤ s)
     (hs₁ : s < 1) (hR : 0 < R) (hI : Integrable (displacementKernel f p s)) :
-    (∫ h in {h : TestSpace m | ‖h‖ ∈ Ioc R (2 * R)}, shiftMass f p h) ≤
+    (∫ h in {h : qA m | ‖h‖ ∈ Ioc R (2 * R)}, shiftMass f p h) ≤
       ((2 * R) ^ ((m : ℝ) + 1 + s * p) * (p * Real.log 2)) *
         ((1 - s) * ∫ h, displacementKernel f p s h) := by
   let q := (m : ℝ) + 1 + s * p
-  let D : Set (TestSpace m) := {h | ‖h‖ ∈ Ioc R (2 * R)}
+  let D : Set (qA m) := {h | ‖h‖ ∈ Ioc R (2 * R)}
   let A := (2 * R) ^ q
   have hD : MeasurableSet D := measurable_norm measurableSet_Ioc
-  have hfin : (volume : Measure (TestSpace m)) D ≠ ⊤ :=
+  have hfin : (volume : Measure (qA m)) D ≠ ⊤ :=
     measure_ne_top_of_subset (s := closedBall 0 (2 * R))
       (fun h hh => by simpa only [mem_closedBall, dist_zero_right] using hh.2)
       (isCompact_closedBall _ _).measure_lt_top.ne
   have hA : 0 ≤ A := Real.rpow_nonneg (by positivity) _
   have hlog : 0 < p * Real.log 2 := mul_pos (zero_lt_one.trans hp) (Real.log_pos (by norm_num))
-  have hpoint (h : TestSpace m) (hh : h ∈ D) : shiftMass f p h ≤ A * displacementKernel f p s h := by
+  have hpoint (h : qA m) (hh : h ∈ D) : shiftMass f p h ≤ A * displacementKernel f p s h := by
     have hn : 0 < ‖h‖ := hR.trans hh.1
     have hd : 0 < ‖h‖ ^ q := Real.rpow_pos_of_pos hn _
     have hle : ‖h‖ ^ q ≤ A := Real.rpow_le_rpow hn.le hh.2 (by dsimp [q]; positivity)
     change shiftMass f p h ≤ A * (shiftMass f p h / ‖h‖ ^ q)
     rw [← mul_div_assoc]
     exact (le_div_iff₀ hd).mpr
-      ((mul_le_mul_of_nonneg_left hle (shiftMass_nonneg f p h)).trans_eq (mul_comm _ _))
+      ((mul_le_mul_of_nonneg_left hle (qP f p h)).trans_eq (mul_comm _ _))
   calc
     _ ≤ ∫ h in D, A * displacementKernel f p s h :=
-      setIntegral_mono_on (integrableOn_shiftMass_of_finite_volume hf hcs hp hfin)
+      setIntegral_mono_on (qR hf hcs hp hfin)
         (hI.integrableOn.const_mul A) hD hpoint
     _ = A * ∫ h in D, displacementKernel f p s h := integral_const_mul _ _
     _ ≤ A * (((1 - s) * ∫ h, displacementKernel f p s h) * (p * Real.log 2)) :=
       mul_le_mul_of_nonneg_left ((div_le_iff₀ hlog).mp
-        (fractional_annulus_le_normalized_displacement hf hcs hp hs₁ hR hI)) hA
+        (qm hf hcs hp hs₁ hR hI)) hA
     _ = _ := by ring
 
 theorem uniform_shiftMass_control {m : ℕ} {p : ℝ} (hp : 1 < p) :
-    ∃ C > (0 : ℝ), ∀ s ∈ Set.Ioo (0 : ℝ) 1, ∀ f : TestSpace m → ℝ,
+    ∃ C > (0 : ℝ), ∀ s ∈ Set.Ioo (0 : ℝ) 1, ∀ f : qA m → ℝ,
       Continuous f → HasCompactSupport f → Integrable (displacementKernel f p s) →
-      ∀ (h : TestSpace m) (r : ℝ), 0 < r → ‖h‖ ≤ r →
+      ∀ (h : qA m) (r : ℝ), 0 < r → ‖h‖ ≤ r →
         shiftMass f p h ≤ C * r ^ (s * p) * ((1 - s) * ∫ v, displacementKernel f p s v) := by
-  let μ : Measure (TestSpace m) := volume
+  let μ : Measure (qA m) := volume
   let n : ℝ := (m : ℝ) + 1
   let V := (2 : ℝ) ^ (m + 1) * (((2 : ℝ) ^ (m + 1) - 1) * μ.real (ball 0 1))
-  have hV : 0 < V := mul_pos (pow_pos (by norm_num) _) (annularCoefficient_pos μ)
+  have hV : 0 < V := mul_pos (pow_pos (by norm_num) _) (zb μ)
   have hp₀ : 0 < p := zero_lt_one.trans hp
   have hlog : 0 < p * Real.log 2 := mul_pos hp₀ (Real.log_pos (by norm_num))
   let C := (6 * (2 : ℝ) ^ (p - 1) * (8 : ℝ) ^ (n + p) * (p * Real.log 2)) / V
@@ -2391,12 +2391,12 @@ theorem uniform_shiftMass_control {m : ℕ} {p : ℝ} (hp : 1 < p) :
   let J := (1 - s) * ∫ v, displacementKernel f p s v
   let U := ((8 * r) ^ q * (p * Real.log 2)) * J
   let g := shiftMass f p
-  let ann (R : ℝ) : Set (TestSpace m) := {v | ‖v‖ ∈ Set.Ioc R (2 * R)}
+  let ann (R : ℝ) : Set (qA m) := {v | ‖v‖ ∈ Set.Ioc R (2 * R)}
   let D := ann (2 * r)
-  let A : Set (TestSpace m) := {v | ‖v‖ ∈ Set.Ioc r (8 * r)}
-  let T (v : TestSpace m) := h + v
+  let A : Set (qA m) := {v | ‖v‖ ∈ Set.Ioc r (8 * r)}
+  let T (v : qA m) := h + v
   have hJ : 0 ≤ J := mul_nonneg (sub_nonneg.mpr hs.2.le)
-    (integral_nonneg fun v => div_nonneg (shiftMass_nonneg f p v) (Real.rpow_nonneg (norm_nonneg _) _))
+    (integral_nonneg fun v => div_nonneg (qP f p v) (Real.rpow_nonneg (norm_nonneg _) _))
   have hn : 0 ≤ n := by dsimp [n]; positivity
   have hq : 0 ≤ q := add_nonneg hn (mul_nonneg hs.1.le hp₀.le)
   have hAnn (R : ℝ) : MeasurableSet (ann R) := measurable_norm measurableSet_Ioc
@@ -2404,12 +2404,12 @@ theorem uniform_shiftMass_control {m : ℕ} {p : ℝ} (hp : 1 < p) :
     intro v hv
     rw [mem_closedBall, dist_zero_right]
     exact hv.2.trans (by linarith)
-  have hfinBall : μ (closedBall (0 : TestSpace m) (8 * r)) ≠ ⊤ :=
+  have hfinBall : μ (closedBall (0 : qA m) (8 * r)) ≠ ⊤ :=
     (isCompact_closedBall _ _).measure_lt_top.ne
   have hfinAnn (R : ℝ) (hR : R ≤ 4 * r) : μ (ann R) ≠ ⊤ := measure_ne_top_of_subset (hsub R hR) hfinBall
   have hfinA : μ A ≠ ⊤ := measure_ne_top_of_subset
     (fun _ hv => by simpa only [mem_closedBall, dist_zero_right] using hv.2) hfinBall
-  have hAint : IntegrableOn g A μ := integrableOn_shiftMass_of_finite_volume hf hcs hp hfinA
+  have hAint : IntegrableOn g A μ := qR hf hcs hp hfinA
   have hpointAnn (R : ℝ) (hR : 0 < R) (hR' : R ≤ 4 * r) : (∫ v in ann R, g v ∂μ) ≤ U := by
     refine (shiftMass_integral_annulus_le hf hcs hp hs.1.le hs.2 hR hI).trans ?_
     change (2 * R) ^ q * (p * Real.log 2) * J ≤ (8 * r) ^ q * (p * Real.log 2) * J
@@ -2435,9 +2435,9 @@ theorem uniform_shiftMass_control {m : ℕ} {p : ℝ} (hp : 1 < p) :
     rcases (show v ∈ ann r ∨ v ∈ ann (2 * r) from hv) with h₁ | h₂
     · exact hw.1.not_ge (by linarith [h₁.2])
     · exact hw.1.not_ge (by linarith [h₂.2])
-  have ha₁ : IntegrableOn g (ann r) μ := integrableOn_shiftMass_of_finite_volume hf hcs hp (hfinAnn r (by linarith))
+  have ha₁ : IntegrableOn g (ann r) μ := qR hf hcs hp (hfinAnn r (by linarith))
   have ha₂ : IntegrableOn g (ann (2 * r)) μ := hDint
-  have ha₃ : IntegrableOn g (ann (4 * r)) μ := integrableOn_shiftMass_of_finite_volume hf hcs hp (hfinAnn _ le_rfl)
+  have ha₃ : IntegrableOn g (ann (4 * r)) μ := qR hf hcs hp (hfinAnn _ le_rfl)
   have hAupper : (∫ v in A, g v ∂μ) ≤ 3 * U := by
     rw [hAeq, setIntegral_union hd123 (hAnn _) (ha₁.union ha₂) ha₃,
       setIntegral_union hd12 (hAnn _) ha₁ ha₂]
@@ -2457,12 +2457,12 @@ theorem uniform_shiftMass_control {m : ℕ} {p : ℝ} (hp : 1 < p) :
     (hTP.restrict_preimage_emb hTE A).integrable_comp_of_integrable hAint
   have hshift : (∫ v in D, g (T v) ∂μ) ≤ ∫ v in A, g v ∂μ := by
     rw [← hTP.setIntegral_preimage_emb hTE g A]
-    exact setIntegral_mono_set hshiftInt (Eventually.of_forall fun v => shiftMass_nonneg f p (T v))
+    exact setIntegral_mono_set hshiftInt (Eventually.of_forall fun v => qP f p (T v))
       (Eventually.of_forall hTsub)
   have hshD : IntegrableOn (fun v => g (T v)) D μ := hshiftInt.mono_set hTsub
   have hDsmall : (∫ v in D, g v ∂μ) ≤ ∫ v in A, g v ∂μ :=
-    setIntegral_mono_set hAint (Eventually.of_forall (shiftMass_nonneg f p)) (Eventually.of_forall hDsubset)
-  have htriangle (v : TestSpace m) : g h ≤ (2 : ℝ) ^ (p - 1) * (g v + g (T v)) :=
+    setIntegral_mono_set hAint (Eventually.of_forall (qP f p)) (Eventually.of_forall hDsubset)
+  have htriangle (v : qA m) : g h ≤ (2 : ℝ) ^ (p - 1) * (g v + g (T v)) :=
     shiftMass_two_displacements hf hcs hp.le h v
   have habs : g h * μ.real D ≤ 6 * (2 : ℝ) ^ (p - 1) * U := by
     calc
@@ -2478,10 +2478,10 @@ theorem uniform_shiftMass_control {m : ℕ} {p : ℝ} (hp : 1 < p) :
             mul_le_mul_of_nonneg_left (add_le_add (hDsmall.trans hAupper) (hshift.trans hAupper))
               (Real.rpow_nonneg (by norm_num) _)
           _ = _ := by ring
-  have hdim : Module.finrank ℝ (TestSpace m) = m + 1 := by simp [TestSpace]
+  have hdim : Module.finrank ℝ (qA m) = m + 1 := by simp [qA]
   have hvolD : μ.real D = r ^ n * V := by
-    change μ.real {v : TestSpace m | ‖v‖ ∈ Set.Ioc (2 * r) (2 * (2 * r))} = _
-    rw [measureReal_dyadic_annulus μ (by positivity : 0 < 2 * r), hdim, mul_pow]
+    change μ.real {v : qA m | ‖v‖ ∈ Set.Ioc (2 * r) (2 * (2 * r))} = _
+    rw [zK μ (by positivity : 0 < 2 * r), hdim, mul_pow]
     have hcast : ((m + 1 : ℕ) : ℝ) = n := by simp [n]
     rw [← Real.rpow_natCast r, hcast]
     dsimp [V]
@@ -2513,7 +2513,7 @@ namespace SobolevSharp
 noncomputable def probabilitySmoothing {E : Type*} [Sub E] [MeasurableSpace E]
     (ν : Measure E) (f : E → ℝ) (x : E) : ℝ := ∫ h, f (x - h) ∂ν
 
-theorem probability_integral_abs_rpow_le {X : Type*} [MeasurableSpace X] {ν : Measure X}
+theorem qc {X : Type*} [MeasurableSpace X] {ν : Measure X}
     [IsProbabilityMeasure ν] {g : X → ℝ} {p : ℝ} (hp : 1 ≤ p)
     (hg : Integrable g ν) (hpow : Integrable (fun x => |g x| ^ p) ν) :
     |∫ x, g x ∂ν| ^ p ≤ ∫ x, |g x| ^ p ∂ν := by
@@ -2524,34 +2524,34 @@ theorem probability_integral_abs_rpow_le {X : Type*} [MeasurableSpace X] {ν : M
     _ ≤ _ := (convexOn_rpow hp).map_integral_le hrpow.continuousOn isClosed_Ici
       (Eventually.of_forall fun x => abs_nonneg (g x)) (by simpa only [Real.norm_eq_abs] using hg.norm) hpow
 
-theorem probabilitySmoothing_error_integrable_and_le {m : ℕ} {f : TestSpace m → ℝ}
+theorem qo {m : ℕ} {f : qA m → ℝ}
     (hf : Continuous f) (hcs : HasCompactSupport f) {p : ℝ} (hp : 1 < p)
-    (ν : Measure (TestSpace m)) [IsProbabilityMeasure ν] :
+    (ν : Measure (qA m)) [IsProbabilityMeasure ν] :
     Integrable (fun x => |probabilitySmoothing ν f x - f x| ^ p) ∧
     (∫ x, |probabilitySmoothing ν f x - f x| ^ p) ≤ ∫ h, shiftMass f p (-h) ∂ν := by
-  let μ : Measure (TestSpace m) := volume
-  let G (x h : TestSpace m) := f (x - h) - f x
-  let K (z : TestSpace m × TestSpace m) := |G z.1 z.2| ^ p
+  let μ : Measure (qA m) := volume
+  let G (x h : qA m) := f (x - h) - f x
+  let K (z : qA m × qA m) := |G z.1 z.2| ^ p
   have hp₀ : 0 < p := zero_lt_one.trans hp
-  have hK0 (z : TestSpace m × TestSpace m) : 0 ≤ K z := Real.rpow_nonneg (abs_nonneg _) _
-  have hmf : Measurable (fun z : TestSpace m × TestSpace m => f (z.1 - z.2)) :=
+  have hK0 (z : qA m × qA m) : 0 ≤ K z := Real.rpow_nonneg (abs_nonneg _) _
+  have hmf : Measurable (fun z : qA m × qA m => f (z.1 - z.2)) :=
     hf.measurable.comp (measurable_fst.sub measurable_snd)
   have hKmeas : Measurable K := (continuous_abs.measurable.comp
     (hmf.sub (hf.measurable.comp measurable_fst))).pow measurable_const
-  obtain ⟨B, _, hB⟩ := shiftMass_bound hf hcs hp
-  have hFI := integrable_abs_rpow_of_hasCompactSupport (μ := μ) hf hcs hp₀
+  obtain ⟨B, _, hB⟩ := zP hf hcs hp
+  have hFI := qB (μ := μ) hf hcs hp₀
   have hI : Integrable K (μ.prod ν) := by
     refine (integrable_prod_iff' hKmeas.aestronglyMeasurable).mpr ⟨?_, ?_⟩
     · exact Eventually.of_forall fun h => by
-        simpa only [K, G, sub_eq_add_neg] using (translated_power_integral_bound μ hf hp₀.le hFI (-h)).1
-    · have hnorm (x h : TestSpace m) : ‖K (x, h)‖ = K (x, h) := Real.norm_of_nonneg (hK0 (x, h))
+        simpa only [K, G, sub_eq_add_neg] using (qE μ hf hp₀.le hFI (-h)).1
+    · have hnorm (x h : qA m) : ‖K (x, h)‖ = K (x, h) := Real.norm_of_nonneg (hK0 (x, h))
       simp_rw [hnorm]
       have hshiftI : Integrable (fun h => shiftMass f p (-h)) ν :=
-        (integrable_const B).mono' ((shiftMass_measurable hf p).comp measurable_neg).aestronglyMeasurable
-          (Eventually.of_forall fun h => by rw [Real.norm_of_nonneg (shiftMass_nonneg f p (-h))]; exact hB (-h))
+        (integrable_const B).mono' ((qW hf p).comp measurable_neg).aestronglyMeasurable
+          (Eventually.of_forall fun h => by rw [Real.norm_of_nonneg (qP f p (-h))]; exact hB (-h))
       simpa only [K, G, shiftMass, sub_eq_add_neg, μ] using hshiftI
   obtain ⟨M, hM⟩ := hcs.exists_bound_of_continuous hf
-  have hpoint (x : TestSpace m) : |probabilitySmoothing ν f x - f x| ^ p ≤ ∫ h, K (x, h) ∂ν := by
+  have hpoint (x : qA m) : |probabilitySmoothing ν f x - f x| ^ p ≤ ∫ h, K (x, h) ∂ν := by
     have hfxm : Measurable (fun h => f (x - h)) := hf.measurable.comp (measurable_const.sub measurable_id)
     have hfx : Integrable (fun h => f (x - h)) ν :=
       (integrable_const M).mono' hfxm.aestronglyMeasurable
@@ -2559,7 +2559,7 @@ theorem probabilitySmoothing_error_integrable_and_le {m : ℕ} {f : TestSpace m 
     have hG : Integrable (G x) ν := hfx.sub (integrable_const (f x))
     have hpow : Integrable (fun h => K (x, h)) ν := by
       refine (integrable_const ((M + M) ^ p)).mono' ?_ (Eventually.of_forall fun h => ?_)
-      · have hpair : Measurable (fun h : TestSpace m => (x, h)) := measurable_const.prodMk measurable_id
+      · have hpair : Measurable (fun h : qA m => (x, h)) := measurable_const.prodMk measurable_id
         exact (hKmeas.comp hpair).aestronglyMeasurable
       · rw [Real.norm_of_nonneg (hK0 (x, h))]
         exact Real.rpow_le_rpow (abs_nonneg _)
@@ -2569,7 +2569,7 @@ theorem probabilitySmoothing_error_integrable_and_le {m : ℕ} {f : TestSpace m 
       rw [show G x = (fun h => f (x - h) - f x) from rfl, integral_sub hfx (integrable_const _)]
       simp only [probabilitySmoothing, integral_const, probReal_univ, one_smul]
     rw [← hdiff]
-    exact probability_integral_abs_rpow_le hp.le hG hpow
+    exact qc hp.le hG hpow
   have hmean : Measurable (probabilitySmoothing ν f) := hmf.stronglyMeasurable.integral_prod_right'.measurable
   have herrMeas : Measurable (fun x => |probabilitySmoothing ν f x - f x| ^ p) :=
     (continuous_abs.measurable.comp (hmean.sub hf.measurable)).pow measurable_const
@@ -2583,30 +2583,30 @@ theorem probabilitySmoothing_error_integrable_and_le {m : ℕ} {f : TestSpace m 
     _ = ∫ h, ∫ x, K (x, h) ∂μ ∂ν := integral_integral_swap hI
     _ = _ := by simp only [K, G, shiftMass, μ, sub_eq_add_neg]
 
-theorem integral_probabilitySmoothing_error_le {m : ℕ} {f : TestSpace m → ℝ}
+theorem integral_probabilitySmoothing_error_le {m : ℕ} {f : qA m → ℝ}
     (hf : Continuous f) (hcs : HasCompactSupport f) {p : ℝ} (hp : 1 < p)
-    (ν : Measure (TestSpace m)) [IsProbabilityMeasure ν] :
+    (ν : Measure (qA m)) [IsProbabilityMeasure ν] :
     (∫ x, |probabilitySmoothing ν f x - f x| ^ p) ≤ ∫ h, shiftMass f p (-h) ∂ν :=
-  (probabilitySmoothing_error_integrable_and_le hf hcs hp ν).2
+  (qo hf hcs hp ν).2
 
 theorem uniform_probabilitySmoothing_error {m : ℕ} {p : ℝ} (hp : 1 < p) :
-    ∃ C > (0 : ℝ), ∀ s ∈ Set.Ioo (0 : ℝ) 1, ∀ f : TestSpace m → ℝ,
+    ∃ C > (0 : ℝ), ∀ s ∈ Set.Ioo (0 : ℝ) 1, ∀ f : qA m → ℝ,
       Continuous f → HasCompactSupport f → Integrable (displacementKernel f p s) →
-      ∀ (ν : Measure (TestSpace m)) [IsProbabilityMeasure ν], ∀ r > 0,
+      ∀ (ν : Measure (qA m)) [IsProbabilityMeasure ν], ∀ r > 0,
         (∀ᵐ h ∂ν, ‖h‖ ≤ r) →
         (∫ x, |probabilitySmoothing ν f x - f x| ^ p) ≤
           C * r ^ (s * p) * ((1 - s) * ∫ v, displacementKernel f p s v) := by
   obtain ⟨C, hC, hcontrol⟩ := uniform_shiftMass_control (m := m) hp
   refine ⟨C, hC, fun s hs f hf hcs hI ν inst r hr hsupp => ?_⟩
   let bound := C * r ^ (s * p) * ((1 - s) * ∫ v, displacementKernel f p s v)
-  obtain ⟨B, _, hB⟩ := shiftMass_bound hf hcs hp
+  obtain ⟨B, _, hB⟩ := zP hf hcs hp
   have hshiftI : Integrable (fun h => shiftMass f p (-h)) ν := (integrable_const B).mono'
-    ((shiftMass_measurable hf p).comp measurable_neg).aestronglyMeasurable (Eventually.of_forall fun h => by
-      rw [Real.norm_of_nonneg (shiftMass_nonneg f p (-h))]
+    ((qW hf p).comp measurable_neg).aestronglyMeasurable (Eventually.of_forall fun h => by
+      rw [Real.norm_of_nonneg (qP f p (-h))]
       exact hB (-h))
   calc
     _ ≤ ∫ h, shiftMass f p (-h) ∂ν := integral_probabilitySmoothing_error_le hf hcs hp ν
-    _ ≤ ∫ _ : TestSpace m, bound ∂ν := integral_mono_ae hshiftI (integrable_const _)
+    _ ≤ ∫ _ : qA m, bound ∂ν := integral_mono_ae hshiftI (integrable_const _)
       (hsupp.mono fun h hh => hcontrol s hs f hf hcs hI (-h) r hr (by simpa only [norm_neg] using hh))
     _ = _ := by simp only [integral_const, probReal_univ, one_smul, bound]
 
@@ -2645,10 +2645,10 @@ theorem setIntegral_abs_le_measure_add_power {E : Type*} [TopologicalSpace E] [M
     {f : E → ℝ} (hf : Continuous f) (hcs : HasCompactSupport f) {q : ℝ} (hq : 1 ≤ q)
     {A : Set E} (hA : MeasurableSet A) (hAfinite : (volume : Measure E) A ≠ ⊤) :
     (∫ x in A, |f x|) ≤ volume.real A + ∫ x, |f x| ^ q := by
-  have hi := integrable_abs_rpow_of_hasCompactSupport (μ := (volume : Measure E)) hf hcs (zero_lt_one.trans_le hq)
+  have hi := qB (μ := (volume : Measure E)) hf hcs (zero_lt_one.trans_le hq)
   have hiabs : Integrable (fun x => |f x|) (volume : Measure E) := by
     simpa only [Real.rpow_one] using
-      integrable_abs_rpow_of_hasCompactSupport (μ := (volume : Measure E)) hf hcs zero_lt_one
+      qB (μ := (volume : Measure E)) hf hcs zero_lt_one
   have hi₁ : IntegrableOn (fun _ : E => (1 : ℝ)) A := integrableOn_const hAfinite
   have hpt (x : E) : |f x| ≤ 1 + |f x| ^ q := by
     by_cases h : |f x| ≤ 1
@@ -2672,10 +2672,10 @@ open scoped ContDiff NNReal
 
 namespace SobolevSharp
 
-noncomputable def normedBumpMeasure {m : ℕ} (φ : ContDiffBump (0 : TestSpace m)) : Measure (TestSpace m) :=
+noncomputable def normedBumpMeasure {m : ℕ} (φ : ContDiffBump (0 : qA m)) : Measure (qA m) :=
   volume.withDensity fun x => ENNReal.ofReal (φ.normed volume x)
 
-theorem isProbabilityMeasure_normedBumpMeasure {m : ℕ} (φ : ContDiffBump (0 : TestSpace m)) :
+theorem qL {m : ℕ} (φ : ContDiffBump (0 : qA m)) :
     IsProbabilityMeasure (normedBumpMeasure φ) := by
   refine ⟨?_⟩
   unfold normedBumpMeasure
@@ -2684,9 +2684,9 @@ theorem isProbabilityMeasure_normedBumpMeasure {m : ℕ} (φ : ContDiffBump (0 :
       (Eventually.of_forall (φ.nonneg_normed (μ := volume))),
     φ.integral_normed, ENNReal.ofReal_one]
 
-theorem ae_norm_le_normedBumpMeasure {m : ℕ} (φ : ContDiffBump (0 : TestSpace m)) :
+theorem ae_norm_le_normedBumpMeasure {m : ℕ} (φ : ContDiffBump (0 : qA m)) :
     ∀ᵐ h ∂normedBumpMeasure φ, ‖h‖ ≤ φ.rOut := by
-  let D : Set (TestSpace m) := {h | ¬ ‖h‖ ≤ φ.rOut}
+  let D : Set (qA m) := {h | ¬ ‖h‖ ≤ φ.rOut}
   have hD : MeasurableSet D := (measurableSet_le measurable_norm measurable_const).compl
   apply ae_iff.mpr
   change normedBumpMeasure φ D = 0
@@ -2695,25 +2695,25 @@ theorem ae_norm_le_normedBumpMeasure {m : ℕ} (φ : ContDiffBump (0 : TestSpace
   refine Eventually.of_forall fun h hh => ?_
   have hz : φ.normed volume h = 0 := by
     by_contra hn
-    have hball : h ∈ ball (0 : TestSpace m) φ.rOut := φ.support_normed_eq (μ := volume) ▸ mem_support.mpr hn
+    have hball : h ∈ ball (0 : qA m) φ.rOut := φ.support_normed_eq (μ := volume) ▸ mem_support.mpr hn
     exact hh (le_of_lt (by simpa only [mem_ball, dist_zero_right] using hball))
   rw [hz, ENNReal.ofReal_zero]
 
-theorem probabilitySmoothing_normedBumpMeasure {m : ℕ} (φ : ContDiffBump (0 : TestSpace m))
-    (f : TestSpace m → ℝ) (x : TestSpace m) :
+theorem qF {m : ℕ} (φ : ContDiffBump (0 : qA m))
+    (f : qA m → ℝ) (x : qA m) :
     probabilitySmoothing (normedBumpMeasure φ) f x = ∫ y, φ.normed volume (x - y) * f y := by
-  let b (h : TestSpace m) := Real.toNNReal (φ.normed volume h)
+  let b (h : qA m) := Real.toNNReal (φ.normed volume h)
   have hb : Measurable b := by
     exact (φ.continuous_normed (μ := volume)).measurable.real_toNNReal
-  change (∫ h, f (x - h) ∂(volume : Measure (TestSpace m)).withDensity (fun h => b h)) = _
+  change (∫ h, f (x - h) ∂(volume : Measure (qA m)).withDensity (fun h => b h)) = _
   rw [integral_withDensity_eq_integral_smul hb]
   simp only [b, NNReal.smul_def, Real.coe_toNNReal _ (φ.nonneg_normed (μ := volume) _), smul_eq_mul]
   rw [← integral_sub_left_eq_self _ volume x]
   simp only [sub_sub_cancel]
 
-theorem exists_normedBump_bound_lipschitz {m : ℕ} (φ : ContDiffBump (0 : TestSpace m)) :
+theorem qq {m : ℕ} (φ : ContDiffBump (0 : qA m)) :
     ∃ B ≥ 0, ∃ L : ℝ≥0, (∀ y, |φ.normed volume y| ≤ B) ∧ LipschitzWith L (φ.normed volume) := by
-  let b := φ.normed (volume : Measure (TestSpace m))
+  let b := φ.normed (volume : Measure (qA m))
   have hc : ContDiff ℝ ∞ b := φ.contDiff_normed
   have hcs : HasCompactSupport b := φ.hasCompactSupport_normed
   obtain ⟨B, hB⟩ := hcs.exists_bound_of_continuous hc.continuous
@@ -2726,30 +2726,30 @@ theorem exists_normedBump_bound_lipschitz {m : ℕ} (φ : ContDiffBump (0 : Test
   intro y
   exact_mod_cast (show ‖fderiv ℝ b y‖ ≤ (D.toNNReal : ℝ) by rw [Real.coe_toNNReal _ hD0]; exact hD y)
 
-theorem integral_kernel_local_bounds {m : ℕ} {φ f : TestSpace m → ℝ}
+theorem zc {m : ℕ} {φ f : qA m → ℝ}
     (hf : Integrable f) {L : ℝ≥0} (hlip : LipschitzWith L φ) {B R r : ℝ}
     (hB : ∀ z, |φ z| ≤ B) (hφ : ∀ z, r < ‖z‖ → φ z = 0) :
-    let M := ∫ y in closedBall (0 : TestSpace m) (R + r), |f y|
-    (∀ x ∈ closedBall (0 : TestSpace m) R, |∫ y, φ (x - y) * f y| ≤ B * M) ∧
-    (∀ x ∈ closedBall (0 : TestSpace m) R, ∀ z ∈ closedBall (0 : TestSpace m) R,
+    let M := ∫ y in closedBall (0 : qA m) (R + r), |f y|
+    (∀ x ∈ closedBall (0 : qA m) R, |∫ y, φ (x - y) * f y| ≤ B * M) ∧
+    (∀ x ∈ closedBall (0 : qA m) R, ∀ z ∈ closedBall (0 : qA m) R,
       |(∫ y, φ (x - y) * f y) - ∫ y, φ (z - y) * f y| ≤ ((L : ℝ) * ‖x - z‖) * M) := by
   intro M
-  let K := closedBall (0 : TestSpace m) (R + r)
-  let g (x y : TestSpace m) := φ (x - y) * f y
-  have hi (x : TestSpace m) : Integrable (g x) := by
+  let K := closedBall (0 : qA m) (R + r)
+  let g (x y : qA m) := φ (x - y) * f y
+  have hi (x : qA m) : Integrable (g x) := by
     have hm : Measurable (fun y => φ (x - y)) := hlip.continuous.measurable.comp (measurable_const.sub measurable_id)
     refine (hf.abs.const_mul B).mono' (hm.aestronglyMeasurable.mul hf.aestronglyMeasurable)
       (Eventually.of_forall fun y => ?_)
     simp only [g, Real.norm_eq_abs, abs_mul]
     exact mul_le_mul_of_nonneg_right (hB _) (abs_nonneg _)
-  have hvanish (x : TestSpace m) (hx : x ∈ closedBall (0 : TestSpace m) R)
-      (y : TestSpace m) (hy : y ∉ K) : g x y = 0 := by
+  have hvanish (x : qA m) (hx : x ∈ closedBall (0 : qA m) R)
+      (y : qA m) (hy : y ∉ K) : g x y = 0 := by
     have hx' : ‖x‖ ≤ R := by simpa only [mem_closedBall, dist_zero_right] using hx
     have hy' : R + r < ‖y‖ := lt_of_not_ge (by simpa only [K, mem_closedBall, dist_zero_right] using hy)
     have hle : ‖y‖ ≤ ‖x - y‖ + ‖x‖ := by
       simpa only [sub_add_cancel, norm_sub_rev] using norm_add_le (y - x) x
     simp only [g, hφ _ (by linarith), zero_mul]
-  have hrestrict (x : TestSpace m) (hx : x ∈ closedBall (0 : TestSpace m) R) :
+  have hrestrict (x : qA m) (hx : x ∈ closedBall (0 : qA m) R) :
       (∫ y, g x y) = ∫ y in K, g x y :=
     (setIntegral_eq_integral_of_forall_compl_eq_zero (hvanish x hx)).symm
   constructor
@@ -2758,7 +2758,7 @@ theorem integral_kernel_local_bounds {m : ℕ} {φ f : TestSpace m → ℝ}
     rw [hrestrict x hx]
     calc
       _ ≤ ∫ y in K, |g x y| := by simpa only [Real.norm_eq_abs] using
-        norm_integral_le_integral_norm (μ := (volume : Measure (TestSpace m)).restrict K) (g x)
+        norm_integral_le_integral_norm (μ := (volume : Measure (qA m)).restrict K) (g x)
       _ ≤ ∫ y in K, B * |f y| := integral_mono (hi x).abs.integrableOn (hf.abs.const_mul _).integrableOn
         (fun y => by simp only [g, abs_mul]; exact mul_le_mul_of_nonneg_right (hB _) (abs_nonneg _))
       _ = _ := integral_const_mul _ _
@@ -2775,7 +2775,7 @@ theorem integral_kernel_local_bounds {m : ℕ} {φ f : TestSpace m → ℝ}
       exact mul_le_mul_of_nonneg_right hdist (abs_nonneg _)
     have hnorm : |(∫ y in K, g x y - g z y)| ≤ ∫ y in K, |g x y - g z y| := by
       simpa only [Real.norm_eq_abs] using (norm_integral_le_integral_norm
-        (μ := (volume : Measure (TestSpace m)).restrict K) (fun y : TestSpace m => g x y - g z y))
+        (μ := (volume : Measure (qA m)).restrict K) (fun y : qA m => g x y - g z y))
     change |(∫ y, g x y) - ∫ y, g z y| ≤ c * M
     rw [hrestrict x hx, hrestrict z hz, ← integral_sub (hi x).integrableOn (hi z).integrableOn]
     exact hnorm.trans (hle.trans_eq (integral_const_mul c _))
@@ -2787,45 +2787,45 @@ open scoped BoundedContinuousFunction NNReal
 
 namespace SobolevSharp
 
-theorem totallyBounded_smoothing_on_ball {m : ℕ} (u : ℕ → TestSpace m → ℝ) (q : ℕ → ℝ)
+theorem totallyBounded_smoothing_on_ball {m : ℕ} (u : ℕ → qA m → ℝ) (q : ℕ → ℝ)
     (hu : ∀ j, Continuous (u j)) (hsupp : ∀ j, HasCompactSupport (u j))
     (hq : ∀ j, 1 ≤ q j) (hnorm : ∀ j, (∫ x, |u j x| ^ q j) ≤ 1)
-    (φ : ContDiffBump (0 : TestSpace m)) (R : ℝ) :
-    ∃ w : ℕ → (closedBall (0 : TestSpace m) R →ᵇ ℝ),
+    (φ : ContDiffBump (0 : qA m)) (R : ℝ) :
+    ∃ w : ℕ → (closedBall (0 : qA m) R →ᵇ ℝ),
       (∀ j x, w j x = probabilitySmoothing (normedBumpMeasure φ) (u j) x) ∧ TotallyBounded (range w) := by
-  let K := closedBall (0 : TestSpace m) R
-  let S := closedBall (0 : TestSpace m) (R + φ.rOut)
+  let K := closedBall (0 : qA m) R
+  let S := closedBall (0 : qA m) (R + φ.rOut)
   let ν := normedBumpMeasure φ
-  let M := (volume : Measure (TestSpace m)).real S + 1
-  let b := φ.normed (volume : Measure (TestSpace m))
+  let M := (volume : Measure (qA m)).real S + 1
+  let b := φ.normed (volume : Measure (qA m))
   let v (j : ℕ) (x : K) := probabilitySmoothing ν (u j) x.val
   have : CompactSpace K := isCompact_iff_compactSpace.mp (isCompact_closedBall _ _)
-  obtain ⟨B, hB, L, hb, hLip⟩ := exists_normedBump_bound_lipschitz φ
+  obtain ⟨B, hB, L, hb, hLip⟩ := qq φ
   have hM : 0 ≤ M := add_nonneg ENNReal.toReal_nonneg zero_le_one
   have hL : 0 ≤ (L : ℝ) * M := mul_nonneg L.coe_nonneg hM
   have hMbound (j : ℕ) : (∫ y in S, |u j y|) ≤ M :=
     (setIntegral_abs_le_measure_add_power (hu j) (hsupp j) (hq j)
       isClosed_closedBall.measurableSet (isCompact_closedBall _ _).measure_lt_top.ne).trans
       (add_le_add (le_refl _) (hnorm j))
-  have hzero (y : TestSpace m) (hy : φ.rOut < ‖y‖) : b y = 0 := by
+  have hzero (y : qA m) (hy : φ.rOut < ‖y‖) : b y = 0 := by
     by_contra hn
-    have hball : y ∈ ball (0 : TestSpace m) φ.rOut :=
+    have hball : y ∈ ball (0 : qA m) φ.rOut :=
       φ.support_normed_eq (μ := volume) ▸ mem_support.mpr hn
     exact hy.not_ge (le_of_lt (by simpa only [mem_ball, dist_zero_right] using hball))
   have hI (j : ℕ) : Integrable (u j) := (hu j).integrable_of_hasCompactSupport (hsupp j)
-  have hlocal (j : ℕ) := integral_kernel_local_bounds (hI j) hLip hb hzero (R := R)
+  have hlocal (j : ℕ) := zc (hI j) hLip hb hzero (R := R)
   have hbv (j : ℕ) (x : K) : |v j x| ≤ B * M := by
-    rw [show v j x = ∫ y, b (x - y) * u j y from probabilitySmoothing_normedBumpMeasure φ (u j) x]
+    rw [show v j x = ∫ y, b (x - y) * u j y from qF φ (u j) x]
     exact ((hlocal j).1 x x.property).trans (mul_le_mul_of_nonneg_left (hMbound j) hB)
   have hdv (j : ℕ) (x y : K) : dist (v j x) (v j y) ≤ ((L : ℝ) * M) * dist x y := by
     rw [Real.dist_eq,
-      show v j x = ∫ z, b (x - z) * u j z from probabilitySmoothing_normedBumpMeasure φ (u j) x,
-      show v j y = ∫ z, b (y - z) * u j z from probabilitySmoothing_normedBumpMeasure φ (u j) y]
+      show v j x = ∫ z, b (x - z) * u j z from qF φ (u j) x,
+      show v j y = ∫ z, b (y - z) * u j z from qF φ (u j) y]
     refine ((hlocal j).2 x x.property y y.property).trans ?_
-    change ((L : ℝ) * ‖(x : TestSpace m) - y‖) * (∫ z in S, |u j z|) ≤
-      ((L : ℝ) * M) * ‖(x : TestSpace m) - y‖
+    change ((L : ℝ) * ‖(x : qA m) - y‖) * (∫ z in S, |u j z|) ≤
+      ((L : ℝ) * M) * ‖(x : qA m) - y‖
     calc
-      _ ≤ ((L : ℝ) * ‖(x : TestSpace m) - y‖) * M :=
+      _ ≤ ((L : ℝ) * ‖(x : qA m) - y‖) * M :=
         mul_le_mul_of_nonneg_left (hMbound j) (mul_nonneg L.coe_nonneg (norm_nonneg _))
       _ = _ := by ring
   have hlipV (j : ℕ) : LipschitzWith (((L : ℝ) * M).toNNReal) (v j) :=
@@ -2867,7 +2867,7 @@ namespace SobolevSharp
 
 open scoped NNReal
 
-theorem toReal_eLpNorm_eq_rpow_integral {E F : Type*} [MeasurableSpace E]
+theorem qN {E F : Type*} [MeasurableSpace E]
     [NormedAddCommGroup F] {μ : Measure E} {f : E → F} {q : ℝ≥0} (hq : 0 < q)
     (hi : Integrable (fun x => ‖f x‖ ^ (q : ℝ)) μ) :
     (eLpNorm f q μ).toReal = (∫ x, ‖f x‖ ^ (q : ℝ) ∂μ) ^ (1 / (q : ℝ)) := by
@@ -2889,8 +2889,8 @@ namespace SobolevSharp
 open scoped BoundedContinuousFunction ENNReal NNReal Topology
 
 noncomputable def localBallMeasure (m : ℕ) (R : ℝ) :
-    Measure (closedBall (0 : TestSpace m) R) :=
-  (volume : Measure (TestSpace m)).comap Subtype.val
+    Measure (closedBall (0 : qA m) R) :=
+  (volume : Measure (qA m)).comap Subtype.val
 
 instance isFiniteMeasure_localBallMeasure (m : ℕ) (R : ℝ) :
     IsFiniteMeasure (localBallMeasure m R) where
@@ -2900,47 +2900,47 @@ instance isFiniteMeasure_localBallMeasure (m : ℕ) (R : ℝ) :
     exact (isCompact_closedBall _ _).measure_lt_top
 
 noncomputable def localBallLp {m : ℕ} (p : ℝ≥0) [Fact (1 ≤ (p : ℝ≥0∞))] (R : ℝ)
-    {f : TestSpace m → ℝ} (hf : Continuous f) : Lp ℝ (p : ℝ≥0∞) (localBallMeasure m R) := by
-  letI : CompactSpace (closedBall (0 : TestSpace m) R) :=
+    {f : qA m → ℝ} (hf : Continuous f) : Lp ℝ (p : ℝ≥0∞) (localBallMeasure m R) := by
+  letI : CompactSpace (closedBall (0 : qA m) R) :=
     isCompact_iff_compactSpace.mp (isCompact_closedBall _ _)
   exact ContinuousMap.toLp p (localBallMeasure m R) ℝ ⟨_, hf.comp continuous_subtype_val⟩
 
-theorem coeFn_localBallLp {m : ℕ} (p : ℝ≥0) [Fact (1 ≤ (p : ℝ≥0∞))] (R : ℝ)
-    {f : TestSpace m → ℝ} (hf : Continuous f) :
-    (localBallLp p R hf : closedBall (0 : TestSpace m) R → ℝ) =ᵐ[localBallMeasure m R]
+theorem zS {m : ℕ} (p : ℝ≥0) [Fact (1 ≤ (p : ℝ≥0∞))] (R : ℝ)
+    {f : qA m → ℝ} (hf : Continuous f) :
+    (localBallLp p R hf : closedBall (0 : qA m) R → ℝ) =ᵐ[localBallMeasure m R]
       fun x => f x := by
-  let : CompactSpace (closedBall (0 : TestSpace m) R) :=
+  let : CompactSpace (closedBall (0 : qA m) R) :=
     isCompact_iff_compactSpace.mp (isCompact_closedBall _ _)
   exact ContinuousMap.coeFn_toLp (μ := localBallMeasure m R) (𝕜 := ℝ)
     (p := (p : ℝ≥0∞)) ⟨_, hf.comp continuous_subtype_val⟩
 
 theorem dist_localBallLp_smoothing {m : ℕ} (p : ℝ≥0) [Fact (1 ≤ (p : ℝ≥0∞))]
-    (hp : 0 < p) (R : ℝ) {f : TestSpace m → ℝ} (hf : Continuous f)
-    (w : closedBall (0 : TestSpace m) R →ᵇ ℝ) {g : TestSpace m → ℝ}
+    (hp : 0 < p) (R : ℝ) {f : qA m → ℝ} (hf : Continuous f)
+    (w : closedBall (0 : qA m) R →ᵇ ℝ) {g : qA m → ℝ}
     (hw : ∀ x, w x = g x) :
     dist (localBallLp p R hf) (BoundedContinuousFunction.toLp p (localBallMeasure m R) ℝ w) =
-      (∫ x in closedBall (0 : TestSpace m) R, |g x - f x| ^ (p : ℝ)) ^ (1 / (p : ℝ)) := by
-  let K := closedBall (0 : TestSpace m) R
+      (∫ x in closedBall (0 : qA m) R, |g x - f x| ^ (p : ℝ)) ^ (1 / (p : ℝ)) := by
+  let K := closedBall (0 : qA m) R
   let : CompactSpace K := isCompact_iff_compactSpace.mp (isCompact_closedBall _ _)
   let μ := localBallMeasure m R
   let G := BoundedContinuousFunction.toLp p μ ℝ w
   let F := localBallLp p R hf
   have hfg : (⇑G - ⇑F) =ᵐ[μ] fun x : K => w x - f x :=
-    (BoundedContinuousFunction.coeFn_toLp p μ ℝ w).sub (coeFn_localBallLp p R hf)
+    (BoundedContinuousFunction.coeFn_toLp p μ ℝ w).sub (zS p R hf)
   have hc : Continuous (fun x : K => |w x - f x| ^ (p : ℝ)) :=
     (Real.continuous_rpow_const p.coe_nonneg).comp
       (w.continuous.sub (hf.comp continuous_subtype_val)).abs
-  rw [dist_comm, Lp.dist_def, eLpNorm_congr_ae hfg, toReal_eLpNorm_eq_rpow_integral hp]
+  rw [dist_comm, Lp.dist_def, eLpNorm_congr_ae hfg, qN hp]
   · simp only [Real.norm_eq_abs]
     congr 1
-    simpa only [hw, μ, localBallMeasure] using (integral_subtype_comap (μ := (volume : Measure (TestSpace m)))
+    simpa only [hw, μ, localBallMeasure] using (integral_subtype_comap (μ := (volume : Measure (qA m)))
       isClosed_closedBall.measurableSet (fun x => |g x - f x| ^ (p : ℝ)))
   · have hcompact : HasCompactSupport (fun x : K => |w x - f x| ^ (p : ℝ)) :=
       isClosed_closure.isCompact
     simpa only [Real.norm_eq_abs] using hc.integrable_of_hasCompactSupport hcompact
 
 theorem totallyBounded_localBallLp {m : ℕ} (p : ℝ≥0) [Fact (1 ≤ (p : ℝ≥0∞))]
-    (hp : 1 < (p : ℝ)) (u : ℕ → TestSpace m → ℝ) (s q : ℕ → ℝ)
+    (hp : 1 < (p : ℝ)) (u : ℕ → qA m → ℝ) (s q : ℕ → ℝ)
     (hu : ∀ j, Continuous (u j)) (hsupp : ∀ j, HasCompactSupport (u j))
     (hq : ∀ j, 1 ≤ q j) (hnorm : ∀ j, (∫ x, |u j x| ^ q j) ≤ 1)
     {s₀ M : ℝ} (hs₀ : 0 < s₀) (hM : 0 ≤ M)
@@ -2965,14 +2965,14 @@ theorem totallyBounded_localBallLp {m : ℕ} (p : ℝ≥0) [Fact (1 ≤ (p : ℝ
   have hr₁ : r ≤ 1 := min_le_left _ _
   have hrδ : r < δ := (min_le_right _ _).trans_lt (half_lt_self hδ)
   have hrsmall : A r < ε := hδsmall (by simpa only [Real.dist_eq, sub_zero, abs_of_pos hr] using hrδ)
-  let φ : ContDiffBump (0 : TestSpace m) := ⟨r / 2, r, half_pos hr, half_lt_self hr⟩
+  let φ : ContDiffBump (0 : qA m) := ⟨r / 2, r, half_pos hr, half_lt_self hr⟩
   obtain ⟨w, hw, hTw⟩ := totallyBounded_smoothing_on_ball u q hu hsupp hq hnorm φ R
   let T := BoundedContinuousFunction.toLp (E := ℝ) p (localBallMeasure m R) ℝ
   refine ⟨⇑T ∘ w, ?_, fun j => ?_⟩
   · simpa only [← range_comp] using hTw.image T.uniformContinuous
   · let ν := normedBumpMeasure φ
-    let : IsProbabilityMeasure ν := isProbabilityMeasure_normedBumpMeasure φ
-    have hpowI := (probabilitySmoothing_error_integrable_and_le (hu j) (hsupp j) hp ν).1
+    let : IsProbabilityMeasure ν := qL φ
+    have hpowI := (qo (hu j) (hsupp j) hp ν).1
     change dist (localBallLp p R (hu j))
       (BoundedContinuousFunction.toLp p (localBallMeasure m R) ℝ (w j)) < ε
     rw [dist_localBallLp_smoothing p (NNReal.coe_pos.mp hp₀) R (hu j) (w j) (hw j)]
@@ -2995,7 +2995,7 @@ theorem totallyBounded_localBallLp {m : ℕ} (p : ℝ≥0) [Fact (1 ≤ (p : ℝ
 
 /-- A single subsequence converges strongly on every closed ball of integer radius. -/
 theorem exists_subseq_tendsto_localBallLp {m : ℕ} (p : ℝ≥0) [Fact (1 ≤ (p : ℝ≥0∞))]
-    (hp : 1 < (p : ℝ)) (u : ℕ → TestSpace m → ℝ) (s q : ℕ → ℝ)
+    (hp : 1 < (p : ℝ)) (u : ℕ → qA m → ℝ) (s q : ℕ → ℝ)
     (hu : ∀ j, Continuous (u j)) (hsupp : ∀ j, HasCompactSupport (u j))
     (hq : ∀ j, 1 ≤ q j) (hnorm : ∀ j, (∫ x, |u j x| ^ q j) ≤ 1)
     {s₀ M : ℝ} (hs₀ : 0 < s₀) (hM : 0 ≤ M)
@@ -3048,25 +3048,25 @@ theorem exists_subseq_tendsto_ae_all_coordinates {X : ℕ → Type*}
     simpa only [A, if_pos hi, S, Set.mem_ofPred_eq, not_le] using hn
   exact hdist.trans hlt
 
-theorem exists_tendsto_ae_of_localBall_tendsto {m : ℕ} {u : ℕ → TestSpace m → ℝ}
-    {v : ∀ i : ℕ, closedBall (0 : TestSpace m) i → ℝ}
-    (h : ∀ i : ℕ, ∀ᵐ (x : closedBall (0 : TestSpace m) i) ∂localBallMeasure m i,
+theorem exists_tendsto_ae_of_localBall_tendsto {m : ℕ} {u : ℕ → qA m → ℝ}
+    {v : ∀ i : ℕ, closedBall (0 : qA m) i → ℝ}
+    (h : ∀ i : ℕ, ∀ᵐ (x : closedBall (0 : qA m) i) ∂localBallMeasure m i,
       Tendsto (fun j => u j x) atTop (𝓝 (v i x))) :
-    ∃ f : TestSpace m → ℝ, (∀ᵐ x, Tendsto (fun j => u j x) atTop (𝓝 (f x))) ∧
-      ∀ i : ℕ, (fun x : closedBall (0 : TestSpace m) i => f x) =ᵐ[localBallMeasure m i] v i := by
-  let f (x : TestSpace m) := limUnder atTop (fun j => u j x)
-  have hlocal (i : ℕ) : ∀ᵐ (x : closedBall (0 : TestSpace m) i) ∂localBallMeasure m i,
+    ∃ f : qA m → ℝ, (∀ᵐ x, Tendsto (fun j => u j x) atTop (𝓝 (f x))) ∧
+      ∀ i : ℕ, (fun x : closedBall (0 : qA m) i => f x) =ᵐ[localBallMeasure m i] v i := by
+  let f (x : qA m) := limUnder atTop (fun j => u j x)
+  have hlocal (i : ℕ) : ∀ᵐ (x : closedBall (0 : qA m) i) ∂localBallMeasure m i,
       Tendsto (fun j => u j x) atTop (𝓝 (f x)) :=
     (h i).mono fun x hx => by
       change Tendsto (fun j => u j x) atTop (𝓝 (limUnder atTop (fun j => u j x)))
       rw [hx.limUnder_eq]
       exact hx
-  have hglobal : ∀ᵐ x : TestSpace m, Tendsto (fun j => u j x) atTop (𝓝 (f x)) := by
-    have hball (i : ℕ) : ∀ᵐ x ∂volume.restrict (closedBall (0 : TestSpace m) i),
+  have hglobal : ∀ᵐ x : qA m, Tendsto (fun j => u j x) atTop (𝓝 (f x)) := by
+    have hball (i : ℕ) : ∀ᵐ x ∂volume.restrict (closedBall (0 : qA m) i),
         Tendsto (fun j => u j x) atTop (𝓝 (f x)) :=
       (ae_restrict_iff_subtype isClosed_closedBall.measurableSet).mpr (hlocal i)
-    have ha := ae_restrict_iUnion_eq (μ := (volume : Measure (TestSpace m)))
-      (fun i : ℕ => closedBall (0 : TestSpace m) i)
+    have ha := ae_restrict_iUnion_eq (μ := (volume : Measure (qA m)))
+      (fun i : ℕ => closedBall (0 : qA m) i)
     rw [iUnion_closedBall_nat, Measure.restrict_univ] at ha
     rw [ha]
     exact eventually_iSup.mpr hball
@@ -3076,17 +3076,17 @@ theorem exists_tendsto_ae_of_localBall_tendsto {m : ℕ} {u : ℕ → TestSpace 
 /-- Refine one simultaneous local Lp limit to an almost-everywhere limit on
 the whole space, preserving each local Lp limit. -/
 theorem exists_subseq_ae_of_tendsto_localBallLp {m : ℕ} (p : ℝ≥0)
-    [Fact (1 ≤ (p : ℝ≥0∞))] {u : ℕ → TestSpace m → ℝ} (hu : ∀ j, Continuous (u j))
+    [Fact (1 ≤ (p : ℝ≥0∞))] {u : ℕ → qA m → ℝ} (hu : ∀ j, Continuous (u j))
     (v : ∀ i : ℕ, Lp ℝ (p : ℝ≥0∞) (localBallMeasure m i))
     (hv : ∀ i : ℕ, Tendsto (fun j => localBallLp p i (hu j)) atTop (𝓝 (v i))) :
-    ∃ (f : TestSpace m → ℝ) (σ : ℕ → ℕ), StrictMono σ ∧
+    ∃ (f : qA m → ℝ) (σ : ℕ → ℕ), StrictMono σ ∧
       AEStronglyMeasurable f volume ∧
       (∀ᵐ x, Tendsto (fun j => u (σ j) x) atTop (𝓝 (f x))) ∧
-      ∀ i : ℕ, ((fun x : closedBall (0 : TestSpace m) i => f x) =ᵐ[localBallMeasure m i] v i) ∧
+      ∀ i : ℕ, ((fun x : closedBall (0 : qA m) i => f x) =ᵐ[localBallMeasure m i] v i) ∧
         Tendsto (fun j => localBallLp p i (hu (σ j))) atTop (𝓝 (v i)) := by
   have hmeasure (i : ℕ) : TendstoInMeasure (localBallMeasure m i)
-      (fun j (x : closedBall (0 : TestSpace m) i) => u j x) atTop (v i) :=
-    (tendstoInMeasure_of_tendsto_Lp (hv i)).congr (fun j => coeFn_localBallLp p i (hu j))
+      (fun j (x : closedBall (0 : qA m) i) => u j x) atTop (v i) :=
+    (tendstoInMeasure_of_tendsto_Lp (hv i)).congr (fun j => zS p i (hu j))
       (EventuallyEq.rfl)
   obtain ⟨σ, hσ, hpoint⟩ := exists_subseq_tendsto_ae_all_coordinates (fun i => localBallMeasure m i)
     (fun _ j x => u j x) (fun i => ⇑(v i)) hmeasure
@@ -3103,7 +3103,7 @@ namespace SobolevSharp
 
 open scoped ENNReal Topology
 
-theorem lintegral_abs_rpow_le_liminf {X : Type*} [MeasurableSpace X] {μ : Measure X}
+theorem zF {X : Type*} [MeasurableSpace X] {μ : Measure X}
     {u : ℕ → X → ℝ} {f : X → ℝ} {q : ℕ → ℝ} {r : ℝ} (hr : 0 < r)
     (hq : Tendsto q atTop (𝓝 r)) (hu : ∀ j, AEMeasurable (u j) μ)
     (h : ∀ᵐ x ∂μ, Tendsto (fun j => u j x) atTop (𝓝 (f x))) :
@@ -3131,7 +3131,7 @@ theorem integrable_abs_rpow_of_ae_critical_normalization {X : Type*} [Measurable
     rw [← ofReal_integral_eq_lintegral_ofReal (hI j) hnn, ← ENNReal.ofReal_one]
     exact ENNReal.ofReal_le_ofReal (hnorm j)
   have hmass : (∫⁻ x, ENNReal.ofReal (|f x| ^ r) ∂μ) ≤ 1 := by
-    refine (lintegral_abs_rpow_le_liminf hr hq hu h).trans ?_
+    refine (zF hr hq hu h).trans ?_
     exact (liminf_le_liminf (Eventually.of_forall hnorm')).trans_eq (liminf_const _)
   have hfI : Integrable (fun x => |f x| ^ r) μ :=
     (lintegral_ofReal_ne_top_iff_integrable
@@ -3146,33 +3146,33 @@ open Filter Function MeasureTheory Set
 
 namespace SobolevSharp
 
-theorem measurable_probabilitySmoothing {m : ℕ} {f : TestSpace m → ℝ}
-    (hf : Continuous f) (ν : Measure (TestSpace m)) [IsProbabilityMeasure ν] :
+theorem zV {m : ℕ} {f : qA m → ℝ}
+    (hf : Continuous f) (ν : Measure (qA m)) [IsProbabilityMeasure ν] :
     Measurable (probabilitySmoothing ν f) :=
   (hf.measurable.comp (measurable_fst.sub measurable_snd)).stronglyMeasurable.integral_prod_right'.measurable
 
-theorem integral_abs_rpow_probabilitySmoothing_le {m : ℕ} {f : TestSpace m → ℝ}
+theorem integral_abs_rpow_probabilitySmoothing_le {m : ℕ} {f : qA m → ℝ}
     (hf : Continuous f) {B p : ℝ} (hB : ∀ x, ‖f x‖ ≤ B) (hp : 1 ≤ p)
-    (hfI : Integrable (fun x => |f x| ^ p)) (ν : Measure (TestSpace m)) [IsProbabilityMeasure ν] :
+    (hfI : Integrable (fun x => |f x| ^ p)) (ν : Measure (qA m)) [IsProbabilityMeasure ν] :
     (∫ x, |probabilitySmoothing ν f x| ^ p) ≤ ∫ x, |f x| ^ p := by
-  let μ : Measure (TestSpace m) := volume
-  let P (x : TestSpace m) := |f x| ^ p
-  let k (z : TestSpace m × TestSpace m) := P (z.1 - z.2)
+  let μ : Measure (qA m) := volume
+  let P (x : qA m) := |f x| ^ p
+  let k (z : qA m × qA m) := P (z.1 - z.2)
   have hp₀ : 0 ≤ p := zero_le_one.trans hp
-  have hP (x : TestSpace m) : 0 ≤ P x := Real.rpow_nonneg (abs_nonneg _) _
-  have hk (z : TestSpace m × TestSpace m) : 0 ≤ k z := hP (z.1 - z.2)
+  have hP (x : qA m) : 0 ≤ P x := Real.rpow_nonneg (abs_nonneg _) _
+  have hk (z : qA m × qA m) : 0 ≤ k z := hP (z.1 - z.2)
   have hpmeas : Measurable P := (continuous_abs.measurable.comp hf.measurable).pow measurable_const
   have hkm : Measurable k := hpmeas.comp (measurable_fst.sub measurable_snd)
   have hkI : Integrable k (μ.prod ν) := by
     refine (integrable_prod_iff' hkm.aestronglyMeasurable).mpr ⟨Eventually.of_forall fun h => ?_, ?_⟩
     · exact hfI.comp_sub_right h
-    · have hnorm (x h : TestSpace m) : ‖k (x, h)‖ = k (x, h) := Real.norm_of_nonneg (hk (x, h))
+    · have hnorm (x h : qA m) : ‖k (x, h)‖ = k (x, h) := Real.norm_of_nonneg (hk (x, h))
       simp_rw [hnorm]
-      have htranslate (h : TestSpace m) : (∫ x, k (x, h) ∂μ) = ∫ x, P x ∂μ :=
+      have htranslate (h : qA m) : (∫ x, k (x, h) ∂μ) = ∫ x, P x ∂μ :=
         integral_sub_right_eq_self (μ := μ) P h
       simp_rw [htranslate]
       exact integrable_const _
-  have hbound (x : TestSpace m) : |probabilitySmoothing ν f x| ^ p ≤ ∫ h, k (x, h) ∂ν := by
+  have hbound (x : qA m) : |probabilitySmoothing ν f x| ^ p ≤ ∫ h, k (x, h) ∂ν := by
     have hmeas : Measurable (fun h => f (x - h)) := hf.measurable.comp (measurable_const.sub measurable_id)
     have h1 : Integrable (fun h => f (x - h)) ν :=
       (integrable_const B).mono' hmeas.aestronglyMeasurable (Eventually.of_forall fun h => hB (x - h))
@@ -3182,10 +3182,10 @@ theorem integral_abs_rpow_probabilitySmoothing_le {m : ℕ} {f : TestSpace m →
         (Eventually.of_forall fun h => ?_)
       rw [Real.norm_of_nonneg (hk _)]
       exact Real.rpow_le_rpow (abs_nonneg _) (by simpa only [Real.norm_eq_abs] using hB (x - h)) hp₀
-    exact probability_integral_abs_rpow_le hp h1 h2
-  let Q (x : TestSpace m) := |probabilitySmoothing ν f x| ^ p
+    exact qc hp h1 h2
+  let Q (x : qA m) := |probabilitySmoothing ν f x| ^ p
   have hQm : Measurable Q :=
-    (continuous_abs.measurable.comp (measurable_probabilitySmoothing hf ν)).pow measurable_const
+    (continuous_abs.measurable.comp (zV hf ν)).pow measurable_const
   have hQI : Integrable Q μ := by
     refine hkI.integral_prod_left.mono' hQm.aestronglyMeasurable (Eventually.of_forall fun x => ?_)
     rw [show ‖Q x‖ = Q x from Real.norm_of_nonneg (Real.rpow_nonneg (abs_nonneg _) _)]
@@ -3198,51 +3198,51 @@ theorem integral_abs_rpow_probabilitySmoothing_le {m : ℕ} {f : TestSpace m →
         fun h => integral_sub_right_eq_self (μ := μ) P h]
       simp only [integral_const, probReal_univ, one_smul, P, μ]
 
-theorem shiftMass_probabilitySmoothing_le {m : ℕ} {f : TestSpace m → ℝ}
+theorem shiftMass_probabilitySmoothing_le {m : ℕ} {f : qA m → ℝ}
     (hf : Continuous f) (hcs : HasCompactSupport f) {p : ℝ} (hp : 1 < p)
-    (ν : Measure (TestSpace m)) [IsProbabilityMeasure ν] (v : TestSpace m) :
+    (ν : Measure (qA m)) [IsProbabilityMeasure ν] (v : qA m) :
     shiftMass (probabilitySmoothing ν f) p v ≤ shiftMass f p v := by
   obtain ⟨B, hB⟩ := hcs.exists_bound_of_continuous hf
-  let d (x : TestSpace m) := f (x + v) - f x
+  let d (x : qA m) := f (x + v) - f x
   have hd : Continuous d := (hf.comp (continuous_id.add continuous_const)).sub hf
-  have hBd (x : TestSpace m) : ‖d x‖ ≤ B + B :=
+  have hBd (x : qA m) : ‖d x‖ ≤ B + B :=
     (norm_sub_le _ _).trans (add_le_add (hB (x + v)) (hB x))
   have hdI : Integrable (fun x => |d x| ^ p) :=
-    (translated_power_integral_bound volume hf (zero_le_one.trans hp.le)
-      (integrable_abs_rpow_of_hasCompactSupport hf hcs (zero_lt_one.trans hp)) v).1
-  have hi (x : TestSpace m) : Integrable (fun h => f (x - h)) ν :=
+    (qE volume hf (zero_le_one.trans hp.le)
+      (qB hf hcs (zero_lt_one.trans hp)) v).1
+  have hi (x : qA m) : Integrable (fun h => f (x - h)) ν :=
     (integrable_const B).mono'
       (hf.measurable.comp (measurable_const.sub measurable_id)).aestronglyMeasurable
       (Eventually.of_forall fun h => hB (x - h))
-  have hcomm (x : TestSpace m) :
+  have hcomm (x : qA m) :
       probabilitySmoothing ν f (x + v) - probabilitySmoothing ν f x = probabilitySmoothing ν d x := by
     unfold probabilitySmoothing
     rw [← integral_sub (hi (x + v)) (hi x)]
     simp only [d, add_sub_right_comm]
   simpa only [shiftMass, hcomm, d] using integral_abs_rpow_probabilitySmoothing_le hd hBd hp.le hdI ν
 
-theorem displacement_energy_probabilitySmoothing_le {m : ℕ} {f : TestSpace m → ℝ}
+theorem displacement_energy_probabilitySmoothing_le {m : ℕ} {f : qA m → ℝ}
     (hf : Continuous f) (hcs : HasCompactSupport f) {p s : ℝ} (hp : 1 < p)
     (hI : Integrable (displacementKernel f p s))
-    (ν : Measure (TestSpace m)) [IsProbabilityMeasure ν] :
+    (ν : Measure (qA m)) [IsProbabilityMeasure ν] :
     Integrable (displacementKernel (probabilitySmoothing ν f) p s) ∧
       (∫ v, displacementKernel (probabilitySmoothing ν f) p s v) ≤
         ∫ v, displacementKernel f p s v := by
   let u := probabilitySmoothing ν f
   have hm : Measurable (shiftMass u p) := by
-    have hu := measurable_probabilitySmoothing hf ν
-    have hd : Measurable (fun z : TestSpace m × TestSpace m => |u (z.2 + z.1) - u z.2| ^ p) :=
+    have hu := zV hf ν
+    have hd : Measurable (fun z : qA m × qA m => |u (z.2 + z.1) - u z.2| ^ p) :=
       (continuous_abs.measurable.comp
         ((hu.comp (measurable_snd.add measurable_fst)).sub (hu.comp measurable_snd))).pow measurable_const
     exact hd.stronglyMeasurable.integral_prod_right'.measurable
   have hk : Measurable (displacementKernel u p s) := hm.div (measurable_norm.pow measurable_const)
-  have hle (v : TestSpace m) : displacementKernel u p s v ≤ displacementKernel f p s v :=
+  have hle (v : qA m) : displacementKernel u p s v ≤ displacementKernel f p s v :=
     div_le_div_of_nonneg_right (shiftMass_probabilitySmoothing_le hf hcs hp ν v)
       (Real.rpow_nonneg (norm_nonneg _) _)
   have hkI : Integrable (displacementKernel u p s) := by
     refine hI.mono' hk.aestronglyMeasurable (Eventually.of_forall fun v => ?_)
     have hv : 0 ≤ displacementKernel u p s v :=
-      div_nonneg (shiftMass_nonneg u p v) (Real.rpow_nonneg (norm_nonneg _) _)
+      div_nonneg (qP u p v) (Real.rpow_nonneg (norm_nonneg _) _)
     rw [Real.norm_of_nonneg hv]
     exact hle v
   exact ⟨hkI, integral_mono hkI hI hle⟩
@@ -3274,20 +3274,20 @@ theorem integral_norm_le_measure_mul_eLpNorm {X : Type*} [MeasurableSpace X] {μ
     _ = _ := by rw [ENNReal.toReal_mul, mul_comm]
 
 theorem tendsto_integralOn_abs_sub_of_tendsto_localBallLp {m : ℕ} (p : ℝ≥0)
-    [Fact (1 ≤ (p : ℝ≥0∞))] (R : ℝ) {u : ℕ → TestSpace m → ℝ} (hu : ∀ j, Continuous (u j))
-    {f : TestSpace m → ℝ} {F : Lp ℝ (p : ℝ≥0∞) (localBallMeasure m R)}
+    [Fact (1 ≤ (p : ℝ≥0∞))] (R : ℝ) {u : ℕ → qA m → ℝ} (hu : ∀ j, Continuous (u j))
+    {f : qA m → ℝ} {F : Lp ℝ (p : ℝ≥0∞) (localBallMeasure m R)}
     (hf : ⇑F =ᵐ[localBallMeasure m R] fun x => f x)
     (h : Tendsto (fun j => localBallLp p R (hu j)) atTop (𝓝 F)) :
-    (∀ j, IntegrableOn (fun x => u j x - f x) (closedBall (0 : TestSpace m) R)) ∧
-      Tendsto (fun j => ∫ x in closedBall (0 : TestSpace m) R, |u j x - f x|) atTop (𝓝 0) := by
-  let K := closedBall (0 : TestSpace m) R
+    (∀ j, IntegrableOn (fun x => u j x - f x) (closedBall (0 : qA m) R)) ∧
+      Tendsto (fun j => ∫ x in closedBall (0 : qA m) R, |u j x - f x|) atTop (𝓝 0) := by
+  let K := closedBall (0 : qA m) R
   let μ := localBallMeasure m R
   let U (j : ℕ) := localBallLp p R (hu j)
   let g (j : ℕ) (x : K) := u j x - f x
   let C := (μ univ ^ (1 - 1 / (p : ℝ))).toReal
   have hp : (1 : ℝ≥0∞) ≤ p := Fact.out
   have hG (j : ℕ) : (⇑(U j) - ⇑F) =ᵐ[μ] g j :=
-    (coeFn_localBallLp p R (hu j)).sub hf
+    (zS p R (hu j)).sub hf
   have hmem (j : ℕ) : MemLp (g j) (p : ℝ≥0∞) μ :=
     MemLp.ae_eq ((Lp.coeFn_sub (U j) F).trans (hG j)) (Lp.memLp (U j - F))
   refine ⟨fun j => ?_, ?_⟩
@@ -3311,79 +3311,79 @@ namespace SobolevSharp
 
 open scoped ContDiff Convolution NNReal Topology
 
-theorem contDiff_probabilitySmoothing_normedBumpMeasure {m : ℕ}
-    (φ : ContDiffBump (0 : TestSpace m)) {f : TestSpace m → ℝ} (hf : LocallyIntegrable f volume) :
+theorem qI {m : ℕ}
+    (φ : ContDiffBump (0 : qA m)) {f : qA m → ℝ} (hf : LocallyIntegrable f volume) :
     ContDiff ℝ ∞ (probabilitySmoothing (normedBumpMeasure φ) f) := by
-  let b := φ.normed (volume : Measure (TestSpace m))
+  let b := φ.normed (volume : Measure (qA m))
   let L := ContinuousLinearMap.mul ℝ ℝ
   have h : ContDiff ℝ ∞ (f ⋆[L, volume] b) :=
     φ.hasCompactSupport_normed.contDiff_convolution_right L hf φ.contDiff_normed
   convert h using 1
   ext x
-  rw [probabilitySmoothing_normedBumpMeasure, convolution_def]
+  rw [qF, convolution_def]
   simp only [L, b, ContinuousLinearMap.mul_apply', mul_comm]
 
-theorem probabilitySmoothing_sub_eq_indicator {m : ℕ} (φ : ContDiffBump (0 : TestSpace m))
-    {u f : TestSpace m → ℝ} {R : ℝ} {x : TestSpace m} (hx : x ∈ closedBall (0 : TestSpace m) R)
-    (hu : IntegrableOn u (closedBall (0 : TestSpace m) (R + φ.rOut)))
-    (hf : IntegrableOn f (closedBall (0 : TestSpace m) (R + φ.rOut))) :
-    let K := closedBall (0 : TestSpace m) (R + φ.rOut)
+theorem probabilitySmoothing_sub_eq_indicator {m : ℕ} (φ : ContDiffBump (0 : qA m))
+    {u f : qA m → ℝ} {R : ℝ} {x : qA m} (hx : x ∈ closedBall (0 : qA m) R)
+    (hu : IntegrableOn u (closedBall (0 : qA m) (R + φ.rOut)))
+    (hf : IntegrableOn f (closedBall (0 : qA m) (R + φ.rOut))) :
+    let K := closedBall (0 : qA m) (R + φ.rOut)
     probabilitySmoothing (normedBumpMeasure φ) u x - probabilitySmoothing (normedBumpMeasure φ) f x =
       probabilitySmoothing (normedBumpMeasure φ) (K.indicator (u - f)) x := by
   intro K
-  let b := φ.normed (volume : Measure (TestSpace m))
-  let T (g : TestSpace m → ℝ) (y : TestSpace m) := b (x - y) * g y
+  let b := φ.normed (volume : Measure (qA m))
+  let T (g : qA m → ℝ) (y : qA m) := b (x - y) * g y
   have hK : MeasurableSet K := isClosed_closedBall.measurableSet
-  obtain ⟨B, _, _, hB, _⟩ := exists_normedBump_bound_lipschitz φ
-  have hI {g : TestSpace m → ℝ} (hg : IntegrableOn g K) : IntegrableOn (T g) K := by
+  obtain ⟨B, _, _, hB, _⟩ := qq φ
+  have hI {g : qA m → ℝ} (hg : IntegrableOn g K) : IntegrableOn (T g) K := by
     change Integrable g (volume.restrict K) at hg
     have hb : Continuous (fun y => b (x - y)) := φ.continuous_normed.comp (continuous_const.sub continuous_id)
     refine (hg.abs.const_mul B).mono' (hb.aestronglyMeasurable.mul hg.aestronglyMeasurable)
       (Eventually.of_forall fun y => ?_)
     simp only [T, Real.norm_eq_abs, abs_mul]
     exact mul_le_mul_of_nonneg_right (hB _) (abs_nonneg _)
-  have hzero (y : TestSpace m) (hy : y ∉ K) : b (x - y) = 0 := by
+  have hzero (y : qA m) (hy : y ∉ K) : b (x - y) = 0 := by
     have hx' : ‖x‖ ≤ R := by simpa only [mem_closedBall, dist_zero_right] using hx
     have hy' : R + φ.rOut < ‖y‖ := lt_of_not_ge (by simpa only [K, mem_closedBall, dist_zero_right] using hy)
     have hle : ‖y‖ ≤ ‖x - y‖ + ‖x‖ := by
       simpa only [sub_add_cancel, norm_sub_rev] using norm_add_le (y - x) x
-    have hout : x - y ∉ ball (0 : TestSpace m) φ.rOut := by
+    have hout : x - y ∉ ball (0 : qA m) φ.rOut := by
       simp only [mem_ball, dist_zero_right, not_lt]
       linarith
     by_contra hb
     exact hout (φ.support_normed_eq (μ := volume) ▸ mem_support.mpr hb)
-  have hrestrict (g : TestSpace m → ℝ) : (∫ y, T g y) = ∫ y in K, T g y :=
+  have hrestrict (g : qA m → ℝ) : (∫ y, T g y) = ∫ y in K, T g y :=
     (setIntegral_eq_integral_of_forall_compl_eq_zero (fun y hy => by simp only [T, hzero y hy, zero_mul])).symm
-  simp only [probabilitySmoothing_normedBumpMeasure]
+  simp only [qF]
   change (∫ y, T u y) - (∫ y, T f y) = ∫ y, T (K.indicator (u - f)) y
   rw [hrestrict u, hrestrict f, hrestrict (K.indicator (u - f)), ← integral_sub (hI hu) (hI hf)]
   refine setIntegral_congr_fun hK fun y hy => ?_
   simp only [T, indicator_of_mem hy, Pi.sub_apply, mul_sub]
 
 theorem tendsto_probabilitySmoothing_differenceQuotient {m : ℕ}
-    (φ : ContDiffBump (0 : TestSpace m)) {u : ℕ → TestSpace m → ℝ} {f : TestSpace m → ℝ}
+    (φ : ContDiffBump (0 : qA m)) {u : ℕ → qA m → ℝ} {f : qA m → ℝ}
     (hu : ∀ j, LocallyIntegrable (u j) volume) (hf : LocallyIntegrable f volume)
-    (h : ∀ R : ℝ, Tendsto (fun j => ∫ y in closedBall (0 : TestSpace m) R, |u j y - f y|)
+    (h : ∀ R : ℝ, Tendsto (fun j => ∫ y in closedBall (0 : qA m) R, |u j y - f y|)
       atTop (𝓝 0))
-    (x v : TestSpace m) {r : ℕ → ℝ} (hr : Tendsto r atTop (𝓝[>] (0 : ℝ))) :
+    (x v : qA m) {r : ℕ → ℝ} (hr : Tendsto r atTop (𝓝[>] (0 : ℝ))) :
     Tendsto (fun j => (probabilitySmoothing (normedBumpMeasure φ) (u j) (x + r j • v) -
       probabilitySmoothing (normedBumpMeasure φ) (u j) x) / r j) atTop
       (𝓝 (fderiv ℝ (probabilitySmoothing (normedBumpMeasure φ) f) x v)) := by
   let ν := normedBumpMeasure φ
-  let Q (g : TestSpace m → ℝ) (t : ℝ) :=
+  let Q (g : qA m → ℝ) (t : ℝ) :=
     (probabilitySmoothing ν g (x + t • v) - probabilitySmoothing ν g x) / t
-  have hdiff := (contDiff_probabilitySmoothing_normedBumpMeasure φ hf).differentiable (by simp) x
+  have hdiff := (qI φ hf).differentiable (by simp) x
   have hQ : Tendsto (fun j => Q f (r j)) atTop (𝓝 (fderiv ℝ (probabilitySmoothing ν f) x v)) := by
     change Tendsto (Q f ∘ r) atTop _
     simpa only [Q, ν, smul_eq_mul, div_eq_mul_inv, mul_comm] using
       (hdiff.hasFDerivAt.hasLineDerivAt v).tendsto_slope_zero_right.comp hr
   let R := ‖x‖ + ‖v‖
-  let K := closedBall (0 : TestSpace m) (R + φ.rOut)
-  let b := φ.normed (volume : Measure (TestSpace m))
-  obtain ⟨B, _, L, hB, hL⟩ := exists_normedBump_bound_lipschitz φ
-  have hzero (y : TestSpace m) (hy : φ.rOut < ‖y‖) : b y = 0 := by
+  let K := closedBall (0 : qA m) (R + φ.rOut)
+  let b := φ.normed (volume : Measure (qA m))
+  obtain ⟨B, _, L, hB, hL⟩ := qq φ
+  have hzero (y : qA m) (hy : φ.rOut < ‖y‖) : b y = 0 := by
     by_contra hb
-    have hball : y ∈ ball (0 : TestSpace m) φ.rOut :=
+    have hball : y ∈ ball (0 : qA m) φ.rOut :=
       φ.support_normed_eq (μ := volume) ▸ mem_support.mpr hb
     exact hy.not_ge (le_of_lt (by simpa only [mem_ball, dist_zero_right] using hball))
   have hlim : Tendsto (fun j => ((L : ℝ) * ‖v‖) * ∫ y in K, |u j y - f y|) atTop (𝓝 0) := by
@@ -3394,9 +3394,9 @@ theorem tendsto_probabilitySmoothing_differenceQuotient {m : ℕ}
     have hrsmall : ∀ᶠ j in atTop, r j < 1 :=
       (hr.mono_right nhdsWithin_le_nhds).eventually (gt_mem_nhds zero_lt_one)
     filter_upwards [hrpos, hrsmall] with j hj hj'
-    have hx : x ∈ closedBall (0 : TestSpace m) R := by
+    have hx : x ∈ closedBall (0 : qA m) R := by
       simpa only [mem_closedBall, dist_zero_right, R] using le_add_of_nonneg_right (norm_nonneg v)
-    have hx' : x + r j • v ∈ closedBall (0 : TestSpace m) R := by
+    have hx' : x + r j • v ∈ closedBall (0 : qA m) R := by
       rw [mem_closedBall, dist_zero_right]
       refine (norm_add_le _ _).trans ?_
       rw [norm_smul, Real.norm_eq_abs, abs_of_pos hj]
@@ -3408,11 +3408,11 @@ theorem tendsto_probabilitySmoothing_differenceQuotient {m : ℕ}
     let d := K.indicator (u j - f)
     have hdI : Integrable d :=
       (integrable_indicator_iff isClosed_closedBall.measurableSet).mpr (huI.sub hfI)
-    have hd (z : TestSpace m) (hz : z ∈ closedBall (0 : TestSpace m) R) :
+    have hd (z : qA m) (hz : z ∈ closedBall (0 : qA m) R) :
         probabilitySmoothing ν (u j) z - probabilitySmoothing ν f z =
           ∫ y, b (z - y) * d y := by
-      rw [probabilitySmoothing_sub_eq_indicator φ hz huI hfI, probabilitySmoothing_normedBumpMeasure]
-    have hbnd := (integral_kernel_local_bounds hdI hL hB hzero (R := R)).2 _ hx' _ hx
+      rw [probabilitySmoothing_sub_eq_indicator φ hz huI hfI, qF]
+    have hbnd := (zc hdI hL hB hzero (R := R)).2 _ hx' _ hx
     have hnorm : ‖x + r j • v - x‖ = r j * ‖v‖ := by
       rw [add_sub_cancel_left, norm_smul, Real.norm_eq_abs, abs_of_pos hj]
     have hint : (∫ y in K, |d y|) = ∫ y in K, |u j y - f y| :=
@@ -3486,26 +3486,26 @@ namespace SobolevSharp
 
 open scoped ContDiff ENNReal
 
-theorem radial_displacement_eq_profile {m : ℕ} (f : TestSpace m → ℝ) (p s : ℝ)
+theorem zX {m : ℕ} (f : qA m → ℝ) (p s : ℝ)
     {r : ℝ} (hr : 0 < r) :
-    r ^ m * (∫ w : UnitDirections m,
-      displacementKernel f p s (r • (w : TestSpace m)) ∂directionSurface m) =
+    r ^ m * (∫ w : qC m,
+      displacementKernel f p s (r • (w : qA m)) ∂directionSurface m) =
       r ^ (p * (1 - s) - 1) * averagedTestProfile f p r := by
   let d : ℝ := (m : ℝ) + 1 + s * p
-  have hray (w : UnitDirections m) :
-      displacementKernel f p s (r • (w : TestSpace m)) =
-        r ^ (p - d) * rayTestProfile f p (w : TestSpace m) r := by
-    have hw : ‖(w : TestSpace m)‖ = 1 := mem_sphere_zero_iff_norm.mp w.property
+  have hray (w : qC m) :
+      displacementKernel f p s (r • (w : qA m)) =
+        r ^ (p - d) * rayTestProfile f p (w : qA m) r := by
+    have hw : ‖(w : qA m)‖ = 1 := mem_sphere_zero_iff_norm.mp w.property
     rw [displacementKernel, norm_smul, hw, mul_one, Real.norm_eq_abs, abs_of_pos hr,
-      rayTestProfile_eq_shiftMass_div f p _ hr, Real.rpow_sub hr]
-    change shiftMass f p (r • (w : TestSpace m)) / r ^ d =
-      (r ^ p / r ^ d) * (shiftMass f p (r • (w : TestSpace m)) / r ^ p)
+      qO f p _ hr, Real.rpow_sub hr]
+    change shiftMass f p (r • (w : qA m)) / r ^ d =
+      (r ^ p / r ^ d) * (shiftMass f p (r • (w : qA m)) / r ^ p)
     field_simp [(Real.rpow_pos_of_pos hr p).ne', (Real.rpow_pos_of_pos hr d).ne']
   simp only [hray, integral_const_mul, averagedTestProfile, ← mul_assoc]
   rw [← Real.rpow_natCast, ← Real.rpow_add hr,
     show (m : ℝ) + (p - d) = p * (1 - s) - 1 by dsimp [d]; ring]
 
-theorem integral_rescaled_unitProfile_le {m : ℕ} (f : TestSpace m → ℝ)
+theorem integral_rescaled_unitProfile_le {m : ℕ} (f : qA m → ℝ)
     {p s : ℝ} (hp : 0 < p) (hs : s < 1) (hI : Integrable (displacementKernel f p s)) :
     (∫ t in Ioo (0 : ℝ) 1, averagedTestProfile f p (t ^ (p * (1 - s))⁻¹)) ≤
       p * ((1 - s) * ∫ h, displacementKernel f p s h) := by
@@ -3513,68 +3513,68 @@ theorem integral_rescaled_unitProfile_le {m : ℕ} (f : TestSpace m → ℝ)
   let G := displacementKernel f p s
   let K (r : ℝ) := r ^ (a - 1) * averagedTestProfile f p r
   have ha : 0 < a := mul_pos hp (sub_pos.mpr hs)
-  have hdim : Module.finrank ℝ (TestSpace m) - 1 = m := by simp [TestSpace]
+  have hdim : Module.finrank ℝ (qA m) - 1 = m := by simp [qA]
   have hKI : IntegrableOn K (Ioi 0) := by
-    have h := integrable_radius_first (volume : Measure (TestSpace m)) hI
+    have h := zm (volume : Measure (qA m)) hI
     rw [hdim] at h
-    exact h.congr_fun (fun _ hr => radial_displacement_eq_profile f p s hr) measurableSet_Ioi
+    exact h.congr_fun (fun _ hr => zX f p s hr) measurableSet_Ioi
   have hK0 (r : ℝ) (hr : r ∈ Ioi (0 : ℝ)) : 0 ≤ K r :=
     mul_nonneg (Real.rpow_nonneg hr.le _) (integral_nonneg fun _ =>
       integral_nonneg fun _ => Real.rpow_nonneg (abs_nonneg _) _)
   have hfull : (∫ h, G h) = ∫ r in Ioi (0 : ℝ), K r := by
-    rw [integral_radius_first (volume : Measure (TestSpace m)) hI, hdim]
-    exact setIntegral_congr_fun measurableSet_Ioi fun _ hr => radial_displacement_eq_profile f p s hr
+    rw [zM (volume : Measure (qA m)) hI, hdim]
+    exact setIntegral_congr_fun measurableSet_Ioi fun _ hr => zX f p s hr
   rw [← mul_assoc]
   change (∫ t in Ioo (0 : ℝ) 1, averagedTestProfile f p (t ^ a⁻¹)) ≤ a * ∫ h, G h
   rw [radial_power_change ha, hfull]
   exact mul_le_mul_of_nonneg_left (setIntegral_mono_set hKI
     (ae_restrict_of_forall_mem measurableSet_Ioi hK0) (Eventually.of_forall fun _ hr => hr.1)) ha.le
 
-theorem positive_radial_difference_power_integrable {m : ℕ} {f : TestSpace m → ℝ}
+theorem positive_radial_difference_power_integrable {m : ℕ} {f : qA m → ℝ}
     (hf : Continuous f) (hcs : HasCompactSupport f) {p : ℝ} (hp : 0 < p)
-    (w : TestSpace m) {r : ℝ} (hr : 0 < r) :
+    (w : qA m) {r : ℝ} (hr : 0 < r) :
     Integrable (fun x => |(f (x + r • w) - f x) / r| ^ p) := by
-  have hI := (translated_power_integral_bound volume hf hp.le
-    (integrable_abs_rpow_of_hasCompactSupport hf hcs hp) (r • w)).1
+  have hI := (qE volume hf hp.le
+    (qB hf hcs hp) (r • w)).1
   simpa only [abs_div, abs_of_pos hr, Real.div_rpow (abs_nonneg _) hr.le] using hI.div_const (r ^ p)
 
-theorem lintegral_rescaled_unitProfile_eq {m : ℕ} {f : TestSpace m → ℝ}
+theorem lintegral_rescaled_unitProfile_eq {m : ℕ} {f : qA m → ℝ}
     (hf : ContDiff ℝ ∞ f) (hcs : HasCompactSupport f) {p a : ℝ} (hp : 1 < p) (ha : 0 < a) :
-    (∫⁻ t in Ioo (0 : ℝ) 1, ∫⁻ w : UnitDirections m, ∫⁻ x,
-      ENNReal.ofReal (|(f (x + t ^ a⁻¹ • (w : TestSpace m)) - f x) / t ^ a⁻¹| ^ p)
+    (∫⁻ t in Ioo (0 : ℝ) 1, ∫⁻ w : qC m, ∫⁻ x,
+      ENNReal.ofReal (|(f (x + t ^ a⁻¹ • (w : qA m)) - f x) / t ^ a⁻¹| ^ p)
         ∂volume ∂directionSurface m) =
       ENNReal.ofReal (∫ t in Ioo (0 : ℝ) 1, averagedTestProfile f p (t ^ a⁻¹)) := by
   let σ := directionSurface m
   let μ := (volume : Measure ℝ).restrict (Ioo 0 1)
   let A (t : ℝ) := averagedTestProfile f p (t ^ a⁻¹)
   have : IsFiniteMeasure σ := by
-    change IsFiniteMeasure (volume : Measure (TestSpace m)).toSphere
+    change IsFiniteMeasure (volume : Measure (qA m)).toSphere
     infer_instance
   have : IsFiniteMeasure μ := isFiniteMeasure_restrict.mpr (by simp [Real.volume_Ioo])
   have hp0 := zero_lt_one.trans hp
-  obtain ⟨B, _, _, _, hB⟩ := spatial_test_profile_estimates hf hcs hp
+  obtain ⟨B, _, _, _, hB⟩ := qx hf hcs hp
   have hR (t : ℝ) (ht : t ∈ Ioo (0 : ℝ) 1) : 0 < t ^ a⁻¹ ∧ t ^ a⁻¹ ≤ 1 :=
     ⟨Real.rpow_pos_of_pos ht.1 _, (Real.rpow_lt_one ht.1.le ht.2 (inv_pos.mpr ha)).le⟩
-  have hRay0 (w : UnitDirections m) (r : ℝ) : 0 ≤ rayTestProfile f p (w : TestSpace m) r :=
+  have hRay0 (w : qC m) (r : ℝ) : 0 ≤ rayTestProfile f p (w : qA m) r :=
     integral_nonneg fun _ => Real.rpow_nonneg (abs_nonneg _) _
   have hRay (r : ℝ) (hr : 0 < r) (hr' : r ≤ 1) :
-      Integrable (fun w : UnitDirections m => rayTestProfile f p (w : TestSpace m) r) σ := by
-    have hmeas : Measurable (fun w : UnitDirections m => rayTestProfile f p (w : TestSpace m) r) := by
-      simp_rw [rayTestProfile_eq_shiftMass_div f p _ hr]
-      exact ((shiftMass_measurable hf.continuous p).comp
-        ((continuous_const : Continuous (fun _ : UnitDirections m => r)).smul
+      Integrable (fun w : qC m => rayTestProfile f p (w : qA m) r) σ := by
+    have hmeas : Measurable (fun w : qC m => rayTestProfile f p (w : qA m) r) := by
+      simp_rw [qO f p _ hr]
+      exact ((qW hf.continuous p).comp
+        ((continuous_const : Continuous (fun _ : qC m => r)).smul
           continuous_subtype_val).measurable).div measurable_const
     refine (integrable_const B).mono' hmeas.aestronglyMeasurable (Eventually.of_forall fun w => ?_)
     rw [Real.norm_of_nonneg (hRay0 w r)]
     exact (hB _ _ (mem_sphere_zero_iff_norm.mp w.property).le hr hr').1
   have hA0 (t : ℝ) : 0 ≤ A t := integral_nonneg fun _ => hRay0 _ _
   have hAI : Integrable A μ := by
-    have hAm : Measurable A := (measurable_averagedTestProfile hf.continuous p).comp
+    have hAm : Measurable A := (zY hf.continuous p).comp
       (measurable_id.pow measurable_const)
     refine (integrable_const (B * σ.real univ)).mono' hAm.aestronglyMeasurable ?_
     filter_upwards [ae_restrict_mem measurableSet_Ioo (μ := (volume : Measure ℝ))] with t ht
     obtain ⟨ht0, ht1⟩ := hR t ht
-    change ‖∫ w : UnitDirections m, rayTestProfile f p (w : TestSpace m) (t ^ a⁻¹) ∂σ‖ ≤ _
+    change ‖∫ w : qC m, rayTestProfile f p (w : qA m) (t ^ a⁻¹) ∂σ‖ ≤ _
     exact norm_integral_le_of_norm_le_const (Eventually.of_forall fun w => by
       rw [Real.norm_of_nonneg (hRay0 w _)]
       exact (hB _ _ (mem_sphere_zero_iff_norm.mp w.property).le ht0 ht1).1)
@@ -3582,12 +3582,12 @@ theorem lintegral_rescaled_unitProfile_eq {m : ℕ} {f : TestSpace m → ℝ}
   apply lintegral_congr_ae
   filter_upwards [ae_restrict_mem measurableSet_Ioo (μ := (volume : Measure ℝ))] with t ht
   obtain ⟨ht0, ht1⟩ := hR t ht
-  change _ = ENNReal.ofReal (∫ w : UnitDirections m, rayTestProfile f p (w : TestSpace m) (t ^ a⁻¹) ∂σ)
+  change _ = ENNReal.ofReal (∫ w : qC m, rayTestProfile f p (w : qA m) (t ^ a⁻¹) ∂σ)
   rw [ofReal_integral_eq_lintegral_ofReal (hRay _ ht0 ht1) (Eventually.of_forall fun w => hRay0 w _)]
   apply lintegral_congr
   intro w
   exact (ofReal_integral_eq_lintegral_ofReal
-    (positive_radial_difference_power_integrable hf.continuous hcs hp0 (w : TestSpace m) ht0)
+    (positive_radial_difference_power_integrable hf.continuous hcs hp0 (w : qA m) ht0)
     (Eventually.of_forall fun _ => Real.rpow_nonneg (abs_nonneg _) _)).symm
 
 end SobolevSharp
@@ -3598,49 +3598,49 @@ namespace SobolevSharp
 open scoped ContDiff Convolution ENNReal Topology
 
 theorem hasCompactSupport_probabilitySmoothing_normedBumpMeasure {m : ℕ}
-    (φ : ContDiffBump (0 : TestSpace m)) {f : TestSpace m → ℝ} (hf : HasCompactSupport f) :
+    (φ : ContDiffBump (0 : qA m)) {f : qA m → ℝ} (hf : HasCompactSupport f) :
     HasCompactSupport (probabilitySmoothing (normedBumpMeasure φ) f) := by
-  let b := φ.normed (volume : Measure (TestSpace m))
+  let b := φ.normed (volume : Measure (qA m))
   let L := ContinuousLinearMap.mul ℝ ℝ
   have h : HasCompactSupport (f ⋆[L, volume] b) := hf.convolution L φ.hasCompactSupport_normed
   convert h using 1
   ext x
-  rw [probabilitySmoothing_normedBumpMeasure, convolution_def]
+  rw [qF, convolution_def]
   simp only [L, b, ContinuousLinearMap.mul_apply', mul_comm]
 
-theorem lintegral_directional_gradient_eq {m : ℕ} {f : TestSpace m → ℝ}
+theorem lintegral_directional_gradient_eq {m : ℕ} {f : qA m → ℝ}
     (hf : ContDiff ℝ ∞ f) {p : ℝ} (hp : 0 < p) :
-    (∫⁻ w : UnitDirections m, ∫⁻ x, ENNReal.ofReal (|fderiv ℝ f x (w : TestSpace m)| ^ p)
+    (∫⁻ w : qC m, ∫⁻ x, ENNReal.ofReal (|fderiv ℝ f x (w : qA m)| ^ p)
         ∂volume ∂directionSurface m) =
       ENNReal.ofReal (directionalGammaFactor m p) *
         ∫⁻ x, ENNReal.ofReal (‖fderiv ℝ f x‖ ^ p) := by
   let σ := directionSurface m
-  let D (x : TestSpace m) := fderiv ℝ f x
+  let D (x : qA m) := fderiv ℝ f x
   have hD : Continuous D := hf.continuous_fderiv (by simp)
   have : IsFiniteMeasure σ := by
-    change IsFiniteMeasure (volume : Measure (TestSpace m)).toSphere
+    change IsFiniteMeasure (volume : Measure (qA m)).toSphere
     infer_instance
-  have hDapply : Continuous (fun z : UnitDirections m × TestSpace m => D z.2 (z.1 : TestSpace m)) :=
+  have hDapply : Continuous (fun z : qC m × qA m => D z.2 (z.1 : qA m)) :=
     (hD.comp continuous_snd).clm_apply (continuous_subtype_val.comp continuous_fst)
-  have hU : Measurable (fun z : UnitDirections m × TestSpace m =>
-      ENNReal.ofReal (|D z.2 (z.1 : TestSpace m)| ^ p)) :=
+  have hU : Measurable (fun z : qC m × qA m =>
+      ENNReal.ofReal (|D z.2 (z.1 : qA m)| ^ p)) :=
     (hDapply.abs.rpow_const (fun _ => Or.inr hp.le)).measurable.ennreal_ofReal
   have hDm : Measurable (fun x => ENNReal.ofReal (‖D x‖ ^ p)) :=
     (hD.norm.rpow_const (fun _ => Or.inr hp.le)).measurable.ennreal_ofReal
   rw [lintegral_lintegral_swap hU.aemeasurable, ← lintegral_const_mul _ hDm]
   apply lintegral_congr
   intro x
-  have hI : Integrable (fun w : UnitDirections m => |D x (w : TestSpace m)| ^ p) σ := by
-    have hcont : Continuous (fun w : UnitDirections m => |D x (w : TestSpace m)| ^ p) :=
+  have hI : Integrable (fun w : qC m => |D x (w : qA m)| ^ p) σ := by
+    have hcont : Continuous (fun w : qC m => |D x (w : qA m)| ^ p) :=
       (((D x).continuous.comp continuous_subtype_val).abs).rpow_const (fun _ => Or.inr hp.le)
     refine (integrable_const (‖D x‖ ^ p)).mono' hcont.aestronglyMeasurable
       (Eventually.of_forall fun w => ?_)
-    have hw : ‖(w : TestSpace m)‖ = 1 := mem_sphere_zero_iff_norm.mp w.property
+    have hw : ‖(w : qA m)‖ = 1 := mem_sphere_zero_iff_norm.mp w.property
     rw [Real.norm_of_nonneg (Real.rpow_nonneg (abs_nonneg _) _)]
     exact Real.rpow_le_rpow (abs_nonneg _) (by
-      simpa only [Real.norm_eq_abs, hw, mul_one] using (D x).le_opNorm (w : TestSpace m)) hp.le
-  have hmom : (∫ w : UnitDirections m, |D x (w : TestSpace m)| ^ p ∂σ) =
-      ‖D x‖ ^ p * directionalGammaFactor m p := angular_directional_moment m hp (D x)
+      simpa only [Real.norm_eq_abs, hw, mul_one] using (D x).le_opNorm (w : qA m)) hp.le
+  have hmom : (∫ w : qC m, |D x (w : qA m)| ^ p ∂σ) =
+      ‖D x‖ ^ p * directionalGammaFactor m p := zh m hp (D x)
   rw [← ofReal_integral_eq_lintegral_ofReal hI (Eventually.of_forall fun _ =>
     Real.rpow_nonneg (abs_nonneg _) _), hmom,
     ENNReal.ofReal_mul (Real.rpow_nonneg (norm_nonneg _) _), mul_comm]
@@ -3648,10 +3648,10 @@ theorem lintegral_directional_gradient_eq {m : ℕ} {f : TestSpace m → ℝ}
 /-- A fixed normalized mollifier of the local limit has its classical
 gradient energy bounded by the uniform upper bound for the fractional
 energies along the sequence. -/
-theorem mollified_gradient_energy_bound {m : ℕ} (φ : ContDiffBump (0 : TestSpace m))
-    {u : ℕ → TestSpace m → ℝ} {f : TestSpace m → ℝ} (hf : LocallyIntegrable f volume)
+theorem zU {m : ℕ} (φ : ContDiffBump (0 : qA m))
+    {u : ℕ → qA m → ℝ} {f : qA m → ℝ} (hf : LocallyIntegrable f volume)
     (hu : ∀ j, ContDiff ℝ ∞ (u j)) (hcs : ∀ j, HasCompactSupport (u j))
-    (h : ∀ R : ℝ, Tendsto (fun j => ∫ y in closedBall (0 : TestSpace m) R, |u j y - f y|)
+    (h : ∀ R : ℝ, Tendsto (fun j => ∫ y in closedBall (0 : qA m) R, |u j y - f y|)
       atTop (𝓝 0)) {p M : ℝ} (hp : 1 < p) (hM : 0 ≤ M) {s : ℕ → ℝ}
     (hs : ∀ j, s j ∈ Ioo (0 : ℝ) 1) (hsone : Tendsto s atTop (𝓝 1))
     (hE : ∀ j, (1 - s j) * (∫ y, displacementKernel (u j) p (s j) y) ≤ M) :
@@ -3662,15 +3662,15 @@ theorem mollified_gradient_energy_bound {m : ℕ} (φ : ContDiffBump (0 : TestSp
   let ν := normedBumpMeasure φ
   let σ := directionSurface m
   let τ := (volume : Measure ℝ).restrict (Ioo 0 1)
-  let μ : Measure (TestSpace m) := volume
+  let μ : Measure (qA m) := volume
   let V (j : ℕ) := probabilitySmoothing ν (u j)
   let a (j : ℕ) := p * (1 - s j)
-  let X := ℝ × (UnitDirections m × TestSpace m)
+  let X := ℝ × (qC m × qA m)
   let η : Measure X := τ.prod (σ.prod μ)
   let r (j : ℕ) (t : ℝ) := t ^ (a j)⁻¹
   let U (j : ℕ) (z : X) :=
-    (V j (z.2.2 + r j z.1 • (z.2.1 : TestSpace m)) - V j z.2.2) / r j z.1
-  let W (z : X) := fderiv ℝ v z.2.2 (z.2.1 : TestSpace m)
+    (V j (z.2.2 + r j z.1 • (z.2.1 : qA m)) - V j z.2.2) / r j z.1
+  let W (z : X) := fderiv ℝ v z.2.2 (z.2.1 : qA m)
   have hp0 := zero_lt_one.trans hp
   have ha (j : ℕ) : 0 < a j := mul_pos hp0 (sub_pos.mpr (hs j).2)
   have hazero : Tendsto a atTop (𝓝[>] (0 : ℝ)) := by
@@ -3680,12 +3680,12 @@ theorem mollified_gradient_energy_bound {m : ℕ} (φ : ContDiffBump (0 : TestSp
     exact ⟨by simpa only [sub_self, mul_zero] using hmul, Eventually.of_forall ha⟩
   have huLoc (j : ℕ) : LocallyIntegrable (u j) volume :=
     ((hu j).continuous.integrable_of_hasCompactSupport (hcs j)).locallyIntegrable
-  have hV (j : ℕ) : ContDiff ℝ ∞ (V j) := contDiff_probabilitySmoothing_normedBumpMeasure φ (huLoc j)
+  have hV (j : ℕ) : ContDiff ℝ ∞ (V j) := qI φ (huLoc j)
   have hVC (j : ℕ) : HasCompactSupport (V j) := hasCompactSupport_probabilitySmoothing_normedBumpMeasure φ (hcs j)
-  have hv : ContDiff ℝ ∞ v := contDiff_probabilitySmoothing_normedBumpMeasure φ hf
+  have hv : ContDiff ℝ ∞ v := qI φ hf
   have hIm (j : ℕ) : Measurable (U j) := by
     have hx : Measurable (fun z : X => z.2.2) := measurable_snd.comp measurable_snd
-    have hw : Measurable (fun z : X => (z.2.1 : TestSpace m)) :=
+    have hw : Measurable (fun z : X => (z.2.1 : qA m)) :=
       measurable_subtype_coe.comp (measurable_fst.comp measurable_snd)
     have hr : Measurable (fun z : X => r j z.1) := measurable_fst.pow measurable_const
     exact (((hV j).continuous.measurable.comp (hx.add (hr.smul hw))).sub
@@ -3698,11 +3698,11 @@ theorem mollified_gradient_energy_bound {m : ℕ} (φ : ContDiffBump (0 : TestSp
       (Measure.quasiMeasurePreserving_fst (μ := τ) (ν := σ.prod μ)).ae
         (ae_restrict_mem measurableSet_Ioo)
     exact ht.mono fun z hz => tendsto_probabilitySmoothing_differenceQuotient φ huLoc hf h
-      z.2.2 (z.2.1 : TestSpace m) (tendsto_rpow_inv_nhdsGT_zero hz hazero)
-  have hFatou := lintegral_abs_rpow_le_liminf (μ := η) hp0 tendsto_const_nhds
+      z.2.2 (z.2.1 : qA m) (tendsto_rpow_inv_nhdsGT_zero hz hazero)
+  have hFatou := zF (μ := η) hp0 tendsto_const_nhds
     (fun j => (hIm j).aemeasurable) hpoint
   have hσ : IsFiniteMeasure σ := by
-    change IsFiniteMeasure (volume : Measure (TestSpace m)).toSphere
+    change IsFiniteMeasure (volume : Measure (qA m)).toSphere
     infer_instance
   have hpre (j : ℕ) :
       (∫⁻ z, ENNReal.ofReal (|U j z| ^ p) ∂η) ≤ ENNReal.ofReal (p * M) := by
@@ -3714,12 +3714,12 @@ theorem mollified_gradient_energy_bound {m : ℕ} (φ : ContDiffBump (0 : TestSp
           ∫⁻ w, ∫⁻ x, ENNReal.ofReal (|U j (t, w, x)| ^ p) ∂μ ∂σ :=
       lintegral_prod _ (hgj.comp measurable_prodMk_left).aemeasurable
     simp_rw [hinner]
-    change (∫⁻ t in Ioo (0 : ℝ) 1, ∫⁻ w : UnitDirections m, ∫⁻ x,
-      ENNReal.ofReal (|(V j (x + t ^ (a j)⁻¹ • (w : TestSpace m)) - V j x) / t ^ (a j)⁻¹| ^ p)
+    change (∫⁻ t in Ioo (0 : ℝ) 1, ∫⁻ w : qC m, ∫⁻ x,
+      ENNReal.ofReal (|(V j (x + t ^ (a j)⁻¹ • (w : qA m)) - V j x) / t ^ (a j)⁻¹| ^ p)
         ∂volume ∂directionSurface m) ≤ _
     rw [lintegral_rescaled_unitProfile_eq (hV j) (hVC j) hp (ha j)]
-    let : IsProbabilityMeasure ν := isProbabilityMeasure_normedBumpMeasure φ
-    have hI := integrable_displacement_kernel (hu j) (hcs j) hp (hs j).1 (hs j).2
+    let : IsProbabilityMeasure ν := qL φ
+    have hI := qT (hu j) (hcs j) hp (hs j).1 (hs j).2
     obtain ⟨hjI, hjE⟩ := displacement_energy_probabilitySmoothing_le
       (hu j).continuous (hcs j) hp hI ν
     refine ENNReal.ofReal_le_ofReal ((integral_rescaled_unitProfile_le (V j) hp0 (hs j).2 hjI).trans ?_)
@@ -3732,7 +3732,7 @@ theorem mollified_gradient_energy_bound {m : ℕ} (φ : ContDiffBump (0 : TestSp
   rw [lintegral_prod _ hgj.aemeasurable] at hpost
   have hinner (t : ℝ) :
       (∫⁻ z, ENNReal.ofReal (|W (t, z)| ^ p) ∂σ.prod μ) =
-        ∫⁻ w, ∫⁻ x, ENNReal.ofReal (|fderiv ℝ v x (w : TestSpace m)| ^ p) ∂μ ∂σ :=
+        ∫⁻ w, ∫⁻ x, ENNReal.ofReal (|fderiv ℝ v x (w : qA m)| ^ p) ∂μ ∂σ :=
     lintegral_prod _ (hgj.comp measurable_prodMk_left).aemeasurable
   simp_rw [hinner, lintegral_const] at hpost
   have hτ : τ univ = 1 := by simp [τ, Real.volume_Ioo]
@@ -3746,7 +3746,7 @@ theorem mollified_gradient_energy_bound {m : ℕ} (φ : ContDiffBump (0 : TestSp
     intro htop
     rw [htop, ENNReal.mul_top (ENNReal.ofReal_pos.mpr hγ).ne'] at hpost
     exact ENNReal.ofReal_ne_top (top_le_iff.mp hpost)
-  have hnonneg : ∀ x : TestSpace m, 0 ≤ ‖fderiv ℝ v x‖ ^ p := fun _ => Real.rpow_nonneg (norm_nonneg _) _
+  have hnonneg : ∀ x : qA m, 0 ≤ ‖fderiv ℝ v x‖ ^ p := fun _ => Real.rpow_nonneg (norm_nonneg _) _
   have hgrad : Integrable (fun x => ‖fderiv ℝ v x‖ ^ p) :=
     (lintegral_ofReal_ne_top_iff_integrable (((hv.continuous_fderiv (by simp)).norm.rpow_const
       (fun _ => Or.inr hp0.le)).aestronglyMeasurable) (Eventually.of_forall hnonneg)).mp hfin
@@ -3765,17 +3765,17 @@ namespace SobolevSharp
 open scoped ContDiff ENNReal NNReal Topology
 
 theorem locallyIntegrable_tendsto_setIntegral_of_localBallLp {m : ℕ} (p : ℝ≥0)
-    [Fact (1 ≤ (p : ℝ≥0∞))] {u : ℕ → TestSpace m → ℝ} (hu : ∀ j, Continuous (u j))
-    (hcs : HasCompactSupport (u 0)) {f : TestSpace m → ℝ}
+    [Fact (1 ≤ (p : ℝ≥0∞))] {u : ℕ → qA m → ℝ} (hu : ∀ j, Continuous (u j))
+    (hcs : HasCompactSupport (u 0)) {f : qA m → ℝ}
     (F : ∀ i : ℕ, Lp ℝ (p : ℝ≥0∞) (localBallMeasure m i))
     (hf : ∀ i : ℕ, ⇑(F i) =ᵐ[localBallMeasure m i] fun x => f x)
     (h : ∀ i : ℕ, Tendsto (fun j => localBallLp p i (hu j)) atTop (𝓝 (F i))) :
     LocallyIntegrable f volume ∧
-      ∀ R : ℝ, Tendsto (fun j => ∫ y in closedBall (0 : TestSpace m) R, |u j y - f y|)
+      ∀ R : ℝ, Tendsto (fun j => ∫ y in closedBall (0 : qA m) R, |u j y - f y|)
         atTop (𝓝 0) := by
   have hL1 (i : ℕ) := tendsto_integralOn_abs_sub_of_tendsto_localBallLp p i hu (hf i) (h i)
-  have hIf (i : ℕ) : IntegrableOn f (closedBall (0 : TestSpace m) i) := by
-    have hIu : IntegrableOn (u 0) (closedBall (0 : TestSpace m) i) :=
+  have hIf (i : ℕ) : IntegrableOn f (closedBall (0 : qA m) i) := by
+    have hIu : IntegrableOn (u 0) (closedBall (0 : qA m) i) :=
       ((hu 0).integrable_of_hasCompactSupport hcs).integrableOn
     have hcancel : (u 0 - fun x => u 0 x - f x) = f := by
       funext x
@@ -3783,7 +3783,7 @@ theorem locallyIntegrable_tendsto_setIntegral_of_localBallLp {m : ℕ} (p : ℝ�
     rw [← hcancel]
     exact hIu.sub ((hL1 i).1 0)
   refine ⟨locallyIntegrable_iff.mpr (fun K hK => ?_), fun R => ?_⟩
-  · obtain ⟨R, hR⟩ := (isBounded_iff_subset_closedBall (0 : TestSpace m)).mp hK.isBounded
+  · obtain ⟨R, hR⟩ := (isBounded_iff_subset_closedBall (0 : qA m)).mp hK.isBounded
     obtain ⟨i, hi⟩ := exists_nat_ge R
     exact (hIf i).mono_set (hR.trans (closedBall_subset_closedBall hi))
   · obtain ⟨i, hi⟩ := exists_nat_ge R
@@ -3815,17 +3815,17 @@ theorem expNegInvGlue_rpow {p : ℝ} (hp : 0 < p) (x : ℝ) :
 noncomputable def smoothPowerTransition (p t : ℝ) : ℝ :=
   expNegInvGlue (p * t) / (expNegInvGlue t + expNegInvGlue (1 - t)) ^ p⁻¹
 
-theorem smoothPowerTransition_contDiff (p : ℝ) : ContDiff ℝ ∞ (smoothPowerTransition p) := by
+theorem qy (p : ℝ) : ContDiff ℝ ∞ (smoothPowerTransition p) := by
   have hD : ContDiff ℝ ∞ (fun t => expNegInvGlue t + expNegInvGlue (1 - t)) :=
     expNegInvGlue.contDiff.add (expNegInvGlue.contDiff.comp (contDiff_const.sub contDiff_id))
   exact (expNegInvGlue.contDiff.comp (contDiff_const.mul contDiff_id)).div
     (hD.rpow_const_of_ne (fun t => (Real.smoothTransition.pos_denom t).ne'))
     (fun t => (Real.rpow_pos_of_pos (Real.smoothTransition.pos_denom t) _).ne')
 
-theorem smoothPowerTransition_nonneg (p t : ℝ) : 0 ≤ smoothPowerTransition p t :=
+theorem qZ (p t : ℝ) : 0 ≤ smoothPowerTransition p t :=
   div_nonneg (expNegInvGlue.nonneg _) (Real.rpow_nonneg (Real.smoothTransition.pos_denom t).le _)
 
-theorem smoothPowerTransition_rpow {p : ℝ} (hp : 0 < p) (t : ℝ) :
+theorem zJ {p : ℝ} (hp : 0 < p) (t : ℝ) :
     smoothPowerTransition p t ^ p = Real.smoothTransition t := by
   unfold smoothPowerTransition Real.smoothTransition
   rw [Real.div_rpow (expNegInvGlue.nonneg _) (Real.rpow_nonneg (Real.smoothTransition.pos_denom t).le _),
@@ -3833,59 +3833,59 @@ theorem smoothPowerTransition_rpow {p : ℝ} (hp : 0 < p) (t : ℝ) :
     inv_mul_cancel₀ hp.ne', Real.rpow_one]
   rw [mul_comm p t, mul_div_cancel_right₀ _ hp.ne']
 
-theorem smoothPowerTransition_partition {p : ℝ} (hp : 0 < p) (t : ℝ) :
+theorem zT {p : ℝ} (hp : 0 < p) (t : ℝ) :
     smoothPowerTransition p t ^ p + smoothPowerTransition p (1 - t) ^ p = 1 := by
-  rw [smoothPowerTransition_rpow hp, smoothPowerTransition_rpow hp]
+  rw [zJ hp, zJ hp]
   unfold Real.smoothTransition
   rw [sub_sub_cancel, add_comm (expNegInvGlue (1 - t)) (expNegInvGlue t), ← add_div,
     div_self (Real.smoothTransition.pos_denom t).ne']
 
-theorem smoothPowerTransition_zero_of_nonpos {p t : ℝ} (hp : 0 < p) (ht : t ≤ 0) :
+theorem qh {p t : ℝ} (hp : 0 < p) (ht : t ≤ 0) :
     smoothPowerTransition p t = 0 := by
   rw [smoothPowerTransition,
     expNegInvGlue.zero_of_nonpos (mul_nonpos_of_nonneg_of_nonpos hp.le ht), zero_div]
 
-theorem smoothPowerTransition_one_of_one_le {p t : ℝ} (hp : 0 < p) (ht : 1 ≤ t) :
+theorem qi {p t : ℝ} (hp : 0 < p) (ht : 1 ≤ t) :
     smoothPowerTransition p t = 1 := by
-  apply (Real.rpow_left_inj (smoothPowerTransition_nonneg _ _) zero_le_one hp.ne').mp
-  rw [smoothPowerTransition_rpow hp, Real.smoothTransition.one_of_one_le ht, Real.one_rpow]
+  apply (Real.rpow_left_inj (qZ _ _) zero_le_one hp.ne').mp
+  rw [zJ hp, Real.smoothTransition.one_of_one_le ht, Real.one_rpow]
 
-theorem exists_smooth_power_partition_on_annulus {m : ℕ} {p a b : ℝ}
-    (hp : 0 < p) (ha : 0 ≤ a) (hab : a < b) (o : TestSpace m) :
-    ∃ χ ψ : TestSpace m → ℝ,
+theorem qw {m : ℕ} {p a b : ℝ}
+    (hp : 0 < p) (ha : 0 ≤ a) (hab : a < b) (o : qA m) :
+    ∃ χ ψ : qA m → ℝ,
       ContDiff ℝ ∞ χ ∧ ContDiff ℝ ∞ ψ ∧ HasCompactSupport χ ∧ HasCompactSupport (ψ - 1) ∧
       (∀ x, 0 ≤ χ x ∧ 0 ≤ ψ x ∧ χ x ^ p + ψ x ^ p = 1) ∧
       (∀ x ∈ closedBall o a, χ x = 1 ∧ ψ x = 0) ∧
       (∀ x ∉ ball o b, χ x = 0 ∧ ψ x = 1) := by
-  let t (x : TestSpace m) := (b ^ 2 - ‖x - o‖ ^ 2) / (b ^ 2 - a ^ 2)
-  let χ (x : TestSpace m) := smoothPowerTransition p (t x)
-  let ψ (x : TestSpace m) := smoothPowerTransition p (1 - t x)
+  let t (x : qA m) := (b ^ 2 - ‖x - o‖ ^ 2) / (b ^ 2 - a ^ 2)
+  let χ (x : qA m) := smoothPowerTransition p (t x)
+  let ψ (x : qA m) := smoothPowerTransition p (1 - t x)
   have hb : 0 < b := ha.trans_lt hab
   have hden : 0 < b ^ 2 - a ^ 2 := by nlinarith
-  have ho : ContDiff ℝ ∞ (fun x : TestSpace m => x - o) := contDiff_id.sub contDiff_const
+  have ho : ContDiff ℝ ∞ (fun x : qA m => x - o) := contDiff_id.sub contDiff_const
   have ht : ContDiff ℝ ∞ t := (contDiff_const.sub (ho.norm_sq (𝕜 := ℝ))).div_const _
-  have hχ : ContDiff ℝ ∞ χ := (smoothPowerTransition_contDiff p).comp ht
-  have hψ : ContDiff ℝ ∞ ψ := (smoothPowerTransition_contDiff p).comp (contDiff_const.sub ht)
-  have hinner (x : TestSpace m) (hx : x ∈ closedBall o a) : χ x = 1 ∧ ψ x = 0 := by
+  have hχ : ContDiff ℝ ∞ χ := (qy p).comp ht
+  have hψ : ContDiff ℝ ∞ ψ := (qy p).comp (contDiff_const.sub ht)
+  have hinner (x : qA m) (hx : x ∈ closedBall o a) : χ x = 1 ∧ ψ x = 0 := by
     have hxa : ‖x - o‖ ≤ a := by simpa only [mem_closedBall, dist_eq_norm] using hx
     have hn : ‖x - o‖ ^ 2 ≤ a ^ 2 := by nlinarith [norm_nonneg (x - o)]
     have hxt : 1 ≤ t x := (le_div_iff₀ hden).mpr (by linarith)
-    exact ⟨smoothPowerTransition_one_of_one_le hp hxt,
-      smoothPowerTransition_zero_of_nonpos hp (sub_nonpos.mpr hxt)⟩
-  have houter (x : TestSpace m) (hx : x ∉ ball o b) : χ x = 0 ∧ ψ x = 1 := by
+    exact ⟨qi hp hxt,
+      qh hp (sub_nonpos.mpr hxt)⟩
+  have houter (x : qA m) (hx : x ∉ ball o b) : χ x = 0 ∧ ψ x = 1 := by
     have hxb : b ≤ ‖x - o‖ := by simpa only [mem_ball, dist_eq_norm, not_lt] using hx
     have hn : b ^ 2 ≤ ‖x - o‖ ^ 2 := by nlinarith
     have hxt : t x ≤ 0 := div_nonpos_of_nonpos_of_nonneg (sub_nonpos.mpr hn) hden.le
-    exact ⟨smoothPowerTransition_zero_of_nonpos hp hxt,
-      smoothPowerTransition_one_of_one_le hp (by linarith)⟩
+    exact ⟨qh hp hxt,
+      qi hp (by linarith)⟩
   have hχC : HasCompactSupport χ := exists_compact_iff_hasCompactSupport.mp
     ⟨closedBall o b, isCompact_closedBall _ _, fun x hx => (houter x (fun h => hx (ball_subset_closedBall h))).1⟩
   have hψC : HasCompactSupport (ψ - 1) := exists_compact_iff_hasCompactSupport.mp
     ⟨closedBall o b, isCompact_closedBall _ _, fun x hx => by
       simp only [Pi.sub_apply, Pi.one_apply, (houter x (fun h => hx (ball_subset_closedBall h))).2, sub_self]⟩
   exact ⟨χ, ψ, hχ, hψ, hχC, hψC, fun x =>
-    ⟨smoothPowerTransition_nonneg _ _, smoothPowerTransition_nonneg _ _,
-      smoothPowerTransition_partition hp (t x)⟩, hinner, houter⟩
+    ⟨qZ _ _, qZ _ _,
+      zT hp (t x)⟩, hinner, houter⟩
 
 end SobolevSharp
 
@@ -3893,7 +3893,7 @@ open Set
 
 namespace SobolevSharp
 
-theorem abs_add_rpow_le_weighted {p θ : ℝ} (hp : 1 ≤ p) (hθ : θ ∈ Ioo (0 : ℝ) 1) (a b : ℝ) :
+theorem qJ {p θ : ℝ} (hp : 1 ≤ p) (hθ : θ ∈ Ioo (0 : ℝ) 1) (a b : ℝ) :
     |a + b| ^ p ≤ (1 - θ) ^ (1 - p) * |a| ^ p + θ ^ (1 - p) * |b| ^ p := by
   have hθ' : 0 < 1 - θ := sub_pos.mpr hθ.2
   have hconv := (convexOn_rpow hp).2
@@ -3921,7 +3921,7 @@ theorem localized_pair_rpow_le {p θ u v c₁ c₂ d₁ d₂ : ℝ} (hp : 1 ≤ 
     rw [show c * u - d * v = c * (u - v) + (c - d) * v by ring]
     simpa only [abs_mul, abs_of_nonneg hc, Real.mul_rpow hc (abs_nonneg _),
       Real.mul_rpow (abs_nonneg (c - d)) (abs_nonneg v)] using
-      abs_add_rpow_le_weighted hp hθ (c * (u - v)) ((c - d) * v)
+      qJ hp hθ (c * (u - v)) ((c - d) * v)
   refine (add_le_add (hpiece c₁ d₁ hc₁) (hpiece c₂ d₂ hc₂)).trans_eq ?_
   calc
     _ = (1 - θ) ^ (1 - p) * (c₁ ^ p + c₂ ^ p) * |u - v| ^ p +
@@ -3935,39 +3935,39 @@ namespace SobolevSharp
 
 open scoped ContDiff
 
-noncomputable def cutoffErrorDensity {m : ℕ} (f χ : TestSpace m → ℝ) (p s : ℝ)
-    (z : TestSpace m × TestSpace m) : ℝ :=
+noncomputable def cutoffErrorDensity {m : ℕ} (f χ : qA m → ℝ) (p s : ℝ)
+    (z : qA m × qA m) : ℝ :=
   |f z.1| ^ p * orderedDisplacementKernel χ p s z
 
-theorem integrable_cutoffErrorDensity {m : ℕ} {f χ : TestSpace m → ℝ}
+theorem qQ {m : ℕ} {f χ : qA m → ℝ}
     (hf : Continuous f) (hfc : HasCompactSupport f) (hχ : ContDiff ℝ ∞ χ)
     {c p s : ℝ} (hχc : HasCompactSupport (χ - fun _ => c))
     (hp : 1 < p) (hs : s ∈ Ioo (0 : ℝ) 1) :
-    Integrable (cutoffErrorDensity f χ p s) ((volume : Measure (TestSpace m)).prod volume) := by
+    Integrable (cutoffErrorDensity f χ p s) ((volume : Measure (qA m)).prod volume) := by
   have hsub : ContDiff ℝ ∞ (χ - fun _ => c) := hχ.sub contDiff_const
   have hI : Integrable (orderedDisplacementKernel χ p s)
-      ((volume : Measure (TestSpace m)).prod volume) := by
+      ((volume : Measure (qA m)).prod volume) := by
     have heq : orderedDisplacementKernel χ p s = orderedDisplacementKernel (χ - fun _ => c) p s := by
       funext z
       simp only [orderedDisplacementKernel, Pi.sub_apply, sub_sub_sub_cancel_right]
     rw [heq]
-    exact integrable_ordered_displacement_kernel hsub hχc hp hs.1 hs.2
+    exact qD hsub hχc hp hs.1 hs.2
   obtain ⟨B, hB⟩ := hfc.exists_bound_of_continuous hf
-  have hmeas : Measurable (fun z : TestSpace m × TestSpace m => |f z.1| ^ p) :=
+  have hmeas : Measurable (fun z : qA m × qA m => |f z.1| ^ p) :=
     (continuous_abs.measurable.comp (hf.measurable.comp measurable_fst)).pow measurable_const
   refine hI.bdd_mul hmeas.aestronglyMeasurable (c := B ^ p) (Eventually.of_forall fun z => ?_)
   rw [Real.norm_of_nonneg (Real.rpow_nonneg (abs_nonneg _) _)]
   exact Real.rpow_le_rpow (abs_nonneg _)
     (by simpa only [Real.norm_eq_abs] using hB z.1) (zero_le_one.trans hp.le)
 
-theorem integral_cutoffErrorDensity {m : ℕ} {f χ : TestSpace m → ℝ} {p s : ℝ}
-    (hI : Integrable (cutoffErrorDensity f χ p s) ((volume : Measure (TestSpace m)).prod volume)) :
-    (∫ z, cutoffErrorDensity f χ p s z ∂(volume : Measure (TestSpace m)).prod volume) =
+theorem zG {m : ℕ} {f χ : qA m → ℝ} {p s : ℝ}
+    (hI : Integrable (cutoffErrorDensity f χ p s) ((volume : Measure (qA m)).prod volume)) :
+    (∫ z, cutoffErrorDensity f χ p s z ∂(volume : Measure (qA m)).prod volume) =
       ∫ x, |f x| ^ p * (∫ h, orderedDisplacementKernel χ p s (x, h)) := by
   rw [integral_prod _ hI]
   simp only [cutoffErrorDensity, integral_const_mul]
 
-theorem normalized_displacement_energy_localization {m : ℕ} {f χ ψ : TestSpace m → ℝ}
+theorem qs {m : ℕ} {f χ ψ : qA m → ℝ}
     (hf : ContDiff ℝ ∞ f) (hfc : HasCompactSupport f)
     (hχ : ContDiff ℝ ∞ χ) (hψ : ContDiff ℝ ∞ ψ) (hχc : HasCompactSupport χ)
     (hψc : HasCompactSupport (ψ - 1))
@@ -3977,7 +3977,7 @@ theorem normalized_displacement_energy_localization {m : ℕ} {f χ ψ : TestSpa
       (1 - θ) ^ (1 - p) * ((1 - s) * ∫ h, displacementKernel f p s h) +
         θ ^ (1 - p) * ((1 - s) * ∫ x, |f x| ^ p *
           ((∫ h, orderedDisplacementKernel χ p s (x, h)) + ∫ h, orderedDisplacementKernel ψ p s (x, h))) := by
-  let μ := (volume : Measure (TestSpace m)).prod (volume : Measure (TestSpace m))
+  let μ := (volume : Measure (qA m)).prod (volume : Measure (qA m))
   let A := (1 - θ) ^ (1 - p)
   let B := θ ^ (1 - p)
   let eχ := cutoffErrorDensity f χ p s
@@ -3986,16 +3986,16 @@ theorem normalized_displacement_energy_localization {m : ℕ} {f χ ψ : TestSpa
   let aψ := orderedDisplacementKernel (ψ * f) p s
   let g := orderedDisplacementKernel f p s
   have hχ0 : HasCompactSupport (χ - fun _ => (0 : ℝ)) := by
-    change HasCompactSupport (χ - (0 : TestSpace m → ℝ))
+    change HasCompactSupport (χ - (0 : qA m → ℝ))
     simpa only [sub_zero] using hχc
-  have heχ : Integrable eχ μ := integrable_cutoffErrorDensity hf.continuous hfc hχ hχ0 hp hs
-  have heψ : Integrable eψ μ := integrable_cutoffErrorDensity hf.continuous hfc hψ hψc hp hs
+  have heχ : Integrable eχ μ := qQ hf.continuous hfc hχ hχ0 hp hs
+  have heψ : Integrable eψ μ := qQ hf.continuous hfc hψ hψc hp hs
   have haχ : Integrable aχ μ :=
-    integrable_ordered_displacement_kernel (hχ.mul hf) hfc.mul_left hp hs.1 hs.2
+    qD (hχ.mul hf) hfc.mul_left hp hs.1 hs.2
   have haψ : Integrable aψ μ :=
-    integrable_ordered_displacement_kernel (hψ.mul hf) hfc.mul_left hp hs.1 hs.2
-  have hG : Integrable g μ := integrable_ordered_displacement_kernel hf hfc hp hs.1 hs.2
-  have hloc (z : TestSpace m × TestSpace m) :
+    qD (hψ.mul hf) hfc.mul_left hp hs.1 hs.2
+  have hG : Integrable g μ := qD hf hfc hp hs.1 hs.2
+  have hloc (z : qA m × qA m) :
       aχ z + aψ z ≤ A * g z + B * (eχ z + eψ z) := by
     have hz := hpartition (z.1 + z.2)
     have hj := localized_pair_rpow_le hp.le hθ hz.1 hz.2.1 hz.2.2
@@ -4020,12 +4020,12 @@ theorem normalized_displacement_energy_localization {m : ℕ} {f χ ψ : TestSpa
       simpa only [eχ, cutoffErrorDensity, integral_const_mul] using heχ.integral_prod_left
     have hIψ : Integrable (fun x => |f x| ^ p * ∫ h, orderedDisplacementKernel ψ p s (x, h)) := by
       simpa only [eψ, cutoffErrorDensity, integral_const_mul] using heψ.integral_prod_left
-    rw [integral_cutoffErrorDensity heχ, integral_cutoffErrorDensity heψ,
+    rw [zG heχ, zG heψ,
       ← integral_add hIχ hIψ]
     apply integral_congr_ae
     exact Eventually.of_forall fun _ => by simp only [mul_add]
-  rw [heq, ← integral_displacement_eq_prod haχ, ← integral_displacement_eq_prod haψ,
-    ← integral_displacement_eq_prod hG] at hsum
+  rw [heq, ← qH haχ, ← qH haψ,
+    ← qH hG] at hsum
   refine (mul_le_mul_of_nonneg_left hsum (sub_nonneg.mpr hs.2.le)).trans_eq ?_
   simp only [A, B]
   ring
@@ -4038,10 +4038,10 @@ namespace SobolevSharp
 noncomputable def cutoffRadialEnvelope (d A B δ r : ℝ) : ℝ :=
   (if r ≤ δ then A else B) * r ^ (if r ≤ δ then d else 0)
 
-theorem integrable_cutoff_radial_envelope {m : ℕ} {p s δ A B : ℝ}
+theorem qp {m : ℕ} {p s δ A B : ℝ}
     (hp : 0 < p) (hs : s ∈ Ioo (0 : ℝ) 1) (hδ : 0 < δ) :
     let d := (m : ℝ) + 1 + s * p
-    let F (h : TestSpace m) := cutoffRadialEnvelope p A B δ ‖h‖ / ‖h‖ ^ d
+    let F (h : qA m) := cutoffRadialEnvelope p A B δ ‖h‖ / ‖h‖ ^ d
     Integrable F ∧
       (∫ h, F h) = (directionSurface m).real univ *
         (A * (δ ^ (p * (1 - s)) / (p * (1 - s))) + B * (δ ^ (-(s * p)) / (s * p))) := by
@@ -4075,7 +4075,7 @@ theorem integrable_cutoff_radial_envelope {m : ℕ} {p s δ A B : ℝ}
   have hHI : IntegrableOn H (Ioi 0) := by
     rw [← hsplit]
     exact hHN.union hHT
-  have hdim : Module.finrank ℝ (TestSpace m) - 1 = m := by simp [TestSpace]
+  have hdim : Module.finrank ℝ (qA m) - 1 = m := by simp [qA]
   have hRadial (r : ℝ) (hr : 0 < r) : H r = r ^ m • K r := by
     rw [smul_eq_mul, ← Real.rpow_natCast]
     by_cases hsmall : r ≤ δ
@@ -4096,13 +4096,13 @@ theorem integrable_cutoff_radial_envelope {m : ℕ} {p s δ A B : ℝ}
           ring
         _ = _ := by ring
   refine ⟨?_, ?_⟩
-  · change Integrable (fun h : TestSpace m => K ‖h‖)
-    apply (integrable_fun_norm_addHaar (volume : Measure (TestSpace m)) (f := K)).mpr
+  · change Integrable (fun h : qA m => K ‖h‖)
+    apply (integrable_fun_norm_addHaar (volume : Measure (qA m)) (f := K)).mpr
     rw [hdim]
     exact hHI.congr_fun (fun r hr => hRadial r (Set.mem_Ioi.mp hr)) measurableSet_Ioi
-  · change (∫ h : TestSpace m, K ‖h‖) = _
-    rw [integral_fun_norm_addHaar (volume : Measure (TestSpace m)), ← smul_assoc, nsmul_eq_mul,
-      ← (volume : Measure (TestSpace m)).toSphere_real_apply_univ, hdim, smul_eq_mul]
+  · change (∫ h : qA m, K ‖h‖) = _
+    rw [integral_fun_norm_addHaar (volume : Measure (qA m)), ← smul_assoc, nsmul_eq_mul,
+      ← (volume : Measure (qA m)).toSphere_real_apply_univ, hdim, smul_eq_mul]
     congr 1
     calc
       (∫ r in Ioi (0 : ℝ), r ^ m • K r) = ∫ r in Ioi (0 : ℝ), H r :=
@@ -4121,32 +4121,32 @@ theorem integrable_cutoff_radial_envelope {m : ℕ} {p s δ A B : ℝ}
             (fun r hr => by simp only [H, if_neg (not_le_of_gt (Set.mem_Ioi.mp hr))])
         rw [hn, hfar,
           integral_const_mul, integral_const_mul, ← intervalIntegral.integral_of_le hδ.le,
-          radial_power_integral ha, integral_Ioi_rpow_of_lt (by linarith : -1 - b < -1) hδ,
+          ze ha, integral_Ioi_rpow_of_lt (by linarith : -1 - b < -1) hδ,
           show -1 - b + 1 = -b by ring, div_neg]
         ring
 
-theorem ordered_cutoff_integral_le_radial_envelope {m : ℕ} {χ : TestSpace m → ℝ}
-    (hχ : Continuous χ) (x : TestSpace m) {p s δ A B : ℝ}
+theorem qt {m : ℕ} {χ : qA m → ℝ}
+    (hχ : Continuous χ) (x : qA m) {p s δ A B : ℝ}
     (hp : 0 < p) (hs : s ∈ Ioo (0 : ℝ) 1) (hδ : 0 < δ)
-    (hnear : ∀ h : TestSpace m, ‖h‖ ≤ δ → |χ (x + h) - χ x| ^ p ≤ A * ‖h‖ ^ p)
-    (hfar : ∀ h : TestSpace m, δ < ‖h‖ → |χ (x + h) - χ x| ^ p ≤ B) :
+    (hnear : ∀ h : qA m, ‖h‖ ≤ δ → |χ (x + h) - χ x| ^ p ≤ A * ‖h‖ ^ p)
+    (hfar : ∀ h : qA m, δ < ‖h‖ → |χ (x + h) - χ x| ^ p ≤ B) :
     Integrable (fun h => orderedDisplacementKernel χ p s (x, h)) ∧
       (∫ h, orderedDisplacementKernel χ p s (x, h)) ≤ (directionSurface m).real univ *
         (A * (δ ^ (p * (1 - s)) / (p * (1 - s))) + B * (δ ^ (-(s * p)) / (s * p))) := by
   let d := (m : ℝ) + 1 + s * p
-  let F (h : TestSpace m) := cutoffRadialEnvelope p A B δ ‖h‖ / ‖h‖ ^ d
-  let g (h : TestSpace m) := orderedDisplacementKernel χ p s (x, h)
-  obtain ⟨hI, heq⟩ := integrable_cutoff_radial_envelope (m := m) (A := A) (B := B) hp hs hδ
-  have hg (h : TestSpace m) : g h ≤ F h := by
+  let F (h : qA m) := cutoffRadialEnvelope p A B δ ‖h‖ / ‖h‖ ^ d
+  let g (h : qA m) := orderedDisplacementKernel χ p s (x, h)
+  obtain ⟨hI, heq⟩ := qp (m := m) (A := A) (B := B) hp hs hδ
+  have hg (h : qA m) : g h ≤ F h := by
     change |χ (x + h) - χ x| ^ p / ‖h‖ ^ d ≤ _
     apply div_le_div_of_nonneg_right _ (Real.rpow_nonneg (norm_nonneg _) _)
     by_cases hsmall : ‖h‖ ≤ δ
     · simpa only [cutoffRadialEnvelope, if_pos hsmall] using hnear h hsmall
     · simpa only [cutoffRadialEnvelope, if_neg hsmall, Real.rpow_zero, mul_one] using hfar h (lt_of_not_ge hsmall)
   have hgI : Integrable g := by
-    have hm : Measurable g := (measurable_orderedDisplacementKernel hχ p s).comp measurable_prodMk_left
+    have hm : Measurable g := (qM hχ p s).comp measurable_prodMk_left
     refine hI.mono' hm.aestronglyMeasurable (Eventually.of_forall fun h => ?_)
-    rw [Real.norm_of_nonneg (show 0 ≤ g h from orderedDisplacementKernel_nonneg _ _ _ _)]
+    rw [Real.norm_of_nonneg (show 0 ≤ g h from qG _ _ _ _)]
     exact hg h
   exact ⟨hgI, (integral_mono hgI hI hg).trans_eq heq⟩
 
@@ -4183,18 +4183,18 @@ theorem exists_dyadic_mass_scale {X : Type*} (mass : X → ℝ → ℝ) {R b : �
     ring
   exact ⟨r (Nat.find hP), hr _, hfind, by simpa only [htwice] using hbig⟩
 
-theorem exists_half_mass_scale {m : ℕ} {g : TestSpace m → ℝ} (hg : Continuous g)
+theorem exists_half_mass_scale {m : ℕ} {g : qA m → ℝ} (hg : Continuous g)
     (hgc : HasCompactSupport g) (hunit : (∫ x, g x) = 1) :
     ∃ r > (0 : ℝ), (∀ x, (∫ y in ball x r, g y) ≤ 1 / 2) ∧
       ∃ x, 1 / 2 < ∫ y in ball x (2 * r), g y := by
-  let μ : Measure (TestSpace m) := volume
-  let mass (x : TestSpace m) (r : ℝ) := ∫ y in ball x r, g y ∂μ
-  obtain ⟨R₀, hR₀⟩ := (isBounded_iff_subset_ball (0 : TestSpace m)).mp hgc.isBounded
+  let μ : Measure (qA m) := volume
+  let mass (x : qA m) (r : ℝ) := ∫ y in ball x r, g y ∂μ
+  obtain ⟨R₀, hR₀⟩ := (isBounded_iff_subset_ball (0 : qA m)).mp hgc.isBounded
   let R := max 1 R₀
   have hR : 0 < R := zero_lt_one.trans_le (le_max_left _ _)
   have hlarge : ∃ x, (1 : ℝ) / 2 < mass x R := by
     have hpart : mass 0 R = 1 := by
-      rw [show mass 0 R = ∫ y in ball (0 : TestSpace m) R, g y from rfl, ← hunit]
+      rw [show mass 0 R = ∫ y in ball (0 : qA m) R, g y from rfl, ← hunit]
       apply setIntegral_eq_integral_of_forall_compl_eq_zero
       intro y hy
       by_contra hf
@@ -4202,11 +4202,11 @@ theorem exists_half_mass_scale {m : ℕ} {g : TestSpace m → ℝ} (hg : Continu
     exact ⟨0, by rw [hpart]; norm_num⟩
   have hI : Integrable g := hg.integrable_of_hasCompactSupport hgc
   obtain ⟨B, hB⟩ := hgc.exists_bound_of_continuous hg
-  let K := B * μ.real (ball (0 : TestSpace m) 1)
-  have hbound (r : ℝ) (hr : 0 < r) (x : TestSpace m) : mass x r ≤ K * r ^ (m + 1) := by
+  let K := B * μ.real (ball (0 : qA m) 1)
+  have hbound (r : ℝ) (hr : 0 < r) (x : qA m) : mass x r ≤ K * r ^ (m + 1) := by
     have hfinite : μ (ball x r) ≠ ⊤ := ne_top_of_le_ne_top
       ((isCompact_closedBall x r).measure_lt_top.ne) (measure_mono ball_subset_closedBall)
-    have hconst : IntegrableOn (fun _ : TestSpace m => B) (ball x r) μ := integrableOn_const hfinite
+    have hconst : IntegrableOn (fun _ : qA m => B) (ball x r) μ := integrableOn_const hfinite
     calc
       _ ≤ ∫ y in ball x r, B ∂μ :=
         integral_mono hI.integrableOn hconst fun y => (le_abs_self _).trans
@@ -4214,7 +4214,7 @@ theorem exists_half_mass_scale {m : ℕ} {g : TestSpace m → ℝ} (hg : Continu
       _ = _ := by
         rw [setIntegral_const, smul_eq_mul, measureReal_def, μ.addHaar_ball_of_pos x hr,
           ENNReal.toReal_mul, ENNReal.toReal_ofReal (pow_nonneg hr.le _)]
-        simp only [TestSpace, finrank_euclideanSpace, Fintype.card_fin, K, measureReal_def]
+        simp only [qA, finrank_euclideanSpace, Fintype.card_fin, K, measureReal_def]
         ring
   have hsmall : ∃ k : ℕ, ∀ x, mass x (R * ((1 : ℝ) / 2) ^ k) ≤ 1 / 2 := by
     have hpow : Tendsto (fun k : ℕ => ((1 : ℝ) / 2) ^ k) atTop (𝓝 0) :=
@@ -4272,49 +4272,49 @@ namespace SobolevSharp
 
 open scoped ContDiff
 
-noncomputable def criticalAffineDilation {m : ℕ} (p s R : ℝ) (z : TestSpace m)
-    (f : TestSpace m → ℝ) (x : TestSpace m) : ℝ :=
+noncomputable def criticalAffineDilation {m : ℕ} (p s R : ℝ) (z : qA m)
+    (f : qA m → ℝ) (x : qA m) : ℝ :=
   R ^ (((m : ℝ) + 1) / p - s) * f (z + R • x)
 
-theorem integral_affine_change {m : ℕ} (F : TestSpace m → ℝ) (z : TestSpace m)
+theorem zH {m : ℕ} (F : qA m → ℝ) (z : qA m)
     {R : ℝ} (hR : 0 < R) :
     (∫ x, F (z + R • x)) = R ^ (-((m : ℝ) + 1)) * ∫ x, F x := by
-  have hdim : Module.finrank ℝ (TestSpace m) = m + 1 := by simp [TestSpace]
+  have hdim : Module.finrank ℝ (qA m) = m + 1 := by simp [qA]
   calc
     _ = (R ^ (m + 1))⁻¹ * ∫ y, F (z + y) := by
       simpa only [hdim, smul_eq_mul] using
-        Measure.integral_comp_smul_of_nonneg (volume : Measure (TestSpace m)) (fun y => F (z + y)) R
+        Measure.integral_comp_smul_of_nonneg (volume : Measure (qA m)) (fun y => F (z + y)) R
           (hR := hR.le)
     _ = _ := by
       rw [integral_add_left_eq_self, Real.rpow_neg hR.le, Real.rpow_add hR, Real.rpow_one,
         Real.rpow_natCast, pow_succ]
 
-theorem contDiff_criticalAffineDilation {m : ℕ} {f : TestSpace m → ℝ}
-    (hf : ContDiff ℝ ∞ f) (p s R : ℝ) (z : TestSpace m) :
+theorem contDiff_criticalAffineDilation {m : ℕ} {f : qA m → ℝ}
+    (hf : ContDiff ℝ ∞ f) (p s R : ℝ) (z : qA m) :
     ContDiff ℝ ∞ (criticalAffineDilation p s R z f) :=
   contDiff_const.mul (hf.comp (contDiff_const.add (contDiff_const_smul R)))
 
-theorem hasCompactSupport_criticalAffineDilation {m : ℕ} {f : TestSpace m → ℝ}
-    (hf : HasCompactSupport f) (p s : ℝ) {R : ℝ} (hR : 0 < R) (z : TestSpace m) :
+theorem hasCompactSupport_criticalAffineDilation {m : ℕ} {f : qA m → ℝ}
+    (hf : HasCompactSupport f) (p s : ℝ) {R : ℝ} (hR : 0 < R) (z : qA m) :
     HasCompactSupport (criticalAffineDilation p s R z f) := by
-  let e : TestSpace m ≃ₜ TestSpace m := (Homeomorph.smul (Units.mk0 R hR.ne')).trans (Homeomorph.addLeft z)
+  let e : qA m ≃ₜ qA m := (Homeomorph.smul (Units.mk0 R hR.ne')).trans (Homeomorph.addLeft z)
   have he : HasCompactSupport (fun x => f (z + R • x)) := hf.comp_homeomorph e
-  change HasCompactSupport ((fun _ : TestSpace m => R ^ (((m : ℝ) + 1) / p - s)) * _)
+  change HasCompactSupport ((fun _ : qA m => R ^ (((m : ℝ) + 1) / p - s)) * _)
   exact he.mul_left
 
-theorem criticalAffineDilation_mass_ball {m : ℕ} (f : TestSpace m → ℝ) (z x : TestSpace m)
+theorem zR {m : ℕ} (f : qA m → ℝ) (z x : qA m)
     {p s q R : ℝ} (hR : 0 < R) (hcrit : (((m : ℝ) + 1) / p - s) * q = (m : ℝ) + 1)
     (t : ℝ) :
     (∫ y in ball x t, |criticalAffineDilation p s R z f y| ^ q) =
       ∫ y in ball (z + R • x) (R * t), |f y| ^ q := by
   let N := (m : ℝ) + 1
   let B := ball (z + R • x) (R * t)
-  let F : TestSpace m → ℝ := B.indicator (fun y => |f y| ^ q)
-  have hmem (y : TestSpace m) : z + R • y ∈ B ↔ y ∈ ball x t := by
+  let F : qA m → ℝ := B.indicator (fun y => |f y| ^ q)
+  have hmem (y : qA m) : z + R • y ∈ B ↔ y ∈ ball x t := by
     simp only [B, mem_ball, dist_eq_norm, add_sub_add_left_eq_sub, ← smul_sub, norm_smul,
       Real.norm_eq_abs, abs_of_pos hR]
     exact mul_lt_mul_iff_right₀ hR
-  have hpoint (y : TestSpace m) :
+  have hpoint (y : qA m) :
       (ball x t).indicator (fun y => |criticalAffineDilation p s R z f y| ^ q) y =
         R ^ N * F (z + R • y) := by
     by_cases hy : y ∈ ball x t
@@ -4325,27 +4325,27 @@ theorem criticalAffineDilation_mass_ball {m : ℕ} (f : TestSpace m → ℝ) (z 
     · simp only [F, indicator_of_notMem hy, indicator_of_notMem (fun hz => hy ((hmem y).mp hz)), mul_zero]
   rw [← integral_indicator measurableSet_ball, ← integral_indicator measurableSet_ball]
   simp_rw [hpoint]
-  rw [integral_const_mul, integral_affine_change F z hR, ← mul_assoc, ← Real.rpow_add hR]
+  rw [integral_const_mul, zH F z hR, ← mul_assoc, ← Real.rpow_add hR]
   simp only [N, add_neg_cancel, Real.rpow_zero, one_mul, F, B]
 
-theorem criticalAffineDilation_mass {m : ℕ} (f : TestSpace m → ℝ) (z : TestSpace m)
+theorem criticalAffineDilation_mass {m : ℕ} (f : qA m → ℝ) (z : qA m)
     {p s q R : ℝ} (hR : 0 < R) (hcrit : (((m : ℝ) + 1) / p - s) * q = (m : ℝ) + 1) :
     (∫ y, |criticalAffineDilation p s R z f y| ^ q) = ∫ y, |f y| ^ q := by
-  have hpoint (y : TestSpace m) :
+  have hpoint (y : qA m) :
       |criticalAffineDilation p s R z f y| ^ q = R ^ ((m : ℝ) + 1) * |f (z + R • y)| ^ q := by
     rw [criticalAffineDilation, abs_mul, abs_of_pos (Real.rpow_pos_of_pos hR _),
       Real.mul_rpow (Real.rpow_nonneg hR.le _) (abs_nonneg _), ← Real.rpow_mul hR.le, hcrit]
   simp_rw [hpoint]
-  rw [integral_const_mul, integral_affine_change (fun y => |f y| ^ q) z hR,
+  rw [integral_const_mul, zH (fun y => |f y| ^ q) z hR,
     ← mul_assoc, ← Real.rpow_add hR, add_neg_cancel, Real.rpow_zero, one_mul]
 
-theorem shiftMass_criticalAffineDilation {m : ℕ} (f : TestSpace m → ℝ) (z : TestSpace m)
-    {p s R : ℝ} (hR : 0 < R) (h : TestSpace m) :
+theorem shiftMass_criticalAffineDilation {m : ℕ} (f : qA m → ℝ) (z : qA m)
+    {p s R : ℝ} (hR : 0 < R) (h : qA m) :
     shiftMass (criticalAffineDilation p s R z f) p h =
       R ^ ((((m : ℝ) + 1) / p - s) * p - ((m : ℝ) + 1)) * shiftMass f p (R • h) := by
   let k := ((m : ℝ) + 1) / p - s
-  let F (y : TestSpace m) := |f (y + R • h) - f y| ^ p
-  have hpoint (x : TestSpace m) :
+  let F (y : qA m) := |f (y + R • h) - f y| ^ p
+  have hpoint (x : qA m) :
       |criticalAffineDilation p s R z f (x + h) - criticalAffineDilation p s R z f x| ^ p =
         R ^ (k * p) * F (z + R • x) := by
     rw [criticalAffineDilation, criticalAffineDilation, smul_add, ← add_assoc, ← mul_sub, abs_mul,
@@ -4353,10 +4353,10 @@ theorem shiftMass_criticalAffineDilation {m : ℕ} (f : TestSpace m → ℝ) (z 
       Real.mul_rpow (Real.rpow_nonneg hR.le _) (abs_nonneg _), ← Real.rpow_mul hR.le]
   change (∫ x, |criticalAffineDilation p s R z f (x + h) - criticalAffineDilation p s R z f x| ^ p) = _
   simp_rw [hpoint]
-  rw [integral_const_mul, integral_affine_change F z hR, ← mul_assoc, ← Real.rpow_add hR]
+  rw [integral_const_mul, zH F z hR, ← mul_assoc, ← Real.rpow_add hR]
   rfl
 
-theorem integral_displacement_criticalAffineDilation {m : ℕ} (f : TestSpace m → ℝ) (z : TestSpace m)
+theorem integral_displacement_criticalAffineDilation {m : ℕ} (f : qA m → ℝ) (z : qA m)
     {p s R : ℝ} (hp : 0 < p) (hR : 0 < R) :
     (∫ h, displacementKernel (criticalAffineDilation p s R z f) p s h) =
       ∫ h, displacementKernel f p s h := by
@@ -4364,7 +4364,7 @@ theorem integral_displacement_criticalAffineDilation {m : ℕ} (f : TestSpace m 
   let k := ((m : ℝ) + 1) / p - s
   let a := k * p - ((m : ℝ) + 1)
   let G := displacementKernel f p s
-  have hpoint (h : TestSpace m) :
+  have hpoint (h : qA m) :
       displacementKernel (criticalAffineDilation p s R z f) p s h =
         R ^ (a + d) * G (R • h) := by
     unfold G displacementKernel
@@ -4381,7 +4381,7 @@ theorem integral_displacement_criticalAffineDilation {m : ℕ} (f : TestSpace m 
   simp_rw [hpoint]
   rw [integral_const_mul]
   have hG : (∫ h, G (R • h)) = R ^ (-((m : ℝ) + 1)) * ∫ h, G h := by
-    simpa only [zero_add] using integral_affine_change G (0 : TestSpace m) hR
+    simpa only [zero_add] using zH G (0 : qA m) hR
   rw [hG, ← mul_assoc, ← Real.rpow_add hR]
   have hz : a + d + (-((m : ℝ) + 1)) = 0 := by
     dsimp [a, d, k]
@@ -4393,16 +4393,16 @@ theorem integral_displacement_criticalAffineDilation {m : ℕ} (f : TestSpace m 
 its energy. Every unit ball has mass at most one half, and the ball of
 radius two at the origin has mass greater than one half. -/
 theorem exists_critical_test_half_mass_normalization {m : ℕ} {p s : ℝ}
-    (hp : 1 < p) (hpn : p < (m : ℝ) + 1) (hs : s ∈ Ioo (0 : ℝ) 1) {f : TestSpace m → ℝ}
+    (hp : 1 < p) (hpn : p < (m : ℝ) + 1) (hs : s ∈ Ioo (0 : ℝ) 1) {f : qA m → ℝ}
     (hf : ContDiff ℝ ∞ f) (hcs : HasCompactSupport f)
     (hunit : let n := (m : ℝ) + 1; let q := n * p / (n - s * p); (∫ x, |f x| ^ q) = 1) :
     let n := (m : ℝ) + 1
     let q := n * p / (n - s * p)
-    ∃ g : TestSpace m → ℝ, ContDiff ℝ ∞ g ∧ HasCompactSupport g ∧
+    ∃ g : qA m → ℝ, ContDiff ℝ ∞ g ∧ HasCompactSupport g ∧
       (∫ x, |g x| ^ q) = 1 ∧
       (∫ h, displacementKernel g p s h) = (∫ h, displacementKernel f p s h) ∧
       (∀ x, (∫ y in ball x 1, |g y| ^ q) ≤ 1 / 2) ∧
-      (1 / 2 < ∫ y in ball (0 : TestSpace m) 2, |g y| ^ q) := by
+      (1 / 2 < ∫ y in ball (0 : qA m) 2, |g y| ^ q) := by
   intro n q
   have hp0 : 0 < p := zero_lt_one.trans hp
   have hn : 0 < n := hp0.trans hpn
@@ -4414,7 +4414,7 @@ theorem exists_critical_test_half_mass_normalization {m : ℕ} {p s : ℝ}
       _ = ((n / p - s) * p) * (n / (n - s * p)) := by dsimp only [q]; ring
       _ = (n - s * p) * (n / (n - s * p)) := by rw [sub_mul, div_mul_cancel₀ _ hp0.ne']
       _ = n := mul_div_cancel₀ _ hden.ne'
-  let w (x : TestSpace m) := |f x| ^ q
+  let w (x : qA m) := |f x| ^ q
   have hw : Continuous w := hf.continuous.abs.rpow_const (fun _ => Or.inr hq.le)
   have hwcs : HasCompactSupport w := by
     simpa only [Real.norm_eq_abs] using hcs.norm.rpow_const hq.ne'
@@ -4426,12 +4426,12 @@ theorem exists_critical_test_half_mass_normalization {m : ℕ} {p s : ℝ}
   · exact (criticalAffineDilation_mass f z hR hcrit).trans hunit
   · intro x
     rw [show (∫ y in ball x 1, |g y| ^ q) =
-      ∫ y in ball (z + R • x) (R * 1), |f y| ^ q from criticalAffineDilation_mass_ball f z x hR hcrit 1,
+      ∫ y in ball (z + R • x) (R * 1), |f y| ^ q from zR f z x hR hcrit 1,
       mul_one]
     exact hsmall _
-  · rw [show (∫ y in ball (0 : TestSpace m) 2, |g y| ^ q) =
-      ∫ y in ball (z + R • (0 : TestSpace m)) (R * 2), |f y| ^ q from
-      criticalAffineDilation_mass_ball f z 0 hR hcrit 2, smul_zero, add_zero, mul_comm R 2]
+  · rw [show (∫ y in ball (0 : qA m) 2, |g y| ^ q) =
+      ∫ y in ball (z + R • (0 : qA m)) (R * 2), |f y| ^ q from
+      zR f z 0 hR hcrit 2, smul_zero, add_zero, mul_comm R 2]
     exact hz
 
 end SobolevSharp
@@ -4441,22 +4441,22 @@ namespace SobolevSharp
 
 open scoped NNReal Topology
 
-theorem normalized_ordered_cutoff_integral_le_with_remainder {m : ℕ} {χ : TestSpace m → ℝ}
+theorem qd {m : ℕ} {χ : qA m → ℝ}
     {L : ℝ≥0} (hLip : LipschitzWith L χ) {B : ℝ} (hB : ∀ x, |χ x| ≤ B)
     {p s s₀ : ℝ} (hp : 0 < p) (hs : s ∈ Ioo (0 : ℝ) 1) (hs₀ : 0 < s₀) (hss₀ : s₀ ≤ s)
-    (x : TestSpace m) :
+    (x : qA m) :
     (1 - s) * (∫ h, orderedDisplacementKernel χ p s (x, h)) ≤
       (directionSurface m).real univ *
         ((L : ℝ) ^ p / p + (1 - s) * ((2 * B) ^ p / (s₀ * p))) := by
-  have hnear (h : TestSpace m) : |χ (x + h) - χ x| ^ p ≤ (L : ℝ) ^ p * ‖h‖ ^ p := by
+  have hnear (h : qA m) : |χ (x + h) - χ x| ^ p ≤ (L : ℝ) ^ p * ‖h‖ ^ p := by
     have h := hLip.dist_le_mul (x + h) x
     rw [Real.dist_eq, dist_eq_norm, add_sub_cancel_left] at h
     rw [← Real.mul_rpow L.coe_nonneg (norm_nonneg _)]
     exact Real.rpow_le_rpow (abs_nonneg _) h hp.le
-  have hfar (h : TestSpace m) : |χ (x + h) - χ x| ^ p ≤ (2 * B) ^ p := by
+  have hfar (h : qA m) : |χ (x + h) - χ x| ^ p ≤ (2 * B) ^ p := by
     apply Real.rpow_le_rpow (abs_nonneg _) _ hp.le
     exact (abs_sub _ _).trans (by linarith [hB (x + h), hB x])
-  have h := (ordered_cutoff_integral_le_radial_envelope hLip.continuous x hp hs zero_lt_one
+  have h := (qt hLip.continuous x hp hs zero_lt_one
     (fun h _ => hnear h) (fun h _ => hfar h)).2
   rw [Real.one_rpow, Real.one_rpow] at h
   have hs' : 0 < 1 - s := sub_pos.mpr hs.2
@@ -4472,24 +4472,24 @@ theorem normalized_ordered_cutoff_integral_le_with_remainder {m : ℕ} {χ : Tes
   rw [mul_left_comm, mul_add, hmain]
   exact mul_le_mul_of_nonneg_left (add_le_add (le_refl _) htail) ENNReal.toReal_nonneg
 
-theorem normalized_ordered_cutoff_integral_le {m : ℕ} {χ : TestSpace m → ℝ}
+theorem zC {m : ℕ} {χ : qA m → ℝ}
     {L : ℝ≥0} (hLip : LipschitzWith L χ) {B : ℝ} (hB : ∀ x, |χ x| ≤ B)
     {p s s₀ : ℝ} (hp : 0 < p) (hs : s ∈ Ioo (0 : ℝ) 1) (hs₀ : 0 < s₀) (hss₀ : s₀ ≤ s)
-    (x : TestSpace m) :
+    (x : qA m) :
     (1 - s) * (∫ h, orderedDisplacementKernel χ p s (x, h)) ≤
       (directionSurface m).real univ * ((L : ℝ) ^ p / p + (2 * B) ^ p / (s₀ * p)) := by
   have hB0 : 0 ≤ 2 * B := by linarith [abs_nonneg (χ x), hB x]
   have htail : 0 ≤ (2 * B) ^ p / (s₀ * p) :=
     div_nonneg (Real.rpow_nonneg hB0 _) (mul_nonneg hs₀.le hp.le)
-  refine (normalized_ordered_cutoff_integral_le_with_remainder hLip hB hp hs hs₀ hss₀ x).trans ?_
+  refine (qd hLip hB hp hs hs₀ hss₀ x).trans ?_
   apply mul_le_mul_of_nonneg_left _ ENNReal.toReal_nonneg
   apply add_le_add_right
   simpa only [one_mul] using mul_le_mul_of_nonneg_right (sub_le_self 1 hs.1.le) htail
 
-theorem tendsto_normalized_cutoff_integral_of_locally_constant {m : ℕ} {χ : TestSpace m → ℝ}
+theorem tendsto_normalized_cutoff_integral_of_locally_constant {m : ℕ} {χ : qA m → ℝ}
     (hχ : Continuous χ) {B : ℝ} (hB : ∀ x, |χ x| ≤ B)
-    (x : TestSpace m) {δ p : ℝ} (hδ : 0 < δ) (hp : 0 < p)
-    (hflat : ∀ h : TestSpace m, ‖h‖ ≤ δ → χ (x + h) = χ x)
+    (x : qA m) {δ p : ℝ} (hδ : 0 < δ) (hp : 0 < p)
+    (hflat : ∀ h : qA m, ‖h‖ ≤ δ → χ (x + h) = χ x)
     {s : ℕ → ℝ} (hs : ∀ j, s j ∈ Ioo (0 : ℝ) 1) (hlim : Tendsto s atTop (𝓝 1)) :
     Tendsto (fun j => (1 - s j) * ∫ h, orderedDisplacementKernel χ p (s j) (x, h)) atTop (𝓝 0) := by
   let A (t : ℝ) := (directionSurface m).real univ * ((2 * B) ^ p *
@@ -4505,15 +4505,15 @@ theorem tendsto_normalized_cutoff_integral_of_locally_constant {m : ℕ} {χ : T
     have hsub : Tendsto (fun j => 1 - s j) atTop (𝓝 ((1 : ℝ) - 1)) := tendsto_const_nhds.sub hlim
     simpa only [Function.comp_apply, sub_self, zero_mul] using hsub.mul (hA.tendsto.comp hlim)
   refine squeeze_zero (fun j => mul_nonneg (sub_nonneg.mpr (hs j).2.le)
-    (integral_nonneg fun h => orderedDisplacementKernel_nonneg χ p (s j) (x, h))) (fun j => ?_) hb
+    (integral_nonneg fun h => qG χ p (s j) (x, h))) (fun j => ?_) hb
   apply mul_le_mul_of_nonneg_left _ (sub_nonneg.mpr (hs j).2.le)
-  have hnear (h : TestSpace m) (hh : ‖h‖ ≤ δ) : |χ (x + h) - χ x| ^ p ≤ 0 * ‖h‖ ^ p := by
+  have hnear (h : qA m) (hh : ‖h‖ ≤ δ) : |χ (x + h) - χ x| ^ p ≤ 0 * ‖h‖ ^ p := by
     rw [hflat h hh, sub_self, abs_zero, Real.zero_rpow hp.ne', zero_mul]
-  have hfar (h : TestSpace m) (_ : δ < ‖h‖) : |χ (x + h) - χ x| ^ p ≤ (2 * B) ^ p := by
+  have hfar (h : qA m) (_ : δ < ‖h‖) : |χ (x + h) - χ x| ^ p ≤ (2 * B) ^ p := by
     apply Real.rpow_le_rpow (abs_nonneg _) _ hp.le
     exact (abs_sub _ _).trans (by linarith [hB (x + h), hB x])
   simpa only [zero_mul, zero_add, A] using
-    (ordered_cutoff_integral_le_radial_envelope hχ x hp (hs j) hδ hnear hfar).2
+    (qt hχ x hp (hs j) hδ hnear hfar).2
 
 end SobolevSharp
 
@@ -4523,73 +4523,73 @@ namespace SobolevSharp
 
 open scoped ENNReal Topology
 
-local instance (m : ℕ) : MeasurableSpace (OnePoint (TestSpace m)) := borel _
-local instance (m : ℕ) : BorelSpace (OnePoint (TestSpace m)) := ⟨rfl⟩
+local instance (m : ℕ) : MeasurableSpace (OnePoint (qA m)) := borel _
+local instance (m : ℕ) : BorelSpace (OnePoint (qA m)) := ⟨rfl⟩
 
 private noncomputable def onePointTestSpaceHomeomorph (m : ℕ) :
-    OnePoint (TestSpace m) ≃ₜ sphere (0 : TestSpace (m + 1)) 1 :=
-  onePointEquivSphereOfFinrankEq (by simp [TestSpace])
+    OnePoint (qA m) ≃ₜ sphere (0 : qA (m + 1)) 1 :=
+  onePointEquivSphereOfFinrankEq (by simp [qA])
 
-local instance (m : ℕ) : TopologicalSpace.MetrizableSpace (OnePoint (TestSpace m)) :=
+local instance (m : ℕ) : TopologicalSpace.MetrizableSpace (OnePoint (qA m)) :=
   (onePointTestSpaceHomeomorph m).isEmbedding.metrizableSpace
 
-local instance (m : ℕ) : SecondCountableTopology (OnePoint (TestSpace m)) :=
+local instance (m : ℕ) : SecondCountableTopology (OnePoint (qA m)) :=
   (onePointTestSpaceHomeomorph m).secondCountableTopology
 
-noncomputable def criticalMassProbability {m : ℕ} (g : TestSpace m → ℝ)
+noncomputable def criticalMassProbability {m : ℕ} (g : qA m → ℝ)
     (hg : Integrable g) (hg0 : ∀ x, 0 ≤ g x) (hunit : (∫ x, g x) = 1) :
-    ProbabilityMeasure (OnePoint (TestSpace m)) := by
-  let μ : Measure (TestSpace m) := volume.withDensity fun x => ENNReal.ofReal (g x)
+    ProbabilityMeasure (OnePoint (qA m)) := by
+  let μ : Measure (qA m) := volume.withDensity fun x => ENNReal.ofReal (g x)
   have hμ : IsProbabilityMeasure μ := by
     refine ⟨?_⟩
-    change (volume : Measure (TestSpace m)).withDensity (fun x => ENNReal.ofReal (g x)) univ = 1
+    change (volume : Measure (qA m)).withDensity (fun x => ENNReal.ofReal (g x)) univ = 1
     rw [withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ,
       ← ofReal_integral_eq_lintegral_ofReal hg (Eventually.of_forall hg0), hunit, ENNReal.ofReal_one]
-  exact ProbabilityMeasure.map (⟨μ, hμ⟩ : ProbabilityMeasure (TestSpace m))
+  exact ProbabilityMeasure.map (⟨μ, hμ⟩ : ProbabilityMeasure (qA m))
     OnePoint.continuous_coe.measurable.aemeasurable
 
-theorem criticalMassProbability_image_eq {m : ℕ} (g : TestSpace m → ℝ)
+theorem zQ {m : ℕ} (g : qA m → ℝ)
     (hg : Integrable g) (hg0 : ∀ x, 0 ≤ g x) (hunit : (∫ x, g x) = 1)
-    {A : Set (TestSpace m)} (hA : MeasurableSet A) :
-    (criticalMassProbability g hg hg0 hunit : Measure (OnePoint (TestSpace m)))
-      (((↑) : TestSpace m → OnePoint (TestSpace m)) '' A) =
+    {A : Set (qA m)} (hA : MeasurableSet A) :
+    (criticalMassProbability g hg hg0 hunit : Measure (OnePoint (qA m)))
+      (((↑) : qA m → OnePoint (qA m)) '' A) =
         ENNReal.ofReal (∫ x in A, g x) := by
-  let i : TestSpace m → OnePoint (TestSpace m) := (↑)
+  let i : qA m → OnePoint (qA m) := (↑)
   have hi : MeasurableEmbedding i := OnePoint.isOpenEmbedding_coe.measurableEmbedding
-  change Measure.map i ((volume : Measure (TestSpace m)).withDensity (fun x => ENNReal.ofReal (g x)))
+  change Measure.map i ((volume : Measure (qA m)).withDensity (fun x => ENNReal.ofReal (g x)))
       (i '' A) = _
   rw [Measure.map_apply hi.measurable (hi.measurableSet_image.mpr hA),
     Set.preimage_image_eq _ hi.injective]
-  change (volume : Measure (TestSpace m)).withDensity (fun x => ENNReal.ofReal (g x)) A = _
+  change (volume : Measure (qA m)).withDensity (fun x => ENNReal.ofReal (g x)) A = _
   rw [withDensity_apply _ hA, ofReal_integral_eq_lintegral_ofReal hg.integrableOn
     (Eventually.of_forall hg0)]
 
-theorem exists_subseq_concentration_probability {m : ℕ}
-    (μ : ℕ → ProbabilityMeasure (OnePoint (TestSpace m))) :
-    ∃ (ν : ProbabilityMeasure (OnePoint (TestSpace m))) (σ : ℕ → ℕ),
+theorem zA {m : ℕ}
+    (μ : ℕ → ProbabilityMeasure (OnePoint (qA m))) :
+    ∃ (ν : ProbabilityMeasure (OnePoint (qA m))) (σ : ℕ → ℕ),
       StrictMono σ ∧ Tendsto (μ ∘ σ) atTop (𝓝 ν) := by
   obtain ⟨ν, σ, hσ, hν⟩ := CompactSpace.tendsto_subseq μ
   exact ⟨ν, σ, hσ, hν⟩
 
 theorem concentration_atom_le_half {m : ℕ}
-    {μ : ℕ → ProbabilityMeasure (OnePoint (TestSpace m))}
-    {ν : ProbabilityMeasure (OnePoint (TestSpace m))} (h : Tendsto μ atTop (𝓝 ν))
-    (hsmall : ∀ j (x : TestSpace m),
-      (μ j : Measure (OnePoint (TestSpace m))) (((↑) : TestSpace m → OnePoint (TestSpace m)) '' ball x 1) ≤ 1 / 2)
+    {μ : ℕ → ProbabilityMeasure (OnePoint (qA m))}
+    {ν : ProbabilityMeasure (OnePoint (qA m))} (h : Tendsto μ atTop (𝓝 ν))
+    (hsmall : ∀ j (x : qA m),
+      (μ j : Measure (OnePoint (qA m))) (((↑) : qA m → OnePoint (qA m)) '' ball x 1) ≤ 1 / 2)
     (hlarge : ∀ j, (1 : ℝ≥0∞) / 2 ≤
-      (μ j : Measure (OnePoint (TestSpace m))) (((↑) : TestSpace m → OnePoint (TestSpace m)) '' closedBall 0 2)) :
-    (∀ x : TestSpace m, (ν : Measure (OnePoint (TestSpace m))) {(x : OnePoint (TestSpace m))} ≤ 1 / 2) ∧
-      (ν : Measure (OnePoint (TestSpace m))) {OnePoint.infty} ≤ 1 / 2 := by
-  let i : TestSpace m → OnePoint (TestSpace m) := (↑)
-  let C := i '' closedBall (0 : TestSpace m) 2
+      (μ j : Measure (OnePoint (qA m))) (((↑) : qA m → OnePoint (qA m)) '' closedBall 0 2)) :
+    (∀ x : qA m, (ν : Measure (OnePoint (qA m))) {(x : OnePoint (qA m))} ≤ 1 / 2) ∧
+      (ν : Measure (OnePoint (qA m))) {OnePoint.infty} ≤ 1 / 2 := by
+  let i : qA m → OnePoint (qA m) := (↑)
+  let C := i '' closedBall (0 : qA m) 2
   refine ⟨fun x => ?_, ?_⟩
   · have hO : IsOpen (i '' ball x 1) := OnePoint.isOpenEmbedding_coe.isOpenMap _ isOpen_ball
-    have hsub : {(x : OnePoint (TestSpace m))} ⊆ i '' ball x 1 :=
+    have hsub : {(x : OnePoint (qA m))} ⊆ i '' ball x 1 :=
       singleton_subset_iff.mpr ⟨x, mem_ball_self zero_lt_one, rfl⟩
     exact (measure_mono hsub).trans ((ProbabilityMeasure.le_liminf_measure_open_of_tendsto h hO).trans
       ((liminf_le_liminf (Eventually.of_forall fun j => hsmall j x)).trans_eq (liminf_const _)))
   · have hC : IsClosed C := ((isCompact_closedBall _ _).image OnePoint.continuous_coe).isClosed
-    have hCmass : (1 : ℝ≥0∞) / 2 ≤ (ν : Measure (OnePoint (TestSpace m))) C :=
+    have hCmass : (1 : ℝ≥0∞) / 2 ≤ (ν : Measure (OnePoint (qA m))) C :=
       ((limsup_const _).symm.le.trans (limsup_le_limsup (Eventually.of_forall hlarge))).trans
         (ProbabilityMeasure.limsup_measure_closed_le_of_tendsto h hC)
     have hdis : Disjoint {OnePoint.infty} C := Set.disjoint_left.mpr fun x hx hxC => by
@@ -4598,11 +4598,11 @@ theorem concentration_atom_le_half {m : ℕ}
     apply ENNReal.le_of_add_le_add_right (by simp : (1 : ℝ≥0∞) / 2 ≠ ⊤)
     rw [ENNReal.add_halves]
     calc
-      _ ≤ (ν : Measure (OnePoint (TestSpace m))) {OnePoint.infty} +
-          (ν : Measure (OnePoint (TestSpace m))) C := add_le_add (le_refl _) hCmass
-      _ = (ν : Measure (OnePoint (TestSpace m))) ({OnePoint.infty} ∪ C) :=
+      _ ≤ (ν : Measure (OnePoint (qA m))) {OnePoint.infty} +
+          (ν : Measure (OnePoint (qA m))) C := add_le_add (le_refl _) hCmass
+      _ = (ν : Measure (OnePoint (qA m))) ({OnePoint.infty} ∪ C) :=
         (measure_union hdis hC.measurableSet).symm
-      _ ≤ (ν : Measure (OnePoint (TestSpace m))) univ := measure_mono (subset_univ _)
+      _ ≤ (ν : Measure (OnePoint (qA m))) univ := measure_mono (subset_univ _)
       _ = 1 := measure_univ
 
 end SobolevSharp
@@ -4688,7 +4688,7 @@ namespace SobolevSharp
 
 open scoped Topology
 
-theorem abs_sub_abs_rpow_add_le_uniform {P ε : ℝ} (hP : 1 ≤ P) (hε : 0 < ε) :
+theorem qu {P ε : ℝ} (hP : 1 ≤ P) (hε : 0 < ε) :
     ∃ B ≥ 0, ∀ q ∈ Icc (1 : ℝ) P, ∀ a b : ℝ,
       abs (|a + b| ^ q - |a| ^ q) ≤ ε * |a| ^ q + B * |b| ^ q := by
   let A (t : ℝ) := (1 - t) ^ (1 - P)
@@ -4722,7 +4722,7 @@ theorem abs_sub_abs_rpow_add_le_uniform {P ε : ℝ} (hP : 1 ≤ P) (hε : 0 < �
     Real.rpow_le_rpow_of_exponent_ge hθ0 hθ1.le (sub_le_sub_left hq.2 _)
   have hn (z : ℝ) : 0 ≤ |z| ^ q := Real.rpow_nonneg (abs_nonneg _) _
   have hpow (x y : ℝ) : |x + y| ^ q ≤ A θ * |x| ^ q + B * |y| ^ q :=
-    (abs_add_rpow_le_weighted hq.1 hθ x y).trans
+    (qJ hq.1 hθ x y).trans
       (add_le_add (mul_le_mul_of_nonneg_right hcoefA (hn x)) (mul_le_mul_of_nonneg_right hcoefB (hn y)))
   have hplus := hpow a b
   have hminus : |a| ^ q ≤ A θ * |a + b| ^ q + B * |b| ^ q := by
@@ -4782,7 +4782,7 @@ theorem tendsto_integral_variable_power_defect {X : Type*} [MeasurableSpace X] {
   have hεM : ε * M ≤ δ / 2 := by
     have h := mul_le_mul_of_nonneg_left (le_add_of_nonneg_right (a := M) zero_le_one) hε.le
     exact h.trans_eq (div_mul_cancel₀ _ (by linarith))
-  obtain ⟨B, hB, hscalar⟩ := abs_sub_abs_rpow_add_le_uniform hP hε
+  obtain ⟨B, hB, hscalar⟩ := qu hP hε
   have hdom (j : ℕ) (x : X) : D j x ≤ ε * A j x + (B + 1) * H x := by
     calc
       _ ≤ abs (|a j x + b x| ^ q j - |a j x| ^ q j) + |b x| ^ q j := by
@@ -4834,62 +4834,62 @@ namespace SobolevSharp
 
 open scoped ENNReal Topology
 
-local instance (m : ℕ) : MeasurableSpace (OnePoint (TestSpace m)) := borel _
-local instance (m : ℕ) : BorelSpace (OnePoint (TestSpace m)) := ⟨rfl⟩
+local instance (m : ℕ) : MeasurableSpace (OnePoint (qA m)) := borel _
+local instance (m : ℕ) : BorelSpace (OnePoint (qA m)) := ⟨rfl⟩
 
-theorem criticalMassLimit_ge_on_compact {m : ℕ} {u : ℕ → TestSpace m → ℝ} {f : TestSpace m → ℝ}
+theorem criticalMassLimit_ge_on_compact {m : ℕ} {u : ℕ → qA m → ℝ} {f : qA m → ℝ}
     {q : ℕ → ℝ} {P : ℝ} (hP : 0 < P) (hq : Tendsto q atTop (𝓝 P))
     (hu : ∀ j, AEMeasurable (u j) volume)
     (hpoint : ∀ᵐ x, Tendsto (fun j => u j x) atTop (𝓝 (f x)))
     (hI : ∀ j, Integrable (fun x => |u j x| ^ q j))
     (hunit : ∀ j, (∫ x, |u j x| ^ q j) = 1)
-    {ν : ProbabilityMeasure (OnePoint (TestSpace m))}
+    {ν : ProbabilityMeasure (OnePoint (qA m))}
     (hweak : Tendsto (fun j => criticalMassProbability (fun x => |u j x| ^ q j)
       (hI j) (fun _ => Real.rpow_nonneg (abs_nonneg _) _) (hunit j)) atTop (𝓝 ν))
-    {K : Set (TestSpace m)} (hK : IsCompact K) :
+    {K : Set (qA m)} (hK : IsCompact K) :
     (∫⁻ x in K, ENNReal.ofReal (|f x| ^ P)) ≤
-      (ν : Measure (OnePoint (TestSpace m))) (((↑) : TestSpace m → OnePoint (TestSpace m)) '' K) := by
-  let e : OnePoint (TestSpace m) ≃ₜ sphere (0 : TestSpace (m + 1)) 1 :=
-    onePointEquivSphereOfFinrankEq (by simp [TestSpace])
-  have : TopologicalSpace.MetrizableSpace (OnePoint (TestSpace m)) := e.isEmbedding.metrizableSpace
-  let i : TestSpace m → OnePoint (TestSpace m) := (↑)
-  let μ : Measure (TestSpace m) := volume
+      (ν : Measure (OnePoint (qA m))) (((↑) : qA m → OnePoint (qA m)) '' K) := by
+  let e : OnePoint (qA m) ≃ₜ sphere (0 : qA (m + 1)) 1 :=
+    onePointEquivSphereOfFinrankEq (by simp [qA])
+  have : TopologicalSpace.MetrizableSpace (OnePoint (qA m)) := e.isEmbedding.metrizableSpace
+  let i : qA m → OnePoint (qA m) := (↑)
+  let μ : Measure (qA m) := volume
   let M (j : ℕ) := criticalMassProbability (fun x => |u j x| ^ q j) (hI j)
     (fun _ => Real.rpow_nonneg (abs_nonneg _) _) (hunit j)
   have hclosed : IsClosed (i '' K) := (hK.image OnePoint.continuous_coe).isClosed
   have hKmeas : MeasurableSet K := hK.isClosed.measurableSet
   have hmass (j : ℕ) : (∫⁻ x in K, ENNReal.ofReal (|u j x| ^ q j)) =
-      (M j : Measure (OnePoint (TestSpace m))) (i '' K) := by
-    rw [criticalMassProbability_image_eq _ _ _ _ hKmeas,
+      (M j : Measure (OnePoint (qA m))) (i '' K) := by
+    rw [zQ _ _ _ _ hKmeas,
       ofReal_integral_eq_lintegral_ofReal (hI j).integrableOn
         (Eventually.of_forall fun _ => Real.rpow_nonneg (abs_nonneg _) _)]
   calc
     _ ≤ liminf (fun j => ∫⁻ x in K, ENNReal.ofReal (|u j x| ^ q j)) atTop :=
-      lintegral_abs_rpow_le_liminf (μ := μ.restrict K) hP hq
+      zF (μ := μ.restrict K) hP hq
         (fun j => (hu j).mono_measure Measure.restrict_le_self)
         ((ae_mono Measure.restrict_le_self) hpoint)
-    _ = liminf (fun j => (M j : Measure (OnePoint (TestSpace m))) (i '' K)) atTop := by simp_rw [hmass]
-    _ ≤ limsup (fun j => (M j : Measure (OnePoint (TestSpace m))) (i '' K)) atTop := liminf_le_limsup
+    _ = liminf (fun j => (M j : Measure (OnePoint (qA m))) (i '' K)) atTop := by simp_rw [hmass]
+    _ ≤ limsup (fun j => (M j : Measure (OnePoint (qA m))) (i '' K)) atTop := liminf_le_limsup
     _ ≤ _ := ProbabilityMeasure.limsup_measure_closed_le_of_tendsto hweak hclosed
 
-theorem criticalMassLimit_ge_density {m : ℕ} {u : ℕ → TestSpace m → ℝ} {f : TestSpace m → ℝ}
+theorem zd {m : ℕ} {u : ℕ → qA m → ℝ} {f : qA m → ℝ}
     {q : ℕ → ℝ} {P : ℝ} (hP : 0 < P) (hq : Tendsto q atTop (𝓝 P))
     (hu : ∀ j, AEMeasurable (u j) volume)
     (hpoint : ∀ᵐ x, Tendsto (fun j => u j x) atTop (𝓝 (f x)))
     (hI : ∀ j, Integrable (fun x => |u j x| ^ q j))
     (hunit : ∀ j, (∫ x, |u j x| ^ q j) = 1)
     (hfI : Integrable (fun x => |f x| ^ P))
-    {ν : ProbabilityMeasure (OnePoint (TestSpace m))}
+    {ν : ProbabilityMeasure (OnePoint (qA m))}
     (hweak : Tendsto (fun j => criticalMassProbability (fun x => |u j x| ^ q j)
       (hI j) (fun _ => Real.rpow_nonneg (abs_nonneg _) _) (hunit j)) atTop (𝓝 ν)) :
-    (volume : Measure (TestSpace m)).withDensity (fun x => ENNReal.ofReal (|f x| ^ P)) ≤
-      (ν : Measure (OnePoint (TestSpace m))).comap ((↑) : TestSpace m → OnePoint (TestSpace m)) := by
-  let i : TestSpace m → OnePoint (TestSpace m) := (↑)
-  let ρ := (volume : Measure (TestSpace m)).withDensity (fun x => ENNReal.ofReal (|f x| ^ P))
-  let η := (ν : Measure (OnePoint (TestSpace m))).comap i
+    (volume : Measure (qA m)).withDensity (fun x => ENNReal.ofReal (|f x| ^ P)) ≤
+      (ν : Measure (OnePoint (qA m))).comap ((↑) : qA m → OnePoint (qA m)) := by
+  let i : qA m → OnePoint (qA m) := (↑)
+  let ρ := (volume : Measure (qA m)).withDensity (fun x => ENNReal.ofReal (|f x| ^ P))
+  let η := (ν : Measure (OnePoint (qA m))).comap i
   have hi : MeasurableEmbedding i := OnePoint.isOpenEmbedding_coe.measurableEmbedding
   have : IsFiniteMeasure ρ := ⟨by
-    change (volume : Measure (TestSpace m)).withDensity (fun x => ENNReal.ofReal (|f x| ^ P)) univ < ⊤
+    change (volume : Measure (qA m)).withDensity (fun x => ENNReal.ofReal (|f x| ^ P)) univ < ⊤
     rw [withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ,
       ← ofReal_integral_eq_lintegral_ofReal hfI (Eventually.of_forall fun _ => Real.rpow_nonneg (abs_nonneg _) _)]
     exact ENNReal.ofReal_lt_top⟩
@@ -4899,7 +4899,7 @@ theorem criticalMassLimit_ge_density {m : ℕ} {u : ℕ → TestSpace m → ℝ}
   rw [hA.measure_eq_iSup_isCompact_of_ne_top (measure_ne_top ρ A)]
   refine iSup_le fun K => iSup_le fun hKA => iSup_le fun hK => ?_
   refine le_trans ?_ (measure_mono hKA)
-  change ρ K ≤ (ν : Measure (OnePoint (TestSpace m))).comap i K
+  change ρ K ≤ (ν : Measure (OnePoint (qA m))).comap i K
   rw [show ρ K = ∫⁻ x in K, ENNReal.ofReal (|f x| ^ P) from withDensity_apply _ hK.isClosed.measurableSet,
     hi.comap_apply]
   exact criticalMassLimit_ge_on_compact hP hq hu hpoint hI hunit hweak hK
@@ -4911,7 +4911,7 @@ namespace SobolevSharp
 
 open scoped ENNReal
 
-theorem countable_positive_singleton_mass {X : Type*} [MeasurableSpace X] [MeasurableSingletonClass X]
+theorem zN {X : Type*} [MeasurableSpace X] [MeasurableSingletonClass X]
     (μ : Measure X) [IsFiniteMeasure μ] : {x : X | 0 < μ {x}}.Countable := by
   let c (n : ℕ) := (2 : ℝ≥0∞)⁻¹ ^ n
   let S (n : ℕ) := {x : X | c n ≤ μ {x}}
@@ -4947,24 +4947,24 @@ open Filter Function MeasureTheory Set
 
 namespace SobolevSharp
 
-theorem integrable_abs_rpow_probabilitySmoothing_le {m : ℕ} {f : TestSpace m → ℝ}
+theorem qV {m : ℕ} {f : qA m → ℝ}
     (hf : Measurable f) {p : ℝ} (hp : 1 ≤ p) (hI : Integrable (fun x => |f x| ^ p))
-    (ν : Measure (TestSpace m)) [IsProbabilityMeasure ν] :
+    (ν : Measure (qA m)) [IsProbabilityMeasure ν] :
     Integrable (fun x => |probabilitySmoothing ν f x| ^ p) ∧
       (∫ x, |probabilitySmoothing ν f x| ^ p) ≤ ∫ x, |f x| ^ p := by
-  let μ : Measure (TestSpace m) := volume
-  let F (z : TestSpace m × TestSpace m) := f (z.1 - z.2)
-  let K (z : TestSpace m × TestSpace m) := |F z| ^ p
-  let Sm (x : TestSpace m) := |probabilitySmoothing ν f x| ^ p
+  let μ : Measure (qA m) := volume
+  let F (z : qA m × qA m) := f (z.1 - z.2)
+  let K (z : qA m × qA m) := |F z| ^ p
+  let Sm (x : qA m) := |probabilitySmoothing ν f x| ^ p
   have hFm : Measurable F := hf.comp (measurable_fst.sub measurable_snd)
   have hKm : Measurable K := (continuous_abs.measurable.comp hFm).pow measurable_const
-  have hK0 (z : TestSpace m × TestSpace m) : 0 ≤ K z := Real.rpow_nonneg (abs_nonneg _) _
-  have htranslate (h : TestSpace m) : (∫ x, K (x, h) ∂μ) = ∫ x, |f x| ^ p ∂μ :=
+  have hK0 (z : qA m × qA m) : 0 ≤ K z := Real.rpow_nonneg (abs_nonneg _) _
+  have htranslate (h : qA m) : (∫ x, K (x, h) ∂μ) = ∫ x, |f x| ^ p ∂μ :=
     integral_sub_right_eq_self (μ := μ) (fun x => |f x| ^ p) h
   have hKI : Integrable K (μ.prod ν) := by
     refine (integrable_prod_iff' hKm.aestronglyMeasurable).mpr ⟨Eventually.of_forall fun h => ?_, ?_⟩
     · exact hI.comp_sub_right h
-    · have hnorm (x h : TestSpace m) : ‖K (x, h)‖ = K (x, h) := Real.norm_of_nonneg (hK0 (x, h))
+    · have hnorm (x h : qA m) : ‖K (x, h)‖ = K (x, h) := Real.norm_of_nonneg (hK0 (x, h))
       simp_rw [hnorm, htranslate]
       exact integrable_const _
   have hbound : ∀ᵐ x ∂μ, Sm x ≤ ∫ h, K (x, h) ∂ν := by
@@ -4979,7 +4979,7 @@ theorem integrable_abs_rpow_probabilitySmoothing_le {m : ℕ} {f : TestSpace m �
         have hle : |F (x, h)| ≤ K (x, h) := by
           simpa only [Real.rpow_one, K] using Real.rpow_le_rpow_of_exponent_le hb hp
         exact hle.trans (le_add_of_nonneg_left zero_le_one)
-    exact probability_integral_abs_rpow_le hp hFx hx
+    exact qc hp hFx hx
   have hSm : Measurable Sm := (continuous_abs.measurable.comp
     hFm.stronglyMeasurable.integral_prod_right'.measurable).pow measurable_const
   have hSI : Integrable Sm μ := by
@@ -4997,31 +4997,31 @@ open Filter Function MeasureTheory Metric Set
 
 namespace SobolevSharp
 
-theorem ordered_cutoff_integral_tail_bound {m : ℕ} {χ : TestSpace m → ℝ}
+theorem ordered_cutoff_integral_tail_bound {m : ℕ} {χ : qA m → ℝ}
     (hχ : Continuous χ) {c R B : ℝ} (hR : 0 < R)
-    (hout : ∀ y : TestSpace m, R < ‖y‖ → χ y = c) (hB : ∀ y, |χ y - c| ≤ B)
+    (hout : ∀ y : qA m, R < ‖y‖ → χ y = c) (hB : ∀ y, |χ y - c| ≤ B)
     {p s : ℝ} (hp : 0 < p) (hs : 0 ≤ s)
-    (x : TestSpace m) (hx : 2 * R ≤ ‖x‖) :
+    (x : qA m) (hx : 2 * R ≤ ‖x‖) :
     (∫ h, orderedDisplacementKernel χ p s (x, h)) ≤
-      (volume : Measure (TestSpace m)).real (closedBall 0 R) *
+      (volume : Measure (qA m)).real (closedBall 0 R) *
         (B ^ p / (‖x‖ / 2) ^ ((m : ℝ) + 1 + s * p)) := by
   let d := (m : ℝ) + 1 + s * p
-  let K := closedBall (0 : TestSpace m) R
-  let G (y : TestSpace m) := |χ y - c| ^ p / ‖y - x‖ ^ d
+  let K := closedBall (0 : qA m) R
+  let G (y : qA m) := |χ y - c| ^ p / ‖y - x‖ ^ d
   let M := B ^ p / (‖x‖ / 2) ^ d
   have hx0 : 0 < ‖x‖ / 2 := by linarith
   have hχx : χ x = c := hout x (by linarith)
   have hd : 0 ≤ d := by dsimp [d]; positivity
-  have hG0 (y : TestSpace m) : 0 ≤ G y :=
+  have hG0 (y : qA m) : 0 ≤ G y :=
     div_nonneg (Real.rpow_nonneg (abs_nonneg _) _) (Real.rpow_nonneg (norm_nonneg _) _)
   have hGm : Measurable G := ((continuous_abs.measurable.comp
     (hχ.measurable.sub measurable_const)).pow measurable_const).div
       ((measurable_id.sub measurable_const).norm.pow measurable_const)
-  have hz (y : TestSpace m) (hy : y ∉ K) : G y = 0 := by
+  have hz (y : qA m) (hy : y ∉ K) : G y = 0 := by
     have hy' : R < ‖y‖ := lt_of_not_ge (by simpa only [K, mem_closedBall, dist_zero_right] using hy)
     change |χ y - c| ^ p / ‖y - x‖ ^ d = 0
     rw [hout y hy', sub_self, abs_zero, Real.zero_rpow hp.ne', zero_div]
-  have hGbound (y : TestSpace m) (hy : y ∈ K) : G y ≤ M := by
+  have hGbound (y : qA m) (hy : y ∈ K) : G y ≤ M := by
     have hR' : ‖y‖ ≤ R := by simpa only [K, mem_closedBall, dist_zero_right] using hy
     have hdist : ‖x‖ / 2 ≤ ‖y - x‖ := by
       have htri := norm_add_le (x - y) y
@@ -5033,15 +5033,15 @@ theorem ordered_cutoff_integral_tail_bound {m : ℕ} {χ : TestSpace m → ℝ}
       (div_le_div_of_nonneg_left (Real.rpow_nonneg ((abs_nonneg _).trans (hB y)) _) hden
         (Real.rpow_le_rpow hx0.le hdist hd))
   have hI : IntegrableOn G K := by
-    have hfinite : (volume : Measure (TestSpace m)) K ≠ ⊤ := (isCompact_closedBall _ _).measure_ne_top
-    have hconst : IntegrableOn (fun _ : TestSpace m => M) K := integrableOn_const hfinite
+    have hfinite : (volume : Measure (qA m)) K ≠ ⊤ := (isCompact_closedBall _ _).measure_ne_top
+    have hconst : IntegrableOn (fun _ : qA m => M) K := integrableOn_const hfinite
     refine hconst.mono' hGm.aestronglyMeasurable ?_
     filter_upwards [ae_restrict_mem isClosed_closedBall.measurableSet] with y hy
     rw [Real.norm_of_nonneg (hG0 y)]
     exact hGbound y hy
-  have hconst : IntegrableOn (fun _ : TestSpace m => M) K :=
+  have hconst : IntegrableOn (fun _ : qA m => M) K :=
     integrableOn_const (isCompact_closedBall _ _).measure_ne_top
-  have htrans (h : TestSpace m) : orderedDisplacementKernel χ p s (x, h) = G (x + h) := by
+  have htrans (h : qA m) : orderedDisplacementKernel χ p s (x, h) = G (x + h) := by
     simp only [orderedDisplacementKernel, G, hχx, add_sub_cancel_left, d]
   simp_rw [htrans]
   rw [integral_add_left_eq_self, ← setIntegral_eq_integral_of_forall_compl_eq_zero hz]
@@ -5056,7 +5056,7 @@ namespace SobolevSharp
 
 open scoped ENNReal NNReal
 
-theorem tendsto_integral_abs_sub_of_tendsto_integral {X : Type*} [MeasurableSpace X]
+theorem qn {X : Type*} [MeasurableSpace X]
     {μ : Measure X} {f : ℕ → X → ℝ} {g : X → ℝ}
     (hf : ∀ j, Integrable (f j) μ) (hg : Integrable g μ)
     (hf0 : ∀ j, ∀ᵐ x ∂μ, 0 ≤ f j x) (hg0 : ∀ᵐ x ∂μ, 0 ≤ g x)
@@ -5115,7 +5115,7 @@ theorem tendsto_integral_abs_rpow_sub_of_tendsto_Lp
       (Lp.memLp W).integrable_norm_rpow (by exact_mod_cast hp.ne') ENNReal.coe_ne_top
   have hmass (W : Lp ℝ (p : ℝ≥0∞) μ) :
       (∫ x, |W x| ^ (p : ℝ) ∂μ) = ‖W‖ ^ (p : ℝ) := by
-    rw [Lp.norm_def, toReal_eLpNorm_eq_rpow_integral hp
+    rw [Lp.norm_def, qN hp
       (by simpa only [Real.norm_eq_abs] using hIp W), ← Real.rpow_mul]
     · rw [one_div_mul_cancel (by exact_mod_cast hp.ne'), Real.rpow_one]
       simp only [Real.norm_eq_abs]
@@ -5124,7 +5124,7 @@ theorem tendsto_integral_abs_rpow_sub_of_tendsto_Lp
     (hF j).mono fun x hx => by rw [hx]
   have heqG : ∀ᵐ x ∂μ, |G x| ^ (p : ℝ) = |v x| ^ (p : ℝ) :=
     hG.mono fun x hx => by rw [hx]
-  refine tendsto_integral_abs_sub_of_tendsto_integral
+  refine qn
     (fun j => (hIp (F j)).congr (heqF j)) ((hIp G).congr heqG)
     (fun j => Eventually.of_forall fun x => Real.rpow_nonneg (abs_nonneg _) _)
     (Eventually.of_forall fun x => Real.rpow_nonneg (abs_nonneg _) _) ?_ ?_
@@ -5144,13 +5144,13 @@ namespace SobolevSharp
 
 theorem integrable_cutoff_tail_weight {m : ℕ} {p s₀ R : ℝ} (hp : 0 < p)
     (hs₀ : s₀ ∈ Ioo (0 : ℝ) 1) (hR : 1 ≤ R) :
-    Integrable (fun x : TestSpace m =>
+    Integrable (fun x : qA m =>
       if R < ‖x‖ then 1 / ‖x‖ ^ ((m : ℝ) + 1 + s₀ * p) else 0) := by
-  have hbase := (integrable_cutoff_radial_envelope (m := m) (A := 0) (B := 1)
+  have hbase := (qp (m := m) (A := 0) (B := 1)
     hp hs₀ zero_lt_one).1
-  let w (x : TestSpace m) := (if R < ‖x‖ then 1 else 0) / ‖x‖ ^ ((m : ℝ) + 1 + s₀ * p)
+  let w (x : qA m) := (if R < ‖x‖ then 1 else 0) / ‖x‖ ^ ((m : ℝ) + 1 + s₀ * p)
   have hwm : Measurable w := by
-    change Measurable (fun x : TestSpace m =>
+    change Measurable (fun x : qA m =>
       (if R < ‖x‖ then (1 : ℝ) else 0) / ‖x‖ ^ ((m : ℝ) + 1 + s₀ * p))
     exact (measurable_const.piecewise (measurableSet_lt measurable_const measurable_norm)
       measurable_const).div (measurable_norm.pow measurable_const)
@@ -5171,13 +5171,13 @@ theorem integrable_cutoff_tail_weight {m : ℕ} {p s₀ R : ℝ} (hp : 0 < p)
   funext x
   by_cases h : R < ‖x‖ <;> simp [w, h]
 
-theorem ordered_cutoff_integral_tail_bound_uniform {m : ℕ} {χ : TestSpace m → ℝ}
+theorem ordered_cutoff_integral_tail_bound_uniform {m : ℕ} {χ : qA m → ℝ}
     (hχ : Continuous χ) {c R B : ℝ} (hR : 0 < R)
-    (hout : ∀ y : TestSpace m, R < ‖y‖ → χ y = c) (hB : ∀ y, |χ y - c| ≤ B)
+    (hout : ∀ y : qA m, R < ‖y‖ → χ y = c) (hB : ∀ y, |χ y - c| ≤ B)
     {p s s₀ : ℝ} (hp : 0 < p) (hs₀ : 0 < s₀) (hss₀ : s₀ ≤ s) (hs : s ≤ 1)
-    (x : TestSpace m) (hx : 2 * R ≤ ‖x‖) (hx₁ : 1 ≤ ‖x‖) :
+    (x : qA m) (hx : 2 * R ≤ ‖x‖) (hx₁ : 1 ≤ ‖x‖) :
     (∫ h, orderedDisplacementKernel χ p s (x, h)) ≤
-      ((volume : Measure (TestSpace m)).real (closedBall 0 R) *
+      ((volume : Measure (qA m)).real (closedBall 0 R) *
         B ^ p * 2 ^ ((m : ℝ) + 1 + p)) / ‖x‖ ^ ((m : ℝ) + 1 + s₀ * p) := by
   have hb : 0 ≤ B := (abs_nonneg _).trans (hB x)
   have h0 : 0 < ‖x‖ := zero_lt_one.trans_le hx₁
@@ -5358,28 +5358,28 @@ namespace SobolevSharp
 
 open scoped NNReal Topology
 
-theorem tendsto_normalized_cutoff_tail {m : ℕ} {χ : TestSpace m → ℝ}
+theorem tendsto_normalized_cutoff_tail {m : ℕ} {χ : qA m → ℝ}
     (hχ : Continuous χ) {c R B D : ℝ} (hR : 0 < R)
-    (hout : ∀ x : TestSpace m, R < ‖x‖ → χ x = c) (hB : ∀ x, |χ x - c| ≤ B)
+    (hout : ∀ x : qA m, R < ‖x‖ → χ x = c) (hB : ∀ x, |χ x - c| ≤ B)
     (hD : 2 * R ≤ D) (hD₁ : 1 ≤ D)
     {p s₀ : ℝ} (hp : 0 < p) (hs₀ : s₀ ∈ Ioo (0 : ℝ) 1)
     {s q : ℕ → ℝ} (hs : ∀ j, s j ∈ Ioo (0 : ℝ) 1) (hss₀ : ∀ j, s₀ ≤ s j)
     (hslim : Tendsto s atTop (𝓝 1)) (hpq : ∀ j, p ≤ q j)
-    {u : ℕ → TestSpace m → ℝ} (hu : ∀ j, AEMeasurable (u j) volume)
+    {u : ℕ → qA m → ℝ} (hu : ∀ j, AEMeasurable (u j) volume)
     (hqI : ∀ j, Integrable (fun x => |u j x| ^ q j))
     (hqM : ∀ j, (∫ x, |u j x| ^ q j) ≤ 1) :
     (∀ j, IntegrableOn (fun x => (∫ h, orderedDisplacementKernel χ p (s j) (x, h)) *
-      |u j x| ^ p) (closedBall (0 : TestSpace m) D)ᶜ) ∧
-      Tendsto (fun j => ∫ x in (closedBall (0 : TestSpace m) D)ᶜ,
+      |u j x| ^ p) (closedBall (0 : qA m) D)ᶜ) ∧
+      Tendsto (fun j => ∫ x in (closedBall (0 : qA m) D)ᶜ,
         ((1 - s j) * ∫ h, orderedDisplacementKernel χ p (s j) (x, h)) * |u j x| ^ p)
         atTop (𝓝 0) := by
-  let T := (closedBall (0 : TestSpace m) D)ᶜ
-  let μ : Measure (TestSpace m) := volume.restrict T
+  let T := (closedBall (0 : qA m) D)ᶜ
+  let μ : Measure (qA m) := volume.restrict T
   let d := (m : ℝ) + 1 + s₀ * p
-  let K := (volume : Measure (TestSpace m)).real (closedBall 0 R) *
+  let K := (volume : Measure (qA m)).real (closedBall 0 R) *
     B ^ p * 2 ^ ((m : ℝ) + 1 + p)
-  let W (x : TestSpace m) := K * (if D < ‖x‖ then 1 / ‖x‖ ^ d else 0)
-  let w (j : ℕ) (x : TestSpace m) := ∫ h, orderedDisplacementKernel χ p (s j) (x, h)
+  let W (x : qA m) := K * (if D < ‖x‖ then 1 / ‖x‖ ^ d else 0)
+  let w (j : ℕ) (x : qA m) := ∫ h, orderedDisplacementKernel χ p (s j) (x, h)
   have hB0 : 0 ≤ B := (abs_nonneg _).trans (hB 0)
   have hK0 : 0 ≤ K := by dsimp [K]; positivity
   have hd : 0 ≤ d := by
@@ -5397,13 +5397,13 @@ theorem tendsto_normalized_cutoff_tail {m : ℕ} {χ : TestSpace m → ℝ}
         (one_div_le_one_div_of_le zero_lt_one (Real.one_le_rpow (hD₁.trans hx.le) hd)) hK0
     · simpa only [W, if_neg hx, mul_zero] using hK0
   have hw (j : ℕ) : Measurable (w j) :=
-    (measurable_orderedDisplacementKernel hχ p (s j)).stronglyMeasurable.integral_prod_right'.measurable
+    (qM hχ p (s j)).stronglyMeasurable.integral_prod_right'.measurable
   have hwW (j : ℕ) : ∀ᵐ x ∂μ, |w j x| ≤ W x := by
-    filter_upwards [ae_restrict_mem (μ := (volume : Measure (TestSpace m)))
+    filter_upwards [ae_restrict_mem (μ := (volume : Measure (qA m)))
       (s := T) isClosed_closedBall.measurableSet.compl] with x hx
     have hDx : D < ‖x‖ := lt_of_not_ge
       (by simpa only [T, mem_compl_iff, mem_closedBall, dist_zero_right] using hx)
-    rw [abs_of_nonneg (integral_nonneg fun h => orderedDisplacementKernel_nonneg χ p (s j) (x, h))]
+    rw [abs_of_nonneg (integral_nonneg fun h => qG χ p (s j) (x, h))]
     simpa only [W, if_pos hDx, mul_one_div, w, K, d] using
       ordered_cutoff_integral_tail_bound_uniform hχ hR hout hB hp hs₀.1 (hss₀ j)
         (hs j).2.le x (hD.trans hDx.le) (hD₁.trans hDx.le)
@@ -5424,18 +5424,18 @@ theorem tendsto_normalized_cutoff_tail {m : ℕ} {χ : TestSpace m → ℝ}
   change Tendsto (fun j => ∫ x, ((1 - s j) * w j x) * |u j x| ^ p ∂μ) atTop (𝓝 0)
   simpa only [heq] using hlim
 
-theorem eventually_normalized_cutoff_error_le_transition
-    {m : ℕ} {χ : TestSpace m → ℝ} {L : ℝ≥0} (hLip : LipschitzWith L χ)
+theorem qg
+    {m : ℕ} {χ : qA m → ℝ} {L : ℝ≥0} (hLip : LipschitzWith L χ)
     {c R B B₁ D : ℝ} (hR : 0 < R)
-    (hout : ∀ x : TestSpace m, R < ‖x‖ → χ x = c)
+    (hout : ∀ x : qA m, R < ‖x‖ → χ x = c)
     (hB : ∀ x, |χ x| ≤ B) (hB₁ : ∀ x, |χ x - c| ≤ B₁)
     (hD : 2 * R ≤ D) (hD₁ : 1 ≤ D)
-    {S : Set (TestSpace m)} (hS : MeasurableSet S) (hSD : S ⊆ closedBall 0 D)
-    (hflat : ∀ x ∉ S, ∃ δ > 0, ∀ h : TestSpace m, ‖h‖ ≤ δ → χ (x + h) = χ x)
+    {S : Set (qA m)} (hS : MeasurableSet S) (hSD : S ⊆ closedBall 0 D)
+    (hflat : ∀ x ∉ S, ∃ δ > 0, ∀ h : qA m, ‖h‖ ≤ δ → χ (x + h) = χ x)
     {p s₀ : ℝ} (hp : 0 < p) (hs₀ : s₀ ∈ Ioo (0 : ℝ) 1)
     {s q : ℕ → ℝ} (hs : ∀ j, s j ∈ Ioo (0 : ℝ) 1) (hss₀ : ∀ j, s₀ ≤ s j)
     (hslim : Tendsto s atTop (𝓝 1)) (hpq : ∀ j, p ≤ q j)
-    {u : ℕ → TestSpace m → ℝ} {v : TestSpace m → ℝ}
+    {u : ℕ → qA m → ℝ} {v : qA m → ℝ}
     (hu : ∀ j, AEMeasurable (u j) volume)
     (hqI : ∀ j, Integrable (fun x => |u j x| ^ q j))
     (hqM : ∀ j, (∫ x, |u j x| ^ q j) ≤ 1)
@@ -5448,28 +5448,28 @@ theorem eventually_normalized_cutoff_error_le_transition
       (1 - s j) * (∫ x, |u j x| ^ p * (∫ h, orderedDisplacementKernel χ p (s j) (x, h))) ≤
         ((directionSurface m).real univ * ((L : ℝ) ^ p / p)) *
           (∫ x in S, |v x| ^ p) + ε := by
-  let A := closedBall (0 : TestSpace m) D
-  let μ : Measure (TestSpace m) := volume
+  let A := closedBall (0 : qA m) D
+  let μ : Measure (qA m) := volume
   let C := (directionSurface m).real univ * ((L : ℝ) ^ p / p + (2 * B) ^ p / (s₀ * p))
   let M (j : ℕ) := (directionSurface m).real univ *
     ((L : ℝ) ^ p / p + (1 - s j) * ((2 * B) ^ p / (s₀ * p)))
-  let w (j : ℕ) (x : TestSpace m) :=
+  let w (j : ℕ) (x : qA m) :=
     (1 - s j) * ∫ h, orderedDisplacementKernel χ p (s j) (x, h)
-  let f (j : ℕ) (x : TestSpace m) := |u j x| ^ p
-  let g (x : TestSpace m) := |v x| ^ p
+  let f (j : ℕ) (x : qA m) := |u j x| ^ p
+  let g (x : qA m) := |v x| ^ p
   have hA : MeasurableSet A := isClosed_closedBall.measurableSet
   have hw (j : ℕ) : Measurable (w j) := by
-    have hm := measurable_orderedDisplacementKernel hLip.continuous p (s j)
+    have hm := qM hLip.continuous p (s j)
     exact measurable_const.mul hm.stronglyMeasurable.integral_prod_right'.measurable
-  have hw_nonneg (j : ℕ) (x : TestSpace m) : 0 ≤ w j x :=
+  have hw_nonneg (j : ℕ) (x : qA m) : 0 ≤ w j x :=
     mul_nonneg (sub_nonneg.mpr (hs j).2.le)
-      (integral_nonneg fun h => orderedDisplacementKernel_nonneg χ p (s j) (x, h))
-  have hwC (j : ℕ) (x : TestSpace m) : |w j x| ≤ C := by
+      (integral_nonneg fun h => qG χ p (s j) (x, h))
+  have hwC (j : ℕ) (x : qA m) : |w j x| ≤ C := by
     rw [abs_of_nonneg (hw_nonneg j x)]
-    exact normalized_ordered_cutoff_integral_le hLip hB hp (hs j) hs₀.1 (hss₀ j) x
-  have hwM (j : ℕ) (x : TestSpace m) : |w j x| ≤ M j := by
+    exact zC hLip hB hp (hs j) hs₀.1 (hss₀ j) x
+  have hwM (j : ℕ) (x : qA m) : |w j x| ≤ M j := by
     rw [abs_of_nonneg (hw_nonneg j x)]
-    exact normalized_ordered_cutoff_integral_le_with_remainder hLip hB hp (hs j) hs₀.1 (hss₀ j) x
+    exact qd hLip hB hp (hs j) hs₀.1 (hss₀ j) x
   have hM : Tendsto M atTop (𝓝 ((directionSurface m).real univ * ((L : ℝ) ^ p / p))) := by
     have hzero : Tendsto (fun j => 1 - s j) atTop (𝓝 0) := by
       simpa only [sub_self] using (tendsto_const_nhds (x := (1 : ℝ))).sub hslim
@@ -5561,10 +5561,10 @@ open scoped ENNReal Topology
 
 namespace SobolevSharp
 
-local instance (m : ℕ) : MeasurableSpace (OnePoint (TestSpace m)) := borel _
-local instance (m : ℕ) : BorelSpace (OnePoint (TestSpace m)) := ⟨rfl⟩
+local instance (m : ℕ) : MeasurableSpace (OnePoint (qA m)) := borel _
+local instance (m : ℕ) : BorelSpace (OnePoint (qA m)) := ⟨rfl⟩
 
-theorem continuous_const_extension_onePoint
+theorem qU
     {X : Type*} [TopologicalSpace X] {w : X → ℝ} (hw : Continuous w)
     {c : ℝ} {K : Set X} (hK : IsCompact K) (hK' : IsClosed K)
     (hout : ∀ x ∉ K, w x = c) : Continuous (fun z : OnePoint X => z.elim c w) := by
@@ -5574,13 +5574,13 @@ theorem continuous_const_extension_onePoint
   have hflat : ∀ᶠ x in coclosedCompact X, w x = c := hmem.mono fun x hx => hout x hx
   exact tendsto_const_nhds.congr' (hflat.mono fun _ hx => hx.symm)
 
-theorem criticalMassProbability_integral_eq {m : ℕ} (g : TestSpace m → ℝ)
+theorem criticalMassProbability_integral_eq {m : ℕ} (g : qA m → ℝ)
     (hg : Integrable g) (hg0 : ∀ x, 0 ≤ g x) (hunit : (∫ x, g x) = 1)
-    {w : OnePoint (TestSpace m) → ℝ} (hw : Measurable w) :
-    (∫ z, w z ∂(criticalMassProbability g hg hg0 hunit : Measure (OnePoint (TestSpace m)))) =
-      ∫ x, g x * w (x : OnePoint (TestSpace m)) := by
-  let i : TestSpace m → OnePoint (TestSpace m) := (↑)
-  let ρ : Measure (TestSpace m) := volume.withDensity fun x => ENNReal.ofReal (g x)
+    {w : OnePoint (qA m) → ℝ} (hw : Measurable w) :
+    (∫ z, w z ∂(criticalMassProbability g hg hg0 hunit : Measure (OnePoint (qA m)))) =
+      ∫ x, g x * w (x : OnePoint (qA m)) := by
+  let i : qA m → OnePoint (qA m) := (↑)
+  let ρ : Measure (qA m) := volume.withDensity fun x => ENNReal.ofReal (g x)
   change (∫ z, w z ∂Measure.map i ρ) = _
   rw [integral_map OnePoint.continuous_coe.measurable.aemeasurable hw.aestronglyMeasurable]
   rw [show ρ = volume.withDensity (fun x => ENNReal.ofReal (g x)) from rfl,
@@ -5589,29 +5589,29 @@ theorem criticalMassProbability_integral_eq {m : ℕ} (g : TestSpace m → ℝ)
   exact integral_congr_ae (Eventually.of_forall fun x => by
     simp only [ENNReal.toReal_ofReal (hg0 x), smul_eq_mul])
 
-theorem tendsto_critical_cutoff_mass {m : ℕ} {u : ℕ → TestSpace m → ℝ}
+theorem zE {m : ℕ} {u : ℕ → qA m → ℝ}
     {qj : ℕ → ℝ} {q : ℝ} (hq : 0 < q) (hqj : ∀ j, 0 < qj j)
     (hqjlim : Tendsto qj atTop (𝓝 q))
     (hI : ∀ j, Integrable (fun x => |u j x| ^ qj j))
     (hunit : ∀ j, (∫ x, |u j x| ^ qj j) = 1)
-    {ν : ProbabilityMeasure (OnePoint (TestSpace m))}
+    {ν : ProbabilityMeasure (OnePoint (qA m))}
     (hν : Tendsto (fun j => criticalMassProbability (fun x => |u j x| ^ qj j)
       (hI j) (fun _ => Real.rpow_nonneg (abs_nonneg _) _) (hunit j)) atTop (𝓝 ν))
-    {w : OnePoint (TestSpace m) → ℝ} (hw : Continuous w)
+    {w : OnePoint (qA m) → ℝ} (hw : Continuous w)
     (hwI : ∀ z, w z ∈ Icc (0 : ℝ) 1) :
-    Tendsto (fun j => ∫ x : TestSpace m, |w (x : OnePoint (TestSpace m)) * u j x| ^ qj j)
-      atTop (𝓝 (∫ z, w z ^ q ∂(ν : Measure (OnePoint (TestSpace m))))) := by
+    Tendsto (fun j => ∫ x : qA m, |w (x : OnePoint (qA m)) * u j x| ^ qj j)
+      atTop (𝓝 (∫ z, w z ^ q ∂(ν : Measure (OnePoint (qA m))))) := by
   have h := tendsto_integral_varying_power_of_probability_tendsto hν hw hwI hq hqj hqjlim
   have heq (j : ℕ) :
       (∫ z, w z ^ qj j ∂(criticalMassProbability (fun x => |u j x| ^ qj j)
         (hI j) (fun _ => Real.rpow_nonneg (abs_nonneg _) _) (hunit j) :
-          Measure (OnePoint (TestSpace m)))) =
-        ∫ x : TestSpace m, |w (x : OnePoint (TestSpace m)) * u j x| ^ qj j := by
+          Measure (OnePoint (qA m)))) =
+        ∫ x : qA m, |w (x : OnePoint (qA m)) * u j x| ^ qj j := by
     rw [criticalMassProbability_integral_eq (hw := hw.measurable.pow measurable_const)]
     refine integral_congr_ae (Eventually.of_forall fun x => ?_)
     dsimp only
-    rw [abs_mul, abs_of_nonneg (hwI (x : OnePoint (TestSpace m))).1,
-      Real.mul_rpow (hwI (x : OnePoint (TestSpace m))).1 (abs_nonneg _), mul_comm]
+    rw [abs_mul, abs_of_nonneg (hwI (x : OnePoint (qA m))).1,
+      Real.mul_rpow (hwI (x : OnePoint (qA m))).1 (abs_nonneg _), mul_comm]
   simpa only [heq] using h
 
 end SobolevSharp
@@ -5620,7 +5620,7 @@ open scoped Topology
 
 namespace SobolevSharp
 
-theorem tendsto_integral_power_cutoff_to_measure {X : Type*} [MeasurableSpace X]
+theorem qv {X : Type*} [MeasurableSpace X]
     {μ : Measure X} [IsFiniteMeasure μ] {S : Set X} (hS : MeasurableSet S)
     {w : ℕ → X → ℝ} (hw : ∀ j, AEMeasurable (w j) μ)
     (hwI : ∀ j, ∀ᵐ x ∂μ, w j x ∈ Icc (0 : ℝ) 1)
@@ -5659,9 +5659,9 @@ open scoped NNReal ContDiff Topology
 
 namespace SobolevSharp
 
-theorem exists_quantitative_smooth_power_partition {m : ℕ} {p : ℝ} (hp : 0 < p) :
-    ∃ Lχ Lψ : ℝ≥0, ∀ (o : TestSpace m) (r : ℝ), 0 < r →
-      ∃ χ ψ : TestSpace m → ℝ,
+theorem qX {m : ℕ} {p : ℝ} (hp : 0 < p) :
+    ∃ Lχ Lψ : ℝ≥0, ∀ (o : qA m) (r : ℝ), 0 < r →
+      ∃ χ ψ : qA m → ℝ,
         ContDiff ℝ ∞ χ ∧ ContDiff ℝ ∞ ψ ∧
         HasCompactSupport χ ∧ HasCompactSupport (ψ - 1) ∧
         LipschitzWith (Lχ * ‖r⁻¹‖₊) χ ∧ LipschitzWith (Lψ * ‖r⁻¹‖₊) ψ ∧
@@ -5669,8 +5669,8 @@ theorem exists_quantitative_smooth_power_partition {m : ℕ} {p : ℝ} (hp : 0 <
         (∀ x ∈ closedBall o r, χ x = 1 ∧ ψ x = 0) ∧
         (∀ x ∉ ball o (2 * r), χ x = 0 ∧ ψ x = 1) := by
   obtain ⟨χ₀, ψ₀, hχ₀, hψ₀, hχc, hψc, hpart, hinner, houter⟩ :=
-    exists_smooth_power_partition_on_annulus hp (by norm_num : (0 : ℝ) ≤ 1)
-      (by norm_num : (1 : ℝ) < 2) (0 : TestSpace m)
+    qw hp (by norm_num : (0 : ℝ) ≤ 1)
+      (by norm_num : (1 : ℝ) < 2) (0 : qA m)
   obtain ⟨Lχ, hLχ⟩ := ContDiff.lipschitzWith_of_hasCompactSupport hχc hχ₀ (by simp)
   obtain ⟨Lψ, hLψ⟩ := ContDiff.lipschitzWith_of_hasCompactSupport hψc
     (hψ₀.sub contDiff_const) (by simp)
@@ -5680,11 +5680,11 @@ theorem exists_quantitative_smooth_power_partition {m : ℕ} {p : ℝ} (hp : 0 <
     simpa only [Real.dist_eq, Pi.sub_apply, Pi.one_apply, sub_sub_sub_cancel_right] using
       hLψ.dist_le_mul x y
   refine ⟨Lχ, Lψ, fun o r hr => ?_⟩
-  let T (x : TestSpace m) := r⁻¹ • (x - o)
+  let T (x : qA m) := r⁻¹ • (x - o)
   let χ := χ₀ ∘ T
   let ψ := ψ₀ ∘ T
   have hT : ContDiff ℝ ∞ T := by
-    have htrans : ContDiff ℝ ∞ (fun x : TestSpace m => x - o) := contDiff_id.sub contDiff_const
+    have htrans : ContDiff ℝ ∞ (fun x : qA m => x - o) := contDiff_id.sub contDiff_const
     exact ContDiff.const_smul (r⁻¹ : ℝ) htrans
   have hTL : LipschitzWith ‖r⁻¹‖₊ T := by
     rw [lipschitzWith_iff_dist_le_mul]
@@ -5692,15 +5692,15 @@ theorem exists_quantitative_smooth_power_partition {m : ℕ} {p : ℝ} (hp : 0 <
     rw [dist_eq_norm]
     change ‖r⁻¹ • (x - o) - r⁻¹ • (y - o)‖ ≤ ‖r⁻¹‖ * dist x y
     rw [← smul_sub, sub_sub_sub_cancel_right, norm_smul, dist_eq_norm]
-  have hnorm (x : TestSpace m) : ‖T x‖ = ‖x - o‖ / r := by
+  have hnorm (x : qA m) : ‖T x‖ = ‖x - o‖ / r := by
     change ‖r⁻¹ • (x - o)‖ = ‖x - o‖ / r
     rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg (inv_nonneg.mpr hr.le), div_eq_mul_inv, mul_comm]
-  have hnear (x : TestSpace m) (hx : x ∈ closedBall o r) : χ x = 1 ∧ ψ x = 0 := by
+  have hnear (x : qA m) (hx : x ∈ closedBall o r) : χ x = 1 ∧ ψ x = 0 := by
     have hdist : ‖x - o‖ ≤ r := by simpa only [mem_closedBall, dist_eq_norm] using hx
     apply hinner
     rw [mem_closedBall, dist_zero_right, hnorm, div_le_iff₀ hr, one_mul]
     exact hdist
-  have hfar (x : TestSpace m) (hx : x ∉ ball o (2 * r)) : χ x = 0 ∧ ψ x = 1 := by
+  have hfar (x : qA m) (hx : x ∉ ball o (2 * r)) : χ x = 0 ∧ ψ x = 1 := by
     have hdist : 2 * r ≤ ‖x - o‖ :=
       by simpa only [mem_ball, dist_eq_norm, not_lt] using hx
     apply houter
@@ -5721,7 +5721,7 @@ open scoped ENNReal Topology
 
 namespace SobolevSharp
 
-theorem integral_abs_rpow_le_holder {X : Type*} [MeasurableSpace X] {μ : Measure X}
+theorem zI {X : Type*} [MeasurableSpace X] {μ : Measure X}
     [IsFiniteMeasure μ] {v : X → ℝ} (hv : AEMeasurable v μ)
     {p q : ℝ} (hp : 0 < p) (hpq : p < q)
     (hI : Integrable (fun x => |v x| ^ q) μ) :
@@ -5753,14 +5753,14 @@ theorem integral_abs_rpow_le_holder {X : Type*} [MeasurableSpace X] {μ : Measur
     (memLp_const (μ := μ) (p := ENNReal.ofReal b) (1 : ℝ))
   simpa only [mul_one, Real.one_rpow, integral_const, smul_eq_mul, ha', hb', hfp, f] using h
 
-theorem annulus_power_integral_le_critical {m : ℕ} {v : TestSpace m → ℝ}
+theorem zL {m : ℕ} {v : qA m → ℝ}
     (hv : AEMeasurable v volume) {p q : ℝ} (hp : 0 < p) (hpq : p < q)
     (hcrit : (↑(m + 1) : ℝ) * (1 - p / q) = p)
-    (hI : Integrable (fun x => |v x| ^ q)) (o : TestSpace m) {r : ℝ} (hr : 0 < r) :
+    (hI : Integrable (fun x => |v x| ^ q)) (o : qA m) {r : ℝ} (hr : 0 < r) :
     (∫ x in closedBall o (2 * r) \ ball o r, |v x| ^ p) ≤
-      r ^ p * (((volume : Measure (TestSpace m)).real (closedBall 0 2)) ^ (1 - p / q) *
+      r ^ p * (((volume : Measure (qA m)).real (closedBall 0 2)) ^ (1 - p / q) *
         (∫ x in closedBall o (2 * r) \ ball o r, |v x| ^ q) ^ (p / q)) := by
-  let μ : Measure (TestSpace m) := volume
+  let μ : Measure (qA m) := volume
   let A := closedBall o (2 * r) \ ball o r
   let V := μ.real (closedBall 0 2)
   let e := 1 - p / q
@@ -5774,7 +5774,7 @@ theorem annulus_power_integral_le_critical {m : ℕ} {v : TestSpace m → ℝ}
     change (μ (closedBall o (2 * r))).toReal = _
     rw [mul_comm (2 : ℝ), μ.addHaar_closedBall_mul_of_pos o hr, ENNReal.toReal_mul,
       ENNReal.toReal_ofReal (pow_nonneg hr.le _)]
-    simp only [TestSpace, finrank_euclideanSpace, Fintype.card_fin, V, measureReal_def]
+    simp only [qA, finrank_euclideanSpace, Fintype.card_fin, V, measureReal_def]
   have hVolPow : (μ.real A) ^ e ≤ r ^ p * V ^ e := by
     calc
       _ ≤ (μ.real (closedBall o (2 * r))) ^ e :=
@@ -5782,7 +5782,7 @@ theorem annulus_power_integral_le_critical {m : ℕ} {v : TestSpace m → ℝ}
       _ = _ := by
         rw [hVol, Real.mul_rpow (pow_nonneg hr.le _) hV, ← Real.rpow_natCast,
           ← Real.rpow_mul hr.le, show (↑(m + 1) : ℝ) * e = p from hcrit]
-  have h := integral_abs_rpow_le_holder
+  have h := zI
     (μ := μ.restrict A) (hv.mono_ac Measure.restrict_le_self.absolutelyContinuous)
     hp hpq (hI.integrableOn : IntegrableOn _ A μ)
   have hμA : (μ.restrict A).real univ = μ.real A := by simp [measureReal_def]
@@ -5813,8 +5813,8 @@ theorem tendsto_setIntegral_of_eventually_not_mem {X : Type*} [MeasurableSpace X
     tendsto_integral_of_dominated_convergence (fun x => ‖g x‖)
       (fun j => hg.aestronglyMeasurable.indicator (hA j)) hg.norm hb hlim
 
-theorem tendsto_setIntegral_transition_annulus {m : ℕ} {g : TestSpace m → ℝ}
-    (hg : Integrable g) (o : TestSpace m) {r : ℕ → ℝ} (hr : ∀ j, 0 < r j)
+theorem zB {m : ℕ} {g : qA m → ℝ}
+    (hg : Integrable g) (o : qA m) {r : ℕ → ℝ} (hr : ∀ j, 0 < r j)
     (hlim : Tendsto r atTop (𝓝 0) ∨ Tendsto r atTop atTop) :
     Tendsto (fun j => ∫ x in closedBall o (2 * r j) \ ball o (r j), g x) atTop (𝓝 0) := by
   refine tendsto_setIntegral_of_eventually_not_mem hg
@@ -5890,19 +5890,19 @@ open scoped NNReal Topology
 
 namespace SobolevSharp
 
-theorem tendsto_critical_annulus_cutoff_error_bound {m : ℕ} {v : TestSpace m → ℝ}
+theorem qr {m : ℕ} {v : qA m → ℝ}
     (hv : AEMeasurable v volume) {p q : ℝ} (hp : 0 < p) (hpq : p < q)
     (hcrit : (↑(m + 1) : ℝ) * (1 - p / q) = p)
-    (hI : Integrable (fun x => |v x| ^ q)) (o : TestSpace m) (L : ℝ≥0)
+    (hI : Integrable (fun x => |v x| ^ q)) (o : qA m) (L : ℝ≥0)
     {r : ℕ → ℝ} (hr : ∀ j, 0 < r j)
     (hlim : Tendsto r atTop (𝓝 0) ∨ Tendsto r atTop atTop) :
     Tendsto (fun j => ((directionSurface m).real univ * ((↑(L * ‖(r j)⁻¹‖₊) : ℝ) ^ p / p)) *
       (∫ x in closedBall o (2 * r j) \ ball o (r j), |v x| ^ p)) atTop (𝓝 0) := by
   let A (j : ℕ) := closedBall o (2 * r j) \ ball o (r j)
   let G (j : ℕ) := ∫ x in A j, |v x| ^ q
-  let V := (volume : Measure (TestSpace m)).real (closedBall 0 2)
+  let V := (volume : Measure (qA m)).real (closedBall 0 2)
   let C := (directionSurface m).real univ * ((L : ℝ) ^ p / p) * V ^ (1 - p / q)
-  have hG : Tendsto G atTop (𝓝 0) := tendsto_setIntegral_transition_annulus hI o hr hlim
+  have hG : Tendsto G atTop (𝓝 0) := zB hI o hr hlim
   have hq : 0 < q := hp.trans hpq
   have hGpow := hG.rpow_const (Or.inr (div_nonneg hp.le hq.le))
   rw [Real.zero_rpow (div_pos hp hq).ne'] at hGpow
@@ -5911,7 +5911,7 @@ theorem tendsto_critical_annulus_cutoff_error_bound {m : ℕ} {v : TestSpace m �
   refine squeeze_zero (fun j => mul_nonneg (by positivity)
     (integral_nonneg fun x => Real.rpow_nonneg (abs_nonneg _) _)) (fun j => ?_) hmajor
   refine (mul_le_mul_of_nonneg_left
-    (annulus_power_integral_le_critical hv hp hpq hcrit hI o (hr j)) (by positivity)).trans_eq ?_
+    (zL hv hp hpq hcrit hI o (hr j)) (by positivity)).trans_eq ?_
   have hrinv := inv_nonneg.mpr (hr j).le
   have hcancel : ((L : ℝ) * (r j)⁻¹) ^ p * (r j) ^ p = (L : ℝ) ^ p := by
     rw [← Real.mul_rpow (mul_nonneg L.coe_nonneg hrinv) (hr j).le,
@@ -5923,13 +5923,13 @@ theorem tendsto_critical_annulus_cutoff_error_bound {m : ℕ} {v : TestSpace m �
           (((L : ℝ) * (r j)⁻¹) ^ p * (r j) ^ p) := by dsimp only [A]; ring
     _ = _ := by rw [hcancel]; dsimp only [A]; ring
 
-theorem locally_constant_off_transition_annulus {m : ℕ} {χ ψ : TestSpace m → ℝ}
-    {o : TestSpace m} {r : ℝ}
+theorem qz {m : ℕ} {χ ψ : qA m → ℝ}
+    {o : qA m} {r : ℝ}
     (hinner : ∀ x ∈ closedBall o r, χ x = 1 ∧ ψ x = 0)
     (houter : ∀ x ∉ ball o (2 * r), χ x = 0 ∧ ψ x = 1)
-    (x : TestSpace m) (hx : x ∉ closedBall o (2 * r) \ ball o r) :
-    ∃ δ > 0, ∀ h : TestSpace m, ‖h‖ ≤ δ → χ (x + h) = χ x ∧ ψ (x + h) = ψ x := by
-  have hstep (h : TestSpace m) : dist (x + h) x = ‖h‖ := by rw [dist_eq_norm, add_sub_cancel_left]
+    (x : qA m) (hx : x ∉ closedBall o (2 * r) \ ball o r) :
+    ∃ δ > 0, ∀ h : qA m, ‖h‖ ≤ δ → χ (x + h) = χ x ∧ ψ (x + h) = ψ x := by
+  have hstep (h : qA m) : dist (x + h) x = ‖h‖ := by rw [dist_eq_norm, add_sub_cancel_left]
   by_cases hx' : x ∈ ball o r
   · have hdist := mem_ball.mp hx'
     refine ⟨r - dist x o, sub_pos.mpr hdist, fun h hh => ?_⟩
@@ -5959,7 +5959,7 @@ open scoped Topology
 
 namespace SobolevSharp
 
-theorem power_partition_mem_unit_interval {a b p : ℝ} (hp : 0 < p)
+theorem qK {a b p : ℝ} (hp : 0 < p)
     (ha : 0 ≤ a) (hb : 0 ≤ b) (hs : a ^ p + b ^ p = 1) :
     a ∈ Icc (0 : ℝ) 1 ∧ b ∈ Icc (0 : ℝ) 1 := by
   have hbound {x y : ℝ} (hy : 0 ≤ y) (hxy : x ^ p + y ^ p = 1) : x ≤ 1 := by
@@ -5970,14 +5970,14 @@ theorem power_partition_mem_unit_interval {a b p : ℝ} (hp : 0 < p)
   exact ⟨⟨ha, hbound hb hs⟩, ⟨hb, hbound ha (by rw [add_comm]; exact hs)⟩⟩
 
 theorem eventually_shrinking_power_cutoffs_eq_indicators {m : ℕ}
-    (o : TestSpace m) {r : ℕ → ℝ} (hr : ∀ j, 0 < r j)
-    (hlim : Tendsto r atTop (𝓝 0)) {χ ψ : ℕ → TestSpace m → ℝ}
+    (o : qA m) {r : ℕ → ℝ} (hr : ∀ j, 0 < r j)
+    (hlim : Tendsto r atTop (𝓝 0)) {χ ψ : ℕ → qA m → ℝ}
     (hinner : ∀ j x, x ∈ closedBall o (r j) → χ j x = 1 ∧ ψ j x = 0)
     (houter : ∀ j x, x ∉ ball o (2 * r j) → χ j x = 0 ∧ ψ j x = 1)
-    (z : OnePoint (TestSpace m)) :
+    (z : OnePoint (qA m)) :
     ∀ᶠ j in atTop,
-      z.elim 0 (χ j) = ({(o : OnePoint (TestSpace m))} : Set _).indicator 1 z ∧
-      z.elim 1 (ψ j) = ({(o : OnePoint (TestSpace m))}ᶜ : Set _).indicator 1 z := by
+      z.elim 0 (χ j) = ({(o : OnePoint (qA m))} : Set _).indicator 1 z ∧
+      z.elim 1 (ψ j) = ({(o : OnePoint (qA m))}ᶜ : Set _).indicator 1 z := by
   induction z using OnePoint.rec with
   | infty => exact Eventually.of_forall fun j => by simp
   | coe x =>
@@ -5994,13 +5994,13 @@ theorem eventually_shrinking_power_cutoffs_eq_indicators {m : ℕ}
       simp [hfar.1, hfar.2, h]
 
 theorem eventually_expanding_power_cutoffs_eq_indicators {m : ℕ}
-    (o : TestSpace m) {r : ℕ → ℝ} (hlim : Tendsto r atTop atTop)
-    {χ ψ : ℕ → TestSpace m → ℝ}
+    (o : qA m) {r : ℕ → ℝ} (hlim : Tendsto r atTop atTop)
+    {χ ψ : ℕ → qA m → ℝ}
     (hinner : ∀ j x, x ∈ closedBall o (r j) → χ j x = 1 ∧ ψ j x = 0)
-    (z : OnePoint (TestSpace m)) :
+    (z : OnePoint (qA m)) :
     ∀ᶠ j in atTop,
-      z.elim 0 (χ j) = ({(OnePoint.infty : OnePoint (TestSpace m))}ᶜ : Set _).indicator 1 z ∧
-      z.elim 1 (ψ j) = ({(OnePoint.infty : OnePoint (TestSpace m))} : Set _).indicator 1 z := by
+      z.elim 0 (χ j) = ({(OnePoint.infty : OnePoint (qA m))}ᶜ : Set _).indicator 1 z ∧
+      z.elim 1 (ψ j) = ({(OnePoint.infty : OnePoint (qA m))} : Set _).indicator 1 z := by
   induction z using OnePoint.rec with
   | infty => exact Eventually.of_forall fun j => by simp
   | coe x =>
@@ -6014,9 +6014,9 @@ open scoped ENNReal NNReal Topology
 
 namespace SobolevSharp
 
-theorem local_power_density_convergence_of_tendsto_localBallLp {m : ℕ} (p : ℝ≥0)
+theorem qa {m : ℕ} (p : ℝ≥0)
     (hp : 0 < p) [Fact (1 ≤ (p : ℝ≥0∞))] (R : ℝ)
-    {u : ℕ → TestSpace m → ℝ} (hu : ∀ j, Continuous (u j)) {v : TestSpace m → ℝ}
+    {u : ℕ → qA m → ℝ} (hu : ∀ j, Continuous (u j)) {v : qA m → ℝ}
     {F : Lp ℝ (p : ℝ≥0∞) (localBallMeasure m R)}
     (hv : ⇑F =ᵐ[localBallMeasure m R] fun x => v x)
     (hLp : Tendsto (fun j => localBallLp p R (hu j)) atTop (𝓝 F))
@@ -6025,11 +6025,11 @@ theorem local_power_density_convergence_of_tendsto_localBallLp {m : ℕ} (p : �
       IntegrableOn (fun x => |v x| ^ (p : ℝ)) (closedBall 0 R) ∧
       Tendsto (fun j => ∫ x in closedBall 0 R,
         |(|u j x| ^ (p : ℝ) - |v x| ^ (p : ℝ))|) atTop (𝓝 0) := by
-  let K := closedBall (0 : TestSpace m) R
+  let K := closedBall (0 : qA m) R
   let μ := localBallMeasure m R
   let U (j : ℕ) := localBallLp p R (hu j)
   have hK : MeasurableSet K := isClosed_closedBall.measurableSet
-  have hU (j : ℕ) : ⇑(U j) =ᵐ[μ] fun (x : K) => u j x := coeFn_localBallLp p R (hu j)
+  have hU (j : ℕ) : ⇑(U j) =ᵐ[μ] fun (x : K) => u j x := zS p R (hu j)
   have haeK : ∀ᵐ x : K ∂μ, Tendsto (fun j => u j x) atTop (𝓝 (v x)) :=
     (ae_restrict_iff_subtype hK).mp (ae_restrict_le hae)
   have hIp (W : Lp ℝ (p : ℝ≥0∞) μ) :
@@ -6045,8 +6045,8 @@ theorem local_power_density_convergence_of_tendsto_localBallLp {m : ℕ} (p : �
     have heq (j : ℕ) :
         (∫ x : K, |(|u j x| ^ (p : ℝ) - |v x| ^ (p : ℝ))| ∂μ) =
           ∫ x in K, |(|u j x| ^ (p : ℝ) - |v x| ^ (p : ℝ))| :=
-      integral_subtype_comap (μ := (volume : Measure (TestSpace m))) hK
-        (fun x : TestSpace m => |(|u j x| ^ (p : ℝ) - |v x| ^ (p : ℝ))|)
+      integral_subtype_comap (μ := (volume : Measure (qA m))) hK
+        (fun x : qA m => |(|u j x| ^ (p : ℝ) - |v x| ^ (p : ℝ))|)
     exact hlim.congr' (Eventually.of_forall heq)
 
 end SobolevSharp
@@ -6055,19 +6055,19 @@ open scoped NNReal ContDiff Topology
 
 namespace SobolevSharp
 
-theorem eventually_normalized_power_partition_error_le_annulus
-    {m : ℕ} {χ ψ : TestSpace m → ℝ} {Lχ Lψ : ℝ≥0}
+theorem qb
+    {m : ℕ} {χ ψ : qA m → ℝ} {Lχ Lψ : ℝ≥0}
     (hχ : ContDiff ℝ ∞ χ) (hψ : ContDiff ℝ ∞ ψ)
     (hχc : HasCompactSupport χ) (hψc : HasCompactSupport (ψ - 1))
     (hLχ : LipschitzWith Lχ χ) (hLψ : LipschitzWith Lψ ψ)
-    {o : TestSpace m} {r : ℝ} (hr : 0 < r)
+    {o : qA m} {r : ℝ} (hr : 0 < r)
     {p s₀ : ℝ} (hp : 1 < p) (hs₀ : s₀ ∈ Ioo (0 : ℝ) 1)
     (hpart : ∀ x, 0 ≤ χ x ∧ 0 ≤ ψ x ∧ χ x ^ p + ψ x ^ p = 1)
     (hinner : ∀ x ∈ closedBall o r, χ x = 1 ∧ ψ x = 0)
     (houter : ∀ x ∉ ball o (2 * r), χ x = 0 ∧ ψ x = 1)
     {s q : ℕ → ℝ} (hs : ∀ j, s j ∈ Ioo (0 : ℝ) 1) (hss₀ : ∀ j, s₀ ≤ s j)
     (hslim : Tendsto s atTop (𝓝 1)) (hpq : ∀ j, p ≤ q j)
-    {u : ℕ → TestSpace m → ℝ} {v : TestSpace m → ℝ}
+    {u : ℕ → qA m → ℝ} {v : qA m → ℝ}
     (hu : ∀ j, Continuous (u j)) (huc : ∀ j, HasCompactSupport (u j))
     (hqI : ∀ j, Integrable (fun x => |u j x| ^ q j))
     (hqM : ∀ j, (∫ x, |u j x| ^ q j) ≤ 1)
@@ -6090,7 +6090,7 @@ theorem eventually_normalized_power_partition_error_le_annulus
   obtain ⟨D : ℕ, hD⟩ := exists_nat_ge (max (2 * R) 1)
   have hD₂ : 2 * R ≤ (D : ℝ) := (le_max_left _ _).trans hD
   have hD₁ : 1 ≤ (D : ℝ) := (le_max_right _ _).trans hD
-  have hnorm (x : TestSpace m) : ‖x‖ ≤ ‖x - o‖ + ‖o‖ := by
+  have hnorm (x : qA m) : ‖x‖ ≤ ‖x - o‖ + ‖o‖ := by
     simpa only [sub_add_cancel] using norm_add_le (x - o) o
   have hSD : S ⊆ closedBall 0 D := by
     intro x hx
@@ -6098,50 +6098,50 @@ theorem eventually_normalized_power_partition_error_le_annulus
     rw [mem_closedBall, dist_zero_right]
     dsimp [R] at hD₂
     linarith [hnorm x, norm_nonneg o]
-  have hfar (x : TestSpace m) (hx : R < ‖x‖) : χ x = 0 ∧ ψ x = 1 := by
+  have hfar (x : qA m) (hx : R < ‖x‖) : χ x = 0 ∧ ψ x = 1 := by
     apply houter
     intro hm
     have hm' : ‖x - o‖ < 2 * r := by simpa only [mem_ball, dist_eq_norm] using hm
     dsimp [R] at hx
     linarith [hnorm x]
-  have hunit (x : TestSpace m) : χ x ∈ Icc (0 : ℝ) 1 ∧ ψ x ∈ Icc (0 : ℝ) 1 :=
-    power_partition_mem_unit_interval (zero_lt_one.trans hp) (hpart x).1
+  have hunit (x : qA m) : χ x ∈ Icc (0 : ℝ) 1 ∧ ψ x ∈ Icc (0 : ℝ) 1 :=
+    qK (zero_lt_one.trans hp) (hpart x).1
       (hpart x).2.1 (hpart x).2.2
-  have hχB (x : TestSpace m) : |χ x| ≤ 1 := by
+  have hχB (x : qA m) : |χ x| ≤ 1 := by
     rw [abs_of_nonneg (hunit x).1.1]
     exact (hunit x).1.2
-  have hψB (x : TestSpace m) : |ψ x| ≤ 1 := by
+  have hψB (x : qA m) : |ψ x| ≤ 1 := by
     rw [abs_of_nonneg (hunit x).2.1]
     exact (hunit x).2.2
-  have hψB₁ (x : TestSpace m) : |ψ x - 1| ≤ 1 :=
+  have hψB₁ (x : qA m) : |ψ x - 1| ≤ 1 :=
     abs_le.mpr ⟨by linarith [(hunit x).2.1], by linarith [(hunit x).2.2]⟩
-  have hflat := locally_constant_off_transition_annulus hinner houter
-  have hχflat (x : TestSpace m) (hx : x ∉ S) :
-      ∃ δ > 0, ∀ h : TestSpace m, ‖h‖ ≤ δ → χ (x + h) = χ x := by
+  have hflat := qz hinner houter
+  have hχflat (x : qA m) (hx : x ∉ S) :
+      ∃ δ > 0, ∀ h : qA m, ‖h‖ ≤ δ → χ (x + h) = χ x := by
     obtain ⟨δ, hδ, hδflat⟩ := hflat x hx
     exact ⟨δ, hδ, fun h hh => (hδflat h hh).1⟩
-  have hψflat (x : TestSpace m) (hx : x ∉ S) :
-      ∃ δ > 0, ∀ h : TestSpace m, ‖h‖ ≤ δ → ψ (x + h) = ψ x := by
+  have hψflat (x : qA m) (hx : x ∉ S) :
+      ∃ δ > 0, ∀ h : qA m, ‖h‖ ≤ δ → ψ (x + h) = ψ x := by
     obtain ⟨δ, hδ, hδflat⟩ := hflat x hx
     exact ⟨δ, hδ, fun h hh => (hδflat h hh).2⟩
-  have hχerr := eventually_normalized_cutoff_error_le_transition hLχ hR
+  have hχerr := qg hLχ hR
     (fun x hx => (hfar x hx).1) hχB (fun x => by simpa only [sub_zero] using hχB x)
     hD₂ hD₁ hS hSD hχflat (zero_lt_one.trans hp) hs₀ hs hss₀ hslim hpq
     (fun j => (hu j).aemeasurable) hqI hqM (huI D) (hvI D) (hlocal D) (half_pos hε)
-  have hψerr := eventually_normalized_cutoff_error_le_transition hLψ hR
+  have hψerr := qg hLψ hR
     (fun x hx => (hfar x hx).2) hψB hψB₁ hD₂ hD₁ hS hSD hψflat
     (zero_lt_one.trans hp) hs₀ hs hss₀ hslim hpq (fun j => (hu j).aemeasurable)
     hqI hqM (huI D) (hvI D) (hlocal D) (half_pos hε)
   filter_upwards [hχerr, hψerr] with j hjχ hjψ
   have hχI : Integrable (fun x => |u j x| ^ p * ∫ h, orderedDisplacementKernel χ p (s j) (x, h)) := by
     have hχc₀ : HasCompactSupport (χ - fun _ => (0 : ℝ)) := by
-      change HasCompactSupport (χ - (0 : TestSpace m → ℝ))
+      change HasCompactSupport (χ - (0 : qA m → ℝ))
       simpa only [sub_zero] using hχc
     simpa only [cutoffErrorDensity, integral_const_mul] using
-      (integrable_cutoffErrorDensity (hu j) (huc j) hχ hχc₀ hp (hs j)).integral_prod_left
+      (qQ (hu j) (huc j) hχ hχc₀ hp (hs j)).integral_prod_left
   have hψI : Integrable (fun x => |u j x| ^ p * ∫ h, orderedDisplacementKernel ψ p (s j) (x, h)) := by
     simpa only [cutoffErrorDensity, integral_const_mul] using
-      (integrable_cutoffErrorDensity (hu j) (huc j) hψ hψc hp (hs j)).integral_prod_left
+      (qQ (hu j) (huc j) hψ hψc hp (hs j)).integral_prod_left
   have heq : (∫ x, |u j x| ^ p *
         ((∫ h, orderedDisplacementKernel χ p (s j) (x, h)) +
           ∫ h, orderedDisplacementKernel ψ p (s j) (x, h))) =
@@ -6158,21 +6158,21 @@ open scoped ContDiff
 
 namespace SobolevSharp
 
-noncomputable def normalizedDisplacementEnergy {m : ℕ} (p s : ℝ) (u : TestSpace m → ℝ) : ℝ :=
+noncomputable def normalizedDisplacementEnergy {m : ℕ} (p s : ℝ) (u : qA m → ℝ) : ℝ :=
   (1 - s) * ∫ h, displacementKernel u p s h
 
 noncomputable def cutoffDisplacementError {m : ℕ} (p s : ℝ)
-    (u χ ψ : TestSpace m → ℝ) : ℝ :=
+    (u χ ψ : qA m → ℝ) : ℝ :=
   (1 - s) * ∫ x, |u x| ^ p *
     ((∫ h, orderedDisplacementKernel χ p s (x, h)) + ∫ h, orderedDisplacementKernel ψ p s (x, h))
 
-theorem best_mul_cutoff_masses_le_localized_energy {m : ℕ} {u χ ψ : TestSpace m → ℝ}
+theorem best_mul_cutoff_masses_le_localized_energy {m : ℕ} {u χ ψ : qA m → ℝ}
     (hu : ContDiff ℝ ∞ u) (huc : HasCompactSupport u)
     (hχ : ContDiff ℝ ∞ χ) (hψ : ContDiff ℝ ∞ ψ)
     (hχc : HasCompactSupport χ) (hψc : HasCompactSupport (ψ - 1))
     {p s q best θ : ℝ} (hp : 1 < p) (hs : s ∈ Ioo (0 : ℝ) 1) (hθ : θ ∈ Ioo (0 : ℝ) 1)
     (hpart : ∀ x, 0 ≤ χ x ∧ 0 ≤ ψ x ∧ χ x ^ p + ψ x ^ p = 1)
-    (hbest : ∀ f : TestSpace m → ℝ, ContDiff ℝ ∞ f → HasCompactSupport f →
+    (hbest : ∀ f : qA m → ℝ, ContDiff ℝ ∞ f → HasCompactSupport f →
       best * (∫ x, |f x| ^ q) ^ (p / q) ≤ normalizedDisplacementEnergy p s f) :
     best * ((∫ x, |χ x * u x| ^ q) ^ (p / q) + (∫ x, |ψ x * u x| ^ q) ^ (p / q)) ≤
       (1 - θ) ^ (1 - p) * normalizedDisplacementEnergy p s u +
@@ -6182,7 +6182,7 @@ theorem best_mul_cutoff_masses_le_localized_energy {m : ℕ} {u χ ψ : TestSpac
   rw [mul_add]
   refine (add_le_add hχbest hψbest).trans ?_
   simpa only [normalizedDisplacementEnergy, cutoffDisplacementError, mul_add] using
-    normalized_displacement_energy_localization hu huc hχ hψ hχc hψc hp hs hθ hpart
+    qs hu huc hχ hψ hχc hψc hp hs hθ hpart
 
 end SobolevSharp
 open Filter Function Set
@@ -6224,11 +6224,11 @@ open scoped ENNReal NNReal ContDiff Topology
 
 namespace SobolevSharp
 
-local instance (m : ℕ) : MeasurableSpace (OnePoint (TestSpace m)) := borel _
-local instance (m : ℕ) : BorelSpace (OnePoint (TestSpace m)) := ⟨rfl⟩
+local instance (m : ℕ) : MeasurableSpace (OnePoint (qA m)) := borel _
+local instance (m : ℕ) : BorelSpace (OnePoint (qA m)) := ⟨rfl⟩
 
 theorem critical_probability_mass_eq_zero_or_one_of_cutoffs
-    {m : ℕ} {u : ℕ → TestSpace m → ℝ} {v : TestSpace m → ℝ}
+    {m : ℕ} {u : ℕ → qA m → ℝ} {v : qA m → ℝ}
     (hu : ∀ j, ContDiff ℝ ∞ (u j)) (huc : ∀ j, HasCompactSupport (u j))
     (hv : AEMeasurable v volume)
     {p Q s₀ : ℝ} (hp : 1 < p) (hpQ : p < Q)
@@ -6245,15 +6245,15 @@ theorem critical_probability_mass_eq_zero_or_one_of_cutoffs
       |(|u j x| ^ p - |v x| ^ p)|) atTop (𝓝 0))
     {S : ℝ} (hS : 0 < S) (hbestlim : Tendsto best atTop (𝓝 S))
     (henergy : Tendsto (fun j => normalizedDisplacementEnergy p (s j) (u j)) atTop (𝓝 S))
-    (hbest : ∀ j (f : TestSpace m → ℝ), ContDiff ℝ ∞ f → HasCompactSupport f →
+    (hbest : ∀ j (f : qA m → ℝ), ContDiff ℝ ∞ f → HasCompactSupport f →
       best j * (∫ x, |f x| ^ q j) ^ (p / q j) ≤ normalizedDisplacementEnergy p (s j) f)
-    {ν : ProbabilityMeasure (OnePoint (TestSpace m))}
+    {ν : ProbabilityMeasure (OnePoint (qA m))}
     (hν : Tendsto (fun j => criticalMassProbability (fun x => |u j x| ^ q j)
       (hqI j) (fun _ => Real.rpow_nonneg (abs_nonneg _) _) (hunit j)) atTop (𝓝 ν))
-    (o : TestSpace m) {r : ℕ → ℝ} (hr : ∀ k, 0 < r k)
+    (o : qA m) {r : ℕ → ℝ} (hr : ∀ k, 0 < r k)
     (hrlim : Tendsto r atTop (𝓝 0) ∨ Tendsto r atTop atTop)
-    {T : Set (OnePoint (TestSpace m))} (hT : MeasurableSet T)
-    {χ ψ : ℕ → TestSpace m → ℝ} {Lχ Lψ : ℝ≥0}
+    {T : Set (OnePoint (qA m))} (hT : MeasurableSet T)
+    {χ ψ : ℕ → qA m → ℝ} {Lχ Lψ : ℝ≥0}
     (hχ : ∀ k, ContDiff ℝ ∞ (χ k)) (hψ : ∀ k, ContDiff ℝ ∞ (ψ k))
     (hχc : ∀ k, HasCompactSupport (χ k)) (hψc : ∀ k, HasCompactSupport (ψ k - 1))
     (hLχ : ∀ k, LipschitzWith (Lχ * ‖(r k)⁻¹‖₊) (χ k))
@@ -6261,15 +6261,15 @@ theorem critical_probability_mass_eq_zero_or_one_of_cutoffs
     (hpart : ∀ k x, 0 ≤ χ k x ∧ 0 ≤ ψ k x ∧ χ k x ^ p + ψ k x ^ p = 1)
     (hinner : ∀ k x, x ∈ closedBall o (r k) → χ k x = 1 ∧ ψ k x = 0)
     (houter : ∀ k x, x ∉ ball o (2 * r k) → χ k x = 0 ∧ ψ k x = 1)
-    (hind : ∀ z : OnePoint (TestSpace m), ∀ᶠ k in atTop,
+    (hind : ∀ z : OnePoint (qA m), ∀ᶠ k in atTop,
       z.elim 0 (χ k) = T.indicator 1 z ∧ z.elim 1 (ψ k) = Tᶜ.indicator 1 z) :
-    (ν : Measure (OnePoint (TestSpace m))).real T = 0 ∨
-      (ν : Measure (OnePoint (TestSpace m))).real T = 1 := by
-  let μ : Measure (OnePoint (TestSpace m)) := ν
-  let wχ (k : ℕ) (z : OnePoint (TestSpace m)) := z.elim 0 (χ k)
-  let wψ (k : ℕ) (z : OnePoint (TestSpace m)) := z.elim 1 (ψ k)
-  let Mχ (k j : ℕ) := ∫ x : TestSpace m, |χ k x * u j x| ^ q j
-  let Mψ (k j : ℕ) := ∫ x : TestSpace m, |ψ k x * u j x| ^ q j
+    (ν : Measure (OnePoint (qA m))).real T = 0 ∨
+      (ν : Measure (OnePoint (qA m))).real T = 1 := by
+  let μ : Measure (OnePoint (qA m)) := ν
+  let wχ (k : ℕ) (z : OnePoint (qA m)) := z.elim 0 (χ k)
+  let wψ (k : ℕ) (z : OnePoint (qA m)) := z.elim 1 (ψ k)
+  let Mχ (k j : ℕ) := ∫ x : qA m, |χ k x * u j x| ^ q j
+  let Mψ (k j : ℕ) := ∫ x : qA m, |ψ k x * u j x| ^ q j
   let aχ (k : ℕ) := ∫ z, wχ k z ^ Q ∂μ
   let aψ (k : ℕ) := ∫ z, wψ k z ^ Q ∂μ
   let K (L : ℝ≥0) (k : ℕ) := (directionSurface m).real univ * ((↑(L * ‖(r k)⁻¹‖₊) : ℝ) ^ p / p)
@@ -6279,42 +6279,42 @@ theorem critical_probability_mass_eq_zero_or_one_of_cutoffs
   have hQ : 0 < Q := hp0.trans hpQ
   have hq (j : ℕ) : 0 < q j := hp0.trans_le (hpq j)
   have hwχ (k : ℕ) : Continuous (wχ k) :=
-    continuous_const_extension_onePoint (hχ k).continuous (isCompact_closedBall o (2 * r k))
+    qU (hχ k).continuous (isCompact_closedBall o (2 * r k))
       isClosed_closedBall (fun x hx => (houter k x (fun hx' => hx (ball_subset_closedBall hx'))).1)
   have hwψ (k : ℕ) : Continuous (wψ k) :=
-    continuous_const_extension_onePoint (hψ k).continuous (isCompact_closedBall o (2 * r k))
+    qU (hψ k).continuous (isCompact_closedBall o (2 * r k))
       isClosed_closedBall (fun x hx => (houter k x (fun hx' => hx (ball_subset_closedBall hx'))).2)
-  have hw (k : ℕ) (z : OnePoint (TestSpace m)) :
+  have hw (k : ℕ) (z : OnePoint (qA m)) :
       wχ k z ∈ Icc (0 : ℝ) 1 ∧ wψ k z ∈ Icc (0 : ℝ) 1 := by
     induction z using OnePoint.rec with
     | infty => simp [wχ, wψ]
     | coe x =>
-      exact power_partition_mem_unit_interval hp0 (hpart k x).1
+      exact qK hp0 (hpart k x).1
         (hpart k x).2.1 (hpart k x).2.2
   have hmχ (k : ℕ) : Tendsto (Mχ k) atTop (𝓝 (aχ k)) :=
-    tendsto_critical_cutoff_mass hQ hq hqlim hqI hunit hν (hwχ k) (fun z => (hw k z).1)
+    zE hQ hq hqlim hqI hunit hν (hwχ k) (fun z => (hw k z).1)
   have hmψ (k : ℕ) : Tendsto (Mψ k) atTop (𝓝 (aψ k)) :=
-    tendsto_critical_cutoff_mass hQ hq hqlim hqI hunit hν (hwψ k) (fun z => (hw k z).2)
+    zE hQ hq hqlim hqI hunit hν (hwψ k) (fun z => (hw k z).2)
   have haχ : Tendsto aχ atTop (𝓝 (μ.real T)) :=
-    tendsto_integral_power_cutoff_to_measure hT (fun k => (hwχ k).aemeasurable)
+    qv hT (fun k => (hwχ k).aemeasurable)
       (fun k => Eventually.of_forall fun z => (hw k z).1)
       (Eventually.of_forall fun z => tendsto_const_nhds.congr' ((hind z).mono fun _ hz => hz.1.symm)) hQ
   have haψ : Tendsto aψ atTop (𝓝 (1 - μ.real T)) := by
     rw [← show μ.real Tᶜ = 1 - μ.real T by rw [measureReal_compl hT, probReal_univ]]
-    exact tendsto_integral_power_cutoff_to_measure hT.compl (fun k => (hwψ k).aemeasurable)
+    exact qv hT.compl (fun k => (hwψ k).aemeasurable)
       (fun k => Eventually.of_forall fun z => (hw k z).2)
       (Eventually.of_forall fun z => tendsto_const_nhds.congr' ((hind z).mono fun _ hz => hz.2.symm)) hQ
   have hqratio : Tendsto (fun j => p / q j) atTop (𝓝 (p / Q)) :=
     tendsto_const_nhds.div hqlim hQ.ne'
   have herr : Tendsto err atTop (𝓝 0) := by
-    have h₁ := tendsto_critical_annulus_cutoff_error_bound hv hp0 hpQ hcrit hvQ o Lχ hr hrlim
-    have h₂ := tendsto_critical_annulus_cutoff_error_bound hv hp0 hpQ hcrit hvQ o Lψ hr hrlim
+    have h₁ := qr hv hp0 hpQ hcrit hvQ o Lχ hr hrlim
+    have h₂ := qr hv hp0 hpQ hcrit hvQ o Lψ hr hrlim
     simpa only [err, K, annulus, add_mul, add_zero] using h₁.add h₂
   have hlocalize (k : ℕ) (θ : ℝ) (hθ : θ ∈ Ioo (0 : ℝ) 1) (ε : ℝ) (hε : 0 < ε) :
       ∀ᶠ j in atTop, best j * (Mχ k j ^ (p / q j) + Mψ k j ^ (p / q j)) ≤
         (1 - θ) ^ (1 - p) * normalizedDisplacementEnergy p (s j) (u j) +
           θ ^ (1 - p) * (err k + ε) := by
-    have hb := eventually_normalized_power_partition_error_le_annulus (hχ k) (hψ k)
+    have hb := qb (hχ k) (hψ k)
       (hχc k) (hψc k) (hLχ k) (hLψ k) (hr k) hp hs₀ (hpart k) (hinner k) (houter k)
       hs hss₀ hslim hpq (fun j => (hu j).continuous) huc hqI (fun j => (hunit j).le) huI hvI hlocal hε
     filter_upwards [hb] with j hj
@@ -6349,7 +6349,7 @@ theorem measure_eq_of_local_defect_supported_on_atoms
   have hU (j : ℕ) : (μ - ρ) (U j) = 0 := by
     let T := {x : X | 0 < ν j {x}}
     have : IsFiniteMeasure (ν j) := hν j
-    have hT : μ T = 0 := (countable_positive_singleton_mass (ν j)).measure_zero μ
+    have hT : μ T = 0 := (zN (ν j)).measure_zero μ
     have hT' : (μ - ρ) T = 0 := by
       exact nonpos_iff_eq_zero.mp ((Measure.sub_le (μ := μ) (ν := ρ) T).trans_eq hT)
     have hsub : U j ⊆ (U j ∩ {x | ν j {x} = 0}) ∪ T := by
@@ -6374,13 +6374,13 @@ open scoped ENNReal NNReal ContDiff Topology
 
 namespace SobolevSharp
 
-local instance (m : ℕ) : MeasurableSpace (OnePoint (TestSpace m)) := borel _
-local instance (m : ℕ) : BorelSpace (OnePoint (TestSpace m)) := ⟨rfl⟩
+local instance (m : ℕ) : MeasurableSpace (OnePoint (qA m)) := borel _
+local instance (m : ℕ) : BorelSpace (OnePoint (qA m)) := ⟨rfl⟩
 
 /-- Dyadic half-mass normalization and near-minimality exclude every
 atom of the critical probability, at finite points and at infinity. -/
 theorem critical_probability_atomless_of_near_minimal
-    {m : ℕ} {u : ℕ → TestSpace m → ℝ} {v : TestSpace m → ℝ}
+    {m : ℕ} {u : ℕ → qA m → ℝ} {v : qA m → ℝ}
     (hu : ∀ j, ContDiff ℝ ∞ (u j)) (huc : ∀ j, HasCompactSupport (u j))
     (hv : AEMeasurable v volume)
     {p Q s₀ : ℝ} (hp : 1 < p) (hpQ : p < Q)
@@ -6397,19 +6397,19 @@ theorem critical_probability_atomless_of_near_minimal
       |(|u j x| ^ p - |v x| ^ p)|) atTop (𝓝 0))
     {S : ℝ} (hS : 0 < S) (hbestlim : Tendsto best atTop (𝓝 S))
     (henergy : Tendsto (fun j => normalizedDisplacementEnergy p (s j) (u j)) atTop (𝓝 S))
-    (hbest : ∀ j (f : TestSpace m → ℝ), ContDiff ℝ ∞ f → HasCompactSupport f →
+    (hbest : ∀ j (f : qA m → ℝ), ContDiff ℝ ∞ f → HasCompactSupport f →
       best j * (∫ x, |f x| ^ q j) ^ (p / q j) ≤ normalizedDisplacementEnergy p (s j) f)
-    {ν : ProbabilityMeasure (OnePoint (TestSpace m))}
+    {ν : ProbabilityMeasure (OnePoint (qA m))}
     (hν : Tendsto (fun j => criticalMassProbability (fun x => |u j x| ^ q j)
       (hqI j) (fun _ => Real.rpow_nonneg (abs_nonneg _) _) (hunit j)) atTop (𝓝 ν))
-    (hhalf : ∀ z, (ν : Measure (OnePoint (TestSpace m))) {z} ≤ 1 / 2) :
-    ∀ z, (ν : Measure (OnePoint (TestSpace m))) {z} = 0 := by
-  let μ : Measure (OnePoint (TestSpace m)) := ν
-  obtain ⟨Lχ, Lψ, hpair⟩ := exists_quantitative_smooth_power_partition (m := m) (zero_lt_one.trans hp)
-  have hzeroone (o : TestSpace m) (r : ℕ → ℝ) (hr : ∀ k, 0 < r k)
+    (hhalf : ∀ z, (ν : Measure (OnePoint (qA m))) {z} ≤ 1 / 2) :
+    ∀ z, (ν : Measure (OnePoint (qA m))) {z} = 0 := by
+  let μ : Measure (OnePoint (qA m)) := ν
+  obtain ⟨Lχ, Lψ, hpair⟩ := qX (m := m) (zero_lt_one.trans hp)
+  have hzeroone (o : qA m) (r : ℕ → ℝ) (hr : ∀ k, 0 < r k)
       (hrlim : Tendsto r atTop (𝓝 0) ∨ Tendsto r atTop atTop)
-      {T : Set (OnePoint (TestSpace m))} (hT : MeasurableSet T)
-      (hind : ∀ χ ψ : ℕ → TestSpace m → ℝ,
+      {T : Set (OnePoint (qA m))} (hT : MeasurableSet T)
+      (hind : ∀ χ ψ : ℕ → qA m → ℝ,
         (∀ k x, x ∈ closedBall o (r k) → χ k x = 1 ∧ ψ k x = 0) →
         (∀ k x, x ∉ ball o (2 * r k) → χ k x = 0 ∧ ψ k x = 1) →
         ∀ z, ∀ᶠ k in atTop, z.elim 0 (χ k) = T.indicator 1 z ∧ z.elim 1 (ψ k) = Tᶜ.indicator 1 z) :
@@ -6418,27 +6418,27 @@ theorem critical_probability_atomless_of_near_minimal
     exact critical_probability_mass_eq_zero_or_one_of_cutoffs hu huc hv hp hpQ hcrit hvQ hs₀
       hs hss₀ hslim hpq hqlim hqI hunit huI hvI hlocal hS hbestlim henergy hbest hν o hr hrlim
       hT hχ hψ hχc hψc hLχ hLψ hpart hinner houter (hind χ ψ hinner houter)
-  have hhalf' (z : OnePoint (TestSpace m)) : μ.real {z} ≤ (1 : ℝ) / 2 := by
+  have hhalf' (z : OnePoint (qA m)) : μ.real {z} ≤ (1 : ℝ) / 2 := by
     have h := ENNReal.toReal_mono (by norm_num : (1 / 2 : ℝ≥0∞) ≠ ⊤) (hhalf z)
     simpa only [measureReal_def, ENNReal.toReal_div, ENNReal.toReal_one, ENNReal.toReal_ofNat] using h
-  have hshr (o : TestSpace m) : μ.real {(o : OnePoint (TestSpace m))} = 0 := by
+  have hshr (o : qA m) : μ.real {(o : OnePoint (qA m))} = 0 := by
     let r (k : ℕ) := 1 / ((k : ℝ) + 1)
     have hr (k : ℕ) : 0 < r k := by dsimp [r]; positivity
     have hlim : Tendsto r atTop (𝓝 0) := tendsto_one_div_add_atTop_nhds_zero_nat
-    rcases hzeroone o r hr (Or.inl hlim) (measurableSet_singleton (o : OnePoint (TestSpace m)))
+    rcases hzeroone o r hr (Or.inl hlim) (measurableSet_singleton (o : OnePoint (qA m)))
       (fun χ ψ hi ho z => eventually_shrinking_power_cutoffs_eq_indicators o hr hlim hi ho z) with h | h
     · exact h
-    · linarith [hhalf' (o : OnePoint (TestSpace m))]
-  have hinfty : μ.real ({OnePoint.infty} : Set (OnePoint (TestSpace m))) = 0 := by
+    · linarith [hhalf' (o : OnePoint (qA m))]
+  have hinfty : μ.real ({OnePoint.infty} : Set (OnePoint (qA m))) = 0 := by
     let r (k : ℕ) := (k : ℝ) + 1
     have hr (k : ℕ) : 0 < r k := by dsimp [r]; positivity
     have hlim : Tendsto r atTop atTop :=
       (tendsto_atTop_add_const_right atTop (1 : ℝ)
         (tendsto_natCast_atTop_atTop (R := ℝ)))
-    let T : Set (OnePoint (TestSpace m)) := {OnePoint.infty}ᶜ
+    let T : Set (OnePoint (qA m)) := {OnePoint.infty}ᶜ
     have hTm : MeasurableSet T := (measurableSet_singleton _).compl
-    have hcomp : μ.real T = 1 - μ.real ({OnePoint.infty} : Set (OnePoint (TestSpace m))) := by
-      change μ.real ({OnePoint.infty}ᶜ : Set (OnePoint (TestSpace m))) = _
+    have hcomp : μ.real T = 1 - μ.real ({OnePoint.infty} : Set (OnePoint (qA m))) := by
+      change μ.real ({OnePoint.infty}ᶜ : Set (OnePoint (qA m))) = _
       rw [measureReal_compl (measurableSet_singleton _), probReal_univ]
     rcases hzeroone 0 r hr (Or.inr hlim) hTm (fun χ ψ hi _ z => by
       simpa only [T, compl_compl] using eventually_expanding_power_cutoffs_eq_indicators 0 hlim hi z) with h | h
@@ -6457,33 +6457,33 @@ open scoped ENNReal Topology
 
 namespace SobolevSharp
 
-local instance (m : ℕ) : MeasurableSpace (OnePoint (TestSpace m)) := borel _
-local instance (m : ℕ) : BorelSpace (OnePoint (TestSpace m)) := ⟨rfl⟩
+local instance (m : ℕ) : MeasurableSpace (OnePoint (qA m)) := borel _
+local instance (m : ℕ) : BorelSpace (OnePoint (qA m)) := ⟨rfl⟩
 
 theorem critical_density_integral_eq_one_of_local_defect
-    {m : ℕ} {g : TestSpace m → ℝ} (hg : Integrable g) (hg0 : ∀ᵐ x, 0 ≤ g x)
-    {ν : ProbabilityMeasure (OnePoint (TestSpace m))}
-    (hatoms : ∀ z, (ν : Measure (OnePoint (TestSpace m))) {z} = 0)
-    (hdom : (volume : Measure (TestSpace m)).withDensity (fun x => ENNReal.ofReal (g x)) ≤
-      (ν : Measure (OnePoint (TestSpace m))).comap ((↑) : TestSpace m → OnePoint (TestSpace m)))
-    {U : ℕ → Set (TestSpace m)} (hcover : (⋃ j, U j) = univ)
-    (comparison : ℕ → Measure (TestSpace m)) (hfinite : ∀ j, IsFiniteMeasure (comparison j))
-    (hdefect : ∀ j, ((ν : Measure (OnePoint (TestSpace m))).comap
-      ((↑) : TestSpace m → OnePoint (TestSpace m)) -
-        (volume : Measure (TestSpace m)).withDensity (fun x => ENNReal.ofReal (g x)))
+    {m : ℕ} {g : qA m → ℝ} (hg : Integrable g) (hg0 : ∀ᵐ x, 0 ≤ g x)
+    {ν : ProbabilityMeasure (OnePoint (qA m))}
+    (hatoms : ∀ z, (ν : Measure (OnePoint (qA m))) {z} = 0)
+    (hdom : (volume : Measure (qA m)).withDensity (fun x => ENNReal.ofReal (g x)) ≤
+      (ν : Measure (OnePoint (qA m))).comap ((↑) : qA m → OnePoint (qA m)))
+    {U : ℕ → Set (qA m)} (hcover : (⋃ j, U j) = univ)
+    (comparison : ℕ → Measure (qA m)) (hfinite : ∀ j, IsFiniteMeasure (comparison j))
+    (hdefect : ∀ j, ((ν : Measure (OnePoint (qA m))).comap
+      ((↑) : qA m → OnePoint (qA m)) -
+        (volume : Measure (qA m)).withDensity (fun x => ENNReal.ofReal (g x)))
         (U j ∩ {x | comparison j {x} = 0}) = 0) :
     (∫ x, g x) = 1 := by
-  let i : TestSpace m → OnePoint (TestSpace m) := (↑)
-  let η : Measure (OnePoint (TestSpace m)) := ν
+  let i : qA m → OnePoint (qA m) := (↑)
+  let η : Measure (OnePoint (qA m)) := ν
   let μ := η.comap i
-  let ρ := (volume : Measure (TestSpace m)).withDensity (fun x => ENNReal.ofReal (g x))
+  let ρ := (volume : Measure (qA m)).withDensity (fun x => ENNReal.ofReal (g x))
   have hi : MeasurableEmbedding i := OnePoint.isOpenEmbedding_coe.measurableEmbedding
   have hρuniv : ρ univ = ENNReal.ofReal (∫ x, g x) := by
-    change (volume : Measure (TestSpace m)).withDensity (fun x => ENNReal.ofReal (g x)) univ = _
+    change (volume : Measure (qA m)).withDensity (fun x => ENNReal.ofReal (g x)) univ = _
     rw [withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ,
       ← ofReal_integral_eq_lintegral_ofReal hg hg0]
   have : IsFiniteMeasure ρ := ⟨by rw [hρuniv]; exact ENNReal.ofReal_lt_top⟩
-  have hμ0 (x : TestSpace m) : μ {x} = 0 := by
+  have hμ0 (x : qA m) : μ {x} = 0 := by
     change η.comap i {x} = 0
     rw [hi.comap_apply, image_singleton]
     exact hatoms (i x)
@@ -6492,7 +6492,7 @@ theorem critical_density_integral_eq_one_of_local_defect
   have htot : μ univ = 1 := by
     have hsplit := measure_add_measure_compl
       (μ := η) (OnePoint.isOpen_range_coe.measurableSet :
-        MeasurableSet (range ((↑) : TestSpace m → OnePoint (TestSpace m))))
+        MeasurableSet (range ((↑) : qA m → OnePoint (qA m))))
     rw [OnePoint.compl_range_coe, hatoms OnePoint.infty, add_zero, measure_univ] at hsplit
     change η.comap i univ = 1
     rw [hi.comap_apply, image_univ]
@@ -6508,15 +6508,15 @@ open scoped ContDiff Convolution Topology
 
 namespace SobolevSharp
 
-theorem exists_ae_smooth_probabilitySmoothing {m : ℕ} {v : TestSpace m → ℝ}
+theorem zD {m : ℕ} {v : qA m → ℝ}
     (hv : LocallyIntegrable v volume) :
-    ∃ φ : ℕ → ContDiffBump (0 : TestSpace m),
+    ∃ φ : ℕ → ContDiffBump (0 : qA m),
       (∀ j, (φ j).rOut ≤ 1) ∧
       (∀ j, ContDiff ℝ ∞ (probabilitySmoothing (normedBumpMeasure (φ j)) v)) ∧
       (∀ᵐ x, Tendsto (fun j => probabilitySmoothing (normedBumpMeasure (φ j)) v x) atTop (𝓝 (v x))) := by
   let r (j : ℕ) := 1 / ((j : ℝ) + 1)
   have hr (j : ℕ) : 0 < r j := by dsimp [r]; positivity
-  let φ (j : ℕ) : ContDiffBump (0 : TestSpace m) :=
+  let φ (j : ℕ) : ContDiffBump (0 : qA m) :=
     { rIn := r j / 2
       rOut := r j
       rIn_pos := half_pos (hr j)
@@ -6526,13 +6526,13 @@ theorem exists_ae_smooth_probabilitySmoothing {m : ℕ} {v : TestSpace m → ℝ
     Eventually.of_forall fun j => by
       change r j ≤ 2 * (r j / 2)
       linarith
-  refine ⟨φ, fun j => ?_, fun j => contDiff_probabilitySmoothing_normedBumpMeasure (φ j) hv, ?_⟩
+  refine ⟨φ, fun j => ?_, fun j => qI (φ j) hv, ?_⟩
   · change 1 / ((j : ℝ) + 1) ≤ 1
     have hj : (0 : ℝ) ≤ j := Nat.cast_nonneg j
     exact (div_le_one (by positivity)).mpr (by linarith)
   · have hae := ContDiffBump.ae_convolution_tendsto_right_of_locallyIntegrable hlim hratio hv
     simpa only [convolution_eq_swap, ContinuousLinearMap.lsmul_apply, smul_eq_mul,
-      ← probabilitySmoothing_normedBumpMeasure] using hae
+      ← qF] using hae
 
 end SobolevSharp
 open Filter Function MeasureTheory Set
@@ -6563,7 +6563,7 @@ theorem tendsto_integral_abs_rpow_diff_of_ae_contraction
     change |u j x - v x| ^ p ≤ C * (F j x + G x)
     rw [sub_eq_add_neg (u j x) (v x)]
     simpa only [F, G, C, abs_neg, (show (1 : ℝ) - 1 / 2 = 1 / 2 by norm_num), mul_add] using
-      abs_add_rpow_le_weighted hp (by norm_num : (1 / 2 : ℝ) ∈ Ioo (0 : ℝ) 1)
+      qJ hp (by norm_num : (1 / 2 : ℝ) ∈ Ioo (0 : ℝ) 1)
         (u j x) (-v x)
   have hFm (j : ℕ) : AEMeasurable (F j) μ := (huI j).aemeasurable
   have hGm : AEMeasurable G μ := hvI.aemeasurable
@@ -6588,7 +6588,7 @@ theorem tendsto_integral_abs_rpow_diff_of_ae_contraction
     exact integral_mono ((hvI.mono' (hAm j).aestronglyMeasurable
       (Eventually.of_forall (hAle j)))) (huI j) (fun _ => min_le_left _ _)
   have hBlim : Tendsto (fun j => ∫ x, B j x ∂μ) atTop (𝓝 0) :=
-    tendsto_integral_abs_sub_of_tendsto_integral huI hvI
+    qn huI hvI
       (fun j => Eventually.of_forall (hF j)) (Eventually.of_forall hG) hpow hmass
   have hDlim : ∀ᵐ x ∂μ, Tendsto (fun j => D j x) atTop (𝓝 0) := by
     filter_upwards [hae] with x hx
@@ -6629,22 +6629,22 @@ theorem tendsto_integral_abs_rpow_diff_of_ae_contraction
     have hx : D j x - C * B j x ≤ R j x := le_max_left _ _
     linarith)
 
-theorem exists_strong_smooth_probabilitySmoothing {m : ℕ} {v : TestSpace m → ℝ}
+theorem exists_strong_smooth_probabilitySmoothing {m : ℕ} {v : qA m → ℝ}
     (hv : Measurable v) (hvloc : LocallyIntegrable v volume) :
-    ∃ φ : ℕ → ContDiffBump (0 : TestSpace m),
+    ∃ φ : ℕ → ContDiffBump (0 : qA m),
       (∀ j, (φ j).rOut ≤ 1) ∧
       (∀ j, ContDiff ℝ ∞ (probabilitySmoothing (normedBumpMeasure (φ j)) v)) ∧
       (∀ᵐ x, Tendsto (fun j => probabilitySmoothing (normedBumpMeasure (φ j)) v x) atTop (𝓝 (v x))) ∧
       ∀ p : ℝ, 1 ≤ p → Integrable (fun x => |v x| ^ p) →
         Tendsto (fun j => ∫ x, |probabilitySmoothing (normedBumpMeasure (φ j)) v x - v x| ^ p)
           atTop (𝓝 0) := by
-  obtain ⟨φ, hφ, hsmooth, hae⟩ := exists_ae_smooth_probabilitySmoothing hvloc
+  obtain ⟨φ, hφ, hsmooth, hae⟩ := zD hvloc
   refine ⟨φ, hφ, hsmooth, hae, fun p hp hI => ?_⟩
   have hcontract (j : ℕ) :
       Integrable (fun x => |probabilitySmoothing (normedBumpMeasure (φ j)) v x| ^ p) ∧
         (∫ x, |probabilitySmoothing (normedBumpMeasure (φ j)) v x| ^ p) ≤ ∫ x, |v x| ^ p := by
-    have : IsProbabilityMeasure (normedBumpMeasure (φ j)) := isProbabilityMeasure_normedBumpMeasure (φ j)
-    exact integrable_abs_rpow_probabilitySmoothing_le hv hp hI (normedBumpMeasure (φ j))
+    have : IsProbabilityMeasure (normedBumpMeasure (φ j)) := qL (φ j)
+    exact qV hv hp hI (normedBumpMeasure (φ j))
   exact tendsto_integral_abs_rpow_diff_of_ae_contraction hp
     (fun j => (hsmooth j).continuous.aemeasurable) hv.aemeasurable
     (fun j => (hcontract j).1) hI hae (fun j => (hcontract j).2)
@@ -6656,24 +6656,24 @@ open scoped ContDiff
 
 namespace SobolevSharp
 
-theorem shiftMass_le_rpow_norm_mul_gradient_integral {m : ℕ} {f : TestSpace m → ℝ}
+theorem shiftMass_le_rpow_norm_mul_gradient_integral {m : ℕ} {f : qA m → ℝ}
     (hf : ContDiff ℝ ∞ f) {p : ℝ} (hp : 1 ≤ p)
-    (hG : Integrable (fun x => ‖fderiv ℝ f x‖ ^ p)) (h : TestSpace m) :
+    (hG : Integrable (fun x => ‖fderiv ℝ f x‖ ^ p)) (h : qA m) :
     shiftMass f p h ≤ ‖h‖ ^ p * ∫ x, ‖fderiv ℝ f x‖ ^ p := by
-  let μ : Measure (TestSpace m) := volume
+  let μ : Measure (qA m) := volume
   let ν : Measure ℝ := volume.restrict (Ioc 0 1)
-  let K (z : TestSpace m × ℝ) := ‖fderiv ℝ f (z.1 + z.2 • h)‖ ^ p * ‖h‖ ^ p
-  let G (x : TestSpace m) (t : ℝ) := fderiv ℝ f (x + t • h) h
-  let P (x : TestSpace m) := ‖fderiv ℝ f x‖ ^ p * ‖h‖ ^ p
+  let K (z : qA m × ℝ) := ‖fderiv ℝ f (z.1 + z.2 • h)‖ ^ p * ‖h‖ ^ p
+  let G (x : qA m) (t : ℝ) := fderiv ℝ f (x + t • h) h
+  let P (x : qA m) := ‖fderiv ℝ f x‖ ^ p * ‖h‖ ^ p
   have : IsProbabilityMeasure ν := ⟨by simp [ν, Real.volume_Ioc]⟩
   have hp0 : 0 ≤ p := zero_le_one.trans hp
   have hdf : Continuous (fderiv ℝ f) := hf.continuous_fderiv (by simp)
-  have hGcont (x : TestSpace m) : Continuous (G x) :=
+  have hGcont (x : qA m) : Continuous (G x) :=
     (hdf.comp (continuous_const.add (continuous_id.smul continuous_const))).clm_apply continuous_const
   have hKcont : Continuous K :=
     ((hdf.comp (continuous_fst.add (continuous_snd.smul continuous_const))).norm.rpow_const
       (fun _ => Or.inr hp0)).mul continuous_const
-  have hK0 (z : TestSpace m × ℝ) : 0 ≤ K z :=
+  have hK0 (z : qA m × ℝ) : 0 ≤ K z :=
     mul_nonneg (Real.rpow_nonneg (norm_nonneg _) _) (Real.rpow_nonneg (norm_nonneg _) _)
   have htrans (t : ℝ) : (∫ x, K (x, t) ∂μ) = ∫ x, P x ∂μ :=
     integral_add_right_eq_self (μ := μ) P (t • h)
@@ -6682,11 +6682,11 @@ theorem shiftMass_le_rpow_norm_mul_gradient_integral {m : ℕ} {f : TestSpace m 
     · exact (hG.mul_const (‖h‖ ^ p)).comp_add_right (t • h)
     · simp_rw [fun x t => Real.norm_of_nonneg (hK0 (x, t)), htrans]
       exact integrable_const _
-  have h₁ (x : TestSpace m) : Integrable (G x) ν :=
+  have h₁ (x : qA m) : Integrable (G x) ν :=
     (hGcont x).intervalIntegrable 0 1 |>.1
-  have h₂ (x : TestSpace m) : Integrable (fun t => |G x t| ^ p) ν :=
+  have h₂ (x : qA m) : Integrable (fun t => |G x t| ^ p) ν :=
     ((hGcont x).abs.rpow_const (fun _ => Or.inr hp0)).intervalIntegrable 0 1 |>.1
-  have hFTC (x : TestSpace m) : (∫ t, G x t ∂ν) = f (x + h) - f x := by
+  have hFTC (x : qA m) : (∫ t, G x t ∂ν) = f (x + h) - f x := by
     let F (t : ℝ) := f (x + t • h)
     have hd (t : ℝ) : HasDerivAt F (G x t) t := by
       have hlin : HasDerivAt (fun y : ℝ => x + y • h) h t := by
@@ -6698,7 +6698,7 @@ theorem shiftMass_le_rpow_norm_mul_gradient_integral {m : ℕ} {f : TestSpace m 
   have hbound : ∀ᵐ x ∂μ, |f (x + h) - f x| ^ p ≤ ∫ t, K (x, t) ∂ν := by
     filter_upwards [hKI.prod_right_ae] with x hx
     rw [← hFTC x]
-    refine (probability_integral_abs_rpow_le hp (h₁ x) (h₂ x)).trans (integral_mono (h₂ x) hx ?_)
+    refine (qc hp (h₁ x) (h₂ x)).trans (integral_mono (h₂ x) hx ?_)
     intro t
     change |G x t| ^ p ≤ ‖fderiv ℝ f (x + t • h)‖ ^ p * ‖h‖ ^ p
     rw [← Real.mul_rpow (norm_nonneg _) (norm_nonneg _), ← Real.norm_eq_abs]
@@ -6723,31 +6723,31 @@ namespace SobolevSharp
 
 /-- A smooth compactly supported test has uniformly bounded normalized
 fractional energy in terms of its lower-power mass and gradient energy. -/
-theorem normalizedDisplacementEnergy_le_gradient_and_mass {m : ℕ} {f : TestSpace m → ℝ}
+theorem normalizedDisplacementEnergy_le_gradient_and_mass {m : ℕ} {f : qA m → ℝ}
     (hf : ContDiff ℝ ∞ f) (hfc : HasCompactSupport f)
     {p s s₀ : ℝ} (hp : 1 < p) (hs : s ∈ Ioo (0 : ℝ) 1) (hs₀ : 0 < s₀) (hss₀ : s₀ ≤ s)
     (hG : Integrable (fun x => ‖fderiv ℝ f x‖ ^ p)) :
     normalizedDisplacementEnergy p s f ≤ (directionSurface m).real univ *
       ((∫ x, ‖fderiv ℝ f x‖ ^ p) / p +
         ((2 : ℝ) ^ p * (2 * ∫ x, |f x| ^ p)) / (s₀ * p)) := by
-  let μ : Measure (TestSpace m) := volume
+  let μ : Measure (qA m) := volume
   let A := ∫ x, ‖fderiv ℝ f x‖ ^ p
   let B := (2 : ℝ) ^ p * (2 * ∫ x, |f x| ^ p)
-  let W (h : TestSpace m) := cutoffRadialEnvelope p A B 1 ‖h‖ / ‖h‖ ^ ((m : ℝ) + 1 + s * p)
+  let W (h : qA m) := cutoffRadialEnvelope p A B 1 ‖h‖ / ‖h‖ ^ ((m : ℝ) + 1 + s * p)
   have hp0 : 0 < p := zero_lt_one.trans hp
-  have hI : Integrable (fun x => |f x| ^ p) := integrable_abs_rpow_of_hasCompactSupport hf.continuous hfc hp0
+  have hI : Integrable (fun x => |f x| ^ p) := qB hf.continuous hfc hp0
   have hB : 0 ≤ B := by
     change 0 ≤ (2 : ℝ) ^ p * (2 * ∫ x, |f x| ^ p)
     exact mul_nonneg (Real.rpow_nonneg (by norm_num) _) (mul_nonneg zero_le_two
       (integral_nonneg fun x => Real.rpow_nonneg (abs_nonneg _) _))
-  have hpoint (h : TestSpace m) : displacementKernel f p s h ≤ W h := by
+  have hpoint (h : qA m) : displacementKernel f p s h ≤ W h := by
     apply div_le_div_of_nonneg_right _ (Real.rpow_nonneg (norm_nonneg _) _)
     by_cases hnear : ‖h‖ ≤ 1
     · simpa only [cutoffRadialEnvelope, if_pos hnear, A, mul_comm] using
         shiftMass_le_rpow_norm_mul_gradient_integral hf hp.le hG h
     · simpa only [cutoffRadialEnvelope, if_neg hnear, Real.rpow_zero, mul_one, shiftMass, B, μ] using
-        (translated_power_integral_bound μ hf.continuous hp0.le hI h).2
-  obtain ⟨hWI, hW⟩ := integrable_cutoff_radial_envelope
+        (qE μ hf.continuous hp0.le hI h).2
+  obtain ⟨hWI, hW⟩ := qp
     (m := m) (A := A) (B := B) hp0 hs zero_lt_one
   change (∫ h, W h) = _ at hW
   rw [Real.one_rpow, Real.one_rpow] at hW
@@ -6762,7 +6762,7 @@ theorem normalizedDisplacementEnergy_le_gradient_and_mass {m : ℕ} {f : TestSpa
         rw [one_mul]
         exact div_le_div_of_nonneg_left hB (mul_pos hs₀ hp0)
           (mul_le_mul_of_nonneg_right hss₀ hp0.le)
-  have hb := integral_mono (integrable_displacement_kernel hf hfc hp hs.1 hs.2) hWI hpoint
+  have hb := integral_mono (qT hf hfc hp hs.1 hs.2) hWI hpoint
   unfold normalizedDisplacementEnergy
   refine (mul_le_mul_of_nonneg_left hb (sub_nonneg.mpr hs.2.le)).trans ?_
   rw [hW, mul_left_comm, mul_add, hmain]
@@ -6811,33 +6811,33 @@ open scoped ENNReal
 namespace SobolevSharp
 
 noncomputable def normalizedDisplacementEnergyMeasure {m : ℕ}
-    (p s : ℝ) (f : TestSpace m → ℝ) : Measure (TestSpace m) :=
-  Measure.map (fun z : TestSpace m × TestSpace m => z.1 + z.2)
-    (((volume : Measure (TestSpace m)).prod volume).withDensity fun z =>
+    (p s : ℝ) (f : qA m → ℝ) : Measure (qA m) :=
+  Measure.map (fun z : qA m × qA m => z.1 + z.2)
+    (((volume : Measure (qA m)).prod volume).withDensity fun z =>
       ENNReal.ofReal ((1 - s) * orderedDisplacementKernel f p s z))
 
 theorem normalizedDisplacementEnergyMeasure_univ {m : ℕ} {p s : ℝ} (hs : s ≤ 1)
-    {f : TestSpace m → ℝ}
-    (hI : Integrable (orderedDisplacementKernel f p s) ((volume : Measure (TestSpace m)).prod volume)) :
+    {f : qA m → ℝ}
+    (hI : Integrable (orderedDisplacementKernel f p s) ((volume : Measure (qA m)).prod volume)) :
     normalizedDisplacementEnergyMeasure p s f univ = ENNReal.ofReal (normalizedDisplacementEnergy p s f) := by
-  have hnonneg (z : TestSpace m × TestSpace m) : 0 ≤ (1 - s) * orderedDisplacementKernel f p s z :=
-    mul_nonneg (sub_nonneg.mpr hs) (orderedDisplacementKernel_nonneg f p s z)
-  have hmap : Measurable (fun z : TestSpace m × TestSpace m => z.1 + z.2) :=
+  have hnonneg (z : qA m × qA m) : 0 ≤ (1 - s) * orderedDisplacementKernel f p s z :=
+    mul_nonneg (sub_nonneg.mpr hs) (qG f p s z)
+  have hmap : Measurable (fun z : qA m × qA m => z.1 + z.2) :=
     measurable_fst.add measurable_snd
   rw [normalizedDisplacementEnergyMeasure, Measure.map_apply hmap
     MeasurableSet.univ, preimage_univ, withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ,
     ← ofReal_integral_eq_lintegral_ofReal (hI.const_mul (1 - s)) (Eventually.of_forall hnonneg),
-    integral_const_mul, ← integral_displacement_eq_prod hI]
+    integral_const_mul, ← qH hI]
   rfl
 
 theorem integral_normalizedDisplacementEnergyMeasure {m : ℕ} {p s : ℝ} (hs : s ≤ 1)
-    {f w : TestSpace m → ℝ} (hf : Continuous f) (hw : Measurable w) :
+    {f w : qA m → ℝ} (hf : Continuous f) (hw : Measurable w) :
     (∫ x, w x ∂normalizedDisplacementEnergyMeasure p s f) =
-      (1 - s) * ∫ z : TestSpace m × TestSpace m, w (z.1 + z.2) * orderedDisplacementKernel f p s z
-        ∂(volume : Measure (TestSpace m)).prod volume := by
-  let k (z : TestSpace m × TestSpace m) := (1 - s) * orderedDisplacementKernel f p s z
-  have hk : Measurable k := measurable_const.mul (measurable_orderedDisplacementKernel hf p s)
-  have hmap : Measurable (fun z : TestSpace m × TestSpace m => z.1 + z.2) :=
+      (1 - s) * ∫ z : qA m × qA m, w (z.1 + z.2) * orderedDisplacementKernel f p s z
+        ∂(volume : Measure (qA m)).prod volume := by
+  let k (z : qA m × qA m) := (1 - s) * orderedDisplacementKernel f p s z
+  have hk : Measurable k := measurable_const.mul (qM hf p s)
+  have hmap : Measurable (fun z : qA m × qA m => z.1 + z.2) :=
     measurable_fst.add measurable_snd
   rw [normalizedDisplacementEnergyMeasure,
     integral_map hmap.aemeasurable hw.aestronglyMeasurable]
@@ -6845,7 +6845,7 @@ theorem integral_normalizedDisplacementEnergyMeasure {m : ℕ} {p s : ℝ} (hs :
     (Eventually.of_forall fun _ => ENNReal.ofReal_lt_top)]
   rw [← integral_const_mul]
   exact integral_congr_ae (Eventually.of_forall fun z => by
-    have hz : 0 ≤ k z := mul_nonneg (sub_nonneg.mpr hs) (orderedDisplacementKernel_nonneg f p s z)
+    have hz : 0 ≤ k z := mul_nonneg (sub_nonneg.mpr hs) (qG f p s z)
     simp only [ENNReal.toReal_ofReal hz, smul_eq_mul, k]
     ring)
 
@@ -6856,42 +6856,42 @@ open scoped ContDiff
 namespace SobolevSharp
 
 theorem normalized_energy_le_weighted_energy_and_single_cutoff
-    {m : ℕ} {f χ : TestSpace m → ℝ} (hf : ContDiff ℝ ∞ f) (hfc : HasCompactSupport f)
+    {m : ℕ} {f χ : qA m → ℝ} (hf : ContDiff ℝ ∞ f) (hfc : HasCompactSupport f)
     (hχ : ContDiff ℝ ∞ χ) (hχc : HasCompactSupport χ)
     {p s θ : ℝ} (hp : 1 < p) (hs : s ∈ Ioo (0 : ℝ) 1) (hθ : θ ∈ Ioo (0 : ℝ) 1) :
     normalizedDisplacementEnergy p s (χ * f) ≤
       (1 - θ) ^ (1 - p) * ((1 - s) * ∫ z,
         |χ (z.1 + z.2)| ^ p * orderedDisplacementKernel f p s z
-          ∂(volume : Measure (TestSpace m)).prod volume) +
+          ∂(volume : Measure (qA m)).prod volume) +
       θ ^ (1 - p) * ((1 - s) * ∫ x, |f x| ^ p *
         (∫ h, orderedDisplacementKernel χ p s (x, h))) := by
-  let μ := (volume : Measure (TestSpace m)).prod (volume : Measure (TestSpace m))
+  let μ := (volume : Measure (qA m)).prod (volume : Measure (qA m))
   let A := (1 - θ) ^ (1 - p)
   let B := θ ^ (1 - p)
   let U := orderedDisplacementKernel (χ * f) p s
-  let V (z : TestSpace m × TestSpace m) := |χ (z.1 + z.2)| ^ p * orderedDisplacementKernel f p s z
+  let V (z : qA m × qA m) := |χ (z.1 + z.2)| ^ p * orderedDisplacementKernel f p s z
   let W := cutoffErrorDensity f χ p s
   have hp0 : 0 ≤ p := zero_le_one.trans hp.le
-  have hUI : Integrable U μ := integrable_ordered_displacement_kernel (hχ.mul hf) hfc.mul_left hp hs.1 hs.2
+  have hUI : Integrable U μ := qD (hχ.mul hf) hfc.mul_left hp hs.1 hs.2
   have hχ0 : HasCompactSupport (χ - fun _ => (0 : ℝ)) := by
-    change HasCompactSupport (χ - (0 : TestSpace m → ℝ))
+    change HasCompactSupport (χ - (0 : qA m → ℝ))
     simpa only [sub_zero] using hχc
-  have hWI : Integrable W μ := integrable_cutoffErrorDensity hf.continuous hfc hχ hχ0 hp hs
+  have hWI : Integrable W μ := qQ hf.continuous hfc hχ hχ0 hp hs
   obtain ⟨C, hC⟩ := hχc.exists_bound_of_continuous hχ.continuous
-  have hVm : Measurable (fun z : TestSpace m × TestSpace m => |χ (z.1 + z.2)| ^ p) :=
+  have hVm : Measurable (fun z : qA m × qA m => |χ (z.1 + z.2)| ^ p) :=
     (continuous_abs.measurable.comp (hχ.continuous.measurable.comp
       (measurable_fst.add measurable_snd))).pow measurable_const
   have hVI : Integrable V μ := by
-    refine (integrable_ordered_displacement_kernel hf hfc hp hs.1 hs.2).bdd_mul
+    refine (qD hf hfc hp hs.1 hs.2).bdd_mul
       hVm.aestronglyMeasurable (c := C ^ p) (Eventually.of_forall fun z => ?_)
     rw [Real.norm_of_nonneg (Real.rpow_nonneg (abs_nonneg _) _)]
     exact Real.rpow_le_rpow (abs_nonneg _) (by simpa only [Real.norm_eq_abs] using hC (z.1 + z.2)) hp0
-  have hpoint (z : TestSpace m × TestSpace m) : U z ≤ A * V z + B * W z := by
+  have hpoint (z : qA m × qA m) : U z ≤ A * V z + B * W z := by
     let c := χ (z.1 + z.2)
     let d := χ z.1
     let u := f (z.1 + z.2)
     let v := f z.1
-    have h := abs_add_rpow_le_weighted hp.le hθ (c * (u - v)) ((c - d) * v)
+    have h := qJ hp.le hθ (c * (u - v)) ((c - d) * v)
     rw [show c * (u - v) + (c - d) * v = c * u - d * v by ring] at h
     let D := ‖z.2‖ ^ ((m : ℝ) + 1 + s * p)
     have hD : 0 ≤ D := Real.rpow_nonneg (norm_nonneg _) _
@@ -6903,7 +6903,7 @@ theorem normalized_energy_le_weighted_energy_and_single_cutoff
   have hbound := integral_mono hUI ((hVI.const_mul A).add (hWI.const_mul B)) hpoint
   change (∫ z, U z ∂μ) ≤ ∫ z, A * V z + B * W z ∂μ at hbound
   rw [integral_add (hVI.const_mul A) (hWI.const_mul B), integral_const_mul, integral_const_mul,
-    ← integral_displacement_eq_prod hUI, integral_cutoffErrorDensity hWI] at hbound
+    ← qH hUI, zG hWI] at hbound
   unfold normalizedDisplacementEnergy
   refine (mul_le_mul_of_nonneg_left hbound (sub_nonneg.mpr hs.2.le)).trans_eq ?_
   dsimp only [A, B, V, μ]
@@ -6917,8 +6917,8 @@ open scoped ContDiff
 namespace SobolevSharp
 
 theorem exists_smooth_unit_cutoff_of_isCompact_subset_isOpen
-    {m : ℕ} {K U : Set (TestSpace m)} (hK : IsCompact K) (hU : IsOpen U) (hKU : K ⊆ U) :
-    ∃ χ : TestSpace m → ℝ, ContDiff ℝ ∞ χ ∧ HasCompactSupport χ ∧
+    {m : ℕ} {K U : Set (qA m)} (hK : IsCompact K) (hU : IsOpen U) (hKU : K ⊆ U) :
+    ∃ χ : qA m → ℝ, ContDiff ℝ ∞ χ ∧ HasCompactSupport χ ∧
       (∀ x, χ x ∈ Icc (0 : ℝ) 1) ∧ (∀ x ∈ K, χ x = 1) ∧ (∀ x ∉ U, χ x = 0) := by
   by_cases hne : K.Nonempty
   · obtain ⟨f, hfU, hf, hfI⟩ := hU.exists_contDiff_support_eq (n := (⊤ : ℕ∞))
@@ -6928,25 +6928,25 @@ theorem exists_smooth_unit_cutoff_of_isCompact_subset_isOpen
     obtain ⟨x₀, hx₀, hmin⟩ := hK.exists_isMinOn hne hf.continuous.continuousOn
     let c := f x₀
     have hc : 0 < c := hfpos ⟨x₀, hx₀⟩
-    let H (x : TestSpace m) := smoothPowerTransition 1 (f x / c)
-    have hH : ContDiff ℝ ∞ H := (smoothPowerTransition_contDiff 1).comp (hf.div_const c)
-    have hHI (x : TestSpace m) : H x ∈ Icc (0 : ℝ) 1 :=
-      (power_partition_mem_unit_interval zero_lt_one (smoothPowerTransition_nonneg _ _)
-        (smoothPowerTransition_nonneg _ _) (smoothPowerTransition_partition zero_lt_one (f x / c))).1
-    have hHK (x : TestSpace m) (hx : x ∈ K) : H x = 1 :=
-      smoothPowerTransition_one_of_one_le zero_lt_one ((le_div_iff₀ hc).mpr (by
+    let H (x : qA m) := smoothPowerTransition 1 (f x / c)
+    have hH : ContDiff ℝ ∞ H := (qy 1).comp (hf.div_const c)
+    have hHI (x : qA m) : H x ∈ Icc (0 : ℝ) 1 :=
+      (qK zero_lt_one (qZ _ _)
+        (qZ _ _) (zT zero_lt_one (f x / c))).1
+    have hHK (x : qA m) (hx : x ∈ K) : H x = 1 :=
+      qi zero_lt_one ((le_div_iff₀ hc).mpr (by
         rw [one_mul]
         exact hmin hx))
-    have hHout (x : TestSpace m) (hx : x ∉ U) : H x = 0 := by
+    have hHout (x : qA m) (hx : x ∉ U) : H x = 0 := by
       have hfzero : f x = 0 := notMem_support.mp (hfU.symm ▸ hx)
-      exact smoothPowerTransition_zero_of_nonpos zero_lt_one (by simp [hfzero])
-    obtain ⟨R, hKR⟩ := (isBounded_iff_subset_closedBall (0 : TestSpace m)).mp hK.isBounded
+      exact qh zero_lt_one (by simp [hfzero])
+    obtain ⟨R, hKR⟩ := (isBounded_iff_subset_closedBall (0 : qA m)).mp hK.isBounded
     let a := max R 1
     have ha : 0 ≤ a := zero_le_one.trans (le_max_right _ _)
     obtain ⟨b, d, hb, _, hbc, _, hpart, hinner, _⟩ :=
-      exists_smooth_power_partition_on_annulus zero_lt_one ha (lt_add_one a) (0 : TestSpace m)
-    have hBI (x : TestSpace m) : b x ∈ Icc (0 : ℝ) 1 :=
-      (power_partition_mem_unit_interval zero_lt_one (hpart x).1 (hpart x).2.1 (hpart x).2.2).1
+      qw zero_lt_one ha (lt_add_one a) (0 : qA m)
+    have hBI (x : qA m) : b x ∈ Icc (0 : ℝ) 1 :=
+      (qK zero_lt_one (hpart x).1 (hpart x).2.1 (hpart x).2.2).1
     refine ⟨H * b, hH.mul hb, hbc.mul_left, fun x => ?_, fun x hx => ?_, fun x hx => ?_⟩
     · exact ⟨mul_nonneg (hHI x).1 (hBI x).1,
         ((mul_le_mul (hHI x).2 (hBI x).2 (hBI x).1 zero_le_one)).trans_eq (one_mul _)⟩
@@ -6963,24 +6963,24 @@ open scoped ENNReal ContDiff Topology
 namespace SobolevSharp
 
 theorem superlinear_measure_bound_of_smooth_cutoff_inequality {m : ℕ}
-    (μ ν : Measure (TestSpace m)) [IsFiniteMeasure μ] [IsFiniteMeasure ν]
+    (μ ν : Measure (qA m)) [IsFiniteMeasure μ] [IsFiniteMeasure ν]
     [μ.InnerRegularCompactLTTop] [ν.OuterRegular]
     {c p Q : ℝ} (hc : 0 < c) (hp : 0 < p) (hpQ : p < Q)
-    (hb : ∀ χ : TestSpace m → ℝ, ContDiff ℝ ∞ χ → HasCompactSupport χ →
+    (hb : ∀ χ : qA m → ℝ, ContDiff ℝ ∞ χ → HasCompactSupport χ →
       (∀ x, χ x ∈ Icc (0 : ℝ) 1) →
       c * (∫ x, χ x ^ Q ∂μ) ^ (p / Q) ≤ ∫ x, χ x ^ p ∂ν) :
-    ∃ C : ℝ≥0∞, C ≠ ⊤ ∧ ∀ A : Set (TestSpace m), MeasurableSet A → μ A ≤ C * ν A ^ (Q / p) := by
+    ∃ C : ℝ≥0∞, C ≠ ⊤ ∧ ∀ A : Set (qA m), MeasurableSet A → μ A ≤ C * ν A ^ (Q / p) := by
   have hQ : 0 < Q := hp.trans hpQ
   have ha : 0 ≤ p / Q := div_nonneg hp.le hQ.le
   have hγ : 0 ≤ Q / p := div_nonneg hQ.le hp.le
   let C := ENNReal.ofReal (c⁻¹ ^ (Q / p))
-  have hcompact (K : Set (TestSpace m)) (hK : IsCompact K) : μ K ≤ C * ν K ^ (Q / p) := by
+  have hcompact (K : Set (qA m)) (hK : IsCompact K) : μ K ≤ C * ν K ^ (Q / p) := by
     have hK₁ : ENNReal.ofReal (c * (μ.real K) ^ (p / Q)) ≤ ν K := by
       rw [K.measure_eq_iInf_isOpen ν]
       refine le_iInf fun U => le_iInf fun hKU => le_iInf fun hU => ?_
       obtain ⟨χ, hχ, hχc, hχI, hχK, hχU⟩ :=
         exists_smooth_unit_cutoff_of_isCompact_subset_isOpen hK hU hKU
-      have hI {ρ : Measure (TestSpace m)} [IsFiniteMeasure ρ] {r : ℝ} (hr : 0 ≤ r) :
+      have hI {ρ : Measure (qA m)} [IsFiniteMeasure ρ] {r : ℝ} (hr : 0 ≤ r) :
           Integrable (fun x => χ x ^ r) ρ := by
         refine (integrable_const (1 : ℝ)).mono'
           ((Real.continuous_rpow_const hr).comp hχ.continuous).aestronglyMeasurable ?_
@@ -7032,51 +7032,51 @@ open scoped ENNReal Topology
 
 namespace SobolevSharp
 
-local instance (m : ℕ) : MeasurableSpace (OnePoint (TestSpace m)) := borel _
-local instance (m : ℕ) : BorelSpace (OnePoint (TestSpace m)) := ⟨rfl⟩
+local instance (m : ℕ) : MeasurableSpace (OnePoint (qA m)) := borel _
+local instance (m : ℕ) : BorelSpace (OnePoint (qA m)) := ⟨rfl⟩
 
-theorem integral_zero_extension_eq_integral_comap_onePoint {m : ℕ}
-    (ν : Measure (OnePoint (TestSpace m))) {w : TestSpace m → ℝ}
-    (hW : Measurable (fun z : OnePoint (TestSpace m) => z.elim 0 w)) :
+theorem qe {m : ℕ}
+    (ν : Measure (OnePoint (qA m))) {w : qA m → ℝ}
+    (hW : Measurable (fun z : OnePoint (qA m) => z.elim 0 w)) :
     (∫ z, z.elim 0 w ∂ν) =
-      ∫ x, w x ∂ν.comap ((↑) : TestSpace m → OnePoint (TestSpace m)) := by
-  let i : TestSpace m → OnePoint (TestSpace m) := (↑)
-  let W (z : OnePoint (TestSpace m)) := z.elim 0 w
+      ∫ x, w x ∂ν.comap ((↑) : qA m → OnePoint (qA m)) := by
+  let i : qA m → OnePoint (qA m) := (↑)
+  let W (z : OnePoint (qA m)) := z.elim 0 w
   have hi : MeasurableEmbedding i := OnePoint.isOpenEmbedding_coe.measurableEmbedding
-  have hzero (z : OnePoint (TestSpace m)) (hz : z ∉ range i) : W z = 0 := by
+  have hzero (z : OnePoint (qA m)) (hz : z ∉ range i) : W z = 0 := by
     rw [OnePoint.notMem_range_coe_iff.mp hz]
     rfl
   rw [← setIntegral_eq_integral_of_forall_compl_eq_zero hzero, ← hi.map_comap]
   exact integral_map hi.measurable.aemeasurable hW.aestronglyMeasurable
 
-theorem tendsto_critical_cutoff_mass_finite_part {m : ℕ} {u : ℕ → TestSpace m → ℝ}
+theorem tendsto_critical_cutoff_mass_finite_part {m : ℕ} {u : ℕ → qA m → ℝ}
     {qj : ℕ → ℝ} {q : ℝ} (hq : 0 < q) (hqj : ∀ j, 0 < qj j)
     (hqjlim : Tendsto qj atTop (𝓝 q))
     (hI : ∀ j, Integrable (fun x => |u j x| ^ qj j))
     (hunit : ∀ j, (∫ x, |u j x| ^ qj j) = 1)
-    {ν : ProbabilityMeasure (OnePoint (TestSpace m))}
+    {ν : ProbabilityMeasure (OnePoint (qA m))}
     (hν : Tendsto (fun j => criticalMassProbability (fun x => |u j x| ^ qj j)
       (hI j) (fun _ => Real.rpow_nonneg (abs_nonneg _) _) (hunit j)) atTop (𝓝 ν))
-    {w : TestSpace m → ℝ} (hw : Continuous w) (hwc : HasCompactSupport w)
+    {w : qA m → ℝ} (hw : Continuous w) (hwc : HasCompactSupport w)
     (hwI : ∀ x, w x ∈ Icc (0 : ℝ) 1) :
     Tendsto (fun j => ∫ x, |w x * u j x| ^ qj j) atTop
-      (𝓝 (∫ x, w x ^ q ∂(ν : Measure (OnePoint (TestSpace m))).comap
-        ((↑) : TestSpace m → OnePoint (TestSpace m)))) := by
+      (𝓝 (∫ x, w x ^ q ∂(ν : Measure (OnePoint (qA m))).comap
+        ((↑) : qA m → OnePoint (qA m)))) := by
   obtain ⟨K, hK, hKout⟩ := exists_compact_iff_hasCompactSupport.mpr hwc
-  let W (z : OnePoint (TestSpace m)) := z.elim 0 w
-  have hW : Continuous W := continuous_const_extension_onePoint hw hK hK.isClosed hKout
-  have hWI (z : OnePoint (TestSpace m)) : W z ∈ Icc (0 : ℝ) 1 := by
+  let W (z : OnePoint (qA m)) := z.elim 0 w
+  have hW : Continuous W := qU hw hK hK.isClosed hKout
+  have hWI (z : OnePoint (qA m)) : W z ∈ Icc (0 : ℝ) 1 := by
     induction z using OnePoint.rec with
     | infty => simp [W]
     | coe x => exact hwI x
-  have h := tendsto_critical_cutoff_mass hq hqj hqjlim hI hunit hν hW hWI
-  have hWpow (z : OnePoint (TestSpace m)) : W z ^ q = z.elim 0 (fun x => w x ^ q) := by
+  have h := zE hq hqj hqjlim hI hunit hν hW hWI
+  have hWpow (z : OnePoint (qA m)) : W z ^ q = z.elim 0 (fun x => w x ^ q) := by
     induction z using OnePoint.rec with
     | infty => simp [W, Real.zero_rpow hq.ne']
     | coe _ => rfl
-  have hWm : Measurable (fun z : OnePoint (TestSpace m) => z.elim 0 (fun x => w x ^ q)) := by
+  have hWm : Measurable (fun z : OnePoint (qA m) => z.elim 0 (fun x => w x ^ q)) := by
     simpa only [← hWpow] using hW.measurable.pow (measurable_const (a := q))
-  simp_rw [hWpow, integral_zero_extension_eq_integral_comap_onePoint _ hWm] at h
+  simp_rw [hWpow, qe _ hWm] at h
   exact h
 
 end SobolevSharp
@@ -7085,16 +7085,16 @@ open scoped BoundedContinuousFunction ENNReal Topology
 
 namespace SobolevSharp
 
-local instance (m : ℕ) : MeasurableSpace (OnePoint (TestSpace m)) := borel _
-local instance (m : ℕ) : BorelSpace (OnePoint (TestSpace m)) := ⟨rfl⟩
+local instance (m : ℕ) : MeasurableSpace (OnePoint (qA m)) := borel _
+local instance (m : ℕ) : BorelSpace (OnePoint (qA m)) := ⟨rfl⟩
 
 theorem exists_subseq_tendsto_compact_test_integrals {m : ℕ}
-    (μ : ℕ → Measure (TestSpace m)) {C : ℝ≥0∞}
+    (μ : ℕ → Measure (qA m)) {C : ℝ≥0∞}
     (hC : 0 < C) (hCfinite : C ≠ ⊤) (hMass : ∀ j, μ j univ ≤ C) :
-    ∃ (η : Measure (TestSpace m)) (σ : ℕ → ℕ), IsFiniteMeasure η ∧ StrictMono σ ∧
-      ∀ w : TestSpace m → ℝ, Continuous w → HasCompactSupport w →
+    ∃ (η : Measure (qA m)) (σ : ℕ → ℕ), IsFiniteMeasure η ∧ StrictMono σ ∧
+      ∀ w : qA m → ℝ, Continuous w → HasCompactSupport w →
         Tendsto (fun j => ∫ x, w x ∂μ (σ j)) atTop (𝓝 (∫ x, w x ∂η)) := by
-  let i : TestSpace m → OnePoint (TestSpace m) := (↑)
+  let i : qA m → OnePoint (qA m) := (↑)
   let μ' (j : ℕ) := Measure.map i (μ j)
   have hi : MeasurableEmbedding i := OnePoint.isOpenEmbedding_coe.measurableEmbedding
   have hMass' (j : ℕ) : μ' j univ ≤ C := by
@@ -7102,11 +7102,11 @@ theorem exists_subseq_tendsto_compact_test_integrals {m : ℕ}
     rw [Measure.map_apply hi.measurable MeasurableSet.univ, preimage_univ]
     exact hMass j
   let M (j : ℕ) := paddedProbabilityMeasure (μ' j) OnePoint.infty hC hCfinite (hMass' j)
-  obtain ⟨P, σ, hσ, hP⟩ := exists_subseq_concentration_probability M
-  let ρ := (P : Measure (OnePoint (TestSpace m))).comap i
+  obtain ⟨P, σ, hσ, hP⟩ := zA M
+  let ρ := (P : Measure (OnePoint (qA m))).comap i
   let η := C • ρ
   have hρ : IsFiniteMeasure ρ := ⟨by
-    change (P : Measure (OnePoint (TestSpace m))).comap i univ < ⊤
+    change (P : Measure (OnePoint (qA m))).comap i univ < ⊤
     rw [hi.comap_apply]
     exact measure_lt_top _ _⟩
   have hη : IsFiniteMeasure η := ⟨by
@@ -7115,26 +7115,26 @@ theorem exists_subseq_tendsto_compact_test_integrals {m : ℕ}
     exact ENNReal.mul_lt_top hCfinite.lt_top (measure_lt_top _ _)⟩
   refine ⟨η, σ, hη, hσ, fun w hw hwc => ?_⟩
   obtain ⟨K, hK, hKout⟩ := exists_compact_iff_hasCompactSupport.mpr hwc
-  let W (z : OnePoint (TestSpace m)) := z.elim 0 w
-  have hW : Continuous W := continuous_const_extension_onePoint hw hK hK.isClosed hKout
-  let B : OnePoint (TestSpace m) →ᵇ ℝ := BoundedContinuousFunction.mkOfCompact ⟨W, hW⟩
-  have hweak : Tendsto (fun j => ∫ z, W z ∂(M (σ j) : Measure (OnePoint (TestSpace m)))) atTop
-      (𝓝 (∫ z, W z ∂(P : Measure (OnePoint (TestSpace m))))) :=
+  let W (z : OnePoint (qA m)) := z.elim 0 w
+  have hW : Continuous W := qU hw hK hK.isClosed hKout
+  let B : OnePoint (qA m) →ᵇ ℝ := BoundedContinuousFunction.mkOfCompact ⟨W, hW⟩
+  have hweak : Tendsto (fun j => ∫ z, W z ∂(M (σ j) : Measure (OnePoint (qA m)))) atTop
+      (𝓝 (∫ z, W z ∂(P : Measure (OnePoint (qA m))))) :=
     (ProbabilityMeasure.tendsto_iff_forall_integral_tendsto.mp hP) B
   have hscale : C.toReal * C⁻¹.toReal = 1 := by
     rw [← ENNReal.toReal_mul, ENNReal.mul_inv_cancel hC.ne' hCfinite, ENNReal.toReal_one]
-  have heq (j : ℕ) : C.toReal * (∫ z, W z ∂(M j : Measure (OnePoint (TestSpace m)))) =
+  have heq (j : ℕ) : C.toReal * (∫ z, W z ∂(M j : Measure (OnePoint (qA m)))) =
       ∫ x, w x ∂μ j := by
     have : IsFiniteMeasure (μ' j) := ⟨(hMass' j).trans_lt hCfinite.lt_top⟩
     have hWI : Integrable W (μ' j) := B.integrable _
     change C.toReal * (∫ z, W z ∂(paddedProbabilityMeasure (μ' j) OnePoint.infty hC hCfinite (hMass' j) :
-      Measure (OnePoint (TestSpace m)))) = _
+      Measure (OnePoint (qA m)))) = _
     rw [integral_paddedProbabilityMeasure_eq hC hCfinite (hMass' j) hWI rfl, ← mul_assoc, hscale, one_mul]
     exact integral_map hi.measurable.aemeasurable hW.measurable.aestronglyMeasurable
-  have hlimit : C.toReal * (∫ z, W z ∂(P : Measure (OnePoint (TestSpace m)))) =
+  have hlimit : C.toReal * (∫ z, W z ∂(P : Measure (OnePoint (qA m)))) =
       ∫ x, w x ∂η := by
-    have hrestrict : (∫ z, W z ∂(P : Measure (OnePoint (TestSpace m)))) = ∫ x, w x ∂ρ :=
-      integral_zero_extension_eq_integral_comap_onePoint _ hW.measurable
+    have hrestrict : (∫ z, W z ∂(P : Measure (OnePoint (qA m)))) = ∫ x, w x ∂ρ :=
+      qe _ hW.measurable
     rw [hrestrict]
     exact (integral_smul_measure _ _).symm
   simpa only [heq, hlimit] using (tendsto_const_nhds (x := C.toReal)).mul hweak
@@ -7146,7 +7146,7 @@ open scoped NNReal ContDiff Topology
 namespace SobolevSharp
 
 theorem tendsto_single_cutoff_error_of_tendsto_power_mass_zero
-    {m : ℕ} {u : ℕ → TestSpace m → ℝ} {χ : TestSpace m → ℝ}
+    {m : ℕ} {u : ℕ → qA m → ℝ} {χ : qA m → ℝ}
     (hu : ∀ j, ContDiff ℝ ∞ (u j)) (huc : ∀ j, HasCompactSupport (u j))
     (hχ : ContDiff ℝ ∞ χ) (hχc : HasCompactSupport χ)
     {p s₀ : ℝ} (hp : 1 < p) (hs₀ : 0 < s₀)
@@ -7157,24 +7157,24 @@ theorem tendsto_single_cutoff_error_of_tendsto_power_mass_zero
   have hp0 : 0 < p := zero_lt_one.trans hp
   obtain ⟨L, hL⟩ := ContDiff.lipschitzWith_of_hasCompactSupport hχc hχ (by simp)
   obtain ⟨B, hB⟩ := hχc.exists_bound_of_continuous hχ.continuous
-  have hB' (x : TestSpace m) : |χ x| ≤ B := by simpa only [Real.norm_eq_abs] using hB x
+  have hB' (x : qA m) : |χ x| ≤ B := by simpa only [Real.norm_eq_abs] using hB x
   let C := (directionSurface m).real univ * ((L : ℝ) ^ p / p + (2 * B) ^ p / (s₀ * p))
-  let E (j : ℕ) (x : TestSpace m) := (1 - s j) * (|u j x| ^ p *
+  let E (j : ℕ) (x : qA m) := (1 - s j) * (|u j x| ^ p *
     ∫ h, orderedDisplacementKernel χ p (s j) (x, h))
   have hχ0 : HasCompactSupport (χ - fun _ => (0 : ℝ)) := by
-    change HasCompactSupport (χ - (0 : TestSpace m → ℝ))
+    change HasCompactSupport (χ - (0 : qA m → ℝ))
     simpa only [sub_zero] using hχc
   have hEI (j : ℕ) : Integrable (E j) := by
     have hprod := Integrable.integral_prod_left
-      (integrable_cutoffErrorDensity (hu j).continuous (huc j) hχ hχ0 hp (hs j))
+      (qQ (hu j).continuous (huc j) hχ hχ0 hp (hs j))
     simpa only [E, cutoffErrorDensity, integral_const_mul] using
       hprod.const_mul (1 - s j)
-  have hE0 (j : ℕ) (x : TestSpace m) : 0 ≤ E j x :=
+  have hE0 (j : ℕ) (x : qA m) : 0 ≤ E j x :=
     mul_nonneg (sub_nonneg.mpr (hs j).2.le) (mul_nonneg (Real.rpow_nonneg (abs_nonneg _) _)
-      (integral_nonneg fun h => orderedDisplacementKernel_nonneg χ p (s j) (x, h)))
-  have hbound (j : ℕ) (x : TestSpace m) : E j x ≤ C * |u j x| ^ p := by
+      (integral_nonneg fun h => qG χ p (s j) (x, h)))
+  have hbound (j : ℕ) (x : qA m) : E j x ≤ C * |u j x| ^ p := by
     have h := mul_le_mul_of_nonneg_right
-      (normalized_ordered_cutoff_integral_le hL hB' hp0 (hs j) hs₀ (hss₀ j) x)
+      (zC hL hB' hp0 (hs j) hs₀ (hss₀ j) x)
       (Real.rpow_nonneg (abs_nonneg (u j x)) p)
     calc
       E j x = ((1 - s j) * ∫ h, orderedDisplacementKernel χ p (s j) (x, h)) * |u j x| ^ p := by
@@ -7189,7 +7189,7 @@ theorem tendsto_single_cutoff_error_of_tendsto_power_mass_zero
     (by simpa only [mul_zero] using (tendsto_const_nhds (x := C)).mul hmass)
   rw [← integral_const_mul]
   exact integral_mono (hEI j)
-    ((integrable_abs_rpow_of_hasCompactSupport (hu j).continuous (huc j) hp0).const_mul C) (hbound j)
+    ((qB (hu j).continuous (huc j) hp0).const_mul C) (hbound j)
 
 end SobolevSharp
 open Filter Function MeasureTheory Set
@@ -7200,19 +7200,19 @@ namespace SobolevSharp
 /-- Localize smooth residuals, pass to a common weak energy subsequence
 and apply the superlinear criterion to their limiting critical mass. -/
 theorem residual_critical_measure_supported_on_atoms
-    {m : ℕ} (μ : Measure (TestSpace m)) [IsFiniteMeasure μ] [μ.InnerRegularCompactLTTop]
-    {u : ℕ → TestSpace m → ℝ} (hu : ∀ j, ContDiff ℝ ∞ (u j)) (huc : ∀ j, HasCompactSupport (u j))
+    {m : ℕ} (μ : Measure (qA m)) [IsFiniteMeasure μ] [μ.InnerRegularCompactLTTop]
+    {u : ℕ → qA m → ℝ} (hu : ∀ j, ContDiff ℝ ∞ (u j)) (huc : ∀ j, HasCompactSupport (u j))
     {p Q s₀ c A : ℝ} (hp : 1 < p) (hpQ : p < Q) (hc : 0 < c) (hA : 0 < A) (hs₀ : 0 < s₀)
     {s q : ℕ → ℝ} (hs : ∀ j, s j ∈ Ioo (0 : ℝ) 1) (hss₀ : ∀ j, s₀ ≤ s j)
     (hq : Tendsto q atTop (𝓝 Q))
     (hmass : Tendsto (fun j => ∫ x, |u j x| ^ p) atTop (𝓝 0))
     (henergy : ∀ j, normalizedDisplacementEnergy p (s j) (u j) ≤ A)
-    (hcoercive : ∀ (j : ℕ) (f : TestSpace m → ℝ), ContDiff ℝ ∞ f → HasCompactSupport f →
+    (hcoercive : ∀ (j : ℕ) (f : qA m → ℝ), ContDiff ℝ ∞ f → HasCompactSupport f →
       c * (∫ x, |f x| ^ q j) ^ (p / q j) ≤ normalizedDisplacementEnergy p (s j) f)
-    (hweak : ∀ χ : TestSpace m → ℝ, ContDiff ℝ ∞ χ → HasCompactSupport χ →
+    (hweak : ∀ χ : qA m → ℝ, ContDiff ℝ ∞ χ → HasCompactSupport χ →
       (∀ x, χ x ∈ Icc (0 : ℝ) 1) →
       Tendsto (fun j => ∫ x, |χ x * u j x| ^ q j) atTop (𝓝 (∫ x, χ x ^ Q ∂μ))) :
-    ∃ ν : Measure (TestSpace m), IsFiniteMeasure ν ∧ μ {x | ν {x} = 0} = 0 := by
+    ∃ ν : Measure (qA m), IsFiniteMeasure ν ∧ μ {x | ν {x} = 0} = 0 := by
   let E (j : ℕ) := normalizedDisplacementEnergyMeasure p (s j) (u j)
   let B := (1 / 2 : ℝ) ^ (1 - p)
   have hB : 0 < B := Real.rpow_pos_of_pos (by norm_num) _
@@ -7220,18 +7220,18 @@ theorem residual_critical_measure_supported_on_atoms
   have hE (j : ℕ) : E j univ ≤ ENNReal.ofReal A := by
     change normalizedDisplacementEnergyMeasure p (s j) (u j) univ ≤ _
     rw [normalizedDisplacementEnergyMeasure_univ (hs j).2.le
-      (integrable_ordered_displacement_kernel (hu j) (huc j) hp (hs j).1 (hs j).2)]
+      (qD (hu j) (huc j) hp (hs j).1 (hs j).2)]
     exact ENNReal.ofReal_le_ofReal (henergy j)
   obtain ⟨ν, σ, hν, hσ, hνlim⟩ := exists_subseq_tendsto_compact_test_integrals E
     (ENNReal.ofReal_pos.mpr hA) ENNReal.ofReal_ne_top hE
   let _ : IsFiniteMeasure ν := hν
-  have hcutoff (χ : TestSpace m → ℝ) (hχ : ContDiff ℝ ∞ χ) (hχc : HasCompactSupport χ)
+  have hcutoff (χ : qA m → ℝ) (hχ : ContDiff ℝ ∞ χ) (hχc : HasCompactSupport χ)
       (hχI : ∀ x, χ x ∈ Icc (0 : ℝ) 1) :
       (c / B) * (∫ x, χ x ^ Q ∂μ) ^ (p / Q) ≤ ∫ x, χ x ^ p ∂ν := by
     let M (j : ℕ) := ∫ x, |χ x * u j x| ^ q j
     let G (j : ℕ) := (1 - s j) * ∫ x, |u j x| ^ p *
       (∫ h, orderedDisplacementKernel χ p (s j) (x, h))
-    let W (x : TestSpace m) := χ x ^ p
+    let W (x : qA m) := χ x ^ p
     have hW : Continuous W := hχ.continuous.rpow_const (fun _ => Or.inr (zero_le_one.trans hp.le))
     have hWc : HasCompactSupport W := hχc.rpow_const (zero_lt_one.trans hp).ne'
     have hGlim : Tendsto G atTop (𝓝 0) :=
@@ -7269,7 +7269,7 @@ open scoped Topology
 
 namespace SobolevSharp
 
-theorem tendsto_integral_varying_abs_rpow_of_tendsto_power_zero
+theorem qY
     {X : Type*} [MeasurableSpace X] {μ : Measure X} [IsFiniteMeasure μ]
     {u : ℕ → X → ℝ} {q : ℕ → ℝ} {Q : ℝ} (hQ : 1 < Q)
     (hq : ∀ j, q j ∈ Icc (1 : ℝ) Q) (hu : ∀ j, AEMeasurable (u j) μ)
@@ -7307,7 +7307,7 @@ theorem tendsto_integral_varying_abs_rpow_of_tendsto_power_zero
     have hproduct := hp.mul (tendsto_const_nhds (x := (μ.real univ) ^ (1 - 1 / Q)))
     rw [zero_mul] at hproduct
     refine squeeze_zero (fun _ => integral_nonneg fun _ => abs_nonneg _) (fun j => ?_) hproduct
-    simpa only [Real.rpow_one] using integral_abs_rpow_le_holder (hu j) zero_lt_one hQ (hI j)
+    simpa only [Real.rpow_one] using zI (hu j) zero_lt_one hQ (hI j)
   refine ⟨hvarI, squeeze_zero (fun _ => integral_nonneg fun _ => Real.rpow_nonneg (abs_nonneg _) _)
     (fun j => ?_) (by simpa only [add_zero] using hsmalllim.add hlim)⟩
   rw [← integral_add (hsmall j) (hI j)]
@@ -7326,7 +7326,7 @@ theorem tendsto_integral_variable_power_perturbation_zero
   refine Metric.tendsto_nhds.mpr fun ε hε => ?_
   let δ := ε / (2 * (M + 1))
   have hδ : 0 < δ := div_pos hε (by positivity)
-  obtain ⟨C, hC, hbound⟩ := abs_sub_abs_rpow_add_le_uniform hQ hδ
+  obtain ⟨C, hC, hbound⟩ := qu hQ hδ
   have hδM : δ * M ≤ ε / 2 := by
     dsimp [δ]
     rw [div_mul_eq_mul_div]
@@ -7403,7 +7403,7 @@ theorem tendsto_integral_variable_power_moving_reference
   have hb (j : ℕ) : AEMeasurable (b j) μ := hv.sub (hvj j)
   have ha0 : ∀ᵐ x ∂μ, Tendsto (fun j => a j x) atTop (𝓝 0) := hae.mono fun x hx => by
     simpa only [a, sub_self] using hx.sub (tendsto_const_nhds (x := v x))
-  obtain ⟨C, hC, hscalar⟩ := abs_sub_abs_rpow_add_le_uniform hQ.le (show 0 < (1 : ℝ) from zero_lt_one)
+  obtain ⟨C, hC, hscalar⟩ := qu hQ.le (show 0 < (1 : ℝ) from zero_lt_one)
   let A (j : ℕ) (x : X) := |a j x| ^ q j
   let B (j : ℕ) (x : X) := |u j x| ^ q j
   have hA (j : ℕ) (x : X) : A j x ≤ 2 * B j x + C * W x := by
@@ -7424,7 +7424,7 @@ theorem tendsto_integral_variable_power_moving_reference
     refine (integral_mono (hAI j) (hdom j) (hA j)).trans ?_
     rw [integral_add ((huI j).const_mul 2) (hWI.const_mul C), integral_const_mul, integral_const_mul]
     exact add_le_add (mul_le_mul_of_nonneg_left (huB j) zero_le_two) (le_refl _)
-  obtain ⟨hbI, hb0⟩ := tendsto_integral_varying_abs_rpow_of_tendsto_power_zero hQ hq hb hdI hd0
+  obtain ⟨hbI, hb0⟩ := qY hQ hq hb hdI hd0
   have hperturb := tendsto_integral_variable_power_perturbation_zero hQ.le hN0 hq ha hb hAI hbI hN hb0
   have hsplit := tendsto_integral_variable_power_defect hQ.le hN0 hq hql ha hv ha0 hAI hvI hN
   let R (j : ℕ) (x : X) := |u j x - vj j x| ^ q j
@@ -7508,7 +7508,7 @@ open scoped Topology
 namespace SobolevSharp
 
 theorem tendsto_integral_variable_power_masked_reference
-    {m : ℕ} {u vj : ℕ → TestSpace m → ℝ} {v w : TestSpace m → ℝ}
+    {m : ℕ} {u vj : ℕ → qA m → ℝ} {v w : qA m → ℝ}
     {q : ℕ → ℝ} {Q M L : ℝ} (hQ : 1 < Q) (hM : 0 ≤ M) (hq : ∀ j, q j ∈ Icc (1 : ℝ) Q)
     (hql : Tendsto q atTop (𝓝 Q)) (hu : ∀ j, AEMeasurable (u j) volume)
     (hvj : ∀ j, AEMeasurable (vj j) volume) (hv : AEMeasurable v volume)
@@ -7523,25 +7523,25 @@ theorem tendsto_integral_variable_power_masked_reference
     Tendsto (fun j => ∫ x, |w x * (u j x - vj j x)| ^ q j) atTop
       (𝓝 (L - ∫ x, |w x * v x| ^ Q)) := by
   obtain ⟨K, hK, hKout⟩ := exists_compact_iff_hasCompactSupport.mpr hwc
-  let μ : Measure (TestSpace m) := volume
-  let part : Measure (TestSpace m) := μ.restrict K
+  let μ : Measure (qA m) := volume
+  let part : Measure (qA m) := μ.restrict K
   let _ : IsFiniteMeasure part := ⟨by
     change μ.restrict K univ < ⊤
     simpa only [Measure.restrict_apply MeasurableSet.univ, univ_inter] using hK.measure_lt_top⟩
-  have hmask {r : ℝ} (hr : 0 ≤ r) (g : TestSpace m → ℝ) (x : TestSpace m) :
+  have hmask {r : ℝ} (hr : 0 ≤ r) (g : qA m → ℝ) (x : qA m) :
       |w x * g x| ^ r ≤ |g x| ^ r := by
     rw [abs_mul]
     exact Real.rpow_le_rpow (mul_nonneg (abs_nonneg _) (abs_nonneg _))
       (by simpa only [one_mul] using mul_le_mul_of_nonneg_right (hwB x) (abs_nonneg (g x))) hr
-  have hmeas {g : TestSpace m → ℝ} (hg : AEMeasurable g μ) (r : ℝ) :
+  have hmeas {g : qA m → ℝ} (hg : AEMeasurable g μ) (r : ℝ) :
       AEMeasurable (fun x => |w x * g x| ^ r) μ :=
     (continuous_abs.measurable.comp_aemeasurable (hw.aemeasurable.mul hg)).pow aemeasurable_const
-  have hI {g : TestSpace m → ℝ} {r : ℝ} (hr : 0 ≤ r) (hg : AEMeasurable g μ)
+  have hI {g : qA m → ℝ} {r : ℝ} (hr : 0 ≤ r) (hg : AEMeasurable g μ)
       (hgI : Integrable (fun x => |g x| ^ r) μ) : Integrable (fun x => |w x * g x| ^ r) μ :=
     hgI.mono' (hmeas hg r).aestronglyMeasurable (Eventually.of_forall fun x => by
       rw [Real.norm_of_nonneg (Real.rpow_nonneg (abs_nonneg _) _)]
       exact hmask hr g x)
-  have hrestrict {g : TestSpace m → ℝ} {r : ℝ} (hr : 0 < r) :
+  have hrestrict {g : qA m → ℝ} {r : ℝ} (hr : 0 < r) :
       (∫ x, |w x * g x| ^ r ∂part) = ∫ x, |w x * g x| ^ r ∂μ := by
     apply setIntegral_eq_integral_of_forall_compl_eq_zero
     intro x hx
@@ -7579,11 +7579,11 @@ open scoped ENNReal Topology
 
 namespace SobolevSharp
 
-local instance (m : ℕ) : MeasurableSpace (OnePoint (TestSpace m)) := borel _
-local instance (m : ℕ) : BorelSpace (OnePoint (TestSpace m)) := ⟨rfl⟩
+local instance (m : ℕ) : MeasurableSpace (OnePoint (qA m)) := borel _
+local instance (m : ℕ) : BorelSpace (OnePoint (qA m)) := ⟨rfl⟩
 
 theorem tendsto_critical_residual_mass_weighted_defect
-    {m : ℕ} {u vj : ℕ → TestSpace m → ℝ} {v ξ χ : TestSpace m → ℝ}
+    {m : ℕ} {u vj : ℕ → qA m → ℝ} {v ξ χ : qA m → ℝ}
     {q : ℕ → ℝ} {Q : ℝ} (hQ : 1 < Q) (hq : ∀ j, q j ∈ Icc (1 : ℝ) Q)
     (hql : Tendsto q atTop (𝓝 Q)) (hu : ∀ j, AEMeasurable (u j) volume)
     (hvj : ∀ j, AEMeasurable (vj j) volume) (hv : AEMeasurable v volume)
@@ -7595,39 +7595,39 @@ theorem tendsto_critical_residual_mass_weighted_defect
     (hvI : Integrable (fun x => |v x| ^ Q))
     (hdI : ∀ j, Integrable (fun x => |v x - vj j x| ^ Q))
     (hd0 : Tendsto (fun j => ∫ x, |v x - vj j x| ^ Q) atTop (𝓝 0))
-    {ν : ProbabilityMeasure (OnePoint (TestSpace m))}
+    {ν : ProbabilityMeasure (OnePoint (qA m))}
     (hν : Tendsto (fun j => criticalMassProbability (fun x => |u j x| ^ q j)
       (huI j) (fun _ => Real.rpow_nonneg (abs_nonneg _) _) (huB j)) atTop (𝓝 ν)) :
-    let μ := (ν : Measure (OnePoint (TestSpace m))).comap ((↑) : TestSpace m → OnePoint (TestSpace m))
-    let ρ := (volume : Measure (TestSpace m)).withDensity (fun x => ENNReal.ofReal (|v x| ^ Q))
+    let μ := (ν : Measure (OnePoint (qA m))).comap ((↑) : qA m → OnePoint (qA m))
+    let ρ := (volume : Measure (qA m)).withDensity (fun x => ENNReal.ofReal (|v x| ^ Q))
     let δ := (μ - ρ).withDensity (fun x => ENNReal.ofReal (ξ x ^ Q))
     Tendsto (fun j => ∫ x, |χ x * (ξ x * (u j x - vj j x))| ^ q j) atTop
       (𝓝 (∫ x, χ x ^ Q ∂δ)) := by
   intro μ ρ δ
-  let w (x : TestSpace m) := ξ x * χ x
-  let i : TestSpace m → OnePoint (TestSpace m) := (↑)
+  let w (x : qA m) := ξ x * χ x
+  let i : qA m → OnePoint (qA m) := (↑)
   have hi : MeasurableEmbedding i := OnePoint.isOpenEmbedding_coe.measurableEmbedding
   let _ : IsFiniteMeasure μ := ⟨by
-    change (ν : Measure (OnePoint (TestSpace m))).comap i univ < ⊤
+    change (ν : Measure (OnePoint (qA m))).comap i univ < ⊤
     rw [hi.comap_apply]
     exact measure_lt_top _ _⟩
   let _ : IsFiniteMeasure ρ := ⟨by
-    change (volume : Measure (TestSpace m)).withDensity (fun x => ENNReal.ofReal (|v x| ^ Q)) univ < ⊤
+    change (volume : Measure (qA m)).withDensity (fun x => ENNReal.ofReal (|v x| ^ Q)) univ < ⊤
     rw [withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ,
       ← ofReal_integral_eq_lintegral_ofReal hvI (Eventually.of_forall fun _ => Real.rpow_nonneg (abs_nonneg _) _)]
     exact ENNReal.ofReal_lt_top⟩
   have hQ0 : 0 < Q := zero_lt_one.trans hQ
   have hw : Continuous w := hξ.mul hχ
   have hwc : HasCompactSupport w := hξc.mul_right
-  have hwB (x : TestSpace m) : w x ∈ Icc (0 : ℝ) 1 :=
+  have hwB (x : qA m) : w x ∈ Icc (0 : ℝ) 1 :=
     ⟨mul_nonneg (hξB x).1 (hχB x).1, mul_le_one₀ (hξB x).2 (hχB x).1 (hχB x).2⟩
-  have hρ : ρ ≤ μ := criticalMassLimit_ge_density hQ0 hql hu hae huI huB hvI hν
+  have hρ : ρ ≤ μ := zd hQ0 hql hu hae huI huB hvI hν
   have huL := tendsto_critical_cutoff_mass_finite_part hQ0
     (fun j => zero_lt_one.trans_le (hq j).1) hql huI huB hν hw hwc hwB
   have hlim := tendsto_integral_variable_power_masked_reference hQ zero_le_one hq hql hu hvj hv hae
     hw.measurable hwc (fun x => by simpa only [abs_of_nonneg (hwB x).1] using (hwB x).2)
     huI (fun j => (huB j).le) huL hvI hdI hd0
-  have hpow (x : TestSpace m) : ξ x ^ Q * χ x ^ Q = w x ^ Q :=
+  have hpow (x : qA m) : ξ x ^ Q * χ x ^ Q = w x ^ Q :=
     (Real.mul_rpow (hξB x).1 (hχB x).1).symm
   have hI : Integrable (fun x => ξ x ^ Q * χ x ^ Q) μ := by
     simp_rw [hpow]
@@ -7637,7 +7637,7 @@ theorem tendsto_critical_residual_mass_weighted_defect
     rw [integral_weighted_measure_sub hρ (hξ.measurable.pow measurable_const)
       (fun x => Real.rpow_nonneg (hξB x).1 _) hI]
     simp_rw [hpow]
-    change (∫ x, w x ^ Q ∂μ) - (∫ x, w x ^ Q ∂(volume : Measure (TestSpace m)).withDensity
+    change (∫ x, w x ^ Q ∂μ) - (∫ x, w x ^ Q ∂(volume : Measure (qA m)).withDensity
       (fun x => ENNReal.ofReal (|v x| ^ Q))) = _
     have hvm : AEMeasurable (fun x => ENNReal.ofReal (|v x| ^ Q)) volume :=
       ((continuous_abs.measurable.comp_aemeasurable hv).pow aemeasurable_const).ennreal_ofReal
@@ -7661,21 +7661,21 @@ open scoped ContDiff
 
 namespace SobolevSharp
 
-theorem normalizedDisplacementEnergy_sub_le {m : ℕ} {u v : TestSpace m → ℝ}
+theorem normalizedDisplacementEnergy_sub_le {m : ℕ} {u v : qA m → ℝ}
     (hu : ContDiff ℝ ∞ u) (hv : ContDiff ℝ ∞ v)
     (huc : HasCompactSupport u) (hvc : HasCompactSupport v)
     {p s : ℝ} (hp : 1 < p) (hs : s ∈ Ioo (0 : ℝ) 1) :
     normalizedDisplacementEnergy p s (u - v) ≤ (1 / 2 : ℝ) ^ (1 - p) *
       (normalizedDisplacementEnergy p s u + normalizedDisplacementEnergy p s v) := by
   let C := (1 / 2 : ℝ) ^ (1 - p)
-  let ν := (volume : Measure (TestSpace m)).prod (volume : Measure (TestSpace m))
+  let ν := (volume : Measure (qA m)).prod (volume : Measure (qA m))
   let U := orderedDisplacementKernel u p s
   let V := orderedDisplacementKernel v p s
   let W := orderedDisplacementKernel (u - v) p s
-  have hUI : Integrable U ν := integrable_ordered_displacement_kernel hu huc hp hs.1 hs.2
-  have hVI : Integrable V ν := integrable_ordered_displacement_kernel hv hvc hp hs.1 hs.2
-  have hWI : Integrable W ν := integrable_ordered_displacement_kernel (hu.sub hv) (huc.sub hvc) hp hs.1 hs.2
-  have hpoint (z : TestSpace m × TestSpace m) : W z ≤ C * U z + C * V z := by
+  have hUI : Integrable U ν := qD hu huc hp hs.1 hs.2
+  have hVI : Integrable V ν := qD hv hvc hp hs.1 hs.2
+  have hWI : Integrable W ν := qD (hu.sub hv) (huc.sub hvc) hp hs.1 hs.2
+  have hpoint (z : qA m × qA m) : W z ≤ C * U z + C * V z := by
     let a := u (z.1 + z.2) - u z.1
     let b := v (z.1 + z.2) - v z.1
     let D := ‖z.2‖ ^ ((m : ℝ) + 1 + s * p)
@@ -7684,7 +7684,7 @@ theorem normalizedDisplacementEnergy_sub_le {m : ℕ} {u v : TestSpace m → ℝ
       simp only [Pi.sub_apply, a, b]
       ring
     have h := div_le_div_of_nonneg_right
-      (abs_add_rpow_le_weighted hp.le (by norm_num : (1 / 2 : ℝ) ∈ Ioo (0 : ℝ) 1) a (-b)) hD
+      (qJ hp.le (by norm_num : (1 / 2 : ℝ) ∈ Ioo (0 : ℝ) 1) a (-b)) hD
     rw [show (1 : ℝ) - 1 / 2 = 1 / 2 by norm_num] at h
     change |(u - v) (z.1 + z.2) - (u - v) z.1| ^ p / D ≤ C * (|a| ^ p / D) + C * (|b| ^ p / D)
     rw [heq]
@@ -7692,8 +7692,8 @@ theorem normalizedDisplacementEnergy_sub_le {m : ℕ} {u v : TestSpace m → ℝ
   have hbound := integral_mono hWI ((hUI.const_mul C).add (hVI.const_mul C)) hpoint
   change (∫ z, W z ∂ν) ≤ ∫ z, C * U z + C * V z ∂ν at hbound
   rw [integral_add (hUI.const_mul C) (hVI.const_mul C), integral_const_mul, integral_const_mul,
-    ← integral_displacement_eq_prod hWI, ← integral_displacement_eq_prod hUI,
-    ← integral_displacement_eq_prod hVI] at hbound
+    ← qH hWI, ← qH hUI,
+    ← qH hVI] at hbound
   unfold normalizedDisplacementEnergy
   refine (mul_le_mul_of_nonneg_left hbound (sub_nonneg.mpr hs.2.le)).trans_eq ?_
   ring
@@ -7705,17 +7705,17 @@ open scoped ContDiff
 namespace SobolevSharp
 
 theorem integral_localized_gradient_rpow_le
-    {m : ℕ} {f ξ : TestSpace m → ℝ} (hf : ContDiff ℝ ∞ f) (hξ : ContDiff ℝ ∞ ξ)
-    (hξc : HasCompactSupport ξ) (hξB : ∀ x, |ξ x| ≤ 1) {K : Set (TestSpace m)}
+    {m : ℕ} {f ξ : qA m → ℝ} (hf : ContDiff ℝ ∞ f) (hξ : ContDiff ℝ ∞ ξ)
+    (hξc : HasCompactSupport ξ) (hξB : ∀ x, |ξ x| ≤ 1) {K : Set (qA m)}
     (hK : IsCompact K) (hKξ : tsupport ξ ⊆ K) {p B : ℝ} (hp : 1 < p) (hB : 0 ≤ B)
     (hξG : ∀ x, ‖fderiv ℝ ξ x‖ ≤ B) (hfG : Integrable (fun x => ‖fderiv ℝ f x‖ ^ p)) :
     (∫ x, ‖fderiv ℝ (ξ * f) x‖ ^ p) ≤ (1 / 2 : ℝ) ^ (1 - p) *
       ((∫ x, ‖fderiv ℝ f x‖ ^ p) + B ^ p * ∫ x in K, |f x| ^ p) := by
-  let μ : Measure (TestSpace m) := volume
+  let μ : Measure (qA m) := volume
   let C := (1 / 2 : ℝ) ^ (1 - p)
-  let U (x : TestSpace m) := ‖fderiv ℝ f x‖ ^ p
-  let V (x : TestSpace m) := |f x| ^ p
-  let W (x : TestSpace m) := ‖fderiv ℝ (ξ * f) x‖ ^ p
+  let U (x : qA m) := ‖fderiv ℝ f x‖ ^ p
+  let V (x : qA m) := |f x| ^ p
+  let W (x : qA m) := ‖fderiv ℝ (ξ * f) x‖ ^ p
   have hp0 : 0 < p := zero_lt_one.trans hp
   have hC : 0 ≤ C := Real.rpow_nonneg (by norm_num) _
   have hBp : 0 ≤ B ^ p := Real.rpow_nonneg hB _
@@ -7726,7 +7726,7 @@ theorem integral_localized_gradient_rpow_le
     exact hW.integrable_of_hasCompactSupport ((hprod.fderiv ℝ).norm.rpow_const hp0.ne')
   have hVI : IntegrableOn V K μ :=
     (hf.continuous.abs.rpow_const (fun _ => Or.inr hp0.le)).continuousOn.integrableOn_compact hK
-  have hpoint (x : TestSpace m) : W x ≤ C * U x + C * B ^ p * K.indicator V x := by
+  have hpoint (x : qA m) : W x ≤ C * U x + C * B ^ p * K.indicator V x := by
     by_cases hx : x ∈ K
     · let A := ‖fderiv ℝ f x‖
       let F := |f x| * B
@@ -7739,7 +7739,7 @@ theorem integral_localized_gradient_rpow_le
             simpa only [Real.norm_eq_abs, one_mul] using mul_le_mul_of_nonneg_right (hξB x) hA))
           ((norm_smul_le (f x) (fderiv ℝ ξ x)).trans (by
             simpa only [Real.norm_eq_abs] using mul_le_mul_of_nonneg_left (hξG x) (abs_nonneg (f x)))))
-      have hpow := abs_add_rpow_le_weighted hp.le
+      have hpow := qJ hp.le
         (by norm_num : (1 / 2 : ℝ) ∈ Ioo (0 : ℝ) 1) A F
       have h := (Real.rpow_le_rpow (norm_nonneg _) hnorm hp0.le).trans (by
         simpa only [abs_of_nonneg (add_nonneg hA hF)] using hpow)
@@ -7768,11 +7768,11 @@ open scoped ENNReal ContDiff Topology
 
 namespace SobolevSharp
 
-local instance (m : ℕ) : MeasurableSpace (OnePoint (TestSpace m)) := borel _
-local instance (m : ℕ) : BorelSpace (OnePoint (TestSpace m)) := ⟨rfl⟩
+local instance (m : ℕ) : MeasurableSpace (OnePoint (qA m)) := borel _
+local instance (m : ℕ) : BorelSpace (OnePoint (qA m)) := ⟨rfl⟩
 
 theorem critical_density_integral_eq_one_of_smooth_local_residual
-    {m : ℕ} {u vj : ℕ → TestSpace m → ℝ} {v : TestSpace m → ℝ}
+    {m : ℕ} {u vj : ℕ → qA m → ℝ} {v : qA m → ℝ}
     {q s : ℕ → ℝ} {p Q s₀ c : ℝ} (hp : 1 < p) (hpQ : p < Q) (hc : 0 < c)
     (hs₀ : 0 < s₀) (hs : ∀ j, s j ∈ Ioo (0 : ℝ) 1) (hss₀ : ∀ j, s₀ ≤ s j)
     (hq : ∀ j, q j ∈ Icc (1 : ℝ) Q) (hql : Tendsto q atTop (𝓝 Q))
@@ -7783,30 +7783,30 @@ theorem critical_density_integral_eq_one_of_smooth_local_residual
     (hvI : Integrable (fun x => |v x| ^ Q))
     (hdI : ∀ j, Integrable (fun x => |v x - vj j x| ^ Q))
     (hd0 : Tendsto (fun j => ∫ x, |v x - vj j x| ^ Q) atTop (𝓝 0))
-    (hcoercive : ∀ (j : ℕ) (f : TestSpace m → ℝ), ContDiff ℝ ∞ f → HasCompactSupport f →
+    (hcoercive : ∀ (j : ℕ) (f : qA m → ℝ), ContDiff ℝ ∞ f → HasCompactSupport f →
       c * (∫ x, |f x| ^ q j) ^ (p / q j) ≤ normalizedDisplacementEnergy p (s j) f)
-    {ν : ProbabilityMeasure (OnePoint (TestSpace m))}
+    {ν : ProbabilityMeasure (OnePoint (qA m))}
     (hν : Tendsto (fun j => criticalMassProbability (fun x => |u j x| ^ q j)
       (huI j) (fun _ => Real.rpow_nonneg (abs_nonneg _) _) (huB j)) atTop (𝓝 ν))
-    (hν0 : ∀ z, (ν : Measure (OnePoint (TestSpace m))) {z} = 0)
-    {U : ℕ → Set (TestSpace m)} (hU : ∀ i, MeasurableSet (U i)) (hcover : (⋃ i, U i) = univ)
-    (hξ : ∀ i, ∃ ξ : TestSpace m → ℝ, ContDiff ℝ ∞ ξ ∧ HasCompactSupport ξ ∧
+    (hν0 : ∀ z, (ν : Measure (OnePoint (qA m))) {z} = 0)
+    {U : ℕ → Set (qA m)} (hU : ∀ i, MeasurableSet (U i)) (hcover : (⋃ i, U i) = univ)
+    (hξ : ∀ i, ∃ ξ : qA m → ℝ, ContDiff ℝ ∞ ξ ∧ HasCompactSupport ξ ∧
       (∀ x, ξ x ∈ Icc (0 : ℝ) 1) ∧ (∀ x ∈ U i, ξ x = 1) ∧
       Tendsto (fun j => ∫ x, |ξ x * (u j x - vj j x)| ^ p) atTop (𝓝 0) ∧
       ∃ M > 0, ∀ j, normalizedDisplacementEnergy p (s j) (ξ * (u j - vj j)) ≤ M) :
     (∫ x, |v x| ^ Q) = 1 := by
-  let embed : TestSpace m → OnePoint (TestSpace m) := (↑)
-  let μ := (ν : Measure (OnePoint (TestSpace m))).comap embed
-  let ρ := (volume : Measure (TestSpace m)).withDensity (fun x => ENNReal.ofReal (|v x| ^ Q))
+  let embed : qA m → OnePoint (qA m) := (↑)
+  let μ := (ν : Measure (OnePoint (qA m))).comap embed
+  let ρ := (volume : Measure (qA m)).withDensity (fun x => ENNReal.ofReal (|v x| ^ Q))
   have hembed : MeasurableEmbedding embed := OnePoint.isOpenEmbedding_coe.measurableEmbedding
   let _ : IsFiniteMeasure μ := ⟨by
-    change (ν : Measure (OnePoint (TestSpace m))).comap embed univ < ⊤
+    change (ν : Measure (OnePoint (qA m))).comap embed univ < ⊤
     rw [hembed.comap_apply]
     exact measure_lt_top _ _⟩
   have hQ : 1 < Q := hp.trans hpQ
-  have hρ : ρ ≤ μ := criticalMassLimit_ge_density (zero_lt_one.trans hQ) hql
+  have hρ : ρ ≤ μ := zd (zero_lt_one.trans hQ) hql
     (fun j => (hu j).continuous.aemeasurable) hae huI huB hvI hν
-  have hlocal (i : ℕ) : ∃ η : Measure (TestSpace m), IsFiniteMeasure η ∧
+  have hlocal (i : ℕ) : ∃ η : Measure (qA m), IsFiniteMeasure η ∧
       (μ - ρ) (U i ∩ {x | η {x} = 0}) = 0 := by
     obtain ⟨ξ, hξsmooth, hξc, hξB, hξone, hsmall, M, hM, hE⟩ := hξ i
     let δ := (μ - ρ).withDensity (fun x => ENNReal.ofReal (ξ x ^ Q))
@@ -7833,7 +7833,7 @@ theorem critical_density_integral_eq_one_of_smooth_local_residual
         ext x
         simp [pos_iff_ne_zero]
       rw [heq]
-      exact (countable_positive_singleton_mass η).measurableSet.compl
+      exact (zN η).measurableSet.compl
     refine ⟨η, hη, ?_⟩
     have hsame : δ (U i ∩ {x | η {x} = 0}) = (μ - ρ) (U i ∩ {x | η {x} = 0}) :=
       weighted_defect_apply_of_eq_one (μ - ρ) ((hU i).inter hT) inter_subset_left (fun x hx => by
@@ -7850,20 +7850,20 @@ open scoped ENNReal NNReal Topology
 namespace SobolevSharp
 
 theorem tendsto_integralOn_abs_sub_rpow_of_tendsto_localBallLp {m : ℕ} (p : ℝ≥0)
-    (hp : 0 < p) [Fact (1 ≤ (p : ℝ≥0∞))] (R : ℝ) {u : ℕ → TestSpace m → ℝ}
-    (hu : ∀ j, Continuous (u j)) {v : TestSpace m → ℝ}
+    (hp : 0 < p) [Fact (1 ≤ (p : ℝ≥0∞))] (R : ℝ) {u : ℕ → qA m → ℝ}
+    (hu : ∀ j, Continuous (u j)) {v : qA m → ℝ}
     {F : Lp ℝ (p : ℝ≥0∞) (localBallMeasure m R)}
     (hv : ⇑F =ᵐ[localBallMeasure m R] fun x => v x)
     (h : Tendsto (fun j => localBallLp p R (hu j)) atTop (𝓝 F)) :
-    (∀ j, IntegrableOn (fun x => |u j x - v x| ^ (p : ℝ)) (closedBall (0 : TestSpace m) R)) ∧
-      Tendsto (fun j => ∫ x in closedBall (0 : TestSpace m) R, |u j x - v x| ^ (p : ℝ)) atTop (𝓝 0) := by
-  let K := closedBall (0 : TestSpace m) R
+    (∀ j, IntegrableOn (fun x => |u j x - v x| ^ (p : ℝ)) (closedBall (0 : qA m) R)) ∧
+      Tendsto (fun j => ∫ x in closedBall (0 : qA m) R, |u j x - v x| ^ (p : ℝ)) atTop (𝓝 0) := by
+  let K := closedBall (0 : qA m) R
   let μ := localBallMeasure m R
   let U (j : ℕ) := localBallLp p R (hu j)
   let g (j : ℕ) (x : K) := u j x - v x
   have hK : MeasurableSet K := isClosed_closedBall.measurableSet
   have hp0 : 0 < (p : ℝ) := by exact_mod_cast hp
-  have hG (j : ℕ) : (⇑(U j) - ⇑F) =ᵐ[μ] g j := (coeFn_localBallLp p R (hu j)).sub hv
+  have hG (j : ℕ) : (⇑(U j) - ⇑F) =ᵐ[μ] g j := (zS p R (hu j)).sub hv
   have hmem (j : ℕ) : MemLp (g j) (p : ℝ≥0∞) μ :=
     MemLp.ae_eq ((Lp.coeFn_sub (U j) F).trans (hG j)) (Lp.memLp (U j - F))
   have hI (j : ℕ) : Integrable (fun x => ‖g j x‖ ^ (p : ℝ)) μ := by
@@ -7878,12 +7878,12 @@ theorem tendsto_integralOn_abs_sub_rpow_of_tendsto_localBallLp {m : ℕ} (p : �
   rw [Real.zero_rpow hp0.ne'] at hpow
   have heq (j : ℕ) : dist (U j) F ^ (p : ℝ) =
       ∫ x in K, |u j x - v x| ^ (p : ℝ) := by
-    rw [Lp.dist_def, eLpNorm_congr_ae (hG j), toReal_eLpNorm_eq_rpow_integral hp (hI j),
+    rw [Lp.dist_def, eLpNorm_congr_ae (hG j), qN hp (hI j),
       ← Real.rpow_mul (integral_nonneg fun _ => Real.rpow_nonneg (norm_nonneg _) _),
       one_div_mul_cancel hp0.ne', Real.rpow_one]
     simpa only [g, μ, localBallMeasure, K, Real.norm_eq_abs] using
-      integral_subtype_comap (μ := (volume : Measure (TestSpace m))) hK
-        (fun x : TestSpace m => |u j x - v x| ^ (p : ℝ))
+      integral_subtype_comap (μ := (volume : Measure (qA m))) hK
+        (fun x : qA m => |u j x - v x| ^ (p : ℝ))
   exact hpow.congr' (Eventually.of_forall heq)
 
 end SobolevSharp
@@ -7893,7 +7893,7 @@ open scoped ENNReal Topology
 namespace SobolevSharp
 
 theorem tendsto_integral_masked_residual_rpow_zero
-    {m : ℕ} {u vj : ℕ → TestSpace m → ℝ} {v ξ : TestSpace m → ℝ} {K : Set (TestSpace m)}
+    {m : ℕ} {u vj : ℕ → qA m → ℝ} {v ξ : qA m → ℝ} {K : Set (qA m)}
     {p Q : ℝ} (hp : 1 < p) (hpQ : p < Q) (hK : IsCompact K)
     (hξ : Measurable ξ) (hξB : ∀ x, |ξ x| ≤ 1) (hξ0 : ∀ x ∉ K, ξ x = 0)
     (hu : ∀ j, AEMeasurable (u j) volume) (hvj : ∀ j, AEMeasurable (vj j) volume)
@@ -7903,14 +7903,14 @@ theorem tendsto_integral_masked_residual_rpow_zero
     (hvI : ∀ j, Integrable (fun x => |v x - vj j x| ^ Q))
     (hv0 : Tendsto (fun j => ∫ x, |v x - vj j x| ^ Q) atTop (𝓝 0)) :
     Tendsto (fun j => ∫ x, |ξ x * (u j x - vj j x)| ^ p) atTop (𝓝 0) := by
-  let μ : Measure (TestSpace m) := volume
+  let μ : Measure (qA m) := volume
   let part := μ.restrict K
   let _ : IsFiniteMeasure part := ⟨by
     change μ.restrict K univ < ⊤
     simpa only [Measure.restrict_apply MeasurableSet.univ, univ_inter] using hK.measure_lt_top⟩
-  let A (j : ℕ) (x : TestSpace m) := |u j x - v x| ^ p
-  let B (j : ℕ) (x : TestSpace m) := |v x - vj j x| ^ p
-  let D (j : ℕ) (x : TestSpace m) := |ξ x * (u j x - vj j x)| ^ p
+  let A (j : ℕ) (x : qA m) := |u j x - v x| ^ p
+  let B (j : ℕ) (x : qA m) := |v x - vj j x| ^ p
+  let D (j : ℕ) (x : qA m) := |ξ x * (u j x - vj j x)| ^ p
   let C := (1 / 2 : ℝ) ^ (1 - p)
   have hp0 : 0 < p := zero_lt_one.trans hp
   have hQ : 1 < Q := hp.trans hpQ
@@ -7918,17 +7918,17 @@ theorem tendsto_integral_masked_residual_rpow_zero
     squeeze_zero (fun _ => integral_nonneg fun _ => Real.rpow_nonneg (abs_nonneg _) _)
       (fun j => setIntegral_le_integral (hvI j)
         (Eventually.of_forall fun _ => Real.rpow_nonneg (abs_nonneg _) _)) hv0
-  obtain ⟨hBI, hB0⟩ := tendsto_integral_varying_abs_rpow_of_tendsto_power_zero (μ := part)
+  obtain ⟨hBI, hB0⟩ := qY (μ := part)
     (q := fun _ => p) hQ (fun _ => ⟨hp.le, hpQ.le⟩)
     (fun j => (hv.sub (hvj j)).mono_measure Measure.restrict_le_self)
     (fun j => (hvI j).integrableOn) hQmass
-  have hpoint (j : ℕ) (x : TestSpace m) : D j x ≤ C * A j x + C * B j x := by
+  have hpoint (j : ℕ) (x : qA m) : D j x ≤ C * A j x + C * B j x := by
     have hb : |ξ x * (u j x - vj j x)| ≤ |u j x - vj j x| := by
       rw [abs_mul]
       simpa only [one_mul] using mul_le_mul_of_nonneg_right (hξB x) (abs_nonneg (u j x - vj j x))
     refine (Real.rpow_le_rpow (abs_nonneg _) hb hp0.le).trans ?_
     have heq : u j x - v x + (v x - vj j x) = u j x - vj j x := by ring
-    have h := abs_add_rpow_le_weighted hp.le (by norm_num : (1 / 2 : ℝ) ∈ Ioo (0 : ℝ) 1)
+    have h := qJ hp.le (by norm_num : (1 / 2 : ℝ) ∈ Ioo (0 : ℝ) 1)
       (u j x - v x) (v x - vj j x)
     rw [heq, show (1 : ℝ) - 1 / 2 = 1 / 2 by norm_num] at h
     exact h
@@ -7965,8 +7965,8 @@ open scoped ContDiff
 namespace SobolevSharp
 
 theorem exists_uniform_normalized_energy_of_cutoff_error
-    {m : ℕ} {u : ℕ → TestSpace m → ℝ} (hu : ∀ j, ContDiff ℝ ∞ (u j))
-    (huc : ∀ j, HasCompactSupport (u j)) {χ ψ : TestSpace m → ℝ}
+    {m : ℕ} {u : ℕ → qA m → ℝ} (hu : ∀ j, ContDiff ℝ ∞ (u j))
+    (huc : ∀ j, HasCompactSupport (u j)) {χ ψ : qA m → ℝ}
     (hχ : ContDiff ℝ ∞ χ) (hψ : ContDiff ℝ ∞ ψ) (hχc : HasCompactSupport χ)
     (hψc : HasCompactSupport (ψ - 1)) {p M A : ℝ} (hp : 1 < p) {s : ℕ → ℝ}
     (hs : ∀ j, s j ∈ Ioo (0 : ℝ) 1) (hE : ∀ j, normalizedDisplacementEnergy p (s j) (u j) ≤ M)
@@ -7978,7 +7978,7 @@ theorem exists_uniform_normalized_energy_of_cutoff_error
   have hC : 0 ≤ C := Real.rpow_nonneg (by norm_num) _
   have hevent : ∀ᶠ j in atTop, E j ≤ C * M + C * A := by
     filter_upwards [herr] with j hj
-    have hb := normalized_displacement_energy_localization (hu j) (huc j) hχ hψ hχc hψc hp
+    have hb := qs (hu j) (huc j) hχ hψ hχc hψc hp
       (hs j) (by norm_num : (1 / 2 : ℝ) ∈ Ioo (0 : ℝ) 1) hpart
     rw [show (1 : ℝ) - 1 / 2 = 1 / 2 by norm_num] at hb
     have hψ0 : 0 ≤ ∫ h, displacementKernel (ψ * u j) p (s j) h := integral_nonneg fun h =>
@@ -8008,8 +8008,8 @@ open scoped ENNReal ContDiff Topology
 namespace SobolevSharp
 
 theorem exists_uniform_normalized_energy_of_localized_smoothing
-    {m : ℕ} {u : ℕ → TestSpace m → ℝ} (hu : ∀ j, ContDiff ℝ ∞ (u j))
-    {χ : TestSpace m → ℝ} (hχ : ContDiff ℝ ∞ χ) (hχc : HasCompactSupport χ)
+    {m : ℕ} {u : ℕ → qA m → ℝ} (hu : ∀ j, ContDiff ℝ ∞ (u j))
+    {χ : qA m → ℝ} (hχ : ContDiff ℝ ∞ χ) (hχc : HasCompactSupport χ)
     (hχB : ∀ x, |χ x| ≤ 1) {p Q s₀ A M : ℝ} (hp : 1 < p) (hpQ : p < Q) (hs₀ : 0 < s₀)
     {s : ℕ → ℝ} (hs : ∀ j, s j ∈ Ioo (0 : ℝ) 1) (hss₀ : ∀ j, s₀ ≤ s j)
     (hI : ∀ j, Integrable (fun x => |u j x| ^ Q))
@@ -8018,7 +8018,7 @@ theorem exists_uniform_normalized_energy_of_localized_smoothing
     (hG : ∀ j, (∫ x, ‖fderiv ℝ (u j) x‖ ^ p) ≤ A) :
     ∃ B > 0, ∀ j, normalizedDisplacementEnergy p (s j) (χ * u j) ≤ B := by
   let K := tsupport χ
-  let μ : Measure (TestSpace m) := volume
+  let μ : Measure (qA m) := volume
   let part := μ.restrict K
   have hK : IsCompact K := hχc
   let _ : IsFiniteMeasure part := ⟨by
@@ -8033,7 +8033,7 @@ theorem exists_uniform_normalized_energy_of_localized_smoothing
   let N := M ^ (p / Q) * (part.real univ) ^ (1 - p / Q)
   have hC : 0 ≤ C := Real.rpow_nonneg (by norm_num) _
   have hN (j : ℕ) : (∫ x in K, |u j x| ^ p) ≤ N := by
-    have h := integral_abs_rpow_le_holder (μ := part)
+    have h := zI (μ := part)
       ((hu j).continuous.aemeasurable : AEMeasurable (u j) part) hp0 hpQ (hI j).integrableOn
     have hpow : (∫ x, |u j x| ^ Q ∂part) ^ (p / Q) ≤ M ^ (p / Q) :=
       Real.rpow_le_rpow (integral_nonneg fun _ => Real.rpow_nonneg (abs_nonneg _) _)
@@ -8047,7 +8047,7 @@ theorem exists_uniform_normalized_energy_of_localized_smoothing
       simp only [Pi.mul_apply, image_eq_zero_of_notMem_tsupport hx, zero_mul, abs_zero, Real.zero_rpow hp0.ne']
     rw [← heq]
     refine (integral_mono
-      (integrable_abs_rpow_of_hasCompactSupport (hχ.mul (hu j)).continuous hχc.mul_right hp0).integrableOn
+      (qB (hχ.mul (hu j)).continuous hχc.mul_right hp0).integrableOn
       (((hu j).continuous.abs.rpow_const (fun _ => Or.inr hp0.le)).continuousOn.integrableOn_compact hK)
       (fun x => ?_)).trans (hN j)
     rw [abs_mul]
@@ -8081,13 +8081,13 @@ open scoped ENNReal NNReal ContDiff Topology
 
 namespace SobolevSharp
 
-local instance (m : ℕ) : MeasurableSpace (OnePoint (TestSpace m)) := borel _
-local instance (m : ℕ) : BorelSpace (OnePoint (TestSpace m)) := ⟨rfl⟩
+local instance (m : ℕ) : MeasurableSpace (OnePoint (qA m)) := borel _
+local instance (m : ℕ) : BorelSpace (OnePoint (qA m)) := ⟨rfl⟩
 
 /-- The locally and weakly convergent normalized minimizing sequence
 has its entire critical mass in the pointwise limit. -/
 theorem critical_density_integral_eq_one_of_normalized_sequence
-    {m : ℕ} {u : ℕ → TestSpace m → ℝ} {v : TestSpace m → ℝ}
+    {m : ℕ} {u : ℕ → qA m → ℝ} {v : qA m → ℝ}
     {q s : ℕ → ℝ} {p : ℝ≥0} [Fact (1 ≤ (p : ℝ≥0∞))] {Q s₀ c M : ℝ}
     (hp : 1 < (p : ℝ)) (hpQ : (p : ℝ) < Q) (hc : 0 < c) (hM : 0 ≤ M)
     (hs₀ : s₀ ∈ Ioo (0 : ℝ) 1) (hs : ∀ j, s j ∈ Ioo (0 : ℝ) 1)
@@ -8099,18 +8099,18 @@ theorem critical_density_integral_eq_one_of_normalized_sequence
     (hLp : ∀ n : ℕ, ∃ F : Lp ℝ (p : ℝ≥0∞) (localBallMeasure m n),
       (⇑F =ᵐ[localBallMeasure m n] fun x => v x) ∧
       Tendsto (fun j => localBallLp p n (hu j).continuous) atTop (𝓝 F))
-    (hL1 : ∀ R : ℝ, Tendsto (fun j => ∫ x in closedBall (0 : TestSpace m) R, |u j x - v x|)
+    (hL1 : ∀ R : ℝ, Tendsto (fun j => ∫ x in closedBall (0 : qA m) R, |u j x - v x|)
       atTop (𝓝 0))
     (huI : ∀ j, Integrable (fun x => |u j x| ^ q j))
     (huB : ∀ j, (∫ x, |u j x| ^ q j) = 1)
     (hvI : Integrable (fun x => |v x| ^ Q))
     (hE : ∀ j, normalizedDisplacementEnergy p (s j) (u j) ≤ M)
-    (hcoercive : ∀ (j : ℕ) (f : TestSpace m → ℝ), ContDiff ℝ ∞ f → HasCompactSupport f →
+    (hcoercive : ∀ (j : ℕ) (f : qA m → ℝ), ContDiff ℝ ∞ f → HasCompactSupport f →
       c * (∫ x, |f x| ^ q j) ^ ((p : ℝ) / q j) ≤ normalizedDisplacementEnergy p (s j) f)
-    {ν : ProbabilityMeasure (OnePoint (TestSpace m))}
+    {ν : ProbabilityMeasure (OnePoint (qA m))}
     (hν : Tendsto (fun j => criticalMassProbability (fun x => |u j x| ^ q j)
       (huI j) (fun _ => Real.rpow_nonneg (abs_nonneg _) _) (huB j)) atTop (𝓝 ν))
-    (hν0 : ∀ z, (ν : Measure (OnePoint (TestSpace m))) {z} = 0) :
+    (hν0 : ∀ z, (ν : Measure (OnePoint (qA m))) {z} = 0) :
     (∫ x, |v x| ^ Q) = 1 := by
   have hp0 : 0 < (p : ℝ) := zero_lt_one.trans hp
   have hpn0 : 0 < p := by exact_mod_cast hp0
@@ -8120,8 +8120,8 @@ theorem critical_density_integral_eq_one_of_normalized_sequence
   let w (j : ℕ) := probabilitySmoothing (normedBumpMeasure (φ j)) v
   have hW (j : ℕ) : Integrable (fun x => |w j x| ^ Q) ∧
       (∫ x, |w j x| ^ Q) ≤ ∫ x, |v x| ^ Q := by
-    let _ := isProbabilityMeasure_normedBumpMeasure (φ j)
-    exact integrable_abs_rpow_probabilitySmoothing_le hv hQ.le hvI (normedBumpMeasure (φ j))
+    let _ := qL (φ j)
+    exact qV hv hQ.le hvI (normedBumpMeasure (φ j))
   have hd0 : Tendsto (fun j => ∫ x, |v x - w j x| ^ Q) atTop (𝓝 0) := by
     simpa only [abs_sub_comm] using hstrong Q hQ.le hvI
   have hdI (j : ℕ) : Integrable (fun x => |v x - w j x| ^ Q) := by
@@ -8131,7 +8131,7 @@ theorem critical_density_integral_eq_one_of_normalized_sequence
         (hsmooth j).continuous.aemeasurable)).pow aemeasurable_const |>.aestronglyMeasurable
     · exact Eventually.of_forall fun x => by
         rw [Real.norm_of_nonneg (Real.rpow_nonneg (abs_nonneg _) _)]
-        have h := abs_add_rpow_le_weighted hQ.le (by norm_num : (1 / 2 : ℝ) ∈ Ioo (0 : ℝ) 1) (v x) (-w j x)
+        have h := qJ hQ.le (by norm_num : (1 / 2 : ℝ) ∈ Ioo (0 : ℝ) 1) (v x) (-w j x)
         rw [show (1 : ℝ) - 1 / 2 = 1 / 2 by norm_num] at h
         simpa only [Pi.add_apply, sub_eq_add_neg, abs_neg, D] using h
   have hγ : 0 < directionalGammaFactor m p / (p : ℝ) := by
@@ -8142,32 +8142,32 @@ theorem critical_density_integral_eq_one_of_normalized_sequence
     positivity
   have hG (j : ℕ) : Integrable (fun x => ‖fderiv ℝ (w j) x‖ ^ (p : ℝ)) ∧
       (∫ x, ‖fderiv ℝ (w j) x‖ ^ (p : ℝ)) ≤ M / (directionalGammaFactor m p / (p : ℝ)) := by
-    obtain ⟨hI, hb⟩ := mollified_gradient_energy_bound (φ j) hvloc hu huc hL1 hp hM hs hsl hE
+    obtain ⟨hI, hb⟩ := zU (φ j) hvloc hu huc hL1 hp hM hs hsl hE
     exact ⟨hI, (le_div_iff₀ hγ).mpr (by simpa only [mul_comm] using hb)⟩
-  let U (i : ℕ) := closedBall (0 : TestSpace m) i
+  let U (i : ℕ) := closedBall (0 : qA m) i
   have hcover : (⋃ i, U i) = univ := iUnion_closedBall_nat _
   refine critical_density_integral_eq_one_of_smooth_local_residual hp hpQ hc hs₀.1 hs hss₀ hq hql hu
     hsmooth hv.aemeasurable hae huI huB hvI hdI hd0 hcoercive hν hν0 (fun _ => isClosed_closedBall.measurableSet)
     hcover (fun i => ?_)
-  obtain ⟨Lχ, Lψ, partitions⟩ := exists_quantitative_smooth_power_partition (m := m) hp0
+  obtain ⟨Lχ, Lψ, partitions⟩ := qX (m := m) hp0
   let r : ℝ := (i : ℝ) + 1
   have hr : 0 < r := by dsimp [r]; positivity
   obtain ⟨χ, ψ, hχ, hψ, hχc, hψc, hLχ, hLψ, hpart, hinner, houter⟩ := partitions 0 r hr
-  have hχB (x : TestSpace m) : χ x ∈ Icc (0 : ℝ) 1 :=
-    (power_partition_mem_unit_interval hp0 (hpart x).1 (hpart x).2.1 (hpart x).2.2).1
-  have hχabs (x : TestSpace m) : |χ x| ≤ 1 := by
+  have hχB (x : qA m) : χ x ∈ Icc (0 : ℝ) 1 :=
+    (qK hp0 (hpart x).1 (hpart x).2.1 (hpart x).2.2).1
+  have hχabs (x : qA m) : |χ x| ≤ 1 := by
     simpa only [abs_of_nonneg (hχB x).1] using (hχB x).2
-  have hχone (x : TestSpace m) (hx : x ∈ U i) : χ x = 1 :=
+  have hχone (x : qA m) (hx : x ∈ U i) : χ x = 1 :=
     (hinner x (closedBall_subset_closedBall (le_add_of_nonneg_right zero_le_one) hx)).1
   have hlocal (D : ℕ) :
-      (∀ j, IntegrableOn (fun x => |u j x| ^ (p : ℝ)) (closedBall (0 : TestSpace m) D)) ∧
-      IntegrableOn (fun x => |v x| ^ (p : ℝ)) (closedBall (0 : TestSpace m) D) ∧
-      Tendsto (fun j => ∫ x in closedBall (0 : TestSpace m) D,
+      (∀ j, IntegrableOn (fun x => |u j x| ^ (p : ℝ)) (closedBall (0 : qA m) D)) ∧
+      IntegrableOn (fun x => |v x| ^ (p : ℝ)) (closedBall (0 : qA m) D) ∧
+      Tendsto (fun j => ∫ x in closedBall (0 : qA m) D,
         |(|u j x| ^ (p : ℝ) - |v x| ^ (p : ℝ))|) atTop (𝓝 0) := by
     obtain ⟨F, hF, hl⟩ := hLp D
-    exact local_power_density_convergence_of_tendsto_localBallLp p hpn0 D
+    exact qa p hpn0 D
       (fun j => (hu j).continuous) hF hl hae
-  have herr := eventually_normalized_power_partition_error_le_annulus hχ hψ hχc hψc hLχ hLψ
+  have herr := qb hχ hψ hχc hψc hLχ hLψ
     hr hp hs₀ hpart hinner houter hs hss₀ hsl hpq (fun j => (hu j).continuous) huc huI
     (fun j => (huB j).le) (fun D j => (hlocal D).1 j) (fun D => (hlocal D).2.1)
     (fun D => (hlocal D).2.2) (show 0 < (1 : ℝ) from zero_lt_one)
@@ -8175,9 +8175,9 @@ theorem critical_density_integral_eq_one_of_normalized_sequence
     hp hs hE hpart herr
   obtain ⟨B, hB, hBw⟩ := exists_uniform_normalized_energy_of_localized_smoothing hsmooth hχ hχc hχabs
     hp hpQ hs₀.1 hs hss₀ (fun j => (hW j).1) (fun j => (hW j).2) (fun j => (hG j).1) (fun j => (hG j).2)
-  let K := closedBall (0 : TestSpace m) (2 * i + 2 : ℕ)
+  let K := closedBall (0 : qA m) (2 * i + 2 : ℕ)
   have hK : IsCompact K := isCompact_closedBall _ _
-  have hχ0 (x : TestSpace m) (hx : x ∉ K) : χ x = 0 := by
+  have hχ0 (x : qA m) (hx : x ∉ K) : χ x = 0 := by
     apply (houter x ?_).1
     intro hx'
     apply hx
@@ -8203,10 +8203,10 @@ open scoped NNReal ContDiff Topology
 
 namespace SobolevSharp
 
-theorem localized_gradient_energy_le_annulus {m : ℕ} {f χ ψ : TestSpace m → ℝ}
+theorem localized_gradient_energy_le_annulus {m : ℕ} {f χ ψ : qA m → ℝ}
     (hf : ContDiff ℝ ∞ f) (hχ : ContDiff ℝ ∞ χ) (hχc : HasCompactSupport χ)
     (hχB : ∀ x, |χ x| ≤ 1) {L : ℝ≥0} (hL : LipschitzWith L χ)
-    {o : TestSpace m} {r : ℝ}
+    {o : qA m} {r : ℝ}
     (hinner : ∀ x ∈ closedBall o r, χ x = 1 ∧ ψ x = 0)
     (houter : ∀ x ∉ ball o (2 * r), χ x = 0 ∧ ψ x = 1)
     {p θ : ℝ} (hp : 1 < p) (hθ : θ ∈ Ioo (0 : ℝ) 1)
@@ -8216,9 +8216,9 @@ theorem localized_gradient_energy_le_annulus {m : ℕ} {f χ ψ : TestSpace m �
   let S := closedBall o (2 * r) \ ball o r
   let A := (1 - θ) ^ (1 - p)
   let B := θ ^ (1 - p) * (L : ℝ) ^ p
-  let G (x : TestSpace m) := ‖fderiv ℝ f x‖ ^ p
-  let H (x : TestSpace m) := |f x| ^ p
-  let J (x : TestSpace m) := ‖fderiv ℝ (χ * f) x‖ ^ p
+  let G (x : qA m) := ‖fderiv ℝ f x‖ ^ p
+  let H (x : qA m) := |f x| ^ p
+  let J (x : qA m) := ‖fderiv ℝ (χ * f) x‖ ^ p
   have hp0 : 0 < p := zero_lt_one.trans hp
   have hS : MeasurableSet S := isClosed_closedBall.measurableSet.diff isOpen_ball.measurableSet
   have hK : IsCompact S := (isCompact_closedBall _ _).diff isOpen_ball
@@ -8228,15 +8228,15 @@ theorem localized_gradient_energy_le_annulus {m : ℕ} {f χ ψ : TestSpace m �
     have hprod : HasCompactSupport (χ * f) := hχc.mul_right
     exact (((hχ.mul hf).continuous_fderiv (by simp)).norm.rpow_const (fun _ => Or.inr hp0.le))
       |>.integrable_of_hasCompactSupport ((hprod.fderiv ℝ).norm.rpow_const hp0.ne')
-  have hzero (x : TestSpace m) (hx : x ∉ S) : fderiv ℝ χ x = 0 := by
-    obtain ⟨d, hd, heq⟩ := locally_constant_off_transition_annulus hinner houter x hx
+  have hzero (x : qA m) (hx : x ∉ S) : fderiv ℝ χ x = 0 := by
+    obtain ⟨d, hd, heq⟩ := qz hinner houter x hx
     have hloc : χ =ᶠ[𝓝 x] fun _ => χ x := by
       filter_upwards [Metric.closedBall_mem_nhds x hd] with y hy
       have hy' : ‖y - x‖ ≤ d := by simpa only [Metric.mem_closedBall, dist_eq_norm] using hy
       rw [← show x + (y - x) = y by abel]
       exact (heq (y - x) hy').1
     rw [hloc.fderiv_eq, fderiv_const_apply]
-  have hpoint (x : TestSpace m) : J x ≤ A * G x + B * S.indicator H x := by
+  have hpoint (x : qA m) : J x ≤ A * G x + B * S.indicator H x := by
     have hprod : fderiv ℝ (χ * f) x = χ x • fderiv ℝ f x + f x • fderiv ℝ χ x :=
       fderiv_mul (hχ.differentiable (by simp) x) (hf.differentiable (by simp) x)
     let X := ‖fderiv ℝ f x‖
@@ -8250,7 +8250,7 @@ theorem localized_gradient_energy_le_annulus {m : ℕ} {f χ ψ : TestSpace m �
           simpa only [Real.norm_eq_abs, one_mul] using mul_le_mul_of_nonneg_right (hχB x) hX)
       · simpa only [Y, Real.norm_eq_abs] using norm_smul_le (f x) (fderiv ℝ χ x)
     have hbound := (Real.rpow_le_rpow (norm_nonneg _) hnorm hp0.le).trans (by
-      simpa only [abs_of_nonneg (add_nonneg hX hY)] using abs_add_rpow_le_weighted hp.le hθ X Y)
+      simpa only [abs_of_nonneg (add_nonneg hX hY)] using qJ hp.le hθ X Y)
     refine hbound.trans (add_le_add (by rw [abs_of_nonneg hX]) ?_)
     rw [abs_of_nonneg hY]
     by_cases hx : x ∈ S
@@ -8270,23 +8270,23 @@ theorem localized_gradient_energy_le_annulus {m : ℕ} {f χ ψ : TestSpace m �
   rw [integral_add hAI hBI, integral_const_mul, integral_const_mul, integral_indicator hS] at h
   exact h
 
-theorem tendsto_scaled_annular_gradient_error_zero {m : ℕ} {f : TestSpace m → ℝ}
+theorem tendsto_scaled_annular_gradient_error_zero {m : ℕ} {f : qA m → ℝ}
     (hf : AEMeasurable f volume) {p Q : ℝ} (hp : 0 < p) (hpQ : p < Q)
     (hcrit : (↑(m + 1) : ℝ) * (1 - p / Q) = p) (hI : Integrable (fun x => |f x| ^ Q))
-    (o : TestSpace m) (L : ℝ≥0) {r : ℕ → ℝ} (hr : ∀ j, 0 < r j)
+    (o : qA m) (L : ℝ≥0) {r : ℕ → ℝ} (hr : ∀ j, 0 < r j)
     (hlim : Tendsto r atTop atTop) :
     Tendsto (fun j => ((↑(L * ‖(r j)⁻¹‖₊) : ℝ) ^ p) *
       (∫ x in closedBall o (2 * r j) \ ball o (r j), |f x| ^ p)) atTop (𝓝 0) := by
-  let V := (volume : Measure (TestSpace m)).real (closedBall 0 2)
+  let V := (volume : Measure (qA m)).real (closedBall 0 2)
   let c := (L : ℝ) ^ p * V ^ (1 - p / Q)
   have hrp : 0 < p / Q := div_pos hp (hp.trans hpQ)
-  have hmass := (tendsto_setIntegral_transition_annulus hI o hr (Or.inr hlim)).rpow_const (Or.inr hrp.le)
+  have hmass := (zB hI o hr (Or.inr hlim)).rpow_const (Or.inr hrp.le)
   rw [Real.zero_rpow hrp.ne'] at hmass
   have hmajor := (tendsto_const_nhds (x := c)).mul hmass
   rw [mul_zero] at hmajor
   refine squeeze_zero (fun j => mul_nonneg (Real.rpow_nonneg (by positivity) _)
     (integral_nonneg fun _ => Real.rpow_nonneg (abs_nonneg _) _)) (fun j => ?_) hmajor
-  refine (mul_le_mul_of_nonneg_left (annulus_power_integral_le_critical hf hp hpQ hcrit hI o (hr j))
+  refine (mul_le_mul_of_nonneg_left (zL hf hp hpQ hcrit hI o (hr j))
     (Real.rpow_nonneg (by positivity) _)).trans_eq ?_
   have hpos : 0 ≤ (r j)⁻¹ := inv_nonneg.mpr (hr j).le
   have hcancel : ((L : ℝ) * (r j)⁻¹) ^ p * (r j) ^ p = (L : ℝ) ^ p := by
@@ -8303,10 +8303,10 @@ namespace SobolevSharp
 /-- The sharp gradient inequality on compact tests extends to smooth
 functions with finite critical mass and finite gradient energy. -/
 theorem sharp_gradient_bound_of_smooth_critical_integrability
-    {m : ℕ} {f : TestSpace m → ℝ} (hf : ContDiff ℝ ∞ f) {p Q c : ℝ}
+    {m : ℕ} {f : qA m → ℝ} (hf : ContDiff ℝ ∞ f) {p Q c : ℝ}
     (hp : 1 < p) (hpQ : p < Q) (hcrit : (↑(m + 1) : ℝ) * (1 - p / Q) = p)
     (hI : Integrable (fun x => |f x| ^ Q)) (hG : Integrable (fun x => ‖fderiv ℝ f x‖ ^ p))
-    (hsharp : ∀ g : TestSpace m → ℝ, ContDiff ℝ ∞ g → HasCompactSupport g →
+    (hsharp : ∀ g : qA m → ℝ, ContDiff ℝ ∞ g → HasCompactSupport g →
       c * (∫ x, |g x| ^ Q) ^ (p / Q) ≤ ∫ x, ‖fderiv ℝ g x‖ ^ p) :
     c * (∫ x, |f x| ^ Q) ^ (p / Q) ≤ ∫ x, ‖fderiv ℝ f x‖ ^ p := by
   have hp0 : 0 < p := zero_lt_one.trans hp
@@ -8316,18 +8316,18 @@ theorem sharp_gradient_bound_of_smooth_critical_integrability
   have hrl : Tendsto r atTop atTop := by
     change Tendsto (fun j : ℕ => (j : ℝ) + 1) atTop atTop
     exact tendsto_atTop_add_const_right atTop (1 : ℝ) (tendsto_natCast_atTop_atTop (R := ℝ))
-  obtain ⟨Lχ, Lψ, partitions⟩ := exists_quantitative_smooth_power_partition (m := m) hp0
+  obtain ⟨Lχ, Lψ, partitions⟩ := qX (m := m) hp0
   choose χ ψ hχ hψ hχc hψc hLχ hLψ hpart hinner houter using
-    fun j => partitions (0 : TestSpace m) (r j) (hr j)
-  have hχB (j : ℕ) (x : TestSpace m) : |χ j x| ≤ 1 := by
-    obtain ⟨h, _⟩ := power_partition_mem_unit_interval hp0 (hpart j x).1
+    fun j => partitions (0 : qA m) (r j) (hr j)
+  have hχB (j : ℕ) (x : qA m) : |χ j x| ≤ 1 := by
+    obtain ⟨h, _⟩ := qK hp0 (hpart j x).1
       (hpart j x).2.1 (hpart j x).2.2
     rw [abs_of_nonneg h.1]
     exact h.2
-  let F (j : ℕ) (x : TestSpace m) := |χ j x * f x| ^ Q
+  let F (j : ℕ) (x : qA m) := |χ j x * f x| ^ Q
   have hF (j : ℕ) : AEStronglyMeasurable (F j) volume :=
     (((hχ j).continuous.mul hf.continuous).abs.rpow_const (fun _ => Or.inr hQ.le)).aestronglyMeasurable
-  have hdom (j : ℕ) (x : TestSpace m) : ‖F j x‖ ≤ |f x| ^ Q := by
+  have hdom (j : ℕ) (x : qA m) : ‖F j x‖ ≤ |f x| ^ Q := by
     rw [Real.norm_of_nonneg (show 0 ≤ F j x from Real.rpow_nonneg (abs_nonneg _) _)]
     dsimp only [F]
     rw [abs_mul]
@@ -8336,7 +8336,7 @@ theorem sharp_gradient_bound_of_smooth_critical_integrability
   have hpoint : ∀ᵐ x, Tendsto (fun j => F j x) atTop (𝓝 (|f x| ^ Q)) := by
     refine Eventually.of_forall fun x => tendsto_const_nhds.congr' ?_
     filter_upwards [hrl.eventually_ge_atTop ‖x‖] with j hj
-    have hx : x ∈ closedBall (0 : TestSpace m) (r j) := by simpa only [mem_closedBall, dist_zero_right] using hj
+    have hx : x ∈ closedBall (0 : qA m) (r j) := by simpa only [mem_closedBall, dist_zero_right] using hj
     simp only [F, (hinner j x hx).1, one_mul]
   have hMass := tendsto_integral_of_dominated_convergence (fun x => |f x| ^ Q)
     hF hI (fun j => Eventually.of_forall (hdom j)) hpoint
@@ -8375,17 +8375,17 @@ open scoped ContDiff Topology
 namespace SobolevSharp
 
 theorem sharp_gradient_lower_bound_of_full_critical_mass
-    {m : ℕ} {u : ℕ → TestSpace m → ℝ} {v : TestSpace m → ℝ}
+    {m : ℕ} {u : ℕ → qA m → ℝ} {v : qA m → ℝ}
     {p Q c M : ℝ} (hp : 1 < p) (hpQ : p < Q) (hM : 0 ≤ M)
     (hcrit : (↑(m + 1) : ℝ) * (1 - p / Q) = p)
     {s : ℕ → ℝ} (hs : ∀ j, s j ∈ Ioo (0 : ℝ) 1) (hsl : Tendsto s atTop (𝓝 1))
     (hu : ∀ j, ContDiff ℝ ∞ (u j)) (huc : ∀ j, HasCompactSupport (u j))
     (hv : Measurable v) (hvloc : LocallyIntegrable v volume)
-    (hL1 : ∀ R : ℝ, Tendsto (fun j => ∫ x in Metric.closedBall (0 : TestSpace m) R, |u j x - v x|)
+    (hL1 : ∀ R : ℝ, Tendsto (fun j => ∫ x in Metric.closedBall (0 : qA m) R, |u j x - v x|)
       atTop (𝓝 0))
     (hvI : Integrable (fun x => |v x| ^ Q)) (hvM : (∫ x, |v x| ^ Q) = 1)
     (hE : ∀ j, normalizedDisplacementEnergy p (s j) (u j) ≤ M)
-    (hsharp : ∀ f : TestSpace m → ℝ, ContDiff ℝ ∞ f → HasCompactSupport f →
+    (hsharp : ∀ f : qA m → ℝ, ContDiff ℝ ∞ f → HasCompactSupport f →
       c * (∫ x, |f x| ^ Q) ^ (p / Q) ≤ ∫ x, ‖fderiv ℝ f x‖ ^ p) :
     (directionalGammaFactor m p / p) * c ≤ M := by
   have hp0 : 0 < p := zero_lt_one.trans hp
@@ -8396,16 +8396,16 @@ theorem sharp_gradient_lower_bound_of_full_critical_mass
     refine div_pos (mul_pos (mul_pos (by norm_num) (Real.rpow_pos_of_pos Real.pi_pos _))
       (Real.Gamma_pos_of_pos (by linarith))) (Real.Gamma_pos_of_pos ?_)
     positivity
-  obtain ⟨φ, _, hsmooth, hae⟩ := exists_ae_smooth_probabilitySmoothing hvloc
+  obtain ⟨φ, _, hsmooth, hae⟩ := zD hvloc
   let w (j : ℕ) := probabilitySmoothing (normedBumpMeasure (φ j)) v
-  let F (j : ℕ) (x : TestSpace m) := |w j x| ^ Q
-  let G (x : TestSpace m) := |v x| ^ Q
-  let A (j : ℕ) (x : TestSpace m) := min (F j x) (G x)
+  let F (j : ℕ) (x : qA m) := |w j x| ^ Q
+  let G (x : qA m) := |v x| ^ Q
+  let A (j : ℕ) (x : qA m) := min (F j x) (G x)
   have hcontract (j : ℕ) : Integrable (F j) ∧ (∫ x, F j x) ≤ ∫ x, G x := by
-    let _ := isProbabilityMeasure_normedBumpMeasure (φ j)
-    exact integrable_abs_rpow_probabilitySmoothing_le hv hQ.le hvI (normedBumpMeasure (φ j))
+    let _ := qL (φ j)
+    exact qV hv hQ.le hvI (normedBumpMeasure (φ j))
   have hAm (j : ℕ) : AEMeasurable (A j) volume := ((hcontract j).1.aemeasurable).min hvI.aemeasurable
-  have hAle (j : ℕ) (x : TestSpace m) : ‖A j x‖ ≤ G x :=
+  have hAle (j : ℕ) (x : qA m) : ‖A j x‖ ≤ G x :=
     (Real.norm_of_nonneg (le_min (Real.rpow_nonneg (abs_nonneg _) _)
       (Real.rpow_nonneg (abs_nonneg _) _))).le.trans (min_le_right _ _)
   have hApoint : ∀ᵐ x, Tendsto (fun j => A j x) atTop (𝓝 (G x)) := hae.mono fun x hx => by
@@ -8420,7 +8420,7 @@ theorem sharp_gradient_lower_bound_of_full_critical_mass
     exact integral_mono (hvI.mono' (hAm j).aestronglyMeasurable (Eventually.of_forall (hAle j)))
       (hcontract j).1 (fun _ => min_le_left _ _)
   have hfinite (j : ℕ) : (directionalGammaFactor m p / p) * (c * (∫ x, F j x) ^ (p / Q)) ≤ M := by
-    obtain ⟨hI, hb⟩ := mollified_gradient_energy_bound (φ j) hvloc hu huc hL1 hp hM hs hsl hE
+    obtain ⟨hI, hb⟩ := zU (φ j) hvloc hu huc hL1 hp hM hs hsl hE
     have hc := sharp_gradient_bound_of_smooth_critical_integrability (hsmooth j) hp hpQ hcrit
       (hcontract j).1 hI hsharp
     exact (mul_le_mul_of_nonneg_left hc hκ.le).trans hb
@@ -8437,13 +8437,13 @@ open scoped ENNReal NNReal ContDiff Topology
 
 namespace SobolevSharp
 
-local instance (m : ℕ) : MeasurableSpace (OnePoint (TestSpace m)) := borel _
-local instance (m : ℕ) : BorelSpace (OnePoint (TestSpace m)) := ⟨rfl⟩
+local instance (m : ℕ) : MeasurableSpace (OnePoint (qA m)) := borel _
+local instance (m : ℕ) : BorelSpace (OnePoint (qA m)) := ⟨rfl⟩
 
 /-- A convergent sequence of normalized near-minimizers has limiting
 energy at least the classical sharp energy times the BBM factor. -/
 theorem sharp_lower_bound_of_near_minimal_sequence
-    {m : ℕ} {u : ℕ → TestSpace m → ℝ} {p : ℝ≥0} [Fact (1 ≤ (p : ℝ≥0∞))]
+    {m : ℕ} {u : ℕ → qA m → ℝ} {p : ℝ≥0} [Fact (1 ≤ (p : ℝ≥0∞))]
     {Q s₀ c C S : ℝ} (hp : 1 < (p : ℝ)) (hpQ : (p : ℝ) < Q) (hc : 0 < c) (hS : 0 < S)
     (hcrit : (↑(m + 1) : ℝ) * (1 - (p : ℝ) / Q) = p)
     (hs₀ : s₀ ∈ Ioo (0 : ℝ) 1) {s q best : ℕ → ℝ}
@@ -8453,15 +8453,15 @@ theorem sharp_lower_bound_of_near_minimal_sequence
     (hu : ∀ j, ContDiff ℝ ∞ (u j)) (huc : ∀ j, HasCompactSupport (u j))
     (huI : ∀ j, Integrable (fun x => |u j x| ^ q j))
     (huB : ∀ j, (∫ x, |u j x| ^ q j) = 1)
-    (hsmall : ∀ j (x : TestSpace m), (∫ y in ball x 1, |u j y| ^ q j) ≤ 1 / 2)
+    (hsmall : ∀ j (x : qA m), (∫ y in ball x 1, |u j y| ^ q j) ≤ 1 / 2)
     (hlarge : ∀ j, (1 : ℝ) / 2 ≤ ∫ x in closedBall 0 2, |u j x| ^ q j)
     (hbestlim : Tendsto best atTop (𝓝 S))
     (henergy : Tendsto (fun j => normalizedDisplacementEnergy p (s j) (u j)) atTop (𝓝 S))
-    (hbest : ∀ j (f : TestSpace m → ℝ), ContDiff ℝ ∞ f → HasCompactSupport f →
+    (hbest : ∀ j (f : qA m → ℝ), ContDiff ℝ ∞ f → HasCompactSupport f →
       best j * (∫ x, |f x| ^ q j) ^ ((p : ℝ) / q j) ≤ normalizedDisplacementEnergy p (s j) f)
-    (hcoercive : ∀ j (f : TestSpace m → ℝ), ContDiff ℝ ∞ f → HasCompactSupport f →
+    (hcoercive : ∀ j (f : qA m → ℝ), ContDiff ℝ ∞ f → HasCompactSupport f →
       c * (∫ x, |f x| ^ q j) ^ ((p : ℝ) / q j) ≤ normalizedDisplacementEnergy p (s j) f)
-    (hsharp : ∀ f : TestSpace m → ℝ, ContDiff ℝ ∞ f → HasCompactSupport f →
+    (hsharp : ∀ f : qA m → ℝ, ContDiff ℝ ∞ f → HasCompactSupport f →
       C * (∫ x, |f x| ^ Q) ^ ((p : ℝ) / Q) ≤ ∫ x, ‖fderiv ℝ f x‖ ^ (p : ℝ)) :
     (directionalGammaFactor m p / (p : ℝ)) * C ≤ S := by
   have hp0 : 0 < (p : ℝ) := zero_lt_one.trans hp
@@ -8471,26 +8471,26 @@ theorem sharp_lower_bound_of_near_minimal_sequence
   let W (j : ℕ) := normalizedDisplacementEnergy p (s j) (u j)
   let P (j : ℕ) := criticalMassProbability (fun x => |u j x| ^ q j) (huI j)
     (fun _ => Real.rpow_nonneg (abs_nonneg _) _) (huB j)
-  let e : TestSpace m → OnePoint (TestSpace m) := (↑)
-  have hP (j : ℕ) {K : Set (TestSpace m)} (hK : MeasurableSet K) :
-      (P j : Measure (OnePoint (TestSpace m))) (e '' K) = ENNReal.ofReal (∫ x in K, |u j x| ^ q j) := by
-    rw [criticalMassProbability_image_eq _ _ _ _ hK,
+  let e : qA m → OnePoint (qA m) := (↑)
+  have hP (j : ℕ) {K : Set (qA m)} (hK : MeasurableSet K) :
+      (P j : Measure (OnePoint (qA m))) (e '' K) = ENNReal.ofReal (∫ x in K, |u j x| ^ q j) := by
+    rw [zQ _ _ _ _ hK,
       ofReal_integral_eq_lintegral_ofReal (huI j).integrableOn
         (Eventually.of_forall fun _ => Real.rpow_nonneg (abs_nonneg _) _)]
-  obtain ⟨ν, σ, hσ, hν⟩ := exists_subseq_concentration_probability P
+  obtain ⟨ν, σ, hσ, hν⟩ := zA P
   have hhalfReal : ENNReal.ofReal ((1 : ℝ) / 2) = (1 : ℝ≥0∞) / 2 := by
     rw [ENNReal.ofReal_div_of_pos (by norm_num : (0 : ℝ) < 2)]
     norm_num
   have hhalf := concentration_atom_le_half hν
     (fun j x => by
-      change (P (σ j) : Measure (OnePoint (TestSpace m))) (e '' ball x 1) ≤ 1 / 2
+      change (P (σ j) : Measure (OnePoint (qA m))) (e '' ball x 1) ≤ 1 / 2
       rw [hP (σ j) isOpen_ball.measurableSet]
       exact (ENNReal.ofReal_le_ofReal (hsmall (σ j) x)).trans_eq hhalfReal)
     (fun j => by
-      change (1 : ℝ≥0∞) / 2 ≤ (P (σ j) : Measure (OnePoint (TestSpace m))) (e '' closedBall 0 2)
+      change (1 : ℝ≥0∞) / 2 ≤ (P (σ j) : Measure (OnePoint (qA m))) (e '' closedBall 0 2)
       rw [hP (σ j) isClosed_closedBall.measurableSet]
       exact hhalfReal.symm.trans_le (ENNReal.ofReal_le_ofReal (hlarge (σ j))))
-  have hνhalf (z : OnePoint (TestSpace m)) : (ν : Measure (OnePoint (TestSpace m))) {z} ≤ 1 / 2 := by
+  have hνhalf (z : OnePoint (qA m)) : (ν : Measure (OnePoint (qA m))) {z} ≤ 1 / 2 := by
     induction z using OnePoint.rec with
     | infty => exact hhalf.2
     | coe x => exact hhalf.1 x
@@ -8509,7 +8509,7 @@ theorem sharp_lower_bound_of_near_minimal_sequence
     (fun j => u (τ j)) (fun j => s (τ j)) (fun j => q (τ j))
     (fun j => (hu (τ j)).continuous) (fun j => huc (τ j)) (fun j => hq1 (τ j))
     (fun j => (huB (τ j)).le) hs₀.1 hM (fun j => hs (τ j)) (fun j => hss₀ (τ j))
-    (fun j => integrable_displacement_kernel (hu (τ j)) (huc (τ j)) hp (hs (τ j)).1 (hs (τ j)).2) hW
+    (fun j => qT (hu (τ j)) (huc (τ j)) hp (hs (τ j)).1 (hs (τ j)).2) hW
   obtain ⟨v₀, β, hβ, hvm, ha, hlp⟩ := exists_subseq_ae_of_tendsto_localBallLp p
     (fun j => (hu (τ (ρ j))).continuous) l hl
   let v := hvm.mk v₀
@@ -8522,7 +8522,7 @@ theorem sharp_lower_bound_of_near_minimal_sequence
     simpa only [a, ← he] using hx
   have hLpEq (i : ℕ) : ⇑(l i) =ᵐ[localBallMeasure m i] fun x => v x := by
     have hveqi := (ae_restrict_iff_subtype isClosed_closedBall.measurableSet).mp
-      (ae_restrict_of_ae hveq : ∀ᵐ x ∂(volume : Measure (TestSpace m)).restrict (closedBall 0 i), v₀ x = v x)
+      (ae_restrict_of_ae hveq : ∀ᵐ x ∂(volume : Measure (qA m)).restrict (closedBall 0 i), v₀ x = v x)
     exact (hlp i).1.symm.trans hveqi
   have hLpLim (i : ℕ) : Tendsto (fun j => localBallLp p i (hu (a j)).continuous) atTop (𝓝 (l i)) :=
     (hlp i).2
@@ -8534,7 +8534,7 @@ theorem sharp_lower_bound_of_near_minimal_sequence
     (fun j => (huB (a j)).le)).1
   have hν' : Tendsto (fun j => P (a j)) atTop (𝓝 ν) :=
     hν.comp (hshift.comp (hρ.tendsto_atTop.comp hβ.tendsto_atTop))
-  have hloc (i : ℕ) := local_power_density_convergence_of_tendsto_localBallLp p hpn0 i
+  have hloc (i : ℕ) := qa p hpn0 i
     (fun j => (hu (a j)).continuous) (hLpEq i) (hLpLim i) hae
   have hatomless := critical_probability_atomless_of_near_minimal (fun j => hu (a j))
     (fun j => huc (a j)) hv.aemeasurable hp hpQ hcrit hvI hs₀ (fun j => hs (a j))
@@ -8558,17 +8558,17 @@ open scoped ContDiff
 namespace SobolevSharp
 
 theorem exists_normalized_half_mass_test_of_positive_power {m : ℕ} {p s : ℝ}
-    (hp : 1 < p) (hpn : p < (m : ℝ) + 1) (hs : s ∈ Ioo (0 : ℝ) 1) {f : TestSpace m → ℝ}
+    (hp : 1 < p) (hpn : p < (m : ℝ) + 1) (hs : s ∈ Ioo (0 : ℝ) 1) {f : qA m → ℝ}
     (hf : ContDiff ℝ ∞ f) (hfc : HasCompactSupport f)
     (hmass : 0 < ∫ x, |f x| ^ (((m : ℝ) + 1) * p / ((m : ℝ) + 1 - s * p))) :
     let n := (m : ℝ) + 1
     let q := n * p / (n - s * p)
-    ∃ g : TestSpace m → ℝ, ContDiff ℝ ∞ g ∧ HasCompactSupport g ∧
+    ∃ g : qA m → ℝ, ContDiff ℝ ∞ g ∧ HasCompactSupport g ∧
       (∫ x, |g x| ^ q) = 1 ∧
       normalizedDisplacementEnergy p s g =
         normalizedDisplacementEnergy p s f / (∫ x, |f x| ^ q) ^ (p / q) ∧
       (∀ x, (∫ y in ball x 1, |g y| ^ q) ≤ 1 / 2) ∧
-      (1 / 2 ≤ ∫ y in closedBall (0 : TestSpace m) 2, |g y| ^ q) := by
+      (1 / 2 ≤ ∫ y in closedBall (0 : qA m) 2, |g y| ^ q) := by
   intro n q
   have hp0 : 0 < p := zero_lt_one.trans hp
   have hn : 0 < n := hp0.trans hpn
@@ -8578,7 +8578,7 @@ theorem exists_normalized_half_mass_test_of_positive_power {m : ℕ} {p s : ℝ}
   have hM : 0 < M := hmass
   let a := (M ^ (1 / q))⁻¹
   have ha : 0 < a := inv_pos.mpr (Real.rpow_pos_of_pos hM _)
-  let w (x : TestSpace m) := a * f x
+  let w (x : qA m) := a * f x
   have hw : ContDiff ℝ ∞ w := contDiff_const.mul hf
   have hwc : HasCompactSupport w := hfc.mul_left
   have haq : a ^ q = M⁻¹ := by
@@ -8593,8 +8593,8 @@ theorem exists_normalized_half_mass_test_of_positive_power {m : ℕ} {p s : ℝ}
     simp_rw [w, abs_mul, abs_of_pos ha, Real.mul_rpow ha.le (abs_nonneg _), integral_const_mul]
     change a ^ q * M = 1
     rw [haq, inv_mul_cancel₀ hM.ne']
-  have hdisp (h : TestSpace m) : displacementKernel w p s h = a ^ p * displacementKernel f p s h := by
-    have heq (x : TestSpace m) : w (x + h) - w x = a * (f (x + h) - f x) := by dsimp [w]; ring
+  have hdisp (h : qA m) : displacementKernel w p s h = a ^ p * displacementKernel f p s h := by
+    have heq (x : qA m) : w (x + h) - w x = a * (f (x + h) - f x) := by dsimp [w]; ring
     simp only [displacementKernel, shiftMass, heq, abs_mul, abs_of_pos ha, Real.mul_rpow ha.le (abs_nonneg _),
       integral_const_mul, mul_div_assoc]
   have hwE : normalizedDisplacementEnergy p s w = normalizedDisplacementEnergy p s f / M ^ (p / q) := by
@@ -8606,7 +8606,7 @@ theorem exists_normalized_half_mass_test_of_positive_power {m : ℕ} {p s : ℝ}
   · unfold normalizedDisplacementEnergy at hwE ⊢
     rw [hgE]
     exact hwE
-  · have hgI := integrable_abs_rpow_of_hasCompactSupport (μ := (volume : Measure (TestSpace m)))
+  · have hgI := qB (μ := (volume : Measure (qA m)))
       hg.continuous hgc hq
     exact hglarge.le.trans (setIntegral_mono_set hgI.integrableOn
       (Eventually.of_forall fun _ => Real.rpow_nonneg (abs_nonneg _) _)
@@ -8623,18 +8623,18 @@ lower bound for the infimum of normalized displacement energy quotients. -/
 theorem eventually_normalized_displacement_inf_gt {m : ℕ} {p : ℝ≥0}
     [Fact (1 ≤ (p : ℝ≥0∞))] (hp : 1 < (p : ℝ)) (hpn : (p : ℝ) < (m : ℝ) + 1)
     {C c : ℝ} (hc : c < (directionalGammaFactor m p / (p : ℝ)) * C)
-    (hsharp : ∀ f : TestSpace m → ℝ, ContDiff ℝ ∞ f → HasCompactSupport f →
+    (hsharp : ∀ f : qA m → ℝ, ContDiff ℝ ∞ f → HasCompactSupport f →
       C * (∫ x, |f x| ^ (((m : ℝ) + 1) * p / ((m : ℝ) + 1 - p))) ^
         ((p : ℝ) / (((m : ℝ) + 1) * p / ((m : ℝ) + 1 - p))) ≤ ∫ x, ‖fderiv ℝ f x‖ ^ (p : ℝ)) :
     let n := (m : ℝ) + 1
     let q (s : ℝ) := n * p / (n - s * p)
-    ∀ᶠ s in 𝓝[<] (1 : ℝ), c < sInf {a : ℝ | ∃ f : TestSpace m → ℝ,
+    ∀ᶠ s in 𝓝[<] (1 : ℝ), c < sInf {a : ℝ | ∃ f : qA m → ℝ,
       (ContDiff ℝ ∞ f ∧ HasCompactSupport f) ∧ 0 < (∫ x, |f x| ^ q s) ^ ((p : ℝ) / q s) ∧
       a = normalizedDisplacementEnergy p s f / (∫ x, |f x| ^ q s) ^ ((p : ℝ) / q s)} := by
   intro n q
-  let P (s : ℝ) (f : TestSpace m → ℝ) := (ContDiff ℝ ∞ f ∧ HasCompactSupport f) ∧
+  let P (s : ℝ) (f : qA m → ℝ) := (ContDiff ℝ ∞ f ∧ HasCompactSupport f) ∧
     0 < (∫ x, |f x| ^ q s) ^ ((p : ℝ) / q s)
-  let ratio (s : ℝ) (f : TestSpace m → ℝ) :=
+  let ratio (s : ℝ) (f : qA m → ℝ) :=
     normalizedDisplacementEnergy p s f / (∫ x, |f x| ^ q s) ^ ((p : ℝ) / q s)
   let R (s : ℝ) := {a : ℝ | ∃ f, P s f ∧ a = ratio s f}
   let best (s : ℝ) := sInf (R s)
@@ -8665,20 +8665,20 @@ theorem eventually_normalized_displacement_inf_gt {m : ℕ} {p : ℝ≥0}
   have hQc : ContinuousAt q 1 := continuousAt_const.div
     (continuousAt_const.sub (continuousAt_id.mul continuousAt_const)) (hden 1 le_rfl).ne'
   obtain ⟨δ, hδ, hδb⟩ := uniform_fractional_coercivity (m := m) hp hpn
-  have hδE (s : ℝ) (hs : s ∈ Ioo (0 : ℝ) 1) (f : TestSpace m → ℝ)
+  have hδE (s : ℝ) (hs : s ∈ Ioo (0 : ℝ) 1) (f : qA m → ℝ)
       (hf : ContDiff ℝ ∞ f) (hfc : HasCompactSupport f) :
       δ * (∫ x, |f x| ^ q s) ^ ((p : ℝ) / q s) ≤ normalizedDisplacementEnergy p s f := by
     have h := hδb s hs f hf hfc
-    have hI := integrable_ordered_displacement_kernel hf hfc hp hs.1 hs.2
+    have hI := qD hf hfc hp hs.1 hs.2
     change δ * (∫ x, |f x| ^ q s) ^ ((p : ℝ) / q s) ≤
       (1 - s) * ∫ x, ∫ y, |f x - f y| ^ (p : ℝ) / ‖x - y‖ ^ ((m : ℝ) + 1 + s * p) at h
-    rw [ordered_pair_integral_eq_displacement hI] at h
+    rw [qf hI] at h
     exact h
   have hRn (s : ℝ) (hs : s ≤ 1) : (R s).Nonempty := by
-    let b : ContDiffBump (0 : TestSpace m) := ⟨1, 2, by norm_num, by norm_num⟩
-    have hb := integrable_abs_rpow_of_hasCompactSupport (μ := (volume : Measure (TestSpace m)))
+    let b : ContDiffBump (0 : qA m) := ⟨1, 2, by norm_num, by norm_num⟩
+    have hb := qB (μ := (volume : Measure (qA m)))
       b.continuous b.hasCompactSupport (hq s hs)
-    have hbpos : 0 < ∫ x : TestSpace m, |b x| ^ q s := by
+    have hbpos : 0 < ∫ x : qA m, |b x| ^ q s := by
       refine integral_pos_of_integrable_nonneg_nonzero
         (b.continuous.abs.rpow_const (fun _ => Or.inr (hq s hs).le)) hb
         (fun x => Real.rpow_nonneg (abs_nonneg _) _) (x := 0) ?_
@@ -8690,7 +8690,7 @@ theorem eventually_normalized_displacement_inf_gt {m : ℕ} {p : ℝ≥0}
     exact (le_div_iff₀ hfN).mpr (hδE s hs f hf hfc)
   have hδL (s : ℝ) (hs : s ∈ Ioo (0 : ℝ) 1) : δ ≤ best s :=
     le_csInf (hRn s hs.2.le) (hδR s hs)
-  have hbest (s : ℝ) (hs : s ∈ Ioo (0 : ℝ) 1) (f : TestSpace m → ℝ)
+  have hbest (s : ℝ) (hs : s ∈ Ioo (0 : ℝ) 1) (f : qA m → ℝ)
       (hf : ContDiff ℝ ∞ f) (hfc : HasCompactSupport f) :
       best s * (∫ x, |f x| ^ q s) ^ ((p : ℝ) / q s) ≤ normalizedDisplacementEnergy p s f := by
     let N := (∫ x, |f x| ^ q s) ^ ((p : ℝ) / q s)
@@ -8736,10 +8736,10 @@ theorem eventually_normalized_displacement_inf_gt {m : ℕ} {p : ℝ≥0}
       (lt_add_of_pos_right (best (s j)) (hε j))
     exact ⟨f, hf, h⟩
   choose f hf hfr using hf
-  have hnormalized (j : ℕ) : ∃ g : TestSpace m → ℝ, ContDiff ℝ ∞ g ∧ HasCompactSupport g ∧
+  have hnormalized (j : ℕ) : ∃ g : qA m → ℝ, ContDiff ℝ ∞ g ∧ HasCompactSupport g ∧
       (∫ x, |g x| ^ q (s j)) = 1 ∧ normalizedDisplacementEnergy p (s j) g = ratio (s j) (f j) ∧
       (∀ x, (∫ y in ball x 1, |g y| ^ q (s j)) ≤ 1 / 2) ∧
-      (1 / 2 ≤ ∫ y in closedBall (0 : TestSpace m) 2, |g y| ^ q (s j)) := by
+      (1 / 2 ≤ ∫ y in closedBall (0 : qA m) 2, |g y| ^ q (s j)) := by
     have hMass (x : ℝ) (hx : x = ∫ y, |f j y| ^ q (s j)) : 0 < x := by
       rw [hx]
       have hn : 0 ≤ ∫ y, |f j y| ^ q (s j) := integral_nonneg fun _ => Real.rpow_nonneg (abs_nonneg _) _
@@ -8760,7 +8760,7 @@ theorem eventually_normalized_displacement_inf_gt {m : ℕ} {p : ℝ≥0}
       exact h
     · exact (hgE j).trans_le (hfr j).le
   have hqI (j : ℕ) : Integrable (fun x => |g j x| ^ q (s j)) :=
-    integrable_abs_rpow_of_hasCompactSupport (hg j).continuous (hgc j) (hq _ (hs j).2.le)
+    qB (hg j).continuous (hgc j) (hq _ (hs j).2.le)
   have hlower := sharp_lower_bound_of_near_minimal_sequence hp hpQ hδ (hδ.trans_le hSI.1) hQcrit
     (by norm_num : (1 / 2 : ℝ) ∈ Ioo (0 : ℝ) 1) hs (fun j => (htB (σ j)).1.1.le) hsl
     (fun j => hqP (s j) (hs j)) (fun j => hqQ (s j) (hs j).2.le) (hQc.tendsto.comp hsl)
@@ -8794,7 +8794,7 @@ theorem eventually_canonical_energyInf_gt {n : ℕ} {p c : ℝ} (hp : 1 < p) (hp
     let P : ℝ≥0 := ⟨p, hp0.le⟩
     have hpP : (P : ℝ) = p := rfl
     let _ : Fact (1 ≤ (P : ℝ≥0∞)) := ⟨by exact_mod_cast hp.le⟩
-    let Cset := {r : ℝ | ∃ f : TestSpace m → ℝ,
+    let Cset := {r : ℝ | ∃ f : qA m → ℝ,
       (ContDiff ℝ ∞ f ∧ HasCompactSupport f) ∧ 0 < normPower p (critical (m + 1) p 1) f ∧
       r = gradientEnergy p f / normPower p (critical (m + 1) p 1) f}
     let C := sInf Cset
@@ -8802,11 +8802,11 @@ theorem eventually_canonical_energyInf_gt {n : ℕ} {p c : ℝ} (hp : 1 < p) (hp
       simp only [bbmFactor, directionalGammaFactor, Nat.cast_succ, add_sub_cancel_right, div_div]
       rw [mul_comm p]
     rw [hb] at hc
-    have hsharp (f : TestSpace m → ℝ) (hf : ContDiff ℝ ∞ f) (hfc : HasCompactSupport f) :
+    have hsharp (f : qA m → ℝ) (hf : ContDiff ℝ ∞ f) (hfc : HasCompactSupport f) :
         C * normPower p (critical (m + 1) p 1) f ≤ gradientEnergy p f := by
       have hN0 : 0 ≤ normPower p (critical (m + 1) p 1) f :=
         Real.rpow_nonneg (integral_nonneg fun _ => Real.rpow_nonneg (abs_nonneg _) _) _
-      have hG (g : TestSpace m → ℝ) : 0 ≤ gradientEnergy p g :=
+      have hG (g : qA m → ℝ) : 0 ≤ gradientEnergy p g :=
         integral_nonneg fun _ => Real.rpow_nonneg (norm_nonneg _) _
       rcases hN0.eq_or_lt with hN | hN
       · rw [← hN, mul_zero]
@@ -8824,17 +8824,17 @@ theorem eventually_canonical_energyInf_gt {n : ℕ} {p c : ℝ} (hp : 1 < p) (hp
         nhdsWithin_le_nhds (lt_mem_nhds (show (0 : ℝ) < 1 from zero_lt_one))] with s h1 h0
       exact ⟨h0, h1⟩
     filter_upwards [horder, hevent] with s hs he
-    have hE (f : TestSpace m → ℝ) (hf : ContDiff ℝ ∞ f) (hfc : HasCompactSupport f) :
+    have hE (f : qA m → ℝ) (hf : ContDiff ℝ ∞ f) (hfc : HasCompactSupport f) :
         fractionalEnergy p s f = normalizedDisplacementEnergy p s f := by
       unfold fractionalEnergy normalizedDisplacementEnergy
-      rw [Nat.cast_succ, ordered_pair_integral_eq_displacement
-        (integrable_ordered_displacement_kernel hf hfc hp hs.1 hs.2)]
+      rw [Nat.cast_succ, qf
+        (qD hf hfc hp hs.1 hs.2)]
     let n : ℝ := (m : ℝ) + 1
     let q := n * p / (n - s * p)
-    have hsets : {r : ℝ | ∃ f : TestSpace m → ℝ,
+    have hsets : {r : ℝ | ∃ f : qA m → ℝ,
         (ContDiff ℝ ∞ f ∧ HasCompactSupport f) ∧ 0 < normPower p (critical (m + 1) p s) f ∧
         r = fractionalEnergy p s f / normPower p (critical (m + 1) p s) f} =
-        {r : ℝ | ∃ f : TestSpace m → ℝ,
+        {r : ℝ | ∃ f : qA m → ℝ,
           (ContDiff ℝ ∞ f ∧ HasCompactSupport f) ∧ 0 < (∫ x, |f x| ^ q) ^ (p / q) ∧
           r = normalizedDisplacementEnergy p s f / (∫ x, |f x| ^ q) ^ (p / q)} := by
       ext r
@@ -8964,7 +8964,7 @@ theorem tendsto_canonical_fixed_test_norm {n : ℕ} {p : ℝ} (hp : 0 < p) (hpn 
   exact tendsto_test_normPower_of_exponents
     (hcont.tendsto.mono_left (nhdsWithin_le_nhds (s := Iio (1 : ℝ)))) hq₀ hp hf hcs
 
-theorem bbmFactor_pos {n : ℕ} (hn : 0 < n) {p : ℝ} (hp : 0 < p) :
+theorem zr {n : ℕ} (hn : 0 < n) {p : ℝ} (hp : 0 < p) :
     0 < bbmFactor n p := by
   have hn' : 0 < (n : ℝ) := Nat.cast_pos.mpr hn
   unfold bbmFactor
@@ -8973,7 +8973,7 @@ theorem bbmFactor_pos {n : ℕ} (hn : 0 < n) {p : ℝ} (hp : 0 < p) :
       (Real.Gamma_pos_of_pos (by positivity)))
     (mul_pos hp (Real.Gamma_pos_of_pos (by positivity)))
 
-theorem exists_positive_test_norm (n : ℕ) (p : ℝ) {q : ℝ} (hq : 0 < q) :
+theorem zO (n : ℕ) (p : ℝ) {q : ℝ} (hq : 0 < q) :
     ∃ f : Space n → ℝ, (ContDiff ℝ ∞ f ∧ HasCompactSupport f) ∧ 0 < normPower p q f := by
   let b : ContDiffBump (0 : Space n) := ⟨1, 2, by norm_num, by norm_num⟩
   have hd : ContDiff ℝ ∞ (b : Space n → ℝ) := b.contDiff
@@ -8981,7 +8981,7 @@ theorem exists_positive_test_norm (n : ℕ) (p : ℝ) {q : ℝ} (hq : 0 < q) :
   have hb : b 0 = 1 := b.one_of_mem_closedBall (Metric.mem_closedBall_self b.rIn_pos.le)
   have hcont : Continuous (fun x : Space n => |b x| ^ q) := by
     simpa only [Real.norm_eq_abs] using hf.norm.rpow_const (fun _ => Or.inr hq.le)
-  have hint := integrable_abs_rpow_of_hasCompactSupport
+  have hint := qB
     (μ := (volume : Measure (Space n))) hf b.hasCompactSupport hq
   have hpos : 0 < ∫ x : Space n, |b x| ^ q :=
     integral_pos_of_integrable_nonneg_nonzero hcont hint
@@ -9002,7 +9002,7 @@ theorem eventually_canonical_energyInf_lt {n : ℕ} {p c : ℝ} (hp : 1 < p) (hp
     unfold critical
     rw [one_mul]
     exact div_pos (mul_pos (hp₀.trans hpn) hp₀) (sub_pos.mpr hpn)
-  apply eventually_energyInf_lt (bbmFactor_pos hn hp₀) (exists_positive_test_norm n p hq) _ _ _ hc
+  apply eventually_energyInf_lt (zr hn hp₀) (zO n p hq) _ _ _ hc
   · filter_upwards [self_mem_nhdsWithin (s := Iio (1 : ℝ))] with s hs f _
     exact mul_nonneg (sub_nonneg.mpr (mem_Iio.mp hs).le)
       (integral_nonneg fun x => integral_nonneg fun y =>
@@ -9068,7 +9068,7 @@ theorem sharp_eq_inv_energyInf {α : Type*} (P : α → Prop) (N E : α → ℝ)
     rwa [inv_mul_cancel₀ hcpos.ne'] at h
   exact inv_least.csInf_eq
 
-theorem integrable_abs_rpow_of_hasCompactSupport {E : Type*} [TopologicalSpace E]
+theorem qB {E : Type*} [TopologicalSpace E]
     [MeasurableSpace E] [OpensMeasurableSpace E] {μ : Measure E} [IsLocallyFiniteMeasure μ]
     {g : E → ℝ} (hg : Continuous g) (hs : HasCompactSupport g) {p : ℝ} (hp : 0 < p) :
     Integrable (fun x => |g x| ^ p) μ := by
@@ -9077,7 +9077,7 @@ theorem integrable_abs_rpow_of_hasCompactSupport {E : Type*} [TopologicalSpace E
   simpa only [Real.norm_eq_abs] using
     hcont.integrable_of_hasCompactSupport (μ := μ) (hs.norm.rpow_const hp.ne')
 
-theorem bbmFactor_pos {n : ℕ} (hn : 0 < n) {p : ℝ} (hp : 0 < p) :
+theorem zr {n : ℕ} (hn : 0 < n) {p : ℝ} (hp : 0 < p) :
     0 < bbmFactor n p := by
   have hn' : 0 < (n : ℝ) := Nat.cast_pos.mpr hn
   unfold bbmFactor
@@ -9086,7 +9086,7 @@ theorem bbmFactor_pos {n : ℕ} (hn : 0 < n) {p : ℝ} (hp : 0 < p) :
       (Real.Gamma_pos_of_pos (by positivity)))
     (mul_pos hp (Real.Gamma_pos_of_pos (by positivity)))
 
-theorem exists_positive_test_norm (n : ℕ) (p : ℝ) {q : ℝ} (hq : 0 < q) :
+theorem zO (n : ℕ) (p : ℝ) {q : ℝ} (hq : 0 < q) :
     ∃ f : Space n → ℝ, (ContDiff ℝ ∞ f ∧ HasCompactSupport f) ∧ 0 < normPower p q f := by
   let b : ContDiffBump (0 : Space n) := ⟨1, 2, by norm_num, by norm_num⟩
   have hd : ContDiff ℝ ∞ (b : Space n → ℝ) := b.contDiff
@@ -9094,7 +9094,7 @@ theorem exists_positive_test_norm (n : ℕ) (p : ℝ) {q : ℝ} (hq : 0 < q) :
   have hb : b 0 = 1 := b.one_of_mem_closedBall (Metric.mem_closedBall_self b.rIn_pos.le)
   have hcont : Continuous (fun x : Space n => |b x| ^ q) := by
     simpa only [Real.norm_eq_abs] using hf.norm.rpow_const (fun _ => Or.inr hq.le)
-  have hint := integrable_abs_rpow_of_hasCompactSupport
+  have hint := qB
     (μ := (volume : Measure (Space n))) hf b.hasCompactSupport hq
   have hpos : 0 < ∫ x : Space n, |b x| ^ q :=
     integral_pos_of_integrable_nonneg_nonzero hcont hint
@@ -9110,7 +9110,7 @@ namespace SobolevSharpReduction
 
 open OMA.S_mo_426636
 
-theorem toReal_eLpNorm_eq_rpow_integral {E F : Type*} [MeasurableSpace E]
+theorem qN {E F : Type*} [MeasurableSpace E]
     [NormedAddCommGroup F] {μ : Measure E} {f : E → F} {q : ℝ≥0} (hq : 0 < q)
     (hi : Integrable (fun x => ‖f x‖ ^ (q : ℝ)) μ) :
     (eLpNorm f q μ).toReal = (∫ x, ‖f x‖ ^ (q : ℝ) ∂μ) ^ (1 / (q : ℝ)) := by
@@ -9163,8 +9163,8 @@ theorem canonical_gradient_coercivity {n : ℕ} {p : ℝ} (hp : 1 < p) (hpn : p 
   have hdi : Integrable (fun x => ‖fderiv ℝ f x‖ ^ (P : ℝ)) μ :=
     (hdcont.norm.rpow_const (fun _ => Or.inr P.coe_nonneg)).integrable_of_hasCompactSupport
       (hds.norm.rpow_const (show (P : ℝ) ≠ 0 from (NNReal.coe_pos.mpr hp').ne'))
-  rw [ENNReal.toReal_mul, ENNReal.coe_toReal, toReal_eLpNorm_eq_rpow_integral hq' hfi,
-    toReal_eLpNorm_eq_rpow_integral hp' hdi, hP, hQ] at hreal
+  rw [ENNReal.toReal_mul, ENNReal.coe_toReal, qN hq' hfi,
+    qN hp' hdi, hP, hQ] at hreal
   have hn₀ : 0 ≤ ∫ x, ‖f x‖ ^ q ∂μ :=
     integral_nonneg fun x => Real.rpow_nonneg (norm_nonneg _) _
   have hd₀ : 0 ≤ gradientEnergy p f :=
@@ -9189,7 +9189,7 @@ theorem canonical_gradient_inf_pos {n : ℕ} {p : ℝ} (hp : 1 < p) (hpn : p < n
     rw [one_mul]
     exact div_pos (mul_pos (hp₀.trans hpn) hp₀) (sub_pos.mpr hpn)
   obtain ⟨C, hC, hcoerc⟩ := canonical_gradient_coercivity hp hpn
-  obtain ⟨f, hf, hn⟩ := exists_positive_test_norm n p hq
+  obtain ⟨f, hf, hn⟩ := zO n p hq
   refine (inv_pos.mpr hC).trans_le (le_csInf ⟨_, f, hf, hn, rfl⟩ ?_)
   rintro r ⟨g, hg, hgn, rfl⟩
   apply (le_div_iff₀ hgn).mpr
@@ -9225,7 +9225,7 @@ def H2 : Prop := ∀ (n : ℕ) (p : ℝ), 1 < p → p < n →
   ∀ c < bbmFactor n p * sInf classicalRatios,
     ∀ᶠ s in 𝓝[<] (1 : ℝ), c < sInf (fractionalRatios s)
 
-private theorem canonical_sharp_eq_inv {n : ℕ} (p q : ℝ) (hq : 0 < q)
+private theorem za {n : ℕ} (p q : ℝ) (hq : 0 < q)
     (E : (Space n → ℝ) → ℝ) (hEnonneg : ∀ f, 0 ≤ E f)
     (hpos : 0 < sInf {r : ℝ | ∃ f : Space n → ℝ,
       (ContDiff ℝ ∞ f ∧ HasCompactSupport f) ∧ 0 < normPower p q f ∧ r = E f / normPower p q f}) :
@@ -9240,7 +9240,7 @@ private theorem canonical_sharp_eq_inv {n : ℕ} (p q : ℝ) (hq : 0 < q)
   unfold sharp
   rw [hsets]
   exact SobolevSharpReduction.sharp_eq_inv_energyInf IsTest (normPower p q) E
-    (fun f _ => hEnonneg f) (SobolevSharpReduction.exists_positive_test_norm n p hq) hpos
+    (fun f _ => hEnonneg f) (SobolevSharpReduction.zO n p hq) hpos
 
 theorem main : H1 → H2 → type_of% @OMA.S_mo_426636.main := by
   intro upper lower n p hp hpn
@@ -9253,7 +9253,7 @@ theorem main : H1 → H2 → type_of% @OMA.S_mo_426636.main := by
     (ContDiff ℝ ∞ f ∧ HasCompactSupport f) ∧ 0 < normPower p (critical n p s) f ∧
       r = fractionalEnergy p s f / normPower p (critical n p s) f}
   have ha : 0 < A := SobolevSharpReduction.canonical_gradient_inf_pos hp hpn
-  have hκ : 0 < bbmFactor n p := SobolevSharpReduction.bbmFactor_pos hn hp₀
+  have hκ : 0 < bbmFactor n p := SobolevSharpReduction.zr hn hp₀
   have htarget : 0 < bbmFactor n p * A := mul_pos hκ ha
   have hlim : Tendsto B (𝓝[<] (1 : ℝ)) (𝓝 (bbmFactor n p * A)) :=
     tendsto_order.mpr ⟨lower n p hp hpn, upper n p hp hpn⟩
@@ -9261,13 +9261,13 @@ theorem main : H1 → H2 → type_of% @OMA.S_mo_426636.main := by
     have hsp : s * p ≤ p := by simpa only [one_mul] using mul_le_mul_of_nonneg_right hs hp₀.le
     exact div_pos (mul_pos (hp₀.trans hpn) hp₀) (sub_pos.mpr (hsp.trans_lt hpn))
   have hclassical : sharp n p (critical n p 1) (gradientEnergy p) = A⁻¹ :=
-    canonical_sharp_eq_inv p (critical n p 1) (critical_pos le_rfl) _
+    za p (critical n p 1) (critical_pos le_rfl) _
       (fun _ => integral_nonneg fun _ => Real.rpow_nonneg (norm_nonneg _) _) ha
   rw [hclassical, div_eq_mul_inv, ← mul_inv_rev]
   apply (hlim.inv₀ htarget.ne').congr'
   filter_upwards [self_mem_nhdsWithin (s := Iio (1 : ℝ)), lower n p hp hpn 0 htarget]
     with s hs hpos
-  refine (canonical_sharp_eq_inv p (critical n p s) (critical_pos hs.le) _ ?_ hpos).symm
+  refine (za p (critical n p s) (critical_pos hs.le) _ ?_ hpos).symm
   intro f
   exact mul_nonneg (sub_nonneg.mpr hs.le) (integral_nonneg fun x => integral_nonneg fun y =>
     div_nonneg (Real.rpow_nonneg (abs_nonneg _) _) (Real.rpow_nonneg (norm_nonneg _) _))
@@ -9287,7 +9287,7 @@ end V2MO426636
 
 -- Step mo-426636.R1.H2: hypothesis H2 of reduction mo-426636.R1
 -- Credit: @ryoiwata
--- H2 := ∀ (n : ℕ) (p : ℝ), 1 < p → p < n →   let classicalRatios : Set ℝ := {r | ∃ f : Space n → ℝ,     (ContDiff ℝ ∞ f ∧ HasCompactSupport f) ∧ 0 < normPower p (critical n p 1) f ∧       r = gradientEnergy p f / normPower p (critical n p 1) f}   let fractionalRatios (s : ℝ) : Set ℝ := {r | ∃ f : Space n → ℝ,     (ContDiff ℝ ∞ f ∧ HasCompactSupport f) ∧ 0 < normPower p (critical n p s) f ∧       r = fractionalEnergy p s f / normPower p (critical n p s) f}   ∀ c < bbmFactor n p * sInf classicalRatios,     ∀ᶠ s in 𝓝[<] (1 : ℝ), c < sInf (fractionalRatios s)  private theorem canonical_sharp_eq_inv {n : ℕ} (p q : ℝ) (hq : 0 < q)     (E : (Space n → ℝ) → ℝ) (hEnonneg : ∀ f, 0 ≤ E f)     (hpos : 0 < sInf {r : ℝ | ∃ f : Space n → ℝ,       (ContDiff ℝ ∞ f ∧ HasCompactSupport f) ∧ 0 < normPower p q f ∧ r = E f / normPower p q f}) :     sharp n p q E = (sInf {r : ℝ | ∃ f : Space n → ℝ,       (ContDiff ℝ ∞ f ∧ HasCompactSupport f) ∧ 0 < normPower p q f ∧ r = E f / normPower p q f})⁻¹ := by   let IsTest (f : Space n → ℝ) := ContDiff ℝ ∞ f ∧ HasCompactSupport f   have hsets : {C : ℝ | 0 ≤ C ∧ ∀ f : Space n → ℝ, ContDiff ℝ ∞ f → HasCompactSupport f →       normPower p q f ≤ C * E f} = {C : ℝ | 0 ≤ C ∧ ∀ f, IsTest f → normPower p q f ≤ C * E f} := by     ext C     exact ⟨fun ⟨hC, h⟩ => ⟨hC, fun f hf => h f hf.1 hf.2⟩,       fun ⟨hC, h⟩ => ⟨hC, fun f hf hcs => h f ⟨hf, hcs⟩⟩⟩   unfold sharp   rw [hsets]   exact SobolevSharpReduction.sharp_eq_inv_energyInf IsTest (normPower p q) E     (fun f _ => hEnonneg f) (SobolevSharpReduction.exists_positive_test_norm n p hq) hpos
+-- H2 := ∀ (n : ℕ) (p : ℝ), 1 < p → p < n →   let classicalRatios : Set ℝ := {r | ∃ f : Space n → ℝ,     (ContDiff ℝ ∞ f ∧ HasCompactSupport f) ∧ 0 < normPower p (critical n p 1) f ∧       r = gradientEnergy p f / normPower p (critical n p 1) f}   let fractionalRatios (s : ℝ) : Set ℝ := {r | ∃ f : Space n → ℝ,     (ContDiff ℝ ∞ f ∧ HasCompactSupport f) ∧ 0 < normPower p (critical n p s) f ∧       r = fractionalEnergy p s f / normPower p (critical n p s) f}   ∀ c < bbmFactor n p * sInf classicalRatios,     ∀ᶠ s in 𝓝[<] (1 : ℝ), c < sInf (fractionalRatios s)  private theorem za {n : ℕ} (p q : ℝ) (hq : 0 < q)     (E : (Space n → ℝ) → ℝ) (hEnonneg : ∀ f, 0 ≤ E f)     (hpos : 0 < sInf {r : ℝ | ∃ f : Space n → ℝ,       (ContDiff ℝ ∞ f ∧ HasCompactSupport f) ∧ 0 < normPower p q f ∧ r = E f / normPower p q f}) :     sharp n p q E = (sInf {r : ℝ | ∃ f : Space n → ℝ,       (ContDiff ℝ ∞ f ∧ HasCompactSupport f) ∧ 0 < normPower p q f ∧ r = E f / normPower p q f})⁻¹ := by   let IsTest (f : Space n → ℝ) := ContDiff ℝ ∞ f ∧ HasCompactSupport f   have hsets : {C : ℝ | 0 ≤ C ∧ ∀ f : Space n → ℝ, ContDiff ℝ ∞ f → HasCompactSupport f →       normPower p q f ≤ C * E f} = {C : ℝ | 0 ≤ C ∧ ∀ f, IsTest f → normPower p q f ≤ C * E f} := by     ext C     exact ⟨fun ⟨hC, h⟩ => ⟨hC, fun f hf => h f hf.1 hf.2⟩,       fun ⟨hC, h⟩ => ⟨hC, fun f hf hcs => h f ⟨hf, hcs⟩⟩⟩   unfold sharp   rw [hsets]   exact SobolevSharpReduction.sharp_eq_inv_energyInf IsTest (normPower p q) E     (fun f _ => hEnonneg f) (SobolevSharpReduction.zO n p hq) hpos
 
 theorem OMA.solution : OMA.R_mo_426636_R1.H2 := by
   intro n p hp hpn classicalRatios fractionalRatios c hc

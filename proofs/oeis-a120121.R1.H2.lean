@@ -21,26 +21,25 @@ namespace DigitTotient
 
 
 -- Ten bits per entry avoid repeated list traversals in the kernel certificate.
-private def phiTable : ℕ :=
+def phiTable : ℕ :=
   0x906910c591086a0b0780d8570d07e8a0781063c104828a8820c0560d8730a866100511006c0807f0fc4e0dc640907d8fa530c87c8a4690f03c0d8700a07a8a8510f0798a2600dc420f06c080778ee4e0c05a09c690e84e0b863090748e83c0e073878730b0480e472090480e24b0e064078700c04a0de580906e8c03f0a06d890630d8380b46c0906b8a83c0d45a08c500d0450d269060688b4450c052084570cc440a0660805a0a8360c85a084640a0360c6630784e0c4410a858060610c03f0c03c0805f8be3f0905e86c540b8320a05d0784e0903c0b05b87848090370b455860598b2300b046074580a03607857070568ac2c0a84986c4b0803809c54060420a6360a452850450a0360a23c06c4808435080460684f09c2409c4e0604d878330784c8603c090320963f050420942d0903a0544909030070440603c0782408c4685c460602d08a45058320882408043848430842c06c34050418822a06036054400802007e370483e86429078360502a0782886e3c0403b860270742e0483a0701e05839048388701e06037848300502406c2d0482a06a23068348302d06021066280402a064210503183c3105418060300402f8481b05c2803c240581e0482d0302c8581d0501e0382b0541b04027030298521405028836210401a04e270301e03c180482582825048150481c0301e046170302282c22040120421b02820830150401f8241903c1403c1b8201803a12038160241c030120281b0241a8340c03019820190280f02a180201202e0f02c12018160280e02a10018148280d820138180f0240a02412018118180b020108140c0200901e0f0100e81c090180a0120d018080140a8100b816060140a80c0a010060120900c0601005010078080700c0480c050080580a0300804806040080200603004028040180401802010020080100400
 
-private def phiFast (n : ℕ) : ℕ := (phiTable >>> (10*n)) % 1024
+def phiFast (n : ℕ) : ℕ := (phiTable >>> (10*n)) % 1024
 
-set_option maxHeartbeats 0 in
-private theorem phiFast_eq (n : ℕ) (h : n ≤ 540) : phiFast n = Nat.totient n := by
+theorem phiFast_eq (n : ℕ) (h : n ≤ 540) : phiFast n = Nat.totient n := by
   interval_cases n <;> decide +kernel
 
 
 
 
-private def digitProduct : ℕ → ℕ → ℕ
+def digitProduct : ℕ → ℕ → ℕ
   | 0, _ => 1
   | f+1, n =>
     if n = 0 then 1
     else if n % 10 = 0 then 0
     else (n % 10) * digitProduct f (n / 10)
 
-private theorem digitProduct_correct (f n : ℕ) (h : n < 10^f) :
+theorem digitProduct_correct (f n : ℕ) (h : n < 10^f) :
     digitProduct f n = (Nat.digits 10 n).prod := by
   induction f generalizing n with
   | zero =>
@@ -57,11 +56,11 @@ private theorem digitProduct_correct (f n : ℕ) (h : n < 10^f) :
         apply Nat.div_lt_of_lt_mul
         simpa [pow_succ, Nat.mul_comm] using h
 
-private def digitSum : ℕ → ℕ → ℕ
+def digitSum : ℕ → ℕ → ℕ
   | 0, _ => 0
   | f+1, n => if n = 0 then 0 else (n % 10) + digitSum f (n / 10)
 
-private theorem digitSum_correct (f n : ℕ) (h : n < 10^f) :
+theorem digitSum_correct (f n : ℕ) (h : n < 10^f) :
     digitSum f n = (Nat.digits 10 n).sum := by
   induction f generalizing n with
   | zero =>
@@ -75,12 +74,12 @@ private theorem digitSum_correct (f n : ℕ) (h : n < 10^f) :
       apply Nat.div_lt_of_lt_mul
       simpa [pow_succ, Nat.mul_comm] using h
 
-private def trial (F : ℕ → ℕ → ℕ) (d p s lead : ℕ) : Bool :=
+def trial (F : ℕ → ℕ → ℕ) (d p s lead : ℕ) : Bool :=
   let m := F (p*lead) (s+lead)
   (m ≤ 139968) || (m / 10^d != lead) || (m % 9 != (s+lead) % 9) ||
     (digitProduct (d+1) m != p*lead) || (digitSum (d+1) m != s+lead)
 
-private theorem prod_sum_bound (digits : List ℕ) (hd : ∀ e ∈ digits, e ≤ 9) :
+theorem prod_sum_bound (digits : List ℕ) (hd : ∀ e ∈ digits, e ≤ 9) :
     digits.prod ≤ 9^digits.length ∧ digits.sum ≤ 9*digits.length := by
   induction digits with
   | nil => simp
@@ -93,11 +92,11 @@ private theorem prod_sum_bound (digits : List ℕ) (hd : ∀ e ∈ digits, e ≤
 
 
 
-private def finishCount (F : ℕ → ℕ → ℕ) (d p s : ℕ) : Bool :=
+def finishCount (F : ℕ → ℕ → ℕ) (d p s : ℕ) : Bool :=
   if 27 ∣ p then trial F d p s (9-s%9)
   else (List.range 9).all fun j => trial F d p s (j+1)
 
-private theorem finishCount_sound (F : ℕ → ℕ → ℕ) (d p s a : ℕ)
+theorem finishCount_sound (F : ℕ → ℕ → ℕ) (d p s a : ℕ)
     (ha : 1 ≤ a) (ha' : a ≤ 9) (hmod : 27 ∣ p → (s+a)%9=0)
     (hf : finishCount F d p s = true) : trial F d p s a = true := by
   unfold finishCount at hf
@@ -111,7 +110,7 @@ private theorem finishCount_sound (F : ℕ → ℕ → ℕ) (d p s a : ℕ)
 
 /-- The search chooses the multiplicity of digit `lo`, then moves to the
 next digit. All remaining digits equal 9 in the final branch. -/
-private def scanCounts (F : ℕ → ℕ → ℕ) (d : ℕ) : ℕ → ℕ → ℕ → ℕ → ℕ → Bool
+def scanCounts (F : ℕ → ℕ → ℕ) (d : ℕ) : ℕ → ℕ → ℕ → ℕ → ℕ → Bool
   | 0, _, k, p, s =>
     if p*9^k*(s+9*k+9) < 10^d then true
     else finishCount F d (p*9^k) (s+9*k)
@@ -120,7 +119,7 @@ private def scanCounts (F : ℕ → ℕ → ℕ) (d : ℕ) : ℕ → ℕ → ℕ
     else (List.range (k+1)).all fun j =>
       scanCounts F d f (lo+1) (k-j) (p*lo^j) (s+lo*j)
 
-private theorem scanCounts_sound (F : ℕ → ℕ → ℕ) (d f lo : ℕ)
+theorem scanCounts_sound (F : ℕ → ℕ → ℕ) (d f lo : ℕ)
     (hfuel : lo+f=9) (digits : List ℕ) (p s lead : ℕ)
     (hd : ∀ e ∈ digits, lo ≤ e ∧ e ≤ 9) (hL : 1 ≤ lead) (hU : lead ≤ 9)
     (hbound : 10^d ≤ (p*digits.prod)*(s+digits.sum+lead))
@@ -172,7 +171,7 @@ private theorem scanCounts_sound (F : ℕ → ℕ → ℕ) (d f lo : ℕ)
 
 
 /-- Keep the leading digit on both sides of the digit-product estimate. -/
-private theorem leading_digit_bound (digits : List ℕ)
+theorem leading_digit_bound (digits : List ℕ)
     (hn : digits ≠ []) (hd : ∀ x ∈ digits, x < 10) :
     10 ^ (digits.length - 1) * digits.prod ≤
       9 ^ (digits.length - 1) * Nat.ofDigits 10 digits := by
@@ -205,7 +204,7 @@ private theorem leading_digit_bound (digits : List ℕ)
           rw [Nat.ofDigits_cons]
           exact Nat.mul_le_mul_left _ (Nat.le_add_left _ _)
 
-private theorem lengthDecay (j : ℕ) : 9^(61+j)*(61+j) < 10^(60+j) := by
+theorem lengthDecay (j : ℕ) : 9^(61+j)*(61+j) < 10^(60+j) := by
   induction j with
   | zero => decide +kernel
   | succ j ih =>
@@ -220,7 +219,7 @@ private theorem lengthDecay (j : ℕ) : 9^(61+j)*(61+j) < 10^(60+j) := by
 
 
 /-- Products grow by at most nine for every decimal place beyond the leading digit. -/
-private theorem fixedLength (m : ℕ) (hm : 0 < m)
+theorem fixedLength (m : ℕ) (hm : 0 < m)
     (h : m ≤ (Nat.digits 10 m).prod * (Nat.digits 10 m).sum) :
     (Nat.digits 10 m).length ≤ 60 := by
   let digits := Nat.digits 10 m
@@ -256,7 +255,7 @@ private theorem fixedLength (m : ℕ) (hm : 0 < m)
 
 
 
-private theorem fixedFromCertificate (F T : ℕ → ℕ → ℕ)
+theorem fixedFromCertificate (F T : ℕ → ℕ → ℕ)
     (hF_le : ∀ p s, F p s ≤ p*s)
     (hFrom27 : ∀ p s, 27 ∣ p → 9 ∣ F p s)
     (hEval : ∀ digits : List ℕ, (∀ e ∈ digits, 1 ≤ e ∧ e ≤ 9) →
@@ -270,8 +269,7 @@ private theorem fixedFromCertificate (F T : ℕ → ℕ → ℕ)
   have hsize : m ≤ digits.prod * digits.sum := hfix.le.trans (hF_le _ _)
   have hlen : digits.length ≤ 60 := fixedLength m hm hsize
   have hp : 0 < digits.prod := Nat.pos_of_mul_pos_right (hm.trans_le hsize)
-  have hd (e : ℕ) (he : e ∈ digits) : 1 ≤ e ∧ e ≤ 9 := by
-    exact ⟨(CanonicallyOrderedAdd.list_prod_pos.mp hp) e he,
+  have hd (e : ℕ) (he : e ∈ digits) : 1 ≤ e ∧ e ≤ 9 := ⟨(CanonicallyOrderedAdd.list_prod_pos.mp hp) e he,
       Nat.le_of_lt_succ (Nat.digits_lt_base (by decide) he)⟩
   have hcalc : T digits.prod digits.sum = m := (hEval digits hd hlen).symm.trans hfix.symm
   rcases List.eq_nil_or_concat' digits with hn | ⟨tail, lead, hsplit⟩
@@ -330,9 +328,9 @@ private theorem fixedFromCertificate (F T : ℕ → ℕ → ℕ)
 
 
 
-private def candidatePrimes : Finset ℕ := {2,3,5,7}
+def candidatePrimes : Finset ℕ := {2,3,5,7}
 
-private theorem digitSmooth (ds : List ℕ) (hd : ∀ e ∈ ds, 1 ≤ e ∧ e ≤ 9) :
+theorem digitSmooth (ds : List ℕ) (hd : ∀ e ∈ ds, 1 ≤ e ∧ e ≤ 9) :
     ds.prod.primeFactors ⊆ candidatePrimes := by
   induction ds with
   | nil => simp
@@ -344,12 +342,12 @@ private theorem digitSmooth (ds : List ℕ) (hd : ∀ e ∈ ds, 1 ≤ e ∧ e �
     rw [List.prod_cons, Nat.primeFactors_mul (by omega : e ≠ 0) hes.ne']
     exact Finset.union_subset he' (ih hrest)
 
-private def phiSmooth (n : ℕ) : ℕ :=
+def phiSmooth (n : ℕ) : ℕ :=
   n / ((if 2 ∣ n then 2 else 1)*(if 3 ∣ n then 3 else 1)*
     (if 5 ∣ n then 5 else 1)*(if 7 ∣ n then 7 else 1)) *
   ((if 3 ∣ n then 2 else 1)*(if 5 ∣ n then 4 else 1)*(if 7 ∣ n then 6 else 1))
 
-private theorem phiSmooth_eq {n : ℕ} (hn : 0 < n) (hs : n.primeFactors ⊆ candidatePrimes) :
+theorem phiSmooth_eq {n : ℕ} (hn : 0 < n) (hs : n.primeFactors ⊆ candidatePrimes) :
     phiSmooth n = Nat.totient n := by
   have hp : n.primeFactors = candidatePrimes.filter fun p => p ∣ n := by
     ext p
@@ -365,18 +363,18 @@ private theorem phiSmooth_eq {n : ℕ} (hn : 0 < n) (hs : n.primeFactors ⊆ can
   rw [Nat.totient_eq_div_primeFactors_mul, hp, Finset.prod_filter, Finset.prod_filter]
   simp [candidatePrimes, phiSmooth]
 
-private def cand122 (p s : ℕ) : ℕ := phiSmooth p * s
+def cand122 (p s : ℕ) : ℕ := phiSmooth p * s
 
-private def cand121 (p s : ℕ) : ℕ :=
+def cand121 (p s : ℕ) : ℕ :=
   let g := p.gcd s
   phiSmooth p * phiFast s * g / phiFast g
 
-private theorem cand122_eq (digits : List ℕ) (hd : ∀ e ∈ digits, 1 ≤ e ∧ e ≤ 9) :
+theorem cand122_eq (digits : List ℕ) (hd : ∀ e ∈ digits, 1 ≤ e ∧ e ≤ 9) :
     Nat.totient digits.prod * digits.sum = cand122 digits.prod digits.sum := by
   have hp : 0 < digits.prod := CanonicallyOrderedAdd.list_prod_pos.mpr fun e he => (hd e he).1
   rw [cand122, phiSmooth_eq hp (digitSmooth digits hd)]
 
-private theorem cand121_eq (digits : List ℕ) (hd : ∀ e ∈ digits, 1 ≤ e ∧ e ≤ 9)
+theorem cand121_eq (digits : List ℕ) (hd : ∀ e ∈ digits, 1 ≤ e ∧ e ≤ 9)
     (hl : digits.length ≤ 60) :
     Nat.totient (digits.prod * digits.sum) = cand121 digits.prod digits.sum := by
   let p := digits.prod
@@ -403,373 +401,36 @@ private theorem cand121_eq (digits : List ℕ) (hd : ∀ e ∈ digits, 1 ≤ e �
 
 
 
+set_option maxHeartbeats 10000000 in
 set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
-private theorem search121_0 : scanCounts cand121 0 8 1 0 1 0 = true := by
-  decide +kernel
-
+theorem s0 : ∀ r < 10, scanCounts cand121 (10 * 0 + r) 8 1 (10 * 0 + r) 1 0 = true := by decide +kernel
+set_option maxHeartbeats 10000000 in
 set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
-private theorem search121_1 : scanCounts cand121 1 8 1 1 1 0 = true := by
-  decide +kernel
-
+theorem s1 : ∀ r < 10, scanCounts cand121 (10 * 1 + r) 8 1 (10 * 1 + r) 1 0 = true := by decide +kernel
+set_option maxHeartbeats 10000000 in
 set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
-private theorem search121_2 : scanCounts cand121 2 8 1 2 1 0 = true := by
-  decide +kernel
-
+theorem s2 : ∀ r < 10, scanCounts cand121 (10 * 2 + r) 8 1 (10 * 2 + r) 1 0 = true := by decide +kernel
+set_option maxHeartbeats 10000000 in
 set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
-private theorem search121_3 : scanCounts cand121 3 8 1 3 1 0 = true := by
-  decide +kernel
-
+theorem s3 : ∀ r < 10, scanCounts cand121 (10 * 3 + r) 8 1 (10 * 3 + r) 1 0 = true := by decide +kernel
+set_option maxHeartbeats 10000000 in
 set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
-private theorem search121_4 : scanCounts cand121 4 8 1 4 1 0 = true := by
-  decide +kernel
-
+theorem s4 : ∀ r < 10, scanCounts cand121 (10 * 4 + r) 8 1 (10 * 4 + r) 1 0 = true := by decide +kernel
+set_option maxHeartbeats 10000000 in
 set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
-private theorem search121_5 : scanCounts cand121 5 8 1 5 1 0 = true := by
-  decide +kernel
+theorem s5 : ∀ r < 10, scanCounts cand121 (10 * 5 + r) 8 1 (10 * 5 + r) 1 0 = true := by decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
-private theorem search121_6 : scanCounts cand121 6 8 1 6 1 0 = true := by
-  decide +kernel
-
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
-private theorem search121_7 : scanCounts cand121 7 8 1 7 1 0 = true := by
-  decide +kernel
-
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
-private theorem search121_8 : scanCounts cand121 8 8 1 8 1 0 = true := by
-  decide +kernel
-
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
-private theorem search121_9 : scanCounts cand121 9 8 1 9 1 0 = true := by
-  decide +kernel
-
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
-private theorem search121_10 : scanCounts cand121 10 8 1 10 1 0 = true := by
-  decide +kernel
-
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
-private theorem search121_11 : scanCounts cand121 11 8 1 11 1 0 = true := by
-  decide +kernel
-
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
-private theorem search121_12 : scanCounts cand121 12 8 1 12 1 0 = true := by
-  decide +kernel
-
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
-private theorem search121_13 : scanCounts cand121 13 8 1 13 1 0 = true := by
-  decide +kernel
-
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
-private theorem search121_14 : scanCounts cand121 14 8 1 14 1 0 = true := by
-  decide +kernel
-
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
-private theorem search121_15 : scanCounts cand121 15 8 1 15 1 0 = true := by
-  decide +kernel
-
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
-private theorem search121_16 : scanCounts cand121 16 8 1 16 1 0 = true := by
-  decide +kernel
-
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
-private theorem search121_17 : scanCounts cand121 17 8 1 17 1 0 = true := by
-  decide +kernel
-
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
-private theorem search121_18 : scanCounts cand121 18 8 1 18 1 0 = true := by
-  decide +kernel
-
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
-private theorem search121_19 : scanCounts cand121 19 8 1 19 1 0 = true := by
-  decide +kernel
-
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
-private theorem search121_20 : scanCounts cand121 20 8 1 20 1 0 = true := by
-  decide +kernel
-
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
-private theorem search121_21 : scanCounts cand121 21 8 1 21 1 0 = true := by
-  decide +kernel
-
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
-private theorem search121_22 : scanCounts cand121 22 8 1 22 1 0 = true := by
-  decide +kernel
-
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
-private theorem search121_23 : scanCounts cand121 23 8 1 23 1 0 = true := by
-  decide +kernel
-
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
-private theorem search121_24 : scanCounts cand121 24 8 1 24 1 0 = true := by
-  decide +kernel
-
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
-private theorem search121_25 : scanCounts cand121 25 8 1 25 1 0 = true := by
-  decide +kernel
-
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
-private theorem search121_26 : scanCounts cand121 26 8 1 26 1 0 = true := by
-  decide +kernel
-
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
-private theorem search121_27 : scanCounts cand121 27 8 1 27 1 0 = true := by
-  decide +kernel
-
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
-private theorem search121_28 : scanCounts cand121 28 8 1 28 1 0 = true := by
-  decide +kernel
-
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
-private theorem search121_29 : scanCounts cand121 29 8 1 29 1 0 = true := by
-  decide +kernel
-
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
-private theorem search121_30 : scanCounts cand121 30 8 1 30 1 0 = true := by
-  decide +kernel
-
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
-private theorem search121_31 : scanCounts cand121 31 8 1 31 1 0 = true := by
-  decide +kernel
-
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
-private theorem search121_32 : scanCounts cand121 32 8 1 32 1 0 = true := by
-  decide +kernel
-
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
-private theorem search121_33 : scanCounts cand121 33 8 1 33 1 0 = true := by
-  decide +kernel
-
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
-private theorem search121_34 : scanCounts cand121 34 8 1 34 1 0 = true := by
-  decide +kernel
-
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
-private theorem search121_35 : scanCounts cand121 35 8 1 35 1 0 = true := by
-  decide +kernel
-
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
-private theorem search121_36 : scanCounts cand121 36 8 1 36 1 0 = true := by
-  decide +kernel
-
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
-private theorem search121_37 : scanCounts cand121 37 8 1 37 1 0 = true := by
-  decide +kernel
-
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
-private theorem search121_38 : scanCounts cand121 38 8 1 38 1 0 = true := by
-  decide +kernel
-
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
-private theorem search121_39 : scanCounts cand121 39 8 1 39 1 0 = true := by
-  decide +kernel
-
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
-private theorem search121_40 : scanCounts cand121 40 8 1 40 1 0 = true := by
-  decide +kernel
-
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
-private theorem search121_41 : scanCounts cand121 41 8 1 41 1 0 = true := by
-  decide +kernel
-
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
-private theorem search121_42 : scanCounts cand121 42 8 1 42 1 0 = true := by
-  decide +kernel
-
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
-private theorem search121_43 : scanCounts cand121 43 8 1 43 1 0 = true := by
-  decide +kernel
-
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
-private theorem search121_44 : scanCounts cand121 44 8 1 44 1 0 = true := by
-  decide +kernel
-
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
-private theorem search121_45 : scanCounts cand121 45 8 1 45 1 0 = true := by
-  decide +kernel
-
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
-private theorem search121_46 : scanCounts cand121 46 8 1 46 1 0 = true := by
-  decide +kernel
-
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
-private theorem search121_47 : scanCounts cand121 47 8 1 47 1 0 = true := by
-  decide +kernel
-
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
-private theorem search121_48 : scanCounts cand121 48 8 1 48 1 0 = true := by
-  decide +kernel
-
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
-private theorem search121_49 : scanCounts cand121 49 8 1 49 1 0 = true := by
-  decide +kernel
-
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
-private theorem search121_50 : scanCounts cand121 50 8 1 50 1 0 = true := by
-  decide +kernel
-
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
-private theorem search121_51 : scanCounts cand121 51 8 1 51 1 0 = true := by
-  decide +kernel
-
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
-private theorem search121_52 : scanCounts cand121 52 8 1 52 1 0 = true := by
-  decide +kernel
-
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
-private theorem search121_53 : scanCounts cand121 53 8 1 53 1 0 = true := by
-  decide +kernel
-
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
-private theorem search121_54 : scanCounts cand121 54 8 1 54 1 0 = true := by
-  decide +kernel
-
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
-private theorem search121_55 : scanCounts cand121 55 8 1 55 1 0 = true := by
-  decide +kernel
-
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
-private theorem search121_56 : scanCounts cand121 56 8 1 56 1 0 = true := by
-  decide +kernel
-
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
-private theorem search121_57 : scanCounts cand121 57 8 1 57 1 0 = true := by
-  decide +kernel
-
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
-private theorem search121_58 : scanCounts cand121 58 8 1 58 1 0 = true := by
-  decide +kernel
-
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
-private theorem search121_59 : scanCounts cand121 59 8 1 59 1 0 = true := by
-  decide +kernel
-
-private theorem search121 (d : ℕ) (hd : d ≤ 59) : scanCounts cand121 d 8 1 d 1 0 = true := by
-  interval_cases d
-  · exact search121_0
-  · exact search121_1
-  · exact search121_2
-  · exact search121_3
-  · exact search121_4
-  · exact search121_5
-  · exact search121_6
-  · exact search121_7
-  · exact search121_8
-  · exact search121_9
-  · exact search121_10
-  · exact search121_11
-  · exact search121_12
-  · exact search121_13
-  · exact search121_14
-  · exact search121_15
-  · exact search121_16
-  · exact search121_17
-  · exact search121_18
-  · exact search121_19
-  · exact search121_20
-  · exact search121_21
-  · exact search121_22
-  · exact search121_23
-  · exact search121_24
-  · exact search121_25
-  · exact search121_26
-  · exact search121_27
-  · exact search121_28
-  · exact search121_29
-  · exact search121_30
-  · exact search121_31
-  · exact search121_32
-  · exact search121_33
-  · exact search121_34
-  · exact search121_35
-  · exact search121_36
-  · exact search121_37
-  · exact search121_38
-  · exact search121_39
-  · exact search121_40
-  · exact search121_41
-  · exact search121_42
-  · exact search121_43
-  · exact search121_44
-  · exact search121_45
-  · exact search121_46
-  · exact search121_47
-  · exact search121_48
-  · exact search121_49
-  · exact search121_50
-  · exact search121_51
-  · exact search121_52
-  · exact search121_53
-  · exact search121_54
-  · exact search121_55
-  · exact search121_56
-  · exact search121_57
-  · exact search121_58
-  · exact search121_59
+theorem search121 (d : ℕ) (hd : d ≤ 59) : scanCounts cand121 d 8 1 d 1 0 = true := by
+  have h : ∀ K < 6, ∀ r < 10, scanCounts cand121 (10 * K + r) 8 1 (10 * K + r) 1 0 = true := by
+    intro K hK; interval_cases K
+    exacts [s0, s1, s2, s3, s4, s5]
+  have := h (d / 10) (by omega) (d % 10) (by omega)
+  rwa [show 10 * (d / 10) + d % 10 = d by omega] at this
 
 
 
 
-private theorem largest121 :
+theorem largest121 :
     IsGreatest {m : ℕ | 0 < m ∧ OMA.S_oeis_a120121.IsDigitTotientFixedPoint m} 139968 := by
   constructor
   · refine ⟨by decide, ?_⟩

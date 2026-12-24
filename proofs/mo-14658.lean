@@ -1,64 +1,66 @@
 import OMAStatements.S_mo_14658
-import Mathlib.Probability.Moments.CovarianceBilinDual
-import Mathlib.Probability.Distributions.Gaussian.Fernique
+/- References:
+Averroes, Joint Law with 2 marginals and marginal of the spread, 2010, https://mathoverflow.net/questions/14658
+-/
+import Mathlib
 
 open MeasureTheory ProbabilityTheory
 
-lemma OMA.aux_mean_var (μ ν : Measure (ℝ × ℝ)) [IsGaussian μ] [IsGaussian ν]
-    (L : StrongDual ℝ (ℝ × ℝ)) (h : μ.map L = ν.map L) :
-    μ[L] = ν[L] ∧ covarianceBilinDual μ L L = covarianceBilinDual ν L L := by
-  have hμ : MemLp id 2 μ := IsGaussian.memLp_two_id
-  have hν : MemLp id 2 ν := IsGaussian.memLp_two_id
-  rw [covarianceBilinDual_self_eq_variance hμ, covarianceBilinDual_self_eq_variance hν,
-    ← variance_id_map L.continuous.measurable.aemeasurable,
-    ← variance_id_map L.continuous.measurable.aemeasurable, h]
-  refine ⟨?_, rfl⟩
-  have h1 : μ[L] = ∫ x, x ∂(μ.map L) := by
-    exact (integral_map (f := fun x : ℝ => x) L.continuous.measurable.aemeasurable aestronglyMeasurable_id).symm
-  have h2 : ν[L] = ∫ x, x ∂(ν.map L) := by
-    exact (integral_map (f := fun x : ℝ => x) L.continuous.measurable.aemeasurable aestronglyMeasurable_id).symm
-  rw [h1, h2, h]
+namespace SpreadLaw
+
+abbrev form (c d : ℝ) (p : ℝ × ℝ) := c * p.1 + d * p.2
+
+lemma variance_form (ρ : Measure (ℝ × ℝ)) [IsGaussian ρ] (c d : ℝ) :
+    Var[form c d; ρ] = c^2 * Var[Prod.fst; ρ] +
+      2 * (c * (d * cov[Prod.fst, Prod.snd; ρ])) + d^2 * Var[Prod.snd; ρ] := by
+  have hx : MemLp (Prod.fst : ℝ × ℝ → ℝ) 2 ρ :=
+    IsGaussian.memLp_dual ρ (ContinuousLinearMap.fst ℝ ℝ ℝ) 2 (by norm_num)
+  have hy : MemLp (Prod.snd : ℝ × ℝ → ℝ) 2 ρ :=
+    IsGaussian.memLp_dual ρ (ContinuousLinearMap.snd ℝ ℝ ℝ) 2 (by norm_num)
+  exact (variance_add (hx.const_mul c) (hy.const_mul d)).trans (by
+    rw [variance_const_mul, variance_const_mul, covariance_const_mul_left,
+      covariance_const_mul_right])
+
+lemma integral_form (ρ : Measure (ℝ × ℝ)) [IsGaussian ρ] (c d : ℝ) :
+    ∫ p, form c d p ∂ρ = c * (∫ p, p.1 ∂ρ) + d * (∫ p, p.2 ∂ρ) := by
+  have hx : Integrable (Prod.fst : ℝ × ℝ → ℝ) ρ :=
+    IsGaussian.integrable_dual ρ (ContinuousLinearMap.fst ℝ ℝ ℝ)
+  have hy : Integrable (Prod.snd : ℝ × ℝ → ℝ) ρ :=
+    IsGaussian.integrable_dual ρ (ContinuousLinearMap.snd ℝ ℝ ℝ)
+  exact (integral_add (hx.const_mul c) (hy.const_mul d)).trans (by
+    rw [integral_const_mul, integral_const_mul])
+
+end SpreadLaw
+
+open SpreadLaw
 
 theorem OMA.solution : type_of% @OMA.S_mo_14658.main := by
-  intro μ ν _ _ a b ha hb h1 h2 h3
-  set f : StrongDual ℝ (ℝ × ℝ) := ContinuousLinearMap.fst ℝ ℝ ℝ
-  set s : StrongDual ℝ (ℝ × ℝ) := ContinuousLinearMap.snd ℝ ℝ ℝ
-  have hdec : ∀ L : StrongDual ℝ (ℝ × ℝ), L = L (1, 0) • f + L (0, 1) • s := by
-    intro L
-    ext <;> simp [f, s]
-  have hM : ⇑(a • f + b • s) = fun p : ℝ × ℝ ↦ a * p.1 + b * p.2 := by
-    funext p; simp [f, s]
-  obtain ⟨mf, vf⟩ := OMA.aux_mean_var μ ν f h1
-  obtain ⟨ms, vs⟩ := OMA.aux_mean_var μ ν s h2
-  obtain ⟨-, vM⟩ := OMA.aux_mean_var μ ν (a • f + b • s) (by rw [hM]; exact h3)
-  have hfs : covarianceBilinDual μ f s = covarianceBilinDual ν f s := by
-    have cμ := covarianceBilinDual_comm (μ := μ) s f
-    have cν := covarianceBilinDual_comm (μ := ν) s f
-    simp only [map_add, map_smul, FunLike.coe_add, Pi.add_apply,
-      FunLike.coe_smul, Pi.smul_apply, smul_eq_mul] at vM
-    rw [cμ, cν] at vM
-    have hab : a * b ≠ 0 := mul_ne_zero ha hb
-    have : 2 * (a * b) * (covarianceBilinDual μ f s - covarianceBilinDual ν f s) = 0 := by
-      linear_combination vM - a * a * vf - b * b * vs
-    rcases mul_eq_zero.1 this with h | h
-    · exact absurd h (mul_ne_zero two_ne_zero hab)
-    · linarith
+  intro μ ν _ _ a b ha hb h₁ h₂ h₃
+  have hx : IdentDistrib Prod.fst Prod.fst μ ν :=
+    ⟨measurable_fst.aemeasurable, measurable_fst.aemeasurable, h₁⟩
+  have hy : IdentDistrib Prod.snd Prod.snd μ ν :=
+    ⟨measurable_snd.aemeasurable, measurable_snd.aemeasurable, h₂⟩
+  have hz : IdentDistrib (form a b) (form a b) μ ν := ⟨by unfold form; fun_prop,
+    by unfold form; fun_prop, h₃⟩
+  have hv := hz.variance_eq
+  rw [variance_form, variance_form, hx.variance_eq, hy.variance_eq] at hv
+  have hc : cov[Prod.fst, Prod.snd; μ] = cov[Prod.fst, Prod.snd; ν] := by
+    apply (mul_left_cancel₀ (mul_ne_zero ha hb) : _)
+    linarith only [hv]
   apply Measure.ext_of_charFunDual
   funext L
-  rw [IsGaussian.charFunDual_eq, IsGaussian.charFunDual_eq]
-  have hmean : μ[L] = ν[L] := by
-    rw [hdec L]
-    simp only [FunLike.coe_add, Pi.add_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
-    rw [integral_add ((IsGaussian.integrable_dual μ f).const_mul _)
-        ((IsGaussian.integrable_dual μ s).const_mul _),
-      integral_add ((IsGaussian.integrable_dual ν f).const_mul _)
-        ((IsGaussian.integrable_dual ν s).const_mul _),
-      integral_const_mul, integral_const_mul, integral_const_mul, integral_const_mul, mf, ms]
-  have hvar : Var[L; μ] = Var[L; ν] := by
-    rw [← covarianceBilinDual_self_eq_variance (IsGaussian.memLp_two_id (μ := μ)),
-      ← covarianceBilinDual_self_eq_variance (IsGaussian.memLp_two_id (μ := ν)), hdec L]
-    simp only [map_add, map_smul, FunLike.coe_add, Pi.add_apply,
-      FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
-    rw [covarianceBilinDual_comm (μ := μ) s f, covarianceBilinDual_comm (μ := ν) s f,
-      vf, vs, hfs]
-  rw [integral_complex_ofReal, integral_complex_ofReal, hmean, hvar]
+  have hL : ⇑L = form (L (1, 0)) (L (0, 1)) := by
+    funext p
+    have he : p = p.1 • ((1, 0) : ℝ × ℝ) + p.2 • ((0, 1) : ℝ × ℝ) := by
+      ext <;> simp
+    calc
+      L p = L (p.1 • ((1, 0) : ℝ × ℝ) + p.2 • ((0, 1) : ℝ × ℝ)) := congrArg L he
+      _ = _ := by rw [map_add, map_smul, map_smul]; simp only [smul_eq_mul, form, mul_comm]
+  have hm : (∫ p, L p ∂μ) = ∫ p, L p ∂ν := by
+    rw [hL, integral_form, integral_form, hx.integral_eq, hy.integral_eq]
+  have hvar : Var[⇑L; μ] = Var[⇑L; ν] := by
+    rw [hL, variance_form, variance_form, hx.variance_eq, hy.variance_eq, hc]
+  have hcast (ρ : Measure (ℝ × ℝ)) [IsGaussian ρ] :
+      (∫ p, (L p : ℂ) ∂ρ) = (↑(∫ p, L p ∂ρ) : ℂ) :=
+    Complex.ofRealCLM.integral_comp_comm (IsGaussian.integrable_dual ρ L)
+  rw [IsGaussian.charFunDual_eq, IsGaussian.charFunDual_eq, hcast, hcast, hm, hvar]

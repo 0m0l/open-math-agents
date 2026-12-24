@@ -4,22 +4,37 @@ import Mathlib
 /-! The inequality: with `m = 3 n`, Bernoulli's inequality in the form
 `(m + 1) ^ o * (m - o) ≤ m ^ (o + 1)` (induction on `o`) and `2 ^ e n ^ o ≤ (3 n + 1) ^ o` give
 `2 ^ e (m - o) ≤ 3 ^ o m`, which rearranges to `m (2 ^ e - 3 ^ o) ≤ o 2 ^ e`.
-The residue part: for `n = 256 q + r` the parities of the first thirteen steps are fixed by `r`, and
-after them the iterate is `243 q + b` with `b < r`. -/
+The residue part: for `n = 256 q + r` the parities of the first thirteen steps depend on `r` only
+(`iterate_spec`), so the iterate is `A q + B`; the kernel checks `A < 256` and `B < r`. -/
 
 namespace OMA.P_CollatzConjecture_collatz_conjecture_R1_H1_R1_H2_R2_H1
 
 open CollatzConjecture
 
-lemma se (m : ℕ) (h : m % 2 = 0) : collatzStep m = m / 2 := by
-  have he : Even m := ⟨m / 2, by omega⟩
-  simp [collatzStep, he]
+/-- One step of `collatzStep` on `A * q + B` when `A` is even: the parity is that of `B`. -/
+def affStep (p : ℕ × ℕ) : ℕ × ℕ :=
+  if p.2 % 2 = 0 then (p.1 / 2, p.2 / 2) else (3 * p.1, 3 * p.2 + 1)
 
-lemma so (m : ℕ) (h : m % 2 = 1) : collatzStep m = 3 * m + 1 := by
-  have hne : ¬ Even m := by
-    rintro ⟨r, hr⟩
-    omega
-  simp [collatzStep, hne]
+/-- Every coefficient of `q` met in the first `k` steps is even. -/
+def evenRun : ℕ → ℕ × ℕ → Bool
+  | 0, _ => true
+  | k + 1, p => p.1 % 2 == 0 && evenRun k (affStep p)
+
+theorem affStep_spec (p : ℕ × ℕ) (q : ℕ) (h : p.1 % 2 = 0) :
+    collatzStep (p.1 * q + p.2) = (affStep p).1 * q + (affStep p).2 := by
+  obtain ⟨A, B⟩ := p
+  obtain ⟨c, rfl⟩ : ∃ c, A = 2 * c := ⟨A / 2, by simp at h; omega⟩
+  unfold collatzStep affStep
+  split_ifs <;> simp only [Nat.even_iff, Nat.mul_assoc, Nat.mul_div_right _ two_pos] at * <;> omega
+
+theorem iterate_spec (k : ℕ) : ∀ (p : ℕ × ℕ) (q : ℕ), evenRun k p = true →
+    collatzStep^[k] (p.1 * q + p.2) = (affStep^[k] p).1 * q + (affStep^[k] p).2 := by
+  induction k with
+  | zero => intros; rfl
+  | succ k ih =>
+    intro p q h
+    simp only [evenRun, Bool.and_eq_true, beq_iff_eq] at h
+    rw [Function.iterate_succ_apply, Function.iterate_succ_apply, affStep_spec p q h.1, ih _ q h.2]
 
 theorem bern (m : ℕ) : ∀ o : ℕ, (m + 1) ^ o * (m - o) ≤ m ^ (o + 1) := by
   intro o
@@ -66,137 +81,17 @@ theorem ineq : ∀ n e o : ℕ, 0 < n → 3 ^ o < 2 ^ e → 2 ^ e * n ^ o ≤ (3
 
 theorem descent : ∀ n : ℕ, n % 256 ∈ ([39, 79, 95, 123, 175, 199, 219] : List ℕ) →
     ∃ s : ℕ, s ≤ 13 ∧ collatzStep^[s] n < n := by
-  intro n hn
-  have hc : n % 256 = 39 ∨ n % 256 = 79 ∨ n % 256 = 95 ∨ n % 256 = 123 ∨ n % 256 = 175 ∨ n % 256 = 199 ∨ n % 256 = 219 := by
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hn
-    omega
-  rcases hc with h | h | h | h | h | h | h
-  · obtain ⟨q, rfl⟩ : ∃ q, n = 256 * q + 39 := ⟨n / 256, by omega⟩
-    have p0 : collatzStep (256 * q + 39) = 768 * q + 118 := by rw [so _ (by omega)]; omega
-    have p1 : collatzStep (768 * q + 118) = 384 * q + 59 := by rw [se _ (by omega)]; omega
-    have p2 : collatzStep (384 * q + 59) = 1152 * q + 178 := by rw [so _ (by omega)]; omega
-    have p3 : collatzStep (1152 * q + 178) = 576 * q + 89 := by rw [se _ (by omega)]; omega
-    have p4 : collatzStep (576 * q + 89) = 1728 * q + 268 := by rw [so _ (by omega)]; omega
-    have p5 : collatzStep (1728 * q + 268) = 864 * q + 134 := by rw [se _ (by omega)]; omega
-    have p6 : collatzStep (864 * q + 134) = 432 * q + 67 := by rw [se _ (by omega)]; omega
-    have p7 : collatzStep (432 * q + 67) = 1296 * q + 202 := by rw [so _ (by omega)]; omega
-    have p8 : collatzStep (1296 * q + 202) = 648 * q + 101 := by rw [se _ (by omega)]; omega
-    have p9 : collatzStep (648 * q + 101) = 1944 * q + 304 := by rw [so _ (by omega)]; omega
-    have p10 : collatzStep (1944 * q + 304) = 972 * q + 152 := by rw [se _ (by omega)]; omega
-    have p11 : collatzStep (972 * q + 152) = 486 * q + 76 := by rw [se _ (by omega)]; omega
-    have p12 : collatzStep (486 * q + 76) = 243 * q + 38 := by rw [se _ (by omega)]; omega
-    refine ⟨13, le_refl _, ?_⟩
-    simp only [Function.iterate_succ_apply', Function.iterate_zero_apply]
-    rw [p0, p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11, p12]
-    omega
-  · obtain ⟨q, rfl⟩ : ∃ q, n = 256 * q + 79 := ⟨n / 256, by omega⟩
-    have p0 : collatzStep (256 * q + 79) = 768 * q + 238 := by rw [so _ (by omega)]; omega
-    have p1 : collatzStep (768 * q + 238) = 384 * q + 119 := by rw [se _ (by omega)]; omega
-    have p2 : collatzStep (384 * q + 119) = 1152 * q + 358 := by rw [so _ (by omega)]; omega
-    have p3 : collatzStep (1152 * q + 358) = 576 * q + 179 := by rw [se _ (by omega)]; omega
-    have p4 : collatzStep (576 * q + 179) = 1728 * q + 538 := by rw [so _ (by omega)]; omega
-    have p5 : collatzStep (1728 * q + 538) = 864 * q + 269 := by rw [se _ (by omega)]; omega
-    have p6 : collatzStep (864 * q + 269) = 2592 * q + 808 := by rw [so _ (by omega)]; omega
-    have p7 : collatzStep (2592 * q + 808) = 1296 * q + 404 := by rw [se _ (by omega)]; omega
-    have p8 : collatzStep (1296 * q + 404) = 648 * q + 202 := by rw [se _ (by omega)]; omega
-    have p9 : collatzStep (648 * q + 202) = 324 * q + 101 := by rw [se _ (by omega)]; omega
-    have p10 : collatzStep (324 * q + 101) = 972 * q + 304 := by rw [so _ (by omega)]; omega
-    have p11 : collatzStep (972 * q + 304) = 486 * q + 152 := by rw [se _ (by omega)]; omega
-    have p12 : collatzStep (486 * q + 152) = 243 * q + 76 := by rw [se _ (by omega)]; omega
-    refine ⟨13, le_refl _, ?_⟩
-    simp only [Function.iterate_succ_apply', Function.iterate_zero_apply]
-    rw [p0, p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11, p12]
-    omega
-  · obtain ⟨q, rfl⟩ : ∃ q, n = 256 * q + 95 := ⟨n / 256, by omega⟩
-    have p0 : collatzStep (256 * q + 95) = 768 * q + 286 := by rw [so _ (by omega)]; omega
-    have p1 : collatzStep (768 * q + 286) = 384 * q + 143 := by rw [se _ (by omega)]; omega
-    have p2 : collatzStep (384 * q + 143) = 1152 * q + 430 := by rw [so _ (by omega)]; omega
-    have p3 : collatzStep (1152 * q + 430) = 576 * q + 215 := by rw [se _ (by omega)]; omega
-    have p4 : collatzStep (576 * q + 215) = 1728 * q + 646 := by rw [so _ (by omega)]; omega
-    have p5 : collatzStep (1728 * q + 646) = 864 * q + 323 := by rw [se _ (by omega)]; omega
-    have p6 : collatzStep (864 * q + 323) = 2592 * q + 970 := by rw [so _ (by omega)]; omega
-    have p7 : collatzStep (2592 * q + 970) = 1296 * q + 485 := by rw [se _ (by omega)]; omega
-    have p8 : collatzStep (1296 * q + 485) = 3888 * q + 1456 := by rw [so _ (by omega)]; omega
-    have p9 : collatzStep (3888 * q + 1456) = 1944 * q + 728 := by rw [se _ (by omega)]; omega
-    have p10 : collatzStep (1944 * q + 728) = 972 * q + 364 := by rw [se _ (by omega)]; omega
-    have p11 : collatzStep (972 * q + 364) = 486 * q + 182 := by rw [se _ (by omega)]; omega
-    have p12 : collatzStep (486 * q + 182) = 243 * q + 91 := by rw [se _ (by omega)]; omega
-    refine ⟨13, le_refl _, ?_⟩
-    simp only [Function.iterate_succ_apply', Function.iterate_zero_apply]
-    rw [p0, p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11, p12]
-    omega
-  · obtain ⟨q, rfl⟩ : ∃ q, n = 256 * q + 123 := ⟨n / 256, by omega⟩
-    have p0 : collatzStep (256 * q + 123) = 768 * q + 370 := by rw [so _ (by omega)]; omega
-    have p1 : collatzStep (768 * q + 370) = 384 * q + 185 := by rw [se _ (by omega)]; omega
-    have p2 : collatzStep (384 * q + 185) = 1152 * q + 556 := by rw [so _ (by omega)]; omega
-    have p3 : collatzStep (1152 * q + 556) = 576 * q + 278 := by rw [se _ (by omega)]; omega
-    have p4 : collatzStep (576 * q + 278) = 288 * q + 139 := by rw [se _ (by omega)]; omega
-    have p5 : collatzStep (288 * q + 139) = 864 * q + 418 := by rw [so _ (by omega)]; omega
-    have p6 : collatzStep (864 * q + 418) = 432 * q + 209 := by rw [se _ (by omega)]; omega
-    have p7 : collatzStep (432 * q + 209) = 1296 * q + 628 := by rw [so _ (by omega)]; omega
-    have p8 : collatzStep (1296 * q + 628) = 648 * q + 314 := by rw [se _ (by omega)]; omega
-    have p9 : collatzStep (648 * q + 314) = 324 * q + 157 := by rw [se _ (by omega)]; omega
-    have p10 : collatzStep (324 * q + 157) = 972 * q + 472 := by rw [so _ (by omega)]; omega
-    have p11 : collatzStep (972 * q + 472) = 486 * q + 236 := by rw [se _ (by omega)]; omega
-    have p12 : collatzStep (486 * q + 236) = 243 * q + 118 := by rw [se _ (by omega)]; omega
-    refine ⟨13, le_refl _, ?_⟩
-    simp only [Function.iterate_succ_apply', Function.iterate_zero_apply]
-    rw [p0, p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11, p12]
-    omega
-  · obtain ⟨q, rfl⟩ : ∃ q, n = 256 * q + 175 := ⟨n / 256, by omega⟩
-    have p0 : collatzStep (256 * q + 175) = 768 * q + 526 := by rw [so _ (by omega)]; omega
-    have p1 : collatzStep (768 * q + 526) = 384 * q + 263 := by rw [se _ (by omega)]; omega
-    have p2 : collatzStep (384 * q + 263) = 1152 * q + 790 := by rw [so _ (by omega)]; omega
-    have p3 : collatzStep (1152 * q + 790) = 576 * q + 395 := by rw [se _ (by omega)]; omega
-    have p4 : collatzStep (576 * q + 395) = 1728 * q + 1186 := by rw [so _ (by omega)]; omega
-    have p5 : collatzStep (1728 * q + 1186) = 864 * q + 593 := by rw [se _ (by omega)]; omega
-    have p6 : collatzStep (864 * q + 593) = 2592 * q + 1780 := by rw [so _ (by omega)]; omega
-    have p7 : collatzStep (2592 * q + 1780) = 1296 * q + 890 := by rw [se _ (by omega)]; omega
-    have p8 : collatzStep (1296 * q + 890) = 648 * q + 445 := by rw [se _ (by omega)]; omega
-    have p9 : collatzStep (648 * q + 445) = 1944 * q + 1336 := by rw [so _ (by omega)]; omega
-    have p10 : collatzStep (1944 * q + 1336) = 972 * q + 668 := by rw [se _ (by omega)]; omega
-    have p11 : collatzStep (972 * q + 668) = 486 * q + 334 := by rw [se _ (by omega)]; omega
-    have p12 : collatzStep (486 * q + 334) = 243 * q + 167 := by rw [se _ (by omega)]; omega
-    refine ⟨13, le_refl _, ?_⟩
-    simp only [Function.iterate_succ_apply', Function.iterate_zero_apply]
-    rw [p0, p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11, p12]
-    omega
-  · obtain ⟨q, rfl⟩ : ∃ q, n = 256 * q + 199 := ⟨n / 256, by omega⟩
-    have p0 : collatzStep (256 * q + 199) = 768 * q + 598 := by rw [so _ (by omega)]; omega
-    have p1 : collatzStep (768 * q + 598) = 384 * q + 299 := by rw [se _ (by omega)]; omega
-    have p2 : collatzStep (384 * q + 299) = 1152 * q + 898 := by rw [so _ (by omega)]; omega
-    have p3 : collatzStep (1152 * q + 898) = 576 * q + 449 := by rw [se _ (by omega)]; omega
-    have p4 : collatzStep (576 * q + 449) = 1728 * q + 1348 := by rw [so _ (by omega)]; omega
-    have p5 : collatzStep (1728 * q + 1348) = 864 * q + 674 := by rw [se _ (by omega)]; omega
-    have p6 : collatzStep (864 * q + 674) = 432 * q + 337 := by rw [se _ (by omega)]; omega
-    have p7 : collatzStep (432 * q + 337) = 1296 * q + 1012 := by rw [so _ (by omega)]; omega
-    have p8 : collatzStep (1296 * q + 1012) = 648 * q + 506 := by rw [se _ (by omega)]; omega
-    have p9 : collatzStep (648 * q + 506) = 324 * q + 253 := by rw [se _ (by omega)]; omega
-    have p10 : collatzStep (324 * q + 253) = 972 * q + 760 := by rw [so _ (by omega)]; omega
-    have p11 : collatzStep (972 * q + 760) = 486 * q + 380 := by rw [se _ (by omega)]; omega
-    have p12 : collatzStep (486 * q + 380) = 243 * q + 190 := by rw [se _ (by omega)]; omega
-    refine ⟨13, le_refl _, ?_⟩
-    simp only [Function.iterate_succ_apply', Function.iterate_zero_apply]
-    rw [p0, p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11, p12]
-    omega
-  · obtain ⟨q, rfl⟩ : ∃ q, n = 256 * q + 219 := ⟨n / 256, by omega⟩
-    have p0 : collatzStep (256 * q + 219) = 768 * q + 658 := by rw [so _ (by omega)]; omega
-    have p1 : collatzStep (768 * q + 658) = 384 * q + 329 := by rw [se _ (by omega)]; omega
-    have p2 : collatzStep (384 * q + 329) = 1152 * q + 988 := by rw [so _ (by omega)]; omega
-    have p3 : collatzStep (1152 * q + 988) = 576 * q + 494 := by rw [se _ (by omega)]; omega
-    have p4 : collatzStep (576 * q + 494) = 288 * q + 247 := by rw [se _ (by omega)]; omega
-    have p5 : collatzStep (288 * q + 247) = 864 * q + 742 := by rw [so _ (by omega)]; omega
-    have p6 : collatzStep (864 * q + 742) = 432 * q + 371 := by rw [se _ (by omega)]; omega
-    have p7 : collatzStep (432 * q + 371) = 1296 * q + 1114 := by rw [so _ (by omega)]; omega
-    have p8 : collatzStep (1296 * q + 1114) = 648 * q + 557 := by rw [se _ (by omega)]; omega
-    have p9 : collatzStep (648 * q + 557) = 1944 * q + 1672 := by rw [so _ (by omega)]; omega
-    have p10 : collatzStep (1944 * q + 1672) = 972 * q + 836 := by rw [se _ (by omega)]; omega
-    have p11 : collatzStep (972 * q + 836) = 486 * q + 418 := by rw [se _ (by omega)]; omega
-    have p12 : collatzStep (486 * q + 418) = 243 * q + 209 := by rw [se _ (by omega)]; omega
-    refine ⟨13, le_refl _, ?_⟩
-    simp only [Function.iterate_succ_apply', Function.iterate_zero_apply]
-    rw [p0, p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11, p12]
-    omega
+  intro n h
+  have cert : evenRun 13 (256, n % 256) = true ∧ (affStep^[13] (256, n % 256)).1 < 256 ∧
+      (affStep^[13] (256, n % 256)).2 < n % 256 := by
+    revert h; generalize n % 256 = r; revert r; decide +kernel
+  have e := iterate_spec 13 (256, n % 256) (n / 256) cert.1
+  dsimp only at e
+  rw [Nat.div_add_mod] at e
+  refine ⟨13, le_refl _, ?_⟩
+  have := Nat.mul_le_mul_right (n / 256) cert.2.1.le
+  have := Nat.div_add_mod n 256
+  omega
 
 end OMA.P_CollatzConjecture_collatz_conjecture_R1_H1_R1_H2_R2_H1
 

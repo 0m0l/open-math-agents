@@ -26,5 +26,6 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a055272.main := by
   rw [← eqn, orderOf_pow_of_dvd (by decide) red] at lift
   have h := Nat.div_mul_cancel red
   rw [lift] at h
-  simp only [period, a, Nat.succ_ne_zero, if_false, Nat.add_sub_cancel, pow_succ]
+  simp [period, a]
   omega
+

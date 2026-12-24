@@ -32,11 +32,7 @@ private theorem solve_H1 : OMA.R_Erdos233_erdos_233_R2.H1 := by
     exact h1
   rw [Real.norm_of_nonneg (Finset.sum_nonneg (fun _ _ => sq_nonneg _)),
     Real.norm_of_nonneg (mul_nonneg hN_pos.le (sq_nonneg _))]
-  have hCN : 0 ≤ (C : ℝ) * (N : ℝ) := by positivity
-  calc ∑ n ∈ Finset.range N, ((primeGap n : ℝ)) ^ 2
-      ≤ (C : ℝ) * (N : ℝ) * ((Nat.log 2 N : ℝ)) ^ 2 := hbound
-    _ ≤ (C : ℝ) * (N : ℝ) * (4 * (Real.log (N : ℝ)) ^ 2) := mul_le_mul_of_nonneg_left hsq hCN
-    _ = 4 * (C : ℝ) * ((N : ℝ) * (Real.log (N : ℝ)) ^ 2) := by ring
+  exact (hbound.trans (mul_le_mul_of_nonneg_left hsq (by positivity))).trans_eq (by ring)
 
 end Erdos233R2H1
 

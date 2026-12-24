@@ -104,6 +104,7 @@ class GroupCommitsTest(unittest.TestCase):
         for request in self.req.iterdir():
             request.unlink()
         script = functions + '''
+proved_ahead() { :; }   # (nothing proved meanwhile: tests/test_git_merge_proved_ahead.sh)
 G="git -C base"; MAXCHAIN=60; RACE="non-fast-forward"; MYREPO=$(git -C base rev-parse --absolute-git-dir)
 ID=(-c user.name=fixture -c user.email=fixture@example.test)
 lead
@@ -347,10 +348,43 @@ exec "$REAL_GIT" "$@"
             before = commit
         self.assertEqual(self.git("for-each-ref", "refs/oma"), "")
 
-        # Returning a chain with the wrong checked blob must send the entire group back.
-        h, p, mode, msg, _ = requests[-1]
-        requests[-1] = h, p, mode, msg, requests[0][-1]
-        self.assertFalse(group_commits.verify([c.encode() for c in commits], requests, self.main.encode(), Path.cwd()))
+        # A mismatch in one request must send the entire group back.
+        chain = [c.encode() for c in commits]
+        main = self.main.encode()
+        self.assertTrue(group_commits.verify(chain, requests, main, Path.cwd()))
+        head, path, mode, msg, blob = requests[1]
+        for case, wrong in (
+            ("parent", (requests[0][0], path, mode, msg, blob)),
+            ("path", (head, requests[0][1], mode, msg, blob)),
+            ("replacement as addition", (head, path, b"new", msg, blob)),
+        ):
+            with self.subTest(case=case):
+                altered = requests.copy()
+                altered[1] = wrong
+                self.assertFalse(group_commits.verify(chain, altered, main, Path.cwd()))
+
+        wrong_blob = requests.copy()
+        wrong_blob[-1] = (*requests[-1][:-1], requests[0][-1])
+        self.assertFalse(group_commits.verify(chain, wrong_blob, main, Path.cwd()))
+
+        # Same first merge and bytes, but the proof was made executable.
+        self.git("read-tree", commits[0])
+        self.git("update-index", "--cacheinfo", "100755", requests[0][-1], self.paths[0])
+        executable = self.git("commit-tree", self.git("write-tree"), "-p", self.main,
+                              "-p", self.heads[0], "-m", "mode")
+        self.assertFalse(group_commits.verify([executable.encode()], requests[:1], main, Path.cwd()))
+
+        # A valid diff attributed to a different tree pair must also fail.
+        git = group_commits.git
+
+        def wrong_pair(*args, **kwargs):
+            output = git(*args, **kwargs)
+            if args[0] == "diff-tree":
+                return b"0" * 40 + output[40:]
+            return output
+
+        with patch.object(group_commits, "git", wrong_pair):
+            self.assertFalse(group_commits.verify(chain, requests, main, Path.cwd()))
 
     def test_moved_tip_and_unchanged_shortest_rule(self):
         result = self.build(self.heads[0])
@@ -398,14 +432,31 @@ class WriterHeadTest(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     read(bad)
 
+    def test_only_group_publication_gets_the_longer_read(self):
+        main, head = "refs/heads/main", "refs/pull/21/head"
+        end = b"0000\n200 application/x-git-upload-pack-result"
+        with patch("verify_writer_head.subprocess.run") as run:
+            run.return_value = subprocess.CompletedProcess([], 0, end)
+            for refs, seconds in (([head], 3), ([main], 3), ([head, "refs/pull/21/merge"], 3), ([main, head], 8)):
+                verify_writer_head.advertised_refs("https://github.com/o/r.git", "o/r", refs)
+                command = run.call_args.args[0]
+                self.assertEqual(command[command.index("--max-time") + 1], str(seconds))
+                self.assertEqual(run.call_args.kwargs["timeout"], seconds + 1)
+
     def test_packet_and_fallback_through_writer(self):
         # Deliberately stop at the next writer check. This exercises admission
         # and its ordinary fallback without needing a pushable repository.
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             slot = root / "work_2"
-            slot.mkdir()
-            (slot / "base").symlink_to(ROOT, target_is_directory=True)
+            # This tests the ordinary writer, independently of live control files.
+            slot_tools = slot / "base/tools"
+            slot_tools.mkdir(parents=True)
+            (slot_tools / "merge_by_git").touch()
+            for name in ("merger_spacing.sh", "verify_writer_head.py"):
+                shutil.copyfile(ROOT / "tools" / name, slot_tools / name)
+            publisher = slot / "base/.github/merger-publisher"
+            publisher.parent.mkdir()
             control = root / "base/.github/merger-head-reads"
             control.parent.mkdir(parents=True)
             commands = root / "commands"
@@ -434,6 +485,15 @@ exit "$HTTP_RC"
             env = dict(os.environ, PATH=str(commands) + ":" + os.environ["PATH"], CALLS=str(calls), REQUEST=str(request),
                        RESPONSE=str(response), GITHUB_WORKSPACE=str(root), PR="10", FPATH="proofs/q.lean",
                        MODE="new", REPO=repo, HEAD_SHA=sha)
+            # With fixture-only publisher ownership, even the first read must be refused.
+            calls.write_bytes(b"")
+            publisher.write_text("use 4102444800\n")
+            blocked = subprocess.run(["bash", ROOT / "tools/git_merge.sh"], cwd=slot, capture_output=True,
+                                     text=True, env=env)
+            self.assertEqual(blocked.returncode, 3)
+            self.assertIn("publisher owns main", blocked.stderr)
+            self.assertEqual(calls.read_bytes(), b"")
+            publisher.write_text("off\n")
             # The lengths include the four hexadecimal digits and final newline.
             positive = b"003f" + sha.encode() + b" refs/pull/10/head\n0000\n200 application/x-git-upload-pack-result"
             use = "use 2 4102444800"

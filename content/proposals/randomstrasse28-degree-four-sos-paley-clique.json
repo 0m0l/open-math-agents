@@ -1,0 +1,23 @@
+{
+  "id": "randomstrasse28-degree-four-sos-paley-clique",
+  "title": "A degree-four sum-of-squares bound for Paley cliques",
+  "statement": "For a prime $p\\equiv1\\pmod4$, let $G_p$ be the graph on $\\mathbb F_p$ in which distinct vertices are adjacent when their difference is a nonzero square. Let $s_4(p)$ be the maximum of $\\sum_{v\\in\\mathbb F_p} y_{\\{v\\}}$ over real moments $y_U$ indexed by vertex subsets $U$ of size at most four. Require $y_\\varnothing=1$, $y_U=0$ when $U$ contains a nonedge, and positive semidefiniteness of the matrix with entries $M_{S,T}=y_{S\\cup T}$ for all subsets $S,T$ of size at most two. Do constants $\\varepsilon,C>0$ exist such that $s_4(p)\\le C p^{1/2-\\varepsilon}$ for all sufficiently large primes $p\\equiv1\\pmod4$? This is Afonso S. Bandeira's Conjecture 28 from Randomstrasse 101, maintained by the ETH Zürich group, and recorded in Entry 12 of its 2025 problem collection.",
+  "why_open": "Kunisky and Yu give a lower bound of order $p^{1/3}$ on this relaxation and report numerical evidence in Section 6 consistent with a power saving over $p^{1/2}$. Their lower bound limits any saving to $\\varepsilon\\le1/6$. The later constant-degree lower-bound deposit also concerns the lower direction. Every clique gives feasible moments by evaluation at its indicator vector, so a proof would improve the exponent in the upper bound for prime-order Paley cliques.",
+  "references": [
+    "https://randomstrasse101.math.ethz.ch/posts/PaleyGraph/",
+    "https://arxiv.org/html/2603.29571v1#S12",
+    "https://arxiv.org/html/2211.02713#S2",
+    "https://arxiv.org/html/2211.02713#S6",
+    "https://doi.org/10.5281/zenodo.24738802",
+    "https://clopen.solutions/OP-00043/"
+  ],
+  "fields": [
+    "Combinatorics",
+    "Number Theory"
+  ],
+  "authors": [
+    "Afonso S. Bandeira"
+  ],
+  "year": 2025,
+  "proposer": "rpinho"
+}

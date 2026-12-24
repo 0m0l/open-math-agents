@@ -1,0 +1,18 @@
+{
+  "id": "strong-monodromy-conjecture-regular-functions",
+  "title": "Strong monodromy conjecture for poles of the topological zeta function",
+  "statement": "Let $X$ be a smooth complex algebraic variety and let $f\\colon X\\to\\mathbb C$ be a nonconstant regular function. Choose a log resolution $\\pi\\colon Y\\to X$ of the divisor $f^{-1}(0)$, so that $f\\circ\\pi= u\\prod_{i\\in S} E_i^{N_i}$ with $u$ a unit and $(E_i)_{i\\in S}$ the irreducible components of the reduced divisor $(f\\circ\\pi)^{-1}(0)$, and write $K_{Y/X}=\\sum_{i\\in S}(\\nu_i-1)E_i$.\n\nDefine the (local) topological zeta function of $f$ by\n$$\nZ_{\\mathrm{top}}(f,s)=\\sum_{I\\subseteq S} \\chi\\bigl(E_I^\\circ\\cap \\pi^{-1}(f^{-1}(0))\\bigr)\\,\\prod_{i\\in I}\\frac{1}{\\nu_i+N_i s},\n$$\nwhere $E_I^\\circ=\\bigcap_{i\\in I}E_i\\setminus\\bigcup_{j\\notin I}E_j$ and $\\chi$ is the topological Euler characteristic. (This rational function is independent of the chosen log resolution.)\n\nFor each $x\\in f^{-1}(0)$, let $b_{f,x}(s)\\in\\mathbb C[s]$ denote the local Bernstein--Sato polynomial, i.e. the monic polynomial of minimal degree such that there exists a differential operator $P(s)$ in the ring $\\mathcal D_{X,x}[s]$ with\n$$\nb_{f,x}(s)\\,f^s = P(s)\\,f^{s+1}\n$$\nin a neighborhood of $x$.\n\nConjecture (Strong monodromy conjecture). For every pole $s_0\\in\\mathbb C$ of $Z_{\\mathrm{top}}(f,s)$, there exists a point $x\\in f^{-1}(0)$ such that $b_{f,x}(s_0)=0$.\n\nEquivalently: every pole $s_0$ of $Z_{\\mathrm{top}}(f,s)$ is a root of some local Bernstein--Sato polynomial of $f$ along $f^{-1}(0)$. (In particular, $\\exp(2\\pi i s_0)$ should occur as an eigenvalue of Milnor monodromy at some $x\\in f^{-1}(0)$.)",
+  "why_open": "The strong monodromy conjecture is a central open problem relating poles of $Z_{\\mathrm{top}}(f,s)$ to the roots of the Bernstein--Sato polynomial. The paper https://arxiv.org/abs/2611.30999 proves the strong monodromy conjecture for a distinguished subset of candidate poles called the remarkable numbers (and more generally shows they are computed by a log canonical modification and give roots of the Bernstein--Sato polynomial). The conjecture for arbitrary poles of $Z_{\\mathrm{top}}(f,s)$ remains open in general.",
+  "references": [
+    "https://arxiv.org/abs/2611.30999"
+  ],
+  "fields": [
+    "Algebraic Geometry"
+  ],
+  "authors": [
+    "Jan Denef",
+    "Fran\u00e7ois Loeser"
+  ],
+  "year": 1992,
+  "proposer": "bigdegenenergy"
+}

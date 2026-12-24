@@ -86,22 +86,14 @@ theorem bc_walk (j : ℕ) : ∀ (b : ℤ) (tp : ℤ → Bool), (∀ i : ℕ, i <
     intro b tp _
     refine ⟨?_, ?_⟩
     · simp
-    · intro s hs
-      have hs0 : s = 0 := by omega
-      subst hs0
-      simp
+    · simp
   | succ j ih =>
     intro b tp h
     have h0 : tp b = false := by
       have h1 := h 0 (by omega)
       simpa using h1
     have hs0 := bc_s0f b tp h0
-    have h' : ∀ i : ℕ, i < j → tp (b + 1 + i) = false := by
-      intro i hi
-      have h1 := h (i + 1) (by omega)
-      have e : b + ((i + 1 : ℕ) : ℤ) = b + 1 + (i : ℤ) := by push_cast; ring
-      rw [e] at h1
-      exact h1
+    have h' : ∀ i : ℕ, i < j → tp (b + 1 + i) = false := by grind
     obtain ⟨ih1, ih2⟩ := ih (b + 1) tp h'
     refine ⟨?_, ?_⟩
     · rw [bc_it, hs0, ih1]
@@ -128,30 +120,14 @@ theorem bc_block (k : ℕ) : ∀ (b : ℤ) (tp : ℤ → Bool),
       simp [bcT] at hs
   | succ k ih =>
     intro b tp hz hw
-    have hz' : ∀ i : ℕ, i < k → tp (b + 1 + i) = false := by
-      intro i hi
-      have h1 := hz (i + 1) (by omega)
-      have e : b + ((i + 1 : ℕ) : ℤ) = b + 1 + (i : ℤ) := by push_cast; ring
-      rw [e] at h1
-      exact h1
-    have hw' : tp (b + 1 + k) = true := by
-      have e : b + ((k + 1 : ℕ) : ℤ) = b + 1 + (k : ℤ) := by push_cast; ring
-      rw [e] at hw
-      exact hw
+    have hz' : ∀ i : ℕ, i < k → tp (b + 1 + i) = false := by grind
+    have hw' : tp (b + 1 + k) = true := by grind
     have hb : tp b = false := by
       have h1 := hz 0 (by omega)
       simpa using h1
-    have hz2 : ∀ i : ℕ, i < k → (update tp b true) (b + 1 + i) = false := by
-      intro i hi
-      have hne : b + 1 + (i : ℤ) ≠ b := by omega
-      rw [update_apply, if_neg hne]
-      exact hz' i hi
-    have hw2 : (update tp b true) (b + 1 + k) = true := by
-      have hne : b + 1 + (k : ℤ) ≠ b := by omega
-      rw [update_apply, if_neg hne]
-      exact hw'
-    have hb2 : (update tp b true) b = true := by
-      rw [update_apply, if_pos (rfl : b = b)]
+    have hz2 : ∀ i : ℕ, i < k → (update tp b true) (b + 1 + i) = false := by grind
+    have hw2 : (update tp b true) (b + 1 + k) = true := by grind
+    have hb2 : (update tp b true) b = true := by simp
     obtain ⟨A1, A2⟩ := ih (b + 1) tp hz' hw'
     obtain ⟨B1, B2⟩ := ih (b + 1) (update tp b true) hz2 hw2
     obtain ⟨W1, W2⟩ := bc_walk k (b + 1) (update tp b true) hz2
@@ -194,10 +170,7 @@ theorem bc_block (k : ℕ) : ∀ (b : ℤ) (tp : ℤ → Bool),
           rcases Nat.lt_or_ge r (bcT k) with h3 | h3
           · have h5 := B2 r h3
             linarith
-          · have hr : r = bcT k := by omega
-            first
-            | (rw [hr, B1]; done)
-            | (rw [hr, B1]; exact le_refl _)
+          · grind
 
 theorem bc_two_adic (N : ℕ) : ∀ n : ℕ, n ≤ N → 0 < n → ∃ v m : ℕ, m % 2 = 1 ∧ n = 2 ^ v * m := by
   induction N with
@@ -212,15 +185,9 @@ theorem bc_two_adic (N : ℕ) : ∀ n : ℕ, n ≤ N → 0 < n → ∃ v m : ℕ
       ring
     · exact ⟨0, n, h1, by ring⟩
 
-theorem bc_bit_low (v m i : ℕ) (hi : i < v) : (2 ^ v * m).testBit i = false := by
-  rw [Nat.testBit_two_pow_mul]
-  simp
-  omega
+theorem bc_bit_low (v m i : ℕ) (hi : i < v) : (2 ^ v * m).testBit i = false := by grind
 
-theorem bc_bit_v (v m : ℕ) (hm : m % 2 = 1) : (2 ^ v * m).testBit v = true := by
-  rw [Nat.testBit_two_pow_mul]
-  simp
-  omega
+theorem bc_bit_v (v m : ℕ) (hm : m % 2 = 1) : (2 ^ v * m).testBit v = true := by grind
 
 theorem bc_mu (d : ℕ) :
     ∑ x ∈ d.divisors, (moebius x : ℤ) = if d = 1 then 1 else 0 := by

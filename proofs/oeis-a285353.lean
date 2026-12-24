@@ -1,4 +1,5 @@
 import OMAStatements.S_oeis_a285353
+open List
 
 namespace OMA.S_oeis_a285353
 
@@ -18,7 +19,7 @@ theorem len_flatMap (u : List ℕ) : 2 * u.length ≤ (u.flatMap sigma).length :
   induction u with
   | nil => simp
   | cons x u ih =>
-    rw [List.flatMap_cons, List.length_append, List.length_cons]
+    rw [flatMap_cons, length_append, length_cons]
     have : 2 ≤ (sigma x).length := by rcases x with _ | x <;> simp [sigma]
     omega
 
@@ -36,7 +37,7 @@ theorem iter_step (k : ℕ) : ∃ t, iter (k + 1) = iter k ++ t := by
   | succ k ih =>
     obtain ⟨t, ht⟩ := ih
     refine ⟨t.flatMap sigma, ?_⟩
-    rw [iter_succ (k + 1), ht, List.flatMap_append, ← iter_succ, ht]
+    rw [iter_succ (k + 1), ht, flatMap_append, ← iter_succ, ht]
 
 theorem iter_mono {j k : ℕ} (h : j ≤ k) : ∃ t, iter k = iter j ++ t := by
   induction k, h using Nat.le_induction with
@@ -44,7 +45,7 @@ theorem iter_mono {j k : ℕ} (h : j ≤ k) : ∃ t, iter k = iter j ++ t := by
   | succ k _ ih =>
     obtain ⟨t, ht⟩ := ih
     obtain ⟨s, hs⟩ := iter_step k
-    exact ⟨t ++ s, by rw [hs, ht, List.append_assoc]⟩
+    exact ⟨t ++ s, by rw [hs, ht, append_assoc]⟩
 
 theorem agree (K i : ℕ) (h1 : 1 ≤ i) (h2 : i ≤ (iter K).length) :
     A285345 i = (iter K).getD (i - 1) 0 := by
@@ -52,13 +53,13 @@ theorem agree (K i : ℕ) (h1 : 1 ≤ i) (h2 : i ≤ (iter K).length) :
   rcases le_total i K with h | h
   · obtain ⟨t, ht⟩ := iter_mono h
     have := len_iter i
-    rw [ht, List.getD_append _ _ _ _ (by omega)]
+    rw [ht, getD_append _ _ _ _ (by omega)]
   · obtain ⟨t, ht⟩ := iter_mono h
-    rw [ht, List.getD_append _ _ _ _ (by omega)]
+    rw [ht, getD_append _ _ _ _ (by omega)]
 
 theorem letters_flatMap (u : List ℕ) : ∀ y ∈ u.flatMap sigma, y ≤ 1 := by
   intro y hy
-  rw [List.mem_flatMap] at hy
+  rw [mem_flatMap] at hy
   obtain ⟨x, _, hx⟩ := hy
   rcases x with _ | x <;> simp [sigma] at hx <;> omega
 
@@ -73,7 +74,7 @@ theorem count01 (l : List ℕ) (hl : ∀ y ∈ l, y ≤ 1) : l.count 0 + l.count
   | cons x l ih =>
     have hx : x ≤ 1 := hl x (by simp)
     have := ih (fun y hy => hl y (by simp [hy]))
-    rcases Nat.le_one_iff_eq_zero_or_eq_one.1 hx with rfl | rfl <;> simp [List.count_cons] <;> omega
+    rcases Nat.le_one_iff_eq_zero_or_eq_one.1 hx with rfl | rfl <;> simp [count_cons] <;> omega
 
 /-- The block of an image word ending at a 0 has length 2c or 2c + 1, c its number of 0s. -/
 theorem key0 (u : List ℕ) (L : ℕ) (hlen : L < (u.flatMap sigma).length)
@@ -83,27 +84,27 @@ theorem key0 (u : List ℕ) (L : ℕ) (hlen : L < (u.flatMap sigma).length)
   induction u generalizing L with
   | nil => simp at hlen
   | cons x u ih =>
-    rw [List.flatMap_cons] at hL hlen ⊢
+    rw [flatMap_cons] at hL hlen ⊢
     rcases x with _ | x
-    · simp only [sigma, List.cons_append, List.nil_append] at hL hlen ⊢
+    · simp only [sigma, cons_append, nil_append] at hL hlen ⊢
       rcases L with _ | _ | L
       · simp at hL
       · simp
-      · rw [List.getD_cons_succ, List.getD_cons_succ] at hL
-        have := ih L (by simp only [List.length_cons] at hlen; omega) hL
-        simp only [List.take_succ_cons, List.count_cons] at this ⊢
+      · rw [getD_cons_succ, getD_cons_succ] at hL
+        have := ih L (by simp only [length_cons] at hlen; omega) hL
+        simp only [take_succ_cons, count_cons] at this ⊢
         simp
         omega
-    · simp only [sigma, List.cons_append, List.nil_append] at hL hlen ⊢
+    · simp only [sigma, cons_append, nil_append] at hL hlen ⊢
       rcases L with _ | _ | _ | _ | L
       · simp at hL
       · simp at hL
       · simp
       · simp
-      · rw [List.getD_cons_succ, List.getD_cons_succ, List.getD_cons_succ,
-          List.getD_cons_succ] at hL
-        have := ih L (by simp only [List.length_cons] at hlen; omega) hL
-        simp only [List.take_succ_cons, List.count_cons] at this ⊢
+      · rw [getD_cons_succ, getD_cons_succ, getD_cons_succ,
+          getD_cons_succ] at hL
+        have := ih L (by simp only [length_cons] at hlen; omega) hL
+        simp only [take_succ_cons, count_cons] at this ⊢
         simp
         omega
 
@@ -113,10 +114,10 @@ theorem count_eq0 (K m : ℕ) (hm : m ≤ (iter K).length) :
   | zero => simp [Nat.count_succ]
   | succ m ih =>
     have hlt : m < (iter K).length := by omega
-    rw [Nat.count_succ, ih (by omega), List.take_add_one, List.getElem?_eq_getElem hlt,
-      Option.toList_some, List.count_append, List.count_singleton]
+    rw [Nat.count_succ, ih (by omega), take_add_one, getElem?_eq_getElem hlt,
+      Option.toList_some, count_append, count_singleton]
     have hag := agree K (m + 1) (by omega) (by omega)
-    rw [Nat.add_sub_cancel, List.getD_eq_getElem (iter K) 0 hlt] at hag
+    rw [Nat.add_sub_cancel, getD_eq_getElem (iter K) 0 hlt] at hag
     by_cases h : (iter K)[m] = 0
     · simp [h, hag]
     · simp [h, hag]
@@ -127,7 +128,7 @@ theorem iter_last (k : ℕ) : ∃ t, iter (k + 1) = t ++ [0] := by
   | succ k ih =>
     obtain ⟨t, ht⟩ := ih
     refine ⟨t.flatMap sigma ++ [1], ?_⟩
-    rw [iter_succ, ht, List.flatMap_append]
+    rw [iter_succ, ht, flatMap_append]
     simp [sigma]
 
 theorem infinite_zeros : (Set.ofPred (fun i => 1 ≤ i ∧ A285345 i = 0)).Infinite := by
@@ -135,12 +136,12 @@ theorem infinite_zeros : (Set.ofPred (fun i => 1 ≤ i ∧ A285345 i = 0)).Infin
   rintro ⟨N, hN⟩
   obtain ⟨t, ht⟩ := iter_last N
   have hlen := len_iter (N + 1)
-  rw [ht, List.length_append, List.length_singleton] at hlen
+  rw [ht, length_append, length_singleton] at hlen
   have hmem : t.length + 1 ∈ Set.ofPred (fun i => 1 ≤ i ∧ A285345 i = 0) := by
     show 1 ≤ t.length + 1 ∧ A285345 (t.length + 1) = 0
     refine ⟨by omega, ?_⟩
     rw [agree (N + 1) (t.length + 1) (by omega) (by rw [ht]; simp), ht,
-      Nat.add_sub_cancel, List.getD_append_right _ _ _ _ le_rfl]
+      Nat.add_sub_cancel, getD_append_right _ _ _ _ le_rfl]
     simp
   have := hN hmem
   omega
@@ -183,7 +184,7 @@ theorem rho_eq (u : List ℕ) : (u.flatMap sigma).flatMap nu = u.flatMap rho := 
   induction u with
   | nil => rfl
   | cons x u ih =>
-    rw [List.flatMap_cons, List.flatMap_append, ih, List.flatMap_cons]
+    rw [flatMap_cons, flatMap_append, ih, flatMap_cons]
     congr 1
     rcases x with _ | x <;> rfl
 
@@ -191,7 +192,7 @@ theorem len_nu (u : List ℕ) : u.length ≤ (u.flatMap nu).length := by
   induction u with
   | nil => simp
   | cons x u ih =>
-    rw [List.flatMap_cons, List.length_append, List.length_cons]
+    rw [flatMap_cons, length_append, length_cons]
     have : 1 ≤ (nu x).length := by rcases x with _ | x <;> simp [nu]
     omega
 
@@ -199,7 +200,7 @@ theorem len_rho (u : List ℕ) : u.length ≤ (u.flatMap rho).length := by
   induction u with
   | nil => simp
   | cons x u ih =>
-    rw [List.flatMap_cons, List.length_append, List.length_cons]
+    rw [flatMap_cons, length_append, length_cons]
     have : 1 ≤ (rho x).length := by rcases x with _ | x <;> simp [rho]
     omega
 
@@ -211,35 +212,35 @@ theorem lemE (u : List ℕ) : ∀ n, 1 ≤ n → n ≤ (u.flatMap nu).length →
   | nil => intro n h1 h2; simp at h2; omega
   | cons x u ih =>
     intro n h1 h2
-    simp only [List.flatMap_cons] at h2 ⊢
+    simp only [flatMap_cons] at h2 ⊢
     rcases x with _ | x
-    · simp only [sigma, nu, List.cons_append, List.nil_append] at h2 ⊢
+    · simp only [sigma, nu, cons_append, nil_append] at h2 ⊢
       rcases n with _ | _ | n
       · omega
       · simp
-      · rw [show 2 * (n + 1 + 1) = 2 * (n + 1) + 1 + 1 by ring, List.take_succ_cons,
-          List.take_succ_cons, show n + 1 + 1 - 1 = n + 1 by omega, List.getD_cons_succ]
-        have := ih (n + 1) (by omega) (by simp only [List.length_cons] at h2; omega)
+      · rw [show 2 * (n + 1 + 1) = 2 * (n + 1) + 1 + 1 by ring, take_succ_cons,
+          take_succ_cons, show n + 1 + 1 - 1 = n + 1 by omega, getD_cons_succ]
+        have := ih (n + 1) (by omega) (by simp only [length_cons] at h2; omega)
         rw [show n + 1 - 1 = n by omega] at this
-        have e : List.count 1 (1 :: 0 :: List.take (2 * (n + 1)) (List.flatMap sigma u)) =
-            List.count 1 (List.take (2 * (n + 1)) (List.flatMap sigma u)) + 1 := by
-          simp [List.count_cons]
+        have e : count 1 (1 :: 0 :: take (2 * (n + 1)) (flatMap sigma u)) =
+            count 1 (take (2 * (n + 1)) (flatMap sigma u)) + 1 := by
+          simp [count_cons]
         rw [e, ← this]
         constructor <;> intro h <;> omega
-    · simp only [sigma, nu, List.cons_append, List.nil_append] at h2 ⊢
+    · simp only [sigma, nu, cons_append, nil_append] at h2 ⊢
       rcases n with _ | _ | _ | n
       · omega
       · simp
       · simp
-      · rw [show 2 * (n + 1 + 1 + 1) = 2 * (n + 1) + 1 + 1 + 1 + 1 by ring, List.take_succ_cons,
-          List.take_succ_cons, List.take_succ_cons, List.take_succ_cons,
-          show n + 1 + 1 + 1 - 1 = n + 1 + 1 by omega, List.getD_cons_succ, List.getD_cons_succ]
-        have := ih (n + 1) (by omega) (by simp only [List.length_cons] at h2; omega)
+      · rw [show 2 * (n + 1 + 1 + 1) = 2 * (n + 1) + 1 + 1 + 1 + 1 by ring, take_succ_cons,
+          take_succ_cons, take_succ_cons, take_succ_cons,
+          show n + 1 + 1 + 1 - 1 = n + 1 + 1 by omega, getD_cons_succ, getD_cons_succ]
+        have := ih (n + 1) (by omega) (by simp only [length_cons] at h2; omega)
         rw [show n + 1 - 1 = n by omega] at this
-        have e : List.count 1
-            (1 :: 1 :: 0 :: 0 :: List.take (2 * (n + 1)) (List.flatMap sigma u)) =
-            List.count 1 (List.take (2 * (n + 1)) (List.flatMap sigma u)) + 2 := by
-          simp [List.count_cons]
+        have e : count 1
+            (1 :: 1 :: 0 :: 0 :: take (2 * (n + 1)) (flatMap sigma u)) =
+            count 1 (take (2 * (n + 1)) (flatMap sigma u)) + 2 := by
+          simp [count_cons]
         rw [e, ← this]
         constructor <;> intro h <;> omega
 
@@ -253,9 +254,9 @@ theorem agreeV (K i : ℕ) (h1 : 1 ≤ i) (h2 : i ≤ ((iter K).flatMap nu).leng
   · obtain ⟨t, ht⟩ := iter_mono h
     have := len_iter i
     have := len_nu (iter i)
-    rw [ht, List.flatMap_append, List.getD_append _ _ _ _ (by omega)]
+    rw [ht, flatMap_append, getD_append _ _ _ _ (by omega)]
   · obtain ⟨t, ht⟩ := iter_mono h
-    rw [ht, List.flatMap_append, List.getD_append _ _ _ _ (by omega)]
+    rw [ht, flatMap_append, getD_append _ _ _ _ (by omega)]
 
 /-- The zeros of A285351 are the 1s of V. -/
 theorem t_iff (n : ℕ) (hn : 1 ≤ n) : A285351 n = 0 ↔ V n = 1 := by
@@ -269,8 +270,8 @@ theorem t_iff (n : ℕ) (hn : 1 ≤ n) : A285351 n = 0 ↔ V n = 1 := by
   have hl2 := len_flatMap (iter n)
   have hc2 := count_eq0 (n + 1) (2 * n) (by rw [iter_succ]; omega)
   have h01 := count01 ((iter (n + 1)).take (2 * n))
-    (fun y hy => letters_iter (n + 1) y (List.mem_of_mem_take hy))
-  rw [List.length_take, min_eq_left (by rw [iter_succ]; omega)] at h01
+    (fun y hy => letters_iter (n + 1) y (mem_of_mem_take hy))
+  rw [length_take, min_eq_left (by rw [iter_succ]; omega)] at h01
   have hE := lemE (iter n) n hn (by have := len_nu (iter n); omega)
   rw [← iter_succ] at hE
   have hV : V n = ((iter n).flatMap nu).getD (n - 1) 0 := rfl
@@ -299,19 +300,19 @@ theorem keyV (u : List ℕ) (L : ℕ) (hL : (u.flatMap rho).getD L 0 = 1) :
   induction u generalizing L with
   | nil => simp at hL
   | cons x u ih =>
-    rw [List.flatMap_cons] at hL ⊢
+    rw [flatMap_cons] at hL ⊢
     rcases x with _ | x
-    · simp only [rho, List.cons_append, List.nil_append] at hL ⊢
+    · simp only [rho, cons_append, nil_append] at hL ⊢
       rcases L with _ | _ | _ | L
       · simp
       · simp at hL
       · simp at hL
-      · rw [List.getD_cons_succ, List.getD_cons_succ, List.getD_cons_succ] at hL
+      · rw [getD_cons_succ, getD_cons_succ, getD_cons_succ] at hL
         have := ih L hL
-        simp only [List.take_succ_cons, List.count_cons] at this ⊢
+        simp only [take_succ_cons, count_cons] at this ⊢
         simp
         omega
-    · simp only [rho, List.cons_append, List.nil_append] at hL ⊢
+    · simp only [rho, cons_append, nil_append] at hL ⊢
       rcases L with _ | _ | _ | _ | _ | _ | L
       · simp
       · simp at hL
@@ -319,10 +320,10 @@ theorem keyV (u : List ℕ) (L : ℕ) (hL : (u.flatMap rho).getD L 0 = 1) :
       · simp at hL
       · simp at hL
       · simp at hL
-      · rw [List.getD_cons_succ, List.getD_cons_succ, List.getD_cons_succ, List.getD_cons_succ,
-          List.getD_cons_succ, List.getD_cons_succ] at hL
+      · rw [getD_cons_succ, getD_cons_succ, getD_cons_succ, getD_cons_succ,
+          getD_cons_succ, getD_cons_succ] at hL
         have := ih L hL
-        simp only [List.take_succ_cons, List.count_cons] at this ⊢
+        simp only [take_succ_cons, count_cons] at this ⊢
         simp
         omega
 
@@ -332,10 +333,10 @@ theorem count_eqV (K m : ℕ) (hm : m ≤ ((iter K).flatMap nu).length) :
   | zero => simp [Nat.count_succ]
   | succ m ih =>
     have hlt : m < ((iter K).flatMap nu).length := by omega
-    rw [Nat.count_succ, ih (by omega), List.take_add_one, List.getElem?_eq_getElem hlt,
-      Option.toList_some, List.count_append, List.count_singleton]
+    rw [Nat.count_succ, ih (by omega), take_add_one, getElem?_eq_getElem hlt,
+      Option.toList_some, count_append, count_singleton]
     have hag := agreeV K (m + 1) (by omega) (by omega)
-    rw [Nat.add_sub_cancel, List.getD_eq_getElem ((iter K).flatMap nu) 0 hlt] at hag
+    rw [Nat.add_sub_cancel, getD_eq_getElem ((iter K).flatMap nu) 0 hlt] at hag
     by_cases h : ((iter K).flatMap nu)[m] = 1
     · simp [h, hag]
     · simp [h, hag]
@@ -349,21 +350,21 @@ theorem infinite_V : (Set.ofPred (fun i => 1 ≤ i ∧ V i = 1)).Infinite := by
     rw [h] at this
     simp at this
   obtain ⟨t, x, ht⟩ : ∃ t x, iter N = t ++ [x] :=
-    ⟨(iter N).dropLast, (iter N).getLast hne, (List.dropLast_concat_getLast hne).symm⟩
+    ⟨(iter N).dropLast, (iter N).getLast hne, (dropLast_concat_getLast hne).symm⟩
   have hlen := len_iter N
-  rw [ht, List.length_append, List.length_singleton] at hlen
+  rw [ht, length_append, length_singleton] at hlen
   have hft := len_rho t
   have hsucc : (iter (N + 1)).flatMap nu = t.flatMap rho ++ rho x := by
-    rw [iter_succ, rho_eq, ht, List.flatMap_append, List.flatMap_singleton]
+    rw [iter_succ, rho_eq, ht, flatMap_append, flatMap_singleton]
   have hx : 1 ≤ (rho x).length ∧ (rho x).getD 0 0 = 1 := by
     rcases x with _ | x <;> exact ⟨by simp [rho], rfl⟩
   have hmem : (t.flatMap rho).length + 1 ∈ Set.ofPred (fun i => 1 ≤ i ∧ V i = 1) := by
     show 1 ≤ _ ∧ V _ = 1
     refine ⟨by omega, ?_⟩
     have hl : ((iter (N + 1)).flatMap nu).length = (t.flatMap rho).length + (rho x).length := by
-      rw [hsucc, List.length_append]
+      rw [hsucc, length_append]
     rw [agreeV (N + 1) _ (by omega) (by omega), hsucc, Nat.add_sub_cancel,
-      List.getD_append_right _ _ _ _ le_rfl, Nat.sub_self]
+      getD_append_right _ _ _ _ le_rfl, Nat.sub_self]
     exact hx.2
   have := hN hmem
   omega

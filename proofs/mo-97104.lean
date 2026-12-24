@@ -1,19 +1,9 @@
 import OMAStatements.S_mo_97104
 
-namespace OMA.P_mo_97104
-
 open OMA.S_mo_97104
-
 open scoped Pointwise
 
-theorem main :
-    ∀ (A : Type*) [CommRing A] [IsDomain A] (m : ℕ) (f g : Fin m → A),
-      let I := Ideal.span (Set.range f)
-      let J := Ideal.span (Set.range g)
-      (∀ i, f i - g i ∈ I ^ 2) →
-      ∃ r : A, r - 1 ∈ I ∧ (I ≠ ⊤ ∨ J ≠ ⊥ → r ≠ 0) ∧
-        I.map (algebraMap A (Localization.Away r)) =
-          J.map (algebraMap A (Localization.Away r)) := by
+theorem OMA.solution : type_of% @OMA.S_mo_97104.main := by
   intro A _ _ m f g I J hd
   have fi (i) : f i ∈ I := Ideal.subset_span (Set.mem_range_self i)
   have gi (i) : g i ∈ J := Ideal.subset_span (Set.mem_range_self i)
@@ -50,6 +40,3 @@ theorem main :
     rw [← map_mul]
     exact Ideal.mem_map_of_mem _ (hmul (Submodule.smul_mem_pointwise_smul x r I hx))
 
-end OMA.P_mo_97104
-
-theorem OMA.solution : type_of% @OMA.S_mo_97104.main := OMA.P_mo_97104.main

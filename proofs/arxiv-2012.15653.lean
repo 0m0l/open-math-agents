@@ -1,107 +1,85 @@
 import OMAStatements.S_arxiv_2012_15653
-import Mathlib
 
 open Finset
 
-namespace OMA.P_arxiv_2012_15653
-
-theorem part1 (n : ℕ) (hn : 2 ≤ n) :
-    ∑ k ∈ range n, (n.choose k : ℚ) * bernoulli k = 0 := by
-  rw [sum_bernoulli]; simp; omega
-
-theorem part2 (n : ℕ) (hn : 2 ≤ n) :
-    ∑ k ∈ range (n + 1), (n.choose k : ℚ) * bernoulli k / ((n : ℚ) + 1 - k) = 0 := by
-  have h : ∀ k ∈ range (n + 1), (n.choose k : ℚ) * bernoulli k / ((n : ℚ) + 1 - k) =
-      ((n + 1).choose k : ℚ) * bernoulli k / ((n : ℚ) + 1) := by
-    intro k hk
-    have hk' : k ≤ n := Nat.lt_succ_iff.mp (mem_range.mp hk)
-    have h1 : ((n : ℚ) + 1 - k) ≠ 0 := by
-      have : (k : ℚ) ≤ n := by exact_mod_cast hk'
-      linarith
-    have h2 : ((n : ℚ) + 1) ≠ 0 := by positivity
-    have hc := Nat.choose_mul_succ_eq n k
-    have hc' : (n.choose k : ℚ) * ((n : ℚ) + 1) = ((n + 1).choose k : ℚ) * ((n : ℚ) + 1 - k) := by
-      have := congrArg (fun m : ℕ => (m : ℚ)) hc
-      simp only [Nat.cast_mul, Nat.cast_add, Nat.cast_one] at this
-      rw [Nat.cast_sub (by omega)] at this
-      push_cast at this
-      linarith
-    rw [div_eq_div_iff h1 h2]
-    calc (n.choose k : ℚ) * bernoulli k * ((n : ℚ) + 1)
-        = ((n.choose k : ℚ) * ((n : ℚ) + 1)) * bernoulli k := by ring
-      _ = (((n + 1).choose k : ℚ) * ((n : ℚ) + 1 - k)) * bernoulli k := by rw [hc']
-      _ = ((n + 1).choose k : ℚ) * bernoulli k * ((n : ℚ) + 1 - k) := by ring
-  rw [sum_congr rfl h, ← sum_div, sum_bernoulli]
-  simp; omega
-
-theorem part3 (n : ℕ) (hn : 2 ≤ n) :
-    ∑ k ∈ range (n + 1), bernoulli (n - k) / (((n - k).factorial : ℚ) * (k + 2).factorial) =
-      - bernoulli (n + 1) / ((n + 1).factorial : ℚ) := by
-  set g : ℕ → ℚ := fun j => ((n + 2).choose j : ℚ) * bernoulli j / ((n + 2).factorial : ℚ) with hg
-  have h : ∀ k ∈ range (n + 1),
-      bernoulli (n - k) / (((n - k).factorial : ℚ) * (k + 2).factorial) = g (n + 1 - 1 - k) := by
-    intro k hk
-    have hk' : k ≤ n := Nat.lt_succ_iff.mp (mem_range.mp hk)
-    have e1 : n + 1 - 1 - k = n - k := by omega
-    rw [e1, hg]
-    have hc := Nat.choose_mul_factorial_mul_factorial (show n - k ≤ n + 2 by omega)
-    have e2 : n + 2 - (n - k) = k + 2 := by omega
-    rw [e2] at hc
-    have hc' : ((n + 2).choose (n - k) : ℚ) * ((n - k).factorial : ℚ) * ((k + 2).factorial : ℚ)
-        = ((n + 2).factorial : ℚ) := by exact_mod_cast hc
-    have p1 : ((n - k).factorial : ℚ) ≠ 0 := by positivity
-    have p2 : ((k + 2).factorial : ℚ) ≠ 0 := by positivity
-    have p3 : ((n + 2).factorial : ℚ) ≠ 0 := by positivity
-    simp only
-    rw [div_eq_div_iff (mul_ne_zero p1 p2) p3, ← hc']
+theorem OMA.solution : type_of% @OMA.S_arxiv_2012_15653.main := by
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · intro n hn
+    rw [sum_bernoulli, if_neg (by omega)]
+  · intro n hn
+    have hspec := bernoulli_spec' n
+    rw [if_neg (by omega)] at hspec
+    rw [Finset.Nat.sum_antidiagonal_eq_sum_range_succ
+      (fun a b => ((a + b).choose b : ℚ) / ((b : ℚ) + 1) * bernoulli a)] at hspec
+    rw [← hspec]
+    refine Finset.sum_congr rfl fun k hk => ?_
+    have hk_le : k ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
+    rw [Nat.add_sub_cancel' hk_le, Nat.choose_symm hk_le]
+    have hcast : ((n - k : ℕ) : ℚ) = (n : ℚ) - (k : ℚ) := Nat.cast_sub hk_le
+    rw [hcast]
     ring
-  rw [sum_congr rfl h, sum_range_reflect g (n + 1)]
-  have hs := sum_bernoulli (n + 2)
-  rw [if_neg (by omega), sum_range_succ] at hs
-  have hs' : ∑ j ∈ range (n + 1), g j =
-      (∑ x ∈ range (n + 1), ((n + 2).choose x : ℚ) * bernoulli x) / ((n + 2).factorial : ℚ) := by
-    rw [sum_div]
-  rw [hs']
-  have e3 : ∑ x ∈ range (n + 1), ((n + 2).choose x : ℚ) * bernoulli x =
-      - (((n + 2).choose (n + 1) : ℚ) * bernoulli (n + 1)) := by linarith
-  rw [e3, Nat.choose_succ_self_right, Nat.factorial_succ (n + 1)]
-  have p : ((n + 1).factorial : ℚ) ≠ 0 := by positivity
-  have p' : ((n : ℚ) + 2) ≠ 0 := by positivity
-  push_cast
-  field_simp
-
-theorem part4 (n : ℕ) (h : Odd n) (h1 : n ≠ 1) : bernoulli n = 0 := by
-  apply bernoulli_eq_zero_of_odd h
-  rcases h with ⟨m, rfl⟩
-  omega
-
-theorem alg5 (B s P F T : ℂ) (hs : s ^ 2 = 1) (hP : P ≠ 0) (hF : F ≠ 0) (hT : T ≠ 0) :
-    B = s * 2 * F / (2 * T * P) * (s * T * P * B / F) := by
-  field_simp
-  linear_combination (-B) * hs
-
-theorem part5 (n : ℕ) (hn : 1 ≤ n) :
-    (bernoulli (2 * n) : ℂ) =
-        (-1) ^ (n + 1) * 2 * ((2 * n).factorial : ℂ) / (2 * (Real.pi : ℂ)) ^ (2 * n) *
-          riemannZeta (2 * n) := by
-  rw [riemannZeta_two_mul_nat (by omega)]
-  obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
-  have e : 2 * (m + 1) - 1 = 2 * m + 1 := by omega
-  rw [e]
-  have hpi : (Real.pi : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_ne_zero
-  have hf : ((2 * (m + 1)).factorial : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
-  have hs : ((-1 : ℂ) ^ (m + 1 + 1)) ^ 2 = 1 := by
-    rw [← pow_mul]; exact Even.neg_one_pow ⟨m + 1 + 1, by ring⟩
-  have h2 : (2 : ℂ) ^ (2 * (m + 1)) = 2 * 2 ^ (2 * m + 1) := by
-    rw [show 2 * (m + 1) = (2 * m + 1) + 1 by ring, pow_succ]; ring
-  have hp : (Real.pi : ℂ) ^ (2 * (m + 1)) ≠ 0 := pow_ne_zero _ hpi
-  have h22 : (2 : ℂ) ^ (2 * m + 1) ≠ 0 := pow_ne_zero _ two_ne_zero
-  rw [mul_pow, h2]
-  have := alg5 (bernoulli (2 * (m + 1)) : ℂ) _ _ _ _ hs hp hf h22
-  convert this using 2
-
-end OMA.P_arxiv_2012_15653
-
-theorem OMA.solution : type_of% @OMA.S_arxiv_2012_15653.main :=
-  ⟨OMA.P_arxiv_2012_15653.part1, OMA.P_arxiv_2012_15653.part2, OMA.P_arxiv_2012_15653.part3,
-    OMA.P_arxiv_2012_15653.part4, OMA.P_arxiv_2012_15653.part5⟩
+  · intro n hn
+    have hfac : ((n + 2).factorial : ℚ) ≠ 0 := by positivity
+    rw [← mul_right_inj' hfac]
+    rw [Finset.mul_sum]
+    have hterm : ∀ k ∈ range (n + 1),
+        ((n + 2).factorial : ℚ) *
+          (bernoulli (n - k) / (((n - k).factorial : ℚ) * ((k + 2).factorial : ℚ))) =
+        ((n + 2).choose (n - k) : ℚ) * bernoulli (n - k) := by
+      intro k hk
+      have hk_le : k ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
+      have hch : (n + 2).choose (n - k) * ((n - k).factorial * (k + 2).factorial) =
+          (n + 2).factorial := by
+        have hsub : n + 2 - (n - k) = k + 2 := by omega
+        rw [← hsub, ← mul_assoc]
+        exact Nat.choose_mul_factorial_mul_factorial (by omega : n - k ≤ n + 2)
+      have hchq : ((n + 2).choose (n - k) : ℚ) *
+          (((n - k).factorial : ℚ) * ((k + 2).factorial : ℚ)) = ((n + 2).factorial : ℚ) := by
+        exact_mod_cast hch
+      have hden : ((n - k).factorial : ℚ) * ((k + 2).factorial : ℚ) ≠ 0 := by positivity
+      field_simp [hden]
+      rw [← hchq]
+      ring
+    rw [Finset.sum_congr rfl hterm]
+    have hrefl := Finset.sum_range_reflect (fun j => ((n + 2).choose j : ℚ) * bernoulli j) (n + 1)
+    simp only [Nat.add_sub_cancel] at hrefl
+    rw [hrefl]
+    have hsum := sum_bernoulli (n + 2)
+    rw [if_neg (by omega), Finset.sum_range_succ] at hsum
+    have hch1 : (n + 2).choose (n + 1) = n + 2 := Nat.choose_succ_self_right (n + 1)
+    have hfac1 : ((n + 2).factorial : ℚ) = (n + 2 : ℚ) * ((n + 1).factorial : ℚ) := by
+      rw [Nat.factorial_succ]
+      push_cast
+      ring
+    have hfac1_ne : ((n + 1).factorial : ℚ) ≠ 0 := by positivity
+    rw [hch1] at hsum
+    push_cast at hsum
+    have hsum' : ∑ j ∈ range (n + 1), ((n + 2).choose j : ℚ) * bernoulli j =
+        -((n : ℚ) + 2) * bernoulli (n + 1) := by linarith
+    rw [hsum', hfac1]
+    field_simp [hfac1_ne]
+  · intro n hodd hne1
+    have hgt : 1 < n := by
+      rcases eq_or_ne n 0 with rfl | hne0
+      · exact absurd hodd (by decide)
+      · omega
+    exact bernoulli_eq_zero_of_odd hodd hgt
+  · intro n hn
+    have hzeta := riemannZeta_two_mul_nat (by omega : n ≠ 0)
+    rw [hzeta]
+    have hpi : (Real.pi : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_ne_zero
+    have hfac : (((2 * n).factorial : ℕ) : ℂ) ≠ 0 :=
+      Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
+    have hpow2 : (2 * (Real.pi : ℂ)) ^ (2 * n) =
+        2 * (2 : ℂ) ^ (2 * n - 1) * (Real.pi : ℂ) ^ (2 * n) := by
+      rw [mul_pow]
+      congr 1
+      have h2n : 1 ≤ 2 * n := by omega
+      conv_lhs => rw [← Nat.sub_add_cancel h2n]
+      rw [pow_succ']
+    have hneg : ((-1 : ℂ) ^ (n + 1)) ^ 2 = 1 := by
+      rw [← pow_mul, mul_comm, pow_mul]
+      norm_num
+    rw [hpow2]
+    field_simp [hpi, hfac]
+    rw [hneg, mul_one]

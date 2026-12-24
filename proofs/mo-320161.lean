@@ -1,175 +1,144 @@
 import OMAStatements.S_mo_320161
 
-namespace OMA.S_mo_320161
+open OMA.S_mo_320161
+open Set MeasureTheory Filter Topology
 
-open Set Filter MeasureTheory
-open scoped Topology
+namespace OMA.P_mo_320161
 
-private theorem prefactor_deriv (b k : ℝ) {t : ℝ} (ht : 0 < t) :
-    HasDerivAt (prefactor b k) ((k + b / t) * prefactor b k t) t := by
-  have he : HasDerivAt (fun x : ℝ => Real.exp (k * x)) (Real.exp (k * t) * k) t :=
-    (by simpa using (hasDerivAt_id t).const_mul k |>.exp)
-  have hp : HasDerivAt (fun x : ℝ => x ^ b) (b * t ^ (b - 1)) t := by
-    simpa only [id_eq, one_mul] using
-      (hasDerivAt_id t).rpow_const (p := b) (Or.inl ht.ne')
-  have h := he.mul hp
-  have hd : Real.exp (k * t) * k * t ^ b + Real.exp (k * t) * (b * t ^ (b - 1)) =
-      (k + b / t) * prefactor b k t := by
-    rw [show b - 1 = b + (-1) by ring, Real.rpow_add ht, Real.rpow_neg_one]
-    simp only [prefactor, div_eq_mul_inv]
-    ring
-  rw [hd] at h
-  exact h
+lemma pder (b k t : ℝ) (ht : 0 < t) :
+    HasDerivAt (prefactor b k) ((k+b/t)*prefactor b k t) t := by
+  have he := (((hasDerivAt_id t).const_mul k).exp)
+  have hp := Real.hasDerivAt_rpow_const (p := b) (Or.inl ht.ne')
+  convert he.mul hp using 1
+  all_goals first | rfl | (simp only [prefactor, id_eq, mul_one, Real.rpow_sub ht, Real.rpow_one] <;> ring) | ring
 
-private noncomputable def slope (b k : ℝ) (t : ℝ) : ℝ := k + b / t
+lemma qder (b k t : ℝ) (ht : 0 < t) :
+    HasDerivAt (fun x : ℝ => k+b/x) (-b/t^2) t := by
+  convert (hasDerivAt_const t k).add ((hasDerivAt_const t b).div (hasDerivAt_id t) ht.ne') using 1
+  all_goals first | rfl | (simp <;> ring) | ring
 
-private theorem slope_deriv (b k : ℝ) {t : ℝ} (ht : 0 < t) :
-    HasDerivAt (slope b k) (-b / t ^ 2) t := by
-  have hc : HasDerivAt (fun _ : ℝ => b) 0 t := hasDerivAt_const t b
-  have hi : HasDerivAt (fun x : ℝ => x) 1 t := hasDerivAt_id t
-  change HasDerivAt (fun x : ℝ => k + b / x) (-b / t ^ 2) t
-  simpa using ((hc.div hi ht.ne').const_add k)
+lemma prod_der (b k : ℝ) (u : ℝ → ℝ) (hu : TwiceDifferentiable u) (t : ℝ) (ht : 0 < t) :
+    HasDerivAt (fun x => prefactor b k x * u x)
+      ((k+b/t)*prefactor b k t * u t + prefactor b k t * deriv u t) t :=
+  (pder b k t ht).mul (hu.1 t ht).hasDerivAt
 
-private theorem transformed (a side b k : ℝ) (hs : side ^ 2 = 1) (hk : k ^ 2 = 1 / 4)
-    (u : ℝ → ℝ) (hu : TwiceDifferentiable u) :
-    TwiceDifferentiable (fun t => prefactor b k t * u t) ∧
-      ∀ t > 0, residual a side (a ^ 2 + a - b * (b + 1))
-          (fun z => prefactor b k z * u z) t =
-        prefactor b k t * t * (t * deriv (deriv u) t +
-          (2 * b + 2 + 2 * k * t) * deriv u t + (2 * k * (b + 1) - side * a) * u t) := by
-  let g := prefactor b k
-  let A := slope b k
-  have hg (t : ℝ) (ht : 0 < t) : HasDerivAt g (A t * g t) t := prefactor_deriv b k ht
-  have h₁ (t : ℝ) (ht : 0 < t) :
-      HasDerivAt (fun z => g z * u z) (A t * g t * u t + g t * deriv u t) t :=
-    (hg t ht).mul (hu.1 t ht).hasDerivAt
-  have h₂ (t : ℝ) (ht : 0 < t) : HasDerivAt (deriv (fun z => g z * u z))
-      (((-b / t ^ 2) * g t + A t * (A t * g t)) * u t +
-        A t * g t * deriv u t + (A t * g t * deriv u t + g t * deriv (deriv u) t)) t := by
-    have hA : HasDerivAt A (-b / t ^ 2) t := slope_deriv b k ht
-    have h := (((hA.mul (hg t ht)).mul (hu.1 t ht).hasDerivAt).add
-      ((hg t ht).mul (hu.2 t ht).hasDerivAt))
-    apply h.congr_of_eventuallyEq
-    filter_upwards [Ioi_mem_nhds ht] with z hz
-    exact (h₁ z hz).deriv
-  refine ⟨⟨fun t ht => (h₁ t ht).differentiableAt, fun t ht => (h₂ t ht).differentiableAt⟩,
-    fun t ht => ?_⟩
-  change residual a side _ (fun z => g z * u z) t = _
-  unfold residual
-  rw [(h₁ t ht).deriv, (h₂ t ht).deriv]
-  dsimp only [A, slope]
-  linear_combination (norm := (field_simp [ht.ne']; ring))
-    (t ^ 2 * g t * u t) * hk - (t ^ 2 * g t * u t / 4) * hs
+lemma prod_der2 (b k : ℝ) (u : ℝ → ℝ) (hu : TwiceDifferentiable u) (t : ℝ) (ht : 0 < t) :
+    HasDerivAt (deriv (fun x => prefactor b k x * u x))
+      (((k+b/t)^2-b/t^2)*prefactor b k t*u t +
+        2*(k+b/t)*prefactor b k t*deriv u t + prefactor b k t*deriv (deriv u) t) t := by
+  have h := (((qder b k t ht).mul (pder b k t ht)).mul (hu.1 t ht).hasDerivAt).add
+    ((pder b k t ht).mul (hu.2 t ht).hasDerivAt)
+  have he : (deriv (fun x => prefactor b k x * u x)) =ᶠ[𝓝 t]
+      (fun x => (k+b/x)*prefactor b k x*u x + prefactor b k x*deriv u x) := by
+    filter_upwards [Ioi_mem_nhds ht] with x hx
+    exact (prod_der b k u hu x hx).deriv
+  convert h.congr_of_eventuallyEq he using 1 <;> first | rfl | (try simp only [Pi.mul_apply]; ring)
 
-private theorem elementary_solution (a side b k : ℝ) (hs : side ^ 2 = 1)
-    (hk : k ^ 2 = 1 / 4) (hc : 2 * k * (b + 1) = side * a) :
-    Solution a side (a ^ 2 + a - b * (b + 1)) (prefactor b k) := by
-  have h := transformed a side b k hs hk (fun _ => 1) ⟨by simp, by simp⟩
-  exact ⟨by simpa using h.1, fun t ht => by simpa [hc] using h.2 t ht⟩
+lemma res_eq (a s b k : ℝ) (hs : s = 1 ∨ s = -1) (hk : k = 1/2 ∨ k = -1/2)
+    (u : ℝ → ℝ) (hu : TwiceDifferentiable u) (t : ℝ) (ht : 0 < t) :
+    OMA.S_mo_320161.residual a s (a^2+a-b*(b+1)) (fun x => prefactor b k x*u x) t =
+      prefactor b k t*t*(t*deriv (deriv u) t + (2*b+2+2*k*t)*deriv u t +
+        (2*k*(b+1)-s*a)*u t) := by
+  unfold OMA.S_mo_320161.residual
+  rw [(prod_der2 b k u hu t ht).deriv, (prod_der b k u hu t ht).deriv]
+  rcases hs with rfl | rfl <;> rcases hk with rfl | rfl <;>
+    field_simp [ht.ne'] <;> ring
 
-private theorem zero_diverges {b k : ℝ} (hb : b ≤ -1) (hk : -1 / 2 ≤ k)
-    (ε : ℝ) (hε : 0 < ε) : ¬ IntegrableOn (fun t => prefactor b k t ^ 2) (Ioo 0 ε) := by
-  intro h
-  let δ := min ε 1
-  have hδ : 0 < δ := lt_min hε zero_lt_one
-  let c := Real.exp (-1 / 2)
-  have hc : 0 < c := Real.exp_pos _
-  have h₁ : IntegrableOn (fun t : ℝ => c ^ 2 * t ^ (-1 : ℝ)) (Ioo 0 δ) := by
-    apply (h.mono_set (Ioo_subset_Ioo_right (min_le_left _ _))).mono'
-    · fun_prop
-    filter_upwards [ae_restrict_mem measurableSet_Ioo] with t ht
-    have ht0 : 0 < t := ht.1
-    have ht1 : t ≤ 1 := ht.2.le.trans (min_le_right _ _)
-    have hpow : t ^ (-1 : ℝ) ≤ t ^ b :=
-      Real.rpow_le_rpow_of_exponent_ge ht0 ht1 hb
-    have hexp : c ≤ Real.exp (k * t) := by
-      apply Real.exp_le_exp.mpr
-      calc
-        -1 / 2 ≤ (-1 / 2) * t := by linarith
-        _ ≤ k * t := mul_le_mul_of_nonneg_right hk ht0.le
-    have hinv : 1 ≤ t ^ (-1 : ℝ) := by
-      rw [Real.rpow_neg_one]
-      exact (one_le_inv₀ ht0).mpr ht1
-    have hbound : c * t ^ (-1 : ℝ) ≤ prefactor b k t :=
-      mul_le_mul hexp hpow (by positivity) (by positivity)
-    have hr : 0 ≤ t ^ (-1 : ℝ) := by positivity
-    have hg : 0 ≤ prefactor b k t := by unfold prefactor; positivity
-    rw [Real.norm_of_nonneg (mul_nonneg (sq_nonneg c) hr)]
-    calc
-      c ^ 2 * t ^ (-1 : ℝ) ≤ c ^ 2 * t ^ (-1 : ℝ) * t ^ (-1 : ℝ) := by
-        simpa only [mul_one] using mul_le_mul_of_nonneg_left hinv (mul_nonneg (sq_nonneg c) hr)
-      _ = (c * t ^ (-1 : ℝ)) ^ 2 := by ring
-      _ ≤ prefactor b k t ^ 2 := (sq_le_sq₀ (mul_nonneg hc.le hr) hg).mpr hbound
-  have h₂ : IntegrableOn (fun t : ℝ => t ^ (-1 : ℝ)) (Ioo 0 δ) := by
-    have hscaled : IntegrableOn (fun t : ℝ => (c ^ 2)⁻¹ * (c ^ 2 * t ^ (-1 : ℝ)))
-        (Ioo 0 δ) := h₁.const_mul _
-    apply hscaled.congr_fun _ measurableSet_Ioo
-    intro t _
-    change (c ^ 2)⁻¹ * (c ^ 2 * t ^ (-1 : ℝ)) = t ^ (-1 : ℝ)
-    rw [← mul_assoc, inv_mul_cancel₀ (pow_ne_zero _ hc.ne'), one_mul]
-  have := (intervalIntegral.integrableOn_Ioo_rpow_iff hδ).mp h₂
+lemma td_prod (b k : ℝ) (u : ℝ → ℝ) (hu : TwiceDifferentiable u) :
+    TwiceDifferentiable (fun x => prefactor b k x * u x) :=
+  ⟨fun t ht => (prod_der b k u hu t ht).differentiableAt,
+   fun t ht => (prod_der2 b k u hu t ht).differentiableAt⟩
+
+lemma td_one : TwiceDifferentiable (fun _ => (1 : ℝ)) := by
+  constructor <;> simp [differentiableAt_const]
+
+lemma sol_pref (a s b k : ℝ) (hs : s = 1 ∨ s = -1) (hk : k = 1/2 ∨ k = -1/2)
+    (hb : 2*k*(b+1)=s*a) : Solution a s (a^2+a-b*(b+1)) (prefactor b k) := by
+  have h : Solution a s (a^2+a-b*(b+1)) (fun x => prefactor b k x * 1) := by
+    refine ⟨td_prod b k _ td_one, fun t ht => ?_⟩
+    rw [res_eq a s b k hs hk _ td_one t ht]
+    simp [hb]
+  simpa only [mul_one] using h
+
+lemma not_int_zero (b k e : ℝ) (hb : b ≤ -1) (hk : k = 1/2 ∨ k = -1/2) (he : 0 < e) :
+    ¬ IntegrableOn (fun t => prefactor b k t ^ 2) (Ioo 0 e) := by
+  intro hi
+  let d := min e 1
+  have hd : 0 < d := lt_min he zero_lt_one
+  have hj := (hi.mono_set (Ioo_subset_Ioo le_rfl (min_le_left e 1))).const_mul (Real.exp 1)
+  have hm : ContinuousOn (fun t : ℝ => t ^ (b+b)) (Ioo 0 d) := by
+    intro t ht
+    exact (Real.hasDerivAt_rpow_const (Or.inl ht.1.ne')).continuousAt.continuousWithinAt
+  have hpow : IntegrableOn (fun t : ℝ => t ^ (b+b)) (Ioo 0 d) := by
+    apply hj.mono' (hm.aestronglyMeasurable measurableSet_Ioo)
+    filter_upwards [ae_restrict_mem (μ := volume) (s := Ioo 0 d) measurableSet_Ioo] with t ht
+    have ht1 : t ≤ 1 := ht.2.le.trans (min_le_right e 1)
+    have hex : 1 ≤ Real.exp (1+k*t+k*t) := Real.one_le_exp_iff.mpr (by
+      rcases hk with rfl | rfl <;> linarith [ht.1])
+    rw [Real.norm_of_nonneg (Real.rpow_nonneg ht.1.le _), Real.rpow_add ht.1,
+      Real.exp_add, Real.exp_add] at *
+    unfold prefactor
+    have hh := mul_le_mul_of_nonneg_right hex (mul_nonneg (Real.rpow_nonneg ht.1.le b) (Real.rpow_nonneg ht.1.le b))
+    nlinarith only [hh]
+  have := (intervalIntegral.integrableOn_Ioo_rpow_iff hd).mp hpow
   linarith
 
-private theorem infinity_diverges (b R : ℝ) :
-    ¬ IntegrableOn (fun t => prefactor b (1 / 2) t ^ 2) (Ioi R) := by
-  intro h
-  have hlim := tendsto_exp_mul_div_rpow_atTop (-b) (1 / 2) (by norm_num)
-  have he := hlim.eventually_ge_atTop (1 : ℝ)
-  obtain ⟨S, hS⟩ := eventually_atTop.1 he
-  let T := max (max S R) 1
-  apply not_integrableOn_Ioi_inv (a := T)
-  apply (h.mono_set (Ioi_subset_Ioi (le_max_of_le_left (le_max_right S R)))).mono'
-  · fun_prop
-  filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht
-  have ht1 : 1 ≤ t := (le_max_right (max S R) 1).trans ht.le
-  have ht0 : 0 < t := zero_lt_one.trans_le ht1
-  have hSt : S ≤ t := (le_max_of_le_left (le_max_left S R)).trans ht.le
-  have hg : 1 ≤ prefactor b (1 / 2) t := by
-    simpa [prefactor, Real.rpow_neg ht0.le, div_eq_mul_inv, (Real.rpow_pos_of_pos ht0 b).ne']
-      using hS t hSt
-  rw [Real.norm_of_nonneg (inv_nonneg.mpr ht0.le)]
-  exact ((inv_le_one₀ ht0).mpr ht1).trans (by nlinarith)
+lemma not_int_inf (b R : ℝ) (hR : 0 < R) :
+    ¬ IntegrableOn (fun t => prefactor b (1/2) t ^ 2) (Ioi R) := by
+  intro hi
+  obtain ⟨M,hM⟩ := Filter.eventually_atTop.mp
+    (isLittleO_rpow_exp_pos_mul_atTop (-b) (by norm_num : (0:ℝ)<1/2)).eventuallyLE
+  let S := max M R
+  have hj := hi.mono_set (Ioi_subset_Ioi (le_max_right M R))
+  have hc : IntegrableOn (fun _ : ℝ => (1 : ℝ)) (Ioi S) := by
+    apply hj.mono' aestronglyMeasurable_const
+    filter_upwards [ae_restrict_mem (μ := volume) (s := Ioi S) measurableSet_Ioi] with t ht
+    have ht0 : 0 < t := hR.trans_le ((le_max_right M R).trans ht.le)
+    have hh := hM t ((le_max_left M R).trans ht.le)
+    rw [Real.norm_of_nonneg (Real.rpow_nonneg ht0.le _), Real.norm_of_nonneg (Real.exp_pos _).le,
+      Real.rpow_neg ht0.le] at hh
+    have hp := Real.rpow_pos_of_pos ht0 b
+    have hle : 1 ≤ prefactor b (1/2) t := by
+      unfold prefactor
+      exact (inv_le_iff_one_le_mul₀ hp).mp hh
+    simp only [norm_one]
+    nlinarith
+  rw [integrableOn_const_iff enorm_ne_top] at hc
+  simpa [Real.volume_Ioi] using hc
 
-private theorem kummer (a side : ℝ) (hs : side ^ 2 = 1) : KummerReduction a side := by
-  intro b u hu
-  obtain ⟨hd, hres⟩ := transformed a side b (-1 / 2) hs (by norm_num) u hu
-  have heq (t : ℝ) (ht : 0 < t) := hres t ht
-  constructor
-  · intro h t ht
-    have hz := (h.2 t ht).symm.trans (heq t ht)
-    have hpos : 0 < prefactor b (-1 / 2) t * t := by unfold prefactor; positivity
-    have := (mul_eq_zero.mp hz.symm).resolve_left hpos.ne'
-    linarith only [this]
-  · intro h
-    refine ⟨hd, fun t ht => ?_⟩
-    rw [heq t ht]
-    suffices t * deriv (deriv u) t + (2 * b + 2 + 2 * (-1 / 2) * t) * deriv u t +
-        (2 * (-1 / 2) * (b + 1) - side * a) * u t = 0 by rw [this, mul_zero]
-    linear_combination h t ht
+end OMA.P_mo_320161
 
-end OMA.S_mo_320161
+open OMA.P_mo_320161
 
-open OMA.S_mo_320161 in
 theorem OMA.solution : type_of% @OMA.S_mo_320161.main := by
-  intro a ha side hside
-  have hs : side ^ 2 = 1 := by rcases hside with rfl | rfl <;> norm_num
-  refine ⟨?_, ?_, kummer a side hs⟩
-  · have h := elementary_solution a side (-a - 1) (-side / 2) hs
-      (by rcases hside with rfl | rfl <;> norm_num) (by ring)
-    have he : a ^ 2 + a - (-a - 1) * (-a - 1 + 1) = 0 := by ring
-    rw [he] at h
-    intro hcircle
-    obtain ⟨ε, hε, hL2⟩ := hcircle 0 _ h
-    exact zero_diverges (by linarith) (by rcases hside with rfl | rfl <;> norm_num) ε hε hL2
-  · intro hcircle
-    rcases hside with rfl | rfl
-    · have h := elementary_solution a 1 (a - 1) (1 / 2) (by norm_num) (by norm_num) (by ring)
-      have he : a ^ 2 + a - (a - 1) * (a - 1 + 1) = 2 * a := by ring
-      rw [he] at h
-      obtain ⟨R, _, hL2⟩ := hcircle (2 * a) _ h
-      exact infinity_diverges (a - 1) R hL2
-    · have h := elementary_solution a (-1) (-a - 1) (1 / 2) (by norm_num) (by norm_num) (by ring)
-      have he : a ^ 2 + a - (-a - 1) * (-a - 1 + 1) = 0 := by ring
-      rw [he] at h
-      obtain ⟨R, _, hL2⟩ := hcircle 0 _ h
-      exact infinity_diverges (-a - 1) R hL2
+  intro a ha s hs
+  refine ⟨?_, ?_, ?_⟩
+  · intro h
+    let b := -a-1
+    let k := -s/2
+    have hk : k = 1/2 ∨ k = -1/2 := by
+      rcases hs with rfl | rfl <;> norm_num [k]
+    have hb : 2*k*(b+1)=s*a := by dsimp [k,b]; ring
+    obtain ⟨e,he,hi⟩ := h _ _ (sol_pref a s b k hs hk hb)
+    exact not_int_zero b k e (by dsimp [b]; linarith) hk he hi
+  · intro h
+    let b := s*a-1
+    obtain ⟨R,hR,hi⟩ := h _ _ (sol_pref a s b (1/2) hs (Or.inl rfl) (by dsimp [b]; ring))
+    exact not_int_inf b R hR hi
+  · intro b u hu
+    constructor
+    · intro h t ht
+      have hr := h.2 t ht
+      rw [res_eq a s b (-1/2) hs (Or.inr rfl) u hu t ht] at hr
+      have hp : prefactor b (-1/2) t*t ≠ 0 := by
+        unfold prefactor
+        positivity
+      have hh := (mul_eq_zero.mp hr).resolve_left hp
+      linear_combination hh
+    · intro h
+      refine ⟨td_prod b (-1/2) u hu, fun t ht => ?_⟩
+      rw [res_eq a s b (-1/2) hs (Or.inr rfl) u hu t ht]
+      have hh := h t ht
+      have hz : t*deriv (deriv u) t + (2*b+2+2*(-1/2)*t)*deriv u t +
+          (2*(-1/2)*(b+1)-s*a)*u t = 0 := by linear_combination hh
+      rw [hz, mul_zero]

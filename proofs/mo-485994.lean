@@ -1,40 +1,22 @@
 import OMAStatements.S_mo_485994
 import Mathlib
 open OMA.S_mo_485994
- theorem OMA.solution : type_of% @OMA.S_mo_485994.main := by
+theorem OMA.solution : type_of% @OMA.S_mo_485994.main := by
   intro A B _ _ _ _ H J p q hq f g hg hgr k V W
-  have lowerMap : lower H k ≤ (lower J k).comap f := by
-    apply Algebra.adjoin_le
-    rintro x ⟨i, hi, hx⟩
-    change f x ∈ lower J k
-    apply Algebra.subset_adjoin
-    exact ⟨i, hi, hg i ⟨x,hx⟩ ▸ (g i ⟨x,hx⟩).property⟩
+  have L (P : ℕ → Prop) : Algebra.adjoin ℚ {x | ∃ i, P i ∧ x ∈ H i} ≤
+      (Algebra.adjoin ℚ {x | ∃ i, P i ∧ x ∈ J i}).comap f :=
+    Algebra.adjoin_le fun x ⟨i, hi, hx⟩ => Algebra.subset_adjoin ⟨i, hi, hg i ⟨x,hx⟩ ▸ (g i ⟨x,hx⟩).2⟩
   let t := W.proj.comp ((g k).comp V.gen.subtype)
   have comm (x : H k) : t (V.proj x) = W.proj (g k x) := by
     have h : V.proj ((V.proj x : H k) - x) = 0 := by rw [map_sub, V.fixGen, sub_self]
-    have hl := lowerMap ((V.kerLower _).mp h)
-    have hzero : W.proj (g k ((V.proj x : H k) - x)) = 0 := by
-      apply (W.kerLower _).mpr
-      rw [hg]
-      exact hl
-    simpa [map_sub, sub_eq_zero, t] using hzero
-  refine ⟨t, comm, ?_⟩
-  intro surj
-  have gs (i : ℕ) : Function.Surjective (g i) := by
-    intro y
-    obtain ⟨x,hx⟩ := surj (y : B)
-    exact ⟨p i x, (hgr i x).trans (hx ▸ hq i y)⟩
-  constructor
-  · unfold stage
-    rw [AlgHom.map_adjoin]
-    apply le_antisymm <;> apply Algebra.adjoin_le
-    · rintro _ ⟨x, ⟨i, hi, hx⟩, rfl⟩
-      apply Algebra.subset_adjoin
-      exact ⟨i, hi, hg i ⟨x,hx⟩ ▸ (g i ⟨x,hx⟩).property⟩
-    · rintro y ⟨i,hi,hy⟩
-      obtain ⟨x,hx⟩ := gs i ⟨y,hy⟩
-      apply Algebra.subset_adjoin
-      exact ⟨x, ⟨i,hi,x.property⟩, (hg i x).symm.trans (congrArg Subtype.val hx)⟩
-  · intro y
-    obtain ⟨x,hx⟩ := gs k y
+    have := (W.kerLower _).2 (by rw [hg]; exact L (· < k) ((V.kerLower _).1 h))
+    simpa [sub_eq_zero, t] using this
+  refine ⟨t, comm, fun surj => ?_⟩
+  have gs i : Function.Surjective (g i) := fun y =>
+    let ⟨x, hx⟩ := surj y; ⟨p i x, (hgr i x).trans (hx ▸ hq i y)⟩
+  refine ⟨le_antisymm (Subalgebra.map_le.2 (L (· ≤ k))) (Algebra.adjoin_le ?_), fun y => ?_⟩
+  · rintro y ⟨i,hi,hy⟩
+    obtain ⟨x,hx⟩ := gs i ⟨y,hy⟩
+    exact Subalgebra.mem_map.2 ⟨x, Algebra.subset_adjoin ⟨i,hi,x.2⟩, (hg i x).symm.trans (congrArg Subtype.val hx)⟩
+  · obtain ⟨x,hx⟩ := gs k y
     exact ⟨V.proj x, (comm x).trans (hx ▸ W.fixGen y)⟩

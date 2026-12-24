@@ -10,12 +10,8 @@ private noncomputable def sampler (n : ℕ) (s : ℝ) : (ps : List ℝ) → Samp
 
 private theorem scaled (p s : ℝ) (hp : 0 ≤ p) (hs : p ≤ s) (n x : ℕ) (hx : x ≤ n) :
     s ^ n * ((p / s) ^ x * (1 - p / s) ^ (n-x)) = p ^ x * (s-p) ^ (n-x) := by
-  have h1 : s * (p / s) = p := by
-    by_cases h : s = 0
-    · have : p = 0 := by linarith
-      simp [h, this]
-    · field_simp
-  have h2 : s * (1 - p / s) = s-p := by linarith only [h1, mul_sub s 1 (p / s), mul_one s]
+  have h1 : s * (p / s) = p := by grind
+  have h2 : s * (1 - p / s) = s-p := by grind
   calc
     _ = (s * (p / s)) ^ x * (s * (1-p/s)) ^ (n-x) := by
       rw [mul_pow, mul_pow]
@@ -57,8 +53,7 @@ private theorem law (p : List ℝ) (hp : ∀ w ∈ p, 0 ≤ w) (x : List ℕ)
       · have hscl := scaled a s ha hs n b hb
         rw [hsub] at hscl
         calc
-          _ = (n.choose b : ℝ) * a ^ b * (t.sum ^ (n-b) * mass (sampler (n-b) t.sum t) u) := by
-            linear_combination (n.choose b : ℝ) * mass (sampler (n-b) t.sum t) u * hscl
+          _ = (n.choose b : ℝ) * a ^ b * (t.sum ^ (n-b) * mass (sampler (n-b) t.sum t) u) := by grind
           _ = _ := by
             rw [ih ht u hlu (n-b)]
             simp only [histogramMass, List.map_cons, List.sum_cons, List.prod_cons]
@@ -69,7 +64,7 @@ private theorem law (p : List ℝ) (hp : ∀ w ∈ p, 0 ≤ w) (x : List ℕ)
               rw [← hf]
               field_simp
               <;> ring
-            · rw [if_neg he, if_neg (by omega), mul_zero]
+            · grind
       · have hm : b + ((t.zip u).map Prod.snd).sum ≠ n := by omega
         simp [Nat.choose_eq_zero_of_lt (by omega : n < b), histogramMass, hm]
 

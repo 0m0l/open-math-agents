@@ -1,62 +1,42 @@
 import OMAStatements.S_arxiv_1902_09642
 import Mathlib
 
-namespace OMA.P_arxiv_1902_09642
+/-!
+# The symmetries of a Julia set form a closed set
+
+The idea, in three steps.
+1. The Julia set `J` is closed.
+2. A rotation `g` satisfies `g '' J = J` exactly when `g` and `g⁻¹` both send `J` into `J`.
+3. For a fixed point `z`, "`g z ∈ J`" is a closed condition on `g`, because evaluating a rotation
+   at `z` is continuous. So the symmetries are an intersection of closed sets.
+
+The argument does not use that `R` is rational.
+-/
 
 open OMA.S_arxiv_1902_09642
+open scoped Pointwise
 
-theorem julia_closed (R : Sphere → Sphere) : IsClosed (julia R) := by
-  rw [← isOpen_compl_iff, isOpen_iff_forall_mem_open]
-  intro z hz
-  unfold julia at hz
-  rw [compl_compl] at hz
-  obtain ⟨U, hU, hzU, hE⟩ := hz
-  refine ⟨U, ?_, hU, hzU⟩
-  intro w hw
-  unfold julia
-  rw [compl_compl]
-  exact ⟨U, hU, hw, hE⟩
-
-theorem inv_left (g : Rotation) (z : Sphere) : g.val.2 (g.val.1 z) = z := by
-  obtain ⟨M, hM⟩ := g.2
-  rw [← hM]
-  simp [evaluation]
-
-theorem inv_right (g : Rotation) (z : Sphere) : g.val.1 (g.val.2 z) = z := by
-  obtain ⟨M, hM⟩ := g.2
-  rw [← hM]
-  simp [evaluation]
-
-theorem sym_eq (R : Sphere → Sphere) :
-    symmetries R = {g : Rotation | ∀ z ∈ julia R, g.val.1 z ∈ julia R} ∩
-      {g : Rotation | ∀ z ∈ julia R, g.val.2 z ∈ julia R} := by
-  ext g
-  simp only [symmetries, Set.mem_setOf_eq, Set.mem_inter_iff]
-  constructor
-  · intro h
-    refine ⟨fun z hz => h ▸ Set.mem_image_of_mem _ hz, fun z hz => ?_⟩
-    rw [← h] at hz
-    obtain ⟨w, hw, rfl⟩ := hz
-    rw [inv_left]
-    exact hw
-  · rintro ⟨h1, h2⟩
-    apply Set.Subset.antisymm
-    · rintro _ ⟨w, hw, rfl⟩
-      exact h1 w hw
-    · intro z hz
-      exact ⟨g.val.2 z, h2 z hz, inv_right g z⟩
-
-end OMA.P_arxiv_1902_09642
-
-open OMA.S_arxiv_1902_09642 in
 theorem OMA.solution : type_of% @OMA.S_arxiv_1902_09642.main := by
   intro R _
-  rw [OMA.P_arxiv_1902_09642.sym_eq]
-  have hJ := OMA.P_arxiv_1902_09642.julia_closed R
-  refine IsClosed.inter ?_ ?_
-  · simp only [Set.setOf_forall]
-    refine isClosed_biInter fun z _ => hJ.preimage ?_
-    exact (continuous_apply z).comp (continuous_fst.comp continuous_subtype_val)
-  · simp only [Set.setOf_forall]
-    refine isClosed_biInter fun z _ => hJ.preimage ?_
-    exact (continuous_apply z).comp (continuous_snd.comp continuous_subtype_val)
+  -- Step 1. The complement of `J` is open: a neighbourhood on which the iterates are
+  -- equicontinuous works for every point inside it.
+  have J_closed : IsClosed (julia R) := by
+    rw [julia, isClosed_compl_iff, isOpen_iff_forall_mem_open]
+    rintro z ⟨U, U_open, z_mem, equi⟩
+    exact ⟨U, fun _ w_mem => ⟨U, U_open, w_mem, equi⟩, U_open, z_mem⟩
+  -- Step 2. Rewrite "symmetry" as two "maps `J` into `J`" conditions, one for `g`, one for `g⁻¹`.
+  have split : symmetries R =
+      (⋂ z ∈ julia R, (fun g : Rotation => g.1.1 z) ⁻¹' julia R) ∩
+      (⋂ z ∈ julia R, (fun g : Rotation => g.1.2 z) ⁻¹' julia R) := by
+    -- A rotation is the action of a matrix `M`, so `g '' J` is `M • J`.
+    ext ⟨_, M, rfl⟩
+    -- `M • J = J` is two inclusions, and `J ⊆ M • J` is the same as `M⁻¹ • J ⊆ J`.
+    simp [symmetries, evaluation, Set.Subset.antisymm_iff, Set.subset_smul_set_iff,
+      Set.smul_set_subset_iff]
+    -- What remains differs only in how the matrix action is written.
+    intro
+    rfl
+  -- Step 3. Each condition "`g z ∈ J`" is the preimage of a closed set under a continuous map.
+  rw [split]
+  apply IsClosed.inter <;> apply isClosed_biInter <;> intro z _ <;>
+    apply J_closed.preimage <;> fun_prop

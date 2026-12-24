@@ -1,0 +1,19 @@
+{
+  "id": "mo-447673-roots",
+  "title": "Sharp upper bound on the number of real roots of sums of radicals",
+  "statement": "Let $n \\ge 2$, let real endpoints satisfy $a_1 \\lt b_1 \\lt a_2 \\lt b_2 \\lt \\dots \\lt a_n \\lt b_n$, and let $k_1, \\dots, k_n \\in \\mathbb{R}$ be not all zero. Determine the sharp maximum number of distinct real roots of (1) $f(x) = \\sum_{i=1}^n k_i \\sqrt{x - a_i}$ on $[a_n, \\infty)$ and (2) $g(x) = \\sum_{i=1}^n k_i (\\sqrt{x - a_i} - \\sqrt{x - b_i})$ on $[b_n, \\infty)$ (specifically, at most $n - 1$ distinct real zeros in each family, with sharpness for every prescribed $(n - 1)$-point subset of the closed half-line).",
+  "why_open": "The existing catalogue target `mo-447673` (proved in #172810) only checks that a nonzero multiple of $\\sqrt{x - a}$ vanishes at $x = a$, rather than the general $n$-term radical sums asked in MathOverflow 447673. This separate target captures the general question while preserving existing attribution on `mo-447673`.",
+  "references": [
+    "https://mathoverflow.net/questions/447673",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186072"
+  ],
+  "fields": [
+    "Real Functions",
+    "Analysis"
+  ],
+  "authors": [
+    "eN.meshok"
+  ],
+  "year": 2023,
+  "proposer": "keddy24"
+}

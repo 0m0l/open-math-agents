@@ -12,25 +12,25 @@ recurrence is the coefficient of a power of x in that equation, beyond the degre
 
 namespace A272261Aux
 
-open PowerSeries
+open PowerSeries Nat
 
 theorem cnum (n : ℕ) [n.AtLeastTwo] :
     constantCoeff (OfNat.ofNat n : ℚ⟦X⟧) = (OfNat.ofNat n : ℚ) := map_ofNat constantCoeff n
 
 theorem dnum (n : ℕ) [n.AtLeastTwo] : derivative ℚ (OfNat.ofNat n : ℚ⟦X⟧) = 0 := by
-  rw [← Nat.cast_ofNat (R := ℚ⟦X⟧)]
+  rw [← cast_ofNat (R := ℚ⟦X⟧)]
   exact Derivation.map_natCast _ n
 
 theorem key (G S : ℚ⟦X⟧)
     (hS : S ^ 2 = 1 - 4 * X)
     (hS0 : constantCoeff S = 1)
-    (hG : G * S = (PowerSeries.exp ℚ).subst (S - 1)) :
+    (hG : G * S = (exp ℚ).subst (S - 1)) :
     (X ^ 2 - 4 * X ^ 3) * derivative ℚ (derivative ℚ G) + (-6 * X ^ 2) * derivative ℚ G + (-4 * X ^ 2) * G =
       0 := by
   have hS0' : constantCoeff (S - 1) = 0 := by simp [hS0]
   have hsub : HasSubst (S - 1) := HasSubst.of_constantCoeff_zero' hS0'
-  have hE0 : derivative ℚ ((PowerSeries.exp ℚ).subst (S - 1)) =
-      (PowerSeries.exp ℚ).subst (S - 1) * derivative ℚ (S - 1) := by
+  have hE0 : derivative ℚ ((exp ℚ).subst (S - 1)) =
+      (exp ℚ).subst (S - 1) * derivative ℚ (S - 1) := by
     rw [derivative_subst hsub, derivative_exp]
   have hd1 : derivative ℚ (S - 1) = derivative ℚ S := by simp
   rw [hd1] at hE0
@@ -47,22 +47,22 @@ theorem key (G S : ℚ⟦X⟧)
     simp [Derivation.leibniz]
     ring
   have hdG : derivative ℚ G * S + G * derivative ℚ S =
-      derivative ℚ ((PowerSeries.exp ℚ).subst (S - 1)) := by
+      derivative ℚ ((exp ℚ).subst (S - 1)) := by
     rw [← hLg, hG]
-  have hB2 : 2 * derivative ℚ ((PowerSeries.exp ℚ).subst (S - 1)) = -4 * G := by
+  have hB2 : 2 * derivative ℚ ((exp ℚ).subst (S - 1)) = -4 * G := by
     linear_combination 2 * hE0 + (-2 * derivative ℚ S) * hG + G * h2
   have hA2 : 2 * ((1 - 4 * X) * derivative ℚ G) =
-      4 * G - 4 * (PowerSeries.exp ℚ).subst (S - 1) := by
+      4 * G - 4 * (exp ℚ).subst (S - 1) := by
     linear_combination 2 * S * hdG - 2 * derivative ℚ G * hS - G * h2 + S * hB2 - 4 * hG
   have hL : derivative ℚ (2 * ((1 - 4 * X) * derivative ℚ G)) =
       2 * (1 - 4 * X) * derivative ℚ (derivative ℚ G) - 8 * derivative ℚ G := by
     simp [Derivation.leibniz, d2, d4]
     ring
-  have hR : derivative ℚ (4 * G - 4 * (PowerSeries.exp ℚ).subst (S - 1)) =
-      4 * derivative ℚ G - 4 * derivative ℚ ((PowerSeries.exp ℚ).subst (S - 1)) := by
+  have hR : derivative ℚ (4 * G - 4 * (exp ℚ).subst (S - 1)) =
+      4 * derivative ℚ G - 4 * derivative ℚ ((exp ℚ).subst (S - 1)) := by
     simp [Derivation.leibniz, d4]
   have hdd : 2 * (1 - 4 * X) * derivative ℚ (derivative ℚ G) - 8 * derivative ℚ G =
-      4 * derivative ℚ G - 4 * derivative ℚ ((PowerSeries.exp ℚ).subst (S - 1)) := by
+      4 * derivative ℚ G - 4 * derivative ℚ ((exp ℚ).subst (S - 1)) := by
     rw [← hL, ← hR, hA2]
   have hc : (2 : ℚ⟦X⟧) ≠ 0 := by
     intro h
@@ -78,7 +78,7 @@ theorem key (G S : ℚ⟦X⟧)
 theorem keyC (G S : ℚ⟦X⟧)
     (hS : S ^ 2 = 1 - 4 * X)
     (hS0 : constantCoeff S = 1)
-    (hG : G * S = (PowerSeries.exp ℚ).subst (S - 1)) :
+    (hG : G * S = (exp ℚ).subst (S - 1)) :
     derivative ℚ (derivative ℚ G) * X * X * C 1 + derivative ℚ (derivative ℚ G) * X * X * X * C (-4) +
       derivative ℚ G * X * X * C (-6) + G * X * X * C (-4) =
       0 := by
@@ -89,11 +89,11 @@ theorem keyC (G S : ℚ⟦X⟧)
 theorem rel (G S : ℚ⟦X⟧)
     (hS : S ^ 2 = 1 - 4 * X)
     (hS0 : constantCoeff S = 1)
-    (hG : G * S = (PowerSeries.exp ℚ).subst (S - 1)) (m : ℕ) :
+    (hG : G * S = (exp ℚ).subst (S - 1)) (m : ℕ) :
     1 * ((m : ℚ) + 3) * ((m : ℚ) + 2) * coeff (m + 1 + 1 + 1) G + (-4) * ((m : ℚ) + 2) * ((m : ℚ) + 1) * coeff (m + 1 + 1) G +
       (-6) * ((m : ℚ) + 2) * coeff (m + 1 + 1) G + (-4) * coeff (m + 1) G = 0 := by
   have h := congrArg (coeff (m + 1 + 1 + 1)) (keyC G S hS hS0 hG)
-  simp only [map_add, PowerSeries.coeff_mul_C, PowerSeries.coeff_succ_mul_X, coeff_derivative,
+  simp only [map_add, coeff_mul_C, coeff_succ_mul_X, coeff_derivative,
     map_zero] at h
   push_cast at h
   linear_combination h
@@ -101,12 +101,12 @@ theorem rel (G S : ℚ⟦X⟧)
 theorem relE0 (G S : ℚ⟦X⟧)
     (hS : S ^ 2 = 1 - 4 * X)
     (hS0 : constantCoeff S = 1)
-    (hG : G * S = (PowerSeries.exp ℚ).subst (S - 1)) :
+    (hG : G * S = (exp ℚ).subst (S - 1)) :
     2 * coeff (0 + 1 + 1) G + (-6) * coeff (0 + 1) G +
       (-4) * coeff (0) G = 0 := by
   have h := congrArg (coeff (0 + 1 + 1)) (keyC G S hS hS0 hG)
-  simp only [map_add, PowerSeries.coeff_mul_C, PowerSeries.coeff_succ_mul_X, coeff_derivative,
-    map_zero, PowerSeries.coeff_zero_mul_X] at h
+  simp only [map_add, coeff_mul_C, coeff_succ_mul_X, coeff_derivative,
+    map_zero, coeff_zero_mul_X] at h
   push_cast at h
   linear_combination h
 

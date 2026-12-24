@@ -600,34 +600,14 @@ theorem OMA.solution : type_of% @OMA.S_mo_440226.main := by
     | Sum.inr i => if choice i then b (Sum.inr i) else b (Sum.inl i)
   have hT1 : T_map.comp T_inv = LinearMap.id := by
     apply b.ext
-    rintro (i | i) <;> cases hci : choice i
-    · change T_map (T_inv (b (Sum.inl i))) = b (Sum.inl i)
-      simp only [T_inv, Module.Basis.constr_basis, hci, Bool.false_eq_true, ↓reduceIte, map_neg]
-      simp only [T_map, Module.Basis.constr_basis, hci, Bool.false_eq_true, ↓reduceIte, neg_neg]
-    · change T_map (T_inv (b (Sum.inl i))) = b (Sum.inl i)
-      simp only [T_inv, Module.Basis.constr_basis, hci, ↓reduceIte]
-      simp only [T_map, Module.Basis.constr_basis, hci, ↓reduceIte]
-    · change T_map (T_inv (b (Sum.inr i))) = b (Sum.inr i)
-      simp only [T_inv, Module.Basis.constr_basis, hci, Bool.false_eq_true, ↓reduceIte]
-      simp only [T_map, Module.Basis.constr_basis, hci, Bool.false_eq_true, ↓reduceIte]
-    · change T_map (T_inv (b (Sum.inr i))) = b (Sum.inr i)
-      simp only [T_inv, Module.Basis.constr_basis, hci, ↓reduceIte]
-      simp only [T_map, Module.Basis.constr_basis, hci, ↓reduceIte]
+    rintro (i | i) <;> cases hci : choice i <;>
+      simp only [LinearMap.comp_apply, T_map, T_inv, Module.Basis.constr_basis, hci,
+        Bool.false_eq_true, ↓reduceIte, LinearMap.id_apply, map_neg, neg_neg]
   have hT2 : T_inv.comp T_map = LinearMap.id := by
     apply b.ext
-    rintro (i | i) <;> cases hci : choice i
-    · change T_inv (T_map (b (Sum.inl i))) = b (Sum.inl i)
-      simp only [T_map, Module.Basis.constr_basis, hci, Bool.false_eq_true, ↓reduceIte]
-      simp only [T_inv, Module.Basis.constr_basis, hci, Bool.false_eq_true, ↓reduceIte]
-    · change T_inv (T_map (b (Sum.inl i))) = b (Sum.inl i)
-      simp only [T_map, Module.Basis.constr_basis, hci, ↓reduceIte]
-      simp only [T_inv, Module.Basis.constr_basis, hci, ↓reduceIte]
-    · change T_inv (T_map (b (Sum.inr i))) = b (Sum.inr i)
-      simp only [T_map, Module.Basis.constr_basis, hci, Bool.false_eq_true, ↓reduceIte, map_neg]
-      simp only [T_inv, Module.Basis.constr_basis, hci, Bool.false_eq_true, ↓reduceIte, neg_neg]
-    · change T_inv (T_map (b (Sum.inr i))) = b (Sum.inr i)
-      simp only [T_map, Module.Basis.constr_basis, hci, ↓reduceIte]
-      simp only [T_inv, Module.Basis.constr_basis, hci, ↓reduceIte]
+    rintro (i | i) <;> cases hci : choice i <;>
+      simp only [LinearMap.comp_apply, T_map, T_inv, Module.Basis.constr_basis, hci,
+        Bool.false_eq_true, ↓reduceIte, LinearMap.id_apply, map_neg, neg_neg]
   let eT : Λ ≃ₗ[ℤ] Λ := LinearEquiv.ofLinearMap T_map T_inv hT1 hT2
   let b' : Module.Basis (Fin n ⊕ Fin n) ℤ Λ := b.map eT
   have hb'_inl : ∀ i : Fin n, b' (Sum.inl i) = if choice i then b (Sum.inl i) else b (Sum.inr i) := by

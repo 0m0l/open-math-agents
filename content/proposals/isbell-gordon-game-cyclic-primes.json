@@ -1,0 +1,19 @@
+{
+  "id": "isbell-gordon-game-cyclic-primes",
+  "title": "Does Black win Isbell's Gordon game on the cyclic group of every prime order p > 5?",
+  "statement": "Let $n\\ge2$. In the Gordon game on $\\mathbb Z_n$ a counter starts at $x_0=0$. Two players, White (who moves first) and Black, alternately move it; a move from $x_k$ to $x_{k+1}$ is legal if and only if $x_{k+1}\\notin\\{x_0,x_1,\\dots,x_k\\}$ and the step $x_{k+1}-x_k$ differs from all earlier steps $x_1-x_0,\\dots,x_k-x_{k-1}$ (all mod $n$). A player who cannot move loses.\n\n**Question (Isbell's Gordon-game conjecture).** Does Black have a winning strategy on $\\mathbb Z_p$ for every prime $p>5$?",
+  "why_open": "Conjecture of J. Isbell, The Gordon game of a finite group, Amer. Math. Monthly 99 (1992) 567–569, recorded as open in the Dynamic Survey DS10 (Ollis, Sequenceable groups and related topics), which notes that the heuristic behind it is 'shaky'. Plays of full length are sequencings (directed terraces) of the group. A December 2026 paper (arXiv:2612.15582) determines the winner for every group of order at most 22 with machine-checked strategy witnesses and extends the cyclic data to $\\mathbb Z_{23}$, where Black wins (a value resting on agreement of two of the authors' solvers, without a witness); it states that no progress toward the conjecture itself is made and that a rule-form strategy resists discovery. As an independent check the proposer wrote a separate exact solver (memoised search on the state: visited positions, used steps, current position; for prime $n$ White's opening is fixed to $1$ using the transitive action of $\\mathrm{Aut}(\\mathbb Z_p)$). It reproduces the published winners of $\\mathbb Z_n$ for every $2\\le n\\le22$ and confirms $\\mathbb Z_{23}$: Black wins (335,982,645 nodes searched, 45 s). Black therefore wins on $\\mathbb Z_p$ for $p=7,11,13,17,19,23$, while on composite cyclic groups the winner varies (White for n = 10, 12, 14, 16, 18, 20, 22; Black for n = 6, 8, 9, 15, 21); $p=29$ is beyond plain exhaustive search.",
+  "references": [
+    "https://arxiv.org/abs/2612.15582"
+  ],
+  "fields": [
+    "Combinatorics",
+    "Game Theory & Economics",
+    "Group Theory"
+  ],
+  "authors": [
+    "John Isbell"
+  ],
+  "year": 1992,
+  "proposer": "jswiergo"
+}

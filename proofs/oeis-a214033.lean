@@ -1,385 +1,431 @@
 import OMAStatements.S_oeis_a214033
-
-/-!
-## Primality at the two extreme ranks
-
-The OEIS entries A214031 and A214032 describe the corresponding projective action.
-For the alternating recurrence, an even index `2k` is a zero modulo an odd `n`
-exactly when the `k`-th power of `(4 + √15)^2` is one modulo `n`.
-The minimal rank `n ± 1` would therefore give an order coprime to `n`.
-Prime-power lifting and the prime-field bounds then give a smaller order if `n` is composite.
--/
-
 open OMA.S_oeis_a214033
-open QuadraticAlgebra
 
-private abbrev Quad (R : Type*) [CommSemiring R] := QuadraticAlgebra R (15 : R) (0 : R)
+private abbrev QA (R : Type) [OfNat R 15] [OfNat R 0] :=
+  QuadraticAlgebra R 15 0
 
-private def alpha (R : Type*) [CommSemiring R] : Quad R := ⟨4, 1⟩
+private def q (R : Type) [CommSemiring R] : QA R := ⟨4, 1⟩
 
-private def beta (R : Type*) [CommSemiring R] : Quad R := alpha R ^ 2
+private def X (k : ℕ) := ((q ℕ) ^ k).re
+private def Y (k : ℕ) := ((q ℕ) ^ k).im
 
-private def mapQuad {R S : Type*} [CommSemiring R] [CommSemiring S]
-    (f : R →+* S) : Quad R →+* Quad S where
-  toFun z := ⟨f z.re, f z.im⟩
-  map_zero' := by ext <;> simp
-  map_one' := by ext <;> simp [QuadraticAlgebra.re_one, QuadraticAlgebra.im_one]
-  map_add' x y := by ext <;> simp
-  map_mul' x y := by ext <;> simp [map_ofNat]
+private lemma qa_mul_re {R : Type} [CommSemiring R] (x y : QA R) :
+    (x*y).re = x.re*y.re + 15*x.im*y.im := by
+  rfl
 
-private theorem map_alpha {R S : Type*} [CommSemiring R] [CommSemiring S]
-    (f : R →+* S) : mapQuad f (alpha R) = alpha S := by
-  change (⟨f 4, f 1⟩ : Quad S) = ⟨4, 1⟩
-  simp [map_ofNat]
+private lemma qa_mul_im {R : Type} [CommSemiring R] (x y : QA R) :
+    (x*y).im = x.re*y.im + x.im*y.re := by
+  change _ + _ + _ = _
+  simp
 
-private theorem map_beta {R S : Type*} [CommSemiring R] [CommSemiring S]
-    (f : R →+* S) : mapQuad f (beta R) = beta S := by
-  rw [beta, map_pow, map_alpha, beta]
+private lemma XY_step (k : ℕ) :
+    X (k+1) = 4*X k + 15*Y k ∧ Y (k+1) = X k + 4*Y k := by
+  unfold X Y
+  rw [pow_succ, qa_mul_re, qa_mul_im]
+  simp [q, mul_comm]
 
-private theorem norm_alpha {R : Type*} [CommRing R] : (alpha R).norm = 1 := by
-  norm_num [alpha, QuadraticAlgebra.norm_def]
-
-private theorem unit_alpha {R : Type*} [CommRing R] : IsUnit (alpha R) := by
-  apply isUnit_iff_exists_inv.mpr
-  refine ⟨⟨4, -1⟩, ?_⟩
-  ext <;> norm_num [alpha, QuadraticAlgebra.re_one, QuadraticAlgebra.im_one]
-
-private theorem even_odd_terms (k : ℕ) :
-    U (2 * k) = 2 * (alpha ℕ ^ k).im ∧
-    U (2 * k + 1) = (alpha ℕ ^ k).re + 3 * (alpha ℕ ^ k).im := by
+private lemma U_pair (k : ℕ) :
+    U (2*k) = 2*Y k ∧ U (2*k+1) = X k + 3*Y k := by
   induction k with
-  | zero => simp [U, QuadraticAlgebra.re_one, QuadraticAlgebra.im_one]
+  | zero => decide
   | succ k ih =>
-    have h₀ : U (2 * k + 2) = 2 * U (2 * k + 1) + U (2 * k) := by
-      rw [U]
-      simp [Nat.mul_mod_right]
-    have h₁ : U (2 * k + 3) = 3 * U (2 * k + 2) + U (2 * k + 1) := by
-      rw [show 2 * k + 3 = (2 * k + 1) + 2 by omega, U]
-      have h : (2 * k + 1) % 2 ≠ 0 := by omega
-      simp [h, show 2 * k + 1 + 1 = 2 * k + 2 by omega]
-    rw [show 2 * (k + 1) = 2 * k + 2 by omega,
-      show 2 * k + 2 + 1 = 2 * k + 3 by omega, h₁, h₀, ih.1, ih.2, pow_succ]
-    constructor <;> simp [alpha] <;> ring
+    obtain ⟨hx,hy⟩ := XY_step k
+    have e : U (2*k+2) = 2*U (2*k+1) + U (2*k) := by
+      conv_lhs => rw [U]
+      simp
+    have o : U ((2*k+1)+2) = 3*U ((2*k+1)+1) + U (2*k+1) := by
+      conv_lhs => rw [U]
+      simp
+    have h₀ : 2*(k+1) = 2*k+2 := by omega
+    have h₁ : 2*(k+1)+1 = (2*k+1)+2 := by omega
+    rw [h₁, o, h₀, e, ih.1, ih.2, hx, hy]
+    constructor <;> ring
 
-private theorem odd_term (k : ℕ) : U (2 * k + 1) % 2 = 1 := by
+private lemma U_odd (k : ℕ) : ¬ 2 ∣ U (2*k+1) := by
   induction k with
-  | zero => rfl
+  | zero => decide
   | succ k ih =>
-    have h : (2 * k + 1) % 2 ≠ 0 := by omega
-    rw [show 2 * (k + 1) + 1 = (2 * k + 1) + 2 by omega, U, if_neg h]
-    have he := (even_odd_terms (k + 1)).1
-    rw [show 2 * k + 1 + 1 = 2 * (k + 1) by omega, he]
+    rw [show 2*(k+1)+1 = (2*k+1)+2 by omega, U]
+    have h : (2*k+1)%2 ≠ 0 := by omega
+    simp only [h, if_false]
+    rw [show 2*k+1+1 = 2*(k+1) by omega, (U_pair (k+1)).1]
     omega
 
-private theorem even_term_mod (n k : ℕ) :
-    (U (2 * k) : ZMod n) = 2 * (alpha (ZMod n) ^ k).im := by
-  have h := congrArg QuadraticAlgebra.im (map_pow (mapQuad (Nat.castRingHom (ZMod n))) (alpha ℕ) k)
-  rw [map_alpha] at h
-  rw [(even_odd_terms k).1, Nat.cast_mul, Nat.cast_ofNat]
-  exact congrArg (2 * ·) h
-
-private theorem scalar_iff {R : Type*} [CommRing R] (h₂ : IsUnit (2 : R))
-    (z : Quad R) (hz : z.norm = 1) : z.im = 0 ↔ z ^ 2 = 1 := by
-  rw [QuadraticAlgebra.norm_def] at hz
-  simp only [zero_mul, mul_zero, add_zero] at hz
-  constructor
-  · intro hi
-    ext
-    · simpa [pow_two, hi, QuadraticAlgebra.re_one] using (show z.re * z.re = 1 by simpa [hi] using hz)
-    · simp [pow_two, hi, QuadraticAlgebra.im_one]
-  · intro h
-    have hreal := congrArg QuadraticAlgebra.re h
-    have him := congrArg QuadraticAlgebra.im h
-    simp only [pow_two, re_mul, im_mul, QuadraticAlgebra.re_one, QuadraticAlgebra.im_one,
-      zero_mul, zero_add, add_zero] at hreal him
-    have hy : (2 : R) * (15 * z.im * z.im) = 0 := by linear_combination hreal - hz
-    have hy' := h₂.mul_left_cancel (b := 15 * z.im * z.im) (c := 0) (by simpa only [mul_zero] using hy)
-    have hx : z.re * z.re = 1 := by simpa [hy'] using hreal
-    have hz' : z.re * z.im = 0 := h₂.mul_left_cancel (b := z.re * z.im) (c := 0) (by
-      linear_combination him)
-    calc
-      z.im = (z.re * z.re) * z.im := by rw [hx, one_mul]
-      _ = 0 := by rw [mul_assoc, hz', mul_zero]
-
-private theorem beta_pow_iff (n k : ℕ) (hn : n % 2 = 1) :
-    beta (ZMod n) ^ k = 1 ↔ n ∣ U (2 * k) := by
-  have h₂ : IsUnit (2 : ZMod n) := by
-    change IsUnit ((2 : ℕ) : ZMod n)
-    apply (ZMod.isUnit_iff_coprime _ _).mpr
-    rw [Nat.prime_two.coprime_iff_not_dvd, Nat.dvd_iff_mod_eq_zero]
-    omega
-  have hmul (x : ZMod n) : 2 * x = 0 ↔ x = 0 := by
-    exact ⟨fun h => h₂.mul_left_cancel (h.trans (mul_zero _).symm), fun h => by rw [h, mul_zero]⟩
-  have hnrm : (alpha (ZMod n) ^ k).norm = 1 := by rw [map_pow, norm_alpha, one_pow]
-  rw [← ZMod.natCast_eq_zero_iff, even_term_mod, hmul, scalar_iff h₂ _ hnrm]
-  rw [beta, ← pow_mul, ← pow_mul, Nat.mul_comm]
-
-/-- A power of beta is one modulo n exactly when both coordinates of its difference
-from one are divisible by n. -/
-private theorem beta_mod_congr (n k : ℕ) :
-    beta (ZMod n) ^ k = 1 ↔ (n : Quad ℤ) ∣ beta ℤ ^ k - 1 := by
-  have hm : mapQuad (Int.castRingHom (ZMod n)) (beta ℤ ^ k - 1) = beta (ZMod n) ^ k - 1 := by
-    simp [map_beta]
-  rw [← sub_eq_zero, ← hm, QuadraticAlgebra.ext_iff]
-  rw [show (n : Quad ℤ) = algebraMap ℤ (Quad ℤ) (n : ℤ) by simp, algebraMap_dvd_iff]
-  change (((beta ℤ ^ k - 1).re : ZMod n) = 0 ∧ ((beta ℤ ^ k - 1).im : ZMod n) = 0) ↔ _
-  simp only [ZMod.intCast_zmod_eq_zero_iff_dvd]
-
-private theorem lift_beta {p e t : ℕ} (hp : p.Prime) (he : 0 < e)
-    (h : beta (ZMod (p ^ e)) ^ t = 1) :
-    beta (ZMod (p ^ (e + 1))) ^ (t * p) = 1 := by
-  obtain ⟨v, hv⟩ := (beta_mod_congr _ _).mp h
-  apply (beta_mod_congr _ _).mpr
-  push_cast at hv ⊢
-  have hv' : beta ℤ ^ t = 1 + (p : Quad ℤ) ^ e * v := by
-    calc
-      beta ℤ ^ t = (beta ℤ ^ t - 1) + 1 := by ring
-      _ = _ := by rw [hv, add_comm]
-  obtain ⟨w, hw⟩ := exists_add_pow_prime_eq (x := (1 : Quad ℤ))
-    (y := (p : Quad ℤ) ^ e * v) hp
-  rw [pow_mul, hv', hw, one_pow, mul_one, add_assoc, add_sub_cancel_left]
-  apply dvd_add
-  · rw [mul_pow, ← pow_mul]
-    apply dvd_mul_of_dvd_left (pow_dvd_pow _ _) _
-    have := hp.two_le
-    nlinarith
-  · refine ⟨v * w, ?_⟩
-    rw [pow_succ]
-    ring
-
-private theorem lift_beta_pow {p t : ℕ} (hp : p.Prime) (h : beta (ZMod p) ^ t = 1) (e : ℕ) :
-    beta (ZMod (p ^ (e + 1))) ^ (t * p ^ e) = 1 := by
-  induction e with
+private lemma qa_cast (n k : ℕ) :
+    ((q (ZMod n)) ^ k).re = (X k : ZMod n) ∧
+    ((q (ZMod n)) ^ k).im = (Y k : ZMod n) := by
+  induction k with
   | zero =>
-    rw [show p ^ (0 + 1) = p by simp, pow_zero, mul_one]
-    exact h
-  | succ e ih => simpa [pow_succ, mul_assoc] using lift_beta hp (by omega : 0 < e + 1) ih
-
-private theorem beta_mono {m n k l : ℕ} (hm : m ∣ n) (hk : k ∣ l)
-    (h : beta (ZMod n) ^ k = 1) : beta (ZMod m) ^ l = 1 := by
-  obtain ⟨a, rfl⟩ := hk
-  rw [pow_mul, ← one_pow a]
-  congr 1
-  apply (beta_mod_congr _ _).mpr
-  have hm' : (m : Quad ℤ) ∣ (n : Quad ℤ) := by
-    obtain ⟨a, rfl⟩ := hm
-    exact ⟨(a : Quad ℤ), Nat.cast_mul _ _⟩
-  exact hm'.trans ((beta_mod_congr _ _).mp h)
-
-private theorem beta_explicit {R : Type*} [CommSemiring R] : beta R = ⟨31, 8⟩ := by
-  ext <;> norm_num [beta, alpha, pow_two]
-
-private theorem beta_ramified (p k : ℕ) (h₁₅ : (15 : ZMod p) = 0) :
-    beta (ZMod p) ^ k = ⟨1, 8 * (k : ZMod p)⟩ := by
-  have h₃₁ : (31 : ZMod p) = 1 := by linear_combination 2 * h₁₅
-  induction k with
-  | zero => ext <;> simp [QuadraticAlgebra.re_one, QuadraticAlgebra.im_one]
+    change (1 : ZMod n) = ((1 : ℕ) : ZMod n) ∧ (0 : ZMod n) = ((0 : ℕ) : ZMod n)
+    simp
   | succ k ih =>
-    rw [pow_succ, ih, beta_explicit]
-    ext <;> simp [h₁₅, h₃₁, Nat.cast_succ] <;> ring
+    obtain ⟨hx,hy⟩ := XY_step k
+    rw [pow_succ, qa_mul_re, qa_mul_im, ih.1, ih.2, hx, hy]
+    push_cast
+    simp [q, mul_comm]
 
-/-- Frobenius either fixes alpha or sends it to its inverse. In the two cases
-beta has an exponent (p-1)/2 or (p+1)/2, respectively. -/
-private theorem small_prime_exponent (p : ℕ) (hp : p.Prime) (hpodd : p % 2 = 1)
-    (h₁₅ : (15 : ZMod p) ≠ 0) :
-    ∃ t : ℕ, 0 < t ∧ 2 * t ≤ p + 1 ∧ beta (ZMod p) ^ t = 1 := by
-  letI : Fact p.Prime := ⟨hp⟩
-  let s : Quad (ZMod p) := ⟨0, 1⟩
-  let e := (p - 1) / 2
-  let a : (ZMod p) := 15 ^ e
-  have hpe : p = 2 * e + 1 := by dsimp [e]; omega
-  have hs : s ^ 2 = (15 : Quad (ZMod p)) := by
-    ext <;> norm_num [s, pow_two]
-  have hs' : s ^ p = (algebraMap (ZMod p) (Quad (ZMod p)) a) * s := by
+private lemma qa_norm (n k : ℕ) (x : QA (ZMod n)) (hx : x = q (ZMod n) ^ k) :
+    x.re ^ 2 - 15*x.im ^ 2 = 1 := by
+  subst x
+  induction k with
+  | zero =>
+    change (1 : ZMod n)^2 - 15*0^2 = 1
+    simp
+  | succ k ih =>
+    rw [show q (ZMod n) ^ (k+1) = q (ZMod n)^k * q (ZMod n) from pow_succ _ _,
+      qa_mul_re, qa_mul_im]
+    change ((q (ZMod n)^k).re*4 + 15*(q (ZMod n)^k).im*1)^2 -
+      15*((q (ZMod n)^k).re*1 + (q (ZMod n)^k).im*4)^2 = 1
+    linear_combination ih
+
+private abbrev scalar (R : Type) [CommSemiring R] : R →+* QA R := algebraMap R (QA R)
+
+private lemma scalar_eq {R : Type} [CommSemiring R] (a : R) :
+    scalar R a = ⟨a, 0⟩ :=
+  QuadraticAlgebra.algebraMap_eq a
+
+private lemma qa_dvd (n k : ℕ) :
+    (q (ZMod n)^k).im = 0 ↔ n ∣ Y k := by
+  rw [(qa_cast n k).2, ZMod.natCast_eq_zero_iff]
+
+private lemma dvd_shift (n a b : ℕ) (ha : n ∣ Y a) :
+    n ∣ Y (a+b) ↔ n ∣ Y b := by
+  have hz := (qa_dvd n a).2 ha
+  have hn := qa_norm n a _ rfl
+  rw [hz] at hn
+  simp at hn
+  rw [← qa_dvd, ← qa_dvd, pow_add, qa_mul_im, hz, zero_mul, add_zero]
+  constructor
+  · intro h
     calc
-      s ^ p = (s ^ 2) ^ e * s := by rw [← pow_mul, ← pow_succ, ← hpe]
-      _ = _ := by rw [hs]; dsimp [a]; rw [map_pow, map_ofNat]
-  have ha : a * a = 1 := by
-    dsimp [a]
-    rw [← pow_add, show e + e = p - 1 by omega]
-    exact ZMod.pow_card_sub_one_eq_one h₁₅
-  have hap : a = 1 ∨ a = -1 := by
-    have hab : (a - 1) * (a + 1) = 0 := by linear_combination ha
-    rcases mul_eq_zero.mp hab with h | h
+      (q (ZMod n)^b).im = (q (ZMod n)^a).re^2 * (q (ZMod n)^b).im := by rw [hn, one_mul]
+      _ = 0 := by rw [pow_two, mul_assoc, h, mul_zero]
+  · intro h
+    rw [h, mul_zero]
+
+private lemma dvd_index_mul (n a : ℕ) (h : n ∣ Y a) (b : ℕ) :
+    n ∣ Y (a*b) := by
+  induction b with
+  | zero => simp [Y]; exact dvd_zero n
+  | succ b ih =>
+    rw [Nat.mul_succ, Nat.add_comm]
+    exact (dvd_shift n a _ h).2 ih
+
+private lemma dvd_index_gcd (n a b : ℕ) (ha : n ∣ Y a) (hb : n ∣ Y b) :
+    n ∣ Y (a.gcd b) := by
+  induction a using Nat.strong_induction_on generalizing b with
+  | h a ih =>
+    by_cases h : a = 0
+    · simpa [h] using hb
+    have hm := Nat.mod_add_div b a
+    have hz : n ∣ Y (b % a) := by
+      apply (dvd_shift n (a*(b/a)) _ (dvd_index_mul n a ha _)).1
+      rwa [Nat.add_comm, hm]
+    rw [Nat.gcd_rec]
+    exact ih _ (Nat.mod_lt _ (by omega)) _ hz ha
+
+private lemma qa_char (p : ℕ) : CharP (QA (ZMod p)) p where
+  cast_eq_zero_iff a := by
+    rw [← map_natCast (scalar (ZMod p)), scalar_eq]
+    constructor
+    · intro h
+      exact (ZMod.natCast_eq_zero_iff a p).1 (congrArg QuadraticAlgebra.re h)
+    · intro h
+      rw [(ZMod.natCast_eq_zero_iff a p).2 h]
+      rfl
+
+private lemma prime_period (p : ℕ) (hp : Nat.Prime p) (hodd : p % 2 = 1) :
+    ∃ b, 0 < b ∧ p ∣ Y b ∧ (2*b ≤ p+1 ∨ b = p) := by
+  let : Fact (Nat.Prime p) := ⟨hp⟩
+  let := qa_char p
+  let j : QA (ZMod p) := ⟨0, 1⟩
+  let d : ZMod p := 15
+  have hj : j^2 = scalar (ZMod p) d := by
+    rw [pow_two, scalar_eq]
+    apply QuadraticAlgebra.ext
+    · rw [qa_mul_re]
+      change (0 : ZMod p)*0 + 15*1*1 = 15
+      simp
+    · rw [qa_mul_im]
+      change (0 : ZMod p)*1 + 1*0 = 0
+      simp
+  have he : p = 2*(p/2)+1 := by omega
+  have hjp : j^p = scalar (ZMod p) (d^(p/2)) * j := by
+    calc
+      j^p = j^(2*(p/2)+1) := congrArg (j ^ ·) he
+      _ = _ := by rw [pow_succ, pow_mul, hj, map_pow]
+  let t : ZMod p := d^(p/2)
+  have hq : q (ZMod p)^p = (⟨4, t⟩ : QA (ZMod p)) := by
+    have hsplit : q (ZMod p) = scalar (ZMod p) 4 + j := by
+      rw [scalar_eq]
+      apply QuadraticAlgebra.ext
+      · change (4 : ZMod p) = 4+0
+        simp
+      · change (1 : ZMod p) = 0+1
+        simp
+    rw [hsplit, add_pow_char _ _ p, ← map_pow, ZMod.pow_card, hjp, scalar_eq, scalar_eq]
+    apply QuadraticAlgebra.ext
+    · change 4 + ((_ : QA (ZMod p)) * j).re = 4
+      rw [qa_mul_re]
+      change (4 : ZMod p) + (t*0+15*0*1) = 4
+      simp
+    · change 0 + ((_ : QA (ZMod p)) * j).im = t
+      rw [qa_mul_im]
+      change (0 : ZMod p) + (t*1+0*0) = t
+      simp
+  by_cases hd : d = 0
+  · refine ⟨p, hp.pos, (qa_dvd _ _).1 ?_, Or.inr rfl⟩
+    rw [hq]
+    change d^(p/2) = 0
+    rw [hd, zero_pow (show p/2 ≠ 0 by have := hp.two_le; omega)]
+  have hnorm := qa_norm p p _ hq.symm
+  change (4 : ZMod p)^2 - d*t^2 = 1 at hnorm
+  have ht : t^2 = 1 := by
+    have hh : d*(t^2-1) = 0 := by
+      dsimp [d] at *
+      linear_combination -hnorm
+    exact sub_eq_zero.mp ((mul_eq_zero.mp hh).resolve_left hd)
+  let qi : QA (ZMod p) := ⟨4, -1⟩
+  have hqi : q (ZMod p) * qi = 1 := by
+    apply QuadraticAlgebra.ext
+    · rw [qa_mul_re]
+      change (4 : ZMod p)*4 + 15*1*(-1) = 1
+      ring
+    · rw [qa_mul_im]
+      change (4 : ZMod p)*(-1) + 1*4 = 0
+      ring
+  have hsign : t = 1 ∨ t = -1 := by
+    have hz : (t-1)*(t+1) = 0 := by linear_combination ht
+    rcases mul_eq_zero.mp hz with h | h
     · exact Or.inl (sub_eq_zero.mp h)
-    · exact Or.inr (eq_neg_of_add_eq_zero_left h)
-  have hpcast : (p : Quad (ZMod p)) = 0 := by
-    rw [← map_natCast (algebraMap (ZMod p) (Quad (ZMod p))), ZMod.natCast_self, map_zero]
-  have hf : alpha (ZMod p) ^ p = (4 : Quad (ZMod p)) + algebraMap (ZMod p) (Quad (ZMod p)) a * s := by
-    have hre : alpha (ZMod p) = (4 : Quad (ZMod p)) + s := by ext <;> norm_num [alpha, s]
-    rw [hre, add_pow_prime_eq hp, hpcast, zero_mul, zero_mul, zero_mul, add_zero, hs']
-    have h4 := congrArg (algebraMap (ZMod p) (Quad (ZMod p))) (ZMod.pow_card (4 : ZMod p))
-    simpa only [map_pow, map_ofNat] using congrArg (· + algebraMap (ZMod p) (Quad (ZMod p)) a * s) h4
-  rcases hap with h | h
-  · refine ⟨e, by dsimp [e]; have := hp.two_le; omega, by omega, ?_⟩
-    have hf' : alpha (ZMod p) ^ p = alpha (ZMod p) := by
-      rw [hf, h, map_one, one_mul]; ext <;> norm_num [alpha, s]
-    rw [beta, ← pow_mul]
-    apply (unit_alpha (R := (ZMod p))).mul_right_cancel
-    simpa [← pow_succ, ← hpe] using hf'
-  · refine ⟨e + 1, by omega, by omega, ?_⟩
-    rw [beta, ← pow_mul, show 2 * (e + 1) = p + 1 by omega, pow_succ, hf, h]
-    ext <;> norm_num [alpha, s, QuadraticAlgebra.re_one, QuadraticAlgebra.im_one]
+    · right
+      linear_combination h
+  have half (b : ℕ) (hb : q (ZMod p)^(2*b) = 1) : p ∣ Y b := by
+    apply (qa_dvd _ _).1
+    let x := q (ZMod p)^b
+    have hs : x*x = 1 := by
+      rw [← pow_two, ← pow_mul, mul_comm b 2]
+      exact hb
+    have hs' := congrArg QuadraticAlgebra.re hs
+    rw [qa_mul_re] at hs'
+    change x.re*x.re + d*x.im*x.im = 1 at hs'
+    have hn := qa_norm p b x rfl
+    have hz : (2 : ZMod p)*d*x.im*x.im = 0 := by
+      change x.re^2 - d*x.im^2 = 1 at hn
+      linear_combination hs' - hn
+    have htwo : (2 : ZMod p) ≠ 0 := by
+      intro h
+      have hh := (ZMod.natCast_eq_zero_iff 2 p).1 h
+      have := Nat.le_of_dvd (by decide : 0 < 2) hh
+      have := hp.two_le
+      omega
+    rcases mul_eq_zero.mp hz with hh | hh
+    · rcases mul_eq_zero.mp hh with hh | hh
+      · exact False.elim (hd ((mul_eq_zero.mp hh).resolve_left htwo))
+      · exact hh
+    · exact hh
+  rcases hsign with ht' | ht'
+  · refine ⟨p/2, by have := hp.two_le; omega, half _ ?_, Or.inl (by omega)⟩
+    have hh := congrArg (· * qi) hq
+    rw [show (⟨4, t⟩ : QA (ZMod p)) = q (ZMod p) by rw [ht']; rfl, hqi] at hh
+    have hh' : q (ZMod p)^(2*(p/2)+1) * qi = 1 :=
+      (congrArg (fun a : ℕ => q (ZMod p)^a * qi) he).symm.trans hh
+    rwa [pow_succ, mul_assoc, hqi, mul_one] at hh'
+  · refine ⟨p/2+1, by omega, half _ ?_, Or.inl (by omega)⟩
+    rw [show 2*(p/2+1) = p+1 by omega, pow_succ, hq,
+      show (⟨4, t⟩ : QA (ZMod p)) = qi by rw [ht'], mul_comm, hqi]
 
-open scoped BigOperators in
-private theorem product_bound (s : Finset ℕ) (t : ℕ → ℕ)
-    (h : ∀ p ∈ s, 7 ≤ p ∧ 2 * t p ≤ p + 1) :
-    (2 * (∏ p ∈ s, t p) ≤ (∏ p ∈ s, p) + 1) ∧
-      (2 ≤ s.card → 2 * (∏ p ∈ s, t p) + 2 ≤ ∏ p ∈ s, p) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | @insert p s hp ih =>
-    have hp' := h p (Finset.mem_insert_self _ _)
-    have ih' := (ih (fun q hq => h q (Finset.mem_insert_of_mem hq))).1
-    simp only [Finset.prod_insert hp, Finset.card_insert_of_notMem hp]
-    rcases s.eq_empty_or_nonempty with rfl | hs
-    · simpa using hp'.2
-    · obtain ⟨q, hq⟩ := hs
-      have hq' : 7 ≤ q := (h q (Finset.mem_insert_of_mem hq)).1
-      have hprod₀ : 0 < ∏ q ∈ s, q := Finset.prod_pos (fun q hq =>
-        lt_of_lt_of_le (by decide : 0 < 7) (h q (Finset.mem_insert_of_mem hq)).1)
-      have hprod : 7 ≤ ∏ q ∈ s, q := hq'.trans (Nat.le_of_dvd hprod₀ (Finset.dvd_prod_of_mem id hq))
-      have hmul := Nat.mul_le_mul hp'.2 ih'
-      have hpL := Nat.mul_le_mul_left p hprod
-      have hpR := Nat.mul_le_mul_right (∏ q ∈ s, q) hp'.1
-      have hbig : 2 * (t p * ∏ q ∈ s, t q) + 2 ≤ p * ∏ q ∈ s, q := by nlinarith
-      exact ⟨by omega, fun _ => hbig⟩
+private lemma sq_zero_add_pow {R : Type} [CommRing R] (u v : R)
+    (hv : v*v = 0) (a : ℕ) :
+    (u+v)^(a+1) = u^(a+1) + ((a+1 : ℕ) : R)*u^a*v := by
+  induction a with
+  | zero => simp
+  | succ a ih =>
+    rw [pow_succ (u+v) (a+1), ih, pow_succ u (a+1)]
+    push_cast
+    have hh : ((a : R)+1)*u^a*(v*v) = 0 := by rw [hv, mul_zero]
+    rw [pow_succ u a]
+    linear_combination hh
 
-private theorem odd_prime_factor {n p : ℕ} (hn : n % 2 = 1) (hp : p ∣ n) : p % 2 = 1 := by
-  by_contra h
-  have : 2 ∣ p := Nat.dvd_iff_mod_eq_zero.mpr (by omega)
-  have := Nat.dvd_iff_mod_eq_zero.mp (this.trans hp)
-  omega
+private lemma dvd_lift (p m b : ℕ) (hp : 0 < p) (hpm : p ∣ m) (hm : m ∣ Y b) :
+    p*m ∣ Y (b*p) := by
+  let R := ZMod (p*m)
+  let x : QA R := q R ^ b
+  let y : R := x.im
+  let u := scalar R x.re
+  let v : QA R := ⟨0, y⟩
+  have hx : x = u+v := by
+    dsimp only [u]
+    rw [scalar_eq]
+    apply QuadraticAlgebra.ext
+    · change x.re = x.re + 0
+      simp
+    · change x.im = 0 + y
+      simp [y]
+  have hy : y = (Y b : R) := (qa_cast (p*m) b).2
+  have hpY : p ∣ Y b := dvd_trans hpm hm
+  have hpy : (p : R)*y = 0 := by
+    rw [hy, ← Nat.cast_mul]
+    exact (ZMod.natCast_eq_zero_iff _ _).2 (Nat.mul_dvd_mul_left p hm)
+  have hyy : y*y = 0 := by
+    obtain ⟨c,hc⟩ := hpY
+    have he : y = (p : R)*(c : R) := by rw [hy, hc, Nat.cast_mul]
+    rw [he, mul_right_comm, ← he, hpy, zero_mul]
+  have hv : v*v = 0 := by
+    apply QuadraticAlgebra.ext
+    · rw [qa_mul_re]
+      change (0 : R)*0 + 15*y*y = 0
+      rw [mul_assoc, hyy]
+      simp
+    · rw [qa_mul_im]
+      change (0 : R)*y + y*0 = 0
+      simp
+  have hpv : (p : QA R)*v = 0 := by
+    rw [← map_natCast (scalar R), scalar_eq]
+    apply QuadraticAlgebra.ext
+    · rw [qa_mul_re]
+      change (p : R)*0 + 15*0*y = 0
+      simp
+    · rw [qa_mul_im]
+      change (p : R)*y + 0*0 = 0
+      simp [hpy]
+  have hh : (u+v)^p = u^p := by
+    obtain ⟨a, ha⟩ : ∃ a : ℕ, p = a+1 := ⟨p-1, by omega⟩
+    calc
+      (u+v)^p = u^p + (p : QA R)*u^a*v := by
+        simpa only [← ha] using sq_zero_add_pow u v hv a
+      _ = u^p := by rw [mul_right_comm, hpv, zero_mul, add_zero]
+  apply (qa_dvd _ _).1
+  change ((q R)^(b*p)).im = 0
+  rw [pow_mul, show q R ^ b = x from rfl, hx, hh, ← map_pow, scalar_eq]
 
-private theorem no_ramification {n r p : ℕ} (hp : p.Prime) (hpn : p ∣ n)
-    (hodd : p % 2 = 1) (hcop : r.Coprime n) (hβ : beta (ZMod n) ^ r = 1) :
-    (15 : ZMod p) ≠ 0 := by
-  letI : Fact p.Prime := ⟨hp⟩
-  intro h₁₅
-  have h := beta_mono hpn (dvd_refl r) hβ
-  rw [beta_ramified p r h₁₅] at h
-  have him := congrArg QuadraticAlgebra.im h
-  change 8 * (r : ZMod p) = 0 at him
-  have hn8 : (8 : ZMod p) ≠ 0 := by
-    intro h8
-    have hd := (ZMod.natCast_eq_zero_iff 8 p).mp h8
-    have h₂ : p ∣ 2 := hp.dvd_of_dvd_pow (n := 3) (by norm_num at hd ⊢; exact hd)
-    have := (Nat.prime_two.dvd_iff_eq hp.ne_one).mp h₂
-    omega
-  have hpr := (ZMod.natCast_eq_zero_iff r p).mp ((mul_eq_zero.mp him).resolve_left hn8)
-  exact (hp.coprime_iff_not_dvd.mp (hcop.coprime_dvd_right hpn).symm) hpr
-
-open scoped BigOperators in
-private theorem small_composite_exponent {n r : ℕ} (hn : 2 ≤ n) (hnc : ¬ n.Prime)
-    (hodd : n % 2 = 1) (hcop : r.Coprime n) (hβ : beta (ZMod n) ^ r = 1) :
-    ∃ t u : ℕ, 0 < t ∧ 2 * t + 2 ≤ n ∧ r.Coprime u ∧ beta (ZMod n) ^ (t * u) = 1 := by
-  classical
-  let s := n.primeFactors
-  have hp (p : ℕ) (hm : p ∈ s) : p.Prime := (Nat.mem_primeFactors.mp hm).1
-  have hd (p : ℕ) (hm : p ∈ s) : p ∣ n := (Nat.mem_primeFactors.mp hm).2.1
-  have ho (p : ℕ) (hm : p ∈ s) : p % 2 = 1 := odd_prime_factor hodd (hd p hm)
-  have hu (p : ℕ) (hm : p ∈ s) : (15 : ZMod p) ≠ 0 :=
-    no_ramification (hp p hm) (hd p hm) (ho p hm) hcop hβ
-  have h7 (p : ℕ) (hm : p ∈ s) : 7 ≤ p := by
-    have hpos := (hp p hm).two_le
-    have hodd' := ho p hm
-    by_contra h
-    have hcases : p = 3 ∨ p = 5 := by omega
-    rcases hcases with rfl | rfl <;> exact hu _ hm (by decide)
-  have hl (p : ℕ) (hm : p ∈ s) := small_prime_exponent p (hp p hm) (ho p hm) (hu p hm)
-  choose! T hT₀ hT₁ hT₂ using hl
-  let t := ∏ p ∈ s, T p
-  let u := ∏ p ∈ s, p ^ (n.factorization p - 1)
-  refine ⟨t, u, Finset.prod_pos hT₀, ?_, ?_, ?_⟩
-  · have hrad : (∏ p ∈ s, p) ∣ n := Nat.prod_primeFactors_dvd n
-    have hprod := product_bound s T (fun p hm => ⟨h7 p hm, hT₁ p hm⟩)
-    by_cases hc : 2 ≤ s.card
-    · exact (hprod.2 hc).trans (Nat.le_of_dvd (by omega) hrad)
-    · have hne : s.Nonempty := by
-        refine ⟨n.minFac, Nat.mem_primeFactors.mpr ⟨Nat.minFac_prime (by omega),
-          Nat.minFac_dvd n, by omega⟩⟩
-      have hone : s.card = 1 := by have := hne.card_pos; omega
-      obtain ⟨p, hp'⟩ := Finset.card_eq_one.mp hone
-      have hp_mem : p ∈ s := by rw [hp']; exact Finset.mem_singleton_self p
-      have hp7 := h7 p hp_mem
-      have hpn : p ∣ n := hd p hp_mem
-      have hpr : p ≠ n := fun heq => hnc (heq ▸ hp p hp_mem)
-      have hle : 2 * p ≤ n := by
-        obtain ⟨a, ha⟩ := hpn
-        have h2 : 2 ≤ a := by
-          by_contra hat
-          have : a = 0 ∨ a = 1 := by omega
-          rcases this with rfl | rfl <;> simp_all
-        simpa [ha, mul_comm] using Nat.mul_le_mul_left p h2
-      have ht := hT₁ p hp_mem
-      simpa only [t, hp', Finset.prod_singleton] using (show 2 * T p + 2 ≤ n by omega)
-  · exact Nat.coprime_prod_right_iff.mpr (fun p hm =>
-      (hcop.coprime_dvd_right (hd p hm)).pow_right _)
-  · rw [beta_mod_congr, show (n : Quad ℤ) = algebraMap ℤ (Quad ℤ) (n : ℤ) by simp,
-      algebraMap_dvd_iff, Int.natCast_dvd, Int.natCast_dvd]
-    constructor <;> apply (Nat.dvd_iff_prime_pow_dvd_dvd _ n).mpr <;> intro p k hprime hpow
-    all_goals
-      by_cases hk : k = 0
-      · simp [hk]
-      · have hp_dvd : p ∣ n := by
-          simpa only [pow_one] using (pow_dvd_pow p (show 1 ≤ k by omega)).trans hpow
-        have hp_mem : p ∈ s := Nat.mem_primeFactors.mpr ⟨hprime, hp_dvd, by omega⟩
-        have he : 0 < n.factorization p := hprime.factorization_pos_of_dvd (by omega) (hd p hp_mem)
-        have hkl := (hprime.pow_dvd_iff_le_factorization (show n ≠ 0 by omega)).mp hpow
-        have hlocal := lift_beta_pow hprime (hT₂ p hp_mem) (n.factorization p - 1)
-        rw [show n.factorization p - 1 + 1 = n.factorization p by omega] at hlocal
-        have hst : T p ∣ t := Finset.dvd_prod_of_mem T hp_mem
-        have hsu : p ^ (n.factorization p - 1) ∣ u := Finset.dvd_prod_of_mem _ hp_mem
-        have hm := beta_mono (pow_dvd_pow p hkl) (mul_dvd_mul hst hsu) hlocal
-        have hdiv := (beta_mod_congr _ _).mp hm
-        rw [show ((p ^ k : ℕ) : Quad ℤ) = algebraMap ℤ (Quad ℤ) ((p ^ k : ℕ) : ℤ) by simp,
-          algebraMap_dvd_iff, Int.natCast_dvd, Int.natCast_dvd] at hdiv
-        first | exact hdiv.1 | exact hdiv.2
+private lemma short_period (n k : ℕ) (hn : 3 ≤ n) (ho : n % 2 = 1)
+    (hc : n.Coprime k) (hd : n ∣ Y k) :
+    ∃ b, 0 < b ∧ b ∣ k ∧ n ∣ Y b ∧ 2*b ≤ n+1 ∧
+      (¬ Nat.Prime n → 2*b+1 < n) := by
+  induction n using Nat.strong_induction_on with
+  | h n ih =>
+    by_cases hn' : Nat.Prime n
+    · obtain ⟨c, hcpos, hcd, hcb⟩ := prime_period n hn' ho
+      refine ⟨c.gcd k, Nat.gcd_pos_of_pos_left _ hcpos, Nat.gcd_dvd_right _ _,
+        dvd_index_gcd n c k hcd hd, ?_, fun h => (h hn').elim⟩
+      rcases hcb with h | rfl
+      · have := Nat.le_of_dvd hcpos (Nat.gcd_dvd_left c k)
+        omega
+      · rw [hc.gcd_eq_one]
+        omega
+    let p := n.minFac
+    let m := n / p
+    have hp : Nat.Prime p := Nat.minFac_prime (by omega)
+    have hpn : p ∣ n := Nat.minFac_dvd n
+    have hmnp : p * m = n := by
+      exact (Nat.mul_comm p m).trans (Nat.div_mul_cancel hpn)
+    have hmn : m ∣ n := ⟨p, by rw [← hmnp, Nat.mul_comm]⟩
+    have hpm : p ≤ m := Nat.minFac_le_div (by omega) hn'
+    have hpo : p % 2 = 1 := by
+      by_contra h
+      have hh : 2 ∣ p := by omega
+      have := dvd_trans hh hpn
+      omega
+    have hmo : m % 2 = 1 := by
+      by_contra h
+      have hh : 2 ∣ m := by omega
+      have := dvd_trans hh hmn
+      omega
+    have hp3 : 3 ≤ p := by have := hp.two_le; omega
+    have hm3 : 3 ≤ m := hp3.trans hpm
+    have hmul₁ := Nat.mul_le_mul_right m hp3
+    have hmul₂ := Nat.mul_le_mul_left p hm3
+    have hpc := Nat.Coprime.of_dvd_left hpn hc
+    obtain ⟨a, ha, hak, had, hab, _⟩ :=
+      ih m (by omega) hm3 hmo (Nat.Coprime.of_dvd_left hmn hc) (dvd_trans hmn hd)
+    by_cases hpd : p ∣ m
+    · have hL : n ∣ Y (a*p) := by
+        rw [← hmnp]
+        exact dvd_lift p m a hp.pos hpd had
+      have hg : (a*p).gcd k = a := by
+        rw [Nat.mul_comm, hpc.gcd_mul_left_cancel]
+        exact Nat.dvd_antisymm (Nat.gcd_dvd_left _ _) (Nat.dvd_gcd dvd_rfl hak)
+      have := dvd_index_gcd n _ _ hL hd
+      rw [hg] at this
+      exact ⟨a, ha, hak, this, by omega, fun _ => by omega⟩
+    · obtain ⟨b, hb, _, hbd, hbb, _⟩ :=
+        ih p (by omega) hp3 hpo hpc (dvd_trans hpn hd)
+      have hcpos : 0 < b*a := Nat.mul_pos hb ha
+      have hcd : n ∣ Y (b*a) := by
+        rw [← hmnp]
+        apply (hp.coprime_iff_not_dvd.mpr hpd).mul_dvd_of_dvd_of_dvd
+        · exact dvd_index_mul p b hbd a
+        · rw [Nat.mul_comm]
+          exact dvd_index_mul m a had b
+      have h12 : 12 ≤ p*m := by
+        by_cases h : p = 3
+        · have : m ≠ 3 := by
+            intro hh
+            apply hpd
+            rw [h, hh]
+          rw [h]
+          omega
+        · exact Nat.mul_le_mul (show 4 ≤ p by omega) hm3
+      have hstrict : 2*(b*a)+1 < n := by
+        have hprod := Nat.mul_le_mul hbb hab
+        have hprod' : 4*(b*a) ≤ p*m+p+m+1 := by
+          calc
+            4*(b*a) = (2*b)*(2*a) := by ring
+            _ ≤ (p+1)*(m+1) := hprod
+            _ = p*m+p+m+1 := by ring
+        omega
+      have hle := Nat.le_of_dvd hcpos (Nat.gcd_dvd_left (b*a) k)
+      exact ⟨(b*a).gcd k, Nat.gcd_pos_of_pos_left _ hcpos, Nat.gcd_dvd_right _ _,
+        dvd_index_gcd n _ _ hcd hd, by omega, fun _ => by omega⟩
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a214033.main := by
-  intro n hn ha
-  by_contra hnc
-  have hn4 : 4 ≤ n := by
-    by_contra h
-    interval_cases n <;> exact hnc (by decide)
-  let S := {k : ℕ | 1 ≤ k ∧ n ∣ U k}
-  let k := sInf S
-  change k - 1 = n ∨ k - 1 = n - 2 at ha
+  intro n hn hA
+  by_cases hn' : n = 2
+  · subst n
+    exact Nat.prime_two
+  have hn3 : 3 ≤ n := by omega
+  let S : Set ℕ := {k : ℕ | 1 ≤ k ∧ n ∣ U k}
+  let z := sInf S
+  change z - 1 = n ∨ z - 1 = n - 2 at hA
+  have hz : z = n+1 ∨ z = n-1 := by omega
+  have hzp : 0 < z := by omega
   have hS : S.Nonempty := by
     by_contra h
-    have hempty := Set.not_nonempty_iff_eq_empty.mp h
-    simp [k, hempty] at ha
+    have he : S = ∅ := Set.not_nonempty_iff_eq_empty.mp h
+    have hz0 : z = 0 := by
+      change sInf S = 0
+      simp [he]
     omega
-  have hk : k ∈ S := csInf_mem hS
-  obtain ⟨hk₀, hkdiv⟩ : 1 ≤ k ∧ n ∣ U k := hk
-  have hsz : k = n + 1 ∨ k = n - 1 := by omega
-  have hodd : n % 2 = 1 := by
-    by_contra hn'
-    have hn2 := Nat.dvd_iff_mod_eq_zero.mpr (show n % 2 = 0 by omega)
-    have h := Nat.dvd_iff_mod_eq_zero.mp (hn2.trans hkdiv)
-    rw [show k = 2 * (k / 2) + 1 by omega, odd_term] at h
-    omega
-  let r := k / 2
-  have hrk : 2 * r = k := by dsimp [r]; omega
-  have hr : 0 < r := by omega
-  have hβ := (beta_pow_iff n r hodd).mpr (hrk ▸ hkdiv)
-  have hcn : r.Coprime n := by
-    have hc : (2 * r).Coprime n := by
-      rcases hsz with h | h
-      · rw [hrk, h]; exact Nat.coprime_self_add_left.mpr (Nat.coprime_one_left _)
-      · rw [show n = 2 * r + 1 by omega]
-        exact Nat.coprime_self_add_right.mpr (Nat.coprime_one_right _)
-    exact hc.coprime_dvd_left (dvd_mul_left r 2)
-  let b := orderOf (beta (ZMod n))
-  have hb₀ : 0 < b := (isOfFinOrder_iff_pow_eq_one.mpr ⟨r, hr, hβ⟩).orderOf_pos
-  have hbr : b ≤ r := Nat.le_of_dvd hr (orderOf_dvd_of_pow_eq_one hβ)
-  have hrb : r ≤ b := by
-    have hb := (beta_pow_iff n b hodd).mp (pow_orderOf_eq_one (beta (ZMod n)))
-    have hle : k ≤ 2 * b := csInf_le' (show 2 * b ∈ S from ⟨by omega, hb⟩)
-    omega
-  have hbr' : b = r := le_antisymm hbr hrb
-  obtain ⟨t, u, ht, htn, hcu, hex⟩ := small_composite_exponent hn hnc hodd hcn hβ
-  have hdiv : b ∣ t * u := orderOf_dvd_of_pow_eq_one hex
-  have hle : r ≤ t := Nat.le_of_dvd ht (hcu.dvd_mul_right.mp (hbr' ▸ hdiv))
+  have hzd : n ∣ U z := (Nat.sInf_mem hS).2
+  have ho : n % 2 = 1 := by
+    by_contra h
+    have hne : 2 ∣ n := by omega
+    have he : z = 2*(z/2)+1 := by omega
+    have hua := dvd_trans hne hzd
+    rw [he] at hua
+    exact U_odd _ hua
+  let k := z/2
+  have hkz : z = 2*k := by dsimp [k]; omega
+  have hc : n.Coprime k := by
+    change n.gcd k = 1
+    have h₁ := Nat.gcd_dvd_left n k
+    have h₂ : n.gcd k ∣ 2*k := dvd_mul_of_dvd_right (Nat.gcd_dvd_right n k) 2
+    apply Nat.dvd_one.mp
+    rcases hz with h | h
+    · simpa only [show 2*k-n = 1 by omega] using Nat.dvd_sub h₂ h₁
+    · simpa only [show n-2*k = 1 by omega] using Nat.dvd_sub h₁ h₂
+  have hd : n ∣ Y k := by
+    have hc₂ : n.Coprime 2 := (Nat.prime_two.coprime_iff_not_dvd.mpr (by omega)).symm
+    apply hc₂.dvd_of_dvd_mul_left
+    calc
+      n ∣ U z := hzd
+      _ = 2*Y k := by rw [hkz, (U_pair k).1]
+  obtain ⟨b, hb, _, hbd, _, hshort⟩ := short_period n k hn3 ho hc hd
+  have hmem : 2*b ∈ S := by
+    change 1 ≤ 2*b ∧ n ∣ U (2*b)
+    exact ⟨by omega, by rw [(U_pair b).1]; exact dvd_mul_of_dvd_right hbd 2⟩
+  have hzle : z ≤ 2*b := Nat.sInf_le hmem
+  by_contra h
+  have := hshort h
   omega

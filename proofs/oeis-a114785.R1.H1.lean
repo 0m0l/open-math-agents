@@ -1,17 +1,15 @@
 import OMAReductions.R_oeis_a114785_R1
-import Mathlib
-
 namespace OMA.A114785Certificate
 
 /-! The bounded range uses witnesses for the number of initial threes. Large
 entries use Lucas certificates with verified prime factors. -/
 
-private def powMod (a m : ℕ) : ℕ → ℕ :=
+def powMod (a m : ℕ) : ℕ → ℕ :=
   Nat.binaryRec (1 % m) fun b _ r =>
     let square := r * r % m
     if b then square * a % m else square
 
-private theorem powMod_eq (a m e : ℕ) : powMod a m e = a ^ e % m := by
+theorem powMod_eq (a m e : ℕ) : powMod a m e = a ^ e % m := by
   induction e using Nat.binaryRec' with
   | zero => simp [powMod]
   | bit b n hb ih =>
@@ -25,7 +23,7 @@ private theorem powMod_eq (a m e : ℕ) : powMod a m e = a ^ e % m := by
       rw [Nat.mul_comm 2 n, pow_succ, pow_mul, pow_two]
       rw [← Nat.mul_mod (a ^ n) (a ^ n) m, Nat.mod_mul_mod]
 
-private theorem powMod_eq_one_iff {a m e : ℕ} (hm : 1 < m) :
+theorem powMod_eq_one_iff {a m e : ℕ} (hm : 1 < m) :
     powMod a m e = 1 ↔ (a : ZMod m) ^ e = 1 := by
   rw [powMod_eq, ← Nat.cast_pow]
   simpa only [Nat.cast_one, Nat.mod_eq_of_lt hm] using
@@ -36,13 +34,13 @@ private structure Certificate where
   generator : ℕ
   factors : List ℕ
 
-private def check (c : Certificate) (verified : List ℕ) : Bool :=
+def check (c : Certificate) (verified : List ℕ) : Bool :=
   decide (1 < c.prime) && decide (c.factors.prod = c.prime - 1) &&
     (c.factors.all (fun q => verified.contains q)) &&
     decide (powMod c.generator c.prime (c.prime - 1) = 1) &&
     c.factors.all (fun q => decide (powMod c.generator c.prime ((c.prime - 1) / q) ≠ 1))
 
-private theorem check_sound {verified : List ℕ} (hv : ∀ p ∈ verified, Nat.Prime p)
+theorem check_sound {verified : List ℕ} (hv : ∀ p ∈ verified, Nat.Prime p)
     {c : Certificate} (h : check c verified = true) : c.prime.Prime := by
   simp only [check, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true,
     List.contains_eq_mem] at h
@@ -54,63 +52,62 @@ private theorem check_sound {verified : List ℕ} (hv : ∀ p ∈ verified, Nat.
     (fun r hr => (hv r (hknown r hr)).prime) hd
   exact fun heq => horder q hqmem ((powMod_eq_one_iff hp).mpr heq)
 
-private theorem prime2 : Nat.Prime 2 := by norm_num
-private theorem prime3 : Nat.Prime 3 := by norm_num
-private theorem prime5 : Nat.Prime 5 := by norm_num
-private theorem prime7 : Nat.Prime 7 := by norm_num
-private theorem prime11 : Nat.Prime 11 := by norm_num
-private theorem prime13 : Nat.Prime 13 := by norm_num
-private theorem prime17 : Nat.Prime 17 := by norm_num
-private theorem prime19 : Nat.Prime 19 := by norm_num
-private theorem prime23 : Nat.Prime 23 := by norm_num
-private theorem prime29 : Nat.Prime 29 := by norm_num
-private theorem prime31 : Nat.Prime 31 := by norm_num
-private theorem prime37 : Nat.Prime 37 := by norm_num
-private theorem prime41 : Nat.Prime 41 := by norm_num
-private theorem prime43 : Nat.Prime 43 := by norm_num
-private theorem prime47 : Nat.Prime 47 := by norm_num
-private theorem prime53 : Nat.Prime 53 := by norm_num
-private theorem prime59 : Nat.Prime 59 := by norm_num
-private theorem prime71 : Nat.Prime 71 := by norm_num
-private theorem prime83 : Nat.Prime 83 := by norm_num
-private theorem prime103 : Nat.Prime 103 := by norm_num
-private theorem prime113 : Nat.Prime 113 := by norm_num
-private theorem prime131 : Nat.Prime 131 := by norm_num
-private theorem prime229 : Nat.Prime 229 := by norm_num
-private theorem prime241 : Nat.Prime 241 := by norm_num
-private theorem prime263 : Nat.Prime 263 := by norm_num
-private theorem prime353 : Nat.Prime 353 := by norm_num
-private theorem prime467 : Nat.Prime 467 := by norm_num
-private theorem prime503 : Nat.Prime 503 := by norm_num
-private theorem prime509 : Nat.Prime 509 := by norm_num
-private theorem prime571 : Nat.Prime 571 := by norm_num
-private theorem prime631 : Nat.Prime 631 := by norm_num
-private theorem prime643 : Nat.Prime 643 := by norm_num
-private theorem prime653 : Nat.Prime 653 := by norm_num
-private theorem prime877 : Nat.Prime 877 := by norm_num
-private theorem prime1213 : Nat.Prime 1213 := by norm_num
-private theorem prime1609 : Nat.Prime 1609 := by norm_num
-private theorem prime1733 : Nat.Prime 1733 := by norm_num
-private theorem prime1747 : Nat.Prime 1747 := by norm_num
-private theorem prime1811 : Nat.Prime 1811 := by norm_num
-private theorem prime2053 : Nat.Prime 2053 := by norm_num
-private theorem prime2381 : Nat.Prime 2381 := by norm_num
-private theorem prime2819 : Nat.Prime 2819 := by norm_num
-private theorem prime3331 : Nat.Prime 3331 := by norm_num
-private theorem prime3547 : Nat.Prime 3547 := by norm_num
-private theorem prime3847 : Nat.Prime 3847 := by norm_num
-private theorem prime4229 : Nat.Prime 4229 := by norm_num
-private theorem prime4271 : Nat.Prime 4271 := by norm_num
-private theorem prime4759 : Nat.Prime 4759 := by norm_num
-private theorem prime5051 : Nat.Prime 5051 := by norm_num
-private theorem prime5953 : Nat.Prime 5953 := by norm_num
-private theorem prime6337 : Nat.Prime 6337 := by norm_num
-private theorem prime6599 : Nat.Prime 6599 := by norm_num
-private theorem prime8681 : Nat.Prime 8681 := by norm_num
+theorem prime2 : Nat.Prime 2 := by norm_num
+theorem prime3 : Nat.Prime 3 := by norm_num
+theorem prime5 : Nat.Prime 5 := by norm_num
+theorem prime7 : Nat.Prime 7 := by norm_num
+theorem prime11 : Nat.Prime 11 := by norm_num
+theorem prime13 : Nat.Prime 13 := by norm_num
+theorem prime17 : Nat.Prime 17 := by norm_num
+theorem prime19 : Nat.Prime 19 := by norm_num
+theorem prime23 : Nat.Prime 23 := by norm_num
+theorem prime29 : Nat.Prime 29 := by norm_num
+theorem prime31 : Nat.Prime 31 := by norm_num
+theorem prime37 : Nat.Prime 37 := by norm_num
+theorem prime41 : Nat.Prime 41 := by norm_num
+theorem prime43 : Nat.Prime 43 := by norm_num
+theorem prime47 : Nat.Prime 47 := by norm_num
+theorem prime53 : Nat.Prime 53 := by norm_num
+theorem prime59 : Nat.Prime 59 := by norm_num
+theorem prime71 : Nat.Prime 71 := by norm_num
+theorem prime83 : Nat.Prime 83 := by norm_num
+theorem prime103 : Nat.Prime 103 := by norm_num
+theorem prime113 : Nat.Prime 113 := by norm_num
+theorem prime131 : Nat.Prime 131 := by norm_num
+theorem prime229 : Nat.Prime 229 := by norm_num
+theorem prime241 : Nat.Prime 241 := by norm_num
+theorem prime263 : Nat.Prime 263 := by norm_num
+theorem prime353 : Nat.Prime 353 := by norm_num
+theorem prime467 : Nat.Prime 467 := by norm_num
+theorem prime503 : Nat.Prime 503 := by norm_num
+theorem prime509 : Nat.Prime 509 := by norm_num
+theorem prime571 : Nat.Prime 571 := by norm_num
+theorem prime631 : Nat.Prime 631 := by norm_num
+theorem prime643 : Nat.Prime 643 := by norm_num
+theorem prime653 : Nat.Prime 653 := by norm_num
+theorem prime877 : Nat.Prime 877 := by norm_num
+theorem prime1213 : Nat.Prime 1213 := by norm_num
+theorem prime1609 : Nat.Prime 1609 := by norm_num
+theorem prime1733 : Nat.Prime 1733 := by norm_num
+theorem prime1747 : Nat.Prime 1747 := by norm_num
+theorem prime1811 : Nat.Prime 1811 := by norm_num
+theorem prime2053 : Nat.Prime 2053 := by norm_num
+theorem prime2381 : Nat.Prime 2381 := by norm_num
+theorem prime2819 : Nat.Prime 2819 := by norm_num
+theorem prime3331 : Nat.Prime 3331 := by norm_num
+theorem prime3547 : Nat.Prime 3547 := by norm_num
+theorem prime3847 : Nat.Prime 3847 := by norm_num
+theorem prime4229 : Nat.Prime 4229 := by norm_num
+theorem prime4271 : Nat.Prime 4271 := by norm_num
+theorem prime4759 : Nat.Prime 4759 := by norm_num
+theorem prime5051 : Nat.Prime 5051 := by norm_num
+theorem prime5953 : Nat.Prime 5953 := by norm_num
+theorem prime6337 : Nat.Prime 6337 := by norm_num
+theorem prime6599 : Nat.Prime 6599 := by norm_num
+theorem prime8681 : Nat.Prime 8681 := by norm_num
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 20000000 in
-private theorem prime10753 : Nat.Prime 10753 := by
+theorem prime10753 : Nat.Prime 10753 := by
   apply check_sound (c := ⟨10753, 11, [2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 7]⟩) (verified := [2, 3, 7])
   · intro q hq
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
@@ -121,8 +118,7 @@ private theorem prime10753 : Nat.Prime 10753 := by
   · decide +kernel
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 20000000 in
-private theorem prime11503 : Nat.Prime 11503 := by
+theorem prime11503 : Nat.Prime 11503 := by
   apply check_sound (c := ⟨11503, 3, [2, 3, 3, 3, 3, 71]⟩) (verified := [2, 3, 71])
   · intro q hq
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
@@ -133,8 +129,7 @@ private theorem prime11503 : Nat.Prime 11503 := by
   · decide +kernel
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 20000000 in
-private theorem prime13883 : Nat.Prime 13883 := by
+theorem prime13883 : Nat.Prime 13883 := by
   apply check_sound (c := ⟨13883, 2, [2, 11, 631]⟩) (verified := [2, 11, 631])
   · intro q hq
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
@@ -145,8 +140,7 @@ private theorem prime13883 : Nat.Prime 13883 := by
   · decide +kernel
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 20000000 in
-private theorem prime19891 : Nat.Prime 19891 := by
+theorem prime19891 : Nat.Prime 19891 := by
   apply check_sound (c := ⟨19891, 2, [2, 3, 3, 5, 13, 17]⟩) (verified := [2, 3, 5, 13, 17])
   · intro q hq
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
@@ -159,8 +153,7 @@ private theorem prime19891 : Nat.Prime 19891 := by
   · decide +kernel
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 20000000 in
-private theorem prime21013 : Nat.Prime 21013 := by
+theorem prime21013 : Nat.Prime 21013 := by
   apply check_sound (c := ⟨21013, 2, [2, 2, 3, 17, 103]⟩) (verified := [2, 3, 17, 103])
   · intro q hq
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
@@ -172,8 +165,7 @@ private theorem prime21013 : Nat.Prime 21013 := by
   · decide +kernel
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 20000000 in
-private theorem prime23813 : Nat.Prime 23813 := by
+theorem prime23813 : Nat.Prime 23813 := by
   apply check_sound (c := ⟨23813, 2, [2, 2, 5953]⟩) (verified := [2, 5953])
   · intro q hq
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
@@ -183,8 +175,7 @@ private theorem prime23813 : Nat.Prime 23813 := by
   · decide +kernel
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 20000000 in
-private theorem prime27773 : Nat.Prime 27773 := by
+theorem prime27773 : Nat.Prime 27773 := by
   apply check_sound (c := ⟨27773, 2, [2, 2, 53, 131]⟩) (verified := [2, 53, 131])
   · intro q hq
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
@@ -195,8 +186,7 @@ private theorem prime27773 : Nat.Prime 27773 := by
   · decide +kernel
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 20000000 in
-private theorem prime40591 : Nat.Prime 40591 := by
+theorem prime40591 : Nat.Prime 40591 := by
   apply check_sound (c := ⟨40591, 13, [2, 3, 3, 5, 11, 41]⟩) (verified := [2, 3, 5, 11, 41])
   · intro q hq
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
@@ -209,8 +199,7 @@ private theorem prime40591 : Nat.Prime 40591 := by
   · decide +kernel
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 20000000 in
-private theorem prime55547 : Nat.Prime 55547 := by
+theorem prime55547 : Nat.Prime 55547 := by
   apply check_sound (c := ⟨55547, 2, [2, 27773]⟩) (verified := [2, 27773])
   · intro q hq
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
@@ -220,8 +209,7 @@ private theorem prime55547 : Nat.Prime 55547 := by
   · decide +kernel
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 20000000 in
-private theorem prime83299 : Nat.Prime 83299 := by
+theorem prime83299 : Nat.Prime 83299 := by
   apply check_sound (c := ⟨83299, 2, [2, 3, 13883]⟩) (verified := [2, 3, 13883])
   · intro q hq
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
@@ -232,8 +220,7 @@ private theorem prime83299 : Nat.Prime 83299 := by
   · decide +kernel
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 20000000 in
-private theorem prime150151 : Nat.Prime 150151 := by
+theorem prime150151 : Nat.Prime 150151 := by
   apply check_sound (c := ⟨150151, 6, [2, 3, 5, 5, 7, 11, 13]⟩) (verified := [2, 3, 5, 7, 11, 13])
   · intro q hq
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
@@ -247,8 +234,7 @@ private theorem prime150151 : Nat.Prime 150151 := by
   · decide +kernel
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 20000000 in
-private theorem prime166613 : Nat.Prime 166613 := by
+theorem prime166613 : Nat.Prime 166613 := by
   apply check_sound (c := ⟨166613, 2, [2, 2, 23, 1811]⟩) (verified := [2, 23, 1811])
   · intro q hq
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
@@ -259,8 +245,7 @@ private theorem prime166613 : Nat.Prime 166613 := by
   · decide +kernel
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 20000000 in
-private theorem prime208333 : Nat.Prime 208333 := by
+theorem prime208333 : Nat.Prime 208333 := by
   apply check_sound (c := ⟨208333, 2, [2, 2, 3, 3, 3, 3, 643]⟩) (verified := [2, 3, 643])
   · intro q hq
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
@@ -271,8 +256,7 @@ private theorem prime208333 : Nat.Prime 208333 := by
   · decide +kernel
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 20000000 in
-private theorem prime333101 : Nat.Prime 333101 := by
+theorem prime333101 : Nat.Prime 333101 := by
   apply check_sound (c := ⟨333101, 2, [2, 2, 5, 5, 3331]⟩) (verified := [2, 5, 3331])
   · intro q hq
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
@@ -283,8 +267,7 @@ private theorem prime333101 : Nat.Prime 333101 := by
   · decide +kernel
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 20000000 in
-private theorem prime333103 : Nat.Prime 333103 := by
+theorem prime333103 : Nat.Prime 333103 := by
   apply check_sound (c := ⟨333103, 3, [2, 3, 7, 7, 11, 103]⟩) (verified := [2, 3, 7, 11, 103])
   · intro q hq
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
@@ -297,8 +280,7 @@ private theorem prime333103 : Nat.Prime 333103 := by
   · decide +kernel
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 20000000 in
-private theorem prime333131 : Nat.Prime 333131 := by
+theorem prime333131 : Nat.Prime 333131 := by
   apply check_sound (c := ⟨333131, 2, [2, 5, 7, 4759]⟩) (verified := [2, 5, 7, 4759])
   · intro q hq
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
@@ -310,8 +292,7 @@ private theorem prime333131 : Nat.Prime 333131 := by
   · decide +kernel
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 20000000 in
-private theorem prime333139 : Nat.Prime 333139 := by
+theorem prime333139 : Nat.Prime 333139 := by
   apply check_sound (c := ⟨333139, 3, [2, 3, 13, 4271]⟩) (verified := [2, 3, 13, 4271])
   · intro q hq
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
@@ -323,8 +304,7 @@ private theorem prime333139 : Nat.Prime 333139 := by
   · decide +kernel
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 20000000 in
-private theorem prime333197 : Nat.Prime 333197 := by
+theorem prime333197 : Nat.Prime 333197 := by
   apply check_sound (c := ⟨333197, 2, [2, 2, 83299]⟩) (verified := [2, 83299])
   · intro q hq
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
@@ -334,8 +314,7 @@ private theorem prime333197 : Nat.Prime 333197 := by
   · decide +kernel
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 20000000 in
-private theorem prime333227 : Nat.Prime 333227 := by
+theorem prime333227 : Nat.Prime 333227 := by
   apply check_sound (c := ⟨333227, 2, [2, 166613]⟩) (verified := [2, 166613])
   · intro q hq
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
@@ -345,8 +324,7 @@ private theorem prime333227 : Nat.Prime 333227 := by
   · decide +kernel
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 20000000 in
-private theorem prime333233 : Nat.Prime 333233 := by
+theorem prime333233 : Nat.Prime 333233 := by
   apply check_sound (c := ⟨333233, 3, [2, 2, 2, 2, 59, 353]⟩) (verified := [2, 59, 353])
   · intro q hq
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
@@ -357,8 +335,7 @@ private theorem prime333233 : Nat.Prime 333233 := by
   · decide +kernel
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 20000000 in
-private theorem prime333269 : Nat.Prime 333269 := by
+theorem prime333269 : Nat.Prime 333269 := by
   apply check_sound (c := ⟨333269, 2, [2, 2, 13, 13, 17, 29]⟩) (verified := [2, 13, 17, 29])
   · intro q hq
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
@@ -370,8 +347,7 @@ private theorem prime333269 : Nat.Prime 333269 := by
   · decide +kernel
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 20000000 in
-private theorem prime333283 : Nat.Prime 333283 := by
+theorem prime333283 : Nat.Prime 333283 := by
   apply check_sound (c := ⟨333283, 11, [2, 3, 55547]⟩) (verified := [2, 3, 55547])
   · intro q hq
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
@@ -382,8 +358,7 @@ private theorem prime333283 : Nat.Prime 333283 := by
   · decide +kernel
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 20000000 in
-private theorem prime333337 : Nat.Prime 333337 := by
+theorem prime333337 : Nat.Prime 333337 := by
   apply check_sound (c := ⟨333337, 5, [2, 2, 2, 3, 17, 19, 43]⟩) (verified := [2, 3, 17, 19, 43])
   · intro q hq
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
@@ -396,8 +371,7 @@ private theorem prime333337 : Nat.Prime 333337 := by
   · decide +kernel
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 20000000 in
-private theorem prime333341 : Nat.Prime 333341 := by
+theorem prime333341 : Nat.Prime 333341 := by
   apply check_sound (c := ⟨333341, 2, [2, 2, 5, 7, 2381]⟩) (verified := [2, 5, 7, 2381])
   · intro q hq
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
@@ -409,8 +383,7 @@ private theorem prime333341 : Nat.Prime 333341 := by
   · decide +kernel
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 20000000 in
-private theorem prime333367 : Nat.Prime 333367 := by
+theorem prime333367 : Nat.Prime 333367 := by
   apply check_sound (c := ⟨333367, 3, [2, 3, 11, 5051]⟩) (verified := [2, 3, 11, 5051])
   · intro q hq
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
@@ -422,8 +395,7 @@ private theorem prime333367 : Nat.Prime 333367 := by
   · decide +kernel
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 20000000 in
-private theorem prime333383 : Nat.Prime 333383 := by
+theorem prime333383 : Nat.Prime 333383 := by
   apply check_sound (c := ⟨333383, 5, [2, 7, 23813]⟩) (verified := [2, 7, 23813])
   · intro q hq
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
@@ -434,8 +406,7 @@ private theorem prime333383 : Nat.Prime 333383 := by
   · decide +kernel
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 20000000 in
-private theorem prime333397 : Nat.Prime 333397 := by
+theorem prime333397 : Nat.Prime 333397 := by
   apply check_sound (c := ⟨333397, 2, [2, 2, 3, 3, 3, 3, 3, 7, 7, 7]⟩) (verified := [2, 3, 7])
   · intro q hq
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
@@ -446,8 +417,7 @@ private theorem prime333397 : Nat.Prime 333397 := by
   · decide +kernel
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 20000000 in
-private theorem prime333419 : Nat.Prime 333419 := by
+theorem prime333419 : Nat.Prime 333419 := by
   apply check_sound (c := ⟨333419, 2, [2, 47, 3547]⟩) (verified := [2, 47, 3547])
   · intro q hq
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
@@ -458,8 +428,7 @@ private theorem prime333419 : Nat.Prime 333419 := by
   · decide +kernel
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 20000000 in
-private theorem prime333439 : Nat.Prime 333439 := by
+theorem prime333439 : Nat.Prime 333439 := by
   apply check_sound (c := ⟨333439, 6, [2, 3, 7, 17, 467]⟩) (verified := [2, 3, 7, 17, 467])
   · intro q hq
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
@@ -472,8 +441,7 @@ private theorem prime333439 : Nat.Prime 333439 := by
   · decide +kernel
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 20000000 in
-private theorem prime381301 : Nat.Prime 381301 := by
+theorem prime381301 : Nat.Prime 381301 := by
   apply check_sound (c := ⟨381301, 6, [2, 2, 3, 5, 5, 31, 41]⟩) (verified := [2, 3, 5, 31, 41])
   · intro q hq
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
@@ -486,8 +454,7 @@ private theorem prime381301 : Nat.Prime 381301 := by
   · decide +kernel
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 20000000 in
-private theorem prime833377 : Nat.Prime 833377 := by
+theorem prime833377 : Nat.Prime 833377 := by
   apply check_sound (c := ⟨833377, 5, [2, 2, 2, 2, 2, 3, 8681]⟩) (verified := [2, 3, 8681])
   · intro q hq
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
@@ -498,8 +465,7 @@ private theorem prime833377 : Nat.Prime 833377 := by
   · decide +kernel
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 20000000 in
-private theorem prime923861 : Nat.Prime 923861 := by
+theorem prime923861 : Nat.Prime 923861 := by
   apply check_sound (c := ⟨923861, 2, [2, 2, 5, 7, 6599]⟩) (verified := [2, 5, 7, 6599])
   · intro q hq
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
@@ -511,8 +477,7 @@ private theorem prime923861 : Nat.Prime 923861 := by
   · decide +kernel
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 20000000 in
-private theorem prime3333263 : Nat.Prime 3333263 := by
+theorem prime3333263 : Nat.Prime 3333263 := by
   apply check_sound (c := ⟨3333263, 5, [2, 263, 6337]⟩) (verified := [2, 263, 6337])
   · intro q hq
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
@@ -523,8 +488,7 @@ private theorem prime3333263 : Nat.Prime 3333263 := by
   · decide +kernel
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 20000000 in
-private theorem prime3333277 : Nat.Prime 3333277 := by
+theorem prime3333277 : Nat.Prime 3333277 := by
   apply check_sound (c := ⟨3333277, 2, [2, 2, 3, 3, 53, 1747]⟩) (verified := [2, 3, 53, 1747])
   · intro q hq
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
@@ -536,8 +500,7 @@ private theorem prime3333277 : Nat.Prime 3333277 := by
   · decide +kernel
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 20000000 in
-private theorem prime3333401 : Nat.Prime 3333401 := by
+theorem prime3333401 : Nat.Prime 3333401 := by
   apply check_sound (c := ⟨3333401, 6, [2, 2, 2, 5, 5, 7, 2381]⟩) (verified := [2, 5, 7, 2381])
   · intro q hq
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
@@ -549,8 +512,7 @@ private theorem prime3333401 : Nat.Prime 3333401 := by
   · decide +kernel
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 20000000 in
-private theorem prime3333431 : Nat.Prime 3333431 := by
+theorem prime3333431 : Nat.Prime 3333431 := by
   apply check_sound (c := ⟨3333431, 17, [2, 5, 31, 10753]⟩) (verified := [2, 5, 31, 10753])
   · intro q hq
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
@@ -562,8 +524,7 @@ private theorem prime3333431 : Nat.Prime 3333431 := by
   · decide +kernel
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 20000000 in
-private theorem prime3333509 : Nat.Prime 3333509 := by
+theorem prime3333509 : Nat.Prime 3333509 := by
   apply check_sound (c := ⟨3333509, 2, [2, 2, 833377]⟩) (verified := [2, 833377])
   · intro q hq
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
@@ -573,8 +534,7 @@ private theorem prime3333509 : Nat.Prime 3333509 := by
   · decide +kernel
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 20000000 in
-private theorem prime33333193 : Nat.Prime 33333193 := by
+theorem prime33333193 : Nat.Prime 33333193 := by
   apply check_sound (c := ⟨33333193, 5, [2, 2, 2, 3, 3, 17, 113, 241]⟩) (verified := [2, 3, 17, 113, 241])
   · intro q hq
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
@@ -587,8 +547,7 @@ private theorem prime33333193 : Nat.Prime 33333193 := by
   · decide +kernel
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 20000000 in
-private theorem prime33333241 : Nat.Prime 33333241 := by
+theorem prime33333241 : Nat.Prime 33333241 := by
   apply check_sound (c := ⟨33333241, 11, [2, 2, 2, 3, 5, 229, 1213]⟩) (verified := [2, 3, 5, 229, 1213])
   · intro q hq
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
@@ -601,8 +560,7 @@ private theorem prime33333241 : Nat.Prime 33333241 := by
   · decide +kernel
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 20000000 in
-private theorem prime33333281 : Nat.Prime 33333281 := by
+theorem prime33333281 : Nat.Prime 33333281 := by
   apply check_sound (c := ⟨33333281, 3, [2, 2, 2, 2, 2, 5, 208333]⟩) (verified := [2, 5, 208333])
   · intro q hq
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
@@ -613,8 +571,7 @@ private theorem prime33333281 : Nat.Prime 33333281 := by
   · decide +kernel
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 20000000 in
-private theorem prime33333523 : Nat.Prime 33333523 := by
+theorem prime33333523 : Nat.Prime 33333523 := by
   apply check_sound (c := ⟨33333523, 3, [2, 3, 37, 150151]⟩) (verified := [2, 3, 37, 150151])
   · intro q hq
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
@@ -626,8 +583,7 @@ private theorem prime33333523 : Nat.Prime 33333523 := by
   · decide +kernel
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 20000000 in
-private theorem prime79452047 : Nat.Prime 79452047 := by
+theorem prime79452047 : Nat.Prime 79452047 := by
   apply check_sound (c := ⟨79452047, 5, [2, 43, 923861]⟩) (verified := [2, 43, 923861])
   · intro q hq
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
@@ -638,8 +594,7 @@ private theorem prime79452047 : Nat.Prime 79452047 := by
   · decide +kernel
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 20000000 in
-private theorem prime333333293 : Nat.Prime 333333293 := by
+theorem prime333333293 : Nat.Prime 333333293 := by
   apply check_sound (c := ⟨333333293, 2, [2, 2, 2053, 40591]⟩) (verified := [2, 2053, 40591])
   · intro q hq
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
@@ -650,8 +605,7 @@ private theorem prime333333293 : Nat.Prime 333333293 := by
   · decide +kernel
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 20000000 in
-private theorem prime333333379 : Nat.Prime 333333379 := by
+theorem prime333333379 : Nat.Prime 333333379 := by
   apply check_sound (c := ⟨333333379, 3, [2, 3, 3, 7, 7, 19, 19891]⟩) (verified := [2, 3, 7, 19, 19891])
   · intro q hq
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
@@ -664,8 +618,7 @@ private theorem prime333333379 : Nat.Prime 333333379 := by
   · decide +kernel
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 20000000 in
-private theorem prime456692107 : Nat.Prime 456692107 := by
+theorem prime456692107 : Nat.Prime 456692107 := by
   apply check_sound (c := ⟨456692107, 2, [2, 3, 13, 509, 11503]⟩) (verified := [2, 3, 13, 509, 11503])
   · intro q hq
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
@@ -678,8 +631,7 @@ private theorem prime456692107 : Nat.Prime 456692107 := by
   · decide +kernel
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 20000000 in
-private theorem prime555555521 : Nat.Prime 555555521 := by
+theorem prime555555521 : Nat.Prime 555555521 := by
   apply check_sound (c := ⟨555555521, 3, [2, 2, 2, 2, 2, 2, 5, 13, 83, 1609]⟩) (verified := [2, 5, 13, 83, 1609])
   · intro q hq
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
@@ -692,8 +644,7 @@ private theorem prime555555521 : Nat.Prime 555555521 := by
   · decide +kernel
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 20000000 in
-private theorem prime3333333127 : Nat.Prime 3333333127 := by
+theorem prime3333333127 : Nat.Prime 3333333127 := by
   apply check_sound (c := ⟨3333333127, 3, [2, 3, 555555521]⟩) (verified := [2, 3, 555555521])
   · intro q hq
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
@@ -704,8 +655,7 @@ private theorem prime3333333127 : Nat.Prime 3333333127 := by
   · decide +kernel
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 20000000 in
-private theorem prime3333333173 : Nat.Prime 3333333173 := by
+theorem prime3333333173 : Nat.Prime 3333333173 := by
   apply check_sound (c := ⟨3333333173, 2, [2, 2, 13, 19, 877, 3847]⟩) (verified := [2, 13, 19, 877, 3847])
   · intro q hq
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
@@ -718,8 +668,7 @@ private theorem prime3333333173 : Nat.Prime 3333333173 := by
   · decide +kernel
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 20000000 in
-private theorem prime16666666619 : Nat.Prime 16666666619 := by
+theorem prime16666666619 : Nat.Prime 16666666619 := by
   apply check_sound (c := ⟨16666666619, 6, [2, 7, 17, 29, 571, 4229]⟩) (verified := [2, 7, 17, 29, 571, 4229])
   · intro q hq
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
@@ -733,8 +682,7 @@ private theorem prime16666666619 : Nat.Prime 16666666619 := by
   · decide +kernel
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 20000000 in
-private theorem prime33333333157 : Nat.Prime 33333333157 := by
+theorem prime33333333157 : Nat.Prime 33333333157 := by
   apply check_sound (c := ⟨33333333157, 5, [2, 2, 3, 3, 503, 653, 2819]⟩) (verified := [2, 3, 503, 653, 2819])
   · intro q hq
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
@@ -747,8 +695,7 @@ private theorem prime33333333157 : Nat.Prime 33333333157 := by
   · decide +kernel
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 20000000 in
-private theorem prime33333333239 : Nat.Prime 33333333239 := by
+theorem prime33333333239 : Nat.Prime 33333333239 := by
   apply check_sound (c := ⟨33333333239, 13, [2, 16666666619]⟩) (verified := [2, 16666666619])
   · intro q hq
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
@@ -758,8 +705,7 @@ private theorem prime33333333239 : Nat.Prime 33333333239 := by
   · decide +kernel
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 20000000 in
-private theorem prime33333333421 : Nat.Prime 33333333421 := by
+theorem prime33333333421 : Nat.Prime 33333333421 := by
   apply check_sound (c := ⟨33333333421, 2, [2, 2, 3, 5, 31, 47, 381301]⟩) (verified := [2, 3, 5, 31, 47, 381301])
   · intro q hq
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
@@ -773,8 +719,7 @@ private theorem prime33333333421 : Nat.Prime 33333333421 := by
   · decide +kernel
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 20000000 in
-private theorem prime42929058059 : Nat.Prime 42929058059 := by
+theorem prime42929058059 : Nat.Prime 42929058059 := by
   apply check_sound (c := ⟨42929058059, 2, [2, 47, 456692107]⟩) (verified := [2, 47, 456692107])
   · intro q hq
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
@@ -785,8 +730,7 @@ private theorem prime42929058059 : Nat.Prime 42929058059 := by
   · decide +kernel
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 20000000 in
-private theorem prime294922628865331 : Nat.Prime 294922628865331 := by
+theorem prime294922628865331 : Nat.Prime 294922628865331 := by
   apply check_sound (c := ⟨294922628865331, 2, [2, 3, 5, 229, 42929058059]⟩) (verified := [2, 3, 5, 229, 42929058059])
   · intro q hq
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
@@ -799,8 +743,7 @@ private theorem prime294922628865331 : Nat.Prime 294922628865331 := by
   · decide +kernel
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 20000000 in
-private theorem prime541123261982431 : Nat.Prime 541123261982431 := by
+theorem prime541123261982431 : Nat.Prime 541123261982431 := by
   apply check_sound (c := ⟨541123261982431, 3, [2, 3, 5, 131, 1733, 79452047]⟩) (verified := [2, 3, 5, 131, 1733, 79452047])
   · intro q hq
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
@@ -814,8 +757,7 @@ private theorem prime541123261982431 : Nat.Prime 541123261982431 := by
   · decide +kernel
 
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 20000000 in
-private theorem prime3333333333333333333333333333333333443 : Nat.Prime 3333333333333333333333333333333333443 := by
+theorem prime3333333333333333333333333333333333443 : Nat.Prime 3333333333333333333333333333333333443 := by
   apply check_sound (c := ⟨3333333333333333333333333333333333443, 2, [2, 7, 71, 21013, 294922628865331, 541123261982431]⟩) (verified := [2, 7, 71, 21013, 294922628865331, 541123261982431])
   · intro q hq
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
@@ -828,220 +770,219 @@ private theorem prime3333333333333333333333333333333333443 : Nat.Prime 333333333
     · exact prime541123261982431
   · decide +kernel
 
-private theorem nth_prime {i p : ℕ} (hp : p.Prime) (hi : Nat.count Nat.Prime p = i) :
+theorem nth_prime {i p : ℕ} (hp : p.Prime) (hi : Nat.count Nat.Prime p = i) :
     Nat.nth Nat.Prime i = p := by
   rw [← hi]
   exact Nat.nth_count hp
 
-private theorem witness (i p k v : ℕ) (hp : p.Prime) (hi : Nat.count Nat.Prime p = i - 1)
+theorem witness (i p k v : ℕ) (hp : p.Prime) (hi : Nat.count Nat.Prime p = i - 1)
     (hk : 1 ≤ k) (heq : S_oeis_a114785.prefixed k p = v) (hv : v.Prime) :
     S_oeis_a114785.HasPrime i := by
   refine ⟨k, hk, ?_⟩
   rw [S_oeis_a114785.prime, nth_prime hp hi, heq]
   exact hv
 
-private theorem count_step {p d i : ℕ} (h : Nat.count Nat.Prime p = i)
+theorem count_step {p d i : ℕ} (h : Nat.count Nat.Prime p = i)
     (hd : Nat.count (fun j => (p + j).Prime) d = 1) :
     Nat.count Nat.Prime (p + d) = i + 1 := by
   rw [Nat.count_add, h, hd]
 
-private theorem count4 : Nat.count Nat.Prime 7 = 3 := by decide +kernel
-private theorem count5 : Nat.count Nat.Prime 11 = 4 :=
+theorem count4 : Nat.count Nat.Prime 7 = 3 := by decide +kernel
+theorem count5 : Nat.count Nat.Prime 11 = 4 :=
   count_step (p := 7) (d := 4) count4 (by decide +kernel)
-private theorem count6 : Nat.count Nat.Prime 13 = 5 :=
+theorem count6 : Nat.count Nat.Prime 13 = 5 :=
   count_step (p := 11) (d := 2) count5 (by decide +kernel)
-private theorem count7 : Nat.count Nat.Prime 17 = 6 :=
+theorem count7 : Nat.count Nat.Prime 17 = 6 :=
   count_step (p := 13) (d := 4) count6 (by decide +kernel)
-private theorem count8 : Nat.count Nat.Prime 19 = 7 :=
+theorem count8 : Nat.count Nat.Prime 19 = 7 :=
   count_step (p := 17) (d := 2) count7 (by decide +kernel)
-private theorem count9 : Nat.count Nat.Prime 23 = 8 :=
+theorem count9 : Nat.count Nat.Prime 23 = 8 :=
   count_step (p := 19) (d := 4) count8 (by decide +kernel)
-private theorem count10 : Nat.count Nat.Prime 29 = 9 :=
+theorem count10 : Nat.count Nat.Prime 29 = 9 :=
   count_step (p := 23) (d := 6) count9 (by decide +kernel)
-private theorem count11 : Nat.count Nat.Prime 31 = 10 :=
+theorem count11 : Nat.count Nat.Prime 31 = 10 :=
   count_step (p := 29) (d := 2) count10 (by decide +kernel)
-private theorem count12 : Nat.count Nat.Prime 37 = 11 :=
+theorem count12 : Nat.count Nat.Prime 37 = 11 :=
   count_step (p := 31) (d := 6) count11 (by decide +kernel)
-private theorem count13 : Nat.count Nat.Prime 41 = 12 :=
+theorem count13 : Nat.count Nat.Prime 41 = 12 :=
   count_step (p := 37) (d := 4) count12 (by decide +kernel)
-private theorem count14 : Nat.count Nat.Prime 43 = 13 :=
+theorem count14 : Nat.count Nat.Prime 43 = 13 :=
   count_step (p := 41) (d := 2) count13 (by decide +kernel)
-private theorem count15 : Nat.count Nat.Prime 47 = 14 :=
+theorem count15 : Nat.count Nat.Prime 47 = 14 :=
   count_step (p := 43) (d := 4) count14 (by decide +kernel)
-private theorem count16 : Nat.count Nat.Prime 53 = 15 :=
+theorem count16 : Nat.count Nat.Prime 53 = 15 :=
   count_step (p := 47) (d := 6) count15 (by decide +kernel)
-private theorem count17 : Nat.count Nat.Prime 59 = 16 :=
+theorem count17 : Nat.count Nat.Prime 59 = 16 :=
   count_step (p := 53) (d := 6) count16 (by decide +kernel)
-private theorem count18 : Nat.count Nat.Prime 61 = 17 :=
+theorem count18 : Nat.count Nat.Prime 61 = 17 :=
   count_step (p := 59) (d := 2) count17 (by decide +kernel)
-private theorem count19 : Nat.count Nat.Prime 67 = 18 :=
+theorem count19 : Nat.count Nat.Prime 67 = 18 :=
   count_step (p := 61) (d := 6) count18 (by decide +kernel)
-private theorem count20 : Nat.count Nat.Prime 71 = 19 :=
+theorem count20 : Nat.count Nat.Prime 71 = 19 :=
   count_step (p := 67) (d := 4) count19 (by decide +kernel)
-private theorem count21 : Nat.count Nat.Prime 73 = 20 :=
+theorem count21 : Nat.count Nat.Prime 73 = 20 :=
   count_step (p := 71) (d := 2) count20 (by decide +kernel)
-private theorem count22 : Nat.count Nat.Prime 79 = 21 :=
+theorem count22 : Nat.count Nat.Prime 79 = 21 :=
   count_step (p := 73) (d := 6) count21 (by decide +kernel)
-private theorem count23 : Nat.count Nat.Prime 83 = 22 :=
+theorem count23 : Nat.count Nat.Prime 83 = 22 :=
   count_step (p := 79) (d := 4) count22 (by decide +kernel)
-private theorem count24 : Nat.count Nat.Prime 89 = 23 :=
+theorem count24 : Nat.count Nat.Prime 89 = 23 :=
   count_step (p := 83) (d := 6) count23 (by decide +kernel)
-private theorem count25 : Nat.count Nat.Prime 97 = 24 :=
+theorem count25 : Nat.count Nat.Prime 97 = 24 :=
   count_step (p := 89) (d := 8) count24 (by decide +kernel)
-private theorem count26 : Nat.count Nat.Prime 101 = 25 :=
+theorem count26 : Nat.count Nat.Prime 101 = 25 :=
   count_step (p := 97) (d := 4) count25 (by decide +kernel)
-private theorem count27 : Nat.count Nat.Prime 103 = 26 :=
+theorem count27 : Nat.count Nat.Prime 103 = 26 :=
   count_step (p := 101) (d := 2) count26 (by decide +kernel)
-private theorem count28 : Nat.count Nat.Prime 107 = 27 :=
+theorem count28 : Nat.count Nat.Prime 107 = 27 :=
   count_step (p := 103) (d := 4) count27 (by decide +kernel)
-private theorem count29 : Nat.count Nat.Prime 109 = 28 :=
+theorem count29 : Nat.count Nat.Prime 109 = 28 :=
   count_step (p := 107) (d := 2) count28 (by decide +kernel)
-private theorem count30 : Nat.count Nat.Prime 113 = 29 :=
+theorem count30 : Nat.count Nat.Prime 113 = 29 :=
   count_step (p := 109) (d := 4) count29 (by decide +kernel)
-private theorem count31 : Nat.count Nat.Prime 127 = 30 :=
+theorem count31 : Nat.count Nat.Prime 127 = 30 :=
   count_step (p := 113) (d := 14) count30 (by decide +kernel)
-private theorem count32 : Nat.count Nat.Prime 131 = 31 :=
+theorem count32 : Nat.count Nat.Prime 131 = 31 :=
   count_step (p := 127) (d := 4) count31 (by decide +kernel)
-private theorem count33 : Nat.count Nat.Prime 137 = 32 :=
+theorem count33 : Nat.count Nat.Prime 137 = 32 :=
   count_step (p := 131) (d := 6) count32 (by decide +kernel)
-private theorem count34 : Nat.count Nat.Prime 139 = 33 :=
+theorem count34 : Nat.count Nat.Prime 139 = 33 :=
   count_step (p := 137) (d := 2) count33 (by decide +kernel)
-private theorem count35 : Nat.count Nat.Prime 149 = 34 :=
+theorem count35 : Nat.count Nat.Prime 149 = 34 :=
   count_step (p := 139) (d := 10) count34 (by decide +kernel)
-private theorem count36 : Nat.count Nat.Prime 151 = 35 :=
+theorem count36 : Nat.count Nat.Prime 151 = 35 :=
   count_step (p := 149) (d := 2) count35 (by decide +kernel)
-private theorem count37 : Nat.count Nat.Prime 157 = 36 :=
+theorem count37 : Nat.count Nat.Prime 157 = 36 :=
   count_step (p := 151) (d := 6) count36 (by decide +kernel)
-private theorem count38 : Nat.count Nat.Prime 163 = 37 :=
+theorem count38 : Nat.count Nat.Prime 163 = 37 :=
   count_step (p := 157) (d := 6) count37 (by decide +kernel)
-private theorem count39 : Nat.count Nat.Prime 167 = 38 :=
+theorem count39 : Nat.count Nat.Prime 167 = 38 :=
   count_step (p := 163) (d := 4) count38 (by decide +kernel)
-private theorem count40 : Nat.count Nat.Prime 173 = 39 :=
+theorem count40 : Nat.count Nat.Prime 173 = 39 :=
   count_step (p := 167) (d := 6) count39 (by decide +kernel)
-private theorem count41 : Nat.count Nat.Prime 179 = 40 :=
+theorem count41 : Nat.count Nat.Prime 179 = 40 :=
   count_step (p := 173) (d := 6) count40 (by decide +kernel)
-private theorem count42 : Nat.count Nat.Prime 181 = 41 :=
+theorem count42 : Nat.count Nat.Prime 181 = 41 :=
   count_step (p := 179) (d := 2) count41 (by decide +kernel)
-private theorem count43 : Nat.count Nat.Prime 191 = 42 :=
+theorem count43 : Nat.count Nat.Prime 191 = 42 :=
   count_step (p := 181) (d := 10) count42 (by decide +kernel)
-private theorem count44 : Nat.count Nat.Prime 193 = 43 :=
+theorem count44 : Nat.count Nat.Prime 193 = 43 :=
   count_step (p := 191) (d := 2) count43 (by decide +kernel)
-private theorem count45 : Nat.count Nat.Prime 197 = 44 :=
+theorem count45 : Nat.count Nat.Prime 197 = 44 :=
   count_step (p := 193) (d := 4) count44 (by decide +kernel)
-private theorem count46 : Nat.count Nat.Prime 199 = 45 :=
+theorem count46 : Nat.count Nat.Prime 199 = 45 :=
   count_step (p := 197) (d := 2) count45 (by decide +kernel)
-private theorem count47 : Nat.count Nat.Prime 211 = 46 :=
+theorem count47 : Nat.count Nat.Prime 211 = 46 :=
   count_step (p := 199) (d := 12) count46 (by decide +kernel)
-private theorem count48 : Nat.count Nat.Prime 223 = 47 :=
+theorem count48 : Nat.count Nat.Prime 223 = 47 :=
   count_step (p := 211) (d := 12) count47 (by decide +kernel)
-private theorem count49 : Nat.count Nat.Prime 227 = 48 :=
+theorem count49 : Nat.count Nat.Prime 227 = 48 :=
   count_step (p := 223) (d := 4) count48 (by decide +kernel)
-private theorem count50 : Nat.count Nat.Prime 229 = 49 :=
+theorem count50 : Nat.count Nat.Prime 229 = 49 :=
   count_step (p := 227) (d := 2) count49 (by decide +kernel)
-private theorem count51 : Nat.count Nat.Prime 233 = 50 :=
+theorem count51 : Nat.count Nat.Prime 233 = 50 :=
   count_step (p := 229) (d := 4) count50 (by decide +kernel)
-private theorem count52 : Nat.count Nat.Prime 239 = 51 :=
+theorem count52 : Nat.count Nat.Prime 239 = 51 :=
   count_step (p := 233) (d := 6) count51 (by decide +kernel)
-private theorem count53 : Nat.count Nat.Prime 241 = 52 :=
+theorem count53 : Nat.count Nat.Prime 241 = 52 :=
   count_step (p := 239) (d := 2) count52 (by decide +kernel)
-private theorem count54 : Nat.count Nat.Prime 251 = 53 :=
+theorem count54 : Nat.count Nat.Prime 251 = 53 :=
   count_step (p := 241) (d := 10) count53 (by decide +kernel)
-private theorem count55 : Nat.count Nat.Prime 257 = 54 :=
+theorem count55 : Nat.count Nat.Prime 257 = 54 :=
   count_step (p := 251) (d := 6) count54 (by decide +kernel)
-private theorem count56 : Nat.count Nat.Prime 263 = 55 :=
+theorem count56 : Nat.count Nat.Prime 263 = 55 :=
   count_step (p := 257) (d := 6) count55 (by decide +kernel)
-private theorem count57 : Nat.count Nat.Prime 269 = 56 :=
+theorem count57 : Nat.count Nat.Prime 269 = 56 :=
   count_step (p := 263) (d := 6) count56 (by decide +kernel)
-private theorem count58 : Nat.count Nat.Prime 271 = 57 :=
+theorem count58 : Nat.count Nat.Prime 271 = 57 :=
   count_step (p := 269) (d := 2) count57 (by decide +kernel)
-private theorem count59 : Nat.count Nat.Prime 277 = 58 :=
+theorem count59 : Nat.count Nat.Prime 277 = 58 :=
   count_step (p := 271) (d := 6) count58 (by decide +kernel)
-private theorem count60 : Nat.count Nat.Prime 281 = 59 :=
+theorem count60 : Nat.count Nat.Prime 281 = 59 :=
   count_step (p := 277) (d := 4) count59 (by decide +kernel)
-private theorem count61 : Nat.count Nat.Prime 283 = 60 :=
+theorem count61 : Nat.count Nat.Prime 283 = 60 :=
   count_step (p := 281) (d := 2) count60 (by decide +kernel)
-private theorem count62 : Nat.count Nat.Prime 293 = 61 :=
+theorem count62 : Nat.count Nat.Prime 293 = 61 :=
   count_step (p := 283) (d := 10) count61 (by decide +kernel)
-private theorem count63 : Nat.count Nat.Prime 307 = 62 :=
+theorem count63 : Nat.count Nat.Prime 307 = 62 :=
   count_step (p := 293) (d := 14) count62 (by decide +kernel)
-private theorem count64 : Nat.count Nat.Prime 311 = 63 :=
+theorem count64 : Nat.count Nat.Prime 311 = 63 :=
   count_step (p := 307) (d := 4) count63 (by decide +kernel)
-private theorem count65 : Nat.count Nat.Prime 313 = 64 :=
+theorem count65 : Nat.count Nat.Prime 313 = 64 :=
   count_step (p := 311) (d := 2) count64 (by decide +kernel)
-private theorem count66 : Nat.count Nat.Prime 317 = 65 :=
+theorem count66 : Nat.count Nat.Prime 317 = 65 :=
   count_step (p := 313) (d := 4) count65 (by decide +kernel)
-private theorem count67 : Nat.count Nat.Prime 331 = 66 :=
+theorem count67 : Nat.count Nat.Prime 331 = 66 :=
   count_step (p := 317) (d := 14) count66 (by decide +kernel)
-private theorem count68 : Nat.count Nat.Prime 337 = 67 :=
+theorem count68 : Nat.count Nat.Prime 337 = 67 :=
   count_step (p := 331) (d := 6) count67 (by decide +kernel)
-private theorem count69 : Nat.count Nat.Prime 347 = 68 :=
+theorem count69 : Nat.count Nat.Prime 347 = 68 :=
   count_step (p := 337) (d := 10) count68 (by decide +kernel)
-private theorem count70 : Nat.count Nat.Prime 349 = 69 :=
+theorem count70 : Nat.count Nat.Prime 349 = 69 :=
   count_step (p := 347) (d := 2) count69 (by decide +kernel)
-private theorem count71 : Nat.count Nat.Prime 353 = 70 :=
+theorem count71 : Nat.count Nat.Prime 353 = 70 :=
   count_step (p := 349) (d := 4) count70 (by decide +kernel)
-private theorem count72 : Nat.count Nat.Prime 359 = 71 :=
+theorem count72 : Nat.count Nat.Prime 359 = 71 :=
   count_step (p := 353) (d := 6) count71 (by decide +kernel)
-private theorem count73 : Nat.count Nat.Prime 367 = 72 :=
+theorem count73 : Nat.count Nat.Prime 367 = 72 :=
   count_step (p := 359) (d := 8) count72 (by decide +kernel)
-private theorem count74 : Nat.count Nat.Prime 373 = 73 :=
+theorem count74 : Nat.count Nat.Prime 373 = 73 :=
   count_step (p := 367) (d := 6) count73 (by decide +kernel)
-private theorem count75 : Nat.count Nat.Prime 379 = 74 :=
+theorem count75 : Nat.count Nat.Prime 379 = 74 :=
   count_step (p := 373) (d := 6) count74 (by decide +kernel)
-private theorem count76 : Nat.count Nat.Prime 383 = 75 :=
+theorem count76 : Nat.count Nat.Prime 383 = 75 :=
   count_step (p := 379) (d := 4) count75 (by decide +kernel)
-private theorem count77 : Nat.count Nat.Prime 389 = 76 :=
+theorem count77 : Nat.count Nat.Prime 389 = 76 :=
   count_step (p := 383) (d := 6) count76 (by decide +kernel)
-private theorem count78 : Nat.count Nat.Prime 397 = 77 :=
+theorem count78 : Nat.count Nat.Prime 397 = 77 :=
   count_step (p := 389) (d := 8) count77 (by decide +kernel)
-private theorem count79 : Nat.count Nat.Prime 401 = 78 :=
+theorem count79 : Nat.count Nat.Prime 401 = 78 :=
   count_step (p := 397) (d := 4) count78 (by decide +kernel)
-private theorem count80 : Nat.count Nat.Prime 409 = 79 :=
+theorem count80 : Nat.count Nat.Prime 409 = 79 :=
   count_step (p := 401) (d := 8) count79 (by decide +kernel)
-private theorem count81 : Nat.count Nat.Prime 419 = 80 :=
+theorem count81 : Nat.count Nat.Prime 419 = 80 :=
   count_step (p := 409) (d := 10) count80 (by decide +kernel)
-private theorem count82 : Nat.count Nat.Prime 421 = 81 :=
+theorem count82 : Nat.count Nat.Prime 421 = 81 :=
   count_step (p := 419) (d := 2) count81 (by decide +kernel)
-private theorem count83 : Nat.count Nat.Prime 431 = 82 :=
+theorem count83 : Nat.count Nat.Prime 431 = 82 :=
   count_step (p := 421) (d := 10) count82 (by decide +kernel)
-private theorem count84 : Nat.count Nat.Prime 433 = 83 :=
+theorem count84 : Nat.count Nat.Prime 433 = 83 :=
   count_step (p := 431) (d := 2) count83 (by decide +kernel)
-private theorem count85 : Nat.count Nat.Prime 439 = 84 :=
+theorem count85 : Nat.count Nat.Prime 439 = 84 :=
   count_step (p := 433) (d := 6) count84 (by decide +kernel)
-private theorem count86 : Nat.count Nat.Prime 443 = 85 :=
+theorem count86 : Nat.count Nat.Prime 443 = 85 :=
   count_step (p := 439) (d := 4) count85 (by decide +kernel)
-private theorem count87 : Nat.count Nat.Prime 449 = 86 :=
+theorem count87 : Nat.count Nat.Prime 449 = 86 :=
   count_step (p := 443) (d := 6) count86 (by decide +kernel)
-private theorem count88 : Nat.count Nat.Prime 457 = 87 :=
+theorem count88 : Nat.count Nat.Prime 457 = 87 :=
   count_step (p := 449) (d := 8) count87 (by decide +kernel)
-private theorem count89 : Nat.count Nat.Prime 461 = 88 :=
+theorem count89 : Nat.count Nat.Prime 461 = 88 :=
   count_step (p := 457) (d := 4) count88 (by decide +kernel)
-private theorem count90 : Nat.count Nat.Prime 463 = 89 :=
+theorem count90 : Nat.count Nat.Prime 463 = 89 :=
   count_step (p := 461) (d := 2) count89 (by decide +kernel)
-private theorem count91 : Nat.count Nat.Prime 467 = 90 :=
+theorem count91 : Nat.count Nat.Prime 467 = 90 :=
   count_step (p := 463) (d := 4) count90 (by decide +kernel)
-private theorem count92 : Nat.count Nat.Prime 479 = 91 :=
+theorem count92 : Nat.count Nat.Prime 479 = 91 :=
   count_step (p := 467) (d := 12) count91 (by decide +kernel)
-private theorem count93 : Nat.count Nat.Prime 487 = 92 :=
+theorem count93 : Nat.count Nat.Prime 487 = 92 :=
   count_step (p := 479) (d := 8) count92 (by decide +kernel)
-private theorem count94 : Nat.count Nat.Prime 491 = 93 :=
+theorem count94 : Nat.count Nat.Prime 491 = 93 :=
   count_step (p := 487) (d := 4) count93 (by decide +kernel)
-private theorem count95 : Nat.count Nat.Prime 499 = 94 :=
+theorem count95 : Nat.count Nat.Prime 499 = 94 :=
   count_step (p := 491) (d := 8) count94 (by decide +kernel)
-private theorem count96 : Nat.count Nat.Prime 503 = 95 :=
+theorem count96 : Nat.count Nat.Prime 503 = 95 :=
   count_step (p := 499) (d := 4) count95 (by decide +kernel)
-private theorem count97 : Nat.count Nat.Prime 509 = 96 :=
+theorem count97 : Nat.count Nat.Prime 509 = 96 :=
   count_step (p := 503) (d := 6) count96 (by decide +kernel)
-private theorem count98 : Nat.count Nat.Prime 521 = 97 :=
+theorem count98 : Nat.count Nat.Prime 521 = 97 :=
   count_step (p := 509) (d := 12) count97 (by decide +kernel)
-private theorem count99 : Nat.count Nat.Prime 523 = 98 :=
+theorem count99 : Nat.count Nat.Prime 523 = 98 :=
   count_step (p := 521) (d := 2) count98 (by decide +kernel)
-private theorem count100 : Nat.count Nat.Prime 541 = 99 :=
+theorem count100 : Nat.count Nat.Prime 541 = 99 :=
   count_step (p := 523) (d := 18) count99 (by decide +kernel)
 
-set_option maxHeartbeats 5000000 in
 set_option maxRecDepth 10000 in
-private theorem block4 (n : ℕ) (lo : 4 ≤ n) (hi : n ≤ 13) :
+theorem block4 (n : ℕ) (lo : 4 ≤ n) (hi : n ≤ 13) :
     S_oeis_a114785.HasPrime n := by
   interval_cases n
   · exact witness 4 7 1 37 (by norm_num) count4
@@ -1065,9 +1006,8 @@ private theorem block4 (n : ℕ) (lo : 4 ≤ n) (hi : n ≤ 13) :
   · exact witness 13 41 4 333341 (by norm_num) count13
       (by decide) (by decide +kernel) prime333341
 
-set_option maxHeartbeats 5000000 in
 set_option maxRecDepth 10000 in
-private theorem block14 (n : ℕ) (lo : 14 ≤ n) (hi : n ≤ 23) :
+theorem block14 (n : ℕ) (lo : 14 ≤ n) (hi : n ≤ 23) :
     S_oeis_a114785.HasPrime n := by
   interval_cases n
   · exact witness 14 43 2 3343 (by norm_num) count14
@@ -1091,9 +1031,8 @@ private theorem block14 (n : ℕ) (lo : 14 ≤ n) (hi : n ≤ 23) :
   · exact witness 23 83 1 383 (by norm_num) count23
       (by decide) (by decide +kernel) (by norm_num)
 
-set_option maxHeartbeats 5000000 in
 set_option maxRecDepth 10000 in
-private theorem block24 (n : ℕ) (lo : 24 ≤ n) (hi : n ≤ 33) :
+theorem block24 (n : ℕ) (lo : 24 ≤ n) (hi : n ≤ 33) :
     S_oeis_a114785.HasPrime n := by
   interval_cases n
   · exact witness 24 89 1 389 (by norm_num) count24
@@ -1117,9 +1056,8 @@ private theorem block24 (n : ℕ) (lo : 24 ≤ n) (hi : n ≤ 33) :
   · exact witness 33 137 1 3137 (by norm_num) count33
       (by decide) (by decide +kernel) (by norm_num)
 
-set_option maxHeartbeats 5000000 in
 set_option maxRecDepth 10000 in
-private theorem block34 (n : ℕ) (lo : 34 ≤ n) (hi : n ≤ 43) :
+theorem block34 (n : ℕ) (lo : 34 ≤ n) (hi : n ≤ 43) :
     S_oeis_a114785.HasPrime n := by
   interval_cases n
   · exact witness 34 139 3 333139 (by norm_num) count34
@@ -1143,9 +1081,8 @@ private theorem block34 (n : ℕ) (lo : 34 ≤ n) (hi : n ≤ 43) :
   · exact witness 43 191 1 3191 (by norm_num) count43
       (by decide) (by decide +kernel) (by norm_num)
 
-set_option maxHeartbeats 5000000 in
 set_option maxRecDepth 10000 in
-private theorem block44 (n : ℕ) (lo : 44 ≤ n) (hi : n ≤ 53) :
+theorem block44 (n : ℕ) (lo : 44 ≤ n) (hi : n ≤ 53) :
     S_oeis_a114785.HasPrime n := by
   interval_cases n
   · exact witness 44 193 5 33333193 (by norm_num) count44
@@ -1169,9 +1106,8 @@ private theorem block44 (n : ℕ) (lo : 44 ≤ n) (hi : n ≤ 53) :
   · exact witness 53 241 5 33333241 (by norm_num) count53
       (by decide) (by decide +kernel) prime33333241
 
-set_option maxHeartbeats 5000000 in
 set_option maxRecDepth 10000 in
-private theorem block54 (n : ℕ) (lo : 54 ≤ n) (hi : n ≤ 63) :
+theorem block54 (n : ℕ) (lo : 54 ≤ n) (hi : n ≤ 63) :
     S_oeis_a114785.HasPrime n := by
   interval_cases n
   · exact witness 54 251 1 3251 (by norm_num) count54
@@ -1195,9 +1131,8 @@ private theorem block54 (n : ℕ) (lo : 54 ≤ n) (hi : n ≤ 63) :
   · exact witness 63 307 1 3307 (by norm_num) count63
       (by decide) (by decide +kernel) (by norm_num)
 
-set_option maxHeartbeats 5000000 in
 set_option maxRecDepth 10000 in
-private theorem block64 (n : ℕ) (lo : 64 ≤ n) (hi : n ≤ 73) :
+theorem block64 (n : ℕ) (lo : 64 ≤ n) (hi : n ≤ 73) :
     S_oeis_a114785.HasPrime n := by
   interval_cases n
   · exact witness 64 311 2 33311 (by norm_num) count64
@@ -1221,9 +1156,8 @@ private theorem block64 (n : ℕ) (lo : 64 ≤ n) (hi : n ≤ 73) :
   · exact witness 73 367 3 333367 (by norm_num) count73
       (by decide) (by decide +kernel) prime333367
 
-set_option maxHeartbeats 5000000 in
 set_option maxRecDepth 10000 in
-private theorem block74 (n : ℕ) (lo : 74 ≤ n) (hi : n ≤ 83) :
+theorem block74 (n : ℕ) (lo : 74 ≤ n) (hi : n ≤ 83) :
     S_oeis_a114785.HasPrime n := by
   interval_cases n
   · exact witness 74 373 1 3373 (by norm_num) count74
@@ -1247,9 +1181,8 @@ private theorem block74 (n : ℕ) (lo : 74 ≤ n) (hi : n ≤ 83) :
   · exact witness 83 431 4 3333431 (by norm_num) count83
       (by decide) (by decide +kernel) prime3333431
 
-set_option maxHeartbeats 5000000 in
 set_option maxRecDepth 10000 in
-private theorem block84 (n : ℕ) (lo : 84 ≤ n) (hi : n ≤ 93) :
+theorem block84 (n : ℕ) (lo : 84 ≤ n) (hi : n ≤ 93) :
     S_oeis_a114785.HasPrime n := by
   interval_cases n
   · exact witness 84 433 1 3433 (by norm_num) count84
@@ -1273,9 +1206,8 @@ private theorem block84 (n : ℕ) (lo : 84 ≤ n) (hi : n ≤ 93) :
   · exact witness 93 487 2 33487 (by norm_num) count93
       (by decide) (by decide +kernel) (by norm_num)
 
-set_option maxHeartbeats 5000000 in
 set_option maxRecDepth 10000 in
-private theorem block94 (n : ℕ) (lo : 94 ≤ n) (hi : n ≤ 100) :
+theorem block94 (n : ℕ) (lo : 94 ≤ n) (hi : n ≤ 100) :
     S_oeis_a114785.HasPrime n := by
   interval_cases n
   · exact witness 94 491 1 3491 (by norm_num) count94

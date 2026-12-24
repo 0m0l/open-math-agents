@@ -2,7 +2,7 @@ import OMAStatements.S_mo_102928
 
 namespace OMA.S_mo_102928
 
-private theorem eval_bijective (X : Type) [Finite X] :
+private theorem q0 (X : Type) [Finite X] :
     Function.Bijective (Pi.evalAlgHom ℂ (fun _ : X => ℂ)) := by
   classical
   constructor
@@ -16,38 +16,38 @@ private theorem eval_bijective (X : Type) [Finite X] :
     obtain ⟨x, rfl⟩ := f.eq_piEvalAlgHom
     exact ⟨x, rfl⟩
 
-private noncomputable def scalarBlocks {I : Type} (d : I → ℕ) :
+private noncomputable def q1 {I : Type} (d : I → ℕ) :
     (I → ℂ) →ₐ[ℂ] Blocks d :=
   AlgHom.pi fun i =>
     (Algebra.ofId ℂ (Matrix (Fin (d i)) (Fin (d i)) ℂ)).comp
       (Pi.evalAlgHom ℂ (fun _ : I => ℂ) i)
 
-private theorem scalarBlocks_apply {I : Type} (d : I → ℕ) (f : I → ℂ) (i : I) :
-    scalarBlocks d f i = Matrix.scalar _ (f i) := rfl
+private theorem q2 {I : Type} (d : I → ℕ) (f : I → ℂ) (i : I) :
+    q1 d f i = Matrix.scalar _ (f i) := rfl
 
-private noncomputable def centerCoordinates {M I : Type} [Monoid M]
+private noncomputable def q3 {M I : Type} [Monoid M]
     (d : I → ℕ) (hd : ∀ i, d i ≠ 0) (e : SemisimpleQuotient M ≃ₐ[ℂ] Blocks d) :
     (I → ℂ) ≃ₐ[ℂ] Center M := by
   classical
-  let f := e.symm.toAlgHom.comp (scalarBlocks d)
+  let f := e.symm.toAlgHom.comp (q1 d)
   let g := f.codRestrict (Subalgebra.center ℂ (SemisimpleQuotient M)) (by
     intro x
     apply Subalgebra.mem_center_iff.mpr
     intro y
     apply e.injective
     simp only [map_mul]
-    change e y * e (e.symm (scalarBlocks d x)) = e (e.symm (scalarBlocks d x)) * e y
+    change e y * e (e.symm (q1 d x)) = e (e.symm (q1 d x)) * e y
     rw [e.apply_symm_apply]
     funext i
-    change e y i * scalarBlocks d x i = scalarBlocks d x i * e y i
-    rw [scalarBlocks_apply]
+    change e y i * q1 d x i = q1 d x i * e y i
+    rw [q2]
     exact (Matrix.scalar_commute (x i) (Commute.all _) (e y i)).symm.eq)
   refine AlgEquiv.ofBijective g ⟨?_, ?_⟩
   · intro x y h
     funext i
     have h' := congrArg (fun z : Center M => e (z : SemisimpleQuotient M) i) h
-    change e (e.symm (scalarBlocks d x)) i = e (e.symm (scalarBlocks d y)) i at h'
-    simp only [e.apply_symm_apply, scalarBlocks_apply] at h'
+    change e (e.symm (q1 d x)) i = e (e.symm (q1 d y)) i at h'
+    simp only [e.apply_symm_apply, q2] at h'
     let j : Fin (d i) := ⟨0, Nat.pos_of_ne_zero (hd i)⟩
     simpa using congrArg (fun A : Matrix (Fin (d i)) (Fin (d i)) ℂ => A j j) h'
   · intro z
@@ -64,10 +64,10 @@ private noncomputable def centerCoordinates {M I : Type} [Monoid M]
       exact hi
     choose x hx using hs
     refine ⟨x, Subtype.ext (e.injective ?_)⟩
-    change e (e.symm (scalarBlocks d x)) = e (z : SemisimpleQuotient M)
+    change e (e.symm (q1 d x)) = e (z : SemisimpleQuotient M)
     rw [e.apply_symm_apply]
     funext i
-    exact (scalarBlocks_apply d x i).trans (hx i)
+    exact (q2 d x i).trans (hx i)
 
 end OMA.S_mo_102928
 
@@ -82,13 +82,13 @@ theorem OMA.solution : type_of% @OMA.S_mo_102928.main := by
       IsSemisimpleRing.exists_algEquiv_pi_matrix_of_isAlgClosed ℂ (SemisimpleQuotient M)
     exact ⟨n, d, fun i => (hd i).out, he⟩
   intro I _ d hd e b hb
-  let c := (centerCoordinates d hd e).symm
+  let c := (q3 d hd e).symm
   have hscalar (z : Center M) (i : I) :
       e (z : SemisimpleQuotient M) i = Matrix.scalar _ (c z i) := by
-    have h := (centerCoordinates d hd e).apply_symm_apply z
+    have h := (q3 d hd e).apply_symm_apply z
     have h' := congrArg (fun w : Center M => e (w : SemisimpleQuotient M) i) h
-    change e (e.symm (scalarBlocks d (c z))) i = e (z : SemisimpleQuotient M) i at h'
-    simpa only [e.apply_symm_apply, scalarBlocks_apply] using h'.symm
+    change e (e.symm (q1 d (c z))) i = e (z : SemisimpleQuotient M) i at h'
+    simpa only [e.apply_symm_apply, q2] using h'.symm
   have hdC (i : I) : (d i : ℂ) ≠ 0 := by exact_mod_cast hd i
   let scale : (I → ℂ) ≃ₗ[ℂ] (I → ℂ) :=
     LinearEquiv.piCongrRight fun i => LinearEquiv.smulOfNeZero ℂ ℂ (d i : ℂ) (hdC i)
@@ -105,18 +105,18 @@ theorem OMA.solution : type_of% @OMA.S_mo_102928.main := by
       (fun i : I => (Pi.evalAlgHom ℂ (fun _ : I => ℂ) i).comp c.toAlgHom) := by
     constructor
     · intro i j h
-      apply (eval_bijective I).injective
+      apply (q0 I).injective
       ext f
       have h' := DFunLike.congr_fun h (c.symm f)
       simpa using h'
     · intro f
-      obtain ⟨i, hi⟩ := (eval_bijective I).surjective (f.comp c.symm.toAlgHom)
+      obtain ⟨i, hi⟩ := (q0 I).surjective (f.comp c.symm.toAlgHom)
       refine ⟨i, ?_⟩
       ext z
       have h' := DFunLike.congr_fun hi (c z)
       simpa using h'
   let ev := Pi.evalAlgHom ℂ (fun _ : Quotient r => ℂ)
-  refine ⟨c, p, hscalar, hpair, hnormalized, ?_, hc, eval_bijective _, ?_, ?_⟩
+  refine ⟨c, p, hscalar, hpair, hnormalized, ?_, hc, q0 _, ?_, ?_⟩
   · intro z a ha
     apply b.ext
     intro i
@@ -152,7 +152,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_102928.main := by
     constructor
     · intro h
       apply Quotient.exact
-      exact (eval_bijective (Quotient r)).injective <|
+      exact (q0 (Quotient r)).injective <|
         AlgHom.toLinearMap_injective (p.symm.injective h)
     · intro h
       have heq : Quotient.mk r m = Quotient.mk r n := Quotient.sound h

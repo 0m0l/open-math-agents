@@ -1,284 +1,223 @@
 import OMAStatements.S_mo_438376
 
-namespace OMA.S_mo_438376.Aux
+open CategoryTheory OMA.S_mo_438376
 
-theorem core {R : Type} [CommRing R] [IsNoetherianRing R] {X : Type*} [AddCommGroup X]
-    [Module R X] [Module.Finite R X] (I : Ideal R) (S : Submonoid R) (n : ℕ)
-    (L₀ : Submodule R X) (hL : I ^ n • (⊤ : Submodule R X) ≤ L₀) :
-    ∀ L : Submodule R X, L₀ ≤ L →
-    ∃ (Ps : List (Ideal R)) (c : ℕ), (∀ P ∈ Ps, P.IsPrime ∧ I ≤ P ∧ Disjoint (P : Set R) S) ∧
-      ∀ e : X, (∀ P ∈ Ps, ∃ t ∉ P, t • e ∈ P ^ c • (⊤ : Submodule R X) ⊔ L₀) →
-        ∃ s ∈ S, s • e ∈ L := by
-  intro L
-  induction L using WellFoundedGT.induction with
-  | _ L ih =>
-  intro hL0
-  by_cases htop : L = ⊤
-  · refine ⟨[], 0, by simp, fun e _ => ⟨1, S.one_mem, by simp [htop]⟩⟩
-  have : Nontrivial (X ⧸ L) := Submodule.Quotient.nontrivial_iff.2 htop
-  obtain ⟨P, hP⟩ := associatedPrimes.nonempty R (X ⧸ L)
-  rw [AssociatedPrimes.mem_iff, isAssociatedPrime_iff] at hP
-  obtain ⟨hPp, xb, hPx⟩ := hP
-  obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective L xb
-  have memP : ∀ r, r ∈ P ↔ r • x ∈ L := by
-    intro r
-    rw [hPx, Submodule.mem_colon_singleton, Submodule.mem_bot, ← Submodule.Quotient.mk_smul,
-      Submodule.Quotient.mk_eq_zero]
-  have hxL : x ∉ L := by
-    intro h
-    exact hPp.ne_top ((Ideal.eq_top_iff_one _).2 ((memP 1).2 (by simpa using h)))
-  have hIP : I ≤ P := by
-    apply hPp.le_of_pow_le
-    intro r hr
-    rw [memP]
-    exact hL0 (hL (Submodule.smul_mem_smul hr Submodule.mem_top))
-  set N : Submodule R X := L ⊔ Submodule.span R {x} with hN
-  have hLN : L < N := by
-    refine lt_of_le_of_ne le_sup_left ?_
-    intro h
-    apply hxL
-    rw [h]
-    exact Submodule.mem_sup_right (Submodule.mem_span_singleton_self x)
-  obtain ⟨Ps', c', hPs', hc'⟩ := ih N hLN (hL0.trans hLN.le)
-  have memN : ∀ y ∈ N, ∃ l ∈ L, ∃ r : R, y = l + r • x := by
-    intro y hy
-    obtain ⟨l, hl, z, hz, rfl⟩ := Submodule.mem_sup.1 hy
-    obtain ⟨r, rfl⟩ := Submodule.mem_span_singleton.1 hz
-    exact ⟨l, hl, r, rfl⟩
-  have PN : P • N ≤ L := by
-    rw [Submodule.smul_le]
-    intro r hr y hy
-    obtain ⟨l, hl, a, rfl⟩ := memN y hy
-    rw [smul_add, smul_comm]
-    exact L.add_mem (L.smul_mem _ hl) (L.smul_mem _ ((memP r).1 hr))
-  by_cases hdisj : Disjoint (P : Set R) S
-  · obtain ⟨k, hk⟩ := Ideal.exists_pow_inf_eq_pow_smul P N
-    refine ⟨P :: Ps', max c' (k + 1), ?_, ?_⟩
-    · intro Q hQ
-      rcases List.mem_cons.1 hQ with rfl | hQ
-      · exact ⟨hPp, hIP, hdisj⟩
-      · exact hPs' Q hQ
-    intro e he
-    have he' : ∀ Q ∈ Ps', ∃ t ∉ Q, t • e ∈ Q ^ c' • (⊤ : Submodule R X) ⊔ L₀ := by
-      intro Q hQ
-      obtain ⟨t, ht, hte⟩ := he Q (List.mem_cons_of_mem _ hQ)
-      refine ⟨t, ht, ?_⟩
-      exact (sup_le_sup_right (Submodule.smul_mono_left
-        (Ideal.pow_le_pow_right (le_max_left c' (k + 1)))) L₀) hte
-    obtain ⟨s, hs, hse⟩ := hc' e he'
-    obtain ⟨t, ht, hte⟩ := he P List.mem_cons_self
-    refine ⟨s, hs, ?_⟩
-    have h1 : t • s • e ∈ P ^ (max c' (k + 1)) • (⊤ : Submodule R X) ⊔ L := by
-      rw [smul_comm]
-      exact Submodule.smul_mem _ _ (sup_le_sup_left hL0 _ hte)
-    obtain ⟨p, hp, l, hl, hpl⟩ := Submodule.mem_sup.1 h1
-    have hpN : p ∈ N := by
-      have : p = t • s • e - l := by rw [← hpl]; abel
-      rw [this]
-      exact N.sub_mem (N.smul_mem _ hse) (le_sup_left (a := L) hl)
-    have hpL : p ∈ L := by
-      have hmem : p ∈ P ^ (max c' (k + 1)) • (⊤ : Submodule R X) ⊓ N := ⟨hp, hpN⟩
-      rw [hk _ (le_trans (Nat.le_succ k) (le_max_right _ _))] at hmem
-      apply PN
-      refine Submodule.smul_mono ?_ inf_le_right hmem
-      calc P ^ (max c' (k + 1) - k) ≤ P ^ 1 :=
-            Ideal.pow_le_pow_right (by omega)
-        _ = P := pow_one P
-    have htse : t • s • e ∈ L := by rw [← hpl]; exact L.add_mem hpL hl
-    obtain ⟨l', hl', r, hr⟩ := memN _ hse
-    rw [hr] at htse ⊢
-    have : (t * r) • x ∈ L := by
-      rw [mul_smul]
-      have := L.sub_mem htse (L.smul_mem t hl')
-      simpa [smul_add] using this
-    rw [← memP] at this
-    have hr' : r ∈ P := (hPp.mem_or_mem this).resolve_left ht
-    exact L.add_mem hl' ((memP r).1 hr')
-  · rw [Set.not_disjoint_iff] at hdisj
-    obtain ⟨s0, hs0P, hs0S⟩ := hdisj
-    refine ⟨Ps', c', hPs', ?_⟩
-    intro e he
-    obtain ⟨s, hs, hse⟩ := hc' e he
-    refine ⟨s0 * s, S.mul_mem hs0S hs, ?_⟩
-    rw [mul_smul]
-    exact PN (Submodule.smul_mem_smul hs0P hse)
+private abbrev adic {R : Type} {V : Type*} [CommRing R] [AddCommGroup V] [Module R V]
+    (I : Ideal R) (n : ℕ) : Submodule R V := (I ^ n) • ⊤
 
-open CategoryTheory in
-theorem refine2 {J : Type} [Category J] [IsCofiltered J] {j : J}
-    (Φ Ψ : ∀ i : J, (i ⟶ j) → Prop)
-    (hΨ : ∀ i i' (v : i' ⟶ i) (u : i ⟶ j), Ψ i u → Ψ i' (v ≫ u))
-    (hΦ : ∀ i i' (v : i' ⟶ i) (u : i ⟶ j), Φ i u → Φ i' (v ≫ u))
-    (h1 : ∃ i u, Φ i u) (h2 : ∃ i u, Ψ i u) : ∃ i u, Φ i u ∧ Ψ i u := by
-  obtain ⟨i1, u1, h1⟩ := h1
-  obtain ⟨i2, u2, h2⟩ := h2
-  obtain ⟨k, g, g', hg⟩ := IsCofiltered.cospan u1 u2
-  exact ⟨k, g ≫ u1, hΦ _ _ g u1 h1, hg ▸ hΨ _ _ g' u2 h2⟩
+private lemma adic_mono {R : Type} {V : Type*} [CommRing R] [AddCommGroup V] [Module R V]
+    {I P : Ideal R} {n m : ℕ} (h : I ≤ P) (hn : n ≤ m) :
+    (adic I m : Submodule R V) ≤ adic P n :=
+  Submodule.smul_mono_left ((Ideal.pow_le_pow_right hn).trans (pow_le_pow_left' h n))
 
-open CategoryTheory in
-theorem refineList {J : Type} [Category J] [IsCofiltered J] {j : J} {α : Type}
-    (Φ : α → ∀ i : J, (i ⟶ j) → Prop)
-    (hΦ : ∀ a i i' (v : i' ⟶ i) (u : i ⟶ j), Φ a i u → Φ a i' (v ≫ u))
-    (l : List α) (h : ∀ a ∈ l, ∃ i u, Φ a i u) : ∃ i u, ∀ a ∈ l, Φ a i u := by
-  induction l with
-  | nil => exact ⟨j, 𝟙 j, by simp⟩
-  | cons a l ih =>
-    obtain ⟨i, u, h1, h2⟩ := refine2 (Φ a) (fun i u => ∀ b ∈ l, Φ b i u)
-      (fun i i' v u hu b hb => hΦ b i i' v u (hu b hb)) (hΦ a)
-      (h a List.mem_cons_self) (ih fun b hb => h b (List.mem_cons_of_mem _ hb))
-    refine ⟨i, u, ?_⟩
-    intro b hb
-    rcases List.mem_cons.1 hb with rfl | hb
-    · exact h1
-    · exact h2 b hb
+/-- Clearing denominators converts vanishing in a localized quotient to membership in a submodule. -/
+private lemma fraction_zero {R : Type} {V : Type*} [CommRing R] [AddCommGroup V] [Module R V]
+    (S : Submonoid R) (D : Submodule R V) (x : V) (s : S) :
+    LocalizedModule.mk (D.mkQ x) s = 0 ↔ ∃ t : S, (t : R) • x ∈ D := by
+  rw [IsLocalizedModule.mk_eq_mk' s (D.mkQ x), IsLocalizedModule.mk'_eq_zero' _ _]
+  refine exists_congr fun t => ?_
+  change (t : R) • D.mkQ x = 0 ↔ (t : R) • x ∈ D
+  rw [← map_smul, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
 
-theorem lmap_mk {R : Type} [CommRing R] (I : Ideal R) (S : Submonoid R) {m n : ℕ} (h : n ≤ m)
-    {M N : ModuleCat R} (f : M ⟶ N) (a : M) (s : S) :
-    localizedMap I S h f (LocalizedModule.mk (Submodule.Quotient.mk a) s) =
-      LocalizedModule.mk (Submodule.Quotient.mk (f.hom a)) s := by
-  unfold localizedMap
-  rw [IsLocalizedModule.map_LocalizedModules]
+private lemma fraction_map {R : Type} [CommRing R] (I : Ideal R) (S : Submonoid R)
+    {m n : ℕ} (h : n ≤ m) {M N : ModuleCat R} (f : M ⟶ N) (x : M) (s : S) :
+    localizedMap I S h f (LocalizedModule.mk ((adic I m).mkQ x) s) =
+      LocalizedModule.mk ((adic I n).mkQ (f.hom x)) s := by
+  simp only [localizedMap, IsLocalizedModule.mk_eq_mk', IsLocalizedModule.map_mk']
   rfl
 
-theorem mk_zero_iff {R : Type} [CommRing R] (S : Submonoid R) {X : Type*} [AddCommGroup X]
-    [Module R X] (x : X) (s : S) : LocalizedModule.mk x s = 0 ↔ ∃ u : S, u • x = 0 := by
-  rw [IsLocalizedModule.mk_eq_mk', IsLocalizedModule.mk'_eq_zero']
+private lemma fraction_induction {R : Type} {V : Type*} [CommRing R] [AddCommGroup V] [Module R V]
+    (S : Submonoid R) (D : Submodule R V) {p : LocalizedModule S (V ⧸ D) → Prop}
+    (h : ∀ (x : V) (s : S), p (LocalizedModule.mk (D.mkQ x) s)) : ∀ z, p z := by
+  intro z
+  induction z using LocalizedModule.induction_on with
+  | _ q s =>
+    obtain ⟨x, rfl⟩ := D.mkQ_surjective q
+    exact h x s
 
-theorem qmk_smul_zero {R : Type} [CommRing R] {X : Type*} [AddCommGroup X] [Module R X]
-    (p : Submodule R X) (S : Submonoid R) (u : S) (x : X) :
-    u • (Submodule.Quotient.mk x : X ⧸ p) = 0 ↔ (u : R) • x ∈ p := by
-  rw [Submonoid.smul_def, ← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero]
+private lemma fraction_range {R : Type} {U V : Type*} [CommRing R] [AddCommGroup U]
+    [AddCommGroup V] [Module R U] [Module R V] (S : Submonoid R) (D : Submodule R V)
+    (g : U →ₗ[R] V) (y : V) (s : S) :
+    (∃ (x : U) (t : S), LocalizedModule.mk (D.mkQ (g x)) t =
+      LocalizedModule.mk (D.mkQ y) s) ↔
+      ∃ r : S, (r : R) • y ∈ LinearMap.range g ⊔ D := by
+  constructor
+  · rintro ⟨x, t, he⟩
+    obtain ⟨u, hu⟩ := LocalizedModule.mk_eq.mp he
+    have hmem : (u : R) • (t : R) • y - (u : R) • (s : R) • g x ∈ D := by
+      apply (Submodule.Quotient.mk_eq_zero _).mp
+      change (u : R) • (s : R) • D.mkQ (g x) = (u : R) • (t : R) • D.mkQ y at hu
+      simpa only [← Submodule.mkQ_apply, map_sub, map_smul] using sub_eq_zero.mpr hu.symm
+    refine ⟨u * t, Submodule.mem_sup.mpr ⟨(u : R) • (s : R) • g x, ?_, _, hmem, ?_⟩⟩
+    · exact (LinearMap.range g).smul_mem _ ((LinearMap.range g).smul_mem _ ⟨x, rfl⟩)
+    · simp [mul_smul]
+  · rintro ⟨r, hr⟩
+    obtain ⟨_, ⟨x, rfl⟩, d, hd, he⟩ := Submodule.mem_sup.mp hr
+    refine ⟨x, r * s, LocalizedModule.mk_eq.mpr ⟨1, ?_⟩⟩
+    have hq := congrArg D.mkQ he
+    rw [map_add, show D.mkQ d = 0 from (Submodule.Quotient.mk_eq_zero _).mpr hd,
+      add_zero, map_smul] at hq
+    simp only [one_smul]
+    change (s : R) • D.mkQ (g x) = ((r * s : S) : R) • D.mkQ y
+    simpa only [Submonoid.coe_mul, mul_smul, smul_comm (s : R) (r : R)]
+      using congrArg (fun z => (s : R) • z) hq
 
-end OMA.S_mo_438376.Aux
+/-- A primary component either disappears after inverting a scalar or is detected modulo
+a power of its radical prime. -/
+private lemma primary_detection {R T : Type} {V : Type*} [CommRing R] [IsNoetherianRing R]
+    [AddCommGroup V] [Module R V] [Module.Finite R V] [Nonempty T]
+    (I : Ideal R) (S : Submonoid R) (n : ℕ) (D : Submodule R V) (hD : adic I n ≤ D)
+    (B : T → Set V) (hdir : Directed (· ⊇ ·) B)
+    (hlocal : ∀ (P : Ideal R) [P.IsPrime], I ≤ P →
+      Disjoint (P : Set R) (S : Set R) → ∀ k : ℕ, ∃ i : T, ∀ x ∈ B i,
+        ∃ s : P.primeCompl, (s : R) • x ∈ adic P k ⊔ D) :
+    ∃ i : T, ∃ s : S, ∀ x ∈ B i, (s : R) • x ∈ D := by
+  classical
+  obtain ⟨F, hF, hprimary⟩ := Submodule.isLasker R V D
+  have oneComponent (Q : Submodule R V) (hQ : Q ∈ F) :
+      ∃ i : T, ∃ s : S, ∀ x ∈ B i, (s : R) • x ∈ Q := by
+    have hDQ : D ≤ Q := by
+      rw [← hF]
+      exact Finset.inf_le (f := id) hQ
+    have hQp := hprimary hQ
+    let A : Ideal R := Q.colon Set.univ
+    let P : Ideal R := A.radical
+    let _ : P.IsPrime := hQp.isPrime_radical_colon
+    have hIP : I ≤ P := by
+      intro r hr
+      apply Ideal.mem_radical_iff.mpr
+      refine ⟨n, Submodule.mem_colon.mpr fun x _ => ?_⟩
+      exact hDQ (hD (Submodule.smul_mem_smul (Ideal.pow_mem_pow hr n) Submodule.mem_top))
+    by_cases hPS : Disjoint (P : Set R) (S : Set R)
+    · obtain ⟨k, hk⟩ := Ideal.exists_pow_le_of_le_radical_of_fg (I := P) (J := A)
+        (le_refl P) (IsNoetherian.noetherian P)
+      have hkQ : (adic P k : Submodule R V) ≤ Q :=
+        Submodule.smul_le.mpr fun r hr x _ => Submodule.mem_colon.mp (hk hr) x (Set.mem_univ _)
+      obtain ⟨i, hi⟩ := hlocal P hIP hPS k
+      refine ⟨i, 1, fun x hx => ?_⟩
+      obtain ⟨s, hs⟩ := hi x hx
+      simpa only [Submonoid.coe_one, one_smul] using
+        (hQp.mem_or_mem ((sup_le hkQ hDQ) hs)).resolve_right s.property
+    · obtain ⟨r, hrP, hrS⟩ := Set.not_disjoint_iff.mp hPS
+      obtain ⟨k, hk⟩ := Ideal.mem_radical_iff.mp hrP
+      exact ⟨Classical.choice ‹Nonempty T›, ⟨r ^ k, S.pow_mem hrS k⟩,
+        fun x _ => Submodule.mem_colon.mp hk x (Set.mem_univ _)⟩
+  have combine (G : Finset (Submodule R V)) (hGF : G ⊆ F) :
+      ∃ i : T, ∃ s : S, ∀ x ∈ B i, (s : R) • x ∈ G.inf id := by
+    induction G using Finset.induction_on with
+    | empty => exact ⟨Classical.choice ‹Nonempty T›, 1, by simp⟩
+    | @insert Q G hQ IH =>
+      obtain ⟨i, s, hi⟩ := oneComponent Q (hGF (Finset.mem_insert_self _ _))
+      obtain ⟨i', s', hi'⟩ := IH (fun _ hx => hGF (Finset.mem_insert_of_mem hx))
+      obtain ⟨w, hw, hw'⟩ := hdir i i'
+      refine ⟨w, s * s', fun x hx => ?_⟩
+      rw [Finset.inf_insert, id_eq, Submodule.mem_inf, Submonoid.coe_mul, mul_smul]
+      exact ⟨by rw [smul_comm]; exact Q.smul_mem _ (hi x (hw hx)),
+        (G.inf id).smul_mem _ (hi' x (hw' hx))⟩
+  rw [← hF]
+  exact combine F (fun _ h => h)
 
-open CategoryTheory OMA.S_mo_438376 OMA.S_mo_438376.Aux in
+private structure Stage {J : Type} [Category J] (j : J) where
+  obj : J
+  hom : obj ⟶ j
+  level : ℕ
+
+private def Stage.Refines {J : Type} [Category J] {j : J} (b a : Stage j) : Prop :=
+  ∃ v : b.obj ⟶ a.obj, b.hom = v ≫ a.hom ∧ a.level ≤ b.level
+
+private lemma Stage.common {J : Type} [Category J] [IsCofiltered J] {j : J}
+    (a b : Stage j) : ∃ c : Stage j, c.Refines a ∧ c.Refines b := by
+  obtain ⟨i, u, v, huv⟩ := IsCofiltered.cospan a.hom b.hom
+  exact ⟨⟨i, u ≫ a.hom, max a.level b.level⟩,
+    ⟨u, rfl, le_max_left _ _⟩, ⟨v, huv, le_max_right _ _⟩⟩
+
+private lemma functor_comp_apply {R J : Type} [CommRing R] [Category J]
+    (F : J ⥤ ModuleCat R) {i j k : J} (u : i ⟶ j) (v : j ⟶ k) (x : F.obj i) :
+    (F.map (u ≫ v)).hom x = (F.map v).hom ((F.map u).hom x) := by
+  rw [F.map_comp]
+  rfl
+
+private lemma naturality_apply {R J : Type} [CommRing R] [Category J]
+    {M N : J ⥤ ModuleCat R} (f : M ⟶ N) {i j : J} (u : i ⟶ j) (x : M.obj i) :
+    (f.app j).hom ((M.map u).hom x) = (N.map u).hom ((f.app i).hom x) := by
+  exact congrArg (fun g : M.obj i ⟶ N.obj j => g.hom x) (f.naturality u)
+
 theorem OMA.solution : type_of% @OMA.S_mo_438376.main := by
-  intro R _ _ I S J _ _ M N f hfin H j n
-  have nat : ∀ {i i' : J} (v : i' ⟶ i) (z : M.obj i'),
-      (f.app i).hom ((M.map v).hom z) = (N.map v).hom ((f.app i').hom z) := by
-    intro i i' v z
-    have := congrArg (fun g => g.hom z) (f.naturality v)
-    simpa using this
-  have := (hfin j).1
-  have := (hfin j).2
-  -- kernel part
-  obtain ⟨PsA, cA, hPsA, hcA⟩ := core (X := ↑(M.obj j)) I S n (I ^ n • ⊤) le_rfl _ le_rfl
-  obtain ⟨iA, uA, hA⟩ := refineList
-    (fun (P : Ideal R) (i : J) (u : i ⟶ j) => ∀ z : M.obj i, (f.app i).hom z = 0 →
-      ∃ t ∉ P, t • (M.map u).hom z ∈ P ^ cA • (⊤ : Submodule R (M.obj j)) ⊔
-        I ^ n • (⊤ : Submodule R (M.obj j)))
-    (by
-      intro P i i' v u hu z hz
-      have := hu ((M.map v).hom z) (by rw [nat, hz, map_zero])
-      simpa using this)
-    PsA (by
-      intro P hP
-      obtain ⟨hPp, hIP, hdisj⟩ := hPsA P hP
-      obtain ⟨i, u, m, hm, hker, -⟩ := H P hIP hdisj j cA
-      refine ⟨i, u, fun z hz => ?_⟩
-      have h0 := hker (LocalizedModule.mk (Submodule.Quotient.mk z) 1)
-        (by rw [lmap_mk, hz, Submodule.Quotient.mk_zero, LocalizedModule.zero_mk])
-      rw [lmap_mk, mk_zero_iff] at h0
-      obtain ⟨t, ht⟩ := h0
-      rw [qmk_smul_zero] at ht
-      exact ⟨t, t.2, le_sup_left (a := P ^ cA • (⊤ : Submodule R (M.obj j))) ht⟩)
-  -- cokernel part
-  obtain ⟨PsB, cB, hPsB, hcB⟩ := core (X := ↑(N.obj j)) I S n (I ^ n • ⊤ ⊔
-    LinearMap.range (f.app j).hom) le_sup_left _ le_rfl
-  obtain ⟨iB, uB, hB⟩ := refineList
-    (fun (P : Ideal R) (i : J) (u : i ⟶ j) => ∀ b : N.obj i,
-      ∃ t ∉ P, t • (N.map u).hom b ∈ P ^ cB • (⊤ : Submodule R (N.obj j)) ⊔
-        (I ^ n • (⊤ : Submodule R (N.obj j)) ⊔ LinearMap.range (f.app j).hom))
-    (by
-      intro P i i' v u hu b
-      have := hu ((N.map v).hom b)
-      simpa using this)
-    PsB (by
-      intro P hP
-      obtain ⟨hPp, hIP, hdisj⟩ := hPsB P hP
-      obtain ⟨i, u, m, hm, -, hcok⟩ := H P hIP hdisj j cB
-      refine ⟨i, u, fun b => ?_⟩
-      obtain ⟨x, hx⟩ := hcok (LocalizedModule.mk (Submodule.Quotient.mk b) 1)
-      induction x using LocalizedModule.induction_on with
-      | h q t' =>
-      obtain ⟨a, rfl⟩ := Submodule.Quotient.mk_surjective _ q
-      rw [lmap_mk, lmap_mk, LocalizedModule.mk_eq] at hx
-      obtain ⟨w, hw⟩ := hx
-      have hw' : (Submodule.Quotient.mk (((w : R) * t') • (N.map u).hom b) :
-          N.obj j ⧸ P ^ cB • (⊤ : Submodule R (N.obj j))) =
-          Submodule.Quotient.mk ((w : R) • (f.app j).hom a) := by
-        simp only [Submonoid.smul_def, one_smul, ← Submodule.Quotient.mk_smul, mul_smul] at hw ⊢
-        exact hw.symm
-      rw [Submodule.Quotient.eq] at hw'
-      refine ⟨(w : R) * t', (w * t').2, ?_⟩
-      have : ((w : R) * t') • (N.map u).hom b = (((w : R) * t') • (N.map u).hom b -
-          (w : R) • (f.app j).hom a) + (f.app j).hom ((w : R) • a) := by
-        rw [map_smul]; abel
-      rw [this]
-      exact Submodule.add_mem _ (Submodule.mem_sup_left hw')
-        (Submodule.mem_sup_right (Submodule.mem_sup_right ⟨_, rfl⟩)))
-  have hA' : ∀ z : M.obj iA, (f.app iA).hom z = 0 →
-      ∃ s ∈ S, s • (M.map uA).hom z ∈ I ^ n • (⊤ : Submodule R (M.obj j)) :=
-    fun z hz => hcA _ (fun P hP => hA P hP z hz)
-  have hB' : ∀ b : N.obj iB, ∃ s ∈ S, s • (N.map uB).hom b ∈
-      I ^ n • (⊤ : Submodule R (N.obj j)) ⊔ LinearMap.range (f.app j).hom :=
-    fun b => hcB _ (fun P hP => hB P hP b)
-  obtain ⟨i, u, hAi, hBi⟩ := refine2
-    (fun i u => ∀ z : M.obj i, (f.app i).hom z = 0 →
-      ∃ s ∈ S, s • (M.map u).hom z ∈ I ^ n • (⊤ : Submodule R (M.obj j)))
-    (fun i u => ∀ b : N.obj i, ∃ s ∈ S, s • (N.map u).hom b ∈
-      I ^ n • (⊤ : Submodule R (N.obj j)) ⊔ LinearMap.range (f.app j).hom)
-    (by
-      intro i i' v u hu b
-      have := hu ((N.map v).hom b)
-      simpa using this)
-    (by
-      intro i i' v u hu z hz
-      have := hu ((M.map v).hom z) (by rw [nat, hz, map_zero])
-      simpa using this)
-    ⟨iA, uA, hA'⟩ ⟨iB, uB, hB'⟩
-  have := (hfin i).2
-  obtain ⟨k, hk⟩ := Ideal.exists_pow_inf_eq_pow_smul I (LinearMap.range (f.app i).hom)
-  refine ⟨i, u, n + k, by omega, ?_, ?_⟩
-  · intro x hx
-    induction x using LocalizedModule.induction_on with
-    | h q s =>
-    obtain ⟨a, rfl⟩ := Submodule.Quotient.mk_surjective _ q
-    rw [lmap_mk, mk_zero_iff] at hx ⊢
-    obtain ⟨s1, hs1⟩ := hx
-    rw [qmk_smul_zero] at hs1
-    have hmem : (f.app i).hom ((s1 : R) • a) ∈
-        I ^ (n + k) • (⊤ : Submodule R (N.obj i)) ⊓ LinearMap.range (f.app i).hom :=
-      ⟨by rwa [map_smul], ⟨_, rfl⟩⟩
-    rw [hk _ (by omega), Nat.add_sub_cancel] at hmem
-    have hmem2 : (f.app i).hom ((s1 : R) • a) ∈
-        (I ^ n • (⊤ : Submodule R (M.obj i))).map (f.app i).hom := by
-      rw [Submodule.map_smul'', ← LinearMap.range_eq_map]
-      exact Submodule.smul_mono le_rfl inf_le_right hmem
-    obtain ⟨a'', ha'', hfa''⟩ := hmem2
-    obtain ⟨s, hs, hsz⟩ := hAi ((s1 : R) • a - a'') (by rw [map_sub, hfa'', sub_self])
-    refine ⟨⟨s, hs⟩ * s1, ?_⟩
-    rw [qmk_smul_zero]
-    have h2 : (M.map u).hom a'' ∈ I ^ n • (⊤ : Submodule R (M.obj j)) :=
-      Submodule.smul_top_le_comap_smul_top _ _ ha''
-    have : ((⟨s, hs⟩ * s1 : S) : R) • (M.map u).hom a =
-        s • (M.map u).hom ((s1 : R) • a - a'') + s • (M.map u).hom a'' := by
-      rw [map_sub, smul_sub, sub_add_cancel, map_smul, Submonoid.coe_mul, mul_smul]
-    rw [this]
-    exact Submodule.add_mem _ hsz (Submodule.smul_mem _ _ h2)
-  · intro y
-    induction y using LocalizedModule.induction_on with
-    | h q s =>
-    obtain ⟨b, rfl⟩ := Submodule.Quotient.mk_surjective _ q
-    obtain ⟨s0, hs0, hb⟩ := hBi b
-    obtain ⟨z, hz, w, ⟨a, rfl⟩, hzw⟩ := Submodule.mem_sup.1 hb
-    refine ⟨LocalizedModule.mk (Submodule.Quotient.mk a) (⟨s0, hs0⟩ * s), ?_⟩
-    rw [lmap_mk, lmap_mk, LocalizedModule.mk_eq]
-    refine ⟨1, ?_⟩
-    simp only [one_smul, Submonoid.smul_def, ← Submodule.Quotient.mk_smul]
-    rw [Submodule.Quotient.eq]
-    have : (s : R) • (f.app j).hom a - ((⟨s0, hs0⟩ * s : S) : R) • (N.map u).hom b =
-        -((s : R) • z) := by
-      rw [Submonoid.coe_mul, mul_comm, mul_smul, ← hzw, smul_add]
-      abel
-    rw [this]
-    exact Submodule.neg_mem _ (Submodule.smul_mem _ _ hz)
+  intro R _ _ I S J _ _ M N f hfinite hlocal j n
+  let _ : Module.Finite R (M.obj j) := (hfinite j).1
+  let _ : Module.Finite R (N.obj j) := (hfinite j).2
+  let a₀ : Stage j := ⟨j, 𝟙 j, n⟩
+  let _ : Nonempty (Stage j) := ⟨a₀⟩
+  let D : Submodule R (M.obj j) := adic I n
+  let E : Submodule R (N.obj j) := LinearMap.range (f.app j).hom ⊔ adic I n
+  let K (a : Stage j) : Set (M.obj j) :=
+    {z | ∃ x : M.obj a.obj, (f.app a.obj).hom x ∈ adic I a.level ∧ (M.map a.hom).hom x = z}
+  let C (a : Stage j) : Set (N.obj j) := Set.range (N.map a.hom).hom
+  have K_refines {a b : Stage j} (h : b.Refines a) : K b ⊆ K a := by
+    obtain ⟨v, hv, hl⟩ := h
+    rintro z ⟨x, hx, rfl⟩
+    refine ⟨(M.map v).hom x, ?_, ?_⟩
+    · rw [naturality_apply f]
+      exact Submodule.smul_top_le_comap_smul_top (I ^ a.level) (N.map v).hom
+        (adic_mono le_rfl hl hx)
+    · rw [hv, functor_comp_apply]
+  have C_refines {a b : Stage j} (h : b.Refines a) : C b ⊆ C a := by
+    obtain ⟨v, hv, _⟩ := h
+    rintro z ⟨y, rfl⟩
+    exact ⟨(N.map v).hom y, by rw [hv, functor_comp_apply]⟩
+  obtain ⟨aK, sK, hK⟩ := primary_detection I S n D le_rfl K
+    (fun a b => by
+      obtain ⟨c, ha, hb⟩ := a.common b
+      exact ⟨c, K_refines ha, K_refines hb⟩) (by
+    intro P _ hIP hPS k
+    obtain ⟨i, u, m, hm, hker, _⟩ := hlocal P hIP hPS j k
+    refine ⟨⟨i, u, m⟩, ?_⟩
+    rintro z ⟨x, hx, rfl⟩
+    have hz : localizedMap P P.primeCompl (le_refl m) (f.app i)
+        (LocalizedModule.mk ((adic P m).mkQ x) 1) = 0 := by
+      rw [fraction_map]
+      exact (fraction_zero _ _ _ _).mpr ⟨1, by simpa using adic_mono hIP (le_refl m) hx⟩
+    have ht := hker _ hz
+    rw [fraction_map] at ht
+    obtain ⟨s, hs⟩ := (fraction_zero _ _ _ _).mp ht
+    exact ⟨s, show (s : R) • (M.map u).hom x ∈ adic P k ⊔ D from
+      (le_sup_left : adic P k ≤ adic P k ⊔ D) hs⟩)
+  obtain ⟨aC, sC, hC⟩ := primary_detection I S n E le_sup_right C
+    (fun a b => by
+      obtain ⟨c, ha, hb⟩ := a.common b
+      exact ⟨c, C_refines ha, C_refines hb⟩) (by
+    intro P _ hIP hPS k
+    obtain ⟨i, u, m, hm, _, hcoker⟩ := hlocal P hIP hPS j k
+    refine ⟨⟨i, u, m⟩, ?_⟩
+    rintro z ⟨y, rfl⟩
+    obtain ⟨x, hx⟩ := hcoker (LocalizedModule.mk ((adic P m).mkQ y) 1)
+    rw [fraction_map] at hx
+    induction x using fraction_induction P.primeCompl (adic P k) with
+    | _ x t =>
+      rw [fraction_map] at hx
+      obtain ⟨s, hs⟩ := (fraction_range P.primeCompl (adic P k) (f.app j).hom _ 1).mp
+        ⟨x, t, hx⟩
+      have hE : LinearMap.range (f.app j).hom ≤ E := le_sup_left
+      have hle : LinearMap.range (f.app j).hom ⊔ adic P k ≤ adic P k ⊔ E :=
+        sup_le (hE.trans le_sup_right) le_sup_left
+      exact ⟨s, hle hs⟩)
+  obtain ⟨b, hbK, hbC⟩ := aK.common aC
+  obtain ⟨a, hab, han⟩ := b.common a₀
+  obtain ⟨_, _, hn⟩ := han
+  refine ⟨a.obj, a.hom, a.level, hn, ?_, ?_⟩
+  · intro z
+    induction z using fraction_induction S (adic I a.level) with
+    | _ x t =>
+      rw [fraction_map, fraction_map, fraction_zero, fraction_zero]
+      rintro ⟨s, hs⟩
+      have hk : (M.map a.hom).hom ((s : R) • x) ∈ K a :=
+        ⟨(s : R) • x, by rwa [map_smul], rfl⟩
+      exact ⟨sK * s, by
+        simpa only [map_smul, Submonoid.coe_mul, mul_smul] using hK _ (K_refines hbK (K_refines hab hk))⟩
+  · intro z
+    induction z using fraction_induction S (adic I a.level) with
+    | _ y t =>
+      rw [fraction_map]
+      obtain ⟨x, s, hx⟩ := (fraction_range S (adic I n) (f.app j).hom _ t).mpr
+        ⟨sC, hC _ (C_refines hbC (C_refines hab ⟨y, rfl⟩))⟩
+      exact ⟨LocalizedModule.mk ((adic I n).mkQ x) s, (fraction_map _ _ _ _ _ _).trans hx⟩

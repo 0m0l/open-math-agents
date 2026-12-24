@@ -1,747 +1,553 @@
 import OMAStatements.S_mo_75390
-import Mathlib
-import Mathlib.Geometry.Manifold.Instances.Sphere
-import Mathlib.Geometry.Manifold.MFDeriv.FDeriv
-import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
-import Mathlib.Geometry.Manifold.VectorField.LieBracket
-import Mathlib.Analysis.SpecialFunctions.Complex.Circle
-import Mathlib.Geometry.Manifold.GroupLieAlgebra
 
-namespace Slot5Torus
+open scoped Manifold ContDiff Bundle ComplexConjugate
+open Slot5Torus Complex
 
-/-- A constant-coefficient complex ODE along a lifted circle. -/
-theorem eq_exp_mul_of_hasDerivAt {u : ℝ → ℂ} {a : ℂ}
-    (hu : ∀ t, HasDerivAt u (a * u t) t) (t : ℝ) :
-    u t = Complex.exp (a * (t : ℂ)) * u 0 := by
-  let v : ℝ → ℂ := fun s => Complex.exp (-a * (s : ℂ)) * u s
-  have hneg (s : ℝ) : HasDerivAt (fun x : ℝ => -a * (x : ℂ)) (-a) s := by
-    simpa [mul_comm] using ((hasDerivAt_id s).ofReal_comp.mul_const (-a))
-  have hv (s : ℝ) : HasDerivAt v 0 s := by
-    have hd := ((hneg s).cexp).mul (hu s)
-    have hzero : Complex.exp (-a * (s : ℂ)) * -a * u s +
-        Complex.exp (-a * (s : ℂ)) * (a * u s) = 0 := by ring
-    change HasDerivAt v (Complex.exp (-a * (s : ℂ)) * -a * u s +
-      Complex.exp (-a * (s : ℂ)) * (a * u s)) s at hd
-    rwa [hzero] at hd
-  have hc := is_const_of_deriv_eq_zero
-    (fun s => (hv s).differentiableAt) (fun s => (hv s).deriv) t 0
-  have hinit : Complex.exp (-a * (t : ℂ)) * u t = u 0 := by
-    simpa only [v, Complex.ofReal_zero, mul_zero, Complex.exp_zero, one_mul] using hc
-  calc
-    u t = (Complex.exp (a * (t : ℂ)) * Complex.exp (-a * (t : ℂ))) * u t := by
-      rw [← Complex.exp_add, neg_mul, add_neg_cancel, Complex.exp_zero, one_mul]
-    _ = Complex.exp (a * (t : ℂ)) * u 0 := by rw [mul_assoc, hinit]
+namespace OMA.Aux
 
-theorem exp_eq_one_of_return_at {u : ℝ → ℂ} {a : ℂ} {T : ℝ}
-    (hu : ∀ t, HasDerivAt u (a * u t) t) (hu₀ : u 0 ≠ 0) (hret : u T = u 0) :
-    Complex.exp (a * (T : ℂ)) = 1 := by
-  have h := eq_exp_mul_of_hasDerivAt hu T
-  rw [hret] at h
-  exact mul_right_cancel₀ hu₀ (by simpa only [one_mul] using h.symm)
+lemma alg (L : ℂ →L[ℝ] ℂ) (A κ z : ℂ) (hA : ‖A‖ = 1) (hκ : κ = I ∨ κ = -I)
+    (horth : ∀ v, (L v * conj A).re = 0) (hbr : κ * L A - L (κ * A) = z) (v : ℂ) :
+    L v = -((z.re * v.re + z.im * v.im : ℝ) : ℂ) * κ * A := by
+  have hL : ∀ u : ℂ, L u = u.re • L 1 + u.im • L I := by
+    intro u
+    conv_lhs => rw [← Complex.re_add_im u]
+    rw [show (u.re : ℂ) + u.im * I = u.re • (1:ℂ) + u.im • I by simp [Complex.real_smul]]
+    rw [map_add, map_smul, map_smul]
+  have h1 := horth 1
+  have h2 := horth I
+  have hn : A.re ^ 2 + A.im ^ 2 = 1 := by
+    have := Complex.sq_norm A
+    rw [hA, Complex.normSq_apply] at this; nlinarith
+  rw [hL v]
+  rw [hL A, hL (κ * A)] at hbr
+  set p := L 1
+  set q := L I
+  subst hbr
+  rcases hκ with rfl | rfl
+  · apply Complex.ext <;> simp [Complex.mul_re, Complex.mul_im] at h1 h2 ⊢
+    · linear_combination (v.re*A.re - v.im*A.im)*h1 + (v.re*A.im + v.im*A.re)*h2 - (v.re*p.re + v.im*q.re)*hn
+    · linear_combination (v.re*A.im + v.im*A.re)*h1 + (v.im*A.im - v.re*A.re)*h2 - (v.re*p.im+v.im*q.im)*hn
+  · apply Complex.ext <;> simp [Complex.mul_re, Complex.mul_im] at h1 h2 ⊢
+    · linear_combination (v.re*A.re - v.im*A.im)*h1 + (v.re*A.im + v.im*A.re)*h2 - (v.re*p.re + v.im*q.re)*hn
+    · linear_combination (v.re*A.im + v.im*A.re)*h1 + (v.im*A.im - v.re*A.re)*h2 - (v.re*p.im+v.im*q.im)*hn
 
 
-end Slot5Torus
-
-open scoped Manifold ContDiff
-
-namespace Slot5Torus
-
-
-
-theorem circleTangentInclusion_exp (x v : ℝ) :
-    circleTangentInclusion (Circle.exp x) (mfderiv (𝓘(ℝ, ℝ)) (𝓡 1) Circle.exp x v) =
-      v • (Complex.exp ((x : ℂ) * Complex.I) * Complex.I) := by
-  let := finrank_real_complex_fact'
-  let incl : Circle → ℂ := fun z => z.val
-  have hincl : ContMDiff (𝓡 1) (𝓘(ℝ, ℂ)) 1 incl :=
-    contMDiff_coe_sphere
-  have hexp : ContMDiff (𝓘(ℝ, ℝ)) (𝓡 1) 1 Circle.exp :=
-    contMDiff_circleExp
-  have hcomp : HasDerivAt (incl ∘ Circle.exp)
-      (Complex.exp ((x : ℂ) * Complex.I) * Complex.I) x := by
-    have h := ((hasDerivAt_id x).ofReal_comp.mul_const Complex.I).cexp
-    simpa [incl, Function.comp_def, Circle.coe_exp] using h
-  have hmf := mfderiv_comp x
-    (hincl.mdifferentiableAt (by simp)) (hexp.mdifferentiableAt (by simp))
-  let D : ℝ →L[ℝ] EuclideanSpace ℝ (Fin 1) :=
-    mfderiv (𝓘(ℝ, ℝ)) (𝓡 1) Circle.exp x
-  let E : EuclideanSpace ℝ (Fin 1) →L[ℝ] ℂ :=
-    mfderiv (𝓡 1) (𝓘(ℝ, ℂ)) incl (Circle.exp x)
-  have hDE : E.comp D = fderiv ℝ (incl ∘ Circle.exp) x :=
-    hmf.symm.trans (mfderiv_eq_fderiv (f := incl ∘ Circle.exp) (x := x))
-  change (E.comp D) v = _
-  rw [hDE, hcomp.hasFDerivAt.fderiv]
-  simp
-
-theorem circleTangentInclusion_exp_norm (x v : ℝ) :
-    ‖circleTangentInclusion (Circle.exp x) (mfderiv (𝓘(ℝ, ℝ)) (𝓡 1) Circle.exp x v)‖ = |v| := by
-  rw [circleTangentInclusion_exp, norm_smul, ← Circle.coe_exp, norm_mul]
-  simp
-
-/-- The standard circle covering has nonzero tangent derivative. -/
-theorem circleExp_mfderiv_injective (x : ℝ) :
-    Function.Injective (mfderiv (𝓘(ℝ, ℝ)) (𝓡 1) Circle.exp x) := by
-  let D : ℝ →L[ℝ] EuclideanSpace ℝ (Fin 1) :=
-    mfderiv (𝓘(ℝ, ℝ)) (𝓡 1) Circle.exp x
-  let E := circleTangentInclusion (Circle.exp x)
-  change Function.Injective D
-  intro a b hab
-  have hv := (circleTangentInclusion_exp x a).symm.trans
-    ((congrArg E hab).trans (circleTangentInclusion_exp x b))
-  rw [← sub_eq_zero, ← sub_smul] at hv
-  rcases smul_eq_zero.mp hv with h | h
-  · exact sub_eq_zero.mp h
-  · exact (mul_ne_zero (Complex.exp_ne_zero _) Complex.I_ne_zero h).elim
-
-noncomputable abbrev anglePlane := 𝓘(ℝ, ℝ × ℝ)
+lemma deriv_formula (a b : ℂ → ℂ) (κ z w : ℂ) (hκ : κ = I ∨ κ = -I)
+    (ha : DifferentiableAt ℝ a w)
+    (hnorm : ∀ᶠ x in nhds w, ‖a x‖ = 1) (hbk : ∀ᶠ x in nhds w, b x = κ * a x)
+    (hbr : fderiv ℝ b w (a w) - fderiv ℝ a w (b w) = z) (v : ℂ) :
+    fderiv ℝ a w v = -((z.re * v.re + z.im * v.im : ℝ) : ℂ) * κ * a w := by
+  set L := fderiv ℝ a w with hLdef
+  have hA : HasFDerivAt a L w := ha.hasFDerivAt
+  have h1 : HasFDerivAt (fun x => ‖a x‖ ^ 2) (2 • (innerSL ℝ (a w)).comp L) w := hA.norm_sq
+  have h2 : HasFDerivAt (fun x => ‖a x‖ ^ 2) (0 : ℂ →L[ℝ] ℝ) w := by
+    apply (hasFDerivAt_const (1:ℝ) w).congr_of_eventuallyEq
+    filter_upwards [hnorm] with x hx
+    simp [hx]
+  have h3 := h1.unique h2
+  have horth : ∀ u, (L u * conj (a w)).re = 0 := by
+    intro u
+    have := congrArg (fun T => T u) h3
+    simp only [ContinuousLinearMap.smul_apply, ContinuousLinearMap.comp_apply, innerSL_apply_apply,
+      ContinuousLinearMap.zero_apply] at this
+    rw [Complex.inner] at this
+    simp at this ⊢
+    linarith
+  have hbL : fderiv ℝ b w = κ • L := by
+    rw [Filter.EventuallyEq.fderiv_eq (f := fun x => κ * a x) hbk]
+    exact (hA.const_mul κ).fderiv
+  have hbw : b w = κ * a w := hbk.self_of_nhds
+  rw [hbL, hbw] at hbr
+  have hbr' : κ * L (a w) - L (κ * a w) = z := by
+    rw [← hbr]; simp
+  exact alg L (a w) κ z (hnorm.self_of_nhds) hκ horth hbr' v
 
 
-noncomputable def torusCover : ℝ × ℝ → Circle × Circle := Prod.map Circle.exp Circle.exp
+noncomputable def ell : ℂ →L[ℝ] ℂ := -((ofRealCLM.comp reCLM).smulRight I)
 
-theorem torusCover_is_quotient_projection (p : ℝ × ℝ) :
-    torusCover p = (AddCircle.homeomorphCircle' p.1, AddCircle.homeomorphCircle' p.2) :=
+lemma ell_apply (v : ℂ) : ell v = -((v.re : ℂ) * I) := by simp [ell]
+
+noncomputable def gf (w : ℂ) : ℂ := Complex.exp (ell w) * (1/2)
+
+noncomputable def zf (w : ℂ) : ℂ := conj (gf w)
+
+noncomputable def FF (κ : ℂ) (a : ℂ → ℂ) (w : ℂ) : ℂ →L[ℝ] ℂ :=
+  (ContinuousLinearMap.mul ℝ ℂ (-κ * a w)).comp
+    (ofRealCLM.comp (reCLM.comp (ContinuousLinearMap.mul ℝ ℂ (gf w))))
+
+lemma FF_apply (κ : ℂ) (a : ℂ → ℂ) (w v : ℂ) :
+    FF κ a w v = (-κ * a w) * (((gf w * v).re : ℝ) : ℂ) := by
+  simp [FF]
+
+lemma hasFDerivAt_gf (w0 : ℂ) : HasFDerivAt gf
+    ((1/2 : ℂ) • Complex.exp (ell w0) • ell) w0 :=
+  ((Complex.hasDerivAt_exp _).comp_hasFDerivAt w0 ell.hasFDerivAt).mul_const (1/2)
+
+lemma local_contra (a b : ℂ → ℂ) (U : Set ℂ) (hU : IsOpen U) (w0 : ℂ) (hw0U : w0 ∈ U)
+    (hw0 : w0.re = 0)
+    (ha : ∀ w ∈ U, DifferentiableAt ℝ a w) (hb : ∀ w ∈ U, DifferentiableAt ℝ b w)
+    (hna : ∀ w ∈ U, ‖a w‖ = 1) (hnb : ∀ w ∈ U, ‖b w‖ = 1)
+    (horth : ∀ w ∈ U, (b w * conj (a w)).re = 0)
+    (hbr : ∀ w ∈ U, fderiv ℝ b w (a w) - fderiv ℝ a w (b w) = zf w) : False := by
+  have hc : ∀ w ∈ U, b w * conj (a w) = I ∨ b w * conj (a w) = -I := by
+    intro w hw
+    set c := b w * conj (a w) with hcdef
+    have hn : ‖c‖ = 1 := by simp [hcdef, hna w hw, hnb w hw]
+    have hr : c.re = 0 := horth w hw
+    have h2 : c.re ^ 2 + c.im ^ 2 = 1 := by
+      have := Complex.sq_norm c
+      rw [hn, Complex.normSq_apply] at this; nlinarith
+    rw [hr] at h2
+    have : c.im = 1 ∨ c.im = -1 := by
+      have : (c.im - 1) * (c.im + 1) = 0 := by nlinarith
+      rcases mul_eq_zero.1 this with h | h
+      · left; linarith
+      · right; linarith
+    rcases this with h | h
+    · left; apply Complex.ext <;> simp [hr, h]
+    · right; apply Complex.ext <;> simp [hr, h]
+  set κ := b w0 * conj (a w0) with hκdef
+  have hκ : κ = I ∨ κ = -I := hc w0 hw0U
+  have hcont : ContinuousAt (fun w => b w * conj (a w)) w0 :=
+    (hb w0 hw0U).continuousAt.mul (Complex.continuous_conj.continuousAt.comp (ha w0 hw0U).continuousAt)
+  have hev : ∀ᶠ w in nhds w0, w ∈ U ∧ b w = κ * a w := by
+    filter_upwards [hU.mem_nhds hw0U, hcont.eventually (Metric.ball_mem_nhds κ one_pos)] with w hwU hwb
+    refine ⟨hwU, ?_⟩
+    have hcw : b w * conj (a w) = κ := by
+      simp only [Set.mem_preimage, Metric.mem_ball, dist_eq_norm] at hwb
+      rcases hc w hwU with h | h <;> rcases hκ with h' | h' <;> rw [h] at hwb ⊢ <;> rw [h'] at hwb ⊢
+      · exfalso
+        rw [show I - -I = (2:ℂ) * I by ring, norm_mul, Complex.norm_I] at hwb
+        norm_num at hwb
+      · exfalso
+        rw [show -I - I = -((2:ℂ) * I) by ring, norm_neg, norm_mul, Complex.norm_I] at hwb
+        norm_num at hwb
+    have : conj (a w) * a w = 1 := by
+      rw [Complex.conj_mul', hna w hwU]; simp
+    calc b w = b w * (conj (a w) * a w) := by rw [this, mul_one]
+      _ = κ * a w := by rw [← hcw]; ring
+  have hderiv : ∀ᶠ w in nhds w0, HasFDerivAt a (FF κ a w) w := by
+    filter_upwards [hev.eventually_nhds] with w hw
+    have hwU := hw.self_of_nhds.1
+    have hF : fderiv ℝ a w = FF κ a w := by
+      ext1 v
+      rw [deriv_formula a b κ (zf w) w hκ (ha w hwU) (hw.mono (fun x hx => hna x hx.1))
+        (hw.mono (fun x hx => hx.2)) (hbr w hwU) v, FF_apply, zf]
+      simp [Complex.mul_re]
+      ring
+    rw [← hF]; exact (ha w hwU).hasFDerivAt
+  have hA0 : HasFDerivAt a (FF κ a w0) w0 := hderiv.self_of_nhds
+  have hFd : DifferentiableAt ℝ (FF κ a) w0 := by
+    unfold FF
+    have h1 : DifferentiableAt ℝ (fun w => -κ * a w) w0 := (hA0.differentiableAt.const_mul (-κ))
+    have h2 : DifferentiableAt ℝ gf w0 := (hasFDerivAt_gf w0).differentiableAt
+    exact ((ContinuousLinearMap.mul ℝ ℂ).differentiableAt.comp w0 h1).clm_comp
+      ((differentiableAt_const (ofRealCLM : ℝ →L[ℝ] ℂ)).clm_comp
+       ((differentiableAt_const (reCLM : ℂ →L[ℝ] ℝ)).clm_comp
+        ((ContinuousLinearMap.mul ℝ ℂ).differentiableAt.comp w0 h2)))
+  have key : ∀ u v : ℂ, fderiv ℝ (FF κ a) w0 v u =
+      (-κ * a w0) * ((((1/2 : ℂ) • Complex.exp (ell w0) • ell) v * u).re : ℂ)
+        + ((gf w0 * u).re : ℂ) * (((-κ) • FF κ a w0) v) := by
+    intro u v
+    have h1 := hFd.hasFDerivAt.clm_apply (hasFDerivAt_const u w0)
+    have hg : HasFDerivAt (fun y => ((gf y * u).re : ℂ))
+        ((ofRealCLM : ℝ →L[ℝ] ℂ).comp ((reCLM : ℂ →L[ℝ] ℝ).comp
+          (u • ((1/2 : ℂ) • Complex.exp (ell w0) • ell)))) w0 :=
+      (ofRealCLM : ℝ →L[ℝ] ℂ).hasFDerivAt.comp w0
+        ((reCLM : ℂ →L[ℝ] ℝ).hasFDerivAt.comp w0 ((hasFDerivAt_gf w0).mul_const u))
+    have h2 := (hA0.const_mul (-κ)).mul hg
+    have h3 : HasFDerivAt (fun y => FF κ a y u) _ w0 :=
+      h2.congr_of_eventuallyEq (Filter.Eventually.of_forall (fun y => FF_apply κ a y u))
+    have := congrArg (fun T => T v) (h1.unique h3)
+    simp only [ContinuousLinearMap.add_apply, ContinuousLinearMap.comp_apply,
+      ContinuousLinearMap.zero_apply, map_zero, zero_add, ContinuousLinearMap.flip_apply] at this
+    rw [this]
+    simp only [ContinuousLinearMap.add_apply, ContinuousLinearMap.smul_apply,
+      ContinuousLinearMap.comp_apply, smul_eq_mul]
+    simp [mul_comm]
+  have sym := second_derivative_symmetric_of_eventually hderiv hFd.hasFDerivAt 1 I
+  rw [key, key] at sym
+  have hell0 : ell w0 = 0 := by rw [ell_apply, hw0]; simp
+  have hgf0 : gf w0 = 1/2 := by rw [gf, hell0]; simp
+  have hFI : FF κ a w0 I = 0 := by rw [FF_apply, hgf0]; simp
+  simp [hell0, hgf0, hFI, ell_apply] at sym
+  have hκn : ‖κ‖ = 1 := by rcases hκ with h | h <;> rw [h] <;> simp
+  have ha1 := hna w0 hw0U
+  rcases sym with h | h
+  · rw [h] at hκn; simp at hκn
+  · rw [h] at ha1; simp at ha1
+
+end OMA.Aux
+
+namespace OMA.Geo
+
+instance factC : Fact (Module.finrank ℝ ℂ = 1 + 1) := ⟨by simp⟩
+
+lemma coe_smooth : ContMDiff (𝓡 1) 𝓘(ℝ, ℂ) ∞ (fun z : Circle => z.val) := contMDiff_coe_sphere
+
+lemma coe_mdiff (u : Circle) : MDifferentiableAt (𝓡 1) 𝓘(ℝ, ℂ) (fun z : Circle => z.val) u :=
+  (coe_smooth u).mdifferentiableAt (by simp)
+
+lemma dι_inj (u : Circle) : Function.Injective (circleTangentInclusion u) :=
+  mfderiv_coe_sphere_injective (E := ℂ) (n := 1) u
+
+lemma exists_v0 : ∃ v0 : EuclideanSpace ℝ (Fin 1), circleTangentInclusion 1 v0 = I / 2 := by
+  have h := range_mfderiv_coe_sphere (E := ℂ) (n := 1) (1 : Circle)
+  have hmem : (I / 2 : ℂ) ∈ (ℝ ∙ ((1 : Circle) : ℂ))ᗮ := by
+    rw [Submodule.mem_orthogonal_singleton_iff_inner_right, Complex.inner]
+    simp
+  rw [← h] at hmem
+  obtain ⟨v0, hv0⟩ := hmem
+  exact ⟨v0, hv0⟩
+
+abbrev E1 := EuclideanSpace ℝ (Fin 1)
+
+noncomputable def v0 : E1 := Classical.choose exists_v0
+lemma hv0 : circleTangentInclusion 1 v0 = I / 2 := Classical.choose_spec exists_v0
+
+noncomputable def Mul2 : Circle × Circle → Circle := fun p => p.1 * p.2
+
+lemma Mul2_smooth : ContMDiff ((𝓡 1).prod (𝓡 1)) (𝓡 1) ∞ Mul2 := contMDiff_mul (𝓡 1) ∞
+
+noncomputable def Xv (u : Circle) : TangentSpace (𝓡 1) u :=
+  mfderiv ((𝓡 1).prod (𝓡 1)) (𝓡 1) Mul2 (u, 1) (((0 : E1), v0) : E1 × E1)
+
+lemma tb_eq {x y : Circle} (h : x = y) (v : E1) :
+    (⟨x, v⟩ : TangentBundle (𝓡 1) Circle) = ⟨y, v⟩ := by subst h; rfl
+
+lemma Xv_smooth : ContMDiff (𝓡 1) ((𝓡 1).prod 𝓘(ℝ, E1)) ∞
+    (fun u => (⟨u, Xv u⟩ : TangentBundle (𝓡 1) Circle)) := by
+  have hT := Mul2_smooth.contMDiff_tangentMap (m := ∞) (by simp)
+  have hσ : ContMDiff (𝓡 1) (((𝓡 1).prod (𝓡 1)).prod 𝓘(ℝ, E1 × E1)) ∞
+      (fun u : Circle => (⟨(u, 1), (((0 : E1), v0) : E1 × E1)⟩ :
+        TangentBundle ((𝓡 1).prod (𝓡 1)) (Circle × Circle))) := by
+    have h1 : ContMDiff (𝓡 1) ((𝓡 1).prod 𝓘(ℝ, E1)) ∞
+        (fun u : Circle => (Bundle.zeroSection E1 (TangentSpace (𝓡 1) : Circle → Type) u)) :=
+      Bundle.contMDiff_zeroSection ℝ _
+    have h2 : ContMDiff (𝓡 1) ((𝓡 1).prod 𝓘(ℝ, E1)) ∞
+        (fun _ : Circle => (⟨1, v0⟩ : TangentBundle (𝓡 1) Circle)) := contMDiff_const
+    exact (contMDiff_equivTangentBundleProd_symm (I := 𝓡 1) (M := Circle) (I' := 𝓡 1)
+      (M' := Circle)).comp (h1.prodMk h2)
+  have := hT.comp hσ
+  convert this using 1
+  funext u
+  exact tb_eq (mul_one u).symm _
+
+lemma mulL_mfderiv (c z v : ℂ) : mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (fun x : ℂ => c * x) z v = c * v := by
+  rw [mfderiv_eq_fderiv]
+  have := ((hasFDerivAt_id (𝕜 := ℝ) z).const_mul c).fderiv
+  rw [show (fun x : ℂ => c * x) = (fun x => c * id x) from rfl, this]
   rfl
 
-theorem torusCover_smooth {n : ℕ∞ω} : ContMDiff anglePlane circleProduct n torusCover := by
-  rw [anglePlane, modelWithCornersSelf_prod, ← chartedSpaceSelf_prod]
-  exact contMDiff_circleExp.prodMap contMDiff_circleExp
+noncomputable def ιc (z : Circle) : ℂ := z
 
-/-- The two components of the derivative of the standard product covering. -/
-theorem torusCover_mfderiv (p : ℝ × ℝ) :
-    mfderiv anglePlane circleProduct torusCover p =
-    (mfderiv (𝓘(ℝ, ℝ)) (𝓡 1) Circle.exp p.1).prodMap
-      (mfderiv (𝓘(ℝ, ℝ)) (𝓡 1) Circle.exp p.2) := by
-  have h : ContMDiff (𝓘(ℝ, ℝ)) (𝓡 1) 1 Circle.exp := contMDiff_circleExp
-  rw [anglePlane, modelWithCornersSelf_prod, ← chartedSpaceSelf_prod]
-  exact mfderiv_prodMap (h.mdifferentiableAt (by simp)) (h.mdifferentiableAt (by simp))
+lemma ιc_mdiff (u : Circle) : MDifferentiableAt (𝓡 1) 𝓘(ℝ, ℂ) ιc u := coe_mdiff u
 
+lemma cti_eq (u : Circle) : circleTangentInclusion u = mfderiv (𝓡 1) 𝓘(ℝ, ℂ) ιc u := rfl
 
+lemma dX (u : Circle) : circleTangentInclusion u (Xv u) = (u : ℂ) * (I / 2) := by
+  have hMd : MDifferentiableAt ((𝓡 1).prod (𝓡 1)) (𝓡 1) Mul2 (u, 1) :=
+    (Mul2_smooth _).mdifferentiableAt (by simp)
+  have hj : HasMFDerivAt (𝓡 1) ((𝓡 1).prod (𝓡 1)) (fun p : Circle => (u, p)) 1
+      ((0 : E1 →L[ℝ] E1).prod (ContinuousLinearMap.id ℝ E1)) :=
+    (hasMFDerivAt_const u 1).prodMk (hasMFDerivAt_id 1)
+  have hι' : HasMFDerivAt (𝓡 1) 𝓘(ℝ, ℂ) ιc (Mul2 (u, 1)) (mfderiv (𝓡 1) 𝓘(ℝ, ℂ) ιc u) := by
+    rw [show Mul2 (u, 1) = u from mul_one u]; exact (ιc_mdiff u).hasMFDerivAt
+  have H1 := hι'.comp (u, 1) hMd.hasMFDerivAt
+  have H2 := H1.comp (1 : Circle) hj
+  have hm : HasMFDerivAt 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (fun x : ℂ => (u : ℂ) * x) (ιc 1)
+      ((u : ℂ) • ContinuousLinearMap.id ℝ ℂ) :=
+    ((hasFDerivAt_id (𝕜 := ℝ) (ιc 1)).const_mul (u : ℂ)).hasMFDerivAt
+  have H3 := hm.comp (1 : Circle) (ιc_mdiff 1).hasMFDerivAt
+  have heq : (ιc ∘ Mul2) ∘ (fun p : Circle => (u, p)) = (fun x : ℂ => (u : ℂ) * x) ∘ ιc := by
+    funext p; simp [ιc, Mul2]
+  rw [heq] at H2
+  have := congrArg (fun T : E1 →L[ℝ] ℂ => T v0) (H2.mfderiv.symm.trans H3.mfderiv)
+  have e1 : circleTangentInclusion u (Xv u) = (fun T : E1 →L[ℝ] ℂ => T v0)
+      (((mfderiv (𝓡 1) 𝓘(ℝ, ℂ) ιc u).comp (mfderiv ((𝓡 1).prod (𝓡 1)) (𝓡 1) Mul2 (u, 1))).comp
+        ((0 : E1 →L[ℝ] E1).prod (ContinuousLinearMap.id ℝ E1))) := rfl
+  refine e1.trans (this.trans ?_)
+  have e2 : mfderiv (𝓡 1) 𝓘(ℝ, ℂ) ιc 1 v0 = I / 2 := hv0
+  show (u : ℂ) * (show ℂ from mfderiv (𝓡 1) 𝓘(ℝ, ℂ) ιc 1 v0) = _
+  exact congrArg (fun t => (u:ℂ) * t) e2
 
-theorem torusCover_preserves_tangent_length (p v : ℝ × ℝ) :
-    torusTangentSq (torusCover p) (mfderiv anglePlane circleProduct torusCover p v) =
-      v.1 ^ 2 + v.2 ^ 2 := by
-  rw [torusCover_mfderiv]
-  change ‖circleTangentInclusion (Circle.exp p.1)
-        (mfderiv (𝓘(ℝ, ℝ)) (𝓡 1) Circle.exp p.1 v.1)‖ ^ 2 +
-      ‖circleTangentInclusion (Circle.exp p.2)
-        (mfderiv (𝓘(ℝ, ℝ)) (𝓡 1) Circle.exp p.2 v.2)‖ ^ 2 = _
-  simp only [circleTangentInclusion_exp_norm, sq_abs]
-
-theorem circleTangentInclusion_injective (z : Circle) :
-    Function.Injective (circleTangentInclusion z) := by
-  let := finrank_real_complex_fact'
-  exact injective_mvfderiv_subtypeVal_sphere (n := 1) z
-
-theorem circleExp_mfderiv_periodic (x : ℝ) :
-    (mfderiv (𝓘(ℝ, ℝ)) (𝓡 1) Circle.exp (x + 2 * Real.pi) :
-      ℝ →L[ℝ] EuclideanSpace ℝ (Fin 1)) =
-    (mfderiv (𝓘(ℝ, ℝ)) (𝓡 1) Circle.exp x : ℝ →L[ℝ] EuclideanSpace ℝ (Fin 1)) := by
-  let D₁ : ℝ →L[ℝ] EuclideanSpace ℝ (Fin 1) := mfderiv (𝓘(ℝ, ℝ)) (𝓡 1) Circle.exp (x + 2 * Real.pi)
-  let D₀ : ℝ →L[ℝ] EuclideanSpace ℝ (Fin 1) := mfderiv (𝓘(ℝ, ℝ)) (𝓡 1) Circle.exp x
-  change D₁ = D₀
-  apply ContinuousLinearMap.ext
-  intro v
-  apply circleTangentInclusion_injective (Circle.exp x)
-  have h : Circle.exp (x + 2 * Real.pi) = Circle.exp x := Circle.exp_add_two_pi x
-  have hcomplex : Complex.exp (((x + 2 * Real.pi : ℝ) : ℂ) * Complex.I) =
-      Complex.exp ((x : ℂ) * Complex.I) := by
-    simpa only [Circle.coe_exp] using congrArg (fun z : Circle => (z : ℂ)) h
-  have hleft := (circleTangentInclusion_exp (x + 2 * Real.pi) v).trans
-    (congrArg (fun z : ℂ => v • (z * Complex.I)) hcomplex)
-  rw [h] at hleft
-  exact hleft.trans (circleTangentInclusion_exp x v).symm
-
-theorem circleExp_mfderiv_surjective (x : ℝ) :
-    Function.Surjective (mfderiv (𝓘(ℝ, ℝ)) (𝓡 1) Circle.exp x) := by
-  let D : ℝ →L[ℝ] EuclideanSpace ℝ (Fin 1) := mfderiv (𝓘(ℝ, ℝ)) (𝓡 1) Circle.exp x
-  have hd : Module.finrank ℝ ℝ = Module.finrank ℝ (EuclideanSpace ℝ (Fin 1)) := by simp
-  exact (LinearMap.injective_iff_surjective_of_finrank_eq_finrank hd
-    (f := D.toLinearMap)).mp (circleExp_mfderiv_injective x)
+end OMA.Geo
 
 
-theorem torusCover_mfderiv_bijective (p : ℝ × ℝ) :
-    Function.Bijective (mfderiv anglePlane circleProduct torusCover p) := by
-  rw [torusCover_mfderiv]
-  constructor
-  · intro a b h
-    exact Prod.ext (circleExp_mfderiv_injective p.1 (congrArg Prod.fst h))
-      (circleExp_mfderiv_injective p.2 (congrArg Prod.snd h))
-  · intro v
-    obtain ⟨a, ha⟩ := circleExp_mfderiv_surjective p.1 v.1
-    obtain ⟨b, hb⟩ := circleExp_mfderiv_surjective p.2 v.2
-    exact ⟨(a, b), Prod.ext ha hb⟩
+namespace OMA.Geo
 
-theorem torusCover_mfderiv_isInvertible (p : ℝ × ℝ) :
-    (mfderiv anglePlane circleProduct torusCover p).IsInvertible := by
-  let D : (ℝ × ℝ) →L[ℝ] (EuclideanSpace ℝ (Fin 1) × EuclideanSpace ℝ (Fin 1)) :=
-    mfderiv anglePlane circleProduct torusCover p
-  have h : Function.Bijective D := torusCover_mfderiv_bijective p
-  exact ⟨ContinuousLinearEquiv.ofBijective D (LinearMap.ker_eq_bot.mpr h.1)
-    (LinearMap.range_eq_top.mpr h.2), rfl⟩
+noncomputable def Lre : ℂ →L[ℝ] ℂ := (ofRealCLM.comp reCLM).smulRight I
+noncomputable def Lim : ℂ →L[ℝ] ℂ := (ofRealCLM.comp imCLM).smulRight I
 
+lemma Lre_apply (v : ℂ) : Lre v = (v.re : ℂ) * I := by simp [Lre]
+lemma Lim_apply (v : ℂ) : Lim v = (v.im : ℂ) * I := by simp [Lim]
 
-end Slot5Torus
+noncomputable def f1 : ℂ → Circle := fun w => Circle.exp w.re
+noncomputable def f2 : ℂ → Circle := fun w => Circle.exp w.im
 
-open scoped Manifold ContDiff
+lemma f1_smooth : ContMDiff 𝓘(ℝ, ℂ) (𝓡 1) ∞ f1 :=
+  contMDiff_circleExp.comp (reCLM.contDiff.contMDiff)
+lemma f2_smooth : ContMDiff 𝓘(ℝ, ℂ) (𝓡 1) ∞ f2 :=
+  contMDiff_circleExp.comp (imCLM.contDiff.contMDiff)
 
-namespace Slot5Torus
-
-noncomputable def complexCover : ℂ → Circle × Circle := torusCover ∘ Complex.equivRealProdCLM
-
-theorem complexCover_smooth {n : ℕ∞ω} : ContMDiff 𝓘(ℝ, ℂ) circleProduct n complexCover :=
-  torusCover_smooth.comp Complex.equivRealProdCLM.contDiff.contMDiff
-
-theorem complexCover_mfderiv (z : ℂ) :
-    mfderiv 𝓘(ℝ, ℂ) circleProduct complexCover z =
-    (mfderiv anglePlane circleProduct torusCover (Complex.equivRealProdCLM z)).comp
-      (Complex.equivRealProdCLM : ℂ →L[ℝ] ℝ × ℝ) := by
-  have hf : MDifferentiableAt 𝓘(ℝ, ℂ) anglePlane Complex.equivRealProdCLM z :=
-    Complex.equivRealProdCLM.differentiableAt.mdifferentiableAt
-  have hg := (torusCover_smooth (n := 1)).mdifferentiableAt (by simp)
-    (x := Complex.equivRealProdCLM z)
-  let D : (ℝ × ℝ) →L[ℝ] (EuclideanSpace ℝ (Fin 1) × EuclideanSpace ℝ (Fin 1)) :=
-    mfderiv anglePlane circleProduct torusCover (Complex.equivRealProdCLM z)
-  unfold complexCover
-  rw [mfderiv_comp z hg hf]
-  have hD : mfderiv 𝓘(ℝ, ℂ) anglePlane Complex.equivRealProdCLM z =
-      (Complex.equivRealProdCLM : ℂ →L[ℝ] ℝ × ℝ) := by
-    rw [anglePlane, mfderiv_eq_fderiv]
-    exact (Complex.equivRealProdCLM : ℂ →L[ℝ] ℝ × ℝ).fderiv
-  exact congrArg (fun L : ℂ →L[ℝ] ℝ × ℝ => D.comp L) hD
-
-theorem complexCover_preserves_tangent_length (z v : ℂ) :
-    torusTangentSq (complexCover z) (mfderiv 𝓘(ℝ, ℂ) circleProduct complexCover z v) =
-      v.re ^ 2 + v.im ^ 2 := by
-  rw [complexCover_mfderiv]
-  exact torusCover_preserves_tangent_length (Complex.equivRealProdCLM z) (Complex.equivRealProdCLM v)
-
-theorem complexCover_mfderiv_isInvertible (z : ℂ) :
-    (mfderiv 𝓘(ℝ, ℂ) circleProduct complexCover z).IsInvertible := by
-  rw [complexCover_mfderiv]
-  exact (torusCover_mfderiv_isInvertible _).comp ContinuousLinearMap.isInvertible_equiv
-
-theorem complexCover_period (z : ℂ) : complexCover (z + (2 * Real.pi : ℝ)) = complexCover z := by
-  change (Circle.exp (z + (2 * Real.pi : ℝ)).re, Circle.exp (z + (2 * Real.pi : ℝ)).im) =
-    (Circle.exp z.re, Circle.exp z.im)
-  simp
-
-theorem complexCover_mfderiv_period (z : ℂ) :
-    (mfderiv 𝓘(ℝ, ℂ) circleProduct complexCover (z + (2 * Real.pi : ℝ)) :
-      ℂ →L[ℝ] EuclideanSpace ℝ (Fin 1) × EuclideanSpace ℝ (Fin 1)) =
-    (mfderiv 𝓘(ℝ, ℂ) circleProduct complexCover z :
-      ℂ →L[ℝ] EuclideanSpace ℝ (Fin 1) × EuclideanSpace ℝ (Fin 1)) := by
-  rw [complexCover_mfderiv, complexCover_mfderiv, torusCover_mfderiv, torusCover_mfderiv]
-  have hr : (Complex.equivRealProdCLM (z + (2 * Real.pi : ℝ))).1 = z.re + 2 * Real.pi := by
-    change (z + (2 * Real.pi : ℝ)).re = _
-    simp
-  have hi : (Complex.equivRealProdCLM (z + (2 * Real.pi : ℝ))).2 = z.im := by
-    change (z + (2 * Real.pi : ℝ)).im = _
-    simp
-  rw [hr, hi, circleExp_mfderiv_periodic]
+lemma df_gen (f : ℂ → Circle) (L : ℂ →L[ℝ] ℂ) (hf : ContMDiff 𝓘(ℝ, ℂ) (𝓡 1) ∞ f)
+    (hfL : ∀ w, ((f w : Circle) : ℂ) = Complex.exp (L w)) (w u : ℂ) :
+    circleTangentInclusion (f w) (mfderiv 𝓘(ℝ, ℂ) (𝓡 1) f w u) = (f w : ℂ) * L u := by
+  have hfd : MDifferentiableAt 𝓘(ℝ, ℂ) (𝓡 1) f w := (hf w).mdifferentiableAt (by simp)
+  have h1 := mfderiv_comp_apply w (ιc_mdiff (f w)) hfd u
+  refine Eq.trans h1.symm ?_
+  have heq : ιc ∘ f = fun w => Complex.exp (L w) := by funext x; exact hfL x
+  rw [heq, mfderiv_eq_fderiv]
+  have hd : HasFDerivAt (fun w => Complex.exp (L w)) (Complex.exp (L w) • L) w :=
+    (Complex.hasDerivAt_exp _).comp_hasFDerivAt w L.hasFDerivAt
+  rw [hd.fderiv, hfL]
   rfl
 
-end Slot5Torus
+lemma df1 (w u : ℂ) :
+    circleTangentInclusion (f1 w) (mfderiv 𝓘(ℝ, ℂ) (𝓡 1) f1 w u) = (f1 w : ℂ) * ((u.re : ℂ) * I) := by
+  rw [df_gen f1 Lre f1_smooth (fun x => by simp [f1, Circle.coe_exp, Lre_apply]), Lre_apply]
 
-open scoped Manifold ContDiff Bundle
-open Bundle
+lemma df2 (w u : ℂ) :
+    circleTangentInclusion (f2 w) (mfderiv 𝓘(ℝ, ℂ) (𝓡 1) f2 w u) = (f2 w : ℂ) * ((u.im : ℂ) * I) := by
+  rw [df_gen f2 Lim f2_smooth (fun x => by simp [f2, Circle.coe_exp, Lim_apply]), Lim_apply]
 
-namespace Slot5Torus
+noncomputable def P : ℂ → Circle × Circle := fun w => (f1 w, f2 w)
 
-theorem complexCover_add (u v : ℂ) : complexCover (u + v) = complexCover u * complexCover v := by
-  change (Circle.exp (u + v).re, Circle.exp (u + v).im) =
-    (Circle.exp u.re * Circle.exp v.re, Circle.exp u.im * Circle.exp v.im)
-  simp [Circle.exp_add]
+lemma P_smooth : ContMDiff 𝓘(ℝ, ℂ) circleProduct ∞ P := f1_smooth.prodMk f2_smooth
 
-theorem complexCover_zero : complexCover 0 = 1 := by
-  change (Circle.exp (0 : ℂ).re, Circle.exp (0 : ℂ).im) = (1, 1)
-  simp
+lemma dP (w : ℂ) : mfderiv 𝓘(ℝ, ℂ) circleProduct P w =
+    (mfderiv 𝓘(ℝ, ℂ) (𝓡 1) f1 w).prod (mfderiv 𝓘(ℝ, ℂ) (𝓡 1) f2 w) :=
+  mfderiv_prodMk ((f1_smooth w).mdifferentiableAt (by simp)) ((f2_smooth w).mdifferentiableAt (by simp))
 
-/-- The invariant half-speed horizontal field on the standard circle product. -/
-noncomputable def horizontalField (z : Circle × Circle) : TangentSpace circleProduct z :=
-  mulInvariantVectorField
-    (mfderiv 𝓘(ℝ, ℂ) circleProduct complexCover 0 (1 / 2 : ℂ)) z
-
-theorem horizontalField_smooth : ContMDiff circleProduct
-    (circleProduct.prod 𝓘(ℝ, EuclideanSpace ℝ (Fin 1) × EuclideanSpace ℝ (Fin 1))) ∞
-    (fun z : Circle × Circle => (⟨z, horizontalField z⟩ :
-      TangentBundle circleProduct (Circle × Circle))) := by
-  let G := Circle × Circle
-  let E := EuclideanSpace ℝ (Fin 1) × EuclideanSpace ℝ (Fin 1)
-  let v : GroupLieAlgebra circleProduct G :=
-    mfderiv 𝓘(ℝ, ℂ) circleProduct complexCover 0 (1 / 2 : ℂ)
-  let f₀ : G → TangentBundle circleProduct G := fun z => Bundle.TotalSpace.mk' E z 0
-  let f₁ : G → TangentBundle circleProduct G := fun _ => Bundle.TotalSpace.mk' E 1 v
-  have hf₀ : ContMDiff circleProduct circleProduct.tangent ∞ f₀ := contMDiff_zeroSection _ _
-  have hf₁ : ContMDiff circleProduct circleProduct.tangent ∞ f₁ := contMDiff_const
-  let F₁ : G → TangentBundle circleProduct G × TangentBundle circleProduct G :=
-    fun z => (f₀ z, f₁ z)
-  have hF₁ : ContMDiff circleProduct (circleProduct.tangent.prod circleProduct.tangent) ∞ F₁ :=
-    hf₀.prodMk hf₁
-  let F₂ : TangentBundle circleProduct G × TangentBundle circleProduct G →
-      TangentBundle (circleProduct.prod circleProduct) (G × G) :=
-    (equivTangentBundleProd circleProduct G circleProduct G).symm
-  have hF₂ : ContMDiff (circleProduct.tangent.prod circleProduct.tangent)
-      (circleProduct.prod circleProduct).tangent ∞ F₂ := contMDiff_equivTangentBundleProd_symm
-  let F₃ : TangentBundle (circleProduct.prod circleProduct) (G × G) →
-      TangentBundle circleProduct G :=
-    tangentMap (circleProduct.prod circleProduct) circleProduct (fun q : G × G => q.1 * q.2)
-  have hmul : ContMDiff (circleProduct.prod circleProduct) circleProduct ∞
-      (fun q : G × G => q.1 * q.2) := contMDiff_mul circleProduct ∞
-  have hF₃ : ContMDiff (circleProduct.prod circleProduct).tangent circleProduct.tangent ∞ F₃ := by
-    apply ContMDiff.contMDiff_tangentMap (m := ∞) (n := ∞) _ le_rfl
-    simpa using hmul
-  have hEq : (fun z : G => (⟨z, horizontalField z⟩ : TangentBundle circleProduct G)) =
-      (F₃ ∘ F₂) ∘ F₁ := by
-    funext z
-    change Bundle.TotalSpace.mk' E z (horizontalField z) =
-      tangentMap (circleProduct.prod circleProduct) circleProduct (fun q : G × G => q.1 * q.2)
-        (Bundle.TotalSpace.mk' (E × E) (z, (1 : G)) (0, v))
-    unfold tangentMap
-    rw [mfderiv_prod_eq_add_apply (hmul.mdifferentiableAt (by simp))]
-    let left : E →L[ℝ] E := mfderiv circleProduct circleProduct (fun x : G => z * x) (1 : G)
-    let right : E →L[ℝ] E := mfderiv circleProduct circleProduct (fun x : G => x * 1) z
-    change (⟨z, left v⟩ : TangentBundle circleProduct G) =
-      (⟨z * (1 : G), (right 0 + left v : E)⟩ : TangentBundle circleProduct G)
-    rw [right.map_zero, zero_add, mul_one]
-  rw [hEq]
-  exact (hF₃.comp hF₂).comp hF₁
-
-theorem horizontalField_cover (z : ℂ) :
-    horizontalField (complexCover z) = mfderiv 𝓘(ℝ, ℂ) circleProduct complexCover z (1 / 2 : ℂ) := by
-  let tr : ℂ → ℂ := fun v => z + v
-  let ml : Circle × Circle → Circle × Circle := fun v => complexCover z * v
-  have htr : HasFDerivAt tr (ContinuousLinearMap.id ℝ ℂ) 0 :=
-    (hasFDerivAt_id (0 : ℂ)).const_add z
-  have hml : ContMDiff circleProduct circleProduct 1 ml := contMDiff_const.mul contMDiff_id
-  have hq : ContMDiff 𝓘(ℝ, ℂ) circleProduct 1 complexCover := complexCover_smooth
-  have heq : complexCover ∘ tr = ml ∘ complexCover := funext (complexCover_add z)
-  have hl := mfderiv_comp (0 : ℂ)
-    (hq.mdifferentiableAt (by simp) (x := tr 0)) htr.differentiableAt.mdifferentiableAt
-  have hr := mfderiv_comp (0 : ℂ) (hml.mdifferentiableAt (by simp) (x := complexCover 0))
-    (hq.mdifferentiableAt (by simp) (x := 0))
-  have ht : mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) tr 0 = ContinuousLinearMap.id ℝ ℂ :=
-    htr.hasMFDerivAt.mfderiv
-  rw [heq, hr, ht] at hl
-  have hz : tr 0 = z := by simp [tr]
-  rw [hz, complexCover_zero] at hl
-  exact congrArg (fun L : ℂ →L[ℝ] EuclideanSpace ℝ (Fin 1) × EuclideanSpace ℝ (Fin 1) =>
-    L (1 / 2)) hl
-
-end Slot5Torus
-
-namespace Slot5Torus
-
-private def turn (u : ℂ) : ℂ := Complex.I * u
-
-private def angleRate (u w : ℂ) : ℝ := u.re * w.im - u.im * w.re
-
-private theorem eq_turn_of_orthogonal {u w : ℂ}
-    (hu : u.re ^ 2 + u.im ^ 2 = 1)
-    (hw : u.re * w.re + u.im * w.im = 0) :
-    w = angleRate u w • turn u := by
-  apply Complex.ext
-  · simp [angleRate, turn, Complex.mul_re]
-    nlinarith [congrArg (fun x : ℝ => x * w.re) hu,
-      congrArg (fun x : ℝ => x * u.re) hw]
-  · simp [angleRate, turn, Complex.mul_im]
-    nlinarith [congrArg (fun x : ℝ => x * w.im) hu,
-      congrArg (fun x : ℝ => x * u.im) hw]
-
-private theorem one_in_frame {u : ℂ} (hu : u.re ^ 2 + u.im ^ 2 = 1) :
-    (1 : ℂ) = u.re • u - u.im • turn u := by
-  apply Complex.ext
-  · simp [turn, Complex.mul_re]
-    nlinarith
-  · simp [turn, Complex.mul_im]
-    ring
-
-/-- The horizontal derivative of the first vector of a positively oriented
-orthonormal frame is determined by the horizontal component of its bracket. -/
-theorem horizontal_derivative_of_unit_frame (u : ℂ) (D : ℂ →L[ℝ] ℂ)
-    (hu : u.re ^ 2 + u.im ^ 2 = 1)
-    (hnorm : ∀ v, u.re * (D v).re + u.im * (D v).im = 0) :
-    D 1 = (-(turn (D u) - D (turn u)).re) • turn u := by
-  have hA := eq_turn_of_orthogonal hu (hnorm u)
-  have hB := eq_turn_of_orthogonal hu (hnorm (turn u))
-  have hturn (r : ℝ) : turn (r • turn u) = -(r • u) := by
-    apply Complex.ext <;> simp [turn, Complex.mul_re, Complex.mul_im]
-  have hR (r : ℝ) : (turn (r • turn u)).re = -(r * u.re) := by
-    rw [hturn]
-    simp
-  have hbr : (turn (D u) - D (turn u)).re =
-      -(angleRate u (D u) * u.re) + angleRate u (D (turn u)) * u.im := by
-    have ha : (turn (D u)).re = -(angleRate u (D u) * u.re) := by
-      conv_lhs => rw [hA]
-      exact hR _
-    have hb : (D (turn u)).re = -(angleRate u (D (turn u)) * u.im) := by
-      conv_lhs => rw [hB]
-      simp [turn, Complex.mul_re]
-    rw [Complex.sub_re, ha, hb]
-    ring
-  have hD : D 1 = u.re • D u - u.im • D (turn u) := by
-    conv_lhs => rw [one_in_frame hu]
-    rw [map_sub, map_smul, map_smul]
-  rw [hD]
-  conv_lhs => rw [hA, hB, smul_smul, smul_smul, ← sub_smul]
-  rw [hbr]
-  congr 1
-  ring
-
-end Slot5Torus
-
-open Filter Topology
-
-namespace Slot5Torus
-
-theorem orthogonal_of_locally_unit_hasDerivAt {f : ℝ → ℂ} {t : ℝ} {w : ℂ}
-    (hf : HasDerivAt f w t)
-    (hunit : ∀ᶠ s in 𝓝 t, (f s).re ^ 2 + (f s).im ^ 2 = 1) :
-    (f t).re * w.re + (f t).im * w.im = 0 := by
-  have hre : HasDerivAt (fun s => (f s).re) w.re t := by
-    exact (Complex.reCLM.hasFDerivAt (x := f t)).comp_hasDerivAt t hf
-  have him : HasDerivAt (fun s => (f s).im) w.im t := by
-    exact (Complex.imCLM.hasFDerivAt (x := f t)).comp_hasDerivAt t hf
-  have hzero : HasDerivAt (fun s => (f s).re ^ 2 + (f s).im ^ 2) 0 t :=
-    (hasDerivAt_const t (1 : ℝ)).congr_of_eventuallyEq hunit
-  have h := ((hre.pow 2).add (him.pow 2)).unique hzero
-  norm_num at h
-  linarith
-
-theorem hasDerivAt_affine_line (x v : ℂ) (t : ℝ) :
-    HasDerivAt (fun s : ℝ => x + s • v) v t := by
-  simpa only [id_eq, one_smul] using
-    (((hasDerivAt_id t).smul_const v).const_add x)
-
-theorem orthogonal_of_locally_unit_hasFDerivAt {A : ℂ → ℂ} {x : ℂ}
-    {D : ℂ →L[ℝ] ℂ} (hA : HasFDerivAt A D x)
-    (hunit : ∀ᶠ z in 𝓝 x, (A z).re ^ 2 + (A z).im ^ 2 = 1) (v : ℂ) :
-    (A x).re * (D v).re + (A x).im * (D v).im = 0 := by
-  have hline := hasDerivAt_affine_line x v 0
-  have ht : Tendsto (fun s : ℝ => x + s • v) (𝓝 0) (𝓝 x) := by
-    have hc := hline.continuousAt
-    change Tendsto (fun s : ℝ => x + s • v) (𝓝 0) (𝓝 (x + (0 : ℝ) • v)) at hc
-    simpa only [zero_smul, add_zero] using hc
-  have hA' : HasFDerivAt A D (x + (0 : ℝ) • v) := by
-    simpa only [zero_smul, add_zero] using hA
-  have hcomp := hA'.comp_hasDerivAt 0 hline
-  have h := orthogonal_of_locally_unit_hasDerivAt hcomp (ht.eventually hunit)
-  simpa only [Function.comp_apply, zero_smul, add_zero] using h
-
-/-- Horizontal restriction of an oriented unit frame to a lifted straight line. -/
-theorem hasDerivAt_horizontal_of_unit_frame {A : ℂ → ℂ} {x : ℂ} {t b : ℝ}
-    {D : ℂ →L[ℝ] ℂ}
-    (hA : HasFDerivAt A D (x + t • (1 : ℂ)))
-    (hunit : ∀ᶠ z in 𝓝 (x + t • (1 : ℂ)), (A z).re ^ 2 + (A z).im ^ 2 = 1)
-    (hbr : (Complex.I * D (A (x + t • (1 : ℂ))) -
-      D (Complex.I * A (x + t • (1 : ℂ)))).re = b) :
-    HasDerivAt (fun s : ℝ => A (x + s • (1 : ℂ)))
-      (-((b : ℂ)) * Complex.I * A (x + t • (1 : ℂ))) t := by
-  have hunitAt := @Filter.Eventually.self_of_nhds ℂ _ (x + t • (1 : ℂ))
-    (fun z => (A z).re ^ 2 + (A z).im ^ 2 = 1) hunit
-  have hd := horizontal_derivative_of_unit_frame (A (x + t • (1 : ℂ))) D
-    hunitAt (orthogonal_of_locally_unit_hasFDerivAt hA hunit)
-  change D 1 = (-(Complex.I * D (A (x + t • (1 : ℂ))) -
-    D (Complex.I * A (x + t • (1 : ℂ)))).re) •
-      (Complex.I * A (x + t • (1 : ℂ))) at hd
-  have hcomp := hA.comp_hasDerivAt t (hasDerivAt_affine_line x 1 t)
-  change HasDerivAt (fun s : ℝ => A (x + s • (1 : ℂ))) (D 1) t at hcomp
-  rw [hbr] at hd
-  rw [hd] at hcomp
-  simpa only [Complex.real_smul, Complex.ofReal_neg, ← mul_assoc] using hcomp
-
-/-- The horizontal ODE for the actual Lie bracket of two complex-coordinate fields. -/
-theorem hasDerivAt_horizontal_of_bracket {A B : ℂ → ℂ} {x : ℂ} {t b : ℝ}
-    {D : ℂ →L[ℝ] ℂ}
-    (hA : HasFDerivAt A D (x + t • (1 : ℂ)))
-    (hunit : ∀ᶠ z in 𝓝 (x + t • (1 : ℂ)), (A z).re ^ 2 + (A z).im ^ 2 = 1)
-    (hor : B =ᶠ[𝓝 (x + t • (1 : ℂ))] fun z => Complex.I * A z)
-    (hbr : (VectorField.lieBracket ℝ A B (x + t • (1 : ℂ))).re = b) :
-    HasDerivAt (fun s : ℝ => A (x + s • (1 : ℂ)))
-      (-((b : ℂ)) * Complex.I * A (x + t • (1 : ℂ))) t := by
-  have hB := (hA.const_mul Complex.I).congr_of_eventuallyEq hor
-  change ((fderiv ℝ B (x + t • (1 : ℂ))) (A (x + t • (1 : ℂ))) -
-      (fderiv ℝ A (x + t • (1 : ℂ))) (B (x + t • (1 : ℂ)))).re = b at hbr
-  rw [hB.fderiv, hA.fderiv, hor.eq_of_nhds] at hbr
-  refine hasDerivAt_horizontal_of_unit_frame hA hunit ?_
-  simpa only [smul_apply, smul_eq_mul] using hbr
-
-def frameDet (a b : ℂ) : ℝ := a.re * b.im - a.im * b.re
-
-theorem planar_orthonormal_orientation {a b : ℂ}
-    (ha : a.re ^ 2 + a.im ^ 2 = 1) (hb : b.re ^ 2 + b.im ^ 2 = 1)
-    (hab : a.re * b.re + a.im * b.im = 0) :
-    (frameDet a b = 1 ∧ b = Complex.I * a) ∨
-      (frameDet a b = -1 ∧ b = -(Complex.I * a)) := by
-  have hd : frameDet a b ^ 2 = 1 := calc
-    _ = (a.re ^ 2 + a.im ^ 2) * (b.re ^ 2 + b.im ^ 2) -
-        (a.re * b.re + a.im * b.im) ^ 2 := by unfold frameDet; ring
-    _ = 1 := by rw [ha, hb, hab]; norm_num
-  have hprod : (frameDet a b - 1) * (frameDet a b + 1) = 0 := by nlinarith only [hd]
-  have hvec : b = frameDet a b • (Complex.I * a) := by
-    apply Complex.ext
-    · simp [frameDet, Complex.mul_re]
-      nlinarith [congrArg (fun x : ℝ => x * b.re) ha,
-        congrArg (fun x : ℝ => x * a.re) hab]
-    · simp [frameDet, Complex.mul_im]
-      nlinarith [congrArg (fun x : ℝ => x * b.im) ha,
-        congrArg (fun x : ℝ => x * a.im) hab]
-  rcases mul_eq_zero.mp hprod with hpos | hneg
-  · have he : frameDet a b = 1 := by linarith
-    exact Or.inl ⟨he, by simpa only [he, one_smul] using hvec⟩
-  · have he : frameDet a b = -1 := by linarith
-    exact Or.inr ⟨he, by simpa only [he, neg_one_smul] using hvec⟩
+end OMA.Geo
 
 
-end Slot5Torus
+namespace OMA.Geo
 
-open Filter Topology
+noncomputable def D (w : ℂ) : ℂ →L[ℝ] E1 × E1 := mfderiv 𝓘(ℝ, ℂ) circleProduct P w
 
-namespace Slot5Torus
+lemma D1 (w u : ℂ) : circleTangentInclusion (P w).1 (D w u).1 = (f1 w : ℂ) * ((u.re : ℂ) * I) := by
+  have : (D w u).1 = mfderiv 𝓘(ℝ, ℂ) (𝓡 1) f1 w u := by
+    unfold D; rw [dP]; rfl
+  rw [this]; exact df1 w u
 
-theorem no_half_bracket_on_closed_horizontal_lift (A B : ℂ → ℂ) (x : ℂ)
-    (hA : ∀ t : ℝ, DifferentiableAt ℝ A (x + t • (1 : ℂ)))
-    (hB : ∀ t : ℝ, DifferentiableAt ℝ B (x + t • (1 : ℂ)))
-    (hunit : ∀ t : ℝ, ∀ᶠ z in 𝓝 (x + t • (1 : ℂ)),
-      (A z).re ^ 2 + (A z).im ^ 2 = 1 ∧ (B z).re ^ 2 + (B z).im ^ 2 = 1 ∧
-      (A z).re * (B z).re + (A z).im * (B z).im = 0)
-    (hbr : ∀ t : ℝ, (VectorField.lieBracket ℝ A B (x + t • (1 : ℂ))).re = 1 / 2)
-    (hret : A (x + (2 * Real.pi : ℝ) • (1 : ℂ)) = A (x + (0 : ℝ) • (1 : ℂ))) : False := by
-  let p : ℝ → ℂ := fun t => x + t • (1 : ℂ)
-  let d : ℝ → ℝ := fun t => frameDet (A (p t)) (B (p t))
-  have hd (t : ℝ) : d t = 1 ∨ d t = -1 := by
-    obtain ⟨h₁, h₂, h₃⟩ := (hunit t).self_of_nhds
-    rcases planar_orthonormal_orientation h₁ h₂ h₃ with h | h
-    · exact Or.inl h.1
-    · exact Or.inr h.1
-  have hp (t : ℝ) : ContinuousAt p t := (hasDerivAt_affine_line x 1 t).continuousAt
-  have hAd : Continuous (A ∘ p) := continuous_iff_continuousAt.mpr fun t => by
-    have hc : ContinuousAt A (p t) := (hA t).continuousAt
-    exact hc.comp (hp t)
-  have hBd : Continuous (B ∘ p) := continuous_iff_continuousAt.mpr fun t => by
-    have hc : ContinuousAt B (p t) := (hB t).continuousAt
-    exact hc.comp (hp t)
-  have hdc : Continuous d := by
-    change Continuous (fun t => frameDet ((A ∘ p) t) ((B ∘ p) t))
-    exact ((Complex.continuous_re.comp hAd).mul (Complex.continuous_im.comp hBd)).sub
-      ((Complex.continuous_im.comp hAd).mul (Complex.continuous_re.comp hBd))
-  have hsign (t : ℝ) : d t = d 0 := by
-    by_contra ne
-    have hz : (0 : ℝ) ∈ Set.uIcc (d t) (d 0) := by
-      rcases hd t with ht | ht <;> rcases hd 0 with hzero | hzero <;>
-        simp_all [Set.uIcc]
-    obtain ⟨s, _, hs⟩ := intermediate_value_uIcc hdc.continuousOn hz
-    rcases hd s with h | h <;> linarith
-  have h₀ : A (p 0) ≠ 0 := by
-    have h := (hunit 0).self_of_nhds.1
-    intro hz
-    change (A (p 0)).re ^ 2 + (A (p 0)).im ^ 2 = 1 at h
-    simp [hz] at h
-  have exp_ne_one_of_sign (c : ℝ) (hc : c = 1 / 2 ∨ c = -(1 / 2)) :
-      Complex.exp ((-(c : ℂ) * Complex.I) * (↑(2 * Real.pi) : ℂ)) ≠ 1 := by
-    rcases hc with rfl | rfl
-    · have heq : (-(↑(1 / 2 : ℝ) : ℂ) * Complex.I) * (↑(2 * Real.pi) : ℂ) =
-          (↑(-Real.pi) : ℂ) * Complex.I := by push_cast; ring
-      rw [heq]
-      intro h
-      have hc : Circle.exp (-Real.pi) = 1 := Circle.coe_injective (by
-        simpa only [Circle.coe_exp, Circle.coe_one] using h)
-      rw [Circle.exp_neg, inv_eq_one] at hc
-      exact Circle.exp_pi_ne_one hc
-    · have heq : (-(↑(-(1 / 2) : ℝ) : ℂ) * Complex.I) * (↑(2 * Real.pi) : ℂ) =
-          (↑Real.pi : ℂ) * Complex.I := by push_cast; ring
-      rw [heq]
-      intro h
-      exact Circle.exp_pi_ne_one (Circle.coe_injective (by
-        simpa only [Circle.coe_exp, Circle.coe_one] using h))
-  rcases hd 0 with hpos | hneg
-  · have hODE (t : ℝ) : HasDerivAt (A ∘ p) (-(↑(1 / 2 : ℝ) : ℂ) * Complex.I * A (p t)) t := by
-      have hdet : ContinuousAt (fun z => frameDet (A z) (B z)) (p t) := by
-        have ha := (hA t).continuousAt
-        have hb := (hB t).continuousAt
-        unfold frameDet
-        fun_prop
-      have ht : 0 < frameDet (A (p t)) (B (p t)) := by change 0 < d t; rw [hsign, hpos]; norm_num
-      have hh : B =ᶠ[𝓝 (p t)] fun z => Complex.I * A z := by
-        filter_upwards [hunit t, hdet.eventually (Ioi_mem_nhds ht)] with z hn hs
-        rcases planar_orthonormal_orientation hn.1 hn.2.1 hn.2.2 with ⟨_, e⟩ | ⟨e, _⟩
-        · exact e
-        · exact (by linarith : False).elim
-      exact hasDerivAt_horizontal_of_bracket (hA t).hasFDerivAt
-        ((hunit t).mono fun _ hz => hz.1) hh (hbr t)
-    exact exp_ne_one_of_sign _ (.inl rfl) (exp_eq_one_of_return_at hODE h₀ hret)
-  · have hODE (t : ℝ) : HasDerivAt (A ∘ p) (-(↑(-(1 / 2) : ℝ) : ℂ) * Complex.I * A (p t)) t := by
-      have hdet : ContinuousAt (fun z => frameDet (A z) (B z)) (p t) := by
-        have ha := (hA t).continuousAt
-        have hb := (hB t).continuousAt
-        unfold frameDet
-        fun_prop
-      have ht : frameDet (A (p t)) (B (p t)) < 0 := by change d t < 0; rw [hsign, hneg]; norm_num
-      have hh : (fun z => -B z) =ᶠ[𝓝 (p t)] fun z => Complex.I * A z := by
-        filter_upwards [hunit t, hdet.eventually (Iio_mem_nhds ht)] with z hn hs
-        rcases planar_orthonormal_orientation hn.1 hn.2.1 hn.2.2 with ⟨e, _⟩ | ⟨_, e⟩
-        · exact (by linarith : False).elim
-        · simp [e]
-      have hnbr : (VectorField.lieBracket ℝ A (fun z => -B z) (p t)).re = -(1 / 2) := by
-        have hb := VectorField.lieBracket_const_smul_right (𝕜 := ℝ) (c := -1)
-          (V := A) (W := B) (hB t)
-        have hh : (VectorField.lieBracket ℝ A (fun z => -B z) (p t)).re =
-            -(VectorField.lieBracket ℝ A B (p t)).re := by
-          change (VectorField.lieBracket ℝ A (-B) (x + t • (1 : ℂ))).re = _
-          simpa only [p, Pi.smul_apply, neg_one_smul, Complex.neg_re, Pi.neg_apply] using
-            congrArg Complex.re hb
-        exact hh.trans (congrArg Neg.neg (hbr t))
-      exact hasDerivAt_horizontal_of_bracket (hA t).hasFDerivAt
-        ((hunit t).mono fun _ hz => hz.1) hh hnbr
-    exact exp_ne_one_of_sign _ (.inr rfl) (exp_eq_one_of_return_at hODE h₀ hret)
+lemma D2 (w u : ℂ) : circleTangentInclusion (P w).2 (D w u).2 = (f2 w : ℂ) * ((u.im : ℂ) * I) := by
+  have : (D w u).2 = mfderiv 𝓘(ℝ, ℂ) (𝓡 1) f2 w u := by
+    unfold D; rw [dP]; rfl
+  rw [this]; exact df2 w u
 
-end Slot5Torus
+lemma D_sq (w u : ℂ) : torusTangentSq (P w) (D w u) = ‖u‖ ^ 2 := by
+  unfold torusTangentSq
+  rw [D1, D2]
+  simp only [norm_mul, Circle.norm_coe, Complex.norm_I, Complex.norm_real, one_mul, mul_one,
+    Real.norm_eq_abs, sq_abs]
+  rw [← Complex.normSq_eq_norm_sq, Complex.normSq_apply]; ring
 
-open scoped Manifold ContDiff Bundle
-open Filter Set Topology
+lemma D_inj (w : ℂ) : Function.Injective (D w) := by
+  intro u v huv
+  have h := D_sq w (u - v)
+  rw [map_sub, huv, sub_self] at h
+  have h0 : torusTangentSq (P w) 0 = 0 := by simp [torusTangentSq]
+  rw [h0] at h
+  have : ‖u - v‖ = 0 := by nlinarith [norm_nonneg (u - v)]
+  exact sub_eq_zero.1 (norm_eq_zero.1 this)
 
-namespace Slot5Torus
+lemma D_inv (w : ℂ) : (D w).IsInvertible := by
+  have hr : Module.finrank ℝ ℂ = Module.finrank ℝ (E1 × E1) := by
+    rw [Module.finrank_prod, finrank_euclideanSpace, Complex.finrank_real_complex]; simp
+  have hs : Function.Surjective (D w).toLinearMap :=
+    (LinearMap.injective_iff_surjective_of_finrank_eq_finrank hr).1 (D_inj w)
+  let e : ℂ ≃ₗ[ℝ] E1 × E1 := LinearEquiv.ofBijective (D w).toLinearMap ⟨D_inj w, hs⟩
+  exact ⟨e.toContinuousLinearEquiv, ContinuousLinearMap.ext fun u => rfl⟩
+
+end OMA.Geo
 
 
+namespace OMA.Geo
 
-noncomputable def liftField (A : TorusField) : ℂ → ℂ :=
-  VectorField.mpullback 𝓘(ℝ, ℂ) circleProduct complexCover A
+noncomputable def Y1 : TorusField := fun q => ((Xv q.1 : E1), (0 : E1))
+noncomputable def Y2 : TorusField := fun q => ((0 : E1), (Xv q.2 : E1))
+noncomputable def cre : Circle × Circle → ℝ := fun q => ((q.1 : ℂ)).re
+noncomputable def cim : Circle × Circle → ℝ := fun q => ((q.1 : ℂ)).im
+noncomputable def Z0 : TorusField := cre • Y1 + cim • Y2
 
-private theorem liftField_sq (A : TorusField) (z : ℂ) :
-    torusTangentSq (complexCover z) (A (complexCover z)) =
-      (liftField A z).re ^ 2 + (liftField A z).im ^ 2 := by
-  have h := complexCover_preserves_tangent_length z (liftField A z)
-  have hinv : mfderiv 𝓘(ℝ, ℂ) circleProduct complexCover z (liftField A z) = A (complexCover z) :=
-    (complexCover_mfderiv_isInvertible z).self_apply_inverse (A (complexCover z))
-  rw [hinv] at h
-  exact h
+lemma Z0_apply (q : Circle × Circle) : Z0 q = (cre q • Xv q.1, cim q • Xv q.2) := by
+  refine Prod.ext ?_ ?_
+  · show cre q • (show E1 from Xv q.1) + cim q • (0 : E1) = _
+    rw [smul_zero, add_zero]; rfl
+  · show cre q • (0 : E1) + cim q • (show E1 from Xv q.2) = _
+    rw [smul_zero, zero_add]; rfl
 
-private theorem liftField_add (A B : TorusField) (z : ℂ) :
-    liftField (fun q => A q + B q) z = liftField A z + liftField B z := by
-  exact map_add (mfderiv 𝓘(ℝ, ℂ) circleProduct complexCover z).inverse _ _
+lemma Y1_smooth : ContMDiff circleProduct (circleProduct.prod 𝓘(ℝ, E1 × E1)) ∞
+    (fun q => (⟨q, Y1 q⟩ : TangentBundle circleProduct (Circle × Circle))) := by
+  have h1 := Xv_smooth.comp (contMDiff_fst (I := 𝓡 1) (J := 𝓡 1) (M := Circle) (N := Circle))
+  have h2 : ContMDiff circleProduct ((𝓡 1).prod 𝓘(ℝ, E1)) ∞
+      (fun q : Circle × Circle => (Bundle.zeroSection E1 (TangentSpace (𝓡 1) : Circle → Type) q.2)) :=
+    (Bundle.contMDiff_zeroSection ℝ _).comp contMDiff_snd
+  exact (contMDiff_equivTangentBundleProd_symm (I := 𝓡 1) (M := Circle) (I' := 𝓡 1)
+      (M' := Circle)).comp (h1.prodMk h2)
 
-private theorem liftField_differentiableAt (A : TorusField) (z : ℂ)
-    (hA : ContMDiffAt circleProduct
+lemma Y2_smooth : ContMDiff circleProduct (circleProduct.prod 𝓘(ℝ, E1 × E1)) ∞
+    (fun q => (⟨q, Y2 q⟩ : TangentBundle circleProduct (Circle × Circle))) := by
+  have h1 := Xv_smooth.comp (contMDiff_snd (I := 𝓡 1) (J := 𝓡 1) (M := Circle) (N := Circle))
+  have h2 : ContMDiff circleProduct ((𝓡 1).prod 𝓘(ℝ, E1)) ∞
+      (fun q : Circle × Circle => (Bundle.zeroSection E1 (TangentSpace (𝓡 1) : Circle → Type) q.1)) :=
+    (Bundle.contMDiff_zeroSection ℝ _).comp contMDiff_fst
+  exact (contMDiff_equivTangentBundleProd_symm (I := 𝓡 1) (M := Circle) (I' := 𝓡 1)
+      (M' := Circle)).comp (h2.prodMk h1)
+
+lemma cre_smooth : ContMDiff circleProduct 𝓘(ℝ, ℝ) ∞ cre :=
+  (reCLM.contDiff.contMDiff).comp (coe_smooth.comp contMDiff_fst)
+lemma cim_smooth : ContMDiff circleProduct 𝓘(ℝ, ℝ) ∞ cim :=
+  (imCLM.contDiff.contMDiff).comp (coe_smooth.comp contMDiff_fst)
+
+lemma comb_smooth (f g : Circle × Circle → ℝ) (Y W : TorusField)
+    (hf : ContMDiff circleProduct 𝓘(ℝ, ℝ) ∞ f) (hg : ContMDiff circleProduct 𝓘(ℝ, ℝ) ∞ g)
+    (hY : ContMDiff circleProduct (circleProduct.prod 𝓘(ℝ, E1 × E1)) ∞
+      (fun q => (⟨q, Y q⟩ : TangentBundle circleProduct (Circle × Circle))))
+    (hW : ContMDiff circleProduct (circleProduct.prod 𝓘(ℝ, E1 × E1)) ∞
+      (fun q => (⟨q, W q⟩ : TangentBundle circleProduct (Circle × Circle)))) :
+    ContMDiff circleProduct (circleProduct.prod 𝓘(ℝ, E1 × E1)) ∞
+      (fun q => (⟨q, f q • Y q + g q • W q⟩ : TangentBundle circleProduct (Circle × Circle))) := by
+  intro x₀
+  have hY0 := (Bundle.contMDiffAt_section x₀).1 (hY x₀)
+  have hW0 := (Bundle.contMDiffAt_section x₀).1 (hW x₀)
+  apply (Bundle.contMDiffAt_section x₀).2
+  set e := trivializationAt (E1 × E1) (TangentSpace circleProduct) x₀
+  have hev : (fun q => f q • (e ⟨q, Y q⟩).2 + g q • (e ⟨q, W q⟩).2) =ᶠ[nhds x₀]
+      (fun q => (e ⟨q, f q • Y q + g q • W q⟩).2) := by
+    filter_upwards [e.open_baseSet.mem_nhds (mem_baseSet_trivializationAt _ _ x₀)] with q hq
+    have hl := e.linear (R := ℝ) hq
+    rw [hl.map_add, hl.map_smul, hl.map_smul]
+  exact (((hf x₀).smul hY0).add ((hg x₀).smul hW0)).congr_of_eventuallyEq hev.symm
+
+lemma Z0_smooth : ContMDiff circleProduct (circleProduct.prod 𝓘(ℝ, E1 × E1)) ∞
+    (fun q => (⟨q, Z0 q⟩ : TangentBundle circleProduct (Circle × Circle))) :=
+  comb_smooth cre cim Y1 Y2 cre_smooth cim_smooth Y1_smooth Y2_smooth
+
+lemma Z0_sq (q : Circle × Circle) : torusTangentSq q (Z0 q) = 1 / 4 := by
+  rw [Z0_apply]
+  unfold torusTangentSq
+  have e1 : circleTangentInclusion q.1 (cre q • Xv q.1) = cre q • ((q.1 : ℂ) * (I / 2)) := by
+    rw [← dX]; exact (circleTangentInclusion q.1).map_smul (cre q) (Xv q.1)
+  have e2 : circleTangentInclusion q.2 (cim q • Xv q.2) = cim q • ((q.2 : ℂ) * (I / 2)) := by
+    rw [← dX]; exact (circleTangentInclusion q.2).map_smul (cim q) (Xv q.2)
+  simp only [e1, e2, norm_smul, norm_mul, Circle.norm_coe, Real.norm_eq_abs, one_mul]
+  have h := Complex.normSq_eq_norm_sq (q.1 : ℂ)
+  rw [Circle.norm_coe, Complex.normSq_apply] at h
+  have hI : ‖I / 2‖ = 1 / 2 := by simp
+  rw [hI]
+  simp only [cre, cim, mul_pow, sq_abs]
+  nlinarith
+
+end OMA.Geo
+
+
+namespace OMA.Geo
+open OMA.Aux
+
+lemma zf_eq (w : ℂ) : zf w = (f1 w : ℂ) / 2 := by
+  unfold zf gf
+  rw [map_mul, ← Complex.exp_conj, ell_apply]
+  simp [f1, Circle.coe_exp]
+  rw [show (starRingEnd ℂ) 2 = 2 from map_ofNat _ 2]; ring
+
+lemma zf_re (w : ℂ) : (zf w).re = (f1 w : ℂ).re / 2 := by rw [zf_eq]; simp
+lemma zf_im (w : ℂ) : (zf w).im = (f1 w : ℂ).im / 2 := by rw [zf_eq]; simp
+
+lemma cti_smul (u : Circle) (c : ℝ) :
+    circleTangentInclusion u (c • Xv u) = c • ((u : ℂ) * (I / 2)) := by
+  rw [← dX]; exact (circleTangentInclusion u).map_smul c (Xv u)
+
+lemma DZ (w : ℂ) : D w (zf w) = Z0 (P w) := by
+  rw [Z0_apply]
+  refine Prod.ext ?_ ?_
+  · apply dι_inj (P w).1
+    rw [D1]
+    erw [cti_smul]
+    rw [zf_re]
+    simp only [cre, P, Complex.real_smul]
+    push_cast; ring
+  · apply dι_inj (P w).2
+    rw [D2]
+    erw [cti_smul]
+    rw [zf_im]
+    simp only [cim, P, Complex.real_smul]
+    push_cast; ring
+
+lemma pb_spec (A : TorusField) (w : ℂ) :
+    D w (VectorField.mpullback 𝓘(ℝ, ℂ) circleProduct P A w) = A (P w) := by
+  rw [VectorField.mpullback_apply]; exact (D_inv w).self_apply_inverse _
+
+end OMA.Geo
+
+open OMA.Geo OMA.Aux in
+theorem OMA.solution : type_of% @OMA.S_mo_75390.main := by
+  refine ⟨Z0, Z0_smooth, Z0_sq, ?_⟩
+  intro S hS A B hA hB hN hbr
+  obtain ⟨t, hc⟩ : ∃ t : ℝ, ((1 : Circle), Circle.exp t) ∉ S := by
+    by_contra h
+    push_neg at h
+    have hinj : Set.InjOn (fun t : ℝ => ((1 : Circle), Circle.exp t)) (Set.Icc 0 Real.pi) := by
+      intro x hx y hy hxy
+      have := congrArg (fun p : Circle × Circle => ((p.2 : ℂ)).re) hxy
+      simp only [Circle.coe_exp, Complex.exp_ofReal_mul_I_re] at this
+      exact Real.injOn_cos hx hy this
+    have hinf : ((fun t : ℝ => ((1 : Circle), Circle.exp t)) '' Set.Icc 0 Real.pi).Infinite :=
+      (Set.infinite_image_iff hinj).2 (Set.Icc_infinite Real.pi_pos)
+    exact hinf (hS.subset (by rintro _ ⟨x, _, rfl⟩; exact h x))
+  have hPw0 : P ((t : ℂ) * I) = (1, Circle.exp t) := by
+    simp [P, f1, f2]
+  set a : ℂ → ℂ := VectorField.mpullback 𝓘(ℝ, ℂ) circleProduct P A with ha_def
+  set b : ℂ → ℂ := VectorField.mpullback 𝓘(ℝ, ℂ) circleProduct P B with hb_def
+  have hpa : ∀ w, D w (a w) = A (P w) := fun w => pb_spec A w
+  have hpb : ∀ w, D w (b w) = B (P w) := fun w => pb_spec B w
+  have hU : IsOpen (P ⁻¹' Sᶜ) := hS.isClosed.isOpen_compl.preimage P_smooth.continuous
+  have hna : ∀ w ∈ P ⁻¹' Sᶜ, ‖a w‖ = 1 := by
+    intro w hw
+    have h1 := D_sq w (a w)
+    rw [hpa, (hN _ hw).1] at h1
+    have h2 : (‖a w‖ - 1) * (‖a w‖ + 1) = 0 := by nlinarith
+    rcases mul_eq_zero.1 h2 with h | h
+    · linarith
+    · nlinarith [norm_nonneg (a w)]
+  have hnb : ∀ w ∈ P ⁻¹' Sᶜ, ‖b w‖ = 1 := by
+    intro w hw
+    have h1 := D_sq w (b w)
+    rw [hpb, (hN _ hw).2.1] at h1
+    have h2 : (‖b w‖ - 1) * (‖b w‖ + 1) = 0 := by nlinarith
+    rcases mul_eq_zero.1 h2 with h | h
+    · linarith
+    · nlinarith [norm_nonneg (b w)]
+  have hdiff : ∀ V : TorusField, (∀ q ∉ S, ContMDiffAt circleProduct
       (circleProduct.prod 𝓘(ℝ, EuclideanSpace ℝ (Fin 1) × EuclideanSpace ℝ (Fin 1))) 1
-      (fun q => (⟨q, A q⟩ : TangentBundle circleProduct (Circle × Circle))) (complexCover z)) :
-    DifferentiableAt ℝ (liftField A) z := by
-  have h := hA.mpullback_vectorField_preimage (complexCover_smooth (n := 2)).contMDiffAt
-    (complexCover_mfderiv_isInvertible z) (by norm_num)
-  exact (contMDiffAt_vectorSpace_iff_contDiffAt.mp h).differentiableAt (by simp)
-
-private theorem liftField_bracket (A B : TorusField) (z : ℂ)
-    (hA : MDifferentiableAt circleProduct
-      (circleProduct.prod 𝓘(ℝ, EuclideanSpace ℝ (Fin 1) × EuclideanSpace ℝ (Fin 1)))
-      (fun q => (⟨q, A q⟩ : TangentBundle circleProduct (Circle × Circle))) (complexCover z))
-    (hB : MDifferentiableAt circleProduct
-      (circleProduct.prod 𝓘(ℝ, EuclideanSpace ℝ (Fin 1) × EuclideanSpace ℝ (Fin 1)))
-      (fun q => (⟨q, B q⟩ : TangentBundle circleProduct (Circle × Circle))) (complexCover z)) :
-    liftField (VectorField.mlieBracket circleProduct A B) z =
-      VectorField.lieBracket ℝ (liftField A) (liftField B) z := by
-  unfold liftField
-  rw [VectorField.mpullback_mlieBracket hA hB (complexCover_smooth (n := 2)).contMDiffAt (by simp)]
-  simp only [← VectorField.mlieBracketWithin_univ, VectorField.mlieBracketWithin_eq_lieBracketWithin]
-  exact congrFun (VectorField.lieBracketWithin_univ (𝕜 := ℝ)
-    (V := liftField A) (W := liftField B)) z
-
-private theorem liftField_period (A : TorusField) (z : ℂ) :
-    liftField A (z + (2 * Real.pi : ℝ)) = liftField A z := by
-  unfold liftField VectorField.mpullback
-  rw [complexCover_mfderiv_period, complexCover_period]
-  rfl
-
-private theorem liftField_horizontal (z : ℂ) : liftField horizontalField z = (1 / 2 : ℂ) := by
-  unfold liftField VectorField.mpullback
-  rw [horizontalField_cover]
-  exact (complexCover_mfderiv_isInvertible z).inverse_apply_self (1 / 2 : ℂ)
-
-private theorem avoid_finite_horizontal_circles (S : Set (Circle × Circle)) (hS : S.Finite) :
-    ∃ y : ℝ, ∀ t : ℝ, complexCover ((y : ℂ) * Complex.I + t • (1 : ℂ)) ∉ S := by
-  have hinj : Set.InjOn Circle.exp (Set.Ioo (0 : ℝ) 1) := by
-    apply Circle.exp_injOn_of_forall_sub_mem_Ioo
-    intro a ha b hb
-    have hpi := Real.pi_gt_three
-    exact ⟨by linarith [ha.1, hb.2], by linarith [ha.2, hb.1]⟩
-  have hinf : (Circle.exp '' Set.Ioo (0 : ℝ) 1).Infinite :=
-    (Set.Ioo_infinite zero_lt_one).image hinj
-  obtain ⟨_, ⟨y, _, rfl⟩, hy⟩ := hinf.exists_notMem_finite (hS.image Prod.snd)
-  refine ⟨y, fun t ht => hy ⟨_, ht, ?_⟩⟩
-  change Circle.exp (((y : ℂ) * Complex.I + t • (1 : ℂ)).im) = Circle.exp y
-  simp [Complex.mul_im]
-
-/-- The standard flat torus has a smooth half-speed horizontal field which is
-not the bracket of an orthonormal frame, even after removing finitely many points. -/
-theorem horizontalField_not_unit_bracket
-    (S : Set (Circle × Circle)) (hS : S.Finite) (A B : TorusField)
-    (hA : ∀ q ∉ S, ContMDiffAt circleProduct
-      (circleProduct.prod 𝓘(ℝ, EuclideanSpace ℝ (Fin 1) × EuclideanSpace ℝ (Fin 1))) 1
-      (fun q => (⟨q, A q⟩ : TangentBundle circleProduct (Circle × Circle))) q)
-    (hB : ∀ q ∉ S, ContMDiffAt circleProduct
-      (circleProduct.prod 𝓘(ℝ, EuclideanSpace ℝ (Fin 1) × EuclideanSpace ℝ (Fin 1))) 1
-      (fun q => (⟨q, B q⟩ : TangentBundle circleProduct (Circle × Circle))) q)
-    (hON : ∀ q ∉ S, torusTangentSq q (A q) = 1 ∧ torusTangentSq q (B q) = 1 ∧
-      torusTangentSq q (A q + B q) = 2)
-    (hbr : ∀ q ∉ S, VectorField.mlieBracket circleProduct A B q = horizontalField q) : False := by
-  obtain ⟨y, hy⟩ := avoid_finite_horizontal_circles S hS
-  let x : ℂ := (y : ℂ) * Complex.I
-  have hgood (z : ℂ) (hz : complexCover z ∉ S) :
-      (liftField A z).re ^ 2 + (liftField A z).im ^ 2 = 1 ∧
-      (liftField B z).re ^ 2 + (liftField B z).im ^ 2 = 1 ∧
-      (liftField A z).re * (liftField B z).re + (liftField A z).im * (liftField B z).im = 0 := by
-    have ha := (liftField_sq A z).symm.trans (hON _ hz).1
-    have hb := (liftField_sq B z).symm.trans (hON _ hz).2.1
-    have hc := (liftField_sq (fun q => A q + B q) z).symm.trans (hON _ hz).2.2
-    rw [liftField_add, Complex.add_re, Complex.add_im] at hc
-    exact ⟨ha, hb, by nlinarith⟩
-  refine no_half_bracket_on_closed_horizontal_lift (liftField A) (liftField B) x
-    (fun t => liftField_differentiableAt A _ (hA _ (hy t)))
-    (fun t => liftField_differentiableAt B _ (hB _ (hy t))) ?_ ?_ ?_
-  · intro t
-    have ho : IsOpen (complexCover ⁻¹' Sᶜ) :=
-      hS.isClosed.isOpen_compl.preimage (complexCover_smooth (n := 1)).continuous
-    filter_upwards [ho.mem_nhds (hy t)] with z hz
-    exact hgood z hz
-  · intro t
-    let z : ℂ := x + t • (1 : ℂ)
-    have h := liftField_bracket A B z
-      ((hA _ (hy t)).mdifferentiableAt (by simp)) ((hB _ (hy t)).mdifferentiableAt (by simp))
-    have heq : liftField (VectorField.mlieBracket circleProduct A B) z = liftField horizontalField z := by
-      unfold liftField VectorField.mpullback
-      rw [hbr _ (hy t)]
-    rw [← h, heq, liftField_horizontal]
-    norm_num
-  · simpa [Complex.real_smul] using liftField_period A x
-
-/-- The global obstruction asked about in the author's clarification. -/
-theorem flat_torus_global_obstruction :
-    ∃ Z : TorusField,
-      ContMDiff circleProduct
-        (circleProduct.prod 𝓘(ℝ, EuclideanSpace ℝ (Fin 1) × EuclideanSpace ℝ (Fin 1))) ∞
-        (fun q => (⟨q, Z q⟩ : TangentBundle circleProduct (Circle × Circle))) ∧
-      (∀ q, torusTangentSq q (Z q) = 1 / 4) ∧
-      ∀ (S : Set (Circle × Circle)) (_ : S.Finite) (A B : TorusField),
-        (∀ q ∉ S, ContMDiffAt circleProduct
-          (circleProduct.prod 𝓘(ℝ, EuclideanSpace ℝ (Fin 1) × EuclideanSpace ℝ (Fin 1))) 1
-          (fun q => (⟨q, A q⟩ : TangentBundle circleProduct (Circle × Circle))) q) →
-        (∀ q ∉ S, ContMDiffAt circleProduct
-          (circleProduct.prod 𝓘(ℝ, EuclideanSpace ℝ (Fin 1) × EuclideanSpace ℝ (Fin 1))) 1
-          (fun q => (⟨q, B q⟩ : TangentBundle circleProduct (Circle × Circle))) q) →
-        (∀ q ∉ S, torusTangentSq q (A q) = 1 ∧ torusTangentSq q (B q) = 1 ∧
-          torusTangentSq q (A q + B q) = 2) →
-        ¬ (∀ q ∉ S, VectorField.mlieBracket circleProduct A B q = Z q) := by
-  refine ⟨horizontalField, horizontalField_smooth, ?_, horizontalField_not_unit_bracket⟩
-  intro q
-  obtain ⟨x, hx⟩ := Circle.exp_surjective q.1
-  obtain ⟨y, hy⟩ := Circle.exp_surjective q.2
-  let z : ℂ := Complex.equivRealProdCLM.symm (x, y)
-  have hq : complexCover z = q := by
-    unfold complexCover
-    rw [Function.comp_apply, ContinuousLinearEquiv.apply_symm_apply]
-    exact Prod.ext hx hy
-  rw [← hq, liftField_sq, liftField_horizontal]
-  norm_num
-
-end Slot5Torus
-
-
-theorem OMA.solution : type_of% @OMA.S_mo_75390.main :=
-  Slot5Torus.flat_torus_global_obstruction
+      (fun q => (⟨q, V q⟩ : TangentBundle circleProduct (Circle × Circle))) q) →
+      ∀ w ∈ P ⁻¹' Sᶜ, DifferentiableAt ℝ (VectorField.mpullback 𝓘(ℝ, ℂ) circleProduct P V) w := by
+    intro V hV w hw
+    have := (hV (P w) hw).mpullback_vectorField_preimage (P_smooth w) (D_inv w)
+      (by first | exact WithTop.coe_le_coe.2 le_top | norm_num | decide | simp | exact le_top)
+    exact (contMDiffAt_vectorSpace_iff_contDiffAt.1 this).differentiableAt (by simp)
+  apply local_contra a b (P ⁻¹' Sᶜ) hU ((t : ℂ) * I) (by simpa [hPw0] using hc) (by simp)
+    (hdiff A hA) (hdiff B hB) hna hnb
+  · intro w hw
+    have h := D_sq w (a w + b w)
+    have e : D w (a w + b w) = A (P w) + B (P w) := by
+      rw [map_add, hpa, hpb]; rfl
+    rw [e, (hN _ hw).2.2] at h
+    have h3 := Complex.normSq_add (a w) (b w)
+    rw [Complex.normSq_eq_norm_sq, Complex.normSq_eq_norm_sq, Complex.normSq_eq_norm_sq,
+      hna w hw, hnb w hw, ← h] at h3
+    have h4 : (b w * conj (a w)).re = (a w * conj (b w)).re := by
+      simp [Complex.mul_re]; ring
+    rw [h4]; linarith
+  · intro w hw
+    have hAm := (hA (P w) hw).mdifferentiableAt (by simp)
+    have hBm := (hB (P w) hw).mdifferentiableAt (by simp)
+    have key := VectorField.mpullback_mlieBracket hAm hBm (P_smooth w)
+      (by rw [minSmoothness_of_isRCLikeNormedField]; first | exact WithTop.coe_le_coe.2 le_top | norm_num | decide | simp | exact le_top)
+    have hEq : VectorField.mlieBracket 𝓘(ℝ, ℂ) a b w = VectorField.lieBracket ℝ a b w := by
+      rw [← VectorField.mlieBracketWithin_univ, VectorField.mlieBracketWithin_eq_lieBracketWithin]
+      exact congrFun VectorField.lieBracketWithin_univ w
+    rw [hEq, VectorField.lieBracket_eq] at key
+    rw [VectorField.mpullback_apply, hbr (P w) hw, ← DZ] at key
+    exact key.symm.trans ((D_inv w).inverse_apply_self (zf w))

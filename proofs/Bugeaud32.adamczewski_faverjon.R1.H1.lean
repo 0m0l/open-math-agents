@@ -1,5 +1,25 @@
 import OMAReductions.R_Bugeaud32_adamczewski_faverjon_R1
 import Mathlib
+open Algebra renaming smul_def → 𝒱,EssFiniteType → 𝓦,algebraMap_self → 𝔈,ofId → 𝖀,finite_of_essFiniteType_of_isAlgebraic → 𝖁,adjoin → 𝖂
+open Algebra.IsIntegral renaming isIntegral → 𝓏
+open Complex renaming exp → 𝒶,ofReal_ratCast → 𝓀,norm_real → 𝓒,exp_log → 𝓣,norm_exp → 𝓸,log → 𝓺,hasDerivAt_exp → 𝔊,continuous_re → 𝔔,norm_natCast → 𝔗,exp_ne_zero → 𝔚,exp_add → 𝔨,taylorSeries_eq_of_entire → 𝕳,ofReal_tsum → 𝕴,ofReal_sum → 𝕵,ofReal_pow → 𝕶,ofReal_mul → 𝕷,ofReal_injective → 𝕸,ofReal → 𝕹,norm_le_of_forall_mem_frontier_norm_le → 𝕺,norm_iteratedDeriv_le_of_forall_mem_sphere_norm_le → 𝕻,isPrimitiveRoot_exp → 𝕼,exp_nat_mul → 𝕽,exp_eq_exp_iff_exp_sub_eq_one → 𝕾,differentiableOn_update_limUnder_of_bddAbove → 𝕿
+open Field renaming powerBasisOfFiniteOfSeparable → 𝓑,ofIsUnitOrEqZero → ć
+open Filter renaming atTop → 𝔍,inter_mem → ă,eventually_ge_atTop → Ą,eventually_all → ą,Frequently → Ć
+open Filter.Eventually renaming and → 𝓷,mono → 𝔳,frequently → 𝔴
+open Finset renaming sum_congr → 𝒥,analyticAt_fun_sum → 𝒬,sum_mul → 𝒯,mem_univ → 𝒵,sum_le_sum → 𝒸,univ → 𝒹,range → 𝓁,sum_apply → 𝓃,mul_sum → 𝓅,single_le_sum → 𝓇,sum_comm → 𝓊,sum_nonneg → 𝓌,smul_sum → 𝓢,sum_add_distrib → 𝓥,mul_prod_erase → 𝓧,sum_eq_single → 𝓫,le_sup → 𝓭,sum_attach → 𝓴,mem_filter → 𝓵,mem_range → 𝓽,prod_ne_zero_iff → 𝔉,sum_sub_distrib → 𝔓,induction_on → 𝔛,sum_eq_zero → 𝔞,one_le_prod → 𝔟,sum_insert → 𝔤,card_univ → 𝔧,sum_smul → 𝔫,sup_le → 𝖓,sum_const → 𝖔,prod_pow_eq_pow_sum → 𝖕,prod_le_prod → 𝖖,prod_insert → 𝖗,prod_eq_single → 𝖘,prod_apply → 𝖙,not_subset → 𝖚,mem_insert_self → 𝖛,mem_insert_of_mem → 𝖜,mem_image → 𝖝,mem_erase → 𝖞,eq_of_subset_of_card_le → 𝖟,card_le_card → Ā,card_image_of_injective → ā,analyticAt_fun_prod → Ă
+open Finset.HasAntidiagonal renaming mem_antidiagonal → 𝔡,antidiagonal → 𝔢
+open Fintype renaming linearIndependent_iff → 𝒦,card → 𝒳,sum_option → 𝓐,sum_prod_type → 𝔒,card_fin → 𝔣,sum_sigma → 𝕯,prod_option → 𝕰,card_pos_iff → 𝕱,card_pos → 𝕲
+open Function renaming Injective → 𝒞,iterate_succ_apply' → 𝓠,comp_def → 𝓯,update_of_ne → 𝕫,iterate_zero_apply → 𝕬,iterate_succ_apply → 𝕭,comp_apply → 𝕮
+open Matrix renaming mul_apply → 𝓂,map_apply → 𝓍,of → 𝓘,mulVec_mulVec → 𝓛,mulVec → 𝓬,vecMul_injective_iff_isUnit → 𝓰,one_apply → 𝓻,mul_assoc → 𝓼,nonsing_inv_mul → 𝔐,mul_nonsing_inv → 𝔑,zero_vecMul → 𝔜,of_apply → 𝔪,det_mul → 𝔯,vecMul_vecMul → 𝖇,vecMul → 𝖈,row → 𝖉,one_mulVec → 𝖊,nonsing_inv_mul_cancel_right → 𝖋,map → 𝖌,linearIndependent_rows_iff_isUnit → 𝖍,isUnit_nonsing_inv_iff → 𝖎,inv_eq_right_inv → 𝖏,dotProduct_mulVec → 𝖐,det_one → 𝖑,det → 𝖒
+open Multiset renaming mem_toFinset → 𝓔,toFinset_card_of_nodup → 𝓳,toFinset_card_le → 𝕪
+open MvPolynomial renaming eval → 𝒜,totalDegree_finsetSum_le → 𝒢,map → 𝒩,C → 𝒪,totalDegree_mul → 𝒲,ringHom_ext → 𝒷,X → 𝒻,mem_restrictTotalDegree → 𝒽,restrictTotalDegree → 𝓎,aeval → 𝓚,totalDegree_C → 𝓜,totalDegree_X → 𝓶,coeff_C_mul → 𝓾,coeff_sum → 𝔂,coeff_map → 𝔃,map_C → 𝔇,zeroLocus → 𝔸,vanishingIdeal_zeroLocus_eq_radical → 𝔹,vanishingIdeal → 𝔾,totalDegree_pow → 𝕀,support_map_subset → 𝕁,mem_vanishingIdeal_iff → 𝕂,map_monomial → 𝕃,map_map → 𝕄,map_aeval → 𝕆,map_X → 𝕊,mapAlgHom → 𝕌,degreeOf_le_totalDegree → 𝕍,degreeOf_le_iff → 𝕎,coeff_zero → 𝕏,coeff → 𝕐
+open Nat renaming mul_comm → 𝓗,mul_le_mul_left → 𝓱,add_assoc → 𝔖,lt_mul_div_succ → 𝔥,div_mul_le_self → 𝔦,sub_add_cancel → 𝔩,le_of_lt_succ → 𝔮,cast_nonneg → 𝔵,zero_le → 𝔷,card → 𝕩
+open Polynomial renaming eval → 𝒴,C → 𝒾,ringHom_ext → 𝒿,map_injective → 𝓆,eventually_cofinite_not_isRoot → 𝓉,map_mul → 𝓩,map_map → 𝓪,coe_C → 𝓮,notMem_support_iff → 𝓲,induction_on' → 𝔁,coeff_coe → 𝔅,sum_def → 𝔎,map_add → 𝔏,natDegree_sum_le_of_forall_le → 𝕓,natDegree_mul_le → 𝕔,natDegree_lt_iff_degree_lt → 𝕕,natDegree_C → 𝕖,monomial → 𝕗,mem_map_range → 𝕘,map_ne_zero → 𝕙,map_dvd → 𝕚,map_C → 𝕛,mapRingHom → 𝕝,map → 𝕞,eval_prod → 𝕟,eval_mul → 𝕠,eval_map → 𝕡,eval_finsetSum → 𝕢,eval_eq_sum → 𝕣,eval_C → 𝕤,evalRingHom → 𝕥,dvd_iff_isRoot → 𝕦,coe_mapRingHom → 𝕧,coe_X → 𝕨
+open Polynomial.coeToPowerSeries renaming ringHom → 𝓈,ringHom_apply → 𝓓
+open Rat renaming cast_mul → 𝓨,cast_sum → 𝓿,cast_pow → 𝔀,cast_zero → 𝔶
+open Real renaming log → 𝓖,norm_eq_abs → 𝓙,exp → 𝓹,log_pow → 𝔘,exp_log → 𝔙,log_nonneg → 𝔰,exp_le_exp → 𝔱,log_pos → Ĉ,log_mul → ĉ,log_inv → Ċ,exp_neg → ċ,exp_lt_one_iff → Č,exp_eq_one_iff → č,exp_add → Ď
+open Set renaming range → 𝒰,mem_range_self → 𝓋
+
 
 /-! # Scalar Mahler equation and reduction to the rational-point value theorem -/
 
@@ -31,18 +51,18 @@ private theorem commonDepth {T : Type*} [Fintype T] {k : ℕ} (hk : 0 < k)
     rw [step s _ hz']
     have hnext : (z ^ (k ^ i)) ^ k = z ^ (k ^ (i + 1)) := by
       rw [← pow_mul, pow_succ]
-    simp_rw [hnext, fun j => hr j z hz, Finset.mul_sum]
-    rw [Finset.sum_comm]
-    apply Finset.sum_congr rfl
+    simp_rw [hnext, fun j => hr j z hz, 𝓅             ]
+    rw [𝓊              ]
+    apply 𝒥                rfl
     intro t _
-    simp only [map_sum, map_mul, map_pow, aeval_X, Finset.sum_mul, pow_mul,
-      Nat.add_right_comm i 1 d, Nat.add_assoc, mul_assoc]
+    simp only [map_sum, map_mul, map_pow, aeval_X, 𝒯             , pow_mul,
+      Nat.add_right_comm i 1 d, 𝔖            , mul_assoc]
 
 noncomputable def series (a : ℕ → ℕ) (z : ℂ) : ℂ := ∑' n, (a n : ℂ) * z ^ n
 
 theorem series_real (a : ℕ → ℕ) (x : ℝ) :
     series a x = ((∑' n, (a n : ℝ) * x ^ n : ℝ) : ℂ) := by
-  simp [series, Complex.ofReal_tsum]
+  simp [series, 𝕴                  ]
 
 theorem series_expansion {a : ℕ → ℕ} {B : ℕ} (h : ∀ n, a n ≤ B) :
     HasFPowerSeriesOnBall (series a)
@@ -76,7 +96,7 @@ private theorem complex_step {T : Type*} {k B : ℕ} (hk : 0 < k)
   let g (w : ℂ) := ∑ j : Fin k, w ^ j.val * series (a (tr s j)) (w ^ k)
   have hg : AnalyticOnNhd ℂ g (Metric.ball 0 1) := by
     intro w hw
-    apply Finset.analyticAt_fun_sum
+    apply 𝒬                        
     intro j _
     have hw' : ‖w‖ < 1 := by simpa using hw
     have hpow : w ^ k ∈ Metric.ball (0 : ℂ) 1 := by
@@ -92,12 +112,12 @@ private theorem complex_step {T : Type*} {k B : ℕ} (hk : 0 < k)
   have hx : 0 < x := by dsimp [x]; positivity
   have hxε : x < ε := by dsimp [x]; linarith [min_le_left ε (1 : ℝ)]
   have hx1 : x < 1 := by dsimp [x]; linarith [min_le_right ε (1 : ℝ)]
-  have hreal := congrArg Complex.ofReal (step s x (by rwa [abs_of_pos hx]))
+  have hreal := congrArg 𝕹              (step s x (by rwa [abs_of_pos hx]))
   refine ⟨(x : ℂ), ⟨?_, by simpa using hx.ne'⟩, ?_⟩
   · change series (a s) (x : ℂ) = g (x : ℂ)
-    simpa [g, series_real, ← Complex.ofReal_pow, Complex.ofReal_sum, Complex.ofReal_mul]
+    simpa [g, series_real, ← 𝕶                 , 𝕵                 , 𝕷                 ]
       using hreal
-  · simpa [Complex.norm_real, Real.norm_eq_abs, abs_of_pos hx] using hxε
+  · simpa [𝓒                , 𝓙               , abs_of_pos hx] using hxε
 
 /-- Coefficientwise descent for the rational linear constraints in AF Lemma 5.3.
 The rows can include every Taylor coefficient and any prescribed evaluation zeros. -/
@@ -121,16 +141,16 @@ theorem algebraic_combination {I : Type*} [Fintype I] (u : I → ℂ) (e : I) (h
   let y : K := ⟨x, mem_algebraicClosure_iff.mpr halg⟩
   let b (i : I) : K := if i = e then y else 0
   have hb : ∑ i, b i • u i = x := by
-    rw [Finset.sum_eq_single e]
-    · simp [b, he, Algebra.smul_def, y]
+    rw [𝓫                    e]
+    · simp [b, he, 𝒱               , y]
     · intro j _ hj
       simp [b, hj]
     · simp
   have hc : ∑ i, (c i : K) • u i = x := by
-    simpa [Algebra.smul_def, K] using hx.symm
+    simpa [𝒱               , K] using hx.symm
   have hz : ∑ i, ((c i : K) - b i) • u i = 0 := by
-    simp_rw [sub_smul, Finset.sum_sub_distrib, hc, hb, sub_self]
-  have hy := Fintype.linearIndependent_iff.mp hind _ hz e
+    simp_rw [sub_smul, 𝔓                     , hc, hb, sub_self]
+  have hy := 𝒦.mp                             hind _ hz e
   have hval : (c e : K) = y := sub_eq_zero.mp (by simpa [b] using hy)
   exact (congrArg (fun v : K => (v : ℂ)) hval).symm
 
@@ -146,13 +166,13 @@ theorem value_of_orbit_basis {T I : Type*} [Fintype T] [Fintype I] {k : ℕ} (hk
   let w (i : I) : ℚ := ∑ t, (r t).eval α * c t i
   refine ⟨w e, algebraic_combination u e he hind w ?_ ha⟩
   have h := hr (α : ℂ) hα
-  simp only [pow_zero, pow_one, zero_add, hs, Finset.mul_sum] at h
-  rw [h, Finset.sum_comm]
-  apply Finset.sum_congr rfl
+  simp only [pow_zero, pow_one, zero_add, hs, 𝓅             ] at h
+  rw [h, 𝓊              ]
+  apply 𝒥                rfl
   intro i _
   have hcast (t : T) : aeval (α : ℂ) (r t) = (((r t).eval α : ℚ) : ℂ) :=
     aeval_algebraMap_apply_eq_algebraMap_eval α (r t)
-  simp only [w, Rat.cast_sum, Rat.cast_mul, Finset.sum_mul, hcast, mul_assoc]
+  simp only [w, 𝓿           , 𝓨           , 𝒯             , hcast, mul_assoc]
 
 end OMA.Bugeaud32RoundOne
 
@@ -166,22 +186,22 @@ abbrev Tail := Germ (atTop : Filter ℕ) ℂ
 def orbit (α : ℚ) (k n : ℕ) : ℚ := α ^ k ^ n
 
 theorem orbit_injective {α : ℚ} {k : ℕ} (ha : 0 < α) (hb : α < 1) (hk : 2 ≤ k) :
-    Function.Injective (orbit α k) :=
+    𝒞                  (orbit α k) :=
   (pow_right_strictAnti₀ ha hb).injective.comp (pow_right_strictMono₀ (by omega : 1 < k)).injective
 
-theorem avoid_polynomial {x : ℕ → ℚ} (hx : Function.Injective x) {p : ℚ[X]} (hp : p ≠ 0) :
+theorem avoid_polynomial {x : ℕ → ℚ} (hx : 𝒞                  x) {p : ℚ[X]} (hp : p ≠ 0) :
     ∀ᶠ n in atTop, p.eval (x n) ≠ 0 :=
   (hx.tendsto_cofinite.mono_left atTop_le_cofinite).eventually
-    (Polynomial.eventually_cofinite_not_isRoot hp)
+    (𝓉                                         hp)
 
 noncomputable def rv (r : RatFunc ℚ) (q : ℚ) : ℚ := r.eval (RingHom.id ℚ) q
 
-private theorem avoid_denom {x : ℕ → ℚ} (hx : Function.Injective x) (r : RatFunc ℚ) :
+private theorem avoid_denom {x : ℕ → ℚ} (hx : 𝒞                  x) (r : RatFunc ℚ) :
     ∀ᶠ n in atTop, r.denom.eval₂ (RingHom.id ℚ) (x n) ≠ 0 := by
   simpa using avoid_polynomial hx (RatFunc.denom_ne_zero r)
 
 /-- Rational functions act on tails by evaluating away from their finitely many poles. -/
-noncomputable def tailHom (x : ℕ → ℚ) (hx : Function.Injective x) : RatFunc ℚ →+* Tail where
+noncomputable def tailHom (x : ℕ → ℚ) (hx : 𝒞                  x) : RatFunc ℚ →+* Tail where
   toFun r := Germ.ofFun (fun n => (rv r (x n) : ℂ))
   map_zero' := Germ.coe_eq.mpr (.of_forall (by simp [rv]))
   map_one' := Germ.coe_eq.mpr (.of_forall (by simp [rv]))
@@ -208,7 +228,7 @@ theorem basisRows {K V T : Type*} [Field K] [AddCommGroup V] [Module K V] [Finty
   have hB : (↑B : Set T) = b := Set.Finite.coe_toFinset _
   have hlin : LinearIndepOn K v B := hB.symm ▸ hind
   refine ⟨B, (show e ∈ (↑B : Set T) by rw [hB]; exact hsub rfl), hlin, ?_⟩
-  have h (t : T) : v t ∈ Submodule.span K (Set.range fun i : B => v i) := by
+  have h (t : T) : v t ∈ Submodule.span K (𝒰         fun i : B => v i) := by
     apply Submodule.span_mono _ (hspan ⟨t, Set.mem_univ _, rfl⟩)
     rintro _ ⟨j, hj, rfl⟩
     exact ⟨⟨j, (show j ∈ (↑B : Set T) from hB.symm ▸ hj)⟩, rfl⟩
@@ -219,17 +239,17 @@ theorem basisRows {K V T : Type*} [Field K] [AddCommGroup V] [Module K V] [Finty
 theorem transitionUnit {K V I : Type*} [Field K] [AddCommGroup V] [Module K V] [Fintype I]
     [DecidableEq I] {u w : I → V} (hind : LinearIndependent K u)
     (D : Matrix I I K) (h : ∀ i, u i = ∑ j, D i j • w j) : IsUnit D := by
-  apply Matrix.linearIndependent_rows_iff_isUnit.mp
-  apply Fintype.linearIndependent_iff.mpr
+  apply 𝖍.mp                                       
+  apply 𝒦.mpr                            
   intro c hc
-  apply Fintype.linearIndependent_iff.mp hind c
-  simp_rw [h, Finset.smul_sum, smul_smul]
-  rw [Finset.sum_comm]
-  apply Finset.sum_eq_zero
+  apply 𝒦.mp                             hind c
+  simp_rw [h, 𝓢              , smul_smul]
+  rw [𝓊              ]
+  apply 𝔞                 
   intro j _
   have hz : ∑ i, c i * D i j = 0 := by
-    simpa [Finset.sum_apply, Matrix.row] using congrFun hc j
-  rw [← Finset.sum_smul, hz, zero_smul]
+    simpa [𝓃               , 𝖉         ] using congrFun hc j
+  rw [← 𝔫              , hz, zero_smul]
 
 end OMA.Bugeaud32RoundTwo
 
@@ -241,21 +261,21 @@ open scoped BigOperators Classical
 noncomputable def substPow (k : ℕ) (r : RatFunc ℚ) : RatFunc ℚ :=
   algebraMap _ _ (expand ℚ k r.num) / algebraMap _ _ (expand ℚ k r.denom)
 
-theorem eval_substPow {x : ℕ → ℚ} (hx : Function.Injective x) {k : ℕ} (hk : 0 < k)
+theorem eval_substPow {x : ℕ → ℚ} (hx : 𝒞                  x) {k : ℕ} (hk : 0 < k)
     (r : RatFunc ℚ) : ∀ᶠ n in atTop, rv (substPow k r) (x n) = rv r (x n ^ k) := by
   let s := substPow k r
   have hd := (expand_ne_zero hk).2 (RatFunc.denom_ne_zero r)
   have cross := (RatFunc.num_mul_eq_mul_denom_iff (x := s) (p := expand ℚ k r.num) hd).2 rfl
   filter_upwards [avoid_polynomial hx hd, avoid_polynomial hx (RatFunc.denom_ne_zero s)]
     with n hq hs
-  have eqn := congrArg (Polynomial.eval (x n)) cross
+  have eqn := congrArg (𝒴               (x n)) cross
   simp only [eval_mul, expand_eval] at eqn
   rw [expand_eval] at hq
   change s.num.eval (x n) / s.denom.eval (x n) = r.num.eval (x n ^ k) / r.denom.eval (x n ^ k)
   exact (div_eq_div_iff hs hq).2 eqn
 
 /-- Pointwise rational linear combinations agree with the module operation on tails. -/
-private theorem tail_sum {I : Type*} [Fintype I] {x : ℕ → ℚ} (hx : Function.Injective x)
+private theorem tail_sum {I : Type*} [Fintype I] {x : ℕ → ℚ} (hx : 𝒞                  x)
     (c : I → RatFunc ℚ) (u : I → ℕ → ℂ) :
     Germ.ofFun (l := atTop) (fun n => ∑ i, (rv (c i) (x n) : ℂ) * u i n) =
       ∑ i, tailHom x hx (c i) * Germ.ofFun (u i) := by
@@ -273,7 +293,7 @@ def IndependentTail {I : Type*} [Fintype I] (x : ℕ → ℚ) (u : I → ℕ →
 
 /-- Select independent rows, express all original rows in them, and compute a square
 invertible system on those rows. All specialization identities hold on one common tail. -/
-theorem regularTailBasis {T : Type*} [Fintype T] {x : ℕ → ℚ} (hx : Function.Injective x)
+theorem regularTailBasis {T : Type*} [Fintype T] {x : ℕ → ℚ} (hx : 𝒞                  x)
     {k : ℕ} (hk : 0 < k) (hnext : ∀ n, x (n+1) = x n ^ k)
     (v : T → ℕ → ℂ) (e : T) (he : ∀ n, v e n = 1)
     (A : Matrix T T (RatFunc ℚ))
@@ -309,12 +329,12 @@ theorem regularTailBasis {T : Type*} [Fintype T] {x : ℕ → ℚ} (hx : Functio
       rw [← tail_sum hx (A t) (fun j n => v j (n+1))]
       exact Germ.coe_eq.mpr (hA.mono fun n hn => hn t)
     rw [orig]
-    simp_rw [shift, Finset.smul_sum, smul_smul]
-    rw [Finset.sum_comm]
-    simp only [D, Finset.sum_smul]
+    simp_rw [shift, 𝓢              , smul_smul]
+    rw [𝓊              ]
+    simp only [D, 𝔫              ]
   refine ⟨b, heb, C, D, transitionUnit hi D red, ?_, ?_⟩
   · intro c h
-    apply Fintype.linearIndependent_iff.mp hi c
+    apply 𝒦.mp                             hi c
     change ∑ i, tailHom x hx _ * _ = 0
     rw [← tail_sum hx c (fun i : b => v i)]
     exact Germ.coe_eq.mpr h
@@ -371,12 +391,12 @@ private theorem enlarged_step {T : Type*} [Fintype T] {k : ℕ} (a : T → ℕ �
       series (enlarge a j) (q ^ k : ℚ) := by
   intro t
   cases t with
-  | none => simp [Fintype.sum_option, enlargedMatrix, rv, series_enlarge_none]
+  | none => simp [𝓐                 , enlargedMatrix, rv, series_enlarge_none]
   | some s =>
-    simp only [Fintype.sum_option, enlargedMatrix, rv, RatFunc.eval_zero, Rat.cast_zero,
-      zero_mul, zero_add, RatFunc.eval_algebraMap, Algebra.algebraMap_self, RingHom.id_apply,
-      eval₂_id, eval_finsetSum, Rat.cast_sum, Finset.sum_mul]
-    rw [Finset.sum_comm]
+    simp only [𝓐                 , enlargedMatrix, rv, RatFunc.eval_zero, 𝔶            ,
+      zero_mul, zero_add, RatFunc.eval_algebraMap, 𝔈                      , RingHom.id_apply,
+      eval₂_id, eval_finsetSum, 𝓿           , 𝒯             ]
+    rw [𝓊              ]
     simpa [enlarge, apply_ite, ite_mul] using h s
 
 theorem h1_of_regularTailLifting (lift : RegularTailLifting) :
@@ -389,7 +409,7 @@ theorem h1_of_regularTailLifting (lift : RegularTailLifting) :
   let x := orbit α k
   let v := fun (s : Option S) (n : ℕ) => series (a' s) (x n)
   have hk' : 0 < k := by omega
-  have hx : Function.Injective x := orbit_injective hpos hlt hk
+  have hx : 𝒞                  x := orbit_injective hpos hlt hk
   have hn (n : ℕ) : x (n+1) = x n ^ k := by simp [x, orbit, pow_succ k, pow_mul]
   have he (n : ℕ) : v none n = 1 := series_enlarge_none seq _
   have hB (s : S) := hb s.val s.property
@@ -397,7 +417,7 @@ theorem h1_of_regularTailLifting (lift : RegularTailLifting) :
   have normx (n : ℕ) : ‖(x n : ℂ)‖ < 1 := by
     have h1 := pow_lt_one₀ hpos.le hlt (pow_pos hk' n).ne'
     have h2 := pow_nonneg hpos.le (k ^ n)
-    rw [← Complex.ofReal_ratCast, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg (by exact_mod_cast h2)]
+    rw [← 𝓀                     , 𝓒                , 𝓙               , abs_of_nonneg (by exact_mod_cast h2)]
     exact_mod_cast h1
   have hA (n : ℕ) (t : Option S) : v t n = ∑ j, (rv (enlargedMatrix tr t j) (x n) : ℂ) * v j (n+1) := by
     dsimp only [v, a']
@@ -417,15 +437,15 @@ theorem h1_of_regularTailLifting (lift : RegularTailLifting) :
   let e : b := ⟨none, heb⟩
   have hα : ‖(α : ℂ)‖ < 1 := by simpa [x, orbit] using normx 0
   have ha' : IsAlgebraic ℚ (series a α) := by
-    rw [← Complex.ofReal_ratCast, series_real]
+    rw [← 𝓀                     , series_real]
     exact halg.algHom (IsScalarTower.toAlgHom ℚ ℝ ℂ)
   obtain ⟨q, hq⟩ := value_of_orbit_basis hk' (fun s => series (seq s)) tr hstep α hα L
     (fun i : b => v i L) e (he L) hL (fun s i => rv (C (some s) i) (x L))
-    (fun s => by simpa [v, x, orbit, a', enlarge, Rat.cast_pow] using hc.1 (some s))
+    (fun s => by simpa [v, x, orbit, a', enlarge, 𝔀           ] using hc.1 (some s))
     (⟨a, ha⟩ : S) ha'
   change series a α = _ at hq
-  rw [← Complex.ofReal_ratCast, series_real] at hq
-  exact hirr ⟨q, Complex.ofReal_injective (by simpa using hq.symm)⟩
+  rw [← 𝓀                     , series_real] at hq
+  exact hirr ⟨q, 𝕸                        (by simpa using hq.symm)⟩
 
 end OMA.Bugeaud32RoundTwo
 
@@ -444,7 +464,7 @@ theorem descendSeries {J : Type*} [Fintype J] (f : J → PowerSeries ℚ) (w : J
   let mark (j : J) : ℚ := if j = j₀ then 1 else 0
   have hz (n : ℕ) : ∑ j, row n j • w j = 0 := by
     have hn := congrArg (PowerSeries.coeff (R := ℂ) n) h
-    simpa [row, Algebra.smul_def, mul_comm] using hn
+    simpa [row, 𝒱               , mul_comm] using hn
   obtain ⟨c, hc, hmark⟩ := Bugeaud32RoundOne.descendConstraints row mark w hz
     (by simpa [mark, ite_smul] using hw)
   refine ⟨c, by simpa [mark, ite_mul] using hmark, ?_⟩
@@ -487,14 +507,14 @@ private theorem shifted_hasSum {a : ℕ → ℕ} {B : ℕ} (hb : ∀ n, a n ≤ 
   have hs : Summable (fun n => (a n : ℂ) * z ^ n) := by
     apply Summable.of_norm_bounded ((summable_geometric_of_lt_one (norm_nonneg z) hz).mul_left (B : ℝ))
     intro n
-    simp only [norm_mul, Complex.norm_natCast, norm_pow]
+    simp only [norm_mul, 𝔗                   , norm_pow]
     gcongr
     exact_mod_cast hb n
   apply (hasSum_nat_add_iff' d).mp
-  have head : ∑ n ∈ Finset.range d, ((shiftedSeries a d).coeff n : ℂ) * z ^ n = 0 := by
-    apply Finset.sum_eq_zero
+  have head : ∑ n ∈ 𝓁            d, ((shiftedSeries a d).coeff n : ℂ) * z ^ n = 0 := by
+    apply 𝔞                 
     intro n hn
-    simp [shiftedSeries, PowerSeries.coeff_X_pow_mul', (Finset.mem_range.mp hn).not_ge]
+    simp [shiftedSeries, PowerSeries.coeff_X_pow_mul', (𝓽.mp                hn).not_ge]
   rw [head, sub_zero]
   simpa [shiftedSeries, PowerSeries.coeff_X_pow_mul', pow_add, series, mul_left_comm,
     mul_comm, mul_assoc] using hs.hasSum.mul_left (z ^ d)
@@ -511,7 +531,7 @@ theorem independentShiftedSeries {I : Type*} [Fintype I] (a : I → ℕ → ℕ)
   by_contra hn
   let g (j : I × Fin (M+1)) := shiftedSeries (a j.1) j.2.val
   obtain ⟨c, hone, hc⟩ := descendSeries g w j₀ hn hw
-  let p (i : I) : ℚ[X] := ∑ d : Fin (M+1), Polynomial.monomial d.val (c (i,d))
+  let p (i : I) : ℚ[X] := ∑ d : Fin (M+1), 𝕗                   d.val (c (i,d))
   have hz (m : ℕ) : ∑ j, c j * (g j).coeff m = 0 := by
     have h := congrArg (PowerSeries.coeff m) hc
     simpa only [map_sum, PowerSeries.coeff_C_mul, map_zero] using h
@@ -519,17 +539,17 @@ theorem independentShiftedSeries {I : Type*} [Fintype I] (a : I → ℕ → ℕ)
       series (a i) (x n) = 0 := by
     let z : ℂ := x n
     have hsum (j : I × Fin (M+1)) := (shifted_hasSum (hb j.1) j.2.val (hx n)).mul_left (c j : ℂ)
-    have h := hasSum_sum (s := Finset.univ) (fun j _ => hsum j)
+    have h := hasSum_sum (s := 𝒹          ) (fun j _ => hsum j)
     have hcoeff (m : ℕ) : ∑ j, (c j : ℂ) * (((g j).coeff m : ℂ) * z ^ m) = 0 := by
-      simp_rw [← mul_assoc, ← Rat.cast_mul, ← Finset.sum_mul, ← Rat.cast_sum, hz, Rat.cast_zero,
+      simp_rw [← mul_assoc, ← 𝓨           , ← 𝒯             , ← 𝓿           , hz, 𝔶            ,
         zero_mul]
     change HasSum (fun m => ∑ j, (c j : ℂ) * (((g j).coeff m : ℂ) * z ^ m)) _ at h
     simp only [hcoeff] at h
     have hs := h.unique hasSum_zero
-    simp only [rv, RatFunc.eval_algebraMap, Algebra.algebraMap_self, RingHom.id_apply, eval₂_id]
-    simp only [p, eval_finsetSum, eval_monomial, Rat.cast_sum, Finset.sum_mul, Rat.cast_mul,
-      Rat.cast_pow]
-    simpa [Fintype.sum_prod_type, mul_assoc, mul_left_comm, mul_comm, z] using hs
+    simp only [rv, RatFunc.eval_algebraMap, 𝔈                      , RingHom.id_apply, eval₂_id]
+    simp only [p, eval_finsetSum, eval_monomial, 𝓿           , 𝒯             , 𝓨           ,
+      𝔀           ]
+    simpa [𝔒                    , mul_assoc, mul_left_comm, mul_comm, z] using hs
   have hzero := hi _ (.of_forall hp) j₀.1
   have hpoly : p j₀.1 = 0 := RatFunc.algebraMap_injective ℚ (by simpa using hzero)
   have hval := congrArg (fun P : ℚ[X] => P.coeff j₀.2.val) hpoly
@@ -548,12 +568,12 @@ noncomputable def rowDen {I : Type*} [Fintype I] (r : I → RatFunc ℚ) : ℚ[X
   ∏ j, (r j).denom
 
 noncomputable def rowNum {I : Type*} [Fintype I] [DecidableEq I] (r : I → RatFunc ℚ)
-    (j : I) : ℚ[X] := (r j).num * ∏ l ∈ Finset.univ.erase j, (r l).denom
+    (j : I) : ℚ[X] := (r j).num * ∏ l ∈ 𝒹.erase           j, (r l).denom
 
 private theorem clear_row {I : Type*} [Fintype I] [DecidableEq I] (r : I → RatFunc ℚ)
     (q : ℚ) (h : ∀ j, (r j).denom.eval q ≠ 0) (j : I) :
     (rowDen r).eval q * rv (r j) q = (rowNum r j).eval q := by
-  rw [rowDen, ← Finset.mul_prod_erase Finset.univ (fun l => (r l).denom) (Finset.mem_univ j)]
+  rw [rowDen, ← 𝓧                     𝒹           (fun l => (r l).denom) (𝒵               j)]
   simp only [eval_mul, rv, RatFunc.eval, eval₂_id, rowNum]
   field_simp [h]
 
@@ -562,7 +582,7 @@ private theorem polyAnalytic (p : ℚ[X]) (z : ℂ) : AnalyticAt ℂ (fun w : �
   exact (p.map (algebraMap ℚ ℂ)).differentiable.analyticAt z
 
 private theorem norm_rat_lt {q : ℚ} (hp : 0 ≤ q) (hq : q < 1) : ‖(q : ℂ)‖ < 1 := by
-  rw [← Complex.ofReal_ratCast, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg (by exact_mod_cast hp)]
+  rw [← 𝓀                     , 𝓒                , 𝓙               , abs_of_nonneg (by exact_mod_cast hp)]
   exact_mod_cast hq
 
 /-- A rational row on a tail yields the denominator-cleared functional equation everywhere
@@ -582,7 +602,7 @@ theorem diskRow_of_tail {I : Type*} [Fintype I] [DecidableEq I] (u : I → ℂ �
     have hnorm : ‖z‖ < 1 := by simpa using hz
     have hzk : z ^ k ∈ Metric.ball (0 : ℂ) 1 := by
       simpa [norm_pow] using pow_lt_one₀ (norm_nonneg _) hnorm (by omega : k ≠ 0)
-    exact Finset.analyticAt_fun_sum _ fun j _ => (polyAnalytic _ z).mul
+    exact 𝒬                         _ fun j _ => (polyAnalytic _ z).mul
       ((hu j _ hzk).comp (f := fun w : ℂ => w ^ k) (analyticAt_id.pow _))
   have hinj := orbit_injective hp hq hk
   have htail : ∀ᶠ n in atTop, f ((α : ℂ) ^ k ^ n) = g ((α : ℂ) ^ k ^ n) := by
@@ -593,10 +613,10 @@ theorem diskRow_of_tail {I : Type*} [Fintype I] [DecidableEq I] (u : I → ℂ �
       aeval_algebraMap_apply_eq_algebraMap_eval q p
     rw [show (α : ℂ) ^ k ^ n = (q : ℂ) by simp [q, orbit]]
     dsimp only [f, g]
-    rw [hn, hnext, Rat.cast_pow, castp, Finset.mul_sum]
-    apply Finset.sum_congr rfl
+    rw [hn, hnext, 𝔀           , castp, 𝓅             ]
+    apply 𝒥                rfl
     intro j _
-    rw [← mul_assoc, ← Rat.cast_mul, clear_row r q hd, castp]
+    rw [← mul_assoc, ← 𝓨           , clear_row r q hd, castp]
   intro z hz
   exact analytic_eq_of_orbit (norm_rat_lt hp.le hq) (by exact_mod_cast hp.ne') hk hf hg htail
     (by simpa using hz)
@@ -633,7 +653,7 @@ theorem tailLifting_of_regularPoint (h : RegularPointIndependence) : RegularTail
   have heq (i : I) := diskRow_of_tail (fun j => series (a j)) i (fun j => analytic_series (hb j))
     (D i) hk hp hq (hs.mono fun _ hn => hn.1 i)
   obtain ⟨L, hL⟩ := eventually_atTop.1 hs
-  apply Filter.Eventually.frequently
+  apply 𝔴                           
   filter_upwards [eventually_ge_atTop L] with n hn
   apply h I a B k (x n) hk (xpos n) (xlt n) hb hind D hD heq
   intro m i j
@@ -660,14 +680,14 @@ theorem liouville_height {K : Type*} [Field K] [NumberField K]
     let f (w : InfinitePlace K) := max (w x) 1 ^ w.mult
     have hf (w : InfinitePlace K) : 1 ≤ f w := one_le_pow₀ (le_max_right _ _)
     have hprod : f v ≤ ∏ w, f w := by
-      rw [← Finset.mul_prod_erase Finset.univ f (Finset.mem_univ v)]
-      exact le_mul_of_one_le_right (zero_le_one.trans (hf v)) (Finset.one_le_prod fun w _ => hf w)
+      rw [← 𝓧                     𝒹           f (𝒵               v)]
+      exact le_mul_of_one_le_right (zero_le_one.trans (hf v)) (𝔟                  fun w _ => hf w)
     rw [NumberField.mulHeight₁_eq]
     calc
       v x ≤ max (v x) 1 := le_max_left _ _
       _ ≤ f v := le_self_pow₀ (le_max_right _ _) v.mult_ne_zero
       _ ≤ ∏ w, f w := hprod
-      _ ≤ _ := le_mul_of_one_le_right (zero_le_one.trans (Finset.one_le_prod fun w _ => hf w))
+      _ ≤ _ := le_mul_of_one_le_right (zero_le_one.trans (𝔟                  fun w _ => hf w))
         (one_le_finprod fun _ => le_max_right _ _)
   have hinv := upper y⁻¹
   rw [Height.mulHeight₁_inv, map_inv₀] at hinv
@@ -686,13 +706,13 @@ variable {K I : Type*} [Field K]
 
 abbrev OrbitTail (K : Type*) := Germ (atTop : Filter ℕ) K
 
-private theorem avoidDenom (x : ℕ → K) (hx : Function.Injective x) (r : RatFunc K) :
+private theorem avoidDenom (x : ℕ → K) (hx : 𝒞                  x) (r : RatFunc K) :
     ∀ᶠ n in atTop, r.denom.eval₂ (RingHom.id K) (x n) ≠ 0 := by
   simpa using (hx.tendsto_cofinite.mono_left atTop_le_cofinite).eventually
-    (Polynomial.eventually_cofinite_not_isRoot (RatFunc.denom_ne_zero r))
+    (𝓉                                         (RatFunc.denom_ne_zero r))
 
 /-- Specialization of rational coefficients along an injective orbit, modulo finitely many poles. -/
-noncomputable def coeffTail (x : ℕ → K) (hx : Function.Injective x) :
+noncomputable def coeffTail (x : ℕ → K) (hx : 𝒞                  x) :
     RatFunc K →+* OrbitTail K where
   toFun r := Germ.ofFun fun n => r.eval (RingHom.id K) (x n)
   map_zero' := Germ.coe_eq.mpr (.of_forall (by simp))
@@ -708,14 +728,14 @@ noncomputable def coeffTail (x : ℕ → K) (hx : Function.Injective x) :
 
 abbrev MatrixPoly (I K : Type*) [Field K] := MvPolynomial (I × I) (RatFunc K)
 
-noncomputable def orbitEval (x : ℕ → K) (hx : Function.Injective x)
+noncomputable def orbitEval (x : ℕ → K) (hx : 𝒞                  x)
     (A : ℕ → Matrix I I K) : MatrixPoly I K →+* OrbitTail K :=
   MvPolynomial.eval₂Hom (coeffTail x hx) fun ij => Germ.ofFun fun n => A n ij.1 ij.2
 
-noncomputable def orbitIdeal (x : ℕ → K) (hx : Function.Injective x)
+noncomputable def orbitIdeal (x : ℕ → K) (hx : 𝒞                  x)
     (A : ℕ → Matrix I I K) : Ideal (MatrixPoly I K) := RingHom.ker (orbitEval x hx A)
 
-theorem orbitIdeal_radical (x : ℕ → K) (hx : Function.Injective x) (A : ℕ → Matrix I I K) :
+theorem orbitIdeal_radical (x : ℕ → K) (hx : 𝒞                  x) (A : ℕ → Matrix I I K) :
     (orbitIdeal x hx A).radical = orbitIdeal x hx A := by
   apply le_antisymm _ (Ideal.le_radical)
   rintro p ⟨n, hn⟩
@@ -731,12 +751,12 @@ theorem orbitIdeal_radical (x : ℕ → K) (hx : Function.Injective x) (A : ℕ 
 variable [Fintype I] [DecidableEq I]
 
 private noncomputable def genericMatrix : Matrix I I (MatrixPoly I K) :=
-  Matrix.of fun i j => MvPolynomial.X (i,j)
+  𝓘         fun i j => 𝒻              (i,j)
 
-private theorem det_tail (x : ℕ → K) (hx : Function.Injective x) (A : ℕ → Matrix I I K) :
+private theorem det_tail (x : ℕ → K) (hx : 𝒞                  x) (A : ℕ → Matrix I I K) :
     orbitEval x hx A (genericMatrix (K := K) (I := I)).det =
       Germ.ofFun (fun n => (A n).det) := by
-  let B : Matrix I I (ℕ → K) := Matrix.of fun i j n => A n i j
+  let B : Matrix I I (ℕ → K) := 𝓘         fun i j n => A n i j
   have hB : B.det = fun n => (A n).det := by
     funext n
     exact (Pi.evalRingHom (fun _ : ℕ => K) n).map_det B
@@ -748,10 +768,10 @@ private theorem det_tail (x : ℕ → K) (hx : Function.Injective x) (A : ℕ �
   simp [genericMatrix, orbitEval, B]
 
 /-- The determinant cuts out a proper subset of the zero locus of all eventual relations. -/
-theorem exists_relationMatrix (x : ℕ → K) (hx : Function.Injective x)
+theorem exists_relationMatrix (x : ℕ → K) (hx : 𝒞                  x)
     (A : ℕ → Matrix I I K) (hA : ∃ᶠ n in atTop, (A n).det ≠ 0) :
     ∃ Φ : Matrix I I (AlgebraicClosure (RatFunc K)), Φ.det ≠ 0 ∧
-      ∀ p ∈ orbitIdeal x hx A, MvPolynomial.aeval (fun ij : I × I => Φ ij.1 ij.2) p = 0 := by
+      ∀ p ∈ orbitIdeal x hx A, 𝓚                  (fun ij : I × I => Φ ij.1 ij.2) p = 0 := by
   let J := orbitIdeal x hx A
   let L := AlgebraicClosure (RatFunc K)
   let G := genericMatrix (I := I) (K := K)
@@ -760,14 +780,14 @@ theorem exists_relationMatrix (x : ℕ → K) (hx : Function.Injective x)
     change orbitEval x hx A G.det = 0 at h
     rw [det_tail] at h
     exact hA ((Germ.coe_eq.mp h).mono fun _ he hne => hne he)
-  have hv : G.det ∉ MvPolynomial.vanishingIdeal (RatFunc K) (MvPolynomial.zeroLocus L J) := by
-    rwa [MvPolynomial.vanishingIdeal_zeroLocus_eq_radical, orbitIdeal_radical]
-  rw [MvPolynomial.mem_vanishingIdeal_iff] at hv
+  have hv : G.det ∉ 𝔾                           (RatFunc K) (𝔸                      L J) := by
+    rwa [𝔹                                               , orbitIdeal_radical]
+  rw [𝕂                                  ] at hv
   push Not at hv
   obtain ⟨v, hv, hd⟩ := hv
-  refine ⟨Matrix.of (fun i j => v (i,j)), ?_, hv⟩
-  rw [(MvPolynomial.aeval v).map_det] at hd
-  simpa [G, genericMatrix, Matrix.map_apply, Matrix.of_apply, Matrix.map] using hd
+  refine ⟨𝓘         (fun i j => v (i,j)), ?_, hv⟩
+  rw [(𝓚                  v).map_det] at hd
+  simpa [G, genericMatrix, 𝓍               , 𝔪              , 𝖌         ] using hd
 
 end OMA.Bugeaud32RoundThree
 
@@ -790,7 +810,7 @@ private def shiftTail : OrbitTail K →+* OrbitTail K where
   map_add' t u := Germ.inductionOn₂ t u fun _ _ => rfl
   map_mul' t u := Germ.inductionOn₂ t u fun _ _ => rfl
 
-private theorem powerSub_tail {x : ℕ → K} (hx : Function.Injective x)
+private theorem powerSub_tail {x : ℕ → K} (hx : 𝒞                  x)
     {k : ℕ} (hk : 0 < k) (hs : ∀ n, x (n+1) = x n ^ k) (r : RatFunc K) :
     coeffTail x hx (powerSub k hk r) = shiftTail (coeffTail x hx r) := by
   let s := powerSub k hk r
@@ -804,8 +824,8 @@ private theorem powerSub_tail {x : ℕ → K} (hx : Function.Injective x)
   have cross := (RatFunc.num_mul_eq_mul_denom_iff (x := s) (p := expand K k r.num) hd).2 hform
   apply Germ.coe_eq.mpr
   filter_upwards [(hx.tendsto_cofinite.mono_left atTop_le_cofinite).eventually
-    (Polynomial.eventually_cofinite_not_isRoot hd), avoidDenom x hx s] with n hq hden
-  have eqn := congrArg (Polynomial.eval (x n)) cross
+    (𝓉                                         hd), avoidDenom x hx s] with n hq hden
+  have eqn := congrArg (𝒴               (x n)) cross
   change (expand K k r.denom).eval (x n) ≠ 0 at hq
   simp only [eval_mul, expand_eval] at eqn
   rw [expand_eval] at hq
@@ -817,23 +837,23 @@ variable [Fintype I]
 
 noncomputable def transport (k : ℕ) (hk : 0 < k) (D : Matrix I I (RatFunc K)) :
     MatrixPoly I K →+* MatrixPoly I K :=
-  MvPolynomial.eval₂Hom (MvPolynomial.C.comp (powerSub k hk))
-    fun ij : I × I => ∑ l, MvPolynomial.X (ij.1,l) * MvPolynomial.C (D l ij.2)
+  MvPolynomial.eval₂Hom (𝒪.comp              (powerSub k hk))
+    fun ij : I × I => ∑ l, 𝒻              (ij.1,l) * 𝒪              (D l ij.2)
 
 /-- Pulling back a polynomial through one Mahler step preserves all eventual relations. -/
-theorem transport_mem {x : ℕ → K} (hx : Function.Injective x) {k : ℕ} (hk : 0 < k)
+theorem transport_mem {x : ℕ → K} (hx : 𝒞                  x) {k : ℕ} (hk : 0 < k)
     (hs : ∀ n, x (n+1) = x n ^ k) (A : ℕ → Matrix I I K) (D : Matrix I I (RatFunc K))
     (hA : ∀ n, A (n+1) = A n * D.map (fun r => r.eval (RingHom.id K) (x n)))
     {p : MatrixPoly I K} (hp : p ∈ orbitIdeal x hx A) :
     transport k hk D p ∈ orbitIdeal x hx A := by
   let e := orbitEval x hx A
   have commute : e.comp (transport k hk D) = shiftTail.comp e := by
-    apply MvPolynomial.ringHom_ext
+    apply 𝒷                       
     · intro r
       simpa [e, transport, orbitEval] using powerSub_tail hx hk hs r
     · rintro ⟨i,j⟩
       simp only [RingHom.comp_apply, transport, MvPolynomial.eval₂Hom_X']
-      change e (∑ l, MvPolynomial.X (i,l) * MvPolynomial.C (D l j)) = _
+      change e (∑ l, 𝒻              (i,l) * 𝒪              (D l j)) = _
       simp only [map_sum, map_mul, e, orbitEval, MvPolynomial.eval₂Hom_X', MvPolynomial.eval₂Hom_C]
       change (∑ l, Germ.coeRingHom atTop (fun n => A n i l) *
         Germ.coeRingHom atTop (fun n => (D l j).eval (RingHom.id K) (x n))) =
@@ -841,7 +861,7 @@ theorem transport_mem {x : ℕ → K} (hx : Function.Injective x) {k : ℕ} (hk 
       simp_rw [← map_mul, ← map_sum]
       apply congrArg (Germ.coeRingHom atTop)
       funext n
-      simp [hA n, Matrix.mul_apply, Matrix.map_apply]
+      simp [hA n, 𝓂               , 𝓍               ]
   change e (transport k hk D p) = 0
   have hh := DFunLike.congr_fun commute p
   change e (transport k hk D p) = shiftTail (e p) at hh
@@ -859,19 +879,19 @@ variable {K I : Type*} [Field K] [Fintype I] [DecidableEq I]
 private theorem goodDenom {d e : K[X]} {q : K} (h : d ∣ e) (he : e.eval q ≠ 0) :
     d.eval q ≠ 0 := by
   obtain ⟨v, rfl⟩ := h
-  rw [Polynomial.eval_mul] at he
+  rw [𝕠                  ] at he
   exact left_ne_zero_of_mul he
 
 private theorem eval_regular_sum {J : Type*} (q : K) (s : Finset J) (u : J → RatFunc K)
     (h : ∀ i ∈ s, (u i).denom.eval q ≠ 0) :
     (∑ i ∈ s, u i).denom.eval q ≠ 0 ∧
       (∑ i ∈ s, u i).eval (RingHom.id K) q = ∑ i ∈ s, (u i).eval (RingHom.id K) q := by
-  induction s using Finset.induction_on with
+  induction s using 𝔛                   with
   | empty => simp
   | insert i s hi ih =>
-    have hi' := h i (Finset.mem_insert_self _ _)
-    obtain ⟨hden, heval⟩ := ih (fun j hj => h j (Finset.mem_insert_of_mem hj))
-    simp only [Finset.sum_insert hi]
+    have hi' := h i (𝖛                      _ _)
+    obtain ⟨hden, heval⟩ := ih (fun j hj => h j (𝖜                        hj))
+    simp only [𝔤                 hi]
     constructor
     · apply goodDenom (RatFunc.denom_add_dvd _ _)
       simpa using mul_ne_zero hi' hden
@@ -883,23 +903,23 @@ private theorem eval_regular_mul (q : K) (D E : Matrix I I (RatFunc K))
     (D * E).map (fun r => r.eval (RingHom.id K) q) =
       D.map (fun r => r.eval (RingHom.id K) q) * E.map (fun r => r.eval (RingHom.id K) q) := by
   ext i j
-  simp only [Matrix.map_apply, Matrix.mul_apply]
+  simp only [𝓍               , 𝓂               ]
   rw [(eval_regular_sum q _ _ (fun l _ => goodDenom (RatFunc.denom_mul_dvd _ _)
     (by simpa using mul_ne_zero (hD i l) (hE l j)))).2]
-  exact Finset.sum_congr rfl fun l _ => RatFunc.eval_mul _ _ (by simpa using hD i l)
+  exact 𝒥                rfl fun l _ => RatFunc.eval_mul _ _ (by simpa using hD i l)
     (by simpa using hE l j)
 
 theorem specialized_det_ne_zero (q : K) (D : Matrix I I (RatFunc K)) (hu : IsUnit D)
     (h : ∀ i j, (D i j).denom.eval q ≠ 0 ∧ (D⁻¹ i j).denom.eval q ≠ 0) :
     (D.map (fun r => r.eval (RingHom.id K) q)).det ≠ 0 := by
   have heq := eval_regular_mul q D D⁻¹ (fun i j => (h i j).1) (fun i j => (h i j).2)
-  rw [Matrix.mul_nonsing_inv _ (D.isUnit_iff_isUnit_det.mp hu)] at heq
+  rw [𝔑                      _ (D.isUnit_iff_isUnit_det.mp hu)] at heq
   have hone : (1 : Matrix I I (RatFunc K)).map (fun r => r.eval (RingHom.id K) q) = 1 := by
     ext i j
-    by_cases h : i = j <;> simp [Matrix.one_apply, h]
+    by_cases h : i = j <;> simp [𝓻               , h]
   rw [hone] at heq
-  have hdet := congrArg Matrix.det heq.symm
-  rw [Matrix.det_mul, Matrix.det_one] at hdet
+  have hdet := congrArg 𝖒          heq.symm
+  rw [𝔯             , 𝖑             ] at hdet
   exact left_ne_zero_of_mul (hdet.trans_ne one_ne_zero)
 
 /-- Ordered transition products start at the identity and act on column vectors on the left. -/
@@ -914,7 +934,7 @@ theorem orbitProduct_det (x : ℕ → K) (D : Matrix I I (RatFunc K)) (hu : IsUn
   induction n with
   | zero => simp [orbitProduct]
   | succ n ih =>
-    rw [orbitProduct, Matrix.det_mul]
+    rw [orbitProduct, 𝔯             ]
     exact mul_ne_zero ih (specialized_det_ne_zero (x n) D hu (h n))
 
 end OMA.Bugeaud32RoundThree
@@ -926,19 +946,19 @@ open scoped Classical
 variable {K I : Type*} [Field K] [Fintype I] [DecidableEq I]
 
 /-- An invertible algebraic point kills every orbit relation after any number of Mahler steps. -/
-theorem regularOrbitRelations {x : ℕ → K} (hx : Function.Injective x) {k : ℕ} (hk : 0 < k)
+theorem regularOrbitRelations {x : ℕ → K} (hx : 𝒞                  x) {k : ℕ} (hk : 0 < k)
     (hs : ∀ n, x (n+1) = x n ^ k) (D : Matrix I I (RatFunc K)) (hu : IsUnit D)
     (h : ∀ n i j, (D i j).denom.eval (x n) ≠ 0 ∧ (D⁻¹ i j).denom.eval (x n) ≠ 0) :
     ∃ Φ : Matrix I I (AlgebraicClosure (RatFunc K)), Φ.det ≠ 0 ∧
       ∀ p ∈ orbitIdeal x hx (orbitProduct x D), ∀ n : ℕ,
-        MvPolynomial.aeval (fun ij : I × I => Φ ij.1 ij.2) ((transport k hk D)^[n] p) = 0 := by
+        𝓚                  (fun ij : I × I => Φ ij.1 ij.2) ((transport k hk D)^[n] p) = 0 := by
   obtain ⟨Φ, hΦ, hv⟩ := exists_relationMatrix x hx (orbitProduct x D)
     (Eventually.frequently (Eventually.of_forall (orbitProduct_det x D hu h)))
   refine ⟨Φ, hΦ, fun p hp n => hv _ ?_⟩
   induction n with
   | zero => exact hp
   | succ n ih =>
-    rw [Function.iterate_succ_apply']
+    rw [𝓠                           ]
     exact transport_mem hx hk hs _ D (fun _ => rfl) ih
 
 /-- A value relation at the starting point vanishes along the entire matrix orbit. -/
@@ -952,7 +972,7 @@ theorem orbitProduct_relation {E : Type*} [Field E] (ι : K →+* E)
   | zero => simp [orbitProduct]
   | succ n ih =>
     change (ι.mapMatrix ((orbitProduct x D n) * _)).mulVec _ = _
-    rw [map_mul, ← Matrix.mulVec_mulVec]
+    rw [map_mul, ← 𝓛                   ]
     exact (congrArg (((orbitProduct x D n).map ι).mulVec) (hf n).symm).trans ih
 
 end OMA.Bugeaud32RoundThree
@@ -966,34 +986,34 @@ variable {K I : Type*} [Field K]
 /-- Polynomial coefficients permit genuine pointwise specialization at every index. -/
 noncomputable def polynomialSamples (x : ℕ → K) (A : ℕ → Matrix I I K) :
     MvPolynomial (I × I) K[X] →+* (ℕ → K) :=
-  RingHom.pi fun n => MvPolynomial.eval₂Hom (Polynomial.evalRingHom (x n))
+  RingHom.pi fun n => MvPolynomial.eval₂Hom (𝕥                      (x n))
     (fun ij : I × I => A n ij.1 ij.2)
 
-theorem polynomial_mem_iff (x : ℕ → K) (hx : Function.Injective x) (A : ℕ → Matrix I I K)
+theorem polynomial_mem_iff (x : ℕ → K) (hx : 𝒞                  x) (A : ℕ → Matrix I I K)
     (p : MvPolynomial (I × I) K[X]) :
-    MvPolynomial.map (algebraMap K[X] (RatFunc K)) p ∈ orbitIdeal x hx A ↔
+    𝒩                (algebraMap K[X] (RatFunc K)) p ∈ orbitIdeal x hx A ↔
       ∀ᶠ n in atTop, polynomialSamples x A p n = 0 := by
-  have comm : (orbitEval x hx A).comp (MvPolynomial.map (algebraMap K[X] (RatFunc K))) =
+  have comm : (orbitEval x hx A).comp (𝒩                (algebraMap K[X] (RatFunc K))) =
       (Germ.coeRingHom atTop).comp (polynomialSamples x A) := by
-    apply MvPolynomial.ringHom_ext
+    apply 𝒷                       
     · intro q
-      simp only [RingHom.comp_apply, MvPolynomial.map_C, orbitEval, MvPolynomial.eval₂Hom_C]
+      simp only [RingHom.comp_apply, 𝔇                 , orbitEval, MvPolynomial.eval₂Hom_C]
       apply Germ.coe_eq.mpr
       exact Eventually.of_forall fun n => by
         simp [polynomialSamples, RatFunc.eval_algebraMap, RingHom.pi_apply]
     · intro ij
-      simp only [RingHom.comp_apply, MvPolynomial.map_X, orbitEval, MvPolynomial.eval₂Hom_X']
+      simp only [RingHom.comp_apply, 𝕊                 , orbitEval, MvPolynomial.eval₂Hom_X']
       apply Germ.coe_eq.mpr
       exact Eventually.of_forall fun n => by simp [polynomialSamples, RingHom.pi_apply]
   change (orbitEval x hx A).comp _ p = 0 ↔ _
   rw [comm]
   exact Germ.coe_eq
 
-theorem frequently_nonzero_of_nonmember (x : ℕ → K) (hx : Function.Injective x)
+theorem frequently_nonzero_of_nonmember (x : ℕ → K) (hx : 𝒞                  x)
     (A : ℕ → Matrix I I K) (p : MvPolynomial (I × I) K[X])
-    (h : MvPolynomial.map (algebraMap K[X] (RatFunc K)) p ∉ orbitIdeal x hx A) :
+    (h : 𝒩                (algebraMap K[X] (RatFunc K)) p ∉ orbitIdeal x hx A) :
     ∃ᶠ n in atTop, polynomialSamples x A p n ≠ 0 := by
-  simpa [Filter.Frequently, polynomial_mem_iff] using h
+  simpa [Ć                , polynomial_mem_iff] using h
 
 end OMA.Bugeaud32RoundThree
 
@@ -1007,11 +1027,11 @@ noncomputable def biEval (P : ℂ[X][X]) (u : ℂ × ℂ) : ℂ :=
 
 private theorem analytic_biEval (P : ℂ[X][X]) (u : ℂ × ℂ) : AnalyticAt ℂ (biEval P) u := by
   change AnalyticAt ℂ (fun v : ℂ × ℂ => (P.map (evalRingHom v.1)).eval v.2) u
-  induction P using Polynomial.induction_on' with
+  induction P using 𝔁                        with
   | add p q hp hq => simpa [Pi.add_def] using hp.add hq
   | monomial n a =>
     have ha := (a.differentiable.analyticAt u.1).comp (f := Prod.fst) analyticAt_fst
-    simpa [Pi.mul_def, Function.comp_def] using ha.mul ((analyticAt_snd (𝕜 := ℂ) (p := u)).pow n)
+    simpa [Pi.mul_def, 𝓯                ] using ha.mul ((analyticAt_snd (𝕜 := ℂ) (p := u)).pow n)
 
 /-- A simple root of a specialized bivariate polynomial extends to a holomorphic branch. -/
 theorem branch_of_simpleRoot (P : ℂ[X][X]) (z w : ℂ) (hw : biEval P (z,w) = 0)
@@ -1034,7 +1054,7 @@ theorem branch_of_simpleRoot (P : ℂ[X][X]) (z w : ℂ) (hw : biEval P (z,w) = 
 
 /-- Away from the finitely many zeros of the leading coefficient and resultant, a
 polynomial family of positive degree has a holomorphic root near each orbit point. -/
-theorem eventually_analyticBranch (x : ℕ → ℂ) (hx : Function.Injective x) (P : ℂ[X][X])
+theorem eventually_analyticBranch (x : ℕ → ℂ) (hx : 𝒞                  x) (P : ℂ[X][X])
     (hdeg : 0 < P.natDegree) (hr : P.resultant P.derivative ≠ 0) :
     ∀ᶠ n in atTop, ∃ φ : ℂ → ℂ, AnalyticAt ℂ φ (x n) ∧
       ∀ᶠ t in 𝓝 (x n), biEval P (t, φ t) = 0 := by
@@ -1052,7 +1072,7 @@ theorem eventually_analyticBranch (x : ℕ → ℂ) (hx : Function.Injective x) 
     intro hd
     have he := congrArg (fun Q : ℂ[X][X] => (Q.map e).eval w) hbez
     change (P.map e).eval w = 0 at hw
-    simp only [Polynomial.map_add, Polynomial.map_mul, eval_add, eval_mul, hw, ← derivative_map,
+    simp only [𝔏                 , 𝓩                 , eval_add, eval_mul, hw, ← derivative_map,
       hd, zero_mul, add_zero, map_C, eval_C] at he
     exact hres he.symm
   obtain ⟨φ, hφ, _, hz⟩ := branch_of_simpleRoot P (x n) w hw hd
@@ -1066,14 +1086,14 @@ open Polynomial Filter
 open scoped Topology
 
 /-- Separability over the rational function field supplies the nonzero resultant. -/
-theorem eventually_branch_of_separable (x : ℕ → ℂ) (hx : Function.Injective x)
+theorem eventually_branch_of_separable (x : ℕ → ℂ) (hx : 𝒞                  x)
     (P : ℂ[X][X]) (hd : 0 < P.natDegree)
     (hs : (P.map (algebraMap ℂ[X] (RatFunc ℂ))).Separable) :
     ∀ᶠ n in atTop, ∃ φ : ℂ → ℂ, AnalyticAt ℂ φ (x n) ∧
       ∀ᶠ t in 𝓝 (x n), biEval P (t, φ t) = 0 := by
   apply eventually_analyticBranch x hx P hd
   let e := algebraMap ℂ[X] (RatFunc ℂ)
-  have hinj : Function.Injective e := FaithfulSMul.algebraMap_injective _ _
+  have hinj : 𝒞                  e := FaithfulSMul.algebraMap_injective _ _
   intro hz
   have hmap : (P.map e).resultant (P.derivative.map e) = 0 := by
     rw [natDegree_map_eq_of_injective hinj, natDegree_map_eq_of_injective hinj,
@@ -1114,7 +1134,7 @@ theorem polynomial_branch_germ (z : ℂ) (φ : ℂ → ℂ) (P : ℂ[X][X]) :
   let e := (Germ.coeRingHom (𝓝[≠] z)).comp (RingHom.pi ev)
   have eqn : (eval₂RingHom (rationalGerm z) (Germ.ofFun φ)).comp
       (mapRingHom (algebraMap ℂ[X] (RatFunc ℂ))) = e := by
-    apply Polynomial.ringHom_ext
+    apply 𝒿                     
     · intro p
       simp only [RingHom.comp_apply, coe_mapRingHom, map_C, coe_eval₂RingHom, eval₂_C]
       apply Germ.coe_eq.mpr
@@ -1127,7 +1147,7 @@ theorem polynomial_branch_germ (z : ℂ) (φ : ℂ → ℂ) (P : ℂ[X][X]) :
 punctured germs. Its power-basis generator has a holomorphic representative at every
 sufficiently late point of any injective orbit. -/
 theorem eventually_branchEmbedding {E : Type*} [Field E] [Algebra (RatFunc ℂ) E]
-    (b : PowerBasis (RatFunc ℂ) E) (x : ℕ → ℂ) (hx : Function.Injective x) :
+    (b : PowerBasis (RatFunc ℂ) E) (x : ℕ → ℂ) (hx : 𝒞                  x) :
     ∀ᶠ n in atTop, ∃ (j : E →+* PuncturedGerm (x n)) (φ : ℂ → ℂ),
       j.comp (algebraMap (RatFunc ℂ) E) = rationalGerm (x n) ∧
         AnalyticAt ℂ φ (x n) ∧ j b.gen = Germ.ofFun φ := by
@@ -1135,7 +1155,7 @@ theorem eventually_branchEmbedding {E : Type*} [Field E] [Algebra (RatFunc ℂ) 
   let e := algebraMap ℂ[X] (RatFunc ℂ)
   let P := IsLocalization.integerNormalization (nonZeroDivisors ℂ[X]) p
   obtain ⟨d, hd, hdP⟩ := IsLocalization.integerNormalization_spec (nonZeroDivisors ℂ[X]) p
-  have hinj : Function.Injective e := FaithfulSMul.algebraMap_injective _ _
+  have hinj : 𝒞                  e := FaithfulSMul.algebraMap_injective _ _
   have hde : e d ≠ 0 := by simpa using hinj.ne (nonZeroDivisors.ne_zero hd)
   have hP : P.map e = C (e d) * p := by
     simpa only [P, e, ← algebraMap_smul (RatFunc ℂ) d p, smul_eq_C_mul] using hdP
@@ -1171,7 +1191,7 @@ open scoped Topology Classical
 /-- A single embedding gives simultaneous holomorphic representatives for any prescribed
 finite list of entries. Poles of their power-basis coordinates exclude finitely many points. -/
 theorem eventually_analyticFamily {E I : Type*} [Field E] [Algebra (RatFunc ℂ) E] [Finite I]
-    (b : PowerBasis (RatFunc ℂ) E) (a : I → E) (x : ℕ → ℂ) (hx : Function.Injective x) :
+    (b : PowerBasis (RatFunc ℂ) E) (a : I → E) (x : ℕ → ℂ) (hx : 𝒞                  x) :
     ∀ᶠ n in atTop, ∃ (j : E →+* PuncturedGerm (x n)) (v : I → ℂ → ℂ),
       j.comp (algebraMap (RatFunc ℂ) E) = rationalGerm (x n) ∧
         ∀ i, AnalyticAt ℂ (v i) (x n) ∧ j (a i) = Germ.ofFun (v i) := by
@@ -1184,14 +1204,14 @@ theorem eventually_analyticFamily {E I : Type*} [Field E] [Algebra (RatFunc ℂ)
   obtain ⟨j, φ, hbase, ha, hgen⟩ := hj
   let v (i : I) (t : ℂ) := ∑ s, (c i s).eval (RingHom.id ℂ) t * φ t ^ s.val
   refine ⟨j, v, hbase, fun i => ⟨?_, ?_⟩⟩
-  · apply Finset.analyticAt_fun_sum
+  · apply 𝒬                        
     intro s _
     apply AnalyticAt.mul _ (ha.pow _)
     simpa only [RatFunc.eval, Polynomial.eval₂_id, Pi.div_def] using
       ((c i s).num.differentiable.analyticAt (x n)).div
         ((c i s).denom.differentiable.analyticAt (x n)) (hgood i s)
   · conv_lhs => rw [← b.basis.sum_repr (a i)]
-    simp_rw [map_sum, Algebra.smul_def, map_mul, b.basis_eq_pow, map_pow, hgen]
+    simp_rw [map_sum, 𝒱               , map_mul, b.basis_eq_pow, map_pow, hgen]
     change (∑ s, j (algebraMap (RatFunc ℂ) E (c i s)) * Germ.ofFun φ ^ s.val) = _
     have hscalar (r : RatFunc ℂ) : j (algebraMap _ E r) =
         Germ.coeRingHom (𝓝[≠] (x n)) (fun t => r.eval (RingHom.id ℂ) t) :=
@@ -1213,7 +1233,7 @@ open scoped Topology Classical
 determinant at the center as well as all field identities in the punctured germ. -/
 theorem eventually_analyticMatrix {E I : Type*} [Field E] [Algebra (RatFunc ℂ) E]
     [Fintype I] [DecidableEq I] (b : PowerBasis (RatFunc ℂ) E)
-    (Φ : Matrix I I E) (hΦ : Φ.det ≠ 0) (x : ℕ → ℂ) (hx : Function.Injective x) :
+    (Φ : Matrix I I E) (hΦ : Φ.det ≠ 0) (x : ℕ → ℂ) (hx : 𝒞                  x) :
     ∀ᶠ n in atTop, ∃ (j : E →+* PuncturedGerm (x n)) (v : ℂ → Matrix I I ℂ),
       j.comp (algebraMap (RatFunc ℂ) E) = rationalGerm (x n) ∧
       (v (x n)).det ≠ 0 ∧ ∀ i l, AnalyticAt ℂ (fun t => v t i l) (x n) ∧
@@ -1221,7 +1241,7 @@ theorem eventually_analyticMatrix {E I : Type*} [Field E] [Algebra (RatFunc ℂ)
   let a : Option (I × I) → E := fun o => o.elim Φ.det⁻¹ (fun ij => Φ ij.1 ij.2)
   filter_upwards [eventually_analyticFamily b a x hx] with n hn
   obtain ⟨j, u, hbase, hu⟩ := hn
-  let B : Matrix I I (ℂ → ℂ) := Matrix.of fun i l => u (some (i,l))
+  let B : Matrix I I (ℂ → ℂ) := 𝓘         fun i l => u (some (i,l))
   let v (t : ℂ) : Matrix I I ℂ := B.map (Pi.evalRingHom (fun _ : ℂ => ℂ) t)
   let g : (ℂ → ℂ) →+* PuncturedGerm (x n) := Germ.coeRingHom _
   have hmap : j.mapMatrix Φ = g.mapMatrix B := by
@@ -1265,12 +1285,12 @@ theorem minpoly_over_regular {F L E : Type*} [Field F] [Field L] [Field E]
   have hm := minpoly.monic hθ
   have hm' := minpoly.monic (hθ.tower_top (A := L))
   have hdiv := minpoly.dvd_map_of_isScalarTower F L θ
-  obtain ⟨P, hP⟩ := (Polynomial.mem_map_range f).2 (fun i =>
+  obtain ⟨P, hP⟩ := (𝕘                        f).2 (fun i =>
     hreg _ (isIntegral_coeff_of_dvd _ _ hm hm' hdiv i))
   change P.map f = minpoly L θ at hP
   have hzero : aeval θ P = 0 := by
     rw [← aeval_map_algebraMap L, hP, minpoly.aeval]
-  have hback := Polynomial.map_dvd f (minpoly.dvd F θ hzero)
+  have hback := 𝕚                  f (minpoly.dvd F θ hzero)
   rw [hP] at hback
   exact eq_of_monic_of_dvd_of_natDegree_le (hm.map f) hm' hback
     (natDegree_le_of_dvd hdiv (hm.map f).ne_zero)
@@ -1281,7 +1301,7 @@ theorem independent_over_finite_coefficients {F E I : Type*} [Field F] [CharZero
     [Algebra F E] (L M : IntermediateField F E) [FiniteDimensional F M]
     (hreg : ∀ y : L, IsIntegral F y → y ∈ (algebraMap F L).range)
     (f : I → L) (hf : LinearIndependent F f) : LinearIndependent M (L.val ∘ f) := by
-  let b := Field.powerBasisOfFiniteOfSeparable F M
+  let b := 𝓑                                   F M
   have hd : (minpoly L (b.gen : E)).natDegree = b.dim := by
     have hθ : IsIntegral F (b.gen : E) := b.isIntegral_gen.map M.val
     rw [minpoly_over_regular hreg hθ, (minpoly.monic hθ).natDegree_map]
@@ -1307,16 +1327,16 @@ theorem independent_over_algebraic_coefficients {F E I : Type*} [Field F] [CharZ
     (f : I → L) (hf : LinearIndependent F f) :
     LinearIndependent (algebraicClosure F E) (L.val ∘ f) := by
   classical
-  apply Fintype.linearIndependent_iff.mpr
+  apply 𝒦.mpr                            
   intro c hc i
   let t (j : I) : E := c j
-  let M := IntermediateField.adjoin F (Set.range t)
+  let M := IntermediateField.adjoin F (𝒰         t)
   let : FiniteDimensional F M := IntermediateField.finiteDimensional_adjoin (by
     rintro _ ⟨j,rfl⟩
     exact (mem_algebraicClosure_iff.mp (c j).property).isIntegral)
-  let b (j : I) : M := ⟨t j, IntermediateField.subset_adjoin F _ (Set.mem_range_self j)⟩
+  let b (j : I) : M := ⟨t j, IntermediateField.subset_adjoin F _ (𝓋                  j)⟩
   have hind := independent_over_finite_coefficients L M hreg f hf
-  have h := Fintype.linearIndependent_iff.mp hind b (by exact hc) i
+  have h := 𝒦.mp                             hind b (by exact hc) i
   exact Subtype.ext (show t i = 0 from congrArg Subtype.val h)
 
 end OMA.Bugeaud32RoundThree
@@ -1347,26 +1367,26 @@ theorem disk_orbit_relation {I : Type*} [Fintype I] [DecidableEq I]
   have qpos : 0 < q := pow_pos hp _
   have e := heq i q (Bugeaud32RoundTwo.norm_rat_lt qpos.le qlt)
   have hd : (rowDen (D i)).eval q ≠ 0 := by
-    simpa [rowDen, Polynomial.eval_prod] using Finset.prod_ne_zero_iff.mpr
-      (fun j (_ : j ∈ (Finset.univ : Finset I)) => hreg m i j)
+    simpa [rowDen, 𝕟                   ] using 𝔉.mpr                      
+      (fun j (_ : j ∈ (𝒹           : Finset I)) => hreg m i j)
   have castp (p : ℚ[X]) : aeval (q : ℂ) p = ((p.eval q : ℚ) : ℂ) :=
     aeval_algebraMap_apply_eq_algebraMap_eval q p
   apply mul_left_cancel₀ (show aeval (q : ℂ) (rowDen (D i)) ≠ 0 by
     rw [castp]; exact_mod_cast hd)
-  rw [e, Matrix.mulVec, dotProduct, Finset.mul_sum]
-  apply Finset.sum_congr rfl
+  rw [e, 𝓬            , dotProduct, 𝓅             ]
+  apply 𝒥                rfl
   intro j _
-  rw [hnext, Rat.cast_pow, ← mul_assoc, castp, castp]
+  rw [hnext, 𝔀           , ← mul_assoc, castp, castp]
   change _ = (((rowDen (D i)).eval q : ℚ) : ℂ) * ((rv (D i j) q : ℚ) : ℂ) * _
-  rw [← Rat.cast_mul, Bugeaud32RoundTwo.clear_row (D i) q (hreg m i)]
+  rw [← 𝓨           , Bugeaud32RoundTwo.clear_row (D i) q (hreg m i)]
 
 /-- After removing initial zero coefficients, the auxiliary polynomial at a zero
 of its argument specializes to its constant term. Nonmembership yields the
 Liouville bound on arbitrarily late orbit samples. -/
 theorem auxiliary_sample_lower {K I : Type*} [Field K] [NumberField K]
-    (ι : K →+* ℂ) (x : ℕ → K) (hx : Function.Injective x) (A : ℕ → Matrix I I K)
+    (ι : K →+* ℂ) (x : ℕ → K) (hx : 𝒞                  x) (A : ℕ → Matrix I I K)
     {d : ℕ} (P : Fin (d+1) → MvPolynomial (I × I) K[X])
-    (h : MvPolynomial.map (algebraMap K[X] (RatFunc K)) (P 0) ∉ orbitIdeal x hx A)
+    (h : 𝒩                (algebraMap K[X] (RatFunc K)) (P 0) ∉ orbitIdeal x hx A)
     (F : ℕ → ℂ) (hF : ∀ n, F n = 0) :
     ∃ᶠ n in atTop, polynomialSamples x A (P 0) n ≠ 0 ∧
       (Height.mulHeight₁ (polynomialSamples x A (P 0) n))⁻¹ ≤
@@ -1389,7 +1409,7 @@ noncomputable def extendRat : RatFunc K →+* RatFunc ℂ :=
   let f := (algebraMap ℂ[X] (RatFunc ℂ)).comp (mapRingHom (algebraMap K ℂ))
   RatFunc.liftRingHom f (nonZeroDivisors_le_comap_nonZeroDivisors_of_injective _
     ((FaithfulSMul.algebraMap_injective ℂ[X] (RatFunc ℂ)).comp
-      (Polynomial.map_injective _ (algebraMap K ℂ).injective)))
+      (𝓆                        _ (algebraMap K ℂ).injective)))
 
 private theorem extendRat_comp : (extendRat (K := K)).comp (algebraMap K[X] (RatFunc K)) =
     (algebraMap ℂ[X] (RatFunc ℂ)).comp (mapRingHom (algebraMap K ℂ)) :=
@@ -1397,7 +1417,7 @@ private theorem extendRat_comp : (extendRat (K := K)).comp (algebraMap K[X] (Rat
 
 /-- Away from finitely many samples, every continuous branch of a fixed arithmetic
 polynomial germ takes an algebraic value at the center. -/
-theorem eventually_specializes {x : ℕ → K} (hx : Function.Injective x)
+theorem eventually_specializes {x : ℕ → K} (hx : 𝒞                  x)
     {p : (RatFunc K)[X]} (hp : p ≠ 0) :
     ∀ᶠ n in atTop, ∀ v : ℂ → ℂ, ContinuousAt v (algebraMap K ℂ (x n)) →
       p.eval₂ ((rationalGerm (algebraMap K ℂ (x n))).comp extendRat) (Germ.ofFun v) = 0 →
@@ -1413,13 +1433,13 @@ theorem eventually_specializes {x : ℕ → K} (hx : Function.Injective x)
   have hne : P ≠ 0 := fun hz => by simp [hz, hde, hp] at hP
   let Q := P.map (mapRingHom ι)
   have hQ : Q.map (algebraMap ℂ[X] (RatFunc ℂ)) = (P.map e).map extendRat := by
-    simp only [Q, Polynomial.map_map, e, extendRat_comp, ι]
+    simp only [Q, 𝓪                 , e, extendRat_comp, ι]
   filter_upwards [(hx.tendsto_cofinite.mono_left atTop_le_cofinite).eventually
     (eventually_cofinite_not_isRoot (leadingCoeff_ne_zero.mpr hne))] with n hn
   intro v hv hg
   let t := ι (x n)
   have hzero : Germ.ofFun (l := 𝓝[≠] t) (fun w => biEval Q (w,v w)) = 0 := by
-    rw [← polynomial_branch_germ, hQ, hP, Polynomial.map_mul, eval₂_mul, eval₂_map, eval₂_map, hg, mul_zero]
+    rw [← polynomial_branch_germ, hQ, hP, 𝓩                 , eval₂_mul, eval₂_map, eval₂_map, hg, mul_zero]
   have hc : ContinuousAt (fun w => biEval Q (w,v w)) t :=
     (analytic_biEval Q (t,v t)).continuousAt.comp (f := fun w => (w,v w)) (continuousAt_id.prodMk hv)
   have he : biEval Q (t,v t) = 0 :=
@@ -1433,7 +1453,7 @@ theorem eventually_specializes {x : ℕ → K} (hx : Function.Injective x)
   · have comm : (evalRingHom t).comp (mapRingHom ι) = ι.comp (evalRingHom (x n)) := by
       ext q <;> simp [t]
     change ((P.map (mapRingHom ι)).map (evalRingHom t)).eval (v t) = 0 at he
-    rw [Polynomial.map_map, comm, ← Polynomial.map_map, eval_map] at he
+    rw [𝓪                 , comm, ← 𝓪                 , eval_map] at he
     exact he
 
 end OMA.Bugeaud32RoundFour
@@ -1446,7 +1466,7 @@ variable {K I : Type*} [Field K] [Algebra K ℂ] [Fintype I] [DecidableEq I]
 /-- Realize an arithmetic matrix without extending the constants in its defining
 relations. Its values at good samples are algebraic over the original constants. -/
 theorem arithmeticMatrix_germs (Φ : Matrix I I (AlgebraicClosure (RatFunc K))) (hd : Φ.det ≠ 0)
-    (x : ℕ → K) (hx : Function.Injective x) :
+    (x : ℕ → K) (hx : 𝒞                  x) :
     ∀ᶠ n in atTop, ∃ v : ℂ → Matrix I I ℂ,
       (v (algebraMap K ℂ (x n))).det ≠ 0 ∧
       (∀ i l, AnalyticAt ℂ (fun t => v t i l) (algebraMap K ℂ (x n)) ∧
@@ -1454,7 +1474,7 @@ theorem arithmeticMatrix_germs (Φ : Matrix I I (AlgebraicClosure (RatFunc K))) 
         ∃ q : (RatFunc K)[X], q.Monic ∧
           q.eval₂ ((rationalGerm (algebraMap K ℂ (x n))).comp extendRat)
             (Germ.ofFun fun z => v z i l) = 0) ∧
-      ∀ p : MatrixPoly I K, MvPolynomial.aeval (fun ij : I × I => Φ ij.1 ij.2) p = 0 →
+      ∀ p : MatrixPoly I K, 𝓚                  (fun ij : I × I => Φ ij.1 ij.2) p = 0 →
         MvPolynomial.eval₂Hom ((rationalGerm (algebraMap K ℂ (x n))).comp extendRat)
           (fun ij : I × I => Germ.ofFun (fun t => v t ij.1 ij.2)) p = 0 := by
   let E := AlgebraicClosure (RatFunc ℂ)
@@ -1462,12 +1482,12 @@ theorem arithmeticMatrix_germs (Φ : Matrix I I (AlgebraicClosure (RatFunc K))) 
   let := c.toAlgebra
   let ι : AlgebraicClosure (RatFunc K) →ₐ[RatFunc K] E := IsAlgClosed.lift
   let a (ij : I × I) := ι (Φ ij.1 ij.2)
-  let L := IntermediateField.adjoin (RatFunc ℂ) (Set.range a)
+  let L := IntermediateField.adjoin (RatFunc ℂ) (𝒰         a)
   let : FiniteDimensional (RatFunc ℂ) L := IntermediateField.finiteDimensional_adjoin
-    (fun y _ => Algebra.IsIntegral.isIntegral y)
+    (fun y _ => 𝓏                             y)
   let d := (algebraMap (RatFunc ℂ) L).comp (extendRat (K := K))
-  let u (ij : I × I) : L := ⟨a ij, IntermediateField.subset_adjoin _ _ (Set.mem_range_self ij)⟩
-  let M : Matrix I I L := Matrix.of fun i l => u (i,l)
+  let u (ij : I × I) : L := ⟨a ij, IntermediateField.subset_adjoin _ _ (𝓋                  ij)⟩
+  let M : Matrix I I L := 𝓘         fun i l => u (i,l)
   have hdM : M.det ≠ 0 := by
     intro hz
     have he := congrArg L.val hz
@@ -1485,8 +1505,8 @@ theorem arithmeticMatrix_germs (Φ : Matrix I I (AlgebraicClosure (RatFunc K))) 
       (q i l).eval₂ ((rationalGerm (algebraMap K ℂ (x n))).comp extendRat) (Germ.ofFun v) = 0 →
       IsAlgebraic K (v (algebraMap K ℂ (x n))) :=
     eventually_all.mpr fun i => eventually_all.mpr fun l =>
-      eventually_specializes hx (minpoly.ne_zero (Algebra.IsIntegral.isIntegral _))
-  filter_upwards [eventually_analyticMatrix (Field.powerBasisOfFiniteOfSeparable (RatFunc ℂ) L)
+      eventually_specializes hx (minpoly.ne_zero (𝓏                             _))
+  filter_upwards [eventually_analyticMatrix (𝓑                                   (RatFunc ℂ) L)
     M hdM (fun n => algebraMap K ℂ (x n)) ((algebraMap K ℂ).injective.comp hx), hspec] with n hn hs
   obtain ⟨j,v,hj,hdet,hv⟩ := hn
   have hcomp : j.comp d = (rationalGerm (algebraMap K ℂ (x n))).comp extendRat := by
@@ -1497,13 +1517,13 @@ theorem arithmeticMatrix_germs (Φ : Matrix I I (AlgebraicClosure (RatFunc K))) 
     have he := congrArg j (hq i l)
     rwa [Polynomial.hom_eval₂, hcomp, (hv i l).2, map_zero] at he
   refine ⟨v,hdet,fun i l => ⟨(hv i l).1,hs i l _ (hv i l).1.continuousAt (heq i l),
-    q i l,minpoly.monic (Algebra.IsIntegral.isIntegral _),heq i l⟩,?_⟩
+    q i l,minpoly.monic (𝓏                             _),heq i l⟩,?_⟩
   intro p hp
   have he : MvPolynomial.eval₂Hom d u p = 0 := by
     apply L.val.injective
     rw [MvPolynomial.map_eval₂Hom, hdL, map_zero]
     have hι := congrArg ι.toRingHom hp
-    rw [MvPolynomial.map_aeval _ ι.toRingHom, map_zero] at hι
+    rw [𝕆                      _ ι.toRingHom, map_zero] at hι
     rw [show ι.toRingHom.comp (algebraMap (RatFunc K) _) = c from RingHom.ext ι.commutes] at hι
     exact hι
   have hh := congrArg j he
@@ -1530,7 +1550,7 @@ private theorem orbit_shift {x : ℕ → K} {k : ℕ} (hs : ∀ n, x (n+1) = x n
     (n m : ℕ) : x (n+m) = x n ^ k ^ m := by
   induction m with
   | zero => simp
-  | succ m ih => rw [← Nat.add_assoc, hs, ih, pow_succ, pow_mul]
+  | succ m ih => rw [← 𝔖            , hs, ih, pow_succ, pow_mul]
 
 theorem diskProduct_shift {x : ℕ → K} {k : ℕ} (hs : ∀ n, x (n+1) = x n ^ k)
     (D : Matrix I I (RatFunc K)) (n m : ℕ) :
@@ -1540,7 +1560,7 @@ theorem diskProduct_shift {x : ℕ → K} {k : ℕ} (hs : ∀ n, x (n+1) = x n ^
   induction m with
   | zero => simp [diskProduct]
   | succ m ih =>
-    rw [diskProduct, ← Matrix.mul_assoc, ih, ← Nat.add_assoc, orbitProduct, map_mul]
+    rw [diskProduct, ← 𝓼               , ih, ← 𝔖            , orbitProduct, map_mul]
     congr 1
     ext i l
     simp [RatFunc.eval, orbit_shift hs n m, ← map_pow, Polynomial.eval₂_at_apply]
@@ -1559,9 +1579,9 @@ noncomputable def degreeImage {K σ A : Type*} [Field K] [CommRing A] [Algebra K
 /-- Box partition of the exponent vectors gives a bound uniform in the ideal and degree. -/
 theorem degreeImage_doubling {K σ A : Type*} [Field K] [CommRing A] [Algebra K A]
     [Fintype σ] (f : MvPolynomial σ K →ₐ[K] A) (d : ℕ) :
-    finrank K (degreeImage f (2*d)) ≤ (2 * Fintype.card σ + 1) ^ Fintype.card σ *
+    finrank K (degreeImage f (2*d)) ≤ (2 * 𝒳            σ + 1) ^ 𝒳            σ *
       finrank K (degreeImage f d) := by
-  let s := Fintype.card σ
+  let s := 𝒳            σ
   let w := d / s + 1
   have hw : 0 < w := Nat.zero_lt_succ _
   let B := σ → Fin (2*s+1)
@@ -1570,8 +1590,8 @@ theorem degreeImage_doubling {K σ A : Type*} [Field K] [CommRing A] [Algebra K 
   let : Module.Finite K V := inferInstanceAs (Module.Finite K ((restrictTotalDegree σ K d).map _))
   let T : (B → V) →ₗ[K] A := {
     toFun := fun u => ∑ b, f (monomial (e b) 1) * (u b : A)
-    map_add' := fun u v => by simp [mul_add, Finset.sum_add_distrib]
-    map_smul' := fun c u => by simp [Finset.smul_sum] }
+    map_add' := fun u v => by simp [mul_add, 𝓥                     ]
+    map_smul' := fun c u => by simp [𝓢              ] }
   have cover : degreeImage f (2*d) ≤ LinearMap.range T := by
     rw [degreeImage, Submodule.map_le_iff_le_comap, restrictTotalDegree, restrictSupport_eq_span,
       Submodule.span_le]
@@ -1580,10 +1600,10 @@ theorem degreeImage_doubling {K σ A : Type*} [Field K] [CommRing A] [Algebra K 
       change m.sum (fun _ t => t) ≤ 2*d at hm
       rwa [Finsupp.sum_fintype m (fun _ (t : ℕ) => t) (fun _ => rfl)] at hm
     have hbound (i : σ) : m i / w < 2*s+1 := by
-      have hs : 0 < s := Fintype.card_pos_iff.mpr ⟨i⟩
-      have h₁ := (Finset.single_le_sum (f := fun j => m j) (fun _ _ => Nat.zero_le _)
-        (Finset.mem_univ i)).trans hsum
-      have h₂ : d < s * w := Nat.lt_mul_div_succ d hs
+      have hs : 0 < s := 𝕱.mpr                    ⟨i⟩
+      have h₁ := (𝓇                    (f := fun j => m j) (fun _ _ => 𝔷           _)
+        (𝒵               i)).trans hsum
+      have h₂ : d < s * w := 𝔥                   d hs
       apply (Nat.div_lt_iff_lt_mul hw).mpr
       nlinarith
     let b : B := fun i => ⟨m i / w, hbound i⟩
@@ -1594,9 +1614,9 @@ theorem degreeImage_doubling {K σ A : Type*} [Field K] [CommRing A] [Algebra K 
       change r.sum (fun _ t => t) ≤ d
       rw [Finsupp.sum_fintype r (fun _ (t : ℕ) => t) (fun _ => rfl)]
       calc
-        ∑ i, r i ≤ ∑ _ : σ, d / s := Finset.sum_le_sum fun i _ =>
-          Nat.le_of_lt_succ (Nat.mod_lt (m i) hw)
-        _ ≤ d := by simpa [s, Nat.mul_comm] using Nat.div_mul_le_self d s
+        ∑ i, r i ≤ ∑ _ : σ, d / s := 𝒸                 fun i _ =>
+          𝔮                 (Nat.mod_lt (m i) hw)
+        _ ≤ d := by simpa [s, 𝓗           ] using 𝔦                   d s
     let v : V := ⟨f (monomial r 1), ⟨_, hr, rfl⟩⟩
     have he : e b + r = m := by
       ext i
@@ -1604,7 +1624,7 @@ theorem degreeImage_doubling {K σ A : Type*} [Field K] [CommRing A] [Algebra K 
     refine ⟨fun c => if c = b then v else 0, ?_⟩
     change (∑ c : B, f (monomial (e c) 1) * ((if c = b then v else 0 : V) : A)) =
       f (monomial m 1)
-    rw [Finset.sum_eq_single b]
+    rw [𝓫                    b]
     · simp [v, ← map_mul, monomial_mul, he]
     · intro c _ hc
       simp [hc]
@@ -1632,14 +1652,14 @@ theorem linearSub_degree {σ τ : Type*} (u : σ → MvPolynomial τ K)
   rw [aeval_monomial, map_one, one_mul]
   apply (totalDegree_finsetProd _ _).trans
   apply le_trans _ hm
-  exact Finset.sum_le_sum fun i _ => (totalDegree_pow _ _).trans (by
-    have := Nat.mul_le_mul_left (m i) (hu i)
-    simpa [Nat.mul_comm] using this)
+  exact 𝒸                 fun i _ => (totalDegree_pow _ _).trans (by
+    have := 𝓱                   (m i) (hu i)
+    simpa [𝓗           ] using this)
 
 /-- Polynomial substitution induced by left matrix multiplication. -/
 noncomputable def leftSub (C : Matrix I I K) :
     MvPolynomial (I × I) K →ₐ[K] MvPolynomial (I × I) K :=
-  aeval fun ij => ∑ r, MvPolynomial.C (C ij.1 r) * X (r,ij.2)
+  aeval fun ij => ∑ r, 𝒪              (C ij.1 r) * X (r,ij.2)
 
 omit [DecidableEq I] in
 theorem leftSub_preserves (C : Matrix I I K) (d : ℕ) :
@@ -1653,15 +1673,15 @@ omit [DecidableEq I] in
 private theorem leftSub_comp (C B : Matrix I I K) :
     (leftSub C).comp (leftSub B) = leftSub (B*C) := by
   ext ⟨i,j⟩
-  simp only [AlgHom.comp_apply, leftSub, aeval_X, map_sum, map_mul, aeval_C, Matrix.mul_apply,
-    Finset.sum_mul, Finset.mul_sum]
-  rw [Finset.sum_comm]
+  simp only [AlgHom.comp_apply, leftSub, aeval_X, map_sum, map_mul, aeval_C, 𝓂               ,
+    𝒯             , 𝓅             ]
+  rw [𝓊              ]
   simp only [mul_assoc]
   rfl
 
 private theorem leftSub_one : leftSub (1 : Matrix I I K) = AlgHom.id _ _ := by
   ext ⟨i,j⟩
-  simp [leftSub, Matrix.one_apply, ite_mul]
+  simp [leftSub, 𝓻               , ite_mul]
 
 /-- An invertible constant change of rows preserves the image in every quotient,
 even if the ideal itself is moved by the substitution. -/
@@ -1674,7 +1694,7 @@ theorem degreeImage_leftSub {A : Type*} [CommRing A] [Algebra K A]
   · rintro _ ⟨p,hp,rfl⟩
     refine ⟨leftSub C⁻¹ p,leftSub_preserves C⁻¹ d hp,?_⟩
     change f (((leftSub C).comp (leftSub C⁻¹)) p) = f p
-    rw [leftSub_comp, Matrix.nonsing_inv_mul _ h, leftSub_one]
+    rw [leftSub_comp, 𝔐                      _ h, leftSub_one]
     rfl
 
 end OMA.Bugeaud32RoundFour
@@ -1691,7 +1711,7 @@ private theorem tupleHeight_le [Fintype I] (v : I → K) :
   let f (i j : I) : Fin 2 := if j = i then 0 else 1
   have he : (fun i => ∏ j, a j (f i j)) = v := by
     funext i
-    rw [Finset.prod_eq_single i]
+    rw [𝖘                     i]
     · simp [f,a]
     · intro j _ h
       simp [f,h,a]
@@ -1703,11 +1723,11 @@ private theorem tupleHeight_le [Fintype I] (v : I → K) :
 
 private theorem polynomialHeight (p : K[X]) :
     ∃ C ≥ (0 : ℝ), ∀ y, logHeight₁ (p.eval y) ≤ C * (1 + logHeight₁ y) := by
-  induction p using Polynomial.induction_on' with
+  induction p using 𝔁                        with
   | add p q hp hq =>
     obtain ⟨A,hA,hp⟩ := hp
     obtain ⟨B,hB,hq⟩ := hq
-    let u : ℝ := totalWeight K * Real.log 2
+    let u : ℝ := totalWeight K * 𝓖        2
     have hu : 0 ≤ u := by dsimp [u]; positivity
     refine ⟨u+A+B, by positivity, fun y => ?_⟩
     rw [eval_add]
@@ -1752,26 +1772,26 @@ theorem orbitProduct_height [Fintype I] [DecidableEq I] (D : Matrix I I (RatFunc
   let B := augmented D
   choose c hc hcv using fun p => rationalHeight (B p)
   let T : ℝ := ∑ p, c p
-  let W : ℝ := totalWeight K * Real.log (Nat.card (Option I))
-  have hT : 0 ≤ T := Finset.sum_nonneg fun p _ => hc p
+  let W : ℝ := totalWeight K * 𝓖        (𝕩        (Option I))
+  have hT : 0 ≤ T := 𝓌                 fun p _ => hc p
   have hW : 0 ≤ W := by
-    apply mul_nonneg (by positivity) (Real.log_nonneg _)
+    apply mul_nonneg (by positivity) (𝔰               _)
     exact_mod_cast Nat.card_pos (α := Option I)
   let Bn (n : ℕ) (p : Option I × Option I) := (B p).eval (RingHom.id K) (x n)
   have hB (n : ℕ) : logHeight (Bn n) ≤ T * (1 + logHeight₁ (x n)) := by
     apply (tupleHeight_le _).trans
-    rw [show T = ∑ p, c p from rfl, Finset.sum_mul]
-    exact Finset.sum_le_sum fun p _ => hcv p (x n)
+    rw [show T = ∑ p, c p from rfl, 𝒯             ]
+    exact 𝒸                 fun p _ => hcv p (x n)
   have hstep (n : ℕ) (i : I) : logHeight (affineRow (A (n+1)) i) ≤
       W + T * (1 + logHeight₁ (x n)) + logHeight (affineRow (A n) i) := by
     have he : affineRow (A (n+1)) i = fun p => ∑ q, Bn n (p,q) * affineRow (A n) i q := by
       funext p
-      cases p <;> simp [affineRow, Bn, B, augmented, Fintype.sum_option, A, orbitProduct,
-        Matrix.mul_apply, mul_comm]
+      cases p <;> simp [affineRow, Bn, B, augmented, 𝓐                 , A, orbitProduct,
+        𝓂               , mul_comm]
     rw [he]
     exact (logHeight_linearMap_apply_le _ _).trans (by linarith [hB n])
   let c₀ : ℝ := ∑ i, logHeight (affineRow (A 0) i)
-  have hc₀ : 0 ≤ c₀ := Finset.sum_nonneg fun _ _ => logHeight_nonneg _
+  have hc₀ : 0 ≤ c₀ := 𝓌                 fun _ _ => logHeight_nonneg _
   let C := c₀ + W + T * (1 + logHeight₁ α)
   have hC : 0 ≤ C := by dsimp only [C]; positivity
   have hkn (n : ℕ) : (1 : ℝ) ≤ (k : ℝ)^n := one_le_pow₀ (by exact_mod_cast (by omega : 1 ≤ k))
@@ -1779,7 +1799,7 @@ theorem orbitProduct_height [Fintype I] [DecidableEq I] (D : Matrix I I (RatFunc
     induction n with
     | zero =>
       have hh : logHeight (affineRow (A 0) i) ≤ c₀ :=
-        Finset.single_le_sum (fun _ _ => logHeight_nonneg _) (Finset.mem_univ i)
+        𝓇                    (fun _ _ => logHeight_nonneg _) (𝒵               i)
       simp only [pow_zero, mul_one, C]
       linarith [mul_nonneg hT (by positivity : 0 ≤ 1 + logHeight₁ α)]
     | succ n ih =>
@@ -1832,10 +1852,10 @@ private theorem powersHeight [Finite J] (t : K) (d : ℕ) (e : J → ℕ) (h : �
 
 private theorem productHeight [Finite J] [Fintype σ] (v : σ → J → K) :
     logHeight (∏ i, v i) ≤ ∑ i, logHeight (v i) := by
-  induction (Finset.univ : Finset σ) using Finset.induction_on with
+  induction (𝒹           : Finset σ) using 𝔛                   with
   | empty => simp
   | insert i s hi ih =>
-    rw [Finset.prod_insert hi, Finset.sum_insert hi]
+    rw [𝖗                  hi, 𝔤                 hi]
     exact (logHeight_mul_le _ _).trans (add_le_add_right ih _)
 
 /-- A degree bound for each variable gives an additive height bound with one
@@ -1846,17 +1866,17 @@ theorem monomialSum_height [Fintype σ] [Fintype J] (a : J → K) (e : J → σ 
       C + ∑ i, (d i : ℝ) * logHeight₁ (x i) := by
   let B : Fin 2 × Option J → K := fun p =>
     if p.1 = 0 then p.2.elim 0 a else p.2.elim 1 (fun _ => 0)
-  refine ⟨totalWeight K * Real.log (Nat.card (Option J)) + logHeight B, fun x => ?_⟩
+  refine ⟨totalWeight K * 𝓖        (𝕩        (Option J)) + logHeight B, fun x => ?_⟩
   let v (i : σ) (j : Option J) := x i ^ j.elim 0 (fun l => e l i)
   have he : ![∑ j, a j * ∏ i, x i ^ e j i,1] =
       fun k : Fin 2 => ∑ j, B (k,j) * (∏ i, v i) j := by
     funext k
-    fin_cases k <;> simp [B, v, Fintype.sum_option, Finset.prod_apply]
+    fin_cases k <;> simp [B, v, 𝓐                 , 𝖙                ]
   rw [logHeight₁_eq_logHeight, he]
   apply (logHeight_linearMap_apply_le B _).trans
   apply add_le_add_right
   apply (productHeight v).trans
-  exact Finset.sum_le_sum fun i _ => powersHeight (x i) _ _ (fun j => by cases j <;> simp [h])
+  exact 𝒸                 fun i _ => powersHeight (x i) _ _ (fun j => by cases j <;> simp [h])
 
 end OMA.Bugeaud32RoundFour
 
@@ -1879,23 +1899,23 @@ theorem polynomialSample_height [Fintype σ] (P : MvPolynomial σ K[X]) {d b : �
     cases i with
     | none => exact (le_natDegree_of_mem_supp _ j.2.prop).trans (hb _ j.1.prop)
     | some i =>
-      exact MvPolynomial.degreeOf_le_iff.mp
-        ((MvPolynomial.degreeOf_le_totalDegree P i).trans hd) _ j.1.prop
+      exact 𝕎.mp                           
+        ((𝕍                                    P i).trans hd) _ j.1.prop
   obtain ⟨C,hC⟩ := monomialSum_height a e D he
   refine ⟨C,fun t y => ?_⟩
   let x (i : Option σ) := i.elim t y
   have huv : ∑ j, a j * ∏ i, x i ^ e j i = P.eval₂ (evalRingHom t) y := by
-    rw [MvPolynomial.eval₂_eq', Fintype.sum_sigma]
-    simp only [Fintype.prod_option, a, e, x, Option.elim_none, Option.elim_some,
+    rw [MvPolynomial.eval₂_eq', 𝕯                ]
+    simp only [𝕰                  , a, e, x, Option.elim_none, Option.elim_some,
       ← mul_assoc]
-    conv_rhs => rw [← Finset.sum_attach]
-    apply Finset.sum_congr rfl
+    conv_rhs => rw [← 𝓴                ]
+    apply 𝒥                rfl
     intro m _
-    rw [coe_evalRingHom, eval_eq_sum, Polynomial.sum_def, Finset.sum_mul]
-    conv_rhs => rw [← Finset.sum_attach]
+    rw [coe_evalRingHom, eval_eq_sum, 𝔎                 , 𝒯             ]
+    conv_rhs => rw [← 𝓴                ]
     rfl
   have hh := hC x
-  rw [huv, Fintype.sum_option] at hh
+  rw [huv, 𝓐                 ] at hh
   simpa [D, x, add_assoc] using hh
 
 /-- The degree-dependent slope is uniform over all auxiliary polynomials.
@@ -1907,7 +1927,7 @@ theorem orbitSample_height [Fintype I] [DecidableEq I] (D : Matrix I I (RatFunc 
       logHeight₁ (polynomialSamples (fun l => α ^ k ^ l)
         (orbitProduct (fun l => α ^ k ^ l) D) P n) ≤ C + B * (d+b : ℝ) * k^n := by
   obtain ⟨M,hM,hm⟩ := orbitProduct_height D α hk
-  let s : ℝ := Fintype.card (I × I)
+  let s : ℝ := 𝒳            (I × I)
   refine ⟨logHeight₁ α + s * M, by dsimp only [s]; positivity, fun P d b hd hb => ?_⟩
   obtain ⟨C,hC⟩ := polynomialSample_height P hd hb
   refine ⟨C,fun n => ?_⟩
@@ -1917,7 +1937,7 @@ theorem orbitSample_height [Fintype I] [DecidableEq I] (D : Matrix I I (RatFunc 
   have hs : ∑ ij : I × I, (d : ℝ) * logHeight₁ (A n ij.1 ij.2) ≤
       s * ((d : ℝ) * (M * (k : ℝ)^n)) := by
     calc
-      _ ≤ ∑ _ : I × I, (d : ℝ) * (M * (k : ℝ)^n) := Finset.sum_le_sum fun ij _ =>
+      _ ≤ ∑ _ : I × I, (d : ℝ) * (M * (k : ℝ)^n) := 𝒸                 fun ij _ =>
         mul_le_mul_of_nonneg_left (hm n ij.1 ij.2) (by positivity)
       _ = _ := by simp [s]
   have hn : logHeight₁ (x n) = (k : ℝ)^n * logHeight₁ α := by simp [x,logHeight₁_pow]
@@ -1938,9 +1958,9 @@ variable {K J V : Type*} [Field K] [Fintype J] [AddCommGroup V] [Module (RatFunc
 noncomputable def polyCombinations (v : J → V) (n : ℕ) :
     (J → degreeLT K n) →ₗ[K] V where
   toFun u := ∑ j, (algebraMap K[X] (RatFunc K) (u j).val) • v j
-  map_add' u w := by simp [add_smul, Finset.sum_add_distrib]
+  map_add' u w := by simp [add_smul, 𝓥                     ]
   map_smul' a u := by
-    simp [Finset.smul_sum, ← smul_assoc, Algebra.smul_def, RatFunc.algebraMap_C,
+    simp [𝓢              , ← smul_assoc, 𝒱               , RatFunc.algebraMap_C,
       RatFunc.algebraMap_eq_C]
 
 private theorem degreeLT_rank (K : Type*) [Field K] (n : ℕ) :
@@ -1963,8 +1983,8 @@ theorem polyCombinations_bound [FiniteDimensional (RatFunc K) V] (v : J → V) :
   have hne : e q.val ≠ 0 := by
     simp [e,F]
   have hrep (j : J) (i : Fin H) : e (Q (j,i)) = e q.val * b.repr (v j) i := by
-    simpa only [Algebra.smul_def] using hQ (j,i)
-  let h := Finset.univ.sup fun p => (Q p).natDegree
+    simpa only [𝒱               ] using hQ (j,i)
+  let h := 𝒹.sup           fun p => (Q p).natDegree
   let w (i : Fin H) := (e q.val)⁻¹ • b i
   refine ⟨h,fun n => ?_⟩
   have hle : LinearMap.range (polyCombinations (K := K) v n) ≤ LinearMap.range (polyCombinations (K := K) w (n+h)) := by
@@ -1979,7 +1999,7 @@ theorem polyCombinations_bound [FiniteDimensional (RatFunc K) V] (v : J → V) :
       apply (degree_mul_le _ _).trans_lt
       have h₁ := mem_degreeLT.mp (u j).prop
       have h₂ : (Q (j,i)).degree ≤ (h : ℕ) := degree_le_natDegree.trans (by
-        exact_mod_cast Finset.le_sup (f := fun p => (Q p).natDegree) (Finset.mem_univ (j,i)))
+        exact_mod_cast 𝓭             (f := fun p => (Q p).natDegree) (𝒵               (j,i)))
       simpa using WithBot.add_lt_add_of_lt_of_le (by simpa using hz) h₁ h₂
     refine ⟨fun i => ⟨a i,ha i⟩,?_⟩
     change ∑ i, e (a i) • w i = ∑ j, e (u j).val • v j
@@ -1988,7 +2008,7 @@ theorem polyCombinations_bound [FiniteDimensional (RatFunc K) V] (v : J → V) :
     simp only [map_sum, map_smul, Finsupp.finsetSum_apply, Finsupp.smul_apply, smul_eq_mul, w,
       b.repr_self, Finsupp.single_apply, mul_ite, mul_one, mul_zero]
     simp [a, map_sum, map_mul, hrep, mul_comm, mul_left_comm]
-    rw [← Finset.mul_sum, inv_mul_cancel_left₀ hne]
+    rw [← 𝓅             , inv_mul_cancel_left₀ hne]
   calc
     _ ≤ finrank K (LinearMap.range (polyCombinations (K := K) w (n+h))) := Submodule.finrank_mono hle
     _ ≤ finrank K (Fin H → degreeLT K (n+h)) := LinearMap.finrank_range_le _
@@ -2007,24 +2027,24 @@ variable {K J U V : Type*} [Field K] [Fintype J] [Fintype U] [Nonempty U]
 to the product of the two degrees still leaves a nontrivial kernel. The threshold
 for the second degree depends on the chosen output monomials. -/
 theorem auxiliary_dimension_kernel (v : J → V) {A : ℕ} (_hA : 0 < A)
-    (hr : finrank (RatFunc K) V ≤ A * Fintype.card U) (d : ℕ) :
-    ∀ᶠ b : ℕ in Filter.atTop, let p := ((d+1)*(b+1))/(2*A)
+    (hr : finrank (RatFunc K) V ≤ A * 𝒳            U) (d : ℕ) :
+    ∀ᶠ b : ℕ in 𝔍           , let p := ((d+1)*(b+1))/(2*A)
       ∀ T : (Fin (d+1) → U → degreeLT K (b+1)) →ₗ[K]
         LinearMap.range (polyCombinations (K := K) v p), ∃ u ≠ 0, T u = 0 := by
   obtain ⟨h,hv⟩ := polyCombinations_bound (K := K) v
-  filter_upwards [Filter.eventually_ge_atTop (2*A*h+1)] with b hb
+  filter_upwards [Ą                          (2*A*h+1)] with b hb
   let p := ((d+1)*(b+1))/(2*A)
   dsimp only
   intro T
-  have h₁ : p * (2*A) ≤ (d+1)*(b+1) := Nat.div_mul_le_self _ _
+  have h₁ : p * (2*A) ≤ (d+1)*(b+1) := 𝔦                   _ _
   have h₂ : 2*A*h < (d+1)*(b+1) := by nlinarith
   have h₃ : A*(p+h) < (d+1)*(b+1) := by nlinarith
   have hdim : finrank K (LinearMap.range (polyCombinations (K := K) v p)) <
       finrank K (Fin (d+1) → U → degreeLT K (b+1)) := by
     apply (hv p).trans_lt
     apply (Nat.mul_le_mul_right _ hr).trans_lt
-    simpa [finrank_pi_fintype,degreeLT_rank,Nat.mul_assoc,Nat.mul_comm,Nat.mul_left_comm] using
-      Nat.mul_lt_mul_of_pos_right h₃ (Fintype.card_pos (α := U))
+    simpa [finrank_pi_fintype,degreeLT_rank,Nat.mul_assoc,𝓗           ,Nat.mul_left_comm] using
+      Nat.mul_lt_mul_of_pos_right h₃ (𝕲                (α := U))
   obtain ⟨u,hu,hn⟩ := Submodule.exists_mem_ne_zero_of_ne_bot (LinearMap.ker_ne_bot_of_finrank_lt hdim (f := T))
   exact ⟨u,hn,hu⟩
 
@@ -2057,7 +2077,7 @@ theorem auxiliary_boundary_division {ξ : ℂ} {H : ℂ → ℂ} (hH : AnalyticA
     (show ContinuousOn (fun z => ‖H z‖) (sphere ξ r) from fun z hz =>
       (hh z hz).1.continuousAt.norm.continuousWithinAt)
   refine ⟨r,⟨hr,hrR⟩,‖H w‖,norm_pos_iff.mpr (hh w hw).2,fun v E M hE hbound => ?_⟩
-  apply Complex.norm_le_of_forall_mem_frontier_norm_le (Metric.isBounded_ball) hE _ (subset_closure (mem_ball_self hr))
+  apply 𝕺                                              (Metric.isBounded_ball) hE _ (subset_closure (mem_ball_self hr))
   intro z hz
   rw [frontier_ball ξ hr.ne'] at hz
   apply (le_div_iff₀ (pow_pos (norm_pos_iff.mpr (hh w hw).2) v)).mpr
@@ -2076,11 +2096,11 @@ variable {K σ U : Type*} [Field K] [Fintype U]
 matrix-polynomial coefficients in a chosen complement. -/
 noncomputable def auxiliaryPolynomial {b : ℕ} (m : U → MvPolynomial σ K)
     (u : U → degreeLT K b) : (MvPolynomial σ K)[X] :=
-  ∑ a, (u a).val.map MvPolynomial.C * Polynomial.C (m a)
+  ∑ a, (u a).val.map 𝒪              * 𝒾            (m a)
 
 private theorem coefficient_aux {b : ℕ} (m : U → MvPolynomial σ K)
     (u : U → degreeLT K b) (l : ℕ) :
-    (auxiliaryPolynomial m u).coeff l = ∑ a, MvPolynomial.C ((u a).val.coeff l) * m a := by
+    (auxiliaryPolynomial m u).coeff l = ∑ a, 𝒪              ((u a).val.coeff l) * m a := by
   simp [auxiliaryPolynomial, finsetSum_coeff, coeff_mul_C, coeff_map]
 
 private theorem aux_pow_degree (F : PowerSeries (MvPolynomial σ K))
@@ -2091,9 +2111,9 @@ private theorem aux_pow_degree (F : PowerSeries (MvPolynomial σ K))
     by_cases h : l = 0 <;> simp [PowerSeries.coeff_one,h]
   | succ j ih =>
     rw [pow_succ, PowerSeries.coeff_mul]
-    apply MvPolynomial.totalDegree_finsetSum_le
+    apply 𝒢                                    
     intro x _
-    exact (MvPolynomial.totalDegree_mul _ _).trans (Nat.add_le_add (ih _) (hF _))
+    exact (𝒲                            _ _).trans (Nat.add_le_add (ih _) (hF _))
 
 noncomputable def auxiliarySeries {d b : ℕ} (m : U → MvPolynomial σ K)
     (F : PowerSeries (MvPolynomial σ K)) (u : Fin (d+1) → U → degreeLT K b) :
@@ -2105,15 +2125,15 @@ private theorem auxiliarySeries_degree {d b : ℕ} (m : U → MvPolynomial σ K)
     (hF : ∀ l, (PowerSeries.coeff l F).totalDegree ≤ 1) (u : Fin (d+1) → U → degreeLT K b)
     (l : ℕ) : (PowerSeries.coeff l (auxiliarySeries m F u)).totalDegree ≤ 2*d := by
   rw [auxiliarySeries, map_sum]
-  apply MvPolynomial.totalDegree_finsetSum_le
+  apply 𝒢                                    
   intro j _
   rw [PowerSeries.coeff_mul]
-  apply MvPolynomial.totalDegree_finsetSum_le
+  apply 𝒢                                    
   intro x _
-  apply (MvPolynomial.totalDegree_mul _ _).trans
-  rw [Polynomial.coeff_coe, coefficient_aux]
-  have h₁ : (∑ a, MvPolynomial.C (((u j a).val).coeff x.1) * m a).totalDegree ≤ d :=
-    MvPolynomial.totalDegree_finsetSum_le fun a _ => (MvPolynomial.totalDegree_mul _ _).trans
+  apply (𝒲                            _ _).trans
+  rw [𝔅                   , coefficient_aux]
+  have h₁ : (∑ a, 𝒪              (((u j a).val).coeff x.1) * m a).totalDegree ≤ d :=
+    𝒢                                     fun a _ => (𝒲                            _ _).trans
       (by simpa using hm a)
   have h₂ := aux_pow_degree F hF j.val x.2
   omega
@@ -2121,16 +2141,16 @@ private theorem auxiliarySeries_degree {d b : ℕ} (m : U → MvPolynomial σ K)
 noncomputable def auxiliaryCoefficient {d b : ℕ} (m : U → MvPolynomial σ K)
     (hm : ∀ a, (m a).totalDegree ≤ d) (F : PowerSeries (MvPolynomial σ K))
     (hF : ∀ l, (PowerSeries.coeff l F).totalDegree ≤ 1) (l : ℕ) :
-    (Fin (d+1) → U → degreeLT K b) →ₗ[K] MvPolynomial.restrictTotalDegree σ K (2*d) where
-  toFun u := ⟨_, (MvPolynomial.mem_restrictTotalDegree _ _ _).mpr (auxiliarySeries_degree m hm F hF u l)⟩
+    (Fin (d+1) → U → degreeLT K b) →ₗ[K] 𝓎                                σ K (2*d) where
+  toFun u := ⟨_, (𝒽                                    _ _ _).mpr (auxiliarySeries_degree m hm F hF u l)⟩
   map_add' u v := by
     apply Subtype.ext
     simp [auxiliarySeries,PowerSeries.coeff_mul,coefficient_aux,add_mul,
-      Finset.sum_add_distrib,Finset.sum_mul]
+      𝓥                     ,𝒯             ]
   map_smul' c u := by
     apply Subtype.ext
-    simp [auxiliarySeries,PowerSeries.coeff_mul,coefficient_aux,Finset.sum_mul,
-      Algebra.smul_def, Finset.mul_sum, mul_assoc]
+    simp [auxiliarySeries,PowerSeries.coeff_mul,coefficient_aux,𝒯             ,
+      𝒱               , 𝓅             , mul_assoc]
 
 variable {V W : Type*} [AddCommGroup V] [Module (RatFunc K) V] [Module K V]
   [IsScalarTower K (RatFunc K) V] [AddCommGroup W] [Module K W] [FiniteDimensional K W]
@@ -2142,28 +2162,28 @@ private theorem shift_term_mem (ψ : W →ₗ[K] V) (p : ℕ) (i : Fin p) (t : W
   let u (s : Fin (finrank K W)) : degreeLT K p := b.repr t s • degreeLT.basis K p i
   refine ⟨u,?_⟩
   change ∑ s, algebraMap K[X] (RatFunc K) (u s).val • ψ (b s) = _ 
-  conv_rhs => rw [← b.sum_repr t, map_sum, Finset.smul_sum]
-  apply Finset.sum_congr rfl
+  conv_rhs => rw [← b.sum_repr t, map_sum, 𝓢              ]
+  apply 𝒥                rfl
   intro s _
   change (algebraMap K[X] (RatFunc K) (b.repr t s • (degreeLT.basis K p i).val)) • _ = _
-  rw [degreeLT.basis_val, Algebra.smul_def, map_mul, map_pow, RatFunc.algebraMap_X,
+  rw [degreeLT.basis_val, 𝒱               , map_mul, map_pow, RatFunc.algebraMap_X,
     map_smul]
-  change (algebraMap K[X] (RatFunc K) (Polynomial.C _) * _) • _ = _
+  change (algebraMap K[X] (RatFunc K) (𝒾            _) * _) • _ = _
   rw [RatFunc.algebraMap_C]
   rw [mul_comm, mul_smul, ← RatFunc.algebraMap_eq_C, IsScalarTower.algebraMap_smul]
 
 /-- Over a fixed number field, the actual truncated sum of powers has a nonzero
 coefficient array in the kernel of the translated quotient evaluation. -/
 theorem truncatedAuxiliary [FiniteDimensional (RatFunc K) V] [Fintype σ] [Nonempty U] {d A : ℕ}
-    (hA : 0 < A) (hr : finrank (RatFunc K) V ≤ A * Fintype.card U)
+    (hA : 0 < A) (hr : finrank (RatFunc K) V ≤ A * 𝒳            U)
     (m : U → MvPolynomial σ K) (hm : ∀ a, (m a).totalDegree ≤ d)
     (F : PowerSeries (MvPolynomial σ K)) (hF : ∀ l, (PowerSeries.coeff l F).totalDegree ≤ 1)
-    (ψ : MvPolynomial.restrictTotalDegree σ K (2*d) →ₗ[K] V) :
-    ∀ᶠ b : ℕ in Filter.atTop, let p := ((d+1)*(b+1))/(2*A)
+    (ψ : 𝓎                                σ K (2*d) →ₗ[K] V) :
+    ∀ᶠ b : ℕ in 𝔍           , let p := ((d+1)*(b+1))/(2*A)
       ∃ u : Fin (d+1) → U → degreeLT K (b+1), u ≠ 0 ∧
         ∑ l : Fin p, (RatFunc.X : RatFunc K)^l.val •
           ψ (auxiliaryCoefficient m hm F hF l.val u) = 0 := by
-  let W := MvPolynomial.restrictTotalDegree σ K (2*d)
+  let W := 𝓎                                σ K (2*d)
   let v s := ψ (Module.finBasis K W s)
   filter_upwards [auxiliary_dimension_kernel (U := U) v hA hr d] with b hb
   let p := ((d+1)*(b+1))/(2*A)
@@ -2189,13 +2209,13 @@ variable {K σ I A : Type*} [Field K] [CommRing A] [Algebra (RatFunc K) A]
 /-- Evaluate constant-coefficient polynomials through the generic quotient. -/
 noncomputable def constantEval (f : MvPolynomial σ (RatFunc K) →ₐ[RatFunc K] A) :
     MvPolynomial σ K →ₐ[K] A :=
-  (f.restrictScalars K).comp (MvPolynomial.mapAlgHom (Algebra.ofId K (RatFunc K)))
+  (f.restrictScalars K).comp (𝕌                      (𝖀            K (RatFunc K)))
 
 noncomputable def boundedEval (f : MvPolynomial σ (RatFunc K) →ₐ[RatFunc K] A) (d : ℕ) :
     restrictTotalDegree σ K d →ₗ[K] degreeImage f d :=
   (((constantEval f).toLinearMap).comp (restrictTotalDegree σ K d).subtype).codRestrict
     ((degreeImage f d).restrictScalars K) fun p =>
-      ⟨MvPolynomial.map (algebraMap K (RatFunc K)) p.val,
+      ⟨𝒩                (algebraMap K (RatFunc K)) p.val,
         fun _ hm => p.prop (support_map_subset _ _ hm),rfl⟩
 
 /-- Monomials over the constant field supply an independent input complement
@@ -2218,8 +2238,8 @@ theorem monomialComplement [Fintype σ] (f : MvPolynomial σ (RatFunc K) →ₐ[
   refine ⟨fun i => monomial (n i) 1,fun i => (totalDegree_monomial_le _ _).trans (hn i), ?_⟩
   have hv' : (fun i => constantEval f (monomial (n i) (1 : K))) = v := by
     funext i
-    change f (MvPolynomial.map _ (monomial (n i) 1)) = v i
-    simpa only [MvPolynomial.map_monomial, map_one] using (he i)
+    change f (𝒩                _ (monomial (n i) 1)) = v i
+    simpa only [𝕃                        , map_one] using (he i)
   rwa [hv']
 
 /-- Substituting the rational-function variable for the series variable. -/
@@ -2232,21 +2252,21 @@ private theorem eval_input {U : Type*} [Fintype U] (f : MvPolynomial σ (RatFunc
     seriesPolynomialEval f (auxiliaryPolynomial m u) =
       ∑ a, algebraMap K[X] (RatFunc K) (u a).val • constantEval f (m a) := by
   let e := seriesPolynomialEval f
-  have he : e.comp (Polynomial.mapRingHom (MvPolynomial.C (σ := σ) (R := K))) =
+  have he : e.comp (𝕝                     (𝒪              (σ := σ) (R := K))) =
       (algebraMap (RatFunc K) A).comp (algebraMap K[X] (RatFunc K)) := by
-    apply Polynomial.ringHom_ext
+    apply 𝒿                     
     · intro a
       simp [e,seriesPolynomialEval,constantEval,IsScalarTower.algebraMap_apply K (RatFunc K) A,
         RatFunc.algebraMap_eq_C]
     · simp [e,seriesPolynomialEval]
   rw [auxiliaryPolynomial,map_sum]
-  apply Finset.sum_congr rfl
+  apply 𝒥                rfl
   intro a _
   rw [map_mul]
   have hh := DFunLike.congr_fun he (u a).val
-  rw [Algebra.smul_def]
-  simp only [RingHom.comp_apply, Polynomial.coe_mapRingHom] at hh
-  rw [show seriesPolynomialEval f (Polynomial.C (m a)) = constantEval f (m a) from Polynomial.eval₂_C _ _]
+  rw [𝒱               ]
+  simp only [RingHom.comp_apply, 𝕧                        ] at hh
+  rw [show seriesPolynomialEval f (𝒾            (m a)) = constantEval f (m a) from Polynomial.eval₂_C _ _]
   exact congrArg (· * constantEval f (m a)) hh
 
 set_option maxHeartbeats 500000 in
@@ -2258,8 +2278,8 @@ theorem translatedAuxiliary_independent [Fintype I] [DecidableEq I] [Nontrivial 
     (C : Matrix I I (RatFunc K)) (hC : IsUnit C.det)
     (F : PowerSeries (MvPolynomial (I × I) K)) (hF : ∀ n, (PowerSeries.coeff n F).totalDegree ≤ 1)
     (d : ℕ) :
-    ∀ᶠ b : ℕ in Filter.atTop,
-      let s := Fintype.card (I × I)
+    ∀ᶠ b : ℕ in 𝔍           ,
+      let s := 𝒳            (I × I)
       let p := ((d+1)*(b+1))/(2*(2*s+1)^s)
       ∃ (m : Fin (finrank (RatFunc K) (degreeImage f d)) → MvPolynomial (I × I) K)
         (u : Fin (d+1) → Fin (finrank (RatFunc K) (degreeImage f d)) → degreeLT K (b+1)),
@@ -2269,7 +2289,7 @@ theorem translatedAuxiliary_independent [Fintype I] [DecidableEq I] [Nontrivial 
         seriesPolynomialEval (f.comp (leftSub C)) (PowerSeries.trunc p (auxiliarySeries m F u)) = 0 := by
   let R := RatFunc K
   let n := finrank R (degreeImage f d)
-  let s := Fintype.card (I × I)
+  let s := 𝒳            (I × I)
   let B := (2*s+1)^s
   let g := f.comp (leftSub C)
   let V := degreeImage g (2*d)
@@ -2280,10 +2300,10 @@ theorem translatedAuxiliary_independent [Fintype I] [DecidableEq I] [Nontrivial 
     exact Module.finrank_pos_iff_exists_ne_zero.mpr ⟨⟨1,hm⟩,fun h => one_ne_zero (congrArg Subtype.val h)⟩
   let : Nonempty (Fin n) := Fin.pos_iff_nonempty.mp hpos
   obtain ⟨m,hm,hi⟩ := monomialComplement f d
-  have hr : finrank R V ≤ B * Fintype.card (Fin n) := by
+  have hr : finrank R V ≤ B * 𝒳            (Fin n) := by
     have eqr := congrArg (fun P : Submodule R A => finrank R P) (degreeImage_leftSub f C hC (2*d))
     change finrank R (degreeImage (f.comp (leftSub C)) (2*d)) ≤ _
-    rw [eqr, Fintype.card_fin]
+    rw [eqr, 𝔣               ]
     exact degreeImage_doubling f d
   filter_upwards [truncatedAuxiliary (A := B) (by dsimp [B]; positivity) hr m hm F hF
     (boundedEval g (2*d))] with b hb
@@ -2292,7 +2312,7 @@ theorem translatedAuxiliary_independent [Fintype I] [DecidableEq I] [Nontrivial 
       u j = 0 := by
     funext a
     rw [eval_input] at hj
-    have hh := Fintype.linearIndependent_iff.mp hi _ hj a
+    have hh := 𝒦.mp                             hi _ hj a
     apply Subtype.ext
     exact (FaithfulSMul.algebraMap_injective K[X] R) (hh.trans (map_zero _).symm)
   refine ⟨m,u,hm,faithful,?_,?_⟩
@@ -2303,9 +2323,9 @@ theorem translatedAuxiliary_independent [Fintype I] [DecidableEq I] [Nontrivial 
   · have hz := congrArg Subtype.val hzero
     change (PowerSeries.trunc _ _).eval₂ _ _ = 0
     rw [PowerSeries.eval₂_trunc_eq_sum_range, ← Fin.sum_univ_eq_sum_range]
-    simp only [Submodule.coe_sum, Submodule.coe_smul_of_tower, Submodule.coe_zero, Algebra.smul_def, map_pow] at hz
+    simp only [Submodule.coe_sum, Submodule.coe_smul_of_tower, Submodule.coe_zero, 𝒱               , map_pow] at hz
     apply Eq.trans _ hz
-    apply Finset.sum_congr rfl
+    apply 𝒥                rfl
     intro i _
     exact mul_comm _ _
 
@@ -2320,22 +2340,22 @@ theorem first_auxiliary_power {R : Type*} [CommRing R] {d : ℕ} (P : Fin (d+1) 
     (F : R) (h : ∃ j, P j ≠ 0) :
     ∃ v : Fin (d+1), P v ≠ 0 ∧ (∀ j < v, P j = 0) ∧
       (∑ j, P j * F ^ (j.val-v.val)) * F ^ v.val = ∑ j, P j * F ^ j.val := by
-  let s := Finset.univ.filter fun j => P j ≠ 0
+  let s := 𝒹.filter           fun j => P j ≠ 0
   have hs : s.Nonempty := by
     obtain ⟨j,hj⟩ := h
-    exact ⟨j,Finset.mem_filter.mpr ⟨Finset.mem_univ _,hj⟩⟩
+    exact ⟨j,𝓵.mpr                 ⟨𝒵               _,hj⟩⟩
   let v := s.min' hs
-  have hv : P v ≠ 0 := (Finset.mem_filter.mp (s.min'_mem hs)).2
+  have hv : P v ≠ 0 := (𝓵.mp                 (s.min'_mem hs)).2
   have hprev (j : Fin (d+1)) (hj : j < v) : P j = 0 := by
     by_contra hn
-    exact hj.not_ge (s.min'_le j (Finset.mem_filter.mpr ⟨Finset.mem_univ _,hn⟩))
+    exact hj.not_ge (s.min'_le j (𝓵.mpr                 ⟨𝒵               _,hn⟩))
   refine ⟨v,hv,hprev,?_⟩
-  rw [Finset.sum_mul]
-  apply Finset.sum_congr rfl
+  rw [𝒯             ]
+  apply 𝒥                rfl
   intro j _
   by_cases hj : j < v
   · simp [hprev j hj]
-  · rw [mul_assoc, ← pow_add, Nat.sub_add_cancel (le_of_not_gt hj : v.val ≤ j.val)]
+  · rw [mul_assoc, ← pow_add, 𝔩                  (le_of_not_gt hj : v.val ≤ j.val)]
 
 end OMA.Bugeaud32RoundFour
 
@@ -2348,7 +2368,7 @@ variable {K σ U : Type*} [Field K] [Fintype U]
 coefficients, in the representation used by the orbit ideal and height bound. -/
 noncomputable def sampleInput {b : ℕ} (m : U → MvPolynomial σ K) (u : U → degreeLT K b) :
     MvPolynomial σ K[X] :=
-  ∑ a, MvPolynomial.C (u a).val * MvPolynomial.map (Polynomial.C : K →+* K[X]) (m a)
+  ∑ a, 𝒪              (u a).val * 𝒩                (𝒾            : K →+* K[X]) (m a)
 
 theorem sampleInput_degrees {b d : ℕ} (m : U → MvPolynomial σ K)
     (hm : ∀ a, (m a).totalDegree ≤ d) (u : U → degreeLT K (b+1)) :
@@ -2362,27 +2382,27 @@ theorem sampleInput_degrees {b d : ℕ} (m : U → MvPolynomial σ K)
     exact fun s hs => (mem_restrictTotalDegree _ _ _).mpr (hm a) (support_map_subset _ _ hs)
   · intro n
     unfold sampleInput
-    simp only [MvPolynomial.coeff_sum, MvPolynomial.coeff_C_mul, MvPolynomial.coeff_map]
-    apply Polynomial.natDegree_sum_le_of_forall_le
+    simp only [𝔂                     , 𝓾                       , 𝔃                     ]
+    apply 𝕓                                       
     intro a _
-    apply (Polynomial.natDegree_mul_le ..).trans
-    rw [Polynomial.natDegree_C, add_zero]
+    apply (𝕔                           ..).trans
+    rw [𝕖                     , add_zero]
     by_cases hz : (u a).val = 0
     · simp [hz]
-    · exact Nat.le_of_lt_succ ((Polynomial.natDegree_lt_iff_degree_lt hz).mpr (mem_degreeLT.mp (u a).prop))
+    · exact 𝔮                 ((𝕕                                     hz).mpr (mem_degreeLT.mp (u a).prop))
 
 /-- Both orders of polynomial variables give the same element of the quotient. -/
 theorem sampleInput_eval {A : Type*} [CommRing A] [Algebra (RatFunc K) A] [Algebra K A]
     [IsScalarTower K (RatFunc K) A] (f : MvPolynomial σ (RatFunc K) →ₐ[RatFunc K] A)
     {b : ℕ} (m : U → MvPolynomial σ K) (u : U → degreeLT K b) :
-    f (MvPolynomial.map (algebraMap K[X] (RatFunc K)) (sampleInput m u)) =
+    f (𝒩                (algebraMap K[X] (RatFunc K)) (sampleInput m u)) =
       seriesPolynomialEval f (auxiliaryPolynomial m u) := by
   rw [eval_input, sampleInput, map_sum, map_sum]
-  apply Finset.sum_congr rfl
+  apply 𝒥                rfl
   intro a _
-  simp only [map_mul, MvPolynomial.map_C, MvPolynomial.map_map, RatFunc.algebraMap_comp_C,
-    Algebra.smul_def]
-  rw [show f (MvPolynomial.C ((algebraMap K[X] (RatFunc K)) (u a).val)) = _ from f.commutes _]
+  simp only [map_mul, 𝔇                 , 𝕄                   , RatFunc.algebraMap_comp_C,
+    𝒱               ]
+  rw [show f (𝒪              ((algebraMap K[X] (RatFunc K)) (u a).val)) = _ from f.commutes _]
   rfl
 
 end OMA.Bugeaud32RoundFour
@@ -2395,13 +2415,13 @@ variable {K I : Type*} [Field K] [NumberField K] [Fintype I] [DecidableEq I]
 /-- The sampled auxiliary value is exponentially bounded below along arbitrarily
 late iterates. The slope is uniform in the polynomial coefficients and degrees. -/
 theorem auxiliary_orbit_lower (ι : K →+* ℂ) (D : Matrix I I (RatFunc K))
-    (α : K) {k : ℕ} (hk : 2 ≤ k) (hx : Function.Injective (fun n : ℕ => α ^ k ^ n)) :
+    (α : K) {k : ℕ} (hk : 2 ≤ k) (hx : 𝒞                  (fun n : ℕ => α ^ k ^ n)) :
     ∃ B ≥ (0 : ℝ), ∀ {a d b : ℕ} (P : Fin (a+1) → MvPolynomial (I × I) K[X]),
       (P 0).totalDegree ≤ d → (∀ m ∈ (P 0).support, ((P 0).coeff m).natDegree ≤ b) →
-      MvPolynomial.map (algebraMap K[X] (RatFunc K)) (P 0) ∉
+      𝒩                (algebraMap K[X] (RatFunc K)) (P 0) ∉
         orbitIdeal (fun l => α ^ k ^ l) hx (orbitProduct (fun l => α ^ k ^ l) D) →
       ∃ C : ℝ, ∀ F : ℕ → ℂ, (∀ n, F n = 0) → ∃ᶠ n in atTop,
-        Real.exp (-(C + B * (d+b : ℝ) * k^n)) ≤
+        𝓹        (-(C + B * (d+b : ℝ) * k^n)) ≤
         ‖∑ j, ι (polynomialSamples (fun l => α ^ k ^ l)
           (orbitProduct (fun l => α ^ k ^ l) D) (P j) n) * F n ^ j.val‖ := by
   obtain ⟨B,hB,h⟩ := orbitSample_height D α hk
@@ -2411,7 +2431,7 @@ theorem auxiliary_orbit_lower (ι : K →+* ℂ) (D : Matrix I I (RatFunc K))
   apply (auxiliary_sample_lower ι _ hx _ P hp F hF).mono
   intro n hn
   apply le_trans _ hn.2
-  rw [← Real.exp_log (mulHeight₁_pos _), ← Real.exp_neg, Real.exp_le_exp]
+  rw [← 𝔙            (mulHeight₁_pos _), ← ċ           , 𝔱              ]
   exact neg_le_neg (hC n)
 
 end OMA.Bugeaud32RoundFour
@@ -2425,7 +2445,7 @@ noncomputable abbrev Qbar := algebraicClosure ℚ ℂ
 /-- Work over all algebraic constants for the orbit ideal, but put the
 normalizing matrices, the starting point and prescribed value row in one number
 field. This allows that number field to be chosen after specializing the branch. -/
-theorem normalization_with_germs {x : ℕ → Qbar} (hx : Function.Injective x)
+theorem normalization_with_germs {x : ℕ → Qbar} (hx : 𝒞                  x)
     {k : ℕ} (hk : 0 < k) (hs : ∀ n, x (n+1) = x n ^ k)
     (D : Matrix I I (RatFunc Qbar)) (hu : IsUnit D) (τ : I → Qbar)
     (h : ∀ n i l, (D i l).denom.eval (x n) ≠ 0 ∧ (D⁻¹ i l).denom.eval (x n) ≠ 0) :
@@ -2449,8 +2469,8 @@ theorem normalization_with_germs {x : ℕ → Qbar} (hx : Function.Injective x)
   let a (p : Option I ⊕ ((I × I) ⊕ (I × I))) : ℂ := p.elim
     (fun i => i.elim α (fun l => (τ l : ℂ))) (fun t => t.elim
       (fun ij => v (x n) ij.1 ij.2) (fun ij => (A ij.1 ij.2 : ℂ)))
-  let L := IntermediateField.adjoin ℚ (Set.range a)
-  have hL (p) : a p ∈ L := IntermediateField.subset_adjoin _ _ (Set.mem_range_self p)
+  let L := IntermediateField.adjoin ℚ (𝒰         a)
+  have hL (p) : a p ∈ L := IntermediateField.subset_adjoin _ _ (𝓋                  p)
   have ha (p) : IsIntegral ℚ (a p) := by
     rcases p with (_|j) | (j|j)
     · exact (x 0).prop
@@ -2461,8 +2481,8 @@ theorem normalization_with_germs {x : ℕ → Qbar} (hx : Function.Injective x)
     · exact (A j.1 j.2).prop
   let fin : FiniteDimensional ℚ L := IntermediateField.finiteDimensional_adjoin
     (by rintro _ ⟨p,rfl⟩; exact ha p)
-  let U : Matrix I I L := Matrix.of fun i l => ⟨_,hL (.inr (.inl (i,l)))⟩
-  let A₀ : Matrix I I L := Matrix.of fun i l => ⟨_,hL (.inr (.inr (i,l)))⟩
+  let U : Matrix I I L := 𝓘         fun i l => ⟨_,hL (.inr (.inl (i,l)))⟩
+  let A₀ : Matrix I I L := 𝓘         fun i l => ⟨_,hL (.inr (.inr (i,l)))⟩
   have hU : IsUnit U.det := by
     apply isUnit_iff_ne_zero.mpr
     intro hz
@@ -2476,11 +2496,11 @@ theorem normalization_with_germs {x : ℕ → Qbar} (hx : Function.Injective x)
     rw [L.val.map_det,hm, ← RingHom.map_det, map_zero, map_eq_zero] at hh
     exact orbitProduct_det x D hu h n hh
   refine ⟨L,fin,U,A₀*U⁻¹,v,hL (.inl none),fun i => hL (.inl (some i)),
-    U.isUnit_iff_isUnit_det.mpr hU,hA.mul (Matrix.isUnit_nonsing_inv_iff.mpr
+    U.isUnit_iff_isUnit_det.mpr hU,hA.mul (𝖎.mpr                            
       (U.isUnit_iff_isUnit_det.mpr hU)),rfl,fun i l => (hv i l).1,fun i l => (hv i l).2.2,
     fun p hp m => hrel _ (he p hp m),fun m => ?_⟩
   change L.val.mapMatrix (A₀ * U⁻¹) * L.val.mapMatrix U * _ = _
-  rw [← map_mul, Matrix.nonsing_inv_mul_cancel_right _ _ hU]
+  rw [← map_mul, 𝖋                                   _ _ hU]
   exact diskProduct_shift hs D n m
 
 end OMA.Bugeaud32RoundFour
@@ -2498,9 +2518,9 @@ theorem rational_disk_growth (a : RatFunc K) :
         ‖a.eval (algebraMap K ℂ) z‖ ≤ C / ‖z‖ ^ M := by
   let N := a.num.map (algebraMap K ℂ)
   let D := a.denom.map (algebraMap K ℂ)
-  have hD : D ≠ 0 := by simpa [D] using (Polynomial.map_injective _ (algebraMap K ℂ).injective).ne a.denom_ne_zero
+  have hD : D ≠ 0 := by simpa [D] using (𝓆                        _ (algebraMap K ℂ).injective).ne a.denom_ne_zero
   obtain ⟨q,hq,hnd⟩ := D.exists_eq_pow_rootMultiplicity_mul_and_not_dvd hD 0
-  have hq' : q.eval 0 ≠ 0 := fun h => hnd (Polynomial.dvd_iff_isRoot.mpr h)
+  have hq' : q.eval 0 ≠ 0 := fun h => hnd (𝕦.mpr                         h)
   let M := D.rootMultiplicity 0
   have he (z : ℂ) : D.eval z = z^M * q.eval z := by
     conv_lhs => rw [hq]
@@ -2538,8 +2558,8 @@ theorem diskProduct_growth (D : Matrix I I (RatFunc K)) {k : ℕ} (hk : 2 ≤ k)
       AnalyticAt ℂ (fun w => diskProduct k D w n i j) z ∧
       ‖diskProduct k D z n i j‖ ≤ (‖z‖⁻¹)^(H*k^n) := by
   choose M C hC hlocal using fun p : I × I => rational_disk_growth (D p.1 p.2)
-  let h := Finset.univ.sup M
-  have hM (p : I × I) : M p ≤ h := Finset.le_sup (Finset.mem_univ p)
+  let h := 𝒹.sup           M
+  have hM (p : I × I) : M p ≤ h := 𝓭             (𝒵               p)
   have ht : Tendsto (fun z : ℂ => ‖z‖⁻¹) (𝓝[≠] 0) atTop := by
     simpa using (tendsto_norm_inv_nhdsNE_zero_atTop (α := ℂ))
   have hgood : ∀ᶠ z : ℂ in 𝓝[≠] 0, ∀ p : I × I,
@@ -2552,7 +2572,7 @@ theorem diskProduct_growth (D : Matrix I I (RatFunc K)) {k : ℕ} (hk : 2 ≤ k)
     rw [div_eq_mul_inv, ← inv_pow, pow_succ, mul_comm]
     exact mul_le_mul (pow_le_pow_right₀ ho (hM p)) hc (hC p).le (by positivity)
   obtain ⟨ε,hε,he⟩ := Metric.eventually_nhds_iff.mp (eventually_nhdsWithin_iff.mp
-    (hgood.and (ht.eventually_ge_atTop (Fintype.card I))))
+    (hgood.and (ht.eventually_ge_atTop (𝒳            I))))
   let ρ := min ε 1
   have hr : 0 < ρ := by dsimp [ρ]; positivity
   have hr1 : ρ ≤ 1 := min_le_right _ _
@@ -2568,7 +2588,7 @@ theorem diskProduct_growth (D : Matrix I I (RatFunc K)) {k : ℕ} (hk : 2 ≤ k)
     intro i j
     constructor
     · exact analyticAt_const
-    · simp only [diskProduct, Matrix.one_apply, apply_ite norm, norm_one, norm_zero]
+    · simp only [diskProduct, 𝓻               , apply_ite norm, norm_one, norm_zero]
       split <;> first | exact one_le_pow₀ hrz | positivity
   | succ n ih =>
     have hpos : 0 < k^n := pow_pos (by omega) _
@@ -2578,7 +2598,7 @@ theorem diskProduct_growth (D : Matrix I I (RatFunc K)) {k : ℕ} (hk : 2 ≤ k)
     have hg := (good _ (pow_ne_zero _ hz) htρ).1
     intro i j
     constructor
-    · apply Finset.analyticAt_fun_sum
+    · apply 𝒬                        
       intro l _
       exact (ih i l).1.mul ((hg (l,j)).1.comp (f := fun w => w^(k^n)) (analyticAt_id.pow _))
     · change ‖∑ l, diskProduct k D z n i l * (D l j).eval _ (z ^ k ^ n)‖ ≤ _
@@ -2588,17 +2608,17 @@ theorem diskProduct_growth (D : Matrix I I (RatFunc K)) {k : ℕ} (hk : 2 ≤ k)
           ≤ r^((h+2)*k^n+(h+1)*k^n) := by
         rw [norm_mul,pow_add]
         apply mul_le_mul (ih i l).2 _ (norm_nonneg _) (by positivity)
-        simpa [r,norm_pow, ← inv_pow, ← pow_mul,Nat.mul_comm] using (hg (l,j)).2
-      apply (Finset.sum_le_sum (fun l _ => hentry l)).trans
-      simp only [Finset.sum_const,Finset.card_univ,nsmul_eq_mul]
-      have hc : (Fintype.card I : ℝ) ≤ r^(k^n) := hcard.trans (le_self_pow₀ hrz hpos.ne')
+        simpa [r,norm_pow, ← inv_pow, ← pow_mul,𝓗           ] using (hg (l,j)).2
+      apply (𝒸                 (fun l _ => hentry l)).trans
+      simp only [𝖔               ,𝔧               ,nsmul_eq_mul]
+      have hc : (𝒳            I : ℝ) ≤ r^(k^n) := hcard.trans (le_self_pow₀ hrz hpos.ne')
       apply (mul_le_mul_of_nonneg_right hc (by positivity)).trans
       rw [← pow_add]
       apply pow_le_pow_right₀ hrz
       rw [pow_succ]
       calc
         _ = (h+2)*k^n*2 := by ring
-        _ ≤ (h+2)*k^n*k := Nat.mul_le_mul_left _ hk
+        _ ≤ (h+2)*k^n*k := 𝓱                   _ hk
         _ = _ := by ring
 
 end OMA.Bugeaud32RoundFour
@@ -2612,7 +2632,7 @@ throughout every smaller disk of absolute convergence. -/
 theorem scalar_tail_bound (a : ℕ → ℂ) {r : ℝ} (hr : 0 < r)
     (ha : Summable (fun j => ‖a j‖ * r ^ j)) (p : ℕ) :
     ∃ C ≥ (0 : ℝ), ∀ w : ℂ, ‖w‖ ≤ r →
-      ‖(∑' j, a j * w ^ j) - ∑ j ∈ Finset.range p, a j * w ^ j‖ ≤ C * ‖w‖ ^ p := by
+      ‖(∑' j, a j * w ^ j) - ∑ j ∈ 𝓁            p, a j * w ^ j‖ ≤ C * ‖w‖ ^ p := by
   let b (j : ℕ) := ‖a (j+p)‖ * r^j
   have hb : Summable b := by
     have hs := (summable_nat_add_iff p).mpr ha
@@ -2640,19 +2660,19 @@ theorem auxiliary_tail_majorant {S J : Type*} [Fintype S] [Fintype J] {G q B : �
     (hG : 1 ≤ G) (hq : 0 ≤ q) (hB : 0 ≤ B) {N d p : ℕ} (e : S → J → ℕ)
     (hd : ∀ s, ∑ j, e s j ≤ d) (c : S → ℂ) (y : J → ℂ)
     (hc : ∀ s, ‖c s‖ ≤ B * (q^N)^p) (hy : ∀ j, ‖y j‖ ≤ G^N) :
-    ‖∑ s, c s * ∏ j, y j ^ e s j‖ ≤ Fintype.card S * B * (q^p * G^d)^N := by
+    ‖∑ s, c s * ∏ j, y j ^ e s j‖ ≤ 𝒳            S * B * (q^p * G^d)^N := by
   apply (norm_sum_le _ _).trans
   have h₁ (s : S) : ‖∏ j, y j ^ e s j‖ ≤ (G^N)^d := by
     rw [norm_prod]
     calc
-      _ ≤ ∏ j, (G^N)^(e s j) := Finset.prod_le_prod (fun _ _ => norm_nonneg _)
+      _ ≤ ∏ j, (G^N)^(e s j) := 𝖖                   (fun _ _ => norm_nonneg _)
         (fun j _ => by rw [norm_pow]; exact pow_le_pow_left₀ (norm_nonneg _) (hy j) _)
-      _ = (G^N)^(∑ j, e s j) := Finset.prod_pow_eq_pow_sum _ _ _
+      _ = (G^N)^(∑ j, e s j) := 𝖕                          _ _ _
       _ ≤ _ := pow_le_pow_right₀ (one_le_pow₀ hG) (hd s)
   calc
-    _ ≤ ∑ _ : S, (B*(q^N)^p)*(G^N)^d := Finset.sum_le_sum fun s _ => by
+    _ ≤ ∑ _ : S, (B*(q^N)^p)*(G^N)^d := 𝒸                 fun s _ => by
       rw [norm_mul]; exact mul_le_mul (hc s) (h₁ s) (norm_nonneg _) (by positivity)
-    _ = _ := by simp [mul_pow,← pow_mul,Nat.mul_comm,mul_assoc]
+    _ = _ := by simp [mul_pow,← pow_mul,𝓗           ,mul_assoc]
 
 end OMA.Bugeaud32RoundFour
 
@@ -2674,7 +2694,7 @@ theorem diskProduct_series {I : Type*} [Fintype I] [DecidableEq I] (a : I → �
     intro i
     apply eventually_all.mpr
     intro j
-    have hn := (Polynomial.map_injective _ (algebraMap ℚ ℂ).injective).ne (D i j).denom_ne_zero
+    have hn := (𝓆                        _ (algebraMap ℚ ℂ).injective).ne (D i j).denom_ne_zero
     have hnn : ((D i j).denom.map (algebraMap ℚ ℂ)) ≠ 0 := by simpa using hn
     have ht := (eventually_cofinite_not_isRoot hnn).filter_mono (nhdsNE_le_cofinite (0 : ℂ))
     exact ht.mono fun w hw => by simpa [Polynomial.IsRoot,eval_map,aeval_def] using hw
@@ -2689,21 +2709,21 @@ theorem diskProduct_series {I : Type*} [Fintype I] [DecidableEq I] (a : I → �
     have hn := h (y := w) (by simpa using hwr.trans_le (min_le_left ε 1)) hw
     funext i
     have hden : aeval w (rowDen (D i)) ≠ 0 := by
-      simpa [rowDen] using Finset.prod_ne_zero_iff.mpr (fun j (_ : j ∈ (Finset.univ : Finset I)) => hn i j)
+      simpa [rowDen] using 𝔉.mpr                       (fun j (_ : j ∈ (𝒹           : Finset I)) => hn i j)
     apply mul_left_cancel₀ hden
-    rw [heq i w (hwr.trans_le hr1),Matrix.mulVec,dotProduct,Finset.mul_sum]
-    apply Finset.sum_congr rfl
+    rw [heq i w (hwr.trans_le hr1),𝓬            ,dotProduct,𝓅             ]
+    apply 𝒥                rfl
     intro j _
     rw [← mul_assoc]
     congr 1
-    rw [rowDen, ← Finset.mul_prod_erase Finset.univ (fun l => (D i l).denom) (Finset.mem_univ j)]
-    simp only [rowNum,map_mul,map_prod,Matrix.map_apply,RatFunc.eval, ← aeval_def]
+    rw [rowDen, ← 𝓧                     𝒹           (fun l => (D i l).denom) (𝒵               j)]
+    simp only [rowNum,map_mul,map_prod,𝓍               ,RatFunc.eval, ← aeval_def]
     field_simp [hn i j]
   intro n
   induction n with
   | zero => simp [diskProduct]
   | succ n ih =>
-    rw [diskProduct, ← Matrix.mulVec_mulVec,pow_succ k, pow_mul, step _ (pow_ne_zero _ hz)
+    rw [diskProduct, ← 𝓛                   ,pow_succ k, pow_mul, step _ (pow_ne_zero _ hz)
       ((norm_pow z _).trans_le (pow_le_of_le_one (norm_nonneg z) (hρ.trans_le hr1).le
         (pow_pos hk n).ne') |>.trans_lt hρ),ih]
 
@@ -2722,7 +2742,7 @@ theorem auxiliary_degree_choice {A : ℕ} (hA : 0 < A) {c B : ℝ} (hc : 0 < c) 
   refine ⟨d,?_⟩
   filter_upwards [eventually_ge_atTop d] with b hb
   let p := ((d+1)*(b+1))/(2*A)
-  have hu := Nat.lt_mul_div_succ ((d+1)*(b+1)) (by omega : 0 < 2*A)
+  have hu := 𝔥                   ((d+1)*(b+1)) (by omega : 0 < 2*A)
   change (d+1)*(b+1) < (2*A)*(p+1) at hu
   have hur : ((d : ℝ)+1)*(b+1) < (2*(A : ℝ))*(p+1) := by exact_mod_cast hu
   have h₁ := (div_lt_iff₀ hc).mp hd
@@ -2739,12 +2759,12 @@ theorem auxiliary_degree_choice {A : ℕ} (hA : 0 < A) {c B : ℝ} (hc : 0 < c) 
 exponential slopes are compared along infinitely many late samples. -/
 theorem incompatible_orbit_bounds {k : ℕ} (hk : 1 < k)
     {C D u v : ℝ} (h : u < v) (X : ℕ → ℝ)
-    (hl : ∃ᶠ n in atTop, Real.exp (-(C+u*(k : ℝ)^n)) ≤ X n)
-    (hu : ∀ᶠ n in atTop, X n ≤ Real.exp (D-v*(k : ℝ)^n)) : False := by
+    (hl : ∃ᶠ n in atTop, 𝓹        (-(C+u*(k : ℝ)^n)) ≤ X n)
+    (hu : ∀ᶠ n in atTop, X n ≤ 𝓹        (D-v*(k : ℝ)^n)) : False := by
   have hp := (tendsto_pow_atTop_atTop_of_one_lt (by exact_mod_cast hk : 1 < (k : ℝ))).eventually_gt_atTop
     ((C+D)/(v-u))
   obtain ⟨n,h₁,h₂,h₃⟩ := (hl.and_eventually (hu.and hp)).exists
-  have h₄ := Real.exp_le_exp.mp (h₁.trans h₂)
+  have h₄ := 𝔱.mp               (h₁.trans h₂)
   have h₅ := (div_lt_iff₀ (sub_pos.mpr h)).mp h₃
   linarith
 
@@ -2760,7 +2780,7 @@ exhausting every root at every point of that neighborhood. -/
 theorem ordinary_algebraic_branches (P : ℂ[X][X]) (hd : 0 < P.natDegree)
     (hr : P.resultant P.derivative ≠ 0) :
     ∀ᶠ z : ℂ in cofinite, ∃ φ : Fin P.natDegree → ℂ → ℂ,
-      ∀ᶠ t in 𝓝 z, (∀ i, AnalyticAt ℂ (φ i) t) ∧ Function.Injective (fun i => φ i t) ∧
+      ∀ᶠ t in 𝓝 z, (∀ i, AnalyticAt ℂ (φ i) t) ∧ 𝒞                  (fun i => φ i t) ∧
         ∀ w, biEval P (t,w) = 0 ↔ ∃ i, φ i t = w := by
   have hl := leadingCoeff_ne_zero.mpr (ne_zero_of_natDegree_gt hd)
   obtain ⟨a,b,_,_,hbez⟩ := exists_mul_add_mul_eq_C_resultant P P.derivative le_rfl le_rfl (Or.inl hd.ne')
@@ -2769,8 +2789,8 @@ theorem ordinary_algebraic_branches (P : ℂ[X][X]) (hd : 0 < P.natDegree)
   have hdeg (t : ℂ) (ht : P.leadingCoeff.eval t ≠ 0) : (Q t).natDegree = P.natDegree :=
     natDegree_eq_of_degree_eq (degree_map_eq_of_leadingCoeff_ne_zero _ ht)
   have hsep : (Q z).Separable := by
-    have he := congrArg (Polynomial.map (evalRingHom z)) hbez
-    simp only [Polynomial.map_add, Polynomial.map_mul, Polynomial.map_C, ← derivative_map] at he
+    have he := congrArg (𝕞              (evalRingHom z)) hbez
+    simp only [𝔏                 , 𝓩                 , 𝕛               , ← derivative_map] at he
     let c := (P.resultant P.derivative).eval z
     have hc : c ≠ 0 := hres
     refine ⟨C c⁻¹ * a.map (evalRingHom z), C c⁻¹ * b.map (evalRingHom z), ?_⟩
@@ -2783,15 +2803,15 @@ theorem ordinary_algebraic_branches (P : ℂ[X][X]) (hd : 0 < P.natDegree)
   have hn : Q z ≠ 0 := ne_zero_of_natDegree_gt ((hdeg z hz).symm ▸ hd)
   let S := (Q z).roots.toFinset
   have hcard : S.card = P.natDegree := by
-    rw [show S = (Q z).roots.toFinset from rfl, Multiset.toFinset_card_of_nodup (nodup_roots hsep),
+    rw [show S = (Q z).roots.toFinset from rfl, 𝓳                               (nodup_roots hsep),
       splits_iff_card_roots.mp (IsAlgClosed.splits _), hdeg z hz]
   let e := (S.equivFinOfCardEq hcard).symm
   have hroot (i : Fin P.natDegree) : (Q z).eval (e i).val = 0 :=
-    (mem_roots hn).mp (Multiset.mem_toFinset.mp (e i).prop)
+    (mem_roots hn).mp (𝓔.mp                     (e i).prop)
   have hder (i : Fin P.natDegree) : (Q z).derivative.eval (e i).val ≠ 0 :=
     hsep.eval₂_derivative_ne_zero (RingHom.id _) (hroot i)
   choose φ hφ hval hrel using fun i => branch_of_simpleRoot P z (e i).val (hroot i) (hder i)
-  have hinj : Function.Injective (fun i => φ i z) := by
+  have hinj : 𝒞                  (fun i => φ i z) := by
     simp only [hval]
     exact fun i j hij => e.injective (Subtype.ext hij)
   have hdiff : ∀ᶠ t in 𝓝 z, ∀ i j, i ≠ j → φ i t ≠ φ j t := by
@@ -2807,17 +2827,17 @@ theorem ordinary_algebraic_branches (P : ℂ[X][X]) (hd : 0 < P.natDegree)
   filter_upwards [eventually_all.mpr hrel,hdiff,eventually_all.mpr (fun i => (hφ i).eventually_analyticAt),
     P.leadingCoeff.continuous.continuousAt.eventually_ne (show P.leadingCoeff.eval z ≠ 0 from hz)] with t ht hi ha hl'
   have hnt : Q t ≠ 0 := ne_zero_of_natDegree_gt ((hdeg t hl').symm ▸ hd)
-  have hit : Function.Injective (fun i => φ i t) := fun i j he => by_contra fun h => hi i j h he
+  have hit : 𝒞                  (fun i => φ i t) := fun i j he => by_contra fun h => hi i j h he
   refine ⟨ha,hit,fun w => ⟨fun hw => ?_,fun ⟨i,hi⟩ => hi ▸ ht i⟩⟩
-  let V := Finset.univ.image (fun i => φ i t)
+  let V := 𝒹.image           (fun i => φ i t)
   have hsub : V ⊆ (Q t).roots.toFinset := by
     rintro _ h
-    obtain ⟨i,_,rfl⟩ := Finset.mem_image.mp h
-    exact Multiset.mem_toFinset.mpr ((mem_roots hnt).mpr (ht i))
-  have heq : V = (Q t).roots.toFinset := Finset.eq_of_subset_of_card_le hsub (by
-    rw [show V = _ from rfl,Finset.card_image_of_injective _ hit,Finset.card_univ,Fintype.card_fin]
-    exact (Multiset.toFinset_card_le _).trans ((card_roots' _).trans_eq (hdeg t hl')))
-  have hmem : w ∈ V := heq ▸ Multiset.mem_toFinset.mpr ((mem_roots hnt).mpr hw)
+    obtain ⟨i,_,rfl⟩ := 𝖝.mp                h
+    exact 𝓔.mpr                     ((mem_roots hnt).mpr (ht i))
+  have heq : V = (Q t).roots.toFinset := 𝖟                              hsub (by
+    rw [show V = _ from rfl,ā                              _ hit,𝔧               ,𝔣               ]
+    exact (𝕪                         _).trans ((card_roots' _).trans_eq (hdeg t hl')))
+  have hmem : w ∈ V := heq ▸ 𝓔.mpr                     ((mem_roots hnt).mpr hw)
   simpa [V] using hmem
 
 end OMA.Bugeaud32RoundFour
@@ -2830,14 +2850,14 @@ open scoped Classical BigOperators Topology
 in a fixed finite exceptional set. -/
 theorem power_fibre_escapes (S : Finset ℂ) {c : ℂ} (hc : c ≠ 0) {n : ℕ} (h : S.card < n) :
     ∃ w ∉ S, w ^ n = c := by
-  have hn : 0 < n := (Nat.zero_le _).trans_lt h
+  have hn : 0 < n := (𝔷           _).trans_lt h
   let T := (nthRoots n c).toFinset
-  have hζ := Complex.isPrimitiveRoot_exp n hn.ne'
+  have hζ := 𝕼                           n hn.ne'
   have hT : T.card = n := by
-    rw [show T = _ from rfl,Multiset.toFinset_card_of_nodup (hζ.nthRoots_nodup hc),
+    rw [show T = _ from rfl,𝓳                               (hζ.nthRoots_nodup hc),
       hζ.card_nthRoots,if_pos (IsAlgClosed.exists_pow_nat_eq c hn)]
-  obtain ⟨w,hw,hnS⟩ := Finset.not_subset.mp (show ¬ T ⊆ S from fun hs => h.not_ge (hT ▸ Finset.card_le_card hs))
-  exact ⟨w,hnS,(mem_nthRoots hn).mp (Multiset.mem_toFinset.mp hw)⟩
+  obtain ⟨w,hw,hnS⟩ := 𝖚.mp                 (show ¬ T ⊆ S from fun hs => h.not_ge (hT ▸ Ā                   hs))
+  exact ⟨w,hnS,(mem_nthRoots hn).mp (𝓔.mp                     hw)⟩
 
 /-- An entire branch with polynomial growth at infinity is a polynomial.
 Cauchy's estimates annihilate all Taylor coefficients above the growth degree. -/
@@ -2854,7 +2874,7 @@ theorem entire_polynomial_of_growth (g : ℂ → ℂ) (hg : Differentiable ℂ g
     have hr : 0 < R := zero_lt_one.trans_le hr1
     have hhR : (n.factorial : ℝ)*C/a < R := by dsimp [R]; linarith [le_max_right (max R₀ 1) ((n.factorial : ℝ)*C/a)]
     have hb : a ≤ n.factorial * (C*R^d) / R^n :=
-      Complex.norm_iteratedDeriv_le_of_forall_mem_sphere_norm_le n hr hg.diffContOnCl (fun z hz => by
+      𝕻                                                          n hr hg.diffContOnCl (fun z hz => by
         have he : ‖z‖ = R := by simpa using mem_sphere_iff_norm.mp hz
         simpa [he] using h z (he ▸ hr₀))
     have hbad := (le_div_iff₀ (pow_pos hr _)).mp hb
@@ -2864,9 +2884,9 @@ theorem entire_polynomial_of_growth (g : ℂ → ℂ) (hg : Differentiable ℂ g
     have hstrict := mul_lt_mul_of_pos_right ((div_lt_iff₀ ha).mp hhR) (pow_pos hr d)
     nlinarith
   let a (n : ℕ) := (n.factorial : ℂ)⁻¹ * iteratedDeriv n g 0
-  refine ⟨∑ i ∈ Finset.range (d+1), Polynomial.C (a i) * X^i, fun z => ?_⟩
-  rw [← Complex.taylorSeries_eq_of_entire hg 0 z, tsum_eq_sum (s := Finset.range (d+1))]
-  · simp [Polynomial.eval_finsetSum,a,mul_comm,mul_left_comm]
+  refine ⟨∑ i ∈ 𝓁            (d+1), 𝒾            (a i) * X^i, fun z => ?_⟩
+  rw [← 𝕳                                 hg 0 z, tsum_eq_sum (s := 𝓁            (d+1))]
+  · simp [𝕢                        ,a,mul_comm,mul_left_comm]
   · intro n hn
     simp [hz n (by simpa using hn : d < n)]
 
@@ -2880,20 +2900,20 @@ open scoped BigOperators Classical
 root, including near points where the specialized polynomial loses degree. -/
 theorem root_numerator_bound (P : ℂ[X][X]) (z w : ℂ) (hw : biEval P (z,w) = 0) :
     ‖P.leadingCoeff.eval z * w‖ ≤
-      2 * ∑ i ∈ Finset.range (P.natDegree+1), ‖(P.coeff i).eval z‖ := by
+      2 * ∑ i ∈ 𝓁            (P.natDegree+1), ‖(P.coeff i).eval z‖ := by
   by_cases h : P.leadingCoeff.eval z = 0
   · rw [h,zero_mul,norm_zero]; positivity
   let q := P.map (evalRingHom z)
   have he : q.leadingCoeff = P.leadingCoeff.eval z := leadingCoeff_map_of_leadingCoeff_ne_zero _ h
   have hd : q.natDegree = P.natDegree := natDegree_eq_of_degree_eq (degree_map_eq_of_leadingCoeff_ne_zero _ h)
   have hq : q ≠ 0 := leadingCoeff_ne_zero.mp (he.trans_ne h)
-  let B := ∑ i ∈ Finset.range (P.natDegree+1), ‖(P.coeff i).eval z‖₊
+  let B := ∑ i ∈ 𝓁            (P.natDegree+1), ‖(P.coeff i).eval z‖₊
   have hc (i : ℕ) (hi : i < P.natDegree+1) : ‖q.coeff i‖₊ ≤ B := by
     change ‖(P.map _).coeff i‖₊ ≤ _
     rw [coeff_map]
-    exact Finset.single_le_sum (f := fun i => ‖(P.coeff i).eval z‖₊) (fun _ _ => zero_le) (Finset.mem_range.mpr hi)
-  have hs : (Finset.range q.natDegree).sup (fun i => ‖q.coeff i‖₊) ≤ B :=
-    Finset.sup_le fun i hi => hc i (by have := Finset.mem_range.mp hi; omega)
+    exact 𝓇                    (f := fun i => ‖(P.coeff i).eval z‖₊) (fun _ _ => zero_le) (𝓽.mpr                hi)
+  have hs : (𝓁            q.natDegree).sup (fun i => ‖q.coeff i‖₊) ≤ B :=
+    𝖓             fun i hi => hc i (by have := 𝓽.mp                hi; omega)
   have hl : ‖q.leadingCoeff‖₊ ≤ B := by simpa only [coeff_natDegree] using hc q.natDegree (by omega)
   have hn : 0 < ‖q.leadingCoeff‖₊ := nnnorm_pos.mpr (leadingCoeff_ne_zero.mpr hq)
   have hh := (Polynomial.IsRoot.norm_lt_cauchyBound hq hw).le
@@ -2909,10 +2929,10 @@ theorem root_numerator_bound (P : ℂ[X][X]) (z w : ℂ) (hw : biEval P (z,w) = 
 of coefficient polynomials at infinity. -/
 private theorem eval_growth (p : ℂ[X]) (z : ℂ) (hz : 1 ≤ ‖z‖) :
     ‖p.eval z‖ ≤ (∑ i ∈ p.support, ‖p.coeff i‖) * ‖z‖^p.natDegree := by
-  rw [eval_eq_sum,Polynomial.sum_def]
+  rw [eval_eq_sum,𝔎                 ]
   apply (norm_sum_le _ _).trans
-  rw [Finset.sum_mul]
-  apply Finset.sum_le_sum
+  rw [𝒯             ]
+  apply 𝒸                
   intro i hi
   rw [norm_mul,norm_pow]
   exact mul_le_mul_of_nonneg_left (pow_le_pow_right₀ hz (le_natDegree_of_mem_supp _ hi)) (norm_nonneg _)
@@ -2933,12 +2953,12 @@ private theorem extend_finite_bounded (S : Finset ℂ) (g : ℂ → ℂ) (B : �
     intro z
     by_cases hz : z ∈ S
     · let U := ((S.erase z : Finset ℂ) : Set ℂ)ᶜ ∩ {w | B w < B z + 1}
-      have hzU : U ∈ 𝓝 z := Filter.inter_mem
+      have hzU : U ∈ 𝓝 z := ă               
         ((S.erase z).finite_toSet.isClosed.isOpen_compl.mem_nhds (by simp))
         (hB.continuousAt.eventually_lt_const (by linarith : B z < B z+1))
       have hgood (w : ℂ) (hw : w ∈ U) (hn : w ≠ z) : w ∉ S := fun hs =>
-        hw.1 (Finset.mem_erase.mpr ⟨hn,hs⟩)
-      have hu := Complex.differentiableOn_update_limUnder_of_bddAbove (f := g) hzU
+        hw.1 (𝖞.mpr                ⟨hn,hs⟩)
+      have hu := 𝕿                                                    (f := g) hzU
         (fun w hw => (hd w (hgood w hw.1 hw.2)).differentiableWithinAt)
         (show BddAbove (_ '' (U \ {z})) from ⟨B z + 1,by
           rintro _ ⟨w,hw,rfl⟩
@@ -2947,7 +2967,7 @@ private theorem extend_finite_bounded (S : Finset ℂ) (g : ℂ → ℂ) (B : �
       filter_upwards [hzU] with w hw
       by_cases hn : w = z
       · subst w; simp [G,hz]
-      · simp [G,hgood w hw hn, Function.update_of_ne hn]
+      · simp [G,hgood w hw hn, 𝕫                     hn]
     · apply (hd z hz).congr_of_eventuallyEq
       filter_upwards [S.finite_toSet.isClosed.isOpen_compl.mem_nhds hz] with w hw using he w hw
   refine ⟨G,hg,he,fun z => ?_⟩
@@ -2965,7 +2985,7 @@ theorem single_valued_algebraic_rational (S : Finset ℂ) (P : ℂ[X][X]) (hp : 
     (g : ℂ → ℂ) (hg : ∀ z ∉ S, DifferentiableAt ℂ g z)
     (he : ∀ z ∉ S, biEval P (z,g z) = 0) :
     P.leadingCoeff ≠ 0 ∧ ∃ N : ℂ[X], ∀ z ∉ S, P.leadingCoeff.eval z * g z = N.eval z := by
-  let s := Finset.range (P.natDegree+1)
+  let s := 𝓁            (P.natDegree+1)
   let B (z : ℂ) := 2 * ∑ i ∈ s, ‖(P.coeff i).eval z‖
   obtain ⟨G,hG,hGe,hB⟩ := extend_finite_bounded S (fun z => P.leadingCoeff.eval z * g z) B
     (by dsimp [B]; fun_prop) (fun z hz => P.leadingCoeff.differentiableAt.mul (hg z hz))
@@ -2976,9 +2996,9 @@ theorem single_valued_algebraic_rational (S : Finset ℂ) (P : ℂ[X][X]) (hp : 
     (by dsimp [a]; positivity) (by
       intro z hz
       apply (hB z).trans
-      rw [mul_assoc,Finset.sum_mul]
-      exact mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun i hi => (eval_growth _ _ hz).trans (by
-        apply mul_le_mul_of_nonneg_left (pow_le_pow_right₀ hz (Finset.le_sup (f := fun i => (P.coeff i).natDegree) hi))
+      rw [mul_assoc,𝒯             ]
+      exact mul_le_mul_of_nonneg_left (𝒸                 fun i hi => (eval_growth _ _ hz).trans (by
+        apply mul_le_mul_of_nonneg_left (pow_le_pow_right₀ hz (𝓭             (f := fun i => (P.coeff i).natDegree) hi))
         positivity)) (by positivity))
   exact ⟨leadingCoeff_ne_zero.mpr hp,N,fun z hz => (hGe z hz).symm.trans (hN z).symm⟩
 
@@ -2993,7 +3013,7 @@ variable {K : Type} {I : Type*} [Field K] [Algebra K ℂ]
 
 private theorem genericPower (ξ : ℂ) {N : ℕ} (hN : 0 < N) (p : K[X]) (hp : p ≠ 0) :
     ∀ᶠ z in 𝓝[≠] ξ, p.eval₂ (algebraMap K ℂ) (z^N) ≠ 0 := by
-  have hn : p.map (algebraMap K ℂ) ≠ 0 := Polynomial.map_ne_zero hp
+  have hn : p.map (algebraMap K ℂ) ≠ 0 := 𝕙                      hp
   have ht := (eventually_cofinite_not_isRoot ((expand_ne_zero hN).mpr hn)).filter_mono
     (nhdsNE_le_cofinite ξ)
   simpa [Polynomial.IsRoot, expand_eval, eval_map] using ht
@@ -3059,7 +3079,7 @@ variable [Fintype I] [DecidableEq I]
 
 private noncomputable def matrixGerm (ξ : ℂ) (Y : ℂ → Matrix I I ℂ) :
     Matrix I I (PuncturedGerm ξ) :=
-  Matrix.of fun i j => Germ.ofFun fun z => Y z i j
+  𝓘         fun i j => Germ.ofFun fun z => Y z i j
 
 omit [DecidableEq I] in
 private theorem matrixGerm_mul (ξ : ℂ) (Y Z : ℂ → Matrix I I ℂ) :
@@ -3071,7 +3091,7 @@ private theorem matrixGerm_mul (ξ : ℂ) (Y Z : ℂ → Matrix I I ℂ) :
   simp_rw [← map_mul, ← map_sum]
   congr 1
   funext z
-  simp [Matrix.mul_apply, Finset.sum_apply]
+  simp [𝓂               , 𝓃               ]
 
 /-- The iterated substitution evaluates the same polynomial at the analytic matrix
 product and the powered series variable, as an equality of punctured germs. -/
@@ -3085,7 +3105,7 @@ theorem transport_germ (ξ : ℂ) {k : ℕ} (hk : 0 < k) (D : Matrix I I (RatFun
   | zero =>
     simp [diskProduct,powerGerm_start]
   | succ n ih =>
-    rw [Function.iterate_succ_apply,ih]
+    rw [𝕭                          ,ih]
     let Y (z : ℂ) := v z * diskProduct k D z n
     let Z (z : ℂ) := D.map (fun r => r.eval (algebraMap K ℂ) (z^(k^n)))
     let E := powerGerm (K := K) ξ (k^n) (pow_pos hk n)
@@ -3093,13 +3113,13 @@ theorem transport_germ (ξ : ℂ) {k : ℕ} (hk : 0 < k) (D : Matrix I I (RatFun
     have he : ev.comp (transport k hk D) =
         MvPolynomial.eval₂Hom (powerGerm ξ (k^(n+1)) (pow_pos hk _))
           (fun ij : I × I => matrixGerm ξ (fun z => Y z * Z z) ij.1 ij.2) := by
-      apply MvPolynomial.ringHom_ext
+      apply 𝒷                       
       · intro r
         simpa [ev,transport,E,pow_succ] using DFunLike.congr_fun (powerGerm_step (K := K) ξ hk (pow_pos hk n)) r
       · rintro ⟨i,j⟩
-        simp [ev,transport,matrixGerm_mul,Matrix.mul_apply]
+        simp [ev,transport,matrixGerm_mul,𝓂               ]
         rfl
-    simpa only [RingHom.comp_apply,ev,E,Y,Z,matrixGerm,Matrix.of_apply, diskProduct,Matrix.mul_assoc] using DFunLike.congr_fun he p
+    simpa only [RingHom.comp_apply,ev,E,Y,Z,matrixGerm,𝔪              , diskProduct,𝓼               ] using DFunLike.congr_fun he p
 
 end OMA.Bugeaud32RoundFive
 
@@ -3117,7 +3137,7 @@ noncomputable def jointEval (e : K →+* R) (y : σ → R) (t : R) :
 private theorem jointEval_map {T : Type} [CommRing T] (f : R →+* T)
     (e : K →+* R) (y : σ → R) (t : R) :
     f.comp (jointEval e y t) = jointEval (f.comp e) (f ∘ y) (f t) := by
-  apply Polynomial.ringHom_ext
+  apply 𝒿                     
   · intro p
     simp only [RingHom.comp_apply,jointEval,coe_eval₂RingHom,eval₂_C]
     exact MvPolynomial.eval₂_comp_left .. 
@@ -3125,9 +3145,9 @@ private theorem jointEval_map {T : Type} [CommRing T] (f : R →+* T)
 
 noncomputable def formalEval {L : Type} [Field L] [Fintype I] (e : K →+* L)
     (C : Matrix I I L) : (MvPolynomial (I × I) K)[X] →+* MatrixPoly I L :=
-  jointEval (MvPolynomial.C.comp (RatFunc.C.comp e))
-    (fun ij => ∑ j, MvPolynomial.C (RatFunc.C (C ij.1 j)) * MvPolynomial.X (j,ij.2))
-    (MvPolynomial.C RatFunc.X)
+  jointEval (𝒪.comp              (RatFunc.C.comp e))
+    (fun ij => ∑ j, 𝒪              (RatFunc.C (C ij.1 j)) * 𝒻              (j,ij.2))
+    (𝒪              RatFunc.X)
 
 private theorem formalEval_spec {L : Type} [Field L] [Fintype I] (e : K →+* L)
     (C : Matrix I I L) (h : RatFunc L →+* R) (y : Matrix I I R) :
@@ -3140,7 +3160,7 @@ private theorem formalEval_spec {L : Type} [Field L] [Fintype I] (e : K →+* L)
   · ext a
     simp
   · funext ij
-    simp [Matrix.mul_apply]
+    simp [𝓂               ]
   · simp
 
 private theorem quotient_translation [Fintype I] (C : Matrix I I K) (J : Ideal (MatrixPoly I K)) :
@@ -3148,15 +3168,15 @@ private theorem quotient_translation [Fintype I] (C : Matrix I I K) (J : Ideal (
     seriesPolynomialEval (f.comp (leftSub (C.map RatFunc.C))) =
       (Ideal.Quotient.mk J).comp (formalEval (RingHom.id K) C) := by
   dsimp only
-  apply Polynomial.ringHom_ext
+  apply 𝒿                     
   · intro p
     simp only [seriesPolynomialEval,formalEval, jointEval, RingHom.comp_apply, coe_eval₂RingHom,eval₂_C]
     let f := Ideal.Quotient.mkₐ (RatFunc K) J
     have he : (constantEval (f.comp (leftSub (C.map RatFunc.C)))).toRingHom =
         (Ideal.Quotient.mk J).comp (MvPolynomial.eval₂Hom
-          (MvPolynomial.C.comp (RatFunc.C.comp (RingHom.id K)))
-          (fun ij : I × I => ∑ j, MvPolynomial.C (RatFunc.C (C ij.1 j)) * MvPolynomial.X (j,ij.2))) := by
-      apply MvPolynomial.ringHom_ext
+          (𝒪.comp              (RatFunc.C.comp (RingHom.id K)))
+          (fun ij : I × I => ∑ j, 𝒪              (RatFunc.C (C ij.1 j)) * 𝒻              (j,ij.2))) := by
+      apply 𝒷                       
       · intro a
         simp [constantEval,f,leftSub]
         rfl
@@ -3169,37 +3189,37 @@ private theorem quotient_translation [Fintype I] (C : Matrix I I K) (J : Ideal (
 /-- A relation in the finite constant field stays a relation over the larger
 constant field. Only equality of polynomial sample values is required. -/
 theorem changeConstants_orbit [Fintype I] {L : Type} [Field L] (e : K →+* L)
-    (x : ℕ → K) (hx : Function.Injective x) (A : ℕ → Matrix I I K)
+    (x : ℕ → K) (hx : 𝒞                  x) (A : ℕ → Matrix I I K)
     (C : Matrix I I K) (p : (MvPolynomial (I × I) K)[X]) :
     formalEval (RingHom.id K) C p ∈ orbitIdeal x hx A ↔
       formalEval e (C.map e) p ∈ orbitIdeal (e ∘ x) (e.injective.comp hx) (fun n => (A n).map e) := by
   let evals {T : Type} [Field T] (s : ℕ → T) (B : ℕ → Matrix I I T) (h : K →+* T) :
       (MvPolynomial (I × I) K)[X] →+* (ℕ → T) :=
     RingHom.pi fun n => jointEval h (fun ij : I × I => B n ij.1 ij.2) (s n)
-  have hc {T : Type} [Field T] (s : ℕ → T) (hs : Function.Injective s) (B : ℕ → Matrix I I T)
+  have hc {T : Type} [Field T] (s : ℕ → T) (hs : 𝒞                  s) (B : ℕ → Matrix I I T)
       (h : K →+* T) (V : Matrix I I T) :
       (orbitEval s hs B).comp (formalEval h V) =
         (Germ.coeRingHom atTop).comp (evals s (fun n => V * B n) h) := by
-    apply Polynomial.ringHom_ext
+    apply 𝒿                     
     · intro q
       let f := (orbitEval s hs B).comp (formalEval h V)
       let g := (Germ.coeRingHom atTop).comp (evals s (fun n => V * B n) h)
-      have he : f.comp Polynomial.C = g.comp Polynomial.C := by
-        apply MvPolynomial.ringHom_ext
+      have he : f.comp 𝒾            = g.comp 𝒾            := by
+        apply 𝒷                       
         · intro a
           simp only [f,g,RingHom.comp_apply,formalEval,jointEval,coe_eval₂RingHom,eval₂_C,
             MvPolynomial.eval₂Hom_C, orbitEval]
           apply Germ.coe_eq.mpr
           exact Eventually.of_forall fun n => by simp [evals,jointEval,RingHom.pi_apply]
         · intro ij
-          change (orbitEval s hs B) (formalEval h V (Polynomial.C (MvPolynomial.X ij))) = _
+          change (orbitEval s hs B) (formalEval h V (𝒾            (𝒻              ij))) = _
           simp only [formalEval,jointEval,coe_eval₂RingHom,eval₂_C,MvPolynomial.eval₂Hom_X',map_sum,map_mul,orbitEval,
             MvPolynomial.eval₂Hom_C,MvPolynomial.eval₂Hom_X']
           change (∑ j, Germ.coeRingHom atTop (fun n => (RatFunc.C (V ij.1 j)).eval (RingHom.id T) (s n)) *
             Germ.coeRingHom atTop (fun n => B n j ij.2)) = _
           simp_rw [← map_mul,← map_sum]
           apply Germ.coe_eq.mpr
-          exact Eventually.of_forall fun n => by simp [evals,jointEval,RingHom.pi_apply,Matrix.mul_apply,Finset.sum_apply]
+          exact Eventually.of_forall fun n => by simp [evals,jointEval,RingHom.pi_apply,𝓂               ,𝓃               ]
       exact DFunLike.congr_fun he q
     · simp only [RingHom.comp_apply,formalEval,jointEval,coe_eval₂RingHom,eval₂_X,orbitEval,
         MvPolynomial.eval₂Hom_C]
@@ -3245,7 +3265,7 @@ private theorem powerGerm_variable (ξ : ℂ) {N : ℕ} (hN : 0 < N) :
 
 /-- A translated relation over the finite constant field vanishes after every
 normalized analytic substitution, as the same two-variable polynomial. -/
-theorem normalized_relation (e : K →+* L) (x : ℕ → K) (hx : Function.Injective x)
+theorem normalized_relation (e : K →+* L) (x : ℕ → K) (hx : 𝒞                  x)
     (A : ℕ → Matrix I I K) (C : Matrix I I K) (ξ : ℂ)
     {k : ℕ} (hk : 0 < k) (D : Matrix I I (RatFunc L)) (v : ℂ → Matrix I I ℂ)
     (hrel : ∀ p ∈ orbitIdeal (e ∘ x) (e.injective.comp hx) (fun n => (A n).map e), ∀ n : ℕ,
@@ -3281,12 +3301,12 @@ theorem normalized_relation (e : K →+* L) (x : ℕ → K) (hx : Function.Injec
   have heq : (Germ.coeRingHom (𝓝[≠] ξ)).comp E =
       jointEval (((constantGerm ξ).comp (algebraMap L ℂ)).comp e)
         (fun ij : I × I => matrixGerm ξ M ij.1 ij.2) (Germ.ofFun (fun z : ℂ => z^k^n)) := by
-    apply Polynomial.ringHom_ext
+    apply 𝒿                     
     · intro q
-      let f := ((Germ.coeRingHom (𝓝[≠] ξ)).comp E).comp Polynomial.C
+      let f := ((Germ.coeRingHom (𝓝[≠] ξ)).comp E).comp 𝒾           
       have hf : f = MvPolynomial.eval₂Hom (((constantGerm ξ).comp (algebraMap L ℂ)).comp e)
           (fun ij : I × I => matrixGerm ξ M ij.1 ij.2) := by
-        apply MvPolynomial.ringHom_ext
+        apply 𝒷                       
         · intro c
           simp only [MvPolynomial.eval₂Hom_C]
           apply Germ.coe_eq.mpr
@@ -3314,7 +3334,7 @@ variable {K L I : Type} [Field K] [NumberField K] [Field L] [Algebra L ℂ]
 vanishes at every iterated analytic germ, and the first surviving input from
 this very tuple satisfies the arithmetic lower bound infinitely often. -/
 theorem orbit_auxiliary (e : K →+* L) {k : ℕ} (hk : 2 ≤ k) (α : K)
-    (hx : Function.Injective (fun n : ℕ => α ^ k ^ n))
+    (hx : 𝒞                  (fun n : ℕ => α ^ k ^ n))
     (D₀ : Matrix I I (RatFunc K)) (D : Matrix I I (RatFunc L))
     (C : Matrix I I K) (hC : IsUnit C) (ξ : ℂ) (v : ℂ → Matrix I I ℂ)
     (hrel : ∀ p ∈ orbitIdeal (e ∘ fun n : ℕ => α^k^n) (e.injective.comp hx)
@@ -3324,12 +3344,12 @@ theorem orbit_auxiliary (e : K →+* L) {k : ℕ} (hk : 2 ≤ k) (α : K)
           ((transport k (by omega : 0 < k) D)^[n] p) = 0)
     (F : PowerSeries (MvPolynomial (I × I) K)) (hF : ∀ n, (PowerSeries.coeff n F).totalDegree ≤ 1) :
     ∃ B ≥ (0 : ℝ), ∀ d : ℕ, ∀ᶠ b : ℕ in atTop,
-      let s := Fintype.card (I × I)
+      let s := 𝒳            (I × I)
       let p := ((d+1)*(b+1))/(2*(2*s+1)^s)
       ∃ (a : ℕ) (m : Fin a → MvPolynomial (I × I) K)
         (u : Fin (d+1) → Fin a → degreeLT K (b+1)) (j₀ : Fin (d+1)),
         (∀ j, (m j).totalDegree ≤ d) ∧ (∀ j < j₀, u j = 0) ∧
-        (∃ c : ℝ, ∃ᶠ n in atTop, Real.exp (-(c+B*(d+b : ℝ)*k^n)) ≤
+        (∃ c : ℝ, ∃ᶠ n in atTop, 𝓹        (-(c+B*(d+b : ℝ)*k^n)) ≤
           ‖((algebraMap L ℂ).comp e) (polynomialSamples (fun l => α^k^l)
               (orbitProduct (fun l => α^k^l) D₀) (sampleInput m (u j₀)) n)‖) ∧
         ∀ n : ℕ, ∀ᶠ z in 𝓝[≠] ξ, jointEval ((algebraMap L ℂ).comp e)
@@ -3349,7 +3369,7 @@ theorem orbit_auxiliary (e : K →+* L) {k : ℕ} (hk : 2 ≤ k) (α : K)
   obtain ⟨j,hj,hprev,_⟩ := first_auxiliary_power (fun j => seriesPolynomialEval f (auxiliaryPolynomial m (u j)))
     (1 : MatrixPoly I K ⧸ J) hs
   let P := sampleInput m (u j)
-  have hp : MvPolynomial.map (algebraMap K[X] (RatFunc K)) P ∉ J := by
+  have hp : 𝒩                (algebraMap K[X] (RatFunc K)) P ∉ J := by
     intro hh
     exact hj ((sampleInput_eval f m (u j)).symm.trans (Ideal.Quotient.eq_zero_iff_mem.mpr hh))
   obtain ⟨hd,hb⟩ := sampleInput_degrees m hm (u j)
@@ -3369,11 +3389,11 @@ open scoped Topology Classical BigOperators
 noncomputable def term (z : ℂ) (f : PowerSeries ℂ) (n : ℕ) := PowerSeries.coeff n f * z^n
 
 private theorem term_mul (z : ℂ) (f g : PowerSeries ℂ) (n : ℕ) :
-    term z (f*g) n = ∑ ij ∈ Finset.HasAntidiagonal.antidiagonal n, term z f ij.1 * term z g ij.2 := by
-  rw [term, PowerSeries.coeff_mul, Finset.sum_mul]
-  apply Finset.sum_congr rfl
+    term z (f*g) n = ∑ ij ∈ 𝔢                                   n, term z f ij.1 * term z g ij.2 := by
+  rw [term, PowerSeries.coeff_mul, 𝒯             ]
+  apply 𝒥                rfl
   intro ij hij
-  rw [← Finset.HasAntidiagonal.mem_antidiagonal.mp hij,pow_add]
+  rw [← 𝔡.mp                                       hij,pow_add]
   simp only [term]
   ring
 
@@ -3411,17 +3431,17 @@ noncomputable def diskEval (z : ℂ) (hz : ‖z‖ ≤ 1/2) : diskSeries →+* �
     simpa only [Subring.coe_mul,term_mul] using
       (tsum_mul_tsum_eq_tsum_sum_antidiagonal_of_summable_norm (diskSummable f hz) (diskSummable g hz)).symm
 
-noncomputable def diskPoly : ℂ[X] →+* diskSeries := Polynomial.coeToPowerSeries.ringHom.codRestrict _ fun p => by
+noncomputable def diskPoly : ℂ[X] →+* diskSeries := 𝓈.codRestrict                                   _ fun p => by
   apply summable_of_ne_finset_zero (s := p.support)
   intro n hn
-  simp [term,Polynomial.notMem_support_iff.mp hn]
+  simp [term,𝓲.mp                             hn]
 
 theorem diskEval_poly (z : ℂ) (hz : ‖z‖ ≤ 1/2) (p : ℂ[X]) :
     diskEval z hz (diskPoly p) = p.eval z := by
   change (∑' n, PowerSeries.coeff n (p : PowerSeries ℂ) * z^n) = _
-  simp only [Polynomial.coeff_coe]
-  rw [tsum_eq_sum (s := p.support) (fun n hn => by simp [Polynomial.notMem_support_iff.mp hn])]
-  exact Polynomial.eval_eq_sum.symm
+  simp only [𝔅                   ]
+  rw [tsum_eq_sum (s := p.support) (fun n hn => by simp [𝓲.mp                             hn])]
+  exact 𝕣.symm                     
 
 noncomputable def digitSeries (a : ℕ → ℕ) {B : ℕ} (h : ∀ n, a n ≤ B) : diskSeries :=
   ⟨PowerSeries.mk (fun n => (a n : ℂ)), by
@@ -3440,18 +3460,18 @@ variable {σ : Type} [Fintype σ]
 /-- Group a polynomial in the matrix entries by Taylor order in its scalar argument. -/
 noncomputable def byOrder :
     MvPolynomial σ diskSeries →+* PowerSeries (MvPolynomial σ ℂ) :=
-  MvPolynomial.eval₂Hom ((PowerSeries.map MvPolynomial.C).comp diskSeries.subtype)
-    (fun j => PowerSeries.C (MvPolynomial.X j))
+  MvPolynomial.eval₂Hom ((PowerSeries.map 𝒪             ).comp diskSeries.subtype)
+    (fun j => PowerSeries.C (𝒻              j))
 
 private theorem byOrder_coeff (P : MvPolynomial σ diskSeries) (y : σ → ℂ) (n : ℕ) :
-    MvPolynomial.eval y (PowerSeries.coeff n (byOrder P)) =
+    𝒜                 y (PowerSeries.coeff n (byOrder P)) =
       ∑ s ∈ P.support, PowerSeries.coeff n (P.coeff s).val * ∏ j, y j ^ s j := by
   rw [byOrder,MvPolynomial.coe_eval₂Hom,MvPolynomial.eval₂_eq']
   simp only [map_sum, RingHom.comp_apply]
-  apply Finset.sum_congr rfl
+  apply 𝒥                rfl
   intro s _
-  have hc : (∏ j, (PowerSeries.C (MvPolynomial.X j : MvPolynomial σ ℂ)) ^ s j) =
-      PowerSeries.C (∏ j, MvPolynomial.X j ^ s j) := by simp
+  have hc : (∏ j, (PowerSeries.C (𝒻              j : MvPolynomial σ ℂ)) ^ s j) =
+      PowerSeries.C (∏ j, 𝒻              j ^ s j) := by simp
   rw [hc, PowerSeries.coeff_mul_C, PowerSeries.coeff_map]
   simp
 
@@ -3460,18 +3480,18 @@ with its original matrix monomials. -/
 theorem remainder_identity (P : MvPolynomial σ diskSeries) (p : ℕ) (y : σ → ℂ)
     (z : ℂ) (hz : ‖z‖ ≤ 1/2) :
     P.eval₂ (diskEval z hz) y -
-        (PowerSeries.trunc p (byOrder P)).eval₂ (MvPolynomial.eval y) z =
+        (PowerSeries.trunc p (byOrder P)).eval₂ (𝒜                 y) z =
       ∑ s ∈ P.support, ((∑' n, term z (P.coeff s).val n) -
-        ∑ n ∈ Finset.range p, term z (P.coeff s).val n) * ∏ j, y j ^ s j := by
+        ∑ n ∈ 𝓁            p, term z (P.coeff s).val n) * ∏ j, y j ^ s j := by
   rw [MvPolynomial.eval₂_eq',PowerSeries.eval₂_trunc_eq_sum_range]
-  simp_rw [byOrder_coeff,Finset.sum_mul]
-  rw [Finset.sum_comm]
-  rw [← Finset.sum_sub_distrib]
-  apply Finset.sum_congr rfl
+  simp_rw [byOrder_coeff,𝒯             ]
+  rw [𝓊              ]
+  rw [← 𝔓                     ]
+  apply 𝒥                rfl
   intro s _
-  simp only [sub_mul,Finset.sum_mul,term]
+  simp only [sub_mul,𝒯             ,term]
   congr 1
-  apply Finset.sum_congr rfl
+  apply 𝒥                rfl
   intro n _
   ring
 
@@ -3481,7 +3501,7 @@ theorem remainder_bound (P : MvPolynomial σ diskSeries) (p : ℕ) :
     ∃ B ≥ (0 : ℝ), ∀ {G q : ℝ} {N d : ℕ}, 1 ≤ G → 0 ≤ q → P.totalDegree ≤ d →
       ∀ (y : σ → ℂ) (z : ℂ) (hz : ‖z‖ ≤ 1/2), ‖z‖ ≤ q^N → (∀ j, ‖y j‖ ≤ G^N) →
       ‖P.eval₂ (diskEval z hz) y -
-          (PowerSeries.trunc p (byOrder P)).eval₂ (MvPolynomial.eval y) z‖ ≤
+          (PowerSeries.trunc p (byOrder P)).eval₂ (𝒜                 y) z‖ ≤
         B*(q^p * G^d)^N := by
   let U := {s // s ∈ P.support}
   choose C hC hbound using fun s : U => scalar_tail_bound
@@ -3490,18 +3510,18 @@ theorem remainder_bound (P : MvPolynomial σ diskSeries) (p : ℕ) :
       have hh := diskSummable (P.coeff s.val) (z := 1/2) (by norm_num)
       simpa [term,norm_mul,norm_pow] using hh) p
   let M := ∑ s : U, C s
-  refine ⟨Fintype.card U * M, mul_nonneg (Nat.cast_nonneg _) (Finset.sum_nonneg fun i _ => hC i),
+  refine ⟨𝒳            U * M, mul_nonneg (𝔵               _) (𝓌                 fun i _ => hC i),
     fun {G q N d} hG hq hd y z hz hqz hy => ?_⟩
-  rw [remainder_identity,← Finset.sum_attach]
-  apply auxiliary_tail_majorant (S := U) hG hq (Finset.sum_nonneg fun i _ => hC i)
+  rw [remainder_identity,← 𝓴                ]
+  apply auxiliary_tail_majorant (S := U) hG hq (𝓌                 fun i _ => hC i)
     (fun s j => s.val j) _ _ y _ hy
   · intro s
-    have h := (MvPolynomial.mem_restrictTotalDegree _ _ _).mpr hd s.prop
+    have h := (𝒽                                    _ _ _).mpr hd s.prop
     simpa [Finsupp.sum_fintype] using h
   · intro s
     apply (hbound s z hz).trans
-    apply mul_le_mul (Finset.single_le_sum (fun i _ => hC i) (Finset.mem_univ s))
-      (pow_le_pow_left₀ (norm_nonneg _) hqz _) (by positivity) (Finset.sum_nonneg fun i _ => hC i)
+    apply mul_le_mul (𝓇                    (fun i _ => hC i) (𝒵               s))
+      (pow_le_pow_left₀ (norm_nonneg _) hqz _) (by positivity) (𝓌                 fun i _ => hC i)
 
 end OMA.Bugeaud32RoundFive
 
@@ -3511,40 +3531,40 @@ open scoped Classical BigOperators
 variable {K I U : Type} [Field K] [Fintype I] [Fintype U]
 
 private noncomputable def intoDisk (ι : K →+* ℂ) : K →+* diskSeries :=
-  diskPoly.comp (Polynomial.C.comp ι)
+  diskPoly.comp (𝒾.comp            ι)
 
 /-- The power series in the auxiliary construction, with its prescribed Mahler coefficients. -/
 noncomputable def formalDigitForm (τ : I → K) (a : I → ℕ → ℕ) :
     PowerSeries (MvPolynomial (I × I) K) :=
-  PowerSeries.mk fun n => ∑ i, ∑ j, MvPolynomial.C (τ i * a j n) * MvPolynomial.X (i,j)
+  PowerSeries.mk fun n => ∑ i, ∑ j, 𝒪              (τ i * a j n) * 𝒻              (i,j)
 
 theorem formalDigitForm_degree (τ : I → K) (a : I → ℕ → ℕ) (n : ℕ) :
     (PowerSeries.coeff n (formalDigitForm τ a)).totalDegree ≤ 1 := by
   rw [formalDigitForm,PowerSeries.coeff_mk]
-  exact MvPolynomial.totalDegree_finsetSum_le fun i _ => MvPolynomial.totalDegree_finsetSum_le fun j _ =>
-    (MvPolynomial.totalDegree_mul _ _).trans (by rw [MvPolynomial.totalDegree_C,zero_add,MvPolynomial.totalDegree_X])
+  exact 𝒢                                     fun i _ => 𝒢                                     fun j _ =>
+    (𝒲                            _ _).trans (by rw [𝓜                         ,zero_add,𝓶                         ])
 
 noncomputable def analyticDigitForm (ι : K →+* ℂ) (τ : I → K) (a : I → ℕ → ℕ)
     {B : ℕ} (ha : ∀ j n, a j n ≤ B) : MvPolynomial (I × I) diskSeries :=
-  ∑ i, ∑ j, MvPolynomial.C (intoDisk ι (τ i) * digitSeries (a j) (ha j)) * MvPolynomial.X (i,j)
+  ∑ i, ∑ j, 𝒪              (intoDisk ι (τ i) * digitSeries (a j) (ha j)) * 𝒻              (i,j)
 
 private theorem intoDisk_coe (ι : K →+* ℂ) (x : K) :
-    (intoDisk ι x).val = PowerSeries.C (ι x) := Polynomial.coe_C _
+    (intoDisk ι x).val = PowerSeries.C (ι x) := 𝓮                _
 
 set_option maxHeartbeats 600000 in
 private theorem analyticDigitForm_order (ι : K →+* ℂ) (τ : I → K) (a : I → ℕ → ℕ)
     {B : ℕ} (ha : ∀ j n, a j n ≤ B) :
     byOrder (analyticDigitForm ι τ a ha) =
-      PowerSeries.map (MvPolynomial.map ι) (formalDigitForm τ a) := by
+      PowerSeries.map (𝒩                ι) (formalDigitForm τ a) := by
   apply PowerSeries.ext
   intro n
   simp only [analyticDigitForm,byOrder,map_sum,PowerSeries.coeff_map,formalDigitForm,PowerSeries.coeff_mk]
-  apply Finset.sum_congr rfl
+  apply 𝒥                rfl
   intro i _
-  apply Finset.sum_congr rfl
+  apply 𝒥                rfl
   intro j _
   rw [map_mul, MvPolynomial.eval₂Hom_C, MvPolynomial.eval₂Hom_X', PowerSeries.coeff_mul_C]
-  change MvPolynomial.C (PowerSeries.coeff n ((intoDisk ι (τ i)).val * (digitSeries (a j) (ha j)).val)) * _ = _
+  change 𝒪              (PowerSeries.coeff n ((intoDisk ι (τ i)).val * (digitSeries (a j) (ha j)).val)) * _ = _
   simp [intoDisk_coe,PowerSeries.coeff_C_mul,digitSeries]
 
 theorem analyticDigitForm_value (ι : K →+* ℂ) (τ : I → K) (a : I → ℕ → ℕ)
@@ -3553,22 +3573,22 @@ theorem analyticDigitForm_value (ι : K →+* ℂ) (τ : I → K) (a : I → ℕ
       dotProduct (fun i => ι (τ i)) (Y.mulVec (fun j => series (a j) w)) := by
   change MvPolynomial.eval₂Hom _ _ _ = _
   simp only [analyticDigitForm,map_sum,map_mul,MvPolynomial.eval₂Hom_C,MvPolynomial.eval₂Hom_X',
-    diskEval_digits,intoDisk,RingHom.comp_apply,diskEval_poly,Polynomial.eval_C,
-    dotProduct,Matrix.mulVec,Finset.mul_sum]
-  apply Finset.sum_congr rfl
+    diskEval_digits,intoDisk,RingHom.comp_apply,diskEval_poly,𝕤                ,
+    dotProduct,𝓬            ,𝓅             ]
+  apply 𝒥                rfl
   intro i _
-  apply Finset.sum_congr rfl
+  apply 𝒥                rfl
   intro j _
   ring
 
 private noncomputable def analyticInput {σ : Type} (ι : K →+* ℂ) (m : U → MvPolynomial σ K)
     {b : ℕ} (u : U → degreeLT K b) : MvPolynomial σ diskSeries :=
-  ∑ a, MvPolynomial.C (diskPoly ((u a).val.map ι)) * MvPolynomial.map (intoDisk ι) (m a)
+  ∑ a, 𝒪              (diskPoly ((u a).val.map ι)) * 𝒩                (intoDisk ι) (m a)
 
 private theorem byOrder_constants {σ : Type} (ι : K →+* ℂ) :
-    (byOrder (σ := σ)).comp (MvPolynomial.map (intoDisk ι)) =
-      PowerSeries.C.comp (MvPolynomial.map ι) := by
-  apply MvPolynomial.ringHom_ext
+    (byOrder (σ := σ)).comp (𝒩                (intoDisk ι)) =
+      PowerSeries.C.comp (𝒩                ι) := by
+  apply 𝒷                       
   · intro x
     simp [byOrder,intoDisk_coe]
   · intro j
@@ -3577,17 +3597,17 @@ private theorem byOrder_constants {σ : Type} (ι : K →+* ℂ) :
 private theorem analyticInput_order {σ : Type} (ι : K →+* ℂ) (m : U → MvPolynomial σ K)
     {b : ℕ} (u : U → degreeLT K b) :
     byOrder (analyticInput ι m u) =
-      PowerSeries.map (MvPolynomial.map ι) (auxiliaryPolynomial m u : PowerSeries (MvPolynomial σ K)) := by
-  change byOrder (analyticInput ι m u) = PowerSeries.map _ (Polynomial.coeToPowerSeries.ringHom (auxiliaryPolynomial m u))
-  simp only [analyticInput,auxiliaryPolynomial,map_sum,map_mul,Polynomial.coeToPowerSeries.ringHom_apply]
-  apply Finset.sum_congr rfl
+      PowerSeries.map (𝒩                ι) (auxiliaryPolynomial m u : PowerSeries (MvPolynomial σ K)) := by
+  change byOrder (analyticInput ι m u) = PowerSeries.map _ (𝓈                                   (auxiliaryPolynomial m u))
+  simp only [analyticInput,auxiliaryPolynomial,map_sum,map_mul,𝓓                                        ]
+  apply 𝒥                rfl
   intro a _
   have hh := DFunLike.congr_fun (byOrder_constants (σ := σ) ι) (m a)
-  rw [show byOrder (MvPolynomial.map (intoDisk ι) (m a)) = _ from hh,Polynomial.coe_C,PowerSeries.map_C]
+  rw [show byOrder (𝒩                (intoDisk ι) (m a)) = _ from hh,𝓮               ,PowerSeries.map_C]
   congr 1
   ext1 n
   simp only [byOrder,MvPolynomial.eval₂Hom_C,RingHom.comp_apply,PowerSeries.coeff_map]
-  change MvPolynomial.C (PowerSeries.coeff n (((u a).val.map ι : ℂ[X]) : PowerSeries ℂ)) = _
+  change 𝒪              (PowerSeries.coeff n (((u a).val.map ι : ℂ[X]) : PowerSeries ℂ)) = _
   simp
 
 noncomputable def analyticAuxiliary (ι : K →+* ℂ) (m : U → MvPolynomial (I × I) K) {b d : ℕ}
@@ -3601,7 +3621,7 @@ theorem analyticAuxiliary_order (ι : K →+* ℂ) (m : U → MvPolynomial (I ×
     (u : Fin (d+1) → U → degreeLT K b) (τ : I → K) (a : I → ℕ → ℕ)
     {B : ℕ} (ha : ∀ j n, a j n ≤ B) :
     byOrder (analyticAuxiliary ι m u τ a ha) =
-      PowerSeries.map (MvPolynomial.map ι) (auxiliarySeries m (formalDigitForm τ a) u) := by
+      PowerSeries.map (𝒩                ι) (auxiliarySeries m (formalDigitForm τ a) u) := by
   simp [analyticAuxiliary,auxiliarySeries,analyticInput_order,analyticDigitForm_order]
 
 theorem analyticAuxiliary_degree (ι : K →+* ℂ) (m : U → MvPolynomial (I × I) K) {b d : ℕ}
@@ -3609,20 +3629,20 @@ theorem analyticAuxiliary_degree (ι : K →+* ℂ) (m : U → MvPolynomial (I �
     (τ : I → K) (a : I → ℕ → ℕ) {B : ℕ} (ha : ∀ j n, a j n ≤ B) :
     (analyticAuxiliary ι m u τ a ha).totalDegree ≤ 2*d := by
   have hdigit : (analyticDigitForm ι τ a ha).totalDegree ≤ 1 :=
-    MvPolynomial.totalDegree_finsetSum_le fun i _ => MvPolynomial.totalDegree_finsetSum_le fun j _ =>
-      (MvPolynomial.totalDegree_mul _ _).trans (by rw [MvPolynomial.totalDegree_C,zero_add,MvPolynomial.totalDegree_X])
-  apply MvPolynomial.totalDegree_finsetSum_le
+    𝒢                                     fun i _ => 𝒢                                     fun j _ =>
+      (𝒲                            _ _).trans (by rw [𝓜                         ,zero_add,𝓶                         ])
+  apply 𝒢                                    
   intro j _
-  apply (MvPolynomial.totalDegree_mul _ _).trans
+  apply (𝒲                            _ _).trans
   have hin : (analyticInput ι m (u j)).totalDegree ≤ d := by
-    apply MvPolynomial.totalDegree_finsetSum_le
+    apply 𝒢                                    
     intro l _
-    apply (MvPolynomial.totalDegree_mul _ _).trans
-    rw [MvPolynomial.totalDegree_C,zero_add]
-    exact (MvPolynomial.mem_restrictTotalDegree _ _ _).mp
-      (fun s hs => (MvPolynomial.mem_restrictTotalDegree _ _ _).mpr (hm l) (MvPolynomial.support_map_subset _ _ hs))
-  have hpow := (MvPolynomial.totalDegree_pow (analyticDigitForm ι τ a ha) j.val).trans
-    (Nat.mul_le_mul_left j.val hdigit)
+    apply (𝒲                            _ _).trans
+    rw [𝓜                         ,zero_add]
+    exact (𝒽                                    _ _ _).mp
+      (fun s hs => (𝒽                                    _ _ _).mpr (hm l) (𝕁                               _ _ hs))
+  have hpow := (𝕀                            (analyticDigitForm ι τ a ha) j.val).trans
+    (𝓱                   j.val hdigit)
   omega
 
 end OMA.Bugeaud32RoundFive
@@ -3639,19 +3659,19 @@ private theorem input_value (ι : K →+* ℂ) (m : U → MvPolynomial (I × I) 
   have hd : (diskEval w hw).comp (intoDisk ι) = ι := by
     ext c
     simp [intoDisk,diskEval_poly]
-  have hc : (MvPolynomial.eval₂Hom ι Y).comp MvPolynomial.C = ι := by ext c; simp
+  have hc : (MvPolynomial.eval₂Hom ι Y).comp 𝒪              = ι := by ext c; simp
   change MvPolynomial.eval₂Hom _ _ _ = _
   simp only [analyticInput,auxiliaryPolynomial,map_sum,map_mul,jointEval,MvPolynomial.eval₂Hom_C,
-    coe_eval₂RingHom,Polynomial.eval₂_C,diskEval_poly,Polynomial.eval_map,Polynomial.eval₂_map,
+    coe_eval₂RingHom,Polynomial.eval₂_C,diskEval_poly,𝕡                  ,Polynomial.eval₂_map,
     MvPolynomial.coe_eval₂Hom,MvPolynomial.eval₂_map,hd,hc]
 
 omit [Fintype I] in
 private theorem trunc_value (ι : K →+* ℂ) (f : PowerSeries (MvPolynomial (I × I) K))
     (p : ℕ) (Y : I × I → ℂ) (w : ℂ) :
-    (PowerSeries.trunc p (PowerSeries.map (MvPolynomial.map ι) f)).eval₂ (MvPolynomial.eval Y) w =
+    (PowerSeries.trunc p (PowerSeries.map (𝒩                ι) f)).eval₂ (𝒜                 Y) w =
       jointEval ι Y w (PowerSeries.trunc p f) := by
   simp only [jointEval,coe_eval₂RingHom,PowerSeries.eval₂_trunc_eq_sum_range,PowerSeries.coeff_map]
-  apply Finset.sum_congr rfl
+  apply 𝒥                rfl
   intro j _
   exact congrArg (· * w^j) (MvPolynomial.eval₂_eq_eval_map ι Y _).symm
 
@@ -3661,13 +3681,13 @@ private theorem jointEval_analytic {σ : Type} [Fintype σ] (ι : K →+* ℂ)
     AnalyticAt ℂ (fun z => jointEval ι (Y z) (w z) p) t := by
   simp only [jointEval,coe_eval₂RingHom,Polynomial.eval₂_eq_sum_range,
     MvPolynomial.coe_eval₂Hom,MvPolynomial.eval₂_eq']
-  apply Finset.analyticAt_fun_sum
+  apply 𝒬                        
   intro j _
   apply AnalyticAt.mul _ (hw.pow _)
-  apply Finset.analyticAt_fun_sum
+  apply 𝒬                        
   intro s _
   apply analyticAt_const.mul
-  exact Finset.analyticAt_fun_prod _ fun i _ => (hY i).pow _
+  exact Ă                          _ fun i _ => (hY i).pow _
 
 /-- On a disk supporting all iterates, the vanishing translated truncation
 gives an upper bound for the first surviving input evaluated at the center. -/
@@ -3708,14 +3728,14 @@ theorem boundary_input_bound (ι : K →+* ℂ) (τ : I → K) (a : I → ℕ �
     simp [T,hprev j hj,auxiliaryPolynomial]
   have hE : AnalyticOnNhd ℂ E (ball ξ R) := by
     intro z h
-    exact Finset.analyticAt_fun_sum _ fun j _ => (han _ z h).mul ((hH z h).pow _)
+    exact 𝒬                         _ fun j _ => (han _ z h).mul ((hH z h).pow _)
   have hrestrict : closure (ball ξ r) ⊆ ball ξ R :=
     closure_ball_subset_closedBall.trans (closedBall_subset_ball hr.2)
   have hdiff : DiffContOnCl ℂ E (ball ξ r) :=
     ⟨hE.differentiableOn.mono (ball_subset_ball hr.2.le),hE.continuousOn.mono hrestrict⟩
   have hc : E ξ = T v ξ := by
     unfold E
-    rw [Finset.sum_eq_single v]
+    rw [𝓫                    v]
     · simp
     · intro j _ hj
       rcases lt_or_gt_of_ne hj with h|h
@@ -3731,12 +3751,12 @@ theorem boundary_input_bound (ι : K →+* ℂ) (τ : I → K) (a : I → ℕ �
     rw [show byOrder P = _ from analyticAuxiliary_order ..,trunc_value,hzero z h,sub_zero] at hrem
     have he : E z * H z ^ v.val = ∑ j, T j z * H z ^ j.val := by
       unfold E
-      rw [Finset.sum_mul]
-      apply Finset.sum_congr rfl
+      rw [𝒯             ]
+      apply 𝒥                rfl
       intro j _
       by_cases hj : j < v
       · simp [hT j hj]
-      · rw [mul_assoc,← pow_add,Nat.sub_add_cancel (le_of_not_gt hj : v.val ≤ j.val)]
+      · rw [mul_assoc,← pow_add,𝔩                  (le_of_not_gt hj : v.val ≤ j.val)]
     rw [he]
     convert hrem using 2
     change _ = MvPolynomial.eval₂Hom (diskEval (w z) hwh) (Z z) P
@@ -3760,16 +3780,16 @@ coefficient of each monomial in that basis. -/
 private theorem independent_over_transcendentals {F E T J : Type*} [Field F] [Field E] [Algebra F E]
     [Fintype J] (x : T → E) (hx : AlgebraicIndependent F x) (v : J → algebraicClosure F E)
     (hv : LinearIndependent F v) :
-    LinearIndependent (IntermediateField.adjoin F (Set.range x)) (fun j => (v j : E)) := by
+    LinearIndependent (IntermediateField.adjoin F (𝒰         x)) (fun j => (v j : E)) := by
   let A := algebraicClosure F E
-  let R := Algebra.adjoin F (Set.range x)
-  apply (LinearIndependent.iff_fractionRing (R := R) (K := IntermediateField.adjoin F (Set.range x))).mp
-  apply Fintype.linearIndependent_iff.mpr
+  let R := 𝖂              F (𝒰         x)
+  apply (LinearIndependent.iff_fractionRing (R := R) (K := IntermediateField.adjoin F (𝒰         x))).mp
+  apply 𝒦.mpr                            
   intro c hc j
   let p (i : J) := hx.repr (c i)
-  let P : MvPolynomial T A := ∑ i, C (v i) * MvPolynomial.map (algebraMap F A) (p i)
+  let P : MvPolynomial T A := ∑ i, C (v i) * 𝒩                (algebraMap F A) (p i)
   have hm (q : MvPolynomial T F) :
-      (aeval x : MvPolynomial T A →ₐ[A] E) (MvPolynomial.map (algebraMap F A) q) = aeval x q := by
+      (aeval x : MvPolynomial T A →ₐ[A] E) (𝒩                (algebraMap F A) q) = aeval x q := by
     simp [aeval_def,eval₂_map,← IsScalarTower.algebraMap_eq F A E]
   have hp : (aeval x : MvPolynomial T A →ₐ[A] E) P = 0 := by
     simp only [P,map_sum,map_mul,aeval_C,hm,p,hx.aeval_repr]
@@ -3779,23 +3799,23 @@ private theorem independent_over_transcendentals {F E T J : Type*} [Field F] [Fi
     (hp.trans (map_zero _).symm)
   have hj : p j = 0 := by
     ext t
-    have hz := congrArg (MvPolynomial.coeff t) hzero
-    simp only [P,MvPolynomial.coeff_sum,MvPolynomial.coeff_C_mul,MvPolynomial.coeff_map,
-      MvPolynomial.coeff_zero] at hz
-    have hh := Fintype.linearIndependent_iff.mp hv (fun i => (p i).coeff t)
-      (by simpa only [Algebra.smul_def,mul_comm] using hz) j
+    have hz := congrArg (𝕐                  t) hzero
+    simp only [P,𝔂                     ,𝓾                       ,𝔃                     ,
+      𝕏                      ] at hz
+    have hh := 𝒦.mp                             hv (fun i => (p i).coeff t)
+      (by simpa only [𝒱               ,mul_comm] using hz) j
     simpa using hh
   exact hx.aevalEquiv.symm.injective (hj.trans (map_zero _).symm)
 
 /-- The relative algebraic closure inside a finitely generated field extension
 is finite-dimensional over the base. -/
 theorem finite_relative_closure (F E : Type*) [Field F] [Field E] [Algebra F E]
-    [Algebra.EssFiniteType F E] : FiniteDimensional F (algebraicClosure F E) := by
+    [𝓦                     F E] : FiniteDimensional F (algebraicClosure F E) := by
   obtain ⟨T,x,hx⟩ := exists_isTranscendenceBasis' F E
-  let D := IntermediateField.adjoin F (Set.range x)
+  let D := IntermediateField.adjoin F (𝒰         x)
   let : Algebra.IsAlgebraic D E := hx.isAlgebraic_field
-  let : Algebra.EssFiniteType D E := .of_comp F D E
-  let : FiniteDimensional D E := Algebra.finite_of_essFiniteType_of_isAlgebraic
+  let : 𝓦                     D E := .of_comp F D E
+  let : FiniteDimensional D E := 𝖁                                             
   let A := algebraicClosure F E
   have h : Module.rank F A ≤ (finrank D E : Cardinal) := by
     apply rank_le
@@ -3817,15 +3837,15 @@ of a finitely generated function field stable under the substitution. -/
 theorem common_primitive_for_iterates {F E I : Type*} [Field F] [CharZero F] [Field E]
     [Algebra F E] [Finite I] (f : I → E) (ρ : F →+* F) (σ : E →+* E)
     (hσ : σ.comp (algebraMap F E) = (algebraMap F E).comp ρ)
-    (hf : ∀ i, σ (f i) ∈ IntermediateField.adjoin F (Set.range f)) :
-    ∃ θ ∈ IntermediateField.adjoin F (Set.range f), IsIntegral F θ ∧
-      ∀ g ∈ IntermediateField.adjoin F (Set.range f), IsIntegral F g →
+    (hf : ∀ i, σ (f i) ∈ IntermediateField.adjoin F (𝒰         f)) :
+    ∃ θ ∈ IntermediateField.adjoin F (𝒰         f), IsIntegral F θ ∧
+      ∀ g ∈ IntermediateField.adjoin F (𝒰         f), IsIntegral F g →
         ∀ n : ℕ, ∃ p : F[X], σ^[n] g = aeval θ p := by
-  let L := IntermediateField.adjoin F (Set.range f)
-  let : Algebra.EssFiniteType F L := essFiniteType_iff.mpr (fg_adjoin_of_finite (Set.finite_range f))
+  let L := IntermediateField.adjoin F (𝒰         f)
+  let : 𝓦                     F L := essFiniteType_iff.mpr (fg_adjoin_of_finite (Set.finite_range f))
   let A := algebraicClosure F L
   let : FiniteDimensional F A := finite_relative_closure F L
-  let b := Field.powerBasisOfFiniteOfSeparable F A
+  let b := 𝓑                                   F A
   let j := L.val.comp A.val
   have hmem {x : E} (hx : x ∈ L) : σ x ∈ L := by
     induction hx using IntermediateField.adjoin_induction with
@@ -3846,7 +3866,7 @@ theorem common_primitive_for_iterates {F E I : Type*} [Field F] [CharZero F] [Fi
     induction n with
     | zero => exact ⟨hg,h⟩
     | succ n ih =>
-      rw [Function.iterate_succ_apply']
+      rw [𝓠                           ]
       exact ⟨hmem ih.1,hint ih.2⟩
   let t : L := ⟨_,hs.1⟩
   have hI : IsIntegral F t := (isIntegral_algHom_iff L.val L.val.injective).mp hs.2
@@ -3885,23 +3905,23 @@ private theorem sample_joint {K σ U : Type} [Field K] [Fintype U] (ι : K →+*
   rw [RingHom.comp_apply]
   apply congrArg ι
   change MvPolynomial.eval₂Hom (evalRingHom w) y (sampleInput m u) = _
-  have hC : (MvPolynomial.eval₂Hom (RingHom.id K) y).comp MvPolynomial.C = RingHom.id _ := by ext; simp
-  have he : (evalRingHom w).comp (Polynomial.C : K →+* K[X]) = RingHom.id _ := by ext; simp
+  have hC : (MvPolynomial.eval₂Hom (RingHom.id K) y).comp 𝒪              = RingHom.id _ := by ext; simp
+  have he : (evalRingHom w).comp (𝒾            : K →+* K[X]) = RingHom.id _ := by ext; simp
   simp only [sampleInput,auxiliaryPolynomial,jointEval,coe_eval₂RingHom,map_sum,map_mul,
     Polynomial.eval₂_map,Polynomial.eval₂_C,MvPolynomial.eval₂Hom_C,MvPolynomial.coe_eval₂Hom,
     MvPolynomial.eval₂_map,he,hC,eval₂_id,coe_evalRingHom]
 
 private theorem exponential_upper {C G : ℝ} (hG : 1 ≤ G) (d p k n : ℕ) :
     C * ((1/2 : ℝ)^p * G^(2*d))^(k^n) ≤
-      Real.exp (Real.log (max 1 C) - (p*Real.log 2-(2*d:ℝ)*Real.log G)*(k:ℝ)^n) := by
+      𝓹        (𝓖        (max 1 C) - (p*𝓖        2-(2*d:ℝ)*𝓖        G)*(k:ℝ)^n) := by
   have hc : 0 < max 1 C := lt_of_lt_of_le zero_lt_one (le_max_left _ _)
   have hp : 0 < G := lt_of_lt_of_le zero_lt_one hG
   have ht : 0 < (1/2 : ℝ)^p * G^(2*d) := by positivity
   apply le_trans (mul_le_mul_of_nonneg_right (le_max_right 1 C) (pow_nonneg ht.le _))
   apply le_of_eq
-  conv_lhs => rw [← Real.exp_log hc,← Real.exp_log (pow_pos ht (k^n)),← Real.exp_add]
+  conv_lhs => rw [← 𝔙            hc,← 𝔙            (pow_pos ht (k^n)),← Ď           ]
   congr 1
-  rw [Real.log_pow,Real.log_mul (by positivity) (by positivity),Real.log_pow,Real.log_pow,one_div,Real.log_inv]
+  rw [𝔘           ,ĉ            (by positivity) (by positivity),𝔘           ,𝔘           ,one_div,Ċ           ]
   push_cast
   ring
 
@@ -3910,7 +3930,7 @@ normalized Mahler form to vanish as a germ. The center samples can start at any
 fixed later orbit index. -/
 theorem normalized_form_zero {K L I : Type} [Field K] [NumberField K] [Field L] [Algebra L ℂ]
     [Fintype I] [DecidableEq I] (e : K →+* L) {k : ℕ} (hk : 2 ≤ k)
-    (α : K) (hx : Function.Injective (fun n : ℕ => α ^ k ^ n))
+    (α : K) (hx : 𝒞                  (fun n : ℕ => α ^ k ^ n))
     (D₀ : Matrix I I (RatFunc K)) (D : Matrix I I (RatFunc L))
     (C : Matrix I I K) (hC : IsUnit C) (ξ : ℂ) (v : ℂ → Matrix I I ℂ)
     (hrel : ∀ p ∈ orbitIdeal (e ∘ fun n : ℕ => α^k^n) (e.injective.comp hx)
@@ -3933,18 +3953,18 @@ theorem normalized_form_zero {K L I : Type} [Field K] [NumberField K] [Field L] 
     ∀ᶠ z in 𝓝 ξ, H z = 0 := by
   by_contra hn
   let ι := (algebraMap L ℂ).comp e
-  let s := Fintype.card (I × I)
+  let s := 𝒳            (I × I)
   let A := (2*s+1)^s
   obtain ⟨B,hB,haux⟩ := orbit_auxiliary e hk α hx D₀ D C hC ξ v hrel (formalDigitForm τ a)
     (formalDigitForm_degree τ a)
   let B' := B*(k:ℝ)^l
   have hB' : 0 ≤ B' := by dsimp [B']; positivity
-  have hlog := Real.log_nonneg hG
-  obtain ⟨d,hd⟩ := auxiliary_degree_choice (A := A) (by dsimp [A]; positivity) (Real.log_pos (by norm_num : 1 < (2:ℝ)))
-    (B := B'+2*Real.log G) (by positivity)
+  have hlog := 𝔰               hG
+  obtain ⟨d,hd⟩ := auxiliary_degree_choice (A := A) (by dsimp [A]; positivity) (Ĉ            (by norm_num : 1 < (2:ℝ)))
+    (B := B'+2*𝓖        G) (by positivity)
   obtain ⟨b,hs,hh⟩ := (hd.and (haux d)).exists
   let p := ((d+1)*(b+1))/(2*A)
-  change (B'+2*Real.log G)*((d:ℝ)+b) < Real.log 2 * p at hs
+  change (B'+2*𝓖        G)*((d:ℝ)+b) < 𝓖        2 * p at hs
   obtain ⟨_,m,u,j,hm,hprev,⟨c,hlo⟩,ht⟩ := hh
   obtain ⟨M,_,hup⟩ := boundary_input_bound ι τ a ha (by omega : 0 < k) hR (by norm_num) (le_refl (1/2 : ℝ)) hG
     Y H hH hn hz hY hscale hgrowth hform m hm u j hprev (p := p) (fun n => by
@@ -3957,10 +3977,10 @@ theorem normalized_form_zero {K L I : Type} [Field K] [NumberField K] [Field L] 
     rw [hmat]
     have hx' : ξ^k^n = ι (x (n+l)) := by
       rw [hξ, ← map_pow,← pow_mul]
-      simp [x,pow_add,Nat.mul_comm,ι]
+      simp [x,pow_add,𝓗           ,ι]
     rw [hx']
     exact sample_joint .. 
-  have h₁ : ∃ᶠ n in atTop, Real.exp (-(c+B'*((d:ℝ)+b)*(k:ℝ)^n)) ≤ ‖V n‖ := by
+  have h₁ : ∃ᶠ n in atTop, 𝓹        (-(c+B'*((d:ℝ)+b)*(k:ℝ)^n)) ≤ ‖V n‖ := by
     rw [← map_add_atTop_eq_nat l] at hlo
     have h := frequently_map.mp hlo
     apply h.mono
@@ -3969,8 +3989,8 @@ theorem normalized_form_zero {K L I : Type} [Field K] [NumberField K] [Field L] 
     simp [B',pow_add]
     ring
   apply incompatible_orbit_bounds (by omega : 1 < k)
-    (u := B'*((d:ℝ)+b)) (v := p*Real.log 2-(2*d:ℝ)*Real.log G)
-    (by nlinarith [mul_nonneg (Nat.cast_nonneg b : 0 ≤ (b:ℝ)) hlog]) (fun n => ‖V n‖) h₁
+    (u := B'*((d:ℝ)+b)) (v := p*𝓖        2-(2*d:ℝ)*𝓖        G)
+    (by nlinarith [mul_nonneg (𝔵               b : 0 ≤ (b:ℝ)) hlog]) (fun n => ‖V n‖) h₁
   exact Eventually.of_forall fun n => by rw [he]; exact (hup n).trans (exponential_upper hG d p k n)
 
 end OMA.Bugeaud32RoundFive
@@ -3986,7 +4006,7 @@ private theorem analytic_matrix_product (A B : ℂ → Matrix I I ℂ) (z : ℂ)
     (ha : ∀ i j, AnalyticAt ℂ (fun t => A t i j) z)
     (hb : ∀ i j, AnalyticAt ℂ (fun t => B t i j) z) (i j : I) :
     AnalyticAt ℂ (fun t => (A t * B t) i j) z :=
-  Finset.analyticAt_fun_sum _ fun l _ => (ha i l).mul (hb l j)
+  𝒬                         _ fun l _ => (ha i l).mul (hb l j)
 
 /-- Starting at any sufficiently small nonzero center, one disk works for
 every iterate. Both the exponential growth constant and the disk are chosen
@@ -4012,17 +4032,17 @@ theorem normalized_disk (D : Matrix I I (RatFunc K)) {k : ℕ} (hk : 2 ≤ k)
   let C := 1+∑ i, ∑ j, ‖M ξ i j‖
   have hC : 0 < C := by dsimp [C]; positivity
   have hentry (i j : I) : ‖M ξ i j‖ < C := by
-    have h₁ := Finset.single_le_sum (s := Finset.univ) (f := fun l => ‖M ξ i l‖) (fun l _ => norm_nonneg _) (Finset.mem_univ j)
-    have h₂ := Finset.single_le_sum (s := Finset.univ) (f := fun t => ∑ l, ‖M ξ t l‖) (fun t _ => Finset.sum_nonneg fun _ _ => norm_nonneg _) (Finset.mem_univ i)
+    have h₁ := 𝓇                    (s := 𝒹          ) (f := fun l => ‖M ξ i l‖) (fun l _ => norm_nonneg _) (𝒵               j)
+    have h₂ := 𝓇                    (s := 𝒹          ) (f := fun t => ∑ l, ‖M ξ t l‖) (fun t _ => 𝓌                 fun _ _ => norm_nonneg _) (𝒵               i)
     dsimp [C]; linarith
   have good : ∀ᶠ z in 𝓝 ξ, ‖ξ‖/2 < ‖z‖ ∧ ‖z‖ < ρ ∧
       ∀ i j, AnalyticAt ℂ (fun w => M w i j) z ∧ ‖M z i j‖ < C := by
-    apply Filter.Eventually.and (continuous_norm.continuousAt.eventually_const_lt (by linarith [norm_pos_iff.mpr hξ]))
-    apply Filter.Eventually.and (continuous_norm.continuousAt.eventually_lt_const hsmall)
+    apply 𝓷                     (continuous_norm.continuousAt.eventually_const_lt (by linarith [norm_pos_iff.mpr hξ]))
+    apply 𝓷                     (continuous_norm.continuousAt.eventually_lt_const hsmall)
     exact eventually_all.mpr fun i => eventually_all.mpr fun j => (hM i j).eventually_analyticAt.and
       ((hM i j).continuousAt.norm.eventually_lt_const (hentry i j))
   obtain ⟨R,hR,hball⟩ := Metric.eventually_nhds_iff.mp good
-  let L := max 1 (Fintype.card I * C)
+  let L := max 1 (𝒳            I * C)
   let T := max 1 ((‖ξ‖/2)⁻¹^h)
   let G := L*T
   have hL : 1 ≤ L := le_max_left .. 
@@ -4036,10 +4056,10 @@ theorem normalized_disk (D : Matrix I I (RatFunc K)) {k : ℕ} (hk : 2 ≤ k)
   have hp {z : ℂ} (hz : z ∈ ball ξ R) := hprod z (hne hz) ((hb hz).2.1.trans_le hρ₁)
   refine ⟨R,hR,G,hg,?_,?_,fun _ hz => (hb hz).2.1.le.trans hρ₃,?_,?_⟩
   · intro z hz
-    apply Finset.analyticAt_fun_sum
+    apply 𝒬                        
     intro i _
     apply analyticAt_const.mul
-    apply Finset.analyticAt_fun_sum
+    apply 𝒬                        
     intro j _
     exact ((hb hz).2.2 i j).1.mul (analytic_series (ha j) z (by
       rw [mem_ball_zero_iff]; exact (hb hz).2.1.trans (by linarith)))
@@ -4054,16 +4074,16 @@ theorem normalized_disk (D : Matrix I I (RatFunc K)) {k : ℕ} (hk : 2 ≤ k)
       exact (pow_le_pow_left₀ (by positivity) (inv_anti₀ hpos (hb hz).1.le) h).trans (le_max_right ..)
     calc
       _ ≤ ∑ l, ‖M z i l * diskProduct k D z n l j‖ := norm_sum_le _ _
-      _ ≤ ∑ _ : I, C*T^(k^n) := Finset.sum_le_sum fun l _ => by
+      _ ≤ ∑ _ : I, C*T^(k^n) := 𝒸                 fun l _ => by
         rw [norm_mul]
         exact mul_le_mul ((hb hz).2.2 i l).2.le (hh l) (norm_nonneg _) hC.le
-      _ = (Fintype.card I * C) * T^(k^n) := by simp [mul_assoc]
+      _ = (𝒳            I * C) * T^(k^n) := by simp [mul_assoc]
       _ ≤ G^(k^n) := by
         rw [show G = L*T from rfl,mul_pow]
         exact mul_le_mul_of_nonneg_right ((le_max_right _ _).trans (le_self_pow₀ hL (pow_pos (by omega : 0 < k) n).ne'))
           (pow_nonneg (zero_le_one.trans hT) _)
   · intro n z hz
-    rw [← Matrix.mulVec_mulVec,hstep z (hne hz) ((hb hz).2.1.trans_le hρ₂)]
+    rw [← 𝓛                   ,hstep z (hne hz) ((hb hz).2.1.trans_le hρ₂)]
 
 end OMA.Bugeaud32RoundFive
 
@@ -4075,7 +4095,7 @@ variable {F K L I : Type} [Field F] [Field K] [Field L]
 
 noncomputable def liftRat (e : F →+* K) : RatFunc F →+* RatFunc K :=
   RatFunc.mapRingHom (mapRingHom e)
-    (nonZeroDivisors_le_comap_nonZeroDivisors_of_injective _ (Polynomial.map_injective _ e.injective))
+    (nonZeroDivisors_le_comap_nonZeroDivisors_of_injective _ (𝓆                        _ e.injective))
 
 theorem liftRat_fraction (e : F →+* K) (r : RatFunc F) :
     (liftRat e r).num = r.num.map e ∧ (liftRat e r).denom = r.denom.map e := by
@@ -4085,7 +4105,7 @@ theorem liftRat_fraction (e : F →+* K) (r : RatFunc F) :
   have hQ : Q.Monic := r.monic_denom.map e
   have h : s = algebraMap K[X] (RatFunc K) P / algebraMap K[X] (RatFunc K) Q := by
     unfold s liftRat
-    exact RatFunc.map_apply _ (nonZeroDivisors_le_comap_nonZeroDivisors_of_injective _ (Polynomial.map_injective _ e.injective)) _
+    exact RatFunc.map_apply _ (nonZeroDivisors_le_comap_nonZeroDivisors_of_injective _ (𝓆                        _ e.injective)) _
   have hx := (RatFunc.num_mul_eq_mul_denom_iff hQ.ne_zero).mpr h
   have h₁ : s.denom ∣ Q := (RatFunc.denom_dvd hQ.ne_zero).mpr ⟨P,h⟩
   have hc : IsCoprime Q P := r.isCoprime_num_denom.symm.map (mapRingHom e)
@@ -4141,7 +4161,7 @@ def meroRing (ξ : ℂ) : Subring (PuncturedGerm ξ) where
 
 abbrev Mero (ξ : ℂ) := ↥(meroRing ξ)
 
-noncomputable instance meroField (ξ : ℂ) : Field (Mero ξ) := Field.ofIsUnitOrEqZero fun u => by
+noncomputable instance meroField (ξ : ℂ) : Field (Mero ξ) := ć                      fun u => by
   obtain ⟨f,hf,he⟩ := u.prop
   rcases hf.eventually_eq_zero_or_eventually_ne_zero with h|h
   · right
@@ -4225,8 +4245,8 @@ open scoped Classical Topology BigOperators
 variable {I : Type} [Fintype I] [DecidableEq I]
 
 omit [Fintype I] [DecidableEq I] in
-private theorem ideal_congr {K : Type} [Field K] {x y : ℕ → K} (h : x = y) (hx : Function.Injective x)
-    (hy : Function.Injective y) {A B : ℕ → Matrix I I K} (he : A = B) :
+private theorem ideal_congr {K : Type} [Field K] {x y : ℕ → K} (h : x = y) (hx : 𝒞                  x)
+    (hy : 𝒞                  y) {A B : ℕ → Matrix I I K} (he : A = B) :
     orbitIdeal x hx A = orbitIdeal y hy B := by subst y; subst B; rfl
 
 /-- A relation at the original rational sample yields a vanishing analytic form
@@ -4249,15 +4269,15 @@ theorem relation_at_late_centers (D : Matrix I I (RatFunc ℚ)) (hu : IsUnit D)
   let x := orbit β k
   let y := q ∘ x
   let D' := D.map (liftRat q)
-  have hx : Function.Injective x := orbit_injective hp hb hk
+  have hx : 𝒞                  x := orbit_injective hp hb hk
   have hy := q.injective.comp hx
   have hy' (n : ℕ) : y (n+1) = y n ^ k := by simp [y,x,orbit,pow_succ,pow_mul]
   have hk' : 0 < k := by omega
   have hd' : IsUnit D' := hu.map (liftRat q).mapMatrix
   have hi : D'⁻¹ = D⁻¹.map (liftRat q) := by
-    apply Matrix.inv_eq_right_inv
+    apply 𝖏                      
     exact (map_mul (liftRat q).mapMatrix D D⁻¹).symm.trans ((congrArg (liftRat q).mapMatrix
-      (Matrix.mul_nonsing_inv D (D.isUnit_iff_isUnit_det.mp hu))).trans (map_one _))
+      (𝔑                      D (D.isUnit_iff_isUnit_det.mp hu))).trans (map_one _))
   have hden (r : RatFunc ℚ) (n : ℕ) : (liftRat q r).denom.eval (y n) = q (r.denom.eval (x n)) := by
     rw [(liftRat_fraction q r).2,eval_map]
     exact eval₂_at_apply q (x n)
@@ -4272,10 +4292,10 @@ theorem relation_at_late_centers (D : Matrix I I (RatFunc ℚ)) (hu : IsUnit D)
     rw [show diskProduct k D' z n = _ from diskProduct_change q hcast D k n z]
     exact hs z hn hr n)
   have hβ : ‖(β : ℂ)‖ < 1 := by
-    rw [← Complex.ofReal_ratCast, Complex.norm_real, Real.norm_eq_abs, abs_of_pos (by exact_mod_cast hp)]
+    rw [← 𝓀                     , 𝓒                , 𝓙               , abs_of_pos (by exact_mod_cast hp)]
     exact_mod_cast hb
   have ht : Tendsto (fun n => (x n : ℂ)) atTop (𝓝 0) := by
-    simpa [x,orbit,Function.comp_def] using (tendsto_pow_atTop_nhds_zero_of_norm_lt_one hβ).comp
+    simpa [x,orbit,𝓯                ] using (tendsto_pow_atTop_nhds_zero_of_norm_lt_one hβ).comp
       (tendsto_pow_atTop_atTop_of_one_lt (by omega : 1 < k))
   filter_upwards [normalization_with_germs hy hk' hy' D' hd' τ hreg',ht.eventually (ball_mem_nhds 0 hρ)] with l hl hsmall
   obtain ⟨L,hL,U,C,v,_,hτL,hU,hC,hUv,hv,hva,hrel,hprod⟩ := hl
@@ -4291,7 +4311,7 @@ theorem relation_at_late_centers (D : Matrix I I (RatFunc ℚ)) (hu : IsUnit D)
   let W := D.map (liftRat (algebraMap ℚ L))
   let αs (n : ℕ) := α^k^n
   have hαs : αs = (algebraMap ℚ L) ∘ x := by funext n; simp [αs,α,x,orbit]
-  have hαi : Function.Injective αs := hαs ▸ (algebraMap ℚ L).injective.comp hx
+  have hαi : 𝒞                  αs := hαs ▸ (algebraMap ℚ L).injective.comp hx
   have hmap : e.comp (algebraMap ℚ L) = q := Subsingleton.elim _ _
   have heq : e ∘ αs = y := by funext n; rw [hαs]; exact DFunLike.congr_fun hmap (x n)
   have hA (n) : (orbitProduct αs W n).map e = orbitProduct y D' n := by
@@ -4302,7 +4322,7 @@ theorem relation_at_late_centers (D : Matrix I I (RatFunc ℚ)) (hu : IsUnit D)
   have hξ : ξ ≠ 0 := by dsimp [ξ,x,orbit]; exact_mod_cast (pow_ne_zero _ hp.ne')
   let M (z : ℂ) := L.val.mapMatrix C * v z
   have hM : ∀ i j, AnalyticAt ℂ (fun z => M z i j) ξ :=
-    fun i j => Finset.analyticAt_fun_sum _ fun s _ => analyticAt_const.mul (hv s j)
+    fun i j => 𝒬                         _ fun s _ => analyticAt_const.mul (hv s j)
   obtain ⟨R,hR,G,hG,hH,hY,hscale,hgrowth,hform⟩ := hDisk ξ hξ (by simpa [ξ] using hsmall) M hM (fun i => (τ i : ℂ))
   let Y (n : ℕ) (z : ℂ) := M z * diskProduct k D' z n
   have hcent (n : ℕ) : Y n ξ = (orbitProduct αs W (n+l)).map ι := by
@@ -4328,7 +4348,7 @@ theorem relation_at_late_centers (D : Matrix I I (RatFunc ℚ)) (hu : IsUnit D)
     exact ⟨hv i j,p.map extendRat,hp.map _,by rw [eval₂_map]; exact hp'⟩
   · apply normalized_form_zero e hk α hαi W D' C hC ξ v (fun p hp n => by
       apply hrel p _ n
-      exact (ideal_congr heq (e.injective.comp hαi) hy (funext hA)) ▸ hp) b a ha l Y (fun _ _ => Matrix.mul_assoc ..)
+      exact (ideal_congr heq (e.injective.comp hαi) hy (funext hA)) ▸ hp) b a ha l Y (fun _ _ => 𝓼                ..)
       ((hξc l).symm.trans (congrArg (algebraMap Qbar ℂ) (congrFun heq l).symm))
       hcent hG hR _ hH hz hY hscale hgrowth hform
 
@@ -4347,18 +4367,18 @@ theorem disk_field_iterates {I : Type} [Fintype I] [DecidableEq I] (D : Matrix I
     (hs : ∀ i (z : ℂ), ‖z‖ < 1 → aeval z (rowDen (D i)) * series (a i) z =
       ∑ j, aeval z (rowNum (D i) j) * series (a j) (z^k)) :
     let f (j : I) := seriesMero (a j) (ha j)
-    let L := IntermediateField.adjoin (RatFunc ℂ) (Set.range f)
+    let L := IntermediateField.adjoin (RatFunc ℂ) (𝒰         f)
     ∃ θ ∈ L, IsIntegral (RatFunc ℂ) θ ∧ ∀ g ∈ L, IsIntegral (RatFunc ℂ) g →
       ∀ n : ℕ, ∃ p : (RatFunc ℂ)[X], (meroPower k hk)^[n] g = aeval θ p := by
   let f (j : I) := seriesMero (a j) (ha j)
-  let L := IntermediateField.adjoin (RatFunc ℂ) (Set.range f)
+  let L := IntermediateField.adjoin (RatFunc ℂ) (𝒰         f)
   let ι := liftRat (algebraMap ℚ ℂ)
   let A := D.map ι
   let j := algebraMap (RatFunc ℂ) (Mero 0)
   let σ := meroPower k hk
   have hA : IsUnit A := hu.map ι.mapMatrix
   have hAJ : (A⁻¹.map j) * (A.map j) = 1 :=
-    (map_mul j.mapMatrix A⁻¹ A).symm.trans ((congrArg j.mapMatrix (Matrix.nonsing_inv_mul A
+    (map_mul j.mapMatrix A⁻¹ A).symm.trans ((congrArg j.mapMatrix (𝔐                      A
       (A.isUnit_iff_isUnit_det.mp hA))).trans (map_one _))
   obtain ⟨r,hr,hiter⟩ := diskProduct_series a D hk hs
   have hsys : (A.map j).mulVec (σ ∘ f) = f := by
@@ -4373,14 +4393,14 @@ theorem disk_field_iterates {I : Type} [Fintype I] [DecidableEq I] (D : Matrix I
     apply Germ.coe_eq.mpr
     filter_upwards [nhdsWithin_le_nhds (ball_mem_nhds (0:ℂ) hr.1),self_mem_nhdsWithin] with z hzr hn
     have he := congrFun (hiter z hn (by simpa using hzr) 1) i
-    simp only [diskProduct,pow_zero,pow_one,one_mul, Matrix.mulVec,dotProduct,Matrix.map_apply] at he
-    simpa only [Finset.sum_apply,Pi.mul_apply,A,Matrix.map_apply,ι,liftRat_eval,RingHom.id_comp] using he
+    simp only [diskProduct,pow_zero,pow_one,one_mul, 𝓬            ,dotProduct,𝓍               ] at he
+    simpa only [𝓃               ,Pi.mul_apply,A,𝓍               ,ι,liftRat_eval,RingHom.id_comp] using he
   apply common_primitive_for_iterates f (powerSub k hk) σ (meroPower_rational k hk)
   intro i
-  have h : (A⁻¹.map j).mulVec f = σ ∘ f := by rw [← hsys,Matrix.mulVec_mulVec,hAJ,Matrix.one_mulVec,hsys]
+  have h : (A⁻¹.map j).mulVec f = σ ∘ f := by rw [← hsys,𝓛                   ,hAJ,𝖊                ,hsys]
   change (σ ∘ f) i ∈ L
   rw [← h]
-  exact L.sum_mem fun t _ => L.mul_mem (L.algebraMap_mem _) (subset_adjoin _ _ (Set.mem_range_self t))
+  exact L.sum_mem fun t _ => L.mul_mem (L.algebraMap_mem _) (subset_adjoin _ _ (𝓋                  t))
 
 end OMA.Bugeaud32RoundFive
 
@@ -4431,11 +4451,11 @@ theorem local_series_independent {I : Type} [Fintype I] (a : I → ℕ → ℕ) 
   let := ι.toAlgebra
   let : IsScalarTower ℂ[X] (RatFunc ℂ) (Mero ξ) := IsScalarTower.of_algebraMap_eq' rfl
   apply (LinearIndependent.iff_fractionRing (R := ℂ[X]) (K := RatFunc ℂ)).mp
-  apply Fintype.linearIndependent_iff.mpr
+  apply 𝒦.mpr                            
   intro P hP i
   let g := Germ.coeRingHom (𝓝[≠] ξ) (R := ℂ)
   have hg := congrArg (meroRing ξ).subtype hP
-  simp only [map_sum,Algebra.smul_def,map_mul,map_zero] at hg
+  simp only [map_sum,𝒱               ,map_mul,map_zero] at hg
   have hpol (p : ℂ[X]) : (meroRing ξ).subtype (ι p) = g (fun z => p.eval z) := by
     apply Germ.coe_eq.mpr
     exact .of_forall fun z => by simp [RatFunc.eval_algebraMap]
@@ -4446,14 +4466,14 @@ theorem local_series_independent {I : Type} [Fintype I] (a : I → ℕ → ℕ) 
     have hsmall : ∀ᶠ z in 𝓝[≠] ξ, ‖z‖ < 1/2 := (continuous_norm.continuousAt.eventually_lt_const hξ).filter_mono nhdsWithin_le_nhds
     filter_upwards [Germ.coe_eq.mp hg,hsmall] with z hz hsz
     change diskEval z hsz.le f = 0
-    simpa [f,diskEval_poly,diskEval_digits,Finset.sum_apply] using hz)
-  let M := Finset.univ.sup (fun j => (P j).natDegree)
-  have hd (j : I) : (P j).natDegree < M+1 := Nat.lt_succ_of_le (Finset.le_sup (f := fun l => (P l).natDegree) (Finset.mem_univ j))
+    simpa [f,diskEval_poly,diskEval_digits,𝓃               ] using hz)
+  let M := 𝒹.sup           (fun j => (P j).natDegree)
+  have hd (j : I) : (P j).natDegree < M+1 := Nat.lt_succ_of_le (𝓭             (f := fun l => (P l).natDegree) (𝒵               j))
   let w (j : I × Fin (M+1)) := (P j.1).coeff j.2.val
   have hrep (j : I) : (P j : PowerSeries ℂ) = ∑ l : Fin (M+1),
       PowerSeries.C ((P j).coeff l.val) * PowerSeries.X^l.val := by
-    have ht := congrArg (Polynomial.coeToPowerSeries.ringHom (R := ℂ)) ((P j).as_sum_range_C_mul_X_pow' (hd j))
-    simp only [map_sum,map_mul,map_pow,Polynomial.coeToPowerSeries.ringHom_apply,Polynomial.coe_C,Polynomial.coe_X] at ht
+    have ht := congrArg (𝓈                                   (R := ℂ)) ((P j).as_sum_range_C_mul_X_pow' (hd j))
+    simp only [map_sum,map_mul,map_pow,𝓓                                        ,𝓮               ,𝕨               ] at ht
     rw [← Fin.sum_univ_eq_sum_range] at ht
     exact ht
   have hshift (j : I) (l : ℕ) : PowerSeries.map (algebraMap ℚ ℂ) (shiftedSeries (a j) l) =
@@ -4465,7 +4485,7 @@ theorem local_series_independent {I : Type} [Fintype I] (a : I → ℕ → ℕ) 
     have he := congrArg diskSeries.subtype hf
     simp only [f,map_sum,map_mul,map_zero] at he
     change ∑ j, (P j : PowerSeries ℂ) * (digitSeries (a j) (ha j)).val = 0 at he
-    simpa only [hrep,Finset.sum_mul,mul_assoc, Fintype.sum_prod_type,w,hshift] using he
+    simpa only [hrep,𝒯             ,mul_assoc, 𝔒                    ,w,hshift] using he
   ext n
   by_cases hn : n < M+1
   · simpa [w] using hind M w hzero (i,⟨n,hn⟩)
@@ -4491,14 +4511,14 @@ theorem value_row_zero {ξ : ℂ} (hξ : ‖ξ‖ < 1/2) (a : I → ℕ → ℕ)
     (hzero : ∀ᶠ z in 𝓝 ξ, dotProduct τ ((C * v z).mulVec (fun i => series (a i) z)) = 0)
     (hreg :
       let L := IntermediateField.adjoin (RatFunc ℂ)
-        (Set.range fun j => localSeries (by linarith : ‖ξ‖ < 1) (a j) (ha j))
+        (𝒰         fun j => localSeries (by linarith : ‖ξ‖ < 1) (a j) (ha j))
       ∀ y : L, IsIntegral (RatFunc ℂ) y → y ∈ (algebraMap (RatFunc ℂ) L).range) :
     τ = 0 := by
   let F := RatFunc ℂ
   let E := Mero ξ
   let s (i : I) := localSeries (by linarith : ‖ξ‖ < 1) (a i) (ha i)
-  let L := IntermediateField.adjoin F (Set.range s)
-  let f (i : I) : L := ⟨s i,subset_adjoin _ _ (Set.mem_range_self i)⟩
+  let L := IntermediateField.adjoin F (𝒰         s)
+  let f (i : I) : L := ⟨s i,subset_adjoin _ _ (𝓋                  i)⟩
   have hi : LinearIndependent F f := LinearIndependent.of_comp L.val.toLinearMap
     (local_series_independent a ha hind hξ)
   have he := independent_over_algebraic_coefficients L hreg f hi
@@ -4512,7 +4532,7 @@ theorem value_row_zero {ξ : ℂ} (hξ : ‖ξ‖ < 1/2) (a : I → ℕ → ℕ)
     change (meroRing ξ).subtype (q.eval₂ (rationalMero ξ) (V i j)) = 0
     rw [hom_eval₂]
     exact hr
-  let W : Matrix I I A := Matrix.of fun i j => ⟨V i j,hvA i j⟩
+  let W : Matrix I I A := 𝓘         fun i j => ⟨V i j,hvA i j⟩
   let β := τ ᵥ* C
   let c (z : ℂ) : A := algebraMap F A (RatFunc.C z)
   let u := (fun i => c (β i)) ᵥ* W
@@ -4528,7 +4548,7 @@ theorem value_row_zero {ξ : ℂ} (hξ : ‖ξ‖ < 1/2) (a : I → ℕ → ℕ)
     simp_rw [← map_mul,← map_sum]
     congr 1
     funext z
-    simp [Matrix.vecMul,dotProduct,Finset.sum_apply]
+    simp [𝖈            ,dotProduct,𝓃               ]
   have hlin : ∑ i, u i • ((L.val ∘ f) i) = 0 := by
     apply Subtype.ext
     change (meroRing ξ).subtype (∑ i, (A.val (u i)) * s i) = 0
@@ -4538,21 +4558,21 @@ theorem value_row_zero {ξ : ℂ} (hξ : ‖ξ‖ < 1/2) (a : I → ℕ → ℕ)
     apply Germ.coe_eq.mpr
     apply (hzero.filter_mono nhdsWithin_le_nhds).mono
     intro z hz
-    rw [Matrix.dotProduct_mulVec,← Matrix.vecMul_vecMul] at hz
-    simpa only [Finset.sum_apply,Pi.mul_apply,dotProduct,β] using hz
+    rw [𝖐                       ,← 𝖇                   ] at hz
+    simpa only [𝓃               ,Pi.mul_apply,dotProduct,β] using hz
   have hrow : β ᵥ* v ξ = 0 := by
     funext i
-    have h := (hu i).symm.trans ((congrArg J (Fintype.linearIndependent_iff.mp he u hlin i)).trans (map_zero _))
+    have h := (hu i).symm.trans ((congrArg J (𝒦.mp                             he u hlin i)).trans (map_zero _))
     have hcont : ContinuousAt (fun z => (β ᵥ* v z) i) ξ :=
-      (Finset.analyticAt_fun_sum _ fun j _ => analyticAt_const.mul (hv j i).1).continuousAt
+      (𝒬                         _ fun j _ => analyticAt_const.mul (hv j i).1).continuousAt
     exact tendsto_nhds_unique_of_eventuallyEq (l := 𝓝[≠] ξ) (hcont.tendsto.mono_left nhdsWithin_le_nhds)
       (g := fun _ : ℂ => (0:ℂ)) tendsto_const_nhds (Germ.coe_eq.mp h)
-  apply (Matrix.vecMul_injective_iff_isUnit.mpr hC)
+  apply (𝓰.mpr                                  hC)
   change β = (0 : I → ℂ) ᵥ* C
-  rw [Matrix.zero_vecMul]
-  apply (Matrix.vecMul_injective_iff_isUnit.mpr hV)
+  rw [𝔜                 ]
+  apply (𝓰.mpr                                  hV)
   change β ᵥ* v ξ = (0 : I → ℂ) ᵥ* v ξ
-  simpa only [Matrix.zero_vecMul] using hrow
+  simpa only [𝔜                 ] using hrow
 
 /-- The remaining regularity statement, restricted to the bounded disk systems
 appearing in H1. -/
@@ -4563,21 +4583,21 @@ def DiskRegularity : Prop :=
       ∑ j, aeval z (rowNum (D i) j) * series (a j) (z^k)) →
     ∀ (ξ : ℂ) (hξ : ‖ξ‖ < 1/2),
       let L := IntermediateField.adjoin (RatFunc ℂ)
-        (Set.range fun j => localSeries (by linarith : ‖ξ‖ < 1) (a j) (ha j))
+        (𝒰         fun j => localSeries (by linarith : ‖ξ‖ < 1) (a j) (ha j))
       ∀ y : L, IsIntegral (RatFunc ℂ) y → y ∈ (algebraMap (RatFunc ℂ) L).range
 
 theorem regularPoint_of_diskRegularity (reg : DiskRegularity) : RegularPointIndependence := by
   intro I _ _ a B k β hk hp hb ha hind D hD hstep hreg
-  apply Fintype.linearIndependent_iff.mpr
+  apply 𝒦.mpr                            
   intro τ ht j
   have hτ : dotProduct (fun i => (τ i : ℂ)) (fun i => series (a i) β) = 0 := ht
   have hβ : ‖(β : ℂ)‖ < 1 := by
-    rw [← Complex.ofReal_ratCast,Complex.norm_real,Real.norm_eq_abs,abs_of_pos (by exact_mod_cast hp)]
+    rw [← 𝓀                     ,𝓒                ,𝓙               ,abs_of_pos (by exact_mod_cast hp)]
     exact_mod_cast hb
   have hsmall : ∀ᶠ l in atTop, ‖(orbit β k l : ℂ)‖ < 1/2 := by
     have htend := (tendsto_pow_atTop_nhds_zero_of_norm_lt_one hβ).comp
       (tendsto_pow_atTop_atTop_of_one_lt (by omega : 1 < k))
-    simpa [orbit,Function.comp_def] using htend.eventually (ball_mem_nhds 0 (by norm_num : (0:ℝ) < 1/2))
+    simpa [orbit,𝓯                ] using htend.eventually (ball_mem_nhds 0 (by norm_num : (0:ℝ) < 1/2))
   obtain ⟨l,hr,hξ⟩ := ((relation_at_late_centers D hD hk a ha hp hb hstep hreg τ hτ).and hsmall).exists
   obtain ⟨C,v,hC,hV,hv,hzero⟩ := hr
   have hrow := value_row_zero hξ a ha hind (fun i => (τ i : ℂ)) C hC v hV hv hzero
@@ -4619,7 +4639,7 @@ theorem move_zero {U : Set ℂ} (hU : IsPreconnected U) {ξ η : ℂ}
   exact hbad (meromorphicOrderAt_eq_top_iff.mpr (Germ.coe_eq.mp (congrArg Subtype.val h)))
 
 noncomputable def polyRep (p : (RatFunc ℂ)[X]) (f : ℂ → ℂ) (z : ℂ) : ℂ :=
-  ∑ n ∈ Finset.range (p.natDegree+1), (p.coeff n).eval (RingHom.id ℂ) z * f z ^ n
+  ∑ n ∈ 𝓁            (p.natDegree+1), (p.coeff n).eval (RingHom.id ℂ) z * f z ^ n
 
 theorem polyRep_mero (p : (RatFunc ℂ)[X]) {f : ℂ → ℂ} {z : ℂ} (hf : MeromorphicAt f z) :
     MeromorphicAt (polyRep p f) z := by
@@ -4634,24 +4654,24 @@ theorem polyRep_value (p : (RatFunc ℂ)[X]) {f : ℂ → ℂ} {z : ℂ} (hf : M
   change g (polyRep p f) = (meroRing z).subtype (p.eval₂ (rationalMero z) (meroOf f hf))
   rw [Polynomial.eval₂_eq_sum_range,map_sum]
   simp only [map_mul,map_pow]
-  change _ = ∑ n ∈ Finset.range (p.natDegree+1),g (fun t => (p.coeff n).eval (RingHom.id ℂ) t) * (g f)^n
+  change _ = ∑ n ∈ 𝓁            (p.natDegree+1),g (fun t => (p.coeff n).eval (RingHom.id ℂ) t) * (g f)^n
   simp_rw [← map_pow,← map_mul,← map_sum]
   congr 1
   funext t
-  simp [polyRep,Finset.sum_apply]
+  simp [polyRep,𝓃               ]
 
 /-- A rational expression in meromorphic generators has one representative on
 the entire domain. Its germ belongs to the generated field at the other center. -/
 theorem domain_representative {U : Set ℂ} {ξ η : ℂ} (hξ : ξ ∈ U) (hη : η ∈ U)
     {I : Type} (f : I → ℂ → ℂ) (hf : ∀ i, MeromorphicOn (f i) U) (a : Mero η)
-    (ha : a ∈ IntermediateField.adjoin (RatFunc ℂ) (Set.range fun i => meroOf (f i) (hf i η hη))) :
+    (ha : a ∈ IntermediateField.adjoin (RatFunc ℂ) (𝒰         fun i => meroOf (f i) (hf i η hη))) :
     ∃ (F : ℂ → ℂ) (hF : MeromorphicOn F U), meroOf F (hF η hη) = a ∧
-      meroOf F (hF ξ hξ) ∈ IntermediateField.adjoin (RatFunc ℂ) (Set.range fun i => meroOf (f i) (hf i ξ hξ)) := by
-  let A (z : ℂ) (hz : z ∈ U) := IntermediateField.adjoin (RatFunc ℂ) (Set.range fun i => meroOf (f i) (hf i z hz))
+      meroOf F (hF ξ hξ) ∈ IntermediateField.adjoin (RatFunc ℂ) (𝒰         fun i => meroOf (f i) (hf i ξ hξ)) := by
+  let A (z : ℂ) (hz : z ∈ U) := IntermediateField.adjoin (RatFunc ℂ) (𝒰         fun i => meroOf (f i) (hf i z hz))
   induction ha using IntermediateField.adjoin_induction with
   | mem x hx =>
     obtain ⟨i,rfl⟩ := hx
-    exact ⟨f i,hf i,rfl,subset_adjoin _ _ (Set.mem_range_self i)⟩
+    exact ⟨f i,hf i,rfl,subset_adjoin _ _ (𝓋                  i)⟩
   | algebraMap c => exact ⟨_,(fun z _ => rat_mero c z), rfl, (A ξ hξ).algebraMap_mem c⟩
   | add x y _ _ hx hy =>
     obtain ⟨f,hf,rfl,hx⟩ := hx
@@ -4670,11 +4690,11 @@ a connected open domain. Every polynomial equality between their germs at one
 point holds at every other point. In particular, regularity transfers. -/
 theorem regularity_change_center {U : Set ℂ} (hU : IsPreconnected U) {ξ η : ℂ} (hξ : ξ ∈ U)
     (hη : η ∈ U) {I : Type} (f : I → ℂ → ℂ) (hf : ∀ i, MeromorphicOn (f i) U)
-    (hreg : let A := IntermediateField.adjoin (RatFunc ℂ) (Set.range fun i => meroOf (f i) (hf i ξ hξ))
+    (hreg : let A := IntermediateField.adjoin (RatFunc ℂ) (𝒰         fun i => meroOf (f i) (hf i ξ hξ))
             ∀ y : A, IsIntegral (RatFunc ℂ) y → y ∈ (algebraMap (RatFunc ℂ) A).range) :
-    let A := IntermediateField.adjoin (RatFunc ℂ) (Set.range fun i => meroOf (f i) (hf i η hη))
+    let A := IntermediateField.adjoin (RatFunc ℂ) (𝒰         fun i => meroOf (f i) (hf i η hη))
     ∀ y : A, IsIntegral (RatFunc ℂ) y → y ∈ (algebraMap (RatFunc ℂ) A).range := by
-  let A (z : ℂ) (hz : z ∈ U) := IntermediateField.adjoin (RatFunc ℂ) (Set.range fun i => meroOf (f i) (hf i z hz))
+  let A (z : ℂ) (hz : z ∈ U) := IntermediateField.adjoin (RatFunc ℂ) (𝒰         fun i => meroOf (f i) (hf i z hz))
   change ∀ y : A η hη, IsIntegral (RatFunc ℂ) y → y ∈ (algebraMap (RatFunc ℂ) (A η hη)).range
   intro y hy
   obtain ⟨F,hF,hvalue,hmem⟩ := domain_representative hξ hη f hf y y.prop
@@ -4726,7 +4746,7 @@ theorem primitive_polynomial {E : Type*} [Field E] [Algebra (RatFunc ℂ) E] {θ
   let e := algebraMap ℂ[X] F
   let P := IsLocalization.integerNormalization (nonZeroDivisors ℂ[X]) p
   obtain ⟨d,hd,hdP⟩ := IsLocalization.integerNormalization_spec (nonZeroDivisors ℂ[X]) p
-  have hinj : Function.Injective e := FaithfulSMul.algebraMap_injective _ _
+  have hinj : 𝒞                  e := FaithfulSMul.algebraMap_injective _ _
   have hde : e d ≠ 0 := by simpa using hinj.ne (nonZeroDivisors.ne_zero hd)
   have hP : P.map e = C (e d) * p := by
     simpa only [P,e,← algebraMap_smul F d p, smul_eq_C_mul] using hdP
@@ -4763,10 +4783,10 @@ private theorem mero_iterate_power {k : ℕ} (hk : 0 < k) (n : ℕ) (f : ℂ →
   induction n with
   | zero => apply Subtype.ext; apply Germ.coe_eq.mpr; exact .of_forall fun z => by simp
   | succ n ih =>
-    rw [Function.iterate_succ_apply',ih]
+    rw [𝓠                           ,ih]
     apply Subtype.ext
     apply Germ.coe_eq.mpr
-    exact .of_forall fun z => by change f ((z^k)^k^n) = f (z^k^(n+1)); rw [← pow_mul,pow_succ,Nat.mul_comm k]
+    exact .of_forall fun z => by change f ((z^k)^k^n) = f (z^k^(n+1)); rw [← pow_mul,pow_succ,𝓗            k]
 
 /-- A single primitive representative on the disk satisfies every powered
 identity on that whole disk, including at poles in the sense of germs. -/
@@ -4776,14 +4796,14 @@ theorem primitive_disk_identities {I : Type} [Fintype I] [DecidableEq I]
     (hs : ∀ i (z : ℂ), ‖z‖ < 1 → aeval z (rowDen (D i)) * series (a i) z =
       ∑ j, aeval z (rowNum (D i) j) * series (a j) (z^k)) :
     let U := ball (0:ℂ) 1
-    let A := IntermediateField.adjoin (RatFunc ℂ) (Set.range fun i => seriesMero (a i) (ha i))
+    let A := IntermediateField.adjoin (RatFunc ℂ) (𝒰         fun i => seriesMero (a i) (ha i))
     ∃ (θ : ℂ → ℂ) (hθ : MeromorphicOn θ U), let t := meroOf θ (hθ 0 (mem_ball_self one_pos))
       IsIntegral (RatFunc ℂ) t ∧ t ∈ A ∧
       (∀ y ∈ A, IsIntegral (RatFunc ℂ) y → ∃ p : (RatFunc ℂ)[X], y = aeval t p) ∧
       (∀ n : ℕ, ∃ p : (RatFunc ℂ)[X], ∀ z ∈ U, ∀ᶠ w in 𝓝[≠] z,
         θ (w^k^n) = polyRep p θ w) := by
   let U := ball (0:ℂ) 1
-  let A := IntermediateField.adjoin (RatFunc ℂ) (Set.range fun i => seriesMero (a i) (ha i))
+  let A := IntermediateField.adjoin (RatFunc ℂ) (𝒰         fun i => seriesMero (a i) (ha i))
   dsimp only
   obtain ⟨t,ht,hint,hrep⟩ := disk_field_iterates D hD hk a ha hs
   have h0 : (0:ℂ) ∈ U := mem_ball_self one_pos
@@ -4791,7 +4811,7 @@ theorem primitive_disk_identities {I : Type} [Fintype I] [DecidableEq I]
   obtain ⟨θ,hθ,heq,_⟩ := domain_representative h0 h0 (fun i => series (a i)) hmer t ht
   refine ⟨θ,hθ,heq.symm ▸ hint,heq.symm ▸ ht,?_,?_⟩
   · intro y hy hi
-    simpa only [heq,Function.iterate_zero_apply] using (hrep y hy hi 0)
+    simpa only [heq,𝕬                          ] using (hrep y hy hi 0)
   · intro n
     obtain ⟨p,hp⟩ := hrep t ht hint n
     refine ⟨p,fun z hz => ?_⟩
@@ -4836,7 +4856,7 @@ theorem h1_of_primitiveDiskRationality (h : PrimitiveDiskRationality) : OMA.R_Bu
   have hξU : ξ ∈ U := by change ξ ∈ ball 0 1; rw [mem_ball_zero_iff]; linarith
   apply regularity_change_center (convex_ball (0:ℂ) 1).isPreconnected (mem_ball_self one_pos)
     hξU (fun i => series (a i)) hf
-  let A := IntermediateField.adjoin F (Set.range fun j => seriesMero (a j) (ha j))
+  let A := IntermediateField.adjoin F (𝒰         fun j => seriesMero (a j) (ha j))
   change ∀ y : A, IsIntegral F y → y ∈ (algebraMap F A).range
   intro y hy
   obtain ⟨θ,hθ,ht,_,hrep,hpow⟩ := primitive_disk_identities D hD (by omega : 0 < k) a ha hs
@@ -4901,7 +4921,7 @@ theorem sheetAt {P : ℂ[X][X]} {f : ℂ → ℂ} {x : ℂ} (hf : MeromorphicAt 
     · exact (h i (H.mono fun t ht => sub_eq_zero.mp ht)).elim
     · exact H.mono fun t ht => sub_ne_zero.mp ht
   obtain ⟨t,ht,ht',hall⟩ := (he.and ((hs.filter_mono nhdsWithin_le_nhds).and
-    (Filter.eventually_all.mpr hn))).exists
+    (ą.mpr                     hn))).exists
   obtain ⟨i,hi⟩ := (ht' _).mp ht
   exact hall i hi.symm
 
@@ -4929,7 +4949,7 @@ theorem ordinaryArc (k : ℕ) (hk : 2 ≤ k) {P : ℂ[X][X]} (hd : 0 < P.natDegr
   obtain ⟨x,hxa,hx0⟩ := Metric.mem_closure_iff.mp hcl r hr'
   have hxB : x ∈ ball a r := by simpa [mem_ball,dist_comm] using hx0
   obtain ⟨i,hi⟩ := sheetAt (hθ x hxa) (he x hxa) (hrb hxB).1
-    (Filter.Eventually.mono (isOpen_ball.mem_nhds hxB) fun t ht => (hrb ht).2.2)
+    (𝔳                      (isOpen_ball.mem_nhds hxB) fun t ht => (hrb ht).2.2)
   exact ⟨m+1,a,r,φ i,hp,han,hr',fun z hz => (hrb hz).1 i,fun z hz =>
     moveEq ((convex_ball a r).inter (convex_ball 0 1)).isPreconnected ⟨hxB,hxa⟩ hz
       (fun t ht => hθ t ht.2) (fun t ht => ((hrb ht.1).1 i).meromorphicAt) hi⟩
@@ -4950,10 +4970,10 @@ theorem logDisk {k : ℕ} (hk : 2 ≤ k) {θ : ℂ → ℂ} (hθ : MeromorphicOn
     (hr : 0 < r) (hf : AnalyticOnNhd ℂ f (ball a r))
     (he : ∀ z ∈ ball a r ∩ ball 0 1, θ =ᶠ[𝓝[≠] z] f) (R : ℝ) :
     ∃ F : ℂ → ℂ, MeromorphicNFOn F (ball 0 R) ∧ ∀ t ∈ ball (0:ℂ) R, t.re < 0 →
-      F t = toMeromorphicNFOn θ (ball 0 1) (Complex.exp t) := by
-  have hcon : ContinuousAt (fun z : ℂ => a * Complex.exp z) 0 := by fun_prop
+      F t = toMeromorphicNFOn θ (ball 0 1) (𝒶           t) := by
+  have hcon : ContinuousAt (fun z : ℂ => a * 𝒶           z) 0 := by fun_prop
   obtain ⟨δ,hδ,Hδ⟩ := Metric.mem_nhds_iff.mp (hcon.preimage_mem_nhds
-    (show ball a r ∈ 𝓝 (a * Complex.exp 0) by simpa using ball_mem_nhds a hr))
+    (show ball a r ∈ 𝓝 (a * 𝒶           0) by simpa using ball_mem_nhds a hr))
   obtain ⟨j,hj⟩ := pow_unbounded_of_one_lt (R/δ) (show 1 < (k:ℝ) by exact_mod_cast (show 1 < k by omega))
   let N := k^(m+j)
   have hNp : 0 < N := pow_pos (by omega) _
@@ -4962,20 +4982,20 @@ theorem logDisk {k : ℕ} (hk : 2 ≤ k) {θ : ℂ → ℂ} (hθ : MeromorphicOn
     have hkj : (k:ℝ)^j ≤ (k:ℝ)^(m+j) := pow_le_pow_right₀ (by exact_mod_cast (show 1 ≤ k by omega)) (by omega)
     have h := (div_lt_iff₀ hδ).mp (hj.trans_le hkj)
     simpa [N,mul_comm] using h
-  let u (z : ℂ) := a * Complex.exp (z / N)
-  have hu (z) : HasDerivAt u (a * (Complex.exp (z / N) * (1 / N))) z :=
-    (((Complex.hasDerivAt_exp _).comp z ((hasDerivAt_id z).div_const (N:ℂ))).const_mul a)
+  let u (z : ℂ) := a * 𝒶           (z / N)
+  have hu (z) : HasDerivAt u (a * (𝒶           (z / N) * (1 / N))) z :=
+    (((𝔊                      _).comp z ((hasDerivAt_id z).div_const (N:ℂ))).const_mul a)
   have hua (z : ℂ) : AnalyticAt ℂ u z := by dsimp [u]; fun_prop
   have ha : a ≠ 0 := norm_ne_zero_iff.mp (han.trans_ne one_ne_zero)
-  have hup (z) : u z ^ N = Complex.exp z := by
+  have hup (z) : u z ^ N = 𝒶           z := by
     have hpa : a^N = 1 := by simp [N,pow_add,pow_mul,hp]
     dsimp only [u]
-    rw [mul_pow,hpa,one_mul,← Complex.exp_nat_mul]
+    rw [mul_pow,hpa,one_mul,← 𝕽                  ]
     congr 1
     field_simp
   have hmap (z : ℂ) (hz : z ∈ ball 0 R) : u z ∈ ball a r := by
     apply Hδ
-    rw [mem_ball_zero_iff,norm_div,Complex.norm_natCast,div_lt_iff₀ (by exact_mod_cast hNp : 0 < (N:ℝ))]
+    rw [mem_ball_zero_iff,norm_div,𝔗                   ,div_lt_iff₀ (by exact_mod_cast hNp : 0 < (N:ℝ))]
     exact (mem_ball_zero_iff.mp hz).trans hR
   obtain ⟨p,hp'⟩ := hpow (m+j)
   let Q := polyRep p f ∘ u
@@ -4984,19 +5004,19 @@ theorem logDisk {k : ℕ} (hk : 2 ≤ k) {θ : ℂ → ℂ} (hθ : MeromorphicOn
   let D := ball (0:ℂ) 1
   let T := toMeromorphicNFOn θ D
   refine ⟨toMeromorphicNFOn Q (ball 0 R),meromorphicNFOn_toMeromorphicNFOn _ _,fun t ht htr => ?_⟩
-  have htd : Complex.exp t ∈ D := by simpa [D,mem_ball_zero_iff,Complex.norm_exp] using htr
+  have htd : 𝒶           t ∈ D := by simpa [D,mem_ball_zero_iff,𝓸               ] using htr
   have hud : u t ∈ D := by
     rw [mem_ball_zero_iff]
     by_contra! h
     have hh := one_le_pow₀ (n := N) h
     rw [← norm_pow,hup] at hh
     exact (mem_ball_zero_iff.mp htd).not_ge hh
-  have huT := (hu t).tendsto_nhdsNE (mul_ne_zero ha (mul_ne_zero (Complex.exp_ne_zero _) (one_div_ne_zero hN)))
+  have huT := (hu t).tendsto_nhdsNE (mul_ne_zero ha (mul_ne_zero (𝔚                   _) (one_div_ne_zero hN)))
   have hg := (hp' (u t) hud).filter_mono huT
   have htf := (he (u t) ⟨hmap t ht,hud⟩).filter_mono huT
   have htn := (hθ.toMeromorphicNFOn_eq_self_on_nhdsNE htd).filter_mono
-    ((Complex.hasDerivAt_exp t).tendsto_nhdsNE (Complex.exp_ne_zero _))
-  apply Filter.EventuallyEq.eq_of_nhds (f := toMeromorphicNFOn Q (ball 0 R)) (g := T ∘ Complex.exp)
+    ((𝔊                      t).tendsto_nhdsNE (𝔚                   _))
+  apply Filter.EventuallyEq.eq_of_nhds (f := toMeromorphicNFOn Q (ball 0 R)) (g := T ∘ 𝒶          )
   apply ((meromorphicNFOn_toMeromorphicNFOn _ _ ht).eventuallyEq_nhdsNE_iff_eventuallyEq_nhds
     ((meromorphicNFOn_toMeromorphicNFOn θ D htd).comp_analyticAt (by fun_prop))).mp
   apply (hQ.toMeromorphicNFOn_eq_self_on_nhdsNE ht).trans
@@ -5004,8 +5024,8 @@ theorem logDisk {k : ℕ} (hk : 2 ≤ k) {θ : ℂ → ℂ} (hθ : MeromorphicOn
   change θ ((u z)^N) = polyRep p θ (u z) at h1
   rw [hup] at h1
   change θ (u z) = f (u z) at h2
-  change T (Complex.exp z) = θ (Complex.exp z) at h3
-  change polyRep p f (u z) = T (Complex.exp z)
+  change T (𝒶           z) = θ (𝒶           z) at h3
+  change polyRep p f (u z) = T (𝒶           z)
   rw [h3,h1]
   simp only [polyRep,h2]
 
@@ -5019,8 +5039,8 @@ open scoped Topology Classical
 /-- The logarithmic disks share an open patch in the left half-plane, so their normalized
 meromorphic representatives agree on every overlap. -/
 theorem glueLog {T : ℂ → ℂ} (h : ∀ R : ℝ, ∃ F : ℂ → ℂ, MeromorphicNFOn F (ball 0 R) ∧
-    ∀ t ∈ ball (0:ℂ) R, t.re < 0 → F t = T (Complex.exp t)) :
-    ∃ F : ℂ → ℂ, (∀ z, MeromorphicNFAt F z) ∧ ∀ t : ℂ, t.re < 0 → F t = T (Complex.exp t) := by
+    ∀ t ∈ ball (0:ℂ) R, t.re < 0 → F t = T (𝒶           t)) :
+    ∃ F : ℂ → ℂ, (∀ z, MeromorphicNFAt F z) ∧ ∀ t : ℂ, t.re < 0 → F t = T (𝒶           t) := by
   choose f hf he using h
   let R (z : ℂ) := ‖z‖+2
   have hR (z : ℂ) : z ∈ ball 0 (R z) := mem_ball_zero_iff.mpr (by dsimp [R]; linarith)
@@ -5030,7 +5050,7 @@ theorem glueLog {T : ℂ → ℂ} (h : ∀ R : ℝ, ∃ F : ℂ → ℂ, Meromor
     let U := ball (0:ℂ) r ∩ ball 0 s
     have h0 : (-1:ℂ) ∈ U := by simpa [U,mem_ball_zero_iff] using And.intro hr hs
     have hneg : ∀ᶠ t : ℂ in 𝓝 (-1), t.re < 0 :=
-      Complex.continuous_re.continuousAt.eventually_lt_const (by simp)
+      𝔔.continuousAt.eventually_lt_const                     (by simp)
     have hbase : f r =ᶠ[𝓝 (-1:ℂ)] f s := by
       filter_upwards [(isOpen_ball.inter isOpen_ball).mem_nhds h0,hneg] with t ht hn
       exact (he r t ht.1 hn).trans (he s t ht.2 hn).symm
@@ -5048,40 +5068,40 @@ theorem glueLog {T : ℂ → ℂ} (h : ∀ R : ℝ, ∃ F : ℂ → ℂ, Meromor
 half-plane, hence everywhere. Local logarithms therefore descend it to the punctured
 plane, and the original disk representative supplies its value and germ at zero. -/
 theorem descendLog {T F : ℂ → ℂ} (hT : MeromorphicNFOn T (ball 0 1))
-    (hf : ∀ z, MeromorphicNFAt F z) (he : ∀ t : ℂ, t.re < 0 → F t = T (Complex.exp t)) :
+    (hf : ∀ z, MeromorphicNFAt F z) (he : ∀ t : ℂ, t.re < 0 → F t = T (𝒶           t)) :
     ∃ g : ℂ → ℂ, (∀ z, MeromorphicNFAt g z) ∧ EqOn g T (ball 0 1) := by
-  have hinv {x y : ℂ} (hxy : Complex.exp x = Complex.exp y) : F x = F y := by
+  have hinv {x y : ℂ} (hxy : 𝒶           x = 𝒶           y) : F x = F y := by
     let d := x-y
-    have hd : Complex.exp d = 1 := Complex.exp_eq_exp_iff_exp_sub_eq_one.mp hxy
+    have hd : 𝒶           d = 1 := 𝕾.mp                                     hxy
     have hdr : d.re = 0 := by
       have h := congrArg norm hd
-      simpa only [Complex.norm_exp,norm_one,Real.exp_eq_one_iff] using h
+      simpa only [𝓸               ,norm_one,č                  ] using h
     let H (z : ℂ) := F (z+d)
     have hH (z : ℂ) : MeromorphicNFAt H z := (hf _).comp_analyticAt (g := fun t => t+d) (by fun_prop)
     have hbase : H =ᶠ[𝓝 (-1:ℂ)] F := by
-      filter_upwards [Complex.continuous_re.continuousAt.eventually_lt_const
+      filter_upwards [𝔔.continuousAt.eventually_lt_const                    
         (show (-1:ℂ).re < 0 by simp)] with t ht
       change F (t+d) = F t
-      rw [he t ht,he (t+d) (by simpa [hdr] using ht),Complex.exp_add,hd,mul_one]
+      rw [he t ht,he (t+d) (by simpa [hdr] using ht),𝔨              ,hd,mul_one]
     have hv := moveEq (U := univ) isPreconnected_univ (mem_univ (-1:ℂ)) (mem_univ y)
       (fun z _ => (hH z).meromorphicAt) (fun z _ => (hf z).meromorphicAt) (hbase.filter_mono nhdsWithin_le_nhds)
     have hval := (((hH y).eventuallyEq_nhdsNE_iff_eventuallyEq_nhds (hf y)).mp hv).self_of_nhds
     simpa [H,d] using hval
-  let g (z : ℂ) := if z = 0 then T z else F (Complex.log z)
+  let g (z : ℂ) := if z = 0 then T z else F (𝓺           z)
   have hg : EqOn g T (ball 0 1) := by
     intro z hz
     by_cases h : z = 0
     · simp [g,h]
-    have he' := Complex.exp_log h
-    have hn : (Complex.log z).re < 0 := by
+    have he' := 𝓣               h
+    have hn : (𝓺           z).re < 0 := by
       have := mem_ball_zero_iff.mp hz
-      rwa [← he',Complex.norm_exp,Real.exp_lt_one_iff] at this
+      rwa [← he',𝓸               ,Č                  ] at this
     simp [g,h,he _ hn,he']
   refine ⟨g,fun z => ?_,hg⟩
   by_cases hz : z = 0
   · subst z
     exact (meromorphicNFAt_congr (hg.eventuallyEq_of_mem (ball_mem_nhds _ one_pos))).mpr (hT (mem_ball_self one_pos))
-  let L (w : ℂ) := Complex.log (w/z) + Complex.log z
+  let L (w : ℂ) := 𝓺           (w/z) + 𝓺           z
   have han : AnalyticAt ℂ L z := by
     apply AnalyticAt.add _ analyticAt_const
     apply AnalyticAt.clog (analyticAt_id.div_const (c := z))
@@ -5089,9 +5109,9 @@ theorem descendLog {T F : ℂ → ℂ} (hT : MeromorphicNFOn T (ball 0 1))
   apply (meromorphicNFAt_congr (g := F ∘ L) _).mpr ((hf _).comp_analyticAt han)
   filter_upwards [isOpen_compl_singleton.mem_nhds hz] with w hw
   change w ≠ 0 at hw
-  simp only [g,if_neg hw,Function.comp_apply]
+  simp only [g,if_neg hw,𝕮                  ]
   apply hinv
-  simp [L,Complex.exp_add,Complex.exp_log hw,Complex.exp_log hz,Complex.exp_log (div_ne_zero hw hz),hz]
+  simp [L,𝔨              ,𝓣               hw,𝓣               hz,𝓣               (div_ne_zero hw hz),hz]
 
 end OMA.Bugeaud32RoundSix
 

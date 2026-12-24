@@ -29,7 +29,6 @@ private lemma entries (m : ℕ) (hm : 0 < m) :
     apply mem_filter.mpr
     refine ⟨mem_product.mpr ⟨mem_Icc.mpr ⟨Nat.succ_pos u, Nat.succ_le_succ hu⟩, mem_Icc.mpr ⟨Nat.succ_pos v, hv.trans (Nat.le_succ m)⟩⟩, hvu, ?_⟩
     simp only [T, Nat.add_sub_cancel, Nat.succ_sub_one]
-    simp only [Prod.fst,Prod.snd] at hu hv ⊢
     rw [Nat.mul_succ] at he
     omega
   · rintro ⟨i,j⟩ h
@@ -62,11 +61,9 @@ private lemma unique_factor (m d : ℕ) (hm : 0 < m) :
       simp only [mem_filter,Nat.mem_divisorsAntidiagonal,hm.ne',and_true,mem_singleton,Prod.mk.injEq]
       constructor
       · rintro ⟨hu,rfl⟩
-        have h : u = k := by
-          rcases lt_trichotomy u k with h | h | h
-          · nlinarith [Nat.mul_self_lt_mul_self_iff.mpr h, Nat.mul_le_mul_right d h.le]
-          · exact h
-          · nlinarith [Nat.mul_self_lt_mul_self_iff.mpr h, Nat.mul_le_mul_right d h.le]
+        have h : u = k :=
+          (strictMono_nat_of_lt_succ (f := fun n : ℕ => n*(n+d))
+            (fun n => by nlinarith)).injective (hu.1.trans hk)
         simp [h]
       · rintro ⟨rfl,rfl⟩
         exact ⟨⟨hk.symm, hm.ne'⟩, rfl⟩
@@ -103,23 +100,19 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a394694.main := by
   rw [entries m hm, hc, he, hp]
   unfold e
   simp only [Nat.succ_sub_one]
+  have hh := congrArg (Nat.cast : ℕ → ℚ) ht
+  push_cast at hh
   by_cases hsq : ∃ k, m = k*k
   · have hnp : ¬ ∃ k, m = k*(k+1) := by
       obtain ⟨j,hj⟩ := hsq
       rintro ⟨k,hk⟩
-      by_cases h : j ≤ k
-      · nlinarith [Nat.mul_self_le_mul_self h]
-      · have h' : k+1 ≤ j := by omega
-        nlinarith [Nat.mul_self_le_mul_self h']
+      have hkpos : 0 < k := by nlinarith
+      exact Nat.not_exists_sq (m := k) (by nlinarith) (by nlinarith) ⟨j, hj.symm⟩
     rw [if_pos (show IsSquare m from hsq)]
-    simp only [if_pos hsq, if_neg hnp, Nat.cast_add, Nat.cast_one, Nat.cast_zero] at ht ⊢
-    have hh := congrArg (Nat.cast : ℕ → ℚ) ht
-    push_cast at hh
+    simp only [if_pos hsq, if_neg hnp, Nat.cast_add, Nat.cast_one, Nat.cast_zero] at hh ⊢
     linarith
   · rw [if_neg (show ¬IsSquare m from hsq)]
     unfold IsPronic
     by_cases hpr : ∃ k, m = k*(k+1)
-    all_goals simp [hsq, hpr] at ht ⊢
-    all_goals have hh := congrArg (Nat.cast : ℕ → ℚ) ht
-    all_goals push_cast at hh
+    all_goals simp [hsq, hpr] at hh ⊢
     all_goals linarith

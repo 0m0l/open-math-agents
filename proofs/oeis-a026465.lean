@@ -1,119 +1,90 @@
 import OMAStatements.S_oeis_a026465
 
-namespace OMA.S_oeis_a026465
+open OMA.S_oeis_a026465
 
-/-- Expand a list of lengths into alternating runs of the two bits. -/
-private def encode (b : Bool) : List ℕ → List Bool
+private def enc (b : Bool) : List ℕ → List Bool
   | [] => []
-  | l::r => List.replicate l b ++ encode (!b) r
+  | l :: r => List.replicate l b ++ enc (!b) r
 
-private theorem runAux_eq (n m : ℕ) (b : Bool) (t : List Bool) :
-    runAux b m (List.replicate n b ++ t) = runAux b (m+n) t := by
+private lemma ra (n m : ℕ) (b : Bool) (t : List Bool) :
+    runAux b m (List.replicate n b ++ t) = runAux b (m + n) t := by
   induction n generalizing m with
   | zero => simp
-  | succ n ih => simp [List.replicate_succ,runAux,ih,Nat.add_right_comm,Nat.add_assoc]
+  | succ n ih => simp [List.replicate_succ, runAux, ih, Nat.add_right_comm, Nat.add_assoc]
 
-private theorem runAux_tail (r : List ℕ) (hr : ∀ l ∈ r, 0<l) (b : Bool) (m : ℕ) :
-    runAux b m (encode (!b) r) = m::r := by
+private lemma rt (r : List ℕ) (hr : ∀ l ∈ r, 0 < l) (b : Bool) (m : ℕ) :
+    runAux b m (enc (!b) r) = m :: r := by
   induction r generalizing b m with
-  | nil => simp [encode,runAux]
+  | nil => simp [enc, runAux]
   | cons l r ih =>
     have hl := hr l (by simp)
-    have htail : ∀ l ∈ r, 0<l := fun l h => hr l (by simp [h])
-    obtain _|l := l
+    obtain _ | l := l
     · omega
-    · cases b
-      · simpa [encode,List.replicate_succ,runAux,runAux_eq,Nat.add_comm] using ih htail true (l+1)
-      · simpa [encode,List.replicate_succ,runAux,runAux_eq,Nat.add_comm] using ih htail false (l+1)
+    · have hrec := ih (fun x h => hr x (by simp [h])) (!b) (l + 1)
+      cases b <;> simpa [enc, List.replicate_succ, runAux, ra, Nat.add_comm] using hrec
 
-private theorem lengths_encode (r : List ℕ) (hr : ∀ l ∈ r, 0<l) (b : Bool) :
-    runLengths (encode b r) = r := by
-  cases r with
-  | nil => rfl
-  | cons l r =>
-    have hl := hr l (by simp)
-    have htail : ∀ l ∈ r, 0<l := fun l h => hr l (by simp [h])
-    obtain _|l := l
-    · omega
-    · simp [encode,List.replicate_succ,runLengths,runAux_eq,runAux_tail r htail,Nat.add_comm]
-
-private theorem small_lengths (k : ℕ) : ∀ l ∈ runStage k, l=1 ∨ l=2 := by
+private lemma sm (k : ℕ) : ∀ l ∈ runStage k, l = 1 ∨ l = 2 := by
   induction k with
   | zero => simp [runStage]
   | succ k ih =>
     intro l hl
-    obtain ⟨a,ha,hl⟩ := List.mem_flatMap.mp hl
-    rcases ih a ha with rfl|rfl <;> simp [alpha] at hl <;> tauto
+    obtain ⟨a, ha, hl⟩ := List.mem_flatMap.mp hl
+    rcases ih a ha with rfl | rfl <;> simp [alpha] at hl <;> tauto
 
-private theorem tau_twice (r : List ℕ) (hr : ∀ l ∈ r, l=1 ∨ l=2) (b : Bool) :
-    tau (tau (encode b r)) = encode b (r.flatMap alpha) := by
+private lemma tt (r : List ℕ) (hr : ∀ l ∈ r, l = 1 ∨ l = 2) (b : Bool) :
+    tau (tau (enc b r)) = enc b (r.flatMap alpha) := by
   induction r generalizing b with
   | nil => rfl
   | cons l r ih =>
-    have hl := hr l (by simp)
-    have htail : ∀ l ∈ r, l=1 ∨ l=2 := fun l h => hr l (by simp [h])
-    have hrec := ih htail (!b)
-    rcases hl with rfl|rfl <;> cases b <;>
-      simpa [tau,encode,alpha] using hrec
+    have hrec := ih (fun x h => hr x (by simp [h])) (!b)
+    rcases hr l (by simp) with rfl | rfl <;> cases b <;> simpa [tau, enc, alpha] using hrec
 
-private theorem stage_encoding (k : ℕ) : thueStage (2*k) = encode false (runStage k) := by
+private lemma fr (k : ℕ) : runLengths (thueStage (2 * k)) = runStage k := by
+  have se : ∀ j, thueStage (2 * j) = enc false (runStage j) := fun j => by
+    induction j with
+    | zero => rfl
+    | succ j ih =>
+      rw [Nat.mul_succ, show 2 * j + 2 = (2 * j + 1) + 1 by omega, thueStage, thueStage, ih]
+      exact tt _ (sm j) _
+  rw [se]
+  generalize h : runStage k = r
+  have hr : ∀ l ∈ r, 0 < l := fun l hl => by rcases sm k l (h ▸ hl) with rfl | rfl <;> decide
+  rcases r with _ | ⟨_ | l, r⟩
+  · rfl
+  · exact absurd (hr 0 (by simp)) (by decide)
+  · simpa [enc, List.replicate_succ, runLengths, ra, Nat.add_comm] using
+      rt r (fun x hx => hr x (by simp [hx])) false (l + 1)
+
+private lemma ex (k : ℕ) : ∃ t, runStage (k + 1) = (runStage k ++ t) ++ [1] := by
   induction k with
-  | zero => rfl
+  | zero => exact ⟨[2], rfl⟩
   | succ k ih =>
-    rw [Nat.mul_succ, show 2*k+2=(2*k+1)+1 by omega, thueStage, thueStage, ih]
-    exact tau_twice _ (small_lengths k) _
+    obtain ⟨t, ht⟩ := ih
+    refine ⟨t.flatMap alpha ++ [1, 2], ?_⟩
+    change (runStage (k + 1)).flatMap alpha = ((runStage k).flatMap alpha ++ _) ++ [1]
+    rw [ht]; simp [List.flatMap_append, alpha, List.append_assoc]
 
-private theorem finite_runs (k : ℕ) : runLengths (thueStage (2*k)) = runStage k := by
-  rw [stage_encoding]
-  exact lengths_encode _ (fun l h => by rcases small_lengths k l h with rfl|rfl <;> decide) _
+private lemma pi (r : List ℕ) : runPrefix r ↔ ∃ k, r <+: runStage k :=
+  ⟨fun ⟨k, h⟩ => ⟨k, (fr k ▸ h).trans (List.dropLast_prefix _)⟩,
+   fun ⟨k, h⟩ => let ⟨t, ht⟩ := ex k; ⟨k + 1, by
+     rw [fr, ht]; simpa using h.trans (List.prefix_append (runStage k) t)⟩⟩
 
-/-- Every iterate has a proper extension ending in another complete run. -/
-private theorem extends_stage (k : ℕ) : ∃ t, runStage (k+1) = (runStage k ++ t) ++ [1] := by
-  induction k with
-  | zero => exact ⟨[2],rfl⟩
-  | succ k ih =>
-    obtain ⟨t,ht⟩ := ih
-    refine ⟨t.flatMap alpha ++ [1,2],?_⟩
-    change (runStage (k+1)).flatMap alpha = ((runStage k).flatMap alpha ++ _) ++ [1]
-    rw [ht]
-    simp [List.flatMap_append,alpha,List.append_assoc]
-
-private theorem prefix_iff (r : List ℕ) : runPrefix r ↔ ∃ k : ℕ, r <+: runStage k := by
-  constructor
-  · rintro ⟨k,h⟩
-    rw [finite_runs] at h
-    exact ⟨k,h.trans (List.dropLast_prefix _)⟩
-  · rintro ⟨k,h⟩
-    obtain ⟨t,ht⟩ := extends_stage k
-    refine ⟨k+1,?_⟩
-    rw [finite_runs,ht]
-    simpa using h.trans (List.prefix_append (runStage k) t)
-
-private theorem alpha_pal (l : ℕ) : (alpha l).reverse = alpha l := by
-  rcases l with _|_|_|l <;> rfl
-
-private theorem reverse_flat (r : List ℕ) : (r.flatMap alpha).reverse = r.reverse.flatMap alpha := by
+private lemma rf (r : List ℕ) : (r.flatMap alpha).reverse = r.reverse.flatMap alpha := by
   induction r with
   | nil => rfl
-  | cons l r ih => simp [List.reverse_append,ih,alpha_pal,List.flatMap_append]
+  | cons l r ih =>
+    have ap : (alpha l).reverse = alpha l := by rcases l with _ | _ | _ | l <;> rfl
+    simp [List.reverse_append, ih, ap, List.flatMap_append]
 
-private theorem pal_stage (k : ℕ) : (runStage k).reverse = runStage k := by
+private lemma ps (k : ℕ) : (runStage k).reverse = runStage k := by
   induction k with
   | zero => rfl
-  | succ k ih => simp only [runStage,reverse_flat,ih]
+  | succ k ih => simp only [runStage, rf, ih]
 
-private theorem long_stage (k : ℕ) : k ≤ (runStage k).length := by
+private lemma ls (k : ℕ) : k ≤ (runStage k).length := by
   induction k with
   | zero => omega
-  | succ k ih =>
-    obtain ⟨t,ht⟩ := extends_stage k
-    rw [ht]
-    simp
-    omega
+  | succ k ih => obtain ⟨t, ht⟩ := ex k; rw [ht]; simp; omega
 
-end OMA.S_oeis_a026465
-
-open OMA.S_oeis_a026465 in
-theorem OMA.solution : type_of% @OMA.S_oeis_a026465.main := by
-  refine ⟨prefix_iff, fun m => ?_⟩
-  exact ⟨runStage m, runStage m, long_stage m, pal_stage m, (prefix_iff _).mpr ⟨m, by simp⟩, .refl _⟩
+theorem OMA.solution : type_of% @OMA.S_oeis_a026465.main :=
+  ⟨pi, fun m => ⟨runStage m, runStage m, ls m, ps m, (pi _).mpr ⟨m, by simp⟩, .refl _⟩⟩

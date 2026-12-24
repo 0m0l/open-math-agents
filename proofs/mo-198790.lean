@@ -1,39 +1,34 @@
 import OMAStatements.S_mo_198790
 import Mathlib
 
-/-! `uniformOn` is the normalized counting measure, so `uniformOn (Icc (-√3) √3)` is the zero
-measure (the interval is infinite). Hence `cubeLaw 1 n = 0` for `n ≥ 1`, every integral against
-it vanishes, and the integrals of the constant function `1` cannot tend to
-`∫ 1 ∂gaussianVector 1 = 1`. -/
+open MeasureTheory ProbabilityTheory Set Filter
+open scoped Topology
 
-open MeasureTheory ProbabilityTheory Filter in
+open OMA.S_mo_198790
+
+/-- The uniform measure in the statement is defined using counting measure.
+The interval is infinite, so its normalized counting measure is zero. -/
+private theorem coordinate_measure_zero : uniformCoordinate = 0 := by
+  unfold uniformCoordinate
+  have hp : 0 < Real.sqrt 3 := Real.sqrt_pos.2 (by norm_num)
+  have hl : -Real.sqrt 3 < Real.sqrt 3 := by linarith
+  exact uniformOn_eq_zero.mpr (Or.inl ((Set.Ioo_infinite hl).mono Ioo_subset_Icc_self))
+
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_198790.main) := by
   intro h
-  have hu : OMA.S_mo_198790.uniformCoordinate = 0 := by
-    unfold OMA.S_mo_198790.uniformCoordinate
-    rw [uniformOn_eq_zero]
-    left
-    apply Set.Icc_infinite
-    have := Real.sqrt_pos.mpr (by norm_num : (0:ℝ) < 3)
-    linarith
-  haveI : IsFiniteMeasure OMA.S_mo_198790.uniformCoordinate := by rw [hu]; infer_instance
-  have hc : ∀ n : ℕ, 1 ≤ n → OMA.S_mo_198790.cubeLaw 1 n = 0 := by
-    intro n hn
-    have : OMA.S_mo_198790.cubeLaw 1 n Set.univ = 0 := by
-      unfold OMA.S_mo_198790.cubeLaw
-      rw [Measure.pi_univ]
-      exact Finset.prod_eq_zero (Finset.mem_univ ((0 : Fin 1), (⟨0, hn⟩ : Fin n)))
-        (by rw [hu]; rfl)
-    exact Measure.measure_univ_eq_zero.mp this
-  have h2 := h.2 1 1
-  have hev : (fun n : ℕ => ∫ x, (1 : BoundedContinuousFunction (Fin 1 → ℝ) ℝ)
-      (OMA.S_mo_198790.blockSums 1 n x) ∂OMA.S_mo_198790.cubeLaw 1 n) =ᶠ[atTop]
-      fun _ => (0 : ℝ) := by
+  let f := BoundedContinuousFunction.const (Fin 1 → ℝ) (1 : ℝ)
+  have hlim := h.2 1 f
+  have hg : (∫ x, f x ∂gaussianVector 1) = 1 := by
+    let _ : IsProbabilityMeasure (gaussianVector 1) := by unfold gaussianVector; infer_instance
+    change (∫ _ : Fin 1 → ℝ, (1 : ℝ) ∂gaussianVector 1) = 1
+    simp
+  rw [hg] at hlim
+  have hz : (fun n : ℕ => ∫ x, f (blockSums 1 n x) ∂cubeLaw 1 n) =ᶠ[atTop] fun _ => 0 := by
     filter_upwards [eventually_ge_atTop 1] with n hn
-    rw [hc n hn, integral_zero_measure]
-  have hlim : ∫ x, (1 : BoundedContinuousFunction (Fin 1 → ℝ) ℝ) x
-      ∂OMA.S_mo_198790.gaussianVector 1 = 1 := by
-    simp [OMA.S_mo_198790.gaussianVector]
-  have := tendsto_nhds_unique (h2.congr' hev) tendsto_const_nhds
-  rw [hlim] at this
-  norm_num at this
+    have hn₀ : n ≠ 0 := by omega
+    have hzero : cubeLaw 1 n = 0 := by
+      apply Measure.measure_univ_eq_zero.mp
+      simp [cubeLaw, coordinate_measure_zero, Measure.pi_univ, Finset.prod_const, hn₀]
+    simp [hzero]
+  have hconst : Tendsto (fun _ : ℕ => (0 : ℝ)) atTop (𝓝 0) := tendsto_const_nhds
+  exact zero_ne_one (tendsto_nhds_unique hconst (hlim.congr' hz))

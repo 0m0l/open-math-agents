@@ -1,55 +1,59 @@
 import OMAStatements.S_mo_236501
 import Mathlib
 
+-- Credit: @menelikbaye-digitalmethod
 
-open OMA.S_mo_236501 in
-theorem disc236 (R : W → W → Prop) (hR : Intrinsic R) (a b : Index) :
-    onIndices R a b ↔ a = b := by
-  obtain ⟨hrefl, htrans, hanti, hconj⟩ := hR
-  have hc : ∀ x, conjugate (reflection x) = reflection (x + 1) := by decide
-  have hmem : ∀ x, reflection x ∈ refls := by decide
-  have hinj : Function.Injective reflection := by decide
-  have h3 : ∀ x : Index, x + 1 + 1 + 1 = x := by decide
-  have hne : ∀ x y : Index, x ≠ y → y = x + 1 ∨ y = x + 1 + 1 := by decide
-  have hne1 : ∀ x : Index, x ≠ x + 1 := by decide
-  have hne2 : ∀ x : Index, x ≠ x + 1 + 1 := by decide
-  have step : ∀ x y, R (reflection x) (reflection y) → R (reflection (x + 1)) (reflection (y + 1)) := by
-    intro x y h
-    have := hconj _ (hmem x) _ (hmem y) h
-    rwa [hc, hc] at this
+open OMA.S_mo_236501
+
+private def rotate : Index → Index := ![1, 2, 0]
+
+private theorem reflects : ∀ i, reflection i ∈ refls := by decide
+private theorem rotates : ∀ i, conjugate (reflection i) = reflection (rotate i) := by decide
+private theorem faithful : ∀ i j, reflection i = reflection j → i = j := by decide
+
+private theorem cycle_cases : ∀ i j : Index, i ≠ j →
+    (rotate i = j ∧ rotate (rotate i) = rotate j ∧ rotate (rotate j) = i) ∨
+    (rotate (rotate i) = j ∧ rotate (rotate j) = rotate i ∧ rotate j = i) := by decide
+
+private theorem count_with (r : Index → Index → Prop) [d : DecidableRel r] :
+    idealCount r = (@ideals r d).card := by
+  unfold idealCount
+  congr 2
+
+private theorem intrinsic_eq (R : W → W → Prop) (hR : Intrinsic R) :
+    onIndices R = Eq := by
+  obtain ⟨reflR, transR, antiR, invR⟩ := hR
+  have rot (i j : Index) (h : onIndices R i j) : onIndices R (rotate i) (rotate j) := by
+    simpa only [onIndices, ← rotates] using invR _ (reflects i) _ (reflects j) h
+  have tr (i j k : Index) : onIndices R i j → onIndices R j k → onIndices R i k :=
+    transR _ (reflects i) _ (reflects j) _ (reflects k)
+  funext i j
+  apply propext
   constructor
   · intro h
-    by_contra hab
-    unfold onIndices at h
-    have s1 := step _ _ h
-    have s2 := step _ _ s1
-    rcases hne a b hab with rfl | rfl
-    · rw [h3] at s2
-      have := htrans _ (hmem _) _ (hmem _) _ (hmem _) s1 s2
-      exact hne1 a (hinj (hanti _ (hmem _) _ (hmem _) h this))
-    · rw [h3] at s1 s2
-      have := htrans _ (hmem _) _ (hmem _) _ (hmem _) s2 s1
-      exact hne2 a (hinj (hanti _ (hmem _) _ (hmem _) h this))
+    by_contra hn
+    have h1 := rot i j h
+    have h2 := rot _ _ h1
+    have back : onIndices R j i := by
+      rcases cycle_cases i j hn with ⟨a,b,c⟩ | ⟨a,b,c⟩
+      · exact tr j (rotate j) i (a ▸ h1) (by simpa only [b,c] using h2)
+      · exact tr j (rotate i) i (by simpa only [a,b] using h2) (c ▸ h1)
+    exact hn (faithful i j (antiR _ (reflects i) _ (reflects j) h back))
   · rintro rfl
-    exact hrefl _ (hmem a)
+    exact reflR _ (reflects i)
 
-open OMA.S_mo_236501 in
+set_option maxRecDepth 8000 in
 theorem OMA.solution : type_of% @OMA.S_mo_236501.main := by
-  have h4 : ∀ i j, onIndices labeled i j ↔ rootLE i j := by decide
-  refine ⟨by decide, ?_, ?_, h4, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · decide
   · intro R hR
-    have hEq : onIndices R = fun a b => a = b := by
-      funext a b; exact propext (disc236 R hR a b)
-    unfold idealCount
-    rw [hEq]
-    have : ∀ s : Finset Index, Ideal (fun a b => a = b) s := by
-      intro s a b hab hb; rw [hab]; exact hb
-    have h8 : (@ideals (fun a b : Index => a = b) (fun a b => instDecidableEqFin 3 a b)).card = 8 := by
-      decide
-    convert h8
-  · have h : (ideals rootLE).card = 5 := by decide
-    unfold idealCount
-    convert h
+    rw [intrinsic_eq R hR, count_with]
+    decide
+  · rw [count_with]
+    decide
+  · decide
   · intro h
-    have h1 := (disc236 labeled h 0 2).mp ((h4 0 2).mpr (by decide))
-    exact absurd h1 (by decide)
+    have eqn := intrinsic_eq labeled h
+    have h02 : onIndices labeled 0 2 := by decide
+    rw [eqn] at h02
+    exact (by decide : (0 : Index) ≠ 2) h02

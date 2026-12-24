@@ -1,0 +1,27 @@
+{
+ "direction": "below",
+ "id": "merging-network-open-sizes",
+ "limits": {
+  "cpu_seconds": 60,
+  "max_bytes": 1048576,
+  "memory_mb": 512
+ },
+ "max_comparators": 200,
+ "measure": "size",
+ "not_checked": "lower-bound certificates (Tomar's lead-pattern potentials) that would settle M(m,n) = C(m,n)",
+ "pairs": {
+  "6,25": 61,
+  "7,25": 65,
+  "8,15": 44,
+  "8,23": 64,
+  "8,25": 69,
+  "9,15": 47,
+  "9,23": 68,
+  "9,24": 70
+ },
+ "program": "networks",
+ "record": "Batcher C(m,n) for the pair",
+ "statement_sha256": "add78e58285e1ba542a2d369c36752007d1afab099a28e07b5e9460243d6338a",
+ "test": "merge",
+ "title": "Fewest comparators in a merging network: the eight open small values of M(m,n)"
+}

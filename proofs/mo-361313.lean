@@ -1,54 +1,42 @@
 import OMAStatements.S_mo_361313
-open OMA.S_mo_361313
+
+/-! Coordinate evaluation detects orbit closures, and Tychonoff's theorem
+gives compactness once every orbit closure is compact. -/
+
 open Set
 
 theorem OMA.solution : type_of% @OMA.S_mo_361313.main := by
-  intro G X _ _ _ a ha hm
+  intro G X _ _ _ a ha hmul
   let E : Set (X → X) := closure (range a)
-  have hE : IsClosed E := isClosed_closure
-  have hr (q : X → X) : Continuous (fun p : X → X => p ∘ q) :=
+  have hright (q : X → X) : Continuous (fun p : X → X => p ∘ q) :=
     continuous_pi fun x => continuous_apply (q x)
-  have hl (g : G) : Continuous (fun q : X → X => a g ∘ q) :=
-    continuous_pi fun x => (ha g).comp (continuous_apply x)
-  have hleft (g : G) (q : X → X) (hq : q ∈ E) : a g ∘ q ∈ E := by
-    have hs : range a ⊆ (fun r : X → X => a g ∘ r) ⁻¹' E := by
-      rintro _ ⟨h, rfl⟩
-      change a g ∘ a h ∈ closure (range a)
-      rw [← hm]
-      exact subset_closure (mem_range_self _)
-    exact closure_minimal hs (hE.preimage (hl g)) hq
-  have hmul (p : X → X) (hp : p ∈ E) (q : X → X) (hq : q ∈ E) :
-      p ∘ q ∈ E := by
-    have hs : range a ⊆ (fun r : X → X => r ∘ q) ⁻¹' E := by
-      rintro _ ⟨g, rfl⟩
-      exact hleft g q hq
-    exact closure_minimal hs (hE.preimage (hr q)) hp
-  have hc : IsCompact E ↔ ∀ x, IsCompact (closure (range (fun g => a g x))) := by
+  have hcompact : IsCompact E ↔ ∀ x, IsCompact (closure (range fun g => a g x)) := by
     constructor
-    · intro h x
-      let ev : (X → X) → X := fun p => p x
-      have hi : IsCompact (ev '' E) := h.image (continuous_apply x)
-      have hs : range (fun g => a g x) ⊆ ev '' E := by
-        rintro _ ⟨g, rfl⟩
-        exact ⟨a g, subset_closure (mem_range_self g), rfl⟩
-      exact hi.of_isClosed_subset isClosed_closure (closure_minimal hs hi.isClosed)
+    · intro hE x
+      have hi := hE.image (continuous_apply x : Continuous (fun p : X → X => p x))
+      apply hi.of_isClosed_subset isClosed_closure
+      apply closure_minimal _ hi.isClosed
+      rintro _ ⟨g, rfl⟩
+      exact ⟨a g, subset_closure ⟨g, rfl⟩, rfl⟩
     · intro h
-      let K : X → Set X := fun x => closure (range (fun g => a g x))
-      have hK : IsCompact {p : X → X | ∀ x, p x ∈ K x} := isCompact_pi_infinite h
-      apply hK.of_isClosed_subset hE
-      intro p hp
-      intro x
-      have hs : range a ⊆ (fun r : X → X => r x) ⁻¹' K x := by
+      apply (isCompact_pi_infinite h).of_isClosed_subset isClosed_closure
+      intro p hp x
+      have hm : MapsTo (fun q : X → X => q x) (range a) (range fun g => a g x) := by
         rintro _ ⟨g, rfl⟩
-        exact subset_closure (mem_range_self g)
-      exact closure_minimal hs (isClosed_closure.preimage (continuous_apply x)) hp
-  refine ⟨hmul, fun q _ => hr q, hc, ?_⟩
-  rintro ⟨x, hx⟩
-  constructor
-  · intro h
-    have he : closure (range (fun g => a g x)) = univ :=
-      eq_univ_iff_forall.mpr hx
-    rw [← he]
-    exact hc.mp h x
-  · intro h
-    exact hc.mpr fun y => h.of_isClosed_subset isClosed_closure (subset_univ _)
+        exact ⟨g, rfl⟩
+      exact hm.closure (continuous_apply x) hp
+  refine ⟨?_, fun q _ => hright q, hcompact, ?_⟩
+  · intro p hp q hq
+    have hr : MapsTo (fun u : X → X => u ∘ q) (range a) E := by
+      rintro _ ⟨g, rfl⟩
+      have hl : MapsTo (fun u : X → X => a g ∘ u) (range a) (range a) := by
+        rintro _ ⟨k, rfl⟩
+        exact ⟨g * k, hmul g k⟩
+      exact hl.closure (continuous_pi fun x => (ha g).comp (continuous_apply x)) hq
+    exact hr.closure_left (hright q) isClosed_closure hp
+  · rintro ⟨x, hx⟩
+    constructor
+    · intro hE
+      simpa only [hx.closure_range] using hcompact.mp hE x
+    · intro hX
+      exact hcompact.mpr fun _ => hX.of_isClosed_subset isClosed_closure (subset_univ _)

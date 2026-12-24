@@ -1,30 +1,24 @@
 import OMAStatements.S_oeis_a058249
-
-open OMA.S_oeis_a058249
-
-private lemma gap_unique (x d e : ℕ) (hd : IsPrimeGapAt x d) (he : IsPrimeGapAt x e) : e = d := by
-  obtain ⟨p1, q1, hp1, hq1, rfl, hq1x, hxp1, hmin1, hmax1⟩ := hd
-  obtain ⟨p2, q2, hp2, hq2, rfl, hq2x, hxp2, hmin2, hmax2⟩ := he
-  have h1 : p1 = p2 := le_antisymm (hmin1 p2 hp2 hxp2) (hmin2 p1 hp1 hxp1)
-  have h2 : q1 = q2 := le_antisymm (hmax2 q1 hq1 hq1x) (hmax1 q2 hq2 hq2x)
-  rw [h1, h2]
-
-private lemma gap_exists (x : ℕ) (hx : 2 ≤ x) : ∃ d, IsPrimeGapAt x d := by
-  classical
-  have hex := Nat.exists_infinite_primes x
-  have hpspec := Nat.find_spec hex
-  refine ⟨Nat.find hex - Nat.findGreatest Nat.Prime x, Nat.find hex,
-    Nat.findGreatest Nat.Prime x, hpspec.2, ?_, rfl, Nat.findGreatest_le x, hpspec.1, ?_, ?_⟩
-  · exact Nat.findGreatest_spec (P := Nat.Prime) (m := 2) hx Nat.prime_two
-  · intro r hr hxr
-    exact Nat.find_min' hex ⟨hxr, hr⟩
-  · intro r hr hrx
-    exact Nat.le_findGreatest hrx hr
+import Mathlib
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a058249.main := by
   intro n hn
+  classical
   have hx : 2 ≤ 2 ^ n := by
-    have := Nat.one_lt_two_pow (Nat.pos_iff_ne_zero.mp hn)
-    omega
-  obtain ⟨d, hd⟩ := gap_exists (2 ^ n) hx
-  exact ⟨d, hd, fun e he => gap_unique _ d e hd he⟩
+    calc 2 = 2 ^ 1 := by norm_num
+      _ ≤ 2 ^ n := Nat.pow_le_pow_right (by norm_num) hn
+  have hex : ∃ p, Nat.Prime p ∧ 2 ^ n ≤ p := by
+    obtain ⟨p, h1, h2⟩ := Nat.exists_infinite_primes (2 ^ n)
+    exact ⟨p, h2, h1⟩
+  set p := Nat.find hex with hpdef
+  have hp : Nat.Prime p ∧ 2 ^ n ≤ p := Nat.find_spec hex
+  set q := Nat.findGreatest Nat.Prime (2 ^ n) with hqdef
+  have hq : Nat.Prime q := Nat.findGreatest_spec (P := Nat.Prime) hx Nat.prime_two
+  have hqle : q ≤ 2 ^ n := Nat.findGreatest_le _
+  have hpmin : ∀ r, Nat.Prime r → 2 ^ n ≤ r → p ≤ r := fun r h1 h2 => Nat.find_min' hex ⟨h1, h2⟩
+  have hqmax : ∀ r, Nat.Prime r → r ≤ 2 ^ n → r ≤ q := fun r h1 h2 => Nat.le_findGreatest h2 h1
+  refine ⟨p - q, ⟨p, q, hp.1, hq, rfl, hqle, hp.2, hpmin, hqmax⟩, ?_⟩
+  rintro e ⟨p', q', hp', hq', he, hq'le, hp'le, hp'min, hq'max⟩
+  have h1 : p' = p := le_antisymm (hp'min p hp.1 hp.2) (hpmin p' hp' hp'le)
+  have h2 : q' = q := le_antisymm (hqmax q' hq' hq'le) (hq'max q hq hqle)
+  rw [he, h1, h2]

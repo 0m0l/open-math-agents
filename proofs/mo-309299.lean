@@ -1,8 +1,6 @@
 import OMAStatements.S_mo_309299
-import Mathlib
-
-open scoped ENNReal in
-open OMA.S_mo_309299 in
+open scoped ENNReal
+open OMA.S_mo_309299
 theorem Y309299a {V : Type*} (w : V → V → ℝ≥0∞) (x y z : V) (p q : List V) :
     walkCost w x y (p ++ z :: q) = walkCost w x z p + walkCost w z y q := by
   induction p generalizing x with
@@ -11,8 +9,6 @@ theorem Y309299a {V : Type*} (w : V → V → ℝ≥0∞) (x y z : V) (p q : Lis
     show w x a + walkCost w a y (rest ++ z :: q) = (w x a + walkCost w a z rest) + walkCost w z y q
     rw [ih, add_assoc]
 
-open scoped ENNReal in
-open OMA.S_mo_309299 in
 theorem Y309299b {V : Type*} (w : V → V → ℝ≥0∞) (x y z : V) :
     shortest w x y ≤ shortest w x z + shortest w z y := by
   unfold shortest
@@ -21,8 +17,6 @@ theorem Y309299b {V : Type*} (w : V → V → ℝ≥0∞) (x y z : V) :
   rw [← Y309299a]
   exact iInf_le _ _
 
-open scoped ENNReal in
-open OMA.S_mo_309299 in
 theorem OMA.solution : type_of% @OMA.S_mo_309299.main := by
   intro V _ w S h0 hsymm hfin x y
   refine ⟨?_, ?_⟩

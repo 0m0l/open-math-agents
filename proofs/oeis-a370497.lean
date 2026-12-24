@@ -32,8 +32,7 @@ private theorem sopfr_le {x : ℕ} (hx : 0 < x) : sopfr x ≤ x := by
     sum_le_prod x.primeFactorsList (fun _ hp => (Nat.prime_of_mem_primeFactorsList hp).two_le)
 
 private theorem sopfr_pos {x : ℕ} (hx : 1 < x) : 0 < sopfr x := by
-  have hn : x.primeFactorsList ≠ [] := fun he => by
-    rcases (Nat.primeFactorsList_eq_nil x).mp he with he | he <;> omega
+  have hn : x.primeFactorsList ≠ [] := fun he => by aesop
   obtain ⟨p, hp⟩ := List.exists_mem_of_ne_nil _ hn
   exact List.sum_pos_iff_exists_pos_nat.mpr ⟨p, hp, (Nat.prime_of_mem_primeFactorsList hp).pos⟩
 
@@ -117,16 +116,8 @@ private theorem mem_terms (n m : ℕ) :
   | succ n ih =>
     rw [terms_succ, List.mem_cons, ih]
     constructor
-    · rintro (h | h | ⟨i, hi, he⟩)
-      · exact Or.inr ⟨n + 1, le_rfl, h.symm⟩
-      · exact Or.inl h
-      · exact Or.inr ⟨i, by omega, he⟩
-    · rintro (h | ⟨i, hi, he⟩)
-      · exact Or.inr (Or.inl h)
-      · by_cases ht : i ≤ n
-        · exact Or.inr (Or.inr ⟨i, ht, he⟩)
-        · have : i = n + 1 := by omega
-          exact Or.inl (this ▸ he).symm
+    · grind
+    · grind
 
 private theorem f_inj : Function.Injective f := by
   apply Function.Injective.of_lt_imp_ne
@@ -273,10 +264,7 @@ private theorem f_hits_composite {m : ℕ} (hm : 1 < m) (hnp : ¬ m.Prime) : ∃
   have hle := Nat.le_of_dvd (Nat.mul_pos (by omega) (sopfr_pos hxpos)) hdvd
   have hprod : t * t * t ≤ p * q * r :=
     Nat.mul_le_mul (Nat.mul_le_mul (by omega) (by omega)) (by omega)
-  have hstrict : (9 * t) * (9 * t) < t * t * t := by
-    have hh := Nat.mul_lt_mul_of_pos_right (show 81 < t by omega)
-      (Nat.mul_pos (show 0 < t by omega) (show 0 < t by omega))
-    convert hh using 1 <;> ring
+  have hstrict : (9 * t) * (9 * t) < t * t * t := by nlinarith
   exact (not_lt_of_ge (hprod.trans (hle.trans
     (Nat.mul_le_mul hx ((sopfr_le (by omega)).trans hx))))) hstrict
 
@@ -288,11 +276,7 @@ private theorem f_hits {m : ℕ} (hm : 1 < m) : ∃ n, f n = m := by
     have hrp : r.Prime := by
       dsimp [r]
       split_ifs <;> decide
-    have hrm : r ≠ m := by
-      dsimp [r]
-      split_ifs with he
-      · omega
-      · exact fun h => he h.symm
+    have hrm : r ≠ m := by grind
     let e := m * ((terms N).sum + 2) + 1
     have hmul_le : (terms N).sum + 2 ≤ m * ((terms N).sum + 2) :=
       Nat.le_mul_of_pos_left ((terms N).sum + 2) hmp.pos
@@ -310,11 +294,7 @@ private theorem f_hits {m : ℕ} (hm : 1 < m) : ∃ n, f n = m := by
     have he_lt_c : e < c := by
       have : 2 ^ e ≤ c := Nat.pow_le_pow_left hrp.two_le e
       exact (Nat.lt_two_pow_self (n := e)).trans_le this
-    have hc_gt_sum : (terms N).sum < c := by
-      have : (terms N).sum < e := by
-        dsimp [e]
-        omega
-      exact this.trans he_lt_c
+    have hc_gt_sum : (terms N).sum < c := by omega
     have hNi : N < i := by
       by_contra! hh
       have hmem : c ∈ terms N := (mem_terms N c).mpr (Or.inr ⟨i, hh, hi⟩)
@@ -326,14 +306,7 @@ private theorem f_hits {m : ℕ} (hm : 1 < m) : ∃ n, f n = m := by
       · exact hmp.ne_one h1
       · exact hmiss j hj
     have hcop_mr : m.Coprime r := (Nat.coprime_primes hmp hrp).mpr hrm.symm
-    have hcop_me : m.Coprime e := by
-      refine Nat.Coprime.symm ?_
-      rw [Nat.coprime_iff_gcd_eq_one]
-      have hd : e.gcd m ∣ e := Nat.gcd_dvd_left e m
-      have hm_dvd : e.gcd m ∣ m := Nat.gcd_dvd_right e m
-      have hm_mul : e.gcd m ∣ m * ((terms N).sum + 2) := dvd_mul_of_dvd_left hm_dvd _
-      have h1 : e.gcd m ∣ 1 := (Nat.dvd_add_right hm_mul).mp hd
-      exact Nat.dvd_one.mp h1
+    have hcop_me : m.Coprime e := by aesop
     have helig : eligible (terms i) m := by
       change 0 < m ∧ m ∉ terms i ∧ m.Coprime (f i) ∧
         (sopfr m).Coprime (sopfr (f i)) ∧ Omega m ≠ Omega (f i)
@@ -378,6 +351,6 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a370497.main := by
   · intro m hm
     change 1 ≤ m at hm
     by_cases h : m = 1
-    · exact ⟨1, by change 1 ≤ 1; exact le_rfl, a_one.trans h.symm⟩
+    · aesop
     · obtain ⟨i, hi⟩ := f_hits (show 1 < m by omega)
       exact ⟨i + 2, by change 1 ≤ i + 2; omega, (a_add_two i).trans hi⟩

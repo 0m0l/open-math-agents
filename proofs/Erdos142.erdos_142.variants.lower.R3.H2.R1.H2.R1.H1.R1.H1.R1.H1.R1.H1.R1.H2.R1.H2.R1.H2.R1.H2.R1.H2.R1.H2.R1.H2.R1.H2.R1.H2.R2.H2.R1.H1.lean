@@ -5,7 +5,6 @@ import Mathlib
 Lipschitz kernel extends across the boundary of the quarter-ball because its
 support lies in the three-sixteenths cube. This specializes OpenAI’s chart
 localization to the registry coordinates in Thomas Fredrickson’s port. -/
-namespace Erdos142Atlas
 open Real Set MvPolynomial
 open scoped BigOperators Pointwise NNReal
 
@@ -34,7 +33,7 @@ theorem global_kernel {d : ℕ} {b : (Fin d → ℝ) → ℝ} {L : ℝ≥0}
     · exact cross x y hy
   · simpa only [dist_comm (b y) (b x),dist_comm y x] using cross y x hx
 
-theorem selectChart : OMA.R_Erdos142_erdos_142_variants_lower_R3_H2_R1_H2_R1_H1_R1_H1_R1_H1_R1_H1_R1_H2_R1_H2_R1_H2_R1_H2_R1_H2_R1_H2_R1_H2_R1_H2_R1_H2_R2_H2_R1.H1 := by
+theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R3_H2_R1_H2_R1_H1_R1_H1_R1_H1_R1_H1_R1_H2_R1_H2_R1_H2_R1_H2_R1_H2_R1_H2_R1_H2_R1_H2_R1_H2_R2_H2_R1.H1 := by
   intro N _ s y n hn hcount localAtlas G locals F p score globalAtlas
   have hsum : exp (-p) ≤ ∑ j, 𝔼 u, F u * G j u := by
     simpa only [Finset.mul_sum, Finset.expect_sum_comm] using score
@@ -57,6 +56,3 @@ theorem selectChart : OMA.R_Erdos142_erdos_142_variants_lower_R3_H2_R1_H2_R1_H1_
     linarith [log_le_sub_one_of_pos (by norm_num : (0:ℝ)<17)]
   · rw [show -(p+y) = -p-y by ring,exp_sub]
     exact (div_le_div_of_nonneg_left (exp_pos _).le (by exact_mod_cast hn) hcount).trans good
-end Erdos142Atlas
-
-theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R3_H2_R1_H2_R1_H1_R1_H1_R1_H1_R1_H1_R1_H2_R1_H2_R1_H2_R1_H2_R1_H2_R1_H2_R1_H2_R1_H2_R1_H2_R2_H2_R1.H1 := Erdos142Atlas.selectChart

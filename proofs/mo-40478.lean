@@ -31,43 +31,43 @@ private theorem axial_sums (R : Matrix (Fin 3) (Fin 3) ℝ) (hR : R.transpose * 
   have hRR : R * R.transpose = 1 := mul_eq_one_comm.mp hR
   have rowNorm : R 2 0 ^ 2 + R 2 1 ^ 2 + R 2 2 ^ 2 = 1 := by
     have h := congrArg (fun M : Matrix (Fin 3) (Fin 3) ℝ => M 2 2) hRR
-    simp only [Matrix.mul_apply, Matrix.transpose_apply, Fin.sum_univ_three, Matrix.one_apply_eq] at h
+    simp only [mul_apply, transpose_apply, Fin.sum_univ_three, one_apply_eq] at h
     simpa [pow_two] using h
   let U : Matrix (Fin 3) (Fin 3) ℝ := fun i j =>
     if i = 2 then R j 0 + R j 1 + R j 2 else (1 : Matrix (Fin 3) (Fin 3) ℝ) i j
   let V : Matrix (Fin 3) (Fin 3) ℝ := fun i j => if i = 2 then 1 else R i j
   have hcol (j : Fin 3) : ∑ k, (R.transpose * R) k j = 1 := by
     rw [hR]
-    simp [Matrix.one_apply]
+    simp [one_apply]
   have hUV : U * R = V := by
     ext i j
     by_cases hi : i = 2
     · subst i
-      rw [Matrix.mul_apply, Fin.sum_univ_three]
-      simp [U, V, Matrix.mul_apply, Fin.sum_univ_three, Matrix.transpose_apply] at hcol ⊢
+      rw [mul_apply, Fin.sum_univ_three]
+      simp [U, V, mul_apply, Fin.sum_univ_three, transpose_apply] at hcol ⊢
       linear_combination hcol j
     · calc
         (U * R) i j = ((1 : Matrix (Fin 3) (Fin 3) ℝ) * R) i j := by
-          rw [Matrix.mul_apply, Matrix.mul_apply]
+          rw [mul_apply, mul_apply]
           simp [U, hi]
         _ = V i j := by simp [V, hi]
   have hU : U.det = t := by
-    rw [Matrix.det_fin_three]
-    norm_num [fin01, fin02, fin10, fin12, fin20, fin21, U, Matrix.one_apply, t]
+    rw [det_fin_three]
+    norm_num [fin01, fin02, fin10, fin12, fin20, fin21, U, one_apply, t]
   have hdet : V.det = R.det * t := by
-    rw [← hUV, Matrix.det_mul, hU, mul_comm]
+    rw [← hUV, det_mul, hU, mul_comm]
   have h11 : (1 : Fin 3) + 1 = 2 := by decide
   have h21 : (2 : Fin 3) + 1 = 0 := by decide
   have h12 : (1 : Fin 3) + 2 = 0 := by decide
   have h22 : (2 : Fin 3) + 2 = 1 := by decide
   dsimp
   constructor
-  · norm_num [fin01, fin02, fin10, fin12, fin20, fin21, cyclicDiagonalSums, axial, Matrix.mul_apply, Fin.sum_univ_three,
-      Matrix.transpose_apply, h11, h21, h12, h22]
+  · norm_num [fin01, fin02, fin10, fin12, fin20, fin21, cyclicDiagonalSums, axial, mul_apply, Fin.sum_univ_three,
+      transpose_apply, h11, h21, h12, h22]
     linear_combination -rowNorm
-  · rw [Matrix.det_fin_three] at hdet
-    norm_num [fin01, fin02, fin10, fin12, fin20, fin21, cyclicDiagonalSums, axial, Matrix.mul_apply, Fin.sum_univ_three,
-      Matrix.transpose_apply, V, t, h11, h21, h12, h22] at hdet ⊢
+  · rw [det_fin_three] at hdet
+    norm_num [fin01, fin02, fin10, fin12, fin20, fin21, cyclicDiagonalSums, axial, mul_apply, Fin.sum_univ_three,
+      transpose_apply, V, t, h11, h21, h12, h22] at hdet ⊢
     linear_combination 2 * hdet
 
 private theorem axial_ne_zero (R : Matrix (Fin 3) (Fin 3) ℝ) (hR : R.transpose * R = 1) :
@@ -76,7 +76,7 @@ private theorem axial_ne_zero (R : Matrix (Fin 3) (Fin 3) ℝ) (hR : R.transpose
   have h := axial_sums R hR
   rw [hzero] at h
   simp only [Pi.zero_apply, zero_add, sub_zero] at h
-  have hdet : R.det ≠ 0 := Matrix.det_ne_zero_of_left_inverse hR
+  have hdet : R.det ≠ 0 := det_ne_zero_of_left_inverse hR
   obtain ⟨h₁, h₂⟩ := h
   have ht : R 2 0 + R 2 1 + R 2 2 = 0 := by
     have hp : R.det * (R 2 0 + R 2 1 + R 2 2) = 0 := by linarith
@@ -99,14 +99,14 @@ theorem OMA.solution : type_of% @OMA.S_mo_40478.main := by
       refine ⟨turn, ?_, ?_, ?_⟩
       · ext i j
         fin_cases i <;> fin_cases j <;>
-          norm_num [fin01, fin02, fin10, fin12, fin20, fin21, turn, Matrix.mul_apply, Fin.sum_univ_three, Matrix.transpose_apply, Matrix.one_apply]
-      · norm_num [fin01, fin02, fin10, fin12, fin20, fin21, turn, Matrix.det_fin_three]
+          norm_num [fin01, fin02, fin10, fin12, fin20, fin21, turn, mul_apply, Fin.sum_univ_three, transpose_apply, one_apply]
+      · norm_num [fin01, fin02, fin10, fin12, fin20, fin21, turn, det_fin_three]
       · funext ⟨i, hi⟩
         fin_cases i
         · exact (hi (by decide)).elim
         all_goals norm_num [fin01, fin02, fin10, fin12, fin20, fin21,
-          cyclicDiagonalSums, axial, turn, v, Matrix.mul_apply, Fin.sum_univ_three,
-          Matrix.transpose_apply, show (1 : Fin 3) + 1 = 2 by decide,
+          cyclicDiagonalSums, axial, turn, v, mul_apply, Fin.sum_univ_three,
+          transpose_apply, show (1 : Fin 3) + 1 = 2 by decide,
           show (2 : Fin 3) + 1 = 0 by decide, show (1 : Fin 3) + 2 = 0 by decide,
           show (2 : Fin 3) + 2 = 1 by decide]
     have hmid := h 3 axial hv hneg (show 0 ≤ (1/2 : ℝ) by norm_num)

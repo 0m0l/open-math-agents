@@ -1,0 +1,21 @@
+{
+  "id": "barely-lonely-runners-sum-triple",
+  "title": "Do barely lonely speed sets always contain a, b and a + b?",
+  "statement": "For distinct positive integers $v_1,\\dots,v_n$ let\n$$\\mathrm{ML}(v)=\\max_{t\\in\\mathbb R}\\ \\min_{1\\le i\\le n}\\|v_i t\\|,$$\nwhere $\\|x\\|$ denotes the distance from $x$ to the nearest integer (the Lonely Runner Conjecture asserts $\\mathrm{ML}(v)\\ge 1/(n+1)$).\n\n**Conjecture.** Let $n\\ge 4$. Every set of $n$ distinct positive integers with $\\mathrm{ML}<1/n$ contains three distinct elements $a,b,c$ with $a+b=c$. Equivalently, a set of $n\\ge4$ distinct positive integers in which no element is the sum of two other elements has $\\mathrm{ML}\\ge 1/n$.",
+  "why_open": "Conjecture 1.20 of Hyunjun Yi, Karam Gill, Rayoon Kim and Bryan Bu, 'Barely lonely runners: four to seven speeds and short odd relations' (arXiv:2610.40694, October 2026). The authors classify all primitive sets of four to seven speeds with $\\mathrm{ML}<1/n$, which proves the conjecture for $4\\le n\\le 7$, and check it for eight speeds up to $256$; for $n\\ge 11$ they show that $\\mathrm{ML}\\le 1/n$ forces a relation $\\sum_{i\\in A}v_i=\\sum_{i\\in B}v_i$ with $|A|+|B|$ odd, but not one with three terms, and they note that for $n\\ge5$ no Fourier certificate of their type yields a three-term relation. The strict inequality is necessary for $n=4$: $\\{1,2,6,11\\}$ has $\\mathrm{ML}=1/4$ and no $a,b,a+b$. As an independent extension, the proposer checked exhaustively every set of $n$ distinct speeds from $\\{1,\\dots,V\\}$ for $(n,V)=(8,40),(9,40),(10,36),(11,34),(12,32)$ (about $1.1\\cdot10^9$ sets; $\\mathrm{ML}<1/n$ was decided exactly by testing the left endpoints of the admissible intervals): the numbers of sets with $\\mathrm{ML}<1/n$ were $43, 15, 8, 7, 4$ respectively, and every one of them contains three distinct elements $a,b,a+b$.",
+  "references": [
+    "https://arxiv.org/abs/2610.40694"
+  ],
+  "fields": [
+    "Combinatorics",
+    "Number Theory"
+  ],
+  "authors": [
+    "Hyunjun Yi",
+    "Karam Gill",
+    "Rayoon Kim",
+    "Bryan Bu"
+  ],
+  "year": 2026,
+  "proposer": "jswiergo"
+}

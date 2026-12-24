@@ -1,10 +1,15 @@
 # Untrusted stage for contributions to physics problems ("Physics result: <id>" pull requests): format check, then a
 # sandboxed re-run of the program for the certified and reproducible contracts. No secrets, read-only token; the
 # submitted program runs in a container with no network (tools/physics_run.sh). Its log is public on the "Checks" tab.
-# Nothing is recorded from here: a maintainer reads the result, merges, and records it in content/physics/results.json.
+# Nothing is recorded from here: on success it uploads the run's last output line (artifact physics-result), and the
+# trusted stage (physics-merge.yml, tools/physics_merge.py) re-checks everything from main and holds the contribution
+# for a reviewer, who merges it and records it in content/physics/results.json. A green run alone is never trusted: this file comes from the pull request's merge
+# commit, so physics-merge.yml first checks that the pull request only adds evidence files.
 #
 # ON by default since the physics section launches with the deploy (deploy-cloudflare.yml sets NEXT_PUBLIC_PHYSICS=1):
-# the repository variable PHYSICS_CHECKS="0" switches it off (the job is then skipped and takes no runner).
+# the repository variable PHYSICS_CHECKS="off" switches it off (the job is then skipped and takes no runner). Not "0":
+# repository variables are null on fork pull-request runs, and GitHub compares null and '0' as the number 0, so
+# the old gate (not-equal to the string 0) was false on every contributor's run (6-12 Dec: all physics-check runs skipped).
 name: physics-check
 run-name: "physics-check #${{ github.event.pull_request.number }}"
 # pull_request (never pull_request_target): for a fork, the token is read-only and no secret reaches the job. "edited"
@@ -22,15 +27,28 @@ concurrency:
   cancel-in-progress: true
 jobs:
   check:
-    if: vars.PHYSICS_CHECKS != '0' && startsWith(github.event.pull_request.title, 'Physics result:')
+    if: vars.PHYSICS_CHECKS != 'off' && startsWith(github.event.pull_request.title, 'Physics result:')
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 50
     steps:
-      # The checks come from main, never from the pull request.
-      - uses: actions/checkout@v4
-        with: { ref: main, path: base, persist-credentials: false, sparse-checkout: "tools\ncontent/physics\nphysics" }
-      - uses: actions/checkout@v4
-        with: { path: pr, persist-credentials: false, fetch-depth: 2, sparse-checkout: "evidence/physics\nphysics" }
+      # The checks come from main, never from the pull request; so does the script that reads both. (The patterns are those
+      # of a checkout of these folders: with the files, not the folders, of the root and of each folder above them.)
+      - name: Main's checks (base) and the pull request's files (pr), read as many times as GitHub refuses
+        env:
+          GH_TOKEN: ${{ github.token }}
+          READ_PATIENCE: 780
+          READ_MAX: 300   # (one try: so the two commits take 36 minutes at most, of the job's 50)
+          GIT_LFS_SKIP_SMUDGE: 1   # (as the former checkouts did: the files as Git holds them, whatever a .gitattributes asks for)
+        run: |
+          set -euo pipefail
+          api() { curl -sSf --connect-timeout 15 --max-time 60 --retry 8 --retry-all-errors --retry-max-time 300 -K - "$@" <<< "header = \"Authorization: Bearer $GH_TOKEN\""; }
+          main=$(api -H "Accept: application/vnd.github.sha" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/commits/main")
+          [[ $main =~ ^[0-9a-f]{40}$ ]] || { echo "::error::main's commit not read"; exit 1; }
+          api -H "Accept: application/vnd.github.raw+json" -o "$RUNNER_TEMP/read_tree.sh" \
+            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/contents/.github/read_tree.sh?ref=$main"
+          mkdir base pr
+          (cd base && PATTERNS=$'/*\n!/*/\n/tools/\n/content/\n!/content/*/\n/content/physics/\n/physics/' bash "$RUNNER_TEMP/read_tree.sh" sparse "$main")
+          (cd pr && PATTERNS=$'/*\n!/*/\n/evidence/\n!/evidence/*/\n/evidence/physics/\n/physics/' bash "$RUNNER_TEMP/read_tree.sh" sparse "$GITHUB_SHA" 2)
       - name: Files of the pull request
         id: files
         env:
@@ -68,11 +86,34 @@ jobs:
         run: |
           set -euo pipefail
           V=$(python3 -I -c "import json,sys; print(json.load(open(sys.argv[1]))['verify'])" "base/content/physics/problems/$ID.json")
+          mkdir -p result
           case "$V" in
             certified|reproducible)
               [ -n "$D" ] || { echo "::error::no evidence folder"; exit 1; }
               echo "::stop-commands::$(openssl rand -hex 16)"
-              PHYSICS_SANDBOX=docker bash base/tools/physics_run.sh "pr/$D" | tee run.txt
+              PHYSICS_SANDBOX=docker PHYSICS_OUTPUT_LINE="$PWD/result/output.txt" bash base/tools/physics_run.sh "pr/$D" | tee run.txt
               { echo "### Physics check: $V"; echo; sed 's/^/    /' run.txt; } >> "$GITHUB_STEP_SUMMARY";;
             *) echo "The $V contract is checked by people (review) or by the Lean pipeline; nothing to re-run here." | tee -a "$GITHUB_STEP_SUMMARY";;
           esac
+      # Data for the trusted stage (physics-merge.yml): what was checked and the run's last output line. Written by
+      # these steps, never by the program (it runs in the container and only reaches its own standard output).
+      - name: Result for the trusted stage
+        env:
+          PR: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          ID: ${{ steps.files.outputs.id }}
+          AUTHOR: ${{ steps.files.outputs.author }}
+          D: ${{ steps.files.outputs.dir }}
+        run: |
+          set -euo pipefail
+          mkdir -p result
+          python3 -I - "$PR" "$HEAD_SHA" "$ID" "$AUTHOR" "$D" <<'PY'
+          import json, os, sys
+          pr, sha, pid, author, d = sys.argv[1:6]
+          p = "result/output.txt"
+          out = open(p, encoding="utf-8", errors="replace").read() if os.path.isfile(p) else ""
+          json.dump({"pr": int(pr), "head_sha": sha, "problem": pid, "author": author, "dir": d, "output": out[:65536]},
+                    open("result/result.json", "w", encoding="utf-8"))
+          PY
+      - uses: actions/upload-artifact@v4
+        with: { name: physics-result, path: result/result.json, retention-days: 30, if-no-files-found: error }

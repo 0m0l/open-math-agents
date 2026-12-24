@@ -1,0 +1,17 @@
+{
+  "id": "egres-102-exact-square-free-2-matching",
+  "title": "Polynomial-time maximum square-free 2-matching in general graphs",
+  "statement": "Let $G=(V,E)$ be a finite simple undirected graph. Call $F\\subseteq E$ a square-free $2$-matching if at most two edges of $F$ meet any vertex and $(V,F)$ contains no cycle of length four. Cycles of length three are allowed. Does a deterministic algorithm, polynomial in the size of the input graph, always find a square-free $2$-matching with the largest possible number of edges?",
+  "why_open": "This is EGRES Open problem 102, curated by the Egerváry Research Group at Eötvös Loránd University. Exact polynomial-time algorithms are known for bipartite and subcubic graphs. Noguchi and Terao’s December 2026 preprint gives a polynomial-time approximation scheme in Theorem 4 for any specified collection of forbidden triangles and squares. Taking the collection to contain all four-cycles yields an approximation scheme for this target. The question asks for an exact optimizer on arbitrary graphs.",
+  "references": [
+    "https://oldlemon.cs.elte.hu/egres/open/Maximum_square-free_2-matching",
+    "https://arxiv.org/abs/2612.02081v1",
+    "https://doi.org/10.1007/s10107-026-02419-0"
+  ],
+  "fields": [
+    "Graph Theory",
+    "Combinatorics",
+    "Computational Complexity"
+  ],
+  "proposer": "rpinho"
+}

@@ -1,66 +1,47 @@
 import OMAStatements.S_arxiv_2603_03055
 import Mathlib
 
-open Polynomial
-theorem OMA.trunc_coeff (p : ℕ) [Fact p.Prime] (n : ℕ) (hn : p ≤ n) :
-    (OMA.S_arxiv_2603_03055.truncatedPeriod p).coeff n = 0 := by
-  unfold OMA.S_arxiv_2603_03055.truncatedPeriod
-  rw [Polynomial.finset_sum_coeff]
-  apply Finset.sum_eq_zero
-  intro j hj
-  have : j < p := Finset.mem_range.mp hj
-  rw [Polynomial.coeff_monomial, if_neg (by omega)]
-
-theorem OMA.hw_coeff (p : ℕ) [Fact p.Prime] :
-    (OMA.S_arxiv_2603_03055.legendreHW p).coeff ((p-1)/2) = 1 := by
-  unfold OMA.S_arxiv_2603_03055.legendreHW
-  simp only
-  rw [Polynomial.finset_sum_coeff, Finset.sum_eq_single ((p-1)/2)]
-  · simp [Polynomial.coeff_monomial]
-  · intro b _ hb
-    rw [Polynomial.coeff_monomial, if_neg hb]
-  · intro h
-    exact absurd (Finset.mem_range.mpr (Nat.lt_succ_self _)) h
-
-theorem OMA.hw_natDegree (p : ℕ) [Fact p.Prime] :
-    (OMA.S_arxiv_2603_03055.legendreHW p).natDegree = (p-1)/2 := by
-  apply Polynomial.natDegree_eq_of_le_of_coeff_ne_zero
-  · unfold OMA.S_arxiv_2603_03055.legendreHW
-    simp only
-    apply Polynomial.natDegree_sum_le_of_forall_le
-    intro j hj
-    have : j < (p-1)/2 + 1 := Finset.mem_range.mp hj
-    exact (Polynomial.natDegree_monomial_le _).trans (by omega)
-  · rw [OMA.hw_coeff]; exact one_ne_zero
-
-theorem OMA.param_natDegree (p : ℕ) [Fact p.Prime] :
+open Polynomial in
+theorem paramMonic (p : ℕ) [Fact p.Prime] : (OMA.S_arxiv_2603_03055.parameter p).Monic ∧
     (OMA.S_arxiv_2603_03055.parameter p).natDegree = 3 := by
-  unfold OMA.S_arxiv_2603_03055.parameter
-  compute_degree!
+  · have e : OMA.S_arxiv_2603_03055.parameter p = X ^ 3 + X := by
+      unfold OMA.S_arxiv_2603_03055.parameter; ring
+    rw [e]
+    refine ⟨?_, ?_⟩
+    · monicity!
+    · compute_degree!
 
-theorem OMA.param_lc (p : ℕ) [Fact p.Prime] :
-    (OMA.S_arxiv_2603_03055.parameter p).leadingCoeff = 1 := by
-  rw [Polynomial.leadingCoeff, OMA.param_natDegree]
-  unfold OMA.S_arxiv_2603_03055.parameter
-  simp [Polynomial.coeff_X]
-
+open Polynomial in
 theorem OMA.solution : type_of% @OMA.S_arxiv_2603_03055.main := by
-  intro p hfact hp
-  have hodd : p % 2 = 1 := Nat.odd_iff.mp (hfact.out.odd_of_ne_two (by omega))
-  have h1 : ((OMA.S_arxiv_2603_03055.legendreHW p).comp
-      (OMA.S_arxiv_2603_03055.parameter p)).coeff ((p-1)/2 * 3) = 1 := by
-    have := Polynomial.coeff_comp_degree_mul_degree
-      (p := OMA.S_arxiv_2603_03055.legendreHW p)
-      (q := OMA.S_arxiv_2603_03055.parameter p) (by rw [OMA.param_natDegree]; norm_num)
-    rw [OMA.hw_natDegree, OMA.param_natDegree] at this
-    rw [this, Polynomial.leadingCoeff, OMA.hw_natDegree, OMA.hw_coeff, OMA.param_lc]
-    simp
-  have h0 : (OMA.S_arxiv_2603_03055.truncatedPeriod p).coeff ((p-1)/2 * 3) = 0 :=
-    OMA.trunc_coeff p _ (by omega)
+  intro p hp h5
+  have hodd : p % 2 = 1 := Nat.odd_iff.mp (hp.out.odd_of_ne_two (by omega))
+  set d := (p - 1) / 2 with hd
+  have h3d : p ≤ 3 * d := by omega
+  obtain ⟨hm, hdeg⟩ := paramMonic p
+  have LHS : ((OMA.S_arxiv_2603_03055.legendreHW p).comp (OMA.S_arxiv_2603_03055.parameter p)).coeff (3 * d) = 1 := by
+    simp only [OMA.S_arxiv_2603_03055.legendreHW, ← hd]
+    rw [Polynomial.sum_comp, finset_sum_coeff, Finset.sum_eq_single d]
+    · rw [monomial_comp, coeff_C_mul, Nat.choose_self, Nat.cast_one, one_pow, one_mul]
+      have := (hm.pow d).coeff_natDegree
+      rwa [hm.natDegree_pow, hdeg, mul_comm] at this
+    · intro j hj hjd
+      rw [monomial_comp, coeff_C_mul]
+      have hj' : j < d := by have := Finset.mem_range.mp hj; omega
+      rw [coeff_eq_zero_of_natDegree_lt, mul_zero]
+      rw [hm.natDegree_pow, hdeg]; omega
+    · intro h; exact absurd (Finset.mem_range.mpr (by omega)) h
+  have RHS : (OMA.S_arxiv_2603_03055.truncatedPeriod p).coeff (3 * d) = 0 := by
+    simp only [OMA.S_arxiv_2603_03055.truncatedPeriod, finset_sum_coeff, coeff_monomial]
+    apply Finset.sum_eq_zero
+    intro j hj
+    have := Finset.mem_range.mp hj
+    rw [if_neg (by omega)]
   constructor
   · intro h
-    rw [h, h0] at h1
-    exact zero_ne_one h1
+    have := congrArg (fun q => q.coeff (3 * d)) h
+    simp only [LHS, RHS] at this
+    exact one_ne_zero this
   · intro h
-    rw [h, Polynomial.coeff_neg, h0, neg_zero] at h1
-    exact zero_ne_one h1
+    have := congrArg (fun q => q.coeff (3 * d)) h
+    simp only [LHS, coeff_neg, RHS, neg_zero] at this
+    exact one_ne_zero this

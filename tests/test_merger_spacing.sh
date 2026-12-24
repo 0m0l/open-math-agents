@@ -4,7 +4,7 @@ source "$(dirname "$0")/../tools/merger_spacing.sh"
 fixture=$(mktemp -d)
 trap 'rm -rf "$fixture"' EXIT
 export GITHUB_WORKSPACE=$fixture OMA_WRITER_SPACING=1 OMA_WRITER_CLOCK="$fixture/clock"
-export OMA_PUSH_GAP=0
+export OMA_PUSH_GAP=0 MERGER_PUSH_KILL=90   # (the checks below were written for the 90 s kill; the default 150 is checked in test_merger_push_kill.sh)
 fixture_now=1000000000
 date() { printf '%s\n' "$fixture_now"; }
 
@@ -104,4 +104,93 @@ for stamp in "$start $((end-1))" "$((end+1)) $end" "invalid $end" "$((end-91)) $
 done
 rm "$OMA_WRITER_CLOCK.ordinary"
 [[ $(OMA_ORDINARY_GROUP_TURN=1 writer_gap_remaining "$end") == 100 ]]
+# A clean client-side refusal gives the window back; anything else keeps it.
+printf '180\n' > "$fixture/base/.github/merger-push-gap"
+rm -f "$OMA_WRITER_CLOCK.ordinary" "$fixture/base/.github/merger-dedicated-writer"
+prior=$((fixture_now - 500))
+echo "$prior" > "$OMA_WRITER_CLOCK"
+if writer_transport false; then exit 1; fi
+[[ $(cat "$OMA_WRITER_CLOCK") == "$((fixture_now + 100))" ]]
+if writer_pacing_ready; then exit 1; fi
+writer_clock_restore
+[[ $(cat "$OMA_WRITER_CLOCK") == "$prior" && ! -e $OMA_WRITER_CLOCK.before ]]
+writer_pacing_ready
+# Only once, and never over a stamp somebody else wrote since.
+if writer_clock_restore; then exit 1; fi
+if writer_transport false; then exit 1; fi
+echo "$((fixture_now + 7))" > "$OMA_WRITER_CLOCK"
+if writer_clock_restore; then exit 1; fi
+[[ $(cat "$OMA_WRITER_CLOCK") == "$((fixture_now + 7))" ]]
+# A successful transport leaves nothing to restore.
+echo "$prior" > "$OMA_WRITER_CLOCK"
+writer_transport true
+[[ ! -e $OMA_WRITER_CLOCK.before ]]
+if writer_clock_restore; then exit 1; fi
+# A damaged record restores nothing.
+echo "$prior" > "$OMA_WRITER_CLOCK"
+if writer_transport false; then exit 1; fi
+echo garbage > "$OMA_WRITER_CLOCK.before"
+if writer_clock_restore; then exit 1; fi
+[[ $(cat "$OMA_WRITER_CLOCK") == "$((fixture_now + 100))" ]]
+# The ordinary start record comes back too, so an ordinary turn is ready
+# exactly when it was before the refused attempt (review: a 90 s wait).
+start=$((fixture_now - 200)); end=$((start + 58))
+echo "$end" > "$OMA_WRITER_CLOCK"; echo "$start $end" > "$OMA_WRITER_CLOCK.ordinary"
+OMA_ORDINARY_GROUP_TURN=1 writer_pacing_ready   # start + 180 has passed, end + 180 has not
+if OMA_ORDINARY_GROUP_TURN=1 writer_transport false; then exit 1; fi
+[[ ! -e $OMA_WRITER_CLOCK.ordinary ]]
+if OMA_ORDINARY_GROUP_TURN=1 writer_pacing_ready; then exit 1; fi
+writer_clock_restore
+[[ $(cat "$OMA_WRITER_CLOCK") == "$end" && $(cat "$OMA_WRITER_CLOCK.ordinary") == "$start $end" ]]
+OMA_ORDINARY_GROUP_TURN=1 writer_pacing_ready
+if writer_pacing_ready; then exit 1; fi
+# A damaged ordinary record is not saved, and nothing restores one.
+rm -f "$OMA_WRITER_CLOCK.ordinary"
+echo "$prior" > "$OMA_WRITER_CLOCK"; echo "x $end" > "$OMA_WRITER_CLOCK.ordinary"
+if writer_transport false; then exit 1; fi
+writer_clock_restore
+[[ $(cat "$OMA_WRITER_CLOCK") == "$prior" && ! -e $OMA_WRITER_CLOCK.ordinary ]]
+push_refused_clean ' ! [rejected]        abc -> main (fetch first)'
+push_refused_clean ' ! [rejected]        abc -> main (non-fast-forward)'
+if push_refused_clean ' ! [remote rejected] abc -> main (cannot lock ref)'; then exit 1; fi
+if push_refused_clean 'error: RPC failed; HTTP 502'; then exit 1; fi
 echo 'ordinary clean-start and conservative transport spacing passed'
+
+# Only mirror mode expires a crashed publisher's barrier. With the switch off,
+# even a stale mirror deadline cannot clear a live non-mirror publisher's files.
+unset EPOCHSECONDS
+mkdir -p "$fixture/base/tools"
+touch "$fixture/base/tools/merge_by_git"
+fixture_now=1800000000
+for switch in unset 0 1; do
+  if [[ $switch == unset ]]; then unset OMA_PUBLISHER_MIRROR; else export OMA_PUBLISHER_MIRROR=$switch; fi
+  rm -f "$fixture/publisher-handoff-until" "$fixture/base/.github/merger-publisher"
+  touch "$fixture/writer-block-main"
+  if merger_publisher_use; then exit 1; fi
+  [[ -e $fixture/writer-block-main ]]
+  printf '%s\n' "$((fixture_now + 1))" > "$fixture/publisher-handoff-until"
+  if merger_publisher_use; then exit 1; fi
+  [[ -e $fixture/writer-block-main ]]
+  printf '%s\n' "$fixture_now" > "$fixture/publisher-handoff-until"
+  touch "$fixture/writer-next-push" "$fixture/writer-has-claims" "$fixture/writer-publisher-ready"
+  printf 'retained\n' > "$fixture/writer-receipt.cursor"
+  if merger_publisher_use; then exit 1; fi
+  if [[ $switch == 1 ]]; then
+    [[ ! -e $fixture/writer-block-main && ! -e $fixture/writer-next-push &&
+       ! -e $fixture/writer-has-claims && ! -e $fixture/writer-publisher-ready ]]
+  else
+    [[ -e $fixture/writer-block-main && -e $fixture/writer-next-push &&
+       -e $fixture/writer-has-claims && -e $fixture/writer-publisher-ready ]]
+  fi
+  [[ $(cat "$fixture/writer-receipt.cursor") == retained ]]
+  [[ $(cat "$fixture/publisher-handoff-until") == "$fixture_now" ]]
+  printf '0\n' > "$OMA_WRITER_CLOCK"
+  if [[ $switch == 1 ]]; then writer_transport true
+  elif writer_transport true; then exit 1; fi
+  # Live control retains ownership despite an older handoff deadline for every switch setting.
+  printf 'use %s 60\n' "$((fixture_now + 60))" > "$fixture/base/.github/merger-publisher"
+  touch "$fixture/writer-block-main" "$fixture/writer-has-claims"
+  merger_publisher_use
+  [[ -e $fixture/writer-block-main && -e $fixture/writer-has-claims ]]
+done
+echo 'publisher handoff expiry: 6 cases passed'

@@ -17,12 +17,6 @@ private lemma sgn_succ (k : ℕ) : sgn (k + 1) = -sgn k := by
       · exact ⟨r + 1, by omega⟩
     simp [h, h']
 
-private lemma sgn_add (i j : ℕ) : sgn (i + j) = sgn i * sgn j := by
-  induction i with
-  | zero => unfold sgn; simp
-  | succ i ih =>
-    rw [show i + 1 + j = (i + j) + 1 by omega, sgn_succ, sgn_succ, ih]; ring
-
 private lemma sgn_sq (k : ℕ) : sgn k * sgn k = 1 := by
   unfold sgn; split_ifs <;> norm_num
 
@@ -88,23 +82,13 @@ private lemma matOfDiag_valid {n : ℕ} {h : Fin (n + 1) → ℤ} (hh : diagOk n
         (s * ((h i.succ + h j.succ) / 2))
       rw [← hsc]
       have hss : s * s = 1 := sgn_sq _
-      have t1 : 2 * s * (s * ((h i.castSucc + h j.castSucc) / 2)) = h i.castSucc + h j.castSucc := by
-        calc 2 * s * (s * ((h i.castSucc + h j.castSucc) / 2))
-            = (s * s) * (2 * ((h i.castSucc + h j.castSucc) / 2)) := by ring
-          _ = h i.castSucc + h j.castSucc := by rw [hss, one_mul, e00]
-      have t2 : 2 * s * (-s * ((h i.castSucc + h j.succ) / 2)) = -(h i.castSucc + h j.succ) := by
-        calc 2 * s * (-s * ((h i.castSucc + h j.succ) / 2))
-            = -(s * s) * (2 * ((h i.castSucc + h j.succ) / 2)) := by ring
-          _ = -(h i.castSucc + h j.succ) := by rw [hss, e01]; ring
-      have t3 : 2 * s * (-s * ((h i.succ + h j.castSucc) / 2)) = -(h i.succ + h j.castSucc) := by
-        calc 2 * s * (-s * ((h i.succ + h j.castSucc) / 2))
-            = -(s * s) * (2 * ((h i.succ + h j.castSucc) / 2)) := by ring
-          _ = -(h i.succ + h j.castSucc) := by rw [hss, e10]; ring
-      have t4 : 2 * s * (s * ((h i.succ + h j.succ) / 2)) = h i.succ + h j.succ := by
-        calc 2 * s * (s * ((h i.succ + h j.succ) / 2))
-            = (s * s) * (2 * ((h i.succ + h j.succ) / 2)) := by ring
-          _ = h i.succ + h j.succ := by rw [hss, one_mul, e11]
-      rw [t1, t2, t3, t4]
+      have tp : ∀ x : ℤ, 2 * s * (s * x) = 2 * x := fun x => by
+        calc 2 * s * (s * x) = (s * s) * (2 * x) := by ring
+          _ = 2 * x := by rw [hss]; ring
+      have tn : ∀ x : ℤ, 2 * s * (-s * x) = -(2 * x) := fun x => by
+        calc 2 * s * (-s * x) = -(s * s) * (2 * x) := by ring
+          _ = -(2 * x) := by rw [hss]; ring
+      simp only [tp, tn, e00, e01, e10, e11]
       exact hh.2.2 i j
 
 private lemma valid_eq_matOfDiag {n : ℕ} {M : Fin (n + 1) → Fin (n + 1) → ℤ} (hM : isValid n M) :
@@ -351,6 +335,19 @@ private lemma card_WordsA (n : ℕ) : Fintype.card (WordsA n) = 3 * 2 ^ n := by
 private def bEnd (n : ℕ) (isOne : Bool) : ℕ :=
   Fintype.card {w : WordsB n // (w.1 (Fin.last n) == 1) = isOne}
 
+private lemma card_WordsB_split (n : ℕ) :
+    Fintype.card (WordsB n) = bEnd n true + bEnd n false := by
+  unfold bEnd; rw [← Fintype.card_sum]
+  refine Fintype.card_congr
+    { toFun := fun w => if h : (w.1 (Fin.last n) == 1) = true then Sum.inl ⟨w, h⟩ else Sum.inr ⟨w, by cases h' : (w.1 (Fin.last n) == 1) <;> simp_all⟩
+      invFun := fun s => match s with | Sum.inl ⟨w, _⟩ => w | Sum.inr ⟨w, _⟩ => w
+      left_inv := fun w => by dsimp; split_ifs <;> rfl
+      right_inv := fun s => by
+        cases s with
+        | inl x => rcases x with ⟨w, hw⟩; simp [hw]
+        | inr x => rcases x with ⟨w, hw⟩; simp [hw] }
+
+
 private lemma bEnd_step (n : ℕ) :
     bEnd (n + 1) true = bEnd n true + bEnd n false ∧
     bEnd (n + 1) false = 2 * bEnd n true := by
@@ -379,19 +376,7 @@ private lemma bEnd_step (n : ℕ) :
           · intro j; dsimp [φ]; rw [Fin.snoc_castSucc]
       exact Fintype.card_congr (Equiv.ofBijective φ hbij).symm
     rw [hsplit]
-    have hpart : Fintype.card (WordsB n) =
-        Fintype.card {w : WordsB n // (w.1 (Fin.last n) == 1) = true} +
-        Fintype.card {w : WordsB n // (w.1 (Fin.last n) == 1) = false} := by
-      rw [← Fintype.card_sum]
-      refine Fintype.card_congr
-        { toFun := fun w => if h : (w.1 (Fin.last n) == 1) = true then Sum.inl ⟨w, h⟩ else Sum.inr ⟨w, by cases h' : (w.1 (Fin.last n) == 1) <;> simp_all⟩
-          invFun := fun s => match s with | Sum.inl ⟨w, _⟩ => w | Sum.inr ⟨w, _⟩ => w
-          left_inv := fun w => by dsimp; split_ifs <;> rfl
-          right_inv := fun s => by
-            cases s with
-            | inl x => rcases x with ⟨w, hw⟩; simp [hw]
-            | inr x => rcases x with ⟨w, hw⟩; simp [hw] }
-    exact hpart
+    exact card_WordsB_split n
   · unfold bEnd
     let φ : {w : WordsB n // (w.1 (Fin.last n) == 1) = true} × Fin 2 →
         {w : WordsB (n + 1) // (w.1 (Fin.last (n + 1)) == 1) = false} :=
@@ -486,20 +471,12 @@ private lemma card_WordsB_pair (n : ℕ) :
 
 private lemma card_WordsB (n : ℕ) :
     3 * (Fintype.card (WordsB n) : ℤ) = 2 ^ (n + 3) + (-1) ^ n := by
-  have hpart : Fintype.card (WordsB n) = bEnd n true + bEnd n false := by
-    unfold bEnd; rw [← Fintype.card_sum]
-    refine Fintype.card_congr
-      { toFun := fun w => if h : (w.1 (Fin.last n) == 1) = true then Sum.inl ⟨w, h⟩ else Sum.inr ⟨w, by cases h' : (w.1 (Fin.last n) == 1) <;> simp_all⟩
-        invFun := fun s => match s with | Sum.inl ⟨w, _⟩ => w | Sum.inr ⟨w, _⟩ => w
-        left_inv := fun w => by dsimp; split_ifs <;> rfl
-        right_inv := fun s => by
-          cases s with
-          | inl x => rcases x with ⟨w, hw⟩; simp [hw]
-          | inr x => rcases x with ⟨w, hw⟩; simp [hw] }
-  rw [hpart]; push_cast
+  rw [card_WordsB_split]; push_cast
   have h := card_WordsB_pair n
   have hp1 : (2 : ℤ) ^ (n + 3) = 2 * 2 ^ (n + 2) := by ring
   linarith [h.1, h.2]
+
+private lemma fin3_eq_two {x : Fin 3} (h0 : x ≠ 0) (h1 : x ≠ 1) : x = 2 := Fin.ext (by have := x.2; omega)
 
 private lemma card_WordsAB (n : ℕ) :
     Fintype.card (WordsAB n) = if Even n then 3 * 2 ^ (n / 2) else 2 ^ (n / 2 + 2) := by
@@ -595,11 +572,7 @@ private lemma card_WordsAB (n : ℕ) :
           have hne := (hpar i).2 he
           by_cases h0 : w i = 0
           · simp [h0]
-          · simp only [h0, ↓reduceIte]
-            apply Fin.ext; dsimp; have := (w i).2
-            have ha : (w i).1 ≠ 0 := fun h => h0 (Fin.ext h)
-            have hb : (w i).1 ≠ 1 := fun h => hne (Fin.ext h)
-            omega
+          · simp only [h0, ↓reduceIte]; exact (fin3_eq_two h0 hne).symm
     rw [Fintype.card_congr (Equiv.ofBijective φ hbij).symm, Fintype.card_fun, Fintype.card_fin, Fintype.card_fin]
   have hS2 : Fintype.card S2 = 2 ^ (n / 2 + 1) := by
     let φ : (Fin (n / 2 + 1) → Fin 2) → S2 := fun f =>
@@ -673,11 +646,7 @@ private lemma card_WordsAB (n : ℕ) :
           have hne := (hpar i).1 he
           by_cases h0 : w i = 0
           · simp [h0]
-          · simp only [h0, ↓reduceIte]
-            apply Fin.ext; dsimp; have := (w i).2
-            have ha : (w i).1 ≠ 0 := fun h => h0 (Fin.ext h)
-            have hb : (w i).1 ≠ 1 := fun h => hne (Fin.ext h)
-            omega
+          · simp only [h0, ↓reduceIte]; exact (fin3_eq_two h0 hne).symm
         · rw [if_neg he]; exact ((hpar i).2 he).symm
     rw [Fintype.card_congr (Equiv.ofBijective φ hbij).symm, Fintype.card_fun, Fintype.card_fin, Fintype.card_fin]
   rw [hpart, hS1, hS2]
@@ -910,6 +879,14 @@ private lemma a_closed (n : ℕ) (hn : 1 ≤ n) :
     rw [if_neg hne] at hev
     rw [ha]; push_cast; linarith
 
+private lemma a3e (n : ℕ) (hn : 1 ≤ n) (h : Even n) :
+    3 * (a n : ℚ) = -9 * 2 ^ (n / 2) + 29 * 2 ^ n + 1 := by
+  exact_mod_cast (a_closed n hn).1 h
+
+private lemma a3o (n : ℕ) (hn : 1 ≤ n) (h : Odd n) :
+    3 * (a n : ℚ) = -3 * 2 ^ (n / 2 + 2) + 29 * 2 ^ n - 1 := by
+  exact_mod_cast (a_closed n hn).2 h
+
 private lemma coeff_X_pow_mul_eq (f : PowerSeries ℚ) (j n : ℕ) :
     PowerSeries.coeff n (PowerSeries.X ^ j * f) = if j ≤ n then PowerSeries.coeff (n - j) f else 0 := by
   induction j generalizing n with
@@ -951,22 +928,10 @@ theorem solution : type_of% @OMA.S_oeis_a211327.main := by
     intro j; rw [coeff_mul_X_pow_eq, PowerSeries.coeff_mk]
   simp only [mul_add, mul_sub, mul_one, map_add, map_sub, PowerSeries.coeff_mk, hc, hX,
     PowerSeries.coeff_C_mul, PowerSeries.coeff_X_pow]
-  have ha1 : (a 1 : ℚ) = 15 := by
-    have h := (a_closed 1 (by omega)).2 (by decide); norm_num at h
-    have hq : 3 * (a 1 : ℚ) = 45 := by exact_mod_cast h
-    linarith
-  have ha2 : (a 2 : ℚ) = 33 := by
-    have h := (a_closed 2 (by omega)).1 (by decide); norm_num at h
-    have hq : 3 * (a 2 : ℚ) = 99 := by exact_mod_cast h
-    linarith
-  have ha3 : (a 3 : ℚ) = 69 := by
-    have h := (a_closed 3 (by omega)).2 (by decide); norm_num at h
-    have hq : 3 * (a 3 : ℚ) = 207 := by exact_mod_cast h
-    linarith
-  have ha4 : (a 4 : ℚ) = 143 := by
-    have h := (a_closed 4 (by omega)).1 (by decide); norm_num at h
-    have hq : 3 * (a 4 : ℚ) = 429 := by exact_mod_cast h
-    linarith
+  have ha1 : (a 1 : ℚ) = 15 := by have h := a3o 1 (by omega) (by decide); norm_num at h; linarith
+  have ha2 : (a 2 : ℚ) = 33 := by have h := a3e 2 (by omega) (by decide); norm_num at h; linarith
+  have ha3 : (a 3 : ℚ) = 69 := by have h := a3o 3 (by omega) (by decide); norm_num at h; linarith
+  have ha4 : (a 4 : ℚ) = 143 := by have h := a3e 4 (by omega) (by decide); norm_num at h; linarith
   rcases n with _ | _ | _ | _ | _ | m
   · simp [a_zero]
   · simp [a_zero, ha1]
@@ -977,42 +942,32 @@ theorem solution : type_of% @OMA.S_oeis_a211327.main := by
       show m + 5 - 1 = m + 4 by omega, show m + 5 - 2 = m + 3 by omega, show m + 5 - 3 = m + 2 by omega, show m + 5 - 4 = m + 1 by omega,
       show ¬(m + 5 = 1) by omega, show ¬(m + 5 = 2) by omega, show ¬(m + 5 = 3) by omega, show ¬(m + 5 = 4) by omega]
     rcases Nat.even_or_odd m with ⟨k, rfl⟩ | ⟨k, rfl⟩
-    · have h5 : 3 * (a (k + k + 5) : ℚ) = -3 * 2 ^ (k + 4) + 29 * 2 ^ (k + k + 5) - 1 := by
-        have h := (a_closed (k + k + 5) (by omega)).2 ⟨k + 2, by omega⟩
-        rw [show (k + k + 5) / 2 + 2 = k + 4 by omega] at h; exact_mod_cast h
-      have h4 : 3 * (a (k + k + 4) : ℚ) = -9 * 2 ^ (k + 2) + 29 * 2 ^ (k + k + 4) + 1 := by
-        have h := (a_closed (k + k + 4) (by omega)).1 ⟨k + 2, by omega⟩
-        rw [show (k + k + 4) / 2 = k + 2 by omega] at h; exact_mod_cast h
-      have h3 : 3 * (a (k + k + 3) : ℚ) = -3 * 2 ^ (k + 3) + 29 * 2 ^ (k + k + 3) - 1 := by
-        have h := (a_closed (k + k + 3) (by omega)).2 ⟨k + 1, by omega⟩
-        rw [show (k + k + 3) / 2 + 2 = k + 3 by omega] at h; exact_mod_cast h
-      have h2 : 3 * (a (k + k + 2) : ℚ) = -9 * 2 ^ (k + 1) + 29 * 2 ^ (k + k + 2) + 1 := by
-        have h := (a_closed (k + k + 2) (by omega)).1 ⟨k + 1, by omega⟩
-        rw [show (k + k + 2) / 2 = k + 1 by omega] at h; exact_mod_cast h
-      have h1 : 3 * (a (k + k + 1) : ℚ) = -3 * 2 ^ (k + 2) + 29 * 2 ^ (k + k + 1) - 1 := by
-        have h := (a_closed (k + k + 1) (by omega)).2 ⟨k, by omega⟩
-        rw [show (k + k + 1) / 2 + 2 = k + 2 by omega] at h; exact_mod_cast h
+    · have h5 := a3o (k + k + 5) (by omega) ⟨k + 2, by omega⟩
+      rw [show (k + k + 5) / 2 + 2 = k + 4 by omega] at h5
+      have h4 := a3e (k + k + 4) (by omega) ⟨k + 2, by omega⟩
+      rw [show (k + k + 4) / 2 = k + 2 by omega] at h4
+      have h3 := a3o (k + k + 3) (by omega) ⟨k + 1, by omega⟩
+      rw [show (k + k + 3) / 2 + 2 = k + 3 by omega] at h3
+      have h2 := a3e (k + k + 2) (by omega) ⟨k + 1, by omega⟩
+      rw [show (k + k + 2) / 2 = k + 1 by omega] at h2
+      have h1 := a3o (k + k + 1) (by omega) ⟨k, by omega⟩
+      rw [show (k + k + 1) / 2 + 2 = k + 2 by omega] at h1
       have hp : (2 : ℚ) ^ (k + 4) = 8 * 2 ^ (k + 1) ∧ (2 : ℚ) ^ (k + 3) = 4 * 2 ^ (k + 1) ∧ (2 : ℚ) ^ (k + 2) = 2 * 2 ^ (k + 1) := by
         refine ⟨?_, ?_, ?_⟩ <;> ring
       have hq : (2 : ℚ) ^ (k + k + 5) = 16 * 2 ^ (k + k + 1) ∧ (2 : ℚ) ^ (k + k + 4) = 8 * 2 ^ (k + k + 1) ∧
                 (2 : ℚ) ^ (k + k + 3) = 4 * 2 ^ (k + k + 1) ∧ (2 : ℚ) ^ (k + k + 2) = 2 * 2 ^ (k + k + 1) := by
         refine ⟨?_, ?_, ?_, ?_⟩ <;> ring
       linarith [h5, h4, h3, h2, h1, hp.1, hp.2.1, hp.2.2, hq.1, hq.2.1, hq.2.2.1, hq.2.2.2]
-    · have h5 : 3 * (a (2 * k + 1 + 5) : ℚ) = -9 * 2 ^ (k + 3) + 29 * 2 ^ (2 * k + 6) + 1 := by
-        have h := (a_closed (2 * k + 1 + 5) (by omega)).1 ⟨k + 3, by omega⟩
-        rw [show (2 * k + 1 + 5) / 2 = k + 3 by omega, show 2 * k + 1 + 5 = 2 * k + 6 by omega] at h; exact_mod_cast h
-      have h4 : 3 * (a (2 * k + 1 + 4) : ℚ) = -3 * 2 ^ (k + 4) + 29 * 2 ^ (2 * k + 5) - 1 := by
-        have h := (a_closed (2 * k + 1 + 4) (by omega)).2 ⟨k + 2, by omega⟩
-        rw [show (2 * k + 1 + 4) / 2 + 2 = k + 4 by omega, show 2 * k + 1 + 4 = 2 * k + 5 by omega] at h; exact_mod_cast h
-      have h3 : 3 * (a (2 * k + 1 + 3) : ℚ) = -9 * 2 ^ (k + 2) + 29 * 2 ^ (2 * k + 4) + 1 := by
-        have h := (a_closed (2 * k + 1 + 3) (by omega)).1 ⟨k + 2, by omega⟩
-        rw [show (2 * k + 1 + 3) / 2 = k + 2 by omega, show 2 * k + 1 + 3 = 2 * k + 4 by omega] at h; exact_mod_cast h
-      have h2 : 3 * (a (2 * k + 1 + 2) : ℚ) = -3 * 2 ^ (k + 3) + 29 * 2 ^ (2 * k + 3) - 1 := by
-        have h := (a_closed (2 * k + 1 + 2) (by omega)).2 ⟨k + 1, by omega⟩
-        rw [show (2 * k + 1 + 2) / 2 + 2 = k + 3 by omega, show 2 * k + 1 + 2 = 2 * k + 3 by omega] at h; exact_mod_cast h
-      have h1 : 3 * (a (2 * k + 1 + 1) : ℚ) = -9 * 2 ^ (k + 1) + 29 * 2 ^ (2 * k + 2) + 1 := by
-        have h := (a_closed (2 * k + 1 + 1) (by omega)).1 ⟨k + 1, by omega⟩
-        rw [show (2 * k + 1 + 1) / 2 = k + 1 by omega, show 2 * k + 1 + 1 = 2 * k + 2 by omega] at h; exact_mod_cast h
+    · have h5 := a3e (2 * k + 1 + 5) (by omega) ⟨k + 3, by omega⟩
+      rw [show (2 * k + 1 + 5) / 2 = k + 3 by omega, show 2 * k + 1 + 5 = 2 * k + 6 by omega] at h5
+      have h4 := a3o (2 * k + 1 + 4) (by omega) ⟨k + 2, by omega⟩
+      rw [show (2 * k + 1 + 4) / 2 + 2 = k + 4 by omega, show 2 * k + 1 + 4 = 2 * k + 5 by omega] at h4
+      have h3 := a3e (2 * k + 1 + 3) (by omega) ⟨k + 2, by omega⟩
+      rw [show (2 * k + 1 + 3) / 2 = k + 2 by omega, show 2 * k + 1 + 3 = 2 * k + 4 by omega] at h3
+      have h2 := a3o (2 * k + 1 + 2) (by omega) ⟨k + 1, by omega⟩
+      rw [show (2 * k + 1 + 2) / 2 + 2 = k + 3 by omega, show 2 * k + 1 + 2 = 2 * k + 3 by omega] at h2
+      have h1 := a3e (2 * k + 1 + 1) (by omega) ⟨k + 1, by omega⟩
+      rw [show (2 * k + 1 + 1) / 2 = k + 1 by omega, show 2 * k + 1 + 1 = 2 * k + 2 by omega] at h1
       have hp : (2 : ℚ) ^ (k + 4) = 8 * 2 ^ (k + 1) ∧ (2 : ℚ) ^ (k + 3) = 4 * 2 ^ (k + 1) ∧ (2 : ℚ) ^ (k + 2) = 2 * 2 ^ (k + 1) := by
         refine ⟨?_, ?_, ?_⟩ <;> ring
       have hq : (2 : ℚ) ^ (2 * k + 6) = 16 * 2 ^ (2 * k + 2) ∧ (2 : ℚ) ^ (2 * k + 5) = 8 * 2 ^ (2 * k + 2) ∧

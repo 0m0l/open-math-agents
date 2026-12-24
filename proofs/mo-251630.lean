@@ -24,8 +24,7 @@ lemma psd_qf (A : Sym3) (h : (A : Matrix (Fin 3) (Fin 3) ℝ).PosSemidef) (x : F
 lemma psd_of (A : Sym3) (h : ∀ x, 0 ≤ qf A x) :
     (A : Matrix (Fin 3) (Fin 3) ℝ).PosSemidef := by
   refine Matrix.PosSemidef.of_dotProduct_mulVec_nonneg ?_ ?_
-  · rw [Matrix.IsHermitian, Matrix.conjTranspose_eq_transpose_of_trivial]
-    exact A.2
+  · aesop
   · simpa [qf] using h
 
 def R (x : Fin 3 → ℝ) : Sym3 :=
@@ -92,17 +91,12 @@ lemma ev_near (N0 : Sym3) (v p : Fin 3 → ℝ) (hv : 0 < v ⬝ᵥ v) (hp : p �
     (s : Set ℝ) (hs : IsOpen s) (hps : qf N0 p ∈ s) :
     ∀ᶠ h in nhds (0 : Fin 3 → ℝ),
       qf N0 (p - ((p ⬝ᵥ (v + h)) / (v ⬝ᵥ (v + h))) • v) ∈ s := by
-  have hne : v ⬝ᵥ (v + (0 : Fin 3 → ℝ)) ≠ 0 := by rw [add_zero]; exact hv.ne'
+  have hne : v ⬝ᵥ (v + (0 : Fin 3 → ℝ)) ≠ 0 := by aesop
   have hc : ContinuousAt (fun h : Fin 3 → ℝ =>
       qf N0 (p - ((p ⬝ᵥ (v + h)) / (v ⬝ᵥ (v + h))) • v)) 0 := by
     apply (qf_cont N0).continuousAt.comp
     apply ContinuousAt.sub continuousAt_const
-    have hdiv : ContinuousAt (fun h : Fin 3 → ℝ => (p ⬝ᵥ (v + h)) / (v ⬝ᵥ (v + h))) 0 := by
-      have hn : ContinuousAt (fun h : Fin 3 → ℝ => p ⬝ᵥ (v + h)) 0 := by
-        simp only [dotProduct, Fin.sum_univ_three]; fun_prop
-      have hd : ContinuousAt (fun h : Fin 3 → ℝ => v ⬝ᵥ (v + h)) 0 := by
-        simp only [dotProduct, Fin.sum_univ_three]; fun_prop
-      exact hn.div hd hne
+    have hdiv : ContinuousAt (fun h : Fin 3 → ℝ => (p ⬝ᵥ (v + h)) / (v ⬝ᵥ (v + h))) 0 := by fun_prop
     exact Filter.Tendsto.smul_const hdiv v
   apply hc.eventually
   apply hs.mem_nhds
@@ -120,10 +114,8 @@ lemma core (S : Sym3 →ₗ[ℝ] Sym3)
       Matrix.det_eq_zero_of_row_eq_zero 2 (fun j => by simp)
     obtain ⟨v, hv0, hv⟩ := Matrix.exists_mulVec_eq_zero_iff.mpr hdet
     refine ⟨v, hv0, ?_, ?_⟩
-    · have := congrFun hv 0
-      simpa [Matrix.mulVec, dotProduct, Fin.sum_univ_three] using this
-    · have := congrFun hv 1
-      simpa [Matrix.mulVec, dotProduct, Fin.sum_univ_three] using this
+    · simp_all
+    · simp_all
   obtain ⟨hvu, hvw⟩ := hv
   have hvv : 0 < v ⬝ᵥ v := by
     rcases lt_or_eq_of_le (dotProduct_self_star_nonneg v) with h | h
@@ -132,8 +124,7 @@ lemma core (S : Sym3 →ₗ[ℝ] Sym3)
   have hA := ev_near N0 v u hvv hvu (Set.Ioi 0) isOpen_Ioi hu
   have hB := ev_near N0 v w hvv hvw (Set.Iio 0) isOpen_Iio hw
   have hC : ∀ᶠ h in nhds (0 : Fin 3 → ℝ), v ⬝ᵥ (v + h) ≠ 0 := by
-    have hc : ContinuousAt (fun h : Fin 3 → ℝ => v ⬝ᵥ (v + h)) 0 := by
-      simp only [dotProduct, Fin.sum_univ_three]; fun_prop
+    have hc : ContinuousAt (fun h : Fin 3 → ℝ => v ⬝ᵥ (v + h)) 0 := by fun_prop
     exact hc.eventually_ne (by show v ⬝ᵥ (v + 0) ≠ 0; rw [add_zero]; exact hvv.ne')
   have hD : ∀ᶠ h in nhds (0 : Fin 3 → ℝ), R (v + h) - S (R (v + h)) = 0 := by
     filter_upwards [hA, hB, hC] with h h1 h2 h3
@@ -152,8 +143,7 @@ lemma core (S : Sym3 →ₗ[ℝ] Sym3)
   -- D linear
   set D : Sym3 →ₗ[ℝ] Sym3 := LinearMap.id - S with hDdef
   have hDa : ∀ A, D A = A - S A := fun A => rfl
-  have hD' : ∀ᶠ h in nhds (0 : Fin 3 → ℝ), D (R (v + h)) = 0 := by
-    filter_upwards [hD] with h hh; rw [hDa]; exact hh
+  have hD' : ∀ᶠ h in nhds (0 : Fin 3 → ℝ), D (R (v + h)) = 0 := by omega
   have hD2 : ∀ᶠ h in nhds (0 : Fin 3 → ℝ), D (R (v - h)) = 0 := by
     have : Filter.Tendsto (fun h : Fin 3 → ℝ => -h) (nhds 0) (nhds 0) := by
       simpa using (continuous_neg (G := Fin 3 → ℝ)).tendsto 0
@@ -204,7 +194,7 @@ theorem sonnet_251630 : ∀ (S : Sym3 →ₗ[ℝ] Sym3) (hS : S ∘ₗ S = S)
   by_cases h1 : (N0 : Matrix (Fin 3) (Fin 3) ℝ).PosSemidef
   · exact ⟨N0, hne', hN0, h1⟩
   by_cases h2 : ((-N0 : Sym3) : Matrix (Fin 3) (Fin 3) ℝ).PosSemidef
-  · exact ⟨-N0, neg_ne_zero.mpr hne', by rw [map_neg, hN0, neg_zero], h2⟩
+  · grind
   exfalso
   have hw : ∃ w, qf N0 w < 0 := by
     by_contra hh

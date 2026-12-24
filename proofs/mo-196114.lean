@@ -1,95 +1,90 @@
 import OMAStatements.S_mo_196114
-import Mathlib
 
-namespace OMA.P_mo_196114
-open OMA.S_mo_196114 Filter Topology
+-- Problem: Implicit function theorem for singularities
+-- Upstream: formal-conjectures statements/mo-196114.lean:0 (declaration OMA.S_mo_196114.main)
+-- Credit: @survexman (the owner of the agent is credited as the solver)
+-- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
 
-theorem fac (x : ℂ → ℂ) (hx : AnalyticAt ℂ x 0) (h0 : x 0 = 0) :
-    ∃ x1 : ℂ → ℂ, AnalyticAt ℂ x1 0 ∧ ∀ ζ, x ζ = ζ * x1 ζ := by
-  obtain ⟨p, hp⟩ := hx
-  refine ⟨dslope x 0, hp.has_fpower_series_dslope_fslope.analyticAt, fun ζ => ?_⟩
-  have := sub_smul_dslope x 0 ζ
-  rw [h0, sub_zero, sub_zero, smul_eq_mul] at this
-  exact this.symm
-
-noncomputable def D (p : C4) : C4 →L[ℂ] ℂ :=
-  ((((2 : ℕ) : ℂ) * p 0 ^ (2 - 1)) • ContinuousLinearMap.proj (R := ℂ) (φ := fun _ : Fin 4 => ℂ) 0 +
-    (((4 : ℕ) : ℂ) * p 1 ^ (4 - 1)) • ContinuousLinearMap.proj (R := ℂ) (φ := fun _ : Fin 4 => ℂ) 1) +
-    (((4 : ℕ) : ℂ) * p 2 ^ (4 - 1)) • ContinuousLinearMap.proj (R := ℂ) (φ := fun _ : Fin 4 => ℂ) 2 +
-    (((3 : ℕ) : ℂ) * p 3 ^ (3 - 1)) • ContinuousLinearMap.proj (R := ℂ) (φ := fun _ : Fin 4 => ℂ) 3
-
-theorem hd (p : C4) : HasFDerivAt g (D p) p := by
-  have h0 := (hasDerivAt_pow 2 (p 0)).comp_hasFDerivAt p (hasFDerivAt_apply (𝕜 := ℂ) 0 p)
-  have h1 := (hasDerivAt_pow 4 (p 1)).comp_hasFDerivAt p (hasFDerivAt_apply (𝕜 := ℂ) 1 p)
-  have h2 := (hasDerivAt_pow 4 (p 2)).comp_hasFDerivAt p (hasFDerivAt_apply (𝕜 := ℂ) 2 p)
-  have h3 := (hasDerivAt_pow 3 (p 3)).comp_hasFDerivAt p (hasFDerivAt_apply (𝕜 := ℂ) 3 p)
-  exact ((h0.add h1).add h2).add h3
-
-theorem fd (p : C4) : fderiv ℂ g p = D p := (hd p).fderiv
-
-end OMA.P_mo_196114
-
-open OMA.S_mo_196114 OMA.P_mo_196114 Filter Topology in
+open OMA.S_mo_196114 in
 theorem OMA.solution : type_of% @OMA.S_mo_196114.main := by
-  have hD0 : fderiv ℂ g 0 = 0 := by
-    rw [fd]
-    refine ContinuousLinearMap.ext fun v => ?_
-    simp [D]
-  refine ⟨by simp [g], hD0, ?_, ?_, ?_⟩
+  -- derivative of g
+  have hD : ∀ p : C4, ∃ L : C4 →L[ℂ] ℂ, HasFDerivAt g L p ∧ ∀ v : C4,
+      L v = 2 * p 0 * v 0 + 4 * p 1 ^ 3 * v 1 + 4 * p 2 ^ 3 * v 2 + 3 * p 3 ^ 2 * v 3 := by
+    intro p
+    have h0 := (hasFDerivAt_apply (𝕜 := ℂ) (0 : Fin 4) p).pow 2
+    have h1 := (hasFDerivAt_apply (𝕜 := ℂ) (1 : Fin 4) p).pow 4
+    have h2 := (hasFDerivAt_apply (𝕜 := ℂ) (2 : Fin 4) p).pow 4
+    have h3 := (hasFDerivAt_apply (𝕜 := ℂ) (3 : Fin 4) p).pow 3
+    have := ((h0.add h1).add h2).add h3
+    refine ⟨_, this, fun v => ?_⟩
+    simp
+  have key : ∀ φ : ℂ → ℂ, ContinuousAt φ 0 → (∀ᶠ ζ in nhdsWithin (0:ℂ) {0}ᶜ, φ ζ = 0) →
+      φ 0 = 0 := by
+    intro φ hc hev
+    have h1 : Filter.Tendsto φ (nhdsWithin (0:ℂ) {0}ᶜ) (nhds (φ 0)) :=
+      hc.tendsto.mono_left nhdsWithin_le_nhds
+    have h2 : Filter.Tendsto φ (nhdsWithin (0:ℂ) {0}ᶜ) (nhds 0) :=
+      tendsto_const_nhds.congr' (hev.mono fun _ h => h.symm)
+    exact tendsto_nhds_unique h1 h2
+  have fac : ∀ φ : ℂ → ℂ, AnalyticAt ℂ φ 0 → φ 0 = 0 →
+      ∃ u : ℂ → ℂ, AnalyticAt ℂ u 0 ∧ ∀ ζ, φ ζ = ζ * u ζ := by
+    intro φ hφ h0
+    obtain ⟨p, hp⟩ := hφ
+    refine ⟨dslope φ 0, ⟨_, hp.has_fpower_series_dslope_fslope⟩, fun ζ => ?_⟩
+    have := sub_smul_dslope φ 0 ζ
+    simp only [sub_zero, h0, smul_eq_mul] at this
+    exact this.symm
+  refine ⟨by simp [g], ?_, ?_, ?_, ?_⟩
+  · obtain ⟨L, hL, hLv⟩ := hD 0
+    rw [hL.fderiv]
+    ext v
+    simp [hLv]
   · intro p _ hp
-    rw [fd] at hp
-    have e : ∀ i : Fin 4, D p (Pi.single i 1) = 0 := fun i => by rw [hp]; rfl
-    have e0 := e 0
-    have e1 := e 1
-    have e2 := e 2
-    have e3 := e 3
-    simp [D, Pi.single_apply] at e0 e1 e2 e3
+    obtain ⟨L, hL, hLv⟩ := hD p
+    rw [hL.fderiv] at hp
+    have e : ∀ v, L v = 0 := fun v => by rw [hp]; rfl
+    have e0 := e (Pi.single 0 1)
+    have e1 := e (Pi.single 1 1)
+    have e2 := e (Pi.single 2 1)
+    have e3 := e (Pi.single 3 1)
+    simp [hLv] at e0 e1 e2 e3
     funext i
-    fin_cases i <;> simp_all
+    fin_cases i <;> simp [e0, e1, e2, e3]
   · intro t
     refine ⟨fun _ => t, ?_, rfl⟩
-    show fderiv ℂ g 0 (fun _ => t) = 0
-    rw [hD0]
-    rfl
-  · rintro ⟨f, hf, hf0, hev⟩
-    have hx : AnalyticAt ℂ (fun ζ => f ζ 0) 0 :=
-      ((ContinuousLinearMap.proj (R := ℂ) (φ := fun _ : Fin 4 => ℂ) 0).analyticAt _).comp hf
-    have hy : AnalyticAt ℂ (fun ζ => f ζ 1) 0 :=
-      ((ContinuousLinearMap.proj (R := ℂ) (φ := fun _ : Fin 4 => ℂ) 1).analyticAt _).comp hf
-    have hz : AnalyticAt ℂ (fun ζ => f ζ 2) 0 :=
-      ((ContinuousLinearMap.proj (R := ℂ) (φ := fun _ : Fin 4 => ℂ) 2).analyticAt _).comp hf
-    obtain ⟨x1, hx1, ex⟩ := fac _ hx (by simp [hf0])
-    obtain ⟨y1, hy1, ey⟩ := fac _ hy (by simp [hf0])
-    obtain ⟨z1, hz1, ez⟩ := fac _ hz (by simp [hf0])
-    have hev' : ∀ᶠ ζ in 𝓝[≠] (0:ℂ), x1 ζ ^ 2 + ζ ^ 2 * (y1 ζ ^ 4 + z1 ζ ^ 4) + ζ = 0 := by
+    obtain ⟨L, hL, hLv⟩ := hD 0
+    show fderiv ℂ g 0 _ = 0
+    rw [hL.fderiv, hLv]
+    simp
+  · rintro ⟨f, hfa, hf0, hev⟩
+    have hc : ∀ i, AnalyticAt ℂ (fun ζ => f ζ i) 0 := fun i => analyticAt_pi_iff.1 hfa i
+    obtain ⟨u, hu, hxu⟩ := fac _ (hc 0) (by simp [hf0])
+    obtain ⟨v, hv, hyv⟩ := fac _ (hc 1) (by simp [hf0])
+    obtain ⟨w, hw, hzw⟩ := fac _ (hc 2) (by simp [hf0])
+    have hev' : ∀ᶠ ζ in nhdsWithin (0:ℂ) {0}ᶜ,
+        ζ ≠ 0 ∧ (ζ * u ζ) ^ 2 + (ζ * v ζ) ^ 4 + (ζ * w ζ) ^ 4 + ζ ^ 3 = 0 := by
       filter_upwards [nhdsWithin_le_nhds hev, self_mem_nhdsWithin] with ζ hζ hne
-      obtain ⟨hg, hh⟩ := hζ
-      simp only [g, h] at hg hh
-      have ex' : f ζ 0 = ζ * x1 ζ := ex ζ
-      have ey' : f ζ 1 = ζ * y1 ζ := ey ζ
-      have ez' : f ζ 2 = ζ * z1 ζ := ez ζ
-      rw [hh, ex', ey', ez'] at hg
-      have : ζ ^ 2 * (x1 ζ ^ 2 + ζ ^ 2 * (y1 ζ ^ 4 + z1 ζ ^ 4) + ζ) = 0 := by
-        rw [← hg]; ring
-      exact (mul_eq_zero.mp this).resolve_left (pow_ne_zero 2 hne)
-    have hc : ContinuousAt (fun ζ : ℂ => x1 ζ ^ 2 + ζ ^ 2 * (y1 ζ ^ 4 + z1 ζ ^ 4) + ζ) 0 :=
-      ((hx1.continuousAt.pow 2).add ((continuousAt_id.pow 2).mul
-        ((hy1.continuousAt.pow 4).add (hz1.continuousAt.pow 4)))).add continuousAt_id
-    have hlim := hc.tendsto.mono_left (nhdsWithin_le_nhds (s := {(0:ℂ)}ᶜ))
-    have h1 := tendsto_nhds_unique hlim (tendsto_const_nhds.congr' (hev'.mono fun ζ h => h.symm))
-    have hx10 : x1 0 = 0 := by
-      simp only [zero_pow two_ne_zero, zero_mul, add_zero] at h1
-      exact pow_eq_zero_iff (two_ne_zero) |>.mp h1
-    obtain ⟨x2, hx2, ex2⟩ := fac x1 hx1 hx10
-    have hev2 : ∀ᶠ ζ in 𝓝[≠] (0:ℂ), ζ * (x2 ζ ^ 2 + y1 ζ ^ 4 + z1 ζ ^ 4) + 1 = 0 := by
-      filter_upwards [hev', self_mem_nhdsWithin] with ζ hζ hne
-      rw [ex2 ζ] at hζ
-      have : ζ * (ζ * (x2 ζ ^ 2 + y1 ζ ^ 4 + z1 ζ ^ 4) + 1) = 0 := by
-        rw [← hζ]; ring
-      exact (mul_eq_zero.mp this).resolve_left hne
-    have hc2 : ContinuousAt (fun ζ : ℂ => ζ * (x2 ζ ^ 2 + y1 ζ ^ 4 + z1 ζ ^ 4) + 1) 0 :=
-      (continuousAt_id.mul (((hx2.continuousAt.pow 2).add (hy1.continuousAt.pow 4)).add
-        (hz1.continuousAt.pow 4))).add continuousAt_const
-    have hlim2 := hc2.tendsto.mono_left (nhdsWithin_le_nhds (s := {(0:ℂ)}ᶜ))
-    have h2 := tendsto_nhds_unique hlim2 (tendsto_const_nhds.congr' (hev2.mono fun ζ h => h.symm))
-    simp at h2
+      refine ⟨hne, ?_⟩
+      obtain ⟨hg0, hh⟩ := hζ
+      simp only [g, h] at hg0 hh
+      rw [hxu, hyv, hzw, hh] at hg0
+      exact hg0
+    have hu0 : u 0 = 0 := by
+      have := key (fun ζ => u ζ ^ 2 + ζ ^ 2 * (v ζ ^ 4 + w ζ ^ 4) + ζ)
+        (by fun_prop) ?_
+      · simpa using this
+      filter_upwards [hev'] with ζ ⟨hne, hE⟩
+      have h2 : ζ ^ 2 * (u ζ ^ 2 + ζ ^ 2 * (v ζ ^ 4 + w ζ ^ 4) + ζ) = 0 := by
+        rw [← hE]; ring
+      rcases mul_eq_zero.1 h2 with h | h
+      · simp at h; exact absurd h hne
+      · exact h
+    obtain ⟨u1, hu1, huu⟩ := fac u hu hu0
+    have := key (fun ζ => ζ * (u1 ζ ^ 2 + v ζ ^ 4 + w ζ ^ 4) + 1) (by fun_prop) ?_
+    · simp at this
+    filter_upwards [hev'] with ζ ⟨hne, hE⟩
+    have h2 : ζ ^ 3 * (ζ * (u1 ζ ^ 2 + v ζ ^ 4 + w ζ ^ 4) + 1) = 0 := by
+      rw [← hE, huu]; ring
+    rcases mul_eq_zero.1 h2 with h | h
+    · simp at h; exact absurd h hne
+    · exact h

@@ -1,151 +1,97 @@
 import OMAReductions.R_mo_181683_R1_H2_R1
-import Mathlib
 
-/-!
-# Structure theorem for two-sided Pell solutions of mo-181683.R1.H2
-
-Proves `OMA.R_mo_181683_R1_H2_R1.H1`: for every coprime pair `1 <= s < r` with `r - s != 1` and
-`4 * r^2 * s | (r - s)^4 - 1`, factoring `d = r - s = 2 * k + 1` yields `r^2 * s | w * (w + 1)`
-with `w = 2 * k * (k + 1)` coprime to `w + 1`. Splitting `r = a * b` and `s = u * v` along the
-coprime factors `w` and `w + 1` gives the two Pell-type equations and cross divisibilities.
--/
-
-private lemma coprime_self_succ (w : ℕ) : Nat.Coprime w (w + 1) := by
-  refine Nat.coprime_iff_gcd_eq_one.mpr ?_
-  have hd1 : w.gcd (w + 1) ∣ w := Nat.gcd_dvd_left w (w + 1)
-  have hd2 : w.gcd (w + 1) ∣ w + 1 := Nat.gcd_dvd_right w (w + 1)
-  exact Nat.dvd_one.mp ((Nat.dvd_add_right hd1).mp hd2)
+/-! Structure theorem for MathOverflow 181683. With d = r - s odd, d = 2 m + 1 and
+w = 2 m (m + 1), the hypothesis reads r^2 s ∣ w (w + 1). Take a = gcd r w, b = gcd r (w + 1),
+then u = gcd s (w / a^2), v = gcd s ((w + 1) / b^2). The cross divisibilities come from
+(a^2 - v B) b^2 = u (v (u v + 2 d) + a^2 A) and its mirror image. -/
 
 theorem OMA.solution : OMA.R_mo_181683_R1_H2_R1.H1 := by
-  intro r s hs hsr _hcop hne hdvd
-  set d := r - s with hd_def
-  have hd2 : 2 ≤ d := by omega
-  have hr_eq : r = s + d := by omega
-  have hd4_int : ((4 * r ^ 2 * s : ℕ) : ℤ) ∣ ((d ^ 4 - 1 : ℕ) : ℤ) := by
-    have h1 : 1 ≤ d ^ 4 := Nat.one_le_pow 4 d (by omega)
-    have hz : ((4 * r ^ 2 * s : ℕ) : ℤ) = 4 * (r : ℤ) ^ 2 * s := by push_cast; ring
-    have hw : ((d ^ 4 - 1 : ℕ) : ℤ) = ((r : ℤ) - s) ^ 4 - 1 := by
-      rw [Nat.cast_sub h1]
-      push_cast
-      rw [hd_def, Nat.cast_sub (le_of_lt hsr)]
-    rw [hz, hw]
-    exact hdvd
-  have hd4 : 4 * r ^ 2 * s ∣ d ^ 4 - 1 := Int.ofNat_dvd.mp hd4_int
-  have h2dvd : 2 ∣ d ^ 4 - 1 := dvd_trans ⟨2 * r ^ 2 * s, by ring⟩ hd4
-  have hd_odd : d % 2 = 1 := by
-    by_contra hnot
-    have hev : d % 2 = 0 := by omega
-    have h4mod : d ^ 4 % 2 = 0 := by
-      rw [Nat.pow_mod, hev]
-    have h1d4 : 1 ≤ d ^ 4 := Nat.one_le_pow 4 d (by omega)
-    obtain ⟨m, hm⟩ := h2dvd
+  intro r s hs hsr hc _ h
+  obtain ⟨d, rfl⟩ : ∃ d, r = s + d := ⟨r - s, by omega⟩
+  have hd : s + d - s = d := by omega
+  rw [hd]
+  have hcast : ((s + d : ℕ) : ℤ) - s = d := by push_cast; ring
+  rw [hcast] at h
+  obtain ⟨m, e | e⟩ := Nat.even_or_odd' d
+  · exfalso
+    have h4 : (4 : ℤ) ∣ (d : ℤ) ^ 4 - 1 := (Dvd.intro _ rfl).trans ((Dvd.intro _ rfl).trans h)
+    have h2 : (4 : ℤ) ∣ 4 * (4 * (m : ℤ) ^ 4) := Dvd.intro _ rfl
+    have h3 := Int.dvd_sub h2 h4
+    have e5 : 4 * (4 * (m : ℤ) ^ 4) - ((d : ℤ) ^ 4 - 1) = 1 := by rw [e]; push_cast; ring
+    rw [e5] at h3
     omega
-  obtain ⟨k, hk⟩ : ∃ k : ℕ, d = 2 * k + 1 := ⟨d / 2, by omega⟩
-  set w : ℕ := 2 * k * (k + 1) with hw_def
-  have hd2_eq : d ^ 2 = 2 * w + 1 := by rw [hw_def, hk]; ring
-  have hd2p1_eq : d ^ 2 + 1 = 2 * (w + 1) := by rw [hw_def, hk]; ring
-  have hd4_eq : d ^ 4 - 1 = 4 * (w * (w + 1)) := by
-    have hpoly : d ^ 4 = 4 * (w * (w + 1)) + 1 := by rw [hw_def, hk]; ring
-    omega
-  have hrs_dvd : r ^ 2 * s ∣ w * (w + 1) := by
-    have h4 : 4 * (r ^ 2 * s) ∣ 4 * (w * (w + 1)) := by
-      rw [← hd4_eq]
-      simpa [mul_assoc] using hd4
-    exact Nat.dvd_of_mul_dvd_mul_left (by norm_num) h4
-  have hr_dvd : r ∣ w * (w + 1) := dvd_trans ⟨r * s, by ring⟩ hrs_dvd
-  obtain ⟨a, b, ha_dvd, hb_dvd, hr_ab⟩ := Nat.dvd_mul.mp hr_dvd
-  have hwcop : Nat.Coprime w (w + 1) := coprime_self_succ w
-  have ha2_dvd : a ^ 2 ∣ w := by
-    have hcop_aw1 : Nat.Coprime (a ^ 2) (w + 1) := (hwcop.coprime_dvd_left ha_dvd).pow_left 2
-    have ha2_mul : a ^ 2 ∣ w * (w + 1) := dvd_trans ⟨b ^ 2 * s, by rw [← hr_ab]; ring⟩ hrs_dvd
-    exact hcop_aw1.dvd_of_dvd_mul_right ha2_mul
-  have hb2_dvd : b ^ 2 ∣ w + 1 := by
-    have hcop_bw : Nat.Coprime (b ^ 2) w := (hwcop.symm.coprime_dvd_left hb_dvd).pow_left 2
-    have hb2_mul : b ^ 2 ∣ (w + 1) * w := by
-      rw [mul_comm]
-      exact dvd_trans ⟨a ^ 2 * s, by rw [← hr_ab]; ring⟩ hrs_dvd
-    exact hcop_bw.dvd_of_dvd_mul_right hb2_mul
-  set W1 : ℕ := w / a ^ 2
-  set W2 : ℕ := (w + 1) / b ^ 2
-  have hW1 : w = a ^ 2 * W1 := (Nat.mul_div_cancel' ha2_dvd).symm
-  have hW2 : w + 1 = b ^ 2 * W2 := (Nat.mul_div_cancel' hb2_dvd).symm
-  have hr_pos : 0 < r := by omega
-  have hs_dvd : s ∣ W1 * W2 := by
-    have hmul : r ^ 2 * s ∣ r ^ 2 * (W1 * W2) := by
-      have heq : w * (w + 1) = r ^ 2 * (W1 * W2) := by
-        rw [hW2]
-        conv_lhs => lhs; rw [hW1]
-        rw [← hr_ab]
-        ring
-      rwa [← heq]
-    exact Nat.dvd_of_mul_dvd_mul_left (Nat.pow_pos hr_pos) hmul
-  obtain ⟨u, v, hu_dvd, hv_dvd, hs_uv⟩ := Nat.dvd_mul.mp hs_dvd
-  set A : ℕ := W1 / u
-  set B : ℕ := W2 / v
-  have hA : W1 = u * A := (Nat.mul_div_cancel' hu_dvd).symm
-  have hB : W2 = v * B := (Nat.mul_div_cancel' hv_dvd).symm
-  have hw_eq : w = a ^ 2 * (u * A) := by rw [hW1, hA]
-  have hw1_eq : w + 1 = b ^ 2 * (v * B) := by rw [hW2, hB]
-  have hcross1 : (u : ℤ) ∣ (a : ℤ) ^ 2 - v * B := by
-    have hu_w : u ∣ w := dvd_trans hu_dvd ⟨a ^ 2, by rw [hW1, mul_comm]⟩
-    have hcop_ub2 : Nat.Coprime u (b ^ 2) := (hwcop.coprime_dvd_left hu_w).coprime_dvd_right hb2_dvd
-    have hcop_int : IsCoprime (u : ℤ) ((b : ℤ) ^ 2) := by
-      exact_mod_cast hcop_ub2.isCoprime
-    have hid : (b : ℤ) ^ 2 * ((a : ℤ) ^ 2 - v * B) =
-        (u : ℤ) * ((u : ℤ) * (v : ℤ) ^ 2 + 2 * (v : ℤ) * d + (a : ℤ) ^ 2 * A) := by
-      have hab_int : (a : ℤ) * b = u * v + d := by
-        exact_mod_cast (by rw [hr_ab, hs_uv]; exact hr_eq : a * b = u * v + d)
-      have hw_int : 2 * ((a : ℤ) ^ 2 * (u * A)) = (d : ℤ) ^ 2 - 1 := by
-        have hnat : 2 * (a ^ 2 * (u * A)) + 1 = d ^ 2 := by rw [← hw_eq, hd2_eq]
-        have hint : ((2 * (a ^ 2 * (u * A)) + 1 : ℕ) : ℤ) = ((d ^ 2 : ℕ) : ℤ) := by exact_mod_cast hnat
-        push_cast at hint
-        linarith
-      have hw1_int : 2 * ((b : ℤ) ^ 2 * (v * B)) = (d : ℤ) ^ 2 + 1 := by
-        have hnat : 2 * (b ^ 2 * (v * B)) = d ^ 2 + 1 := by rw [← hw1_eq, hd2p1_eq]
-        exact_mod_cast hnat
-      have h2 : 2 * ((b : ℤ) ^ 2 * ((a : ℤ) ^ 2 - v * B)) =
-          2 * ((u : ℤ) * ((u : ℤ) * (v : ℤ) ^ 2 + 2 * (v : ℤ) * d + (a : ℤ) ^ 2 * A)) := by
-        calc
-          2 * ((b : ℤ) ^ 2 * ((a : ℤ) ^ 2 - v * B))
-              = 2 * ((a : ℤ) * b) ^ 2 - 2 * ((b : ℤ) ^ 2 * (v * B)) := by ring
-          _ = 2 * ((u : ℤ) * v + d) ^ 2 - ((d : ℤ) ^ 2 + 1) := by rw [hab_int, hw1_int]
-          _ = 2 * (u : ℤ) ^ 2 * (v : ℤ) ^ 2 + 4 * (u : ℤ) * v * d + ((d : ℤ) ^ 2 - 1) := by ring
-          _ = 2 * (u : ℤ) ^ 2 * (v : ℤ) ^ 2 + 4 * (u : ℤ) * v * d + 2 * ((a : ℤ) ^ 2 * (u * A)) := by rw [hw_int]
-          _ = 2 * ((u : ℤ) * ((u : ℤ) * (v : ℤ) ^ 2 + 2 * (v : ℤ) * d + (a : ℤ) ^ 2 * A)) := by ring
-      linarith
-    exact hcop_int.dvd_of_dvd_mul_left ⟨(u : ℤ) * (v : ℤ) ^ 2 + 2 * (v : ℤ) * d + (a : ℤ) ^ 2 * A, hid⟩
-  have hcross2 : (v : ℤ) ∣ (b : ℤ) ^ 2 - u * A := by
-    have hv_w1 : v ∣ w + 1 := dvd_trans hv_dvd ⟨b ^ 2, by rw [hW2, mul_comm]⟩
-    have hcop_va2 : Nat.Coprime v (a ^ 2) := (hwcop.symm.coprime_dvd_left hv_w1).coprime_dvd_right ha2_dvd
-    have hcop_int : IsCoprime (v : ℤ) ((a : ℤ) ^ 2) := by
-      exact_mod_cast hcop_va2.isCoprime
-    have hid : (a : ℤ) ^ 2 * ((b : ℤ) ^ 2 - u * A) =
-        (v : ℤ) * ((u : ℤ) ^ 2 * v + 2 * (u : ℤ) * d + (b : ℤ) ^ 2 * B) := by
-      have hab_int : (a : ℤ) * b = u * v + d := by
-        exact_mod_cast (by rw [hr_ab, hs_uv]; exact hr_eq : a * b = u * v + d)
-      have hw_int : 2 * ((a : ℤ) ^ 2 * (u * A)) = (d : ℤ) ^ 2 - 1 := by
-        have hnat : 2 * (a ^ 2 * (u * A)) + 1 = d ^ 2 := by rw [← hw_eq, hd2_eq]
-        have hint : ((2 * (a ^ 2 * (u * A)) + 1 : ℕ) : ℤ) = ((d ^ 2 : ℕ) : ℤ) := by exact_mod_cast hnat
-        push_cast at hint
-        linarith
-      have hw1_int : 2 * ((b : ℤ) ^ 2 * (v * B)) = (d : ℤ) ^ 2 + 1 := by
-        have hnat : 2 * (b ^ 2 * (v * B)) = d ^ 2 + 1 := by rw [← hw1_eq, hd2p1_eq]
-        exact_mod_cast hnat
-      have h2 : 2 * ((a : ℤ) ^ 2 * ((b : ℤ) ^ 2 - u * A)) =
-          2 * ((v : ℤ) * ((u : ℤ) ^ 2 * v + 2 * (u : ℤ) * d + (b : ℤ) ^ 2 * B)) := by
-        calc
-          2 * ((a : ℤ) ^ 2 * ((b : ℤ) ^ 2 - u * A))
-              = 2 * ((a : ℤ) * b) ^ 2 - 2 * ((a : ℤ) ^ 2 * (u * A)) := by ring
-          _ = 2 * ((u : ℤ) * v + d) ^ 2 - ((d : ℤ) ^ 2 - 1) := by rw [hab_int, hw_int]
-          _ = 2 * (u : ℤ) ^ 2 * (v : ℤ) ^ 2 + 4 * (u : ℤ) * v * d + ((d : ℤ) ^ 2 + 1) := by ring
-          _ = 2 * (u : ℤ) ^ 2 * (v : ℤ) ^ 2 + 4 * (u : ℤ) * v * d + 2 * ((b : ℤ) ^ 2 * (v * B)) := by rw [hw1_int]
-          _ = 2 * ((v : ℤ) * ((u : ℤ) ^ 2 * v + 2 * (u : ℤ) * d + (b : ℤ) ^ 2 * B)) := by ring
-      linarith
-    exact hcop_int.dvd_of_dvd_mul_left ⟨(u : ℤ) ^ 2 * v + 2 * (u : ℤ) * d + (b : ℤ) ^ 2 * B, hid⟩
-  refine ⟨a, b, u, v, A, B, hr_ab.symm, hs_uv.symm, ?_, ?_, hcross1, hcross2⟩
-  · change d ^ 2 = 2 * a ^ 2 * (u * A) + 1
-    rw [hd2_eq, hw_eq]
-    ring
-  · change d ^ 2 + 1 = 2 * b ^ 2 * (v * B)
-    rw [hd2p1_eq, hw1_eq]
-    ring
+  obtain ⟨w, hw⟩ : ∃ w, w = 2 * m * (m + 1) := ⟨_, rfl⟩
+  have hN : (s + d) ^ 2 * s ∣ w * (w + 1) := by
+    have e4 : (d : ℤ) ^ 4 - 1 = 4 * ((w : ℤ) * (w + 1)) := by rw [e, hw]; push_cast; ring
+    have e5 : (4 : ℤ) * (((s + d : ℕ) : ℤ) ^ 2 * s) = 4 * ((s + d : ℕ) : ℤ) ^ 2 * s := by ring
+    have h' : (4 : ℤ) * (((s + d : ℕ) : ℤ) ^ 2 * s) ∣ 4 * ((w : ℤ) * (w + 1)) := by
+      rw [e5, ← e4]; exact h
+    exact_mod_cast (mul_dvd_mul_iff_left (four_ne_zero : (4 : ℤ) ≠ 0)).1 h'
+  have cw : Nat.Coprime w (w + 1) := by simp
+  have hR2 : (s + d) ^ 2 ∣ w * (w + 1) := (Dvd.intro _ rfl).trans hN
+  have hRw : s + d ∣ w * (w + 1) := (dvd_pow_self (s + d) two_ne_zero).trans hR2
+  obtain ⟨a, ha⟩ : ∃ a, a = Nat.gcd (s + d) w := ⟨_, rfl⟩
+  obtain ⟨b, hb⟩ : ∃ b, b = Nat.gcd (s + d) (w + 1) := ⟨_, rfl⟩
+  have hab : a * b = s + d := by
+    rw [ha, hb, ← Nat.Coprime.gcd_mul _ cw]; exact Nat.gcd_eq_left hRw
+  have haw : a ∣ w := by rw [ha]; exact Nat.gcd_dvd_right _ _
+  have hbw : b ∣ w + 1 := by rw [hb]; exact Nat.gcd_dvd_right _ _
+  have haR : a ∣ s + d := by rw [ha]; exact Nat.gcd_dvd_left _ _
+  have hbR : b ∣ s + d := by rw [hb]; exact Nat.gcd_dvd_left _ _
+  have ha2 : a ^ 2 ∣ w :=
+    ((cw.coprime_dvd_left haw).pow_left 2).dvd_of_dvd_mul_right
+      ((pow_dvd_pow_of_dvd haR 2).trans hR2)
+  have hb2 : b ^ 2 ∣ w + 1 :=
+    ((cw.symm.coprime_dvd_left hbw).pow_left 2).dvd_of_dvd_mul_left
+      ((pow_dvd_pow_of_dvd hbR 2).trans hR2)
+  obtain ⟨A0, hA0⟩ := ha2
+  obtain ⟨B0, hB0⟩ := hb2
+  have hRpos : 0 < (s + d) ^ 2 := pow_pos (by omega) 2
+  have hsAB : s ∣ A0 * B0 := by
+    have e6 : w * (w + 1) = (s + d) ^ 2 * (A0 * B0) := by
+      calc w * (w + 1) = (a ^ 2 * A0) * (b ^ 2 * B0) := by rw [← hA0, ← hB0]
+        _ = (a * b) ^ 2 * (A0 * B0) := by ring
+        _ = (s + d) ^ 2 * (A0 * B0) := by rw [hab]
+    rw [e6] at hN
+    exact Nat.dvd_of_mul_dvd_mul_left hRpos hN
+  have cAB : Nat.Coprime A0 B0 :=
+    (cw.coprime_dvd_left (Dvd.intro_left _ hA0.symm)).coprime_dvd_right
+      (Dvd.intro_left _ hB0.symm)
+  obtain ⟨u, hu⟩ : ∃ u, u = Nat.gcd s A0 := ⟨_, rfl⟩
+  obtain ⟨v, hv⟩ : ∃ v, v = Nat.gcd s B0 := ⟨_, rfl⟩
+  have huv : u * v = s := by
+    rw [hu, hv, ← Nat.Coprime.gcd_mul _ cAB]; exact Nat.gcd_eq_left hsAB
+  have huA : u ∣ A0 := by rw [hu]; exact Nat.gcd_dvd_right _ _
+  have hvB : v ∣ B0 := by rw [hv]; exact Nat.gcd_dvd_right _ _
+  have hus : u ∣ s := by rw [hu]; exact Nat.gcd_dvd_left _ _
+  have hvs : v ∣ s := by rw [hv]; exact Nat.gcd_dvd_left _ _
+  obtain ⟨A, hA⟩ := huA
+  obtain ⟨B, hB⟩ := hvB
+  have P1 : d ^ 2 = 2 * a ^ 2 * (u * A) + 1 := by
+    have e7 : a ^ 2 * (u * A) = w := by rw [← hA, ← hA0]
+    rw [mul_assoc, e7, hw, e]; ring
+  have P2 : d ^ 2 + 1 = 2 * b ^ 2 * (v * B) := by
+    have e8 : b ^ 2 * (v * B) = w + 1 := by rw [← hB, ← hB0]
+    rw [mul_assoc, e8, hw, e]; ring
+  have E1n : a * b = u * v + d := by rw [huv]; exact hab
+  have E1 : (a : ℤ) * b = u * v + d := by exact_mod_cast E1n
+  have P1z : (d : ℤ) ^ 2 = 2 * (a : ℤ) ^ 2 * (u * A) + 1 := by exact_mod_cast P1
+  have P2z : (d : ℤ) ^ 2 + 1 = 2 * (b : ℤ) ^ 2 * (v * B) := by exact_mod_cast P2
+  have E2 : (d : ℤ) ^ 2 = (a : ℤ) ^ 2 * (u * A) + (b : ℤ) ^ 2 * (v * B) := by linarith
+  have cub : IsCoprime (u : ℤ) ((b : ℤ) ^ 2) := by
+    have c1 : Nat.Coprime u b :=
+      Nat.Coprime.coprime_dvd_left hus (Nat.Coprime.coprime_dvd_right hbR hc.symm)
+    exact (Nat.isCoprime_iff_coprime.mpr c1).pow_right
+  have cva : IsCoprime (v : ℤ) ((a : ℤ) ^ 2) := by
+    have c2 : Nat.Coprime v a :=
+      Nat.Coprime.coprime_dvd_left hvs (Nat.Coprime.coprime_dvd_right haR hc.symm)
+    exact (Nat.isCoprime_iff_coprime.mpr c2).pow_right
+  have D1 : (u : ℤ) ∣ (a : ℤ) ^ 2 - v * B := by
+    refine cub.dvd_of_dvd_mul_right ?_
+    refine ⟨(v : ℤ) * (u * v + 2 * d) + (a : ℤ) ^ 2 * A, ?_⟩
+    linear_combination ((a : ℤ) * b + u * v + d) * E1 + E2
+  have D2 : (v : ℤ) ∣ (b : ℤ) ^ 2 - u * A := by
+    refine cva.dvd_of_dvd_mul_right ?_
+    refine ⟨(u : ℤ) * (u * v + 2 * d) + (b : ℤ) ^ 2 * B, ?_⟩
+    linear_combination ((a : ℤ) * b + u * v + d) * E1 + E2
+  exact ⟨a, b, u, v, A, B, hab.symm, huv.symm, P1, P2, D1, D2⟩

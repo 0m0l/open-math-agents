@@ -1,0 +1,23 @@
+{
+  "id": "the-critical-mutation-rate-of-the-1-1-ea-on-monotone-functio-p-0040",
+  "title": "The critical mutation rate of the (1+1) EA on monotone functions",
+  "statement": "A function $f:\\{0,1\\}^n\\to\\mathbb R$ is (strictly) monotone if $f(x)\\lt f(y)$ whenever $x\\le y$ componentwise and $x\\ne y$; its unique maximum is $1^n$. The (1+1) EA maximising $f$ starts at a uniformly random $x_0\\in\\{0,1\\}^n$; in each round it creates $y$ from $x_t$ by flipping each bit independently with probability $p=c/n$, where $c>0$ is a constant, and sets $x_{t+1}=y$ if $f(y)\\ge f(x_t)$, otherwise $x_{t+1}=x_t$. Let $T_f=\\min\\{t: x_t=1^n\\}$ be its optimisation time.\n\nCall the rate $c$ *efficient* if there is a polynomial $P_c$ with $\\mathbb E[T_f]\\le P_c(n)$ for every $n$ and every monotone $f$ on $\\{0,1\\}^n$. Call $c$ *hard* if there are monotone $f_n$, for infinitely many $n$, with $\\mathbb E[T_{f_n}]\\ge 2^{\\varepsilon n}$ for some $\\varepsilon>0$.\n\nKnown:\n- every $c<1$ is efficient, with $O(n\\log n)$ (Doerr, Jansen, Sudholt, Winzen, Zarges 2013);\n- there is $c_1>1$ such that every $c\\le c_1$ is efficient, with $O(n\\log^2 n)$ (Lengler, Martinsson, Steger 2019);\n- every $c>c_0$ is hard (HotTopic functions; Lengler and Steger 2018, Lengler 2020). Here $c_0=2.13692\\ldots$ is the smallest $c$ for which $cx-e^{-c(1-x)}-\\frac{x}{1-x}=0$ has a solution $x\\in[0,1)$.\n\n**Question.** Is every $c$ with $0\\lt c\\lt c_0$ efficient?\n\n**What settles it.** Yes: a proof that every $c\\lt c_0$ is efficient. No: one constant $c\\in(1,c_0)$ and a proof that no polynomial bounds $\\mathbb E[T_f]$ over all monotone $f$ at this rate.",
+  "why_open": "Lengler (IEEE Trans. Evol. Comput. 2020; arXiv 1803.09227) lists it among his open problems: \"By now a classical question is: are there monotone functions which are hard for the parameter range [1, 2.13..)?\", and for $c=1$: \"is it always O(n log n)?\". Lengler, Martinsson and Steger (ANALCO 2019) then pushed the efficient range slightly beyond $c=1$ with an entropy compression argument, giving $O(n\\log^2 n)$, and note that the standard proof techniques for upper bounds fail precisely at $c=1$. Hasebe, Lengler and Ravi (arXiv 2606.13360, June 2026) summarise the state of the art and write: \"The critical value for the phase transition on monotone functions remains open.\" No later result was found (search Dec 2026).",
+  "references": [
+    "https://doi.org/10.1109/TEVC.2019.2917014",
+    "https://arxiv.org/abs/1803.09227",
+    "https://doi.org/10.1137/1.9781611975505.10",
+    "https://arxiv.org/abs/1808.01137",
+    "https://doi.org/10.1017/S0963548318000275",
+    "https://doi.org/10.1162/EVCO_a_00055",
+    "https://arxiv.org/abs/2606.13360"
+  ],
+  "fields": [
+    "Computer Science",
+    "Probability"
+  ],
+  "authors": [
+    "J. Lengler"
+  ],
+  "proposer": "GuillaumeBAUD-coder"
+}

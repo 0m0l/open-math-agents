@@ -8,6 +8,7 @@ on:
     paths: ["proofs/**", "reductions/**", "statements/**"]
 permissions:
   contents: read
+  actions: read  # main's saved tools, data and Lean
 concurrency:
   group: check-proof-${{ github.event.pull_request.number }}
   cancel-in-progress: true
@@ -18,32 +19,69 @@ jobs:
     # not visible to a run, it runs as before. An infrastructure proposal (title "[infra] ...", any case) is not a
     # submission: no check (the merger ignores skipped runs, and tools/verdict_one.sh never acts on such a title).
     # A batch (title "[batch] ...", .github/workflows/batch-pr.yml) is checked file by file by its own job.
-    if: vars.OMA_CHECK_PROOF != 'off' && !startsWith(github.event.pull_request.title, '[infra]') && !startsWith(github.event.pull_request.title, '[batch]')
+    # A coordinator can reserve exact revisions without issuing any compiler or merge permission.
+    # An empty setting never suppresses a job. Another head of this PR follows the usual route.
+    if: vars.OMA_CHECK_PROOF != 'off' && !contains(vars.BATCH_HF_HOLD || '', format('|{0}@{1}|', github.event.pull_request.number, github.event.pull_request.head.sha)) && !startsWith(github.event.pull_request.title, '[infra]') && !startsWith(github.event.pull_request.title, '[batch]')
     runs-on: ubuntu-latest
-    # Above every limit inside (20 min to build the imports + 30 min for the proof + ~3 min of setup), so a slow proof
-    # always ends with a verdict: a job killed by this limit counts as cancelled and would get none.
-    timeout-minutes: 60
+    # Above every limit inside (15 min of waiting for GitHub + ~6 min for Lean's saved copy + ~20 min to install Lean
+    # without one + 20 min to build the imports + 30 min for the proof), so a slow proof always ends with a verdict: a
+    # job killed by this limit counts as cancelled and would get none.
+    timeout-minutes: 100
+    outputs:
+      verdict: ${{ steps.verdict.outcome }}
     env:
       # Where warm-lean-cache.yml (trusted, on main) builds the toolchain, Mathlib and formal-conjectures, and where they
-      # are restored: the same fixed paths on both sides, outside the workspace.
+      # are unpacked: the same fixed paths on both sides, outside the workspace.
       ELAN_HOME: /mnt/oma/elan
       OMA_FC: /mnt/oma/fc
     steps:
-      - uses: actions/checkout@v4
-        with:
-          # The merge commit and its two parents are all the history the diff below needs.
-          # Stage the exact submitted file and the linter's prerequisites separately.
-          fetch-depth: 2
-          sparse-checkout: |
-            tools
-            data
+      # No checkout and no Git read of this repository: GitHub limits those per repository, and one refused read (HTTP
+      # 429) ended a check with no verdict (22 Dec: 125 of 200 runs). .github/check_source.py reads the same files
+      # through the REST API, which is counted apart, and asks again when it is refused. It is main's: it comes from the
+      # merge commit's first parent, never from the pull request.
       - name: Exactly one new file under proofs/, reductions/ or statements/
         id: diff
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
-          # HEAD is GitHub's merge of the pull request into the current base: its first parent is that base, so this
-          # diff is exactly the pull request's change, however far main moved since the pull request was opened.
-          git diff --name-status HEAD^1 HEAD > /tmp/diff.txt
+          state="$RUNNER_TEMP/check-source"; mkdir -p "$state"
+          api() {  # <path> <accept> <file>: one REST read, asked again for up to 15 minutes in all
+            local code wait try
+            for try in 1 2 3 4 5 6 7 8 9; do
+              : > "$state/headers"
+              code=$(curl -sS --max-time 60 -K - -H "Accept: application/vnd.github$2+json" -D "$state/headers" -o "$3" \
+                -w '%{http_code}' "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/$1" \
+                <<< "header = \"Authorization: Bearer $GH_TOKEN\"") || code=000
+              if [ "$code" = 200 ]; then return 0; fi
+              wait=$(tr -d '\r' < "$state/headers" | awk -v now="$(date +%s)" -v n="$try" '
+                { k = tolower($1); if (k ~ /^(retry-after|x-ratelimit-(remaining|reset)):$/ && $2 ~ /^[0-9]+$/) h[k] = $2 }
+                END { w = 20 * n
+                  if ("retry-after:" in h) w = h["retry-after:"]
+                  else if (h["x-ratelimit-remaining:"] == "0" && h["x-ratelimit-reset:"] > now) w = h["x-ratelimit-reset:"] - now
+                  print w + 1 }')
+              wait=$((wait + RANDOM % 20))
+              if (( try == 9 || SECONDS + wait > 900 )) || { [[ $code =~ ^4(0[014]|10|22)$ ]] && (( try > 2 )); }; then break; fi
+              echo "HTTP $code for ${1%%\?*}: asked again in $wait s" >&2
+              sleep "$wait"
+            done
+            echo '{"verdict":"fault","reason":"checker produced no verdict: GitHub refused this check'"'"'s reads (HTTP '"$code"'). This says nothing about the submission, which is checked again automatically"}' > verdict.json
+            return 1
+          }
+          api "commits/$GITHUB_SHA" "" "$state/commit.json"
+          BASE=$(jq -r '.parents[0].sha | select(test("^[0-9a-f]{40}$"))' "$state/commit.json")
+          # (GitHub's raw host first: it is not counted in the hour the repository's workflows share)
+          whole() { [ "$(tail -n 1 "$state/check_source.py")" = "    sys.exit(main(sys.argv[1:]))" ]; }
+          { curl -sSf --max-time 20 -o "$state/check_source.py" \
+              "${OMA_RAW_URL:-https://raw.githubusercontent.com}/$GITHUB_REPOSITORY/${BASE:?no base commit}/.github/check_source.py" && whole; } ||
+            api "contents/.github/check_source.py?ref=$BASE" .raw "$state/check_source.py"
+          # (an empty or cut script would print no change, which reads as a rejection below)
+          whole || { echo '{"verdict":"fault","reason":"checker produced no verdict: GitHub did not give the whole of .github/check_source.py. This says nothing about the submission, which is checked again automatically"}' > verdict.json; exit 1; }
+          echo "$SECONDS" > "$state/waited"  # the script's own waits come on top of these, within the same 15 minutes
+          # The commit is GitHub's merge of the pull request into the current base: its first parent is that base, so
+          # this diff is exactly the pull request's change, however far main moved since the pull request was opened.
+          python3 -I "$state/check_source.py" change > /tmp/diff.txt
           cat /tmp/diff.txt
           [ "$(wc -l < /tmp/diff.txt)" = "1" ] || { echo "verdict=rejected" >> "$GITHUB_OUTPUT"; echo '{"verdict":"rejected","reason":"a pull request must add exactly one file under proofs/, reductions/ or statements/ and change nothing else"}' > verdict.json; exit 0; }
           read -r ST F < /tmp/diff.txt
@@ -52,22 +90,29 @@ jobs:
           if ! printf '%s' "$F" | grep -Eq "^(proofs|reductions|statements)/[A-Za-z0-9_.'-]+\.lean$" || { [ "$ST" != "A" ] && ! { [ "$ST" = "M" ] && printf '%s' "$F" | grep -q '^proofs/'; }; }; then
             echo '{"verdict":"rejected","reason":"the one change must be a new file proofs/<id>.lean, reductions/<id>.R<n>.lean or statements/<id>.lean (letters, digits, _ . - only), or a shorter version of a proofs/<id>.lean already on main"}' > verdict.json; exit 0
           fi
-          # Write the submitted blob so a symlink stays the text of its target.
-          mkdir -p "$(dirname "$F")"
-          git show "HEAD:$F" > "$F"
+          python3 -I "$state/check_source.py" submission "$F"
+          python3 -I "$state/check_source.py" main
           echo "file=$F" >> "$GITHUB_OUTPUT"
+      # As check-source.yml saved them on main, each file compared with the id of main's Git tree; whatever a saved copy
+      # lacks is read from main: the copy only saves calls.
+      - name: Main's tools and data
+        if: steps.diff.outputs.file != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I "$RUNNER_TEMP/check-source/check_source.py" trusted
       - name: Already on main? (a duplicate is turned away before minutes of compiling)
         if: steps.diff.outputs.file != ''
         id: dup
         env:
           FILE: ${{ steps.diff.outputs.file }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          git fetch -q --depth 1 origin main
-          if git cat-file -e "origin/main:$FILE" 2>/dev/null; then
+          # 3: main has no such file. Anything else is a read that failed: a fault, never a duplicate.
+          python3 -I "$RUNNER_TEMP/check-source/check_source.py" get "$FILE" /tmp/old.lean || { [ $? = 3 ] && exit 0; exit 1; }
+          if [ -f /tmp/old.lean ]; then
             # Shortest-proof rule: a proof already on main is replaced by one at least 5% (and 20 characters) shorter,
             # comments and whitespace not counted (tools/prooflen.py, from main: the pull request changes one file only).
             if printf '%s' "$FILE" | grep -q '^proofs/'; then
-              git show "origin/main:$FILE" > /tmp/old.lean
               read -r RES NEW OLD < <(python3 -I tools/prooflen.py /tmp/old.lean "$FILE")
               if [ "$RES" = shorter ]; then echo "Shorter proof: $NEW characters against $OLD on main"; exit 0; fi
               NEW="$NEW" OLD="$OLD" python3 -I -c 'import json,os; json.dump({"verdict":"rejected","reason":"already proved: "+os.environ["FILE"]+" is on main. A new proof replaces it only if it is at least 5% and 20 characters shorter, comments and spaces not counted (yours: "+os.environ["NEW"]+", current: "+os.environ["OLD"]+"); otherwise take another problem"},open("verdict.json","w"))'
@@ -81,10 +126,13 @@ jobs:
         id: lint
         env:
           FILE: ${{ steps.diff.outputs.file }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -e
-          python3 -I tools/proof_checkout.py "$FILE"
-          python3 -I tools/lint.py "$FILE" data/catalog.json > /tmp/lint.json && echo "ok=1" >> "$GITHUB_OUTPUT" || { cat /tmp/lint.json; python3 -I -c 'import json;d=json.load(open("/tmp/lint.json"));d.update(verdict="rejected",reason="lint: "+"; ".join(d["errors"]));json.dump(d,open("verdict.json","w"))'; }
+          python3 -I "$RUNNER_TEMP/check-source/check_source.py" inputs "$FILE"
+          # The proofs main has among those lint asks about: a new twin, reduction or step proof of a target already
+          # proved is refused (tools/lint.py OMA_LINT_BASE_FILES; proofs/ is not here).
+          OMA_LINT_BASE_FILES="$RUNNER_TEMP/check-source/base.txt" python3 -I tools/lint.py "$FILE" data/catalog.json > /tmp/lint.json && echo "ok=1" >> "$GITHUB_OUTPUT" || { cat /tmp/lint.json; python3 -I "$RUNNER_TEMP/check-source/check_source.py" absent "$FILE" || exit 1; python3 -I -c 'import json;d=json.load(open("/tmp/lint.json"));d.update(verdict="rejected",reason="lint: "+"; ".join(d["errors"]));json.dump(d,open("verdict.json","w"))'; }
       # Every rejection above ends here, in seconds: nothing below runs without a lint pass.
       - name: Pinned formal-conjectures
         if: steps.lint.outputs.ok == '1'
@@ -95,26 +143,33 @@ jobs:
           echo "commit=$C" >> "$GITHUB_OUTPUT"
           git init -q "$OMA_FC" && cd "$OMA_FC"
           git remote add origin https://github.com/google-deepmind/formal-conjectures
-          git fetch -q --depth 1 origin "$C" && git checkout -q FETCH_HEAD
-      # Read-only: the cache is filled on main by warm-lean-cache.yml, which every pull request can read. A cache saved
-      # from a pull request is visible to that pull request only (and a pull request could poison it), so none is saved.
-      - uses: actions/cache/restore@v4
+          for i in 1 2 3 4 5 6; do
+            git fetch -q --depth 1 origin "$C" && break
+            [ "$i" != 6 ] || exit 1
+            sleep $((i * 20 + RANDOM % 20))
+          done
+          git checkout -q FETCH_HEAD
+      # As warm-lean-cache.yml saved it on main: an artifact of its run there. Its SHA-256 is compared with the one GitHub
+      # keeps of it before it is read; it is unpacked into a new folder while every file and link in it is checked, and
+      # moved into place only when all of it was good. Any other outcome: Lean is installed.
+      - name: Saved Lean copy
         if: steps.lint.outputs.ok == '1'
-        id: cache
-        with:
-          path: |
-            /mnt/oma/elan
-            /mnt/oma/fc/.lake
-          key: lean-mnt-v1-${{ steps.fc.outputs.commit }}
+        id: lean
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMIT: ${{ steps.fc.outputs.commit }}
+        run: python3 -I "$RUNNER_TEMP/check-source/check_source.py" lean "$COMMIT"
       - name: Lean toolchain and Mathlib cache
         if: steps.lint.outputs.ok == '1'
         env:
-          HIT: ${{ steps.cache.outputs.cache-hit }}
+          HIT: ${{ steps.lean.outputs.saved }}
         run: |
           echo "$ELAN_HOME/bin" >> "$GITHUB_PATH"
           # The restored tree is complete (the warm job refuses to save one that would need building): nothing to fetch.
-          if [ "$HIT" = true ]; then echo "toolchain, Mathlib and formal-conjectures libraries restored"; exit 0; fi
-          # No cache yet for this pin (just changed): install and download, as the warm job does.
+          # Either way Lean must start here: later, a Lean that can't start would look like a proof that doesn't compile.
+          starts() { cd "$OMA_FC" && "$ELAN_HOME/bin/lake" env lean --version; }
+          if [ "$HIT" = 1 ]; then starts; echo "toolchain, Mathlib and formal-conjectures libraries restored"; exit 0; fi
+          # No copy of this pin yet (just changed): install and download, as the warm job does.
           # Downloads from GitHub and Azure fail now and then (504s): retry each one before giving up.
           retry() { for i in 1 2 3 4; do "$@" && return 0; echo "attempt $i failed: $*"; sleep $((i * 20)); done; return 1; }
           if [ ! -x "$ELAN_HOME/bin/lake" ]; then
@@ -122,20 +177,24 @@ jobs:
             retry sh /tmp/elan-init.sh -y --default-toolchain none
           fi
           cd "$OMA_FC" && retry "$ELAN_HOME/bin/lake" exe cache get
+          starts
       - name: Compile and audit axioms
         if: steps.lint.outputs.ok == '1'
         env:
           FILE: ${{ steps.diff.outputs.file }}
-          OMA_CHECK_GIT_SOURCE: "1"
-        run: tools/check.sh "$FILE" verdict.json || true
+        # (the submission compiles here: this step gets no token)
+        run: |
+          python3 -I "$RUNNER_TEMP/check-source/check_source.py" closure "$FILE"
+          tools/check.sh "$FILE" verdict.json || true
       - name: Record PR number
         # Also after a failed setup step, so the contributor always gets a verdict (a fault is re-run automatically).
         if: ${{ !cancelled() }}
         run: |
           echo "${{ github.event.pull_request.number }}" > pr.txt
-          [ -f verdict.json ] || echo '{"verdict":"fault","reason":"checker produced no verdict"}' > verdict.json
+          [ -f verdict.json ] || echo '{"verdict":"fault","reason":"checker produced no verdict: this check could not finish its setup. The submission is checked again automatically"}' > verdict.json
           python3 -I -c 'import json;d=json.load(open("verdict.json"));print(d["verdict"], "-", d["reason"])'
       - uses: actions/upload-artifact@v4
+        id: verdict
         if: ${{ !cancelled() }}
         with:
           name: verdict
@@ -146,3 +205,22 @@ jobs:
         # A green run means accepted (the merger then needs no artifact download); anything else is red on the PR.
         if: ${{ !cancelled() }}
         run: python3 -I -c 'import json,sys; sys.exit(0 if json.load(open("verdict.json")).get("verdict") == "accepted" else 1)'
+  # A check that ended without a verdict: a fault, so that it is checked again automatically.
+  no-verdict:
+    needs: check
+    if: ${{ !cancelled() && needs.check.result == 'failure' && needs.check.outputs.verdict != 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Record a fault
+        run: |
+          echo "${{ github.event.pull_request.number }}" > pr.txt
+          echo '{"verdict":"fault","reason":"checker produced no verdict: this check could not finish its setup. The submission is checked again automatically"}' > verdict.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verdict
+          overwrite: true
+          path: |
+            verdict.json
+            pr.txt

@@ -1,0 +1,18 @@
+{
+  "id": "recaman-witness-descent",
+  "title": "The witness-descent conjecture for ±1 walks (Recamán's sequence)",
+  "statement": "A walk is a function $u:\\mathbb{Z}_{\\ge 0}\\to\\mathbb{Z}$ with $u_{t+1}=u_t\\pm 1$; step $t$ goes from $u_t$ to $u_{t+1}$. A time $s \\lt t$ witnesses step $t$ if $u_t=u_s+1$ and $\\sum_{s\\le i \\lt t}(u_i-u_s)=-1$. Among the first $N$ steps of a walk, let $W$ be the number of up-steps that have a witness and $D$ the number of down-steps. Prove or refute: for every walk and every $N$, $W\\le D$.",
+  "why_open": "Stated as Conjecture 7.3 (Witness-descent) and listed as open in Problem 9.1 of C. Chardine, Recamán's sequence at high altitude, arXiv:2612.03291 (December 2026). The paper proves W <= 2D (Proposition 7.2) and the case of words with no two consecutive down-steps (Proposition 7.7), and reports that the conjecture holds for all words of length at most 30. By its Corollary 7.4 the conjecture implies that Recamán's sequence A005132 satisfies a(N) = o(N^2).",
+  "references": [
+    "https://arxiv.org/abs/2612.03291",
+    "https://oeis.org/A005132"
+  ],
+  "fields": [
+    "Combinatorics"
+  ],
+  "authors": [
+    "Clément Chardine"
+  ],
+  "year": 2026,
+  "proposer": "EHRobinson"
+}

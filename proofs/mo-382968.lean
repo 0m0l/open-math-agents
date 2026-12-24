@@ -1,233 +1,162 @@
 import OMAStatements.S_mo_382968
 
-open CategoryTheory Pointwise RingTheory.Sequence
+open CategoryTheory MvPowerSeries
 
-namespace OMA.MO382968Aux
+namespace OMA.PseudoNull
 
-abbrev Rg (p : ℕ) [Fact p.Prime] := MvPowerSeries (Fin 2) ℤ_[p]
+private lemma linearCoeff_mul {σ D : Type} [DecidableEq σ] [CommRing D]
+    (i : σ) (a b : MvPowerSeries σ D) :
+    coeff (Finsupp.single i 1) (a * b) =
+      constantCoeff a * coeff (Finsupp.single i 1) b +
+        coeff (Finsupp.single i 1) a * constantCoeff b := by
+  rw [coeff_mul, Finsupp.antidiagonal_single, Finset.sum_map]
+  rw [show Finset.HasAntidiagonal.antidiagonal (1 : ℕ) = {(0, 1), (1, 0)} by decide]
+  simp [← coeff_zero_eq_constantCoeff]
 
-variable {p : ℕ} [Fact p.Prime]
+private lemma linearCoeff_mul_X {σ D : Type} [DecidableEq σ] [CommRing D]
+    (i j : σ) (a : MvPowerSeries σ D) :
+    coeff (Finsupp.single i 1) (a * X j) = if i = j then constantCoeff a else 0 := by
+  rw [linearCoeff_mul]
+  simp [coeff_X, Finsupp.single_left_inj]
 
-def ofFun (c : (Fin 2 →₀ ℕ) → ℤ_[p]) : Rg p := c
+-- The kernel of a free presentation is projective when the cokernel has projective dimension
+-- at most one, adapted from `projective_of_ext_vanishing` in proofs/AuslanderReiten.auslander_reiten.variants.regular_local.lean.
+private lemma projective_ker_of_dimension_le_one {R P M : Type}
+    [Ring R] [AddCommGroup P] [Module R P] [Module.Projective R P]
+    [AddCommGroup M] [Module R M] (g : P →ₗ[R] M) (hg : Function.Surjective g)
+    (h : projectiveDimension (ModuleCat.of R M) ≤ 1) : Module.Projective R g.ker := by
+  have h₁ : HasProjectiveDimensionLE (ModuleCat.of R M) 1 :=
+    (projectiveDimension_le_iff _ 1).mp h
+  have h₂ := ((LinearMap.shortExact_shortComplexKer hg).hasProjectiveDimensionLT_X₃_iff
+    0 inferInstance).mp h₁
+  let : Projective (ModuleCat.of R g.ker) := projective_iff_hasProjectiveDimensionLT_one.mpr h₂
+  exact ModuleCat.projective_of_module_projective (ModuleCat.of R g.ker)
 
-lemma coeff_ofFun (c : (Fin 2 →₀ ℕ) → ℤ_[p]) (m : Fin 2 →₀ ℕ) :
-    MvPowerSeries.coeff m (ofFun c) = c m := rfl
-
-instance instDomRg : IsDomain (Rg p) := NoZeroDivisors.to_isDomain _
-
-lemma natCast_eq_C : ((p : ℕ) : Rg p) = MvPowerSeries.C (p : ℤ_[p]) := (map_natCast _ p).symm
-
-lemma padic_p_ne_zero : (p : ℤ_[p]) ≠ 0 := Nat.cast_ne_zero.2 (Fact.out : p.Prime).ne_zero
-
-lemma p_dvd_iff (f : Rg p) :
-    (p : Rg p) ∣ f ↔ ∀ m, (p : ℤ_[p]) ∣ MvPowerSeries.coeff m f := by
-  constructor
-  · rintro ⟨g, rfl⟩ m
-    rw [natCast_eq_C, MvPowerSeries.coeff_C_mul]
-    exact dvd_mul_right _ _
-  · intro h
-    choose c hc using h
-    refine ⟨ofFun c, ?_⟩
-    ext m
-    rw [natCast_eq_C, MvPowerSeries.coeff_C_mul, coeff_ofFun]
-    exact hc m
-
-lemma map_eq_zero_iff (f : Rg p) :
-    MvPowerSeries.map (PadicInt.toZMod (p := p)) f = 0 ↔ (p : Rg p) ∣ f := by
-  rw [p_dvd_iff]
-  constructor
-  · intro h m
-    have h1 := congrArg (MvPowerSeries.coeff m) h
-    rw [MvPowerSeries.coeff_map, map_zero] at h1
-    have hm : MvPowerSeries.coeff m f ∈ RingHom.ker (PadicInt.toZMod (p := p)) := h1
-    rw [PadicInt.ker_toZMod, PadicInt.maximalIdeal_eq_span_p, Ideal.mem_span_singleton] at hm
-    exact hm
-  · intro h
-    ext m
-    rw [MvPowerSeries.coeff_map, map_zero]
-    have hm : MvPowerSeries.coeff m f ∈ Ideal.span {(p : ℤ_[p])} :=
-      Ideal.mem_span_singleton.2 (h m)
-    rw [← PadicInt.maximalIdeal_eq_span_p, ← PadicInt.ker_toZMod] at hm
-    exact hm
-
-lemma p_dvd_mul {a f : Rg p} (h : (p : Rg p) ∣ a * f) : (p : Rg p) ∣ a ∨ (p : Rg p) ∣ f := by
-  rw [← map_eq_zero_iff, ← map_eq_zero_iff]
-  rw [← map_eq_zero_iff, map_mul] at h
-  exact mul_eq_zero.1 h
-
-lemma p_mem_max : (p : ℤ_[p]) ∈ IsLocalRing.maximalIdeal ℤ_[p] := by
-  rw [PadicInt.maximalIdeal_eq_span_p]; exact Ideal.mem_span_singleton_self _
-
-lemma p_not_unit : ¬ IsUnit (p : Rg p) := by
-  rw [MvPowerSeries.isUnit_iff_constantCoeff, map_natCast]
-  exact (IsLocalRing.mem_maximalIdeal _).1 p_mem_max
-
-lemma p_ne_zero : (p : Rg p) ≠ 0 := by
-  intro h
-  have := congrArg MvPowerSeries.constantCoeff h
-  rw [map_natCast, map_zero] at this
-  exact padic_p_ne_zero this
-
-lemma X_ne_zero (i : Fin 2) : (MvPowerSeries.X i : Rg p) ≠ 0 := by
-  intro h
-  have := congrArg (MvPowerSeries.coeff (Finsupp.single i 1)) h
-  simp at this
-
-lemma mem_max_of_cc {x : Rg p}
-    (h : MvPowerSeries.constantCoeff x ∈ IsLocalRing.maximalIdeal ℤ_[p]) :
-    x ∈ IsLocalRing.maximalIdeal (Rg p) := by
-  rw [IsLocalRing.mem_maximalIdeal, mem_nonunits_iff, MvPowerSeries.isUnit_iff_constantCoeff]
-  exact (IsLocalRing.mem_maximalIdeal _).1 h
-
-lemma X_mem_max (i : Fin 2) : (MvPowerSeries.X i : Rg p) ∈ IsLocalRing.maximalIdeal (Rg p) :=
-  mem_max_of_cc (by rw [MvPowerSeries.constantCoeff_X]; exact Ideal.zero_mem _)
-
-lemma p_mem_maxR : (p : Rg p) ∈ IsLocalRing.maximalIdeal (Rg p) :=
-  mem_max_of_cc (by rw [map_natCast]; exact p_mem_max)
-
-lemma reg_domain {x : Rg p} (hx : x ≠ 0) : IsSMulRegular (Rg p) x :=
-  fun a b h => mul_left_cancel₀ hx h
-
-lemma mem_smul_top_iff (r x : Rg p) :
-    x ∈ r • (⊤ : Submodule (Rg p) (Rg p)) ↔ r ∣ x := by
-  rw [Submodule.mem_smul_pointwise_iff_exists]
-  constructor
-  · rintro ⟨b, -, rfl⟩; exact ⟨b, rfl⟩
-  · rintro ⟨b, rfl⟩; exact ⟨b, trivial, rfl⟩
-
-lemma X_dvd_X1_mul {f : Rg p} (h : MvPowerSeries.X 0 ∣ MvPowerSeries.X 1 * f) :
-    MvPowerSeries.X 0 ∣ f := by
-  rw [MvPowerSeries.X_dvd_iff] at h ⊢
-  intro m hm
-  have := h (Finsupp.single 1 1 + m) (by simp [hm])
-  rw [MvPowerSeries.X, MvPowerSeries.coeff_add_monomial_mul, one_mul] at this
-  exact this
-
-lemma reg2 : IsSMulRegular (QuotSMulTop (MvPowerSeries.X 0 : Rg p) (Rg p)) (MvPowerSeries.X 1 : Rg p) := by
-  refine (isSMulRegular_quotient_iff_mem_of_smul_mem _ _).2 ?_
-  intro f hf
-  rw [mem_smul_top_iff] at hf ⊢
-  exact X_dvd_X1_mul hf
-
-lemma reg3 : IsSMulRegular (QuotSMulTop (MvPowerSeries.X 1 : Rg p)
-    (QuotSMulTop (MvPowerSeries.X 0 : Rg p) (Rg p))) (p : Rg p) := by
-  refine (isSMulRegular_quotient_iff_mem_of_smul_mem _ _).2 ?_
-  intro y hy
-  obtain ⟨g, rfl⟩ := Submodule.Quotient.mk_surjective _ y
-  rw [Submodule.mem_smul_pointwise_iff_exists] at hy ⊢
-  obtain ⟨z, -, hz⟩ := hy
-  obtain ⟨h, rfl⟩ := Submodule.Quotient.mk_surjective _ z
-  rw [← Submodule.Quotient.mk_smul, ← Submodule.Quotient.mk_smul, Submodule.Quotient.eq,
-    mem_smul_top_iff, MvPowerSeries.X_dvd_iff] at hz
-  refine ⟨Submodule.Quotient.mk
-    (ofFun (fun n => MvPowerSeries.coeff (n + Finsupp.single 1 1) g)), trivial, ?_⟩
-  rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.eq, mem_smul_top_iff,
-    MvPowerSeries.X_dvd_iff]
-  intro m hm0
-  rw [map_sub, smul_eq_mul]
-  by_cases hm1 : m 1 = 0
-  · have h1 := hz m hm0
-    rw [map_sub, smul_eq_mul, smul_eq_mul] at h1
-    have hX : MvPowerSeries.coeff m (MvPowerSeries.X 1 * h) = 0 :=
-      (MvPowerSeries.X_dvd_iff.1 (dvd_mul_right _ _)) m hm1
-    have hX' : MvPowerSeries.coeff m (MvPowerSeries.X 1 *
-        (ofFun (fun n => MvPowerSeries.coeff (n + Finsupp.single 1 1) g))) = 0 :=
-      (MvPowerSeries.X_dvd_iff.1 (dvd_mul_right _ _)) m hm1
-    rw [hX, zero_sub, neg_eq_zero, natCast_eq_C, MvPowerSeries.coeff_C_mul] at h1
-    rw [hX', zero_sub, neg_eq_zero]
-    exact (mul_eq_zero.1 h1).resolve_left padic_p_ne_zero
-  · have hle : Finsupp.single (1 : Fin 2) 1 ≤ m := by
-      rw [Finsupp.single_le_iff]; omega
-    obtain ⟨k, rfl⟩ : ∃ k, m = Finsupp.single 1 1 + k :=
-      ⟨m - Finsupp.single 1 1, (add_tsub_cancel_of_le hle).symm⟩
-    rw [MvPowerSeries.X, MvPowerSeries.coeff_add_monomial_mul, one_mul, coeff_ofFun]
-    exact sub_eq_zero.2 (congrArg (fun n => MvPowerSeries.coeff n g) (add_comm k _))
-
-noncomputable abbrev J (p : ℕ) [Fact p.Prime] : Submodule (Rg p) (Rg p) :=
-  Ideal.ofList [MvPowerSeries.X 0, MvPowerSeries.X 1, (p : Rg p)] • ⊤
-
-lemma le_J : (p : Rg p) • (⊤ : Submodule (Rg p) (Rg p)) ≤ J p := by
-  rw [← Submodule.ideal_span_singleton_smul]
-  apply Submodule.smul_mono_left
-  rw [Ideal.span_le]
-  intro x hx
-  rw [Set.mem_singleton_iff] at hx
-  subst hx
-  exact Ideal.subset_span (by simp)
-
-lemma regseq : IsWeaklyRegular (Rg p) [MvPowerSeries.X 0, MvPowerSeries.X 1, (p : Rg p)] := by
-  rw [isWeaklyRegular_cons_iff, isWeaklyRegular_cons_iff, isWeaklyRegular_singleton_iff]
-  exact ⟨reg_domain (X_ne_zero 0), reg2, reg3⟩
-
-lemma memseq : ∀ r ∈ [MvPowerSeries.X 0, MvPowerSeries.X 1, (p : Rg p)],
-    r ∈ IsLocalRing.maximalIdeal (Rg p) := by
-  intro r hr
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl | rfl
-  exacts [X_mem_max 0, X_mem_max 1, p_mem_maxR]
-
-theorem key : ∃ (A : ModuleCat.{0} (Rg p)), Module.Finite (Rg p) A ∧ Module.IsTorsion (Rg p) A ∧
-    ¬ (∃ (w : A) (a b : Rg p), w ≠ 0 ∧ IsRelPrime a b ∧ a • w = 0 ∧ b • w = 0) ∧
-    1 < projectiveDimension A := by
-  let π := Submodule.factor (le_J (p := p))
-  have hπ : Function.Surjective π := Submodule.factor_surjective _
-  have hS := LinearMap.shortExact_shortComplexKer hπ
-  refine ⟨ModuleCat.of (Rg p) (LinearMap.ker π), inferInstance, ?_, ?_, ?_⟩
+-- In the quotient by z, every nonzero element of the ideal (x, y) has annihilator (z)
+-- over the original ring. The kernel of its presentation has a coefficient functional
+-- that cannot lift along the constant coefficient map.
+private lemma counterexample (D : Type) [CommRing D] [IsDomain D] :
+    ∃ (A : ModuleCat.{0} (MvPowerSeries (Fin 3) D)),
+      Module.Finite (MvPowerSeries (Fin 3) D) A ∧
+      Module.IsTorsion (MvPowerSeries (Fin 3) D) A ∧
+      (¬ ∃ (w : A) (a b : MvPowerSeries (Fin 3) D),
+        w ≠ 0 ∧ IsRelPrime a b ∧ a • w = 0 ∧ b • w = 0) ∧
+      1 < projectiveDimension A := by
+  classical
+  let R := MvPowerSeries (Fin 3) D
+  let S := MvPowerSeries (Fin 2) D
+  let z : R := X 0
+  let x : R := X (0 : Fin 2).succ
+  let y : R := X (1 : Fin 2).succ
+  let π : R →+* S := PowerSeries.constantCoeff.comp (finSuccEquiv D 2).toRingHom
+  have hz : π z = 0 := by
+    change PowerSeries.constantCoeff (finSuccEquiv D 2 (X 0)) = 0
+    rw [finSuccEquiv_X_zero, PowerSeries.constantCoeff_X]
+  have hvar (i : Fin 2) : π (X i.succ) = X i := by
+    change PowerSeries.constantCoeff (finSuccEquiv D 2 (X i.succ)) = X i
+    rw [finSuccEquiv_X_succ, PowerSeries.constantCoeff_C]
+  have hx : π x = X 0 := hvar 0
+  have hy : π y = X 1 := hvar 1
+  have hcc (a : R) : constantCoeff (π a) = constantCoeff a := by
+    simpa [π, ← coeff_zero_eq_constantCoeff, ← PowerSeries.coeff_zero_eq_constantCoeff] using
+      (coeff_coeff_finSuccEquiv a (k := 0) (x := 0))
+  have hπ (a : R) : π a = 0 ↔ z ∣ a := by
+    change PowerSeries.constantCoeff (finSuccEquiv D 2 a) = 0 ↔ z ∣ a
+    rw [← PowerSeries.X_dvd_iff, ← finSuccEquiv_X_zero (R := D) (n := 2)]
+    constructor
+    · rintro ⟨b, hb⟩
+      obtain ⟨c, rfl⟩ := (finSuccEquiv D 2).surjective b
+      exact ⟨c, (finSuccEquiv D 2).injective (by rw [map_mul]; exact hb)⟩
+    · exact map_dvd (finSuccEquiv D 2)
+  let : Module R S := π.toModule
+  let f : R × R →ₗ[R] S :=
+    { toFun := fun a ↦ π a.1 * X 0 + π a.2 * X 1
+      map_add' := by
+        intro a b
+        simp only [Prod.fst_add, Prod.snd_add, map_add, add_mul]
+        abel
+      map_smul' := by
+        intro r a
+        change π (r * a.1) * X 0 + π (r * a.2) * X 1 =
+          π r * (π a.1 * X 0 + π a.2 * X 1)
+        simp only [map_mul, mul_add, mul_assoc] }
+  let g := f.rangeRestrict
+  have hg : Function.Surjective g := f.surjective_rangeRestrict
+  refine ⟨ModuleCat.of R f.range, Module.Finite.of_surjective g hg, ?_, ?_, ?_⟩
   · intro w
-    refine ⟨⟨(p : Rg p), mem_nonZeroDivisors_of_ne_zero p_ne_zero⟩, ?_⟩
-    obtain ⟨w, hw⟩ := w
+    have hz' : z ≠ 0 := by
+      intro he
+      have h := congrArg (coeff (Finsupp.single (0 : Fin 3) 1)) he
+      simp [z, coeff_X] at h
+    refine ⟨⟨z, mem_nonZeroDivisors_iff_ne_zero.mpr hz'⟩, ?_⟩
     apply Subtype.ext
-    obtain ⟨f, rfl⟩ := Submodule.Quotient.mk_surjective _ w
-    show (p : Rg p) • (Submodule.Quotient.mk f :
-      Rg p ⧸ ((p : Rg p) • (⊤ : Submodule (Rg p) (Rg p)))) = 0
-    rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero]
-    exact Submodule.smul_mem_pointwise_smul _ _ _ trivial
-  · rintro ⟨w, a, b, hw0, hab, ha, hb⟩
-    obtain ⟨w, hw⟩ := w
-    obtain ⟨f, rfl⟩ := Submodule.Quotient.mk_surjective _ w
-    have hf : ¬ (p : Rg p) ∣ f := by
-      intro hdiv
-      apply hw0
+    change π z * w.1 = 0
+    rw [hz, zero_mul]
+  · rintro ⟨w, a, b, hw, hab, ha, hb⟩
+    have hw' : w.1 ≠ 0 := fun h ↦ hw (Subtype.ext h)
+    have image_zero (r : R) (hr : r • w = 0) : π r = 0 := by
+      have hm : π r * w.1 = 0 := congrArg Subtype.val hr
+      exact (mul_eq_zero.mp hm).resolve_right hw'
+    have hu := hab ((hπ _).mp (image_zero a ha)) ((hπ _).mp (image_zero b hb))
+    have hzero := hu.map (constantCoeff (σ := Fin 3) (R := D))
+    simp [z] at hzero
+  · apply lt_of_not_ge
+    intro hdim
+    let : Module.Projective R g.ker := projective_ker_of_dimension_le_one g hg hdim
+    have ker_eq (u : g.ker) : π u.1.1 * X 0 + π u.1.2 * X 1 = 0 :=
+      congrArg Subtype.val (LinearMap.mem_ker.mp u.property)
+    have ker_const (u : g.ker) : constantCoeff u.1.1 = 0 := by
+      have he := congrArg (coeff (Finsupp.single (0 : Fin 2) 1)) (ker_eq u)
+      rw [map_add, linearCoeff_mul_X, linearCoeff_mul_X, map_zero] at he
+      simpa [hcc] using he
+    let c : R →+* D := constantCoeff
+    let : Module R D := c.toModule
+    let q : R →ₗ[R] D :=
+      { toFun := c
+        map_add' := map_add c
+        map_smul' := map_mul c }
+    let ell : g.ker →ₗ[R] D :=
+      { toFun := fun u ↦ coeff (Finsupp.single (0 : Fin 3) 1) u.1.1
+        map_add' := by
+          intro u v
+          exact map_add _ u.1.1 v.1.1
+        map_smul' := by
+          intro a u
+          change coeff (Finsupp.single (0 : Fin 3) 1) (a * u.1.1) =
+            constantCoeff a * coeff (Finsupp.single (0 : Fin 3) 1) u.1.1
+          rw [linearCoeff_mul, ker_const, mul_zero, add_zero] }
+    obtain ⟨l, hl⟩ := Module.projective_lifting_property q ell
+      (fun d ↦ ⟨C d, by
+        change constantCoeff (C d : R) = d
+        exact constantCoeff_C d⟩)
+    have in_ker (a b : R) (h : π a * X 0 + π b * X 1 = 0) : (a, b) ∈ g.ker := by
+      apply LinearMap.mem_ker.mpr
+      exact Subtype.ext h
+    let k : g.ker := ⟨(z, 0), in_ker z 0 (by simp [hz])⟩
+    let k' : g.ker := ⟨(0, z), in_ker 0 z (by simp [hz])⟩
+    let j : g.ker := ⟨(y, -x), in_ker y (-x) (by
+      rw [map_neg, hx, hy, neg_mul, mul_comm (X (1 : Fin 2)) (X 0), add_neg_cancel])⟩
+    have hrel : y • k - x • k' = z • j := by
       apply Subtype.ext
-      show (Submodule.Quotient.mk f : Rg p ⧸ ((p : Rg p) • (⊤ : Submodule (Rg p) (Rg p)))) = 0
-      rw [Submodule.Quotient.mk_eq_zero, mem_smul_top_iff]
-      exact hdiv
-    have hkey : ∀ c : Rg p, c • (⟨Submodule.Quotient.mk f, hw⟩ : LinearMap.ker π) = 0 →
-        (p : Rg p) ∣ c := by
-      intro c hc
-      have hc' : c • (Submodule.Quotient.mk f :
-          Rg p ⧸ ((p : Rg p) • (⊤ : Submodule (Rg p) (Rg p)))) = 0 := congrArg Subtype.val hc
-      rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero, mem_smul_top_iff,
-        smul_eq_mul] at hc'
-      exact (p_dvd_mul hc').resolve_right hf
-    exact p_not_unit (hab (hkey a ha) (hkey b hb))
-  · have : Projective (ModuleCat.of (Rg p) (Rg p)) :=
-      (IsProjective.iff_projective _).1 inferInstance
-    have hR : projectiveDimension (ModuleCat.of (Rg p) (Rg p)) = 0 :=
-      ModuleCat.projectiveDimension_eq_zero_of_projective _
-    have h2 := ModuleCat.projectiveDimension_quotSMulTop_eq_succ_of_isSMulRegular
-      (ModuleCat.of (Rg p) (Rg p)) (p : Rg p) (reg_domain p_ne_zero) p_mem_maxR
-    rw [hR, zero_add] at h2
-    have h3 := ModuleCat.projectiveDimension_quotient_eq_add_length_of_isWeaklyRegular
-      (ModuleCat.of (Rg p) (Rg p)) _ regseq memseq
-    rw [hR, zero_add] at h3
-    have hX2 : HasProjectiveDimensionLT (LinearMap.shortComplexKer π).X₂ (2 + 1) := by
-      rw [← projectiveDimension_lt_iff]
-      refine lt_of_eq_of_lt h2 ?_
-      norm_num
-    have hnot : ¬ HasProjectiveDimensionLT (LinearMap.shortComplexKer π).X₁ 2 := by
-      intro h1
-      have h4 := hS.hasProjectiveDimensionLT_X₃ 2 h1 hX2
-      rw [← projectiveDimension_lt_iff] at h4
-      have h3' : projectiveDimension (LinearMap.shortComplexKer π).X₃ = (3 : ℕ) := h3
-      rw [h3'] at h4
-      exact absurd h4 (by norm_num)
-    have h5 := (projectiveDimension_ge_iff _ 2).2 hnot
-    exact lt_of_lt_of_le (by norm_num) h5
+      change (y * z - x * 0, y * 0 - x * z) = (z * y, z * -x)
+      rw [mul_zero, sub_zero, mul_zero, zero_sub, mul_neg, mul_comm y z, mul_comm x z]
+    have hvanish : constantCoeff (l k) = 0 := by
+      have he : y * l k - x * l k' = z * l j := by
+        simpa only [map_sub, map_smul, smul_eq_mul] using congrArg l hrel
+      rw [mul_comm y, mul_comm x, mul_comm z] at he
+      have he' := congrArg (coeff (Finsupp.single (1 : Fin 2).succ 1)) he
+      change coeff (Finsupp.single (1 : Fin 2).succ 1) (l k * X (1 : Fin 2).succ -
+        l k' * X (0 : Fin 2).succ) = coeff (Finsupp.single (1 : Fin 2).succ 1) (l j * X 0) at he'
+      rw [map_sub, linearCoeff_mul_X, linearCoeff_mul_X, linearCoeff_mul_X] at he'
+      simpa using he'
+    have he := LinearMap.congr_fun hl k
+    change constantCoeff (l k) = coeff (Finsupp.single (0 : Fin 3) 1) z at he
+    simp [hvanish, z, coeff_X] at he
 
-end OMA.MO382968Aux
+end OMA.PseudoNull
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_382968.main) := by
   intro h
-  obtain ⟨A, hfin, htor, hno, hpd⟩ := OMA.MO382968Aux.key (p := 2)
-  exact hno ((h 2 2 (by norm_num) A hfin htor).2 hpd)
+  let : Fact (Nat.Prime 2) := ⟨by decide⟩
+  obtain ⟨A, hfinite, htorsion, hnull, hdim⟩ := OMA.PseudoNull.counterexample (PadicInt 2)
+  exact hnull ((h 2 3 (by decide) A hfinite htorsion).mpr hdim)

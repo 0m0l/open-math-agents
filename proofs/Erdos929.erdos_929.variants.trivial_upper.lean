@@ -3,7 +3,8 @@ import FormalConjectures.ErdosProblems.«929»
 /-! Shorter proof of `Erdos929.erdos_929.variants.trivial_upper`, combining ideas from the
 earlier versions (git authors Vestige, Witek-ops and SulkBash). The set is periodic modulo
 `2 * (k + 1)!` and contains `1`, so it has positive density: the counting error
-`count p n - n * c` is periodic, hence bounded. -/
+`count p n - n * c` is periodic, hence bounded. This version bounds its finite image
+on one period instead of estimating its values arithmetically. -/
 
 open Filter Erdos929 Nat in
 theorem OMA.solution : type_of% @Erdos929.erdos_929.variants.trivial_upper := fun k => by
@@ -26,11 +27,10 @@ theorem OMA.solution : type_of% @Erdos929.erdos_929.variants.trivial_upper := fu
   set e := fun n : ℕ => (count p n : ℝ) - n * c
   have he : Function.Periodic e D := fun n => by
     simp only [e, add_comm n, count_add, per]; push_cast; linear_combination -hDc
-  have hb (n) : |e n| ≤ D + D * c := by
-    rw [← he.map_mod_nat, abs_le]
-    have h2 : (count p (n % D) : ℝ) ≤ (n % D : ℕ) := mod_cast count_le _
-    have h3 : ((n % D : ℕ) : ℝ) ≤ D := mod_cast (mod_lt n (by omega)).le
-    constructor <;> nlinarith [(count p (n % D)).cast_nonneg (α := ℝ), (n % D).cast_nonneg (α := ℝ)]
+  obtain ⟨B, hB⟩ := ((Set.finite_Iio D).image (fun n => |e n|)).bddAbove
+  have hb (n) : |e n| ≤ B := by
+    rw [← he.map_mod_nat]
+    exact hB ⟨_, mod_lt n (by omega), rfl⟩
   refine ⟨c, hc0, ?_⟩
   rw [Set.HasDensity, ← add_zero c]
   refine (tendsto_const_nhds.add (squeeze_zero_norm (f := fun n : ℕ => e n / n)
