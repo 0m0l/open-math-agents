@@ -112,22 +112,23 @@ def local(*args, **more):
                           errors="surrogateescape", check=True, **more).stdout
 
 
-def remote(*args, lines=(), program="git", tries=None):
-    """One Git read (or API call: gh), asked again with growing pauses and jitter while GitHub refuses it (`tries` at most)."""
+def remote(*args, lines=(), program="git", tries=None, limit=300):
+    """One Git read (or API call: gh), asked again with growing pauses and jitter while GitHub refuses it (`tries` at most),
+    each try given up after `limit` seconds."""
     global waited, reads, refused
     pause = 15
     while True:
         reads += program == "git"
         try:
             done = subprocess.run([program, *args], input="".join(f"{line}\n" for line in lines), stdout=subprocess.PIPE,
-                                  stderr=subprocess.PIPE, encoding="utf-8", errors="replace", timeout=300)
+                                  stderr=subprocess.PIPE, encoding="utf-8", errors="replace", timeout=limit)
             if done.returncode == 0:
                 return done.stdout
             error = done.stderr.strip()[-300:]
             MET.write(done.stderr.encode())
         except subprocess.TimeoutExpired:
             error = "timed out"
-            waited += 300
+            waited += limit
         if not REFUSED.search(error):
             raise Failed(error)
         refused += 1
@@ -547,15 +548,16 @@ def screen(candidates, merges, enough):
         return []
     asked = candidates[:SCREEN]
     try:
-        with tempfile.TemporaryDirectory() as alone_there:
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as alone_there:
             local("init", "-q", "--bare", alone_there)
-            remote("-C", alone_there, "fetch", "-q", "--no-tags", "--no-write-fetch-head", "--depth", "1", "--filter=tree:0",
-                   "--stdin", local("remote", "get-url", "origin").strip(), tries=2,
+            # (no maintenance: Git would still write there, in the background, while it is removed)
+            remote("-C", alone_there, "-c", "maintenance.auto=false", "fetch", "-q", "--no-tags", "--no-write-fetch-head",
+                   "--depth", "1", "--filter=tree:0", "--stdin", local("remote", "get-url", "origin").strip(), tries=2, limit=90,
                    lines=[f"+{merges[key]}:refs/m/{key[0]}" for key in asked])
             (Path(alone_there) / "shallow").unlink(missing_ok=True)     # (it hides the parents)
             rows = local("-C", alone_there, "rev-list", "--no-walk=unsorted", "--parents", "--stdin",
                          input="".join(f"{merges[key]}\n" for key in asked)).splitlines()
-    except (Failed, subprocess.CalledProcessError) as error:
+    except (Failed, OSError, subprocess.SubprocessError) as error:
         log(f"merge commits not read first ({str(error)[-200:]})")
         return []
     parents = {commit: more for commit, *more in map(str.split, rows)}

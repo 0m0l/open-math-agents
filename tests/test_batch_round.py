@@ -699,9 +699,9 @@ fi
         self.assertIn("and 6 more", self.summary)
 
     def test_stale_merge_commits_are_screened_in_one_small_read(self):
-        for number in range(1, 13):
+        for number in range(1, 14):
             self.pull(number, f"proofs/P{number}.lean")
-        for number in (1, 2, 3, 5, 6, 9):
+        for number in (1, 2, 3, 5, 6, 9, 13):
             git(self.hub, "update-ref", f"refs/pull/{number}/merge", "refs/pull/12/merge")
         self.change_main(pace="2\n")
         path = self.hub / ".github/batch_round.py"
@@ -713,7 +713,7 @@ fi
         self.assertEqual(sum("--filter=tree:0" in read for read in self.reads), 1)
         self.assertEqual(sum("--depth 2" in read for read in self.reads), 1)    # no place of the round went to a stale one
         self.assertEqual((self.out / "round-next").read_text(), "8\n")
-        # 6 good ones (3 a place) are 4, 7, 8, 10, 11, 12: every stale one before the last of them counts as tried
+        # 6 good ones (3 a place) are 4, 7, 8, 10, 11, 12: every stale one before the last of them counts as tried, 13 keeps its turn
         self.assertEqual(self.tries(), {n: 1 for n in (1, 2, 3, 4, 5, 6, 7, 9)})
         self.assertIn("6 pull requests left out of this round:", self.summary)
         # The small read refused: the round finds them itself, as before.
@@ -724,6 +724,30 @@ fi
         code, _, log = self.run_round(refuse=f"{small} {small + 1}")
         self.assertEqual((code, self.numbers()), (0, [4, 7]), log)
         self.assertIn("merge commits not read first", log)
+
+    def test_a_stale_one_with_a_turn_of_its_own_does_not_stay_first(self):
+        now = int(time.time())
+        for number in range(1, 13):
+            self.pull(number, f"proofs/P{number}.lean")
+        h = self.heads
+        for number in (5, 6):
+            git(self.hub, "update-ref", f"refs/pull/{number}/merge", "refs/pull/12/merge")
+        self.change_main(pace="4\n")
+        path = self.hub / ".github/batch_round.py"
+        path.write_text(path.read_text().replace("if len(candidates) <= 500:", "if len(candidates) <= 5:"))
+        git(self.hub, "commit", "-qam", "screen short lists too")
+        self.census()
+        (self.out / "alone.tsv").write_text(f"5\t{h[5]}\t{now - 40}\n")          # handed on by a job
+        (self.out / "tried.tsv").write_text(f"5\t{h[5]}\t1\t{now - 60}\n")
+        (self.out / "memory.tsv").write_text(f"6\t{h[6]}\t1\t{now - 8 * 86400}\n")   # its week is over
+        code, _, log = self.run_round()
+        self.assertEqual((code, self.numbers()), (0, [1, 2, 3, 4]), log)
+        self.assertTrue(any("maintenance.auto=false" in read and "--filter=tree:0" in read for read in self.reads))
+        self.assertEqual(self.tries(), {1: 1, 2: 1, 3: 1, 4: 1, 5: 2, 6: 1})
+        (self.out / "round-at").write_text("0\n")
+        code, _, log = self.run_round()
+        self.assertEqual((code, self.numbers()), (0, [7, 8, 9, 10]), log)
+        self.assertEqual(self.tries()[6], 1)        # (waits a week again)
 
     def test_a_late_refusal_keeps_the_pull_requests_already_read(self):
         for number in range(1, 6):
