@@ -843,6 +843,9 @@ for k, v in (("SHA", "a" * 63), ("RUN", "77; true"), ("CORR", "78-1-c20261207111
     assert runs(gi, **dict(okin, **{k: v})) == 1, (k, v)
 # CI runs this script
 assert "bash tests/test_site_lane_split.sh" in open(sys.argv[2]).read()
+batch_tests = yaml.safe_load(open(sys.argv[2]))["jobs"]["batch"]["steps"]
+for test in ("test_site_batch.sh", "test_site_land_coalesce.sh"):
+    assert any("bash tests/" + test in s.get("run", "") for s in batch_tests), test
 # the claim job's check of the checking server (tools/site_batch.sh exits 9 without it for SITE_SPLIT=claim): before
 # main's clone, the same test as site_batch.sh's REMOTE; never after the claim
 names = [s.get("name") for s in cl["steps"]]
