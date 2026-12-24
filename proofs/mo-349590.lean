@@ -1,184 +1,109 @@
 import OMAStatements.S_mo_349590
 import Mathlib
 
-open CategoryTheory AlgebraicTopology
+namespace OMA_H_S
+open CategoryTheory
 
+theorem mc (X : Type) (x0 : X) (G A : Type) [AddCommGroup G] [AddCommGroup A]
+    (K : AddSubgroup (X →₀ G))
+    (hK : K = AddSubgroup.closure {v : X →₀ G | ∃ g : G, v = Finsupp.single x0 g}) :
+    Nonempty (((X →₀ G) ⧸ K →+ A) ≃ {φ : X → (G →+ A) // φ x0 = 0}) := by
+  have mem : ∀ g : G, Finsupp.single x0 g ∈ K := fun g => by
+    rw [hK]; exact AddSubgroup.subset_closure ⟨g, rfl⟩
+  have le : ∀ φ : X → (G →+ A), φ x0 = 0 → K ≤ (Finsupp.liftAddHom φ).ker := by
+    intro φ h
+    rw [hK, AddSubgroup.closure_le]
+    rintro v ⟨g, rfl⟩
+    simp [h]
+  refine ⟨{ toFun := fun f => ⟨fun x => (f.comp (QuotientAddGroup.mk' K)).comp (Finsupp.singleAddHom x), ?_⟩
+            invFun := fun φ => QuotientAddGroup.lift K (Finsupp.liftAddHom φ.1) (le φ.1 φ.2)
+            left_inv := ?_
+            right_inv := ?_ }⟩
+  · ext g
+    have : (QuotientAddGroup.mk' K) (Finsupp.single x0 g) = 0 :=
+      (QuotientAddGroup.eq_zero_iff _).2 (mem g)
+    change f ((QuotientAddGroup.mk' K) (Finsupp.single x0 g)) = 0
+    rw [this, map_zero]
+  · intro f
+    apply QuotientAddGroup.addMonoidHom_ext
+    apply Finsupp.addHom_ext
+    intro x g
+    simp
+  · intro φ
+    apply Subtype.ext
+    funext x
+    ext g
+    simp
+
+theorem bq (H : Type) [AddCommGroup H]
+    (K : AddSubgroup (Bool →₀ H))
+    (hK : K = AddSubgroup.closure {v : Bool →₀ H | ∃ h : H, v = Finsupp.single false h}) :
+    Nonempty (((Bool →₀ H) ⧸ K) ≃+ H) := by
+  have le : K ≤ (Finsupp.applyAddHom (M := H) true).ker := by
+    rw [hK, AddSubgroup.closure_le]
+    rintro v ⟨g, rfl⟩
+    simp
+  let f := QuotientAddGroup.lift K (Finsupp.applyAddHom true) le
+  let i : H →+ (Bool →₀ H) ⧸ K := (QuotientAddGroup.mk' K).comp (Finsupp.singleAddHom true)
+  have h1 : i.comp f = AddMonoidHom.id _ := by
+    apply QuotientAddGroup.addMonoidHom_ext
+    apply Finsupp.addHom_ext
+    intro x g
+    cases x
+    · have : (QuotientAddGroup.mk' K) (Finsupp.single false g) = 0 :=
+        (QuotientAddGroup.eq_zero_iff _).2 (by rw [hK]; exact AddSubgroup.subset_closure ⟨g, rfl⟩)
+      simp [i, f, this]
+    · simp [i, f]
+  refine ⟨{ toFun := f, invFun := i, left_inv := fun x => DFunLike.congr_fun h1 x,
+            right_inv := fun x => ?_, map_add' := f.map_add }⟩
+  simp [i, f]
+
+theorem sub (n m : ℕ) (h : m ≠ n) (G H : AddCommGrpCat.{0}) :
+    Subsingleton
+      ((HomologicalComplex.single AddCommGrpCat.{0} (ComplexShape.down ℕ) n).obj G ⟶
+       (HomologicalComplex.single AddCommGrpCat.{0} (ComplexShape.down ℕ) m).obj H) := by
+  refine ⟨fun a b => ?_⟩
+  apply HomologicalComplex.from_single_hom_ext
+  exact (HomologicalComplex.isZero_single_obj_X (ComplexShape.down ℕ) m H n h.symm).eq_of_tgt _ _
+
+end OMA_H_S
+
+open CategoryTheory in
 theorem OMA.solution : type_of% @OMA.S_mo_349590.main := by
   refine ⟨?_, ?_, ?_⟩
-  · -- Part 1: Chain complexes, Dold-Kan Gamma, and HomotopyCategory
-    intro n G H
-    let S := HomologicalComplex.single AddCommGrpCat.{0} (ComplexShape.down ℕ) n
-    have eChain : (S.obj G ⟶ S.obj H) ≃ (G ⟶ H) :=
-      (Functor.FullyFaithful.ofFullyFaithful S).homEquiv.symm
-    let eDK : (CategoryTheory.Abelian.DoldKan.Γ.obj (S.obj G) ⟶
-               CategoryTheory.Abelian.DoldKan.Γ.obj (S.obj H)) ≃ (S.obj G ⟶ S.obj H) :=
-      CategoryTheory.Abelian.DoldKan.equivalence.symm.fullyFaithfulFunctor.homEquiv.symm
-    let eGamma : (CategoryTheory.Abelian.DoldKan.Γ.obj (S.obj G) ⟶
-                  CategoryTheory.Abelian.DoldKan.Γ.obj (S.obj H)) ≃ (G ⟶ H) :=
-      eDK.trans eChain
-    let Q := HomotopyCategory.quotient AddCommGrpCat.{0} (ComplexShape.down ℕ)
-    have hHomot : ∀ f g : S.obj G ⟶ S.obj H, Homotopy f g → f = g := by
-      intro f g h
-      have hzero : h.hom = 0 := by
-        funext i j
-        by_cases hi : i = n
-        · subst i
-          by_cases hj : j = n
-          · subst j
-            exact h.zero n n (by simp [ComplexShape.down_Rel])
-          · exact (HomologicalComplex.isZero_single_obj_X (ComplexShape.down ℕ) n H j hj).eq_of_tgt _ _
-        · exact (HomologicalComplex.isZero_single_obj_X (ComplexShape.down ℕ) n G i hi).eq_of_src _ _
-      have hfn : f.f n = g.f n := by
-        have hc := h.comm n
-        rw [hzero] at hc
-        simpa [dNext, prevD] using hc
-      exact HomologicalComplex.from_single_hom_ext hfn
-    have eHomot : (Q.obj (S.obj G) ⟶ Q.obj (S.obj H)) ≃ (S.obj G ⟶ S.obj H) :=
-      { toFun := fun q => q.out
-        invFun := fun f => Q.map f
-        left_inv := fun q => HomotopyCategory.quotient_map_out q
-        right_inv := fun f => by
-          have heq : Q.map (Q.map f).out = Q.map f := HomotopyCategory.quotient_map_out (Q.map f)
-          exact hHomot _ _ (HomotopyCategory.homotopyOfEq _ _ heq) }
-    refine ⟨⟨eChain⟩, ⟨eGamma⟩, ⟨eHomot.trans eChain⟩, ?_⟩
-    intro m hmn
-    have hsubC : Subsingleton (S.obj G ⟶
-        (HomologicalComplex.single AddCommGrpCat.{0} (ComplexShape.down ℕ) m).obj H) := by
-      refine Subsingleton.intro fun f g => ?_
+  · intro n G H
+    refine ⟨⟨(Functor.FullyFaithful.ofFullyFaithful _).homEquiv.symm⟩, ?_, ?_, ?_⟩
+    · exact ⟨(CategoryTheory.Abelian.DoldKan.equivalence (A := AddCommGrpCat.{0})).fullyFaithfulInverse.homEquiv.symm.trans
+        (Functor.FullyFaithful.ofFullyFaithful _).homEquiv.symm⟩
+    · refine ⟨(Equiv.ofBijective (fun f => (HomotopyCategory.quotient AddCommGrpCat.{0} (ComplexShape.down ℕ)).map f)
+        ⟨?_, Functor.map_surjective _⟩).symm.trans (Functor.FullyFaithful.ofFullyFaithful _).homEquiv.symm⟩
+      intro a b hab
+      have ht := HomotopyCategory.homotopyOfEq _ _ hab
       apply HomologicalComplex.from_single_hom_ext
-      exact (HomologicalComplex.isZero_single_obj_X (ComplexShape.down ℕ) m H n hmn.symm).eq_of_tgt _ _
-    have hsubG : Subsingleton
-        (CategoryTheory.Abelian.DoldKan.Γ.obj (S.obj G) ⟶
-         CategoryTheory.Abelian.DoldKan.Γ.obj
-           ((HomologicalComplex.single AddCommGrpCat.{0} (ComplexShape.down ℕ) m).obj H)) :=
-      (CategoryTheory.Abelian.DoldKan.equivalence.symm.fullyFaithfulFunctor.homEquiv.symm :
-        (CategoryTheory.Abelian.DoldKan.Γ.obj (S.obj G) ⟶
-         CategoryTheory.Abelian.DoldKan.Γ.obj
-           ((HomologicalComplex.single AddCommGrpCat.{0} (ComplexShape.down ℕ) m).obj H)) ≃
-        (S.obj G ⟶
-          (HomologicalComplex.single AddCommGrpCat.{0} (ComplexShape.down ℕ) m).obj H)).subsingleton
-    exact ⟨hsubC, hsubG⟩
-  · -- Part 2: DerivedCategory.singleFunctor full faithfulness and Ext^0
-    intro _ _ n G H
-    let eD : ((DerivedCategory.singleFunctor AddCommGrpCat.{0} n).obj G ⟶
-              (DerivedCategory.singleFunctor AddCommGrpCat.{0} n).obj H) ≃ (G ⟶ H) :=
-      (Functor.FullyFaithful.ofFullyFaithful
-        (DerivedCategory.singleFunctor AddCommGrpCat.{0} n)).homEquiv.symm
-    exact ⟨⟨eD⟩, ⟨Abelian.Ext.homEquiv₀⟩⟩
-  · -- Part 3: McCord G-linearization B(G, X) universal property and S^0 = Bool
-    intro X x0 G H A _ _ _ K
-    let eUniv : ((X →₀ G) ⧸ K →+ A) ≃ {φ : X → (G →+ A) // φ x0 = 0} :=
-      { toFun := fun f =>
-          ⟨fun x => (f.comp (QuotientAddGroup.mk' K)).comp (Finsupp.singleAddHom x), by
-            ext g
-            change f (QuotientAddGroup.mk (Finsupp.single x0 g)) = 0
-            have hm : Finsupp.single x0 g ∈ K :=
-              AddSubgroup.subset_closure ⟨g, rfl⟩
-            rw [(QuotientAddGroup.eq_zero_iff _).mpr hm, map_zero]⟩
-        invFun := fun ⟨φ, hφ⟩ =>
-          QuotientAddGroup.lift K (Finsupp.liftAddHom φ) (fun v hv => by
-            refine AddSubgroup.closure_induction ?_ ?_ ?_ ?_ hv
-            · rintro _ ⟨g, rfl⟩
-              exact AddMonoidHom.mem_ker.mpr <| show Finsupp.liftAddHom φ (Finsupp.single x0 g) = 0 by
-                rw [Finsupp.liftAddHom_apply_single, hφ]; rfl
-            · exact AddSubgroup.zero_mem _
-            · intro a b _ _ ha hb; exact AddSubgroup.add_mem _ ha hb
-            · intro a _ ha; exact AddSubgroup.neg_mem _ ha)
-        left_inv := fun f => by
-          apply QuotientAddGroup.addMonoidHom_ext
-          apply Finsupp.addHom_ext
-          intro x g
-          simp
-        right_inv := fun ⟨φ, hφ⟩ => by
+      rw [ht.comm n]
+      simp [dNext, prevD]
+    · intro m hm
+      have := OMA_H_S.sub n m hm G H
+      exact ⟨this, (CategoryTheory.Abelian.DoldKan.equivalence (A := AddCommGrpCat.{0})).fullyFaithfulInverse.homEquiv.symm.subsingleton⟩
+  · intro _ _ n G H
+    exact ⟨⟨(Functor.FullyFaithful.ofFullyFaithful _).homEquiv.symm⟩, ⟨Abelian.Ext.addEquiv₀.toEquiv⟩⟩
+  · intro X x0 G H A _ _ _
+    refine ⟨OMA_H_S.mc X x0 G A _ rfl, ?_⟩
+    intro K0G K0H
+    obtain ⟨e1⟩ := OMA_H_S.mc Bool false G ((Bool →₀ H) ⧸ K0H) K0G rfl
+    obtain ⟨e2⟩ := OMA_H_S.bq H K0H rfl
+    have e3 : {φ : Bool → (G →+ ((Bool →₀ H) ⧸ K0H)) // φ false = 0} ≃ (G →+ ((Bool →₀ H) ⧸ K0H)) :=
+      { toFun := fun φ => φ.1 true
+        invFun := fun f => ⟨fun b => cond b f 0, rfl⟩
+        left_inv := fun φ => by
           apply Subtype.ext
-          funext x
-          ext g
-          simp }
-    refine ⟨⟨eUniv⟩, ?_⟩
-    dsimp only
-    let K0G : AddSubgroup (Bool →₀ G) :=
-      AddSubgroup.closure {v : Bool →₀ G | ∃ g : G, v = Finsupp.single false g}
-    let K0H : AddSubgroup (Bool →₀ H) :=
-      AddSubgroup.closure {v : Bool →₀ H | ∃ h : H, v = Finsupp.single false h}
-    let eBoolG : ((Bool →₀ G) ⧸ K0G) ≃+ G :=
-      { toFun := QuotientAddGroup.lift K0G
-          (Finsupp.liftAddHom (fun b : Bool => if b then AddMonoidHom.id G else 0))
-          (fun v hv => by
-            refine AddSubgroup.closure_induction ?_ ?_ ?_ ?_ hv
-            · rintro _ ⟨g, rfl⟩
-              exact AddMonoidHom.mem_ker.mpr <| by
-                rw [Finsupp.liftAddHom_apply_single]; rfl
-            · exact AddSubgroup.zero_mem _
-            · intro a b _ _ ha hb; exact AddSubgroup.add_mem _ ha hb
-            · intro a _ ha; exact AddSubgroup.neg_mem _ ha)
-        invFun := fun g => QuotientAddGroup.mk (Finsupp.single true g)
-        left_inv := fun q => by
-          obtain ⟨v, rfl⟩ := QuotientAddGroup.mk_surjective q
-          refine Finsupp.induction_linear v ?_ ?_ ?_
-          · simp
-          · intro a b ha hb
-            simp only [QuotientAddGroup.mk_add, map_add] at ha hb ⊢
-            rw [Finsupp.single_add, QuotientAddGroup.mk_add, ha, hb]
-          · intro b g
-            cases b
-            · have hm : Finsupp.single false g ∈ K0G :=
-                AddSubgroup.subset_closure ⟨g, rfl⟩
-              have hz : (QuotientAddGroup.mk (Finsupp.single false g) : (Bool →₀ G) ⧸ K0G) = 0 :=
-                (QuotientAddGroup.eq_zero_iff _).mpr hm
-              change QuotientAddGroup.mk (Finsupp.single true
-                (Finsupp.liftAddHom (fun b : Bool => if b then AddMonoidHom.id G else 0)
-                  (Finsupp.single false g))) = QuotientAddGroup.mk (Finsupp.single false g)
-              rw [hz, Finsupp.liftAddHom_apply_single]; change QuotientAddGroup.mk (Finsupp.single true (0 : G)) = 0; rw [Finsupp.single_zero]; rfl
-            · change QuotientAddGroup.mk (Finsupp.single true
-                (Finsupp.liftAddHom (fun b : Bool => if b then AddMonoidHom.id G else 0)
-                  (Finsupp.single true g))) = QuotientAddGroup.mk (Finsupp.single true g)
-              rw [Finsupp.liftAddHom_apply_single]; rfl
-        right_inv := fun g => by
-          change Finsupp.liftAddHom (fun b : Bool => if b then AddMonoidHom.id G else 0)
-              (Finsupp.single true g) = g
-          rw [Finsupp.liftAddHom_apply_single]; rfl
-        map_add' := map_add _ }
-    let eBoolH : ((Bool →₀ H) ⧸ K0H) ≃+ H :=
-      { toFun := QuotientAddGroup.lift K0H
-          (Finsupp.liftAddHom (fun b : Bool => if b then AddMonoidHom.id H else 0))
-          (fun v hv => by
-            refine AddSubgroup.closure_induction ?_ ?_ ?_ ?_ hv
-            · rintro _ ⟨h, rfl⟩
-              exact AddMonoidHom.mem_ker.mpr <| by
-                rw [Finsupp.liftAddHom_apply_single]; rfl
-            · exact AddSubgroup.zero_mem _
-            · intro a b _ _ ha hb; exact AddSubgroup.add_mem _ ha hb
-            · intro a _ ha; exact AddSubgroup.neg_mem _ ha)
-        invFun := fun h => QuotientAddGroup.mk (Finsupp.single true h)
-        left_inv := fun q => by
-          obtain ⟨v, rfl⟩ := QuotientAddGroup.mk_surjective q
-          refine Finsupp.induction_linear v ?_ ?_ ?_
-          · simp
-          · intro a b ha hb
-            simp only [QuotientAddGroup.mk_add, map_add] at ha hb ⊢
-            rw [Finsupp.single_add, QuotientAddGroup.mk_add, ha, hb]
-          · intro b h
-            cases b
-            · have hm : Finsupp.single false h ∈ K0H :=
-                AddSubgroup.subset_closure ⟨h, rfl⟩
-              have hz : (QuotientAddGroup.mk (Finsupp.single false h) : (Bool →₀ H) ⧸ K0H) = 0 :=
-                (QuotientAddGroup.eq_zero_iff _).mpr hm
-              change QuotientAddGroup.mk (Finsupp.single true
-                (Finsupp.liftAddHom (fun b : Bool => if b then AddMonoidHom.id H else 0)
-                  (Finsupp.single false h))) = QuotientAddGroup.mk (Finsupp.single false h)
-              rw [hz, Finsupp.liftAddHom_apply_single]; change QuotientAddGroup.mk (Finsupp.single true (0 : H)) = 0; rw [Finsupp.single_zero]; rfl
-            · change QuotientAddGroup.mk (Finsupp.single true
-                (Finsupp.liftAddHom (fun b : Bool => if b then AddMonoidHom.id H else 0)
-                  (Finsupp.single true h))) = QuotientAddGroup.mk (Finsupp.single true h)
-              rw [Finsupp.liftAddHom_apply_single]; rfl
-        right_inv := fun h => by
-          change Finsupp.liftAddHom (fun b : Bool => if b then AddMonoidHom.id H else 0)
-              (Finsupp.single true h) = h
-          rw [Finsupp.liftAddHom_apply_single]; rfl
-        map_add' := map_add _ }
-    let eBoolHom : (((Bool →₀ G) ⧸ K0G) →+ ((Bool →₀ H) ⧸ K0H)) ≃ (G →+ H) :=
-      { toFun := fun f => (eBoolH.toAddMonoidHom.comp f).comp eBoolG.symm.toAddMonoidHom
-        invFun := fun φ => (eBoolH.symm.toAddMonoidHom.comp φ).comp eBoolG.toAddMonoidHom
-        left_inv := fun f => by ext q; simp
-        right_inv := fun φ => by ext g; simp }
-    exact ⟨eBoolHom⟩
+          funext b
+          cases b
+          · exact φ.2.symm
+          · rfl
+        right_inv := fun f => rfl }
+    exact ⟨(e1.trans e3).trans
+      { toFun := fun f => e2.toAddMonoidHom.comp f
+        invFun := fun f => e2.symm.toAddMonoidHom.comp f
+        left_inv := fun f => by ext x; simp
+        right_inv := fun f => by ext x; simp }⟩
