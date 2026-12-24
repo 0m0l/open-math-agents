@@ -1,451 +1,49 @@
 import OMAReductions.R_oeis_a256855_R1_H2_R1_H2_R1_H2_R1
+import Mathlib
 
--- The third variable is an integer and may be negative.
-private abbrev Row (i : ℕ) : Prop :=
-  ∃ x y : ℕ, ∃ z : ℤ, (i : ℤ) = (x : ℤ)*(3*x-1)/2 + (y : ℤ)*(3*y-1) + z*(3*z+1)/2
+private def ws1 : List (ℕ × ℕ × ℤ) := [(0, 25, (14 : ℤ)), (1, 25, (14 : ℤ)), (6, 7, (36 : ℤ)), (0, 21, (-24 : ℤ)), (1, 21, (-24 : ℤ)), (2, 25, (14 : ℤ)), (0, 2, (-38 : ℤ)), (1, 2, (-38 : ℤ)), (2, 21, (-24 : ℤ)), (0, 9, (-36 : ℤ)), (0, 27, (-1 : ℤ)), (0, 27, (1 : ℤ)), (1, 27, (1 : ℤ)), (4, 5, (37 : ℤ)), (0, 27, (-2 : ℤ)), (1, 27, (-2 : ℤ)), (0, 22, (22 : ℤ)), (1, 22, (22 : ℤ)), (3, 2, (-38 : ℤ)), (2, 27, (-2 : ℤ)), (0, 3, (-38 : ℤ)), (0, 11, (-35 : ℤ)), (1, 11, (-35 : ℤ)), (0, 6, (37 : ℤ)), (0, 7, (-37 : ℤ)), (1, 7, (-37 : ℤ)), (2, 11, (-35 : ℤ)), (0, 16, (-31 : ℤ)), (1, 16, (-31 : ℤ)), (0, 15, (-32 : ℤ)), (0, 20, (-26 : ℤ)), (0, 27, (-4 : ℤ)), (1, 27, (-4 : ℤ)), (3, 11, (-35 : ℤ)), (0, 0, (38 : ℤ)), (0, 27, (4 : ℤ)), (0, 1, (38 : ℤ)), (1, 1, (38 : ℤ)), (0, 26, (11 : ℤ)), (1, 26, (11 : ℤ)), (0, 4, (-38 : ℤ)), (1, 4, (-38 : ℤ)), (3, 20, (-26 : ℤ)), (2, 26, (11 : ℤ)), (0, 2, (38 : ℤ)), (0, 9, (36 : ℤ)), (1, 9, (36 : ℤ)), (3, 27, (4 : ℤ)), (0, 24, (18 : ℤ)), (0, 27, (5 : ℤ)), (0, 18, (-29 : ℤ)), (1, 18, (-29 : ℤ)), (3, 4, (-38 : ℤ)), (2, 24, (18 : ℤ)), (2, 27, (5 : ℤ)), (2, 18, (-29 : ℤ)), (0, 11, (35 : ℤ)), (1, 11, (35 : ℤ)), (0, 3, (38 : ℤ)), (1, 3, (38 : ℤ)), (0, 13, (-34 : ℤ)), (0, 7, (37 : ℤ)), (1, 7, (37 : ℤ)), (2, 3, (38 : ℤ)), (0, 17, (30 : ℤ)), (0, 10, (-36 : ℤ)), (0, 5, (-38 : ℤ)), (1, 5, (-38 : ℤ)), (0, 8, (-37 : ℤ)), (1, 8, (-37 : ℤ)), (2, 10, (-36 : ℤ)), (2, 5, (-38 : ℤ)), (3, 13, (-34 : ℤ)), (0, 14, (33 : ℤ)), (1, 14, (33 : ℤ)), (0, 19, (-28 : ℤ)), (0, 21, (-25 : ℤ)), (1, 21, (-25 : ℤ)), (0, 4, (38 : ℤ)), (0, 18, (29 : ℤ)), (1, 18, (29 : ℤ)), (2, 21, (-25 : ℤ)), (4, 13, (-34 : ℤ)), (2, 4, (38 : ℤ)), (0, 22, (23 : ℤ)), (0, 23, (21 : ℤ)), (0, 27, (7 : ℤ)), (1, 27, (7 : ℤ)), (3, 21, (-25 : ℤ)), (0, 12, (-35 : ℤ)), (1, 12, (-35 : ℤ)), (0, 25, (16 : ℤ)), (1, 25, (16 : ℤ)), (5, 3, (38 : ℤ)), (0, 13, (34 : ℤ)), (1, 13, (34 : ℤ)), (2, 25, (16 : ℤ)), (3, 23, (21 : ℤ)), (0, 6, (-38 : ℤ)), (1, 6, (-38 : ℤ)), (4, 4, (38 : ℤ)), (0, 10, (36 : ℤ)), (1, 10, (36 : ℤ)), (0, 19, (28 : ℤ)), (0, 5, (38 : ℤ)), (0, 8, (37 : ℤ)), (1, 8, (37 : ℤ)), (4, 23, (21 : ℤ)), (2, 19, (28 : ℤ)), (0, 20, (-27 : ℤ)), (1, 20, (-27 : ℤ)), (0, 0, (-39 : ℤ)), (1, 0, (-39 : ℤ)), (0, 1, (-39 : ℤ)), (1, 1, (-39 : ℤ)), (3, 19, (28 : ℤ)), (2, 0, (-39 : ℤ)), (3, 8, (37 : ℤ)), (0, 9, (-37 : ℤ)), (1, 9, (-37 : ℤ)), (4, 6, (-38 : ℤ)), (0, 2, (-39 : ℤ)), (1, 2, (-39 : ℤ)), (2, 9, (-37 : ℤ)), (0, 12, (35 : ℤ)), (0, 17, (-31 : ℤ)), (0, 15, (-33 : ℤ)), (0, 11, (-36 : ℤ)), (0, 23, (-22 : ℤ)), (1, 23, (-22 : ℤ)), (2, 17, (-31 : ℤ)), (0, 22, (-24 : ℤ)), (1, 22, (-24 : ℤ)), (2, 23, (-22 : ℤ)), (7, 17, (30 : ℤ)), (0, 3, (-39 : ℤ)), (0, 6, (38 : ℤ)), (1, 6, (38 : ℤ)), (0, 18, (-30 : ℤ)), (1, 18, (-30 : ℤ)), (0, 14, (-34 : ℤ)), (0, 25, (17 : ℤ)), (1, 25, (17 : ℤ)), (0, 24, (-20 : ℤ)), (1, 24, (-20 : ℤ)), (2, 14, (-34 : ℤ)), (2, 25, (17 : ℤ)), (3, 3, (-39 : ℤ)), (2, 24, (-20 : ℤ)), (4, 11, (-36 : ℤ))]
+private def ws2 : List (ℕ × ℕ × ℤ) := [(0, 0, (39 : ℤ)), (1, 0, (39 : ℤ)), (0, 1, (39 : ℤ)), (0, 16, (32 : ℤ)), (0, 27, (-10 : ℤ)), (0, 4, (-39 : ℤ)), (0, 17, (31 : ℤ)), (1, 17, (31 : ℤ)), (2, 16, (32 : ℤ)), (0, 15, (33 : ℤ)), (0, 2, (39 : ℤ)), (1, 2, (39 : ℤ)), (3, 0, (39 : ℤ)), (0, 11, (36 : ℤ)), (0, 27, (10 : ℤ)), (1, 27, (10 : ℤ)), (3, 27, (-10 : ℤ)), (3, 4, (-39 : ℤ)), (0, 18, (30 : ℤ)), (1, 18, (30 : ℤ)), (5, 3, (-39 : ℤ)), (3, 15, (33 : ℤ)), (3, 2, (39 : ℤ)), (0, 28, (0 : ℤ)), (0, 3, (39 : ℤ)), (0, 28, (1 : ℤ)), (0, 25, (-18 : ℤ)), (1, 25, (-18 : ℤ)), (0, 21, (26 : ℤ)), (1, 21, (26 : ℤ)), (0, 8, (-38 : ℤ)), (0, 5, (-39 : ℤ)), (1, 5, (-39 : ℤ)), (2, 21, (26 : ℤ)), (15, 24, (14 : ℤ)), (0, 27, (-11 : ℤ)), (1, 27, (-11 : ℤ)), (3, 28, (1 : ℤ)), (0, 28, (3 : ℤ)), (0, 19, (29 : ℤ)), (1, 19, (29 : ℤ)), (0, 20, (-28 : ℤ)), (1, 20, (-28 : ℤ)), (2, 28, (3 : ℤ)), (0, 4, (39 : ℤ)), (0, 12, (-36 : ℤ)), (0, 26, (15 : ℤ)), (1, 26, (15 : ℤ)), (0, 13, (35 : ℤ)), (0, 28, (4 : ℤ)), (1, 28, (4 : ℤ)), (2, 26, (15 : ℤ)), (4, 8, (-38 : ℤ)), (2, 13, (35 : ℤ)), (0, 22, (-25 : ℤ)), (1, 22, (-25 : ℤ)), (3, 4, (39 : ℤ)), (3, 12, (-36 : ℤ)), (0, 28, (-5 : ℤ)), (1, 28, (-5 : ℤ)), (3, 13, (35 : ℤ)), (0, 10, (37 : ℤ)), (1, 10, (37 : ℤ)), (0, 6, (-39 : ℤ)), (1, 6, (-39 : ℤ)), (5, 8, (-38 : ℤ)), (2, 10, (37 : ℤ)), (4, 12, (-36 : ℤ)), (0, 8, (38 : ℤ)), (0, 17, (-32 : ℤ)), (0, 5, (39 : ℤ)), (1, 5, (39 : ℤ)), (7, 1, (39 : ℤ)), (2, 8, (38 : ℤ)), (0, 28, (-6 : ℤ)), (0, 24, (21 : ℤ)), (0, 15, (-34 : ℤ)), (0, 26, (-16 : ℤ)), (1, 26, (-16 : ℤ)), (0, 0, (-40 : ℤ)), (0, 9, (-38 : ℤ)), (0, 1, (-40 : ℤ)), (1, 1, (-40 : ℤ)), (4, 10, (37 : ℤ)), (2, 0, (-40 : ℤ)), (2, 9, (-38 : ℤ)), (0, 11, (-37 : ℤ)), (1, 11, (-37 : ℤ)), (3, 15, (-34 : ℤ)), (0, 2, (-40 : ℤ)), (1, 2, (-40 : ℤ)), (2, 11, (-37 : ℤ)), (3, 9, (-38 : ℤ)), (0, 14, (-35 : ℤ)), (1, 14, (-35 : ℤ)), (6, 4, (39 : ℤ)), (4, 28, (-6 : ℤ)), (4, 24, (21 : ℤ)), (0, 19, (-30 : ℤ)), (1, 19, (-30 : ℤ)), (0, 25, (19 : ℤ)), (0, 7, (-39 : ℤ)), (0, 6, (39 : ℤ)), (0, 3, (-40 : ℤ)), (1, 3, (-40 : ℤ)), (2, 25, (19 : ℤ)), (0, 27, (-13 : ℤ)), (1, 27, (-13 : ℤ)), (0, 21, (27 : ℤ)), (1, 21, (27 : ℤ)), (0, 15, (34 : ℤ)), (1, 15, (34 : ℤ)), (3, 25, (19 : ℤ)), (2, 21, (27 : ℤ)), (3, 6, (39 : ℤ)), (0, 23, (-24 : ℤ)), (1, 23, (-24 : ℤ)), (8, 28, (1 : ℤ)), (0, 9, (38 : ℤ)), (0, 0, (40 : ℤ)), (1, 0, (40 : ℤ)), (0, 1, (40 : ℤ)), (1, 1, (40 : ℤ)), (0, 4, (-40 : ℤ)), (1, 4, (-40 : ℤ)), (4, 3, (-40 : ℤ)), (0, 20, (-29 : ℤ)), (1, 20, (-29 : ℤ)), (0, 14, (35 : ℤ)), (0, 2, (40 : ℤ)), (0, 22, (-26 : ℤ)), (1, 22, (-26 : ℤ)), (4, 15, (34 : ℤ)), (2, 14, (35 : ℤ)), (2, 2, (40 : ℤ)), (2, 22, (-26 : ℤ)), (0, 10, (-38 : ℤ)), (1, 10, (-38 : ℤ)), (3, 20, (-29 : ℤ)), (0, 23, (24 : ℤ)), (0, 7, (39 : ℤ)), (1, 7, (39 : ℤ)), (3, 22, (-26 : ℤ)), (0, 3, (40 : ℤ)), (1, 3, (40 : ℤ)), (0, 8, (-39 : ℤ)), (0, 27, (-14 : ℤ)), (1, 27, (-14 : ℤ)), (2, 3, (40 : ℤ)), (0, 5, (-40 : ℤ))]
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases2151 (i : ℕ) (lo : 2151 ≤ i) (hi : i ≤ 2165) : Row i := by
-  interval_cases i
-  · exact ⟨0, 25, 14, by decide +kernel⟩
-  · exact ⟨1, 25, 14, by decide +kernel⟩
-  · exact ⟨6, 7, 36, by decide +kernel⟩
-  · exact ⟨0, 21, -24, by decide +kernel⟩
-  · exact ⟨1, 21, -24, by decide +kernel⟩
-  · exact ⟨2, 25, 14, by decide +kernel⟩
-  · exact ⟨0, 2, -38, by decide +kernel⟩
-  · exact ⟨1, 2, -38, by decide +kernel⟩
-  · exact ⟨2, 21, -24, by decide +kernel⟩
-  · exact ⟨0, 9, -36, by decide +kernel⟩
-  · exact ⟨0, 27, -1, by decide +kernel⟩
-  · exact ⟨0, 27, 1, by decide +kernel⟩
-  · exact ⟨1, 27, 1, by decide +kernel⟩
-  · exact ⟨4, 5, 37, by decide +kernel⟩
-  · exact ⟨0, 27, -2, by decide +kernel⟩
+private def checkRow (n : ℕ) (t : ℕ × ℕ × ℤ) : Bool :=
+  (n : ℤ) == (t.1 : ℤ) * (3 * t.1 - 1) / 2 + (t.2.1 : ℤ) * (3 * t.2.1 - 1) + t.2.2 * (3 * t.2.2 + 1) / 2
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases2166 (i : ℕ) (lo : 2166 ≤ i) (hi : i ≤ 2180) : Row i := by
-  interval_cases i
-  · exact ⟨1, 27, -2, by decide +kernel⟩
-  · exact ⟨0, 22, 22, by decide +kernel⟩
-  · exact ⟨1, 22, 22, by decide +kernel⟩
-  · exact ⟨3, 2, -38, by decide +kernel⟩
-  · exact ⟨2, 27, -2, by decide +kernel⟩
-  · exact ⟨0, 3, -38, by decide +kernel⟩
-  · exact ⟨0, 11, -35, by decide +kernel⟩
-  · exact ⟨1, 11, -35, by decide +kernel⟩
-  · exact ⟨0, 6, 37, by decide +kernel⟩
-  · exact ⟨0, 7, -37, by decide +kernel⟩
-  · exact ⟨1, 7, -37, by decide +kernel⟩
-  · exact ⟨2, 11, -35, by decide +kernel⟩
-  · exact ⟨0, 16, -31, by decide +kernel⟩
-  · exact ⟨1, 16, -31, by decide +kernel⟩
-  · exact ⟨0, 15, -32, by decide +kernel⟩
+private def checkAll (n : ℕ) : List (ℕ × ℕ × ℤ) → Bool
+  | [] => true
+  | x :: rest => checkRow n x && checkAll (n + 1) rest
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases2181 (i : ℕ) (lo : 2181 ≤ i) (hi : i ≤ 2195) : Row i := by
-  interval_cases i
-  · exact ⟨0, 20, -26, by decide +kernel⟩
-  · exact ⟨0, 27, -4, by decide +kernel⟩
-  · exact ⟨1, 27, -4, by decide +kernel⟩
-  · exact ⟨3, 11, -35, by decide +kernel⟩
-  · exact ⟨0, 0, 38, by decide +kernel⟩
-  · exact ⟨0, 27, 4, by decide +kernel⟩
-  · exact ⟨0, 1, 38, by decide +kernel⟩
-  · exact ⟨1, 1, 38, by decide +kernel⟩
-  · exact ⟨0, 26, 11, by decide +kernel⟩
-  · exact ⟨1, 26, 11, by decide +kernel⟩
-  · exact ⟨0, 4, -38, by decide +kernel⟩
-  · exact ⟨1, 4, -38, by decide +kernel⟩
-  · exact ⟨3, 20, -26, by decide +kernel⟩
-  · exact ⟨2, 26, 11, by decide +kernel⟩
-  · exact ⟨0, 2, 38, by decide +kernel⟩
+private theorem ws1_len : ws1.length = 150 := by decide +kernel
+private theorem ws2_len : ws2.length = 150 := by decide +kernel
+private theorem ws1_ok : checkAll 2151 ws1 = true := by decide +kernel
+private theorem ws2_ok : checkAll 2301 ws2 = true := by decide +kernel
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases2196 (i : ℕ) (lo : 2196 ≤ i) (hi : i ≤ 2210) : Row i := by
-  interval_cases i
-  · exact ⟨0, 9, 36, by decide +kernel⟩
-  · exact ⟨1, 9, 36, by decide +kernel⟩
-  · exact ⟨3, 27, 4, by decide +kernel⟩
-  · exact ⟨0, 24, 18, by decide +kernel⟩
-  · exact ⟨0, 27, 5, by decide +kernel⟩
-  · exact ⟨0, 18, -29, by decide +kernel⟩
-  · exact ⟨1, 18, -29, by decide +kernel⟩
-  · exact ⟨3, 4, -38, by decide +kernel⟩
-  · exact ⟨2, 24, 18, by decide +kernel⟩
-  · exact ⟨2, 27, 5, by decide +kernel⟩
-  · exact ⟨2, 18, -29, by decide +kernel⟩
-  · exact ⟨0, 11, 35, by decide +kernel⟩
-  · exact ⟨1, 11, 35, by decide +kernel⟩
-  · exact ⟨0, 3, 38, by decide +kernel⟩
-  · exact ⟨1, 3, 38, by decide +kernel⟩
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases2211 (i : ℕ) (lo : 2211 ≤ i) (hi : i ≤ 2225) : Row i := by
-  interval_cases i
-  · exact ⟨0, 13, -34, by decide +kernel⟩
-  · exact ⟨0, 7, 37, by decide +kernel⟩
-  · exact ⟨1, 7, 37, by decide +kernel⟩
-  · exact ⟨2, 3, 38, by decide +kernel⟩
-  · exact ⟨0, 17, 30, by decide +kernel⟩
-  · exact ⟨0, 10, -36, by decide +kernel⟩
-  · exact ⟨0, 5, -38, by decide +kernel⟩
-  · exact ⟨1, 5, -38, by decide +kernel⟩
-  · exact ⟨0, 8, -37, by decide +kernel⟩
-  · exact ⟨1, 8, -37, by decide +kernel⟩
-  · exact ⟨2, 10, -36, by decide +kernel⟩
-  · exact ⟨2, 5, -38, by decide +kernel⟩
-  · exact ⟨3, 13, -34, by decide +kernel⟩
-  · exact ⟨0, 14, 33, by decide +kernel⟩
-  · exact ⟨1, 14, 33, by decide +kernel⟩
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases2226 (i : ℕ) (lo : 2226 ≤ i) (hi : i ≤ 2240) : Row i := by
-  interval_cases i
-  · exact ⟨0, 19, -28, by decide +kernel⟩
-  · exact ⟨0, 21, -25, by decide +kernel⟩
-  · exact ⟨1, 21, -25, by decide +kernel⟩
-  · exact ⟨0, 4, 38, by decide +kernel⟩
-  · exact ⟨0, 18, 29, by decide +kernel⟩
-  · exact ⟨1, 18, 29, by decide +kernel⟩
-  · exact ⟨2, 21, -25, by decide +kernel⟩
-  · exact ⟨4, 13, -34, by decide +kernel⟩
-  · exact ⟨2, 4, 38, by decide +kernel⟩
-  · exact ⟨0, 22, 23, by decide +kernel⟩
-  · exact ⟨0, 23, 21, by decide +kernel⟩
-  · exact ⟨0, 27, 7, by decide +kernel⟩
-  · exact ⟨1, 27, 7, by decide +kernel⟩
-  · exact ⟨3, 21, -25, by decide +kernel⟩
-  · exact ⟨0, 12, -35, by decide +kernel⟩
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases2241 (i : ℕ) (lo : 2241 ≤ i) (hi : i ≤ 2255) : Row i := by
-  interval_cases i
-  · exact ⟨1, 12, -35, by decide +kernel⟩
-  · exact ⟨0, 25, 16, by decide +kernel⟩
-  · exact ⟨1, 25, 16, by decide +kernel⟩
-  · exact ⟨5, 3, 38, by decide +kernel⟩
-  · exact ⟨0, 13, 34, by decide +kernel⟩
-  · exact ⟨1, 13, 34, by decide +kernel⟩
-  · exact ⟨2, 25, 16, by decide +kernel⟩
-  · exact ⟨3, 23, 21, by decide +kernel⟩
-  · exact ⟨0, 6, -38, by decide +kernel⟩
-  · exact ⟨1, 6, -38, by decide +kernel⟩
-  · exact ⟨4, 4, 38, by decide +kernel⟩
-  · exact ⟨0, 10, 36, by decide +kernel⟩
-  · exact ⟨1, 10, 36, by decide +kernel⟩
-  · exact ⟨0, 19, 28, by decide +kernel⟩
-  · exact ⟨0, 5, 38, by decide +kernel⟩
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases2256 (i : ℕ) (lo : 2256 ≤ i) (hi : i ≤ 2270) : Row i := by
-  interval_cases i
-  · exact ⟨0, 8, 37, by decide +kernel⟩
-  · exact ⟨1, 8, 37, by decide +kernel⟩
-  · exact ⟨4, 23, 21, by decide +kernel⟩
-  · exact ⟨2, 19, 28, by decide +kernel⟩
-  · exact ⟨0, 20, -27, by decide +kernel⟩
-  · exact ⟨1, 20, -27, by decide +kernel⟩
-  · exact ⟨0, 0, -39, by decide +kernel⟩
-  · exact ⟨1, 0, -39, by decide +kernel⟩
-  · exact ⟨0, 1, -39, by decide +kernel⟩
-  · exact ⟨1, 1, -39, by decide +kernel⟩
-  · exact ⟨3, 19, 28, by decide +kernel⟩
-  · exact ⟨2, 0, -39, by decide +kernel⟩
-  · exact ⟨3, 8, 37, by decide +kernel⟩
-  · exact ⟨0, 9, -37, by decide +kernel⟩
-  · exact ⟨1, 9, -37, by decide +kernel⟩
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases2271 (i : ℕ) (lo : 2271 ≤ i) (hi : i ≤ 2285) : Row i := by
-  interval_cases i
-  · exact ⟨4, 6, -38, by decide +kernel⟩
-  · exact ⟨0, 2, -39, by decide +kernel⟩
-  · exact ⟨1, 2, -39, by decide +kernel⟩
-  · exact ⟨2, 9, -37, by decide +kernel⟩
-  · exact ⟨0, 12, 35, by decide +kernel⟩
-  · exact ⟨0, 17, -31, by decide +kernel⟩
-  · exact ⟨0, 15, -33, by decide +kernel⟩
-  · exact ⟨0, 11, -36, by decide +kernel⟩
-  · exact ⟨0, 23, -22, by decide +kernel⟩
-  · exact ⟨1, 23, -22, by decide +kernel⟩
-  · exact ⟨2, 17, -31, by decide +kernel⟩
-  · exact ⟨0, 22, -24, by decide +kernel⟩
-  · exact ⟨1, 22, -24, by decide +kernel⟩
-  · exact ⟨2, 23, -22, by decide +kernel⟩
-  · exact ⟨7, 17, 30, by decide +kernel⟩
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases2286 (i : ℕ) (lo : 2286 ≤ i) (hi : i ≤ 2300) : Row i := by
-  interval_cases i
-  · exact ⟨0, 3, -39, by decide +kernel⟩
-  · exact ⟨0, 6, 38, by decide +kernel⟩
-  · exact ⟨1, 6, 38, by decide +kernel⟩
-  · exact ⟨0, 18, -30, by decide +kernel⟩
-  · exact ⟨1, 18, -30, by decide +kernel⟩
-  · exact ⟨0, 14, -34, by decide +kernel⟩
-  · exact ⟨0, 25, 17, by decide +kernel⟩
-  · exact ⟨1, 25, 17, by decide +kernel⟩
-  · exact ⟨0, 24, -20, by decide +kernel⟩
-  · exact ⟨1, 24, -20, by decide +kernel⟩
-  · exact ⟨2, 14, -34, by decide +kernel⟩
-  · exact ⟨2, 25, 17, by decide +kernel⟩
-  · exact ⟨3, 3, -39, by decide +kernel⟩
-  · exact ⟨2, 24, -20, by decide +kernel⟩
-  · exact ⟨4, 11, -36, by decide +kernel⟩
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases2301 (i : ℕ) (lo : 2301 ≤ i) (hi : i ≤ 2315) : Row i := by
-  interval_cases i
-  · exact ⟨0, 0, 39, by decide +kernel⟩
-  · exact ⟨1, 0, 39, by decide +kernel⟩
-  · exact ⟨0, 1, 39, by decide +kernel⟩
-  · exact ⟨0, 16, 32, by decide +kernel⟩
-  · exact ⟨0, 27, -10, by decide +kernel⟩
-  · exact ⟨0, 4, -39, by decide +kernel⟩
-  · exact ⟨0, 17, 31, by decide +kernel⟩
-  · exact ⟨1, 17, 31, by decide +kernel⟩
-  · exact ⟨2, 16, 32, by decide +kernel⟩
-  · exact ⟨0, 15, 33, by decide +kernel⟩
-  · exact ⟨0, 2, 39, by decide +kernel⟩
-  · exact ⟨1, 2, 39, by decide +kernel⟩
-  · exact ⟨3, 0, 39, by decide +kernel⟩
-  · exact ⟨0, 11, 36, by decide +kernel⟩
-  · exact ⟨0, 27, 10, by decide +kernel⟩
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases2316 (i : ℕ) (lo : 2316 ≤ i) (hi : i ≤ 2330) : Row i := by
-  interval_cases i
-  · exact ⟨1, 27, 10, by decide +kernel⟩
-  · exact ⟨3, 27, -10, by decide +kernel⟩
-  · exact ⟨3, 4, -39, by decide +kernel⟩
-  · exact ⟨0, 18, 30, by decide +kernel⟩
-  · exact ⟨1, 18, 30, by decide +kernel⟩
-  · exact ⟨5, 3, -39, by decide +kernel⟩
-  · exact ⟨3, 15, 33, by decide +kernel⟩
-  · exact ⟨3, 2, 39, by decide +kernel⟩
-  · exact ⟨0, 28, 0, by decide +kernel⟩
-  · exact ⟨0, 3, 39, by decide +kernel⟩
-  · exact ⟨0, 28, 1, by decide +kernel⟩
-  · exact ⟨0, 25, -18, by decide +kernel⟩
-  · exact ⟨1, 25, -18, by decide +kernel⟩
-  · exact ⟨0, 21, 26, by decide +kernel⟩
-  · exact ⟨1, 21, 26, by decide +kernel⟩
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases2331 (i : ℕ) (lo : 2331 ≤ i) (hi : i ≤ 2345) : Row i := by
-  interval_cases i
-  · exact ⟨0, 8, -38, by decide +kernel⟩
-  · exact ⟨0, 5, -39, by decide +kernel⟩
-  · exact ⟨1, 5, -39, by decide +kernel⟩
-  · exact ⟨2, 21, 26, by decide +kernel⟩
-  · exact ⟨15, 24, 14, by decide +kernel⟩
-  · exact ⟨0, 27, -11, by decide +kernel⟩
-  · exact ⟨1, 27, -11, by decide +kernel⟩
-  · exact ⟨3, 28, 1, by decide +kernel⟩
-  · exact ⟨0, 28, 3, by decide +kernel⟩
-  · exact ⟨0, 19, 29, by decide +kernel⟩
-  · exact ⟨1, 19, 29, by decide +kernel⟩
-  · exact ⟨0, 20, -28, by decide +kernel⟩
-  · exact ⟨1, 20, -28, by decide +kernel⟩
-  · exact ⟨2, 28, 3, by decide +kernel⟩
-  · exact ⟨0, 4, 39, by decide +kernel⟩
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases2346 (i : ℕ) (lo : 2346 ≤ i) (hi : i ≤ 2360) : Row i := by
-  interval_cases i
-  · exact ⟨0, 12, -36, by decide +kernel⟩
-  · exact ⟨0, 26, 15, by decide +kernel⟩
-  · exact ⟨1, 26, 15, by decide +kernel⟩
-  · exact ⟨0, 13, 35, by decide +kernel⟩
-  · exact ⟨0, 28, 4, by decide +kernel⟩
-  · exact ⟨1, 28, 4, by decide +kernel⟩
-  · exact ⟨2, 26, 15, by decide +kernel⟩
-  · exact ⟨4, 8, -38, by decide +kernel⟩
-  · exact ⟨2, 13, 35, by decide +kernel⟩
-  · exact ⟨0, 22, -25, by decide +kernel⟩
-  · exact ⟨1, 22, -25, by decide +kernel⟩
-  · exact ⟨3, 4, 39, by decide +kernel⟩
-  · exact ⟨3, 12, -36, by decide +kernel⟩
-  · exact ⟨0, 28, -5, by decide +kernel⟩
-  · exact ⟨1, 28, -5, by decide +kernel⟩
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases2361 (i : ℕ) (lo : 2361 ≤ i) (hi : i ≤ 2375) : Row i := by
-  interval_cases i
-  · exact ⟨3, 13, 35, by decide +kernel⟩
-  · exact ⟨0, 10, 37, by decide +kernel⟩
-  · exact ⟨1, 10, 37, by decide +kernel⟩
-  · exact ⟨0, 6, -39, by decide +kernel⟩
-  · exact ⟨1, 6, -39, by decide +kernel⟩
-  · exact ⟨5, 8, -38, by decide +kernel⟩
-  · exact ⟨2, 10, 37, by decide +kernel⟩
-  · exact ⟨4, 12, -36, by decide +kernel⟩
-  · exact ⟨0, 8, 38, by decide +kernel⟩
-  · exact ⟨0, 17, -32, by decide +kernel⟩
-  · exact ⟨0, 5, 39, by decide +kernel⟩
-  · exact ⟨1, 5, 39, by decide +kernel⟩
-  · exact ⟨7, 1, 39, by decide +kernel⟩
-  · exact ⟨2, 8, 38, by decide +kernel⟩
-  · exact ⟨0, 28, -6, by decide +kernel⟩
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases2376 (i : ℕ) (lo : 2376 ≤ i) (hi : i ≤ 2390) : Row i := by
-  interval_cases i
-  · exact ⟨0, 24, 21, by decide +kernel⟩
-  · exact ⟨0, 15, -34, by decide +kernel⟩
-  · exact ⟨0, 26, -16, by decide +kernel⟩
-  · exact ⟨1, 26, -16, by decide +kernel⟩
-  · exact ⟨0, 0, -40, by decide +kernel⟩
-  · exact ⟨0, 9, -38, by decide +kernel⟩
-  · exact ⟨0, 1, -40, by decide +kernel⟩
-  · exact ⟨1, 1, -40, by decide +kernel⟩
-  · exact ⟨4, 10, 37, by decide +kernel⟩
-  · exact ⟨2, 0, -40, by decide +kernel⟩
-  · exact ⟨2, 9, -38, by decide +kernel⟩
-  · exact ⟨0, 11, -37, by decide +kernel⟩
-  · exact ⟨1, 11, -37, by decide +kernel⟩
-  · exact ⟨3, 15, -34, by decide +kernel⟩
-  · exact ⟨0, 2, -40, by decide +kernel⟩
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases2391 (i : ℕ) (lo : 2391 ≤ i) (hi : i ≤ 2405) : Row i := by
-  interval_cases i
-  · exact ⟨1, 2, -40, by decide +kernel⟩
-  · exact ⟨2, 11, -37, by decide +kernel⟩
-  · exact ⟨3, 9, -38, by decide +kernel⟩
-  · exact ⟨0, 14, -35, by decide +kernel⟩
-  · exact ⟨1, 14, -35, by decide +kernel⟩
-  · exact ⟨6, 4, 39, by decide +kernel⟩
-  · exact ⟨4, 28, -6, by decide +kernel⟩
-  · exact ⟨4, 24, 21, by decide +kernel⟩
-  · exact ⟨0, 19, -30, by decide +kernel⟩
-  · exact ⟨1, 19, -30, by decide +kernel⟩
-  · exact ⟨0, 25, 19, by decide +kernel⟩
-  · exact ⟨0, 7, -39, by decide +kernel⟩
-  · exact ⟨0, 6, 39, by decide +kernel⟩
-  · exact ⟨0, 3, -40, by decide +kernel⟩
-  · exact ⟨1, 3, -40, by decide +kernel⟩
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases2406 (i : ℕ) (lo : 2406 ≤ i) (hi : i ≤ 2420) : Row i := by
-  interval_cases i
-  · exact ⟨2, 25, 19, by decide +kernel⟩
-  · exact ⟨0, 27, -13, by decide +kernel⟩
-  · exact ⟨1, 27, -13, by decide +kernel⟩
-  · exact ⟨0, 21, 27, by decide +kernel⟩
-  · exact ⟨1, 21, 27, by decide +kernel⟩
-  · exact ⟨0, 15, 34, by decide +kernel⟩
-  · exact ⟨1, 15, 34, by decide +kernel⟩
-  · exact ⟨3, 25, 19, by decide +kernel⟩
-  · exact ⟨2, 21, 27, by decide +kernel⟩
-  · exact ⟨3, 6, 39, by decide +kernel⟩
-  · exact ⟨0, 23, -24, by decide +kernel⟩
-  · exact ⟨1, 23, -24, by decide +kernel⟩
-  · exact ⟨8, 28, 1, by decide +kernel⟩
-  · exact ⟨0, 9, 38, by decide +kernel⟩
-  · exact ⟨0, 0, 40, by decide +kernel⟩
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases2421 (i : ℕ) (lo : 2421 ≤ i) (hi : i ≤ 2435) : Row i := by
-  interval_cases i
-  · exact ⟨1, 0, 40, by decide +kernel⟩
-  · exact ⟨0, 1, 40, by decide +kernel⟩
-  · exact ⟨1, 1, 40, by decide +kernel⟩
-  · exact ⟨0, 4, -40, by decide +kernel⟩
-  · exact ⟨1, 4, -40, by decide +kernel⟩
-  · exact ⟨4, 3, -40, by decide +kernel⟩
-  · exact ⟨0, 20, -29, by decide +kernel⟩
-  · exact ⟨1, 20, -29, by decide +kernel⟩
-  · exact ⟨0, 14, 35, by decide +kernel⟩
-  · exact ⟨0, 2, 40, by decide +kernel⟩
-  · exact ⟨0, 22, -26, by decide +kernel⟩
-  · exact ⟨1, 22, -26, by decide +kernel⟩
-  · exact ⟨4, 15, 34, by decide +kernel⟩
-  · exact ⟨2, 14, 35, by decide +kernel⟩
-  · exact ⟨2, 2, 40, by decide +kernel⟩
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases2436 (i : ℕ) (lo : 2436 ≤ i) (hi : i ≤ 2450) : Row i := by
-  interval_cases i
-  · exact ⟨2, 22, -26, by decide +kernel⟩
-  · exact ⟨0, 10, -38, by decide +kernel⟩
-  · exact ⟨1, 10, -38, by decide +kernel⟩
-  · exact ⟨3, 20, -29, by decide +kernel⟩
-  · exact ⟨0, 23, 24, by decide +kernel⟩
-  · exact ⟨0, 7, 39, by decide +kernel⟩
-  · exact ⟨1, 7, 39, by decide +kernel⟩
-  · exact ⟨3, 22, -26, by decide +kernel⟩
-  · exact ⟨0, 3, 40, by decide +kernel⟩
-  · exact ⟨1, 3, 40, by decide +kernel⟩
-  · exact ⟨0, 8, -39, by decide +kernel⟩
-  · exact ⟨0, 27, -14, by decide +kernel⟩
-  · exact ⟨1, 27, -14, by decide +kernel⟩
-  · exact ⟨2, 3, 40, by decide +kernel⟩
-  · exact ⟨0, 5, -40, by decide +kernel⟩
-
-set_option maxHeartbeats 1500000 in
-private theorem allCases (i : ℕ) (lo : 2151 ≤ i) (hi : i ≤ 2450) : Row i := by
-  by_cases hb2151 : i ≤ 2165
-  · exact cases2151 i (by omega) hb2151
-  by_cases hb2166 : i ≤ 2180
-  · exact cases2166 i (by omega) hb2166
-  by_cases hb2181 : i ≤ 2195
-  · exact cases2181 i (by omega) hb2181
-  by_cases hb2196 : i ≤ 2210
-  · exact cases2196 i (by omega) hb2196
-  by_cases hb2211 : i ≤ 2225
-  · exact cases2211 i (by omega) hb2211
-  by_cases hb2226 : i ≤ 2240
-  · exact cases2226 i (by omega) hb2226
-  by_cases hb2241 : i ≤ 2255
-  · exact cases2241 i (by omega) hb2241
-  by_cases hb2256 : i ≤ 2270
-  · exact cases2256 i (by omega) hb2256
-  by_cases hb2271 : i ≤ 2285
-  · exact cases2271 i (by omega) hb2271
-  by_cases hb2286 : i ≤ 2300
-  · exact cases2286 i (by omega) hb2286
-  by_cases hb2301 : i ≤ 2315
-  · exact cases2301 i (by omega) hb2301
-  by_cases hb2316 : i ≤ 2330
-  · exact cases2316 i (by omega) hb2316
-  by_cases hb2331 : i ≤ 2345
-  · exact cases2331 i (by omega) hb2331
-  by_cases hb2346 : i ≤ 2360
-  · exact cases2346 i (by omega) hb2346
-  by_cases hb2361 : i ≤ 2375
-  · exact cases2361 i (by omega) hb2361
-  by_cases hb2376 : i ≤ 2390
-  · exact cases2376 i (by omega) hb2376
-  by_cases hb2391 : i ≤ 2405
-  · exact cases2391 i (by omega) hb2391
-  by_cases hb2406 : i ≤ 2420
-  · exact cases2406 i (by omega) hb2406
-  by_cases hb2421 : i ≤ 2435
-  · exact cases2421 i (by omega) hb2421
-  exact cases2436 i (by omega) hi
+private theorem checkAll_exists (l : List (ℕ × ℕ × ℤ)) (s i : ℕ) (hi : i < l.length)
+    (h : checkAll s l = true) : ∃ w, checkRow (s + i) w = true := by
+  induction l generalizing s i with
+  | nil => simp at hi
+  | cons x rest ih =>
+    unfold checkAll at h
+    simp only [Bool.and_eq_true] at h
+    cases i with
+    | zero => exact ⟨x, by simpa using h.1⟩
+    | succ j =>
+      obtain ⟨w, hw⟩ := ih (s + 1) j (by simpa using hi) h.2
+      have hidx : s + 1 + j = s + (j + 1) := by omega
+      exact ⟨w, by rwa [hidx] at hw⟩
 
 theorem OMA.solution : OMA.R_oeis_a256855_R1_H2_R1_H2_R1_H2_R1.H1 := by
-  intro n hlo hhi
-  exact allCases n (by omega) hhi
+  intro n hn1 hn2
+  by_cases hmid : n ≤ 2300
+  · let i := n - 2151
+    have hi : i < ws1.length := by rw [ws1_len]; omega
+    obtain ⟨w, hck⟩ := checkAll_exists ws1 2151 i hi ws1_ok
+    have hneq : 2151 + i = n := by omega
+    rw [hneq] at hck
+    simp only [checkRow, beq_iff_eq] at hck
+    exact ⟨w.1, w.2.1, w.2.2, hck⟩
+  · let i := n - 2301
+    have hi : i < ws2.length := by rw [ws2_len]; omega
+    obtain ⟨w, hck⟩ := checkAll_exists ws2 2301 i hi ws2_ok
+    have hneq : 2301 + i = n := by omega
+    rw [hneq] at hck
+    simp only [checkRow, beq_iff_eq] at hck
+    exact ⟨w.1, w.2.1, w.2.2, hck⟩
